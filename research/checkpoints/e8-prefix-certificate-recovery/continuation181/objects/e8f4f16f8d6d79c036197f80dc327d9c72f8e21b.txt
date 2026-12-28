@@ -1,0 +1,46 @@
+function verifyQ13Guard02Canonical(I,T,G){
+ const checks=[],paths=[],C=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})}),canon=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canon).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}",eq=(a,b)=>canon(a)===canon(b),clean=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}),sort=es=>es.map(clean).sort((a,b)=>a.path.localeCompare(b.path)),J=r=>JSON.parse(T[r]),pe=(a,b)=>a&&b&&["git_blob","sha256","bytes"].every(k=>a[k]===b[k]);
+ const finish=()=>({schema:"p196.q13-native01.guard02.independent-canonical-physical-checks.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,physical_paths:paths,opaque_body_reads:0,original_requests:0,LOCAL_GET:0,ref_actions:0,runtime_actions:0});
+ try{
+  for(const[r,p]of Object.entries(I.bodies))C("body."+r,typeof T[r]==="string"&&pe(G.textPin(T[r]),p));if(checks.some(x=>!x.pass))return finish();
+  const p=J("packet"),oldp=J("historical_packet"),rt=J("runtime"),oldrt=J("historical_runtime"),md=J("metadata"),oldmd=J("historical_metadata"),oldchecks=J("historical_checks"),whole=J("author_whole"),plan=J("author_plan");
+  const M=new Map([...oldmd.records,...md.records].map(r=>[r.sha,r])),trees=new Map([...M.values()].filter(r=>r.kind.startsWith("tree")).map(r=>[r.sha,r.data.tree]));
+  C("historical.complete_pass",oldchecks.status==="PASS"&&oldchecks.passed===1718&&oldchecks.failed===0&&oldchecks.physical_paths.length===107);
+  C("current.complete_metadata",md.records.length===8&&new Set(md.records.map(r=>r.sha)).size===8&&md.records.filter(r=>r.kind==="trees").length===7);
+  for(const r of md.records){C("metadata.exact_sha."+r.sha,r.data.sha===r.sha);if(r.kind==="trees"){C("metadata.complete_hash."+r.sha,r.data.truncated===false&&G.treeHash(r.data.tree)===r.sha);C("metadata.unique."+r.sha,new Set(r.data.tree.map(e=>e.path)).size===r.data.tree.length);}}
+  const cc=M.get(I.candidate)?.data,hc=M.get(I.held.commit)?.data,fc=M.get(I.fixed.commit)?.data;
+  C("candidate.current_identity",cc?.tree.sha===I.tree&&eq(cc.parents.map(x=>x.sha),[I.held.commit]));
+  C("candidate.held_identity",hc?.tree.sha===I.held.tree&&eq(hc.parents.map(x=>x.sha),[I.fixed.commit]));
+  C("candidate.fixed_identity",fc?.tree.sha===I.fixed.tree);
+  C("packet.ancestry",eq(p.parent,I.held)&&eq(p.fixed_ancestry,I.fixed)&&eq(oldp.parent,I.fixed));
+  function resolve(root,path){let sha=root,chain=[],leaf={path:"",mode:"040000",type:"tree",sha};if(!path)return{leaf,chain};for(const component of path.split("/")){const es=trees.get(sha);if(!es)throw Error("Missing complete tree "+sha+" for "+path);leaf=es.find(e=>e.path===component);if(!leaf)return null;chain.push({tree:sha,component,entry:clean(leaf)});sha=leaf.sha;}return{leaf,chain};}
+  const changes=[...p.ordinary_members,{role:"current_packet",path:p.current_metadata_prefix+"/PACKET.json",pin:I.bodies.packet,mode:"100644",type:"blob",ordinary:true}],affected=new Set([""]);
+  C("overlay.change_counts",changes.length===24&&p.ordinary_members.length===23&&changes.filter(x=>x.replaces).length===1&&changes.every(x=>x.ordinary===true));
+  C("overlay.unique_paths",new Set(changes.map(x=>x.path)).size===24);
+  for(const e of changes){const ps=e.path.split("/");for(let i=1;i<ps.length;i++)affected.add(ps.slice(0,i).join("/"));}
+  C("overlay.seven_paths",affected.size===7);
+  for(const path of [...affected].sort()){
+   const before=resolve(I.held.tree,path),now=resolve(I.tree,path),oldes=before?trees.get(before.leaf.sha):[],newes=trees.get(now?.leaf.sha);if(!oldes||!newes)throw Error("Missing full node at "+path);
+   C("overlay.current_hash."+path,G.treeHash(newes)===now.leaf.sha);if(before)C("overlay.parent_hash."+path,G.treeHash(oldes)===before.leaf.sha);
+   const pre=path?path+"/":"",expected=new Map(oldes.map(e=>[e.path,clean(e)]));
+   for(const e of changes){if(!e.path.startsWith(pre))continue;const rest=e.path.slice(pre.length),first=rest.split("/")[0];if(!rest.includes("/"))expected.set(first,{path:first,mode:e.mode,type:e.type,sha:e.pin.git_blob});else{const child=resolve(I.tree,pre+first);if(!child||child.leaf.type!=="tree")throw Error("Missing changed child "+pre+first);expected.set(first,clean(child.leaf));}}
+   C("overlay.exact_complete_entries."+path,eq(sort([...expected.values()]),sort(newes)));
+   for(const old of oldes){const full=pre+old.path,replacement=changes.find(e=>e.path===full),child=affected.has(full),current=newes.find(e=>e.path===old.path);C("overlay.preserved."+full,!!current&&current.mode===old.mode&&current.type===old.type&&current.sha===(replacement?replacement.pin.git_blob:child?resolve(I.tree,full).leaf.sha:old.sha));}
+  }
+  let added=0,replaced=0;for(const e of changes){const old=resolve(I.held.tree,e.path),now=resolve(I.tree,e.path);C("leaf.current."+e.role,!!now&&now.leaf.mode===e.mode&&now.leaf.type===e.type&&now.leaf.sha===e.pin.git_blob&&now.leaf.size===e.pin.bytes);if(e.replaces){replaced++;C("leaf.exact_replacement."+e.role,!!old&&old.leaf.sha===e.replaces.git_blob&&old.leaf.size===e.replaces.bytes&&e.path===p.paths.WORKFLOW);}else{added++;C("leaf.absent_parent."+e.role,old===null&&e.path.startsWith(p.current_metadata_prefix+"/"));}}
+  C("overlay.counts_final",added===23&&replaced===1);C("reports.whole_unchanged",eq(clean(resolve(I.tree,"reports").leaf),clean(resolve(I.held.tree,"reports").leaf)));
+  for(const e of p.ordinary_members){const selected=p.current_selection[e.role];C("packet.selected."+e.role,selected?.path===e.path&&pe(selected,e.pin));}
+  C("historical.metadata_preserved",p.inherited_ordinary_members.length===76&&eq(p.inherited_ordinary_members.map(e=>({path:e.path,pin:e.pin,mode:e.mode,type:e.type})),oldp.ordinary_members.filter(e=>e.path!==p.paths.WORKFLOW).map(e=>({path:e.path,pin:e.pin,mode:e.mode,type:e.type}))));
+  for(const e of p.inherited_ordinary_members){const a=resolve(I.tree,e.path),b=resolve(I.held.tree,e.path);C("inherited.exact."+e.path,!!a&&!!b&&eq(clean(a.leaf),clean(b.leaf))&&a.leaf.sha===e.pin.git_blob&&a.leaf.size===e.pin.bytes);}
+  const lines=T.workflow.split("\n"),start=lines.findIndex(l=>/^\s*sparse-checkout:\s*\|/.test(l));let sparse=[];if(start>=0){const indent=lines[start].match(/^ */)[0].length;for(let j=start+1;j<lines.length;j++){const l=lines[j];if(!l.trim())continue;if(l.match(/^ */)[0].length<=indent)break;sparse.push(l.trim().replace(/^\//,""));}}
+  C("runtime.checkout_set",sparse.length===107&&new Set(sparse).size===107&&eq([...sparse].sort(),rt.entries.map(x=>x.path).sort()));
+  let changed=0;for(const e of rt.entries){const a=resolve(I.tree,e.path),b=resolve(I.held.tree,e.path),old=oldrt.entries.find(x=>x.path===e.path),same=a&&a.leaf.sha===e.pin.git_blob&&a.leaf.mode===e.mode&&a.leaf.type===e.type&&a.leaf.size===e.pin.bytes;C("runtime.exact."+e.index,same);const isChanged=a&&b&&a.leaf.sha!==b.leaf.sha;if(isChanged)changed++;C("runtime.allowed_delta."+e.index,isChanged?e.path===p.paths.WORKFLOW&&b.leaf.sha==="49d15c4a21c06d7f591fe765ec9a65206c491aa0"&&a.leaf.sha==="0569200b61fce7c589fa710a53146ddc124b3a3e":!!b&&eq(clean(a.leaf),clean(b.leaf))&&a.leaf.size===b.leaf.size);C("runtime.descriptor_preserved."+e.index,isChanged?eq({...e,pin:old.pin},old):eq(e,old));paths.push({index:e.index,path:e.path,pin:e.pin,mode:a?.leaf.mode,type:a?.leaf.type,bytes:a?.leaf.size,opaque:e.opaque,original_origin:e.producer,successor_status:isChanged?"EXACT_WORKFLOW_GUARD_REPLACEMENT":"INHERITED_UNCHANGED_FROM_HELD_CANDIDATE",chain:a?.chain,pass:!!same});}
+  C("runtime.one_changed_106_same",paths.length===107&&changed===1&&paths.filter(x=>x.opaque).length===91);
+  const graft=rt.exact_original_source_graft;C("graft.full_inherited",eq(graft,oldrt.exact_original_source_graft)&&graft.tree==="d7bd0aed20206624a270336ad283d682661398ac"&&graft.files===374&&graft.nodes===35&&resolve(I.tree,graft.path)?.leaf.sha===graft.tree&&resolve(I.held.tree,graft.path)?.leaf.sha===graft.tree);
+  for(const e of p.opaque_aliases){const a=resolve(I.tree,e.path),b=resolve(I.held.tree,e.path);C("opaque.alias_inherited."+e.role,eq(e,oldp.opaque_aliases.find(x=>x.path===e.path))&&a?.leaf.sha===e.pin.git_blob&&b?.leaf.sha===e.pin.git_blob&&a.leaf.size===e.pin.bytes);}
+  C("author.whole_subject",whole.candidate===I.candidate&&whole.tree===I.tree&&eq(whole.parent,I.held)&&whole.additions===23&&whole.replacements.length===1&&whole.deletions===0&&whole.nodes.length===7);
+  for(const n of whole.nodes)C("author.whole_node."+n.path,resolve(I.tree,n.path)?.leaf.sha===n.sha&&trees.get(n.sha)?.length===n.entry_count);
+  C("author.plan_subject",plan.tree===I.tree&&eq(plan.parent,I.held));
+  C("scope.source_only",p.actual_native_result===null&&p.actual_object===null&&p.native_acceptance===null&&p.qualifications.pending_providers===0);
+ }catch(e){C("exception",false,String(e));}return finish();
+}

@@ -1,0 +1,64 @@
+{
+  "schema": "p196.e8-fifth626-phase-split-exact-source-inverse.v1",
+  "baseline": {
+    "git_blob": "432fa4d37408afc42b6d59b9944579b77954bd64",
+    "sha256": "ed4a857f1fe1efc8df5fd0827a2ee55855a9e4b2984727d64729b0bea4da8cdf",
+    "bytes": 51436
+  },
+  "current": {
+    "git_blob": "ed1f3223d15c337bcbd7ebb3a4bc61787cf83a31",
+    "sha256": "3ac46ee6018dcca6f7879378cfcdbce872b57087e33800377cacb37362ef0805",
+    "bytes": 59965
+  },
+  "helper_source": {
+    "git_blob": "956a9bd46ec5a4f1b42a9fbddff34bc17be76236",
+    "sha256": "3e52e92e03cefc650f45a73d9fe94b29f37d7c2132ebf1bd1d2b2c19441f7a7e",
+    "bytes": 8425
+  },
+  "groups": [
+    {
+      "label": "standard-library imports for bounded live child validation",
+      "before": "import argparse, hashlib, importlib.util, json, os, re, shutil, stat, sys, traceback",
+      "after": "import argparse, hashlib, importlib.util, json, os, re, resource, shutil, signal, stat, sys, traceback",
+      "before_offsets": [
+        641
+      ],
+      "after_offsets": [
+        641
+      ],
+      "count": 1
+    },
+    {
+      "label": "fresh validation phase helpers before unchanged main header",
+      "before": "\ndef main():",
+      "after": "\ndef validation_phase_limits(plan):\n    \"\"\"Keep the same inherited per-process limits; do not reset any wall timer.\"\"\"\n    limits = {\n        \"cpu\": list(resource.getrlimit(resource.RLIMIT_CPU)),\n        \"address_space\": list(resource.getrlimit(resource.RLIMIT_AS)),\n        \"core\": list(resource.getrlimit(resource.RLIMIT_CORE)),\n        \"affinity\": sorted(os.sched_getaffinity(0)),\n    }\n    need(limits[\"cpu\"] == [plan[\"limits\"][\"proof_action_cpu_seconds\"]] * 2 and\n         limits[\"address_space\"] == [plan[\"limits\"][\"address_space_bytes\"]] * 2 and\n         limits[\"core\"] == [0, 0] and\n         len(limits[\"affinity\"]) == plan[\"limits\"][\"cpu_affinity_count\"] == 1,\n         \"Metadata validation phase inherited limits differ\")\n    return limits\n\n\ndef validation_phase_identity(roots, plan, util, docs, snapshots, pins, pins_sha256,\n                              reference_paths, depth):\n    \"\"\"Bind complete fixed inputs and paths, without an external validation receipt.\"\"\"\n    runtime_guard()\n    plan_shape(plan)\n    need(set(roots) == set(snapshots) == {\"parent\", \"fifth\"} and\n         set(reference_paths) == set(docs) == set(REFERENCE_NAMES),\n         \"Metadata validation input membership differs\")\n    checked_file(pins, pins_sha256)\n    need(read_json(pins) == plan, \"Metadata validation plan bytes changed\")\n    utility_path = Path(util.__file__).resolve()\n    checked_file(utility_path, plan[\"utility_sha256\"])\n    references = {}\n    for key, path in reference_paths.items():\n        binding = descriptor(plan[key])\n        checked_file(path, binding[\"sha256\"], binding[\"bytes\"])\n        need(read_json(path) == docs[key], \"Metadata validation reference changed: \" + key)\n        references[key] = {\"absolute_path\": str(Path(path).absolute()), \"binding\": binding}\n    value = {\n        \"schema\": \"e8-fixed-fifth626-validation-phase-inputs-v1\",\n        \"controller_sha256\": sha(__file__),\n        \"source_repo\": str(canonical_root(Path.cwd())),\n        \"root_paths\": {key: str(canonical_root(root)) for key, root in roots.items()},\n        \"pins_path\": str(Path(pins).absolute()),\n        \"pins_sha256\": pins_sha256,\n        \"plan\": plan,\n        \"utility_path\": str(utility_path),\n        \"utility_sha256\": plan[\"utility_sha256\"],\n        \"reference_files\": references,\n        \"reference_documents\": docs,\n        \"complete_original_snapshots\": snapshots,\n        \"depth\": depth,\n        \"inherited_limits\": validation_phase_limits(plan),\n    }\n    return hashlib.sha256(encoded(value)).hexdigest()\n\n\ndef validation_phase_result(value):\n    \"\"\"Reverse only the JSON encoding of the original owners tuples.\"\"\"\n    need(isinstance(value, dict) and\n         set(value) == {\"modules\", \"owners\", \"membership\", \"cohorts\", \"scope\"} and\n         all(isinstance(part, dict) for part in value.values()),\n         \"Unexpected metadata validation result schema\")\n    result = dict(value)\n    owners = {}\n    need(set(value[\"owners\"]) == set(value[\"modules\"]), \"Validation owner set differs\")\n    for name, pair in value[\"owners\"].items():\n        need(isinstance(pair, list) and len(pair) == 2 and\n             pair[0] in (\"parent\", \"fifth\") and isinstance(pair[1], dict) and\n             pair[1] == value[\"modules\"][name], \"Validation owner record differs\")\n        owners[name] = (pair[0], pair[1])\n    result[\"owners\"] = owners\n    return result\n\n\ndef validate_inputs_phase(roots, plan, util, docs, snapshots, pins, pins_sha256,\n                          reference_paths, depth=0):\n    \"\"\"Fresh metadata validation child; creator still performs every output check.\n\n    CPU accounting is deliberately split: this validation child and the creator\n    each retain the same inherited hardCPU1200 limit. Affinity, memory and the\n    caller's existing wall deadline are not changed. No persisted receipt or\n    previous validation result can enter this live anonymous-pipe protocol.\n    \"\"\"\n    binding = validation_phase_identity(\n        roots, plan, util, docs, snapshots, pins, pins_sha256, reference_paths, depth)\n    nonce = os.urandom(32).hex()\n    maximum = 64 * 1024**2\n    read_fd, write_fd = os.pipe()\n    os.set_inheritable(read_fd, False)\n    os.set_inheritable(write_fd, False)\n    sys.stdout.flush(); sys.stderr.flush()\n    try:\n        pid = os.fork()\n    except BaseException:\n        os.close(read_fd); os.close(write_fd)\n        raise\n    if pid == 0:\n        os.close(read_fd)\n        code = 1\n        try:\n            need(validation_phase_identity(\n                roots, plan, util, docs, snapshots, pins, pins_sha256,\n                reference_paths, depth) == binding, \"Validation child inputs differ\")\n            result = validate_inputs(roots, plan, util, docs, snapshots, depth)\n            need(validation_phase_identity(\n                roots, plan, util, docs, snapshots, pins, pins_sha256,\n                reference_paths, depth) == binding, \"Validation child inputs changed\")\n            packet = {\"schema\": \"e8-fixed-fifth626-validation-phase-result-v1\",\n                      \"status\": \"PASS_METADATA_VALIDATION\", \"nonce\": nonce,\n                      \"binding_sha256\": binding, \"result\": result}\n            payload = encoded(packet)\n            need(0 < len(payload) <= maximum, \"Validation result exceeds IPC bound\")\n            need(validation_phase_result(parse(payload)[\"result\"]) == result,\n                 \"Validation result JSON round trip is not exact\")\n            header = (str(len(payload)) + \" \" +\n                      hashlib.sha256(payload).hexdigest() + \"\\n\").encode(\"ascii\")\n            with os.fdopen(write_fd, \"wb\") as stream:\n                stream.write(header); stream.write(payload); stream.flush()\n            code = 0\n        except BaseException:\n            traceback.print_exc()\n        finally:\n            try:\n                sys.stdout.flush(); sys.stderr.flush()\n            except BaseException:\n                code = 1\n            finally:\n                os._exit(code)\n    os.close(write_fd)\n    reaped = False\n    try:\n        with os.fdopen(read_fd, \"rb\") as stream:\n            header = stream.readline(128)\n            match = re.fullmatch(rb\"([1-9][0-9]{0,8}) ([0-9a-f]{64})\\n\", header)\n            need(match is not None, \"Missing or malformed validation child frame\")\n            length = int(match.group(1))\n            need(length <= maximum, \"Validation child frame exceeds IPC bound\")\n            payload = stream.read(length + 1)\n            need(len(payload) == length and\n                 hashlib.sha256(payload).hexdigest().encode(\"ascii\") == match.group(2),\n                 \"Validation child frame length or hash mismatch\")\n        waited, status = os.waitpid(pid, 0)\n        reaped = True\n        need(waited == pid and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0,\n             \"Metadata validation child did not exit successfully\")\n        packet = parse(payload)\n        need(isinstance(packet, dict) and\n             set(packet) == {\"schema\", \"status\", \"nonce\", \"binding_sha256\", \"result\"} and\n             packet[\"schema\"] == \"e8-fixed-fifth626-validation-phase-result-v1\" and\n             packet[\"status\"] == \"PASS_METADATA_VALIDATION\" and packet[\"nonce\"] == nonce and\n             packet[\"binding_sha256\"] == binding,\n             \"Stale or substituted metadata validation child result\")\n        need(validation_phase_identity(\n            roots, plan, util, docs, snapshots, pins, pins_sha256,\n            reference_paths, depth) == binding, \"Creator inputs changed during validation\")\n        result = validation_phase_result(packet[\"result\"])\n        print(json.dumps({\"schema\": \"e8-fixed-fifth626-validation-phase-receipt-v1\",\n                          \"status\": \"FRESH_CHILD_VALIDATION_PASS\",\n                          \"binding_sha256\": binding, \"result_sha256\": hashlib.sha256(payload).hexdigest(),\n                          \"result_bytes\": len(payload), \"child_exit_code\": 0,\n                          \"same_inherited_per_process_limits\": True,\n                          \"cpu_accounting\": \"SEPARATE_VALIDATION_CHILD_AND_CREATOR\",\n                          \"caller_wall_limit_reset\": False,\n                          \"persisted_validation_receipt_reused\": False}, sort_keys=True), flush=True)\n        return result\n    finally:\n        if not reaped:\n            try:\n                os.kill(pid, signal.SIGKILL)\n            except ProcessLookupError:\n                pass\n            os.waitpid(pid, 0)\n\n\ndef main():",
+      "before_offsets": [
+        44026
+      ],
+      "after_offsets": [
+        44026
+      ],
+      "count": 1
+    },
+    {
+      "label": "main delegates exact validation without changing creator checks",
+      "before": "        result = validate_inputs(roots, plan, util, docs, snapshots)\n",
+      "after": "        result = validate_inputs_phase(roots, plan, util, docs, snapshots,\n                                       pins, args.pins_sha256, reference_paths)\n",
+      "before_offsets": [
+        54895
+      ],
+      "after_offsets": [
+        54895
+      ],
+      "count": 1
+    }
+  ],
+  "groups_count": 3,
+  "regions": 3,
+  "forward_exact": true,
+  "reverse_exact": true,
+  "source_and_proof_changes": 0,
+  "validate_inputs_unchanged": true,
+  "recovered_unchanged": true,
+  "performance_unmeasured": true
+}

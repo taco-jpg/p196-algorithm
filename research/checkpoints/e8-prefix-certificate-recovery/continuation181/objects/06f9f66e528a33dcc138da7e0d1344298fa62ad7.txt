@@ -1,0 +1,44 @@
+function verifyQ13CompleteMetadataInverses(I,T,G){
+ const checks=[],C=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})}),ser=x=>JSON.stringify(x,null,2)+"\n",eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),clone=x=>JSON.parse(JSON.stringify(x)),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+ const finish=()=>({schema:"p196.q13-native01.guard02.independent-complete-metadata-inverses.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,production_execution:false,source_changes:0,ref_actions:0,original_requests:0});
+ function get(pin){const s=T[pin.git_blob];if(typeof s!=="string")throw Error("Missing ordinary body "+pin.git_blob);return s;}
+ function comparePin(id,p){const q=G.textPin(get(p));for(const k of ["git_blob","sha256","bytes"])C(id+"."+k,q[k]===p[k]);}
+ function patch(text,groups,side,order,label){
+   let o=JSON.parse(text);const arr=side==="after"?groups:[...groups].reverse(),prior=side==="after"?"before":"after";
+   for(let i=0;i<arr.length;i++){const g=arr[i],path=Array.isArray(g.path)?g.path:[g.path];let a=o;for(const k of path.slice(0,-1)){if(a===null||typeof a!=="object"||!own(a,k))throw Error(label+" missing parent "+JSON.stringify(path));a=a[k];}
+     if(path.length===0){C(label+".root_precondition."+i,eq(o,g[prior]));o=clone(g[side]);continue;}
+     const last=path.at(-1),present=own(a,last);C(label+".presence."+i,present===g[prior+"_present"]);if(present)C(label+".value."+i,eq(a[last],g[prior]));
+     if(g[side+"_present"])a[last]=clone(g[side]);else delete a[last];
+   }
+   if(order){C(label+".key_set",eq(Object.keys(o).sort(),[...order].sort())&&new Set(order).size===order.length);o=Object.fromEntries(order.map(k=>[k,o[k]]));}
+   return ser(o);
+ }
+ try{
+  for(const p of I.pins)comparePin("identity."+p.git_blob,p);
+  if(checks.some(x=>!x.pass))return finish();
+  const tr=JSON.parse(T[I.transition.git_blob]),mi=JSON.parse(T[I.baseline_metadata.git_blob]),packet=JSON.parse(T[I.packet.git_blob]);
+  C("transition.exact_held_candidate",tr.held_candidate==="a161c5f7b6947cf4d512c3fe774b66cee2510a5f");
+  C("transition.exact_held_packet",tr.held_packet.git_blob==="e11177507cb30f44de22366568adf28bc8ab1c40");
+  C("transition.five_sections",eq(Object.keys(tr.metadata),["inverse","call_contract","runtime","api","metadata_inverse"]));
+  const counts={inverse:4,call_contract:1,runtime:4,api:16,metadata_inverse:32};
+  for(const[k,x]of Object.entries(tr.metadata)){
+    C("transition."+k+".group_count",x.groups.length===counts[k]);C("transition."+k+".paths_unique",new Set(x.groups.map(g=>JSON.stringify(g.path))).size===x.groups.length);
+    C("transition."+k+".whole_forward",patch(get(x.baseline),x.groups,"after",null,k+".forward")===get(x.current));
+    C("transition."+k+".whole_reverse",patch(get(x.current),x.groups,"before",null,k+".reverse")===get(x.baseline));
+    C("transition."+k+".flags",x.complete_forward===true&&x.complete_reverse===true);
+  }
+  const expected={source_contract:21,call_contract:12,runtime:11,api:27};
+  for(const[k,count]of Object.entries(expected)){const x=mi[k];
+    C("baseline."+k+".group_count",x.groups.length===count);C("baseline."+k+".paths_unique",new Set(x.groups.map(g=>g.path)).size===count);
+    C("baseline."+k+".old_key_order",eq(Object.keys(JSON.parse(get(x.baseline))),x.baseline_key_order));
+    C("baseline."+k+".current_key_order",eq(Object.keys(JSON.parse(get(x.current))),x.current_key_order));
+    C("baseline."+k+".whole_forward",patch(get(x.baseline),x.groups,"after",x.current_key_order,"baseline."+k+".forward")===get(x.current));
+    C("baseline."+k+".whole_reverse",patch(get(x.current),x.groups,"before",x.baseline_key_order,"baseline."+k+".reverse")===get(x.baseline));
+    C("baseline."+k+".flags",x.complete_forward_exact===true&&x.complete_reverse_exact===true);
+  }
+  C("selection.inverse",packet.control_inverse.git_blob===tr.metadata.inverse.current.git_blob);
+  C("selection.api",packet.current_API.git_blob===tr.metadata.api.current.git_blob);
+  C("selection.metadata_inverse",packet.metadata_inverse.git_blob===tr.metadata.metadata_inverse.current.git_blob);
+  C("unchanged.source_and_functions",mi.all_source_proof_bytes_unchanged===true&&mi.all_python_function_bodies_unchanged===true&&tr.source_wrapper_outer_helpers_limits_unchanged===true);
+ }catch(e){C("exception",false,String(e));}return finish();
+}

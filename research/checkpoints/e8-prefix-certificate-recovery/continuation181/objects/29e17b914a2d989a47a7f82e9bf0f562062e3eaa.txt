@@ -1,0 +1,136 @@
+function reviewQ13Native01Controls(I,B,G){
+const checks=[],C=(id,pass,evidence)=>checks.push({id,pass:!!pass,...(evidence===undefined?{}:{evidence})}),copy=x=>JSON.parse(JSON.stringify(x)),ser=x=>JSON.stringify(x,null,2)+"\n";
+const stable=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(stable).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+stable(x[k])).join(",")+"}",eq=(a,b)=>stable(a)===stable(b),pe=(a,b)=>a&&b&&["git_blob","sha256","bytes"].every(k=>a[k]===b[k]);
+const memo=new Map(),pin=t=>{if(!memo.has(t))memo.set(t,G.textPin(t));return memo.get(t)},T=Object.fromEntries(Object.entries(I.records).map(([k,p])=>[k,B[p.git_blob]])),J=k=>JSON.parse(T[k]);
+const result=()=>({schema:"p196.q13-native01.independent-controls-review.v1",status:checks.every(c=>c.pass)?"PASS":"BLOCKED",subject:I.subject,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks,source_mathematics_reproved:false,new_kernel_credit:0,native_acceptance:null,actions:{originals:0,ownlogs:0,opaque_body_reads:0,LOCAL_GET:0,compiler:0,replay:0,refs:0,runtime:0}});
+try{
+for(const r of I.full_inventory)C("full_identity."+r.roles[0],typeof B[r.pin.git_blob]==="string"&&pe(pin(B[r.pin.git_blob]),r.pin),r.pin);
+for(const[k,p]of Object.entries(I.records))C("record_identity."+k,typeof T[k]==="string"&&pe(pin(T[k]),p));
+if(checks.some(x=>!x.pass))return result();
+const out=J("outer"),old=J("baselineOuter"),api=J("api"),mi=J("metadata_inverse"),inv=J("control_inverse"),rt=J("runtime"),sc=J("source_contract"),cc=J("call_contract"),cfg=J("config"),A=J("actualAdmission"),sp=J("actualPlan"),fr=J("actualFreeze"),req=J("required105"),map=J("inputMap"),sa=J("sourceAPI"),p=J("packet");
+const parent={commit:"fb8463d7b5b28cd0b57f946a89ed9877b3f957d3",tree:"b4741c7e3a3db75c651e1264aa5c708bb71364fc"};
+C("parent.fixed_ROOT180",eq(api.fixed_parent,parent)&&eq(cfg.parent,parent)&&eq(cc.fixed_author_parent,parent)&&eq(p.parent,parent));
+const base=cc.selected_executed_baseline;
+C("baseline.actual_success",base.candidate==="6943a54be7ce42ae67cb85a8715a9ad84e04de1d"&&base.run===52311659576&&base.job===161783518394&&base.conclusion==="success"&&base.attempt===1);
+C("baseline.admitted_identity",pe(base.native_admission,I.records.baselineAcceptance));
+C("baseline.controls",pe(inv.baseline.wrapper,I.records.baselineWrapper)&&pe(inv.baseline.outer,I.records.baselineOuter)&&pe(inv.baseline.workflow,I.records.baselineWorkflow));
+C("current.controls",pe(inv.current.wrapper,I.records.wrapper)&&pe(inv.current.outer,I.records.outer)&&pe(inv.current.workflow,I.records.workflow));
+function positioned(role,before,after,groups,regions){
+const matches=(s,x)=>{let a=[];for(let n=s.indexOf(x);n>=0;n=s.indexOf(x,n+x.length))a.push(n);return a};
+C(role+".regions_sorted",regions.every((r,i)=>i===0||regions[i-1].end_utf16<=r.start_utf16));
+let forward="",pos=0,delta=0;
+for(const[i,r]of regions.entries()){
+C(role+".literal."+i,before.slice(r.start_utf16,r.end_utf16)===r.before&&after.slice(r.current_start_utf16,r.current_end_utf16)===r.after&&r.current_start_utf16===r.start_utf16+delta&&r.end_utf16-r.start_utf16===r.before.length&&r.current_end_utf16-r.current_start_utf16===r.after.length);
+forward+=before.slice(pos,r.start_utf16)+r.after;pos=r.end_utf16;delta+=r.after.length-r.before.length;}
+forward+=before.slice(pos);C(role+".whole_forward",forward===after);
+let back=after;for(const r of [...regions].reverse())back=back.slice(0,r.current_start_utf16)+r.before+back.slice(r.current_end_utf16);
+C(role+".whole_reverse",back===before);
+for(const g of groups)C(role+".all_occurrences."+g.key,eq(matches(before,g.before),regions.filter(r=>r.key===g.key).map(r=>r.start_utf16))&&g.count===regions.filter(r=>r.key===g.key).length);
+}
+C("inverse.expected_group_counts",inv.wrapper_groups.length===2&&inv.wrapper_regions.length===2&&inv.outer_groups.length===47&&inv.workflow_groups.length===6&&inv.workflow_regions.length===44);
+positioned("wrapper",T.baselineWrapper,T.wrapper,inv.wrapper_groups,inv.wrapper_regions);
+positioned("workflow",T.baselineWorkflow,T.workflow,inv.workflow_groups,inv.workflow_regions);
+C("wrapper.only_expected_changes",eq(inv.wrapper_groups.map(x=>x.key),["module_label_docstring","single_target_module"])&&inv.wrapper_groups[1].after===JSON.stringify(A.source_module));
+const at=(o,path)=>path.reduce((v,k)=>v?.[k],o),set=(o,path,v,present)=>{let a=o;for(const k of path.slice(0,-1))a=a[k];if(present)a[path.at(-1)]=copy(v);else delete a[path.at(-1)]};
+let fw=copy(old),rv=copy(out);
+for(const[i,g]of inv.outer_groups.entries()){const ks=g.path.split("."),a=at(old,ks.slice(0,-1));C("outer.group."+i,Object.hasOwn(a,ks.at(-1))===g.before_present&&(!g.before_present||eq(at(old,ks),g.before))&&eq(at(out,ks),g.after));set(fw,ks,g.after,true);}
+for(const g of [...inv.outer_groups].reverse())set(rv,g.path.split("."),g.before,g.before_present);
+C("outer.whole_forward",ser(fw)===T.outer);C("outer.whole_reverse",ser(rv)===T.baselineOuter);
+for(const [role,br,cr]of [["source_contract","baselineSourceContract","source_contract"],["call_contract","baselineCallContract","call_contract"],["runtime","baselineRuntime","runtime"],["api","baselineAPI","api"]]){
+const f=mi[role],a=J(br),b=J(cr),x=copy(a),y=copy(b);
+C("metadata.pins."+role,pe(f.baseline,I.records[br])&&pe(f.current,I.records[cr]));
+C("metadata.keys."+role,eq(Object.keys(a),f.baseline_key_order)&&eq(Object.keys(b),f.current_key_order));
+for(const[i,g]of f.groups.entries()){const ks=g.path.split("."),pa=at(a,ks.slice(0,-1)),pb=at(b,ks.slice(0,-1));
+C("metadata.group."+role+"."+i,Object.hasOwn(pa,ks.at(-1))===g.before_present&&Object.hasOwn(pb,ks.at(-1))===g.after_present&&(!g.before_present||eq(at(a,ks),g.before))&&(!g.after_present||eq(at(b,ks),g.after)));set(x,ks,g.after,g.after_present);}
+for(const g of [...f.groups].reverse())set(y,g.path.split("."),g.before,g.before_present);
+C("metadata.whole_forward."+role,ser(Object.fromEntries(f.current_key_order.map(k=>[k,x[k]])))===T[cr]);
+C("metadata.whole_reverse."+role,ser(Object.fromEntries(f.baseline_key_order.map(k=>[k,y[k]])))===T[br]);}
+
+
+const files={wrapper:["baselineWrapper","wrapper"],packer:["packer","packer"],assembler:["assembler","assembler"],restore:["restore","restore"],diagnostic:["diagnostic","diagnostic"]};
+C("functions.claimed72",api.function_API.count===72&&api.function_API.whole_unchanged===72&&api.function_API.headers_unchanged===72&&eq(api.function_API.changed,[]));let total=0;
+for(const group of api.function_API.groups){const[br,cr]=files[group.file],b=T[br],c=T[cr];total+=group.definition_count;
+C("functions.file."+group.file,pe(group.baseline_source,I.records[br])&&pe(group.current_source,I.records[cr]));
+C("functions.exhaustive_count."+group.file,[...b.matchAll(/^[ \t]*def [A-Za-z_]\w*\(/gm)].length===group.definition_count&&[...c.matchAll(/^[ \t]*def [A-Za-z_]\w*\(/gm)].length===group.definition_count&&group.definitions.length===group.definition_count);
+for(const[i,d]of group.definitions.entries()){
+C("functions.exact_unchanged."+group.file+"."+i,d.baseline.header===d.current.header&&d.baseline.definition===d.current.definition&&d.header_unchanged===true&&d.whole_bytes_unchanged===true);
+for(const[side,s]of [["baseline",b],["current",c]]){const z=d[side],id=group.file+"."+i+"."+side;
+C("function.containment."+id,Number.isInteger(z.start_utf16)&&z.start_utf16>=0&&z.start_utf16<z.header_end_utf16&&z.header_end_utf16<=z.end_utf16&&z.end_utf16<=s.length);
+C("function.header."+id,s.slice(z.start_utf16,z.header_end_utf16)===z.header&&pe(pin(z.header),z.header_pin)&&/:\s*$/.test(z.header)&&new RegExp("^\\s*def "+d.name+"\\(").test(z.header));
+C("function.full_body."+id,s.slice(z.start_utf16,z.end_utf16)===z.definition&&z.definition.startsWith(z.header)&&pe(pin(z.definition),z.definition_pin));
+const tail=s.slice(z.end_utf16).split("\n").find(l=>l.trim()&&!l.trimStart().startsWith("#"));
+C("function.complete_boundary."+id,!tail||tail.match(/^[ \t]*/)[0].length<=z.indent);}}}
+C("functions.total72",total===72);
+for(const[side,s]of [["baseline",T.baselineWorkflow],["current",T.workflow]]){
+C("workflow.inline_block_count."+side,api.workflow_python_blocks[side].length===3);
+for(const[i,b]of api.workflow_python_blocks[side].entries())C("workflow.inline_exact."+side+"."+i,b.start_utf16>=0&&b.end_utf16<=s.length&&s.slice(b.start_utf16,b.end_utf16)===b.text&&pe(pin(b.text),b.pin));}
+const wf=T.workflow,readNum=rx=>Number(wf.match(rx)?.[1]),readStr=rx=>wf.match(rx)?.[1];
+C("preflight.wrapper_length",readNum(/assert plan\['wrapper'\]\['bytes'\]==(\d+)/)===I.records.wrapper.bytes,{required:readNum(/assert plan\['wrapper'\]\['bytes'\]==(\d+)/),actual:I.records.wrapper.bytes});
+C("preflight.wrapper_digest",readStr(/assert plan\['wrapper'\]\['sha256'\]=='([0-9a-f]+)'/)===I.records.wrapper.sha256);
+C("preflight.packer_length",readNum(/assert plan\['helpers'\]\['packer'\]\['bytes'\]==(\d+)/)===I.records.packer.bytes);
+C("preflight.packer_digest",readStr(/assert plan\['helpers'\]\['packer'\]\['sha256'\]=='([0-9a-f]+)'/)===I.records.packer.sha256);
+C("preflight.outer_digest",readStr(/WRAPPER_PLAN_SHA256:\s*'([0-9a-f]+)'/)===I.records.outer.sha256);
+C("preflight.diagnostic_identity",wf.includes("= '"+I.records.diagnostic.bytes+"'")&&wf.includes(I.records.diagnostic.sha256));
+C("preflight.wrapper_descriptor",out.wrapper.bytes===I.records.wrapper.bytes&&out.wrapper.sha256===I.records.wrapper.sha256&&out.wrapper.path===cfg.paths.CI+"/run_native.py");
+C("preflight.historical_schema_exact",out.schema===old.schema&&T.wrapper.includes('assert p["schema"] == "'+out.schema+'"')&&api.historical_schema_qualification.includes("generic input validator"));
+C("source.actual_identity",pe(A.source,I.records.source)&&pe(sa.source,I.records.source)&&A.source.git_blob==="f84478d6059ed3ed558d7e45ee272e70c807604a");
+C("source.only_frozen",A.status==="ACTUAL_FROZEN_Q13_SOURCE_ADMITTED_NOT_COMPILED"&&A.compiled===false&&A.actual_object===null&&A.native_acceptance===null&&A.new_kernel_credit===0);
+C("source.exact_authorities",pe(A.source_genuine,I.records.sourcePeer)&&pe(A.source_root_review,I.records.sourceRoot)&&pe(api.current_source_freeze_admission,I.records.actualAdmission)&&pe(sc.actual_admission,I.records.actualAdmission));
+C("source.two_types",api.complete_public_types.length===2&&A.public_endpoints.length===2&&sa.public_endpoint_names.length===2);
+for(const[i,d]of api.complete_public_types.entries()){
+C("source.header_span."+i,T.source.slice(d.start_utf16,d.header_end_utf16)===d.source_header&&T.source.slice(d.start_utf16,d.type_end_utf16)===d.statement&&pe(pin(d.source_header),d.header_pin)&&pe(pin(d.statement),d.statement_pin));
+C("source.header_authorities."+i,A.public_endpoints[i].endpoint===d.endpoint&&A.public_endpoints[i].literal_source_header===d.source_header&&A.public_endpoints[i].statement===d.statement&&pe(A.public_endpoints[i].computed_header_identity,d.header_pin)&&sa.own_declarations.some(x=>x.name===d.name&&x.header===d.source_header));
+C("source.positive_same_return."+i,d.statement.includes("(hk : 0<k)")&&d.statement.includes("ReturningRightCaps (304*k) R"));
+C("source.printed_endpoint."+i,T.source.includes("#print axioms "+d.endpoint)&&sp.modules[A.source_module].endpoints[i]===d.endpoint);}
+C("source.first_width5_explicit_inlet",api.complete_public_types[0].statement.includes("(hw : 5≤(R 0).length)")&&api.complete_public_types[0].statement.includes("(he : fifthLastLowAtEleven k R=1)"));
+C("source.second_width7_full_interval",api.complete_public_types[1].statement.includes("(hw7 : 7≤(R 0).length)")&&api.complete_public_types[1].statement.includes("(9≤capCell k R 11 6 ∧ capCell k R 11 6≤14)")&&api.full_phase11_sixth_interval==="9 <= capCell k R 11 6 <= 14");
+const imports=[...T.source.matchAll(/^import (P196\.[^\r\n]+)$/gm)].map(m=>m[1]);
+C("source.direct_accepted_Sixth_only",eq(imports,["P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"])&&eq(sp.modules[A.source_module].imports,imports));
+C("source.pending_excluded",Object.keys(map).length===625&&!Object.hasOwn(map,A.source_module)&&!Object.hasOwn(req.records,A.source_module)&&!Object.keys(req.records).some(n=>/EightBulk(UpperTail|PhaseNineSeventh|Fourteen)/.test(n)));
+const names=Object.keys(req.records),order=req.order,ix=new Map(order.map((n,i)=>[n,i])),seen=new Set(),active=new Set(),dfs=[];let edges=0;
+C("required.count105",names.length===105&&req.accepted_record_count===105&&order.length===105&&new Set(order).size===105&&req.pending_provider_count===0);
+C("required.exact_pin",pe(A.accepted_input.complete105,I.records.required105)&&pe(api.current_required_dependency_closure,I.records.required105)&&pe(sc.complete_required105,I.records.required105));
+for(const n of names){C("required.full_record."+n,eq(req.records[n],map[n]));for(const d of req.records[n].imports)if(d.startsWith("P196.")){edges++;C("required.edge."+n+"<-"+d,Object.hasOwn(req.records,d)&&ix.get(d)<ix.get(n));}}
+function visit(n){if(seen.has(n))return;if(active.has(n))throw Error("cycle");active.add(n);for(const d of req.records[n].imports)if(d.startsWith("P196."))visit(d);active.delete(n);seen.add(n);dfs.push(n)}
+for(const n of imports)visit(n);
+C("required.true_DFS",eq(dfs,order)&&eq([...seen].sort(),[...names].sort())&&edges===159);
+C("required.target_label",req.target===A.source_module&&req.order_kind==="TRUE_DFS_DEPENDENCY_BEFORE_CONSUMER"&&eq(out.scope.required_project_dependency_names,order));
+C("required.accepted_input_authority",pe(A.accepted_input.map,I.records.inputMap)&&pe(A.accepted_input.receipt,I.records.inputReceipt)&&pe(A.accepted_input.plan,I.records.inputPlan)&&pe(A.accepted_input.root,I.records.inputAdmission));
+
+
+const family=["279f66538bac846a5d49278ae81989fc8f0a1c80","39b5d8e10f8d772e7acc0b05b42ee113174d4fd7","c6b42d5dfd25c7e5918db7cbe5920ff422b264eb","c45838dcea434ff52728e78acfd5a5039999550d"];
+C("family.exact",eq(A.helper_family,family)&&I.records.validator.git_blob===family[0]&&I.records.restore.git_blob===family[1]&&I.records.history_0.git_blob===family[2]&&I.records.history_1.git_blob===family[3]);
+C("family.selected",pe(api.selected_input_validator,I.records.validator)&&out.proof.intake_sha256===I.records.validator.sha256&&sp.required_result_intake.sha256===I.records.validator.sha256&&sp.required_result_intake.bytes===I.records.validator.bytes&&sp.intake_sha256===I.records.validator.sha256);
+for(const[i,r]of ["history_0","history_1"].entries())C("family.mandatory_history."+i,pe(api.mandatory_adjacent_historical_validators[i].pin,I.records[r])&&rt.frozen_source_consumers.complete_staged_writes.some(x=>x.path.endsWith(api.mandatory_adjacent_historical_validators[i].filename)&&x.sha256===I.records[r].sha256&&x.bytes===I.records[r].bytes));
+C("input.exact_three_way",eq(out.accepted_input,A.accepted_input.identity)&&eq(sp.native_input,A.accepted_input.identity)&&eq(fr.actual_input,A.accepted_input.identity)&&out.accepted_input.pairs===625);
+C("source.exact_plan_freeze",pe(A.actual_source_plan,I.records.actualPlan)&&pe(A.actual_freeze_receipt,I.records.actualFreeze)&&out.proof.plan_bytes===I.records.actualPlan.bytes&&out.proof.plan_sha256===I.records.actualPlan.sha256&&out.proof.plan_path===fr.source_plan.path);
+C("source.LOCAL_tuple",fr.source_commit===A.actual_source.LOCAL_commit&&fr.source_tree===A.actual_source.LOCAL_tree&&out.proof.source_commit===fr.source_commit&&out.proof.source_tree===fr.source_tree&&fr.parent_commit===A.actual_source.LOCAL_parent);
+C("source.distinct_three_bases",sp.base_commit==="8a4befbde3cb808e83ac470d0ae6cdf4e139331d"&&fr.parent_commit==="8e23fccf16d0e1326d8f7c7d0a2a8791f3c67d65"&&fr.bundle_base==="d788998ed6ac44d7ec5c3549ab48990e47ec417d"&&out.proof.base_commit===fr.bundle_base);
+C("source.bundle_metadata",out.proof.source_bundle.sha256===A.actual_source_bundle.sha256&&out.proof.source_bundle.bytes===A.actual_source_bundle.bytes&&fr.bundle.sha256===A.actual_source_bundle.sha256&&fr.bundle.bytes===A.actual_source_bundle.bytes);
+C("source.target_single",eq(out.proof.target_order,[A.source_module])&&eq(sp.target_order,out.proof.target_order)&&Object.keys(sp.modules).length===1&&out.proof.target_count===1&&out.proof.endpoint_count===2&&fr.target_count===1&&fr.printed_endpoints===2&&fr.required_project_dependencies===105);
+C("source.freeze_no_proof",fr.compiler_invocations===0&&fr.checker_invocations===0&&fr.new_acceptance_claimed===false&&fr.remote_ref_mutations===0&&sc.source_accepted===false&&sc.current_native_result===null&&sc.map_union===false);
+const L={gate_outer_wall_seconds:18000,job_minutes:360,original_proof_stage_limits:{address_space_bytes:8589934592,cpu_affinity_count:1,native_attempt_is_fresh:true,proof_action_cpu_seconds:1200,proof_action_wall_seconds:1210,threads:1},packer_wall_seconds:600,parts_reconstruction_address_space_bytes:536870912,parts_reconstruction_cpu_seconds:90,parts_reconstruction_wall_seconds:90,restore_address_space_bytes:8589934592,restore_affinity_cpus:1,restore_cpu_seconds:1200,restore_wall_seconds:1260,step_budget_minutes:359,transport_seconds:600};
+C("limits.exact",eq(out.limits,L)&&eq(old.limits,L)&&eq(api.resources,L)&&eq(cc.limits,L)&&eq(sp.limits,L.original_proof_stage_limits));
+C("gate.official_compiler_checker",out.proof.compiler_sha256==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"&&out.proof.checker_sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"&&out.proof.checker_source_commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f");
+C("gate.unchanged_full_helpers",pe(api.gate.source,I.records.gate)&&pe(api.gate.utility,I.records.utility)&&out.proof.controller_sha256===I.records.gate.sha256&&sp.runner_sha256===I.records.gate.sha256&&sp.utility_sha256===I.records.utility.sha256);
+C("gate.all_strict_gates",api.gate.strict_source_compile===true&&api.gate.current_object_checker_replay===true&&api.gate.imported_endpoint_axiom_audit===true&&api.gate.imported_audit_type_print===false&&api.gate.exact_types_separately_bound===true&&api.gate.accepted_sources_compile_count===0&&api.gate.accepted_objects_replay_count===0);
+C("runtime.counts",rt.entries.length===107&&new Set(rt.entries.map(e=>e.path)).size===107&&rt.entries.filter(e=>e.opaque).length===91&&rt.entries.filter(e=>e.producer==="ROOT180").length===98&&rt.entries.filter(e=>e.producer==="CURRENT_CANDIDATE").length===9);
+for(const[i,e]of rt.entries.entries())C("runtime.safe_identity."+i,e.mode==="100644"&&e.type==="blob"&&/^[0-9a-f]{40}$/.test(e.pin.git_blob)&&/^[0-9a-f]{64}$/.test(e.pin.sha256)&&Number.isInteger(e.pin.bytes)&&e.pin.bytes>=0&&!e.path.split("/").includes("..")&&!e.path.startsWith("/"));
+const byPath=new Map(rt.entries.map(e=>[e.path,e]));
+for(const[k,d]of Object.entries(out.helpers))C("runtime.helper."+k,byPath.has(d.path)&&byPath.get(d.path).pin.sha256===d.sha256&&byPath.get(d.path).pin.bytes===d.bytes);
+C("runtime.wrapper",pe(byPath.get(out.wrapper.path)?.pin,I.records.wrapper));C("runtime.workflow",pe(byPath.get(out.workflow_path)?.pin,I.records.workflow));C("runtime.outer",pe(byPath.get(cfg.paths.CI+"/wrapper_plan.json")?.pin,I.records.outer));
+for(const[i,d]of api.direct_source_aliases.entries())C("runtime.source_alias."+i,pe(byPath.get(d.path)?.pin,d.pin)&&d.origin_path===A.originals.prefix+"/original_output/freeze/"+(d.opaque?cfg.paths.bundle_name:"FREEZE_RECEIPT.json")&&d.opaque===byPath.get(d.path).opaque);
+C("runtime.bundle_alias",pe(byPath.get(out.proof.source_bundle.path)?.pin,A.actual_source_bundle));
+C("runtime.virtual_archive_uncreated",rt.virtual_assembled_archives.some(x=>x.whole_git_object_created===false&&x.remote_GET_forbidden===true)&&rt.virtual_assembled_archives.every(x=>x.opaque_author_body_reads===0));
+for(const[k,d]of Object.entries(out.intake_transport))if(d&&typeof d==="object"&&d.path&&d.sha256&&d.bytes){const r=byPath.get(d.path)||rt.virtual_assembled_archives.find(x=>x.path===d.path);C("runtime.transport."+k,!!r&&(r.pin||r).sha256===d.sha256&&(r.pin||r).bytes===d.bytes);}
+C("graft.current_inherited",rt.exact_original_source_graft.tree===A.originals.graft&&rt.exact_original_source_graft.path===A.originals.prefix&&rt.exact_original_source_graft.files===374&&rt.exact_original_source_graft.nodes===35&&rt.exact_original_source_graft.inherited_from_fixed_parent===true);
+C("staging.complete_bindings",eq(rt.frozen_source_consumers.complete_staged_writes,J("actualStaging").writes)&&J("actualStaging").writes.every(w=>J("actualChanges").files.some(f=>f.path===w.path&&f.sha256===w.sha256&&f.bytes===w.bytes)));
+C("source.schema_qualification_only",out.scope.inherited_schema_qualification===api.historical_schema_qualification&&sc.historical_schema_qualification===api.historical_schema_qualification);
+C("first_attempt.branch",out.branch==="research/e8-hosted-thirteen-late-carry-sixth625-01"&&cc.branch===out.branch&&out.workflow_path===cfg.paths.WORKFLOW&&cc.workflow===out.workflow_path&&wf.includes(out.branch)&&wf.includes(out.workflow_path));
+C("first_attempt.root_only",cc.activation_owner==="ROOT"&&cc.attempt===1&&Object.values(cc.root_exclusive).every(x=>x===true)&&wf.includes("GITHUB_RUN_ATTEMPT")&&wf.includes("=='1'"));
+C("first_attempt.count_guard_preserved",T.wrapper.includes('assert {str(x["id"]) for x in runs["workflow_runs"]} == {ctx["run_id"]}')&&T.wrapper.includes('assert not p.exists()'));
+C("originals.consumed",A.selected_originals_and_both_ownlogs==="CONSUMED_FOREVER"&&cc.original_state.preparation02_producer_archives==="CONSUMED_FOREVER"&&cc.original_state.preparation02_producer_log==="CONSUMED_FOREVER"&&cc.original_state.preparation02_collector_log==="CONSUMED_FOREVER");
+C("native.result_pending",cc.original_state.new_native01_log===null&&cc.original_state.new_native01_archives===null&&api.actual_native_result===null&&api.native_acceptance===null&&p.actual_native_result===null&&p.actual_object===null&&p.native_acceptance===null);
+}catch(e){C("exception",false,String(e));}
+return result();
+}

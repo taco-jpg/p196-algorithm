@@ -1,0 +1,20 @@
+function(C,B){
+ const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass});
+ store("RootRecoveryUtilitiesSource",B[C.hash_utilities.git_blob]);
+ store("RootGitObjectIntegrityUtilitiesSource",B[C.git_utilities.git_blob]);
+ const G=eval(load("RootGitObjectIntegrityUtilitiesSource")),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const [role,pin]of Object.entries(C))if(pin&&typeof pin==="object"&&pin.git_blob){ck("complete reproduction artifact "+role,typeof B[pin.git_blob]==="string"&&eq(G.textPin(B[pin.git_blob]),pin));}
+ const D=JSON.parse(B[C.specialization.git_blob]),base=B[C.baseline_verifier.git_blob],current=B[C.verifier.git_blob];
+ ck("specialization current pin",eq(D.current,C.verifier));
+ ck("specialization baseline pin",eq(D.baseline,C.baseline_verifier));
+ let text=base;
+ for(let i=0;i<D.regions.length;i++){const e=D.regions[i];ck("forward before-region "+i,text.slice(e.offset_utf16,e.offset_utf16+e.before.length)===e.before);text=text.slice(0,e.offset_utf16)+e.after+text.slice(e.offset_utf16+e.before.length);}
+ ck("complete forward specialization",text===current);
+ for(let i=D.regions.length-1;i>=0;i--){const e=D.regions[i];ck("reverse after-region "+i,text.slice(e.offset_utf16,e.offset_utf16+e.after.length)===e.after);text=text.slice(0,e.offset_utf16)+e.before+text.slice(e.offset_utf16+e.after.length);}
+ ck("complete reverse specialization",text===base);
+ const index=JSON.parse(B[C.input_index.git_blob]),assemble=eval("("+B[C.assembler.git_blob]+")"),I=assemble(index,B,G),verify=eval("("+current+")"),R=verify(I),serialized=JSON.stringify(R,null,2)+"\n";
+ ck("current full verifier result reproduced",serialized===B[C.expected_output.git_blob]&&eq(G.textPin(serialized),C.expected_output));
+ ck("all current checks pass",R.status==="PASS_SOURCE_FREEZE_ONLY"&&R.passed===1031&&R.failed===0);
+ const failures=checks.filter(x=>!x.pass);
+ return {schema:"p196.e8.q13-source02-actual-freeze-reproduction.v1",status:failures.length?"FAIL":"PASS",checks,passed:checks.length-failures.length,failed:failures.length,failures,main_checks_reproduced:R.passed,main_checks_counted_again:false,specialization_regions:D.regions.length,output:C.expected_output,production_changes:0,compiler_calls:0,original_requests:0,opaque_body_reads:0};
+}

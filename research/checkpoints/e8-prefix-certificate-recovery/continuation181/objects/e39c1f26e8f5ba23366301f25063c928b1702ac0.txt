@@ -1,0 +1,34 @@
+function verifyQ14Native02RefreshCanonical(I,G){
+ const checks=[],eq=(id,a,b)=>ck(id,JSON.stringify(a)===JSON.stringify(b)),clean=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}),norm=es=>es.map(clean).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ function ck(id,ok){checks.push({id,pass:!!ok});}
+ const plan=I.plan,pb=I.parentBinding,commit=I.commit,actual=new Map(I.ledger.map(x=>[x.sha,x.actual])),nodes=new Map(pb.nodes.map(x=>[x.sha,x])),byPath=new Map(plan.nodes.map(x=>[x.path,x]));
+ eq("candidate_commit",commit.sha,I.candidate);eq("candidate_tree",commit.tree.sha,plan.tree);eq("candidate_sole_parent",commit.parents.map(x=>x.sha),[pb.parent.commit]);eq("parent_tree",plan.parent.tree,pb.parent.tree);eq("parent_commit",plan.parent.commit,pb.parent.commit);
+ eq("planned_complete_nodes",plan.nodes.length,20);eq("actual_complete_nodes",actual.size,20);eq("all_new_files",plan.actual_additions.length,93);eq("no_overwrite",plan.overwrite_count,0);eq("no_deletion",plan.deletion_count,0);eq("ordinary_file_count",plan.additions.filter(x=>x.ordinary).length,92);eq("opaque_alias_count",plan.additions.filter(x=>!x.ordinary).length,1);eq("no_new_graft",plan.additions.filter(x=>x.type==="tree").length,0);ck("no_reports_mutation",plan.nodes.every(x=>x.path!=="reports"&&!x.path.startsWith("reports/")));
+ for(const n of pb.nodes){eq("base_complete_hash."+n.sha,G.treeHash(n.tree),n.sha);ck("base_untruncated."+n.sha,n.truncated===false);}
+ const ancestorPaths=new Set();for(const a of plan.additions){let parts=a.path.split("/");parts.pop();while(true){ancestorPaths.add(parts.join("/"));if(!parts.length)break;parts.pop();}}
+ eq("exact_changed_directory_set",[...byPath.keys()].sort(),[...ancestorPaths].sort());
+ for(const n of plan.nodes){
+  const a=actual.get(n.sha);ck("actual_node_present."+n.path,!!a);if(!a)continue;
+  eq("actual_node_sha."+n.path,a.sha,n.sha);eq("actual_node_hash."+n.path,G.treeHash(a.tree),n.sha);ck("actual_node_complete."+n.path,a.truncated===false);eq("planned_complete_entries."+n.path,norm(a.tree),norm(n.entries));nodes.set(n.sha,a);
+  let before=[];if(n.before_sha){const old=nodes.get(n.before_sha);ck("old_node_present."+n.path,!!old);if(old){before=old.tree;eq("old_node_entries."+n.path,norm(before),norm(n.before_entries));eq("old_node_hash."+n.path,G.treeHash(before),n.before_sha);}}
+  else eq("new_directory_empty_before."+n.path,n.before_entries,[]);
+  const wanted=new Map(before.map(e=>[e.path,clean(e)])),prefix=n.path?n.path+"/":"";
+  for(const leaf of plan.additions){if(leaf.path.startsWith(prefix)&&!leaf.path.slice(prefix.length).includes("/")){const name=leaf.path.slice(prefix.length);ck("leaf_was_absent."+leaf.path,!wanted.has(name));wanted.set(name,{path:name,mode:leaf.mode,type:leaf.type,sha:leaf.sha});}}
+  for(const child of plan.nodes){if(child.path&&child.path.startsWith(prefix)&&!child.path.slice(prefix.length).includes("/"))wanted.set(child.path.slice(prefix.length),{path:child.path.slice(prefix.length),mode:"040000",type:"tree",sha:child.sha});}
+  eq("independent_complete_overlay."+n.path,norm([...wanted.values()]),norm(a.tree));
+  for(const e of before){const found=a.tree.find(x=>x.path===e.path);ck("no_delete."+prefix+e.path,!!found);if(!byPath.has(prefix+e.path))eq("unrelated_entry_preserved."+prefix+e.path,found?clean(found):null,clean(e));}
+ }
+ const rec=I.graftAudit.recursive,dirs=[{path:"",sha:rec.sha},...rec.tree.filter(e=>e.type==="tree")];
+ for(const d of dirs){const prefix=d.path?d.path+"/":"",tree=rec.tree.filter(e=>e.path.startsWith(prefix)&&!e.path.slice(prefix.length).includes("/")).map(e=>({...e,path:e.path.slice(prefix.length)}));eq("graft_node_hash."+d.path,G.treeHash(tree),d.sha);nodes.set(d.sha,{sha:d.sha,tree,truncated:false});}
+ function resolve(root,path){let sha=root;const chain=[];for(const[at,part]of path.split("/").entries()){const n=nodes.get(sha);if(!n)return null;chain.push(sha);const e=n.tree.find(x=>x.path===part);if(!e)return null;if(at===path.split("/").length-1)return{leaf:e,chain};if(e.type!=="tree")return null;sha=e.sha;}return null;}
+ for(const f of plan.additions){const x=resolve(plan.tree,f.path);ck("candidate_leaf."+f.path,!!x&&x.leaf.sha===f.sha&&x.leaf.mode===f.mode&&x.leaf.type===f.type);if(x?.leaf.size!==undefined)eq("candidate_leaf_bytes."+f.path,x.leaf.size,f.pin.bytes);}
+ for(const e of I.runtime.entries){const x=resolve(plan.tree,e.path);ck("runtime_leaf."+e.path,!!x&&x.leaf.sha===e.pin.git_blob&&x.leaf.mode==="100644"&&x.leaf.type==="blob");if(x?.leaf.size!==undefined)eq("runtime_bytes."+e.path,x.leaf.size,e.pin.bytes);}
+ const graftPath=I.runtime.exact_original_source_graft.path,pg=resolve(pb.parent.tree,graftPath),cg=resolve(plan.tree,graftPath);ck("parent_graft_exact",pg?.leaf.sha===rec.sha);ck("candidate_graft_exact",cg?.leaf.sha===rec.sha);
+ for(const f of I.originalPublication.files){const x=resolve(plan.tree,f.path);ck("original_leaf."+f.path,!!x&&x.leaf.sha===f.git_blob_sha&&x.leaf.size===f.bytes&&x.leaf.mode==="100644"&&x.leaf.type==="blob");}
+ const oldReports=resolve(pb.parent.tree,"reports"),newReports=resolve(plan.tree,"reports");eq("whole_reports_tree_inherited",newReports?.leaf.sha,oldReports?.leaf.sha);
+ eq("new_tree_create_count",I.ledger.filter(x=>x.create_response).length,7);eq("existing_tree_reuse_count",I.ledger.filter(x=>!x.create_response).length,13);eq("created_hashes_unique",new Set(I.ledger.filter(x=>x.create_response).map(x=>x.sha)).size,7);
+ ck("no_unknown_old_reports_read_or_recreate",I.ledger.every(x=>x.sha!=="9c7d43b3595985a8760e79659e461209ab2ab60e"));
+ eq("old_uncreated_root_not_selected",plan.tree==="753db5dc3874ea80416ead247e1d300fec7b2044",false);
+ eq("current_packet_present",resolve(plan.tree,I.packetPath)?.leaf.sha,I.packetPin.git_blob);
+ return{schema:"p196.e8.q14-native02-parent-refresh180.canonical-checks.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,candidate:I.candidate,tree:plan.tree,sole_parent:pb.parent.commit,complete_nodes:20,ordinary_additions:92,opaque_aliases:1,all_runtime_paths:107,inherited_original_leaves:378,reports_mutations:0,ref_writes:0,original_requests:0,opaque_body_reads:0};
+}

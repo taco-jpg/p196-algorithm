@@ -1,0 +1,12 @@
+async function planQ13Guard02(parent,files,getTree,G,allowed){
+ const nodes=[],adds=[],replacements=[],oldNodes=[],byDir=new Map();
+ for(const f of files){if(!f.path||f.path.startsWith("/")||f.path.split("/").some(x=>!x||x==="."||x===".."))throw Error("unsafe path");let p=f.path.split("/");p.pop();while(true){const d=p.join("/");if(!byDir.has(d))byDir.set(d,[]);if(!p.length)break;p.pop();}}
+ const sorted=[...byDir.keys()].sort((a,b)=>b.split("/").length-a.split("/").length||b.localeCompare(a)),baseByPath=new Map([["",parent.tree]]);
+ async function resolve(path){if(baseByPath.has(path))return baseByPath.get(path);const parts=path.split("/"),leaf=parts.pop(),up=parts.join("/"),sha=await resolve(up);if(!sha){baseByPath.set(path,null);return null;}const n=await getTree(sha),e=n.tree.find(x=>x.path===leaf);if(e&&e.type!=="tree")throw Error("non-tree ancestor");baseByPath.set(path,e?.sha||null);return e?.sha||null;}
+ const selected=new Map();for(const dir of sorted){const base=await resolve(dir),old=base?await getTree(base):{sha:null,tree:[],truncated:false};if(base&&G.treeHash(old.tree)!==base)throw Error("bad base");if(base&&!oldNodes.some(x=>x.sha===base))oldNodes.push(old);const map=new Map(old.tree.map(e=>[e.path,{path:e.path,mode:e.mode,type:e.type,sha:e.sha}])),prefix=dir?dir+"/":"";
+ for(const f of files)if(f.path.startsWith(prefix)&&!f.path.slice(prefix.length).includes("/")){const name=f.path.slice(prefix.length),prior=map.get(name),next={path:name,mode:"100644",type:"blob",sha:f.pin.git_blob};if(prior){if(f.path!==allowed.path||prior.sha!==allowed.before||next.sha!==allowed.after||prior.mode!=="100644"||prior.type!=="blob")throw Error("unexpected replacement");replacements.push({path:f.path,before:prior,after:next});}else adds.push(f);map.set(name,next);}
+ for(const [path,sha]of selected)if(path&&path.startsWith(prefix)&&!path.slice(prefix.length).includes("/"))map.set(path.slice(prefix.length),{path:path.slice(prefix.length),mode:"040000",type:"tree",sha});
+ const entries=[...map.values()],sha=G.treeHash(entries);if(sha===base)throw Error("unexpected unchanged planned node");nodes.push({path:dir,before_sha:base,before_entries:old.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha})),sha,entries});selected.set(dir,sha);}
+ if(replacements.length!==1)throw Error("exact one workflow replacement required");
+ return{schema:"p196.e8.q13-native01.guard02.candidate-plan.v1",parent,tree:selected.get(""),files,additions:adds,replacements,nodes,old_nodes:oldNodes,deletions:0,allowed};
+}

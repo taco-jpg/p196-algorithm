@@ -1,0 +1,18 @@
+function verifyFifth04Physical(I,G){
+ const checks=[],ck=(id,pass)=>checks.push({id,pass:!!pass}),P=I.runtime;
+ const nodes=new Map(I.complete_nodes.map(n=>[n.sha,n]));
+ ck("candidate_binding",I.candidate.sha===I.selected_candidate&&I.candidate.tree.sha===I.selected_tree&&I.candidate.parents.length===1&&I.candidate.parents[0].sha===I.fixed_parent.commit);
+ for(const n of I.complete_nodes)ck("full_canonical_node:"+n.sha,!n.truncated&&G.treeHash(n.tree)===n.sha&&new Set(n.tree.map(e=>e.path)).size===n.tree.length);
+ function resolve(path){let sha=I.selected_tree;const chain=[];const ps=path.split("/");for(let k=0;k<ps.length;k++){const n=nodes.get(sha);if(!n)throw Error("Missing actual canonical ancestor "+sha);chain.push(sha);const e=n.tree.find(e=>e.path===ps[k]);if(!e)return{leaf:null,chain};if(k===ps.length-1)return{leaf:e,chain};if(e.type!=="tree")return{leaf:null,chain};sha=e.sha;}return{leaf:null,chain};}
+ const results=[];
+ for(const row of P.rows){const r=resolve(row.path);results.push({path:row.path,...r,expected:row.pin,opaque:row.opaque_existing_body});
+  ck("exact_runtime_leaf:"+row.path,!!r.leaf&&r.leaf.type==="blob"&&r.leaf.mode==="100644"&&r.leaf.sha===row.pin.git_blob&&r.leaf.size===row.pin.bytes);
+  if(row.opaque_existing_body)ck("opaque_inherited_only:"+row.path,row.body_read_by_current_author===false&&row.placement==="EXACT_INHERITED_ROOT180");
+ }
+ const x=P.additional_canonical_adapter_alias,r=resolve(x.path);results.push({path:x.path,...r,expected:x.pin,opaque:false});
+ ck("canonical_appender_alias",r.leaf?.sha===x.pin.git_blob&&r.leaf?.mode==="100644"&&r.leaf?.size===x.pin.bytes);
+ const cpr=resolve(I.checkpoint+"/PACKET.json");ck("packet_path",cpr.leaf?.sha===I.packet.git_blob&&cpr.leaf?.size===I.packet.bytes);
+ ck("all_expected_consumer_counts",P.rows.length===146&&P.rows.filter(r=>r.opaque_existing_body).length===119&&results.length===147);
+ ck("no_body_or_original_execution",I.actions.opaque_body_reads===0&&I.actions.original_requests===0&&I.actions.ownlog_requests===0&&I.actions.LOCAL_GETs===0&&I.actions.runtime_calls===0&&I.actions.ref_mutations===0);
+ return{schema:"p196.e8-fifth-after-sixth625-intake04.physical-checks.v1",status:checks.every(x=>x.pass)?"PASS_COMPLETE_ACTUAL_CHECKOUT_BINDING":"FAIL_PHYSICAL_BINDING",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,results,actual626:null,qualification:"Complete actual Git metadata; opaque bodies and LOCAL source objects were not fetched."};
+}

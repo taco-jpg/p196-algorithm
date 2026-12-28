@@ -1,0 +1,38 @@
+(function verifyPhysical(I,G){
+ const checks=[],ck=(label,ok)=>checks.push({label,pass:!!ok}),canon=xs=>JSON.stringify(xs.map(({path,mode,type,sha})=>({path,mode,type,sha})).sort((a,b)=>a.path.localeCompare(b.path)));
+ const plan=I.plan,by=new Map(plan.nodes.map(x=>[x.path,x]));
+ ck("fixed.commit",I.commit.sha===I.candidate.commit&&I.commit.tree.sha===plan.root_after&&I.candidate.tree===plan.root_after);
+ ck("fixed.sole-parent",I.commit.parents.length===1&&I.commit.parents[0].sha===I.candidate.sole_parent);
+ ck("plan.fixed-root",plan.root_before===I.runtime.fixed_parent.tree&&I.candidate.sole_parent===I.runtime.fixed_parent.commit);
+ ck("plan.counts",plan.nodes.length===9&&plan.files.length===57&&plan.added_files===57&&plan.changed_nodes===9);
+ ck("plan.no-overwrite-delete",plan.overwrites===0&&plan.deletions===0&&plan.opaque_body_reads===0);
+ ck("plan.root-node",by.get("").after_sha===plan.root_after);
+ for(const n of plan.nodes){
+  const a=I.after_nodes[n.after_sha],b=n.before_sha?I.before_nodes[n.before_sha]:null,old=b?.tree||[];
+  ck("canonical."+n.path+".after",a.sha===n.after_sha&&!a.truncated&&G.treeHash(a.tree)===n.after_sha&&canon(a.tree)===canon(n.after_entries));
+  ck("canonical."+n.path+".before",b?b.sha===n.before_sha&&!b.truncated&&G.treeHash(b.tree)===n.before_sha&&canon(b.tree)===canon(n.before_entries):n.before_entries.length===0);
+  const oldMap=new Map(old.map(x=>[x.path,x])),newMap=new Map(a.tree.map(x=>[x.path,x])),upd=new Map(n.updates.map(x=>[x.path,x]));
+  ck("canonical."+n.path+".unique-entries",newMap.size===a.tree.length&&oldMap.size===old.length);
+  ck("canonical."+n.path+".exact-entry-set",newMap.size===new Set([...oldMap.keys(),...upd.keys()]).size);
+  for(const [name,e]of oldMap){
+   const full=n.path?n.path+"/"+name:name,sub=by.get(full),q=newMap.get(name);
+   if(sub)ck("preserve-subtree."+full,q?.mode===e.mode&&q.type==="tree"&&q.sha===sub.after_sha&&sub.before_sha===e.sha);
+   else ck("preserve-leaf."+full,!!q&&q.mode===e.mode&&q.type===e.type&&q.sha===e.sha);
+  }
+  for(const [name,e]of upd){
+   const full=n.path?n.path+"/"+name:name,q=newMap.get(name),child=by.get(full),file=plan.files.find(f=>f.path===full);
+   ck("exact-update."+full,!!q&&q.mode===e.mode&&q.type===e.type&&q.sha===e.sha);
+   ck("listed-update."+full,child?(e.type==="tree"&&e.sha===child.after_sha):(!!file&&e.type==="blob"&&e.mode==="100644"&&e.sha===file.pin.git_blob&&!oldMap.has(name)));
+  }
+ }
+ ck("files.unique",new Set(plan.files.map(x=>x.path)).size===plan.files.length);
+ for(const f of plan.files){
+  const path=f.path.slice(0,f.path.lastIndexOf("/")),name=f.path.slice(f.path.lastIndexOf("/")+1),node=by.get(path),e=I.after_nodes[node.after_sha].tree.find(x=>x.path===name);
+  ck("file."+f.path,e?.type==="blob"&&e.mode==="100644"&&e.sha===f.pin.git_blob&&e.size===f.pin.bytes);
+ }
+ ck("runtime.exact-count",I.runtime_binding.missing.length===0&&I.runtime_binding.requested.length===2&&I.runtime.paths.length===2);
+ for(const r of I.runtime.paths){const e=I.runtime_binding.leaves[r.path];ck("runtime."+r.path,e?.sha===r.pin.git_blob&&e.size===r.pin.bytes&&e.mode==="100644"&&e.type==="blob");}
+ for(const[id,node]of Object.entries(I.runtime_binding.nodes))ck("runtime.node."+id,node.sha===id&&!node.truncated&&G.treeHash(node.tree)===id);
+ const fail=checks.filter(x=>!x.pass);
+ return{schema:"p196.complete-heads-native03-collector-physical-checks.v1",status:fail.length?"FAIL":"PASS",checks,summary:{passed:checks.length-fail.length,failed:fail.length,total:checks.length},added_files:plan.files.length,changed_nodes:plan.nodes.length,runtime_paths:I.runtime.paths.length,original_requests:0,opaque_reads:0,ref_writes:0};
+})

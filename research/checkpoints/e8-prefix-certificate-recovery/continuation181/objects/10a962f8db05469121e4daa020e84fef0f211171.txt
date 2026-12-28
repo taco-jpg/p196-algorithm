@@ -1,0 +1,100 @@
+(function verifyFifthPhaseSplit(I,H,G){
+ const rows=[]; const chk=(id,ok,detail)=>{rows.push({id,status:ok?"PASS":"FAIL",...(detail===undefined?{}:{detail})});};
+ const eq=(a,b)=>H.canon(a)===H.canon(b); const txt=k=>I[k].text; const js=k=>JSON.parse(txt(k));
+ for(const [key,v] of Object.entries(I)){const pin=G.textPin(v.text);chk("full_identity:"+key,eq(pin,v.pin),{pin});}
+ const before=txt("baseline_appender"),after=txt("current_appender"),oldPacker=txt("baseline_packer"),newPacker=txt("current_packer");
+ const inv=js("source_inverse"),dep=js("dependent_inverse"),api=js("api"),contract=js("contract"),profile=js("profile"),plan=js("current_plan"),oldPlan=js("baseline_plan");
+ function transform(t,groups,reverse=false){for(const g of (reverse?[...groups].reverse():groups)){const from=reverse?g.after:g.before,to=reverse?g.before:g.after,positions=reverse?g.after_offsets:g.before_offsets;chk("inverse_span_count:"+g.label+":"+reverse,positions.length===g.count);for(const p of [...positions].sort((a,b)=>b-a)){chk("inverse_exact_span:"+g.label+":"+reverse+":"+p,t.slice(p,p+from.length)===from);t=t.slice(0,p)+to+t.slice(p+from.length);}}return t;}
+ chk("source_forward",transform(before,inv.groups)===after);chk("source_reverse",transform(after,inv.groups,true)===before);
+ chk("plan_forward",transform(txt("baseline_plan"),dep.plan.groups)===txt("current_plan"));chk("plan_reverse",transform(txt("current_plan"),dep.plan.groups,true)===txt("baseline_plan"));
+ chk("packer_forward",transform(oldPacker,dep.packer.groups)===newPacker);chk("packer_reverse",transform(newPacker,dep.packer.groups,true)===oldPacker);
+ chk("source_three_regions",inv.groups.length===3&&inv.groups.every(g=>g.count===1));chk("dependent_two_regions",dep.plan.groups.length===1&&dep.packer.groups.length===1);
+ const E=eval(txt("declaration_extractor")),B=E(before,G),A=E(after,G),PB=E(oldPacker,G),PA=E(newPacker,G);
+ chk("old_top_count",B.length===38);chk("new_top_count",A.length===42);chk("packer_count",PB.length===17&&PA.length===17);
+ const get=(ds,n)=>ds.find(x=>x.name===n);
+ for(const d of B){const n=get(A,d.name);chk("old_header:"+d.name,!!n&&d.header===n.header);chk("old_body:"+d.name,d.name==="main"?n.text===d.text.replace(inv.groups[2].before,inv.groups[2].after):!!n&&d.text===n.text);}
+ for(const name of ["validate_inputs","recover_shared_carry","verify_output","recovered","controls","tree_snapshot","clone_tree","storage_preflight","materialize_file"]){chk("protected_function:"+name,get(B,name).text===get(A,name).text);}
+ for(let i=0;i<PB.length;i++){chk("packer_header:"+PB[i].name,PB[i].header===PA[i].header);chk("packer_body:"+PB[i].name,PB[i].text===PA[i].text);}
+ for(const [label,full,ds,declared]of [["appender_before",before,B,api.appender.before_complete_declarations],["appender_after",after,A,api.appender.current_complete_declarations],["packer_before",oldPacker,PB,api.output_packer.before_complete_declarations],["packer_after",newPacker,PA,api.output_packer.current_complete_declarations]]){
+   chk("api_complete_array:"+label,eq(ds,declared));
+   for(const d of declared){chk("api_containment:"+label+":"+d.name,d.start<d.header_end&&d.header_end<=d.end&&d.end<=full.length);chk("api_header:"+label+":"+d.name,full.slice(d.start,d.header_end)===d.header&&eq(G.textPin(d.header),d.header_pin));chk("api_body:"+label+":"+d.name,full.slice(d.start,d.end)===d.text&&eq(G.textPin(d.text),d.pin));}
+ }
+ for(let i=0;i<2;i++){const b=api.appender.before_nested_declarations[i],a=api.appender.current_nested_declarations[i];chk("nested_name:"+i,b.name===a.name);chk("nested_unchanged:"+b.name,b.text===a.text&&b.header===a.header);chk("nested_before_span:"+b.name,before.slice(b.start,b.end)===b.text);chk("nested_after_span:"+b.name,after.slice(a.start,a.end)===a.text);}
+ chk("all_old_globals_except_imports",api.appender.globals_after.text===api.appender.globals_before.text.replace(inv.groups[0].before,inv.groups[0].after));
+ chk("appender_plan_digest",plan.intake_sha256===I.current_appender.pin.sha256);
+ const rest=structuredClone(plan);rest.intake_sha256=oldPlan.intake_sha256;chk("only_plan_sha_changed",eq(rest,oldPlan));
+ chk("packer_only_intake_sha",newPacker===oldPacker.replace(I.baseline_appender.pin.sha256,I.current_appender.pin.sha256));
+ chk("profile_unchanged",eq(I.profile.pin,dep.profile_unchanged));
+ const prior=js("old_eleven_contract");chk("all_eleven_obligations_exact",eq(contract.inherited_eleven_obligations,prior.obligations)&&prior.obligations.length===11);
+ for(const obligation of prior.obligations)chk("inherited_obligation:"+obligation.key,contract.inherited_eleven_obligations.some(x=>eq(x,obligation)));
+ const V=get(A,"validate_inputs_phase").text,ID=get(A,"validation_phase_identity").text,L=get(A,"validation_phase_limits").text,R=get(A,"validation_phase_result").text,M=get(A,"main").text;
+ for(const token of ['"controller_sha256"','"source_repo"','"root_paths"','"pins_path"','"pins_sha256"','"plan"','"utility_path"','"utility_sha256"','"reference_files"','"reference_documents"','"complete_original_snapshots"','"depth"','"inherited_limits"'])chk("complete_binding:"+token,ID.includes(token));
+ for(const token of ["checked_file(pins, pins_sha256)","read_json(pins) == plan","checked_file(utility_path, plan","checked_file(path, binding","read_json(path) == docs[key]","canonical_root(root)","validation_phase_limits(plan)"])chk("binding_guard:"+token,ID.includes(token));
+ chk("child_nonce",V.includes("nonce = os.urandom(32).hex()"));chk("anonymous_pipe",V.includes("read_fd, write_fd = os.pipe()")&&V.includes("pid = os.fork()"));
+ chk("no_external_receipt_input",get(A,"validate_inputs_phase").header===`def validate_inputs_phase(roots, plan, util, docs, snapshots, pins, pins_sha256,
+                          reference_paths, depth=0):`);
+ chk("single_original_validate_call",V.split("result = validate_inputs(roots, plan, util, docs, snapshots, depth)").length===2);
+ const fork=V.indexOf("if pid == 0:"),validate=V.indexOf("result = validate_inputs("),roundtrip=V.indexOf("validation_phase_result(parse(payload)"),write=V.indexOf("stream.write(header)"),zero=V.indexOf("code = 0"),exit=V.indexOf("os._exit(code)"),wait=V.indexOf("waited, status = os.waitpid"),parse=V.indexOf("packet = parse(payload)"),creatorBind=V.indexOf('"Creator inputs changed during validation"'),ret=V.indexOf("return result");
+ chk("child_success_order",fork<validate&&validate<roundtrip&&roundtrip<write&&write<zero&&zero<exit);
+ chk("parent_gate_order",exit<wait&&wait<parse&&parse<creatorBind&&creatorBind<ret);
+ chk("fresh_child_exit0",V.includes("waited == pid and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0"));
+ chk("no_trailing_frame",V.includes("payload = stream.read(length + 1)")&&V.includes("len(payload) == length"));
+ chk("frame_bounded",V.includes("maximum = 64 * 1024**2")&&V.includes("stream.readline(128)")&&V.includes("length <= maximum"));
+ chk("frame_digest",V.includes("hashlib.sha256(payload).hexdigest().encode(\"ascii\") == match.group(2)"));
+ chk("child_exact_roundtrip",V.includes('validation_phase_result(parse(payload)["result"]) == result'));
+ chk("child_failure_reaped",V.includes("if not reaped:")&&V.includes("os.kill(pid, signal.SIGKILL)")&&V.includes("os.waitpid(pid, 0)"));
+ chk("no_limit_resets",!/(setrlimit|sched_setaffinity|setitimer|signal\.alarm)\s*\(/.test(txt("helpers")));
+ chk("same_cpu_as_affinity",L.includes('limits["cpu"] == [plan["limits"]["proof_action_cpu_seconds"]] * 2')&&L.includes('limits["address_space"] == [plan["limits"]["address_space_bytes"]] * 2')&&L.includes('limits["core"] == [0, 0]')&&L.includes('== plan["limits"]["cpu_affinity_count"] == 1'));
+ chk("owner_full_equality",R.includes('pair[1] == value["modules"][name]'));
+ chk("no_creator_before_child",M.indexOf("result = validate_inputs_phase")<M.indexOf("storage = storage_preflight"));
+ chk("success_receipt_last",M.indexOf("verify_output(out, plan, result, snapshots, receipt)")<M.indexOf("write_json(receipt_path, receipt, replace=True)"));
+ chk("aggregate_cpu_qualification",contract.limits.total_available_cpu_changed===true&&contract.limits.wall_timer_reset===false);
+ chk("runtime_unsealed",contract.runtime_candidate===null&&contract.runtime_wrapper===null&&contract.runtime_workflow===null&&contract.first_ref===null&&Object.values(contract.actual626).every(x=>x===null));
+ chk("no_execution_claim",contract.python_execution===0&&contract.compiler===0&&contract.checker===0&&contract.accepted_proof_replay===0&&contract.performance==="UNMEASURED");
+ const parent=js("sixth625_map"),fifth=js("fifth625_map"),required=js("required104"),name=profile.module,sixthName=profile.sixth_module;
+ chk("actual_parent_625",Object.keys(parent).length===625&&!(name in parent)&&sixthName in parent);
+ chk("original_fifth_625",Object.keys(fifth).length===625&&name in fifth&&!(sixthName in fifth));
+ const common=Object.keys(parent).filter(n=>n!==sixthName);chk("shared_624_count",common.length===624);
+ for(const n of common)chk("complete_shared_record:"+n,eq(parent[n],fifth[n]));
+ chk("complete_fifth_expected_record",eq(fifth[name],profile.fifth.expected_complete_record));
+ chk("actual_native_base_retained",fifth[name].provenance.native_source_binding.base_commit==="d788998ed6ac44d7ec5c3549ab48990e47ec417d");
+ const seen=new Set(),active=new Set(),order=[];function visit(n){if(!n.startsWith("P196.")||seen.has(n))return;if(active.has(n)||!parent[n])throw Error("bad DAG");active.add(n);for(const d of parent[n].imports)visit(d);active.delete(n);seen.add(n);order.push(n);}for(const n of fifth[name].imports)visit(n);
+ chk("exact_required_104_order",order.length===104&&eq(order,profile.derived_required_order));
+ for(const n of order)chk("complete_required_record:"+n,eq(required.records[n],parent[n])&&eq(parent[n],fifth[n]));
+ chk("fixed_reference_profile",plan.composition_profile.sha256===I.profile.pin.sha256&&plan.composition_profile.bytes===I.profile.pin.bytes);
+ chk("fixed_required_reference",plan.required_evidence.sha256===I.required104.pin.sha256&&plan.required_evidence.bytes===I.required104.pin.bytes);
+ const oldContract=js("old_runtime_contract");chk("fixed_resource_plan",plan.limits.proof_action_cpu_seconds===1200&&plan.limits.address_space_bytes===8589934592&&plan.limits.cpu_affinity_count===1&&plan.limits.proof_action_wall_seconds===1210);
+ chk("fixed_wrapper_wall",oldContract.limits.intake_wall_seconds===3600&&oldContract.limits.wall_seconds===1260);
+ const command=js("command"),priorCmd=js("prior_command");chk("actual_failure",command.exit_code===-9&&command.seconds===1976.6879084800003&&command["stderr.log"].bytes===0);
+ chk("prior_validation_pass",priorCmd.exit_code===0&&priorCmd.status==="PASS");chk("observed_latest_stage",txt("stdout").includes("fixed_fifth626_after_original_fifth625_verification"));
+ chk("kill_cause_unasserted",js("diagnosis").inference.exact_interrupted_stage===null&&js("diagnosis").status==="OBSERVED_SIGKILL_WITH_CAUSE_UNDETERMINED");
+ function asciiJSON(x){const sort=v=>Array.isArray(v)?v.map(sort):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])])):v;return (JSON.stringify(sort(x),null,2)+"\n").replace(/[^\x00-\x7f]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));}
+ const parentReceipt=js("sixth625_receipt"),fifthReceipt=js("fifth625_receipt"),original=profile.original_native_input;
+ const native={pairs:624,source_plan_sha256:original.plan.sha256,intake_receipt_sha256:original.receipt.sha256,modules_sha256:original.map.sha256};
+ const modules={...parent,[name]:fifth[name]},owners=Object.fromEntries(Object.entries(modules).map(([n,r])=>[n,[n===name?"fifth":"parent",r]]));
+ const membership=Object.fromEntries(Object.entries(owners).map(([n,[owner,r]])=>[n,{owner,complete_record_unchanged:true,source:r.source,source_sha256:r.source_sha256,object:r.object,object_sha256:r.object_sha256,original_native_input_map_sha256:n===name?original.map.sha256:r.provenance?.original_input_map_sha256??null}]));
+ const cohorts={parent:{relative_root:"provenance/common_parent",intake:plan.common_parent,admission:profile.parent.admission,records_preserved:625},fifth:{relative_root:"provenance/cohorts/fifth",validation_source_plan_sha256:profile.fifth.validation_plan.sha256,validation_receipt_sha256:I.fifth625_receipt.pin.sha256,original_native_input:native,original_master:profile.fifth.master,original_target_receipt:profile.fifth.target_receipt,accepted_source:profile.fifth.source,accepted_object:profile.fifth.object,admission:profile.fifth.admission,only_appended_module:name,original_context_relabelled:false}};
+ const ancestry={kind:"FIXED_FIFTH_FROM_CARRY624_APPENDED_TO_ACTUAL_SIXTH625",single_output_parent:plan.common_parent,parent_ancestry:parentReceipt.ancestry,original_fifth_ancestry:fifthReceipt.ancestry,original_fifth_native_input:native,maximum_input_ancestry_depth:19,composition_layers:1,maximum_effective_ancestry_depth:20,native_edge_above625:false};
+ const scope={pairs:626,reused_existing_pairs:625,appended_records:[name],single_output_parent:plan.common_parent,original_fifth_native_input:native,required_fifth_imports:order,all624_full_records_identical:true,all625_parent_records_preserved:true,all_original_bytes_retained:true,new_mathematical_results_in_this_intake:0,compilers_invoked:0,checkers_invoked:0,graph_queries_invoked:0,ancestry};
+ const probe={schema:"e8-fixed-fifth626-validation-phase-result-v1",status:"PASS_METADATA_VALIDATION",nonce:"0".repeat(64),binding_sha256:"0".repeat(64),result:{modules,owners,membership,cohorts,scope}};
+ const probeBytes=G.textPin(asciiJSON(probe)).bytes;chk("fixed_shape_ipc_size_below_cap",probeBytes<67108864,{bytes:probeBytes,limit:67108864,qualification:"READ_ONLY_PROSPECTIVE_SERIALIZATION_SIZE;NOT_VALIDATED_RUNTIME_OUTPUT_OR_ADMISSION"});
+ function object(v){return v!==null&&typeof v==="object"&&!Array.isArray(v);}
+ function resultOK(v){if(!object(v)||!eq(Object.keys(v).sort(),["modules","owners","membership","cohorts","scope"].sort())||!Object.values(v).every(object)||!eq(Object.keys(v.owners).sort(),Object.keys(v.modules).sort()))return false;return Object.entries(v.owners).every(([n,p])=>Array.isArray(p)&&p.length===2&&["parent","fifth"].includes(p[0])&&object(p[1])&&eq(p[1],v.modules[n]));}
+ const baseResult={modules:{A:{source:"A.lean",object:"A.olean"}},owners:{A:["parent",{source:"A.lean",object:"A.olean"}]},membership:{},cohorts:{},scope:{}};
+ const basePacket={schema:"e8-fixed-fifth626-validation-phase-result-v1",status:"PASS_METADATA_VALIDATION",nonce:"1".repeat(64),binding_sha256:"2".repeat(64),result:baseResult};
+ const cases=js("model_cases");let modelPass=0;
+ for(const spec of cases.cases){
+  let packet=structuredClone(basePacket),pid=123,waited=123,exited=true,code=0,identity="2".repeat(64),max=67108864,extra="",headerOverride=null,payloadOverride=null;
+  const op=spec.mutation;
+  if(op==="nonce")packet.nonce="9".repeat(64);else if(op==="binding")packet.binding_sha256="9".repeat(64);else if(op==="schema")packet.schema="wrong";else if(op==="status")packet.status="failed";else if(op==="extra_field")packet.extra=1;else if(op==="missing_field")delete packet.status;
+  else if(op==="exit1")code=1;else if(op==="signal")exited=false;else if(op==="wrong_pid")waited=124;else if(op==="changed_inputs")identity="3".repeat(64);
+  else if(op==="result_extra")packet.result.extra={};else if(op==="result_missing")delete packet.result.scope;else if(op==="result_array")packet.result.scope=[];
+  else if(op==="owner_missing")delete packet.result.owners.A;else if(op==="owner_extra")packet.result.owners.B=["parent",{}];else if(op==="owner_kind")packet.result.owners.A[0]="other";else if(op==="owner_record")packet.result.owners.A[1].source="B.lean";else if(op==="owner_tuple_size")packet.result.owners.A.push(0);else if(op==="owner_scalar")packet.result.owners.A=1;
+  let payload=asciiJSON(packet),hash=G.textPin(payload).sha256,len=G.textPin(payload).bytes,header=len+" "+hash+"\n";
+  if(op==="header_zero")header="0 "+hash+"\n";else if(op==="header_leading_zero")header="0"+header;else if(op==="header_negative")header="-"+header;else if(op==="header_plus")header="+"+header;else if(op==="header_no_lf")header=header.trimEnd();else if(op==="header_extra_space")header=header.replace(" ","  ");else if(op==="header_upper_hash")header=len+" "+hash.toUpperCase()+"\n";else if(op==="header_bad_hash")header=len+" "+"f".repeat(64)+"\n";else if(op==="header_over_cap")header="67108865 "+hash+"\n";else if(op==="header_huge")header="1234567890 "+hash+"\n";else if(op==="truncated")payload=payload.slice(0,-1);else if(op==="extra_byte")payload+="x";else if(op==="bad_json"){payload="{";header="1 "+G.textPin(payload).sha256+"\n";}
+  let accepted=false;try{const m=header.match(/^([1-9][0-9]{0,8}) ([0-9a-f]{64})\n$/);if(!m||header.length>128||Number(m[1])>max||G.textPin(payload).bytes!==Number(m[1])||G.textPin(payload).sha256!==m[2])throw Error("frame");if(waited!==pid||!exited||code!==0)throw Error("child");const q=JSON.parse(payload);if(!object(q)||!eq(Object.keys(q).sort(),Object.keys(basePacket).sort())||q.schema!==basePacket.schema||q.status!==basePacket.status||q.nonce!==basePacket.nonce||q.binding_sha256!==basePacket.binding_sha256||identity!==basePacket.binding_sha256||!resultOK(q.result))throw Error("binding/result");accepted=true;}catch{}
+  chk("js_protocol_model:"+spec.name,accepted===spec.expected,{actual:accepted,expected:spec.expected});if(accepted===spec.expected)modelPass++;
+ }
+ const fail=rows.filter(r=>r.status!=="PASS").length;
+ return {schema:"p196.e8-fifth626-validation-phase-split.static-checks.v1",status:fail?"FAIL":"PASS_SOURCE_STATIC_AND_JS_MODEL_ONLY",counts:{checks:rows.length,pass:rows.length-fail,fail,protocol_model_cases:cases.cases.length,protocol_model_pass:modelPass,prospective_ipc_bytes:probeBytes},qualifications:["No Python, fork, compiler, checker, or filesystem runtime was executed.","The protocol tests model specified conditions in JavaScript; source text checks bind the actual Python guards separately.","The serialization size probe is prospective read-only metadata and creates no actual626 map or intake receipt.","Per-process ceilings and caller wall limits stay unchanged; separating validation and creator changes total available CPU.","No exact SIGKILL cause or future performance success is claimed."],rows};
+})

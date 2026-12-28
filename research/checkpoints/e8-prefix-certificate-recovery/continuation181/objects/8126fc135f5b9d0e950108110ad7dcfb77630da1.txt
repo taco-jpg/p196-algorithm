@@ -1,0 +1,26 @@
+function(S,P){
+ const ck=(c,m)=>{if(!c)throw Error(m);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ ck(P.status==="IMMUTABLE_ORIGINAL_ARTIFACT_TREE_CREATED_NO_PROOF","Publication status");
+ ck(P.original_head===S.producer.head&&P.original_run===S.producer.run&&P.original_job===S.producer.job&&P.original_attempt===S.producer.attempt,"Producer tuple");
+ ck(P.publisher_commit===S.collector.head&&P.publisher_run===S.collector.run&&P.base_tree===S.collector.tree,"Collector tuple");
+ ck(P.original_run_metadata.status==="completed"&&P.original_run_metadata.conclusion==="success"&&P.original_run_metadata.head_sha===S.producer.head,"Producer completion");
+ ck(Array.isArray(P.files)&&P.files.length===S.reported_member_count&&P.complete_member_count===P.files.length,"Complete original count");
+ ck(same(P.artifacts,S.expected_originals),"Exact original archive sequence");
+ for(const k of ["proof_calls","intake_calls","source_helper_calls","commit_writes","ref_writes"])ck(P[k]===0,"Forbidden collector action "+k);
+ const rows=new Map();
+ for(const x of P.files){
+  ck(typeof x.path==="string"&&x.path.startsWith(S.prefix+"/")&&!x.path.includes("\\")&&!x.path.split("/").some(y=>y==="."||y===".."||y===""),"Safe original path");
+  ck(!rows.has(x.path),"Duplicate original path");
+  ck(/^[a-f0-9]{40}$/.test(x.git_blob_sha)&&/^[a-f0-9]{64}$/.test(x.sha256)&&Number.isSafeInteger(x.bytes)&&x.bytes>=0,"Row identity");
+  rows.set(x.path,x);
+ }
+ const ordinary={};
+ for(const q of S.ordinary_roles){
+  ck(!Object.hasOwn(ordinary,q.role),"Duplicate role");
+  const x=rows.get(q.path);ck(!!x,"Missing exact original role "+q.role);
+  ck(x.origin?.artifact_id===q.artifact_id&&x.origin?.zip_member===q.zip_member&&!x.origin?.opaque_original_zip,"Original role origin "+q.role);
+  ck(x.origin.original_zip_mode==="0o100644"&&/\.(json|lean|py)$/.test(q.zip_member),"Ordinary role only "+q.role);
+  ordinary[q.role]={path:q.path,pin:{git_blob:x.git_blob_sha,sha256:x.sha256,bytes:x.bytes},origin:x.origin};
+ }
+ return{schema:"p196.e8.upper-tail-source03-original-role-resolution.v1",status:"EXACT_ORDINARY_ROLES_RESOLVED_NO_BODY_REQUESTS",prefix:S.prefix,publication:S.publication,ordinary_roles:ordinary,metadata_only_rows:P.files.map(x=>({path:x.path,git_blob:x.git_blob_sha,sha256:x.sha256,bytes:x.bytes,origin:x.origin})),original_requests:0,ownlog_requests:0,opaque_body_reads:0,local_source_gets:0};
+}

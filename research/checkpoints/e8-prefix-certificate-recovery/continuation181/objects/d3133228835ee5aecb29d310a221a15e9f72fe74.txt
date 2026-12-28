@@ -1,0 +1,17 @@
+async function reproduceQ14Native02Refresh(index,getText,G){
+ const verified=[];
+ async function read(pin){const text=await getText(pin.git_blob),p=G.textPin(text);if(p.git_blob!==pin.git_blob||p.sha256!==pin.sha256||p.bytes!==pin.bytes)throw Error("Ordinary body identity mismatch "+pin.git_blob);verified.push(p);return text;}
+ const staticIndex=JSON.parse(await read(index.static_inputs)),texts={};
+ for(const[role,pin]of Object.entries(staticIndex.fields))texts[role]=await read(pin);
+ const staticVerifier=eval("("+await read(index.static_verifier)+")"),stat=staticVerifier({pins:staticIndex.fields,texts},G),statText=JSON.stringify(stat,null,2)+"\n";
+ if(statText!==await read(index.static_expected))throw Error("Static output mismatch");
+ const canonIndex=JSON.parse(await read(index.canonical_inputs)),I={};
+ for(const[role,pin]of Object.entries(canonIndex.fields))I[role]=JSON.parse(await read(pin));
+ I.commit=I.candidateReceipt.commit;I.candidate=canonIndex.candidate;I.packetPath=canonIndex.packetPath;I.packetPin=canonIndex.packetPin;
+ const canonicalVerifier=eval("("+await read(index.canonical_verifier)+")"),canonical=canonicalVerifier(I,G),canonicalText=JSON.stringify(canonical,null,2)+"\n";
+ if(canonicalText!==await read(index.canonical_expected))throw Error("Canonical output mismatch");
+ const inv=JSON.parse(await read(index.packet_inverse)),beforeText=await read(inv.before),afterText=await read(inv.after),before=JSON.parse(beforeText),after=JSON.parse(afterText);
+ for(const g of inv.root_groups){if(g.after_present)before[g.key]=g.after;else delete before[g.key];if(g.before_present)after[g.key]=g.before;else delete after[g.key];}
+ if(JSON.stringify(before,null,2)+"\n"!==afterText||JSON.stringify(after,null,2)+"\n"!==beforeText)throw Error("Complete packet inverse mismatch");
+ return {schema:"p196.e8.q14-native02-parent-refresh180.reproduction.v1",status:"PASS",static_output_byte_exact:true,static_passed:stat.passed,canonical_output_byte_exact:true,canonical_passed:canonical.passed,packet_forward_byte_exact:true,packet_reverse_byte_exact:true,packet_root_groups:inv.root_groups.length,complete_body_reads:verified.length,unique_full_bodies:new Set(verified.map(x=>x.git_blob)).size,compiler:0,replay:0,original_requests:0,opaque_reads:0};
+}

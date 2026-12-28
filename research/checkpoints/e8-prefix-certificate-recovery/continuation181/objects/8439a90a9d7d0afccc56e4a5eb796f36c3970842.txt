@@ -1,0 +1,44 @@
+(function GenuineFifthPhaseSplitCanonical(I,X,H,G){
+ const rows=[],C=(id,ok,detail)=>rows.push({id,status:ok?"PASS":"FAIL",...(detail===undefined?{}:{detail})}),J=k=>JSON.parse(I[k].text),eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const handoff=J("author_handoff"),packet=J("packet"),plan=J("canonical_plan"),map=new Map(X.complete_nodes.map(n=>[n.sha,n]));
+ const clean=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}),sort=a=>a.map(clean).sort((a,b)=>a.path.localeCompare(b.path));
+ C("subject_candidate",X.candidate_commit.sha===handoff.candidate.commit&&X.candidate_commit.sha==="654a598e4feaed78909ef85b0aa358d7bf20d109");
+ C("candidate_single_fixed_parent",X.candidate_commit.parents.length===1&&X.candidate_commit.parents[0].sha===X.parent_commit.sha&&X.parent_commit.sha==="2c6099322308bfd0e3aa8f7abd06e6272b500bde");
+ C("fixed_trees",X.candidate_commit.tree.sha===plan.root_after&&X.parent_commit.tree.sha===plan.root_before&&plan.root_after===handoff.candidate.tree&&plan.root_before===handoff.candidate.parent_tree);
+ C("exact_73_additions_7nodes",plan.files.length===73&&handoff.candidate_files.length===73&&plan.nodes.length===7&&plan.overwrites===0&&plan.deletions===0);
+ C("one_checkpoint_only",plan.files.every(f=>f.path.startsWith("research/checkpoints/e8-fifth-after-sixth625-validation-phase-split-source01/")&&f.type==="blob"&&f.mode==="100644"&&!f.opaque));
+ C("unique_added_paths",new Set(plan.files.map(x=>x.path)).size===73);
+ for(const n of X.complete_nodes){C("full_immediate_node:"+n.sha,Array.isArray(n.tree)&&n.truncated===false&&n.tree.every(e=>!e.path.includes("/")));C("canonical_hash:"+n.sha,G.treeHash(n.tree)===n.sha);}
+ for(const n of plan.nodes){
+  const before=n.before_sha?map.get(n.before_sha)?.tree:[],after=map.get(n.after_sha)?.tree;
+  C("actual_before_entries:"+n.path,!!before&&eq(sort(before),sort(n.before_entries)));
+  C("actual_after_entries:"+n.path,!!after&&eq(sort(after),sort(n.after_entries)));
+  if(!before||!after)continue;
+  const updates=new Map(n.updates.map(e=>[e.path,e])),am=new Map(after.map(e=>[e.path,e])),bm=new Map(before.map(e=>[e.path,e]));
+  for(const e of before){const a=am.get(e.path),u=updates.get(e.path);C("parent_leaf_retained:"+n.path+"/"+e.path,!!a&&a.mode===e.mode&&a.type===e.type);C("parent_value_retained_or_listed_child:"+n.path+"/"+e.path,!!a&&(eq(clean(a),clean(e))||(e.type==="tree"&&u&&a.sha===u.sha)));}
+  for(const u of updates.values()){
+   const a=am.get(u.path);C("listed_update_exact:"+n.path+"/"+u.path,!!a&&eq(clean(a),clean(u)));
+   if(u.type==="tree"){const path=(n.path?n.path+"/":"")+u.path;C("updated_child_has_full_node:"+path,plan.nodes.some(x=>x.path===path&&x.after_sha===u.sha));}
+   else C("added_blob_no_overwrite:"+n.path+"/"+u.path,!bm.has(u.path));
+  }
+  C("no_unlisted_addition:"+n.path,after.every(e=>bm.has(e.path)||updates.has(e.path)));
+ }
+ function resolve(root,path){
+  let sha=root;const chain=[];for(const [i,part]of path.split("/").entries()){const n=map.get(sha);if(!n)return{error:"missing tree "+sha};chain.push(sha);const e=n.tree.find(x=>x.path===part);if(!e)return{absent:true,chain};if(i===path.split("/").length-1)return{leaf:e,chain};if(e.type!=="tree")return{error:"non-tree"};sha=e.sha;}
+ }
+ for(const f of handoff.candidate_files){
+  const a=resolve(X.candidate_commit.tree.sha,f.path),v=I[f.role];
+  C("actual_path:"+f.role,!!a.leaf&&a.leaf.sha===f.pin.git_blob&&a.leaf.mode===f.mode&&a.leaf.type===f.type);
+  C("actual_blob_full_body:"+f.role,!!v&&eq(v.pin,f.pin));
+  C("physical_file_matches_plan:"+f.role,plan.files.some(x=>x.path===f.path&&eq(x.pin,f.pin)));
+ }
+ for(const f of X.executed_baseline_files){const a=resolve(X.executed_baseline_commit.tree.sha,f.path);C("executed_baseline_physical:"+f.path,!!a.leaf&&a.leaf.sha===f.pin.git_blob&&a.leaf.type==="blob"&&a.leaf.mode==="100644");}
+ C("exact_baseline_seven_leaves",X.executed_baseline_files.length===7&&X.executed_baseline_resolutions.length===7);
+ C("original_execution_bound",J("actual_publication").original_head===X.executed_baseline_commit.sha&&J("actual_publication").original_run===52336706189&&J("actual_publication").original_job===161869258326);
+ C("fresh_immediate_metadata_method",X.read_method==="FRESH_ORDINARY_IMMUTABLE_GIT_COMMIT_AND_NONRECURSIVE_TREE_METADATA"&&X.observations.every(o=>!o.isError&&o.requested===o.returned_sha));
+ C("reviewer_cache_correction_qualified",X.reviewer_cache_qualification.production_changes===0&&X.reviewer_cache_qualification.tree_creates===0&&X.reviewer_cache_qualification.remote_reads_repeated===0&&X.reviewer_cache_qualification.unverified_metadata_used===false);
+ C("no_new_workflow_or_runtime_alias",!plan.files.some(f=>f.path.startsWith(".github/")||f.path.startsWith("research/ci/")||f.path.startsWith("reports/")));
+ C("no_detached_snapshot",handoff.closure_policy.startsWith("No detached snapshot")&&J("author_custody").detached_snapshot===false);
+ C("author_primary_counts",J("author_manifest").primary_payloads.length===80&&J("author_manifest").total_bytes===8816412&&J("author_readbacks").payload_count===80&&J("author_readbacks").total_bytes===8816412);
+ const fail=rows.filter(r=>r.status==="FAIL").length;return{schema:"p196.e8-fifth626-phase-split.genuine-canonical-checks.v1",status:fail?"FAIL":"PASS_FULL_IMMUTABLE_SUBJECT_CANONICAL_BINDING",counts:{checks:rows.length,pass:rows.length-fail,fail,changed_nodes:plan.nodes.length,added_ordinary_files:plan.files.length,baseline_runtime_leaves:X.executed_baseline_files.length,unique_complete_nodes:X.complete_nodes.length},checks:rows};
+})

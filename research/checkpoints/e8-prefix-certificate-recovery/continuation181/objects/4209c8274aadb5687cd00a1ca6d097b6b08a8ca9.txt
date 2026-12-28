@@ -1,0 +1,52 @@
+function verifyUpperSource03Collector(I,G,H){
+ const checks=[];const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ function ck(name,pass){checks.push({name,pass:!!pass});if(!pass)throw Error(name);}
+ const c=I.input.config,d=I.derivation,b=I.input.baseline,t=I.terminal,a=I.producer_adoption;
+ ck("exact fixed ROOT180 parent",c.fixed_parent.commit==="fb8463d7b5b28cd0b57f946a89ed9877b3f957d3"&&c.fixed_parent.tree==="b4741c7e3a3db75c651e1264aa5c708bb71364fc");
+ ck("exact first collector namespace",c.namespace==="e8-upper-tail-ten-sixth625-source03-first-result-collector01"&&c.branch==="research/"+c.namespace&&c.workflow===".github/workflows/research-"+c.namespace+".yml");
+ ck("executed immutable baseline",G.textPin(b.publisher).git_blob==="90a78faf317447cf865bfe870c74e661572b48cd"&&G.textPin(b.workflow).git_blob==="4462d74e04ea3d2e93848b85cfaf7498c2e22ce6"&&c.baseline.head==="c70fc01888abd31ee31b00cb144888b67a8205fb"&&c.baseline.run===52324186387&&c.baseline.job===161826283195);
+ ck("unchanged generator",G.textPin(I.deriver).git_blob==="b828863aac331c5e6bdf86a77c965c48ffe0d073");
+ const generated=eval(I.deriver)(I.input,G);
+ ck("full generated control reproduction",generated.publisher===I.publisher&&generated.workflow===I.workflow&&eq({...generated,publisher:undefined,workflow:undefined},d));
+ const allow={publisher:["subject_description","collector_identity","producer_run","producer_job","producer_head","exact_original_archive_tuples","immutable_original_prefix","producer_branch","producer_workflow"],workflow:["subject_description","collector_identity","publisher_directory","publisher_byte_guard","publisher_digest_guard"]};
+ for(const role of ["publisher","workflow"]){
+   const target=I[role],records=d.groups[role];ck(role+" exact allowed groups",eq(records.map(x=>x.label),allow[role]));
+   let f=b[role];
+   for(const [i,r] of records.entries()){
+     ck(role+" forward before "+i,eq(G.textPin(f),r.before_source));
+     const positions=[];let k=-1;while((k=f.indexOf(r.before,k+1))>=0)positions.push(k);
+     ck(role+" exact occurrence positions "+i,eq(positions,r.positions_utf16)&&positions.length===r.count&&r.count>0);
+     f=f.split(r.before).join(r.after);ck(role+" forward after "+i,eq(G.textPin(f),r.after_source));
+   }
+   ck(role+" complete forward identity",f===target);
+   for(const [i,r] of [...records].reverse().entries()){
+     ck(role+" inverse after "+i,eq(G.textPin(f),r.after_source));
+     const positions=[];let k=-1;while((k=f.indexOf(r.after,k+1))>=0)positions.push(k);
+     ck(role+" inverse occurrence count "+i,positions.length===r.count);
+     f=f.split(r.after).join(r.before);ck(role+" inverse before "+i,eq(G.textPin(f),r.before_source));
+   }
+   ck(role+" exact baseline reconstruction",f===b[role]);
+ }
+ const loop=s=>{const start=s.indexOf("        for aid in ");return s.slice(start,s.indexOf("\n        flush()",start));};
+ ck("entire archive loop unchanged",loop(I.publisher)===loop(b.publisher)&&loop(b.publisher).length===4544);
+ ck("natural receipt-first acquisition",eq(c.actual_acquisition_order,[18079119583,18079184560])&&eq(c.generator_input_order,c.actual_acquisition_order)&&eq(c.archives.map(x=>x.id),c.actual_acquisition_order)&&I.publisher.includes("for aid in sorted(EXPECTED):"));
+ ck("exact successful producer",c.producer.head==="052742d8ef72317fd9a9d7e5a9f96e438bcebdb2"&&c.producer.run===52367957545&&c.producer.job===161976404760&&c.producer.attempt===1&&c.producer.conclusion==="success");
+ ck("terminal producer and adopted controls",eq(c.producer,t.producer)&&a.subject.commit===c.producer.head&&a.subject.tree===c.producer.tree&&a.workflow===c.producer.workflow&&eq(a.source,c.scope.source));
+ ck("terminal exact run",t.run_metadata.id===c.producer.run&&t.run_metadata.head_sha===c.producer.head&&t.run_metadata.head_branch===c.producer.branch&&t.run_metadata.path===c.producer.workflow&&t.run_metadata.run_attempt===1&&t.run_metadata.status==="completed"&&t.run_metadata.conclusion==="success");
+ ck("terminal exact job",t.jobs.length===1&&t.jobs[0].id===c.producer.job&&t.jobs[0].run_id===c.producer.run&&t.jobs[0].status==="completed"&&t.jobs[0].conclusion==="success");
+ for(const [i,x] of c.archives.entries()){const y=t.selected_archives[i],m=t.artifact_metadata.artifacts.find(z=>z.id===x.id);ck("exact original tuple "+x.id,eq({...x,order:undefined},{...y,order:undefined})&&m&&!m.expired&&m.id===x.id&&m.name===x.name&&m.size_in_bytes===x.bytes&&m.digest==="sha256:"+x.sha256&&m.workflow_run.id===c.producer.run&&m.workflow_run.head_sha===c.producer.head);}
+ ck("producer workflow exact object",G.textPin(I.producer_workflow).git_blob==="72328080f506cd77cde71ac33efb0698976032a0");
+ ck("actual producer receipt status",c.receipt_contract.status==="UPPER_TAIL_SOURCE_PREPARATION_AND_PRESERVATION_PASS"&&I.producer_workflow.includes("status='"+c.receipt_contract.status+"' if complete else"));
+ ck("actual producer receipt false flag",c.receipt_contract.field==="original_accepted_proofs_retried"&&c.receipt_contract.value===false&&I.producer_workflow.includes("original_accepted_proofs_retried=False"));
+ ck("source remains uncompiled",c.scope.source.git_blob==="1421fe17a7ae92551c925b8bbbf087b345c102ad"&&c.scope.module==="P196.NeutralNineCap.EightBulkUpperTailTenRefinement"&&c.scope.public_endpoints===2&&c.scope.kernel_credit===0&&c.scope.native_result===null&&c.scope.source_kernel_status==="UNCOMPILED");
+ ck("original acquisition remains pending",t.ownlog_state==="CONSUMED_FOREVER"&&t.selected_archives.every(x=>x.state==="UNREQUESTED_ROOT_EXCLUSIVE")&&c.selected_original_status==="UNREQUESTED_ROOT_EXCLUSIVE");
+ for(const k of ["root",".github","research","workflows","ci","checkpoints"]){const tree=I.namespace.trees[k];ck("complete namespace ancestor "+k,tree&&!tree.truncated&&G.treeHash(tree.tree)===tree.sha);}
+ ck("namespace exact root",I.namespace.trees.root.sha===c.fixed_parent.tree);
+ ck("namespace workflow absent",!I.namespace.trees.workflows.tree.some(x=>x.path===c.workflow.split("/").at(-1)));
+ ck("namespace CI absent",!I.namespace.trees.ci.tree.some(x=>x.path===c.control_directory.split("/").at(-1)));
+ ck("namespace checkpoint absent",!I.namespace.trees.checkpoints.tree.some(x=>x.path===c.checkpoint.split("/").at(-1)));
+ ck("namespace remote branch absent",I.namespace.branch_raw.structuredContent.error_code==="NOT_FOUND");
+ for(const marker of ['resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))','resource.setrlimit(resource.RLIMIT_CPU, (600, 600))','signal.setitimer(signal.ITIMER_REAL, 1200)','assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"','assert prior["total_count"] == len(prior["workflow_runs"]) == 1','assert path in ("/git/blobs", "/git/trees")'])ck("unchanged resource or action guard "+marker,I.publisher.includes(marker)&&b.publisher.includes(marker));
+ ck("no post-generator change",!d.post_groups&&d.groups.publisher.length===9&&d.groups.workflow.length===5);
+ return {schema:"p196.e8.upper-source03-first-collector-static-checks.v1",status:"PASS",checks,check_count:checks.length,failed:0,new_kernel_credit:0};
+}

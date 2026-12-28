@@ -1,0 +1,43 @@
+function assembleHeadsOriginalInput(baseIndex,specificationText,publicationText,rootCustodyText,authority,G) {
+ const assert=(condition,message)=>{if(!condition)throw Error(message);};
+ const pinEqual=(a,b)=>a&&b&&["git_blob","sha256","bytes"].every(k=>a[k]===b[k]);
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const validPin=p=>p&&/^[0-9a-f]{40}$/.test(p.git_blob)&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0;
+ const S=JSON.parse(specificationText),publication=JSON.parse(publicationText),root=JSON.parse(rootCustodyText);
+ assert(baseIndex.original_evidence===null,"Only the frozen preflight input may be extended.");
+ assert(pinEqual(G.textPin(specificationText),baseIndex.bodies.specification),"Specification identity changed.");
+ assert(authority.schema==="p196.heads-native03-root-original-authorities.v1","Missing exact Root authority.");
+ assert(pinEqual(G.textPin(publicationText),authority.publication),"Root publication identity changed.");
+ assert(pinEqual(G.textPin(rootCustodyText),authority.root_custody),"Root custody identity changed.");
+ assert(publication.status==="IMMUTABLE_ORIGINAL_ARTIFACT_TREE_CREATED_NO_PROOF","Publication is not complete original preservation.");
+ assert(Array.isArray(publication.files)&&publication.complete_member_count===publication.files.length,"Incomplete publication.");
+ const rows=new Map(publication.files.map(r=>[r.path,r]));
+ assert(rows.size===publication.files.length,"Duplicate publication path.");
+ assert(authority.prefix===S.original_scope.prefix&&publication.files.every(r=>r.path.startsWith(authority.prefix+"/")),"Original prefix changed.");
+ assert(authority.files===publication.files.length&&authority.output_tree===publication.output_tree&&/^[0-9a-f]{40}$/.test(authority.subtree),"Root graft tuple changed.");
+ const projection=authority.root_custody_projection,fields=["prefix","subtree","output_tree","files","passed","failed"];
+ assert(projection?.schema==="p196.e8.heads-native03-exact-root-custody-projection.v1","Missing full custody projection.");
+ for(const k of fields){
+  const path=projection.field_paths[k];
+  assert(Array.isArray(path)&&path.length>0&&path.every(x=>typeof x==="string"||Number.isSafeInteger(x)),"Invalid custody field path: "+k);
+  let value=root;for(const part of path){assert(value!==null&&typeof value==="object"&&Object.hasOwn(value,part),"Absent custody field: "+k);value=value[part];}
+  assert(same(value,projection.values[k]),"Custody projection differs: "+k);
+ }
+ assert(projection.values.prefix===authority.prefix&&projection.values.subtree===authority.subtree&&projection.values.output_tree===authority.output_tree&&projection.values.files===authority.files&&projection.values.passed>0&&projection.values.failed===0,"Root custody is not closed.");
+ const bodies={publication:authority.publication,root_custody:authority.root_custody},carriers=[];
+ const forbidden=new Set([S.original_scope.opaque_object_path,S.original_scope.opaque_result_zip_path,S.original_scope.opaque_bundle_path,S.original_scope.opaque_delta_path]);
+ for(const[role,path]of Object.entries(S.original_scope.ordinary_full_paths)){
+  assert(!Object.hasOwn(baseIndex.bodies,role)&&!Object.hasOwn(bodies,role),"Role collision: "+role);
+  assert(path.startsWith(authority.prefix+"/")&&!forbidden.has(path)&&!/\.(?:olean|bundle|zip|bin)$/.test(path),"Non-ordinary role requested: "+role);
+  const row=rows.get(path);
+  assert(row&&row.path===path,"Missing exact original carrier: "+role);
+  const pin={git_blob:row.git_blob_sha,sha256:row.sha256,bytes:row.bytes};
+  assert(validPin(pin),"Invalid original carrier pin: "+role);
+  bodies[role]=pin;carriers.push({role,path,pin});
+ }
+ assert(same(Object.keys(bodies).sort(),S.pending_original_contract.required_roles.slice().sort()),"Original role set differs.");
+ const index=JSON.parse(JSON.stringify(baseIndex));
+ index.original_evidence={schema:S.pending_original_contract.schema,bodies,root_custody_projection:projection};
+ index.authority="Complete Root-preserved original member identities. Assembly alone makes no proof-admission recommendation.";
+ return {index,carriers,opaque_body_requests:0,original_requests:0,ownlog_requests:0,proof_execution:false,actual_admission:null,new_kernel_credit:0};
+}

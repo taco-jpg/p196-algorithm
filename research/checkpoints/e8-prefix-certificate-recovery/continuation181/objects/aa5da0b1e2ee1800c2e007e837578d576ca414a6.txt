@@ -1,0 +1,1 @@
+(async function assembleHeadsCollector(index,fetchText){const texts={};for(const [role,pin]of Object.entries(index.inputs))texts[role]=await fetchText(pin.git_blob);return{index,texts};})

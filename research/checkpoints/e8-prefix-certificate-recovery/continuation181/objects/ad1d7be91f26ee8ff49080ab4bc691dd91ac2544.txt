@@ -1,0 +1,27 @@
+function verifyQ13ExactGuardCorrection(I,T,G){
+const checks=[],C=(id,pass)=>checks.push({id,pass:!!pass}),cp=x=>JSON.parse(JSON.stringify(x)),s=x=>JSON.stringify(x,null,2)+"\n",eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pe=(a,b)=>a&&b&&["git_blob","sha256","bytes"].every(k=>a[k]===b[k]),J=k=>JSON.parse(T[k]);
+try{
+for(const[k,p]of Object.entries(I.inputs))C("identity."+k,pe(G.textPin(T[k]),p));
+if(checks.some(x=>!x.pass))throw Error("Input identity");
+const prior=J("priorControls"),canon=J("priorCanonical"),api=J("api"),oa=J("oldAPI"),rt=J("runtime"),or=J("oldRuntime"),cc=J("call"),oc=J("oldCall"),iv=J("inverse"),oi=J("oldInverse");
+C("historical.sole_failure",prior.passed===1466&&prior.failed===1&&prior.checks.filter(x=>!x.pass).length===1&&prior.checks.find(x=>!x.pass).id==="preflight.wrapper_length");
+C("historical.canonical_complete",canon.passed===1718&&canon.failed===0&&canon.physical_paths.length===107);
+const before="assert plan['wrapper']['bytes']==21556",after="assert plan['wrapper']['bytes']==21551";
+C("workflow.one_literal_only",T.oldWorkflow.split(before).length===2&&T.workflow===T.oldWorkflow.replace(before,after)&&T.workflow.split(after).length===2&&!T.workflow.includes(before));
+C("workflow.current_size_digest",I.wrapper.bytes===21551&&T.workflow.includes("assert plan['wrapper']['sha256']=='"+I.wrapper.sha256+"'"));
+const a=cp(oa);a.current.workflow=I.inputs.workflow;a.workflow_python_blocks.current[0].text=a.workflow_python_blocks.current[0].text.replace(before,after);a.workflow_python_blocks.current[0].pin=G.textPin(a.workflow_python_blocks.current[0].text);a.workflow_python_blocks.changes=I.inputs.inverse;a.first_attempt_contract=I.inputs.call;a.runtime_consumer_bindings=I.inputs.runtime;a.control_derivation=I.inputs.inverse;
+C("API.complete_derivative",s(a)===T.api);C("API.all_functions_types_exact",eq(api.function_API,oa.function_API)&&eq(api.complete_public_types,oa.complete_public_types));
+for(const[i,b]of api.workflow_python_blocks.current.entries())C("API.inline."+i,T.workflow.slice(b.start_utf16,b.end_utf16)===b.text&&pe(G.textPin(b.text),b.pin));
+const r=cp(or);r.workflow={...or.workflow,...I.inputs.workflow};r.entries[0].pin=I.inputs.workflow;C("runtime.only_workflow_pin",s(r)===T.runtime);C("runtime.other106",eq(rt.entries.slice(1),or.entries.slice(1))&&rt.entries.length===107);
+const guard={workflow:{path:oc.workflow,...I.inputs.workflow},selected_wrapper:I.wrapper,selected_outer:I.outer,bytes_literal:after,digest_literal:"assert plan['wrapper']['sha256']=='"+I.wrapper.sha256+"'",required_bytes_literal_count:1,required_digest_literal_count:1,historical_held_candidate:I.historical_candidate,historical_wrong_bytes:21556,correction:"Exact selected wrapper byte count 21551; all other runtime bytes and limits unchanged."};
+C("call.only_guard_append",s({...oc,workflow_wrapper_guard:guard})===T.call);
+C("inverse.unchanged_wrapper_outer",eq(iv.baseline,oi.baseline)&&eq(iv.current.wrapper,oi.current.wrapper)&&eq(iv.current.outer,oi.current.outer)&&eq(iv.wrapper_groups,oi.wrapper_groups)&&eq(iv.wrapper_regions,oi.wrapper_regions)&&eq(iv.outer_groups,oi.outer_groups));
+C("inverse.seven_groups",iv.workflow_groups.length===7&&eq(iv.workflow_groups.slice(0,6),oi.workflow_groups)&&eq(iv.workflow_groups[6],{key:"wrapper_byte_guard",before,after,count:1})&&iv.workflow_regions.length===45&&pe(iv.current.workflow,I.inputs.workflow));
+let f="",last=0,delta=0;for(const[i,x]of iv.workflow_regions.entries()){C("inverse.position."+i,T.baselineWorkflow.slice(x.start_utf16,x.end_utf16)===x.before&&T.workflow.slice(x.current_start_utf16,x.current_end_utf16)===x.after&&x.start_utf16>=last&&x.current_start_utf16===x.start_utf16+delta);f+=T.baselineWorkflow.slice(last,x.start_utf16)+x.after;last=x.end_utf16;delta+=x.after.length-x.before.length;}f+=T.baselineWorkflow.slice(last);C("inverse.forward",f===T.workflow);
+let b=T.workflow;for(const x of [...iv.workflow_regions].reverse())b=b.slice(0,x.current_start_utf16)+x.before+b.slice(x.current_end_utf16);C("inverse.reverse",b===T.baselineWorkflow);
+const z=cp(iv);z.current.workflow=oi.current.workflow;z.workflow_groups=oi.workflow_groups;z.workflow_regions=oi.workflow_regions;C("inverse.other_fields_exact",s(z)===T.oldInverse);
+for(const g of iv.workflow_groups){const ps=[];for(let n=T.baselineWorkflow.indexOf(g.before);n>=0;n=T.baselineWorkflow.indexOf(g.before,n+g.before.length))ps.push(n);C("inverse.complete_group."+g.key,g.count===ps.length&&eq(ps,iv.workflow_regions.filter(x=>x.key===g.key).map(x=>x.start_utf16)));}
+C("source_freeze_dependencies_limits_exact",eq(api.complete_source_API,oa.complete_source_API)&&eq(api.source_contract,oa.source_contract)&&eq(api.current_source_freeze_admission,oa.current_source_freeze_admission)&&eq(api.current_required_dependency_closure,oa.current_required_dependency_closure)&&eq(api.resources,oa.resources));
+}catch(e){C("exception",false);checks.at(-1).error=String(e);}
+return{schema:"p196.q13-native01.independent-guard-correction-review.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,source_changed:false,wrapper_changed:false,outer_changed:false,helper_bytes_changed:false,compiler:0,checker:0,runtime:0,originals:0,refs:0,native_acceptance:null};
+}

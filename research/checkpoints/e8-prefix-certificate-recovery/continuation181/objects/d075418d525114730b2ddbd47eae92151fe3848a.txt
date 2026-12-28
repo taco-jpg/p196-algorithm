@@ -1,0 +1,167 @@
+function(I){
+ const H=eval(I.files.hashUtilities.text),G=eval(I.files.gitUtilities.text),checks=[];
+ const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const ck=(name,pass)=>checks.push({name,pass:!!pass}),f=n=>I.files[n];
+ function strictJSON(s){
+  const value=JSON.parse(s);let i=0;
+  const ws=()=>{while(/\s/.test(s[i]||"")&&i<s.length)i++;};
+  function string(){const start=i++;while(i<s.length){if(s[i]==="\\"){i+=2;continue;}if(s[i++]==='"')return JSON.parse(s.slice(start,i));}throw Error("Unclosed string");}
+  function walk(depth){if(depth>128)throw Error("Metadata depth");ws();const c=s[i];
+   if(c==="{"){i++;ws();const seen=new Set();if(s[i]==="}"){i++;return;}for(;;){ws();if(s[i]!=='"')throw Error("Object key");const key=string();if(seen.has(key))throw Error("Duplicate JSON key "+key);seen.add(key);ws();if(s[i++]!==":")throw Error("Colon");walk(depth+1);ws();if(s[i]==="}"){i++;return;}if(s[i++]!==",")throw Error("Object separator");}}
+   else if(c==="["){i++;ws();if(s[i]==="]"){i++;return;}for(;;){walk(depth+1);ws();if(s[i]==="]"){i++;return;}if(s[i++]!==",")throw Error("Array separator");}}
+   else if(c==='"')string();else{const m=/^(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/.exec(s.slice(i));if(!m)throw Error("JSON value");i+=m[0].length;}}
+  walk(0);ws();if(i!==s.length)throw Error("JSON tail");return value;
+ }
+ const jsonCache=new Map();const j=n=>{const t=f(n).text;if(!jsonCache.has(t))jsonCache.set(t,strictJSON(t));return jsonCache.get(t);},o=n=>j("Original_"+n);
+ const seenBodies=new Set(),pinCache=new Map();
+ for(const[n,v]of Object.entries(I.files)){const p=pinCache.has(v.text)?pinCache.get(v.text):G.textPin(v.text);pinCache.set(v.text,p);ck("Full Git identity "+n,p.git_blob===v.pin.git_blob);ck("Full SHA256 identity "+n,p.sha256===v.pin.sha256);ck("Full byte count "+n,p.bytes===v.pin.bytes);if(n!=="Original_CanonicalChangedStdout"&&(v.text.trimStart().startsWith("{")||v.text.trimStart().startsWith("["))){j(n);ck("Strict JSON unique keys "+n,true);}seenBodies.add(v.pin.git_blob);}
+ const S=j("frozenSpecification"),P=j("Publication"),Guard=j("Guard"),GA=j("RootGraft"),SR=j("sourceRootAdoption"),PA=j("producer_root_adoption"),AR=j("accepted_admission");
+ const F=o("FreezeReceipt"),C=o("ActualCommit"),CI=o("CommitIntent"),FS=o("FreezeStarted"),CH=o("ChangedFiles"),ST=o("StagingReview"),PR=o("Prepare"),FC=o("FreezeCommand"),RE=o("Restore"),UP=o("UploadReceipt"),J=o("JobStarted"),V=o("SourceValidation");
+ const D=o("Descriptor"),R=o("Required105"),M=o("ActualModules"),Plan=o("SourcePlan"),API=o("SourceAPI"),Dep=o("SourceDependencies"),B=o("CurrentInputBindings"),SG=o("SourceGenuine"),O=o("Outer"),source=f("Original_Source").text,target=D.targets[0],module=S.module,prefix=S.prefix;
+ const rows=new Map(P.files.map(x=>[x.path,x])),resolution=eval("("+f("roleResolver").text+")")(S,P);
+ ck("Frozen resolver exact output",eq(resolution,j("roleResolution")));
+ ck("Publication pinned by specification",eq(f("Publication").pin,S.publication));
+ ck("Permanent consumption guard",Guard.status==="CONSUMED_FOREVER"&&Guard.no_repeat_original_download===true&&Guard.no_repeat_ownlog===true&&eq(Guard.publication,f("Publication").pin));
+ ck("Exact two original archive sequence",eq(Guard.originals,S.expected_originals)&&eq(P.artifacts,S.expected_originals));
+ ck("Actual producer identity",Guard.producer.head===S.producer.head&&Guard.producer.run===S.producer.run&&Guard.producer.job===S.producer.job&&Guard.producer.attempt===1&&Guard.producer.tree===S.producer.tree);
+ ck("Actual collector identity",Guard.collector.head===S.collector.head&&Guard.collector.run===S.collector.run&&Guard.collector.job===S.collector.job);
+ ck("Selected corrected preparer root",PA.subject.commit===S.producer.head&&PA.subject.tree===S.producer.tree&&eq(PA.source_root_adoption,f("sourceRootAdoption").pin));
+ ck("Source-only root authority",SR.status==="EXACT_SOURCE03_AUTHOR_AND_GENUINE_REVIEW_ADOPTED_UNCOMPILED"&&SR.new_kernel_credit===0&&SR.actual_native_acceptance===null);
+ for(const [role,authority]of Object.entries({Source:"source",Descriptor:"descriptor",SourceAPI:"sourceAPI",SourceDependencies:"sourceDependencies",SourceGenuine:"sourceGenuine",Required105:"required105",SourcePlan:"proofPlan",CurrentInputBindings:"currentInputBindings",Driver:"driver",Outer:"outer",OriginalPacket:"preparedSourcePacket",ActualModules:"accepted_map",ActualReceipt:"accepted_receipt",ActualPins:"accepted_plan"}))ck("Original equals reviewed "+role,eq(f("Original_"+role).pin,S.authorities[authority]));
+ for(const [role,control]of Object.entries({Driver:"driver",Outer:"outer",Descriptor:"descriptor",SourcePlan:"proof_plan"}))ck("Corrected executed control "+role,eq(f("Original_"+role).pin,PA.selected_controls[control]));
+ ck("Producer workflow exact authority",eq(f("producer_workflow").pin,PA.selected_controls.workflow));
+ for(const[role,q]of Object.entries(resolution.ordinary_roles)){ck("Original complete role "+role,eq(q.pin,f("Original_"+role).pin));}
+ for(const[role,q]of Object.entries(I.extra_original_roles)){const r=rows.get(q.path);ck("Additional exact original "+role,!!r&&r.git_blob_sha===f("Original_"+role).pin.git_blob&&r.sha256===f("Original_"+role).pin.sha256&&r.bytes===f("Original_"+role).pin.bytes&&eq(r.origin,q.origin));}
+ ck("Source status remains uncompiled",SG.status==="PASS_GENUINE_SOURCE_REPAIR_REVIEW_UNCOMPILED"&&SG.counts.independent_failed===0&&SG.source_changes_requested.length===0&&SG.metadata_changes_requested.length===0&&SG.actions.compiler_invocations===0&&SG.actions.checker_invocations===0);
+ ck("Exact source/API/root binding",eq(SR.source,f("Original_Source").pin)&&eq(SR.API,f("Original_SourceAPI").pin)&&eq(SR.dependencies,f("Original_SourceDependencies").pin)&&eq(SR.peer_report,f("Original_SourceGenuine").pin));
+ const expectedContext={branch:S.producer.branch,repository:S.repository,run_attempt:"1",run_id:String(S.producer.run),workflow_path:S.producer.workflow,workflow_source_commit:S.producer.head};
+ ck("Original job context",eq(J.context,expectedContext)&&J.wrapper_plan_sha256===f("Original_Outer").pin.sha256&&J.github_context.controls_head===S.producer.head);
+ for(const [name,q]of Object.entries({Restore:RE,Prepare:PR,Freeze:FC})){
+  ck("Original phase context "+name,eq(q.context.context,expectedContext)&&q.context.wrapper_plan_sha256===f("Original_Outer").pin.sha256);
+  ck("Original phase limits "+name,eq(q.limits,O.limits)&&eq(q.limits,{address_space_bytes:8589934592,cpu_affinity_count:1,cpu_seconds:1200,wall_seconds:1260}));
+  ck("Original phase zero proof "+name,["compiler_invocations","checker_invocations","original_intake_main_invocations","query_invocations"].every(k=>q[k]===0)&&q.acceptance_claimed===false);
+ }
+ ck("Restore actual accepted625",RE.status==="EXACT_SOURCE_AND_ADMITTED_SIXTH_CARRY625_RESTORED"&&RE.unchanged_279f_recovered_invoked===true&&RE.original_receipts_rewritten===false);
+ ck("Prepare success",PR.status==="UPPER_TAIL_TEN_SIXTH625_STAGED_SOURCE_ONLY_NOT_COMPILED"&&PR.target_count===1&&PR.printed_endpoints===2&&PR.required_project_dependencies===105);
+ ck("Freeze exact status",F.schema==="e8-upper-tail-ten-sixth625-source-freeze-receipt-v1"&&F.status==="UPPER_TAIL_TEN_SIXTH625_FROZEN_NOT_COMPILED");
+ for(const[k,v]of Object.entries(F))ck("Freeze receipt/phase equality "+k,eq(v,FC[k]));
+ ck("Upload success and exact data",UP.status==="UPPER_TAIL_SOURCE_PREPARATION_AND_PRESERVATION_PASS"&&UP.ACTUAL_ARTIFACT_ID==="18079184560"&&UP.ACTUAL_ARTIFACT_DIGEST===S.expected_originals[1].sha256);
+ ck("All preparation/upload stages passed",["RESTORE_OUTCOME","PREPARE_OUTCOME","FREEZE_OUTCOME","ARCHIVE_OUTCOME"].every(k=>UP[k]==="success")&&UP.FALLBACK_OUTCOME==="skipped");
+ ck("Upload no native acceptance",UP.new_acceptance_claimed===false&&UP.new_targets_uncompiled===true&&UP.proof_actions===0&&UP.runtime_downloads===0&&UP.original_intake_main_calls===0&&UP.original_accepted_proofs_retried===false&&UP.p196_status==="UNDECIDED");
+ const expectedInput=S.expected_input;
+ for(const[name,q]of Object.entries({freeze:F.actual_input,prepare:PR.accepted_input,restore:RE.accepted_input,staging:ST.native_input,plan:Plan.native_input,bindings:B.input,observed:o("ActualInputBindings"),outer:O.accepted_input}))ck("Same actual625 input "+name,eq(q,expectedInput));
+ ck("Root625 original identities",eq(f("Original_ActualModules").pin,AR.actual_input.map)&&eq(f("Original_ActualReceipt").pin,AR.actual_input.receipt)&&eq(f("Original_ActualPins").pin,AR.actual_input.plan));
+ ck("All625 source/object records present",Object.keys(M).length===625&&Object.keys(j("accepted_map")).length===625);
+ for(const[name,record]of Object.entries(M))ck("Original complete625 record "+name,eq(record,j("accepted_map")[name]));
+ ck("New target object absent from accepted input",!Object.hasOwn(M,module));
+ ck("Required105 exact current input",R.count===105&&Object.keys(R.records).length===105&&eq(B.complete105,f("Original_Required105").pin)&&R.target===module);
+ const depRecords=Dep.actual_runtime_input.complete_required_records;
+ for(const[name,record]of Object.entries(R.records))ck("Complete required105 record "+name,eq(record,M[name])&&eq(record,ST.accepted_dependency_bindings[name])&&eq(record,depRecords[name]));
+ ck("Whole required105 source dependency table",eq(R.records,depRecords)&&Object.keys(ST.accepted_dependency_bindings).length===105);
+ const visited=new Set(),active=new Set(),topo=[];let cyclic=false,missing=false,edgeCount=0;
+ function visit(n){if(visited.has(n))return;if(active.has(n)){cyclic=true;return;}if(!Object.hasOwn(M,n)){missing=true;return;}active.add(n);for(const c of M[n].imports||[])if(c.startsWith("P196."))visit(c);active.delete(n);visited.add(n);topo.push(n);}
+ for(const x of target.imports)if(x.startsWith("P196."))visit(x);
+ ck("Independent accepted-only closure",!cyclic&&!missing&&visited.size===105&&eq([...visited].sort(),Object.keys(R.records).sort()));
+ const order=R.ordered_required_modules,pos=new Map(order.map((n,i)=>[n,i]));
+ ck("Required105 serialized unique order",order.length===105&&pos.size===105&&eq([...order].sort(),[...visited].sort()));
+ for(const n of visited)for(const child of M[n].imports||[])if(child.startsWith("P196.")){edgeCount++;ck("Dependency order "+child+" -> "+n,pos.has(child)&&pos.get(child)<pos.get(n));}
+ ck("Exact159 project edges",edgeCount===159&&R.order_verified_dependency_before_consumer===true);
+ ck("No pending supplier or input union",Dep.pending_provider_count===0&&Dep.input_map_union===false&&API.accepted_input.pending_supplier_count===0&&API.accepted_input.input_union===false&&D.scope.pending_external_source_dependencies.length===0);
+ ck("Single exact Upper target",eq(D.target_order,[module])&&eq(Plan.target_order,[module])&&Object.keys(Plan.modules).length===1&&D.targets.length===1);
+ for(const k of ["module","path","sha256","bytes","imports","endpoints","classification","definition_only","options","new_mathematical_credit"])ck("Target original plan/descriptor "+k,eq(target[k],Plan.modules[module][k]));
+ ck("Source exact target identity",target.git_blob===f("Original_Source").pin.git_blob&&target.sha256===f("Original_Source").pin.sha256&&target.bytes===f("Original_Source").pin.bytes);
+ ck("Direct acceptedSixth import only",eq(target.imports,["P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"])&&eq([...source.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),target.imports));
+ ck("Source exact options",eq([...source.matchAll(/^set_option .+$/gm)].map(x=>x[0]),target.options));
+ ck("Exact two endpoint order",eq(target.endpoints,S.endpoints)&&eq(target.endpoints,API.public_endpoint_names)&&target.endpoints.length===2);
+ for(const t of target.intended_types){
+  ck("Exact literal theorem header "+t.name,source.split(t.source_header).length===2&&t.source_header===t.statement+" :="&&source.slice(t.start_utf16,t.type_end_utf16)===t.statement);
+  ck("Computed theorem type identity "+t.name,eq(G.textPin(t.statement),t.statement_pin)&&eq(G.textPin(t.source_header),t.complete_header_computed_pin));
+  const a=API.public_types.find(x=>x.name===t.endpoint);
+  ck("Full public type/API equality "+t.name,!!a&&a.header===t.source_header&&a.type_declaration===t.statement&&eq(a.type_pin,t.statement_pin)&&eq(a.source,f("Original_Source").pin));
+ }
+ ck("Frozen exact unchanged two public types",eq(target.intended_types,S.intended_types));
+ for(const d of API.own_declarations){
+  ck("Original complete declaration "+d.name,source.slice(d.start_utf16,d.end_utf16)===d.text&&eq(G.textPin(d.text),d.complete_body_computed_pin));
+  ck("Original complete declaration header "+d.name,d.text.startsWith(d.header)&&eq(G.textPin(d.header),d.complete_header_computed_pin));
+ }
+ const ns=[...source.matchAll(/^\s*namespace\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]),ends=[...source.matchAll(/^\s*end\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]),resolved=[];let activeNS=null,scopeValid=true;
+ for(const line of source.split(/\r?\n/)){let m;if((m=/^\s*namespace\s+([A-Za-z0-9_.]+)\s*$/.exec(line))){if(activeNS!==null)scopeValid=false;activeNS=m[1];}else if((m=/^\s*end\s+([A-Za-z0-9_.]+)\s*$/.exec(line))){if(activeNS!==m[1])scopeValid=false;activeNS=null;}else if((m=/^\s*#print\s+axioms\s+([A-Za-z0-9_.]+)\s*$/.exec(line))){if(activeNS!==ns[0])scopeValid=false;resolved.push(m[1].includes(".")?m[1]:activeNS+"."+m[1]);}else if(/^\s*#print\b/.test(line))scopeValid=false;}
+ ck("Actual corrected Upper namespace contract",scopeValid&&activeNS===null&&ns.length===1&&eq(ends,ns)&&eq(resolved,target.endpoints));
+ ck("Upper original print location differs from q13 repair",source.indexOf("#print axioms "+target.print_order[0])<source.indexOf("\nend "+target.namespace));
+ ck("Both SAME positive304k witnesses retained",target.intended_types.every(x=>x.statement.includes("(k : Nat) (R : Nat → List Nat) (hk : 0<k)")&&x.statement.includes("(h : EightBulkMass.ReturningRightCaps (304*k) R)")));
+ ck("Phase11 exact width5 supplied tail",["(hw : 5≤(R 0).length)","(ha : capCell k R 11 4=6)","(hb : capCell k R 11 3=6)","(hc : capCell k R 11 2=2)","(hd : capCell k R 11 1=5)","capCell k R 11 5≠10"].every(x=>target.intended_types[0].statement.includes(x)));
+ ck("Phase9 exact width6 supplied fifth10 and tail",["(hw : 6≤(R 0).length)","(ha : capCell k R 9 4=6)","(hb : capCell k R 9 3=10)","(hc : capCell k R 9 2=10)","(hd : capCell k R 9 1=6)","(hy : capCell k R 9 5=10)"].every(x=>target.intended_types[1].statement.includes(x)));
+ ck("Three exact sixth/carry arms remain conditional",["capCell k R 9 6=13 ∧ sixthLastLowAtNine k R=1 ∧ fifthLastLowAtEleven k R=1","capCell k R 9 6=14 ∧ sixthLastLowAtNine k R=0 ∧ sixthLastLowAtTen k R=1","capCell k R 9 6=18 ∧ sixthLastLowAtNine k R=0 ∧ fifthLastLowAtEleven k R=1"].every(x=>target.intended_types[1].statement.includes(x)));
+ ck("SOURCE_READY plan not proof outcome",Plan.status==="SOURCE_READY_NOT_RUN"&&Plan.scope.source_only===true&&Plan.scope.new_sources_uncompiled===true&&Plan.scope.mathematical_acceptance_claimed===false&&target.actual_acceptance===false);
+ ck("Future strict proof gates unchanged",Plan.limits.address_space_bytes===8589934592&&Plan.limits.cpu_affinity_count===1&&Plan.limits.threads===1&&Plan.limits.proof_action_cpu_seconds===1200&&Plan.limits.proof_action_wall_seconds===1210);
+ ck("Frozen exact plan path/identity",F.source_plan.path===S.source_plan_path&&F.source_plan.sha256===f("Original_SourcePlan").pin.sha256&&F.source_plan.bytes===f("Original_SourcePlan").pin.bytes&&F.source_input_plan_sha256===f("Original_SourcePlan").pin.sha256&&eq(PR.source_plan,F.source_plan));
+ ck("Historical plan base versus restored parent and bundle prerequisite",Plan.base_commit===S.historical_plan_base&&F.parent_commit===S.restored_local_parent&&F.bundle_base===S.bundle_prerequisite&&Plan.proposal_parent_commit===S.restored_local_parent);
+ ck("Actual LOCAL metadata distinct from publication",/^[a-f0-9]{40}$/.test(F.source_commit)&&/^[a-f0-9]{40}$/.test(F.source_tree)&&F.source_commit!==S.producer.head&&F.source_commit!==S.collector.head&&F.source_tree!==P.output_tree&&F.branch===S.local_branch);
+ ck("Local commit/intent/receipt exact equality",C.source_commit===F.source_commit&&C.source_tree===F.source_tree&&C.parent_commit===F.parent_commit&&C.local_branch===F.branch&&CI.tree===F.source_tree&&CI.parent===F.parent_commit&&CI.local_branch===F.branch);
+ ck("Local no proof/ref credit",C.status==="LOCAL_SOURCE_COMMIT_CREATED_NOT_COMPILED"&&C.new_acceptance_claimed===false&&C.remote_ref_mutations===0&&CI.new_acceptance_claimed===false);
+ ck("Freeze initial metadata",FS.source_base===F.parent_commit&&FS.source_base_tree===S.restored_local_tree&&FS.bundle_base===F.bundle_base&&FS.local_branch===F.branch&&FS.remote_ref_mutations===0&&FS.all_new_targets_uncompiled===true);
+ ck("Frozen action scope",F.target_count===1&&F.printed_endpoints===2&&F.proof_modules===1&&F.literal_modules===0&&F.required_project_dependencies===105&&F.all_new_targets_uncompiled===true&&F.new_acceptance_claimed===false);
+ ck("Frozen zero native/proof/ref actions",["compiler_invocations","checker_invocations","predicate_or_graph_queries","original_intake_main_invocations","remote_ref_mutations"].every(k=>F[k]===0));
+ ck("Staging current driver and base",ST.helper_sha256===f("Original_Driver").pin.sha256&&ST.base_head===S.restored_local_parent&&ST.base_tree===S.restored_local_tree&&ST.base_plan_sha256===O.source.plan_sha256);
+ ck("Staging source-only scope",ST.status==="STAGED_SOURCE_ONLY_NOT_RUN"&&ST.selected_target_count===1&&ST.selected_endpoint_count===2&&ST.accepted_dependency_count===105&&ST.all_new_targets_uncompiled===true);
+ ck("Staging zero proof/query/write acceptance",["compiler_invoked","checker_invoked","intake_main_invoked","predicate_evaluated","catalog_invoked","git_mutation","source_commit_or_context_created","new_acceptance_claimed"].every(k=>ST[k]===false));
+ const expectedWrites=O.staging.source_control_bindings.map(x=>({path:x.path,sha256:x.sha256,bytes:x.bytes}));
+ expectedWrites.push({path:target.path,sha256:target.sha256,bytes:target.bytes},{path:S.source_plan_path,sha256:f("Original_SourcePlan").pin.sha256,bytes:f("Original_SourcePlan").pin.bytes});
+ expectedWrites.push(...O.staging.evidence_copies.map(x=>({path:x.path,sha256:x.sha256,bytes:x.bytes})),...O.staging.actual_metadata.map(x=>({path:x.path,sha256:x.sha256,bytes:x.bytes})));
+ ck("Exact28 ordered staging writes",ST.writes.length===28&&eq(ST.writes,expectedWrites.map(x=>({...x,replaced_original_sha256:null}))));
+ ck("No source replacements",F.all_preexisting_sources_preserved===true&&ST.all_accepted_source_files_preserved===true&&CH.all_preexisting_sources_preserved===true&&ST.writes.every(x=>x.replaced_original_sha256===null));
+ ck("Staging initial overlay only",eq(ST.initial_git_status_before_validator_overlay,[])&&eq(ST.initial_git_status,Object.fromEntries(O.staging.source_control_bindings.map(x=>[x.path,"??"]))));
+ const staged=new Set(ST.writes.map(x=>x.path)),changed=new Map(CH.files.map(x=>[x.path,x]));
+ ck("Changed-file uniqueness and base",changed.size===CH.files.length&&CH.base_commit===F.parent_commit&&eq(CH.selected_new_source_modules,[module]));
+ for(const x of CH.files){const q=rows.get(prefix+"/original_output/freeze/changed_files/"+x.path);ck("Complete frozen changed-file metadata "+x.path,!!q&&q.sha256===x.sha256&&q.bytes===x.bytes&&q.origin.artifact_id===S.expected_originals[1].artifact_id);ck("Only exact staging or catalog output "+x.path,staged.has(x.path)?x.status_before_stage==="??":V.catalog_outputs.includes(x.path)&&x.status_before_stage===" M");}
+ for(const x of ST.writes){const q=changed.get(x.path);ck("Staged write preserved "+x.path,!!q&&q.sha256===x.sha256&&q.bytes===x.bytes);}
+ ck("All new Lean files exactly selected source",eq(CH.files.filter(x=>x.path.endsWith(".lean")).map(x=>x.path),[target.path]));
+ ck("Current279f selected",Plan.required_result_intake.sha256==="20b2ac87db311b14b9aa2adf61ae70f1767794caa77ec8e04f1a63d49fce2ab8"&&B.current_controller.git_blob==="279f66538bac846a5d49278ae81989fc8f0a1c80"&&B.current_transport.git_blob==="39b5d8e10f8d772e7acc0b05b42ee113174d4fd7");
+ for(const q of B.mandatory_adjacent_providers){const row=CH.files.find(x=>x.path.endsWith("/"+q.filename));ck("Mandatory adjacent provider "+q.filename,!!row&&row.sha256===q.pin.sha256&&row.bytes===q.pin.bytes);}
+ ck("Required source controls complete",O.staging.source_control_bindings.length===9&&Plan.upper_tail_ten_sixth625_staging.source_control_installations.length===9);
+ const BI=j("staticIndex");
+ ck("Original16-member input bundle",BI.bundle_file_count===16&&BI.bundle_files.length===16&&O.staging.original_bundle_members===16);
+ const bundleRows=P.files.filter(x=>x.path.startsWith(prefix+"/original_output/input_bundle/"));
+ ck("No extra input bundle member",bundleRows.length===16);
+ for(const x of BI.bundle_files){const q=rows.get(prefix+"/original_output/input_bundle/"+x.path.slice("bundle/".length));ck("Exact input bundle member "+x.path,!!q&&q.sha256===x.sha256&&q.bytes===x.bytes);}
+ const planAliases=[prefix+"/original_output/freeze/upper_tail_ten_sixth625_source_pins.json",prefix+"/original_output/freeze/changed_files/"+S.source_plan_path];
+ for(const p of planAliases){const q=rows.get(p);ck("Frozen plan alias "+p,!!q&&q.git_blob_sha===f("Original_SourcePlan").pin.git_blob&&q.sha256===f("Original_SourcePlan").pin.sha256&&q.bytes===f("Original_SourcePlan").pin.bytes);}
+ ck("Source receipt hashes",F.source_validation_sha256===f("Original_SourceValidation").pin.sha256&&F.staging_review_sha256===f("Original_StagingReview").pin.sha256&&F.changed_files_sha256===f("Original_ChangedFiles").pin.sha256&&CI.changed_files_sha256===F.changed_files_sha256&&PR.staging_review_sha256===F.staging_review_sha256);
+ const opaque=rows.get(prefix+"/original_output/freeze/"+F.bundle.path),delta=rows.get(prefix+"/original_output/freeze/SOURCE_DELTA.patch");
+ ck("Actual opaque bundle metadata only",!!opaque&&F.bundle.path==="upper_tail_ten_sixth625_source.bundle"&&opaque.bytes===F.bundle.bytes&&opaque.sha256===F.bundle.sha256&&opaque.origin.artifact_id===S.expected_originals[1].artifact_id);
+ ck("Original source delta metadata",!!delta&&delta.sha256===F.source_delta_sha256);
+ ck("No opaque or LOCAL body in verifier",Object.values(I.files).every(v=>v.pin.git_blob!==opaque.git_blob_sha&&v.pin.git_blob!==F.source_commit&&v.pin.git_blob!==F.source_tree));
+ ck("Maintenance exact zero proof scope",V.status==="SOURCE_MAINTENANCE_PASS_ZERO_PROOF_SCOPE"&&V.builds===0&&V.replays===0&&V.axiom_audits===0&&V.printed_endpoints===0&&V.selected_proof_modules===0&&V.base===F.parent_commit);
+ ck("Maintenance exact resource ceilings",V.catalog_address_space_bytes===536870912&&V.verify_address_space_bytes===2147483648);
+ ck("Original maintenance reused without rerun",V.maintenance_tests==="REUSED_ORIGINAL104_PASS_UNCHANGED_TOOLS");
+ const CC=o("CanonicalChangedCommand");
+ ck("Original changed-only checker receipt",CC.status==="PASS"&&CC.exit_code===0&&eq(CC["stdout.log"],{bytes:f("Original_CanonicalChangedStdout").pin.bytes,sha256:f("Original_CanonicalChangedStdout").pin.sha256}));
+ ck("Original changed-only zero proof output",["0 new/changed Lean file(s), 0 removed module(s); building 0 module(s); auditing 0 project(s)","[axioms] 0 endpoints checked","ALL CHECKS PASSED (changed files only"].every(x=>f("Original_CanonicalChangedStdout").text.includes(x)));
+ for(const n of ["CatalogCheckCommand","CatalogWriteCommand"])ck("Original catalog command "+n,o(n).status==="PASS"&&o(n).exit_code===0);
+ ck("Historical local-column label preserved",F.accepted_parent_module===O.staging.accepted_parent_module&&F.accepted_parent_module==="P196.NeutralNineCap.EightBulkLocalColumns"&&target.imports[0]==="P196.NeutralNineCap.EightBulkPhaseNineSixthProfile");
+ ck("Historical new_target label unselected",B.new_target==="P196.NeutralNineCap.EightBulkPhaseNineSeventhProfile"&&B.target===module&&D.target_order[0]===module);
+ for(const [partRole,dirRole,arch]of [["ReceiptArchiveParts","ReceiptArchiveDirectory",S.expected_originals[0]],["DataArchiveParts","DataArchiveDirectory",S.expected_originals[1]]]){
+  const A=o(partRole),Dir=o(dirRole);ck("Complete raw archive manifest "+arch.artifact_id,A.artifact_id===arch.artifact_id&&A.archive_bytes===arch.bytes&&A.archive_sha256===arch.sha256&&A.recompression===false);
+  let offset=0;for(const x of A.parts){const q=rows.get(x.path);ck("Opaque archived part metadata "+x.path,x.offset===offset&&x.bytes>0&&x.bytes<=4194304&&!!q&&q.git_blob_sha===x.git_blob_sha&&q.sha256===x.sha256&&q.bytes===x.bytes&&q.origin.opaque_original_zip===true&&q.origin.artifact_id===arch.artifact_id&&q.origin.offset===x.offset);offset+=x.bytes;}
+  ck("Complete raw archive size "+arch.artifact_id,offset===arch.bytes);
+  ck("Archive directory metadata "+arch.artifact_id,Dir.artifact_id===arch.artifact_id&&Dir.archive_bytes===arch.bytes&&Dir.archive_sha256===arch.sha256&&Dir.member_count===Dir.members.length&&Dir.member_count_guard_passes===true&&Dir.expanded_size_guard_passes===true&&Dir.regular_member_size_guard_passes===true);
+  const members=Dir.members.filter(x=>!x.directory),orig=P.files.filter(x=>x.origin.artifact_id===arch.artifact_id&&Object.hasOwn(x.origin,"zip_member"));
+  ck("Archive exact original member set "+arch.artifact_id,eq(members.map(x=>x.name).sort(),orig.map(x=>x.origin.zip_member).sort()));
+  for(const x of members){const q=orig.find(q=>q.origin.zip_member===x.name);ck("Original archive member size/mode "+arch.artifact_id+"/"+x.name,!!q&&q.bytes===x.bytes&&q.origin.original_zip_mode===x.original_zip_mode);}
+ }
+ const semantic_count=checks.length;
+ ck("Root graft actual binding",GA.status==="PASS"&&GA.prefix===prefix&&GA.output_tree===P.output_tree&&GA.file_count===P.files.length&&eq(f("RootGraft").pin,S.root_graft_audit));
+ const rt=GA.recursive;ck("Complete original graft metadata",rt.truncated===false&&rt.sha===GA.graft);
+ const actual=new Map(rt.tree.map(x=>[x.path,x])),expected=new Map(P.files.map(x=>[x.path.slice(prefix.length+1),x]));
+ ck("Canonical leaf set exact",eq(rt.tree.filter(x=>x.type==="blob").map(x=>x.path).sort(),[...expected.keys()].sort()));
+ for(const[path,row]of expected){const q=actual.get(path);ck("Canonical original leaf "+path,!!q&&q.mode==="100644"&&q.type==="blob"&&q.sha===row.git_blob_sha&&q.size===row.bytes);}
+ const nodePaths=["",...rt.tree.filter(x=>x.type==="tree").map(x=>x.path)];
+ for(const path of nodePaths){const children=rt.tree.filter(x=>(x.path.includes("/")?x.path.slice(0,x.path.lastIndexOf("/")):"")===path).map(x=>({path:x.path.slice(path?path.length+1:0),mode:x.mode,type:x.type,sha:x.sha}));const sha=path?actual.get(path).sha:rt.sha;ck("Complete canonical graft node "+(path||"."),G.treeHash(children)===sha);}
+ ck("All33 canonical graft nodes",nodePaths.length===33&&GA.canonical_nodes===33);
+ let next=P.output_tree;const segments=prefix.split("/");
+ ck("Complete ancestor chain length",GA.ancestors.length===segments.length);
+ for(let i=0;i<segments.length;i++){const a=GA.ancestors[i];ck("Canonical ancestor "+i,a.sha===next&&a.truncated===false&&G.treeHash(a.tree)===a.sha);const child=a.tree.find(x=>x.path===segments[i]);ck("Exact graft ancestor edge "+segments[i],!!child&&child.type==="tree"&&child.mode==="040000");next=child?.sha;}
+ ck("Ancestor chain reaches exact graft",next===GA.graft);
+ const failed=checks.filter(x=>!x.pass),canonical_count=checks.length-semantic_count;
+ return {schema:"p196.e8.upper-tail-source03-independent-source-freeze-checks.v1",status:failed.length?"FAIL":"PASS_SOURCE_FREEZE_ONLY_UNCOMPILED",passed:checks.length-failed.length,failed:failed.length,semantic_checks:semantic_count,canonical_checks:canonical_count,unique_full_bodies:seenBodies.size,required_dependencies:visited.size,project_edges:edgeCount,original_pairs:Object.keys(M).length,original_files:P.files.length,canonical_nodes:nodePaths.length,source: f("Original_Source").pin,source_plan:f("Original_SourcePlan").pin,freeze_receipt:f("Original_FreezeReceipt").pin,local_source_commit:F.source_commit,local_source_tree:F.source_tree,opaque_bundle_metadata:{git_blob:opaque.git_blob_sha,sha256:opaque.sha256,bytes:opaque.bytes,path:opaque.path,body_read:false},source_is_compiled:false,new_kernel_credit:0,checks};
+}

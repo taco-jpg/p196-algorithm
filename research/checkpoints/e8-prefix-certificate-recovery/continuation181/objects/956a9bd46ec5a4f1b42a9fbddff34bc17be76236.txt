@@ -1,0 +1,171 @@
+def validation_phase_limits(plan):
+    """Keep the same inherited per-process limits; do not reset any wall timer."""
+    limits = {
+        "cpu": list(resource.getrlimit(resource.RLIMIT_CPU)),
+        "address_space": list(resource.getrlimit(resource.RLIMIT_AS)),
+        "core": list(resource.getrlimit(resource.RLIMIT_CORE)),
+        "affinity": sorted(os.sched_getaffinity(0)),
+    }
+    need(limits["cpu"] == [plan["limits"]["proof_action_cpu_seconds"]] * 2 and
+         limits["address_space"] == [plan["limits"]["address_space_bytes"]] * 2 and
+         limits["core"] == [0, 0] and
+         len(limits["affinity"]) == plan["limits"]["cpu_affinity_count"] == 1,
+         "Metadata validation phase inherited limits differ")
+    return limits
+
+
+def validation_phase_identity(roots, plan, util, docs, snapshots, pins, pins_sha256,
+                              reference_paths, depth):
+    """Bind complete fixed inputs and paths, without an external validation receipt."""
+    runtime_guard()
+    plan_shape(plan)
+    need(set(roots) == set(snapshots) == {"parent", "fifth"} and
+         set(reference_paths) == set(docs) == set(REFERENCE_NAMES),
+         "Metadata validation input membership differs")
+    checked_file(pins, pins_sha256)
+    need(read_json(pins) == plan, "Metadata validation plan bytes changed")
+    utility_path = Path(util.__file__).resolve()
+    checked_file(utility_path, plan["utility_sha256"])
+    references = {}
+    for key, path in reference_paths.items():
+        binding = descriptor(plan[key])
+        checked_file(path, binding["sha256"], binding["bytes"])
+        need(read_json(path) == docs[key], "Metadata validation reference changed: " + key)
+        references[key] = {"absolute_path": str(Path(path).absolute()), "binding": binding}
+    value = {
+        "schema": "e8-fixed-fifth626-validation-phase-inputs-v1",
+        "controller_sha256": sha(__file__),
+        "source_repo": str(canonical_root(Path.cwd())),
+        "root_paths": {key: str(canonical_root(root)) for key, root in roots.items()},
+        "pins_path": str(Path(pins).absolute()),
+        "pins_sha256": pins_sha256,
+        "plan": plan,
+        "utility_path": str(utility_path),
+        "utility_sha256": plan["utility_sha256"],
+        "reference_files": references,
+        "reference_documents": docs,
+        "complete_original_snapshots": snapshots,
+        "depth": depth,
+        "inherited_limits": validation_phase_limits(plan),
+    }
+    return hashlib.sha256(encoded(value)).hexdigest()
+
+
+def validation_phase_result(value):
+    """Reverse only the JSON encoding of the original owners tuples."""
+    need(isinstance(value, dict) and
+         set(value) == {"modules", "owners", "membership", "cohorts", "scope"} and
+         all(isinstance(part, dict) for part in value.values()),
+         "Unexpected metadata validation result schema")
+    result = dict(value)
+    owners = {}
+    need(set(value["owners"]) == set(value["modules"]), "Validation owner set differs")
+    for name, pair in value["owners"].items():
+        need(isinstance(pair, list) and len(pair) == 2 and
+             pair[0] in ("parent", "fifth") and isinstance(pair[1], dict) and
+             pair[1] == value["modules"][name], "Validation owner record differs")
+        owners[name] = (pair[0], pair[1])
+    result["owners"] = owners
+    return result
+
+
+def validate_inputs_phase(roots, plan, util, docs, snapshots, pins, pins_sha256,
+                          reference_paths, depth=0):
+    """Fresh metadata validation child; creator still performs every output check.
+
+    CPU accounting is deliberately split: this validation child and the creator
+    each retain the same inherited hardCPU1200 limit. Affinity, memory and the
+    caller's existing wall deadline are not changed. No persisted receipt or
+    previous validation result can enter this live anonymous-pipe protocol.
+    """
+    binding = validation_phase_identity(
+        roots, plan, util, docs, snapshots, pins, pins_sha256, reference_paths, depth)
+    nonce = os.urandom(32).hex()
+    maximum = 64 * 1024**2
+    read_fd, write_fd = os.pipe()
+    os.set_inheritable(read_fd, False)
+    os.set_inheritable(write_fd, False)
+    sys.stdout.flush(); sys.stderr.flush()
+    try:
+        pid = os.fork()
+    except BaseException:
+        os.close(read_fd); os.close(write_fd)
+        raise
+    if pid == 0:
+        os.close(read_fd)
+        code = 1
+        try:
+            need(validation_phase_identity(
+                roots, plan, util, docs, snapshots, pins, pins_sha256,
+                reference_paths, depth) == binding, "Validation child inputs differ")
+            result = validate_inputs(roots, plan, util, docs, snapshots, depth)
+            need(validation_phase_identity(
+                roots, plan, util, docs, snapshots, pins, pins_sha256,
+                reference_paths, depth) == binding, "Validation child inputs changed")
+            packet = {"schema": "e8-fixed-fifth626-validation-phase-result-v1",
+                      "status": "PASS_METADATA_VALIDATION", "nonce": nonce,
+                      "binding_sha256": binding, "result": result}
+            payload = encoded(packet)
+            need(0 < len(payload) <= maximum, "Validation result exceeds IPC bound")
+            need(validation_phase_result(parse(payload)["result"]) == result,
+                 "Validation result JSON round trip is not exact")
+            header = (str(len(payload)) + " " +
+                      hashlib.sha256(payload).hexdigest() + "\n").encode("ascii")
+            with os.fdopen(write_fd, "wb") as stream:
+                stream.write(header); stream.write(payload); stream.flush()
+            code = 0
+        except BaseException:
+            traceback.print_exc()
+        finally:
+            try:
+                sys.stdout.flush(); sys.stderr.flush()
+            except BaseException:
+                code = 1
+            finally:
+                os._exit(code)
+    os.close(write_fd)
+    reaped = False
+    try:
+        with os.fdopen(read_fd, "rb") as stream:
+            header = stream.readline(128)
+            match = re.fullmatch(rb"([1-9][0-9]{0,8}) ([0-9a-f]{64})\n", header)
+            need(match is not None, "Missing or malformed validation child frame")
+            length = int(match.group(1))
+            need(length <= maximum, "Validation child frame exceeds IPC bound")
+            payload = stream.read(length + 1)
+            need(len(payload) == length and
+                 hashlib.sha256(payload).hexdigest().encode("ascii") == match.group(2),
+                 "Validation child frame length or hash mismatch")
+        waited, status = os.waitpid(pid, 0)
+        reaped = True
+        need(waited == pid and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0,
+             "Metadata validation child did not exit successfully")
+        packet = parse(payload)
+        need(isinstance(packet, dict) and
+             set(packet) == {"schema", "status", "nonce", "binding_sha256", "result"} and
+             packet["schema"] == "e8-fixed-fifth626-validation-phase-result-v1" and
+             packet["status"] == "PASS_METADATA_VALIDATION" and packet["nonce"] == nonce and
+             packet["binding_sha256"] == binding,
+             "Stale or substituted metadata validation child result")
+        need(validation_phase_identity(
+            roots, plan, util, docs, snapshots, pins, pins_sha256,
+            reference_paths, depth) == binding, "Creator inputs changed during validation")
+        result = validation_phase_result(packet["result"])
+        print(json.dumps({"schema": "e8-fixed-fifth626-validation-phase-receipt-v1",
+                          "status": "FRESH_CHILD_VALIDATION_PASS",
+                          "binding_sha256": binding, "result_sha256": hashlib.sha256(payload).hexdigest(),
+                          "result_bytes": len(payload), "child_exit_code": 0,
+                          "same_inherited_per_process_limits": True,
+                          "cpu_accounting": "SEPARATE_VALIDATION_CHILD_AND_CREATOR",
+                          "caller_wall_limit_reset": False,
+                          "persisted_validation_receipt_reused": False}, sort_keys=True), flush=True)
+        return result
+    finally:
+        if not reaped:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            os.waitpid(pid, 0)
+
+
