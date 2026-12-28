@@ -1,0 +1,10 @@
+import SeventeenFutureThreeScalar
+import SeventeenFutureExclusions
+import SeventeenElevenRows
+
+set_option autoImplicit false
+set_option Elab.async false
+
+#print axioms P196.Research.SeventeenSurvivingRows.future_three_values_impossible
+#print axioms P196.Research.SeventeenSurvivingRows.seventeen_future_three_exclusions
+#print axioms P196.Research.SeventeenSurvivingRows.surviving_eleven_rows

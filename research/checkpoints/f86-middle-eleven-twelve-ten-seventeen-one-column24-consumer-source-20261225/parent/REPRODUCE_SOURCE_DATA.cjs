@@ -1,0 +1,13 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(process.argv[2]||"."),out=process.argv[3];
+if(!out)throw Error("Usage: node REPRODUCE_SOURCE_DATA.cjs PACKET OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const recipeText=read("AUTHOR_DATA_INPUT_RECIPE.json"),recipe=JSON.parse(recipeText),files={"AUTHOR_DATA_INPUT_RECIPE.json":recipeText};
+for(const r of recipe.inputs)files[r.path]=read(r.path);
+const H=new Function(files[recipe.helper]+"\nreturn {fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries};")();
+const check=new Function(files[recipe.checker]+"\nreturn verifySeventeenSurvivingSource;")();
+const report=check(files,H);
+fs.writeFileSync(out,JSON.stringify(report,null,2)+"\n");
+process.stdout.write(JSON.stringify({status:report.status,checks:report.check_count,failed:report.failed})+"\n");
+if(report.failed)process.exitCode=1;
