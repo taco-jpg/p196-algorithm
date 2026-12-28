@@ -1,27 +1,31 @@
-# P196 — checkpoint474
+# P196 — checkpoint475
 
-P196 remains UNDECIDED. All seven original first-hit obligations remain OPEN. Root's historical endpoint ledger stays356; fresh exact native results below are recorded separately.
+P196 is UNDECIDED. All seven original first-hit obligations remain OPEN. Historical Root ledger356 remains separate from the new exact native results.
 
-## Verified native progress
+## Exact native results 和 recovery
 
-F16 source c2a51c552087a630bd36cb7ea0005e318cd7b1c1 / audit edc8534a69119a36e411af990b6f12e441c11a6f passed compilation, same-object kernel replay 和 full imported audit. Result c7c47ab8f4225d89fe1c7817ac23d1b66968c371; complete65b81f531781d287ddabe65f3207a0ef530a5439; physical commit b4c9ab01da5cc71ec23176da807fd5e58513087e. Its age-ten theorem excludes the three high F tails; tail9 remains.
+F16 c2a51/edc853 is THREEPASS at operator commit b4c9ab01. D17 is THREEPASS only for marked source9d55b821f16648ff75347f2460f8d41e43fbc88c / auditb4f85ef7d4d5b3555ef78161784434fda8b2584c: complete8978a1b88a875dd4e729126675b935ad1578ffed, resultebeb31072e8100caf3439d36e8c3f61067974313. Original300s 和 diagnostic60s failures remain preserved; no causal speedup claim.
 
-Corrected odd-center source4bc8e184e65602762ee2df607ef6d60f14435c50 / auditcc42772458a254c2742505c7c5d9bf6322b91e74 also passed all three native stages. Exact result7d0ef26f75e136226f5fdff18251a3f147384f07; complete ff62cdc6e63bafbbe89cb67108804a236a6b0065. Independent actual review295 remains pending. Original failure c407355a is retained.
+Odd-center4bc8e184/cc427724 has exact three-stage PASS 和 independent actual review. Scoped admission4dee8f4b9cf0e5a93ccf423b1667a517b12fbf1a retains the full8 interface, original failure debt 和 all original premises. It closes no original branch.
 
-## Current repairs 和 exact boundaries
+370's host went OFFLINE. G14 session12072 和 E diagnostic71986 have unknown final outcomes.365's saved workspace later became reachable; that fact covers only that workspace. Recover existing receipts before any restart. Local triple2aed9776/6a4458a1 和 repaired F→G deb44182/a89fe489 are new native0 targets with closed source peers.365 owns available-backend/control routing. No plugin was installed.
 
-D17 original f4c84 timed out300s; its first diagnostic timed out60s. Source9d55b821f16648ff75347f2460f8d41e43fbc88c with21 diagnostic markers compiled in46.735671308s. Same-object kernel replay 和 full audit are owned370/387. Independent marker-only peer9732a03274fb6aed492dfc45ca1709a1aadc67b3 passed6/6 unchanged. Do not attribute this compile to the original source or infer a cause for the timing difference.
+## New sources
 
-E→F a613/da6 failed its first native run on concrete private tactic issues.370 owns their repair. F→G d153/a89 has the same unavailable by_contra tactic in two private proofs;179 owns that bounded correction. Public statements 和 audit interfaces must remain literal.
+G9→H authorad33513b/peer0685e40f retains all eleven canonical H cases, G width10, H width9 和 complete carry ports.
 
-## New mathematics preserved
+H finite-five certificate c6fadc97/8e3e6ae7 has authorfcad6c79;436 peer is active. It transports134 F16 rows 和 adds78 new kernel obligations in212 nodes. Target: five roots excluded at H age8.
 
-The full ten-G composition 和 original8 actual t−13 attachment have closed source reviews, remain uncompiled, 和 retain all earlier witnesses. The latter extends132 facts/witnesses to140 with unconditional width27, guarded width28 和 the exact G14 exclusion.
+G9→two-H composition6ee4d51c/da65245e has authorce28fa67/peerac3e5f30. At G age9 it retains the whole eleven-case theorem 和 excludes nine cases, leaving H[15,11,9,13,5/14] with growth, width+1, all carry correlations 和 free fifth reflected bit.
 
-The minimal [15,2,0] obstruction has selected source2aed97766da82e4eb21462424a0aa1507d278832 / audit6a4458a1fb6b8952fa96ec9b12ff01a111cb1318. Author index547540e158c416bef86e4c5c80e33b42fbd87209 preserves the original source 和 one private tactic correction;433 owns its independent review. It would exclude four saved H cases at every positive age.
+H→I52a72b2d/81f24160 has author7b10db24/peer8206b2c4. The SAME predecessor is nongrowing I[7,15,14,6,2/7], equal width at least10, ordinary carries01100, reflected carries1100 followed by1/0.
 
-Saved G[6,8,2,4,9] has eleven H parents. Nine have ranks in the checked saved maps; two[15,11,9,13,5] 和 [15,11,9,13,14] do not.437 owns a minimal canonical eleven-parent source with all correlated carry ports. No inverse or rank computation was repeated.
+All four new source families above remain UNCOMPILED. Source comparisons are not Lean receipts.
 
-## Recovery
+## Active continuation
 
-Read STATE.json 和 publication/Checkpoint474RecoveryReceipt.json for exact source/index records, active claims 和 native receipts. Main belongs301. Continue on research/serotine90-zero-gap-predecessor-20261224. All incomplete Lean sources remain outside the verified build.
+437 authors the full22-case I→J core from saved fd4f05f85ba47d12dc54a3893b9ad9e4c90748e2.
+
+433 authors the16-root finite-J certificate from saved38bb68739d4cabd8405be50a4eedf702a341b835. Its closure has57 nodes/46 edges 和 no F16/H overlap; prefer a compact certificate after checking existing donors. Target J age5. No inverse or rank propagation was repeated.
+
+Read STATE.json 和 publication/Checkpoint475RecoveryReceipt.json for exact artifacts, claims 和 native qualifications. Continue on the existing research branch;301 owns main. Incomplete Lean stays outside the verified build.
