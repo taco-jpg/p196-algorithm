@@ -1,15 +1,25 @@
-# P196 continuation258 — current v62
+# P196 continuation V63 — F18three obstruction 和 guarded future
 
-P196 UNDECIDED. All7 original universalFalse targets remain open; zero global closures. Snapshot: reports/research/Direct196Nongrowth/SevenFourSixValueCorridorAndNativeGuards. Parent: 90437b423a8cfdf8ec1e8c302a80178b5732f4ab. Main301 retains ownership.
+**P196 is UNDECIDED. All7 original universalFalse obligations remain OPEN. No global closure is claimed.**
 
-New SevenCorridorOlderInverse/full23 source1ba61e7/audit4720bc0 derives K7,J15/16,C10/12,B1/2/5/6,nextlower0110 and exact reflected affine relations from SAME fourNG lower1011/reflected0110,F3..5 or12..14. Author102/40 projections plus424 integer checks/4 implications/416 negated clauses. Source-only, independent388 active. Exact existing GrowingMatchedOffset/full14 will be reused for M3/12;365 found no matching native scope in its bounded held registry, with no global-absence claim or debit reset.
+This checkpoint preserves the new upstream full10/23/21 Lean source, the independently reviewed downstream full32 current-guard obstruction, complete column19 computational rows, later original24 actual consumers, 和 all associated source reviews/corrections. Every artifact named by MANIFEST.json has a verified complete Git blob body.
 
-SevenFourTwelveObstruction sourcec1dd7/full4/29/46 derives current guarded ports, then excludes D18twelve/F18five/fourteen. Author210/16, independent195/19. Selected audit4ca6fcf appends three missing axiom queries only; originalda46 and all complete examples/evidence remain. Source-only, uncompiled. E-next strictroom is derived from i<N. No following S guard or fixed following reflectedQ/S bit.
+## New mathematical content
 
-Physical actual372b640/audit9cc41af retains whole width27 successor6be2, which retains F17one successoraee57. Original24/SAME witnesses/stop remain. Root57+accepted69+Root23 eliminate F17nine/ten; admitted Width27 appends N>=27; Root36/full15/21 supplies six correlated F18/A18/E18/D18 rows. Author counts234/18,77/10,145/16. These actual wrappers remain uncompiled. Original newline correction history is retained. Root36 independent167/18 and complete16-file inactive handoffbfdf352/request12101 are included.
+The finite column19 extension contains6,982 rows over704 normalized preceding states. F18three has no extension. F18four forces F19nine. F18twelve/thirteen survive. The calculation is explicitly not a native Lean result.
 
-Exactea571/fad55 GrowingEighteenTwelveAdjacentGuards full12/16 passed Lean compile, official same-object replay and full applied audit. Independent Root728checks/13groups verified all54 original capsule members, four decoded new products, exact interfaces/runtime/Foundation/contexts/logs, standard3axioms, and9.414790126000298s active/.001699102998827584s cleanup. Original C7 data-only failure, reviewed successor and metadata-only12064/12057 correction remain. No source/native replay. Scoped365 admission is pending; this does not admit actual24.
+SevenThreeForwardObstruction supplies a matched-growing lower bound, the four nongrowing zero-back implication Fnext18, 和 the three-growing implication Dnext10. TenTenFutureGuardObstruction proves, conditionally in its source, that Dcurrent10/Dnext10 force SAME S13 and contradict the existing current guard. It leaves both guard inlets arbitrary 和 introduces no following S guard. Native compilation is still required for these new sources.
 
-All213 artifact paths/181 blobs were whole-read exactly before a shared Git GET403 rate limit. New metadata uses exact ordinary create acknowledgements, cached-parent content-hash verification and expected-parent nonforce publication where available. Final metadata/comment readbacks remain pending explicitly; no further GET probes or alternate credentials.
+The current frozen original24 actual source is f0aa53e370dfc158a1bc1a8cd458a551c6813ebe. It retains all prior results, both matchedM18phases 和 the exact F18three/twelve/four/thirteen rows. Direct386 is composing the F18three exclusion; its completion is not claimed by this freeze.
 
-Root370 continues the new column19 extension from saved1408 rows, preserving allsix cases and bothMphases.386 owns actual joins,387 actual peers,388 K7peer. Root host remains502 without probes. Research continues from the complete saved copies.
+## Established native addition
+
+GrowingEighteenTwelveAdjacentGuards exact conditional full12/16 is admitted by365 under984d2a9e06216d678c4a538be0def6387c0d3280 after three native stages 和 independent728/13 verification. Its strict room 和 both SAME adjacent guards remain necessary. This admission does not admit the actual24 consumers.
+
+## Recovery 和 provenance
+
+The V62 ref blockage is resolved by the original expected-parent nonforce CAS. Commitfa36f768145273781dd1a2bddd7faebaa0bc8996, its sole90437b parent, five metadata bodies 和 the final branch head were read completely. The original403 evidence remains in recovery/V62_PUBLICATION.json. No new ref, force update, native replay, or reset was used.
+
+All source/audit/checker histories are retained, including the upstream missing audit separators, downstream review-only formatting checks, original author inputs, exact scalar reports, complete execution data 和 reproducible scripts. Files under this research checkpoint remain excluded from the verified Lean tree until their native gates are satisfied.
+
+The current source-status ledger is STATUS.json. MANIFEST.json maps every physical artifact to byte count, SHA256, Git blob 和 its exact reproduction packet. The global continuation ledger is ../Continuation258ConditionalHistoriesAndOriginals/CURRENT_PROGRESS.json.
