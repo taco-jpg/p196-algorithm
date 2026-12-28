@@ -1,0 +1,82 @@
+function checkCanonical7ZeroActualSource(I,U) {
+  const checks=[];
+  const c=(name,v)=>checks.push({name,ok:!!v});
+  const bytes=s=>U.utf8Encode(s,8388608);
+  const ident=(body,r,label)=>{const x=U.rawIdentity(bytes(body));c(label+" bytes",x.bytes===r.bytes);c(label+" Git",x.computed_git_blob===r.computed_git_blob);c(label+" SHA256",x.sha256===r.sha256);};
+  ident(I.inverse.body,I.inverse.record,"whole inverse");
+  ident(I.proposal.body,I.proposal.record,"whole proposal");
+  ident(I.utility.body,I.utility.record,"utility");
+  const V=JSON.parse(I.inverse.body);
+  for(const [key,x] of Object.entries(V.pool)){ident(x.body,x.record,"pool "+key);c("pool key "+key,key===x.record.computed_git_blob);}
+  for(const x of I.dependencies)ident(x.body,x.record,"dependency "+x.role);
+  c("six whole pairs",V.pairs.length===6);
+  c("twelve stages",V.pairs.reduce((n,p)=>n+p.stages.length,0)===12);
+  c("fifteen complete pool bodies",Object.keys(V.pool).length===15);
+  const cat=(...parts)=>{const n=parts.reduce((s,p)=>s+p.length,0),r=new Uint8Array(n);let p=0;for(const a of parts){r.set(a,p);p+=a.length;}return r;};
+  const beq=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+  for(const pair of V.pairs){
+    let prior=pair.before.computed_git_blob;
+    for(let k=0;k<pair.stages.length;k++){
+      const s=pair.stages[k],p=s.position,b=bytes(V.pool[s.before.computed_git_blob].body),a=bytes(V.pool[s.after.computed_git_blob].body),old=bytes(p.old_text),neu=bytes(p.new_text);
+      c(pair.path+" chain "+k,prior===s.before.computed_git_blob);
+      c(pair.path+" lengths "+k,old.length===p.old_bytes&&neu.length===p.new_bytes);
+      c(pair.path+" original span "+k,beq(b.slice(p.byte_offset,p.byte_offset+old.length),old));
+      c(pair.path+" forward "+k,beq(cat(b.slice(0,p.byte_offset),neu,b.slice(p.byte_offset+old.length)),a));
+      c(pair.path+" inverse "+k,beq(cat(a.slice(0,p.byte_offset),old,a.slice(p.byte_offset+neu.length)),b));
+      prior=s.after.computed_git_blob;
+    }
+    c(pair.path+" final chain",prior===pair.after.computed_git_blob);
+  }
+  const B=r=>V.pool[r.computed_git_blob].body;
+  const phys=B(I.selected.physical_export_draft),act=B(I.selected.actual_guard_export_draft),src=B(I.selected.actual_wrapper_draft),audit=B(I.selected.actual_wrapper_audit_draft),ca=B(I.selected.common_ports_audit_draft),ga=B(I.selected.actual_guard_audit_draft);
+  const oldPhys=B(V.pairs[0].before),oldAct=B(V.pairs[1].before);
+  const dtype=(b,n)=>{const m="theorem "+n,p=b.indexOf(m);if(p<0)throw Error("Missing theorem "+n);const e=b.indexOf(":= by",p);if(e<0)throw Error("Missing proof delimiter "+n);return b.slice(p+m.length,e).trim();};
+  const publicNames=b=>Array.from(b.matchAll(/^theorem ([^\s]+)/gm),m=>m[1]);
+  for(const n of publicNames(oldPhys))c("old physical public type "+n,dtype(oldPhys,n)===dtype(phys,n));
+  for(const n of publicNames(oldAct))c("old actual public type "+n,dtype(oldAct,n)===dtype(act,n));
+  const oldName="high_seventeen_double_zero_following_restrictions",newName="high_seventeen_double_zero_common_future_ports";
+  const oldAt=oldPhys.indexOf("theorem "+oldName),newAt=phys.indexOf("theorem "+newName);
+  const op=oldPhys.indexOf("  have hParent :=",oldAt),oe=oldPhys.indexOf("  exact ⟨hF10Final,hD10,hD11Small,hS9,hS10⟩",op);
+  const np=phys.indexOf("  have hParent :=",newAt),ne=phys.indexOf("  have hCommonQ10 :",np);
+  c("original common proof prefix retained byte-exactly",oldPhys.slice(op,oe)===phys.slice(np,ne));
+  c("old proof prefix occurs once",phys.split(oldPhys.slice(op,oe)).length===2);
+  c("old API projects same five fields",phys.includes("  exact ⟨hF10,hD10,hD11,hS9,hS10⟩"));
+  c("public full7 source suffix unchanged",oldPhys.slice(oldPhys.indexOf("theorem high_seventeen_zero_full_frame"))===phys.slice(phys.indexOf("theorem high_seventeen_zero_full_frame")));
+  const gp=oldAct.indexOf("private theorem actual_seven_step_guards"),ge=oldAct.indexOf("theorem actual_high_seventeen_zero_guard_profiles",gp);
+  c("private all-column guard transport unchanged",act.includes(oldAct.slice(gp,ge)));
+  c("guard edit is one additive span",V.pairs[1].stages.length===1&&V.pairs[1].stages[0].position.old_bytes===0);
+  c("public guard alias only applies existing private theorem",act.includes("  exact actual_seven_step_guards t W f v ht hf hSame hvZero hvOneZero hvTwoZero hPal\n"));
+  const name="actual_high_seventeen_zero_next_nine_allowed_rows",type=dtype(src,name);
+  const at=audit.slice(audit.indexOf("example\n")+7,audit.indexOf(":= by")).trim();
+  c("whole actual audit type literal",at===type);
+  c("actual audit applies all13 arguments",audit.includes("    t W f ht hf hRoom hPrefix hPal hF7 hF8 hF9 hF10 hF11\n"));
+  const head=t=>t.slice(0,t.indexOf(" :\n")).trim();
+  c("original canonical7 header literal",head(type)===head(dtype(oldAct,"actual_high_seventeen_double_zero_next_profiles")));
+  const extra=type.slice(type.indexOf(" :\n")+3,type.indexOf("    let ff")).trim();
+  c("only six original actual branch conditions",extra==="Palindrome (orbit 196 (t+7)) →\n    columnSum f W 7=17 → columnSum f W 8=0 → columnSum f W 9=0 →\n    columnSum f W 10=9 → columnSum f W 11=0 →");
+  c("no caller residue or further-room premise",!type.includes("hNextResidue")&&!type.includes("hFurtherRoom")&&!head(type).includes("12≤W"));
+  const pb=src.slice(src.indexOf("theorem "+name));
+  c("no new public omega or unfold",!/\b(?:omega|unfold)\b/.test(pb));
+  c("no proof admission shortcuts",![phys,act,src,ca,ga,audit].some(s=>/\b(?:sorry|admit|axiom|unsafe|native_decide)\b/.test(s)));
+  const calls=["actual_high_seventeen_double_zero_initial_growth","high_seventeen_zero_full_frame","actual_seven_step_guards_public","high_seventeen_double_zero_common_future_ports","three_growing_nine_small_following_zero_iff","three_growing_zero_following_next_nine_with_future","high_seventeen_zero_next_nine_correlated_rows","high_seventeen_zero_next_nine_allowed_rows"];
+  for(const n of calls)c("one direct supplier call "+n,(pb.match(new RegExp("\\."+n+"\\b","g"))||[]).length===1);
+  c("guard12 has derived room",src.includes("hGuards 12 hGuardRoom12")&&src.includes("scalar_actual_zero_room W hRoom12"));
+  c("guard10 reflection is index11",src.includes("rw [hMirror10] at hGuard10")&&src.includes("(carry s 10+backCarry s (N+1) 11)"));
+  c("current residue uses carryS11",src.includes("(by simpa only [hSLow11] using hGuards 11 hGuardRoom11)"));
+  c("D11 uses exact core iff and F11zero",src.includes("have hDZero : d 11=0 := hZeroIFF.1.mp hF11"));
+  c("D12 uses following47 projection",src.includes("have hD12 : d 12=9 := hFollowing.1"));
+  c("correlated current S cases are exact",src.includes("have hS11Cases : s 11=9 ∨ s 11=10 ∨ s 11=11"));
+  c("carryS12 uses exact carry recurrence",src.includes("change (s 11+carry s 11)/10=(s 11+1)/10"));
+  c("carryS12 is established before next residue",src.indexOf("have hSLow12 :")<src.indexOf("have hNextResidue :"));
+  c("next residue uses carryS12 and same guard12",src.includes("(by simpa only [hSLow12] using hGuards 12 hGuardRoom12)"));
+  c("next residue is supplied to full34",src.includes("hPreviousGuard hResidue11 hD12 hNextResidue"));
+  c("main conclusion retains D12 and carryS12",src.includes("  exact ⟨hD12,hSLow12,hAllowed⟩"));
+  const catype=ca.slice(ca.indexOf("example\n")+7,ca.indexOf(":= by")).trim();
+  c("full common-port audit type literal",catype===dtype(phys,newName));
+  c("full pointwise guard audit call",ga.includes("t W f v ht hf hSame hvZero hvOneZero hvTwoZero hPal i hi"));
+  c("common tail introduces no ambient omega",!/\bomega\b/.test(phys.slice(ne,phys.indexOf("theorem "+oldName,ne))));
+  c("actual wrapper remains source-only",src.includes("SOURCE_ONLY_UNCOMPILED"));
+  c("original24 untouched",I.authority_boundary.original24_mutated===false&&V.pairs.every(p=>!p.path.includes("ActualEleven")));
+  c("no branch ref mutation",I.authority_boundary.ref_mutated===false);
+  return {schema:"p196-canonical7-zero-actual437-source-checks-v1",status:checks.every(x=>x.ok)?"PASS_SOURCE_ONLY_UNCOMPILED":"FAIL_SOURCE_ONLY",checks,operations:{source_check:1,lean:0,native:0,actual:0,decoder:0,fixture:0,old_gate:0,original_acquisitions:0,ref_mutations:0},check_count:checks.length};
+}
