@@ -5,7 +5,7 @@ function runReturnedSyntheticReproducer(mjs,files) {
  const fs={readFileSync:url=>{const name=new URL(String(url)).pathname.split("/").at(-1);if(typeof files[name]!=="string")throw Error("Missing returned parser file "+name);return new TextEncoder().encode(files[name]);}};
  const createRequire=()=>name=>{if(!(name in modules))throw Error("Unlisted require "+name);return modules[name];};
  const process={stdout:{write:s=>{stdout+=s;}},exitCode:0};
- const adapted=mjs.replace(/^import .*;\n/gm,"").replaceAll("import.meta.url",JSON.stringify(base));
+ const adapted=mjs.replace(/^#![^\n]*\n/,"").replace(/^import .*;\n/gm,"").replaceAll("import.meta.url",JSON.stringify(base));
  new Function("fs","createRequire","process","URL","TextDecoder",adapted)(fs,createRequire,process,URL,TextDecoder);
  return {result:JSON.parse(stdout),exitCode:process.exitCode,mjs_whole_body_evaluated:true,synthetic_only:true,actual_original_calls:0};
 }
