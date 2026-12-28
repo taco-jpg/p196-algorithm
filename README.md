@@ -1,13 +1,19 @@
-# P196 physical migration — recoverable checkpoint
+# P196 physical reorganization recovery checkpoint
 
-P196 remains UNDECIDED. Full verification and main publication remain incomplete.
+P196 remains UNDECIDED. The repository reorganization is not complete or published to main.
 
-The independently accepted physical intake is7472b133/tree3e9d451f. Root also materialized698df648/tree922de00b with exactly five28-byte local scheduling options. All existing theorem/proof/import bytes are preserved; independent SOURCE3030 checks passed. Actual peer review and five-target compilation remain pending. The32120-file count is derived, not a final census.
+## Physically accepted canonical source
 
-Transducer run52291877637/a1/job161717179195 succeeded on dad2af8d against e3a2: syntax,16 boundary tests and both commands passed. Complete saved Git DATA701b2fe2/c5ca5146 passed281 independent checks; the10,695,752-byte compiler stream is preserved. Dependency and target took62.499428s and69.293836s; outer phase132.224298s. No official replay or globalFULL credit follows.
+The accepted candidate is `698df6486455ff7aa12692edd488fd953d70e666`, tree `922de00bcaca233b9a1b7deab17a1f8cb292b3d8`. It retains the completed mathematical hierarchy and all prior source/history migrations. Five prefix modules preserve their declarations and proof bodies with five separately reviewed 28-byte synchronous-elaboration options. Independent actual review and Root adoption are retained.
 
-The single originalLOG call returned Transport closed. LOG1/ZIP0 is CLOSED without retry, with exact failure0807a2c4 retained. Three late delivery receipts remain open. A distinct non-native artifact-recovery SOURCE is being prepared; no new download or recovery authority has been issued.
+## Verification boundary
 
-Current23/25 FULL and census sources passed independent review with explicit inherited binding corrections. Final candidate/count/control bindings, fresh whole-repository compilation/replay, axioms/R3, exact preservation accounting, navigation/backlog generation, references/reproduction, Final11 and main publication remain required.
+The separate Transducer diagnostic run `52291877637` succeeded under the existing bounds; complete saved compiler evidence is retained. Three late delivery receipts remain pending. Its original LOG request returned Transport closed and remains consumed; a distinct nonnative artifact courier SOURCE is under independent review.
 
-CHECKPOINT.json contains exact identities, preserved source history, ownership and pending scopes. All previous artifact paths and identities are preserved.
+The five-prefix diagnostic run `52298010844`, controller `dcb32e4f4f74204d2160b5ede44889d588a9690a`, failed the actual Python test step before candidate checkout or any Lean command. Its complete original 30,760-byte LOG and terminal metadata are preserved. The specific syntax/test error remains inside the retained 10,419-byte artifact; a separately bounded courier SOURCE is being prepared. There is no prefix compilation, official replay, or global FULL credit from this run.
+
+## Continuity
+
+`CHECKPOINT.json` binds 5,319 artifact paths. Every one of the previous 5,234 path/pin entries is unchanged; 85 additions retain source, controls, actual reviews, activation, failure, and recovery inputs. Both previous checkpoint documents are retained. Current assembly/transport ownership is 23/25. Prior owns finite Main13 intake from original main3815 overa26e; manager482 was asked for finite four-nongrowing-profile placement and late research cuts. Root owns physical integration and final publication.
+
+The final source census, complete fresh build and official replay, axiom/registry/import/reference/reproduction checks, generated navigation/accounting, Final11, independent final-tree review, and inspected publication to main remain pending. Read exact saved receipts; do not replay consumed original requests or infer mathematical success from SOURCE or physical acceptance.
