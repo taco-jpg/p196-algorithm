@@ -1,0 +1,5 @@
+# Matched base-zero six-state return
+
+Uniform SAME-history return from StateFrame6-14-9 with low carries100/reflected111, P_i=9, low P_i=1, reflected-after P=0 and matched ancestor base0. The original attempted False theorem was rejected: an omitted next row17-14-9-Q9 survives the scalar equations. The corrected checked theorem excludes only the other next row18-16-14 via SAME P8/matched8 and derives the actual surviving StateFrame17-14-9/P7/matched7. A second uniform step returns to RunFrame9-9-9 with SAME P11, low P0, reflected P1 and matched ancestor base4. Both interior widths are derived from the head bound and matched ancestor. No extra successor-membership or realizability premise. This is a finite state return, not global branch closure.
+
+Strict compile, official replay and fully expanded literal audit passed; all29 dependency objects remain unchanged. The complete failed first attempt is preserved. Five exact private row copies are recorded. No historical suite or native pipeline was rerun.
