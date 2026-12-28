@@ -1,0 +1,12 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {createRequire} from "node:module";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const req=createRequire(import.meta.url);
+const inputs=JSON.parse(await fs.readFile(path.join(here,"INPUTS.json"),"utf8"));
+const names=["check_source.cjs","hash_runtime.cjs","CHECKS.json"];
+const texts=Object.fromEntries(await Promise.all(names.map(async n=>[n,await fs.readFile(path.join(here,n),"utf8")])));
+const result=req("./run_returned_runner.cjs")(inputs,n=>{if(!(n in texts))throw Error("Unbound local artifact "+n);return texts[n];});
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+if(result.checks_failed)process.exitCode=1;
