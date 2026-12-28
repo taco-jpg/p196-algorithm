@@ -1,0 +1,238 @@
+{
+  "schema": "p196.original196.whole_result_recovery.current_source_delta.v1",
+  "donor": {
+    "commit": "dbccf18d3d400edc570a9c811c6bf2baa764a331",
+    "tree": "4d773e4f346776aa1890c0160466953e923c1d4b",
+    "owned_tree": "edc845a6533cc0453eab942440ec58ae5fa47a92",
+    "parent": "f1d52f20fe9f995d0b5a1b9505aeca99342a07a5",
+    "prefix": "reproduction/actual196_candidate110_split21_41ada/original196_sparse_sink_constructor_0001/whole_result_recovery_0001/source_preparation"
+  },
+  "source_only": true,
+  "programs": [
+    {
+      "path": "source/archive_parts.py",
+      "before": {
+        "bytes": 16829,
+        "sha256": "afa54bd581fb2bfb7b83ab25d2809a670bde99ef1f4f564e968de091add2de63",
+        "git_blob": "a4484d5db7e3b7819b05278c3c13981894c92f95"
+      },
+      "after": {
+        "bytes": 17816,
+        "sha256": "8cb518b6d9c5ba082867e490cbd07504050c42cec0f1c4086d00b26ffb60d8c3",
+        "git_blob": "0a7d9e18adf2f7d12eea63dfb8e0f52fed673cf7"
+      },
+      "operations": [
+        {
+          "label": "preserve bounded HTTP error bodies without request secrets",
+          "before": "def fetch_metadata_once(opener, binding, selector, destination, token, counters):",
+          "after": "def preserve_http_error(error, destination, name):\n    raw = error.read(API_CAP + 1)\n    write_new(destination / (name + \".raw\"), raw)\n    save(destination / (name + \".json\"), {\n        \"http_status\": error.code, \"retained_response\": whole(raw),\n        \"bounded_response_complete\": len(raw) <= API_CAP,\n        \"request_url_and_token_retained\": False, \"retry_authorized\": False})\n\n\ndef fetch_metadata_once(opener, binding, selector, destination, token, counters):",
+          "count": 1
+        },
+        {
+          "label": "retain metadata HTTP failure response",
+          "before": "    with opener.open(request, timeout=60) as response:\n        need(response.status == 200, \"ARTIFACT_METADATA_HTTP_STATUS\")\n        raw = response.read(API_CAP + 1)\n",
+          "after": "    try:\n        with opener.open(request, timeout=60) as response:\n            raw = response.read(API_CAP + 1)\n            status = response.status\n    except urllib.error.HTTPError as error:\n        try:\n            preserve_http_error(error, destination, \"artifact_metadata_HTTP_error\")\n        finally:\n            error.close()\n        raise\n    need(status == 200, \"ARTIFACT_METADATA_HTTP_STATUS\")\n",
+          "count": 1
+        },
+        {
+          "label": "retain archive API nonredirect error body",
+          "before": "            need(error.code in (301, 302, 303, 307, 308), \"ARCHIVE_API_HTTP_STATUS\")\n            location = checked_signed_location(error.headers.get(\"Location\", \"\"))\n",
+          "after": "            if error.code not in (301, 302, 303, 307, 308):\n                preserve_http_error(error, destination, \"archive_API_HTTP_error\")\n                raise CohortError(\"ARCHIVE_API_HTTP_STATUS\")\n            location = checked_signed_location(error.headers.get(\"Location\", \"\"))\n",
+          "count": 1
+        },
+        {
+          "label": "retain signed response error without signed URL",
+          "before": "    with opener.open(signed, timeout=60) as response, temporary.open(\"xb\") as output:\n",
+          "after": "    try:\n        signed_response = opener.open(signed, timeout=60)\n    except urllib.error.HTTPError as error:\n        try:\n            preserve_http_error(error, destination, \"signed_download_HTTP_error\")\n        finally:\n            error.close()\n        raise\n    with signed_response as response, temporary.open(\"xb\") as output:\n",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "source/whole_result_recovery.py",
+      "before": {
+        "bytes": 17891,
+        "sha256": "703a33177abeddae704fc825eb7ff0a5c8b460522c19b297452a99afce813e64",
+        "git_blob": "5f75d85dac68295d3281f9ad1989ac4f9d3f758e"
+      },
+      "after": {
+        "bytes": 25676,
+        "sha256": "f64e97b78c031eca2ebdcc00f0a5de1d76c00b0fe0af5e4e01c39f40d5d2e63f",
+        "git_blob": "f39fd4831c8f38acb06bdd3bc9259ea252a5577f"
+      },
+      "operations": [
+        {
+          "label": "bind current archive error-custody helper",
+          "before": "ARCHIVE_SOURCE_SHA = \"afa54bd581fb2bfb7b83ab25d2809a670bde99ef1f4f564e968de091add2de63\"",
+          "after": "ARCHIVE_SOURCE_SHA = \"8cb518b6d9c5ba082867e490cbd07504050c42cec0f1c4086d00b26ffb60d8c3\"",
+          "count": 1
+        },
+        {
+          "label": "freeze actual construction source evidence and distinct mode names",
+          "before": "\n\ndef exact_pin(value, cap, positive=True):",
+          "after": "\n\nRECOVERY_BRANCH = \"research/41ada-original196-whole-result-recovery-0001\"\nRECOVERY_WORKFLOW = \".github/workflows/research-41ada-original196-whole-result-recovery-0001.yml\"\nMODES = (\"SAVED_DIAGNOSTIC_PINS\", \"WHOLE_ZIP_RECEIPT_BOOTSTRAP\")\nFROZEN_CONSTRUCTION_SOURCES = {\n    \"driver\": {\"suffix\": \"source/run_constructor_once.mjs\", \"bytes\": 6404,\n        \"sha256\": \"2b73b091e43097f31db1f413c374821b5e481de25c75ffe357902edec4fe52e6\",\n        \"git_blob\": \"c6276ba9f4d9c53139d3933516777a4e50103ea9\"},\n    \"coordinator\": {\"suffix\": \"run_hosted.py\", \"bytes\": 16247,\n        \"sha256\": \"3dd4a3f4d3a21ec92566508cd7aa988364c5570f28a8a46e699f9ece7fb4c13a\",\n        \"git_blob\": \"77ee1fcf01444838612096f57e1873718a5ff851\"},\n    \"plan\": {\"suffix\": \"construction_plan.json\", \"bytes\": 14403,\n        \"sha256\": \"b0d64d7b29a9d63ab82bcf2a37567f61245720eb908eb6fa158da4eccff3b2d6\",\n        \"git_blob\": \"2649f5f05aa6b0c8c25c7b035659ce42d8ec5652\"}}\n\n\ndef exact_pin(value, cap, positive=True):",
+          "count": 1
+        },
+        {
+          "label": "distinguish future recovery provider job identity",
+          "before": "def actual(value):",
+          "after": "def actual(value, pending_numeric_job=False):",
+          "count": 1
+        },
+        {
+          "label": "keep recovery numeric job pending without weakening construction tuple",
+          "before": "    for key in (\"run_id\", \"job_id\"):\n        need(integer(value[key], 1), \"ACTUAL_NUMERIC_ID\")\n",
+          "after": "    need(integer(value[\"run_id\"], 1), \"ACTUAL_RUN_ID\")\n    need(value[\"job_id\"] is None if pending_numeric_job else integer(value[\"job_id\"], 1),\n         \"ACTUAL_JOB_ID_OR_EXPLICIT_PENDING_PROVIDER_BINDING\")\n",
+          "count": 1
+        },
+        {
+          "label": "use explicit pending recovery numeric job projection",
+          "before": "    c, r = actual(b[\"construction_actual\"]), actual(b[\"recovery_actual\"])",
+          "after": "    c, r = actual(b[\"construction_actual\"]), actual(b[\"recovery_actual\"], True)",
+          "count": 1
+        },
+        {
+          "label": "freeze recovery branch and logical job; no guessed numeric job",
+          "before": "    need(r[\"candidate_sha\"] != c[\"candidate_sha\"] and r[\"run_id\"] != c[\"run_id\"],\n         \"DISTINCT_RECOVERY_SCOPE\")\n",
+          "after": "    need(r[\"candidate_sha\"] != c[\"candidate_sha\"] and r[\"run_id\"] != c[\"run_id\"] and\n         r[\"branch\"] == RECOVERY_BRANCH and r[\"workflow_path\"] == RECOVERY_WORKFLOW and\n         r[\"job_name\"] == \"recover-whole-result\" and\n         b.get(\"recovery_numeric_job_id_binding\") == \"PENDING_ROOT_PROVIDER_METADATA\",\n         \"DISTINCT_RECOVERY_SCOPE\")\n",
+          "count": 1
+        },
+        {
+          "label": "remove unsupported minimum size and require explicit mutually exclusive receipt modes",
+          "before": "    expected_result = exact_pin(b[\"target_result\"], RESULT_CAP)\n    need(expected_result[\"bytes\"] > 4 * 1024 * 1024, \"OVERSIZED_RESULT_SCOPE\")\n    need(set(b[\"receipt_pins\"]) == {\"node_receipt.json\", \"execution_receipt.json\"},\n         \"EXACT_SAVED_RECEIPT_SET\")\n    for q in b[\"receipt_pins\"].values():\n        exact_pin(q, SMALL_CAP)\n",
+          "after": "    mode = b.get(\"receipt_admission_mode\")\n    need(mode in MODES, \"EXPLICIT_RECEIPT_ADMISSION_MODE\")\n    if b[\"target_result\"] is not None:\n        exact_pin(b[\"target_result\"], RESULT_CAP)\n    need(type(b[\"receipt_pins\"]) is dict and\n         set(b[\"receipt_pins\"]) == {\"node_receipt.json\", \"execution_receipt.json\"},\n         \"EXACT_SAVED_RECEIPT_SET\")\n    for q in b[\"receipt_pins\"].values():\n        if q is not None:\n            exact_pin(q, SMALL_CAP)\n    if mode == \"SAVED_DIAGNOSTIC_PINS\":\n        need(b[\"target_result\"] is not None and\n             all(q is not None for q in b[\"receipt_pins\"].values()) and\n             b.get(\"bootstrap_authorized\") is False, \"DIRECT_SAVED_PINS_REQUIRED\")\n    else:\n        need(b.get(\"bootstrap_authorized\") is True and\n             b.get(\"automatic_fallback\") is False,\n             \"SEPARATELY_RESERVED_WHOLE_ZIP_RECEIPT_BOOTSTRAP_REQUIRED\")\n",
+          "count": 1
+        },
+        {
+          "label": "bind existing coordinator environment projection exactly",
+          "before": "    need(type(b[\"construction_environment\"]) is dict, \"SAVED_EXECUTION_ENVIRONMENT\")",
+          "after": "    expected_environment = {\"candidate_sha\": c[\"candidate_sha\"], \"run_id\": str(c[\"run_id\"]),\n        \"attempt\": \"1\", \"event\": \"push\", \"branch\": c[\"branch\"],\n        \"repository\": b[\"repository\"], \"logical_job\": c[\"job_name\"]}\n    need(b[\"construction_environment\"] == expected_environment, \"EXACT_CONSTRUCTION_ENVIRONMENT\")\n    need(b.get(\"automatic_fallback\") is False, \"NO_AUTOMATIC_FALLBACK\")\n",
+          "count": 1
+        },
+        {
+          "label": "require genuine mode-specific copy and publication authority",
+          "before": "             q.get(\"retry_budget\") == 0 and q.get(\"one_shot\") is True and\n",
+          "after": "             q.get(\"retry_budget\") == 0 and q.get(\"one_shot\") is True and\n             q.get(\"authorized\") is True and q.get(\"receipt_admission_mode\") == mode and\n             q.get(\"bootstrap_authorized\") is b[\"bootstrap_authorized\"] and\n",
+          "count": 1
+        },
+        {
+          "label": "explicit direct/bootstrap entries with shared whole-ZIP-first receipt and source custody",
+          "before": "def recover_once(binding_raw, binding_pin, token):\n    b = checked_binding(binding_raw, binding_pin)\n    root = new_directory(DESTINATION)\n    write_new(root / \"actual_binding.raw.json\", binding_raw)\n    save(root / \"copy_claim.json\", {\"state\": \"ATTEMPTED_CLOSED_NO_RETRY\",\n        \"binding\": binding_pin, \"scope\": SCOPE, \"subject_calls\": 0})\n    counters = {\"metadata_GET\": 0, \"archive_API_GET\": 0, \"signed_redirect_GET\": 0}\n\n    def perform():\n        opener = urllib.request.build_opener(NoRedirect())\n        frozen = fetch_metadata_once(opener, b[\"construction_actual\"], b[\"artifact\"],\n                                     root, token, counters)\n        archive = download_once(opener, b[\"construction_actual\"], frozen, root, token, counters)\n        with zipfile.ZipFile(archive, \"r\") as zf:\n            members, index = zip_inventory(zf)\n            raw_index = encode({\"schema\": \"p196.original196.recovery.zip_index.v1\",\n                \"archive\": frozen, \"members\": index, \"result_payload_inspected\": False})\n            write_new(root / \"archive_index.json\", raw_index)\n            need(len(raw_index) <= SMALL_CAP, \"COMPLETE_INDEX_CAP\")\n            candidates = [name for name, info in members.items()\n                          if not info.is_dir() and name.rsplit(\"/\", 1)[-1] == RESULT_NAME]\n            need(len(candidates) == 1, \"UNIQUE_WHOLE_RESULT_MEMBER_REQUIRED\")\n            member = candidates[0]\n            parent = member.rsplit(\"/\", 1)[0] + \"/\" if \"/\" in member else \"\"\n            selection = {RESULT_NAME: member,\n                         **{name: parent + name for name in b[\"receipt_pins\"]}}\n            expected_files = {RESULT_NAME: b[\"target_result\"], **b[\"receipt_pins\"]}\n            save(root / \"selected_members.json\", {\n                \"member_selection\": \"UNIQUE_EXACT_BASENAME_IN_VERIFIED_WHOLE_ZIP\",\n                \"files\": selection, \"expected_files\": expected_files,\n                \"prefix_not_assumed\": True, \"result_payload_inspected\": False})\n            outputs = {}\n            for name, selected in selection.items():\n                info = members.get(selected)\n                need(info is not None and not info.is_dir() and\n                     info.file_size == expected_files[name][\"bytes\"], \"EXACT_MEMBER_SIZE\")\n                destination = root / \"recovered\" / name\n                q = copy_member(zf, info, destination, expected_files[name],\n                                root / (name + \".partial\"))\n                outputs[name] = {\"path\": name, \"absolute\": str(destination),\n                                 **{k: q[k] for k in (\"bytes\", \"sha256\", \"git_blob\")}}\n        driver = parse(read(root / \"recovered/node_receipt.json\",\n                            b[\"receipt_pins\"][\"node_receipt.json\"], SMALL_CAP))\n        execution = parse(read(root / \"recovered/execution_receipt.json\",\n                               b[\"receipt_pins\"][\"execution_receipt.json\"], SMALL_CAP))\n        need(driver.get(\"schema\") == \"p196.original196.fresh_constructor.driver_receipt.v1\" and\n             driver.get(\"status\") == \"COMPLETE_UNVERIFIED_CONSTRUCTION_RESULT_WRITTEN\" and\n             driver.get(\"proof_acceptance\") is False and driver.get(\"compiled\") is False and\n             driver.get(\"result_status\") in RESULT_STATUSES and\n             driver.get(\"constructor_invocations\") == 1 and driver.get(\"node_invocations\") == 1,\n             \"EXACT_SAVED_DRIVER_RECEIPT\")\n        compare(driver[\"result\"], b[\"target_result\"])\n        need(execution.get(\"schema\") == \"p196.original196.fresh_constructor.execution_receipt.v1\" and\n             execution.get(\"result_whole_pin_matches_driver\") is True and\n             execution.get(\"proof_acceptance\") is False and\n             execution.get(\"actual_environment\") == b[\"construction_environment\"],\n             \"EXACT_SAVED_EXECUTION_RECEIPT\")\n        compare(execution[\"complete_result_file\"], b[\"target_result\"])\n        need(counters == {\"metadata_GET\": 1, \"archive_API_GET\": 1, \"signed_redirect_GET\": 1},\n             \"EXACT_COPY_ATTEMPTS\")\n        receipt = {\"schema\": \"p196.original196.whole_result_recovery.copy_receipt.v1\",\n            \"status\": \"COMPLETE_WHOLE_RESULT_BYTE_CUSTODY_PENDING_INDEPENDENT_REVIEW\",\n            \"binding\": binding_pin, \"construction_actual\": b[\"construction_actual\"],\n            \"recovery_actual\": b[\"recovery_actual\"], \"artifact\": frozen,\n            \"result\": outputs[RESULT_NAME], \"saved_receipts\": b[\"receipt_pins\"],\n            \"selected_members\": selection, \"attempts\": counters,\n            \"result_JSON_parsed\": False, \"result_semantics_admitted\": False,\n            \"constructor_calls\": 0, \"exporter_calls\": 0, \"proof_calls\": 0,\n            \"original_calls\": 0, \"decoder_calls\": 0, \"old_scopes_reentered\": False}\n        save(root / \"copy_receipt.json\", receipt)\n        return receipt\n    try:\n        return deadline_call(600, perform)\n    except BaseException as error:\n        save(root / \"copy_failure.json\", {\"state\": \"FAILED_OR_UNKNOWN_CLOSED_NO_RETRY\",\n            \"error_class\": type(error).__name__, \"attempts\": counters,\n            \"whole_result_admitted\": False, \"raw_archive_and_available_bytes_retained\": True})\n        raise\n\n\n",
+          "after": "def unique_member(members, suffix):\n    found = [name for name, info in members.items() if not info.is_dir() and\n             (name == suffix or name.endswith(\"/\" + suffix))]\n    need(len(found) == 1, \"UNIQUE_EXACT_ARCHIVE_MEMBER_REQUIRED\")\n    return found[0]\n\n\ndef read_receipt_member(zf, info, destination, expected):\n    need(info is not None and not info.is_dir() and\n         0 < info.file_size <= SMALL_CAP, \"BOUNDED_COMPLETE_RECEIPT_MEMBER\")\n    with zf.open(info, \"r\") as source:\n        raw = source.read(SMALL_CAP + 1)\n    need(len(raw) == info.file_size and len(raw) <= SMALL_CAP, \"COMPLETE_RECEIPT_BYTES\")\n    q = write_new(destination, raw)\n    if expected is not None:\n        compare(q, expected)\n    return parse(raw), q\n\n\ndef validate_receipts(b, driver, execution):\n    need(type(driver) is dict and\n         driver.get(\"schema\") == \"p196.original196.fresh_constructor.driver_receipt.v1\" and\n         driver.get(\"status\") == \"COMPLETE_UNVERIFIED_CONSTRUCTION_RESULT_WRITTEN\" and\n         driver.get(\"proof_acceptance\") is False and driver.get(\"compiled\") is False and\n         driver.get(\"original196_resolved\") is False and\n         driver.get(\"result_status\") in RESULT_STATUSES and\n         driver.get(\"constructor_invocations\") == 1 and driver.get(\"node_invocations\") == 1,\n         \"EXACT_SAVED_DRIVER_RECEIPT\")\n    result = exact_pin(driver[\"result\"], RESULT_CAP)\n    if b[\"target_result\"] is not None:\n        compare(result, b[\"target_result\"])\n    package = \"/home/runner/work/p196-algorithm/p196-algorithm/reproduction/\" + \\\n              \"actual196_candidate110_split21_41ada/original196_sparse_sink_constructor_0001/\" + \\\n              \"hosted_construction_0001\"\n    command = [\"node\", \"--max-old-space-size=4096\", package + \"/source/run_constructor_once.mjs\",\n               package + \"/construction_plan.json\",\n               \"/home/runner/work/_temp/p196-original196-sparse-sink-construction-0001-output\"]\n    need(type(execution) is dict and\n         execution.get(\"schema\") == \"p196.original196.fresh_constructor.execution_receipt.v1\" and\n         execution.get(\"status\") == \"COMPLETE_UNVERIFIED_CONSTRUCTION_OUTPUT\" and\n         execution.get(\"returncode\") == 0 and execution.get(\"hard_timeout\") is False and\n         execution.get(\"hard_seconds\") == 180 and execution.get(\"command\") == command and\n         execution.get(\"node_subprocess_invocations\") == 1 and\n         execution.get(\"constructor_invocation_claim_present\") is True and\n         execution.get(\"protected_inputs_unchanged\") is True and\n         execution.get(\"protected_input_count\") == 19 and\n         execution.get(\"stdout_stderr_soft_bounds_pass\") is True and\n         execution.get(\"result_whole_pin_matches_driver\") is True and\n         execution.get(\"constructor_status_reported\") == driver[\"result_status\"] and\n         execution.get(\"proof_acceptance\") is False and\n         execution.get(\"original196_resolved\") is False and\n         execution.get(\"automatic_retry\") is False and\n         execution.get(\"actual_environment\") == b[\"construction_environment\"] and\n         all(execution.get(key) == 0 for key in\n             (\"exporter_calls\", \"compiler_calls\", \"kernel_calls\", \"axiom_audit_calls\")),\n         \"EXACT_SAVED_EXECUTION_RECEIPT\")\n    compare(exact_pin(execution[\"complete_result_file\"], RESULT_CAP), result)\n    return result\n\n\ndef recover_once(binding_raw, binding_pin, token):\n    \"\"\"Direct entry: all whole pins must come from independently saved diagnostics.\"\"\"\n    return _recover_once(binding_raw, binding_pin, token, \"SAVED_DIAGNOSTIC_PINS\")\n\n\ndef recover_from_verified_zip_receipts_once(binding_raw, binding_pin, token):\n    \"\"\"Distinct fallback entry: requires explicit future Root bootstrap authorization.\"\"\"\n    return _recover_once(binding_raw, binding_pin, token, \"WHOLE_ZIP_RECEIPT_BOOTSTRAP\")\n\n\ndef _recover_once(binding_raw, binding_pin, token, required_mode):\n    b = checked_binding(binding_raw, binding_pin)\n    need(b[\"receipt_admission_mode\"] == required_mode, \"ENTRY_MODE_MISMATCH_NO_FALLBACK\")\n    root = new_directory(DESTINATION)\n    write_new(root / \"actual_binding.raw.json\", binding_raw)\n    save(root / \"copy_claim.json\", {\"state\": \"ATTEMPTED_CLOSED_NO_RETRY\",\n        \"binding\": binding_pin, \"scope\": SCOPE, \"receipt_admission_mode\": required_mode,\n        \"subject_calls\": 0, \"automatic_fallback\": False})\n    counters = {\"metadata_GET\": 0, \"archive_API_GET\": 0, \"signed_redirect_GET\": 0}\n\n    def perform():\n        opener = urllib.request.build_opener(NoRedirect())\n        frozen = fetch_metadata_once(opener, b[\"construction_actual\"], b[\"artifact\"],\n                                     root, token, counters)\n        archive = download_once(opener, b[\"construction_actual\"], frozen, root, token, counters)\n        with zipfile.ZipFile(archive, \"r\") as zf:\n            members, index = zip_inventory(zf)\n            raw_index = encode({\"schema\": \"p196.original196.recovery.zip_index.v1\",\n                \"archive\": frozen, \"members\": index, \"result_payload_inspected\": False})\n            write_new(root / \"archive_index.json\", raw_index)\n            need(len(raw_index) <= SMALL_CAP, \"COMPLETE_INDEX_CAP\")\n            source_evidence = {}\n            for role, expected in FROZEN_CONSTRUCTION_SOURCES.items():\n                selected = unique_member(members, expected[\"suffix\"])\n                info = members[selected]\n                need(info.file_size == expected[\"bytes\"], \"FROZEN_CONSTRUCTION_SOURCE_SIZE\")\n                destination = root / \"construction_sources\" / (role + \".raw\")\n                q = copy_member(zf, info, destination, expected,\n                                root / (role + \".source.partial\"))\n                source_evidence[role] = {\"member\": selected, **q}\n            member = unique_member(members, RESULT_NAME)\n            parent = member.rsplit(\"/\", 1)[0] + \"/\" if \"/\" in member else \"\"\n            selection = {RESULT_NAME: member,\n                         **{name: parent + name for name in b[\"receipt_pins\"]}}\n            save(root / \"selected_members.json\", {\n                \"member_selection\": \"UNIQUE_EXACT_BASENAME_IN_VERIFIED_WHOLE_ZIP\",\n                \"files\": selection, \"frozen_construction_sources\": source_evidence,\n                \"prefix_not_assumed\": True, \"result_payload_inspected\": False})\n            receipts, receipt_pins = {}, {}\n            for name in (\"node_receipt.json\", \"execution_receipt.json\"):\n                metadata, q = read_receipt_member(\n                    zf, members.get(selection[name]), root / \"recovered\" / name,\n                    b[\"receipt_pins\"][name])\n                receipts[name], receipt_pins[name] = metadata, q\n            result = validate_receipts(b, receipts[\"node_receipt.json\"],\n                                       receipts[\"execution_receipt.json\"])\n            resolved = {\"schema\": \"p196.original196.recovery.frozen_receipt_binding.v1\",\n                \"receipt_admission_mode\": required_mode, \"artifact\": frozen,\n                \"target_result\": result, \"receipt_pins\": receipt_pins,\n                \"Root_supplied_target_result\": b[\"target_result\"],\n                \"Root_supplied_receipt_pins\": b[\"receipt_pins\"],\n                \"construction_actual\": b[\"construction_actual\"],\n                \"construction_environment\": b[\"construction_environment\"],\n                \"frozen_construction_sources\": source_evidence,\n                \"all_available_whole_pins_agree\": True,\n                \"whole_ZIP_verified_before_receipt_read\": True,\n                \"result_JSON_parsed\": False, \"result_semantics_admitted\": False}\n            resolved_pin = save(root / \"receipt_binding_frozen.json\", resolved)\n            info = members[member]\n            need(info.file_size == result[\"bytes\"], \"EXACT_RESULT_MEMBER_SIZE\")\n            destination = root / \"recovered\" / RESULT_NAME\n            q = copy_member(zf, info, destination, result, root / (RESULT_NAME + \".partial\"))\n            output = {\"path\": RESULT_NAME, \"absolute\": str(destination),\n                      **{key: q[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}}\n        need(counters == {\"metadata_GET\": 1, \"archive_API_GET\": 1, \"signed_redirect_GET\": 1},\n             \"EXACT_COPY_ATTEMPTS\")\n        receipt = {\"schema\": \"p196.original196.whole_result_recovery.copy_receipt.v1\",\n            \"status\": \"COMPLETE_WHOLE_RESULT_BYTE_CUSTODY_PENDING_INDEPENDENT_REVIEW\",\n            \"binding\": binding_pin, \"construction_actual\": b[\"construction_actual\"],\n            \"recovery_actual\": b[\"recovery_actual\"], \"artifact\": frozen,\n            \"result\": output, \"saved_receipts\": receipt_pins,\n            \"receipt_admission_mode\": required_mode, \"frozen_receipt_binding\": resolved_pin,\n            \"selected_members\": selection, \"attempts\": counters,\n            \"result_JSON_parsed\": False, \"result_semantics_admitted\": False,\n            \"constructor_calls\": 0, \"exporter_calls\": 0, \"proof_calls\": 0,\n            \"original_calls\": 0, \"decoder_calls\": 0, \"old_scopes_reentered\": False}\n        save(root / \"copy_receipt.json\", receipt)\n        return receipt\n    try:\n        return deadline_call(600, perform)\n    except BaseException as error:\n        save(root / \"copy_failure.json\", {\"state\": \"FAILED_OR_UNKNOWN_CLOSED_NO_RETRY\",\n            \"error_class\": type(error).__name__, \"attempts\": counters,\n            \"whole_result_admitted\": False, \"automatic_fallback\": False,\n            \"raw_archive_and_available_bytes_retained\": True})\n        raise\n\n\n",
+          "count": 1
+        },
+        {
+          "label": "publish only exact frozen resolved whole result and receipt agreement",
+          "before": "    compare(receipt[\"result\"], b[\"target_result\"])\n",
+          "after": "    need(receipt.get(\"receipt_admission_mode\") == b[\"receipt_admission_mode\"],\n         \"COPY_RECEIPT_MODE\")\n    resolved = parse(read(DESTINATION / \"receipt_binding_frozen.json\",\n                          exact_pin(receipt[\"frozen_receipt_binding\"], SMALL_CAP), SMALL_CAP))\n    result_pin = exact_pin(resolved[\"target_result\"], RESULT_CAP)\n    compare(receipt[\"result\"], result_pin)\n    if b[\"target_result\"] is not None:\n        compare(result_pin, b[\"target_result\"])\n    need(resolved[\"receipt_pins\"] == receipt[\"saved_receipts\"] and\n         resolved[\"construction_actual\"] == b[\"construction_actual\"] and\n         resolved[\"receipt_admission_mode\"] == b[\"receipt_admission_mode\"] and\n         resolved[\"all_available_whole_pins_agree\"] is True,\n         \"EXACT_RESOLVED_RECEIPT_BINDING\")\n",
+          "count": 1
+        },
+        {
+          "label": "publish source and resolved receipt evidence alongside complete result",
+          "before": "                 \"recovered/execution_receipt.json\"]\n",
+          "after": "                 \"recovered/execution_receipt.json\", \"copy_claim.json\",\n                 \"receipt_binding_frozen.json\", \"construction_sources/driver.raw\",\n                 \"construction_sources/coordinator.raw\", \"construction_sources/plan.raw\"]\n",
+          "count": 1
+        },
+        {
+          "label": "bind complete 18-file publication set",
+          "before": "        need(len(rows) == 13 and sum(x[\"bytes\"] for x in rows) <= BUNDLE_CAP,",
+          "after": "        need(len(rows) == 18 and sum(x[\"bytes\"] for x in rows) <= BUNDLE_CAP,",
+          "count": 1
+        },
+        {
+          "label": "record actual resolved opaque result and explicit pending provider job",
+          "before": "            \"whole_result\": b[\"target_result\"], \"part_bytes\": 1048576,",
+          "after": "            \"whole_result\": result_pin, \"part_bytes\": 1048576,\n            \"receipt_admission_mode\": b[\"receipt_admission_mode\"],\n            \"frozen_receipt_binding\": receipt[\"frozen_receipt_binding\"],\n            \"recovery_numeric_job_id_binding\": \"PENDING_ROOT_PROVIDER_METADATA\",",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "new_program": {
+    "path": "source/run_recovery.py",
+    "pin": {
+      "bytes": 14712,
+      "sha256": "85f4d002dd131a6cfd00a2f212f93ca1a7e665795a2055a93f89b38930dcd9ec",
+      "git_blob": "3d2a2111a2009afb6ea2123f756c119c7973fae6"
+    },
+    "origin": "NEW_BOUNDED_HOSTED_ADMISSION_AND_SINGLE_ENTRY_CALLER"
+  },
+  "unchanged_common": {
+    "bytes": 7949,
+    "sha256": "6f9464dfed9793cdc98772ba259a7de023c6c1ffca90b8a104c1100be5461e1c",
+    "git_blob": "034be67d0df1d75051334d8c74e35a00e06737b0"
+  },
+  "prior_donor_span_derivation": {
+    "bytes": 5576,
+    "sha256": "21e6c0a1332f52fe04c42a387399366af6a3cb68fee4549f8fa22353f91d522a",
+    "git_blob": "f52e1620b962d0a234f55ff8e049d5b8e7027a8b"
+  },
+  "exact_forward_and_inverse_checks": [
+    {
+      "id": "archive_parts_forward",
+      "pass": true,
+      "evidence": {
+        "expected": {
+          "bytes": 17816,
+          "sha256": "8cb518b6d9c5ba082867e490cbd07504050c42cec0f1c4086d00b26ffb60d8c3",
+          "git_blob": "0a7d9e18adf2f7d12eea63dfb8e0f52fed673cf7"
+        },
+        "computed": {
+          "bytes": 17816,
+          "sha256": "8cb518b6d9c5ba082867e490cbd07504050c42cec0f1c4086d00b26ffb60d8c3",
+          "git_blob": "0a7d9e18adf2f7d12eea63dfb8e0f52fed673cf7"
+        }
+      }
+    },
+    {
+      "id": "archive_parts_inverse",
+      "pass": true,
+      "evidence": {
+        "expected": {
+          "bytes": 16829,
+          "sha256": "afa54bd581fb2bfb7b83ab25d2809a670bde99ef1f4f564e968de091add2de63",
+          "git_blob": "a4484d5db7e3b7819b05278c3c13981894c92f95"
+        },
+        "computed": {
+          "bytes": 16829,
+          "sha256": "afa54bd581fb2bfb7b83ab25d2809a670bde99ef1f4f564e968de091add2de63",
+          "git_blob": "a4484d5db7e3b7819b05278c3c13981894c92f95"
+        }
+      }
+    },
+    {
+      "id": "recovery_forward",
+      "pass": true,
+      "evidence": {
+        "expected": {
+          "bytes": 25676,
+          "sha256": "f64e97b78c031eca2ebdcc00f0a5de1d76c00b0fe0af5e4e01c39f40d5d2e63f",
+          "git_blob": "f39fd4831c8f38acb06bdd3bc9259ea252a5577f"
+        },
+        "computed": {
+          "bytes": 25676,
+          "sha256": "f64e97b78c031eca2ebdcc00f0a5de1d76c00b0fe0af5e4e01c39f40d5d2e63f",
+          "git_blob": "f39fd4831c8f38acb06bdd3bc9259ea252a5577f"
+        }
+      }
+    },
+    {
+      "id": "recovery_inverse",
+      "pass": true,
+      "evidence": {
+        "expected": {
+          "bytes": 17891,
+          "sha256": "703a33177abeddae704fc825eb7ff0a5c8b460522c19b297452a99afce813e64",
+          "git_blob": "5f75d85dac68295d3281f9ad1989ac4f9d3f758e"
+        },
+        "computed": {
+          "bytes": 17891,
+          "sha256": "703a33177abeddae704fc825eb7ff0a5c8b460522c19b297452a99afce813e64",
+          "git_blob": "5f75d85dac68295d3281f9ad1989ac4f9d3f758e"
+        }
+      }
+    }
+  ],
+  "programs_parsed": false,
+  "programs_executed": false
+}

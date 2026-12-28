@@ -1,0 +1,51 @@
+name: Original196 complete artifact result custody
+# INERT TEMPLATE. Requires current source review and separate Root copy/publication reservations.
+on:
+  push:
+    branches: [research/41ada-original196-whole-result-recovery-0001]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-41ada-original196-whole-result-recovery-0001
+  cancel-in-progress: false
+jobs:
+  recover-whole-result:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: read
+    env:
+      PACKAGE: "reproduction/actual196_candidate110_split21_41ada/original196_sparse_sink_constructor_0001/whole_result_recovery_0001/hosted_recovery_0001"
+      P196_RECOVERY_CONTROL_INDEX_SHA256: "8dff0120b621b93336b2532f36e9b80cdc450fe34ffb269675e07f788aff258b"
+      P196_RECOVERY_COPY_RESERVATION_SHA256: "__ROOT_COPY_RESERVATION_SHA256_PENDING__"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            reproduction/actual196_candidate110_split21_41ada/original196_sparse_sink_constructor_0001/whole_result_recovery_0001/hosted_recovery_0001
+            .github/workflows/research-41ada-original196-whole-result-recovery-0001.yml
+      - name: One reserved byte copy and no-ref ordered-part publication
+        timeout-minutes: 21
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -B -E "$PACKAGE/source/run_recovery.py"
+      - name: Retain complete ZIP, partial bytes and all closed attempt ledgers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-original196-whole-result-recovery-0001-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 30
+          include-hidden-files: true
+          path: |
+            /tmp/p196_original196_whole_result_recovery_0001
+            /tmp/p196_original196_whole_result_recovery_0001_caller
+            reproduction/actual196_candidate110_split21_41ada/original196_sparse_sink_constructor_0001/whole_result_recovery_0001/hosted_recovery_0001
+            .github/workflows/research-41ada-original196-whole-result-recovery-0001.yml
