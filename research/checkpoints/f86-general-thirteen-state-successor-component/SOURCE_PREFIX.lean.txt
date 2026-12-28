@@ -1,0 +1,96 @@
+import FourReentryNoExit
+
+namespace P196.Research.ThirteenStateSuccessor
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Research.SeventeenOneHistory24
+open P196.Research.FutureNineFrame P196.Research.FutureNineFourTransition
+open P196.Research.NineMatchedAncestorPorts
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 8000000
+
+private theorem row_bit (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i ≤ N) : carry X i ≤ 1 :=
+  carry_bounded X N hX.2.2.1 i hi
+
+private theorem row_high (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) :
+    carry X (N - i) = (X i + carry X (N - (i + 1))) / 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using (folded_carry_transition X N i hi hX.2.2.2.1).2
+
+private theorem row_low (X : Nat → Nat) (i : Nat) :
+    carry X (i + 1) = (X i + carry X i) / 10 := rfl
+
+private theorem row_ng (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) (hc : carry X N = 0) :
+    nextColumns X N i = (X i + carry X i) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using folded_emission_no_overflow X N i hi hX.2.2.2.1 hc
+
+private theorem row_grow (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i + 1 < N) (hc : carry X N = 1) :
+    nextColumns X N (i + 1) = (X (i + 1) + carry X (i + 1)) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hi0 : i < N := by omega
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  have hd : extended X N (N - (i + 1)) =
+      (X i + carry X (N - (i + 1))) % 10 := by
+    simpa only [hind] using folded_delay_update X N i hi0 hX.2.2.2.1
+  have h := folded_emission_overflow X N (i + 1) hi hc
+  rw [hd] at h
+  exact h
+
+def ThirteenNextRows (u t r q a b c : Nat) : Prop :=
+  (u = 13 ∧ t = 7 ∧ r = 14 ∧ q = 9 ∧ a = 0 ∧ b = 0 ∧ c = 0) ∨
+  (u = 13 ∧ t = 8 ∧ r = 16 ∧ q = 14 ∧ a = 1 ∧ b = 0 ∧ c = 1) ∨
+  (u = 13 ∧ t = 8 ∧ r = 17 ∧ q = 15 ∧ a = 1 ∧ b = 1 ∧ c = 0) ∨
+  (u = 13 ∧ t = 8 ∧ r = 17 ∧ q = 16 ∧ a = 1 ∧ b = 1 ∧ c = 1)
+
+private theorem three_incoming_scalar (p k n u : Nat)
+    (hp : p ≤ 18) (hk : k ≤ 1) (hn : n ≤ 1)
+    (hBack : k = (p + n) / 10) (hU : u = p % 10 + 3 + k) :
+    u ≤ 13 ∧ (u = 13 → p = 9 ∧ k = 1) := by
+  have pm := Nat.mod_lt p (show 0 < 10 by decide)
+  have division := Nat.mod_add_div p 10
+  constructor
+  · omega
+  · intro u13
+    have km : k = 1 := by omega
+    have mm : p % 10 = 9 := by omega
+    have pd : p / 10 ≤ 1 := by omega
+    exact ⟨by omega, km⟩
+
+private theorem thirteen_next_rows_scalar (u t r q a b c : Nat)
+    (hu : u ≤ 13) (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (huh : (u + a) / 10 = 1) (hth : (t + b) / 10 = 0)
+    (hrh : (r + c) / 10 = 1)
+    (ht : t = (u + 1) % 10 + (u + a) % 10)
+    (hr : r = t % 10 + (t + b) % 10)
+    (hq : q = (r + 1) % 10 + (r + c) % 10)
+    (hValues : q = 9 ∨ q = 14 ∨ q = 15 ∨ q = 16) :
+    ThirteenNextRows u t r q a b c := by
+  have uc : u = 9 ∨ u = 10 ∨ u = 11 ∨ u = 12 ∨ u = 13 := by omega
+  have ac : a = 0 ∨ a = 1 := by omega
+  have bc : b = 0 ∨ b = 1 := by omega
+  have cc : c = 0 ∨ c = 1 := by omega
+  rcases uc with rfl | rfl | rfl | rfl | rfl <;>
+    rcases ac with rfl | rfl <;> rcases bc with rfl | rfl <;> rcases cc with rfl | rfl <;>
+    subst t r q <;> simp_all [ThirteenNextRows]
+
+private theorem thirteen_exit_tail_impossible (x y z a b c bt br : Nat)
+    (hx : x ≤ 9) (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (hxq : (x + a) / 10 = 1)
+    (hyq : bt = (y + b) / 10) (hzq : br = (z + c) / 10)
+    (ey : y = (x + 1) % 10 + (x + a) % 10)
+    (ez : z = y % 10 + (y + b) % 10)
+    (hBad : bt = 1 ∨ br = 1) : False := by
+  have x9 : x = 9 := by omega
+  have a1 : a = 1 := by omega
+  have y0 : y = 0 := by simpa only [x9, a1, Nat.reduceAdd, Nat.reduceMod] using ey
+  have bs : b < 10 := by omega
+  have zb : z = b := by simpa only [y0, Nat.zero_mod, Nat.zero_add, Nat.mod_eq_of_lt bs] using ez
+  omega
+
