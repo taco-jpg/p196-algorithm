@@ -1,0 +1,5 @@
+# NongrowingNineCount proof-local retry
+
+The prior425 run passed26 prerequisite suites (6,196 tests) and failed its first strict compile at two private simplification goals. The exact original log and diagnostic are preserved; that original endpoint is closed. The selected72cf source repairs only those two private proof bodies and has an independent41-check source peer. All public types, definition, public proof bodies, imports, options and the full5 plus one-signature audit remain exact.
+
+Seven active files change. Both actual branch guards and both workflow policy-digest contexts select this retry. The mutation's real before-value and rejection suffix follow the new source hash. Complete literal and typed-JSON forward/inverse records accompany the candidate. Source-independent controllers, the real26/6196 fixture program, input graph, official utility, resources and original contracts are unchanged. This candidate requires two independent control peers and fresh owner admission. No new acceptance or replay is claimed by these source files.
