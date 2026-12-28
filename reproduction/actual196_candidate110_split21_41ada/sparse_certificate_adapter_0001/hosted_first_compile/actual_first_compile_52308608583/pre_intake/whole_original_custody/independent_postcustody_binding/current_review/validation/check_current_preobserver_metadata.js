@@ -1,0 +1,35 @@
+function checkSparse52308608583Metadata(x) {
+ const rows=[], canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v;
+ const eq=(id,a,b)=>rows.push({id,pass:JSON.stringify(canon(a))===JSON.stringify(canon(b)),actual:a,expected:b});
+ const b=x.binding,p=x.preintake,r=x.run,j=x.jobs.jobs[0],o=x.RootOperations,pl=x.plan,tr=x.transport,ca=x.compileAuth,ta=x.transportAuth;
+ const actual=p.actual;
+ for(const[k,v]of Object.entries({id:52308608583,head_sha:actual.candidate,head_branch:pl.branch,path:pl.workflow,event:"push",run_attempt:1,status:"completed",conclusion:"success"}))eq("provider.run."+k,r[k],v);
+ eq("provider.jobs.count",x.jobs.jobs.length,1);
+ for(const[k,v]of Object.entries({id:161773203735,run_id:52308608583,run_attempt:1,head_sha:actual.candidate,head_branch:pl.branch,name:pl.job,status:"completed",conclusion:"success"}))eq("provider.job."+k,j[k],v);
+ eq("candidate.commit",x.candidate.sha,actual.candidate);eq("candidate.tree",x.candidate.tree.sha,actual.tree);eq("candidate.soleparent",x.candidate.parents.map(v=>v.sha),["bb73ee6bfe3b866de38610769e8f4819f67ba123"]);
+ eq("preintake.actual.branch",actual.branch,pl.branch);eq("preintake.actual.workflow",actual.workflow,pl.workflow);eq("preintake.actual.workspace",actual.workspace,pl.workspace);eq("preintake.actual.job",actual.logical_job,pl.job);
+ eq("binding.schema",b.schema,"p196.sparse_certificate0001.first_compile.actual_decoder_binding.v1");eq("binding.protocol",b.protocol,tr.protocol);eq("binding.scope",b.compile_scope_id,tr.compile_scope_id);
+ eq("binding.environment",b.actual_environment,{candidate_sha:actual.candidate,run_id:String(r.id),attempt:String(r.run_attempt),event:r.event,branch:r.head_branch,repository:"taco-jpg/p196-algorithm",logical_job:j.name});
+ eq("binding.job.string",b.provider_job_id,String(j.id));eq("binding.job.type",typeof b.provider_job_id,"string");eq("binding.provider.status",b.provider_status,r.status);eq("binding.provider.conclusion",b.provider_conclusion,r.conclusion);
+ eq("binding.provider.metadata",b.provider_metadata_commit,"f18d933973798e49b12d4611751c964f03c5153c");
+ eq("binding.provider.run.hash",b.provider_run_sha256,x.runPin.sha256);eq("binding.provider.jobs.hash",b.provider_jobs_sha256,x.jobsPin.sha256);
+ eq("preintake.provider.run",p.provider_run,x.runPin);eq("preintake.provider.jobs",p.provider_jobs,x.jobsPin);
+ eq("binding.original.pin",{bytes:b.original.bytes,sha256:b.original.sha256,git_blob:b.original.git_blob},x.wholePin);
+ eq("binding.original.commit",b.original.custody_commit,"7f33869ad3c27a84e5925d3533c760793c212695");eq("binding.original.path",b.original.path,x.wholePath);eq("binding.output_directory",b.output_directory,tr.output_directory);
+ eq("binding.output_paths",b.expected_output_paths,tr.expected_output_paths);eq("binding.output.count",b.expected_output_paths.length,35);
+ for(const[k,v]of Object.entries(x.template.expected_context))if(v!==null)eq("binding.frozen.context."+k,b.expected_context[k],v);
+ eq("binding.compile.authorization",b.expected_context.compile_authorization_sha256,x.compileAuthPin.sha256);eq("binding.transport.authorization",b.expected_context.transport_authorization_sha256,x.transportAuthPin.sha256);
+ eq("binding.authorization.commit",b.expected_context.Root_reservation_commit,p.operation_reservation);eq("binding.controls.parent",b.expected_context.candidate_controls_parent,actual.parent);
+ eq("binding.pending.decoder",b.gate.Root_decoder_reservation_commit,null);eq("binding.unobserved.headers",b.gate.headers_observed,0);
+ eq("binding.allowances",b.allowances,{original_invocations:1,observer_invocations:0,decoder_invocations_before:0,decoder_limit:1,archive_limit:0,archive_invocations:0,original_closed:true,observer_closed:false,automatic_retry:false});
+ eq("Root.operations.schema",o.schema,pl.review_contracts.Root_operations.schema);eq("Root.operations.status",o.status,pl.review_contracts.Root_operations.status);eq("Root.operations.accepted",o.Root_operations_accepted,true);eq("Root.decoder.accepted",o.decoder_source_accepted,true);
+ eq("Root.operations.subject",o.reviewed_commit,actual.parent);eq("Root.operations.tree",o.reviewed_tree,p.operations.tree);
+ for(const[k,v]of Object.entries({source_bytes:10805,source_sha256:pl.source.sha256,source_git_blob:pl.source.git_blob,accepted_imports:22,required_imports:22,total_closure:23,endpoint_count:5,pending_full_dependency_modules:[],protocol:tr.protocol,branch:pl.branch,workflow_path:pl.workflow,logical_job:pl.job,plan_sha256:x.planPin.sha256,source_manifest_sha256:x.manifestPin.sha256,transport_plan_sha256:x.transportPin.sha256,producer_sha256:tr.producer.sha256,decoder_sha256:tr.decoder.sha256,decoder_argument_count:2,decoder_function:tr.decoder_entrypoint,original_intake_contract_sha256:x.intakePin.sha256,current_context_FULL_commit:tr.current_context_FULL_commit}))eq("Root.current."+k,o[k],v);
+ eq("Root.endpoints",o.ordered_endpoints,pl.endpoints);
+ for(const[k,v]of Object.entries({authorized:true,scope:tr.compile_scope_id,plan_sha256:x.planPin.sha256,module:pl.module,branch:pl.branch,source_sha256:pl.source.sha256,source_bytes:pl.source.bytes,Root_reservation_commit:p.operation_reservation,candidate_controls_parent:actual.parent,new_source_compile_limit:1,same_object_kernel_limit:1,fresh_axiom_audit_limit:1,old_import_compile_limit:0,old_import_kernel_replay_limit:0,old_scope_reentry:false}))eq("compile.authorization."+k,ca[k],v);
+ for(const[k,v]of Object.entries({authorized:true,compile_scope_id:tr.compile_scope_id,transport_plan_sha256:x.transportPin.sha256,compile_plan_sha256:x.planPin.sha256,producer_sha256:tr.producer.sha256,decoder_sha256:tr.decoder.sha256,compile_authorization_sha256:x.compileAuthPin.sha256,Root_reservation_commit:p.operation_reservation,candidate_controls_parent:actual.parent,producer_limit:1,original_limit:1,observer_limit:1,decoder_limit:1,archive_limit:0,old_scope_reentry:false}))eq("transport.authorization."+k,ta[k],v);
+ eq("observer.reservation.commit",x.reservation.sha,"7db6dca9241b6e184489f6ceb3f8d218cefb1610");eq("observer.reservation.tree",x.reservation.tree.sha,"c2a7cba57a7ac379741dd884839a354e05ea85ed");
+ eq("whole.identity.before.headers",x.wholeIdentity.status,"EXACT_WHOLE_SAVED_UTF8_VERIFIED_BEFORE_ANY_HEADER_PARSE");
+ return {schema:"p196.independent.sparse_certificate0001.current_preobserver_metadata.v1",total:rows.length,passed:rows.filter(v=>v.pass).length,failed:rows.filter(v=>!v.pass).length,rows,headers_parsed:0,payload_parsed:0,subject_calls:0};
+}
+return checkSparse52308608583Metadata;
