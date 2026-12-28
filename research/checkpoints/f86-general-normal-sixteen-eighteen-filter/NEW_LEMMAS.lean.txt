@@ -1,0 +1,131 @@
+def EighteenNextRows (u t r q a b c : Nat) : Prop :=
+  (u = 3 ∧ t = 7 ∧ r = 14 ∧ q = 9 ∧ a = 0 ∧ b = 0 ∧ c = 1) ∨
+  (u = 3 ∧ t = 7 ∧ r = 15 ∧ q = 10 ∧ a = 0 ∧ b = 1 ∧ c = 0) ∨
+  (u = 3 ∧ t = 7 ∧ r = 15 ∧ q = 11 ∧ a = 0 ∧ b = 1 ∧ c = 1) ∨
+  (u = 3 ∧ t = 8 ∧ r = 17 ∧ q = 14 ∧ a = 1 ∧ b = 1 ∧ c = 0) ∨
+  (u = 3 ∧ t = 8 ∧ r = 17 ∧ q = 15 ∧ a = 1 ∧ b = 1 ∧ c = 1) ∨
+  ((u = 4 ∨ u = 9) ∧ t = 9 ∧ r = 18 ∧ q = 16 ∧ a = 0 ∧ b = 0 ∧ c = 0)
+
+private theorem eighteen_bad_q_to_B (q b y : Nat)
+    (hq : q = 8 ∨ q = 12 ∨ q = 13 ∨ q = 17) (hb : b ≤ 1)
+    (hy : y = (q + 1) % 10 + (18 + (q + b) / 10) % 10) :
+    y = 12 ∨ y = 13 ∨ y = 17 := by
+  have bits : b = 0 ∨ b = 1 := by clear hq hy; omega
+  rcases hq with rfl | rfl | rfl | rfl <;>
+    rcases bits with rfl | rfl <;> subst y <;> simp
+
+private theorem eighteen_bad_B_small_output (b x y z d : Nat)
+    (hb : b = 12 ∨ b = 13 ∨ b = 17) (hx : x ≤ 1) (hy : y ≤ 1)
+    (hz : z = (b + 1) % 10 + (b + x) % 10)
+    (hd : d = (z + 1) % 10 + (z + y) % 10) (hsmall : d ≤ 9) : False := by
+  have xx : x = 0 ∨ x = 1 := by clear hb hy hz hd hsmall; omega
+  have yy : y = 0 ∨ y = 1 := by clear hb hx hz hd hsmall xx; omega
+  rcases hb with rfl | rfl | rfl <;> rcases xx with rfl | rfl <;>
+    rcases yy with rfl | rfl <;> subst z d <;> simp_all
+
+theorem future_eighteen_excludes_bad_next
+    (q : Nat → Nat) (L : Nat)
+    (hq : Admissible L q) (hB : Admissible (L + 1) (nextColumns q L))
+    (hL : 33 ≤ L) (hg : carry q L = 1)
+    (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) j ≤ 9)
+    (hFrame : Frame q L 28) (h29 : q 29 = 16) (h30 : q 30 = 18) :
+    q 31 ≠ 8 ∧ q 31 ≠ 12 ∧ q 31 ≠ 13 ∧ q 31 ≠ 17 := by
+  let B := nextColumns q L
+  let C := nextColumns B (L + 1)
+  change Admissible (L + 1) B at hB
+  change carry B (L + 1) = 0 at hB0
+  change carry C (L + 1) = 0 at hC0
+  change (∀ j, j < L + 1 → nextColumns C (L + 1) j ≤ 9) at hsmall
+  change q 28 = 9 ∧ carry q 28 = 0 ∧ carry q (L - 28) = 1 ∧
+    B 28 = 9 ∧ carry B 28 = 1 ∧ carry C 28 = 0 at hFrame
+  obtain ⟨q28,ql28,_qh28,b28,bl28,cl28⟩ := hFrame
+  have ql29 : carry q 29 = 0 := by rw [row_low q 28, q28, ql28]
+  have ql30 : carry q 30 = 1 := by rw [row_low q 29, h29, ql29]
+  have ql31 : carry q 31 = 1 := by rw [row_low q 30, h30, ql30]
+  have midBit : ∀ n b : Nat, (n = 12 ∨ n = 13 ∨ n = 16 ∨ n = 17 ∨ n = 18) →
+      b ≤ 1 → (n + b) / 10 = 1 := by
+    intro n b hn hb
+    omega
+  have qh29 : carry q (L - 29) = 1 := by
+    have he := row_high q L 29 hq (by omega)
+    rw [h29, midBit 16 _ (by omega) (row_bit q L (L - 30) hq (Nat.sub_le _ _))] at he
+    exact he
+  have qh30 : carry q (L - 30) = 1 := by
+    have he := row_high q L 30 hq (by omega)
+    rw [h30, midBit 18 _ (by omega) (row_bit q L (L - 31) hq (Nat.sub_le _ _))] at he
+    exact he
+  have b29 : B 29 = 6 := by
+    have he := row_grow q L 28 hq (by omega) hg
+    simpa only [B,h29,ql29,q28,qh29] using he
+  have b30 : B 30 = 16 := by
+    have he := row_grow q L 29 hq (by omega) hg
+    simpa only [B,h30,ql30,h29,qh30] using he
+  have bl29 : carry B 29 = 1 := by rw [row_low B 28,b28,bl28]
+  have bl30 : carry B 30 = 0 := by rw [row_low B 29,b29,bl29]
+  have bl31 : carry B 31 = 1 := by rw [row_low B 30,b30,bl30]
+  have bh30 : carry B ((L + 1) - 30) = 1 := by
+    have he := row_high B (L + 1) 30 hB (by omega)
+    rw [b30, midBit 16 _ (by omega) (row_bit B (L + 1) ((L + 1) - 31) hB (Nat.sub_le _ _))] at he
+    exact he
+  have bh29 : carry B ((L + 1) - 29) = 0 := by
+    have he := row_high B (L + 1) 29 hB (by omega)
+    simpa only [b29,bh30] using he
+  have c28 : C 28 = 9 := by
+    have he := row_ng B (L + 1) 28 hB (by omega) hB0
+    simpa only [C,b28,bl28,bh29] using he
+  have cl29 : carry C 29 = 0 := by rw [row_low C 28,c28,cl28]
+  have c29 : C 29 = 14 := by
+    have he := row_ng B (L + 1) 29 hB (by omega) hB0
+    simpa only [C,b29,bl29,bh30] using he
+  have cl30 : carry C 30 = 1 := by rw [row_low C 29,c29,cl29]
+  have hC : Admissible (L + 1) C := by
+    simpa only [C,nextWidth,hB0,if_true] using
+      NormalizationBridge.admissible_next B (L + 1) hB
+  have impossible : q 31 = 8 ∨ q 31 = 12 ∨ q 31 = 13 ∨ q 31 = 17 → False := by
+    intro hbad
+    have qh31 : carry q (L - 31) = (q 31 + carry q (L - 32)) / 10 :=
+      row_high q L 31 hq (by omega)
+    have b31eq : B 31 = (q 31 + 1) % 10 + (18 + (q 31 + carry q (L - 32)) / 10) % 10 := by
+      have he := row_grow q L 30 hq (by omega) hg
+      simpa only [B,ql31,h30,qh31] using he
+    have b31cases := eighteen_bad_q_to_B (q 31) (carry q (L - 32)) (B 31)
+      hbad (row_bit q L (L - 32) hq (Nat.sub_le _ _)) b31eq
+    have bb32 := row_bit B (L + 1) ((L + 1) - 32) hB (Nat.sub_le _ _)
+    have bh31 : carry B ((L + 1) - 31) = 1 := by
+      have he := row_high B (L + 1) 31 hB (by omega)
+      rw [midBit (B 31) _ (by rcases b31cases with h | h | h <;> omega) bb32] at he
+      exact he
+    have c30 : C 30 = 13 := by
+      have he := row_ng B (L + 1) 30 hB (by omega) hB0
+      simpa only [C,b30,bl30,bh31] using he
+    have cl31 : carry C 31 = 1 := by rw [row_low C 30,c30,cl30]
+    have c31 : C 31 = (B 31 + 1) % 10 + (B 31 + carry B ((L + 1) - 32)) % 10 := by
+      have he := row_ng B (L + 1) 31 hB (by omega) hB0
+      simpa only [C,bl31] using he
+    have d31 : nextColumns C (L + 1) 31 =
+        (C 31 + 1) % 10 + (C 31 + carry C ((L + 1) - 32)) % 10 := by
+      simpa only [cl31] using row_ng C (L + 1) 31 hC (by omega) hC0
+    exact eighteen_bad_B_small_output (B 31) (carry B ((L + 1) - 32))
+      (carry C ((L + 1) - 32)) (C 31) (nextColumns C (L + 1) 31)
+      b31cases bb32 (row_bit C (L + 1) ((L + 1) - 32) hC (Nat.sub_le _ _))
+      c31 d31 (hsmall 31 (by omega))
+  exact ⟨fun h => impossible (Or.inl h),
+    fun h => impossible (Or.inr (Or.inl h)),
+    fun h => impossible (Or.inr (Or.inr (Or.inl h))),
+    fun h => impossible (Or.inr (Or.inr (Or.inr h)))⟩
+
+private theorem eighteen_next_row_scalar (u t r q a b c : Nat)
+    (hu : u = 3 ∨ u = 4 ∨ u = 9) (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (hhU : (u + a) / 10 = 0) (hhT : (t + b) / 10 = 0) (hhR : (r + c) / 10 = 1)
+    (ht : t = (u + 1) % 10 + (u + a) % 10)
+    (hr : r = t % 10 + (t + b) % 10) (hq : q = r % 10 + (r + c) % 10)
+    (he : q ≠ 8 ∧ q ≠ 12 ∧ q ≠ 13 ∧ q ≠ 17) : EighteenNextRows u t r q a b c := by
+  have aa : a = 0 ∨ a = 1 := by clear hu hb hc hhU hhT hhR ht hr hq he; omega
+  have bb : b = 0 ∨ b = 1 := by clear hu ha hc hhU hhT hhR ht hr hq he aa; omega
+  have cc : c = 0 ∨ c = 1 := by clear hu ha hb hhU hhT hhR ht hr hq he aa bb; omega
+  rcases hu with rfl | rfl | rfl <;> rcases aa with rfl | rfl <;>
+    rcases bb with rfl | rfl <;> rcases cc with rfl | rfl <;>
+    subst t r q <;> simp_all [EighteenNextRows]
