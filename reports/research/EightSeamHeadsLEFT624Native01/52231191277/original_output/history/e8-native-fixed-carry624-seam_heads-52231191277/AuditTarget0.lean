@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkPhaseSevenLeftCropSeam
+#print axioms NeutralNineCap.EightBulkPhaseSevenLeftCropSeam.returning_phase_seven_crop_seam
+#print axioms NeutralNineCap.EightBulkPhaseSevenLeftCropSeam.returning_phase_six_zero_first_cap
+#print axioms NeutralNineCap.EightBulkPhaseSevenLeftCropSeam.returning_phase_two_seven_first_cap_zero_profile
