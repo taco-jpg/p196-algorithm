@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const {H}=require("./hash_runtime.cjs");
+const {reviewNext3,reviewParser}=require("./check_current.cjs");
+const manifest=JSON.parse(fs.readFileSync(new URL("./INPUT_MANIFEST.json",import.meta.url),"utf8"));
+const same=(a,b)=>["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+const text=manifest.parts.map(p=>{const s=fs.readFileSync(new URL("./"+p.path,import.meta.url),"utf8");if(!same(H(s),p))throw Error("Input part mismatch: "+p.path);return s;}).join("");
+if(!same(H(text),manifest.complete))throw Error("Complete input mismatch");
+const input=JSON.parse(text),runtime=reviewNext3(input,H),parser=reviewParser(input,H);
+process.stdout.write(JSON.stringify({runtime,parser},null,2)+"\n");
+if(runtime.checks_failed||parser.checks_failed)process.exitCode=1;
