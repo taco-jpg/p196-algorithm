@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-651 registered groups; 7,270 distinct active Lean modules; 13,125 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+652 registered groups; 7,280 distinct active Lean modules; 13,127 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -33,6 +33,16 @@ Excludes two precise decision rules for every invariant on admissible folded wor
 **Endpoint registry:** [lean/registry.d/Actual196AdjacentCounts.json](<../lean/registry.d/Actual196AdjacentCounts.json>). **Modules:** 14. **Endpoint registrations:** 4.
 
 **Root modules:** [P196.FoldedDFAMonitor.AdjacentCounts.Boolean](<../lean/P196/FoldedDFAMonitor/AdjacentCounts/Boolean.lean>).
+
+## Actual196AdjacentSwaps
+
+**registered-result** — Forty-three necessary noncommuting transition pairs for decimal 196
+
+A checked adjacent swap in a forced folded input distinguishes the states reached after the two orders. Forty-three unordered pairs have explicit admissible witnesses and forbidden histories. Every passing Boolean automaton must have a noncommuting transition action for each pair. No existence conclusion.
+
+**Endpoint registry:** [lean/registry.d/Actual196AdjacentSwaps.json](<../lean/registry.d/Actual196AdjacentSwaps.json>). **Modules:** 10. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.FoldedDFAMonitor.AdjacentSwaps.All](<../lean/P196/FoldedDFAMonitor/AdjacentSwaps/All.lean>).
 
 ## Actual196AnchorNormalForm
 

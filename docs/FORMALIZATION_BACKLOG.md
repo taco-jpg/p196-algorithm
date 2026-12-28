@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,158 research/guide documents and 2,181 plain-text records; 3,964 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,159 research/guide documents and 2,181 plain-text records; 3,965 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 36,806 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **3,964 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **3,965 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -32,13 +32,13 @@ Each of the **3,964 source records** appears in exactly one section below. These
 | [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 224 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 448 |
 | [Open problems](#coverage-open-problems) | 1 |
-| [Open or mixed research](#coverage-open-or-mixed-research) | 137 |
+| [Open or mixed research](#coverage-open-or-mixed-research) | 138 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
 | [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 143 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 2,129 |
-| **[Total](#source-queue)** | **3,964** |
+| **[Total](#source-queue)** | **3,965** |
 
 ## Status meanings
 
@@ -1653,7 +1653,7 @@ Each of the **3,964 source records** appears in exactly one section below. These
 
 ### Open or mixed research
 
-**Coverage status:** `open-or-mixed-research`. **Source documents:** 137.
+**Coverage status:** `open-or-mixed-research`. **Source documents:** 138.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1761,9 +1761,10 @@ Each of the **3,964 source records** appears in exactly one section below. These
 | [reports/RenewalContinuation20261221.md](<../reports/RenewalContinuation20261221.md>) | Scope/open passages at source lines 4, 42, 72, 74. | No candidate located |
 | [reports/UniformBandLeftEndsT24.md](<../reports/UniformBandLeftEndsT24.md>) | Scope/open passages at source lines 3, 41, 55. | No candidate located |
 | [reports/synthesis_2026-10-31/README.md](<../reports/synthesis_2026-10-31/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 8. | No candidate located |
-| [research/checkpoints/folded-dfa-196-fusion/README.md](<../research/checkpoints/folded-dfa-196-fusion/README.md>) | Scope/open passages at source lines 3, 30. Failure/correction mentions at source lines 26, 28, 30, 45. | No candidate located |
+| [research/checkpoints/folded-dfa-196-fusion/README.md](<../research/checkpoints/folded-dfa-196-fusion/README.md>) | Scope/open passages at source lines 3, 32. Failure/correction mentions at source lines 28, 30, 32, 47. | No candidate located |
 | [research/checkpoints/folded-dfa-196-fusion/adjacent/README.md](<../research/checkpoints/folded-dfa-196-fusion/adjacent/README.md>) | Scope/open passages at source lines 3, 28. | No candidate located |
 | [research/checkpoints/folded-dfa-196-fusion/lookahead/README.md](<../research/checkpoints/folded-dfa-196-fusion/lookahead/README.md>) | Scope/open passages at source lines 3. | No candidate located |
+| [research/checkpoints/folded-dfa-196-fusion/ordered/README.md](<../research/checkpoints/folded-dfa-196-fusion/ordered/README.md>) | Scope/open passages at source lines 3. | No candidate located |
 | [research/checkpoints/serotine10-000-adjacent-20261224/MATHEMATICAL_NOTE.md](<../research/checkpoints/serotine10-000-adjacent-20261224/MATHEMATICAL_NOTE.md>) | Scope/open passages at source lines 43. | No candidate located |
 | [research/checkpoints/serotine11-first-hit/review/frontier_semantic_review.md](<../research/checkpoints/serotine11-first-hit/review/frontier_semantic_review.md>) | Scope/open passages at source lines 17, 29. | No candidate located |
 | [research/checkpoints/serotine11-first-hit/review/independent_final_semantic_review.md](<../research/checkpoints/serotine11-first-hit/review/independent_final_semantic_review.md>) | Scope/open passages at source lines 26, 59. Failure/correction mentions at source lines 47, 53. | No candidate located |
