@@ -1,0 +1,9 @@
+# Checked exclusion of one correlated column29 row
+
+The actual Q/B/C/D component proves Q30>=2 when Q27=16,Q28=13,Q29=16 and the retained low-carry frame holds. The index-independent obstruction proves that the growing P emission with P_i=9 and reflected next carry1 cannot coexist with the specified unit U/T carries: the9+1 remainder forces U_(i+1)<=9, hence U_(i+1)=9 and T_(i+1)=0, contradicting the reflected T carry.
+
+The full SAME-history composition applies both facts to U28=11,Q28=13,U29=11,Q29=16. It derives P29=P30=9, the required low/reflected carries and the contradiction at column31. The prior one-port supplies30<V; only31<W and31<L are needed at the final step, so no unproved31<V interior assumption is used. Exactly one of the previously checked52 correlated pairs is excluded. The remaining51 count is a DATA consequence, not a separately compiled51-row theorem or a realizability claim.
+
+Two failed full compilations and one failed isolated selector diagnostic are retained. The initially proposed broader U29 exclusion was not justified: the existing table also allows Q29=14 or15. The final exact correlated statement preserves these two cases. The first product-normalization diagnosis was superseded by the saved selector trace. A diagnostic-driver runtime-hash transcription error was rejected before process dispatch and is separately retained. The checked prior52 theorem and all successful imported objects remain unchanged.
+
+All three current components passed compilation, official replay and complete imported literal audit under one CPU,8GiB address space,64MiB stack and60 CPU/60 wall seconds. No successful stage was repeated, and no global native, original-provider, compact decoder or global verifier action occurred. The full-original consumer remains frozen; P196 is undecided.
