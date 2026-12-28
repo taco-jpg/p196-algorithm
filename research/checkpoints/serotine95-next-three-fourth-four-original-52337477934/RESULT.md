@@ -1,0 +1,5 @@
+# Actual current3 result
+
+The sole original run52337477934/job161871917569/attempt1 at activation12950bb6 is saved at ea5d359c. Fresh exact parser e2ea, independently reviewed at6078, executes once:102checks/0failures. No module is accepted. First module TwoTenFifteenFourReturnFrontier failed compilation at line365: the high-carry vector's let names a,b,c,t were not unfolded by simp only [hg]. The complete diagnostic and failed-stage receipt remain in the original log. Any sorryAx in that failed compiler output is diagnostic, not accepted proof authority.
+
+TenFourThreeNineObstruction and TwoTenFifteenFourLowSecondSelection were not attempted. All126 old providers were restored without compile/replay. The native workflow is retired. Original request1/wrapper1/generic1 are CLOSED; archive payloads remain unread0 and no receiving is needed for nonexistent accepted objects. V1 owns the minimal source repair; Root owns its independent delta review, retry parser, activation and custody. Native117 resumes retry runtime preparation after its current b30f genuine review.
