@@ -1,0 +1,36 @@
+"use strict";
+function checkSevenParserReport(R,I,H){
+"use strict";
+const rows=[],norm=v=>Array.isArray(v)?v.map(norm):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,norm(v[k])])):v,eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+const ok=(name,pass)=>rows.push({name,pass:pass===true}),refs=Object.fromEntries(I.references.map(x=>[x.id,x])),f=p=>JSON.parse(refs[I.file_references[p]].text),b=p=>JSON.parse(refs[I.binding_references[p]].text);
+const c=b("PARSER_CONTRACT.json"),a=b("API_BINDINGS.json"),s=f("STATIC_INPUTS.json"),id=b("ACTUAL_PARSER_BINDING.json");
+ok("report_schema",R.schema==="p196-independent-original-parser-source-review-v1");ok("report_status",R.status==="SOURCE_REVIEW_PASS_ACTUAL_INPUT_PENDING");
+ok("distinct_review",R.independent===true&&R.reviewer_agent==="/root/verification_access"&&R.source_author_agent==="/root/native117_retry"&&R.reviewer_agent!==R.source_author_agent);
+for(const k of ["reviewed_commit","source_commit","source_origin","source_origin_commit"])ok("actual_source_alias:"+k,R[k]===I.source_core);
+ok("source_tree",R.source_tree===I.actual_source_commit.tree.sha);ok("source_parent",R.source_parent===I.actual_source_commit.parents[0].sha&&eq(R.source_parents,I.actual_source_commit.parents.map(x=>x.sha)));
+ok("source_prefix",R.source_prefix===I.prefix);ok("author_final",R.author_final===I.author_final);
+ok("parser_origin",eq(R.source,id.parser));ok("static_origin",eq(R.static_packet,id.static_packet));ok("binding_commit",R.binding.commit===I.binding_core);
+ok("native_source",R.native_source===c.runtime_core&&R.native_binding===c.runtime_binding);
+ok("exact_counts",eq(R.current_counts,{modules:7,endpoints:16,native_stages:21,retained_providers:133,prospective_modules:140}));
+ok("complete_full_inventory",eq(R.full_type_inventory,s.fullTypes));ok("full_source_authorities",eq(R.source_authorities,a.source_authorities));ok("explicit_types16",R.explicit_imported_types===16&&R.all_four_complete_type_maps===true);
+ok("old_objects133",eq(R.expected_old_objects,s.expectedOldObjects)&&Object.keys(R.expected_old_objects).length===133);
+ok("union_pin",eq(R.provider_union_pin,s.provider_union_pin));ok("strict_stage_pin",eq(R.strict_stage_pin,s.native_stage_pin));ok("official_checker",R.official_checker_sha256===s.expectedCheckerSha256);
+ok("workflow",R.workflow.name===s.expected_workflow_name&&R.workflow.path===s.expected_workflow_path&&R.workflow.job===s.expected_job_name&&eq(R.workflow.step_names,s.expected_step_names));
+ok("freeze_fields",eq(R.freeze_fields,s.freeze_fields));ok("limits",eq(R.parser_limits,s.parser_limits));
+for(const k of ["input_schema","result_schema","wrapper_schema","static_schema"])ok("schema_binding:"+k,R[k]===c[k]);
+ok("export",R.current_parser_export===c.wrapper_export);
+ok("findings_complete",R.findings_count===R.findings.length&&R.findings_count===17&&R.findings.every(x=>typeof x.id==="string"&&typeof x.finding==="string"&&x.finding.length>80));
+ok("zero_blockers",R.blockers.length===0&&R.candidate_corrections_requested===0);
+ok("current_checks",R.checks_failed===0&&R.checks_passed===584&&R.checks.length===584&&R.checks.every(x=>x.pass===true));
+ok("historical_count_separate",R.author_checks_separately_attributed.not_added_to_independent_count===true&&R.author_checks_separately_attributed.author_checker_reexecuted===false&&R.historical_review_reuse.checks_reexecuted===0);
+ok("participation_disclosed",R.participation_disclosure.includes("R134 authored eeb7")&&R.participation_disclosure.includes("Root95")&&R.participation_disclosure.includes("Native117"));
+ok("observer_notes",R.documentary_notes.some(x=>x.initial_passed===574&&x.initial_failed===10&&x.candidate_changed===false));
+ok("no_native_claim",R.native_acceptance_claimed===false);
+for(const k of ["actual_parser_invocations","synthetic_parser_invocations","parser_function_evaluations","author_checker_reexecutions","old_suite_reexecutions","original_requests","archive_requests","opaque_body_reads","native_processes","accepted_proof_replays","ref_mutations","workflow_mutations"])ok("zero:"+k,R[k]===0);
+ok("p196_unresolved",R.original196_status==="UNRESOLVED");
+ok("complete_input_pin",eq(R.reproduction.complete_input,H(JSON.stringify(I,null,2)+"\n")));
+ok("all_references_count",R.reproduction.complete_ordinary_references===I.references.length&&R.reproduction.ordinary_reference_bytes===I.references.reduce((n,x)=>n+x.bytes,0));
+ok("source_only_reproduction",R.reproduction.scope.includes("never required, imported or evaluated")&&R.reproduction.host_mjs_execution_claimed===false);
+return{schema:"p196-serotine134-seven-parser-report-contract-checks-v1",checks_passed:rows.filter(x=>x.pass).length,checks_failed:rows.filter(x=>!x.pass).length,checks:rows};
+}
+module.exports={checkSevenParserReport};
