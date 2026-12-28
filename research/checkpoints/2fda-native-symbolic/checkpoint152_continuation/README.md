@@ -61,6 +61,8 @@ The existing A/B zero-gap coverage applies to a palindrome-producing step with f
 
 [catalog.json](catalog.json) maps the unique physical artifacts, their exact Git-blob/SHA-256/byte identities, roles and locations. Artifacts already present in main are referenced at their existing paths. [MANIFEST.json](MANIFEST.json) binds the exact new checkpoint files. [state.json](state.json) identifies the native modules, review statuses, current unresolved branches and ownership. [logical-identities.json](logical-identities.json) distinguishes raw object identities from their actual published compressed transports and literal-part API dictionaries.
 
+[type-correction.json](type-correction.json) records byte-preserving filename corrections: complete JSON packets use `.json`, Python helpers use `.py`, logs use `.log`, and incomplete literal JSON parts use `.json.part`. Lean snapshots retain evidence suffixes. The original untyped preparation remains in Git ancestry at `80546f58621deec98fab3d8785c03007bbf7f4cb`.
+
 Every new object is encoded once. Checkpoint materialization does not decode an object, rebuild a parent or repeat a successful proof stage. Failed sources, logs, repairs, original authorship and strict-limit receipts remain available. Archived source snapshots have evidence suffixes; this checkpoint introduces no active Lean module path.
 
 The native gates use the pinned Lean4.19 compiler, official checker, strict warnings, one thread, 8GiB address-space limit and twenty-minute CPU limit per source. Accepted axiom reports use only the established allowed axioms. Preparation and repository maintenance are separate from native mathematical verification.
