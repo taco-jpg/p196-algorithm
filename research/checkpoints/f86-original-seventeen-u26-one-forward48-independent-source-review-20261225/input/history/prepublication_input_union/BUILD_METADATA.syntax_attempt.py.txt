@@ -1,0 +1,151 @@
+from pathlib import Path
+import hashlib
+import json
+import shutil
+
+R = Path('/home/agent/audit-original-seventeen-u26-one-forward48-consumer-0001')
+P = Path('/home/agent/audit-original-seventeen-uniform-nine-branches-consumer-0001')
+T = json.loads((R / 'PUBLIC_TYPES.json').read_text())
+C = json.loads((R / 'PUBLIC_COMPOSITION.json').read_text())
+A = json.loads((R / 'ACTUAL_HISTORY_APPLICATIONS.json').read_text())
+
+def fp(body):
+    b = body.encode() if isinstance(body, str) else body
+    return dict(bytes=len(b), sha256=hashlib.sha256(b).hexdigest(),
+                git_blob_sha1=hashlib.sha1(b'blob ' + str(len(b)).encode() + b'\0' + b).hexdigest(), mode='100644')
+
+def write(n, d):
+    (R / n).write_text(d if isinstance(d, str) else json.dumps(d, indent=2, ensure_ascii=False) + '\n')
+
+shutil.copyfile(P / 'AUTHOR_HASH_HELPERS.js', R / 'AUTHOR_HASH_HELPERS.js')
+review_path = Path('/home/agent/uniform-original17-two-exits-review-0001/INDEPENDENT_SOURCE_REVIEW.json')
+review_bytes = review_path.read_bytes()
+assert fp(review_bytes)['sha256'] == '2add2ad9db32dd002af7f2f01d44c761a82060682b60e923fc3324abf3d6b204'
+(R / 'reference/ParentIndependentSourceReview.json').write_bytes(review_bytes)
+review = json.loads(review_bytes)
+assert review['candidate']['commit'] == 'ed1deb6b6633c03d0c6693061b3b7ff756d540a4'
+assert review['complete_source_type'] == json.loads((R / 'reference/ParentPublicTypes.json').read_text())['full_type']
+assert review['complete_literal_audit_type'] == json.loads((R / 'reference/ParentPublicTypes.json').read_text())['full_literal_type']
+mat = json.loads((R / 'LOCAL_MATERIALIZATION_QUALIFICATIONS.json').read_text())
+readback_specs = [
+    ('forward27', Path('/workspace/scratch/audit-seventeen-one-nine-nine-u26-one-0001/readback/SOURCE_READBACK.json'),
+     dict(bytes=124555, sha256='83960e20f3d0eb377a702cd042352d6fc088ce8528629c281767d6a46c30529f', git_blob_sha1='05de55506b53e9ed352aa0e9a0d4d3d44f86dfab', mode='100644'),
+     '097f33f409679cc5718b59850ac71574ac18a6fa',
+     'research/checkpoints/f86-middle-eleven-twelve-ten-seventeen-one-u26-one-forward27-20261225-readback'),
+    ('forward48', Path('/home/agent/audit-seventeen-one-u26-one-return40-four-fifteen48-0001/git_readback/SOURCE_READBACK.json'),
+     dict(bytes=21577, sha256='366955bad302dbc218e660f3f2a7f4bc368e56508041af87ce9a4835c542f29e', git_blob_sha1='fc1a939126400cb859f6f91a8bf9324cc0bedbcd', mode='100644'),
+     '7c56296cbfcf0fc98224989ad8424c2885837bb3',
+     'research/checkpoints/f86-middle-eleven-twelve-ten-seventeen-one-u26-one-return40-four-fifteen48-20261225-readback'),
+]
+for key, path, expected, commit, root in readback_specs:
+    b = path.read_bytes()
+    out = 'reference/' + key + '_SOURCE_READBACK.json'
+    if fp(b) != expected:
+        assert b.endswith(b'\n') and fp(b[:-1]) == expected
+        recovered = dict(original_local_path=str(path), original_local_identity=fp(b),
+            copied_file=out, exact_identity=fp(b[:-1]),
+            operation='Remove exactly one additional terminal LF in this separate reference copy; original local file unchanged.')
+        prior = [x for x in mat['recovered_exact_copies'] if x['copied_file'] == out]
+        assert not prior or prior == [recovered]
+        if not prior:
+            mat['recovered_exact_copies'].append(recovered)
+        b = b[:-1]
+    (R / out).write_bytes(b)
+write('LOCAL_MATERIALIZATION_QUALIFICATIONS.json', mat)
+parent_readback = Path('/home/agent/uniform-original17-two-exits-review-0001/readback/SOURCE_READBACK.json').read_bytes()
+assert fp(parent_readback) == dict(bytes=87933, sha256='b99e1b5f1e443c819c8d92d1fba384c0677ad98e713137bc6e57702aaadee583', git_blob_sha1='a038a21ea4b19345965910bef8d02c244d80b7eb', mode='100644')
+(R / 'reference/ParentIndependentSourceReadback.json').write_bytes(parent_readback)
+
+subs = []
+for s in A['suppliers']:
+    v = json.loads((R / s['receipt_file']).read_text())
+    rb = next(x for x in readback_specs if x[0] == s['key'])
+    subs.append(dict(key=s['key'], commit=s['commit'], root=s['root'], module=s['module'], endpoint=s['endpoint'],
+        source=dict(file=s['source_file'], **v['source']), audit=dict(file=s['audit_file'], **v['audit']),
+        object=v['object'], local_object=str(Path(s['directory']) / (s['module'] + '.olean')),
+        saved_receipt=s['receipt_file'], saved_receipt_identity=fp((R / s['receipt_file']).read_bytes()),
+        readback_commit=rb[3], readback_root=rb[4], readback_copy='reference/' + s['key'] + '_SOURCE_READBACK.json',
+        readback_identity=rb[2], native_reruns=0,
+        stages=[dict(stage=x['stage'], returncode=x['returncode'], seconds=x['seconds'],
+            object=x['object'], log='reference/' + s['key'] + '_' + x['log'], log_sha256=x['log_sha256']) for x in v['stages']],
+        scope='Saved successful conditional SAME-history component, not full original196 native acceptance.'))
+
+write('SOURCE_AUTHORITY.json', dict(schema=1, status='SOURCE_ONLY_UNCOMPILED',
+    parent=dict(commit='ed1deb6b6633c03d0c6693061b3b7ff756d540a4',
+        root='research/checkpoints/f86-original-seventeen-uniform-nine-two-actual51-exits-source-20261225',
+        source='reference/ParentBranchesSource.lean.txt', audit='reference/ParentBranchesAudit.lean.txt',
+        author_readback_commit='171077e43113252c9842860584071d65ad99ad16',
+        author_readback_root='research/checkpoints/f86-original-seventeen-uniform-nine-two-actual51-exits-source-readback-20261225',
+        author_readback_copy='reference/ParentSourceReadback.json',
+        independent_review='c4daf67f542028d2e0f125d728e5c9ca773f5f8c',
+        independent_review_root='research/checkpoints/f86-original-seventeen-uniform-nine-two-actual51-exits-independent-source-review-20261225',
+        independent_review_copy='reference/ParentIndependentSourceReview.json',
+        independent_review_identity=fp(review_bytes), independent_review_status='PASS_UNCOMPILED',
+        independent_review_whole_remote_read=True,
+        independent_review_phase='Pending when source construction began; genuine c4daf review became available before this metadata was sealed. No source or audit change resulted.',
+        independent_readback='3670fe5a6eae8e9b3d0e50d27e85593119874ec3',
+        independent_readback_root='research/checkpoints/f86-original-seventeen-uniform-nine-two-actual51-exits-independent-source-readback-20261225',
+        independent_readback_copy='reference/ParentIndependentSourceReadback.json',
+        independent_readback_identity=fp(parent_readback), independent_readback_whole_remote_read=True,
+        independent_readback_status='COMPLETE_WHOLE_RAW_EXACT_ADDITIONS')),
+    retained_prior_genuine_parent=dict(commit='721ed249908efa872d72f9d2f0d443e7890474bc',
+        source='bc523b5e1b1e94dfd410777db299b6dd8febb8da', readback='bd45735e90156e65486505ebc6de0dc30d4129cc',
+        qualification='This receipt reviews the earlier entry source, not ed1deb or this new source.'),
+    suppliers=subs, current_source=T['source'], current_audit=T['audit'],
+    current_ownership=dict(agent=468, fence=1, task='p196-f86-original17-u26-one-forward48-attachment',
+        scope_event=13343, evidence='Root collaboration claim handoff', current_lease_queried=False),
+    new_public_premises=0, same_witnesses=['a','p','V','W'], full_source_compiled=False,
+    native_acceptance=False, new_object=None, control_approval=False, P196='UNDECIDED'))
+saved = json.loads((R / 'FORWARD48_SAVED_INPUT_OBJECTS.json').read_text())
+rows = []
+for path, sha in saved['saved_pre_post_pinned_dependencies'].items():
+    module = 'P196.' + path.split('/P196/', 1)[1].removesuffix('.olean').replace('/', '.') if '/P196/' in path else Path(path).stem
+    rows.append(dict(module=module, path=path, sha256=sha))
+last = subs[1]
+rows.append(dict(module=last['module'], path=last['local_object'], sha256=last['object']['sha256']))
+path_rows = rows
+by_module = {}
+for row in path_rows:
+    if row['module'] not in by_module:
+        by_module[row['module']] = dict(row, paths=[row['path']])
+    else:
+        existing = by_module[row['module']]
+        assert existing['sha256'] == row['sha256']
+        assert row['path'] not in existing['paths']
+        existing['paths'].append(row['path'])
+rows = list(by_module.values())
+assert len(saved['saved_pre_post_pinned_dependencies']) == 86
+assert len(path_rows) == 87 and len(rows) == 86
+aliases = [x for x in rows if len(x['paths']) > 1]
+assert len(aliases) == 1 and len(aliases[0]['paths']) == 2
+assert aliases[0]['module'] == 'P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineMirrorTailForcesHighCut'
+assert aliases[0]['sha256'] == 'b81e46d8a86a5f819284d046a85ee109abddd45747ecff86084ce632408ef811'
+assert any(x['module'] == subs[0]['module'] and x['sha256'] == subs[0]['object']['sha256'] for x in rows)
+write('EXACT_SOURCE_CLOSURE.json', dict(schema=1,
+    direct_imports=[dict(module=json.loads((R / 'reference/ParentPublicTypes.json').read_text())['module'],
+        source='reference/ParentBranchesSource.lean.txt', commit='ed1deb6b6633c03d0c6693061b3b7ff756d540a4')] +
+        [dict(module=x['module'], source=x['source']['file'], commit=x['commit'], object=x['object']) for x in subs],
+    parent_source_basis='reference/ParentSourceClosure.json',
+    standalone_checked_object_union=dict(count=len(rows), rows=rows, input_path_count=86, unique_input_modules=85, result_objects=1, path_count_including_result=87, aliases=aliases,
+        basis='Exact saved column48 pre/post dependency map plus its result object. The earlier column27 object is already present with the same SHA256.'),
+    current_full_original_native_manifest=None,
+    qualification='The 86-object standalone basis is not a new global accepted count or a finalized original-module native closure. Root owns later operational input finalization.'))
+write('EXACT_COPIES.json', dict(schema=1, private_count=3,
+    private_rows=[dict(name=x.split('private theorem ',1)[1].split()[0], span=x, pin=fp(x),
+        provider='reference/ParentBranchesSource.lean.txt') for x in C['copies']],
+    public_derivation=dict(span=C['exact_49_derivation_span'], pin=fp(C['exact_49_derivation_span']),
+        provider='reference/ParentPublicComposition.json/exact_49_derivation_span'),
+    change='The SAME Forward26 witness is projected by hBranchesBody.1.1. The entire shared derivation is unchanged; only the final conclusion guard supplies hU26one.'))
+write('README.md', '''# Original196 U26=1 transfer through conditional column48
+
+SOURCE_ONLY_UNCOMPILED. The complete original17 two-exit parent and its expanded literal audit are retained. The same a,p,V,W witnesses carry the complete checked column27 result under Q23=1,Q24=9,Q25=9,U26=1. Under U27=9, the complete checked conditional column48 result is appended with every existing intermediate and later branch guard preserved.
+
+No branch choice is added to the caller telescope. The original 17 binders, 14 premises and five outer implications remain exact. The shared 49-argument derivation is copied unchanged; the two public supplier applications use 49 and 50 arguments. There is no new scalar proof, enumeration, native process, supplier replay or historical DATA run.
+
+The column49 failed attempts remain separate and are not dependencies. The 86-object standalone supplier basis is not a new global pool or finalized original-module native manifest. The direct parent review was pending when source construction began; its genuine c4daf review and 3670 complete readback are now bound separately. The saved 86 input paths include two byte-identical paths for one module; 85 unique inputs plus the result give the qualified 86-object supplier set.
+
+Current structural DATA is reproduced with `node REPRODUCE_SOURCE_DATA.cjs PACKET REPORT.json`.
+''')
+print(json.dumps(dict(source=fp((R / T['source']['file']).read_bytes()),
+    audit=fp((R / T['audit']['file']).read_bytes()), source_unchanged=True,
+    standalone_objects=len(rows), materialization_qualifications=len(mat['recovered_exact_copies']))))
