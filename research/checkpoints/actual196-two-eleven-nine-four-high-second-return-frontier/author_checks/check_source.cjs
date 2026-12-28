@@ -1,0 +1,72 @@
+"use strict";
+function checkSource(inputs,helpers) {
+  const {H,extract,declarations}=helpers,checks=[],byId=Object.fromEntries(inputs.map(r=>[r.id,r]));
+  const check=(id,ok)=>checks.push({id,ok:!!ok}),text=id=>{if(!byId[id])throw Error("Missing input "+id);return byId[id].content;},json=id=>JSON.parse(text(id)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  check("unique-inputs",Object.keys(byId).length===inputs.length);
+  for(const r of inputs){const h=H(r.content);check("whole-input:"+r.id,r.complete===true&&h.bytes===r.bytes&&h.sha256===r.sha256&&h.git_blob===r.git_blob&&/^[0-9a-f]{40}$/.test(r.ref));}
+  const moduleName="P196.Actual196NongrowthAdjacency.TwoElevenNineFourHighSecondReturnFrontier",origin="0a27935f22fcd93b3ae74316846eff8842ebfde7";
+  const parentModule="P196.Actual196NongrowthAdjacency.OneFiveNineTwelveHighSecondSelection",bridgeModule="P196.Actual196NongrowthAdjacency.TenThirteenFiveSevenReturnFrontier";
+  const source=text("current:sources/TwoElevenNineFourHighSecondReturnFrontier.lean.txt"),audit=text("current:sources/ImportedAudit.lean.txt"),api=json("current-bound-api"),binding=json("current-binding"),status=json("current:SOURCE_STATUS.json"),dep=json("current:DEPENDENCY_BINDINGS.json"),ext=json("current:PARENT_TYPE_EXTENSION.json");
+  const ex=extract(source,audit,moduleName),parent=extract(text("parent-source"),text("parent-audit"),parentModule),bridge=extract(text("bridge-source"),text("bridge-audit"),bridgeModule),ds=declarations(source);
+  const name="actual196_two_eleven_nine_four_high_second_return_frontier",e=moduleName+"."+name,p=parentModule+".actual196_two_eleven_nine_four_high_second_selection",b=bridgeModule+".actual196_ten_thirteen_five_seven_growing_return_frontier";
+  check("one-public-declaration",ds.length===1&&!ds[0].private&&ds[0].name===name);
+  check("two-exact-imports",eq(source.split("\n").filter(l=>l.startsWith("import ")),["import "+parentModule,"import "+bridgeModule]));
+  check("no-unavailable-tactics-or-admission",!/\b(?:by_contra|native_decide|sorry|admit|axiom)\b/.test(source));
+  check("no-new-scalar-helper",!/^private (?:theorem|def|abbrev)/m.test(source));
+  check("source-only-header",source.includes("SOURCE_ONLY_UNCOMPILED"));
+  check("one-imported-type",api.explicit_imported_types===1&&typeof api.explicit_imported_types==="number"&&(audit.match(/^example\b/gm)||[]).length===1);
+  for(const field of ["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types","argument_order","explicit_argument_counts","calls"]){
+    check("complete-current-map:"+field,eq(api[field],ex[field]));
+    check("complete-binding-map:"+field,eq(binding[field],ex[field]));
+    check("complete-parent-map:"+field,eq(json("parent-api")[field],parent[field]));
+    check("complete-bridge-map:"+field,eq(json("bridge-api")[field],bridge[field]));
+  }
+  check("full-raw-audit",ex.raw_public_types[e]===ex.raw_expanded_types[e]);
+  check("full-trimmed-audit",ex.full_public_types[e]===ex.full_expanded_types[e]);
+  check("nine-explicit-callers",ex.explicit_argument_counts[e]===9&&eq(ex.argument_order[e],["k","W","d","hcanon","hW","h0","h1","h2","h3"])&&eq(ex.calls[e],{name:e,args:["k","W","d","hcanon","hW","h0","h1","h2","h3"]}));
+  check("both-print-axioms-commands",source.includes("#print axioms "+e)&&audit.includes("#print axioms "+e));
+  check("raw5765",H(ex.raw_public_types[e]).bytes===5765);
+  check("strict-current-origins",api.source_origin===origin&&api.audit_origin===origin&&binding.source_origin===origin&&binding.audit_origin===origin&&binding.reviewed_commit===origin);
+  check("source-pin",eq(H(source),{bytes:api.source.bytes,sha256:api.source.sha256,git_blob:api.source.git_blob})&&api.source.path.endsWith("/sources/TwoElevenNineFourHighSecondReturnFrontier.lean.txt"));
+  check("audit-pin",eq(H(audit),{bytes:api.audit.bytes,sha256:api.audit.sha256,git_blob:api.audit.git_blob})&&api.audit.path.endsWith("/sources/ImportedAudit.lean.txt"));
+  check("binding-objects",eq(api.source,binding.source)&&eq(api.audit,binding.audit));
+  check("actual-tree-and-parent",binding.actual_core_tree==="2b046c9fb526f260585e607023f8c5cd24fe52fa"&&binding.actual_core_subtree==="22cc7629d2094d68d681bbda12c3503572fe0ef8"&&eq(binding.sole_parent,["a1c9715d68235f79ba9b804c3caf1f718ccf682f"]));
+  check("whole-core-authentication",binding.full_source_and_audit_read&&binding.core_leaf_authentication&&binding.all_current_core_files.length===8);
+  for(const r of binding.all_current_core_files){const hit=inputs.find(x=>x.ref===origin&&x.path===r.path);check("actual-core-leaf:"+r.path,!!hit&&hit.bytes===r.bytes&&hit.sha256===r.sha256&&hit.git_blob===r.git_blob);}
+  check("whole-parent-type",ext.parent_raw_type===parent.raw_public_types[p]&&dep.parent.full_raw_type===parent.raw_public_types[p]);
+  check("whole-child-type",ext.child_raw_type===ex.raw_public_types[e]);
+  check("one-complete-forward-insertion",ex.raw_public_types[e]===ext.parent_raw_type.slice(0,ext.insert_at_character)+ext.inserted_text+ext.parent_raw_type.slice(ext.insert_at_character));
+  check("complete-parent-inverse",ex.raw_public_types[e].slice(0,ext.insert_at_character)+ex.raw_public_types[e].slice(ext.insert_at_character+ext.inserted_text.length)===parent.raw_public_types[p]);
+  check("nested-closing-parenthesis-preserved",ext.parent_raw_type.slice(ext.insert_at_character)===") "&&ext.inserted_text.startsWith(" ∧\n        (u = 1 →"));
+  check("2330-plus3435",ext.parent_raw_bytes===2330&&ext.inserted_bytes===3435&&ext.child_raw_bytes===5765);
+  const bare=bridge.raw_public_types[b].slice(bridge.raw_public_types[b].indexOf("\n    9 ≤ W")).trim(),mapping={k:"((k-1)-1)",W:"M",d:"q",p:"r1",q:"r2",r:"r3",s:"r4",a:"a4"},mapped=bare.replace(/\b(?:k|W|d|p|q|r|s|a)\b/g,x=>mapping[x]);
+  check("complete-bridge-conclusion",ext.full_original_bridge_conclusion===bare&&dep.bridge.full_raw_type===bridge.raw_public_types[b]);
+  check("exact-alpha-specialization",eq(ext.alpha_mapping,mapping)&&ext.full_same_q_bridge_conclusion===mapped);
+  check("same-full-payload-twice",source.split(mapped).length-1===2);
+  check("all-old-fields-retained",ext.parent_flat_tuple_items===56&&ext.child_flat_tuple_items===57&&ext.conditional_full_bridge_tuple_items===46);
+  const proof=ds[0].text.slice(ds[0].text.indexOf(":= by"));
+  const oldTuple=["hW6","hk","hstrict","p","s","x","a","b","hcanP","haP","hngP","hnextP","hjoinP","hs","hx","hab","hbb","hpreP","hlowP","hhighP","haq","hbq","he","hs0","hx12","ha1","hb0","hkP","hstrictQ","q","M","u","v","w","z","hcanQ","haQ","hM","hMW","hu","hv","hw","hz","hgQ","hnextQ","hjoinQ","hueq","hveq","hweq","hzeq","hpreQ","hlowQ","hhighQ","hseven","height","hselected"];
+  const unpack=proof.match(/obtain ⟨([\s\S]*?)⟩ :=/),pack=proof.match(/  exact ⟨([\s\S]*?)⟩\s*$/);
+  check("exact56-unpack",!!unpack&&eq(unpack[1].replace(/\s/g,"").split(","),oldTuple));
+  check("exact57-repack",!!pack&&eq(pack[1].replace(/\s/g,"").split(","),[...oldTuple,"hreturn"]));
+  check("parent-called-once",(proof.match(/OneFiveNineTwelveHighSecondSelection\.actual196_two_eleven_nine_four_high_second_selection/g)||[]).length===1);
+  check("bridge-called-once",(proof.match(/TenThirteenFiveSevenReturnFrontier\.actual196_ten_thirteen_five_seven_growing_return_frontier/g)||[]).length===1);
+  check("conditional-only-u1",proof.includes("intro hu1")&&proof.includes("obtain ⟨hv0,hw0⟩ := hselected hu1"));
+  check("same-q-canonical-clock-width",proof.includes("((k-1)-1) M q hcanQ (by omega) hq0 hq1' hq2' hq3'"));
+  check("exact-13-5-7-specialization",proof.includes("columnSum q M 1 = 13")&&proof.includes("columnSum q M 2 = 5")&&proof.includes("columnSum q M 3 = 7"));
+  check("no-parent-witness-replacement",!proof.includes("actual_predecessor")&&!proof.includes("canonical_exists"));
+  check("old-reflected-width-guards-retained",ex.raw_public_types[e].includes("(M = 7 → w = 1 ∧ z = v)")&&ex.raw_public_types[e].includes("(M = 8 → z = w)"));
+  check("four-extra-same-joins-retained",mapped.includes("columnSum q M i")&&mapped.includes("columnSum r1 M i")&&mapped.includes("columnSum r2 M i")&&mapped.includes("columnSum r3 M i"));
+  check("terminal-both-a4-bits-retained",mapped.includes("a4 ≤ 1")&&mapped.includes("[10,5+9*a4,7,9]")&&!mapped.includes("a4 = 0")&&!mapped.includes("a4 = 1"));
+  check("all-four-extra-carry-lists",mapped.includes("[0,0,0,1,1]")&&mapped.includes("[0,0,1,0,1]")&&mapped.includes("[0,1,a4,0,0]")&&mapped.includes("[1,a4,0,1,1]"));
+  check("current-parent-origin",dep.parent.source.ref==="8c3cc3798f28ccc9ee45dc043be22f6dc609d579"&&dep.parent.audit.ref===dep.parent.source.ref);
+  check("current-bridge-origin",dep.bridge.source.ref==="51ec0b6dfd4e0b53d91bee1af04e8d043b4b5fca"&&dep.bridge.audit.ref===dep.bridge.source.ref);
+  check("source-only-parents",json("parent-status").native_verified===false&&json("bridge-status").native_verified===false);
+  check("Task21-debt-not-repaired",(text("task21-source").match(/\bby_contra\b/g)||[]).length===4&&dep.inherited_task21_compatibility.repair_held===false&&status.task21_repaired===false&&status.native_readiness==="BLOCKED_BY_KNOWN_SUPPLIER_COMPATIBILITY");
+  check("correlated-genuine-not-promoted",json("one-six-correlated-genuine").status==="SOURCE_API_PASS_NATIVE_PENDING"&&dep.correlated_growing_supplier.existing_proof_replayed===false);
+  check("author-pending-and-no-actions",status.status==="SOURCE_ONLY_UNCOMPILED"&&status.independent_review==="PENDING"&&status.native_verified===false&&Object.values(status.actions).every(x=>x===0));
+  check("remaining-gap-explicit",status.remaining_gap.includes("no closed-family descent or occurrence")&&dep.no_prior_proof_or_scalar_replay===true);
+  const failed=checks.filter(x=>!x.ok);
+  return {schema:"p196-low-terminal-high-second-attachment-author-checks-v1",passed:checks.length-failed.length,failed:failed.length,checks,failures:failed,lean_executed:false,old_suite_replayed:false,scalar_census:0,native_acceptance:false};
+}
+module.exports={checkSource};
