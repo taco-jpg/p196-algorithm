@@ -1,17 +1,27 @@
-# Root179 continuation — checkpoint473
+# P196 — checkpoint474
 
-P196 UNDECIDED; all7 original first-hit obligations OPEN. Accepted ledger356 unchanged. New packets are SOURCE_ONLY_UNCOMPILED. Static review does not count as Lean acceptance.
+P196 remains UNDECIDED. All seven original first-hit obligations remain OPEN. Root's historical endpoint ledger stays356; fresh exact native results below are recorded separately.
 
-Root owns research/serotine90-zero-gap-predecessor-20261224; main belongs301. Read STATE.json and publication/Checkpoint473RecoveryReceipt.json for whole source records, dependencies and histories. Files are outside the verified main build.
+## Verified native progress
 
-D17 kernel sourcef4c84c0b/auditb4f85 and F16c2a51c55/auditedc853: author5375 first10, independent4361e543 first8 complete. Only196/134 private tactics changed.370 reports387 assigned D17 first-native300s/replay120s with recovered compatible EarlierFive/Grandparent objects; actual target result pending. F16 follows. Oldfbac table remains held/native0; no old inverse/rank/proof replay.
+F16 source c2a51c552087a630bd36cb7ea0005e318cd7b1c1 / audit edc8534a69119a36e411af990b6f12e441c11a6f passed compilation, same-object kernel replay 和 full imported audit. Result c7c47ab8f4225d89fe1c7817ac23d1b66968c371; complete65b81f531781d287ddabe65f3207a0ef530a5439; physical commit b4c9ab01da5cc71ec23176da807fd5e58513087e. Its age-ten theorem excludes the three high F tails; tail9 remains.
 
-365 owns odd-center repair4bc8/cc427, author10925/peer51b25. Original261f failed both scalar proofs; c407 actual failure/costs are preserved in472. Question14569 requests a remaining concrete dependency or actual retry result. No duplicate launch.370 request14570 covers minimal EPrefixForcedGrowinga613/da6b full5/12, then corrected five-parent428db/702f full12. No new accepted object claimed.
+Corrected odd-center source4bc8e184e65602762ee2df607ef6d60f14435c50 / auditcc42772458a254c2742505c7c5d9bf6322b91e74 also passed all three native stages. Exact result7d0ef26f75e136226f5fdff18251a3f147384f07; complete ff62cdc6e63bafbbe89cb67108804a236a6b0065. Independent actual review295 remains pending. Original failure c407355a is retained.
 
-G14 rank8 source19d190/audit6fb11, authorIndexe2a9. Union157 inherits all134 F16 proofs and checks only23 new complete fast rows; saved G closure101nodes/107edges. Public full8 age>=9 excludes exact[6,8,2,4,14]. Peer437 first166cafa3 retained16PASS/1 reviewer-only width-name qualification mismatch; focused correction only, no full replay. Selected pair unchanged. Native follows F16 and completed peer.
+## Current repairs 和 exact boundaries
 
-F-to-G core firstd1535163/a89fe489/02d525af is physically included: full12 positive seed, age>=1, SAME canonical g/f, K>=8, nongrowth, K=M, fullmap and eleven exact correlated cases4+5+2. Foundation/PrefixObstruction only. At freeze the author was sealing; late authorIndexdc6dc9d9064deb93f5a7d60ba9e7e485c400497d/Review761294c4 is now complete, first10/10, no source change. Final15 author paths will be mounted next publication;436 independent peer active. Do not repeat its saved work.
+D17 original f4c84 timed out300s; its first diagnostic timed out60s. Source9d55b821f16648ff75347f2460f8d41e43fbc88c with21 diagnostic markers compiled in46.735671308s. Same-object kernel replay 和 full audit are owned370/387. Independent marker-only peer9732a03274fb6aed492dfc45ca1709a1aadc67b3 passed6/6 unchanged. Do not attribute this compile to the original source or infer a cause for the timing difference.
 
-Actualt-13 source607db4de/audite229f276, authorIndexb4a37871/Inputcbb3602c/First695e9d69/Construction15f1f7f3 are physically included. Complete parent retained; original8/full17 unchanged; SAME132→140. Unconditional width27 follows t>=110; guarded Y=Z gives28. FullGcore, even-center identities and G14 inequality appended under unchanged guards.437 peer queued after G14. Actual sources and construction bodies are saved; do not reconstruct them.
+E→F a613/da6 failed its first native run on concrete private tactic issues.370 owns their repair. F→G d153/a89 has the same unavailable by_contra tactic in two private proofs;179 owns that bounded correction. Public statements 和 audit interfaces must remain literal.
 
-Root runtime remains unavailable without new environment context; native owners365/370 continue. Existing4096/new256 inversions and rank5017 are immutable inputs. Preserve all failures and source-only qualification. Publish meaningful progress every15–20minutes and resume research immediately. Expired source leases need exact reclaim before closure; previous failed finish attempts are preserved. No main/workflow changes.
+## New mathematics preserved
+
+The full ten-G composition 和 original8 actual t−13 attachment have closed source reviews, remain uncompiled, 和 retain all earlier witnesses. The latter extends132 facts/witnesses to140 with unconditional width27, guarded width28 和 the exact G14 exclusion.
+
+The minimal [15,2,0] obstruction has selected source2aed97766da82e4eb21462424a0aa1507d278832 / audit6a4458a1fb6b8952fa96ec9b12ff01a111cb1318. Author index547540e158c416bef86e4c5c80e33b42fbd87209 preserves the original source 和 one private tactic correction;433 owns its independent review. It would exclude four saved H cases at every positive age.
+
+Saved G[6,8,2,4,9] has eleven H parents. Nine have ranks in the checked saved maps; two[15,11,9,13,5] 和 [15,11,9,13,14] do not.437 owns a minimal canonical eleven-parent source with all correlated carry ports. No inverse or rank computation was repeated.
+
+## Recovery
+
+Read STATE.json 和 publication/Checkpoint474RecoveryReceipt.json for exact source/index records, active claims 和 native receipts. Main belongs301. Continue on research/serotine90-zero-gap-predecessor-20261224. All incomplete Lean sources remain outside the verified build.
