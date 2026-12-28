@@ -1,0 +1,131 @@
+function reviewActual86(I,H) {
+  const checks=[];
+  const ck=(name,pass,detail)=>{checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});};
+  const eq=(a,b)=>H.canonical(a)===H.canonical(b);
+  const ident=(raw,p)=>typeof raw==="string"&&H.git(raw)===p.blob&&H.bytes(raw)===p.bytes&&H.sha256(raw)===p.sha256;
+  const count=(s,needle)=>s.split(needle).length-1;
+  const imports=s=>[...s.matchAll(/^import ([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+  const ws=s=>s.replace(/\s+/g," ").trim();
+  const entries=s=>s.split(",").map(x=>x.trim()).filter(Boolean);
+  const finalTuple=s=>entries(s.slice(s.lastIndexOf("  exact ⟨parent,")+"  exact ⟨".length,s.indexOf("⟩",s.lastIndexOf("  exact ⟨parent,"))));
+  const groupedTuple=(s,start,end)=>entries(s.slice(s.indexOf(start)+start.length,s.indexOf(end,s.indexOf(start))));
+  const forward=(s,ops,inverse=false,all=false)=>{
+    const ordered=inverse?[...ops].reverse():ops;
+    for(const op of ordered){const a=inverse?op.after:op.before,b=inverse?op.before:op.after;
+      if(count(s,a)!==(op.count??1))throw new Error("Nonunique operation");
+      s=all?s.split(a).join(b):s.replace(a,b);
+    }return s;
+  };
+  const stripComments=s=>s.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+  function topAnd(s){let depth=0,last=0,out=[];for(let i=0;i<s.length;i++){
+    if("([{".includes(s[i]))depth++;else if(")]}".includes(s[i]))depth--;
+    else if(s[i]==="∧"&&depth===0){out.push(s.slice(last,i).trim());last=i+1;}
+  }out.push(s.slice(last).trim());return out;}
+  for(const [k,v] of Object.entries(I))ck("complete ordinary input identity "+k,ident(v.raw,v.pin));
+  const C=JSON.parse(I.subject.raw),P=JSON.parse(I.parent.raw),B=JSON.parse(I.clock.raw),F=JSON.parse(I.donor.raw);
+  const PP=JSON.parse(I.parentPeer.raw),BP=JSON.parse(I.clockPeer.raw),FP=JSON.parse(I.donorPeer.raw);
+  const s=I.source.raw,a=I.audit.raw,ps=P.new_module.complete_source,pa=P.new_module.complete_audit;
+  const K=C.conservation.complete,PI=C.new_module.public_interface;
+  const publicName="actual196_nine_nine_eleven_bone_ninth_growing";
+  const parentName="actual196_nine_nine_eleven_bone_ten_nine_incoming";
+  const module="P196.Direct196Nongrowth.NineNineElevenActualBOneNinthGrowing";
+  const namespace="Direct196Nongrowth.NineNineElevenActualBOneNinthGrowing";
+  const publicStart=s.indexOf("theorem "+publicName);
+  const proof=s.slice(publicStart);
+  const ngStart=proof.indexOf("      · exfalso"),ngEnd=proof.indexOf("      · exact growing",ngStart);
+  const ng=proof.slice(ngStart,ngEnd);
+  const context=C.complete_source_context,oldContext=P.complete_source_context;
+  const byModule=new Map(context.map(r=>[r.module,r]));
+  ck("selected complete source equals standalone readback",s===C.new_module.complete_source&&ident(s,C.new_module.source));
+  ck("selected complete audit equals standalone readback",a===C.new_module.complete_audit&&ident(a,C.new_module.audit));
+  ck("old source and audit are exact parent bodies",ident(ps,K.old_source)&&ident(pa,K.old_audit)&&eq(K.old_source,P.new_module.source)&&eq(K.old_audit,P.new_module.audit));
+  ck("complete embedded conservation identity",ident(JSON.stringify(K,null,2)+"\n",C.conservation.pin));
+  ck("complete embedded argument identity",ident(C.argument.complete_text,C.argument.pin));
+  ck("complete embedded constructor identity",ident(C.construction.complete_builder,C.construction.builder));
+  ck("complete embedded construction recipe identity",ident(JSON.stringify(C.construction.complete_recipe,null,2)+"\n",C.construction.recipe));
+  ck("exact three source operations",K.source_operations.length===3&&K.source_operation_count===3);
+  ck("whole three-span forward reconstruction",forward(ps,K.source_operations)===s);
+  ck("whole three-span inverse reconstruction",forward(s,K.source_operations,true)===ps);
+  ck("exact three audit substitutions",K.audit_operations.length===3&&eq(K.audit_operations.map(x=>x.count),[3,1,2]));
+  ck("whole audit forward reconstruction",forward(pa,K.audit_operations,false,true)===a);
+  ck("whole audit inverse reconstruction",forward(a,K.audit_operations,true,true)===pa);
+  const renamed=forward(K.definition_old,K.definition_changes);
+  ck("definition uses only two renames and one append",K.definition_changes.length===2&&renamed+K.definition_append===K.definition_new);
+  ck("definition inverse restores exact complete parent definition",K.definition_new.endsWith(K.definition_append)&&forward(K.definition_new.slice(0,-K.definition_append.length),K.definition_changes,true)===K.definition_old&&ps.includes(K.definition_old)&&s.includes(K.definition_new));
+  ck("single public theorem and single public data definition",eq([...s.matchAll(/^theorem ([A-Za-z0-9_]+)/gm)].map(m=>m[1]),[publicName])&&eq([...s.matchAll(/^def ([A-Za-z0-9_]+)/gm)].map(m=>m[1]),["ActualBOneNinthGrowingHistory"]));
+  ck("two private clock lemmas only",eq([...s.matchAll(/^private theorem ([A-Za-z0-9_]+)/gm)].map(m=>m[1]),["ninth_clock_flat","ninth_five_older_clocks"]));
+  ck("strict options unchanged without resource additions",eq([...s.matchAll(/^set_option .+$/gm)].map(m=>m[0]),["set_option autoImplicit false","set_option Elab.async false"])&&eq([...ps.matchAll(/^set_option .+$/gm)].map(m=>m[0]),[...s.matchAll(/^set_option .+$/gm)].map(m=>m[0])));
+  ck("no local proof hole axiom unsafe or native tactic",!/\b(sorry|admit|axiom|unsafe|native_decide|run_tac|run_meta|implemented_by)\b/.test(stripComments(s)));
+  ck("exact direct imports and matching namespace",eq(imports(s),["P196.Direct196Nongrowth.NineNineElevenActualBOneTenNineIncoming","P196.Direct196Nongrowth.FiveFourElevenActualClockBoundary","P196.Direct196Nongrowth.FiveFourElevenFiveOlderSteps"])&&s.includes("namespace "+namespace+"\n")&&s.endsWith("end "+namespace+"\n"));
+  const actualHeader=s.slice(publicStart,s.indexOf(" := by",publicStart));
+  ck("complete public header matches full6 contract",actualHeader===PI.complete_source_header&&PI.explicit_inputs===6&&eq(PI.ordered_inputs,["k","d","L","hcan","prefixData","fourth"]));
+  const parentHeader=P.new_module.public_interface.complete_source_header;
+  ck("all six original hypotheses remain literal",actualHeader.slice(actualHeader.indexOf("\n"),actualHeader.lastIndexOf(" :\n"))===parentHeader.slice(parentHeader.indexOf("\n"),parentHeader.lastIndexOf(" :\n")));
+  ck("audit complete type equals source type",a.includes(PI.complete_audit_header+" :=\n")&&PI.complete_audit_header.slice("example".length).trim()===actualHeader.slice(("theorem "+publicName).length).trim()&&count(a,"\nexample ")===1);
+  ck("audit exact ordered application and qualified axiom query",a.includes(PI.complete_audit_application)&&a.includes(PI.qualified_axiom_query)&&count(a,"#print axioms ")===1&&PI.qualified_axiom_query==="#print axioms "+namespace+"."+publicName);
+  ck("unchanged parent full6 call",proof.includes("have parent := "+parentName+"\n    k d L hcan prefixData fourth"));
+  const oldTuple=finalTuple(ps),newTuple=finalTuple(s);
+  ck("independent old85 and new86 constructor parses",oldTuple.length===85&&newTuple.length===86&&eq(newTuple.slice(0,-1),oldTuple)&&newTuple.at(-1)==="bOneNinthGrowing"&&eq(oldTuple,K.old_parent_entries)&&eq(newTuple,K.new_entries));
+  const destruct=groupedTuple(proof,"  obtain ⟨","⟩ := parent.2");
+  ck("same entire parent tail is destructured without replacement",eq(destruct,oldTuple.slice(1)));
+  ck("whole immediate parent appears first in result",K.definition_new.includes("\n  ActualBOneTenNineIncomingHistory k d L ∧")&&newTuple[0]==="parent");
+  const G=K.same_history;
+  ck("new guarded field preserves complete old guarded type",G.new_guard===G.old_guard+G.added_payload&&K.definition_old.endsWith("("+G.old_guard+")")&&K.definition_append===" ∧\n        ("+G.new_guard+")");
+  ck("appended local proof has the exact new guarded type",proof.includes("  have bOneNinthGrowing : "+G.new_guard+" := by"));
+  ck("same original B1 guard and incoming record selected",proof.includes("intro highTwoOne\n    have incomingKeep := bOneTenNineIncoming highTwoOne")&&G.new_guard.startsWith("carry (columnSum v LV) (LV - 2) = 1 →"));
+  const oldGuardTuple=groupedTuple(proof,"    obtain ⟨widthData,","⟩ := incomingKeep");oldGuardTuple.unshift("widthData");
+  const innerReturn=groupedTuple(proof,"    exact ⟨widthData,","⟩\n  exact");innerReturn.unshift("widthData");
+  const parentInnerReturn=groupedTuple(ps,"    exact ⟨widthData,","⟩\n  exact");parentInnerReturn.unshift("widthData");
+  ck("all32 same inner entries retained and growing data appended",oldGuardTuple.length===32&&innerReturn.length===33&&eq(oldGuardTuple,parentInnerReturn)&&eq(innerReturn,[...oldGuardTuple,"growingData"]));
+  ck("SAME j width bit parameter and complete input retained",G.added_payload===" ∧\n              GrowingNineNineTwelveBitData (columnSum j LJ) LJ LI\n                (carry (columnSum c LC) 3)"&&oldGuardTuple.includes("j")&&oldGuardTuple.includes("LJ")&&oldGuardTuple.at(-1)==="incomingData");
+  const definitions=C.exact_imported_definitions;
+  ck("all three exact projected definitions match complete suppliers",Object.keys(definitions).length===3&&Object.values(definitions).every(v=>byModule.has(v.module)&&eq(byModule.get(v.module).pin,v.source)&&byModule.get(v.module).complete_text.includes(v.complete_definition)));
+  const ngFields=topAnd(definitions.NongrowingThreeData.complete_definition.split(":=")[1]);
+  const incomingFields=topAnd(definitions.TenNineTwoThreeIncomingData.complete_definition.split(":=")[1]);
+  ck("projected disjunction and SAME prefix selectors are exact",ngFields[3]==="Prefix p L A B C"&&incomingFields.length===5&&incomingFields[4].includes("NongrowingThreeData p L N 5 4 11")&&incomingFields[4].includes("GrowingNineNineTwelveBitData p L N B")&&ng.includes("nongrowing.2.2.2.1")&&proof.includes("rcases incomingData.2.2.2.2 with nongrowing | growing"));
+  ck("complete growing predicate retains free reflected bit",definitions.GrowingNineNineTwelveBitData.complete_definition.includes("FirstThreeCarryPorts p L 0 0 1 1 1 (carry p (L - 3)) ∧\n    carry p (L - 3) ≤ 1")&&proof.includes("      · exact growing"));
+  const flat="(((((((((t - 1) - 1) - 1) - 1) - 1) - 1) - 1) - 1) - 1)";
+  ck("nine nested Nat subtractions rewritten on same j",s.includes(flat+" = t - 9 := by\n  omega")&&ng.includes("have canJFlat : Canonical (orbit 196 (t - 9)) j LJ := by\n          simpa only [flatClock] using canJ"));
+  const clockLemma=s.slice(s.indexOf("private theorem ninth_five_older_clocks"),s.indexOf("def ActualBOneNinthGrowingHistory"));
+  ck("all five private successor clocks use derived14",clockLemma.includes("(laterClock : 14 ≤ t)")&&[10,11,12,13,14].every(n=>clockLemma.includes("(t - "+n+") + 1 = t - "+(n-1)))&&ng.includes("ninth_five_older_clocks t laterClock"));
+  ck("clock boundary called before every contradiction-only witness",ng.includes("have laterClock := five_four_eleven_ninth_predecessor_clock\n          t j LJ canJFlat lateClock prefixJ")&&ng.indexOf("have laterClock")<ng.indexOf("canonical_exists")&&!actualHeader.includes("14 ≤")&&!K.definition_new.includes("14 ≤ t"));
+  const proofOutside=proof.slice(0,ngStart)+proof.slice(ngEnd);
+  ck("all five canonical choices confined to nongrowing contradiction",count(ng,":= canonical_exists")===5&&count(proofOutside,":= canonical_exists")===0&&count(proof,":= canonical_exists")===5);
+  ck("all five physical maps confined to nongrowing contradiction",count(ng,":= physical_step_of_orbit")===5&&count(proofOutside,":= physical_step_of_orbit")===0);
+  for(let n=1;n<=5;n++){
+    const k=9+n,target=n===1?"j":"z"+(n-1),width=n===1?"LJ":"LZ"+(n-1),targetCan=n===1?"canJFlat":"canZ"+(n-1),edge=n===1?"z1j":"z"+n+"z"+(n-1);
+    ck("exact SAME canonical and physical edge "+n,
+      ng.includes("obtain ⟨z"+n+", LZ"+n+", canZ"+n+"⟩ := canonical_exists\n          (orbit 196 (t - "+k+")) (orbit_positive 196 (by decide) (t - "+k+"))")&&
+      ng.includes("have target"+n+" : Canonical (orbit 196 ((t - "+k+") + 1)) "+target+" "+width+" := by\n          simpa only [z"+n+"Clock] using "+targetCan)&&
+      ng.includes("have "+edge+" := physical_step_of_orbit 196 (t - "+k+")\n          z"+n+" "+target+" LZ"+n+" "+width+" canZ"+n+" target"+n)&&
+      ng.includes("have haZ"+n+" := NormalizationBridge.canonical_admissible\n          (orbit 196 (t - "+k+")) z"+n+" LZ"+n+" canZ"+n));
+  }
+  const full23=C.complete_called_public_interfaces.find(x=>x.explicit_inputs===23);
+  ck("exact full23 ordered SAME five-edge application",full23.ordered_inputs.length===23&&ng.includes(full23.application)&&ws(full23.application)==="physical_five_older_steps_no_five_four_eleven (columnSum j LJ) (columnSum z1 LZ1) (columnSum z2 LZ2) (columnSum z3 LZ3) (columnSum z4 LZ4) (columnSum z5 LZ5) LJ LZ1 LZ2 LZ3 LZ4 LZ5 haZ1 haZ2 haZ3 haZ4 haZ5 z1j z2z1 z3z2 z4z3 z5z4 prefixJ");
+  ck("all seven complete called public headers match exact suppliers",C.complete_called_public_interfaces.length===7&&C.complete_called_public_interfaces.every(x=>byModule.has(x.module)&&byModule.get(x.module).complete_text.includes(x.complete_header)&&byModule.get(x.module).pin.blob===x.source.blob));
+  ck("new context has101 unique complete sources",context.length===101&&byModule.size===101&&context.every(r=>ident(r.complete_text,r.pin)));
+  ck("all literal direct imports match complete source bodies",context.every(r=>eq(imports(r.complete_text),r.direct_imports)));
+  const derived=context.flatMap(r=>imports(r.complete_text).map(to=>({from:r.module,to})));
+  const project=derived.filter(e=>byModule.has(e.to)),external=derived.filter(e=>!byModule.has(e.to));
+  ck("all170 project edges and sole Std external edge derived",project.length===170&&eq(project,C.literal_import_graph.edges)&&eq(external,[{from:"P196.Foundations.LychrelDigitSums",to:"Std"}])&&eq(external,C.literal_import_graph.external_edges)&&eq(context.map(r=>r.module),C.literal_import_graph.nodes));
+  const positions=new Map(context.map((r,i)=>[r.module,i]));
+  ck("dependency order closes without cycles",project.every(e=>positions.get(e.to)<positions.get(e.from)));
+  ck("all98 parent context records retained literally",oldContext.length===98&&oldContext.every((r,i)=>eq(r,context[i])));
+  ck("all163 parent project edges retained literally",P.literal_import_graph.length===163&&eq(C.literal_import_graph.edges.slice(0,163),P.literal_import_graph.map(([from,to])=>({from,to}))));
+  ck("only clock donor exclusion donor and new actual appended",eq(context.slice(98).map(r=>r.module),["P196.Direct196Nongrowth.FiveFourElevenActualClockBoundary","P196.Direct196Nongrowth.FiveFourElevenFiveOlderSteps",module]));
+  const donorSets=[B.complete_source_context,F.complete_source_context];
+  ck("all new donor source records match frozen donor contexts",donorSets.every(set=>set.every(r=>{const q=byModule.get(r.module);return q&&eq(r.pin,q.pin)&&r.complete_text===q.complete_text&&eq(r.direct_imports,q.direct_imports);})));
+  ck("all seven overlapping source identities retained",C.overlap_conservation.length===7&&C.overlap_conservation.every(o=>eq(o.parent_pin,o.donor_pin)&&byModule.get(o.module).pin.blob===o.parent_pin.blob&&o.complete_parent_record_retained));
+  const auditRows=context.filter(r=>r.audit);
+  const auditBody=r=>r.audit.complete_text??r.audit.raw;
+  const fullAudits=auditRows.filter(r=>typeof auditBody(r)==="string");
+  const pinAudits=auditRows.filter(r=>typeof auditBody(r)!=="string");
+  ck("all embedded audits exact; four inherited pin-only audits distinguished",fullAudits.every(r=>ident(auditBody(r),r.audit.pin??r.audit))&&pinAudits.length===4&&pinAudits.every(r=>oldContext.some(o=>o.module===r.module&&eq(o.audit,r.audit))),{embedded_bodies:fullAudits.length,pin_only:pinAudits.map(r=>r.module)});
+  ck("parent PI44 exact subject and selected bodies",eq(PP.subject,I.parent.pin)&&eq(PP.selected_source,P.new_module.source)&&eq(PP.selected_audit,P.new_module.audit)&&PP.all_checks_pass&&PP.check_count===44);
+  ck("clock VR45 exact independently reviewed BP-authored subject",eq(BP.subject,I.clock.pin)&&BP.selected_source.blob==="af90038398a0764f7f6b35595f7ea00b0950fbe1"&&BP.result.all_checks_pass&&BP.result.check_count===45);
+  ck("five-older root50 exact independently reviewed PI-authored subject",H.eq(FP.subject,I.donor.pin)&&FP.selected_source.blob==="87d55fc2a35454cbdd9700261cc42e61fe5fec46"&&FP.result.all_pass&&FP.result.count===50);
+  ck("three genuine upstream review pins are exactly bound",eq(C.current_review_overlays.actual85,I.parentPeer.pin)&&eq(C.current_review_overlays.clock_boundary,I.clockPeer.pin)&&eq(C.current_review_overlays.five_older_exclusion,I.donorPeer.pin));
+  ck("no new original dependency or native admission claimed",C.scope.new_originals===0&&C.original_custody.no_new_originals===true&&C.native==="NOT_RUN"&&C.p196.conjecture_proved===false&&C.independence.clock_bridge_author==="boundary_physical");
+  ck("scope matches independently derived caller history and graph",C.scope.full_explicit_inputs===6&&C.scope.old_outer_entries===85&&C.scope.new_outer_entries===86&&C.scope.project_nodes===101&&C.scope.project_edges===170&&C.scope.new_unconditional_canonical_choices===0&&C.scope.new_unconditional_maps===0&&C.scope.canonical_choices_inside_nongrowing_contradiction===5&&C.scope.physical_maps_inside_nongrowing_contradiction===5);
+  return {schema:"p196-actual86-independent-source-review-result-v1",checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),findings:checks.filter(x=>!x.pass),tuple:{old:oldTuple,new:newTuple,inner_old:oldGuardTuple,inner_new:innerReturn},complete_context_sources_verified:context.length,complete_context_audit_bodies_verified:fullAudits.length,pin_only_audits:pinAudits.map(r=>r.module),new_source_changes:0,scope:"Source/API/conservation review only. No Lean elaboration, native execution, original endpoint or opaque acquisition, controller, ref, or acceptance action."};
+}

@@ -1,0 +1,70 @@
+(function(){
+"use strict";
+function check(a,o,U){
+ const C=[],must=(id,ok)=>{C.push({id,passed:!!ok});if(!ok)throw Error(id);};
+ const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ const D=a.documents,old=D.source.raw,s=o.source,audit=D.audit.raw,diag=D.diagnostic.raw;
+ const inv=JSON.parse(D.inventory.raw),basis=JSON.parse(D.basisContract.raw),peer=JSON.parse(D.basisPeer.raw);
+ function decl(t,n){const m=new RegExp("^(?:private theorem|theorem|def) "+n+"\\b","m").exec(t);if(!m)throw Error(n);const q=t.slice(m.index),z=/\n(?=(?:private theorem|theorem|def|end)\b)/.exec(q);return q.slice(0,z?z.index+1:q.length);}
+ const header=(t,n)=>decl(t,n).split(" := by")[0],body=(t,n)=>decl(t,n).split(" := by")[1];
+ const declarations=t=>[...t.matchAll(/^(?:private theorem|theorem|def) ([A-Za-z_][A-Za-z0-9_]*)/gm)].map(x=>x[1]);
+ for(const[n,d]of Object.entries(D))must("input_identity_"+n,U.git(d.raw)===d.pin.blob&&U.bytes(d.raw)===d.pin.bytes&&U.sha256(d.raw)===d.pin.sha256);
+ must("selected_source_identity",U.git(s)===o.source_pin.blob&&U.bytes(s)===o.source_pin.bytes&&U.sha256(s)===o.source_pin.sha256);
+ must("exact_13_declarations",same(declarations(old),declarations(s))&&declarations(s).length===13);
+ const privateNames=declarations(old).slice(0,7),changed=["nongrowing_second","nongrowing_third","nongrowing_fourth","growing_second","growing_third"];
+ must("all_seven_private_proof_bodies_literal",privateNames.every(n=>body(old,n)===body(s,n)));
+ for(const n of changed)must("private_alpha_rename_only_"+n,header(s,n)===header(old,n).replace("(hX : X ≤ 18)","(_hX : X ≤ 18)")&&!/\bhX\b/.test(body(old,n)));
+ must("other_two_private_headers_literal",["outer_one_second_le_ten","growing_fourth"].every(n=>header(old,n)===header(s,n)));
+ must("three_predicate_declarations_literal",["NongrowingRows","GrowingRows","IncomingData"].every(n=>decl(old,n)===decl(s,n)));
+ must("full12_full5_whole_declarations_literal",["three_eleven_fifteen_six_with_older_edge","one_head_second_le_ten"].every(n=>decl(old,n)===decl(s,n)));
+ must("imports_namespace_options_literal",old.slice(0,old.indexOf("private theorem"))===s.slice(0,s.indexOf("private theorem")));
+ const options=t=>(t.match(/^set_option .+$/gm)||[]);
+ must("exact_options_no_relaxation",same(options(old),options(s))&&same(options(s),["set_option autoImplicit false","set_option Elab.async false"]));
+ must("no_oracle_or_admission_syntax",!/\b(?:sorry|admit|axiom|native_decide)\b/.test(s));
+ must("growing_lowOne_literal",s.includes("    have lowOne : carry e 1 = 1 := by\n      have transition := atZero.low_eq\n      simp only [zeroCarry, Nat.add_zero, first] at transition\n      omega\n"));
+ const module=inv.targets[0].module,interfaces=inv.complete_public_interfaces.filter(x=>x.module===module);
+ must("full8_12_5_count25",same(interfaces.map(x=>x.explicit_inputs),[8,12,5])&&interfaces.reduce((n,x)=>n+x.explicit_inputs,0)===25);
+ for(const x of interfaces){
+  const n=x.name.split(".").at(-1),h=header(s,n),binders=[...h.matchAll(/\(([^():]+?)\s*:/g)].flatMap(m=>m[1].trim().split(/\s+/));
+  must("full_header_"+n,h===header(old,n)&&h===x.complete_source_header);
+  must("ordered_arguments_"+n,same(binders,x.ordered_inputs)&&binders.length===x.explicit_inputs&&audit.includes(x.complete_audit_application));
+  must("audit_type_and_query_"+n,audit.includes(x.original_interface_record.complete_audit_header)&&audit.includes(x.qualified_axiom_query));
+ }
+ must("exact_unchanged_audit",o.audit===audit&&same(o.audit_pin,D.audit.pin));
+ must("six_original_error_sites",(diag.match(/error:/g)||[]).length===6&&(diag.match(/unused variable/g)||[]).length===5&&diag.includes(":171:6: error: omega could not prove the goal:"));
+ must("five_exact_unused_locations",[":35:17:",":43:17:",":51:17:",":59:19:",":69:21:"].every(x=>diag.includes(x)));
+ must("no_timeout_in_compile_diagnostic",!/deterministic timeout|maximum recursion|heartbeats exceeded/i.test(diag));
+
+ const c=o.conservation;
+ must("six_exact_source_edits",c.forward_operations.length===6);
+ let f=old;
+ for(const e of [...c.forward_operations].reverse()){must("old_span_"+e.id,f.slice(e.old_char_start,e.old_char_end)===e.before);f=f.slice(0,e.old_char_start)+e.after+f.slice(e.old_char_end);}
+ must("forward_source_exact",f===s);
+ let r=s;for(const e of c.inverse_operations){if(r.slice(e.start,e.end)!==e.before)throw Error("new span "+e.id);r=r.slice(0,e.start)+e.after+r.slice(e.end);}
+ must("full_inverse_exact",r===old&&U.git(r)===D.source.pin.blob);
+ let oldOutside="",newOutside="",oi=0,ni=0;
+ for(const e of c.forward_operations){oldOutside+=old.slice(oi,e.old_char_start);newOutside+=s.slice(ni,e.new_char_start);oi=e.old_char_end;ni=e.new_char_end;}
+ oldOutside+=old.slice(oi);newOutside+=s.slice(ni);
+ must("13289_outside_bytes_literal",oldOutside===newOutside&&oldOutside===c.complete_outside_source&&U.bytes(oldOutside)===13289&&U.sha256(oldOutside)===c.outside_identity.sha256);
+ must("exact_26_byte_growth",U.bytes(s)-U.bytes(old)===26);
+ const originals=o.complete_source_context.slice(0,3),foundation=originals.find(x=>x.module==="P196.Foundations.LychrelDigitSums");
+ const carryDefinition="def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10";
+ must("accepted_carry_definition_literal",foundation.complete_text.includes(carryDefinition));
+ must("head_and_zero_equalities_unchanged",s.includes("have first : e 0 = 1 ∧ carry e (LE - 1) = 1 := by")&&s.includes("have zeroCarry : carry e 0 = 0 := rfl"));
+ must("closed_nat_calculation_only",c.forward_operations[5].after==="      change (e 0 + carry e 0) / 10 = 0\n      simpa only [first.1, zeroCarry] using\n        (show (1 + 0 : Nat) / 10 = 0 from by decide)\n");
+ must("all_three_original_rows_literal",same(originals,basis.complete_source_context.filter(x=>!x.module.startsWith("P196.Direct196Nongrowth."))));
+ must("all_four_context_source_identities",o.complete_source_context.every(x=>U.git(x.complete_text)===x.pin.blob&&U.bytes(x.complete_text)===x.pin.bytes&&U.sha256(x.complete_text)===x.pin.sha256));
+ must("minimal_context4_4",o.literal_import_graph.nodes.length===4&&o.literal_import_graph.edges.length===4);
+ must("all_imports_resolved_and_earlier",o.literal_import_graph.edges.every(e=>{const n=o.literal_import_graph.nodes;return n.indexOf(e.to)>=0&&n.indexOf(e.to)<n.indexOf(e.from);}));
+ must("unchanged_nine_targets_audit_interface_records",same(c.complete_preserved_target_records,inv.targets)&&same(c.complete_preserved_thirteen_interface_records,inv.complete_public_interfaces));
+ must("eight_whole_records_literal",same(c.complete_preserved_other_eight_records,inv.complete_fresh_source_records.slice(1)));
+ must("eight_preserved_sources_audits_authenticated",c.complete_preserved_other_eight_records.every(x=>U.git(x.complete_source)===x.source.blob&&U.bytes(x.complete_source)===x.source.bytes&&U.sha256(x.complete_source)===x.source.sha256&&U.git(x.complete_audit)===x.audit.blob&&U.bytes(x.complete_audit)===x.audit.bytes&&U.sha256(x.complete_audit)===x.audit.sha256));
+ must("one_prospective_target_source_only",same(c.complete_prospective_target_records.slice(1),inv.targets.slice(1))&&same({...c.complete_prospective_target_records[0],source:D.source.pin},inv.targets[0])&&same(c.complete_prospective_target_records[0].source,o.source_pin));
+ must("unchanged_cohort9_13_197",inv.targets.length===9&&inv.complete_public_interfaces.length===13&&inv.complete_public_interfaces.reduce((n,x)=>n+x.explicit_inputs,0)===197);
+ must("original229_pool331_preserved",inv.scope.original_modules===229&&inv.scope.admitted_module_pool===331);
+ must("prior_peer_exact_baseline_only",peer.all_checks_pass===true&&D.basisPeer.raw.includes(D.source.pin.blob));
+ must("no_actual_selection",c.actual_selection_performed===false);
+ return {schema:"p196-c233-three-eleven-native-sites-author-checks-v1",author:"verification_route",check_count:C.length,all_checks_pass:C.every(x=>x.passed),checks:C,native:"NOT_RUN",independent_review:"PENDING"};
+}
+return {check};
+})()

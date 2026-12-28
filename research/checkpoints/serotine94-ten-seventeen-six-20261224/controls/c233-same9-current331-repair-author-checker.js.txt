@@ -1,0 +1,115 @@
+(function checkSame9MeasuredRepair(A,B,U) {
+"use strict";
+const checks=[];const cp=x=>JSON.parse(JSON.stringify(x)), eq=U.eq, j=x=>JSON.stringify(x,null,2)+"\n";
+function check(name,pass,details){checks.push({name,pass:!!pass,...(details===undefined?{}:{details})});if(!pass)throw Error("CHECK FAILED: "+name);}
+const D=A.documents;
+const I=JSON.parse(D.inventory.raw),R=JSON.parse(D.READY.raw),C=JSON.parse(D.controls.raw);
+const N=JSON.parse(B.inventory.raw),S=JSON.parse(B.READY.raw),CC=JSON.parse(B.control_conservation.raw),DC=JSON.parse(B.data_conservation.raw),O=JSON.parse(B.overlay.raw);
+const F=JSON.parse(D.repair.raw),P=JSON.parse(D.repair_peer.raw),Z=JSON.parse(D.zero_intake.raw),CL=JSON.parse(D.zero_closure.raw);
+for(const [name,d] of Object.entries(D))check("Input complete identity: "+name,U.git(d.raw)===d.pin.blob&&U.bytes(d.raw)===d.pin.bytes&&U.sha256(d.raw)===d.pin.sha256);
+for(const [name,d] of Object.entries(B))if(d&&d.pin&&typeof d.raw==="string")check("Output complete identity: "+name,U.git(d.raw)===d.pin.blob&&U.bytes(d.raw)===d.pin.bytes&&U.sha256(d.raw)===d.pin.sha256);
+check("Exact measured first module",I.targets[0].module==="P196.Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming");
+const desired=cp(I.targets);desired[0].source=cp(D.repair_source.pin);
+check("Only target0.source changes",eq(N.targets,desired)&&eq(O.complete_repaired_targets,desired));
+check("Whole original target list retained",eq(O.complete_historical_targets,I.targets));
+check("Eight other target records literal",eq(N.targets.slice(1),I.targets.slice(1)));
+check("Eight other complete source/audit records literal",eq(N.complete_fresh_source_records.slice(1),I.complete_fresh_source_records.slice(1)));
+check("All nine audit pins literal",eq(N.targets.map(x=>x.audit),I.targets.map(x=>x.audit)));
+check("All nine complete audit bodies literal",eq(N.complete_fresh_source_records.map(x=>x.complete_audit),I.complete_fresh_source_records.map(x=>x.complete_audit)));
+check("All thirteen complete interfaces literal",eq(N.complete_public_interfaces,I.complete_public_interfaces)&&N.complete_public_interfaces.length===13);
+check("All fresh direct imports and endpoint lists literal",eq(N.targets.map(x=>[x.imports,x.endpoints]),I.targets.map(x=>[x.imports,x.endpoints])));
+check("New source complete bytes from reviewed repair",N.complete_fresh_source_records[0].complete_source===F.complete_source&&F.complete_source===D.repair_source.raw);
+check("Unchanged first audit complete bytes",N.complete_fresh_source_records[0].complete_audit===F.complete_audit&&F.complete_audit===I.complete_fresh_source_records[0].complete_audit);
+const fc=F.complete_conservation;
+let forward=F.complete_baseline_source;
+for(const op of [...fc.forward_operations].sort((a,b)=>b.old_char_start-a.old_char_start)){check("Measured old span: "+op.id,forward.slice(op.old_char_start,op.old_char_end)===op.before);forward=forward.slice(0,op.old_char_start)+op.after+forward.slice(op.old_char_end);}
+let inverse=F.complete_source;
+for(const op of fc.inverse_operations){check("Measured new span: "+op.id,inverse.slice(op.start,op.end)===op.before);inverse=inverse.slice(0,op.start)+op.after+inverse.slice(op.end);}
+check("Complete six-span source forward and inverse",forward===F.complete_source&&inverse===F.complete_baseline_source&&fc.forward_operations.length===6);
+const oldPieces=[],newPieces=[];let oldCursor=0,newCursor=0;
+for(const op of fc.forward_operations){oldPieces.push(F.complete_baseline_source.slice(oldCursor,op.old_char_start));newPieces.push(F.complete_source.slice(newCursor,op.new_char_start));oldCursor=op.old_char_end;newCursor=op.new_char_end;}
+oldPieces.push(F.complete_baseline_source.slice(oldCursor));newPieces.push(F.complete_source.slice(newCursor));
+const outside=oldPieces.join("");
+check("Literal source outside13289 and +26 bytes",outside===newPieces.join("")&&U.bytes(outside)===13289&&U.sha256(outside)===fc.outside_identity.sha256&&U.bytes(F.complete_source)-U.bytes(F.complete_baseline_source)===26);
+check("Genuine root32+7 source authority",P.genuine_independent===true&&P.result.count===32&&P.result.all_pass===true&&P.source_assessment_count===7&&P.findings.length===0&&P.subject_corrections.length===0);
+check("Independent peer binds exact repair/source/audit/intake",eq(P.subject,D.repair.pin)&&eq(P.source,D.repair_source.pin)&&eq(P.audit,I.targets[0].audit)&&eq(P.native_intake,D.zero_intake.pin));
+check("Root zero-admission outcome and original custody",Z.new_module_admissions===0&&Z.new_endpoint_admissions===0&&Z.current_pool===331&&Z.all_checks_pass&&Z.checks.length===18&&Z.checks.every(x=>x.pass)&&CL.state==="CLOSED_1_PRESERVED"&&CL.acquisitions===1&&CL.future_original_endpoint_calls==="FORBIDDEN");
+check("Exact saved six-site diagnostic shared by intake and repair",Z.diagnostic_complete===F.failure.complete_ordinary_diagnostic&&eq(Z.diagnostic,F.failure.ordinary_diagnostic)&&Z.measured_sites.length===6);
+check("No other target attempted or promoted",Z.attempted===1&&eq(Z.failed_target,I.targets[0])&&eq(Z.unattempted,I.targets.slice(1).map(x=>x.module))&&O.new_admissions===0);
+const runtime=JSON.parse(B.repair_validator.raw.match(/expected = json\.loads\(r'''([\s\S]*?)'''\)/)[1]);
+check("Runtime pins exact immutable overlay",eq(runtime.overlay,B.overlay.pin)&&eq(runtime.runtime_inputs,O.runtime_inputs));
+check("Runtime READY binding exact",eq(runtime.READY_binding,S.same9_measured_source_repair));
+check("Current331 original overlay stays literal",eq(S.global_original_availability,D.original_overlay.pin)&&eq(runtime.current331_original_overlay,D.original_overlay.pin));
+check("Source authority join in inventory and READY",eq(S.selection_review.selected_source_reviews,N.source_authorities)&&eq(N.source_authorities,O.complete_repaired_source_authorities));
+check("Eight other source authorities literal",eq(N.source_authorities.slice(1),I.source_authorities.slice(1)));
+check("Historical first-source authority remains separately literal",eq(N.source_authorities[0].historical_authority,I.source_authorities[0].historical_authority));
+check("Runtime uses fixed replacement and exact target equality",B.repair_validator.raw.includes('repaired_targets[0]["source"] = pins["new_source"]')&&B.repair_validator.raw.includes('assert MANIFEST["targets"] == repaired_targets')&&B.repair_validator.raw.includes('assert overlay["complete_historical_targets"] == historical_targets'));
+check("Runtime exact ordinary file identities include Git, bytes and SHA256",B.repair_validator.raw.includes('match(raw, pin, label)')&&B.repair_validator.raw.includes('hashlib.sha1(b"blob "')&&B.repair_validator.raw.includes('path.is_file() and not path.is_symlink()'));
+check("Runtime has no network, subprocess, execution or object loader",!/(?:subprocess\.|tarfile\.|zipfile\.|urllib|requests\.|os\.system|eval\(|exec\(|read_member\(|original_bytes\()/.test(B.repair_validator.raw));
+check("Runtime does not write MANIFEST or DEPS",!/(?:^|\n)\s*(?:MANIFEST|DEPS)(?:\[[^\n]*?\])?\s*=(?!=)/.test(B.repair_validator.raw));
+check("Runtime does not credit repaired source acceptance",B.repair_validator.raw.includes('"new_native_acceptance_credit": 0')&&B.repair_validator.raw.includes('"original_endpoint_calls": 0')&&B.repair_validator.raw.includes('"opaque_body_reads": 0'));
+function replaceExact(s,op){const n=s.split(op.before).length-1;check("Unique controller span: "+op.label,n===1);return s.replace(op.before,op.after);}
+let runnerForward=D.runner.raw;for(const op of CC.runner_operations)runnerForward=replaceExact(runnerForward,op);
+let runnerInverse=B.runner.raw;for(const op of CC.runner_inverse_operations)runnerInverse=replaceExact(runnerInverse,op);
+check("Whole runner two-operation forward and inverse",runnerForward===B.runner.raw&&runnerInverse===D.runner.raw&&CC.runner_operations.length===2);
+const comparisonBefore='    assert MANIFEST["targets"] == historical["targets"]\n';
+const comparisonAfter='    assert MANIFEST["targets"] == same9_measured_source_repair_binding(historical["targets"])\n';
+check("Standalone current331 validator differs by exactly one call",D.current_validator.raw.replace(comparisonBefore,comparisonAfter)===B.current_validator.raw);
+check("Complete runner outside helper and target comparison literal",D.runner.raw.replace(comparisonBefore,"")===B.runner.raw.replace(B.repair_validator.raw,"").replace(comparisonAfter,""));
+const oldFunctionNames=[...D.runner.raw.matchAll(/^def ([A-Za-z_][A-Za-z0-9_]*)\(/gm)].map(x=>x[1]);
+const newFunctionNames=[...B.runner.raw.matchAll(/^def ([A-Za-z_][A-Za-z0-9_]*)\(/gm)].map(x=>x[1]);
+check("Only one new top-level validator function",oldFunctionNames.length===33&&newFunctionNames.length===34&&eq(newFunctionNames.filter(x=>x!=="same9_measured_source_repair_binding"),oldFunctionNames));
+check("All other32 and historical29 function records literal",CC.preserved_old_functions.length===32&&CC.preserved_old_functions.every(x=>x.literal)&&CC.historical_old29_function_names.length===29&&CC.all_historical29_functions_literal===true);
+const main='if __name__=="__main__":';
+check("Mandatory current331 validation before every dispatch retained",D.runner.raw.slice(D.runner.raw.indexOf(main))===B.runner.raw.slice(B.runner.raw.indexOf(main))&&B.runner.raw.slice(B.runner.raw.indexOf(main)).includes("next9_current331_original_binding()"));
+check("Historical330 view remains the same explicit two-counter projection",B.runner.raw.includes('NEXT9_HISTORICAL_POOL330_RESTORE_VIEW["original_current_accepted_total"] = 330')&&B.runner.raw.includes('NEXT9_HISTORICAL_POOL330_RESTORE_VIEW["available_R94_originals"]["current_accepted_total"] = 330')&&eq(S.historical_restore_view_interface,R.historical_restore_view_interface));
+check("Exact prior proof loop identity retained",CC.proof_loop.bytes===3310&&CC.proof_loop.sha256==="57eb567646f59dfd1fabed3f99ae82c394cfb71ffc4a162b9bd2e1d6e4724e10"&&CC.proof_loop.literal===true);
+check("Registry remains byte-literal",B.registry.raw===C.registry.complete_source&&eq(B.registry.pin,C.registry.pin));
+check("Workflow changes only first-source watch",B.workflow.raw.replace(D.repair_source.pin.path,I.targets[0].source.path)===C.workflow_template.complete_source);
+const oldW=C.workflow_template.complete_source.split("\n").filter(x=>x.includes("research/checkpoints/")&&/(?:sources|audits)\/.*\.lean\.txt/.test(x));
+const newW=B.workflow.raw.split("\n").filter(x=>x.includes("research/checkpoints/")&&/(?:sources|audits)\/.*\.lean\.txt/.test(x));
+check("Exact18 ordered watch records retained with one source replacement",oldW.length===18&&newW.length===18&&eq(oldW.map(x=>x.replace(I.targets[0].source.path,D.repair_source.pin.path)),newW));
+check("Single unchanged manifest marker",B.workflow.raw.split("__P196_NEXT9_MANIFEST_SHA256__").length===2);
+check("Workflow outside bytes fixed",U.sha256(B.workflow.raw.replace(D.repair_source.pin.path,""))===CC.outside_workflow.sha256&&U.bytes(B.workflow.raw.replace(D.repair_source.pin.path,""))===CC.outside_workflow.bytes);
+function apply(value,ops){
+ let out=cp(value);
+ for(const op of ops){
+  if(op.path===""){if(!eq(out,op.before))throw Error("JSON root before");out=cp(op.after);continue;}
+  const keys=op.path.slice(1).split("/").map(s=>s.replace(/~1/g,"/").replace(/~0/g,"~"));
+  const leaf=keys.pop();let parent=out;for(const key of keys)parent=parent[key];
+  if(op.op==="add"){if(leaf in parent)throw Error("JSON existing addition "+op.path);parent[leaf]=cp(op.after);}
+  else {if(!eq(parent[leaf],op.before))throw Error("JSON before "+op.path);if(op.op==="remove")delete parent[leaf];else parent[leaf]=cp(op.after);}
+ }
+ return out;
+}
+check("Complete inventory69-operation forward bytes",DC.inventory_operations.length===69&&j(apply(I,DC.inventory_operations))===B.inventory.raw);
+check("Complete inventory inverse bytes",j(apply(N,DC.inventory_inverse_operations))===D.inventory.raw);
+check("Complete READY57-operation forward bytes",DC.READY_operations.length===57&&j(apply(R,DC.READY_operations))===B.READY.raw);
+check("Complete READY inverse bytes",j(apply(S,DC.READY_inverse_operations))===D.READY.raw);
+check("Whole historical READY selection remains exact",eq(S.historical_executed_next9_selection_review,R.selection_review));
+check("Current selection is preparation-only and separately attributed",S.selection_review.current_external_DATA_review===null&&S.selection_review.independent_source_assembly===null&&S.selection_review.independent_control_delta===null&&S.final_controls_prepared===false&&S.native_launch_ready===false);
+check("READY current source and controls join exact",eq(S.source_inventory,B.inventory.pin)&&eq(S.current_source_control_fragments,B.controls.pin)&&eq(S.selected_current_control_pins.runner,B.runner.pin)&&eq(S.selected_current_control_pins.workflow_template,B.workflow.pin));
+check("READY new selection binds exact source peer and zero intake",eq(S.selection_review.first_source_independent_review,D.repair_peer.pin)&&eq(S.selection_review.zero_admission_intake,D.zero_intake.pin)&&eq(S.selection_review.previous_executed_READY,D.READY.pin));
+for(const k of DC.READY_preserved_keys)check("Complete READY field literal: "+k,eq(S[k],R[k]));
+check("Inventory scope remains exactly current331 next9",eq(N.scope,I.scope)&&N.scope.fresh_modules===9&&N.scope.endpoints===13&&N.scope.explicit_inputs===197);
+check("Original229 kinds and collections unchanged",S.modules.length===229&&S.archives.length===32&&S.raw_intakes.length===21&&S.reports.length===1&&eq(N.original_restoration,I.original_restoration));
+check("All35 original roots unchanged",S.requested_roots.length===35&&eq(S.requested_roots,R.requested_roots));
+check("Global108/42 overlay unmodified",eq(S.global_original_availability,D.original_overlay.pin)&&S.current_global_original_admission.global_available_rows===108&&S.current_global_original_admission.global_whole_contexts===42);
+check("Selected107/41 restore catalog unmodified",S.available_R94_originals.available_rows.length===107&&S.available_R94_originals.available_raw_intakes.length===41);
+check("Named pending100 unchanged",eq(N.pending_queues,I.pending_queues)&&eq(S.next9_pending_source_preservation,R.next9_pending_source_preservation)&&S.next9_pending_source_preservation.named_pending_union===100);
+check("Current resource caps are exact complete prior values",eq(S.resource_limits,R.resource_limits)&&S.resource_limits.maximum_address_space_bytes===8589934592&&S.resource_limits.stack_bytes===67108864&&S.resource_limits.per_stage_wall_seconds===1200&&S.resource_limits.affinity_cpus===1&&S.resource_limits.lean_threads===1);
+check("No accepted dependency rebuilds/replays",S.accepted_dependency_rebuilds===0&&S.accepted_dependency_replays===0&&S.resource_limits.accepted_dependency_source_rebuilds===0&&S.resource_limits.accepted_dependency_kernel_replays===0);
+for(const op of I.operative_READY_field_projection.operations){const k=op.path.slice(1);if(!["schema","preparation_status"].includes(k))check("Historical operative READY comparison remains valid: "+k,eq(S[k],op.after));}
+check("All original historical failure records preserved",Object.keys(R).filter(k=>k.startsWith("original_failed_")||k.startsWith("previous_executed_")).every(k=>eq(S[k],R[k])));
+check("Actual evidence parent retained without activation",S.selection_review.actual_parent_commit===Z.evidence_commit&&S.selection_review.actual_parent_tree===Z.evidence_tree&&N.current_evidence_parent.commit===Z.evidence_commit&&B.summary.native==="NOT_RUN");
+return {
+ schema:"P196_SAME9_CURRENT331_REPAIR_PREPARATION_AUTHOR_CHECKS_V1",
+ status:"PASS_AUTHOR_STATIC_CONSERVATION_ONLY",author:"boundary_physical",genuine_independent:false,
+ check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),checks,
+ scope:{modules:9,endpoints:13,full_explicit_inputs:197,pool:331,selected_originals:229,new_admissions:0},
+ selected_artifacts:Object.fromEntries(Object.entries(B).filter(([k,v])=>v&&v.pin).map(([k,v])=>[k,v.pin])),
+ independent_source_authority:D.repair_peer.pin,independent_DATA:null,actual_FINAL:null,
+ execution:{controller:false,Python_AST:false,Lean:false,native:false,original_endpoints:0,opaque_acquisitions:0,refs:0},
+ boundary:"All checks are authored static/source-conservation checks. The Python controller was not run; independent current DATA and actual FINAL remain required."
+};
+})

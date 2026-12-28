@@ -1,0 +1,52 @@
+(function reviewBoundary(args,U) {
+  const checks=[]; const ck=(name,pass,detail)=>{checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});if(!pass)throw Error(name);};
+  const identity=(x)=>x&&typeof x.raw==="string"&&U.bytes(x.raw)===x.pin.bytes&&U.sha256(x.raw)===x.pin.sha256&&U.git(x.raw)===(x.pin.blob??x.pin.blob_sha);
+  for(const [name,x] of Object.entries(args))ck("whole ordinary identity "+name,identity(x));
+  const c=JSON.parse(args.contract.raw),p=JSON.parse(args.basis.raw),s=args.source.raw,a=args.audit.raw;
+  const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+  ck("selected source and audit are the separately read whole bodies",s===c.source.raw&&a===c.audit.raw&&eq(args.source.pin,c.source.pin)&&eq(args.audit.pin,c.audit.pin));
+  ck("historical R0 identity",identity(c.historical_R0));
+  const op=c.import_correction;
+  const replaceOne=(raw,before,after)=>{if(raw.split(before).length!==2)throw Error("nonunique span");return raw.replace(before,after);};
+  ck("one explicit import forward",replaceOne(c.historical_R0.raw,op.before,op.after)===s);
+  ck("one explicit import inverse",replaceOne(s,op.after,op.before)===c.historical_R0.raw);
+  ck("all declarations and proof bodies literal outside the import",c.historical_R0.raw.slice(op.before.length)===s.slice(op.after.length));
+  const ctx=c.complete_source_context,imports=raw=>[...raw.matchAll(/^import ([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+  ck("exact four distinct context records",ctx.length===4&&new Set(ctx.map(x=>x.module)).size===4);
+  for(const r of ctx){ck("complete source identity "+r.module,identity({raw:r.complete_text,pin:r.pin}));ck("literal direct imports "+r.module,eq(imports(r.complete_text),r.direct_imports));}
+  ck("three accepted source records literal to authenticated basis",eq(c.accepted_three_basis_records,p.complete_source_context.slice(0,3))&&eq(ctx.slice(0,3),c.accepted_three_basis_records));
+  ck("three full original descriptors literal to prior custody packet",eq(c.original_descriptors,p.original_context.selected_three_complete_descriptors));
+  for(let i=0;i<3;i++){const r=ctx[i],d=c.original_descriptors[i],bind=c.original_custody.source_object_bindings[i];ck("original source-object metadata "+r.module,d.module===r.module&&bind.module===r.module&&d.source.bytes===r.pin.bytes&&d.source.sha256===r.pin.sha256&&!!d.object&&eq(bind.original_source,d.source)&&eq(bind.original_object,d.object));}
+  const edges=ctx.flatMap(r=>r.direct_imports.filter(d=>d!=="Std").map(to=>({from:r.module,to})));
+  ck("four literal project edges",edges.length===4&&eq(edges,c.edges));
+  const index=new Map(ctx.map((r,i)=>[r.module,i]));
+  ck("closed acyclic dependency-before-dependent order",edges.every(e=>index.has(e.to)&&index.get(e.to)<index.get(e.from)));
+  ck("same actual85 is application context only",c.same_actual_application.source_dependency===false&&!imports(s).some(x=>x.includes("ActualBOneTenNineIncoming")));
+  ck("exact public declaration list",eq([...s.matchAll(/^theorem (\w+)/gm)].map(m=>m[1]),["actual196_four_outer","five_four_eleven_ninth_predecessor_clock"]));
+  ck("exact strict source options",eq([...s.matchAll(/^set_option (.*)$/gm)].map(m=>m[1]),["autoImplicit false","Elab.async false"]));
+  ck("no proof holes resource changes or native tactics",!/(?:^|\s)(sorry|admit|axiom|native_decide)\b|set_option max|unsafe\s|#eval|#reduce/.test(s));
+  const norm=x=>x.replace(/\s+/g," ").trim();
+  const binderNames=type=>{const head=type.slice(0,type.lastIndexOf(" :"));let depth=0,start=-1,all=[];for(let i=0;i<head.length;i++){if(head[i]==="("){if(depth===0)start=i+1;depth++;}else if(head[i]===")"){depth--;if(depth===0){const block=head.slice(start,i),at=block.indexOf(":");if(at>=0)all.push(...block.slice(0,at).trim().split(/\s+/));}}}return all;};
+  ck("full3 and full6 public interfaces",eq(c.interfaces.map(x=>x.explicit_inputs.length),[3,6]));
+  for(const q of c.interfaces){
+    const begin=s.indexOf("theorem "+q.name+"\n"),end=s.indexOf(" := by",begin),type=s.slice(begin+("theorem "+q.name).length,end).trim();
+    ck("whole source type "+q.name,norm(type)===norm(q.complete_type)&&eq(binderNames(type),q.explicit_inputs));
+    const auditType=a.slice(a.indexOf("example ",a.indexOf("#check "+q.qualified))+8,a.indexOf(" :=",a.indexOf("example ",a.indexOf("#check "+q.qualified)))).trim();
+    ck("complete audit type "+q.name,norm(auditType)===norm(q.complete_type));
+    ck("ordered application and qualified queries "+q.name,a.includes("\n  "+q.application+"\n")&&a.includes("#check "+q.qualified)&&a.includes("#print axioms "+q.qualified)&&q.application===q.name+" "+q.explicit_inputs.join(" "));
+  }
+  const supplier=ctx.slice(0,3).map(r=>r.complete_text).join("\n");
+  ck("all thirteen exact API blocks present in complete suppliers",Object.keys(c.complete_public_API_blocks).length===13&&Object.values(c.complete_public_API_blocks).every(x=>supplier.includes(x)));
+  ck("reuse exact accepted first_steps projection",c.complete_public_API_blocks.first_steps==="theorem first_steps :\n    orbit 196 1 = 887 ∧ orbit 196 2 = 1675 ∧ orbit 196 3 = 7436 := by\n  decide"&&s.includes("rw [Lychrel196.first_steps.2.2]"));
+  const digits=[6,3,4,7],value=digits.reduce((v,d,i)=>v+d*10**i,0),cols=digits.map((d,i)=>d+digits[3-i]),carry=[0];
+  for(const x of cols)carry.push(Math.floor((x+carry.at(-1))/10));
+  const outputs=cols.map((x,i)=>(x+carry[i])%10),nextOuter=outputs[0]+carry[4];
+  ck("closed canonical encoding of already accepted time-three value",value===7436&&digits.every(d=>d<=9)&&digits[3]>0&&s.includes("if i = 0 then 6 else if i = 1 then 3 else if i = 2 then 4 else 7"));
+  ck("closed source columns carries and outer",eq(cols,[13,7,7,13])&&eq(carry,[0,1,0,0,1])&&nextOuter===4);
+  ck("supplied target physical map and positive index fit",s.includes("physical_step_of_orbit 196 3 thirdDigits d 4 L\n    third_canonical hcan")&&s.includes("physical.2 0 hcan.1")&&s.includes("exact atZero.trans fixedOuter"));
+  ck("same canonical clock rewrite",s.includes("have ninthClock : t - 9 = 4 := by omega")&&s.includes("simpa only [ninthClock] using hcan")&&s.includes("actual196_four_outer d L atFour"));
+  ck("prefix outer and derived clock contradiction",s.includes("have head := prefixData.2.1\n    omega")&&c.interfaces[1].explicit_inputs.includes("lateClock")&&!c.interfaces[1].complete_type.includes("(later : 14"));
+  ck("no additional canonical choice or older edge",!s.includes("canonical_exists")&&!s.includes("Classical.choose")&&!s.includes("(predecessor")&&c.scope.accepted_dependency_nodes===3);
+  ck("no current selection native or admission claim",c.scope.current_selection_changed===false&&c.review.native==="NOT_RUN"&&c.review.accepted_proofs_rerun===false&&c.review.original_endpoint_acquisition===false);
+  return {checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),findings:[],closed_coefficient_check:{digits,value,cols,carry,outputs,nextOuter,scope:"Closed arithmetic for an accepted fixed numeral; no orbit iteration, source elaboration or native credit."},source_corrections:[],native:"NOT_RUN"};
+})

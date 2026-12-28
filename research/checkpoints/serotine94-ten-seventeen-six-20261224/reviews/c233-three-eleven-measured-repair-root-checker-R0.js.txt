@@ -1,0 +1,38 @@
+function review(R,M,I,U,parse) {
+ const checks=[]; const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function check(name,pass){checks.push({name,pass:!!pass});if(!pass)throw Error(name);}
+ function identity(text,p){return U.git(text)===p.blob&&U.bytes(text)===p.bytes&&U.sha256(text)===p.sha256;}
+ const C=R.complete_conservation, old=R.complete_baseline_source, src=R.complete_source;
+ check("Baseline is the exact executed first source",eq(R.baseline_source,M.targets[0].source)&&identity(old,R.baseline_source));
+ check("Selected source complete identity",identity(src,R.source));
+ check("Original full audit identity and selected equality",eq(R.audit,M.targets[0].audit)&&identity(R.complete_audit,R.audit));
+ check("Native diagnostic is the root-acquired ordinary diagnostic",eq(R.failure.ordinary_diagnostic,I.diagnostic)&&R.failure.complete_ordinary_diagnostic===I.diagnostic_complete);
+ check("Failure identities and no acceptance",R.failure.run_id===I.run&&R.failure.job_id===I.job&&R.failure.attempt===I.attempt&&I.new_module_admissions===0);
+ check("Exactly six measured edits",C.forward_operations.length===6&&C.inverse_operations.length===6);
+ const expectedNames=["nongrowing_second","nongrowing_third","nongrowing_fourth","growing_second","growing_third"];
+ check("Only five measured private parameter alpha-renames",C.forward_operations.slice(0,5).every((o,k)=>o.id===expectedNames[k]&&o.before==="hX"&&o.after==="_hX"&&o.kind==="private_binder_alpha_rename"));
+ const proof="      change (e 0 + carry e 0) / 10 = 0\n      simpa only [first.1, zeroCarry] using\n        (show (1 + 0 : Nat) / 10 = 0 from by decide)\n";
+ check("Exact definitional lowOne replacement",C.forward_operations[5].id==="nongrowing_lowOne"&&C.forward_operations[5].after===proof);
+ let forward=old, inverse=src;
+ for(const o of [...C.forward_operations].reverse()){check("Forward span "+o.id,old.slice(o.old_char_start,o.old_char_end)===o.before);forward=forward.slice(0,o.old_char_start)+o.after+forward.slice(o.old_char_end);}
+ for(const o of C.inverse_operations){check("Inverse span "+o.id,inverse.slice(o.start,o.end)===o.before);inverse=inverse.slice(0,o.start)+o.after+inverse.slice(o.end);}
+ check("Complete forward and inverse",forward===src&&inverse===old);
+ let oldOutside=old,newOutside=src;
+ for(const o of [...C.forward_operations].reverse())oldOutside=oldOutside.slice(0,o.old_char_start)+oldOutside.slice(o.old_char_end);
+ for(const o of C.inverse_operations)newOutside=newOutside.slice(0,o.start)+newOutside.slice(o.end);
+ check("All 13289 outside bytes literal",oldOutside===newOutside&&identity(oldOutside,C.outside_identity)&&U.bytes(oldOutside)===13289);
+ check("Exact 26-byte increase",U.bytes(src)-U.bytes(old)===26);
+ const oldEndpoints=parse(R.module,old,R.complete_audit),newEndpoints=parse(R.module,src,R.complete_audit);
+ check("Full public headers and audit applications literal",eq(oldEndpoints,newEndpoints));
+ check("Full8/12/5 unchanged",eq(newEndpoints.map(e=>e.explicit_inputs),[8,12,5]));
+ check("Whole original nine target records agree with actual manifest",eq(C.complete_preserved_target_records,M.targets));
+ check("Other eight target records and identities literal",eq(C.complete_prospective_target_records.slice(1),M.targets.slice(1))&&eq(C.complete_preserved_other_eight_records,M.targets.slice(1)));
+ const reverted=JSON.parse(JSON.stringify(C.complete_prospective_target_records));reverted[0].source=M.targets[0].source;
+ check("Prospective nine-record inverse is exactly first.source",eq(reverted,M.targets)&&eq(C.complete_prospective_target_records[0].source,R.source));
+ check("Minimal complete 4-source 4-edge closure",R.complete_source_context.length===4&&R.literal_import_graph.edges.length===4&&R.complete_source_context.every(x=>identity(x.complete_text,x.pin)));
+ check("Exact accepted carry recursion used definitionally",R.exact_carry_dependency.complete_definition==="def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10");
+ const cleaned=src.replace(/\/\-[\s\S]*?\-\//g,"").replace(/--[^\n]*/g,"");
+ check("No forbidden proof escape or option relaxation",!/(?:\bsorry\b|\badmit\b|\baxiom\b|\bnative_decide\b|linter\.unusedVariables|warningAsError\s+false)/.test(cleaned));
+ check("No unsupported native claim",R.native.repair_compile==="NOT_RUN"&&R.native.repair_replay==="NOT_RUN"&&R.native.new_acceptance===false);
+ return {checks,count:checks.length,all_pass:checks.every(c=>c.pass),interfaces:newEndpoints};
+}

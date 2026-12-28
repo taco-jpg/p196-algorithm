@@ -1,0 +1,25 @@
+function buildNineNineTwelveThirteen(I,U){
+ const exact=(s,p)=>U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256&&U.git(s)===p.blob;
+ if(!exact(I.donor.raw,I.donor.pin))throw Error("Donor identity");
+ const helper_checks=[],helpers=[];
+ for(const h of I.literal_helpers){
+  if(h.source.blob!==I.donor.pin.blob)throw Error("Donor join");
+  const block=I.donor.raw.slice(h.source_code_unit_start,h.source_code_unit_start+h.complete.length);
+  if(block!==h.complete||U.bytes(I.donor.raw.slice(0,h.source_code_unit_start))!==h.source_byte_start||U.bytes(block)!==h.bytes||U.sha256(block)!==h.sha256)throw Error("Helper span "+h.name);
+  helpers.push(block);helper_checks.push({name:h.name,source:h.source,source_code_unit_start:h.source_code_unit_start,source_byte_start:h.source_byte_start,bytes:h.bytes,sha256:h.sha256,pass:true});
+ }
+ const parts=[{name:"prelude",complete:I.prelude},{name:"six_literal_private_helpers",complete:helpers.join("")},{name:"two_new_third_scalars",complete:I.scalars},{name:"full9_complete_proof",complete:I.proof}];
+ let offset=0;for(const p of parts){p.source_byte_start=offset;p.bytes=U.bytes(p.complete);p.sha256=U.sha256(p.complete);offset+=p.bytes;}
+ const source=parts.map(p=>p.complete).join(""),audit=I.audit;
+ if(!exact(source,I.source_pin)||!exact(audit,I.audit_pin))throw Error("Selected output identity");
+ const files=[{path:I.source_pin.path,pin:I.source_pin,complete_text:source},{path:I.audit_pin.path,pin:I.audit_pin,complete_text:audit}];
+ const operations=files.map(f=>({op:"add_file",path:f.path,before:null,after:f}));
+ const current=new Map();for(const op of operations){if(current.has(op.path))throw Error("Duplicate add");current.set(op.path,op.after);}
+ if(U.canonical([...current.values()])!==U.canonical(files))throw Error("Forward");
+ const inverse=[...operations].reverse().map(op=>({op:"remove_file",path:op.path,before:op.after,after:null}));
+ for(const op of inverse){if(U.canonical(current.get(op.path))!==U.canonical(op.before))throw Error("Inverse match");current.delete(op.path);}
+ if(current.size!==0)throw Error("Inverse");
+ let tail=source;for(const p of parts){if(!tail.startsWith(p.complete))throw Error("Part removal");tail=tail.slice(p.complete.length);}
+ if(tail!=="")throw Error("Part inverse");
+ return {source,audit,source_pin:I.source_pin,audit_pin:I.audit_pin,source_parts:parts,literal_helper_checks:helper_checks,additive_operations:operations,inverse_operations:inverse,forward_exact:true,inverse_exact:true,source_part_inverse_exact:true,old_source_modifications:0,native:"NOT_RUN"};
+}

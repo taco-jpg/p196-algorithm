@@ -1,0 +1,31 @@
+(function(){
+"use strict";
+function build(a,U){
+ const identity=(s,path)=>({...path?{path}:{},blob:U.git(s),bytes:U.bytes(s),sha256:U.sha256(s)});
+ const d=a.donor.raw,p=a.donor.pin;
+ if(U.git(d)!==p.blob||U.bytes(d)!==p.bytes||U.sha256(d)!==p.sha256)throw Error("donor identity");
+ const helperNames=["input_width_four","nonzero_bit","growing_outer"],helpers=[];
+ for(const n of helperNames){
+  const m=new RegExp("^private theorem "+n+"\\b","m").exec(d);if(!m)throw Error(n);
+  const tail=d.slice(m.index),z=/\n(?=(?:private theorem|theorem|def)\b)/.exec(tail),text=tail.slice(0,z?z.index+1:tail.length);
+  helpers.push({name:n,text,donor_char_start:m.index,donor_char_end:m.index+text.length,identity:identity(text)});
+ }
+ const pieces=[{kind:"new_prefix_and_definitions",text:a.new_prefix},...helpers.map(x=>({kind:"literal_private_helper",name:x.name,text:x.text})),{kind:"new_scalar_proofs",text:a.new_scalars},{kind:"new_public_proof",text:a.new_main}];
+ let source="";for(const q of pieces){q.char_start=source.length;q.byte_start=U.bytes(source);source+=q.text;q.char_end=source.length;q.byte_end=U.bytes(source);}
+ const audit=a.audit,sourcePin=identity(source,a.paths.source),auditPin=identity(audit,a.paths.audit);
+ const extracted=pieces.map(q=>source.slice(q.char_start,q.char_end));
+ if(extracted.some((s,i)=>s!==pieces[i].text))throw Error("piece inverse");
+ for(const h of helpers){const q=pieces.find(x=>x.name===h.name);h.selected_char_start=q.char_start;h.selected_char_end=q.char_end;h.donor_byte_start=U.bytes(d.slice(0,h.donor_char_start));h.donor_byte_end=U.bytes(d.slice(0,h.donor_char_end));h.selected_byte_start=q.byte_start;h.selected_byte_end=q.byte_end;}
+ const gaps=[];let cursor=0;for(const h of helpers){gaps.push(d.slice(cursor,h.donor_char_start));cursor=h.donor_char_end;}gaps.push(d.slice(cursor));
+ let donorInverse=gaps[0];helpers.forEach((h,i)=>{donorInverse+=h.text+gaps[i+1];});
+ if(donorInverse!==d)throw Error("whole unchanged donor");
+ const originals=JSON.parse(JSON.stringify(a.original_rows));
+ for(const r of originals)if(U.git(r.complete_text)!==r.pin.blob||U.bytes(r.complete_text)!==r.pin.bytes||U.sha256(r.complete_text)!==r.pin.sha256)throw Error("original source");
+ const module="P196.Direct196Nongrowth.TwoSevenEightIncoming",imports=(source.match(/^import .+$/gm)||[]).map(x=>x.slice(7));
+ const context=[...originals,{module,status:"NEW_SOURCE_ONLY_NOT_RUN",pin:sourcePin,complete_text:source,audit:auditPin,direct_imports:imports}];
+ const graph={nodes:context.map(x=>x.module),edges:context.flatMap(x=>x.direct_imports.filter(m=>m.startsWith("P196.")).map(m=>({from:x.module,to:m})))};
+ const conservation={schema:"p196-c234-two-seven-eight-incoming-literal-helper-conservation-v1",path:a.paths.conservation,new_module:true,selected_source:sourcePin,selected_audit:auditPin,donor_source:p,complete_unchanged_donor:d,source_construction_pieces:pieces,helper_reuse:helpers,complete_donor_gaps:gaps,complete_selected_source:source,complete_selected_audit:audit,whole_donor_reconstructed_exactly:true,all_piece_extractions_exact:true,claims:"New source construction and three literal helper copies only; no prior module or operative context is rewritten.",independent_review:"PENDING",native:"NOT_RUN"};
+ return{source,source_pin:sourcePin,audit,audit_pin:auditPin,conservation,complete_source_context:context,literal_import_graph:graph};
+}
+return{build};
+})()

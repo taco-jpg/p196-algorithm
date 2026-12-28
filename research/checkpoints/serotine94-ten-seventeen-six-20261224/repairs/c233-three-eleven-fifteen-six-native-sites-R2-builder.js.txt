@@ -1,0 +1,59 @@
+(function(){
+"use strict";
+function build(a,U){
+ const clone=x=>JSON.parse(JSON.stringify(x)),identity=(s,path)=>({...(path?{path}:{}),blob:U.git(s),bytes:U.bytes(s),sha256:U.sha256(s)});
+ const assert=(b,m)=>{if(!b)throw Error(m);};
+ for(const [name,d] of Object.entries(a.documents))assert(U.git(d.raw)===d.pin.blob&&U.bytes(d.raw)===d.pin.bytes&&U.sha256(d.raw)===d.pin.sha256,"input identity "+name);
+ const D=a.documents,old=D.source.raw,audit=D.audit.raw,ops=clone(a.operations);
+ assert(D.source.pin.blob==="0faa2c0062ea3629950652f68ad6715718769930","measured baseline");
+ assert(D.audit.pin.blob==="9d07d697776e6ab9e9765675d06e65d007a38196","unchanged full8/12/5 audit");
+ assert(ops.length===6,"six edits");
+ let source="",outside="",cursor=0;
+ for(const op of ops){
+  assert(op.old_char_start>=cursor&&old.slice(op.old_char_start,op.old_char_end)===op.before,"old span "+op.id);
+  const same=old.slice(cursor,op.old_char_start);source+=same;outside+=same;
+  op.old_byte_start=U.bytes(old.slice(0,op.old_char_start));op.old_byte_end=op.old_byte_start+U.bytes(op.before);
+  op.new_char_start=source.length;op.new_byte_start=U.bytes(source);source+=op.after;
+  op.new_char_end=source.length;op.new_byte_end=U.bytes(source);cursor=op.old_char_end;
+ }
+ source+=old.slice(cursor);outside+=old.slice(cursor);
+ let reverse=source,newOutside="",at=0;
+ for(const op of [...ops].reverse()){
+  assert(reverse.slice(op.new_char_start,op.new_char_end)===op.after,"new span "+op.id);
+  reverse=reverse.slice(0,op.new_char_start)+op.before+reverse.slice(op.new_char_end);
+ }
+ for(const op of ops){newOutside+=source.slice(at,op.new_char_start);at=op.new_char_end;}
+ newOutside+=source.slice(at);
+ assert(reverse===old&&newOutside===outside,"complete inverse and outside");
+ const sourcePin=identity(source,a.paths.source),inv=JSON.parse(D.inventory.raw),basis=JSON.parse(D.basisContract.raw);
+ const module=inv.targets[0].module;
+ assert(inv.complete_fresh_source_records[0].complete_source===old&&inv.complete_fresh_source_records[0].complete_audit===audit,"current cohort binding");
+ const targets=clone(inv.targets);targets[0].source=sourcePin;
+ const conservation={
+  schema:"p196-c233-three-eleven-native-sites-repair-conservation-v1",path:a.paths.conservation,author:"verification_route",
+  baseline_source:D.source.pin,selected_source:sourcePin,unchanged_audit:D.audit.pin,
+  offsets:"UTF-8 byte offsets and JavaScript UTF-16 character offsets are separately explicit.",
+  complete_old_source:old,complete_selected_source:source,complete_unchanged_audit:audit,
+  forward_operations:ops,inverse_operations:[...ops].reverse().map(x=>({id:x.id,start:x.new_char_start,end:x.new_char_end,before:x.after,after:x.before})),
+  complete_outside_source:outside,outside_identity:identity(outside),forward_exact:true,inverse_exact:true,
+  public_interfaces:clone(inv.complete_public_interfaces.filter(x=>x.module===module)),
+  basis_inventory:D.inventory.pin,
+  prospective_target_delta:[{op:"replace",path:"/targets/0/source",before:D.source.pin,after:sourcePin}],
+  complete_preserved_target_records:clone(inv.targets),complete_prospective_target_records:targets,
+  complete_preserved_other_eight_records:clone(inv.complete_fresh_source_records.slice(1)),
+  complete_preserved_thirteen_interface_records:clone(inv.complete_public_interfaces),
+  actual_selection_performed:false,
+  boundary:"No selected inventory, READY, controller, runtime cap, admission, reference, or native execution is changed."
+ };
+ const originals=basis.complete_source_context.filter(r=>!r.module.startsWith("P196.Direct196Nongrowth."));
+ assert(originals.length===3,"three original source dependencies");
+ const entry=clone(basis.complete_source_context.find(x=>x.module===module));
+ assert(entry.complete_text===old,"baseline context source");
+ entry.pin=sourcePin;entry.complete_text=source;entry.status="REPAIRED_SOURCE_ONLY_NATIVE_PENDING";
+ const context=[...clone(originals),entry];
+ return {source,source_pin:sourcePin,audit,audit_pin:D.audit.pin,conservation,complete_source_context:context,
+ literal_import_graph:{nodes:context.map(x=>x.module),edges:context.flatMap(r=>r.direct_imports.filter(m=>m.startsWith("P196.")).map(m=>({from:r.module,to:m})))},
+ public_interfaces:conservation.public_interfaces};
+}
+return {build};
+})()

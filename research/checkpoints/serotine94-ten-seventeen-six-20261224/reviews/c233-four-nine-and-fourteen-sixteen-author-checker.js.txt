@@ -1,0 +1,53 @@
+(function checkFourSixteen(C,U){
+"use strict";
+const checks=[],ck=(name,pass,evidence)=>checks.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})});
+const valid=(s,p)=>typeof s==="string"&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256&&U.git(s)===(p.blob??p.blob_sha);
+const same=(a,b)=>(a.blob??a.blob_sha)===(b.blob??b.blob_sha)&&a.bytes===b.bytes&&a.sha256===b.sha256;
+const norm=s=>s.replace(/\s+/g," ").trim(),imports=s=>[...s.matchAll(/^\s*import ([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+const S=C.complete_source,A=C.complete_audit,ctx=C.complete_source_context,by=new Map(ctx.map(r=>[r.module,r]));
+function binders(h){let out=[];for(let i=0;i<h.length;i++){if(h[i]!=="(")continue;let d=1,j=i+1;while(j<h.length&&d){if(h[j]==="(")d++;if(h[j]===")")d--;j++;}if(d)throw Error("binder balance");const b=h.slice(i+1,j-1),c=b.indexOf(":");if(c>0)out.push(...b.slice(0,c).trim().split(/\s+/));i=j-1;}return out;}
+ck("source and audit complete identities",valid(S,C.source)&&valid(A,C.audit));
+ck("constructor recipe conservation and argument complete identities",valid(C.construction.complete_builder,C.construction.builder)&&valid(U.canonical(C.construction.complete_recipe),C.construction.recipe)&&valid(U.canonical(C.conservation.complete),C.conservation.pin)&&valid(C.paper_argument.complete,C.paper_argument.pin));
+ck("four complete source records",ctx.length===4&&by.size===4&&ctx.every(r=>valid(r.complete_text,r.pin)));
+ck("all direct import lists match full source",ctx.every(r=>U.eq(imports(r.complete_text),r.direct_imports)));
+const edges=ctx.flatMap(r=>r.direct_imports.filter(x=>x.startsWith("P196.")).map(x=>[r.module,x]));
+ck("closed4node4edge graph and common Std basis",edges.length===4&&U.eq(edges,C.literal_import_graph)&&edges.every(e=>by.has(e[0])&&by.has(e[1]))&&U.eq(ctx[0].direct_imports,["Std"]));
+ck("new source is exact fourth record with two direct imports",ctx[3].module===C.module&&same(ctx[3].pin,C.source)&&ctx[3].complete_text===S&&imports(S).length===2);
+ck("ten complete called headers match pinned source",C.complete_called_public_interfaces.length===10&&C.complete_called_public_interfaces.every(x=>by.has(x.module)&&same(by.get(x.module).pin,x.pin)&&by.get(x.module).complete_text.includes(x.complete_header)));
+ck("six imported definitions exact at recorded positions",C.exact_definitions.length===6&&C.exact_definitions.every(x=>by.get(x.module).complete_text.slice(x.source_code_unit_start,x.source_code_unit_start+x.complete_text.length)===x.complete_text));
+const I=C.construction.complete_recipe.complete_input,B=eval("("+C.construction.complete_builder+")")(I,U);
+ck("whole constructor source and audit reproduction",B.source===S&&B.audit===A&&same(B.source_pin,C.source)&&same(B.audit_pin,C.audit));
+ck("two additive file operations and inverse exact",B.forward_exact&&B.inverse_exact&&B.additive_operations.length===2&&B.inverse_operations.length===2&&U.eq(B.additive_operations,C.conservation.complete.additive_operations)&&U.eq(B.inverse_operations,C.conservation.complete.inverse_operations));
+ck("four complete source partitions and inverse",B.source_parts.length===4&&B.source_parts.map(p=>p.complete).join("")===S&&B.source_part_inverse_exact&&B.source_parts.every(p=>U.bytes(p.complete)===p.bytes&&U.sha256(p.complete)===p.sha256));
+ck("five literal copied helpers total1019 UTF8bytes",B.literal_helper_checks.length===5&&B.literal_helper_checks.every(h=>h.pass)&&B.literal_helper_checks.reduce((n,h)=>n+h.bytes,0)===1019);
+ck("donor is source provenance only and current immutable alias used",!C.conservation.complete.donor_imported&&B.old_source_modifications===0&&I.donor.pin.path.endsWith("/inputs/c233-abdf5e-literal-helper-donor.lean.txt")&&I.literal_helpers.every(h=>h.source.path===I.donor.pin.path));
+const D=[...S.matchAll(/^(private theorem|theorem|def) ([A-Za-z0-9_]+)/gm)].map(x=>[x[1],x[2]]);
+ck("three definitions eight private lemmas two public endpoints",D.filter(x=>x[0]==="def").length===3&&D.filter(x=>x[0]==="private theorem").length===8&&D.filter(x=>x[0]==="theorem").length===2&&new Set(D.map(x=>x[1])).size===13);
+ck("two full7 interfaces and fourteen inputs",C.public_interfaces.length===2&&C.public_interfaces.every(x=>x.explicit_inputs===7&&binders(x.complete_source_header).join(",")==="p,target,L,N,ha,edge,prefixData")&&C.scope.total_explicit_inputs===14);
+const ex=[...A.matchAll(/^example[\s\S]*?:=/gm)].map(x=>x[0].slice(0,-2).trimEnd());
+ck("full audit types match both complete source headers",ex.length===2&&C.public_interfaces.every((x,i)=>norm(ex[i])===norm(x.complete_source_header.replace("theorem "+x.short_name,"example"))&&S.includes(x.complete_source_header)));
+ck("qualified applications checks and axiom queries match",C.public_interfaces.every(x=>A.includes(x.name+" p target L N ha edge prefixData")&&A.includes("#check "+x.name)&&A.includes("#print axioms "+x.name)));
+ck("exact prefix callers without added target port or clock premise",C.public_interfaces[0].complete_source_header.includes("Prefix target N 4 9 16")&&C.public_interfaces[1].complete_source_header.includes("Prefix target N 4 14 16")&&C.public_interfaces.every(x=>!/\bCanonical\b|\borbit\b|\bfourth\b|\bB\b/.test(x.complete_source_header)));
+ck("whole caller equal widths and mode retained in both returns",(S.match(/exact ⟨ha, edge, prefixData, targetFitFive, sourceFitFive, sameWidth, noOverflow,/g)??[]).length===2);
+ck("two exact source rows and all six carry ports",S.includes("FourSixteenSourceRow p L 4 18 1 1")&&S.includes("FourSixteenSourceRow p L 7 8 0 0")&&S.includes("carry p 1 = 0 ∧ carry p 2 = 0 ∧ carry p 3 = lowThree ∧")&&S.includes("carry p (L - 1) = 0 ∧ carry p (L - 2) = highTwo ∧")&&S.includes("carry p (L - 3) = 0"));
+ck("both width5 results derive from exact target admissibility",(S.match(/:= physical_step_admissible p target L N ha edge/g)??[]).length===2&&(S.match(/:= prefix_width_ge_five target N 4 /g)??[]).length===2);
+ck("sourcefit4 and reflected aliases explicit in both proofs",(S.match(/input_width_four L N \(carry p L\) edge\.1 targetFitFive/g)??[]).length===2&&(S.match(/have firstIndex : L - 1 - 1 = L - 2 := by omega/g)??[]).length===2&&(S.match(/have secondIndex : L - 1 - 2 = L - 3 := by omega/g)??[]).length===2);
+ck("growing head uses pinned accepted local and outer APIs",S.includes("have f0 := local_facts p L 0 ha ha.1")&&S.includes("simpa only [Nat.sub_zero, growth] using f0.high_eq.symm")&&S.includes("exact growing_outer 4 (p 0) (carry p 1) (carry p (L - 1))"));
+ck("second9 scalar keeps exact two quotient laws and both alternatives",S.includes("(low : K = (X + 1) / 10) (high : H = (X + J) / 10)")&&S.includes("(X = 5 ∧ K = 0 ∧ H = 0) ∨ (X = 14 ∧ K = 1 ∧ H = 1)"));
+ck("same-map growing third explicitly splits all reflected bit cases",S.includes("physical_growth_shifted p target L N 1 edge ha growth")&&S.includes("Nat.mod_lt (p 2 + carry p 2)")&&(S.match(/Nat.reduceAdd, Nat.reduceMod\] at thirdEmission/g)??[]).length===4);
+const grows=[];for(const X of [5,14])for(const J of [0,1]){const H=Math.floor((X+J)/10),K=Math.floor((X+1)/10);grows.push({X,J,H,K,second:X+4+H-10*K,third_upper:9+(X+J)%10});}
+ck("supplied four growing bit cases exclude third16",grows.every(r=>r.second===9&&r.third_upper<16)&&U.eq(grows.map(r=>r.third_upper),[14,15,13,14]),grows);
+ck("second14 uses literal previous growing residue bound",S.includes("growing_four_second_false (p 1)")&&S.includes("physical_growth_shifted p target L N 0 edge ha growth")&&I.literal_helpers.some(x=>x.name==="growing_four_second_false"));
+ck("four accepted even-inverse calls have indices0,0,1,2",(S.match(/:= even_no_overflow_inverse /g)??[]).length===4&&S.includes("even_no_overflow_inverse p L 1 7 ha i1 noOverflow")&&S.includes("even_no_overflow_inverse p L 2 8 ha i2 noOverflow"));
+ck("odd second inverse applies exact a4 and reflected quotient0",S.includes("small_odd_inverse 4 (p 1) (carry p (L - 2))")&&S.includes("highTwoBound highLaw1.symm secondEmission"));
+ck("nongrowing third scalar isolates exact quotient and linear equation",S.includes("(out : 16 + 10 * (K + 1) = 2 * X + H)")&&S.includes("X = 18 ∧ K = 1 ∧ H = 0")&&S.includes("third_sixteen_inverse (p 2) (carry p (L - 3)) (carry p 3)"));
+const rows=C.correlated_rows.map(r=>{const li=[0,...r.low.slice(0,2)],ho=[r.mode,...r.reflected.slice(0,2)];return {...r,laws:r.source.map((x,i)=>({lo:Math.floor((x+li[i])/10),hi:Math.floor((x+r.reflected[i])/10),emitted:(x+li[i])%10+(x+r.reflected[i])%10,correct:Math.floor((x+li[i])/10)===r.low[i]&&Math.floor((x+r.reflected[i])/10)===ho[i]&&(x+li[i])%10+(x+r.reflected[i])%10===r.target[i]}))};});
+ck("both supplied nongrowing rows satisfy every local quotient and emission",rows.length===2&&rows.every(r=>r.laws.every(x=>x.correct)),rows);
+ck("three original rows and exact source-object bindings remain literal",C.original_context.records.length===3&&C.original_context.source_object_bindings.length===3&&C.original_context.selected_new_original_rows===0&&U.eq(C.original_context,C.conservation.complete.original_context));
+ck("prior target bits preserved as future composition obligation",C.paper_argument.complete.includes("target high3=B")&&C.paper_argument.complete.includes("target high3=1-B"));
+ck("strict options unchanged and no proof escape or resource override",U.eq(S.match(/^set_option [^\n]+/gm),["set_option autoImplicit false","set_option Elab.async false"])&&!/\bsorry\b|\badmit\b|\bunsafe\b|native_decide|set_option max|set_option linter/.test(S));
+ck("metadata alias successor is exact and old source binding preserved",C.provenance_alias_correction.complete.operation_count===14&&C.provenance_alias_correction.complete.source_audit_unchanged&&C.provenance_alias_correction.complete.old_source_path_modified===false&&valid(U.canonical(C.provenance_alias_correction.complete),C.provenance_alias_correction.selected));
+ck("bounded98-source reuse scope with native and independent gates pending",C.deduplication.source_count===98&&C.deduplication.complete_source_scan.hits.length===0&&C.deduplication.fourteen_case_scan.length===0&&C.independent_review===null&&C.native.status==="NOT_RUN");
+ck("no original endpoint opaque payload ref controller or acceptance action",C.actions.original_endpoints===0&&C.actions.opaque_payloads===0&&C.actions.refs_changed===0&&C.actions.controllers_changed===0&&C.actions.new_acceptance===0);
+return {status:"AUTHOR_CHECKS_ONLY",check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),checks,findings:checks.filter(x=>!x.pass).map(x=>x.name),native:"NOT_RUN"};
+})

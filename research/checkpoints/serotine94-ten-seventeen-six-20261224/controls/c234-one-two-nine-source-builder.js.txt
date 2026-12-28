@@ -1,0 +1,49 @@
+(function buildOneTwoNine(I,U){
+"use strict";
+const checks=[],ck=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name);};
+const samePin=(a,b)=>(a.blob??a.blob_sha)===(b.blob??b.blob_sha)&&a.bytes===b.bytes&&a.sha256===b.sha256;
+const exact=(r)=>U.bytes(r.raw)===r.pin.bytes&&U.sha256(r.raw)===r.pin.sha256&&U.git(r.raw)===(r.pin.blob??r.pin.blob_sha);
+const pin=(path,raw)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+ck("all four complete ordinary construction inputs authenticate",["basis","basisPeer","donor","aliasResolution"].every(k=>exact(I[k])));
+const B=JSON.parse(I.basis.raw),R=JSON.parse(I.basisPeer.raw),D=JSON.parse(I.aliasResolution.raw),P=I.plan;
+ck("genuine root33 binds the exact basis construction document",R.result.all_pass===true&&samePin(R.subject,I.basis.pin));
+ck("exact immutable donor alias is selected without old-path replacement",samePin(D.new_exact_alias,I.donor.pin)&&D.new_exact_alias.path===I.donor.pin.path&&D.complete_historical_text===I.donor.raw&&D.prior_path_modified===false);
+const at=I.donor.raw.indexOf("private theorem growing_outer"),next=I.donor.raw.indexOf("\nprivate theorem ",at+1);
+ck("one exact growing_outer donor span exists",at>=0&&next>at&&I.donor.raw.split("private theorem growing_outer").length===2);
+const helper=I.donor.raw.slice(at,next+1),partTexts=[P.prelude,helper,P.scalars,P.header,P.proof],source=partTexts.join(""),audit=P.audit;
+ck("literal209-byte helper donor reused",U.bytes(helper)===209&&helper.includes("(_hx : x ≤ 18)"));
+const sp=pin(P.source_path,source),ap=pin(P.audit_path,audit);
+const originalModules=["P196.Foundations.LychrelDigitSums","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Prefix10171.Branch1279.PhysicalTransport"];
+const old=B.complete_source_context.filter(r=>originalModules.includes(r.module));
+ck("exact three requested original records and original order",old.length===3&&U.eq(old.map(r=>r.module),originalModules));
+const imports=s=>[...s.matchAll(/^\s*import ([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ck("all three complete original source identities and imports match",old.every(r=>U.bytes(r.complete_text)===r.pin.bytes&&U.sha256(r.complete_text)===r.pin.sha256&&U.git(r.complete_text)===(r.pin.blob??r.pin.blob_sha)&&U.eq(imports(r.complete_text),r.direct_imports)));
+const context=[...old,{module:P.module,status:"SOURCE_ONLY_AUTHOR_VALIDATED_INDEPENDENT_PENDING",pin:sp,complete_text:source,audit:ap,direct_imports:imports(source)}];
+const graph=context.flatMap(r=>r.direct_imports.filter(n=>n.startsWith("P196.")).map(n=>[r.module,n]));
+ck("minimal exact four-node four-edge project closure",context.length===4&&new Set(context.map(r=>r.module)).size===4&&graph.length===4&&graph.every(e=>context.some(r=>r.module===e[1])));
+ck("new direct imports are only PrefixObstruction and PhysicalTransport",U.eq(imports(source),originalModules.slice(1)));
+ck("the helper donor is provenance only, not a direct import",!imports(source).includes("P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineNineElevenIncoming"));
+let off=0;const parts=partTexts.map((text,i)=>{const x={label:["prelude_and_definitions","literal_growing_outer","two_plain_nat_scalars","public_header","proof_and_namespace_end"][i],code_unit_start:off,code_unit_end:off+text.length,byte_start:U.bytes(source.slice(0,off)),bytes:U.bytes(text),sha256:U.sha256(text),text};off+=text.length;return x;});
+ck("all five source parts reconstruct complete selected bytes",parts.map(x=>x.text).join("")===source&&off===source.length);
+let restored=source;for(const p of [...parts].reverse()){ck("inverse source part "+p.label,restored.slice(p.code_unit_start,p.code_unit_end)===p.text);restored=restored.slice(0,p.code_unit_start)+restored.slice(p.code_unit_end);}
+ck("complete five-part inverse returns the empty additive source basis",restored==="");
+const files={[P.source_path]:source,[P.audit_path]:audit},ops=[{op:"add",path:P.source_path,after:source},{op:"add",path:P.audit_path,after:audit}];
+let forward={};for(const o of ops){if(o.path in forward)throw Error("Existing file collision");forward[o.path]=o.after;}
+let inverse=JSON.parse(JSON.stringify(forward));for(const o of [...ops].reverse()){if(inverse[o.path]!==o.after)throw Error("Additive inverse mismatch");delete inverse[o.path];}
+ck("whole two-file additive forward and inverse exact",U.eq(forward,files)&&Object.keys(inverse).length===0);
+ck("source and audit strict options are unchanged policy",source.match(/^set_option .+$/gm).join("|")==="set_option autoImplicit false|set_option Elab.async false"&&audit.match(/^set_option .+$/gm).join("|")==="set_option autoImplicit false|set_option Elab.async false");
+ck("no proof escape, runtime override or native tactic",!/\bsorry\b|\badmit\b|^axiom |\bunsafe\b|native_decide|set_option max/m.test(source));
+ck("old entire original context retained without new selection",B.original_context.records.length===3&&B.original_context.selected_new_original_rows===0);
+const conservation={
+ schema:"p196-one-two-nine-additive-source-conservation-v1",basis:I.basis.pin,original_source_records:old.map(r=>({module:r.module,pin:r.pin})),
+ selected_source:sp,selected_audit:ap,source_parts:parts,source_part_count:5,complete_forward_exact:true,complete_inverse_exact:true,
+ literal_helper_copies:[{name:"growing_outer",donor:I.donor.pin,donor_code_unit_start:at,donor_code_unit_end:next+1,selected_code_unit_start:P.prelude.length,selected_code_unit_end:P.prelude.length+helper.length,bytes:U.bytes(helper),sha256:U.sha256(helper),complete_text:helper}],
+ additive_file_operations:ops,before_files:{},after_files:files,existing_source_mutations:0,existing_audit_mutations:0,
+ provenance_alias_resolution:I.aliasResolution.pin,old_path_binding_preserved:D.existing_path_binding,
+ qualification:"Only the two new ordinary text files are constructed. Exact original source records and source/object custody remain unchanged. The literal helper donor is not imported or relabeled."
+};
+const conRaw=U.canonical(conservation);
+return {source:{pin:sp,raw:source},audit:{pin:ap,raw:audit},conservation:{pin:pin(P.conservation_path,conRaw),raw:conRaw},
+ complete_source_context:context,literal_import_graph:graph,original_context:B.original_context,
+ helper:conservation.literal_helper_copies[0],checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass)};
+})

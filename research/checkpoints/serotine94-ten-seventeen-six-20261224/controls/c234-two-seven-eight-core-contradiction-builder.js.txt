@@ -1,0 +1,34 @@
+(function applyTwoSevenCoreContradiction(I,U){
+"use strict";
+const B=JSON.parse(I.basis.raw),checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};
+const exact=(raw,p)=>U.bytes(raw)===p.bytes&&U.git(raw)===(p.blob??p.blob_sha)&&U.sha256(raw)===p.sha256;
+ck("complete immutable basis authenticates",exact(I.basis.raw,I.basis.pin));
+ck("complete baseline source and audit authenticate",exact(B.complete_source,B.source)&&exact(B.complete_audit,B.audit));
+const before="      by_contra notFive\n",after="      apply Decidable.byContradiction\n      intro notFive\n";
+ck("exact one measured tactic-availability site",B.complete_source.split(before).length===2);
+const at=B.complete_source.indexOf(before),source=B.complete_source.slice(0,at)+after+B.complete_source.slice(at+before.length);
+const sp={path:I.source_path,blob:U.git(source),bytes:U.bytes(source),sha256:U.sha256(source)};
+ck("forward source equals exact single replacement",source===B.complete_source.replace(before,after));
+ck("exact full-byte inverse",source.slice(0,at)+before+source.slice(at+after.length)===B.complete_source);
+ck("new core contradiction used exactly once",source.split(after).length===2&&!/\bby_contra\b/.test(source));
+const outside=B.complete_source.slice(0,at)+B.complete_source.slice(at+before.length);
+ck("all outside bytes literal",outside===source.slice(0,at)+source.slice(at+after.length));
+const context=JSON.parse(JSON.stringify(B.complete_source_context));
+ck("four-row baseline context and one selected row",context.length===4&&context.filter(r=>r.module===B.module).length===1);
+const row=context.find(r=>r.module===B.module),beforeRow=JSON.parse(JSON.stringify(row));row.pin=sp;row.complete_text=source;
+ck("three original source rows literal",U.eq(context.filter(r=>r.module!==B.module),B.complete_source_context.filter(r=>r.module!==B.module)));
+ck("selected audit and imports literal",U.eq(row.audit,B.audit)&&U.eq(row.direct_imports,beforeRow.direct_imports));
+const restored=JSON.parse(JSON.stringify(context));restored[restored.findIndex(r=>r.module===B.module)]=beforeRow;
+ck("whole context inverse exact",U.eq(restored,B.complete_source_context));
+const declarations=s=>[...s.matchAll(/^(private theorem|theorem|def) ([^\s(]+)/gm)].map(m=>({kind:m[1],name:m[2],start:m.index}));
+const oldD=declarations(B.complete_source),newD=declarations(source);
+ck("declaration kinds and names literal",U.eq(oldD.map(x=>[x.kind,x.name]),newD.map(x=>[x.kind,x.name])));
+const ends=(s,a,j)=>s.slice(a[j].start,j+1<a.length?a[j+1].start:s.length);
+ck("every private theorem and data predicate literal",oldD.every((d,j)=>d.kind==="theorem"||ends(B.complete_source,oldD,j)===ends(source,newD,j)));
+const headers=(s,a)=>a.filter(d=>d.kind==="theorem").map(d=>s.slice(d.start,s.indexOf(" := by",d.start)));
+ck("complete public headers literal",U.eq(headers(B.complete_source,oldD),headers(source,newD)));
+ck("strict options literal",U.eq(B.complete_source.match(/^set_option .*$/gm),source.match(/^set_option .*$/gm)));
+ck("no new proof escape or execution tactic",!/\bsorry\b|\badmit\b|^axiom |\bunsafe\b|native_decide|set_option max/m.test(source));
+const conservation={schema:"p196-two-seven-eight-core-contradiction-one-span-v1",basis_contract:I.basis.pin,baseline_source:B.source,selected_source:sp,unchanged_audit:B.audit,operation:{code_unit_start:at,baseline_byte_start:U.bytes(B.complete_source.slice(0,at)),before,after},complete_baseline_source:B.complete_source,complete_selected_source:source,complete_audit:B.complete_audit,outside:{bytes:U.bytes(outside),sha256:U.sha256(outside),literal:true},whole_source_forward_exact:true,whole_source_inverse_exact:true,context_operations:[{path:"/"+B.complete_source_context.findIndex(r=>r.module===B.module)+"/pin",before:B.source,after:sp},{path:"/"+B.complete_source_context.findIndex(r=>r.module===B.module)+"/complete_text",before:B.complete_source,after:source}],whole_context_inverse_exact:true,qualification:"Explicit post-construction tactic spelling repair only. The historical builder and recipe still reproduce the unchanged baseline; this separate patch produces the selected successor. Public inputs, both modes, all scalar statements/proofs and original source records remain literal."};
+return{source:{pin:sp,raw:source},audit:{pin:B.audit,raw:B.complete_audit},complete_source_context:context,literal_import_graph:B.literal_import_graph,conservation,checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass)};
+})
