@@ -1,0 +1,61 @@
+function compareActualEarlierNineStrip437(J,U){
+ const rows=[];
+ const add=(id,label,f)=>{try{const ok=!!f();rows.push({id,label,status:ok?"PASS":"FAIL"});}catch(e){rows.push({id,label,status:"ERROR",error:String(e)});}};
+ const norm=s=>s.replace(/\s+/g,"");
+ const rec=w=>U.rawIdentity(U.utf8Encode(w.body,33554432));
+ const same=(a,b)=>a.bytes===b.bytes&&a.computed_git_blob===b.computed_git_blob&&a.sha256===b.sha256;
+ const auth=w=>same(rec(w),w.record);
+ const I=JSON.parse(J.author_input.body),C=JSON.parse(I.pool[I.roles.construction].body);
+ const get=k=>I.pool[I.roles[k]],S=get("source").body,A=get("audit").body;
+ const P=Function(J.parser.body+";return parseDH16Declaration;")();
+ const AP=Function(J.audit_parser.body+";return parseZeroSixteenAudits437;")();
+ const name="global_not_nine_three_nongrowing_zero_ten_earlier_nine_strip";
+ const parent="global_not_nine_three_nongrowing_zero_ten_earlier_fringe";
+ const D=P(S,name),PD=P(get("parent_source").body,parent),ads=AP(A),pads=AP(get("parent_audit").body);
+ const inv=JSON.parse(get("inverse").body),F=JSON.parse(get("first").body);
+ function unwrap(s){s=s.trim();while(s[0]==="("){let d=0,end=-1;for(let i=0;i<s.length;i++){if(s[i]==="(")d++;if(s[i]===")"&&--d===0){end=i;break;}}if(end!==s.length-1)break;s=s.slice(1,-1).trim();}return s;}
+ function splitAnd(s){s=unwrap(s);let d=0;for(let i=0;i<s.length;i++){if("([{".includes(s[i]))d++;else if(")]}".includes(s[i]))d--;else if(s[i]==="∧"&&d===0)return[s.slice(0,i).trim(),s.slice(i+1).trim()];}throw Error("No checked top-level conjunction");}
+ const oldSplit=splitAnd(PD.result),newSplit=splitAnd(D.result);
+ function selected(s){const marker="∃ (a : Nat→Nat) (N : Nat),",at=s.indexOf(marker);if(at<0||s.indexOf(marker,at+1)>=0)throw Error("Selected existential boundary");return{inlets:s.slice(0,at),result:s.slice(at)};}
+ const oldSel=selected(oldSplit[1]),newSel=selected(newSplit[1]);
+ const names=(D.proof.match(/obtain ⟨([\s\S]*?)⟩ :=\s*hParent\.2/)||[])[1]?.split(",").map(x=>x.trim());
+ const returned=(D.proof.match(/refine ⟨(a,N,[\s\S]*?)⟩/)||[])[1]?.split(",").map(x=>x.trim());
+ const expectedArgs=["t","ell","W","d","e","g","hCommon","hK3"];
+ const expected17=expectedArgs.concat(["p","L","hHistory","hEleven","hcU","hcT","hcR","hZero","hGTen"]);
+ const manual=JSON.parse(J.manual.body),checks=JSON.parse(J.author_checks.body);
+ add("01","Frozen review input wrappers authenticate",()=>[J.author_input,J.author_index,J.author_review,J.author_checks,J.parser,J.audit_parser,J.manual,J.late_parent_peer_index,J.late_parent_peer_review].every(auth));
+ add("02","All18 direct author-pool bodies authenticate",()=>Object.keys(I.pool).length===18&&Object.entries(I.pool).every(([sha,w])=>auth(w)&&w.record.computed_git_blob===sha));
+ add("03","Selected exact source/audit pins",()=>get("source").record.computed_git_blob==="782cb15b87382638a7498fafdcc66e7e39d5c408"&&get("audit").record.computed_git_blob==="37509bd56b4d954af56411fa1d809bf57cf66641");
+ add("04","FirstComplete retains both whole selected bodies",()=>F.source_body===S&&F.audit_body===A&&same(F.source,get("source").record)&&same(F.audit,get("audit").record));
+ add("05","Construction retains both whole selected bodies",()=>C.source_body===S&&C.audit_body===A&&C.native_calls===0);
+ add("06","Complete2/2/2/3 creation inverse",()=>inv.pairs===2&&inv.positions===2&&inv.stages.length===2&&Object.keys(inv.bodies).length===3&&Object.values(inv.bodies).every(auth));
+ add("07","Both creation spans reproduce exact source/audit",()=>inv.stages.every(s=>{const b=inv.bodies[s.before].body,a=inv.bodies[s.after].body;return s.span.start===0&&s.span.from===""&&b===""&&s.span.to===a&&s.after===I.roles[s.pair];}));
+ add("08","Exact import and declaration namespace",()=>S.startsWith("import P196.Direct196Nongrowth.K3NotNineThreeNongrowingZeroTenEarlierFringe\nimport P196.Direct196Nongrowth.NongrowingOutputNineInverse\n")&&S.includes("namespace Direct196Nongrowth.K3NotNineThreeNongrowingZeroTenEarlierNineStrip\n"));
+ add("09","Literal original8 header and names",()=>D.header===PD.header&&JSON.stringify(D.args)===JSON.stringify(expectedArgs));
+ add("10","Whole prior public result retained as first conjunct",()=>norm(unwrap(newSplit[0]))===norm(PD.result));
+ add("11","Same nine returned history inlets",()=>norm(newSel.inlets)===norm(oldSel.inlets)&&JSON.stringify(ads[1].args)===JSON.stringify(expected17));
+ add("12","Complete old selected existential retained as prefix",()=>newSel.result.startsWith(oldSel.result));
+ add("13","All95 SAME retained names",()=>names?.length===95&&JSON.stringify(names)===JSON.stringify(C.retained_names));
+ add("14","Same95 returned witnesses plus exactly two new fields",()=>returned?.length===97&&JSON.stringify(returned.slice(0,95))===JSON.stringify(names)&&returned[95]==="hStrip"&&returned[96]==="?_");
+ add("15","Exact selected construction result and both additions",()=>newSel.result===C.selected_result&&oldSel.result===C.selected_parent&&newSel.result===C.selected_parent+"\n      ∧ "+C.strip+"\n      ∧ "+C.center);
+ add("16","Full8 imported audit header and entire result",()=>ads.length===2&&JSON.stringify(ads[0].args)===JSON.stringify(expectedArgs)&&norm(ads[0].header)===norm(D.header)&&norm(ads[0].result)===norm(D.result));
+ add("17","Full17 audit header and entire existential result",()=>norm(ads[1].header)===norm(pads[1].header)&&norm(ads[1].result)===norm(newSel.result));
+ add("18","Both complete audit applications",()=>norm(ads[0].proof)===norm("by exact "+name+" t ell W d e g hCommon hK3")&&norm(ads[1].proof)===norm("by exact ("+name+" t ell W d e g hCommon hK3).2 p L hHistory hEleven hcU hcT hcR hZero hGTen"));
+ add("19","Imported audit exact endpoint query",()=>A.includes("#print axioms Direct196Nongrowth.K3NotNineThreeNongrowingZeroTenEarlierNineStrip."+name));
+ add("20","Single parent call with exact original8 operands",()=>D.proof.split("Direct196Nongrowth.K3NotNineThreeNongrowingZeroTenEarlierFringe."+parent).length===2&&norm(D.proof).includes(norm(parent+" t ell W d e g hCommon hK3")));
+ add("21","Strip constructed before conditional midpoint inputs",()=>D.proof.indexOf("have hStrip")<D.proof.indexOf("intro hSeven hMinimal")&&D.proof.includes("have hjN : j<N := Nat.lt_trans (Nat.lt_succ_self j) hNextN"));
+ add("22","Exact ordinary width transports",()=>D.proof.includes("have hkN : k<N := Nat.lt_trans hkj hjN")&&D.proof.includes("have hkK : k<K := by simpa only [hKN] using hkN"));
+ add("23","Column3 versus later prefix split",()=>D.proof.includes("rcases Nat.eq_or_lt_of_le hk3 with h3 | h4")&&D.proof.includes("rw [←h3]")&&D.proof.includes("exact hAThree")&&D.proof.includes("(hPrefix k (Nat.succ_le_of_lt h4) hkj).2.2.2.2"));
+ add("24","Exact same-row output join and full7 inverse call",()=>D.proof.includes("(hBToA k hkN).trans hANine")&&norm(D.proof).includes(norm("nongrowing_output_nine_inverse (columnSum b K) K k hB hkK hZeroB hOut"))&&D.proof.split("NongrowingOutputNineInverse.nongrowing_output_nine_inverse").length===2);
+ add("25","Two-Nat index helper literal statement",()=>norm(P(S,"earlier_center_indices").type)===norm("(K j : Nat) (hWidth : K=2*j+2) (hj : 4≤j) : j-1+1=j ∧ 3≤j-1 ∧ j-1<j ∧ K-j=j+2"));
+ add("26","Three-Nat eight phase literal statement",()=>norm(P(S,"earlier_eight_phase").result)===norm("l=1 ∧ ((x=9 ∧ b=0) ∨ (x=14 ∧ b=1))")&&norm(P(S,"earlier_eight_phase").header).includes(norm("(h : l+0=1 ∧ ((x=4 ∧ 1=0 ∧ b=0) ∨ (x=9 ∧ 1=l ∧ b=0) ∨ (x=14 ∧ 1=1 ∧ b=1)))")));
+ add("27","Three-Nat eighteen phase literal statement",()=>norm(P(S,"earlier_eighteen_phase").result)===norm("l=0 ∧ ((x=4 ∧ b=0) ∨ (x=9 ∧ b=1))")&&norm(P(S,"earlier_eighteen_phase").header).includes(norm("(h : l+1=1 ∧ ((x=4 ∧ 0=0 ∧ b=0) ∨ (x=9 ∧ 0=l ∧ b=1) ∨ (x=14 ∧ 0=1 ∧ b=1)))")));
+ add("28","Exactly three private helpers; public solver-free",()=>[...S.matchAll(/^private theorem /gm)].length===3&&["earlier_center_indices","earlier_eight_phase","earlier_eighteen_phase"].every(n=>norm(P(S,n).proof)==="byomega")&&!/\b(omega|native_decide|sorry|admit)\b/.test(D.proof));
+ add("29","Exact predecessor and reflected-centre substitutions",()=>D.proof.includes("hStrip (j-1) hPrev3 hPrevJ")&&D.proof.split("rw [hBackIndex]").length===3&&D.proof.split("simpa only [hPrevSucc,hLow,hBack] using hPrevInverse").length===3);
+ add("30","Two centre branches retained exactly",()=>D.proof.includes("exact Or.inl ⟨hCenter,hPhase.1,hPhase.2⟩")&&D.proof.includes("exact Or.inr ⟨hCenter,hPhase.1,hPhase.2⟩")&&C.center.includes("(columnSum b K) j=8")&&C.center.includes("(columnSum b K) j=18"));
+ add("31","Held Nat API evidence without execution",()=>get("lean_nat_basic").body.includes("theorem lt_succ_self (n : Nat)")&&get("lean_nat_basic").body.includes("theorem succ_le_of_lt")&&get("lean_nat_basic").body.includes("match Nat.eq_or_lt_of_le h with"));
+ add("32","Late parent peer binds exact45c898/a905957",()=>{const r=JSON.parse(J.late_parent_peer_review.body);return same(r.selected.source,get("parent_source").record)&&same(r.selected.audit,get("parent_audit").record);});
+ add("33","Author first24 retained, not replayed",()=>checks.total===24&&checks.passed===24&&checks.failed===0&&I.dependency_status.parent.includes("active at input freeze"));
+ add("34","Independent manual coverage and source-only boundary",()=>manual.topics.length===13&&manual.helper_assessments.length===3&&manual.native_calls===0&&manual.model_calls===0&&J.native_calls===0&&J.ancestor_replays===0);
+ return {schema:"p196-independent437-actual-earlier-nine-strip-checks-v1",status:rows.every(x=>x.status==="PASS")?"PASS_SOURCE_API_ONLY_UNCOMPILED":"QUALIFIED_SOURCE_OBSERVATIONS",invocations:1,total:rows.length,passed:rows.filter(x=>x.status==="PASS").length,failed:rows.filter(x=>x.status!=="PASS").length,rows,native_calls:0,model_calls:0,author_or_ancestor_replays:0};
+}
