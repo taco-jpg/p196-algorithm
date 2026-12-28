@@ -1,0 +1,80 @@
+from pathlib import Path
+import base64,gzip,hashlib,json,re,shutil,zlib
+root=Path(__file__).resolve().parent
+attempt=root/'attempt_01';packet=root/'checked_packet'
+assert not packet.exists();packet.mkdir()
+def rawpin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+def pin(p):
+ p=Path(p);n=p.stat().st_size;a=hashlib.sha256();b=hashlib.sha1(b'blob '+str(n).encode()+b'\0');seen=0
+ with p.open('rb') as f:
+  for block in iter(lambda:f.read(1048576),b''):seen+=len(block);a.update(block);b.update(block)
+ assert seen==n
+ return {'bytes':n,'sha256':a.hexdigest(),'git_blob_sha1':b.hexdigest(),'mode':'100644'}
+def write(name,x):
+ p=packet/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(x,indent=2)+'\n')
+def copy(src,name):
+ p=packet/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,p);assert pin(src)==pin(p)
+report=json.loads((attempt/'LEAN_VERIFICATION.json').read_text());overlay=json.loads((root/'EXACT_OBJECT_OVERLAY.json').read_text())
+assert report['status']=='PASS_COMPILE_OFFICIAL_REPLAY_EXPANDED_LITERAL_AUDIT'
+for name in ['NormalSixteenUpperFourSuccessor.lean','NormalSixteenUpperFourSuccessorAudit.lean']:copy(root/'source'/name,name)
+for name in ['LEAN_VERIFICATION.json','NATIVE_SLOT_AUTHORITY.json','WRAPPER_DELTA.json','PRIOR_CORRECTION_WRAPPER.py.txt','verify_three_stages.py','compile.log','compile.resource.json','official_replay.log','official_replay.resource.json','imported_audit.log','imported_audit.resource.json']:copy(attempt/name,name)
+for name in ['EXACT_OBJECT_OVERLAY.json','OLD_49_INPUT_BINDINGS.json','PREPARE_OVERLAY.py','PREPARATION_STATUS.json','PREPARATION_GUARD_HISTORY.json']:copy(root/name,name)
+old=Path('/workspace/scratch/cap-normal-sixteen-upper-four-successor-repair-0001')
+copy(old/'EXACT_PROOF_REPAIR.json','history/EXACT_PROOF_REPAIR.json')
+copy(old/'GIT_CORRECTION_FAILURE_PUBLICATION_COMPLETE.json','history/LAST_FAILURE_PUBLICATION.json')
+history=[]
+for i,p in enumerate([Path('/workspace/scratch/cap-normal-sixteen-upper-four-successor-0001'),Path('/workspace/scratch/cap-normal-sixteen-upper-four-successor-diagnostic-0001'),Path('/workspace/scratch/cap-normal-sixteen-upper-four-successor-file-marker-0001'),old],1):
+ name=f'history/attempt-{i:02d}/LEAN_VERIFICATION.json';copy(p/'LEAN_VERIFICATION.json',name)
+ copy(p/'compile.log',f'history/attempt-{i:02d}/compile.log')
+ x=json.loads((p/'LEAN_VERIFICATION.json').read_text());history.append({'index':i,'local':str(p),'report':{'path':name,**pin(p/'LEAN_VERIFICATION.json')},'status':x['status'],'stages':len(x['stages']),'combined_seconds':sum(y['seconds'] for y in x['stages']),'returncode':x['stages'][0]['returncode'],'timed_out':x['stages'][0]['timed_out'],'new_object':None})
+obj=root/'objects/NormalSixteenUpperFourSuccessor.olean';gzpath=root/'DERIVED_OBJECT.gz'
+with obj.open('rb') as inp,gzpath.open('xb') as out:
+ with gzip.GzipFile(fileobj=out,mode='wb',mtime=0,filename='') as enc:shutil.copyfileobj(inp,enc,1048576)
+def crc(p):
+ n=0
+ with Path(p).open('rb') as f:
+  for b in iter(lambda:f.read(1048576),b''):n=zlib.crc32(b,n)
+ return f'{n:08x}'
+parts=[]
+with gzpath.open('rb') as f:
+ offset=0
+ while True:
+  b=f.read(300000)
+  if not b:break
+  name=f'object_segments/part-{len(parts):04d}.txt';e=base64.b64encode(b)+b'\n';p=packet/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(e)
+  parts.append({'index':len(parts),'offset':offset,'path':name,'encoded':rawpin(e),'decoded':rawpin(b)});offset+=len(b)
+write('OBJECT_ENCODING.json',{'schema':1,'encoding':'ordered-gzip-base64-parts','object':pin(obj),'raw_crc32':crc(obj),'gzip':pin(gzpath),'gzip_crc32':crc(gzpath),'parts':parts,'parts_count':len(parts),'complete_gzip_members':1})
+s=(packet/'NormalSixteenUpperFourSuccessor.lean').read_text();start=s.index('theorem same_u26_nine_one_nine_upper_four_successor');end=s.index(':= by',start);header=s[start:end]
+audit=(packet/'NormalSixteenUpperFourSuccessorAudit.lean').read_text();a=audit.index('theorem literal_same_u26_nine_one_nine_upper_four_successor');b=audit.index(' :=\n',a);literal=audit[a:b]
+write('PUBLIC_INTERFACES.json',{'schema':1,'module':'P196.Research.NormalSixteenUpperFourSuccessor','endpoint':'same_u26_nine_one_nine_upper_four_successor','actual_arguments':51,'original49_prefix_retained':True,'additional_original_history_arguments':['U28=1','U29=9'],'complete_source_header':header,'complete_expanded_audit_header':literal,'source_header':rawpin(header.encode()),'audit_header':rawpin(literal.encode()),'whole_parent_conclusion_retained':True,'source_changes_since_last_failure':0,'audit_changes_since_last_failure':0,'source_instrumented':False,'full_original17_consumer_compiled_here':False})
+write('CURRENT_RESULT.json',{'schema':1,'status':report['status'],'source':report['source'],'audit':report['audit'],'object':report['object'],'limits':report['limits'],'selected_cpu':3,'stages':[{'stage':r['stage'],'returncode':r['returncode'],'timed_out':r['timed_out'],'combined_seconds':r['seconds'],'wait_seconds':r['wait_seconds'],'child_cpu_delta':r['child_cpu_delta'],'object':r['object'],'log':r['log_binding'],'resource':r['resource_receipt']} for r in report['stages']],'standard_axioms':report['axioms'],'project_inputs':49,'separate_foundation':1,'old_search_roots':53,'new_search_roots':2,'whole_standard_runtime_equivalence_established':False,'accepted_parent_stage_reruns':0,'prior_attempts':history,'prior_combined_seconds':205.426634469,'current_combined_seconds':sum(x['seconds'] for x in report['stages']),'all_combined_seconds':205.426634469+sum(x['seconds'] for x in report['stages']),'earlier_timeout_cause':'UNESTABLISHED','overlay_performance_effect':'UNESTABLISHED','provider_calls':0,'native_scope':'One authorized corrected raw-source compile, same-object official replay and unchanged full expanded literal audit.','P196':'UNDECIDED'})
+(packet/'README.md').write_text('Checked row39 continuation\n\nThe exact uninstrumented four-Or correction and unchanged expanded actual51 audit passed the three saved native stages on the prepared exact50-object overlay. All prior failures and cost remain historical evidence. No timeout cause or independent performance effect is established. No full original17 consumer or historical5145-runtime equivalence is claimed here. The source retains all nine correlated row39 alternatives and the conditional lowC/next-frame qualification.\n')
+checks=[]
+def need(ok,label):
+ checks.append({'label':label,'pass':bool(ok)});assert ok,label
+need(report['native_processes_started']==3,'exact three current stages')
+need(report['prior_native_processes']==4,'four historical native processes')
+need(report['prior_combined_seconds']==205.426634469,'prior cost exact')
+need(report['source']['sha256']=='ab68c4c64b5ec201e8a2d65c9bfd74e280b868fa3c7f29a202174ca0cc05d322','exact corrected source')
+need(report['audit']['sha256']=='156eed2e4b3b289404e4da4bf6fc8cdeea032c59871b70b2856287323f41214a','unchanged expanded audit')
+need(pin(obj)==report['object'],'exact saved raw object')
+need([r['stage'] for r in report['stages']]==['compile','official_replay','imported_audit'],'three ordered stages')
+for r in report['stages']:
+ need(r['returncode']==0 and r['timed_out'] is False,r['stage']+' successful terminal')
+ need(r['object']==report['object'],r['stage']+' same object')
+ need(pin(attempt/r['log'])==r['log_binding'],r['stage']+' original log')
+ need(pin(attempt/r['resource_receipt_file'])==r['resource_receipt'],r['stage']+' original measured receipt')
+ x=json.loads((attempt/r['resource_receipt_file']).read_text())
+ need(x=={'schema':'P196_ISOLATED_COMPONENT_LIMITS_V1','memory':[8589934592,8589934592],'cpu':[60,60],'stack':[67108864,67108864],'affinity':[3]},r['stage']+' strict measured limits')
+ need(r['dependency_objects_unchanged'] and r['foundation_unchanged'] and r['runtime_unchanged'],r['stage']+' exact inputs retained')
+ need(all(r['phase_timestamps'][k] is None for k in ['timeout_detected','timeout_cleanup_start','timeout_cleanup_end']),r['stage']+' no timeout timestamps invented')
+need((attempt/'official_replay.log').read_bytes()==b'','empty replay payload')
+need(set(report['axioms'])<={'propext','Classical.choice','Quot.sound'},'only standard axioms')
+for row in overlay['module_path_and_whole_byte_bindings']:need(pin(row['overlay_path'])==row['expected_binding']==pin(row['original_path']),'exact saved module '+row['module'])
+for row in parts:need(rawpin(base64.b64decode((packet/row['path']).read_text(),validate=False))==row['decoded'],'ordered encoded segment '+str(row['index']))
+need(rawpin(header.encode())==json.loads((old/'EXACT_PROOF_REPAIR.json').read_text())['public_header'],'exact full actual51 public header')
+need(abs(sum(x['combined_seconds'] for x in history)-205.426634469)<1e-9,'all four consumed histories bound')
+write('SAVED_RESULT_BINDINGS.json',{'schema':1,'status':'PASS_SAVED_DATA_ONLY','checks':checks,'check_count':len(checks),'passed':len(checks),'failed':0,'stage_or_finite_reruns':0})
+rows=[{'path':str(p.relative_to(packet)),**pin(p)} for p in sorted(packet.rglob('*')) if p.is_file()]
+(root/'CHECKED_PACKET_ROWS.json').write_text(json.dumps(rows,indent=2)+'\n')
+print(json.dumps({'packet':str(packet),'files':len(rows),'bytes':sum(x['bytes'] for x in rows),'checks':len(checks),'object':pin(obj),'gzip':pin(gzpath),'parts':len(parts),'current_seconds':sum(x['seconds'] for x in report['stages']),'total_seconds':205.426634469+sum(x['seconds'] for x in report['stages'])}))
