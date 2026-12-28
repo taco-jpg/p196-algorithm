@@ -1,0 +1,81 @@
+def AlternateNextRows (u t r q a b c : Nat) : Prop :=
+  (u = 9 ∧ t = 9 ∧ r = 9 ∧ q = 9 ∧ a = 1 ∧ b = 1 ∧ c = 0) ∨
+  (u = 14 ∧ t = 9 ∧ r = 9 ∧ q = 9 ∧ a = 1 ∧ b = 1 ∧ c = 0) ∨
+  (u = 16 ∧ t = 12 ∧ r = 4 ∧ q = 9 ∧ a = 0 ∧ b = 0 ∧ c = 0) ∨
+  (u = 16 ∧ t = 13 ∧ r = 6 ∧ q = 14 ∧ a = 1 ∧ b = 0 ∧ c = 1) ∨
+  (u = 16 ∧ t = 13 ∧ r = 7 ∧ q = 15 ∧ a = 1 ∧ b = 1 ∧ c = 0) ∨
+  (u = 16 ∧ t = 13 ∧ r = 7 ∧ q = 16 ∧ a = 1 ∧ b = 1 ∧ c = 1) ∨
+  (u = 17 ∧ t = 14 ∧ r = 9 ∧ q = 9 ∧ a = 0 ∧ b = 1 ∧ c = 0)
+
+private theorem alternate_next_rows_scalar (u t r q a b c : Nat)
+    (hu : u ≤ 17) (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (huh : (u + a) / 10 = 1) (hth : (t + b) / 10 = 1)
+    (hrh : (r + c) / 10 = 0)
+    (ht : t = u % 10 + (u + a) % 10)
+    (hr : r = t % 10 + (t + b) % 10)
+    (hq : q = (r + 1) % 10 + (r + c) % 10)
+    (hValues : q = 9 ∨ q = 14 ∨ q = 15 ∨ q = 16) :
+    AlternateNextRows u t r q a b c := by
+  have uc : u = 9 ∨ u = 10 ∨ u = 11 ∨ u = 12 ∨ u = 13 ∨
+      u = 14 ∨ u = 15 ∨ u = 16 ∨ u = 17 := by omega
+  have ac : a = 0 ∨ a = 1 := by omega
+  have bc : b = 0 ∨ b = 1 := by omega
+  have cc : c = 0 ∨ c = 1 := by omega
+  rcases uc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases ac with rfl | rfl <;> rcases bc with rfl | rfl <;> rcases cc with rfl | rfl <;>
+    subst t r q <;> simp_all [AlternateNextRows]
+
+private theorem incoming_phase_upper (p0 p low k u : Nat)
+    (hp0 : p0 = 2 ∨ p0 = 7 ∨ p0 = 11 ∨ p0 = 16)
+    (hk : k ≤ 1)
+    (he : u = (p + low) % 10 + (p0 + k) % 10) : u ≤ 17 := by
+  have hm := Nat.mod_lt (p + low) (show 0 < 10 by decide)
+  rcases hp0 with h | h | h | h <;> omega
+
+private theorem seven_sixteen_incoming (p k n : Nat)
+    (hp : p ≤ 18) (hk : k ≤ 1) (hn : n ≤ 1)
+    (hBack : k = (p + n) / 10) (he : 16 = p % 10 + 7 + k) :
+    (p = 9 ∧ k = 0) ∨ (p = 18 ∧ k = 1) := by
+  have hm := Nat.mod_lt p (show 0 < 10 by decide)
+  have hd := Nat.mod_add_div p 10
+  by_cases hs : p < 10
+  · have hmod := Nat.mod_eq_of_lt hs
+    rw [hmod] at he
+    exact Or.inl ⟨by omega, by omega⟩
+  · have hdiv : p / 10 = 1 := by omega
+    rw [hdiv] at hd
+    exact Or.inr ⟨by omega, by omega⟩
+
+private theorem matched_one_six_excludes_eighteen
+    (base a low alpha beta delta p : Nat)
+    (hBase : base = 1 ∨ base = 6) (ha : a ≤ 18) (hd : delta ≤ 1)
+    (hBack : beta = (a + delta) / 10)
+    (hTransfer : CarryTransfer base a low alpha beta delta p) : p ≠ 18 := by
+  intro p18
+  rcases hTransfer with normal | lowerMismatch | upperMismatch
+  · have hb : beta ≤ 1 := by omega
+    have balance := normal.1
+    rcases hBase with b1 | b6 <;> omega
+  · have balance := lowerMismatch.2.2.2.2.2
+    omega
+  · have balance := upperMismatch.2.2.2.2.2
+    omega
+
+private theorem upper_sixteen_small_incoming (p k n u : Nat)
+    (hp : p ≤ 9) (hk : k ≤ 1) (hn : n ≤ 1)
+    (hBack : k = (p + n) / 10)
+    (he : u = (p + 1) % 10 + 6 + k) :
+    u ≤ 15 ∧ (u = 9 → p = 2 ∧ k = 0) ∧ (u = 14 → p = 7 ∧ k = 0) := by
+  by_cases p9 : p = 9
+  · have hm : (p + 1) % 10 = 0 := by rw [p9]
+    rw [hm] at he
+    exact ⟨by omega, by omega, by omega⟩
+  · have hs : p + 1 < 10 := by omega
+    have km : k = 0 := by omega
+    rw [Nat.mod_eq_of_lt hs] at he
+    exact ⟨by omega, by omega, by omega⟩
+
+private theorem alternate_exit_is_sixteen (u t r q a b c : Nat)
+    (hRows : AlternateNextRows u t r q a b c) (hq : q ≠ 9) : u = 16 := by
+  rcases hRows with h | h | h | h | h | h | h <;> omega
+

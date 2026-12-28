@@ -1,0 +1,5 @@
+# Actual alternate-nine successor ports
+
+Uniform SAME-witness successor classification for StateFrame9-9-9, lows001/reflected110, with predecessor2/7/11/16. Seven necessary rows are proved. Predecessor2or11 forces the same StateFrame at the next index. The actual upper ancestor mismatch at predecessor16 returns to matched predecessor2/base3 or predecessor7/base8, retaining Q9. For matched predecessor7/base1or6, any non-nine exit instead forces U-next16, P-next9 with zero reflected carry and matched ancestor base9-base, together with exactly the Q14/15/16 exit rows. This is a necessary transition system; retained exits are not asserted realizable or excluded. No full original196 endpoint or global admission follows.
+
+Strict compile, official replay and fully expanded literal audit passed after two explicit carry-index normalizations in the last ancestor port. The complete failed source, audit, driver, log and record remain in failed/attempt1, with exact reversible corrections. All24 dependency objects remain unchanged. No historical proof or native pipeline was rerun.
