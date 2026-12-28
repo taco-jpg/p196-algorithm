@@ -1,0 +1,15 @@
+return function(input,D){
+ const body=k=>input.pool[input.roles[k]].body,c=input.construction,norm=x=>x.replace(/\s+/g," ").trim(),q=[];
+ const d=D(body("source"),c.theorem),p=D(body("parent_source"),"global_not_nine_three_nongrowing_zero_ten_earlier_growing_center"),g=D(body("core_source"),"forced_growing_prefix_has_nongrowing_predecessor");
+ const push=(name,pass,detail)=>q.push({name,pass:!!pass,detail});
+ let count=0;const aa=body("audit").replace(/^example\b/gm,()=>"theorem audit_case_"+(++count)),a8=D(aa,"audit_case_1"),a17=D(aa,"audit_case_2");
+ const got=d.proof.match(/obtain ⟨([^⟩]+)⟩ :=\s*hParent\.2/),ret=d.proof.match(/refine ⟨([^⟩]+),\?_⟩\s*intro hSeven/),names=x=>x.replace(/\s+/g,"").split(",");
+ push("original8 and whole parent",d.args.length===8&&JSON.stringify(d.args)===JSON.stringify(p.args)&&d.result.startsWith("("+p.result+") ∧"),"Complete original-domain center parent retained.");
+ push("same108 plus canonical D",got&&ret&&c.retained_names.length===108&&JSON.stringify(names(got[1]))===JSON.stringify(c.retained_names)&&JSON.stringify(names(ret[1]))===JSON.stringify(c.retained_names.concat(["f","J","hf","hJ28","hD","hDLower","hDUpper"])),"Existing witnesses unchanged; only new D and its canonical facts are added.");
+ push("exact numeric predecessor",d.proof.includes("DecimalWidthGrowth.numeric196_width_bounds (t-10)")&&d.proof.includes("tenth_width t J hCommon.1 hDLower")&&d.proof.includes("rw [hClock.2]"),"Canonical D is at t-10; age and width derive from the original110 bound.");
+ push("full12 nongrowing supplier",g.args.length===12&&norm(c.core_result)===norm(g.result.replace(/\bd\b/g,"f").replace(/\bL\b/g,"J"))&&d.proof.includes("196 (t-9) (by decide : 0<196) hClock.1 f c J M hfPrevious hc")&&d.proof.includes("(Nat.le_trans (by decide : 6≤28) hJ28) hWords"),"SAME actual D/C and full conclusion, including all correlated prefix/carry alternatives.");
+ push("same odd center",c.new_profile.startsWith("(columnSum p L j=7 → L=2*j+3 →")&&d.proof.includes("same_odd_center J M j hCore.2.1 hMForm")&&d.proof.includes("hD.2.2.2.2 j hjJ hjFixed")&&d.proof.includes("rw [hjReflection]")&&d.proof.includes("rw [hjNextReflection]"),"Existing guards, same odd width and center/reflections are preserved.");
+ push("literal full8/full17 audits",count===2&&a8.args.length===8&&a17.args.length===17&&norm(a8.result)===norm(d.result)&&norm(a17.result)===norm(c.selected_result),"Complete original and applied audit statements match.");
+ push("admission boundary",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(body("source")+"\n"+body("audit"))&&!/\bomega\b/.test(d.proof)&&(body("source").match(/^theorem\s/gm)||[]).length===1,"No holes/new axioms or public solver; native compilation remains required.");
+ return{schema:"p196-actual-predecessor-D-source-comparison-v1",status:q.every(x=>x.pass)?"PASS_SOURCE_ONLY_UNCOMPILED":"SOURCE_COMPARISON_FAILURE",observations:q,total:q.length,passed:q.filter(x=>x.pass).length,failed:q.filter(x=>!x.pass).length,native_calls:0,inverse_calls:0,rank_recomputations:0};
+};

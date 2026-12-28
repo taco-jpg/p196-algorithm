@@ -1,0 +1,14 @@
+function checkCycleThree(I,U){
+ const R=[],add=(id,ok)=>R.push({id,pass:!!ok}),get=k=>I.pool[I.roles[k]].body,s=get("source"),a=get("audit"),m=JSON.parse(get("map"));
+ for(const[sha,v]of Object.entries(I.pool))U.assertIdentity(U.rawIdentity(U.utf8Encode(v.body)),v.record,sha);add("complete24bodies",Object.keys(I.pool).length===24);
+ add("literalFull9",s.includes("theorem "+m.endpoint+"\n"+m.literal_header+" :\n"+m.literal_result+" := by")&&a.includes("example\n"+m.literal_header+" :\n"+m.literal_result+" :=")&&a.includes("n t hn ht d L hd hL hWord"));
+ add("sameActualClocks",["4 ≤ t - 1 ∧ t - 1 + 1 = t ∧ t - 2 + 1 = t - 1","canonical_next_map n (t - 1) b d K L hb hdNext","canonical_next_map n (t - 2) c b M K hc hbNext"].every(x=>s.includes(x)));
+ add("widths9_8_7",["change q 0 = q 4 at hs","change q 1 = q 4 at hs","change q 2 = q 4 at hs","change q 3 = q 4 at hs","K L 8 hL9 hWidthB","M K 7 hK8 hWidthC"].every(x=>s.includes(x)));
+ const P=JSON.parse(get("saved_rows")),row=P.rows.find(r=>JSON.stringify(r.target)==="[1,7,11,5,0]");add("savedSixParents",JSON.stringify(row.predecessors)===JSON.stringify(m.saved_parents)&&s.includes("rw [hPrefixB,hWord,saved_preceding_parents] at hMemB"));
+ const E=JSON.parse(get("empty_rows"));add("twoExactEmptyBranches",E.rows.every(r=>r.predecessors.length===0)&&JSON.stringify(E.rows.map(r=>r.target))===JSON.stringify(m.empty_parents)&&s.includes("rw [hEmpty0,saved_empty_first] at hBad")&&s.includes("rw [hEmpty1,saved_empty_second] at hBad")&&(s.match(/cases hBad/g)||[]).length===2);
+ add("ZActualAgeCall",s.includes(m.Z_call)&&s.includes("CycleClosingPrefixActualExclusion.numeric_no_ten_fifteen_five_zero_zero"));
+ add("sameGrowingWitness",s.includes("OverflowNormalizationNine.outer_large_overflow (columnSum b K) K hbA")&&s.includes("(by simpa only [hB0] using (Nat.le_refl 10))")&&s.includes("exact ⟨b,K,hb,hK8,hGrow,hWidth,hMapB,hRemaining⟩"));
+ const V=JSON.parse(get("inverse"));let inv=V.pairs===2&&V.stages_count===3&&V.positions===3&&Object.keys(V.bodies).length===4;for(const t of V.stages){const b=V.bodies[t.before].body,c=V.bodies[t.after].body,p=t.span;inv=inv&&b.slice(p.start,p.start+p.from.length)===p.from&&b.slice(0,p.start)+p.to+b.slice(p.start+p.from.length)===c&&c.slice(p.start,p.start+p.to.length)===p.to&&c.slice(0,p.start)+p.from+c.slice(p.start+p.to.length)===b;}add("whole2_3_3_4inverse",inv);
+ const pub=s.slice(s.indexOf("theorem "+m.endpoint));add("boundedProofScope",!/\b(?:omega|induction|native_decide|sorry|admit)\b/.test(pub)&&(s.match(/private theorem /g)||[]).length===10);
+ return{status:R.every(x=>x.pass)?"PASS":"FAIL",observations:R,total:R.length,passed:R.filter(x=>x.pass).length,failed:R.filter(x=>!x.pass),invocations:1,source_edits_during_comparison:0,native_or_inverse_or_rank_execution:0,old_replay:0};
+}
