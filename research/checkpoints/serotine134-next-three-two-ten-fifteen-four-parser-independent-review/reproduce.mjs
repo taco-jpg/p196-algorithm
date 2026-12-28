@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+const read=name=>readFileSync(name,"utf8");
+const H=Function(read("hash_runtime.cjs")+"\nreturn hashText;")();
+const I=JSON.parse(read("INPUTS.json")),R=JSON.parse(read("PARSER_REVIEW.json"));
+for(const [name,pin] of Object.entries(R.reproduction.files))if(JSON.stringify(H(read(name)))!==JSON.stringify(pin))throw Error("Review file pin differs: "+name);
+const actual=Function(read("check_source.cjs")+"\nreturn checkParserReview;")()(I,H);
+if(actual.checks_failed||JSON.stringify(actual)!==JSON.stringify(JSON.parse(read("CHECKS.json"))))throw Error("Complete current source checks differ");
+const S=JSON.parse(I.references.find(r=>r.alias==="core/STATIC_INPUTS.json").text);
+if(R.reviewed_commit!==I.source_core||R.native_source.commit!==I.native_source||R.author_final!==I.author_final||R.reviewer_agent===R.source_author_agent||R.actual_parser_invocations!==0||R.synthetic_parser_invocations!==0||R.native_acceptance_claimed!==false)throw Error("Current review authority differs");
+if(JSON.stringify(R.full_type_inventory)!==JSON.stringify(S.fullTypes)||JSON.stringify(R.expected_old_objects)!==JSON.stringify(S.expectedOldObjects))throw Error("Complete fixed authority differs");
+console.log(JSON.stringify({schema:"p196-current-three-parser-returned-independent-source-review-v1",source_core:I.source_core,native_source:I.native_source,author_final:I.author_final,checks_passed:actual.checks_passed,checks_failed:0,checks_pin:H(JSON.stringify(actual,null,2)+"\n"),reference_count:actual.reference_count,reference_bytes:actual.reference_bytes,actual_parser_invocations:0,synthetic_parser_invocations:0,author_checker_reexecutions:0,old_suite_reexecutions:0,original_requests:0,archive_requests:0,opaque_body_reads:0,native_processes:0,ref_mutations:0,workflow_mutations:0}));

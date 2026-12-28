@@ -1,0 +1,18 @@
+"use strict";
+const {canon,clone}=require("./runtime_utils.cjs");
+module.exports=(function(){
+function jsonDelta(before,after,path=[],out=[]){if(canon(before)===canon(after))return out;
+if(Array.isArray(before)&&Array.isArray(after)){const key=a=>a&&typeof a==="object"&&!Array.isArray(a)?typeof a.path==="string"?"path":typeof a.name==="string"?"name":typeof a.module==="string"?"module":null:null;
+const k=before.length&&after.length&&key(before[0])===key(after[0])?key(before[0]):null;
+if(k&&before.every(x=>key(x)===k)&&after.every(x=>key(x)===k)&&new Set(before.map(x=>x[k])).size===before.length&&new Set(after.map(x=>x[k])).size===after.length){const a=clone(before);for(let i=0;i<after.length;i++){if(i<a.length&&a[i][k]===after[i][k]){jsonDelta(a[i],after[i],[...path,i],out);a[i]=clone(after[i]);continue;}const found=a.findIndex((x,j)=>j>=i&&x[k]===after[i][k]);if(found<0){out.push({op:"splice",path,index:i,before:[],after:[after[i]]});a.splice(i,0,clone(after[i]));}else{const removed=a.slice(i,found);out.push({op:"splice",path,index:i,before:removed,after:[]});a.splice(i,found-i);jsonDelta(a[i],after[i],[...path,i],out);a[i]=clone(after[i]);}}if(a.length>after.length)out.push({op:"splice",path,index:after.length,before:a.slice(after.length),after:[]});return out;}
+let p=0;while(p<before.length&&p<after.length&&canon(before[p])===canon(after[p]))p++;let s=0;while(s<before.length-p&&s<after.length-p&&canon(before[before.length-1-s])===canon(after[after.length-1-s]))s++;out.push({op:"splice",path,index:p,before:before.slice(p,before.length-s),after:after.slice(p,after.length-s)});return out;}
+if(before&&after&&typeof before==="object"&&typeof after==="object"&&!Array.isArray(before)&&!Array.isArray(after)){for(const k of Object.keys(before)){if(!(k in after))out.push({op:"remove",path:[...path,k],before:before[k],index:Object.keys(before).indexOf(k)});else jsonDelta(before[k],after[k],[...path,k],out);}for(const k of Object.keys(after))if(!(k in before))out.push({op:"add",path:[...path,k],after:after[k],index:Object.keys(after).indexOf(k)});return out;}
+out.push({op:"replace",path,before,after});return out;}
+function applyJson(value,ops,inverse=false){let result=clone(value);for(const initial of inverse?ops.slice().reverse():ops){const o=inverse?{...initial,op:initial.op==="add"?"remove":initial.op==="remove"?"add":initial.op,before:initial.after,after:initial.before}:initial;let p=result;for(const k of o.path.slice(0,-1))p=p[k];const k=o.path.at(-1);if(o.op==="splice"){let a=result;for(const z of o.path)a=a[z];if(canon(a.slice(o.index,o.index+o.before.length))!==canon(o.before))throw Error("Splice mismatch");a.splice(o.index,o.before.length,...clone(o.after));}
+else if(o.op==="add"){if(k in p)throw Error("Add exists");const rows=Object.entries(p);rows.splice(o.index===undefined?rows.length:o.index,0,[k,clone(o.after)]);for(const z of Object.keys(p))delete p[z];for(const [z,v] of rows)p[z]=v;}
+else if(o.op==="remove"){if(canon(p[k])!==canon(o.before))throw Error("Remove mismatch");delete p[k];}
+else if(o.path.length){if(canon(p[k])!==canon(o.before))throw Error("Replace mismatch");p[k]=clone(o.after);}
+else{if(canon(result)!==canon(o.before))throw Error("Root mismatch");result=clone(o.after);}}return result;}
+function textDelta(before,after){let p=0;while(p<before.length&&p<after.length&&before[p]===after[p])p++;let s=0;while(s<before.length-p&&s<after.length-p&&before[before.length-1-s]===after[after.length-1-s])s++;return{start:p,before:before.slice(p,before.length-s),after:after.slice(p,after.length-s)};}
+return {jsonDelta,applyJson,textDelta};
+})();
