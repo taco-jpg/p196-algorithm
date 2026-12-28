@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22PartialProfileTerminalSixthPorts
+#print axioms UniformSixRelaxationProbe.Query22PartialProfileTerminalSixthPorts.partial_profile_terminal_sixth_ports
