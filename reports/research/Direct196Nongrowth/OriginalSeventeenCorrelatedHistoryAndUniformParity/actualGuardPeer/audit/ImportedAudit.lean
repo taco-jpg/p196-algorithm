@@ -1,0 +1,73 @@
+import P196.Direct196Nongrowth.K3NotNineFifteenSeventeenNextNonNine
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+open Audit295.Original24GlobalInterface
+open Direct196Nongrowth.K3NotNineEarlierHistoryResidual
+open Direct196Nongrowth.K3NotNineFifteenFourthProfiles
+open Direct196Nongrowth.K3NotNineFifteenIncomingLower
+open Direct196Nongrowth.K3NotNineFifteenElevenFuture
+open Direct196Nongrowth.K3NotNineFifteenElevenFourth
+open Direct196Nongrowth.K3NotNineFifteenSeventeenNextNonNine
+open P196.Actual196NongrowthAdjacency.OuterElevenSupport
+set_option autoImplicit false
+set_option maxRecDepth 100000
+example
+    (t ell W : Nat) (d e g : Nat → Nat)
+    (hCommon : CommonFrame t ell d)
+    (hK3 : K3NotNine t ell W d e g) :
+    ExistingHeadRefinement t ell W d e g ∧
+    ∃ (p : Nat → Nat) (L : Nat),
+      EarlierHistory t W g p L ∧
+      (columnSum g W 0 = 11 →
+        carry (columnSum p L) L = 0 →
+        carry (T (columnSum p L) L) L = 0 →
+        carry (R (columnSum p L) L) L = 0 →
+        columnSum g W 1 = 2 → columnSum p L 2 = 15 →
+        ((((((FifteenContinuation (columnSum p L) L ∧
+            (columnSum p L 3 = 14 → columnSum p L 4 ≤ 1)) ∧
+          columnSum p L 3 ≠ 14 ∧
+          (columnSum p L 3 = 9 ∨ columnSum p L 3 = 10 ∨ columnSum p L 3 = 11)) ∧
+        (columnSum p L 3 = 9 → 9 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 10) ∧
+        (columnSum p L 3 = 10 → columnSum p L 4 ≤ 11) ∧
+        (columnSum p L 3 = 11 → 1 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 12)) ∧
+        (columnSum p L 3 = 10 → carry (columnSum p L) (L - 4) = 0 ∧
+          columnSum p L 4 ≤ 9)) ∧
+        (columnSum p L 3 = 9 → NineFollowing (columnSum p L) L ∧
+          columnSum e ell 3 = 9)) ∧
+        (columnSum p L 3 = 9 →
+          ∃ (a : Nat → Nat) (N : Nat),
+            Canonical (orbit 196 (t - 7)) a N ∧
+            carry (columnSum a N) N = 1 ∧ N + 1 = L ∧
+            (∀ i, i < L →
+              nextColumns (columnSum a N) N i = columnSum p L i) ∧
+            NineIncoming (columnSum a N) N ∧
+            (columnSum p L 4 = 9 → 9 ≤ columnSum p L 5) ∧
+            (columnSum p L 4 = 10 →
+              backCarry (columnSum p L) L 5 = 0 ∧ columnSum p L 5 ≤ 9))) ∧
+        (columnSum p L 3 = 9 →
+          ∃ (a : Nat → Nat) (N : Nat),
+            Canonical (orbit 196 (t - 7)) a N ∧
+            carry (columnSum a N) N = 1 ∧ N + 1 = L ∧
+            (∀ i, i < L →
+              nextColumns (columnSum a N) N i = columnSum p L i) ∧
+            NineIncoming (columnSum a N) N ∧
+            UniformNineIncomingExit (columnSum a N) (columnSum p L) N)) ∧
+      (columnSum g W 0 = 11 →
+        carry (columnSum p L) L = 0 →
+        carry (T (columnSum p L) L) L = 0 →
+        carry (R (columnSum p L) L) L = 0 →
+        columnSum g W 1 = 2 → columnSum p L 2 = 15 →
+        columnSum p L 3 = 11 → ElevenFuture (columnSum p L) L e ell) ∧
+      (columnSum g W 0 = 11 →
+        carry (columnSum p L) L = 0 →
+        carry (T (columnSum p L) L) L = 0 →
+        carry (R (columnSum p L) L) L = 0 →
+        columnSum g W 1 = 2 → columnSum p L 2 = 15 →
+        columnSum p L 3 = 11 → ElevenFourth (columnSum p L) L) ∧
+      (columnSum g W 0 = 11 →
+        carry (columnSum p L) L = 0 →
+        carry (T (columnSum p L) L) L = 0 →
+        carry (R (columnSum p L) L) L = 0 →
+        columnSum g W 1 = 2 → columnSum p L 2 = 15 →
+        Q (columnSum p L) L 3 = 17 → Q (columnSum p L) L 4 ≠ 9) :=
+  global_not_nine_fifteen_seventeen_next_ne_nine t ell W d e g hCommon hK3
+#print axioms Direct196Nongrowth.K3NotNineFifteenSeventeenNextNonNine.global_not_nine_fifteen_seventeen_next_ne_nine
