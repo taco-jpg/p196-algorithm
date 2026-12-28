@@ -1,0 +1,75 @@
+theorem eighteen_nine_with_high_B_forces_eighteen (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hB : Admissible (L + 1) (nextColumns q L))
+    (hi : i + 2 < L) (hg : carry q L = 1)
+    (hqi : q i = 18) (hqn : q (i + 1) = 9)
+    (hBh : carry (nextColumns q L) ((L + 1) - (i + 1)) = 1) :
+    q (i + 2) = 18 := by
+  let B := nextColumns q L
+  change Admissible (L + 1) B at hB
+  change carry B ((L + 1) - (i + 1)) = 1 at hBh
+  have hi0 : i < L := by omega
+  have hi1 : i + 1 < L := by omega
+  have hi1B : i + 1 < L + 1 := Nat.lt.step hi1
+  have hi2B : i + 2 < L + 1 := Nat.lt.step hi
+  have qli := row_bit q L i hq (Nat.le_of_lt hi0)
+  have ql1 : carry q (i + 1) = 1 := by
+    have he := row_low q i
+    rw [hqi] at he
+    exact he.trans (eighteen_high _ qli)
+  have ql2 : carry q (i + 2) = 1 := by
+    simpa only [Nat.add_assoc,hqn,ql1] using row_low q (i + 1)
+  have qb1 := row_bit q L (L - (i + 1)) hq (Nat.sub_le _ _)
+  have qb2 := row_bit q L (L - (i + 2)) hq (Nat.sub_le _ _)
+  have bb2 := row_bit B (L + 1) ((L + 1) - (i + 2)) hB (Nat.sub_le _ _)
+  have bn : B (i + 1) = (18 + carry q (L - (i + 1))) % 10 := by
+    simpa only [hqi,hqn,ql1,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add] using
+      row_grow q L i hq hi1 hg
+  have bcut : 1 = (B (i + 1) + carry B ((L + 1) - (i + 2))) / 10 := by
+    simpa only [Nat.add_assoc,hBh] using row_high B (L + 1) (i + 1) hB hi1B
+  obtain ⟨qh1,b1⟩ := eighteen_growth_forces_one _ _ _ qb1 bb2 bn bcut
+  have bh2 : carry B ((L + 1) - (i + 2)) = 1 := by
+    rw [b1] at bcut
+    exact nine_high_one _ bb2 bcut
+  have qh2 : carry q (L - (i + 2)) = 1 := by
+    have he : 1 = (9 + carry q (L - (i + 2))) / 10 := by
+      simpa only [Nat.add_assoc,qh1,hqn] using row_high q L (i + 1) hq hi1
+    exact nine_high_one _ qb2 he
+  have b2 : B (i + 2) = (q (i + 2) + 1) % 10 := by
+    simpa only [Nat.add_assoc,hqn,ql2,qh2,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using
+      row_grow q L (i + 1) hq (by simpa only [Nat.add_assoc] using hi) hg
+  have qcut : 1 = (q (i + 2) + carry q (L - (i + 3))) / 10 := by
+    simpa only [Nat.add_assoc,qh2] using row_high q L (i + 2) hq hi
+  have highB : 1 = ((q (i + 2) + 1) % 10 +
+      carry B ((L + 1) - (i + 3))) / 10 := by
+    simpa only [Nat.add_assoc,bh2,b2] using row_high B (L + 1) (i + 2) hB hi2B
+  exact last_eighteen _ _ _ (hq.2.2.1 (i + 2) hi)
+    (row_bit q L (L - (i + 3)) hq (Nat.sub_le _ _))
+    (row_bit B (L + 1) ((L + 1) - (i + 3)) hB (Nat.sub_le _ _)) qcut highB
+
+def EighteenReturnNextRows (t r q a b c : Nat) : Prop :=
+  (t = 4 ∧ r = 10 ∧ q = 0 ∧ a = 0 ∧ b = 1 ∧ c = 0) ∨
+  (t = 5 ∧ r = 12 ∧ q = 5 ∧ a = 1 ∧ b = 1 ∧ c = 1)
+
+private theorem selected_current_eighteen (u t r a b c : Nat)
+    (h : ZeroFutureReturnRows u t r 18 a b c) :
+    u = 6 ∧ t = 14 ∧ r = 8 ∧ a = 1 ∧ b = 0 ∧ c = 1 := by
+  unfold ZeroFutureReturnRows at h
+  omega
+
+private theorem eighteen_next_scalar (u t r q a b c : Nat)
+    (hu : u = 9 ∨ u = 12) (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (hU : (u + a) / 10 = 1) (hT : (t + b) / 10 = 0)
+    (hR : (r + c) / 10 = 1)
+    (et : t = u % 10 + (u + a) % 10)
+    (er : r = (t + 1) % 10 + (t + b) % 10)
+    (eq : q = r % 10 + (r + c) % 10)
+    (hQ : q = 0 ∨ (5 ≤ q ∧ q ≤ 9) ∨ (14 ≤ q ∧ q ≤ 17)) :
+    (q = 9 → r = 9 ∧ c = 1) ∧
+    (u = 9 → q = 9) ∧
+    (q ≠ 9 → u = 12 ∧ EighteenReturnNextRows t r q a b c) := by
+  rcases hu with rfl | rfl
+  all_goals rcases bit_cases a ha with rfl | rfl
+  all_goals rcases bit_cases b hb with rfl | rfl
+  all_goals rcases bit_cases c hc with rfl | rfl
+  all_goals subst t; subst r; subst q; simp [EighteenReturnNextRows] at hU hT hR hQ ⊢
+
