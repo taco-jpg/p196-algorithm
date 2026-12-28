@@ -1,0 +1,31 @@
+"use strict";
+module.exports=function checkAuthor(input,read,H,checkSource,checkBinding,jsonDelta){
+ const checks=[];const C=(name,pass)=>checks.push({name,pass:!!pass});
+ const canon=x=>JSON.stringify(x,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v),eq=(a,b)=>canon(a)===canon(b);
+ const refs=new Map(input.references.map(r=>[r.id,r])),body=id=>{const r=refs.get(id);if(!r)throw Error("Missing reference "+id);const t=read(r.body_key);if(typeof t!=="string")throw Error("Missing body "+id);return t;};
+ for(const r of input.references)C("whole reference "+r.id,eq(H(body(r.id)),{bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob})&&r.content_kind==="utf8"&&r.complete_body===true);
+ C("unique immutable reference addresses",new Set(input.references.map(r=>r.commit+":"+r.path)).size===input.references.length);
+ const materialize=m=>Object.fromEntries(Object.entries(m).map(([p,id])=>[p,body(id)])),files=materialize(input.recipes.current_files),baselineFiles=materialize(input.recipes.baseline_files),boundFiles=materialize(input.recipes.bound_files),authority=input.recipes.authority;
+ const J=id=>JSON.parse(body(id)),current=p=>JSON.parse(files[p]),bound=p=>JSON.parse(boundFiles[p]);
+ const descriptor=J(authority.descriptor),admission=J(authority.admission),formal=J(authority.formal_result),cache=current("GIT_ORIGIN_CACHE_MANIFEST.json"),program=current("PROGRAM_DELTA.json"),metadata=current("METADATA_DELTA.json");
+ const origin=id=>{const r=refs.get(id);return Object.fromEntries(["commit","path","bytes","sha256","git_blob"].map(k=>[k,r[k]]));};
+ const address=new Map(input.references.map(r=>[r.commit+":"+r.path,r.id]));
+ const newProofs=cache.entries.slice(641).map(e=>({origin:{commit:e.original_commit,path:e.original_path,bytes:e.expected.bytes,sha256:e.expected.sha256,git_blob:e.expected.git_blob_sha1},commit:cache.original_api_commits[e.original_commit],original_root_tree:e.original_root_tree,original_path_chain:e.original_path_chain,original_leaf:e.original_leaf,content_kind:e.content_kind,...(e.content_kind==="utf8"?{body:body(address.get(e.original_commit+":"+e.original_path))}:{})}));
+ const sourceInput={files,baselineFiles,prefix:input.prefix,custody:{descriptor,descriptor_origin:origin(authority.descriptor),admission_origin:origin(authority.admission),case_text:body(authority.case)},data:{commit:input.data_commit,tree:input.data_tree},formalResult:formal,textFrames:Object.fromEntries(program.complete_text_pairs.map(p=>[p.path,p.frames])),baselinePathFor:Object.fromEntries(program.complete_text_pairs.map(p=>[p.path,p.baseline_path])),newCacheProofs:newProofs};
+ const source=checkSource(sourceInput,H);
+ C("recovered source checks equal published1516",eq(source,current("AUTHOR_CHECKS.json"))&&source.checks_passed===1516&&source.checks_failed===0);
+ const bindingInput={core:{commit:input.runtime_core,tree:input.runtime_tree,prefix:input.prefix,data:input.data_commit},files,leaves:bound("binding/ACTUAL_GIT_LEAVES.json"),binding:bound("binding/ACTUAL_SOURCE_BINDING.json"),contract:bound("CONTROL_REVIEW_CONTRACT.json"),coreContract:current("CONTROL_REVIEW_CONTRACT.json"),readiness:bound("READINESS.json")};
+ const binding=checkBinding(bindingInput,H);
+ C("recovered binding checks equal published326",eq(binding,bound("binding/BINDING_CHECKS.json"))&&binding.checks_passed===326&&binding.checks_failed===0);
+ for(const p of metadata.pairs){const before=baselineFiles[p.baseline_path],after=files[p.name],b=JSON.parse(before),a=JSON.parse(after);C("metadata before pin "+p.name,eq(H(before),p.before_pin));C("metadata after pin "+p.name,eq(H(after),p.after_pin));C("metadata forward "+p.name,eq(jsonDelta.apply(b,p.frames),a));C("metadata inverse "+p.name,eq(jsonDelta.apply(a,p.frames,true),b));}
+ const oldCache=JSON.parse(baselineFiles["GIT_ORIGIN_CACHE_MANIFEST.json"]),omit=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!["entries","original_api_commits"].includes(k))),recipe=metadata.cache;
+ const forward={...jsonDelta.apply(omit(oldCache),recipe.header_frames),entries:oldCache.entries.map(e=>({...e,cache_path:e.cache_path.replace(recipe.cache_path_replacement.before,recipe.cache_path_replacement.after)})).concat(recipe.added_entries),original_api_commits:jsonDelta.apply(oldCache.original_api_commits,recipe.original_commit_frames)};
+ const inverse={...jsonDelta.apply(omit(cache),recipe.header_frames,true),entries:cache.entries.slice(0,recipe.inherited_entries).map(e=>({...e,cache_path:e.cache_path.replace(recipe.cache_path_replacement.after,recipe.cache_path_replacement.before)})),original_api_commits:jsonDelta.apply(cache.original_api_commits,recipe.original_commit_frames,true)};
+ C("cache compact complete forward",eq(forward,cache));C("cache compact complete inverse",eq(inverse,oldCache));C("cache exactly42 additions",recipe.added_entries.length===42);
+ C("Root admission status",admission.status==="ROOT_ADMITTED_RECEIVED_PROVIDER138"&&admission.previous_provider_count===133&&admission.retained_provider_count===138&&admission.new_provider_count===5);
+ C("actual admission origin literal",eq(current("PROVIDER_UNION138.json").custody_admission_origin,origin(authority.admission)));
+ C("source unchanged after reset",input.runtime_core==="fb3da5520d9d97bf9b6c118e121e19a103a9b8e8"&&input.source_binding==="0c14a6225fc20341a32af64c152111c1b0acbbbb");
+ C("no old proof or parser execution",input.boundaries.old_math_or_scalar_suites===0&&input.boundaries.original_or_archive_reads===0&&input.boundaries.opaque_body_reads===0&&input.boundaries.actual_or_synthetic_parser_calls===0&&input.boundaries.native_processes===0);
+ const failed=checks.filter(c=>!c.pass);
+ return{schema:"p196-next-two-return-frontier-author-reproduction-v1",status:failed.length||source.checks_failed||binding.checks_failed?"FAIL":"PASS",runtime_core:input.runtime_core,source_binding:input.source_binding,source_checks:source.checks_passed,source_failures:source.checks_failed,binding_checks:binding.checks_passed,binding_failures:binding.checks_failed,reference_metadata_checks:checks.length-failed.length,reference_metadata_failures:failed.length,checks_passed:source.checks_passed+binding.checks_passed+checks.length-failed.length,checks_failed:source.checks_failed+binding.checks_failed+failed.length,checks,failed};
+};
