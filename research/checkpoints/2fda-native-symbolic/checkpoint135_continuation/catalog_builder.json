@@ -1,0 +1,268 @@
+{
+  "schema": "P196_2FDA_CHECKPOINT135_CATALOG_BUILDER_V2",
+  "owner": "/root",
+  "function": "function(base,V,sources,extra,basePin,latestPin){\n const clean=x=>{const p=x.pin||x;return {blob:p.blob,sha256:p.sha256,bytes:p.bytes};},logical=base.logical_artifacts.slice(),addLogical=(role,p,route)=>{if(!p?.blob)throw Error(\"Missing logical \"+role);logical.push({role,pin:clean(p),qualification:\"TRANSPORT_ONLY_DO_NOT_FETCH_OR_PUBLISH_STANDALONE\",route});};\n for(const{key:k,body:x}of sources){if(/^R[3-8]Index$/.test(k)){const q=x.logical_API;addLogical(k+\":logical_API\",q.pin||q,{transport:q.transport,parts:Object.fromEntries(Object.entries(x.artifacts).filter(([r])=>/^APIpart\\d+$/.test(r)).map(([r,p])=>[r,clean(p)]))});}if(k===\"core22OuterRootIndex\")addLogical(\"Core22:logical_manifest\",x.logical_manifest.logical,x.logical_manifest);if(k===\"history21UnionPeerIndex\")for(const[r,v]of Object.entries(x.logical_transports_only))addLogical(\"History21Peer:\"+r,v.logical,v);}\n const forbidden=new Set(logical.map(x=>x.pin.blob)),physical=new Map(base.artifacts.map(x=>[x.pin.blob,x])),roles=base.roles.slice(),add=(role,p)=>{p=p?.pin||p;if(!p||!/^[0-9a-f]{40}$/.test(p.blob||\"\")||!/^[0-9a-f]{64}$/.test(p.sha256||\"\")||!Number.isSafeInteger(p.bytes))throw Error(\"Bad physical pin \"+role);if(forbidden.has(p.blob)){logical.push({role,pin:clean(p),qualification:\"LOGICAL_INPUT_IDENTITY_ONLY_USE_EXISTING_TRANSPORT_PARTS\"});return;}if(p.bytes>2097152)throw Error(\"Unknown large physical \"+role);const q=clean(p),path=\"artifacts/\"+q.blob+\".txt\",prior=physical.get(q.blob);if(prior&&JSON.stringify(prior.pin)!==JSON.stringify(q))throw Error(\"Conflicting pin \"+role);if(!prior)physical.set(q.blob,{path,pin:q});roles.push({role,pin:q,path:prior?.path||path,storage:\"PHYSICAL_IMMUTABLE_UTF8_ARTIFACT\"});},addMap=(pre,m)=>{for(const[r,p]of Object.entries(m||{}))add(pre+\":\"+r,p);};\n for(const{key:k,pin:p,body:x,intake}of sources){add(k+\":index\",p);if(/^R[3-8]Index$/.test(k)){addMap(k+\":artifact\",x.artifacts);addMap(k+\":input\",x.complete_input_pins);add(k+\":intake\",intake);}if(k===\"Core23RepairPeerIndex\"){addMap(k+\":artifact\",x.complete_artifacts);addMap(k+\":input\",x.complete_input_pins);}if(k===\"SecondPortRootIndex\"){addMap(k+\":artifact\",x.artifacts);addMap(k+\":input\",x.complete_input_pins);}if(k===\"Core23BoundedPreflightIndex\"){addMap(k+\":artifact\",x.artifacts);addMap(k+\":input\",x.inputs);}\n if(k===\"Core22InnerRootIndex\"){addMap(k+\":artifact\",x.artifacts);addMap(k+\":input\",x.complete_inputs);}if(k===\"core22OuterRootIndex\"){addMap(k+\":output\",x.complete_outputs);addMap(k+\":current\",x.complete_current_objects);addMap(k+\":input\",x.complete_inputs);}if(k===\"Core22TerminalIndex\"){addMap(k+\":artifact\",x.complete_artifacts);addMap(k+\":input\",x.complete_input_roles);}if(k===\"history21UnionPeerIndex\"){addMap(k+\":artifact\",x.physical_artifacts);addMap(k+\":input\",x.complete_physical_input_pins);}if([\"history21RootAdoptionIndex\",\"core23RepairIndex\"].includes(k)){addMap(k+\":artifact\",x.complete_artifacts);addMap(k+\":input\",x.complete_input_pins);}}\n addMap(\"Root\",extra);\n const aliases=base.current_source_aliases.map(a=>{if(a.module===\"P196.Actual196TenNineSixIncomingModes\")return{...a,historical_checkpoint134_pin:a.pin,pin:V.Core23.source,status:\"CORE22_ORIGINAL_FAILED_CURRENT_CORE23_PEER2194_CLOSED_STRICT_PENDING\",current_source_peer:V.Core23.peer.review,intake:V.Core23.author_intake,index:V.Core23.author_index};if(a.module?.endsWith(\"RemainingSecondPort\"))return{...a,status:\"ROOT_INDEPENDENT_PASS1208_STRICT_PENDING\",review:V.mathematics.RemainingSecondPort.review,peer_index:V.mathematics.RemainingSecondPort.peer_index};if(a.module?.endsWith(\"RemainingGrowingPort\"))return{...a,status:\"AUTHOR_COMPLETE_ROOT_REVIEW_REPRO_PUBLICATION_RECOVERY_PENDING_STRICT_PENDING\"};if(a.module===\"P196.Actual196BOneFiveSevenHistory\")return{...a,status:\"CAP_NARROW_REPAIR_PEER1449_CLOSED_STRICT_PENDING_WHOLE_MATH_UNKNOWN\",peer:V.History21.B.peer_review};return a;});\n for(const{key:k,pin:p,body:x,intake}of sources.filter(x=>/^R[4-8]Index$/.test(x.key))){const a={module:x.module,pin:clean(x.source),path:\"sources/\"+x.module.replaceAll(\".\",\"/\")+\".lean\",status:\"AUTHOR_COMPLETE_DIRECT_INDEPENDENT_PEER_AND_STRICT_PENDING\",intake,index:p};if(aliases.some(p=>p.path===a.path))throw Error(\"Duplicate source alias\");aliases.push(a);}\n for(const a of aliases)add(\"CP135:source_alias:\"+a.module,a.pin);\n const runtimes=base.current_runtime_aliases.map(x=>x.path.includes(\"core22\")?{...x,historical_status:x.status,status:\"ORIGINAL_CORE22_EXECUTED_TERMINAL_FAILURE_METADATA_PEER10251_CLOSED\",original_metadata_review:extra.Core22TerminalPeer}:x);\n const catalog={schema:\"P196_2FDA_CHECKPOINT135_COMPLETE_CATALOG_V1\",owner:\"/root\",previous_checkpoint:V.current_checkpoint,previous_catalog:basePin,status:\"CORE22_TERMINAL_REVIEW_CLOSED_CORE23_SOURCE_REPAIR_AUTHOR_COMPLETE_FIXED208_ADOPTED_R4_R7_AUTHOR_COMPLETE\",latest_live:latestPin,counts:{physical_artifacts:physical.size,roles:roles.length,logical_roles:logical.length,Lean_aliases:aliases.length,runtime_aliases:runtimes.length,new_unique_artifacts:physical.size-base.artifacts.length},index_sources:[...base.index_sources,...sources.map(x=>({key:x.key,pin:x.pin}))],artifacts:[...physical.values()].sort((a,b)=>a.path.localeCompare(b.path)),roles,logical_artifacts:logical,current_source_aliases:aliases,current_runtime_aliases:runtimes,inherited_checkpoint:{commit:V.current_checkpoint.commit,path:V.current_checkpoint.path,all_physical_artifacts_retained:true,all_history_retained:true},actual196_resolved:false};\n if(catalog.artifacts.some(x=>forbidden.has(x.pin.blob)))throw Error(\"Logical artifact physical\");return catalog;\n}",
+  "previous_catalog": {
+    "blob": "1c49bc108b32ff2f4f911d731bd2ba0073574683",
+    "sha256": "7172b5342711a90f09af88e7fb4f134152949036183819c44a62f1b349bf1286",
+    "bytes": 717907
+  },
+  "LIVE": {
+    "blob": "2f8b6738af49748a9647c5522d4d618cde923e62",
+    "sha256": "386802ce0c444f71d187f1a1b605627d9551a186da4aa4137fbf912eba4af7bc",
+    "bytes": 47792
+  },
+  "source_indices": [
+    {
+      "key": "R3Index",
+      "pin": {
+        "blob": "68876962e30abae581c7f85317dbb2ce997af8e1",
+        "sha256": "2f0fcd8e79dfbe297f34c609b48e1763ef119ca9b1fe46fa308fb4fe829afc80",
+        "bytes": 16323
+      },
+      "intake": {
+        "blob": "df1cd02076e3141c00dd87f939023245c2bb2275",
+        "sha256": "39d4d8c618a2dffa5b0b3a6249805cf1d04abead2f18df10a4046dca3b3d6584",
+        "bytes": 17741
+      }
+    },
+    {
+      "key": "R4Index",
+      "pin": {
+        "blob": "d2291adee7dc9e86960b2463a88bf2733bb69e3c",
+        "sha256": "0dc02bf596e225b5da16bc1d446340bb03bc9b369d8b95b0677e62ab2dd75e74",
+        "bytes": 15439
+      },
+      "intake": {
+        "blob": "8faaabd9cb73f6b8a7175e4a4629b06c605eb0c2",
+        "sha256": "57f3ad54bd0ded0b7b9c478847366d8586e18640e5861e5112f44189991b17be",
+        "bytes": 15590
+      }
+    },
+    {
+      "key": "R5Index",
+      "pin": {
+        "blob": "76c2a3ee7239be1acbdaa958014ff584c173a502",
+        "sha256": "36c89755b768952bea2910dd37c87b4d0ef8be361d8dd58b8919f72a820785f6",
+        "bytes": 17103
+      },
+      "intake": {
+        "blob": "4c6b5cc6558bab3f26000bf6e50a66128c6b0663",
+        "sha256": "45d38445c1c0a524a70638c6a0d357f12df95df0cf630e57a0e9020079bb49bf",
+        "bytes": 18302
+      }
+    },
+    {
+      "key": "R6Index",
+      "pin": {
+        "blob": "140724a2326cad0a87d58e39eafa6cf4e7a6bdff",
+        "sha256": "2d0cc39b50f3da7c13ea543085d12f2cd7a0146e4ebe2be68e6eb6923dfb06eb",
+        "bytes": 17461
+      },
+      "intake": {
+        "blob": "60d97e7e3801cc6bed2a0a38f390e5bdf6027469",
+        "sha256": "ff2900597300bd00846900302ddc8b8d6a78ee0e0276c3613be2512fa0baf06a",
+        "bytes": 19928
+      }
+    },
+    {
+      "key": "R7Index",
+      "pin": {
+        "blob": "ed0076d4caed28db451b15b8047ef8f0f84dad57",
+        "sha256": "a04d95977cb2785fadb91f34d3ca18ce6747cf53f4cfdea8d9316aaee003f5b1",
+        "bytes": 20894
+      },
+      "intake": {
+        "blob": "8d2d920399881e8f918e4c66be75aa5c8a275fd2",
+        "sha256": "2c1a209d37711d2aef6d0b97eb9f7d8b44c69dbd29786eceff87e9ccebb41581",
+        "bytes": 24824
+      }
+    },
+    {
+      "key": "Core22InnerRootIndex",
+      "pin": {
+        "blob": "224916c9ce8118dd9f82bbc2c76b12a07556072e",
+        "sha256": "823b0e14133f4cec026e50fdf1d6f838d06f9a4b2c74ccf0037264340a38afcb",
+        "bytes": 19816
+      }
+    },
+    {
+      "key": "core22OuterRootIndex",
+      "pin": {
+        "blob": "530f9261650c4a2cae2edda15e2f58fb3f358f24",
+        "sha256": "4698024a5eae37186ddb67e6ae46f0cf64fdbee3c9c972a67e76735e8fd2e4ae",
+        "bytes": 18786
+      }
+    },
+    {
+      "key": "Core22TerminalIndex",
+      "pin": {
+        "blob": "19e69d87606736edff9472496ade99ac984a118d",
+        "sha256": "db1955fd036371208ea33cca34586496ff7575ea92fbad89935237b33e512c53",
+        "bytes": 18231
+      }
+    },
+    {
+      "key": "history21UnionPeerIndex",
+      "pin": {
+        "blob": "8c16ba453ac8656eff320b25e4df5f143c0c2708",
+        "sha256": "6cc4f8370f9523095c88344c522c2e410d929fa5dc39e54edffababb132d3114",
+        "bytes": 19740
+      }
+    },
+    {
+      "key": "history21RootAdoptionIndex",
+      "pin": {
+        "blob": "9f757c324cc8a6fb0e02e72fa4c97902ed7d0828",
+        "sha256": "982780c5dd4634307228e9a1579399fa6d5b929099c6e888b5a996a8885415e3",
+        "bytes": 4064
+      }
+    },
+    {
+      "key": "core23RepairIndex",
+      "pin": {
+        "blob": "bd8e8416e188b1d6e5d1e99e7da4d03ab8e6b6e2",
+        "sha256": "1ea37842bd931cab174810c486c574332b3b5ff5b543f9beea93c050120f98ed",
+        "bytes": 7529
+      }
+    },
+    {
+      "key": "SecondPortRootIndex",
+      "pin": {
+        "blob": "4ec01f17eb01302b5145a12e5cbdd50c0393aff7",
+        "sha256": "7e085d9ba29f1a6bcc0d72d9cf1ffef00e4e9efa2acef576e1fe93a36c4f8d03",
+        "bytes": 16776
+      }
+    },
+    {
+      "key": "Core23BoundedPreflightIndex",
+      "pin": {
+        "blob": "da458b667df0f7f323ab23354ce0d06918280990",
+        "sha256": "50ed6dfa933f35c757b03224a0d8c0136982056384e5a7f74baa68dd53d1c47e",
+        "bytes": 3176
+      }
+    },
+    {
+      "key": "R8Index",
+      "pin": {
+        "blob": "b79fd7c00f542b32f9a3694fc5e5eeff7028944c",
+        "sha256": "33bc66bc026fe5188054187b7f442dfffeca1a12a9207fe407c793665fc5cffd",
+        "bytes": 23641
+      },
+      "intake": {
+        "blob": "a0bd982b32d01c97653bed3ef93c3a11d2d1292d",
+        "sha256": "dc720f383a680b67624115c64ed6afbeca10fab68a7d62472a1d1f91e90fbdaf",
+        "bytes": 27722
+      }
+    },
+    {
+      "key": "Core23RepairPeerIndex",
+      "pin": {
+        "blob": "03fddf088d2a89979caed20dc20ca7b2c43924ff",
+        "sha256": "c2fd3feaf79991db100f163ace1936d2a6ea0167e2711e7b9c90648d8f7b543a",
+        "bytes": 15702
+      }
+    }
+  ],
+  "extra_pins": {
+    "core22OuterRootReview": {
+      "blob": "848105c32c5eb236ecead5ddf3f8a6056262240e",
+      "sha256": "796c2f830803177e896158d1dfc101580133cfab8aea9e70f7e6edcd4061ae80",
+      "bytes": 6655
+    },
+    "core22OuterRootIntake": {
+      "blob": "a93482cb3a71d03560d229affbafbb3874c3d27b",
+      "sha256": "b03f29f4fb07a6106aacd72790ce388e263b910143e4db97d1cbafa7e6fee134",
+      "bytes": 3808
+    },
+    "core22ActivationReceipt": {
+      "blob": "745987248a921f2083bb6593691e9cf22c9f5645",
+      "sha256": "e5c94d76b4cd554ba1196d775eda0cbf33934cd52dce42e8b89db8197e148bf2",
+      "bytes": 5186
+    },
+    "core22CompleteJobLog": {
+      "blob": "131023cc14573c3af1105ed2d8734a4d5cd6410c",
+      "sha256": "58e4d5c9eaad1ac0debc45b3fac800b48f994da11f253df3d19ce7b706c8980c",
+      "bytes": 112430
+    },
+    "Core22TerminalIntake": {
+      "blob": "5b34f9a140212a0a3ed798973654a0756158aea3",
+      "sha256": "4264519dec952ae6a6988539e560867ecf11e73cc2a362172496b65c49de1c28",
+      "bytes": 9867
+    },
+    "Core22TerminalPeer": {
+      "blob": "ed6e7a80792b3c46beb9d50917486edfd60b8638",
+      "sha256": "46b8457d30e462dbd7dd02a5a8226648c28bbd068fcc19b3568ea6c02094fdde",
+      "bytes": 13253
+    },
+    "history21UnionPeer": {
+      "blob": "852a78e197ee6f008bb61129d42b705ac9581268",
+      "sha256": "d5ba2539c7d01f38cf38674cbd4fb9e5f8d3438faef1b26135c34bb493dc8829",
+      "bytes": 14877
+    },
+    "history21UnionPeerIntake": {
+      "blob": "f562b3002f47cdf154e28f3f76b0113cbd43b40b",
+      "sha256": "78899a5d035aff7fd8e164d2220abee09ff01f89d9e06dc9ebb790a10acc6a6f",
+      "bytes": 9653
+    },
+    "history21RootAdoption": {
+      "blob": "30eb8dc7bf8aa2b282094533ff7db700f2f8d62c",
+      "sha256": "7aa8dc3ed51f323eda5c80c919e0274fcf3d31c4a33735ce02c6a342179e8df7",
+      "bytes": 5874
+    },
+    "core23RepairIntake": {
+      "blob": "3951e1283395706b1b8002d4176d202422dc35de",
+      "sha256": "c49d8b5ed27fa6aee25f4c99f158e98bf7001145758c7f914f62b00980dbbc97",
+      "bytes": 3550
+    },
+    "post134LiveV10": {
+      "blob": "37d4c47a17082a0a0c5941507d04fb0da0ef5e15",
+      "sha256": "254420f8cc2467bd299c51b7f57494f566a3a79ed6eea12f1f58b427f6a53323",
+      "bytes": 42654
+    },
+    "pre135LiveV11": {
+      "blob": "2f8b6738af49748a9647c5522d4d618cde923e62",
+      "sha256": "386802ce0c444f71d187f1a1b605627d9551a186da4aa4137fbf912eba4af7bc",
+      "bytes": 47792
+    },
+    "Core23RepairPeer": {
+      "blob": "671faaa7d1968a0ee94f8dcb1cf0fa708f4e755d",
+      "sha256": "2f20e65743025e0ddb2e107393a7da45392026cd20f33c7d09f2a1bc062cb40f",
+      "bytes": 16297
+    },
+    "Core23RepairPeerIntake": {
+      "blob": "7bc1ccad03fc10aaa8564407ff76648d063b4aae",
+      "sha256": "2e2fe9388f9b088dc48037834cd8e3b84be0842ec554eb04a873b4fe047b4990",
+      "bytes": 8296
+    }
+  },
+  "expected_catalog": {
+    "blob": "f02eedbfccb16a7b30ff397d0651d2b2dcd3bac7",
+    "sha256": "75e381210738703eaf110fd89be9817e4d56176f5fceac7c63dba1d0b12aae31",
+    "bytes": 1174590
+  },
+  "preparation_qualification": "Catalog adapters preserve both direct pin and pin-wrapper schemas. Declared logical inputs remain identities only. The first full1072-entry tree request returned generic UNKNOWN and its computed tree was freshly404; no branch or commit exists. Proceed with bounded immutable base-tree additions and exact readback.",
+  "earlier_uncommitted_metadata_drafts": {
+    "cp135Catalog": {
+      "blob": "5fd95ccff08db97d614caaca6caa3db05c335fe3",
+      "sha256": "ed0607ba8e2685d56ab32e882974e787502fc8431ea1b5018a633a49fa439780",
+      "bytes": 1114884
+    },
+    "cp135State": {
+      "blob": "da72fa7c7ef04482c510b4bb4abfa104966e03a8",
+      "sha256": "ae6678dde9b4fccb6a4f4dcad80a893b9116ffbdd5c35cf5d7c7cdbc0b10c56f",
+      "bytes": 48608
+    },
+    "cp135Readme": {
+      "blob": "92fe63d638a1c9257b5889b38988c3f748095130",
+      "sha256": "430cbc81a588a004f7d44b21222671029beed04fc98a524b105eb27a8cfd1111",
+      "bytes": 2372
+    },
+    "cp135CatalogBuilder": {
+      "blob": "4a3dbf99b76d7808beaf45d38e10c1d3757e82c0",
+      "sha256": "1dc943c55af19f1a65347403ada422b6d85df725fc827fafafed61edd89d3a1f",
+      "bytes": 12855
+    }
+  },
+  "no_raw_decodes": true
+}
