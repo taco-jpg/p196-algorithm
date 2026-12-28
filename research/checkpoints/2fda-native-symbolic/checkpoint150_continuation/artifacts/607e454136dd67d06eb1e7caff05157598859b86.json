@@ -1,0 +1,232 @@
+{
+  "schema": "p196.core27.root-independent-sourcecut-helper.v1",
+  "reviewer": "/root",
+  "review": "function reviewCurrentCore27Cut(raw,cur,H,applyDelta){\n const J=JSON.parse,E=(a,b)=>JSON.stringify(a)===JSON.stringify(b),checks=[],ck=(id,pass,evidence)=>checks.push({id,pass:!!pass,...(evidence===undefined?{}:{evidence})});\n const cut=J(cur.cut),sel=J(cur.selection),cl=J(cur.closure),api=J(cur.API),rec=J(cur.recovery),cm=J(cur.metadata),old=J(raw.baseline_sourcecut),oldrec=J(raw.baseline_source_recovery),md=J(raw.metadata),reg=J(raw.registry),caller=J(raw.restoration_caller);\n const src=r=>({blob:r.source_blob||r.source_record?.blob,sha256:r.source_sha256||r.source_record?.sha256,bytes:r.source_bytes??r.source_record?.bytes});\n const obj=r=>({blob:r.object_git_blob_sha1_computed||r.object_blob||r.object_record?.blob,sha256:r.object_sha256||r.object_record?.sha256,bytes:r.object_bytes??r.object_record?.bytes});\n const removed=\"P196.Actual196TenNineSixGrowingMode\",repaired=\"P196.Actual196NineNineSixteenIncomingModes\",order=old.target_order.filter(x=>x!==removed),texts=Object.fromEntries(rec.sources.map(x=>[x.module,x])),oldtexts=Object.fromEntries(oldrec.sources.map(x=>[x.module,x]));\n ck(\"original_order_minus_completed_only\",E(cut.target_order,order)&&E(sel.target_order,order)&&E(rec.order,order)&&E(cl.target_order,order)&&order.length===20);\n ck(\"whole_contract_aliases\",E(cut.targets,sel.targets)&&E(sel.targets,sel.contracts));\n ck(\"whole_count_aliases\",E(cut.counts,sel.counts)&&E(cut.counts,cl.counts)&&E(cut.counts,cm.counts));\n ck(\"sole_execution_parent\",cut.parent===\"01d0af122348e0050fa785a0341275687aecaed6\"&&sel.parent===cut.parent&&cut.parent_identity.sole_parent===\"eae9dfa59269225742ad31fbe7a48d2a11d64325\");\n ck(\"strict_components_entirely_preserved\",E(cut.strict_components,old.strict_components));\n ck(\"fixed189_scope\",reg.count===189&&md.counts.pairs===189&&md.counts.members===378&&md.counts.raw_member_bytes===143888946);\n let bytes=0,prints=0;\n for(const m of order){\n  const t=cut.targets[m],s=texts[m],body=s.body,p=H(body);bytes+=p.bytes;prints+=t.endpoints.length;\n  ck(m+\".complete_UTF8\",E(p,src(t))&&E(p,s.source),p);\n  ck(m+\".imports\",E([...body.matchAll(/^import\\s+([^\\r\\n]+)$/gm)].flatMap(x=>x[1].trim().split(/\\s+/)),t.imports));\n  ck(m+\".namespaces\",E([...body.matchAll(/^namespace\\s+(\\S+)\\s*$/gm)].map(x=>x[1]),t.namespace_declarations));\n  ck(m+\".options\",E([...body.matchAll(/^set_option[^\\r\\n]+$/gm)].map(x=>x[0]),t.resource_options));\n  let printed=[...body.matchAll(/^#print axioms\\s+(\\S+)\\s*$/gm)].map(x=>x[1]);\n  ck(m+\".complete_print_contract\",E(printed,t.printed_endpoint_literals)&&E(printed.map(x=>x.startsWith(t.namespace+\".\")?x:t.namespace+\".\"+x),t.endpoints));\n  ck(m+\".strict_pending_only\",t.accepted===false&&t.new_strict_execution===\"NOT_INVOKED\"&&/STRICT_PENDING$/.test(t.status));\n  ck(m+\".no_holes_or_new_axioms\",!/\\b(?:sorry|admit|native_decide)\\b|^\\s*axiom\\b/m.test(body));\n  if(m!==repaired){ck(m+\".entire_prior_contract\",E(t,old.targets[m]));ck(m+\".entire_prior_recovery\",E(s,oldtexts[m]));}\n  else{\n   ck(m+\".reviewed_exact_repair\",body===raw.repair_source&&p.blob===\"ada78b40f1f49b6fe06191d216e44d5c801a3916\");\n   for(const key of [\"imports\",\"namespace\",\"namespace_declarations\",\"resource_options\",\"printed_endpoint_literals\",\"endpoints\"])ck(m+\".prior_public_\"+key,E(t[key],old.targets[m][key]));\n   ck(m+\".three_site_peer_bound\",JSON.stringify(t.source_reviews).includes(H(raw.repair_review).blob)&&cut.scope.changed_source_identities.length===1&&cut.scope.changed_source_identities[0].changed_sites===3);\n  }\n }\n ck(\"exact_source_and_print_totals\",bytes===485042&&prints===200&&cut.counts.source_bytes===bytes&&cut.counts.prints===prints);\n const nodes=new Map(cl.nodes.map(n=>[n.module,n]));ck(\"115_unique_nodes\",nodes.size===115&&cl.nodes.length===115);\n let accepted=0,pending=0,edges=[],external=[];\n for(const node of cl.nodes){\n  let imports;\n  if(node.kind===\"CURRENT189_ACCEPTED_INPUT_ONLY\"){\n   accepted++;ck(node.module+\".entire_canonical_record\",E(node.record,md.modules[node.module]));imports=node.record.imports;\n  }else{\n   pending++;ck(node.module+\".pending_contract\",E(node.contract,cut.targets[node.module]));imports=node.contract.imports;\n  }\n  for(const dep of imports)(dep.startsWith(\"P196.\")?edges:external).push({from:node.module,to:dep});\n }\n const sorted=xs=>xs.map(x=>x.from+\"\\0\"+x.to).sort();\n ck(\"exact_95_20_split\",accepted===95&&pending===20);\n ck(\"complete_recomputed_project_graph\",edges.length===183&&E(sorted(edges),sorted(cl.project_edges))&&E(sorted(edges),sorted(cut.global_graph.project_edges)));\n ck(\"complete_recomputed_external_graph\",external.length===3&&external.every(e=>e.to===\"Std\")&&E(sorted(external),sorted(cl.external_edges)));\n ck(\"topological_unique_complete\",cl.topological_order.length===115&&new Set(cl.topological_order).size===115&&cl.topological_order.every(n=>nodes.has(n)));\n const pos=new Map(cl.topological_order.map((n,i)=>[n,i]));\n for(const e of edges)ck(\"edge.\"+e.from+\"<-\"+e.to,nodes.has(e.to)&&pos.get(e.to)<pos.get(e.from));\n const reachable=new Set(),visit=n=>{if(reachable.has(n))return;reachable.add(n);for(const e of edges)if(e.from===n)visit(e.to);};for(const n of order)visit(n);\n ck(\"all_nodes_reachable_from_current_targets\",reachable.size===115&&[...nodes.keys()].every(n=>reachable.has(n)));\n ck(\"unknown_and_cycles_empty\",cl.unknown_modules.length===0&&cl.cycles.length===0);\n ck(\"API_complete_execution_count\",api.all_current_execution_sources.length===115);\n for(const row of api.all_current_execution_sources){\n  const node=nodes.get(row.module),r=node?.record||node?.contract;\n  ck(\"API.source.\"+row.module,!!r&&E(row.source,src(r))&&E(row.imports,r.imports));\n  if(node?.kind===\"CURRENT189_ACCEPTED_INPUT_ONLY\")ck(\"API.object.\"+row.module,E(row.object,obj(r)));\n }\n ck(\"API_complete_direct_count\",api.all_current_direct_parent_bindings.length===20);\n for(const row of api.all_current_direct_parent_bindings){\n  ck(\"API.direct_source.\"+row.module,E(row.source,src(cut.targets[row.module])));\n  ck(\"API.direct_imports.\"+row.module,E(row.imports.map(x=>x.module),cut.targets[row.module].imports));\n  for(const imp of row.imports){let n=nodes.get(imp.module),r=n.record||n.contract;ck(\"API.direct_parent.\"+row.module+\"<-\"+imp.module,E(imp.source,src(r))&&(n.kind!==\"CURRENT189_ACCEPTED_INPUT_ONLY\"||E(imp.object,obj(r))));}\n }\n ck(\"current_recovery_and_closure_pins\",E(api.complete_source_recovery,H(cur.recovery))&&E(api.complete_current_closure,H(cur.closure)));\n ck(\"current_selection_pin\",E(cut.source_selection,H(cur.selection))&&E(cm.current_selection,H(cur.selection)));\n ck(\"current_cut_pin\",E(cm.current_cut,H(cur.cut)));\n const pol=caller.transport_policy.current_returned_receipt_policy;\n for(const [role,doc,key]of [[\"cut\",cut,\"restoration\"],[\"selection\",sel,\"restoration\"],[\"metadata\",cm,\"current_restoration\"]]){\n  ck(role+\".literal_receipt_policy\",typeof doc[key].returned_transport_policy===\"string\"&&doc[key].returned_transport_policy===pol);\n  if(role!==\"metadata\")ck(role+\".literal_transport_boundary_policy\",doc.current_transport_boundary.returned_transport_policy===pol);\n  ck(role+\".same_reviewed_restorer\",E(doc[key].hydrator,caller.current_helper));\n }\n ck(\"Root637_union_adopted\",E(cut.input_authority.actual_complete_independent_review,H(raw.union_peer))&&E(cut.input_authority.separate_Root_adoption,H(raw.Root_adoption)));\n ck(\"Root815_restoration_adopted\",E(cut.restoration.complete_independent_review,H(raw.restoration_peer))&&E(cut.restoration.separate_Root_restoration_adoption,H(raw.restoration_Root_adoption)));\n const bases={selection:raw.baseline_selection,cut:raw.baseline_sourcecut,metadata:raw.baseline_source_metadata,recovery:raw.baseline_source_recovery,API:raw.baseline_source_API,closure:raw.baseline_source_closure};\n for(const role of Object.keys(bases)){const delta=J(cur[\"delta_\"+role]);ck(role+\".whole_forward_direction\",applyDelta(bases[role],delta,false,H)===cur[role]);ck(role+\".whole_reverse_direction\",applyDelta(cur[role],delta,true,H)===bases[role]);}\n ck(\"no_global_claim\",cut.actual196_resolved===false&&cut.scope.actual196_resolved===false&&cut.scope.root_one_exclusion===false);\n ck(\"no_closed_run_reexecution\",cut.scope.original_Core26_rerun===false&&cut.scope.accepted_inputs_recompiled===0&&cut.scope.accepted_inputs_replayed===0&&cut.scope.proof_invocations===0);\n return {schema:\"p196.core27.root-independent-sourcecut-review.v1\",reviewer:\"/root\",status:checks.every(c=>c.pass)?\"PASS\":\"FAIL\",counts:{checks:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,whole_sources:20,unchanged_prior_sources:19,source_bytes:bytes,printed_endpoints:prints,nodes:nodes.size,accepted,pending,project_edges:edges.length,external_edges:external.length,whole_document_directions:12},checks,scope:{original_author_reproduction_repeated:false,original_mathematical_reviews_reused:true,new_math_claimed:false,raw_decodes:0,proof_invocations:0,activation:false,actual196_resolved:false}};\n}",
+  "hash_factory": "function(){return (function makeCore19IntegrityHash185(f){\n const utf=eval(\"(\"+f.DataUtf8Function+\")\"),sha1=eval(\"(\"+f.DataSha1BytesFunction+\")\"),sha256=eval(\"(\"+f.DataSha256BytesFastFunction+\")\"),memo=new Map();\n return text=>{if(memo.has(text))return memo.get(text);const body=utf(text),head=utf(\"blob \"+body.length+\"\\0\"),whole=new Uint8Array(head.length+body.length);whole.set(head);whole.set(body,head.length);const pin={blob:sha1(whole),sha256:sha256(body),bytes:body.length};memo.set(text,pin);return pin;};\n})({\"DataUtf8Function\":\"function(s){let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c<128?1:c<2048?2:c<65536?3:4;}const a=new Uint8Array(n);let i=0;for(const ch of s){let c=ch.codePointAt(0);if(c>=55296&&c<=57343)c=65533;if(c<128)a[i++]=c;else if(c<2048){a[i++]=192|(c>>>6);a[i++]=128|(c&63);}else if(c<65536){a[i++]=224|(c>>>12);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}else{a[i++]=240|(c>>>18);a[i++]=128|((c>>>12)&63);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}}return a;}\",\"DataSha1BytesFunction\":\"function(bytes){\\n const n=bytes.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(bytes);a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(i*8))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(i*8))&255;\\n let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rol=(x,k)=>(x<<k)|(x>>>(32-k));\\n for(let off=0;off<a.length;off+=64){const w=new Array(80);for(let i=0;i<16;i++)w[i]=((a[off+i*4]<<24)|(a[off+i*4+1]<<16)|(a[off+i*4+2]<<8)|a[off+i*4+3])>>>0;for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1)>>>0;let[h0,h1,h2,h3,h4]=H;for(let i=0;i<80;i++){let f,k;if(i<20){f=(h1&h2)|(~h1&h3);k=0x5a827999;}else if(i<40){f=h1^h2^h3;k=0x6ed9eba1;}else if(i<60){f=(h1&h2)|(h1&h3)|(h2&h3);k=0x8f1bbcdc;}else{f=h1^h2^h3;k=0xca62c1d6;}const t=(rol(h0,5)+f+h4+k+w[i])>>>0;h4=h3;h3=h2;h2=rol(h1,30)>>>0;h1=h0;h0=t;}H=H.map((x,i)=>(x+[h0,h1,h2,h3,h4][i])>>>0);}\\n return H.map(x=>x.toString(16).padStart(8,\\\"0\\\")).join(\\\"\\\");\\n}\",\"DataSha256BytesFastFunction\":\"function sha256(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(8*i))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(8*i))&255;const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\\\"0\\\")).join(\\\"\\\");}\"});}",
+  "delta_apply": "function applyCore27SourceCutDelta(text,delta,reverse,H){\n const J=JSON.stringify,E=(a,b)=>J(a)===J(b),cp=x=>JSON.parse(J(x)),s=reverse?\"after\":\"before\",t=reverse?\"before\":\"after\";\n if(!E(H(text),delta[s+\"_pin\"]))throw Error(\"complete delta input identity\");\n let root=JSON.parse(text);const get=path=>{let x=root;for(const k of path)x=x[k];return x;};\n for(const r of delta.records){\n  if(!r.path.length){if(!r[s+\"_exists\"]||!E(root,r[s])||!r[t+\"_exists\"])throw Error(\"root delta precondition\");root=cp(r[t]);continue;}\n  const p=get(r.path.slice(0,-1)),k=r.path.at(-1),exists=Object.prototype.hasOwnProperty.call(p,k);\n  if(exists!==r[s+\"_exists\"]||(exists&&!E(p[k],r[s])))throw Error(\"record delta precondition \"+J(r.path));\n  if(r[t+\"_exists\"])p[k]=cp(r[t]);else delete p[k];\n }\n for(const r of delta.array_splices){\n  const a=get(r.path);if(!Array.isArray(a)||a.length!==r[s+\"_length\"]||!E(a.slice(r.index,r.index+r[s].length),r[s]))throw Error(\"array delta precondition \"+J(r.path));\n  a.splice(r.index,r[s].length,...cp(r[t]));if(a.length!==r[t+\"_length\"])throw Error(\"array delta length\");\n }\n for(const o of [...delta.object_orders].sort((a,b)=>b.path.length-a.path.length)){\n  const x=get(o.path),keys=o[t];if(!E(Object.keys(x).sort(),[...keys].sort()))throw Error(\"object delta key set\");\n  const y={};for(const k of keys)y[k]=x[k];\n  if(!o.path.length)root=y;else get(o.path.slice(0,-1))[o.path.at(-1)]=y;\n }\n const out=(delta.serialization_by_direction?.[t]===\"compact_LF\"?J(root):J(root,null,2))+\"\\n\";if(!E(H(out),delta[t+\"_pin\"]))throw Error(\"complete delta output identity\");\n return out;\n}",
+  "input_pins": {
+    "baseline_sourcecut": {
+      "blob": "f1eb2897716bd1838fab4fc2c8e012a745016a06",
+      "sha256": "66ff7e46e33594bdbc55e50b337defb44e652032306baff823eaaf27d243fb78",
+      "bytes": 2036088
+    },
+    "baseline_selection": {
+      "blob": "cc27d08d1a891eac4d0babb9553e7cc1d9354be4",
+      "sha256": "572801f7b5bc302b90aeac234d3f688a3be8db8eeae0d9f64426d15b75f8e76d",
+      "bytes": 1298268
+    },
+    "baseline_source_metadata": {
+      "blob": "dbabc2668ebeef958de5e2df5febe2047ba6cf27",
+      "sha256": "3a914d43193d5210739baa5cd269885a60c92942a6e3830a6d18c198db2b6466",
+      "bytes": 10906
+    },
+    "baseline_inner_peer_review": {
+      "blob": "efd9691387ad19397c35f77610c1fc66941dc9ac",
+      "sha256": "7038b3042892b883b67147aae9783e0299a401584c62f2054876c97c2db89752",
+      "bytes": 156811
+    },
+    "repair_review": {
+      "blob": "2dffe6c9e4efa3c80b31947ce889e8055982a805",
+      "sha256": "4ad59ba3ed8601f2bfb60087a0ad4aaccbb37e37191992bedd77ad9c3a5f020e",
+      "bytes": 7253
+    },
+    "repair_intake": {
+      "blob": "883211bdd3f198168454b0ec7a07ddfe4a7a1485",
+      "sha256": "9d67e4c06fae9972fad518b7089383e5e5a7557392f03aa316161b4e9c8ad50d",
+      "bytes": 3984
+    },
+    "repair_index": {
+      "blob": "8d84b82338b0bfef5eb6cedd95bb0b78fae320a0",
+      "sha256": "72ee24d7272c160fa4090e331e0ab006924350b3925aaee53bcec8d3ceb6e944",
+      "bytes": 8705
+    },
+    "repair_source": {
+      "blob": "ada78b40f1f49b6fe06191d216e44d5c801a3916",
+      "sha256": "d1d39f052aa581441024fbcd89ad2094d1f3d1deb53a74f130652de66f3de4ba",
+      "bytes": 33777
+    },
+    "repair_interface": {
+      "blob": "52b39015288083d919628a59da81389ee73cef91",
+      "sha256": "0766e5fcceb443feb5b7e4ecfd3d1933670fd8f4590b6d62fa5da30cc5ff7d66",
+      "bytes": 349590
+    },
+    "repair_delta": {
+      "blob": "199802733f1b6fe1a0ee86ee007a5989e87c4607",
+      "sha256": "ba8da1029396913bf4ac9c250d534110451a9bdc194cf6b7ab6fea079589d4df",
+      "bytes": 2863
+    },
+    "baseline_source_recovery": {
+      "blob": "18d27c67f4cd74a8b6d5a654194c23337c7e641b",
+      "sha256": "28f041ee0d4e2e8be725d90340a7e6bd7ff0dfc361af5d14b8121bccf7708e50",
+      "bytes": 582518
+    },
+    "baseline_source_API": {
+      "blob": "091db07c957a321f8b067b34764d045d60d8fb61",
+      "sha256": "60b498574dee0b47163b74831a03232e507fb51817adb3f5ebfa526be88244cd",
+      "bytes": 527969
+    },
+    "baseline_source_closure": {
+      "blob": "5809a3c544f2e9a3b7fefe8a460f6c93e4f603aa",
+      "sha256": "a732ed24ebb87ad4e86440af07184510dc684621545fcb4135cb2d5841db7aed",
+      "bytes": 1409686
+    },
+    "registry": {
+      "blob": "1dd5d1a0990e5843ee896f7f3817b4762c66815b",
+      "sha256": "3fa757243145a3f8a50a4c951320270af8d2ca1f84998a61261a0ba474589a76",
+      "bytes": 75518
+    },
+    "metadata": {
+      "blob": "a136d213c759cb554c2d6ecd493b92d4c1f94a75",
+      "sha256": "9c969ae975a0bdea9d00d8000858d8619be5b3d3660c0271bd944590bf1ab493",
+      "bytes": 1947262
+    },
+    "union_closure": {
+      "blob": "eb42a243977cf2bb3a79f7957614fc08e1260bee",
+      "sha256": "a433a475b090e869680a7501c1ad24c8079cdebf742a95a5703ba0466e3c7eec",
+      "bytes": 530607
+    },
+    "union_API": {
+      "blob": "374c271652ffbbf111777cbe6341ce342ff678cc",
+      "sha256": "dc4d892cdcd93df4efcc9525159938141ef922b0c7325ab52fdf6854f2e180c4",
+      "bytes": 2060409
+    },
+    "union_intake": {
+      "blob": "8dc541c650556a160a641230a65c8203e35170ae",
+      "sha256": "2941e38f334f2f5348b1fa70b45476df6c36967d02436fb8a95d4967e4e9daa6",
+      "bytes": 20969
+    },
+    "union_peer": {
+      "blob": "99d4f9066a034423fc64bc1240b8184f21b0a9f7",
+      "sha256": "4e8c4e0141782e8fd029f98a317d251041138d248d74037f350b86c00de1cb3c",
+      "bytes": 94037
+    },
+    "Root_adoption": {
+      "blob": "97fd00d293fc09b31a376aee4266ef7cc6dfecd0",
+      "sha256": "a696f4bec8d7d9516d108e499c6d4baccb1931e6ce1eb11a4f9f76e4b7be094a",
+      "bytes": 2634
+    },
+    "canonical": {
+      "blob": "12bc6084efc9a6123bc024b1e95ab6cce7b9483e",
+      "sha256": "6ab5a8d6d15c6cfb21d548a64a8a63c5bd30899e792f33d74742953e65157f76",
+      "bytes": 16232
+    },
+    "original_metadata_review": {
+      "blob": "a3929cf945dc4083b988a482a48d38ed8a92deb6",
+      "sha256": "0cfb5e531b212f9702dcb95808a668ed1ec940d400d035373232db21adeefb64",
+      "bytes": 450165
+    },
+    "original_metadata_intake": {
+      "blob": "6e5e1f7afc1cf81699cf9b611e49efabdab52d06",
+      "sha256": "fe9731ddbc83bcc753873de6c989346cf849901e56c1dd5571f34eec338b0bd9",
+      "bytes": 6603
+    },
+    "original_raw_seal": {
+      "blob": "085180469541f7dee75eaa2ac535df320c77629d",
+      "sha256": "ae3f7056e5e56665365856ddfb322a52a8e8ad084d94bc538802da035ecf1ff4",
+      "bytes": 3116
+    },
+    "original_plan": {
+      "blob": "084775e794bb39e83d0f049f5814e3f76bd48a16",
+      "sha256": "b1a9d1550c451b4db01faee76092ed6c07d24142e527575ff54508b38bc3b562",
+      "bytes": 2047129
+    },
+    "restoration_intake": {
+      "blob": "5b72799a83db6ba1a862db2555c2adb85bb6229b",
+      "sha256": "3cf902e6c404b846110f143cd599d9245a921e38de734327035f61f820de9fc6",
+      "bytes": 55633
+    },
+    "restoration_index": {
+      "blob": "d22d350c815233420b7ed34a725d65ead971abb3",
+      "sha256": "7c5a7d91540a5f533656ea696366e63482d8fe70ad77cf4349222f0f7d09cd74",
+      "bytes": 36594
+    },
+    "restoration_caller": {
+      "blob": "cc1b68092cef746ce0734d1f644ea2359434922a",
+      "sha256": "1ae5fdffb59c717de6042394dfe58f2f5616cd970bea7c451643bcbf616b6d86",
+      "bytes": 28311
+    },
+    "restoration_API": {
+      "blob": "93499a3fb6a378c5b0e490db1f4be9488f23848f",
+      "sha256": "bc8428491dee6f34e7391b4ff19241a9c27d8d93feab048aa524c36084f72a80",
+      "bytes": 1933788
+    },
+    "restoration_peer": {
+      "blob": "b276835cf6fbe642f2bb707947c4c3d948ada694",
+      "sha256": "79de0b3cd13fbced0295961efbdf499f4ec9934204fa6742d987f68bd9eef385",
+      "bytes": 27294
+    },
+    "restoration_Root_adoption": {
+      "blob": "437d31ba0297c66b3180739c8db95b8cdfde2581",
+      "sha256": "8af538e5cd4d04291b011f2009420a5fa254517ed10d7c7c3ae8a12b4405ecc2",
+      "bytes": 7419
+    },
+    "restoration_peer_index": {
+      "blob": "adea2be0ec82f817eb23e4a43ff1fee600087121",
+      "sha256": "c0e7db36bc34268fe8badbafb3551c0d8c9f53f2bdde99792dd18dbff1d7ac3f",
+      "bytes": 4285
+    }
+  },
+  "current_pins": {
+    "cut": {
+      "blob": "8aa7ce2e70e93fba75c3e0640b03aaf29ed9ddb1",
+      "sha256": "5924d9103f87aa65023731025985563da1f2fc119c1f2dcdb9b808238c85bd9a",
+      "bytes": 1940698
+    },
+    "selection": {
+      "blob": "c0a380e1b5ae80e202063593eb404722bc18ff03",
+      "sha256": "d6dc34002cc3395c5dc09e4f8d0a337d6294163e520c99302382968c7c7fd761",
+      "bytes": 800697
+    },
+    "closure": {
+      "blob": "65dfc451fa92273251e6ca2463496e5be694d302",
+      "sha256": "4d3bfc610484ab3235f05571970651a4787e4eb92d8bdffff0acb6e41db3b42d",
+      "bytes": 1963063
+    },
+    "API": {
+      "blob": "abcf48f96b9de5ed90afd45c9d5111cf5733b5e8",
+      "sha256": "e2f2d6bfa1af39b0bae1c12cc981a847b5892b6f8b69cba33cff6fe7b5a926ad",
+      "bytes": 773267
+    },
+    "recovery": {
+      "blob": "5c666fc57b496ce3f4fff57aaf06e0b81501d44d",
+      "sha256": "729d09494eb18721c4bf09a48db90c77a5084ac020356be2200db1d143689814",
+      "bytes": 552364
+    },
+    "metadata": {
+      "blob": "b5373ff46fd1cbc0c1c0667325f667dd0d87acee",
+      "sha256": "57bf476cb3561d5a45a1f2eb36ea8aca7bf1a359389975fd95d07c14b56ad35d",
+      "bytes": 14252
+    },
+    "delta_selection": {
+      "blob": "c7cbd7ea4a794d69dc2e8d6a053929266bb9a6d1",
+      "sha256": "5913cd35dbeb5cac10367207bc74bb166df600f70c9b69be5819a8b8f96f2a44",
+      "bytes": 425780
+    },
+    "delta_cut": {
+      "blob": "6886dd523dff1f305ff758ce958fa37f0fa97ead",
+      "sha256": "9d3bc77dc53ceeeeff2814e758cb0bd652a29eb718e2940c42fe438b76c51788",
+      "bytes": 693272
+    },
+    "delta_metadata": {
+      "blob": "9ae00e42591ffdfefbfd12ace8ae0ce2816661cb",
+      "sha256": "4ee5de5758c842a962969ba5f52c3d329439fcf03b7adb336401119148a45d94",
+      "bytes": 42368
+    },
+    "delta_recovery": {
+      "blob": "12e0542de2ab56175e85872ef7739940388112c8",
+      "sha256": "5aebc2df2bfe5b2e33e5cf721049d929c357c4a6c4e73c3f0dab01fe2003f509",
+      "bytes": 111718
+    },
+    "delta_API": {
+      "blob": "b4d0c65f0ca0412527614f3d71d33aefa3e8909e",
+      "sha256": "dd3db061ca73d093a56032eb3dee5a6d697151fcc5d93d6be1f4b641f22888c4",
+      "bytes": 911337
+    },
+    "delta_closure": {
+      "blob": "d57a640997694e525db532bbfe1631e47fbdcd84",
+      "sha256": "bf8ce65e9b76cb108a8c3e13adbc8a3456f2b67db10e4639db99fd4d013db5aa",
+      "bytes": 354048
+    }
+  },
+  "invocation": "review(raw,current,H,applyDelta); pure complete-document independent checks; no original author regeneration."
+}
