@@ -1,0 +1,723 @@
+{
+  "baseline_publisher": "#!/usr/bin/env python3\n\"\"\"Preserve complete original Fifth-on-Sixth625 intake04 archives and selected authoritative transport metadata.\"\"\"\nfrom pathlib import PurePosixPath, Path\nimport base64, hashlib, io, json, os, resource, signal, stat, time\nimport urllib.request, urllib.error, urllib.parse, zipfile, zlib\n\nREPO = \"taco-jpg/p196-algorithm\"\nBRANCH = \"research/e8-fifth-after-sixth625-intake04-first-result-collector01\"\nWORKFLOW = \".github/workflows/research-e8-fifth-after-sixth625-intake04-first-result-collector01.yml\"\nORIGINAL_RUN = 52379632528\nORIGINAL_JOB = 162016529694\nORIGINAL_HEAD = \"db8e286ebb9034e56d25cfb0571cd47477229762\"\nEXPECTED = {\n    18088394529: (444, \"775f0e478d3242b2c4eaf488186932ffb6ec39a3c297bf1521dcf5779739d0f5\", \"original_upload_receipt\"),\n    18091001353: (420172595, \"1113344ffa8872e275780d044abd3dc14621a1ceabb2d8d3377194a8523254ad\", \"original_output\"),\n}\nPREFIX = \"reports/research/EightFifthAfterSixth625Intake04/52379632528\"\nPART = 4 * 1024**2\nMAX_EXPANDED = 512 * 1024**2\nMAX_MEMBER = 64 * 1024**2\nPACKED_ARTIFACT = 18091001353\nPACKED_MEMBER = \"packed/intake_delta_content.zip\"\nPACK_RECEIPT_MEMBER = \"packed/PACK_RECEIPT.json\"\nJOURNAL_MEMBER = \"prefix_intake/storage_journal.jsonl\"\nPACKER_SHA = \"8115334d41f2148bd22c8e7b61bc05b727839a74563b5d83980cf6b6d2419ace\"\nINTAKE_PATH = \"research/ci/e8_prefix_certificate_recovery/intake_fifth_after_sixth625_v1.py\"\nINTAKE_SHA = \"7ec603f61cbe71ba2242de7486f138d79ecf78faa3c03f0f5e1bd2051947d359\"\nINTAKE_STATUS = \"EXACT_FIFTH_ON_SIXTH626_FIXED_APPEND_RESTORED_NO_PROOF_EXECUTION\"\nINTAKE_PLAN_SHA = \"7a06f0d84fe3ef7758f35739480be456921d1425c7498d9cfd90b26d6dc225ad\"\nBASE_ARCHIVE = {\"bytes\": 50903004, \"sha256\": \"d7b9d4bc37f4917f48678908d5a54c1b7ddf1013b959c2c9facee05b93e2c5b3\"}\nBASE_MANIFEST_SHA = \"6a862fd286c5f5aa3213dd32aea3b4d03343595e8fdfe5b2eb2ccec53fa0f9c2\"\nSELECTED_PRIMARY_MEMBERS = frozenset((\n    PACKED_MEMBER, PACK_RECEIPT_MEMBER,\n    \"prefix_intake/source_pins.json\", \"prefix_intake/intake_receipt.json\",\n    \"prefix_intake/modules.json\", \"evidence/ACTUAL_INTAKE_BINDINGS.json\",\n    \"evidence/SUCCESSOR_TRANSPORT_BINDINGS.json\",\n))\nTOKEN = None\nRECEIPT = None\nSTATE = {\"status\": \"STARTED\", \"original_run\": ORIGINAL_RUN, \"original_job\": ORIGINAL_JOB,\n         \"original_head\": ORIGINAL_HEAD, \"original_attempt\": 1,\n         \"proof_calls\": 0, \"intake_calls\": 0, \"source_helper_calls\": 0,\n         \"commit_writes\": 0, \"ref_writes\": 0, \"uploads\": [], \"trees\": [], \"files\": [],\n         \"artifacts\": [], \"metadata_only\": True,\n         \"selected_primary_members\": sorted(SELECTED_PRIMARY_MEMBERS),\n         \"all_original_members_individually_published\": False,\n         \"distinct_Fifth_on_Sixth625_successor626_semantic_admission_performed\": False}\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, hdrs, newurl):\n        return None\n\ndef sha(data):\n    return hashlib.sha256(data).hexdigest()\n\ndef git_blob(data):\n    return hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()\n\ndef save():\n    if RECEIPT is not None:\n        temp = RECEIPT.with_suffix(\".tmp\")\n        temp.write_text(json.dumps(STATE, indent=2, sort_keys=True) + \"\\n\")\n        temp.replace(RECEIPT)\n\ndef stop(signum, frame):\n    signal.setitimer(signal.ITIMER_REAL, 0)\n    raise TimeoutError(\"bounded immutable artifact publication\")\n\ndef request(path, method=\"GET\", body=None, redirect=False):\n    assert path.startswith(\"/\") and not path.startswith(\"//\")\n    if method == \"POST\":\n        assert path in (\"/git/blobs\", \"/git/trees\")\n    else:\n        assert method == \"GET\" and body is None\n        assert path.startswith((\"/actions/\", \"/git/commits/\"))\n    raw = None if body is None else json.dumps(body, separators=(\",\", \":\")).encode()\n    req = urllib.request.Request(\"https://api.github.com/repos/\" + REPO + path,\n        data=raw, method=method, headers={\"Authorization\": \"Bearer \" + TOKEN,\n        \"Accept\": \"application/vnd.github+json\", \"Content-Type\": \"application/json\",\n        \"User-Agent\": \"e8-exact-foundation-artifact-publication\",\n        \"X-GitHub-Api-Version\": \"2022-11-28\"})\n    opener = urllib.request.build_opener(NoRedirect())\n    try:\n        with opener.open(req, timeout=45) as r:\n            assert r.status in (200, 201)\n            data = r.read(8 * 1024**2 + 1)\n            assert len(data) <= 8 * 1024**2\n            return json.loads(data)\n    except urllib.error.HTTPError as err:\n        if redirect and err.code == 302:\n            url = err.headers[\"Location\"]\n            p = urllib.parse.urlsplit(url)\n            assert p.scheme == \"https\" and p.hostname and not p.username and not p.password\n            return url\n        STATE[\"failed_api_request\"] = {\"method\": method, \"path\": path, \"status\": int(err.code)}\n        save()\n        raise RuntimeError(\"GitHub API returned status \" + str(err.code)) from None\n\ndef upload_blob(data, label):\n    expected = git_blob(data)\n    record = {\"label\": label, \"bytes\": len(data), \"sha256\": sha(data),\n              \"expected_git_blob\": expected, \"status\": \"STARTED\"}\n    STATE[\"uploads\"].append(record); save()\n    response = request(\"/git/blobs\", \"POST\",\n        {\"encoding\": \"base64\", \"content\": base64.b64encode(data).decode(\"ascii\")})\n    assert response[\"sha\"] == expected\n    record.update(status=\"UPLOADED_EXACT\", git_blob_sha=response[\"sha\"]); save()\n    return expected\n\ndef download(aid):\n    size, digest, label = EXPECTED[aid]\n    a = request(\"/actions/artifacts/\" + str(aid))\n    assert a[\"id\"] == aid and a[\"size_in_bytes\"] == size and not a[\"expired\"]\n    assert a[\"digest\"] == \"sha256:\" + digest\n    assert a[\"workflow_run\"][\"id\"] == ORIGINAL_RUN\n    assert a[\"workflow_run\"][\"head_sha\"] == ORIGINAL_HEAD\n    record = {\"artifact_id\": aid, \"bytes\": size, \"sha256\": digest,\n              \"label\": label, \"status\": \"DOWNLOAD_STARTED\"}\n    STATE[\"artifacts\"].append(record); save()\n    url = request(\"/actions/artifacts/\" + str(aid) + \"/zip\", redirect=True)\n    data = bytearray()\n    with urllib.request.build_opener(NoRedirect()).open(\n            urllib.request.Request(url, headers={\"User-Agent\": \"e8-exact-artifact-reader\"}), timeout=45) as r:\n        assert r.status == 200\n        while True:\n            b = r.read(1024**2)\n            if not b: break\n            data.extend(b)\n            assert len(data) <= size\n    assert len(data) == size and sha(data) == digest\n    record[\"status\"] = \"DOWNLOADED_ORIGINAL_BYTES\"; save()\n    return bytes(data)\n\ndef inspect_packed_member(z, aid, infos):\n    if aid != PACKED_ARTIFACT:\n        return None\n    by_name = {info.filename: info for info in infos}\n    assert len(by_name) == len(infos)\n    receipt_info = by_name[PACK_RECEIPT_MEMBER]\n    member = by_name[PACKED_MEMBER]\n    for info in (receipt_info, member):\n        assert not info.is_dir() and not info.flag_bits & 1\n        assert stat.S_IFMT(info.external_attr >> 16) in (0, stat.S_IFREG)\n    assert 0 < receipt_info.file_size <= 64 * 1024\n    raw = z.read(receipt_info)\n    assert len(raw) == receipt_info.file_size\n    receipt = json.loads(raw)\n    assert receipt[\"status\"] == \"EXACT_DELTA_CONTENT_TRANSPORT_PACK_PASS\"\n    assert receipt[\"producer_sha256\"] == PACKER_SHA\n    assert receipt[\"delta_archive\"] == \"intake_delta_content.zip\"\n    assert receipt[\"original_source_unchanged\"] is True\n    assert receipt[\"original_receipts_rewritten\"] is False\n    assert receipt[\"base_archive_modified\"] is False\n    assert receipt[\"proof_or_intake_invocations\"] == 0\n    accepted = receipt[\"accepted_input\"]\n    assert type(accepted[\"pairs\"]) is int and accepted[\"pairs\"] == 626\n    assert accepted[\"source_plan_sha256\"] == INTAKE_PLAN_SHA\n    for key in (\"source_plan_sha256\", \"intake_receipt_sha256\", \"modules_sha256\"):\n        digest = accepted[key]\n        assert isinstance(digest, str) and len(digest) == 64\n        assert all(char in \"0123456789abcdef\" for char in digest)\n    # Bind the observed pack contract to the exact original metadata members.\n    # This preserves original transport custody only; the full admitted Sixth625\n    # and distinct Fifth-on-Sixth625 successor admission still require independent semantic review.\n    documents = {}\n    metadata = []\n    for name, key, cap in (\n        (\"source_pins.json\", \"source_plan_sha256\", 1024**2),\n        (\"intake_receipt.json\", \"intake_receipt_sha256\", 1024**2),\n        (\"modules.json\", \"modules_sha256\", 8 * 1024**2),\n    ):\n        info = by_name[\"prefix_intake/\" + name]\n        assert not info.is_dir() and not info.flag_bits & 1\n        assert stat.S_IFMT(info.external_attr >> 16) in (0, stat.S_IFREG)\n        assert 0 < info.file_size <= cap <= MAX_MEMBER\n        content = z.read(info)\n        assert len(content) == info.file_size and sha(content) == accepted[key]\n        document = json.loads(content)\n        assert isinstance(document, dict)\n        documents[name] = document\n        metadata.append({\"member\": info.filename, \"bytes\": len(content),\n            \"sha256\": sha(content), \"git_blob_sha\": git_blob(content)})\n    source_plan = documents[\"source_pins.json\"]\n    intake = documents[\"intake_receipt.json\"]\n    modules = documents[\"modules.json\"]\n    assert source_plan[\"intake_path\"] == INTAKE_PATH\n    assert source_plan[\"intake_sha256\"] == INTAKE_SHA\n    assert type(intake[\"pairs\"]) is int and intake[\"pairs\"] == len(modules) == 626\n    assert intake[\"status\"] == INTAKE_STATUS\n    assert intake[\"source_plan_sha256\"] == accepted[\"source_plan_sha256\"]\n    assert intake[\"modules_sha256\"] == accepted[\"modules_sha256\"]\n    assert intake[\"compilers_invoked\"] == intake[\"checkers_invoked\"] == intake[\"graph_queries_invoked\"] == 0\n    # These small exact producer records bind the selected transport to the same intake.\n    producer_documents = {}\n    for member_name in (\"evidence/ACTUAL_INTAKE_BINDINGS.json\",\n                        \"evidence/SUCCESSOR_TRANSPORT_BINDINGS.json\"):\n        info = by_name[member_name]\n        assert not info.is_dir() and not info.flag_bits & 1\n        assert stat.S_IFMT(info.external_attr >> 16) in (0, stat.S_IFREG)\n        assert 0 < info.file_size <= 64 * 1024\n        content = z.read(info)\n        assert len(content) == info.file_size\n        document = json.loads(content)\n        assert isinstance(document, dict)\n        producer_documents[member_name] = document\n        metadata.append({\"member\": info.filename, \"bytes\": len(content),\n            \"sha256\": sha(content), \"git_blob_sha\": git_blob(content)})\n    assert producer_documents[\"evidence/ACTUAL_INTAKE_BINDINGS.json\"] == accepted\n    successor = producer_documents[\"evidence/SUCCESSOR_TRANSPORT_BINDINGS.json\"]\n    assert successor[\"status\"] == \"EXACT_SUCCESSOR_INTAKE_TRANSPORT_PASS\"\n    assert successor[\"actual_intake\"] == accepted\n    assert successor[\"base_archive\"] == BASE_ARCHIVE\n    assert successor[\"base_manifest_sha256\"] == BASE_MANIFEST_SHA\n    assert receipt[\"base_archive\"] == dict(BASE_ARCHIVE, manifest_sha256=BASE_MANIFEST_SHA)\n    assert successor[\"original_master_status\"] == \"passed\"\n    assert successor[\"compiler_invocations\"] == successor[\"checker_invocations\"] == successor[\"query_invocations\"] == 0\n    files = successor[\"files\"]\n    assert set(files) == {\"PACK_STARTED.json\", \"INVENTORY.json\", \"MANIFEST.json\",\n                          \"intake_delta_content.zip\", \"PACK_RECEIPT.json\"}\n    for filename, binding in files.items():\n        assert set(binding) == {\"bytes\", \"sha256\"}\n        assert type(binding[\"bytes\"]) is int and binding[\"bytes\"] > 0\n        assert binding[\"bytes\"] == by_name[\"packed/\" + filename].file_size\n        assert isinstance(binding[\"sha256\"], str) and len(binding[\"sha256\"]) == 64\n        assert all(char in \"0123456789abcdef\" for char in binding[\"sha256\"])\n    assert files[\"PACK_RECEIPT.json\"] == {\"bytes\": len(raw), \"sha256\": sha(raw)}\n    assert files[\"intake_delta_content.zip\"] == {\n        \"bytes\": receipt[\"delta_archive_bytes\"], \"sha256\": receipt[\"delta_archive_sha256\"]}\n    assert files[\"MANIFEST.json\"] == {\n        \"bytes\": receipt[\"delta_manifest_bytes\"], \"sha256\": receipt[\"delta_manifest_sha256\"]}\n    assert files[\"INVENTORY.json\"][\"sha256\"] == receipt[\"inventory_sha256\"]\n    size = receipt[\"delta_archive_bytes\"]\n    digest = receipt[\"delta_archive_sha256\"]\n    assert type(size) is int and 0 < size == member.file_size <= MAX_EXPANDED\n    assert isinstance(digest, str) and len(digest) == 64\n    assert all(char in \"0123456789abcdef\" for char in digest)\n    return {\"artifact_id\": aid, \"member\": PACKED_MEMBER, \"bytes\": size,\n        \"sha256\": digest, \"compressed_bytes\": member.compress_size,\n        \"original_zip_mode\": oct(member.external_attr >> 16),\n        \"original_crc32\": member.CRC,\n        \"pack_receipt\": {\"member\": PACK_RECEIPT_MEMBER, \"bytes\": len(raw), \"sha256\": sha(raw)},\n        \"original_accepted_input_observed\": accepted,\n        \"original_metadata_bindings\": metadata,\n        \"producer_file_bindings\": files,\n        \"standalone_manifest_and_inventory\": \"complete raw outer archive only; no individual content hash verification here\",\n        \"restoration_authority\": \"packed ZIP internal MANIFEST.json and PACK_RECEIPT.json\",\n        \"selected_primary_members\": sorted(SELECTED_PRIMARY_MEMBERS),\n        \"original626_semantic_acceptance_claimed\": False,\n        \"representation\": \"opaque_member_parts\" if size > MAX_MEMBER else \"original_member_file\",\n        \"ordinary_member_cap\": MAX_MEMBER, \"unchanged_total_expanded_cap\": MAX_EXPANDED,\n        \"inner_archive_expanded\": False, \"recompression\": False,\n        \"acceptance_revalidation_performed\": False}\n\ndef main():\n    global TOKEN, RECEIPT\n    if not __debug__: raise RuntimeError(\"Python optimization is forbidden\")\n    assert os.environ[\"GITHUB_REPOSITORY\"] == REPO\n    assert os.environ[\"GITHUB_REF_NAME\"] == BRANCH\n    assert os.environ[\"GITHUB_RUN_ATTEMPT\"] == \"1\"\n    assert os.environ[\"GITHUB_EVENT_NAME\"] == \"push\"\n    assert os.environ[\"GITHUB_JOB\"] == \"preserve\"\n    TOKEN = os.environ.pop(\"GH_TOKEN\")\n    assert TOKEN\n    out = Path(os.environ[\"RUNNER_TEMP\"]) / \"e8-fifth-after-sixth625-intake04-first-result-collector01\"\n    assert not out.exists()\n    out.mkdir(mode=0o700)\n    RECEIPT = out / \"PUBLICATION_RECEIPT.json\"\n    STATE[\"publisher_source_sha256\"] = sha(Path(__file__).read_bytes())\n    STATE[\"publisher_commit\"] = os.environ[\"GITHUB_SHA\"]\n    STATE[\"publisher_run\"] = int(os.environ[\"GITHUB_RUN_ID\"])\n    save()\n    os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))\n    resource.setrlimit(resource.RLIMIT_CPU, (600, 600))\n    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGALRM):\n        signal.signal(s, stop)\n    signal.setitimer(signal.ITIMER_REAL, 1200)\n    started = time.monotonic()\n    try:\n        current = request(\"/actions/runs/\" + str(STATE[\"publisher_run\"]))\n        assert current[\"head_sha\"] == STATE[\"publisher_commit\"]\n        assert current[\"head_branch\"] == BRANCH and current[\"path\"] == WORKFLOW\n        assert current[\"run_attempt\"] == 1\n        prior = request(\"/actions/workflows/\" + str(current[\"workflow_id\"]) +\n            \"/runs?branch=\" + urllib.parse.quote(BRANCH, safe=\"\") + \"&per_page=100\")\n        assert prior[\"total_count\"] == len(prior[\"workflow_runs\"]) == 1\n        assert prior[\"workflow_runs\"][0][\"id\"] == STATE[\"publisher_run\"]\n        original = request(\"/actions/runs/\" + str(ORIGINAL_RUN))\n        assert original[\"head_sha\"] == ORIGINAL_HEAD and original[\"run_attempt\"] == 1\n        assert original[\"status\"] == \"completed\" and original[\"conclusion\"] == \"success\"\n        assert original[\"head_branch\"] == \"research/e8-fifth-after-sixth625-intake04\"\n        assert original[\"path\"] == \".github/workflows/research-e8-fifth-after-sixth625-intake04.yml\"\n        jobs = request(\"/actions/runs/\" + str(ORIGINAL_RUN) + \"/jobs\")\n        assert len(jobs[\"jobs\"]) == 1 and jobs[\"jobs\"][0][\"id\"] == ORIGINAL_JOB\n        assert jobs[\"jobs\"][0][\"conclusion\"] == \"success\"\n        source = request(\"/git/commits/\" + STATE[\"publisher_commit\"])\n        tree = source[\"tree\"][\"sha\"]\n        STATE[\"base_tree\"] = tree\n        STATE[\"original_run_metadata\"] = {k: original[k] for k in\n            (\"id\", \"head_sha\", \"head_branch\", \"path\", \"run_attempt\", \"status\", \"conclusion\")}\n        pending = []\n        pending_bytes = 0\n        blob_cache = {}\n        seen_paths = set()\n        def flush():\n            nonlocal tree, pending, pending_bytes\n            if not pending: return\n            record = {\"status\": \"STARTED\", \"base_tree\": tree, \"entries\": len(pending)}\n            STATE[\"trees\"].append(record); save()\n            result = request(\"/git/trees\", \"POST\", {\"base_tree\": tree, \"tree\": pending})\n            assert isinstance(result[\"sha\"], str) and len(result[\"sha\"]) == 40\n            tree = result[\"sha\"]; record.update(status=\"CREATED\", tree=tree)\n            pending = []; pending_bytes = 0; STATE[\"current_tree\"] = tree; save()\n        def add(path, data, origin):\n            nonlocal pending_bytes\n            assert path.startswith(PREFIX + \"/\") and path not in seen_paths\n            seen_paths.add(path)\n            h = sha(data); oid = git_blob(data)\n            row = {\"path\": path, \"bytes\": len(data), \"sha256\": h, \"git_blob_sha\": oid, \"origin\": origin}\n            entry = {\"path\": path, \"mode\": \"100644\", \"type\": \"blob\"}\n            if origin.get(\"opaque_original_journal\"):\n                text = None\n            else:\n                try: text = data.decode(\"utf-8\")\n                except UnicodeDecodeError: text = None\n            if origin.get(\"opaque_original_zip\"): text = None\n            if text is not None and len(data) <= 800000:\n                entry[\"content\"] = text; pending_bytes += len(data)\n            else:\n                if oid not in blob_cache:\n                    blob_cache[oid] = upload_blob(data, path)\n                entry[\"sha\"] = blob_cache[oid]\n            pending.append(entry); STATE[\"files\"].append(row)\n            if pending_bytes >= 1000000 or len(pending) >= 150: flush()\n        def add_large_packed_member(z, info, aid, binding):\n            assert aid == PACKED_ARTIFACT and info.filename == PACKED_MEMBER\n            assert binding[\"member\"] == info.filename and binding[\"bytes\"] == info.file_size\n            assert MAX_MEMBER < info.file_size <= MAX_EXPANDED\n            digest = hashlib.sha256()\n            object_digest = hashlib.sha1(b\"blob \" + str(info.file_size).encode() + b\"\\0\")\n            offset = 0\n            pieces = []\n            prefix = PREFIX + \"/original_member_parts/\" + str(aid) + \"/\" + PACKED_MEMBER\n            with z.open(info) as stream:\n                while True:\n                    piece = stream.read(PART)\n                    if not piece:\n                        break\n                    assert 0 < len(piece) <= PART and offset + len(piece) <= info.file_size\n                    digest.update(piece); object_digest.update(piece)\n                    path = prefix + \"/part-\" + str(len(pieces)).zfill(3) + \".bin\"\n                    add(path, piece, {\"artifact_id\": aid, \"zip_member\": info.filename,\n                        \"offset\": offset, \"opaque_original_zip\": True, \"original_member_part\": True})\n                    pieces.append({\"path\": path, \"offset\": offset, \"bytes\": len(piece),\n                        \"sha256\": sha(piece), \"git_blob_sha\": git_blob(piece)})\n                    offset += len(piece)\n                assert stream.read(1) == b\"\"\n            assert offset == info.file_size and digest.hexdigest() == binding[\"sha256\"]\n            manifest = {\"schema\": \"e8-exact-original-large-zip-member-parts-v1\",\n                \"artifact_id\": aid, \"original_member\": info.filename,\n                \"original_member_path\": PREFIX + \"/\" + EXPECTED[aid][2] + \"/\" + info.filename,\n                \"original_member_bytes\": offset, \"original_member_sha256\": digest.hexdigest(),\n                \"original_member_git_blob_sha\": object_digest.hexdigest(),\n                \"original_member_git_blob_created\": False,\n                \"original_zip_mode\": oct(info.external_attr >> 16), \"original_crc32\": info.CRC,\n                \"parts\": pieces, \"pack_receipt_binding\": binding,\n                \"all_original_member_bytes_preserved\": True,\n                \"inner_archive_expanded\": False, \"recompression\": False}\n            add(prefix + \"/PARTS.json\",\n                (json.dumps(manifest, indent=2, sort_keys=True) + \"\\n\").encode(),\n                {\"generated_exact_original_member_slice_manifest\": True})\n            STATE.setdefault(\"large_original_members\", []).append(manifest)\n            save()\n        def add_large_fixed_journal_member(z, info, aid):\n            assert aid == 17892508186 and aid == PACKED_ARTIFACT\n            assert info.filename == JOURNAL_MEMBER\n            assert not info.is_dir() and not info.flag_bits & 1\n            assert stat.S_IFMT(info.external_attr >> 16) in (0, stat.S_IFREG)\n            assert MAX_MEMBER < info.file_size <= MAX_EXPANDED\n            digest = hashlib.sha256()\n            object_digest = hashlib.sha1(b\"blob \" + str(info.file_size).encode() + b\"\\0\")\n            crc32 = 0\n            offset = 0\n            pieces = []\n            prefix = PREFIX + \"/original_member_parts/\" + str(aid) + \"/\" + JOURNAL_MEMBER\n            with z.open(info) as stream:\n                while True:\n                    piece = stream.read(PART)\n                    if not piece:\n                        break\n                    assert 0 < len(piece) <= PART and offset + len(piece) <= info.file_size\n                    digest.update(piece); object_digest.update(piece)\n                    crc32 = zlib.crc32(piece, crc32)\n                    path = prefix + \"/part-\" + str(len(pieces)).zfill(3) + \".bin\"\n                    add(path, piece, {\"artifact_id\": aid, \"zip_member\": JOURNAL_MEMBER,\n                        \"offset\": offset, \"opaque_original_journal\": True, \"original_member_part\": True})\n                    pieces.append({\"path\": path, \"offset\": offset, \"bytes\": len(piece),\n                        \"sha256\": sha(piece), \"git_blob_sha\": git_blob(piece)})\n                    offset += len(piece)\n                assert stream.read(1) == b\"\"\n            assert offset == info.file_size and (crc32 & 0xffffffff) == info.CRC\n            binding = {\"artifact_id\": aid, \"member\": JOURNAL_MEMBER,\n                \"original_archive_bytes\": EXPECTED[aid][0],\n                \"original_archive_sha256\": EXPECTED[aid][1],\n                \"bytes\": offset, \"sha256\": digest.hexdigest(),\n                \"compressed_bytes\": info.compress_size,\n                \"original_zip_mode\": oct(info.external_attr >> 16),\n                \"original_crc32\": info.CRC, \"streamed_crc32\": crc32 & 0xffffffff,\n                \"digest_observed_from_verified_original_archive\": True,\n                \"ordinary_member_cap\": MAX_MEMBER,\n                \"unchanged_total_expanded_cap\": MAX_EXPANDED,\n                \"representation\": \"opaque_member_parts\",\n                \"journal_parsed\": False, \"recompression\": False}\n            manifest = {\"schema\": \"e8-exact-original-fixed-journal-member-parts-v1\",\n                \"artifact_id\": aid, \"original_member\": JOURNAL_MEMBER,\n                \"original_member_path\": PREFIX + \"/\" + EXPECTED[aid][2] + \"/\" + JOURNAL_MEMBER,\n                \"original_member_bytes\": offset, \"original_member_sha256\": digest.hexdigest(),\n                \"original_member_git_blob_sha\": object_digest.hexdigest(),\n                \"original_member_git_blob_created\": False,\n                \"original_zip_mode\": oct(info.external_attr >> 16), \"original_crc32\": info.CRC,\n                \"parts\": pieces, \"original_archive_binding\": binding,\n                \"all_original_member_bytes_preserved\": True,\n                \"journal_parsed\": False, \"inner_archive_expanded\": False, \"recompression\": False}\n            add(prefix + \"/PARTS.json\",\n                (json.dumps(manifest, indent=2, sort_keys=True) + \"\\n\").encode(),\n                {\"generated_exact_original_member_slice_manifest\": True,\n                 \"fixed_original_journal\": True})\n            STATE.setdefault(\"large_original_members\", []).append(manifest)\n            save()\n        for aid in (18088394529, 18091001353):\n            data = download(aid)\n            archive_parts = []\n            for i, offset in enumerate(range(0, len(data), PART)):\n                piece = data[offset:offset + PART]\n                path = PREFIX + \"/original_archives/\" + str(aid) + \"/part-\" + str(i).zfill(3) + \".bin\"\n                add(path, piece, {\"artifact_id\": aid, \"offset\": offset, \"opaque_original_zip\": True})\n                archive_parts.append({\"path\": path, \"offset\": offset, \"bytes\": len(piece),\n                    \"sha256\": sha(piece), \"git_blob_sha\": git_blob(piece)})\n            parts_manifest = {\"artifact_id\": aid, \"archive_bytes\": len(data), \"archive_sha256\": sha(data),\n                              \"parts\": archive_parts, \"recompression\": False}\n            add(PREFIX + \"/original_archives/\" + str(aid) + \"/PARTS.json\",\n                (json.dumps(parts_manifest, indent=2, sort_keys=True) + \"\\n\").encode(),\n                {\"generated_exact_byte_slice_manifest\": True})\n            flush()\n            STATE[\"artifacts\"][-1][\"status\"] = \"OPAQUE_ORIGINAL_ARCHIVE_PRESERVED\"\n            save()\n            with zipfile.ZipFile(io.BytesIO(data)) as z:\n                infos = z.infolist()\n                # Preserve original directory observations before applying the unchanged size guards.\n                directory = {\"artifact_id\": aid, \"archive_bytes\": len(data),\n                    \"archive_sha256\": sha(data), \"member_count\": len(infos),\n                    \"expanded_bytes\": sum(i.file_size for i in infos),\n                    \"maximum_member_bytes\": max((i.file_size for i in infos), default=0),\n                    \"maximum_regular_member_bytes\": max(\n                        (i.file_size for i in infos if not i.is_dir()), default=0),\n                    \"unchanged_member_count_cap\": 10000,\n                    \"unchanged_total_expanded_cap\": MAX_EXPANDED,\n                    \"unchanged_regular_member_cap\": MAX_MEMBER,\n                    \"member_count_guard_passes\": 0 < len(infos) <= 10000,\n                    \"expanded_size_guard_passes\": sum(i.file_size for i in infos) <= MAX_EXPANDED,\n                    \"regular_member_size_guard_passes\": all(\n                        i.is_dir() or 0 <= i.file_size <= MAX_MEMBER for i in infos),\n                    \"members\": [{\"name\": i.filename, \"bytes\": i.file_size,\n                        \"compressed_bytes\": i.compress_size, \"crc32\": i.CRC,\n                        \"original_zip_mode\": oct(i.external_attr >> 16),\n                        \"directory\": i.is_dir()} for i in infos],\n                    \"member_payloads_not_read_yet\": True,\n                    \"path_mode_guards_not_evaluated_yet\": True}\n                directory[\"size_guard_verdict\"] = (\"PASS\" if\n                    directory[\"member_count_guard_passes\"] and\n                    directory[\"expanded_size_guard_passes\"] and\n                    directory[\"regular_member_size_guard_passes\"] else \"FAIL\")\n                # The generic all-regular verdict remains literal evidence. Only the\n                # exact packed member may later use the independently bound streaming exception.\n                directory[\"packed_exception_contract_pending\"] = aid == PACKED_ARTIFACT\n                directory[\"packed_exception_member\"] = PACKED_MEMBER if aid == PACKED_ARTIFACT else None\n                add(PREFIX + \"/archive_directories/\" + str(aid) + \".json\",\n                    (json.dumps(directory, indent=2, sort_keys=True) + \"\\n\").encode(),\n                    {\"generated_original_archive_directory_observation\": True})\n                flush()\n                STATE.setdefault(\"archive_directories\", []).append(directory); save()\n                assert 0 < len(infos) <= 10000\n                assert sum(i.file_size for i in infos) <= MAX_EXPANDED\n                by_name = {info.filename: info for info in infos}\n                assert len(by_name) == len(infos)\n                if aid == PACKED_ARTIFACT:\n                    assert SELECTED_PRIMARY_MEMBERS <= set(by_name)\n                else:\n                    assert aid == 18088394529 and set(by_name) == {\"ACTUAL_UPLOAD.json\"}\n                    receipt_info = by_name[\"ACTUAL_UPLOAD.json\"]\n                    assert not receipt_info.is_dir() and not receipt_info.flag_bits & 1\n                    assert stat.S_IFMT(receipt_info.external_attr >> 16) in (0, stat.S_IFREG)\n                    assert 0 < receipt_info.file_size <= 64 * 1024\n                    upload_raw = z.read(receipt_info)\n                    assert len(upload_raw) == receipt_info.file_size\n                    upload = json.loads(upload_raw)\n                    assert upload[\"status\"] == \"ORIGINAL_PREFIX_INTAKE_AND_TRANSPORT_PASS\"\n                    assert all(upload[key] == \"success\" for key in\n                               (\"RECONSTRUCT_OUTCOME\", \"RESTORE_OUTCOME\", \"INTAKE_OUTCOME\", \"PACK_OUTCOME\", \"ARCHIVE_OUTCOME\"))\n                    assert upload[\"ACTUAL_ARTIFACT_ID\"] == str(PACKED_ARTIFACT)\n                    assert upload[\"ACTUAL_ARTIFACT_DIGEST\"] in (\n                        EXPECTED[PACKED_ARTIFACT][1], \"sha256:\" + EXPECTED[PACKED_ARTIFACT][1])\n                    assert upload[\"proof_actions\"] == upload[\"runtime_downloads\"] == 0\n                    assert upload[\"original_fifth_native_retried\"] is False\n                    STATE[\"original_upload_receipt_binding\"] = {\n                        \"member\": \"ACTUAL_UPLOAD.json\", \"bytes\": len(upload_raw),\n                        \"sha256\": sha(upload_raw), \"original_document\": upload}\n                    save()\n                packed = inspect_packed_member(z, aid, infos)\n                inspection = {\"artifact_id\": aid, \"archive_bytes\": len(data),\n                    \"archive_sha256\": sha(data), \"member_count\": len(infos),\n                    \"expanded_bytes\": sum(i.file_size for i in infos),\n                    \"packed_member\": packed,\n                    \"members\": [{\"name\": i.filename, \"bytes\": i.file_size,\n                        \"compressed_bytes\": i.compress_size, \"crc32\": i.CRC,\n                        \"original_zip_mode\": oct(i.external_attr >> 16),\n                        \"directory\": i.is_dir()} for i in infos],\n                    \"no_inner_archive_expansion\": True, \"no_recompression\": True}\n                STATE.setdefault(\"archive_inspections\", []).append(inspection); save()\n                add(PREFIX + \"/archive_inspections/\" + str(aid) + \".json\",\n                    (json.dumps(inspection, indent=2, sort_keys=True) + \"\\n\").encode(),\n                    {\"generated_original_archive_directory_observation\": True})\n                flush()\n                names = set()\n                for info in infos:\n                    name = info.filename; rel = PurePosixPath(name)\n                    assert name not in names and \"\\\\\" not in name and \"\\0\" not in name\n                    assert not rel.is_absolute() and \"..\" not in rel.parts and \".\" not in rel.parts\n                    assert rel.parts and rel.as_posix() == name.rstrip(\"/\")\n                    names.add(name)\n                    kind = stat.S_IFMT(info.external_attr >> 16)\n                    assert kind in (0, stat.S_IFREG, stat.S_IFDIR) and not info.flag_bits & 1\n                    if info.is_dir(): continue\n                    assert kind != stat.S_IFDIR and 0 <= info.file_size\n                    if aid == PACKED_ARTIFACT and name == PACKED_MEMBER:\n                        assert packed is not None and info.file_size == packed[\"bytes\"]\n                        if info.file_size > MAX_MEMBER:\n                            add_large_packed_member(z, info, aid, packed)\n                            continue\n                    if aid == 17892508186 and name == JOURNAL_MEMBER and info.file_size > MAX_MEMBER:\n                        add_large_fixed_journal_member(z, info, aid)\n                        continue\n                    assert info.file_size <= MAX_MEMBER\n                    if aid == PACKED_ARTIFACT and name not in SELECTED_PRIMARY_MEMBERS:\n                        STATE.setdefault(\"archive_only_members\", []).append({\n                            \"artifact_id\": aid, \"zip_member\": name, \"bytes\": info.file_size,\n                            \"compressed_bytes\": info.compress_size, \"crc32\": info.CRC,\n                            \"custody\": \"complete verified original outer ZIP parts\",\n                            \"individual_member_sha256_verified\": False})\n                        continue\n                    raw = z.read(info)\n                    assert len(raw) == info.file_size\n                    if aid == PACKED_ARTIFACT and name == PACKED_MEMBER:\n                        assert sha(raw) == packed[\"sha256\"]\n                    add(PREFIX + \"/\" + EXPECTED[aid][2] + \"/\" + rel.as_posix(), raw,\n                        {\"artifact_id\": aid, \"zip_member\": name, \"original_zip_mode\": oct(info.external_attr >> 16)})\n            STATE[\"artifacts\"][-1][\"status\"] = \"EXACT_ARCHIVE_AND_SELECTED_MEMBERS_PREPARED\"; save()\n        flush()\n        STATE.update(status=\"IMMUTABLE_ORIGINAL_ARTIFACT_TREE_CREATED_NO_PROOF\", output_tree=tree,\n                     seconds=time.monotonic() - started, published_file_count=len(STATE[\"files\"]),\n                      all_original_archive_bytes_preserved=True, selected_member_publication_complete=True)\n        signal.setitimer(signal.ITIMER_REAL, 0); save()\n        print(\"BEGIN_E8_FOUNDATION_ARTIFACT_PUBLICATION_RECEIPT\")\n        print(json.dumps(STATE, sort_keys=True))\n        print(\"END_E8_FOUNDATION_ARTIFACT_PUBLICATION_RECEIPT\")\n    except BaseException as error:\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        STATE.update(status=\"FAILED_PRESERVE_ORIGINAL_ATTEMPT_NO_RETRY\",\n                     error_type=type(error).__name__, seconds=time.monotonic() - started)\n        save()\n        print(\"BEGIN_E8_FOUNDATION_ARTIFACT_PUBLICATION_RECEIPT\")\n        print(json.dumps(STATE, sort_keys=True))\n        print(\"END_E8_FOUNDATION_ARTIFACT_PUBLICATION_RECEIPT\")\n        raise RuntimeError(\"Immutable metadata publication failed; original receipt is authoritative\") from None\n    finally:\n        TOKEN = None\n\nif __name__ == \"__main__\":\n    main()\n",
+  "baseline_workflow": "name: E8 Fifth-on-Sixth625 intake04 original archives and selected transport publication\non:\n  push:\n    branches: [research/e8-fifth-after-sixth625-intake04-first-result-collector01]\n    paths:\n      - .github/workflows/research-e8-fifth-after-sixth625-intake04-first-result-collector01.yml\n      - research/ci/e8_fifth_after_sixth625_intake04_first_result_collector01_v1/**\npermissions:\n  contents: write\n  actions: read\nconcurrency:\n  group: e8-fifth-after-sixth625-intake04-first-result-collector01-exclusive\n  cancel-in-progress: false\njobs:\n  preserve:\n    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-fifth-after-sixth625-intake04-first-result-collector01'\n    runs-on: ubuntu-24.04\n    timeout-minutes: 30\n    env:\n      PYTHONDONTWRITEBYTECODE: '1'\n      PYTHONHASHSEED: '0'\n      PYTHONOPTIMIZE: '0'\n      LEAN_NUM_THREADS: '1'\n    steps:\n      - name: Check out the fixed artifact publisher\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        timeout-minutes: 3\n        with:\n          fetch-depth: 1\n          persist-credentials: false\n          sparse-checkout: |\n            /research/ci/e8_fifth_after_sixth625_intake04_first_result_collector01_v1/publish_original_artifacts.py\n          sparse-checkout-cone-mode: false\n      - name: Validate and preserve original artifacts as immutable Git objects\n        id: publish\n        timeout-minutes: 22\n        env:\n          GH_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 - <<'PY'\n          import ast,hashlib,pathlib\n          p=pathlib.Path('research/ci/e8_fifth_after_sixth625_intake04_first_result_collector01_v1/publish_original_artifacts.py')\n          assert p.is_file() and not p.is_symlink()\n          ast.parse(p.read_text(encoding='utf-8'))\n          assert p.stat().st_size == 34464\n          assert hashlib.sha256(p.read_bytes()).hexdigest() == 'e1d984bbbf73b01fc99c859c29aee7b7ac74f26ebb7df07e03896be9bc11006e'\n          PY\n          timeout --signal=TERM --kill-after=30s 1260s python3 research/ci/e8_fifth_after_sixth625_intake04_first_result_collector01_v1/publish_original_artifacts.py\n      - name: Preserve the actual immutable-object publication receipt\n        id: receipt\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        timeout-minutes: 3\n        with:\n          name: e8-fifth-after-sixth625-intake04-first-result-collector01-receipt-${{ github.run_id }}-${{ github.run_attempt }}\n          if-no-files-found: error\n          retention-days: 90\n          path: ${{ runner.temp }}/e8-fifth-after-sixth625-intake04-first-result-collector01/PUBLICATION_RECEIPT.json\n      - name: Require successful immutable publication and receipt preservation\n        if: always()\n        timeout-minutes: 1\n        env:\n          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}\n          RECEIPT_OUTCOME: ${{ steps.receipt.outcome }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          test \"$PUBLISH_OUTCOME\" = success\n          test \"$RECEIPT_OUTCOME\" = success\n          python3 - <<'PY'\n          import json,os,pathlib\n          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-fifth-after-sixth625-intake04-first-result-collector01/PUBLICATION_RECEIPT.json'\n          r=json.loads(p.read_text())\n          assert r['status']=='IMMUTABLE_ORIGINAL_ARTIFACT_TREE_CREATED_NO_PROOF'\n          assert r['commit_writes']==r['ref_writes']==r['proof_calls']==r['intake_calls']==r['source_helper_calls']==0\n          assert r['output_tree']==r['current_tree']\n          assert r['all_original_archive_bytes_preserved'] is True\n          assert r['selected_member_publication_complete'] is True\n          assert r['all_original_members_individually_published'] is False\n          assert r['distinct_Fifth_on_Sixth625_successor626_semantic_admission_performed'] is False\n          PY\n",
+  "names": {
+    "slug": "e8-fifth-after-sixth625-intake04-held-json-diagnostic01",
+    "branch": "research/e8-fifth-after-sixth625-intake04-held-json-diagnostic01",
+    "cp": "research/checkpoints/e8-fifth-after-sixth625-intake04-held-json-diagnostic01",
+    "ci": "research/ci/e8_fifth_after_sixth625_intake04_held_json_diagnostic01_v1",
+    "workflow": ".github/workflows/research-e8-fifth-after-sixth625-intake04-held-json-diagnostic01.yml",
+    "output_prefix": "reports/research/EightFifthAfterSixth625Intake04/52379632528/held_json_diagnostic01",
+    "held_prefix": "reports/research/EightFifthAfterSixth625Intake04/52379632528"
+  },
+  "config_text": "{\n  \"schema\": \"p196.e8.fifth-intake04-held-six-json-diagnostic.config.v1\",\n  \"status\": \"AUTHOR_FIXED_INPUTS_RUNTIME_UNEXECUTED\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"research/e8-fifth-after-sixth625-intake04-held-json-diagnostic01\",\n  \"workflow\": \".github/workflows/research-e8-fifth-after-sixth625-intake04-held-json-diagnostic01.yml\",\n  \"fixed_parent\": {\n    \"commit\": \"59a009c7c324501b381587656f26ebdc8014f4e0\",\n    \"tree\": \"5da57892342d6f2606de0168bb8fe7dc1597dc6b\"\n  },\n  \"producer\": {\n    \"head\": \"db8e286ebb9034e56d25cfb0571cd47477229762\",\n    \"run\": 52379632528,\n    \"job\": 162016529694,\n    \"attempt\": 1\n  },\n  \"held_collector\": {\n    \"head\": \"dbbdb3037155d4817d4f75e9996c55e98baed435\",\n    \"run\": 52399431271,\n    \"job\": 162083836162,\n    \"saved_tree\": \"86c174479daf375d9a2673eb8a8f3f66e178a92a\",\n    \"status\": \"FAILED_PRESERVE_ORIGINAL_ATTEMPT_NO_RETRY\"\n  },\n  \"held_graft\": {\n    \"path\": \"reports/research/EightFifthAfterSixth625Intake04/52379632528\",\n    \"tree\": \"9b3142d40d5cf9518ab4abe8c7e43901be549261\",\n    \"files\": 108,\n    \"nodes\": 7,\n    \"root_audit_index\": {\n      \"git_blob\": \"a2ae6cff208d1cd9006c64163630663fd8afa1df\",\n      \"sha256\": \"73e2507df926c9ee4114bda7dde46d17e27c458aee827008951251fbb81040e2\",\n      \"bytes\": 1463\n    }\n  },\n  \"archive\": {\n    \"artifact_id\": 18091001353,\n    \"bytes\": 420172595,\n    \"sha256\": \"1113344ffa8872e275780d044abd3dc14621a1ceabb2d8d3377194a8523254ad\",\n    \"parts\": 101,\n    \"part_bytes\": 4194304,\n    \"member_count\": 171,\n    \"expanded_bytes\": 604626651,\n    \"maximum_member_bytes\": 395451756\n  },\n  \"generic_archive_guard\": {\n    \"status\": \"FAIL\",\n    \"total_expanded_cap\": 536870912,\n    \"ordinary_member_cap\": 67108864,\n    \"member_count_cap\": 10000,\n    \"total_expanded_guard_passes\": false,\n    \"regular_member_guard_passes\": false,\n    \"overridden\": false\n  },\n  \"selected_members\": [\n    {\n      \"bytes\": 294,\n      \"compressed_bytes\": 199,\n      \"crc32\": 2424840067,\n      \"directory\": false,\n      \"name\": \"evidence/ACTUAL_INTAKE_BINDINGS.json\",\n      \"original_zip_mode\": \"0o100644\"\n    },\n    {\n      \"bytes\": 1445,\n      \"compressed_bytes\": 779,\n      \"crc32\": 3031094229,\n      \"directory\": false,\n      \"name\": \"evidence/SUCCESSOR_TRANSPORT_BINDINGS.json\",\n      \"original_zip_mode\": \"0o100644\"\n    },\n    {\n      \"bytes\": 8569,\n      \"compressed_bytes\": 2635,\n      \"crc32\": 497704269,\n      \"directory\": false,\n      \"name\": \"prefix_intake/intake_receipt.json\",\n      \"original_zip_mode\": \"0o100644\"\n    },\n    {\n      \"bytes\": 3600,\n      \"compressed_bytes\": 1689,\n      \"crc32\": 3878755364,\n      \"directory\": false,\n      \"name\": \"prefix_intake/source_pins.json\",\n      \"original_zip_mode\": \"0o100644\"\n    },\n    {\n      \"bytes\": 1825164,\n      \"compressed_bytes\": 178453,\n      \"crc32\": 23159321,\n      \"directory\": false,\n      \"name\": \"prefix_intake/modules.json\",\n      \"original_zip_mode\": \"0o100644\"\n    },\n    {\n      \"bytes\": 1334,\n      \"compressed_bytes\": 774,\n      \"crc32\": 1864706703,\n      \"directory\": false,\n      \"name\": \"packed/PACK_RECEIPT.json\",\n      \"original_zip_mode\": \"0o100644\"\n    }\n  ],\n  \"selected_read_bounds\": {\n    \"member_count\": 6,\n    \"expanded_bytes\": 1840406,\n    \"compressed_bytes\": 184529,\n    \"per_member_cap\": 1825164\n  },\n  \"inputs\": {\n    \"parts\": {\n      \"path\": \"reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/PARTS.json\",\n      \"git_blob\": \"f6fbe6d246f1b5d329ac4c93fea03b9fddfcbe38\",\n      \"sha256\": \"8e2e3e04655fd2e5ca0c15e7e70f6d42d2d81003b921fc7ca076aaa7184bf04a\",\n      \"bytes\": 33894\n    },\n    \"directory\": {\n      \"path\": \"reports/research/EightFifthAfterSixth625Intake04/52379632528/archive_directories/18091001353.json\",\n      \"git_blob\": \"88d41d04a3b9848a850d409146e380b8f47dd084\",\n      \"sha256\": \"a4e13568d03da87b2cceee8ecda2fcc4f4bf2fc873ad25076c4ff7f091e86c88\",\n      \"bytes\": 36757\n    },\n    \"failed_collector_receipt\": {\n      \"path\": \"research/ci/e8_fifth_after_sixth625_intake04_held_json_diagnostic01_v1/references/failed_collector_receipt.json\",\n      \"git_blob\": \"c2134e5885e9cdeff0aeb7347e2020210aba8b52\",\n      \"sha256\": \"ca58baea11db623650b8dc1eba5047f6560e615eace7b81832da110145994436\",\n      \"bytes\": 136572\n    },\n    \"consumed_guard\": {\n      \"path\": \"research/ci/e8_fifth_after_sixth625_intake04_held_json_diagnostic01_v1/references/consumed_guard.json\",\n      \"git_blob\": \"6e573a2f3b6ee9b18e4014b90467af3d5e01de7d\",\n      \"sha256\": \"61cefac705192bd253f4c28cb3efbe1f234f7098dae4c7073f42176789f14b5d\",\n      \"bytes\": 1380\n    },\n    \"profile\": {\n      \"path\": \"research/ci/e8_fifth_after_sixth625_intake04_held_json_diagnostic01_v1/references/exact_fifth_profile.json\",\n      \"git_blob\": \"d6fc4153f0df30c17049cf9f11b052e2b2369d21\",\n      \"sha256\": \"374e5570d74b69d32c3ff9d7776c93d3ed8f742111e40736d666378792c1ed28\",\n      \"bytes\": 21439\n    },\n    \"append_plan\": {\n      \"path\": \"research/ci/e8_fifth_after_sixth625_intake04_held_json_diagnostic01_v1/references/exact_append_plan.json\",\n      \"git_blob\": \"e73a19e3abca3a89d00a090da69dea4748f29a4e\",\n      \"sha256\": \"7a06f0d84fe3ef7758f35739480be456921d1425c7498d9cfd90b26d6dc225ad\",\n      \"bytes\": 3600\n    },\n    \"parent_map\": {\n      \"path\": \"research/ci/e8_fifth_after_sixth625_intake04_held_json_diagnostic01_v1/references/accepted_sixth625_modules.json\",\n      \"git_blob\": \"a8697c361f4b7792863a24e82b6d6c379ebcf333\",\n      \"sha256\": \"82a575fce824a7e407d4755fc7e6094c60a23025587d47bbabc252ee80e86d6f\",\n      \"bytes\": 1822019\n    },\n    \"parent_acceptance\": {\n      \"path\": \"research/ci/e8_fifth_after_sixth625_intake04_held_json_diagnostic01_v1/references/accepted_sixth625.json\",\n      \"git_blob\": \"4c4f7cf43b6241a160b932460bf96300f943fcd4\",\n      \"sha256\": \"8ea3826eaf02d705f8e88f9b29e7c35293c7a549404c865291ad3bcafbb3ac06\",\n      \"bytes\": 11741\n    },\n    \"fifth_acceptance\": {\n      \"path\": \"research/ci/e8_fifth_after_sixth625_intake04_held_json_diagnostic01_v1/references/accepted_fifth.json\",\n      \"git_blob\": \"d4d4472e3721a8ad41d9468ea83c820f976acbdf\",\n      \"sha256\": \"c79319a4fc278a6fb5d22247268d583d9c23562cfdb9cf9fae0e910537b84bc3\",\n      \"bytes\": 9965\n    }\n  },\n  \"output_prefix\": \"reports/research/EightFifthAfterSixth625Intake04/52379632528/held_json_diagnostic01\",\n  \"metadata_comparison\": {\n    \"parent_pairs\": 625,\n    \"result_pairs\": 626,\n    \"new_module\": \"P196.NeutralNineCap.EightBulkPhaseNineFifthPredecessorBound\",\n    \"complete_parent_records\": true,\n    \"complete_new_record\": true,\n    \"no_projection_or_union_fabrication\": true\n  },\n  \"resources\": {\n    \"cpu_affinity_count\": 1,\n    \"address_space_bytes\": 1073741824,\n    \"cpu_seconds\": 600,\n    \"internal_wall_seconds\": 1200,\n    \"external_wall_seconds\": 1260,\n    \"kill_after_seconds\": 30,\n    \"job_minutes\": 30\n  },\n  \"forbidden_actions\": [\n    \"original_archive_requests\",\n    \"ownlog_requests\",\n    \"opaque_remote_body_GET\",\n    \"LOCAL_remote_GET\",\n    \"producer_rerun\",\n    \"compiler\",\n    \"checker\",\n    \"recovery_helper\",\n    \"nested_zip_payload_read\",\n    \"generic_archive_acceptance\",\n    \"commit_writes\",\n    \"ref_writes\"\n  ],\n  \"output_qualifications\": {\n    \"generic_archive_accepted\": false,\n    \"nested_transport_payload_read\": false,\n    \"nested_hash_verified\": false,\n    \"storage_materialization_verified\": false,\n    \"actual626\": null,\n    \"semantic_admission_performed\": false,\n    \"new_mathematical_credit\": 0\n  },\n  \"baseline\": {\n    \"publisher\": {\n      \"git_blob\": \"e16addf7774ad6728531c735d726161cbc55e5c8\",\n      \"sha256\": \"e1d984bbbf73b01fc99c859c29aee7b7ac74f26ebb7df07e03896be9bc11006e\",\n      \"bytes\": 34464\n    },\n    \"workflow\": {\n      \"git_blob\": \"d30162908df7154f4a7a7d28babf0b0988f2c9e4\",\n      \"sha256\": \"0b18f6961712256601195460c2150850289c0a973b1a9c26b08695d6227dbfc4\",\n      \"bytes\": 3964\n    },\n    \"packet\": {\n      \"git_blob\": \"55d65d9aa42742c98690ab5ebe5b6cc79991d1cf\",\n      \"sha256\": \"7cc2b676702b59c9afd1b2559b8d2c5ae9a4ac9e86886d591eb2f2de65ec0e0c\",\n      \"bytes\": 29460\n    },\n    \"execution\": \"ACTUAL_ARCHIVE_PRESERVATION_SUCCEEDED_THEN_UNCHANGED_GENERIC_SIZE_GUARD_FAILED\"\n  },\n  \"current_consumed_guard\": {\n    \"git_blob\": \"6e573a2f3b6ee9b18e4014b90467af3d5e01de7d\",\n    \"sha256\": \"61cefac705192bd253f4c28cb3efbe1f234f7098dae4c7073f42176789f14b5d\",\n    \"bytes\": 1380\n  }\n}\n",
+  "parts": [
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "afb82645a12b1985058ccd0d8d299aa1f2d11352",
+      "offset": 0,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-000.bin",
+      "sha256": "212591e92ab9e52cc5385dbbc4226cd57888eb413f26e6591c1a0fdb97cee176"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "4dbb22b02af885934d8e2e57b75968fe7638ba08",
+      "offset": 4194304,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-001.bin",
+      "sha256": "07eba4542d0c4aed62ffb146d2142392c11beffe8c0324b7ddbd638db629fada"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "146d3d088cdab3c8a3d54ba887be55b7f6b02c85",
+      "offset": 8388608,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-002.bin",
+      "sha256": "8aab359679b6275ed633b5c3da1b938499d50f11b1a5a85b301441ea9d40cbca"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "0324d935fb199a850654e3a92a52f7cc8ba12013",
+      "offset": 12582912,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-003.bin",
+      "sha256": "2a00d1134fa09dd39928746974018411fad686bfc7f9431669188b186c3d7a16"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "984df16f29b7070e78c5086cfdf29c179a68677a",
+      "offset": 16777216,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-004.bin",
+      "sha256": "018a69503d85e8f148c4c86e8a5fb41599e02a84556908fc207849ab00cfc8f2"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "c75ee1af2b3c8736abf742e857f2aac8e01d026e",
+      "offset": 20971520,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-005.bin",
+      "sha256": "3e600bc5e1561b03f2c9c16b8422bd2a7f181d6916302d1c5b640682d8cf411e"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "25de2b176384b66e63c5a9dc5ae80719a1f1ff1a",
+      "offset": 25165824,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-006.bin",
+      "sha256": "a7754a9a6e0ebae11db0c2286607daad79439dd399a1083e3853053cb90f8bfa"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "d7ee75ca90a13fecf548a9d10c37d6f5fa7108ab",
+      "offset": 29360128,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-007.bin",
+      "sha256": "3e98362a9c031ffbffc1db74153c54b6a4f14742e356a57327a11a3bb2f342f1"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "cb37788e64d254b8b93dd3129a28cabf4a167630",
+      "offset": 33554432,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-008.bin",
+      "sha256": "1b3e303f3ac873ded926c6a2b9bca49ec86880182473d4225b955f183e0c6b06"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "55b30549c8f4a8a059ce2e19b13457ccffc9291b",
+      "offset": 37748736,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-009.bin",
+      "sha256": "ab37f54cb1189fad81d07a545924f4e648dfa031a5827376f32cf85140631307"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "2b9c97659e7123760a57a56aec3f85664337167c",
+      "offset": 41943040,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-010.bin",
+      "sha256": "c048f019169f20dce2a7c0d1ac465262f533f4ad6097f0e8cde7ed0e92670a0c"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "ff9e709af032922bc5d64bee1184d366b3926529",
+      "offset": 46137344,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-011.bin",
+      "sha256": "66e5d38e2d0becb5605d180af3c89d35b7509aea6e94de2f80fc88116363aeda"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "6e761e2a2ea95b571f366e46431f9e3c3730236e",
+      "offset": 50331648,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-012.bin",
+      "sha256": "569c5f5f3215fce0dc8c0970dfc3cd5b04f087a2fe7b6561e4a9266d21147243"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "1466521225e60c2d64760f487e01090d00b880bd",
+      "offset": 54525952,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-013.bin",
+      "sha256": "4c34b3fe12a51cd20846a127e19decd03cfb345f9220cd3764992a9e038fd5ff"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "1da4d7353d74ae1632794a7d3268dd3724569f93",
+      "offset": 58720256,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-014.bin",
+      "sha256": "534759b552da6ae4021fef65983e58b82a2310b8386edc75420e29144d4ec31d"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "dceb0c7bc49d5d5423efdc18a97b93e9c740956e",
+      "offset": 62914560,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-015.bin",
+      "sha256": "2578f5e6a50fae2ea6c4d617149542a1863c26efad3aeb8ba81c8804082cda76"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "aee7482fb7eb519b954e0e843d9803f959dfef40",
+      "offset": 67108864,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-016.bin",
+      "sha256": "5bde812ce2752b7136210b1802b66c865b4094b42081faf8bc3401d77b9f831e"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "63b3e2a9283296b241dc71c746a64ffb107756d8",
+      "offset": 71303168,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-017.bin",
+      "sha256": "fbf39977407db903f90bf7891e8d7ebdb40419db15fe8c92af1ceae1b6a59f59"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "6ab663d79e817c70030ca0f19344765c9e1673b1",
+      "offset": 75497472,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-018.bin",
+      "sha256": "9129eec12de647a740614d82d7b3803f24d89a903fde0974a048fa342015d08a"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "1c9e34a57ab8e74b4d797268fcffe16480bb2e6d",
+      "offset": 79691776,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-019.bin",
+      "sha256": "c5e47db73493dbeb72737ba894990ca206a918695dcb4dfd4145f72ae31c13d9"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "e490483ab958bb8f2b6109230fa345e3a3fe5eee",
+      "offset": 83886080,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-020.bin",
+      "sha256": "466640d238bcb51c1cd59d7ac4da677af4c60436d235a0ada20bf9b597277ebb"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "59d36688f16811b986b0450d2129e34ecec171c6",
+      "offset": 88080384,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-021.bin",
+      "sha256": "8464c64327bbb9c7089eadfd6c38e57dc951776a014d31fd5e679f1350fe50e7"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "6905ba290200193dbc1f65140deac180cebb8db8",
+      "offset": 92274688,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-022.bin",
+      "sha256": "c3263ae109b01d38f30b206aa4e6ce76a8b70fa603a092deaf7799629dfc97a4"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "4e7c48fe95e2e4ea6a0c93d73977b2157c662a0c",
+      "offset": 96468992,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-023.bin",
+      "sha256": "316874bfe99e578fd9e6bf25562e4f1b592db4a2cc272dd5fcf4a52495d2a52f"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "a82e5946a215da4b80d7f118856b89b5016bede3",
+      "offset": 100663296,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-024.bin",
+      "sha256": "1c3d26d556b8e6a6520f1f7ff37ba75a1ce82b4c9f68ebe7ab33d22da725fd16"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "d830bef7908495bd0d60f31223ad20ba304d4523",
+      "offset": 104857600,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-025.bin",
+      "sha256": "07b179ecf13a7f976552720c70df2c3d2ecf08030bb4730444d810f4f7f7bdd9"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "930eb443b6dbe00f2324f616adc51a030262b990",
+      "offset": 109051904,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-026.bin",
+      "sha256": "1c2ca9c069e55b25729a2ca99a138d300ab89235e7ff1b8319c2f5b35651a2b3"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "d8a2ced9f6ebea1b1d7388c40df89d505e7d068b",
+      "offset": 113246208,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-027.bin",
+      "sha256": "2a87ef1d867623199dd81f8664055a90401796ff80607b745894b37c7491102d"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "53dd1eb8ada390b43ac6c3a969b6a7a6b22311da",
+      "offset": 117440512,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-028.bin",
+      "sha256": "5045c1c117efb61581a63dfbffed10bd3389600be887a129ce5126d640fedab7"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "a7c70569725d1c9348998cbd785e50decef494d9",
+      "offset": 121634816,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-029.bin",
+      "sha256": "01c8f8f6755234993d95eaa1d17d4365e6e1f078a059642a190d4bd6d03ab49b"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "bbf25682b57f3130e53574fd04c06a3f5c6da113",
+      "offset": 125829120,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-030.bin",
+      "sha256": "0a3a7f856ed4bce1b30f6bd0ca41994102e173afbc0338f5358c4f98b85d0762"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "c44013e66f07bd0484c08aa5f1fd1e89564e9a3c",
+      "offset": 130023424,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-031.bin",
+      "sha256": "3bda9a19e91cdb62561bc1bcd0a0f4a80d65dbb2e7bc05f51523593b83cc34df"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "ea0dd5059a93ec2f28355f548ddbb87d7d59bbb0",
+      "offset": 134217728,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-032.bin",
+      "sha256": "7331b38fc4901e45e9d48f2f66a84eeb749c4f0bd082e3e7bebdfc1d592895b0"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "3008632e55248c4b51ee6bd4a08b8d9271291b81",
+      "offset": 138412032,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-033.bin",
+      "sha256": "68e08dfbad25b6b37dcec4782e106b92ffa84f80d2eedd588d790b26e0e3250c"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "2f7fb0d40e503f2066cd5a15280e1712e648a6c5",
+      "offset": 142606336,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-034.bin",
+      "sha256": "68a50937876ab82a1eddf9abbef473cf659cb99760e4f0560ba07b93e25dcd02"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "13f69bff3c28b333e61b002d7226f0861c1bac01",
+      "offset": 146800640,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-035.bin",
+      "sha256": "f0f03365d4d5f85df7f116ce2f73acaf9e521bfb087a1ee8bb7ba07029f93ee3"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "420e105db1743fcbb8688893abc5670756e9d030",
+      "offset": 150994944,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-036.bin",
+      "sha256": "d807b7e9e83f7ebe63afd8b3a68682c56a08260fd6fa345bbb0fe136f7aab11f"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "09fcafce3d6326a974488b3bdcb1e09e062cdc3e",
+      "offset": 155189248,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-037.bin",
+      "sha256": "c3b6e1e75132f2f73d4333cc90f4a95b00b9184c010a6334b8a2884b6ee87a95"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "b132774979727590744b24aeea8f1fa4b9e957a6",
+      "offset": 159383552,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-038.bin",
+      "sha256": "bcfcbd638c9e128c20253fa103de4c8ddb42a5f0ebf08dbce34acfd5dec57185"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "6c87495661e78fea0024b763d8daa7ea776a274c",
+      "offset": 163577856,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-039.bin",
+      "sha256": "0ca4abbf7d7e6c62b1a7e509dbb5f9105f19a554a02306490409cf95d32cb72a"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "5050d0ca540fd9b4c445baf324c3a69ed5cf149b",
+      "offset": 167772160,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-040.bin",
+      "sha256": "f1c76f53c86c7123d9e09b12b4e7d3bf78ed23a7b23c1250609a105d0d348b41"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "406ece1d6fa4a54009a3e647d3291b766e413358",
+      "offset": 171966464,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-041.bin",
+      "sha256": "fc820d2906b4710c9664a01dc481a1b76d37e2dac00b34510bbd6a3e429fd8fd"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "cb60a21ced4ae809fbdf9561498640057cb665a9",
+      "offset": 176160768,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-042.bin",
+      "sha256": "e514ce74b82e1524dd644cbdb6523f011d27015e5a1a5dd0b1d816f91a08a5ba"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "6ca1195c663fbd3827aff4c7281dcf7175b864cd",
+      "offset": 180355072,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-043.bin",
+      "sha256": "ac481bbb3224ffefaef9dc81a621d2a47efcea3ce8bb422672df5c415824dfa7"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "982ccbffdf8455c15dbcbc0b76e62304dd646290",
+      "offset": 184549376,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-044.bin",
+      "sha256": "600f89fdb0d430f1a858aad21a20255508014b4fb80514764cf03fbab4a1cb9d"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "0a2ca88a3afe1f1c4b4feefd87dd51a8b4442620",
+      "offset": 188743680,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-045.bin",
+      "sha256": "4f23d6379287228b0134085f5f76e48c854dc00f2691b5c2b7bd2da4fa08c6ef"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "5bd9908f1c0435169d70cf8d8b44840ecec3a579",
+      "offset": 192937984,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-046.bin",
+      "sha256": "57e63d12c9873315efa810549cc1512980d23e757ccbd13ed0dde3950e4d4751"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "d3adaacb58b5ec3a2738e02401f36becbaedf323",
+      "offset": 197132288,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-047.bin",
+      "sha256": "72621597ce0a06069bcee337b7fc237b34dfcb62a387527d9ac5281bfdca36dd"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "b9b82d927dafd2088e58abb7b01d1617db078652",
+      "offset": 201326592,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-048.bin",
+      "sha256": "1e7c410e78d92a1aa07511aa6478501228c8b2020181809eb6374690af88920b"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "2ab906bcac3300618e1359770ebf2b96867afe28",
+      "offset": 205520896,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-049.bin",
+      "sha256": "94aa19368656f689656b8f0ba9b3b591293968278a11dcbabf6afebbd902ad2a"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "999ff16a5c9071a5b6e7e6954263c0f3dc70f407",
+      "offset": 209715200,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-050.bin",
+      "sha256": "59bbab6f85e35fba4860e908be3b84ff72cabc5fa663891f597140012018e0d3"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "99980b5146b5a96f89e254ee2a88fb56815f3a1a",
+      "offset": 213909504,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-051.bin",
+      "sha256": "3734ed707c903aaa7c2f5032e3ddb03838edb30c498cfc855b087f980df67d19"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "64e27e88527bfe5d2ca0975b38161f47e9db8df4",
+      "offset": 218103808,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-052.bin",
+      "sha256": "d85db6569aefae9d94ce87f035b01c886fb8f1f8adbef13d26d5f656fbe982a5"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "41fdd9a28e13e300b27cdabe8f7c0fa69a988462",
+      "offset": 222298112,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-053.bin",
+      "sha256": "cd6f8a146344e0b2efd7adf5763390398c89f52258bb3234be1f57daa5016565"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "d24ac8b59c5058ea6fc86398ab4d2562fb87d7b8",
+      "offset": 226492416,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-054.bin",
+      "sha256": "15335d8249a3ed441380f096a85950c80863018f8d4afac1d757ee3fbbd7cfd7"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "78337cc44fdbe8eb4a74cbe4b741414f821c13fb",
+      "offset": 230686720,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-055.bin",
+      "sha256": "067a2d3b68f97d02824599656808de6a0800c0cc3dffec9555b22e3a9f9c219a"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "1f2f62985b756c8f329851e3c3bd0231186b8df8",
+      "offset": 234881024,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-056.bin",
+      "sha256": "4e94f0822e50e8c65224bd8a7b0fa59136800b13255523616fe1872564d0ebbb"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "1e99f2234ff7e4510eb51b4c1192d286e2909fa6",
+      "offset": 239075328,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-057.bin",
+      "sha256": "cc12a18f3568bed4b7efbffe76da517d6350ddf1977a1fd68651b9a539c578e3"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "e7a44986018cb152d321a703812f1b9d8239addc",
+      "offset": 243269632,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-058.bin",
+      "sha256": "498f6858fd11d40c640e097e7f7e3d92ec09dfe173296f747d3644403cb0b8d5"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "7d543ff478894787daaeb045590523c66094a4d1",
+      "offset": 247463936,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-059.bin",
+      "sha256": "ecd2fe4cd22db3c740f56dc15a7bba25503a4e33cacd8c2cdea3cee5e2de73f0"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "ccda35bba39d34639a490a65064908b3fae374f8",
+      "offset": 251658240,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-060.bin",
+      "sha256": "b8c7663752762eaa2c5f0511c19a4e6871460ceca4d25a43c2f69cd6730719b4"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "a180bfd9941b61de0db70cc52ee6712bb2850fc2",
+      "offset": 255852544,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-061.bin",
+      "sha256": "6cee79d23c99214420e499715475e4671c650c9ecfee811949aec350eba482cd"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "e234c56d596108cc4e511d5ba77809fbc2e532ab",
+      "offset": 260046848,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-062.bin",
+      "sha256": "4f411e4a12465cfba9afcc94b4c673b61b040eed1936d7e179eda0d8114ab2d4"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "2d11ab30171c70ac446ba1b413774ceda71358ee",
+      "offset": 264241152,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-063.bin",
+      "sha256": "caf43fa8050a32b55640f64e0ab226244b98f665ad465956f04659b2506f1caf"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "db76978069af8e0bebd5c4274e4e13f663d61f4d",
+      "offset": 268435456,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-064.bin",
+      "sha256": "4e9c41785a4397642b269b7834d46c837c9c65b5b49d806252386f94adc3ec5a"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "dd26cdbc1a8d7b66336f5c848a30b0c86f5795a7",
+      "offset": 272629760,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-065.bin",
+      "sha256": "37be6222ee0bf3a2960d9006aa2217ee83357d99f9195954e3bf43d759a4d6f7"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "d98326b54e3c8019f0d78ca0f92cd5b174f1b907",
+      "offset": 276824064,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-066.bin",
+      "sha256": "edc48c90f2a6365a45dd8c76d654930357cbb009ad6b9ceb90c641c9ae4c7472"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "04ac1859aed3247fe33cf3b57ca576118680c9d4",
+      "offset": 281018368,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-067.bin",
+      "sha256": "a5aa2d199d3c18bf9ac0bc2a186bf2e7b756e0b2bbaf9f82ac734ec5e84fb66d"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "56ceeae48a1ea11166a192a0be10fcb4db762c55",
+      "offset": 285212672,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-068.bin",
+      "sha256": "5ec30d9ca6eee383ca42b5197630fd1f7a0fed3421d607f0e2daaf98ed374bb8"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "8a257b3dfa294b8c6de6b4e2b271ae8dac476f9d",
+      "offset": 289406976,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-069.bin",
+      "sha256": "487aac44ea26e853f90e6fe11cb2e3d105f9277af80e869cc5967ca4cfca6394"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "57119c0d591295dceb49e35e17d9c954461b2adb",
+      "offset": 293601280,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-070.bin",
+      "sha256": "479b65c51c044942608c7c2327dde2031ed459113b30e723f56de390c6dffc44"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "e0dc2664fe4fc85c587561cfb620326a20701294",
+      "offset": 297795584,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-071.bin",
+      "sha256": "6494ec9c29fc20d41710538550b68bd74939d1ffe88829593cb21196aa9d0d09"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "a434b5270068ddc2ad3be1c52d9def51475ba213",
+      "offset": 301989888,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-072.bin",
+      "sha256": "e1456ed20aaa19c0ba4092fc4b4b854b366b1e67997df5acaf7abae1df737203"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "d0bdf08ce887b50990bba6fc5aa827ef8c786bf4",
+      "offset": 306184192,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-073.bin",
+      "sha256": "eb331a42970eefc960978f99e49495304673762b552600d68866171feda63d21"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "5d36d8e9d2cfc1a7c3ed4799f4a17e2fd7e87df1",
+      "offset": 310378496,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-074.bin",
+      "sha256": "1ea8ed1fb2454c1220ea56ad506a8650d3dd2d82aef3cd325aa4f922197a118d"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "6aedbdd67d469240481f60a788e265a3d74ec589",
+      "offset": 314572800,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-075.bin",
+      "sha256": "339f6036bec345e818d8207f7b397c1c0a9a6bf1bd000b79ac7d9462ba28d999"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "d9e4a0b31d8dbf68d348cb740988d50197964fe1",
+      "offset": 318767104,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-076.bin",
+      "sha256": "cc8905a6e9708b68fde40e5d3eadb432c7f28264e96a8db57c59d50572930932"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "332c316bf0d5b630dfbd993ba9def6e3a2d06502",
+      "offset": 322961408,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-077.bin",
+      "sha256": "a8600a9101d40961c1c9ff8207119b439501916b2d9a9afc09b1f3644fa12ad1"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "69d358fa4c9f68c7c08f68439929d7bd457f5c00",
+      "offset": 327155712,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-078.bin",
+      "sha256": "a51cf105811b33b975828d9e809f49afbe141e3aeaccffd3af248f7bde949cb3"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "d07e3911eb3671c1e7772376e583d53fe14d9637",
+      "offset": 331350016,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-079.bin",
+      "sha256": "46508ef9b833c66ec2c4db6b292930153e4ceb2d5f2d918db1a5b6e5997171df"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "066e14c3d0ea35c23890c67df7c00463ccdf7bc4",
+      "offset": 335544320,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-080.bin",
+      "sha256": "c6fa9d37afcb79352092dcb4c243bcb2bf1398e746cf7d8d1eccda3478a4e093"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "f60638c27935c6da541c7bfb5b71a5ef3f862165",
+      "offset": 339738624,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-081.bin",
+      "sha256": "55a36c0c26c4e039b842abb4ae6b75c749fd008efe81927804c39fb3c6229c9d"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "1f4c83ca8d431cebcd0d6e4ee1b29a4160b87782",
+      "offset": 343932928,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-082.bin",
+      "sha256": "303aedd7e653ec35cb946f05830f70f3a689b336d535c2ba13d1087ffc2d9864"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "cc31b66aa2b4812a7d91d88770eab8e3a5880925",
+      "offset": 348127232,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-083.bin",
+      "sha256": "4b7b3edc75ca5a010e28fb9a2e0d53276b80ce50fdcb8cf530fd33ee40ef249c"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "3aba0f2a9cd53c479979862def012b07155fbf94",
+      "offset": 352321536,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-084.bin",
+      "sha256": "ccd72c8245c1a33a9f4ff72e296637b89c5e0e44f26b7193fd3444e21f695581"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "0d08a5402df923f6cac08d2367764cab70a046d4",
+      "offset": 356515840,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-085.bin",
+      "sha256": "9ec70c7914d0f4c42870b0b3ca157bbbb1fd013b21b2f3accea3a00ef6bc485a"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "b0b03d70ed7fb7fbd1d1b7f58693a91352f1c647",
+      "offset": 360710144,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-086.bin",
+      "sha256": "f2aa64c22149f4c4f6714bbecd7cc23257a985e9b4a588e7365b6a4ced4c36e9"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "d1ea48be0e9ace29fe9e5ad1ed4c6fee5e53e9e4",
+      "offset": 364904448,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-087.bin",
+      "sha256": "2d367fa34012c9be6a3b159c776d78300ffa76f8a805f9c6da4f016740bc746f"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "212b026215a4da49d91ab26621a12730427e57b5",
+      "offset": 369098752,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-088.bin",
+      "sha256": "eac4025630ea39eab946db636d5e72a08f2736967a5a4336c58fca176b458f2d"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "70b88a4739b840e8c9200cc6aab7f727c486f92f",
+      "offset": 373293056,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-089.bin",
+      "sha256": "c67cfeb6e361bca3838aaaea55164472053e5d56e5f62712fc6b4899707c64ba"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "f816f18100c58022949903bbac6ef8f8850937f7",
+      "offset": 377487360,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-090.bin",
+      "sha256": "582ae70e5d64434178b05d96a55594ed06de5d647c904cde8dca482b15a0bc3e"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "8522b7ec41599d53a277961f28afcfadb3985e47",
+      "offset": 381681664,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-091.bin",
+      "sha256": "8ee43b41195c4cce215f8b1b36b70d1fee18f52f36b1137bef3f9441800346bd"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "21824a52da8591005d8d8cbeef8d34e3dfc7257b",
+      "offset": 385875968,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-092.bin",
+      "sha256": "94c101e5c1dd14d2971d9c960c13031063f0177b9af0757dae4af3c41e512365"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "760a0a854b4d25536c0a9ff6939937a445e47a5e",
+      "offset": 390070272,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-093.bin",
+      "sha256": "f8b94314d2e5445113639629b83751f4f76773564bfa354d44d1d079a70b9d8f"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "6779d6dbc9fd1f3689e99184a758a50436f4b365",
+      "offset": 394264576,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-094.bin",
+      "sha256": "9dfb83f7cfd4de28822123e5bf9a554d2457b43199b4d5f3636c23956a67fb72"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "c0d787e7aada38d3edccc0c23813f7af7970f487",
+      "offset": 398458880,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-095.bin",
+      "sha256": "1988c0e858b88c795b84c4f796f828a9c75c1851005736501c8cb68b87e60c0d"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "ba10220897c99993a01e5973fe9cc5910d4dd1c5",
+      "offset": 402653184,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-096.bin",
+      "sha256": "ba467e4355e9d7a4004c35f8d12997b5712b6dbce40e7518f3f7091e95071622"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "de715066d478375ae205a7cac51d3d48734a931c",
+      "offset": 406847488,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-097.bin",
+      "sha256": "61a91032359644b880b19d953cec73de1d8dcc3498d467e237612975d99a3c01"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "d10095af5ff0cc7f52521c648a5a6feea53779f2",
+      "offset": 411041792,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-098.bin",
+      "sha256": "9cfbd25eb9ee3c5ea3c5f3801b26abbacd096d1c62d8bbc767c79fe9d6e9f45e"
+    },
+    {
+      "bytes": 4194304,
+      "git_blob_sha": "1742f5e3b9b95df3e36c9207e13877c744ffc018",
+      "offset": 415236096,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-099.bin",
+      "sha256": "602acb4e6829d0afceafd437d035872f0ee2da5b186eb82d2f1207fbd7e80b8c"
+    },
+    {
+      "bytes": 742195,
+      "git_blob_sha": "99729a0b0fb5d75ef76c1aea3eaf2918ee0b103c",
+      "offset": 419430400,
+      "path": "reports/research/EightFifthAfterSixth625Intake04/52379632528/original_archives/18091001353/part-100.bin",
+      "sha256": "3b7227d088569f85ea4ed86c4a5ecb2546e408554a0982dcb25db0053c367b40"
+    }
+  ]
+}
