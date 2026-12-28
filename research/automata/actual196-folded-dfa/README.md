@@ -4,6 +4,8 @@
 
 ## Further searches
 
+* [Power refinement](power-refinement/README.md) gives 119 additional Lean inequalities and preserves 13 new fixed-size synthesis failures.
+
 * [Distinct letter actions](actions/README.md) prove that all 19 transition functions differ and none is idempotent. The companion bounded-stack search refuted 442 configurations.
 
 * [Adjacent swaps](ordered/README.md) give 43 Lean-checked noncommuting transition pairs. The companion search refutes 1,632 affine transition products.
