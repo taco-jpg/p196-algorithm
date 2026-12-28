@@ -145,7 +145,7 @@ function run(records,H) {
   check("all-four-low-and-high-vectors",raw.match(/\[carry \(columnSum/g)?.length===8);
   check("all-three-nongrowth-one-growth-equalities",["carry (columnSum p W) W = 0","carry (columnSum q W) W = 0","carry (columnSum r W) W = 0","carry (columnSum s (W-1)) (W-1) = 1"].every(x=>raw.includes(x)));
   check("all-four-binary-guards",["a ≤ 1","b ≤ 1","c ≤ 1","t ≤ 1"].every(x=>raw.includes(x)));
-  for(const [id,sp] of [["parent-review",parent],["six-current-review",six]]){
+  for(const [id,sp] of [["parent-review",parent],["six-current-review",six],["fifteen-current-review",fifteen]]){
     const r=obj(id);
     check("current-genuine-schema:"+id,r.schema==="p196-independent-source-api-review-v1"&&r.status==="SOURCE_API_PASS_NATIVE_PENDING");
     check("current-genuine-origins:"+id,r.source_origin===sp.source_origin&&r.audit_origin===sp.audit_origin);
