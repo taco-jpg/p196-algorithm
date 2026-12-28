@@ -1,0 +1,691 @@
+{
+  "schema": "normalization-cut-source-packet-v1",
+  "status": "AUTHOR231_SOURCE_READY_FOR_INDEPENDENT_REVIEW",
+  "module": "P196.N152CarrySeparation.NormalizationCut",
+  "path": "P196/N152CarrySeparation/NormalizationCut.lean",
+  "namespace": "N152CarrySeparation.NormalizationCut",
+  "source": {
+    "bytes": 6665,
+    "sha256": "28603e2cb78e948be8d7cd5491149b8625c18fffd93a1f983074859c1351c617",
+    "git_blob": "b57aad83e5b578174b6d2b58b2b6f290b4c74042"
+  },
+  "source_body": "import P196.N152CarrySeparation.NeutralRunInverse\n\n/-!\nExact deletion between two equal boundary coefficients. Both loop hypotheses\nuse the actual surrounding words. The inlet and exit carries are never\nchosen independently. This is a normalization lemma only; it does not yet\nsplice a window, close a 228-cycle, or prove a width bound.\n-/\n\nnamespace N152CarrySeparation.NormalizationCut\n\nopen N152CarrySeparation\nopen N152CarrySeparation.NeutralRunInverse\n\nset_option Elab.async false\n\nprivate theorem low_middle_exit\n    (P B : List Nat) (a l : Nat)\n    (hloop : exitCarry (P ++ (a :: B)) l = exitCarry P l) :\n    exitCarry B ((a + exitCarry P l) / 10) = exitCarry P l := by\n  simpa only [exit_append, exitCarry] using hloop\n\nprivate theorem high_loop_as_low\n    (B S : List Nat) (a h : Nat)\n    (hloop : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    exitCarry (S.reverse ++ (a :: B.reverse)) h =\n      exitCarry S.reverse h := by\n  simpa only [List.reverse_append, List.reverse_cons,\n    List.append_assoc, List.singleton_append] using hloop\n\n/-- The low scan meets the same carry at both retained coefficients. -/\ntheorem low_digits_full\n    (P B S : List Nat) (a l : Nat)\n    (hloop : exitCarry (P ++ (a :: B)) l = exitCarry P l) :\n    digits (P ++ (a :: (B ++ (a :: S)))) l =\n      digits P l ++\n        (((a + exitCarry P l) % 10) ::\n          (digits B ((a + exitCarry P l) / 10) ++\n            (((a + exitCarry P l) % 10) ::\n              digits S ((a + exitCarry P l) / 10)))) := by\n  have hmiddle := low_middle_exit P B a l hloop\n  simp only [digits_append, digits, hmiddle]\n\n/-- The shortened word keeps the first low boundary digit and actual suffix. -/\ntheorem low_digits_short\n    (P S : List Nat) (a l : Nat) :\n    digits (P ++ (a :: S)) l =\n      digits P l ++\n        (((a + exitCarry P l) % 10) ::\n          digits S ((a + exitCarry P l) / 10)) := by\n  simp only [digits_append, digits]\n\n/-- Deleting the loop preserves the low exit of the complete word. -/\ntheorem low_exit_delete\n    (P B S : List Nat) (a l : Nat)\n    (hloop : exitCarry (P ++ (a :: B)) l = exitCarry P l) :\n    exitCarry (P ++ (a :: (B ++ (a :: S)))) l =\n      exitCarry (P ++ (a :: S)) l := by\n  have hmiddle := low_middle_exit P B a l hloop\n  simp only [exit_append, exitCarry, hmiddle]\n\n/-- The high scan is reversed back to the original physical word order.\nThe same coefficient occurs at both cuts, with the same actual high carry. -/\ntheorem high_digits_full\n    (P B S : List Nat) (a h : Nat)\n    (hloop : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    (digits (P ++ (a :: (B ++ (a :: S)))).reverse h).reverse =\n      (digits P.reverse ((a + exitCarry S.reverse h) / 10)).reverse ++\n        (((a + exitCarry S.reverse h) % 10) ::\n          ((digits B.reverse ((a + exitCarry S.reverse h) / 10)).reverse ++\n            (((a + exitCarry S.reverse h) % 10) ::\n              (digits S.reverse h).reverse))) := by\n  have hlo := high_loop_as_low B S a h hloop\n  have hd := congrArg (fun xs : List Nat => xs.reverse)\n    (low_digits_full S.reverse B.reverse P.reverse a h hlo)\n  simpa only [List.reverse_append, List.reverse_cons, List.reverse_reverse,\n    List.append_assoc, List.singleton_append] using hd\n\n/-- The high normalization of the short word uses the same exterior scans. -/\ntheorem high_digits_short\n    (P S : List Nat) (a h : Nat) :\n    (digits (P ++ (a :: S)).reverse h).reverse =\n      (digits P.reverse ((a + exitCarry S.reverse h) / 10)).reverse ++\n        (((a + exitCarry S.reverse h) % 10) ::\n          (digits S.reverse h).reverse) := by\n  have hd := congrArg (fun xs : List Nat => xs.reverse)\n    (low_digits_short S.reverse P.reverse a h)\n  simpa only [List.reverse_append, List.reverse_cons, List.reverse_reverse,\n    List.append_assoc, List.singleton_append] using hd\n\n/-- Deleting the same physical block also preserves the complete high exit. -/\ntheorem high_exit_delete\n    (P B S : List Nat) (a h : Nat)\n    (hloop : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    exitCarry (P ++ (a :: (B ++ (a :: S)))).reverse h =\n      exitCarry (P ++ (a :: S)).reverse h := by\n  have hlo := high_loop_as_low B S a h hloop\n  have he := low_exit_delete S.reverse B.reverse P.reverse a h hlo\n  simpa only [List.reverse_append, List.reverse_cons, List.reverse_reverse,\n    List.append_assoc, List.singleton_append] using he\n\n/-- Complete two-sided normalization data for one synchronous deletion.\nThe four list identities expose both repeated boundary digits explicitly;\nthe two exits refer to the full and short words in their actual directions.\nNo alphabet bound, carry bound, width, or equality of laps is assumed. -/\ntheorem normalization_delete\n    (P B S : List Nat) (a l h : Nat)\n    (hlow : exitCarry (P ++ (a :: B)) l = exitCarry P l)\n    (hhigh : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    let lp := exitCarry P l\n    let hs := exitCarry S.reverse h\n    let d := (a + lp) % 10\n    let e := (a + hs) % 10\n    exitCarry (P ++ (a :: (B ++ (a :: S)))) l =\n        exitCarry (P ++ (a :: S)) l ∧\n      exitCarry (P ++ (a :: (B ++ (a :: S)))).reverse h =\n        exitCarry (P ++ (a :: S)).reverse h ∧\n      digits (P ++ (a :: (B ++ (a :: S)))) l =\n        digits P l ++\n          (d :: (digits B ((a + lp) / 10) ++\n            (d :: digits S ((a + lp) / 10)))) ∧\n      digits (P ++ (a :: S)) l =\n        digits P l ++ (d :: digits S ((a + lp) / 10)) ∧\n      (digits (P ++ (a :: (B ++ (a :: S)))).reverse h).reverse =\n        (digits P.reverse ((a + hs) / 10)).reverse ++\n          (e :: ((digits B.reverse ((a + hs) / 10)).reverse ++\n            (e :: (digits S.reverse h).reverse))) ∧\n      (digits (P ++ (a :: S)).reverse h).reverse =\n        (digits P.reverse ((a + hs) / 10)).reverse ++\n          (e :: (digits S.reverse h).reverse) := by\n  dsimp only\n  exact ⟨low_exit_delete P B S a l hlow,\n    high_exit_delete P B S a h hhigh,\n    low_digits_full P B S a l hlow,\n    low_digits_short P S a l,\n    high_digits_full P B S a h hhigh,\n    high_digits_short P S a h⟩\n\n#print axioms N152CarrySeparation.NormalizationCut.low_digits_full\n#print axioms N152CarrySeparation.NormalizationCut.low_digits_short\n#print axioms N152CarrySeparation.NormalizationCut.low_exit_delete\n#print axioms N152CarrySeparation.NormalizationCut.high_digits_full\n#print axioms N152CarrySeparation.NormalizationCut.high_digits_short\n#print axioms N152CarrySeparation.NormalizationCut.high_exit_delete\n#print axioms N152CarrySeparation.NormalizationCut.normalization_delete\n\n#check \"D64B_NORMALIZATION_CUT01_COMPLETE\"\n\nend N152CarrySeparation.NormalizationCut\n",
+  "new_sources": {
+    "P196.N152CarrySeparation.NormalizationCut": {
+      "bytes": 6665,
+      "sha256": "28603e2cb78e948be8d7cd5491149b8625c18fffd93a1f983074859c1351c617",
+      "git_blob": "b57aad83e5b578174b6d2b58b2b6f290b4c74042"
+    }
+  },
+  "full_declarations": {
+    "schema": "normalization-cut-declarations-v1",
+    "source": {
+      "bytes": 6665,
+      "sha256": "28603e2cb78e948be8d7cd5491149b8625c18fffd93a1f983074859c1351c617",
+      "git_blob": "b57aad83e5b578174b6d2b58b2b6f290b4c74042"
+    },
+    "count": 9,
+    "declarations": [
+      {
+        "name": "low_middle_exit",
+        "qualified_name": "N152CarrySeparation.NormalizationCut.low_middle_exit",
+        "kind": "theorem",
+        "private": true,
+        "start": 487,
+        "body": "private theorem low_middle_exit\n    (P B : List Nat) (a l : Nat)\n    (hloop : exitCarry (P ++ (a :: B)) l = exitCarry P l) :\n    exitCarry B ((a + exitCarry P l) / 10) = exitCarry P l := by\n  simpa only [exit_append, exitCarry] using hloop",
+        "pin": {
+          "bytes": 239,
+          "sha256": "642053a2edfb412ba365b1c6c786bbec8654c2a0e1f30a496b65acce377699c0",
+          "git_blob": "c2e4ac5ef9a368b3dcdde78572012879a6562de4"
+        },
+        "type": "private theorem low_middle_exit\n    (P B : List Nat) (a l : Nat)\n    (hloop : exitCarry (P ++ (a :: B)) l = exitCarry P l) :\n    exitCarry B ((a + exitCarry P l) / 10) = exitCarry P l",
+        "type_pin": {
+          "bytes": 183,
+          "sha256": "7b487073f8906a16bed0337966695cf6410da752cd1df8a02451ed8ed0f52b64",
+          "git_blob": "db72b92e7c10f725eacd118055fa9315bdd49746"
+        },
+        "core": " := by\n  simpa only [exit_append, exitCarry] using hloop",
+        "core_pin": {
+          "bytes": 56,
+          "sha256": "7feb72c23133f2645d85f7458845dd918c5efef146fe921b71854ac0d9f4c86f",
+          "git_blob": "4d6b8d348edde926a6d5fbb2aefa15a357a245a5"
+        }
+      },
+      {
+        "name": "high_loop_as_low",
+        "qualified_name": "N152CarrySeparation.NormalizationCut.high_loop_as_low",
+        "kind": "theorem",
+        "private": true,
+        "start": 728,
+        "body": "private theorem high_loop_as_low\n    (B S : List Nat) (a h : Nat)\n    (hloop : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    exitCarry (S.reverse ++ (a :: B.reverse)) h =\n      exitCarry S.reverse h := by\n  simpa only [List.reverse_append, List.reverse_cons,\n    List.append_assoc, List.singleton_append] using hloop",
+        "pin": {
+          "bytes": 343,
+          "sha256": "29b17f2fba4bd17077379a88fa53122678263c13283877c08f1f03c0a2c79cd4",
+          "git_blob": "bd0cab8825001d88254e50d756420f5b37ff6ed7"
+        },
+        "type": "private theorem high_loop_as_low\n    (B S : List Nat) (a h : Nat)\n    (hloop : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    exitCarry (S.reverse ++ (a :: B.reverse)) h =\n      exitCarry S.reverse h",
+        "type_pin": {
+          "bytes": 225,
+          "sha256": "689ff31d467bbe50ee299c0fb986da87e97e2dfe5d81a9dd5dfef5cc47b162e2",
+          "git_blob": "7622b26f863b277f4fd146b18e2a0c50c020a592"
+        },
+        "core": " := by\n  simpa only [List.reverse_append, List.reverse_cons,\n    List.append_assoc, List.singleton_append] using hloop",
+        "core_pin": {
+          "bytes": 118,
+          "sha256": "748e58b4f8fef819c4f1cb07dd8f542248a15721f02b57952fe3ca6819890445",
+          "git_blob": "86ec90d66b541a9a7533f961b20df8ae1ccfc5b7"
+        }
+      },
+      {
+        "name": "low_digits_full",
+        "qualified_name": "N152CarrySeparation.NormalizationCut.low_digits_full",
+        "kind": "theorem",
+        "private": false,
+        "start": 1145,
+        "body": "theorem low_digits_full\n    (P B S : List Nat) (a l : Nat)\n    (hloop : exitCarry (P ++ (a :: B)) l = exitCarry P l) :\n    digits (P ++ (a :: (B ++ (a :: S)))) l =\n      digits P l ++\n        (((a + exitCarry P l) % 10) ::\n          (digits B ((a + exitCarry P l) / 10) ++\n            (((a + exitCarry P l) % 10) ::\n              digits S ((a + exitCarry P l) / 10)))) := by\n  have hmiddle := low_middle_exit P B a l hloop\n  simp only [digits_append, digits, hmiddle]",
+        "pin": {
+          "bytes": 467,
+          "sha256": "9137289eb07b62571b25a692c14c5fd576cb14d5170e370300013f56693422c7",
+          "git_blob": "456565206b2aad44f0a06957f3e0fa956ab1d205"
+        },
+        "type": "theorem low_digits_full\n    (P B S : List Nat) (a l : Nat)\n    (hloop : exitCarry (P ++ (a :: B)) l = exitCarry P l) :\n    digits (P ++ (a :: (B ++ (a :: S)))) l =\n      digits P l ++\n        (((a + exitCarry P l) % 10) ::\n          (digits B ((a + exitCarry P l) / 10) ++\n            (((a + exitCarry P l) % 10) ::\n              digits S ((a + exitCarry P l) / 10))))",
+        "type_pin": {
+          "bytes": 368,
+          "sha256": "eadb6b3b6676bc33708c544f698acb955e29cf831eb62ee337951a4cf2d085fb",
+          "git_blob": "811707231dc0c2f4997144b261f7c549bc9a0e5b"
+        },
+        "core": " := by\n  have hmiddle := low_middle_exit P B a l hloop\n  simp only [digits_append, digits, hmiddle]",
+        "core_pin": {
+          "bytes": 99,
+          "sha256": "16d16f0f61c905b37b84084e3a242a25c56bc5af8802e49e0cd616ced910ca93",
+          "git_blob": "091440042ab30bf3c0049d4303a20ce32c2afe26"
+        }
+      },
+      {
+        "name": "low_digits_short",
+        "qualified_name": "N152CarrySeparation.NormalizationCut.low_digits_short",
+        "kind": "theorem",
+        "private": false,
+        "start": 1694,
+        "body": "theorem low_digits_short\n    (P S : List Nat) (a l : Nat) :\n    digits (P ++ (a :: S)) l =\n      digits P l ++\n        (((a + exitCarry P l) % 10) ::\n          digits S ((a + exitCarry P l) / 10)) := by\n  simp only [digits_append, digits]",
+        "pin": {
+          "bytes": 238,
+          "sha256": "b68db1cad02a5519bb154000945f97f650f3cf34326d0526241b37d085b32de5",
+          "git_blob": "4487f33455f82df3dba47c6c79414ab50e3d283d"
+        },
+        "type": "theorem low_digits_short\n    (P S : List Nat) (a l : Nat) :\n    digits (P ++ (a :: S)) l =\n      digits P l ++\n        (((a + exitCarry P l) % 10) ::\n          digits S ((a + exitCarry P l) / 10))",
+        "type_pin": {
+          "bytes": 196,
+          "sha256": "c46a3f8fcc0f15d6b4bccb3210c968b335ac744f797b9d1a31e66654c3ba0428",
+          "git_blob": "7c4b2b7806827b4d945628766a9a2178e6952c86"
+        },
+        "core": " := by\n  simp only [digits_append, digits]",
+        "core_pin": {
+          "bytes": 42,
+          "sha256": "f028e87a4e99ef0ef3f51a4e116371196c28030020d67dcdcb097e81e18f2e13",
+          "git_blob": "ded1fedfcc7698265ea8e52f63a732a52d1a4bcd"
+        }
+      },
+      {
+        "name": "low_exit_delete",
+        "qualified_name": "N152CarrySeparation.NormalizationCut.low_exit_delete",
+        "kind": "theorem",
+        "private": false,
+        "start": 2004,
+        "body": "theorem low_exit_delete\n    (P B S : List Nat) (a l : Nat)\n    (hloop : exitCarry (P ++ (a :: B)) l = exitCarry P l) :\n    exitCarry (P ++ (a :: (B ++ (a :: S)))) l =\n      exitCarry (P ++ (a :: S)) l := by\n  have hmiddle := low_middle_exit P B a l hloop\n  simp only [exit_append, exitCarry, hmiddle]",
+        "pin": {
+          "bytes": 300,
+          "sha256": "3c5c45cac7905fee024f8b6953fcd8700aeb50540033fc7a84852a733186024b",
+          "git_blob": "a12f02cb49ca0b81ccd750e4b32a9bb719787456"
+        },
+        "type": "theorem low_exit_delete\n    (P B S : List Nat) (a l : Nat)\n    (hloop : exitCarry (P ++ (a :: B)) l = exitCarry P l) :\n    exitCarry (P ++ (a :: (B ++ (a :: S)))) l =\n      exitCarry (P ++ (a :: S)) l",
+        "type_pin": {
+          "bytes": 200,
+          "sha256": "539c013503e36257b26f0d25ed49c0b0b872965ee6bf9359a2b6c0ebe1f49f7b",
+          "git_blob": "324e17a9d4cd46ab78bf5ef644effb9c687e270a"
+        },
+        "core": " := by\n  have hmiddle := low_middle_exit P B a l hloop\n  simp only [exit_append, exitCarry, hmiddle]",
+        "core_pin": {
+          "bytes": 100,
+          "sha256": "b11814eafc5dfbe1d9451b4ae8575857c27582f7c3859025ae98e9920813838d",
+          "git_blob": "78eb0be51acbca6474ee261dfde66426c9fbb75c"
+        }
+      },
+      {
+        "name": "high_digits_full",
+        "qualified_name": "N152CarrySeparation.NormalizationCut.high_digits_full",
+        "kind": "theorem",
+        "private": false,
+        "start": 2456,
+        "body": "theorem high_digits_full\n    (P B S : List Nat) (a h : Nat)\n    (hloop : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    (digits (P ++ (a :: (B ++ (a :: S)))).reverse h).reverse =\n      (digits P.reverse ((a + exitCarry S.reverse h) / 10)).reverse ++\n        (((a + exitCarry S.reverse h) % 10) ::\n          ((digits B.reverse ((a + exitCarry S.reverse h) / 10)).reverse ++\n            (((a + exitCarry S.reverse h) % 10) ::\n              (digits S.reverse h).reverse))) := by\n  have hlo := high_loop_as_low B S a h hloop\n  have hd := congrArg (fun xs : List Nat => xs.reverse)\n    (low_digits_full S.reverse B.reverse P.reverse a h hlo)\n  simpa only [List.reverse_append, List.reverse_cons, List.reverse_reverse,\n    List.append_assoc, List.singleton_append] using hd",
+        "pin": {
+          "bytes": 793,
+          "sha256": "278e470ef2cea608b08f4afa5c257e2f537ab09c93e44376af6d3db1d431bfa7",
+          "git_blob": "862d4fdd570cbe0d8bf06b9bdaf990f1b7545a21"
+        },
+        "type": "theorem high_digits_full\n    (P B S : List Nat) (a h : Nat)\n    (hloop : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    (digits (P ++ (a :: (B ++ (a :: S)))).reverse h).reverse =\n      (digits P.reverse ((a + exitCarry S.reverse h) / 10)).reverse ++\n        (((a + exitCarry S.reverse h) % 10) ::\n          ((digits B.reverse ((a + exitCarry S.reverse h) / 10)).reverse ++\n            (((a + exitCarry S.reverse h) % 10) ::\n              (digits S.reverse h).reverse)))",
+        "type_pin": {
+          "bytes": 495,
+          "sha256": "0413c36557499c80697a7505d1af05f2326ccded51ad58bb6e20f0ad6ec39de0",
+          "git_blob": "9cda01d08f80eac1f87fbbe62376c831e5665f73"
+        },
+        "core": " := by\n  have hlo := high_loop_as_low B S a h hloop\n  have hd := congrArg (fun xs : List Nat => xs.reverse)\n    (low_digits_full S.reverse B.reverse P.reverse a h hlo)\n  simpa only [List.reverse_append, List.reverse_cons, List.reverse_reverse,\n    List.append_assoc, List.singleton_append] using hd",
+        "core_pin": {
+          "bytes": 298,
+          "sha256": "7b41415d2d43e6e51c34377ee90d79379f280fbd56ef3f5a074cc85e8f90f0bb",
+          "git_blob": "197bb9b726c222343b804cc81d13f66bd2a79b8b"
+        }
+      },
+      {
+        "name": "high_digits_short",
+        "qualified_name": "N152CarrySeparation.NormalizationCut.high_digits_short",
+        "kind": "theorem",
+        "private": false,
+        "start": 3329,
+        "body": "theorem high_digits_short\n    (P S : List Nat) (a h : Nat) :\n    (digits (P ++ (a :: S)).reverse h).reverse =\n      (digits P.reverse ((a + exitCarry S.reverse h) / 10)).reverse ++\n        (((a + exitCarry S.reverse h) % 10) ::\n          (digits S.reverse h).reverse) := by\n  have hd := congrArg (fun xs : List Nat => xs.reverse)\n    (low_digits_short S.reverse P.reverse a h)\n  simpa only [List.reverse_append, List.reverse_cons, List.reverse_reverse,\n    List.append_assoc, List.singleton_append] using hd",
+        "pin": {
+          "bytes": 507,
+          "sha256": "399367c659eac911e7b865ac811b20acfb8dadcbf9bb2633aeec3c6c897ebaba",
+          "git_blob": "2ea43ce2e164837dd9abf7b3abbe04636f9242ef"
+        },
+        "type": "theorem high_digits_short\n    (P S : List Nat) (a h : Nat) :\n    (digits (P ++ (a :: S)).reverse h).reverse =\n      (digits P.reverse ((a + exitCarry S.reverse h) / 10)).reverse ++\n        (((a + exitCarry S.reverse h) % 10) ::\n          (digits S.reverse h).reverse)",
+        "type_pin": {
+          "bytes": 267,
+          "sha256": "dde24e916f3aff24e049969afc9f198c69823e401e46168008986e504e45f875",
+          "git_blob": "a63e88954bbaeee38555a06986a2d0c52be820f7"
+        },
+        "core": " := by\n  have hd := congrArg (fun xs : List Nat => xs.reverse)\n    (low_digits_short S.reverse P.reverse a h)\n  simpa only [List.reverse_append, List.reverse_cons, List.reverse_reverse,\n    List.append_assoc, List.singleton_append] using hd",
+        "core_pin": {
+          "bytes": 240,
+          "sha256": "d4508b0131572be5cc01b2893a61e109eba22a9c1935bc2ed0fd479daae14e0c",
+          "git_blob": "f7e8a41dfd7a805783eb666f735f5b92c7a260f2"
+        }
+      },
+      {
+        "name": "high_exit_delete",
+        "qualified_name": "N152CarrySeparation.NormalizationCut.high_exit_delete",
+        "kind": "theorem",
+        "private": false,
+        "start": 3917,
+        "body": "theorem high_exit_delete\n    (P B S : List Nat) (a h : Nat)\n    (hloop : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    exitCarry (P ++ (a :: (B ++ (a :: S)))).reverse h =\n      exitCarry (P ++ (a :: S)).reverse h := by\n  have hlo := high_loop_as_low B S a h hloop\n  have he := low_exit_delete S.reverse B.reverse P.reverse a h hlo\n  simpa only [List.reverse_append, List.reverse_cons, List.reverse_reverse,\n    List.append_assoc, List.singleton_append] using he",
+        "pin": {
+          "bytes": 488,
+          "sha256": "083f171da8ce294ddc42b28ca93c12e856a396d1086091a94943261d08ba5e6e",
+          "git_blob": "714e0b12178dcc60adf312e45ce582ef96bbb09b"
+        },
+        "type": "theorem high_exit_delete\n    (P B S : List Nat) (a h : Nat)\n    (hloop : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    exitCarry (P ++ (a :: (B ++ (a :: S)))).reverse h =\n      exitCarry (P ++ (a :: S)).reverse h",
+        "type_pin": {
+          "bytes": 239,
+          "sha256": "b793a3f91246d5bf0c2cbe45006b4535da106bd222b414a5572ca7fe4d5b053a",
+          "git_blob": "531bb30f5ebeb2f414baaa8c2440b57eaf7e5990"
+        },
+        "core": " := by\n  have hlo := high_loop_as_low B S a h hloop\n  have he := low_exit_delete S.reverse B.reverse P.reverse a h hlo\n  simpa only [List.reverse_append, List.reverse_cons, List.reverse_reverse,\n    List.append_assoc, List.singleton_append] using he",
+        "core_pin": {
+          "bytes": 249,
+          "sha256": "10df5b21eea832c20b8c708f05943d2ba2be9673abbfa48928af2f812edf9cc0",
+          "git_blob": "304071889e5405c07502e045a5c5518dddb94be9"
+        }
+      },
+      {
+        "name": "normalization_delete",
+        "qualified_name": "N152CarrySeparation.NormalizationCut.normalization_delete",
+        "kind": "theorem",
+        "private": false,
+        "start": 4703,
+        "body": "theorem normalization_delete\n    (P B S : List Nat) (a l h : Nat)\n    (hlow : exitCarry (P ++ (a :: B)) l = exitCarry P l)\n    (hhigh : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    let lp := exitCarry P l\n    let hs := exitCarry S.reverse h\n    let d := (a + lp) % 10\n    let e := (a + hs) % 10\n    exitCarry (P ++ (a :: (B ++ (a :: S)))) l =\n        exitCarry (P ++ (a :: S)) l ∧\n      exitCarry (P ++ (a :: (B ++ (a :: S)))).reverse h =\n        exitCarry (P ++ (a :: S)).reverse h ∧\n      digits (P ++ (a :: (B ++ (a :: S)))) l =\n        digits P l ++\n          (d :: (digits B ((a + lp) / 10) ++\n            (d :: digits S ((a + lp) / 10)))) ∧\n      digits (P ++ (a :: S)) l =\n        digits P l ++ (d :: digits S ((a + lp) / 10)) ∧\n      (digits (P ++ (a :: (B ++ (a :: S)))).reverse h).reverse =\n        (digits P.reverse ((a + hs) / 10)).reverse ++\n          (e :: ((digits B.reverse ((a + hs) / 10)).reverse ++\n            (e :: (digits S.reverse h).reverse))) ∧\n      (digits (P ++ (a :: S)).reverse h).reverse =\n        (digits P.reverse ((a + hs) / 10)).reverse ++\n          (e :: (digits S.reverse h).reverse) := by\n  dsimp only\n  exact ⟨low_exit_delete P B S a l hlow,\n    high_exit_delete P B S a h hhigh,\n    low_digits_full P B S a l hlow,\n    low_digits_short P S a l,\n    high_digits_full P B S a h hhigh,\n    high_digits_short P S a h⟩",
+        "pin": {
+          "bytes": 1395,
+          "sha256": "499c2eb4eb5e55e1920489fb2f3d2ce6d0a7767f573d49e12cf479da6fc28ccb",
+          "git_blob": "5fbd03bc96798355d351d4cbaa4a556ebbe1ab73"
+        },
+        "type": "theorem normalization_delete\n    (P B S : List Nat) (a l h : Nat)\n    (hlow : exitCarry (P ++ (a :: B)) l = exitCarry P l)\n    (hhigh : exitCarry (B ++ (a :: S)).reverse h =\n      exitCarry S.reverse h) :\n    let lp := exitCarry P l\n    let hs := exitCarry S.reverse h\n    let d := (a + lp) % 10\n    let e := (a + hs) % 10\n    exitCarry (P ++ (a :: (B ++ (a :: S)))) l =\n        exitCarry (P ++ (a :: S)) l ∧\n      exitCarry (P ++ (a :: (B ++ (a :: S)))).reverse h =\n        exitCarry (P ++ (a :: S)).reverse h ∧\n      digits (P ++ (a :: (B ++ (a :: S)))) l =\n        digits P l ++\n          (d :: (digits B ((a + lp) / 10) ++\n            (d :: digits S ((a + lp) / 10)))) ∧\n      digits (P ++ (a :: S)) l =\n        digits P l ++ (d :: digits S ((a + lp) / 10)) ∧\n      (digits (P ++ (a :: (B ++ (a :: S)))).reverse h).reverse =\n        (digits P.reverse ((a + hs) / 10)).reverse ++\n          (e :: ((digits B.reverse ((a + hs) / 10)).reverse ++\n            (e :: (digits S.reverse h).reverse))) ∧\n      (digits (P ++ (a :: S)).reverse h).reverse =\n        (digits P.reverse ((a + hs) / 10)).reverse ++\n          (e :: (digits S.reverse h).reverse)",
+        "type_pin": {
+          "bytes": 1158,
+          "sha256": "de7a7ceab46992bad8be5b4c972b2d1e8bd00d5a5458e8acb1e67a66515bfec1",
+          "git_blob": "c84862598316b85693d23020a8c9af6838720e4e"
+        },
+        "core": " := by\n  dsimp only\n  exact ⟨low_exit_delete P B S a l hlow,\n    high_exit_delete P B S a h hhigh,\n    low_digits_full P B S a l hlow,\n    low_digits_short P S a l,\n    high_digits_full P B S a h hhigh,\n    high_digits_short P S a h⟩",
+        "core_pin": {
+          "bytes": 237,
+          "sha256": "ae959783aed8cdb4b7d8dd54a77056643e88ee71d51ee43f5ade5e52d0de7df8",
+          "git_blob": "0b8abdbbb64546e927b8b292c366eb50b8881526"
+        }
+      }
+    ]
+  },
+  "full_APIs": {
+    "schema": "normalization-cut-exact-API-record-v1",
+    "source": {
+      "bytes": 6665,
+      "sha256": "28603e2cb78e948be8d7cd5491149b8625c18fffd93a1f983074859c1351c617",
+      "git_blob": "b57aad83e5b578174b6d2b58b2b6f290b4c74042"
+    },
+    "project_API_count": 5,
+    "project_APIs": [
+      {
+        "module": "P196.N152CarrySeparation.CarrySeparation",
+        "source": {
+          "bytes": 13552,
+          "sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876",
+          "git_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5"
+        },
+        "name": "digits",
+        "qualified_name": "N152CarrySeparation.digits",
+        "start": 227,
+        "body": "def digits : List Nat → Nat → List Nat\n  | [], _ => []\n  | a :: A, c => (a+c)%10 :: digits A ((a+c)/10)",
+        "pin": {
+          "bytes": 107,
+          "sha256": "6e25e7dd654d6984ba342b77453a27b9258226a27b66e218f2be3633006001b3",
+          "git_blob": "f7451301db513c7286c79c289d06681668c40128"
+        },
+        "type": "def digits : List Nat → Nat → List Nat",
+        "type_pin": {
+          "bytes": 42,
+          "sha256": "85988eb172273828d47c1bce55e6a90457f32a5461e35e276680f3ca0a42427e",
+          "git_blob": "fba9a83f34e58d6ddf483e6c3766cd78a1892384"
+        },
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "module": "P196.N152CarrySeparation.CarrySeparation",
+        "source": {
+          "bytes": 13552,
+          "sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876",
+          "git_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5"
+        },
+        "name": "digits_length",
+        "qualified_name": "N152CarrySeparation.digits_length",
+        "start": 501,
+        "body": "theorem digits_length (A : List Nat) (c : Nat) : (digits A c).length = A.length := by\n  induction A generalizing c with\n  | nil => rfl\n  | cons a A ih => simp [digits, ih]",
+        "pin": {
+          "bytes": 171,
+          "sha256": "daacff9f2ce72ad7945df139906d8a7fff3a0ec669a1d4fdf97c850d09607c2d",
+          "git_blob": "b537b648cc1732a4e1652c39597f3065fc287827"
+        },
+        "type": "theorem digits_length (A : List Nat) (c : Nat) : (digits A c).length = A.length",
+        "type_pin": {
+          "bytes": 79,
+          "sha256": "ac5da784e45b7ad9f6d1cd8903c8370efadedbe64ffa039805425beffb329cbc",
+          "git_blob": "abc613f91439a0f770d4a34f87fac93e34cefa44"
+        },
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "module": "P196.N152CarrySeparation.TraceExit",
+        "source": {
+          "bytes": 568,
+          "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2",
+          "git_blob": "59bff92fbd41545875811495f210beed7c947815"
+        },
+        "name": "exitCarry",
+        "qualified_name": "N152CarrySeparation.exitCarry",
+        "start": 107,
+        "body": "def exitCarry : List Nat → Nat → Nat\n  | [], c => c\n  | a::A,c => exitCarry A ((a+c)/10)",
+        "pin": {
+          "bytes": 92,
+          "sha256": "dc2a0cd63ad9a8fbfc9ad40cb8389a847a11b1f697fa43e7e7ce56d9a66c07f8",
+          "git_blob": "feaecef024e4838d7b7d2334a89d4e4af1546f7a"
+        },
+        "type": "def exitCarry : List Nat → Nat → Nat",
+        "type_pin": {
+          "bytes": 40,
+          "sha256": "0572d44b4005bfae7debce57a6e81b2ddff561d859bbef9175c3d3a8b3a0004b",
+          "git_blob": "18279678a9cd732daa6eceea1acac8d4eeb7c3ce"
+        },
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "module": "P196.N152CarrySeparation.NeutralRunInverse",
+        "source": {
+          "bytes": 17784,
+          "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+          "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99"
+        },
+        "name": "exit_append",
+        "qualified_name": "N152CarrySeparation.NeutralRunInverse.exit_append",
+        "start": 407,
+        "body": "theorem exit_append (A B : List Nat) (c : Nat) :\n    exitCarry (A++B) c = exitCarry B (exitCarry A c) := by\n  induction A generalizing c with\n  | nil => rfl\n  | cons a A ih => exact ih ((a+c)/10)",
+        "pin": {
+          "bytes": 195,
+          "sha256": "bf640cf2666e9e38655b972cc6509ca243484ab9123dba24e6d258895bf9a645",
+          "git_blob": "623c30c8ae1cd8c28d3f7e73283ef3674647cfbf"
+        },
+        "type": "theorem exit_append (A B : List Nat) (c : Nat) :\n    exitCarry (A++B) c = exitCarry B (exitCarry A c)",
+        "type_pin": {
+          "bytes": 101,
+          "sha256": "5f3a7c7b34f432e7606d6ec25dafcb8cf2c576a71542583e5ea12f49b4e8bd28",
+          "git_blob": "4e02ffd4b42e772af7839595ca21b4c6efcaf8b0"
+        },
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "module": "P196.N152CarrySeparation.NeutralRunInverse",
+        "source": {
+          "bytes": 17784,
+          "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+          "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99"
+        },
+        "name": "digits_append",
+        "qualified_name": "N152CarrySeparation.NeutralRunInverse.digits_append",
+        "start": 604,
+        "body": "theorem digits_append (A B : List Nat) (c : Nat) :\n    digits (A++B) c = digits A c ++ digits B (exitCarry A c) := by\n  induction A generalizing c with\n  | nil => rfl\n  | cons a A ih => simp only [List.cons_append, digits, exitCarry, ih]",
+        "pin": {
+          "bytes": 237,
+          "sha256": "be6b113137727dd690efd99cd6c41dd5da5dcfedec55a99758bf8fca013c292a",
+          "git_blob": "2851b891163653ba69a195bad81b513dfc334a8d"
+        },
+        "type": "theorem digits_append (A B : List Nat) (c : Nat) :\n    digits (A++B) c = digits A c ++ digits B (exitCarry A c)",
+        "type_pin": {
+          "bytes": 111,
+          "sha256": "465bdb921b4266b249a6d8d0f70159e05cc3e9abd624ef7eebb3af9addfa5012",
+          "git_blob": "7e525a67904311f7095a080ff7566177911de7b8"
+        },
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      }
+    ],
+    "Std_full_body_APIs": [
+      {
+        "name": "reverse_append",
+        "qualified_name": "List.reverse_append",
+        "source": {
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+        },
+        "start": 94842,
+        "body": "theorem reverse_append {as bs : List α} : (as ++ bs).reverse = bs.reverse ++ as.reverse := by\n  induction as <;> simp_all",
+        "pin": {
+          "bytes": 122,
+          "sha256": "a47b03773f51b739f18286cec7f9743602ca5d094b571059aec8e80669cd0646",
+          "git_blob": "304906bc501d6205a535a5f30389caeabe25f29b"
+        },
+        "type": "theorem reverse_append {as bs : List α} : (as ++ bs).reverse = bs.reverse ++ as.reverse"
+      },
+      {
+        "name": "reverse_reverse",
+        "qualified_name": "List.reverse_reverse",
+        "source": {
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+        },
+        "start": 92949,
+        "body": "theorem reverse_reverse (as : List α) : as.reverse.reverse = as := by\n  simp only [reverse]; rw [reverseAux_reverseAux_nil]; rfl",
+        "pin": {
+          "bytes": 129,
+          "sha256": "7112800acf9079321205260df7ebb812881be4060de3d16b45b35e1478784fc9",
+          "git_blob": "6e37197915b87657c87effe3f472340e8268dd40"
+        },
+        "type": "theorem reverse_reverse (as : List α) : as.reverse.reverse = as"
+      },
+      {
+        "name": "singleton_append",
+        "qualified_name": "List.singleton_append",
+        "source": {
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+        },
+        "start": 59940,
+        "body": "theorem singleton_append : [x] ++ l = x :: l := rfl",
+        "pin": {
+          "bytes": 51,
+          "sha256": "866422188e7992ab9a8210b8088a3e0b6a385502f9ef0bf64b088c8c3278ef29",
+          "git_blob": "8fcbebfa97388ffa7a4da23bef658cf9da5aafef"
+        },
+        "type": "theorem singleton_append : [x] ++ l = x :: l"
+      }
+    ],
+    "Std_source": {
+      "bytes": 148264,
+      "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+      "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+    },
+    "Std_existing_names": [
+      "List.reverse_append",
+      "List.reverse_cons",
+      "List.reverse_reverse",
+      "List.append_assoc",
+      "List.singleton_append"
+    ],
+    "inherited_Std_names_without_new_body_extraction": [
+      "List.reverse_cons",
+      "List.append_assoc"
+    ],
+    "inherited_Std_basis": "List.reverse_cons occurs in the already accepted NeutralRunInverse proofs. List.append_assoc is a standard List lemma referenced by the retained Lean 4.19 Init.Data.List.Lemmas source; its declaration body is not separately extracted here. No new Std execution or parent proof check.",
+    "length_API": "N152CarrySeparation.digits_length",
+    "source_execution": false,
+    "Std_name_evidence": [
+      {
+        "name": "List.reverse_cons",
+        "source": {
+          "bytes": 17784,
+          "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+          "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99"
+        },
+        "evidence": "Used by the accepted NeutralRunInverse source."
+      },
+      {
+        "name": "List.append_assoc",
+        "source": {
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+        },
+        "occurrence_start": 79253,
+        "context": "  induction xs; {rfl}; simp_all [flatMap_cons, append_assoc]",
+        "evidence": "Reference in namespace List in the retained complete Std source; declaration body remains unextracted."
+      }
+    ]
+  },
+  "proof_manual": {
+    "schema": "normalization-cut-symbolic-proof-manual-v1",
+    "author": "/root/entry_construction",
+    "source": {
+      "bytes": 6665,
+      "sha256": "28603e2cb78e948be8d7cd5491149b8625c18fffd93a1f983074859c1351c617",
+      "git_blob": "b57aad83e5b578174b6d2b58b2b6f290b4c74042"
+    },
+    "module": "P196.N152CarrySeparation.NormalizationCut",
+    "setup": {
+      "full": "P ++ (a :: (B ++ (a :: S)))",
+      "short": "P ++ (a :: S)",
+      "low_loop": "exitCarry (P ++ (a :: B)) l = exitCarry P l",
+      "high_loop": "exitCarry (B ++ (a :: S)).reverse h = exitCarry S.reverse h",
+      "lp": "exitCarry P l",
+      "hs": "exitCarry S.reverse h",
+      "d": "(a + lp) % 10",
+      "e": "(a + hs) % 10"
+    },
+    "proofs": [
+      {
+        "name": "low_middle_exit",
+        "basis": "exit_append and the cons equation turn the actual low loop into exitCarry B ((a+lp)/10)=lp."
+      },
+      {
+        "name": "high_loop_as_low",
+        "basis": "reverse_append, reverse_cons, explicit append reassociation, and singleton_append turn the actual high loop into the low loop for prefix S.reverse and middle B.reverse."
+      },
+      {
+        "name": "low_digits_full",
+        "basis": "Two digits_append expansions and the cons equations expose both repeated d digits. The actual middle exit supplies the second boundary inlet."
+      },
+      {
+        "name": "low_digits_short",
+        "basis": "One digits_append and the cons equation expose the surviving d and the same suffix carry."
+      },
+      {
+        "name": "low_exit_delete",
+        "basis": "exit_append and cons equations reduce both exits to exitCarry S ((a+lp)/10)."
+      },
+      {
+        "name": "high_digits_full",
+        "basis": "Apply the proved low decomposition to S.reverse,B.reverse,P.reverse at inlet h, then reverse the exact equality. Reassociate append explicitly; the result has repeated e and actual high exterior scans."
+      },
+      {
+        "name": "high_digits_short",
+        "basis": "Reverse the low short decomposition on S.reverse,P.reverse."
+      },
+      {
+        "name": "high_exit_delete",
+        "basis": "Apply low exit preservation to the reversed exact word, retaining the actual high loop."
+      },
+      {
+        "name": "normalization_delete",
+        "basis": "Bundle the two exits and the four explicit list identities in that order, with lp,hs,d,e defined by the actual exterior words."
+      }
+    ],
+    "piece_lengths": {
+      "low_prefix": "P.length",
+      "low_middle": "B.length",
+      "low_suffix": "S.length",
+      "high_prefix": "P.length",
+      "high_middle": "B.length",
+      "high_suffix": "S.length",
+      "basis": "Accepted digits_length and List.length_reverse; no new length or width hypothesis."
+    },
+    "novelty": {
+      "related_accepted": "NeutralRunInverse.replace_aligned",
+      "difference": "The existing replacement theorem assumes equal complete aligned normalizations of two blocks. This theorem instead exposes a shorter normalization by deleting a middle block and one repeated boundary digit, preserving both actual exits.",
+      "broader_dedup_owner": "/root/dedup_and_closure",
+      "whole_cycle_result": false
+    },
+    "preserved_scope": {
+      "arbitrary_Nat_coefficients": true,
+      "arbitrary_Nat_inlets": true,
+      "no_alphabet_bound": true,
+      "no_carry_bound": true,
+      "no_width_bound": true,
+      "no_mass_hypothesis": true,
+      "no_equal_lap_hypothesis": true,
+      "no_free_ports": true,
+      "no_original_Q_assumption": true
+    },
+    "downstream_owner": "Root owns erase/zipWith/window splice and the full228 synchronous instantiation.",
+    "source_compiled": false,
+    "kernel_accepted": false,
+    "execution_authorized": false,
+    "operations": {
+      "compiler": 0,
+      "evaluator": 0,
+      "finite_enumeration": 0,
+      "solver": 0,
+      "original": 0,
+      "opaque": 0,
+      "host": 0,
+      "ref": 0,
+      "parent_recompile": 0,
+      "prior_comparison_replay": 0
+    }
+  },
+  "raw": {
+    "bytes": 46114,
+    "sha256": "a78be190a96e8a91f64039988673ca709bc9dbb9ba518e59d9226eaf22bce8b5",
+    "git_blob": "9a9866a5615126e206b161811ead3588e6cc0431"
+  },
+  "raw_selector": "sources[module].body/pin; order[]",
+  "source_count": 4,
+  "accepted_parent_count": 3,
+  "fresh_count": 1,
+  "accepted_cache": {
+    "bytes": 178950,
+    "sha256": "c70e985865a73c6b33d9600251274594bdda225c01622a98ef8a46961d35afed",
+    "git_blob": "047885174592fc967b7abd2c692f5e81de1b6220"
+  },
+  "author_review": {
+    "bytes": 11605,
+    "sha256": "001a817350052e580c6568597c74d4c738fc798aab4135818d13b6e9f6af1a33",
+    "git_blob": "9fdc8e0b1966e8a6cbabab80216cace0863fafb1"
+  },
+  "author_result": {
+    "bytes": 25468,
+    "sha256": "b2b0c06769637925d66bf36d71aa2af9c50731bb78842a96118fe2a60391e443",
+    "git_blob": "b93cb3e64f315982ffb584ea88d54c71d8e8fc3d"
+  },
+  "author_input": {
+    "bytes": 442185,
+    "sha256": "9b4d2cbd106b6a7963fadb35d005dcf65ffceb428de63707784fb9c176cf30b6",
+    "git_blob": "6694d4efa3fe961789f55c386e6d51c79d706516"
+  },
+  "author_producer": {
+    "bytes": 11861,
+    "sha256": "980a500b2a3208a7df2b6b2c0eb5a3bc2a49b131de9789e8f7dd9d1b5b615a43",
+    "git_blob": "1a861e75638f5195b4684bb087ffab63a65656af"
+  },
+  "author_intent": {
+    "bytes": 995,
+    "sha256": "8c0b18ac5878b2fb6dc94378525fa4d243be826fe3d180ffe21ac4eec5b4cf85",
+    "git_blob": "432cd216a19297eeec6b0e844c918acb31fbc9b6"
+  },
+  "author_freeze": {
+    "bytes": 4656,
+    "sha256": "bbc857aea7b06c32d814a8d93de898cfdffce83a40914f2b83e8aca449a1d602",
+    "git_blob": "f09d330a2a24fb678673511f6745f115ed1d1466"
+  },
+  "complete_input_selectors": "records.{source,declarations,APIs,raw,manual,accepted_cache,Std_List}.body/pin; identity_helper.body/pin",
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-normalization-cut-source01/reviews/independent_source_review.json",
+  "audit_names": [
+    "N152CarrySeparation.NormalizationCut.low_digits_full",
+    "N152CarrySeparation.NormalizationCut.low_digits_short",
+    "N152CarrySeparation.NormalizationCut.low_exit_delete",
+    "N152CarrySeparation.NormalizationCut.high_digits_full",
+    "N152CarrySeparation.NormalizationCut.high_digits_short",
+    "N152CarrySeparation.NormalizationCut.high_exit_delete",
+    "N152CarrySeparation.NormalizationCut.normalization_delete"
+  ],
+  "marker": "#check \"D64B_NORMALIZATION_CUT01_COMPLETE\"",
+  "original_Q_endpoints": 0,
+  "novelty": {
+    "related_accepted": "NeutralRunInverse.replace_aligned",
+    "difference": "The existing replacement theorem assumes equal complete aligned normalizations of two blocks. This theorem instead exposes a shorter normalization by deleting a middle block and one repeated boundary digit, preserving both actual exits.",
+    "broader_dedup_owner": "/root/dedup_and_closure",
+    "whole_cycle_result": false
+  },
+  "downstream_owner": "/root: P196.N228CycleLift.ColumnCut handles list erase, zipWith/window splicing and full228 reduction.",
+  "source_compiled": false,
+  "kernel_accepted": false,
+  "execution_authorized": false,
+  "whole_cycle_theorem": false,
+  "width_bound_proved": false,
+  "private_freeze": {
+    "status": "PRIVATE_FULL_READBACK",
+    "page_id": "page_efe853fe9f1481918b3a0713c8834784",
+    "url": "https://chatgpt.com/space/page_efe853fe9f1481918b3a0713c8834784",
+    "records": [
+      {
+        "key": "normalization_cut_author_input",
+        "pin": {
+          "bytes": 442185,
+          "sha256": "9b4d2cbd106b6a7963fadb35d005dcf65ffceb428de63707784fb9c176cf30b6",
+          "git_blob": "6694d4efa3fe961789f55c386e6d51c79d706516"
+        }
+      },
+      {
+        "key": "normalization_cut_author_producer",
+        "pin": {
+          "bytes": 11861,
+          "sha256": "980a500b2a3208a7df2b6b2c0eb5a3bc2a49b131de9789e8f7dd9d1b5b615a43",
+          "git_blob": "1a861e75638f5195b4684bb087ffab63a65656af"
+        }
+      },
+      {
+        "key": "normalization_cut_author_intent",
+        "pin": {
+          "bytes": 995,
+          "sha256": "8c0b18ac5878b2fb6dc94378525fa4d243be826fe3d180ffe21ac4eec5b4cf85",
+          "git_blob": "432cd216a19297eeec6b0e844c918acb31fbc9b6"
+        }
+      },
+      {
+        "key": "normalization_cut_pre_freeze_metadata_note",
+        "pin": {
+          "bytes": 1319,
+          "sha256": "dbbdac1c1f3094bf099e800776d33185029f9b8c7dd5dc57db5fbee178e6adbc",
+          "git_blob": "695a17dab88a7d0be50e67b0d2e1649dee32d950"
+        }
+      }
+    ],
+    "shares": 0,
+    "inherited_sources": 0
+  }
+}

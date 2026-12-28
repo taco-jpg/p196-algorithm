@@ -1,0 +1,2221 @@
+{
+  "schema": "D64B_FULL228_COLUMN_SOURCE_PACKET_V1",
+  "status": "AUTHOR_PREFREEZE_COMPLETE_KERNEL_PENDING",
+  "author": "/root",
+  "source_order": [
+    "P196.N228CycleLift.ColumnCut",
+    "P196.N228CycleLift.ColumnBound"
+  ],
+  "sources": {
+    "P196.N228CycleLift.ColumnCut": {
+      "body": "import P196.N76LiteralBridge.PeriodicAdapter\nimport P196.N152CarrySeparation.NormalizationCut\n\n/-! Synchronous deletion of a repeated physical column profile.\nThe list lemmas retain the offset caused by a one-symbol left border.\nThe full-cycle theorem uses the actual coefficient and both actual carries. -/\nnamespace N228CycleLift.ColumnCut\nopen N152CarrySeparation NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nuniverse u v w\n\ndef erase {α : Type u} : Nat → Nat → List α → List α\n  | 0, n, xs => xs.drop n\n  | p+1, _, [] => []\n  | p+1, n, a::xs => a::erase p n xs\n\nprivate theorem erase_nil {α : Type u} (p n : Nat) :\n    erase p n ([] : List α) = [] := by\n  cases p <;> simp [erase]\n\nprivate theorem erase_zipWith {α : Type u} {β : Type v} {γ : Type w}\n    (f : α → β → γ) (p n : Nat) (xs : List α) (ys : List β) :\n    erase p n (List.zipWith f xs ys) =\n      List.zipWith f (erase p n xs) (erase p n ys) := by\n  induction p generalizing xs ys with\n  | zero => simp only [erase, List.drop_zipWith]\n  | succ p ih =>\n      cases xs with\n      | nil => simp [erase_nil]\n      | cons x xs =>\n          cases ys with\n          | nil => simp [erase_nil]\n          | cons y ys =>\n              change f x y :: erase p n (List.zipWith f xs ys) =\n                f x y :: List.zipWith f (erase p n xs) (erase p n ys)\n              exact congrArg (List.cons (f x y)) (ih xs ys)\n\nprivate theorem erase_prefix {α : Type u} (P X : List α) (p n : Nat) :\n    erase (P.length+p) n (P++X) = P++erase p n X := by\n  induction P with\n  | nil => simp only [List.length_nil,Nat.zero_add,List.nil_append]\n  | cons a P ih =>\n      change erase ((P.length+1)+p) n (a::(P++X)) =\n        a::(P++erase p n X)\n      rw [Nat.add_right_comm P.length 1 p]\n      exact congrArg (List.cons a) ih\n\nprivate theorem drop_prefix {α : Type u} (P X : List α) :\n    (P++X).drop P.length = X := by\n  induction P with\n  | nil => rfl\n  | cons a P ih => exact ih\n\nprivate theorem drop_prefix_add {α : Type u} (P X : List α) (n : Nat) :\n    (P++X).drop (P.length+n) = X.drop n := by\n  induction P with\n  | nil => simp only [List.length_nil,Nat.zero_add,List.nil_append]\n  | cons a P ih =>\n      change (a::(P++X)).drop ((P.length+1)+n) = X.drop n\n      rw [Nat.add_right_comm P.length 1 n]\n      exact ih\n\nprivate theorem erase_repeat_left {α : Type u} (P B S : List α) (a : α) :\n    erase P.length (B.length+1) (P++a::(B++a::S)) = P++a::S := by\n  calc\n    erase P.length (B.length+1) (P++a::(B++a::S)) =\n        P++(a::(B++a::S)).drop (B.length+1) :=\n      erase_prefix P (a::(B++a::S)) 0 (B.length+1)\n    _ = P++a::S := by\n      change P++(B++a::S).drop B.length = P++a::S\n      rw [drop_prefix]\n\nprivate theorem erase_repeat_right {α : Type u} (P B S : List α) (a : α) :\n    erase (P.length+1) (B.length+1) (P++a::(B++a::S)) = P++a::S := by\n  rw [erase_prefix P (a::(B++a::S)) 1 (B.length+1)]\n  change P++a::((B++a::S).drop (B.length+1)) = P++a::S\n  rw [drop_prefix_add B (a::S) 1]\n\nprivate theorem erase_small_prefix_repeat {α : Type u}\n    (H P B S : List α) (a : α) (hH : H.length≤1) :\n    erase (P.length+1) (B.length+1) (H++(P++a::(B++a::S))) =\n      H++(P++a::S) := by\n  cases H with\n  | nil =>\n      simpa only [List.nil_append] using erase_repeat_right P B S a\n  | cons h H =>\n      cases H with\n      | nil =>\n          exact erase_repeat_left (h::P) B S a\n      | cons b H =>\n          simp only [List.length_cons] at hH\n          omega\n\nprivate theorem erase_paired_window\n    (LP LB LS HP HB HS L H R : List Nat) (x y : Nat)\n    (hp : LP.length=HP.length) (hb : LB.length=HB.length)\n    (hH : H.length≤1) :\n    erase (LP.length+1) (LB.length+1)\n      (List.zipWith (·+·)\n        ((LP++x::(LB++x::LS))++L)\n        (H++((HP++y::(HB++y::HS))++R))) =\n      List.zipWith (·+·) ((LP++x::LS)++L) (H++((HP++y::HS)++R)) := by\n  rw [erase_zipWith]\n  have hlo : erase (LP.length+1) (LB.length+1)\n      ((LP++x::(LB++x::LS))++L) = (LP++x::LS)++L := by\n    simpa only [List.append_assoc, List.cons_append] using\n      erase_repeat_right LP LB (LS++L) x\n  have hhi : erase (LP.length+1) (LB.length+1)\n      (H++((HP++y::(HB++y::HS))++R)) = H++((HP++y::HS)++R) := by\n    rw [hp,hb]\n    simpa only [List.append_assoc, List.cons_append] using\n      erase_small_prefix_repeat H HP HB (HS++R) y hH\n  rw [hlo,hhi]\n\nprivate theorem take_prefix {α : Type u} (P X : List α) :\n    (P++X).take P.length = P := by\n  induction P with\n  | nil => rfl\n  | cons a P ih => exact congrArg (List.cons a) ih\n\nprivate theorem bounded_short (P B S : List Nat) (a : Nat)\n    (h : bounded (P++a::(B++a::S))) : bounded (P++a::S) := by\n  intro x hx\n  apply h x\n  rcases List.mem_append.mp hx with hx|hx\n  · exact List.mem_append_left _ hx\n  · rcases List.mem_cons.mp hx with hx|hx\n    · exact List.mem_append_right _ (List.mem_cons.mpr (Or.inl hx))\n    · exact List.mem_append_right _ (List.mem_cons.mpr\n        (Or.inr (List.mem_append_right _ (List.mem_cons.mpr (Or.inr hx)))))\n\nprivate def tableShape\n    (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) : Prop :=\n  f.lowIn≤1 ∧ f.highIn≤1 ∧ RenewalPrefixBarrier.Geometry f\n\nprivate theorem table_shape : ∀ i : Fin 76, tableShape (tableFrame i.val) := by\n  decide +kernel\n\nprivate theorem first228_width\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    ∀ t, t<228 → (Q t).length=(Q 0).length := by\n  intro t\n  induction t with\n  | zero => intro ht; rfl\n  | succ t ih =>\n      intro ht\n      have ht0 : t<228 := by omega\n      have he : MovingWall.mwedgeOK 10\n          (N76CycleLift.localEdge t (Q t) (Q (t+1)))=true := by\n        simpa only [N228Construction.edge228, Nat.mod_eq_of_lt ht0,\n          Nat.mod_eq_of_lt ht] using h t ht0\n      exact (N76Construction.accepted_width_eq t (by omega) _ _ he).trans (ih ht0)\n\ndef coefficient : List Nat → Nat → Nat\n  | [], _ => 0\n  | a::_, 0 => a\n  | _::W, j+1 => coefficient W j\n\nprivate theorem coefficient_bound (W : List Nat) :\n    ∀ j, bounded W → coefficient W j≤18 := by\n  induction W with\n  | nil => intro j h; exact Nat.zero_le 18\n  | cons a W ih =>\n      intro j h\n      cases j with\n      | zero => exact h a (by simp)\n      | succ j =>\n          exact ih j (fun x hx => h x (List.mem_cons.mpr (Or.inr hx)))\n\nprivate theorem split_at (W : List Nat) :\n    ∀ i, i<W.length →\n      ∃ P S, W=P++coefficient W i::S ∧ P.length=i := by\n  induction W with\n  | nil => intro i hi; simp at hi\n  | cons a W ih =>\n      intro i hi\n      cases i with\n      | zero => exact ⟨[],W,rfl,rfl⟩\n      | succ i =>\n          have hi' : i<W.length := by\n            simp only [List.length_cons] at hi\n            omega\n          obtain ⟨P,S,hP,hLen⟩ := ih i hi'\n          refine ⟨a::P,S,?_,?_⟩\n          · simpa only [coefficient,List.cons_append] using\n              congrArg (List.cons a) hP\n          · simp only [List.length_cons,hLen]\n\nprivate theorem split_repeat (p : Nat) :\n    ∀ (W : List Nat) (q : Nat), p<q → q<W.length →\n      coefficient W p=coefficient W q →\n      ∃ P B S a, W=P++a::(B++a::S) ∧\n        P.length=p ∧ B.length=q-p-1 := by\n  induction p with\n  | zero =>\n      intro W q hpq hq he\n      cases W with\n      | nil => simp at hq\n      | cons a W =>\n          cases q with\n          | zero => omega\n          | succ q =>\n              have hq' : q<W.length := by\n                simp only [List.length_cons] at hq\n                omega\n              obtain ⟨B,S,hB,hLen⟩ := split_at W q hq'\n              have ha : a=coefficient W q := he\n              have hW : W=B++a::S := by\n                simpa only [← ha] using hB\n              refine ⟨[],B,S,a,?_,rfl,?_⟩\n              · exact congrArg (List.cons a) hW\n              · omega\n  | succ p ih =>\n      intro W q hpq hq he\n      cases W with\n      | nil => simp at hq\n      | cons a W =>\n          cases q with\n          | zero => omega\n          | succ q =>\n              have hq' : q<W.length := by\n                simp only [List.length_cons] at hq\n                omega\n              obtain ⟨P,B,S,b,hW,hP,hB⟩ :=\n                ih W q (by omega) hq' he\n              refine ⟨a::P,B,S,b,?_,?_,?_⟩\n              · exact congrArg (List.cons a) hW\n              · simp only [List.length_cons,hP]\n              · omega\n\nstructure ColumnProfile where\n  digit : Nat\n  low : Nat\n  high : Nat\n  deriving DecidableEq\n\ndef profile (Q : Nat → List Nat) (t j : Nat) : ColumnProfile :=\n  ⟨coefficient (Q t) j,\n   exitCarry ((Q t).take j) (tableFrame (t%76)).lowIn,\n   exitCarry ((Q t).drop (j+1)).reverse (tableFrame (t%76)).highIn⟩\n\ntheorem first228_profile_bounds\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (t j : Nat) (ht : t<228) :\n    (profile Q t j).digit≤18 ∧ (profile Q t j).low≤1 ∧\n      (profile Q t j).high≤1 := by\n  have hb := N228Construction.first228_seams_bounded Q h t ht\n  have hf := table_shape ⟨t%76,Nat.mod_lt _ (by decide)⟩\n  refine ⟨coefficient_bound (Q t) j hb,?_,?_⟩\n  · exact exit_bound ((Q t).take j) (tableFrame (t%76)).lowIn hf.1\n      (fun x hx => hb x (List.mem_of_mem_take hx))\n  · exact exit_bound ((Q t).drop (j+1)).reverse\n      (tableFrame (t%76)).highIn hf.2.1\n      (fun x hx => hb x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n\nprivate theorem repeated_cut_points\n    (W P B S : List Nat) (a p q : Nat)\n    (hW : W=P++a::(B++a::S)) (hP : P.length=p)\n    (hB : B.length=q-p-1) (hpq : p<q) :\n    W.take p=P ∧ W.take q=P++a::B ∧\n      W.drop (p+1)=B++a::S ∧ W.drop (q+1)=S := by\n  have hlen : (P++a::B).length=q := by\n    simp only [List.length_append,List.length_cons]\n    omega\n  have hAssoc : W=(P++a::B)++a::S := by\n    simpa only [List.append_assoc,List.cons_append] using hW\n  refine ⟨?_,?_,?_,?_⟩\n  · rw [hW,← hP]\n    exact take_prefix P (a::(B++a::S))\n  · rw [hAssoc,← hlen]\n    exact take_prefix (P++a::B) (a::S)\n  · rw [hW,← hP]\n    exact drop_prefix_add P (a::(B++a::S)) 1\n  · rw [hAssoc,← hlen]\n    exact drop_prefix_add (P++a::B) (a::S) 1\n\nprivate theorem erase_repeat_at\n    (W P B S : List Nat) (a p q : Nat)\n    (hW : W=P++a::(B++a::S)) (hP : P.length=p)\n    (hB : B.length=q-p-1) (hpq : p<q) :\n    erase (p+1) (q-p) W=P++a::S := by\n  have hn : B.length+1=q-p := by omega\n  rw [hW,← hn,← hP]\n  exact erase_repeat_right P B S a\n\nprivate theorem repeated_shorter\n    (W P B S : List Nat) (a : Nat)\n    (hW : W=P++a::(B++a::S)) :\n    (P++a::S).length<W.length := by\n  rw [hW]\n  simp only [List.length_append,List.length_cons]\n  omega\n\n\n/-- One actual literal edge survives a simultaneous repeated-column cut.\nBoth branch selectors use the exits of the original source word. -/\ntheorem frame_cut\n    (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)\n    (P B S Pz Bz Sz : List Nat) (a az : Nat)\n    (hlo : exitCarry (P++a::B) f.lowIn=exitCarry P f.lowIn)\n    (hhi : exitCarry (B++a::S).reverse f.highIn=exitCarry S.reverse f.highIn)\n    (hp : Pz.length=P.length) (hb : Bz.length=B.length)\n    (hg : RenewalPrefixBarrier.Geometry f)\n    (h : Accept f (P++a::(B++a::S)) (Pz++az::(Bz++az::Sz))) :\n    Accept f (P++a::S) (Pz++az::Sz) := by\n  obtain ⟨hel,heh,hld,hls,hhd,hhs⟩ :=\n    N152CarrySeparation.NormalizationCut.normalization_delete\n      P B S a f.lowIn f.highIn hlo hhi\n  let L := if exitCarry (P++a::(B++a::S)) f.lowIn=0\n    then f.lowHead0 else f.lowHead1\n  let H := if exitCarry (P++a::(B++a::S)).reverse f.highIn=0\n    then f.highLeft0 else f.highLeft1\n  let R := if exitCarry (P++a::(B++a::S)) f.lowIn=0\n    then f.highRight0 else f.highRight1\n  obtain ⟨_,_,hg0,_,hg1,_,hgt⟩ := hg\n  have hH : H.length≤1 := by\n    dsimp only [H]\n    split <;> omega\n  have ht : f.targetLeft.length≤1 := by omega\n  have hw : erase (P.length+1) (B.length+1)\n      (window (P++a::(B++a::S)) f.lowIn f.highIn L H R) =\n      window (P++a::S) f.lowIn f.highIn L H R := by\n    unfold window\n    rw [hld,hhd,hls,hhs]\n    simpa only [digits_length,List.length_reverse] using\n      erase_paired_window\n        (digits P f.lowIn)\n        (digits B ((a+exitCarry P f.lowIn)/10))\n        (digits S ((a+exitCarry P f.lowIn)/10))\n        (digits P.reverse ((a+exitCarry S.reverse f.highIn)/10)).reverse\n        (digits B.reverse ((a+exitCarry S.reverse f.highIn)/10)).reverse\n        (digits S.reverse f.highIn).reverse L H R\n        ((a+exitCarry P f.lowIn)%10)\n        ((a+exitCarry S.reverse f.highIn)%10)\n        (by simp only [digits_length,List.length_reverse])\n        (by simp only [digits_length,List.length_reverse]) hH\n  have hShort : frameWindow f (P++a::S) =\n      window (P++a::S) f.lowIn f.highIn L H R := by\n    dsimp only [frameWindow]\n    rw [← hel,← heh]\n  have hTarget : erase (P.length+1) (B.length+1)\n      (f.targetLeft++(Pz++az::(Bz++az::Sz))++f.targetRight) =\n      f.targetLeft++(Pz++az::Sz)++f.targetRight := by\n    rw [← hp,← hb]\n    simpa only [List.append_assoc,List.cons_append] using\n      erase_small_prefix_repeat f.targetLeft Pz Bz\n        (Sz++f.targetRight) az ht\n  refine ⟨bounded_short P B S a h.1,?_,?_,?_⟩\n  · rw [← heh]\n    exact h.2.1\n  · calc\n      frameWindow f (P++a::S) =\n          window (P++a::S) f.lowIn f.highIn L H R := hShort\n      _ = erase (P.length+1) (B.length+1)\n          (frameWindow f (P++a::(B++a::S))) := hw.symm\n      _ = erase (P.length+1) (B.length+1)\n          (f.targetLeft++(Pz++az::(Bz++az::Sz))++f.targetRight) :=\n        congrArg (erase (P.length+1) (B.length+1)) h.2.2.1\n      _ = f.targetLeft++(Pz++az::Sz)++f.targetRight := hTarget\n  · rw [← hel]\n    exact h.2.2.2\n\n/-- Equal complete physical column profiles permit one deletion in every\nword of the actual 228-edge cycle, including the genuine final return edge. -/\ntheorem first228_cut_profiles\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (p q : Nat) (hpq : p<q) (hq : q<(Q 0).length)\n    (he : ∀ t, t<228 → profile Q t p=profile Q t q) :\n    N228Construction.First228 (fun t => erase (p+1) (q-p) (Q t)) ∧\n      (erase (p+1) (q-p) (Q 0)).length<(Q 0).length := by\n  have hw := first228_width Q h\n  have hl := (literal_first228_iff_original Q).mpr h\n  constructor\n  · apply (literal_first228_iff_original _).mp\n    intro t ht\n    have hu : (t+1)%228<228 := Nat.mod_lt _ (by decide)\n    have hqt : q<(Q t).length := by rw [hw t ht]; exact hq\n    have hqu : q<(Q ((t+1)%228)).length := by rw [hw _ hu]; exact hq\n    have hd : coefficient (Q t) p=coefficient (Q t) q :=\n      congrArg ColumnProfile.digit (he t ht)\n    have hdz : coefficient (Q ((t+1)%228)) p=\n        coefficient (Q ((t+1)%228)) q :=\n      congrArg ColumnProfile.digit (he _ hu)\n    obtain ⟨P,B,S,a,hW,hP,hB⟩ := split_repeat p (Q t) q hpq hqt hd\n    obtain ⟨Pz,Bz,Sz,az,hZ,hPz,hBz⟩ :=\n      split_repeat p (Q ((t+1)%228)) q hpq hqu hdz\n    obtain ⟨htp,htq,hdp,hdq⟩ :=\n      repeated_cut_points (Q t) P B S a p q hW hP hB hpq\n    have hlow := congrArg ColumnProfile.low (he t ht)\n    have hhigh := congrArg ColumnProfile.high (he t ht)\n    change exitCarry ((Q t).take p) (tableFrame (t%76)).lowIn =\n      exitCarry ((Q t).take q) (tableFrame (t%76)).lowIn at hlow\n    change exitCarry ((Q t).drop (p+1)).reverse (tableFrame (t%76)).highIn =\n      exitCarry ((Q t).drop (q+1)).reverse (tableFrame (t%76)).highIn at hhigh\n    rw [htp,htq] at hlow\n    rw [hdp,hdq] at hhigh\n    have hEdge : Accept (tableFrame (t%76))\n        (P++a::(B++a::S)) (Pz++az::(Bz++az::Sz)) := by\n      have hh := hl t ht\n      simpa only [Nat.mod_eq_of_lt ht,hW,hZ] using hh\n    have hShort := frame_cut (tableFrame (t%76)) P B S Pz Bz Sz a az\n      hlow.symm hhigh (by omega) (by omega)\n      (table_shape ⟨t%76,Nat.mod_lt _ (by decide)⟩).2.2 hEdge\n    change Accept (tableFrame (t%76))\n      (erase (p+1) (q-p) (Q (t%228)))\n      (erase (p+1) (q-p) (Q ((t+1)%228)))\n    rw [Nat.mod_eq_of_lt ht,\n      erase_repeat_at (Q t) P B S a p q hW hP hB hpq,\n      erase_repeat_at (Q ((t+1)%228)) Pz Bz Sz az p q hZ hPz hBz hpq]\n    exact hShort\n  · have hd : coefficient (Q 0) p=coefficient (Q 0) q :=\n      congrArg ColumnProfile.digit (he 0 (by decide))\n    obtain ⟨P,B,S,a,hW,hP,hB⟩ := split_repeat p (Q 0) q hpq hq hd\n    rw [erase_repeat_at (Q 0) P B S a p q hW hP hB hpq]\n    exact repeated_shorter (Q 0) P B S a hW\n\n#print axioms N228CycleLift.ColumnCut.first228_profile_bounds\n#print axioms N228CycleLift.ColumnCut.frame_cut\n#print axioms N228CycleLift.ColumnCut.first228_cut_profiles\n#check \"D64B_FIRST228_COLUMN_CUT01_COMPLETE\"\n\nend N228CycleLift.ColumnCut\n",
+      "pin": {
+        "bytes": 16630,
+        "sha256": "1a84187432324258f4096eb481996ed9e106c3e1c4f804c88328814d0e76a8f7",
+        "git_blob": "642013a2fd3632717e7b280c48bc547368ac08c5"
+      },
+      "imports": [
+        "P196.N76LiteralBridge.PeriodicAdapter",
+        "P196.N152CarrySeparation.NormalizationCut"
+      ],
+      "declarations": [
+        {
+          "name": "erase",
+          "kind": "def",
+          "private": false,
+          "start": 576,
+          "end": 712,
+          "body": "def erase {α : Type u} : Nat → Nat → List α → List α\n  | 0, n, xs => xs.drop n\n  | p+1, _, [] => []\n  | p+1, n, a::xs => a::erase p n xs",
+          "pin": {
+            "bytes": 145,
+            "sha256": "ddcb84f89862aa3200db8838fab3ed344e77389eef517253554dd3003fb1c65c",
+            "git_blob": "2ff9dfba59986d743247d8708896b793bd84223f"
+          },
+          "type": "def erase {α : Type u} : Nat → Nat → List α → List α\n  | 0, n, xs => xs.drop n\n  | p+1, _, [] => []\n  | p+1, n, a::xs => a::erase p n xs",
+          "type_pin": {
+            "bytes": 145,
+            "sha256": "ddcb84f89862aa3200db8838fab3ed344e77389eef517253554dd3003fb1c65c",
+            "git_blob": "2ff9dfba59986d743247d8708896b793bd84223f"
+          }
+        },
+        {
+          "name": "erase_nil",
+          "kind": "theorem",
+          "private": true,
+          "start": 714,
+          "end": 832,
+          "body": "private theorem erase_nil {α : Type u} (p n : Nat) :\n    erase p n ([] : List α) = [] := by\n  cases p <;> simp [erase]",
+          "pin": {
+            "bytes": 120,
+            "sha256": "a6beef7ce9513941951f674ba7a00aa7d48bbe49867af6831bd2f8ccac64d565",
+            "git_blob": "fb8d0d975d6010322cb9e325c955d06479c46a03"
+          },
+          "type": "private theorem erase_nil {α : Type u} (p n : Nat) :\n    erase p n ([] : List α) = []",
+          "type_pin": {
+            "bytes": 87,
+            "sha256": "6c94a07178eff0fddefd5a2133a294fb014c28d6bb951f416030bd37eb43f005",
+            "git_blob": "9fe386a0c6803db17702352ac126bf40c5d5cb2d"
+          }
+        },
+        {
+          "name": "erase_zipWith",
+          "kind": "theorem",
+          "private": true,
+          "start": 834,
+          "end": 1517,
+          "body": "private theorem erase_zipWith {α : Type u} {β : Type v} {γ : Type w}\n    (f : α → β → γ) (p n : Nat) (xs : List α) (ys : List β) :\n    erase p n (List.zipWith f xs ys) =\n      List.zipWith f (erase p n xs) (erase p n ys) := by\n  induction p generalizing xs ys with\n  | zero => simp only [erase, List.drop_zipWith]\n  | succ p ih =>\n      cases xs with\n      | nil => simp [erase_nil]\n      | cons x xs =>\n          cases ys with\n          | nil => simp [erase_nil]\n          | cons y ys =>\n              change f x y :: erase p n (List.zipWith f xs ys) =\n                f x y :: List.zipWith f (erase p n xs) (erase p n ys)\n              exact congrArg (List.cons (f x y)) (ih xs ys)",
+          "pin": {
+            "bytes": 695,
+            "sha256": "c23193571fecc04fc6752f69c4715e1206b6df5cf79ef4932f54e359bdf306a8",
+            "git_blob": "46cc72f0dfb9dbd10931ad5fd85299c5de1e9f86"
+          },
+          "type": "private theorem erase_zipWith {α : Type u} {β : Type v} {γ : Type w}\n    (f : α → β → γ) (p n : Nat) (xs : List α) (ys : List β) :\n    erase p n (List.zipWith f xs ys) =\n      List.zipWith f (erase p n xs) (erase p n ys)",
+          "type_pin": {
+            "bytes": 232,
+            "sha256": "4d7264aea9feb6822f0e9e96d692e055ff5a776fdc10b8ca442cdc2d86842e11",
+            "git_blob": "21f6ee762373dadb24c36662bd04d94a9f7feab4"
+          }
+        },
+        {
+          "name": "erase_prefix",
+          "kind": "theorem",
+          "private": true,
+          "start": 1519,
+          "end": 1911,
+          "body": "private theorem erase_prefix {α : Type u} (P X : List α) (p n : Nat) :\n    erase (P.length+p) n (P++X) = P++erase p n X := by\n  induction P with\n  | nil => simp only [List.length_nil,Nat.zero_add,List.nil_append]\n  | cons a P ih =>\n      change erase ((P.length+1)+p) n (a::(P++X)) =\n        a::(P++erase p n X)\n      rw [Nat.add_right_comm P.length 1 p]\n      exact congrArg (List.cons a) ih",
+          "pin": {
+            "bytes": 394,
+            "sha256": "ff5f7c2d72786062a992d16eada7f43330b580d2c8395266022473605a7a3c34",
+            "git_blob": "b349b2d0fccbed00d3a8f1265f0f2fcc38b74003"
+          },
+          "type": "private theorem erase_prefix {α : Type u} (P X : List α) (p n : Nat) :\n    erase (P.length+p) n (P++X) = P++erase p n X",
+          "type_pin": {
+            "bytes": 121,
+            "sha256": "2d676c7338c2a12927a3a034241e8771aff45daa71ffa43e905f6a9b4f0d5cad",
+            "git_blob": "9c0b9f0dc939d602caa0f6dbc59f24d54488d7b3"
+          }
+        },
+        {
+          "name": "drop_prefix",
+          "kind": "theorem",
+          "private": true,
+          "start": 1913,
+          "end": 2067,
+          "body": "private theorem drop_prefix {α : Type u} (P X : List α) :\n    (P++X).drop P.length = X := by\n  induction P with\n  | nil => rfl\n  | cons a P ih => exact ih",
+          "pin": {
+            "bytes": 156,
+            "sha256": "fda0829c217c82b20c5a31b3ef54ef3029eddea9bc0148fd465a2c19acd8115e",
+            "git_blob": "48006328b48465e055f3a59a79914051f9a16c07"
+          },
+          "type": "private theorem drop_prefix {α : Type u} (P X : List α) :\n    (P++X).drop P.length = X",
+          "type_pin": {
+            "bytes": 88,
+            "sha256": "4a814a84a7a9610706c286252d879f5bdbbed154f4428234c2bc8aa8725524c1",
+            "git_blob": "b01e4b77cf8d60119f90d2b390e04cfcfa49776e"
+          }
+        },
+        {
+          "name": "drop_prefix_add",
+          "kind": "theorem",
+          "private": true,
+          "start": 2069,
+          "end": 2408,
+          "body": "private theorem drop_prefix_add {α : Type u} (P X : List α) (n : Nat) :\n    (P++X).drop (P.length+n) = X.drop n := by\n  induction P with\n  | nil => simp only [List.length_nil,Nat.zero_add,List.nil_append]\n  | cons a P ih =>\n      change (a::(P++X)).drop ((P.length+1)+n) = X.drop n\n      rw [Nat.add_right_comm P.length 1 n]\n      exact ih",
+          "pin": {
+            "bytes": 341,
+            "sha256": "ed87a8c602d20d20360b926a8c2c94cd638de00904c8c364660d79c81b48ab55",
+            "git_blob": "0f7937463a69f7c55f9555a2891a3cb0b7e9a8b5"
+          },
+          "type": "private theorem drop_prefix_add {α : Type u} (P X : List α) (n : Nat) :\n    (P++X).drop (P.length+n) = X.drop n",
+          "type_pin": {
+            "bytes": 113,
+            "sha256": "e718119bc22416f84883669f440532ee5eff5b879c36df3726d794a53a4c39ea",
+            "git_blob": "0892d5d47c7115961f8ff04922c88b8fbca12558"
+          }
+        },
+        {
+          "name": "erase_repeat_left",
+          "kind": "theorem",
+          "private": true,
+          "start": 2410,
+          "end": 2801,
+          "body": "private theorem erase_repeat_left {α : Type u} (P B S : List α) (a : α) :\n    erase P.length (B.length+1) (P++a::(B++a::S)) = P++a::S := by\n  calc\n    erase P.length (B.length+1) (P++a::(B++a::S)) =\n        P++(a::(B++a::S)).drop (B.length+1) :=\n      erase_prefix P (a::(B++a::S)) 0 (B.length+1)\n    _ = P++a::S := by\n      change P++(B++a::S).drop B.length = P++a::S\n      rw [drop_prefix]",
+          "pin": {
+            "bytes": 394,
+            "sha256": "89efaf3d148085f4a50ce98abf813579b4b0a0b6736371ad072d92634d21d1d8",
+            "git_blob": "097e31237ad916c789c49634156bd50ef32062bc"
+          },
+          "type": "private theorem erase_repeat_left {α : Type u} (P B S : List α) (a : α) :\n    erase P.length (B.length+1) (P++a::(B++a::S)) = P++a::S",
+          "type_pin": {
+            "bytes": 136,
+            "sha256": "c1aa9e6c0d784e5ea678e5b0b4144011f15c764502e0d66e5e5f9af89334ccf3",
+            "git_blob": "a4e4b4f5e24c1313005c4edf63bd154e33e6a668"
+          }
+        },
+        {
+          "name": "erase_repeat_right",
+          "kind": "theorem",
+          "private": true,
+          "start": 2803,
+          "end": 3088,
+          "body": "private theorem erase_repeat_right {α : Type u} (P B S : List α) (a : α) :\n    erase (P.length+1) (B.length+1) (P++a::(B++a::S)) = P++a::S := by\n  rw [erase_prefix P (a::(B++a::S)) 1 (B.length+1)]\n  change P++a::((B++a::S).drop (B.length+1)) = P++a::S\n  rw [drop_prefix_add B (a::S) 1]",
+          "pin": {
+            "bytes": 288,
+            "sha256": "15a03c199e29c61e6b5d868510860ba3f94ee54e6898ebbd38c362983e933938",
+            "git_blob": "4bcb3c1973fcb98a642cdbfb4cebbbbf51fdf9a4"
+          },
+          "type": "private theorem erase_repeat_right {α : Type u} (P B S : List α) (a : α) :\n    erase (P.length+1) (B.length+1) (P++a::(B++a::S)) = P++a::S",
+          "type_pin": {
+            "bytes": 141,
+            "sha256": "0e1188cd5398c927930d2b3c97a4454b5b6cacdf494cf1df263ac614cc7050e9",
+            "git_blob": "e6079043f937766e5a50e2517455c6e6a049bd5a"
+          }
+        },
+        {
+          "name": "erase_small_prefix_repeat",
+          "kind": "theorem",
+          "private": true,
+          "start": 3090,
+          "end": 3553,
+          "body": "private theorem erase_small_prefix_repeat {α : Type u}\n    (H P B S : List α) (a : α) (hH : H.length≤1) :\n    erase (P.length+1) (B.length+1) (H++(P++a::(B++a::S))) =\n      H++(P++a::S) := by\n  cases H with\n  | nil =>\n      simpa only [List.nil_append] using erase_repeat_right P B S a\n  | cons h H =>\n      cases H with\n      | nil =>\n          exact erase_repeat_left (h::P) B S a\n      | cons b H =>\n          simp only [List.length_cons] at hH\n          omega",
+          "pin": {
+            "bytes": 468,
+            "sha256": "1915a7ce3deee8e6050f23a86ee207c50586a7861fb2eae26627f16a1b0c1d98",
+            "git_blob": "6e7af4e1106cdef3633438996ec79bb94707d540"
+          },
+          "type": "private theorem erase_small_prefix_repeat {α : Type u}\n    (H P B S : List α) (a : α) (hH : H.length≤1) :\n    erase (P.length+1) (B.length+1) (H++(P++a::(B++a::S))) =\n      H++(P++a::S)",
+          "type_pin": {
+            "bytes": 190,
+            "sha256": "1b4c871f90d1e87223ec956c60b3ab1009bcba0e1087e624702387b9f3d3c9f6",
+            "git_blob": "e8399483dd633c33ba10dad5d564b92f21b44d41"
+          }
+        },
+        {
+          "name": "erase_paired_window",
+          "kind": "theorem",
+          "private": true,
+          "start": 3555,
+          "end": 4412,
+          "body": "private theorem erase_paired_window\n    (LP LB LS HP HB HS L H R : List Nat) (x y : Nat)\n    (hp : LP.length=HP.length) (hb : LB.length=HB.length)\n    (hH : H.length≤1) :\n    erase (LP.length+1) (LB.length+1)\n      (List.zipWith (·+·)\n        ((LP++x::(LB++x::LS))++L)\n        (H++((HP++y::(HB++y::HS))++R))) =\n      List.zipWith (·+·) ((LP++x::LS)++L) (H++((HP++y::HS)++R)) := by\n  rw [erase_zipWith]\n  have hlo : erase (LP.length+1) (LB.length+1)\n      ((LP++x::(LB++x::LS))++L) = (LP++x::LS)++L := by\n    simpa only [List.append_assoc, List.cons_append] using\n      erase_repeat_right LP LB (LS++L) x\n  have hhi : erase (LP.length+1) (LB.length+1)\n      (H++((HP++y::(HB++y::HS))++R)) = H++((HP++y::HS)++R) := by\n    rw [hp,hb]\n    simpa only [List.append_assoc, List.cons_append] using\n      erase_small_prefix_repeat H HP HB (HS++R) y hH\n  rw [hlo,hhi]",
+          "pin": {
+            "bytes": 863,
+            "sha256": "1dce73441fb0dfecdcb7fb37841cc562dc1f615f3224970b81f762277e18cbbd",
+            "git_blob": "c78d3a4e3bfff754974fe61a9d536ee57e5f8702"
+          },
+          "type": "private theorem erase_paired_window\n    (LP LB LS HP HB HS L H R : List Nat) (x y : Nat)\n    (hp : LP.length=HP.length) (hb : LB.length=HB.length)\n    (hH : H.length≤1) :\n    erase (LP.length+1) (LB.length+1)\n      (List.zipWith (·+·)\n        ((LP++x::(LB++x::LS))++L)\n        (H++((HP++y::(HB++y::HS))++R))) =\n      List.zipWith (·+·) ((LP++x::LS)++L) (H++((HP++y::HS)++R))",
+          "type_pin": {
+            "bytes": 380,
+            "sha256": "0377da78472d399417a46946a21b97626cb4297707587236285d0ccb3220936b",
+            "git_blob": "be36021fa9391f1d219febd0ab80b8c5ea37d287"
+          }
+        },
+        {
+          "name": "take_prefix",
+          "kind": "theorem",
+          "private": true,
+          "start": 4414,
+          "end": 4591,
+          "body": "private theorem take_prefix {α : Type u} (P X : List α) :\n    (P++X).take P.length = P := by\n  induction P with\n  | nil => rfl\n  | cons a P ih => exact congrArg (List.cons a) ih",
+          "pin": {
+            "bytes": 179,
+            "sha256": "cac2d0dac0db84bcdcd5be7fc74d9ef431ef7f724676559928f3b9a18fb1f2d6",
+            "git_blob": "6f7cab843ccf6d43f2386f22269303e36304bfdb"
+          },
+          "type": "private theorem take_prefix {α : Type u} (P X : List α) :\n    (P++X).take P.length = P",
+          "type_pin": {
+            "bytes": 88,
+            "sha256": "513374d8994d38422761fceb57c92822ac65ef4168160f22bf5ad1d893923912",
+            "git_blob": "83d69c4fe9aa88c59734b7483353e76aa90a4b28"
+          }
+        },
+        {
+          "name": "bounded_short",
+          "kind": "theorem",
+          "private": true,
+          "start": 4593,
+          "end": 5057,
+          "body": "private theorem bounded_short (P B S : List Nat) (a : Nat)\n    (h : bounded (P++a::(B++a::S))) : bounded (P++a::S) := by\n  intro x hx\n  apply h x\n  rcases List.mem_append.mp hx with hx|hx\n  · exact List.mem_append_left _ hx\n  · rcases List.mem_cons.mp hx with hx|hx\n    · exact List.mem_append_right _ (List.mem_cons.mpr (Or.inl hx))\n    · exact List.mem_append_right _ (List.mem_cons.mpr\n        (Or.inr (List.mem_append_right _ (List.mem_cons.mpr (Or.inr hx)))))",
+          "pin": {
+            "bytes": 468,
+            "sha256": "bd9719742cabdc03f2ba2c2fcca6dbf0fdc64be0ac1b302e1721bd292fa4b851",
+            "git_blob": "6dbafdc6f706c3f7573fedbb838bb31ff27c359c"
+          },
+          "type": "private theorem bounded_short (P B S : List Nat) (a : Nat)\n    (h : bounded (P++a::(B++a::S))) : bounded (P++a::S)",
+          "type_pin": {
+            "bytes": 114,
+            "sha256": "32d29d4203568f59401d4ef5321aca83694a5b0ee74bef0a8c351a118be15ccc",
+            "git_blob": "ba4ab3fa42f64d5148b5559672e0ac4b0602e098"
+          }
+        },
+        {
+          "name": "tableShape",
+          "kind": "def",
+          "private": true,
+          "start": 5059,
+          "end": 5222,
+          "body": "private def tableShape\n    (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) : Prop :=\n  f.lowIn≤1 ∧ f.highIn≤1 ∧ RenewalPrefixBarrier.Geometry f",
+          "pin": {
+            "bytes": 171,
+            "sha256": "8e018b0f48d19d260ff98cc91afc7ed50d6c8dcae92c79a984d03e40dd1b93ea",
+            "git_blob": "39db4d45ea25e192f650b469b55a43b743b57584"
+          },
+          "type": "private def tableShape\n    (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) : Prop",
+          "type_pin": {
+            "bytes": 101,
+            "sha256": "29c7441f9f423bb60e721c5e340f9af566b303759acf7b0e0f01728f35d6f045",
+            "git_blob": "83ccc27b37828c7f6d2ee96880c4ca04384db0c1"
+          }
+        },
+        {
+          "name": "table_shape",
+          "kind": "theorem",
+          "private": true,
+          "start": 5224,
+          "end": 5320,
+          "body": "private theorem table_shape : ∀ i : Fin 76, tableShape (tableFrame i.val) := by\n  decide +kernel",
+          "pin": {
+            "bytes": 98,
+            "sha256": "5e243104d753d8ad9de7b9e57af2b3ed5659aef995b811864a73d6dc7253403c",
+            "git_blob": "6c752a1be4e0c3f3d3a90dd8473ac9b0eb1f731a"
+          },
+          "type": "private theorem table_shape : ∀ i : Fin 76, tableShape (tableFrame i.val)",
+          "type_pin": {
+            "bytes": 75,
+            "sha256": "6279ed1ca5a1fe2ebcc7a8cb844a241e2cfcc9f123484f55202ec78f1cb6d8fd",
+            "git_blob": "cb714b09c2e81bf70fc305936e9f28af7c5969c6"
+          }
+        },
+        {
+          "name": "first228_width",
+          "kind": "theorem",
+          "private": true,
+          "start": 5322,
+          "end": 5883,
+          "body": "private theorem first228_width\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    ∀ t, t<228 → (Q t).length=(Q 0).length := by\n  intro t\n  induction t with\n  | zero => intro ht; rfl\n  | succ t ih =>\n      intro ht\n      have ht0 : t<228 := by omega\n      have he : MovingWall.mwedgeOK 10\n          (N76CycleLift.localEdge t (Q t) (Q (t+1)))=true := by\n        simpa only [N228Construction.edge228, Nat.mod_eq_of_lt ht0,\n          Nat.mod_eq_of_lt ht] using h t ht0\n      exact (N76Construction.accepted_width_eq t (by omega) _ _ he).trans (ih ht0)",
+          "pin": {
+            "bytes": 567,
+            "sha256": "e7ebebe9d790edd6cdd34a3f667aa2f4ac32d1a441f1ed97d1e324bbd00d870d",
+            "git_blob": "f14b6f8036fc686c6bc91007ae64b06b87fb6501"
+          },
+          "type": "private theorem first228_width\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    ∀ t, t<228 → (Q t).length=(Q 0).length",
+          "type_pin": {
+            "bytes": 140,
+            "sha256": "00d5a88659bc086cb6b578f8270467872aec3814e220509a093a529efcfe533f",
+            "git_blob": "409792c9925b66f0992b4c1bd5443dd79be7e6ab"
+          }
+        },
+        {
+          "name": "coefficient",
+          "kind": "def",
+          "private": false,
+          "start": 5885,
+          "end": 5988,
+          "body": "def coefficient : List Nat → Nat → Nat\n  | [], _ => 0\n  | a::_, 0 => a\n  | _::W, j+1 => coefficient W j",
+          "pin": {
+            "bytes": 107,
+            "sha256": "f5a96f5488cb60777ea9879f884441e1ba720b251ca0217fc405505fbcc22792",
+            "git_blob": "25572158837b99e423cf964fb5b0a73f19d4cbcc"
+          },
+          "type": "def coefficient : List Nat → Nat → Nat\n  | [], _ => 0\n  | a::_, 0 => a\n  | _::W, j+1 => coefficient W j",
+          "type_pin": {
+            "bytes": 107,
+            "sha256": "f5a96f5488cb60777ea9879f884441e1ba720b251ca0217fc405505fbcc22792",
+            "git_blob": "25572158837b99e423cf964fb5b0a73f19d4cbcc"
+          }
+        },
+        {
+          "name": "coefficient_bound",
+          "kind": "theorem",
+          "private": true,
+          "start": 5990,
+          "end": 6327,
+          "body": "private theorem coefficient_bound (W : List Nat) :\n    ∀ j, bounded W → coefficient W j≤18 := by\n  induction W with\n  | nil => intro j h; exact Nat.zero_le 18\n  | cons a W ih =>\n      intro j h\n      cases j with\n      | zero => exact h a (by simp)\n      | succ j =>\n          exact ih j (fun x hx => h x (List.mem_cons.mpr (Or.inr hx)))",
+          "pin": {
+            "bytes": 343,
+            "sha256": "0189b5764e6766762e3de03f452c736f083674435beecaedba2ea9cea046dcaf",
+            "git_blob": "0de4bc4370f080060436cc1cc20a9e9664688652"
+          },
+          "type": "private theorem coefficient_bound (W : List Nat) :\n    ∀ j, bounded W → coefficient W j≤18",
+          "type_pin": {
+            "bytes": 96,
+            "sha256": "d53387ca8c6a0238da01398203e0db48f8365f108d617116f71860c716993efb",
+            "git_blob": "7722e5d8d6223570f3d5096d88c8366821d78106"
+          }
+        },
+        {
+          "name": "split_at",
+          "kind": "theorem",
+          "private": true,
+          "start": 6329,
+          "end": 6935,
+          "body": "private theorem split_at (W : List Nat) :\n    ∀ i, i<W.length →\n      ∃ P S, W=P++coefficient W i::S ∧ P.length=i := by\n  induction W with\n  | nil => intro i hi; simp at hi\n  | cons a W ih =>\n      intro i hi\n      cases i with\n      | zero => exact ⟨[],W,rfl,rfl⟩\n      | succ i =>\n          have hi' : i<W.length := by\n            simp only [List.length_cons] at hi\n            omega\n          obtain ⟨P,S,hP,hLen⟩ := ih i hi'\n          refine ⟨a::P,S,?_,?_⟩\n          · simpa only [coefficient,List.cons_append] using\n              congrArg (List.cons a) hP\n          · simp only [List.length_cons,hLen]",
+          "pin": {
+            "bytes": 628,
+            "sha256": "160cd13c8daae642073ddab7ae0877bcab915a2e710474fb6720873d54e69689",
+            "git_blob": "1a1dc0553d097efcef3dd94f9c0d174542f6ce8f"
+          },
+          "type": "private theorem split_at (W : List Nat) :\n    ∀ i, i<W.length →\n      ∃ P S, W=P++coefficient W i::S ∧ P.length=i",
+          "type_pin": {
+            "bytes": 121,
+            "sha256": "7f9cff9fc1b2a654d269ae876be6aee6d303e652f28623e1b1325823d001ca0a",
+            "git_blob": "b0e5fdab37b3fd6b202ce94cb13248cf82f51146"
+          }
+        },
+        {
+          "name": "split_repeat",
+          "kind": "theorem",
+          "private": true,
+          "start": 6937,
+          "end": 8292,
+          "body": "private theorem split_repeat (p : Nat) :\n    ∀ (W : List Nat) (q : Nat), p<q → q<W.length →\n      coefficient W p=coefficient W q →\n      ∃ P B S a, W=P++a::(B++a::S) ∧\n        P.length=p ∧ B.length=q-p-1 := by\n  induction p with\n  | zero =>\n      intro W q hpq hq he\n      cases W with\n      | nil => simp at hq\n      | cons a W =>\n          cases q with\n          | zero => omega\n          | succ q =>\n              have hq' : q<W.length := by\n                simp only [List.length_cons] at hq\n                omega\n              obtain ⟨B,S,hB,hLen⟩ := split_at W q hq'\n              have ha : a=coefficient W q := he\n              have hW : W=B++a::S := by\n                simpa only [← ha] using hB\n              refine ⟨[],B,S,a,?_,rfl,?_⟩\n              · exact congrArg (List.cons a) hW\n              · omega\n  | succ p ih =>\n      intro W q hpq hq he\n      cases W with\n      | nil => simp at hq\n      | cons a W =>\n          cases q with\n          | zero => omega\n          | succ q =>\n              have hq' : q<W.length := by\n                simp only [List.length_cons] at hq\n                omega\n              obtain ⟨P,B,S,b,hW,hP,hB⟩ :=\n                ih W q (by omega) hq' he\n              refine ⟨a::P,B,S,b,?_,?_,?_⟩\n              · exact congrArg (List.cons a) hW\n              · simp only [List.length_cons,hP]\n              · omega",
+          "pin": {
+            "bytes": 1392,
+            "sha256": "3e09cb75d7787be6888ec55e0c612ea9c90b927910f7d60a243804322ddf99bc",
+            "git_blob": "7556410560ee7abaec16281eec78d931daa5dbd2"
+          },
+          "type": "private theorem split_repeat (p : Nat) :\n    ∀ (W : List Nat) (q : Nat), p<q → q<W.length →\n      coefficient W p=coefficient W q →\n      ∃ P B S a, W=P++a::(B++a::S) ∧\n        P.length=p ∧ B.length=q-p-1",
+          "type_pin": {
+            "bytes": 218,
+            "sha256": "c67646f618f7cb418905420e7e86e0f0e8cbedd2aec1224cedb596501270d706",
+            "git_blob": "1e719fe6aabd8aa10ae40419ecddda8069e21da9"
+          }
+        },
+        {
+          "name": "ColumnProfile",
+          "kind": "structure",
+          "private": false,
+          "start": 8294,
+          "end": 8385,
+          "body": "structure ColumnProfile where\n  digit : Nat\n  low : Nat\n  high : Nat\n  deriving DecidableEq",
+          "pin": {
+            "bytes": 91,
+            "sha256": "5cbe33ebf69c9a98ed47d60e7f486ee1afdbbddb3334a4f79ab3948575020157",
+            "git_blob": "be0b5884c42bd7953f4165b72415dfacaf210643"
+          },
+          "type": "structure ColumnProfile where\n  digit : Nat\n  low : Nat\n  high : Nat\n  deriving DecidableEq",
+          "type_pin": {
+            "bytes": 91,
+            "sha256": "5cbe33ebf69c9a98ed47d60e7f486ee1afdbbddb3334a4f79ab3948575020157",
+            "git_blob": "be0b5884c42bd7953f4165b72415dfacaf210643"
+          }
+        },
+        {
+          "name": "profile",
+          "kind": "def",
+          "private": false,
+          "start": 8387,
+          "end": 8597,
+          "body": "def profile (Q : Nat → List Nat) (t j : Nat) : ColumnProfile :=\n  ⟨coefficient (Q t) j,\n   exitCarry ((Q t).take j) (tableFrame (t%76)).lowIn,\n   exitCarry ((Q t).drop (j+1)).reverse (tableFrame (t%76)).highIn⟩",
+          "pin": {
+            "bytes": 216,
+            "sha256": "b5253e083b75542ba8e6997f6507a416aef6b617d81910adff4df29df95c8082",
+            "git_blob": "07eed40a161a6f3918ece1d442ec6ee08993527f"
+          },
+          "type": "def profile (Q : Nat → List Nat) (t j : Nat) : ColumnProfile",
+          "type_pin": {
+            "bytes": 62,
+            "sha256": "f302164ebd9e5bf9cb5ba39ba83fb41d631ac89b16d892c4b615eee4f8abc56b",
+            "git_blob": "bc9ea9a791ef933e2686684a8ee9332d436c951a"
+          }
+        },
+        {
+          "name": "first228_profile_bounds",
+          "kind": "theorem",
+          "private": false,
+          "start": 8599,
+          "end": 9254,
+          "body": "theorem first228_profile_bounds\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (t j : Nat) (ht : t<228) :\n    (profile Q t j).digit≤18 ∧ (profile Q t j).low≤1 ∧\n      (profile Q t j).high≤1 := by\n  have hb := N228Construction.first228_seams_bounded Q h t ht\n  have hf := table_shape ⟨t%76,Nat.mod_lt _ (by decide)⟩\n  refine ⟨coefficient_bound (Q t) j hb,?_,?_⟩\n  · exact exit_bound ((Q t).take j) (tableFrame (t%76)).lowIn hf.1\n      (fun x hx => hb x (List.mem_of_mem_take hx))\n  · exact exit_bound ((Q t).drop (j+1)).reverse\n      (tableFrame (t%76)).highIn hf.2.1\n      (fun x hx => hb x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))",
+          "pin": {
+            "bytes": 677,
+            "sha256": "1674af7a4fca05c39db747d0d6ef27d66d4ed1a828db9d2cc38e5135b58d4fb4",
+            "git_blob": "b5f46a18f1ad186e9c5471651223278394c60879"
+          },
+          "type": "theorem first228_profile_bounds\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (t j : Nat) (ht : t<228) :\n    (profile Q t j).digit≤18 ∧ (profile Q t j).low≤1 ∧\n      (profile Q t j).high≤1",
+          "type_pin": {
+            "bytes": 217,
+            "sha256": "e6f07319093fc9a62b0f0dee449fbf7c7696bf82094584f66c4f474cf678c03c",
+            "git_blob": "f5206e2a29a5632b4633dfaa28729464788f07ce"
+          }
+        },
+        {
+          "name": "repeated_cut_points",
+          "kind": "theorem",
+          "private": true,
+          "start": 9256,
+          "end": 9976,
+          "body": "private theorem repeated_cut_points\n    (W P B S : List Nat) (a p q : Nat)\n    (hW : W=P++a::(B++a::S)) (hP : P.length=p)\n    (hB : B.length=q-p-1) (hpq : p<q) :\n    W.take p=P ∧ W.take q=P++a::B ∧\n      W.drop (p+1)=B++a::S ∧ W.drop (q+1)=S := by\n  have hlen : (P++a::B).length=q := by\n    simp only [List.length_append,List.length_cons]\n    omega\n  have hAssoc : W=(P++a::B)++a::S := by\n    simpa only [List.append_assoc,List.cons_append] using hW\n  refine ⟨?_,?_,?_,?_⟩\n  · rw [hW,← hP]\n    exact take_prefix P (a::(B++a::S))\n  · rw [hAssoc,← hlen]\n    exact take_prefix (P++a::B) (a::S)\n  · rw [hW,← hP]\n    exact drop_prefix_add P (a::(B++a::S)) 1\n  · rw [hAssoc,← hlen]\n    exact drop_prefix_add (P++a::B) (a::S) 1",
+          "pin": {
+            "bytes": 742,
+            "sha256": "4337b02e4611e90191886128a7460c21e258297f2e074dc3b106436c29cacf1d",
+            "git_blob": "980c29743e98ed3afff2f7ffd6049e80a218125e"
+          },
+          "type": "private theorem repeated_cut_points\n    (W P B S : List Nat) (a p q : Nat)\n    (hW : W=P++a::(B++a::S)) (hP : P.length=p)\n    (hB : B.length=q-p-1) (hpq : p<q) :\n    W.take p=P ∧ W.take q=P++a::B ∧\n      W.drop (p+1)=B++a::S ∧ W.drop (q+1)=S",
+          "type_pin": {
+            "bytes": 247,
+            "sha256": "bea0664f4de89f6adae9d1288a25763029b0dadf4a29b0a15785e05de7854605",
+            "git_blob": "67b6834aad13513bf99996f4062562f6ae6a053d"
+          }
+        },
+        {
+          "name": "erase_repeat_at",
+          "kind": "theorem",
+          "private": true,
+          "start": 9978,
+          "end": 10267,
+          "body": "private theorem erase_repeat_at\n    (W P B S : List Nat) (a p q : Nat)\n    (hW : W=P++a::(B++a::S)) (hP : P.length=p)\n    (hB : B.length=q-p-1) (hpq : p<q) :\n    erase (p+1) (q-p) W=P++a::S := by\n  have hn : B.length+1=q-p := by omega\n  rw [hW,← hn,← hP]\n  exact erase_repeat_right P B S a",
+          "pin": {
+            "bytes": 293,
+            "sha256": "674c122aae4bd0496a936d7ecc4d4a29cb9dbc47b4348130a1050f93f7c3f7b8",
+            "git_blob": "c2725ab6eae84ffe2ff4deb06b9752065bd8d746"
+          },
+          "type": "private theorem erase_repeat_at\n    (W P B S : List Nat) (a p q : Nat)\n    (hW : W=P++a::(B++a::S)) (hP : P.length=p)\n    (hB : B.length=q-p-1) (hpq : p<q) :\n    erase (p+1) (q-p) W=P++a::S",
+          "type_pin": {
+            "bytes": 189,
+            "sha256": "0b63064075ef9801b376e2112dffd04cfc504d2f213dd9bd03409a3c70d0f667",
+            "git_blob": "f3113e259007f8ba31d6f6c38e25518a5e7fe572"
+          }
+        },
+        {
+          "name": "repeated_shorter",
+          "kind": "theorem",
+          "private": true,
+          "start": 10269,
+          "end": 10471,
+          "body": "private theorem repeated_shorter\n    (W P B S : List Nat) (a : Nat)\n    (hW : W=P++a::(B++a::S)) :\n    (P++a::S).length<W.length := by\n  rw [hW]\n  simp only [List.length_append,List.length_cons]\n  omega",
+          "pin": {
+            "bytes": 202,
+            "sha256": "e6f90987cf14ef349575811af0e5f28e438a705174c753ef5ef74307e79276d2",
+            "git_blob": "a978c3bf19a6bc0a4872d0be8018b9fe63a17610"
+          },
+          "type": "private theorem repeated_shorter\n    (W P B S : List Nat) (a : Nat)\n    (hW : W=P++a::(B++a::S)) :\n    (P++a::S).length<W.length",
+          "type_pin": {
+            "bytes": 128,
+            "sha256": "e0c15c86671aebd404717144f6d1b44059df6d3dd193dc7a29127973254bcd09",
+            "git_blob": "83df07866318a95a537f1475de89e9fcab9af5f0"
+          }
+        },
+        {
+          "name": "frame_cut",
+          "kind": "theorem",
+          "private": false,
+          "start": 10615,
+          "end": 13472,
+          "body": "theorem frame_cut\n    (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)\n    (P B S Pz Bz Sz : List Nat) (a az : Nat)\n    (hlo : exitCarry (P++a::B) f.lowIn=exitCarry P f.lowIn)\n    (hhi : exitCarry (B++a::S).reverse f.highIn=exitCarry S.reverse f.highIn)\n    (hp : Pz.length=P.length) (hb : Bz.length=B.length)\n    (hg : RenewalPrefixBarrier.Geometry f)\n    (h : Accept f (P++a::(B++a::S)) (Pz++az::(Bz++az::Sz))) :\n    Accept f (P++a::S) (Pz++az::Sz) := by\n  obtain ⟨hel,heh,hld,hls,hhd,hhs⟩ :=\n    N152CarrySeparation.NormalizationCut.normalization_delete\n      P B S a f.lowIn f.highIn hlo hhi\n  let L := if exitCarry (P++a::(B++a::S)) f.lowIn=0\n    then f.lowHead0 else f.lowHead1\n  let H := if exitCarry (P++a::(B++a::S)).reverse f.highIn=0\n    then f.highLeft0 else f.highLeft1\n  let R := if exitCarry (P++a::(B++a::S)) f.lowIn=0\n    then f.highRight0 else f.highRight1\n  obtain ⟨_,_,hg0,_,hg1,_,hgt⟩ := hg\n  have hH : H.length≤1 := by\n    dsimp only [H]\n    split <;> omega\n  have ht : f.targetLeft.length≤1 := by omega\n  have hw : erase (P.length+1) (B.length+1)\n      (window (P++a::(B++a::S)) f.lowIn f.highIn L H R) =\n      window (P++a::S) f.lowIn f.highIn L H R := by\n    unfold window\n    rw [hld,hhd,hls,hhs]\n    simpa only [digits_length,List.length_reverse] using\n      erase_paired_window\n        (digits P f.lowIn)\n        (digits B ((a+exitCarry P f.lowIn)/10))\n        (digits S ((a+exitCarry P f.lowIn)/10))\n        (digits P.reverse ((a+exitCarry S.reverse f.highIn)/10)).reverse\n        (digits B.reverse ((a+exitCarry S.reverse f.highIn)/10)).reverse\n        (digits S.reverse f.highIn).reverse L H R\n        ((a+exitCarry P f.lowIn)%10)\n        ((a+exitCarry S.reverse f.highIn)%10)\n        (by simp only [digits_length,List.length_reverse])\n        (by simp only [digits_length,List.length_reverse]) hH\n  have hShort : frameWindow f (P++a::S) =\n      window (P++a::S) f.lowIn f.highIn L H R := by\n    dsimp only [frameWindow]\n    rw [← hel,← heh]\n  have hTarget : erase (P.length+1) (B.length+1)\n      (f.targetLeft++(Pz++az::(Bz++az::Sz))++f.targetRight) =\n      f.targetLeft++(Pz++az::Sz)++f.targetRight := by\n    rw [← hp,← hb]\n    simpa only [List.append_assoc,List.cons_append] using\n      erase_small_prefix_repeat f.targetLeft Pz Bz\n        (Sz++f.targetRight) az ht\n  refine ⟨bounded_short P B S a h.1,?_,?_,?_⟩\n  · rw [← heh]\n    exact h.2.1\n  · calc\n      frameWindow f (P++a::S) =\n          window (P++a::S) f.lowIn f.highIn L H R := hShort\n      _ = erase (P.length+1) (B.length+1)\n          (frameWindow f (P++a::(B++a::S))) := hw.symm\n      _ = erase (P.length+1) (B.length+1)\n          (f.targetLeft++(Pz++az::(Bz++az::Sz))++f.targetRight) :=\n        congrArg (erase (P.length+1) (B.length+1)) h.2.2.1\n      _ = f.targetLeft++(Pz++az::Sz)++f.targetRight := hTarget\n  · rw [← hel]\n    exact h.2.2.2",
+          "pin": {
+            "bytes": 2888,
+            "sha256": "70f369133a24ffa07be9353cab32cbda11ea4f7b6998f456f3933fda0a0501bd",
+            "git_blob": "fd7e80280001e75ec02b48ddc7f4966eaa773fae"
+          },
+          "type": "theorem frame_cut\n    (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)\n    (P B S Pz Bz Sz : List Nat) (a az : Nat)\n    (hlo : exitCarry (P++a::B) f.lowIn=exitCarry P f.lowIn)\n    (hhi : exitCarry (B++a::S).reverse f.highIn=exitCarry S.reverse f.highIn)\n    (hp : Pz.length=P.length) (hb : Bz.length=B.length)\n    (hg : RenewalPrefixBarrier.Geometry f)\n    (h : Accept f (P++a::(B++a::S)) (Pz++az::(Bz++az::Sz))) :\n    Accept f (P++a::S) (Pz++az::Sz)",
+          "type_pin": {
+            "bytes": 469,
+            "sha256": "fc48e257ef9b157d1b51155009a4545ec3ee16427c4c82ad8edf8521ff60c95a",
+            "git_blob": "de244a08f64693ad7e9a59101f835c9698cf726a"
+          }
+        },
+        {
+          "name": "first228_cut_profiles",
+          "kind": "theorem",
+          "private": false,
+          "start": 13626,
+          "end": 16132,
+          "body": "theorem first228_cut_profiles\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (p q : Nat) (hpq : p<q) (hq : q<(Q 0).length)\n    (he : ∀ t, t<228 → profile Q t p=profile Q t q) :\n    N228Construction.First228 (fun t => erase (p+1) (q-p) (Q t)) ∧\n      (erase (p+1) (q-p) (Q 0)).length<(Q 0).length := by\n  have hw := first228_width Q h\n  have hl := (literal_first228_iff_original Q).mpr h\n  constructor\n  · apply (literal_first228_iff_original _).mp\n    intro t ht\n    have hu : (t+1)%228<228 := Nat.mod_lt _ (by decide)\n    have hqt : q<(Q t).length := by rw [hw t ht]; exact hq\n    have hqu : q<(Q ((t+1)%228)).length := by rw [hw _ hu]; exact hq\n    have hd : coefficient (Q t) p=coefficient (Q t) q :=\n      congrArg ColumnProfile.digit (he t ht)\n    have hdz : coefficient (Q ((t+1)%228)) p=\n        coefficient (Q ((t+1)%228)) q :=\n      congrArg ColumnProfile.digit (he _ hu)\n    obtain ⟨P,B,S,a,hW,hP,hB⟩ := split_repeat p (Q t) q hpq hqt hd\n    obtain ⟨Pz,Bz,Sz,az,hZ,hPz,hBz⟩ :=\n      split_repeat p (Q ((t+1)%228)) q hpq hqu hdz\n    obtain ⟨htp,htq,hdp,hdq⟩ :=\n      repeated_cut_points (Q t) P B S a p q hW hP hB hpq\n    have hlow := congrArg ColumnProfile.low (he t ht)\n    have hhigh := congrArg ColumnProfile.high (he t ht)\n    change exitCarry ((Q t).take p) (tableFrame (t%76)).lowIn =\n      exitCarry ((Q t).take q) (tableFrame (t%76)).lowIn at hlow\n    change exitCarry ((Q t).drop (p+1)).reverse (tableFrame (t%76)).highIn =\n      exitCarry ((Q t).drop (q+1)).reverse (tableFrame (t%76)).highIn at hhigh\n    rw [htp,htq] at hlow\n    rw [hdp,hdq] at hhigh\n    have hEdge : Accept (tableFrame (t%76))\n        (P++a::(B++a::S)) (Pz++az::(Bz++az::Sz)) := by\n      have hh := hl t ht\n      simpa only [Nat.mod_eq_of_lt ht,hW,hZ] using hh\n    have hShort := frame_cut (tableFrame (t%76)) P B S Pz Bz Sz a az\n      hlow.symm hhigh (by omega) (by omega)\n      (table_shape ⟨t%76,Nat.mod_lt _ (by decide)⟩).2.2 hEdge\n    change Accept (tableFrame (t%76))\n      (erase (p+1) (q-p) (Q (t%228)))\n      (erase (p+1) (q-p) (Q ((t+1)%228)))\n    rw [Nat.mod_eq_of_lt ht,\n      erase_repeat_at (Q t) P B S a p q hW hP hB hpq,\n      erase_repeat_at (Q ((t+1)%228)) Pz Bz Sz az p q hZ hPz hBz hpq]\n    exact hShort\n  · have hd : coefficient (Q 0) p=coefficient (Q 0) q :=\n      congrArg ColumnProfile.digit (he 0 (by decide))\n    obtain ⟨P,B,S,a,hW,hP,hB⟩ := split_repeat p (Q 0) q hpq hq hd\n    rw [erase_repeat_at (Q 0) P B S a p q hW hP hB hpq]\n    exact repeated_shorter (Q 0) P B S a hW",
+          "pin": {
+            "bytes": 2536,
+            "sha256": "fd55a3e088c54fcf437f29aa6d35d6736ec41ecdd2eab05476bbdb96938a3564",
+            "git_blob": "865668b1aa804f7bc2474f7bac5564d49a5a7724"
+          },
+          "type": "theorem first228_cut_profiles\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (p q : Nat) (hpq : p<q) (hq : q<(Q 0).length)\n    (he : ∀ t, t<228 → profile Q t p=profile Q t q) :\n    N228Construction.First228 (fun t => erase (p+1) (q-p) (Q t)) ∧\n      (erase (p+1) (q-p) (Q 0)).length<(Q 0).length",
+          "type_pin": {
+            "bytes": 319,
+            "sha256": "561a1fa2b7305dd89892cf808d2c11233130db3078fe059993df65444374ce90",
+            "git_blob": "d8ddb223d5120811d8953212ddee31c4927b337c"
+          }
+        }
+      ],
+      "audits": [
+        "N228CycleLift.ColumnCut.first228_profile_bounds",
+        "N228CycleLift.ColumnCut.frame_cut",
+        "N228CycleLift.ColumnCut.first228_cut_profiles"
+      ],
+      "markers": [
+        "D64B_FIRST228_COLUMN_CUT01_COMPLETE"
+      ],
+      "kernel_accepted": false
+    },
+    "P196.N228CycleLift.ColumnBound": {
+      "body": "import P196.N228CycleLift.ColumnCut\n\n/-! A finite witness bound from synchronous complete-column deletion.\nNo word or carry table is enumerated by this argument. -/\nnamespace N228CycleLift.ColumnBound\nopen N228CycleLift.ColumnCut\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nprivate theorem nodup_subset_length (xs : List Nat) :\n    ∀ ys : List Nat, xs.Nodup → xs ⊆ ys → xs.length≤ys.length := by\n  induction xs with\n  | nil => intro ys hn hs; simp\n  | cons a xs ih =>\n      intro ys hn hs\n      have ha : a∈ys := hs (by simp)\n      obtain ⟨hna,hnd⟩ := List.nodup_cons.mp hn\n      have hxs : xs ⊆ ys.erase a := by\n        intro x hx\n        have hne : x≠a := by\n          intro he\n          exact hna (he ▸ hx)\n        exact (List.mem_erase_of_ne hne).mpr (hs (by simp [hx]))\n      have hle := ih (ys.erase a) hnd hxs\n      have hlen := List.length_erase_of_mem ha\n      have hpos : 0<ys.length := by\n        cases ys with\n        | nil => simp at ha\n        | cons b ys => simp\n      simp only [List.length_cons]\n      omega\n\nprivate theorem nodup_range_bound (xs : List Nat) (N : Nat)\n    (hn : xs.Nodup) (hb : ∀ x∈xs, x<N) : xs.length≤N := by\n  have hs : xs ⊆ List.range N := by\n    intro x hx\n    exact List.mem_range.mpr (hb x hx)\n  simpa only [List.length_range] using nodup_subset_length xs (List.range N) hn hs\n\nprivate theorem collision_of_long (f : Nat → Nat) (n N : Nat)\n    (hb : ∀ i, i<n → f i<N) (hn : N<n) :\n    ∃ p q, p<q ∧ q<n ∧ f p=f q := by\n  classical\n  by_cases he : ∃ p q, p<q ∧ q<n ∧ f p=f q\n  · exact he\n  · have hnd : (List.ofFn (fun i : Fin n => f i.val)).Nodup := by\n      apply List.pairwise_iff_getElem.mpr\n      intro i j hi hj hij hEq\n      have hi' : i<n := by simpa only [List.length_ofFn] using hi\n      have hj' : j<n := by simpa only [List.length_ofFn] using hj\n      have hf : f i=f j := by\n        simpa only [List.getElem_ofFn] using hEq\n      exact he ⟨i,j,hij,hj',hf⟩\n    have hbound : ∀ x∈List.ofFn (fun i : Fin n => f i.val), x<N := by\n      intro x hx\n      obtain ⟨i,hi⟩ := List.mem_ofFn.mp hx\n      rw [← hi]\n      exact hb i.val i.isLt\n    have hle := nodup_range_bound (List.ofFn (fun i : Fin n => f i.val)) N hnd hbound\n    simp only [List.length_ofFn] at hle\n    omega\n\nprivate def encode (f : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => f n+76*encode f n\n\nprivate theorem encode_bound (n : Nat) :\n    ∀ f : Nat → Nat, (∀ i, i<n → f i<76) → encode f n<76^n := by\n  induction n with\n  | zero => intro f h; change 0<1; decide\n  | succ n ih =>\n      intro f h\n      have hp := ih f (fun i hi => h i (by omega))\n      have hn := h n (by omega)\n      simp only [encode, Nat.pow_succ]\n      omega\n\nprivate theorem encode_injective (n : Nat) :\n    ∀ f g : Nat → Nat, (∀ i, i<n → f i<76) → (∀ i, i<n → g i<76) →\n      encode f n=encode g n → ∀ i, i<n → f i=g i := by\n  induction n with\n  | zero => intro f g hf hg he i hi; omega\n  | succ n ih =>\n      intro f g hf hg he\n      have hfN := hf n (by omega)\n      have hgN := hg n (by omega)\n      have hn : f n=g n := by\n        simp only [encode] at he\n        omega\n      have hp : encode f n=encode g n := by\n        simp only [encode] at he\n        omega\n      intro i hi\n      by_cases hnI : i=n\n      · simpa only [hnI] using hn\n      · exact ih f g (fun j hj => hf j (by omega))\n          (fun j hj => hg j (by omega)) hp i (by omega)\n\n\nprivate def pack (v : ColumnProfile) : Nat := v.digit+19*v.low+38*v.high\n\nprivate theorem pack_bound (v : ColumnProfile)\n    (h : v.digit≤18 ∧ v.low≤1 ∧ v.high≤1) : pack v<76 := by\n  dsimp only [pack]\n  omega\n\nprivate theorem pack_injective (v w : ColumnProfile)\n    (hv : v.digit≤18 ∧ v.low≤1 ∧ v.high≤1)\n    (hw : w.digit≤18 ∧ w.low≤1 ∧ w.high≤1)\n    (he : pack v=pack w) : v=w := by\n  cases v with\n  | mk vd vl vh =>\n    cases w with\n    | mk wd wl wh =>\n      dsimp only [pack] at he\n      dsimp only at hv hw\n      have hd : vd=wd := by omega\n      have hl : vl=wl := by omega\n      have hh : vh=wh := by omega\n      subst wd\n      subst wl\n      subst wh\n      rfl\n\nprivate def code (Q : Nat → List Nat) (j : Nat) : Nat :=\n  encode (fun t => pack (profile Q t j)) 228\n\nprivate theorem code_bound (Q : Nat → List Nat)\n    (h : N228Construction.First228 Q) (j : Nat) : code Q j<76^228 := by\n  apply encode_bound\n  intro t ht\n  exact pack_bound _ (first228_profile_bounds Q h t j ht)\n\nprivate theorem code_equal_profiles (Q : Nat → List Nat)\n    (h : N228Construction.First228 Q) (p q : Nat)\n    (he : code Q p=code Q q) :\n    ∀ t, t<228 → profile Q t p=profile Q t q := by\n  have hh := encode_injective 228\n    (fun t => pack (profile Q t p)) (fun t => pack (profile Q t q))\n    (fun t ht => pack_bound _ (first228_profile_bounds Q h t p ht))\n    (fun t ht => pack_bound _ (first228_profile_bounds Q h t q ht)) he\n  intro t ht\n  exact pack_injective _ _\n    (first228_profile_bounds Q h t p ht)\n    (first228_profile_bounds Q h t q ht) (hh t ht)\n\n/-- A witness wider than the complete-column state space has a strictly\nshorter witness. The three physical laps are retained independently. -/\ntheorem first228_pump\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (hn : 76^228<(Q 0).length) :\n    ∃ R : Nat → List Nat, N228Construction.First228 R ∧\n      (R 0).length<(Q 0).length := by\n  obtain ⟨p,q,hpq,hq,he⟩ :=\n    collision_of_long (code Q) (Q 0).length (76^228)\n      (fun j _ => code_bound Q h j) hn\n  refine ⟨fun t => erase (p+1) (q-p) (Q t),?_⟩\n  exact first228_cut_profiles Q h p q hpq hq\n    (code_equal_profiles Q h p q he)\n\nprivate theorem reduce_width (n : Nat) :\n    ∀ Q : Nat → List Nat, N228Construction.First228 Q →\n      (Q 0).length=n →\n      ∃ R : Nat → List Nat, N228Construction.First228 R ∧\n        (R 0).length≤76^228 := by\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n      intro Q h hlen\n      by_cases hb : (Q 0).length≤76^228\n      · exact ⟨Q,h,hb⟩\n      · have hlarge : 76^228<(Q 0).length := by omega\n        obtain ⟨R,hR,hshort⟩ := first228_pump Q h hlarge\n        exact ih (R 0).length (by omega) R hR rfl\n\n/-- Any original 228-edge witness implies one with a finite explicit width\nbound. This theorem neither constructs such a witness nor excludes all of\nthem; it removes unbounded width from the existential search statement. -/\ntheorem first228_bounded_witness\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    ∃ R : Nat → List Nat, N228Construction.First228 R ∧\n      (R 0).length≤76^228 :=\n  reduce_width (Q 0).length Q h rfl\n\ntheorem exists_first228_iff_bounded :\n    (∃ Q : Nat → List Nat, N228Construction.First228 Q) ↔\n      ∃ Q : Nat → List Nat, N228Construction.First228 Q ∧\n        (Q 0).length≤76^228 := by\n  constructor\n  · rintro ⟨Q,h⟩\n    exact first228_bounded_witness Q h\n  · rintro ⟨Q,h,_⟩\n    exact ⟨Q,h⟩\n\n#print axioms N228CycleLift.ColumnBound.first228_pump\n#print axioms N228CycleLift.ColumnBound.first228_bounded_witness\n#print axioms N228CycleLift.ColumnBound.exists_first228_iff_bounded\n#check \"D64B_FIRST228_COLUMN_BOUND01_COMPLETE\"\n\nend N228CycleLift.ColumnBound\n",
+      "pin": {
+        "bytes": 7273,
+        "sha256": "79988a3bc806878ad90eecaacbceaeb32a0c613b5064da37feeab9ff7ce3d5f3",
+        "git_blob": "656f2d6c763c129ccf4e9d641f5c27b81853fe90"
+      },
+      "imports": [
+        "P196.N228CycleLift.ColumnCut"
+      ],
+      "declarations": [
+        {
+          "name": "nodup_subset_length",
+          "kind": "theorem",
+          "private": true,
+          "start": 322,
+          "end": 1072,
+          "body": "private theorem nodup_subset_length (xs : List Nat) :\n    ∀ ys : List Nat, xs.Nodup → xs ⊆ ys → xs.length≤ys.length := by\n  induction xs with\n  | nil => intro ys hn hs; simp\n  | cons a xs ih =>\n      intro ys hn hs\n      have ha : a∈ys := hs (by simp)\n      obtain ⟨hna,hnd⟩ := List.nodup_cons.mp hn\n      have hxs : xs ⊆ ys.erase a := by\n        intro x hx\n        have hne : x≠a := by\n          intro he\n          exact hna (he ▸ hx)\n        exact (List.mem_erase_of_ne hne).mpr (hs (by simp [hx]))\n      have hle := ih (ys.erase a) hnd hxs\n      have hlen := List.length_erase_of_mem ha\n      have hpos : 0<ys.length := by\n        cases ys with\n        | nil => simp at ha\n        | cons b ys => simp\n      simp only [List.length_cons]\n      omega",
+          "pin": {
+            "bytes": 772,
+            "sha256": "d84e28b1b2ea65b6b979fa0e1eae4bb829888fadb1e26be9aefd66fb2261a334",
+            "git_blob": "e307e7d5f0666bf584c8f4ff20c5f68f593326f4"
+          },
+          "type": "private theorem nodup_subset_length (xs : List Nat) :\n    ∀ ys : List Nat, xs.Nodup → xs ⊆ ys → xs.length≤ys.length",
+          "type_pin": {
+            "bytes": 125,
+            "sha256": "874a3bd2904ca090d1e60f42e1c2b5882deb519e2baa7802c74c5bb3836c0e80",
+            "git_blob": "6cd73066ad0f8541e72c59de3cbf219caf561dc1"
+          }
+        },
+        {
+          "name": "nodup_range_bound",
+          "kind": "theorem",
+          "private": true,
+          "start": 1074,
+          "end": 1365,
+          "body": "private theorem nodup_range_bound (xs : List Nat) (N : Nat)\n    (hn : xs.Nodup) (hb : ∀ x∈xs, x<N) : xs.length≤N := by\n  have hs : xs ⊆ List.range N := by\n    intro x hx\n    exact List.mem_range.mpr (hb x hx)\n  simpa only [List.length_range] using nodup_subset_length xs (List.range N) hn hs",
+          "pin": {
+            "bytes": 299,
+            "sha256": "db895f341e18670ab64bffe5e1268f32b71c83b1265519daff539d70f382c345",
+            "git_blob": "0c2a5339b6a305e92195c6487c49bc46aaa4628a"
+          },
+          "type": "private theorem nodup_range_bound (xs : List Nat) (N : Nat)\n    (hn : xs.Nodup) (hb : ∀ x∈xs, x<N) : xs.length≤N",
+          "type_pin": {
+            "bytes": 118,
+            "sha256": "eb7da36e8b2f79eba9b8b0fbcc8e85c36705e6a9315e1b233fd61cea28ef1ca0",
+            "git_blob": "75f3f2359429f307c6886e65118e2d9fad32d7ff"
+          }
+        },
+        {
+          "name": "collision_of_long",
+          "kind": "theorem",
+          "private": true,
+          "start": 1367,
+          "end": 2265,
+          "body": "private theorem collision_of_long (f : Nat → Nat) (n N : Nat)\n    (hb : ∀ i, i<n → f i<N) (hn : N<n) :\n    ∃ p q, p<q ∧ q<n ∧ f p=f q := by\n  classical\n  by_cases he : ∃ p q, p<q ∧ q<n ∧ f p=f q\n  · exact he\n  · have hnd : (List.ofFn (fun i : Fin n => f i.val)).Nodup := by\n      apply List.pairwise_iff_getElem.mpr\n      intro i j hi hj hij hEq\n      have hi' : i<n := by simpa only [List.length_ofFn] using hi\n      have hj' : j<n := by simpa only [List.length_ofFn] using hj\n      have hf : f i=f j := by\n        simpa only [List.getElem_ofFn] using hEq\n      exact he ⟨i,j,hij,hj',hf⟩\n    have hbound : ∀ x∈List.ofFn (fun i : Fin n => f i.val), x<N := by\n      intro x hx\n      obtain ⟨i,hi⟩ := List.mem_ofFn.mp hx\n      rw [← hi]\n      exact hb i.val i.isLt\n    have hle := nodup_range_bound (List.ofFn (fun i : Fin n => f i.val)) N hnd hbound\n    simp only [List.length_ofFn] at hle\n    omega",
+          "pin": {
+            "bytes": 932,
+            "sha256": "b017f4d2cba9b10296b1a3089c6604f207db9db6681309792e1114ed8088f2ff",
+            "git_blob": "dba58bf62c0c06ffda4a829efebce7debd2b3854"
+          },
+          "type": "private theorem collision_of_long (f : Nat → Nat) (n N : Nat)\n    (hb : ∀ i, i<n → f i<N) (hn : N<n) :\n    ∃ p q, p<q ∧ q<n ∧ f p=f q",
+          "type_pin": {
+            "bytes": 145,
+            "sha256": "1219f3a421b00a36828a76803e3912a52ec272512491998fb28f36873a66062c",
+            "git_blob": "9615b80fb57bbad3acdbc0675e85ac5ccd2bb514"
+          }
+        },
+        {
+          "name": "encode",
+          "kind": "def",
+          "private": true,
+          "start": 2267,
+          "end": 2353,
+          "body": "private def encode (f : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => f n+76*encode f n",
+          "pin": {
+            "bytes": 90,
+            "sha256": "704b2a4c713449883b141c9aea2b882046fc6ae9be18bd86f73d87323a5d4740",
+            "git_blob": "3458e5d5ce58b30889c3562ad3c8bf1543c1040b"
+          },
+          "type": "private def encode (f : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => f n+76*encode f n",
+          "type_pin": {
+            "bytes": 90,
+            "sha256": "704b2a4c713449883b141c9aea2b882046fc6ae9be18bd86f73d87323a5d4740",
+            "git_blob": "3458e5d5ce58b30889c3562ad3c8bf1543c1040b"
+          }
+        },
+        {
+          "name": "encode_bound",
+          "kind": "theorem",
+          "private": true,
+          "start": 2355,
+          "end": 2688,
+          "body": "private theorem encode_bound (n : Nat) :\n    ∀ f : Nat → Nat, (∀ i, i<n → f i<76) → encode f n<76^n := by\n  induction n with\n  | zero => intro f h; change 0<1; decide\n  | succ n ih =>\n      intro f h\n      have hp := ih f (fun i hi => h i (by omega))\n      have hn := h n (by omega)\n      simp only [encode, Nat.pow_succ]\n      omega",
+          "pin": {
+            "bytes": 343,
+            "sha256": "d52e55e7c0cae20b23252520a240055f3152de5d771e5cb7ffb69c4288966e7e",
+            "git_blob": "eb219473a31885eba30193370bddfb443339af6c"
+          },
+          "type": "private theorem encode_bound (n : Nat) :\n    ∀ f : Nat → Nat, (∀ i, i<n → f i<76) → encode f n<76^n",
+          "type_pin": {
+            "bytes": 109,
+            "sha256": "ff121737c0cc096c2875457a67acbd8a7dbd4c95a568b13a82f108084e2be67c",
+            "git_blob": "cc5776615de1cea651680931fef325fed989aac6"
+          }
+        },
+        {
+          "name": "encode_injective",
+          "kind": "theorem",
+          "private": true,
+          "start": 2690,
+          "end": 3379,
+          "body": "private theorem encode_injective (n : Nat) :\n    ∀ f g : Nat → Nat, (∀ i, i<n → f i<76) → (∀ i, i<n → g i<76) →\n      encode f n=encode g n → ∀ i, i<n → f i=g i := by\n  induction n with\n  | zero => intro f g hf hg he i hi; omega\n  | succ n ih =>\n      intro f g hf hg he\n      have hfN := hf n (by omega)\n      have hgN := hg n (by omega)\n      have hn : f n=g n := by\n        simp only [encode] at he\n        omega\n      have hp : encode f n=encode g n := by\n        simp only [encode] at he\n        omega\n      intro i hi\n      by_cases hnI : i=n\n      · simpa only [hnI] using hn\n      · exact ih f g (fun j hj => hf j (by omega))\n          (fun j hj => hg j (by omega)) hp i (by omega)",
+          "pin": {
+            "bytes": 713,
+            "sha256": "2524af7d4e5bfd7bffc6ef0f2c5d28524e6f7ced6c44c5d53d8c6c5bf83f09d4",
+            "git_blob": "45f300903341920b3d1be361b1efc04e5124b44a"
+          },
+          "type": "private theorem encode_injective (n : Nat) :\n    ∀ f g : Nat → Nat, (∀ i, i<n → f i<76) → (∀ i, i<n → g i<76) →\n      encode f n=encode g n → ∀ i, i<n → f i=g i",
+          "type_pin": {
+            "bytes": 182,
+            "sha256": "91828f7b28e13b476f861f8ba7a6528b42d6deb462155485f1bc94dbae124906",
+            "git_blob": "d355460a447b7c59f84613de190b6ffc0f1ecf31"
+          }
+        },
+        {
+          "name": "pack",
+          "kind": "def",
+          "private": true,
+          "start": 3382,
+          "end": 3454,
+          "body": "private def pack (v : ColumnProfile) : Nat := v.digit+19*v.low+38*v.high",
+          "pin": {
+            "bytes": 72,
+            "sha256": "ce72de0e36201f026c7d8896173f32069d5c9db0eb4bf42089aa7a4c516f420b",
+            "git_blob": "abcf4040aaf6e8fc777829c497eb21aaff5aa33d"
+          },
+          "type": "private def pack (v : ColumnProfile) : Nat",
+          "type_pin": {
+            "bytes": 42,
+            "sha256": "080be76da0d6ef002d6fe4ba02414be6ed4d0aa33265035b47d1c1aebe007e24",
+            "git_blob": "d3ce0de69c64f06ff1815d99d795b58208299ab8"
+          }
+        },
+        {
+          "name": "pack_bound",
+          "kind": "theorem",
+          "private": true,
+          "start": 3456,
+          "end": 3590,
+          "body": "private theorem pack_bound (v : ColumnProfile)\n    (h : v.digit≤18 ∧ v.low≤1 ∧ v.high≤1) : pack v<76 := by\n  dsimp only [pack]\n  omega",
+          "pin": {
+            "bytes": 144,
+            "sha256": "d3c317b696c9950db6e91e5c6c0b794e29aba1b290c7be2cb72af35ff021850e",
+            "git_blob": "ce6feab759d37208479726ddc16b593f34b95a39"
+          },
+          "type": "private theorem pack_bound (v : ColumnProfile)\n    (h : v.digit≤18 ∧ v.low≤1 ∧ v.high≤1) : pack v<76",
+          "type_pin": {
+            "bytes": 110,
+            "sha256": "6d7567378169acb5bc876fca768bc18dd07708a918383d1337199e4c99336059",
+            "git_blob": "4b42c95528f8bf1e1f4fafdb05bbec512898d227"
+          }
+        },
+        {
+          "name": "pack_injective",
+          "kind": "theorem",
+          "private": true,
+          "start": 3592,
+          "end": 4052,
+          "body": "private theorem pack_injective (v w : ColumnProfile)\n    (hv : v.digit≤18 ∧ v.low≤1 ∧ v.high≤1)\n    (hw : w.digit≤18 ∧ w.low≤1 ∧ w.high≤1)\n    (he : pack v=pack w) : v=w := by\n  cases v with\n  | mk vd vl vh =>\n    cases w with\n    | mk wd wl wh =>\n      dsimp only [pack] at he\n      dsimp only at hv hw\n      have hd : vd=wd := by omega\n      have hl : vl=wl := by omega\n      have hh : vh=wh := by omega\n      subst wd\n      subst wl\n      subst wh\n      rfl",
+          "pin": {
+            "bytes": 480,
+            "sha256": "b7d052489e993152e33f5f36f3b6e2153e126e087d129a69a68853d9b9c83778",
+            "git_blob": "9d5dbe4e4263f888274e5577475d79b907dc53f1"
+          },
+          "type": "private theorem pack_injective (v w : ColumnProfile)\n    (hv : v.digit≤18 ∧ v.low≤1 ∧ v.high≤1)\n    (hw : w.digit≤18 ∧ w.low≤1 ∧ w.high≤1)\n    (he : pack v=pack w) : v=w",
+          "type_pin": {
+            "bytes": 189,
+            "sha256": "d4a4984e489063487a1e966a0b3e24639445c31361ad75054242f51b65bdb289",
+            "git_blob": "2e8078e0d7a3cf56438dc758a65adae9081b6e34"
+          }
+        },
+        {
+          "name": "code",
+          "kind": "def",
+          "private": true,
+          "start": 4054,
+          "end": 4155,
+          "body": "private def code (Q : Nat → List Nat) (j : Nat) : Nat :=\n  encode (fun t => pack (profile Q t j)) 228",
+          "pin": {
+            "bytes": 103,
+            "sha256": "5f8271cf6c12e52ef5b20b03fb9dcb0e584e135def5bdd06301622ac49248040",
+            "git_blob": "f43d165c1d90f6a87e0751cb6546569e14c97199"
+          },
+          "type": "private def code (Q : Nat → List Nat) (j : Nat) : Nat",
+          "type_pin": {
+            "bytes": 55,
+            "sha256": "9dc5755a579f9248d946f8ad8100505683e22aa63b96eedfb642447cd0f0e2d6",
+            "git_blob": "e36630ffd342a9e460ce6308fe0f19e3087663c6"
+          }
+        },
+        {
+          "name": "code_bound",
+          "kind": "theorem",
+          "private": true,
+          "start": 4157,
+          "end": 4368,
+          "body": "private theorem code_bound (Q : Nat → List Nat)\n    (h : N228Construction.First228 Q) (j : Nat) : code Q j<76^228 := by\n  apply encode_bound\n  intro t ht\n  exact pack_bound _ (first228_profile_bounds Q h t j ht)",
+          "pin": {
+            "bytes": 213,
+            "sha256": "02662d25865d16214a7f0d726d8bd8e2136b561d33312f8d2cc8db904f03ae23",
+            "git_blob": "144cdd16f889197e3af1aa851adeaad431afa9cd"
+          },
+          "type": "private theorem code_bound (Q : Nat → List Nat)\n    (h : N228Construction.First228 Q) (j : Nat) : code Q j<76^228",
+          "type_pin": {
+            "bytes": 115,
+            "sha256": "9cda0d1f55b30c286942a61a1297470fca2bf9632ade9784001e03caf1edf1a7",
+            "git_blob": "de95a1de3e0e49d2758bf7ca69a56bdc8273f077"
+          }
+        },
+        {
+          "name": "code_equal_profiles",
+          "kind": "theorem",
+          "private": true,
+          "start": 4370,
+          "end": 4931,
+          "body": "private theorem code_equal_profiles (Q : Nat → List Nat)\n    (h : N228Construction.First228 Q) (p q : Nat)\n    (he : code Q p=code Q q) :\n    ∀ t, t<228 → profile Q t p=profile Q t q := by\n  have hh := encode_injective 228\n    (fun t => pack (profile Q t p)) (fun t => pack (profile Q t q))\n    (fun t ht => pack_bound _ (first228_profile_bounds Q h t p ht))\n    (fun t ht => pack_bound _ (first228_profile_bounds Q h t q ht)) he\n  intro t ht\n  exact pack_injective _ _\n    (first228_profile_bounds Q h t p ht)\n    (first228_profile_bounds Q h t q ht) (hh t ht)",
+          "pin": {
+            "bytes": 567,
+            "sha256": "11767038dd24310c11d921cffb976e5f64b9c22495aa56fae8fdc6b7d73efc11",
+            "git_blob": "fe54d9d45a88d5f9291bf16e8bc0cf74b6cce87a"
+          },
+          "type": "private theorem code_equal_profiles (Q : Nat → List Nat)\n    (h : N228Construction.First228 Q) (p q : Nat)\n    (he : code Q p=code Q q) :\n    ∀ t, t<228 → profile Q t p=profile Q t q",
+          "type_pin": {
+            "bytes": 188,
+            "sha256": "ca16901c3b8c3254294e117ce674bda6079b26be31531ea53b18e544ecc74c21",
+            "git_blob": "b190886437c7370ccbbe6a6f28c83197a3c5affe"
+          }
+        },
+        {
+          "name": "first228_pump",
+          "kind": "theorem",
+          "private": false,
+          "start": 5077,
+          "end": 5533,
+          "body": "theorem first228_pump\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (hn : 76^228<(Q 0).length) :\n    ∃ R : Nat → List Nat, N228Construction.First228 R ∧\n      (R 0).length<(Q 0).length := by\n  obtain ⟨p,q,hpq,hq,he⟩ :=\n    collision_of_long (code Q) (Q 0).length (76^228)\n      (fun j _ => code_bound Q h j) hn\n  refine ⟨fun t => erase (p+1) (q-p) (Q t),?_⟩\n  exact first228_cut_profiles Q h p q hpq hq\n    (code_equal_profiles Q h p q he)",
+          "pin": {
+            "bytes": 472,
+            "sha256": "9378b35c5338a91590b93bc12b8ab7a0f2fcd3d216077e7ef86cb12bda779773",
+            "git_blob": "32b57b25b2cf0afd007c7e6e9da5631fee9f4457"
+          },
+          "type": "theorem first228_pump\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (hn : 76^228<(Q 0).length) :\n    ∃ R : Nat → List Nat, N228Construction.First228 R ∧\n      (R 0).length<(Q 0).length",
+          "type_pin": {
+            "bytes": 209,
+            "sha256": "acac50195aec45413ace78cd0e6bcd08da00086846615c3d8fe7952a382471c0",
+            "git_blob": "77aeec9b6b0e280380d8c427632e7c4a62ce9d52"
+          }
+        },
+        {
+          "name": "reduce_width",
+          "kind": "theorem",
+          "private": true,
+          "start": 5535,
+          "end": 6048,
+          "body": "private theorem reduce_width (n : Nat) :\n    ∀ Q : Nat → List Nat, N228Construction.First228 Q →\n      (Q 0).length=n →\n      ∃ R : Nat → List Nat, N228Construction.First228 R ∧\n        (R 0).length≤76^228 := by\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n      intro Q h hlen\n      by_cases hb : (Q 0).length≤76^228\n      · exact ⟨Q,h,hb⟩\n      · have hlarge : 76^228<(Q 0).length := by omega\n        obtain ⟨R,hR,hshort⟩ := first228_pump Q h hlarge\n        exact ih (R 0).length (by omega) R hR rfl",
+          "pin": {
+            "bytes": 541,
+            "sha256": "9fac275d89594a2d550549c28737fcfc533e031b097c231741c23c11c0fb2c08",
+            "git_blob": "268b5742ff7fa09751e5c70575af873f1929c862"
+          },
+          "type": "private theorem reduce_width (n : Nat) :\n    ∀ Q : Nat → List Nat, N228Construction.First228 Q →\n      (Q 0).length=n →\n      ∃ R : Nat → List Nat, N228Construction.First228 R ∧\n        (R 0).length≤76^228",
+          "type_pin": {
+            "bytes": 221,
+            "sha256": "2b15b880841685edd4b5b2889128e0fa19405e37181558fcd9396cf877621734",
+            "git_blob": "caefd503239705aad78d18f002e158cd0d92bb30"
+          }
+        },
+        {
+          "name": "first228_bounded_witness",
+          "kind": "theorem",
+          "private": false,
+          "start": 6274,
+          "end": 6488,
+          "body": "theorem first228_bounded_witness\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    ∃ R : Nat → List Nat, N228Construction.First228 R ∧\n      (R 0).length≤76^228 :=\n  reduce_width (Q 0).length Q h rfl",
+          "pin": {
+            "bytes": 224,
+            "sha256": "5386792febde135982903d2e792ab59c156c5b58c72bb0e8253fe22d14d307e3",
+            "git_blob": "b4b6bceabf6260b7b7d8764143814aaf93f280d2"
+          },
+          "type": "theorem first228_bounded_witness\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    ∃ R : Nat → List Nat, N228Construction.First228 R ∧\n      (R 0).length≤76^228",
+          "type_pin": {
+            "bytes": 185,
+            "sha256": "4e9015e7c8ad028db8fd4ebdf3dc26bb77d2c61625b743cd899585e036f40213",
+            "git_blob": "45f31cde0ec0e6b6c49fc785d0c390b8ece3a9a4"
+          }
+        },
+        {
+          "name": "exists_first228_iff_bounded",
+          "kind": "theorem",
+          "private": false,
+          "start": 6490,
+          "end": 6782,
+          "body": "theorem exists_first228_iff_bounded :\n    (∃ Q : Nat → List Nat, N228Construction.First228 Q) ↔\n      ∃ Q : Nat → List Nat, N228Construction.First228 Q ∧\n        (Q 0).length≤76^228 := by\n  constructor\n  · rintro ⟨Q,h⟩\n    exact first228_bounded_witness Q h\n  · rintro ⟨Q,h,_⟩\n    exact ⟨Q,h⟩",
+          "pin": {
+            "bytes": 320,
+            "sha256": "542fcc2da576cd8fbaffa55e2773896b533faf22f68be03b7c3463f7d1654faf",
+            "git_blob": "d9076bbafe43121eb1fdbe1f4676b8a47ed8de5e"
+          },
+          "type": "theorem exists_first228_iff_bounded :\n    (∃ Q : Nat → List Nat, N228Construction.First228 Q) ↔\n      ∃ Q : Nat → List Nat, N228Construction.First228 Q ∧\n        (Q 0).length≤76^228",
+          "type_pin": {
+            "bytes": 195,
+            "sha256": "f2de83df13b11518cb8de4d8b5fb2c60f1c933199936bdc4cd4e2c688108b045",
+            "git_blob": "53b64b37d4a2fd15bd9d81fbe0e132abe4937e96"
+          }
+        }
+      ],
+      "audits": [
+        "N228CycleLift.ColumnBound.first228_pump",
+        "N228CycleLift.ColumnBound.first228_bounded_witness",
+        "N228CycleLift.ColumnBound.exists_first228_iff_bounded"
+      ],
+      "markers": [
+        "D64B_FIRST228_COLUMN_BOUND01_COMPLETE"
+      ],
+      "kernel_accepted": false
+    }
+  },
+  "explicit_declaration_count": 43,
+  "audit_count": 6,
+  "completion_marker_count": 2,
+  "original_Q_conditional_endpoints": {
+    "ColumnCut": [
+      "first228_profile_bounds",
+      "first228_cut_profiles"
+    ],
+    "ColumnBound": [
+      "first228_pump",
+      "first228_bounded_witness",
+      "exists_first228_iff_bounded"
+    ]
+  },
+  "original_Q_witness_count": 0,
+  "unrestricted_First228_claim": false,
+  "P196_claim": false,
+  "accepted_closure": [
+    {
+      "module": "P196.N152CarrySeparation.CarrySeparation",
+      "source": {
+        "git_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5",
+        "sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876",
+        "bytes": 13552
+      },
+      "object": {
+        "bytes": 528496,
+        "sha256": "93f6897eed222392bd4f9b824ba452d835fd6fff8b21187c2407a3e7f766ab8c",
+        "git_blob": "200070586ce07f0a51c30dcb2d3170c0d6ce829f"
+      },
+      "imports": [
+        "Std"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.TraceExit",
+      "source": {
+        "git_blob": "59bff92fbd41545875811495f210beed7c947815",
+        "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2",
+        "bytes": 568
+      },
+      "object": {
+        "bytes": 56504,
+        "sha256": "a51aaaff19533a32368450de6f3bd8c824ef6a038abed5c6dcbd8dad2ea48749",
+        "git_blob": "0be06b7b8876f96cdffcc290a2d953b06f5cf972"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.CarrySeparation"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.NeutralRunInverse",
+      "source": {
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+        "bytes": 17784
+      },
+      "object": {
+        "bytes": 943512,
+        "sha256": "2bbbc9fa30fbfc78b2aa08f50b8c638066d806619754ed18e5a5ef5f3bf255ce",
+        "git_blob": "6a719ad558fe8cb27466ac0f6f663b9892054ebb"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.TraceExit"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.NeutralEvenBarrier",
+      "source": {
+        "git_blob": "f854b95af0e0a604f8eafd8a89afc89d9cf1bd11",
+        "sha256": "94081d4eaec3521de939657e30699a347543e46d937e54b2620a0053ce89e888",
+        "bytes": 8415
+      },
+      "object": {
+        "bytes": 457696,
+        "sha256": "228c144dd9967f52e9550aee1d424597af6de84ad20078a5b112a7ad19e93bf3",
+        "git_blob": "251a6a92a321f596a2144e61477d83684c953af0"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.NeutralRunInverse"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.TerminalPrefixProduct",
+      "source": {
+        "git_blob": "689366c453c47d9f4c63870b240bd5bbac33474c",
+        "sha256": "13218b1bccda22fea82d00620b678ab626959dac9993721be4ac5daee81d121e",
+        "bytes": 9753
+      },
+      "object": {
+        "bytes": 645752,
+        "sha256": "09ec2695815ee9485d2551c7c52ff65ab0b61fbf3b5d383b2b45ff6888e60b77",
+        "git_blob": "e7d9c8e0b1f6b93b4515e8fd8613b9b0e7ebf01c"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.NeutralEvenBarrier"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.TerminalPrefixConstruct",
+      "source": {
+        "git_blob": "23fe5c98b0b0063ae8a4a4f3a067d1db3c481c0b",
+        "sha256": "047e85679834bd6a9d6e1a81249e9260e1fa3dce7396f8cc8b579ed79e638fdd",
+        "bytes": 12715
+      },
+      "object": {
+        "bytes": 659304,
+        "sha256": "a8d49f10276e3aa1e19ce9a7b9602e40b3df725442aeb49f2ef9e9c7f5f38999",
+        "git_blob": "4b5028d77ca99fb97fff8b3e95ff92bd8db09507"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.TerminalPrefixProduct"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.SevenFrameEntry",
+      "source": {
+        "git_blob": "aeb4f6745f41e5760ddd0e2f1879cf6722dc3973",
+        "sha256": "93c89932a7795f1e9f287a37621cbb15289de0e3ffc9d29e7729e9ec55852cd2",
+        "bytes": 717
+      },
+      "object": {
+        "bytes": 153296,
+        "sha256": "afa7ff321d78ea24ae701aeb9662cad1ea8fcf4e12414806478921a650b4eecf",
+        "git_blob": "b8b82ec7ac49083dd98dcbe8c842e7f657b198ad"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.TerminalPrefixConstruct"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.SevenFrameConstruct",
+      "source": {
+        "git_blob": "5010907545533134a90926a5528c8cd4f9178fbe",
+        "sha256": "939987a13d37a58d29a3d5b4c017453e98278c15301b01abcc11de2ea5ca888b",
+        "bytes": 6572
+      },
+      "object": {
+        "bytes": 385520,
+        "sha256": "84a99319659a0beadcfb3bd9ff69a7f70d71cea27c48d83aedbbf868bc920a43",
+        "git_blob": "8bba55ad810f7fa12aaabd7cc6a9b285bddec2ba"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.SevenFrameEntry"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.SevenFrameLiteralBridge",
+      "source": {
+        "git_blob": "bd32404beed25976500a4b4fcd7bed7db8927071",
+        "sha256": "29cf012f33293eeb02c8d2daab434c06f0626d4899158d44b391636c8efce869",
+        "bytes": 8184
+      },
+      "object": {
+        "bytes": 930016,
+        "sha256": "6562cfb02b799d2005ce10a2498f4e5748f28e96881a27d3d1a3f28e9caeca6e",
+        "git_blob": "d02f58f8b6b64a54a315fe42464a24d7ec51c403"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.SevenFrameConstruct"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.TwoColumnJoin",
+      "source": {
+        "git_blob": "853c757360dbdc920d71828b93e9736aba579563",
+        "sha256": "869f310566e9c1d916b552deb9fe86070e3f46d18231b716058e80fea8227a37",
+        "bytes": 8477
+      },
+      "object": {
+        "bytes": 433640,
+        "sha256": "f0d064c51f1a4436b24c835863f47720873b519fbc7d3d4f43c79060104d7992",
+        "git_blob": "7956b6d64a8210e1679f4b6cd4a992073cc73455"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.SevenFrameLiteralBridge"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.PhaseSevenCutJoin",
+      "source": {
+        "git_blob": "e28e6bd04fa8a85788d5bd473ffe6137e0ecb2c3",
+        "sha256": "e848af344842c8a504bf9bfbcd5a229a11d623d2613e770b32739991326ecbee",
+        "bytes": 6211
+      },
+      "object": {
+        "bytes": 406176,
+        "sha256": "858130d1ffffac1b903fa64caa89a0123266fae7e4ea35cfe1ffbb0756c62ad1",
+        "git_blob": "8de6a8a661044d654795c73539ce434b94008050"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.SevenFrameLiteralBridge"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.PhaseSevenRenewalHead",
+      "source": {
+        "git_blob": "9c9a47ad97a51f7e968ac29d6994deb9dbf42b66",
+        "sha256": "bf54cd6230dcdbe9f176e04230ad068cd8d1486560035ce1f956bb7c87aeb9cc",
+        "bytes": 6724
+      },
+      "object": {
+        "bytes": 1405936,
+        "sha256": "0e5d0540249166a79a54c8bd7c81aac2e1166fd87d5aceb549b48c2db1e3c8cb",
+        "git_blob": "ed97416d4ef1e59ed778a8403b6086de1acb5ebe"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.PhaseSevenCutJoin"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.PhaseSevenTwelve",
+      "source": {
+        "git_blob": "59de693eb02917bb46b9b2b1e4584bef30c0b8a2",
+        "sha256": "5ba669360b805be205db588c94b83db61a00f265c1c543ddbd25320b26bfe787",
+        "bytes": 12943
+      },
+      "object": {
+        "bytes": 977968,
+        "sha256": "a6076b1163260daf552251ca8a8402180a87f31615c3325d74f72e674dee972b",
+        "git_blob": "c58689b07d846389d6667d4b53bf1c7de054d872"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.PhaseSevenRenewalHead"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.WidthEighteenRepair",
+      "source": {
+        "git_blob": "9b6969799dc125d9baf17af7c8a90c621e79ffb7",
+        "sha256": "fbb1563317605d9315cdf95857e3185527fdba0169b7faf5855bc79f54417fc7",
+        "bytes": 8360
+      },
+      "object": {
+        "bytes": 574704,
+        "sha256": "6eb88af60cb70c41297c67402aa7a278ab96f460357139cdfc39f1a7d6d76663",
+        "git_blob": "8e8bc43849d5cf4e30440cd55f7f38866bc119ee"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.TwoColumnJoin",
+        "P196.N152CarrySeparation.PhaseSevenTwelve"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N152CarrySeparation.RenewalPrefixBarrier",
+      "source": {
+        "git_blob": "fcd3f312241693da16bf4105dc51d588b16e35e2",
+        "sha256": "30d155a1c090b854de3da1407878a23ad64e5252abcf6d00e508cc7bb0e75ccc",
+        "bytes": 10318
+      },
+      "object": {
+        "bytes": 519424,
+        "sha256": "ef56f3c98e0c2588792a06f5b5be8807220ed29cb1bcf72ee9135d0d99fc8795",
+        "git_blob": "276e87a1495f4fb4e2a2f4d772ae49ff91ecc8a7"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.WidthEighteenRepair"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+      "source": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a",
+        "bytes": 10974
+      },
+      "object": {
+        "bytes": 612616,
+        "sha256": "31ca9c406dc79678cb41049814a7c03aedbeaee6e3e77f7db1c1d00ebdfd36ff",
+        "git_blob": "e97b50216c95b8481c4b87661a5ea835f2865531"
+      },
+      "imports": [
+        "Std"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Template",
+      "source": {
+        "git_blob": "695c687d8ce46ef30845a4cc73ace37943a3c470",
+        "sha256": "806638be0de005bd350ba61fafef03e12a8718721762c2f55feeed2ffccc7e01",
+        "bytes": 15956
+      },
+      "object": {
+        "bytes": 776104,
+        "sha256": "1cb3b1dd5fbab6c19b125629ec0a08465c495a63275b5a8ad92eaab6ffc87daf",
+        "git_blob": "6dda2c1035ffc61c72a9c3b940f717d60fe2f424"
+      },
+      "imports": [
+        "P196.Drafts.Agent120NeutralBandCalibration.A120Base"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.LatticeBand.Band",
+      "source": {
+        "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+        "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730",
+        "bytes": 4317
+      },
+      "object": {
+        "bytes": 341552,
+        "sha256": "f8c55d523263d41838066d11768bf50ddbdd43b1b593ea0bd4bfb3d1626151ef",
+        "git_blob": "65653cfeebeb4b330ae46541cdeba66a9f4c020f"
+      },
+      "imports": [
+        "P196.Drafts.Agent120NeutralBandCalibration.A120Template"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.LatticeBand.Digits",
+      "source": {
+        "git_blob": "4f016196da18ecee145b61b86bb2a6f0c980026a",
+        "sha256": "58ba266c07832249cad7b2c06862b6beb2d556cbecb03aa7d4748a3849d3071a",
+        "bytes": 7301
+      },
+      "object": {
+        "bytes": 384704,
+        "sha256": "4dcec2603fc3f11357487ffb7ac3d742521e5fa2dbe312103e07a1f91ace3696",
+        "git_blob": "d9f9354d0745d777d2f8cc916ca1e6a8f2e8b6b5"
+      },
+      "imports": [
+        "P196.LatticeBand.Band"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.MovingWall.Norm",
+      "source": {
+        "git_blob": "203c63f589de6ea67c56d32361c3022cf8e2a3cb",
+        "sha256": "68071da55e0fff1b5fa0faaee25a66f40afac3415daa3c9d227f5d01a37bf9b9",
+        "bytes": 11749
+      },
+      "object": {
+        "bytes": 573600,
+        "sha256": "1e379f412f3e50574c8728e30c56cb3d362f4c906a10ba4327c481abf670c5df",
+        "git_blob": "47e3544c82f7aad815f815a46a23806d191bc83d"
+      },
+      "imports": [
+        "P196.LatticeBand.Band",
+        "P196.LatticeBand.Digits"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.MovingWall.Step",
+      "source": {
+        "git_blob": "570adbd8fc9d6188969e05e2712585b56034bcdc",
+        "sha256": "5042776188debee5d73d15b29ca1b4b8b69f8bdf6ed59cc792502f0e5ac75097",
+        "bytes": 13930
+      },
+      "object": {
+        "bytes": 704840,
+        "sha256": "8ccddda84569552c778ba34aa0b568d20fdf4453a1f2d0cd72b6a58c6307235e",
+        "git_blob": "4342246d42e8b0ae856823cb161765cf5429db88"
+      },
+      "imports": [
+        "P196.MovingWall.Norm"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+      "source": {
+        "git_blob": "0ef1c369ffbfa71ab2f225c0a4f6d7d8f005dc6d",
+        "sha256": "a5fbde7ebe77f5afbc3e22225021d204f9c90e56040c6aed560af3f2885065f4",
+        "bytes": 8226
+      },
+      "object": {
+        "bytes": 750112,
+        "sha256": "c40b70a235a0c35e046f93ee957c6f49c0e4874da590447e2de677d7056f962b",
+        "git_blob": "a6c7723f562f5412b0ebc71db10888ba9b75e0a2"
+      },
+      "imports": [
+        "P196.Drafts.Agent120NeutralBandCalibration.A120Template"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.MovingWall.Cert",
+      "source": {
+        "git_blob": "55f39f3f21e113d6e0b14f21af7fe6066b3f759f",
+        "sha256": "a4f55c0a3f3a78680ab07b9d81d3fa3bf17372bbb4731fda328011a686f94d01",
+        "bytes": 10981
+      },
+      "object": {
+        "bytes": 1510552,
+        "sha256": "05354f32fe6ab8e6cbb9ca5efb7b0262db7f9fedf38de533573f9b39dc012823",
+        "git_blob": "de4018bdb1a3171d94e94f0e6d132b2925c91b8c"
+      },
+      "imports": [
+        "P196.MovingWall.Step",
+        "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.LatticeBand.Pairs",
+      "source": {
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927",
+        "bytes": 11741
+      },
+      "object": {
+        "bytes": 1321480,
+        "sha256": "3bfcb1ae298c3c03a3ed099c5ecc1bbb7ad311d1f8a55e8507a0d6d4a6b2c1ff",
+        "git_blob": "bfe0c89a6b9d9efa39f717b87df554a00b5ff70d"
+      },
+      "imports": [
+        "P196.LatticeBand.Digits"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.LatticeBand.Step",
+      "source": {
+        "git_blob": "141347c701a4aed28c3e53c0ff4abcb595cd602f",
+        "sha256": "ad8a6a2c578fd6bcd2b78ad302da7fbd1163d4d0c9c0483d8317587293657d22",
+        "bytes": 6752
+      },
+      "object": {
+        "bytes": 612056,
+        "sha256": "2b46f1d17bd054ff6352f6ee4f0b40f730bdc904085bd0c777f1a3b772102f02",
+        "git_blob": "003e7ba0487779556d6a13ec4ff018c4cc8504ce"
+      },
+      "imports": [
+        "P196.LatticeBand.Pairs"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.LatticeBand.Cert",
+      "source": {
+        "git_blob": "86f4860e33a0f431aaf868ecb09f201fb67798c3",
+        "sha256": "8a863284ce9ea489996a9d0d8e11016d3c451d18e2345e9c7105baff2c827278",
+        "bytes": 8205
+      },
+      "object": {
+        "bytes": 678608,
+        "sha256": "6f5fdca468af8382f9afd9015bcb6cf62acaa181fd99354afe7bb28db0cc3b85",
+        "git_blob": "c8596fa808ae11b126dd6219f31436314162380a"
+      },
+      "imports": [
+        "P196.LatticeBand.Step",
+        "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.Agent2SaturatedProfile.ExteriorCharge",
+      "source": {
+        "git_blob": "3020c27a4f65aa5c59a76d2facecc6739fc25d00",
+        "sha256": "32e9c2bdf3f632b42ebce9a4fcda09856e4d3389e352a54a2e00904895be93b2",
+        "bytes": 15966
+      },
+      "object": {
+        "bytes": 1995600,
+        "sha256": "1eb81542f13579e8c28224e87a88f6603dfadf51da14dcf09e914f5e49e2f1d7",
+        "git_blob": "2cb84fad6acab9b000d543007703eb860dc162d0"
+      },
+      "imports": [
+        "Std"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge",
+      "source": {
+        "git_blob": "533ebd2642f66fe309bb3aac2f88fcc911c3e1af",
+        "sha256": "ada961df1c000ba587a1c9c003a3ed4f27d0197a25f428c4f9e599b94a830243",
+        "bytes": 8516
+      },
+      "object": {
+        "bytes": 1004024,
+        "sha256": "2d215dd9a8dcd1ebfe8c629ad846aa03fa14028c6191f83e5a8b0fd8f1d653d1",
+        "git_blob": "c3c780b9da7dc1052539520c448ce920fe685a59"
+      },
+      "imports": [
+        "P196.Agent2SaturatedProfile.ExteriorCharge"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.RootedAllPhaseMod11.Core",
+      "source": {
+        "git_blob": "84ed64392743ff81a9cc12aa923e5239e4880ba8",
+        "sha256": "3e6db038f01b10d914e5dbb769bbcf7d0613652a396e548b3ffc3e5a4e0157b1",
+        "bytes": 6405
+      },
+      "object": {
+        "bytes": 720800,
+        "sha256": "207cfe3497c933b5298a8f22cce5e0c4f7fb7b430fe0417a8a659a9731abc89f",
+        "git_blob": "7e4d04334bed483a1c4e35423ecb3da71c73149a"
+      },
+      "imports": [
+        "P196.LatticeBand.Cert",
+        "P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.PaperMod11.Words",
+      "source": {
+        "git_blob": "d21875f3cad1c897f262e902263ebbdf5d98d155",
+        "sha256": "d49877722214f1db48f3edb88bf83dccd20ae51dd17a3b9ee04c3f2c7c3a3d95",
+        "bytes": 5570
+      },
+      "object": {
+        "bytes": 823528,
+        "sha256": "6640193519110d0de9caf249194002a8eff0abe1c768eddaa6635315c9633b51",
+        "git_blob": "c34037fb83f08e0db0f4b904f82e445a83af5d94"
+      },
+      "imports": [
+        "P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge",
+        "P196.LatticeBand.Band"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76AssemblyMod11.Core",
+      "source": {
+        "git_blob": "fb33fad351d25aa15bf413dbbaec50d6e741f4f8",
+        "sha256": "ff42fdd059ddd67bef8928cf88de01d75ee54b3db4c609803ac5a1a14f10b80a",
+        "bytes": 3579
+      },
+      "object": {
+        "bytes": 410200,
+        "sha256": "83ba86fd284bff8f761a54cb1710d7dfc5a380087dda2848f79db94becf67677",
+        "git_blob": "b0dc31898b256f4f4dfeaae86e59bedcffcf4169"
+      },
+      "imports": [
+        "P196.MovingWall.Cert",
+        "P196.RootedAllPhaseMod11.Core",
+        "P196.PaperMod11.Words"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76AssemblyMod11.Data",
+      "source": {
+        "git_blob": "c887783d9b123447551d98269b24513e74f18bb8",
+        "sha256": "29400393b6a90517f252774ceb299fe3d5ef3fbfff2627df86bcd4585761de09",
+        "bytes": 10221
+      },
+      "object": {
+        "bytes": 1112152,
+        "sha256": "c4165e1254f22587d5b64e9206817fcba633a609ae102e687b13659447c42943",
+        "git_blob": "012eff2d5397218ba24f8ab5851a115e3555e1e0"
+      },
+      "imports": [
+        "P196.N76AssemblyMod11.Core"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.PhaseFacts",
+      "source": {
+        "git_blob": "c3e75ff95b92d96228c0130f25ba7b445e08f85f",
+        "sha256": "a72ca7d2f8182068b07df8b0f89f6542376a54581fc7f876551bbe87065d60c3",
+        "bytes": 5298
+      },
+      "object": {
+        "bytes": 605184,
+        "sha256": "0e55ce7687057f7ee9c198f9792311f45ed998a97a7bb8806166485ab9e0208f",
+        "git_blob": "229615c4d4ab249be246d9dcfb36be794fa02de4"
+      },
+      "imports": [
+        "P196.N76AssemblyMod11.Data"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderData",
+      "source": {
+        "git_blob": "96a0402fe7e426f70626fffbf77b185f1338e91b",
+        "sha256": "c8ddb148801db3d9b7c55e1441030169a6cc3e271b5d59e25d7cdb84da7a38ae",
+        "bytes": 2848
+      },
+      "object": {
+        "bytes": 112648,
+        "sha256": "e33423ef19179be7bd3a701f3b3cfcfa58fad9ef0f95bf02364cdb11294bebb8",
+        "git_blob": "9b978177e192adb43c559d277bcbee7a016f6cbd"
+      },
+      "imports": [
+        "P196.N76CycleLift.PhaseFacts"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.P8UniversalPump.Data",
+      "source": {
+        "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+        "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63",
+        "bytes": 4679
+      },
+      "object": {
+        "bytes": 100352,
+        "sha256": "f461df0d4feaf453b13d729695ea55a26097090ebc2b9a4d43c78a6f3bff1163",
+        "git_blob": "fe2ae95e3aa76bb68f11a249ca0b803e1f59c1d5"
+      },
+      "imports": [
+        "P196.N76AssemblyMod11.Data",
+        "P196.LatticeBand.Digits"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.V3JunctionClosure.Phases",
+      "source": {
+        "git_blob": "9eea47d97ac2643714c312c516d20cf45a4c758f",
+        "sha256": "6806e6bce86c33b622650743a4b6dbeb79a2a0c8f103a3402df2b5a88e834228",
+        "bytes": 2120
+      },
+      "object": {
+        "bytes": 319104,
+        "sha256": "fa88d3eb1b229a2521087ae33ad5329ed8eaaec4f2dc99cffa47d95644906a2b",
+        "git_blob": "c392ac109eb2dff0283fcaafc19dcc4a79fd918f"
+      },
+      "imports": [
+        "P196.P8UniversalPump.Data",
+        "P196.MovingWall.Cert"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.V3JunctionClosure.Step",
+      "source": {
+        "git_blob": "b6d4d3a95f044099c7f837acaacd961f0dba895e",
+        "sha256": "08559821f9f017eb2c97368936ceb1227ae274a74933799b71da2aa4efa8db54",
+        "bytes": 6105
+      },
+      "object": {
+        "bytes": 324856,
+        "sha256": "dc29796322b4988c3f00ed4a481d29e2bbc24de5c0775e86fbeec41a85b1364c",
+        "git_blob": "a1b9bd6e2e9003041a2c42a45fbd0ffb3835ae15"
+      },
+      "imports": [
+        "P196.V3JunctionClosure.Phases"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.Normalization",
+      "source": {
+        "git_blob": "f72ded9dda2d62f8bb04aa7185fa4621ef40b358",
+        "sha256": "80281e5581c440760145975aa0f674128cb565bc7534e4acc108953ce45110b7",
+        "bytes": 5087
+      },
+      "object": {
+        "bytes": 122144,
+        "sha256": "172cfb20862474b5d72d1b3feded97ccf23dd1aa9f062c975da768c63df75e7a",
+        "git_blob": "401031173ae21b6d02fe5898227ab91356e601bf"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderData",
+        "P196.V3JunctionClosure.Step"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.Junction",
+      "source": {
+        "git_blob": "5fd97b692d571b4dade36fb5844f01e36a959e8d",
+        "sha256": "9ed766a2e396e4601296fff95ce314d56057f566bd938bbd3da07773ed517777",
+        "bytes": 1887
+      },
+      "object": {
+        "bytes": 129352,
+        "sha256": "f2b0b99bc8f04a7d55ed37744533dec3f03df98758eec4ca049fd7197b744d32",
+        "git_blob": "93c4838fabff161f3ee075ea0828e47214fc9b76"
+      },
+      "imports": [
+        "P196.N76CycleLift.Normalization"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.Window",
+      "source": {
+        "git_blob": "b12f18bed25ab5b5e66c4e5c07c2f093f6244286",
+        "sha256": "82bde6f0f2fd5b0d4a75dd282378669a49d6b7f0639e46804c4caab4c22286fa",
+        "bytes": 7422
+      },
+      "object": {
+        "bytes": 454464,
+        "sha256": "4815d79fd42ca9830552dee7d3224aafdf89543963fa34eab1bf76a2bbbfa3da",
+        "git_blob": "926863632178f857b168189e94388a31037cd63d"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderData"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderChecks",
+      "source": {
+        "git_blob": "d3da97dd7f193c1467103c0b0e74dbb94873ff37",
+        "sha256": "bb404876a75403421882384c9d7a79da6bc882e3a166bed9d72b3b431fd3aa89",
+        "bytes": 1242
+      },
+      "object": {
+        "bytes": 104256,
+        "sha256": "c366867e532ae8601b685f5ea5c8c17d25b39289d8042a96c3367dd89914fa0b",
+        "git_blob": "af9b55dbd9e788204393a5c378fedf1f24de8354"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderData"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock00",
+      "source": {
+        "git_blob": "fd3cc0a9e85ce60578273a2aadf3a0962019cce5",
+        "sha256": "da4dd99d274274c57139eccf629e8866d06e229e0ccf17a97e86a0e7070dbb84",
+        "bytes": 595
+      },
+      "object": {
+        "bytes": 26304,
+        "sha256": "36d9be30ee0c47e4182e3dc9fce5d01268664f75f2ae1c18d1d40f53f700b23e",
+        "git_blob": "2b6a5d74ef1b708ee756d7f1257469e5a2beb1a8"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock01",
+      "source": {
+        "git_blob": "c7efcf1b5af06ad197cee92372ee205fbb49c807",
+        "sha256": "33b74bb7a86627f4e54896bfa8e2e4727c185178aa6fc19360bf4cabcfc9a6bd",
+        "bytes": 600
+      },
+      "object": {
+        "bytes": 26200,
+        "sha256": "2c3a4099a8771c819ce32f00db8af49b7cd892fe5585e1d02dae0b53e8b435ee",
+        "git_blob": "544acc839c9b69878151211f42169a6e30372c3a"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock02",
+      "source": {
+        "git_blob": "761b0ef105bae43407f756bae44576a7a3dee2ac",
+        "sha256": "009dc799e089da5e900c3fded7c82013fa506c0052a5d52408b9995c2d3ae89f",
+        "bytes": 600
+      },
+      "object": {
+        "bytes": 26472,
+        "sha256": "40a4bab8cadf2ee1eb5a5bdcfb4fd5a9ba5f62fde1f98a6f721d051f48b3ba10",
+        "git_blob": "1de1515e5f7457ce2fb586a2b7701c849e44341b"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock03",
+      "source": {
+        "git_blob": "3c11ea8225a0cdf1eb5f68b3adac2f0c03148241",
+        "sha256": "8c6135836774a984e21819a28433858c81fa86548875bcc76ea44fc6b65d350f",
+        "bytes": 600
+      },
+      "object": {
+        "bytes": 26472,
+        "sha256": "65fdf57eec8cd7f727bc4f85765d9071850061599d1181e9e6502cf1740ce357",
+        "git_blob": "5b91d064f9b2aef95df0749b122107a02c3db14c"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock04",
+      "source": {
+        "git_blob": "a9112ac7855c9fc8bd1c2b89d6388b730aeea1e7",
+        "sha256": "eccb6099d1bcc0838b37053d769f288f6f093e9ba28f4484f060304a5aa8b6e2",
+        "bytes": 601
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "64aa22e54c942d0162de4d65b0d21b94831eb10389dbfaed44d33982d01100df",
+        "git_blob": "77ba710b8e8620ccac23193958043c74b03b9c06"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock05",
+      "source": {
+        "git_blob": "f040870c2d0493ba4ab519903ccc527f2d0b6539",
+        "sha256": "a564156aeb7361eecbb40bfb16e6c20bd258a91894b41324ba2299ee0cf06ae8",
+        "bytes": 607
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "a546baabc8c66eaadb0f3924fbae209bda4015679ff0e1b639b59d11d4f98842",
+        "git_blob": "6bc44c2328d9a42cd6602467c7ed965232fee6e7"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock06",
+      "source": {
+        "git_blob": "85cbac0abf71a27451e995630b4ccb171ba40359",
+        "sha256": "2edb4ee39ead5f71e83c942ef964eef5f58f5e9f41296e4c74a2fa088f22d0d1",
+        "bytes": 607
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "b04d2aa920bf38a289b30be5e1f5575b60f47eaaceea40aa3a10f7bf8abcb553",
+        "git_blob": "f304e619c81ac5dd106918720a973e1a58b74a3b"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock07",
+      "source": {
+        "git_blob": "ccb872c9663973463eeefa96b5bf38615ed2ceab",
+        "sha256": "59451a1dd1abaf911ece500d5e88d296674a21ddaf2d8eb98a0029bce62e8cb1",
+        "bytes": 607
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "f12c598b51b99c632fe101e8e6035edcfbba35a918cc9e29d7a392d5375ce96d",
+        "git_blob": "cd14e37430b7e3c3c884acc0eccd63540bbc1e26"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock08",
+      "source": {
+        "git_blob": "28cbc5f8d0ae3f55fb65eaaf5d08a545a9c43769",
+        "sha256": "f4500102549f8f142c672546f31e6f2f20d9219bc251101b8837769534af8087",
+        "bytes": 607
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "2a7c75223d375db3d0493f19bc039e79f2204ba532388f22510a55237b05eb6e",
+        "git_blob": "99cfc31d83dd7272d17433e554ef0bfc073078fb"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock09",
+      "source": {
+        "git_blob": "d514aa7e7bc2cf84533bca01a849896abc108595",
+        "sha256": "4f9453f0b9341af29e1ba4b934226e4e1c2206a60de28aeddc17289c9a28eb44",
+        "bytes": 607
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "6107fa3b0936a98a8616870f3e9fdf3f478d3f6ffc73b4122a394f8d03fc1fce",
+        "git_blob": "61618807d361dd5fbbf3aa46465a3219aed7ea55"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock10",
+      "source": {
+        "git_blob": "3dbf094e79f94a6bd25b6614a4e52de6c59c7693",
+        "sha256": "f2dda2175a0a992b648da1560304021767ee9e684098059690dad7d83bdba00f",
+        "bytes": 608
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "2b128d16140ebe3e5b2b55c3d260ff9f70a9f9c15c5c83295b58c37ef188dc93",
+        "git_blob": "2e342d96e7eb5a346fbd58dfcbf9ad2f265de79f"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock11",
+      "source": {
+        "git_blob": "fadd7a8353f80d8db863cea172e24e45a698a944",
+        "sha256": "93f39449c48489ac2885e5274d55d781a7f85e693e60bac76bea382c8a640ac9",
+        "bytes": 608
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "2ceb92aadebe6c0d87dcac00c4aff019581997db9a29d13fe86ebd0a6b6d227d",
+        "git_blob": "56d08ef32cdfdc95bdb94c856902b773a6478e12"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock12",
+      "source": {
+        "git_blob": "28031dcd1b29d5091d9f7571ed9afac2707d0f7b",
+        "sha256": "2e193e0213ee20084c07445277070241a9de717eadbc18a57f89447b37060780",
+        "bytes": 608
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "bc7bdce40a7f417dd275f301cededc9ab60b4c77ceed2ca5cbe971f837f53979",
+        "git_blob": "1cedd5fd6652716929d5e8d32ddb84960043a4bb"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock13",
+      "source": {
+        "git_blob": "7d07d60e4110921d71490d34de171dd8d7d0d3c5",
+        "sha256": "111d5cdccb4a791b8bb70b9a8ded4d6a299106e7541b0f2be5135f0f8b8a4c33",
+        "bytes": 608
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "f921e6f897e5a636001ba448e563f68066f13e4c794f090e9fb28e7a3a39d584",
+        "git_blob": "f17edbbe481748d17ebfd7f2a4e75079ab04e245"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock14",
+      "source": {
+        "git_blob": "a492ffb628d6ce72488c70faadb3954c142203ca",
+        "sha256": "a8cbf3a8c18eb134885a1c3b8f9067b2380be7f974d837c03cd69f3860a6a2f1",
+        "bytes": 608
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "53c18bb2fd6c879348b9f3748d6d5fa40af27eedd5420cb1bf073f5adc108733",
+        "git_blob": "6c80cb71eb556aae5141c85e5f072f51c5964443"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock15",
+      "source": {
+        "git_blob": "afab421f449eb7912bd46c4a0478f85c6a5a918f",
+        "sha256": "50a1f392261cb7aa1d65302507d49acc6b6796f3e5167f14320d90c1c30df5a3",
+        "bytes": 608
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "347fdd27647a960c416928ba362bfeedcb76ab044b5d52051e8859ef1b879cce",
+        "git_blob": "06b87a1e0a49f9e57b72e5be42b196609a5320b8"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock16",
+      "source": {
+        "git_blob": "9a2eec0fd0a10a043b990a9ddc479bc07dcabaf9",
+        "sha256": "5cd5de73aab751cd99b1b76bc2d732d9e226b0be8a49328d4766a5a7edd4b2a5",
+        "bytes": 608
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "564dab6ac75cff720b2be4d530dc8d3cb58a59e8b3222ed6799aa7c9ffd21cb6",
+        "git_blob": "21e2dd6606c290aa1026926bc7826571739a65b7"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock17",
+      "source": {
+        "git_blob": "b918c40be6e8bed51f2fad75e26c9bfe0fb34d47",
+        "sha256": "0b59351c724af5f6dbd31d754db5612738eb8e1d45c464b71fd53e7d7b8a90e9",
+        "bytes": 608
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "c6f1f3fff0ded4aad8fb98275765e156ed833002871dff6ca0272f029a9a09f0",
+        "git_blob": "ce18fff738f8236bcff21e9f420a9f1141966b16"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderBlock18",
+      "source": {
+        "git_blob": "92809ae8af729ea53a598ff62436bbdd3b57893d",
+        "sha256": "07ac9624b68bb9ae7b4c080c14bbe5783c959a48b5d069a7c19de3777535fdcc",
+        "bytes": 608
+      },
+      "object": {
+        "bytes": 26480,
+        "sha256": "4572c43ee8f6d80cb7190d928369dea89231a9910b06b939f22c5996b8193bad",
+        "git_blob": "791e9b6d6400d7810277c7c8fe452d0bdf37bd6d"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderChecks"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.BorderFacts",
+      "source": {
+        "git_blob": "3ed4cb41742b96e7bfdf5008d2b56077f7bd0aa5",
+        "sha256": "b7f0c9380d76af96d287df6e5e76845e2a549ffa71abfa865f7b697fd45a9f4b",
+        "bytes": 13966
+      },
+      "object": {
+        "bytes": 1013248,
+        "sha256": "651739cacebaecdcd0b7b7088215084734127708f33f550417567e87dc385700",
+        "git_blob": "bb53c7b1255bf53d382c5808fa2212827059c6f8"
+      },
+      "imports": [
+        "P196.N76CycleLift.BorderBlock00",
+        "P196.N76CycleLift.BorderBlock01",
+        "P196.N76CycleLift.BorderBlock02",
+        "P196.N76CycleLift.BorderBlock03",
+        "P196.N76CycleLift.BorderBlock04",
+        "P196.N76CycleLift.BorderBlock05",
+        "P196.N76CycleLift.BorderBlock06",
+        "P196.N76CycleLift.BorderBlock07",
+        "P196.N76CycleLift.BorderBlock08",
+        "P196.N76CycleLift.BorderBlock09",
+        "P196.N76CycleLift.BorderBlock10",
+        "P196.N76CycleLift.BorderBlock11",
+        "P196.N76CycleLift.BorderBlock12",
+        "P196.N76CycleLift.BorderBlock13",
+        "P196.N76CycleLift.BorderBlock14",
+        "P196.N76CycleLift.BorderBlock15",
+        "P196.N76CycleLift.BorderBlock16",
+        "P196.N76CycleLift.BorderBlock17",
+        "P196.N76CycleLift.BorderBlock18"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.Acceptance",
+      "source": {
+        "git_blob": "36a5e360b49bad96d147e32a13686b19ee39bd7a",
+        "sha256": "86567ae37a577238079c0556f2ba9cc72eaac707a8badd4fb2d5fc04a711b07d",
+        "bytes": 3343
+      },
+      "object": {
+        "bytes": 186200,
+        "sha256": "c0104ca192c46bd8b1263dee48e25d11307159bef4e2c9a3195d27396dadb920",
+        "git_blob": "cd73f9d7d24e95b4960347e9d1b16ae354d7e44a"
+      },
+      "imports": [
+        "P196.N76CycleLift.Junction",
+        "P196.N76CycleLift.Window",
+        "P196.N76CycleLift.BorderFacts"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.VariableWindow",
+      "source": {
+        "git_blob": "08e9eabf450ee962ef5ae5858fc47ce8937a90d4",
+        "sha256": "0ee40f122b4773cf08bfc1b54a15c13b7122bf5ac741e8951fb49c1722821416",
+        "bytes": 4558
+      },
+      "object": {
+        "bytes": 397752,
+        "sha256": "ed744d45c2fc6a8dc27fe5fcedf768ade37f98477169f79f925ca9b2c536d02b",
+        "git_blob": "7ee13dfcae1313250b5115a798d6070f229c753d"
+      },
+      "imports": [
+        "P196.N76CycleLift.Window"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.VariableAcceptance",
+      "source": {
+        "git_blob": "ff1562b7ca1a7a5a3878e6eae810b3f904f4d980",
+        "sha256": "42d17a8d8d49b4f56a256b17734001e25720c013244209290d342b74e864cd3f",
+        "bytes": 2339
+      },
+      "object": {
+        "bytes": 170704,
+        "sha256": "124ad40d47dd7595cb41a5fd1a71f44c71f5e2a5d954f2a920e94fa7184a65b9",
+        "git_blob": "449b13e16f1aab65919dc8135ca59cccaf3fb9fa"
+      },
+      "imports": [
+        "P196.N76CycleLift.Acceptance",
+        "P196.N76CycleLift.VariableWindow"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.Assembly",
+      "source": {
+        "git_blob": "a70c1f2ce267f3d572565692c2748242b13ed24f",
+        "sha256": "b923ab149a9aa5444f6e38160eff75a0ab7d742e1f70908c43e57bc66130beb9",
+        "bytes": 7838
+      },
+      "object": {
+        "bytes": 319912,
+        "sha256": "d0454ede9f4e1a34745133e1181627440def50e0c3528564a5f8cba905eed938",
+        "git_blob": "ebb07c86dcd05ef5051257954582ae7513e989a7"
+      },
+      "imports": [
+        "P196.N76AssemblyMod11.Data"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.Lift",
+      "source": {
+        "git_blob": "c89819a9703f480689d52481908bc9245428c18e",
+        "sha256": "fc2b51c970ebead1be00cb0fae563c5f07f4de409c39aa223b8d9a4d5d82d18a",
+        "bytes": 2807
+      },
+      "object": {
+        "bytes": 121656,
+        "sha256": "facd1b488d2536d2e1c9ae310678909226221c3716b840dd8e3f27031421e06f",
+        "git_blob": "7244fbc4e6efd40ee4b8eb54a80dc914c71d7916"
+      },
+      "imports": [
+        "P196.N76CycleLift.Acceptance",
+        "P196.N76CycleLift.Assembly"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76CycleLift.VariableLift",
+      "source": {
+        "git_blob": "e3a422a3bce7de662c638f252d18205c3e0d1295",
+        "sha256": "c558ecd58ca837701248421739ea1e6831984ba7f9acb5ea2b0079608df56fee",
+        "bytes": 2146
+      },
+      "object": {
+        "bytes": 103944,
+        "sha256": "f28f9e484823fdfc6d92641334d923c81b88f74566ce369f1ac04a3f5cfab40f",
+        "git_blob": "634e7745e2e21002f94032234b017b6c6a575199"
+      },
+      "imports": [
+        "P196.N76CycleLift.VariableAcceptance",
+        "P196.N76CycleLift.Lift"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76DeterministicSuccessor.WidthControl",
+      "source": {
+        "git_blob": "f02fc52fd1c2042ab95ac114fd68b587d1178174",
+        "sha256": "f43271b3b584fc5788d0b0e180b2c23f82e2aae423a8087db4b19d12e7491155",
+        "bytes": 3303
+      },
+      "object": {
+        "bytes": 240104,
+        "sha256": "ae886020376a6c142de53d0ce3349d07a54f2b94af8b58d8af4d85db68d1c413",
+        "git_blob": "782ca0ff5016a16c763e7d66debcb7bda27f0380"
+      },
+      "imports": [
+        "P196.N76CycleLift.VariableLift"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76WidthFourExclusion.WidthFourFrames",
+      "source": {
+        "git_blob": "ebe1c8ce5f336ca3213448046e11580c84177e67",
+        "sha256": "7842663ed80001f9fa893720c91d851ad7e74b308aa07426fdc82b92bcdcb4bc",
+        "bytes": 30606
+      },
+      "object": {
+        "bytes": 890328,
+        "sha256": "dc51d81f55ec0711991c9a4f102a0cae421bee83b0514e0abe1e2be746e9972f",
+        "git_blob": "959c9ce85de222311f396a3381ca63905d1213ec"
+      },
+      "imports": [
+        "P196.N76DeterministicSuccessor.WidthControl"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76LiteralBridge.Adapter",
+      "source": {
+        "git_blob": "12d944b6ba5a79625465fc312a284b5141ae013e",
+        "sha256": "192947e588fb21dbc13dc498a20a91f69469eb35b18aaba8ea616effcce78acc",
+        "bytes": 10923
+      },
+      "object": {
+        "bytes": 242336,
+        "sha256": "493e61bd2bf3db4fad81a8c6f4e0a422d7a8484113f6ee209c94b7ada320e8e2",
+        "git_blob": "889620b043af818182561fb12a5bb9f1f6ea5748"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.SevenFrameLiteralBridge",
+        "P196.N152CarrySeparation.RenewalPrefixBarrier",
+        "P196.N76WidthFourExclusion.WidthFourFrames",
+        "P196.N76CycleLift.VariableAcceptance"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N228CycleLift.PhaseReduction",
+      "source": {
+        "git_blob": "f04fafc2da9ca194b68da0496b125eabba06627e",
+        "sha256": "617b03705e7070fb5ebfc02e710888367b56080de53be0f9e21d0e811bd793e7",
+        "bytes": 979
+      },
+      "object": {
+        "bytes": 143392,
+        "sha256": "a0357d6534386eacbc1c69b37908bb10e8f03e1bfebe92d3b7245aaf1bcd9083",
+        "git_blob": "30b341173251d9bc2549f3dd5e6780c7a0ca1664"
+      },
+      "imports": [
+        "P196.N76CycleLift.VariableAcceptance"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N228CycleLift.Target",
+      "source": {
+        "git_blob": "9c5414b2dcc136bc569278d265063c2b9526f5e2",
+        "sha256": "6eb18af0c984aecbb7fe40eb34d1814a7fbf0855bcbda82a7fd547df1b13b821",
+        "bytes": 2524
+      },
+      "object": {
+        "bytes": 221656,
+        "sha256": "20999304be0ac0e67e9525c7eb85cbd5ca8d5d23a05a7561fcc73fe0d5861e96",
+        "git_blob": "e4113c47500b4dababec53f3cad639ee2ea465d6"
+      },
+      "imports": [
+        "P196.N228CycleLift.PhaseReduction"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    },
+    {
+      "module": "P196.N76LiteralBridge.PeriodicAdapter",
+      "source": {
+        "git_blob": "79712eb6e376c4c231deaf61feffab94d7d01c2d",
+        "sha256": "67b24f62b7aebd944153a49960baf6a81efcaaf023a9b00965df770f02a21a8c",
+        "bytes": 1955
+      },
+      "object": {
+        "bytes": 56744,
+        "sha256": "8a1d44948d225a66da932c9c6b7e192d008fa4df9355f22e2758e286b6877902",
+        "git_blob": "c7aa16f08f7e3eaef8fcf511f9f430de8f1b419d"
+      },
+      "imports": [
+        "P196.N76LiteralBridge.Adapter",
+        "P196.N228CycleLift.Target"
+      ],
+      "status": "ACCEPTED_PARENT_REUSED_NO_REBUILD"
+    }
+  ],
+  "accepted_closure_count": 73,
+  "API_evidence": {
+    "bytes": 377401,
+    "sha256": "9651a2fcd714d9d540390a082031e05057a450b9504d8e6e06c98528ef7b43a5",
+    "git_blob": "f2c91da694a4ce0d25291b95e49a736ea780ec58"
+  },
+  "prefreeze_inspection": {
+    "bytes": 16785,
+    "sha256": "4b449e38ee34e7551ff98ebb4b451f04aefc34e3978a93bf109e91f6d33884fa",
+    "git_blob": "f59aadb658a9c5b3ba85242a6fab1067ee9f4900"
+  },
+  "prefreeze_patch": {
+    "prior": {
+      "bytes": 16530,
+      "sha256": "ad7560589c861842aa2e6cd718a694646d9355330c206de7c6d7eeebc7d5539e",
+      "git_blob": "044fc1d3057e9c48e0733c36bcf7793d2e766bb3"
+    },
+    "current": {
+      "bytes": 16630,
+      "sha256": "1a84187432324258f4096eb481996ed9e106c3e1c4f804c88328814d0e76a8f7",
+      "git_blob": "642013a2fd3632717e7b280c48bc547368ac08c5"
+    },
+    "reason": "Three independent pre-freeze tactic observations; no declaration statement changed.",
+    "comparison_invocations": 0
+  },
+  "mathematical_contracts": {
+    "profile": "One coefficient in0..18, low carry before the column, high carry after it; all228 physical words retained.",
+    "cut": "Delete (p,q] synchronously only when complete profiles agree at p,q for every physical word.",
+    "offsets": "highLeft and targetLeft lengths at most1; repeated source and target boundary digits identify both shifted cuts.",
+    "closure": "Preserves original edge227→0, not a separately imposed equal-lap condition.",
+    "bound": "At most76^228 distinct complete column profiles; collisions shorten witnesses, strong recursion yields a finite existential bound.",
+    "qualification": "No witness is constructed, no universal nonexistence result is asserted, and no original196 entry is supplied."
+  },
+  "compiler_version": "leanprover/lean4:v4.19.0",
+  "allowed_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "prohibited_proof_holes": true,
+  "operations": {
+    "compiler": 0,
+    "source_evaluator": 0,
+    "solver": 0,
+    "original": 0,
+    "opaque": 0,
+    "host": 0,
+    "ref": 0,
+    "comparison_replays": 0
+  }
+}
