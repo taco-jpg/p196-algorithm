@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+const read = name => readFileSync(name,"utf8");
+const H = Function(read("hash_runtime.js")+"\nreturn hashText;")();
+const I=JSON.parse(read("INPUTS.json")),R=JSON.parse(read("COMBINED_REVIEW.json"));
+if(JSON.stringify(H(read("check_review.js")))!==JSON.stringify(R.reproduction.checker_pin))throw Error("Reviewer program pin differs");
+const source=Function(read("check_review.js")+"\nreturn checkReview;")()(I,H);
+const report=Function(read("check_report.js")+"\nreturn checkReport;")()(I,R,source,H);
+if(JSON.stringify(source)!==JSON.stringify(JSON.parse(read("CHECKS.json"))))throw Error("Complete source checks differ");
+if(JSON.stringify(report)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("Complete report checks differ");
+if(source.checks_failed||report.checks_failed)throw Error("Current review failed");
+console.log(JSON.stringify({schema:"p196-two-ten-fifteen-four-returned-review-v1",source_commit:I.source_commit,author_final:I.author_final,source,report,checks_passed:source.checks_passed+report.checks_passed,checks_failed:0,ordinary_references:I.whole_reference_count,ordinary_reference_bytes:I.whole_reference_bytes,author_suite_executions:0,scalar_census_runs:0,native_processes:0,original_requests:0}));
