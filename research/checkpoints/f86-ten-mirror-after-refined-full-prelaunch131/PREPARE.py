@@ -1,0 +1,50 @@
+from pathlib import Path
+import json,hashlib,shutil,os,re,difflib,time
+B=Path(__file__).resolve().parent;O=Path('/workspace/scratch/root64-refined-table-projection-full129');P=Path('/workspace/scratch/cap-middle-scalar-r98-gate-0001/packet')
+def read(p):return json.loads(Path(p).read_text())
+def fp(p):
+ b=Path(p).read_bytes();return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+def put(n,v):(B/n).write_text(json.dumps(v,indent=2)+'\n')
+checks=[]
+def ck(n,v):checks.append({'check':n,'pass':bool(v)});assert v,n
+refined=read(O/'target_01/RUN.json');ck('refined_threepass',refined['status']=='PASS_FULL_LOCAL_COMPILE_REPLAY_LITERAL_AUDIT' and len(refined['stages'])==3 and all(x['returncode']==0 and not x['timed_out'] for x in refined['stages']))
+for n in ['EXACT_FIVE_TARGETS.json','FIVE_SOURCE_ADMISSION.json','FORWARD_REPAIR_ADMISSION.json','REFINED_REPAIR_ADMISSION.json','CHECKED_SCALAR_INPUTS.json','ROOT_PUBLIC_SOURCE_INPUT_REVIEW.json','AUTHOR_SOURCE_BINDINGS.json','PUBLIC_PEER_BINDINGS.json']:shutil.copyfile(O/n,B/n)
+for n in ['source','peer']:shutil.copytree(O/n,B/n)
+for i in [0,1]:
+ (B/f'target_{i:02d}').mkdir(exist_ok=False);shutil.copyfile(O/f'target_{i:02d}/RUN.json',B/f'target_{i:02d}/RUN.json')
+inputs=dict(refined['input_objects']);inputs[refined['module'].replace('.','/')+'.olean']=refined['object'];ck('69_inputs',len(inputs)==69)
+(B/'objects').mkdir(exist_ok=False)
+for rel,pin in inputs.items():
+ src=O/'objects'/rel;actual=fp(src);ck('exact_input.'+rel,all(actual[k]==v for k,v in pin.items()))
+ dst=B/'objects'/rel;dst.parent.mkdir(parents=True,exist_ok=True);os.link(src,dst)
+ ck('hardlink.'+rel,os.stat(src).st_ino==os.stat(dst).st_ino and os.stat(src).st_dev==os.stat(dst).st_dev)
+target=read(B/'EXACT_FIVE_TARGETS.json')['targets'][2];t=target['target'];o=target['origin'];peer=read(P/o['genuine_review']['file'])
+ck('original_candidate',o['candidate']['commit']=='2c8c25630d2917e10804a59fbc71ec21cd864eef')
+for kind,path in [('source',t['source_file']),('audit',t['audit_file'])]:ck('original_'+kind,fp(P/path)=={k:v for k,v in o[kind].items() if k!='file'})
+ck('exact_genuine_review',all(fp(P/o['genuine_review']['file'])[k]==o['genuine_review'][k] for k in ['bytes','sha256','git_blob_sha1']))
+ck('original17_14_five',peer['candidate']==o['candidate'] and peer['original_binders']==17 and peer['original_premises']==14 and peer['conclusion_implications']==5 and peer['additional_public_premises']==0)
+src=(P/t['source_file']).read_text();aud=(P/t['audit_file']).read_text()
+ck('same_refined_import',re.findall(r'^import (.+)$',src,re.M)==[refined['module']])
+ck('same_audit_import',re.findall(r'^import (.+)$',aud,re.M)==[t['module']])
+ck('no_unproved_declarations',not re.search(r'\b(sorry|admit|axiom|unsafe)\b',src))
+ck('22_declarations',len(re.findall(r'^(?:(?:private|protected) )?(?:theorem|lemma|def|abbrev|instance)\s+\w+',src,re.M))==22)
+original=(O/'RUN_TARGET_LOCAL.py').read_text();wrapper=original
+old="assert refined['candidate']==authority['selected_candidate']";ck('one_candidate_guard',wrapper.count(old)==1);wrapper=wrapper.replace(old,"assert refined['candidate']==authority['checked_refined_candidate']")
+old="claim=read(B/'CURRENT_CLAIM.json')";ck('one_claim_guard',wrapper.count(old)==1)
+wrapper=wrapper.replace(old,"assert index==2\nassert authority['current_target_review']==fp(B/'ROOT_CURRENT_TARGET_REVIEW.json')\ncurrent=read(B/'ROOT_CURRENT_TARGET_REVIEW.json')\nassert current['status']=='PASS_UNMODIFIED_TEN_MIRROR_AND69_INPUTS' and current['failed']==0\nassert current['source']==fp(P/current['source_file']) and current['audit']==fp(P/current['audit_file'])\n"+old)
+compile(wrapper,'RUN_TARGET_LOCAL.py','exec');(B/'RUN_TARGET_LOCAL.py').write_text(wrapper)
+(B/'WRAPPER_EXACT_DIFF.patch').write_text(''.join(difflib.unified_diff(original.splitlines(True),wrapper.splitlines(True),fromfile='checked129/RUN_TARGET_LOCAL.py',tofile='full131/RUN_TARGET_LOCAL.py')))
+shutil.copyfile(P/t['source_file'],B/'CURRENT_TARGET_SOURCE.lean.txt');shutil.copyfile(P/t['audit_file'],B/'CURRENT_TARGET_AUDIT.lean.txt');shutil.copyfile(P/o['genuine_review']['file'],B/'CURRENT_TARGET_GENUINE_REVIEW.json')
+ck('saved_target_source',fp(B/'CURRENT_TARGET_SOURCE.lean.txt')==fp(P/t['source_file']))
+ck('saved_target_audit',fp(B/'CURRENT_TARGET_AUDIT.lean.txt')==fp(P/t['audit_file']))
+claim=read(B/'CURRENT_CLAIM.json');ck('current_claim',claim['taskId']=='p196-r64-ten-mirror-after-refined-full131' and claim['agentNumber']==64 and claim['status']=='active' and claim['expiresAt']>int(time.time()*1000))
+authority=read(O/'FIVE_LOCAL_AUTHORITY.json');ck('checked_prior_authority',fp(O/'FIVE_LOCAL_AUTHORITY.json')==refined['authority'])
+ck('same_limits',authority['limits']=={'memory_bytes':8589934592,'cpu_seconds':1200,'wall_seconds':1200,'cpus':1,'stack_bytes':67108864})
+ck('unstarted_mirror',not (B/'target_02').exists())
+put('PREDECESSOR_REUSE.json',{'status':'EXACT69_CHECKED_OBJECTS_HARDLINKED','input_count':69,'input_bindings':inputs,'checked_refined_result':'ace990685009f025dd3dbc6ec9100f52af5136bb','checked_refined_report':fp(B/'target_01/RUN.json'),'checked_forward_report':fp(B/'target_00/RUN.json'),'accepted_dependency_rebuilds':0,'prior_native_stages_rerun':0})
+put('ROOT_CURRENT_TARGET_REVIEW.json',{'schema':1,'status':'PASS_UNMODIFIED_TEN_MIRROR_AND69_INPUTS','candidate':o['candidate'],'source_file':t['source_file'],'source':fp(P/t['source_file']),'audit_file':t['audit_file'],'audit':fp(P/t['audit_file']),'original_genuine_review':o['genuine_review'],'original17_14_five_retained':True,'source_changed':False,'source_declarations':22,'new_checked_dependency':refined['object'],'dependency_public_type_unchanged':True,'checks':checks,'count':len(checks),'failed':0,'native_processes':0,'P196':'UNDECIDED'})
+authority.update({'task_id':claim['taskId'],'fence':claim['fence'],'authorized_indices':[2],'selected_candidate':o['candidate']['commit'],'checked_refined_candidate':refined['candidate'],'selected_genuine_review':o['genuine_review'],'wrapper':fp(B/'RUN_TARGET_LOCAL.py'),'predecessor_reuse':fp(B/'PREDECESSOR_REUSE.json'),'current_target_review':fp(B/'ROOT_CURRENT_TARGET_REVIEW.json'),'scope':'Distinct full131 index2 TenMirror only; original source/audit/genuine review unchanged,69 checked dependency objects including newly THREEPASS Refined. No accepted-stage rerun.','authorization_basis':'Existing user-authorized local research; actual own precise claim; original genuine source review; exact current source/audit and69 checked-object closure.','native_processes_so_far':0})
+put('FIVE_LOCAL_AUTHORITY.json',authority)
+put('PREPARATION_STATUS.json',{'status':'PASS_COMPLETE_PRELAUNCH','candidate':o['candidate']['commit'],'index':2,'checks':len(checks),'inputs':69,'native_processes':0,'P196':'UNDECIDED'})
+manifest={str(p.relative_to(B)):fp(p) for p in sorted(B.rglob('*')) if p.is_file() and B/'objects' not in p.parents and p.name!='PRELAUNCH_MANIFEST.json'};put('PRELAUNCH_MANIFEST.json',manifest)
+print(json.dumps({'status':'PASS_COMPLETE_PRELAUNCH','checks':len(checks),'inputs':69,'files':len(manifest),'wrapper':fp(B/'RUN_TARGET_LOCAL.py'),'authority':fp(B/'FIVE_LOCAL_AUTHORITY.json'),'native_processes':0}))
