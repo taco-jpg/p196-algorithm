@@ -13735,7 +13735,7 @@ public certificate. The #check commands expose completed declaration boundaries;
 they are diagnostic markers, not extra proof assumptions. -/
 #check quotientRun
 
-private def transitionMaskRow (s : Nat) : Prop :=
+private abbrev transitionMaskRow (s : Nat) : Prop :=
   mapState s < quotientStates ∧
   originalOutput s = quotientOutput (mapState s) ∧
   ∀ a : Fin 19,
