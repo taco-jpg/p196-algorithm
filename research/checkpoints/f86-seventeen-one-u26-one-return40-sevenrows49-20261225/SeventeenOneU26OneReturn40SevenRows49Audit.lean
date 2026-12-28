@@ -1,0 +1,276 @@
+import SeventeenOneU26OneReturn40SevenRows49
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Research.SeventeenOneHistory24
+open P196.Research.SeventeenOneU26OneReturn40SevenRows49
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 8000000
+set_option synthInstance.maxSize 4096
+
+theorem literal_same_u26_one_return40_sevenrows49
+    (A P U : Nat → Nat) (V W L : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hU : Admissible L U) (hT : Admissible L (T U L))
+    (hR : Admissible L (R U L)) (hQ : Admissible L (Q U L))
+    (hB : Admissible (L + 1) (nextColumns (Q U L) L))
+    (hV : 26 ≤ V) (hWV : W = V + 1) (hLW : L = W + 1)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ i, i < V + 1 → nextColumns A V i = P i)
+    (hPU : ∀ i, i < W + 1 → nextColumns P W i = U i)
+    (hA0 : A 0 = 9) (hA24 : A 24 = 1 + 9 * carry A (V - 24))
+    (hAl25 : carry A 25 = carry A (V - 24))
+    (hP25 : P 25 = 2 ∨ P 25 = 11) (hPl25 : carry P 25 = 0)
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hcR : carry (R U L) L = 0) (hcQ : carry (Q U L) L = 1)
+    (hcB : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (hcC : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) j ≤ 9)
+    (hQ20 : Q U L 20 = 12) (hQ21 : Q U L 21 = 10) (hQ22 : Q U L 22 = 17)
+    (hQ23 : Q U L 23 = 1) (hQ24 : Q U L 24 = 9) (hQ25 : Q U L 25 = 9)
+    (hU24 : U 24 = 17) (hT24 : T U L 24 = 14)
+    (hR23 : R U L 23 = 0) (hR24 : R U L 24 = 9)
+    (hU25 : U 25 = 9) (hT25 : T U L 25 = 9) (hR25 : R U L 25 = 9)
+    (hUh26 : carry U (L - 26) = 0)
+    (hTh26 : carry (T U L) (L - 26) = 0)
+    (hRh26 : carry (R U L) (L - 26) = 1) (hU26 : U 26 = 1) (hU27nine : U 27 = 9) :
+    U 28=12 →
+    U 29=9 →
+    U 31=9 →
+    P 31=16 →
+    U 32=6 →
+    Q U L 32=9 →
+    U 33=9 →
+    U 35=9 →
+    Q U L 35=0 →
+    Q U L 36=1 →
+    Q U L 37=8 →
+    Q U L 40=1 →
+    (((((((((((((((41≤V ∧ 43≤L ∧ P 38=10 ∧ U 38=9 ∧ T U L 38=9 ∧ R U L 38=0 ∧ Q U L 38=1 ∧
+    carry P (W-39)=0 ∧ carry P 40=0 ∧
+    carry U 40=0 ∧ carry (T U L) 40=1 ∧ carry (R U L) 40=0 ∧
+    carry (Q U L) 39=0 ∧ nextColumns (Q U L) L 39=9 ∧
+    nextColumns (nextColumns (Q U L) L) (L+1) 39=9 ∧
+    carry (nextColumns (Q U L) L) 39=0 ∧
+    carry (nextColumns (nextColumns (Q U L) L) (L+1)) 39=0 ∧
+    carry (nextColumns (Q U L) L) ((L+1)-40)=1 ∧
+    carry (nextColumns (nextColumns (Q U L) L) (L+1)) ((L+1)-40)=1 ∧
+    ((P 39=4 ∧ A 39=2+9*carry A (V-39) ∧ carry A 40=carry A (V-39) ∧
+      U 39=5 ∧ T U L 39=11 ∧ R U L 39=4 ∧ Q U L 39=8 ∧
+      carry U (L-40)=0 ∧ carry (T U L) (L-40)=1 ∧ carry (R U L) (L-40)=0) ∨
+     (P 39=5 ∧ A 39=3+9*carry A (V-39) ∧ carry A 40=carry A (V-39) ∧
+      U 39=6 ∧ T U L 39=13 ∧ R U L 39=8 ∧ Q U L 39=17 ∧
+      carry U (L-40)=0 ∧ carry (T U L) (L-40)=1 ∧ carry (R U L) (L-40)=1))) ∧
+    42≤V ∧ 44≤L ∧ P 39=5 ∧ Q U L 39=17 ∧
+    U 40=7 ∧ T U L 40=14 ∧ R U L 40=10 ∧
+    carry U (L-41)=0 ∧ carry (T U L) (L-41)=1 ∧ carry (R U L) (L-41)=1 ∧
+    carry U 41=0 ∧ carry (T U L) 41=1 ∧ carry (R U L) 41=1 ∧
+    carry (Q U L) 40=1 ∧
+    nextColumns (Q U L) L 40=9 ∧ nextColumns (nextColumns (Q U L) L) (L+1) 40=9 ∧
+    carry (nextColumns (Q U L) L) 40=0 ∧ carry (nextColumns (nextColumns (Q U L) L) (L+1)) 40=0 ∧
+    carry (nextColumns (Q U L) L) ((L+1)-41)=1 ∧
+    carry (nextColumns (nextColumns (Q U L) L) (L+1)) ((L+1)-41)=1 ∧
+    carry (Q U L) 41=0 ∧
+    nextColumns (Q U L) L 41=9 ∧ nextColumns (nextColumns (Q U L) L) (L+1) 41=9 ∧
+    carry (nextColumns (Q U L) L) 41=0 ∧ carry (nextColumns (nextColumns (Q U L) L) (L+1)) 41=0 ∧
+    carry (nextColumns (Q U L) L) ((L+1)-42)=1 ∧
+    carry (nextColumns (nextColumns (Q U L) L) (L+1)) ((L+1)-42)=1 ∧
+    ((P 40=2 ∧ A 40=9 ∧ carry A (V-39)=1 ∧ carry A (V-40)=0 ∧
+      carry A (V-41)=0 ∧ carry A 41=1) ∨
+     (P 40=11 ∧ A 40=8+9*carry A (V-40) ∧ carry A 41=carry A (V-40))) ∧
+    (P 41=6 ∨ P 41=7 ∨ P 41=15 ∨ P 41=16) ∧
+    ((U 41=8 ∧ T U L 41=16 ∧ R U L 41=13 ∧ Q U L 41=8 ∧
+      carry U (L-42)=0 ∧ carry (T U L) (L-42)=0 ∧ carry (R U L) (L-42)=1) ∨
+     (U 41=9 ∧ T U L 41=18 ∧ R U L 41=18 ∧ Q U L 41=17 ∧
+      carry U (L-42)=0 ∧ carry (T U L) (L-42)=1 ∧ carry (R U L) (L-42)=0))) ∧
+    (P 41=7 ∨ P 41=15 ∨ P 41=16) ∧
+    ((P 41=7 ∧ carry P 42=0 ∧ carry P (W-41)=0) ∨
+     ((P 41=15 ∨ P 41=16) ∧ carry P 42=1 ∧ carry P (W-41)=1)) ∧
+    (P 41=15 → U 41=8 ∧ Q U L 41=8) ∧
+    (P 41=7 ∨ P 41=16 → U 41=9 ∧ Q U L 41=17) ∧
+    ((P 40=2 ∧ P 41=15 ∧ A 41=5 ∧ carry A (V-41)=0 ∧ carry A 42=0 ∧ 43≤V ∧ 45≤L) ∨
+     (P 40=2 ∧ P 41=16 ∧ A 41=6 ∧ carry A (V-41)=0 ∧ carry A 42=0 ∧ 43≤V ∧ 45≤L) ∨
+     (P 40=11 ∧ P 41=7 ∧ A 41=9 ∧ carry A (V-40)=1 ∧ carry A (V-41)=0 ∧
+       carry A (V-42)=0 ∧ carry A 42=1) ∨
+     (P 40=11 ∧ P 41=15 ∧ A 41=7+9*carry A (V-41) ∧ carry A 42=carry A (V-41) ∧ 43≤V ∧ 45≤L) ∨
+     (P 40=11 ∧ P 41=16 ∧ A 41=8+9*carry A (V-41) ∧ carry A 42=carry A (V-41) ∧ 43≤V ∧ 45≤L))) ∧
+    44≤V ∧ 46≤L ∧ P 41=16 ∧ U 41=9 ∧ Q U L 41=17 ∧
+    P 42=9 ∧ carry P 43=1 ∧ carry P (W-42)=0 ∧ carry P (W-43)=0 ∧
+    U 42=6 ∧ T U L 42=13 ∧ carry U (L-43)=1 ∧
+    carry U 43=0 ∧ carry (T U L) 43=1 ∧ carry (R U L) 43=0 ∧
+    carry (Q U L) 42=1 ∧ carry (Q U L) 43=1 ∧
+    carry (nextColumns (Q U L) L) 42=0 ∧
+    carry (nextColumns (nextColumns (Q U L) L) (L+1)) 42=0 ∧
+    nextColumns (Q U L) L 42+1=Q U L 42 ∧
+    ((R U L 42=7 ∧ Q U L 42=15 ∧ carry (T U L) (L-43)=0 ∧ carry (R U L) (L-43)=0) ∨
+     (R U L 42=7 ∧ Q U L 42=16 ∧ carry (T U L) (L-43)=0 ∧ carry (R U L) (L-43)=1) ∨
+     (R U L 42=8 ∧ Q U L 42=17 ∧ carry (T U L) (L-43)=1 ∧ carry (R U L) (L-43)=0) ∨
+     (R U L 42=8 ∧ Q U L 42=18 ∧ carry (T U L) (L-43)=1 ∧ carry (R U L) (L-43)=1)) ∧
+    ((P 40=2 ∧ A 42=3+9*carry A (V-42) ∧ carry A 43=carry A (V-42)) ∨
+     (P 40=11 ∧ A 42=1+9*carry A (V-42) ∧ carry A 43=carry A (V-42)))) ∧
+    (Q U L 42=15 →
+    45≤V ∧ 47≤L ∧ T U L 43=9 ∧ R U L 43=9 ∧ Q U L 43=18 ∧
+    carry U (L-44)=1 ∧ carry (T U L) (L-44)=0 ∧ carry (R U L) (L-44)=0 ∧
+    carry (T U L) 44=1 ∧ carry (R U L) 44=0 ∧ carry (Q U L) 44=1 ∧
+    nextColumns (Q U L) L 43=15 ∧
+    nextColumns (nextColumns (Q U L) L) (L+1) 43=11+carry (nextColumns (Q U L) L) ((L+1)-44) ∧
+    carry (nextColumns (Q U L) L) 43=1 ∧
+    carry (nextColumns (nextColumns (Q U L) L) (L+1)) 43=0 ∧
+    nextColumns (nextColumns (Q U L) L) (L+1) 42=9 ∧
+    ((U 43=9 ∧ P 43=9 ∧ carry U 44=0) ∨ (U 43=14 ∧ P 43=4 ∧ carry U 44=1)) ∧
+    ((P 40=2 ∧ A 43+3=P 43+9*carry A (V-43) ∧ carry A 44=carry A (V-43)) ∨
+     (P 40=11 ∧ A 43+1=P 43+9*carry A (V-43) ∧ carry A 44=carry A (V-43))))) ∧
+    (Q U L 42=15 →
+    46≤V ∧ 48≤L ∧ U 43=14 ∧ P 43=4 ∧
+    9≤U 44 ∧ U 44≤11 ∧ 5≤P 44 ∧ P 44≤7 ∧ P 44+4=U 44 ∧
+    carry P (W-44)=0 ∧ carry P 44=0 ∧ carry P 45=0 ∧ carry U 44=1 ∧
+    carry (nextColumns (Q U L) L) 44=1 ∧
+    carry (nextColumns (nextColumns (Q U L) L) (L+1)) 44=1 ∧
+    Q U L 44≠17 ∧ Q U L 44≠18 ∧
+    ((P 40=2 ∧ A 44+1=P 44+9*carry A (V-44) ∧ carry A 45=carry A (V-44)) ∨
+     (P 40=11 ∧ A 44+3=P 44+9*carry A (V-44) ∧ carry A 45=carry A (V-44))))) ∧
+    (Q U L 42=15 →
+    carry U 45=1 ∧ carry (T U L) 45=0 ∧ carry (R U L) 45=0 ∧
+    ((U 44=9 ∧ T U L 44=0 ∧ R U L 44=1 ∧ Q U L 44=2 ∧ carry U (L-45)=1 ∧ carry (T U L) (L-45)=0 ∧ carry (R U L) (L-45)=0) ∨
+     (U 44=9 ∧ T U L 44=0 ∧ R U L 44=2 ∧ Q U L 44=5 ∧ carry U (L-45)=1 ∧ carry (T U L) (L-45)=1 ∧ carry (R U L) (L-45)=1) ∨
+     (U 44=10 ∧ T U L 44=1 ∧ R U L 44=3 ∧ Q U L 44=6 ∧ carry U (L-45)=0 ∧ carry (T U L) (L-45)=0 ∧ carry (R U L) (L-45)=0) ∨
+     (U 44=10 ∧ T U L 44=1 ∧ R U L 44=3 ∧ Q U L 44=7 ∧ carry U (L-45)=0 ∧ carry (T U L) (L-45)=0 ∧ carry (R U L) (L-45)=1) ∨
+     (U 44=10 ∧ T U L 44=1 ∧ R U L 44=4 ∧ Q U L 44=9 ∧ carry U (L-45)=0 ∧ carry (T U L) (L-45)=1 ∧ carry (R U L) (L-45)=1) ∨
+     (U 44=10 ∧ T U L 44=2 ∧ R U L 44=5 ∧ Q U L 44=10 ∧ carry U (L-45)=1 ∧ carry (T U L) (L-45)=0 ∧ carry (R U L) (L-45)=0) ∨
+     (U 44=10 ∧ T U L 44=2 ∧ R U L 44=5 ∧ Q U L 44=11 ∧ carry U (L-45)=1 ∧ carry (T U L) (L-45)=0 ∧ carry (R U L) (L-45)=1) ∨
+     (U 44=11 ∧ T U L 44=3 ∧ R U L 44=7 ∧ Q U L 44=14 ∧ carry U (L-45)=0 ∧ carry (T U L) (L-45)=0 ∧ carry (R U L) (L-45)=0) ∨
+     (U 44=11 ∧ T U L 44=3 ∧ R U L 44=7 ∧ Q U L 44=15 ∧ carry U (L-45)=0 ∧ carry (T U L) (L-45)=0 ∧ carry (R U L) (L-45)=1) ∨
+     (U 44=11 ∧ T U L 44=3 ∧ R U L 44=8 ∧ Q U L 44=16 ∧ carry U (L-45)=0 ∧ carry (T U L) (L-45)=1 ∧ carry (R U L) (L-45)=0)))) ∧
+    (Q U L 42=15 → Q U L 44≠16)) ∧
+    (Q U L 42=15 → Q U L 44=15 →
+      47≤V ∧ 49≤L ∧ P 44=7 ∧ P 45=11 ∧ carry P 45=0 ∧ carry P 46=1 ∧
+      carry P (W-45)=1 ∧ U 45=9 ∧ T U L 45=9 ∧ R U L 45=18 ∧ Q U L 45=17 ∧
+      carry U 46=1 ∧ carry (T U L) 46=0 ∧ carry (R U L) 46=1 ∧
+      carry U (L-46)=0 ∧ carry (T U L) (L-46)=0 ∧ carry (R U L) (L-46)=1 ∧
+      ((P 40=2 ∧ A 45=5+9*carry A (V-45) ∧ carry A 46=carry A (V-45)) ∨
+       (P 40=11 ∧ A 45=7+9*carry A (V-45) ∧ carry A 46=carry A (V-45))))) ∧
+    (Q U L 42=15 → Q U L 44=15 →
+      48≤V ∧ 50≤L ∧ (U 46=2 ∨ U 46=3 ∨ U 46=4) ∧
+      (Q U L 46=1 ∨ Q U L 46=2 ∨ Q U L 46=3 ∨ Q U L 46=6 ∨ Q U L 46=7 ∨ Q U L 46=8 ∨ Q U L 46=10 ∨ Q U L 46=11 ∨ Q U L 46=12 ∨ Q U L 46=15 ∨ Q U L 46=16 ∨ Q U L 46=17) ∧
+      nextColumns (Q U L) L 45=14 ∧
+      (nextColumns (nextColumns (Q U L) L) (L+1) 45=9 ∨
+        nextColumns (nextColumns (Q U L) L) (L+1) 45=10) ∧
+      carry (nextColumns (Q U L) L) 46=1 ∧
+      carry (nextColumns (nextColumns (Q U L) L) (L+1)) 46=1 ∧
+      ((U 46=2 ∧ P 46=9) ∨ (U 46=3 ∧ P 46=10) ∨ (U 46=4 ∧ P 46=11)) ∧
+      carry P 47=1 ∧ carry P (W-46)=1 ∧
+      ((P 40=2 ∧ A 46+5=P 46+9*carry A (V-46) ∧ carry A 47=carry A (V-46)) ∨
+       (P 40=11 ∧ A 46+7=P 46+9*carry A (V-46) ∧ carry A 47=carry A (V-46))) ∧
+      (U 46=4 → T U L 46=9 ∧ R U L 46=18 ∧ Q U L 46=17 ∧
+       carry U 47=0 ∧ carry (T U L) 47=0 ∧ carry (R U L) 47=1 ∧
+       carry U (L-47)=0 ∧ carry (T U L) (L-47)=0 ∧ carry (R U L) (L-47)=0))) ∧
+    (Q U L 42=15 → Q U L 44=15 → U 46=4 →
+      49≤V ∧ 51≤L ∧ P 46=11 ∧ P 47=9 ∧ carry P 48=1 ∧
+      carry U 48=0 ∧ carry (T U L) 48=0 ∧ carry (R U L) 48=0 ∧
+      ((U 47=1 ∧ T U L 47=3 ∧ R U L 47=7 ∧ Q U L 47=15 ∧
+        carry U (L-48)=1 ∧ carry (T U L) (L-48)=1 ∧ carry (R U L) (L-48)=0 ∧
+        carry P (W-47)=0 ∧ carry P (W-48)=0) ∨
+       (U 47=1 ∧ T U L 47=3 ∧ R U L 47=7 ∧ Q U L 47=16 ∧
+        carry U (L-48)=1 ∧ carry (T U L) (L-48)=1 ∧ carry (R U L) (L-48)=1 ∧
+        carry P (W-47)=0 ∧ carry P (W-48)=0) ∨
+       (U 47=2 ∧ T U L 47=4 ∧ R U L 47=8 ∧ Q U L 47=17 ∧
+        carry U (L-48)=0 ∧ carry (T U L) (L-48)=0 ∧ carry (R U L) (L-48)=0 ∧
+        carry P (W-47)=1 ∧ carry P (W-48)=1)) ∧
+      ((P 40=2 ∧ A 47=3+9*carry A (V-47) ∧ carry A 48=carry A (V-47)) ∨
+       (P 40=11 ∧ A 47=5+9*carry A (V-47) ∧ carry A 48=carry A (V-47))))) ∧
+    (Q U L 42=15 → Q U L 44=15 → U 46=2 →
+      48≤V ∧ 50≤L ∧ P 46=9 ∧ carry P (W-47)=1 ∧
+      9≤P 47 ∧ P 47≤14 ∧ P 47=U 47+9 ∧ U 47≤5 ∧ carry P 48=1 ∧
+      carry U 47=0 ∧ carry (T U L) 47=0 ∧ carry (R U L) 47=1 ∧
+      ((U 46=2 ∧ T U L 46=5 ∧ R U L 46=10 ∧ Q U L 46=1 ∧
+        carry U (L-47)=0 ∧ carry (T U L) (L-47)=0 ∧ carry (R U L) (L-47)=0) ∨
+       (U 46=2 ∧ T U L 46=5 ∧ R U L 46=10 ∧ Q U L 46=2 ∧
+        carry U (L-47)=0 ∧ carry (T U L) (L-47)=0 ∧ carry (R U L) (L-47)=1) ∨
+       (U 46=2 ∧ T U L 46=5 ∧ R U L 46=11 ∧ Q U L 46=3 ∧
+        carry U (L-47)=0 ∧ carry (T U L) (L-47)=1 ∧ carry (R U L) (L-47)=0)))) ∧
+    (Q U L 42=15 → Q U L 44=15 → U 46=4 → U 47=2 →
+      50≤V ∧ 52≤L ∧ P 47=9 ∧ P 48=U 48+9 ∧ carry P 49=1 ∧
+      carry U 49=0 ∧ carry (T U L) 49=0 ∧ carry (R U L) 49=0 ∧
+      ((U 48=0 ∧ T U L 48=0 ∧ R U L 48=0 ∧ Q U L 48=1 ∧
+        carry U (L-49)=0 ∧ carry (T U L) (L-49)=0 ∧ carry (R U L) (L-49)=1) ∨
+       (U 48=0 ∧ T U L 48=0 ∧ R U L 48=1 ∧ Q U L 48=2 ∧
+        carry U (L-49)=0 ∧ carry (T U L) (L-49)=1 ∧ carry (R U L) (L-49)=0) ∨
+       (U 48=0 ∧ T U L 48=0 ∧ R U L 48=1 ∧ Q U L 48=3 ∧
+        carry U (L-49)=0 ∧ carry (T U L) (L-49)=1 ∧ carry (R U L) (L-49)=1) ∨
+       (U 48=0 ∧ T U L 48=1 ∧ R U L 48=3 ∧ Q U L 48=6 ∧
+        carry U (L-49)=1 ∧ carry (T U L) (L-49)=1 ∧ carry (R U L) (L-49)=0) ∨
+       (U 48=0 ∧ T U L 48=1 ∧ R U L 48=3 ∧ Q U L 48=7 ∧
+        carry U (L-49)=1 ∧ carry (T U L) (L-49)=1 ∧ carry (R U L) (L-49)=1) ∨
+       (U 48=1 ∧ T U L 48=2 ∧ R U L 48=4 ∧ Q U L 48=8 ∧
+        carry U (L-49)=0 ∧ carry (T U L) (L-49)=0 ∧ carry (R U L) (L-49)=0) ∨
+       (U 48=1 ∧ T U L 48=2 ∧ R U L 48=5 ∧ Q U L 48=10 ∧
+        carry U (L-49)=0 ∧ carry (T U L) (L-49)=1 ∧ carry (R U L) (L-49)=0) ∨
+       (U 48=1 ∧ T U L 48=2 ∧ R U L 48=5 ∧ Q U L 48=11 ∧
+        carry U (L-49)=0 ∧ carry (T U L) (L-49)=1 ∧ carry (R U L) (L-49)=1) ∨
+       (U 48=1 ∧ T U L 48=3 ∧ R U L 48=6 ∧ Q U L 48=12 ∧
+        carry U (L-49)=1 ∧ carry (T U L) (L-49)=0 ∧ carry (R U L) (L-49)=0) ∨
+       (U 48=1 ∧ T U L 48=3 ∧ R U L 48=7 ∧ Q U L 48=15 ∧
+        carry U (L-49)=1 ∧ carry (T U L) (L-49)=1 ∧ carry (R U L) (L-49)=1) ∨
+       (U 48=2 ∧ T U L 48=4 ∧ R U L 48=8 ∧ Q U L 48=16 ∧
+        carry U (L-49)=0 ∧ carry (T U L) (L-49)=0 ∧ carry (R U L) (L-49)=0) ∨
+       (U 48=2 ∧ T U L 48=4 ∧ R U L 48=8 ∧ Q U L 48=17 ∧
+        carry U (L-49)=0 ∧ carry (T U L) (L-49)=0 ∧ carry (R U L) (L-49)=1)) ∧
+      ((P 40=2 ∧ A 48+3=P 48+9*carry A (V-48) ∧ carry A 49=carry A (V-48)) ∨
+       (P 40=11 ∧ A 48+5=P 48+9*carry A (V-48) ∧ carry A 49=carry A (V-48))))) ∧
+    (Q U L 42=15 → Q U L 44=15 → U 46=4 →
+      49≤V ∧ 51≤L ∧ P 47=9 ∧ U 47=1 ∧ T U L 47=3 ∧ R U L 47=7 ∧
+      carry P 48=1 ∧ carry P (W-47)=0 ∧ carry P (W-48)=0 ∧
+      carry U 48=0 ∧ carry (T U L) 48=0 ∧ carry (R U L) 48=0 ∧ 9≤U 48 ∧
+      ((Q U L 47=15 ∧ carry U (L-48)=1 ∧ carry (T U L) (L-48)=1 ∧ carry (R U L) (L-48)=0) ∨
+       (Q U L 47=16 ∧ carry U (L-48)=1 ∧ carry (T U L) (L-48)=1 ∧ carry (R U L) (L-48)=1)) ∧
+      ((P 40=2 ∧ A 47=3+9*carry A (V-47) ∧ carry A 48=carry A (V-47)) ∨
+       (P 40=11 ∧ A 47=5+9*carry A (V-47) ∧ carry A 48=carry A (V-47))))) ∧
+    (Q U L 42=15 → Q U L 44=15 → U 46=4 →
+      50≤V ∧ 52≤L ∧ Q U L 47=15 ∧ carry P 49=0 ∧
+      carry U 49=1 ∧ carry (T U L) 49=1 ∧ carry (R U L) 49=0 ∧
+      nextColumns (Q U L) L 48=9 ∧
+      nextColumns (nextColumns (Q U L) L) (L+1) 48=9 ∧
+      carry (nextColumns (Q U L) L) 49=1 ∧
+      carry (nextColumns (nextColumns (Q U L) L) (L+1)) 49=1 ∧
+      carry (nextColumns (Q U L) L) ((L+1)-49)=0 ∧
+      carry (nextColumns (nextColumns (Q U L) L) (L+1)) ((L+1)-49)=0 ∧
+      ((U 48=15 ∧ T U L 48=10 ∧ R U L 48=1 ∧ Q U L 48=3 ∧ P 48=5 ∧
+        carry U (L-49)=0 ∧ carry (T U L) (L-49)=1 ∧ carry (R U L) (L-49)=1) ∨
+       (U 48=16 ∧ T U L 48=13 ∧ R U L 48=6 ∧ Q U L 48=12 ∧ P 48=6 ∧
+        carry U (L-49)=1 ∧ carry (T U L) (L-49)=0 ∧ carry (R U L) (L-49)=0)) ∧
+      ((P 40=2 ∧ A 48+3=P 48+9*carry A (V-48) ∧ carry A 49=carry A (V-48)) ∨
+       (P 40=11 ∧ A 48+5=P 48+9*carry A (V-48) ∧ carry A 49=carry A (V-48))))) ∧
+    (Q U L 42=15 → Q U L 44=15 → U 46=4 →
+      P 49≤13 ∧
+      nextColumns (nextColumns (Q U L) L) (L+1) 49=9 ∧
+      carry (nextColumns (nextColumns (Q U L) L) (L+1)) 50=1 ∧
+      carry (nextColumns (Q U L) L) ((L+1)-50)=0 ∧
+      carry (nextColumns (nextColumns (Q U L) L) (L+1)) ((L+1)-50)=0 ∧
+      ((Q U L 49=1 ∧ nextColumns (Q U L) L 49=4 ∧ carry (nextColumns (Q U L) L) 50=0) ∨
+       (Q U L 49=6 ∧ nextColumns (Q U L) L 49=9 ∧ carry (nextColumns (Q U L) L) 50=1) ∨
+       (Q U L 49=10 ∧ nextColumns (Q U L) L 49=4 ∧ carry (nextColumns (Q U L) L) 50=0) ∨
+       (Q U L 49=15 ∧ nextColumns (Q U L) L 49=9 ∧ carry (nextColumns (Q U L) L) 50=1)) ∧
+      ((Q U L 48=3 ∧ carry U 50=0 ∧ carry (T U L) 50=1 ∧ carry (R U L) 50=1 ∧
+        ((U 49=6 ∧ T U L 49=14 ∧ R U L 49=10 ∧ Q U L 49=1 ∧ (P 49=1 ∨ P 49=10) ∧
+          carry U (L-50)=1 ∧ carry (T U L) (L-50)=1 ∧ carry (R U L) (L-50)=1) ∨
+         (U 49=7 ∧ T U L 49=16 ∧ R U L 49=13 ∧ Q U L 49=6 ∧ (P 49=2 ∨ P 49=11) ∧
+          carry U (L-50)=1 ∧ carry (T U L) (L-50)=0 ∧ carry (R U L) (L-50)=0) ∨
+         (U 49=8 ∧ T U L 49=17 ∧ R U L 49=15 ∧ Q U L 49=10 ∧ (P 49=3 ∨ P 49=12) ∧
+          carry U (L-50)=0 ∧ carry (T U L) (L-50)=0 ∧ carry (R U L) (L-50)=0) ∨
+         (U 49=8 ∧ T U L 49=18 ∧ R U L 49=17 ∧ Q U L 49=15 ∧ (P 49=3 ∨ P 49=12) ∧
+          carry U (L-50)=1 ∧ carry (T U L) (L-50)=0 ∧ carry (R U L) (L-50)=1))) ∨
+       (Q U L 48=12 ∧ carry U 50=1 ∧ carry (T U L) 50=0 ∧ carry (R U L) 50=0 ∧
+        ((U 49=10 ∧ T U L 49=1 ∧ R U L 49=3 ∧ Q U L 49=6 ∧ (P 49=4 ∨ P 49=13) ∧
+          carry U (L-50)=0 ∧ carry (T U L) (L-50)=0 ∧ carry (R U L) (L-50)=0) ∨
+         (U 49=10 ∧ T U L 49=2 ∧ R U L 49=5 ∧ Q U L 49=10 ∧ (P 49=4 ∨ P 49=13) ∧
+          carry U (L-50)=1 ∧ carry (T U L) (L-50)=0 ∧ carry (R U L) (L-50)=0) ∨
+         (U 49=11 ∧ T U L 49=3 ∧ R U L 49=7 ∧ Q U L 49=15 ∧ P 49=5 ∧
+          carry U (L-50)=0 ∧ carry (T U L) (L-50)=0 ∧ carry (R U L) (L-50)=1)))) ∧
+      (∃ base, base≤3 ∧ A 48=base+9*carry A (V-48) ∧ carry A 49=carry A (V-48) ∧
+        P 49≤base+10 ∧ ((A 49+base=P 49+9*carry A (V-49) ∧ carry A 50=carry A (V-49)) ∨
+         (A 49=9 ∧ carry A (V-48)=1 ∧ carry A (V-49)=0 ∧ carry A (V-50)=0 ∧ carry A 50=1 ∧ P 49+1=base) ∨
+         (A 49=9 ∧ carry A (V-48)=0 ∧ carry A (V-49)=1 ∧ carry A (V-50)=1 ∧ carry A 50=0 ∧ P 49=base+10)))) :=
+  same_u26_one_return40_sevenrows49 A P U V W L hA hP hU hT hR hQ hB hV hWV hLW hGrowA hGrowP hAP hPU hA0 hA24 hAl25 hP25 hPl25 hcU hcT hcR hcQ hcB hcC hsmall hQ20 hQ21 hQ22 hQ23 hQ24 hQ25 hU24 hT24 hR23 hR24 hU25 hT25 hR25 hUh26 hTh26 hRh26 hU26 hU27nine
+
+#print axioms literal_same_u26_one_return40_sevenrows49

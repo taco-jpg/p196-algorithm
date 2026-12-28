@@ -1,0 +1,24 @@
+from pathlib import Path
+import json,hashlib,re,shutil
+p=Path('/home/agent/audit-seventeen-one-u26-one-return40-sevenrows49-0002');old=Path('/home/agent/audit-seventeen-one-u26-one-return40-sevenrows49-0001');sp=Path('/home/agent/audit-return40-sevenrows49-normalized-0001');parent=Path('/home/agent/audit-seventeen-one-u26-one-return40-four-fifteen48-0001');m='SeventeenOneU26OneReturn40SevenRows49'
+def fp(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+def put(n,v):(p/n).write_text(json.dumps(v,indent=2,ensure_ascii=True)+'\n')
+s=(p/(m+'.lean')).read_text();before=(old/(m+'.lean')).read_text();audit=(p/(m+'Audit.lean')).read_text();delta=json.loads((p/'SOURCE_DELTA.json').read_text());report=json.loads((p/'LEAN_VERIFICATION.json').read_text())
+assert report['status']=='PASS_COMPILE_OFFICIAL_REPLAY_LITERAL_AUDIT'
+restored=s.removeprefix(delta['new_import'])
+for op in reversed(delta['operations']):
+ assert restored.count(op['after'])==1;restored=restored.replace(op['after'],op['before'])
+assert restored==before
+name='same_u26_one_return40_sevenrows49';a=s.index('theorem '+name+' ');e=s.index(' := by',a);oa=before.index('theorem '+name+' ');oe=before.index(' := by',oa)
+assert s[a:]==before[oa:];assert (p/(m+'Audit.lean')).read_bytes()==(old/(m+'Audit.lean')).read_bytes()
+aa=audit.index('theorem ');ae=audit.index(' :=',aa)
+put('PUBLIC_TYPES.json',{'endpoint':name,'complete_source_header':s[a:e],'complete_literal_audit_header':audit[aa:ae],'source_header_pin':fp(s[a:e].encode()),'audit_header_pin':fp(audit[aa:ae].encode()),'entire_public_suffix_unchanged_from_failed_draft':True,'all_original_actual_history_hypotheses_retained':True,'complete_parent_conclusion_retained':True,'new_public_premises':0})
+put('SOURCE_PROVENANCE.json',{'schema':1,'old_failed_source':fp(before.encode()),'current_source':fp(s.encode()),'full_inverse_equal':True,'proof_replacements':3,'single_import_addition':delta['new_import'].strip(),'unchanged_private_helpers':7,'entire_public_type_and_proof_unchanged':True,'literal_audit_unchanged':True,'old_failed_attempts_preserved_in_scalar_publication':'268a4cfc285f0fa187da3e36d2d54271ced88df0','old_failed_attempt_count':4,'old_failed_total_seconds':228.31021421000332,'accepted_stage_reexecutions':0})
+for src,dst in [('PUBLIC_TYPES.json','PARENT_PUBLIC_TYPES.json'),('GIT_PUBLICATION_COMPLETE.json','PARENT_PUBLICATION_COMPLETE.json')]:shutil.copyfile(parent/src,p/dst)
+scalarpub=json.loads((sp/'GIT_PUBLICATION_COMPLETE.json').read_text())
+put('SCALAR_SUPPLIER_BINDINGS.json',{'publication':scalarpub,'source':fp((sp/'Return40SevenRows49Normalized.lean').read_bytes()),'audit':fp((sp/'Return40SevenRows49NormalizedAudit.lean').read_bytes()),'receipt':fp((sp/'LEAN_VERIFICATION.json').read_bytes()),'object':json.loads((sp/'LEAN_VERIFICATION.json').read_text())['object'],'reuse_without_rerun':True})
+for src,dst in [('Return40SevenRows49Normalized.lean','SCALAR_SUPPLIER_SOURCE.lean'),('Return40SevenRows49NormalizedAudit.lean','SCALAR_SUPPLIER_AUDIT.lean'),('LEAN_VERIFICATION.json','SCALAR_SUPPLIER_VERIFICATION.json')]:shutil.copyfile(sp/src,p/dst)
+put('TIMING_SCOPE.json',{'schema':1,'measurement':'Each new process records separate launch/wait/timeout cleanup, combined wall charge and child CPU deltas.','resource_limits':report['limits'],'selected_cpu':report['affinity_selection']['selected_cpu'],'new_actual_process_count':3,'new_actual_total_seconds':sum(x['seconds'] for x in report['stages']),'prior_failed_attempts':4,'prior_failed_seconds':228.31021421000332,'no_claim_about_tactic_location_from_old_empty_logs':True})
+put('SCOPE_INPUT.json',{'description':'SAME actual A/P/U history through column49, preserving the entire checked FourFifteen48 parent. Under the retained Q42=15, Q44=15, U46=4 conclusion guards, derives seven correlated U/T/R/Q/P rows, complementary future-frame data, and the actual matched ancestor transfer.','scope':'CHECKED_CONDITIONAL_ACTUAL_HISTORY_COMPONENT','parent':'8d23a61b303dfc3f362add22ab4b37cf5b12f323','parent_readback':'7c56296cbfcf0fc98224989ad8424c2885837bb3','future_supplier':'ee399fd1132dc641f3374d76563e8b185f9fe141','scalar_supplier':scalarpub['candidate'],'branch_closure':False,'self_propagating_invariant':False,'guarded_rows':7,'new_public_premises':0,'full_original196_attachment':'6dcaf25d139d9a90f0d1f106c7b9ce2f33f6dbb9 remains unchanged and ends at column48; this current component is not yet attached to it.'})
+shutil.copyfile(sp/'package_component.py',p/'package_component.py')
+print(json.dumps({'root':str(p),'source':report['source'],'audit':report['audit'],'object':report['object'],'stages':[{'stage':x['stage'],'seconds':x['seconds']} for x in report['stages']],'full_inverse_equal':True,'public_suffix_equal':True}))
