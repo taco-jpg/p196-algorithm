@@ -1,0 +1,10 @@
+function runReturned(F){
+ const m=F["reproduce.mjs"],token='import { readFileSync } from "node:fs";';
+ if(m.split(token).length!==2)throw Error("Unexpected MJS adapter shape");
+ const code=m.replace(token,"const readFileSync = __readFileSync;");
+ const lines=[];
+ const read=(path,encoding)=>{if(encoding!=="utf8"||typeof path!=="string"||path.includes("/")||!Object.prototype.hasOwnProperty.call(F,path))throw Error("Unknown review input");return F[path];};
+ Function("__readFileSync","console",code)(read,{log:x=>lines.push(x)});
+ if(lines.length!==1)throw Error("Unexpected reproduction output");
+ return JSON.parse(lines[0]);
+}
