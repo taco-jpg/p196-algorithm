@@ -1,0 +1,5 @@
+function extractLeanDeclarations(H,textValue,module,pin,namespace,path){
+ const starts=[...textValue.matchAll(/^(private\s+)?(def|theorem)\s+([A-Za-z0-9_]+)/gm)];const result=[];
+ for(let i=0;i<starts.length;i++){const m=starts[i],start=m.index;let end=i+1<starts.length?starts[i+1].index:textValue.length;let full=textValue.slice(start,end);for(const marker of ["\n#print axioms","\nend W20","\n/--"]){const at=full.indexOf(marker);if(at>=0)full=full.slice(0,at);}full=full.trimEnd();const sep=full.indexOf(":=");if(sep<0)throw Error("missing separator "+m[3]);const type=full.slice(0,sep),body=full.slice(sep+2);result.push({name:m[3],qualified_name:namespace+"."+m[3],kind:m[2],visibility:m[1]?"private":"public",module,source_file:path,source:pin,span:{char_start:start,char_end:start+full.length,byte_start:H.utf8(textValue.slice(0,start)).length,byte_end:H.utf8(textValue.slice(0,start+full.length)).length},full,type,separator:":=",body,full_pin:H.pin(full),type_pin:H.pin(type),body_pin:H.pin(body)});}
+ return result;
+}
