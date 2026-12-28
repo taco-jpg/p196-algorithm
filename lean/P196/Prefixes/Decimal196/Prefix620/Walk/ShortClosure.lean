@@ -22,6 +22,18 @@ private theorem memory_all_append_true {xs ys : List (List Nat)}
   exact (List.all_append (xs := xs) (ys := ys) (f := p)).trans
     (Bool.and_eq_true_iff.mpr ⟨hx, hy⟩)
 
+/-! Factor the finite enumeration before kernel equality checking.
+Each local equality below contains at most 361 words; the original checked
+chunks and every public endpoint remain unchanged. -/
+private def memory_short_outer (n m a : Nat) : List (List Nat) :=
+  (((lists19 m).map (a :: ·)).map (mirror n)).filter (symOK n)
+
+private theorem memory_short_outer_partition (n m : Nat)
+    (half : (n + 1) / 2 = m + 1) :
+    symWords n = (List.range 19).flatMap (memory_short_outer n m) := by
+  unfold symWords
+  rw [half, lists19, List.map_flatMap, List.filter_flatMap] <;> rfl
+
 private def memory_short_3_000_words : List (List Nat) :=
   [[1, 0, 1],
    [1, 2, 1],
@@ -5228,9 +5240,108 @@ private theorem memory_short_5_179_checked :
     memory_short_5_179_words.all (shortOKC ranks) = true := by
   decide +kernel
 
+private theorem memory_short_outer_5_00 :
+    memory_short_outer 5 2 0 = [] := by
+  rfl
+
+private theorem memory_short_outer_5_01 :
+    memory_short_outer 5 2 1 = (((memory_short_5_000_words ++ memory_short_5_001_words) ++ (memory_short_5_002_words ++ (memory_short_5_003_words ++ memory_short_5_004_words))) ++ ((memory_short_5_005_words ++ memory_short_5_006_words) ++ (memory_short_5_007_words ++ (memory_short_5_008_words ++ memory_short_5_009_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_02 :
+    memory_short_outer 5 2 2 = (((memory_short_5_010_words ++ memory_short_5_011_words) ++ (memory_short_5_012_words ++ (memory_short_5_013_words ++ memory_short_5_014_words))) ++ ((memory_short_5_015_words ++ memory_short_5_016_words) ++ (memory_short_5_017_words ++ (memory_short_5_018_words ++ memory_short_5_019_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_03 :
+    memory_short_outer 5 2 3 = (((memory_short_5_020_words ++ memory_short_5_021_words) ++ (memory_short_5_022_words ++ (memory_short_5_023_words ++ memory_short_5_024_words))) ++ ((memory_short_5_025_words ++ memory_short_5_026_words) ++ (memory_short_5_027_words ++ (memory_short_5_028_words ++ memory_short_5_029_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_04 :
+    memory_short_outer 5 2 4 = (((memory_short_5_030_words ++ memory_short_5_031_words) ++ (memory_short_5_032_words ++ (memory_short_5_033_words ++ memory_short_5_034_words))) ++ ((memory_short_5_035_words ++ memory_short_5_036_words) ++ (memory_short_5_037_words ++ (memory_short_5_038_words ++ memory_short_5_039_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_05 :
+    memory_short_outer 5 2 5 = (((memory_short_5_040_words ++ memory_short_5_041_words) ++ (memory_short_5_042_words ++ (memory_short_5_043_words ++ memory_short_5_044_words))) ++ ((memory_short_5_045_words ++ memory_short_5_046_words) ++ (memory_short_5_047_words ++ (memory_short_5_048_words ++ memory_short_5_049_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_06 :
+    memory_short_outer 5 2 6 = (((memory_short_5_050_words ++ memory_short_5_051_words) ++ (memory_short_5_052_words ++ (memory_short_5_053_words ++ memory_short_5_054_words))) ++ ((memory_short_5_055_words ++ memory_short_5_056_words) ++ (memory_short_5_057_words ++ (memory_short_5_058_words ++ memory_short_5_059_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_07 :
+    memory_short_outer 5 2 7 = (((memory_short_5_060_words ++ memory_short_5_061_words) ++ (memory_short_5_062_words ++ (memory_short_5_063_words ++ memory_short_5_064_words))) ++ ((memory_short_5_065_words ++ memory_short_5_066_words) ++ (memory_short_5_067_words ++ (memory_short_5_068_words ++ memory_short_5_069_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_08 :
+    memory_short_outer 5 2 8 = (((memory_short_5_070_words ++ memory_short_5_071_words) ++ (memory_short_5_072_words ++ (memory_short_5_073_words ++ memory_short_5_074_words))) ++ ((memory_short_5_075_words ++ memory_short_5_076_words) ++ (memory_short_5_077_words ++ (memory_short_5_078_words ++ memory_short_5_079_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_09 :
+    memory_short_outer 5 2 9 = (((memory_short_5_080_words ++ memory_short_5_081_words) ++ (memory_short_5_082_words ++ (memory_short_5_083_words ++ memory_short_5_084_words))) ++ ((memory_short_5_085_words ++ memory_short_5_086_words) ++ (memory_short_5_087_words ++ (memory_short_5_088_words ++ memory_short_5_089_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_10 :
+    memory_short_outer 5 2 10 = (((memory_short_5_090_words ++ memory_short_5_091_words) ++ (memory_short_5_092_words ++ (memory_short_5_093_words ++ memory_short_5_094_words))) ++ ((memory_short_5_095_words ++ memory_short_5_096_words) ++ (memory_short_5_097_words ++ (memory_short_5_098_words ++ memory_short_5_099_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_11 :
+    memory_short_outer 5 2 11 = (((memory_short_5_100_words ++ memory_short_5_101_words) ++ (memory_short_5_102_words ++ (memory_short_5_103_words ++ memory_short_5_104_words))) ++ ((memory_short_5_105_words ++ memory_short_5_106_words) ++ (memory_short_5_107_words ++ (memory_short_5_108_words ++ memory_short_5_109_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_12 :
+    memory_short_outer 5 2 12 = (((memory_short_5_110_words ++ memory_short_5_111_words) ++ (memory_short_5_112_words ++ (memory_short_5_113_words ++ memory_short_5_114_words))) ++ ((memory_short_5_115_words ++ memory_short_5_116_words) ++ (memory_short_5_117_words ++ (memory_short_5_118_words ++ memory_short_5_119_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_13 :
+    memory_short_outer 5 2 13 = (((memory_short_5_120_words ++ memory_short_5_121_words) ++ (memory_short_5_122_words ++ (memory_short_5_123_words ++ memory_short_5_124_words))) ++ ((memory_short_5_125_words ++ memory_short_5_126_words) ++ (memory_short_5_127_words ++ (memory_short_5_128_words ++ memory_short_5_129_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_14 :
+    memory_short_outer 5 2 14 = (((memory_short_5_130_words ++ memory_short_5_131_words) ++ (memory_short_5_132_words ++ (memory_short_5_133_words ++ memory_short_5_134_words))) ++ ((memory_short_5_135_words ++ memory_short_5_136_words) ++ (memory_short_5_137_words ++ (memory_short_5_138_words ++ memory_short_5_139_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_15 :
+    memory_short_outer 5 2 15 = (((memory_short_5_140_words ++ memory_short_5_141_words) ++ (memory_short_5_142_words ++ (memory_short_5_143_words ++ memory_short_5_144_words))) ++ ((memory_short_5_145_words ++ memory_short_5_146_words) ++ (memory_short_5_147_words ++ (memory_short_5_148_words ++ memory_short_5_149_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_16 :
+    memory_short_outer 5 2 16 = (((memory_short_5_150_words ++ memory_short_5_151_words) ++ (memory_short_5_152_words ++ (memory_short_5_153_words ++ memory_short_5_154_words))) ++ ((memory_short_5_155_words ++ memory_short_5_156_words) ++ (memory_short_5_157_words ++ (memory_short_5_158_words ++ memory_short_5_159_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_17 :
+    memory_short_outer 5 2 17 = (((memory_short_5_160_words ++ memory_short_5_161_words) ++ (memory_short_5_162_words ++ (memory_short_5_163_words ++ memory_short_5_164_words))) ++ ((memory_short_5_165_words ++ memory_short_5_166_words) ++ (memory_short_5_167_words ++ (memory_short_5_168_words ++ memory_short_5_169_words)))) := by
+  rfl
+
+private theorem memory_short_outer_5_18 :
+    memory_short_outer 5 2 18 = (((memory_short_5_170_words ++ memory_short_5_171_words) ++ (memory_short_5_172_words ++ (memory_short_5_173_words ++ memory_short_5_174_words))) ++ ((memory_short_5_175_words ++ memory_short_5_176_words) ++ (memory_short_5_177_words ++ (memory_short_5_178_words ++ memory_short_5_179_words)))) := by
+  rfl
+
 private theorem memory_short_partition_5 :
     symWords 5 = (((((((memory_short_5_000_words ++ memory_short_5_001_words) ++ (memory_short_5_002_words ++ (memory_short_5_003_words ++ memory_short_5_004_words))) ++ ((memory_short_5_005_words ++ (memory_short_5_006_words ++ memory_short_5_007_words)) ++ (memory_short_5_008_words ++ (memory_short_5_009_words ++ memory_short_5_010_words)))) ++ (((memory_short_5_011_words ++ memory_short_5_012_words) ++ (memory_short_5_013_words ++ (memory_short_5_014_words ++ memory_short_5_015_words))) ++ ((memory_short_5_016_words ++ (memory_short_5_017_words ++ memory_short_5_018_words)) ++ (memory_short_5_019_words ++ (memory_short_5_020_words ++ memory_short_5_021_words))))) ++ ((((memory_short_5_022_words ++ memory_short_5_023_words) ++ (memory_short_5_024_words ++ (memory_short_5_025_words ++ memory_short_5_026_words))) ++ ((memory_short_5_027_words ++ (memory_short_5_028_words ++ memory_short_5_029_words)) ++ (memory_short_5_030_words ++ (memory_short_5_031_words ++ memory_short_5_032_words)))) ++ (((memory_short_5_033_words ++ (memory_short_5_034_words ++ memory_short_5_035_words)) ++ (memory_short_5_036_words ++ (memory_short_5_037_words ++ memory_short_5_038_words))) ++ ((memory_short_5_039_words ++ (memory_short_5_040_words ++ memory_short_5_041_words)) ++ (memory_short_5_042_words ++ (memory_short_5_043_words ++ memory_short_5_044_words)))))) ++ (((((memory_short_5_045_words ++ memory_short_5_046_words) ++ (memory_short_5_047_words ++ (memory_short_5_048_words ++ memory_short_5_049_words))) ++ ((memory_short_5_050_words ++ (memory_short_5_051_words ++ memory_short_5_052_words)) ++ (memory_short_5_053_words ++ (memory_short_5_054_words ++ memory_short_5_055_words)))) ++ (((memory_short_5_056_words ++ memory_short_5_057_words) ++ (memory_short_5_058_words ++ (memory_short_5_059_words ++ memory_short_5_060_words))) ++ ((memory_short_5_061_words ++ (memory_short_5_062_words ++ memory_short_5_063_words)) ++ (memory_short_5_064_words ++ (memory_short_5_065_words ++ memory_short_5_066_words))))) ++ ((((memory_short_5_067_words ++ memory_short_5_068_words) ++ (memory_short_5_069_words ++ (memory_short_5_070_words ++ memory_short_5_071_words))) ++ ((memory_short_5_072_words ++ (memory_short_5_073_words ++ memory_short_5_074_words)) ++ (memory_short_5_075_words ++ (memory_short_5_076_words ++ memory_short_5_077_words)))) ++ (((memory_short_5_078_words ++ (memory_short_5_079_words ++ memory_short_5_080_words)) ++ (memory_short_5_081_words ++ (memory_short_5_082_words ++ memory_short_5_083_words))) ++ ((memory_short_5_084_words ++ (memory_short_5_085_words ++ memory_short_5_086_words)) ++ (memory_short_5_087_words ++ (memory_short_5_088_words ++ memory_short_5_089_words))))))) ++ ((((((memory_short_5_090_words ++ memory_short_5_091_words) ++ (memory_short_5_092_words ++ (memory_short_5_093_words ++ memory_short_5_094_words))) ++ ((memory_short_5_095_words ++ (memory_short_5_096_words ++ memory_short_5_097_words)) ++ (memory_short_5_098_words ++ (memory_short_5_099_words ++ memory_short_5_100_words)))) ++ (((memory_short_5_101_words ++ memory_short_5_102_words) ++ (memory_short_5_103_words ++ (memory_short_5_104_words ++ memory_short_5_105_words))) ++ ((memory_short_5_106_words ++ (memory_short_5_107_words ++ memory_short_5_108_words)) ++ (memory_short_5_109_words ++ (memory_short_5_110_words ++ memory_short_5_111_words))))) ++ ((((memory_short_5_112_words ++ memory_short_5_113_words) ++ (memory_short_5_114_words ++ (memory_short_5_115_words ++ memory_short_5_116_words))) ++ ((memory_short_5_117_words ++ (memory_short_5_118_words ++ memory_short_5_119_words)) ++ (memory_short_5_120_words ++ (memory_short_5_121_words ++ memory_short_5_122_words)))) ++ (((memory_short_5_123_words ++ (memory_short_5_124_words ++ memory_short_5_125_words)) ++ (memory_short_5_126_words ++ (memory_short_5_127_words ++ memory_short_5_128_words))) ++ ((memory_short_5_129_words ++ (memory_short_5_130_words ++ memory_short_5_131_words)) ++ (memory_short_5_132_words ++ (memory_short_5_133_words ++ memory_short_5_134_words)))))) ++ (((((memory_short_5_135_words ++ memory_short_5_136_words) ++ (memory_short_5_137_words ++ (memory_short_5_138_words ++ memory_short_5_139_words))) ++ ((memory_short_5_140_words ++ (memory_short_5_141_words ++ memory_short_5_142_words)) ++ (memory_short_5_143_words ++ (memory_short_5_144_words ++ memory_short_5_145_words)))) ++ (((memory_short_5_146_words ++ memory_short_5_147_words) ++ (memory_short_5_148_words ++ (memory_short_5_149_words ++ memory_short_5_150_words))) ++ ((memory_short_5_151_words ++ (memory_short_5_152_words ++ memory_short_5_153_words)) ++ (memory_short_5_154_words ++ (memory_short_5_155_words ++ memory_short_5_156_words))))) ++ ((((memory_short_5_157_words ++ memory_short_5_158_words) ++ (memory_short_5_159_words ++ (memory_short_5_160_words ++ memory_short_5_161_words))) ++ ((memory_short_5_162_words ++ (memory_short_5_163_words ++ memory_short_5_164_words)) ++ (memory_short_5_165_words ++ (memory_short_5_166_words ++ memory_short_5_167_words)))) ++ (((memory_short_5_168_words ++ (memory_short_5_169_words ++ memory_short_5_170_words)) ++ (memory_short_5_171_words ++ (memory_short_5_172_words ++ memory_short_5_173_words))) ++ ((memory_short_5_174_words ++ (memory_short_5_175_words ++ memory_short_5_176_words)) ++ (memory_short_5_177_words ++ (memory_short_5_178_words ++ memory_short_5_179_words)))))))) := by
-  rfl
+  refine (memory_short_outer_partition 5 2 (by decide)).trans ?_
+  change ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].flatMap
+    (memory_short_outer 5 2)) = _
+  simp only [List.flatMap_cons, List.flatMap_nil,
+    memory_short_outer_5_00,
+    memory_short_outer_5_01,
+    memory_short_outer_5_02,
+    memory_short_outer_5_03,
+    memory_short_outer_5_04,
+    memory_short_outer_5_05,
+    memory_short_outer_5_06,
+    memory_short_outer_5_07,
+    memory_short_outer_5_08,
+    memory_short_outer_5_09,
+    memory_short_outer_5_10,
+    memory_short_outer_5_11,
+    memory_short_outer_5_12,
+    memory_short_outer_5_13,
+    memory_short_outer_5_14,
+    memory_short_outer_5_15,
+    memory_short_outer_5_16,
+    memory_short_outer_5_17,
+    memory_short_outer_5_18,
+    List.nil_append, List.append_nil, List.append_assoc]
 
 theorem short_w5 : (symWords 5).all (shortOKC ranks) = true := by
   exact (congrArg (fun ws : List (List Nat) => ws.all (shortOKC ranks))
@@ -13786,9 +13897,108 @@ private theorem memory_short_6_341_checked :
     memory_short_6_341_words.all (shortOKC ranks) = true := by
   decide +kernel
 
+private theorem memory_short_outer_6_00 :
+    memory_short_outer 6 2 0 = [] := by
+  rfl
+
+private theorem memory_short_outer_6_01 :
+    memory_short_outer 6 2 1 = ((((memory_short_6_000_words ++ memory_short_6_001_words) ++ (memory_short_6_002_words ++ memory_short_6_003_words)) ++ ((memory_short_6_004_words ++ memory_short_6_005_words) ++ (memory_short_6_006_words ++ (memory_short_6_007_words ++ memory_short_6_008_words)))) ++ (((memory_short_6_009_words ++ memory_short_6_010_words) ++ (memory_short_6_011_words ++ (memory_short_6_012_words ++ memory_short_6_013_words))) ++ ((memory_short_6_014_words ++ memory_short_6_015_words) ++ (memory_short_6_016_words ++ (memory_short_6_017_words ++ memory_short_6_018_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_02 :
+    memory_short_outer 6 2 2 = ((((memory_short_6_019_words ++ memory_short_6_020_words) ++ (memory_short_6_021_words ++ memory_short_6_022_words)) ++ ((memory_short_6_023_words ++ memory_short_6_024_words) ++ (memory_short_6_025_words ++ (memory_short_6_026_words ++ memory_short_6_027_words)))) ++ (((memory_short_6_028_words ++ memory_short_6_029_words) ++ (memory_short_6_030_words ++ (memory_short_6_031_words ++ memory_short_6_032_words))) ++ ((memory_short_6_033_words ++ memory_short_6_034_words) ++ (memory_short_6_035_words ++ (memory_short_6_036_words ++ memory_short_6_037_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_03 :
+    memory_short_outer 6 2 3 = ((((memory_short_6_038_words ++ memory_short_6_039_words) ++ (memory_short_6_040_words ++ memory_short_6_041_words)) ++ ((memory_short_6_042_words ++ memory_short_6_043_words) ++ (memory_short_6_044_words ++ (memory_short_6_045_words ++ memory_short_6_046_words)))) ++ (((memory_short_6_047_words ++ memory_short_6_048_words) ++ (memory_short_6_049_words ++ (memory_short_6_050_words ++ memory_short_6_051_words))) ++ ((memory_short_6_052_words ++ memory_short_6_053_words) ++ (memory_short_6_054_words ++ (memory_short_6_055_words ++ memory_short_6_056_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_04 :
+    memory_short_outer 6 2 4 = ((((memory_short_6_057_words ++ memory_short_6_058_words) ++ (memory_short_6_059_words ++ memory_short_6_060_words)) ++ ((memory_short_6_061_words ++ memory_short_6_062_words) ++ (memory_short_6_063_words ++ (memory_short_6_064_words ++ memory_short_6_065_words)))) ++ (((memory_short_6_066_words ++ memory_short_6_067_words) ++ (memory_short_6_068_words ++ (memory_short_6_069_words ++ memory_short_6_070_words))) ++ ((memory_short_6_071_words ++ memory_short_6_072_words) ++ (memory_short_6_073_words ++ (memory_short_6_074_words ++ memory_short_6_075_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_05 :
+    memory_short_outer 6 2 5 = ((((memory_short_6_076_words ++ memory_short_6_077_words) ++ (memory_short_6_078_words ++ memory_short_6_079_words)) ++ ((memory_short_6_080_words ++ memory_short_6_081_words) ++ (memory_short_6_082_words ++ (memory_short_6_083_words ++ memory_short_6_084_words)))) ++ (((memory_short_6_085_words ++ memory_short_6_086_words) ++ (memory_short_6_087_words ++ (memory_short_6_088_words ++ memory_short_6_089_words))) ++ ((memory_short_6_090_words ++ memory_short_6_091_words) ++ (memory_short_6_092_words ++ (memory_short_6_093_words ++ memory_short_6_094_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_06 :
+    memory_short_outer 6 2 6 = ((((memory_short_6_095_words ++ memory_short_6_096_words) ++ (memory_short_6_097_words ++ memory_short_6_098_words)) ++ ((memory_short_6_099_words ++ memory_short_6_100_words) ++ (memory_short_6_101_words ++ (memory_short_6_102_words ++ memory_short_6_103_words)))) ++ (((memory_short_6_104_words ++ memory_short_6_105_words) ++ (memory_short_6_106_words ++ (memory_short_6_107_words ++ memory_short_6_108_words))) ++ ((memory_short_6_109_words ++ memory_short_6_110_words) ++ (memory_short_6_111_words ++ (memory_short_6_112_words ++ memory_short_6_113_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_07 :
+    memory_short_outer 6 2 7 = ((((memory_short_6_114_words ++ memory_short_6_115_words) ++ (memory_short_6_116_words ++ memory_short_6_117_words)) ++ ((memory_short_6_118_words ++ memory_short_6_119_words) ++ (memory_short_6_120_words ++ (memory_short_6_121_words ++ memory_short_6_122_words)))) ++ (((memory_short_6_123_words ++ memory_short_6_124_words) ++ (memory_short_6_125_words ++ (memory_short_6_126_words ++ memory_short_6_127_words))) ++ ((memory_short_6_128_words ++ memory_short_6_129_words) ++ (memory_short_6_130_words ++ (memory_short_6_131_words ++ memory_short_6_132_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_08 :
+    memory_short_outer 6 2 8 = ((((memory_short_6_133_words ++ memory_short_6_134_words) ++ (memory_short_6_135_words ++ memory_short_6_136_words)) ++ ((memory_short_6_137_words ++ memory_short_6_138_words) ++ (memory_short_6_139_words ++ (memory_short_6_140_words ++ memory_short_6_141_words)))) ++ (((memory_short_6_142_words ++ memory_short_6_143_words) ++ (memory_short_6_144_words ++ (memory_short_6_145_words ++ memory_short_6_146_words))) ++ ((memory_short_6_147_words ++ memory_short_6_148_words) ++ (memory_short_6_149_words ++ (memory_short_6_150_words ++ memory_short_6_151_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_09 :
+    memory_short_outer 6 2 9 = ((((memory_short_6_152_words ++ memory_short_6_153_words) ++ (memory_short_6_154_words ++ memory_short_6_155_words)) ++ ((memory_short_6_156_words ++ memory_short_6_157_words) ++ (memory_short_6_158_words ++ (memory_short_6_159_words ++ memory_short_6_160_words)))) ++ (((memory_short_6_161_words ++ memory_short_6_162_words) ++ (memory_short_6_163_words ++ (memory_short_6_164_words ++ memory_short_6_165_words))) ++ ((memory_short_6_166_words ++ memory_short_6_167_words) ++ (memory_short_6_168_words ++ (memory_short_6_169_words ++ memory_short_6_170_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_10 :
+    memory_short_outer 6 2 10 = ((((memory_short_6_171_words ++ memory_short_6_172_words) ++ (memory_short_6_173_words ++ memory_short_6_174_words)) ++ ((memory_short_6_175_words ++ memory_short_6_176_words) ++ (memory_short_6_177_words ++ (memory_short_6_178_words ++ memory_short_6_179_words)))) ++ (((memory_short_6_180_words ++ memory_short_6_181_words) ++ (memory_short_6_182_words ++ (memory_short_6_183_words ++ memory_short_6_184_words))) ++ ((memory_short_6_185_words ++ memory_short_6_186_words) ++ (memory_short_6_187_words ++ (memory_short_6_188_words ++ memory_short_6_189_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_11 :
+    memory_short_outer 6 2 11 = ((((memory_short_6_190_words ++ memory_short_6_191_words) ++ (memory_short_6_192_words ++ memory_short_6_193_words)) ++ ((memory_short_6_194_words ++ memory_short_6_195_words) ++ (memory_short_6_196_words ++ (memory_short_6_197_words ++ memory_short_6_198_words)))) ++ (((memory_short_6_199_words ++ memory_short_6_200_words) ++ (memory_short_6_201_words ++ (memory_short_6_202_words ++ memory_short_6_203_words))) ++ ((memory_short_6_204_words ++ memory_short_6_205_words) ++ (memory_short_6_206_words ++ (memory_short_6_207_words ++ memory_short_6_208_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_12 :
+    memory_short_outer 6 2 12 = ((((memory_short_6_209_words ++ memory_short_6_210_words) ++ (memory_short_6_211_words ++ memory_short_6_212_words)) ++ ((memory_short_6_213_words ++ memory_short_6_214_words) ++ (memory_short_6_215_words ++ (memory_short_6_216_words ++ memory_short_6_217_words)))) ++ (((memory_short_6_218_words ++ memory_short_6_219_words) ++ (memory_short_6_220_words ++ (memory_short_6_221_words ++ memory_short_6_222_words))) ++ ((memory_short_6_223_words ++ memory_short_6_224_words) ++ (memory_short_6_225_words ++ (memory_short_6_226_words ++ memory_short_6_227_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_13 :
+    memory_short_outer 6 2 13 = ((((memory_short_6_228_words ++ memory_short_6_229_words) ++ (memory_short_6_230_words ++ memory_short_6_231_words)) ++ ((memory_short_6_232_words ++ memory_short_6_233_words) ++ (memory_short_6_234_words ++ (memory_short_6_235_words ++ memory_short_6_236_words)))) ++ (((memory_short_6_237_words ++ memory_short_6_238_words) ++ (memory_short_6_239_words ++ (memory_short_6_240_words ++ memory_short_6_241_words))) ++ ((memory_short_6_242_words ++ memory_short_6_243_words) ++ (memory_short_6_244_words ++ (memory_short_6_245_words ++ memory_short_6_246_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_14 :
+    memory_short_outer 6 2 14 = ((((memory_short_6_247_words ++ memory_short_6_248_words) ++ (memory_short_6_249_words ++ memory_short_6_250_words)) ++ ((memory_short_6_251_words ++ memory_short_6_252_words) ++ (memory_short_6_253_words ++ (memory_short_6_254_words ++ memory_short_6_255_words)))) ++ (((memory_short_6_256_words ++ memory_short_6_257_words) ++ (memory_short_6_258_words ++ (memory_short_6_259_words ++ memory_short_6_260_words))) ++ ((memory_short_6_261_words ++ memory_short_6_262_words) ++ (memory_short_6_263_words ++ (memory_short_6_264_words ++ memory_short_6_265_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_15 :
+    memory_short_outer 6 2 15 = ((((memory_short_6_266_words ++ memory_short_6_267_words) ++ (memory_short_6_268_words ++ memory_short_6_269_words)) ++ ((memory_short_6_270_words ++ memory_short_6_271_words) ++ (memory_short_6_272_words ++ (memory_short_6_273_words ++ memory_short_6_274_words)))) ++ (((memory_short_6_275_words ++ memory_short_6_276_words) ++ (memory_short_6_277_words ++ (memory_short_6_278_words ++ memory_short_6_279_words))) ++ ((memory_short_6_280_words ++ memory_short_6_281_words) ++ (memory_short_6_282_words ++ (memory_short_6_283_words ++ memory_short_6_284_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_16 :
+    memory_short_outer 6 2 16 = ((((memory_short_6_285_words ++ memory_short_6_286_words) ++ (memory_short_6_287_words ++ memory_short_6_288_words)) ++ ((memory_short_6_289_words ++ memory_short_6_290_words) ++ (memory_short_6_291_words ++ (memory_short_6_292_words ++ memory_short_6_293_words)))) ++ (((memory_short_6_294_words ++ memory_short_6_295_words) ++ (memory_short_6_296_words ++ (memory_short_6_297_words ++ memory_short_6_298_words))) ++ ((memory_short_6_299_words ++ memory_short_6_300_words) ++ (memory_short_6_301_words ++ (memory_short_6_302_words ++ memory_short_6_303_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_17 :
+    memory_short_outer 6 2 17 = ((((memory_short_6_304_words ++ memory_short_6_305_words) ++ (memory_short_6_306_words ++ memory_short_6_307_words)) ++ ((memory_short_6_308_words ++ memory_short_6_309_words) ++ (memory_short_6_310_words ++ (memory_short_6_311_words ++ memory_short_6_312_words)))) ++ (((memory_short_6_313_words ++ memory_short_6_314_words) ++ (memory_short_6_315_words ++ (memory_short_6_316_words ++ memory_short_6_317_words))) ++ ((memory_short_6_318_words ++ memory_short_6_319_words) ++ (memory_short_6_320_words ++ (memory_short_6_321_words ++ memory_short_6_322_words))))) := by
+  rfl
+
+private theorem memory_short_outer_6_18 :
+    memory_short_outer 6 2 18 = ((((memory_short_6_323_words ++ memory_short_6_324_words) ++ (memory_short_6_325_words ++ memory_short_6_326_words)) ++ ((memory_short_6_327_words ++ memory_short_6_328_words) ++ (memory_short_6_329_words ++ (memory_short_6_330_words ++ memory_short_6_331_words)))) ++ (((memory_short_6_332_words ++ memory_short_6_333_words) ++ (memory_short_6_334_words ++ (memory_short_6_335_words ++ memory_short_6_336_words))) ++ ((memory_short_6_337_words ++ memory_short_6_338_words) ++ (memory_short_6_339_words ++ (memory_short_6_340_words ++ memory_short_6_341_words))))) := by
+  rfl
+
 private theorem memory_short_partition_6 :
     symWords 6 = ((((((((memory_short_6_000_words ++ memory_short_6_001_words) ++ (memory_short_6_002_words ++ (memory_short_6_003_words ++ memory_short_6_004_words))) ++ ((memory_short_6_005_words ++ memory_short_6_006_words) ++ (memory_short_6_007_words ++ (memory_short_6_008_words ++ memory_short_6_009_words)))) ++ (((memory_short_6_010_words ++ memory_short_6_011_words) ++ (memory_short_6_012_words ++ (memory_short_6_013_words ++ memory_short_6_014_words))) ++ ((memory_short_6_015_words ++ (memory_short_6_016_words ++ memory_short_6_017_words)) ++ (memory_short_6_018_words ++ (memory_short_6_019_words ++ memory_short_6_020_words))))) ++ ((((memory_short_6_021_words ++ memory_short_6_022_words) ++ (memory_short_6_023_words ++ (memory_short_6_024_words ++ memory_short_6_025_words))) ++ ((memory_short_6_026_words ++ memory_short_6_027_words) ++ (memory_short_6_028_words ++ (memory_short_6_029_words ++ memory_short_6_030_words)))) ++ (((memory_short_6_031_words ++ memory_short_6_032_words) ++ (memory_short_6_033_words ++ (memory_short_6_034_words ++ memory_short_6_035_words))) ++ ((memory_short_6_036_words ++ (memory_short_6_037_words ++ memory_short_6_038_words)) ++ (memory_short_6_039_words ++ (memory_short_6_040_words ++ memory_short_6_041_words)))))) ++ (((((memory_short_6_042_words ++ memory_short_6_043_words) ++ (memory_short_6_044_words ++ (memory_short_6_045_words ++ memory_short_6_046_words))) ++ ((memory_short_6_047_words ++ memory_short_6_048_words) ++ (memory_short_6_049_words ++ (memory_short_6_050_words ++ memory_short_6_051_words)))) ++ (((memory_short_6_052_words ++ memory_short_6_053_words) ++ (memory_short_6_054_words ++ (memory_short_6_055_words ++ memory_short_6_056_words))) ++ ((memory_short_6_057_words ++ (memory_short_6_058_words ++ memory_short_6_059_words)) ++ (memory_short_6_060_words ++ (memory_short_6_061_words ++ memory_short_6_062_words))))) ++ ((((memory_short_6_063_words ++ memory_short_6_064_words) ++ (memory_short_6_065_words ++ (memory_short_6_066_words ++ memory_short_6_067_words))) ++ ((memory_short_6_068_words ++ (memory_short_6_069_words ++ memory_short_6_070_words)) ++ (memory_short_6_071_words ++ (memory_short_6_072_words ++ memory_short_6_073_words)))) ++ (((memory_short_6_074_words ++ memory_short_6_075_words) ++ (memory_short_6_076_words ++ (memory_short_6_077_words ++ memory_short_6_078_words))) ++ ((memory_short_6_079_words ++ (memory_short_6_080_words ++ memory_short_6_081_words)) ++ (memory_short_6_082_words ++ (memory_short_6_083_words ++ memory_short_6_084_words))))))) ++ ((((((memory_short_6_085_words ++ memory_short_6_086_words) ++ (memory_short_6_087_words ++ (memory_short_6_088_words ++ memory_short_6_089_words))) ++ ((memory_short_6_090_words ++ memory_short_6_091_words) ++ (memory_short_6_092_words ++ (memory_short_6_093_words ++ memory_short_6_094_words)))) ++ (((memory_short_6_095_words ++ memory_short_6_096_words) ++ (memory_short_6_097_words ++ (memory_short_6_098_words ++ memory_short_6_099_words))) ++ ((memory_short_6_100_words ++ (memory_short_6_101_words ++ memory_short_6_102_words)) ++ (memory_short_6_103_words ++ (memory_short_6_104_words ++ memory_short_6_105_words))))) ++ ((((memory_short_6_106_words ++ memory_short_6_107_words) ++ (memory_short_6_108_words ++ (memory_short_6_109_words ++ memory_short_6_110_words))) ++ ((memory_short_6_111_words ++ (memory_short_6_112_words ++ memory_short_6_113_words)) ++ (memory_short_6_114_words ++ (memory_short_6_115_words ++ memory_short_6_116_words)))) ++ (((memory_short_6_117_words ++ memory_short_6_118_words) ++ (memory_short_6_119_words ++ (memory_short_6_120_words ++ memory_short_6_121_words))) ++ ((memory_short_6_122_words ++ (memory_short_6_123_words ++ memory_short_6_124_words)) ++ (memory_short_6_125_words ++ (memory_short_6_126_words ++ memory_short_6_127_words)))))) ++ (((((memory_short_6_128_words ++ memory_short_6_129_words) ++ (memory_short_6_130_words ++ (memory_short_6_131_words ++ memory_short_6_132_words))) ++ ((memory_short_6_133_words ++ memory_short_6_134_words) ++ (memory_short_6_135_words ++ (memory_short_6_136_words ++ memory_short_6_137_words)))) ++ (((memory_short_6_138_words ++ memory_short_6_139_words) ++ (memory_short_6_140_words ++ (memory_short_6_141_words ++ memory_short_6_142_words))) ++ ((memory_short_6_143_words ++ (memory_short_6_144_words ++ memory_short_6_145_words)) ++ (memory_short_6_146_words ++ (memory_short_6_147_words ++ memory_short_6_148_words))))) ++ ((((memory_short_6_149_words ++ memory_short_6_150_words) ++ (memory_short_6_151_words ++ (memory_short_6_152_words ++ memory_short_6_153_words))) ++ ((memory_short_6_154_words ++ (memory_short_6_155_words ++ memory_short_6_156_words)) ++ (memory_short_6_157_words ++ (memory_short_6_158_words ++ memory_short_6_159_words)))) ++ (((memory_short_6_160_words ++ memory_short_6_161_words) ++ (memory_short_6_162_words ++ (memory_short_6_163_words ++ memory_short_6_164_words))) ++ ((memory_short_6_165_words ++ (memory_short_6_166_words ++ memory_short_6_167_words)) ++ (memory_short_6_168_words ++ (memory_short_6_169_words ++ memory_short_6_170_words)))))))) ++ (((((((memory_short_6_171_words ++ memory_short_6_172_words) ++ (memory_short_6_173_words ++ (memory_short_6_174_words ++ memory_short_6_175_words))) ++ ((memory_short_6_176_words ++ memory_short_6_177_words) ++ (memory_short_6_178_words ++ (memory_short_6_179_words ++ memory_short_6_180_words)))) ++ (((memory_short_6_181_words ++ memory_short_6_182_words) ++ (memory_short_6_183_words ++ (memory_short_6_184_words ++ memory_short_6_185_words))) ++ ((memory_short_6_186_words ++ (memory_short_6_187_words ++ memory_short_6_188_words)) ++ (memory_short_6_189_words ++ (memory_short_6_190_words ++ memory_short_6_191_words))))) ++ ((((memory_short_6_192_words ++ memory_short_6_193_words) ++ (memory_short_6_194_words ++ (memory_short_6_195_words ++ memory_short_6_196_words))) ++ ((memory_short_6_197_words ++ memory_short_6_198_words) ++ (memory_short_6_199_words ++ (memory_short_6_200_words ++ memory_short_6_201_words)))) ++ (((memory_short_6_202_words ++ memory_short_6_203_words) ++ (memory_short_6_204_words ++ (memory_short_6_205_words ++ memory_short_6_206_words))) ++ ((memory_short_6_207_words ++ (memory_short_6_208_words ++ memory_short_6_209_words)) ++ (memory_short_6_210_words ++ (memory_short_6_211_words ++ memory_short_6_212_words)))))) ++ (((((memory_short_6_213_words ++ memory_short_6_214_words) ++ (memory_short_6_215_words ++ (memory_short_6_216_words ++ memory_short_6_217_words))) ++ ((memory_short_6_218_words ++ memory_short_6_219_words) ++ (memory_short_6_220_words ++ (memory_short_6_221_words ++ memory_short_6_222_words)))) ++ (((memory_short_6_223_words ++ memory_short_6_224_words) ++ (memory_short_6_225_words ++ (memory_short_6_226_words ++ memory_short_6_227_words))) ++ ((memory_short_6_228_words ++ (memory_short_6_229_words ++ memory_short_6_230_words)) ++ (memory_short_6_231_words ++ (memory_short_6_232_words ++ memory_short_6_233_words))))) ++ ((((memory_short_6_234_words ++ memory_short_6_235_words) ++ (memory_short_6_236_words ++ (memory_short_6_237_words ++ memory_short_6_238_words))) ++ ((memory_short_6_239_words ++ (memory_short_6_240_words ++ memory_short_6_241_words)) ++ (memory_short_6_242_words ++ (memory_short_6_243_words ++ memory_short_6_244_words)))) ++ (((memory_short_6_245_words ++ memory_short_6_246_words) ++ (memory_short_6_247_words ++ (memory_short_6_248_words ++ memory_short_6_249_words))) ++ ((memory_short_6_250_words ++ (memory_short_6_251_words ++ memory_short_6_252_words)) ++ (memory_short_6_253_words ++ (memory_short_6_254_words ++ memory_short_6_255_words))))))) ++ ((((((memory_short_6_256_words ++ memory_short_6_257_words) ++ (memory_short_6_258_words ++ (memory_short_6_259_words ++ memory_short_6_260_words))) ++ ((memory_short_6_261_words ++ memory_short_6_262_words) ++ (memory_short_6_263_words ++ (memory_short_6_264_words ++ memory_short_6_265_words)))) ++ (((memory_short_6_266_words ++ memory_short_6_267_words) ++ (memory_short_6_268_words ++ (memory_short_6_269_words ++ memory_short_6_270_words))) ++ ((memory_short_6_271_words ++ (memory_short_6_272_words ++ memory_short_6_273_words)) ++ (memory_short_6_274_words ++ (memory_short_6_275_words ++ memory_short_6_276_words))))) ++ ((((memory_short_6_277_words ++ memory_short_6_278_words) ++ (memory_short_6_279_words ++ (memory_short_6_280_words ++ memory_short_6_281_words))) ++ ((memory_short_6_282_words ++ (memory_short_6_283_words ++ memory_short_6_284_words)) ++ (memory_short_6_285_words ++ (memory_short_6_286_words ++ memory_short_6_287_words)))) ++ (((memory_short_6_288_words ++ memory_short_6_289_words) ++ (memory_short_6_290_words ++ (memory_short_6_291_words ++ memory_short_6_292_words))) ++ ((memory_short_6_293_words ++ (memory_short_6_294_words ++ memory_short_6_295_words)) ++ (memory_short_6_296_words ++ (memory_short_6_297_words ++ memory_short_6_298_words)))))) ++ (((((memory_short_6_299_words ++ memory_short_6_300_words) ++ (memory_short_6_301_words ++ (memory_short_6_302_words ++ memory_short_6_303_words))) ++ ((memory_short_6_304_words ++ memory_short_6_305_words) ++ (memory_short_6_306_words ++ (memory_short_6_307_words ++ memory_short_6_308_words)))) ++ (((memory_short_6_309_words ++ memory_short_6_310_words) ++ (memory_short_6_311_words ++ (memory_short_6_312_words ++ memory_short_6_313_words))) ++ ((memory_short_6_314_words ++ (memory_short_6_315_words ++ memory_short_6_316_words)) ++ (memory_short_6_317_words ++ (memory_short_6_318_words ++ memory_short_6_319_words))))) ++ ((((memory_short_6_320_words ++ memory_short_6_321_words) ++ (memory_short_6_322_words ++ (memory_short_6_323_words ++ memory_short_6_324_words))) ++ ((memory_short_6_325_words ++ (memory_short_6_326_words ++ memory_short_6_327_words)) ++ (memory_short_6_328_words ++ (memory_short_6_329_words ++ memory_short_6_330_words)))) ++ (((memory_short_6_331_words ++ memory_short_6_332_words) ++ (memory_short_6_333_words ++ (memory_short_6_334_words ++ memory_short_6_335_words))) ++ ((memory_short_6_336_words ++ (memory_short_6_337_words ++ memory_short_6_338_words)) ++ (memory_short_6_339_words ++ (memory_short_6_340_words ++ memory_short_6_341_words))))))))) := by
-  rfl
+  refine (memory_short_outer_partition 6 2 (by decide)).trans ?_
+  change ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].flatMap
+    (memory_short_outer 6 2)) = _
+  simp only [List.flatMap_cons, List.flatMap_nil,
+    memory_short_outer_6_00,
+    memory_short_outer_6_01,
+    memory_short_outer_6_02,
+    memory_short_outer_6_03,
+    memory_short_outer_6_04,
+    memory_short_outer_6_05,
+    memory_short_outer_6_06,
+    memory_short_outer_6_07,
+    memory_short_outer_6_08,
+    memory_short_outer_6_09,
+    memory_short_outer_6_10,
+    memory_short_outer_6_11,
+    memory_short_outer_6_12,
+    memory_short_outer_6_13,
+    memory_short_outer_6_14,
+    memory_short_outer_6_15,
+    memory_short_outer_6_16,
+    memory_short_outer_6_17,
+    memory_short_outer_6_18,
+    List.nil_append, List.append_nil, List.append_assoc]
 
 theorem short_w6 : (symWords 6).all (shortOKC ranks) = true := by
   exact (congrArg (fun ws : List (List Nat) => ws.all (shortOKC ranks))
