@@ -1,0 +1,39 @@
+(function VerifyQ13Physical(index,bodies,H,G){
+const checks=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),check=(id,p,detail)=>{checks.push({id,pass:!!p,...(detail===undefined?{}:{detail})});if(!p)throw Error("Physical verification failed: "+id);};
+const read=p=>{const b=bodies[p.git_blob];check("input:"+p.git_blob,!!b&&eq(G.textPin(b.text),p));return JSON.parse(b.text);};
+const publication=read(index.publication),packet=read(index.packet),plan=read(index.plan),physical=read(index.physical),runtime=read(index.runtime),parentPaths=read(index.parent_paths),config=read(index.config);
+const candidate=publication.candidate,commit=publication.complete_commit_readback,files=packet.files.concat([{path:config.names.checkpoint+"/PACKET.json",mode:"100644",type:"blob",pin:index.packet}]);
+check("fixed-parent",eq(packet.fixed_parent,config.fixed_parent)&&eq(runtime.fixed_parent,config.fixed_parent));
+check("commit:identity",commit.sha===candidate.commit&&commit.tree.sha===candidate.tree&&commit.parents.length===1&&commit.parents[0].sha===config.fixed_parent.commit&&commit.message===candidate.message);
+check("tree:planned-root",candidate.tree===plan.root_after&&plan.root_before===config.fixed_parent.tree&&physical.root===candidate.tree);
+check("scope:additions",files.length===102&&plan.files.length===102&&plan.changed_nodes===22&&plan.overwrites===0&&plan.deletions===0);
+check("files:plan-equality",eq(files.map(f=>({path:f.path,mode:f.mode,type:f.type,pin:f.pin})),plan.files.map(f=>({path:f.path,mode:f.mode,type:f.type,pin:f.pin}))));
+check("files:unique",new Set(files.map(f=>f.path)).size===files.length);
+check("physical:complete",physical.missing.length===0&&physical.requested.length===210&&Object.keys(physical.leaves).length===210&&Object.keys(physical.nodes).length===43);
+for(const[sha,n]of Object.entries(physical.nodes))check("canonical:actual:"+sha,n.sha===sha&&n.truncated===false&&G.treeHash(n.tree)===sha);
+for(const[sha,n]of Object.entries(parentPaths.nodes))check("canonical:parent:"+sha,n.sha===sha&&n.truncated===false&&G.treeHash(n.tree)===sha);
+const trie={files:{},dirs:{}};for(const f of files){check("path:regular:"+f.path,f.mode==="100644"&&f.type==="blob"&&!f.path.startsWith("/")&&!f.path.split("/").some(x=>!x||x==="."||x===".."));let t=trie;const p=f.path.split("/");for(const d of p.slice(0,-1))t=t.dirs[d]||(t.dirs[d]={files:{},dirs:{}});check("path:unique:"+f.path,!t.files[p.at(-1)]&&!t.dirs[p.at(-1)]);t.files[p.at(-1)]=f;}
+const plans=new Map(plan.nodes.map(n=>[n.path,n])),visited=[];const simple=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});
+function walk(path,t,oldSha,newSha){const p=plans.get(path),n=physical.nodes[newSha];check("directory:listed:"+path,!!p&&p.before_sha===oldSha&&p.after_sha===newSha&&!!n);visited.push(path);
+const old=p.before_entries,oldMap=new Map(old.map(e=>[e.path,e])),now=new Map(n.tree.map(e=>[e.path,e]));check("directory:old-canonical:"+path,oldSha===null?old.length===0:G.treeHash(old)===oldSha);
+check("directory:expected-entry-set:"+path,eq([...new Set([...oldMap.keys(),...Object.keys(t.files),...Object.keys(t.dirs)])].sort(),[...now.keys()].sort()));
+for(const[name,e]of oldMap){if(t.files[name])check("no-overwrite:"+path+"/"+name,false);if(t.dirs[name])check("directory:existing-type:"+path+"/"+name,e.mode==="040000"&&e.type==="tree");else check("entry:unchanged:"+path+"/"+name,eq(simple(e),simple(now.get(name))));}
+for(const[name,f]of Object.entries(t.files)){const e=now.get(name);check("addition:"+f.path,!oldMap.has(name)&&e.mode==="100644"&&e.type==="blob"&&e.sha===f.pin.git_blob&&e.size===f.pin.bytes);const leaf=physical.leaves[f.path];check("addition:resolved:"+f.path,leaf?.sha===f.pin.git_blob&&leaf.mode==="100644"&&leaf.type==="blob"&&leaf.size===f.pin.bytes&&leaf.parent_tree===newSha);}
+for(const[name,q]of Object.entries(t.dirs)){const e=now.get(name);check("directory:new-type:"+path+"/"+name,e?.type==="tree"&&e.mode==="040000");walk(path?path+"/"+name:name,q,oldMap.get(name)?.sha||null,e.sha);}}
+walk("",trie,config.fixed_parent.tree,candidate.tree);check("directories:exactly22",visited.length===22&&eq(visited.slice().sort(),plan.nodes.map(n=>n.path).sort()));
+check("runtime:counts",runtime.total===135&&runtime.paths.length===135&&runtime.new_paths===27&&runtime.inherited_paths===108&&new Set(runtime.paths.map(x=>x.path)).size===135);
+let inherited=0,added=0,opaque=0,ordinary=0;const addedPaths=new Map(files.map(f=>[f.path,f]));
+for(const r of runtime.paths){const e=physical.leaves[r.path];check("runtime:physical:"+r.path,!!e&&e.mode==="100644"&&e.type==="blob"&&e.sha===r.git_blob&&e.size===r.bytes);
+if(r.source==="inherited_ROOT176"){inherited++;const old=parentPaths.leaves[r.path];check("runtime:old-identity:"+r.path,old?.sha===e.sha&&old.mode===e.mode&&old.type===e.type&&old.size===e.size);}
+else{added++;const a=addedPaths.get(r.path);check("runtime:new-identity:"+r.path,!!a&&a.pin.git_blob===r.git_blob&&a.pin.bytes===r.bytes&&a.pin.sha256===r.sha256);}
+if(r.opaque){opaque++;check("runtime:opaque-only-inherited:"+r.path,r.source==="inherited_ROOT176");}else ordinary++;}
+check("runtime:measured-counts",inherited===108&&added===27&&opaque===91&&ordinary===44);
+check("runtime:metadata-only",runtime.opaque_bodies_read===0&&runtime.runtime_actions===0);
+check("source:exact",packet.source.source.git_blob==="f84478d6059ed3ed558d7e45ee272e70c807604a"&&packet.source.module==="P196.NeutralNineCap.EightBulkThirteenLateCarry"&&packet.source.endpoints.length===2&&packet.source.source_changes===0&&packet.source.pending_providers.length===0);
+check("source:adoption",packet.source.final_root_adoption.git_blob==="cd06866824fc6a88eed0201831530c3c18135950");
+check("input:actual625",packet.input.actual.pairs===625&&packet.input.accepted_input.map.git_blob==="a8697c361f4b7792863a24e82b6d6c379ebcf333"&&packet.input.required105.git_blob==="3480618633aecdf8acd388a2ab836d9f62beb720");
+check("input:no-proof-repetition",packet.input.accepted_recompile===false&&packet.input.accepted_replay===false&&packet.input.input_union===false);
+check("source:unexecuted",["actual_source_freeze","actual_source_commit","actual_source_tree","actual_source_plan","actual_source_bundle","native_result"].every(k=>packet[k]===null));
+check("actions:none",Object.values(packet.actions).every(x=>x===0)&&publication.ref_actions===0&&publication.runtime_actions===0);
+return{schema:"p196.e8-thirteen-late-carry-source01-canonical-physical-checks.v1",status:"COMPLETE_ADDITIVE_CANONICAL_AND_RUNTIME_PATHS_PASS_UNEXECUTED",candidate,passed:checks.length,failed:0,additions:102,changed_nodes:22,runtime_paths:135,inherited_runtime:108,new_runtime:27,opaque_runtime_metadata:91,ordinary_runtime:44,full_resolved_leaves:210,full_canonical_nodes:43,checks,opaque_body_reads:0,LOCAL_reads:0,original_requests:0,ref_actions:0,runtime_actions:0};
+})

@@ -1,0 +1,34 @@
+function collectorCustodyPeer(i,H,G){
+ const out=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),ck=(name,pass)=>out.push({name,pass:!!pass});
+ const m=i.manifest,h=i.handoff,c=i.custody,a=i.author,packet=i.packet;
+ ck("packet.current_controls",eq(packet.current_controls,{publisher:i.roles.publisher,workflow:i.roles.workflow}));
+ ck("packet.config",eq(packet.producer,i.Config.producer)&&eq(packet.selected_archives,i.Config.archives)&&eq(packet.fixed_parent,i.Config.fixed_parent));
+ ck("packet.inverse_API",eq(packet.inverse,i.roles.Inverse)&&eq(packet.API,i.roles.API));
+ ck("packet.contract",eq(packet.contract,i.roles.Contract));
+ ck("handoff.packet",eq(h.packet,i.roles.packet)&&eq(h.API,i.roles.API)&&eq(h.inverse,i.roles.Inverse));
+ ck("handoff.author",eq(h.author,i.roles.author)&&eq(h.manifest,i.roles.manifest)&&eq(h.custody,i.roles.custody));
+ ck("custody.current_subject",eq(m.candidate,h.candidate)&&eq(c.candidate,h.candidate)&&eq(a.candidate,h.candidate));
+ ck("custody.primary_count",m.members.length===42&&m.full_ordinary_files===42&&c.full_ordinary_files===42&&h.full_primary_bodies===42);
+ ck("custody.complete_inventory_count",h.complete_payload_inventory.length===45&&new Set(h.complete_payload_inventory.map(x=>x.path)).size===45);
+ const unique=new Set();let bytes=0;
+ for(const row of h.complete_payload_inventory){const body=i.bodies[row.pin.git_blob],got=G.textPin(body);for(const k of["git_blob","bytes","sha256"])ck("full_body."+row.role+"."+k,got[k]===row.pin[k]);}
+ const inventory=new Map(h.complete_payload_inventory.map(x=>[x.path,x]));
+ for(const row of m.members){
+  ck("primary.member."+row.role,eq(row,inventory.get(row.path))&&typeof i.bodies[row.pin.git_blob]==="string");
+  unique.add(row.pin.git_blob);bytes+=row.pin.bytes;
+ }
+ ck("custody.primary_unique",unique.size===42);
+ ck("custody.total_bytes",bytes===m.full_ordinary_bytes&&bytes===c.full_ordinary_bytes&&bytes===h.full_primary_bytes);
+ ck("custody.readback_count",i.readbacks.files===42&&i.readbacks.failed===0&&i.readbacks.passed===126&&c.identity_checks===126);
+ ck("custody.links",eq(c.manifest,i.roles.manifest)&&eq(c.readbacks,i.roles.readbacks)&&eq(c.author,i.roles.author)&&eq(c.packet,i.roles.packet));
+ ck("custody.no_snapshot",c.detached_snapshot===false&&a.detached_snapshot===false&&packet.no_detached_snapshot===true);
+ ck("custody.no_actions",c.original_requests===0&&c.ref_requests===0&&c.opaque_reads===0&&c.local_probes===0);
+ ck("custody.full_author_status",c.status==="FULL_AUTHOR_CLOSED_FIRST_REF_UNREQUESTED"&&a.status==="FULL_AUTHOR_CLOSED_FIRST_REF_UNREQUESTED");
+ ck("author.static_summary",a.static_passes===i.StaticChecks.summary.passed&&i.StaticChecks.summary.failed===0&&a.canonical_passes===302);
+ ck("author.static_pins",eq(a.static_checks,i.roles.StaticChecks)&&eq(a.static_inputs,i.roles.StaticInputs));
+ ck("author.complete_declaration_scope",a.complete_declaration_headers===11&&a.unchanged_complete_function_bodies===10&&eq(a.changed_complete_bodies,["main"]));
+ ck("author.no_result_credit",a.new_kernel_credit===0&&a.result_tree===null&&h.new_kernel_credit===0&&h.new_result_tree===null);
+ ck("author.no_ref_or_original",a.first_ref_requested===false&&a.first_ref_owner==="/root"&&a.original_requests===0&&a.original_status==="UNREQUESTED_ROOT_EXCLUSIVE");
+ ck("author.helpers",eq(a.reproduction_helpers.recovery,G.textPin(i.bodies[a.reproduction_helpers.recovery.git_blob]))&&eq(a.reproduction_helpers.git_integrity,G.textPin(i.bodies[a.reproduction_helpers.git_integrity.git_blob])));
+ return out;
+}

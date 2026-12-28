@@ -1,0 +1,71 @@
+function verifyQ14Source03(input,G){
+ const checks=[],eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),check=(name,pass)=>checks.push({name,pass:!!pass});
+ const text=r=>input.bodies[input.roles[r].git_blob],json=r=>JSON.parse(text(r));
+ for(const [role,pin]of Object.entries(input.roles))check("complete input "+role,eq(G.textPin(text(role)),pin));
+ const before=text("source02"),after=text("source03"),old=json("api02"),api=json("api03"),d0=json("dependencies02"),dep=json("dependencies03"),inv=json("source_inverse"),meta=json("metadata_inverse"),required=json("required105"),map=json("actual625_map"),log=text("strict_log"),receipt=json("strict_receipt");
+ check("exact failed source",input.roles.source02.git_blob==="010e2dda6079c9a7cc3e5efec3c2dddf6f0defde");
+ check("two actual omega diagnostics",(log.match(/:168:30: error: omega/g)||[]).length===2);
+ check("actual unresolved terminal name",log.includes(":385:15: error: unknown identifier 'even_edge_last_output'"));
+ check("actual OOM with no inferred location",log.trimEnd().endsWith("INTERNAL PANIC: out of memory")&&api.source_repair.oom_source_location==="UNKNOWN"&&api.source_repair.measured_resource_effect===null);
+ check("failed strict gate exact limits",receipt.exit_code===1&&receipt.wall_timeout===false&&receipt.cpu_limit_seconds===1200&&receipt.wall_limit_seconds===1210&&receipt.address_space_limit_bytes===8589934592&&eq(receipt.cpu_affinity,[0])&&receipt.log_sha256===input.roles.strict_log.sha256);
+ check("fixed ROOT177",input.fixed_parent.commit==="560d41a94b4d595131523441ea3c93cfe2bfe92a"&&input.fixed_parent.tree==="95b74886c5be9f402145694d45a424fe2f4ec031");
+ let f=before;
+ for(const g of inv.groups){check("source count "+g.name,f.split(g.old).length-1===g.count);for(const r of [...g.regions].reverse()){check("source forward "+g.name+":"+r.before_start_utf16,f.slice(r.before_start_utf16,r.before_start_utf16+g.old.length)===g.old);f=f.slice(0,r.before_start_utf16)+g.new+f.slice(r.before_start_utf16+g.old.length)}}
+ check("complete exact source forward",f===after);
+ let reverse=after;for(const g of [...inv.groups].reverse())for(const r of [...g.regions].reverse()){check("source reverse "+g.name+":"+r.after_start_utf16,reverse.slice(r.after_start_utf16,r.after_start_utf16+g.new.length)===g.new);reverse=reverse.slice(0,r.after_start_utf16)+g.old+reverse.slice(r.after_start_utf16+g.new.length)}
+ check("complete exact source inverse",reverse===before);
+ check("20 groups/21 regions",inv.groups.length===20&&inv.groups.reduce((n,g)=>n+g.regions.length,0)===21);
+ for(const u of meta.units){
+  const bt=u.role==="api"?text("api02"):text("dependencies02"),at=u.role==="api"?text("api03"):text("dependencies03");
+  let b=JSON.parse(bt),n=JSON.parse(at);
+  for(const g of u.groups){check("metadata before "+u.role+":"+g.path[0],Object.hasOwn(b,g.path[0])===g.before_present&&(!g.before_present||eq(b[g.path[0]],g.before)));if(g.after_present)b[g.path[0]]=g.after;else delete b[g.path[0]]}
+  check("whole metadata forward "+u.role,JSON.stringify(b,null,2)+"\n"===at);
+  for(const g of [...u.groups].reverse()){check("metadata after "+u.role+":"+g.path[0],Object.hasOwn(n,g.path[0])===g.after_present&&(!g.after_present||eq(n[g.path[0]],g.after)));if(g.before_present)n[g.path[0]]=g.before;else delete n[g.path[0]]}
+  check("whole metadata inverse "+u.role,JSON.stringify(n,null,2)+"\n"===bt);
+ }
+ for(const re of [/^import .+$/gm,/^set_option .+$/gm,/^(namespace|end NeutralNineCap).+$/gm,/^#print axioms .+$/gm])check("unchanged source directives "+re,eq(before.match(re),after.match(re)));
+ check("two complete public types exact",eq(api.public_endpoints,old.public_endpoints)&&api.public_endpoints.length===2);
+ for(const p of api.public_endpoints)check("SAME return/width/inlets retained "+p.name,p.header.includes("(he : sixthLastLowAtNine k R=0)")&&p.header.includes("(hf : sixthLastLowAtTen k R=1)")&&p.header.includes("ReturningRightCaps (304*k) R")&&p.header.includes("(hk : 0<k)")&&p.header.includes("(hw : 7≤(R 0).length)"));
+ check("no unsafe proof escape",!/\b(sorry|admit|unsafe|native_decide)\b/.test(after)&&!/^axiom\s/m.test(after));
+ check("25 complete declaration records",api.own_declarations.length===25&&new Set(api.own_declarations.map(x=>x.name)).size===25);
+ for(const d of api.own_declarations){
+  check("own full span "+d.name,after.slice(d.start_utf16,d.end_utf16)===d.full);
+  check("own header span "+d.name,after.slice(d.header_start_utf16,d.header_end_utf16)===d.header&&d.start_utf16===d.header_start_utf16&&d.header_end_utf16<=d.end_utf16);
+  check("own complete pins "+d.name,eq(G.textPin(d.full),d.body_computed_pin)&&eq(G.textPin(d.header),d.header_computed_pin)&&eq(d.source,input.roles.source03));
+ }
+ let unchanged=0;for(const d of old.own_declarations){const n=api.own_declarations.find(x=>x.name===d.name);check("original header "+d.name,n&&n.header===d.header);if(n?.full===d.full)unchanged++}check("16 old bodies exact",unchanged===16);
+ const helper=api.own_declarations.find(x=>x.name==="phase_sixteen_tail_scalar");
+ check("helper full frozen text",helper.full===text("scalar_helper").trimEnd());
+ check("helper isolated Nat arithmetic",!/\bomega\b/.test(helper.full)&&!helper.full.includes("ReturningRightCaps")&&helper.full.includes("Nat.div_eq_of_lt")&&helper.header.includes("(branch : b=0 ∨ (b=1 ∧ x=0))")&&helper.header.includes("(he : e≤1) (hf : f≤1)"));
+ check("complete phase16 application",after.includes("rcases row16 with ⟨a163,a164,branch⟩")&&after.includes("l161 l162 lo161 lo162")&&after.includes("(by simpa only [a164,a163] using ev164) branch"));
+ for(const d of api.own_declarations.filter(x=>x.header.includes("ReturningRightCaps")))check("actual-return omega eliminated "+d.name,!/\bomega\b/.test(d.full));
+ check("actual trace contract unchanged",eq(api.actual_attachment,old.actual_attachment));
+ check("both full structures unchanged",eq(api.own_structure_fields,old.own_structure_fields)&&["TailTrace","EarlyTrace"].every(n=>api.own_declarations.find(x=>x.name===n).full===old.own_declarations.find(x=>x.name===n).full));
+ const terminal=api.supplier_declarations.find(x=>x.name==="even_edge_last_output");
+ check("accepted public terminal declaration",terminal.private===false&&terminal.module==="P196.NeutralNineCap.EightBulkEvenTerminalBoundary"&&eq(terminal,old.supplier_declarations.find(x=>x.name==="even_edge_last_output")));
+ check("only fully qualified terminal call",(after.match(/NeutralNineCap\.EightBulkEvenTerminalBoundary\.even_edge_last_output 20/g)||[]).length===1&&!after.includes(":= even_edge_last_output 20"));
+ check("all complete supplier metadata unchanged",eq(api.complete_supplier_files,old.complete_supplier_files)&&eq(api.supplier_declarations,old.supplier_declarations));
+ check("16 provider files/83 supplier spans",api.complete_supplier_files.length===16&&api.supplier_declarations.length===83);
+ for(const s of api.complete_supplier_files)check("provider complete "+s.module,eq(G.textPin(input.bodies[s.pin.git_blob]),s.pin));
+ for(const s of api.supplier_declarations){
+  const body=input.bodies[s.source.git_blob];
+  check("supplier full body "+s.module+"."+s.name,body.slice(s.start_utf16,s.end_utf16)===s.text);
+  check("supplier full header "+s.module+"."+s.name,body.slice(s.header_start_utf16,s.header_end_utf16)===s.header&&s.header_start_utf16>=s.start_utf16&&s.header_end_utf16<=s.end_utf16);
+  check("supplier exact pins "+s.module+"."+s.name,eq(G.textPin(s.text),s.complete_body_computed_pin)&&eq(G.textPin(s.header),s.complete_header_computed_pin));
+ }
+ check("21 private aliases unchanged",eq(api.own_private_alias,old.own_private_alias)&&eq(api.inherited_private_aliases,old.inherited_private_aliases)&&api.inherited_private_aliases.length===20);
+ check("all105 records unchanged",eq(dep.records,d0.records)&&Object.keys(dep.records).length===105);
+ check("input authority unchanged",eq(dep.complete_accepted105,input.roles.required105)&&eq(dep.accepted_input,d0.accepted_input));
+ for(const [module,record]of Object.entries(dep.records)){check("actual625 full record "+module,eq(record,map[module]));check("required105 full record "+module,eq(record,required.records[module]))}
+ const seen=new Set();
+ function visit(m){if(seen.has(m))return;seen.add(m);if(!dep.records[m])throw Error("unadmitted import "+m);for(const x of dep.records[m].imports.filter(x=>x.startsWith("P196.")))visit(x)}
+ for(const m of dep.imports)visit(m);
+ check("exact transitive closure105",seen.size===105&&Object.keys(dep.records).every(m=>seen.has(m)));
+ for(const m of required.ordered_required_modules)for(const x of dep.records[m].imports.filter(x=>x.startsWith("P196.")))check("required topological edge "+x+" before "+m,required.ordered_required_modules.indexOf(x)<required.ordered_required_modules.indexOf(m));
+ check("same target/import/endpoint set",dep.target===d0.target&&eq(dep.imports,d0.imports)&&eq(dep.public_endpoints,d0.public_endpoints));
+ check("no pending provider",eq(dep.pending_source_dependencies,d0.pending_source_dependencies)&&dep.pending_source_dependencies.length===0);
+ check("uncompiled/no new freeze or native result",api.compiled===false&&api.new_accepted_theorems===0&&api.actual_runtime_input_selected===null&&dep.proof_repair.actual_source_freeze===null&&dep.proof_repair.actual_native_result===null);
+ const scalar=json("scalar_checks");check("new local scalar unit",scalar.status==="PASS"&&scalar.actual_cell_cases===40&&scalar.failed===0&&scalar.negative_tests.length===2);
+ check("prior genuine/root exact",eq(api.source_repair.prior_genuine,input.roles.prior_peer)&&eq(api.source_repair.prior_root_adoption,input.roles.prior_root));
+ return{schema:"p196.e8.fourteen-seventh-boundary-source03.author-static-checks.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,counts:{declarations:25,original_headers:24,unchanged_complete_old_bodies:unchanged,public_types:2,source_groups:20,source_regions:21,provider_files:16,supplier_spans:83,private_aliases:21,accepted_records:105,scalar_unit_cases:40},checks,scope:"Static source/API/record verification only; prior mathematics reused, no kernel or runtime gate."};
+}

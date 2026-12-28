@@ -1,0 +1,86 @@
+function collectorControlPeer(i,H,G){
+ const out=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),ck=(name,pass)=>out.push({name,pass:!!pass});
+ const cfg=i.Config,pub=i.publisher,wf=i.workflow,base=i.baseline_Publisher,bw=i.baseline_Workflow,api=i.API,inv=i.Inverse;
+ const expectedPub={
+ subject_description:["Preserve exact successful Seventh SOURCE02 native02 artifacts as immutable Git objects only.","Preserve exact "+cfg.subject+" artifacts as immutable Git objects only."],
+ collector_identity:["e8-seventh-carry625-native02-first-result-collector01",cfg.namespace],
+ producer_run:["ORIGINAL_RUN = 52311659576","ORIGINAL_RUN = "+cfg.producer.run],
+ producer_job:["ORIGINAL_JOB = 161783518394","ORIGINAL_JOB = "+cfg.producer.job],
+ producer_head:['ORIGINAL_HEAD = "6943a54be7ce42ae67cb85a8715a9ad84e04de1d"','ORIGINAL_HEAD = "'+cfg.producer.head+'"'],
+ exact_original_archive_tuples:[base.match(/^EXPECTED = \{\n[\s\S]*?^\}/m)[0],"EXPECTED = {\n"+cfg.archives.map(a=>'    '+a.id+': ('+a.bytes+', "'+a.sha256+'", "'+a.label+'"),').join("\n")+"\n}"],
+ immutable_original_prefix:['PREFIX = "reports/research/EightPhaseNineSeventhCarry625Native02/52311659576"','PREFIX = "'+cfg.output_prefix+'"'],
+ producer_branch:['assert original["head_branch"] == "research/e8-hosted-phase-nine-seventh-carry625-02"','assert original["head_branch"] == "'+cfg.producer.branch+'"'],
+ producer_workflow:['assert original["path"] == ".github/workflows/research-e8-hosted-phase-nine-seventh-carry625-02.yml"','assert original["path"] == "'+cfg.producer.workflow+'"'],
+ ...(cfg.producer.conclusion==="failure"?{exact_failed_producer:['original["conclusion"] == "success"','original["conclusion"] == "failure"'],exact_failed_original_job:['jobs["jobs"][0]["conclusion"] == "success"','jobs["jobs"][0]["conclusion"] == "failure"']}:{}),
+ receipt_first_acquisition_only:["for aid in sorted(EXPECTED):","for aid in ["+cfg.archives.map(a=>a.id).join(", ")+"]:"]
+ };
+ const expectedWf={
+ subject_description:["E8 immutable original successful Seventh SOURCE02 native02 result publication","E8 immutable original "+cfg.subject+" result publication"],
+ collector_identity:["e8-seventh-carry625-native02-first-result-collector01",cfg.namespace],
+ publisher_directory:["research/ci/e8_seventh_carry625_native02_first_result_collector01_v1",cfg.control_directory],
+ publisher_byte_guard:["assert p.stat().st_size == 15197","assert p.stat().st_size == "+G.textPin(pub).bytes],
+ publisher_digest_guard:[G.textPin(base).sha256,G.textPin(pub).sha256]};
+ for(const [role,a,b,expected]of[["publisher",base,pub,expectedPub],["workflow",bw,wf,expectedWf]]){
+  ck(role+".complete_allowed_groups",eq(inv.groups[role].map(g=>g.label),Object.keys(expected)));let s=a;
+  for(const [n,g]of inv.groups[role].entries()){
+   ck(role+".forward."+n+".literal",eq([g.before,g.after],expected[g.label]));
+   ck(role+".forward."+n+".before",eq(G.textPin(s),g.before_source));
+   const pos=[];let at=-1;while((at=s.indexOf(g.before,at+1))>=0)pos.push(at);
+   ck(role+".forward."+n+".occurrences",eq(pos,g.positions_utf16)&&pos.length===g.count&&pos.length>0);
+   for(const z of [...pos].reverse())s=s.slice(0,z)+g.after+s.slice(z+g.before.length);
+   ck(role+".forward."+n+".after",eq(G.textPin(s),g.after_source));
+  }ck(role+".complete_forward",s===b);
+  for(const [n,g]of [...inv.groups[role]].reverse().entries()){
+   ck(role+".reverse."+n+".before",eq(G.textPin(s),g.after_source));
+   const pos=g.positions_utf16.map((v,k)=>v+k*(g.after.length-g.before.length));
+   for(const [k,z]of [...pos].reverse().entries()){ck(role+".reverse."+n+".span."+k,s.slice(z,z+g.after.length)===g.after);s=s.slice(0,z)+g.before+s.slice(z+g.after.length);}
+   ck(role+".reverse."+n+".after",eq(G.textPin(s),g.before_source));
+  }ck(role+".complete_reverse",s===a);
+  ck(role+".complete_counts",eq(inv.group_counts[role],{groups:inv.groups[role].length,regions:inv.groups[role].reduce((n,g)=>n+g.count,0)}));
+ }
+ function defs(s){
+  const lines=s.match(/.*\n|.+$/g)||[],off=[];let z=0;for(const l of lines){off.push(z);z+=l.length;}off.push(z);const rows=[];
+  for(let n=0;n<lines.length;n++){const m=/^([ \t]*)def (\w+)\([^\n]*\):/.exec(lines[n]);if(!m)continue;let k=n+1;
+   while(k<lines.length){if(lines[k].trim()&&!lines[k].trimStart().startsWith("#")&&lines[k].match(/^[ \t]*/)[0].length<=m[1].length)break;k++;}
+   const start=off[n],hend=start+m[0].length,end=off[k],header=s.slice(start,hend),definition=s.slice(start,end);
+   rows.push({name:m[2],indent:m[1].length,start_utf16:start,header_end_utf16:hend,end_utf16:end,header,definition,header_pin:G.textPin(header),definition_pin:G.textPin(definition)});
+  }return rows;
+ }
+ const a=defs(base),b=defs(pub),names=["redirect_request","sha","git_blob","save","stop","request","upload_blob","download","main","flush","add"];
+ ck("API.exact_declaration_set",eq(a.map(d=>d.name),names)&&eq(b.map(d=>d.name),names)&&api.complete_declarations.length===11);
+ for(let n=0;n<b.length;n++){const r=api.complete_declarations[n];
+  ck("API."+b[n].name+".full_baseline",eq(a[n],r.baseline));ck("API."+b[n].name+".full_current",eq(b[n],r.current));
+  ck("API."+b[n].name+".header",a[n].header===b[n].header&&r.headers_equal===true);
+  ck("API."+b[n].name+".body",b[n].name==="main"?!r.complete_body_equal&&a[n].definition!==b[n].definition:r.complete_body_equal&&a[n].definition===b[n].definition);
+ }
+ ck("API.full_sources",eq(api.sources.baseline,inv.baseline)&&eq(api.sources.current,inv.current)&&eq(inv.current,{publisher:G.textPin(pub),workflow:G.textPin(wf)}));
+ ck("API.complete_counts",eq(api.literal_deltas,inv.group_counts)&&eq(api.declaration_summary,{definitions:11,unchanged_headers:11,unchanged_complete_bodies:10,changed_bodies:["main"]}));
+ const loop=s=>{const start=s.indexOf("        for aid in "),end=s.indexOf("        flush()\n        STATE.update",start),text=s.slice(start,end);return{start_utf16:start,end_utf16:end,text,pin:G.textPin(text)};},al=loop(base),bl=loop(pub);
+ ck("archive.baseline_full_span",eq(al,api.complete_archive_loop.baseline));
+ ck("archive.current_full_span",eq(bl,api.complete_archive_loop.current));
+ ck("archive.body_unchanged",al.text.slice(al.text.indexOf("\n")+1)===bl.text.slice(bl.text.indexOf("\n")+1));
+ ck("archive.receipt_first_header",bl.text.split("\n")[0]==="        for aid in ["+cfg.archives.map(a=>a.id).join(", ")+"]:");
+ ck("archive.descending_id_order",cfg.archives[0].id>cfg.archives[1].id&&cfg.archives[0].label==="original_upload_receipt"&&cfg.archives[1].label==="original_output");
+ ck("archive.order_contract",eq(i.Contract.acquisition_order,cfg.archives.map(a=>a.id)));
+ const unchanged=[
+ 'PART = 4 * 1024**2','MAX_EXPANDED = 512 * 1024**2','MAX_MEMBER = 64 * 1024**2',
+ 'if not __debug__: raise RuntimeError("Python optimization is forbidden")','assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"','assert os.environ["GITHUB_EVENT_NAME"] == "push"',
+ 'assert prior["total_count"] == len(prior["workflow_runs"]) == 1','assert path in ("/git/blobs", "/git/trees")','assert path.startswith(("/actions/", "/git/commits/"))',
+ 'TOKEN = os.environ.pop("GH_TOKEN")','finally:\n        TOKEN = None','os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})',
+ 'resource.setrlimit(resource.RLIMIT_CORE, (0, 0))','resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))','resource.setrlimit(resource.RLIMIT_CPU, (600, 600))','signal.setitimer(signal.ITIMER_REAL, 1200)',
+ 'assert a["id"] == aid and a["size_in_bytes"] == size and not a["expired"]','assert a["digest"] == "sha256:" + digest','assert a["workflow_run"]["id"] == ORIGINAL_RUN','assert a["workflow_run"]["head_sha"] == ORIGINAL_HEAD','assert len(data) == size and sha(data) == digest',
+ 'if origin.get("opaque_original_zip"): text = None','if pending_bytes >= 1000000 or len(pending) >= 150: flush()','assert 0 < len(infos) <= 10000','assert sum(i.file_size for i in infos) <= MAX_EXPANDED','assert kind != stat.S_IFDIR and 0 <= info.file_size <= MAX_MEMBER',
+ 'assert not rel.is_absolute() and ".." not in rel.parts and "." not in rel.parts','assert kind in (0, stat.S_IFREG, stat.S_IFDIR) and not info.flag_bits & 1','assert rel.parts and rel.as_posix() == name.rstrip("/")',
+ 'FAILED_PRESERVE_ORIGINAL_ATTEMPT_NO_RETRY','"commit_writes": 0, "ref_writes": 0','"proof_calls": 0, "intake_calls": 0, "source_helper_calls": 0'
+ ];unchanged.forEach((x,n)=>ck("preserved_guard."+n,pub.includes(x)&&base.includes(x)));
+ ck("raw_archive_before_extraction",pub.indexOf('STATE["artifacts"][-1]["status"] = "OPAQUE_ORIGINAL_ARCHIVE_PRESERVED"')<pub.indexOf("with zipfile.ZipFile(io.BytesIO(data)) as z:"));
+ ck("directory_receipt_before_member_guard",pub.indexOf('STATE.setdefault("archive_directories", []).append(directory); save()')<pub.indexOf("assert 0 < len(infos) <= 10000"));
+ ck("failure_receipt_retained",pub.includes("except BaseException as error:")&&pub.includes('error_type=type(error).__name__'));
+ ck("no_retry_or_ref_surface",!pub.includes("time.sleep(")&&!pub.includes('"/git/refs')&&!pub.includes('"/actions/jobs/'));
+ const wguard=["permissions:\n  contents: write\n  actions: read","cancel-in-progress: false","timeout-minutes: 30","fetch-depth: 1","persist-credentials: false","sparse-checkout-cone-mode: false","actions/checkout@11d5960a326750d5838078e36cf38b85af677262","actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02","timeout --signal=TERM --kill-after=30s 1260s","assert r['commit_writes']==r['ref_writes']==r['proof_calls']==r['intake_calls']==r['source_helper_calls']==0","assert r['output_tree']==r['current_tree']"];
+ wguard.forEach((x,n)=>ck("workflow.preserved_guard."+n,wf.includes(x)&&bw.includes(x)));
+ ck("workflow.single_sparse_path",wf.match(/sparse-checkout: \|\n\s+([^\n]+)\n\s+sparse-checkout-cone-mode: false/)[1]==="/"+cfg.control_directory+"/publish_original_artifacts.py");
+ ck("workflow.source_guard",wf.includes("assert p.stat().st_size == "+G.textPin(pub).bytes)&&wf.includes(G.textPin(pub).sha256));
+ ck("workflow.exact_branch",wf.includes("branches: [research/"+cfg.namespace+"]")&&wf.includes("refs/heads/research/"+cfg.namespace));
+ return out;
+}

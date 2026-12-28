@@ -1,0 +1,123 @@
+function verifySeventhIntakePhysical(input,G){
+ const hashCache=new Map(); const pinOf=(text)=>{if(!hashCache.has(text))hashCache.set(text,G.textPin(text));return hashCache.get(text)};
+ const checks=[];const check=(name,ok,details=null)=>checks.push({name,pass:!!ok,...(details===null?{}:{details})});
+ const json=(role)=>JSON.parse(input.bodies[input.roles[role].git_blob]);
+ const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ const norm=(rows)=>rows.map(({path,mode,type,sha})=>({path,mode,type,sha})).sort((x,y)=>x.path.localeCompare(y.path));
+ const sameRows=(x,y)=>eq(norm(x),norm(y));
+ const w=json("whole_inputs"),p=json("physical_inputs"),recovery=json("lower_recovery"),packet=json("packet"),manifest=json("manifest"),custody=json("custody"),author=json("author"),fresh=json("fresh_commits");
+ for(const [role,pin] of Object.entries(input.roles)){const text=input.bodies[pin.git_blob];check("full input identity "+role,typeof text==="string"&&eq(pinOf(text),pin))}
+ check("selected candidate",w.candidate.sha==="3f3b317c795cc1e480119155a48b3ed0919986f8");
+ check("selected tree",w.candidate.tree.sha==="fb71ab5e8be607d9d57ca5b52c8c104e5ba72441");
+ check("sole fixed ROOT175",w.candidate.parents.length===1&&w.candidate.parents[0].sha==="fb2fc78d5515475f60fdad39ab09ffdce2f15e38");
+ check("fixed parent tree",w.parent.sha===w.candidate.parents[0].sha&&w.parent.tree.sha==="c2dbe447033c2891ca5105eafbdebdc026842928");
+ check("independent fresh candidate metadata exact",eq(fresh.candidate,w.candidate));
+ check("independent fresh parent metadata exact",eq(fresh.parent,w.parent));
+ check("physical candidate exact",eq(p.candidate,w.candidate));
+ check("physical parent exact",eq(p.parent,w.parent));
+ check("plan roots",w.plan.root_before===w.parent.tree.sha&&w.plan.root_after===w.candidate.tree.sha);
+ check("60 file additions and eleven complete nodes",w.plan.files.length===60&&w.plan.added_files===60&&w.plan.nodes.length===11&&w.plan.changed_nodes===11);
+ check("no overwrite or deletion",w.plan.overwrites===0&&w.plan.deletions===0);
+ check("no opaque body acquisition in plan",w.plan.opaque_body_reads===0);
+ check("complete physical additions equal canonical plan",eq(p.additions,w.plan.files));
+ check("unique additive paths",new Set(w.plan.files.map(x=>x.path)).size===60);
+ const reconstructed={};
+ for(const obs of recovery.observations){
+  const response=obs.complete_recursive_response;
+  check("complete actual recursive response "+obs.prefix,response.sha===obs.sha&&response.truncated===false&&new Set(response.tree.map(x=>x.path)).size===response.tree.length);
+  const dirs=[{path:"",sha:response.sha},...response.tree.filter(x=>x.type==="tree").map(x=>({path:x.path,sha:x.sha}))];
+  for(const dir of dirs){
+   const prefix=dir.path?dir.path+"/":"";
+   const children=response.tree.filter(x=>x.path.startsWith(prefix)&&!x.path.slice(prefix.length).includes("/")).map(x=>({...x,path:x.path.slice(prefix.length)}));
+   check("recursive direct-tree reconstruction "+obs.prefix+"/"+dir.path,G.treeHash(children)===dir.sha);
+   reconstructed[dir.sha]=children;
+  }
+ }
+ check("seven lower nodes have complete recursive evidence",recovery.resolved.length===7&&recovery.tree_recreations===0);
+ const treeMap={...p.complete_trees};
+ for(const n of w.plan.nodes)if(n.before_sha&&!treeMap[n.before_sha])treeMap[n.before_sha]={sha:n.before_sha,tree:n.before_entries,truncated:false,metadata_origin:"Complete fixed-parent entries from canonical overlay input, independently hashed and reached from fixed-parent root."};
+ for(const [sha,t] of Object.entries(treeMap)){
+  check("complete canonical physical tree "+sha,t.sha===sha&&t.truncated===false&&G.treeHash(t.tree)===sha);
+  check("unique direct tree entries "+sha,new Set(t.tree.map(x=>x.path)).size===t.tree.length&&t.tree.every(x=>!x.path.includes("/")&&x.path.length>0));
+ }
+ const resolve=(root,path)=>{
+  let sha=root;const components=path.split("/");
+  for(let i=0;i<components.length;i++){
+   const t=treeMap[sha];if(!t)throw Error("missing complete tree "+sha+" for "+path);
+   const e=t.tree.find(x=>x.path===components[i]);if(!e)return null;
+   if(i===components.length-1)return e;
+   if(e.type!=="tree")return null;sha=e.sha;
+  }
+  return null;
+ };
+ for(const n of w.plan.nodes){
+  const actual=n.created_tree_readback;
+  check("node actual full readback "+n.path,actual&&actual.sha===n.after_sha&&actual.truncated===false&&G.treeHash(actual.tree)===n.after_sha);
+  check("node actual entries equal selected full overlay "+n.path,sameRows(actual.tree,n.after_entries));
+  check("node current physical metadata exact "+n.path,!!treeMap[n.after_sha]&&sameRows(treeMap[n.after_sha].tree,actual.tree));
+  if(actual.metadata_origin){
+   check("reconstructed node bound to raw recursive metadata "+n.path,!!reconstructed[n.after_sha]&&sameRows(reconstructed[n.after_sha],actual.tree));
+  }else check("ancestor complete ordinary metadata "+n.path,typeof actual.url==="string"&&actual.url.endsWith("/"+n.after_sha));
+  if(n.before_sha){
+   check("complete original node hash "+n.path,G.treeHash(n.before_entries)===n.before_sha);
+   check("original node matches parent physical tree "+n.path,!!treeMap[n.before_sha]&&sameRows(treeMap[n.before_sha].tree,n.before_entries));
+  }else check("new node has empty original entries "+n.path,n.before_entries.length===0);
+  const updated=new Map(n.before_entries.map(x=>[x.path,x]));
+  for(const update of n.updates){
+   const previous=updated.get(update.path);
+   check("only tree replacement or new leaf "+n.path+"/"+update.path,!previous||(previous.type==="tree"&&update.type==="tree"));
+   updated.set(update.path,update);
+  }
+  check("exact complete forward tree update "+n.path,sameRows([...updated.values()],n.after_entries));
+  const afterMap=new Map(n.after_entries.map(x=>[x.path,x]));
+  for(const before of n.before_entries.filter(x=>!n.updates.some(y=>y.path===x.path))){
+   const after=afterMap.get(before.path);check("unchanged sibling "+n.path+"/"+before.path,after&&sameRows([before],[after]));
+  }
+  const fromRoot=n.path?resolve(w.candidate.tree.sha,n.path):{sha:w.candidate.tree.sha,type:"tree"};
+  check("changed node reachable from exact candidate "+n.path,fromRoot&&fromRoot.type==="tree"&&fromRoot.sha===n.after_sha);
+ }
+ for(const row of w.plan.files){
+  const actual=resolve(w.candidate.tree.sha,row.path),before=resolve(w.parent.tree.sha,row.path);
+  check("added leaf absent in fixed parent "+row.path,before===null);
+  check("added leaf mode/type/Git pin "+row.path,actual&&actual.mode===row.mode&&actual.type===row.type&&actual.sha===row.pin.git_blob);
+  check("added leaf byte size "+row.path,actual&&actual.size===row.pin.bytes);
+  check("all added leaves ordinary text "+row.path,row.opaque!==true&&row.mode==="100644"&&row.type==="blob");
+  check("added full body identity "+row.path,typeof input.bodies[row.pin.git_blob]==="string"&&eq(pinOf(input.bodies[row.pin.git_blob]),row.pin));
+ }
+ const runtime=p.runtime,expected=json("runtime");check("exact complete runtime inventory",eq(runtime,expected));
+ check("runtime counts",runtime.leaves.length===141&&runtime.total_paths===141&&runtime.ordinary_paths===22&&runtime.opaque_metadata_only_paths===119);
+ check("unique runtime paths",new Set(runtime.leaves.map(x=>x.path)).size===141);
+ let inherited=0,newPaths=0,ordinary=0,opaque=0;
+ for(const row of runtime.leaves){
+  const actual=resolve(w.candidate.tree.sha,row.path),before=resolve(w.parent.tree.sha,row.path);
+  check("runtime leaf mode/type/Git pin "+row.path,actual&&actual.mode===row.mode&&actual.type===row.type&&actual.sha===row.pin.git_blob);
+  check("runtime leaf exact bytes "+row.path,actual&&actual.size===row.pin.bytes);
+  check("runtime regular nonexecutable blob "+row.path,row.mode==="100644"&&row.type==="blob");
+  if(before){inherited++;check("inherited runtime leaf retained "+row.path,sameRows([before],[actual])&&before.size===actual.size)}
+  else{newPaths++;check("new runtime leaf included in additive plan "+row.path,w.plan.files.some(x=>x.path===row.path&&eq(x.pin,row.pin)))}
+  if(row.opaque){opaque++;check("opaque identity only "+row.path,typeof input.bodies[row.pin.git_blob]!=="string"&&!Object.hasOwn(p.ordinary_texts,row.pin.git_blob))}
+  else{ordinary++;check("ordinary runtime full body identity "+row.path,typeof input.bodies[row.pin.git_blob]==="string"&&eq(pinOf(input.bodies[row.pin.git_blob]),row.pin))}
+ }
+ check("computed ordinary/opaque totals",ordinary===22&&opaque===119);
+ check("runtime inheritance accounted",inherited+newPaths===141);
+ const packetPin=input.roles.packet;
+ check("physical workflow consumed by selected inventory",runtime.leaves.filter(x=>x.path===packet.workflow).length===1);
+ check("packet candidate scope has no actual626",eq(Object.keys(packet.actual626).sort(),["admission","map","receipt","source_plan"])&&Object.values(packet.actual626).every(x=>x===null)&&custody.actual626===null&&author.actual626===null);
+ for(const row of packet.primary_ordinary_inputs){
+  check("packet full ordinary body identity "+row.role,typeof input.bodies[row.pin.git_blob]==="string"&&eq(pinOf(input.bodies[row.pin.git_blob]),row.pin));
+  check("packet full ordinary body included in final manifest "+row.role,manifest.files.some(x=>eq(x.pin,row.pin)));
+ }
+ check("manifest exact subject",manifest.subject.commit===w.candidate.sha&&manifest.subject.tree===w.candidate.tree.sha&&eq(manifest.subject.packet,packetPin));
+ check("manifest declared count",manifest.payload_count===78&&manifest.unique_bodies===78&&manifest.files.length===78);
+ const unique=new Map();
+ for(const row of manifest.files){
+  check("author manifest full readback "+row.role,row.complete_ordinary_readback===true&&typeof input.bodies[row.pin.git_blob]==="string"&&eq(pinOf(input.bodies[row.pin.git_blob]),row.pin));
+  unique.set(row.pin.git_blob,row.pin);
+ }
+ check("author complete total bytes",[...unique.values()].reduce((s,x)=>s+x.bytes,0)===16644923&&manifest.total_unique_bytes===16644923);
+ check("author custody exact manifest",eq(custody.manifest,input.roles.manifest)&&eq(custody.author_report,input.roles.author)&&eq(custody.readbacks,input.roles.author_readbacks));
+ check("author custody whole/physical inputs",eq(custody.whole_inputs,input.roles.whole_inputs)&&eq(custody.physical_inputs,input.roles.physical_inputs));
+ check("author custody independent of runtime result",custody.canonical_readback_complete===true&&custody.first_ref_requested===false&&custody.duplicate_tree_creates===0&&custody.remaining_author_blockers.length===0&&Object.values(custody.actions).every(x=>x===0));
+ check("no detached snapshot requested",custody.detached_snapshot.created===false&&custody.detached_snapshot.requested===false);
+ return {schema:"p196.e8.seventh-after-sixth625-intake01.genuine-canonical-physical-custody-checks.v1",scope:"INDEPENDENT_COMPLETE_METADATA_AND_ORDINARY_BODY_REVIEW_NO_RUNTIME_OR_OPAQUE_READ",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,counts:{candidate_additions:60,changed_nodes:11,runtime_paths:141,ordinary_runtime_paths:ordinary,opaque_metadata_only_paths:opaque,inherited_runtime_paths:inherited,new_runtime_paths:newPaths,complete_physical_trees:Object.keys(treeMap).length,author_primary_bodies:unique.size,author_primary_bytes:16644923},checks,qualifications:["Seven selected lower nodes are reconstructed from full nontruncated recursive Git responses and independently canonical-hashed; four upper nodes have complete direct metadata.","Fresh candidate/sole-parent commit metadata was independently read by periodic_gluing.","Opaque entries are checked only for mode, type, Git identity and byte size. No opaque bytes, original archives or LOCAL objects were requested.","The source and prior accepted kernel receipts are reused. This is neither a compiler invocation nor an actual626 admission."]};
+}

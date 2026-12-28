@@ -1,0 +1,54 @@
+function collectorProducerPeer(i,H,G){
+ const out=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),ck=(name,pass)=>out.push({name,pass:!!pass});
+ const c=i.Config,p=c.producer,term=i.producer_TerminalSelection,st=i.StaticInputs.terminal,api=i.API,pub=i.publisher,pwf=i.producer_CollectorProducerWorkflow;
+ const trusted=i.subject==="heads"?{head:"05c720e4315b4a600b6bec0d889a112220368aec",run:52340521858,job:161882376105,conclusion:"success",ids:[18070425737,18069372244],source:"abe7ef02df68ac3becf4b86f21830c40ab33d631"}:{head:"109ea12fb6258b86154ebc2733e790592387d018",run:52336876932,job:161869850171,conclusion:"failure",ids:[18070595908,18069123600],source:"e0943b70c1a047537aacf1683bf95fadfd0e41ab"};
+ for(const k of["head","run","job","conclusion"])ck("assigned_producer."+k,p[k]===trusted[k]);
+ ck("assigned_original_ids",eq(c.archives.map(a=>a.id),trusted.ids));ck("assigned_source",c.scope.source===trusted.source);
+ for(const [k,v]of Object.entries({id:p.run,head_sha:p.head,head_branch:p.branch,path:p.workflow,run_attempt:1,status:"completed",conclusion:p.conclusion}))ck("terminal.run."+k,term.run[k]===v);
+ ck("terminal.job",term.job.id===p.job&&term.job.run_id===p.run&&term.job.conclusion===p.conclusion&&term.job.status==="completed");
+ ck("terminal.static_run",eq(term.run,st.producer_run));
+ ck("terminal.static_job",st.producer_jobs.jobs.length===1&&["id","run_id","status","conclusion","steps"].every(k=>eq(term.job[k],st.producer_jobs.jobs[0][k])));
+ ck("terminal.original_selection",eq(c.archives,st.selected)&&term.artifacts.length===2);
+ for(const [n,a]of c.archives.entries()){
+  const raw=term.artifacts.find(x=>x.id===a.id),saved=st.artifact_metadata.artifacts.find(x=>x.id===a.id);
+  ck("archive."+n+".metadata",raw&&raw.name===a.name&&raw.size_in_bytes===a.bytes&&raw.digest==="sha256:"+a.sha256&&raw.expired===false);
+  ck("archive."+n+".producer",raw&&raw.workflow_run.id===p.run&&raw.workflow_run.head_sha===p.head&&raw.workflow_run.head_branch===p.branch);
+  ck("archive."+n+".saved_metadata",eq(raw,saved));
+  ck("archive."+n+".unrequested",a.state==="UNREQUESTED_ROOT_EXCLUSIVE"&&term.original_slot==="UNREQUESTED_ROOT_EXCLUSIVE");
+  ck("archive."+n+".producer_name",pwf.includes("name: "+a.name.replace("-"+p.run+"-1","-${{ github.run_id }}-${{ github.run_attempt }}")));
+ }
+ ck("terminal.exclusive_log_once",term.ownlog_retrievals===1&&term.repeat_ownlog===false&&term.original_requests===0&&term.repeat_originals===false);
+ ck("terminal.log_saved_identity",eq(G.textPin(i.bodies[i.roles.producer_OwnLog.git_blob]),term.ownlog)&&eq(G.textPin(i.bodies[i.roles.producer_OwnLogAPI.git_blob]),term.ownlog_api));
+ ck("terminal.log_contract",st.ownlog_status==="CONSUMED_FOREVER"&&i.Contract.producer_ownlog==="CONSUMED_FOREVER"&&i.packet.producer_ownlog==="CONSUMED_FOREVER");
+ ck("runtime.producer_state_guard",pub.includes('original["status"] == "completed" and original["conclusion"] == "'+p.conclusion+'"')&&pub.includes('jobs["jobs"][0]["conclusion"] == "'+p.conclusion+'"'));
+ ck("runtime.producer_fixed_ids",pub.includes("ORIGINAL_RUN = "+p.run)&&pub.includes("ORIGINAL_JOB = "+p.job)&&pub.includes('ORIGINAL_HEAD = "'+p.head+'"'));
+ const r=api.producer_receipt_contract;
+ ck("producer.receipt_full_workflow",r.start_utf16===0&&r.end_utf16===pwf.length&&r.text===pwf&&eq(r.pin,G.textPin(pwf)));
+ ck("producer.receipt_API_pin",eq(api.sources.producer_workflow,G.textPin(pwf)));
+ ["ACTUAL_ARTIFACT_ID","ACTUAL_ARTIFACT_DIGEST","ACTUAL_UPLOAD.json"].forEach(s=>ck("producer.receipt_field."+s,pwf.includes(s)));
+ const expected=i.subject==="heads"?[
+ ["Validate metadata and freeze the actual pending source bundle","success"],["Upload original intake metadata and complete source preparation evidence","success"],["Preserve actual upload receipt","success"],["Require completed source preparation and preserved actual bundle","success"]
+ ]:[
+ ["UpperTailTenRefinement and two endpoints through the unchanged strict gate","failure"],["Preserve original successful or failed native result","success"],["Upload complete new gate and preservation evidence","success"],["Preserve small actual upload receipt","success"]
+ ];expected.forEach(([name,result])=>ck("producer.step."+name,term.job.steps.some(s=>s.name===name&&s.status==="completed"&&s.conclusion===result)));
+ if(i.subject==="heads")ck("scope.source_only",c.scope.status==="UNCOMPILED_SOURCE_PREPARATION_SUCCESS"&&pwf.includes("new_targets_uncompiled=True")&&pwf.includes("proof_actions=0")&&pwf.includes("HEADS_SOURCE03_SOURCE_PREPARATION_AND_PRESERVATION_PASS"));
+ else ck("scope.failed_native",c.scope.status==="UNCOMPILED_FAILED_NATIVE"&&i.producer_OwnLog.includes('"diagnostic": "UNAVAILABLE_OR_REFUSED_NO_EVIDENCE_CHANGED"')&&pwf.includes("FAILED_OR_INCOMPLETE_PRESERVED_AS_AVAILABLE"));
+ ck("scope.no_result",c.scope.actual_result===null&&c.scope.kernel_credit===0&&i.packet.actual_output===null&&i.packet.actual_native_admission===null);
+ ck("scope.no_map",i.packet.new_runtime_map===null&&i.packet.new_kernel_credit===0&&i.Contract.new_theorem_admission===null);
+ ck("scope.root_exclusive",i.packet.first_activation_owner==="/root"&&i.Contract.first_activation_owner==="/root");
+ ck("scope.no_author_originals_or_refs",i.packet.original_requests===0&&i.packet.ref_writes===0&&i.packet.source_reproof===0);
+ const a=i.baseline_success.collector;
+ ck("baseline.actual_success",a.commit===c.baseline.head&&a.run_id===c.baseline.run&&a.job_id===c.baseline.job&&a.status==="completed"&&a.conclusion==="success");
+ ck("baseline.commit",i.meta.baseline.sha===c.baseline.head&&i.meta.baseline.tree.sha===c.baseline.tree);
+ ck("producer.commit",i.meta.producer.sha===p.head&&i.meta.producer.tree.sha===p.tree);
+ function resolve(root,nodes,path){let sha=root;const parts=path.split("/");for(let k=0;k<parts.length;k++){const node=nodes[sha];if(!node)return null;const e=node.tree.find(x=>x.path===parts[k]);if(!e)return null;if(k===parts.length-1)return e;if(e.type!=="tree")return null;sha=e.sha;}return null;}
+ for(const [name,binding,root,paths]of[
+ ["baseline",i.baseline_Binding,c.baseline.tree,{".github/workflows/research-e8-seventh-carry625-native02-first-result-collector01.yml":i.roles.baseline_Workflow.git_blob,"research/ci/e8_seventh_carry625_native02_first_result_collector01_v1/publish_original_artifacts.py":i.roles.baseline_Publisher.git_blob}],
+ ["producer",i.ProducerBinding,p.tree,{[p.workflow]:i.roles.producer_CollectorProducerWorkflow.git_blob}]
+ ]){
+  ck(name+".complete_binding",binding.root===root&&binding.missing.length===0);
+  for(const [sha,node]of Object.entries(binding.nodes))ck(name+".node."+sha,node.sha===sha&&!node.truncated&&G.treeHash(node.tree)===sha);
+  for(const [path,sha]of Object.entries(paths)){const leaf=resolve(root,binding.nodes,path);ck(name+".physical."+path,leaf?.sha===sha&&leaf.type==="blob"&&leaf.mode==="100644");}
+ }
+ return out;
+}

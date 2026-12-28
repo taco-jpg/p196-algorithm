@@ -1,0 +1,89 @@
+(function verify(I,B,H,G,P){
+  const checks=[], C=(id,ok,detail={})=>checks.push({id,pass:!!ok,...detail});
+  const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+  const txt=p=>{if(typeof B[p.git_blob]!=="string")throw Error("missing body "+p.git_blob);return B[p.git_blob];};
+  for(const f of I.files){const s=txt(f.pin),p=G.textPin(s);C("body:"+f.role,eq(p,f.pin),{pin:f.pin});}
+  const source=txt(I.source),api=JSON.parse(txt(I.api)),dep=JSON.parse(txt(I.dependencies)),req=JSON.parse(txt(I.required)),map=JSON.parse(txt(I.actual_map)),root=JSON.parse(txt(I.actual_input_admission));
+  const ds=P(source), publics=ds.filter(d=>d.kind==="theorem"&&!d.private);
+  C("source:import",eq(source.match(/^import .+$/gm),["import P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"]));
+  C("source:namespace",source.includes("namespace NeutralNineCap.EightBulkThirteenLateCarry\n")&&source.includes("end NeutralNineCap.EightBulkThirteenLateCarry"));
+  C("source:commands",ds.length===24&&publics.length===2&&ds.filter(d=>d.kind==="macro").length===3);
+  C("source:status",source.includes("SOURCE_ONLY_UNCOMPILED")&&api.status==="SOURCE_ONLY_UNCOMPILED"&&dep.status==="SOURCE_ONLY_UNCOMPILED");
+  C("source:no-proof-hole",!/\b(sorry|admit|axiom|native_decide|run_tac|unsafe)\b/.test(source));
+  C("source:options",eq(source.match(/^set_option .+$/gm),api.options));
+  C("source:two-audits",eq(source.match(/^#print axioms .+$/gm),api.public_endpoint_names.map(n=>"#print axioms "+n)));
+  C("source:public-names",eq(publics.map(d=>"NeutralNineCap.EightBulkThirteenLateCarry."+d.name),api.public_endpoint_names));
+  for(const d of api.own_declarations){
+    const p=ds.find(q=>q.name===d.name);
+    C("own:span:"+d.name,!!p&&p.start_utf16===d.start_utf16&&p.end_utf16===d.end_utf16&&source.slice(d.start_utf16,d.end_utf16)===d.text);
+    C("own:header:"+d.name,d.start_utf16===d.header_start_utf16&&d.header_end_utf16<=d.end_utf16&&source.slice(d.header_start_utf16,d.header_end_utf16)===d.header&&p.header===d.header);
+    C("own:hashes:"+d.name,eq(G.textPin(d.text),d.complete_body_computed_pin)&&eq(G.textPin(d.header),d.complete_header_computed_pin));
+  }
+  C("public:width5",publics[0].header.includes("(hw : 5≤(R 0).length)")&&publics[0].header.includes("(he : fifthLastLowAtEleven k R=1)")&&publics[0].header.endsWith("fifthLastLowAtTwelve k R=0 :="));
+  C("public:width7",publics[1].header.includes("(hw7 : 7≤(R 0).length)")&&publics[1].header.includes("(hy : capCell k R 9 5=10)")&&publics[1].header.includes("(hq : capCell k R 9 6=13)"));
+  for(const p of publics){
+    C("public:same-return:"+p.name,p.header.includes("(hk : 0<k)")&&p.header.includes("(h : EightBulkMass.ReturningRightCaps (304*k) R)"));
+    C("public:no-extra-inlet:"+p.name,!p.header.includes("UpperTail")&&!p.header.includes("SeventhProfile")&&!p.header.includes("k=1"));
+  }
+  C("api:counts",api.complete_supplier_files.length===16&&api.supplier_declarations.length===94&&api.private_aliases.length===26);
+  for(const f of api.complete_supplier_files){
+    const body=txt(f.pin),rec=map[f.module];
+    C("supplier:file-record:"+f.module,!!rec&&rec.source_sha256===f.pin.sha256&&eq(body.match(/^import ([^\n]+)$/gm)?.map(x=>x.slice(7))||[],rec.imports));
+  }
+  for(const d of api.supplier_declarations){
+    const body=txt(d.source),parsed=P(body).find(x=>x.name===d.name&&x.start_utf16===d.start_utf16);
+    C("supplier:span:"+d.module+":"+d.name,!!parsed&&body.slice(d.start_utf16,d.end_utf16)===d.text&&parsed.text===d.text);
+    C("supplier:header:"+d.module+":"+d.name,d.header_start_utf16===d.start_utf16&&d.header_end_utf16<=d.end_utf16&&body.slice(d.header_start_utf16,d.header_end_utf16)===d.header&&parsed.header===d.header);
+    C("supplier:hash:"+d.module+":"+d.name,eq(G.textPin(d.text),d.complete_body_computed_pin)&&eq(G.textPin(d.header),d.complete_header_computed_pin));
+  }
+  for(const a of api.private_aliases){
+    const def=a.defining_module===api.module?api.own_declarations.find(d=>d.name===a.alias):api.supplier_declarations.find(d=>d.module===a.defining_module&&d.name===a.alias);
+    const tar=api.supplier_declarations.find(d=>d.module===a.supplier_module&&d.name===a.supplier_declaration);
+    C("alias:"+a.alias,!!def&&!!tar&&def.text.includes("`"+a.supplier_module)&&def.text.includes("`"+a.private_name)&&eq(def.complete_body_computed_pin,a.complete_alias_computed_pin)&&eq(tar.complete_body_computed_pin,a.supplier_body_computed_pin));
+  }
+  C("accepted:map-count",Object.keys(map).length===625);
+  C("accepted:root",eq(root.actual_input.map,I.actual_map)&&root.status==="ACCEPTED_EXACT_ACTUAL625_INPUT_EXTENDING_ACTUAL_CARRY624_WITH_PREVIOUSLY_ACCEPTED_SIXTH03");
+  C("accepted:required-count",req.order.length===105&&new Set(req.order).size===105&&Object.keys(req.records).length===105);
+  const order=[],seen=new Set(),active=new Set(),externals=new Set();
+  function visit(m){if(seen.has(m))return;if(!map[m]){externals.add(m);return;}if(active.has(m))throw Error("dependency cycle");active.add(m);for(const x of map[m].imports)visit(x);active.delete(m);seen.add(m);order.push(m);}
+  visit("P196.NeutralNineCap.EightBulkPhaseNineSixthProfile");
+  C("accepted:dfs",eq(order,req.order)&&eq(Array.from(externals).sort(),["Lean.PrivateName","Std"]));
+  for(const m of order){
+    C("accepted:full-record:"+m,eq(req.records[m],map[m]));
+    for(const d of map[m].imports)C("accepted:edge:"+m+"<-"+d,!map[d]||order.indexOf(d)<order.indexOf(m));
+  }
+  C("deps:logical",eq(dep.accepted_order,order)&&eq(dep.logical_order,[...order,api.module])&&dep.logical_module_count===106);
+  C("deps:no-pending-import",dep.pending_imports.length===0&&req.pending_provider_count===0&&dep.current_record.object===null&&dep.runtime.native_result===null);
+  C("deps:current-source",eq(dep.source,I.source)&&eq(dep.api,I.api)&&eq(dep.required_accepted,I.required));
+  C("deps:external-seventh",dep.external_corollary_only.module==="P196.NeutralNineCap.EightBulkPhaseNineSeventhProfile"&&!dep.external_corollary_only.imported&&!dep.external_corollary_only.needed_for_new_endpoints&&txt(I.seventh_reference).includes("namespace NeutralNineCap.EightBulkPhaseNineSeventhProfile"));
+  C("deps:historical-only",!dep.historical_reference_only.imported&&!dep.historical_reference_only.pending_private_name_called&&!dep.historical_reference_only.paused_late_source02_imported);
+  for(let i=0;i<api.actual_attachment_reuse.length;i++){
+    const a=api.actual_attachment_reuse[i],ref=txt(a.reference_source),body=source.slice(a.current_start_utf16,a.current_end_utf16),expected=i===0?body:body.replaceAll("existingQ13ThirteenCarry","existingUpperTailThirteenCarry");
+    C("attachment:complete-reuse:"+i,eq(G.textPin(body),a.body)&&ref.slice(a.reference_start_utf16,a.reference_start_utf16+expected.length)===expected);
+  }
+  const first=publics[0].text,second=publics[1].text;
+  for(const token of ["let j := 3+(R 0).length","(Q u).length=j+5","H u 5=(rightFrameAt u).highIn","(rightFrameAt 15).targetLeft.length=1","A 16 4=10+L 15 5","5=L 20 5+(A 20 4+1)%10","exit21 : L 21 5=0","capCell k R 11 (5-i)"])C("attachment:five:"+token,first.includes(token));
+  for(const token of ["let j := 2+(R 0).length","(Q u).length=j+6","let p := cell (Q 9) (j-1)","j-1=(word 9).length+((R 0).length-7)","L 12 1=0","existingQ13ZeroPrefixFiber","existingQ13ThirteenCarry","returning_phase_eleven_nine_fifth_low_twelve_zero k R hk h"])C("attachment:six:"+token,second.includes(token));
+  C("attachment:shifted-carry",source.includes("(fun u i => A u (i+1)) (fun u i => L u (i+1)) (fun u i => H u (i+1))")&&source.includes("later.2 prof.1"));
+  const terminalInput=JSON.parse(txt(I.terminal_input)),terminalEval=eval(txt(I.terminal_program)),terminalResult=JSON.parse(txt(I.terminal_result)),tr=terminalEval(terminalInput);
+  C("terminal:complete-result",eq(tr,terminalResult)&&tr.count===32&&tr.antecedents===12&&tr.all_pass);
+  for(const r of tr.rows)C("terminal:case:"+[r.c,r.a,r.f,r.b,r.g].join(","),r.pass&&(!r.antecedent||r.last21>=10),{terminal20:r.terminal20,last21:r.last21});
+  const pair=ds.find(d=>d.name==="q13TerminalPair"),compact=pair.text.replace(/\s+/g,"");
+  const formula="privatedefq13TerminalPair(cafb g:Nat):Nat×Nat:=letl:=(c+a)/10letX:=(c+a)%10+c%10letZ:=10+lletm:=(X+f)/10letd:=1+(Z+1)%10letY:=(Z+m)%10+(X+1)%10letv:=(Y+b)/10letE:=(d+v)%10+d%10letP:=(Y+b)%10+Y%10letw:=(P+g)/10((E+w)/10+(E+1)%10,(E+w)%10+P%10)".replace(/\s+/g,"");
+  C("terminal:lean-formula",compact===formula);
+  const cert=ds.find(d=>d.name==="q13_terminal_certificate");
+  C("terminal:lean-certificate",cert.header.includes("∀ c a f b g : Fin 2")&&cert.text.includes("unfold q13TerminalPair\n  decide")&&cert.header.includes("(8+c.val) a.val f.val b.val g.val"));
+  const specialization=ds.find(d=>d.name==="q13_last_three_specialization");
+  C("terminal:direct-specialization",specialization.text.includes("exact q13_terminal_scalar")&&specialization.text.includes("q13_zero_exit_bound")&&!specialization.text.includes("existingUpperTail"));
+  const scalarInput=JSON.parse(txt(I.scalar_input)),scalarEval=eval(txt(I.scalar_program)),saved=JSON.parse(txt(I.scalar_result)),computed=scalarEval(scalarInput);
+  C("scalar:full-output",eq(saved,computed)&&computed.case_count===1024&&computed.surviving_count===256&&computed.pullback_case_count===144);
+  C("scalar:survivor-summary",eq(computed.survivors_inlet12,[0])&&eq(computed.survivor_phase17_third,[4,5,6,7]));
+  for(const r of computed.cases)C("scalar:trace:"+r.mask,!r.pass||r.inlets[12]===0,{survives:r.pass});
+  for(const r of computed.pullback)C("scalar:pullback:"+[r.p,r.e,r.f,r.t,r.g].join(","),!r.pass||(r.p!==13&&r.p!==18&&(r.p!==14||r.e===1)&&(r.p!==17||r.e===0)),{survives:r.pass});
+  for(let a=0;a<2;a++)for(let b=0;b<2;b++)for(let d=0;d<2;d++)for(let f=0;f<2;f++){
+    const r=(14+Math.floor((8+a+b)/10))%10+(8+a+1)%10,v=Math.floor((r+d)/10),m=(r+d)%10+(r+1)%10,c=(v+Math.floor((m+f)/10))%10+m%10,z=3+(v+1)%10;
+    C("row17:bits:"+[a,b,d,f].join(","),z===4||(z===5&&(c===8||c===9)),{r,v,m,c,z});
+  }
+  C("status:no-runtime",I.native_executed===false&&api.compile_executed===false&&dep.new_accepted_endpoints===0);
+  return{schema:"p196.e8-thirteen-late-carry-author-static-checks.v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_ONLY_UNCOMPILED":"FAIL",count:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,qualification:"Finite evaluation and exact source/API/dependency comparisons only; no Lean elaboration, proof replay, occurrence claim or kernel admission."};
+})

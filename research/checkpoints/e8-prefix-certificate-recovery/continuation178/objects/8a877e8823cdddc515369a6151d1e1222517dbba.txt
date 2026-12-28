@@ -1,0 +1,19 @@
+(function verifySeventhPhysical(I,G){
+ const checks=[];const ck=(id,pass)=>checks.push({id,pass:!!pass}),eq=(id,a,b)=>ck(id,JSON.stringify(a)===JSON.stringify(b));
+ const C=I.config,R=I.runtime;
+ eq("fixed_subject_parent",I.candidate.parents.map(x=>x.sha),[C.fixed_parent.commit]);eq("fixed_parent_commit",I.parent.sha,C.fixed_parent.commit);eq("fixed_parent_tree",I.parent.tree.sha,C.fixed_parent.tree);
+ for(const [sha,node]of Object.entries(I.complete_trees)){eq("complete_tree_identity:"+sha,node.sha,sha);eq("complete_tree_hash:"+sha,G.treeHash(node.tree),sha);eq("complete_tree_not_truncated:"+sha,node.truncated,false);}
+ function resolve(root,path){let sha=root;const seg=path.split("/");for(let i=0;i<seg.length;i++){const node=I.complete_trees[sha];if(!node)throw Error("Missing complete canonical node "+sha+" for "+path);const row=node.tree.find(x=>x.path===seg[i]);if(!row)return null;if(i===seg.length-1)return row;if(row.type!=="tree")throw Error("Non-directory ancestor");sha=row.sha;}throw Error("Empty path");}
+ let inherited=0,added=0,opaque=0,ordinary=0;
+ for(const row of R.leaves){const selected=resolve(I.candidate.tree.sha,row.path);ck("current_path_exists:"+row.path,!!selected);if(!selected)continue;
+  eq("current_exact_git_tuple:"+row.path,[selected.mode,selected.type,selected.sha],[row.mode,row.type,row.pin.git_blob]);eq("current_exact_bytes_metadata:"+row.path,selected.size,row.pin.bytes);
+  const old=resolve(I.parent.tree.sha,row.path);if(old){inherited++;eq("inherited_complete_tuple:"+row.path,[old.mode,old.type,old.sha],[selected.mode,selected.type,selected.sha]);}else{added++;ck("new_runtime_file_is_ordinary:"+row.path,!row.opaque);ck("new_runtime_file_is_declared_addition:"+row.path,I.additions.some(f=>f.path===row.path&&f.pin.git_blob===row.pin.git_blob));}
+  if(row.opaque)opaque++;else{ordinary++;const text=I.ordinary_texts[row.pin.git_blob];ck("ordinary_body_available:"+row.path,typeof text==="string");if(typeof text==="string")eq("ordinary_full_bytes_identity:"+row.path,G.textPin(text),row.pin);}
+ }
+ eq("all141_runtime_paths",R.leaves.length,141);eq("126_inherited_paths",inherited,126);eq("15_additive_runtime_files",added,15);eq("119_opaque_metadata_only",opaque,119);eq("22_full_ordinary_bodies",ordinary,22);
+ const workflow=I.ordinary_texts[R.leaves.find(x=>x.path===C.workflow).pin.git_blob];
+ const selectors=workflow.split("          sparse-checkout: |\n")[1].split("          sparse-checkout-cone-mode:")[0].split("\n").filter(x=>x.trim()).map(x=>x.trim().slice(1));
+ eq("exact_all_sparse_selectors",selectors,R.leaves.map(x=>x.path));
+ ck("no_runtime_seventh_map_invented",C.output.actual_map===null&&C.output.actual_receipt===null&&C.output.acceptance===null);
+ const failed=checks.filter(x=>!x.pass);return {schema:"p196.e8.seventh-after-sixth625-intake01.physical-runtime-checks.v1",status:failed.length?"FAIL":"PASS_FULL_PHYSICAL_RUNTIME",candidate:I.candidate.sha,tree:I.candidate.tree.sha,parent:I.parent.sha,passed:checks.length-failed.length,failed:failed.length,counts:{paths:141,inherited,added,ordinary,opaque},checks,opaque_body_reads:0,original_requests:0,runtime_actions:0};
+})

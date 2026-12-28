@@ -1,0 +1,47 @@
+(function verifyQ14Canonical(I,G){
+ const checks=[];const c=(name,pass)=>checks.push({name,pass:!!pass});
+ const compact=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});
+ const sorted=es=>es.map(compact).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ const same=(a,b)=>JSON.stringify(sorted(a))===JSON.stringify(sorted(b));
+ const p=I.plan,byPath=Object.fromEntries(p.nodes.map(n=>[n.path,n]));
+ c("candidate exact immutable identity",I.candidate.sha==="4348af258e68fe3d88d90ae7042e4a6634c66d74"&&I.candidate.tree.sha===p.root_after);
+ c("candidate sole ROOT177 parent",I.candidate.parents.length===1&&I.candidate.parents[0].sha===p.fixed_parent.commit);
+ c("ROOT177 complete commit binding",I.parent.sha===p.fixed_parent.commit&&I.parent.tree.sha===p.root_before&&p.root_before==="95b74886c5be9f402145694d45a424fe2f4ec031");
+ c("fixed author root unchanged",I.packet.fixed_parent.commit===p.fixed_parent.commit&&I.packet.fixed_parent.tree===p.root_before);
+ c("six changed nodes",p.nodes.length===6&&new Set(p.nodes.map(n=>n.path)).size===6&&p.changed_nodes===6);
+ c("44 unique ordinary additive paths",p.files.length===44&&new Set(p.files.map(f=>f.path)).size===44&&p.additions===44&&p.overwrites===0&&p.deletions===0);
+ const packetFiles=I.packet.primary_ordinary_payloads.filter(f=>f.path!==null).map(f=>({path:f.path,pin:f.pin})).concat([{path:I.packet.checkpoint+"/PACKET.json",pin:I.packet_pin}]);
+ c("complete packet file-set",JSON.stringify(packetFiles.map(f=>[f.path,f.pin.git_blob]).sort())===JSON.stringify(p.files.map(f=>[f.path,f.pin.git_blob]).sort()));
+ for(const [sha,t]of Object.entries(I.trees)){
+  c("canonical complete metadata "+sha,t.sha===sha&&Array.isArray(t.tree)&&t.truncated===false);
+  c("canonical full hash "+sha,G.treeHash(t.tree)===sha);
+  c("canonical unique entry names "+sha,new Set(t.tree.map(e=>e.path)).size===t.tree.length);
+ }
+ for(const n of p.nodes){
+  const actual=I.trees[n.after_sha],prior=n.before_sha?I.trees[n.before_sha]:{tree:[]};
+  c("node "+n.path+" exact previous entries",same(n.before_entries,prior.tree));
+  c("node "+n.path+" exact current entries",same(n.after_entries,actual.tree));
+  const updates=[];
+  for(const f of p.files){const parts=f.path.split("/"),base=parts.pop();if(parts.join("/")===n.path)updates.push({path:base,mode:f.mode,type:f.type,sha:f.pin.git_blob});}
+  for(const child of p.nodes){if(!child.path)continue;const parts=child.path.split("/"),base=parts.pop();if(parts.join("/")===n.path)updates.push({path:base,mode:"040000",type:"tree",sha:child.after_sha});}
+  const merged=new Map(prior.tree.map(e=>[e.path,compact(e)]));
+  for(const u of updates){const old=merged.get(u.path);c("update "+n.path+"/"+u.path+" additive-or-child",!old||(u.type==="tree"&&old.type==="tree"&&byPath[(n.path?n.path+"/":"")+u.path]?.before_sha===old.sha));merged.set(u.path,u);}
+  c("node "+n.path+" exact independently derived merge",same([...merged.values()],actual.tree));
+  c("node "+n.path+" no hidden update",same(updates,n.updates));
+ }
+ function resolve(path){
+  let sha=p.root_after;const parts=path.split("/");
+  for(let i=0;i<parts.length;i++){const t=I.trees[sha];if(!t)return null;const e=t.tree.find(e=>e.path===parts[i]);if(!e)return null;if(i===parts.length-1)return e;if(e.type!=="tree")return null;sha=e.sha;}return null;
+ }
+ for(const f of p.files){
+  const e=resolve(f.path);
+  c("physical "+f.path+" exact leaf",e?.sha===f.pin.git_blob&&e?.mode==="100644"&&e?.type==="blob");
+  c("physical "+f.path+" exact bytes",e?.size===f.pin.bytes);
+  c("physical "+f.path+" ordinary and scoped",f.opaque===false&&f.type==="blob"&&f.mode==="100644"&&f.path.startsWith(I.packet.checkpoint+"/"));
+ }
+ c("source physically selected",resolve(I.packet.source_path)?.sha===I.packet.source.git_blob&&I.packet.source.git_blob==="12420fca9f1d2c2c77cd579a4f12f3f764048681");
+ c("source old/new separated",resolve(I.packet.checkpoint+"/history/Source02.lean")?.sha==="010e2dda6079c9a7cc3e5efec3c2dddf6f0defde");
+ c("all actual outputs remain null",["actual_source_freeze","actual_source_plan","actual_local_source_commit","actual_local_source_tree","actual_bundle","actual_native_result"].every(k=>I.packet[k]===null));
+ c("zero new kernel credit",I.packet.new_kernel_credit===0&&I.packet.detached_snapshot_requested===false);
+ return{schema:"p196.e8.q14-source03.frontier-independent-canonical-checks.v1",candidate:{commit:I.candidate.sha,tree:I.candidate.tree.sha},parent:p.fixed_parent,total:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,scope:{complete_metadata_nodes:Object.keys(I.trees).length,changed_nodes:6,ordinary_additions:44,overwrites:0,deletions:0,tree_creates:0,commit_creates:0,ref_actions:0,opaque_reads:0}};
+})

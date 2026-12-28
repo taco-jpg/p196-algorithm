@@ -1,0 +1,71 @@
+function verifySeventhDirectIntakeDerivation(I,G){
+ const rows=[],check=(name,pass,detail)=>rows.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const canonical=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canonical).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";
+ const eq=(x,y)=>canonical(x)===canonical(y),text=role=>I.bodies[I.roles[role].git_blob],json=role=>JSON.parse(text(role));
+ for(const[role,pin]of Object.entries(I.roles)){const t=text(role);check("full-body:"+role,typeof t==="string"&&eq(G.textPin(t),pin));}
+ const api=json("api"),inverse=json("inverse"),rt=json("runtime"),contract=json("contract"),outer=json("outer"),cfg=json("config");
+ const scan=eval("("+I.scanner_source+")"),families={};
+ let total=0,unchanged=0;
+ for(const f of api.families){
+  const old=I.bodies[f.baseline.git_blob],current=I.bodies[f.current.git_blob],before=scan(old,G),after=scan(current,G);families[f.name]={before,after};
+  check(f.name+":complete-source-pins",eq(G.textPin(old),f.baseline)&&eq(G.textPin(current),f.current));
+  check(f.name+":complete-declaration-index",before.length===f.declarations.length&&after.length===f.declarations.length);
+  for(let i=0;i<f.declarations.length;i++){
+   const d=f.declarations[i],db=d.before??d.same,da=d.after??d.same;
+   for(const side of["before","after"]){const actual=families[f.name][side][i],claim=side==="before"?db:da;check(f.name+":"+i+":"+d.name+":"+side+":complete-span",eq(actual,claim));check(f.name+":"+i+":"+d.name+":"+side+":contained-header",!!actual&&actual.start_utf16<=actual.header_end_utf16&&actual.header_end_utf16<=actual.end_utf16&&actual.header.endsWith(":")&&actual.definition.startsWith(actual.header));}
+   check(f.name+":"+i+":"+d.name+":header-claim",d.unchanged_header===(db.header===da.header));
+   check(f.name+":"+i+":"+d.name+":body-claim",d.unchanged_complete_definition===(db.definition===da.definition));
+   total++;if(d.unchanged_complete_definition)unchanged++;
+  }
+  check(f.name+":count-claims",f.counts.all===after.length&&f.counts.top===after.filter(d=>d.indent===0).length&&f.counts.unchanged_headers===f.declarations.filter(d=>d.unchanged_header).length&&f.counts.unchanged_complete_definitions===f.declarations.filter(d=>d.unchanged_complete_definition).length);
+  check(f.name+":whole-unchanged-claim",f.unchanged_complete_file===(old===current));
+ }
+ check("declaration-total",total===217&&unchanged===206);
+ const changed=families.wrapper.after.filter((d,i)=>d.definition!==families.wrapper.before[i].definition).map(d=>d.name);
+ check("exact-nine-wrapper-bodies",eq(changed,["common","result_contract","exact_native_bundle","intake_plan","original_recovered","restore","actual_intake","intake","pack"]));
+ check("all-signatures-preserved",api.families.every(f=>f.declarations.every(d=>d.unchanged_header)));
+ for(const name of["validator","transport","c6b","c458","base_parts","base_content"])check(name+":complete-helper-byte-identity",api.families.find(f=>f.name===name).unchanged_complete_file===true);
+ const sizes={result_reassembler:[20,24],parent_reassembler:[11,11],wrapper:[46,86],workflow:[16,131]};
+ for(const[family,f]of Object.entries(inverse.files)){
+  const old=I.bodies[f.baseline.git_blob],cur=I.bodies[f.current.git_blob];
+  check(family+":inverse-complete-pins",eq(G.textPin(old),f.baseline)&&eq(G.textPin(cur),f.current));
+  if(f.ordered_groups){
+   let s=old;check(family+":group-region-count",eq([f.ordered_groups.length,f.ordered_groups.reduce((n,g)=>n+g.old_offsets_utf16.length,0)],sizes[family]));
+   for(let i=0;i<f.ordered_groups.length;i++){const g=f.ordered_groups[i];check(family+":forward-old-offsets:"+i,g.old_offsets_utf16.length>0&&g.old_offsets_utf16.every(p=>s.slice(p,p+g.old.length)===g.old));for(const p of [...g.old_offsets_utf16].sort((x,y)=>y-x))s=s.slice(0,p)+g.new+s.slice(p+g.old.length);check(family+":forward-new-offsets:"+i,g.new_offsets_utf16.length===g.old_offsets_utf16.length&&g.new_offsets_utf16.every(p=>s.slice(p,p+g.new.length)===g.new));}
+   check(family+":complete-forward-bytes",s===cur);
+   for(let i=f.ordered_groups.length-1;i>=0;i--){const g=f.ordered_groups[i];check(family+":reverse-offsets:"+i,g.new_offsets_utf16.every(p=>s.slice(p,p+g.new.length)===g.new));for(const p of [...g.new_offsets_utf16].sort((x,y)=>y-x))s=s.slice(0,p)+g.old+s.slice(p+g.new.length);}
+   check(family+":complete-reverse-bytes",s===old);
+  }else{
+   let o=JSON.parse(old);const serialize=(v,order)=>JSON.stringify(Object.fromEntries(order.map(k=>[k,v[k]])),null,2)+"\n";
+   check(family+":json-group-count",f.groups.length===(family==="outer"?12:2));
+   check(family+":before-key-order",eq(Object.keys(o),f.before_order));
+   for(let i=0;i<f.groups.length;i++){const g=f.groups[i];check(family+":json-before:"+i,g.path.length===1&&Object.hasOwn(o,g.path[0])===g.before_present&&(!g.before_present||eq(o[g.path[0]],g.before)));if(g.after_present)o[g.path[0]]=JSON.parse(JSON.stringify(g.after));else delete o[g.path[0]];}
+   check(family+":complete-forward-bytes",serialize(o,f.after_order)===cur);
+   for(let i=f.groups.length-1;i>=0;i--){const g=f.groups[i];check(family+":json-after:"+i,Object.hasOwn(o,g.path[0])===g.after_present&&(!g.after_present||eq(o[g.path[0]],g.after)));if(g.before_present)o[g.path[0]]=JSON.parse(JSON.stringify(g.before));else delete o[g.path[0]];}
+   check(family+":complete-reverse-bytes",serialize(o,f.before_order)===old);
+  }
+ }
+ const inv=json("current_input_inventory"),gin={};
+ check("current-generator-selection",eq(inv.generator,I.roles.current_generator)&&inv.generator.git_blob==="fa4a0ae45d33c25e4263463517e3447817c18dd9");
+ for(const row of inv.inputs){check("generator-input:"+row.role,eq(I.roles[row.role],row.pin));gin[row.role]={text:text(row.role),pin:row.pin};}
+ const output=eval("("+text("current_generator")+")")(gin,G);
+ check("generator-complete-output-membership",eq(Object.keys(output),inv.output_roles));
+ for(const[role,value]of Object.entries(output))check("exact-current-generator-output:"+role,value===text(role));
+ const correction=json("preseal_correction"),delta=correction.exact_generator_delta,oldgen=text("historical_generator");
+ check("preseal-exact-two-description-changes",oldgen.split(delta.old).length-1===2&&delta.occurrences===2&&oldgen.split(delta.old).join(delta.new)===text("current_generator"));
+ check("preseal-history-unpublished",correction.production_objects_created===0&&correction.refs_runtime_original_actions===0);
+ for(const[role,pin]of Object.entries(correction.corrected_unpublished_outputs))check("preseal-current-selection:"+role,eq(pin,I.roles[role]));
+ const parent=json("actual_sixth625_admission"),handoff=json("baseline_handoff"),packet=json("baseline_packet"),adoption=json("sixth_intake_adoption");
+ check("executed-baseline-candidate",parent.producer.head===handoff.candidate&&handoff.candidate==="ec9913c3c661bdcdd85c6e6aea300caaf8bad9a5"&&adoption.candidate===handoff.candidate);
+ check("executed-baseline-success",parent.producer.run===52231329807&&parent.producer.job===161519625268&&parent.producer.conclusion==="success");
+ check("baseline-control-adoption",eq(handoff.packet,I.roles.baseline_packet)&&eq(adoption.packet,I.roles.baseline_packet)&&adoption.root_checks.every(c=>c.pass===true));
+ for(const[oldkey,role]of Object.entries({outer:"baseline_outer",workflow:"baseline_workflow",plan:"baseline_plan",current_result_plan:"baseline_current_result_plan",current_validator:"baseline_current_validator",output_transport:"baseline_output_transport",result_parts:"baseline_result_parts",c6b_history:"baseline_c6b_history",c458_history:"baseline_c458_history"}))check("baseline-control:"+oldkey,eq(handoff.selected_controls[oldkey],I.roles[role])&&eq(packet.selected_controls[oldkey],I.roles[role]));
+ check("current-branch-fixed-parent",contract.branch===outer.branch&&rt.branch===outer.branch&&eq(contract.fixed_parent,rt.fixed_parent)&&rt.fixed_parent.commit==="fb2fc78d5515475f60fdad39ab09ffdce2f15e38"&&rt.fixed_parent.tree==="c2dbe447033c2891ca5105eafbdebdc026842928");
+ for(const[role,pin]of Object.entries(contract.controls))check("contract-current-pin:"+role,eq(pin,I.roles[role]));
+ check("contract-fourteen-distinct-obligations",contract.obligations.length===14&&new Set(contract.obligations.map(x=>x.id)).size===14);
+ const aliases={actual_map:"sixth_map",actual_receipt:"sixth_receipt",original_source_freeze:"sourcefreeze",seventh_source_admission:"sourceadmission"};
+ for(const o of contract.obligations)for(const s of o.suppliers)check("contract:"+o.id+":"+s.role,eq(I.roles[aliases[s.role]??s.role],s.pin));
+ check("contract-unexecuted-626",contract.actual626===null&&Object.values(contract.actions).every(v=>v===0)&&contract.detached_snapshot_requested===false);
+ check("contract-no-budget-claim",contract.performance.measured_for_current_parent===false&&contract.performance.reuse_profile_widened===false&&contract.performance.full_recursive_validation===true);
+ return{schema:"p196.e8.seventh-after-sixth625-intake01.independent-derivation-api-checks.v1",scope:"PURE_ORDINARY_CONTROL_REVIEW_NO_RUNTIME_ORIGINAL_OR_OPAQUE_ACTION",passed:rows.filter(x=>x.pass).length,failed:rows.filter(x=>!x.pass).length,checks:rows,totals:{declarations:total,unchanged_complete_declarations:unchanged,text_inverse_families:4,json_inverse_families:2}};
+}

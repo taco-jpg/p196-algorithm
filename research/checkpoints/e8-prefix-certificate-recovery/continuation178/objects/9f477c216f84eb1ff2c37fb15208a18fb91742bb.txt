@@ -1,0 +1,31 @@
+function verifyQ14SourceCandidate(input,G){
+ const c=[],check=(name,pass)=>c.push({name,pass:!!pass}),norm=rows=>rows.map(({path,mode,type,sha})=>({path,mode,type,sha})).sort((x,y)=>x.path.localeCompare(y.path)),same=(x,y)=>JSON.stringify(norm(x))===JSON.stringify(norm(y));
+ const p=input.plan,commit=input.candidate,parent=input.parent;
+ check("sole fixed ROOT177",commit.parents.length===1&&commit.parents[0].sha===p.fixed_parent.commit&&parent.sha===p.fixed_parent.commit);
+ check("actual candidate tree",commit.tree.sha===p.root_after&&p.root_after==="385d841e884394a4167b834a95ad332c261e4a8c");
+ check("actual fixed parent tree",parent.tree.sha===p.root_before&&p.root_before===p.fixed_parent.tree);
+ check("44 additions/six nodes",p.files.length===44&&p.additions===44&&p.nodes.length===6&&p.changed_nodes===6);
+ check("no overwrite/deletion",p.overwrites===0&&p.deletions===0);
+ const trees=new Map();
+ for(const n of p.nodes){
+  const obs=input.observations[n.after_sha],actual=obs.metadata;
+  check("one exact tree create "+n.path,obs.status==="CREATED_EXACT_FULL_READBACK"&&obs.expected===n.after_sha);
+  check("complete actual tree "+n.path,actual.sha===n.after_sha&&actual.truncated===false&&G.treeHash(actual.tree)===n.after_sha);
+  check("actual tree equals full intended overlay "+n.path,same(actual.tree,n.after_entries));
+  if(n.before_sha)check("complete original tree "+n.path,G.treeHash(n.before_entries)===n.before_sha);
+  else check("new node has no original entries "+n.path,n.before_entries.length===0);
+  const f=new Map(n.before_entries.map(x=>[x.path,x]));for(const u of n.updates){const old=f.get(u.path);check("new leaf or tree-parent update "+n.path+"/"+u.path,!old||(old.type==="tree"&&u.type==="tree"));f.set(u.path,u)}
+  check("exact full tree forward "+n.path,same([...f.values()],n.after_entries));
+  for(const e of n.before_entries.filter(x=>!n.updates.some(y=>y.path===x.path))){const actualEntry=actual.tree.find(x=>x.path===e.path);check("original sibling preserved "+n.path+"/"+e.path,actualEntry&&same([actualEntry],[e])&&actualEntry.size===e.size)}
+  trees.set(n.after_sha,actual.tree);if(n.before_sha)trees.set(n.before_sha,n.before_entries);
+ }
+ function resolve(root,path){let s=root;const bits=path.split("/");for(let i=0;i<bits.length;i++){const t=trees.get(s);if(!t)throw Error("missing complete tree "+s);const e=t.find(x=>x.path===bits[i]);if(!e)return null;if(i===bits.length-1)return e;if(e.type!=="tree")return null;s=e.sha}return null}
+ for(const n of p.nodes){const found=n.path?resolve(p.root_after,n.path):{sha:p.root_after,type:"tree"};check("node reachable from actual root "+n.path,found?.sha===n.after_sha&&found.type==="tree")}
+ check("unique new paths",new Set(p.files.map(x=>x.path)).size===44);
+ for(const f of p.files){const actual=resolve(p.root_after,f.path),old=resolve(p.root_before,f.path);check("ordinary leaf "+f.path,f.opaque===false&&f.mode==="100644"&&f.type==="blob");check("new path absent from ROOT177 "+f.path,old===null);check("actual physical leaf pin "+f.path,actual?.sha===f.pin.git_blob&&actual.mode===f.mode&&actual.type===f.type);check("actual physical leaf size "+f.path,actual?.size===f.pin.bytes)}
+ check("packet path selected exactly",p.files.some(x=>x.path.endsWith("/PACKET.json")&&x.pin.git_blob==="38de6e3719d82c44fdee5aceeed748b75bdf65bf"));
+ check("source path selected exactly",p.files.some(x=>x.path.endsWith("/Source.lean")&&x.pin.git_blob==="12420fca9f1d2c2c77cd579a4f12f3f764048681"));
+ check("no workflow/runtime namespace",p.files.every(x=>x.path.startsWith("research/checkpoints/e8-fourteen-seventh-boundary-source03/")));
+ check("tree writes exactly six",Object.keys(input.observations).length===6);
+ return{schema:"p196.e8.q14-source03.author-canonical-checks.v1",status:c.every(x=>x.pass)?"PASS":"FAIL",passed:c.filter(x=>x.pass).length,failed:c.filter(x=>!x.pass).length,counts:{additions:44,complete_changed_nodes:6,physical_ordinary_leaves:44,overwrites:0,deletions:0,duplicate_creates:0},checks:c};
+}

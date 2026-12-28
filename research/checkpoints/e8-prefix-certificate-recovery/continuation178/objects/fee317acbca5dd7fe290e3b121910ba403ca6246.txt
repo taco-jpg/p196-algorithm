@@ -1,0 +1,45 @@
+(function evaluate(input) {
+  const mod=x=>x%10, div=x=>Math.floor(x/10);
+  const scan=(a,lo,hi)=>{
+    const L=[lo],H=Array(a.length+1); H[a.length]=hi;
+    for(let i=0;i<a.length;i++)L.push(div(a[i]+L[i]));
+    for(let i=a.length-1;i>=0;i--)H[i]=div(a[i]+H[i+1]);
+    return {L,H};
+  };
+  const cases=[];
+  for(let mask=0;mask<2**input.phase_inputs.length;mask++){
+    const inlets={11:input.start_inlet};
+    input.phase_inputs.forEach((u,i)=>{inlets[u]=(mask>>i)&1;});
+    const rows={11:input.start_tail.slice()}, scans={}, constraints=[];
+    for(let u=11;u<=21;u++){
+      const a=rows[u], sc=scan(a,inlets[u],input.high_ends[u]); scans[u]=sc;
+      constraints.push({name:"bounds-"+u,pass:a.every(x=>0<=x&&x<=18)&&sc.L.every(x=>x<=1)&&sc.H.every(x=>x<=1)});
+      if(input.terminals[u]){const t=input.terminals[u]; constraints.push({name:"terminal-"+u,pass:t.value===sc.L[a.length]+mod(a[a.length-1]+t.high)});}
+      if(input.zero_exits.includes(u))constraints.push({name:"exit-"+u,pass:sc.L[a.length]===0});
+      if(u===21)continue;
+      const kind=input.step_kinds[u];
+      if(kind==="odd")rows[u+1]=a.map((x,i)=>mod(x+sc.L[i])+mod(x+sc.H[i+1]));
+      else if(kind==="even")rows[u+1]=a.slice(1).map((x,j)=>{const i=j+1;return mod(x+sc.L[i])+mod(a[i-1]+sc.H[i]);});
+      else if(kind==="crop_odd_append")rows[u+1]=a.map((x,i)=>mod(x+sc.L[i])+mod(x+sc.H[i+1])).concat(input.crop15.raw_terminal_base+sc.L[a.length]);
+      else throw Error("unrecognized step");
+    }
+    cases.push({mask,inlets,rows,scans,constraints,pass:constraints.every(x=>x.pass)});
+  }
+  const surviving=cases.filter(x=>x.pass);
+  const pullback=[];
+  for(let p=input.pullback.p_min;p<=input.pullback.p_max;p++)
+  for(let e=0;e<=1;e++)for(let f=0;f<=1;f++)for(let t=0;t<=1;t++)for(let g=0;g<=1;g++){
+    const C=mod(p+e)+mod(p+1),s=div(C+f),Z=8+s+mod(C);
+    const carry11=div(Z+t),V=mod(Z+t)+mod(Z),carry12=div(V+g);
+    pullback.push({p,e,f,t,g,C,s,Z,carry11,V,carry12,pass:carry11===1&&carry12===0});
+  }
+  return {
+    schema:"p196.q13-late-tail-complete-scalar-result.v1",
+    status:"COMPLETE_FINITE_EVALUATION_NOT_LEAN",
+    case_count:cases.length,surviving_count:surviving.length,
+    survivors_inlet12:Array.from(new Set(surviving.map(x=>x.inlets[12]))).sort(),
+    survivor_phase17_third:Array.from(new Set(surviving.map(x=>x.rows[17][0]))).sort((a,b)=>a-b),
+    pullback_case_count:pullback.length,pullback_surviving:pullback.filter(x=>x.pass),
+    cases,pullback,native_executed:false,occurrence_claim:false
+  };
+})

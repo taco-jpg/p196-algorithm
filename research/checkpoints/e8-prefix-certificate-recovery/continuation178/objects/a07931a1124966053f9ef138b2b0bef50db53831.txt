@@ -1,0 +1,12 @@
+function planQ14SourceTree(input,G){
+ const dirs=new Set([""]);for(const f of input.files){const p=f.path.split("/");p.pop();for(let i=1;i<=p.length;i++)dirs.add(p.slice(0,i).join("/"))}
+ const nodes=[],built=new Map();
+ for(const path of [...dirs].sort((x,y)=>(y?y.split("/").length:0)-(x?x.split("/").length:0)||x.localeCompare(y))){
+  const old=input.base[path],before=old?old.tree:[],entries=new Map(before.map(x=>[x.path,{...x}])),updates=[];
+  for(const f of input.files){const k=f.path.lastIndexOf("/"),parent=f.path.slice(0,k),name=f.path.slice(k+1);if(parent===path){if(entries.has(name))throw Error("overwrite "+f.path);const e={path:name,mode:"100644",type:"blob",sha:f.pin.git_blob,size:f.pin.bytes};entries.set(name,e);updates.push(e)}}
+  for(const [child,n] of built){const k=child.lastIndexOf("/"),parent=k<0?"":child.slice(0,k),name=child.slice(k+1);if(parent!==path)continue;const prior=entries.get(name);if(prior&&prior.type!=="tree")throw Error("non-tree parent");const e={path:name,mode:"040000",type:"tree",sha:n.after_sha};entries.set(name,e);updates.push(e)}
+  const after_entries=[...entries.values()],after_sha=G.treeHash(after_entries),node={path,before_sha:old?old.sha:null,before_entries:before,after_sha,after_entries,updates};
+  nodes.push(node);built.set(path,node);
+ }
+ return{schema:"p196.e8.q14-source03.canonical-overlay-plan.v1",fixed_parent:input.parent,root_before:input.parent.tree,root_after:built.get("").after_sha,files:input.files,additions:input.files.length,changed_nodes:nodes.length,nodes,overwrites:0,deletions:0};
+}

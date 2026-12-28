@@ -1,0 +1,23 @@
+(function verifyWhole(I,G,H){
+ const cs=[],C=(id,ok,detail={})=>cs.push({id,pass:!!ok,...detail}),norm=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}),eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const plan=I.plan,nodes=new Map(plan.nodes.map(n=>[n.path,n])), rb=new Map(I.readbacks.map(n=>[n.path,n.readback]));
+ C("candidate:identity",I.commit.sha===I.candidate&&I.commit.tree.sha===plan.root_after);
+ C("candidate:parent",I.commit.parents.length===1&&I.commit.parents[0].sha===I.parent.sha&&I.parent.tree.sha===plan.root_before);
+ C("scope:additive",plan.overwrites===0&&plan.deletions===0&&plan.opaque_body_reads===0&&plan.added_files===41&&plan.nodes.length===19);
+ for(const n of plan.nodes){
+  C("tree:before:"+n.path,n.before_sha===null?n.before_entries.length===0:G.treeHash(n.before_entries)===n.before_sha);
+  C("tree:after:"+n.path,G.treeHash(n.after_entries)===n.after_sha);
+  const r=rb.get(n.path);C("tree:readback:"+n.path,!!r&&r.sha===n.after_sha&&r.truncated===false&&G.treeHash(r.tree)===n.after_sha&&eq(r.tree.map(norm).sort((a,b)=>a.path.localeCompare(b.path)),n.after_entries.map(norm).sort((a,b)=>a.path.localeCompare(b.path))));
+  const before=new Map(n.before_entries.map(e=>[e.path,e])),after=new Map(n.after_entries.map(e=>[e.path,e])),updates=new Map(n.updates.map(e=>[e.path,e]));
+  for(const e of n.before_entries){const a=after.get(e.path),u=updates.get(e.path);C("preserved:"+n.path+"/"+e.path,!!a&&(u?e.type==="tree"&&a.type==="tree"&&nodes.get((n.path?n.path+"/":"")+e.path)?.after_sha===a.sha:eq(norm(a),norm(e))));}
+  for(const e of n.after_entries){const b=before.get(e.path),u=updates.get(e.path);C("listed:"+n.path+"/"+e.path,b?true:!!u);if(u)C("update:"+n.path+"/"+e.path,eq(norm(e),norm(u)));}
+ }
+ for(const f of plan.files){
+  const seg=f.path.split("/"),leaf=seg.pop(),p=seg.join("/"),node=nodes.get(p),e=node?.after_entries.find(x=>x.path===leaf);
+  C("leaf:"+f.path,!!e&&e.sha===f.pin.git_blob&&e.mode==="100644"&&e.type==="blob"&&e.size===f.pin.bytes);
+  let dir="";
+  for(const part of seg){const n=nodes.get(dir),e=n?.after_entries.find(x=>x.path===part),next=dir?dir+"/"+part:part,child=nodes.get(next);C("chain:"+f.path+":"+next,!!e&&!!child&&e.type==="tree"&&e.sha===child.after_sha);dir=next;}
+ }
+ C("source:single-module",plan.files.filter(f=>f.role==="new_source").length===1);
+ return{schema:"p196.e8-thirteen-late-carry-canonical-checks.v1",status:cs.every(c=>c.pass)?"PASS":"FAIL",count:cs.length,passed:cs.filter(c=>c.pass).length,failed:cs.filter(c=>!c.pass).length,checks:cs};
+})

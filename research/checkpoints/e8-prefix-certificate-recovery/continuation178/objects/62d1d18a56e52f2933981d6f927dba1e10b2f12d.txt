@@ -1,0 +1,39 @@
+function collectorCanonicalPeer(i,H,G){
+ const checks=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),ck=(name,pass)=>checks.push({name,pass:!!pass}),c=i.Config,h=i.handoff,meta=i.meta,added={},issues=[],visited=[];
+ ck("candidate.exact_commit",meta.candidate.sha===h.candidate.commit&&meta.candidate.tree.sha===h.candidate.tree);
+ ck("candidate.sole_parent",eq(meta.candidate.parents.map(x=>x.sha),[c.fixed_parent.commit])&&h.candidate.sole_parent===c.fixed_parent.commit);
+ ck("candidate.parent_commit",meta.parent.sha===c.fixed_parent.commit&&meta.parent.tree.sha===c.fixed_parent.tree);
+ function walk(path,oldsha,newsha){
+  const now=meta.nodes[newsha],old=oldsha?meta.nodes[oldsha]:{tree:[]};
+  ck("node."+path+".complete_current",!!now&&now.sha===newsha&&!now.truncated&&G.treeHash(now.tree)===newsha);
+  if(oldsha)ck("node."+path+".complete_parent",!!old&&old.sha===oldsha&&!old.truncated&&G.treeHash(old.tree)===oldsha);
+  if(!now||!old){issues.push("missing_node");return;}visited.push(newsha);
+  const om=new Map(old.tree.map(e=>[e.path,e])),nm=new Map(now.tree.map(e=>[e.path,e]));
+  ck("node."+path+".unique_children",om.size===old.tree.length&&nm.size===now.tree.length);
+  for(const [name,a]of om){
+   const b=nm.get(name);ck("preserved."+path+"/"+name,!!b&&a.mode===b.mode&&a.type===b.type&&(a.type==="tree"||a.sha===b.sha));
+   if(!b)issues.push("deletion");else if(a.mode!==b.mode||a.type!==b.type||(a.type!=="tree"&&a.sha!==b.sha))issues.push("overwrite");
+  }
+  for(const b of now.tree){const a=om.get(b.path),q=path?path+"/"+b.path:b.path;if(a?.sha===b.sha)continue;
+   if(b.type==="tree")walk(q,a?.sha||null,b.sha);else if(!a){added[q]=b;ck("added."+q+".mode",b.mode==="100644"&&b.type==="blob");}
+  }
+ }
+ walk("",c.fixed_parent.tree,h.candidate.tree);
+ const expected=[...i.packet.members,{path:"research/checkpoints/"+c.namespace+"/PACKET.json",pin:i.roles.packet,mode:"100644",type:"blob"}];
+ ck("candidate.no_overwrite_or_delete",issues.length===0);
+ ck("candidate.exact_addition_set",eq(Object.keys(added).sort(),expected.map(e=>e.path).sort())&&expected.length===33);
+ ck("candidate.complete_node_count",visited.length===9&&new Set(visited).size===9);
+ for(const row of expected){const e=added[row.path];ck("candidate.pin."+row.path,e?.sha===row.pin.git_blob&&e.mode===row.mode&&e.type===row.type&&e.size===row.pin.bytes);}
+ function leaf(path){let sha=h.candidate.tree;const parts=path.split("/");for(let n=0;n<parts.length;n++){const node=meta.nodes[sha],e=node?.tree.find(e=>e.path===parts[n]);if(!e)return null;if(n===parts.length-1)return e;sha=e.sha;}return null;}
+ for(const row of i.packet.runtime_paths){const e=leaf(row.path);ck("runtime."+row.role,e?.sha===row.pin.git_blob&&e.mode==="100644"&&e.type==="blob"&&e.size===row.pin.bytes);}
+ ck("runtime.only_publisher_workflow",i.packet.runtime_paths.length===2&&i.packet.runtime_paths.map(x=>x.role).join(",")==="publisher,workflow");
+ ck("author.whole_bindings",i.canonical_author.tree===h.candidate.tree&&i.canonical_author.commit.sha===h.candidate.commit&&i.canonical_author.commit.tree.sha===h.candidate.tree);
+ ck("author.whole_counts",i.canonical_author.check_count===302&&i.canonical_author.additions.length===33&&i.canonical_author.complete_nodes.length===9&&i.canonical_author.overwrites===0&&i.canonical_author.deletions===0);
+ const norm=rows=>rows.map(e=>({path:e.path,sha:e.sha,mode:e.mode,type:e.type})).sort((a,b)=>a.path.localeCompare(b.path));
+ ck("author.whole_exact_additions",eq(norm(i.canonical_author.additions),norm(Object.entries(added).map(([path,e])=>({...e,path})))));
+ for(const n of i.canonical_author.complete_nodes){
+  ck("author.node."+n.path+".actual",G.treeHash(n.actual_entries)===n.actual_sha&&eq(n.actual_entries.map(x=>({mode:x.mode,path:x.path,sha:x.sha,type:x.type})),meta.nodes[n.actual_sha].tree.map(x=>({mode:x.mode,path:x.path,sha:x.sha,type:x.type}))));
+  ck("author.node."+n.path+".expected",G.treeHash(n.expected_entries)===n.actual_sha&&n.expected_sha===n.actual_sha);
+ }
+ return checks;
+}

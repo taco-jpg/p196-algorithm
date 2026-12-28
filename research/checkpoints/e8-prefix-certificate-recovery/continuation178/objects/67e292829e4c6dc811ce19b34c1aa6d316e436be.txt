@@ -1,0 +1,16 @@
+(async function reproduceQ14Source03(config,readText,G){
+ const cache={};
+ const read=async p=>{if(cache[p.git_blob])return cache[p.git_blob];const t=await readText(p);const q=G.textPin(t);for(const k of ["git_blob","sha256","bytes"])if(q[k]!==p[k])throw Error("complete ordinary identity "+p.git_blob+" "+k);cache[p.git_blob]=t;return t;};
+ const results={};
+ for(const [name,c]of Object.entries(config.components)){
+  const verifier=eval(await read(c.verifier));const index=JSON.parse(await read(c.inputs));let input;
+  if(c.format==="role_texts"){const texts={};for(const r of index.roles)texts[r.role]=await read(r.pin);input={roles:index.roles,texts};}
+  else if(c.format==="full_canonical")input=index;
+  else if(c.format==="role_bodies"){const bodies={};for(const p of [...Object.values(index.roles),...index.body_inputs])bodies[p.git_blob]=await read(p);input={roles:index.roles,bodies};}
+  else throw Error("unknown input format");
+  const result=verifier(input,G);
+  if(JSON.stringify(result,null,2)+"\n"!==await read(c.expected_checks))throw Error("component output differs "+name);
+  results[name]=result;
+ }
+ const combine=eval(await read(config.combine));return combine(results);
+})

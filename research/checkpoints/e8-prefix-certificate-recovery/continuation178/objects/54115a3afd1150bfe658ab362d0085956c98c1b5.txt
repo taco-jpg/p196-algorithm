@@ -1,0 +1,13 @@
+function q13IndependentTextDerivations(i,H,G){
+const cs=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),ck=(name,pass)=>cs.push({name,pass:!!pass}),v=i.inverse;
+function fwd(s,g){const ps=[];let p=-1;while((p=s.indexOf(g.before,p+1))>=0)ps.push(p);ck(g.label+" complete occurrence list",ps.length===g.count&&eq(ps,g.positions));return s.split(g.before).join(g.after);}
+function rev(s,g){const ps=g.positions.map((p,n)=>p+n*(g.after.length-g.before.length));for(let n=ps.length-1;n>=0;n--){const p=ps[n];ck(g.label+" exact inverse region "+n,s.slice(p,p+g.after.length)===g.after);s=s.slice(0,p)+g.before+s.slice(p+g.after.length);}return s;}
+let s=i.texts.driver.before;for(const g of v.driver.namespace_groups)s=fwd(s,g);s=fwd(s,v.driver.source_guard_group);
+const rs=[...v.driver.global_regions].sort((a,b)=>a.start-b.start);
+for(let n=rs.length-1;n>=0;n--){const x=rs[n];ck("complete global "+x.name,s.slice(x.start,x.end)===x.before);s=s.slice(0,x.start)+x.after+s.slice(x.end);}
+ck("whole current driver",s===i.texts.driver.after);let shift=0;const ps=rs.map(x=>{const p=x.start+shift;shift+=x.after.length-x.before.length;return{...x,p};});
+for(let n=ps.length-1;n>=0;n--){const x=ps[n];ck("complete global inverse "+x.name,s.slice(x.p,x.p+x.after.length)===x.after);s=s.slice(0,x.p)+x.before+s.slice(x.p+x.after.length);}
+s=rev(s,v.driver.source_guard_group);for(const g of [...v.driver.namespace_groups].reverse())s=rev(s,g);ck("whole original driver",s===i.texts.driver.before);
+s=i.texts.workflow.before;for(const g of v.workflow.namespace_groups)s=fwd(s,g);s=fwd(s,v.workflow.plan_digest_group);ck("whole current workflow",s===i.texts.workflow.after);s=rev(s,v.workflow.plan_digest_group);for(const g of [...v.workflow.namespace_groups].reverse())s=rev(s,g);ck("whole original workflow",s===i.texts.workflow.before);
+for(const role of ["driver","workflow"]){ck(role+" baseline full identity",eq(G.textPin(i.texts[role].before),v.baseline[role]));ck(role+" current full identity",eq(G.textPin(i.texts[role].after),v.current[role]));}
+return cs;}
