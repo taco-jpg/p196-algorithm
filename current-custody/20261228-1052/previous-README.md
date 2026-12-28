@@ -1,0 +1,11 @@
+# Repository reorganization recovery
+
+P196 remains unresolved. All original mathematical content, failures and verification scope remain preserved. This branch is custody, not completed main publication.
+
+The accepted physical base remains741295/f9f240:29211files,7444Lean modules,682registry projects and13349endpoints by finite arithmetic. Core/ActualClock30additions have now been physically created at2202c2fc050a145652ff17fa589a9b953b11966f, tree8fee4d273915d8533fd6ae06562da25d08e975b5, sole741295 parent. Independent SOURCE and Root actual checks pass; independent actual review is pending. No native acceptance is implied.
+
+The fixed conditional-history65–72 archive has1603literal new payloads plus2navigation files,52exact existing copies and15preserved overwritten versions.42493structural peer checks pass; one navigation location sentence was corrected with complete retained before/after evidence. Current source1b316ba6, prospective tree66cff096; no actual archive tree exists yet. Prior authors the separate fixed429–441 intake. Original main2fdc is fully captured as427changes:418selected,9deferred generated catalogs. Integrate finite deltas without restarting the physical reorganization.
+
+The repaired17 compiler diagnostic is independently preserved as FAILURE:6OOM targets,11without completed outcomes,0selected Built,262dependency Built messages. OriginalLOG1 is CLOSED; ZIP0. Portable prepares a new unchanged-Transducer profile contract with two commands sharing1230seconds and unchanged resources. No new controls or execution exist. The current FULL and census source are reviewed but unbound. The accounting tracked-path30000cap needs an explicit reviewed capacity successor before the final candidate can fit.
+
+Read CHECKPOINT.json for exact artifact identities, owners, outstanding gates and all original history obligations. All previous artifacts and prior checkpoint/README remain intact. The previous checkpoint's manually entered timestamp was inaccurate; its separate erratum is preserved. Current timestamps use the tool clock. Final acceptance requires physical composition, successful exact-source native verification, preservation accounting, independent actual review, tested-tree main publication and fresh main inspection.
