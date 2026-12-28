@@ -1,0 +1,143 @@
+private theorem small_double_high (y z a b : Nat)
+    (hy : y ≤ 10) (ha : a ≤ 1) (hb : b ≤ 1)
+    (highY : (y + a) / 10 = 1) (highZ : (z + b) / 10 = 1)
+    (he : z = y % 10 + (y + a) % 10) :
+    y = 9 ∧ a = 1 ∧ z = 9 ∧ b = 1 := by
+  have lo : 9 ≤ y := by
+    clear highZ he
+    omega
+  have choices : y = 9 ∨ y = 10 := by omega
+  rcases choices with rfl | rfl
+  · have a1 : a = 1 := by
+      clear highZ he
+      omega
+    rw [a1] at he
+    have z9 : z = 9 := by simpa only [Nat.reduceAdd,Nat.reduceMod] using he
+    rw [z9] at highZ
+    exact ⟨rfl,a1,z9,by omega⟩
+  · have ze : z = a := by
+      have rem : (10 + a) % 10 = a := by omega
+      simpa only [Nat.reduceMod,rem,Nat.zero_add] using he
+    rw [ze] at highZ
+    omega
+
+private theorem zero_growing_support (q y alpha beta : Nat)
+    (hq : q ≤ 18) (ha : alpha ≤ 1) (hb : beta ≤ 1)
+    (hcut : alpha = (q + beta) / 10)
+    (he : y = q % 10 + alpha) (hy : y = 9) :
+    (q = 9 ∧ alpha = 0 ∧ beta = 0) ∨ (q = 18 ∧ alpha = 1) := by
+  by_cases small : q ≤ 9
+  · rw [Nat.mod_eq_of_lt (by omega : q < 10)] at he
+    have a0 : alpha = 0 := by omega
+    exact Or.inl ⟨by omega,a0,by omega⟩
+  · have a1 : alpha = 1 := by
+      clear he hy
+      omega
+    have qdiv : q / 10 = 1 := by omega
+    have balance := Nat.mod_add_div q 10
+    rw [qdiv] at balance
+    exact Or.inr ⟨by omega,a1⟩
+
+theorem future_zero_with_nine_double_high (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hB : Admissible (L + 1) (nextColumns q L))
+    (hi : i + 1 < L) (hg : carry q L = 1)
+    (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hzero : q i = 0) (hBi : nextColumns q L i = 9)
+    (hBh : carry (nextColumns q L) ((L + 1) - i) = 1)
+    (hCh : carry (nextColumns (nextColumns q L) (L + 1)) ((L + 1) - i) = 1)
+    (hBl : carry (nextColumns q L) i = 0)
+    (hCl : carry (nextColumns (nextColumns q L) (L + 1)) i = 0) :
+    ((q (i + 1) = 9 ∧ carry q (L - (i + 1)) = 0 ∧
+        carry q (L - (i + 2)) = 0) ∨
+     (q (i + 1) = 18 ∧ carry q (L - (i + 1)) = 1)) ∧
+    nextColumns q L (i + 1) = 9 ∧
+    nextColumns (nextColumns q L) (L + 1) (i + 1) = 9 ∧
+    carry (nextColumns q L) (i + 1) = 0 ∧
+    carry (nextColumns (nextColumns q L) (L + 1)) (i + 1) = 0 ∧
+    carry (nextColumns q L) ((L + 1) - (i + 1)) = 1 ∧
+    carry (nextColumns (nextColumns q L) (L + 1)) ((L + 1) - (i + 1)) = 1 ∧
+    carry (nextColumns q L) ((L + 1) - (i + 2)) = 1 ∧
+    carry (nextColumns (nextColumns q L) (L + 1)) ((L + 1) - (i + 2)) = 1 ∧
+    carry q (i + 1) = 0 := by
+  let B := nextColumns q L
+  let C := nextColumns B (L + 1)
+  change Admissible (L + 1) B at hB
+  change carry B (L + 1) = 0 at hB0
+  change B i = 9 at hBi
+  change carry B ((L + 1) - i) = 1 at hBh
+  change carry C ((L + 1) - i) = 1 at hCh
+  change carry B i = 0 at hBl
+  change carry C i = 0 at hCl
+  have hC : Admissible (L + 1) C := by
+    simpa only [C,nextWidth,hB0,if_true] using
+      NormalizationBridge.admissible_next B (L + 1) hB
+  have hi0 : i < L := by omega
+  have hiB : i < L + 1 := Nat.lt.step hi0
+  have hinB : i + 1 < L + 1 := Nat.lt.step hi
+  have bb1 := row_bit B (L + 1) ((L + 1) - (i + 1)) hB (Nat.sub_le _ _)
+  have bh1 : carry B ((L + 1) - (i + 1)) = 1 := by
+    have he := row_high B (L + 1) i hB hiB
+    rw [hBh,hBi] at he
+    omega
+  have ci : C i = 9 := by
+    simpa only [hBi,hBl,bh1,Nat.reduceAdd,Nat.reduceMod] using row_ng B (L + 1) i hB hiB hB0
+  have cb1 := row_bit C (L + 1) ((L + 1) - (i + 1)) hC (Nat.sub_le _ _)
+  have ch1 : carry C ((L + 1) - (i + 1)) = 1 := by
+    have he := row_high C (L + 1) i hC hiB
+    rw [hCh,ci] at he
+    omega
+  have bl1 : carry B (i + 1) = 0 := by rw [row_low B i,hBi,hBl]
+  have cl1 : carry C (i + 1) = 0 := by rw [row_low C i,ci,hCl]
+  have ql1 : carry q (i + 1) = 0 := by
+    have bit := row_bit q L i hq (Nat.le_of_lt hi0)
+    rw [row_low q i,hzero,Nat.zero_add]
+    exact Nat.div_eq_of_lt (by omega)
+  have qb1 := row_bit q L (L - (i + 1)) hq (Nat.sub_le _ _)
+  have b1 : B (i + 1) = q (i + 1) % 10 + carry q (L - (i + 1)) := by
+    have he := row_grow q L i hq hi hg
+    have rem : carry q (L - (i + 1)) % 10 = carry q (L - (i + 1)) := Nat.mod_eq_of_lt (by omega)
+    simpa only [ql1,hzero,Nat.add_zero,Nat.zero_add,rem] using he
+  have yBound : B (i + 1) ≤ 10 := by
+    have rem := Nat.mod_lt (q (i + 1)) (by decide : 0 < 10)
+    omega
+  have bb2 := row_bit B (L + 1) ((L + 1) - (i + 2)) hB (Nat.sub_le _ _)
+  have cb2 := row_bit C (L + 1) ((L + 1) - (i + 2)) hC (Nat.sub_le _ _)
+  have highB : (B (i + 1) + carry B ((L + 1) - (i + 2))) / 10 = 1 := by
+    simpa only [Nat.add_assoc,bh1] using (row_high B (L + 1) (i + 1) hB hinB).symm
+  have highC : (C (i + 1) + carry C ((L + 1) - (i + 2))) / 10 = 1 := by
+    simpa only [Nat.add_assoc,ch1] using (row_high C (L + 1) (i + 1) hC hinB).symm
+  have ce : C (i + 1) = B (i + 1) % 10 +
+      (B (i + 1) + carry B ((L + 1) - (i + 2))) % 10 := by
+    simpa only [Nat.add_assoc,bl1,Nat.add_zero] using row_ng B (L + 1) (i + 1) hB hinB hB0
+  obtain ⟨bNine,bh2,cNine,ch2⟩ := small_double_high _ _ _ _ yBound bb2 cb2 highB highC ce
+  have qb2 := row_bit q L (L - (i + 2)) hq (Nat.sub_le _ _)
+  have qcut : carry q (L - (i + 1)) = (q (i + 1) + carry q (L - (i + 2))) / 10 := by
+    simpa only [Nat.add_assoc] using row_high q L (i + 1) hq hi
+  have support := zero_growing_support _ _ _ _ (hq.2.2.1 (i + 1) hi) qb1 qb2 qcut b1 bNine
+  exact ⟨support,bNine,cNine,bl1,cl1,bh1,ch1,bh2,ch2,ql1⟩
+
+def ZeroFutureReturnRows (u t r q a b c : Nat) : Prop :=
+    (u = 4 ∧ t = 9 ∧ r = 9 ∧ q = 9 ∧ a = 0 ∧ b = 1 ∧ c = 0) ∨
+    (u = 5 ∧ t = 12 ∧ r = 4 ∧ q = 9 ∧ a = 1 ∧ b = 0 ∧ c = 0) ∨
+    (u = 6 ∧ t = 14 ∧ r = 8 ∧ q = 18 ∧ a = 1 ∧ b = 0 ∧ c = 1) ∨
+    (u = 6 ∧ t = 14 ∧ r = 9 ∧ q = 9 ∧ a = 1 ∧ b = 1 ∧ c = 0) ∨
+    (u = 9 ∧ t = 9 ∧ r = 9 ∧ q = 9 ∧ a = 0 ∧ b = 1 ∧ c = 0)
+
+private theorem zero_return_rows (u t r q a b c : Nat)
+    (hu : u = 4 ∨ u = 5 ∨ u = 6 ∨ u = 9)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (highU : (u + a) / 10 = 0) (highT : (t + b) / 10 = 1)
+    (highR : (r + c) / 10 = 0)
+    (et : t = (u + 1) % 10 + (u + a) % 10)
+    (er : r = t % 10 + (t + b) % 10)
+    (eq : q = (r + 1) % 10 + (r + c) % 10)
+    (hq : q = 9 ∨ q = 18) : ZeroFutureReturnRows u t r q a b c := by
+  rcases hu with rfl | rfl | rfl | rfl <;>
+    rcases bit_cases a ha with rfl | rfl <;>
+    rcases bit_cases b hb with rfl | rfl <;>
+    rcases bit_cases c hc with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at et <;> subst t <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at er <;> subst r <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at eq <;> subst q <;>
+    simp [ZeroFutureReturnRows] at highU highT highR hq ⊢
+
