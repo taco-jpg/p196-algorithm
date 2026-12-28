@@ -1,0 +1,157 @@
+"""Construct immutable inactive sources as DATA; never execute generated project code."""
+import hashlib,json,re,shutil
+from pathlib import Path
+
+ROOT=Path('/home/agent/uniform_six_native_prep_0001')
+P=ROOT/'packet'
+B=ROOT/'baseline'
+I=json.loads((ROOT/'CURRENT_CODE_INPUT_BUNDLE.json').read_text())
+def dump(name,obj):
+ p=P/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(obj,indent=2)+'\n')
+def sha(raw): return hashlib.sha256(raw).hexdigest()
+def fp(raw): return {'bytes':len(raw),'sha256':sha(raw),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),'mode':'100644'}
+def once(text,old,new,label):
+ assert text.count(old)==1,(label,text.count(old))
+ return text.replace(old,new,1)
+
+schema='p196-r64-middle-eleven-twelve-through-seventeen-native-v1'
+branch='research/f86-middle-eleven-twelve-through-seventeen-native-20261225'
+workflow='.github/workflows/research-f86-middle-eleven-twelve-through-seventeen-native-20261225.yml'
+packet_root='research/checkpoints/f86-middle-eleven-twelve-through-seventeen-native-20261225'
+prefix='r64-middle-eleven-twelve-through-seventeen'
+scope={'accepted_inputs':63,'new_modules':6,'new_endpoints':6,'native_stages':18}
+limits={'memory_bytes':8589934592,'cpu_seconds':1200,'wall_seconds':1200,'cpus':1,'stack_bytes':67108864}
+code=['run_gate.py','runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py']
+targets=I['targets']; admission=I['admission']
+for n in code[1:]+['runtime_manifest.json']:
+ shutil.copyfile(B/n,P/n)
+for n in ['accepted_imports.json','ACCEPTED62_HANDOFF.json']:
+ q=P/'accepted62'/n;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(B/n,q)
+for n in ['run_gate.py','WORKFLOW.yml','gate_pins.json']:
+ q=P/'baseline'/n;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(B/n,q)
+
+old_manifest=json.loads((B/'accepted_imports.json').read_text())
+new_module=admission['endpoint'].rsplit('.',1)[0]
+new_row={'module':new_module,'imports':admission['source_graph'][new_module],
+ 'source':{'kind':'packet_file','file':'accepted63/Source.lean.txt',**{k:admission['source'][k] for k in ('bytes','sha256','git_blob_sha1')}},
+ 'object':{'kind':'packet_gzip_base64_segments','carrier':'accepted63/NEW_OBJECT_ENCODING.json',**{k:admission['new_object'][k] for k in ('bytes','sha256','git_blob_sha1','crc32','original_zip_mode_raw','original_permission_mode')}},
+ 'original_acceptance':{'commit':'80d5d0478ead9764872842ab226d3011ac2d5867','file':'authority/accepted63/ROOT_NATIVE_ACCEPTANCE.json',
+ 'sha256':sha((P/'authority/accepted63/ROOT_NATIVE_ACCEPTANCE.json').read_bytes()),'status':admission['status'],'actual':admission['actual'],
+ 'new_object':admission['new_object'],'source':admission['source'],'endpoint':admission['endpoint']}}
+manifest={**old_manifest,'imports':old_manifest['imports']+[new_row],
+ 'authority':{'admission_commit':'80d5d0478ead9764872842ab226d3011ac2d5867','admission_file':'authority/accepted63/ROOT_NATIVE_ACCEPTANCE.json',
+ 'admission_sha256':sha((P/'authority/accepted63/ROOT_NATIVE_ACCEPTANCE.json').read_bytes()),'accepted_count':63,
+ 'prior62_exact_manifest':'accepted62/accepted_imports.json','prior62_manifest_sha256':sha((B/'accepted_imports.json').read_bytes()),
+ 'restoration':'Exact old62 restoration followed by the sole admitted Fourteen segmented carrier; no new proof process.'},
+ 'accepted_roots':[new_module]}
+dump('accepted_imports.json',manifest)
+full_graph={**admission['source_graph'],**{t['module']:t['source_imports'] for t in targets}}
+assert len(full_graph)==69
+assert sum(i in full_graph for row in full_graph.values() for i in row)==106
+assert sum(i in ('Std','Init') for row in full_graph.values() for i in row)==5
+dump('EXACT_SOURCE_CLOSURE.json',{'schema':1,'graph':full_graph,'nodes':69,'project_edges':106,'standard_edges':5,
+ 'reachable_nodes':69,'unreachable':[],'accepted_inputs':63,'target_order':[t['module'] for t in targets]})
+dump('ACCEPTED63_HANDOFF.json',{'schema':1,'admission_commit':'80d5d0478ead9764872842ab226d3011ac2d5867',
+ 'scope':scope,'source_closure':{'nodes':69,'project_edges':106,'standard_edges':5},'snapshot':admission['accepted_after']['object_snapshot'],
+ 'admitted_source_graph':admission['source_graph'],'target_graph':{t['module']:t['source_imports'] for t in targets},
+ 'prior62_manifest_sha256':sha((B/'accepted_imports.json').read_bytes()),'new_source':admission['source'],'new_object':admission['new_object'],
+ 'local_restoration':'All63 local copies are exact DATA hydration only; execution uses the reviewed remote restoration.'})
+
+base=(B/'run_gate.py').read_text()
+constants='#!/usr/bin/env python3\n"""Inactive six-target continuation; exact admitted63 restoration and eighteen sequential native stages."""\n'
+constants+='import base64,gzip,hashlib,importlib.util,io,json,os,re,shutil,signal,stat,subprocess,sys,time,zipfile,zlib\nfrom pathlib import Path\n\nsys.dont_write_bytecode = True\n'
+values={'SCHEMA':schema,'TASK':I['claim']['taskId'],'NATIVE_FENCE':1,'BRANCH':branch,'WORKFLOW_PATH':workflow,'SCOPE':scope,'LIMITS':limits,
+ 'CODE':tuple(code),'EXACT_HELPERS':{n:sha((B/n).read_bytes()) for n in code[1:]},'EXACT_TARGETS':targets,'EXACT_AUTHORITIES':I['authorities'],
+ 'EXACT_RUNTIME':I['runtime'],'EXACT_CLAIM':I['claim'],'ADMISSION_COMMIT':'80d5d0478ead9764872842ab226d3011ac2d5867',
+ 'ADMISSION_PIN':fp((P/'authority/accepted63/ROOT_NATIVE_ACCEPTANCE.json').read_bytes()),'ACCEPTED_PREFIX':new_module,
+ 'REVIEW_STATUS':'PASS_SIX_NATIVE63_MIDDLE_THROUGH_SEVENTEEN_SOURCE_CONTROL_REVIEW_INACTIVE'}
+for k,v in values.items():constants+=k+' = '+repr(v)+'\n'
+helpers=base[base.index('def need('):base.index('def validate_original_authority(')]
+bind=base[base.index('def bind_restored('):base.index('def main():')]
+main=base[base.index('def main():'):]
+ops=[]
+def change(old,new,label):
+ global main
+ main=once(main,old,new,label);ops.append({'label':label,'before':old,'after':new})
+change('snapshot = restore.restore_accepted_imports(packet, cache_root, import_root, evidence_root)\n        plan, intake = bind_restored(packet, cache_root, import_root, evidence_root,\n                                   snapshot, handoff, manifest, modules, helper, frozen)',
+ 'snapshot, plan, intake = restore_inputs63(packet, cache_root, import_root, evidence_root,\n                                                handoff, manifest, modules, helper, restore, frozen)','exact63 restoration')
+start=main.index('        record.update(accepted_import_snapshot=')
+end=main.index('        helper.install_links(',start)
+old=main[start:end]
+new='''        record.update(accepted_import_snapshot=snapshot, accepted_import_links=plan,
+                      accepted_import_count=63, prior62_count=62, newly_admitted_dependency_count=1,
+                      source_graph={**graph, **{t["module"]: t["source_imports"] for t in targets}},
+                      intake_sha256=digest(evidence_root / "intake.json"),
+                      original_acceptance_authority=manifest["authority"],
+                      original_unknown_runtime_fields_preserved=True)
+'''
+change(old,new,'current63 receipt fields')
+change('env = dict(os.environ, LEAN_PATH=project_path, LEAN_NUM_THREADS="1")',
+ 'env = dict(os.environ, LEAN_PATH=project_path, LEAN_NUM_THREADS="1",\n                   PATH=str(sysroot / "bin") + os.pathsep + os.environ.get("PATH", ""))','pinned checker child-compiler PATH')
+start=main.index('        need(len(record["targets"]) == 1')
+end=main.index('        record["status"] = "passed"',start)
+old=main[start:end]
+new=old.replace('== 1 and len(record["stages"]) == 3','== 6 and len(record["stages"]) == 18').replace('== 3 and record["native_launch_attempts"] == 3','== 18 and record["native_launch_attempts"] == 18').replace('len(objects) == 1','len(objects) == 6').replace('for t in record["targets"]) == 1','for t in record["targets"]) == 6').replace('Exact one-module/one-endpoint/three-stage scope differs','Exact six-module/six-endpoint/eighteen-stage scope differs')
+change(old,new,'exact6/6/18 terminal guard')
+old=re.search(r'^        record\["acceptance_scope"\] = .*$',main,re.M).group(0)
+change(old,'        record["acceptance_scope"] = "Only six complete original17/14/five endpoints, in the reviewed dependency order. Exactly63 admitted inputs remain unchanged and restore-only. No accepted-source compilation/replay, canonical key update or main publication."','current acceptance scope')
+controller=constants+'\n'+helpers+(ROOT/'six_preflight.py.fragment').read_text()+'\n\n'+bind+main
+(P/'run_gate.py').write_text(controller)
+native=(P/'native/NATIVE_UNIT.py.txt').read_bytes()
+actual=controller[controller.index('        def stage(target, stage_name, command, new_object=None):'):controller.index('        need(len(record["targets"]) == 6')].encode()
+assert actual==native and sha(native)=='cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4'
+dump('CONTROLLER_COMPOSITION.json',{'schema':1,'baseline':{'commit':'1e5b9feb56a0ea99ed678e84510db8a517f85c68','file':'baseline/run_gate.py','pin':fp(base.encode())},
+ 'composition':'New current63/six-source preflight and exact segmented-provider promotion. Basic helpers and old62 bind_restored are literal copies; main has only the recorded five substitutions; native3921 is exact.',
+ 'main_operations':ops,'native_unit':fp(native),'old62_binding_exact':fp(bind.encode()),'main_inverse_required':True,
+ 'historical_preflight':'Retained whole in baseline/run_gate.py; it is not executed or reclassified as current6 approval.',
+ 'executable_python_paths':code})
+
+oldw=(B/'WORKFLOW.yml').read_text();w=oldw;wops=[]
+def wchange(old,new,label):
+ global w
+ count=w.count(old);assert count>0,label
+ w=w.replace(old,new);wops.append({'label':label,'before':old,'after':new,'count':count})
+wchange('f86-fourteen-three-nine-seven-twentieth-fourteen-normalized-native-20261225','f86-middle-eleven-twelve-through-seventeen-native-20261225','distinct current route/root')
+wchange('f86-fourteen-three-nine-seven-twentieth-fourteen','f86-middle-eleven-twelve-through-seventeen','distinct workflow/title/artifact group')
+wchange('r64-fourteen-three-nine-seven-twentieth-fourteen',prefix,'distinct receipt/schema/output prefix')
+wchange('timeout-minutes: 150','timeout-minutes: 360','six-target global job bound')
+line=next(s for s in w.splitlines() if 'for name in ("run_gate.py"' in s)
+wchange(line,'          for name in '+repr(tuple(code))+':','current executable AST list')
+wchange('Preserve and verify exact sixty-two-input bootstrap','Preserve and verify exact sixty-three-input bootstrap','current input label')
+wchange('Disabled or mismatched SevenTwentiethFourteen gate','Disabled or mismatched six-target gate','current error label')
+wchange('Verify SevenTwentiethFourteen: one complete original17/14/five endpoint','Verify six complete original17/14/five endpoints in dependency order','six target label')
+allowed={prefix+'-native/objects/'+t['module'].replace('.','/')+'.olean' for t in targets}
+line=next(s for s in w.splitlines() if 'allowed_objects={' in s)
+wchange(line,'          allowed_objects='+repr(allowed),'six-only new-object export allowlist')
+projected={prefix+'-bootstrap.log':None,prefix+'-native/evidence/run.json':None,prefix+'-native-export-manifest.json':None}
+for t in targets:
+ short=t['module'].split('.')[-1];stem=prefix+'-native/'
+ projected[stem+'objects/'+t['module'].replace('.','/')+'.olean']=None
+ projected[stem+'lean/'+t['module'].replace('.','/')+'.lean']={'bytes':t['source_bytes'],'sha256':t['source_sha256']}
+ projected[stem+'lean/Audits/'+short+'.lean']={'bytes':t['audit_bytes'],'sha256':t['audit_sha256']}
+ for s in ('compile','official_replay','imported_audit'):projected[stem+'evidence/'+short+'.'+s+'.log']=None
+line=next(s for s in w.splitlines() if 'text_targets={' in s)
+wchange(line,'          text_targets='+repr(projected),'all39 actual original members')
+wchange('if total>16*1024*1024:','if total>96*1024*1024:','six-target aggregate raw projection bound')
+wchange('if compressed_total>4*1024*1024:','if compressed_total>24*1024*1024:','six-target aggregate compressed projection bound')
+(P/'WORKFLOW.yml').write_text(w)
+reverse=w
+for x in reversed(wops):
+ assert reverse.count(x['after'])==x['count'],x['label']
+ reverse=reverse.replace(x['after'],x['before'])
+assert reverse==oldw
+dump('WORKFLOW_DELTA.json',{'schema':1,'baseline':{'commit':'1e5b9feb56a0ea99ed678e84510db8a517f85c68','file':'baseline/WORKFLOW.yml','pin':fp(oldw.encode())},
+ 'operations':wops,'inverse_exact':True,'native_limits_unchanged':limits,
+ 'projection_only_bounds':{'per_file_raw':16777216,'total_raw':100663296,'total_gzip':25165824},
+ 'runtime_hydrator_unchanged':True,'runtime_transfer_per_new_remote_run':1,'third_local_runtime_transfer':False})
+dump('CURRENT_PROJECTION_CONTRACT.json',{'schema':1,'receipt_schema':schema+'-receipt','export_schema':'p196-'+prefix+'-evidence-export-v1',
+ 'prefix':prefix,'text_targets':projected,'expected_paths':sorted(projected),'count':39,'allowed_new_objects':sorted(allowed),
+ 'per_file_raw':16777216,'total_raw':100663296,'total_gzip':25165824,
+ 'archive_preserved_before_projection':True,'missing_or_partial_outputs_are_not_acceptance':True})
+dump('EARLY_CODE_STATUS.json',{'schema':1,'status':'DISABLED_EARLY_CODE_NOT_FINAL_CONTROL_APPROVAL',
+ 'task':I['claim'],'scope':scope,'limits':limits,'route':branch,'packet_root':packet_root,
+ 'admission_commit':'80d5d0478ead9764872842ab226d3011ac2d5867','current_code':{n:fp((P/n).read_bytes()) for n in code+['WORKFLOW.yml']},
+ 'native_unit':fp(native),'source_edits':0,'native_processes_started':0,'controller_executions':0,'project_helper_executions':0,
+ 'original_acquisitions':0,'compact_decoder_invocations':0,'final_maps_pending':True,
+ 'historical_local_runtime_failures':2,'local_runtime_inventory_gaps':31,'third_local_runtime_attempt':False})
+print(json.dumps({'controller':fp(controller.encode()),'workflow':fp(w.encode()),'native':fp(native),'targets':6,'projected':len(projected),'scope':scope}))

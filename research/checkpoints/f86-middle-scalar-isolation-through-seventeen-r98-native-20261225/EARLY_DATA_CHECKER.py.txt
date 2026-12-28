@@ -1,0 +1,81 @@
+"""Pure current source/JSON/text checks; never import or execute a controller/helper."""
+import ast,hashlib,json,re,sys
+from pathlib import Path
+P=Path(sys.argv[1]);checks=[]
+def ck(name,ok,detail=None):checks.append({'name':name,'passed':bool(ok),'detail':detail})
+def j(n):return json.loads((P/n).read_text())
+def txt(n):return (P/n).read_text()
+def h(s):return hashlib.sha256(s.encode()).hexdigest()
+c=txt('run_gate.py');w=txt('WORKFLOW.yml');base=txt('baseline/run_gate.py')
+for n in ('run_gate.py','runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py'):
+ try:ast.parse(txt(n));ok=True
+ except SyntaxError as e:ok=False
+ ck('syntax.'+n,ok)
+native=c[c.index('        def stage(target, stage_name, command, new_object=None):'):c.index('        need(len(record["targets"]) == 6')]
+ck('native.exact3921',native==txt('native/NATIVE_UNIT.py.txt') and len(native.encode())==3921 and h(native)=='cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4')
+main=c[c.index('def main():'):]
+for op in reversed(j('CONTROLLER_COMPOSITION.json')['main_operations']):
+ ck('main.unique.'+op['label'],main.count(op['after'])==1)
+ main=main.replace(op['after'],op['before'],1)
+ck('main.full_inverse',main==base[base.index('def main():'):])
+back=w
+for op in reversed(j('WORKFLOW_DELTA.json')['operations']):
+ good=True
+ for pos in reversed(op['after_offsets']):
+  good=good and back[pos:pos+len(op['after'])]==op['after']
+  back=back[:pos]+op['before']+back[pos+len(op['after']):]
+ ck('workflow.exact_inverse.'+op['label'],good)
+ck('workflow.full_inverse',back==txt('baseline/WORKFLOW.yml'))
+tree=ast.parse(c)
+const={n.targets[0].id:ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and n.targets[0].id.isupper()}
+ck('scope',const['SCOPE']=={'accepted_inputs':63,'new_modules':6,'new_endpoints':6,'native_stages':18})
+ck('claim',const['EXACT_CLAIM']==j('ACTUAL_NATIVE_CLAIM.json') and const['NATIVE_FENCE']==1)
+ck('PATH.pinned','PATH=str(sysroot / "bin") + os.pathsep + os.environ.get("PATH", "")' in c)
+ck('runtime.exact_inventory',const['EXACT_RUNTIME']['inventory_entry_count']==5145 and const['EXACT_RUNTIME']['actual_runtime_entry_count']==5151)
+ck('runtime.remote_once',w.count('actions/artifacts/17786433755/zip')==1)
+ck('runtime.no_local_retry',j('EARLY_CODE_STATUS.json')['third_local_runtime_attempt'] is False)
+line=next(x for x in w.splitlines() if 'for name in ' in x and 'run_gate.py' in x)
+current_paths=ast.literal_eval(line.split('for name in ',1)[1][:-1])
+ck('workflow.current_CODE',list(current_paths)==list(const['CODE']))
+targets=j('TARGETS.json')['targets'];ends=j('ENDPOINTS.json')['endpoints'];aa=j('SOURCE_CURRENT_BINDINGS.json')['source_authorities']
+ck('targets.order',targets==const['EXACT_TARGETS'] and aa==const['EXACT_AUTHORITIES'])
+for t,e,a in zip(targets,ends,aa):
+ key=t['label'];r=j(a['genuine_review']['file']);s=txt(t['source_file']);q=txt(t['audit_file'])
+ ck(key+'.review.identity',h(txt(a['genuine_review']['file']))==a['genuine_review']['sha256'])
+ ck(key+'.review.current',r['candidate']==a['candidate'] and r['status']=='PASS_UNCOMPILED' and r['compiled'] is False and r['native_acceptance'] is a['expected_native_acceptance'])
+ ck(key+'.review.source_scope',r['module']==t['module'] and r['endpoint']==a['review_endpoint']==e['review_endpoint'] and t['endpoints']==[t['module']+'.'+r['endpoint'].rsplit('.',1)[-1]] and r['exact_source_scope']==a['review_source_scope'] and a['review_source_scope'] in ({'new_modules':1,'endpoints':1},{'modules':1,'endpoints':1}))
+ for role,text in [('source',s),('audit',q)]:
+  ck(key+'.'+role+'.hash',h(text)==t[role+'_sha256']==a[role]['sha256'] and len(text.encode())==t[role+'_bytes']==a[role]['bytes'])
+  ck(key+'.'+role+'.actual_review_descriptor',r[role]==a[role])
+ marker='theorem '+t['endpoints'][0].rsplit('.',1)[1]
+ ck(key+'.unique_type',s.count(marker)==1 and q.count('\nexample\n')==1)
+ st=s.split(marker,1)[1].split(' := by',1)[0];at=q.split('\nexample',1)[1].split(' :=',1)[0]
+ ck(key+'.full_source_type',st==e['complete_source_type']==r['complete_source_type']==r['full_type'])
+ ck(key+'.full_literal_audit_type',at==e['complete_literal_audit_type']==r['complete_literal_audit_type']==r['full_literal_type'])
+ tel=r['public_telescope'];tel=tel['text'] if isinstance(tel,dict) else tel
+ ck(key+'.telescope',st.startswith(tel) and at.startswith(tel) and r['public_telescope']==e['public_telescope']==a['public_telescope'])
+ ck(key+'.17_14_5',r['original_binders']==17 and r['original_premises']==14 and r['original_conclusion_implications']==5 and r['additional_public_premises']==0 and type(r['additional_public_premises']) is int and r['new_public_premises']==[])
+ ck(key+'.audit_print_names',t['audit_print_names']=={t['endpoints'][0]:t['endpoints'][0]} and re.findall(r'(?m)^#print axioms\s+(\S+)\s*$',s)==t['source_print_names'] and t['source_print_names'][0] in (t['endpoints'][0],t['endpoints'][0].rsplit('.',1)[-1]) and re.findall(r'(?m)^#print axioms\s+(\S+)\s*$',q)==t['endpoints'])
+old=j('accepted62/accepted_imports.json');new=j('accepted_imports.json');a=j('authority/accepted63/ROOT_NATIVE_ACCEPTANCE.json');cl=j('EXACT_SOURCE_CLOSURE.json')
+ck('old62.records_exact',new['imports'][:-1]==old['imports'] and len(new['imports'])==63)
+snap={r['module'].replace('.','/')+'.olean':r['object']['sha256'] for r in new['imports']}
+ck('accepted63.actual_snapshot',snap==a['accepted_after']['object_snapshot']==j('authority/accepted63/ACCEPTED63_OBJECTS.json')['objects'])
+ck('old62.actual_snapshot',{r['module'].replace('.','/')+'.olean':r['object']['sha256'] for r in old['imports']}==a['accepted_previous']['object_snapshot'])
+ck('authority.scope',a['scope']=={'accepted_inputs_before':62,'newly_admitted_modules':1,'newly_admitted_full_endpoints':1,'admitted_source_context_after':63,'native_stages':3})
+ck('authority.owner',a['admission_owner']=='Root64 / bowen')
+graph={r['module']:r['imports'] for r in new['imports']};ck('authority.graph',graph==a['source_graph'])
+for t in targets:
+ ck('sequence.'+t['label'],t['module'] not in graph and all(n in graph for n in t['source_imports']));graph[t['module']]=t['source_imports']
+ck('graph.69_106_5',graph==cl['graph'] and len(graph)==69 and sum(v in graph for row in graph.values() for v in row)==106 and sum(v in ('Std','Init') for row in graph.values() for v in row)==5)
+proj=j('CURRENT_PROJECTION_CONTRACT.json')
+ck('projection.39',len(proj['expected_paths'])==39 and len(proj['allowed_new_objects'])==6 and len(proj['text_targets'])==39)
+ck('projection.receipt_schema',proj['receipt_schema']==const['SCHEMA']+'-receipt')
+ck('workflow.producer_schema',"pins.get('schema')!='"+const['SCHEMA']+"'" in w)
+for t in targets:
+ stem=proj['prefix']+'-native/'
+ ck('projection.source.'+t['label'],proj['text_targets'][stem+'lean/'+t['module'].replace('.','/')+'.lean']=={'bytes':t['source_bytes'],'sha256':t['source_sha256']})
+ ck('projection.audit.'+t['label'],proj['text_targets'][stem+'lean/Audits/'+t['module'].rsplit('.',1)[1]+'.lean']=={'bytes':t['audit_bytes'],'sha256':t['audit_sha256']})
+report={'schema':1,'status':'PASS' if all(c['passed'] for c in checks) else 'FAIL','check_count':len(checks),'failed':[c for c in checks if not c['passed']],'checks':checks,'controller_executions':0,'native_executions':0,'project_helper_executions':0}
+Path(sys.argv[2]).write_text(json.dumps(report,indent=2)+'\n')
+print(json.dumps({'check_count':len(checks),'failed':report['failed']}))
+sys.exit(0 if report['status']=='PASS' else 1)
