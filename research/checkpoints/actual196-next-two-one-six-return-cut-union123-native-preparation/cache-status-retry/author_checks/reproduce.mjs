@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
+import {createRequire} from "node:module";
+import {fileURLToPath} from "node:url";
+const require=createRequire(import.meta.url);
+const {runReturned}=require("./run_returned_runner.js");
+const here=path.dirname(fileURLToPath(import.meta.url));
+if(process.argv.length!==3)throw Error("Usage: node reproduce.mjs ORDINARY_REFERENCE_DIRECTORY");
+const root=path.resolve(process.argv[2]);
+const manifest=JSON.parse(fs.readFileSync(path.join(here,"INPUTS.json"),"utf8"));
+const expected=JSON.parse(fs.readFileSync(path.join(here,"CHECKS.json"),"utf8"));
+const ledger=JSON.parse(fs.readFileSync(path.join(here,"../ADAPTER_GUARD_LEDGER.json"),"utf8"));
+const files=Object.fromEntries(Object.keys(manifest.references).map(key=>[key,fs.readFileSync(path.join(root,key),"utf8")]));
+process.stdout.write(JSON.stringify(runReturned(files,manifest,expected,ledger),null,2)+"\n");
