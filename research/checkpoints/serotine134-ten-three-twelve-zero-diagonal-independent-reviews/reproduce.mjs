@@ -1,0 +1,18 @@
+import { readFileSync } from "node:fs";
+const read = name => readFileSync(name,"utf8");
+const H = Function(read("hash_runtime.js")+"\nreturn hashText;")();
+const I = JSON.parse(read("INPUTS.json"));
+const Reports = Object.fromEntries(I.module_keys.map(g=>[g,JSON.parse(read(g+"/COMBINED_REVIEW.json"))]));
+const B = JSON.parse(read("REVIEW_BINDINGS.json"));
+const raw = read(B.actual_metadata_file);
+if(JSON.stringify(H(raw))!==JSON.stringify(B.actual_metadata_pin))throw Error("Actual obstruction metadata pin differs");
+const actual = JSON.parse(raw);
+if(actual.sha!==B.obstruction_report_commit || actual.tree.sha!==B.obstruction_report_tree || actual.parents.length!==1 || actual.parents[0].sha!==B.obstruction_report_parent)throw Error("Actual obstruction report identity differs");
+if(JSON.stringify(H(read("obstruction/COMBINED_REVIEW.json")))!==JSON.stringify(B.obstruction_report_pin))throw Error("Actual obstruction report bytes differ");
+const checkReview = Function(read("check_review.js")+"\nreturn checkReview;")();
+const checkReports = Function(read("check_reports.js")+"\nreturn checkReports;")();
+const source=checkReview(I,H),report=checkReports(I,Reports,source,H,B);
+if(JSON.stringify(source)!==JSON.stringify(JSON.parse(read("CHECKS.json"))))throw Error("Complete source result differs");
+if(JSON.stringify(report)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("Complete report result differs");
+if(source.checks_failed || report.checks_failed)throw Error("Independent review failed");
+console.log(JSON.stringify({schema:"p196-ten-three-two-module-returned-review-v1",source_commit:I.source_commit,audit_commit:I.audit_commit,source,report,source_checks:source.checks_passed,report_checks:report.checks_passed,failures:0,author_suite_executions:0,scalar_census_executions:0,native_executions:0,original_requests:0}));
