@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0GenericFifteenObstruction
+#print axioms UniformSixRelaxationProbe.Query22C0GenericFifteenObstruction.one_one_fifteen_excluded_core
+#print axioms UniformSixRelaxationProbe.Query22C0GenericFifteenObstruction.first228_one_first_fifteen_excluded
