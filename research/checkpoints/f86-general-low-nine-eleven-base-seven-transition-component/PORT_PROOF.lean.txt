@@ -1,0 +1,57 @@
+theorem same_eleven_base_seven_ports
+    (A P U : Nat → Nat) (V W i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hWV : W = V + 1) (hi : i + 1 < V)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hPi : P i = 11) (hMatch : Matched A V i 7)
+    (hUValues : U (i + 1) = 4 ∨ U (i + 1) = 6 ∨ U (i + 1) = 8 ∨ U (i + 1) = 9) :
+    carry P (i + 1) = 1 ∧ ElevenSevenPorts A P U V W i := by
+  have plNext : carry P (i + 1) = 1 := by
+    have bit := row_bit P W i hP (by omega)
+    rw [row_low P i, hPi]
+    omega
+  have transfer := same_matched_ancestor_transfer A P V i 7 hA hi hGrowA hAP (by decide) hMatch
+  have backA : carry A (V - (i + 1)) =
+      (A (i + 1) + carry A (V - (i + 2))) / 10 := row_high A V (i + 1) hA hi
+  have aAfter := row_bit A V (V - (i + 2)) hA (Nat.sub_le _ _)
+  have pLower := base_seven_predecessor_lower (A (i + 1)) (carry A (i + 2))
+    (carry A (V - i)) (carry A (V - (i + 1))) (carry A (V - (i + 2))) (P (i + 1))
+    (hA.2.2.1 (i + 1) hi) aAfter backA transfer
+  have pbit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+  have backP : carry P (W - (i + 1)) =
+      (P (i + 1) + carry P (W - (i + 2))) / 10 := row_high P W (i + 1) hP (by omega)
+  have ep := row_grow P W i hP (by omega) hGrowP
+  rw [hPU (i + 1) (by omega), hPi, plNext] at ep
+  have pmod : (11 + carry P (W - (i + 1))) % 10 = 1 + carry P (W - (i + 1)) := by omega
+  rw [pmod] at ep
+  have pPorts := eleven_seven_digits (P (i + 1)) (carry P (W - (i + 1)))
+    (carry P (W - (i + 2))) (U (i + 1)) (hP.2.2.1 (i + 1) (by omega)) pLower
+    (row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)) backP (by omega) hUValues
+  refine ⟨plNext, ?_⟩
+  rcases transfer with normal | lowerMismatch | upperMismatch
+  · have balance := normal.1
+    rcases pPorts with ⟨u4, p11, k1⟩ | ⟨u6, p13, k1⟩ | ⟨u8, pk⟩ | ⟨u9, pk⟩
+    · exact Or.inl ⟨u4, p11, k1, by omega, normal.2⟩
+    · exact Or.inr (Or.inl ⟨u6, p13, k1, by omega, normal.2⟩)
+    · rcases pk with ⟨p6, _k0⟩ | ⟨p15, k1⟩
+      · omega
+      · exact Or.inr (Or.inr (Or.inl ⟨u8, Or.inr ⟨p15, k1, by omega, normal.2⟩⟩))
+    · rcases pk with ⟨p7, k0⟩ | ⟨p16, k1⟩
+      · exact Or.inr (Or.inr (Or.inr ⟨u9, Or.inl ⟨p7, k0, by omega, normal.2⟩⟩))
+      · exact Or.inr (Or.inr (Or.inr ⟨u9, Or.inr ⟨p16, k1, by omega, normal.2⟩⟩))
+  · obtain ⟨a9, alpha1, beta0, delta0, low1, balance⟩ := lowerMismatch
+    rcases pPorts with h4 | h6 | ⟨u8, pk⟩ | h9
+    · omega
+    · omega
+    · rcases pk with ⟨p6, k0⟩ | ⟨p15, _k1⟩
+      · exact Or.inr (Or.inr (Or.inl ⟨u8, Or.inl ⟨p6, k0, a9, alpha1, beta0, delta0, low1⟩⟩))
+      · omega
+    · rcases h9.2 with h7 | h16 <;> omega
+  · have balance := upperMismatch.2.2.2.2.2
+    rcases pPorts with h4 | h6 | h8 | h9
+    · omega
+    · omega
+    · rcases h8.2 with h6 | h15 <;> omega
+    · rcases h9.2 with h7 | h16 <;> omega

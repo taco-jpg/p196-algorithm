@@ -1,0 +1,5 @@
+# Matched P11/base7 transition from the low-carry nine state
+
+Uniform SAME-history transition from StateFrame9-9-9 with low carries100/reflected011, P_i=11 and matched ancestor base7. Existing six-row support and all actual predecessor/ancestor ports are retained. The next U6/P13 row contradicts the reflected R carry using the incoming upper bound13. The U8/Q9 row contradicts two zero high cuts using the actual P6 orP15 lower bound5. The Q15 row contradicts the actual upper bound16. Three rows remain: (4,9,9,9,0,1,1),(8,18,17,14,1,1,0),(9,9,9,9,0,1,1). The U8 port explicitly retains the lower carry mismatch at P6 or normal matched-base8/P15. The U9 port retains P7/matched0 orP16/matched9. Q9 preserves the SAME future frame. Width is derived internally; the Q14 exit remains open.
+
+Strict compile, official replay and fully expanded literal audit passed; all31 dependency objects remain unchanged. Six exact private copies and the two-operation scalar strengthening are recorded. No historical suite or native pipeline was rerun.
