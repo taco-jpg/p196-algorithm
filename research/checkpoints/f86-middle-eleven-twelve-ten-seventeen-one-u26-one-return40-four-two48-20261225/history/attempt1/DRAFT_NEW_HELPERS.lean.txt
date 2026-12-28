@@ -1,0 +1,57 @@
+private theorem four_two_width (V W L : Nat) (hv : 49≤V) (hw : W=V+1) (hl : L=W+1) :
+    48<V ∧ 48<W ∧ 48<L ∧ 46<L ∧ 47<L := by omega
+
+private theorem width52 (V W L : Nat) (hv : 50≤V) (hw : W=V+1) (hl : L=W+1) :
+    52≤L := by omega
+
+private theorem incoming_nine_small (p u d : Nat) (hp : p≤15) (hd : d≤1)
+    (he : 1=(p+d)/10) (hu : u=(p+1)%10) (hs : u≤2) :
+    p=u+9 ∧ 9≤p ∧ p≤11 ∧ (p+1)/10=1 := by omega
+
+private theorem regular_three_five (base a low alpha beta delta p : Nat)
+    (hb : base=3 ∨ base=5) (hp : 9≤p ∧ p≤11)
+    (tr : CarryTransfer base a low alpha beta delta p) :
+    a+base=p+9*beta ∧ low=beta :=
+  regular_transfer base a low alpha beta delta p (by omega) (by omega) tr
+
+private theorem seventeen_pair_data (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hB : Admissible (L+1) (nextColumns q L))
+    (hg : carry q L=1) (hB0 : carry (nextColumns q L) (L+1)=0)
+    (hi : i+1<L) (hqi : q i=17) (hqnext : q (i+1)=17)
+    (hbl : carry (nextColumns q L) (i+1)=1)
+    (hcl : carry (nextColumns (nextColumns q L) (L+1)) (i+1)=1) :
+    nextColumns q L (i+1)=16 ∧
+    (nextColumns (nextColumns q L) (L+1) (i+1)=13 ∨
+     nextColumns (nextColumns q L) (L+1) (i+1)=14) ∧
+    carry (nextColumns q L) (i+2)=1 ∧
+    carry (nextColumns (nextColumns q L) (L+1)) (i+2)=1 := by
+  let B := nextColumns q L
+  let C := nextColumns B (L+1)
+  have qlow : carry q (i+1)=1 := by
+    have bit := row_bit q L i hq (by omega)
+    rw [row_low q i,hqi]
+    omega
+  have qhigh : carry q (L-(i+1))=1 := by
+    have e := row_high q L (i+1) hq hi
+    have bit := row_bit q L (L-(i+1+1)) hq (Nat.sub_le _ _)
+    rw [hqnext] at e
+    omega
+  have bv : B (i+1)=16 := by
+    simpa only [B,hqi,hqnext,qlow,qhigh,Nat.reduceAdd,Nat.reduceMod] using row_grow q L i hq hi hg
+  have cv : C (i+1)=13 ∨ C (i+1)=14 := by
+    have e := row_ng B (L+1) (i+1) hB (by omega) hB0
+    change C (i+1)=(B (i+1)+carry B (i+1))%10+(B (i+1)+carry B ((L+1)-(i+1+1)))%10 at e
+    have bit := row_bit B (L+1) ((L+1)-(i+1+1)) hB (Nat.sub_le _ _)
+    have cases : carry B ((L+1)-(i+1+1))=0 ∨ carry B ((L+1)-(i+1+1))=1 := by omega
+    rw [bv,hbl] at e
+    rcases cases with b0 | b1
+    · exact Or.inl (by simpa only [b0,Nat.reduceAdd,Nat.reduceMod] using e)
+    · exact Or.inr (by simpa only [b1,Nat.reduceAdd,Nat.reduceMod] using e)
+  have bl : carry B (i+2)=1 := by
+    simpa only [Nat.add_assoc,bv,hbl,Nat.reduceAdd,Nat.reduceDiv] using row_low B (i+1)
+  have cl : carry C (i+2)=1 := by
+    rcases cv with c13 | c14
+    · simpa only [Nat.add_assoc,c13,hcl,Nat.reduceAdd,Nat.reduceDiv] using row_low C (i+1)
+    · simpa only [Nat.add_assoc,c14,hcl,Nat.reduceAdd,Nat.reduceDiv] using row_low C (i+1)
+  exact ⟨bv,cv,bl,cl⟩
+
