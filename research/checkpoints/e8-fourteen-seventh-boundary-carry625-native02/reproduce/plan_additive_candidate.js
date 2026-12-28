@@ -1,0 +1,11 @@
+async function planQ14Native02Candidate(parent,additions,getTree,G){
+ const root={children:new Map()},paths=new Set();
+ for(const a of additions){if(!a.path||a.path.startsWith("/")||a.path.split("/").some(x=>!x||x==="."||x==="..")||paths.has(a.path))throw Error("unsafe/duplicate path "+a.path);paths.add(a.path);let n=root;const parts=a.path.split("/");for(let i=0;i<parts.length;i++){const p=parts[i];if(!n.children.has(p))n.children.set(p,{children:new Map()});n=n.children.get(p);if(i===parts.length-1){if(n.terminal||n.children.size)throw Error("overlap "+a.path);n.terminal=a;}else if(n.terminal)throw Error("ancestor terminal "+a.path);}}
+ const nodes=[],inherited=[],added=[];
+ async function walk(n,dir,base){const old=base?await getTree(base):{sha:null,tree:[]};if(base&&(old.sha!==base||G.treeHash(old.tree)!==base))throw Error("canonical base "+dir);const entries=old.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha})),map=new Map(entries.map(e=>[e.path,e]));
+  for(const[name,child]of n.children){const prior=map.get(name),path=dir?dir+"/"+name:name;if(child.terminal){const a=child.terminal,next={path:name,mode:a.mode,type:a.type,sha:a.sha};if(prior){if(JSON.stringify(prior)!==JSON.stringify(next))throw Error("overwrite prohibited "+path);inherited.push(a);}else{map.set(name,next);added.push(a);}}else{if(prior&&prior.type!=="tree")throw Error("non-tree "+path);const sha=await walk(child,path,prior?.sha||null);map.set(name,{path:name,mode:"040000",type:"tree",sha});}}
+  const current=[...map.values()],sha=G.treeHash(current);if(sha!==base)nodes.push({path:dir,before_sha:base,before_entries:entries,sha,entries:current,entry_count:current.length});return sha;
+ }
+ const tree=await walk(root,"",parent.tree);
+ return{schema:"p196.e8.q14-native02.complete-additive-candidate-plan.v1",status:"EXACT_COMPLETE_CANONICAL_PLAN_NOT_EXECUTION",parent,tree,additions,actual_additions:added,identical_inherited:inherited,nodes,node_count:nodes.length,overwrite_count:0,deletion_count:0};
+}
