@@ -1,0 +1,1 @@
+const rows=[];for(let x=0;x<=18;x++)for(let a=0;a<=1;a++)for(let b=0;b<=1;b++){const y=2*x+1+b-10*a;if(a===Math.floor((x+1)/10)&&0===Math.floor((x+b)/10)&&y>=0&&y<=9)rows.push({x,a,b,y});}const result={name:"NgCell x 1 0 y a b; y<=9",all:rows,with_x_ge_six:rows.filter(r=>r.x>=6)};module.exports=result;
