@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+const read=name=>readFileSync(name,"utf8");
+const H=Function(read("hash_runtime.js")+"\nreturn hashText;")();
+const I=JSON.parse(read("INPUTS.json")),R=JSON.parse(read("CONTROL_REVIEW.json"));
+if(JSON.stringify(H(read("check_control.js")))!==JSON.stringify(R.reproduction.checker_pin))throw Error("Current reviewer program pin");
+const current=Function(read("check_control.js")+"\nreturn checkControl;")()(I,H);
+const report=Function(read("check_report.js")+"\nreturn checkReport;")()(I,R,current,H);
+if(JSON.stringify(current)!==JSON.stringify(JSON.parse(read("CHECKS.json"))))throw Error("Complete current checks differ");
+if(JSON.stringify(report)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("Complete current report checks differ");
+if(current.checks_failed||report.checks_failed)throw Error("Current control failed");
+console.log(JSON.stringify({schema:"p196-task42-returned-independent-control-v1",source_commit:I.source_commit,binding_commit:I.binding_commit,author_final:I.author_final,current,report,checks_passed:current.checks_passed+report.checks_passed,checks_failed:0,reference_count:I.reference_count,reference_bytes:I.reference_bytes,author_suite_executions:0,prior_control_suite_executions:0,native_processes:0,original_requests:0,parser_invocations:0,archive_requests:0,opaque_body_reads:0,ref_mutations:0,workflow_mutations:0}));
