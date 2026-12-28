@@ -11,3 +11,7 @@ Baseline65194f8a1a949a994deab4d84d8315c98649cb70 is retained through47 reversibl
 Actual DATA dd20f7c159f2340e8e81565a41ff9d2e95d2732a binds467 cache addresses/97 origins/45 opaque leaves. Fifteen addresses are added to the baseline. No opaque body or saved original-log body was acquired. This preparation made zero original, parser, native, accepted-proof or ref actions.
 
 The preparation author also authored Task32's repair; Root supplies its independent source review. This packet is source preparation, not current runtime control approval. Actual executable identity binding, two distinct current controls and Root-owned activation are still required. No native acceptance is claimed for either current target.
+
+## Corrected source-contract schema
+
+R134 found that unapproved ece455 retained the previous allowlist label inside the source-review adapter. The current source changes that exact requirement to the actual next-two schema and refreshes dependent input/control pins. All28 controller bodies, retained provider data, target proofs and strict stage remain literal from ece455. Four workflow display labels now describe the actual2/5/123 scope. The earlier author checker omission is disclosed in RUNTIME_SCHEMA_CORRECTION.json; the prior core is unapproved history.
