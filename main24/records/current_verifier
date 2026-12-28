@@ -1,0 +1,101 @@
+return function verifyMain24(H,T,I){
+ const checks=[],raw_summaries=[],unchanged_boundaries=[];
+ const add=(name,pass,detail)=>{const x={check:name,pass:!!pass};if(detail!==undefined)x.detail=detail;checks.push(x);};
+ const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+ const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const pinEq=(a,b)=>!!a&&!!b&&["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+ const entry=x=>x?{path:x.path,mode:x.mode,type:x.type,sha:x.sha,size:x.size===undefined?null:x.size}:null;
+ const sorted=xs=>xs.map(entry).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ const rawOp=x=>({path:x.path,before:x.before?{mode:x.before.mode,git_blob:x.before.sha,bytes:x.before.size}:null,after:x.after?{mode:x.after.mode,git_blob:x.after.sha,bytes:x.after.size}:null});
+ const opEntry=(x,path)=>x?{path,mode:x.mode,type:"blob",sha:x.git_blob,size:x.bytes}:null;
+ function verifyRaw(label,nodes,ops,beforeRoot,afterRoot){
+  const nm=new Map(nodes.map(n=>[n.path,n])),seen=new Set(),boundary=[];
+  add(label+" unique raw paths",nm.size===nodes.length);
+  add(label+" root pair",nm.get("")?.before_sha===beforeRoot&&nm.get("")?.after_sha===afterRoot);
+  for(const n of nodes){
+   add(label+" before raw hash "+n.path,n.before_sha?T.hashTree(n.before_entries)===n.before_sha:n.before_entries.length===0);
+   add(label+" after raw hash "+n.path,n.after_sha?T.hashTree(n.after_entries)===n.after_sha:n.after_entries.length===0);
+   const om=new Map(n.before_entries.map(e=>[e.path,e])),am=new Map(n.after_entries.map(e=>[e.path,e]));
+   add(label+" unique before entries "+n.path,om.size===n.before_entries.length);
+   add(label+" unique after entries "+n.path,am.size===n.after_entries.length);
+   const touched=new Map(),prefix=n.path?n.path+"/":"";
+   for(const o of ops){if(!o.path.startsWith(prefix))continue;const rel=o.path.slice(prefix.length);if(!rel.includes("/")){touched.set(rel,{kind:"leaf",before:opEntry(o.before,rel),after:opEntry(o.after,rel)});seen.add(o.path);}}
+   for(const c of nodes){if(c.path===n.path||!c.path.startsWith(prefix))continue;const rel=c.path.slice(prefix.length);if(!rel||rel.includes("/"))continue;touched.set(rel,{kind:"tree",before:c.before_sha?{path:rel,mode:"040000",type:"tree",sha:c.before_sha}:null,after:c.after_sha?{path:rel,mode:"040000",type:"tree",sha:c.after_sha}:null});}
+   const inv=new Map(am);
+   for(const [name,t] of touched){
+    add(label+" selected before "+prefix+name,eq(entry(om.get(name)||null),entry(t.before)));
+    add(label+" selected after "+prefix+name,eq(entry(am.get(name)||null),entry(t.after)));
+    if(t.before)inv.set(name,t.before);else inv.delete(name);
+   }
+   for(const [name,e] of om){if(touched.has(name))continue;add(label+" untouched sibling "+prefix+name,eq(entry(e),entry(am.get(name)||null)));boundary.push({path:prefix+name,entry:entry(e)});}
+   for(const [name] of am)add(label+" no unselected addition "+prefix+name,om.has(name)||touched.has(name));
+   add(label+" full inverse entries "+n.path,eq(sorted([...inv.values()]),sorted(n.before_entries)));
+   add(label+" inverse raw identity "+n.path,n.before_sha?T.hashTree([...inv.values()])===n.before_sha:inv.size===0);
+  }
+  add(label+" every selected leaf reached",seen.size===ops.length&&ops.every(o=>seen.has(o.path)));
+  raw_summaries.push({scope:label,raw_pairs:nodes.length,selected_leaves:ops.length,unchanged_boundaries:boundary.length,before:beforeRoot,after:afterRoot});
+  unchanged_boundaries.push({scope:label,entries:boundary});
+ }
+ const inv=I.inventory,canonical=inv.canonical_base;
+ const commits=inv.commits.map(x=>JSON.parse(x.complete_json));
+ const expectedCommits=["878dd88358259c1b8ca63d2f5f4238ee9aed1af8","594afc0294218e81e44a629382e58a3487ff12a2","6f5bbdd7b9b42c829dfb9a0b4ffc6164edacee24","62a385681bfd8ec51ce99f0c28be8c199e4d15d3"];
+ add("four exact immutable original commits",eq(commits.map(x=>x.sha),expectedCommits));
+ for(let i=1;i<commits.length;i++){add("sole original parent "+i,eq(commits[i].parents.map(p=>p.sha),[commits[i-1].sha]));add("stage endpoints "+i,inv.stages[i-1].before_tree===commits[i-1].tree.sha&&inv.stages[i-1].after_tree===commits[i].tree.sha);}
+ for(const x of inv.complete_raw_tree_providers){const r=JSON.parse(x.complete_json);add("original whole provider raw hash "+x.sha,r.sha===x.sha&&r.truncated===false&&T.hashTree(r.tree)===x.sha);}
+ add("net original160",inv.net_delta.changes.length===160);
+ add("chronological original165",inv.stages.reduce((n,x)=>n+x.changes.length,0)===165);
+ add("net original151A9M0D",inv.net_delta.changes.filter(x=>x.operation==="ADD").length===151&&inv.net_delta.changes.filter(x=>x.operation==="MODIFY").length===9&&inv.net_delta.changes.every(x=>x.operation!=="DELETE"));
+ verifyRaw("original net",inv.net_delta.pairs,inv.net_delta.changes.map(rawOp),inv.net_delta.before_tree,inv.net_delta.after_tree);
+ for(const s of inv.stages)verifyRaw("original stage "+s.commit,s.pairs,s.changes.map(rawOp),s.before_tree,s.after_tree);
+ add("independent original forward reconstruction",I.originalForward.tree===inv.net_delta.after_tree);
+ add("canonical base fixed",canonical.commit==="a0c22a712678a2a3322df93a5a4f8e4422a04583"&&canonical.tree==="f91c59d35c03537fe8e80b59afbd86e9864c4d6e");
+ verifyRaw("canonical proposal",I.overlay.nodes,I.operations,canonical.tree,I.overlay.tree);
+ const routing=I.routing.rows,inputs=I.inputs.records,inmap=new Map(inputs.map(x=>[x.path,x])),delta=new Map(inv.net_delta.changes.map(x=>[x.path,x]));
+ add("153 original endpoint rows",routing.length===153&&inputs.length===153);
+ add("153 unique source bodies",new Set(inputs.map(x=>x.identity.git_blob)).size===153);
+ add("153 unique routing destinations",new Set(routing.map(x=>x.canonical_path)).size===153);
+ add("source bytes35950771",inputs.reduce((n,x)=>n+x.identity.bytes,0)===35950771);
+ for(const r of routing){
+  const s=inmap.get(r.original_path),o=delta.get(r.original_path),p=I.operations.find(x=>x.path===r.canonical_path);
+  add("source identity "+r.original_path,s&&pinEq(r.original_identity,s.identity));
+  add("original endpoint Merkle tuple "+r.original_path,!!o&&o.after.sha===r.original_identity.git_blob&&o.after.size===r.original_identity.bytes&&o.after.mode===r.mode);
+  add("exact final origin "+r.original_path,r.origin_commit===expectedCommits[3]&&r.origin_tree===commits[3].tree.sha);
+  add("literal routed body "+r.canonical_path,pinEq(r.original_identity,r.canonical_identity));
+  add("canonical subject route "+r.canonical_path,r.canonical_path.startsWith("research/")&&!/(?:^|\/)(?:agent|owner|root)\d|[0-9a-f]{40}/i.test(r.canonical_path));
+  if(r.operation==="ADD")add("selected literal add "+r.canonical_path,p?.operation==="ADD"&&p.before===null&&pinEq(p.after,r.original_identity)&&p.after.mode===r.mode);
+  else {const q=I.canonicalProofs.find(x=>x.path===r.canonical_path);add("exact existing reuse "+r.canonical_path,!p&&q?.entry?.sha===r.original_identity.git_blob&&q?.entry?.mode===r.mode&&q?.entry?.size===r.original_identity.bytes);}
+ }
+ add("146 new unchanged payloads and7 exact reuses",routing.filter(x=>x.operation==="ADD").length===146&&routing.filter(x=>x.operation==="REUSE").length===7);
+ add("all34 inert Lean snapshots",routing.filter(x=>x.original_path.endsWith(".lean.txt")).length===34&&routing.filter(x=>x.original_path.endsWith(".lean.txt")).every(x=>x.canonical_path.endsWith(".lean.txt")));
+ add("all33 opaque base64 transports",routing.filter(x=>x.original_path.endsWith(".b64.txt")).length===33&&routing.filter(x=>x.original_path.endsWith(".b64.txt")).every(x=>x.canonical_path.endsWith(".b64")));
+ const cat=I.catalog.artifacts;
+ add("131 publisher artifacts",cat.length===131);
+ for(const a of cat){
+  const p=I.publisherManifest.files[a.path],r=routing.find(x=>x.original_identity.git_blob===a.blob);
+  add("publisher expectation "+a.path,!!p&&p.blob===a.blob&&p.bytes===a.bytes&&p.sha256===a.sha256);
+  add("literal role and path aliases "+a.path,!!r&&eq(r.roles,a.roles)&&eq(r.original_paths,a.original_paths));
+ }
+ add("153 physical operations",I.operations.length===153&&new Set(I.operations.map(x=>x.path)).size===153);
+ add("150A3M0D",I.operations.filter(x=>x.operation==="ADD").length===150&&I.operations.filter(x=>x.operation==="MODIFY").length===3&&I.operations.every(x=>x.operation!=="DELETE"));
+ add("no active/native/generated-doc path operation",I.operations.every(x=>x.path.startsWith("research/")));
+ const root=I.overlay.nodes.find(n=>n.path==="");
+ const changedRoot=root.after_entries.filter(e=>root.before_entries.find(b=>b.path===e.path)?.sha!==e.sha);
+ add("only research root changed",eq(changedRoot.map(x=>x.path),["research"]));
+ for(const d of I.documents.derived){add("derived full hash "+d.role,pinEq(H.pin(d.complete_utf8),d.identity));const o=I.operations.find(x=>x.path===d.path);add("derived operation "+d.role,pinEq(o?.after,d.identity)&&o?.after.mode===d.mode);}
+ let spans=0;
+ for(const p of I.documents.pairs){
+  add("whole before hash "+p.role,pinEq(H.pin(p.before.complete_utf8),p.before.identity));
+  add("whole after hash "+p.role,pinEq(H.pin(p.after.complete_utf8),p.after.identity));
+  let s=p.before.complete_utf8;for(const e of p.forward){add("forward exact preimage "+p.role+":"+spans,s.slice(e.offset_utf16,e.offset_utf16+e.before.length)===e.before);s=s.slice(0,e.offset_utf16)+e.after+s.slice(e.offset_utf16+e.before.length);spans++;}
+  add("whole forward closure "+p.role,s===p.after.complete_utf8);
+  for(const e of p.inverse){add("inverse exact preimage "+p.role+":"+e.offset_utf16,s.slice(e.offset_utf16,e.offset_utf16+e.before.length)===e.before);s=s.slice(0,e.offset_utf16)+e.after+s.slice(e.offset_utf16+e.before.length);}
+  add("whole inverse closure "+p.role,s===p.before.complete_utf8);
+ }
+ add("six whole pairs26spans",I.documents.pairs.length===6&&spans===26&&I.documents.pairs.reduce((n,p)=>n+p.inverse.length,0)===26);
+ add("all1785 document builder checks preserved",I.documents.checks.length===1785&&I.documents.checks.every(x=>x.pass));
+ for(const r of I.dependencies.rows){if(r.name==="monitor-refinement"||r.name==="trace-refinements")continue;add("unchanged reproduction dependency "+r.name,r.exact_git_tuple);}
+ for(const d of I.dependencyDeltas){add("dependency subtree differs only navigation "+d.name,d.diff.changes.length===1&&d.diff.changes[0].path==="README.md");verifyRaw("dependency "+d.name,d.diff.pairs,d.diff.changes.map(rawOp),d.diff.before_tree,d.diff.after_tree);}
+ add("original snapshots not claimed retained after reset",I.inputs.whole_body_observation.scope==="HISTORICAL_COMPLETED_PRE_RESET_AUTHOR_READS");
+ add("no C37/source-control/runtime allocation",I.C37===null&&I.runtime===null&&I.ref_mutations===0&&I.native_execution===0);
+ return {schema:"p196.main24.finite-source-observer.v1",checks,check_count:checks.length,all_pass:checks.every(x=>x.pass),raw_summaries,unchanged_boundaries,document_builder_checks_reused:1785,qualification:"Author static JavaScript observation. No Python, Lean, kernel replay, original Actions acquisition, physical tree/commit creation or ref mutation."};
+};

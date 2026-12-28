@@ -1,13 +1,21 @@
-# P196 repository reorganization: recoverable checkpoint
+# P196 physical reorganization — recoverable current state
 
-P196 remains unresolved. This branch preserves the in-progress physical repository migration and its exact verification evidence; it is not the final published main tree.
+The reorganization is not yet accepted for main. P196 remains unresolved.
 
-The current adopted mathematical-subject candidate is `a0c22a712678a2a3322df93a5a4f8e4422a04583`, tree `f91c59d35c03537fe8e80b59afbd86e9864c4d6e`, with 36,962 derived tracked files. Its independently reviewed latest intake preserves 346 original files and 52,136,650 bytes in the actual-orbit nongrowth source-history subject. No Lean or other native input changed in that intake.
+## Adopted physical tree
 
-`CHECKPOINT.json` is the authoritative resumable state. It preserves all 6,782 earlier artifact paths and adds 156 exact evidence paths. The second commit parent anchors the complete adopted physical candidate and its source ancestry.
+Candidate `f2c84c7e86cbd0728b90bcd6779c2b72dbe4bb07`, tree `75cf72d0f49b186b83fac853d04746a495f261fe`, has 37,112 derived tracked files. Main24 physically added150 files and updated3 subject files, with no deletions. Independent SOURCE and separate ACTUAL reviews pass; all40 changed directories,153 operation paths,7 exact reuses,104 boundaries and the full inverse were checked. All12 other root entries remain exact. The original publication through62a385 is preserved as a commit parent.
 
-The original evidence-capture fixture archive is fully preserved and independently reviewed: all 11 members, all 20 source fixture tests, successful child and outer exits, and exact input identities. This does not establish production accounting or native verification. Its original acquisition budget is closed.
+## Current blockers and owners
 
-The frozen complete Lean verifier is still running. Current production preparation source has passed independent source review, while its actual controller and result remain unissued. Main24 concurrent research is undergoing a separate exact subject migration; its non-native input set leaves the frozen verifier unchanged. Final preservation accounting, physical generator rename, documentation closure, final verifier, independent review, nonforced main publication, and published-tree inspection remain required.
+Preparation52399586355/attempt1 passed20+16 isolated tests and then stopped at a duplicate historical-origin ownership claim. Its checkout remained unchanged; exact selected original failure files and the full chunked custody capsule are retained. Prior authors the minimal derived-copy representation repair; Portable independently reviews it. The unchanged uniqueness predicate must stay strict. No blind retry of the existing controller is allowed.
 
-Organizer 301 exclusively owns main and control publication. Current lease fences are assembly 25, transport 27, organization 31, short-boundary 7, and seven-failure repair 6. The local executor remains unavailable and must not be reprobed. Never change the protected organization automation identified in CHECKPOINT.json.
+Union integrates the later finite original main cut `daf7e978acd3142234f6650160f1d428c6cbeaf5` by mathematical subject. It is pending, with no current native credit.
+
+Frozen full native run52378968694/attempt1 remains active on00e9. Compilation, official replay, full endpoint axiom work, five literal audits and original evidence custody remain required. The native-full collector SOURCE is prepared; terminal artifact, observed fit, actual authority and opaque backup capability remain unbound.
+
+The remaining generator/documentation migration,251 owner rows, complete context measurement, native31/docs32 composition, final17 accounting,45 rendered outputs, Final11 and independent final review precede non-forced main publication and published-tree inspection.
+
+## Recovery
+
+`CHECKPOINT.json` is authoritative for current selectors, exact artifact identities, outstanding work and ownership. All previous6,938 artifact paths remain exact. The local executor is offline: do not reprobe it. Root301 alone owns canonical/control/ref mutations; other agents may publish immutable evidence. Preserve automation `Automation_a15a4b0f9740819180b231eff52adb6a` without modification. The private Serotine session is never stored in this checkpoint.

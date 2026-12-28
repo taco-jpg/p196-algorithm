@@ -1,0 +1,50 @@
+return function buildC37Component(H,I){
+ const checks=[],proofs=[];
+ const ok=(check,pass)=>{checks.push({check,pass:!!pass});if(!pass)throw Error(check);};
+ const equal=(a,b)=>["mode","bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+ const enc=H.utf8;
+ const cat=(a,b,c)=>{const z=new Uint8Array(a.length+b.length+c.length);z.set(a);z.set(b,a.length);z.set(c,a.length+b.length);return z;};
+ const sameBytes=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+ const entries=I.operations.map((o,i)=>{
+  let origin=null,hunks=[];
+  if(o.origin){const {commit,tree,path,mode,bytes,sha256,git_blob}=o.origin;origin={commit,tree,path,identity:{mode,bytes,sha256,git_blob}};
+   if(git_blob!==o.after.git_blob){
+    const pair=I.pairs.find(p=>p.path===o.path&&p.before.identity.git_blob===git_blob&&p.after.identity.git_blob===o.after.git_blob);
+    ok("complete transformed source pair "+o.path,!!pair);
+    let current=pair.before.complete_utf8;
+    for(const h of pair.forward){
+     ok("exact UTF16 preimage "+o.path,current.slice(h.offset_utf16,h.offset_utf16+h.before.length)===h.before);
+     const offset=enc(current.slice(0,h.offset_utf16)).length;hunks.push({offset,old:h.before,new:h.after});
+     current=current.slice(0,h.offset_utf16)+h.after+current.slice(h.offset_utf16+h.before.length);
+    }
+    ok("whole string after "+o.path,current===pair.after.complete_utf8);
+    let bytesNow=enc(pair.before.complete_utf8);
+    for(const h of hunks){const a=enc(h.old),b=enc(h.new);ok("UTF8 forward preimage "+o.path,sameBytes(bytesNow.slice(h.offset,h.offset+a.length),a));bytesNow=cat(bytesNow.slice(0,h.offset),b,bytesNow.slice(h.offset+a.length));}
+    ok("whole UTF8 after "+o.path,sameBytes(bytesNow,enc(pair.after.complete_utf8)));
+    for(const h of [...hunks].reverse()){const a=enc(h.old),b=enc(h.new);ok("UTF8 inverse preimage "+o.path,sameBytes(bytesNow.slice(h.offset,h.offset+b.length),b));bytesNow=cat(bytesNow.slice(0,h.offset),a,bytesNow.slice(h.offset+b.length));}
+    ok("whole UTF8 restored "+o.path,sameBytes(bytesNow,enc(pair.before.complete_utf8)));
+    proofs.push({path:o.path,source_origin:origin,after:o.after,complete_before:pair.before,complete_after:pair.after,forward_UTF8_hunks:hunks,inverse_UTF8_hunks:[...hunks].reverse().map(h=>({offset:h.offset,old:h.new,new:h.old})),all_checks:true});
+   }else ok("literal origin identity "+o.path,equal(origin.identity,o.after));
+  }
+  const historical=o.kind==="unchanged_historical_payload";
+  const e={path:o.path,before:o.before,after:o.after,policy:historical?"historical":"live",immutable:historical,origin,source_to_current:hunks,source_pointer:"/physical_operations/"+i};
+  if(o.kind==="derived_interior_navigation"){
+   const r=I.routing.rows.find(x=>x.original_path===origin.path);
+   ok("retained original report "+o.path,!!r&&equal({mode:r.mode,...r.canonical_identity},origin.identity));
+   e.preserved_original_path=r.canonical_path;e.retained_original=origin;
+  }
+  if(o.before)e.origin_qualification="The exact adopted canonical predecessor is the reversible source preimage, not an inferred original-creation commit.";
+  ok("typed physical row "+o.path,equal(e.after,o.after)&&JSON.stringify(e.before)===JSON.stringify(o.before));
+  return e;
+ });
+ ok("153 unique operations",entries.length===153&&new Set(entries.map(e=>e.path)).size===153);
+ ok("150 additions and3 replacements",entries.filter(e=>e.before===null).length===150&&entries.filter(e=>e.before!==null).length===3);
+ ok("146 historical and7 authored-current bodies",entries.filter(e=>e.immutable).length===146&&entries.filter(e=>!e.immutable).length===7);
+ ok("150 genuine origins and3 explicit nulls",entries.filter(e=>e.origin).length===150&&entries.filter(e=>e.origin===null).length===3);
+ ok("four transformed origins",proofs.length===4);
+ ok("no implicit fallback origin",entries.every(e=>Array.isArray(e.source_to_current)));
+ const contexts=[...new Set(entries.filter(e=>e.origin).map(e=>e.origin.commit))].sort();
+ ok("two source origins including existing canonical context",JSON.stringify(contexts)===JSON.stringify(["62a385681bfd8ec51ce99f0c28be8c199e4d15d3","a0c22a712678a2a3322df93a5a4f8e4422a04583"].sort()));
+ const part={schema:"p196.complete-union-accounting.component-data.v1",status:"INERT_MAIN24_C37_SOURCE_APPEND_PENDING_PHYSICAL_BINDING",author:"/root/prior_migration_review",slot:37,canonical_predecessor:I.canonicalBase,prospective_candidate_tree:I.prospectiveTree,actual_candidate:null,components:[{name:"C37-main24-one-low-returns-and-interior-obstructions",source:I.manifest,entries}],preserved_prior_components:"All existing C1..C30 and C33..C36 components and chronological rows remain byte-exact in their original33 part descriptors.",preserved_reserved_slots:{native31:null,documentation32:null},qualification:{historical_payloads:"146 exact historical bodies are immutable; seven separately mapped Main24 reuses do not generate duplicate operations.",canonical_documentation:"Four current documentary bodies have complete source-to-current UTF8 hunks. Three authored origin:null navigation/provenance bodies claim no original Git creation.",origins:"147 rows select the exact62a publication; three canonical replacement origins select adopted a0c22. All four transformed origins are reconstructible with full inverses, and no implicit source-blob fallback is added.",current_boundaries:"Prospective candidate only. Independent Main24 SOURCE and actual review, Root physical adoption, final native31/docs32/generator rows, final context fit, INPUT, controls and runtime remain separate."},actual_accounting:null,native_acceptance:null};
+ return{part,proofs,checks,contexts,counts:{entries:153,additions:150,replacements:3,historical:146,origins:150,null_origins:3,transformed_origins:4,UTF8_hunks:proofs.reduce((n,p)=>n+p.forward_UTF8_hunks.length,0),implicit_original_fallbacks:0},check_count:checks.length,all_pass:checks.every(x=>x.pass)};
+};
