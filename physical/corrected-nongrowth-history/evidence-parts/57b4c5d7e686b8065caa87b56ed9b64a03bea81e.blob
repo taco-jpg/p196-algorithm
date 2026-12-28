@@ -1,0 +1,85 @@
+
+const H=new Function(load("repair2:helper:hash").raw)();
+const helper=load("actual370:input:tree_helper").raw;
+const A=load("actual179:input:actual").value,C=load("actual179:input:composition").value,S=load("actual179:input:corrected_SOURCE").value,O=load("actual179:input:corrected_overlay").value;
+const R=load("actual179:input:Root_SOURCE").value,E=load("actual179:input:Root_SOURCE_evidence").value;
+const checks=[],trees=new Map(),providers=[],roles={},collisions=[];
+function ck(id,ok,detail){checks.push({id,pass:!!ok,detail});if(!ok)throw Error(id);}
+function fields(e){return{path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})};}
+function normalized(entries){return entries.map(fields).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);}
+function eq(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+const T=new Function("H","tools","store","load",helper)(H,{mcp__codex_apps__github_fetch:()=>{throw Error("undeclared immutable tree required")}},()=>{},key=>{const sha=key.slice(5);return trees.has(sha)?{sha,entries:trees.get(sha)}:undefined;});
+function addTree(sha,entries,role){ck("raw-hash:"+role+":"+sha,T.hashTree(entries)===sha,entries.length);if(trees.has(sha))ck("same-raw-body:"+role+":"+sha,eq(normalized(trees.get(sha)),normalized(entries)),null);else trees.set(sha,normalized(entries));roles[role]=(roles[role]||0)+1;}
+for(const r of S.complete_inline_records)ck("accepted-source-inline:"+r.name,eq(H.pin(r.complete_utf8),r.identity),r.identity);
+const manifestRecord=S.complete_inline_records.find(r=>r.name==="after/source-manifest.json"),manifest=JSON.parse(manifestRecord.complete_utf8);
+const preservation=JSON.parse(S.complete_inline_records.find(r=>r.name==="predecessor-independent-preservation-review.json").complete_utf8);
+ck("independent-source-exact-packet",eq(R.source,load("actual179:input:corrected_SOURCE").identity),R.decision);
+ck("independent-source-exact-evidence",eq(R.evidence,load("actual179:input:Root_SOURCE_evidence").identity),R.counts);
+ck("original-preservation-reused-exact",eq(R.original_preservation_review,S.review_boundary.original_preservation_review)&&preservation.passed===11259&&preservation.failed===0,preservation.decision);
+ck("original-history-tip-selected",C.archive.original_history_tip===manifest.cut.commit&&manifest.cut.commit==="140af446937bebd35ed3d5620233180c30d38dd3",manifest.cut);
+ck("fixed-common-base",C.common_base.commit===O.base.commit&&C.common_base.tree===O.base.tree&&C.common_base.commit==="741295b6fd28856578384fa44f901a5c08b6fb13",C.common_base);
+ck("standalone-computed-only",C.archive.standalone_tree_actual===false&&C.archive.computed_standalone_tree===O.prospective_root&&O.actual_commit===null,{tree:O.prospective_root,actual_commit:O.actual_commit});
+const expected=O.operations.map(r=>({path:r.path,before:r.before?.sha??null,bytes:r.after.size,mode:r.after.mode,sha:r.after.sha}));
+ck("exact703-selected-source-rows",expected.length===703&&C.archive_changes.length===703,703);
+const em=new Map(expected.map(r=>[r.path,r])),ac=new Map(C.archive_changes.map(r=>[r.path,r])),cc=new Map(C.current_changes.map(r=>[r.path,r]));
+ck("unique-selected-and-current-paths",em.size===703&&ac.size===703&&cc.size===2054,{archive:ac.size,current:cc.size});
+for(const [p,r]of em)ck("source-selected-tuple:"+p,eq(r,ac.get(p)),r);
+for(const [p,r]of ac){ck("archive-add-only:"+p,r.before===null,r);ck("archive-domain:"+p,p.startsWith("research/")&&!p.endsWith(".lean")&&!p.includes("/registry.d/"),null);ck("archive-no-current-collision:"+p,!cc.has(p),null);ck("corrected-canonical-agent-label:"+p,!/(^|\/)(independent179|independent433|independent436|independent437|Root179Adoption356\.json)(\/|$)/.test(p),null);}
+ck("exact-added-byte-sum",[...ac.values()].reduce((n,r)=>n+r.bytes,0)===301715306,301715306);
+for(const n of O.raw_tree_pairs){if(n.before)addTree(n.before.sha,n.before.entries,"accepted-standalone-before");addTree(n.after.sha,n.after.entries,"accepted-standalone-after");}
+for(const [role,overlay]of [["archive-on-current",C.archive_on_current],["current-on-archive",C.current_on_archive]]){
+ for(const n of overlay.nodes){if(n.before_sha)addTree(n.before_sha,n.before_entries,role+"-before");else ck("empty-new-directory:"+role+":"+n.path,n.before_entries.length===0,null);addTree(n.after_sha,n.after_entries,role+"-after");}
+}
+for(const [i,r]of A.records.entries()){
+ ck("saved-provider-whole:"+i,eq(H.pin(r.complete_utf8),r.identity),r.identity);
+ const p=JSON.parse(r.complete_utf8);providers.push({kind:r.kind,path:r.path,sha:r.sha,identity:r.identity});
+ if(r.kind==="tree"){ck("provider-tree-context:"+r.path,p.sha===r.sha&&!p.truncated&&Array.isArray(p.tree),r.sha);addTree(r.sha,p.tree,"actual-provider");const expectedNode=C.archive_on_current.nodes.find(n=>n.path===r.path);ck("actual-raw-complete-expected:"+r.path,!!expectedNode&&expectedNode.after_sha===p.sha&&eq(normalized(expectedNode.after_entries),normalized(p.tree)),p.sha);}
+ else if(r.kind==="commit"){ck("saved-actual-commit",p.sha===A.commit&&p.tree.sha===A.tree&&eq(p.parents.map(x=>x.sha),A.ordered_parents),p.sha);}
+ else throw Error("unexpected provider role");
+}
+ck("266-complete-providers",A.records.length===266&&A.records.filter(r=>r.kind==="tree").length===265&&A.records.filter(r=>r.kind==="commit").length===1,266);
+const freshCommit=load("actual179:input:fresh_commit").value, freshRoot=load("actual179:input:fresh_root").value,currentParent=load("actual179:input:fresh_current_parent").value,historyParent=load("actual179:input:fresh_original_history_parent").value;
+ck("fresh-actual-commit-parent-order",freshCommit.sha===A.commit&&freshCommit.tree.sha===A.tree&&eq(freshCommit.parents.map(x=>x.sha),C.selected_ordered_parents),freshCommit.parents.map(x=>x.sha));
+ck("fresh-current-parent",currentParent.sha===C.current.commit&&currentParent.tree.sha===C.current.tree&&currentParent.parents.length===1&&currentParent.parents[0].sha==="97ade4b4c1395bf24b183d65119cad590ea19251",currentParent.sha);
+ck("fresh-original-history-parent",historyParent.sha===manifest.cut.commit&&historyParent.tree.sha===manifest.cut.tree,historyParent.sha);
+ck("fresh-root-bound",freshRoot.sha===A.tree&&!freshRoot.truncated, freshRoot.sha);addTree(freshRoot.sha,freshRoot.tree,"fresh-root");
+const selection=load("actual179:input:selection").value;
+ck("Root-selection-current-joins",selection.selected_tree===A.tree&&eq(selection.ordered_parents,A.ordered_parents)&&selection.selected_files===703&&selection.raw_nodes===265,{tree:selection.selected_tree,files:selection.selected_files,raw:selection.raw_nodes});
+const standalone=await T.overlay(C.common_base.tree,C.archive_changes);
+ck("independent-standalone-exact",standalone.tree===O.prospective_root&&standalone.nodes.length===265,{tree:standalone.tree,nodes:standalone.nodes.length});
+for(const n of standalone.nodes){const p=O.raw_tree_pairs.find(p=>p.path===n.path);ck("whole-standalone-node:"+n.path,!!p&&p.after.sha===n.after_sha&&(p.before?.sha??null)===n.before_sha&&eq(normalized(p.after.entries),normalized(n.after_entries)),n.after_sha);trees.set(n.after_sha,normalized(n.after_entries));}
+const current=await T.overlay(C.common_base.tree,C.current_changes);
+ck("independent-current2054-rebuild",current.tree===C.current.tree,{tree:current.tree,operations:C.current_changes.length});
+for(const n of current.nodes)trees.set(n.after_sha,normalized(n.after_entries));
+const orderA=await T.overlay(C.current.tree,C.archive_changes),orderB=await T.overlay(O.prospective_root,C.current_changes),direct=await T.overlay(C.common_base.tree,[...C.current_changes,...C.archive_changes]);
+ck("all-three-orders-equal-actual",orderA.tree===A.tree&&orderB.tree===A.tree&&direct.tree===A.tree&&A.tree===C.prospective_tree,{archive_on_current:orderA.tree,current_on_archive:orderB.tree,direct:direct.tree});
+for(const [role,calculated,declared]of [["archive-on-current",orderA,C.archive_on_current],["current-on-archive",orderB,C.current_on_archive]]){
+ ck("exact-declared-node-set:"+role,calculated.nodes.length===declared.nodes.length&&new Set(declared.nodes.map(n=>n.path)).size===declared.nodes.length,calculated.nodes.length);
+ for(const n of calculated.nodes){const d=declared.nodes.find(d=>d.path===n.path);ck("recomputed-composition-node:"+role+":"+n.path,!!d&&n.before_sha===d.before_sha&&n.after_sha===d.after_sha&&eq(normalized(n.before_entries),normalized(d.before_entries))&&eq(normalized(n.after_entries),normalized(d.after_entries)),n.after_sha);}
+}
+const unchanged=[],inverses=[];
+for(const n of orderA.nodes){
+ const b=new Map(n.before_entries.map(e=>[e.path,e])),a=new Map(n.after_entries.map(e=>[e.path,e])),changed=[...new Set([...a.keys(),...b.keys()])].filter(k=>!eq(b.has(k)?fields(b.get(k)):null,a.has(k)?fields(a.get(k)):null));
+ for(const [k,v]of b)if(!changed.includes(k)){ck("actual-unchanged-boundary:"+n.path+"/"+k,eq(fields(v),fields(a.get(k))),fields(v));unchanged.push({directory:n.path,path:k,entry:fields(v)});}
+ const rev=new Map(a);for(const k of changed){if(b.has(k))rev.set(k,b.get(k));else rev.delete(k);}
+ ck("whole-actual-inverse:"+n.path,T.hashTree([...rev.values()])===T.hashTree(n.before_entries),{before:n.before_sha,after:n.after_sha});
+ inverses.push({path:n.path,before:n.before_sha,after:n.after_sha,changed_entries:changed});
+}
+const actualMap=new Map(A.records.filter(r=>r.kind==="tree").map(r=>[r.sha,JSON.parse(r.complete_utf8).tree]));
+function resolve(root,path){const seg=path.replace(/\/$/,"").split("/");let sha=root;const chain=[];for(let i=0;i<seg.length;i++){const entries=actualMap.get(sha)||trees.get(sha);if(!entries)throw Error("unheld actual path "+sha);chain.push({path:seg.slice(0,i).join("/"),sha});const e=entries.find(e=>e.path===seg[i]);if(!e)return{path,entry:null,chain};if(i===seg.length-1)return{path,entry:fields(e),chain};if(e.type!=="tree")throw Error("path blocked");sha=e.sha;}throw Error("empty path");}
+const bindings=[];
+for(const r of C.archive_changes){const v=resolve(A.tree,r.path),e=v.entry;ck("actual703-whole-tuple:"+r.path,e?.type==="blob"&&e.sha===r.sha&&e.size===r.bytes&&e.mode===r.mode,v);bindings.push(v);}
+for(const r of C.current_changes){const v=resolve(A.tree,r.path),e=v.entry;ck("preserved2054-whole-tuple:"+r.path,e?.type==="blob"&&e.sha===r.sha&&e.size===r.bytes&&e.mode===r.mode,{path:r.path,entry:e});}
+for(const n of manifest.canonical_navigation){const v=resolve(A.tree,n.path);ck("actual-navigation-exact:"+n.path,v.entry?.sha===n.identity.git_blob&&v.entry.size===n.identity.bytes,v);if(n.path.endsWith("README.md")){const r=S.complete_inline_records.find(r=>r.name==="after/README.md");ck("complete-readme-bytes-bound",eq(H.pin(r.complete_utf8),n.identity),n.identity);}}
+for(const l of E.link_evidence){const v=resolve(A.tree,l.path);ck("actual-navigation-link:"+l.path,!!v.entry,{href:l.href,path:l.path,entry:v.entry});}
+const currentPeer=load("actual179:input:CurrentState_peer").value;
+ck("CurrentState-peer-bound",currentPeer.commit===C.current.commit&&currentPeer.tree===C.current.tree&&currentPeer.decision==="PASS_SINGLE_IDENTIFIER_SOURCE_AND_ACTUAL",currentPeer.commit);
+const doc=resolve(A.tree,currentPeer.path);
+ck("corrected-current-state-preserved",doc.entry?.sha===currentPeer.after.git_blob&&doc.entry.size===currentPeer.after.bytes,doc);
+for(const e of trees.get(C.current.tree).filter(e=>e.path!=="research"))ck("all-other-root-entries-preserved:"+e.path,eq(fields(e),fields(trees.get(A.tree).find(x=>x.path===e.path))),fields(e));
+ck("archive-native-boundaries",A.native===false&&A.main_updated===false&&C.native===false&&C.actual_commit===null&&S.pending.actual_commit===null,{actual_native:A.native,source_actual:C.actual_commit});
+const currentAdds=C.current_changes.filter(r=>r.before===null).length;
+ck("derived-count-only",currentAdds+29211+703===31964&&C.counts.derived_files===31964,{common:29211,current_additions:currentAdds,archive_additions:703,total:31964});
+const summary={actual_commit:A.commit,actual_tree:A.tree,ordered_parents:A.ordered_parents,actual_directory_providers:265,complete_saved_provider_records:266,fresh_direct_observations:4,selected_added_files:703,selected_added_bytes:301715306,exact_preserved_current_operations:2054,common_base:C.common_base,computed_standalone_tree:standalone.tree,standalone_actual:false,both_orders_and_direct_equal:true,standalone_nodes:standalone.nodes.length,current_rebuild_nodes:current.nodes.length,archive_on_current_nodes:orderA.nodes.length,current_on_archive_nodes:orderB.nodes.length,direct_nodes:direct.nodes.length,unchanged_actual_boundaries:unchanged.length,checks:checks.length,failed:0,derived_files:31964,measured_census:null,payload_rehash:false,native_credit:0,ref_mutations:0};
+store("actual179:checks",checks);store("actual179:summary",summary);store("actual179:computed",{standalone,current,orderA,orderB,direct,bindings,unchanged,inverses});store("actual179:verified-tree-map",[...trees]);store("actual179:provider-summary",providers);
+return summary;
