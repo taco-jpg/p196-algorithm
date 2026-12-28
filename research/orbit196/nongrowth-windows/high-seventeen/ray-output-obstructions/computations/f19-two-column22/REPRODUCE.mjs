@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const parentPath=process.argv[2];
+if(!parentPath)throw new Error('Usage: node REPRODUCE.mjs /absolute/path/to/f19TwoColumn21/RESULT.json');
+const binding=JSON.parse(fs.readFileSync(path.join(dir,'INPUT_BINDING.json'),'utf8'));
+const manifest=JSON.parse(fs.readFileSync(path.join(dir,'RESULT_PARTS.json'),'utf8'));
+const raw=fs.readFileSync(parentPath),sha=crypto.createHash('sha256').update(raw).digest('hex');
+if(raw.length!==binding.parent_whole.bytes||sha!==binding.parent_whole.sha256)throw new Error('Exact saved column21 required');
+const result=new Function('input',fs.readFileSync(path.join(dir,'EXTEND.js'),'utf8'))({parent:JSON.parse(raw.toString('utf8')),parent_pin:binding.parent_whole});
+const out=JSON.stringify(result)+'\n',buf=Buffer.from(out),got=crypto.createHash('sha256').update(buf).digest('hex');
+if(buf.length!==manifest.whole.bytes||got!==manifest.whole.sha256)throw new Error('Reproduction differs from selected result');
+fs.writeFileSync(path.join(dir,'RESULT.reproduced.json'),buf);
+console.log(JSON.stringify({status:'REPRODUCED',new_column:22,new_extension_runs:1,old_column_reruns:0,sha256:got,rows:result.rows.length}));

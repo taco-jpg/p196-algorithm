@@ -1,0 +1,11 @@
+function build(I){
+const H=new Function(I.hash_helper+";return{utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return{decl};")();
+function pin(raw){const b=H.utf8(raw);return{git_blob:H.gitBlob(b),bytes:b.length,sha256:H.sha256(b)};}
+function verify(x){if(x&&typeof x==="object"){if(typeof x.raw==="string"&&x.pin){const p=pin(x.raw);for(const k of["git_blob","bytes","sha256"])if(p[k]!==x.pin[k])throw Error("input identity "+x.pin.git_blob);}else for(const v of Object.values(x))verify(v);}}
+verify({donor:I.donor,foundation:I.foundation});
+const source="import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED. Fixed D eleven/three/eighteen and previous lower D/U/R zero/zero/one force current S seven. A separate actual growing map sends previous Q ten after a coefficient at least seventeen to previous S at least nine. No guard is assumed, and S seven is not itself declared impossible. -/\n"+I.settings+"\nnamespace "+I.module+"\n\n"+I.helpers+I.endpoints.map(e=>e.header+" := "+e.proof+"\n\n").join("")+I.endpoints.map(e=>"#print axioms "+e.name+"\n").join("")+"end "+I.module+"\n";
+const declarations=I.endpoints.map(e=>{const d=P.decl(source,"theorem "+e.name);if(d.names.length!==e.arity)throw Error("endpoint arity "+e.name);return{e,d};});
+const audit="import "+I.module+"\n\nset_option autoImplicit false\nopen DecimalDigits FoldedDecimal DecimalZeroGap\n\n"+declarations.map(({e,d})=>d.header.replace("theorem "+e.name,"example")+" := by\n  exact "+I.module+"."+e.name+" "+d.names.join(" ")+"\n\n#print axioms "+I.module+"."+e.name+"\n\n").join("");
+const metadata={schema:"p196-eleven-three-eighteen-endpoints-v1",status:I.status,module:I.module,endpoints:declarations.map(({e,d})=>({name:e.name,arity:e.arity,arguments:d.names,complete_type:"∀ "+d.domain+", "+d.result})),source:pin(source),audit:pin(audit),helperDonor:I.donor.source.pin,scope:I.actualContext,native:0};
+return Object.fromEntries(Object.entries({source,audit,metadata:JSON.stringify(metadata,null,2)+"\n"}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}

@@ -1,0 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import assert from "node:assert/strict";
+const base=path.dirname(new URL(import.meta.url).pathname);
+const read=n=>fs.readFileSync(path.join(base,n),"utf8");
+const pin=s=>{const b=Buffer.from(s,"utf8");return{bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const m=JSON.parse(read("independent_input_r1_manifest.json"));
+const input=m.parts.map(p=>{const s=read(p.name);for(const k of["bytes","sha256","git_blob"])assert.equal(pin(s)[k],p[k]);return s;}).join("");
+for(const k of["bytes","sha256","git_blob"])assert.equal(pin(input)[k],m.whole[k]);
+const receipt=JSON.parse(read("execution_receipt.json")),code=read("independent_checker_r1.js");
+for(const k of["bytes","sha256","git_blob"])assert.equal(pin(code)[k],receipt.checker[k]);
+const first=new Function("input",code)(input),second=new Function("input",code)(input);
+assert.equal(first,second);assert.equal(first,read("independent_report.json"));
+console.log(JSON.stringify({status:"PASS",report:pin(first),checks:JSON.parse(first).checks,findings:JSON.parse(first).findings}));
