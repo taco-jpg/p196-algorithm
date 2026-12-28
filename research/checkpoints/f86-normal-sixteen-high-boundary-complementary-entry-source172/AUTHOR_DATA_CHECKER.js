@@ -1,0 +1,40 @@
+function decls(t){const ms=[...t.matchAll(/^(private )?(theorem|def|abbrev|lemma) ([A-Za-z0-9_]+)/gm)];return ms.map((m,i)=>{const end=i+1<ms.length?ms[i+1].index:t.length;const block=t.slice(m.index,end).split(/^#print axioms/m)[0].replace(/\nend [^\n]*\n?$/,"");const split=block.indexOf(":=");const head=block.slice(0,split);let dep=0,colon=-1;for(let j=0;j<head.length;j++){if("([{".includes(head[j]))dep++;if(")]}".includes(head[j]))dep--;if(head[j]===":"&&dep===0)colon=j;}return {name:m[3],private:!!m[1],block,header:head,type:head.slice(colon+1).trim(),telescope:head.slice(m[0].length,colon),proof:block.slice(split+2)};});}
+function verifyComplementaryCurrentParentBinding(files,H){
+ const read=n=>JSON.parse(files[n]),records=[],check=(id,pass)=>records.push({id,pass:!!pass}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const fp=(t,r)=>{const f=H.fingerprint(t);return ["bytes","sha256","git_blob_sha1","mode"].every(k=>f[k]===r[k]);};
+ const recipe=read("AUTHOR_DATA_INPUT_RECIPE.json"),reuse=read("EXACT_DRAFT_REUSE.json"),scope=read("SOURCE_SCOPE.json"),dep=read("DEPENDENCY_BINDINGS.json");
+ for(const r of recipe.inputs)check("current_whole/"+r.file,typeof files[r.file]==="string"&&fp(files[r.file],r));
+ for(const r of reuse.old_input_map)check("saved_draft_input/"+r.old_file,typeof files[r.current_file]==="string"&&fp(files[r.current_file],r));
+ const report=read(reuse.prior_report);
+ check("saved104_report",report.check_count===104&&report.failed===0&&report.status==="PASS_CURRENT_SOURCE_DATA_UNCOMPILED");
+ check("no_old104_rerun",reuse.prior104_not_rerun&&reuse.own_proof_or_type_edits===0);
+ check("own_source_unchanged",fp(files["source/NormalSixteenHighBoundaryComplementaryEntry.lean"],reuse.source)&&same(scope.source,reuse.source));
+ check("own_audit_unchanged",fp(files["source/NormalSixteenHighBoundaryComplementaryEntryAudit.lean"],reuse.audit)&&same(scope.audit,reuse.audit));
+ const correction=read("parent/ONE_LINE_CORRECTION.json"),r=correction.replacements[0],old=files["history/303c_inputs/parent/source.lean"],current=files["parent/source.lean"];
+ check("parent_exact_one_line_forward",old.split(r.before).length===2&&old.replace(r.before,r.after)===current);
+ check("parent_complete_inverse",current.replace(r.after,r.before)===old);
+ check("parent_current_fingerprint",fp(current,dep.parent_source)&&fp(current,correction.current_source));
+ check("parent_prior_fingerprint",fp(old,correction.prior_source));
+ check("parent_audit_exact",fp(files["parent/FullTypeAudit.lean"],dep.parent_audit)&&fp(files["parent/FullTypeAudit.lean"],correction.audit));
+ const oldD=decls(old),nowD=decls(current);
+ check("all21_parent_headers_exact",oldD.length===21&&nowD.length===21&&oldD.every((x,i)=>x.header===nowD[i].header));
+ check("other20_parent_declarations_exact",oldD.every((x,i)=>x.name==="future_entry_high_carry_transition"||x.block===nowD[i].block));
+ check("parent_actual51_whole_exact",oldD.at(-1).block===nowD.at(-1).block);
+ check("parent_static_not_native_failure",correction.observed_native_failure===false&&correction.current_native_executions===0);
+ const pr=read("parent/SOURCE_READBACK.json"),ps=read("parent/SOURCE_SCOPE.json");
+ check("current_parent_readback_candidate",pr.candidate.commit===scope.parent_source.commit&&pr.candidate.tree===scope.parent_source.tree&&pr.candidate.root===scope.parent_source.root);
+ check("current_parent_readback_whole",fp(files["parent/SOURCE_READBACK.json"],dep.parent_readback));
+ check("parent_current_source_join",same(pr.source,dep.parent_source));
+ check("parent_remains_uncompiled",scope.parent_source.compiled===false&&scope.parent_source.new_object===null&&ps.compiled===false&&ps.current_native_executions===0);
+ check("parent_current_static_status",ps.status==="SOURCE_ONLY_UNCOMPILED_STATIC_REVIEW_CORRECTION");
+ const c=read("CONSTRUCTION.json"),source=files["source/NormalSixteenHighBoundaryComplementaryEntry.lean"];
+ for(const copy of c.copies)check("unchanged_helper_current_parent/"+copy.name,current.slice(copy.parent_start,copy.parent_start+copy.character_length)===copy.text&&source.slice(copy.source_start,copy.source_start+copy.character_length)===copy.text);
+ check("full_current_parent_result_retained",decls(source).filter(x=>!x.private).at(-1).type.startsWith("("+nowD.at(-1).type+")"));
+ check("supplier_object_binding_unchanged",same(c.checked_supplier.object,c.checked_supplier.current_parent_object_binding));
+ check("current_scope_source_only",scope.status==="SOURCE_ONLY_UNCOMPILED"&&scope.new_native_executions===0&&scope.new_object===null&&!scope.native_acceptance);
+ check("no_missing_object_fabricated",dep.source_only_import_cone.missing_object==="NormalSixteenMatchedReturnHighBoundary.olean"&&dep.source_only_import_cone.no_current_native_overlay_or_physical_revalidation);
+ check("current_actual51_no_premise_change",read("PUBLIC_TYPES.json").public_interfaces.at(-1).arity===51);
+ check("no_new_source_claim",same(scope.source_claim,read("SOURCE_CLAIM.json").task)&&scope.source_claim.fence===6);
+ const failed=records.filter(x=>!x.pass);
+ return {schema:1,status:failed.length?"FAIL_CURRENT_PARENT_BINDING":"PASS_CURRENT_PARENT_BINDING_WITH_EXACT_DRAFT_REUSE",check_count:records.length,passed:records.length-failed.length,failed:failed.length,records,reused_author_checks:104,reused_author_failed:0,old104_not_rerun:true,source_only:true,compiled:false,native_executions:0,scope:"Only current parent/custody bindings 和 whole exact aliases are evaluated. The same source, audit, proof coverage, supplier API, full parent result 和 104 draft checks are retained without mathematical-suite replay."};
+}
