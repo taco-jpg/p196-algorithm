@@ -1,0 +1,1165 @@
+name: Fixed 11277 existing-file SHA256 identities
+on:
+  push:
+    branches:
+      - maintenance/subject-intake-sha256-11277-r1
+permissions:
+  contents: read
+concurrency:
+  group: fixed11277-sha256-301-f19-f21-r1
+  cancel-in-progress: false
+env:
+  P196_SOURCE_MANIFEST: '{"bytes":5880,"git_blob":"97c2e9451d34453862d65c3bc589c0578b55faa7","sha256":"367ee2690977627768eb940f3d221fea6d1af33fc44eb45ff881647b0c4fe461"}'
+  P196_BINDING: '{"bytes":1336,"git_blob":"c6854254f1ebc5ff2c3880f64c64a716432e1d2d","sha256":"ccb05854a7226c92f3e543a87568b7b2b66e276a38030808328ac0b6b0fe8dc9"}'
+  P196_EVIDENCE: '${{ runner.temp }}/p196-fixed11277-sha256'
+  PYTHONDONTWRITEBYTECODE: '1'
+  GIT_TERMINAL_PROMPT: '0'
+  GIT_OPTIONAL_LOCKS: '0'
+jobs:
+  hash-existing-files:
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/maintenance/subject-intake-sha256-11277-r1' &&
+      github.actor_id == '128518157' &&
+      github.run_attempt == 1 &&
+      github.event.created == true &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.deleted == false &&
+      github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Initialize exclusive bounded evidence directory
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$P196_EVIDENCE"
+          mkdir -m 700 "$P196_EVIDENCE"
+
+      - name: Checkout exact isolated controller
+        timeout-minutes: 2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: taco-jpg/p196-algorithm
+          ref: '${{ github.sha }}'
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+
+      - name: Authenticate controller and run twelve synthetic tests
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3 -I -B - <<'PY' > "$P196_EVIDENCE/syntax.stdout" 2> "$P196_EVIDENCE/syntax.stderr"
+          import hashlib, json, os, stat
+          from pathlib import Path
+          root = Path(os.environ["GITHUB_WORKSPACE"]) / ".fixed11277-sha256"
+          if root.is_symlink() or not root.is_dir():
+              raise SystemExit("physical controller directory required")
+          def read(path):
+              info = path.lstat()
+              if not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode) or info.st_size > 524288:
+                  raise SystemExit("bounded regular source required")
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+              try:
+                  raw = os.read(fd, 524289)
+                  if len(raw) != info.st_size or os.fstat(fd).st_size != info.st_size:
+                      raise SystemExit("source changed or overflowed")
+                  return raw
+              finally:
+                  os.close(fd)
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+          pin = json.loads(os.environ["P196_SOURCE_MANIFEST"])
+          raw = read(root / "source-manifest.json")
+          if identity(raw) != pin:
+              raise SystemExit("whole source manifest mismatch")
+          manifest = json.loads(raw)
+          if manifest.get("schema") != "p196.fixed11277.sha256-readonly-worker.source-manifest.v1" or set(manifest["files"]) != {"worker.py", "test_worker.py", "typed-input.json"}:
+              raise SystemExit("fixed source file set mismatch")
+          for name, expected in manifest["files"].items():
+              body = read(root / name)
+              if identity(body) != expected:
+                  raise SystemExit("whole source file mismatch: " + name)
+              if name.endswith(".py"):
+                  compile(body, str(root / name), "exec", dont_inherit=True)
+          print("complete fixed source identities and in-memory Python syntax checked")
+          PY
+          syntax_rc=$?
+          set -e
+          if [ "$syntax_rc" -ne 0 ]; then
+            printf '{"schema":"p196.fixed11277.sha256-readonly-worker.tests-exit.v1","syntax_returncode":%s,"returncode":null}\n' "$syntax_rc" > "$P196_EVIDENCE/tests-exit.json"
+            exit "$syntax_rc"
+          fi
+          set +e
+          timeout --signal=TERM --kill-after=5s 75s python3 -I -B "$GITHUB_WORKSPACE/.fixed11277-sha256/worker.py" authorize > "$P196_EVIDENCE/authorize.stdout" 2> "$P196_EVIDENCE/authorize.stderr"
+          auth_rc=$?
+          set -e
+          printf '{"schema":"p196.fixed11277.sha256-readonly-worker.authorize-exit.v1","returncode":%s}\n' "$auth_rc" > "$P196_EVIDENCE/authorize-exit.json"
+          if [ "$auth_rc" -ne 0 ]; then
+            exit "$auth_rc"
+          fi
+          set +e
+          timeout --signal=TERM --kill-after=5s 50s python3 -I -B "$GITHUB_WORKSPACE/.fixed11277-sha256/test_worker.py" > "$P196_EVIDENCE/tests.stdout" 2> "$P196_EVIDENCE/tests.stderr"
+          test_rc=$?
+          set -e
+          printf '{"schema":"p196.fixed11277.sha256-readonly-worker.tests-exit.v1","syntax_returncode":%s,"returncode":%s}\n' "$syntax_rc" "$test_rc" > "$P196_EVIDENCE/tests-exit.json"
+          exit "$test_rc"
+
+      - name: Checkout only exact selected snapshot paths
+        timeout-minutes: 4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: taco-jpg/p196-algorithm
+          ref: '942d9998ce461c36cd6afe933057b647982ffc54'
+          path: source-snapshot
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine90-zero-gap-predecessor/CONTINUE.md
+            /research/checkpoints/serotine90-zero-gap-predecessor/Checkpoint405Publication.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/PUBLICATION411.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/STATE.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-activation413/ActivationReceipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-activation413/FirstIntakeClearance.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-activation413/SourceApproval.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0GenericDecoderResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0NativeArrayInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0NativeArrayIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0NativeArrayResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0NativeInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0NativeIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0NativeResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0OriginalLog.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0OuterInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0OuterIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0OuterRecoveryInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0OuterRecoveryIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0OuterRecoveryResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0OuterResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0SeparateDecoderInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0SeparateDecoderIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0SeparateDecoderResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0TerminalArtifacts.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0TerminalJobs.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/A0TerminalRun.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/EvidenceIndex.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/GenericDecoderIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/GenericDecoderResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/IndependentHandoff.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/OriginalLog.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/OriginalLogIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/TerminalArtifacts.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/TerminalJobs.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-actual413/TerminalRun.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/CompleteSourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/FullSourceInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/FutureRuntimeParentTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/HostAPI.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/OutputContract.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/SourceCheckIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/a0_consumer25_host.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/authority/runtime-parent.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/LoadSourceInput.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/SourceAssembly.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/SourceCheckIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/SourceHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/SourceInput.manifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/SourceReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/evidence/Independent408RuntimeReview.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/evidence/Root408RuntimeAuthority.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/history/GuardedCheckerDraft.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/history/PrePeerPreparation.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/source-input/SourceInput.part-000.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/source-input/SourceInput.part-001.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/source-input/SourceInput.part-002.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/source-input/SourceInput.part-003.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/binding408/source-input/SourceInput.part-004.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/data/ray-transport.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/helpers/custody_transport.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/helpers/materialize_exact39.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/helpers/materializer-spec.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/helpers/runtime_bootstrap.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/host-spec.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/History.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/Review.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceCheckIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceInput.part-000.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceInput.part-001.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceInput.part-002.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceInput.part-003.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceInput.part-004.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceInput.part-005.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceInput.part-006.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceInput.part-007.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceInputAssembly.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/independent-source-review/SourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/producer/foundation177-api.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/producer/foundation177-spec.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/run-activation.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-future177-runtime-host/workflow.inactive.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-genuine408-binding-independent/IndependentReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-genuine408-binding-independent/IndependentSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-genuine408-binding-independent/IndependentSourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-genuine408-binding-independent/IndependentSupplement.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-genuine408-binding-independent/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-genuine408-binding-independent/InputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-genuine408-binding-independent/InputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-genuine408-binding-independent/ReviewHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/FullConstruction.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/IndependentActual.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/InputRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/InputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/Interface.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/RawDataByteUtilitySource.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/SourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/SourcePreparationCheck.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/SourceReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/AdaptationSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/AdaptationSourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/CompleteAdaptationInputAndInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/IndependentActual.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/IndependentSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/IndependentSourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/IndependentSourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/IndependentSourceReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/InputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/Interface.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/history/NativeIntent.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/history/OuterCorrectionIntent.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/history/OuterFailure.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/array-membership-correction/parts/AuthenticateInputs.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/history/PreparationHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/history/SourceCheck.correction.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/history/SourceCheck.failure.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/history/SourceCheck.initial.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/parts/AuthenticateInputs.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-independent-actual-review/parts/InspectOriginals.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/ActualInputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/ActualRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/BridgeCorrectionFullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/BridgeCorrectionIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/BridgeCorrectionSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/BridgeCorrectionSourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/BridgeCorrectionSourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/ByteUtility.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/DecodeBindingValidationOriginals.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/DecodeOriginal18NativeRaw.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/OutputContract.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInput.part-000.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInput.part-001.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInput.part-002.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInput.part-003.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInput.part-004.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInput.part-005.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInput.part-006.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInput.part-007.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInput.part-008.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInput.part-009.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInputAssembly.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/SourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/VerifyActualOuter.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/authority/FirstIntakeClearance.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/authority/RootSourceApproval.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/FirstCompleteCheckpoint.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/FirstSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/FirstSourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/FirstSourceGateIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/FirstSourceInputAssembly.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/FirstSourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/MainSourceGateIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/SourceInput.part-000.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/SourceInput.part-001.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/SourceInput.part-002.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/SourceInput.part-003.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/SourceInput.part-004.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/SourceInput.part-005.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/SourceInput.part-006.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/SourceInput.part-007.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-actual-controls/history/SourceInput.part-008.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-outer-independent/CheckerConstructionHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-outer-independent/IndependentSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-outer-independent/IndependentSourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-outer-independent/IndependentSourceReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-outer-independent/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-outer-independent/RecoverySourceIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-outer-independent/RuntimeRecovery.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-outer-independent/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-outer-independent/SourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-consumer25-runtime408-outer-independent/SourceInputSupplement.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/ByteUtility.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_000.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_001.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_002.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_003.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_004.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_005.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_006.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_007.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_008.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_009.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_010.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_011.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_012.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_013.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_014.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_015.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_016.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_017.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_018.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_019.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_020.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_021.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/EXACT38_PART_022.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/INTAKE_CLOSURE.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/INTAKE_INTENT.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/MATERIALIZER_REUSE.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/README.md
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/RECIPIENT_RECEIPT.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/RecipientByteVerifier.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/RecipientInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact38-selected-carrier/VERIFICATION_INTENT.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-data-materializer-independent/Checker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-data-materializer-independent/Checks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-data-materializer-independent/Execution.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-data-materializer-independent/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-data-materializer-independent/Review.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-data-materializer-independent/SourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-data-materializer-independent/history/CheckerCorrection.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-data-materializer-independent/history/FinalIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-data-materializer-independent/history/InitialChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-data-materializer-independent/history/InitialError.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-data-materializer-independent/history/InitialIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-materializer/CurrentIntegration.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-materializer/Handoff.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-materializer/README.md
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-materializer/materialize_exact39.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-exact39-materializer/spec.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/CompleteInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/CompleteSourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/CorrectedNativeActual.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/CorrectedNativeTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/FocusedSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/FocusedSourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/OriginalInvocationIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/OriginalNativeActual.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/OriginalNativeRejection.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/OriginalNativeTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/OriginalRejectedInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-native-array-correction/Review.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/ActualInputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/AssembleSourceInput.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/AuthoringHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/ByteUtility.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/Contract.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/DecodeOriginalNativeRaw.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/InvocationRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceCheckIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInput.part-000.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInput.part-001.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInput.part-002.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInput.part-003.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInput.part-004.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInput.part-005.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInput.part-006.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInput.part-007.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInput.part-008.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInput.part-009.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInputAssembly.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/SourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/VerifyActual.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/VerifySource.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/AssembleReviewInput.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/CheckerCorrection.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/Checks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/IndependentReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/ReviewInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/ReviewInputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/ReviewSource.first.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/ReviewSource.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/SourceCheckError.first.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/SourceCheckIntent.first.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-twelfth-growing-ray-consumer25-actual-verifier/independent-strip/SourceCheckIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual403/ServiceCompletion.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/Checks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/IndependentChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/IndependentReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/InputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/InputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/ReviewHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/RuntimeCustodyReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/history/CheckerCorrection1.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/history/CheckerCorrection2.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/history/CheckerCorrection3.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/history/CorrectedChecker1.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/history/CorrectedChecker2.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/history/InitialChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/input/part-01.jsonpart
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/input/part-02.jsonpart
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/input/part-03.jsonpart
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/input/part-04.jsonpart
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/input/part-05.jsonpart
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/input/part-06.jsonpart
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/input/part-07.jsonpart
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/input/part-08.jsonpart
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408-completed-prefix-independent/input/runtime-custody-supplement.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/ActivationReceipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/ActiveBinding.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/DecoderIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/FirstIntakeClearance.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/Job.original.log
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/NativeInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/NativeInvocationIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/NativeRawDecoded.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/NativeResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/OriginalLogIntakeIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/OuterInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/OuterInvocationIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/OuterResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/RuntimeOnlyAuthority.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/SeparateBindingCopyDecoded.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/TerminalArtifacts.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/TerminalJobs.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/actual408/TerminalRun.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/adopted-full61-and-local19/Adoption.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/adopted-full61-and-local19/AssemblyReceipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/adopted-full61-and-local19/BuildAdoption.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/adopted-full61-and-local19/DATARecipientReceipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/adopted-full61-and-local19/Frozen222TechniqueComparison.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/adopted-full61-and-local19/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/adopted-full61-and-local19/Report.md
+            /research/checkpoints/serotine90-zero-gap-predecessor/adopted-full61-and-local19/RootAdoption.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/checkpoint405/TreeAndRefReceipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/checkpoint406/Publication.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/checkpoint415-tree-ref-receipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/checkpoint416-publication.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-matched-following-repair408/CompleteConstruction.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-matched-following-repair408/Foundation222RelatedPatternAssessment.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-matched-following-repair408/ProofChanges.md
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-matched-following-repair408/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-matched-following-repair408/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-matched-following-repair408/SourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-matched-following-repair408/history/ScalarConstruction.partial.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/ActualRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/ActualVerifier.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/ByteUtility.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/InputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/OutputContract.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/Preparation.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/SourceBuilder.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/SourceBuilderInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/SourceExecution.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/SourceGateIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/SourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/history/BuilderPreinvocationProjection.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/history/ConstructionCorrection01.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/history/ConstructionCorrection02.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/history/ConstructionFailure01.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/history/ConstructionFailure02.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/history/SourceCheckerInitial.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-actual-controls/history/SourceCheckerProjection.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/BindingDecoder.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/BindingInput.template.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/FinalProducerClosure.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/FullInverse.successor.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/InputRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/OuterInput.template.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/OuterVerifier.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/OutputContract.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/RawDataByteUtilitySource.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/SourceChain.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/SourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/AuthorReview.baseline.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/FullInverse.baseline.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/InputRecipe.baseline.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/OuterInput.baseline.template.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/OuterVerifier.baseline.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/OutputContract.baseline.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/SourceChecker.baseline.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/SourceChecks.baseline.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/SourceGateHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/SourceInput.complete.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/SourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/source-input-parts/part-01.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/source-input-parts/part-02.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/source-input-parts/part-03.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/source-input-parts/part-04.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/source-input-parts/part-05.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/source-input-parts/part-06.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/source-input-parts/part-07.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/source-input-parts/part-08.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/source-input-parts/part-09.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/source-input-parts/part-10.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-actual-controls/history/source-input-parts/part-11.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/API.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/CompleteRuntimeCheckpoint.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/authority/current403-activation.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/authority/current403-artifact-metadata.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/authority/current403-terminal-jobs.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/authority/current403-terminal-run.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/draft/CompleteConstruction.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/draft/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/draft/foundation177_host.incomplete.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/draft/host-spec.incomplete.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/draft/run-activation.inactive.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/draft/workflow.inactive.incomplete.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/foundation177_host.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/helpers/custody_transport.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/helpers/exact_r95.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/history/CompletePartialConstruction.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/history/PartialSourcePublicationIndex.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/host-spec.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/producer/current403-host.original.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/producer/current403-spec.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/producer/current403-workflow.original.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/root/CompleteSourceApproval.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/root/FreshParent403Clearance.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/root/HostSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/root/HostSourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/root/HostSourceReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/root/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/run-activation.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/Checks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/InvocationHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/history/CheckerCorrection.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/history/FirstChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/history/FirstChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/history/FirstIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/history/InverseConstructionDiagnostic.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Loader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Manifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part00.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part01.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part02.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part03.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part04.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part05.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part06.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part07.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part08.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part09.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part10.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part11.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part12.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/source-review/input/Part13.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-host/workflow.inactive.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/ActualReviewPreparation.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/Checks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/Execution.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/IndependentVerifier.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/InputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/InputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/InputSupplementPart01.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/InputSupplementPart02.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/InputSupplementPart03.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/InputSupplementPart04.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/InvocationIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-current403-outer-independent/Review.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-native-actual-independent/CompleteSourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-native-actual-independent/IndependentChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-native-actual-independent/IndependentReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-native-actual-independent/IndependentSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-native-actual-independent/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-native-actual-independent/InputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-native-actual-independent/ReviewerCorrection.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation177-relaxed-witness-native-actual-independent/SourceInvocation.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-activation412/ActivationReceipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-activation412/FirstIntakeClearance.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-activation412/SourceApproval.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/EvidenceIndex.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222FailureAttempt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222FailureProcess.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222FailureStage.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222FailureStarted.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222GenericDecoderInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222GenericDecoderIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222GenericDecoderResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222LogIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222LogRecoveryIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222NativeInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222NativeIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222NativeResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222OriginalLog.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222OuterInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222OuterIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222OuterResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222SeparateDecoderInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222SeparateDecoderIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222SeparateDecoderResult.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222TerminalArtifacts.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222TerminalJobs.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/Foundation222TerminalRun.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/RuntimeResetOriginalIntakeLoss.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/TerminalArtifacts.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/TerminalJobs.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-actual412/TerminalRun.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-compact-host-draft/CompleteSourceCheckpoint.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-compact-host-draft/ParentAuthorityTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/Construction.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/Handoff.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/RecoveryRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/Report.md
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/SourceCheckIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/accepted-donor/AdoptionIndex.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/failed-original/attempt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/failed-original/process.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/failed-original/stage.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/failed-original/started.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/helpers/RawDataBytes.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/history/IndentCorrection.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/history/PublicationAssemblyError.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/source-input/Loader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/source-input/Manifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/source-input/part-00.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/source-input/part-01.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/source-input/part-02.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/source-input/part-03.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/source-input/part-04.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/source-input/part-05.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/source-input/part-06.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/source-input/part-07.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-first-module-scalar-repair/source-input/part-08.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-genuine408-parent-binding-independent/FullDeltaInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-genuine408-parent-binding-independent/IndependentReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-genuine408-parent-binding-independent/IndependentSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-genuine408-parent-binding-independent/IndependentSourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-genuine408-parent-binding-independent/IndependentSourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-genuine408-parent-binding-independent/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/ConstructionHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/InputRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/InputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/OutputContract.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/RawDataByteUtilitySource.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/SourceInput.complete.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/SourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/Verifier.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/history/DonorIndependentReview.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/history/DonorInputRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/history/DonorInputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/history/DonorOutputContract.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/history/DonorVerifier.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/history/ProducerAuthorReview.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/history/ProducerIndex.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/IndependentSourceVerifier.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/PublicationHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/RecoveryRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/Review.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/SourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/SourceInvocationIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/AuthorSourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/AuthorSourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/ByteUtility.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/parts/part-01.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/parts/part-02.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/parts/part-03.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/parts/part-04.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/parts/part-05.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/parts/part-06.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/parts/part-07.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/parts/part-08.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/independent-current-gaps/recovery/parts/part-09.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/source-input-parts/part-01.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/source-input-parts/part-02.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/source-input-parts/part-03.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/source-input-parts/part-04.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/source-input-parts/part-05.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/source-input-parts/part-06.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/source-input-parts/part-07.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/source-input-parts/part-08.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-actual-controls/source-input-parts/part-09.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/API.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/ByteUtility.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/OutputContract.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/README.md
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/RuntimeCheckpoint.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/SourceGateHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/SourceGateIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/TypeAPIClosure.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/authority/admitted25-peer.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/authority/admitted25-root.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/authority/foundation-copy-authority.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/authority/foundation222-targets.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/construction/ControllerConstruction.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/construction/InitialTargetDeriver.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/construction/SourceConstructionHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/construction/TargetDeriver.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/foundation222.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/helpers/export_stage_bytes.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/helpers/standalone_gate.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/run-binding.inactive.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/scope.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/source-input/manifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/source-input/part-01.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/source-input/part-02.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/source-input/part-03.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/source-input/part-04.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/source-input/part-05.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/source-input/part-06.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-component/source-input/part-07.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-independent/CompleteInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-independent/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-independent/Review.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-independent/ReviewSupport.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-independent/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-independent/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-independent/SourceExecution.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-independent/SourceGateIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-native-independent/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-outer-independent/Checks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-outer-independent/IndependentReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-outer-independent/IndependentSourceVerifier.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-outer-independent/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-outer-independent/ReviewerDefinitionInitial.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-outer-independent/ReviewerFirstEntry.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-outer-independent/ReviewerFirstError.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-outer-independent/SourceHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-outer-independent/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-outer-independent/SourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-outer-independent/SourceInputSupplement.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/BindingDecoderInputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/HostInputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/InputContract.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/InputRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/RawDataByteUtilitySource.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceBuilder.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceInput.part00.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceInput.part01.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceInput.part02.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceInput.part03.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceInput.part04.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceInput.part05.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceInput.part06.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/SourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/decode_foundation222_binding_originals.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/decode_original_native_raw.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/history/CheckerDefinitionHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/history/Foundation177BindingDecoder.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/history/Foundation177BindingDecoderInputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/history/Foundation177HostInputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/history/Foundation177OuterContract.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/history/Foundation177OuterReader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/history/Foundation177OuterRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/history/RootBindingDecoderDelta.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/original/NativeActualInputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/original/NativeActualReader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/original/NativeIndependentSourceReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/original/ParentRuntimeAuthority.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/original/ParentRuntimeAuthority.reported.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/original/ParentRuntimeIndependentReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual-controls/verify_foundation222_reusable177_outer.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual/BindingDecoderSourceDelta.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-actual/binding_decoder.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/PeerChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/PeerHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/PeerInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/PeerInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/PeerInputSupplement.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/PeerReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/PeerVerifier.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/SourceWorkingCheckpoint.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart01.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart02.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart03.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart04.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart05.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart06.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart07.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart08.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart09.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart10.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart11.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart12.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host-independent/input/SourcePart13.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/API.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/BoundedProducerInterfaceRead.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/ConstructionHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/NativeAPI.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/NativeAuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/SourceGateHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/SourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/SourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/authority/parent-runtime-authority.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/authority/parent-runtime-authority.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/foundation222_host.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/helpers/custody_transport.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/helpers/exact_r95.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/FirstCompleteCheckpoint.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/FirstSourceCheckError.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/FirstSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/FirstSourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-01.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-02.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-03.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-04.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-05.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-06.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-07.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-08.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-09.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-10.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-11.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/history/source-input/part-12.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/host-spec.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/parent-binding/CompleteInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/parent-binding/RootSourceReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/producer/foundation177-api.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/producer/foundation177-author-review.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/producer/foundation177-host.original.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/producer/foundation177-root-source-review.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/producer/foundation177-spec.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/producer/foundation177-workflow.original.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/run-activation.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-01.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-02.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-03.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-04.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-05.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-06.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-07.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-08.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-09.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-10.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-11.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-12.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/source-input/part-13.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/foundation222-reusable177-host/workflow.inactive.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/IndependentReceipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/IndependentReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/RootAdoption.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/RootOriginalCustody.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-native/ACTIVATION.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-native/ACTIVATION_PUBLICATION.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-native/INPUT.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-native/NATIVE_PLAN.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-native/OBSERVER_FAILURE.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-native/RUN_NATIVE.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-native/attempts/01/CONTEXT_AFTER.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-native/attempts/01/PRELAUNCH.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-native/attempts/01/STARTED.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-native/attempts/01/stdout
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/ACTIVATION.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/ACTIVATION_PUBLICATION.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/INPUT.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/PRIOR_FAILURE.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/RUN_NATIVE.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/01/CONTEXT_AFTER.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/01/PRELAUNCH.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/01/PROCESS_OUTCOME.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/01/RESULT.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/01/STARTED.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/01/stdout
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/02/CONTEXT_AFTER.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/02/PRELAUNCH.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/02/PROCESS_OUTCOME.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/02/RESULT.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/02/STARTED.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/03/CONTEXT_AFTER.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/03/PRELAUNCH.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/03/PROCESS_OUTCOME.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/03/RESULT.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/03/STARTED.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/incoming18-recording-repair-native/attempts/03/stdout
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-actual/originals/pack_incoming18_evidence.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-witness/Computation.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-witness/Construction.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-incoming-witness/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-two-incoming-composition/ConstructionHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-two-incoming-composition/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-two-incoming-composition/independent-strip/CheckerPreparation.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-two-incoming-composition/independent-strip/Checks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-two-incoming-composition/independent-strip/CompleteInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-two-incoming-composition/independent-strip/IndependentReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-two-incoming-composition/independent-strip/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-two-incoming-composition/independent-strip/ReviewCompositionSource.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/ninth-one-two-incoming-composition/independent-strip/SourceCheckIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/Builder.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/ConstructionHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/DataDecoderInputTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/FirstDataIntakeClearanceTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/GenericOriginalDataDecoder.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/ImportCorrectionBuilder.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/ImportCorrectionInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/OutputContract.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/RawDataByteUtilitySource.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/RootApprovalTemplate.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceAndRecoveryRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceInput.part00.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceInput.part01.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceInput.part02.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceInput.part03.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceInput.part04.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceInput.part05.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceInput.part06.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/SourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/authority/compact-custody-authority.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/data-spec.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/helpers/custody_transport.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/helpers/raw_stage_export.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/helpers/standalone_gate.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/DefinitionAttempts.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/FullInverse.initial.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/SourceChecker.initial233.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/SourceChecks.initial233.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/SourceInput.initial233.part00.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/SourceInput.initial233.part01.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/SourceInput.initial233.part02.txt
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/SourceInputManifest.initial233.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/foundation177-compact-writer.original.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/initial-older_high_data.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/initial-run-activation.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/initial-workflow.inactive.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/parent-foundation222-activation.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/parent-foundation222-controller.original.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/history/parent-foundation222-workflow.original.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/older_high_data.py
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/producer/foundation177-spec.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/producer/foundation222-compact-intake-spec.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/run-activation.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-extraction/workflow.inactive.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-independent/CheckerDefinitionHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-independent/IndependentSourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-independent/IndependentSourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-independent/IndependentSourceReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-independent/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-independent/SourceInputLoader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-independent/SourceInputManifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-independent/SourceInputSupplement.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-original-data-independent/SourceInvocationIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/AuthorReviewMetadataHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/AvailabilityFinding.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/Builder.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/CheckerDefinitionHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/ConstructionInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/SourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/SourceInvocationIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/exact-json/AuthorReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/exact-json/DeltaInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/exact-json/FullInverse.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/exact-json/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/exact-json/ParentIndex.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/exact-json/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/exact-json/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/exact-json/SourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/exact-json/SourceIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-correction/history/Builder.initial.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/InspectionHistory.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/NumericObjection.original.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/RecoveryRecipe.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/Review.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/SourceChecker.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/SourceInvocationIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/Loader.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/Manifest.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/part-00.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/part-01.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/part-02.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/part-03.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/part-04.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/part-05.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/part-06.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/part-07.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/part-08.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/older-high-root-document-delivery-peer/input/part-09.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/physical-publication/Checkpoint410TreeReceipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/physical-publication/Checkpoint411TreeReceipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/physical-publication/Checkpoint414Publication.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/physical-publication/Checkpoint414TreeReceipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/physical-publication/Checkpoint415Publication.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/publication406-tree-ref-receipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/publication407-tree-ref-receipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/publication407.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/publication409-tree-ref-receipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/publication409.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/publication410.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-nine-prefix-one-incoming-witness/independent-current-gaps/Arithmetic.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-nine-prefix-one-incoming-witness/independent-current-gaps/ByteUtility.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-nine-prefix-one-incoming-witness/independent-current-gaps/FullInterface.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-nine-prefix-one-incoming-witness/independent-current-gaps/IndependentSourceVerifier.js
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-nine-prefix-one-incoming-witness/independent-current-gaps/Index.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-nine-prefix-one-incoming-witness/independent-current-gaps/Review.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-nine-prefix-one-incoming-witness/independent-current-gaps/SourceChecks.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-nine-prefix-one-incoming-witness/independent-current-gaps/SourceInput.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-nine-prefix-one-incoming-witness/independent-current-gaps/SourceInvocationIntent.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-ninth-one-witness-native/IndependentReceipt.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-ninth-one-witness-native/IndependentReview.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/relaxed-ninth-one-witness-native/RootAdoption.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/runtime-recovery/Root179LocalProbe405.json
+            /research/checkpoints/serotine90-zero-gap-predecessor/three-growing-small-following-native/FailureIndependentReview.json
+
+      - name: Stream all 838 exact existing object identities
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=5s 270s python3 -I -B "$GITHUB_WORKSPACE/.fixed11277-sha256/worker.py" run > "$P196_EVIDENCE/hash.stdout" 2> "$P196_EVIDENCE/hash.stderr"
+          hash_rc=$?
+          set -e
+          printf '{"schema":"p196.fixed11277.sha256-readonly-worker.hash-outer-exit.v1","returncode":%s}\n' "$hash_rc" > "$P196_EVIDENCE/hash-outer-exit.json"
+          exit "$hash_rc"
+
+      - name: Emit complete bounded whole-identity terminal frame
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3 -I -B - <<'PY' > "$P196_EVIDENCE/emit-source-check.stdout" 2> "$P196_EVIDENCE/emit-source-check.stderr"
+          import hashlib, json, os, stat
+          from pathlib import Path
+          root = Path(os.environ["GITHUB_WORKSPACE"]) / ".fixed11277-sha256"
+          if root.is_symlink() or not root.is_dir():
+              raise SystemExit("physical controller directory required")
+          def read(path):
+              info = path.lstat()
+              if not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode) or info.st_size > 524288:
+                  raise SystemExit("bounded regular source required")
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+              try:
+                  raw = os.read(fd, 524289)
+                  if len(raw) != info.st_size or os.fstat(fd).st_size != info.st_size:
+                      raise SystemExit("source changed or overflowed")
+                  return raw
+              finally:
+                  os.close(fd)
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+          pin = json.loads(os.environ["P196_SOURCE_MANIFEST"])
+          raw = read(root / "source-manifest.json")
+          if identity(raw) != pin:
+              raise SystemExit("whole source manifest mismatch")
+          manifest = json.loads(raw)
+          if manifest.get("schema") != "p196.fixed11277.sha256-readonly-worker.source-manifest.v1" or set(manifest["files"]) != {"worker.py", "test_worker.py", "typed-input.json"}:
+              raise SystemExit("fixed source file set mismatch")
+          for name, expected in manifest["files"].items():
+              body = read(root / name)
+              if identity(body) != expected:
+                  raise SystemExit("whole source file mismatch: " + name)
+              if name.endswith(".py"):
+                  compile(body, str(root / name), "exec", dont_inherit=True)
+          print("complete fixed source identities and in-memory Python syntax checked")
+          PY
+          verify_rc=$?
+          set -e
+          if [ "$verify_rc" -ne 0 ]; then
+            printf '{"schema":"p196.fixed11277.sha256-readonly-worker.emit-exit.v1","source_check_returncode":%s,"returncode":null}\n' "$verify_rc" > "$P196_EVIDENCE/emit-exit.json"
+            exit "$verify_rc"
+          fi
+          set +e
+          timeout --signal=TERM --kill-after=5s 25s python3 -I -B "$GITHUB_WORKSPACE/.fixed11277-sha256/worker.py" emit
+          emit_rc=$?
+          set -e
+          printf '{"schema":"p196.fixed11277.sha256-readonly-worker.emit-exit.v1","source_check_returncode":%s,"returncode":%s}\n' "$verify_rc" "$emit_rc" > "$P196_EVIDENCE/emit-exit.json"
+          exit "$emit_rc"
+
+      - name: Preserve exact successful or failed hashing evidence
+        if: always()
+        timeout-minutes: 2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fixed11277-sha256-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '${{ runner.temp }}/p196-fixed11277-sha256'
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: false
+          if-no-files-found: error
