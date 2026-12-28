@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url),here=path.dirname(new URL(import.meta.url).pathname),inputDir=process.argv[2];
+if(!inputDir)throw Error("Usage: node reproduce.mjs <directory-of-complete-reference-texts>");
+const manifest=JSON.parse(fs.readFileSync(path.join(here,"INPUTS.json"),"utf8")),metadata=JSON.parse(fs.readFileSync(path.join(here,"ACTUAL_SOURCE_METADATA.json"),"utf8"));
+const texts=Object.fromEntries(manifest.references.map(r=>[r.id,fs.readFileSync(path.join(inputDir,r.id+".txt"),"utf8")]));
+const {H}=require("./hash_runtime.cjs"),helpers=require("./source_helpers.cjs"),{checkSelectedSources}=require("./check_source.cjs"),{runReturnedSource}=require("./run_returned_runner.cjs");
+const actual=runReturnedSource(manifest,texts,metadata,H,helpers,checkSelectedSources),expected=JSON.parse(fs.readFileSync(path.join(here,"CHECKS.json"),"utf8"));
+if(JSON.stringify(actual)!==JSON.stringify(expected)||actual.checks_failed)throw Error("Returned source reproduction differs");
+process.stdout.write(JSON.stringify({source_core:actual.source_core,source_checks:actual.source_checks_passed,reference_checks:actual.reference_checks_passed,failures:actual.checks_failed,current_runtime_approval:false})+"\n");
