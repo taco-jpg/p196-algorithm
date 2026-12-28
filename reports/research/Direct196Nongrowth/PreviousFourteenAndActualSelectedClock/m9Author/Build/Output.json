@@ -1,0 +1,208 @@
+{
+  "source": "import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED. A current-only M-to-K-to-J obstruction; no whole-map, forward guard, or ray induction is assumed. -/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace P196.Direct196Nongrowth.GrowingPreviousNineMixedZeroBacks\n\nprivate theorem back_bit (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) : backCarry q L i ≤ 1 :=\n  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)\n\nprivate theorem column_constraints (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i<L) :\n    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧\n    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧\n    10*carry q (i+1)≤q i+carry q i ∧\n    q i+carry q i≤10*carry q (i+1)+9 ∧\n    10*backCarry q L i≤q i+backCarry q L (i+1) ∧\n    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by\n  have hBound := ha.2.2.1 i hi\n  have hLow := carry_bounded q L ha.2.2.1 i (by omega)\n  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)\n  have hBack := back_bit q L i ha\n  have hBackNext := back_bit q L (i+1) ha\n  have hLEq := column_equation q i\n  have hLBound := output_bounded q i\n  have hBEq := back_column_equation q L i ha.2.2.2.1 hi\n  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)\n  omega\n\nprivate theorem growing_balance (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)\n    (hGrow : carry q L = 1) :\n    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =\n      q i + q (i - 1) + carry q i + backCarry q L i := by\n  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow\n  have hind : L - i + 1 = L - (i - 1) := by omega\n  rw [hind] at he\n  exact he\n\nprivate theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =\n      2 * q i + carry q i + backCarry q L (i + 1) := by\n  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow\n  have hind : L - 1 - i = L - (i + 1) := by omega\n  rw [hind] at he\n  exact he\n\nprivate theorem previous_nine_output_lower (m n b k : Nat)\n    (hLow : 10*n≤m+1) (hEq : k+10*n=m+10+b) :\n    9≤k := by\n  omega\n\nprivate theorem nine_zero_ports (n b : Nat)\n    (hLow : 10*n≤9) (hBack : 9+b≤9) :\n    n=0 ∧ b=0 := by\n  omega\n\ntheorem growing_previous_nine_mixed_zero_backs_impossible\n    (m k j : Nat → Nat) (N i : Nat)\n    (hm : Admissible N m) (hk : Admissible (N+1) k)\n    (hj : Admissible (N+1) j)\n    (hRoom : 0<i ∧ i<N)\n    (hMGrow : carry m N=1) (hKNG : carry k (N+1)=0)\n    (hMK : nextColumns m N i=k i)\n    (hKJ : nextColumns k (N+1) i=j i)\n    (hPrevious : m (i-1)=9)\n    (hLow : carry m i=1 ∧ carry k i=0)\n    (hBackPrevious : backCarry m N (i-1)=0)\n    (hBack : backCarry k (N+1) i=0 ∧ backCarry j (N+1) i=0) : False := by\n  have hWide : i<N+1 := by omega\n  rcases column_constraints m N i hm hRoom.2 with\n    ⟨hMValueBound, hMLowBound, hMNextBound, hMBackBound, hMBackNextBound,\n      hMLower, hMUpper, hMBackLower, hMBackUpper⟩\n  rcases column_constraints k (N+1) i hk hWide with\n    ⟨hKValueBound, hKLowBound, hKNextBound, hKBackBound, hKBackNextBound,\n      hKLower, hKUpper, hKBackLower, hKBackUpper⟩\n  rcases column_constraints j (N+1) i hj hWide with\n    ⟨hJValueBound, hJLowBound, hJNextBound, hJBackBound, hJBackNextBound,\n      hJLower, hJUpper, hJBackLower, hJBackUpper⟩\n  have hMOrdinary : 10*carry m (i+1)≤m i+1 := by\n    simpa only [hLow.1] using hMLower\n  have hKReflectedUpper : k i+backCarry k (N+1) (i+1)≤9 := by\n    simpa only [hBack.1, Nat.mul_zero, Nat.zero_add] using hKBackUpper\n  have hJReflectedUpper : j i+backCarry j (N+1) (i+1)≤9 := by\n    simpa only [hBack.2, Nat.mul_zero, Nat.zero_add] using hJBackUpper\n  have hMG := growing_balance m N i hm hRoom.1 hRoom.2 hMGrow\n  rw [hMK, hPrevious, hLow.1, hBackPrevious] at hMG\n  have hMGEquation :\n      k i+10*carry m (i+1)=m i+10+backCarry m N i := by omega\n  have hKNineLower : 9≤k i :=\n    previous_nine_output_lower (m i) (carry m (i+1)) (backCarry m N i) (k i)\n      hMOrdinary hMGEquation\n  have hKNine : k i=9 := by omega\n  have hKOrdinary : 10*carry k (i+1)≤9 := by\n    simpa only [hLow.2, hKNine, Nat.add_zero] using hKLower\n  have hKReflected : 9+backCarry k (N+1) (i+1)≤9 := by\n    simpa only [hKNine] using hKReflectedUpper\n  have hKPorts : carry k (i+1)=0 ∧ backCarry k (N+1) (i+1)=0 :=\n    nine_zero_ports (carry k (i+1)) (backCarry k (N+1) (i+1))\n      hKOrdinary hKReflected\n  have hKG := nongrowing_balance k (N+1) i hk hWide hKNG\n  rw [hKJ, hLow.2, hBack.1, hKNine, hKPorts.1, hKPorts.2] at hKG\n  have hJEighteen : j i=18 := by omega\n  omega\n\nend P196.Direct196Nongrowth.GrowingPreviousNineMixedZeroBacks\n",
+  "audit": "import P196.Direct196Nongrowth.GrowingPreviousNineMixedZeroBacks\n\nset_option autoImplicit false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\nexample\n    (m k j : Nat → Nat) (N i : Nat)\n    (hm : Admissible N m) (hk : Admissible (N+1) k)\n    (hj : Admissible (N+1) j)\n    (hRoom : 0<i ∧ i<N)\n    (hMGrow : carry m N=1) (hKNG : carry k (N+1)=0)\n    (hMK : nextColumns m N i=k i)\n    (hKJ : nextColumns k (N+1) i=j i)\n    (hPrevious : m (i-1)=9)\n    (hLow : carry m i=1 ∧ carry k i=0)\n    (hBackPrevious : backCarry m N (i-1)=0)\n    (hBack : backCarry k (N+1) i=0 ∧ backCarry j (N+1) i=0) : False := by\n  exact P196.Direct196Nongrowth.GrowingPreviousNineMixedZeroBacks.growing_previous_nine_mixed_zero_backs_impossible\n    m k j N i hm hk hj hRoom hMGrow hKNG hMK hKJ hPrevious hLow hBackPrevious hBack\n\n#print axioms P196.Direct196Nongrowth.GrowingPreviousNineMixedZeroBacks.growing_previous_nine_mixed_zero_backs_impossible\n",
+  "metadata": {
+    "schema": "p196-growing-previous-nine-mixed-zero-source-v1",
+    "status": "SOURCE_ONLY_UNCOMPILED",
+    "module": "P196.Direct196Nongrowth.GrowingPreviousNineMixedZeroBacks",
+    "endpoint": "growing_previous_nine_mixed_zero_backs_impossible",
+    "arity": 17,
+    "source": {
+      "bytes": 4928,
+      "sha256": "2b4dc17a7272945b1e05ec9384ba779b05a8fd21308eb1f1466def595e4cbbad",
+      "git_blob": "851afd1f45eb83a3a334ac9a015816b4e78236cc"
+    },
+    "audit": {
+      "bytes": 962,
+      "sha256": "669b2e0c6632f7275bacb02f3929bd126a260aabba47b28a0d7a0e5fe4fff73e",
+      "git_blob": "07cd6adb2a5ab685869fa2793d8c59488cf74887"
+    },
+    "complete_type": "(m k j : Nat → Nat) (N i : Nat)\n    (hm : Admissible N m) (hk : Admissible (N+1) k)\n    (hj : Admissible (N+1) j)\n    (hRoom : 0<i ∧ i<N)\n    (hMGrow : carry m N=1) (hKNG : carry k (N+1)=0)\n    (hMK : nextColumns m N i=k i)\n    (hKJ : nextColumns k (N+1) i=j i)\n    (hPrevious : m (i-1)=9)\n    (hLow : carry m i=1 ∧ carry k i=0)\n    (hBackPrevious : backCarry m N (i-1)=0)\n    (hBack : backCarry k (N+1) i=0 ∧ backCarry j (N+1) i=0) : False",
+    "helpers": [
+      {
+        "name": "back_bit",
+        "literal_donor": {
+          "bytes": 6726,
+          "sha256": "11ff11a1906ecf9dceaef2c4a525d0ceaa93a0368f3dbb1a2a4766e04b9d930a",
+          "git_blob": "4d074a92bc0ef718e8a1d958c028fbea37d5e43c"
+        },
+        "computed_body": {
+          "bytes": 162,
+          "sha256": "2e0205134893b926a9cfb95160e0a1d357677e74d334d91cf1eabfdcefa2c36e",
+          "git_blob": "1241e2bdfd6d8e47d3fad93e36812dc5d11db93b"
+        }
+      },
+      {
+        "name": "column_constraints",
+        "literal_donor": {
+          "bytes": 6726,
+          "sha256": "11ff11a1906ecf9dceaef2c4a525d0ceaa93a0368f3dbb1a2a4766e04b9d930a",
+          "git_blob": "4d074a92bc0ef718e8a1d958c028fbea37d5e43c"
+        },
+        "computed_body": {
+          "bytes": 838,
+          "sha256": "0d5fe14cd21d853f832f1bf4f98f3ac364a846923170653fee96df6e2b620770",
+          "git_blob": "067bbaa001fc0b71f918bd9bcad6e832d2186db5"
+        }
+      },
+      {
+        "name": "growing_balance",
+        "literal_donor": {
+          "bytes": 6726,
+          "sha256": "11ff11a1906ecf9dceaef2c4a525d0ceaa93a0368f3dbb1a2a4766e04b9d930a",
+          "git_blob": "4d074a92bc0ef718e8a1d958c028fbea37d5e43c"
+        },
+        "computed_body": {
+          "bytes": 428,
+          "sha256": "579709b3f5370ae0296e25e66338c7bf2392f9b6a609cdac017dc21e1f840da9",
+          "git_blob": "8c3b1fdfcad625ea7621445496fb484748d33480"
+        }
+      },
+      {
+        "name": "nongrowing_balance",
+        "literal_donor": {
+          "bytes": 6726,
+          "sha256": "11ff11a1906ecf9dceaef2c4a525d0ceaa93a0368f3dbb1a2a4766e04b9d930a",
+          "git_blob": "4d074a92bc0ef718e8a1d958c028fbea37d5e43c"
+        },
+        "computed_body": {
+          "bytes": 395,
+          "sha256": "09f4068c5085aa0124b46cd98d1673194e6269a2e71fbb186060aaf36a2774e0",
+          "git_blob": "d00b50b49ff27360cb9d10db777bd6261dadba1c"
+        }
+      }
+    ],
+    "new_scalar_names": [
+      "previous_nine_output_lower",
+      "nine_zero_ports"
+    ],
+    "dependencies": {
+      "foundation": "Accepted exact source8a865, no Foundation replay.",
+      "helper_donor": {
+        "source": {
+          "bytes": 6726,
+          "sha256": "11ff11a1906ecf9dceaef2c4a525d0ceaa93a0368f3dbb1a2a4766e04b9d930a",
+          "git_blob": "4d074a92bc0ef718e8a1d958c028fbea37d5e43c"
+        },
+        "peer_checks": 549,
+        "peer_findings": 16,
+        "reproduction": "d5097344425e04576faac2e9e63b06b1bb572eda"
+      },
+      "earlier29": "NOT_USED_AUTHOR_PENDING"
+    },
+    "scope": {
+      "schema": "p196-growing-previous-nine-mixed-zero-scope-v1",
+      "owner": 388,
+      "parent": 370,
+      "assignment": "Current-column Foundation-only obstruction for M previous9, lowerM1/previousMback0, lowerK0 and current K/J reflected backs00, with SAME growing M→K and nongrowing K→J.",
+      "public_arity": 17,
+      "room": "0<i ∧ i<N",
+      "maps": "Current M→K and K→J only; no whole map or forward guard.",
+      "duplicate_check": {
+        "held_sources": [
+          {
+            "bytes": 6902,
+            "sha256": "941cf90a91692d4fc492ebd0ffbb735db3c4a0c9b864ca57daa4f6176fbb5f87",
+            "git_blob": "08606b22bcc6b8abf32630e6d72cfc4d5fbd8629"
+          },
+          {
+            "bytes": 5121,
+            "sha256": "a0f307faf1fc3919a4013098fc04a1e78db3bc1bff3c105d6ff8807b1c90233e",
+            "git_blob": "ad3d3555417ceeebee040853d685087109029643"
+          },
+          {
+            "bytes": 5642,
+            "sha256": "d045210e0eda73f95d59bc789898457cd7eb4d480b0c61045f3a2d5555a2d913",
+            "git_blob": "a75a1351381186626dc2e147648edfba9d6a1e42"
+          },
+          {
+            "bytes": 218799,
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+            "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+          }
+        ],
+        "finding": "Held mixed-five/six uses lowerM0 and previous/current M backs11, so it does not match. Held zero-ray needs current M/K=9 and a whole map, while stronger one-back has different incoming carries. No exact exported current-only M→K→J obstruction was identified in these held bodies; no global absence claim."
+      },
+      "division": {
+        "Root370": "Earlier29 source and original chain contraction.",
+        "Direct386": "All actual24 applications.",
+        "Support388": "Only the new current-column generic obstruction."
+      },
+      "history": {
+        "joined35": "Sealed 8105015d69f29c1b0cb87fabbe2e35eee7073bc3; unchanged.",
+        "following_S11": "Draft521a0a802ff7308735fa8b1be258832f5005cb77/audit1202e370d9148c47772e9c01297d4ee283b87636 is preserved with author comparison pending; not a dependency."
+      },
+      "no_new_lease": true,
+      "no_old_proof_or_native_replay": true
+    },
+    "source_corrections": 0,
+    "audit_corrections": 0,
+    "native": {
+      "execution": null,
+      "object": null,
+      "admission": null,
+      "activation": null
+    }
+  },
+  "ledger": {
+    "schema": "p196-growing-previous-nine-mixed-zero-caller-ledger-v1",
+    "endpoint": "growing_previous_nine_mixed_zero_backs_impossible",
+    "arguments": [
+      "m",
+      "k",
+      "j",
+      "N",
+      "i",
+      "hm",
+      "hk",
+      "hj",
+      "hRoom",
+      "hMGrow",
+      "hKNG",
+      "hMK",
+      "hKJ",
+      "hPrevious",
+      "hLow",
+      "hBackPrevious",
+      "hBack"
+    ],
+    "complete_type": "(m k j : Nat → Nat) (N i : Nat)\n    (hm : Admissible N m) (hk : Admissible (N+1) k)\n    (hj : Admissible (N+1) j)\n    (hRoom : 0<i ∧ i<N)\n    (hMGrow : carry m N=1) (hKNG : carry k (N+1)=0)\n    (hMK : nextColumns m N i=k i)\n    (hKJ : nextColumns k (N+1) i=j i)\n    (hPrevious : m (i-1)=9)\n    (hLow : carry m i=1 ∧ carry k i=0)\n    (hBackPrevious : backCarry m N (i-1)=0)\n    (hBack : backCarry k (N+1) i=0 ∧ backCarry j (N+1) i=0) : False",
+    "public_arguments": 17,
+    "audit_arguments": 17,
+    "new_public_proof_calls": [
+      {
+        "name": "column_constraints",
+        "arguments": 5,
+        "applications": 3
+      },
+      {
+        "name": "growing_balance",
+        "arguments": 7,
+        "applications": 1
+      },
+      {
+        "name": "nongrowing_balance",
+        "arguments": 6,
+        "applications": 1
+      },
+      {
+        "name": "previous_nine_output_lower",
+        "arguments": 6,
+        "applications": 1
+      },
+      {
+        "name": "nine_zero_ports",
+        "arguments": 4,
+        "applications": 1
+      }
+    ],
+    "supplier_arguments": 38,
+    "chain": [
+      "Growing M balance and the current ordinary M lower inequality force K≥9.",
+      "Current reflected K zero gives K≤9, hence K9.",
+      "LowerK0/reflectedK0 and K9 force both following K carries zero.",
+      "Nongrowing K→J forces J18, contradicting reflectedJ0 and its reflected upper bound."
+    ],
+    "free_ports": "No value of M_i or current M reflected carry, or of following J carries, is added as a premise."
+  }
+}
