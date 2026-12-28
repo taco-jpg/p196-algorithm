@@ -1,7 +1,9 @@
-# Focused three-source carry-split native retry
+# Task42-only native preparation
 
-The current immutable source core is identity-pending until its documentary binding successor. This checkpoint replaces only the three measured private-proof source origins, their current per-module genuine reports, six ordinary cache addresses, and dependent metadata/constants. Root owns current controls, activation and every original intake.
+This source selects one unaccepted module, OneFiveThirteenNineReturnFrontier, with eight full endpoints and three strict native stages. It reuses the literal124-provider subset and appends only the received, previously accepted Task19 and Task26 source/object pairs. Task33 remains outside this selected126-provider subset.
 
-The scope remains Task19 -> Task26 -> Task42: 3 modules,14 endpoints,9 new native stages over the exact124 retained dependency subset, selected prospective127. Task33 remains outside the subset. All28 controller callable bodies,7 native methods,strict5290-byte stage,restorers,workflow,all14 type maps and original audit bodies are literal.
+Actual DATA snapshot: ec76d08c5be8aea26829ab35ebed93af820f23b7. Root admitted the receiving descriptor with61 checks and no failures, preserved at153b859f73b9e5ea0ff1a51ca7f9925e246222f3. The new installer reads only already published immutable Git members. Earlier transport is explicitly prior archive-tool1 plus receiver1, combined2. This preparation and subsequent restoration do not acquire the archive or execute accepted proofs.
 
-The prior run52279933600 accepted0; its original/parser are permanently CLOSED. This preparation reads no original, artifact or opaque body and executes no proof/native process. Earlier source/control/author files listed in carry-split-retry/INHERITED_HISTORY.json remain historical evidence. Only the current actual-core binding and future distinct controls can authorize the retry.
+PROGRAM_DELTA.json records the bounded controller, reader, source-contract and workflow-candidate changes. RESTORATION_DELTA.json records the separately added installer. FUNCTION_BINDINGS.json accounts for all28 top-level blocks and seven native methods; the strict5290-byte stage is literal. Every earlier restore helper file is unchanged. Intermediate123/246 and124/248 boundaries remain before the final126/252 context.
+
+The checkpoint is unarmed. Root alone may integrate, freeze the five activation fields, activate, and acquire a future original. Current identity binding, author seal and two distinct current controls are required. No original transcript/parser, archive, opaque object body or native process was accessed by this preparation.
