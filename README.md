@@ -10,7 +10,7 @@ Canonical Lean and registry packages follow Foundations, Dynamics, DigitCarry, O
 
 ## Exact recovery preservation
 
-All 3,491 artifact paths from accepted recovery `b31312f73386dfd63609bf2cb026884c26074e30` remain byte-exact. This successor adds 425 artifact paths. Its complete artifact index has 3916 entries, plus CHECKPOINT.json and this README. Both preceding metadata bodies are retained under `history/recovery-b31312/`.
+All 3,491 artifact paths from accepted recovery `b31312f73386dfd63609bf2cb026884c26074e30` remain byte-exact. This successor adds 456 artifact paths. Its complete artifact index has 3947 entries, plus CHECKPOINT.json and this README. Both preceding metadata bodies are retained under `history/recovery-b31312/`.
 
 The exact 577,089-byte relaxed prefix-witness source input remains at `research-intake/orbit196/original-inputs/relaxed-prefix-witness.json`, blob `4c8e505323b7ebcd21ea3a9ef329d6d30e558570`. Its original commit `d20022085605a9ebaac14978448c519bcce442f1` and the complete named body remain part of the final preservation and ancestry obligations.
 
@@ -30,11 +30,13 @@ The census contains 49,225 files, 1,722 directories and 8,223,159,492 file bytes
 
 ## First failed-target diagnostic
 
-Current status: **ACTIVE_ONE_AUTHORIZED_DIAGNOSTIC**.
+Current status: **FAILED_GIT_SOURCE_ADMISSION_BEFORE_CACHE_CENSUS_OR_LEAN**.
 
 The selected command is `lake build +P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary`, against exact candidate `b1e3256cd05f573762fefa5334cecea0c20a0251` and tree `b1699d43d2900b2fa13f8a2cc5aea71da4fae7a6`. The fixed source is blob `8cc72f66499153df268e4b554feea2a1ad992ffc`. The separate diagnostic uses the accepted exact cache and unchanged pinned j1 compiler wrapper, with a 1,230-second phase budget and complete combined compiler output. A diagnostic result supplies no official replay or full-native acceptance.
 
 The actual diagnostic run is `52195712756`; its exact controls, controller, activation and available outcomes are recorded in CHECKPOINT.json and the first-target-diagnostic directory.
+
+This attempt failed during Git source admission after 0.246292 seconds, before cache census, compiler installation or Lean. All twelve synthetic tests passed. The helper did not retain the underlying Git command error, so its exact cause is unknown. The complete available failure-prefix records, two-file Git DATA archive and three terminal frames are preserved. Diagnostic original acquisition is closed at LOG 1 / ZIP 0; the uploaded artifact is unrequested. A separately scoped source correction is being prepared with complete Git stream capture and unchanged verification limits.
 
 ## Remaining verification and publication
 
