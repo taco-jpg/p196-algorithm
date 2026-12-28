@@ -1,0 +1,241 @@
+def FutureEntry (q : Nat → Nat) (L i : Nat) : Prop :=
+  carry q i = 0 ∧ carry q (L - i) = 1 ∧
+  nextColumns q L i = q i % 10 ∧ carry (nextColumns q L) i = 1 ∧
+  carry (nextColumns (nextColumns q L) (L + 1)) i = 1 ∧
+  carry (nextColumns q L) ((L + 1) - i) = 0 ∧
+  (q i = 9 ∨ q i = 10 ∨ q i = 11 ∨ q i = 14 ∨ q i = 15 ∨ q i = 16)
+
+def UpperNineState (A P U : Nat → Nat) (V W L i : Nat) : Prop :=
+  UpperMismatch A V i ∧ P i = 9 ∧ carry P (i + 1) = 1 ∧
+  carry P (W - (i + 1)) = 0 ∧
+  U i = 9 ∧ T U L i = 9 ∧ R U L i = 9 ∧ Q U L i = 9 ∧
+  carry U i = 0 ∧ carry (T U L) i = 1 ∧ carry (R U L) i = 1 ∧
+  carry U (L - (i + 1)) = 1 ∧
+  carry (T U L) (L - (i + 1)) = 0 ∧
+  carry (R U L) (L - (i + 1)) = 0 ∧
+  P196.Research.NormalSixteenSixRowsFutureCut.Frame (Q U L) L i ∧
+  carry (nextColumns (nextColumns (Q U L) L) (L + 1)) i = 1
+
+private theorem nine_digit_carry (b : Nat) (hb : b ≤ 1) :
+    (9 + b) / 10 = b := by
+  rcases bit_cases b hb with h | h <;> subst b <;> decide
+
+private theorem upper_phase_room
+    (A : Nat → Nat) (V i : Nat) (hi : i < V)
+    (hGrow : carry A V = 1) (upper : UpperMismatch A V i) :
+    i + 1 < V := by
+  by_cases room : i + 1 < V
+  · exact room
+  · have last : i + 1 = V := by omega
+    have low := upper.2.1
+    rw [last, hGrow] at low
+    exact False.elim ((by decide : (1 : Nat) ≠ 0) low)
+
+private theorem six_rows_at_nine (u t r q a b c : Nat)
+    (rows : UpperFourSixRows u t r q a b c) (u9 : u = 9) :
+    t = 9 ∧ r = 9 ∧ q = 9 ∧ a = 1 ∧ b = 0 ∧ c = 0 := by
+  rcases rows with h | h | h | h | h | h
+  all_goals obtain ⟨hu,ht,hr,hq,ha,hb,hc⟩ := h
+  · exact ⟨ht,hr,hq,ha,hb,hc⟩
+  all_goals omega
+
+theorem same_upper_nine_successor
+    (A P U : Nat → Nat) (V W L i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hU : Admissible L U) (hT : Admissible L (T U L))
+    (hR : Admissible L (R U L))
+    (hQ : Admissible L (Q U L))
+    (hB : Admissible (L + 1) (nextColumns (Q U L) L))
+    (hWV : W = V + 1) (hLW : L = W + 1)
+    (hi : i + 1 < V) (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hcR : carry (R U L) L = 0)
+    (hcQ : carry (Q U L) L = 1)
+    (hcB : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (hcC : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) j ≤ 9)
+    (state : UpperNineState A P U V W L i) :
+    (∃ base, 1 ≤ base ∧ base ≤ 9 ∧ Matched A V (i + 1) base ∧
+      P (i + 1) + 1 = base ∧ U (i + 1) = base + 9 ∧ carry P (i + 2) = 0 ∧
+      FutureEntry (Q U L) L (i + 1)) ∨
+    UpperNineState A P U V W L (i + 1) := by
+  obtain ⟨upper,pi,pl,ph,ui,ti,ri,_qi,ul,tl,rl,uh,th,rh,frame,cl⟩ := state
+  have roomP : i + 1 < W := by omega
+  have roomU : i + 1 < L := by omega
+  have qi := frame.1
+  have ql := frame.2.1
+  have qh := frame.2.2.1
+  have bi := frame.2.2.2.1
+  have bl := frame.2.2.2.2
+  have cuts := P196.Research.NormalSixteenSixRowsFutureCut.frame_future_cuts
+    (Q U L) L i hQ hB (by omega) hcQ hcB hcC hsmall frame
+  have support := P196.Research.NormalSixteenFiveUpperFour.nine_with_next_carry_one_support
+    (Q U L) L i hQ hB roomU hcQ hcB hcC hsmall qi ql qh bi bl cl
+  have qlNext : carry (Q U L) (i + 1) = 0 := by
+    simpa only [qi,ql,Nat.reduceAdd,Nat.reduceDiv] using row_low (Q U L) i
+  have qhNext : carry (Q U L) (L - (i + 1)) = 1 := by
+    have he := row_high (Q U L) L i hQ (by omega)
+    rw [qh,qi,nine_digit_carry _ (row_bit (Q U L) L (L - (i + 1)) hQ (Nat.sub_le _ _))] at he
+    exact he.symm
+  have bNext : nextColumns (Q U L) L (i + 1) = Q U L (i + 1) % 10 := by
+    have he := row_grow (Q U L) L i hQ roomU hcQ
+    simpa only [qi,qlNext,qhNext,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] using he
+  have blNext : carry (nextColumns (Q U L) L) (i + 1) = 1 := cuts.2.2.1
+  have clNext : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (i + 1) = 1 :=
+    cuts.2.2.2.1.trans cl
+  have futureNext : FutureEntry (Q U L) L (i + 1) :=
+    ⟨qlNext,qhNext,bNext,blNext,clNext,cuts.1,support.1⟩
+  have emit : U (i + 1) = (P (i + 1) + 1) % 10 + 9 := by
+    have he := row_grow P W i hP roomP hGrowP
+    rw [hPU (i + 1) (by omega), pl, pi, ph] at he
+    simpa only [Nat.add_zero, Nat.reduceMod] using he
+  have step := same_upper_ancestor_phase_step A P V i hA hi hGrowA hAP upper
+  rcases step.2 with ⟨base,positive,bounded,matched,pbase⟩ | ⟨upperNext,p9,_aBack⟩
+  · have baseSmall : base < 10 := Nat.lt_of_le_of_lt bounded (by decide)
+    have uNext : U (i + 1) = base + 9 := by
+      rw [pbase, Nat.mod_eq_of_lt baseSmall] at emit
+      exact emit
+    have plNext : carry P (i + 2) = 0 := by
+      have he : carry P (i + 2) =
+          (P (i + 1) + carry P (i + 1)) / 10 := by
+        simpa only [Nat.add_assoc, Nat.reduceAdd] using row_low P (i + 1)
+      rw [pl, pbase, Nat.div_eq_of_lt baseSmall] at he
+      exact he
+    exact Or.inl ⟨base,positive,bounded,matched,pbase,uNext,plNext,futureNext⟩
+  · have plNext : carry P (i + 2) = 1 := by
+      have he := row_low P (i + 1)
+      simpa only [Nat.add_assoc, Nat.reduceAdd, p9, pl, Nat.reduceDiv] using he
+    have phNext : carry P (W - (i + 2)) = 0 := by
+      have he : carry P (W - (i + 1)) =
+          (P (i + 1) + carry P (W - (i + 2))) / 10 := by
+        simpa only [Nat.add_assoc, Nat.reduceAdd] using row_high P W (i + 1) hP roomP
+      rw [ph, p9, nine_digit_carry _ (row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _))] at he
+      exact he.symm
+    have uNext : U (i + 1) = 9 := by
+      rw [p9] at emit
+      exact emit
+    have ulNext : carry U (i + 1) = 0 := by
+      simpa only [ui, ul, Nat.reduceAdd, Nat.reduceDiv] using row_low U i
+    have tlNext : carry (T U L) (i + 1) = 1 := by
+      simpa only [ti, tl, Nat.reduceAdd, Nat.reduceDiv] using row_low (T U L) i
+    have rlNext : carry (R U L) (i + 1) = 1 := by
+      simpa only [ri, rl, Nat.reduceAdd, Nat.reduceDiv] using row_low (R U L) i
+    have uhNext : carry U (L - (i + 2)) = 1 := by
+      have he : carry U (L - (i + 1)) =
+          (U (i + 1) + carry U (L - (i + 2))) / 10 := by
+        simpa only [Nat.add_assoc, Nat.reduceAdd] using row_high U L (i + 1) hU roomU
+      rw [uh, uNext, nine_digit_carry _ (row_bit U L (L - (i + 2)) hU (Nat.sub_le _ _))] at he
+      exact he.symm
+    have tNext : T U L (i + 1) = 9 := by
+      change nextColumns U L (i + 1) = 9
+      have he := row_ng U L (i + 1) hU roomU hcU
+      simpa only [Nat.add_assoc, Nat.reduceAdd, uNext, ulNext, uhNext, Nat.reduceMod] using he
+    have thNext : carry (T U L) (L - (i + 2)) = 0 := by
+      have he : carry (T U L) (L - (i + 1)) =
+          (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 := by
+        simpa only [Nat.add_assoc, Nat.reduceAdd] using row_high (T U L) L (i + 1) hT roomU
+      rw [th, tNext, nine_digit_carry _ (row_bit (T U L) L (L - (i + 2)) hT (Nat.sub_le _ _))] at he
+      exact he.symm
+    have rNext : R U L (i + 1) = 9 := by
+      change nextColumns (T U L) L (i + 1) = 9
+      have he := row_ng (T U L) L (i + 1) hT roomU hcT
+      simpa only [Nat.add_assoc, Nat.reduceAdd, tNext, tlNext, thNext, Nat.reduceMod] using he
+    have rhNext : carry (R U L) (L - (i + 2)) = 0 := by
+      have he : carry (R U L) (L - (i + 1)) =
+          (R U L (i + 1) + carry (R U L) (L - (i + 2))) / 10 := by
+        simpa only [Nat.add_assoc, Nat.reduceAdd] using row_high (R U L) L (i + 1) hR roomU
+      rw [rh, rNext, nine_digit_carry _ (row_bit (R U L) L (L - (i + 2)) hR (Nat.sub_le _ _))] at he
+      exact he.symm
+    have qNext : Q U L (i + 1) = 9 := by
+      change nextColumns (R U L) L (i + 1) = 9
+      have he := row_ng (R U L) L (i + 1) hR roomU hcR
+      simpa only [Nat.add_assoc, Nat.reduceAdd, rNext, rlNext, rhNext, Nat.reduceMod] using he
+    have nextFrame : P196.Research.NormalSixteenSixRowsFutureCut.Frame (Q U L) L (i + 1) :=
+      ⟨qNext,qlNext,qhNext,(support.2.2 qNext).2.1,blNext⟩
+    exact Or.inr ⟨upperNext,p9,plNext,phNext,uNext,tNext,rNext,qNext,
+      ulNext,tlNext,rlNext,uhNext,thNext,rhNext,nextFrame,clNext⟩
+
+theorem same_upper_nine_preserves_on_upper
+    (A P U : Nat → Nat) (V W L i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hU : Admissible L U) (hT : Admissible L (T U L))
+    (hR : Admissible L (R U L))
+    (hQ : Admissible L (Q U L))
+    (hB : Admissible (L + 1) (nextColumns (Q U L) L))
+    (hWV : W = V + 1) (hLW : L = W + 1)
+    (hi : i + 1 < V) (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hcR : carry (R U L) L = 0)
+    (hcQ : carry (Q U L) L = 1)
+    (hcB : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (hcC : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) j ≤ 9)
+    (state : UpperNineState A P U V W L i)
+    (upperNext : UpperMismatch A V (i + 1)) :
+    UpperNineState A P U V W L (i + 1) := by
+  have next := same_upper_nine_successor A P U V W L i
+    hA hP hU hT hR hQ hB hWV hLW hi hGrowA hGrowP hAP hPU hcU hcT hcR hcQ hcB hcC hsmall state
+  rcases next with ⟨_base,_positive,_bounded,matched,_p,_u,_pl,_ports⟩ | nextState
+  · have bad : (0 : Nat) = 1 :=
+      upperNext.2.1.symm.trans (matched.2.trans upperNext.2.2)
+    exact False.elim ((by decide : (0 : Nat) ≠ 1) bad)
+  · exact nextState
+
+theorem same_upper_nine_has_finite_matched_exit
+    (A P U : Nat → Nat) (V W L i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hU : Admissible L U) (hT : Admissible L (T U L))
+    (hR : Admissible L (R U L))
+    (hQ : Admissible L (Q U L))
+    (hB : Admissible (L + 1) (nextColumns (Q U L) L))
+    (hWV : W = V + 1) (hLW : L = W + 1)
+    (hi : i < V) (hHead : A 0 ≤ 9)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hcR : carry (R U L) L = 0)
+    (hcQ : carry (Q U L) L = 1)
+    (hcB : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (hcC : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) j ≤ 9)
+    (state : UpperNineState A P U V W L i) :
+    ∃ j base, i < j ∧ j + 1 < V ∧ 1 ≤ base ∧ base ≤ 9 ∧
+      Matched A V j base ∧ P j + 1 = base ∧ U j = base + 9 ∧
+      carry P (j + 1) = 0 ∧ FutureEntry (Q U L) L j ∧
+      (∀ k, i ≤ k → k < j → UpperNineState A P U V W L k) := by
+  have loop : ∀ n, ∀ k, V - k = n → k < V → UpperNineState A P U V W L k →
+      ∃ j base, k < j ∧ j + 1 < V ∧ 1 ≤ base ∧ base ≤ 9 ∧
+        Matched A V j base ∧ P j + 1 = base ∧ U j = base + 9 ∧
+        carry P (j + 1) = 0 ∧ FutureEntry (Q U L) L j ∧
+        (∀ r, k ≤ r → r < j → UpperNineState A P U V W L r) := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro k distance hk current
+      have room := upper_phase_room A V k hk hGrowA current.1
+      have next := same_upper_nine_successor A P U V W L k
+        hA hP hU hT hR hQ hB hWV hLW room hGrowA hGrowP hAP hPU hcU hcT hcR hcQ hcB hcC hsmall current
+      rcases next with ⟨base,positive,bounded,matched,pbase,uNext,plNext,ports⟩ | nextState
+      · have exitRoom := matched_terminal_room A V (k + 1) base room hHead hGrowA matched
+        refine ⟨k + 1,base,by omega,exitRoom,positive,bounded,matched,pbase,uNext,plNext,ports,?_⟩
+        intro r hkr hrNext
+        have eq : r = k := by omega
+        simpa only [eq] using current
+      · have smaller : V - (k + 1) < n := by omega
+        obtain ⟨j,base,after,exitRoom,positive,bounded,matched,pbase,uExit,plExit,ports,run⟩ :=
+          ih (V - (k + 1)) smaller (k + 1) rfl room nextState
+        refine ⟨j,base,by omega,exitRoom,positive,bounded,matched,pbase,uExit,plExit,ports,?_⟩
+        intro r hkr hrj
+        by_cases first : r = k
+        · simpa only [first] using current
+        · exact run r (by omega) hrj
+  exact loop (V - i) i rfl hi state
+
