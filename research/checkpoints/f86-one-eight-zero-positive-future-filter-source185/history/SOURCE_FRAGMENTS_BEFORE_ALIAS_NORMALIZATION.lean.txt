@@ -1,0 +1,176 @@
+private theorem ten_add_mod (x : Nat) : (10+x)%10=x%10 := by
+  simp only [Nat.add_mod,Nat.reduceMod,Nat.zero_add,Nat.mod_mod]
+
+private theorem bad_residue_no_small (y z b low high : Nat)
+    (hb : b≤1) (hl : low≤1) (hh : high≤1)
+    (values : y=3 ∨ y=8 ∨ y=13 ∨ y=18)
+    (emit : z=y%10+(y+b)%10)
+    (small : (z+low)%10+(z+high)%10≤9) : False := by
+  have three : 3+b<10 := by omega
+  have eight : 8+b<10 := by omega
+  have residue : z=6+b ∨ z=16+b := by
+    rcases values with rfl | rfl | rfl | rfl
+    · have reduced : (3+b)%10=3+b := Nat.mod_eq_of_lt three
+      simp only [Nat.reduceMod,reduced] at emit
+      left
+      omega
+    · have reduced : (8+b)%10=8+b := Nat.mod_eq_of_lt eight
+      simp only [Nat.reduceMod,reduced] at emit
+      right
+      omega
+    · have reduced : (13+b)%10=3+b := by
+        calc
+          (13+b)%10=(10+(3+b))%10 := by congr 1 <;> omega
+          _=(3+b)%10 := ten_add_mod (3+b)
+          _=3+b := Nat.mod_eq_of_lt three
+      simp only [Nat.reduceMod,reduced] at emit
+      left
+      omega
+    · have reduced : (18+b)%10=8+b := by
+        calc
+          (18+b)%10=(10+(8+b))%10 := by congr 1 <;> omega
+          _=(8+b)%10 := ten_add_mod (8+b)
+          _=8+b := Nat.mod_eq_of_lt eight
+      simp only [Nat.reduceMod,reduced] at emit
+      right
+      omega
+  rcases residue with six | sixteen
+  · have first : z+low<10 := by omega
+    have second : z+high<10 := by omega
+    rw [Nat.mod_eq_of_lt first,Nat.mod_eq_of_lt second] at small
+    omega
+  · have reduced : ∀ x, x≤1 → (z+x)%10=6+b+x := by
+      intro x hx
+      calc
+        (z+x)%10=(10+(6+b+x))%10 := by congr 1 <;> omega
+        _=(6+b+x)%10 := ten_add_mod (6+b+x)
+        _=6+b+x := Nat.mod_eq_of_lt (by omega)
+    rw [reduced low hl,reduced high hh] at small
+    omega
+
+theorem same_canonical_current_future_exclusions (q : Nat → Nat) (L k b : Nat)
+    (hq : Admissible L q)
+    (hB : Admissible (L+1) (nextColumns q L))
+    (hi : k<L)
+    (hB0 : carry (nextColumns q L) (L+1)=0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L+1)) (L+1)=0)
+    (hsmall : ∀ s, s<L+1 →
+      nextColumns (nextColumns (nextColumns q L) (L+1)) (L+1) s≤9)
+    (hqh : carry q (L-k)=b)
+    (hBi : nextColumns q L k=(q k+1)%10+(9+b)%10)
+    (hBl : carry (nextColumns q L) k=0) :
+    q k≠3 ∧ q k≠8 ∧ q k≠12 ∧ q k≠17 := by
+  let B := nextColumns q L
+  let C := nextColumns B (L+1)
+  change Admissible (L+1) B at hB
+  change carry B (L+1)=0 at hB0
+  change carry C (L+1)=0 at hC0
+  change ∀ s, s<L+1 → nextColumns C (L+1) s≤9 at hsmall
+  change B k=(q k+1)%10+(9+b)%10 at hBi
+  change carry B k=0 at hBl
+  have hC : Admissible (L+1) C := by
+    simpa only [C,nextWidth,hB0,if_true] using
+      NormalizationBridge.admissible_next B (L+1) hB
+  have hiC : k<L+1 := Nat.lt.step hi
+  have bb := row_bit B (L+1) ((L+1)-(k+1)) hB (Nat.sub_le _ _)
+  have cb := row_bit C (L+1) ((L+1)-(k+1)) hC (Nat.sub_le _ _)
+  have cl := row_bit C (L+1) k hC (Nat.le_of_lt hiC)
+  have emit : C k=B k%10+(B k+carry B ((L+1)-(k+1)))%10 := by
+    simpa only [hBl,Nat.add_zero] using row_ng B (L+1) k hB hiC hB0
+  have small : (C k+carry C k)%10+(C k+carry C ((L+1)-(k+1)))%10≤9 := by
+    rw [← row_ng C (L+1) k hC hiC hC0]
+    exact hsmall k hiC
+  have impossible : (B k=3 ∨ B k=8 ∨ B k=13 ∨ B k=18) → False := by
+    intro value
+    exact bad_residue_no_small (B k) (C k)
+      (carry B ((L+1)-(k+1))) (carry C k) (carry C ((L+1)-(k+1)))
+      bb cl cb value emit small
+  have bound : b≤1 := by
+    rw [← hqh]
+    exact row_bit q L (L-k) hq (Nat.sub_le _ _)
+  have qbit := row_bit q L (L-(k+1)) hq (Nat.sub_le _ _)
+  have high : b=(q k+carry q (L-(k+1)))/10 := by
+    simpa only [hqh] using row_high q L k hq hi
+  rcases bit_cases b bound with rfl | rfl
+  · have upper : q k≤9 := by omega
+    refine ⟨?_,?_,by omega,by omega⟩
+    · intro three
+      have value : B k=13 := by
+        simpa only [three,Nat.reduceAdd,Nat.reduceMod] using hBi
+      exact impossible (Or.inr (Or.inr (Or.inl value)))
+    · intro eight
+      have value : B k=18 := by
+        simpa only [eight,Nat.reduceAdd,Nat.reduceMod] using hBi
+      exact impossible (Or.inr (Or.inr (Or.inr value)))
+  · have lower : 9≤q k := by omega
+    refine ⟨by omega,by omega,?_,?_⟩
+    · intro twelve
+      have value : B k=3 := by
+        simpa only [twelve,Nat.reduceAdd,Nat.reduceMod] using hBi
+      exact impossible (Or.inl value)
+    · intro seventeen
+      have value : B k=8 := by
+        simpa only [seventeen,Nat.reduceAdd,Nat.reduceMod] using hBi
+      exact impossible (Or.inr (Or.inl value))
+
+def PositiveReturnReflectedFilter (U : Nat → Nat) (L k : Nat) : Prop :=
+  (U k=17 →
+    ¬(carry U (L-(k+1))=0 ∧ carry (nextColumns U L) (L-(k+1))=0 ∧
+      carry (nextColumns (nextColumns U L) L) (L-(k+1))=1) ∧
+    ¬(carry U (L-(k+1))=1 ∧ carry (nextColumns U L) (L-(k+1))=1 ∧
+      carry (nextColumns (nextColumns U L) L) (L-(k+1))=1)) ∧
+  (U k=18 →
+    ¬(carry U (L-(k+1))=1 ∧ carry (nextColumns U L) (L-(k+1))=0 ∧
+      carry (nextColumns (nextColumns U L) L) (L-(k+1))=0))
+
+def PositiveMatchedFutureFilter (U : Nat → Nat) (L k : Nat) : Prop :=
+  (nextColumns (nextColumns (nextColumns U L) L) L k≠3 ∧
+    nextColumns (nextColumns (nextColumns U L) L) L k≠8 ∧
+    nextColumns (nextColumns (nextColumns U L) L) L k≠12 ∧
+    nextColumns (nextColumns (nextColumns U L) L) L k≠17) ∧
+  PositiveReturnReflectedFilter U L k
+
+theorem same_zero_rows_reflected_filter (U : Nat → Nat) (L k : Nat)
+    (rows : ZeroNineNextRows U L k)
+    (notThree : nextColumns (nextColumns (nextColumns U L) L) L k≠3)
+    (notEight : nextColumns (nextColumns (nextColumns U L) L) L k≠8)
+    (notSeventeen : nextColumns (nextColumns (nextColumns U L) L) L k≠17) :
+    PositiveReturnReflectedFilter U L k := by
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  obtain ⟨_values,_ul,_tl,_rl,_uh,_th,_rh,emitT,emitR,emitQ,_profiles⟩ := rows
+  change T k=U k%10+(U k+carry U (L-(k+1)))%10 at emitT
+  change R k=T k%10+(T k+carry T (L-(k+1)))%10 at emitR
+  change Q k=R k%10+(R k+carry R (L-(k+1)))%10 at emitQ
+  change Q k≠3 at notThree
+  change Q k≠8 at notEight
+  change Q k≠17 at notSeventeen
+  constructor
+  · intro seventeen
+    constructor
+    · rintro ⟨a,b,c⟩
+      have t : T k=14 := by
+        simpa only [seventeen,a,Nat.reduceAdd,Nat.reduceMod] using emitT
+      have r : R k=8 := by
+        simpa only [t,b,Nat.reduceAdd,Nat.reduceMod] using emitR
+      have q : Q k=17 := by
+        simpa only [r,c,Nat.reduceAdd,Nat.reduceMod] using emitQ
+      exact notSeventeen q
+    · rintro ⟨a,b,c⟩
+      have t : T k=15 := by
+        simpa only [seventeen,a,Nat.reduceAdd,Nat.reduceMod] using emitT
+      have r : R k=11 := by
+        simpa only [t,b,Nat.reduceAdd,Nat.reduceMod] using emitR
+      have q : Q k=3 := by
+        simpa only [r,c,Nat.reduceAdd,Nat.reduceMod] using emitQ
+      exact notThree q
+  · intro eighteen
+    rintro ⟨a,b,c⟩
+    have t : T k=17 := by
+      simpa only [eighteen,a,Nat.reduceAdd,Nat.reduceMod] using emitT
+    have r : R k=14 := by
+      simpa only [t,b,Nat.reduceAdd,Nat.reduceMod] using emitR
+    have q : Q k=8 := by
+      simpa only [r,c,Nat.reduceAdd,Nat.reduceMod] using emitQ
+    exact notEight q
