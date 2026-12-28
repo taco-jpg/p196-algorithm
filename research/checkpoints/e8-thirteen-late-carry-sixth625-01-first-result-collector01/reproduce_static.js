@@ -1,0 +1,1 @@
+(function(fetchText,inventory,verify,parse,derive,G){return Promise.all(Object.entries(inventory.inputs).map(async([role,pin])=>{const text=await fetchText(pin);const actual=G.textPin(text);for(const k of ["git_blob","sha256","bytes"])if(actual[k]!==pin[k])throw Error(role+" "+k);return[role,text];})).then(rows=>verify(Object.fromEntries(rows),inventory,G,parse,derive));})
