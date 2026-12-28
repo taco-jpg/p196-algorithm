@@ -1,0 +1,91 @@
+ initial_le_widthBound (L B : Nat) : L ≤ widthBound L B := by\n  have hgap : L ≤ gapBound L B := Nat.le_max_left _ _\n  have hm := Nat.mul_le_mul_right (gapBound L B + 1)\n    (show 1 ≤ 2 * B + 1 by omega)\n  simp only [Nat.one_mul] at hm\n  unfold widthBound\n  omega\n\n/-- A digit-sum bound through a finite horizon gives the same uniform\nwidth bound at every time up to that horizon. -/\ntheorem bounded_prefix_width (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    ∀ t, t ≤ N → (iterPairs (columnSum d L) L t).1 ≤ widthBound L B := by\n  let q := columnSum d L\n  let K := gapBound L B\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n d L hc\n  have hK : 2 * B + 2 ≤ K := Nat.le_max_right _ _\n  have hLK : L ≤ K := Nat.le_max_left _ _\n  have hm : ∀ t, t ≤ N →\n      wordSum (iterPairs q L t).2 (iterPairs q L t).1 ≤ 2 * B := by\n    intro t ht\n    rw [iterPairs_wordSum n d q L t hc (fun _ _ => rfl)]\n    exact Nat.mul_le_mul_left 2 (hs t ht)\n  have hz : ∀ t, t ≤ N → ZeroBound (iterPairs q L t).2 (iterPairs q L t).1 K := by\n    intro t\n    induction t with\n    | zero =>\n      intro _ a k _ hlen _\n      change a + k ≤ L at hlen\n      omega\n    | succ t ih =>\n      intro ht\n      exact zeroBound_next (iterPairs q L t).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t (by omega)) (ih (by omega)) hK\n  intro t ht\n  exact length_le_of_mass_zero_runs (iterPairs q L t).2\n    (iterPairs q L t).1 (2 * B) K (hm t ht) (hz t ht)\n\n/-- A finite digit-sum ceiling constrains the elapsed time. -/\ntheorem bounded_prefix_time (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    N + 4 * L ≤ 4 * widthBound L B + 4 := by\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  have hg := DecimalWidthGrowth.width_lower_bound (columnSum d L) L N ha\n  have hw := bounded_prefix_width n d L B N hc hs N (Nat.le_refl N)\n  omega\n\n/-- Explicit escape for every canonical positive input. No initial\ndigit-sum bound is needed: if it already exceeds `B`, time zero works. -/\ntheorem digitSum_escape_of_canonical (n : Nat) (d : Nat → Nat) (L B : Nat)\n    (hc : Canonical n d L) :\n    ∃ t, t ≤ escapeBound L B ∧ B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, t ≤ escapeBound L B → digitSum (orbit n t) ≤ B := by\n    intro t ht\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, ht, hgt⟩\n    omega\n  have hh := bounded_prefix_time n d L B (escapeBound L B) hc hs\n  have hinit := initial_le_widthBound L B\n  unfold escapeBound at hh\n  omega\n\n/-- Fully numeric finite-time escape: a positive ordinary integer orbit\nexceeds every digit-sum ceiling by an explicit computable horizon. -/\ntheorem digitSum_escape (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ escapeBound (decimalLength n) B ∧ B < digitSum (orbit n t) := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact digitSum_escape_of_canonical n d L B hc\n\n/-- The slightly simpler coarse horizon requested without a subtraction. -/\ntheorem digitSum_escape_coarse (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ 4 * widthBound (decimalLength n) B + 5 ∧\n      B < digitSum (orbit n t) := by\n  obtain ⟨t, ht, hgt⟩ := digitSum_escape n hn B\n  refine ⟨t, ?_, hgt⟩\n  unfold escapeBound at ht\n  omega\n\n/-- The maximum ordinary digit sum among the first `N + 1` orbit states. -/\ndef runningMax (n : Nat) : Nat → Nat\n  | 0 => digitSum n\n  | N + 1 => max (runningMax n N) (digitSum (orbit n (N + 1)))\n\ntheorem digitSum_le_runningMax (n N t : Nat) (ht : t ≤ N) :\n    digitSum (orbit n t) ≤ runningMax n N := by\n  induction N with\n  | zero =>\n    have heq : t = 0 := by omega\n    subst t\n    exact Nat.le_refl _\n  | succ N ih =>\n    by_cases htN : t ≤ N\n    · exact Nat.le_trans (ih htN) (Nat.le_max_left _ _)\n    · have heq : t = N + 1 := by omega\n      subst t\n      exact Nat.le_max_right _ _\n\n/-- The recursively computed running maximum is attained by an actual\nstate within the claimed finite horizon. -/\ntheorem runningMax_attained (n N : Nat) :\n    ∃ t, t ≤ N ∧ digitSum (orbit n t) = runningMax n N := by\n  induction N with\n  | zero => exact ⟨0, Nat.le_refl _, rfl⟩\n  | succ N ih =>\n    by_cases hnew : runningMax n N ≤ digitSum (orbit n (N + 1))\n    · refine ⟨N + 1, Nat.le_refl _, ?_⟩\n      simp only [runningMax, Nat.max_eq_right hnew]\n    · obtain ⟨t, ht, heq⟩ := ih\n      refine ⟨t, by omega, ?_⟩\n      have hold : digitSum (orbit n (N + 1)) ≤ runningMax n N := by omega\n      simpa only [runningMax, Nat.max_eq_left hold] using heq\n\n/-- Exact lower-growth constraint on the running maximum. For fixed\ninitial length its right side is quadratic in the maximum digit sum. -/\ntheorem runningMax_lower_bound (n : Nat) (hn : 0 < n) (N : Nat) :\n    N + 4 * decimalLength n ≤\n      4 * ((2 * runningMax n N + 1) *\n        (max (decimalLength n) (2 * runningMax n N + 2) + 1)) + 4 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact bounded_prefix_time n d L (runningMax n N) N hc\n    (fun t ht => digitSum_le_runningMax n N t ht)\n\n#print axioms decimalLength_of_canonical\n#print axioms bounded_prefix_time\n#print axioms digitSum_escape\n#print axioms digitSum_escape_coarse\n#print axioms runningMax_attained\n#print axioms runningMax_lower_bound\n\nend DecimalQuantitativeMass\n",
+    "certificate": "import Std\n\n/-!\nKernel-checkable finite certificates for complete backward relations.\n\nThe data generator and tree ordering are untrusted.  A successful lookup is\nproved to refer to a node in the tree, and every node's row is checked against\nthe entire executable predecessor enumeration.  Checking a stored edge list\nalone would not establish the required closure and is deliberately insufficient.\n-/\nnamespace SevenColumn.Certificate\n\nabbrev Word := List Nat\n\n/-- The pivot is only a search hint; lookup verifies the whole stored word.\nNo injectivity theorem for the code, or sortedness claim, is trusted. -/\ninductive RankTree where\n  | empty\n  | node (pivot : Nat) (word : Word) (rank : Nat) (left right : RankTree)\n  deriving Inhabited\n\ndef wordCode (w : Word) : Nat := w.foldl (fun a d => 19 * a + d) 1\n\ndef lookupKey : RankTree → Nat → Word → Option Nat\n  | .empty, _, _ => none\n  | .node k p r left right, key, w =>\n    if key < k then lookupKey left key w\n    else if k < key then lookupKey right key w\n    else if w = p then some r else none\n\ndef lookup (tree : RankTree) (w : Word) : Option Nat :=\n  lookupKey tree (wordCode w) w\n\ndef RankTree.All (P : Word → Nat → Prop) : RankTree → Prop\n  | .empty => True\n  | .node _ p r left right => left.All P ∧ P p r ∧ right.All P\n\ninstance RankTree.decAll (P : Word → Nat → Prop)\n    [d : ∀ p r, Decidable (P p r)] (tree : RankTree) : Decidable (tree.All P) :=\n  match tree with\n  | .empty => isTrue True.intro\n  | .node _ p r left right =>\n    have : Decidable (left.All P) := RankTree.decAll P left\n    have : Decidable (right.All P) := RankTree.decAll P right\n    inferInstanceAs (Decidable (left.All P ∧ P p r ∧ right.All P))\n\ntheorem lookupKey_all {P : Word → Nat → Prop} {tree : RankTree}\n    (h : tree.All P) {key : Nat} {w : Word} {r : Nat}\n    (hr : lookupKey tree key w = some r) : P w r := by\n  induction tree with\n  | empty => simp [lookupKey] at hr\n  | node k p t left right ihl ihr =>\n    simp only [RankTree.All] at h\n    simp only [lookupKey] at hr\n    split at hr\n    · exact ihl h.1 hr\n    · split at hr\n      · exact ihr h.2.2 hr\n      · split at hr\n        · rename_i hw\n          subst w\n          cases Option.some.inj hr\n          exact h.2.1\n        · contradiction\n\ntheorem lookup_all {P : Word → Nat → Prop} {tree : RankTree}\n    (h : tree.All P) {w : Word} {r : Nat}\n    (hr : lookup tree w = some r) : P w r :=\n  lookupKey_all h hr\n\ntheorem RankTree.all_mono {P Q : Word → Nat → Prop} {tree : RankTree}\n    (h : tree.All P) (imp : ∀ p r, P p r → Q p r) : tree.All Q := by\n  induction tree with\n  | empty => trivial\n  | node k p r left right ihl ihr =>\n    exact ⟨ihl h.1, imp p r h.2.1, ihr h.2.2⟩\n\ndef checkBelow (tree : RankTree) (r : Nat) (q : Word) : Bool :=\n  match lookup tree q with\n  | none => false\n  | some s => decide (s < r)\n\n/-- This quantifies over the complete executable inverse, not a supplied list\nof edges.  Duplicate predecessors are harmless. -/\ndef checkRow (tree : RankTree) (pred : Word → List Word)\n    (p : Word) (r : Nat) : Bool :=\n  (pred p).all (checkBelow tree r)\n\ndef CheckedRows (tree : RankTree) (pred : Word → List Word) : Prop :=\n  tree.All (fun p r => checkRow tree pred p r = true)\n\ntheorem checkBelow_sound {tree : RankTree} {q : Word} {r : Nat}\n    (h : checkBelow tree r q = true) :\n    ∃ s, lookup tree q = some s ∧ s < r := by\n  unfold checkBelow at h\n  split at h\n  · contradiction\n  · rename_i s hs\n    exact ⟨s, hs, of_decide_eq_true h⟩\n\ntheorem checkRow_sound {tree : RankTree} {pred : Word → List Word}\n    {p q : Word} {r : Nat} (h : checkRow tree pred p r = true)\n    (hq : q ∈ pred p) : ∃ s, lookup tree q = some s ∧ s < r := by\n  exact checkBelow_sound ((List.all_eq_true.mp h) q hq)\n\ntheorem checkedRows_closed {tree : RankTree} {pred : Word → List Word}\n    (checked : CheckedRows tree pred) {p q : Word} {r : Nat}\n    (hp : lookup tree p = some r) (hq : q ∈ pred p) :\n    ∃ s, lookup tree q = some s ∧ s < r :=\n  checkRow_sound (lookup_all checked hp) hq\n\n/-- A faster complete enumeration may be used to certify the original inverse.\nOnly inclusion of all original predecessors is required. -/\ntheorem checkedRows_of_complete_enumeration {tree : RankTree}\n    {pred fast : Word → List Word} (checked : CheckedRows tree fast)\n    (complete : ∀ p q, q ∈ pred p → q ∈ fast p) : CheckedRows tree pred := by\n  apply RankTree.all_mono checked\n  intro p r h\n  apply List.all_eq_true.mpr\n  intro q hq\n  exact List.all_eq_true.mp h q (complete p q hq)\n\n/-- `R p q` means that q is a genuine predecessor of p. -/\ninductive BackPath (R : Word → Word → Prop) : Nat → Word → Word → Prop\n  | refl (p : Word) : BackPath R 0 p p\n  | step {p q z : Word} {n : Nat} :\n      R p q → BackPath R n q z → BackPath R (n + 1) p z\n\n/-- Generic soundness: every actual path is bounded if the executable inverse\ncontains every actual predecessor and all certificate rows pass. -/\ntheorem backPath_rank {tree : RankTree} {pred : Word → List Word}\n    {R : Word → Word → Prop} (checked : CheckedRows tree pred)\n    (complete : ∀ p q, R p q → q ∈ pred p)\n    {n : Nat} {p z : Word} (path : BackPath R n p z)\n    {r : Nat} (hp : lookup tree p = some r) :\n    ∃ s, lookup tree z = some s ∧ n + s ≤ r := by\n  induction path generalizing r with\n  | refl p => exact ⟨r, hp, by omega⟩\n  | @step p q z n edge tail ih =>\n    obtain ⟨t, ht, hlt⟩ := checkedRows_closed checked hp (complete p q edge)\n    obtain ⟨s, hs, hle⟩ := ih ht\n    exact ⟨s, hs, by omega⟩\n\ntheorem backPath_length_le {tree : RankTree} {pred : Word → List Word}\n    {R : Word → Word → Prop} (checked : CheckedRows tree pred)\n    (complete : ∀ p q, R p q → q ∈ pred p)\n    {n r bound : Nat} {p z : Word} (path : BackPath R n p z)\n    (hp : lookup tree p = some r) (hr : r ≤ bound) : n ≤ bound := by\n  obtain ⟨s, _, hs⟩ := backPath_rank checked complete path hp\n  omega\n\ndef checkInitial (tree : RankTree) (bound : Nat) (p : Word) : Bool :=\n  match lookup tree p with\n  | none => false\n  | some r => decide (r ≤ bound)\n\ntheorem checkInitial_sound {tree : RankTree} {p : Word} {bound : Nat}\n    (h : checkInitial tree bound p = true) :\n    ∃ r, lookup tree p = some r ∧ r ≤ bound := by\n  unfold checkInitial at h\n  split at h\n  · contradiction\n  · rename_i r hr\n    exact ⟨r, hr, of_decide_eq_true h⟩\n\ntheorem initial_backPath_length_le {tree : RankTree} {pred : Word → List Word}\n    {R : Word → Word → Prop} (checked : CheckedRows tree pred)\n    (complete : ∀ p q, R p q → q ∈ pred p)\n    {n bound : Nat} {p z : Word} (path : BackPath R n p z)\n    (initial : checkInitial tree bound p = true) : n ≤ bound := by\n  obtain ⟨r, hp, hr⟩ := checkInitial_sound initial\n  exact backPath_length_le checked complete path hp hr\n\n/-- Range combinators allow many small `decide` proofs to be assembled without\nasking the kernel to normalize one enormous proposition. -/\ntheorem checked_range (P : Nat → Prop) (start count : Nat)\n    (h : ∀ i : Fin count, P (start + i.val)) :\n    ∀ u, start ≤ u → u < start + count → P u := by\n  intro u hlo hhi\n  have hi : u - start < count := by omega\n  have he : start + (u - start) = u := by omega\n  simpa only [he] using h ⟨u - start, hi⟩\n\ntheorem join_ranges (P : Nat → Prop) (lo middle hi : Nat)\n    (left : ∀ u, lo ≤ u → u < middle → P u)\n    (right : ∀ u, middle ≤ u → u < hi → P u) :\n    ∀ u, lo ≤ u → u < hi → P u := by\n  intro u hlo hhi\n  by_cases hm : u < middle\n  · exact left u hlo hm\n  · exact right u (by omega) hhi\n\n#print axioms backPath_rank\n#print axioms initial_backPath_length_le\n\nend SevenColumn.Certificate\n"
+  },
+  "pins": {
+    "source": {
+      "bytes": 6911,
+      "sha256": "19c8abb43f1b37173a6ac4387943cc7c47b2c3f97e7500ef8bd8aac7c342ee33",
+      "git_blob": "c0464cc8464e9f51cb3a4c214be1ae999832c863"
+    },
+    "audit": {
+      "bytes": 1416,
+      "sha256": "de698cb2bc51f4cdc2313ecf05fb2a96bda4dc567522f6ef8c76f3e198c39ce8",
+      "git_blob": "bd0f91c6da95382a68cf34f253e94e5ef148b8ed"
+    },
+    "donor": {
+      "bytes": 4311,
+      "sha256": "6bd5b78b1e06c31c0a1c5f6e0b3d400d9ef9fda9c529415f32ac8211db448333",
+      "git_blob": "f1bd16e7bcd8893868b45341049946c1bbe87ab2"
+    },
+    "donor_audit": {
+      "bytes": 1082,
+      "sha256": "c905675601f849203c7e3e266e717604069b85b71413e6d859edc37c0f2820d7",
+      "git_blob": "777a838af7a1f7ce2fbb6bf08b286327b953397e"
+    },
+    "donor_peer_binding": {
+      "bytes": 5284,
+      "sha256": "508e1480e85c675414bd2f12782c76153ad13bde58919c27b243491b9e1e692e",
+      "git_blob": "d03ad64eb2cce249b0a41834e956b9cb3f5d8df1"
+    },
+    "donor_peer_complete": {
+      "bytes": 11514,
+      "sha256": "acd17b7451e1752d2b1a785626a61722086a0818a3de2d710e3081f90abd3da7",
+      "git_blob": "65545df4c5e7aaf00483aae945ede5a09804e899"
+    },
+    "table": {
+      "bytes": 18565,
+      "sha256": "427f603aade40227c65abdcfe546e3d86f039f0bd147df2f9c96ccb69127481a",
+      "git_blob": "2dd8c93a101a12c9a79113ec3f389495ee2466a3"
+    },
+    "table_audit": {
+      "bytes": 933,
+      "sha256": "5efa0d6ad6b3983384ac9241baf7ea2f0cc1b9f45ba444c5cde368d98014f6b3",
+      "git_blob": "465bb80c4203dcd9c27e99a95be9432bc60b3a0b"
+    },
+    "cut": {
+      "bytes": 1239,
+      "sha256": "9a7307b8a47f97d28ebc9adedba5f809fdb81fe9e458ceb62633cb460f521ccd",
+      "git_blob": "eb7e86bad8956b4770157414095a7998276c77b9"
+    },
+    "cut_audit": {
+      "bytes": 590,
+      "sha256": "cab5c10ca84f62ba0ffff2354a36e71141b9be00e42ea3aa1b07f371b342bfe4",
+      "git_blob": "fd593575da4c831e2ba59fd9e971e2f68c8841e4"
+    },
+    "fast_inverse": {
+      "bytes": 7070,
+      "sha256": "5687c6ff30c63fe23eaf807aa1b53b52fbb2ab318bc53e583894bfa730685e38",
+      "git_blob": "a5e80f654296ce09aae0d129ece2f3448e74c8b4"
+    },
+    "actual_prefix": {
+      "bytes": 12661,
+      "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+      "git_blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647"
+    },
+    "prefix_obstruction": {
+      "bytes": 11637,
+      "sha256": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+      "git_blob": "bddb63494cb05566e4013ecc37bb0ad00c35c7d6"
+    },
+    "foundation": {
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+    },
+    "certificate": {
+      "bytes": 7753,
+      "sha256": "2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9",
+      "git_blob": "ad2f0d745b82ac796e7008894254f753ee396817"
+    }
+  },
+  "module": "P196.Direct196Nongrowth.FirstJSixColumnActualLSupplier",
+  "namespace": "Direct196Nongrowth.FirstJSixColumnActualLSupplier",
+  "endpoint": "numeric196_growing_K_has_nongrowing_L",
+  "imports": [
+    "P196.Agent104P620Witness.FastInverse",
+    "P196.Direct196Nongrowth.FirstJSixColumnLFourExclusion",
+    "P196.Agent104P620Witness.ActualPrefix",
+    "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
+  ],
+  "header": "theorem numeric196_growing_K_has_nongrowing_L\n    (t : Nat) (ht : 54 ≤ t) (d : Nat → Nat) (L : Nat)\n    (hd : Canonical (orbit 196 t) d L) (hL : 7 ≤ L)\n    (hK : wordPrefix (columnSum d L) 6 ∈ threeKTargets) :\n    ∃ e N, Canonical (orbit 196 (t - 1)) e N ∧\n      6 ≤ N ∧ nextWidth (columnSum e N) N = L ∧\n      (∀ i, i < L → nextColumns (columnSum e N) N i = columnSum d L i) ∧\n      wordPrefix (columnSum e N) 6 ∈\n        SevenColumn.prefixPredecessors (wordPrefix (columnSum d L) 6) ∧\n      (wordPrefix (columnSum d L) 6, wordPrefix (columnSum e N) 6) ∈\n        survivingKLPairs ∧\n      columnSum e N 0 = 7 ∧ carry (columnSum e N) N = 0 ∧ N = L",
+  "proof": "by\n  obtain ⟨e, N, he⟩ := DecimalDigits.canonical_exists\n    (orbit 196 (t - 1)) (DecimalDigits.orbit_positive 196 (by decide) (t - 1))\n  have hClock : (t - 1) + 1 = t := by omega\n  have hStep : step (orbit 196 (t - 1)) = orbit 196 t := by\n    calc\n      step (orbit 196 (t - 1)) = orbit 196 ((t - 1) + 1) := rfl\n      _ = orbit 196 t := congrArg (orbit 196) hClock\n  have hdStep : Canonical (step (orbit 196 (t - 1))) d L := by\n    rw [hStep]\n    exact hd\n  obtain ⟨nextDigits, hNextCan, hNextCols⟩ :=\n    representation_next (orbit 196 (t 

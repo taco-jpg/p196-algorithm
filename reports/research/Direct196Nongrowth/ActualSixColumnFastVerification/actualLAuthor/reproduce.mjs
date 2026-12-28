@@ -1,0 +1,12 @@
+import { readFileSync, writeFileSync } from "node:fs";
+const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
+const manifest = JSON.parse(read("./author/INPUT_PARTS.json"));
+const rawInput = manifest.parts.map(p => read("./" + p.path)).join("");
+const input = JSON.parse(rawInput);
+const { H } = new Function(input.utility + "return {H};")();
+if (H.textPin(rawInput).git_blob !== manifest.whole.git_blob) throw new Error("Input reconstruction mismatch");
+const report = new Function(read("./author/checker.js"))()(input);
+const raw = JSON.stringify(report, null, 2) + "\n";
+if (raw !== read("./author/report.json")) throw new Error("Report differs from saved report");
+writeFileSync(new URL("./author/reproduced_report.json", import.meta.url), raw);
+process.stdout.write(JSON.stringify({ status: report.status, checks: report.checks, findings: report.findings }) + "\n");

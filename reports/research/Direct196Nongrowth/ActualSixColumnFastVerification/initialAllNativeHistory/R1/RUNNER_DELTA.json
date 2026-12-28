@@ -1,0 +1,30 @@
+{
+  "schema": "verification387-direct-native-runner-streaming-memory-amendment-v1",
+  "previous": {
+    "bytes": 10316,
+    "sha256": "1a638185da624159457c7390dadb6fc913457d2038fd53f8b55fb24508c50563",
+    "git_blob": "ea0ba6e1d443164974cb0ff0c1c11852aaa849ad",
+    "genuine_create": true,
+    "full_readback": true,
+    "reader": 387
+  },
+  "source_changes": 0,
+  "compiler_arguments_changed": 0,
+  "checker_arguments_changed": 0,
+  "changes": [
+    {
+      "before": "def pin(p):\n    p=Path(p); b=p.read_bytes()\n    return {\"path\":str(p),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\n            \"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}",
+      "after": "def pin(p):\n    p=Path(p); expected=p.stat().st_size\n    sh=hashlib.sha256(); gh=hashlib.sha1()\n    gh.update(b\"blob \"+str(expected).encode()+b\"\\0\")\n    count=0\n    with p.open(\"rb\") as f:\n        while True:\n            block=f.read(1024*1024)\n            if not block: break\n            count+=len(block); sh.update(block); gh.update(block)\n    if count!=expected: raise RuntimeError(\"File changed during hash: \"+str(p))\n    return {\"path\":str(p),\"bytes\":count,\"sha256\":sh.hexdigest(),\"git_blob\":gh.hexdigest()}"
+    },
+    {
+      "before": "                try:\n                    code=proc.wait(timeout=cap); active=time.monotonic()-begin\n                except subprocess.TimeoutExpired:\n                    active=time.monotonic()-begin; timed_out=True; clean=time.monotonic()\n                    try: os.killpg(proc.pid,signal.SIGTERM)\n                    except ProcessLookupError: pass\n                    try: code=proc.wait(timeout=0.5)\n                    except subprocess.TimeoutExpired:\n                        try: os.killpg(proc.pid,signal.SIGKILL)\n                        except ProcessLookupError: pass\n                        code=proc.wait(timeout=4.5)\n                    cleanup=time.monotonic()-clean",
+      "after": "                memory={\"samples\":0,\"peak_rss_kib\":0,\"peak_vm_hwm_kib\":0,\"interval_seconds\":0.05,\"scope\":\"own direct child PID only\"}\n                last_live=0.0\n                trace=ROOT/\"logs\"/(str(i+1)+\"-\"+s[\"name\"]+\".memory.jsonl\")\n                with trace.open(\"w\",encoding=\"utf-8\") as memlog:\n                    while proc.poll() is None:\n                        elapsed=time.monotonic()-begin\n                        try:\n                            status=Path(\"/proc/\"+str(proc.pid)+\"/status\").read_text()\n                            values={}\n                            for line in status.splitlines():\n                                if line.startswith((\"VmRSS:\",\"VmHWM:\",\"VmSize:\")):\n                                    values[line.split(\":\")[0]]=int(line.split()[1])\n                            memory[\"samples\"]+=1\n                            memory[\"peak_rss_kib\"]=max(memory[\"peak_rss_kib\"],values.get(\"VmRSS\",0))\n                            memory[\"peak_vm_hwm_kib\"]=max(memory[\"peak_vm_hwm_kib\"],values.get(\"VmHWM\",0))\n                            memlog.write(json.dumps({\"elapsed_seconds\":elapsed,**values})+\"\\n\"); memlog.flush()\n                            if elapsed-last_live>=0.5:\n                                write(ROOT/\"LIVE_RESOURCE.json\",{\"stage\":s[\"name\"],\"pid\":proc.pid,\"elapsed_seconds\":elapsed,**memory})\n                                last_live=elapsed\n                        except OSError:\n                            pass\n                        remaining=cap-(time.monotonic()-begin)\n                        if remaining<=0:\n                            timed_out=True\n                            break\n                        try: code=proc.wait(timeout=min(0.05,remaining))\n                        except subprocess.TimeoutExpired: pass\n                active=time.monotonic()-begin\n                if timed_out and proc.poll() is None:\n                    clean=time.monotonic()\n                    try: os.killpg(proc.pid,signal.SIGTERM)\n                    except ProcessLookupError: pass\n                    try: code=proc.wait(timeout=0.5)\n                    except subprocess.TimeoutExpired:\n                        try: os.killpg(proc.pid,signal.SIGKILL)\n                        except ProcessLookupError: pass\n                        code=proc.wait(timeout=4.5)\n                    cleanup=time.monotonic()-clean\n                else:\n                    code=proc.wait()\n                event[\"memory\"]=memory\n                event[\"memory_trace\"]=pin(trace)"
+    },
+    {
+      "metadata": "Carry prior native charges and source-revision fields from INPUT through PLAN and RESULT."
+    }
+  ],
+  "same_hash_algorithms": true,
+  "budget_formula_unchanged": true,
+  "old_runner_unchanged": true
+}

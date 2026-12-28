@@ -1,0 +1,510 @@
+- 1)) e (columnSum e N) N\n      he (fun _ _ => rfl)\n  obtain ⟨hWidth, hSameCols⟩ :=\n    DecimalPrefixObstruction.canonical_columns_agree\n      (step (orbit 196 (t - 1))) nextDigits d\n      (nextWidth (columnSum e N) N) L hNextCan hdStep\n  have hCols : ∀ i, i < L →\n      nextColumns (columnSum e N) N i = columnSum d L i := by\n    intro i hi\n    exact (hNextCols i (by omega)).symm.trans (hSameCols i (by omega))\n  have hWidthBound : L ≤ N + 1 := by\n    rw [← hWidth]\n    unfold nextWidth\n    split <;> omega\n  have hN : 6 ≤ N := by omega\n  have hAdm : Admissible N (columnSum e N) :=\n    NormalizationBridge.canonical_admissible (orbit 196 (t - 1)) e N he\n  have hPrefixSame :\n      wordPrefix (nextColumns (columnSum e N) N) 6 =\n        wordPrefix (columnSum d L) 6 := by\n    change\n      [nextColumns (columnSum e N) N 0, nextColumns (columnSum e N) N 1,\n       nextColumns (columnSum e N) N 2, nextColumns (columnSum e N) N 3,\n       nextColumns (columnSum e N) N 4, nextColumns (columnSum e N) N 5] =\n      [columnSum d L 0, columnSum d L 1, columnSum d L 2,\n       columnSum d L 3, columnSum d L 4, columnSum d L 5]\n    rw [hCols 0 (by omega), hCols 1 (by omega), hCols 2 (by omega),\n      hCols 3 (by omega), hCols 4 (by omega), hCols 5 (by omega)]\n  have hPred : wordPrefix (columnSum e N) 6 ∈\n      SevenColumn.prefixPredecessors (wordPrefix (columnSum d L) 6) := by\n    have h := SevenColumnProjection.actual_mem_prefixPredecessors\n      (columnSum e N) N 6 hAdm (by decide) hN\n    rw [hPrefixSame] at h\n    exact h\n  have hNoFour := Direct196Nongrowth.FirstJSixColumnLFourExclusion.numeric196_after53_no_L_four\n    (t - 1) (by omega) e N he\n  have hPair := surviving_pair\n    (wordPrefix (columnSum d L) 6) (wordPrefix (columnSum e N) 6) hK hPred hNoFour\n  have hOuters := pair_outers\n    (wordPrefix (columnSum d L) 6) (wordPrefix (columnSum e N) 6) hPair\n  have hKOuter := hOuters.1\n  change columnSum d L 0 = 15 at hKOuter\n  have hOuter := hOuters.2\n  change columnSum e N 0 = 7 at hOuter\n  have hZero : carry (columnSum e N) N = 0 := by\n    rcases actual_overflow_cases e N he.2.1 with hc | hc\n    · exact hc\n    · have hOverflow := next_column_overflow_outer (columnSum e N) N he.1 hc\n      have hCol0 := hCols 0 (by omega)\n      rw [hCol0, hKOuter, hOuter] at hOverflow\n      omega\n  have hExactWidth : N = L := by\n    simpa [nextWidth, hZero] using hWidth\n  exact ⟨e, N, he, hN, hWidth, hCols, hPred, hPair, hOuter, hZero, hExactWidth⟩\n",
+  "definitions": "def savedRows : List (Word × List Word) :=\n  [([15,7,6,4,9,17], [[7,13,12,11,14,8]]),\n   ([15,7,6,4,9,18], [[7,13,12,11,14,8]]),\n   ([15,7,6,4,9,9], [[7,13,12,11,14,4], [7,13,12,11,14,9]])]\n\ndef threeKTargets : List Word := savedRows.map Prod.fst\n\ndef survivingKLPairs : List (Word × Word) :=\n  [([15,7,6,4,9,17], [7,13,12,11,14,8]),\n   ([15,7,6,4,9,18], [7,13,12,11,14,8]),\n   ([15,7,6,4,9,9], [7,13,12,11,14,9])]\n\ntheorem checked_coverage :\n    savedRows.all (fun row =>\n      (SevenColumn.fastPrefixPredecessors row.1).all\n        (fun q => decide (q ∈ row.2))) = true := by\n  decide\n\nprivate theorem predecessor_covered (p q : Word)\n    (hp : p ∈ threeKTargets) (hq : q ∈ SevenColumn.prefixPredecessors p) :\n    ∃ qs : List Word, (p, qs) ∈ savedRows ∧ q ∈ qs := by\n  change p ∈ savedRows.map Prod.fst at hp\n  obtain ⟨row, hRow, rfl⟩ := List.mem_map.mp hp\n  have hCoverage := (List.all_eq_true.mp checked_coverage) row hRow\n  have hFast : q ∈ SevenColumn.fastPrefixPredecessors row.1 :=\n    (SevenColumn.fastPrefixPredecessors_mem_iff).mpr hq\n  have hMember : q ∈ row.2 :=\n    of_decide_eq_true ((List.all_eq_true.mp hCoverage) q hFast)\n  exact ⟨row.2, hRow, hMember⟩\n\nprivate theorem surviving_pair (p q : Word)\n    (hp : p ∈ threeKTargets) (hq : q ∈ SevenColumn.prefixPredecessors p)\n    (hNoFour : q ≠ [7,13,12,11,14,4]) :\n    (p, q) ∈ survivingKLPairs := by\n  obtain ⟨qs, hRow, hMember⟩ := predecessor_covered p q hp hq\n  have hAllowed : savedRows.all (fun row => row.2.all\n      (fun q => decide (q = [7,13,12,11,14,4] ∨\n        (row.1, q) ∈ survivingKLPairs))) = true := by decide\n  have hRowAllowed := (List.all_eq_true.mp hAllowed) (p, qs) hRow\n  have hEither : q = [7,13,12,11,14,4] ∨ (p, q) ∈ survivingKLPairs :=\n    of_decide_eq_true ((List.all_eq_true.mp hRowAllowed) q hMember)\n  rcases hEither with hFour | hPair\n  · exact False.elim (hNoFour hFour)\n  · exact hPair\n\nprivate theorem pair_outers (p q : Word)\n    (h : (p, q) ∈ survivingKLPairs) : p.headD 0 = 15 ∧ q.headD 0 = 7 := by\n  have hc : survivingKLPairs.all\n      (fun pq => decide (pq.1.headD 0 = 15 ∧ pq.2.headD 0 = 7)) = true := by decide\n  exact of_decide_eq_true ((List.all_eq_true.mp hc) (p, q) h)\n",
+  "copied_prefix": "  obtain ⟨e, N, he⟩ := DecimalDigits.canonical_exists\n    (orbit 196 (t - 1)) (DecimalDigits.orbit_positive 196 (by decide) (t - 1))\n  have hClock : (t - 1) + 1 = t := by omega\n  have hStep : step (orbit 196 (t - 1)) = orbit 196 t := by\n    calc\n      step (orbit 196 (t - 1)) = orbit 196 ((t - 1) + 1) := rfl\n      _ = orbit 196 t := congrArg (orbit 196) hClock\n  have hdStep : Canonical (step (orbit 196 (t - 1))) d L := by\n    rw [hStep]\n    exact hd\n  obtain ⟨nextDigits, hNextCan, hNextCols⟩ :=\n    representation_next (orbit 196 (t - 1)) e (columnSum e N) N\n      he (fun _ _ => rfl)\n  obtain ⟨hWidth, hSameCols⟩ :=\n    DecimalPrefixObstruction.canonical_columns_agree\n      (step (orbit 196 (t - 1))) nextDigits d\n      (nextWidth (columnSum e N) N) L hNextCan hdStep\n  have hCols : ∀ i, i < L →\n      nextColumns (columnSum e N) N i = columnSum d L i := by\n    intro i hi\n    exact (hNextCols i (by omega)).symm.trans (hSameCols i (by omega))\n  have hWidthBound : L ≤ N + 1 := by\n    rw [← hWidth]\n    unfold nextWidth\n    split <;> omega\n  have hN : 6 ≤ N := by omega\n  have hAdm : Admissible N (columnSum e N) :=\n    NormalizationBridge.canonical_admissible (orbit 196 (t - 1)) e N he\n  have hPrefixSame :\n      wordPrefix (nextColumns (columnSum e N) N) 6 =\n        wordPrefix (columnSum d L) 6 := by\n    change\n      [nextColumns (columnSum e N) N 0, nextColumns (columnSum e N) N 1,\n       nextColumns (columnSum e N) N 2, nextColumns (columnSum e N) N 3,\n       nextColumns (columnSum e N) N 4, nextColumns (columnSum e N) N 5] =\n      [columnSum d L 0, columnSum d L 1, columnSum d L 2,\n       columnSum d L 3, columnSum d L 4, columnSum d L 5]\n    rw [hCols 0 (by omega), hCols 1 (by omega), hCols 2 (by omega),\n      hCols 3 (by omega), hCols 4 (by omega), hCols 5 (by omega)]\n  have hPred : wordPrefix (columnSum e N) 6 ∈\n      SevenColumn.prefixPredecessors (wordPrefix (columnSum d L) 6) := by\n    have h := SevenColumnProjection.actual_mem_prefixPredecessors\n      (columnSum e N) N 6 hAdm (by decide) hN\n    rw [hPrefixSame] at h\n    exact h\n",
+  "expected_groups": [
+    "(t : Nat)",
+    "(ht : 54 ≤ t)",
+    "(d : Nat → Nat)",
+    "(L : Nat)",
+    "(hd : Canonical (orbit 196 t) d L)",
+    "(hL : 7 ≤ L)",
+    "(hK : wordPrefix (columnSum d L) 6 ∈ threeKTargets)"
+  ],
+  "coverage_return": "savedRows.all (fun row => (SevenColumn.fastPrefixPredecessors row.1).all (fun q => decide (q ∈ row.2))) = true",
+  "result_fields": [
+    "Canonical (orbit 196 (t - 1)) e N",
+    "6 ≤ N",
+    "nextWidth (columnSum e N) N = L",
+    "(∀ i, i < L → nextColumns (columnSum e N) N i = columnSum d L i)",
+    "wordPrefix (columnSum e N) 6 ∈ SevenColumn.prefixPredecessors (wordPrefix (columnSum d L) 6)",
+    "(wordPrefix (columnSum d L) 6, wordPrefix (columnSum e N) 6) ∈ survivingKLPairs",
+    "columnSum e N 0 = 7",
+    "carry (columnSum e N) N = 0",
+    "N = L"
+  ],
+  "saved_rows": [
+    [
+      [
+        15,
+        7,
+        6,
+        4,
+        9,
+        17
+      ],
+      [
+        [
+          7,
+          13,
+          12,
+          11,
+          14,
+          8
+        ]
+      ]
+    ],
+    [
+      [
+        15,
+        7,
+        6,
+        4,
+        9,
+        18
+      ],
+      [
+        [
+          7,
+          13,
+          12,
+          11,
+          14,
+          8
+        ]
+      ]
+    ],
+    [
+      [
+        15,
+        7,
+        6,
+        4,
+        9,
+        9
+      ],
+      [
+        [
+          7,
+          13,
+          12,
+          11,
+          14,
+          4
+        ],
+        [
+          7,
+          13,
+          12,
+          11,
+          14,
+          9
+        ]
+      ]
+    ]
+  ],
+  "targets": [
+    [
+      15,
+      7,
+      6,
+      4,
+      9,
+      17
+    ],
+    [
+      15,
+      7,
+      6,
+      4,
+      9,
+      18
+    ],
+    [
+      15,
+      7,
+      6,
+      4,
+      9,
+      9
+    ]
+  ],
+  "pairs": [
+    [
+      [
+        15,
+        7,
+        6,
+        4,
+        9,
+        17
+      ],
+      [
+        7,
+        13,
+        12,
+        11,
+        14,
+        8
+      ]
+    ],
+    [
+      [
+        15,
+        7,
+        6,
+        4,
+        9,
+        18
+      ],
+      [
+        7,
+        13,
+        12,
+        11,
+        14,
+        8
+      ]
+    ],
+    [
+      [
+        15,
+        7,
+        6,
+        4,
+        9,
+        9
+      ],
+      [
+        7,
+        13,
+        12,
+        11,
+        14,
+        9
+      ]
+    ]
+  ],
+  "cut_word": [
+    7,
+    13,
+    12,
+    11,
+    14,
+    4
+  ],
+  "cut_endpoint": "numeric196_after53_no_L_four",
+  "cut_fqn": "Direct196Nongrowth.FirstJSixColumnLFourExclusion.numeric196_after53_no_L_four",
+  "cut_groups": [
+    "(t : Nat)",
+    "(ht : 53 ≤ t)",
+    "(d : Nat → Nat)",
+    "(L : Nat)",
+    "(hd : Canonical (orbit 196 t) d L)"
+  ],
+  "cut_return": "wordPrefix (columnSum d L) 6 ≠ [7,13,12,11,14,4]",
+  "calls": [
+    {
+      "id": "canonical-exists2",
+      "scope": "proof",
+      "token": "DecimalDigits.canonical_exists",
+      "ordinal": 0,
+      "arguments": [
+        "(orbit 196 (t - 1))",
+        "(DecimalDigits.orbit_positive 196 (by decide) (t - 1))"
+      ],
+      "result": "SAME predecessor digits e,width N,canonical he"
+    },
+    {
+      "id": "orbit-positive3",
+      "scope": "proof",
+      "token": "DecimalDigits.orbit_positive",
+      "ordinal": 0,
+      "arguments": [
+        "196",
+        "(by decide)",
+        "(t - 1)"
+      ],
+      "result": "positive predecessor number"
+    },
+    {
+      "id": "representation-next6",
+      "scope": "proof",
+      "token": "representation_next",
+      "ordinal": 0,
+      "arguments": [
+        "(orbit 196 (t - 1))",
+        "e",
+        "(columnSum e N)",
+        "N",
+        "he",
+        "(fun _ _ => rfl)"
+      ],
+      "result": "canonical nextDigits and exact successor columns"
+    },
+    {
+      "id": "canonical-agreement7",
+      "scope": "proof",
+      "token": "DecimalPrefixObstruction.canonical_columns_agree",
+      "ordinal": 0,
+      "arguments": [
+        "(step (orbit 196 (t - 1)))",
+        "nextDigits",
+        "d",
+        "(nextWidth (columnSum e N) N)",
+        "L",
+        "hNextCan",
+        "hdStep"
+      ],
+      "result": "same next width and SAME actual K columns"
+    },
+    {
+      "id": "canonical-admissible4",
+      "scope": "proof",
+      "token": "NormalizationBridge.canonical_admissible",
+      "ordinal": 0,
+      "arguments": [
+        "(orbit 196 (t - 1))",
+        "e",
+        "N",
+        "he"
+      ],
+      "result": "Admissible N of SAME predecessor columnSum"
+    },
+    {
+      "id": "actual-predecessor-membership6",
+      "scope": "proof",
+      "token": "SevenColumnProjection.actual_mem_prefixPredecessors",
+      "ordinal": 0,
+      "arguments": [
+        "(columnSum e N)",
+        "N",
+        "6",
+        "hAdm",
+        "(by decide)",
+        "hN"
+      ],
+      "result": "six-column predecessor membership"
+    },
+    {
+      "id": "L-four-cut5",
+      "scope": "proof",
+      "token": "Direct196Nongrowth.FirstJSixColumnLFourExclusion.numeric196_after53_no_L_four",
+      "ordinal": 0,
+      "arguments": [
+        "(t - 1)",
+        "(by omega)",
+        "e",
+        "N",
+        "he"
+      ],
+      "result": "SAME predecessor is not L4, age derived"
+    },
+    {
+      "id": "surviving-pair5",
+      "scope": "proof",
+      "token": "surviving_pair\n",
+      "ordinal": 0,
+      "arguments": [
+        "(wordPrefix (columnSum d L) 6)",
+        "(wordPrefix (columnSum e N) 6)",
+        "hK",
+        "hPred",
+        "hNoFour"
+      ],
+      "result": "exact correlated K/L pair"
+    },
+    {
+      "id": "pair-outers3",
+      "scope": "proof",
+      "token": "pair_outers\n",
+      "ordinal": 0,
+      "arguments": [
+        "(wordPrefix (columnSum d L) 6)",
+        "(wordPrefix (columnSum e N) 6)",
+        "hPair"
+      ],
+      "result": "same K outer15 and predecessor outer7"
+    },
+    {
+      "id": "actual-terminal-cases3",
+      "scope": "proof",
+      "token": "actual_overflow_cases",
+      "ordinal": 0,
+      "arguments": [
+        "e",
+        "N",
+        "he.2.1"
+      ],
+      "result": "terminal carry0 or1 for same actual digits"
+    },
+    {
+      "id": "overflow-outer4",
+      "scope": "proof",
+      "token": "next_column_overflow_outer",
+      "ordinal": 0,
+      "arguments": [
+        "(columnSum e N)",
+        "N",
+        "he.1",
+        "hc"
+      ],
+      "result": "successor0+10*ordinaryCarry1=predecessor0+1 under carry1"
+    },
+    {
+      "id": "next-representation-map2",
+      "scope": "proof",
+      "token": "hNextCols ",
+      "ordinal": 0,
+      "arguments": [
+        "i",
+        "(by omega)"
+      ],
+      "result": "canonical nextDigits columns agree with nextColumns"
+    },
+    {
+      "id": "canonical-same-map2",
+      "scope": "proof",
+      "token": "hSameCols ",
+      "ordinal": 0,
+      "arguments": [
+        "i",
+        "(by omega)"
+      ],
+      "result": "same actual child column at i"
+    },
+    {
+      "id": "prefix-map-0",
+      "scope": "proof",
+      "token": "hCols ",
+      "ordinal": 1,
+      "arguments": [
+        "0",
+        "(by omega)"
+      ],
+      "result": "prefix entry 0 uses SAME successor map"
+    },
+    {
+      "id": "prefix-map-1",
+      "scope": "proof",
+      "token": "hCols ",
+      "ordinal": 2,
+      "arguments": [
+        "1",
+        "(by omega)"
+      ],
+      "result": "prefix entry 1 uses SAME successor map"
+    },
+    {
+      "id": "prefix-map-2",
+      "scope": "proof",
+      "token": "hCols ",
+      "ordinal": 3,
+      "arguments": [
+        "2",
+        "(by omega)"
+      ],
+      "result": "prefix entry 2 uses SAME successor map"
+    },
+    {
+      "id": "prefix-map-3",
+      "scope": "proof",
+      "token": "hCols ",
+      "ordinal": 4,
+      "arguments": [
+        "3",
+        "(by omega)"
+      ],
+      "result": "prefix entry 3 uses SAME successor map"
+    },
+    {
+      "id": "prefix-map-4",
+      "scope": "proof",
+      "token": "hCols ",
+      "ordinal": 5,
+      "arguments": [
+        "4",
+        "(by omega)"
+      ],
+      "result": "prefix entry 4 uses SAME successor map"
+    },
+    {
+      "id": "prefix-map-5",
+      "scope": "proof",
+      "token": "hCols ",
+      "ordinal": 6,
+      "arguments": [
+        "5",
+        "(by omega)"
+      ],
+      "result": "prefix entry 5 uses SAME successor map"
+    },
+    {
+      "id": "outer-map0",
+      "scope": "proof",
+      "token": "hCols ",
+      "ordinal": 7,
+      "arguments": [
+        "0",
+        "(by omega)"
+      ],
+      "result": "SAME outer column for overflow contradiction"
+    },
+    {
+      "id": "coverage-private4",
+      "scope": "surviving_pair",
+      "token": "predecessor_covered ",
+      "ordinal": 0,
+      "arguments": [
+        "p",
+        "q",
+        "hp",
+        "hq"
+      ],
+      "result": "saved SAME p row contains SAME q"
+    }
+  ],
+  "expected_operands": 70,
+  "claim": {
+    "owner": "Root370",
+    "task": "p196-root370-actual-first-J-nongrowing-L-supplier",
+    "fence": 1,
+    "expires": 1798495264150
+  },
+  "provider_signatures": [
+    {
+      "body": "foundation",
+      "name": "canonical_exists",
+      "arity": 2,
+      "header": "theorem canonical_exists (n : Nat) (hn : 0 < n) :\n    ∃ d L, Canonical n d L "
+    },
+    {
+      "body": "foundation",
+      "name": "orbit_positive",
+      "arity": 3,
+      "header": "theorem orbit_positive (n : Nat) (hn : 0 < n) (k : Nat) :\n    0 < Lychrel196.orbit n k "
+    },
+    {
+      "body": "foundation",
+      "name": "representation_next",
+      "arity": 6,
+      "header": "theorem representation_next (n : Nat) (d q : Nat → Nat) (L : Nat)\n    (hcan : Canonical n d L)\n    (hrep : ∀ i, i < L → columnSum d L i = q i) :\n    ∃ e, Canonical (Lychrel196.step n) e (nextWidth q L) ∧\n      ∀ i, i < nextWidth q L → columnSum e (nextWidth q L) i = nextColumns q L i "
+    },
+    {
+      "body": "prefix_obstruction",
+      "name": "canonical_columns_agree",
+      "arity": 7,
+      "header": "theorem canonical_columns_agree (n : Nat) (d e : Nat → Nat) (L W : Nat)\n    (hd : Canonical n d L) (he : Canonical n e W) :\n    L = W ∧ ∀ i, i < L → columnSum d L i = columnSum e W i "
+    },
+    {
+      "body": "foundation",
+      "name": "canonical_admissible",
+      "arity": 4,
+      "header": "theorem canonical_admissible (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L) "
+    },
+    {
+      "body": "actual_prefix",
+      "name": "actual_mem_prefixPredecessors",
+      "arity": 6,
+      "header": "theorem actual_mem_prefixPredecessors (q : Nat → Nat) (L k : Nat)\n    (ha : Admissible L q) (hk0 : 0 < k) (hk : k ≤ L) :\n    wordPrefix q k ∈ SevenColumn.prefixPredecessors (wordPrefix (nextColumns q L) k) "
+    },
+    {
+      "body": "foundation",
+      "name": "actual_overflow_cases",
+      "arity": 3,
+      "header": "theorem actual_overflow_cases (d : Nat → Nat) (L : Nat)\n    (hd : ∀ i, i < L → d i ≤ 9) :\n    carry (columnSum d L) L = 0 ∨ carry (columnSum d L) L = 1 "
+    },
+    {
+      "body": "foundation",
+      "name": "next_column_overflow_outer",
+      "arity": 4,
+      "header": "theorem next_column_overflow_outer (q : Nat → Nat) (L : 

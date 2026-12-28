@@ -1,0 +1,75 @@
+{
+  "schema": "verification387-native-continuation-runner-delta-v1",
+  "edits": [
+    {
+      "before": "def prepare():\n    d=json.loads((ROOT/\"INPUT.json\").read_text())\n    m=json.loads((ROOT/\"MATERIALIZATION.json\").read_text())\n    if d[\"root\"]!=str(ROOT) or m[\"root\"]!=str(ROOT): raise RuntimeError(\"Root mismatch\")\n    if (ROOT/\"PLAN.json\").exists() or (ROOT/\"RESULT.json\").exists(): raise RuntimeError(\"Existing plan/result\")\n    selected={}\n    for k in (\"source\",\"audit\"):\n        selected[k]=verify(m[k][\"path\"],d[k+\"Pin\"][\"sha256\"])\n        if selected[k][\"git_blob\"]!=d[k+\"Pin\"][\"git_blob\"]: raise RuntimeError(\"Git mismatch: \"+k)\n        if Path(selected[k][\"path\"]).read_text()!=d[k]: raise RuntimeError(\"Literal mismatch: \"+k)\n    dep={\"source\":verify(m[\"dependency_source\"][\"path\"],d[\"dependency\"][\"sourceSHA256\"]),\n         \"object\":verify(m[\"dependency_object\"][\"path\"],d[\"dependency\"][\"objectSHA256\"]),\n         \"accepted_key\":d[\"dependency\"][\"acceptedKey\"]}\n    runtime={\"compiler\":verify(d[\"compiler\"],d[\"compilerSHA256\"]),\n             \"checker\":verify(d[\"checker\"],d[\"checkerSHA256\"]),\"sysroot\":d[\"sysroot\"]}\n    module=d[\"module\"]; rel=Path(*module.split(\".\"))\n    source_rel=str(rel.with_suffix(\".lean\"))\n    if ROOT/\"sources\"/source_rel != Path(selected[\"source\"][\"path\"]): raise RuntimeError(\"Module path mismatch\")\n    outputs={\"olean\":str(ROOT/\"objects\"/rel.with_suffix(\".olean\")),\n             \"ilean\":str(ROOT/\"objects\"/rel.with_suffix(\".ilean\"))}\n    if any(Path(x).exists() for x in outputs.values()): raise RuntimeError(\"Existing target objects; reconcile first\")\n    Path(outputs[\"olean\"]).parent.mkdir(parents=True,exist_ok=True)\n    (ROOT/\"logs\").mkdir(exist_ok=True)\n    flags=[\"-j1\",\"-DautoImplicit=false\",\"-DwarningAsError=true\",\"-DElab.async=false\"]\n    stages=[\n      {\"name\":\"compile\",\"cwd\":str(ROOT/\"sources\"),\"argv\":[d[\"compiler\"],*flags,\"-o\",outputs[\"olean\"],\"-i\",outputs[\"ilean\"],source_rel]},\n      {\"name\":\"same_object_default_kernel_replay\",\"cwd\":str(ROOT/\"sources\"),\"argv\":[d[\"checker\"],module]},\n      {\"name\":\"imported_full_audit\",\"cwd\":str(ROOT/\"audit\"),\"argv\":[d[\"compiler\"],*flags,\"ImportedAudit.lean\"]}]\n    p={\"schema\":\"verification387-direct-native-plan-v1\",\"created\":utc(),\"holder\":370,\"operator\":387,\n       \"claim\":d[\"claim\"],\"module\":module,\"input\":pin(ROOT/\"INPUT.json\"),\"materialization\":pin(ROOT/\"MATERIALIZATION.json\"),\n       \"runner\":pin(__file__),\"selected\":selected,\"accepted_dependency\":dep,\"runtime\":runtime,\n       \"environment\":{\"LEAN_SYSROOT\":d[\"sysroot\"],\"LEAN_PATH\":str(ROOT/\"objects\")},\n       \"stages\":stages,\"outputs\":outputs,\"bounds\":d[\"bounds\"],\"cleanup_max_seconds_per_timeout\":5,\n       \"endpoints\":d[\"endpoints\"],\"prior_native_calls\":d[\"prior_native_calls\"],\n       \"prior_native_charges\":d.get(\"prior_native_charges\"),\"source_revision\":d.get(\"source_revision\"),\n       \"accepted_provider_execution\":0,\"A172_execution\":0,\"source_changes\":0,\"audit_changes\":0,\n       \"stop_on_first_failure\":True,\"same_object_required\":True}\n    write(ROOT/\"PLAN.json\",p,True)\n    print(json.dumps({\"status\":\"PREPARED\",\"plan\":pin(ROOT/\"PLAN.json\"),\"runner\":pin(__file__),\"stages\":stages},indent=2))\n",
+      "after": "def prepare():\n    d=json.loads((ROOT/\"INPUT.json\").read_text())\n    m=json.loads((ROOT/\"MATERIALIZATION.json\").read_text())\n    if d[\"root\"]!=str(ROOT) or m[\"root\"]!=str(ROOT): raise RuntimeError(\"Root mismatch\")\n    if (ROOT/\"PLAN.json\").exists() or (ROOT/\"RESULT.json\").exists(): raise RuntimeError(\"Existing plan/result\")\n    base=d[\"basePlan\"]; result=d[\"baseResult\"]\n    if result[\"stages\"][0][\"name\"]!=\"compile\" or result[\"stages\"][0][\"status\"]!=\"PASS\": raise RuntimeError(\"No successful prior compile\")\n    if result[\"status\"]!=\"FAILED_SAME_OBJECT_DEFAULT_KERNEL_REPLAY\": raise RuntimeError(\"Unexpected continuation status\")\n    refs=[*base[\"selected\"].values(),base[\"accepted_dependency\"][\"source\"],base[\"accepted_dependency\"][\"object\"],base[\"runtime\"][\"compiler\"],base[\"runtime\"][\"checker\"],*result[\"outputs\"].values()]\n    for ref in refs: verify(ref[\"path\"],ref[\"sha256\"])\n    if base[\"selected\"][\"source\"][\"sha256\"]!=result[\"selected_source_after\"][\"sha256\"]: raise RuntimeError(\"Source changed\")\n    if base[\"selected\"][\"audit\"][\"sha256\"]!=result[\"selected_audit_after\"][\"sha256\"]: raise RuntimeError(\"Audit changed\")\n    p=dict(base)\n    p.update({\"schema\":\"verification387-same-object-continuation-plan-v1\",\"created\":utc(),\"input\":pin(ROOT/\"INPUT.json\"),\"materialization\":pin(ROOT/\"MATERIALIZATION.json\"),\"runner\":pin(__file__),\n      \"stages\":base[\"stages\"][1:],\"bounds\":{\"cumulative_active_seconds\":d[\"authority\"][\"remaining_active_seconds\"],\"replay_seconds\":d[\"authority\"][\"extended_replay_ceiling\"]},\n      \"precompiled_objects\":result[\"outputs\"],\"reused_compile\":{\"result\":d[\"baseResultPin\"],\"stage\":result[\"stages\"][0]},\n      \"budget_extension\":d[\"authority\"],\"prior_native_charges\":{\"charged_active_seconds\":d[\"authority\"][\"prior_active_seconds\"],\"charged_cleanup_seconds\":d[\"authority\"][\"prior_cleanup_seconds\"],\"previous_result\":d[\"baseResultPin\"],\"earlier\":result[\"prior_native_charges\"]},\n      \"prior_native_calls\":4,\"compile_executions_this_continuation\":0})\n    (ROOT/\"logs\").mkdir(exist_ok=True)\n    write(ROOT/\"PLAN.json\",p,True)\n    print(json.dumps({\"status\":\"PREPARED_CONTINUATION\",\"plan\":pin(ROOT/\"PLAN.json\"),\"runner\":pin(__file__),\"stages\":p[\"stages\"]},indent=2))\n"
+    },
+    {
+      "before": "p[\"runtime\"][\"compiler\"],p[\"runtime\"][\"checker\"]]",
+      "after": "p[\"runtime\"][\"compiler\"],p[\"runtime\"][\"checker\"],*p[\"precompiled_objects\"].values()]"
+    },
+    {
+      "before": "total=0.0; cleanup_total=0.0; stages=[]; same_object=None",
+      "after": "total=0.0; cleanup_total=0.0; stages=[]; same_object={k:pin(v) for k,v in p[\"outputs\"].items()}"
+    },
+    {
+      "before": "\"prior_native_charges\":p.get(\"prior_native_charges\"),\"source_revision\":p.get(\"source_revision\")}",
+      "after": "\"prior_native_charges\":p.get(\"prior_native_charges\"),\"source_revision\":p.get(\"source_revision\"),\"reused_compile\":p[\"reused_compile\"],\"budget_extension\":p[\"budget_extension\"],\"compile_executions_this_continuation\":0}"
+    },
+    {
+      "before": "cap=min(remain,p[\"bounds\"][\"replay_seconds\"]) if i==1 else remain",
+      "after": "cap=min(remain,p[\"bounds\"][\"replay_seconds\"]) if s[\"name\"]==\"same_object_default_kernel_replay\" else remain"
+    },
+    {
+      "before": "            if i:\n                for v in same_object.values(): verify(v[\"path\"],v[\"sha256\"])",
+      "after": "            for v in same_object.values(): verify(v[\"path\"],v[\"sha256\"])"
+    },
+    {
+      "before": "                if i==0: same_object=current; event[\"produced_objects\"]=current\n                else:\n                    event[\"same_object_before\"]=same_object; event[\"same_object_after\"]=current\n                    passed=all(current[k][\"sha256\"]==same_object[k][\"sha256\"] for k in current)\n                    event[\"same_object_unchanged\"]=passed",
+      "after": "                event[\"same_object_before\"]=same_object; event[\"same_object_after\"]=current\n                passed=all(current[k][\"sha256\"]==same_object[k][\"sha256\"] for k in current)\n                event[\"same_object_unchanged\"]=passed"
+    },
+    {
+      "before": "                if i==2:",
+      "after": "                if s[\"name\"]==\"imported_full_audit\":"
+    },
+    {
+      "before": "if len(stages)==3 and all(s[\"status\"]==\"PASS\" for s in stages): result[\"status\"]=\"THREEPASS_EXACT_SELECTED_TARGET\"",
+      "after": "if len(stages)==2 and all(s[\"status\"]==\"PASS\" for s in stages): result[\"status\"]=\"CONTINUATION_TWO_PASS_REUSES_COMPILE\""
+    },
+    {
+      "before": "return 0 if result[\"status\"]==\"THREEPASS_EXACT_SELECTED_TARGET\" else 1",
+      "after": "return 0 if result[\"status\"]==\"CONTINUATION_TWO_PASS_REUSES_COMPILE\" else 1"
+    }
+  ],
+  "exactInverse": true,
+  "baseRunner": {
+    "bytes": 12661,
+    "sha256": "78c9cc84c96161c9edd5d0cb9bb1fc7643a48e72f6c892c57081c03af3d3c125",
+    "git_blob": "1657399a3bdac7455dd39b4a3489ec5d653c7f40",
+    "genuine_create": true,
+    "full_readback": true,
+    "reader": 387
+  },
+  "authority": {
+    "holder": 370,
+    "operator": 387,
+    "source": "Root collaboration explicit scoped bound extension",
+    "original_cumulative_active_ceiling": 180,
+    "extended_cumulative_active_ceiling": 360,
+    "original_replay_ceiling": 30,
+    "extended_replay_ceiling": 120,
+    "prior_active_seconds": 145.8889142570115,
+    "prior_cleanup_seconds": 0.015965147002134472,
+    "remaining_active_seconds": 214.1110857429885,
+    "allowed_stages": [
+      "same_object_default_kernel_replay",
+      "imported_full_audit"
+    ],
+    "recompile": false,
+    "reset_previous_failure": false
+  },
+  "compilerStageRemoved": true,
+  "sameObjectHashChecksRetained": true,
+  "resourceSamplingLiteral": true
+}

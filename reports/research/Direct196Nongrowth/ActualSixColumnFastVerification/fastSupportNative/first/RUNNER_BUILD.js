@@ -1,0 +1,13 @@
+return function build(original){
+ let s=original;const edits=[];
+ function rep(a,b){if(s.split(a).length!==2)throw Error("runner anchor "+a.slice(0,80));s=s.replace(a,b);edits.push({before:a,after:b});}
+ rep('    runtime={"compiler":verify(d["compiler"],d["compilerSHA256"]),',
+ '    additional=[]\n    for item in m.get("additional_dependencies",[]):\n        additional.append({"module":item["module"],"source":verify(item["source"]["path"],item["source"]["sha256"]),"object":verify(item["object"]["path"],item["object"]["sha256"]),"authority":item["authority"]})\n    runtime={"compiler":verify(d["compiler"],d["compilerSHA256"]),');
+ rep('"runner":pin(__file__),"selected":selected,"accepted_dependency":dep,"runtime":runtime,','"runner":pin(__file__),"selected":selected,"accepted_dependency":dep,"accepted_additional_dependencies":additional,"runtime":runtime,');
+ rep('p["runtime"]["compiler"],p["runtime"]["checker"]]','p["runtime"]["compiler"],p["runtime"]["checker"],*[ref for dep in p.get("accepted_additional_dependencies",[]) for ref in (dep["source"],dep["object"])]]');
+ rep('"input":p["input"],"runner":p["runner"],"selected":p["selected"],"accepted_dependency":p["accepted_dependency"],','"input":p["input"],"runner":p["runner"],"selected":p["selected"],"accepted_dependency":p["accepted_dependency"],"accepted_additional_dependencies":p.get("accepted_additional_dependencies",[]),');
+ rep('    if not result["selected_and_dependency_unchanged"]: result["status"]="FAILED_CUSTODY_CHANGED"',
+ '    result["additional_dependency_objects_after"]=[pin(d["object"]["path"]) for d in p.get("accepted_additional_dependencies",[])]\n    result["additional_dependencies_unchanged"]=all(after["sha256"]==before["object"]["sha256"] for after,before in zip(result["additional_dependency_objects_after"],p.get("accepted_additional_dependencies",[])))\n    if not result["selected_and_dependency_unchanged"] or not result["additional_dependencies_unchanged"]: result["status"]="FAILED_CUSTODY_CHANGED"');
+ let inverse=s;for(const e of [...edits].reverse())inverse=inverse.replace(e.after,e.before);if(inverse!==original)throw Error("runner inverse");
+ return{runner:s,ledger:{schema:"verification387-direct-native-additional-accepted-import-delta-v1",edits,exactInverse:true,compilerCheckerAndAuditCommandsLiteral:true,budgetAndResourceLogicLiteral:true,addedAcceptedObjectSourceHashChecks:true}};
+};

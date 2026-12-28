@@ -1,0 +1,465 @@
+ependent of the chosen canonical decimal digits and\ndoes not identify the irrelevant infinite tails of coefficient functions. -/\ntheorem represented_prefix_iff (n : Nat) (d e q : Nat → Nat) (L W a b c : Nat)\n    (hd : Canonical n d L) (he : Canonical n e W)\n    (hq : ∀ i, i < L → columnSum d L i = q i) :\n    Prefix q L a b c ↔ Prefix (columnSum e W) W a b c := by\n  obtain ⟨hw, hcols⟩ := canonical_columns_agree n d e L W hd he\n  exact prefix_transport q (columnSum e W) L W a b c hw\n    (fun i hi => (hq i hi).symm.trans (hcols i hi))\n\n/-- Every positive ordinary decimal input avoids the forbidden pair prefix\n(1,6,2) after one actual reverse-and-add step. -/\ntheorem numeric_one_step_no_prefix (n : Nat) (hn : 0 < n)\n    (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit n 1) d L) :\n    ¬ Prefix (columnSum d L) L 1 6 2 := by\n  obtain ⟨e, W, he⟩ := canonical_exists n hn\n  let q := columnSum e W\n  have ha : Admissible W q := NormalizationBridge.canonical_admissible n e W he\n  obtain ⟨f, hf, hrep⟩ := representation_next n e q W he (fun _ _ => rfl)\n  intro hp\n  exact no_output_prefix_one_six_two q W ha\n    ((represented_prefix_iff (orbit n 1) f d (nextColumns q W) (nextWidth q W) L\n      1 6 2 hf hd hrep).mpr hp)\n\n/-- The pair obstruction applies to the actual ordinary integer after two\nsteps, with any canonical representation supplied by the caller. -/\ntheorem numeric_two_step_no_prefix (n : Nat) (hn : 0 < n)\n    (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit n 2) d L) :\n    ¬ Prefix (columnSum d L) L 2 12 4 := by\n  obtain ⟨e, W, he⟩ := canonical_exists n hn\n  let q := columnSum e W\n  have ha : Admissible W q := NormalizationBridge.canonical_admissible n e W he\n  obtain ⟨f, hf, hrep⟩ := iterPairs_representation n e q W 2 he (fun _ _ => rfl)\n  intro hp\n  exact no_two_step_prefix_two_twelve_four q W ha\n    ((represented_prefix_iff (orbit n 2) f d (iterPairs q W 2).2\n      (iterPairs q W 2).1 L 2 12 4 hf hd hrep).mpr hp)\n\n/-- No positive ordinary orbit has pair prefix (2,12,4) at any time t>=2. -/\ntheorem numeric_after_two_no_prefix (n t : Nat) (hn : 0 < n) (ht : 2 ≤ t)\n    (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit n t) d L) :\n    ¬ Prefix (columnSum d L) L 2 12 4 := by\n  have hs : t - 2 + 2 = t := by omega\n  have he := LychrelCertificates.orbit_add n (t - 2) 2\n  rw [hs] at he\n  have hcan : Canonical (orbit (orbit n (t - 2)) 2) d L := by\n    rw [← he]\n    exact hd\n  exact numeric_two_step_no_prefix (orbit n (t - 2)) (orbit_positive n hn _)\n    d L hcan\n\nend DecimalPrefixObstruction\n",
+      "pin": {
+        "git_blob": "bddb63494cb05566e4013ecc37bb0ad00c35c7d6",
+        "bytes": 11637,
+        "sha256": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+        "genuine_read": true,
+        "full_readback": true,
+        "reader": 386
+      }
+    },
+    "certificateProvider": {
+      "raw": "import Std\n\n/-!\nKernel-checkable finite certificates for complete backward relations.\n\nThe data generator and tree ordering are untrusted.  A successful lookup is\nproved to refer to a node in the tree, and every node's row is checked against\nthe entire executable predecessor enumeration.  Checking a stored edge list\nalone would not establish the required closure and is deliberately insufficient.\n-/\nnamespace SevenColumn.Certificate\n\nabbrev Word := List Nat\n\n/-- The pivot is only a search hint; lookup verifies the whole stored word.\nNo injectivity theorem for the code, or sortedness claim, is trusted. -/\ninductive RankTree where\n  | empty\n  | node (pivot : Nat) (word : Word) (rank : Nat) (left right : RankTree)\n  deriving Inhabited\n\ndef wordCode (w : Word) : Nat := w.foldl (fun a d => 19 * a + d) 1\n\ndef lookupKey : RankTree → Nat → Word → Option Nat\n  | .empty, _, _ => none\n  | .node k p r left right, key, w =>\n    if key < k then lookupKey left key w\n    else if k < key then lookupKey right key w\n    else if w = p then some r else none\n\ndef lookup (tree : RankTree) (w : Word) : Option Nat :=\n  lookupKey tree (wordCode w) w\n\ndef RankTree.All (P : Word → Nat → Prop) : RankTree → Prop\n  | .empty => True\n  | .node _ p r left right => left.All P ∧ P p r ∧ right.All P\n\ninstance RankTree.decAll (P : Word → Nat → Prop)\n    [d : ∀ p r, Decidable (P p r)] (tree : RankTree) : Decidable (tree.All P) :=\n  match tree with\n  | .empty => isTrue True.intro\n  | .node _ p r left right =>\n    have : Decidable (left.All P) := RankTree.decAll P left\n    have : Decidable (right.All P) := RankTree.decAll P right\n    inferInstanceAs (Decidable (left.All P ∧ P p r ∧ right.All P))\n\ntheorem lookupKey_all {P : Word → Nat → Prop} {tree : RankTree}\n    (h : tree.All P) {key : Nat} {w : Word} {r : Nat}\n    (hr : lookupKey tree key w = some r) : P w r := by\n  induction tree with\n  | empty => simp [lookupKey] at hr\n  | node k p t left right ihl ihr =>\n    simp only [RankTree.All] at h\n    simp only [lookupKey] at hr\n    split at hr\n    · exact ihl h.1 hr\n    · split at hr\n      · exact ihr h.2.2 hr\n      · split at hr\n        · rename_i hw\n          subst w\n          cases Option.some.inj hr\n          exact h.2.1\n        · contradiction\n\ntheorem lookup_all {P : Word → Nat → Prop} {tree : RankTree}\n    (h : tree.All P) {w : Word} {r : Nat}\n    (hr : lookup tree w = some r) : P w r :=\n  lookupKey_all h hr\n\ntheorem RankTree.all_mono {P Q : Word → Nat → Prop} {tree : RankTree}\n    (h : tree.All P) (imp : ∀ p r, P p r → Q p r) : tree.All Q := by\n  induction tree with\n  | empty => trivial\n  | node k p r left right ihl ihr =>\n    exact ⟨ihl h.1, imp p r h.2.1, ihr h.2.2⟩\n\ndef checkBelow (tree : RankTree) (r : Nat) (q : Word) : Bool :=\n  match lookup tree q with\n  | none => false\n  | some s => decide (s < r)\n\n/-- This quantifies over the complete executable inverse, not a supplied list\nof edges.  Duplicate predecessors are harmless. -/\ndef checkRow (tree : RankTree) (pred : Word → List Word)\n    (p : Word) (r : Nat) : Bool :=\n  (pred p).all (checkBelow tree r)\n\ndef CheckedRows (tree : RankTree) (pred : Word → List Word) : Prop :=\n  tree.All (fun p r => checkRow tree pred p r = true)\n\ntheorem checkBelow_sound {tree : RankTree} {q : Word} {r : Nat}\n    (h : checkBelow tree r q = true) :\n    ∃ s, lookup tree q = some s ∧ s < r := by\n  unfold checkBelow at h\n  split at h\n  · contradiction\n  · rename_i s hs\n    exact ⟨s, hs, of_decide_eq_true h⟩\n\ntheorem checkRow_sound {tree : RankTree} {pred : Word → List Word}\n    {p q : Word} {r : Nat} (h : checkRow tree pred p r = true)\n    (hq : q ∈ pred p) : ∃ s, lookup tree q = some s ∧ s < r := by\n  exact checkBelow_sound ((List.all_eq_true.mp h) q hq)\n\ntheorem checkedRows_closed {tree : RankTree} {pred : Word → List Word}\n    (checked : CheckedRows tree pred) {p q : Word} {r : Nat}\n    (hp : lookup tree p = some r) (hq : q ∈ pred p) :\n    ∃ s, lookup tree q = some s ∧ s < r :=\n  checkRow_sound (lookup_all checked hp) hq\n\n/-- A faster complete enumeration may be used to certify the original inverse.\nOnly inclusion of all original predecessors is required. -/\ntheorem checkedRows_of_complete_enumeration {tree : RankTree}\n    {pred fast : Word → List Word} (checked : CheckedRows tree fast)\n    (complete : ∀ p q, q ∈ pred p → q ∈ fast p) : CheckedRows tree pred := by\n  apply RankTree.all_mono checked\n  intro p r h\n  apply List.all_eq_true.mpr\n  intro q hq\n  exact List.all_eq_true.mp h q (complete p q hq)\n\n/-- `R p q` means that q is a genuine predecessor of p. -/\ninductive BackPath (R : Word → Word → Prop) : Nat → Word → Word → Prop\n  | refl (p : Word) : BackPath R 0 p p\n  | step {p q z : Word} {n : Nat} :\n      R p q → BackPath R n q z → BackPath R (n + 1) p z\n\n/-- Generic soundness: every actual path is bounded if the executable inverse\ncontains every actual predecessor and all certificate rows pass. -/\ntheorem backPath_rank {tree : RankTree} {pred : Word → List Word}\n    {R : Word → Word → Prop} (checked : CheckedRows tree pred)\n    (complete : ∀ p q, R p q → q ∈ pred p)\n    {n : Nat} {p z : Word} (path : BackPath R n p z)\n    {r : Nat} (hp : lookup tree p = some r) :\n    ∃ s, lookup tree z = some s ∧ n + s ≤ r := by\n  induction path generalizing r with\n  | refl p => exact ⟨r, hp, by omega⟩\n  | @step p q z n edge tail ih =>\n    obtain ⟨t, ht, hlt⟩ := checkedRows_closed checked hp (complete p q edge)\n    obtain ⟨s, hs, hle⟩ := ih ht\n    exact ⟨s, hs, by omega⟩\n\ntheorem backPath_length_le {tree : RankTree} {pred : Word → List Word}\n    {R : Word → Word → Prop} (checked : CheckedRows tree pred)\n    (complete : ∀ p q, R p q → q ∈ pred p)\n    {n r bound : Nat} {p z : Word} (path : BackPath R n p z)\n    (hp : lookup tree p = some r) (hr : r ≤ bound) : n ≤ bound := by\n  obtain ⟨s, _, hs⟩ := backPath_rank checked complete path hp\n  omega\n\ndef checkInitial (tree : RankTree) (bound : Nat) (p : Word) : Bool :=\n  match lookup tree p with\n  | none => false\n  | some r => decide (r ≤ bound)\n\ntheorem checkInitial_sound {tree : RankTree} {p : Word} {bound : Nat}\n    (h : checkInitial tree bound p = true) :\n    ∃ r, lookup tree p = some r ∧ r ≤ bound := by\n  unfold checkInitial at h\n  split at h\n  · contradiction\n  · rename_i r hr\n    exact ⟨r, hr, of_decide_eq_true h⟩\n\ntheorem initial_backPath_length_le {tree : RankTree} {pred : Word → List Word}\n    {R : Word → Word → Prop} (checked : CheckedRows tree pred)\n    (complete : ∀ p q, R p q → q ∈ pred p)\n    {n bound : Nat} {p z : Word} (path : BackPath R n p z)\n    (initial : checkInitial tree bound p = true) : n ≤ bound := by\n  obtain ⟨r, hp, hr⟩ := checkInitial_sound initial\n  exact backPath_length_le checked complete path hp hr\n\n/-- Range combinators allow many small `decide` proofs to be assembled without\nasking the kernel to normalize one enormous proposition. -/\ntheorem checked_range (P : Nat → Prop) (start count : Nat)\n    (h : ∀ i : Fin count, P (start + i.val)) :\n    ∀ u, start ≤ u → u < start + count → P u := by\n  intro u hlo hhi\n  have hi : u - start < count := by omega\n  have he : start + (u - start) = u := by omega\n  simpa only [he] using h ⟨u - start, hi⟩\n\ntheorem join_ranges (P : Nat → Prop) (lo middle hi : Nat)\n    (left : ∀ u, lo ≤ u → u < middle → P u)\n    (right : ∀ u, middle ≤ u → u < hi → P u) :\n    ∀ u, lo ≤ u → u < hi → P u := by\n  intro u hlo hhi\n  by_cases hm : u < middle\n  · exact left u hlo hm\n  · exact right u (by omega) hhi\n\n#print axioms backPath_rank\n#print axioms initial_backPath_length_le\n\nend SevenColumn.Certificate\n",
+      "pin": {
+        "git_blob": "ad2f0d745b82ac796e7008894254f753ee396817",
+        "bytes": 7753,
+        "sha256": "2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9",
+        "genuine_read": true,
+        "full_readback": true,
+        "reader": 386
+      }
+    }
+  },
+  "module": "P196.Direct196Nongrowth.FirstJSixColumnActualKSupplier",
+  "namespace": "Direct196Nongrowth.FirstJSixColumnActualKSupplier",
+  "publicName": "numeric196_first_J_has_growing_K",
+  "publicNames": [
+    "t",
+    "ht",
+    "d",
+    "L",
+    "hd",
+    "hL",
+    "hJ"
+  ],
+  "publicDomain": "(t : Nat) (ht : 55 ≤ t) (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit 196 t) d L) (hL : 7 ≤ L) (hJ : wordPrefix (columnSum d L) 6 ∈ highJ)",
+  "resultFields": [
+    "Canonical (orbit 196 (t - 1)) e N",
+    "6 ≤ N",
+    "nextWidth (columnSum e N) N = L",
+    "∀ i, i < L → nextColumns (columnSum e N) N i = columnSum d L i",
+    "wordPrefix (columnSum e N) 6 ∈ SevenColumn.prefixPredecessors (wordPrefix (columnSum d L) 6)",
+    "(wordPrefix (columnSum d L) 6, wordPrefix (columnSum e N) 6) ∈ survivorPairs",
+    "columnSum e N 0 = 15",
+    "carry (columnSum e N) N = 1",
+    "N + 1 = L"
+  ],
+  "contracts": [
+    {
+      "key": "source",
+      "marker": "private theorem survivor_outer",
+      "names": [
+        "p",
+        "q",
+        "h"
+      ],
+      "domain": "(p q : Word) (h : (p, q) ∈ survivorPairs)",
+      "result": "q.headD 0 = 15",
+      "qualified": "Direct196Nongrowth.FirstJSixColumnActualKSupplier.survivor_outer"
+    },
+    {
+      "key": "source",
+      "marker": "theorem numeric196_first_J_has_growing_K",
+      "names": [
+        "t",
+        "ht",
+        "d",
+        "L",
+        "hd",
+        "hL",
+        "hJ"
+      ],
+      "domain": "(t : Nat) (ht : 55 ≤ t) (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit 196 t) d L) (hL : 7 ≤ L) (hJ : wordPrefix (columnSum d L) 6 ∈ highJ)",
+      "result": "∃ e N, Canonical (orbit 196 (t - 1)) e N ∧ 6 ≤ N ∧ nextWidth (columnSum e N) N = L ∧ (∀ i, i < L → nextColumns (columnSum e N) N i = columnSum d L i) ∧ wordPrefix (columnSum e N) 6 ∈ SevenColumn.prefixPredecessors (wordPrefix (columnSum d L) 6) ∧ (wordPrefix (columnSum d L) 6, wordPrefix (columnSum e N) 6) ∈ survivorPairs ∧ columnSum e N 0 = 15 ∧ carry (columnSum e N) N = 1 ∧ N + 1 = L",
+      "qualified": "Direct196Nongrowth.FirstJSixColumnActualKSupplier.numeric196_first_J_has_growing_K"
+    },
+    {
+      "key": "foundation",
+      "marker": "theorem canonical_exists",
+      "names": [
+        "n",
+        "hn"
+      ],
+      "domain": "(n : Nat) (hn : 0 < n)",
+      "result": "∃ d L, Canonical n d L",
+      "qualified": "DecimalDigits.canonical_exists"
+    },
+    {
+      "key": "foundation",
+      "marker": "theorem orbit_positive",
+      "names": [
+        "n",
+        "hn",
+        "k"
+      ],
+      "domain": "(n : Nat) (hn : 0 < n) (k : Nat)",
+      "result": "0 < Lychrel196.orbit n k",
+      "qualified": "DecimalDigits.orbit_positive"
+    },
+    {
+      "key": "foundation",
+      "marker": "theorem representation_next",
+      "names": [
+        "n",
+        "d",
+        "q",
+        "L",
+        "hcan",
+        "hrep"
+      ],
+      "domain": "(n : Nat) (d q : Nat → Nat) (L : Nat) (hcan : Canonical n d L) (hrep : ∀ i, i < L → columnSum d L i = q i)",
+      "result": "∃ e, Canonical (Lychrel196.step n) e (nextWidth q L) ∧ ∀ i, i < nextWidth q L → columnSum e (nextWidth q L) i = nextColumns q L i",
+      "qualified": "FoldedDecimal.representation_next"
+    },
+    {
+      "key": "prefixObstruction",
+      "marker": "theorem canonical_columns_agree",
+      "names": [
+        "n",
+        "d",
+        "e",
+        "L",
+        "W",
+        "hd",
+        "he"
+      ],
+      "domain": "(n : Nat) (d e : Nat → Nat) (L W : Nat) (hd : Canonical n d L) (he : Canonical n e W)",
+      "result": "L = W ∧ ∀ i, i < L → columnSum d L i = columnSum e W i",
+      "qualified": "DecimalPrefixObstruction.canonical_columns_agree"
+    },
+    {
+      "key": "foundation",
+      "marker": "theorem canonical_admissible",
+      "names": [
+        "n",
+        "d",
+        "L",
+        "hc"
+      ],
+      "domain": "(n : Nat) (d : Nat → Nat) (L : Nat) (hc : Canonical n d L)",
+      "result": "Admissible L (columnSum d L)",
+      "qualified": "NormalizationBridge.canonical_admissible"
+    },
+    {
+      "key": "actualPrefix",
+      "marker": "theorem actual_mem_prefixPredecessors",
+      "names": [
+        "q",
+        "L",
+        "k",
+        "ha",
+        "hk0",
+        "hk"
+      ],
+      "domain": "(q : Nat → Nat) (L k : Nat) (ha : Admissible L q) (hk0 : 0 < k) (hk : k ≤ L)",
+      "result": "wordPrefix q k ∈ SevenColumn.prefixPredecessors (wordPrefix (nextColumns q L) k)",
+      "qualified": "SevenColumnProjection.actual_mem_prefixPredecessors"
+    },
+    {
+      "key": "cuts",
+      "marker": "theorem numeric196_high_first_J_predecessor_supported",
+      "names": [
+        "t",
+        "ht",
+        "d",
+        "L",
+        "hd",
+        "p",
+        "hp",
+        "hq"
+      ],
+      "domain": "(t : Nat) (ht : 54 ≤ t) (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit 196 t) d L) (p : Word) (hp : p ∈ highJ) (hq : wordPrefix (columnSum d L) 6 ∈ SevenColumn.prefixPredecessors p)",
+      "result": "(p, wordPrefix (columnSum d L) 6) ∈ survivorPairs",
+      "qualified": "Direct196Nongrowth.FirstJSixColumnImmediateKCuts.numeric196_high_first_J_predecessor_supported"
+    },
+    {
+      "key": "foundation",
+      "marker": "theorem outer_large_overflow",
+      "names": [
+        "q",
+        "L",
+        "ha",
+        "hlarge"
+      ],
+      "domain": "(q : Nat → Nat) (L : Nat) (ha : Admissible L q) (hlarge : 10 ≤ q 0)",
+      "result": "carry q L = 1",
+      "qualified": "OverflowNormalizationNine.outer_large_overflow"
+    }
+  ],
+  "callLedger": [
+    {
+      "needle": "DecimalDigits.canonical_exists\n",
+      "expected": [
+        "(orbit 196 (t - 1))",
+        "(DecimalDigits.orbit_positive 196 (by decide) (t - 1))"
+      ],
+      "label": "Actual predecessor canonical existence"
+    },
+    {
+      "needle": "DecimalDigits.orbit_positive ",
+      "expected": [
+        "196",
+        "(by decide)",
+        "(t - 1)"
+      ],
+      "label": "Positive actual predecessor orbit"
+    },
+    {
+      "needle": "congrArg ",
+      "expected": [
+        "(orbit 196)",
+        "hClock"
+      ],
+      "label": "Exact successor-clock transport"
+    },
+    {
+      "needle": "representation_next ",
+      "expected": [
+        "(orbit 196 (t - 1))",
+        "e",
+        "(columnSum e N)",
+        "N",
+        "he",
+        "(fun _ _ => rfl)"
+      ],
+      "label": "SAME predecessor next representation"
+    },
+    {
+      "needle": "DecimalPrefixObstruction.canonical_columns_agree\n",
+      "expected": [
+        "(step (orbit 196 (t - 1)))",
+        "nextDigits",
+        "d",
+        "(nextWidth (columnSum e N) N)",
+        "L",
+        "hNextCan",
+        "hdStep"
+      ],
+      "label": "Bounded canonical next/child agreement"
+    },
+    {
+      "needle": "hNextCols ",
+      "expected": [
+        "i",
+        "(by omega)"
+      ],
+      "label": "Representation next-column map"
+    },
+    {
+      "needle": "hSameCols ",
+      "expected": [
+        "i",
+        "(by omega)"
+      ],
+      "label": "Canonical bounded column agreement"
+    },
+    {
+      "needle": "NormalizationBridge.canonical_admissible ",
+      "expected": [
+        "(orbit 196 (t - 1))",
+        "e",
+        "N",
+        "he"
+      ],
+      "label": "SAME predecessor admissibility"
+    },
+    {
+      "needle": "hCols ",
+      "fromToken": "hCols 0 (by omega)",
+      "expected": [
+        "0",
+        "(by omega)"
+      ],
+      "label": "Bounded child column 0"
+    },
+    {
+      "needle": "hCols ",
+      "fromToken": "hCols 1 (by omega)",
+      "expected": [
+        "1",
+        "(by omega)"
+      ],
+      "label": "Bounded child column 1"
+    },
+    {
+      "needle": "hCols ",
+      "fromToken": "hCols 2 (by omega)",
+      "expected": [
+        "2",
+        "(by omega)"
+      ],
+      "label": "Bounded child column 2"
+    },
+    {
+      "needle": "hCols ",
+      "fromToken": "hCols 3 (by omega)",
+      "expected": [
+        "3",
+        "(by omega)"
+      ],
+      "label": "Bounded child column 3"
+    },
+    {
+      "needle": "hCols ",
+      "fromToken": "hCols 4 (by omega)",
+      "expected": [
+        "4",
+        "(by omega)"
+      ],
+      "label": "Bounded child column 4"
+    },
+    {
+      "needle": "hCols ",
+      "fromToken": "hCols 5 (by omega)",
+      "expected": [
+        "5",
+        "(by omega)"
+      ],
+      "label": "Bounded child column 5"
+    },
+    {
+      "needle": "SevenColumnProjection.actual_mem_prefixPredecessors\n",
+      "expected": [
+        "(columnSum e N)",
+        "N",
+        "6",
+        "hAdm",
+        "(by decide)",
+        "hN"
+      ],
+      "label": "Actual six-column inverse membership API"
+    },
+    {
+      "needle": "numeric196_high_first_J_predecessor_supported\n",
+      "expected": [
+        "(t - 1)",
+        "(by omega)",
+        "e",
+        "N",
+        "he",
+        "(wordPrefix (columnSum d L) 6)",
+        "hJ",
+        "hPred"
+      ],
+      "label": "SAME preceding canonical rank-cut application"
+    },
+    {
+      "needle": "survivor_outer\n",
+      "expected": [
+        "(wordPrefix (columnSum d L) 6)",
+        "(wordPrefix (columnSum e N) 6)",
+        "hPair"
+      ],
+      "label": "Correlated survivor outer15"
+    },
+    {
+      "needle": "OverflowNormalizationNine.outer_large_overflow\n",
+      "expected": [
+        "(columnSum e N)",
+        "N",
+        "hAdm",
+        "(by omega)"
+      ],
+      "label": "Actual outer15 forces overflow"
+    }
+  ],
+  "expectedHigh": [
+    [
+      6,
+      13,
+      13,
+      10,
+      14,
+      7
+    ],
+    [
+      6,
+      13,
+      13,
+      10,
+      14,
+      8
+    ],
+    [
+      6,
+      13,
+      13,
+      10,
+      14,
+      9
+    ]
+  ],
+  "expectedPairs": [
+    [
+      [
+        6,
+        13,
+        13,
+        10,
+        14,
+        7
+      ],
+      [
+        15,
+        7,
+        6,
+        4,
+        9,
+        17
+      ]
+    ],
+    [
+      [
+        6,
+        13,
+        13,
+        10,
+        14,
+        8
+      ],
+      [
+        15,
+        7,
+        6,
+        4,
+        9,
+        18
+      ]
+    ],
+    [
+      [
+        6,
+        13,
+        13,
+        10,
+        14,
+        9
+      ],
+      [
+        15,
+        7,
+        6,
+        4,
+        9,
+        9
+      ]
+    ]
+  ],
+  "proofNames": [
+    "e",
+    "N",
+    "he",
+    "hN",
+    "hWidth",
+    "hCols",
+    "hPred",
+    "hPair",
+    "hOuter",
+    "hGrow",
+    "hExactWidth"
+  ],
+  "manual": [
+    "The public domain is exactly seven explicit inputs: actual clock t≥55, the supplied canonical child d,L with L≥7, and its high six-prefix. No predecessor witness or growth premise is supplied by the caller.",
+    "The predecessor e,N is constructed by the existing canonical_exists theorem at the actual orbit time t−1; orbit positivity is imported, not recomputed.",
+    "The existing orbit successor equation and t≥55 derive step(orbit196(t−1))=orbit196t. The child's supplied canonical proof is transported along that equality.",
+    "representation_next is applied to the SAME predecessor columns. canonical_columns_agree identifies only its width and bounded column sums with the s
