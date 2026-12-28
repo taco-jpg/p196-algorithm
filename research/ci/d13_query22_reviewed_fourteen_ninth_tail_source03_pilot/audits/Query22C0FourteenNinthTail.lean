@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.Query22C0FourteenNinthTail
+
+#print axioms UniformSixRelaxationProbe.Query22C0FourteenNinthTail.fourteen_selected_temporal_profile_impossible
+#print axioms UniformSixRelaxationProbe.Query22C0FourteenNinthTail.fourteen_ninth_tail_core
+#print axioms UniformSixRelaxationProbe.Query22C0FourteenNinthTail.first228_m14_ninth_tail

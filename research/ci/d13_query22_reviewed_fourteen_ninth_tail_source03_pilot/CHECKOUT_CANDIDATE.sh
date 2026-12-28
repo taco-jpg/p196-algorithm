@@ -1,0 +1,100 @@
+set -euo pipefail
+test "$GITHUB_REPOSITORY" = "taco-jpg/p196-algorithm"
+test "$GITHUB_EVENT_NAME" = push
+test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+test "$EXPECTED_BRANCH" = "research/d13-query22-reviewed-fourteen-ninth-tail-source03-pilot-ci"
+test "$GITHUB_RUN_ATTEMPT" = 1
+[[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+cd "$GITHUB_WORKSPACE"
+test ! -e .git
+git --version
+git init .
+git remote add origin https://github.com/taco-jpg/p196-algorithm
+git config --local gc.auto 0
+git config --local remote.origin.fetch "+refs/heads/$EXPECTED_BRANCH:refs/remotes/origin/$EXPECTED_BRANCH"
+git config --local remote.origin.tagOpt --no-tags
+git config --local remote.origin.promisor true
+git config --local remote.origin.partialclonefilter blob:none
+git config --local core.sparseCheckout true
+git config --local core.sparseCheckoutCone false
+mkdir -p .git/info
+cat > .git/info/sparse-checkout <<'P196_SPARSE'
+/research/ci/d13_query22_reviewed_fourteen_ninth_tail_source03_pilot/**
+/.github/workflows/research-d13-query22-reviewed-fourteen-ninth-tail-source03-pilot-ci.yml
+/lean/lean-toolchain
+/.gitattributes
+/.gitignore
+/AGENTS.md
+/reports/research/d13-query22-reviewed-fourteen-ninth-tail-source03-pilot/**
+P196_SPARSE
+test -n "$GH_TOKEN"
+P196_CHECKOUT_AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+printf '::add-mask::%s\n' "$P196_CHECKOUT_AUTH"
+git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $P196_CHECKOUT_AUTH"
+unset P196_CHECKOUT_AUTH
+unset GH_TOKEN
+export GIT_TERMINAL_PROMPT=0
+export GIT_LFS_SKIP_SMUDGE=1
+git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=26 --filter=blob:none origin "$GITHUB_SHA"
+test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+git -c advice.detachedHead=false checkout --detach --force FETCH_HEAD
+test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+test "$(git rev-parse --is-shallow-repository)" = true
+test "$(git rev-list --count HEAD)" = 26
+test "$(git config --local remote.origin.partialclonefilter)" = blob:none
+test "$(git config --local core.sparseCheckout)" = true
+mapfile -t P196_ACTUAL_CHAIN < <(git rev-list --first-parent HEAD)
+test "${#P196_ACTUAL_CHAIN[@]}" = 26
+test "${P196_ACTUAL_CHAIN[0]}" = "$GITHUB_SHA"
+test "${P196_ACTUAL_CHAIN[1]}" = "0993a1e02f9960048c20e37699cf6587d652e950"
+test "${P196_ACTUAL_CHAIN[2]}" = "a4518ded5a2cda1b0f6cfcfc1c9e85470fcb45bb"
+test "${P196_ACTUAL_CHAIN[3]}" = "8288cf6b7a356291402909a14fa6aed8067c0197"
+test "${P196_ACTUAL_CHAIN[4]}" = "c58404bf184b70e9a60b753b48350db86cd44e2c"
+test "${P196_ACTUAL_CHAIN[5]}" = "977bc65d8663663dac1aebfd61f78f00db9cc7ad"
+test "${P196_ACTUAL_CHAIN[6]}" = "1c91e0b117a0de341b374f9aa0417e86c17cf078"
+test "${P196_ACTUAL_CHAIN[7]}" = "85832fc019c9d6e288ffc728193531850ebf9b08"
+test "${P196_ACTUAL_CHAIN[8]}" = "3893cd861010acd2e187a22a22191765cbc11838"
+test "${P196_ACTUAL_CHAIN[9]}" = "b72fe5248837ad86d3cd8a374782df88002c8f28"
+test "${P196_ACTUAL_CHAIN[10]}" = "db32399241f30863f4251bf4e7fb751ca0b5d1fe"
+test "${P196_ACTUAL_CHAIN[11]}" = "bde263789f791b7a25b01c9833dfb771f940762d"
+test "${P196_ACTUAL_CHAIN[12]}" = "4edb72706007bf65ecd77599c1cec02dcf9e4ebf"
+test "${P196_ACTUAL_CHAIN[13]}" = "50ede7f45a3ae0edab8c9006a1322352789bca09"
+test "${P196_ACTUAL_CHAIN[14]}" = "427df77d30acc6d1019e5ef7f2021aa6ab555141"
+test "${P196_ACTUAL_CHAIN[15]}" = "eb3aac8fcee8d654ec20d46f782fab50a5b33641"
+test "${P196_ACTUAL_CHAIN[16]}" = "73822fa2942bcd7d4a7f8b444773c59134e7948d"
+test "${P196_ACTUAL_CHAIN[17]}" = "383eeff75cd319f9f28b3e2b4a65eb9d96f868f9"
+test "${P196_ACTUAL_CHAIN[18]}" = "0ccf00156e09fcd456f0dd6cb9e478a80862ca34"
+test "${P196_ACTUAL_CHAIN[19]}" = "a6311dd9e31574dc59315da34f693468ed345f5b"
+test "${P196_ACTUAL_CHAIN[20]}" = "8e2eeff8690cc65a48a3d085d4c73b55453f1f14"
+test "${P196_ACTUAL_CHAIN[21]}" = "a795e127eb18c7b57f97dcebfd93e57cbab99e0a"
+test "${P196_ACTUAL_CHAIN[22]}" = "86235570ec720b3ec45ee2f8da1c17f16381b0ec"
+test "${P196_ACTUAL_CHAIN[23]}" = "82b18e6a414bd0c2aad907c3808fb92e2a27c1bc"
+test "${P196_ACTUAL_CHAIN[24]}" = "cb91c88960ffef1f7037a95b4ff1b35dece23918"
+test "${P196_ACTUAL_CHAIN[25]}" = "0abceb96d4ac29d3842c4c8785b2479125a49a08"
+git merge-base --is-ancestor 0abceb96d4ac29d3842c4c8785b2479125a49a08 "$GITHUB_SHA"
+P196_CHECKOUT_PATHS="research/ci/d13_query22_reviewed_fourteen_ninth_tail_source03_pilot/CHECKOUT_PATHS.txt"
+export P196_CHECKOUT_PATHS
+python3 - <<'PY'
+import hashlib, os, re
+from pathlib import Path
+p = Path(os.environ["P196_CHECKOUT_PATHS"])
+assert p.is_file() and not p.is_symlink()
+raw = p.read_bytes()
+assert 0 < len(raw) <= 2 * 1024**2
+assert hashlib.sha256(raw).hexdigest() == os.environ["CHECKOUT_PATHS_SHA256"]
+lines = raw.decode("utf-8").splitlines()
+assert lines == sorted(set(lines))
+report = "/reports/research/d13-query22-reviewed-fourteen-ninth-tail-source03-pilot/**"
+for line in lines:
+    assert line.startswith("/") and not line.startswith("//")
+    assert ".." not in line.split("/") and "\\" not in line
+    assert line == report or re.fullmatch(r"/[A-Za-z0-9_./-]+", line)
+required = {"/research/ci/d13_query22_reviewed_fourteen_ninth_tail_source03_pilot/source_pins_chain.json", "/research/ci/d13_query22_reviewed_fourteen_ninth_tail_source03_pilot/CALLER_ENVELOPE.json", "/research/ci/d13_query22_reviewed_fourteen_ninth_tail_source03_pilot/CHECKOUT_PATHS.txt", "/research/ci/d13_query22_reviewed_fourteen_ninth_tail_source03_pilot/CHECKOUT_CANDIDATE.sh", "/.github/workflows/research-d13-query22-reviewed-fourteen-ninth-tail-source03-pilot-ci.yml", "/lean/lean-toolchain", "/.gitattributes", "/.gitignore", "/AGENTS.md", report}
+assert required <= set(lines)
+PY
+git sparse-checkout set --no-cone --stdin < "$P196_CHECKOUT_PATHS"
+test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+test "$(git rev-parse --is-shallow-repository)" = true
+test "$(git rev-list --count HEAD)" = 26
+git diff --exit-code HEAD --
+printf 'candidate_checkout_verified=%s\n' "$GITHUB_SHA"
