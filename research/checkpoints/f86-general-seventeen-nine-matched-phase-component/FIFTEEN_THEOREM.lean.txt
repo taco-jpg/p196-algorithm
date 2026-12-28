@@ -1,0 +1,70 @@
+theorem same_fifteen_six_matched_three_impossible
+    (A P U : Nat → Nat) (V W L i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hQ : Admissible L (Q U L))
+    (hB : Admissible (L + 1) (nextColumns (Q U L) L))
+    (hWV : W = V + 1) (hLW : L = W + 1) (hi : i < V)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hU0 : carry U L = 0) (hT0 : carry (T U L) L = 0)
+    (hR0 : carry (R U L) L = 0) (hQ1 : carry (Q U L) L = 1)
+    (hB0 : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) j ≤ 9)
+    (hA0 : A 0 ≤ 9) (hPi : P i = 6) (hPl : carry P i = 0)
+    (hMatch : Matched A V i 3)
+    (hRun : StateFrame U L i 15 11 4 1 1 1 0 1 0) : False := by
+  have room := matched_terminal_room A V i 3 hi hA0 hGrowA hMatch
+  obtain ⟨ui,ti,ri,uli,tli,rli,uh,th,rh,qFrame⟩ := hRun
+  have ul : carry U (i + 1) = 1 := by rw [row_low U i,ui,uli]
+  have tl : carry (T U L) (i + 1) = 1 := by rw [row_low (T U L) i,ti,tli]
+  have rl : carry (R U L) (i + 1) = 0 := by rw [row_low (R U L) i,ri,rli]
+  have future := frame_next_support_and_nine_preservation (Q U L) L i hQ hB (by omega)
+    hQ1 hB0 hC0 hsmall qFrame
+  have eu : (U (i + 1) + carry U (L - (i + 2))) / 10 = 0 := by
+    have he : carry U (L - (i + 1)) =
+        (U (i + 1) + carry U (L - (i + 2))) / 10 := row_high U L (i + 1) hU (by omega)
+    rw [uh] at he
+    exact he.symm
+  have et : (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 = 1 := by
+    have he : carry (T U L) (L - (i + 1)) =
+        (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 := row_high (T U L) L (i + 1) hT (by omega)
+    rw [th] at he
+    exact he.symm
+  have er : (R U L (i + 1) + carry (R U L) (L - (i + 2))) / 10 = 0 := by
+    have he : carry (R U L) (L - (i + 1)) =
+        (R U L (i + 1) + carry (R U L) (L - (i + 2))) / 10 := row_high (R U L) L (i + 1) hR (by omega)
+    rw [rh] at he
+    exact he.symm
+  have emitT : T U L (i + 1) = (U (i + 1) + 1) % 10 +
+      (U (i + 1) + carry U (L - (i + 2))) % 10 := by
+    simpa only [T,ul] using row_ng U L (i + 1) hU (by omega) hU0
+  have emitR : R U L (i + 1) = (T U L (i + 1) + 1) % 10 +
+      (T U L (i + 1) + carry (T U L) (L - (i + 2))) % 10 := by
+    simpa only [R,tl] using row_ng (T U L) L (i + 1) hT (by omega) hT0
+  have emitQ : Q U L (i + 1) = R U L (i + 1) % 10 +
+      (R U L (i + 1) + carry (R U L) (L - (i + 2))) % 10 := by
+    simpa only [Q,rl,Nat.add_zero] using row_ng (R U L) L (i + 1) hR (by omega) hR0
+  have upperU := fifteen_future_upper_scalar (U (i + 1)) (T U L (i + 1)) (R U L (i + 1))
+    (Q U L (i + 1)) (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2)))
+    (carry (R U L) (L - (i + 2)))
+    (row_bit U L (L - (i + 2)) hU (Nat.sub_le _ _))
+    (row_bit (T U L) L (L - (i + 2)) hT (Nat.sub_le _ _))
+    (row_bit (R U L) L (L - (i + 2)) hR (Nat.sub_le _ _)) eu et er emitT emitR emitQ future.1
+  have ancestor := same_matched_ancestor_phase_step A P V i 3 hA room hGrowA hAP (by decide) hMatch
+  have pBounds : 2 ≤ P (i + 1) ∧ P (i + 1) ≤ 13 := by
+    rcases ancestor.2 with ⟨base,bound,_matched,relation⟩ | ⟨_lower,relation⟩ | ⟨_upper,relation⟩ <;> omega
+  have pLow : carry P (i + 1) = 0 := by rw [row_low P i,hPi,hPl]
+  have pBack : carry P (W - (i + 1)) =
+      (P (i + 1) + carry P (W - (i + 2))) / 10 := row_high P W (i + 1) hP (by omega)
+  have emitU : U (i + 1) = P (i + 1) % 10 + (6 + carry P (W - (i + 1))) % 10 := by
+    have he := row_grow P W i hP (by omega) hGrowP
+    rw [hPU (i + 1) (by omega),hPi,pLow] at he
+    simpa only [Nat.add_zero] using he
+  have lowerU := six_incoming_lower_scalar (P (i + 1)) (carry P (W - (i + 1)))
+    (carry P (W - (i + 2))) (U (i + 1)) pBounds.1 pBounds.2
+    (row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)) pBack emitU
+  omega
