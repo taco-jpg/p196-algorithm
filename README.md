@@ -1,19 +1,25 @@
-# P196 reorganization recovery checkpoint
+# P196 repository reorganization recovery
 
-P196 UNDECIDED. Acceptance incomplete; main publication pending.
+P196 remains **UNDECIDED**. Final publication to `main` remains pending.
 
-## Physical candidate
+## Accepted physical repository
 
-Canonical candidate `1981e4b8cd669db1a41fb8075130c4f57a12995e`, tree `062e7747ac83ab9c01ede36d00d282cc7563a5e9`, derived35,368 files. The current actual tree combines Main14/Main15,2,879 subject-routed archival additions, five exact Lean repairs 和149 following-lower/source-admission-history additions. Independent actual composition reviews are retained. Original histories,152 newly selected original bodies,196 aliases, seven exact body reuses 和 all earlier research remain preserved. Full current physical census 和 native verification remain pending.
+Canonical candidate: `409ab74d40756776ba12f5e4d0a23267c7a79257`; tree `dfb814be8db5a04b1d2fbfce8b4b2a8e54302122`; **36,035 derived files**. The latest physical addition preserves **665 original bodies** 和 adds **two subject guides**. All previous 35,368 files remain exact. Independent SOURCE review 010e543b 和 actual review ed0a655 are recorded in CHECKPOINT.json.
 
-## Active compile diagnostic
+## Compilation boundary
 
-Run `52329051770`, attempt1, job `161843075911`, controller `a9024fc804b08fdd63c8765035650db3d586e596`. Actual expected-head transition from `f9984f24fc83ea385b6a9e303c5a31f22eca8274` was nonforce 和 read back. Corrected SOURCE0f9f, independent746e, actual342db 和 genuine controls are complete. Provider currently reports source/control/syntax/twelve-test/fresh-output/runtime setup success; the sole five-target compilation is running. Complete DATA, individual native results 和 final FULL acceptance remain unobserved. This one-shot authority is consumed. Earlier25fff stale selectors 和 withdrawn13f749 approval remain historical failure evidence.
+r3 run52329051770 completed. Twelve real tests passed; four repaired targets compiled; `Prefix620.Walk.ShortClosure` aborted with a stack overflow. Complete failure DATA: `cb7e102d225e0f3cad92838c89efbc92fa5072d7`. Its authority is consumed; no official replay or full-native acceptance is established.
 
-## Continuing work
+The pending ShortClosure source repair factors two private enumeration equalities. All 1,113 original declaration headers, eight public declaration bodies, 550 checked chunks 和 10,440 words remain literal. Independent review 和 actual Lean execution remain pending.
 
-Portable prepares the fixed checkpoint452-454/V86-V87 archive delta; Union independently reviews it. Prior has accepted actual149 和 prepares the exact final accounting carrier. Root owns current diagnostic DATA, final census, FULL execution 和 main publication. The final source-census65536 SOURCE has genuine Root approval; its final candidate, INPUT, authority 和 controller remain unbound. Required full Lean compilation, official replay, axiom/registry/import/reference/reproduction checks, payload rehash, accounting17, catalogs, Final11, independent final-tree review 和 main readback all remain in force.
+## Authoritative continuation
 
-## Continuity
+Use CHECKPOINT.json fields `physical.current`, `diagnostic_current`, `shortclosure_r4`, `accounting_capacity.current_source`, `final_pipeline.pending`, `publication`, 和 `current_research_intake`. Other inherited operational labels retain historical scope.
 
-Organizer301 retains assembly23, transport25, organization29, short-boundary5 和 memory4. The sole global mathematical backlog is `docs/OPEN_PROBLEMS.md#authoritative-obligation-table`; intake maps record only local preservation/promotion scope. Never mutate `Automation_a15a4b0f9740819180b231eff52adb6a`. Root executor remains unavailable; do not repeat that probe. Original LOG/ZIP requests remain closed. Private Serotine sessions are excluded. All prior5,845 artifact path/pin pairs are preserved exactly; this checkpoint adds50 artifact records.
+Fixed V88/Main16/Main17 intake, final generator rename, complete accounting carrier, complete physical SHA256 census, full Lean/kernel/axiom gates, catalog generation, Final11, independent tested-tree review, 和 main publication remain required. Accounting operation capacity32768 has independent SOURCE review; actual DATA fit remains unbound.
+
+## Preserved custody
+
+All 5895 previous artifact paths 和 identities remain exact. 95 artifacts are added, giving 5990 artifacts plus README.md 和 CHECKPOINT.json. Exact pins are in CHECKPOINT.json.
+
+No new original LOG/ZIP request was made. Closed budgets remain closed. Root executor remains unavailable; do not reprobe. Do not touch automation `Automation_a15a4b0f9740819180b231eff52adb6a`.

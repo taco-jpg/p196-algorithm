@@ -1,0 +1,56 @@
+return function buildRouting(inputs){
+const {config,inventory,uniqueAfter,beforeOnly,contexts,canonicalLeaves,expectations,priorRecords}=inputs;
+const commitMeta=new Map(inventory.commits.map((c,i)=>[c.commit,{lane:c.lane,index:c.checkpoint,tree:c.tree,ordinal:i}]));
+const canonBySha=new Map();for(const r of canonicalLeaves){const a=canonBySha.get(r.git_blob)||[];a.push(r);canonBySha.set(r.git_blob,a);}
+for(const rs of canonBySha.values())rs.sort((a,b)=>a.path.localeCompare(b.path));
+const priorBySha=new Map();for(const r of priorRecords){const p=r.identity;if(p?.sha256){const old=priorBySha.get(p.git_blob);if(old&&old.sha256!==p.sha256)throw Error("conflicting prior expected identity");priorBySha.set(p.git_blob,p);}}
+function renames(p){const bits=p.split("/").map(s=>config.exact_segment_renames[s]||s);let result=bits.join("/");if(result.endsWith(".lean"))result+=".txt";return result;}
+function route(path,commit){
+const s=path.split("/"),m=commitMeta.get(commit);let r;
+if(path.startsWith("research/checkpoints/serotine90-zero-gap-predecessor/")){
+ const g=s[3],rest=s.slice(4);
+ if(g==="STATE.json"||g==="CONTINUE.md"){if(!m) return null;r="zero-gap-predecessor/history/"+(m.index<=451?"checkpoints-442-451":"checkpoints-452-454")+"/checkpoint-"+m.index+"/"+g;}
+ else if(g==="publication")r="zero-gap-predecessor/history/checkpoints-452-454/publication/"+rest.join("/");
+ else{if(!config.checkpoint_groups[g])throw Error("Unmapped checkpoint group "+g);r=config.checkpoint_groups[g]+(rest.length?"/"+rest.join("/"):"");}
+}else if(path.startsWith("reports/research/Direct196Nongrowth/")){
+ const g=s[3],rest=s.slice(4);
+ if(g==="Continuation258ConditionalHistoriesAndOriginals"){if(!m)return null;r="high-seventeen/"+(m.index<=85?"conditional-history-73-85":"conditional-history-86-87")+"/checkpoint-"+m.index+"/"+rest.join("/");}
+ else{if(!config.report_groups[g])throw Error("Unmapped report group "+g);r=config.report_groups[g];if(rest.length){const comp=config.components[rest[0]];r+="/"+(comp?comp+(rest.length>1?"/"+rest.slice(1).join("/"):""):rest.join("/"));}}
+}else throw Error("Outside exact selected source prefixes "+path);
+return renames(config.root+"/"+r);
+}
+const bodyMap=new Map(),aliases=new Map();
+function body(identity){let b=bodyMap.get(identity.git_blob);if(!b){const exp=expectations[identity.git_blob]||priorBySha.get(identity.git_blob);if(!exp?.sha256||exp.bytes!==identity.bytes)throw Error("Missing exact SHA256 expectation "+identity.git_blob);b={identity:{git_blob:identity.git_blob,bytes:identity.bytes,sha256:exp.sha256},mode:identity.mode,expected_identity_evidence:exp.evidence||[{kind:"REUSED_ACCEPTED_ARCHIVE_IDENTITY",git_blob:identity.git_blob}],aliases:[],selected_after:false};bodyMap.set(identity.git_blob,b);}if(b.mode!==identity.mode||b.identity.bytes!==identity.bytes)throw Error("typed identity mismatch");return b;}
+function alias(identity,loc,role){
+ const b=body(identity),key=loc.commit+"\0"+loc.path;let a=aliases.get(key);
+ if(a){if(a.git_blob!==identity.git_blob)throw Error("source alias conflict "+loc.path);if(!a.roles.includes(role))a.roles.push(role);return;}
+ a={commit:loc.commit,tree:loc.tree,path:loc.path,git_blob:identity.git_blob,roles:[role],logical_subject_path:route(loc.path,loc.commit)};
+ aliases.set(key,a);b.aliases.push(a);
+}
+for(const x of uniqueAfter){const b=body(x.identity);b.selected_after=true;for(const loc of x.locations)alias(x.identity,loc,"CHANGED_AFTER");}
+for(const x of beforeOnly)for(const loc of x.locations)alias(x.identity,loc,"OVERWRITTEN_BASELINE_BEFORE");
+for(const x of contexts)for(const r of x.rows)alias({git_blob:r.git_blob,bytes:r.bytes,mode:r.mode},{commit:x.commit,tree:x.tree,path:r.path},"COMPLETE_PACKAGE_CONTEXT");
+const records=[...bodyMap.values()].sort((a,b)=>a.identity.git_blob.localeCompare(b.identity.git_blob));
+function rank(a){const p=a.logical_subject_path||"";return [(p.includes("/source/")?0:p.includes("/reviews/")?2:1),(/\.lean(?:\.txt)?$/.test(a.path)&&a.path.includes("/P196/")?0:1),commitMeta.get(a.commit)?.ordinal??-1,p];}
+function cmp(a,b){const x=rank(a),y=rank(b);for(let i=0;i<x.length;i++){if(x[i]<y[i])return-1;if(x[i]>y[i])return 1;}return a.path.localeCompare(b.path);}
+const occupied=new Map(canonicalLeaves.map(r=>[r.path,r.git_blob])),placements=[],idToIndex=new Map();
+for(let i=0;i<records.length;i++){
+ const b=records[i];b.index=i;idToIndex.set(b.identity.git_blob,i);
+ const matches=(canonBySha.get(b.identity.git_blob)||[]).filter(r=>r.mode===b.mode&&r.bytes===b.identity.bytes);
+ if(matches.length){b.destination={kind:"EXISTING_EXACT_CANONICAL_BODY",path:matches[0].path};b.existing_exact_paths=matches.map(x=>x.path);}
+ else{
+  if(!b.selected_after)throw Error("Context would introduce unselected body");
+  const choices=b.aliases.filter(a=>a.logical_subject_path).sort(cmp);if(!choices.length)throw Error("no route");
+  const chosen=choices[0];let path=chosen.logical_subject_path;
+  if(occupied.has(path)&&occupied.get(path)!==b.identity.git_blob)throw Error("destination collision "+path);
+  occupied.set(path,b.identity.git_blob);b.destination={kind:"NEW_LITERAL_ARCHIVE_BODY",path,selected_origin:{commit:chosen.commit,tree:chosen.tree,path:chosen.path}};
+  placements.push({path,mode:b.mode,sha:b.identity.git_blob,bytes:b.identity.bytes,before:null,body_index:i});
+ }
+ b.aliases.sort((a,b)=>a.commit.localeCompare(b.commit)||a.path.localeCompare(b.path));
+ b.current_native_acceptance=null;
+}
+const originalAliases=[...aliases.values()].sort((a,b)=>a.commit.localeCompare(b.commit)||a.path.localeCompare(b.path)).map(a=>({...a,body_index:idToIndex.get(a.git_blob)}));
+const logical=new Map();for(const a of originalAliases)if(a.logical_subject_path){const k=a.logical_subject_path,p=logical.get(k);if(p&&p!==a.git_blob)throw Error("logical path collision "+k);logical.set(k,a.git_blob);}
+const contextRows=contexts.map((x,i)=>({index:i,commit:x.commit,tree:x.tree,root:x.prefix,root_git_tree:x.sha,complete:true,members:x.rows.map(r=>[r.path.slice(x.prefix.length+1),idToIndex.get(r.git_blob)])}));
+return {records,originalAliases,placements:placements.sort((a,b)=>a.path.localeCompare(b.path)),contexts:contextRows,counts:{all_records:records.length,changed_after_bodies:uniqueAfter.length,changed_after_reuse:records.filter(x=>x.selected_after&&x.destination.kind==="EXISTING_EXACT_CANONICAL_BODY").length,new_literal_bodies:placements.length,new_literal_bytes:placements.reduce((s,x)=>s+x.bytes,0),context_only_existing:records.filter(x=>!x.selected_after).length,original_aliases:originalAliases.length,complete_contexts:contextRows.length,complete_context_memberships:contextRows.reduce((s,x)=>s+x.members.length,0)},route};
+};
