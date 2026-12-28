@@ -1,0 +1,40 @@
+from pathlib import Path
+import base64,gzip,hashlib,json,re,shutil
+
+r=Path(__file__).resolve().parent
+early=Path('/workspace/scratch/cap-middle-future-scalar-repair-0001')
+original=Path('/workspace/scratch/root64-six-r92-original-20261225/evidence/r64-middle-eleven-twelve-through-seventeen-native')
+p=r/'packet';p.mkdir(exist_ok=True)
+def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+def put(n,b):
+ b=b.encode() if isinstance(b,str) else b
+ d=p/n;d.parent.mkdir(parents=True,exist_ok=True)
+ if d.exists():assert d.read_bytes()==b,n
+ else:d.write_bytes(b)
+def js(n,d):put(n,json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+for n in ['MiddleFutureScalarIsolated.lean','MiddleFutureScalarIsolatedAudit.lean','LEAN_VERIFICATION.json','compile.log','official_replay.log','imported_audit.log','compile.resource.json','official_replay.resource.json','imported_audit.resource.json','verify_new_component.py','IMPORT_CORRECTION.json','OLD_EXACT_ENDPOINT_CONTRACT.json','AUTHORITY_LOOKUP_HISTORY.json']:
+ put('component/'+n,(r/n).read_bytes())
+for n in ['MiddleFutureScalarIsolated.lean','MiddleFutureScalarIsolatedAudit.lean','LEAN_VERIFICATION.json','compile.log','compile.resource.json','verify_new_component.py']:
+ put('history/failed_import/'+n,(early/n).read_bytes())
+for n in ['history/ORIGINAL_MIDDLE_SOURCE.lean','history/ORIGINAL_FULL_TYPE_AUDIT.lean','history/ORIGINAL_COMPILE.log','draft/OuterElevenTenEightSeventeenFourteenThreeNineSevenTwentiethMiddleSupport.lean.txt','draft/FullTypeAudit.lean.txt','EXACT_PRIVATE_PROOF_DELTA.json','build_repair.py']:
+ put(n,(early/n).read_bytes())
+put('history/ORIGINAL_RUN.json',(original/'evidence/run.json').read_bytes())
+raw=(r/'MiddleFutureScalarIsolated.olean').read_bytes();gz=gzip.compress(raw,mtime=0);encoded=base64.b64encode(gz)+b'\n';put('component/MiddleFutureScalarIsolated.olean.gz.base64.txt',encoded)
+js('component/OBJECT_ENCODING.json',{'schema':1,'encoding':'base64 of one complete gzip member, followed by exactly one LF','raw':pin(raw),'gzip':pin(gz),'carrier':{'path':'component/MiddleFutureScalarIsolated.olean.gz.base64.txt',**pin(encoded)},'raw_file':'MiddleFutureScalarIsolated.olean','roundtrip_exact':gzip.decompress(base64.b64decode(encoded,validate=False))==raw})
+old=json.loads((r/'OLD_EXACT_ENDPOINT_CONTRACT.json').read_text());src=(p/'draft/OuterElevenTenEightSeventeenFourteenThreeNineSevenTwentiethMiddleSupport.lean.txt').read_bytes();aud=(p/'draft/FullTypeAudit.lean.txt').read_bytes();delta=json.loads((p/'EXACT_PRIVATE_PROOF_DELTA.json').read_text());report=json.loads((r/'LEAN_VERIFICATION.json').read_text())
+types={'schema':1,'module':old['module'],'endpoint':old['endpoint'],'source':pin(src),'audit':pin(aud),'original_binders':old['original_binders'],'original_premises':old['original_premises'],'original_conclusion_implications':old['conclusion_implications'],'conclusion_implications':old['conclusion_implications'],'additional_public_premises':old['additional_public_premises'],'new_public_premises':[],'complete_source_type':old['complete_source_type'],'full_type':old['complete_source_type'],'complete_literal_audit_type':old['complete_literal_audit_type'],'full_literal_type':old['complete_literal_audit_type'],'public_telescope':old['public_telescope'],'whole_parent_conclusion_preserved':True,'public_proof_changed':False,'entire_public_suffix_unchanged':True}
+js('PUBLIC_TYPES.json',types)
+js('SOURCE_SCOPE.json',{'schema':1,'status':'SOURCE_ONLY_PRIVATE_PROOF_REPAIR_WITH_CHECKED_ISOLATED_COMPONENT','author':'cap_continuation under Root64 explicit Middle memory-repair delegation','source':types['source'],'audit':types['audit'],'scope':{'new_source_modules':1,'full_endpoints':1,'original_binders':17,'original_premises':14,'conclusion_implications':5,'new_public_premises':0},'private_proof_changed':'middle_future_scalar only','unchanged_imports':True,'unchanged_public_statement':True,'unchanged_public_proof':True,'unchanged_literal_audit':True,'same_witnesses_preserved':True,'current_global_pool_change':0,'full_consumer_compile':0,'component_compile_replay_audit':report['status'],'actual_component_attempts':2,'actual_component_processes':4,'first_attempt':'0.2733142479992239 seconds; import-resolution error before proof elaboration. Preserved whole.','old_native_run':'52199266506 / 17702bab4961dd3b43a702d81b082011a0e6fe95','native_route_change':False,'resource_expansion':False,'native_acceptance':False,'new_full_module_object':None,'control_approval':False,'P196':'UNDECIDED','measurement_qualification':'The new standalone proof passed. The original full compile has no declaration locator; no measured full-module speedup or OOM hotspot is claimed.'})
+js('COMPONENT_TO_SOURCE_BINDING.json',{'schema':1,'component_source':report['source'],'component_audit':report['audit'],'component_object':report['object'],'full_source':types['source'],'full_audit':types['audit'],'declaration':'middle_future_scalar','source_visibility':'private','component_visibility':'public for imported literal audit','change_of_import_in_component_only':{'before':'Std.Tactic.Omega','after':'Lean.Elab.Tactic.Omega'},'replacement_header':delta['operations'][0]['after'].split(' := by\n',1)[0],'replacement_complete_declaration':delta['operations'][0]['after'],'component_and_source_proof_bytes_exact_except_visibility_and_separators':True,'source_imports_unchanged':True,'full_endpoint_uncompiled':True})
+js('FAILURE_AND_COST_SCOPE.json',{'schema':1,'observed':{'head':'17702bab4961dd3b43a702d81b082011a0e6fe95','run':52199266506,'module':old['module'],'compile_returncode':1,'compile_seconds':409.26289545099996,'compile_output':'INTERNAL PANIC: out of memory\n','objects':0,'native_processes':1,'targets':[],'accepted_import_postcheck':63,'runtime_manifest_records':5145},'observed_declaration_locator':None,'source_level_cost_candidate':{'declaration':'middle_future_scalar','prior_omega_occurrences':24,'current_omega_occurrences':1,'change':'The sole remaining omega proves a binary bound after clearing every unrelated arithmetic hypothesis. The guarded q19/q20 equalities and four carry bits then yield closed goals handled by simp_all.','unchanged_statement':True},'actual_new_component':report,'comparison_qualification':'The standalone timing is not a full-module before/after benchmark. No old source or failed full consumer was rerun.'})
+put('README.md','''# MiddleSupport private arithmetic isolation
+
+The exact failed native MiddleSupport source is retained whole. Its compiler log reports only an out-of-memory panic, so no declaration or internal tactic hotspot has been observed. This candidate changes one private proof, middle_future_scalar, while preserving its complete header, every other declaration, the whole public proof/type, imports, SAME witnesses, and the full literal audit.
+
+The replacement separates the guarded q19/q20 cases and four bounded carry bits, then uses closed reductions. Its only omega call proves a binary bound in an isolated context. The identical replacement proof has passed a new standalone compile, official same-object replay, and expanded literal imported audit under 60 CPU/wall seconds, 8 GiB, one CPU and 64 MiB stack. The original full endpoint remains uncompiled. Its original 1200-second native resource contract is unchanged.
+
+The first isolated attempt failed before elaboration because Std.Tactic.Omega does not exist in this Lean 4.19 runtime. That complete failed source, log and receipt are preserved. The corrected import uses the actual Lean.Elab.Tactic.Omega module; no proof or audit changed between those two isolated attempts. All four component processes and both attempts are recorded honestly.
+
+No native branch, controller, gate, provider original, accepted object pool or resource limit was changed. Root retains all activation and original-custody work.
+''')
+print(json.dumps({'packet_files':len([x for x in p.rglob('*') if x.is_file()]),'carrier':pin(encoded),'source':pin(src),'audit':pin(aud)}))
