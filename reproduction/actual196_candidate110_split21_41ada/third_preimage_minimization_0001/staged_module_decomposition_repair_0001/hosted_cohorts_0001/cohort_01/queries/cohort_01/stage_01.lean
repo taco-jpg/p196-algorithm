@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.NativeRefinements.ThirdPreimageMinimizationStages0001.Literal
+
+#print axioms Agent104.DFASafety.NativeRefinements.ThirdPreimageMinimization0001.StagedData.literal_read_eq
+#print axioms Agent104.DFASafety.NativeRefinements.ThirdPreimageMinimization0001.StagedData.literal_read_getD_eq
