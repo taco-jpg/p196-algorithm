@@ -5,769 +5,2551 @@ namespace Sprint.Agent02.CertK8B
 open Agent124.CodeCert
 set_option maxRecDepth 100000
 
-theorem row_branch0000 : rowOK ranks 8 22351198934 1 = true := by
+private theorem memory_row_branch0000_lookup00 : belowC ranks 1 19667442633 = true := by
   decide +kernel
+
+private theorem memory_row_branch0000_lookup01 : belowC ranks 1 19667442728 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0000_shape (t : CodeTree) :
+    rowOK t 8 22351198934 1 = ((((((((((true && ((true && ((((((true && (((true && (true && belowC t 1 19667442633)) && true) && ((true && belowC t 1 19667442728) && true))) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
+
+theorem row_branch0000 : rowOK ranks 8 22351198934 1 = true := by
+  exact (memory_row_branch0000_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0000_lookup00⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0000_lookup01⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0001_lookup00 : belowC ranks 1 18421103460 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0001_shape (t : CodeTree) :
+    rowOK t 8 19811598017 1 = ((((true && (true && (true && (true && (true && ((true && ((((((belowC t 1 18421103460 && true) && true) && true) && true) && true) && true)) && true)))))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0001 : rowOK ranks 8 19811598017 1 = true := by
+  exact (memory_row_branch0001_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0001_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0002_lookup00 : belowC ranks 1 18003585516 = true := by
   decide +kernel
+
+private theorem memory_row_branch0002_shape (t : CodeTree) :
+    rowOK t 8 19021138751 1 = (((((((true && (true && ((true && ((((((((((((belowC t 1 18003585516 && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0002 : rowOK ranks 8 19021138751 1 = true := by
-  decide +kernel
+  exact (memory_row_branch0002_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0002_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0003_shape (t : CodeTree) :
+    rowOK t 8 18422969702 0 = true := by
+  rfl
 
 theorem row_branch0003 : rowOK ranks 8 18422969702 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0003_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0004_shape (t : CodeTree) :
+    rowOK t 8 18274061613 0 = true := by
+  rfl
 
 theorem row_branch0004 : rowOK ranks 8 18274061613 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0004_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0005_shape (t : CodeTree) :
+    rowOK t 8 18018796000 0 = true := by
+  rfl
 
 theorem row_branch0005 : rowOK ranks 8 18018796000 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0005_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0006_shape (t : CodeTree) :
+    rowOK t 8 18003587375 0 = true := by
+  rfl
 
 theorem row_branch0006 : rowOK ranks 8 18003587375 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0006_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0007_shape (t : CodeTree) :
+    rowOK t 8 18003585766 0 = true := by
+  rfl
 
 theorem row_branch0007 : rowOK ranks 8 18003585766 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0007_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0008_shape (t : CodeTree) :
+    rowOK t 8 18003596793 0 = true := by
+  rfl
 
 theorem row_branch0008 : rowOK ranks 8 18003596793 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0008_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0009_shape (t : CodeTree) :
+    rowOK t 8 18155355655 0 = true := by
+  rfl
 
 theorem row_branch0009 : rowOK ranks 8 18155355655 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0009_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0010_shape (t : CodeTree) :
+    rowOK t 8 18097181108 0 = true := by
+  rfl
 
 theorem row_branch0010 : rowOK ranks 8 18097181108 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0010_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0011_shape (t : CodeTree) :
+    rowOK t 8 18166606535 0 = true := by
+  rfl
 
 theorem row_branch0011 : rowOK ranks 8 18166606535 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0011_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0012_shape (t : CodeTree) :
+    rowOK t 8 18422962550 0 = true := by
+  rfl
 
 theorem row_branch0012 : rowOK ranks 8 18422962550 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0012_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0013_shape (t : CodeTree) :
+    rowOK t 8 18422958871 0 = true := by
+  rfl
 
 theorem row_branch0013 : rowOK ranks 8 18422958871 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0013_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0014_shape (t : CodeTree) :
+    rowOK t 8 18389979803 0 = true := by
+  rfl
 
 theorem row_branch0014 : rowOK ranks 8 18389979803 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0014_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0015_shape (t : CodeTree) :
+    rowOK t 8 18422960682 0 = true := by
+  rfl
 
 theorem row_branch0015 : rowOK ranks 8 18422960682 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0015_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0016_shape (t : CodeTree) :
+    rowOK t 8 18422966020 0 = true := by
+  rfl
 
 theorem row_branch0016 : rowOK ranks 8 18422966020 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0016_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0017_shape (t : CodeTree) :
+    rowOK t 8 18422964444 0 = true := by
+  rfl
 
 theorem row_branch0017 : rowOK ranks 8 18422964444 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0017_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0018_shape (t : CodeTree) :
+    rowOK t 8 18422967838 0 = true := by
+  rfl
 
 theorem row_branch0018 : rowOK ranks 8 18422967838 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0018_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0019_shape (t : CodeTree) :
+    rowOK t 8 18557765965 0 = true := by
+  rfl
 
 theorem row_branch0019 : rowOK ranks 8 18557765965 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0019_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0020_shape (t : CodeTree) :
+    rowOK t 8 18501680116 0 = true := by
+  rfl
 
 theorem row_branch0020 : rowOK ranks 8 18501680116 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0020_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0021_shape (t : CodeTree) :
+    rowOK t 8 18422989391 0 = true := by
+  rfl
 
 theorem row_branch0021 : rowOK ranks 8 18422989391 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0021_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0022_shape (t : CodeTree) :
+    rowOK t 8 18422971601 0 = true := by
+  rfl
 
 theorem row_branch0022 : rowOK ranks 8 18422971601 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0022_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0023_shape (t : CodeTree) :
+    rowOK t 8 18423917983 0 = true := by
+  rfl
 
 theorem row_branch0023 : rowOK ranks 8 18423917983 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0023_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0024_shape (t : CodeTree) :
+    rowOK t 8 18554960151 0 = true := by
+  rfl
 
 theorem row_branch0024 : rowOK ranks 8 18554960151 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0024_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0025_shape (t : CodeTree) :
+    rowOK t 8 18554812932 0 = true := by
+  rfl
 
 theorem row_branch0025 : rowOK ranks 8 18554812932 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0025_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0026_shape (t : CodeTree) :
+    rowOK t 8 18557741022 0 = true := by
+  rfl
 
 theorem row_branch0026 : rowOK ranks 8 18557741022 0 = true := by
+  exact (memory_row_branch0026_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0027_lookup00 : belowC ranks 1 17915249190 = true := by
   decide +kernel
+
+private theorem memory_row_branch0027_shape (t : CodeTree) :
+    rowOK t 8 18844589561 1 = (((((((true && ((true && (((((((((((((((belowC t 1 17915249190 && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0027 : rowOK ranks 8 18844589561 1 = true := by
-  decide +kernel
+  exact (memory_row_branch0027_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0027_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0028_shape (t : CodeTree) :
+    rowOK t 8 18686221527 0 = true := by
+  rfl
 
 theorem row_branch0028 : rowOK ranks 8 18686221527 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0028_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0029_shape (t : CodeTree) :
+    rowOK t 8 18603423430 0 = true := by
+  rfl
 
 theorem row_branch0029 : rowOK ranks 8 18603423430 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0029_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0030_shape (t : CodeTree) :
+    rowOK t 8 18705302476 0 = true := by
+  rfl
 
 theorem row_branch0030 : rowOK ranks 8 18705302476 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0030_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0031_shape (t : CodeTree) :
+    rowOK t 8 19021134434 0 = true := by
+  rfl
 
 theorem row_branch0031 : rowOK ranks 8 19021134434 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0031_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0032_shape (t : CodeTree) :
+    rowOK t 8 19021132618 0 = true := by
+  rfl
 
 theorem row_branch0032 : rowOK ranks 8 19021132618 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0032_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0033_shape (t : CodeTree) :
+    rowOK t 8 19021136310 0 = true := by
+  rfl
 
 theorem row_branch0033 : rowOK ranks 8 19021136310 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0033_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0034_shape (t : CodeTree) :
+    rowOK t 8 19666476791 0 = true := by
+  rfl
 
 theorem row_branch0034 : rowOK ranks 8 19666476791 0 = true := by
+  exact (memory_row_branch0034_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0035_lookup00 : belowC ranks 1 18165958142 = true := by
   decide +kernel
+
+private theorem memory_row_branch0035_lookup01 : belowC ranks 1 18166606147 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0035_shape (t : CodeTree) :
+    rowOK t 8 19349519275 1 = ((((((((((true && (((true && (true && (true && ((true && (((true && belowC t 1 18165958142) && true) && true)) && true)))) && true) && ((true && (((true && (true && (true && belowC t 1 18166606147))) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0035 : rowOK ranks 8 19349519275 1 = true := by
+  exact (memory_row_branch0035_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0035_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0035_lookup01⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0036_lookup00 : belowC ranks 1 18003613149 = true := by
   decide +kernel
+
+private theorem memory_row_branch0036_lookup01 : belowC ranks 1 18003647254 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0036_shape (t : CodeTree) :
+    rowOK t 8 19021193998 1 = (((((((true && (true && ((true && ((((((true && (true && ((true && belowC t 1 18003613149) && true))) && true) && true) && true) && ((((((true && (true && belowC t 1 18003647254)) && true) && true) && true) && true) && true)) && true)) && true))) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0036 : rowOK ranks 8 19021193998 1 = true := by
+  exact (memory_row_branch0036_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0036_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0036_lookup01⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0037_lookup00 : belowC ranks 1 18003587373 = true := by
   decide +kernel
+
+private theorem memory_row_branch0037_shape (t : CodeTree) :
+    rowOK t 8 19021142466 1 = (((((((true && (true && ((true && ((((((((((((true && belowC t 1 18003587373) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0037 : rowOK ranks 8 19021142466 1 = true := by
+  exact (memory_row_branch0037_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0037_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0038_lookup00 : belowC ranks 1 18003586428 = true := by
   decide +kernel
+
+private theorem memory_row_branch0038_shape (t : CodeTree) :
+    rowOK t 8 19021140557 1 = (((((((true && (true && ((true && ((((((true && ((true && (((belowC t 1 18003586428 && true) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0038 : rowOK ranks 8 19021140557 1 = true := by
+  exact (memory_row_branch0038_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0038_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0039_lookup00 : belowC ranks 1 18003596115 = true := by
   decide +kernel
+
+private theorem memory_row_branch0039_shape (t : CodeTree) :
+    rowOK t 8 19021159607 1 = (((((((true && (true && ((true && (((true && ((true && ((((((belowC t 1 18003596115 && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0039 : rowOK ranks 8 19021159607 1 = true := by
+  exact (memory_row_branch0039_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0039_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0040_lookup00 : belowC ranks 1 18099674140 = true := by
   decide +kernel
+
+private theorem memory_row_branch0040_shape (t : CodeTree) :
+    rowOK t 8 19213315999 1 = (((((((true && (true && ((true && ((((((((((((belowC t 1 18099674140 && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0040 : rowOK ranks 8 19213315999 1 = true := by
+  exact (memory_row_branch0040_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0040_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0041_lookup00 : belowC ranks 1 18022432680 = true := by
   decide +kernel
+
+private theorem memory_row_branch0041_lookup01 : belowC ranks 1 18022432774 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0041_shape (t : CodeTree) :
+    rowOK t 8 19061172017 1 = ((((((((((true && (true && (true && ((true && ((((((belowC t 1 18022432680 && true) && true) && true) && true) && (((true && belowC t 1 18022432774) && true) && true)) && true)) && true)))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0041 : rowOK ranks 8 19061172017 1 = true := by
+  exact (memory_row_branch0041_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0041_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0041_lookup01⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0042_lookup00 : belowC ranks 1 18155348241 = true := by
   decide +kernel
+
+private theorem memory_row_branch0042_shape (t : CodeTree) :
+    rowOK t 8 19324781165 1 = (((((((true && ((true && (((true && ((true && (((((((((belowC t 1 18155348241 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0042 : rowOK ranks 8 19324781165 1 = true := by
-  decide +kernel
+  exact (memory_row_branch0042_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0042_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0043_shape (t : CodeTree) :
+    rowOK t 8 19666471818 0 = true := by
+  rfl
 
 theorem row_branch0043 : rowOK ranks 8 19666471818 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0043_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0044_shape (t : CodeTree) :
+    rowOK t 8 19666419283 0 = true := by
+  rfl
 
 theorem row_branch0044 : rowOK ranks 8 19666419283 0 = true := by
+  exact (memory_row_branch0044_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0045_lookup00 : belowC ranks 1 18209426493 = true := by
   decide +kernel
+
+private theorem memory_row_branch0045_shape (t : CodeTree) :
+    rowOK t 8 19435289927 1 = (((((((((((((((((((true && ((true && (((belowC t 1 18209426493 && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0045 : rowOK ranks 8 19435289927 1 = true := by
-  decide +kernel
+  exact (memory_row_branch0045_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0045_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0046_shape (t : CodeTree) :
+    rowOK t 8 19666453658 0 = true := by
+  rfl
 
 theorem row_branch0046 : rowOK ranks 8 19666453658 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0046_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0047_shape (t : CodeTree) :
+    rowOK t 8 19666474354 0 = true := by
+  rfl
 
 theorem row_branch0047 : rowOK ranks 8 19666474354 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0047_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0048_shape (t : CodeTree) :
+    rowOK t 8 19666472906 0 = true := by
+  rfl
 
 theorem row_branch0048 : rowOK ranks 8 19666472906 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0048_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0049_shape (t : CodeTree) :
+    rowOK t 8 19666475727 0 = true := by
+  rfl
 
 theorem row_branch0049 : rowOK ranks 8 19666475727 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0049_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0050_shape (t : CodeTree) :
+    rowOK t 8 19667126051 0 = true := by
+  rfl
 
 theorem row_branch0050 : rowOK ranks 8 19667126051 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0050_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0051_shape (t : CodeTree) :
+    rowOK t 8 19667121001 0 = true := by
+  rfl
 
 theorem row_branch0051 : rowOK ranks 8 19667121001 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0051_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0052_shape (t : CodeTree) :
+    rowOK t 8 19667101627 0 = true := by
+  rfl
 
 theorem row_branch0052 : rowOK ranks 8 19667101627 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0052_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0053_shape (t : CodeTree) :
+    rowOK t 8 19666477887 0 = true := by
+  rfl
 
 theorem row_branch0053 : rowOK ranks 8 19666477887 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0053_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0054_shape (t : CodeTree) :
+    rowOK t 8 19667119916 0 = true := by
+  rfl
 
 theorem row_branch0054 : rowOK ranks 8 19667119916 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0054_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0055_shape (t : CodeTree) :
+    rowOK t 8 19667123524 0 = true := by
+  rfl
 
 theorem row_branch0055 : rowOK ranks 8 19667123524 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0055_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0056_shape (t : CodeTree) :
+    rowOK t 8 19667122452 0 = true := by
+  rfl
 
 theorem row_branch0056 : rowOK ranks 8 19667122452 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0056_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0057_shape (t : CodeTree) :
+    rowOK t 8 19667124976 0 = true := by
+  rfl
 
 theorem row_branch0057 : rowOK ranks 8 19667124976 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0057_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0058_shape (t : CodeTree) :
+    rowOK t 8 19667444025 0 = true := by
+  rfl
 
 theorem row_branch0058 : rowOK ranks 8 19667444025 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0058_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0059_shape (t : CodeTree) :
+    rowOK t 8 19667441129 0 = true := by
+  rfl
 
 theorem row_branch0059 : rowOK ranks 8 19667441129 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0059_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0060_shape (t : CodeTree) :
+    rowOK t 8 19667439556 0 = true := by
+  rfl
 
 theorem row_branch0060 : rowOK ranks 8 19667439556 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0060_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0061_shape (t : CodeTree) :
+    rowOK t 8 19667442561 0 = true := by
+  rfl
 
 theorem row_branch0061 : rowOK ranks 8 19667442561 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0061_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0062_shape (t : CodeTree) :
+    rowOK t 8 19667446711 0 = true := by
+  rfl
 
 theorem row_branch0062 : rowOK ranks 8 19667446711 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0062_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0063_shape (t : CodeTree) :
+    rowOK t 8 19667445127 0 = true := by
+  rfl
 
 theorem row_branch0063 : rowOK ranks 8 19667445127 0 = true := by
+  exact (memory_row_branch0063_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0064_lookup00 : belowC ranks 1 18350754750 = true := by
   decide +kernel
+
+private theorem memory_row_branch0064_shape (t : CodeTree) :
+    rowOK t 8 19673370161 1 = ((((true && ((true && ((((((true && ((true && (((true && ((true && (((belowC t 1 18350754750 && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0064 : rowOK ranks 8 19673370161 1 = true := by
+  exact (memory_row_branch0064_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0064_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0065_lookup00 : belowC ranks 1 19021133625 = true := by
   decide +kernel
+
+private theorem memory_row_branch0065_shape (t : CodeTree) :
+    rowOK t 8 21058580730 1 = ((((((((((true && ((true && ((((((true && ((true && (((true && belowC t 1 19021133625) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0065 : rowOK ranks 8 21058580730 1 = true := by
+  exact (memory_row_branch0065_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0065_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0066_lookup00 : belowC ranks 1 18501672508 = true := by
   decide +kernel
+
+private theorem memory_row_branch0066_shape (t : CodeTree) :
+    rowOK t 8 19975212194 1 = ((((true && ((true && ((((((((((((((((((true && belowC t 1 18501672508) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0066 : rowOK ranks 8 19975212194 1 = true := by
+  exact (memory_row_branch0066_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0066_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0067_lookup00 : belowC ranks 1 18422967374 = true := by
   decide +kernel
+
+private theorem memory_row_branch0067_shape (t : CodeTree) :
+    rowOK t 8 19815456128 1 = ((((true && (true && ((true && (((((((((true && (true && ((true && belowC t 1 18422967374) && true))) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0067 : rowOK ranks 8 19815456128 1 = true := by
+  exact (memory_row_branch0067_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0067_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0068_lookup00 : belowC ranks 3 18422962661 = true := by
   decide +kernel
+
+private theorem memory_row_branch0068_lookup01 : belowC ranks 3 27718700932 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0068_lookup02 : belowC ranks 3 27718700941 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0068_lookup03 : belowC ranks 3 27718701103 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0068_lookup04 : belowC ranks 3 27718701112 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0068_lookup05 : belowC ranks 3 27718704181 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0068_lookup06 : belowC ranks 3 27718704190 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0068_lookup07 : belowC ranks 3 27718704352 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0068_lookup08 : belowC ranks 3 27718704361 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0068_shape (t : CodeTree) :
+    rowOK t 8 19815446360 3 = ((((true && (true && ((true && ((((((true && (true && (true && ((true && belowC t 3 18422962661) && true)))) && true) && true) && true) && true) && true)) && true))) && true) && true) && (((((((((true && (true && (((((((((belowC t 3 27718700932 && true) && true) && belowC t 3 27718700941) && true) && true) && (((belowC t 3 27718701103 && true) && true) && belowC t 3 27718701112)) && true) && true) && ((((((belowC t 3 27718704181 && true) && true) && belowC t 3 27718704190) && true) && true) && (((belowC t 3 27718704352 && true) && true) && belowC t 3 27718704361))))) && true) && true) && true) && true) && true) && true) && true) && true)) := by
+  rfl
 
 theorem row_branch0068 : rowOK ranks 8 19815446360 3 = true := by
+  exact (memory_row_branch0068_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0068_lookup00⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0068_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), memory_row_branch0068_lookup02⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0068_lookup03, (Eq.refl true)⟩), (Eq.refl true)⟩), memory_row_branch0068_lookup04⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0068_lookup05, (Eq.refl true)⟩), (Eq.refl true)⟩), memory_row_branch0068_lookup06⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0068_lookup07, (Eq.refl true)⟩), (Eq.refl true)⟩), memory_row_branch0068_lookup08⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩)
+
+private theorem memory_row_branch0069_lookup00 : belowC ranks 1 18422960490 = true := by
   decide +kernel
+
+private theorem memory_row_branch0069_shape (t : CodeTree) :
+    rowOK t 8 19815442361 1 = ((((true && (true && ((true && (((((((((true && (true && (true && belowC t 1 18422960490))) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0069 : rowOK ranks 8 19815442361 1 = true := by
+  exact (memory_row_branch0069_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0069_lookup00⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0070_lookup00 : belowC ranks 1 18422959047 = true := by
   decide +kernel
+
+private theorem memory_row_branch0070_shape (t : CodeTree) :
+    rowOK t 8 19815439474 1 = ((((true && (true && ((true && (((((((((true && (true && ((true && belowC t 1 18422959047) && true))) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0070 : rowOK ranks 8 19815439474 1 = true := by
+  exact (memory_row_branch0070_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0070_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0071_lookup00 : belowC ranks 1 18422961127 = true := by
   decide +kernel
+
+private theorem memory_row_branch0071_shape (t : CodeTree) :
+    rowOK t 8 19815443654 1 = ((((true && (true && ((true && (((((((((((((((true && belowC t 1 18422961127) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0071 : rowOK ranks 8 19815443654 1 = true := by
+  exact (memory_row_branch0071_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0071_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0072_lookup00 : belowC ranks 1 18422964741 = true := by
   decide +kernel
+
+private theorem memory_row_branch0072_shape (t : CodeTree) :
+    rowOK t 8 19815450540 1 = ((((true && (true && ((true && ((((((true && ((true && ((((((true && belowC t 1 18422964741) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0072 : rowOK ranks 8 19815450540 1 = true := by
+  exact (memory_row_branch0072_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0072_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0073_lookup00 : belowC ranks 1 18422964102 = true := by
   decide +kernel
+
+private theorem memory_row_branch0073_shape (t : CodeTree) :
+    rowOK t 8 19815449243 1 = ((((true && (true && ((true && ((((((true && (true && (true && (true && belowC t 1 18422964102)))) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0073 : rowOK ranks 8 19815449243 1 = true := by
+  exact (memory_row_branch0073_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0073_lookup00⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0074_lookup00 : belowC ranks 3 18422965931 = true := by
   decide +kernel
+
+private theorem memory_row_branch0074_lookup01 : belowC ranks 3 27718707469 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0074_shape (t : CodeTree) :
+    rowOK t 8 19815453242 3 = ((((true && (true && ((true && (((((((((true && (true && ((true && belowC t 3 18422965931) && true))) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && (((((((((true && (true && (((((((((true && belowC t 3 27718707469) && true) && true) && true) && true) && true) && true) && true) && true))) && true) && true) && true) && true) && true) && true) && true) && true)) := by
+  rfl
 
 theorem row_branch0074 : rowOK ranks 8 19815453242 3 = true := by
+  exact (memory_row_branch0074_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0074_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0074_lookup01⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩)
+
+private theorem memory_row_branch0075_lookup00 : belowC ranks 1 18422972213 = true := by
   decide +kernel
+
+private theorem memory_row_branch0075_lookup01 : belowC ranks 1 18422972218 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0075_shape (t : CodeTree) :
+    rowOK t 8 19815465835 1 = ((((true && (true && ((true && ((((((((((((true && (((true && belowC t 1 18422972213) && true) && belowC t 1 18422972218)) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0075 : rowOK ranks 8 19815465835 1 = true := by
+  exact (memory_row_branch0075_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0075_lookup00⟩), (Eq.refl true)⟩), memory_row_branch0075_lookup01⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0076_lookup00 : belowC ranks 3 18422969586 = true := by
   decide +kernel
+
+private theorem memory_row_branch0076_lookup01 : belowC ranks 3 27718717682 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0076_shape (t : CodeTree) :
+    rowOK t 8 19815460212 3 = ((((true && (true && ((true && ((((((true && (true && ((true && (((true && belowC t 3 18422969586) && true) && true)) && true))) && true) && true) && true) && true) && true)) && true))) && true) && true) && (((((((((true && (true && ((true && ((true && (((belowC t 3 27718717682 && true) && true) && true)) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true)) := by
+  rfl
 
 theorem row_branch0076 : rowOK ranks 8 19815460212 3 = true := by
-  decide +kernel
+  exact (memory_row_branch0076_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0076_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0076_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩)
+
+private theorem memory_row_branch0077_shape (t : CodeTree) :
+    rowOK t 8 19815458950 0 = true := by
+  rfl
 
 theorem row_branch0077 : rowOK ranks 8 19815458950 0 = true := by
+  exact (memory_row_branch0077_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0078_lookup00 : belowC ranks 3 18422971030 = true := by
   decide +kernel
+
+private theorem memory_row_branch0078_lookup01 : belowC ranks 3 27718716835 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0078_lookup02 : belowC ranks 3 27718716844 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0078_lookup03 : belowC ranks 3 27718717006 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0078_lookup04 : belowC ranks 3 27718717015 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0078_lookup05 : belowC ranks 3 27718720084 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0078_lookup06 : belowC ranks 3 27718720093 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0078_lookup07 : belowC ranks 3 27718720255 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0078_lookup08 : belowC ranks 3 27718720264 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0078_shape (t : CodeTree) :
+    rowOK t 8 19815463100 3 = ((((true && (true && ((true && ((((((true && (true && ((true && (((true && belowC t 3 18422971030) && true) && true)) && true))) && true) && true) && true) && true) && true)) && true))) && true) && true) && (((((((((true && (true && (((((((((belowC t 3 27718716835 && true) && true) && belowC t 3 27718716844) && true) && true) && (((belowC t 3 27718717006 && true) && true) && belowC t 3 27718717015)) && true) && true) && ((((((belowC t 3 27718720084 && true) && true) && belowC t 3 27718720093) && true) && true) && (((belowC t 3 27718720255 && true) && true) && belowC t 3 27718720264))))) && true) && true) && true) && true) && true) && true) && true) && true)) := by
+  rfl
 
 theorem row_branch0078 : rowOK ranks 8 19815463100 3 = true := by
-  decide +kernel
+  exact (memory_row_branch0078_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0078_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0078_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), memory_row_branch0078_lookup02⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0078_lookup03, (Eq.refl true)⟩), (Eq.refl true)⟩), memory_row_branch0078_lookup04⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0078_lookup05, (Eq.refl true)⟩), (Eq.refl true)⟩), memory_row_branch0078_lookup06⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0078_lookup07, (Eq.refl true)⟩), (Eq.refl true)⟩), memory_row_branch0078_lookup08⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩)
+
+private theorem memory_row_branch0079_shape (t : CodeTree) :
+    rowOK t 8 19815500836 0 = true := by
+  rfl
 
 theorem row_branch0079 : rowOK ranks 8 19815500836 0 = true := by
+  exact (memory_row_branch0079_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0080_lookup00 : belowC ranks 1 18422972856 = true := by
   decide +kernel
+
+private theorem memory_row_branch0080_shape (t : CodeTree) :
+    rowOK t 8 19815467093 1 = ((((true && (true && ((true && (((((((((true && ((true && (((belowC t 1 18422972856 && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0080 : rowOK ranks 8 19815467093 1 = true := by
+  exact (memory_row_branch0080_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0080_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0081_lookup00 : belowC ranks 1 18423917993 = true := by
   decide +kernel
+
+private theorem memory_row_branch0081_shape (t : CodeTree) :
+    rowOK t 8 19817233564 1 = ((((true && (true && (true && ((true && (((true && (true && ((true && (((true && belowC t 1 18423917993) && true) && true)) && true))) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0081 : rowOK ranks 8 19817233564 1 = true := by
+  exact (memory_row_branch0081_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0081_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0082_lookup00 : belowC ranks 1 18635227171 = true := by
   decide +kernel
+
+private theorem memory_row_branch0082_shape (t : CodeTree) :
+    rowOK t 8 20242315003 1 = ((((true && ((true && ((((((true && ((true && (((true && ((true && (((belowC t 1 18635227171 && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0082 : rowOK ranks 8 20242315003 1 = true := by
+  exact (memory_row_branch0082_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0082_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0083_lookup00 : belowC ranks 1 18554960195 = true := by
   decide +kernel
+
+private theorem memory_row_branch0083_shape (t : CodeTree) :
+    rowOK t 8 20081657590 1 = ((((true && ((true && (((true && (true && ((true && (((true && ((true && (((true && belowC t 1 18554960195) && true) && true)) && true)) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0083 : rowOK ranks 8 20081657590 1 = true := by
+  exact (memory_row_branch0083_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0083_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0084_lookup00 : belowC ranks 1 18554812839 = true := by
   decide +kernel
+
+private theorem memory_row_branch0084_shape (t : CodeTree) :
+    rowOK t 8 20081362535 1 = ((((true && ((true && (((true && (true && (true && (true && (true && (true && belowC t 1 18554812839)))))) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0084 : rowOK ranks 8 20081362535 1 = true := by
+  exact (memory_row_branch0084_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0084_lookup00⟩)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0085_lookup00 : belowC ranks 1 18501680693 = true := by
   decide +kernel
+
+private theorem memory_row_branch0085_shape (t : CodeTree) :
+    rowOK t 8 19975228563 1 = ((((true && ((true && ((((((((((((((((((belowC t 1 18501680693 && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0085 : rowOK ranks 8 19975228563 1 = true := by
+  exact (memory_row_branch0085_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0085_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0086_lookup00 : belowC ranks 1 18554942484 = true := by
   decide +kernel
+
+private theorem memory_row_branch0086_lookup01 : belowC ranks 1 18554942489 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0086_shape (t : CodeTree) :
+    rowOK t 8 20081622167 1 = ((((true && ((true && (((true && (true && ((true && (((true && ((true && (((belowC t 1 18554942484 && true) && belowC t 1 18554942489) && true)) && true)) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0086 : rowOK ranks 8 20081622167 1 = true := by
-  decide +kernel
+  exact (memory_row_branch0086_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0086_lookup00, (Eq.refl true)⟩), memory_row_branch0086_lookup01⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0087_shape (t : CodeTree) :
+    rowOK t 8 20087259020 0 = true := by
+  rfl
 
 theorem row_branch0087 : rowOK ranks 8 20087259020 0 = true := by
+  exact (memory_row_branch0087_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0088_lookup00 : belowC ranks 1 18557740596 = true := by
   decide +kernel
+
+private theorem memory_row_branch0088_lookup01 : belowC ranks 1 18557774702 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0088_shape (t : CodeTree) :
+    rowOK t 8 20087224890 1 = ((((true && ((true && (((true && ((true && ((((((true && ((true && (((true && belowC t 1 18557740596) && true) && true)) && true)) && true) && true) && true) && (((((((((belowC t 1 18557774702 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true)) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0088 : rowOK ranks 8 20087224890 1 = true := by
+  exact (memory_row_branch0088_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0088_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0088_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0089_lookup00 : belowC ranks 1 18557765683 = true := by
   decide +kernel
+
+private theorem memory_row_branch0089_shape (t : CodeTree) :
+    rowOK t 8 20087275080 1 = ((((true && ((true && (((true && ((true && (((((((((true && ((true && belowC t 1 18557765683) && true)) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0089 : rowOK ranks 8 20087275080 1 = true := by
-  decide +kernel
+  exact (memory_row_branch0089_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0089_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0090_shape (t : CodeTree) :
+    rowOK t 8 21058570972 0 = true := by
+  rfl
 
 theorem row_branch0090 : rowOK ranks 8 21058570972 0 = true := by
+  exact (memory_row_branch0090_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0091_lookup00 : belowC ranks 1 18705302881 = true := by
   decide +kernel
+
+private theorem memory_row_branch0091_shape (t : CodeTree) :
+    rowOK t 8 20380120664 1 = ((((true && (true && ((true && (((true && ((true && (((((((((true && belowC t 1 18705302881) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0091 : rowOK ranks 8 20380120664 1 = true := by
+  exact (memory_row_branch0091_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0091_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0092_lookup00 : belowC ranks 1 18686229368 = true := by
   decide +kernel
+
+private theorem memory_row_branch0092_shape (t : CodeTree) :
+    rowOK t 8 20344202452 1 = ((((true && ((true && (((true && ((true && ((((((((((((true && belowC t 1 18686229368) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0092 : rowOK ranks 8 20344202452 1 = true := by
+  exact (memory_row_branch0092_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0092_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0093_lookup00 : belowC ranks 2 18844430020 = true := by
   decide +kernel
+
+private theorem memory_row_branch0093_shape (t : CodeTree) :
+    rowOK t 8 20702827418 2 = (((((((true && (true && ((true && (((true && ((true && ((((((true && belowC t 2 18844430020) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0093 : rowOK ranks 8 20702827418 2 = true := by
-  decide +kernel
+  exact (memory_row_branch0093_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0093_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0094_shape (t : CodeTree) :
+    rowOK t 8 21058575132 0 = true := by
+  rfl
 
 theorem row_branch0094 : rowOK ranks 8 21058575132 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0094_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0095_shape (t : CodeTree) :
+    rowOK t 8 21058573849 0 = true := by
+  rfl
 
 theorem row_branch0095 : rowOK ranks 8 21058573849 0 = true := by
+  exact (memory_row_branch0095_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0096_lookup00 : belowC ranks 1 19021132190 = true := by
   decide +kernel
+
+private theorem memory_row_branch0096_shape (t : CodeTree) :
+    rowOK t 8 21058577858 1 = ((((((((((true && ((true && ((((((true && (true && ((true && belowC t 1 19021132190) && true))) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0096 : rowOK ranks 8 21058577858 1 = true := by
+  exact (memory_row_branch0096_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0096_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0097_lookup00 : belowC ranks 1 19434785943 = true := by
   decide +kernel
+
+private theorem memory_row_branch0097_shape (t : CodeTree) :
+    rowOK t 8 21841315601 1 = ((((true && ((true && (((true && ((true && (((((((((true && (true && belowC t 1 19434785943)) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0097 : rowOK ranks 8 21841315601 1 = true := by
+  exact (memory_row_branch0097_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0097_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0098_lookup00 : belowC ranks 2 19021142713 = true := by
   decide +kernel
+
+private theorem memory_row_branch0098_shape (t : CodeTree) :
+    rowOK t 8 21058598581 2 = ((((((((((true && ((true && (((true && ((true && ((((((belowC t 2 19021142713 && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0098 : rowOK ranks 8 21058598581 2 = true := by
+  exact (memory_row_branch0098_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0098_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0099_lookup00 : belowC ranks 1 19021137923 = true := by
   decide +kernel
+
+private theorem memory_row_branch0099_shape (t : CodeTree) :
+    rowOK t 8 21058588984 1 = ((((((((((true && ((true && (((true && (true && ((true && (((true && belowC t 1 19021137923) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0099 : rowOK ranks 8 21058588984 1 = true := by
+  exact (memory_row_branch0099_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0099_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0100_lookup00 : belowC ranks 1 19021135801 = true := by
   decide +kernel
+
+private theorem memory_row_branch0100_shape (t : CodeTree) :
+    rowOK t 8 21058584739 1 = ((((((((((true && ((true && (((true && (true && (true && (true && belowC t 1 19021135801)))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0100 : rowOK ranks 8 21058584739 1 = true := by
+  exact (memory_row_branch0100_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0100_lookup00⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0101_lookup00 : belowC ranks 1 19021134267 = true := by
   decide +kernel
+
+private theorem memory_row_branch0101_shape (t : CodeTree) :
+    rowOK t 8 21058582013 1 = ((((((((((true && ((true && ((((((true && (true && (true && belowC t 1 19021134267))) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0101 : rowOK ranks 8 21058582013 1 = true := by
+  exact (memory_row_branch0101_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0101_lookup00⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0102_lookup00 : belowC ranks 1 19021135444 = true := by
   decide +kernel
+
+private theorem memory_row_branch0102_lookup01 : belowC ranks 1 19021137239 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0102_shape (t : CodeTree) :
+    rowOK t 8 21058587616 1 = ((((((((((true && ((true && (((true && (((true && (true && (true && belowC t 1 19021135444))) && true) && ((true && (((true && belowC t 1 19021137239) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0102 : rowOK ranks 8 21058587616 1 = true := by
+  exact (memory_row_branch0102_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0102_lookup00⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0102_lookup01⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0103_lookup00 : belowC ranks 1 19021140540 = true := by
   decide +kernel
+
+private theorem memory_row_branch0103_shape (t : CodeTree) :
+    rowOK t 8 21058594577 1 = ((((((((((true && ((true && ((((((((((((belowC t 1 19021140540 && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0103 : rowOK ranks 8 21058594577 1 = true := by
+  exact (memory_row_branch0103_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0103_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0104_lookup00 : belowC ranks 2 19021139101 = true := by
   decide +kernel
+
+private theorem memory_row_branch0104_shape (t : CodeTree) :
+    rowOK t 8 21058591700 2 = ((((((((((true && ((true && ((((((((((((true && belowC t 2 19021139101) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0104 : rowOK ranks 8 21058591700 2 = true := by
+  exact (memory_row_branch0104_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0104_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0105_lookup00 : belowC ranks 2 19021141196 = true := by
   decide +kernel
+
+private theorem memory_row_branch0105_shape (t : CodeTree) :
+    rowOK t 8 21058595870 2 = ((((((((((true && ((true && ((((((true && (true && ((true && belowC t 2 19021141196) && true))) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0105 : rowOK ranks 8 21058595870 2 = true := by
+  exact (memory_row_branch0105_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0105_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0106_lookup00 : belowC ranks 2 19207746352 = true := by
   decide +kernel
+
+private theorem memory_row_branch0106_shape (t : CodeTree) :
+    rowOK t 8 21431923147 2 = (((((((((((((true && ((true && (((true && (true && (true && belowC t 2 19207746352))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0106 : rowOK ranks 8 21431923147 2 = true := by
+  exact (memory_row_branch0106_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0106_lookup00⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0107_lookup00 : belowC ranks 2 19021160045 = true := by
   decide +kernel
+
+private theorem memory_row_branch0107_lookup01 : belowC ranks 2 19021194168 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0107_shape (t : CodeTree) :
+    rowOK t 8 21058633586 2 = ((((((((((true && ((true && (((((((((true && ((true && belowC t 2 19021160045) && true)) && true) && true) && true) && true) && true) && true) && (((true && (true && (true && belowC t 2 19021194168))) && true) && true)) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0107 : rowOK ranks 8 21058633586 2 = true := by
+  exact (memory_row_branch0107_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0107_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0107_lookup01⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0108_lookup00 : belowC ranks 2 19021159418 = true := by
   decide +kernel
+
+private theorem memory_row_branch0108_shape (t : CodeTree) :
+    rowOK t 8 21058632333 2 = ((((((((((true && ((true && (((((((((true && (true && belowC t 2 19021159418)) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0108 : rowOK ranks 8 21058632333 2 = true := by
+  exact (memory_row_branch0108_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0108_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0109_lookup00 : belowC ranks 2 19061024631 = true := by
   decide +kernel
+
+private theorem memory_row_branch0109_shape (t : CodeTree) :
+    rowOK t 8 21138486220 2 = ((((((((((((((((((((((true && ((true && belowC t 2 19061024631) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0109 : rowOK ranks 8 21138486220 2 = true := by
+  exact (memory_row_branch0109_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0109_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0110_lookup00 : belowC ranks 2 19325713403 = true := by
   decide +kernel
+
+private theorem memory_row_branch0110_shape (t : CodeTree) :
+    rowOK t 8 21620824743 2 = ((((true && (true && (true && ((true && (((((((((true && (true && belowC t 2 19325713403)) && true) && true) && true) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0110 : rowOK ranks 8 21620824743 2 = true := by
+  exact (memory_row_branch0110_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0110_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0111_lookup00 : belowC ranks 2 19271183753 = true := by
   decide +kernel
+
+private theorem memory_row_branch0111_shape (t : CodeTree) :
+    rowOK t 8 21511758945 2 = ((((true && (true && (true && (true && ((true && (((((((((belowC t 2 19271183753 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true))))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0111 : rowOK ranks 8 21511758945 2 = true := by
-  decide +kernel
+  exact (memory_row_branch0111_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0111_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0112_shape (t : CodeTree) :
+    rowOK t 8 21829497273 0 = true := by
+  rfl
 
 theorem row_branch0112 : rowOK ranks 8 21829497273 0 = true := by
+  exact (memory_row_branch0112_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0113_lookup00 : belowC ranks 1 19666474999 = true := by
   decide +kernel
+
+private theorem memory_row_branch0113_lookup01 : belowC ranks 1 19667123345 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0113_shape (t : CodeTree) :
+    rowOK t 8 22350553348 1 = ((((((((((true && (((true && ((true && ((((((true && (true && belowC t 1 19666474999)) && true) && true) && true) && true) && true)) && true)) && true) && (true && ((true && ((((((true && belowC t 1 19667123345) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0113 : rowOK ranks 8 22350553348 1 = true := by
+  exact (memory_row_branch0113_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0113_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0113_lookup01⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0114_lookup00 : belowC ranks 1 19666471423 = true := by
   decide +kernel
+
+private theorem memory_row_branch0114_lookup01 : belowC ranks 1 19667119428 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0114_shape (t : CodeTree) :
+    rowOK t 8 22350545854 1 = ((((((((((true && (((true && (true && ((true && ((((((belowC t 1 19666471423 && true) && true) && true) && true) && true) && true)) && true))) && true) && ((true && ((((((true && ((true && belowC t 1 19667119428) && true)) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0114 : rowOK ranks 8 22350545854 1 = true := by
+  exact (memory_row_branch0114_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0114_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0114_lookup01⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0115_lookup00 : belowC ranks 1 19666419249 = true := by
   decide +kernel
+
+private theorem memory_row_branch0115_lookup01 : belowC ranks 1 19666453355 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0115_lookup02 : belowC ranks 1 19667101360 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0115_shape (t : CodeTree) :
+    rowOK t 8 22350509718 1 = ((((((((((true && (((true && (((true && (true && ((true && (((true && belowC t 1 19666419249) && true) && true)) && true))) && true) && ((true && ((((((belowC t 1 19666453355 && true) && true) && true) && true) && true) && true)) && true))) && true) && ((true && ((((((true && ((true && belowC t 1 19667101360) && true)) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0115 : rowOK ranks 8 22350509718 1 = true := by
+  exact (memory_row_branch0115_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0115_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0115_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0115_lookup02⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0116_lookup00 : belowC ranks 2 19570160989 = true := by
   decide +kernel
+
+private theorem memory_row_branch0116_shape (t : CodeTree) :
+    rowOK t 8 22109713417 2 = ((((true && (true && (true && (true && ((true && (((((((((belowC t 2 19570160989 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true))))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0116 : rowOK ranks 8 22109713417 2 = true := by
+  exact (memory_row_branch0116_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0116_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0117_lookup00 : belowC ranks 1 19666470318 = true := by
   decide +kernel
+
+private theorem memory_row_branch0117_lookup01 : belowC ranks 1 19667118665 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0117_shape (t : CodeTree) :
+    rowOK t 8 22350543986 1 = ((((((((((true && (((true && ((true && (((((((((belowC t 1 19666470318 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && (true && ((true && (((true && ((true && belowC t 1 19667118665) && true)) && true) && true)) && true)))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0117 : rowOK ranks 8 22350543986 1 = true := by
+  exact (memory_row_branch0117_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0117_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0117_lookup01⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0118_lookup00 : belowC ranks 1 19666473120 = true := by
   decide +kernel
+
+private theorem memory_row_branch0118_lookup01 : belowC ranks 1 19667121124 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0118_shape (t : CodeTree) :
+    rowOK t 8 22350549230 1 = ((((((((((true && (((true && (true && (true && (true && (true && belowC t 1 19666473120))))) && true) && ((true && (((true && ((true && (((true && belowC t 1 19667121124) && true) && true)) && true)) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0118 : rowOK ranks 8 22350549230 1 = true := by
+  exact (memory_row_branch0118_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0118_lookup00⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0118_lookup01⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0119_lookup00 : belowC ranks 1 19667120637 = true := by
   decide +kernel
+
+private theorem memory_row_branch0119_shape (t : CodeTree) :
+    rowOK t 8 22350548255 1 = ((((((((((true && (true && ((true && (((true && (true && (true && belowC t 1 19667120637))) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0119 : rowOK ranks 8 22350548255 1 = true := by
+  exact (memory_row_branch0119_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0119_lookup00⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0120_lookup00 : belowC ranks 1 19666473965 = true := by
   decide +kernel
+
+private theorem memory_row_branch0120_lookup01 : belowC ranks 1 19666474060 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0120_lookup02 : belowC ranks 1 19667121970 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0120_shape (t : CodeTree) :
+    rowOK t 8 22350550939 1 = ((((((((((true && (((true && (true && ((true && ((((((true && belowC t 1 19666473965) && true) && true) && true) && (((belowC t 1 19666474060 && true) && true) && true)) && true)) && true))) && true) && ((true && ((((((true && (true && belowC t 1 19667121970)) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0120 : rowOK ranks 8 22350550939 1 = true := by
+  exact (memory_row_branch0120_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0120_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0120_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0120_lookup02⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0121_lookup00 : belowC ranks 1 19667439368 = true := by
   decide +kernel
+
+private theorem memory_row_branch0121_shape (t : CodeTree) :
+    rowOK t 8 22351191891 1 = ((((((((((true && ((true && (((true && ((true && (((true && (true && belowC t 1 19667439368)) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0121 : rowOK ranks 8 22351191891 1 = true := by
+  exact (memory_row_branch0121_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0121_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0122_lookup00 : belowC ranks 1 19666476721 = true := by
   decide +kernel
+
+private theorem memory_row_branch0122_lookup01 : belowC ranks 1 19667125068 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0122_shape (t : CodeTree) :
+    rowOK t 8 22350556775 1 = ((((((((((true && (((true && ((true && (((true && ((true && (((true && belowC t 1 19666476721) && true) && true)) && true)) && true) && true)) && true)) && true) && (true && (true && (true && (true && belowC t 1 19667125068)))))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0122 : rowOK ranks 8 22350556775 1 = true := by
+  exact (memory_row_branch0122_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0122_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0122_lookup01⟩)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0123_lookup00 : belowC ranks 1 19666475857 = true := by
   decide +kernel
+
+private theorem memory_row_branch0123_lookup01 : belowC ranks 1 19667124203 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0123_shape (t : CodeTree) :
+    rowOK t 8 22350555063 1 = ((((((((((true && (((true && ((true && ((((((true && ((true && belowC t 1 19666475857) && true)) && true) && true) && true) && true) && true)) && true)) && true) && (true && ((true && ((((((belowC t 1 19667124203 && true) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0123 : rowOK ranks 8 22350555063 1 = true := by
+  exact (memory_row_branch0123_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0123_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0123_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0124_lookup00 : belowC ranks 1 19666477563 = true := by
   decide +kernel
+
+private theorem memory_row_branch0124_shape (t : CodeTree) :
+    rowOK t 8 22350558476 1 = ((((((((((true && (((true && ((true && (((((((((belowC t 1 19666477563 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0124 : rowOK ranks 8 22350558476 1 = true := by
+  exact (memory_row_branch0124_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0124_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0125_lookup00 : belowC ranks 1 19667441189 = true := by
   decide +kernel
+
+private theorem memory_row_branch0125_shape (t : CodeTree) :
+    rowOK t 8 22351195515 1 = ((((((((((true && ((true && (((true && (true && (true && (true && belowC t 1 19667441189)))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0125 : rowOK ranks 8 22351195515 1 = true := by
+  exact (memory_row_branch0125_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0125_lookup00⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0126_lookup00 : belowC ranks 1 19667440329 = true := by
   decide +kernel
+
+private theorem memory_row_branch0126_shape (t : CodeTree) :
+    rowOK t 8 22351193814 1 = ((((((((((true && ((true && (((true && ((true && ((((((true && belowC t 1 19667440329) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0126 : rowOK ranks 8 22351193814 1 = true := by
+  exact (memory_row_branch0126_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0126_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0127_lookup00 : belowC ranks 1 19667441864 = true := by
   decide +kernel
+
+private theorem memory_row_branch0127_shape (t : CodeTree) :
+    rowOK t 8 22351197225 1 = ((((((((((true && ((true && ((((((((((((belowC t 1 19667441864 && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0127 : rowOK ranks 8 22351197225 1 = true := by
+  exact (memory_row_branch0127_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0127_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0128_lookup00 : belowC ranks 3 21058590971 = true := by
   decide +kernel
+
+private theorem memory_row_branch0128_shape (t : CodeTree) :
+    rowOK t 8 25086579880 3 = ((((true && (true && (true && ((true && ((((((((((((true && belowC t 3 21058590971) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0128 : rowOK ranks 8 25086579880 3 = true := by
-  decide +kernel
+  exact (memory_row_branch0128_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0128_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0129_shape (t : CodeTree) :
+    rowOK t 8 22963932178 0 = true := by
+  rfl
 
 theorem row_branch0129 : rowOK ranks 8 22963932178 0 = true := by
+  exact (memory_row_branch0129_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0130_lookup00 : belowC ranks 2 19815446541 = true := by
   decide +kernel
+
+private theorem memory_row_branch0130_shape (t : CodeTree) :
+    rowOK t 8 22647206561 2 = ((((((((((true && ((true && ((((((true && ((true && (((belowC t 2 19815446541 && true) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0130 : rowOK ranks 8 22647206561 2 = true := by
-  decide +kernel
+  exact (memory_row_branch0130_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0130_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0131_shape (t : CodeTree) :
+    rowOK t 8 22647185230 0 = true := by
+  rfl
 
 theorem row_branch0131 : rowOK ranks 8 22647185230 0 = true := by
+  exact (memory_row_branch0131_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0132_lookup00 : belowC ranks 1 19667446681 = true := by
   decide +kernel
+
+private theorem memory_row_branch0132_shape (t : CodeTree) :
+    rowOK t 8 22351206499 1 = ((((((((((true && ((true && (((true && (true && (true && (true && belowC t 1 19667446681)))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0132 : rowOK ranks 8 22351206499 1 = true := by
+  exact (memory_row_branch0132_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0132_lookup00⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0133_lookup00 : belowC ranks 1 19667444428 = true := by
   decide +kernel
+
+private theorem memory_row_branch0133_shape (t : CodeTree) :
+    rowOK t 8 22351202353 1 = ((((((((((true && ((true && ((((((((((((belowC t 1 19667444428 && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0133 : rowOK ranks 8 22351202353 1 = true := by
+  exact (memory_row_branch0133_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0133_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0134_lookup00 : belowC ranks 1 19667443574 = true := by
   decide +kernel
+
+private theorem memory_row_branch0134_shape (t : CodeTree) :
+    rowOK t 8 22351200646 1 = ((((((((((true && ((true && ((((((((((((true && belowC t 1 19667443574) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0134 : rowOK ranks 8 22351200646 1 = true := by
+  exact (memory_row_branch0134_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0134_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0135_lookup00 : belowC ranks 1 19667445816 = true := by
   decide +kernel
+
+private theorem memory_row_branch0135_shape (t : CodeTree) :
+    rowOK t 8 22351204788 1 = ((((((((((true && ((true && (((true && ((true && ((((((true && belowC t 1 19667445816) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0135 : rowOK ranks 8 22351204788 1 = true := by
+  exact (memory_row_branch0135_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0135_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0136_lookup00 : belowC ranks 1 19755429288 = true := by
   decide +kernel
+
+private theorem memory_row_branch0136_lookup01 : belowC ranks 1 19755429293 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0136_shape (t : CodeTree) :
+    rowOK t 8 22524943241 1 = (((((((true && ((true && (((true && ((true && (((true && ((true && (((belowC t 1 19755429288 && true) && belowC t 1 19755429293) && true)) && true)) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0136 : rowOK ranks 8 22524943241 1 = true := by
+  exact (memory_row_branch0136_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0136_lookup00, (Eq.refl true)⟩), memory_row_branch0136_lookup01⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0137_lookup00 : belowC ranks 2 19668076408 = true := by
   decide +kernel
+
+private theorem memory_row_branch0137_shape (t : CodeTree) :
+    rowOK t 8 22352589434 2 = ((((((((((((((((true && ((true && ((((((true && belowC t 2 19668076408) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0137 : rowOK ranks 8 22352589434 2 = true := by
-  decide +kernel
+  exact (memory_row_branch0137_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0137_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0138_shape (t : CodeTree) :
+    rowOK t 8 22647183785 0 = true := by
+  rfl
 
 theorem row_branch0138 : rowOK ranks 8 22647183785 0 = true := by
+  exact (memory_row_branch0138_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0139_lookup00 : belowC ranks 4 19815442191 = true := by
   decide +kernel
+
+private theorem memory_row_branch0139_shape (t : CodeTree) :
+    rowOK t 8 22647197520 4 = ((((((((((true && ((true && (((true && (true && ((true && (((true && belowC t 4 19815442191) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0139 : rowOK ranks 8 22647197520 4 = true := by
+  exact (memory_row_branch0139_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0139_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0140_lookup00 : belowC ranks 2 19815438951 = true := by
   decide +kernel
+
+private theorem memory_row_branch0140_shape (t : CodeTree) :
+    rowOK t 8 22647191380 2 = ((((((((((true && ((true && ((((((true && (true && ((true && belowC t 2 19815438951) && true))) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0140 : rowOK ranks 8 22647191380 2 = true := by
-  decide +kernel
+  exact (memory_row_branch0140_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0140_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0141_shape (t : CodeTree) :
+    rowOK t 8 22647186676 0 = true := by
+  rfl
 
 theorem row_branch0141 : rowOK ranks 8 22647186676 0 = true := by
+  exact (memory_row_branch0141_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0142_lookup00 : belowC ranks 4 19815439674 = true := by
   decide +kernel
+
+private theorem memory_row_branch0142_shape (t : CodeTree) :
+    rowOK t 8 22647192826 4 = ((((((((((true && ((true && ((((((true && (true && ((true && belowC t 4 19815439674) && true))) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0142 : rowOK ranks 8 22647192826 4 = true := by
+  exact (memory_row_branch0142_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0142_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0143_lookup00 : belowC ranks 4 19815441842 = true := by
   decide +kernel
+
+private theorem memory_row_branch0143_lookup01 : belowC ranks 4 19815443637 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0143_shape (t : CodeTree) :
+    rowOK t 8 22647200412 4 = ((((((((((true && ((true && (((true && (((true && (true && (true && belowC t 4 19815441842))) && true) && ((true && (((true && belowC t 4 19815443637) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0143 : rowOK ranks 8 22647200412 4 = true := by
+  exact (memory_row_branch0143_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0143_lookup00⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0143_lookup01⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0144_lookup00 : belowC ranks 2 19815442914 = true := by
   decide +kernel
+
+private theorem memory_row_branch0144_shape (t : CodeTree) :
+    rowOK t 8 22647198966 2 = ((((((((((true && ((true && (((true && (true && ((true && (((true && belowC t 2 19815442914) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0144 : rowOK ranks 8 22647198966 2 = true := by
-  decide +kernel
+  exact (memory_row_branch0144_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0144_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0145_shape (t : CodeTree) :
+    rowOK t 8 22647205116 0 = true := by
+  rfl
 
 theorem row_branch0145 : rowOK ranks 8 22647205116 0 = true := by
+  exact (memory_row_branch0145_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0146_lookup00 : belowC ranks 4 19815455578 = true := by
   decide +kernel
+
+private theorem memory_row_branch0146_lookup01 : belowC ranks 4 19815457373 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0146_shape (t : CodeTree) :
+    rowOK t 8 22647227883 4 = ((((((((((true && ((true && (((true && (((true && (true && ((true && belowC t 4 19815455578) && true))) && true) && ((true && (((belowC t 4 19815457373 && true) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0146 : rowOK ranks 8 22647227883 4 = true := by
+  exact (memory_row_branch0146_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0146_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0146_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0147_lookup00 : belowC ranks 2 19815452681 = true := by
   decide +kernel
+
+private theorem memory_row_branch0147_shape (t : CodeTree) :
+    rowOK t 8 22647218842 2 = ((((((((((true && ((true && ((((((true && ((true && (((true && belowC t 2 19815452681) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0147 : rowOK ranks 8 22647218842 2 = true := by
+  exact (memory_row_branch0147_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0147_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0148_lookup00 : belowC ranks 2 19815449783 = true := by
   decide +kernel
+
+private theorem memory_row_branch0148_shape (t : CodeTree) :
+    rowOK t 8 22647212702 2 = ((((((((((true && ((true && (((true && (true && (true && ((true && belowC t 2 19815449783) && true)))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0148 : rowOK ranks 8 22647212702 2 = true := by
+  exact (memory_row_branch0148_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0148_lookup00⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0149_lookup00 : belowC ranks 4 19815449060 = true := by
   decide +kernel
+
+private theorem memory_row_branch0149_shape (t : CodeTree) :
+    rowOK t 8 22647211256 4 = ((((((((((true && ((true && (((true && (true && (true && ((true && belowC t 4 19815449060) && true)))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0149 : rowOK ranks 8 22647211256 4 = true := by
+  exact (memory_row_branch0149_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0149_lookup00⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0150_lookup00 : belowC ranks 2 19815448710 = true := by
   decide +kernel
+
+private theorem memory_row_branch0150_lookup01 : belowC ranks 2 19815450506 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0150_shape (t : CodeTree) :
+    rowOK t 8 22647214148 2 = ((((((((((true && ((true && (((true && (((true && ((true && (((belowC t 2 19815448710 && true) && true) && true)) && true)) && true) && (true && ((true && belowC t 2 19815450506) && true)))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0150 : rowOK ranks 8 22647214148 2 = true := by
+  exact (memory_row_branch0150_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0150_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0150_lookup01⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0151_lookup00 : belowC ranks 2 19815455927 = true := by
   decide +kernel
+
+private theorem memory_row_branch0151_shape (t : CodeTree) :
+    rowOK t 8 22647224992 2 = ((((((((((true && ((true && (((true && (true && ((true && (((true && belowC t 2 19815455927) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0151 : rowOK ranks 8 22647224992 2 = true := by
+  exact (memory_row_branch0151_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0151_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0152_lookup00 : belowC ranks 2 19815453409 = true := by
   decide +kernel
+
+private theorem memory_row_branch0152_shape (t : CodeTree) :
+    rowOK t 8 22647220297 2 = ((((((((((true && ((true && ((((((true && (true && (true && belowC t 2 19815453409))) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0152 : rowOK ranks 8 22647220297 2 = true := by
+  exact (memory_row_branch0152_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0152_lookup00⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0153_lookup00 : belowC ranks 2 19815456650 = true := by
   decide +kernel
+
+private theorem memory_row_branch0153_shape (t : CodeTree) :
+    rowOK t 8 22647226438 2 = ((((((((((true && ((true && (((true && (true && ((true && (((true && belowC t 2 19815456650) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0153 : rowOK ranks 8 22647226438 2 = true := by
+  exact (memory_row_branch0153_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0153_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0154_lookup00 : belowC ranks 4 19815463518 = true := by
   decide +kernel
+
+private theorem memory_row_branch0154_shape (t : CodeTree) :
+    rowOK t 8 22647240173 4 = ((((((((((true && ((true && (((true && (true && (true && (true && belowC t 4 19815463518)))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0154 : rowOK ranks 8 22647240173 4 = true := by
+  exact (memory_row_branch0154_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0154_lookup00⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0155_lookup00 : belowC ranks 2 19815460273 = true := by
   decide +kernel
+
+private theorem memory_row_branch0155_shape (t : CodeTree) :
+    rowOK t 8 22647234024 2 = ((((((((((true && ((true && ((((((true && (true && ((true && belowC t 2 19815460273) && true))) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0155 : rowOK ranks 8 22647234024 2 = true := by
+  exact (memory_row_branch0155_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0155_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0156_lookup00 : belowC ranks 2 19815459550 = true := by
   decide +kernel
+
+private theorem memory_row_branch0156_shape (t : CodeTree) :
+    rowOK t 8 22647232578 2 = ((((((((((true && ((true && ((((((true && (true && ((true && belowC t 2 19815459550) && true))) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0156 : rowOK ranks 8 22647232578 2 = true := by
+  exact (memory_row_branch0156_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0156_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0157_lookup00 : belowC ranks 4 19815462796 = true := by
   decide +kernel
+
+private theorem memory_row_branch0157_shape (t : CodeTree) :
+    rowOK t 8 22647238728 4 = ((((((((((true && ((true && (((true && (true && (true && ((true && belowC t 4 19815462796) && true)))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0157 : rowOK ranks 8 22647238728 4 = true := by
+  exact (memory_row_branch0157_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0157_lookup00⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0158_lookup00 : belowC ranks 4 19815466417 = true := by
   decide +kernel
+
+private theorem memory_row_branch0158_lookup01 : belowC ranks 4 19815500523 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0158_shape (t : CodeTree) :
+    rowOK t 8 22647246314 4 = ((((((((((true && ((true && ((((((true && ((true && (((true && belowC t 4 19815466417) && true) && true)) && true)) && true) && true) && true) && (((((((((belowC t 4 19815500523 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0158 : rowOK ranks 8 22647246314 4 = true := by
+  exact (memory_row_branch0158_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0158_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0158_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0159_lookup00 : belowC ranks 2 19815462445 = true := by
   decide +kernel
+
+private theorem memory_row_branch0159_lookup01 : belowC ranks 2 19815464241 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0159_shape (t : CodeTree) :
+    rowOK t 8 22647241619 2 = ((((((((((true && ((true && (((true && (((true && ((true && (((true && belowC t 2 19815462445) && true) && true)) && true)) && true) && (true && (true && belowC t 2 19815464241)))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0159 : rowOK ranks 8 22647241619 2 = true := by
+  exact (memory_row_branch0159_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0159_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0159_lookup01⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0160_lookup00 : belowC ranks 2 19815467140 = true := by
   decide +kernel
+
+private theorem memory_row_branch0160_lookup01 : belowC ranks 2 19815501246 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0160_shape (t : CodeTree) :
+    rowOK t 8 22647247760 2 = ((((((((((true && ((true && ((((((true && ((true && (((true && belowC t 2 19815467140) && true) && true)) && true)) && true) && true) && true) && (((((((((belowC t 2 19815501246 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0160 : rowOK ranks 8 22647247760 2 = true := by
-  decide +kernel
+  exact (memory_row_branch0160_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0160_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0160_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0161_shape (t : CodeTree) :
+    rowOK t 8 25086533816 0 = true := by
+  rfl
 
 theorem row_branch0161 : rowOK ranks 8 25086533816 0 = true := by
+  exact (memory_row_branch0161_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0162_lookup00 : belowC ranks 2 20087225010 = true := by
   decide +kernel
+
+private theorem memory_row_branch0162_lookup01 : belowC ranks 2 20087259115 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0162_shape (t : CodeTree) :
+    rowOK t 8 23188602571 2 = (((((((true && ((true && (((true && (((true && (true && (true && ((true && belowC t 2 20087225010) && true)))) && true) && ((true && (((true && (true && belowC t 2 20087259115)) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0162 : rowOK ranks 8 23188602571 2 = true := by
+  exact (memory_row_branch0162_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0162_lookup00⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0162_lookup01⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0163_lookup00 : belowC ranks 2 20081361980 = true := by
   decide +kernel
+
+private theorem memory_row_branch0163_shape (t : CodeTree) :
+    rowOK t 8 23176808644 2 = (((((((true && ((true && (((true && ((true && (((((((((true && belowC t 2 20081361980) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0163 : rowOK ranks 8 23176808644 2 = true := by
+  exact (memory_row_branch0163_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0163_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0164_lookup00 : belowC ranks 2 19975212913 = true := by
   decide +kernel
+
+private theorem memory_row_branch0164_shape (t : CodeTree) :
+    rowOK t 8 22964516989 2 = (((((((true && ((true && (((((((((true && ((true && (((belowC t 2 19975212913 && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0164 : rowOK ranks 8 22964516989 2 = true := by
+  exact (memory_row_branch0164_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0164_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0165_lookup00 : belowC ranks 2 19974924794 = true := by
   decide +kernel
+
+private theorem memory_row_branch0165_shape (t : CodeTree) :
+    rowOK t 8 22963934253 2 = (((((((true && ((true && (((true && ((true && (((true && ((true && (((belowC t 2 19974924794 && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0165 : rowOK ranks 8 22963934253 2 = true := by
+  exact (memory_row_branch0165_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0165_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0166_lookup00 : belowC ranks 2 19975876872 = true := by
   decide +kernel
+
+private theorem memory_row_branch0166_shape (t : CodeTree) :
+    rowOK t 8 22964548213 2 = (((((((true && ((true && ((true && (((true && (true && (true && ((true && belowC t 2 19975876872) && true)))) && true) && true)) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0166 : rowOK ranks 8 22964548213 2 = true := by
+  exact (memory_row_branch0166_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0166_lookup00⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0167_lookup00 : belowC ranks 1 20081656824 = true := by
   decide +kernel
+
+private theorem memory_row_branch0167_shape (t : CodeTree) :
+    rowOK t 8 23177398330 1 = (((((((true && ((true && (((true && ((true && ((((((true && ((true && belowC t 1 20081656824) && true)) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0167 : rowOK ranks 8 23177398330 1 = true := by
+  exact (memory_row_branch0167_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0167_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0168_lookup00 : belowC ranks 2 20081621980 = true := by
   decide +kernel
+
+private theorem memory_row_branch0168_lookup01 : belowC ranks 2 20081656086 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0168_shape (t : CodeTree) :
+    rowOK t 8 23177396512 2 = (((((((true && ((true && (((true && (((true && (true && (true && (true && belowC t 2 20081621980)))) && true) && ((true && (((true && ((true && belowC t 2 20081656086) && true)) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0168 : rowOK ranks 8 23177396512 2 = true := by
+  exact (memory_row_branch0168_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0168_lookup00⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0168_lookup01⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0169_lookup00 : belowC ranks 2 20081672990 = true := by
   decide +kernel
+
+private theorem memory_row_branch0169_shape (t : CodeTree) :
+    rowOK t 8 23177430664 2 = (((((((true && ((true && (((true && ((true && (((((((((true && belowC t 2 20081672990) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0169 : rowOK ranks 8 23177430664 2 = true := by
+  exact (memory_row_branch0169_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0169_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0170_lookup00 : belowC ranks 2 20370226190 = true := by
   decide +kernel
+
+private theorem memory_row_branch0170_shape (t : CodeTree) :
+    rowOK t 8 23709849974 2 = ((((true && (true && (true && ((true && (((true && ((true && (((true && ((true && belowC t 2 20370226190) && true)) && true) && true)) && true)) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0170 : rowOK ranks 8 23709849974 2 = true := by
+  exact (memory_row_branch0170_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0170_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0171_lookup00 : belowC ranks 1 20232171142 = true := by
   decide +kernel
+
+private theorem memory_row_branch0171_shape (t : CodeTree) :
+    rowOK t 8 23436079500 1 = ((((true && ((true && (((true && (true && ((true && ((((((true && ((true && belowC t 1 20232171142) && true)) && true) && true) && true) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0171 : rowOK ranks 8 23436079500 1 = true := by
+  exact (memory_row_branch0171_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0171_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0172_lookup00 : belowC ranks 2 20087274948 = true := by
   decide +kernel
+
+private theorem memory_row_branch0172_shape (t : CodeTree) :
+    rowOK t 8 23188634561 2 = (((((((true && ((true && (((true && ((true && (((true && ((true && (((belowC t 2 20087274948 && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0172 : rowOK ranks 8 23188634561 2 = true := by
+  exact (memory_row_branch0172_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0172_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0173_lookup00 : belowC ranks 2 20242610794 = true := by
   decide +kernel
+
+private theorem memory_row_branch0173_shape (t : CodeTree) :
+    rowOK t 8 23457082268 2 = ((((true && ((true && ((((((true && ((true && (((((((((true && belowC t 2 20242610794) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0173 : rowOK ranks 8 23457082268 2 = true := by
+  exact (memory_row_branch0173_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0173_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0174_lookup00 : belowC ranks 3 20604641339 = true := by
   decide +kernel
+
+private theorem memory_row_branch0174_shape (t : CodeTree) :
+    rowOK t 8 24223367002 3 = (((((((true && ((true && (((true && (true && (true && ((true && (((true && belowC t 3 20604641339) && true) && true)) && true)))) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0174 : rowOK ranks 8 24223367002 3 = true := by
+  exact (memory_row_branch0174_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0174_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0175_lookup00 : belowC ranks 2 20379847852 = true := by
   decide +kernel
+
+private theorem memory_row_branch0175_shape (t : CodeTree) :
+    rowOK t 8 23731432921 2 = ((((true && ((true && (((true && (true && ((true && (((((((((belowC t 2 20379847852 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0175 : rowOK ranks 8 23731432921 2 = true := by
-  decide +kernel
+  exact (memory_row_branch0175_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0175_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0176_shape (t : CodeTree) :
+    rowOK t 8 25086532371 0 = true := by
+  rfl
 
 theorem row_branch0176 : rowOK ranks 8 25086532371 0 = true := by
+  exact (memory_row_branch0176_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0177_lookup00 : belowC ranks 2 21058578515 = true := by
   decide +kernel
+
+private theorem memory_row_branch0177_lookup01 : belowC ranks 2 21058578610 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0177_shape (t : CodeTree) :
+    rowOK t 8 25086555138 2 = ((((true && (true && (true && ((true && ((((((true && (((true && (true && belowC t 2 21058578515)) && true) && ((true && belowC t 2 21058578610) && true))) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0177 : rowOK ranks 8 25086555138 2 = true := by
+  exact (memory_row_branch0177_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0177_lookup00⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0177_lookup01⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0178_lookup00 : belowC ranks 1 21058574260 = true := by
   decide +kernel
+
+private theorem memory_row_branch0178_shape (t : CodeTree) :
+    rowOK t 8 25086546097 1 = ((((true && (true && (true && ((true && (((true && (true && (true && (true && belowC t 1 21058574260)))) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0178 : rowOK ranks 8 25086546097 1 = true := by
+  exact (memory_row_branch0178_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0178_lookup00⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0179_lookup00 : belowC ranks 1 21058571019 = true := by
   decide +kernel
+
+private theorem memory_row_branch0179_shape (t : CodeTree) :
+    rowOK t 8 25086539957 1 = ((((true && (true && (true && ((true && ((((((true && ((true && (((belowC t 1 21058571019 && true) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0179 : rowOK ranks 8 25086539957 1 = true := by
-  decide +kernel
+  exact (memory_row_branch0179_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0179_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0180_shape (t : CodeTree) :
+    rowOK t 8 25086535262 0 = true := by
+  rfl
 
 theorem row_branch0180 : rowOK ranks 8 25086535262 0 = true := by
+  exact (memory_row_branch0180_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0181_lookup00 : belowC ranks 1 21058571742 = true := by
   decide +kernel
+
+private theorem memory_row_branch0181_shape (t : CodeTree) :
+    rowOK t 8 25086541403 1 = ((((true && (true && (true && ((true && ((((((true && ((true && (((belowC t 1 21058571742 && true) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0181 : rowOK ranks 8 25086541403 1 = true := by
+  exact (memory_row_branch0181_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0181_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0182_lookup00 : belowC ranks 1 21058573821 = true := by
   decide +kernel
+
+private theorem memory_row_branch0182_lookup01 : belowC ranks 1 21058573915 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0182_lookup02 : belowC ranks 1 21058575710 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0182_shape (t : CodeTree) :
+    rowOK t 8 25086548998 1 = ((((true && (true && (true && ((true && (((true && (((true && (((true && ((true && belowC t 1 21058573821) && true)) && true) && (true && belowC t 1 21058573915))) && true) && ((true && (((true && belowC t 1 21058575710) && true) && true)) && true))) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0182 : rowOK ranks 8 25086548998 1 = true := by
-  decide +kernel
+  exact (memory_row_branch0182_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0182_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0182_lookup01⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0182_lookup02⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0183_shape (t : CodeTree) :
+    rowOK t 8 25086547552 0 = true := by
+  rfl
 
 theorem row_branch0183 : rowOK ranks 8 25086547552 0 = true := by
+  exact (memory_row_branch0183_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0184_lookup00 : belowC ranks 2 21058577793 = true := by
   decide +kernel
+
+private theorem memory_row_branch0184_lookup01 : belowC ranks 2 21058577887 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0184_shape (t : CodeTree) :
+    rowOK t 8 25086553693 2 = ((((true && (true && (true && ((true && ((((((true && (((true && ((true && belowC t 2 21058577793) && true)) && true) && (true && belowC t 2 21058577887))) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0184 : rowOK ranks 8 25086553693 2 = true := by
+  exact (memory_row_branch0184_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0184_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0184_lookup01⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0185_lookup00 : belowC ranks 1 21058584831 = true := by
   decide +kernel
+
+private theorem memory_row_branch0185_shape (t : CodeTree) :
+    rowOK t 8 25086567599 1 = ((((true && (true && (true && ((true && ((((((((((((belowC t 1 21058584831 && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0185 : rowOK ranks 8 25086567599 1 = true := by
+  exact (memory_row_branch0185_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0185_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0186_lookup00 : belowC ranks 2 21058581851 = true := by
   decide +kernel
+
+private theorem memory_row_branch0186_lookup01 : belowC ranks 2 21058581856 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0186_shape (t : CodeTree) :
+    rowOK t 8 25086561279 2 = ((((true && (true && (true && ((true && (((true && (true && ((true && (((belowC t 2 21058581851 && true) && belowC t 2 21058581856) && true)) && true))) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0186 : rowOK ranks 8 25086561279 2 = true := by
+  exact (memory_row_branch0186_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0186_lookup00, (Eq.refl true)⟩), memory_row_branch0186_lookup01⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0187_lookup00 : belowC ranks 2 21058581128 = true := by
   decide +kernel
+
+private theorem memory_row_branch0187_shape (t : CodeTree) :
+    rowOK t 8 25086559833 2 = ((((true && (true && (true && ((true && (((true && (true && ((true && (((belowC t 2 21058581128 && true) && true) && true)) && true))) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0187 : rowOK ranks 8 25086559833 2 = true := by
+  exact (memory_row_branch0187_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0187_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0188_lookup00 : belowC ranks 1 21058584108 = true := by
   decide +kernel
+
+private theorem memory_row_branch0188_shape (t : CodeTree) :
+    rowOK t 8 25086566154 1 = ((((true && (true && (true && ((true && ((((((((((((true && belowC t 1 21058584108) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0188 : rowOK ranks 8 25086566154 1 = true := by
-  decide +kernel
+  exact (memory_row_branch0188_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0188_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0189_shape (t : CodeTree) :
+    rowOK t 8 25086573740 0 = true := by
+  rfl
 
 theorem row_branch0189 : rowOK ranks 8 25086573740 0 = true := by
+  exact (memory_row_branch0189_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0190_lookup00 : belowC ranks 1 21058585554 = true := by
   decide +kernel
+
+private theorem memory_row_branch0190_shape (t : CodeTree) :
+    rowOK t 8 25086569045 1 = ((((true && (true && (true && ((true && ((((((((((((belowC t 1 21058585554 && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0190 : rowOK ranks 8 25086569045 1 = true := by
-  decide +kernel
+  exact (memory_row_branch0190_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0190_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0191_shape (t : CodeTree) :
+    rowOK t 8 25086575186 0 = true := by
+  rfl
 
 theorem row_branch0191 : rowOK ranks 8 25086575186 0 = true := by
+  exact (memory_row_branch0191_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0192_lookup00 : belowC ranks 2 22350557271 = true := by
   decide +kernel
+
+private theorem memory_row_branch0192_lookup01 : belowC ranks 2 22351205275 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0192_lookup02 : belowC ranks 2 22351207071 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0192_shape (t : CodeTree) :
+    rowOK t 8 27718717549 2 = ((((((((((true && (((true && (true && ((true && (((true && ((true && belowC t 2 22350557271) && true)) && true) && true)) && true))) && true) && ((true && (((((((((belowC t 2 22351205275 && true) && true) && true) && true) && true) && true) && true) && (((true && ((true && belowC t 2 22351207071) && true)) && true) && true)) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0192 : rowOK ranks 8 27718717549 2 = true := by
-  decide +kernel
+  exact (memory_row_branch0192_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0192_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0192_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0192_lookup02⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0193_shape (t : CodeTree) :
+    rowOK t 8 27146678003 0 = true := by
+  rfl
 
 theorem row_branch0193 : rowOK ranks 8 27146678003 0 = true := by
+  exact (memory_row_branch0193_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0194_lookup00 : belowC ranks 1 21130082353 = true := by
   decide +kernel
+
+private theorem memory_row_branch0194_shape (t : CodeTree) :
+    rowOK t 8 25231901922 1 = ((((true && ((true && (((true && (true && ((true && ((((((true && ((true && belowC t 1 21130082353) && true)) && true) && true) && true) && true) && true)) && true))) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0194 : rowOK ranks 8 25231901922 1 = true := by
+  exact (memory_row_branch0194_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0194_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0195_lookup00 : belowC ranks 3 21058595663 = true := by
   decide +kernel
+
+private theorem memory_row_branch0195_shape (t : CodeTree) :
+    rowOK t 8 25086588922 3 = ((((true && (true && (true && ((true && (((true && ((true && ((((((true && belowC t 3 21058595663) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0195 : rowOK ranks 8 25086588922 3 = true := by
+  exact (memory_row_branch0195_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0195_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0196_lookup00 : belowC ranks 3 21058592422 = true := by
   decide +kernel
+
+private theorem memory_row_branch0196_shape (t : CodeTree) :
+    rowOK t 8 25086582781 3 = ((((true && (true && (true && ((true && (((((((((true && (true && belowC t 3 21058592422)) && true) && true) && true) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0196 : rowOK ranks 8 25086582781 3 = true := by
+  exact (memory_row_branch0196_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0196_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0197_lookup00 : belowC ranks 3 21058591699 = true := by
   decide +kernel
+
+private theorem memory_row_branch0197_shape (t : CodeTree) :
+    rowOK t 8 25086581335 3 = ((((true && (true && (true && ((true && (((((((((true && (true && belowC t 3 21058591699)) && true) && true) && true) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0197 : rowOK ranks 8 25086581335 3 = true := by
+  exact (memory_row_branch0197_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0197_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0198_lookup00 : belowC ranks 2 21058594940 = true := by
   decide +kernel
+
+private theorem memory_row_branch0198_shape (t : CodeTree) :
+    rowOK t 8 25086587476 2 = ((((true && (true && (true && ((true && (((true && ((true && ((((((true && belowC t 2 21058594940) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0198 : rowOK ranks 8 25086587476 2 = true := by
+  exact (memory_row_branch0198_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0198_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0199_lookup00 : belowC ranks 5 21058598567 = true := by
   decide +kernel
+
+private theorem memory_row_branch0199_lookup01 : belowC ranks 5 21058632691 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0199_shape (t : CodeTree) :
+    rowOK t 8 25086595072 5 = ((((true && (true && (true && ((true && ((((((((((((true && belowC t 5 21058598567) && true) && true) && true) && true) && true) && true) && true) && true) && true) && (((true && ((true && (((belowC t 5 21058632691 && true) && true) && true)) && true)) && true) && true)) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0199 : rowOK ranks 8 25086595072 5 = true := by
+  exact (memory_row_branch0199_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0199_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0199_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0200_lookup00 : belowC ranks 1 21058597835 = true := by
   decide +kernel
+
+private theorem memory_row_branch0200_lookup01 : belowC ranks 1 21058597840 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0200_shape (t : CodeTree) :
+    rowOK t 8 25086593617 1 = ((((true && (true && (true && ((true && (((((((((true && (((true && belowC t 1 21058597835) && true) && belowC t 1 21058597840)) && true) && true) && true) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0200 : rowOK ranks 8 25086593617 1 = true := by
+  exact (memory_row_branch0200_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0200_lookup00⟩), (Eq.refl true)⟩), memory_row_branch0200_lookup01⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0201_lookup00 : belowC ranks 3 21058599290 = true := by
   decide +kernel
+
+private theorem memory_row_branch0201_lookup01 : belowC ranks 3 21058633414 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0201_shape (t : CodeTree) :
+    rowOK t 8 25086596518 3 = ((((true && (true && (true && ((true && ((((((((((((true && belowC t 3 21058599290) && true) && true) && true) && true) && true) && true) && true) && true) && true) && (((true && ((true && (((belowC t 3 21058633414 && true) && true) && true)) && true)) && true) && true)) && true)) && true)))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0201 : rowOK ranks 8 25086596518 3 = true := by
-  decide +kernel
+  exact (memory_row_branch0201_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0201_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0201_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0202_shape (t : CodeTree) :
+    rowOK t 8 26253242798 0 = true := by
+  rfl
 
 theorem row_branch0202 : rowOK ranks 8 26253242798 0 = true := by
+  exact (memory_row_branch0202_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0203_lookup00 : belowC ranks 3 21431928311 = true := by
   decide +kernel
+
+private theorem memory_row_branch0203_shape (t : CodeTree) :
+    rowOK t 8 25833248060 3 = ((((true && (true && (true && (true && ((true && ((((((true && ((true && belowC t 3 21431928311) && true)) && true) && true) && true) && true) && true)) && true))))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0203 : rowOK ranks 8 25833248060 3 = true := by
+  exact (memory_row_branch0203_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0203_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0204_lookup00 : belowC ranks 3 21230901429 = true := by
   decide +kernel
+
+private theorem memory_row_branch0204_shape (t : CodeTree) :
+    rowOK t 8 25433669693 3 = ((((true && ((true && (((((((((true && ((true && (((true && (true && belowC t 3 21230901429)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0204 : rowOK ranks 8 25433669693 3 = true := by
+  exact (memory_row_branch0204_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0204_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0205_lookup00 : belowC ranks 3 21444176584 = true := by
   decide +kernel
+
+private theorem memory_row_branch0205_shape (t : CodeTree) :
+    rowOK t 8 25857868068 3 = ((((true && (true && ((true && (((true && ((true && ((((((true && ((true && belowC t 3 21444176584) && true)) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0205 : rowOK ranks 8 25857868068 3 = true := by
-  decide +kernel
+  exact (memory_row_branch0205_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0205_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0206_shape (t : CodeTree) :
+    rowOK t 8 26486695632 0 = true := by
+  rfl
 
 theorem row_branch0206 : rowOK ranks 8 26486695632 0 = true := by
+  exact (memory_row_branch0206_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0207_lookup00 : belowC ranks 1 21631872666 = true := by
   decide +kernel
+
+private theorem memory_row_branch0207_shape (t : CodeTree) :
+    rowOK t 8 26277836154 1 = (((((((true && ((true && ((((((true && (true && ((true && (((true && belowC t 1 21631872666) && true) && true)) && true))) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0207 : rowOK ranks 8 26277836154 1 = true := by
+  exact (memory_row_branch0207_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0207_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0208_lookup00 : belowC ranks 1 21831330791 = true := by
   decide +kernel
+
+private theorem memory_row_branch0208_shape (t : CodeTree) :
+    rowOK t 8 26678968222 1 = ((((((((((true && (true && (true && (true && ((true && (((true && belowC t 1 21831330791) && true) && true)) && true))))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0208 : rowOK ranks 8 26678968222 1 = true := by
+  exact (memory_row_branch0208_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0208_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0209_lookup00 : belowC ranks 2 22350548900 = true := by
   decide +kernel
+
+private theorem memory_row_branch0209_shape (t : CodeTree) :
+    rowOK t 8 27718700790 2 = ((((((((((true && (((true && (true && (true && (true && (true && belowC t 2 22350548900))))) && true) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0209 : rowOK ranks 8 27718700790 2 = true := by
+  exact (memory_row_branch0209_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0209_lookup00⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0210_lookup00 : belowC ranks 2 22350510127 = true := by
   decide +kernel
+
+private theorem memory_row_branch0210_lookup01 : belowC ranks 2 22350544251 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0210_lookup02 : belowC ranks 2 22351192256 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0210_shape (t : CodeTree) :
+    rowOK t 8 27718691492 2 = ((((((((((true && (((true && (((true && ((true && ((((((true && belowC t 2 22350510127) && true) && true) && true) && true) && true)) && true)) && true) && (true && ((true && (((belowC t 2 22350544251 && true) && true) && true)) && true)))) && true) && ((true && (((true && (true && ((true && belowC t 2 22351192256) && true))) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0210 : rowOK ranks 8 27718691492 2 = true := by
-  decide +kernel
+  exact (memory_row_branch0210_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0210_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0210_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0210_lookup02⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0211_shape (t : CodeTree) :
+    rowOK t 8 27677511646 0 = true := by
+  rfl
 
 theorem row_branch0211 : rowOK ranks 8 27677511646 0 = true := by
+  exact (memory_row_branch0211_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0212_lookup00 : belowC ranks 1 22309164825 = true := by
   decide +kernel
+
+private theorem memory_row_branch0212_shape (t : CodeTree) :
+    rowOK t 8 27590073005 1 = ((((true && ((true && (((true && ((true && (((true && (true && (true && (true && belowC t 1 22309164825)))) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0212 : rowOK ranks 8 27590073005 1 = true := by
+  exact (memory_row_branch0212_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0212_lookup00⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0213_lookup00 : belowC ranks 2 22350507732 = true := by
   decide +kernel
+
+private theorem memory_row_branch0213_lookup01 : belowC ranks 2 22350507737 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0213_lookup02 : belowC ranks 2 22350509528 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0213_lookup03 : belowC ranks 2 22350543628 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0213_lookup04 : belowC ranks 2 22350543633 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0213_lookup05 : belowC ranks 2 22351191637 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0213_lookup06 : belowC ranks 2 22351193428 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0213_lookup07 : belowC ranks 2 22351193433 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0213_shape (t : CodeTree) :
+    rowOK t 8 27718690274 2 = ((((((((((true && (((true && (((true && (((true && ((true && (((belowC t 2 22350507732 && true) && belowC t 2 22350507737) && true)) && true)) && true) && (true && ((true && belowC t 2 22350509528) && true)))) && true) && ((true && (((true && (((true && belowC t 2 22350543628) && true) && belowC t 2 22350543633)) && true) && true)) && true))) && true) && ((true && (((((((((true && belowC t 2 22351191637) && true) && true) && true) && true) && true) && true) && (((true && (((true && belowC t 2 22351193428) && true) && belowC t 2 22351193433)) && true) && true)) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0213 : rowOK ranks 8 27718690274 2 = true := by
+  exact (memory_row_branch0213_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0213_lookup00, (Eq.refl true)⟩), memory_row_branch0213_lookup01⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0213_lookup02⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0213_lookup03⟩), (Eq.refl true)⟩), memory_row_branch0213_lookup04⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0213_lookup05⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0213_lookup06⟩), (Eq.refl true)⟩), memory_row_branch0213_lookup07⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0214_lookup00 : belowC ranks 2 22350546815 = true := by
   decide +kernel
+
+private theorem memory_row_branch0214_lookup01 : belowC ranks 2 22350548606 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0214_lookup02 : belowC ranks 2 22350548611 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0214_lookup03 : belowC ranks 2 22351195157 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0214_lookup04 : belowC ranks 2 22351195162 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0214_shape (t : CodeTree) :
+    rowOK t 8 27718696981 2 = ((((((((((true && (((true && ((true && (((((((((true && belowC t 2 22350546815) && true) && true) && true) && true) && true) && true) && (((true && (((true && belowC t 2 22350548606) && true) && belowC t 2 22350548611)) && true) && true)) && true)) && true)) && true) && (true && ((true && (((true && (((true && belowC t 2 22351195157) && true) && belowC t 2 22351195162)) && true) && true)) && true)))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0214 : rowOK ranks 8 27718696981 2 = true := by
+  exact (memory_row_branch0214_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0214_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0214_lookup01⟩), (Eq.refl true)⟩), memory_row_branch0214_lookup02⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0214_lookup03⟩), (Eq.refl true)⟩), memory_row_branch0214_lookup04⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0215_lookup00 : belowC ranks 2 22350545538 = true := by
   decide +kernel
+
+private theorem memory_row_branch0215_lookup01 : belowC ranks 2 22351193885 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0215_shape (t : CodeTree) :
+    rowOK t 8 27718694409 2 = ((((((((((true && (((true && ((true && (((true && ((true && (((true && belowC t 2 22350545538) && true) && true)) && true)) && true) && true)) && true)) && true) && (true && (true && (true && (true && belowC t 2 22351193885)))))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0215 : rowOK ranks 8 27718694409 2 = true := by
+  exact (memory_row_branch0215_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0215_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0215_lookup01⟩)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0216_lookup00 : belowC ranks 2 22350547426 = true := by
   decide +kernel
+
+private theorem memory_row_branch0216_lookup01 : belowC ranks 2 22351195773 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0216_shape (t : CodeTree) :
+    rowOK t 8 27718698184 2 = ((((((((((true && (((true && ((true && (((true && ((true && (((belowC t 2 22350547426 && true) && true) && true)) && true)) && true) && true)) && true)) && true) && (true && (true && (true && ((true && belowC t 2 22351195773) && true)))))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0216 : rowOK ranks 8 27718698184 2 = true := by
+  exact (memory_row_branch0216_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0216_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0216_lookup01⟩), (Eq.refl true)⟩)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0217_lookup00 : belowC ranks 2 22350553276 = true := by
   decide +kernel
+
+private theorem memory_row_branch0217_lookup01 : belowC ranks 2 22351201623 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0217_shape (t : CodeTree) :
+    rowOK t 8 27718709884 2 = ((((((((((true && (((true && ((true && (((true && ((true && (((belowC t 2 22350553276 && true) && true) && true)) && true)) && true) && true)) && true)) && true) && (true && (true && (true && ((true && belowC t 2 22351201623) && true)))))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0217 : rowOK ranks 8 27718709884 2 = true := by
+  exact (memory_row_branch0217_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0217_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0217_lookup01⟩), (Eq.refl true)⟩)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0218_lookup00 : belowC ranks 2 22350550825 = true := by
   decide +kernel
+
+private theorem memory_row_branch0218_lookup01 : belowC ranks 2 22351198830 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0218_shape (t : CodeTree) :
+    rowOK t 8 27718704659 2 = ((((((((((true && (((true && (true && ((true && ((((((true && belowC t 2 22350550825) && true) && true) && true) && true) && true)) && true))) && true) && ((true && ((((((true && (true && belowC t 2 22351198830)) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0218 : rowOK ranks 8 27718704659 2 = true := by
+  exact (memory_row_branch0218_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0218_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0218_lookup01⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0219_lookup00 : belowC ranks 2 22350550192 = true := by
   decide +kernel
+
+private theorem memory_row_branch0219_lookup01 : belowC ranks 2 22351198196 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0219_shape (t : CodeTree) :
+    rowOK t 8 27718703391 2 = ((((((((((true && (((true && (true && ((true && (((true && ((true && belowC t 2 22350550192) && true)) && true) && true)) && true))) && true) && ((true && (((((((((belowC t 2 22351198196 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0219 : rowOK ranks 8 27718703391 2 = true := by
+  exact (memory_row_branch0219_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0219_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0219_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0220_lookup00 : belowC ranks 2 22350552130 = true := by
   decide +kernel
+
+private theorem memory_row_branch0220_lookup01 : belowC ranks 2 22351200134 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0220_shape (t : CodeTree) :
+    rowOK t 8 27718707249 2 = ((((((((((true && (((true && (true && (true && (true && ((true && belowC t 2 22350552130) && true))))) && true) && ((true && (((true && ((true && (((belowC t 2 22351200134 && true) && true) && true)) && true)) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0220 : rowOK ranks 8 27718707249 2 = true := by
+  exact (memory_row_branch0220_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0220_lookup00⟩), (Eq.refl true)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0220_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0221_lookup00 : belowC ranks 2 22351203498 = true := by
   decide +kernel
+
+private theorem memory_row_branch0221_shape (t : CodeTree) :
+    rowOK t 8 27718713653 2 = ((((((((((true && (true && (true && ((true && ((((((belowC t 2 22351203498 && true) && true) && true) && true) && true) && true)) && true)))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0221 : rowOK ranks 8 27718713653 2 = true := by
+  exact (memory_row_branch0221_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0221_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0222_lookup00 : belowC ranks 2 22350553864 = true := by
   decide +kernel
+
+private theorem memory_row_branch0222_lookup01 : belowC ranks 2 22351202211 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0222_shape (t : CodeTree) :
+    rowOK t 8 27718711061 2 = ((((((((((true && (((true && ((true && (((true && ((true && (((true && belowC t 2 22350553864) && true) && true)) && true)) && true) && true)) && true)) && true) && (true && (true && (true && (true && belowC t 2 22351202211)))))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0222 : rowOK ranks 8 27718711061 2 = true := by
+  exact (memory_row_branch0222_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0222_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0222_lookup01⟩)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0223_lookup00 : belowC ranks 2 22350556690 = true := by
   decide +kernel
+
+private theorem memory_row_branch0223_lookup01 : belowC ranks 2 22351204694 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0223_shape (t : CodeTree) :
+    rowOK t 8 27718716387 2 = ((((((((((true && (((true && (true && ((true && (((true && ((true && belowC t 2 22350556690) && true)) && true) && true)) && true))) && true) && ((true && (((((((((belowC t 2 22351204694 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0223 : rowOK ranks 8 27718716387 2 = true := by
+  exact (memory_row_branch0223_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0223_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0223_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0224_lookup00 : belowC ranks 3 23176810096 = true := by
   decide +kernel
+
+private theorem memory_row_branch0224_shape (t : CodeTree) :
+    rowOK t 8 29323141591 3 = ((((true && (true && ((true && (((((((((((((((belowC t 3 23176810096 && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0224 : rowOK ranks 8 29323141591 3 = true := by
+  exact (memory_row_branch0224_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0224_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0225_lookup00 : belowC ranks 3 22964515636 = true := by
   decide +kernel
+
+private theorem memory_row_branch0225_shape (t : CodeTree) :
+    rowOK t 8 28900898430 3 = ((((true && ((true && ((((((((((((true && (true && ((true && belowC t 3 22964515636) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0225 : rowOK ranks 8 28900898430 3 = true := by
+  exact (memory_row_branch0225_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0225_lookup00⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0226_lookup00 : belowC ranks 6 22639628087 = true := by
   decide +kernel
+
+private theorem memory_row_branch0226_shape (t : CodeTree) :
+    rowOK t 8 28295693133 6 = (((((((((((((((((((((((((belowC t 6 22639628087 && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0226 : rowOK ranks 8 28295693133 6 = true := by
-  decide +kernel
+  exact (memory_row_branch0226_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0226_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0227_shape (t : CodeTree) :
+    rowOK t 8 27720442968 0 = true := by
+  rfl
 
 theorem row_branch0227 : rowOK ranks 8 27720442968 0 = true := by
+  exact (memory_row_branch0227_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0228_lookup00 : belowC ranks 2 22350558589 = true := by
   decide +kernel
+
+private theorem memory_row_branch0228_lookup01 : belowC ranks 2 22351206593 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0228_shape (t : CodeTree) :
+    rowOK t 8 27718720168 2 = ((((((((((true && (((true && (true && (true && (true && (true && belowC t 2 22350558589))))) && true) && ((true && (((true && ((true && (((true && belowC t 2 22351206593) && true) && true)) && true)) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0228 : rowOK ranks 8 27718720168 2 = true := by
-  decide +kernel
+  exact (memory_row_branch0228_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0228_lookup00⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0228_lookup01⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0229_shape (t : CodeTree) :
+    rowOK t 8 27893392383 0 = true := by
+  rfl
 
 theorem row_branch0229 : rowOK ranks 8 27893392383 0 = true := by
+  exact (memory_row_branch0229_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0230_lookup00 : belowC ranks 3 22963933657 = true := by
   decide +kernel
+
+private theorem memory_row_branch0230_shape (t : CodeTree) :
+    rowOK t 8 28899727976 3 = ((((true && ((true && ((((((true && ((true && (((true && ((true && (((true && belowC t 3 22963933657) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0230 : rowOK ranks 8 28899727976 3 = true := by
+  exact (memory_row_branch0230_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0230_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0231_lookup00 : belowC ranks 1 22963932024 = true := by
   decide +kernel
+
+private theorem memory_row_branch0231_shape (t : CodeTree) :
+    rowOK t 8 28899724728 1 = ((((true && ((true && ((((((true && ((true && (((((((((true && belowC t 1 22963932024) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0231 : rowOK ranks 8 28899724728 1 = true := by
+  exact (memory_row_branch0231_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0231_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0232_lookup00 : belowC ranks 3 22964515026 = true := by
   decide +kernel
+
+private theorem memory_row_branch0232_shape (t : CodeTree) :
+    rowOK t 8 28900897228 3 = ((((true && ((true && (((((((((((((((true && ((true && belowC t 3 22964515026) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0232 : rowOK ranks 8 28900897228 3 = true := by
-  decide +kernel
+  exact (memory_row_branch0232_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0232_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0233_shape (t : CodeTree) :
+    rowOK t 8 28923185908 0 = true := by
+  rfl
 
 theorem row_branch0233 : rowOK ranks 8 28923185908 0 = true := by
+  exact (memory_row_branch0233_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0234_lookup00 : belowC ranks 3 22964548159 = true := by
   decide +kernel
+
+private theorem memory_row_branch0234_shape (t : CodeTree) :
+    rowOK t 8 28900963136 3 = ((((true && ((true && (((((((((true && (true && ((true && (((true && belowC t 3 22964548159) && true) && true)) && true))) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0234 : rowOK ranks 8 28900963136 3 = true := by
+  exact (memory_row_branch0234_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0234_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0235_lookup00 : belowC ranks 3 22964517253 = true := by
   decide +kernel
+
+private theorem memory_row_branch0235_shape (t : CodeTree) :
+    rowOK t 8 28900901683 3 = ((((true && ((true && (((((((((((((((true && (true && belowC t 3 22964517253)) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0235 : rowOK ranks 8 28900901683 3 = true := by
-  decide +kernel
+  exact (memory_row_branch0235_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0235_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0236_shape (t : CodeTree) :
+    rowOK t 8 28923182660 0 = true := by
+  rfl
 
 theorem row_branch0236 : rowOK ranks 8 28923182660 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0236_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0237_shape (t : CodeTree) :
+    rowOK t 8 28923248706 0 = true := by
+  rfl
 
 theorem row_branch0237 : rowOK ranks 8 28923248706 0 = true := by
-  decide +kernel
+  exact (memory_row_branch0237_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0238_shape (t : CodeTree) :
+    rowOK t 8 28923247431 0 = true := by
+  rfl
 
 theorem row_branch0238 : rowOK ranks 8 28923247431 0 = true := by
+  exact (memory_row_branch0238_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0239_lookup00 : belowC ranks 3 23176808480 = true := by
   decide +kernel
+
+private theorem memory_row_branch0239_shape (t : CodeTree) :
+    rowOK t 8 29323138342 3 = ((((true && (true && ((true && (((((((((true && ((true && (((true && belowC t 3 23176808480) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0239 : rowOK ranks 8 29323138342 3 = true := by
-  decide +kernel
+  exact (memory_row_branch0239_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0239_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0240_shape (t : CodeTree) :
+    rowOK t 8 29888933421 0 = true := by
+  rfl
 
 theorem row_branch0240 : rowOK ranks 8 29888933421 0 = true := by
+  exact (memory_row_branch0240_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0241_lookup00 : belowC ranks 3 23188601997 = true := by
   decide +kernel
+
+private theorem memory_row_branch0241_shape (t : CodeTree) :
+    rowOK t 8 29346595073 3 = ((((true && (true && (true && (true && (true && (true && (true && (true && belowC t 3 23188601997)))))))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0241 : rowOK ranks 8 29346595073 3 = true := by
-  decide +kernel
+  exact (memory_row_branch0241_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0241_lookup00⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0242_shape (t : CodeTree) :
+    rowOK t 8 29324314098 0 = true := by
+  rfl
 
 theorem row_branch0242 : rowOK ranks 8 29324314098 0 = true := by
+  exact (memory_row_branch0242_shape ranks).trans (Eq.refl true)
+
+private theorem memory_row_branch0243_lookup00 : belowC ranks 1 23177397974 = true := by
   decide +kernel
+
+private theorem memory_row_branch0243_shape (t : CodeTree) :
+    rowOK t 8 29324310849 1 = ((((true && (true && ((true && (((true && ((true && (((((((((belowC t 1 23177397974 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0243 : rowOK ranks 8 29324310849 1 = true := by
+  exact (memory_row_branch0243_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0243_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0244_lookup00 : belowC ranks 3 23177396381 = true := by
   decide +kernel
+
+private theorem memory_row_branch0244_lookup01 : belowC ranks 3 23177430505 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0244_shape (t : CodeTree) :
+    rowOK t 8 29324375551 3 = ((((true && (true && ((true && (((true && (((true && ((true && ((((((true && belowC t 3 23177396381) && true) && true) && true) && true) && true)) && true)) && true) && (true && ((true && (((belowC t 3 23177430505 && true) && true) && true)) && true)))) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0244 : rowOK ranks 8 29324375551 3 = true := by
+  exact (memory_row_branch0244_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0244_lookup00⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0244_lookup01, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0245_lookup00 : belowC ranks 3 23188604222 = true := by
   decide +kernel
+
+private theorem memory_row_branch0245_shape (t : CodeTree) :
+    rowOK t 8 29346599523 3 = ((((true && (true && (true && (true && (true && (true && (true && (true && belowC t 3 23188604222)))))))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0245 : rowOK ranks 8 29346599523 3 = true := by
+  exact (memory_row_branch0245_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0245_lookup00⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0246_lookup00 : belowC ranks 3 23188602588 = true := by
   decide +kernel
+
+private theorem memory_row_branch0246_shape (t : CodeTree) :
+    rowOK t 8 29346596273 3 = ((((true && (true && (true && (true && (true && ((true && (((true && (true && belowC t 3 23188602588)) && true) && true)) && true)))))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0246 : rowOK ranks 8 29346596273 3 = true := by
+  exact (memory_row_branch0246_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0246_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0247_lookup00 : belowC ranks 3 23188634808 = true := by
   decide +kernel
+
+private theorem memory_row_branch0247_shape (t : CodeTree) :
+    rowOK t 8 29346661054 3 = ((((true && (true && (true && (true && ((true && ((((((true && ((true && belowC t 3 23188634808) && true)) && true) && true) && true) && true) && true)) && true))))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0247 : rowOK ranks 8 29346661054 3 = true := by
+  exact (memory_row_branch0247_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0247_lookup00⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0248_lookup00 : belowC ranks 3 23710968832 = true := by
   decide +kernel
+
+private theorem memory_row_branch0248_lookup01 : belowC ranks 3 23944898628 = true := by
+  decide +kernel
+
+private theorem memory_row_branch0248_shape (t : CodeTree) :
+    rowOK t 8 30859311814 3 = ((((true && (((true && (true && (true && ((true && (((((((((belowC t 3 23710968832 && true) && true) && true) && true) && true) && true) && true) && true) && true)) && true)))) && true) && ((true && (((true && (true && ((true && (((true && ((true && belowC t 3 23944898628) && true)) && true) && true)) && true))) && true) && true)) && true))) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0248 : rowOK ranks 8 30859311814 3 = true := by
+  exact (memory_row_branch0248_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0248_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0248_lookup01⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0249_lookup00 : belowC ranks 3 23525647822 = true := by
   decide +kernel
+
+private theorem memory_row_branch0249_shape (t : CodeTree) :
+    rowOK t 8 30067725745 3 = (((((((((((((true && (true && (true && (true && (true && belowC t 3 23525647822))))) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0249 : rowOK ranks 8 30067725745 3 = true := by
+  exact (memory_row_branch0249_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0249_lookup00⟩)⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0250_lookup00 : belowC ranks 2 23456523699 = true := by
   decide +kernel
+
+private theorem memory_row_branch0250_shape (t : CodeTree) :
+    rowOK t 8 29927138219 2 = (((((((true && ((true && ((((((true && (true && (true && (true && belowC t 2 23456523699)))) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0250 : rowOK ranks 8 29927138219 2 = true := by
+  exact (memory_row_branch0250_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0250_lookup00⟩)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0251_lookup00 : belowC ranks 3 23720904546 = true := by
   decide +kernel
+
+private theorem memory_row_branch0251_shape (t : CodeTree) :
+    rowOK t 8 30413552447 3 = ((((true && ((true && (((true && ((true && (((true && (true && ((true && (((belowC t 3 23720904546 && true) && true) && true)) && true))) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0251 : rowOK ranks 8 30413552447 3 = true := by
+  exact (memory_row_branch0251_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0251_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0252_lookup00 : belowC ranks 3 25248807163 = true := by
   decide +kernel
+
+private theorem memory_row_branch0252_shape (t : CodeTree) :
+    rowOK t 8 33511705165 3 = (((((((true && ((true && ((((((true && ((true && (((true && (true && belowC t 3 25248807163)) && true) && true)) && true)) && true) && true) && true) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0252 : rowOK ranks 8 33511705165 3 = true := by
+  exact (memory_row_branch0252_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0252_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0253_lookup00 : belowC ranks 4 24433945420 = true := by
   decide +kernel
+
+private theorem memory_row_branch0253_shape (t : CodeTree) :
+    rowOK t 8 31884203995 4 = ((((((((((true && ((true && (((true && ((true && ((((((belowC t 4 24433945420 && true) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) && true) && true) && true) := by
+  rfl
 
 theorem row_branch0253 : rowOK ranks 8 31884203995 4 = true := by
+  exact (memory_row_branch0253_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨memory_row_branch0253_lookup00, (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
+
+private theorem memory_row_branch0254_lookup00 : belowC ranks 4 25249429267 = true := by
   decide +kernel
 
+private theorem memory_row_branch0254_shape (t : CodeTree) :
+    rowOK t 8 33512943217 4 = (((((((true && ((true && (((true && ((true && ((((((true && (true && belowC t 4 25249429267)) && true) && true) && true) && true) && true)) && true)) && true) && true)) && true)) && true) && true) && true) && true) && true) && true) := by
+  rfl
+
 theorem row_branch0254 : rowOK ranks 8 33512943217 4 = true := by
-  decide +kernel
+  exact (memory_row_branch0254_shape ranks).trans (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Bool.and_eq_true.mpr ⟨(Eq.refl true), (Bool.and_eq_true.mpr ⟨(Eq.refl true), memory_row_branch0254_lookup00⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩), (Eq.refl true)⟩)
 
 end Sprint.Agent02.CertK8B
