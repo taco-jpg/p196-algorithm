@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url),here=path.dirname(new URL(import.meta.url).pathname),dir=process.argv[2];
+if(!dir)throw Error("Usage: node reproduce.mjs <complete-reference-directory>");
+const manifest=JSON.parse(fs.readFileSync(path.join(here,"INPUTS.json"),"utf8")),metadata=JSON.parse(fs.readFileSync(path.join(here,"SOURCE_METADATA.json"),"utf8")),report=JSON.parse(fs.readFileSync(path.join(here,"COMBINED_REVIEW.json"),"utf8"));
+const texts=Object.fromEntries(manifest.references.map(r=>[r.name,fs.readFileSync(path.join(dir,r.name+".txt"),"utf8")]));
+const {H}=require("./hash_runtime.cjs"),U=require("./review_helpers.cjs"),{checkTask52}=require("./check_source.cjs"),{checkTask52Report}=require("./check_report.cjs"),{runReview}=require("./run_review.cjs");
+const actual=runReview(manifest,texts,metadata,report,H,U,checkTask52,checkTask52Report),expected=JSON.parse(fs.readFileSync(path.join(here,"CHECK_RESULTS.json"),"utf8"));
+if(actual.checks_failed||JSON.stringify(actual)!==JSON.stringify(expected))throw Error("Returned review differs");
+process.stdout.write(JSON.stringify({source:actual.source_checks,references:actual.reference_checks,report_contract:actual.report_contract_checks,failed:actual.checks_failed})+"\n");
