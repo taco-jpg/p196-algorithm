@@ -1,0 +1,5 @@
+# Checked conditional actual nine-zero frame at column34
+
+The generic future theorem gives a two-step obstruction for the zero reflected-carry polarity. Its application to the existing SAME A/P/U history selects Q33=1, then forces Q34=0 and the exact U/T/R/Q34 row9/9/0/0. Both original ancestor witnesses are preserved: P33=P34=9, A33 has matched base9, and A34 has matched base0. The width grows internally to V>=36 and L>=38. The actual future B34=1 and its low carries are included for the next continuation.
+
+These conclusions retain all displayed branch guards, including U33=9. They do not assert that the branch is impossible or that the frame propagates without further work. Both isolated components passed compilation, official replay and full imported literal audit under60 CPU/60 wall seconds, one CPU,8GiB address space and64MiB stack. The failed first actual-history compilation and its exact normalization-only correction are retained. Successful and imported stages were not repeated. The full original consumer is unchanged; P196 remains undecided.
