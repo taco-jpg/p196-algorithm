@@ -1,0 +1,31 @@
+function review(c,original,u,parse) {
+ const v=c.complete_conservation,s=c.complete_source,b=v.complete_basis_source,a=c.complete_audit,o=v.operations[0],checks=[];
+ const test=(name,pass)=>checks.push({name,pass:!!pass}),id=(t,p)=>u.git(t)===p.blob&&u.bytes(t)===p.bytes&&u.sha256(t)===p.sha256;
+ test("measured failed source exact",id(b,c.failure_evidence.prior_source));
+ test("repaired source exact",id(s,c.source));
+ test("unchanged full audit exact",id(a,c.audit)&&a===v.complete_unchanged_audit);
+ test("saved failure fragment authentic",id(c.failure_evidence.complete_compile_log,{...c.failure_evidence.ordinary_compile_log,blob:c.failure_evidence.ordinary_compile_log.blob}));
+ const plain=original.replace(/^\d{4}-\d\d-\d\dT[0-9:.]+Z /gm,"");
+ test("fragment occurs in root's once-acquired original",plain.includes(c.failure_evidence.complete_compile_log));
+ test("one proof span only",v.operations.length===1&&b.slice(o.start_character,o.start_character+o.before.length)===o.before);
+ test("character and UTF8 byte offsets agree",u.bytes(b.slice(0,o.start_character))===o.start_byte);
+ test("forward reconstruction exact",b.slice(0,o.start_character)+o.after+b.slice(o.start_character+o.before.length)===s);
+ test("inverse reconstruction exact",s.slice(0,o.start_character)+o.before+s.slice(o.start_character+o.after.length)===b);
+ test("all outside bytes remain exact",b.slice(0,o.start_character)===s.slice(0,o.start_character)&&b.slice(o.start_character+o.before.length)===s.slice(o.start_character+o.after.length));
+ const before=parse(c.module,b,a),after=parse(c.module,s,a);
+ test("public full6 and full9 preserved",after.length===2&&after[0].explicit_inputs===6&&after[1].explicit_inputs===9);
+ test("public source and audit signatures literal",after.every((e,i)=>e.source_audit_type_literal_after_trim&&e.complete_source_header===before[i].complete_source_header&&e.complete_audit_header===before[i].complete_audit_header));
+ const headers=t=>[...t.matchAll(/^(?:def|theorem) [A-Za-z0-9_]+/gm)].map(m=>t.slice(m.index,t.indexOf(":=",m.index)).trim());
+ test("all four declaration headers unchanged",headers(b).length===4&&JSON.stringify(headers(b))===JSON.stringify(headers(s)));
+ test("existing exact high3 bit bound retained",s.includes("obtain ⟨_zero, _highOneBound, highTwoBound, highThreeBound,"));
+ test("case split uses exact reflected carry",o.after.includes("carry p (L - 3) = 0 ∨\n          carry p (L - 3) = 1 := by omega"));
+ test("no expression substitution by rfl",!o.after.includes("with rfl"));
+ test("four reflected-zero or reflected-one rewrites",(o.after.match(/simpa only \[value, reflected(?:Zero|One), Nat.reduceAdd, Nat.reduceMod\]/g)||[]).length===4);
+ test("four closed residue inequalities present",["3 ≤ 4","4 ≤ 4","2 ≤ 4"].every(x=>o.after.includes("(by decide : "+x+")"))&&(o.after.match(/\(by decide : 3 ≤ 4\)/g)||[]).length===2);
+ test("value3 and value12 remain exact",o.after.includes("have value : p 2 = 3 := by omega")&&o.after.includes("have value : p 2 = 12 := by omega"));
+ test("final modulus bound and contradiction unchanged",s.includes("have residueBound :=\n      Nat.mod_lt (p 3 + carry p 3) (by decide : 0 < 10)\n    omega"));
+ test("strict options retained",s.includes("set_option autoImplicit false")&&s.includes("set_option Elab.async false"));
+ test("no untrusted proof shortcut",!/\b(sorry|admit|axiom|native_decide)\b/.test(s));
+ test("scope remains one module two endpoints fifteen inputs",c.scope.changed_modules===1&&c.scope.public_endpoints===2&&c.scope.explicit_inputs===15&&c.scope.other10_source_or_audit_edits===0);
+ return{checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),interfaces:after,outside_bytes:u.bytes(b)-u.bytes(o.before)};
+}

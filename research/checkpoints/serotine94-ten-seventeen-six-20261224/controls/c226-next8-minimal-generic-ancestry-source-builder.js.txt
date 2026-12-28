@@ -1,0 +1,135 @@
+((D,U,A)=>{
+const cp=x=>JSON.parse(JSON.stringify(x)),eq=U.eq,norm=s=>s.replace(/\s+/g," ").trim(),checks=[];
+const check=(name,pass,evidence=null)=>{checks.push({name,pass:!!pass,evidence});if(!pass)throw Error(name);};
+const P={};
+for(const [name,d]of Object.entries(D)){check("Complete input identity: "+name,U.git(d.raw)===d.pin.blob&&U.bytes(d.raw)===d.pin.bytes&&U.sha256(d.raw)===d.pin.sha256,d.pin);P[name]=JSON.parse(d.raw);}
+const B=P.originalBasis,R=P.currentREADY,originalNames=B.accepted_original_imports.map(x=>x.module);
+check("Exactly three prior accepted source prerequisites",originalNames.length===3&&new Set(originalNames).size===3,originalNames);
+check("Current229 original descriptor basis",R.selected_module_count===229&&R.modules.length===229&&R.original_current_accepted_total===330&&R.status==="READY_EXACT_ORIGINAL_INPUTS");
+const extracted=[];
+for(const s of A.selection){
+ const p=P[s.document];let m;
+ if(s.module_index!==undefined)m=p.modules[s.module_index];
+ else m={module:p.module??p.public_interfaces[0].module,source:p.source,audit:p.audit,complete_source:p.complete_source,complete_audit:p.complete_audit,public_interfaces:p.public_interfaces};
+ if(!m.public_interfaces)m={...m,public_interfaces:p.public_interfaces.filter(i=>i.module===m.module)};
+ check("Selected complete source and audit: "+m.module,U.git(m.complete_source)===m.source.blob&&U.bytes(m.complete_source)===m.source.bytes&&U.sha256(m.complete_source)===m.source.sha256&&U.git(m.complete_audit)===m.audit.blob&&U.bytes(m.complete_audit)===m.audit.bytes&&U.sha256(m.complete_audit)===m.audit.sha256);
+ check("Exact requested module identity: "+m.module,m.module===s.module);
+ extracted.push({spec:s,record:cp(m),contract:D[s.document].pin});
+}
+check("Eight unique selected module versions",extracted.length===8&&new Set(extracted.map(x=>x.record.module)).size===8);
+const chosen=new Map();
+for(const name of originalNames){const row=B.complete_source_context.find(x=>x.module===name);check("Original complete source exists: "+name,!!row);chosen.set(name,cp(row));}
+for(const x of extracted){
+ const m=x.record,p=P[x.spec.document],row=p.complete_source_context.find(y=>y.module===m.module);
+ check("Exact selected context row: "+m.module,!!row&&row.pin.blob===m.source.blob&&row.complete_text===m.complete_source);
+ chosen.set(m.module,cp(row));
+}
+const conflictAccounting=[];
+for(const name of [...new Set(A.selection.map(x=>x.document))]){
+ for(const row of P[name].complete_source_context){
+  const selected=chosen.get(row.module);
+  check("Closed parent context module: "+row.module,!!selected);
+  if(row.pin.blob!==selected.pin.blob){
+   const replacement={contract:D[name].pin,module:row.module,old_source:row.pin,selected_source:selected.pin};
+   check("Only the explicit second17 source successor replaces a historical context",name==="publicBound"&&row.module==="P196.Direct196Nongrowth.TwelveEightSixteenFourOlderSteps"&&row.pin.blob==="412582dc96efa3bffbc78cc43ee2a4f97ec6bc44"&&selected.pin.blob==="9786971f3ca172cd097b57a979a0bf481cc1917e",replacement);
+   conflictAccounting.push({...replacement,existing_conservation:P.second17.conservation,genuine_source_authority:D.second17Peer.pin});
+  }else check("Repeated parent source body and imports literal: "+row.module,row.complete_text===selected.complete_text&&eq(row.direct_imports,selected.direct_imports));
+ }
+}
+const freshOrder=extracted.map(x=>x.record.module),sourceOrder=[...originalNames,...freshOrder],position=new Map(sourceOrder.map((x,i)=>[x,i]));
+const context=sourceOrder.map(x=>chosen.get(x)),edges=[],externalEdges=[];
+for(const row of context){
+ check("Context ordinary source identity: "+row.module,U.git(row.complete_text)===row.pin.blob&&U.bytes(row.complete_text)===row.pin.bytes&&U.sha256(row.complete_text)===row.pin.sha256);
+ const imports=[...row.complete_text.matchAll(/^import\s+([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ check("Literal direct imports: "+row.module,eq(imports,row.direct_imports),imports);
+ for(const dep of imports){
+  if(dep.startsWith("P196.")){check("Declared dependency precedes dependent: "+row.module+" -> "+dep,position.has(dep)&&position.get(dep)<position.get(row.module));edges.push({from:row.module,to:dep});}
+  else externalEdges.push({from:row.module,to:dep});
+ }
+}
+check("Derived exact11node15edge source graph",context.length===11&&edges.length===15,{nodes:context.length,edges:edges.length});
+check("Only explicit externalStd import",externalEdges.length===1&&externalEdges[0].from==="P196.Foundations.LychrelDigitSums"&&externalEdges[0].to==="Std",externalEdges);
+const reached=new Set();function visit(m){if(reached.has(m))return;reached.add(m);for(const dep of chosen.get(m).direct_imports)if(chosen.has(dep))visit(dep);}
+for(const m of freshOrder)visit(m);
+check("Minimal whole source union exact",reached.size===11&&sourceOrder.every(x=>reached.has(x)));
+const originals=B.accepted_original_imports.map(row=>{
+ const current=R.modules.find(x=>x.module===row.module);
+ check("Whole accepted descriptor literal in current229: "+row.module,JSON.stringify(current)===JSON.stringify(row));
+ const source=chosen.get(row.module).pin;
+ check("Ordinary source matches original source bytes: "+row.module,current.source.bytes===source.bytes&&current.source.sha256===source.sha256);
+ return cp(row);
+});
+const rawJoins=B.preserved_restoration_contexts.raw_intakes.map(row=>{
+ const current=R.raw_intakes.find(x=>x.id===row.id);check("Whole original intake locator literal: "+row.id,JSON.stringify(current)===JSON.stringify(row));return row.id;
+});
+const reportJoins=B.preserved_restoration_contexts.reports.map(row=>{
+ const current=R.reports.find(x=>x.id===row.id);check("Whole canonical report locator literal: "+row.id,JSON.stringify(current)===JSON.stringify(row));return row.id;
+});
+for(const row of B.preserved_restoration_contexts.archives){const current=R.archives.find(x=>x.id===row.id);check("Original carrier identity retained: "+row.id,!!current&&current.sha256===row.sha256&&current.format===row.format);}
+function binderNames(header){
+ let s=header.replace(/^theorem\s+\S+\s*/,""),out=[];
+ while(s.startsWith("(")){
+  let level=0,end=-1;
+  for(let j=0;j<s.length;j++){if(s[j]==="(")level++;else if(s[j]===")"){level--;if(level===0){end=j;break;}}}
+  if(end<0)throw Error("Unbalanced public header");
+  const group=s.slice(1,end),colon=group.indexOf(":");if(colon<1)throw Error("Missing binder type");
+  out.push(...group.slice(0,colon).trim().split(/\s+/));s=s.slice(end+1).trimStart();
+ }
+ if(!s.startsWith(":"))throw Error("Unexpected nonexplicit binder");
+ return out;
+}
+const interfaces=[],records=[],pending=[];
+function at(o,path){return path.split("/").filter(Boolean).reduce((x,k)=>x?.[k],o);}
+function peerFor(x){
+ const s=x.spec;if(!s.peer){pending.push({module:x.record.module,obligation:"Genuine whole-source/API independent review",source:x.record.source,contract:x.contract,status:"PENDING"});return{status:"PENDING",receipt:null};}
+ const d=D[s.peer.document],p=P[s.peer.document],pass=p.all_checks_pass??p.result?.all_checks_pass??p.executed_result?.all_checks_pass;
+ check("Genuine source reviewPASS: "+x.record.module,pass===true);
+ check("Genuine review exact subject source: "+x.record.module,at(p,s.peer.source_pointer)?.blob===x.record.source.blob);
+ check("Genuine review exact subject audit: "+x.record.module,at(p,s.peer.audit_pointer)?.blob===x.record.audit.blob);
+ check("Genuine review exact source contract: "+x.record.module,at(p,s.peer.contract_pointer)?.blob===x.contract.blob);
+ return {status:"PASS_REUSED",receipt:d.pin,source_math_reproved_here:false};
+}
+for(const x of extracted){
+ const m=x.record,publics=[];
+ for(const i of m.public_interfaces){
+  const h=i.complete_source_header??i.full_header,ordered=binderNames(h),provided=i.ordered_inputs??i.ordered_arguments;
+  const application=i.complete_audit_application??i.audit_application,query=i.qualified_axiom_query??i.axiom_query;
+  const type=i.complete_type??h.replace(/^theorem\s+\S+\s*/,""),short=i.short_name??i.name.split(".").pop();
+  check("Complete public source header: "+i.name,m.complete_source.includes(h)&&new RegExp("^theorem\\s+"+short+"\\b","m").test(m.complete_source));
+  check("Derived explicit binder order/count: "+i.name,eq(ordered,provided)&&ordered.length===i.explicit_inputs,ordered);
+  check("Complete audit type/application/query: "+i.name,norm(m.complete_audit).includes(norm(type))&&norm(m.complete_audit).includes(norm(application))&&m.complete_audit.includes(query));
+  const out={module:m.module,name:i.name,explicit_inputs:ordered.length,ordered_inputs:ordered,complete_source_header:h,complete_type:type,complete_audit_application:application,qualified_axiom_query:query,original_interface_record:cp(i)};
+  publics.push(out);interfaces.push(out);
+ }
+ check("All audit examples are accounted for: "+m.module,[...m.complete_audit.matchAll(/^example\b/gm)].length===publics.length);
+ const authority=peerFor(x);
+ records.push({module:m.module,status:"SOURCE_ONLY_NOT_RUN",source:m.source,audit:m.audit,complete_source:m.complete_source,complete_audit:m.complete_audit,direct_imports:chosen.get(m.module).direct_imports,public_interfaces:publics,source_contract:x.contract,source_authority:authority,exact_extraction:{document:x.spec.document,module_index:x.spec.module_index??null,all_source_audit_bytes_literal:true}});
+}
+check("Exact8modules12endpoints178inputs",records.length===8&&interfaces.length===12&&interfaces.reduce((n,i)=>n+i.explicit_inputs,0)===178);
+check("No selected source is an accepted original",records.every(x=>!R.modules.some(r=>r.module===x.module)));
+check("No selected source duplicates a runningretry11 target",records.every(x=>!R.selected_target_order.includes(x.module)));
+const originalIndexSet=new Set(originalNames),freshImportRoots=[...new Set(records.flatMap(x=>x.direct_imports.filter(y=>originalIndexSet.has(y))))].sort();
+const inputPins=Object.fromEntries(Object.entries(D).map(([name,d])=>[name,d.pin]));
+const result={
+ schema:"p196.r94.next8.generic-ancestry.minimal-source-preparation.v1",path:A.output_path,
+ author:"verification_route",status:"SOURCE_ONLY_PREPARATION_NOT_SELECTED",
+ scope:{fresh_modules:records.length,public_endpoints:interfaces.length,full_explicit_inputs:178,ordered_full_inputs:interfaces.map(i=>i.explicit_inputs),existing_original_prerequisites:3,additional_original_acceptances:0,project_nodes:context.length,project_edges:edges.length,explicit_external_nodes:1,explicit_nodes:12,explicit_edges:16,completed_source_review_modules:records.filter(x=>x.source_authority.status==="PASS_REUSED").length,pending_source_review_modules:pending.length},
+ proposed_fresh_order:freshOrder,complete_fresh_source_records:records,complete_public_interfaces:interfaces,topological_source_order:sourceOrder,
+ complete_source_context:context,literal_import_graph:{nodes:sourceOrder,edges,external_edges:externalEdges},
+ minimal_original_closure:{direct_accepted_import_roots:freshImportRoots,transitive_original_modules:originalNames,all_originals_already_present_in_current229:true},
+ accepted_original_imports:originals,exact_source_object_bindings:cp(B.exact_source_object_bindings),
+ preserved_restoration_contexts:cp(B.preserved_restoration_contexts),
+ current_original_basis:{READY:D.currentREADY.pin,status:R.status,original_module_count:229,current_admitted_module_total:330,minimal3whole_descriptors_literal:true,raw_intake_locator_ids:rawJoins,report_locator_ids:reportJoins,whole_original229_descriptor_not_modified:true,current_requested_roots_not_reselected:true},
+ historical_context_selection_replacements:conflictAccounting,
+ preserved_separate_future25:{pin:A.future25,not_modified:true,not_used_to_infer_current_native_acceptance:true,actual_consumers_remain_a_separate_dependent_closure:true},
+ source_review_obligations:pending,
+ pending_before_native_selection:["Complete genuine reviews for the explicitly pending source modules.","A later independently reviewed concrete controller, READY and manifest selection is required.","Reuse accepted original carriers and complete original report contexts; no accepted proof rebuild or replay."],
+ input_pins:inputPins,constructor:A.builder,construction_arguments:cp(A),
+ author_construction_checks:checks,author_check_count:checks.length,all_author_checks_pass:checks.every(x=>x.pass),
+ credit:{assembly_author:"verification_route",mathematical_authorities:"Exact existing separately scoped source-review receipts only",new_source_math_reviews:0,original_acceptance_replays:0},
+ native:{status:"NOT_RUN",new_acceptances:[],current_retry11_unchanged:true},
+ actions:{source_edits:0,accepted_rebuilds:0,accepted_replays:0,controls_changed:0,READY_selected:false,manifest_selected:false,ref_mutations:0,original_endpoint_calls:0,opaque_payload_reads:0},
+ p196:"UNDECIDED"
+};
+return result;
+})

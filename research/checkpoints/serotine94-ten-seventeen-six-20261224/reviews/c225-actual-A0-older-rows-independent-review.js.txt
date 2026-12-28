@@ -1,0 +1,65 @@
+(function reviewAttachment(I,S){
+"use strict";
+const U=eval(I.integrity.raw),checks=[],evidence={},same=U.eq,norm=x=>x.replace(/\s+/g," ").trim(),count=(x,t)=>x.split(t).length-1;
+const ok=(name,pass)=>checks.push({name,pass:!!pass}),id=(x,p)=>typeof x==="string"&&U.git(x)===(p.blob||p.blob_sha)&&U.bytes(x)===p.bytes&&U.sha256(x)===p.sha256;
+const decls=x=>[...x.matchAll(/^(private\s+)?(theorem|def)\s+([A-Za-z0-9_]+)/gm)].map((m,j,A)=>{const z=x.slice(m.index,j+1<A.length?A[j+1].index:x.lastIndexOf("\nend ")),k=z.indexOf(":=");return{name:m[3],header:z.slice(0,k).trim(),body:z.slice(k+2).trim(),whole:z};});
+const inputs=h=>{let d=0,b=-1,a=[];for(let i=0;i<h.length;i++)if(h[i]==="("){if(d++===0)b=i+1;}else if(h[i]===")"&&--d===0){const x=h.slice(b,i),c=x.indexOf(":");if(c>=0)a.push(...x.slice(0,c).trim().split(/\s+/));}return a;};
+const imports=x=>[...x.matchAll(/^import\s+([A-Za-z0-9_.]+)/gm)].map(m=>m[1]);
+const tuple=(x,start)=>{const p=x.lastIndexOf("exact ⟨"+start+",");if(p<0)throw Error("Tuple "+start);return x.slice(p+7,x.indexOf("⟩",p)).split(",").map(y=>y.trim());};
+const ops=(b,A)=>{let x=b;const rec=[];for(const o of A){const p=x.indexOf(o.before);if(p<0||count(x,o.before)!==1||o.offset_before!==undefined&&o.offset_before!==p)throw Error(o.label+" forward");x=x.slice(0,p)+o.after+x.slice(p+o.before.length);rec.push({...o,position:p});}const selected=x;for(const o of rec.slice().reverse()){if(x.slice(o.position,o.position+o.after.length)!==o.after)throw Error(o.label+" inverse");x=x.slice(0,o.position)+o.before+x.slice(o.position+o.after.length);}return{selected,restored:x,rec};};
+const hasPin=(o,p)=>o&&typeof o==="object"&&((o.blob||o.blob_sha)===p.blob&&o.bytes===p.bytes&&o.sha256===p.sha256||Object.values(o).some(v=>hasPin(v,p)));
+const C=JSON.parse(I.contract.raw),D=JSON.parse(I.conservation.raw),P=JSON.parse(I.parentContract.raw),G=JSON.parse(I.donorContract.raw),PR=JSON.parse(I.parentPeer.raw),GR=JSON.parse(I.donorPeer.raw);
+const s=I.source.raw,a=I.audit.raw,ds=decls(s),get=n=>{const z=ds.filter(d=>d.name===n);if(z.length!==1)throw Error("Declaration "+n);return z[0];},ctx=C.complete_source_context,pc=P.complete_source_context,sc=D.source_context;
+ok("All nine ordinary reproduction input identities",Object.values(I).every(v=>id(v.raw,v.pin)));
+ok("Exact complete selected source/audit contract bindings",same(C.source,I.source.pin)&&same(C.audit,I.audit.pin)&&C.complete_source===s&&C.complete_audit===a);
+ok("Exact complete construction-conservation binding",same(C.construction_conservation,I.conservation.pin)&&same(C.complete_construction_conservation,D));
+ok("Exact parent and donor contracts are logical dependencies",hasPin(C.logical_parents,I.parentContract.pin)&&hasPin(C.logical_parents,I.donorContract.pin));
+ok("Both genuine current dependency peers pass and bind exact subjects",PR.all_checks_pass===true&&GR.result.all_checks_pass===true&&PR.findings.length===0&&GR.result.findings.length===0&&hasPin(PR.subjects,I.parentContract.pin)&&same(GR.subject,I.donorContract.pin));
+ok("Parent source/audit authenticate and match whole construction basis",P.complete_source===D.complete_parent_source&&P.complete_audit===D.complete_parent_audit&&id(P.complete_source,D.source.parent)&&id(P.complete_audit,D.audit.parent)&&same(D.source.selected,I.source.pin)&&same(D.audit.selected,I.audit.pin));
+const sf=ops(P.complete_source,D.source.operations),af=ops(P.complete_audit,D.audit.operations),pf=ops(D.actual_predicate.parent_complete_definition,D.actual_predicate.operations);
+ok("All15 full-source forward and reverse operations",D.source.operations.length===15&&sf.selected===s&&sf.restored===P.complete_source&&D.complete_selected_source===s);
+ok("All5 full-audit forward and reverse operations",D.audit.operations.length===5&&af.selected===a&&af.restored===P.complete_audit&&D.complete_selected_audit===a);
+ok("All3 complete-predicate forward and reverse operations",D.actual_predicate.operations.length===3&&pf.selected===D.actual_predicate.selected_complete_definition&&pf.restored===D.actual_predicate.parent_complete_definition&&s.includes(pf.selected)&&P.complete_source.includes(pf.restored)&&same(C.complete_parent_and_new_predicates,D.actual_predicate));
+ok("Every complete source and embedded audit authenticates",ctx.length===S.nodes&&ctx.every(r=>id(r.complete_text,r.pin)&&(!r.audit||(typeof r.audit.complete_text==="string"?id(r.audit.complete_text,r.audit.pin):same(r.audit,pc.find(q=>q.module===r.module)?.audit)&&/^[0-9a-f]{40}$/.test(r.audit.blob)))));
+const overlays=sc.complete_record_overlays||[],cf=pc.slice(),ci=ctx.slice(0,pc.length);
+for(const o of overlays){if(!same(cf[o.index],o.before)||!same(ctx[o.index],o.after))throw Error("Overlay basis");cf[o.index]=o.after;ci[o.index]=o.before;}
+for(const r of sc.appended_records){const found=ctx.find(x=>x.module===r.module);if(!found||!same(found.pin,r.pin))throw Error("Append basis");cf.push(found);}
+ok("Whole context forward and inverse exactly reconstruct both arrays",same(cf,ctx)&&same(ci,pc)&&pc.length===S.parentRecords&&overlays.length===S.overlays&&sc.appended_records.length===S.appended);
+ok("All unaffected parent records are literal",pc.filter((r,j)=>same(r,ctx[j])).length===S.parentRecords-S.overlays);
+ok("Complete parent/selected-prefix/restored context digests",U.sha256(U.canonical(pc))===sc.parent_context_canonical_sha256&&U.sha256(U.canonical(ctx.slice(0,pc.length)))===sc.selected_parent_prefix_canonical_sha256&&U.sha256(U.canonical(ci))===sc.parent_context_canonical_sha256);
+ok("Complete selected context digest",U.sha256(U.canonical(ctx))===sc.selected_context_canonical_sha256);
+const overlayEvidence=[];
+for(const o of overlays){const iv=o.complete_additive_conservation,ip=o.conservation;if(!iv||!ip)throw Error("Unsupported explicit overlay");const sourceBack=o.after.complete_text.replace(iv.complete_inserted_source,""),auditForward=o.before.audit.complete_text+iv.complete_appended_audit;overlayEvidence.push({module:o.module,index:o.index,pin:ip,pass:id(U.canonical(iv),ip)&&same(iv,G.complete_conservation)&&sourceBack===o.before.complete_text&&auditForward===o.after.audit.complete_text});}
+ok("No source-context overlay is introduced",overlays.length===0&&overlayEvidence.length===0);
+const modules=new Set(ctx.map(r=>r.module)),edges=ctx.flatMap(r=>r.direct_imports.filter(m=>modules.has(m)).map(m=>({from:r.module,to:m}))),ext=ctx.flatMap(r=>r.direct_imports.filter(m=>!modules.has(m)).map(m=>({from:r.module,to:m})));
+ok("Every import and complete project/external graph is exact",ctx.every(r=>same(imports(r.complete_text),r.direct_imports))&&same(ctx.map(r=>r.module),C.literal_import_graph.nodes)&&same(edges,C.literal_import_graph.edges)&&edges.length===S.edges&&same(ext,C.literal_import_graph.external_edges)&&same(D.graph,C.literal_import_graph));
+
+const it=C.public_interfaces[0],decl=get(it.short_name),ah=a.slice(a.indexOf("example"),a.indexOf(":=",a.indexOf("example"))).trim();
+ok("One exact full6 source/audit type",C.public_interfaces.length===1&&decl.header===it.complete_source_header&&ah===it.complete_audit_header&&norm(decl.header.replace(/^theorem\s+\S+\s*/,""))===norm(ah.replace(/^example\s*/,"")));
+ok("All six ordered inputs/application and qualified query",it.explicit_inputs===6&&same(inputs(decl.header),["k","d","L","hcan","prefixData","fourth"])&&same(it.ordered_arguments,inputs(decl.header))&&count(norm(a),it.complete_audit_application)===1&&count(a,it.qualified_axiom_query)===1);
+const ph=P.public_interfaces[0].complete_source_header;
+ok("Entire original caller is unchanged",norm(decl.header.slice(decl.header.indexOf("(k"),decl.header.lastIndexOf(" :")))===norm(ph.slice(ph.indexOf("(k"),ph.lastIndexOf(" :"))));
+ok("Every complete called public header authenticates against its source",C.complete_called_public_interfaces.length===S.calledHeaders&&C.complete_called_public_interfaces.every(h=>{const r=ctx.find(x=>x.module===h.module);return r&&r.pin.blob===h.source.blob&&r.complete_text.includes(h.complete_source_header);}));
+ok("Every called whole data definition occurs in the exact source",C.complete_called_data_definitions.every(d=>{const r=ctx.find(x=>x.module===d.module);return r&&r.pin.blob===d.source.blob&&r.complete_text.includes(d.complete_definition);}));
+const ot=tuple(P.complete_source,"parent"),nt=tuple(s,"parent"),dt=s.match(/obtain\s+⟨([^⟨⟩]*)⟩\s*:= parent\.2/)[1].split(",").map(x=>x.trim()),inner=tuple(s,"enoughClock"),record=D.same_constructor;
+ok("Complete old outer tuple plus whole parent and one appended result",ot.length===S.oldOuter&&nt.length===S.oldOuter+1&&same(nt.slice(0,ot.length),ot)&&same(dt,ot.slice(1))&&nt.at(-1)===S.appendedResult);
+ok("Outer constructor sidecar matches parsed whole source",same(record.parent_constructor_entries,ot)&&same(record.selected_constructor_entries,nt)&&same(record.appended_entries,[S.appendedResult]));
+ok("Complete guarded inner constructor matches actual proof",same(inner,record.inner_selected_constructor_entries)&&inner.length===S.innerEntries&&same(inner.slice(0,S.innerRetained),record.inner_original_constructor_entries));
+ok("Inner tuple preserves exact previous clocks/maps/admissibilities and siblings",same(record.inner_original_constructor_entries,S.innerExpectedPrefix)&&same(inner.slice(S.innerRetained),S.innerAppended));
+ok("Whole old actual predicate is retained before the guarded extension",D.actual_predicate.operations[2].after.startsWith(D.actual_predicate.operations[2].before+" ∧")&&D.actual_predicate.operations[1].after.includes(S.parentPredicate+" k d L ∧"));
+const body=decl.body;
+ok("One unchanged parent application is retained whole",count(body,S.parentTheorem)===1&&norm(body).includes("have parent := "+S.parentTheorem+" k d L hcan prefixData fourth")&&nt[0]==="parent");
+ok("No new canonical choice or physical-step constructor",!/\b(?:canonical_exists|previous_columns|physical_step_of_orbit|physical_step_of_canonical)\b/.test(s)&&C.scope.new_canonical_choices===0&&C.scope.new_physical_edges===0);
+ok("No new clock or width condition is added to the full6 caller",same(inputs(decl.header),inputs(ph))&&S.staticGroups.some(x=>x.name==="Exact original branch guards"&&x.snippets.every(t=>norm(body).includes(norm(t)))));
+for(const g of S.staticGroups){const target=g.declaration?get(g.declaration).whole:decl.whole;ok(g.name,g.snippets.every(t=>norm(target).includes(norm(t)))&&(g.exactCount===undefined||count(norm(target),norm(g.snippets[0]))===g.exactCount));}
+ok("Options unchanged and no unsound proof device",same(s.match(/^set_option.*$/gm),P.complete_source.match(/^set_option.*$/gm))&&!/\b(?:sorry|admit|axiom|unsafe|native_decide|run_tac)\b/.test(s));
+ok("Native/selection boundary is explicitly source-only",C.native==="NOT_RUN"&&C.scope.selection==="OUTSIDE_CURRENT_NATIVE_COHORT"&&Object.values(C.actions).every(x=>x===false));
+evidence.inputs=Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin]));evidence.specification=S;
+evidence.operation_receipts={source:sf.rec.map(x=>({label:x.label,position:x.position,before_bytes:U.bytes(x.before),after_bytes:U.bytes(x.after)})),audit:af.rec.map(x=>({label:x.label,position:x.position,before_bytes:U.bytes(x.before),after_bytes:U.bytes(x.after)})),predicate:pf.rec};
+evidence.interface=it;evidence.called_headers=C.complete_called_public_interfaces;evidence.called_data=C.complete_called_data_definitions;
+evidence.original_outer=ot;evidence.selected_outer=nt;evidence.parent_destructure=dt;evidence.selected_inner=inner;
+evidence.context={nodes:ctx.length,edges:edges.length,parent_records:pc.length,literal_parent_records:pc.length-overlays.length,overlays:overlayEvidence,appended:sc.appended_records,parent_sha256:U.sha256(U.canonical(pc)),selected_sha256:U.sha256(U.canonical(ctx))};
+evidence.retained_audit_locators=ctx.filter(r=>r.audit&&typeof r.audit.complete_text!=="string").map(r=>({module:r.module,audit:r.audit,verification:"Literal authenticated parent locator"}));
+evidence.current_reviews={parent:I.parentPeer.pin,donor:I.donorPeer.pin};evidence.historical_pending_metadata=C.pending_dependency_reviews;
+return{check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),failed_checks:checks.filter(x=>!x.pass),checks,evidence};
+})

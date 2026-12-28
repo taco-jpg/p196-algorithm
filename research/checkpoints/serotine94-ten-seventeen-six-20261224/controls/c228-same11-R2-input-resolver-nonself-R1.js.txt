@@ -1,0 +1,57 @@
+(function prepareSame11R2Input(P,D,X,U){
+"use strict";
+const need=(ok,msg)=>{if(!ok)throw Error(msg);},clone=x=>JSON.parse(JSON.stringify(x));
+const norm=p=>({path:p.path,blob:p.blob??p.blob_sha,bytes:p.bytes,sha256:p.sha256});
+const identity=(d,p)=>d&&U.git(d.raw)===p.blob&&U.bytes(d.raw)===p.bytes&&U.sha256(d.raw)===p.sha256;
+function pointer(root,path){need(typeof path==="string"&&path.startsWith("/"),"exact JSON pointer required");for(const token of path.slice(1).split("/")){const k=token.replace(/~1/g,"/").replace(/~0/g,"~");need(root&&Object.hasOwn(root,k),"missing exact pointer "+path);root=root[k];}return root;}
+need(identity(D.manifest,P.previous_manifest),"previous manifest raw identity");
+need(identity(D.builder,P.literal_root_builder),"literal root builder identity");
+need(identity(D.READY,P.fixed_field_changes.find(x=>x.path.join("/")==="provenance/selected_READY").after),"selected READY raw identity");
+need(identity(D.inventory,P.fixed_field_changes.find(x=>x.path.join("/")==="provenance/source_inventory").after),"selected inventory raw identity");
+need(identity(D.controls,P.fixed_field_changes.find(x=>x.path.join("/")==="provenance/current_control_fragments").after),"selected controls raw identity");
+need(identity(D.template,P.workflow_template),"selected template raw identity");
+need(X&&X.genuine_DATA&&X.checkpoint,"real independent DATA and complete checkpoint input are required");
+const G=X.genuine_DATA,C=X.checkpoint;
+need(identity(G,G.pin),"real DATA raw/pin identity");
+const review=JSON.parse(G.raw),proof=G.exact_review_pointers;
+need(proof&&pointer(review,proof.all_checks_pass)===true,"real DATA all-checks pass");
+need(["root","/root"].includes(pointer(review,proof.reviewer)),"distinct root DATA reviewer required");
+for(const [n,key]of [["inventory","provenance/source_inventory"],["controls","provenance/current_control_fragments"],["READY","provenance/selected_READY"]]){
+ const p=P.fixed_field_changes.find(x=>x.path.join("/")===key).after;
+ need(U.eq(norm(pointer(review,proof[n])),norm(p)),"real DATA selected "+n+" binding");
+}
+need(C.commit===P.checkpoint_requirement.commit&&C.tree===P.checkpoint_requirement.tree&&C.parent===P.actual_parent.commit,"exact root C227 metadata identity");
+need(C.manifest_pin&&C.publication_pin&&Array.isArray(C.complete_bindings),"complete checkpoint pins required");
+need(identity({raw:C.manifest_raw},norm(C.manifest_pin))&&identity({raw:C.publication_raw},norm(C.publication_pin)),"complete checkpoint document identities");
+const cpManifest=JSON.parse(C.manifest_raw),cpPublication=JSON.parse(C.publication_raw);
+need(C.exact_publication_pointers&&pointer(cpPublication,C.exact_publication_pointers.commit)===C.commit&&pointer(cpPublication,C.exact_publication_pointers.tree)===C.tree&&pointer(cpPublication,C.exact_publication_pointers.parent)===C.parent,"actual checkpoint publication metadata");
+const nonself=pointer(cpManifest,C.complete_bindings_pointer).map(norm),ownManifest=norm(C.manifest_pin);
+need(nonself.length===8616&&!nonself.some(p=>p.path===ownManifest.path),"C227 exact nonself manifest layout");
+const reconstructed=[...nonself,ownManifest].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+need(U.eq(reconstructed,C.complete_bindings.map(norm)),"checkpoint nonself array plus independently authenticated manifest identity");
+const bindings=C.complete_bindings.map(norm),map=new Map(bindings.map(p=>[p.path,p]));
+need(map.size===8617&&bindings.length===8617,"complete C227 8617 unique bindings");
+need(Array.isArray(D.actual_parent_bindings)&&D.actual_parent_bindings.length===8526,"complete authenticated parent 8526 bindings");
+for(const p of D.actual_parent_bindings)need(U.eq(map.get(p.path),norm(p)),"C227 changed parent binding "+p.path);
+const parentNames=new Set(D.actual_parent_bindings.map(x=>x.path));
+need(bindings.filter(p=>!parentNames.has(p.path)).length===91,"C227 exact91 additions");
+for(const p of bindings)need(typeof p.path==="string"&&/^[0-9a-f]{40}$/.test(p.blob)&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isInteger(p.bytes)&&p.bytes>=0,"invalid complete file identity");
+const old=JSON.parse(D.manifest.raw),R=JSON.parse(D.READY.raw),I=JSON.parse(D.inventory.raw),K=JSON.parse(D.controls.raw);
+need(R.status==="READY_EXACT_ORIGINAL_INPUTS"&&R.modules.length===229&&R.original_current_accepted_total===330,"READY original-input status/counts");
+need(I.selected_target_records.length===11&&I.complete_public_interfaces.length===18&&I.scope.explicit_inputs===186,"same11 interface scope");
+const expected=clone(old.targets);expected[0].source=clone(P.selected_repair_source);
+need(U.eq(I.selected_target_records,expected),"only first source changed");
+need(U.eq(K.runner.pin,P.unchanged_live_runner)&&U.eq(K.registry.pin,P.unchanged_live_registry)&&U.eq(K.workflow_template.pin,P.workflow_template),"current control outputs");
+need(D.template.raw.split(P.workflow_slot).length===2,"one exact manifest placeholder");
+const watches=[...D.template.raw.matchAll(/^\s+- '(research\/checkpoints\/[^']+\/(?:sources|audits)\/[^']+)'$/gm)].map(x=>x[1]);
+need(U.eq(watches,I.selected_target_records.flatMap(x=>[x.source.path,x.audit.path]))&&watches.length===22,"all22 ordered source/audit watches");
+const external={genuine_DATA:{pin:norm(G.pin)},checkpoint:{manifest_pin:norm(C.manifest_pin),commit:C.commit,publication_pin:norm(C.publication_pin)}};
+const resolve=key=>key.split(".").reduce((o,k)=>o[k],external);
+const changes=[...P.fixed_field_changes.map(clone),...P.deferred_field_changes.map(c=>({path:c.path,after:clone(resolve(c.after_external))}))];
+const artifacts=[...P.new_artifacts,norm(G.pin),norm(C.manifest_pin),norm(C.publication_pin),...(X.additional_root_artifacts||[])].map(norm),dedup=new Map();
+for(const p of artifacts){need(!dedup.has(p.path)||U.eq(dedup.get(p.path),p),"artifact conflict "+p.path);dedup.set(p.path,p);}
+for(const p of dedup.values())need(!map.has(p.path)||U.eq(map.get(p.path),p),"existing checkpoint artifact conflict "+p.path);
+for(const o of P.live_overrides)need(map.get(o.path)?.blob===o.expected_previous_blob,"exact live READY baseline");
+need(P.cycle_paths.length===5&&new Set(P.cycle_paths).size===5,"five explicit cycles");
+return{previous_manifest_text:D.manifest.raw,base_bindings:bindings,accepted_original_modules:[],selected_repair_source:clone(P.selected_repair_source),field_changes:changes,live_overrides:clone(P.live_overrides),new_artifacts:[...dedup.values()],cycle_paths:clone(P.cycle_paths)};
+})

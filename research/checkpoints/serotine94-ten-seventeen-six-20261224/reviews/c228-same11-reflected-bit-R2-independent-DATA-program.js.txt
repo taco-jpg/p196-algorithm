@@ -1,0 +1,58 @@
+function reviewSame11R2(D,U){
+"use strict";
+const checks=[],notes=[],clone=x=>JSON.parse(JSON.stringify(x));
+const same=(a,b)=>U.canonical(a)===U.canonical(b);
+function ck(name,pass,evidence){checks.push({name,pass:!!pass,evidence});if(!pass)throw Error(name);}
+const J=k=>JSON.parse(D.named[k].raw);
+for(const [key,d] of Object.entries(D.named))ck("whole identity "+key,U.git(d.raw)===d.pin.blob&&U.bytes(d.raw)===d.pin.bytes&&U.sha256(d.raw)===d.pin.sha256,d.pin);
+const recipe=J("recipe"),build=Function("return "+D.named.builder.raw)();
+ck("recipe embeds exact constructor",recipe.complete_builder===D.named.builder.raw,recipe.builder);
+const byBlob=Object.fromEntries(Object.values(D.named).map(d=>[d.pin.blob,d]));
+const stageResults=[];
+for(const stage of recipe.stages){
+ const input=Object.fromEntries(Object.entries(stage.documents).map(([name,p])=>{const d=byBlob[p.blob];if(!d)throw Error("missing "+name);return[name,{raw:d.raw,pin:p}];}));
+ const result=build(input,U,stage.arguments),actual=byBlob[stage.expected.blob],sidecar=byBlob[stage.expected_conservation.blob];
+ ck(stage.mode+" exact complete construction",result.raw===actual.raw,{expected:stage.expected,checks:result.checks.length});
+ ck(stage.mode+" exact complete conservation",U.canonical(result.conservation)===sidecar.raw,stage.expected_conservation);
+ const proof=JSON.parse(sidecar.raw),inverse=JSON.parse(actual.raw);
+ function at(root,path){const parts=path.slice(1).split("/");let o=root;for(const k of parts.slice(0,-1))o=o[k];return[o,parts.at(-1)];}
+ for(const op of [...proof.operations].reverse()){
+  const[o,k]=at(inverse,op.path);if(!same(o[k],op.after))throw Error("independent inverse preimage "+op.path);
+  if(op.op==="replace")o[k]=clone(op.before);else if(op.op==="add"){if(Array.isArray(o))o.splice(Number(k),1);else delete o[k];}else throw Error("unsupported mutation");
+ }
+ ck(stage.mode+" independently applied whole inverse",U.canonical(inverse)===input.basis.raw,{operations:proof.operations.length,basis:proof.basis});
+ stageResults.push({mode:stage.mode,output:stage.expected,operations:proof.operations.length,constructor_checks:result.checks.length});
+}
+const I=J("inventory"),I0=J("oldInventory"),C=J("controls"),C0=J("oldControls"),R=J("READY"),R0=J("oldREADY"),S=J("repair"),P=J("sourcePeer"),F=J("failure");
+ck("exact11/18/186 scope",I.scope.modules===11&&I.complete_public_interfaces.length===18&&I.scope.explicit_inputs===186&&R.fresh_scope.modules===11&&R.fresh_scope.endpoints===18&&R.fresh_scope.explicit_inputs===186,I.scope);
+ck("selected first source is exact reviewed R2",same(I.selected_target_records[0].source,S.source)&&same(I.selected_fresh_modules[0].source,S.source)&&S.source.blob==="0d229338dd05fca51c75858aeca7882946f12297",S.source);
+ck("source body and prior root23 authority agree",U.git(S.complete_source)===S.source.blob&&same(P.source,S.source)&&same(P.audit,S.audit)&&P.result.all_checks_pass===true&&P.result.check_count===23,D.named.sourcePeer.pin);
+ck("all ten suffix source records literal",same(I.selected_target_records.slice(1),I0.selected_target_records.slice(1))&&same(I.selected_fresh_modules.slice(1),I0.selected_fresh_modules.slice(1)),{suffix:10});
+ck("all eleven audit pins literal",same(I.selected_target_records.map(x=>x.audit),I0.selected_target_records.map(x=>x.audit)),{audits:11});
+ck("all eighteen full public interfaces literal",same(I.complete_public_interfaces,I0.complete_public_interfaces),{interfaces:18});
+ck("original descriptor tuples and source object bindings literal",same(I.original_descriptor_tuple_bindings,I0.original_descriptor_tuple_bindings)&&same(I.original_dependency_source_map,I0.original_dependency_source_map),{originals:229});
+ck("complete source import graph and pending queue literal",same(I.complete_import_graph,I0.complete_import_graph)&&same(I.pending_unattempted_queue,I0.pending_unattempted_queue),{pending_modules:65});
+
+ck("complete229 restoration rows literal",R.modules.length===229&&same(R.modules,R0.modules),{originals:229});
+ck("all archive intake report records literal",same(R.archives,R0.archives)&&same(R.raw_intakes,R0.raw_intakes)&&same(R.reports,R0.reports),{archives:32,intakes:21,reports:1});
+ck("complete runtime caps and checker identity literal",same(R.resource_limits,R0.resource_limits)&&same(R.fixed_runtime,R0.fixed_runtime)&&same(R.current_checker_identity,R0.current_checker_identity),R.resource_limits);
+ck("availability graph roots legacy and pending histories literal",["available_R94_originals","legacy_original_view","requested_roots","pending_source_queue","dependency_graph","selected_target_order"].every(k=>same(R[k],R0[k])),{active_RAW:R.available_R94_originals.active_R94_module_names.length});
+ck("runner registry helpers and proof loop byte-identical",same(C.runner,C0.runner)&&same(C.registry,C0.registry)&&same(C.helpers,C0.helpers)&&same(C.protected_functions,C0.protected_functions)&&same(C.proof_loop,C0.proof_loop),{runner:C.runner.pin,registry:C.registry.pin});
+ck("original constructor and input remain historical literal",same(C.constructor_input,C0.constructor_input)&&C.complete_constructor===C0.complete_constructor&&same(C.constructor,C0.constructor),C.constructor);
+ck("current postconstruction provenance binds actual builder",same(C.current_postconstruction_constructor,D.named.builder.pin)&&C.complete_current_postconstruction_constructor===D.named.builder.raw&&C.construction_pipeline.final_runner_and_registry_literal===true,C.current_postconstruction_constructor);
+ck("old independent21 explicitly historical; current23 operative",C.historical_source_review_fields.includes("selected_source_repair_independent21")&&same(C.selected_source_repair_independent23,D.named.sourcePeer.pin)&&same(R.selection_review.selected_proof_repair_independent,D.named.sourcePeer.pin),D.named.sourcePeer.pin);
+const oldW=C0.workflow_template.complete_source,newW=D.named.template.raw;
+ck("exactly one source-watch substitution",oldW.split(S.basis.path).length===2&&oldW.replace(S.basis.path,S.source.path)===newW&&newW.replace(S.source.path,S.basis.path)===oldW,{old:S.basis.path,current:S.source.path});
+ck("controls embeds whole selected template",C.workflow_template.complete_source===newW&&same(C.workflow_template.pin,D.named.template.pin),D.named.template.pin);
+ck("unchanged manifest marker retained",newW.split("__P196_RETRY11_MANIFEST_SHA256__").length===oldW.split("__P196_RETRY11_MANIFEST_SHA256__").length&&newW.includes("__P196_RETRY11_MANIFEST_SHA256__"),{marker:"__P196_RETRY11_MANIFEST_SHA256__"});
+ck("READY names exact current inventory and controls",same(R.source_inventory,D.named.inventory.pin)&&same(R.current_source_control_fragments,D.named.controls.pin)&&same(R.selected_current_control_pins.workflow_template,D.named.template.pin),R.selected_current_control_pins);
+ck("READY current source provenance all agrees",same(R.retry11_precision.selected_repair_source,S.source)&&same(R.retry11_precision.selected_repair,D.named.repair.pin)&&same(R.retry11_precision.selected_repair_peer,D.named.sourcePeer.pin),R.retry11_precision.selected_repair_source);
+ck("failure has zero admissions and unchanged pool",F.all_checks_pass===true&&F.result.summary.accepted_modules.length===0&&F.scope_limits.admitted_module_total===330&&R.original_failed_retry11.accepted_modules.length===0&&R.original_failed_retry11.admitted_module_pool===330,{run:R.original_failed_retry11.run_id,job:R.original_failed_retry11.job_id});
+ck("saved original custody stays CLOSED_1",R.original_failed_retry11.original_state==="CLOSED_1"&&I.original_failed_retry11.original_state==="CLOSED_1",{original:R.original_failed_retry11.root_original,closure:R.original_failed_retry11.original_closure});
+ck("actual predecessor evidence and checkpoint correctly named",I.context.actual_parent_commit==="a66b92a1e3e768fd773601653c1265fb5fb5bc36"&&I.context.checkpoint_source_base==="2255c2152b641b4fc13c880901426642e326bf9d"&&R.selection_review.actual_parent_commit===I.context.actual_parent_commit,{actual_parent:I.context.actual_parent_commit,checkpoint:I.context.checkpoint_source_base});
+ck("native launch remains unclaimed until separate FINAL",I.native_launch_ready===false&&I.native_result==="NOT_RUN_SAME11_REFLECTED_BIT_R2"&&C.native_result==="NOT_RUN_SAME11_REFLECTED_BIT_R2"&&R.selection_review.current_external_DATA_review===null,{native:"NOT_RUN"});
+ck("READY schema and original restoration status remain literal",R.schema===R0.schema&&R.status==="READY_EXACT_ORIGINAL_INPUTS",{schema:R.schema,status:R.status});
+notes.push({scope:"Independent DATA/control review",assessment:"Root did not author the VR DATA builder. Root authored the separately identified source23 review; no new source proof is re-reviewed here."});
+notes.push({scope:"Acceptance",assessment:"No native process, original acquisition, replay, ref mutation, or mathematical acceptance is supplied by this metadata review."});
+return {checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),stage_results:stageResults,assessments:notes,scope:{modules:11,endpoints:18,explicit_inputs:186,restore_only_originals:229,pending_modules:65,pool:330},native:"NOT_RUN"};
+}

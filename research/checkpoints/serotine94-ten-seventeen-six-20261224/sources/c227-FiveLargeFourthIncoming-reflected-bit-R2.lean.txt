@@ -1,0 +1,160 @@
+import P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Refine the existing incoming cover at the fourth column. The three
+oldest-prefix alternatives arising under the retained q3=4 guard all
+force nongrowth on the SAME incoming edge. The complete earlier cover
+is retained; no actual-orbit occurrence or global exclusion is asserted.
+-/
+
+namespace Direct196Nongrowth.FiveLargeFourthIncoming
+
+open DecimalDigits FoldedDecimal P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def FiveLargeFourthTarget (q : Nat → Nat) : Prop :=
+  (q 1 = 12 ∧ q 2 = 10 ∧ q 3 = 14) ∨
+  (q 1 = 17 ∧ q 2 = 0 ∧ (q 3 = 9 ∨ q 3 = 14))
+
+def FiveLargeFourthIncomingCover (p : Nat → Nat) (L : Nat) : Prop :=
+  FiveLargeIncomingCover p L ∧
+  carry p L = 0 ∧ nextWidth p L = L ∧ carry p 4 = 1 ∧
+  ((nextColumns p L 1 = 12 ∧ nextColumns p L 2 = 10 ∧
+    nextColumns p L 3 = 14 ∧ p 3 = 17 ∧ carry p (L - 4) = 0) ∨
+   (nextColumns p L 1 = 17 ∧ nextColumns p L 2 = 0 ∧
+    nextColumns p L 3 = 9 ∧ p 3 = 14 ∧ carry p (L - 4) = 0) ∨
+   (nextColumns p L 1 = 17 ∧ nextColumns p L 2 = 0 ∧
+    nextColumns p L 3 = 14 ∧ p 3 = 16 ∧ carry p (L - 4) = 1))
+
+theorem five_large_fourth_incoming_cover
+    (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (fit : 4 ≤ L)
+    (head : nextColumns p L 0 = 5)
+    (tail : FiveLargeFourthTarget (nextColumns p L)) :
+    FiveLargeFourthIncomingCover p L := by
+  have oldTail : FiveLargeTarget (nextColumns p L) := by
+    rcases tail with twelve | seventeen
+    · exact Or.inl ⟨twelve.1, twelve.2.1⟩
+    · exact Or.inr ⟨seventeen.1, seventeen.2.1⟩
+  have parent := five_large_incoming_cover p L ha (by omega) head oldTail
+  have parentKeep := parent
+  obtain ⟨_zero, _highOneBound, highTwoBound, highThreeBound,
+    _head, modes⟩ := parentKeep
+  have fitThree : 3 < L := by omega
+  have indexThree : L - 1 - 3 = L - 4 := by omega
+  have fourthBound := ha.2.2.1 3 fitThree
+  have lowFourBound := carry_bounded p L ha.2.2.1 4 fit
+  have highFourBound :=
+    carry_bounded p L ha.2.2.1 (L - 4) (Nat.sub_le L 4)
+  have stepThree := folded_carry_transition p L 3 fitThree ha.2.2.2.1
+  have lowFour : carry p 4 = (p 3 + carry p 3) / 10 := by
+    simpa only [Nat.reduceAdd] using stepThree.1
+  have highThree : carry p (L - 3) =
+      (p 3 + carry p (L - 4)) / 10 := by
+    simpa only [indexThree] using stepThree.2
+  rcases modes with nongrowing | growing
+  · obtain ⟨noOverflow, width, _pHead, _lowOne, _highOne, _lowTwo,
+      rows⟩ := nongrowing
+    have emission := next_column_no_overflow
+      p L 3 fitThree ha.2.2.2.1 noOverflow
+    have fourthLaw : nextColumns p L 3 +
+        10 * (carry p 4 + carry p (L - 3)) =
+        2 * p 3 + carry p 3 + carry p (L - 4) := by
+      simpa only [Nat.reduceAdd, indexThree] using emission
+    rcases rows with twelve | seventeen
+    · obtain ⟨second, third, _pSecond, _pThird, _highTwo,
+        lowThree, reflectedThree⟩ := twelve
+      have fourth : nextColumns p L 3 = 14 := by
+        rcases tail with first | other
+        · exact first.2.2
+        · omega
+      have ports : p 3 = 17 ∧ carry p 4 = 1 ∧
+          carry p (L - 4) = 0 := by omega
+      obtain ⟨pFourth, lowFourth, reflectedFourth⟩ := ports
+      exact ⟨parent, noOverflow, width, lowFourth,
+        Or.inl ⟨second, third, fourth, pFourth, reflectedFourth⟩⟩
+    · obtain ⟨second, third, _pSecond, _pThird, _highTwo,
+        lowThree, reflectedThree⟩ := seventeen
+      have fourth : nextColumns p L 3 = 9 ∨
+          nextColumns p L 3 = 14 := by
+        rcases tail with other | last
+        · omega
+        · exact last.2.2
+      rcases fourth with nine | fourteen
+      · have ports : p 3 = 14 ∧ carry p 4 = 1 ∧
+            carry p (L - 4) = 0 := by omega
+        obtain ⟨pFourth, lowFourth, reflectedFourth⟩ := ports
+        exact ⟨parent, noOverflow, width, lowFourth,
+          Or.inr (Or.inl ⟨second, third, nine, pFourth, reflectedFourth⟩)⟩
+      · have ports : p 3 = 16 ∧ carry p 4 = 1 ∧
+            carry p (L - 4) = 1 := by omega
+        obtain ⟨pFourth, lowFourth, reflectedFourth⟩ := ports
+        exact ⟨parent, noOverflow, width, lowFourth,
+          Or.inr (Or.inr ⟨second, third, fourteen, pFourth, reflectedFourth⟩)⟩
+  · obtain ⟨overflow, _width, _pHead, _lowOne, second, _third,
+      _pSecond, _lowTwo, pThird, _lowThree⟩ := growing
+    have fourth : nextColumns p L 3 = 14 := by
+      rcases tail with first | other
+      · exact first.2.2
+      · omega
+    have fitTwo : 2 < L := by omega
+    have indexTwo : L - 1 - 2 = L - 3 := by omega
+    have delayedTwo : extended p L (L - 3) =
+        (p 2 + carry p (L - 3)) % 10 := by
+      simpa only [Nat.reduceAdd, indexTwo] using
+        (folded_delay_update p L 2 fitTwo ha.2.2.2.1)
+    have emission := folded_emission_overflow p L 3 fitThree overflow
+    rw [delayedTwo] at emission
+    have delayBound : (p 2 + carry p (L - 3)) % 10 ≤ 4 := by
+      have reflectedCases : carry p (L - 3) = 0 ∨
+          carry p (L - 3) = 1 := by omega
+      by_cases highTwoZero : carry p (L - 2) = 0
+      · have value : p 2 = 3 := by omega
+        rcases reflectedCases with reflectedZero | reflectedOne
+        · simpa only [value, reflectedZero, Nat.reduceAdd, Nat.reduceMod] using
+            (by decide : 3 ≤ 4)
+        · simpa only [value, reflectedOne, Nat.reduceAdd, Nat.reduceMod] using
+            (by decide : 4 ≤ 4)
+      · have value : p 2 = 12 := by omega
+        rcases reflectedCases with reflectedZero | reflectedOne
+        · simpa only [value, reflectedZero, Nat.reduceAdd, Nat.reduceMod] using
+            (by decide : 2 ≤ 4)
+        · simpa only [value, reflectedOne, Nat.reduceAdd, Nat.reduceMod] using
+            (by decide : 3 ≤ 4)
+    have residueBound :=
+      Nat.mod_lt (p 3 + carry p 3) (by decide : 0 < 10)
+    omega
+
+theorem physical_five_large_fourth_incoming
+    (p q : Nat → Nat) (LP LQ : Nat)
+    (ha : Admissible LP p) (step : PhysicalStep p q LP LQ)
+    (fit : 4 ≤ LP) (head : q 0 = 5) (tail : FiveLargeFourthTarget q) :
+    Admissible LP p ∧ PhysicalStep p q LP LQ ∧
+      4 ≤ LP ∧ q 0 = 5 ∧ FiveLargeFourthTarget q ∧
+      FiveLargeFourthIncomingCover p LP := by
+  have width := step.1
+  have targetFit : 4 ≤ LQ := by
+    by_cases noOverflow : carry p LP = 0
+    · have eqWidth : LQ = LP := by
+        simpa only [nextWidth, noOverflow, if_true] using width
+      omega
+    · have eqWidth : LQ = LP + 1 := by
+        simpa only [nextWidth, noOverflow, if_false] using width
+      omega
+  have emittedHead : nextColumns p LP 0 = 5 :=
+    (step.2 0 (by omega)).symm.trans head
+  have emittedTail : FiveLargeFourthTarget (nextColumns p LP) := by
+    have keep := tail
+    unfold FiveLargeFourthTarget at keep ⊢
+    rw [step.2 1 (by omega), step.2 2 (by omega),
+      step.2 3 (by omega)] at keep
+    exact keep
+  have cover := five_large_fourth_incoming_cover
+    p LP ha fit emittedHead emittedTail
+  exact ⟨ha, step, fit, head, tail, cover⟩
+
+end Direct196Nongrowth.FiveLargeFourthIncoming
