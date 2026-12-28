@@ -1,0 +1,216 @@
+{
+  "schema": "P196_CHECKPOINT139_COMPLETE_CATALOG_BUILDER_V1",
+  "language": "ECMAScript",
+  "function": "function buildCheckpoint139(base,V,sources,extra,basePin,livePin){\n const cp=x=>{const p=x.pin||x.logical_pin||x;return{blob:p.blob,sha256:p.sha256,bytes:p.bytes};},clone=x=>JSON.parse(JSON.stringify(x)),logical=clone(base.logical_artifacts),records=[];\n const addLogical=(role,x)=>logical.push({role,pin:cp(x),qualification:\"TRANSPORT_ONLY_NEVER_FETCH_OR_PUBLISH_STANDALONE\",...(x.transport?{transport:clone(x.transport)}:{}),...(x.parts?{parts:clone(x.parts)}:{})});\n for(const s of sources){\n  const x=s.body;records.push({role:\"CP139:\"+s.key+\":index\",pin:s.pin,storage:\"PHYSICAL\"});if(s.intake)records.push({role:\"CP139:\"+s.key+\":intake\",pin:s.intake,storage:\"PHYSICAL\"});\n  if(x.logical_API)addLogical(\"CP139:\"+s.key+\":logical_API\",x.logical_API);\n  if(x.logical_source_cut)addLogical(\"CP139:\"+s.key+\":logical_source_cut\",x.logical_source_cut);\n  for(const d of x.derived_logical_inputs||[])addLogical(\"CP139:\"+s.key+\":derived_logical:\"+d.role,d);\n  for(const field of [\"artifacts\",\"complete_artifacts\",\"complete_current_artifacts\",\"complete_output_artifacts\",\"complete_input_pins\",\"all_complete_input_pins\",\"complete_input_descriptors\",\"complete_inputs\",\"inputs\",\"input_pins\",\"complete_required_inputs\",\"complete_outputs\",\"complete_standalone_input_refs\",\"complete_current_objects\",\"complete_physical_review_inputs\"]){\n   const v=x[field];if(!v)continue;\n   if(Array.isArray(v)){for(const r of v)records.push({role:\"CP139:\"+s.key+\":\"+field+\":\"+r.role,pin:r.pin||r,storage:r.storage||\"PINNED_LITERAL_INPUT\"});}\n   else for(const[r,p]of Object.entries(v))records.push({role:\"CP139:\"+s.key+\":\"+field+\":\"+r,pin:p.pin||p,storage:p.storage||\"PINNED_LITERAL_INPUT\"});\n  }\n }\n for(const[r,p]of Object.entries(extra))records.push({role:\"CP139:Root:\"+r,pin:p,storage:\"PHYSICAL\"});\n for(const r of records)if(/LOGICAL/.test(r.storage))addLogical(r.role,r.pin);\n const forbidden=new Set(logical.map(x=>x.pin.blob)),physical=new Map(base.artifacts.map(x=>[x.pin.blob,clone(x)])),roles=clone(base.roles),roleNames=new Set(roles.map(r=>r.role));\n function add(r){\n  const p=cp(r.pin);if(!/^[0-9a-f]{40}$/.test(p.blob||\"\")||!/^[0-9a-f]{64}$/.test(p.sha256||\"\")||!Number.isSafeInteger(p.bytes))throw Error(\"Invalid pin \"+r.role);\n  if(forbidden.has(p.blob)){addLogical(r.role,p);return;}if(p.bytes>2097152)throw Error(\"Unclassified large object \"+r.role);\n  const path=\"artifacts/\"+p.blob+\".txt\",prior=physical.get(p.blob);\n  if(prior&&JSON.stringify(prior.pin)!==JSON.stringify(p))throw Error(\"Conflicting pin \"+r.role);if(!prior)physical.set(p.blob,{path,pin:p});\n  if(roleNames.has(r.role))throw Error(\"Duplicate role \"+r.role);roleNames.add(r.role);roles.push({role:r.role,pin:p,path,storage:\"PHYSICAL_IMMUTABLE_UTF8_ARTIFACT\"});\n }\n for(const r of records)add(r);\n const aliases=clone(base.current_source_aliases),byKey=new Map(sources.map(s=>[s.key,s]));\n for(const a of aliases)if(a.module===\"P196.Actual196TenNineSixIncomingModes\"){\n  a.previous_checkpoint_alias=clone(a);a.pin=cp(V.Core24.source);a.status=\"CORE24_SOURCE_PEER2247_CLOSED_STRICT_PENDING\";a.current_peer=V.Core24.peer.review;a.peer_index=V.Core24.peer.index;a.current_peer_status=\"COMPLETE_INDEPENDENT_PASS2247\";\n }\n for(const key of [\"R13Index\",\"R14Index\"]){\n  const s=byKey.get(key),x=s.body,a={module:x.module,pin:cp(x.source),path:\"sources/\"+x.module.replaceAll(\".\",\"/\")+\".lean\",status:\"AUTHOR_COMPLETE_DIRECT_INDEPENDENT_PEER_AND_STRICT_PENDING\",intake:s.intake,index:s.pin};\n  if(aliases.some(y=>y.module===a.module))throw Error(\"Duplicate source alias \"+a.module);aliases.push(a);\n }\n for(const a of aliases)add({role:\"CP139:source-alias:\"+a.module,pin:a.pin});\n const runtimes=clone(base.current_runtime_aliases);\n for(const r of runtimes)if(r.execution_lane===\"history21\"){r.previous_checkpoint_status=r.status;r.status=\"ROOT_COMPONENT_PEER1567_CLOSED_INTEGRATION_AND_STRICT_PENDING\";r.current_peer=V.History21.runtime_peer.review;r.peer_index=V.History21.runtime_peer.index;}\n const ri=byKey.get(\"Core24RuntimeAuthorIndex\"),runtimeSources=ri.body.current_sources;\n for(const [role,pin]of Object.entries(runtimeSources)){\n  const r={role,pin:cp(pin),execution_lane:\"core24\",path:\"runtime/core24_\"+role+\".py\",status:\"AUTHOR_COMPLETE_INDEPENDENT_RUNTIME_PEER_PENDING\",author_index:ri.pin};\n  if(runtimes.some(y=>y.path===r.path))throw Error(\"Duplicate runtime alias\");runtimes.push(r);add({role:\"CP139:runtime-alias:\"+role,pin:r.pin});\n }\n const catalog={schema:\"P196_2FDA_CHECKPOINT139_COMPLETE_CATALOG_V1\",owner:\"/root\",serialization:\"CANONICAL_COMPACT_JSON_PLUS_SINGLE_LF\",previous_checkpoint:clone(V.current_checkpoint),previous_catalog:basePin,status:V.status,latest_live:livePin,counts:{physical_artifacts:physical.size,roles:roles.length,logical_roles:logical.length,Lean_aliases:aliases.length,runtime_aliases:runtimes.length,new_unique_artifacts:physical.size-base.artifacts.length},index_sources:[...clone(base.index_sources),...sources.map(s=>({key:\"CP139:\"+s.key,pin:s.pin}))],artifacts:[...physical.values()].sort((a,b)=>a.path.localeCompare(b.path)),roles,logical_artifacts:logical,current_source_aliases:aliases,current_runtime_aliases:runtimes,inherited_checkpoint:{commit:V.current_checkpoint.commit,path:V.current_checkpoint.path,all_physical_artifacts_retained:true,all_history_retained:true},no_source_execution_activation:true,raw_decodes:0,proof_invocations:0,actual196_resolved:false};\n if(catalog.artifacts.some(x=>forbidden.has(x.pin.blob)))throw Error(\"Logical object physical\");if(new Set(aliases.map(x=>x.path)).size!==aliases.length)throw Error(\"Duplicate alias path\");return catalog;\n}",
+  "complete_inputs": {
+    "base_catalog": {
+      "blob": "f970a0a4420d078a9c5dad7602b8410b6acdb88d",
+      "sha256": "82d42b371c2090904e1c2ef5b60c9ea4bfb54a567ee877139b47835a256f5a14",
+      "bytes": 2033251
+    },
+    "live": {
+      "blob": "417619c500963c23e3412ae13b658278c8f42c5f",
+      "sha256": "665e2e20299a989993796e862c16b1415d5a001e0cb55c4c14897098e924303e",
+      "bytes": 124810
+    },
+    "index_sources": [
+      {
+        "key": "Core24SourcePeerIndex",
+        "index": {
+          "blob": "0373963a183ede6a7187dddb761afb70b0c4dc40",
+          "sha256": "32ab477490f38ab987ece1db3aa36f3f993acfe64c7a39b4094460b2d0ba6aec",
+          "bytes": 15595
+        },
+        "intake": {
+          "blob": "71a5825feb9ca7968a16b405ea30ecee1121cd6b",
+          "sha256": "1f3ba7bc9d8c06f595c74489010219f26f25d627d29c4389b778e96aeb6fdb01",
+          "bytes": 5057
+        }
+      },
+      {
+        "key": "Core24CutAuthorIndex",
+        "index": {
+          "blob": "2848fe821ba15d292ef31c7feb200f4042bffed6",
+          "sha256": "c6788d1f5f8012758dbe9d5c24031c75f8d8c5c53b4381ba4bf8dd36459e451a",
+          "bytes": 10246
+        },
+        "intake": {
+          "blob": "fe0e18b045a492cc37d657819da04782e407a742",
+          "sha256": "e901db020aff68e9ba9ea968792e924b4ebd3ccbf83154dbf793b1c22021dfcc",
+          "bytes": 40689
+        }
+      },
+      {
+        "key": "Core24RuntimeAuthorIndex",
+        "index": {
+          "blob": "4b3475e7f3204a6fbc5b770eda6f4269a3acba30",
+          "sha256": "57928c6019362af1621abe1e12f597e2d0dd30dad95d23d8138c9aa29460b1ed",
+          "bytes": 12739
+        },
+        "intake": {
+          "blob": "2f177f0cd26034f50a42b3f30c08620a9e0fafba",
+          "sha256": "0b26759ab89f0e00ef132579d8371098ca1d2eecdcda4e14b47575499e82fb38",
+          "bytes": 558147
+        }
+      },
+      {
+        "key": "Core24CutPeerIndex",
+        "index": {
+          "blob": "c4aa282cbd0b52b5588690d264484d19698fe80c",
+          "sha256": "f5b549be0118692f28238d15a4c628f48fc653fbf06fb666d52497c98372709c",
+          "bytes": 14543
+        },
+        "intake": {
+          "blob": "48c5f14afdeb6bf66ef3c63551f9da4023d97793",
+          "sha256": "a49be1e67c553386e94134e66586e7ce0b21710b68c077ddb263104d29d9e552",
+          "bytes": 4524
+        }
+      },
+      {
+        "key": "R13Index",
+        "index": {
+          "blob": "f0622cf6310b6a78c7b84bae8c62045eb8c63c22",
+          "sha256": "9fd0721c30d1ce0d457ff2d825072cca7c3461c72dcfb7892e52488e753f3b19",
+          "bytes": 24569
+        },
+        "intake": {
+          "blob": "2460d7083281feee8099157c076803d4aa10b503",
+          "sha256": "a6bf3b0c1f0a6e485750994f54f5bbf20022af6d918911785a6632b5307b4b0f",
+          "bytes": 49115
+        }
+      },
+      {
+        "key": "History21CutRootIndex",
+        "index": {
+          "blob": "4db463b144f017e3cd8560d777653d517cbbce6e",
+          "sha256": "171a2e792a47fe0a859674467a05f2333d07ddc2af07f63dd8ccfc5eeb805c93",
+          "bytes": 18657
+        },
+        "intake": {
+          "blob": "24114fb949cd97caef91fa603fc3ea187323d48c",
+          "sha256": "70a7431fa57c747c7067662b58cb723195a56662716534ebba44164b312d8aa5",
+          "bytes": 3627
+        }
+      },
+      {
+        "key": "History21RuntimeRootIndex",
+        "index": {
+          "blob": "b14850c52c34ef83e1bb639a754e8ec88319d6ff",
+          "sha256": "30d86ff2c245e9a35539b803a3991b4d40ee73448d86b1a9d1b755052766596a",
+          "bytes": 17627
+        },
+        "intake": {
+          "blob": "9c8dfba407fcdbb47d48cb9e72e60242e96bdb8a",
+          "sha256": "28c28dd411687c083ac4111aca73c15f270fc2bf6c532dbf3210fc9043815d94",
+          "bytes": 3494
+        }
+      },
+      {
+        "key": "R14Index",
+        "index": {
+          "blob": "e66c107634da56ad042b8addabe02070ed0a7817",
+          "sha256": "472809a8c7c22cf41632eb6e18fe4bd5e088ded619f2daeef1ef3039c7d4d62b",
+          "bytes": 23029
+        },
+        "intake": {
+          "blob": "357ff28a060624c8cdc8c5e166586ba1f42c8e7f",
+          "sha256": "4f1c2e020b5319a279267011e10da6af703d0555706dd5bd198fd74ae7fa49c2",
+          "bytes": 47406
+        }
+      }
+    ],
+    "extra_artifacts": {
+      "cp138Catalog": {
+        "blob": "f970a0a4420d078a9c5dad7602b8410b6acdb88d",
+        "sha256": "82d42b371c2090904e1c2ef5b60c9ea4bfb54a567ee877139b47835a256f5a14",
+        "bytes": 2033251
+      },
+      "cp138Builder": {
+        "blob": "8ab7f231407471b08026ed51bb2cc1797186a862",
+        "sha256": "1fa72d590df2e39884c2951b2d6727c70d50b72c4c1b00cc72276015427533a6",
+        "bytes": 14335
+      },
+      "cp138State": {
+        "blob": "c71f2e141a8431abdb4398c70cb8073956880006",
+        "sha256": "b1055cc41e0e2984abe2d4c99b888a92b10d4202a143e676754f419f015ed14a",
+        "bytes": 115803
+      },
+      "cp138README": {
+        "blob": "7f2add7b93daca894733ecfdc02ea68dad040d9c",
+        "sha256": "910e6c01d9bc883bfff19c2da690305a7e2553a134ef559446f81820df79b174",
+        "bytes": 3744
+      },
+      "cp138PublicationReceipt": {
+        "blob": "5cbdf45251e07ab85777636c47a5da75a89f245d",
+        "sha256": "5e8d17f0f71b7b33706ce15ee20443266d9a5a15a1b9866933235f27a2f570c6",
+        "bytes": 2252
+      },
+      "cp138BookmarkReceipt": {
+        "blob": "6a86d27668f3dfa6261e0aa8b64c63a0f9cbc12f",
+        "sha256": "67581b69081fb35fede33f39c905c35985f38a46b119a0681a4dc905735c9735",
+        "bytes": 1023
+      },
+      "post138LiveV25": {
+        "blob": "01426143d48b6d9f5e362e21f08f403c148051f9",
+        "sha256": "13b41a387b83f8b7a02fdb372dc24c4830631203214e74a02e49f1e8aed0b241",
+        "bytes": 109086
+      },
+      "post138LiveV26": {
+        "blob": "35e4d9ea17b9268f5ea59b898388d7dbcaaa511a",
+        "sha256": "9284abac7f73cc4deb714ac1bc15261f9612f3c424ec042cac75972cccf47e86",
+        "bytes": 117627
+      },
+      "post138LiveV27": {
+        "blob": "3305f50dab464fa9379d09f1f352760b463e15c0",
+        "sha256": "cc23621103a88f98c71f88ebdd6ecb5cd4e709ac161b1585c4ac83d57c54a6c8",
+        "bytes": 122293
+      },
+      "R7PeerPreparation": {
+        "blob": "c7fb7af17bbfbb987bb52df5ea801a5b3cc013f2",
+        "sha256": "5bf81221d0425ce7cd13be5bc4214e02584b012fe5659e2eaf78d45abbe46abe",
+        "bytes": 13381
+      },
+      "post138LiveV28": {
+        "blob": "417619c500963c23e3412ae13b658278c8f42c5f",
+        "sha256": "665e2e20299a989993796e862c16b1415d5a001e0cb55c4c14897098e924303e",
+        "bytes": 124810
+      },
+      "Core24InnerStagingHelpers": {
+        "blob": "6d29f55206f7446b65f04f747147c59b2a8ddc5c",
+        "sha256": "dde4f3150983e7be016fe77f9014544847210363970c628e52f595c232761754",
+        "bytes": 590857
+      },
+      "Core24InnerStagingParent": {
+        "blob": "476a43d1d7ac41aeab6ffbf60e4d30ebe996dd41",
+        "sha256": "8c6f894f29617fefe13b138d9c87ba77804eaf8f61a4d02181214bf0855b3f80",
+        "bytes": 42031
+      }
+    }
+  },
+  "expected_output": {
+    "blob": "f1d5ddfbc585d5e8313e464114224cbaa24b952c",
+    "sha256": "a4541737395294f05bdca552b62eda70a21fc61cc537a1e34b747aeca10a4d99",
+    "bytes": 1833797
+  },
+  "expected_counts": {
+    "physical_artifacts": 1801,
+    "roles": 4202,
+    "logical_roles": 55,
+    "Lean_aliases": 38,
+    "runtime_aliases": 15,
+    "new_unique_artifacts": 158
+  },
+  "serialization": {
+    "current": "JSON.stringify(result)+'\\n'",
+    "conceptual_pretty_logical_only": {
+      "blob": "e148dbdd90e7d23b01f7304eda2df1fdd8689b96",
+      "sha256": "b27882e6373230b9835e53cc8c6a200eeaeeeffced371ee9ba3423603097c6bd",
+      "bytes": 2311723
+    },
+    "object_equality": true,
+    "forward_and_reverse_exact": true,
+    "standalone_pretty_publication": false
+  },
+  "entrypoint": "Parse every complete physical input. For each index_sources row set body to the complete parsed index and pin to index, preserving intake. Call function(base,V,sources,extra_artifacts,base_catalog,live). Serialize the entire returned object with JSON.stringify(result)+'\\n'. Do not omit fields, history, aliases or roles. Exact compact serialization is necessary because complete pretty serialization exceeds the transport bound.",
+  "scope": "All 1643 prior physical artifacts are retained. Logical identities, including logical_pin, are classified before any physical insertion and never fetched standalone. Runtime/source aliases preserve their actual review and strict status. This checkpoint creates no proof execution."
+}
