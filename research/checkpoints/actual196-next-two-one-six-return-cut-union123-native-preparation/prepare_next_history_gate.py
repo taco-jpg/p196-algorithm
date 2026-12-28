@@ -414,9 +414,9 @@ TARGET_DESCRIPTOR_SHA="2820366a48c25bd98e845359cc8a261fefdffd0bb55b79576510b4a88
 RECOVERY_INPUTS_READY=True
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
-  "bytes": 182766,
-  "sha256": "8edd7a304759040540eabdb46840e9e6a4c5a8fb377f422b723aeaf229c9a72b",
-  "git_blob": "7a2cff6ff8db2ddbf8071cbc7967244faf0fd86d"
+  "bytes": 183258,
+  "sha256": "c0ca6e9bc76a53cf3111c37a73fb3f5824304f15c5fe413ea64962ac364a2c80",
+  "git_blob": "bf8c1e66d4b05c11b28ca73bf92302eb1f540108"
  },
  "FULL_TYPE_INVENTORY.json": {
   "bytes": 13867,
