@@ -1,0 +1,27 @@
+{
+  "schema": "p196.batch31.parity_packing.range_terminal_extension.exact_delta.v1",
+  "before": {
+    "bytes": 4560,
+    "sha256": "796152176e47d794e0ef0b297e7a29dd048ddc74b844577a024cc508e71a35d8",
+    "git_blob": "573287fba66ee0bed40569f64f713cc621752776"
+  },
+  "after": {
+    "bytes": 8116,
+    "sha256": "17d976d77163a357a8ec27e4adfcfeb5815bce80a67dad386c11c69212d1e799",
+    "git_blob": "04f5829cd64745f0f30f68f15c0fe22799a7b600"
+  },
+  "edits": [
+    {
+      "kind": "insert_before_unique",
+      "anchor": "#print axioms decode_encode\n",
+      "text": "/-- A pointwise next-base bound suffices for one packed transition. -/\ntheorem packedStep_lt {N z symbol : Nat}\n    (delta : Nat → Nat → Nat)\n    (hnext : delta (z / 2) symbol < N) :\n    packedStep delta z symbol < 2 * N := by\n  exact encode_lt\n    (Batch31SymbolEightParity0001.advance (decode z).2 symbol) hnext\n\n/--\nA bounded total base transition preserves the packed finite range.\nThis hypothesis is a range condition, not Core.Closed or Core.Safe.\n-/\ntheorem packedRun_lt {N : Nat} (delta : Nat → Nat → Nat)\n    (hdelta : ∀ q symbol, q < N → delta q symbol < N)\n    (z : Nat) (xs : List Nat) (hz : z < 2 * N) :\n    packedRun delta z xs < 2 * N := by\n  induction xs generalizing z with\n  | nil => exact hz\n  | cons symbol rest ih =>\n      have hq : z / 2 < N := by omega\n      have hnext : packedStep delta z symbol < 2 * N :=\n        packedStep_lt delta (hdelta (z / 2) symbol hq)\n      change packedRun delta (packedStep delta z symbol) rest < 2 * N\n      exact ih (packedStep delta z symbol) hnext\n\nprivate theorem packedRun_parity (delta : Nat → Nat → Nat)\n    (z : Nat) (xs : List Nat) :\n    packedRun delta z xs % 2 =\n      (z % 2 + Batch31SymbolEightParity0001.count8 xs) % 2 := by\n  have h := congrArg (fun s : Nat × Fin 2 => s.2.val)\n    (decode_packedRun delta z xs)\n  exact h.trans\n    (Batch31SymbolEightParity0001.register_run delta (z / 2) (decode z).2 xs)\n\nprivate theorem count8_option (extra : Option Nat) :\n    Batch31SymbolEightParity0001.count8 extra.toList =\n      (match extra with\n       | none => 0\n       | some symbol => if symbol = 8 then 1 else 0) := by\n  cases extra with\n  | none => rfl\n  | some symbol => rfl\n\n/--\nThe two word clocks have independent starting indices and pair lists.\nOnly the supplied output extra pair updates the output clock after the path.\nThis statement does not identify these lists with any physical relation.\n-/\ntheorem terminal_pair_parities (delta : Nat → Nat → Nat)\n    (inputStart outputStart : Nat) (inputPairs outputPairs : List Nat)\n    (extra : Option Nat) :\n    packedRun delta inputStart inputPairs % 2 =\n        (inputStart % 2 +\n          Batch31SymbolEightParity0001.count8 inputPairs) % 2 ∧\n    packedRun delta (packedRun delta outputStart outputPairs) extra.toList % 2 =\n        (outputStart % 2 +\n          Batch31SymbolEightParity0001.count8 outputPairs +\n          (match extra with\n           | none => 0\n           | some symbol => if symbol = 8 then 1 else 0)) % 2 := by\n  constructor\n  · exact packedRun_parity delta inputStart inputPairs\n  · calc\n      packedRun delta (packedRun delta outputStart outputPairs) extra.toList % 2 =\n          (packedRun delta outputStart outputPairs % 2 +\n            Batch31SymbolEightParity0001.count8 extra.toList) % 2 :=\n        packedRun_parity delta (packedRun delta outputStart outputPairs) extra.toList\n      _ = ((outputStart % 2 +\n              Batch31SymbolEightParity0001.count8 outputPairs) % 2 +\n            Batch31SymbolEightParity0001.count8 extra.toList) % 2 :=\n        congrArg\n          (fun n : Nat =>\n            (n + Batch31SymbolEightParity0001.count8 extra.toList) % 2)\n          (packedRun_parity delta outputStart outputPairs)\n      _ = (outputStart % 2 +\n            Batch31SymbolEightParity0001.count8 outputPairs +\n            (match extra with\n             | none => 0\n             | some symbol => if symbol = 8 then 1 else 0)) % 2 := by\n        have he := count8_option extra\n        omega\n\n"
+    },
+    {
+      "kind": "insert_before_unique",
+      "anchor": "\nend Agent104.DFASafety.NativeRefinements.Batch31SymbolEightParityPacking0001\n",
+      "text": "\n#print axioms packedStep_lt\n#print axioms packedRun_lt\n#print axioms terminal_pair_parities\n"
+    }
+  ],
+  "old_source_recovered_by_inverse": true,
+  "old_definitions_proofs_statements_and_prints_unchanged": true
+}
