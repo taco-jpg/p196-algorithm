@@ -1,0 +1,32 @@
+function declarations(s){const ms=[...s.matchAll(/^(private )?(theorem|def) ([A-Za-z0-9_]+)/gm)],out={};for(let i=0;i<ms.length;i++){const m=ms[i];let t=s.slice(m.index,i+1<ms.length?ms[i+1].index:undefined);const end=t.search(/\n(?:end |#print axioms )/);if(end>=0)t=t.slice(0,end);const doc=t.lastIndexOf("\n/--");if(doc>=0)t=t.slice(0,doc);out[m[3]]={name:m[3],private:!!m[1],body:t.trimEnd()};}return out;}
+function rawType(d){const end=d.body.indexOf(":= by");if(end<0)throw Error(d.name);return d.body.slice(d.body.indexOf(d.name)+d.name.length,end);}
+function explicitArgs(t){let i=0,out=[];while(i<t.length){while(/\s/.test(t[i]||"")&&i<t.length)i++;if(t[i]===":")break;if(t[i]!=="(")throw Error("binder");let j=i+1,n=1;while(j<t.length&&n){if(t[j]==="(")n++;if(t[j]===")")n--;j++;}const b=t.slice(i+1,j-1);out.push(...b.slice(0,b.indexOf(":")).trim().split(/\s+/));i=j;}return out;}
+function auditExamples(s){const ms=[...s.matchAll(/^example(?=\s)/gm)];return ms.map((m,i)=>{const t=s.slice(m.index,i+1<ms.length?ms[i+1].index:undefined).split("\n#print ")[0],p=t.indexOf(":= by");return{raw:t.slice(7,p),call:t.slice(p+5).trim().replace(/^exact\s+/,"")};});}
+function checkRepair(I,H){
+ const xs=[],C=(name,pass)=>xs.push({name,pass:pass===true}),E=(name,a,b)=>C(name,JSON.stringify(a)===JSON.stringify(b)),J=k=>JSON.parse(I.bodies[k]),B=I.bodies,d=J("repair"),api=I.bound_api,old=J("before-api");
+ for(const[k,b]of Object.entries(B)){const p=I.references[k];E("whole input "+k,H(b),{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob});}
+ E("whole reference count",Object.keys(B).length,I.whole_reference_count);E("whole reference bytes",Object.values(B).reduce((n,s)=>n+H(s).bytes,0),I.whole_reference_bytes);
+ E("actual core",J("core-meta").sha,I.source_commit);E("actual tree",J("core-meta").tree.sha,I.source_tree);E("sole baseline parent",J("core-meta").parents.map(x=>x.sha),[I.source_parent]);E("baseline final metadata",J("baseline-final-meta").sha,I.source_parent);
+ const f=d.frames[0];E("one complete frame",d.frames.length,1);E("before occurrence1",B["before-source"].split(f.before).length-1,1);E("after occurrence1",B.source.split(f.after).length-1,1);E("complete forward",B["before-source"].replace(f.before,f.after),B.source);E("complete inverse",B.source.replace(f.after,f.before),B["before-source"]);E("30 added bytes",H(B.source).bytes-H(B["before-source"]).bytes,30);
+ E("exact corrected closed argument",f.after,"      ((((k-1)-1)-1)-1) (W-1) t hcanT (Nat.le_trans (by decide : 5 ≤ 8) hW8)\n");
+ E("original audit literal",B["audit-copy"],B["original-audit"]);
+ const before=declarations(B["before-source"]),after=declarations(B.source),names=Object.keys(before),header=x=>x.body.slice(0,x.body.indexOf(":="));
+ E("same15 declarations",Object.keys(after),names);E("exact declaration count",names.length,15);
+ for(const name of names){E("literal header "+name,header(after[name]),header(before[name]));if(name!=="actual196_one_five_thirteen_nine_five_predecessors")E("literal entire body "+name,after[name].body,before[name].body);}
+ const changed=names.filter(n=>before[n].body!==after[n].body);E("only final attachment body changed",changed,["actual196_one_five_thirteen_nine_five_predecessors"]);
+ for(const k of ["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types","argument_order","explicit_argument_counts","endpoints"])E("unchanged "+k,api[k],old[k]);
+ const examples=auditExamples(B["audit-copy"]);E("three expanded examples",examples.length,3);
+ for(let i=0;i<api.endpoints.length;i++){const e=api.endpoints[i],raw=rawType(after[e.split(".").pop()]),args=explicitArgs(raw);E("whole unchanged public type "+e,raw,old.raw_public_types[e]);E("whole audit equals source "+e,examples[i].raw,raw);E("exact full caller "+e,examples[i].call,e+" "+args.join(" "));E("caller count "+e,args.length,[8,9,9][i]);E("raw lengths "+e,H(raw).bytes,[626,1215,6069][i]);}
+ for(const re of [/^import .+$/gm,/^set_option .+$/gm,/^#print axioms .+$/gm])E("literal source declarations "+re.toString(),B.source.match(re),B["before-source"].match(re));
+ E("current source strict origin",api.source_origin_commit,I.source_commit);E("current source origin alias",api.source_origin,I.source_commit);E("current reviewed source",api.reviewed_commit,I.source_commit);E("current nested source",api.source.commit,I.source_commit);E("current source path",api.source_path,I.source_prefix+"/sources/OneFiveNineTenIncoming.lean.txt");E("current complete source pin",api.source_pin,H(B.source));
+ E("original audit strict authority",api.audit_origin_commit,I.original_audit_commit);E("original nested audit",api.audit.commit,I.original_audit_commit);E("original audit path",api.audit_path,old.audit_path);E("original audit pin",api.audit_pin,H(B["original-audit"]));E("exact numeric imported3",api.explicit_imported_types,3);E("binding completed",api.binding_pending,false);
+ const bind=I.actual_binding;E("binding actual source",bind.source_commit,I.source_commit);E("binding actual tree",bind.source_tree,I.source_tree);E("binding source leaf",bind.actual_source_leaf.sha,H(B.source).git_blob);E("binding unchanged audit leaf",bind.actual_audit_copy_leaf.sha,H(B["original-audit"]).git_blob);
+ for(const[k,next,path]of [["core-root","core-research","research"],["core-research","core-checkpoints","checkpoints"],["core-checkpoints","core-packet",I.source_prefix.split("/").pop()],["core-packet","core-sources","sources"]])E("actual tree link "+k,J(k).tree.find(e=>e.path===path).sha,J(next).sha);
+ E("exact two source leaves",J("core-sources").tree.map(e=>[e.path,e.sha]),[["ImportedAudit.lean.txt",H(B["original-audit"]).git_blob],["OneFiveNineTenIncoming.lean.txt",H(B.source).git_blob]]);
+ C("retained hW8 binder",B.source.includes("hpreR,hlowR,hhighR,hcases,hs1,hW8,hclockR,hkR"));
+ C("retained width8 parent field",B.source.includes("8 ≤ W-1"));
+ C("retained same canonical t",B.source.includes("(W-1) t hcanT (Nat.le_trans (by decide : 5 ≤ 8) hW8)"));
+ C("whole parent branch retained",B.source.includes("hpreR,hlowR,hhighR,hcases,hs1,hW8,hclockR,hkR,"));
+ E("no old scalar suite executed",d.old_scalar_suite_executions,0);E("native unexecuted",d.native_processes,0);E("no current native acceptance",I.native_acceptance,false);
+ return{schema:"p196-one-five-nine-ten-explicit-width-current-author-checks-v1",source_commit:I.source_commit,checks_passed:xs.filter(x=>x.pass).length,checks_failed:xs.filter(x=>!x.pass).length,checks:xs};
+}
