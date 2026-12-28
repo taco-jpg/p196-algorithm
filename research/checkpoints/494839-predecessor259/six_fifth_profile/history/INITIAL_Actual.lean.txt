@@ -1,0 +1,297 @@
+import P196.W20ScalarT240.Terminal5SixOneSixFifthAlgebra
+import P196.W20ScalarT240.Terminal5SixEightFourthActual
+
+/-! Actual fifth-column correlations for the remaining third6 fourth1/6.
+Every suffix carry belongs to the same phase row; edge8 crops one cell. -/
+namespace W20ScalarT240.Terminal5SixOneSixFifth
+open ExceptionalPrefix ActualPrefixForward Terminal76Boundary ColumnNormalization
+open Terminal5SixEightFourth Terminal9TwelveThirdProfile
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i<n) :
+    (q.take n).getD i 0=q.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte]
+
+private theorem drop_one_getD (q : List Nat) (i : Nat) :
+    (q.drop 1).getD i 0=q.getD (i+1) 0 := by cases q <;> rfl
+
+private theorem nonmoving_cell (width t : Nat) (src dst : List Nat)
+    (he : edgeB width t src dst=true) (hg : clock t=0) (ha : advance t≠1)
+    (i : Nat) (hi : i<width) :
+    dst.getD i 0=lowDigitAt src (leftLow t (cut t)) i+
+      highDigitAt src (scalarCarry t) i := by
+  have h := he
+  simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨_,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,hout⟩
+  simp only [ha,↓reduceIte,Bool.and_eq_true,decide_eq_true_eq] at hout
+  have ht : ((rawWindow width t src).take width).getD i 0=dst.getD i 0 :=
+    congrArg (fun q : List Nat => q.getD i 0) hout.1
+  rw [take_getD _ width i hi] at ht
+  have hr := rawWindow_getD width t i src hi
+  simp only [hg,↓reduceIte] at hr
+  exact ht.symm.trans hr
+
+private theorem shifted_cell (width t : Nat) (src dst : List Nat)
+    (he : edgeB width t src dst=true) (hg : clock t=1) (ha : advance t≠1)
+    (i : Nat) (hi0 : 0<i) (hi : i<width) :
+    dst.getD i 0=lowDigitAt src (leftLow t (cut t)) i+
+      highDigitAt src (scalarCarry t) (i-1) := by
+  have h := he
+  simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨_,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,hout⟩
+  simp only [ha,↓reduceIte,Bool.and_eq_true,decide_eq_true_eq] at hout
+  have ht : ((rawWindow width t src).take width).getD i 0=dst.getD i 0 :=
+    congrArg (fun q : List Nat => q.getD i 0) hout.1
+  rw [take_getD _ width i hi] at ht
+  have hr := rawWindow_getD width t i src hi
+  simp only [hg,Nat.one_ne_zero,show i≠0 by omega,↓reduceIte] at hr
+  exact ht.symm.trans hr
+
+private theorem moving_cell (width t : Nat) (src dst : List Nat)
+    (he : edgeB width t src dst=true) (hg : clock t=1) (ha : advance t=1)
+    (i : Nat) (hi : i+1<width) :
+    dst.getD i 0=lowDigitAt src (leftLow t (cut t)) (i+1)+
+      highDigitAt src (scalarCarry t) i := by
+  have h := he
+  simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨_,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,hout⟩
+  simp only [ha,↓reduceIte,Bool.and_eq_true,decide_eq_true_eq] at hout
+  have ht : ((rawWindow width t src).drop 1).getD i 0=dst.getD i 0 :=
+    congrArg (fun q : List Nat => q.getD i 0) hout.2
+  rw [drop_one_getD] at ht
+  have hr := rawWindow_getD width t (i+1) src hi
+  simp only [hg,Nat.one_ne_zero,show i+1≠0 by omega,
+    ↓reduceIte,Nat.add_sub_cancel] at hr
+  exact ht.symm.trans hr
+
+private theorem actual_edge (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows=true) (t : Nat) (ht : t<240) :
+    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) [])=true := by
+  simp only [capsB,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
+  exact hc.2 t (by simpa only [List.mem_range] using ht)
+
+private theorem phase_lt (base s : Nat)
+    (hb : base=0 ∨ base=80 ∨ base=160) (hs : s≤10) : base+s<240 := by
+  omega
+
+private theorem phase_next (base s : Nat)
+    (hb : base=0 ∨ base=80 ∨ base=160) (hs : s≤10) :
+    (base+s+1)%240=base+(s+1) := by omega
+
+private theorem caps_high_bound
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (t : Nat) (ht : t<240) (i : Nat) :
+    highCarryAt (rows.getD t []) (scalarCarry t) i≤1 := by
+  obtain ⟨_,_,_,_,high,_,_,_,_⟩ := edge_ports width t
+    (rows.getD t []) (rows.getD ((t+1)%240) []) (actual_edge width rows hc t ht)
+  exact high i
+
+private theorem getD_bound (q : List Nat) :
+    (∀ x ∈ q,x≤18) → ∀ i,q.getD i 0≤18 := by
+  induction q with
+  | nil => intro _ i; simp
+  | cons x q ih =>
+      intro hq i
+      cases i with
+      | zero => exact hq x (by simp)
+      | succ i => exact ih (fun y hy => hq y (by simp [hy])) i
+
+private theorem phase_ports (base : Nat)
+    (hb : base=0 ∨ base=80 ∨ base=160) :
+    clock (base+5)=0 ∧ advance (base+5)≠1 ∧
+    clock (base+6)=1 ∧ advance (base+6)≠1 ∧
+    clock (base+7)=0 ∧ advance (base+7)≠1 ∧
+    clock (base+8)=1 ∧ advance (base+8)=1 := by
+  rcases hb with rfl | rfl | rfl <;> decide
+
+private theorem low_five_prefix (l k : Nat) (hl : l≤1) (hk : k=1 ∨ k=6) :
+    (norm [7,10,6,k] l).2=0 := by
+  have bits : l=0 ∨ l=1 := by omega
+  rcases hk with rfl | rfl <;> rcases bits with rfl | rfl <;> rfl
+
+private theorem low_six_prefix (l p : Nat) (hl : l≤1) (hp : p=3 ∨ p=12) :
+    (norm [15,0,13,p] l).2=p/10 := by
+  have bits : l=0 ∨ l=1 := by omega
+  rcases hp with rfl | rfl <;> rcases bits with rfl | rfl <;> rfl
+
+private theorem low_seven_prefix (l : Nat) (hl : l≤1) :
+    (norm [10,6,4,7] l).2=0 := by
+  have bits : l=0 ∨ l=1 := by omega
+  rcases bits with rfl | rfl <;> rfl
+
+private theorem low_eight_prefix (l : Nat) (hl : l≤1) :
+    (norm [1,13,8,15] l).2=1 := by
+  have bits : l=0 ∨ l=1 := by omega
+  rcases bits with rfl | rfl <;> rfl
+
+private theorem fifteen_digit (q : Nat) (hq : q≤1) :
+    (15+q)%10=5+q := by omega
+
+private theorem six_last_data (k a b c p q r t : Nat)
+    (hk : k=1 ∨ k=6) (h : SixProfile k a b c p q r t) :
+    ((k=1 ∧ p=3) ∨ (k=6 ∧ p=12)) ∧
+    a=(if k=1 then 1 else 0) ∧ c=1 ∧ q=7 ∧ r=15 ∧ t=14 := by
+  unfold SixProfile at h
+  rcases hk with rfl | rfl <;> simp only [↓reduceIte] <;> omega
+
+private theorem third_fourteen_carry (t e u n : Nat)
+    (ht : t=14) (h : ThirdProfile t e u n) : e=1 := by
+  rcases h with h | h | h <;> omega
+
+private theorem actual_columns_profile
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 5≤width)
+    (k p : Nat) (hk : (k=1 ∧ p=3) ∨ (k=6 ∧ p=12))
+    (q5 : (rows.getD (base+5) []).take 4=[7,10,6,k])
+    (q6 : (rows.getD (base+6) []).take 4=[15,0,13,p])
+    (q7 : (rows.getD (base+7) []).take 4=[10,6,4,7])
+    (q8 : (rows.getD (base+8) []).take 4=[1,13,8,15])
+    (cut5 : highCarryAt (rows.getD (base+5) []) (scalarCarry (base+5)) 4=(if k=1 then 1 else 0))
+    (cut7 : highCarryAt (rows.getD (base+7) []) (scalarCarry (base+7)) 4=1)
+    (cut9 : highCarryAt (rows.getD (base+9) []) (scalarCarry (base+9)) 3=1) :
+    ((k=1 ∧ OneFifthProfile ((rows.getD (base+5) []).getD 4 0) (highCarryAt (rows.getD (base+5) []) (scalarCarry (base+5)) 5)
+        ((rows.getD (base+6) []).getD 4 0) ((rows.getD (base+7) []).getD 4 0)) ∨
+      (k=6 ∧ SixFifthProfile ((rows.getD (base+5) []).getD 4 0) (highCarryAt (rows.getD (base+5) []) (scalarCarry (base+5)) 5)
+        ((rows.getD (base+6) []).getD 4 0) ((rows.getD (base+7) []).getD 4 0))) ∧
+    ChainProfile (highCarryAt (rows.getD (base+7) []) (scalarCarry (base+7)) 5) (highCarryAt (rows.getD (base+9) []) (scalarCarry (base+9)) 4)
+      ((rows.getD (base+7) []).getD 4 0) ((rows.getD (base+8) []).getD 4 0) ((rows.getD (base+9) []).getD 3 0) ∧
+    highCarryAt (rows.getD (base+8) []) (scalarCarry (base+8)) 4=0 := by
+  have e5 : edgeB width (base+5) (rows.getD (base+5) []) (rows.getD (base+6) [])=true := by
+    simpa only [phase_next base 5 hb (by decide)] using
+      actual_edge width rows hc (base+5) (phase_lt base 5 hb (by decide))
+  have e6 : edgeB width (base+6) (rows.getD (base+6) []) (rows.getD (base+7) [])=true := by
+    simpa only [phase_next base 6 hb (by decide)] using
+      actual_edge width rows hc (base+6) (phase_lt base 6 hb (by decide))
+  have e7 : edgeB width (base+7) (rows.getD (base+7) []) (rows.getD (base+8) [])=true := by
+    simpa only [phase_next base 7 hb (by decide)] using
+      actual_edge width rows hc (base+7) (phase_lt base 7 hb (by decide))
+  have e8 : edgeB width (base+8) (rows.getD (base+8) []) (rows.getD (base+9) [])=true := by
+    simpa only [phase_next base 8 hb (by decide)] using
+      actual_edge width rows hc (base+8) (phase_lt base 8 hb (by decide))
+  obtain ⟨g5,m5,g6,m6,g7,m7,g8,m8⟩ := phase_ports base hb
+  obtain ⟨len5,_,bounds5,_,high5,_,_,_,_⟩ := edge_ports width (base+5) _ _ e5
+  obtain ⟨len6,_,bounds6,_,high6,_,_,_,_⟩ := edge_ports width (base+6) _ _ e6
+  obtain ⟨len7,_,_,_,high7,_,_,_,_⟩ := edge_ports width (base+7) _ _ e7
+  obtain ⟨len8,len9,_,_,high8,_,_,_,_⟩ := edge_ports width (base+8) _ _ e8
+  have i4 : 4<width := Nat.lt_of_lt_of_le (by decide : 4<5) hw
+  have i3 : 3<width := Nat.lt_trans (by decide : 3<4) i4
+  have kinds : k=1 ∨ k=6 := hk.elim (fun h => Or.inl h.1) (fun h => Or.inr h.1)
+  have ps : p=3 ∨ p=12 := hk.elim (fun h => Or.inl h.2) (fun h => Or.inr h.2)
+  have cell6 : (rows.getD (base+6) []).getD 3 0=p := by
+    have h : ((rows.getD (base+6) []).take 4).getD 3 0=p :=
+      congrArg (fun q : List Nat => q.getD 3 0) q6
+    rw [take_getD _ 4 3 (by decide)] at h
+    exact h
+  have cell8 : (rows.getD (base+8) []).getD 3 0=15 := by
+    have h : ((rows.getD (base+8) []).take 4).getD 3 0=15 :=
+      congrArg (fun q : List Nat => q.getD 3 0) q8
+    rw [take_getD _ 4 3 (by decide)] at h
+    exact h
+  have lo5 : lowCarryAt (rows.getD (base+5) []) (leftLow (base+5) (cut (base+5))) 4=0 := by
+    change (norm ((rows.getD (base+5) []).take 4) (leftLow (base+5) (cut (base+5)))).2=0
+    rw [q5]
+    exact low_five_prefix _ _ (leftLow_le_one _ _) kinds
+  have lo6 : lowCarryAt (rows.getD (base+6) []) (leftLow (base+6) (cut (base+6))) 4=p/10 := by
+    change (norm ((rows.getD (base+6) []).take 4) (leftLow (base+6) (cut (base+6)))).2=p/10
+    rw [q6]
+    exact low_six_prefix _ _ (leftLow_le_one _ _) ps
+  have lo7 : lowCarryAt (rows.getD (base+7) []) (leftLow (base+7) (cut (base+7))) 4=0 := by
+    change (norm ((rows.getD (base+7) []).take 4) (leftLow (base+7) (cut (base+7)))).2=0
+    rw [q7]
+    exact low_seven_prefix _ (leftLow_le_one _ _)
+  have lo8 : lowCarryAt (rows.getD (base+8) []) (leftLow (base+8) (cut (base+8))) 4=1 := by
+    change (norm ((rows.getD (base+8) []).take 4) (leftLow (base+8) (cut (base+8)))).2=1
+    rw [q8]
+    exact low_eight_prefix _ (leftLow_le_one _ _)
+  have c5 := nonmoving_cell width (base+5) _ _ e5 g5 m5 4 i4
+  have ld5 := lowDigitAt_eq (rows.getD (base+5) []) (leftLow (base+5) (cut (base+5))) 4 (by rw [len5]; exact i4)
+  have hd5 := highDigitAt_eq (rows.getD (base+5) []) (scalarCarry (base+5)) 4 (by rw [len5]; exact i4)
+  rw [ld5,hd5,lo5] at c5
+  simp only [Nat.add_zero] at c5
+  have rec5 := highCarryAt_eq (rows.getD (base+5) []) (scalarCarry (base+5)) 4 (by rw [len5]; exact i4)
+  have c6 := shifted_cell width (base+6) _ _ e6 g6 m6 4 (by decide) i4
+  have ld6 := lowDigitAt_eq (rows.getD (base+6) []) (leftLow (base+6) (cut (base+6))) 4 (by rw [len6]; exact i4)
+  have hd6 := highDigitAt_eq (rows.getD (base+6) []) (scalarCarry (base+6)) 3 (by rw [len6]; exact i3)
+  have rec6 := highCarryAt_eq (rows.getD (base+6) []) (scalarCarry (base+6)) 4 (by rw [len6]; exact i4)
+  rw [ld6,hd6,lo6,cell6,rec6] at c6
+  have c7 := nonmoving_cell width (base+7) _ _ e7 g7 m7 4 i4
+  have ld7 := lowDigitAt_eq (rows.getD (base+7) []) (leftLow (base+7) (cut (base+7))) 4 (by rw [len7]; exact i4)
+  have hd7 := highDigitAt_eq (rows.getD (base+7) []) (scalarCarry (base+7)) 4 (by rw [len7]; exact i4)
+  rw [ld7,hd7,lo7] at c7
+  simp only [Nat.add_zero] at c7
+  have rec7 := highCarryAt_eq (rows.getD (base+7) []) (scalarCarry (base+7)) 4 (by rw [len7]; exact i4)
+  have c8 := moving_cell width (base+8) _ _ e8 g8 m8 3 i4
+  have ld8 := lowDigitAt_eq (rows.getD (base+8) []) (leftLow (base+8) (cut (base+8))) 4 (by rw [len8]; exact i4)
+  have hd8 := highDigitAt_eq (rows.getD (base+8) []) (scalarCarry (base+8)) 3 (by rw [len8]; exact i3)
+  have rec8 := highCarryAt_eq (rows.getD (base+8) []) (scalarCarry (base+8)) 4 (by rw [len8]; exact i4)
+  rw [ld8,hd8,lo8,cell8,fifteen_digit _ (high8 4),rec8] at c8
+  have rec9 := highCarryAt_eq (rows.getD (base+9) []) (scalarCarry (base+9)) 3 (by rw [len9]; exact i3)
+  obtain ⟨entry,chain,zero⟩ := columns_to_profile k p
+    ((rows.getD (base+5) []).getD 4 0) ((rows.getD (base+6) []).getD 4 0) ((rows.getD (base+7) []).getD 4 0) ((rows.getD (base+8) []).getD 4 0) ((rows.getD (base+9) []).getD 3 0)
+    (highCarryAt (rows.getD (base+5) []) (scalarCarry (base+5)) 5) (highCarryAt (rows.getD (base+6) []) (scalarCarry (base+6)) 5) (highCarryAt (rows.getD (base+7) []) (scalarCarry (base+7)) 5) (highCarryAt (rows.getD (base+8) []) (scalarCarry (base+8)) 5) (highCarryAt (rows.getD (base+9) []) (scalarCarry (base+9)) 4)
+    hk (getD_bound _ bounds5 4) (getD_bound _ bounds6 4)
+    (high5 5) (high6 5) (high7 5) (high8 5)
+    (caps_high_bound width rows hc (base+9) (phase_lt base 9 hb (by decide)) 4)
+    (rec5.symm.trans cut5) (rec7.symm.trans cut7) (rec9.symm.trans cut9) c5 c6 c7 c8
+  exact ⟨entry,chain,rec8.trans zero⟩
+
+theorem caps_phase5_six_one_six_fifth_profile
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 5≤width)
+    (k : Nat) (hk : k=1 ∨ k=6)
+    (hentry : (rows.getD (base+5) []).take 4=[7,10,6,k]) :
+    ((k=1 ∧ OneFifthProfile ((rows.getD (base+5) []).getD 4 0) (highCarryAt (rows.getD (base+5) []) (scalarCarry (base+5)) 5)
+        ((rows.getD (base+6) []).getD 4 0) ((rows.getD (base+7) []).getD 4 0)) ∨
+      (k=6 ∧ SixFifthProfile ((rows.getD (base+5) []).getD 4 0) (highCarryAt (rows.getD (base+5) []) (scalarCarry (base+5)) 5)
+        ((rows.getD (base+6) []).getD 4 0) ((rows.getD (base+7) []).getD 4 0))) ∧
+    ChainProfile (highCarryAt (rows.getD (base+7) []) (scalarCarry (base+7)) 5) (highCarryAt (rows.getD (base+9) []) (scalarCarry (base+9)) 4)
+      ((rows.getD (base+7) []).getD 4 0) ((rows.getD (base+8) []).getD 4 0) ((rows.getD (base+9) []).getD 3 0) ∧
+    highCarryAt (rows.getD (base+8) []) (scalarCarry (base+8)) 4=0 := by
+  have hw4 : 4≤width := Nat.le_trans (by decide : 4≤5) hw
+  obtain ⟨a,b,c,d,p,q,r,t,e,f,u,n,
+    _ab,_bb,_cb,_db,_eb,_fb,aa,_ba,ca,_da,ea,_fa,
+    q6,q7,q8,_q9,_q10,_q11,_h5,_h7,_h11,profile,kind⟩ :=
+    caps_phase5_six_eight_fourth_profile width rows hc base hb hw4 6 k
+      (by decide) hentry
+  have entry : SixProfile k a b c p q r t := by
+    rcases kind with six | eight
+    · exact six.2
+    · cases eight.1
+  obtain ⟨kp,a_value,c1,q_value,r_value,t14⟩ := six_last_data k a b c p q r t hk entry
+  have e1 := third_fourteen_carry t e u n t14 profile
+  have q6fixed : (rows.getD (base+6) []).take 4=[15,0,13,p] := q6
+  have q7fixed : (rows.getD (base+7) []).take 4=[10,6,4,7] := by simpa only [q_value] using q7
+  have q8fixed : (rows.getD (base+8) []).take 4=[1,13,8,15] := by simpa only [r_value] using q8
+  exact actual_columns_profile width rows hc base hb hw k p kp hentry q6fixed q7fixed
+    q8fixed (aa.symm.trans a_value) (ca.symm.trans c1) (ea.symm.trans e1)
+
+#print axioms caps_phase5_six_one_six_fifth_profile
+
+theorem caps_phase5_71061_fifth_cover
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 5≤width)
+    (hentry : (rows.getD (base+5) []).take 4=[7,10,6,1]) :
+    (rows.getD (base+5) []).getD 4 0=9 ∨ (rows.getD (base+5) []).getD 4 0=14 ∨ (rows.getD (base+5) []).getD 4 0=18 := by
+  obtain ⟨kind,_chain,_zero⟩ :=
+    caps_phase5_six_one_six_fifth_profile width rows hc base hb hw 1 (by decide) hentry
+  rcases kind with one | six
+  · exact one_fifth_cover _ _ _ _ one.2
+  · cases six.1
+
+theorem caps_phase5_71066_fifth_cover
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 5≤width)
+    (hentry : (rows.getD (base+5) []).take 4=[7,10,6,6]) :
+    (rows.getD (base+5) []).getD 4 0=4 ∨ (rows.getD (base+5) []).getD 4 0=8 ∨ (rows.getD (base+5) []).getD 4 0=9 := by
+  obtain ⟨kind,_chain,_zero⟩ :=
+    caps_phase5_six_one_six_fifth_profile width rows hc base hb hw 6 (by decide) hentry
+  rcases kind with one | six
+  · cases one.1
+  · exact six_fifth_cover _ _ _ _ six.2
+
+#print axioms caps_phase5_71061_fifth_cover
+#print axioms caps_phase5_71066_fifth_cover
+end W20ScalarT240.Terminal5SixOneSixFifth
