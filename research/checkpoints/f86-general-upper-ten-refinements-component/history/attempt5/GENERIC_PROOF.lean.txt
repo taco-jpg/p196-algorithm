@@ -1,0 +1,70 @@
+theorem same_upper_five_next_profiles
+    (U : Nat → Nat) (L i : Nat)
+    (hU : Admissible L U) (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hi : i + 1 < L) (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hcR : carry (R U L) L = 0)
+    (hUi : U i = 5) (hUl : carry U i = 1)
+    (hTl : carry (T U L) i = 0) (hRl : carry (R U L) i = 1)
+    (hfilter : ¬ HighExitBad 14 (Q U L i)) (hNext : U (i + 1) ≤ 9) :
+    UpperFiveRows (T U L i) (R U L i) (Q U L i)
+      (carry U (L - (i + 1))) (carry (T U L) (L - (i + 1))) (carry (R U L) (L - (i + 1))) ∧
+    carry U (i + 1) = 0 ∧ carry (T U L) (i + 1) = 1 ∧ carry (R U L) (i + 1) = 0 ∧
+    (U (i + 1) ≤ 1 → T U L i = 11 ∧ R U L i = 2 ∧ Q U L i = 5 ∧
+      carry U (L - (i + 1)) = 0 ∧ carry (T U L) (L - (i + 1)) = 0 ∧
+      carry (R U L) (L - (i + 1)) = 0) ∧
+    (9 ≤ Q U L i → U (i + 1) = 9 ∧ carry U (L - (i + 2)) = 1 ∧
+      UpperFiveHighProfiles (Q U L i) (T U L (i + 1)) (R U L (i + 1)) (Q U L (i + 1))
+        (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2)))) := by
+  have bitU := row_bit U L (L - (i + 1)) hU (Nat.sub_le _ _)
+  have bitT := row_bit (T U L) L (L - (i + 1)) hT (Nat.sub_le _ _)
+  have bitR := row_bit (R U L) L (L - (i + 1)) hR (Nat.sub_le _ _)
+  have et : T U L i = 6 + (5 + carry U (L - (i + 1))) % 10 := by
+    simpa only [T,hUi,hUl,Nat.reduceAdd,Nat.reduceMod] using row_ng U L i hU (by omega) hcU
+  have er : R U L i = T U L i % 10 + (T U L i + carry (T U L) (L - (i + 1))) % 10 := by
+    simpa only [R,hTl,Nat.add_zero] using row_ng (T U L) L i hT (by omega) hcT
+  have eq : Q U L i = (R U L i + 1) % 10 + (R U L i + carry (R U L) (L - (i + 1))) % 10 := by
+    simpa only [Q,hRl] using row_ng (R U L) L i hR (by omega) hcR
+  have rows := upper_five_rows_scalar (T U L i) (R U L i) (Q U L i)
+    (carry U (L - (i + 1))) (carry (T U L) (L - (i + 1))) (carry (R U L) (L - (i + 1)))
+    bitU bitT bitR et er eq hfilter
+  have tBounds : 11 ≤ T U L i ∧ T U L i ≤ 12 := by
+    rcases rows with h | h | h | h | h | h <;> omega
+  have rBounds : R U L i ≤ 5 := by rcases rows with h | h | h | h | h | h <;> omega
+  have ul : carry U (i + 1) = 0 := by rw [row_low U i,hUi,hUl]
+  have tl : carry (T U L) (i + 1) = 1 := by
+    rw [row_low (T U L) i,hTl,Nat.add_zero]
+    omega
+  have rl : carry (R U L) (i + 1) = 0 := by
+    rw [row_low (R U L) i,hRl]
+    omega
+  have eu : carry U (L - (i + 1)) =
+      (U (i + 1) + carry U (L - (i + 2))) / 10 := row_high U L (i + 1) hU hi
+  have eut : carry (T U L) (L - (i + 1)) =
+      (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 := row_high (T U L) L (i + 1) hT hi
+  have eur : carry (R U L) (L - (i + 1)) =
+      (R U L (i + 1) + carry (R U L) (L - (i + 2))) / 10 := row_high (R U L) L (i + 1) hR hi
+  have emitT : T U L (i + 1) = U (i + 1) % 10 +
+      (U (i + 1) + carry U (L - (i + 2))) % 10 := by
+    simpa only [T,ul,Nat.add_zero] using row_ng U L (i + 1) hU hi hcU
+  have emitR : R U L (i + 1) = (T U L (i + 1) + 1) % 10 +
+      (T U L (i + 1) + carry (T U L) (L - (i + 2))) % 10 := by
+    simpa only [R,tl] using row_ng (T U L) L (i + 1) hT hi hcT
+  have emitQ : Q U L (i + 1) = R U L (i + 1) % 10 +
+      (R U L (i + 1) + carry (R U L) (L - (i + 2))) % 10 := by
+    simpa only [Q,rl,Nat.add_zero] using row_ng (R U L) L (i + 1) hR hi hcR
+  have bu := row_bit U L (L - (i + 2)) hU (Nat.sub_le _ _)
+  have bt := row_bit (T U L) L (L - (i + 2)) hT (Nat.sub_le _ _)
+  have br := row_bit (R U L) L (L - (i + 2)) hR (Nat.sub_le _ _)
+  refine ⟨rows,ul,tl,rl,?_,?_⟩
+  · intro small
+    have cuts := small_next_zero_cuts_scalar (U (i + 1)) (T U L (i + 1)) (R U L (i + 1))
+      (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2)))
+      (carry U (L - (i + 1))) (carry (T U L) (L - (i + 1))) (carry (R U L) (L - (i + 1)))
+      small bu bt br eu eut eur emitT emitR
+    rcases rows with h | h | h | h | h | h <;> omega
+  · intro qHigh
+    exact upper_high_next_scalar (T U L i) (R U L i) (Q U L i)
+      (carry U (L - (i + 1))) (carry (T U L) (L - (i + 1))) (carry (R U L) (L - (i + 1)))
+      (U (i + 1)) (T U L (i + 1)) (R U L (i + 1)) (Q U L (i + 1))
+      (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2)))
+      rows qHigh hNext bu bt br eu eut eur emitT emitR emitQ
