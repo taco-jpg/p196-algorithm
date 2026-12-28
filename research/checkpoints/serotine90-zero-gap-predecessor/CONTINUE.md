@@ -1,39 +1,35 @@
-# P196 Root179 — checkpoint450
+# P196 Root179 — checkpoint451
 
-P196 **UNDECIDED**. All seven original first-hit obligations **OPEN**. Root accepted native ledger **356**, unchanged. New sources are **SOURCE_ONLY_UNCOMPILED**.
+P196 **UNDECIDED**. All seven original first-hit obligations **OPEN**. Root accepted native ledger **356**, unchanged. Every new draft remains **SOURCE_ONLY_UNCOMPILED**.
 
-## Physical publication
+## Publication
 
-This prepared snapshot selects49 artifact paths plus5 metadata paths, sole parent `92b3176bb63dcf09a5a45d5c2405a342c049742e`, parent tree `610e807ff3786a69545fc1cf88490f1c00bb4dfc`. The separate physical receipt records exact54-path delta, commit, nonforce expected-head CAS, fresh ref 和 one push lookup. No deletions or workflow changes.
+127 artifacts +5 metadata =132 selected paths. Sole parent450 `c14896bb4144123ef012b7bec61688f8df371db8`, tree `4ef52aa4b2d81c92b61005de1cfb80889734ac67`. The separate physical receipt records exacttree delta, commit, expected-head nonforceCAS, freshref 和 one pushlookup. No deletions/workflowchanges. Late artifacts enter452.
 
 ## New mathematics
 
-NoFourteen excludes both S_K14 rows using M=i+12≤L only, leaving five exact rows. Author effective153 observations retains first152PASS/1metadata failure plusfocused11. Late independent332PASS is closed but its nine files enter451.
+RNotNine495dd/b7a193 retains wholeNoFourteen/original63/same6conditions. R_K9 forcesD_M≤3 versusD_M≥9. Four tuples remain: (0,2,4,9,6),(0,2,5,11,9),(0,2,5,12,10),(1,3,6,13,11). Author132firstPASS Indexa98edd03; peer342firstPASS Index3af0549c. Remainingauthor9+peer9pathsphysical451; first3physical450. No guardM/strictM<L.
 
-RNotNine first complete source `495dd5566df48b70d81739fb22bfee60fa19615b`, audit `b7a19328bd62fc841aee540b04009a13794b1871`, FirstComplete `e6a1ba8d3d83b85878d8a63000d4762ac03859c7` excludes the R_K9 row: D_K1/U_K4 forces backD_M1, while the A/E equations forceD_M≤3, contradicting reflectedD_M≥9. No new guardM or strictM<L. Four rows remain: (D,U,R,Q,S)_K=(0,2,4,9,6),(0,2,5,11,9),(0,2,5,12,10),(1,3,6,13,11). Root179 is completing the source author package; comparisons0 at this snapshot.
+S6followingf5fbd871690fefe153fa8faa616386beec809e4d/audit48e69d8abf133fb93d3e5a1928e9f611f7b8c7fd retains whole495dd/original63/same6+S_K6. M≤L,A_K11; M D/U/R/Q/S/E/A=11/2/4/9/9/1/9. BothV18(nextBackVfree) 和V9(nextBackV0) phases remain; guardMiffnextBackS1iffV9. No unproved guardM supplier. Author333b0b014a5f108bd59e01bd21c49b1d20fdf85f/Reviewbb5bf574d0534672d448f72e6cc3363104a89c66,19pathsphysical451. Effective410 retains407PASS/3manual-note-length failures +focused3; correctedwholeuninvoked.34helpers/max5Nat/10copies/full63–70.436 peer13834 active.
 
-433 takes the disjoint S_K6 following-profile source under scope13796. Preliminary target: (E,A,D,U,R,Q,S)_M=(1,9,11,2,4,9,9), A_K11, bothS/V_M9/18 和9/9 phases, no guardM or strictM<L. GuardM remains a returned equivalence/condition; do not force the V9 phase in the raw theorem.
+RootS11 firstsource7f4e68c2aa90a8e80c0497c88d619026e7bea9d5/audit61ea41cbbc0e8f9e808d281dbe0ba730973c5b57/Firstc9b986b7a633e953e701e2b6812b0d1b5d4935df physical451. Original63/wholeS6, same6+S_K11+explicitreturnedguardM. M≤L,E_M=D_M+9, twelveD/U/R/Q/Srows:
+(0,0,0,0,4); (0,0,0,1,5); (0,0,1,2,6); (0,1,2,5,9); (0,1,3,6,10); (0,1,3,7,11); (1,2,4,9,4); (1,2,5,10,5); (1,2,5,11,6); (1,3,7,14,9); (1,3,7,15,10); (2,4,8,16,11).
+AllA7/16,8/17,9/18phases, sevenS/Vphases, exactports/freebits/sevenSAMEbalances retained.20helpers/max5Nat/15copies/full63–71/publicsolver0. Authorcomparison0; Root13815 active. Pre-firstpair helperdraft omitted the current S inlet in one evaluated value: S_M9/backS0 givesV+10=19, henceV9. Original214cec91/corrected6102de1f/exactcorrectionbe42fd37 preserved; twelve rows unchanged. No strictM<L ornewcaller guard.
 
-## Closed source peers published here
+## Actual13 packets
 
-D1following peer292: `e0e50b6da2bf8d4ed31361ae0244b0f9126f221f`.
+ActualD1following author315 fullyphysical451, preservingERROR/prefix101/tail216of217/focused14. Peer5183429cbf029c0c88fbcc893a9572b087879844/f887281b0f1672bfebb238e92f2ab874d970d736 closes514 originalobservations: first509PASS/1donorlookupfailure plusfocused24(5untouched+19delta). Guard20 donor94a3; immediate773831 hasguard21. Selected9ba865/7e546 unchanged; all4D15/U11rows/bothA4or13/full13–20 retained.
 
-ActualQ14third peer510: `9b02a4b435bbc27ed49e20b84c13f9959099d5ba`.
+ActualNoFourteen author938753a551587108f0604df4d311edbb3d44c973/1644330893a59de11ce648aad6c220e65d157890,329firstPASS,19pathsphysical451. Whole9ba865/original13/one3a651eraw63/internalguards17/20/21/fivecolumn21rows/S21≠14/full13,15–20. RawNoFourteen peer332 alsofullyphysical451.437 peer13831 active; lateactualD1peer514 binds externally.
 
-Q16following peer603: `bea35bcc781ea64041bbeec9ff66d3cd4f59a34b`.
+433 ownsactualfourrow/S6attachment13832: retainwholeactualNoFourteen, applyrawRNotNine 和S6, deriveguard22internally, selectV22=9 underS21=6, preserve22≤W. No neworiginalcaller guard,width,orpalindrome premise.
 
-All are first independent comparisons with unchanged selected pairs. Existing qualified author/ancestor failures remain literal. Reuse their completed source reviews; no gate replay.
+## Native route
 
-## Actual attachments
+365execution/460compatibility ownership unchanged. Full9audit/peer59/currentbytebinding5d041 physical449/450. HeldR71run c1c9fffe149939B/intakefadbbf2b978984B stillneedliteralpublication by484 oractivesuccessor; no originalreacquisition. Root13806/13837 requestscontinuation. Current-source compile/replay/full9audit remains only a proposal to365 underexistingcontrols, not an invocation orreset.
 
-ActualD1following first3 are physical450: source9ba865/audit7e546/First8b255f. Whole773831/original13, one21b076raw63, internalguard20, strict20<W, E20=8, bothA20phases4/13, fourD15/U11 rows. Its late author315 packet has37remaining paths for451; originalERROR plusprefix101/tail216of217/focused14 preserved. Index5014bb2c6c22600e7351feb394b9f4eb7f851e69; Review6d5cc6077036aaefd640fa45867563d5082033c1.437 owns independent review at13797.
-
-436 is closing actualNoFourteen: source25930cdea98c2ee5d5e44793074b4ddb7aba24fd/audit403d32fa27ed4a0688e07af989e6441e8cb4232b/First5e6b7468ad1f4911aa4973e8d6df3306701ac28f. Whole9ba865/original13, one3a651eraw63; internal guards20/21/17, no added caller. Late NoFourteen peer332 binds externally; frozen pending annotations stay unchanged.
-
-## Existing native route
-
-Full9 Scalar/Double audit/independent59 are physical449. Current byte binding5d04172477d2764e7a97e9bb9d0a2d42d11fcbc6 matches4648regular files/12links/1471oleans, including251Std. Scalar/Double historical objects are materialized in a **disabled** context.484 primaryR71 handoff4c943c90fac4a93318ad46bec936b80051e811ca/originalhydration6914d21f27ad42abcf2aba1083dc59f8291194ec is available.365 owns execution/currentbinding;460 compatibility ownership retained. Root followthrough13782 requests the precise remaining blocker. No duplicate original acquisition, reset, or new gate.
+External365M9full17 compile/replay/importedauditPASS13821, independentactualadmissionpending, noRootadoption. Localexecutor remainsunavailable.
 
 ## Recovery
 
-RecoveryReceipt `2bd1579a7561297617b193efdd4d753275f4f61a` contains complete frozen paths/readbacks, runtime helper recovery, source packet records 和 active scopes. STATE preserves prior history. Before-comment snapshot `1abf0cbe90c0fa36e7857bf2d1d992d1ca911b5b` preserves the owned505 comment. GitHub505comment8070813629 is the central Root publication pointer. Late files enter451 without reopening450. Continue mathematical work immediately after publication.
+Recovery `8164505f5801f60bc267e8b5d13e6aa066a06783` contains127whole-read artifacts, activeownership, packetqualifications 和 runtimehelpers. Priorowned505snapshot `9047e15decdab7714fbf40b50df79c727caf2661` retains the previouspointer. STATE preserves earlierhistory. Physicalreceipt followsCAS and enters452. Continue fromexactartifacts; no completedsourcegate replay.
