@@ -1,0 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {exactFile,reassemble} from "./REASSEMBLE.mjs";
+const dir=path.dirname(fileURLToPath(import.meta.url));
+if(!process.argv[2])throw Error("Usage: node REPRODUCE.mjs /path/to/checkpoint64/column20/RESULT_PARTS.json [output.json]");
+const binding=JSON.parse(fs.readFileSync(path.join(dir,"INPUT_BINDING.json"),"utf8"));
+const parentRaw=exactFile(reassemble(path.resolve(process.argv[2])),binding.parent_whole);
+const code=fs.readFileSync(path.join(dir,"EXTEND.js"),"utf8");
+const expected=JSON.parse(fs.readFileSync(path.join(dir,"RESULT_PARTS.json"),"utf8"));
+exactFile(code,expected.source);
+const result=new Function("input",code)({parent:JSON.parse(parentRaw),parent_pin:binding.parent_whole});
+const raw=JSON.stringify(result)+"\n";
+exactFile(raw,expected.whole);
+if(process.argv[3])fs.writeFileSync(process.argv[3],raw);else process.stdout.write(raw);

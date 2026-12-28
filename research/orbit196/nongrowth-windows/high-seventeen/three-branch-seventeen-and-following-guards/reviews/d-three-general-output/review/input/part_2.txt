@@ -1,0 +1,1656 @@
+ro_no_overflow q L i hc (hzero i hia hik)\n    rcases simultaneous_zero_interval q L a k ha (by omega) hb hboth with ho | hn\n    · exact hz a k hk hb ho\n    · have hmass := interval_length_le_mass q L a k hb\n        (fun i hia hik => by rw [hn i hia hik]; decide)\n      omega\n  · have hcb := carry_bounded q L ha.2.2.1 L (by omega)\n    have hc1 : carry q L = 1 := by omega\n    have hb : a + k ≤ L + 1 := by\n      simpa only [nextWidth, hc, if_false] using hbound\n    have hout : ∀ i, a ≤ i → i < a + k →\n        0 < i ∧ i < L ∧ output q i = 0 ∧ backOutput q L (i - 1) = 0 := by\n      intro i hia hik\n      exact next_zero_overflow q L i ha.1 hc1 (by omega) (hzero i hia hik)\n    have hfirst := hout a (by omega) (by omega)\n    have hlast := hout (a + k - 1) (by omega) (by omega)\n    have ha0 : 0 < a := hfirst.1\n    have hbk : a + k ≤ L := by omega\n    have hcore : ∀ i, a ≤ i → i < a + (k - 1) →\n        output q i = 0 ∧ backOutput q L i = 0 := by\n      intro i hia hik\n      have hr := (hout i hia (by omega)).2.2.1\n      have hu := (hout (i + 1) (by omega) (by omega)).2.2.2\n      exact ⟨hr, by simpa only [Nat.add_sub_cancel] using hu⟩\n    rcases simultaneous_zero_interval q L a (k - 1) ha (by omega) (by omega) hcore\n      with ho | hn\n    · have hright : output q (a + (k - 1)) = 0 :=\n        (hout (a + (k - 1)) (by omega) (by omega)).2.2.1\n      have hext := zero_core_extends q L a (k - 1) ha ha0 (by omega)\n        (by omega) ho hcore hfirst.2.2.2 hright\n      have hold : k + 1 ≤ K := hz (a - 1) (k + 1) (by omega) (by omega)\n        (fun i hia hik => hext i hia (by omega))\n      omega\n    · have hmass := interval_length_le_mass q L a (k - 1) (by omega)\n        (fun i hia hik => by rw [hn i hia hik]; decide)\n      omega\n\n#print axioms simultaneous_zero_interval\n#print axioms zero_core_extends\n#print axioms zeroBound_next\n\nend DecimalZeroGap\n\n\n/- Source module: UnboundedMass.lean -/\n\n/-!\n# Unbounded digit sums in every positive decimal reverse-and-add orbit\n\nThe combinatorial estimate says that bounded mass and a uniform bound on\nzero runs force a finite word to have bounded length. Combined with exact\nzero-run propagation and the existing quantitative width growth theorem,\nthis rules out bounded digit sums along any positive orbit.\n-/\n\nnamespace DecimalUnboundedMass\n\nopen DecimalDigits DecimalMass FoldedDecimal OverflowCarryNormalization\n  CarryHistory Lychrel196\n\n/-- Splitting an unweighted finite word sum at any position. -/\ntheorem wordSum_split (q : Nat → Nat) (a k : Nat) :\n    wordSum q (a + k) =\n      wordSum q a + wordSum (fun i => q (a + i)) k := by\n  induction k with\n  | zero => simp [wordSum]\n  | succ k ih =>\n    change wordSum q (a + k) + q (a + k) =\n      wordSum q a + (wordSum (fun i => q (a + i)) k + q (a + k))\n    rw [ih]\n    omega\n\n/-- A finite word with no zero run longer than `K` has length at most\n`(mass + 1) * (K + 1)`. Endpoint assumptions are unnecessary. -/\ntheorem length_le_of_zero_runs (q : Nat → Nat) (L K : Nat)\n    (hz : ∀ a k, 0 < k → a + k ≤ L →\n      (∀ i, a ≤ i → i < a + k → q i = 0) → k ≤ K) :\n    L ≤ (wordSum q L + 1) * (K + 1) := by\n  induction L using Nat.strongRecOn generalizing q with\n  | ind L ih =>\n    by_cases hshort : L ≤ K\n    · have hm := Nat.mul_le_mul_right (K + 1)\n        (show 1 ≤ wordSum q L + 1 by omega)\n      simp only [Nat.one_mul] at hm\n      omega\n    · have hnonzero : ∃ i, i ≤ K ∧ 0 < q i := by\n        apply Classical.byContradiction\n        intro hn\n        have hzprefix : ∀ i, 0 ≤ i → i < 0 + (K + 1) → q i = 0 := by\n          intro i _ hi\n          have hnot : ¬ 0 < q i := by\n            intro hpos\n            exact hn ⟨i, by omega, hpos⟩\n          omega\n        have hbad := hz 0 (K + 1) (by omega) (by omega) hzprefix\n        omega\n      obtain ⟨i, hi, hqi⟩ := hnonzero\n      let a := i + 1\n      let R := L - a\n      have ha : 0 < a := by dsimp [a]; omega\n      have haL : a ≤ L := by dsimp [a]; omega\n      have hR : R < L := by dsimp [R]; omega\n      have hsplit : a + R = L := by dsimp [R]; omega\n      have htail : ∀ b k, 0 < k → b + k ≤ R →\n          (∀ j, b ≤ j → j < b + k → (fun x => q (a + x)) j = 0) →\n          k ≤ K := by\n        intro b k hk hbk hzero\n        apply hz (a + b) k hk (by omega)\n        intro j hjlo hjhi\n        have heq : a + (j - a) = j := by omega\n        have hh := hzero (j - a) (by omega) (by omega)\n        simpa only [heq] using hh\n      have hbound := ih R hR (fun j => q (a + j)) htail\n      have hmass : wordSum (fun j => q (a + j)) R + 1 ≤ wordSum q L := by\n        have hs := wordSum_split q a R\n        rw [hsplit] at hs\n        have hp : wordSum q a = wordSum q i + q i := by rfl\n        omega\n      have hmul := Nat.mul_le_mul_right (K + 1) hmass\n      have halim : a ≤ K + 1 := by dsimp [a]; omega\n      rw [Nat.add_mul, Nat.one_mul]\n      omega\n\n/-- The mass of each exact pair-sum state is twice the ordinary decimal\ndigit sum of the actual numeric iterate. -/\ntheorem iterPairs_wordSum (n : Nat) (d q : Nat → Nat) (L t : Nat)\n    (hc : Canonical n d L)\n    (hr : ∀ i, i < L → columnSum d L i = q i) :\n    wordSum (iterPairs q L t).2 (iterPairs q L t).1 =\n      2 * digitSum (orbit n t) := by\n  obtain ⟨e, he, hrep⟩ := iterPairs_representation n d q L t hc hr\n  calc\n    wordSum (iterPairs q L t).2 (iterPairs q L t).1 =\n        wordSum (columnSum e (iterPairs q L t).1) (iterPairs q L t).1 :=\n      (wordSum_congr _ _ _ hrep).symm\n    _ = 2 * wordSum e (iterPairs q L t).1 := wordSum_columns _ _\n    _ = 2 * digitSum (orbit n t) := by\n      rw [← digitSum_value e _ he.2.1, he.2.2.2]\n\n/-- A bounded mass sharpens the purely combinatorial length estimate. -/\ntheorem length_le_of_mass_zero_runs (q : Nat → Nat) (L M K : Nat)\n    (hm : wordSum q L ≤ M)\n    (hz : ∀ a k, 0 < k → a + k ≤ L →\n      (∀ i, a ≤ i → i < a + k → q i = 0) → k ≤ K) :\n    L ≤ (M + 1) * (K + 1) := by\n  apply Nat.le_trans (length_le_of_zero_runs q L K hz)\n  exact Nat.mul_le_mul_right (K + 1) (by omega)\n\n/-- The already established growth theorem excludes a uniform width\nbound on an exact admissible pair-sum orbit. -/\ntheorem iterPairs_width_unbounded (q : Nat → Nat) (L H : Nat)\n    (ha : Admissible L q) : ∃ t, H < (iterPairs q L t).1 := by\n  refine ⟨4 * H + 5, ?_⟩\n  have hg := DecimalWidthGrowth.width_lower_bound q L (4 * H + 5) ha\n  omega\n\n/-- The last argument is the local zero-run propagation theorem. This\nauxiliary statement isolates the numeric connection and iteration. -/\ntheorem digitSum_unbounded_of_zero_run_propagation\n    (hnext : ∀ (q : Nat → Nat) (L M K : Nat),\n      Admissible L q → wordSum q L ≤ M →\n      (∀ a k, 0 < k → a + k ≤ L →\n        (∀ i, a ≤ i → i < a + k → q i = 0) → k ≤ K) →\n      M + 2 ≤ K →\n      (∀ a k, 0 < k → a + k ≤ nextWidth q L →\n        (∀ i, a ≤ i → i < a + k → nextColumns q L i = 0) → k ≤ K))\n    (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, digitSum (orbit n t) ≤ B := by\n    intro t\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, hgt⟩\n    omega\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  let q := columnSum d L\n  let K := max L (2 * B + 2)\n  let H := (2 * B + 1) * (K + 1)\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n d L hc\n  have hK : 2 * B + 2 ≤ K := Nat.le_max_right _ _\n  have hLK : L ≤ K := Nat.le_max_left _ _\n  have hm : ∀ t, wordSum (iterPairs q L t).2 (iterPairs q L t).1 ≤ 2 * B := by\n    intro t\n    rw [iterPairs_wordSum n d q L t hc (fun _ _ => rfl)]\n    exact Nat.mul_le_mul_left 2 (hs t)\n  have hz : ∀ t a k, 0 < k → a + k ≤ (iterPairs q L t).1 →\n      (∀ i, a ≤ i → i < a + k → (iterPairs q L t).2 i = 0) → k ≤ K := by\n    intro t\n    induction t with\n    | zero =>\n      intro a k _ hlen _\n      change a + k ≤ L at hlen\n      omega\n    | succ t ih =>\n      exact hnext (iterPairs q L t).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t) ih hK\n  have hw : ∀ t, (iterPairs q L t).1 ≤ H := by\n    intro t\n    exact length_le_of_mass_zero_runs (iterPairs q L t).2\n      (iterPairs q L t).1 (2 * B) K (hm t) (hz t)\n  obtain ⟨t, ht⟩ := iterPairs_width_unbounded q L H ha\n  have hb := hw t\n  omega\n\n/-- Every positive decimal reverse-and-add orbit has unbounded ordinary\ndigit sums. This is unconditional and concerns the actual numeric orbit. -/\ntheorem digitSum_unbounded (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, B < digitSum (orbit n t) :=\n  digitSum_unbounded_of_zero_run_propagation DecimalZeroGap.zeroBound_next n hn B\n\n/-- In particular, a positive reverse-and-add orbit cannot have constant\ndigit sum at every time. -/\ntheorem not_constant_digitSum (n : Nat) (hn : 0 < n) :\n    ¬ (∀ t, digitSum (orbit n t) = digitSum n) := by\n  intro hconstant\n  obtain ⟨t, ht⟩ := digitSum_unbounded n hn (digitSum n)\n  rw [hconstant t] at ht\n  omega\n\n#print axioms length_le_of_zero_runs\n#print axioms iterPairs_wordSum\n#print axioms digitSum_unbounded\n#print axioms not_constant_digitSum\n\nend DecimalUnboundedMass\n\n\n/- Source module: MassConsequences.lean -/\n\nnamespace DecimalUnboundedMass\n\nopen DecimalMass DecimalDigits Lychrel196\n\n/-- The digit sums exceed any bound arbitrarily late in every positive\nordinary decimal reverse-and-add orbit. -/\ntheorem digitSum_unbounded_after (n : Nat) (hn : 0 < n) (B start : Nat) :\n    ∃ t, start ≤ t ∧ B < digitSum (orbit n t) := by\n  obtain ⟨k, hk⟩ := digitSum_unbounded (orbit n start)\n    (orbit_positive n hn start) B\n  refine ⟨start + k, by omega, ?_⟩\n  rw [LychrelCertificates.orbit_add]\n  exact hk\n\n/-- No positive orbit can eventually remain below a fixed digit-sum bound. -/\ntheorem not_eventually_bounded_digitSum (n : Nat) (hn : 0 < n) :\n    ¬ ∃ start B, ∀ t, start ≤ t → digitSum (orbit n t) ≤ B := by\n  rintro ⟨start, B, hb⟩\n  obtain ⟨t, ht, hgt⟩ := digitSum_unbounded_after n hn B start\n  have hle := hb t ht\n  omega\n\n/-- A genuine all-time statement about 196, independent of whether its\norbit ever reaches a palindrome. -/\ntheorem digitSum_196_unbounded_after (B start : Nat) :\n    ∃ t, start ≤ t ∧ B < digitSum (orbit 196 t) :=\n  digitSum_unbounded_after 196 (by decide) B start\n\n#print axioms digitSum_unbounded_after\n#print axioms not_eventually_bounded_digitSum\n#print axioms digitSum_196_unbounded_after\n\nend DecimalUnboundedMass\n\n\n/- Source module: QuantitativeMass.lean -/\n\n/-!\n# Effective digit-sum escape and running-maximum bounds\n\nThis continuation uses only Lean 4.19 and Std. It supplies a computable\ndecimal length, an explicit finite-time escape bound for the ordinary\ndecimal reverse-and-add orbit, and an exact inequality for its running\nmaximum digit sum. All carry propagation and numeric representation\nhypotheses are discharged using the imported theorems.\n-/\n\nnamespace DecimalQuantitativeMass\n\nopen DecimalDigits DecimalMass FoldedDecimal OverflowCarryNormalization\n  CarryHistory Lychrel196 DecimalZeroGap DecimalUnboundedMass\n\n/-- Canonical decimal length; zero has length zero. -/\ndef decimalLength (n : Nat) : Nat :=\n  if h : n = 0 then 0 else decimalLength (n / 10) + 1\ntermination_by n\ndecreasing_by\n  exact Nat.div_lt_self (Nat.pos_of_ne_zero h) (by decide)\n\ntheorem decimalLength_zero : decimalLength 0 = 0 := by\n  rw [decimalLength]\n  simp\n\n/-- The ordinary division algorithm counts the length of every decimal\nrepresentation whose leading digit is nonzero. -/\ntheorem decimalLength_value (d : Nat → Nat) (L : Nat)\n    (hd : ∀ i, i < L → d i ≤ 9)\n    (hlead : L = 0 ∨ 0 < d (L - 1)) :\n    decimalLength (value d L) = L := by\n  induction L generalizing d with\n  | zero => exact decimalLength_zero\n  | succ L ih =>\n    have hlead' : 0 < d L := by simpa using hlead\n    have hp : 0 < value d (L + 1) :=\n      value_positive d (L + 1) (by omega) (by simpa using hlead')\n    have hd0 := hd 0 (by omega)\n    have hdiv : value d (L + 1) / 10 = value (fun i => d (i + 1)) L := by\n      rw [value_shift]\n      omega\n    have htail : L = 0 ∨ 0 < (fun i => d (i + 1)) (L - 1) := by\n      by_cases hL : L = 0\n      · exact Or.inl hL\n      · right\n        have heq : L - 1 + 1 = L := by omega\n        simpa only [heq] using hlead'\n    rw [decimalLength]\n    simp only [Nat.ne_of_gt hp, ↓reduceDIte]\n    rw [hdiv, ih (fun i => d (i + 1)) (fun i hi => hd (i + 1) (by omega)) htail]\n\ntheorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L := by\n  rw [← hc.2.2.2]\n  exact decimalLength_value d L hc.2.1 (Or.inr hc.2.2.1)\n\n/-- Uniform zero-run budget for a digit-sum ceiling `B`. -/\ndef gapBound (L B : Nat) : Nat := max L (2 * B + 2)\n\n/-- A coarse width bound whenever all digit sums remain at most `B`. -/\ndef widthBound (L B : Nat) : Nat := (2 * B + 1) * (gapBound L B + 1)\n\n/-- The guaranteed digit-sum escape horizon, retaining the initial width. -/\ndef escapeBound (L B : Nat) : Nat := 4 * (widthBound L B - L) + 5\n\ntheorem initial_le_widthBound (L B : Nat) : L ≤ widthBound L B := by\n  have hgap : L ≤ gapBound L B := Nat.le_max_left _ _\n  have hm := Nat.mul_le_mul_right (gapBound L B + 1)\n    (show 1 ≤ 2 * B + 1 by omega)\n  simp only [Nat.one_mul] at hm\n  unfold widthBound\n  omega\n\n/-- A digit-sum bound through a finite horizon gives the same uniform\nwidth bound at every time up to that horizon. -/\ntheorem bounded_prefix_width (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    ∀ t, t ≤ N → (iterPairs (columnSum d L) L t).1 ≤ widthBound L B := by\n  let q := columnSum d L\n  let K := gapBound L B\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n d L hc\n  have hK : 2 * B + 2 ≤ K := Nat.le_max_right _ _\n  have hLK : L ≤ K := Nat.le_max_left _ _\n  have hm : ∀ t, t ≤ N →\n      wordSum (iterPairs q L t).2 (iterPairs q L t).1 ≤ 2 * B := by\n    intro t ht\n    rw [iterPairs_wordSum n d q L t hc (fun _ _ => rfl)]\n    exact Nat.mul_le_mul_left 2 (hs t ht)\n  have hz : ∀ t, t ≤ N → ZeroBound (iterPairs q L t).2 (iterPairs q L t).1 K := by\n    intro t\n    induction t with\n    | zero =>\n      intro _ a k _ hlen _\n      change a + k ≤ L at hlen\n      omega\n    | succ t ih =>\n      intro ht\n      exact zeroBound_next (iterPairs q L t).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t (by omega)) (ih (by omega)) hK\n  intro t ht\n  exact length_le_of_mass_zero_runs (iterPairs q L t).2\n    (iterPairs q L t).1 (2 * B) K (hm t ht) (hz t ht)\n\n/-- A finite digit-sum ceiling constrains the elapsed time. -/\ntheorem bounded_prefix_time (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    N + 4 * L ≤ 4 * widthBound L B + 4 := by\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  have hg := DecimalWidthGrowth.width_lower_bound (columnSum d L) L N ha\n  have hw := bounded_prefix_width n d L B N hc hs N (Nat.le_refl N)\n  omega\n\n/-- Explicit escape for every canonical positive input. No initial\ndigit-sum bound is needed: if it already exceeds `B`, time zero works. -/\ntheorem digitSum_escape_of_canonical (n : Nat) (d : Nat → Nat) (L B : Nat)\n    (hc : Canonical n d L) :\n    ∃ t, t ≤ escapeBound L B ∧ B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, t ≤ escapeBound L B → digitSum (orbit n t) ≤ B := by\n    intro t ht\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, ht, hgt⟩\n    omega\n  have hh := bounded_prefix_time n d L B (escapeBound L B) hc hs\n  have hinit := initial_le_widthBound L B\n  unfold escapeBound at hh\n  omega\n\n/-- Fully numeric finite-time escape: a positive ordinary integer orbit\nexceeds every digit-sum ceiling by an explicit computable horizon. -/\ntheorem digitSum_escape (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ escapeBound (decimalLength n) B ∧ B < digitSum (orbit n t) := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact digitSum_escape_of_canonical n d L B hc\n\n/-- The slightly simpler coarse horizon requested without a subtraction. -/\ntheorem digitSum_escape_coarse (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ 4 * widthBound (decimalLength n) B + 5 ∧\n      B < digitSum (orbit n t) := by\n  obtain ⟨t, ht, hgt⟩ := digitSum_escape n hn B\n  refine ⟨t, ?_, hgt⟩\n  unfold escapeBound at ht\n  omega\n\n/-- The maximum ordinary digit sum among the first `N + 1` orbit states. -/\ndef runningMax (n : Nat) : Nat → Nat\n  | 0 => digitSum n\n  | N + 1 => max (runningMax n N) (digitSum (orbit n (N + 1)))\n\ntheorem digitSum_le_runningMax (n N t : Nat) (ht : t ≤ N) :\n    digitSum (orbit n t) ≤ runningMax n N := by\n  induction N with\n  | zero =>\n    have heq : t = 0 := by omega\n    subst t\n    exact Nat.le_refl _\n  | succ N ih =>\n    by_cases htN : t ≤ N\n    · exact Nat.le_trans (ih htN) (Nat.le_max_left _ _)\n    · have heq : t = N + 1 := by omega\n      subst t\n      exact Nat.le_max_right _ _\n\n/-- The recursively computed running maximum is attained by an actual\nstate within the claimed finite horizon. -/\ntheorem runningMax_attained (n N : Nat) :\n    ∃ t, t ≤ N ∧ digitSum (orbit n t) = runningMax n N := by\n  induction N with\n  | zero => exact ⟨0, Nat.le_refl _, rfl⟩\n  | succ N ih =>\n    by_cases hnew : runningMax n N ≤ digitSum (orbit n (N + 1))\n    · refine ⟨N + 1, Nat.le_refl _, ?_⟩\n      simp only [runningMax, Nat.max_eq_right hnew]\n    · obtain ⟨t, ht, heq⟩ := ih\n      refine ⟨t, by omega, ?_⟩\n      have hold : digitSum (orbit n (N + 1)) ≤ runningMax n N := by omega\n      simpa only [runningMax, Nat.max_eq_left hold] using heq\n\n/-- Exact lower-growth constraint on the running maximum. For fixed\ninitial length its right side is quadratic in the maximum digit sum. -/\ntheorem runningMax_lower_bound (n : Nat) (hn : 0 < n) (N : Nat) :\n    N + 4 * decimalLength n ≤\n      4 * ((2 * runningMax n N + 1) *\n        (max (decimalLength n) (2 * runningMax n N + 2) + 1)) + 4 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact bounded_prefix_time n d L (runningMax n N) N hc\n    (fun t ht => digitSum_le_runningMax n N t ht)\n\n#print axioms decimalLength_of_canonical\n#print axioms bounded_prefix_time\n#print axioms digitSum_escape\n#print axioms digitSum_escape_coarse\n#print axioms runningMax_attained\n#print axioms runningMax_lower_bound\n\nend DecimalQuantitativeMass\n"
+    }
+  },
+  "expected_inputs": {
+    "d": "Nat → Nat",
+    "u": "Nat → Nat",
+    "r": "Nat → Nat",
+    "q": "Nat → Nat",
+    "s": "Nat → Nat",
+    "L": "Nat",
+    "i": "Nat",
+    "hd": "Admissible L d",
+    "hu": "Admissible L u",
+    "hr": "Admissible L r",
+    "hq": "Admissible L q",
+    "hi0": "0<i",
+    "hi": "i<L",
+    "hDNG": "carry d L=0",
+    "hUNG": "carry u L=0",
+    "hRNG": "carry r L=0",
+    "hQGrow": "carry q L=1",
+    "hDUPrev": "nextColumns d L (i-1)=u (i-1)",
+    "hDU": "nextColumns d L i=u i",
+    "hURPrev": "nextColumns u L (i-1)=r (i-1)",
+    "hUR": "nextColumns u L i=r i",
+    "hRQPrev": "nextColumns r L (i-1)=q (i-1)",
+    "hRQ": "nextColumns r L i=q i",
+    "hQS": "nextColumns q L i=s i",
+    "hDPrev": "d (i-1)=11",
+    "hDCurrent": "d i=3",
+    "hDNextBack": "backCarry d L (i+1)=1",
+    "hDLowPrev": "carry d (i-1)=0",
+    "hULowPrev": "carry u (i-1)=0",
+    "hRLowPrev": "carry r (i-1)=1"
+  },
+  "argument_names": [
+    "d",
+    "u",
+    "r",
+    "q",
+    "s",
+    "L",
+    "i",
+    "hd",
+    "hu",
+    "hr",
+    "hq",
+    "hi0",
+    "hi",
+    "hDNG",
+    "hUNG",
+    "hRNG",
+    "hQGrow",
+    "hDUPrev",
+    "hDU",
+    "hURPrev",
+    "hUR",
+    "hRQPrev",
+    "hRQ",
+    "hQS",
+    "hDPrev",
+    "hDCurrent",
+    "hDNextBack",
+    "hDLowPrev",
+    "hULowPrev",
+    "hRLowPrev"
+  ],
+  "math": {
+    "bits": {
+      "x": "backCarry u L (i+1)",
+      "y": "backCarry r L (i+1)",
+      "z": "carry q (i-1)",
+      "w": "backCarry q L (i+1)"
+    },
+    "ports": [
+      {
+        "name": "D lower current",
+        "local": "hDPorts",
+        "field": 0,
+        "physical": "hDP",
+        "kind": "lower",
+        "target": "carry d i",
+        "expression": "11",
+        "constant": 11,
+        "coefficients": {},
+        "output": 1
+      },
+      {
+        "name": "D lower next",
+        "local": "hDPorts",
+        "field": 1,
+        "physical": "hDC",
+        "kind": "lower",
+        "target": "carry d (i+1)",
+        "expression": "4",
+        "constant": 4,
+        "coefficients": {},
+        "output": 0
+      },
+      {
+        "name": "D reflected current",
+        "local": "hDPorts",
+        "field": 2,
+        "physical": "hDC",
+        "kind": "back",
+        "target": "backCarry d L i",
+        "expression": "4",
+        "constant": 4,
+        "coefficients": {},
+        "output": 0
+      },
+      {
+        "name": "D reflected previous",
+        "local": "hDPorts",
+        "field": 3,
+        "physical": "hDP",
+        "kind": "back",
+        "target": "backCarry d L (i-1)",
+        "expression": "11",
+        "constant": 11,
+        "coefficients": {},
+        "output": 1
+      },
+      {
+        "name": "U lower current",
+        "local": "hUPorts",
+        "field": 0,
+        "physical": "hUP",
+        "kind": "lower",
+        "target": "carry u i",
+        "expression": "2",
+        "constant": 2,
+        "coefficients": {},
+        "output": 0
+      },
+      {
+        "name": "U lower next",
+        "local": "hUPorts",
+        "field": 1,
+        "physical": "hUC",
+        "kind": "lower",
+        "target": "carry u (i+1)",
+        "expression": "8",
+        "constant": 8,
+        "coefficients": {},
+        "output": 0
+      },
+      {
+        "name": "U reflected current",
+        "local": "hUPorts",
+        "field": 2,
+        "physical": "hUC",
+        "kind": "back",
+        "target": "backCarry u L i",
+        "expression": "8+x",
+        "constant": 8,
+        "coefficients": {
+          "x": 1
+        },
+        "output": 0
+      },
+      {
+        "name": "U reflected previous",
+        "local": "hUPorts",
+        "field": 3,
+        "physical": "hUP",
+        "kind": "back",
+        "target": "backCarry u L (i-1)",
+        "expression": "2",
+        "constant": 2,
+        "coefficients": {},
+        "output": 0
+      },
+      {
+        "name": "R lower current",
+        "local": "hRPorts",
+        "field": 0,
+        "physical": "hRP",
+        "kind": "lower",
+        "target": "carry r i",
+        "expression": "5",
+        "constant": 5,
+        "coefficients": {},
+        "output": 0
+      },
+      {
+        "name": "R lower next",
+        "local": "hRPorts",
+        "field": 1,
+        "physical": "hRC",
+        "kind": "lower",
+        "target": "carry r (i+1)",
+        "expression": "16+x",
+        "constant": 16,
+        "coefficients": {
+          "x": 1
+        },
+        "output": 1
+      },
+      {
+        "name": "R reflected current",
+        "local": "hRPorts",
+        "field": 2,
+        "physical": "hRC",
+        "kind": "back",
+        "target": "backCarry r L i",
+        "expression": "16+x+y",
+        "constant": 16,
+        "coefficients": {
+          "x": 1,
+          "y": 1
+        },
+        "output": 1
+      },
+      {
+        "name": "R reflected previous",
+        "local": "hRPorts",
+        "field": 3,
+        "physical": "hRP",
+        "kind": "back",
+        "target": "backCarry r L (i-1)",
+        "expression": "5",
+        "constant": 5,
+        "coefficients": {},
+        "output": 0
+      },
+      {
+        "name": "Q lower current",
+        "local": "hQPorts",
+        "field": 0,
+        "physical": "hQP",
+        "kind": "lower",
+        "target": "carry q i",
+        "expression": "10+z",
+        "constant": 10,
+        "coefficients": {
+          "z": 1
+        },
+        "output": 1
+      },
+      {
+        "name": "Q lower next",
+        "local": "hQPorts",
+        "field": 1,
+        "physical": "hQC",
+        "kind": "lower",
+        "target": "carry q (i+1)",
+        "expression": "13+2*x+y",
+        "constant": 13,
+        "coefficients": {
+          "x": 2,
+          "y": 1
+        },
+        "output": 1
+      },
+      {
+        "name": "Q reflected current",
+        "local": "hQPorts",
+        "field": 2,
+        "physical": "hQC",
+        "kind": "back",
+        "target": "backCarry q L i",
+        "expression": "12+2*x+y+w",
+        "constant": 12,
+        "coefficients": {
+          "x": 2,
+          "y": 1,
+          "w": 1
+        },
+        "output": 1
+      },
+      {
+        "name": "Q reflected previous",
+        "local": "hQPorts",
+        "field": 3,
+        "physical": "hQP",
+        "kind": "back",
+        "target": "backCarry q L (i-1)",
+        "expression": "11",
+        "constant": 11,
+        "coefficients": {},
+        "output": 1
+      }
+    ],
+    "certificates": [
+      {
+        "name": "quotient_0",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤11",
+          "11≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=1",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_1",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤4",
+          "4≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=0",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_2",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤4",
+          "4≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=0",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_3",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤11",
+          "11≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=1",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_4",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤2",
+          "2≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=0",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_5",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤8",
+          "8≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=0",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_6",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤8+x",
+          "8+x≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ],
+              [
+                "p0",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ],
+              [
+                "nat_x",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=0",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_7",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤2",
+          "2≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=0",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_8",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤5",
+          "5≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=0",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_9",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤16+x",
+          "16+x≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ],
+              [
+                "p0",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ],
+              [
+                "nat_x",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=1",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_10",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤16+x+y",
+          "16+x+y≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ],
+              [
+                "p0",
+                1
+              ],
+              [
+                "p1",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ],
+              [
+                "nat_x",
+                1
+              ],
+              [
+                "nat_y",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=1",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_11",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤5",
+          "5≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=0",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_12",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤10+z",
+          "10+z≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ],
+              [
+                "p2",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ],
+              [
+                "nat_z",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=1",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_13",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤13+2*x+y",
+          "13+2*x+y≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ],
+              [
+                "p0",
+                2
+              ],
+              [
+                "p1",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ],
+              [
+                "nat_x",
+                2
+              ],
+              [
+                "nat_y",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=1",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_14",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤12+2*x+y+w",
+          "12+2*x+y+w≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ],
+              [
+                "p0",
+                2
+              ],
+              [
+                "p1",
+                1
+              ],
+              [
+                "p3",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ],
+              [
+                "nat_x",
+                2
+              ],
+              [
+                "nat_y",
+                1
+              ],
+              [
+                "nat_w",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=1",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "quotient_15",
+        "vars": [
+          "x",
+          "y",
+          "z",
+          "w",
+          "n"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "z≤1",
+          "w≤1",
+          "10*n≤11",
+          "11≤10*n+9"
+        ],
+        "steps": [
+          {
+            "id": "upper10",
+            "sum": [
+              [
+                "p4",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "round": "upper10",
+            "divisor": 10
+          },
+          {
+            "id": "lower10",
+            "sum": [
+              [
+                "p5",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "lower",
+            "round": "lower10",
+            "divisor": 10
+          }
+        ],
+        "goals": [
+          {
+            "text": "n=1",
+            "positive": "lower",
+            "negative": "upper"
+          }
+        ]
+      },
+      {
+        "name": "current_S_bounds",
+        "vars": [
+          "x",
+          "y",
+          "s"
+        ],
+        "premises": [
+          "x≤1",
+          "y≤1",
+          "s=4+2*x+y"
+        ],
+        "steps": [
+          {
+            "id": "lower",
+            "sum": [
+              [
+                "p2+",
+                1
+              ],
+              [
+                "nat_x",
+                2
+              ],
+              [
+                "nat_y",
+                1
+              ]
+            ]
+          },
+          {
+            "id": "upper",
+            "sum": [
+              [
+                "p0",
+                2
+              ],
+              [
+                "p1",
+                1
+              ],
+              [
+                "p2-",
+                1
+              ]
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "text": "4≤s",
+            "bound": "lower"
+          },
+          {
+            "text": "s≤7",
+            "bound": "upper"
+          }
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "local": "hDP",
+        "helper": "column_constraints",
+        "args": [
+          "d",
+          "L",
+          "(i-1)",
+          "hd",
+          "hPrev"
+        ]
+      },
+      {
+        "local": "hDC",
+        "helper": "column_constraints",
+        "args": [
+          "d",
+          "L",
+          "i",
+          "hd",
+          "hi"
+        ]
+      },
+      {
+        "local": "hUP",
+        "helper": "column_constraints",
+        "args": [
+          "u",
+          "L",
+          "(i-1)",
+          "hu",
+          "hPrev"
+        ]
+      },
+      {
+        "local": "hUC",
+        "helper": "column_constraints",
+        "args": [
+          "u",
+          "L",
+          "i",
+          "hu",
+          "hi"
+        ]
+      },
+      {
+        "local": "hRP",
+        "helper": "column_constraints",
+        "args": [
+          "r",
+          "L",
+          "(i-1)",
+          "hr",
+          "hPrev"
+        ]
+      },
+      {
+        "local": "hRC",
+        "helper": "column_constraints",
+        "args": [
+          "r",
+          "L",
+          "i",
+          "hr",
+          "hi"
+        ]
+      },
+      {
+        "local": "hQP",
+        "helper": "column_constraints",
+        "args": [
+          "q",
+          "L",
+          "(i-1)",
+          "hq",
+          "hPrev"
+        ]
+      },
+      {
+        "local": "hQC",
+        "helper": "column_constraints",
+        "args": [
+          "q",
+          "L",
+          "i",
+          "hq",
+          "hi"
+        ]
+      },
+      {
+        "local": "eDP",
+        "helper": "nongrowing_balance",
+        "args": [
+          "d",
+          "L",
+          "(i-1)",
+          "hd",
+          "hPrev",
+          "hDNG"
+        ]
+      },
+      {
+        "local": "eDC",
+        "helper": "nongrowing_balance",
+        "args": [
+          "d",
+          "L",
+          "i",
+          "hd",
+          "hi",
+          "hDNG"
+        ]
+      },
+      {
+        "local": "eUP",
+        "helper": "nongrowing_balance",
+        "args": [
+          "u",
+          "L",
+          "(i-1)",
+          "hu",
+          "hPrev",
+          "hUNG"
+        ]
+      },
+      {
+        "local": "eUC",
+        "helper": "nongrowing_balance",
+        "args": [
+          "u",
+          "L",
+          "i",
+          "hu",
+          "hi",
+          "hUNG"
+        ]
+      },
+      {
+        "local": "eRP",
+        "helper": "nongrowing_balance",
+        "args": [
+          "r",
+          "L",
+          "(i-1)",
+          "hr",
+          "hPrev",
+          "hRNG"
+        ]
+      },
+      {
+        "local": "eRC",
+        "helper": "nongrowing_balance",
+        "args": [
+          "r",
+          "L",
+          "i",
+          "hr",
+          "hi",
+          "hRNG"
+        ]
+      },
+      {
+        "local": "eQC",
+        "helper": "growing_balance",
+        "args": [
+          "q",
+          "L",
+          "i",
+          "hq",
+          "hi0",
+          "hi",
+          "hQGrow"
+        ]
+      }
+    ],
+    "flow": [
+      {
+        "group": "hDPorts",
+        "ports": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "coefficients": [
+          {
+            "local": "hUPrev",
+            "equation": "eDP",
+            "rewrites": [
+              "hDUPrev",
+              "hStep"
+            ],
+            "result": "u (i-1)=2"
+          },
+          {
+            "local": "hUCurrent",
+            "equation": "eDC",
+            "rewrites": [
+              "hDU"
+            ],
+            "result": "u i=8"
+          }
+        ]
+      },
+      {
+        "group": "hUPorts",
+        "ports": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "coefficients": [
+          {
+            "local": "hRPrev",
+            "equation": "eUP",
+            "rewrites": [
+              "hURPrev",
+              "hStep"
+            ],
+            "result": "r (i-1)=4"
+          },
+          {
+            "local": "hRCurrent",
+            "equation": "eUC",
+            "rewrites": [
+              "hUR"
+            ],
+            "result": "r i=16+backCarry u L (i+1)"
+          }
+        ]
+      },
+      {
+        "group": "hRPorts",
+        "ports": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "coefficients": [
+          {
+            "local": "hQPrev",
+            "equation": "eRP",
+            "rewrites": [
+              "hRQPrev",
+              "hStep"
+            ],
+            "result": "q (i-1)=10"
+          },
+          {
+            "local": "hQCurrent",
+            "equation": "eRC",
+            "rewrites": [
+              "hRQ"
+            ],
+            "result": "q i=12+2*backCarry u L (i+1)+backCarry r L (i+1)"
+          }
+        ]
+      },
+      {
+        "group": "hQPorts",
+        "ports": [
+          12,
+          13,
+          14,
+          15
+        ],
+        "coefficients": [
+          {
+            "local": "hSCurrent",
+            "equation": "eQC",
+            "rewrites": [
+              "hQS"
+            ],
+            "result": "s i=4+2*backCarry u L (i+1)+backCarry r L (i+1)"
+          }
+        ]
+      }
+    ]
+  },
+  "result_fields": [
+    "u (i-1)=2",
+    "u i=8",
+    "r (i-1)=4",
+    "r i=16+backCarry u L (i+1)",
+    "q (i-1)=10",
+    "q i=12+2*backCarry u L (i+1)+backCarry r L (i+1)",
+    "s i=4+2*backCarry u L (i+1)+backCarry r L (i+1)",
+    "4≤s i",
+    "s i≤7",
+    "backCarry u L (i+1)≤1",
+    "backCarry r L (i+1)≤1",
+    "carry d i=1",
+    "carry d (i+1)=0",
+    "backCarry d L i=0",
+    "carry u i=0",
+    "carry u (i+1)=0",
+    "backCarry u L i=0",
+    "carry r i=0",
+    "carry r (i+1)=1",
+    "backCarry r L i=1",
+    "carry q i=1",
+    "carry q (i+1)=1",
+    "backCarry q L i=1"
+  ],
+  "return_terms": [
+    "hUPrev",
+    "hUCurrent",
+    "hRPrev",
+    "hRCurrent",
+    "hQPrev",
+    "hQCurrent",
+    "hSCurrent",
+    "?_",
+    "?_",
+    "hUC.2.2.2.2.1",
+    "hRC.2.2.2.2.1",
+    "hDPorts.1",
+    "hDPorts.2.1",
+    "hDPorts.2.2.1",
+    "hUPorts.1",
+    "hUPorts.2.1",
+    "hUPorts.2.2.1",
+    "hRPorts.1",
+    "hRPorts.2.1",
+    "hRPorts.2.2.1",
+    "hQPorts.1",
+    "hQPorts.2.1",
+    "hQPorts.2.2.1"
+  ],
+  "reuse": {
+    "parent_peer": "3602f91cc2af1f645a8d90a0066ac412efd03d87",
+    "parent_counts": "823/18",
+    "helper_proofs": "Four literal bodies from4700; previous616/18 mathematical authority retained by the parent review.",
+    "old_proof_replay": 0,
+    "author_replay": 0,
+    "normalizer": "The previous reviewer-only identity rewrite normalization correction is retained as established checker infrastructure, not re-executed."
+  },
+  "reviewer_history": [],
+  "activity": {
+    "source_edits": 0,
+    "audit_edits": 0,
+    "host": 0,
+    "native": 0,
+    "activation": 0,
+    "solver_search": 0,
+    "enumeration": 0,
+    "old_proof_replay": 0
+  }
+}

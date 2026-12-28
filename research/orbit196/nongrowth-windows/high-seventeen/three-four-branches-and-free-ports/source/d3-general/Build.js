@@ -1,0 +1,11 @@
+
+const {H,U,bareDecl}=new Function(input.utilities+"return{H,U,bareDecl};")();
+if(H.textPin(input.parent).git_blob!=="4700c958049c3935280600aa27e518f243ef116c")throw Error("exact selected helper parent required");
+const module="P196.Direct196Nongrowth.ElevenThreeFreePorts",endpoint="eleven_three_free_port_profile";
+const helperNames=["back_bit","growing_balance","nongrowing_balance","column_constraints"];
+const helpers=helperNames.map(name=>bareDecl(input.parent,name));
+const source="import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED. SAME D eleven/three profile after three nongrowing rows and one growing row. The next U and R reflected carry bits remain free. No next coefficient, guard, tail or extra admissibility premise is added. -/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace "+module+"\n\n"+helpers.join("\n\n")+"\n\n"+input.declaration+"\n\n#print axioms "+module+"."+endpoint+"\nend "+module+"\n";
+const sig=U.signature(source,endpoint);
+if(sig.names.length!==30)throw Error("full30 expected, got "+sig.names.length);
+const audit="import "+module+"\nset_option autoImplicit false\nset_option Elab.async false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\n"+sig.header.replace("theorem "+endpoint,"theorem audit_"+endpoint)+" := by\n  exact "+module+"."+endpoint+" "+sig.names.join(" ")+"\n\n#print axioms "+module+"."+endpoint+"\n";
+return{source,audit,metadata:{schema:"p196-eleven-three-free-ports-source-v1",status:"SOURCE_ONLY_UNCOMPILED",module,endpoint,full_arity:30,arguments:sig.names,complete_type:sig.source_type,source:H.textPin(source),audit:H.textPin(audit),copied_helpers:helpers.map((body,j)=>({name:helperNames[j],pin:H.textPin(body),parent:"4700c958049c3935280600aa27e518f243ef116c"})),foundation_source:"8a865176625283648a8a20dd2411ed77670eb0a2",result_fields:23,scope:"D previous11/current3, next reflectedD1, previous lowerD/U/R001; next reflectedU and R unrestricted bits; S current4+2*UbackNext+RbackNext.",novelty:"Distinct from narrower full27 ElevenThreeEighteenFuture requiring D next18; coordination13322.",native:0,old_proof_replays:0}};

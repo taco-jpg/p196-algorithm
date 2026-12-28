@@ -1,0 +1,9 @@
+
+const{H,U,bareDecl}=new Function(input.utilities+"return{H,U,bareDecl};")();
+if(H.textPin(input.parent).git_blob!=="b13f298acc765eb46ca97714cb43e608b5319561")throw Error("exact helper parent");
+const module="P196.Direct196Nongrowth.ThreeTwelveSevenFollowing",endpoint="three_growing_three_twelve_seven_small_profiles";
+const names=["back_bit","growing_balance","column_constraints"],helpers=names.map(n=>bareDecl(input.parent,n));
+const source="import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED. Correlated continuation of the D3/D20seventeen branch. Three growing predecessors3/12/7 and a zero reflected D carry; no following guard or original196 occurrence assumed. -/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace "+module+"\n\n"+helpers.join("\n\n")+"\n\n"+input.declaration+"\n\n#print axioms "+module+"."+endpoint+"\nend "+module+"\n";
+const sig=U.signature(source,endpoint);if(sig.names.length!==22)throw Error("full22");
+const audit="import "+module+"\nset_option autoImplicit false\nset_option Elab.async false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\n"+sig.header.replace("theorem "+endpoint,"theorem audit_"+endpoint)+" := by\n  exact "+module+"."+endpoint+" "+sig.names.join(" ")+"\n\n#print axioms "+module+"."+endpoint+"\n";
+return{source,audit,metadata:{schema:"p196-three-twelve-seven-following-source-v1",status:"SOURCE_ONLY_UNCOMPILED",module,endpoint,full_arity:22,arguments:sig.names,complete_type:sig.source_type,source:H.textPin(source),audit:H.textPin(audit),helpers:names.map((n,j)=>({name:n,pin:H.textPin(helpers[j]),parent:"b13f298acc765eb46ca97714cb43e608b5319561"})),scope_event:13383,foundation_source:"8a865176625283648a8a20dd2411ed77670eb0a2",native:0,old_proof_replays:0}};
