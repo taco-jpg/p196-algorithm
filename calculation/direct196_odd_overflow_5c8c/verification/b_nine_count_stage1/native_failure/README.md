@@ -1,0 +1,3 @@
+# Measured strict compilation failure
+
+All 26 actual prerequisite suites passed, totaling 6,196 tests. Original334 authentication and checker bootstrap passed. The first fresh strict compile failed at two private proof goals (lines 107 and 112). No target action passed, so replay and both audits were not reached. The compiler diagnostic includes sorryAx for the failed sharpness proof; none of its theorem reports is an acceptance. The complete 1,816-byte diagnostic matches the producer log hash without truncation. No object custody or new acceptance is claimed. Preserve full public types, selected audit and resource limits in the narrow source repair.
