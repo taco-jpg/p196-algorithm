@@ -1,0 +1,1 @@
+v=>JSON.stringify((function s(x){if(Array.isArray(x))return x.map(s);if(x&&typeof x==="object")return Object.fromEntries(Object.keys(x).sort().map(k=>[k,s(x[k])]));return x;})(v),null,2)+"\n"
