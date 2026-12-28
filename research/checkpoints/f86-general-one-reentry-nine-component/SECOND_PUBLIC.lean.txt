@@ -1,0 +1,48 @@
+theorem same_one_reentry_matched_ancestor_ports
+    (A P U : Nat → Nat) (V W L i base : Nat)
+    (hA : Admissible V A) (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hQ : Admissible L (Q U L))
+    (hB : Admissible (L + 1) (nextColumns (Q U L) L))
+    (hWV : W = V + 1) (hLW : L = W + 1) (hi : i + 1 < V)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hU0 : carry U L = 0) (hT0 : carry (T U L) L = 0)
+    (hR0 : carry (R U L) L = 0) (hQ1 : carry (Q U L) L = 1)
+    (hB0 : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) j ≤ 9)
+    (hPi : P i = 11) (hRun : StateFrame U L i 1 4 9 1 0 1 1 1 0)
+    (hBase : base = 1 ∨ base = 6) (hMatched : Matched A V i base) :
+    StateFrame U L (i + 1) 9 9 9 0 0 1 1 1 0 ∧ carry P (i + 1) = 1 ∧
+    ((P (i + 1) = 7 ∧ Matched A V (i + 1) (7 - base)) ∨
+      (base = 6 ∧ P (i + 1) = 16 ∧ A (i + 1) = 9 ∧
+        carry A (i + 2) = 0 ∧ carry A (V - (i + 2)) = 1)) := by
+  have state := same_one_reentry_returns_nine P U W L i hP hU hT hR hQ hB hLW (by omega)
+    hGrowP hPU hU0 hT0 hR0 hQ1 hB0 hC0 hsmall hPi hRun
+  have ports := same_eleven_nine_ancestor_port A P U V W i base hA hP hWV hi hGrowA hGrowP
+    hAP hPU (by omega) hMatched.1 hMatched.2 hPi state.1.1
+  have pValues : P (i + 1) = 7 ∨ P (i + 1) = 16 := by
+    rcases ports.1 with h | h
+    · exact Or.inl h.1
+    · exact Or.inr h.1
+  refine ⟨state.1, state.2, ?_⟩
+  rcases ports.2 with normal | lowerMismatch | upperMismatch
+  · have backA : carry A (V - (i + 1)) =
+        (A (i + 1) + carry A (V - (i + 2))) / 10 := by
+      simpa only [Nat.add_assoc] using row_high A V (i + 1) hA hi
+    obtain ⟨p7, aEq⟩ := one_six_normal_port base (A (i + 1))
+      (carry A (V - (i + 1))) (carry A (V - (i + 2))) (P (i + 1)) hBase
+      (hA.2.2.1 (i + 1) hi) (row_bit A V (V - (i + 2)) hA (Nat.sub_le _ _))
+      backA pValues normal.2
+    exact Or.inl ⟨p7, aEq, normal.1⟩
+  · have b8 := lowerMismatch.1
+    omega
+  · obtain ⟨b6, a9, p16, _alpha0, _beta1, delta1, low0⟩ := upperMismatch
+    exact Or.inr ⟨b6, p16, a9, low0, delta1⟩
+
+#print axioms same_one_reentry_returns_nine
+#print axioms same_one_reentry_matched_ancestor_ports
+end P196.Research.OneReentryNine
