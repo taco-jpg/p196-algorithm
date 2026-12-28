@@ -1,13 +1,13 @@
-# P196 physical reorganization — recoverable checkpoint
+# P196 physical migration — recoverable checkpoint
 
-P196 remains UNDECIDED. Main publication and final verification remain incomplete.
+P196 remains UNDECIDED. Full verification and main publication remain incomplete.
 
-The independently reviewed physical candidate is `e3a2cdb0388594ff6dc33d97992de6e13c8ba341`, tree `05ab6a57b953374d09be4999a0be2e303f21918e`. The corrected nongrowth archive added703 files /301,715,306 bytes; its physical composition passed10,787 independent checks. The single synchronous elaboration option passed185 independent source/path checks. Compilation is pending.
+The independently accepted physical intake is7472b133/tree3e9d451f. Root also materialized698df648/tree922de00b with exactly five28-byte local scheduling options. All existing theorem/proof/import bytes are preserved; independent SOURCE3030 checks passed. Actual peer review and five-target compilation remain pending. The32120-file count is derived, not a final census.
 
-The newer actual196 letter-cover intake is physically committed at `7472b133d9526ad28842172117def32a65bc5c4a`, tree `3e9d451f48e9c80e3eab8510d92e320e7208ef7e`:156 additions and two navigation/checksum modifications. Its source passed4,491 independent checks. Root verified9 actual directories and158 selected files; independent actual review is pending. The32,120-file total is derived arithmetic, not a measured census.
+Transducer run52291877637/a1/job161717179195 succeeded on dad2af8d against e3a2: syntax,16 boundary tests and both commands passed. Complete saved Git DATA701b2fe2/c5ca5146 passed281 independent checks; the10,695,752-byte compiler stream is preserved. Dependency and target took62.499428s and69.293836s; outer phase132.224298s. No official replay or globalFULL credit follows.
 
-The previous profiling run52280942953 failed with an out-of-memory report. Complete failure custody passed independent review. LOG1/ZIP0 remains CLOSED. A distinct bounded synchronous diagnostic is being prepared against e3a2 under genuine assembly23/transport25 ownership; no new authority or activation is implied.
+The single originalLOG call returned Transport closed. LOG1/ZIP0 is CLOSED without retry, with exact failure0807a2c4 retained. Three late delivery receipts remain open. A distinct non-native artifact-recovery SOURCE is being prepared; no new download or recovery authority has been issued.
 
-Current-fence FULL/census sources, final census, fresh compilation, official kernel replay, axiom audits, reference/reproduction checks, exact preservation accounting, regenerated navigation and the authoritative backlog, Final11, independent final review, and main publication remain required. Verification requirements are unchanged.
+Current23/25 FULL and census sources passed independent review with explicit inherited binding corrections. Final candidate/count/control bindings, fresh whole-repository compilation/replay, axioms/R3, exact preservation accounting, navigation/backlog generation, references/reproduction, Final11 and main publication remain required.
 
-Read `CHECKPOINT.json` for exact identities, source history, ownership and outstanding obligations. This custody checkpoint preserves every prior artifact path and identity and contains 5170 files.
+CHECKPOINT.json contains exact identities, preserved source history, ownership and pending scopes. All previous artifact paths and identities are preserved.
