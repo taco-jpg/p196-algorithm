@@ -1,0 +1,75 @@
+{
+  "before": {
+    "git_blob": "7e9fafd3e685b8702116e0911396581b4358565f",
+    "bytes": 6388,
+    "sha256": "50a485b3a3813a89454ef719a55963aed908c77ef37c36f91b4d370ed3d5bac5"
+  },
+  "after": {
+    "git_blob": "4072d49270d156963142cd9cff568dab1a945b44",
+    "bytes": 7536,
+    "sha256": "2a3910da3622048085ee4ca3d518524ec7bdc6963a54d8b2ee947517063b1573"
+  },
+  "before_source": "from pathlib import Path\n\nROOT = Path('/workspace/scratch/494839441414')\nhelper = (ROOT / 'runtime_pending/checkpoint244/seal_root_fifth_return_once.py').read_text()\nexec(compile(helper.split('\\nresult=root_packet(', 1)[0], 'retained-custody-helper-definitions', 'exec'))\nOUT = ROOT / 'runtime_pending/checkpoint247/local_custody'\n\nspecs = [{'name': 'six_ten_fifth_cast_repair', 'tag': '775098', 'imports': 31, 'prints': [4], 'sources': ['775098fb3df0750822482b0a09df0412335ab0e5'], 'root_copy': 'runtime_pending/checkpoint247/ROOT_SIX_TEN_CAST_CURRENT.json', 'root_copy_script': 'runtime_pending/checkpoint247/restore_root_six_ten_fifth_cast_repair_once.py', 'history': [], 'additional_controls': []}, {'name': 'late_three_early_join', 'tag': 'c0e629', 'imports': 48, 'prints': [2], 'sources': ['c0e6290c508b4f6e9cb41ba0353435cfb8744ba8'], 'root_copy': 'runtime_pending/checkpoint247/ROOT_LATE_THREE_EARLY_JOIN_CURRENT.json', 'root_copy_script': 'runtime_pending/checkpoint247/restore_root_late_three_early_join_once.py', 'history': [], 'additional_controls': []}]\n\nfor spec in specs:\n    base = ROOT / 'runtime_pending/actual_continuation' / spec['name']\n    attempt = base / ('local_' + spec['tag'] + '_attempt01')\n    cfg = json.loads((base / 'CONFIG.json').read_bytes())\n    ab = (base / 'AUTHENTICATION.json').read_bytes(); auth = json.loads(ab)\n    gb = (attempt / 'RESULT.json').read_bytes(); result = json.loads(gb)\n    rb = (base / 'ACCEPTED_ORIGINALS.json').read_bytes(); accepted = json.loads(rb)\n    assert [x['pin']['git_blob'] for x in cfg['sources']] == spec['sources']\n    assert auth['fail_checks'] == 0 and auth['global_result'] == pin(gb)\n    assert result['status'] == 'PASS' and result['pass_count'] == len(spec['sources']) == len(accepted)\n    assert result['failure_count'] == result['blocked_count'] == 0\n    assert cfg['scope']['subjects'] == len(spec['sources']) and cfg['scope']['original_imports'] == spec['imports']\n    assert cfg['scope']['prints'] == sum(spec['prints'])\n    packet = Packet(spec['name'] + '_original')\n    for p in sorted(base.iterdir()):\n        if p.is_file(): packet.copy(p.name, p)\n    for name in ['BATCH_CONSUMED.json', 'RESULT.json']: packet.copy('original/' + name, attempt / name)\n    outcomes = []; transports = []\n    for i, subject in enumerate(cfg['sources']):\n        original = attempt / ('source_' + str(i))\n        ob = (original / 'RESULT.json').read_bytes(); outcome = json.loads(ob)\n        assert result['results'][i] == dict(outcome, result_pin=pin(ob))\n        assert outcome['source'] == subject['pin'] and outcome['module'] == subject['module']\n        assert outcome['status'] == 'PASS' and outcome['returncode'] == 0 and outcome['compiler_invocations'] == 1\n        assert outcome['limits'] == cfg['limits'] and outcome['old_source_replays'] == outcome['original_endpoint_requests'] == 0\n        assert outcome['adoptable_object'] and outcome['standard_axioms_only'] and outcome['print_names_exact']\n        assert len(outcome['printed_axioms']) == spec['prints'][i]\n        assert all(set(x['axioms']) <= ALLOW for x in outcome['printed_axioms'])\n        for name in ['CONSUMED.json', 'RESULT.json', 'SOURCE.lean.txt', 'STDOUT.txt', 'STDERR.txt']:\n            packet.copy('original/source_' + str(i) + '/' + name, original / name)\n        for name, field in [('SOURCE.lean.txt', 'source'), ('STDOUT.txt', 'stdout'), ('STDERR.txt', 'stderr')]:\n            assert pin((original / name).read_bytes()) == outcome[field]\n        row = next(x for x in accepted if x['module'] == outcome['module'])\n        assert row['authentication'] == pin(ab) and row['process'] == pin(ob)\n        assert row['object'] == outcome['object'] == pin(Path(row['path']).read_bytes())\n        assert Path(row['path']).stat().st_mode & 0o222 == 0\n        transport = packet.transport('object_' + str(i), attempt.name, outcome['module'], outcome['source'],\n                                     outcome['object'], outcome['compressed'], outcome['compressed_path'],\n                                     {'original_result': pin(ob), 'authentication': pin(ab),\n                                      'accepted_rows': pin(rb), 'original_raw_verified': True})\n        transports.append({'module': outcome['module'], 'object': outcome['object'], 'transport': transport})\n        outcomes.append({'module': outcome['module'], 'source': outcome['source'], 'result': pin(ob),\n                         'status': outcome['status'], 'elapsed_seconds': outcome['elapsed_seconds'],\n                         'printed_axioms': outcome['printed_axioms'], 'object': outcome['object']})\n    controls = [ROOT / 'runtime_pending/actual_continuation' / ('prepare_' + spec['name'] + '_once.py'),\n                ROOT / 'runtime_pending/actual_continuation' / ('authenticate_' + spec['name'] + '.py'),\n                ROOT / spec['root_copy_script'], Path(__file__)] + [ROOT / x for x in spec['additional_controls']]\n    for control in controls:\n        packet.copy('controls/' + control.name, control)\n        inverse = Path(str(control) + '.inverse.json')\n        if inverse.exists(): packet.copy('controls/' + inverse.name, inverse)\n    for dirname in spec['history']:\n        directory = ROOT / dirname\n        for p in sorted(directory.rglob('*')):\n            if p.is_file(): packet.copy('history/' + directory.name + '/' + str(p.relative_to(directory)), p)\n    root_receipt = ROOT / spec['root_copy']; receipt_pin = packet.copy('ROOT_ACCEPTED_IMPORT_COPY.json', root_receipt)\n    assert sum(x['compiler_invocations'] for x in result['results']) == result['compiler_invocations'] == len(spec['sources'])\n    summary = packet.finish({'scope': cfg['scope'], 'global_result': pin(gb), 'authentication': pin(ab),\n                             'accepted_rows': pin(rb), 'outcomes': outcomes, 'object_transports': transports,\n                             'accepted_objects': len(accepted), 'accepted_audits': sum(spec['prints']),\n                             'failed_originals': 0, 'blocked_originals': 0,\n                             'original_source_invocations': result['compiler_invocations'],\n                             'accepted_source_replays': 0, 'root_import_copy': receipt_pin,\n                             'qualification': 'Original accepted processes and exact raw copies only; no accepted supplier is compiled again.'})\n    print(json.dumps(summary))\n",
+  "selection": [
+    {
+      "name": "return_three_pair",
+      "tag": "return_three",
+      "imports": 49,
+      "prints": [
+        12,
+        3
+      ],
+      "sources": [
+        "cee038898563cac1ca60e01fb5bc9bb96f7e8703",
+        "d7e1d17205d26599ef1910ce442df69c4b6a070b"
+      ],
+      "root_copy": "runtime_pending/checkpoint248/ROOT_RETURN_THREE_PAIR_CURRENT.json",
+      "root_copy_script": "runtime_pending/checkpoint248/restore_root_return_three_pair_once.py",
+      "history": [],
+      "additional_controls": []
+    },
+    {
+      "name": "phase5_ten_port_repair",
+      "tag": "phase5_ten_port_repair",
+      "imports": 31,
+      "prints": [
+        7,
+        3
+      ],
+      "sources": [
+        "0cc829429a291dbb4aea4ec0792f3f23a6044d20",
+        "e9b1433f648be5baa36563c060c72ee84f269dff"
+      ],
+      "root_copy": "runtime_pending/checkpoint248/ROOT_PHASE5_TEN_PORT_REPAIR_CURRENT.json",
+      "root_copy_script": "runtime_pending/checkpoint248/restore_root_phase5_ten_port_repair_once.py",
+      "history": [
+        "runtime_pending/actual_continuation/phase5_ten_port/local_phase5_ten_port_attempt01/source_0"
+      ],
+      "additional_controls": [
+        "runtime_pending/actual_continuation/authenticate_phase5_ten_port_repair.inverse.json",
+        "runtime_pending/checkpoint248/restore_root_phase5_ten_port_repair_once.inverse.json"
+      ]
+    },
+    {
+      "name": "return_seven_repair2",
+      "tag": "c4e0cd",
+      "imports": 7,
+      "prints": [
+        3
+      ],
+      "sources": [
+        "c4e0cd40e3fefb886b71fb131458234c40f2c792"
+      ],
+      "root_copy": "runtime_pending/checkpoint248/ROOT_RETURN_SEVEN_REPAIR2_CURRENT.json",
+      "root_copy_script": "runtime_pending/checkpoint248/restore_root_return_seven_repair2_once.py",
+      "history": [
+        "runtime_pending/actual_continuation/return_seven_algebras/local_return_seven_algebras_attempt01/source_0",
+        "runtime_pending/actual_continuation/return_seven_repair/local_262c5f_attempt01/source_0"
+      ],
+      "additional_controls": [
+        "runtime_pending/actual_continuation/prepare_return_seven_repair2_once.observer_history.json"
+      ]
+    }
+  ],
+  "changes": "Only packet selection, destination and unique original-history directory labels; no compiler or original endpoint."
+}

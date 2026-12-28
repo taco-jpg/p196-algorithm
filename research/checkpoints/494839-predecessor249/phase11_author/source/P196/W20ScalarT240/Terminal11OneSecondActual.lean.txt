@@ -1,0 +1,132 @@
+import P196.W20ScalarT240.Terminal11OneSecondAlgebra
+import P196.W20ScalarT240.ActualPrefixForward
+import P196.W20ScalarT240.ColumnNormalization
+
+/-! The phase11 profile uses the same actual row and both actual omitted
+suffix carries. No earlier prefix or independently chosen port is assumed. -/
+namespace W20ScalarT240.Terminal11OneSecond
+open ExceptionalPrefix ActualPrefixForward Terminal76Boundary ColumnNormalization
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_head (q : List Nat) (n : Nat) (hn : 0<n) :
+    headDigit (q.take n)=headDigit q := by
+  cases n with
+  | zero => omega
+  | succ n => cases q <;> rfl
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i<n) :
+    (q.take n).getD i 0=q.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte]
+
+private theorem mod_pair_bound (v a : Nat) : v%10+(v+a)%10≤18 := by
+  have h1 := Nat.mod_lt v (by decide : 0<10)
+  have h2 := Nat.mod_lt (v+a) (by decide : 0<10)
+  omega
+
+private theorem one_quotient_lower (n c : Nat) (cb : c≤1)
+    (h : (n+c)/10=1) : 9≤n := by
+  omega
+
+theorem caps_phase11_one_second_profile
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 2≤width)
+    (v : Nat) (vb : v≤18)
+    (hentry : (rows.getD (base+11) []).take 2=[1,v]) :
+    (v=2 ∧ highCarryAt (rows.getD (base+11) []) (scalarCarry (base+11)) 2=1) ∨
+    (v=7 ∧ highCarryAt (rows.getD (base+11) []) (scalarCarry (base+11)) 2=0) := by
+  obtain ⟨a,a_actual,e11⟩ := caps_forward_prefix width rows hc base hb
+    11 (by decide) 2 (by decide) hw 2 (by decide)
+  have ab : a.val≤1 := Nat.le_of_lt_succ a.isLt
+  have q12raw : (rows.getD (base+12) []).take 2=
+      [3+(v+a.val)/10,v%10+(v+a.val)%10] := by
+    change (rows.getD (base+12) []).take 2=
+      (step 11 ((rows.getD (base+11) []).take 2) a.val).take 2 at e11
+    rw [hentry,step11_one v a.val vb ab] at e11
+    exact e11
+  have hd12 := caps_head_domain width rows hc (base+12)
+    (by rcases hb with rfl | rfl | rfl <;> decide)
+  have dom12 : headDomain (base+12)=[3] := by
+    rcases hb with rfl | rfl | rfl <;> rfl
+  have actual12 : headDigit (rows.getD (base+12) [])=3 := by
+    simpa only [dom12,List.mem_singleton] using hd12
+  have out12 : headDigit ((rows.getD (base+12) []).take 2)=3+(v+a.val)/10 :=
+    congrArg headDigit q12raw
+  rw [take_head _ 2 (by decide)] at out12
+  have head12 : 3+(v+a.val)/10=3 := out12.symm.trans actual12
+  have q12 : (rows.getD (base+12) []).take 2=[3,v%10+(v+a.val)%10] := by
+    rw [head12] at q12raw
+    exact q12raw
+  obtain ⟨b,_b_actual,e12⟩ := caps_forward_prefix width rows hc base hb
+    12 (by decide) 2 (by decide) hw 1 (by decide)
+  have bb : b.val≤1 := Nat.le_of_lt_succ b.isLt
+  have sb := mod_pair_bound v a.val
+  have q13 : (rows.getD (base+13) []).take 1=
+      [(v%10+(v+a.val)%10)%10+3+(v%10+(v+a.val)%10+b.val)/10] := by
+    change (rows.getD (base+13) []).take 1=
+      (step 12 ((rows.getD (base+12) []).take 2) b.val).take 1 at e12
+    rw [q12,step12_three _ b.val sb bb] at e12
+    exact e12
+  have hd13 := caps_head_domain width rows hc (base+13)
+    (by rcases hb with rfl | rfl | rfl <;> decide)
+  have dom13 : headDomain (base+13)=[8] := by
+    rcases hb with rfl | rfl | rfl <;> rfl
+  have actual13 : headDigit (rows.getD (base+13) [])=8 := by
+    simpa only [dom13,List.mem_singleton] using hd13
+  have out13 : headDigit ((rows.getD (base+13) []).take 1)=
+      (v%10+(v+a.val)%10)%10+3+(v%10+(v+a.val)%10+b.val)/10 :=
+    congrArg headDigit q13
+  rw [take_head _ 1 (by decide)] at out13
+  have prof := one_second_port_profile v a.val b.val (v%10+(v+a.val)%10)
+    vb ab bb head12 rfl (out13.symm.trans actual13)
+  have port : highCarryAt (rows.getD (base+11) []) (scalarCarry (base+11)) 2=a.val :=
+    a_actual.symm
+  rcases prof with two | seven
+  · exact Or.inl ⟨two.1,port.trans two.2⟩
+  · exact Or.inr ⟨seven.1,port.trans seven.2⟩
+
+theorem caps_phase11_11_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 2≤width)
+    (hentry : (rows.getD (base+11) []).take 2=[1,1]) : False := by
+  rcases caps_phase11_one_second_profile width rows hc base hb hw 1 (by decide) hentry
+    with two | seven
+  · exact (by decide : (1:Nat)≠2) two.1
+  · exact (by decide : (1:Nat)≠7) seven.1
+
+theorem caps_phase11_12_third_lower
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 3≤width)
+    (n : Nat) (hentry : (rows.getD (base+11) []).take 3=[1,2,n]) : 9≤n := by
+  have pair : (rows.getD (base+11) []).take 2=[1,2] := by
+    have h := congrArg (fun q : List Nat => q.take 2) hentry
+    simpa only [List.take_take] using h
+  have prof := caps_phase11_one_second_profile width rows hc base hb
+    (Nat.le_trans (by decide : 2≤3) hw) 2 (by decide) pair
+  have cut2 : highCarryAt (rows.getD (base+11) []) (scalarCarry (base+11)) 2=1 := by
+    rcases prof with two | seven
+    · exact two.2
+    · exact False.elim ((by decide : (2:Nat)≠7) seven.1)
+  obtain ⟨c,c_actual,_e11⟩ := caps_forward_prefix width rows hc base hb
+    11 (by decide) 3 (by decide) hw 3 (by decide)
+  have cb : c.val≤1 := Nat.le_of_lt_succ c.isLt
+  have value : (rows.getD (base+11) []).getD 2 0=n := by
+    have h : ((rows.getD (base+11) []).take 3).getD 2 0=n :=
+      congrArg (fun q : List Nat => q.getD 2 0) hentry
+    rw [take_getD _ 3 2 (by decide)] at h
+    exact h
+  have len11 := (caps_head_data width rows hc (base+11)
+    (by rcases hb with rfl | rfl | rfl <;> decide)).source_length
+  have rec := highCarryAt_eq (rows.getD (base+11) []) (scalarCarry (base+11)) 2
+    (by rw [len11]; exact Nat.lt_of_lt_of_le (by decide : 2<3) hw)
+  have cut3 : highCarryAt (rows.getD (base+11) []) (scalarCarry (base+11)) 3=c.val :=
+    c_actual.symm
+  rw [value,cut3] at rec
+  exact one_quotient_lower n c.val cb (rec.symm.trans cut2)
+
+#print axioms caps_phase11_one_second_profile
+#print axioms caps_phase11_11_excluded
+#print axioms caps_phase11_12_third_lower
+end W20ScalarT240.Terminal11OneSecond
