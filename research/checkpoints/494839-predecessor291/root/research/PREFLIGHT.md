@@ -1,0 +1,1 @@
+One Moving56 compiler-wrapper call supplied an incorrect expected source SHA256. Its source-identity guard aborted before run-directory creation or Lean dispatch. The corrected wrapper reached Lean exactly once for source2f4c; that original rejected the missing import. Both are distinct from the subsequent changed import-only source2b01.
