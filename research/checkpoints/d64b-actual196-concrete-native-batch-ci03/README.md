@@ -1,0 +1,15 @@
+# Native semantic batch CI03
+
+This inert successor substitutes only the independently reviewed Native03 source 0e48f0612c2872359ba9f79af318dda752f78a1a. The two decide +revert repairs preserve all declaration types, fixed transition data, other proof bodies, imports, audits and marker. SOURCE385 supplies the current proof/API authority; the runtime author makes no proof edits.
+
+The sole parent is failed Native CI02 0f6f8f28b8538428bfab21a672fec4cb59dbf0ce, tree 01557d517537ed8fb489fc4f8360b028640e1199. Actual61 records a Native02 elaboration failure after 2.173090064 seconds, no accepted object, and four later modules unattempted. Both the earlier CI01 Coverage failure and this CI02 failure remain complete immutable history. Their originals are consumed and must never be requested again.
+
+Eight staged project sources contain the same three accepted parents and five fresh calls: ConcreteNative03, BadTrace, Converse, NumericBridge, then repaired Coverage03. The three-object/three-pack cache remains byte-exact. No accepted source is recompiled. All four later source bodies and their SOURCE peers remain exact. Their historical Native02 parent rows are overlaid by the API-preserving Native03 SOURCE385 authority; no fresh parent is treated as kernel accepted before its successful call.
+
+Thirty-one qualified audits and five literal markers remain required. NumericBridge preserves its nine short #print spellings and literal #check marker; Coverage preserves its fixed IO.println marker. No original-Q endpoint, solver, assignment or Decimal196 conclusion is produced.
+
+Each fresh file retains 8 GiB, 1200 CPU seconds, 1200 wall seconds and one thread. Strict first failure and no retry remain unchanged. Five wall caps fit the same 105-minute compile step, 125-minute job and 12-minute toolchain step. Runner, collector and publisher bytes are unchanged; the workflow changes only its unique case token. Preflight applies the old CI01 validator to the immutable CI02 input, then restores the current input and checks the exact CI02 failure, cache and Native03 source selectors.
+
+There are 72 collected controls. Ordinary complete success needs at least 107 pre-publisher files. Conditional on a complete 64 MiB envelope, at most 38 object fragments give 142 files before publisher and 144 after its two manifests. Both inherited exception coexistence paths remain counted: runner_exception.json after saved result.json, and collection_failure.json after the completed collector's later print. The unchanged publisher caps are 500 files, 512 MiB aggregate, 128 MiB per file and 160 blob creates. Oversized or incomplete envelopes retain artifacts without new acceptance.
+
+CI02 runtime2681, source385, prior sources138/1353/277/508, actual61 and all older reviews are reused by identity without replay. Root alone provides the independent runtime peer and executable release, creates the candidate and owns original collection. The existing 21-state lower bound and overall unresolved status remain unchanged.

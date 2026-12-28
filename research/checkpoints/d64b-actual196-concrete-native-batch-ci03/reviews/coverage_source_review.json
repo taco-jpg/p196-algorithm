@@ -1,0 +1,1400 @@
+{
+  "schema": "D64B_ENTRY_COVERAGE_REPAIR03_INDEPENDENT_SOURCE_PEER_V1",
+  "status": "PASS_INDEPENDENT_SOURCE_REVIEW_KERNEL_PENDING",
+  "reviewer": "entry_construction",
+  "author": "carry_invariant",
+  "case_id": "d64b-actual196-concrete-catalog-coverage-repair03",
+  "module": "P196.FoldedDFAMonitor.Actual196ConcreteCatalogCoverage",
+  "path": "P196/FoldedDFAMonitor/Actual196ConcreteCatalogCoverage.lean",
+  "source": {
+    "bytes": 89340,
+    "sha256": "3524d9e65f8c0748ebe6675a1caf375ec89fa6e4f22d797edbdae83f30a53e73",
+    "git_blob": "c273ec7696c899deff08345e16e25d5203c35f67"
+  },
+  "source_sha256": "3524d9e65f8c0748ebe6675a1caf375ec89fa6e4f22d797edbdae83f30a53e73",
+  "source_body": "import P196.FoldedDFAMonitor.Actual196NativeSemanticBridge\n\n/-!\nConcrete prefix-coverage certificate for the preserved checkpoint100 Catalog.\n\nThe 1,491 negative words and 877 implication pairs below are a literal\ntranscription of catalog_rows.json, Git 9318bfbe41fd28120110eb3d46b11ebab4dcbb37.\nThe prior 15,202 literal-projection checks are reused, not rerun.\n\nThe ordered interning operations mirror seed100_catalog.py: negative words,\nthen both endpoints of every implication, then the checkpoint100 word.\nEvery distinct complete word is retained. Prefix nodes are shared by their\nentire pair lists; optional centers remain distinct word endpoints.\n\nThis new Lean construction is not a recovered emitted catalog_trie.json.\nNo old generator, solver, orbit evaluator, or accepted proof was rerun.\nThe unconditional theorem supplies concrete PrefixCoverage. No satisfying\nDFA, canonical transducer instantiation, original orbit linkage, or\nDecimal196 conclusion is asserted. The checkpoint provenance still depends\non the separately held canonical checkpoint100 chain.\n-/\n\nnamespace Actual196StateRenaming.ConcreteCatalogCoverage\n\nopen Actual196StateRenaming.NativeSemanticBridge\n\nset_option Elab.async false\n\nuniverse u\n\nabbrev CatalogWord := List (Fin 19) × Option (Fin 19)\n\nprivate def itemAt {α : Type u} (fallback : α) : List α → Nat → α\n  | [], _ => fallback\n  | x :: _, 0 => x\n  | _ :: xs, n + 1 => itemAt fallback xs n\n\nprivate def firstIndex {α : Type u} [DecidableEq α] (x : α) : List α → Nat\n  | [] => 0\n  | y :: ys => if x = y then 0 else firstIndex x ys + 1\n\nprivate theorem firstIndex_lt {α : Type u} [DecidableEq α] (x : α) :\n    ∀ xs : List α, x ∈ xs → firstIndex x xs < xs.length := by\n  intro xs\n  induction xs with\n  | nil =>\n    intro h\n    cases h\n  | cons y ys ih =>\n    intro h\n    by_cases he : x = y\n    · simp only [firstIndex, if_pos he, List.length_cons]\n      omega\n    · have hx : x ∈ ys := (List.mem_cons.mp h).resolve_left he\n      have hb := ih hx\n      simp only [firstIndex, if_neg he, List.length_cons]\n      omega\n\nprivate theorem itemAt_firstIndex {α : Type u} [DecidableEq α]\n    (fallback x : α) :\n    ∀ xs : List α, x ∈ xs → itemAt fallback xs (firstIndex x xs) = x := by\n  intro xs\n  induction xs with\n  | nil =>\n    intro h\n    cases h\n  | cons y ys ih =>\n    intro h\n    by_cases he : x = y\n    · subst y\n      simp only [firstIndex, if_pos rfl, ite_true, itemAt]\n    · have hx : x ∈ ys := (List.mem_cons.mp h).resolve_left he\n      simpa only [firstIndex, if_neg he, itemAt] using ih hx\n\nprivate theorem itemAt_mem {α : Type u} (fallback : α) :\n    ∀ (xs : List α) (n : Nat), n < xs.length → itemAt fallback xs n ∈ xs := by\n  intro xs\n  induction xs with\n  | nil =>\n    intro n h\n    simp only [List.length_nil] at h\n    omega\n  | cons x xs ih =>\n    intro n h\n    cases n with\n    | zero =>\n      exact List.mem_cons_self\n    | succ n =>\n      have hn : n < xs.length := by\n        simp only [List.length_cons] at h\n        omega\n      exact List.mem_cons_of_mem x (ih n hn)\n\nprivate def insertUnique {α : Type u} [DecidableEq α] (xs : List α) (x : α) :\n    List α :=\n  if x ∈ xs then xs else xs ++ [x]\n\nprivate def collectUnique {α : Type u} [DecidableEq α] :\n    List α → List α → List α\n  | acc, [] => acc\n  | acc, x :: xs => collectUnique (insertUnique acc x) xs\n\nprivate theorem mem_insertUnique {α : Type u} [DecidableEq α]\n    (a x : α) (xs : List α) :\n    a ∈ insertUnique xs x ↔ a ∈ xs ∨ a = x := by\n  by_cases hx : x ∈ xs\n  · simp only [insertUnique, if_pos hx]\n    constructor\n    · exact Or.inl\n    · intro h\n      rcases h with h | h\n      · exact h\n      · simpa only [h] using hx\n  · simp only [insertUnique, if_neg hx, List.mem_append, List.mem_singleton]\n\nprivate theorem mem_collectUnique {α : Type u} [DecidableEq α]\n    (a : α) (acc xs : List α) :\n    a ∈ collectUnique acc xs ↔ a ∈ acc ∨ a ∈ xs := by\n  induction xs generalizing acc with\n  | nil =>\n    simp only [collectUnique, List.not_mem_nil, or_false]\n  | cons x xs ih =>\n    simp only [collectUnique, ih, mem_insertUnique, List.mem_cons, or_assoc]\n\nprivate theorem collectUnique_head {α : Type u} [DecidableEq α]\n    (a : α) (xs : List α) :\n    ∀ tail : List α, ∃ rest, collectUnique (a :: tail) xs = a :: rest := by\n  induction xs with\n  | nil =>\n    intro tail\n    exact ⟨tail, rfl⟩\n  | cons x xs ih =>\n    intro tail\n    by_cases hx : x ∈ a :: tail\n    · simpa only [collectUnique, insertUnique, if_pos hx] using ih tail\n    · simpa only [collectUnique, insertUnique, if_neg hx] using ih (tail ++ [x])\n\nprivate theorem firstIndex_collectUnique_root {α : Type u} [DecidableEq α]\n    (a : α) (xs : List α) :\n    firstIndex a (collectUnique [a] xs) % (collectUnique [a] xs).length = 0 := by\n  obtain ⟨tail, ht⟩ := collectUnique_head a xs []\n  rw [ht]\n  simp only [firstIndex, if_pos rfl, ite_true, Nat.zero_mod]\n\nprivate def prefixesFrom {α : Type u} (base : List α) :\n    List α → List (List α)\n  | [] => [base]\n  | a :: w => base :: prefixesFrom (base ++ [a]) w\n\nprivate theorem base_mem_prefixesFrom {α : Type u} (base w : List α) :\n    base ∈ prefixesFrom base w := by\n  cases w with\n  | nil => simp only [prefixesFrom, List.mem_singleton]\n  | cons a w => exact List.mem_cons_self\n\n/-- Exact saved negative-word literals, in their original batch order. -/\ndef negativeWords : List CatalogWord :=\n  [\n    [([], some 2),\n      ([], some 4),\n      ([], some 6),\n      ([], some 8),\n      ([], some 10),\n      ([], some 12),\n      ([], some 14),\n      ([], some 16),\n      ([], some 18),\n      ([1, 0], some 0),\n      ([1, 0], some 2),\n      ([1, 0], some 4),\n      ([1, 0], some 6),\n      ([1, 0], some 8),\n      ([1, 0], some 10),\n      ([1, 0], some 12),\n      ([1, 0], some 14),\n      ([1, 0], some 16),\n      ([1, 0], some 18),\n      ([1, 0], none),\n      ([1, 0, 0], some 4),\n      ([1, 0, 0], some 6),\n      ([1, 0, 0], none),\n      ([1, 0, 1], some 0)],\n    [([1, 0, 1], some 4),\n      ([1, 0, 1], none),\n      ([1, 0, 2], none),\n      ([1, 0, 4], some 0),\n      ([1, 0, 4], none),\n      ([1, 0, 5], some 0),\n      ([1, 0, 5], some 2),\n      ([1, 0, 5], none),\n      ([1, 0, 6], some 4),\n      ([1, 0, 6], none),\n      ([1, 0, 7], some 0),\n      ([1, 0, 7], none),\n      ([1, 0, 8], none),\n      ([1, 0, 9], none),\n      ([1, 1], some 0),\n      ([1, 1], some 2),\n      ([1, 1], some 8),\n      ([1, 1], some 10),\n      ([1, 1], some 12),\n      ([1, 1], some 14),\n      ([1, 1], some 16),\n      ([1, 1], some 18),\n      ([1, 1], none),\n      ([1, 1, 1], none)],\n    [([1, 1, 2], none),\n      ([1, 1, 4], some 6),\n      ([1, 1, 4], none),\n      ([1, 1, 5], some 2),\n      ([1, 1, 6], none),\n      ([1, 1, 7], none),\n      ([1, 1, 9], none),\n      ([1, 10], some 0),\n      ([1, 10], some 2),\n      ([1, 10], some 4),\n      ([1, 10], some 8),\n      ([1, 10], some 10),\n      ([1, 10], some 12),\n      ([1, 10], some 14),\n      ([1, 10], some 16),\n      ([1, 10], some 18),\n      ([1, 10], none),\n      ([1, 10, 6, 14], some 14),\n      ([1, 11], some 0),\n      ([1, 11], some 2),\n      ([1, 11], some 4),\n      ([1, 11], some 6),\n      ([1, 11], some 8),\n      ([1, 11], some 10)],\n    [([1, 11], some 12),\n      ([1, 11], some 14),\n      ([1, 11], some 16),\n      ([1, 11], some 18),\n      ([1, 11], none),\n      ([1, 11, 10], none),\n      ([1, 12], some 0),\n      ([1, 12], some 2),\n      ([1, 12], some 8),\n      ([1, 12], some 10),\n      ([1, 12], some 12),\n      ([1, 12], some 14),\n      ([1, 12], some 16),\n      ([1, 12], some 18),\n      ([1, 12], none),\n      ([1, 13], some 2),\n      ([1, 13], some 4),\n      ([1, 13], some 6),\n      ([1, 13], some 8),\n      ([1, 13], some 10),\n      ([1, 13], some 12)],\n    [([1, 13], some 14),\n      ([1, 13], some 16),\n      ([1, 13], some 18),\n      ([1, 13], none),\n      ([1, 14], some 0),\n      ([1, 14], some 2),\n      ([1, 14], some 8),\n      ([1, 14], some 10),\n      ([1, 14], some 12),\n      ([1, 14], some 14),\n      ([1, 14], some 16),\n      ([1, 14], some 18),\n      ([1, 14], none),\n      ([1, 15], some 2),\n      ([1, 15], some 4),\n      ([1, 15], some 6),\n      ([1, 15], some 8),\n      ([1, 15], some 10),\n      ([1, 15], some 14),\n      ([1, 15], some 16),\n      ([1, 15], some 18),\n      ([1, 15], none)],\n    [([1, 16], some 0),\n      ([1, 16], some 4),\n      ([1, 16], some 6),\n      ([1, 16], some 8),\n      ([1, 16], some 10),\n      ([1, 16], some 12),\n      ([1, 16], some 14),\n      ([1, 16], some 16),\n      ([1, 16], some 18),\n      ([1, 16], none),\n      ([1, 17], some 2),\n      ([1, 17], some 8),\n      ([1, 17], some 10),\n      ([1, 17], some 12),\n      ([1, 17], some 14),\n      ([1, 17], some 16)],\n    [([1, 17], some 18),\n      ([1, 17], none),\n      ([1, 18], some 0),\n      ([1, 18], some 2),\n      ([1, 18], some 4),\n      ([1, 18], some 6),\n      ([1, 18], some 8),\n      ([1, 18], some 10),\n      ([1, 18], some 12),\n      ([1, 18], some 14),\n      ([1, 18], some 16)],\n    [([1, 18], some 18),\n      ([1, 18], none),\n      ([1, 2], some 0),\n      ([1, 2], some 4),\n      ([1, 2], some 6),\n      ([1, 2], some 8),\n      ([1, 2], some 10),\n      ([1, 2], some 12),\n      ([1, 2], some 14),\n      ([1, 2], some 16),\n      ([1, 2], some 18),\n      ([1, 2], none),\n      ([1, 2, 0], none),\n      ([1, 2, 1], some 2),\n      ([1, 2, 1], none),\n      ([1, 2, 2], some 0),\n      ([1, 2, 2], none),\n      ([1, 2, 3], some 2),\n      ([1, 2, 3], none),\n      ([1, 2, 4], some 0),\n      ([1, 2, 4], none),\n      ([1, 2, 7], none),\n      ([1, 3], some 0),\n      ([1, 3], some 2)],\n    [([1, 3], some 4),\n      ([1, 3], some 8),\n      ([1, 3], some 10),\n      ([1, 3], some 14),\n      ([1, 3], some 16),\n      ([1, 3], some 18),\n      ([1, 3], none),\n      ([1, 3, 1], none),\n      ([1, 3, 2], none),\n      ([1, 3, 3], some 0),\n      ([1, 3, 3], none),\n      ([1, 3, 4], some 2),\n      ([1, 3, 5], some 0),\n      ([1, 3, 5], none),\n      ([1, 3, 6], some 0),\n      ([1, 3, 6], some 2),\n      ([1, 3, 6], none),\n      ([1, 3, 7], none),\n      ([1, 4], some 0),\n      ([1, 4], some 2),\n      ([1, 4], some 4),\n      ([1, 4], some 6),\n      ([1, 4], some 10),\n      ([1, 4], some 12)],\n    [([1, 4], some 14),\n      ([1, 4], some 16),\n      ([1, 4], some 18),\n      ([1, 4], none),\n      ([1, 4, 1], some 0),\n      ([1, 4, 1], some 2),\n      ([1, 4, 1], none),\n      ([1, 4, 2], none),\n      ([1, 4, 5], some 2),\n      ([1, 4, 5], none),\n      ([1, 4, 7], none),\n      ([1, 4, 9], none),\n      ([1, 5], some 0),\n      ([1, 5], some 4),\n      ([1, 5], some 8),\n      ([1, 5], some 10),\n      ([1, 5], some 14),\n      ([1, 5], some 16),\n      ([1, 5], some 18),\n      ([1, 5], none),\n      ([1, 5, 0], none),\n      ([1, 5, 1], some 0),\n      ([1, 5, 1], none),\n      ([1, 5, 2], none)],\n    [([1, 5, 5], none),\n      ([1, 5, 7], some 0),\n      ([1, 5, 7], none),\n      ([1, 6], some 0),\n      ([1, 6], some 2),\n      ([1, 6], some 4),\n      ([1, 6], some 8),\n      ([1, 6], some 10),\n      ([1, 6], some 12),\n      ([1, 6], some 14),\n      ([1, 6], some 16),\n      ([1, 6], some 18),\n      ([1, 6], none),\n      ([1, 6, 7], none),\n      ([1, 7], some 0),\n      ([1, 7], some 2),\n      ([1, 7], some 4),\n      ([1, 7], some 6),\n      ([1, 7], some 8),\n      ([1, 7], some 10),\n      ([1, 7], some 12),\n      ([1, 7], some 14),\n      ([1, 7], some 16),\n      ([1, 7], some 18)],\n    [([1, 7], none),\n      ([1, 7, 0], none),\n      ([1, 7, 1], none),\n      ([1, 7, 10], none),\n      ([1, 7, 11], some 0),\n      ([1, 7, 11], some 10),\n      ([1, 7, 11], some 14),\n      ([1, 7, 11, 2], none),\n      ([1, 7, 11, 3, 2], none),\n      ([1, 7, 11, 7], none),\n      ([1, 7, 2], none),\n      ([1, 7, 3, 2], none),\n      ([1, 7, 5], none),\n      ([1, 7, 6], none),\n      ([1, 7, 7], some 0),\n      ([1, 7, 7], none),\n      ([1, 7, 9], none),\n      ([1, 8], some 0),\n      ([1, 8], some 2),\n      ([1, 8], some 4),\n      ([1, 8], some 8),\n      ([1, 8], some 10),\n      ([1, 8], some 12),\n      ([1, 8], some 14)],\n    [([1, 8], some 16),\n      ([1, 8], some 18),\n      ([1, 8], none),\n      ([1, 8, 0], none),\n      ([1, 8, 2], none),\n      ([1, 8, 3], some 0),\n      ([1, 8, 7], none),\n      ([1, 9], some 0),\n      ([1, 9], some 8),\n      ([1, 9], some 10),\n      ([1, 9], some 12),\n      ([1, 9], some 14),\n      ([1, 9], some 16),\n      ([1, 9], some 18),\n      ([1, 9], none),\n      ([1, 9, 2], none),\n      ([1, 9, 4], none),\n      ([1, 9, 5], none),\n      ([1, 9, 6], none),\n      ([1, 9, 7], none),\n      ([1], some 0),\n      ([1], some 2),\n      ([1], some 4),\n      ([1], some 6)],\n    [([1], some 8),\n      ([1], some 10),\n      ([1], some 12),\n      ([1], some 14),\n      ([1], some 16),\n      ([1], some 18),\n      ([1], none),\n      ([10, 10], none),\n      ([10, 11], some 14),\n      ([10, 11, 10], none),\n      ([10, 13], none),\n      ([10, 14], some 14),\n      ([10, 2], some 6),\n      ([10, 2], none),\n      ([10, 3], some 10),\n      ([10, 3, 2], none),\n      ([10, 4, 11], some 14),\n      ([10, 6], some 0),\n      ([10, 6], some 10),\n      ([10, 6], some 14),\n      ([10, 6], none),\n      ([10, 6, 1, 7, 11, 10], none),\n      ([10, 6, 10], none),\n      ([10, 6, 11], some 14)],\n    [([10, 6, 11, 10], none),\n      ([10, 6, 14], some 10),\n      ([10, 6, 2], none),\n      ([10, 6, 3], some 10),\n      ([10, 6, 3, 2], none),\n      ([10, 6, 7], some 0),\n      ([10, 7], some 0),\n      ([10, 7], none),\n      ([10, 7, 11, 10], none),\n      ([10], some 0),\n      ([10], some 2),\n      ([10], some 4),\n      ([10], some 6),\n      ([10], some 8),\n      ([10], some 10),\n      ([10], some 12),\n      ([10], some 14),\n      ([10], some 16),\n      ([10], some 18),\n      ([10], none),\n      ([11, 0], none),\n      ([11, 10], none),\n      ([11, 11], some 0),\n      ([11, 11], none)],\n    [([11, 11, 0], none),\n      ([11, 11, 11], none),\n      ([11], some 0),\n      ([11], some 2),\n      ([11], some 4),\n      ([11], some 6),\n      ([11], some 8),\n      ([11], some 10),\n      ([11], some 12),\n      ([11], some 14),\n      ([11], some 16),\n      ([11], some 18),\n      ([11], none),\n      ([12], some 0),\n      ([12], some 2),\n      ([12], some 4),\n      ([12], some 6),\n      ([12], some 8),\n      ([12], some 10),\n      ([12], some 12),\n      ([12], some 14),\n      ([12], some 16),\n      ([12], some 18),\n      ([12], none)],\n    [([13], some 0),\n      ([13], some 2),\n      ([13], some 4),\n      ([13], some 6),\n      ([13], some 8),\n      ([13], some 10),\n      ([13], some 12),\n      ([13], some 14),\n      ([13], some 16),\n      ([13], some 18),\n      ([13], none),\n      ([14], some 0),\n      ([14], some 2),\n      ([14], some 4),\n      ([14], some 6),\n      ([14], some 8),\n      ([14], some 10),\n      ([14], some 12),\n      ([14], some 14),\n      ([14], some 16),\n      ([14], some 18),\n      ([14], none),\n      ([15, 10], none),\n      ([15, 11], some 14)],\n    [([15, 11, 10], none),\n      ([15, 14], some 14),\n      ([15, 2], none),\n      ([15, 3], some 10),\n      ([15, 3, 2], none),\n      ([15, 7], some 0),\n      ([15], some 0),\n      ([15], some 2),\n      ([15], some 4),\n      ([15], some 6),\n      ([15], some 8),\n      ([15], some 10),\n      ([15], some 12),\n      ([15], some 14),\n      ([15], some 18),\n      ([15], none),\n      ([16], some 0),\n      ([16], some 2),\n      ([16], some 4),\n      ([16], some 6),\n      ([16], some 8),\n      ([16], some 10),\n      ([16], some 12),\n      ([16], some 14)],\n    [([16], some 16),\n      ([16], some 18),\n      ([16], none),\n      ([17], some 0),\n      ([17], some 2),\n      ([17], some 4),\n      ([17], some 6),\n      ([17], some 8),\n      ([17], some 10),\n      ([17], some 16),\n      ([17], some 18)],\n    [([17], none),\n      ([18, 10], none),\n      ([18, 2], none),\n      ([18, 7], some 14),\n      ([18, 7], none),\n      ([18, 7, 7], some 18),\n      ([18, 7, 7], none),\n      ([18], some 0),\n      ([18], some 2),\n      ([18], some 4),\n      ([18], some 6),\n      ([18], some 8),\n      ([18], some 10),\n      ([18], some 12),\n      ([18], some 14),\n      ([18], some 16),\n      ([18], some 18)],\n    [([18], none),\n      ([2, 0], some 0),\n      ([2, 0], some 2),\n      ([2, 0], some 4),\n      ([2, 0], some 6),\n      ([2, 0], some 8),\n      ([2, 0], some 10),\n      ([2, 0], some 14),\n      ([2, 0], some 16),\n      ([2, 0], some 18),\n      ([2, 0], none),\n      ([2, 0, 0], none),\n      ([2, 0, 1], none),\n      ([2, 0, 7], none),\n      ([2, 1], some 0),\n      ([2, 1], some 2),\n      ([2, 1], some 4),\n      ([2, 1], some 6),\n      ([2, 1], some 8),\n      ([2, 1], some 12),\n      ([2, 1], some 14),\n      ([2, 1], some 16),\n      ([2, 1], some 18)],\n    [([2, 1], none),\n      ([2, 1, 1], none),\n      ([2, 1, 6], none),\n      ([2, 1, 7], none),\n      ([2, 10], some 0),\n      ([2, 10], some 4),\n      ([2, 10], some 6),\n      ([2, 10], some 8),\n      ([2, 10], some 10),\n      ([2, 10], some 14),\n      ([2, 10], some 16),\n      ([2, 10], some 18),\n      ([2, 10], none),\n      ([2, 11], some 0),\n      ([2, 11], some 2),\n      ([2, 11], some 6),\n      ([2, 11], some 8),\n      ([2, 11], some 12),\n      ([2, 11], some 14),\n      ([2, 11], some 16),\n      ([2, 11], some 18),\n      ([2, 11], none),\n      ([2, 12], some 6)],\n    [([2, 12], some 14),\n      ([2, 12], none),\n      ([2, 13], some 0),\n      ([2, 13], some 6),\n      ([2, 13], none),\n      ([2, 14], some 0),\n      ([2, 14], some 4),\n      ([2, 14], some 6),\n      ([2, 14], some 10),\n      ([2, 14], some 12),\n      ([2, 14], some 14),\n      ([2, 14], some 18),\n      ([2, 14], none),\n      ([2, 15], some 0),\n      ([2, 15], some 2),\n      ([2, 15], some 12),\n      ([2, 15], some 14),\n      ([2, 15], some 16),\n      ([2, 15], some 18),\n      ([2, 15], none),\n      ([2, 15, 2], none),\n      ([2, 15, 3], some 0),\n      ([2, 15, 3], some 14),\n      ([2, 15, 3], none)],\n    [([2, 15, 3, 2], some 14),\n      ([2, 15, 3, 2], some 16),\n      ([2, 15, 3, 2, 10], none),\n      ([2, 15, 3, 2, 7], some 18),\n      ([2, 15, 3, 2, 7], none),\n      ([2, 15, 3, 7], none),\n      ([2, 15, 7], some 0),\n      ([2, 16], some 0),\n      ([2, 16], some 2),\n      ([2, 16], some 6),\n      ([2, 16], some 12),\n      ([2, 16], none),\n      ([2, 17], some 0),\n      ([2, 17], some 2),\n      ([2, 17], some 10),\n      ([2, 17], none),\n      ([2, 18], some 0),\n      ([2, 18], none),\n      ([2, 2], some 0),\n      ([2, 2], some 2),\n      ([2, 2], some 4),\n      ([2, 2], some 10),\n      ([2, 2], some 14)],\n    [([2, 2], some 18),\n      ([2, 2], none),\n      ([2, 2, 3, 15], none),\n      ([2, 3], some 0),\n      ([2, 3], some 2),\n      ([2, 3], some 4),\n      ([2, 3], some 8),\n      ([2, 3], some 10),\n      ([2, 3], some 16),\n      ([2, 3], some 18),\n      ([2, 3], none),\n      ([2, 3, 2], none),\n      ([2, 3, 7], some 0),\n      ([2, 3, 7], none),\n      ([2, 4], some 0),\n      ([2, 4], some 2),\n      ([2, 4], some 4),\n      ([2, 4], some 10),\n      ([2, 4], some 12),\n      ([2, 4], some 16),\n      ([2, 4], some 18),\n      ([2, 4], none),\n      ([2, 4, 2], none),\n      ([2, 4, 5], none)],\n    [([2, 4, 6], none),\n      ([2, 4, 7], some 0),\n      ([2, 4, 7], none),\n      ([2, 5], some 0),\n      ([2, 5], some 6),\n      ([2, 5], some 8),\n      ([2, 5], some 16),\n      ([2, 5], none),\n      ([2, 5, 2], none),\n      ([2, 6], some 2),\n      ([2, 6], some 4),\n      ([2, 6], some 8),\n      ([2, 6], some 10),\n      ([2, 6], some 14),\n      ([2, 6], some 16),\n      ([2, 6], some 18),\n      ([2, 6], none),\n      ([2, 6, 1], none),\n      ([2, 6, 2], none),\n      ([2, 6, 5], none),\n      ([2, 6, 6], none),\n      ([2, 6, 7], none),\n      ([2, 6, 9], none),\n      ([2, 7], some 0)],\n    [([2, 7], some 2),\n      ([2, 7], some 4),\n      ([2, 7], some 8),\n      ([2, 7], some 16),\n      ([2, 7], some 18),\n      ([2, 7], none),\n      ([2, 7, 2], none),\n      ([2, 8], some 0),\n      ([2, 8], some 8),\n      ([2, 8], some 10),\n      ([2, 8], some 12),\n      ([2, 8], some 14),\n      ([2, 8], some 16),\n      ([2, 8], some 18),\n      ([2, 8], none),\n      ([2, 8, 0], none),\n      ([2, 9], some 2),\n      ([2, 9], some 6),\n      ([2, 9], some 8),\n      ([2, 9], some 14),\n      ([2, 9], some 18),\n      ([2, 9], none),\n      ([2, 9, 2], none),\n      ([2], some 0)],\n    [([2], some 2),\n      ([2], some 4),\n      ([2], some 6),\n      ([2], some 8),\n      ([2], some 10),\n      ([2], some 12),\n      ([2], some 14),\n      ([2], some 16),\n      ([2], some 18),\n      ([2], none),\n      ([3, 0], some 2),\n      ([3, 0], some 6),\n      ([3, 0], some 10),\n      ([3, 0], some 12),\n      ([3, 0], some 16),\n      ([3, 0], some 18),\n      ([3, 0], none),\n      ([3, 0, 1], none),\n      ([3, 0, 2], none),\n      ([3, 0, 7], none),\n      ([3, 1], some 0),\n      ([3, 1], some 4),\n      ([3, 1], some 6),\n      ([3, 1], some 8)],\n    [([3, 1], some 10),\n      ([3, 1], some 16),\n      ([3, 1], some 18),\n      ([3, 1], none),\n      ([3, 1, 7], none),\n      ([3, 10], some 0),\n      ([3, 10], some 6),\n      ([3, 10], some 10),\n      ([3, 10], some 14),\n      ([3, 10], none),\n      ([3, 11], some 0),\n      ([3, 11], some 2),\n      ([3, 11], some 6),\n      ([3, 11], some 8),\n      ([3, 11], some 10),\n      ([3, 11], some 12),\n      ([3, 11], some 14),\n      ([3, 11], some 16),\n      ([3, 11], some 18),\n      ([3, 11], none),\n      ([3, 12], some 0),\n      ([3, 12], some 2),\n      ([3, 12], some 4)],\n    [([3, 12], some 8),\n      ([3, 12], some 10),\n      ([3, 12], some 14),\n      ([3, 12], some 16),\n      ([3, 12], some 18),\n      ([3, 13], some 0),\n      ([3, 13], some 2),\n      ([3, 13], some 4),\n      ([3, 13], some 10),\n      ([3, 13], none),\n      ([3, 14], some 0),\n      ([3, 14], some 6),\n      ([3, 14], some 10),\n      ([3, 14], some 14),\n      ([3, 14], some 18),\n      ([3, 15], some 0),\n      ([3, 15], some 8),\n      ([3, 15], some 18),\n      ([3, 15], none),\n      ([3, 16], some 2),\n      ([3, 16], some 6)],\n    [([3, 16], some 8),\n      ([3, 16], some 10),\n      ([3, 16], none),\n      ([3, 17], some 0),\n      ([3, 17], some 8),\n      ([3, 17], none),\n      ([3, 18], some 2),\n      ([3, 18], some 6),\n      ([3, 18], some 8),\n      ([3, 18], some 10),\n      ([3, 18], some 16),\n      ([3, 18], some 18)],\n    [([3, 18], none),\n      ([3, 2], some 2),\n      ([3, 2], some 8),\n      ([3, 2], some 16),\n      ([3, 2], some 18),\n      ([3, 2], none),\n      ([3, 2, 1], none),\n      ([3, 2, 2], some 2),\n      ([3, 2, 2], none),\n      ([3, 2, 7], none),\n      ([3, 3], some 4),\n      ([3, 3], some 6),\n      ([3, 3], some 10),\n      ([3, 3], some 14),\n      ([3, 3], some 16),\n      ([3, 3], some 18),\n      ([3, 3], none),\n      ([3, 3, 2], none),\n      ([3, 4], some 0),\n      ([3, 4], some 2),\n      ([3, 4], some 6),\n      ([3, 4], some 8),\n      ([3, 4], some 10),\n      ([3, 4], some 12)],\n    [([3, 4], some 14),\n      ([3, 4], some 16),\n      ([3, 4], some 18),\n      ([3, 4], none),\n      ([3, 4, 0], none),\n      ([3, 4, 1], none),\n      ([3, 4, 4], none),\n      ([3, 4, 5], some 0),\n      ([3, 4, 6], none),\n      ([3, 4, 7], some 0),\n      ([3, 4, 7], none),\n      ([3, 5], some 6),\n      ([3, 5], some 12),\n      ([3, 5], some 14),\n      ([3, 5], some 16),\n      ([3, 5], some 18),\n      ([3, 5], none),\n      ([3, 5, 1], none),\n      ([3, 5, 2], none),\n      ([3, 5, 3], none),\n      ([3, 5, 5], none),\n      ([3, 5, 7], some 0),\n      ([3, 5, 7], none),\n      ([3, 6], some 0)],\n    [([3, 6], some 2),\n      ([3, 6], some 4),\n      ([3, 6], some 8),\n      ([3, 6], some 10),\n      ([3, 6], some 12),\n      ([3, 6], some 16),\n      ([3, 6], some 18),\n      ([3, 6], none),\n      ([3, 7], some 0),\n      ([3, 7], some 2),\n      ([3, 7], some 10),\n      ([3, 7], some 12),\n      ([3, 7], some 14),\n      ([3, 7], some 16),\n      ([3, 7], some 18),\n      ([3, 7], none),\n      ([3, 7, 7], none),\n      ([3, 8], some 2),\n      ([3, 8], some 4),\n      ([3, 8], some 6),\n      ([3, 8], some 8),\n      ([3, 8], some 10),\n      ([3, 8], some 18),\n      ([3, 8], none)],\n    [([3, 9], some 2),\n      ([3, 9], some 4),\n      ([3, 9], some 10),\n      ([3, 9], some 16),\n      ([3, 9], none),\n      ([3, 9, 7], none),\n      ([3], some 0),\n      ([3], some 2),\n      ([3], some 4),\n      ([3], some 6),\n      ([3], some 8),\n      ([3], some 10),\n      ([3], some 12),\n      ([3], some 14),\n      ([3], some 16),\n      ([3], some 18),\n      ([3], none),\n      ([4, 0], some 0),\n      ([4, 0], some 4),\n      ([4, 0], some 6),\n      ([4, 0], some 8),\n      ([4, 0], some 10),\n      ([4, 0], some 14),\n      ([4, 0], some 16)],\n    [([4, 0], some 18),\n      ([4, 0], none),\n      ([4, 0, 7], none),\n      ([4, 1], some 2),\n      ([4, 1], some 8),\n      ([4, 1], some 10),\n      ([4, 1], some 12),\n      ([4, 1], some 14),\n      ([4, 1], some 16),\n      ([4, 1], some 18),\n      ([4, 1], none),\n      ([4, 1, 0], none),\n      ([4, 1, 1], none),\n      ([4, 1, 5], none),\n      ([4, 1, 7], none),\n      ([4, 10], some 0),\n      ([4, 10], some 2),\n      ([4, 10], some 8),\n      ([4, 10], some 10),\n      ([4, 10], some 16),\n      ([4, 10], some 18),\n      ([4, 10], none),\n      ([4, 11], some 0),\n      ([4, 11], some 2)],\n    [([4, 11], some 4),\n      ([4, 11], some 8),\n      ([4, 11], some 10),\n      ([4, 11], some 12),\n      ([4, 11], some 16),\n      ([4, 11], some 18),\n      ([4, 11], none),\n      ([4, 11, 10], none),\n      ([4, 12], some 0),\n      ([4, 12], some 2),\n      ([4, 12], some 8),\n      ([4, 12], some 10),\n      ([4, 12], some 12),\n      ([4, 12], some 14),\n      ([4, 12], some 16),\n      ([4, 12], some 18),\n      ([4, 12], none),\n      ([4, 13], some 0),\n      ([4, 13], some 2),\n      ([4, 13], some 6),\n      ([4, 13], some 10),\n      ([4, 13], some 14),\n      ([4, 13], some 16)],\n    [([4, 13], some 18),\n      ([4, 13], none),\n      ([4, 14], some 10),\n      ([4, 14], some 14),\n      ([4, 14], some 16),\n      ([4, 14], some 18),\n      ([4, 14], none),\n      ([4, 15], some 2),\n      ([4, 15], some 14),\n      ([4, 15], some 16),\n      ([4, 15], some 18),\n      ([4, 15], none)],\n    [([4, 16], some 6),\n      ([4, 16], some 10),\n      ([4, 16], some 14),\n      ([4, 16], some 18),\n      ([4, 16], none),\n      ([4, 17], some 0),\n      ([4, 17], some 2),\n      ([4, 17], some 10),\n      ([4, 17], some 16),\n      ([4, 17], some 18),\n      ([4, 17], none)],\n    [([4, 18], some 2),\n      ([4, 18], some 10),\n      ([4, 18], none),\n      ([4, 2], some 0),\n      ([4, 2], some 2),\n      ([4, 2], some 4),\n      ([4, 2], some 6),\n      ([4, 2], some 10),\n      ([4, 2], some 12),\n      ([4, 2], some 14),\n      ([4, 2], some 16),\n      ([4, 2], some 18),\n      ([4, 2], none),\n      ([4, 2, 0], none),\n      ([4, 2, 7], none),\n      ([4, 2, 8], none),\n      ([4, 3], some 0),\n      ([4, 3], some 4),\n      ([4, 3], some 8),\n      ([4, 3], some 10),\n      ([4, 3], some 12),\n      ([4, 3], some 14)],\n    [([4, 3], some 16),\n      ([4, 3], none),\n      ([4, 3, 2], none),\n      ([4, 3, 5], none),\n      ([4, 3, 7], none),\n      ([4, 4], some 0),\n      ([4, 4], some 10),\n      ([4, 4], some 12),\n      ([4, 4], some 14),\n      ([4, 4], some 18),\n      ([4, 4], none),\n      ([4, 4, 0], none),\n      ([4, 4, 1], some 0),\n      ([4, 4, 1], none),\n      ([4, 4, 3], none),\n      ([4, 4, 4], none),\n      ([4, 4, 7], none),\n      ([4, 5], some 0),\n      ([4, 5], some 4),\n      ([4, 5], some 6),\n      ([4, 5], some 8),\n      ([4, 5], some 14)],\n    [([4, 5], some 16),\n      ([4, 5], some 18),\n      ([4, 5], none),\n      ([4, 5, 7], none),\n      ([4, 5, 8], none),\n      ([4, 6], some 0),\n      ([4, 6], some 2),\n      ([4, 6], some 8),\n      ([4, 6], some 14),\n      ([4, 6], some 16),\n      ([4, 6], none),\n      ([4, 6, 0], none),\n      ([4, 6, 1], none),\n      ([4, 6, 2], none),\n      ([4, 6, 4], none),\n      ([4, 6, 7], none),\n      ([4, 6, 7, 7], none),\n      ([4, 7], some 0),\n      ([4, 7], some 4),\n      ([4, 7], some 8),\n      ([4, 7], some 10),\n      ([4, 7], some 12),\n      ([4, 7], some 14),\n      ([4, 7], some 16)],\n    [([4, 7], some 18),\n      ([4, 7], none),\n      ([4, 7, 1], none),\n      ([4, 7, 2], none),\n      ([4, 7, 3], none),\n      ([4, 7, 4], none),\n      ([4, 7, 6], none),\n      ([4, 7, 7], none),\n      ([4, 7, 8], none),\n      ([4, 8], some 4),\n      ([4, 8], some 8),\n      ([4, 8], none),\n      ([4, 8, 0], none),\n      ([4, 8, 1], none),\n      ([4, 8, 2], none),\n      ([4, 8, 3], none),\n      ([4, 8, 4], none),\n      ([4, 8, 5], none),\n      ([4, 8, 6], none),\n      ([4, 8, 7], none),\n      ([4, 8, 8], none),\n      ([4, 9], some 0),\n      ([4, 9], some 4),\n      ([4, 9], some 8)],\n    [([4, 9], some 14),\n      ([4, 9], some 16),\n      ([4, 9], some 18),\n      ([4, 9], none),\n      ([4, 9, 2], none),\n      ([4, 9, 7], none),\n      ([4], some 0),\n      ([4], some 2),\n      ([4], some 4),\n      ([4], some 6),\n      ([4], some 8),\n      ([4], some 10),\n      ([4], some 12),\n      ([4], some 14),\n      ([4], some 16),\n      ([4], some 18),\n      ([4], none),\n      ([5, 0], some 2),\n      ([5, 0], some 6),\n      ([5, 0], some 12),\n      ([5, 0], some 16),\n      ([5, 0], some 18),\n      ([5, 0], none),\n      ([5, 0, 7], none)],\n    [([5, 1], some 0),\n      ([5, 1], some 2),\n      ([5, 1], some 4),\n      ([5, 1], some 8),\n      ([5, 1], some 10),\n      ([5, 1], some 14),\n      ([5, 1], some 16),\n      ([5, 1], some 18),\n      ([5, 1], none),\n      ([5, 1, 0], none),\n      ([5, 1, 1], none),\n      ([5, 1, 2], none),\n      ([5, 1, 3], none),\n      ([5, 1, 4], none),\n      ([5, 10], some 0),\n      ([5, 10], some 6),\n      ([5, 10], some 10),\n      ([5, 10], some 14),\n      ([5, 10], none),\n      ([5, 11], some 2),\n      ([5, 11], some 10),\n      ([5, 11], some 14),\n      ([5, 11], none),\n      ([5, 11, 10], none)],\n    [([5, 12], some 0),\n      ([5, 12], some 2),\n      ([5, 12], some 6),\n      ([5, 12], none),\n      ([5, 13], none),\n      ([5, 14], some 2),\n      ([5, 14], some 6),\n      ([5, 14], some 14),\n      ([5, 14], some 16),\n      ([5, 14], none),\n      ([5, 15], some 0),\n      ([5, 15], some 16),\n      ([5, 16], some 16),\n      ([5, 16], none),\n      ([5, 17], some 6),\n      ([5, 17], some 10),\n      ([5, 18], some 10),\n      ([5, 18], some 14),\n      ([5, 2], some 2),\n      ([5, 2], some 6),\n      ([5, 2], some 10),\n      ([5, 2], some 16),\n      ([5, 2], some 18),\n      ([5, 2], none)],\n    [([5, 2, 1], none),\n      ([5, 2, 4], none),\n      ([5, 2, 7], none),\n      ([5, 3], some 8),\n      ([5, 3], some 10),\n      ([5, 3], some 14),\n      ([5, 3], some 18),\n      ([5, 3], none),\n      ([5, 3, 2], none),\n      ([5, 3, 4], none),\n      ([5, 3, 8], none),\n      ([5, 4], some 0),\n      ([5, 4], some 10),\n      ([5, 4], some 14),\n      ([5, 4], none),\n      ([5, 4, 2], none),\n      ([5, 4, 7], none),\n      ([5, 5], some 0),\n      ([5, 5], some 2),\n      ([5, 5], some 4),\n      ([5, 5], some 6),\n      ([5, 5], some 10),\n      ([5, 5], some 12),\n      ([5, 5], some 16)],\n    [([5, 5], some 18),\n      ([5, 5], none),\n      ([5, 5, 7], none),\n      ([5, 6], some 6),\n      ([5, 6], some 14),\n      ([5, 6], some 16),\n      ([5, 6], none),\n      ([5, 6, 14], some 14),\n      ([5, 6, 2], none),\n      ([5, 6, 6], none),\n      ([5, 7], some 0),\n      ([5, 7], some 2),\n      ([5, 7], some 4),\n      ([5, 7], some 6),\n      ([5, 7], some 10),\n      ([5, 7], none),\n      ([5, 7, 0], none),\n      ([5, 7, 11, 10], none),\n      ([5, 8], some 0),\n      ([5, 8], some 4),\n      ([5, 8], some 10),\n      ([5, 8], none),\n      ([5, 8, 4], none),\n      ([5, 9], some 0)],\n    [([5, 9], some 2),\n      ([5, 9], some 4),\n      ([5, 9], some 6),\n      ([5, 9], some 8),\n      ([5, 9], some 10),\n      ([5, 9], none),\n      ([5, 9, 3], none),\n      ([5, 9, 4], some 6),\n      ([5, 9, 4], none),\n      ([5], some 0),\n      ([5], some 2),\n      ([5], some 4),\n      ([5], some 6),\n      ([5], some 8),\n      ([5], some 10),\n      ([5], some 12),\n      ([5], some 14),\n      ([5], some 16),\n      ([5], some 18),\n      ([5], none),\n      ([6, 0], some 0),\n      ([6, 0], some 4),\n      ([6, 0], some 10),\n      ([6, 0], some 14)],\n    [([6, 0], none),\n      ([6, 0, 0], none),\n      ([6, 0, 2], none),\n      ([6, 0, 3], none),\n      ([6, 0, 6], none),\n      ([6, 0, 7], none),\n      ([6, 0, 8], none),\n      ([6, 1], some 2),\n      ([6, 1], some 18),\n      ([6, 1], none),\n      ([6, 1, 1], none),\n      ([6, 1, 7], none),\n      ([6, 10], some 2),\n      ([6, 10], some 16),\n      ([6, 10], none),\n      ([6, 11], some 0),\n      ([6, 11], some 4),\n      ([6, 11], some 6),\n      ([6, 11], some 8),\n      ([6, 11], some 10),\n      ([6, 11], some 12),\n      ([6, 11], some 14),\n      ([6, 11], some 18),\n      ([6, 11], none)],\n    [([6, 11, 10], none),\n      ([6, 12], some 2),\n      ([6, 12], some 6),\n      ([6, 12], some 10),\n      ([6, 12], some 16),\n      ([6, 12], some 18),\n      ([6, 12], none),\n      ([6, 13], some 0),\n      ([6, 13], some 2),\n      ([6, 13], some 6),\n      ([6, 13], some 8),\n      ([6, 13], some 10),\n      ([6, 13], some 12),\n      ([6, 13], some 16),\n      ([6, 14], some 2),\n      ([6, 14], some 8),\n      ([6, 14], some 14),\n      ([6, 14], some 18),\n      ([6, 14], none),\n      ([6, 15], some 16)],\n    [([6, 15], none),\n      ([6, 16], some 0),\n      ([6, 16], some 2),\n      ([6, 16], some 10),\n      ([6, 16], some 12),\n      ([6, 16], some 16),\n      ([6, 16], some 18),\n      ([6, 16], none),\n      ([6, 17], some 0),\n      ([6, 17], some 10),\n      ([6, 17], some 16),\n      ([6, 17], none),\n      ([6, 18], some 0),\n      ([6, 18], some 16),\n      ([6, 18], none),\n      ([6, 2], some 0),\n      ([6, 2], some 2),\n      ([6, 2], some 6),\n      ([6, 2], some 8),\n      ([6, 2], some 10),\n      ([6, 2], some 14),\n      ([6, 2], some 16)],\n    [([6, 2], none),\n      ([6, 2, 1], none),\n      ([6, 2, 2], none),\n      ([6, 2, 7], none),\n      ([6, 3], some 0),\n      ([6, 3], some 2),\n      ([6, 3], some 4),\n      ([6, 3], some 10),\n      ([6, 3], some 16),\n      ([6, 3], some 18),\n      ([6, 3], none),\n      ([6, 3, 0], none),\n      ([6, 3, 2], none),\n      ([6, 3, 3], none),\n      ([6, 4], some 0),\n      ([6, 4], some 2),\n      ([6, 4], some 6),\n      ([6, 4], some 8),\n      ([6, 4], some 10),\n      ([6, 4], none),\n      ([6, 4, 0], none),\n      ([6, 4, 2], none),\n      ([6, 5], some 0),\n      ([6, 5], some 10)],\n    [([6, 5], some 16),\n      ([6, 5], some 18),\n      ([6, 5], none),\n      ([6, 5, 1], none),\n      ([6, 5, 2], none),\n      ([6, 6], some 6),\n      ([6, 6], some 8),\n      ([6, 6], some 10),\n      ([6, 6], none),\n      ([6, 7], some 0),\n      ([6, 7], some 2),\n      ([6, 7], some 6),\n      ([6, 7], some 10),\n      ([6, 7], some 14),\n      ([6, 7], some 18),\n      ([6, 7], none),\n      ([6, 7, 7], some 0),\n      ([6, 7, 7], none),\n      ([6, 8], some 0),\n      ([6, 8], some 4),\n      ([6, 8], some 6),\n      ([6, 8], none),\n      ([6, 8, 1], none),\n      ([6, 9], some 0)],\n    [([6, 9], some 2),\n      ([6, 9], some 4),\n      ([6, 9], some 6),\n      ([6, 9], some 10),\n      ([6, 9], some 14),\n      ([6, 9], none),\n      ([6, 9, 0], none),\n      ([6, 9, 4], none),\n      ([6, 9, 7], none),\n      ([6, 9, 9], none),\n      ([6], some 0),\n      ([6], some 2),\n      ([6], some 4),\n      ([6], some 6),\n      ([6], some 8),\n      ([6], some 10),\n      ([6], some 12),\n      ([6], some 14),\n      ([6], some 16),\n      ([6], some 18),\n      ([6], none),\n      ([7, 0], some 4),\n      ([7, 0], some 6),\n      ([7, 0], some 14)],\n    [([7, 0], some 16),\n      ([7, 0], none),\n      ([7, 0, 4], none),\n      ([7, 0, 6], none),\n      ([7, 0, 7], none),\n      ([7, 0, 8], none),\n      ([7, 0, 9], none),\n      ([7, 1], some 0),\n      ([7, 1], some 2),\n      ([7, 1], some 10),\n      ([7, 1], some 16),\n      ([7, 1], none),\n      ([7, 1, 2], none),\n      ([7, 10], some 0),\n      ([7, 10], some 2),\n      ([7, 10], some 6),\n      ([7, 10], some 8),\n      ([7, 10], some 10),\n      ([7, 10], some 18),\n      ([7, 10], none),\n      ([7, 11], some 2),\n      ([7, 11], some 10),\n      ([7, 11], some 14),\n      ([7, 11], none)],\n    [([7, 11, 10], none),\n      ([7, 12], some 0),\n      ([7, 12], some 2),\n      ([7, 12], some 6),\n      ([7, 12], some 14),\n      ([7, 12], none),\n      ([7, 13], none),\n      ([7, 14], some 0),\n      ([7, 14], some 2),\n      ([7, 14], some 6),\n      ([7, 14], some 14),\n      ([7, 14], some 18),\n      ([7, 14], none),\n      ([7, 15], some 0),\n      ([7, 15], some 8),\n      ([7, 15], none),\n      ([7, 16], some 0)],\n    [([7, 16], some 14),\n      ([7, 16], some 18),\n      ([7, 17], some 2),\n      ([7, 17], some 4),\n      ([7, 17], some 6),\n      ([7, 17], some 8),\n      ([7, 17], some 16),\n      ([7, 17], none),\n      ([7, 18], some 0),\n      ([7, 18], some 2),\n      ([7, 18], some 6),\n      ([7, 18], some 8),\n      ([7, 18], none),\n      ([7, 2], some 0),\n      ([7, 2], some 2),\n      ([7, 2], some 4),\n      ([7, 2], some 10)],\n    [([7, 2], some 16),\n      ([7, 2], some 18),\n      ([7, 2], none),\n      ([7, 2, 2], none),\n      ([7, 2, 4], some 6),\n      ([7, 2, 4], none),\n      ([7, 3], some 0),\n      ([7, 3], some 2),\n      ([7, 3], some 6),\n      ([7, 3], some 8),\n      ([7, 3], some 14),\n      ([7, 3], some 18),\n      ([7, 3], none),\n      ([7, 3, 2], none),\n      ([7, 4], some 2),\n      ([7, 4], some 6),\n      ([7, 4], some 8),\n      ([7, 4], some 10),\n      ([7, 4], some 18),\n      ([7, 4], none),\n      ([7, 4, 0], none),\n      ([7, 4, 1], none),\n      ([7, 4, 3], none),\n      ([7, 4, 4], none)],\n    [([7, 4, 6], none),\n      ([7, 4, 7], none),\n      ([7, 5], some 0),\n      ([7, 5], some 2),\n      ([7, 5], some 6),\n      ([7, 5], some 10),\n      ([7, 5], none),\n      ([7, 5, 0], none),\n      ([7, 6], some 2),\n      ([7, 6], some 10),\n      ([7, 6], none),\n      ([7, 7], some 0),\n      ([7, 7], some 2),\n      ([7, 7], some 4),\n      ([7, 7], some 10),\n      ([7, 7], some 14),\n      ([7, 7], none),\n      ([7, 7, 1], none),\n      ([7, 7, 11, 10], none),\n      ([7, 7, 2], none),\n      ([7, 7, 3], none),\n      ([7, 7, 4], none),\n      ([7, 7, 7], none),\n      ([7, 8], some 0)],\n    [([7, 8], some 6),\n      ([7, 8], some 8),\n      ([7, 8], some 10),\n      ([7, 8], some 14),\n      ([7, 8], none),\n      ([7, 9], some 0),\n      ([7, 9], some 2),\n      ([7, 9], some 8),\n      ([7, 9], some 14),\n      ([7, 9], some 16),\n      ([7, 9], some 18),\n      ([7, 9], none),\n      ([7, 9, 0], none),\n      ([7], some 0),\n      ([7], some 2),\n      ([7], some 4),\n      ([7], some 6),\n      ([7], some 8),\n      ([7], some 10),\n      ([7], some 12),\n      ([7], some 14),\n      ([7], some 16),\n      ([7], none),\n      ([8, 0], none)],\n    [([8, 1], some 4),\n      ([8, 1], some 10),\n      ([8, 1], none),\n      ([8, 10], some 2),\n      ([8, 10], some 10),\n      ([8, 11], some 6),\n      ([8, 11], some 12),\n      ([8, 11], none)],\n    [([8, 12], some 12),\n      ([8, 12], some 14),\n      ([8, 13], some 8),\n      ([8, 14], some 6),\n      ([8, 2], some 6),\n      ([8, 2], some 10),\n      ([8, 2], some 14),\n      ([8, 2], none),\n      ([8, 2, 7], none)],\n    [([8, 3], some 2),\n      ([8, 3], some 6),\n      ([8, 3], some 8),\n      ([8, 3], some 10),\n      ([8, 3], none),\n      ([8, 4], some 0),\n      ([8, 4], some 2),\n      ([8, 4], some 14),\n      ([8, 4], none),\n      ([8, 5], some 0),\n      ([8, 5], some 4),\n      ([8, 5], some 6),\n      ([8, 5], some 8),\n      ([8, 5], none),\n      ([8, 6], some 2),\n      ([8, 7], some 0),\n      ([8, 7], some 4),\n      ([8, 7], none),\n      ([8, 8], some 0),\n      ([8, 8], some 6),\n      ([8, 8], some 10),\n      ([8, 8], some 16),\n      ([8, 8], some 18),\n      ([8, 8], none)],\n    [([8, 9], some 0),\n      ([8, 9], some 10),\n      ([8, 9], none),\n      ([8], some 0),\n      ([8], some 2),\n      ([8], some 4),\n      ([8], some 6),\n      ([8], some 8),\n      ([8], some 10),\n      ([8], some 12),\n      ([8], some 14),\n      ([8], some 18),\n      ([8], none),\n      ([9, 0], some 0),\n      ([9, 0], some 2),\n      ([9, 0], none),\n      ([9, 1], some 2),\n      ([9, 1], none),\n      ([9, 1, 9], none),\n      ([9, 10], some 0),\n      ([9, 10], none),\n      ([9, 11], some 0),\n      ([9, 11, 10], none),\n      ([9, 12], some 2)],\n    [([9, 12], none),\n      ([9, 13], some 0),\n      ([9, 13], none),\n      ([9, 14], some 0),\n      ([9, 15], some 2),\n      ([9, 16], some 2),\n      ([9, 16], some 10),\n      ([9, 16], some 14),\n      ([9, 16], some 16),\n      ([9, 16], none),\n      ([9, 16, 14], some 14),\n      ([9, 16, 3, 2], none),\n      ([9, 17], some 8),\n      ([9, 18], some 2),\n      ([9, 18], some 4),\n      ([9, 18], some 6)],\n    [([9, 18], some 8),\n      ([9, 18], some 10),\n      ([9, 2], some 0),\n      ([9, 2], some 2),\n      ([9, 2], some 4),\n      ([9, 2], some 6),\n      ([9, 2], some 10),\n      ([9, 2], none),\n      ([9, 2, 0], none),\n      ([9, 3], some 0),\n      ([9, 3], some 2),\n      ([9, 3], some 4),\n      ([9, 3], some 6),\n      ([9, 3], some 8),\n      ([9, 3], some 18),\n      ([9, 3], none),\n      ([9, 3, 1], none),\n      ([9, 3, 2], none),\n      ([9, 3, 3, 2], none),\n      ([9, 3, 7], some 0),\n      ([9, 3, 7], none),\n      ([9, 4], some 0),\n      ([9, 4], some 6),\n      ([9, 4], some 10)],\n    [([9, 4], none),\n      ([9, 4, 2], none),\n      ([9, 4, 4], some 6),\n      ([9, 5], some 0),\n      ([9, 5], some 4),\n      ([9, 5], some 6),\n      ([9, 5], some 10),\n      ([9, 5], none),\n      ([9, 5, 0], none),\n      ([9, 6], some 6),\n      ([9, 6], none),\n      ([9, 6, 0], none),\n      ([9, 7], some 0),\n      ([9, 7], some 2),\n      ([9, 7], some 14),\n      ([9, 7], none),\n      ([9, 8], some 10),\n      ([9, 8], none),\n      ([9, 8, 1], none),\n      ([9, 8, 5], none),\n      ([9, 8, 7], none),\n      ([9, 9], some 0),\n      ([9, 9], some 2),\n      ([9, 9], some 4)],\n    [([9, 9], none),\n      ([9, 9, 0], none),\n      ([9], some 0),\n      ([9], some 2),\n      ([9], some 4),\n      ([9], some 6),\n      ([9], some 8),\n      ([9], some 10),\n      ([9], some 12),\n      ([9], some 14),\n      ([9], some 16),\n      ([9], some 18),\n      ([9], none)]\n  ].flatten\n\n/-- Exact saved full implication endpoints, in their original batch order. -/\ndef implicationEdges : List (CatalogWord × CatalogWord) :=\n  [\n    [(([1, 0], some 2), ([2, 0], some 4)),\n      (([1, 0], some 6), ([2, 0], some 12)),\n      (([1, 0], some 8), ([2, 0], some 16)),\n      (([1, 0], some 10), ([2, 1], some 0)),\n      (([1, 0], some 12), ([2, 1], some 4)),\n      (([1, 0], some 14), ([2, 1], some 8)),\n      (([1, 0], some 16), ([2, 1], some 12)),\n      (([1, 0], some 18), ([2, 1], some 16)),\n      (([1, 1], some 8), ([2, 2], some 16)),\n      (([1, 1], some 10), ([2, 3], some 0)),\n      (([1, 1], some 12), ([2, 3], some 4)),\n      (([1, 1], some 14), ([2, 3], some 8)),\n      (([1, 1], some 16), ([2, 3], some 12)),\n      (([1, 1], some 18), ([2, 3], some 16)),\n      (([1, 10], some 0), ([3, 0], some 2)),\n      (([1, 10], some 2), ([3, 0], some 6)),\n      (([1, 10], some 4), ([3, 0], some 10)),\n      (([1, 10], some 8), ([3, 0], some 18)),\n      (([1, 10], some 10), ([3, 1], some 2)),\n      (([1, 10], some 12), ([3, 1], some 6)),\n      (([1, 10], some 14), ([3, 1], some 10)),\n      (([1, 10], some 16), ([3, 1], some 14)),\n      (([1, 10], some 18), ([3, 1], some 18)),\n      (([1, 11], some 0), ([3, 2], some 2))],\n    [(([1, 11], some 2), ([3, 2], some 6)),\n      (([1, 11], some 4), ([3, 2], some 10)),\n      (([1, 11], some 6), ([3, 2], some 14)),\n      (([1, 11], some 8), ([3, 2], some 18)),\n      (([1, 11], some 10), ([3, 3], some 2)),\n      (([1, 11], some 12), ([3, 3], some 6)),\n      (([1, 11], some 14), ([3, 3], some 10)),\n      (([1, 11], some 16), ([3, 3], some 14)),\n      (([1, 11], some 18), ([3, 3], some 18)),\n      (([1, 12], some 0), ([3, 4], some 2)),\n      (([1, 12], some 2), ([3, 4], some 6)),\n      (([1, 12], some 8), ([3, 4], some 18)),\n      (([1, 12], some 10), ([3, 5], some 2)),\n      (([1, 12], some 12), ([3, 5], some 6)),\n      (([1, 12], some 14), ([3, 5], some 10)),\n      (([1, 12], some 16), ([3, 5], some 14)),\n      (([1, 12], some 18), ([3, 5], some 18)),\n      (([1, 13], some 2), ([3, 6], some 6)),\n      (([1, 13], some 4), ([3, 6], some 10)),\n      (([1, 13], some 6), ([3, 6], some 14)),\n      (([1, 13], some 8), ([3, 6], some 18)),\n      (([1, 13], some 10), ([3, 7], some 2)),\n      (([1, 13], some 12), ([3, 7], some 6)),\n      (([1, 13], some 14), ([3, 7], some 10))],\n    [(([1, 13], some 16), ([3, 7], some 14)),\n      (([1, 13], some 18), ([3, 7], some 18)),\n      (([1, 14], some 0), ([3, 8], some 2)),\n      (([1, 14], some 2), ([3, 8], some 6)),\n      (([1, 14], some 8), ([3, 8], some 18)),\n      (([1, 14], some 10), ([3, 9], some 2)),\n      (([1, 14], some 12), ([3, 9], some 6)),\n      (([1, 14], some 14), ([3, 9], some 10)),\n      (([1, 14], some 16), ([3, 9], some 14)),\n      (([1, 14], some 18), ([3, 9], some 18)),\n      (([1, 15], some 2), ([3, 10], some 6)),\n      (([1, 15], some 4), ([3, 10], some 10)),\n      (([1, 15], some 6), ([3, 10], some 14)),\n      (([1, 15], some 8), ([3, 10], some 18)),\n      (([1, 15], some 10), ([3, 11], some 2)),\n      (([1, 15], some 14), ([3, 11], some 10)),\n      (([1, 15], some 16), ([3, 11], some 14)),\n      (([1, 15], some 18), ([3, 11], some 18)),\n      (([1, 16], some 0), ([3, 12], some 2)),\n      (([1, 16], some 2), ([3, 12], some 6)),\n      (([1, 16], some 4), ([3, 12], some 10)),\n      (([1, 16], some 6), ([3, 12], some 14)),\n      (([1, 16], some 8), ([3, 12], some 18)),\n      (([1, 16], some 10), ([3, 13], some 2))],\n    [(([1, 16], some 12), ([3, 13], some 6)),\n      (([1, 16], some 14), ([3, 13], some 10)),\n      (([1, 16], some 16), ([3, 13], some 14)),\n      (([1, 16], some 18), ([3, 13], some 18)),\n      (([1, 17], some 2), ([3, 14], some 6)),\n      (([1, 17], some 8), ([3, 14], some 18)),\n      (([1, 17], some 10), ([3, 15], some 2)),\n      (([1, 17], some 12), ([3, 15], some 6)),\n      (([1, 17], some 14), ([3, 15], some 10)),\n      (([1, 17], some 16), ([3, 15], some 14)),\n      (([1, 17], some 18), ([3, 15], some 18)),\n      (([1, 18], some 0), ([3, 16], some 2)),\n      (([1, 18], some 2), ([3, 16], some 6)),\n      (([1, 18], some 4), ([3, 16], some 10)),\n      (([1, 18], some 6), ([3, 16], some 14)),\n      (([1, 18], some 8), ([3, 16], some 18)),\n      (([1, 18], some 10), ([3, 17], some 2)),\n      (([1, 18], some 12), ([3, 17], some 6)),\n      (([1, 18], some 14), ([3, 17], some 10)),\n      (([1, 18], some 16), ([3, 17], some 14)),\n      (([1, 18], some 18), ([3, 17], some 18)),\n      (([1, 2], some 0), ([2, 4], some 0)),\n      (([1, 2], some 6), ([2, 4], some 12)),\n      (([1, 2], some 8), ([2, 4], some 16))],\n    [(([1, 2], some 10), ([2, 5], some 0)),\n      (([1, 2], some 12), ([2, 5], some 4)),\n      (([1, 2], some 14), ([2, 5], some 8)),\n      (([1, 2], some 16), ([2, 5], some 12)),\n      (([1, 2], some 18), ([2, 5], some 16)),\n      (([1, 3], some 2), ([2, 6], some 4)),\n      (([1, 3], some 4), ([2, 6], some 8)),\n      (([1, 3], some 8), ([2, 6], some 16)),\n      (([1, 3], some 10), ([2, 7], some 0)),\n      (([1, 3], some 14), ([2, 7], some 8)),\n      (([1, 3], some 16), ([2, 7], some 12)),\n      (([1, 3], some 18), ([2, 7], some 16)),\n      (([1, 4], some 2), ([2, 8], some 4)),\n      (([1, 4], some 4), ([2, 8], some 8)),\n      (([1, 4], some 6), ([2, 8], some 12)),\n      (([1, 4], some 10), ([2, 9], some 0)),\n      (([1, 4], some 12), ([2, 9], some 4)),\n      (([1, 4], some 14), ([2, 9], some 8)),\n      (([1, 4], some 16), ([2, 9], some 12)),\n      (([1, 4], some 18), ([2, 9], some 16)),\n      (([1, 5], some 0), ([2, 10], some 0)),\n      (([1, 5], some 4), ([2, 10], some 8)),\n      (([1, 5], some 8), ([2, 10], some 16)),\n      (([1, 5], some 10), ([2, 11], some 0))],\n    [(([1, 5], some 14), ([2, 11], some 8)),\n      (([1, 5], some 16), ([2, 11], some 12)),\n      (([1, 5], some 18), ([2, 11], some 16)),\n      (([1, 6], some 4), ([2, 12], some 8)),\n      (([1, 6], some 8), ([2, 12], some 16)),\n      (([1, 6], some 10), ([2, 13], some 0)),\n      (([1, 6], some 12), ([2, 13], some 4)),\n      (([1, 6], some 14), ([2, 13], some 8)),\n      (([1, 6], some 16), ([2, 13], some 12)),\n      (([1, 6], some 18), ([2, 13], some 16)),\n      (([1, 7], some 0), ([2, 14], some 0)),\n      (([1, 7], some 2), ([2, 14], some 4)),\n      (([1, 7], some 4), ([2, 14], some 8)),\n      (([1, 7], some 8), ([2, 14], some 16)),\n      (([1, 7], some 10), ([2, 15], some 0)),\n      (([1, 7], some 12), ([2, 15], some 4)),\n      (([1, 7], some 14), ([2, 15], some 8)),\n      (([1, 7], some 16), ([2, 15], some 12)),\n      (([1, 7], some 18), ([2, 15], some 16)),\n      (([1, 8], some 0), ([2, 16], some 0)),\n      (([1, 8], some 2), ([2, 16], some 4)),\n      (([1, 8], some 4), ([2, 16], some 8)),\n      (([1, 8], some 8), ([2, 16], some 16)),\n      (([1, 8], some 10), ([2, 17], some 0))],\n    [(([1, 8], some 12), ([2, 17], some 4)),\n      (([1, 8], some 14), ([2, 17], some 8)),\n      (([1, 8], some 16), ([2, 17], some 12)),\n      (([1, 8], some 18), ([2, 17], some 16)),\n      (([1, 9], some 0), ([2, 18], some 0)),\n      (([1, 9], some 8), ([2, 18], some 16)),\n      (([1, 9], some 10), ([3, 9], some 0)),\n      (([1, 9], some 12), ([3, 9], some 4)),\n      (([1, 9], some 14), ([3, 9], some 8)),\n      (([1, 9], some 16), ([3, 9], some 12)),\n      (([1, 9], some 18), ([3, 9], some 16)),\n      (([1], some 0), ([2], some 0)),\n      (([1], some 2), ([2], some 4)),\n      (([1], some 4), ([2], some 8)),\n      (([1], some 6), ([2], some 12)),\n      (([1], some 8), ([2], some 16)),\n      (([1], some 10), ([3], some 0)),\n      (([1], some 12), ([3], some 4)),\n      (([1], some 14), ([3], some 8)),\n      (([1], some 16), ([3], some 12)),\n      (([1], some 18), ([3], some 16)),\n      (([10, 2], some 6), ([1, 3, 8], none)),\n      (([10], some 0), ([1, 1], none)),\n      (([10], some 2), ([1, 3], none))],\n    [(([10], some 4), ([1, 5], none)),\n      (([10], some 6), ([1, 7], none)),\n      (([10], some 8), ([1, 9], none)),\n      (([10], some 10), ([1, 2], none)),\n      (([10], some 12), ([1, 4], none)),\n      (([10], some 14), ([1, 6], none)),\n      (([10], some 16), ([1, 8], none)),\n      (([10], some 18), ([1, 10], none)),\n      (([11], some 0), ([2, 2], none)),\n      (([11], some 2), ([2, 4], none)),\n      (([11], some 4), ([2, 6], none)),\n      (([11], some 6), ([2, 8], none)),\n      (([11], some 8), ([2, 10], none)),\n      (([11], some 10), ([2, 3], none)),\n      (([11], some 12), ([2, 5], none)),\n      (([11], some 14), ([2, 7], none)),\n      (([11], some 16), ([2, 9], none)),\n      (([11], some 18), ([2, 11], none)),\n      (([12], some 0), ([3, 3], none)),\n      (([12], some 2), ([3, 5], none)),\n      (([12], some 4), ([3, 7], none)),\n      (([12], some 6), ([3, 9], none)),\n      (([12], some 8), ([3, 11], none)),\n      (([12], some 10), ([3, 4], none))],\n    [(([12], some 12), ([3, 6], none)),\n      (([12], some 14), ([3, 8], none)),\n      (([12], some 16), ([3, 10], none)),\n      (([12], some 18), ([3, 12], none)),\n      (([13, 7], none), ([4, 11], some 14)),\n      (([13], some 0), ([4, 4], none)),\n      (([13], some 2), ([4, 6], none)),\n      (([13], some 4), ([4, 8], none)),\n      (([13], some 6), ([4, 10], none)),\n      (([13], some 8), ([4, 12], none)),\n      (([13], some 10), ([4, 5], none)),\n      (([13], some 12), ([4, 7], none)),\n      (([13], some 14), ([4, 9], none)),\n      (([13], some 16), ([4, 11], none)),\n      (([13], some 18), ([4, 13], none)),\n      (([14], some 0), ([5, 5], none)),\n      (([14], some 2), ([5, 7], none)),\n      (([14], some 4), ([5, 9], none)),\n      (([14], some 6), ([5, 11], none)),\n      (([14], some 8), ([5, 13], none)),\n      (([14], some 10), ([5, 6], none)),\n      (([14], some 12), ([5, 8], none)),\n      (([14], some 14), ([5, 10], none)),\n      (([14], some 16), ([5, 12], none))],\n    [(([14], some 18), ([5, 14], none)),\n      (([15], some 0), ([6, 6], none)),\n      (([15], some 2), ([6, 8], none)),\n      (([15], some 4), ([6, 10], none)),\n      (([15], some 6), ([6, 12], none)),\n      (([15], some 8), ([6, 14], none)),\n      (([15], some 10), ([6, 7], none)),\n      (([15], some 12), ([6, 9], none)),\n      (([15], some 14), ([6, 11], none)),\n      (([15], some 16), ([6, 13], none)),\n      (([15], some 18), ([6, 15], none)),\n      (([16], some 0), ([7, 7], none)),\n      (([16], some 2), ([7, 9], none)),\n      (([16], some 4), ([7, 11], none)),\n      (([16], some 6), ([7, 13], none)),\n      (([16], some 8), ([7, 15], none)),\n      (([16], some 10), ([7, 8], none)),\n      (([16], some 12), ([7, 10], none)),\n      (([16], some 14), ([7, 12], none)),\n      (([16], some 16), ([7, 14], none)),\n      (([16], some 18), ([7, 16], none)),\n      (([17], some 0), ([8, 8], none)),\n      (([17], some 2), ([8, 10], none)),\n      (([17], some 4), ([8, 12], none))],\n    [(([17], some 6), ([8, 14], none)),\n      (([17], some 8), ([8, 16], none)),\n      (([17], some 10), ([8, 9], none)),\n      (([17], some 12), ([8, 11], none)),\n      (([17], some 14), ([8, 13], none)),\n      (([17], some 16), ([8, 15], none)),\n      (([17], some 18), ([8, 17], none)),\n      (([18], some 0), ([9, 9], none)),\n      (([18], some 2), ([9, 11], none)),\n      (([18], some 4), ([9, 13], none)),\n      (([18], some 6), ([9, 15], none)),\n      (([18], some 8), ([9, 17], none)),\n      (([18], some 10), ([9, 10], none)),\n      (([18], some 12), ([9, 12], none)),\n      (([18], some 14), ([9, 14], none)),\n      (([18], some 16), ([9, 16], none)),\n      (([18], some 18), ([9, 18], none)),\n      (([2, 0], some 2), ([4, 0], some 4)),\n      (([2, 0], some 8), ([4, 0], some 16)),\n      (([2, 0], some 10), ([4, 1], some 0)),\n      (([2, 0], some 14), ([4, 1], some 8)),\n      (([2, 0], some 16), ([4, 1], some 12)),\n      (([2, 0], some 18), ([4, 1], some 16)),\n      (([2, 1], some 2), ([4, 2], some 4))],\n    [(([2, 1], some 6), ([4, 2], some 12)),\n      (([2, 1], some 12), ([4, 3], some 4)),\n      (([2, 1], some 14), ([4, 3], some 8)),\n      (([2, 1], some 16), ([4, 3], some 12)),\n      (([2, 1], some 18), ([4, 3], some 16)),\n      (([2, 10], some 0), ([5, 0], some 2)),\n      (([2, 10], some 4), ([5, 0], some 10)),\n      (([2, 10], some 6), ([5, 0], some 14)),\n      (([2, 10], some 8), ([5, 0], some 18)),\n      (([2, 10], some 10), ([5, 1], some 2)),\n      (([2, 10], some 14), ([5, 1], some 10)),\n      (([2, 10], some 16), ([5, 1], some 14)),\n      (([2, 10], some 18), ([5, 1], some 18)),\n      (([2, 10], none), ([5, 1], none)),\n      (([2, 11], some 0), ([5, 2], some 2)),\n      (([2, 11], some 2), ([5, 2], some 6)),\n      (([2, 11], some 6), ([5, 2], some 14)),\n      (([2, 11], some 8), ([5, 2], some 18)),\n      (([2, 11], some 12), ([5, 3], some 6)),\n      (([2, 11], some 14), ([5, 3], some 10)),\n      (([2, 11], some 16), ([5, 3], some 14)),\n      (([2, 11], some 18), ([5, 3], some 18)),\n      (([2, 11], none), ([5, 3], none)),\n      (([2, 12], some 6), ([5, 4], some 14))],\n    [(([2, 12], some 14), ([5, 5], some 10)),\n      (([2, 12], none), ([5, 5], none)),\n      (([2, 13], some 0), ([5, 6], some 2)),\n      (([2, 13], some 6), ([5, 6], some 14)),\n      (([2, 13], none), ([5, 7], none)),\n      (([2, 14], some 0), ([5, 8], some 2)),\n      (([2, 14], some 4), ([5, 8], some 10)),\n      (([2, 14], some 6), ([5, 8], some 14)),\n      (([2, 14], some 10), ([5, 9], some 2)),\n      (([2, 14], some 12), ([5, 9], some 6)),\n      (([2, 14], some 14), ([5, 9], some 10)),\n      (([2, 14], some 18), ([5, 9], some 18)),\n      (([2, 14], none), ([5, 9], none)),\n      (([2, 15], some 2), ([5, 10], some 6)),\n      (([2, 15], some 12), ([5, 11], some 6)),\n      (([2, 15], some 16), ([5, 11], some 14)),\n      (([2, 15], some 18), ([5, 11], some 18)),\n      (([2, 16], some 0), ([5, 12], some 2)),\n      (([2, 16], some 2), ([5, 12], some 6)),\n      (([2, 16], some 6), ([5, 12], some 14)),\n      (([2, 16], some 12), ([5, 13], some 6)),\n      (([2, 16], none), ([5, 13], none)),\n      (([2, 17], some 0), ([5, 14], some 2)),\n      (([2, 17], some 2), ([5, 14], some 6))],\n    [(([2, 17], some 10), ([5, 15], some 2)),\n      (([2, 17], none), ([5, 15], none)),\n      (([2, 18], some 0), ([5, 16], some 2)),\n      (([2, 18], none), ([5, 17], none)),\n      (([2, 2], some 10), ([4, 5], some 0)),\n      (([2, 2], some 14), ([4, 5], some 8)),\n      (([2, 2], some 16), ([4, 5], some 12)),\n      (([2, 2], some 18), ([4, 5], some 16)),\n      (([2, 3], some 2), ([4, 6], some 4)),\n      (([2, 3], some 10), ([4, 7], some 0)),\n      (([2, 3], some 16), ([4, 7], some 12)),\n      (([2, 3], some 18), ([4, 7], some 16)),\n      (([2, 3], none), ([4, 6], none)),\n      (([2, 4], some 0), ([4, 8], some 0)),\n      (([2, 4], some 10), ([4, 9], some 0)),\n      (([2, 4], some 12), ([4, 9], some 4)),\n      (([2, 4], some 16), ([4, 9], some 12)),\n      (([2, 4], some 18), ([4, 9], some 16)),\n      (([2, 5], some 6), ([4, 10], some 12)),\n      (([2, 5], some 16), ([4, 11], some 12)),\n      (([2, 6], some 4), ([4, 12], some 8)),\n      (([2, 6], some 8), ([4, 12], some 16)),\n      (([2, 6], some 10), ([4, 13], some 0)),\n      (([2, 6], some 14), ([4, 13], some 8))],\n    [(([2, 6], some 16), ([4, 13], some 12)),\n      (([2, 6], some 18), ([4, 13], some 16)),\n      (([2, 7], some 16), ([4, 15], some 12)),\n      (([2, 7], some 18), ([4, 15], some 16)),\n      (([2, 8], some 10), ([4, 17], some 0)),\n      (([2, 8], some 12), ([4, 17], some 4)),\n      (([2, 8], some 14), ([4, 17], some 8)),\n      (([2, 8], some 16), ([4, 17], some 12)),\n      (([2, 8], some 18), ([4, 17], some 16)),\n      (([2, 9], some 6), ([4, 18], some 12)),\n      (([2, 9], some 14), ([5, 9], some 8)),\n      (([2, 9], some 18), ([5, 9], some 16)),\n      (([2, 9], none), ([4, 18], none)),\n      (([2], some 0), ([4], some 0)),\n      (([2], some 2), ([4], some 4)),\n      (([2], some 4), ([4], some 8)),\n      (([2], some 6), ([4], some 12)),\n      (([2], some 8), ([4], some 16)),\n      (([2], some 10), ([5], some 0)),\n      (([2], some 12), ([5], some 4)),\n      (([2], some 14), ([5], some 8)),\n      (([2], some 16), ([5], some 12)),\n      (([2], some 18), ([5], some 16)),\n      (([3, 0], some 10), ([6, 1], some 0))],\n    [(([3, 0], some 12), ([6, 1], some 4)),\n      (([3, 0], some 16), ([6, 1], some 12)),\n      (([3, 0], some 18), ([6, 1], some 16)),\n      (([3, 1], some 8), ([6, 2], some 16)),\n      (([3, 1], some 10), ([6, 3], some 0)),\n      (([3, 1], some 16), ([6, 3], some 12)),\n      (([3, 1], some 18), ([6, 3], some 16)),\n      (([3, 10], some 0), ([7, 0], some 2)),\n      (([3, 10], some 6), ([7, 0], some 14)),\n      (([3, 10], some 10), ([7, 1], some 2)),\n      (([3, 10], some 14), ([7, 1], some 10)),\n      (([3, 10], none), ([7, 1], none)),\n      (([3, 11], some 0), ([7, 2], some 2)),\n      (([3, 11], some 2), ([7, 2], some 6)),\n      (([3, 11], some 6), ([7, 2], some 14)),\n      (([3, 11], some 8), ([7, 2], some 18)),\n      (([3, 11], some 10), ([7, 3], some 2)),\n      (([3, 11], some 12), ([7, 3], some 6)),\n      (([3, 11], some 14), ([7, 3], some 10)),\n      (([3, 11], some 16), ([7, 3], some 14)),\n      (([3, 11], some 18), ([7, 3], some 18)),\n      (([3, 11], none), ([7, 3], none)),\n      (([3, 12], some 0), ([7, 4], some 2)),\n      (([3, 12], some 2), ([7, 4], some 6))],\n    [(([3, 12], some 4), ([7, 4], some 10)),\n      (([3, 12], some 8), ([7, 4], some 18)),\n      (([3, 12], some 10), ([7, 5], some 2)),\n      (([3, 12], some 14), ([7, 5], some 10)),\n      (([3, 12], some 16), ([7, 5], some 14)),\n      (([3, 12], some 18), ([7, 5], some 18)),\n      (([3, 13], some 0), ([7, 6], some 2)),\n      (([3, 13], some 2), ([7, 6], some 6)),\n      (([3, 13], some 4), ([7, 6], some 10)),\n      (([3, 13], some 10), ([7, 7], some 2)),\n      (([3, 13], none), ([7, 7], none)),\n      (([3, 14], some 0), ([7, 8], some 2)),\n      (([3, 14], some 6), ([7, 8], some 14)),\n      (([3, 14], some 10), ([7, 9], some 2)),\n      (([3, 14], some 14), ([7, 9], some 10)),\n      (([3, 14], some 18), ([7, 9], some 18)),\n      (([3, 15], some 0), ([7, 10], some 2)),\n      (([3, 15], some 8), ([7, 10], some 18)),\n      (([3, 15], some 18), ([7, 11], some 18)),\n      (([3, 15], none), ([7, 11], none)),\n      (([3, 16], some 2), ([7, 12], some 6)),\n      (([3, 16], some 6), ([7, 12], some 14)),\n      (([3, 16], some 8), ([7, 12], some 18)),\n      (([3, 16], some 10), ([7, 13], some 2))],\n    [(([3, 16], none), ([7, 13], none)),\n      (([3, 17], some 0), ([7, 14], some 2)),\n      (([3, 17], some 8), ([7, 14], some 18)),\n      (([3, 17], none), ([7, 15], none)),\n      (([3, 18], some 2), ([7, 16], some 6)),\n      (([3, 18], some 6), ([7, 16], some 14)),\n      (([3, 18], some 8), ([7, 16], some 18)),\n      (([3, 18], some 10), ([7, 17], some 2)),\n      (([3, 18], some 16), ([7, 17], some 14)),\n      (([3, 18], some 18), ([7, 17], some 18)),\n      (([3, 18], none), ([7, 17], none)),\n      (([3, 2], some 16), ([6, 5], some 12)),\n      (([3, 2], some 18), ([6, 5], some 16)),\n      (([3, 3], some 10), ([6, 7], some 0)),\n      (([3, 3], some 14), ([6, 7], some 8)),\n      (([3, 3], some 16), ([6, 7], some 12)),\n      (([3, 3], some 18), ([6, 7], some 16)),\n      (([3, 4], some 0), ([6, 8], some 0)),\n      (([3, 4], some 6), ([6, 8], some 12)),\n      (([3, 4], some 10), ([6, 9], some 0)),\n      (([3, 4], some 12), ([6, 9], some 4)),\n      (([3, 4], some 14), ([6, 9], some 8)),\n      (([3, 4], some 16), ([6, 9], some 12)),\n      (([3, 4], some 18), ([6, 9], some 16))],\n    [(([3, 5], some 12), ([6, 11], some 4)),\n      (([3, 5], some 14), ([6, 11], some 8)),\n      (([3, 5], some 16), ([6, 11], some 12)),\n      (([3, 5], some 18), ([6, 11], some 16)),\n      (([3, 6], some 10), ([6, 13], some 0)),\n      (([3, 6], some 12), ([6, 13], some 4)),\n      (([3, 6], some 16), ([6, 13], some 12)),\n      (([3, 6], some 18), ([6, 13], some 16)),\n      (([3, 7], some 10), ([6, 15], some 0)),\n      (([3, 7], some 12), ([6, 15], some 4)),\n      (([3, 7], some 14), ([6, 15], some 8)),\n      (([3, 7], some 16), ([6, 15], some 12)),\n      (([3, 7], some 18), ([6, 15], some 16)),\n      (([3, 8], some 4), ([6, 16], some 8)),\n      (([3, 8], some 10), ([6, 17], some 0)),\n      (([3, 8], some 18), ([6, 17], some 16)),\n      (([3, 9], some 2), ([6, 18], some 4)),\n      (([3, 9], some 4), ([6, 18], some 8)),\n      (([3, 9], some 10), ([7, 9], some 0)),\n      (([3, 9], some 16), ([7, 9], some 12)),\n      (([3], some 0), ([6], some 0)),\n      (([3], some 2), ([6], some 4)),\n      (([3], some 4), ([6], some 8)),\n      (([3], some 6), ([6], some 12))],\n    [(([3], some 8), ([6], some 16)),\n      (([3], some 10), ([7], some 0)),\n      (([3], some 12), ([7], some 4)),\n      (([3], some 14), ([7], some 8)),\n      (([3], some 16), ([7], some 12)),\n      (([3], some 18), ([7], some 16)),\n      (([4, 0], some 10), ([8, 1], some 0)),\n      (([4, 0], some 14), ([8, 1], some 8)),\n      (([4, 0], some 16), ([8, 1], some 12)),\n      (([4, 0], some 18), ([8, 1], some 16)),\n      (([4, 1], some 10), ([8, 3], some 0)),\n      (([4, 1], some 12), ([8, 3], some 4)),\n      (([4, 1], some 14), ([8, 3], some 8)),\n      (([4, 1], some 16), ([8, 3], some 12)),\n      (([4, 1], some 18), ([8, 3], some 16)),\n      (([4, 10], some 0), ([9, 0], some 2)),\n      (([4, 10], some 2), ([9, 0], some 6)),\n      (([4, 10], some 8), ([9, 0], some 18)),\n      (([4, 10], some 10), ([9, 1], some 2)),\n      (([4, 10], some 16), ([9, 1], some 14)),\n      (([4, 10], some 18), ([9, 1], some 18)),\n      (([4, 10], none), ([9, 1], none)),\n      (([4, 11], some 0), ([9, 2], some 2)),\n      (([4, 11], some 2), ([9, 2], some 6))],\n    [(([4, 11], some 4), ([9, 2], some 10)),\n      (([4, 11], some 6), ([9, 2], some 14)),\n      (([4, 11], some 8), ([9, 2], some 18)),\n      (([4, 11], some 10), ([9, 3], some 2)),\n      (([4, 11], some 12), ([9, 3], some 6)),\n      (([4, 11], some 14), ([9, 3], some 10)),\n      (([4, 11], some 16), ([9, 3], some 14)),\n      (([4, 11], some 18), ([9, 3], some 18)),\n      (([4, 11], none), ([9, 3], none)),\n      (([4, 12], some 0), ([9, 4], some 2)),\n      (([4, 12], some 2), ([9, 4], some 6)),\n      (([4, 12], some 8), ([9, 4], some 18)),\n      (([4, 12], some 10), ([9, 5], some 2)),\n      (([4, 12], some 12), ([9, 5], some 6)),\n      (([4, 12], some 14), ([9, 5], some 10)),\n      (([4, 12], some 16), ([9, 5], some 14)),\n      (([4, 12], some 18), ([9, 5], some 18)),\n      (([4, 12], none), ([9, 5], none)),\n      (([4, 13], some 0), ([9, 6], some 2)),\n      (([4, 13], some 2), ([9, 6], some 6)),\n      (([4, 13], some 6), ([9, 6], some 14)),\n      (([4, 13], some 10), ([9, 7], some 2)),\n      (([4, 13], some 14), ([9, 7], some 10)),\n      (([4, 13], some 16), ([9, 7], some 14))],\n    [(([4, 13], some 18), ([9, 7], some 18)),\n      (([4, 13], none), ([9, 7], none)),\n      (([4, 14], some 10), ([9, 9], some 2)),\n      (([4, 14], some 14), ([9, 9], some 10)),\n      (([4, 14], some 16), ([9, 9], some 14)),\n      (([4, 14], some 18), ([9, 9], some 18)),\n      (([4, 14], none), ([9, 9], none)),\n      (([4, 15], some 2), ([9, 10], some 6)),\n      (([4, 15], some 14), ([9, 11], some 10)),\n      (([4, 15], some 16), ([9, 11], some 14)),\n      (([4, 15], some 18), ([9, 11], some 18)),\n      (([4, 15], none), ([9, 11], none)),\n      (([4, 16], some 6), ([9, 12], some 14)),\n      (([4, 16], some 10), ([9, 13], some 2)),\n      (([4, 16], some 14), ([9, 13], some 10)),\n      (([4, 16], some 18), ([9, 13], some 18)),\n      (([4, 16], none), ([9, 13], none)),\n      (([4, 17], some 0), ([9, 14], some 2)),\n      (([4, 17], some 2), ([9, 14], some 6)),\n      (([4, 17], some 10), ([9, 15], some 2)),\n      (([4, 17], some 16), ([9, 15], some 14)),\n      (([4, 17], some 18), ([9, 15], some 18)),\n      (([4, 17], none), ([9, 15], none)),\n      (([4, 18], some 2), ([9, 16], some 6))],\n    [(([4, 18], some 10), ([9, 17], some 2)),\n      (([4, 18], some 16), ([9, 17], some 14)),\n      (([4, 18], none), ([9, 17], none)),\n      (([4, 2], some 10), ([8, 5], some 0)),\n      (([4, 2], some 12), ([8, 5], some 4)),\n      (([4, 2], some 14), ([8, 5], some 8)),\n      (([4, 2], some 16), ([8, 5], some 12)),\n      (([4, 2], some 18), ([8, 5], some 16)),\n      (([4, 3], some 0), ([8, 6], some 0)),\n      (([4, 3], some 4), ([8, 6], some 8)),\n      (([4, 3], some 10), ([8, 7], some 0)),\n      (([4, 3], some 12), ([8, 7], some 4)),\n      (([4, 3], some 14), ([8, 7], some 8)),\n      (([4, 3], some 16), ([8, 7], some 12)),\n      (([4, 3], some 18), ([8, 7], some 16)),\n      (([4, 3], none), ([8, 6], none)),\n      (([4, 4], some 10), ([8, 9], some 0)),\n      (([4, 4], some 12), ([8, 9], some 4)),\n      (([4, 4], some 14), ([8, 9], some 8)),\n      (([4, 4], some 16), ([8, 9], some 12)),\n      (([4, 4], some 18), ([8, 9], some 16)),\n      (([4, 4], none), ([8, 8], none)),\n      (([4, 5], some 4), ([8, 10], some 8)),\n      (([4, 5], some 6), ([8, 10], some 12))],\n    [(([4, 5], some 10), ([8, 11], some 0)),\n      (([4, 5], some 12), ([8, 11], some 4)),\n      (([4, 5], some 14), ([8, 11], some 8)),\n      (([4, 5], some 16), ([8, 11], some 12)),\n      (([4, 5], some 18), ([8, 11], some 16)),\n      (([4, 6], some 2), ([8, 12], some 4)),\n      (([4, 6], some 8), ([8, 12], some 16)),\n      (([4, 6], some 10), ([8, 13], some 0)),\n      (([4, 6], some 14), ([8, 13], some 8)),\n      (([4, 6], some 16), ([8, 13], some 12)),\n      (([4, 6], some 18), ([8, 13], some 16)),\n      (([4, 6], none), ([8, 12], none)),\n      (([4, 7], some 8), ([8, 14], some 16)),\n      (([4, 7], some 10), ([8, 15], some 0)),\n      (([4, 7], some 12), ([8, 15], some 4)),\n      (([4, 7], some 14), ([8, 15], some 8)),\n      (([4, 7], some 16), ([8, 15], some 12)),\n      (([4, 7], some 18), ([8, 15], some 16)),\n      (([4, 8], some 10), ([8, 17], some 0)),\n      (([4, 8], some 14), ([8, 17], some 8)),\n      (([4, 8], some 16), ([8, 17], some 12)),\n      (([4, 8], some 18), ([8, 17], some 16)),\n      (([4, 9], some 14), ([9, 9], some 8)),\n      (([4, 9], some 16), ([9, 9], some 12))],\n    [(([4, 9], some 18), ([9, 9], some 16)),\n      (([4], some 0), ([8], some 0)),\n      (([4], some 2), ([8], some 4)),\n      (([4], some 4), ([8], some 8)),\n      (([4], some 6), ([8], some 12)),\n      (([4], some 8), ([8], some 16)),\n      (([4], some 10), ([9], some 0)),\n      (([4], some 12), ([9], some 4)),\n      (([4], some 14), ([9], some 8)),\n      (([4], some 16), ([9], some 12)),\n      (([4], some 18), ([9], some 16)),\n      (([5, 0], some 12), ([10, 1], some 4)),\n      (([5, 0], some 16), ([10, 1], some 12)),\n      (([5, 0], some 18), ([10, 1], some 16)),\n      (([5, 1], some 8), ([10, 2], some 16)),\n      (([5, 1], some 10), ([10, 3], some 0)),\n      (([5, 1], some 14), ([10, 3], some 8)),\n      (([5, 1], some 16), ([10, 3], some 12)),\n      (([5, 1], some 18), ([10, 3], some 16)),\n      (([5, 10], some 0), ([11, 0], some 2)),\n      (([5, 10], some 6), ([11, 0], some 14)),\n      (([5, 10], some 10), ([11, 1], some 2)),\n      (([5, 10], some 14), ([11, 1], some 10)),\n      (([5, 11], some 2), ([11, 2], some 6))],\n    [(([5, 11], some 10), ([11, 3], some 2)),\n      (([5, 11], some 14), ([11, 3], some 10)),\n      (([5, 11], none), ([11, 3], none)),\n      (([5, 12], some 0), ([11, 4], some 2)),\n      (([5, 12], some 2), ([11, 4], some 6)),\n      (([5, 12], some 6), ([11, 4], some 14)),\n      (([5, 12], none), ([11, 5], none)),\n      (([5, 13], none), ([11, 7], none)),\n      (([5, 14], some 2), ([11, 8], some 6)),\n      (([5, 14], some 6), ([11, 8], some 14)),\n      (([5, 14], some 16), ([11, 9], some 14)),\n      (([5, 14], none), ([11, 9], none)),\n      (([5, 15], some 0), ([11, 10], some 2)),\n      (([5, 15], some 16), ([11, 11], some 14)),\n      (([5, 16], some 16), ([11, 13], some 14)),\n      (([5, 16], none), ([11, 13], none)),\n      (([5, 17], some 2), ([11, 14], some 6)),\n      (([5, 17], some 6), ([11, 14], some 14)),\n      (([5, 17], some 10), ([11, 15], some 2)),\n      (([5, 18], some 10), ([11, 17], some 2)),\n      (([5, 18], some 14), ([11, 17], some 10)),\n      (([5, 2], some 10), ([10, 5], some 0)),\n      (([5, 2], some 16), ([10, 5], some 12)),\n      (([5, 2], some 18), ([10, 5], some 16))],\n    [(([5, 3], some 10), ([10, 7], some 0)),\n      (([5, 3], some 14), ([10, 7], some 8)),\n      (([5, 3], some 18), ([10, 7], some 16)),\n      (([5, 4], some 10), ([10, 9], some 0)),\n      (([5, 4], some 14), ([10, 9], some 8)),\n      (([5, 5], some 10), ([10, 11], some 0)),\n      (([5, 5], some 12), ([10, 11], some 4)),\n      (([5, 5], some 16), ([10, 11], some 12)),\n      (([5, 5], some 18), ([10, 11], some 16)),\n      (([5, 6], some 14), ([10, 13], some 8)),\n      (([5, 6], some 16), ([10, 13], some 12)),\n      (([5, 7], some 4), ([10, 14], some 8)),\n      (([5, 7], some 10), ([10, 15], some 0)),\n      (([5, 8], some 10), ([10, 17], some 0)),\n      (([5, 9], some 10), ([11, 9], some 0)),\n      (([5], some 0), ([10], some 0)),\n      (([5], some 2), ([10], some 4)),\n      (([5], some 4), ([10], some 8)),\n      (([5], some 6), ([10], some 12)),\n      (([5], some 8), ([10], some 16)),\n      (([5], some 10), ([11], some 0)),\n      (([5], some 12), ([11], some 4)),\n      (([5], some 14), ([11], some 8)),\n      (([5], some 16), ([11], some 12))],\n    [(([5], some 18), ([11], some 16)),\n      (([6, 0], some 10), ([12, 1], some 0)),\n      (([6, 0], some 14), ([12, 1], some 8)),\n      (([6, 1], some 18), ([12, 3], some 16)),\n      (([6, 10], some 2), ([13, 0], some 6)),\n      (([6, 10], some 16), ([13, 1], some 14)),\n      (([6, 11], some 0), ([13, 2], some 2)),\n      (([6, 11], some 4), ([13, 2], some 10)),\n      (([6, 11], some 6), ([13, 2], some 14)),\n      (([6, 11], some 8), ([13, 2], some 18)),\n      (([6, 11], some 10), ([13, 3], some 2)),\n      (([6, 11], some 12), ([13, 3], some 6)),\n      (([6, 11], some 14), ([13, 3], some 10)),\n      (([6, 11], some 18), ([13, 3], some 18)),\n      (([6, 11], none), ([13, 3], none)),\n      (([6, 12], some 2), ([13, 4], some 6)),\n      (([6, 12], some 6), ([13, 4], some 14)),\n      (([6, 12], some 10), ([13, 5], some 2)),\n      (([6, 12], some 16), ([13, 5], some 14)),\n      (([6, 12], some 18), ([13, 5], some 18)),\n      (([6, 12], none), ([13, 5], none)),\n      (([6, 13], some 0), ([13, 6], some 2)),\n      (([6, 13], some 2), ([13, 6], some 6)),\n      (([6, 13], some 6), ([13, 6], some 14))],\n    [(([6, 13], some 8), ([13, 6], some 18)),\n      (([6, 13], some 10), ([13, 7], some 2)),\n      (([6, 13], some 12), ([13, 7], some 6)),\n      (([6, 13], some 16), ([13, 7], some 14)),\n      (([6, 13], some 18), ([13, 7], some 18)),\n      (([6, 13], none), ([13, 7], none)),\n      (([6, 14], some 2), ([13, 8], some 6)),\n      (([6, 14], some 8), ([13, 8], some 18)),\n      (([6, 14], some 18), ([13, 9], some 18)),\n      (([6, 14], none), ([13, 9], none)),\n      (([6, 15], some 16), ([13, 11], some 14)),\n      (([6, 15], none), ([13, 11], none)),\n      (([6, 16], some 0), ([13, 12], some 2)),\n      (([6, 16], some 2), ([13, 12], some 6)),\n      (([6, 16], some 10), ([13, 13], some 2)),\n      (([6, 16], some 12), ([13, 13], some 6)),\n      (([6, 16], some 16), ([13, 13], some 14)),\n      (([6, 16], some 18), ([13, 13], some 18)),\n      (([6, 16], none), ([13, 13], none)),\n      (([6, 17], some 0), ([13, 14], some 2)),\n      (([6, 17], some 10), ([13, 15], some 2)),\n      (([6, 17], some 16), ([13, 15], some 14)),\n      (([6, 17], none), ([13, 15], none)),\n      (([6, 18], some 0), ([13, 16], some 2))],\n    [(([6, 18], some 16), ([13, 17], some 14)),\n      (([6, 18], none), ([13, 17], none)),\n      (([6, 2], some 6), ([12, 4], some 12)),\n      (([6, 2], some 10), ([12, 5], some 0)),\n      (([6, 2], some 14), ([12, 5], some 8)),\n      (([6, 2], some 16), ([12, 5], some 12)),\n      (([6, 3], some 10), ([12, 7], some 0)),\n      (([6, 3], some 14), ([12, 7], some 8)),\n      (([6, 3], some 16), ([12, 7], some 12)),\n      (([6, 3], some 18), ([12, 7], some 16)),\n      (([6, 4], some 10), ([12, 9], some 0)),\n      (([6, 5], some 10), ([12, 11], some 0)),\n      (([6, 5], some 16), ([12, 11], some 12)),\n      (([6, 5], some 18), ([12, 11], some 16)),\n      (([6, 6], some 10), ([12, 13], some 0)),\n      (([6, 7], some 10), ([12, 15], some 0)),\n      (([6, 7], some 14), ([12, 15], some 8)),\n      (([6, 7], some 18), ([12, 15], some 16)),\n      (([6, 8], some 0), ([12, 16], some 0)),\n      (([6, 8], some 6), ([12, 16], some 12)),\n      (([6, 8], some 10), ([12, 17], some 0)),\n      (([6, 8], some 18), ([12, 17], some 16)),\n      (([6, 9], some 0), ([12, 18], some 0)),\n      (([6, 9], some 10), ([13, 9], some 0))],\n    [(([6, 9], some 14), ([13, 9], some 8)),\n      (([6], some 0), ([12], some 0)),\n      (([6], some 2), ([12], some 4)),\n      (([6], some 4), ([12], some 8)),\n      (([6], some 6), ([12], some 12)),\n      (([6], some 8), ([12], some 16)),\n      (([6], some 10), ([13], some 0)),\n      (([6], some 12), ([13], some 4)),\n      (([6], some 14), ([13], some 8)),\n      (([6], some 16), ([13], some 12)),\n      (([6], some 18), ([13], some 16)),\n      (([7, 0], some 14), ([14, 1], some 8)),\n      (([7, 0], some 16), ([14, 1], some 12)),\n      (([7, 1], some 10), ([14, 3], some 0)),\n      (([7, 1], some 16), ([14, 3], some 12)),\n      (([7, 10], some 0), ([15, 0], some 2)),\n      (([7, 10], some 2), ([15, 0], some 6)),\n      (([7, 10], some 6), ([15, 0], some 14)),\n      (([7, 10], some 8), ([15, 0], some 18)),\n      (([7, 10], some 10), ([15, 1], some 2)),\n      (([7, 10], some 18), ([15, 1], some 18)),\n      (([7, 11], some 2), ([15, 2], some 6)),\n      (([7, 11], some 10), ([15, 3], some 2)),\n      (([7, 11], none), ([15, 3], none))],\n    [(([7, 12], some 0), ([15, 4], some 2)),\n      (([7, 12], some 2), ([15, 4], some 6)),\n      (([7, 12], some 6), ([15, 4], some 14)),\n      (([7, 12], some 14), ([15, 5], some 10)),\n      (([7, 12], none), ([15, 5], none)),\n      (([7, 13], none), ([15, 7], none)),\n      (([7, 14], some 0), ([15, 8], some 2)),\n      (([7, 14], some 2), ([15, 8], some 6)),\n      (([7, 14], some 6), ([15, 8], some 14)),\n      (([7, 14], some 18), ([15, 9], some 18)),\n      (([7, 14], none), ([15, 9], none)),\n      (([7, 15], some 0), ([15, 10], some 2)),\n      (([7, 15], some 8), ([15, 10], some 18)),\n      (([7, 15], none), ([15, 11], none)),\n      (([7, 16], some 0), ([15, 12], some 2)),\n      (([7, 16], some 14), ([15, 13], some 10)),\n      (([7, 16], some 18), ([15, 13], some 18)),\n      (([7, 17], some 0), ([15, 14], some 2)),\n      (([7, 17], some 2), ([15, 14], some 6)),\n      (([7, 17], some 4), ([15, 14], some 10)),\n      (([7, 17], some 6), ([15, 14], some 14)),\n      (([7, 17], some 8), ([15, 14], some 18)),\n      (([7, 17], some 10), ([15, 15], some 2)),\n      (([7, 17], some 16), ([15, 15], some 14))],\n    [(([7, 17], none), ([15, 15], none)),\n      (([7, 18], some 0), ([15, 16], some 2)),\n      (([7, 18], some 2), ([15, 16], some 6)),\n      (([7, 18], some 6), ([15, 16], some 14)),\n      (([7, 18], some 8), ([15, 16], some 18)),\n      (([7, 18], none), ([15, 17], none)),\n      (([7, 2], some 10), ([14, 5], some 0)),\n      (([7, 2], some 16), ([14, 5], some 12)),\n      (([7, 2], some 18), ([14, 5], some 16)),\n      (([7, 3], some 14), ([14, 7], some 8)),\n      (([7, 3], some 18), ([14, 7], some 16)),\n      (([7, 4], some 6), ([14, 8], some 12)),\n      (([7, 4], some 10), ([14, 9], some 0)),\n      (([7, 4], some 14), ([14, 9], some 8)),\n      (([7, 4], some 18), ([14, 9], some 16)),\n      (([7, 5], some 6), ([14, 10], some 12)),\n      (([7, 5], some 10), ([14, 11], some 0)),\n      (([7, 6], some 10), ([14, 13], some 0)),\n      (([7, 7], some 10), ([14, 15], some 0)),\n      (([7, 7], some 14), ([14, 15], some 8)),\n      (([7, 8], some 8), ([14, 16], some 16)),\n      (([7, 8], some 10), ([14, 17], some 0)),\n      (([7, 8], some 14), ([14, 17], some 8)),\n      (([7, 9], some 14), ([15, 9], some 8))],\n    [(([7, 9], some 16), ([15, 9], some 12)),\n      (([7, 9], some 18), ([15, 9], some 16)),\n      (([7], some 0), ([14], some 0)),\n      (([7], some 2), ([14], some 4)),\n      (([7], some 4), ([14], some 8)),\n      (([7], some 6), ([14], some 12)),\n      (([7], some 8), ([14], some 16)),\n      (([7], some 10), ([15], some 0)),\n      (([7], some 12), ([15], some 4)),\n      (([7], some 14), ([15], some 8)),\n      (([7], some 16), ([15], some 12)),\n      (([7], some 18), ([15], some 16)),\n      (([8, 1], some 10), ([16, 3], some 0)),\n      (([8, 10], some 2), ([17, 0], some 6)),\n      (([8, 10], some 10), ([17, 1], some 2)),\n      (([8, 11], some 0), ([17, 2], some 2)),\n      (([8, 11], some 6), ([17, 2], some 14)),\n      (([8, 11], some 12), ([17, 3], some 6)),\n      (([8, 11], some 14), ([17, 3], some 10)),\n      (([8, 11], none), ([17, 3], none)),\n      (([8, 12], some 0), ([17, 4], some 2)),\n      (([8, 12], some 6), ([17, 4], some 14)),\n      (([8, 12], some 12), ([17, 5], some 6)),\n      (([8, 12], some 14), ([17, 5], some 10))],\n    [(([8, 13], some 0), ([17, 6], some 2)),\n      (([8, 13], some 4), ([17, 6], some 10)),\n      (([8, 13], some 8), ([17, 6], some 18)),\n      (([8, 13], none), ([17, 7], none)),\n      (([8, 14], some 6), ([17, 8], some 14)),\n      (([8, 16], some 10), ([17, 13], some 2)),\n      (([8, 2], some 10), ([16, 5], some 0)),\n      (([8, 2], some 14), ([16, 5], some 8)),\n      (([8, 3], some 10), ([16, 7], some 0)),\n      (([8, 4], some 14), ([16, 9], some 8)),\n      (([8, 8], some 10), ([16, 17], some 0)),\n      (([8, 8], some 16), ([16, 17], some 12)),\n      (([8, 8], some 18), ([16, 17], some 16)),\n      (([8, 9], some 10), ([17, 9], some 0)),\n      (([8], some 0), ([16], some 0)),\n      (([8], some 2), ([16], some 4)),\n      (([8], some 4), ([16], some 8)),\n      (([8], some 6), ([16], some 12)),\n      (([8], some 8), ([16], some 16)),\n      (([8], some 10), ([17], some 0)),\n      (([8], some 12), ([17], some 4)),\n      (([8], some 14), ([17], some 8)),\n      (([8], some 16), ([17], some 12)),\n      (([8], some 18), ([17], some 16))],\n    [(([9, 10], some 0), ([10, 0, 1], none)),\n      (([9, 11], some 0), ([10, 1, 2], none)),\n      (([9, 12], some 2), ([10, 2, 5], none)),\n      (([9, 12], none), ([10, 2], some 6)),\n      (([9, 13], some 0), ([10, 3, 4], none)),\n      (([9, 14], some 0), ([10, 4, 5], none)),\n      (([9, 15], some 2), ([10, 5, 8], none)),\n      (([9, 16], some 2), ([10, 6, 9], none)),\n      (([9, 16], some 8), ([10, 6, 15], none)),\n      (([9, 16], some 10), ([10, 6, 8], none)),\n      (([9, 16], none), ([10, 6], some 14)),\n      (([9, 17], some 8), ([10, 7, 16], none)),\n      (([9, 18], some 0), ([10, 8, 9], none)),\n      (([9, 18], some 2), ([10, 8, 11], none)),\n      (([9, 18], some 4), ([10, 8, 13], none)),\n      (([9, 18], some 6), ([10, 8, 15], none)),\n      (([9, 18], some 8), ([10, 8, 17], none)),\n      (([9, 18], some 10), ([10, 8, 10], none)),\n      (([9, 2], some 10), ([18, 5], some 0)),\n      (([9, 2], some 14), ([18, 5], some 8)),\n      (([9, 3], some 10), ([18, 7], some 0)),\n      (([9, 3], some 18), ([18, 7], some 16)),\n      (([9, 4], some 10), ([18, 9], some 0)),\n      (([9, 5], some 10), ([18, 11], some 0))],\n    [(([9, 7], some 14), ([18, 15], some 8)),\n      (([9, 8], some 10), ([18, 17], some 0)),\n      (([9, 8], some 14), ([18, 17], some 8)),\n      (([9], some 0), ([18], some 0)),\n      (([9], some 2), ([18], some 4)),\n      (([9], some 4), ([18], some 8)),\n      (([9], some 6), ([18], some 12)),\n      (([9], some 8), ([18], some 16)),\n      (([9], some 10), ([10, 0], none)),\n      (([9], some 12), ([10, 2], none)),\n      (([9], some 14), ([10, 4], none)),\n      (([9], some 16), ([10, 6], none)),\n      (([9], some 18), ([10, 8], none))]\n  ].flatten\n\n/-- Decimal text of the preserved checkpoint100 literal, most significant\ndigit first. This does not recompute its orbit provenance. -/\ndef checkpointDigits : List (Fin 10) :=\n  [4, 4, 7, 5, 7, 7, 7, 1, 5, 3, 4, 4, 9, 0, 5, 1, 5, 6, 1, 7, 2, 9, 0, 6, 9, 9, 2, 7, 1, 5, 6, 1, 5, 0, 8, 4, 4, 3, 6, 2, 7, 7, 7, 4, 6, 4, 4]\n\nprivate def digitPair (a b : Fin 10) : Fin 19 :=\n  ⟨a.val + b.val, by have ha := a.isLt; have hb := b.isLt; omega⟩\n\n/-- The full outside-in fold of the fixed 47-digit literal. No center-slot\nconversion identifies none with some zero. -/\ndef checkpoint100Word : CatalogWord :=\n  (List.zipWith digitPair (checkpointDigits.take 23)\n      (checkpointDigits.reverse.take 23),\n    some ⟨2 * (itemAt (0 : Fin 10) checkpointDigits 23).val, by\n      have h := (itemAt (0 : Fin 10) checkpointDigits 23).isLt\n      omega⟩)\n\ndef orderedWords : List CatalogWord :=\n  negativeWords ++ implicationEdges.flatMap (fun e => [e.1, e.2]) ++\n    [checkpoint100Word]\n\ndef catalogWords : List CatalogWord :=\n  collectUnique [] orderedWords\n\ndef prefixNodes : List (List (Fin 19)) :=\n  collectUnique [[]] (orderedWords.flatMap (fun w => prefixesFrom [] w.1))\n\nprivate theorem checkpoint_mem_ordered :\n    checkpoint100Word ∈ orderedWords := by\n  apply List.mem_append.mpr\n  exact Or.inr (by simp)\n\nprivate theorem checkpoint_mem_catalog :\n    checkpoint100Word ∈ catalogWords := by\n  apply (mem_collectUnique checkpoint100Word [] orderedWords).mpr\n  exact Or.inr checkpoint_mem_ordered\n\nprivate theorem empty_mem_prefixNodes : [] ∈ prefixNodes := by\n  apply (mem_collectUnique [] [[]]\n    (orderedWords.flatMap (fun w => prefixesFrom [] w.1))).mpr\n  exact Or.inl (by simp)\n\nprivate theorem prefixNodes_positive : 0 < prefixNodes.length := by\n  have h := firstIndex_lt ([] : List (Fin 19)) prefixNodes empty_mem_prefixNodes\n  omega\n\nprivate def node (p : List (Fin 19)) : Fin prefixNodes.length :=\n  ⟨firstIndex p prefixNodes % prefixNodes.length,\n    Nat.mod_lt _ prefixNodes_positive⟩\n\nprivate theorem node_read (p : List (Fin 19)) (hp : p ∈ prefixNodes) :\n    itemAt [] prefixNodes (node p).val = p := by\n  change itemAt [] prefixNodes\n    (firstIndex p prefixNodes % prefixNodes.length) = p\n  rw [Nat.mod_eq_of_lt (firstIndex_lt p prefixNodes hp)]\n  exact itemAt_firstIndex [] p prefixNodes hp\n\ndef rootNode : Fin prefixNodes.length := node []\n\ndef edge (i : Fin prefixNodes.length) (a : Fin 19)\n    (j : Fin prefixNodes.length) : Prop :=\n  itemAt [] prefixNodes i.val ++ [a] = itemAt [] prefixNodes j.val\n\ndef wordAt (w : Fin catalogWords.length) : CatalogWord :=\n  itemAt ([], none) catalogWords w.val\n\ndef wordOf (w : Fin catalogWords.length) : List (Fin 19) :=\n  (wordAt w).1\n\ndef endOf (w : Fin catalogWords.length) : Option (Fin 19) :=\n  (wordAt w).2\n\ndef nodeOf (w : Fin catalogWords.length) : Fin prefixNodes.length :=\n  node (wordOf w)\n\ndef seed : Fin catalogWords.length :=\n  ⟨firstIndex checkpoint100Word catalogWords,\n    firstIndex_lt checkpoint100Word catalogWords checkpoint_mem_catalog⟩\n\ndef negative (w : Fin catalogWords.length) : Prop :=\n  wordAt w ∈ negativeWords\n\ndef implication (w v : Fin catalogWords.length) : Prop :=\n  (wordAt w, wordAt v) ∈ implicationEdges\n\nprivate theorem wordAt_mem_ordered (w : Fin catalogWords.length) :\n    wordAt w ∈ orderedWords := by\n  have h := itemAt_mem ([], none) catalogWords w.val w.isLt\n  have hm := (mem_collectUnique (wordAt w) [] orderedWords).mp h\n  rcases hm with hn | hw\n  · cases hn\n  · exact hw\n\nprivate theorem wordAt_of_firstIndex (i : Fin catalogWords.length)\n    (w : CatalogWord) (hw : w ∈ catalogWords)\n    (hi : i.val = firstIndex w catalogWords) : wordAt i = w := by\n  unfold wordAt\n  exact (congrArg (itemAt ([], none) catalogWords) hi).trans\n    (itemAt_firstIndex ([], none) w catalogWords hw)\n\nprivate theorem wordAt_components (i : Fin catalogWords.length)\n    (w : CatalogWord) (h : wordAt i = w) :\n    wordOf i = w.1 ∧ endOf i = w.2 := by\n  unfold wordOf endOf\n  exact ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩\n\nprivate theorem prefix_mem_nodes (w : CatalogWord) (hw : w ∈ orderedWords)\n    (p : List (Fin 19)) (hp : p ∈ prefixesFrom [] w.1) :\n    p ∈ prefixNodes := by\n  apply (mem_collectUnique p [[]]\n    (orderedWords.flatMap (fun w => prefixesFrom [] w.1))).mpr\n  exact Or.inr (List.mem_flatMap.mpr ⟨w, hw, hp⟩)\n\nprivate theorem prefix_path_from (base w : List (Fin 19))\n    (h : ∀ p ∈ prefixesFrom base w, p ∈ prefixNodes) :\n    PrefixPath edge w (node base) (node (base ++ w)) := by\n  induction w generalizing base with\n  | nil =>\n    change node base = node (base ++ [])\n    rw [List.append_nil]\n  | cons a w ih =>\n    have hb : base ∈ prefixNodes :=\n      h base (base_mem_prefixesFrom base (a :: w))\n    have ht : ∀ p ∈ prefixesFrom (base ++ [a]) w, p ∈ prefixNodes := by\n      intro p hp\n      exact h p (List.mem_cons_of_mem base hp)\n    have hn : base ++ [a] ∈ prefixNodes :=\n      ht (base ++ [a]) (base_mem_prefixesFrom (base ++ [a]) w)\n    change ∃ k, edge (node base) a k ∧\n      PrefixPath edge w k (node (base ++ (a :: w)))\n    refine ⟨node (base ++ [a]), ?_, ?_⟩\n    · change itemAt [] prefixNodes (node base).val ++ [a] =\n        itemAt [] prefixNodes (node (base ++ [a])).val\n      rw [node_read base hb, node_read (base ++ [a]) hn]\n    · simpa only [List.append_assoc] using ih (base ++ [a]) ht\n\nprivate theorem prefix_path_for_word (w : CatalogWord) (hw : w ∈ orderedWords) :\n    PrefixPath edge w.1 rootNode (node w.1) := by\n  have h := prefix_path_from [] w.1 (by\n    intro p hp\n    exact prefix_mem_nodes w hw p hp)\n  simpa only [rootNode, List.nil_append] using h\n\n/-- The root retains exact index zero under append-only first occurrence\ninterning; no root-node hypothesis remains. -/\ntheorem rootNode_zero : rootNode.val = 0 := by\n  change firstIndex [] prefixNodes % prefixNodes.length = 0\n  unfold prefixNodes\n  exact firstIndex_collectUnique_root ([] : List (Fin 19))\n    (orderedWords.flatMap (fun w => prefixesFrom [] w.1))\n\n/-- Exact complete checkpoint endpoint in this concrete Catalog. This is a\nword-data identity, not a proof of its actual orbit provenance. -/\ntheorem seed_word_exact :\n    wordOf seed = checkpoint100Word.1 ∧ endOf seed = checkpoint100Word.2 := by\n  exact wordAt_components seed checkpoint100Word\n    (wordAt_of_firstIndex seed checkpoint100Word checkpoint_mem_catalog rfl)\n\n/-- Unconditional coverage for every complete word in the fixed Catalog.\nThis discharges PrefixCoverage for these exact definitions, with no DFA\nassignment, closure, safety, or unproved trace premise. -/\ntheorem concrete_prefix_coverage :\n    PrefixCoverage edge rootNode nodeOf wordOf := by\n  unfold PrefixCoverage nodeOf wordOf\n  intro w\n  exact prefix_path_for_word (wordAt w) (wordAt_mem_ordered w)\n\n/-- Every preserved complete input word, including duplicates before\ninterning, has its exact full-word endpoint and full-prefix path. -/\ntheorem every_saved_word_covered (w : CatalogWord) (hw : w ∈ orderedWords) :\n    ∃ i : Fin catalogWords.length,\n      wordOf i = w.1 ∧ endOf i = w.2 ∧\n      PrefixPath edge (wordOf i) rootNode (nodeOf i) := by\n  have hm : w ∈ catalogWords :=\n    (mem_collectUnique w [] orderedWords).mpr (Or.inr hw)\n  let i : Fin catalogWords.length :=\n    ⟨firstIndex w catalogWords, firstIndex_lt w catalogWords hm⟩\n  have hi := wordAt_of_firstIndex i w hm rfl\n  obtain ⟨hWord, hEnd⟩ := wordAt_components i w hi\n  exact ⟨i, hWord, hEnd, concrete_prefix_coverage i⟩\n\n#print axioms Actual196StateRenaming.ConcreteCatalogCoverage.rootNode_zero\n#print axioms Actual196StateRenaming.ConcreteCatalogCoverage.seed_word_exact\n#print axioms Actual196StateRenaming.ConcreteCatalogCoverage.concrete_prefix_coverage\n#print axioms Actual196StateRenaming.ConcreteCatalogCoverage.every_saved_word_covered\n\n#eval IO.println \"D64B_ACTUAL196_CONCRETE_CATALOG_COVERAGE01_COMPLETE\"\n\nend Actual196StateRenaming.ConcreteCatalogCoverage\n",
+  "new_sources": {
+    "P196.FoldedDFAMonitor.Actual196ConcreteCatalogCoverage": {
+      "bytes": 89340,
+      "sha256": "3524d9e65f8c0748ebe6675a1caf375ec89fa6e4f22d797edbdae83f30a53e73",
+      "git_blob": "c273ec7696c899deff08345e16e25d5203c35f67"
+    }
+  },
+  "sources": {
+    "P196.FoldedDFAMonitor.Actual196ConcreteCatalogCoverage": {
+      "bytes": 89340,
+      "sha256": "3524d9e65f8c0748ebe6675a1caf375ec89fa6e4f22d797edbdae83f30a53e73",
+      "git_blob": "c273ec7696c899deff08345e16e25d5203c35f67"
+    }
+  },
+  "source_packet": {
+    "bytes": 101499,
+    "sha256": "5b7ae9fe0438a120cf63717412a6eaf54fd4a09e08c5a0f9cc5edaf1edcc3e12",
+    "git_blob": "8c5904ef3423c3450ad41b01a936496304079269"
+  },
+  "owner_handoff": {
+    "bytes": 982080,
+    "sha256": "4f4105b9d39488355cf5eb9a05ed0e9cc3bccb8bae4470b559cd9335284d25ff",
+    "git_blob": "c642dda8153b0c69f0c6c36d1bc11df8bfe5606c"
+  },
+  "complete_source_delta": {
+    "bytes": 191020,
+    "sha256": "b8773bf958f0c08d428f5f4fc2c4e6923a8059d7111a7229c971e605cad5be87",
+    "git_blob": "5d80d84e4d8c7e0b4575d5e6a7f714f62697cd0b"
+  },
+  "source_closure": {
+    "bytes": 7458,
+    "sha256": "63ee6ecc42e362ea8d135a32baadb507007869f8684177073bc5a8e45aa4c2d9",
+    "git_blob": "c0b15b382bec78b7d1fb378eda929940b249efb4"
+  },
+  "complete_declarations": {
+    "bytes": 50850,
+    "sha256": "2df568c06b28a78ae31a7cd6850e208c3fbd74c0faada5e6d16a39e86cbb4f0e",
+    "git_blob": "c7b4b0dca09506bf9e7fa2329cae726dc964f37c"
+  },
+  "complete_APIs": {
+    "bytes": 23241,
+    "sha256": "587cf2e88f888463dda4e363b90b5fb9a599969115429aa53a4bde4488982449",
+    "git_blob": "95fb7f42e04d5fed25994dc82c769fe2ef8ea323"
+  },
+  "manual": {
+    "bytes": 12617,
+    "sha256": "0f85c68a984504ea5a30e8e2f4d881596ef313205eae9d335e6ddcee37f59a7b",
+    "git_blob": "348a78a30661f90bbcc8631f171d49f079ed43a3"
+  },
+  "source_review_passed": true,
+  "independent_source_review_passed": true,
+  "independent_review_passed": true,
+  "runtime_review_passed": false,
+  "checks_passed": 508,
+  "checks_failed": [],
+  "comparison": {
+    "bytes": 131981,
+    "sha256": "7bf24cacf6b74164a9a2d6a191822c15f27dd646bca0f5b476800080542f4457",
+    "git_blob": "5d626f930c81c3f85bab871d247f208477894a78"
+  },
+  "producer": {
+    "bytes": 15300,
+    "sha256": "133741214c252562a12062f3aa3787a7e029e1560685b7211ba122ca3a137588",
+    "git_blob": "8ec08ee84c8f03fe463d4352d370aa608c0ffaff"
+  },
+  "input": {
+    "bytes": 1133936,
+    "sha256": "e57a7b1e103c22f602caf37e259dc4036a13bd616e2d5ecd85cf9a232f736fba",
+    "git_blob": "9a69ffd5cd24ea04ebd00f29c0c3dca6f4e8d7d9"
+  },
+  "intent": {
+    "bytes": 1334,
+    "sha256": "6ed454a7745b5d1e1f301ce57c64fe092f2950737d1ae0df1e954e7282fdc24f",
+    "git_blob": "0a422a4745a64bb516845ec2ac913c6bf783031d"
+  },
+  "freeze": {
+    "page_id": "page_3340f65e51ac81919d55cefaabb87736",
+    "url": "https://chatgpt.com/space/page_3340f65e51ac81919d55cefaabb87736",
+    "private": true,
+    "full_readback": true,
+    "input": {
+      "bytes": 1133936,
+      "sha256": "e57a7b1e103c22f602caf37e259dc4036a13bd616e2d5ecd85cf9a232f736fba",
+      "git_blob": "9a69ffd5cd24ea04ebd00f29c0c3dca6f4e8d7d9"
+    },
+    "producer": {
+      "bytes": 15300,
+      "sha256": "133741214c252562a12062f3aa3787a7e029e1560685b7211ba122ca3a137588",
+      "git_blob": "8ec08ee84c8f03fe463d4352d370aa608c0ffaff"
+    },
+    "intent": {
+      "bytes": 1334,
+      "sha256": "6ed454a7745b5d1e1f301ce57c64fe092f2950737d1ae0df1e954e7282fdc24f",
+      "git_blob": "0a422a4745a64bb516845ec2ac913c6bf783031d"
+    },
+    "comparison_invocations": 0
+  },
+  "comparison_invocations": 1,
+  "prior_comparison_replays": 0,
+  "author_comparison_replays": 0,
+  "owner_bytes_changed": false,
+  "author_review_reused": {
+    "checks": 398,
+    "result": {
+      "bytes": 165819,
+      "sha256": "6f312ba5410633ad80c8ef7235787fa44280d1e0124f30a8c646469795df13e1",
+      "git_blob": "e391c8e1a0c9f3054941d6ab6c2bdf1db2314b9a"
+    }
+  },
+  "prior_source_review_reused": {
+    "checks": 155,
+    "peer": {
+      "bytes": 109916,
+      "sha256": "c3cb539fa964927b4531cb756bc77693be697008f9649e6f2e079816c640ff8d",
+      "git_blob": "0fd185a53de84ec0be865925c8e22e415412c438"
+    }
+  },
+  "prior_literal_projection_reused": {
+    "checks": 15202,
+    "input": {
+      "bytes": 1467,
+      "sha256": "afadbe7227d0aea8d3ba75a713761d9aa4f70d0505a26f27d758692b293f0526",
+      "git_blob": "268d9d085ff453662ad5ac4189b88a4cc72403a9"
+    },
+    "producer": {
+      "bytes": 5477,
+      "sha256": "f645df22bf6ea878dd61aa2fe53f90101163145e398fa043cbba467383a60d95",
+      "git_blob": "928571cd804ef08bdf6a0576d3e05cb718bf1e4d"
+    },
+    "intent": {
+      "bytes": 749,
+      "sha256": "0be4a71c848e9a036d10b6d149e8967e04fa583067aa2b1d530e1725942333f4",
+      "git_blob": "dfd8ee6bb9477db819613ae683ac65135b8ebc54"
+    },
+    "result": {
+      "bytes": 1102719,
+      "sha256": "3422d90c4b52d5fd95d2b174a775684bac1410568c52e1c063931229b02034fb",
+      "git_blob": "3d60372514379f3a55030c07c9ee568d3118d843"
+    },
+    "checks_passed": 15202,
+    "checks_failed": 0,
+    "scope": "Text grammar and exact saved literal projection only; no source proof, trajectory, query, CNF or model evaluation."
+  },
+  "actual_failure_reused": {
+    "checks": 59,
+    "actual": {
+      "bytes": 7282,
+      "sha256": "6644de7cad9dd60b980e670871e79f524a9e92ed1390909f9c603d21eced13bc",
+      "git_blob": "4efb5bccf24197c4c4eeb1f923c0bed04c862b3a"
+    },
+    "outcome": {
+      "bytes": 3175,
+      "sha256": "2692d8c2964a61255905d729f0bfc934b4324b8b55cba4104746cdf994f64087",
+      "git_blob": "a2593f68729f796c3ff335ae65813a8b17f4f6b6"
+    },
+    "retention": {
+      "bytes": 4896,
+      "sha256": "9a004d17b8de8a8036c890ab38a994de376996b96c38b6831470b8301a4c1c75",
+      "git_blob": "e34a451a25bba0deac25ad61f3bd36873a954f2d"
+    },
+    "log": {
+      "bytes": 2836,
+      "sha256": "2334057f6e104cf0f265b71519ce19778e5da17ffa1b39c831023e89e22d590f",
+      "git_blob": "9b0eaf6ab0679db4f951887fec02238199b7ba08"
+    },
+    "failed_source": {
+      "bytes": 88460,
+      "sha256": "a19619c2982db37928302964e027ce88ec441d159f34a70022a59d2da4733b8f",
+      "git_blob": "ec9735069949ff091e7542c41319936ffcf974ec"
+    },
+    "new_objects": 0,
+    "unattempted": [
+      "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+      "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction"
+    ]
+  },
+  "reviewed_changed_proofs": [
+    {
+      "name": "itemAt_firstIndex",
+      "header": "private theorem itemAt_firstIndex {α : Type u} [DecidableEq α]\n    (fallback x : α) :\n    ∀ xs : List α, x ∈ xs → itemAt fallback xs (firstIndex x xs) = x",
+      "core": "private theorem itemAt_firstIndex {α : Type u} [DecidableEq α]\n    (fallback x : α) :\n    ∀ xs : List α, x ∈ xs → itemAt fallback xs (firstIndex x xs) = x := by\n  intro xs\n  induction xs with\n  | nil =>\n    intro h\n    cases h\n  | cons y ys ih =>\n    intro h\n    by_cases he : x = y\n    · subst y\n      simp only [firstIndex, if_pos rfl, ite_true, itemAt]\n    · have hx : x ∈ ys := (List.mem_cons.mp h).resolve_left he\n      simpa only [firstIndex, if_neg he, itemAt] using ih hx",
+      "core_pin": {
+        "bytes": 493,
+        "sha256": "448f0835677d3151d60fcf29762c1d4b78562aa8cf5d9f1fdc6388f3ae391335",
+        "git_blob": "6a34c81775f6f12cbe48f22e39cf28b30e36ead0"
+      },
+      "required_core_fragments": [
+        "simp only [firstIndex, if_pos rfl, ite_true, itemAt]"
+      ],
+      "assessment": "The added ite_true closes the literal if True residue reported in the positive branch. The negative branch, recursive hypothesis and membership argument are byte-preserved."
+    },
+    {
+      "name": "firstIndex_collectUnique_root",
+      "header": "private theorem firstIndex_collectUnique_root {α : Type u} [DecidableEq α]\n    (a : α) (xs : List α) :\n    firstIndex a (collectUnique [a] xs) % (collectUnique [a] xs).length = 0",
+      "core": "private theorem firstIndex_collectUnique_root {α : Type u} [DecidableEq α]\n    (a : α) (xs : List α) :\n    firstIndex a (collectUnique [a] xs) % (collectUnique [a] xs).length = 0 := by\n  obtain ⟨tail, ht⟩ := collectUnique_head a xs []\n  rw [ht]\n  simp only [firstIndex, if_pos rfl, ite_true, Nat.zero_mod]",
+      "core_pin": {
+        "bytes": 313,
+        "sha256": "de457249d383d8d8517ba3a423fda916537791ebd4c7b3c2ba71a4e98cafebbb",
+        "git_blob": "08313b7e4b384b5bb76650defaeabdaa70d43cb4"
+      },
+      "required_core_fragments": [
+        "collectUnique_head a xs []",
+        "rw [ht]",
+        "simp only [firstIndex, if_pos rfl, ite_true, Nat.zero_mod]"
+      ],
+      "assessment": "The generic head-preservation witness gives collectUnique [a] xs = a :: tail. Rewriting both occurrences preserves the list used by firstIndex and its denominator; the index is zero and zero_mod closes it. No nonempty-list premise is added to any public theorem."
+    },
+    {
+      "name": "wordAt_of_firstIndex",
+      "header": "private theorem wordAt_of_firstIndex (i : Fin catalogWords.length)\n    (w : CatalogWord) (hw : w ∈ catalogWords)\n    (hi : i.val = firstIndex w catalogWords) : wordAt i = w",
+      "core": "private theorem wordAt_of_firstIndex (i : Fin catalogWords.length)\n    (w : CatalogWord) (hw : w ∈ catalogWords)\n    (hi : i.val = firstIndex w catalogWords) : wordAt i = w := by\n  unfold wordAt\n  exact (congrArg (itemAt ([], none) catalogWords) hi).trans\n    (itemAt_firstIndex ([], none) w catalogWords hw)",
+      "core_pin": {
+        "bytes": 310,
+        "sha256": "c15fb502d662f08fd69171dadf3afc4a4baf9f0745ad8b69fe961ce9d7d7badf",
+        "git_blob": "e4d6645af7682af210d99b34fabfd29e9e01b03e"
+      },
+      "required_core_fragments": [
+        "unfold wordAt",
+        "(congrArg (itemAt ([], none) catalogWords) hi).trans",
+        "(itemAt_firstIndex ([], none) w catalogWords hw)"
+      ],
+      "assessment": "The equality hi transports the exact abstract Fin index through the same itemAt function. Transitivity then applies the existing lookup theorem at the same complete CatalogWord, with its membership witness. The fallback, list and index are unchanged."
+    },
+    {
+      "name": "wordAt_components",
+      "header": "private theorem wordAt_components (i : Fin catalogWords.length)\n    (w : CatalogWord) (h : wordAt i = w) :\n    wordOf i = w.1 ∧ endOf i = w.2",
+      "core": "private theorem wordAt_components (i : Fin catalogWords.length)\n    (w : CatalogWord) (h : wordAt i = w) :\n    wordOf i = w.1 ∧ endOf i = w.2 := by\n  unfold wordOf endOf\n  exact ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩",
+      "core_pin": {
+        "bytes": 226,
+        "sha256": "927fcd9ac0d92417dd40744bbe564ea5d965b4f6754a8d6bae361068d5f31596",
+        "git_blob": "a683640a9b90e0fbfcb128a19f8330a8f0a5d625"
+      },
+      "required_core_fragments": [
+        "unfold wordOf endOf",
+        "exact ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩"
+      ],
+      "assessment": "The two projections come from one equality of complete CatalogWord values. In particular the optional center is preserved, so none and some 0 are not identified."
+    },
+    {
+      "name": "prefix_path_for_word",
+      "header": "private theorem prefix_path_for_word (w : CatalogWord) (hw : w ∈ orderedWords) :\n    PrefixPath edge w.1 rootNode (node w.1)",
+      "core": "private theorem prefix_path_for_word (w : CatalogWord) (hw : w ∈ orderedWords) :\n    PrefixPath edge w.1 rootNode (node w.1) := by\n  have h := prefix_path_from [] w.1 (by\n    intro p hp\n    exact prefix_mem_nodes w hw p hp)\n  simpa only [rootNode, List.nil_append] using h",
+      "core_pin": {
+        "bytes": 274,
+        "sha256": "a5b669fce889facf47c522804dd867da41e61de346255b638ded216e434af1a9",
+        "git_blob": "a05e5555d93b9e280c48becc6253956265f0c28c"
+      },
+      "required_core_fragments": [
+        "prefix_path_from [] w.1",
+        "exact prefix_mem_nodes w hw p hp",
+        "simpa only [rootNode, List.nil_append] using h"
+      ],
+      "assessment": "The path is for the same whole pair list w.1. Every required prefix is supplied by prefix_mem_nodes for that same w and orderedWords membership; only the empty initial prefix and rootNode alias are normalized."
+    },
+    {
+      "name": "rootNode_zero",
+      "header": "theorem rootNode_zero : rootNode.val = 0",
+      "core": "theorem rootNode_zero : rootNode.val = 0 := by\n  change firstIndex [] prefixNodes % prefixNodes.length = 0\n  unfold prefixNodes\n  exact firstIndex_collectUnique_root ([] : List (Fin 19))\n    (orderedWords.flatMap (fun w => prefixesFrom [] w.1))",
+      "core_pin": {
+        "bytes": 244,
+        "sha256": "01875f68186ca4b85bcb3bee16d2e8e5f876ef8ef72da9774ed683de5045dfe7",
+        "git_blob": "9957f4f44e7582589296a3f1b7386cc450022550"
+      },
+      "required_core_fragments": [
+        "change firstIndex [] prefixNodes % prefixNodes.length = 0",
+        "unfold prefixNodes",
+        "exact firstIndex_collectUnique_root ([] : List (Fin 19))"
+      ],
+      "assessment": "The public root index is the original firstIndex modulo the original prefix-node length. It instantiates the generic head theorem with the exact existing flatMap of prefixes; it does not replace the root index or compute a catalog cardinality."
+    },
+    {
+      "name": "seed_word_exact",
+      "header": "theorem seed_word_exact :\n    wordOf seed = checkpoint100Word.1 ∧ endOf seed = checkpoint100Word.2",
+      "core": "theorem seed_word_exact :\n    wordOf seed = checkpoint100Word.1 ∧ endOf seed = checkpoint100Word.2 := by\n  exact wordAt_components seed checkpoint100Word\n    (wordAt_of_firstIndex seed checkpoint100Word checkpoint_mem_catalog rfl)",
+      "core_pin": {
+        "bytes": 232,
+        "sha256": "6e5ce03dbed0d005fb9af41b6c79aede9e4fafd70f409074f556984bf76e8bb9",
+        "git_blob": "4635bcfea3c4884895400727a5a84148e72f1822"
+      },
+      "required_core_fragments": [
+        "exact wordAt_components seed checkpoint100Word",
+        "(wordAt_of_firstIndex seed checkpoint100Word checkpoint_mem_catalog rfl)"
+      ],
+      "assessment": "The existing seed constructor has exactly firstIndex checkpoint100Word catalogWords as its value. The reflexive index equality is used only at this constructor boundary, and the helper projects the exact existing checkpoint word and optional center."
+    },
+    {
+      "name": "concrete_prefix_coverage",
+      "header": "theorem concrete_prefix_coverage :\n    PrefixCoverage edge rootNode nodeOf wordOf",
+      "core": "theorem concrete_prefix_coverage :\n    PrefixCoverage edge rootNode nodeOf wordOf := by\n  unfold PrefixCoverage nodeOf wordOf\n  intro w\n  exact prefix_path_for_word (wordAt w) (wordAt_mem_ordered w)",
+      "core_pin": {
+        "bytes": 198,
+        "sha256": "73a74c9a22d10d91584b57af296079c43d45394925df7bdcdda5b166c828a989",
+        "git_blob": "ccd3f1f9f8533b5665ef825b43a2009c54eb55c0"
+      },
+      "required_core_fragments": [
+        "unfold PrefixCoverage nodeOf wordOf",
+        "exact prefix_path_for_word (wordAt w) (wordAt_mem_ordered w)"
+      ],
+      "assessment": "After unfolding the three interface aliases, each abstract catalog index uses wordAt_mem_ordered and the same-word path theorem. No coverage hypothesis or concrete generated path table is assumed."
+    },
+    {
+      "name": "every_saved_word_covered",
+      "header": "theorem every_saved_word_covered (w : CatalogWord) (hw : w ∈ orderedWords) :\n    ∃ i : Fin catalogWords.length,\n      wordOf i = w.1 ∧ endOf i = w.2 ∧\n      PrefixPath edge (wordOf i) rootNode (nodeOf i)",
+      "core": "theorem every_saved_word_covered (w : CatalogWord) (hw : w ∈ orderedWords) :\n    ∃ i : Fin catalogWords.length,\n      wordOf i = w.1 ∧ endOf i = w.2 ∧\n      PrefixPath edge (wordOf i) rootNode (nodeOf i) := by\n  have hm : w ∈ catalogWords :=\n    (mem_collectUnique w [] orderedWords).mpr (Or.inr hw)\n  let i : Fin catalogWords.length :=\n    ⟨firstIndex w catalogWords, firstIndex_lt w catalogWords hm⟩\n  have hi := wordAt_of_firstIndex i w hm rfl\n  obtain ⟨hWord, hEnd⟩ := wordAt_components i w hi\n  exact ⟨i, hWord, hEnd, concrete_prefix_coverage i⟩",
+      "core_pin": {
+        "bytes": 572,
+        "sha256": "354bff7d162fcd8f94188122e30fff24e0620e8a5b27840a823d82e5c147fc18",
+        "git_blob": "1944a4d217d581c3415fc23e2fb882ed74729608"
+      },
+      "required_core_fragments": [
+        "(mem_collectUnique w [] orderedWords).mpr (Or.inr hw)",
+        "⟨firstIndex w catalogWords, firstIndex_lt w catalogWords hm⟩",
+        "have hi := wordAt_of_firstIndex i w hm rfl",
+        "obtain ⟨hWord, hEnd⟩ := wordAt_components i w hi",
+        "exact ⟨i, hWord, hEnd, concrete_prefix_coverage i⟩"
+      ],
+      "assessment": "The witness is the same firstIndex Fin value with the existing bound. The word and center equalities use the same witness i, and its path comes from the unconditional coverage theorem at i. The original existential type and all old premises remain exact."
+    }
+  ],
+  "preserved_headers": [
+    {
+      "name": "CatalogWord",
+      "kind": "abbrev",
+      "visibility": "public",
+      "header": "abbrev CatalogWord",
+      "header_pin": {
+        "bytes": 18,
+        "sha256": "d73702d78874acfd048ac0fd09566e712275fbbb2afa9e33cfb6f98f19b5ed0d",
+        "git_blob": "43e546454b181e01f9b543558df00b055ac1fed5"
+      },
+      "old_core_pin": {
+        "bytes": 54,
+        "sha256": "7242e270e4c1dd7bafc8f2cdc92212f51fd3272f3840833c2263838b1f05bb73",
+        "git_blob": "f13d8b8331fba51197971bb77a3dd8aca98f1af8"
+      },
+      "new_core_pin": {
+        "bytes": 54,
+        "sha256": "7242e270e4c1dd7bafc8f2cdc92212f51fd3272f3840833c2263838b1f05bb73",
+        "git_blob": "f13d8b8331fba51197971bb77a3dd8aca98f1af8"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "itemAt",
+      "kind": "def",
+      "visibility": "private",
+      "header": "private def itemAt {α : Type u} (fallback : α) : List α → Nat → α",
+      "header_pin": {
+        "bytes": 73,
+        "sha256": "e9d71fb0572596951f7978cd88f41e30b7ad47a3e4dbb8d942a57b1db9f87112",
+        "git_blob": "9815a08a1a6efc863abe1116b44a9daeb8b8ce80"
+      },
+      "old_core_pin": {
+        "bytes": 157,
+        "sha256": "368569dfa6ef78440b4f10b8eba2113dd08a2f386927a19c0ddfa93ef350a160",
+        "git_blob": "71b9cc37db9b3ef0c516cf66346c24fa8caa0a38"
+      },
+      "new_core_pin": {
+        "bytes": 157,
+        "sha256": "368569dfa6ef78440b4f10b8eba2113dd08a2f386927a19c0ddfa93ef350a160",
+        "git_blob": "71b9cc37db9b3ef0c516cf66346c24fa8caa0a38"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "firstIndex",
+      "kind": "def",
+      "visibility": "private",
+      "header": "private def firstIndex {α : Type u} [DecidableEq α] (x : α) : List α → Nat",
+      "header_pin": {
+        "bytes": 80,
+        "sha256": "924519e4c08dc53b51573959a547488c17c6e980969047c6d7ecf4d5063b992d",
+        "git_blob": "3593c83fc554cef02edb26591b346ff76c4ac461"
+      },
+      "old_core_pin": {
+        "bytes": 148,
+        "sha256": "782ecd2b827436afde5b76d0b7c9561c824198d23dcf4cf193347ebd1eba4278",
+        "git_blob": "0608a51a2adafebcddc081c0fbf1f3574dd37ec9"
+      },
+      "new_core_pin": {
+        "bytes": 148,
+        "sha256": "782ecd2b827436afde5b76d0b7c9561c824198d23dcf4cf193347ebd1eba4278",
+        "git_blob": "0608a51a2adafebcddc081c0fbf1f3574dd37ec9"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "firstIndex_lt",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem firstIndex_lt {α : Type u} [DecidableEq α] (x : α) :\n    ∀ xs : List α, x ∈ xs → firstIndex x xs < xs.length",
+      "header_pin": {
+        "bytes": 134,
+        "sha256": "07abfc6642af2eb510aecd985675fbeca284a35cca00ca13127ff20243c7dcd2",
+        "git_blob": "ce139658e0546fc462d06e0c45a8f880f547e084"
+      },
+      "old_core_pin": {
+        "bytes": 492,
+        "sha256": "fc0236e378410cbd15a95abdb83c8e4af469646306e7986a8dc17528637b8ab4",
+        "git_blob": "f8f52014838adb62cf158f1ad1ce72545a8dee3c"
+      },
+      "new_core_pin": {
+        "bytes": 492,
+        "sha256": "fc0236e378410cbd15a95abdb83c8e4af469646306e7986a8dc17528637b8ab4",
+        "git_blob": "f8f52014838adb62cf158f1ad1ce72545a8dee3c"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "itemAt_firstIndex",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem itemAt_firstIndex {α : Type u} [DecidableEq α]\n    (fallback x : α) :\n    ∀ xs : List α, x ∈ xs → itemAt fallback xs (firstIndex x xs) = x",
+      "header_pin": {
+        "bytes": 164,
+        "sha256": "9a1502f26940e0f13bdb1d17aa7ba85c1ac0690fb9d1568958d7de7c08765e90",
+        "git_blob": "a7df5a7519a6697808e68fa21ae09adb4e5fb6bd"
+      },
+      "old_core_pin": {
+        "bytes": 483,
+        "sha256": "c79abb8921ea89f49b0cd24b08a5ff81e4c515b5671b1fa2a105d303bab8e1cb",
+        "git_blob": "e669accee0b5c6568272559705a3de9fdad97db2"
+      },
+      "new_core_pin": {
+        "bytes": 493,
+        "sha256": "448f0835677d3151d60fcf29762c1d4b78562aa8cf5d9f1fdc6388f3ae391335",
+        "git_blob": "6a34c81775f6f12cbe48f22e39cf28b30e36ead0"
+      },
+      "changed_proof": true
+    },
+    {
+      "name": "itemAt_mem",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem itemAt_mem {α : Type u} (fallback : α) :\n    ∀ (xs : List α) (n : Nat), n < xs.length → itemAt fallback xs n ∈ xs",
+      "header_pin": {
+        "bytes": 138,
+        "sha256": "1279312e1a827f0159f2f69c91e04b7be25f48edda419f764226d2c27a39b6b4",
+        "git_blob": "bade6b15cc6b542cf0cfe4041e868297b1ab1350"
+      },
+      "old_core_pin": {
+        "bytes": 496,
+        "sha256": "f564b59c21c25f6aaa25abb52c8c17a166067280a6f6d743c8c86607f3d6237c",
+        "git_blob": "737613f24bde11b488396c4659c81be4b5a0b8b3"
+      },
+      "new_core_pin": {
+        "bytes": 496,
+        "sha256": "f564b59c21c25f6aaa25abb52c8c17a166067280a6f6d743c8c86607f3d6237c",
+        "git_blob": "737613f24bde11b488396c4659c81be4b5a0b8b3"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "insertUnique",
+      "kind": "def",
+      "visibility": "private",
+      "header": "private def insertUnique {α : Type u} [DecidableEq α] (xs : List α) (x : α) :\n    List α",
+      "header_pin": {
+        "bytes": 93,
+        "sha256": "dbed260aad4e92e4bc64ce055ace450bdf8b22e1626dee7f9672945110d40b56",
+        "git_blob": "a352abae4c427d83971712a2bc16cbe3526d120e"
+      },
+      "old_core_pin": {
+        "bytes": 133,
+        "sha256": "91617f706d6d747655fe38eed55cb63ef8d071fb2c9e2a42fa9ad1c5a3f5e578",
+        "git_blob": "9e3cba9e7bb87fa3c88b276f969b9f62bd0f9dda"
+      },
+      "new_core_pin": {
+        "bytes": 133,
+        "sha256": "91617f706d6d747655fe38eed55cb63ef8d071fb2c9e2a42fa9ad1c5a3f5e578",
+        "git_blob": "9e3cba9e7bb87fa3c88b276f969b9f62bd0f9dda"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "collectUnique",
+      "kind": "def",
+      "visibility": "private",
+      "header": "private def collectUnique {α : Type u} [DecidableEq α] :\n    List α → List α → List α",
+      "header_pin": {
+        "bytes": 94,
+        "sha256": "fb89f3d6d4481ca8b29098371bdabf02ce2f73c847f3dea4a20d10ed9e6b5b84",
+        "git_blob": "bea916a8fa7c23be5b6fa1cdf6e990c122e25339"
+      },
+      "old_core_pin": {
+        "bytes": 171,
+        "sha256": "6b459632a4af054095636b13d4d64090029096a7a45ea61f12e8375917d9e115",
+        "git_blob": "28c0d65258e78f51a68a01a65c87aa20e3c3cf14"
+      },
+      "new_core_pin": {
+        "bytes": 171,
+        "sha256": "6b459632a4af054095636b13d4d64090029096a7a45ea61f12e8375917d9e115",
+        "git_blob": "28c0d65258e78f51a68a01a65c87aa20e3c3cf14"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "mem_insertUnique",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem mem_insertUnique {α : Type u} [DecidableEq α]\n    (a x : α) (xs : List α) :\n    a ∈ insertUnique xs x ↔ a ∈ xs ∨ a = x",
+      "header_pin": {
+        "bytes": 146,
+        "sha256": "93a81f9f15ec95604e6f913da6f50ddb611e79313244ab2cb6ccc00a6f708d24",
+        "git_blob": "f463ad62b81fdf19edfa88eb04b818d182d67d52"
+      },
+      "old_core_pin": {
+        "bytes": 423,
+        "sha256": "012458e774cbb4ee72cae2f304ca31da295b0198d14a49a010bab04fad2e50de",
+        "git_blob": "0559682b0eeed74d4a6ec8ccdf5d0b54d2809491"
+      },
+      "new_core_pin": {
+        "bytes": 423,
+        "sha256": "012458e774cbb4ee72cae2f304ca31da295b0198d14a49a010bab04fad2e50de",
+        "git_blob": "0559682b0eeed74d4a6ec8ccdf5d0b54d2809491"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "mem_collectUnique",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem mem_collectUnique {α : Type u} [DecidableEq α]\n    (a : α) (acc xs : List α) :\n    a ∈ collectUnique acc xs ↔ a ∈ acc ∨ a ∈ xs",
+      "header_pin": {
+        "bytes": 156,
+        "sha256": "d625505a6550b84c0479b2c88150049049eba76aacfba595aff75a4e24b7bba0",
+        "git_blob": "6ddf5921e1d91b8095cff87bc41b3ee2ad6de984"
+      },
+      "old_core_pin": {
+        "bytes": 365,
+        "sha256": "fd17a83988346289c9bc17578535bb548cb6f89ed685ee181d9876c255ab2cdb",
+        "git_blob": "cb4fd5884d004d1a9bcbc339b24efcf2da6a0a48"
+      },
+      "new_core_pin": {
+        "bytes": 365,
+        "sha256": "fd17a83988346289c9bc17578535bb548cb6f89ed685ee181d9876c255ab2cdb",
+        "git_blob": "cb4fd5884d004d1a9bcbc339b24efcf2da6a0a48"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "collectUnique_head",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem collectUnique_head {α : Type u} [DecidableEq α]\n    (a : α) (xs : List α) :\n    ∀ tail : List α, ∃ rest, collectUnique (a :: tail) xs = a :: rest",
+      "header_pin": {
+        "bytes": 170,
+        "sha256": "26373b2b413ebc0ae20d2bdaf9a902d516906a442244214e8de95900546bb00e",
+        "git_blob": "be5806195a1d2282350a1c7093b4ae6ddec48667"
+      },
+      "old_core_pin": {
+        "bytes": 472,
+        "sha256": "e6a02ac161109e3487accd1b71289e3c8f112ea87d1a8f8a2df3268807753ce8",
+        "git_blob": "4e6520af02d95cd5d7dad95a49dadbb32f3c157b"
+      },
+      "new_core_pin": {
+        "bytes": 472,
+        "sha256": "e6a02ac161109e3487accd1b71289e3c8f112ea87d1a8f8a2df3268807753ce8",
+        "git_blob": "4e6520af02d95cd5d7dad95a49dadbb32f3c157b"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "prefixesFrom",
+      "kind": "def",
+      "visibility": "private",
+      "header": "private def prefixesFrom {α : Type u} (base : List α) :\n    List α → List (List α)",
+      "header_pin": {
+        "bytes": 88,
+        "sha256": "fd31f62482b66ce3da94f60b66aafe6cff79d896ffe74416bcc7a27310f49485",
+        "git_blob": "847dfe018e87f17c442f5f44d4647691da91e4c7"
+      },
+      "old_core_pin": {
+        "bytes": 156,
+        "sha256": "c20794999467177980a89f1d35b250481f0fcb1e1946ead28b70c04ef897e423",
+        "git_blob": "6bab6c96c1b0c79b6a86e99cf40b730e571183ce"
+      },
+      "new_core_pin": {
+        "bytes": 156,
+        "sha256": "c20794999467177980a89f1d35b250481f0fcb1e1946ead28b70c04ef897e423",
+        "git_blob": "6bab6c96c1b0c79b6a86e99cf40b730e571183ce"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "base_mem_prefixesFrom",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem base_mem_prefixesFrom {α : Type u} (base w : List α) :\n    base ∈ prefixesFrom base w",
+      "header_pin": {
+        "bytes": 105,
+        "sha256": "4acfae2d8dcd43e068cf88082d7669288fcc57f4093609cc2fde7ff3252367da",
+        "git_blob": "52709bb2192860a9767a68597eec6749ebf5864b"
+      },
+      "old_core_pin": {
+        "bytes": 223,
+        "sha256": "b555a9a14e21a13d3ef6fea38e8252d8d898d9e0d35713c24164737a49bf965d",
+        "git_blob": "a0f9c8aed185a358ab4bc68b940f31680ace310b"
+      },
+      "new_core_pin": {
+        "bytes": 223,
+        "sha256": "b555a9a14e21a13d3ef6fea38e8252d8d898d9e0d35713c24164737a49bf965d",
+        "git_blob": "a0f9c8aed185a358ab4bc68b940f31680ace310b"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "negativeWords",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def negativeWords : List CatalogWord",
+      "header_pin": {
+        "bytes": 36,
+        "sha256": "08295778d6c0e45e46b7d53a95c51b4b09cf90970e18541fcb371428165fa374",
+        "git_blob": "36c2584e62b30385d5f253fedb892df4a66901fc"
+      },
+      "old_core_pin": {
+        "bytes": 36468,
+        "sha256": "6afbbe654247183f0175ef76dd6e9d7d7d44e5156837aa104c70c10571655585",
+        "git_blob": "2044abcda821adfe94d4a954edf274f4e4f55502"
+      },
+      "new_core_pin": {
+        "bytes": 36468,
+        "sha256": "6afbbe654247183f0175ef76dd6e9d7d7d44e5156837aa104c70c10571655585",
+        "git_blob": "2044abcda821adfe94d4a954edf274f4e4f55502"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "implicationEdges",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def implicationEdges : List (CatalogWord × CatalogWord)",
+      "header_pin": {
+        "bytes": 56,
+        "sha256": "4ab937e4629a89e86992b67fea8d7778d65bf1ba2102a9389dc3fb1a0c8615f9",
+        "git_blob": "774c81dc7a9b6309091ceef02fdeaaf216f0c2ac"
+      },
+      "old_core_pin": {
+        "bytes": 39408,
+        "sha256": "5d860e235523065e312b84163d94d6f3eccac9c4f1807fcb74bc141c3bd3c266",
+        "git_blob": "bfe880a89be1b0d9006d4164920b4773df576d9c"
+      },
+      "new_core_pin": {
+        "bytes": 39408,
+        "sha256": "5d860e235523065e312b84163d94d6f3eccac9c4f1807fcb74bc141c3bd3c266",
+        "git_blob": "bfe880a89be1b0d9006d4164920b4773df576d9c"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "checkpointDigits",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def checkpointDigits : List (Fin 10)",
+      "header_pin": {
+        "bytes": 36,
+        "sha256": "f23ae5653d7af3fe1ab802f09825e0d91101282624c5e45efbbad9907b37bc37",
+        "git_blob": "9a7aa96aa11e94110de5d55a18f404e6a5d40db0"
+      },
+      "old_core_pin": {
+        "bytes": 183,
+        "sha256": "79408b9567aee627d44bf69c09426404933090d0feaf2292b24139a1b61a11d3",
+        "git_blob": "c8e87016b326cc0c96f42b53556e3be83ffc2d8d"
+      },
+      "new_core_pin": {
+        "bytes": 183,
+        "sha256": "79408b9567aee627d44bf69c09426404933090d0feaf2292b24139a1b61a11d3",
+        "git_blob": "c8e87016b326cc0c96f42b53556e3be83ffc2d8d"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "digitPair",
+      "kind": "def",
+      "visibility": "private",
+      "header": "private def digitPair (a b : Fin 10) : Fin 19",
+      "header_pin": {
+        "bytes": 45,
+        "sha256": "9d5bf7c212f03894fb3c00871ff17b619dfbc584f8c5d03201862228f58e6673",
+        "git_blob": "7762ad899b6eeb5c34f3a7f2b1f51a46be45f771"
+      },
+      "old_core_pin": {
+        "bytes": 118,
+        "sha256": "91bce77928ba61f90b28d7d49d15509ca7a254881fd5b4acc13b57acf85ec9b5",
+        "git_blob": "e9f8c02f9b6c5e111cad45343d8e7df9550af531"
+      },
+      "new_core_pin": {
+        "bytes": 118,
+        "sha256": "91bce77928ba61f90b28d7d49d15509ca7a254881fd5b4acc13b57acf85ec9b5",
+        "git_blob": "e9f8c02f9b6c5e111cad45343d8e7df9550af531"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "checkpoint100Word",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def checkpoint100Word : CatalogWord",
+      "header_pin": {
+        "bytes": 35,
+        "sha256": "6f4301be333d0f888f4bba560a76af18f8554a8d84012c07e533bd83bc20e1c1",
+        "git_blob": "b657bfcba39ec842dd34af2b534c0d7791fda90a"
+      },
+      "old_core_pin": {
+        "bytes": 278,
+        "sha256": "7e5855f5846f6c21c67b3ab35fbeb16072642e44fad108cdc35198f0a6b1246e",
+        "git_blob": "fcb3ba3e276d97b938c6e709dd7bc24c4fe9cf65"
+      },
+      "new_core_pin": {
+        "bytes": 278,
+        "sha256": "7e5855f5846f6c21c67b3ab35fbeb16072642e44fad108cdc35198f0a6b1246e",
+        "git_blob": "fcb3ba3e276d97b938c6e709dd7bc24c4fe9cf65"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "orderedWords",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def orderedWords : List CatalogWord",
+      "header_pin": {
+        "bytes": 35,
+        "sha256": "668bc229d7bfce2e8a66cf8c581ff14141c428f70c3032333310f509fbf452dc",
+        "git_blob": "a6e9540350f21e6ca57dcf916ce614dd2dce0ff7"
+      },
+      "old_core_pin": {
+        "bytes": 131,
+        "sha256": "2f51c1eb9ce36a7704b9c57cde76d48da08a9c2c23c308afb732e9b9c6dec333",
+        "git_blob": "bdd2aa6bdb35b4b1b31913a22788b2bae237acca"
+      },
+      "new_core_pin": {
+        "bytes": 131,
+        "sha256": "2f51c1eb9ce36a7704b9c57cde76d48da08a9c2c23c308afb732e9b9c6dec333",
+        "git_blob": "bdd2aa6bdb35b4b1b31913a22788b2bae237acca"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "catalogWords",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def catalogWords : List CatalogWord",
+      "header_pin": {
+        "bytes": 35,
+        "sha256": "8a99ec94247e365705eb5f946badb78666fe6dbb7f971d30aeefd3d7639e624f",
+        "git_blob": "150e33e4b5ee4f191e55df36e8cb81806cff069a"
+      },
+      "old_core_pin": {
+        "bytes": 70,
+        "sha256": "16c1c11974c6a9026baf0a1cd0436bea076d286077563bb492184163e26cb969",
+        "git_blob": "497727f023ca608a4ac41d1942c536eb9d2110e9"
+      },
+      "new_core_pin": {
+        "bytes": 70,
+        "sha256": "16c1c11974c6a9026baf0a1cd0436bea076d286077563bb492184163e26cb969",
+        "git_blob": "497727f023ca608a4ac41d1942c536eb9d2110e9"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "prefixNodes",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def prefixNodes : List (List (Fin 19))",
+      "header_pin": {
+        "bytes": 38,
+        "sha256": "f1e7f397c059775eac2eb1374f233553a2f39aa6c9ba45ec978f3bc8551dc945",
+        "git_blob": "234ad968da5a303f72df5eba0b20fd093bd69edc"
+      },
+      "old_core_pin": {
+        "bytes": 116,
+        "sha256": "b5e5d74bf679cff0fa8c4553bca1398029891d158131a52eb44b78222eea7091",
+        "git_blob": "83245dc93f06aa3d8353314a63e5270ccc685fcf"
+      },
+      "new_core_pin": {
+        "bytes": 116,
+        "sha256": "b5e5d74bf679cff0fa8c4553bca1398029891d158131a52eb44b78222eea7091",
+        "git_blob": "83245dc93f06aa3d8353314a63e5270ccc685fcf"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "checkpoint_mem_ordered",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem checkpoint_mem_ordered :\n    checkpoint100Word ∈ orderedWords",
+      "header_pin": {
+        "bytes": 79,
+        "sha256": "b9513d2bf6012c34165796978bc5a32c5a0d3e69b59b78c988036147e2215968",
+        "git_blob": "677c6a0b5301be7d035862611539aee3d31a435b"
+      },
+      "old_core_pin": {
+        "bytes": 138,
+        "sha256": "da3bad018c04a6c360be2e0a32d9227a7ea8f88b6ec2c2e2ebf95c881bf565dd",
+        "git_blob": "b956d9f497b7088725c6c273d80aa2bc3aff6a7a"
+      },
+      "new_core_pin": {
+        "bytes": 138,
+        "sha256": "da3bad018c04a6c360be2e0a32d9227a7ea8f88b6ec2c2e2ebf95c881bf565dd",
+        "git_blob": "b956d9f497b7088725c6c273d80aa2bc3aff6a7a"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "checkpoint_mem_catalog",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem checkpoint_mem_catalog :\n    checkpoint100Word ∈ catalogWords",
+      "header_pin": {
+        "bytes": 79,
+        "sha256": "08acfe2ec8fef547e4ac1dac0d58b953674f4097ba1c22e0e27baa15c4b3799b",
+        "git_blob": "f1f697ef83498ec5c27a6a4283cac243cfe461a7"
+      },
+      "old_core_pin": {
+        "bytes": 189,
+        "sha256": "f8b84f33eb8930db9b06f460e6327cdf8d4b2fc23300f8a221efa9ca1e07c786",
+        "git_blob": "24a2ea54836e5d60f358aaaae58d387cf0c886d3"
+      },
+      "new_core_pin": {
+        "bytes": 189,
+        "sha256": "f8b84f33eb8930db9b06f460e6327cdf8d4b2fc23300f8a221efa9ca1e07c786",
+        "git_blob": "24a2ea54836e5d60f358aaaae58d387cf0c886d3"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "empty_mem_prefixNodes",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem empty_mem_prefixNodes : [] ∈ prefixNodes",
+      "header_pin": {
+        "bytes": 58,
+        "sha256": "e7b5b81aec802e4ec00ae85ac9dded40c8b65bd141941eb5c9ba15b49fdc0486",
+        "git_blob": "ac303725fd4a75685afa7cfe7dc3de0cfa0c815c"
+      },
+      "old_core_pin": {
+        "bytes": 187,
+        "sha256": "fd8f8f6862d64417ccd23180f4c1d7c0686283fb3eb790a8a08299f64baf79a6",
+        "git_blob": "5134339f49fafe93414a1c12f2227ca0aa19d7e7"
+      },
+      "new_core_pin": {
+        "bytes": 187,
+        "sha256": "fd8f8f6862d64417ccd23180f4c1d7c0686283fb3eb790a8a08299f64baf79a6",
+        "git_blob": "5134339f49fafe93414a1c12f2227ca0aa19d7e7"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "prefixNodes_positive",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem prefixNodes_positive : 0 < prefixNodes.length",
+      "header_pin": {
+        "bytes": 61,
+        "sha256": "2c21e7d8b849390d789653ed086a2b9206a0fa2a1b4a1dd760ade89f836fe205",
+        "git_blob": "b9d598e27a6525f4a96ff6d2343a8af4913b2021"
+      },
+      "old_core_pin": {
+        "bytes": 156,
+        "sha256": "75d47e2e5a4fa4723fe8bb1b401837a49a311c85dc6c2d3eb65b6ec2852064d0",
+        "git_blob": "ce588471aae933f54e2d3cd318d902c5191bc441"
+      },
+      "new_core_pin": {
+        "bytes": 156,
+        "sha256": "75d47e2e5a4fa4723fe8bb1b401837a49a311c85dc6c2d3eb65b6ec2852064d0",
+        "git_blob": "ce588471aae933f54e2d3cd318d902c5191bc441"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "node",
+      "kind": "def",
+      "visibility": "private",
+      "header": "private def node (p : List (Fin 19)) : Fin prefixNodes.length",
+      "header_pin": {
+        "bytes": 61,
+        "sha256": "a1979d0ae06b013ef0a0119d0994b9ac7041b10d2218402889f1f1830849931b",
+        "git_blob": "ae1c67b7631f7cb0c82ef5c818b5aedd5fe913f1"
+      },
+      "old_core_pin": {
+        "bytes": 157,
+        "sha256": "c6b9d7950e0cc38ac01f196496daa2390987d9f5e217e97139f4c4f976254257",
+        "git_blob": "27be237b594c25c1b163416615ed624cc9f7f22e"
+      },
+      "new_core_pin": {
+        "bytes": 157,
+        "sha256": "c6b9d7950e0cc38ac01f196496daa2390987d9f5e217e97139f4c4f976254257",
+        "git_blob": "27be237b594c25c1b163416615ed624cc9f7f22e"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "node_read",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem node_read (p : List (Fin 19)) (hp : p ∈ prefixNodes) :\n    itemAt [] prefixNodes (node p).val = p",
+      "header_pin": {
+        "bytes": 115,
+        "sha256": "92881fb9d16bc60c25a3f1a34ff75070980b8da21155b75fc6275f14efcec5be",
+        "git_blob": "4b1a5666d7728f96473dadf10cf8f9f81dada877"
+      },
+      "old_core_pin": {
+        "bytes": 311,
+        "sha256": "95b57e6302336dc39fe5b2fdfe4b146efbf037158a1030ecd31a0a023f251659",
+        "git_blob": "3fda7e9921cd8f4b4e039bd02fb204578c4e78f9"
+      },
+      "new_core_pin": {
+        "bytes": 311,
+        "sha256": "95b57e6302336dc39fe5b2fdfe4b146efbf037158a1030ecd31a0a023f251659",
+        "git_blob": "3fda7e9921cd8f4b4e039bd02fb204578c4e78f9"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "rootNode",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def rootNode : Fin prefixNodes.length",
+      "header_pin": {
+        "bytes": 37,
+        "sha256": "253f1936d94ba232fbce206bab1d252e6cc1c9ca09539b4e754e9b7a4be10ac7",
+        "git_blob": "a2705a03aa715f52d8ffd2ab2c7e3aa03027b732"
+      },
+      "old_core_pin": {
+        "bytes": 48,
+        "sha256": "5ea96f3e092a62f28a07b6667d7f701a6ff680cfb8b70fd01f880c93a96a7135",
+        "git_blob": "eabc1ce93909c0971f551610a16a9dc349f7f40c"
+      },
+      "new_core_pin": {
+        "bytes": 48,
+        "sha256": "5ea96f3e092a62f28a07b6667d7f701a6ff680cfb8b70fd01f880c93a96a7135",
+        "git_blob": "eabc1ce93909c0971f551610a16a9dc349f7f40c"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "edge",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def edge (i : Fin prefixNodes.length) (a : Fin 19)\n    (j : Fin prefixNodes.length) : Prop",
+      "header_pin": {
+        "bytes": 90,
+        "sha256": "889503a38edcaa7a5ed6d02a733e4ed15167fcd5d6a6c0b601e10d38f2a4a209",
+        "git_blob": "1407ae84044e32f731ec43f8fe44bee0f912afcd"
+      },
+      "old_core_pin": {
+        "bytes": 160,
+        "sha256": "eb4123c1075e69c7518da76aa605a55af50cb0c1f57674bbe7fd1a5aa46cbcbd",
+        "git_blob": "da56cf692445767dac4c550b9546daea4cab5396"
+      },
+      "new_core_pin": {
+        "bytes": 160,
+        "sha256": "eb4123c1075e69c7518da76aa605a55af50cb0c1f57674bbe7fd1a5aa46cbcbd",
+        "git_blob": "da56cf692445767dac4c550b9546daea4cab5396"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "wordAt",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def wordAt (w : Fin catalogWords.length) : CatalogWord",
+      "header_pin": {
+        "bytes": 54,
+        "sha256": "bb1fa85145362059cd5d1daa0478ea88eeb60466403e726fd454ec174e2aaba8",
+        "git_blob": "fd002d847e964e21daa3b40b2d49c39df2c0110a"
+      },
+      "old_core_pin": {
+        "bytes": 96,
+        "sha256": "2065f33ec8db3ec7832ae30c341ce5eff6bafef8aef8249a64cd40ea4de06efa",
+        "git_blob": "bc27acb922b2be888e2105ee54c400b7dc15ef24"
+      },
+      "new_core_pin": {
+        "bytes": 96,
+        "sha256": "2065f33ec8db3ec7832ae30c341ce5eff6bafef8aef8249a64cd40ea4de06efa",
+        "git_blob": "bc27acb922b2be888e2105ee54c400b7dc15ef24"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "wordOf",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def wordOf (w : Fin catalogWords.length) : List (Fin 19)",
+      "header_pin": {
+        "bytes": 56,
+        "sha256": "f234a607169a7d523cb1887c6debf7fd42ffaf68b616dd580da63bc48ba1dcda",
+        "git_blob": "b948bb272f6304510cb2a43f01353f87a1af4c2a"
+      },
+      "old_core_pin": {
+        "bytes": 74,
+        "sha256": "6fc21caf1d35d134fa5a3b9693a9b4cf9b1fe26bdfbe60489ed47b1d1ee6cbe0",
+        "git_blob": "f32d3c95326381480ea2dbf21c0ec976808062b6"
+      },
+      "new_core_pin": {
+        "bytes": 74,
+        "sha256": "6fc21caf1d35d134fa5a3b9693a9b4cf9b1fe26bdfbe60489ed47b1d1ee6cbe0",
+        "git_blob": "f32d3c95326381480ea2dbf21c0ec976808062b6"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "endOf",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def endOf (w : Fin catalogWords.length) : Option (Fin 19)",
+      "header_pin": {
+        "bytes": 57,
+        "sha256": "618063b77c4bb8cb7e5234474373fc5dc3bab73ade61531dd6539b4ceea531a7",
+        "git_blob": "1108e2a7d5269d4ff327dd4da6fcfc98560078e5"
+      },
+      "old_core_pin": {
+        "bytes": 75,
+        "sha256": "d098a4f8d030dcb6c7c0d6b9cd5a8b6b4fc8c74fc342070772fb4f864c25c9ad",
+        "git_blob": "a6da403cf6cb5206b84529c5da0aaa2776c61332"
+      },
+      "new_core_pin": {
+        "bytes": 75,
+        "sha256": "d098a4f8d030dcb6c7c0d6b9cd5a8b6b4fc8c74fc342070772fb4f864c25c9ad",
+        "git_blob": "a6da403cf6cb5206b84529c5da0aaa2776c61332"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "nodeOf",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def nodeOf (w : Fin catalogWords.length) : Fin prefixNodes.length",
+      "header_pin": {
+        "bytes": 65,
+        "sha256": "d637180e177c71d630fbd8979b6679d68b8e30b5fd2161baf7a04125f87f8476",
+        "git_blob": "dcefe0b79cf1ae5d6c093b5702f77091bf7855ff"
+      },
+      "old_core_pin": {
+        "bytes": 86,
+        "sha256": "811e8f668a22903b54163639d3daa8c7161153882b87b848be9bfb03ea72e6e0",
+        "git_blob": "fc5e837ae705635b9e1123a5efff9d52add8ecf6"
+      },
+      "new_core_pin": {
+        "bytes": 86,
+        "sha256": "811e8f668a22903b54163639d3daa8c7161153882b87b848be9bfb03ea72e6e0",
+        "git_blob": "fc5e837ae705635b9e1123a5efff9d52add8ecf6"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "seed",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def seed : Fin catalogWords.length",
+      "header_pin": {
+        "bytes": 34,
+        "sha256": "10706e6ef99fdc6efdfcf30a9f6663de1e0ee035d0fb5a4f4f28466b6641f176",
+        "git_blob": "d21ed33a3fe20d3d4c91260d35cbc583352d187a"
+      },
+      "old_core_pin": {
+        "bytes": 160,
+        "sha256": "00d1b96f81a34b9600ac0023f4260b347687719e19cdfef0c289355bced0b08d",
+        "git_blob": "5d15aed3f1f6b8deab325d63a4eadc10b2b9e181"
+      },
+      "new_core_pin": {
+        "bytes": 160,
+        "sha256": "00d1b96f81a34b9600ac0023f4260b347687719e19cdfef0c289355bced0b08d",
+        "git_blob": "5d15aed3f1f6b8deab325d63a4eadc10b2b9e181"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "negative",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def negative (w : Fin catalogWords.length) : Prop",
+      "header_pin": {
+        "bytes": 49,
+        "sha256": "534fdd400ad0a885fbcda22df64a775ce9a3d35b9e17d7e1e3a085a0f2fe0db1",
+        "git_blob": "2fab71d0a5513e175b9db0a368874c5a82245ece"
+      },
+      "old_core_pin": {
+        "bytes": 81,
+        "sha256": "8f6467349e83494d25b2f3cc27cb71e31aa121b7a6f60a4bd174f1da8fe77880",
+        "git_blob": "5fb570daaae9174804b8cea8f391ec7036e15644"
+      },
+      "new_core_pin": {
+        "bytes": 81,
+        "sha256": "8f6467349e83494d25b2f3cc27cb71e31aa121b7a6f60a4bd174f1da8fe77880",
+        "git_blob": "5fb570daaae9174804b8cea8f391ec7036e15644"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "implication",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def implication (w v : Fin catalogWords.length) : Prop",
+      "header_pin": {
+        "bytes": 54,
+        "sha256": "db49b58461106d05d08be235286a4c68979f9a4d4378225d4f16d35651a02ef1",
+        "git_blob": "fa7827b7628cd20e95bc9682f659b8d42b0071f4"
+      },
+      "old_core_pin": {
+        "bytes": 101,
+        "sha256": "c3f8d16cb95dd0bb9b9a879b8fa793d01a124c62fa325c7b2dfcf4c4d49f4e8e",
+        "git_blob": "0b46e6f31c577611c0af74c288152a4658f8a853"
+      },
+      "new_core_pin": {
+        "bytes": 101,
+        "sha256": "c3f8d16cb95dd0bb9b9a879b8fa793d01a124c62fa325c7b2dfcf4c4d49f4e8e",
+        "git_blob": "0b46e6f31c577611c0af74c288152a4658f8a853"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "wordAt_mem_ordered",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem wordAt_mem_ordered (w : Fin catalogWords.length) :\n    wordAt w ∈ orderedWords",
+      "header_pin": {
+        "bytes": 96,
+        "sha256": "c983572b0912f3ca1488c7fcff0a42fa751d8ff3f28f72f8a93be9313148c9d9",
+        "git_blob": "cbc2413c3a9563a10e25ab56025c57b1afd7bb4c"
+      },
+      "old_core_pin": {
+        "bytes": 280,
+        "sha256": "e89372d741984be8dfbf18c0bef39b91afd59ba61ba9888ba46b4cc0b4f1dff0",
+        "git_blob": "20afdff95c0865a347fff319d5335cd986e6e88a"
+      },
+      "new_core_pin": {
+        "bytes": 280,
+        "sha256": "e89372d741984be8dfbf18c0bef39b91afd59ba61ba9888ba46b4cc0b4f1dff0",
+        "git_blob": "20afdff95c0865a347fff319d5335cd986e6e88a"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "prefix_mem_nodes",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem prefix_mem_nodes (w : CatalogWord) (hw : w ∈ orderedWords)\n    (p : List (Fin 19)) (hp : p ∈ prefixesFrom [] w.1) :\n    p ∈ prefixNodes",
+      "header_pin": {
+        "bytes": 157,
+        "sha256": "5136421a502ffb81d2ed9701952ced40186d577591bf431c638f0bd884aaf3b6",
+        "git_blob": "8bb1ea17df1512d1aaff09d546c8bf802b113d09"
+      },
+      "old_core_pin": {
+        "bytes": 314,
+        "sha256": "6e95ec75f6f24434b2b578624d9e428e1430b1680f0772fb1068b461e0730219",
+        "git_blob": "80c029ef6524f5754ce58022bb9011c1cb3bd436"
+      },
+      "new_core_pin": {
+        "bytes": 314,
+        "sha256": "6e95ec75f6f24434b2b578624d9e428e1430b1680f0772fb1068b461e0730219",
+        "git_blob": "80c029ef6524f5754ce58022bb9011c1cb3bd436"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "prefix_path_from",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem prefix_path_from (base w : List (Fin 19))\n    (h : ∀ p ∈ prefixesFrom base w, p ∈ prefixNodes) :\n    PrefixPath edge w (node base) (node (base ++ w))",
+      "header_pin": {
+        "bytes": 171,
+        "sha256": "b0b50c5f95188c171eff25c768ade4e74fd0ec3f93cb7a96dff6bad07aac7f12",
+        "git_blob": "19a1f68c35d43e7dac6e4aa8143fc180cbd73cad"
+      },
+      "old_core_pin": {
+        "bytes": 1025,
+        "sha256": "f43d7e1006d9a0221689bd9261693561aaed5b858be973ab96160217f0df6c97",
+        "git_blob": "76387fb5976cb8f971567b93b5e3b979e09b2951"
+      },
+      "new_core_pin": {
+        "bytes": 1025,
+        "sha256": "f43d7e1006d9a0221689bd9261693561aaed5b858be973ab96160217f0df6c97",
+        "git_blob": "76387fb5976cb8f971567b93b5e3b979e09b2951"
+      },
+      "changed_proof": false
+    },
+    {
+      "name": "rootNode_zero",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem rootNode_zero : rootNode.val = 0",
+      "header_pin": {
+        "bytes": 40,
+        "sha256": "f6f7a38eae616b4ab55040dffbc704e849f9f14253ea2abb85828b639af2690e",
+        "git_blob": "c3bd0cc028a2e689ae369a98c5e1321556799537"
+      },
+      "old_core_pin": {
+        "bytes": 338,
+        "sha256": "790518c41472727362e787e95280fe6619df99bb58dc80afd66ae0a158ea8a1c",
+        "git_blob": "84a3e7986437445bb75c017052f41ebb04a53682"
+      },
+      "new_core_pin": {
+        "bytes": 244,
+        "sha256": "01875f68186ca4b85bcb3bee16d2e8e5f876ef8ef72da9774ed683de5045dfe7",
+        "git_blob": "9957f4f44e7582589296a3f1b7386cc450022550"
+      },
+      "changed_proof": true
+    },
+    {
+      "name": "seed_word_exact",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem seed_word_exact :\n    wordOf seed = checkpoint100Word.1 ∧ endOf seed = checkpoint100Word.2",
+      "header_pin": {
+        "bytes": 100,
+        "sha256": "bf0d7bf9a2b27559e6942813978fb5b50a4805b52d9f5c2818eea36cc7dc59a6",
+        "git_blob": "f6ccc73f7fa407bdafd2dab90e60efb068947415"
+      },
+      "old_core_pin": {
+        "bytes": 300,
+        "sha256": "0df6c95a6fce1b84fcf6cfbf5ff2b41bbd5234699b7d4a19085c33ff0c4f4977",
+        "git_blob": "7acb9be49cea6922e53197511e4d39e9b158c1c5"
+      },
+      "new_core_pin": {
+        "bytes": 232,
+        "sha256": "6e5ce03dbed0d005fb9af41b6c79aede9e4fafd70f409074f556984bf76e8bb9",
+        "git_blob": "4635bcfea3c4884895400727a5a84148e72f1822"
+      },
+      "changed_proof": true
+    },
+    {
+      "name": "concrete_prefix_coverage",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem concrete_prefix_coverage :\n    PrefixCoverage edge rootNode nodeOf wordOf",
+      "header_pin": {
+        "bytes": 81,
+        "sha256": "edc51355aa508961af91111052acd36ac4b3bb02ea4013a8ad0ed54315284be8",
+        "git_blob": "82af7b25c08573cbe99dfa44412596e85bb6296f"
+      },
+      "old_core_pin": {
+        "bytes": 283,
+        "sha256": "fc83ae8a8c8a622109713325cd278982940ef5eff48df217380d0a09bbd295b0",
+        "git_blob": "7a7c85465646ff44c0566db797ee995377c9973d"
+      },
+      "new_core_pin": {
+        "bytes": 198,
+        "sha256": "73a74c9a22d10d91584b57af296079c43d45394925df7bdcdda5b166c828a989",
+        "git_blob": "ccd3f1f9f8533b5665ef825b43a2009c54eb55c0"
+      },
+      "changed_proof": true
+    },
+    {
+      "name": "every_saved_word_covered",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem every_saved_word_covered (w : CatalogWord) (hw : w ∈ orderedWords) :\n    ∃ i : Fin catalogWords.length,\n      wordOf i = w.1 ∧ endOf i = w.2 ∧\n      PrefixPath edge (wordOf i) rootNode (nodeOf i)",
+      "header_pin": {
+        "bytes": 211,
+        "sha256": "4aeaa5a1bdb1b9f148b81a1d66769604ad5bb4e1d8aba7c30bc74e7b9292384e",
+        "git_blob": "5232c0c041fc648ab734fdec9a0e65125cbf0f47"
+      },
+      "old_core_pin": {
+        "bytes": 586,
+        "sha256": "1be71903ab2672857d95227c035deebc8ad4a52a1602e6a04c7fc267410be37a",
+        "git_blob": "d4de9332a3da87b5c737d56d4ff55d83c0894ef8"
+      },
+      "new_core_pin": {
+        "bytes": 572,
+        "sha256": "354bff7d162fcd8f94188122e30fff24e0620e8a5b27840a823d82e5c147fc18",
+        "git_blob": "1944a4d217d581c3415fc23e2fb882ed74729608"
+      },
+      "changed_proof": true
+    }
+  ],
+  "new_private_helper_types": [
+    {
+      "name": "firstIndex_collectUnique_root",
+      "type": "private theorem firstIndex_collectUnique_root {α : Type u} [DecidableEq α]\n    (a : α) (xs : List α) :\n    firstIndex a (collectUnique [a] xs) % (collectUnique [a] xs).length = 0",
+      "core": "private theorem firstIndex_collectUnique_root {α : Type u} [DecidableEq α]\n    (a : α) (xs : List α) :\n    firstIndex a (collectUnique [a] xs) % (collectUnique [a] xs).length = 0 := by\n  obtain ⟨tail, ht⟩ := collectUnique_head a xs []\n  rw [ht]\n  simp only [firstIndex, if_pos rfl, ite_true, Nat.zero_mod]"
+    },
+    {
+      "name": "wordAt_of_firstIndex",
+      "type": "private theorem wordAt_of_firstIndex (i : Fin catalogWords.length)\n    (w : CatalogWord) (hw : w ∈ catalogWords)\n    (hi : i.val = firstIndex w catalogWords) : wordAt i = w",
+      "core": "private theorem wordAt_of_firstIndex (i : Fin catalogWords.length)\n    (w : CatalogWord) (hw : w ∈ catalogWords)\n    (hi : i.val = firstIndex w catalogWords) : wordAt i = w := by\n  unfold wordAt\n  exact (congrArg (itemAt ([], none) catalogWords) hi).trans\n    (itemAt_firstIndex ([], none) w catalogWords hw)"
+    },
+    {
+      "name": "wordAt_components",
+      "type": "private theorem wordAt_components (i : Fin catalogWords.length)\n    (w : CatalogWord) (h : wordAt i = w) :\n    wordOf i = w.1 ∧ endOf i = w.2",
+      "core": "private theorem wordAt_components (i : Fin catalogWords.length)\n    (w : CatalogWord) (h : wordAt i = w) :\n    wordOf i = w.1 ∧ endOf i = w.2 := by\n  unfold wordOf endOf\n  exact ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩"
+    },
+    {
+      "name": "prefix_path_for_word",
+      "type": "private theorem prefix_path_for_word (w : CatalogWord) (hw : w ∈ orderedWords) :\n    PrefixPath edge w.1 rootNode (node w.1)",
+      "core": "private theorem prefix_path_for_word (w : CatalogWord) (hw : w ∈ orderedWords) :\n    PrefixPath edge w.1 rootNode (node w.1) := by\n  have h := prefix_path_from [] w.1 (by\n    intro p hp\n    exact prefix_mem_nodes w hw p hp)\n  simpa only [rootNode, List.nil_append] using h"
+    }
+  ],
+  "counts": {
+    "existing_headers": 43,
+    "unchanged_existing_cores": 38,
+    "unchanged_data_definitions": 24,
+    "new_private_helpers": 4,
+    "current_declarations": 47,
+    "whole_delta_inverses": 8,
+    "graph_sources": 4,
+    "accepted_parents": 3,
+    "selected_cache_objects": 3,
+    "selected_cache_packs": 3,
+    "audits": 4,
+    "markers": 1,
+    "original_Q": 0
+  },
+  "accepted_cache": {
+    "bytes": 8679,
+    "sha256": "42630b70da59278edcfd90975482591fac692b1d8741f5d8dbaf27fa3881f7a0",
+    "git_blob": "5d58be2664f668aaafa4779edcdbfab833648862"
+  },
+  "toolchain_identity": {
+    "bytes": 652,
+    "sha256": "8aa7120240e0e8c55eb0cf84f0b9f91ecb31f2aa46c980946c38183302597f7d",
+    "git_blob": "ad546f062671e864cb836a3d3073e7f0b6bfeb19"
+  },
+  "public_interfaces": [
+    {
+      "name": "Actual196StateRenaming.ConcreteCatalogCoverage.rootNode_zero",
+      "type": "theorem rootNode_zero : rootNode.val = 0"
+    },
+    {
+      "name": "Actual196StateRenaming.ConcreteCatalogCoverage.seed_word_exact",
+      "type": "theorem seed_word_exact :\n    wordOf seed = checkpoint100Word.1 ∧ endOf seed = checkpoint100Word.2"
+    },
+    {
+      "name": "Actual196StateRenaming.ConcreteCatalogCoverage.concrete_prefix_coverage",
+      "type": "theorem concrete_prefix_coverage :\n    PrefixCoverage edge rootNode nodeOf wordOf"
+    },
+    {
+      "name": "Actual196StateRenaming.ConcreteCatalogCoverage.every_saved_word_covered",
+      "type": "theorem every_saved_word_covered (w : CatalogWord) (hw : w ∈ orderedWords) :\n    ∃ i : Fin catalogWords.length,\n      wordOf i = w.1 ∧ endOf i = w.2 ∧\n      PrefixPath edge (wordOf i) rootNode (nodeOf i)"
+    }
+  ],
+  "audits": [
+    "Actual196StateRenaming.ConcreteCatalogCoverage.rootNode_zero",
+    "Actual196StateRenaming.ConcreteCatalogCoverage.seed_word_exact",
+    "Actual196StateRenaming.ConcreteCatalogCoverage.concrete_prefix_coverage",
+    "Actual196StateRenaming.ConcreteCatalogCoverage.every_saved_word_covered"
+  ],
+  "qualified_audits": [
+    "Actual196StateRenaming.ConcreteCatalogCoverage.rootNode_zero",
+    "Actual196StateRenaming.ConcreteCatalogCoverage.seed_word_exact",
+    "Actual196StateRenaming.ConcreteCatalogCoverage.concrete_prefix_coverage",
+    "Actual196StateRenaming.ConcreteCatalogCoverage.every_saved_word_covered"
+  ],
+  "completion_markers": [
+    "D64B_ACTUAL196_CONCRETE_CATALOG_COVERAGE01_COMPLETE"
+  ],
+  "marker": "D64B_ACTUAL196_CONCRETE_CATALOG_COVERAGE01_COMPLETE",
+  "unchanged_source_options": [
+    "set_option Elab.async false"
+  ],
+  "limits": {
+    "memory_bytes": 8589934592,
+    "cpu_seconds": 1200,
+    "wall_seconds": 1200,
+    "threads": 1
+  },
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-actual196-concrete-catalog-coverage/source03/reviews/independent_source_review.json",
+  "runtime_peer_path": "runtime/peer_coverage_source03.json",
+  "physical_mirror_status": "OFFLINE_PENDING_ROOT_MATERIALIZATION",
+  "private_freeze_transport": {
+    "bytes": 982,
+    "sha256": "7c1c861eb8496140445fb4dbee6ba8a82820cae452f942e99223c9fe41bcc914",
+    "git_blob": "9a1567ceb6211bcdc0683265c0bb02de8a9afe63"
+  },
+  "source_compiled": false,
+  "kernel_accepted": false,
+  "canonical_acceptance": false,
+  "execution_authorized": false,
+  "performance_claim": false,
+  "P196_status": "UNRESOLVED",
+  "actual196_status": "UNRESOLVED",
+  "qualification": "Independent narrow SOURCE/API review, not compiler acceptance. All four new helper types and all five changed proof cores were inspected against exact APIs. Existing public types, literal data, imports, options, audits and resource limits remain exact. No catalog evaluation or measured performance claim. The actual failed predecessor and rejected audits remain preserved. Earlier author, SOURCE155, literal15202 and actual59 checks are reused without replay.",
+  "operations": {
+    "source_execution": 0,
+    "compiler_invocations": 0,
+    "finite_enumeration": 0,
+    "solver_calls": 0,
+    "original_endpoint_requests": 0,
+    "opaque_reads": 0,
+    "host_operations": 0,
+    "ref_actions": 0,
+    "accepted_dependency_recompiles": 0
+  }
+}

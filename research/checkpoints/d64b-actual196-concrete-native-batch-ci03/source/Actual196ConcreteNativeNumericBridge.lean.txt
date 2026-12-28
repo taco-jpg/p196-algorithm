@@ -1,0 +1,506 @@
+import P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer
+
+/-!
+# Concrete native decimal conservation and numeric realization
+
+All words are read from the outside toward the centre; digit lists are
+least-significant first. FoldDigits retains the complete two-sided digit list.
+The concrete lowDigit/nextCarry equations construct the native trace; no
+semantically correct trace is assumed. Both centre parities and the actual
+overflow are retained. No DFA table, canonical-table equivalence, orbit of
+196, or palindrome-flag equivalence is asserted here.
+-/
+
+namespace Actual196StateRenaming.ConcreteNativeNumericBridge
+
+open Actual196StateRenaming.NativeSemanticBridge
+open Actual196StateRenaming.ConcreteNativeTransducer
+
+set_option Elab.async false
+
+/-- Base-ten value with the least-significant digit first. -/
+def radixValue {n : Nat} : List (Fin n) → Nat
+  | [] => 0
+  | a :: rest => a.val + 10 * radixValue rest
+
+/-- Place value immediately above a complete list. -/
+def radixScale {α : Type} : List α → Nat
+  | [] => 1
+  | _ :: rest => 10 * radixScale rest
+
+/-- Full symmetric coefficient list of the same folded input. -/
+def coefficients (w : List Letter) (z : End) : List Letter :=
+  w ++ (match z with | none => [] | some a => [a]) ++ w.reverse
+
+/-- Exact folding of a complete digit list, including its even/odd centre. -/
+inductive FoldDigits : List Letter → End → List Digit → Prop where
+  | even : FoldDigits [] none []
+  | odd (x : Digit) : FoldDigits [] (some (center x)) [x]
+  | pair {w : List Letter} {z : End} {ds : List Digit}
+      (lo hi : Digit) (tail : FoldDigits w z ds) :
+      FoldDigits (pairSum lo hi :: w) z (lo :: (ds ++ [hi]))
+
+/-- Nonempty decimal digits with no zero most-significant digit. -/
+def CanonicalDigits (ds : List Digit) : Prop :=
+  ds ≠ [] ∧ 0 < (ds.getLastD 0).val
+
+def carryOut : List Letter → Carry → Carry
+  | [], c => c
+  | a :: rest, c => carryOut rest (nextCarry a c)
+
+def carryDigits : List Letter → Carry → List Digit
+  | [], _ => []
+  | a :: rest, c => lowDigit a c :: carryDigits rest (nextCarry a c)
+
+/-- Append the actual overflow digit precisely when the outgoing carry is one. -/
+def completedDigits (as : List Letter) : List Digit :=
+  if carryOut as 0 = 0 then carryDigits as 0
+  else carryDigits as 0 ++ [1]
+
+private theorem carry_zero_or_one (c : Carry) : c=0 ∨ c=1 := by
+  have hc := c.isLt
+  have h : c.val=0 ∨ c.val=1 := by omega
+  rcases h with h|h
+  · exact Or.inl (Fin.ext h)
+  · exact Or.inr (Fin.ext h)
+
+private theorem scale_pow {α : Type} (xs : List α) :
+    radixScale xs = 10 ^ xs.length := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [radixScale, List.length_cons, Nat.pow_succ, ih]
+      exact Nat.mul_comm _ _
+
+private theorem scale_reverse {α : Type} (xs : List α) :
+    radixScale xs.reverse = radixScale xs := by
+  simp only [scale_pow, List.length_reverse]
+
+private theorem scale_of_length {α β : Type} {xs : List α} {ys : List β}
+    (h : xs.length = ys.length) : radixScale xs = radixScale ys := by
+  simp only [scale_pow, h]
+
+private theorem value_append {n : Nat} (xs ys : List (Fin n)) :
+    radixValue (xs ++ ys) = radixValue xs + radixScale xs * radixValue ys := by
+  induction xs with
+  | nil => simp [radixValue, radixScale]
+  | cons x xs ih =>
+      simp only [List.cons_append, radixValue, radixScale, ih, Nat.mul_add,
+        Nat.mul_assoc]
+      ac_rfl
+
+private theorem value_two_ends {n : Nat} (x y : Fin n) (xs : List (Fin n)) :
+    radixValue (x :: (xs ++ [y])) =
+      x.val + 10 * radixValue xs + 10 * radixScale xs * y.val := by
+  simp only [radixValue, value_append, Nat.mul_zero, Nat.add_zero,
+    Nat.mul_add, Nat.mul_assoc]
+  ac_rfl
+
+private theorem reverse_two_ends {α : Type} (x y : α) (xs : List α) :
+    (x :: (xs ++ [y])).reverse = y :: (xs.reverse ++ [x]) := by
+  simp only [List.reverse_cons, List.reverse_append, List.reverse_nil,
+    List.nil_append, List.cons_append]
+
+private theorem coefficients_cons (a : Letter) (w : List Letter) (z : End) :
+    coefficients (a :: w) z = a :: (coefficients w z ++ [a]) := by
+  simp only [coefficients, List.cons_append, List.reverse_cons, List.append_assoc]
+
+private theorem fold_length {w : List Letter} {z : End} {ds : List Digit}
+    (h : FoldDigits w z ds) : (coefficients w z).length = ds.length := by
+  induction h with
+  | even => rfl
+  | odd x => rfl
+  | @pair w z ds lo hi tail ih =>
+      simp only [coefficients_cons, List.length_cons, List.length_append,
+        List.length_singleton, ih]
+
+private theorem fold_valid_end {w : List Letter} {z : End} {ds : List Digit}
+    (h : FoldDigits w z ds) : ValidEnd z := by
+  induction h with
+  | even => trivial
+  | odd x => exact ⟨x, rfl⟩
+  | pair lo hi tail ih => exact ih
+
+/-- Expanded folded coefficients equal the original value plus its reversal. -/
+theorem folded_reverse_add_value {w : List Letter} {z : End} {ds : List Digit}
+    (h : FoldDigits w z ds) :
+    radixValue (coefficients w z) = radixValue ds + radixValue ds.reverse := by
+  induction h with
+  | even => rfl
+  | odd x =>
+      change 2 * x.val + 10 * 0 =
+        (x.val + 10 * 0) + (x.val + 10 * 0)
+      omega
+  | @pair w z ds lo hi tail ih =>
+      rw [coefficients_cons, value_two_ends, ih,
+        scale_of_length (fold_length tail), reverse_two_ends,
+        value_two_ends, value_two_ends, scale_reverse]
+      change (lo.val + hi.val) + 10 * (radixValue ds + radixValue ds.reverse) +
+          10 * radixScale ds * (lo.val + hi.val) =
+        (lo.val + 10 * radixValue ds + 10 * radixScale ds * hi.val) +
+          (hi.val + 10 * radixValue ds.reverse + 10 * radixScale ds * lo.val)
+      simp only [Nat.mul_add]
+      ac_rfl
+
+private theorem carryOut_append (xs ys : List Letter) (c : Carry) :
+    carryOut (xs ++ ys) c = carryOut ys (carryOut xs c) := by
+  induction xs generalizing c with
+  | nil => rfl
+  | cons x xs ih => exact ih (nextCarry x c)
+
+private theorem carryDigits_append (xs ys : List Letter) (c : Carry) :
+    carryDigits (xs ++ ys) c =
+      carryDigits xs c ++ carryDigits ys (carryOut xs c) := by
+  induction xs generalizing c with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [List.cons_append, carryDigits, carryOut, ih]
+
+private theorem carryDigits_length (xs : List Letter) (c : Carry) :
+    (carryDigits xs c).length = xs.length := by
+  induction xs generalizing c with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [carryDigits, List.length_cons, ih]
+
+/-- Complete decimal conservation, with the actual final carry retained. -/
+theorem carry_conservation (as : List Letter) (c : Carry) :
+    radixValue (carryDigits as c) + radixScale as * (carryOut as c).val =
+      radixValue as + c.val := by
+  induction as generalizing c with
+  | nil => simp [carryDigits, carryOut, radixValue, radixScale]
+  | cons a rest ih =>
+      calc
+        radixValue (carryDigits (a :: rest) c) +
+            radixScale (a :: rest) * (carryOut (a :: rest) c).val
+            = (lowDigit a c).val +
+              10 * (radixValue (carryDigits rest (nextCarry a c)) +
+                radixScale rest * (carryOut rest (nextCarry a c)).val) := by
+                  simp only [carryDigits, carryOut, radixValue, radixScale,
+                    Nat.mul_add, Nat.mul_assoc]
+                  ac_rfl
+        _ = (lowDigit a c).val +
+              10 * (radixValue rest + (nextCarry a c).val) := by
+                  rw [ih (nextCarry a c)]
+        _ = ((lowDigit a c).val + 10 * (nextCarry a c).val) +
+              10 * radixValue rest := by
+                  rw [Nat.mul_add]
+                  ac_rfl
+        _ = radixValue (a :: rest) + c.val := by
+                  rw [column_reconstruction]
+                  simp only [radixValue]
+                  ac_rfl
+
+/-- Completion uses the carry already proved by the concrete column equations. -/
+theorem completed_value (as : List Letter) :
+    radixValue (completedDigits as) = radixValue as := by
+  have hc := carry_conservation as (0 : Carry)
+  by_cases hzero : carryOut as 0 = 0
+  · simp only [completedDigits, if_pos hzero]
+    simpa only [hzero, Nat.mul_zero, Nat.add_zero] using hc
+  · have hone : carryOut as 0 = 1 := (carry_zero_or_one _).resolve_left hzero
+    simp only [completedDigits, if_neg hzero, value_append, radixValue,
+      Nat.mul_zero, Nat.add_zero, Nat.mul_one,
+      scale_of_length (carryDigits_length as 0)]
+    simpa only [hone, Nat.mul_one, Nat.add_zero] using hc
+
+private theorem canonical_append (xs : List Digit) (d : Digit)
+    (hd : 0 < d.val) : CanonicalDigits (xs ++ [d]) := by
+  constructor
+  · intro h
+    have hl := congrArg List.length h
+    simp only [List.length_append, List.length_singleton, List.length_nil] at hl
+    omega
+  · simpa only [List.getLastD_concat] using hd
+
+private theorem valid_coefficient_last (w : List Letter) (z : End)
+    (h : ValidInput w z) :
+    ∃ front : List Letter, ∃ a : Letter,
+      coefficients w z = front ++ [a] ∧ 0 < a.val := by
+  cases w with
+  | nil =>
+      obtain ⟨x, hx, rfl⟩ := h
+      refine ⟨[], center x, rfl, ?_⟩
+      change 0 < 2 * x.val
+      omega
+  | cons a w =>
+      refine ⟨a :: coefficients w z, a, ?_, h.1⟩
+      exact coefficients_cons a w z
+
+/-- Positive folded input yields canonical decimal output in both carry cases. -/
+theorem completed_canonical (w : List Letter) (z : End)
+    (h : ValidInput w z) :
+    CanonicalDigits (completedDigits (coefficients w z)) := by
+  by_cases hzero : carryOut (coefficients w z) 0 = 0
+  · obtain ⟨front, a, hword, ha⟩ := valid_coefficient_last w z h
+    have hc : nextCarry a (carryOut front 0) = 0 := by
+      simpa only [hword, carryOut_append, carryOut] using hzero
+    have hcol := column_reconstruction a (carryOut front 0)
+    have hpos : 0 < (lowDigit a (carryOut front 0)).val := by
+      rw [hc] at hcol
+      change (lowDigit a (carryOut front 0)).val + 10 * 0 =
+        a.val + (carryOut front 0).val at hcol
+      omega
+    rw [completedDigits, if_pos hzero, hword, carryDigits_append]
+    simp only [carryDigits]
+    exact canonical_append _ _ hpos
+  · simp only [completedDigits, if_neg hzero]
+    exact canonical_append _ (1 : Digit) (by decide)
+
+private theorem canonical_fold_valid {w : List Letter} {z : End}
+    {ds : List Digit} (folded : FoldDigits w z ds) (h : CanonicalDigits ds) :
+    ValidInput w z := by
+  cases folded with
+  | even => exact False.elim (h.1 rfl)
+  | odd x =>
+      refine ⟨x, ?_, rfl⟩
+      simpa using h.2
+  | @pair w z ds lo hi tail =>
+      have hhi : 0 < hi.val := by
+        have hp := h.2
+        change 0 < (((lo :: ds) ++ [hi]).getLastD 0).val at hp
+        simpa only [List.getLastD_concat] using hp
+      refine ⟨?_, fold_valid_end tail⟩
+      change 0 < lo.val + hi.val
+      omega
+
+private theorem carryOut_outer (a : Letter) (w : List Letter) (z : End)
+    (c : Carry) :
+    carryOut (coefficients (a :: w) z) c =
+      nextCarry a (carryOut (coefficients w z) (nextCarry a c)) := by
+  simp only [coefficients_cons, carryOut, carryOut_append]
+
+private theorem carryDigits_outer (a : Letter) (w : List Letter) (z : End)
+    (c : Carry) :
+    carryDigits (coefficients (a :: w) z) c =
+      lowDigit a c :: (carryDigits (coefficients w z) (nextCarry a c) ++
+        [lowDigit a (carryOut (coefficients w z) (nextCarry a c))]) := by
+  simp only [coefficients_cons, carryDigits, carryDigits_append]
+
+/-- Construct both running modes from the actual low-to-high carry, symbolically. -/
+private theorem running_trace_realization (w : List Letter) (z : End)
+    (hz : ValidEnd z) (c : Carry) :
+    (∃ v out flag,
+      Trace (.plain c (carryOut (coefficients w z) c)) w z v out flag ∧
+      FoldDigits v out (carryDigits (coefficients w z) c)) ∧
+    (∀ previous : Digit, ∃ v out flag,
+      Trace (.overflow c (carryOut (coefficients w z) c) previous)
+        w z v out flag ∧
+      FoldDigits v out (carryDigits (coefficients w z) c ++ [previous])) := by
+  induction w generalizing c with
+  | nil =>
+      cases z with
+      | none =>
+          constructor
+          · refine ⟨[], none, true, Transduction.one ?_, FoldDigits.even⟩
+            exact ⟨rfl, rfl, rfl⟩
+          · intro previous
+            refine ⟨[], some (center previous), true,
+              Transduction.one ?_, FoldDigits.odd previous⟩
+            exact ⟨rfl, rfl, rfl⟩
+      | some a =>
+          obtain ⟨x, rfl⟩ := hz
+          constructor
+          · refine ⟨[], some (center (lowDigit (center x) c)), true,
+              Transduction.one ?_, FoldDigits.odd (lowDigit (center x) c)⟩
+            exact ⟨x, rfl, rfl, rfl, rfl⟩
+          · intro previous
+            refine ⟨[pairSum (lowDigit (center x) c) previous], none,
+              decide (lowDigit (center x) c = previous),
+              Transduction.two ?_, ?_⟩
+            · exact ⟨x, rfl, rfl, rfl, rfl, rfl⟩
+            · exact FoldDigits.pair (lowDigit (center x) c) previous FoldDigits.even
+  | cons a w ih =>
+      obtain ⟨plain, overflow⟩ := ih (nextCarry a c)
+      simp only [carryOut_outer, carryDigits_outer]
+      constructor
+      · obtain ⟨v, out, flag, trace, folded⟩ := plain
+        refine ⟨pairSum (lowDigit a c)
+            (lowDigit a (carryOut (coefficients w z) (nextCarry a c))) :: v,
+          out,
+          decide (lowDigit a c =
+            lowDigit a (carryOut (coefficients w z) (nextCarry a c))) && flag,
+          ?_, ?_⟩
+        · refine Transduction.cons ?_ trace
+          exact ⟨carryOut (coefficients w z) (nextCarry a c),
+            rfl, rfl, rfl, rfl⟩
+        · exact FoldDigits.pair _ _ folded
+      · intro previous
+        obtain ⟨v, out, flag, trace, folded⟩ :=
+          overflow (lowDigit a (carryOut (coefficients w z) (nextCarry a c)))
+        refine ⟨pairSum (lowDigit a c) previous :: v, out,
+          decide (lowDigit a c = previous) && flag, ?_, ?_⟩
+        · refine Transduction.cons ?_ trace
+          exact ⟨carryOut (coefficients w z) (nextCarry a c),
+            rfl, rfl, rfl, rfl⟩
+        · simpa only [List.cons_append, List.append_assoc] using
+            FoldDigits.pair (lowDigit a c) previous folded
+
+private theorem initial_plain {w : List Letter} {z : End}
+    {v : List Letter} {out : End} {flag : Bool}
+    (valid : ValidInput w z) (trace : Trace (.plain 0 0) w z v out flag) :
+    Trace .init w z v out flag := by
+  cases trace with
+  | one terminal =>
+      obtain ⟨x, hx, hz⟩ := valid
+      exact Transduction.one ⟨x, hx, hz, Or.inl terminal⟩
+  | two terminal => cases terminal
+  | cons head tail =>
+      exact Transduction.cons ⟨valid.1, Or.inl head⟩ tail
+
+private theorem initial_overflow {w : List Letter} {z : End}
+    {v : List Letter} {out : End} {flag : Bool}
+    (valid : ValidInput w z) (trace : Trace (.overflow 0 1 1) w z v out flag) :
+    Trace .init w z v out flag := by
+  cases trace with
+  | one terminal =>
+      obtain ⟨x, hx, hz⟩ := valid
+      exact Transduction.one ⟨x, hx, hz, Or.inr terminal⟩
+  | two terminal =>
+      obtain ⟨x, hx, hz⟩ := valid
+      exact Transduction.two ⟨x, hx, hz, Or.inr terminal⟩
+  | cons head tail =>
+      exact Transduction.cons ⟨valid.1, Or.inr head⟩ tail
+
+private theorem valid_end_of_input (w : List Letter) (z : End)
+    (h : ValidInput w z) : ValidEnd z := by
+  cases w with
+  | nil =>
+      obtain ⟨x, hx, rfl⟩ := h
+      exact ⟨x, rfl⟩
+  | cons a w => exact h.2
+
+private theorem initial_numeric_trace (w : List Letter) (z : End)
+    (h : ValidInput w z) :
+    ∃ v out flag, Trace .init w z v out flag ∧
+      FoldDigits v out (completedDigits (coefficients w z)) := by
+  obtain ⟨plain, overflow⟩ :=
+    running_trace_realization w z (valid_end_of_input w z h) 0
+  rcases carry_zero_or_one (carryOut (coefficients w z) 0) with hzero | hone
+  · obtain ⟨v, out, flag, trace, folded⟩ := plain
+    have initial : Trace .init w z v out flag := by
+      apply initial_plain h
+      simpa only [hzero] using trace
+    refine ⟨v, out, flag, initial, ?_⟩
+    simpa only [completedDigits, if_pos hzero] using folded
+  · obtain ⟨v, out, flag, trace, folded⟩ := overflow 1
+    have initial : Trace .init w z v out flag := by
+      apply initial_overflow h
+      simpa only [hone] using trace
+    have hzero : carryOut (coefficients w z) 0 ≠ 0 := by
+      rw [hone]
+      decide
+    refine ⟨v, out, flag, initial, ?_⟩
+    simpa only [completedDigits, if_neg hzero] using folded
+
+private theorem split_letter (a : Letter) :
+    ∃ lo hi : Digit, pairSum lo hi = a ∧ (0 < a.val → 0 < hi.val) := by
+  let lo : Digit := ⟨a.val / 2, by have ha := a.isLt; omega⟩
+  let hi : Digit := ⟨a.val - a.val / 2, by have ha := a.isLt; omega⟩
+  refine ⟨lo, hi, ?_, ?_⟩
+  · apply Fin.ext
+    change a.val / 2 + (a.val - a.val / 2) = a.val
+    omega
+  · intro ha
+    change 0 < a.val - a.val / 2
+    omega
+
+private theorem fold_exists (w : List Letter) (z : End)
+    (h : ValidEnd z) : ∃ ds : List Digit, FoldDigits w z ds := by
+  induction w with
+  | nil =>
+      cases z with
+      | none => exact ⟨[], FoldDigits.even⟩
+      | some a =>
+          obtain ⟨x, rfl⟩ := h
+          exact ⟨[x], FoldDigits.odd x⟩
+  | cons a w ih =>
+      obtain ⟨lo, hi, ha, hpos⟩ := split_letter a
+      obtain ⟨ds, folded⟩ := ih
+      refine ⟨lo :: (ds ++ [hi]), ?_⟩
+      simpa only [ha] using FoldDigits.pair lo hi folded
+
+/-- Every valid folded input has an actual canonical decimal realization. -/
+theorem valid_input_has_canonical_fold (w : List Letter) (z : End)
+    (valid : ValidInput w z) :
+    ∃ ds : List Digit, FoldDigits w z ds ∧ CanonicalDigits ds := by
+  cases w with
+  | nil =>
+      obtain ⟨x, hx, rfl⟩ := valid
+      exact ⟨[x], FoldDigits.odd x, canonical_append [] x hx⟩
+  | cons a w =>
+      obtain ⟨lo, hi, ha, hpos⟩ := split_letter a
+      obtain ⟨ds, folded⟩ := fold_exists w z valid.2
+      refine ⟨lo :: (ds ++ [hi]), ?_, ?_⟩
+      · simpa only [ha] using FoldDigits.pair lo hi folded
+      · exact canonical_append (lo :: ds) hi (hpos valid.1)
+
+/-- Completion keeps exactly the original width or adds its actual carry digit. -/
+theorem completed_length_cases (as : List Letter) :
+    (carryOut as 0 = 0 ∧ (completedDigits as).length = as.length) ∨
+    (carryOut as 0 = 1 ∧ (completedDigits as).length = as.length + 1) := by
+  rcases carry_zero_or_one (carryOut as 0) with hzero | hone
+  · refine Or.inl ⟨hzero, ?_⟩
+    simp only [completedDigits, if_pos hzero, carryDigits_length]
+  · have hzero : carryOut as 0 ≠ 0 := by
+      rw [hone]
+      decide
+    refine Or.inr ⟨hone, ?_⟩
+    simp only [completedDigits, if_neg hzero, List.length_append,
+      List.length_singleton, carryDigits_length]
+
+/-- A concrete native trace exists for every valid input and has these same digits. -/
+theorem valid_native_numeric_realization (w : List Letter) (z : End)
+    (valid : ValidInput w z) :
+    ∃ v out flag, Trace .init w z v out flag ∧
+      FoldDigits v out (completedDigits (coefficients w z)) ∧
+      CanonicalDigits (completedDigits (coefficients w z)) ∧
+      ValidInput v out ∧
+      radixValue (completedDigits (coefficients w z)) =
+        radixValue (coefficients w z) := by
+  obtain ⟨v, out, flag, trace, folded⟩ := initial_numeric_trace w z valid
+  have canonical := completed_canonical w z valid
+  exact ⟨v, out, flag, trace, folded, canonical,
+    canonical_fold_valid folded canonical, completed_value _⟩
+
+/-- The same native output realizes the exact reverse-addition of any input digits. -/
+theorem reverse_add_native_realization
+    (w : List Letter) (z : End) (ds : List Digit)
+    (folded : FoldDigits w z ds) (canonical : CanonicalDigits ds) :
+    ∃ v out flag ys, Trace .init w z v out flag ∧
+      FoldDigits v out ys ∧ CanonicalDigits ys ∧ ValidInput v out ∧
+      ys = completedDigits (coefficients w z) ∧
+      radixValue ys = radixValue ds + radixValue ds.reverse := by
+  obtain ⟨v, out, flag, trace, outFold, outCanonical, outValid, hvalue⟩ :=
+    valid_native_numeric_realization w z (canonical_fold_valid folded canonical)
+  refine ⟨v, out, flag, completedDigits (coefficients w z),
+    trace, outFold, outCanonical, outValid, rfl, ?_⟩
+  exact hvalue.trans (folded_reverse_add_value folded)
+
+/-- Arbitrary valid input admits complete original and output words, with no trace premise. -/
+theorem valid_input_reverse_add_realization
+    (w : List Letter) (z : End) (valid : ValidInput w z) :
+    ∃ ds v out flag ys,
+      FoldDigits w z ds ∧ CanonicalDigits ds ∧
+      Trace .init w z v out flag ∧ FoldDigits v out ys ∧
+      CanonicalDigits ys ∧ ValidInput v out ∧
+      ys = completedDigits (coefficients w z) ∧
+      radixValue ys = radixValue ds + radixValue ds.reverse := by
+  obtain ⟨ds, folded, canonical⟩ := valid_input_has_canonical_fold w z valid
+  obtain ⟨v, out, flag, ys, trace, outFold, outCanonical, outValid,
+    hdigits, hvalue⟩ := reverse_add_native_realization w z ds folded canonical
+  exact ⟨ds, v, out, flag, ys, folded, canonical, trace, outFold,
+    outCanonical, outValid, hdigits, hvalue⟩
+
+#print axioms folded_reverse_add_value
+#print axioms carry_conservation
+#print axioms completed_value
+#print axioms completed_canonical
+#print axioms valid_input_has_canonical_fold
+#print axioms completed_length_cases
+#print axioms valid_native_numeric_realization
+#print axioms reverse_add_native_realization
+#print axioms valid_input_reverse_add_realization
+#check "Actual196ConcreteNativeNumericBridge"
+
+end Actual196StateRenaming.ConcreteNativeNumericBridge

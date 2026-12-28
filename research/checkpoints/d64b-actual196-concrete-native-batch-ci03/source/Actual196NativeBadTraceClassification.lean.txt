@@ -1,0 +1,320 @@
+import P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction
+
+/-!
+Exact language classification of complete true-flag traces in the fixed
+native transducer. The converse preserves every regular and terminal
+transition of the same trace, including both initial guesses.
+
+The proof is symbolic induction on the actual Transduction derivation.
+No word enumeration, satisfying DFA table, canonical transition-table
+equivalence, numeric palindrome correspondence, or actual196 orbit result
+is asserted. The forward construction remains a separate imported theorem.
+-/
+
+namespace Actual196StateRenaming.NativeBadTraceClassification
+
+open Actual196StateRenaming.NativeSemanticBridge
+open Actual196StateRenaming.ConcreteNativeTransducer
+open Actual196StateRenaming.NativeBadTraceConstruction
+
+set_option Elab.async false
+
+private theorem true_flags (e f : Bool) (h : (e && f)=true) :
+    e=true ∧ f=true := by
+  cases e <;> cases f <;> simp_all
+
+private theorem all_low_cons (a : Letter) (w : List Letter)
+    (ha : a.val≤9) (hw : AllLow w) : AllLow (a::w) := by
+  intro b hb
+  rcases List.mem_cons.mp hb with hb|hb
+  · subst b
+    exact ha
+  · exact hw b hb
+
+private theorem all_exceptional_cons (a : Letter) (w : List Letter)
+    (ha : a=0 ∨ a=11) (hw : AllExceptional w) :
+    AllExceptional (a::w) := by
+  intro b hb
+  rcases List.mem_cons.mp hb with hb|hb
+  · subst b
+    exact ha
+  · exact hw b hb
+
+/-- A true ordinary transition from the initial zero carries remains in
+that same state and has a low input coefficient. -/
+private theorem plain_step_true
+    (a : Letter) (target : Control) (out : Letter)
+    (hStep : step (.plain 0 0) a target out true) :
+    a.val≤9 ∧ target=.plain 0 0 := by
+  obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := hStep
+  have hCarryVal := congrArg Fin.val hCarry
+  change (a.val+incoming.val)/10=0 at hCarryVal
+  have hDigits : lowDigit a 0=lowDigit a incoming := by
+    simpa using hFlag.symm
+  have hDigitVal := congrArg Fin.val hDigits
+  change (a.val+0)%10=(a.val+incoming.val)%10 at hDigitVal
+  have hi := incoming.isLt
+  have hSmall : a.val≤9 := by omega
+  have hiVal : incoming.val=0 := by omega
+  have hiZero : incoming=0 := Fin.ext hiVal
+  have hLow : nextCarry a 0=0 := by
+    apply Fin.ext
+    change (a.val+0)/10=0
+    omega
+  refine ⟨hSmall,?_⟩
+  simpa only [hLow,hiZero] using hTarget
+
+/-- The invariant and the actual two column equations force the exceptional
+coefficient and the exact successor invariant. No successor is chosen here. -/
+private theorem overflow_column_forced
+    (a : Letter) (low high incoming : Carry) (previous : Digit)
+    (hp : previous.val=low.val+high.val)
+    (hCarry : nextCarry a incoming=high)
+    (hDigit : lowDigit a low=previous) :
+    a.val=11*high.val ∧ nextCarry a low=high ∧
+      (lowDigit a incoming).val=high.val+incoming.val := by
+  have ha := a.isLt
+  have hl := low.isLt
+  have hh := high.isLt
+  have hi := incoming.isLt
+  have hCarryVal := congrArg Fin.val hCarry
+  change (a.val+incoming.val)/10=high.val at hCarryVal
+  have hDigitVal := congrArg Fin.val hDigit
+  change (a.val+low.val)%10=previous.val at hDigitVal
+  have hLetter : a.val=11*high.val := by omega
+  refine ⟨hLetter,?_,?_⟩
+  · apply Fin.ext
+    change (a.val+low.val)/10=high.val
+    omega
+  · change (a.val+incoming.val)%10=high.val+incoming.val
+    omega
+
+private theorem overflow_step_true
+    (a : Letter) (low high : Carry) (previous : Digit)
+    (target : Control) (out : Letter)
+    (hp : previous.val=low.val+high.val)
+    (hStep : step (.overflow low high previous) a target out true) :
+    ∃ (incoming : Carry) (nextPrevious : Digit),
+      a.val=11*high.val ∧
+      target=.overflow high incoming nextPrevious ∧
+      nextPrevious.val=high.val+incoming.val := by
+  obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := hStep
+  have hDigit : lowDigit a low=previous := by
+    simpa using hFlag.symm
+  obtain ⟨hLetter,hLow,hPrevious⟩ :=
+    overflow_column_forced a low high incoming previous hp hCarry hDigit
+  refine ⟨incoming,lowDigit a incoming,hLetter,?_,hPrevious⟩
+  simpa only [hLow] using hTarget
+
+private theorem plain_finish_one_low
+    (z out : End) (hEnd : finishOne (.plain 0 0) z out true) :
+    LowEnd z := by
+  cases z with
+  | none => trivial
+  | some a =>
+    obtain ⟨x,hCenter,hCarry,hOut,hFlag⟩ := hEnd
+    have hCarryVal := congrArg Fin.val hCarry
+    change (a.val+0)/10=0 at hCarryVal
+    change a.val≤9
+    omega
+
+private theorem plain_finish_two_false
+    (z : End) (a : Letter) (out : End)
+    (hEnd : finishTwo (.plain 0 0) z a out true) : False := by
+  change False at hEnd
+  exact hEnd
+
+private theorem overflow_finish_one_exceptional
+    (low high : Carry) (previous : Digit) (z out : End)
+    (hEnd : finishOne (.overflow low high previous) z out true) :
+    ExceptionalEnd z := by
+  cases z with
+  | none => exact Or.inl rfl
+  | some a => cases hEnd
+
+/-- The doubled-centre condition rules out coefficient11. In the overflow
+branch a true terminal therefore has the exact endpoint some0. -/
+private theorem overflow_finish_two_exceptional
+    (low high : Carry) (previous : Digit)
+    (z : End) (aOut : Letter) (out : End)
+    (hp : previous.val=low.val+high.val)
+    (hEnd : finishTwo (.overflow low high previous) z aOut out true) :
+    ExceptionalEnd z := by
+  cases z with
+  | none => cases hEnd
+  | some a =>
+    obtain ⟨x,hCenter,hCarry,hOut,hOutEnd,hFlag⟩ := hEnd
+    have hDigit : lowDigit a low=previous := by
+      simpa using hFlag.symm
+    have hLetter :=
+      (overflow_column_forced a low high low previous hp hCarry hDigit).1
+    have hCenterVal := congrArg Fin.val hCenter
+    change a.val=2*x.val at hCenterVal
+    have hh := high.isLt
+    have haZero : a.val=0 := by omega
+    have ha : a=0 := Fin.ext haZero
+    exact Or.inr (congrArg some ha)
+
+private theorem initial_finish_one_low
+    (z out : End) (hEnd : finishOne .init z out true) : LowEnd z := by
+  obtain ⟨x,hPositive,hCenter,hRun⟩ := hEnd
+  rcases hRun with hRun|hRun
+  · exact plain_finish_one_low z out hRun
+  · subst z
+    change False at hRun
+    exact False.elim hRun
+
+private theorem initial_finish_two_false
+    (z : End) (aOut : Letter) (out : End)
+    (hEnd : finishTwo .init z aOut out true) : False := by
+  obtain ⟨x,hPositive,hCenter,hRun⟩ := hEnd
+  rcases hRun with hRun|hRun
+  · exact plain_finish_two_false z aOut out hRun
+  · have hExceptional :=
+      overflow_finish_two_exceptional 0 1 1 z aOut out rfl hRun
+    rcases hExceptional with hNone|hZero
+    · have hImpossible : some (center x)=(none : End) :=
+        hCenter.symm.trans hNone
+      cases hImpossible
+    · have hSame : some (center x)=some (0 : Letter) :=
+        hCenter.symm.trans hZero
+      have hValue := congrArg Fin.val (Option.some.inj hSame)
+      change 2*x.val=0 at hValue
+      omega
+
+/-- Only the ordinary initial carries and the overflow invariant are
+required. Other ordinary states introduce no claim. -/
+private def TrueTraceClass (s : Control) (w : List Letter) (z : End) : Prop :=
+  match s with
+  | .init => BadCriterion w z
+  | .plain low high => low=0 → high=0 → AllLow w ∧ LowEnd z
+  | .overflow low high previous =>
+      previous.val=low.val+high.val → AllExceptional w ∧ ExceptionalEnd z
+
+/-- Induction over the actual trace retains its source control, every
+transition flag, both termination constructors, and the same input word. -/
+private theorem true_trace_class
+    {s : Control} {w : List Letter} {z : End}
+    {v : List Letter} {out : End} {e : Bool}
+    (trace : Trace s w z v out e) :
+    e=true → TrueTraceClass s w z := by
+  induction trace with
+  | @one s z out e hEnd =>
+    intro he
+    subst e
+    cases s with
+    | init =>
+      refine Or.inl ⟨?_,initial_finish_one_low z out hEnd⟩
+      intro a ha
+      cases ha
+    | plain low high =>
+      intro hl hh
+      subst low
+      subst high
+      refine ⟨?_,plain_finish_one_low z out hEnd⟩
+      intro a ha
+      cases ha
+    | overflow low high previous =>
+      intro hp
+      refine ⟨?_,overflow_finish_one_exceptional low high previous z out hEnd⟩
+      intro a ha
+      cases ha
+  | @two s z aOut out e hEnd =>
+    intro he
+    subst e
+    cases s with
+    | init =>
+      exact False.elim (initial_finish_two_false z aOut out hEnd)
+    | plain low high =>
+      intro hl hh
+      subst low
+      subst high
+      exact False.elim (plain_finish_two_false z aOut out hEnd)
+    | overflow low high previous =>
+      intro hp
+      refine ⟨?_,overflow_finish_two_exceptional low high previous
+        z aOut out hp hEnd⟩
+      intro a ha
+      cases ha
+  | @cons s a target head e w z v out f hStep hTail ih =>
+    intro hBoth
+    obtain ⟨he,hf⟩ := true_flags e f hBoth
+    subst e
+    have hRest := ih hf
+    cases s with
+    | init =>
+      obtain ⟨hPositive,hGuess⟩ := hStep
+      rcases hGuess with hPlain|hOverflow
+      · obtain ⟨ha,hTarget⟩ := plain_step_true a target head hPlain
+        have hClass := hRest
+        rw [hTarget] at hClass
+        obtain ⟨hWord,hEnd⟩ := hClass rfl rfl
+        exact Or.inl ⟨all_low_cons a w ha hWord,hEnd⟩
+      · obtain ⟨incoming,nextPrevious,ha,hTarget,hInvariant⟩ :=
+          overflow_step_true a 0 1 1 target head rfl hOverflow
+        have hClass := hRest
+        rw [hTarget] at hClass
+        obtain ⟨hWord,hEnd⟩ := hClass hInvariant
+        have haEleven : a=11 := by
+          apply Fin.ext
+          simpa using ha
+        refine Or.inr ⟨w,?_,hWord,hEnd⟩
+        exact congrArg (fun x : Letter => x::w) haEleven
+    | plain low high =>
+      intro hl hh
+      subst low
+      subst high
+      obtain ⟨ha,hTarget⟩ := plain_step_true a target head hStep
+      have hClass := hRest
+      rw [hTarget] at hClass
+      obtain ⟨hWord,hEnd⟩ := hClass rfl rfl
+      exact ⟨all_low_cons a w ha hWord,hEnd⟩
+    | overflow low high previous =>
+      intro hp
+      obtain ⟨incoming,nextPrevious,ha,hTarget,hInvariant⟩ :=
+        overflow_step_true a low high previous target head hp hStep
+      have hClass := hRest
+      rw [hTarget] at hClass
+      obtain ⟨hWord,hEnd⟩ := hClass hInvariant
+      have hh := high.isLt
+      have haValue : a.val=0 ∨ a.val=11 := by omega
+      have haLetter : a=0 ∨ a=11 := by
+        rcases haValue with hZero|hEleven
+        · exact Or.inl (Fin.ext hZero)
+        · exact Or.inr (Fin.ext hEleven)
+      exact ⟨all_exceptional_cons a w haLetter hWord,hEnd⟩
+
+/-- Every full true-flag trace from the native INIT belongs to the exact
+two-branch bad criterion. This includes both original INIT guesses. -/
+theorem true_trace_implies_criterion
+    (w : List Letter) (z : End) (v : List Letter) (out : End)
+    (trace : Trace .init w z v out true) : BadCriterion w z := by
+  exact true_trace_class trace rfl
+
+/-- The concrete operational bad language is contained in the exact
+criterion without adding a validity premise. Invalid initial forms cannot
+supply a trace in the concrete definitions. -/
+theorem bad_implies_criterion
+    (w : List Letter) (z : End) (hBad : Bad w z) :
+    BadCriterion w z := by
+  change ∃ v out, Trace .init w z v out true at hBad
+  obtain ⟨v,out,trace⟩ := hBad
+  exact true_trace_implies_criterion w z v out trace
+
+/-- On valid concrete inputs, the full native true-trace language and the
+fixed bad criterion coincide. No canonical-table or numeric-fold
+equivalence is imported into this conclusion. -/
+theorem valid_bad_iff_criterion
+    (w : List Letter) (z : End) (hValid : ValidInput w z) :
+    Bad w z ↔ BadCriterion w z := by
+  constructor
+  · exact bad_implies_criterion w z
+  · exact criterion_has_true_trace w z hValid
+
+#print axioms Actual196StateRenaming.NativeBadTraceClassification.true_trace_implies_criterion
+#print axioms Actual196StateRenaming.NativeBadTraceClassification.bad_implies_criterion
+#print axioms Actual196StateRenaming.NativeBadTraceClassification.valid_bad_iff_criterion
+
+#check "D64B_ACTUAL196_NATIVE_BAD_TRACE_CLASSIFICATION01_COMPLETE"
+
+end Actual196StateRenaming.NativeBadTraceClassification

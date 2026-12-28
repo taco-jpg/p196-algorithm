@@ -1,0 +1,913 @@
+{
+  "schema": "D64B_NATIVE_TRANSDUCER_REPAIR03_CARRY_INDEPENDENT_SOURCE_PEER01",
+  "status": "PASS_INDEPENDENT_SOURCE_API_REVIEW_KERNEL_PENDING",
+  "reviewer": "/root/carry_invariant",
+  "author": "/root/entry_construction",
+  "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+  "path": "P196/FoldedDFAMonitor/Actual196ConcreteNativeTransducer.lean",
+  "source": {
+    "bytes": 19130,
+    "sha256": "8e88b7c4bda30d2086292459b8d81cf60472056530f3dde24581906a9fd610c4",
+    "git_blob": "0e48f0612c2872359ba9f79af318dda752f78a1a"
+  },
+  "source_sha256": "8e88b7c4bda30d2086292459b8d81cf60472056530f3dde24581906a9fd610c4",
+  "sources": {
+    "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer": {
+      "bytes": 19130,
+      "sha256": "8e88b7c4bda30d2086292459b8d81cf60472056530f3dde24581906a9fd610c4",
+      "git_blob": "0e48f0612c2872359ba9f79af318dda752f78a1a"
+    }
+  },
+  "new_sources": {
+    "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer": {
+      "bytes": 19130,
+      "sha256": "8e88b7c4bda30d2086292459b8d81cf60472056530f3dde24581906a9fd610c4",
+      "git_blob": "0e48f0612c2872359ba9f79af318dda752f78a1a"
+    }
+  },
+  "source_body": "import P196.FoldedDFAMonitor.Actual196NativeSemanticBridge\n\n/-!\nConcrete base-ten native transducer, transcribed from the retained folded.py\n9c04dd7584344d2c17e93d5048a9b02af8a4f2bf, without invoking that program.\n\nThe control set has one INIT, four ordinary carry states, and forty\noverflow/previous-digit states. INVALID is omitted exactly as in the saved\nglobal native encoder. The endpoint representation uses the canonical doubled\ncentre coefficient: none and some 0 remain distinct.\n\nThese are fixed data and transition definitions, not new parameters standing\nfor an unknown transducer. The local output flags compare the actual mirrored\noutput digits. Accepted NativeSemanticBridge uses these relations directly.\n\nNo satisfying DFA assignment, canonical 46-state table equivalence, complete\ncheckpoint orbit trace, or Decimal196 conclusion is asserted. The existing\noriginal-seed 21-state lower bound is unchanged.\n-/\n\nnamespace Actual196StateRenaming.ConcreteNativeTransducer\n\nopen Actual196StateRenaming.NativeSemanticBridge\n\nset_option Elab.async false\n\nabbrev Carry := Fin 2\nabbrev Digit := Fin 10\nabbrev Letter := Fin 19\nabbrev End := Option Letter\n\ninductive Control where\n  | init\n  | plain (low high : Carry)\n  | overflow (low high : Carry) (previous : Digit)\nderiving DecidableEq, Repr\n\ndef lowDigit (a : Letter) (c : Carry) : Digit :=\n  ⟨(a.val+c.val)%10, Nat.mod_lt _ (by decide)⟩\n\ndef nextCarry (a : Letter) (c : Carry) : Carry :=\n  ⟨(a.val+c.val)/10, by\n    have ha := a.isLt\n    have hc := c.isLt\n    omega⟩\n\ndef pairSum (x y : Digit) : Letter :=\n  ⟨x.val+y.val, by\n    have hx := x.isLt\n    have hy := y.isLt\n    omega⟩\n\ndef center (x : Digit) : Letter :=\n  ⟨2*x.val, by\n    have hx := x.isLt\n    omega⟩\n\ndef ValidEnd : End → Prop\n  | none => True\n  | some a => ∃ x : Digit, a=center x\n\ndef ValidInput : List Letter → End → Prop\n  | [], z => ∃ x : Digit, 0<x.val ∧ z=some (center x)\n  | a::_, z => 0<a.val ∧ ValidEnd z\n\n/-- The complete native control list, in the saved encoder's order after\nremoving INVALID. The ordinary-state previous-digit placeholder is absent\nfrom the typed representation because it is never read. -/\ndef controls : List Control :=\n  [.init,\n   .plain 0 0,\n   .overflow 0 0 0, .overflow 0 0 1, .overflow 0 0 2,\n   .overflow 0 0 3, .overflow 0 0 4, .overflow 0 0 5,\n   .overflow 0 0 6, .overflow 0 0 7, .overflow 0 0 8,\n   .overflow 0 0 9,\n   .plain 0 1,\n   .overflow 0 1 0, .overflow 0 1 1, .overflow 0 1 2,\n   .overflow 0 1 3, .overflow 0 1 4, .overflow 0 1 5,\n   .overflow 0 1 6, .overflow 0 1 7, .overflow 0 1 8,\n   .overflow 0 1 9,\n   .plain 1 0,\n   .overflow 1 0 0, .overflow 1 0 1, .overflow 1 0 2,\n   .overflow 1 0 3, .overflow 1 0 4, .overflow 1 0 5,\n   .overflow 1 0 6, .overflow 1 0 7, .overflow 1 0 8,\n   .overflow 1 0 9,\n   .plain 1 1,\n   .overflow 1 1 0, .overflow 1 1 1, .overflow 1 1 2,\n   .overflow 1 1 3, .overflow 1 1 4, .overflow 1 1 5,\n   .overflow 1 1 6, .overflow 1 1 7, .overflow 1 1 8,\n   .overflow 1 1 9]\n\ndef endSymbols : List End :=\n  [none, some (center 0), some (center 1), some (center 2),\n   some (center 3), some (center 4), some (center 5),\n   some (center 6), some (center 7), some (center 8),\n   some (center 9)]\n\n/-- A running transition chooses the incoming high-side carry. Both emitted\ndigits and the next two carries are determined by the exact input letter. -/\ndef runningStep : Control → Letter → Control → Letter → Bool → Prop\n  | .init, _, _, _, _ => False\n  | .plain c e, a, target, out, equal =>\n      ∃ h : Carry, nextCarry a h=e ∧\n        target=.plain (nextCarry a c) h ∧\n        out=pairSum (lowDigit a c) (lowDigit a h) ∧\n        equal=decide (lowDigit a c=lowDigit a h)\n  | .overflow c e p, a, target, out, equal =>\n      ∃ h : Carry, nextCarry a h=e ∧\n        target=.overflow (nextCarry a c) h (lowDigit a h) ∧\n        out=pairSum (lowDigit a c) p ∧\n        equal=decide (lowDigit a c=p)\n\ndef step : Control → Letter → Control → Letter → Bool → Prop\n  | .init, a, target, out, equal =>\n      0<a.val ∧\n        (runningStep (.plain 0 0) a target out equal ∨\n         runningStep (.overflow 0 1 1) a target out equal)\n  | .plain c e, a, target, out, equal =>\n      runningStep (.plain c e) a target out equal\n  | .overflow c e p, a, target, out, equal =>\n      runningStep (.overflow c e p) a target out equal\n\n/-- A one-symbol finish emits only an endpoint. Ordinary centres are doubled\nagain after the final digit calculation; overflow of an even input emits its\nremembered previous digit as the new centre. -/\ndef runningFinishOne : Control → End → End → Bool → Prop\n  | .init, _, _, _ => False\n  | .plain c e, none, out, equal =>\n      e=c ∧ out=none ∧ equal=true\n  | .overflow c e p, none, out, equal =>\n      e=c ∧ out=some (center p) ∧ equal=true\n  | .plain c e, some a, out, equal =>\n      ∃ x : Digit, a=center x ∧ nextCarry a c=e ∧\n        out=some (center (lowDigit a c)) ∧ equal=true\n  | .overflow _ _ _, some _, _, _ => False\n\n/-- Overflow at an odd centre emits one final regular pair and the even\nendpoint. Its flag compares the final centre-output digit with the remembered\nhigh-side output digit. -/\ndef runningFinishTwo : Control → End → Letter → End → Bool → Prop\n  | .overflow c e p, some a, outLetter, outEnd, equal =>\n      ∃ x : Digit, a=center x ∧ nextCarry a c=e ∧\n        outLetter=pairSum (lowDigit a c) p ∧ outEnd=none ∧\n        equal=decide (lowDigit a c=p)\n  | _, _, _, _, _ => False\n\ndef finishOne : Control → End → End → Bool → Prop\n  | .init, z, out, equal =>\n      ∃ x : Digit, 0<x.val ∧ z=some (center x) ∧\n        (runningFinishOne (.plain 0 0) z out equal ∨\n         runningFinishOne (.overflow 0 1 1) z out equal)\n  | .plain c e, z, out, equal =>\n      runningFinishOne (.plain c e) z out equal\n  | .overflow c e p, z, out, equal =>\n      runningFinishOne (.overflow c e p) z out equal\n\ndef finishTwo : Control → End → Letter → End → Bool → Prop\n  | .init, z, outLetter, outEnd, equal =>\n      ∃ x : Digit, 0<x.val ∧ z=some (center x) ∧\n        (runningFinishTwo (.plain 0 0) z outLetter outEnd equal ∨\n         runningFinishTwo (.overflow 0 1 1) z outLetter outEnd equal)\n  | .plain c e, z, outLetter, outEnd, equal =>\n      runningFinishTwo (.plain c e) z outLetter outEnd equal\n  | .overflow c e p, z, outLetter, outEnd, equal =>\n      runningFinishTwo (.overflow c e p) z outLetter outEnd equal\n\nabbrev Trace :=\n  Transduction step finishOne finishTwo\n\ndef Next (w : List Letter) (z : End) (v : List Letter) (out : End) : Prop :=\n  OperationalNext .init step finishOne finishTwo w z v out\n\ndef Bad (w : List Letter) (z : End) : Prop :=\n  OperationalBad .init step finishOne finishTwo w z\n\nprivate theorem carry_cases (c : Carry) : c=0 ∨ c=1 := by\n  have hc := c.isLt\n  have h : c.val=0 ∨ c.val=1 := by omega\n  rcases h with h|h\n  · exact Or.inl (Fin.ext h)\n  · exact Or.inr (Fin.ext h)\n\ntheorem control_count : controls.length=45 := rfl\n\ntheorem endpoint_count : endSymbols.length=11 := rfl\n\n/-- All control values occur in the concrete native enumeration. -/\ntheorem controls_complete (s : Control) : s ∈ controls := by\n  cases s with\n  | init => decide\n  | plain c e =>\n    rcases carry_cases c with rfl|rfl\n    all_goals rcases carry_cases e with rfl|rfl\n    all_goals decide\n  | overflow c e p =>\n    rcases carry_cases c with rfl|rfl\n    all_goals rcases carry_cases e with rfl|rfl\n    all_goals rcases p with ⟨p,hp⟩\n    all_goals have h : p=0 ∨ p=1 ∨ p=2 ∨ p=3 ∨ p=4 ∨\n        p=5 ∨ p=6 ∨ p=7 ∨ p=8 ∨ p=9 := by omega\n    all_goals rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl\n    all_goals decide +revert\n\n/-- Exact column arithmetic; this holds for every legal input and carry. -/\ntheorem column_reconstruction (a : Letter) (c : Carry) :\n    (lowDigit a c).val+10*(nextCarry a c).val=a.val+c.val := by\n  exact Nat.mod_add_div (a.val+c.val) 10\n\ntheorem center_injective {x y : Digit} (h : center x=center y) : x=y := by\n  apply Fin.ext\n  have hv := congrArg Fin.val h\n  change 2*x.val=2*y.val at hv\n  omega\n\ntheorem none_ne_center (x : Digit) : (none : End)≠some (center x) := by\n  intro h\n  cases h\n\nprivate theorem running_step_flag\n    (s : Control) (a : Letter) (target : Control) (out : Letter) (equal : Bool)\n    (h : runningStep s a target out equal) :\n    ∃ low high : Digit, out=pairSum low high ∧ (equal=true ↔ low=high) := by\n  cases s with\n  | init => cases h\n  | plain c e =>\n    obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := h\n    refine ⟨lowDigit a c,lowDigit a incoming,hOut,?_⟩\n    rw [hFlag]\n    simp\n  | overflow c e p =>\n    obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := h\n    refine ⟨lowDigit a c,p,hOut,?_⟩\n    rw [hFlag]\n    simp\n\n/-- Every regular flag is the equality test of the two actual output digits.\nOverflow uses the saved previous high digit, not the current high digit. -/\ntheorem step_flag_spec\n    (s : Control) (a : Letter) (target : Control) (out : Letter) (equal : Bool)\n    (h : step s a target out equal) :\n    ∃ low high : Digit, out=pairSum low high ∧ (equal=true ↔ low=high) := by\n  cases s with\n  | init =>\n    rcases h.2 with h|h\n    · exact running_step_flag (.plain 0 0) a target out equal h\n    · exact running_step_flag (.overflow 0 1 1) a target out equal h\n  | plain c e => exact running_step_flag (.plain c e) a target out equal h\n  | overflow c e p => exact running_step_flag (.overflow c e p) a target out equal h\n\nprivate theorem running_finish_one_flag\n    (s : Control) (z out : End) (equal : Bool)\n    (h : runningFinishOne s z out equal) : equal=true := by\n  cases s with\n  | init => cases h\n  | plain c e =>\n    cases z with\n    | none => exact h.2.2\n    | some a =>\n      obtain ⟨x,hCenter,hCarry,hOut,hFlag⟩ := h\n      exact hFlag\n  | overflow c e p =>\n    cases z with\n    | none => exact h.2.2\n    | some a => cases h\n\ntheorem finish_one_flag\n    (s : Control) (z out : End) (equal : Bool)\n    (h : finishOne s z out equal) : equal=true := by\n  cases s with\n  | init =>\n    obtain ⟨x,hPositive,hCenter,hRun⟩ := h\n    rcases hRun with hRun|hRun\n    · exact running_finish_one_flag (.plain 0 0) z out equal hRun\n    · exact running_finish_one_flag (.overflow 0 1 1) z out equal hRun\n  | plain c e => exact running_finish_one_flag (.plain c e) z out equal h\n  | overflow c e p => exact running_finish_one_flag (.overflow c e p) z out equal h\n\nprivate theorem running_finish_two_flag\n    (s : Control) (z : End) (outLetter : Letter) (outEnd : End) (equal : Bool)\n    (h : runningFinishTwo s z outLetter outEnd equal) :\n    ∃ low high : Digit, outLetter=pairSum low high ∧ outEnd=none ∧\n      (equal=true ↔ low=high) := by\n  cases s with\n  | init => cases h\n  | plain c e => cases h\n  | overflow c e p =>\n    cases z with\n    | none => cases h\n    | some a =>\n      obtain ⟨x,hCenter,hCarry,hOut,hEnd,hFlag⟩ := h\n      refine ⟨lowDigit a c,p,hOut,hEnd,?_⟩\n      rw [hFlag]\n      simp\n\ntheorem finish_two_flag_spec\n    (s : Control) (z : End) (outLetter : Letter) (outEnd : End) (equal : Bool)\n    (h : finishTwo s z outLetter outEnd equal) :\n    ∃ low high : Digit, outLetter=pairSum low high ∧ outEnd=none ∧\n      (equal=true ↔ low=high) := by\n  cases s with\n  | init =>\n    obtain ⟨x,hPositive,hCenter,hRun⟩ := h\n    rcases hRun with hRun|hRun\n    · exact running_finish_two_flag (.plain 0 0) z outLetter outEnd equal hRun\n    · exact running_finish_two_flag (.overflow 0 1 1) z outLetter outEnd equal hRun\n  | plain c e => exact running_finish_two_flag (.plain c e) z outLetter outEnd equal h\n  | overflow c e p =>\n    exact running_finish_two_flag (.overflow c e p) z outLetter outEnd equal h\n\n/-- Invalid first zero letters carry no native obligation. -/\ntheorem no_initial_zero (target : Control) (out : Letter) (equal : Bool) :\n    ¬ step .init 0 target out equal := by\n  intro h\n  exact Nat.lt_irrefl 0 h.1\n\ntheorem initial_end_positive\n    (z out : End) (outLetter : Letter) (equal : Bool)\n    (h : finishOne .init z out equal ∨\n      finishTwo .init z outLetter out equal) :\n    ∃ x : Digit, 0<x.val ∧ z=some (center x) := by\n  rcases h with h|h\n  · obtain ⟨x,hPositive,hCenter,hRun⟩ := h\n    exact ⟨x,hPositive,hCenter⟩\n  · obtain ⟨x,hPositive,hCenter,hRun⟩ := h\n    exact ⟨x,hPositive,hCenter⟩\n\n/-- The concrete first pair of the retained checkpoint100 digit data is 8.\nThis local row classification is about that exact letter; it is not an orbit\nprovenance theorem or acceptance by an unknown DFA. -/\ntheorem initial_eight_exact (target : Control) (out : Letter) (equal : Bool) :\n    step .init 8 target out equal ↔\n      (target=.plain 0 0 ∧ out=16 ∧ equal=true) ∨\n      (target=.plain 0 1 ∧ out=17 ∧ equal=false) := by\n  constructor\n  · intro h\n    rcases h.2 with hp|ho\n    · obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := hp\n      rcases carry_cases incoming with rfl|rfl\n      · exact Or.inl (by\n          simpa only [nextCarry,lowDigit,pairSum] using\n            (show target=.plain (nextCarry 8 0) 0 ∧\n              out=pairSum (lowDigit 8 0) (lowDigit 8 0) ∧\n              equal=decide (lowDigit 8 0=lowDigit 8 0) from\n              ⟨hTarget,hOut,hFlag⟩))\n      · exact Or.inr (by\n          simpa only [nextCarry,lowDigit,pairSum] using\n            (show target=.plain (nextCarry 8 0) 1 ∧\n              out=pairSum (lowDigit 8 0) (lowDigit 8 1) ∧\n              equal=decide (lowDigit 8 0=lowDigit 8 1) from\n              ⟨hTarget,hOut,hFlag⟩))\n    · obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := ho\n      have hh := congrArg Fin.val hCarry\n      have hb := incoming.isLt\n      change (8+incoming.val)/10=1 at hh\n      omega\n  · rintro (⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩)\n    · refine ⟨by decide,Or.inl ?_⟩\n      exact ⟨0,rfl,rfl,rfl,rfl⟩\n    · refine ⟨by decide,Or.inl ?_⟩\n      exact ⟨1,rfl,rfl,rfl,rfl⟩\n\n\n/-- The exact saved canonical control tuples, copied from the preserved\n46-state row artifact. Only literal serialization is performed here; the\n872 edge rows and 251 terminal rows are not regenerated or checked again. -/\nabbrev CanonicalTuple := Nat × Nat × Nat × Int × Bool\n\ndef canonicalStates : List CanonicalTuple :=\n  [\n    (0, 0, 0, -1, false),\n    (1, 0, 1, 1, false),\n    (0, 0, 0, -1, true),\n    (0, 0, 1, -1, true),\n    (1, 0, 1, 0, true),\n    (1, 1, 0, 0, true),\n    (1, 1, 1, 1, true),\n    (1, 1, 0, 1, true),\n    (1, 1, 1, 2, true),\n    (1, 1, 0, 2, true),\n    (1, 1, 1, 3, true),\n    (1, 1, 0, 3, true),\n    (1, 1, 1, 4, true),\n    (1, 1, 0, 4, true),\n    (1, 1, 1, 5, true),\n    (1, 1, 0, 5, true),\n    (1, 1, 1, 6, true),\n    (1, 1, 0, 6, true),\n    (1, 1, 1, 7, true),\n    (1, 1, 0, 7, true),\n    (1, 1, 1, 8, true),\n    (1, 1, 0, 8, true),\n    (1, 1, 1, 9, true),\n    (0, 1, 0, -1, true),\n    (0, 1, 1, -1, true),\n    (1, 0, 0, 0, true),\n    (1, 0, 1, 1, true),\n    (1, 0, 0, 1, true),\n    (1, 0, 1, 2, true),\n    (1, 0, 0, 2, true),\n    (1, 0, 1, 3, true),\n    (1, 0, 0, 3, true),\n    (1, 0, 1, 4, true),\n    (1, 0, 0, 4, true),\n    (1, 0, 1, 5, true),\n    (1, 0, 0, 5, true),\n    (1, 0, 1, 6, true),\n    (1, 0, 0, 6, true),\n    (1, 0, 1, 7, true),\n    (1, 0, 0, 7, true),\n    (1, 0, 1, 8, true),\n    (1, 0, 0, 8, true),\n    (1, 0, 1, 9, true),\n    (1, 1, 0, 9, true),\n    (1, 1, 1, 0, true),\n    (1, 0, 0, 9, true)\n  ]\n\nprivate def tupleAt : List CanonicalTuple → Nat → Option CanonicalTuple\n  | [], _ => none\n  | x::_, 0 => some x\n  | _::xs, n+1 => tupleAt xs n\n\n/-- Running states use the canonical previous=-1 sentinel in the ordinary\ncase. The single native INIT has no running tuple; its two guesses are kept\nseparately below. -/\ndef canonicalRunningTuple : Control → Option CanonicalTuple\n  | .init => none\n  | .plain c e => some (0,c.val,e.val,-1,true)\n  | .overflow c e p => some (1,c.val,e.val,Int.ofNat p.val,true)\n\nprivate def overflowSlot (c e : Carry) (p : Digit) : Fin 46 :=\n  if c=0 then\n    if e=0 then\n      match p.val with\n      | 0 => 25 | 1 => 27 | 2 => 29 | 3 => 31 | 4 => 33\n      | 5 => 35 | 6 => 37 | 7 => 39 | 8 => 41 | _ => 45\n    else\n      match p.val with\n      | 0 => 4 | 1 => 26 | 2 => 28 | 3 => 30 | 4 => 32\n      | 5 => 34 | 6 => 36 | 7 => 38 | 8 => 40 | _ => 42\n  else\n    if e=0 then\n      match p.val with\n      | 0 => 5 | 1 => 7 | 2 => 9 | 3 => 11 | 4 => 13\n      | 5 => 15 | 6 => 17 | 7 => 19 | 8 => 21 | _ => 43\n    else\n      match p.val with\n      | 0 => 44 | 1 => 6 | 2 => 8 | 3 => 10 | 4 => 12\n      | 5 => 14 | 6 => 16 | 7 => 18 | 8 => 20 | _ => 22\n\ndef canonicalSlot : Control → Option (Fin 46)\n  | .init => none\n  | .plain c e =>\n      some (if c=0 then (if e=0 then 2 else 3) else\n        (if e=0 then 23 else 24))\n  | .overflow c e p => some (overflowSlot c e p)\n\ndef canonicalSlotTuple : Option (Fin 46) → Option CanonicalTuple\n  | none => none\n  | some i => tupleAt canonicalStates i.val\n\ntheorem canonical_state_count : canonicalStates.length=46 := rfl\n\n/-- Every native running control maps to its exact retained canonical tuple.\nThis establishes the concrete state-data correspondence, not the still\nseparate edge/terminal-table equivalence or complete-word semantics. -/\ntheorem canonical_control_link (s : Control) :\n    canonicalSlotTuple (canonicalSlot s)=canonicalRunningTuple s := by\n  cases s with\n  | init => rfl\n  | plain c e =>\n    rcases carry_cases c with rfl|rfl\n    all_goals rcases carry_cases e with rfl|rfl\n    all_goals decide\n  | overflow c e p =>\n    rcases carry_cases c with rfl|rfl\n    all_goals rcases carry_cases e with rfl|rfl\n    all_goals rcases p with ⟨p,hp⟩\n    all_goals have h : p=0 ∨ p=1 ∨ p=2 ∨ p=3 ∨ p=4 ∨\n        p=5 ∨ p=6 ∨ p=7 ∨ p=8 ∨ p=9 := by omega\n    all_goals rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl\n    all_goals decide +revert\n\n/-- The canonical table retains both initial guesses, including first=false.\nThey are not collapsed into one of the forty-four running states. -/\ntheorem canonical_initial_pair :\n    tupleAt canonicalStates 0=some (0,0,0,-1,false) ∧\n    tupleAt canonicalStates 1=some (1,0,1,1,false) := by\n  constructor <;> rfl\n\n#print axioms Actual196StateRenaming.ConcreteNativeTransducer.canonical_control_link\n#print axioms Actual196StateRenaming.ConcreteNativeTransducer.canonical_initial_pair\n#print axioms Actual196StateRenaming.ConcreteNativeTransducer.controls_complete\n#print axioms Actual196StateRenaming.ConcreteNativeTransducer.column_reconstruction\n#print axioms Actual196StateRenaming.ConcreteNativeTransducer.center_injective\n#print axioms Actual196StateRenaming.ConcreteNativeTransducer.step_flag_spec\n#print axioms Actual196StateRenaming.ConcreteNativeTransducer.finish_one_flag\n#print axioms Actual196StateRenaming.ConcreteNativeTransducer.finish_two_flag_spec\n#print axioms Actual196StateRenaming.ConcreteNativeTransducer.initial_end_positive\n#print axioms Actual196StateRenaming.ConcreteNativeTransducer.initial_eight_exact\n\n#check \"D64B_ACTUAL196_CONCRETE_NATIVE_TRANSDUCER01_COMPLETE\"\n\nend Actual196StateRenaming.ConcreteNativeTransducer\n",
+  "old_failed_source": {
+    "bytes": 19114,
+    "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+    "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+  },
+  "source_packet": {
+    "bytes": 101534,
+    "sha256": "1d80fa2e948db917050007c493c43637bf8d7736d9d705162c6b8f097a689796",
+    "git_blob": "df84d1c605491c96fc8aac226f37c3cf23f790e4"
+  },
+  "source_delta": {
+    "bytes": 40969,
+    "sha256": "26cc6abc9de68652f6780b5ef23e2bd23c2e062a85775e8d5ad5d3863120b21e",
+    "git_blob": "7a919d52f74d408f36974516712bb474c067723a"
+  },
+  "source_closure": {
+    "bytes": 7090,
+    "sha256": "e8df0bb5cae1520efeef1d817be18301e58f1d1f94457782df4b85e612f54e36",
+    "git_blob": "ad051a15f1caa69dd23a29b2fb86a82c8df796d7"
+  },
+  "raw_source_graph": {
+    "bytes": 75463,
+    "sha256": "d97d1cbb1e133de33a58082c7579099b6a4adabc59389f5da8b3016a079e341a",
+    "git_blob": "44e4ff39948d72c29cf742d51c16f663e3650a35"
+  },
+  "complete_declarations": {
+    "bytes": 44378,
+    "sha256": "66c9a483d6f81ad107d883e2e33d1aec43a8c294531254838e80d6e11fb5e409",
+    "git_blob": "3ddc5027b04501823a6fd866da4722d434868280"
+  },
+  "declaration_types": [
+    {
+      "name": "Carry",
+      "kind": "abbrev",
+      "private": false,
+      "type": "abbrev Carry",
+      "type_pin": {
+        "bytes": 12,
+        "sha256": "3bc5e5e68d07faab292ea0c466b7275252cc8c1e34e0dec19960697f600e6219",
+        "git_blob": "29efa19866357892efb3716ce0b005a2b88d372d"
+      }
+    },
+    {
+      "name": "Digit",
+      "kind": "abbrev",
+      "private": false,
+      "type": "abbrev Digit",
+      "type_pin": {
+        "bytes": 12,
+        "sha256": "cfccdf5c71d62621b85c0edb77bea50bb9245aacdb03b41061178e6db8a1845f",
+        "git_blob": "ac3dc67ab15d2957ec88d093d3993313cac2eb34"
+      }
+    },
+    {
+      "name": "Letter",
+      "kind": "abbrev",
+      "private": false,
+      "type": "abbrev Letter",
+      "type_pin": {
+        "bytes": 13,
+        "sha256": "e93b0a0e723b02335e6669ac7ae4de3b8ab693941186cbee4946b6cf5e5b4a54",
+        "git_blob": "a01d880930b49ce8ac233dcb4f5d68c32e1dbda9"
+      }
+    },
+    {
+      "name": "End",
+      "kind": "abbrev",
+      "private": false,
+      "type": "abbrev End",
+      "type_pin": {
+        "bytes": 10,
+        "sha256": "d64305929cc898e9e1c75c28af75ba22abcfb0364523859a2abecfd86b67b6bb",
+        "git_blob": "b344b215758b96e26aa73cbd03c515ec6d83eb06"
+      }
+    },
+    {
+      "name": "Control",
+      "kind": "inductive",
+      "private": false,
+      "type": "inductive Control",
+      "type_pin": {
+        "bytes": 17,
+        "sha256": "0aac498749139e201f15cf46f2587e6978a069025e51fae261bba1a4e6e65cc3",
+        "git_blob": "bc3dfbc73025ade57d263cc69a4fe8ee72a23c9f"
+      }
+    },
+    {
+      "name": "lowDigit",
+      "kind": "def",
+      "private": false,
+      "type": "def lowDigit (a : Letter) (c : Carry) : Digit",
+      "type_pin": {
+        "bytes": 45,
+        "sha256": "3e7797a510f36df04ca11893e2c069bb81f37c7a1640c31154760efcb786de09",
+        "git_blob": "ac0b1200f47d58e5083bc2b0a8385b256ce2bb9d"
+      }
+    },
+    {
+      "name": "nextCarry",
+      "kind": "def",
+      "private": false,
+      "type": "def nextCarry (a : Letter) (c : Carry) : Carry",
+      "type_pin": {
+        "bytes": 46,
+        "sha256": "edd0b58993394a8236e8ae8de18e297c500f919696b8733a0978a2d285e12470",
+        "git_blob": "b1b6c630015a0e53bbd34ea8c30a290cc81bafcc"
+      }
+    },
+    {
+      "name": "pairSum",
+      "kind": "def",
+      "private": false,
+      "type": "def pairSum (x y : Digit) : Letter",
+      "type_pin": {
+        "bytes": 34,
+        "sha256": "c7a9915b76c3359286b60fd8ea29a48b77470705f9387075929803e1e8b58493",
+        "git_blob": "6898b78e46cd12b337a81f852f06922599ce053e"
+      }
+    },
+    {
+      "name": "center",
+      "kind": "def",
+      "private": false,
+      "type": "def center (x : Digit) : Letter",
+      "type_pin": {
+        "bytes": 31,
+        "sha256": "9e2800af669c5d61e320f9c787e24eb85235a59932ac12f46cafebe9834e0ef8",
+        "git_blob": "d6298e175869a9568ecef5578c0b859c82a71686"
+      }
+    },
+    {
+      "name": "ValidEnd",
+      "kind": "def",
+      "private": false,
+      "type": "def ValidEnd : End → Prop",
+      "type_pin": {
+        "bytes": 27,
+        "sha256": "814a24f1c846bba00d1be729e91d5e7d1f3963e9a75c3808e0629e9f2b35da4a",
+        "git_blob": "c7b74419027424fab998397f3901f0e28bce580e"
+      }
+    },
+    {
+      "name": "ValidInput",
+      "kind": "def",
+      "private": false,
+      "type": "def ValidInput : List Letter → End → Prop",
+      "type_pin": {
+        "bytes": 45,
+        "sha256": "96f01b4296c1c0d6e95bbf6f0908ef8214c0d4635fd420559150227c71e92e4e",
+        "git_blob": "aa3710ad5d76c1de8724826ad8431061f744de9c"
+      }
+    },
+    {
+      "name": "controls",
+      "kind": "def",
+      "private": false,
+      "type": "def controls : List Control",
+      "type_pin": {
+        "bytes": 27,
+        "sha256": "9c29d3e1a576d8bddcdca30a96edf54d879aecbc9a56f822d9ba359d60d0b9ae",
+        "git_blob": "0939ba881c7436ef301f4e9167eed981a55d9ccd"
+      }
+    },
+    {
+      "name": "endSymbols",
+      "kind": "def",
+      "private": false,
+      "type": "def endSymbols : List End",
+      "type_pin": {
+        "bytes": 25,
+        "sha256": "647d6ddcba10e31702f9159c345583757ee867f85a565c270bc922fc8346a59d",
+        "git_blob": "a1c22b7641dbc47698bc09e4a94b9aae10f9b88c"
+      }
+    },
+    {
+      "name": "runningStep",
+      "kind": "def",
+      "private": false,
+      "type": "def runningStep : Control → Letter → Control → Letter → Bool → Prop",
+      "type_pin": {
+        "bytes": 77,
+        "sha256": "c50a4a4961a200586d1bba0dd9f6bbf3542531160f30e0b68a3994dadb1f0418",
+        "git_blob": "c448baa819b880fb83e21dd2d553874cbc14d3b2"
+      }
+    },
+    {
+      "name": "step",
+      "kind": "def",
+      "private": false,
+      "type": "def step : Control → Letter → Control → Letter → Bool → Prop",
+      "type_pin": {
+        "bytes": 70,
+        "sha256": "113dd78c3c1050f756bcc522e4984b28c222ccdf8ebcf23d2681b511db42cfd9",
+        "git_blob": "81822fd0c58e5b0f5ee9fb6024ade967ae5cc507"
+      }
+    },
+    {
+      "name": "runningFinishOne",
+      "kind": "def",
+      "private": false,
+      "type": "def runningFinishOne : Control → End → End → Bool → Prop",
+      "type_pin": {
+        "bytes": 64,
+        "sha256": "afb2ea436d242e2115307b1f60b4d0e74f125efefa436cef8f121b5579c58046",
+        "git_blob": "59398d7e97f526b6c2e496c7f73c4d048d8ea1ba"
+      }
+    },
+    {
+      "name": "runningFinishTwo",
+      "kind": "def",
+      "private": false,
+      "type": "def runningFinishTwo : Control → End → Letter → End → Bool → Prop",
+      "type_pin": {
+        "bytes": 75,
+        "sha256": "67c66088d7bcaea368cbe56da5d4b3ad3626e570a3a29a6fa3bab22efb4e3125",
+        "git_blob": "4e88f3122bea9d4631a8414937eafa466dc8c3cc"
+      }
+    },
+    {
+      "name": "finishOne",
+      "kind": "def",
+      "private": false,
+      "type": "def finishOne : Control → End → End → Bool → Prop",
+      "type_pin": {
+        "bytes": 57,
+        "sha256": "57ed5173fad589a2e5f32ae6223bb852c1ebed494a72ef711ab301ebf154ef5a",
+        "git_blob": "e6e12c098ee924df3efb2c7dfd39b0508b340c43"
+      }
+    },
+    {
+      "name": "finishTwo",
+      "kind": "def",
+      "private": false,
+      "type": "def finishTwo : Control → End → Letter → End → Bool → Prop",
+      "type_pin": {
+        "bytes": 68,
+        "sha256": "208ed069f94c8815ccd45fcf47edd57953f4450e6917f49da9c0f8a198b40ba3",
+        "git_blob": "e0971f0401c07dd23428826822ba17e06a7aff72"
+      }
+    },
+    {
+      "name": "Trace",
+      "kind": "abbrev",
+      "private": false,
+      "type": "abbrev Trace",
+      "type_pin": {
+        "bytes": 12,
+        "sha256": "4b52422831a066a1392d8cce966634be06b5f11e286fa15bb9e01c4bf275594f",
+        "git_blob": "cf8d055e5b7af6c9f48cec31457da7c30bbfb57c"
+      }
+    },
+    {
+      "name": "Next",
+      "kind": "def",
+      "private": false,
+      "type": "def Next (w : List Letter) (z : End) (v : List Letter) (out : End) : Prop",
+      "type_pin": {
+        "bytes": 73,
+        "sha256": "1e9e05c220e605fe9f199f1266dedc81693ef7ec1ef460416298b18dd1a2ed29",
+        "git_blob": "c15c2f48890b9aa5ade11b84d665154983bbe575"
+      }
+    },
+    {
+      "name": "Bad",
+      "kind": "def",
+      "private": false,
+      "type": "def Bad (w : List Letter) (z : End) : Prop",
+      "type_pin": {
+        "bytes": 42,
+        "sha256": "cc564279833276b2fdd2e31ec9179522b5b12518ff852219bc35278cb405fa66",
+        "git_blob": "0043ab87a455c4730e16a377d972c86e14b5aa03"
+      }
+    },
+    {
+      "name": "carry_cases",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem carry_cases (c : Carry) : c=0 ∨ c=1",
+      "type_pin": {
+        "bytes": 53,
+        "sha256": "7c46744b3abf2e619695b249476549a9101b9a5fcfeb7a220a206f12a4ef000a",
+        "git_blob": "c1a41ec8dff66f2379b43549beeab42d57dca974"
+      }
+    },
+    {
+      "name": "control_count",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem control_count : controls.length=45",
+      "type_pin": {
+        "bytes": 42,
+        "sha256": "a1c34d87f39e00077dcbf5d4b02f6f01128ba7ef79c89acc833b275ec5c8a718",
+        "git_blob": "ab57ab42b9423795f667a635ab886b27f657531e"
+      }
+    },
+    {
+      "name": "endpoint_count",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem endpoint_count : endSymbols.length=11",
+      "type_pin": {
+        "bytes": 45,
+        "sha256": "85cd2f85d98a5aa4e468eaac1893457dc398085aa4411824d349b540dcc072e3",
+        "git_blob": "d72533f7cff6231cfe02f6f10fe90d294ab54bda"
+      }
+    },
+    {
+      "name": "controls_complete",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem controls_complete (s : Control) : s ∈ controls",
+      "type_pin": {
+        "bytes": 56,
+        "sha256": "c119408416afc43f02d4ab7f1810a7bce018ce5ca05c72e85c4971bf85743a06",
+        "git_blob": "16ff673344e0d11f2dff36503ccf393157200187"
+      }
+    },
+    {
+      "name": "column_reconstruction",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem column_reconstruction (a : Letter) (c : Carry) :\n    (lowDigit a c).val+10*(nextCarry a c).val=a.val+c.val",
+      "type_pin": {
+        "bytes": 114,
+        "sha256": "8fcca1707bbec971c359ddbef66bdcfa052052fca3700d725ffe9c06d6886f03",
+        "git_blob": "52868dc5d9affec8fd27efa1ca9fe163f0d57692"
+      }
+    },
+    {
+      "name": "center_injective",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem center_injective {x y : Digit} (h : center x=center y) : x=y",
+      "type_pin": {
+        "bytes": 68,
+        "sha256": "328d03be0546cc2e3481146af6a9ca894f2f3534a4ae8aa3aa84b86c24e6f7fa",
+        "git_blob": "ef0a3788a20d0d54f537b013063215e0b0f06602"
+      }
+    },
+    {
+      "name": "none_ne_center",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem none_ne_center (x : Digit) : (none : End)≠some (center x)",
+      "type_pin": {
+        "bytes": 67,
+        "sha256": "b4ff86c36b6a59ed1a57a27e95bced8d5defdc3761a533b013b006b5d0bf91d0",
+        "git_blob": "7be548f7f12de18360617d6c7dd0efe79c885f5c"
+      }
+    },
+    {
+      "name": "running_step_flag",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem running_step_flag\n    (s : Control) (a : Letter) (target : Control) (out : Letter) (equal : Bool)\n    (h : runningStep s a target out equal) :\n    ∃ low high : Digit, out=pairSum low high ∧ (equal=true ↔ low=high)",
+      "type_pin": {
+        "bytes": 235,
+        "sha256": "0d1bb87847186690832e7c091997f3d87fc07cf859d5ad01e4d93332ad560595",
+        "git_blob": "594558e42a2a39959b1e8446b2e75e99da4d7f1b"
+      }
+    },
+    {
+      "name": "step_flag_spec",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem step_flag_spec\n    (s : Control) (a : Letter) (target : Control) (out : Letter) (equal : Bool)\n    (h : step s a target out equal) :\n    ∃ low high : Digit, out=pairSum low high ∧ (equal=true ↔ low=high)",
+      "type_pin": {
+        "bytes": 217,
+        "sha256": "334f4598560f01590f0afee9fc639a7dbe10ad67293392916db42f5631723e29",
+        "git_blob": "bbbff1a3ff736a19fa448fd6871b973af2329a51"
+      }
+    },
+    {
+      "name": "running_finish_one_flag",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem running_finish_one_flag\n    (s : Control) (z out : End) (equal : Bool)\n    (h : runningFinishOne s z out equal) : equal=true",
+      "type_pin": {
+        "bytes": 140,
+        "sha256": "763dad2adbe4d33e1b61c0e7e3ae171d36c89161280c8659d82c08223bf2de68",
+        "git_blob": "5118aba555f65afbfb767d556a21b8d89b761d6f"
+      }
+    },
+    {
+      "name": "finish_one_flag",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem finish_one_flag\n    (s : Control) (z out : End) (equal : Bool)\n    (h : finishOne s z out equal) : equal=true",
+      "type_pin": {
+        "bytes": 117,
+        "sha256": "1343dc63b06073239bea77599b45ae717c4afeb8bd0f4d026296c05fef4abc2e",
+        "git_blob": "acf26ee0c1f0a281414b0b3f3dfe0809b39052c2"
+      }
+    },
+    {
+      "name": "running_finish_two_flag",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem running_finish_two_flag\n    (s : Control) (z : End) (outLetter : Letter) (outEnd : End) (equal : Bool)\n    (h : runningFinishTwo s z outLetter outEnd equal) :\n    ∃ low high : Digit, outLetter=pairSum low high ∧ outEnd=none ∧\n      (equal=true ↔ low=high)",
+      "type_pin": {
+        "bytes": 279,
+        "sha256": "e3c5a57d51a6c3190814684591830bff1e1cb0ae71b912c56b1012c5b34ab4e2",
+        "git_blob": "6f9876fac508d5bb9852a9e03243f9855d0e1984"
+      }
+    },
+    {
+      "name": "finish_two_flag_spec",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem finish_two_flag_spec\n    (s : Control) (z : End) (outLetter : Letter) (outEnd : End) (equal : Bool)\n    (h : finishTwo s z outLetter outEnd equal) :\n    ∃ low high : Digit, outLetter=pairSum low high ∧ outEnd=none ∧\n      (equal=true ↔ low=high)",
+      "type_pin": {
+        "bytes": 261,
+        "sha256": "ebec8ea319b2c48ffaa8220c1c0f6e13a827acfacf460ef317017de93cd3c05d",
+        "git_blob": "0fa523c4e7cf76f6a8a8d64cb4991f3c2b951533"
+      }
+    },
+    {
+      "name": "no_initial_zero",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem no_initial_zero (target : Control) (out : Letter) (equal : Bool) :\n    ¬ step .init 0 target out equal",
+      "type_pin": {
+        "bytes": 111,
+        "sha256": "1acb3478a2ca78672fd0d137a0fb6cd160ac0afe4a23c379157ec6f944fae7c2",
+        "git_blob": "d2b6ba1c0b8d75f1f0c3388baa0b1957cd0e7e2b"
+      }
+    },
+    {
+      "name": "initial_end_positive",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem initial_end_positive\n    (z out : End) (outLetter : Letter) (equal : Bool)\n    (h : finishOne .init z out equal ∨\n      finishTwo .init z outLetter out equal) :\n    ∃ x : Digit, 0<x.val ∧ z=some (center x)",
+      "type_pin": {
+        "bytes": 219,
+        "sha256": "4e523b0f89026563113276cb65b1d97af4c4f34c8610bcdc5f674fce20951aae",
+        "git_blob": "80088d895e290fb1e02015275cc33801308e2e3f"
+      }
+    },
+    {
+      "name": "initial_eight_exact",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem initial_eight_exact (target : Control) (out : Letter) (equal : Bool) :\n    step .init 8 target out equal ↔\n      (target=.plain 0 0 ∧ out=16 ∧ equal=true) ∨\n      (target=.plain 0 1 ∧ out=17 ∧ equal=false)",
+      "type_pin": {
+        "bytes": 225,
+        "sha256": "711d6d4696693716d00efbbbb125eb3f7583cd637cde4da67a05e796849d374d",
+        "git_blob": "e49a70dc3981fafc2ac130060bc928220a6118ab"
+      }
+    },
+    {
+      "name": "CanonicalTuple",
+      "kind": "abbrev",
+      "private": false,
+      "type": "abbrev CanonicalTuple",
+      "type_pin": {
+        "bytes": 21,
+        "sha256": "947f5cb01928e73d09e0d278ad67f639474e618e0995afb6074deee1fbff0244",
+        "git_blob": "97b3a4489a5414b5aa179ebaff36e88ce31c0637"
+      }
+    },
+    {
+      "name": "canonicalStates",
+      "kind": "def",
+      "private": false,
+      "type": "def canonicalStates : List CanonicalTuple",
+      "type_pin": {
+        "bytes": 41,
+        "sha256": "ba9d1f7fb1481d605fcb004c4b79f54490be91799a30b59c9bc3c9a7abc310ea",
+        "git_blob": "dc650197b7c75b6672536d7b728a60b94a8060d0"
+      }
+    },
+    {
+      "name": "tupleAt",
+      "kind": "def",
+      "private": true,
+      "type": "private def tupleAt : List CanonicalTuple → Nat → Option CanonicalTuple",
+      "type_pin": {
+        "bytes": 75,
+        "sha256": "259599c9e39118f591bc95685ea019d47dafd9e565e5117d4fc70f69ab88ea82",
+        "git_blob": "7c01802e10cac5060afcc6b52f910a4e0577e8ea"
+      }
+    },
+    {
+      "name": "canonicalRunningTuple",
+      "kind": "def",
+      "private": false,
+      "type": "def canonicalRunningTuple : Control → Option CanonicalTuple",
+      "type_pin": {
+        "bytes": 61,
+        "sha256": "ad25aa72a22a91ebeccdd30d82244b4214b46bc8da88edccc95a5beed941517d",
+        "git_blob": "0c15c53371c266b200f91513d7f0ae24d6e7743d"
+      }
+    },
+    {
+      "name": "overflowSlot",
+      "kind": "def",
+      "private": true,
+      "type": "private def overflowSlot (c e : Carry) (p : Digit) : Fin 46",
+      "type_pin": {
+        "bytes": 59,
+        "sha256": "b8239fd47562da79681634e7d579679906cb8a3d6dd1b80ca24461c00655d518",
+        "git_blob": "a2607f51b07d04c1d7297b4f413ee0579af2df06"
+      }
+    },
+    {
+      "name": "canonicalSlot",
+      "kind": "def",
+      "private": false,
+      "type": "def canonicalSlot : Control → Option (Fin 46)",
+      "type_pin": {
+        "bytes": 47,
+        "sha256": "2779b19e9be27df6bcb2fa7b32348cd95ef00eaba2a7e681ecd4dfe98f3663dc",
+        "git_blob": "879a59a1e9c089f2e58da0fc19004b35c305f099"
+      }
+    },
+    {
+      "name": "canonicalSlotTuple",
+      "kind": "def",
+      "private": false,
+      "type": "def canonicalSlotTuple : Option (Fin 46) → Option CanonicalTuple",
+      "type_pin": {
+        "bytes": 66,
+        "sha256": "8c8c425e7a841b767e912ac71acec76eba4cbd7fbdabc7c9fead9e304888aace",
+        "git_blob": "4219283e11899bfc70fa72d28b2eddd743042dbd"
+      }
+    },
+    {
+      "name": "canonical_state_count",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem canonical_state_count : canonicalStates.length=46",
+      "type_pin": {
+        "bytes": 57,
+        "sha256": "f9c1287ff97912e05973901a63655b6857aeb3035b879fe0ca7c4f0184813337",
+        "git_blob": "cd8982f815687ba910ca6f1bf3ef8af81b9017c6"
+      }
+    },
+    {
+      "name": "canonical_control_link",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem canonical_control_link (s : Control) :\n    canonicalSlotTuple (canonicalSlot s)=canonicalRunningTuple s",
+      "type_pin": {
+        "bytes": 111,
+        "sha256": "ccd23a5d72bdf694f4eabcf5cc18c7e8d6a6e25c36ac025f712e94b3e84c7a8a",
+        "git_blob": "0e168630a6bfb51227b70c1ba23379f0c9360b3c"
+      }
+    },
+    {
+      "name": "canonical_initial_pair",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem canonical_initial_pair :\n    tupleAt canonicalStates 0=some (0,0,0,-1,false) ∧\n    tupleAt canonicalStates 1=some (1,0,1,1,false)",
+      "type_pin": {
+        "bytes": 139,
+        "sha256": "f4ea651131feb8fbc293cce2580291c3d93386b599f788e79a0d778602818efa",
+        "git_blob": "ce3002e7207bd108defb8e424cd1d5cc165a6e15"
+      }
+    }
+  ],
+  "changed_proof_bodies": [
+    {
+      "name": "controls_complete",
+      "kind": "theorem",
+      "private": false,
+      "body": "theorem controls_complete (s : Control) : s ∈ controls := by\n  cases s with\n  | init => decide\n  | plain c e =>\n    rcases carry_cases c with rfl|rfl\n    all_goals rcases carry_cases e with rfl|rfl\n    all_goals decide\n  | overflow c e p =>\n    rcases carry_cases c with rfl|rfl\n    all_goals rcases carry_cases e with rfl|rfl\n    all_goals rcases p with ⟨p,hp⟩\n    all_goals have h : p=0 ∨ p=1 ∨ p=2 ∨ p=3 ∨ p=4 ∨\n        p=5 ∨ p=6 ∨ p=7 ∨ p=8 ∨ p=9 := by omega\n    all_goals rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl\n    all_goals decide +revert",
+      "pin": {
+        "bytes": 583,
+        "sha256": "69875e8e44e1f04ff5941d73e1a294c2afa84a6568f47c48f52934d1001b37e8",
+        "git_blob": "2f4abc07f592850627aa152f587c78c6b228e36c"
+      },
+      "type": "theorem controls_complete (s : Control) : s ∈ controls",
+      "type_pin": {
+        "bytes": 56,
+        "sha256": "c119408416afc43f02d4ab7f1810a7bce018ce5ca05c72e85c4971bf85743a06",
+        "git_blob": "16ff673344e0d11f2dff36503ccf393157200187"
+      }
+    },
+    {
+      "name": "canonical_control_link",
+      "kind": "theorem",
+      "private": false,
+      "body": "theorem canonical_control_link (s : Control) :\n    canonicalSlotTuple (canonicalSlot s)=canonicalRunningTuple s := by\n  cases s with\n  | init => rfl\n  | plain c e =>\n    rcases carry_cases c with rfl|rfl\n    all_goals rcases carry_cases e with rfl|rfl\n    all_goals decide\n  | overflow c e p =>\n    rcases carry_cases c with rfl|rfl\n    all_goals rcases carry_cases e with rfl|rfl\n    all_goals rcases p with ⟨p,hp⟩\n    all_goals have h : p=0 ∨ p=1 ∨ p=2 ∨ p=3 ∨ p=4 ∨\n        p=5 ∨ p=6 ∨ p=7 ∨ p=8 ∨ p=9 := by omega\n    all_goals rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl\n    all_goals decide +revert",
+      "pin": {
+        "bytes": 635,
+        "sha256": "5d58d2ac66e1c3ba24042b0c5822bd84e20f75158c33eed26f4dab2f17bf0a7e",
+        "git_blob": "5ce47d685dedce42e2dda4163a570214d052b50d"
+      },
+      "type": "theorem canonical_control_link (s : Control) :\n    canonicalSlotTuple (canonicalSlot s)=canonicalRunningTuple s",
+      "type_pin": {
+        "bytes": 111,
+        "sha256": "ccd23a5d72bdf694f4eabcf5cc18c7e8d6a6e25c36ac025f712e94b3e84c7a8a",
+        "git_blob": "0e168630a6bfb51227b70c1ba23379f0c9360b3c"
+      }
+    }
+  ],
+  "API_ledger": {
+    "bytes": 3636,
+    "sha256": "d9fde5ab86236214e70663d718be8d7a217c5d2f8e98e3b3a915598c51856c0e",
+    "git_blob": "d8227ba15ad791ad10350a37891dced470b8db06"
+  },
+  "source_review_passed": true,
+  "independent_source_review_passed": true,
+  "independent_review_passed": true,
+  "runtime_review_passed": false,
+  "execution_authorized": false,
+  "kernel_accepted": false,
+  "source_compiled": false,
+  "checks_passed": 385,
+  "checks_failed": [],
+  "effective_checks": 385,
+  "comparison_invocations": 1,
+  "prior_comparison_replays": 0,
+  "comparison": {
+    "bytes": 47342,
+    "sha256": "a1ab786d93aac633572be103b181f45334401447f7c6a20426e81b08f717a08c",
+    "git_blob": "ef4475578566803478fe4762ea2398ae1ea604b6"
+  },
+  "producer": {
+    "bytes": 13363,
+    "sha256": "0fff89f14a1e620ca5799c500220a796e5a69ae0f7d80cb02efe33ca23fa7a0a",
+    "git_blob": "6eb45eb86aa5541e4ac483033b9db3c7a575b349"
+  },
+  "input": {
+    "bytes": 1053579,
+    "sha256": "8b3d77b53df444272e60871f50bda404a35701c5f55f58d0ac25e519c03a3cec",
+    "git_blob": "29d1763d57ee22413613e9179cee8e0b810c8f51"
+  },
+  "intent": {
+    "bytes": 2682,
+    "sha256": "f80d6b983eab3d830430eab48dacfef263d6790bbc229e5b19e6e718386c6cfb",
+    "git_blob": "2f0d491247acd034e9c1b2591d2a107b07a66506"
+  },
+  "freeze": {
+    "public": {
+      "status": "FULL_PUBLIC_READBACK",
+      "records": [
+        {
+          "key": "carry_native_repair03_independent_producer",
+          "pin": {
+            "bytes": 13363,
+            "sha256": "0fff89f14a1e620ca5799c500220a796e5a69ae0f7d80cb02efe33ca23fa7a0a",
+            "git_blob": "6eb45eb86aa5541e4ac483033b9db3c7a575b349"
+          },
+          "created": true,
+          "full_readback": true
+        },
+        {
+          "key": "carry_native_repair03_independent_input",
+          "pin": {
+            "bytes": 1053579,
+            "sha256": "8b3d77b53df444272e60871f50bda404a35701c5f55f58d0ac25e519c03a3cec",
+            "git_blob": "29d1763d57ee22413613e9179cee8e0b810c8f51"
+          },
+          "created": true,
+          "full_readback": true
+        },
+        {
+          "key": "carry_native_repair03_independent_intent",
+          "pin": {
+            "bytes": 2682,
+            "sha256": "f80d6b983eab3d830430eab48dacfef263d6790bbc229e5b19e6e718386c6cfb",
+            "git_blob": "2f0d491247acd034e9c1b2591d2a107b07a66506"
+          },
+          "created": true,
+          "full_readback": true
+        }
+      ],
+      "comparison_invocations": 0
+    },
+    "private": {
+      "page_id": "page_b140885d6c7c81918c37c17092c80483",
+      "url": "https://chatgpt.com/space/page_b140885d6c7c81918c37c17092c80483",
+      "drive_scope": "personal",
+      "records": [
+        {
+          "key": "carry_native_repair03_independent_producer",
+          "pin": {
+            "bytes": 13363,
+            "sha256": "0fff89f14a1e620ca5799c500220a796e5a69ae0f7d80cb02efe33ca23fa7a0a",
+            "git_blob": "6eb45eb86aa5541e4ac483033b9db3c7a575b349"
+          }
+        },
+        {
+          "key": "carry_native_repair03_independent_intent",
+          "pin": {
+            "bytes": 2682,
+            "sha256": "f80d6b983eab3d830430eab48dacfef263d6790bbc229e5b19e6e718386c6cfb",
+            "git_blob": "2f0d491247acd034e9c1b2591d2a107b07a66506"
+          }
+        }
+      ],
+      "input": {
+        "bytes": 1053579,
+        "sha256": "8b3d77b53df444272e60871f50bda404a35701c5f55f58d0ac25e519c03a3cec",
+        "git_blob": "29d1763d57ee22413613e9179cee8e0b810c8f51"
+      },
+      "input_parts": 6,
+      "full_readback": true,
+      "comparison_invocations": 0
+    }
+  },
+  "manual": [
+    {
+      "finding": "The two changed tactic sites are the final overflow cases of controls_complete and canonical_control_link. INIT and plain-control proofs are unchanged.",
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "finding": "Each overflow proof retains the exact binary carry split and ten-way digit split. The dependent Fin-bound proof hp remains in the concrete goals; the saved compiler log diagnoses that dependency and explicitly recommends decide +revert.",
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "finding": "Adding +revert changes proof processing without changing the proposition, state enumeration, canonical tuple, trace relation, terminal flags, imports, limits, or public hypotheses.",
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "finding": "All 48 declaration headers and all 29 data declarations are preserved. The 46 other complete declaration bodies, ten qualified audits, and literal completion marker are preserved.",
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "finding": "The three accepted dependency source/object bindings and all three opaque container references are reused without recompilation or reading object/container bodies.",
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "finding": "The prior failed source and its full 80-error compiler log remain rejected and retained. No new compiler result, successful proof, speed improvement, actual196 entry, DFA assignment, or First228 witness is claimed.",
+      "scope": "SOURCE_ONLY"
+    }
+  ],
+  "prior_reviews_reused_without_replay": {
+    "SOURCE176": {
+      "pin": {
+        "bytes": 45993,
+        "sha256": "8bd3a1a5a23cf46d2810df33438c13b05281b2b70cad46bed28e9a2cd18f93c3",
+        "git_blob": "17eacac83e074f86b081f99715da01f0b2a58847"
+      },
+      "checks": 176
+    },
+    "author399": {
+      "pin": {
+        "bytes": 40614,
+        "sha256": "834b217ebb314cf04e719c8ae6d7b6810a529091e5bf333a4bb34ce368aa85d4",
+        "git_blob": "48f12e6aeb7283980ef8d214046ca2c2dd35a740"
+      },
+      "checks": 399
+    },
+    "actual61": {
+      "pin": {
+        "bytes": 7675,
+        "sha256": "669b33ac3d003b276c0ceb15aa59f07d91ab7de49ee587b4439e96b93340bd69",
+        "git_blob": "0b8c8d6eff918629ec0ed4b8c7c27ae2d98d9e3d"
+      },
+      "checks": 61
+    }
+  },
+  "actual_failure": {
+    "source": {
+      "bytes": 19114,
+      "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+      "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+    },
+    "full_log": {
+      "bytes": 30339,
+      "sha256": "10f7a33dd300ccb00a5772a018cc5ac104552ef148f847f03bc89c599c2a81d5",
+      "git_blob": "389d062cd7901e125d3282b77ea7160ed23d9547"
+    },
+    "manifest": {
+      "bytes": 62835,
+      "sha256": "13aecd37c3d7c39f1654809b7f2e5d64e123934188872c926a19b856872e9b2f",
+      "git_blob": "97dd7a5bbd39ab450010b473bd40f3f779440156"
+    },
+    "actual": {
+      "bytes": 7675,
+      "sha256": "669b33ac3d003b276c0ceb15aa59f07d91ab7de49ee587b4439e96b93340bd69",
+      "git_blob": "0b8c8d6eff918629ec0ed4b8c7c27ae2d98d9e3d"
+    },
+    "outcome": {
+      "bytes": 3381,
+      "sha256": "25677f5b9c889214c5fe22cf7d01fa26d61a2b9fd93436ead0b89202bd2c2b4e",
+      "git_blob": "542532752a058ed22696b877b6b38e4d9344b993"
+    },
+    "retention": {
+      "bytes": 2784,
+      "sha256": "ca621509cdaac0262ff39a19d0ff11f7683a231a2026d9ad3430c751bff7da58",
+      "git_blob": "b7a013ea95f0e3aec3cb4586638d9429ef83d766"
+    },
+    "errors": {
+      "line202": 40,
+      "line482": 40
+    },
+    "original_status": "CONSUMED_ONCE_NEVER_REPLAY",
+    "accepted_objects": 0
+  },
+  "counts": {
+    "source_graph": 4,
+    "accepted_parents": 3,
+    "fresh": 1,
+    "selected_objects": 3,
+    "selected_packs": 3,
+    "existing_declarations": 48,
+    "changed_types": 0,
+    "changed_proofs": 2,
+    "unchanged_other_bodies": 46,
+    "project_APIs": 3,
+    "audits": 10,
+    "markers": 1,
+    "original_Q_endpoints": 0
+  },
+  "exact_edit_count": 2,
+  "bytes_added": 16,
+  "unchanged_data_declarations": 29,
+  "unchanged_other_theorem_bodies": 17,
+  "audits": [
+    "Actual196StateRenaming.ConcreteNativeTransducer.canonical_control_link",
+    "Actual196StateRenaming.ConcreteNativeTransducer.canonical_initial_pair",
+    "Actual196StateRenaming.ConcreteNativeTransducer.controls_complete",
+    "Actual196StateRenaming.ConcreteNativeTransducer.column_reconstruction",
+    "Actual196StateRenaming.ConcreteNativeTransducer.center_injective",
+    "Actual196StateRenaming.ConcreteNativeTransducer.step_flag_spec",
+    "Actual196StateRenaming.ConcreteNativeTransducer.finish_one_flag",
+    "Actual196StateRenaming.ConcreteNativeTransducer.finish_two_flag_spec",
+    "Actual196StateRenaming.ConcreteNativeTransducer.initial_end_positive",
+    "Actual196StateRenaming.ConcreteNativeTransducer.initial_eight_exact"
+  ],
+  "qualified_audits": [
+    "Actual196StateRenaming.ConcreteNativeTransducer.canonical_control_link",
+    "Actual196StateRenaming.ConcreteNativeTransducer.canonical_initial_pair",
+    "Actual196StateRenaming.ConcreteNativeTransducer.controls_complete",
+    "Actual196StateRenaming.ConcreteNativeTransducer.column_reconstruction",
+    "Actual196StateRenaming.ConcreteNativeTransducer.center_injective",
+    "Actual196StateRenaming.ConcreteNativeTransducer.step_flag_spec",
+    "Actual196StateRenaming.ConcreteNativeTransducer.finish_one_flag",
+    "Actual196StateRenaming.ConcreteNativeTransducer.finish_two_flag_spec",
+    "Actual196StateRenaming.ConcreteNativeTransducer.initial_end_positive",
+    "Actual196StateRenaming.ConcreteNativeTransducer.initial_eight_exact"
+  ],
+  "audit_count": 10,
+  "marker": "D64B_ACTUAL196_CONCRETE_NATIVE_TRANSDUCER01_COMPLETE",
+  "marker_kind": "check",
+  "completion_markers": [
+    "D64B_ACTUAL196_CONCRETE_NATIVE_TRANSDUCER01_COMPLETE"
+  ],
+  "original_Q_endpoints": [],
+  "original_Q_endpoint_count": 0,
+  "accepted_cache": {
+    "selected": {
+      "bytes": 8679,
+      "sha256": "42630b70da59278edcfd90975482591fac692b1d8741f5d8dbaf27fa3881f7a0",
+      "git_blob": "5d58be2664f668aaafa4779edcdbfab833648862"
+    },
+    "full": {
+      "bytes": 24004,
+      "sha256": "6711054c2e1d0ac48f6e4a7ec6516ad603196eec929519f15451a5dd6f878070",
+      "git_blob": "483e49a7517e1ab6e277bb5804da9a9c34789a6f"
+    },
+    "objects": 3,
+    "opaque_containers": 3,
+    "read": false,
+    "recompiled": false
+  },
+  "limits": {
+    "memory_bytes": 8589934592,
+    "cpu_seconds": 1200,
+    "wall_seconds": 1200,
+    "threads": 1,
+    "changed": false
+  },
+  "owner_bytes_changed": false,
+  "owner_source_edits": 0,
+  "owner_metadata_edits": 0,
+  "expected_peer_path": "reviews/concrete_native_transducer_repair03_source_peer.json",
+  "physical_mirror": "OFFLINE_NO_PROBE_PENDING",
+  "qualification": "Only the two rejected overflow proof sites now use decide +revert. All proposition and fixed data bytes remain unchanged. This SOURCE review is not a Lean success or a performance claim; actual196 entry and First228 remain unresolved.",
+  "operations": {
+    "compiler": 0,
+    "evaluator": 0,
+    "finite_enumeration": 0,
+    "solver": 0,
+    "original_endpoint": 0,
+    "opaque_read": 0,
+    "host": 0,
+    "ref": 0,
+    "accepted_recompile": 0,
+    "prior_comparison_replay": 0
+  }
+}
