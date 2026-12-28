@@ -1,0 +1,2 @@
+const fs=require("node:fs");const path=require("node:path");const {pathToFileURL}=require("node:url");
+async function main(){const base=process.argv[2]||__dirname;const m=await import(pathToFileURL(path.join(base,"reproduce.mjs")).href);const r=await m.reproduce(p=>fs.readFileSync(path.join(base,p),"utf8"));process.stdout.write(JSON.stringify(r,null,2)+"\n");if(r.failed)process.exitCode=1;}main().catch(e=>{process.stderr.write(String(e)+"\n");process.exitCode=1;});
