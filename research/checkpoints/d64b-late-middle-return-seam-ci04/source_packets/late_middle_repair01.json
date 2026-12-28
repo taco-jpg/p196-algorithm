@@ -1,0 +1,391 @@
+{
+  "schema": "d64b-late-middle-port-repair01-source-packet-v1",
+  "status": "SOURCE_ONLY_AUTHOR204_PASS_INDEPENDENT_REVIEW_PENDING",
+  "module": "P196.N228ClosingPrefix85.Phase37SixEightLateMiddlePort",
+  "path": "P196/N228ClosingPrefix85/Phase37SixEightLateMiddlePort.lean",
+  "source": {
+    "bytes": 22478,
+    "sha256": "4bdb6c89adca37dc99be6e8b6ee7e4036d1dc56b9aece394ad10c38f4373d8c2",
+    "git_blob": "c7191bd79d60ea09936afe8e24f678c86a69fa4d"
+  },
+  "source_body": "import P196.N228ClosingPrefix85.Phase37SixEightMiddleObstruction\n\n/-! A second linked physical port across actual phases53--57. The complete\nprior witness is retained. This source does not identify different laps or\nassert that either physical middle is a full-lap return. -/\nnamespace N228ClosingPrefix85.Phase37SixEightLateMiddlePort\nopen N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.RenewalPrefixBarrier\nopen N76LiteralBridge\nopen Phase37SixEightFourthSources Phase37SixEightMinimumFour\nopen Phase37SixEightTailPath Phase37SixEightReturnPath Phase37SixEightFollowingFour\nopen Phase37SixEightLaterPorts Phase37SixEightLaterSix\nopen Phase37SixEightRightPorts Phase37SixEightClosingSeven Phase37SixEightPortReturn\nopen Phase37SixEightMiddleObstruction\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nprivate theorem append_last_late (F : List Nat) (hne : F≠[]) :\n    ∃ P a, F=P++[a] := by\n  cases hr : F.reverse with\n  | nil =>\n    have hf : F=[] := by\n      have ht := congrArg (fun L : List Nat => L.reverse) hr\n      simpa only [List.reverse_reverse,List.reverse_nil] using ht\n    exact False.elim (hne hf)\n  | cons a P =>\n    refine ⟨P.reverse,a,?_⟩\n    have ht := congrArg (fun L : List Nat => L.reverse) hr\n    simpa only [List.reverse_reverse,List.reverse_cons] using ht\n\nprivate theorem window_append_last_late (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10] := by\n  unfold window\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,List.singleton_append,digits,List.append_nil]\n  rw [digits_append]\n  simp only [digits,List.append_nil]\n  change List.zipWith (·+·)\n      ((digits P l++[(a+exitCarry P l)%10])++[L])\n      (([H]++(digits P.reverse ((a+h)/10)).reverse)++[(a+h)%10])=_\n  rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]\n  rfl\n\nprivate theorem aligned_zero_exit_last_late (X Y : List Nat) (l : Nat)\n    (hl : l≤1) (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)\n    (hXne : X≠[]) (hXl : exitCarry X l=0) (hY : Y=NeutralRunInverse.aligned X l 0) :\n    ∃ P a, (∀ x ∈ P, x≤18) ∧ (∀ x ∈ NeutralRunInverse.aligned P l 0, x≤18) ∧\n      X=P++[a] ∧ Y=NeutralRunInverse.aligned P l 0++[2*a+exitCarry P l] ∧ exitCarry P l≤1 := by\n  obtain ⟨P,a,hXlast⟩ := append_last_late X hXne\n  have ha : a≤18 := bX a (by rw [hXlast]; simp)\n  have bP : ∀ x ∈ P, x≤18 := fun x hx =>\n    bX x (by rw [hXlast]; exact List.mem_append_left [a] hx)\n  have hu : exitCarry P l≤1 := exit_bound P l hl bP\n  have hq : (a+exitCarry P l)/10=0 := by\n    have ht := hXl\n    rw [hXlast] at ht\n    simpa only [exit_append,exitCarry] using ht\n  have hsum : a+exitCarry P l<10 := by omega\n  have hasmall : a<10 := by omega\n  have hadiv : a/10=0 := by omega\n  have hz : exitCarry [a].reverse 0=0 := by\n    simp only [List.reverse_cons,List.reverse_nil,List.nil_append,\n      exitCarry,Nat.add_zero,hadiv]\n  have himage : NeutralRunInverse.aligned [a] (exitCarry P l) 0=[2*a+exitCarry P l] := by\n    simp [aligned_cons,N152CarrySeparation.NeutralRunInverse.aligned,exitCarry,digits,\n      Nat.mod_eq_of_lt hsum,Nat.mod_eq_of_lt hasmall,\n      Nat.two_mul,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]\n  have hYlast : Y=NeutralRunInverse.aligned P l 0++[2*a+exitCarry P l] := by\n    rw [hY,hXlast,aligned_append,hz,himage]\n  have bS : ∀ x ∈ NeutralRunInverse.aligned P l 0, x≤18 := fun x hx =>\n    bY x (by rw [hYlast]; exact List.mem_append_left [2*a+exitCarry P l] hx)\n  exact ⟨P,a,bP,bS,hXlast,hYlast,hu⟩\n\nprivate theorem low_four_terminal_sources_late\n    (X Y Z : List Nat) (H l : Nat) (hl : l≤1)\n    (bX : bounded X) (bY : bounded Y) (hXne : X≠[])\n    (hXlo : exitCarry X l=0) (hY : Y=NeutralRunInverse.aligned X l 0)\n    (hw : window Y 1 0 [4+exitCarry Y 1] [H] []=Z++[5]) :\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P l 0) ∧\n      X=P++[a] ∧ Y=NeutralRunInverse.aligned P l 0++[2*a+exitCarry P l] ∧\n      ((a=0 ∧ exitCarry P l=1) ∨ (a=5 ∧ exitCarry P l=0)) := by\n  obtain ⟨P,a,bP,bAP,hXend,hYend,hu⟩ :=\n    aligned_zero_exit_last_late X Y l hl bX bY hXne hXlo hY\n  have ha : 2*a+exitCarry P l≤18 :=\n    bY _ (by rw [hYend]; simp)\n  have hv : exitCarry (NeutralRunInverse.aligned P l 0) 1≤1 :=\n    exit_bound _ 1 (by decide) bAP\n  have hlo : exitCarry Y 1≤1 := exit_bound Y 1 (by decide) bY\n  have hdiv : exitCarry Y 1=\n      (2*a+exitCarry P l+exitCarry (NeutralRunInverse.aligned P l 0) 1)/10 := by\n    rw [hYend]\n    simp only [exit_append,exitCarry]\n  have he : 4+exitCarry Y 1+(2*a+exitCarry P l)%10=5 := by\n    have hh := congrArg (fun W : List Nat => W.getLastD 0) hw\n    rw [hYend,window_append_last_late] at hh\n    simpa only [List.getLastD_concat,Nat.add_zero,hYend] using hh\n  have qa : (2*a+exitCarry P l)/10=0 ∨\n      (2*a+exitCarry P l)/10=1 := by omega\n  have da := Nat.mod_add_div (2*a+exitCarry P l) 10\n  refine ⟨P,a,bP,bAP,hXend,hYend,?_⟩\n  rcases qa with qa|qa\n  · rw [qa] at da\n    have hsmall : 2*a+exitCarry P l=1 := by omega\n    exact Or.inl ⟨by omega,by omega⟩\n  · rw [qa] at da\n    have hlarge : 2*a+exitCarry P l=10 := by omega\n    exact Or.inr ⟨by omega,by omega⟩\n\nprivate theorem tail_port_terminal_late\n    (M N : List Nat) (H : Nat) (hP : TailPort M N H 0 0)\n    (hMne : M≠[])\n    (hNlast : N.getLastD 0=0 ∨ N.getLastD 0=5) :\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 0 0) ∧\n      M=P++[a] ∧\n      ((a=2 ∧ exitCarry P 0=0) ∨\n       (a=4 ∧ exitCarry P 0=1) ∨\n       (a=6 ∧ exitCarry P 0=1)) := by\n  obtain ⟨bM,bN,bAM,hMlo,hNlo,hN⟩ := hP\n  obtain ⟨P,a,bP,bAP,hMend,hAend,hu⟩ :=\n    aligned_zero_exit_last_late M (NeutralRunInverse.aligned M 0 0) 0\n      (by decide) bM bAM hMne hMlo rfl\n  have ha : 2*a+exitCarry P 0≤18 :=\n    bAM _ (by rw [hAend]; simp)\n  have hv : exitCarry (NeutralRunInverse.aligned P 0 0) 1≤1 :=\n    exit_bound _ 1 (by decide) bAP\n  have hlo : exitCarry (NeutralRunInverse.aligned M 0 0) 1≤1 :=\n    exit_bound _ 1 (by decide) bAM\n  have hdiv : exitCarry (NeutralRunInverse.aligned M 0 0) 1=\n      (2*a+exitCarry P 0+exitCarry (NeutralRunInverse.aligned P 0 0) 1)/10 := by\n    rw [hAend]\n    simp only [exit_append,exitCarry]\n  have he : N.getLastD 0=\n      exitCarry (NeutralRunInverse.aligned M 0 0) 1+\n        (2*a+exitCarry P 0+1)%10 := by\n    have hh := congrArg (fun W : List Nat => W.getLastD 0) hN\n    rw [hAend,window_append_last_late] at hh\n    simpa only [List.getLastD_concat,Nat.zero_add,hAend] using hh\n  have qa : (2*a+exitCarry P 0+1)/10=0 ∨\n      (2*a+exitCarry P 0+1)/10=1 := by omega\n  have da := Nat.mod_add_div (2*a+exitCarry P 0+1) 10\n  refine ⟨P,a,bP,bAP,hMend,?_⟩\n  rcases hNlast with hzero|hfive\n  · rcases qa with qa|qa\n    · rw [qa] at da\n      have hfalse : False := by omega\n      exact hfalse.elim\n    · rw [qa] at da\n      have hvalue : 2*a+exitCarry P 0=9 := by omega\n      exact Or.inr (Or.inl ⟨by omega,by omega⟩)\n  · rcases qa with qa|qa\n    · rw [qa] at da\n      have hvalue : 2*a+exitCarry P 0=4 := by omega\n      exact Or.inl ⟨by omega,by omega⟩\n    · rw [qa] at da\n      have hvalue : 2*a+exitCarry P 0=13 := by omega\n      exact Or.inr (Or.inr ⟨by omega,by omega⟩)\n\ndef LatePortData (G X H55 H56 : List Nat) : Prop :=\n  bounded G ∧ bounded X ∧ bounded H55 ∧ bounded H56 ∧\n  exitCarry G 0=0 ∧\n  X=NeutralRunInverse.aligned G 0 0++[10] ∧\n  exitCarry H55 1=0 ∧\n  TailPort G H55\n    (4+exitCarry G.reverse 0+\n      exitCarry (NeutralRunInverse.aligned G 0 0++[10]).reverse 0) 0 0 ∧\n  H56=NeutralRunInverse.aligned H55 1 0 ∧\n  G≠[] ∧ H55.length=G.length+1 ∧\n  (∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 1 0) ∧\n    H55=P++[a] ∧\n    ((a=0 ∧ exitCarry P 1=1) ∨ (a=5 ∧ exitCarry P 1=0))) ∧\n  (∃ U z, bounded U ∧ bounded (NeutralRunInverse.aligned U 0 0) ∧\n    G=U++[z] ∧\n    ((z=2 ∧ exitCarry U 0=0) ∨\n     (z=4 ∧ exitCarry U 0=1) ∨\n     (z=6 ∧ exitCarry U 0=1)))\n\ntheorem late_middle_port (G X H55 H56 H57 : List Nat) (x y H : Nat)\n    (bG : bounded G) (bX : bounded X) (bH55 : bounded H55) (bH56 : bounded H56)\n    (hx : x=14+exitCarry G.reverse 0)\n    (hX : X=NeutralRunInverse.aligned G 0 0++[10+exitCarry G 0])\n    (hw54 : window X ((x+1)/10) 1 [exitCarry X ((x+1)/10)]\n      [(x+exitCarry X.reverse 1)%10] []=H55++[2])\n    (hHlo : exitCarry H55 1=0)\n    (hy : y=(x+1)%10+(x+exitCarry H55.reverse 0)%10)\n    (hH56 : H56=NeutralRunInverse.aligned H55 ((x+1)/10) 0)\n    (hw56 : window H56 ((y+1)/10) 0 [4+exitCarry H56 ((y+1)/10)]\n      [H] []=H57++[5])\n    (hlen : H55.length=X.length) :\n    LatePortData G X H55 H56 := by\n  have hg : exitCarry G.reverse 0≤1 :=\n    exit_bound G.reverse 0 (by decide) (fun n hn => bG n (List.mem_reverse.mp hn))\n  have hGloBound : exitCarry G 0≤1 := exit_bound G 0 (by decide) bG\n  have hXhiBound : exitCarry X.reverse 0≤1 :=\n    exit_bound X.reverse 0 (by decide) (fun n hn => bX n (List.mem_reverse.mp hn))\n  have hIn : (x+1)/10=1 := by omega\n  have bAG : bounded (NeutralRunInverse.aligned G 0 0) := by\n    intro n hn\n    apply bX n\n    rw [hX]\n    exact List.mem_append_left [10+exitCarry G 0] hn\n  have hAGloBound : exitCarry (NeutralRunInverse.aligned G 0 0) 1≤1 :=\n    exit_bound _ 1 (by decide) bAG\n  have hXlo : exitCarry X 1=1 := by\n    rw [hX,exit_append]\n    change (10+exitCarry G 0+exitCarry (NeutralRunInverse.aligned G 0 0) 1)/10=1\n    omega\n  have hw54' : window X 1 1 [exitCarry X 1]\n      [(x+exitCarry X.reverse 1)%10] []=H55++[2] := by\n    simpa only [hIn] using hw54\n  have hterminal : exitCarry X 1+(10+exitCarry G 0+1)%10=2 := by\n    have hh := congrArg (fun W : List Nat => W.getLastD 0) hw54'\n    rw [hX,window_append_last_late] at hh\n    simpa only [List.getLastD_concat,hX] using hh\n  have hGlo : exitCarry G 0=0 := by\n    have hc : exitCarry G 0=0 ∨ exitCarry G 0=1 := by omega\n    rcases hc with hzero|hone\n    · exact hzero\n    · rw [hone,hXlo] at hterminal\n      omega\n  have hX10 : X=NeutralRunInverse.aligned G 0 0++[10] := by\n    simpa only [hGlo,Nat.add_zero] using hX\n  have hXhi : exitCarry X.reverse 1=exitCarry X.reverse 0 := by\n    rw [hX10]\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.singleton_append,exitCarry,Nat.reduceAdd,Nat.reduceDiv]\n  have hhigh : (x+exitCarry X.reverse 1)%10=\n      4+exitCarry G.reverse 0+exitCarry X.reverse 0 := by\n    rw [hXhi]\n    omega\n  have hmod : (10+exitCarry (NeutralRunInverse.aligned G 0 0) 1)%10=\n      exitCarry (NeutralRunInverse.aligned G 0 0) 1 := by omega\n  have hHwindow : H55=window (NeutralRunInverse.aligned G 0 0) 1 1\n      [exitCarry (NeutralRunInverse.aligned G 0 0) 1]\n      [(x+exitCarry X.reverse 1)%10] [] := by\n    have hh := hw54'\n    rw [hXlo,hX10,window_append_last_late] at hh\n    have he : window (NeutralRunInverse.aligned G 0 0) 1 1\n        [exitCarry (NeutralRunInverse.aligned G 0 0) 1]\n        [(x+exitCarry X.reverse 1)%10] []++[2]=H55++[2] := by\n      simpa only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,hmod,hX10] using hh\n    exact (List.append_cancel_right he).symm\n  have hPort : TailPort G H55\n      (4+exitCarry G.reverse 0+\n        exitCarry (NeutralRunInverse.aligned G 0 0++[10]).reverse 0) 0 0 := by\n    refine ⟨bG,bH55,bAG,hGlo,hHlo,?_⟩\n    rw [hhigh] at hHwindow\n    simpa only [hX10,Nat.zero_add] using hHwindow\n  have hHlen : H55.length=G.length+1 := by\n    rw [hlen,hX10]\n    simp [NeutralRunInverse.aligned,digits_length]\n  have hHne : H55≠[] := by\n    intro hn\n    have hh := hHlen\n    simp only [hn,List.length_nil] at hh\n    omega\n  have hHhiBound : exitCarry H55.reverse 0≤1 :=\n    exit_bound H55.reverse 0 (by decide)\n      (fun n hn => bH55 n (List.mem_reverse.mp hn))\n  have hylo : 9≤y := by omega\n  have hyhi : y≤12 := by omega\n  have hYin : (y+1)/10=1 := by omega\n  have hH56' : H56=NeutralRunInverse.aligned H55 1 0 := by\n    simpa only [hIn] using hH56\n  have hw56' : window H56 1 0 [4+exitCarry H56 1] [H] []=H57++[5] := by\n    simpa only [hYin] using hw56\n  obtain ⟨P,a,bP,bAP,hHend,hHimage,hHcases⟩ :=\n    low_four_terminal_sources_late H55 H56 H57 H 1 (by decide)\n      bH55 bH56 hHne hHlo hH56' hw56'\n  have hHlast : H55.getLastD 0=0 ∨ H55.getLastD 0=5 := by\n    rcases hHcases with ⟨hzero,_⟩|⟨hfive,_⟩\n    · exact Or.inl (by rw [hHend,hzero,List.getLastD_concat])\n    · exact Or.inr (by rw [hHend,hfive,List.getLastD_concat])\n  have hGne : G≠[] := by\n    intro hn\n    have hh := hPort.2.2.2.2.2\n    have hH6 : H55=[6] := by\n      simpa [hn,NeutralRunInverse.aligned,window,digits,exitCarry] using hh\n    simp [hH6] at hHlast\n  obtain ⟨U,z,bU,bAU,hGend,hGcases⟩ :=\n    tail_port_terminal_late G H55\n      (4+exitCarry G.reverse 0+\n        exitCarry (NeutralRunInverse.aligned G 0 0++[10]).reverse 0)\n      hPort hGne hHlast\n  exact ⟨bG,bX,bH55,bH56,hGlo,hX10,hHlo,hPort,hH56',hGne,hHlen,\n    ⟨P,a,bP,bAP,hHend,hHcases⟩,⟨U,z,bU,bAU,hGend,hGcases⟩⟩\n\n/-- The same phase51 and phase53 middles and the actual54--56 residual words. -/\ndef LateMiddleTransfer (A51 A53 A54 A55 A56 A57 : List Nat) : Prop :=\n  ∃ N G X H55 H56 H57 y c57,\n    bounded N ∧\n    A51=3::5::N ∧ A53=9::7::G ∧\n    A54=(14+exitCarry G.reverse 0)::X ∧\n    A55=(14+exitCarry G.reverse 0)::H55 ∧\n    A56=y::H56 ∧ A57=c57::H57 ∧\n    LatePortData G X H55 H56 ∧\n    y=9+2*exitCarry G.reverse 0+exitCarry H55.reverse 0 ∧\n    c57=(y+1)%10+4+(y+exitCarry H56.reverse 0)/10 ∧\n    G.length=N.length ∧ H55.length=N.length+1 ∧\n    (N.getLastD 0=0 ∨ N.getLastD 0=5) ∧ G≠N ∧\n    window (NeutralRunInverse.aligned N 0 0) 1 0\n      [4+exitCarry (NeutralRunInverse.aligned N 0 0) 1]\n      [(10+exitCarry (NeutralRunInverse.aligned N 0 0).reverse 0)%10] []=G++[5] ∧\n    window H56 ((y+1)/10) 0 [4+exitCarry H56 ((y+1)/10)]\n      [(y+exitCarry H56.reverse 0)%10] []=H57++[5]\n\ntheorem closing_late_middle_obstruction (c t u : Nat)\n    (V A46 A47 A48 A49 A50 A51 A52 A53 A54 A55 A56 A57 A58 A59 A60 A61 : List Nat)\n    (hOld : ClosingPortReturn c t u V A46 A47 A48 A49 A50 A51 A52 A53\n      A54 A55 A56 A57 A58 A59 A60 A61)\n    (hMiddle : MiddleTransfer V t A47 A48 A49 A50 A51 A52 A53) :\n    ClosingPortReturn c t u V A46 A47 A48 A49 A50 A51 A52 A53\n      A54 A55 A56 A57 A58 A59 A60 A61 ∧\n    MiddleTransfer V t A47 A48 A49 A50 A51 A52 A53 ∧\n    LateMiddleTransfer A51 A53 A54 A55 A56 A57 := by\n  refine ⟨hOld,hMiddle,?_⟩\n  obtain ⟨M,N,G0,K0,bM,bN,bG0,hMlo,hMhi,h47,h48,h49,h50,h51,h52,h53,\n    hPV,hPM,hMlen,hNlen,hVlast,hNlast,hMlast,hVM,hw52⟩ := hMiddle\n  obtain ⟨v,b,A,K,r,hKeep,hRight,hSeven,hu0,hv0,hrt,hbt,hPeel⟩ := hOld\n  obtain ⟨s,a,B,C,D,E,F,hBase,hClosing,hdCases⟩ := hSeven\n  obtain ⟨hs,hs1,ha,hale9,hd7,hd8,hd16,bL,bB,bC,bD,bE,bF,\n    hA49,hw48,h49lo,h49hi,h49image,haBhi,haBsmall,hC,hA50,hw50,hA51,\n    h51lo,h51hi,h51image,hDhi,hE,hA52,hw52base,hA53,h53hi,hFhi,hA54base,\n    hlenLB,hlenCB,hlenDC,hlenED,hlenFE⟩ := hBase\n  obtain ⟨C0,D0,E0,G,x,X,a55,H55,y,H56,c57,H57,w58,H58,e59,H59,J,\n    ha6,hBhi,hCword,hCimage,hDword,hD0hi,hEword,hEimage,hFword,bG,\n    hx,hX,h54,bX,ha55,h55,bH55,hw54,h55lo,h55hi,h55image,\n    hy,hH56,h56,bH56,hc57,h57,bH57,hw56,h57lo,h57hi,h57image,hc57q,\n    hw58,hH58,h58,bH58,he59,h59,bH59,hw58res,h59lo,h59hi,h59image,\n    h60,hJ,bJ,hJhi,h61,hlen55,hlen56,hlen57,hlen58,hlen59,hlenJ,hlen61⟩ := hClosing\n  have hGsame : G0=G := by\n    have hh : 9::7::G0=9::7::G := h53.symm.trans\n      (by simpa only [hFword] using hA53)\n    exact (List.cons.inj (List.cons.inj hh).2).2\n  rw [hGsame] at hw52\n  have hg : exitCarry G.reverse 0≤1 :=\n    exit_bound G.reverse 0 (by decide) (fun n hn => bG n (List.mem_reverse.mp hn))\n  have hIn : (x+1)/10=1 := by omega\n  have hHlo : exitCarry H55 1=0 := by\n    have hh := h55lo\n    rw [h55,ha55] at hh\n    change exitCarry H55 ((x+1)/10)=0 at hh\n    rw [hIn] at hh\n    exact hh\n  have hyx : y=(x+1)%10+(x+exitCarry H55.reverse 0)%10 := by\n    simpa only [ha55] using hy\n  have hH56x : H56=NeutralRunInverse.aligned H55 ((x+1)/10) 0 := by\n    simpa only [ha55] using hH56\n  have hLate : LatePortData G X H55 H56 :=\n    late_middle_port G X H55 H56 H57 x y\n      ((y+exitCarry H56.reverse 0)%10) bG bX bH55 bH56\n      hx hX hw54 hHlo hyx hH56x hw56 hlen55\n  have hGNlen : G.length=N.length := by\n    have hh := congrArg List.length hw52\n    have he : N.length+1=G.length+1 := by\n      simpa [window,NeutralRunInverse.aligned,digits_length] using hh\n    omega\n  have hHhiBound : exitCarry H55.reverse 0≤1 :=\n    exit_bound H55.reverse 0 (by decide)\n      (fun n hn => bH55 n (List.mem_reverse.mp hn))\n  have hyclosed : y=9+2*exitCarry G.reverse 0+exitCarry H55.reverse 0 := by\n    omega\n  have hFacts := hLate\n  obtain ⟨_,_,_,_,_,_,_,_,_,_,hGLen,hHEnds,hGEnds⟩ := hFacts\n  have hHlen : H55.length=N.length+1 :=\n    hGLen.trans (congrArg (fun z => z+1) hGNlen)\n  have hGN : G≠N := by\n    intro he\n    obtain ⟨U,z,bU,bAU,hGend,hGcases⟩ := hGEnds\n    have hh := hNlast\n    rw [←he,hGend,List.getLastD_concat] at hh\n    rcases hh with hzero|hfive\n    · rcases hGcases with ⟨h2,_⟩|⟨h4,_⟩|⟨h6,_⟩ <;> omega\n    · rcases hGcases with ⟨h2,_⟩|⟨h4,_⟩|⟨h6,_⟩ <;> omega\n  refine ⟨N,G,X,H55,H56,H57,y,c57,bN,h51,?_,?_,?_,h56,h57,\n    hLate,hyclosed,hc57,hGNlen,hHlen,hNlast,hGN,hw52,hw56⟩\n  · simpa only [hFword] using hA53\n  · simpa only [hx] using h54\n  · simpa only [ha55,hx] using h55\n\ntheorem first228_phase41_prefix1066_late_middle_obstruction\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    N228Construction.First228 Q ∧ ReturnHistory Q k T ∧\n    Accept f3 (Q ((76*k.val+193)%228)) (Q ((76*k.val+194)%228)) ∧\n    Accept closing42For668 (Q ((76*k.val+194)%228)) (Q ((76*k.val+195)%228)) ∧\n    Accept closing43For1066 (Q ((76*k.val+195)%228)) (Q ((76*k.val+196)%228)) ∧\n    Accept closing44For1066 (Q ((76*k.val+196)%228)) (Q ((76*k.val+197)%228)) ∧\n    Accept closing45Later (Q ((76*k.val+197)%228)) (Q ((76*k.val+198)%228)) ∧\n    Accept closing46Later (Q ((76*k.val+198)%228)) (Q ((76*k.val+199)%228)) ∧\n    Accept f1 (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228)) ∧\n    Accept closing48Later (Q ((76*k.val+200)%228)) (Q ((76*k.val+201)%228)) ∧\n    Accept f5 (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228)) ∧\n    Accept closing50Later (Q ((76*k.val+202)%228)) (Q ((76*k.val+203)%228)) ∧\n    Accept f13 (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228)) ∧\n    Accept closing52Later (Q ((76*k.val+204)%228)) (Q ((76*k.val+205)%228)) ∧\n    Accept closing53Later (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228)) ∧\n    Accept closing54Next (Q ((76*k.val+206)%228)) (Q ((76*k.val+207)%228)) ∧\n    Accept closing55Next (Q ((76*k.val+207)%228)) (Q ((76*k.val+208)%228)) ∧\n    Accept closing56Next (Q ((76*k.val+208)%228)) (Q ((76*k.val+209)%228)) ∧\n    Accept closing57Next (Q ((76*k.val+209)%228)) (Q ((76*k.val+210)%228)) ∧\n    Accept closing58Next (Q ((76*k.val+210)%228)) (Q ((76*k.val+211)%228)) ∧\n    Accept closing59Next (Q ((76*k.val+211)%228)) (Q ((76*k.val+212)%228)) ∧\n    Accept closing60Next (Q ((76*k.val+212)%228)) (Q ((76*k.val+213)%228)) ∧\n    ∃ t u W S U V,\n      FollowingFourData T (Q ((76*k.val+194)%228)) (Q ((76*k.val+195)%228))\n        (Q ((76*k.val+196)%228)) (Q ((76*k.val+197)%228)) t u W S U V ∧\n      LaterPorts (6+2*t+u) V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228)) ∧\n      LaterSixPorts (6+2*t+u) V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228)) ∧\n      LaterRightPorts (6+2*t+u) V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228)) ∧\n      ClosingPortReturn (6+2*t+u) t u V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228))\n        (Q ((76*k.val+207)%228)) (Q ((76*k.val+208)%228))\n        (Q ((76*k.val+209)%228)) (Q ((76*k.val+210)%228))\n        (Q ((76*k.val+211)%228)) (Q ((76*k.val+212)%228))\n        (Q ((76*k.val+213)%228)) ∧\n      MiddleTransfer V t (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) ∧\n      LateMiddleTransfer (Q ((76*k.val+203)%228)) (Q ((76*k.val+205)%228))\n        (Q ((76*k.val+206)%228)) (Q ((76*k.val+207)%228))\n        (Q ((76*k.val+208)%228)) (Q ((76*k.val+209)%228))\n := by\n  obtain ⟨hq,hist,e41,e42,e43,e44,e45,e46,e47,e48,e49,e50,e51,e52,e53,\n    e54,e55,e56,e57,e58,e59,e60,t,u,W,S,U,V,hD,hP,hSix,hRight,hClosing,hMiddle⟩ :=\n    first228_phase41_prefix1066_middle_obstruction Q h k T ht\n  have hLate := (closing_late_middle_obstruction (6+2*t+u) t u V\n    (Q ((76*k.val+198)%228)) (Q ((76*k.val+199)%228))\n    (Q ((76*k.val+200)%228)) (Q ((76*k.val+201)%228))\n    (Q ((76*k.val+202)%228)) (Q ((76*k.val+203)%228))\n    (Q ((76*k.val+204)%228)) (Q ((76*k.val+205)%228))\n    (Q ((76*k.val+206)%228)) (Q ((76*k.val+207)%228))\n    (Q ((76*k.val+208)%228)) (Q ((76*k.val+209)%228))\n    (Q ((76*k.val+210)%228)) (Q ((76*k.val+211)%228))\n    (Q ((76*k.val+212)%228)) (Q ((76*k.val+213)%228)) hClosing hMiddle).2.2\n  exact ⟨hq,hist,e41,e42,e43,e44,e45,e46,e47,e48,e49,e50,e51,e52,e53,\n    e54,e55,e56,e57,e58,e59,e60,t,u,W,S,U,V,hD,hP,hSix,hRight,hClosing,hMiddle,hLate⟩\n\n#print axioms late_middle_port\n#print axioms closing_late_middle_obstruction\n#print axioms first228_phase41_prefix1066_late_middle_obstruction\n#eval IO.println \"D64B_C5_PHYSICAL_LATE_MIDDLE_PORT01_COMPLETE\"\nend N228ClosingPrefix85.Phase37SixEightLateMiddlePort\n",
+  "source_sha256": "4bdb6c89adca37dc99be6e8b6ee7e4036d1dc56b9aece394ad10c38f4373d8c2",
+  "old_source": {
+    "bytes": 22457,
+    "sha256": "57805f3fdd9c87c814baeb23c63c7fb83012d217a10265ab0a9e43292f83d0af",
+    "git_blob": "58dfb70855f3badcffa24b4779337194ae3e1f4e"
+  },
+  "complete_source_delta": {
+    "bytes": 114796,
+    "sha256": "b074148cca000e429fa0381fad511d275d1eff1f168683c7dcd0b3a807eb0603",
+    "git_blob": "d512ce6c9ffaef7f3e5f4a479fdeddfb792fbee0"
+  },
+  "complete_sources": {
+    "bytes": 1099608,
+    "sha256": "300da7f9aa2a7950016c9273095d004238e818be53d459ef770e97009dbb545a",
+    "git_blob": "207aa40a6206bc0118bf8d82394f4c5effe0ff93"
+  },
+  "actual_diagnosis": {
+    "bytes": 2947,
+    "sha256": "38f9361340fe6615dce7c0f8d7c254b6ef0b62bba606c4f5ee6c6fe16af7bb33",
+    "git_blob": "ca142df310b86fbf19419aca01e1d2a028c173c3"
+  },
+  "actual_addendum": {
+    "bytes": 4975,
+    "sha256": "69100c5d10fa4fc8e0b262ed35070dfc871e292ae0533c93d2e6f1e793174c22",
+    "git_blob": "48a1105d823697654e23c9c6bc392329d3ddf620"
+  },
+  "actual_failed_log": {
+    "bytes": 2764,
+    "sha256": "52d309be408ebc54b44780e6e811949358744970d7118f43b33960c41e0a302b",
+    "git_blob": "06385563f242b4c2e29e840990cfb5462ad14748"
+  },
+  "actual_manifest": {
+    "bytes": 200554,
+    "sha256": "6306704b3f6c619e891f6bf559ab5b1312ff37610d2ac9fefdd469d89142696f",
+    "git_blob": "29e6c79496518ebff47ef1a95a049f2fdb710760"
+  },
+  "actual_outcome": {
+    "bytes": 6141,
+    "sha256": "637571c09cdc7353d4006733a10f5caa6b34b56e7979bfdd7089861f1aca0355",
+    "git_blob": "6f9ef835bcb60bc1b7980192695d3ded980a0ee0"
+  },
+  "actual_retention": {
+    "bytes": 80627,
+    "sha256": "026eac96a633fce88f17c1ba2a0d27b6a5ca2da62c01b72576566e6352372054",
+    "git_blob": "2e4f62f422400e20d9888c062d1ffbdb87eab6af"
+  },
+  "actual_Root_binding": {
+    "bytes": 22065,
+    "sha256": "03f8c8ce8e433cde27ff08ad6c97077e012887c6dd929c8f525fcb9241ecd141",
+    "git_blob": "1090caedc4fdb0ae1ab6fba7a5886c6302233829"
+  },
+  "prior_joint_SOURCE970": {
+    "git_blob": "4b750b6f7aa9d30479c3fc4247f420a789c96c7a",
+    "sha256": "210dfd5a9bbd7accfb6f9493bd7ec38621d2afb0cc4623f3a2b071d66f3ed6d6",
+    "bytes": 5746
+  },
+  "edits": [
+    {
+      "id": "terminal-projection-beta-normalization",
+      "before": "    rw [hAend,window_append_last_late,List.getLastD_concat] at hh\n    simpa only [Nat.zero_add,hAend] using hh",
+      "after": "    rw [hAend,window_append_last_late] at hh\n    simpa only [List.getLastD_concat,Nat.zero_add,hAend] using hh",
+      "count": 1
+    },
+    {
+      "id": "rewrite-high-boundary-before-word-expansion",
+      "before": "    simpa only [hhigh,hX10,Nat.zero_add] using hHwindow",
+      "after": "    rw [hhigh] at hHwindow\n    simpa only [hX10,Nat.zero_add] using hHwindow",
+      "count": 1
+    }
+  ],
+  "changed_proofs": [
+    "tail_port_terminal_late",
+    "late_middle_port"
+  ],
+  "complete_changed_bodies": [
+    {
+      "name": "tail_port_terminal_late",
+      "old": {
+        "name": "tail_port_terminal_late",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem tail_port_terminal_late\n    (M N : List Nat) (H : Nat) (hP : TailPort M N H 0 0)\n    (hMne : M≠[])\n    (hNlast : N.getLastD 0=0 ∨ N.getLastD 0=5) :\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 0 0) ∧\n      M=P++[a] ∧\n      ((a=2 ∧ exitCarry P 0=0) ∨\n       (a=4 ∧ exitCarry P 0=1) ∨\n       (a=6 ∧ exitCarry P 0=1)) := by\n  obtain ⟨bM,bN,bAM,hMlo,hNlo,hN⟩ := hP\n  obtain ⟨P,a,bP,bAP,hMend,hAend,hu⟩ :=\n    aligned_zero_exit_last_late M (NeutralRunInverse.aligned M 0 0) 0\n      (by decide) bM bAM hMne hMlo rfl\n  have ha : 2*a+exitCarry P 0≤18 :=\n    bAM _ (by rw [hAend]; simp)\n  have hv : exitCarry (NeutralRunInverse.aligned P 0 0) 1≤1 :=\n    exit_bound _ 1 (by decide) bAP\n  have hlo : exitCarry (NeutralRunInverse.aligned M 0 0) 1≤1 :=\n    exit_bound _ 1 (by decide) bAM\n  have hdiv : exitCarry (NeutralRunInverse.aligned M 0 0) 1=\n      (2*a+exitCarry P 0+exitCarry (NeutralRunInverse.aligned P 0 0) 1)/10 := by\n    rw [hAend]\n    simp only [exit_append,exitCarry]\n  have he : N.getLastD 0=\n      exitCarry (NeutralRunInverse.aligned M 0 0) 1+\n        (2*a+exitCarry P 0+1)%10 := by\n    have hh := congrArg (fun W : List Nat => W.getLastD 0) hN\n    rw [hAend,window_append_last_late,List.getLastD_concat] at hh\n    simpa only [Nat.zero_add,hAend] using hh\n  have qa : (2*a+exitCarry P 0+1)/10=0 ∨\n      (2*a+exitCarry P 0+1)/10=1 := by omega\n  have da := Nat.mod_add_div (2*a+exitCarry P 0+1) 10\n  refine ⟨P,a,bP,bAP,hMend,?_⟩\n  rcases hNlast with hzero|hfive\n  · rcases qa with qa|qa\n    · rw [qa] at da\n      have hfalse : False := by omega\n      exact hfalse.elim\n    · rw [qa] at da\n      have hvalue : 2*a+exitCarry P 0=9 := by omega\n      exact Or.inr (Or.inl ⟨by omega,by omega⟩)\n  · rcases qa with qa|qa\n    · rw [qa] at da\n      have hvalue : 2*a+exitCarry P 0=4 := by omega\n      exact Or.inl ⟨by omega,by omega⟩\n    · rw [qa] at da\n      have hvalue : 2*a+exitCarry P 0=13 := by omega\n      exact Or.inr (Or.inr ⟨by omega,by omega⟩)\n",
+        "type": "private theorem tail_port_terminal_late\n    (M N : List Nat) (H : Nat) (hP : TailPort M N H 0 0)\n    (hMne : M≠[])\n    (hNlast : N.getLastD 0=0 ∨ N.getLastD 0=5) :\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 0 0) ∧\n      M=P++[a] ∧\n      ((a=2 ∧ exitCarry P 0=0) ∨\n       (a=4 ∧ exitCarry P 0=1) ∨\n       (a=6 ∧ exitCarry P 0=1))",
+        "pin": {
+          "bytes": 2040,
+          "sha256": "866b0cb1141766c7dc1e3d7e2d3fbb8c060fa85a66ba6641ae1cfcd4c12bb486",
+          "git_blob": "07f382b8b47a7efd94c89131109a508032b6e597"
+        },
+        "type_pin": {
+          "bytes": 367,
+          "sha256": "b12003908750261c351fb0d26c0a817ef68725ace4343cfc7c73979fac2a9037",
+          "git_blob": "f106a96a46d19c0e4718863ae2e57730271d6ee9"
+        }
+      },
+      "current": {
+        "name": "tail_port_terminal_late",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem tail_port_terminal_late\n    (M N : List Nat) (H : Nat) (hP : TailPort M N H 0 0)\n    (hMne : M≠[])\n    (hNlast : N.getLastD 0=0 ∨ N.getLastD 0=5) :\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 0 0) ∧\n      M=P++[a] ∧\n      ((a=2 ∧ exitCarry P 0=0) ∨\n       (a=4 ∧ exitCarry P 0=1) ∨\n       (a=6 ∧ exitCarry P 0=1)) := by\n  obtain ⟨bM,bN,bAM,hMlo,hNlo,hN⟩ := hP\n  obtain ⟨P,a,bP,bAP,hMend,hAend,hu⟩ :=\n    aligned_zero_exit_last_late M (NeutralRunInverse.aligned M 0 0) 0\n      (by decide) bM bAM hMne hMlo rfl\n  have ha : 2*a+exitCarry P 0≤18 :=\n    bAM _ (by rw [hAend]; simp)\n  have hv : exitCarry (NeutralRunInverse.aligned P 0 0) 1≤1 :=\n    exit_bound _ 1 (by decide) bAP\n  have hlo : exitCarry (NeutralRunInverse.aligned M 0 0) 1≤1 :=\n    exit_bound _ 1 (by decide) bAM\n  have hdiv : exitCarry (NeutralRunInverse.aligned M 0 0) 1=\n      (2*a+exitCarry P 0+exitCarry (NeutralRunInverse.aligned P 0 0) 1)/10 := by\n    rw [hAend]\n    simp only [exit_append,exitCarry]\n  have he : N.getLastD 0=\n      exitCarry (NeutralRunInverse.aligned M 0 0) 1+\n        (2*a+exitCarry P 0+1)%10 := by\n    have hh := congrArg (fun W : List Nat => W.getLastD 0) hN\n    rw [hAend,window_append_last_late] at hh\n    simpa only [List.getLastD_concat,Nat.zero_add,hAend] using hh\n  have qa : (2*a+exitCarry P 0+1)/10=0 ∨\n      (2*a+exitCarry P 0+1)/10=1 := by omega\n  have da := Nat.mod_add_div (2*a+exitCarry P 0+1) 10\n  refine ⟨P,a,bP,bAP,hMend,?_⟩\n  rcases hNlast with hzero|hfive\n  · rcases qa with qa|qa\n    · rw [qa] at da\n      have hfalse : False := by omega\n      exact hfalse.elim\n    · rw [qa] at da\n      have hvalue : 2*a+exitCarry P 0=9 := by omega\n      exact Or.inr (Or.inl ⟨by omega,by omega⟩)\n  · rcases qa with qa|qa\n    · rw [qa] at da\n      have hvalue : 2*a+exitCarry P 0=4 := by omega\n      exact Or.inl ⟨by omega,by omega⟩\n    · rw [qa] at da\n      have hvalue : 2*a+exitCarry P 0=13 := by omega\n      exact Or.inr (Or.inr ⟨by omega,by omega⟩)\n",
+        "type": "private theorem tail_port_terminal_late\n    (M N : List Nat) (H : Nat) (hP : TailPort M N H 0 0)\n    (hMne : M≠[])\n    (hNlast : N.getLastD 0=0 ∨ N.getLastD 0=5) :\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 0 0) ∧\n      M=P++[a] ∧\n      ((a=2 ∧ exitCarry P 0=0) ∨\n       (a=4 ∧ exitCarry P 0=1) ∨\n       (a=6 ∧ exitCarry P 0=1))",
+        "pin": {
+          "bytes": 2040,
+          "sha256": "88d83c5341019eb5f8789eb8f2ed365c776f3abe374e01c734ce83407d9523c2",
+          "git_blob": "4960b17746aca19928c6181fb1f16a00cedd83cd"
+        },
+        "type_pin": {
+          "bytes": 367,
+          "sha256": "b12003908750261c351fb0d26c0a817ef68725ace4343cfc7c73979fac2a9037",
+          "git_blob": "f106a96a46d19c0e4718863ae2e57730271d6ee9"
+        }
+      }
+    },
+    {
+      "name": "late_middle_port",
+      "old": {
+        "name": "late_middle_port",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem late_middle_port (G X H55 H56 H57 : List Nat) (x y H : Nat)\n    (bG : bounded G) (bX : bounded X) (bH55 : bounded H55) (bH56 : bounded H56)\n    (hx : x=14+exitCarry G.reverse 0)\n    (hX : X=NeutralRunInverse.aligned G 0 0++[10+exitCarry G 0])\n    (hw54 : window X ((x+1)/10) 1 [exitCarry X ((x+1)/10)]\n      [(x+exitCarry X.reverse 1)%10] []=H55++[2])\n    (hHlo : exitCarry H55 1=0)\n    (hy : y=(x+1)%10+(x+exitCarry H55.reverse 0)%10)\n    (hH56 : H56=NeutralRunInverse.aligned H55 ((x+1)/10) 0)\n    (hw56 : window H56 ((y+1)/10) 0 [4+exitCarry H56 ((y+1)/10)]\n      [H] []=H57++[5])\n    (hlen : H55.length=X.length) :\n    LatePortData G X H55 H56 := by\n  have hg : exitCarry G.reverse 0≤1 :=\n    exit_bound G.reverse 0 (by decide) (fun n hn => bG n (List.mem_reverse.mp hn))\n  have hGloBound : exitCarry G 0≤1 := exit_bound G 0 (by decide) bG\n  have hXhiBound : exitCarry X.reverse 0≤1 :=\n    exit_bound X.reverse 0 (by decide) (fun n hn => bX n (List.mem_reverse.mp hn))\n  have hIn : (x+1)/10=1 := by omega\n  have bAG : bounded (NeutralRunInverse.aligned G 0 0) := by\n    intro n hn\n    apply bX n\n    rw [hX]\n    exact List.mem_append_left [10+exitCarry G 0] hn\n  have hAGloBound : exitCarry (NeutralRunInverse.aligned G 0 0) 1≤1 :=\n    exit_bound _ 1 (by decide) bAG\n  have hXlo : exitCarry X 1=1 := by\n    rw [hX,exit_append]\n    change (10+exitCarry G 0+exitCarry (NeutralRunInverse.aligned G 0 0) 1)/10=1\n    omega\n  have hw54' : window X 1 1 [exitCarry X 1]\n      [(x+exitCarry X.reverse 1)%10] []=H55++[2] := by\n    simpa only [hIn] using hw54\n  have hterminal : exitCarry X 1+(10+exitCarry G 0+1)%10=2 := by\n    have hh := congrArg (fun W : List Nat => W.getLastD 0) hw54'\n    rw [hX,window_append_last_late] at hh\n    simpa only [List.getLastD_concat,hX] using hh\n  have hGlo : exitCarry G 0=0 := by\n    have hc : exitCarry G 0=0 ∨ exitCarry G 0=1 := by omega\n    rcases hc with hzero|hone\n    · exact hzero\n    · rw [hone,hXlo] at hterminal\n      omega\n  have hX10 : X=NeutralRunInverse.aligned G 0 0++[10] := by\n    simpa only [hGlo,Nat.add_zero] using hX\n  have hXhi : exitCarry X.reverse 1=exitCarry X.reverse 0 := by\n    rw [hX10]\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.singleton_append,exitCarry,Nat.reduceAdd,Nat.reduceDiv]\n  have hhigh : (x+exitCarry X.reverse 1)%10=\n      4+exitCarry G.reverse 0+exitCarry X.reverse 0 := by\n    rw [hXhi]\n    omega\n  have hmod : (10+exitCarry (NeutralRunInverse.aligned G 0 0) 1)%10=\n      exitCarry (NeutralRunInverse.aligned G 0 0) 1 := by omega\n  have hHwindow : H55=window (NeutralRunInverse.aligned G 0 0) 1 1\n      [exitCarry (NeutralRunInverse.aligned G 0 0) 1]\n      [(x+exitCarry X.reverse 1)%10] [] := by\n    have hh := hw54'\n    rw [hXlo,hX10,window_append_last_late] at hh\n    have he : window (NeutralRunInverse.aligned G 0 0) 1 1\n        [exitCarry (NeutralRunInverse.aligned G 0 0) 1]\n        [(x+exitCarry X.reverse 1)%10] []++[2]=H55++[2] := by\n      simpa only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,hmod,hX10] using hh\n    exact (List.append_cancel_right he).symm\n  have hPort : TailPort G H55\n      (4+exitCarry G.reverse 0+\n        exitCarry (NeutralRunInverse.aligned G 0 0++[10]).reverse 0) 0 0 := by\n    refine ⟨bG,bH55,bAG,hGlo,hHlo,?_⟩\n    simpa only [hhigh,hX10,Nat.zero_add] using hHwindow\n  have hHlen : H55.length=G.length+1 := by\n    rw [hlen,hX10]\n    simp [NeutralRunInverse.aligned,digits_length]\n  have hHne : H55≠[] := by\n    intro hn\n    have hh := hHlen\n    simp only [hn,List.length_nil] at hh\n    omega\n  have hHhiBound : exitCarry H55.reverse 0≤1 :=\n    exit_bound H55.reverse 0 (by decide)\n      (fun n hn => bH55 n (List.mem_reverse.mp hn))\n  have hylo : 9≤y := by omega\n  have hyhi : y≤12 := by omega\n  have hYin : (y+1)/10=1 := by omega\n  have hH56' : H56=NeutralRunInverse.aligned H55 1 0 := by\n    simpa only [hIn] using hH56\n  have hw56' : window H56 1 0 [4+exitCarry H56 1] [H] []=H57++[5] := by\n    simpa only [hYin] using hw56\n  obtain ⟨P,a,bP,bAP,hHend,hHimage,hHcases⟩ :=\n    low_four_terminal_sources_late H55 H56 H57 H 1 (by decide)\n      bH55 bH56 hHne hHlo hH56' hw56'\n  have hHlast : H55.getLastD 0=0 ∨ H55.getLastD 0=5 := by\n    rcases hHcases with ⟨hzero,_⟩|⟨hfive,_⟩\n    · exact Or.inl (by rw [hHend,hzero,List.getLastD_concat])\n    · exact Or.inr (by rw [hHend,hfive,List.getLastD_concat])\n  have hGne : G≠[] := by\n    intro hn\n    have hh := hPort.2.2.2.2.2\n    have hH6 : H55=[6] := by\n      simpa [hn,NeutralRunInverse.aligned,window,digits,exitCarry] using hh\n    simp [hH6] at hHlast\n  obtain ⟨U,z,bU,bAU,hGend,hGcases⟩ :=\n    tail_port_terminal_late G H55\n      (4+exitCarry G.reverse 0+\n        exitCarry (NeutralRunInverse.aligned G 0 0++[10]).reverse 0)\n      hPort hGne hHlast\n  exact ⟨bG,bX,bH55,bH56,hGlo,hX10,hHlo,hPort,hH56',hGne,hHlen,\n    ⟨P,a,bP,bAP,hHend,hHcases⟩,⟨U,z,bU,bAU,hGend,hGcases⟩⟩\n\n/-- The same phase51 and phase53 middles and the actual54--56 residual words. -/\n",
+        "type": "theorem late_middle_port (G X H55 H56 H57 : List Nat) (x y H : Nat)\n    (bG : bounded G) (bX : bounded X) (bH55 : bounded H55) (bH56 : bounded H56)\n    (hx : x=14+exitCarry G.reverse 0)\n    (hX : X=NeutralRunInverse.aligned G 0 0++[10+exitCarry G 0])\n    (hw54 : window X ((x+1)/10) 1 [exitCarry X ((x+1)/10)]\n      [(x+exitCarry X.reverse 1)%10] []=H55++[2])\n    (hHlo : exitCarry H55 1=0)\n    (hy : y=(x+1)%10+(x+exitCarry H55.reverse 0)%10)\n    (hH56 : H56=NeutralRunInverse.aligned H55 ((x+1)/10) 0)\n    (hw56 : window H56 ((y+1)/10) 0 [4+exitCarry H56 ((y+1)/10)]\n      [H] []=H57++[5])\n    (hlen : H55.length=X.length) :\n    LatePortData G X H55 H56",
+        "pin": {
+          "bytes": 5037,
+          "sha256": "afbc46395912bf381a93ccf01eac5fec8861bc3be33f7e460e32d82c0106d802",
+          "git_blob": "7ec4da8b56d8f227ccbf999f497956609711451f"
+        },
+        "type_pin": {
+          "bytes": 655,
+          "sha256": "e227b4a2fc535933ac2d0cae68a78c7ab32615c3f2b365190fcc8dd9bc8c5622",
+          "git_blob": "f63b8058abf962b0088db69a96db63e677e6d892"
+        }
+      },
+      "current": {
+        "name": "late_middle_port",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem late_middle_port (G X H55 H56 H57 : List Nat) (x y H : Nat)\n    (bG : bounded G) (bX : bounded X) (bH55 : bounded H55) (bH56 : bounded H56)\n    (hx : x=14+exitCarry G.reverse 0)\n    (hX : X=NeutralRunInverse.aligned G 0 0++[10+exitCarry G 0])\n    (hw54 : window X ((x+1)/10) 1 [exitCarry X ((x+1)/10)]\n      [(x+exitCarry X.reverse 1)%10] []=H55++[2])\n    (hHlo : exitCarry H55 1=0)\n    (hy : y=(x+1)%10+(x+exitCarry H55.reverse 0)%10)\n    (hH56 : H56=NeutralRunInverse.aligned H55 ((x+1)/10) 0)\n    (hw56 : window H56 ((y+1)/10) 0 [4+exitCarry H56 ((y+1)/10)]\n      [H] []=H57++[5])\n    (hlen : H55.length=X.length) :\n    LatePortData G X H55 H56 := by\n  have hg : exitCarry G.reverse 0≤1 :=\n    exit_bound G.reverse 0 (by decide) (fun n hn => bG n (List.mem_reverse.mp hn))\n  have hGloBound : exitCarry G 0≤1 := exit_bound G 0 (by decide) bG\n  have hXhiBound : exitCarry X.reverse 0≤1 :=\n    exit_bound X.reverse 0 (by decide) (fun n hn => bX n (List.mem_reverse.mp hn))\n  have hIn : (x+1)/10=1 := by omega\n  have bAG : bounded (NeutralRunInverse.aligned G 0 0) := by\n    intro n hn\n    apply bX n\n    rw [hX]\n    exact List.mem_append_left [10+exitCarry G 0] hn\n  have hAGloBound : exitCarry (NeutralRunInverse.aligned G 0 0) 1≤1 :=\n    exit_bound _ 1 (by decide) bAG\n  have hXlo : exitCarry X 1=1 := by\n    rw [hX,exit_append]\n    change (10+exitCarry G 0+exitCarry (NeutralRunInverse.aligned G 0 0) 1)/10=1\n    omega\n  have hw54' : window X 1 1 [exitCarry X 1]\n      [(x+exitCarry X.reverse 1)%10] []=H55++[2] := by\n    simpa only [hIn] using hw54\n  have hterminal : exitCarry X 1+(10+exitCarry G 0+1)%10=2 := by\n    have hh := congrArg (fun W : List Nat => W.getLastD 0) hw54'\n    rw [hX,window_append_last_late] at hh\n    simpa only [List.getLastD_concat,hX] using hh\n  have hGlo : exitCarry G 0=0 := by\n    have hc : exitCarry G 0=0 ∨ exitCarry G 0=1 := by omega\n    rcases hc with hzero|hone\n    · exact hzero\n    · rw [hone,hXlo] at hterminal\n      omega\n  have hX10 : X=NeutralRunInverse.aligned G 0 0++[10] := by\n    simpa only [hGlo,Nat.add_zero] using hX\n  have hXhi : exitCarry X.reverse 1=exitCarry X.reverse 0 := by\n    rw [hX10]\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.singleton_append,exitCarry,Nat.reduceAdd,Nat.reduceDiv]\n  have hhigh : (x+exitCarry X.reverse 1)%10=\n      4+exitCarry G.reverse 0+exitCarry X.reverse 0 := by\n    rw [hXhi]\n    omega\n  have hmod : (10+exitCarry (NeutralRunInverse.aligned G 0 0) 1)%10=\n      exitCarry (NeutralRunInverse.aligned G 0 0) 1 := by omega\n  have hHwindow : H55=window (NeutralRunInverse.aligned G 0 0) 1 1\n      [exitCarry (NeutralRunInverse.aligned G 0 0) 1]\n      [(x+exitCarry X.reverse 1)%10] [] := by\n    have hh := hw54'\n    rw [hXlo,hX10,window_append_last_late] at hh\n    have he : window (NeutralRunInverse.aligned G 0 0) 1 1\n        [exitCarry (NeutralRunInverse.aligned G 0 0) 1]\n        [(x+exitCarry X.reverse 1)%10] []++[2]=H55++[2] := by\n      simpa only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,hmod,hX10] using hh\n    exact (List.append_cancel_right he).symm\n  have hPort : TailPort G H55\n      (4+exitCarry G.reverse 0+\n        exitCarry (NeutralRunInverse.aligned G 0 0++[10]).reverse 0) 0 0 := by\n    refine ⟨bG,bH55,bAG,hGlo,hHlo,?_⟩\n    rw [hhigh] at hHwindow\n    simpa only [hX10,Nat.zero_add] using hHwindow\n  have hHlen : H55.length=G.length+1 := by\n    rw [hlen,hX10]\n    simp [NeutralRunInverse.aligned,digits_length]\n  have hHne : H55≠[] := by\n    intro hn\n    have hh := hHlen\n    simp only [hn,List.length_nil] at hh\n    omega\n  have hHhiBound : exitCarry H55.reverse 0≤1 :=\n    exit_bound H55.reverse 0 (by decide)\n      (fun n hn => bH55 n (List.mem_reverse.mp hn))\n  have hylo : 9≤y := by omega\n  have hyhi : y≤12 := by omega\n  have hYin : (y+1)/10=1 := by omega\n  have hH56' : H56=NeutralRunInverse.aligned H55 1 0 := by\n    simpa only [hIn] using hH56\n  have hw56' : window H56 1 0 [4+exitCarry H56 1] [H] []=H57++[5] := by\n    simpa only [hYin] using hw56\n  obtain ⟨P,a,bP,bAP,hHend,hHimage,hHcases⟩ :=\n    low_four_terminal_sources_late H55 H56 H57 H 1 (by decide)\n      bH55 bH56 hHne hHlo hH56' hw56'\n  have hHlast : H55.getLastD 0=0 ∨ H55.getLastD 0=5 := by\n    rcases hHcases with ⟨hzero,_⟩|⟨hfive,_⟩\n    · exact Or.inl (by rw [hHend,hzero,List.getLastD_concat])\n    · exact Or.inr (by rw [hHend,hfive,List.getLastD_concat])\n  have hGne : G≠[] := by\n    intro hn\n    have hh := hPort.2.2.2.2.2\n    have hH6 : H55=[6] := by\n      simpa [hn,NeutralRunInverse.aligned,window,digits,exitCarry] using hh\n    simp [hH6] at hHlast\n  obtain ⟨U,z,bU,bAU,hGend,hGcases⟩ :=\n    tail_port_terminal_late G H55\n      (4+exitCarry G.reverse 0+\n        exitCarry (NeutralRunInverse.aligned G 0 0++[10]).reverse 0)\n      hPort hGne hHlast\n  exact ⟨bG,bX,bH55,bH56,hGlo,hX10,hHlo,hPort,hH56',hGne,hHlen,\n    ⟨P,a,bP,bAP,hHend,hHcases⟩,⟨U,z,bU,bAU,hGend,hGcases⟩⟩\n\n/-- The same phase51 and phase53 middles and the actual54--56 residual words. -/\n",
+        "type": "theorem late_middle_port (G X H55 H56 H57 : List Nat) (x y H : Nat)\n    (bG : bounded G) (bX : bounded X) (bH55 : bounded H55) (bH56 : bounded H56)\n    (hx : x=14+exitCarry G.reverse 0)\n    (hX : X=NeutralRunInverse.aligned G 0 0++[10+exitCarry G 0])\n    (hw54 : window X ((x+1)/10) 1 [exitCarry X ((x+1)/10)]\n      [(x+exitCarry X.reverse 1)%10] []=H55++[2])\n    (hHlo : exitCarry H55 1=0)\n    (hy : y=(x+1)%10+(x+exitCarry H55.reverse 0)%10)\n    (hH56 : H56=NeutralRunInverse.aligned H55 ((x+1)/10) 0)\n    (hw56 : window H56 ((y+1)/10) 0 [4+exitCarry H56 ((y+1)/10)]\n      [H] []=H57++[5])\n    (hlen : H55.length=X.length) :\n    LatePortData G X H55 H56",
+        "pin": {
+          "bytes": 5058,
+          "sha256": "6a02432dbc6f6110acb7fc18441dd857f36fc0988da7579a8242a32e60de472d",
+          "git_blob": "a8dd63ef746030865caca728aa3864955dd143d3"
+        },
+        "type_pin": {
+          "bytes": 655,
+          "sha256": "e227b4a2fc535933ac2d0cae68a78c7ab32615c3f2b365190fcc8dd9bc8c5622",
+          "git_blob": "f63b8058abf962b0088db69a96db63e677e6d892"
+        }
+      }
+    }
+  ],
+  "all_types": [
+    {
+      "name": "append_last_late",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem append_last_late (F : List Nat) (hne : F≠[]) :\n    ∃ P a, F=P++[a]",
+      "pin": {
+        "bytes": 86,
+        "sha256": "c6d8e9f594fc68923b7db2a751323952ea9b7c2b2522b9bb210d1b2242598d91",
+        "git_blob": "f18b13b0124da0bd2aae9110ca12bdc8cb6ced4b"
+      }
+    },
+    {
+      "name": "window_append_last_late",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem window_append_last_late (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10]",
+      "pin": {
+        "bytes": 193,
+        "sha256": "7062d84095955c4bc95f4868dcc8d0f55716d0a5f1273fe2aec6cf4d5a8e9e7a",
+        "git_blob": "c1f08706c74e02e8094d6e0e0f92774410ae9486"
+      }
+    },
+    {
+      "name": "aligned_zero_exit_last_late",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem aligned_zero_exit_last_late (X Y : List Nat) (l : Nat)\n    (hl : l≤1) (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)\n    (hXne : X≠[]) (hXl : exitCarry X l=0) (hY : Y=NeutralRunInverse.aligned X l 0) :\n    ∃ P a, (∀ x ∈ P, x≤18) ∧ (∀ x ∈ NeutralRunInverse.aligned P l 0, x≤18) ∧\n      X=P++[a] ∧ Y=NeutralRunInverse.aligned P l 0++[2*a+exitCarry P l] ∧ exitCarry P l≤1",
+      "pin": {
+        "bytes": 419,
+        "sha256": "e4529888b2194c03768b7183e96894e3d2da9c8c0201aa742fb179b13b25e70c",
+        "git_blob": "4bc588acfc38e6d7a4afbb8f15f943263c6d3879"
+      }
+    },
+    {
+      "name": "low_four_terminal_sources_late",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem low_four_terminal_sources_late\n    (X Y Z : List Nat) (H l : Nat) (hl : l≤1)\n    (bX : bounded X) (bY : bounded Y) (hXne : X≠[])\n    (hXlo : exitCarry X l=0) (hY : Y=NeutralRunInverse.aligned X l 0)\n    (hw : window Y 1 0 [4+exitCarry Y 1] [H] []=Z++[5]) :\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P l 0) ∧\n      X=P++[a] ∧ Y=NeutralRunInverse.aligned P l 0++[2*a+exitCarry P l] ∧\n      ((a=0 ∧ exitCarry P l=1) ∨ (a=5 ∧ exitCarry P l=0))",
+      "pin": {
+        "bytes": 491,
+        "sha256": "1dfc60a0d964808b33cfe5657ecf1d08ce56f96bdec8e7aaade13ba8cb0d8743",
+        "git_blob": "2a189000fdfef70411fc351ed880e859c1f3ec41"
+      }
+    },
+    {
+      "name": "tail_port_terminal_late",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem tail_port_terminal_late\n    (M N : List Nat) (H : Nat) (hP : TailPort M N H 0 0)\n    (hMne : M≠[])\n    (hNlast : N.getLastD 0=0 ∨ N.getLastD 0=5) :\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 0 0) ∧\n      M=P++[a] ∧\n      ((a=2 ∧ exitCarry P 0=0) ∨\n       (a=4 ∧ exitCarry P 0=1) ∨\n       (a=6 ∧ exitCarry P 0=1))",
+      "pin": {
+        "bytes": 367,
+        "sha256": "b12003908750261c351fb0d26c0a817ef68725ace4343cfc7c73979fac2a9037",
+        "git_blob": "f106a96a46d19c0e4718863ae2e57730271d6ee9"
+      }
+    },
+    {
+      "name": "LatePortData",
+      "kind": "def",
+      "private": false,
+      "type": "def LatePortData (G X H55 H56 : List Nat) : Prop",
+      "pin": {
+        "bytes": 48,
+        "sha256": "e7430594eeae3c74ed45f03d5bf85352f125c8a20e21f642c464be09863233c9",
+        "git_blob": "032f20a985afbcf2caa5f16ee3d69ea3f1323582"
+      }
+    },
+    {
+      "name": "late_middle_port",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem late_middle_port (G X H55 H56 H57 : List Nat) (x y H : Nat)\n    (bG : bounded G) (bX : bounded X) (bH55 : bounded H55) (bH56 : bounded H56)\n    (hx : x=14+exitCarry G.reverse 0)\n    (hX : X=NeutralRunInverse.aligned G 0 0++[10+exitCarry G 0])\n    (hw54 : window X ((x+1)/10) 1 [exitCarry X ((x+1)/10)]\n      [(x+exitCarry X.reverse 1)%10] []=H55++[2])\n    (hHlo : exitCarry H55 1=0)\n    (hy : y=(x+1)%10+(x+exitCarry H55.reverse 0)%10)\n    (hH56 : H56=NeutralRunInverse.aligned H55 ((x+1)/10) 0)\n    (hw56 : window H56 ((y+1)/10) 0 [4+exitCarry H56 ((y+1)/10)]\n      [H] []=H57++[5])\n    (hlen : H55.length=X.length) :\n    LatePortData G X H55 H56",
+      "pin": {
+        "bytes": 655,
+        "sha256": "e227b4a2fc535933ac2d0cae68a78c7ab32615c3f2b365190fcc8dd9bc8c5622",
+        "git_blob": "f63b8058abf962b0088db69a96db63e677e6d892"
+      }
+    },
+    {
+      "name": "LateMiddleTransfer",
+      "kind": "def",
+      "private": false,
+      "type": "def LateMiddleTransfer (A51 A53 A54 A55 A56 A57 : List Nat) : Prop",
+      "pin": {
+        "bytes": 66,
+        "sha256": "a1b3180f91f8433352c7f8f798157b6449b53095da1e7e54236ed0e7f938b600",
+        "git_blob": "78b2ec746cd929ade93a6ea68d7fda5e74723b0e"
+      }
+    },
+    {
+      "name": "closing_late_middle_obstruction",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem closing_late_middle_obstruction (c t u : Nat)\n    (V A46 A47 A48 A49 A50 A51 A52 A53 A54 A55 A56 A57 A58 A59 A60 A61 : List Nat)\n    (hOld : ClosingPortReturn c t u V A46 A47 A48 A49 A50 A51 A52 A53\n      A54 A55 A56 A57 A58 A59 A60 A61)\n    (hMiddle : MiddleTransfer V t A47 A48 A49 A50 A51 A52 A53) :\n    ClosingPortReturn c t u V A46 A47 A48 A49 A50 A51 A52 A53\n      A54 A55 A56 A57 A58 A59 A60 A61 ∧\n    MiddleTransfer V t A47 A48 A49 A50 A51 A52 A53 ∧\n    LateMiddleTransfer A51 A53 A54 A55 A56 A57",
+      "pin": {
+        "bytes": 516,
+        "sha256": "0ad0f5a8a76e2a8e331ec981f02ee02f7fafd4930832732b4c0094ee08019ca6",
+        "git_blob": "615bb3b951dd9958cad107c90a2e3aad8287aa24"
+      }
+    },
+    {
+      "name": "first228_phase41_prefix1066_late_middle_obstruction",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem first228_phase41_prefix1066_late_middle_obstruction\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    N228Construction.First228 Q ∧ ReturnHistory Q k T ∧\n    Accept f3 (Q ((76*k.val+193)%228)) (Q ((76*k.val+194)%228)) ∧\n    Accept closing42For668 (Q ((76*k.val+194)%228)) (Q ((76*k.val+195)%228)) ∧\n    Accept closing43For1066 (Q ((76*k.val+195)%228)) (Q ((76*k.val+196)%228)) ∧\n    Accept closing44For1066 (Q ((76*k.val+196)%228)) (Q ((76*k.val+197)%228)) ∧\n    Accept closing45Later (Q ((76*k.val+197)%228)) (Q ((76*k.val+198)%228)) ∧\n    Accept closing46Later (Q ((76*k.val+198)%228)) (Q ((76*k.val+199)%228)) ∧\n    Accept f1 (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228)) ∧\n    Accept closing48Later (Q ((76*k.val+200)%228)) (Q ((76*k.val+201)%228)) ∧\n    Accept f5 (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228)) ∧\n    Accept closing50Later (Q ((76*k.val+202)%228)) (Q ((76*k.val+203)%228)) ∧\n    Accept f13 (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228)) ∧\n    Accept closing52Later (Q ((76*k.val+204)%228)) (Q ((76*k.val+205)%228)) ∧\n    Accept closing53Later (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228)) ∧\n    Accept closing54Next (Q ((76*k.val+206)%228)) (Q ((76*k.val+207)%228)) ∧\n    Accept closing55Next (Q ((76*k.val+207)%228)) (Q ((76*k.val+208)%228)) ∧\n    Accept closing56Next (Q ((76*k.val+208)%228)) (Q ((76*k.val+209)%228)) ∧\n    Accept closing57Next (Q ((76*k.val+209)%228)) (Q ((76*k.val+210)%228)) ∧\n    Accept closing58Next (Q ((76*k.val+210)%228)) (Q ((76*k.val+211)%228)) ∧\n    Accept closing59Next (Q ((76*k.val+211)%228)) (Q ((76*k.val+212)%228)) ∧\n    Accept closing60Next (Q ((76*k.val+212)%228)) (Q ((76*k.val+213)%228)) ∧\n    ∃ t u W S U V,\n      FollowingFourData T (Q ((76*k.val+194)%228)) (Q ((76*k.val+195)%228))\n        (Q ((76*k.val+196)%228)) (Q ((76*k.val+197)%228)) t u W S U V ∧\n      LaterPorts (6+2*t+u) V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228)) ∧\n      LaterSixPorts (6+2*t+u) V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228)) ∧\n      LaterRightPorts (6+2*t+u) V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228)) ∧\n      ClosingPortReturn (6+2*t+u) t u V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228))\n        (Q ((76*k.val+207)%228)) (Q ((76*k.val+208)%228))\n        (Q ((76*k.val+209)%228)) (Q ((76*k.val+210)%228))\n        (Q ((76*k.val+211)%228)) (Q ((76*k.val+212)%228))\n        (Q ((76*k.val+213)%228)) ∧\n      MiddleTransfer V t (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) ∧\n      LateMiddleTransfer (Q ((76*k.val+203)%228)) (Q ((76*k.val+205)%228))\n        (Q ((76*k.val+206)%228)) (Q ((76*k.val+207)%228))\n        (Q ((76*k.val+208)%228)) (Q ((76*k.val+209)%228))",
+      "pin": {
+        "bytes": 3612,
+        "sha256": "ade1ed8d54b2a2d34331487e55685527775aa6293f2243a291828212819ff849",
+        "git_blob": "e6cae171c689fe5c41998bef1f0dc9a2d2a55cad"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "name": "late_middle_port",
+      "type": "theorem late_middle_port (G X H55 H56 H57 : List Nat) (x y H : Nat)\n    (bG : bounded G) (bX : bounded X) (bH55 : bounded H55) (bH56 : bounded H56)\n    (hx : x=14+exitCarry G.reverse 0)\n    (hX : X=NeutralRunInverse.aligned G 0 0++[10+exitCarry G 0])\n    (hw54 : window X ((x+1)/10) 1 [exitCarry X ((x+1)/10)]\n      [(x+exitCarry X.reverse 1)%10] []=H55++[2])\n    (hHlo : exitCarry H55 1=0)\n    (hy : y=(x+1)%10+(x+exitCarry H55.reverse 0)%10)\n    (hH56 : H56=NeutralRunInverse.aligned H55 ((x+1)/10) 0)\n    (hw56 : window H56 ((y+1)/10) 0 [4+exitCarry H56 ((y+1)/10)]\n      [H] []=H57++[5])\n    (hlen : H55.length=X.length) :\n    LatePortData G X H55 H56",
+      "pin": {
+        "bytes": 655,
+        "sha256": "e227b4a2fc535933ac2d0cae68a78c7ab32615c3f2b365190fcc8dd9bc8c5622",
+        "git_blob": "f63b8058abf962b0088db69a96db63e677e6d892"
+      }
+    },
+    {
+      "name": "closing_late_middle_obstruction",
+      "type": "theorem closing_late_middle_obstruction (c t u : Nat)\n    (V A46 A47 A48 A49 A50 A51 A52 A53 A54 A55 A56 A57 A58 A59 A60 A61 : List Nat)\n    (hOld : ClosingPortReturn c t u V A46 A47 A48 A49 A50 A51 A52 A53\n      A54 A55 A56 A57 A58 A59 A60 A61)\n    (hMiddle : MiddleTransfer V t A47 A48 A49 A50 A51 A52 A53) :\n    ClosingPortReturn c t u V A46 A47 A48 A49 A50 A51 A52 A53\n      A54 A55 A56 A57 A58 A59 A60 A61 ∧\n    MiddleTransfer V t A47 A48 A49 A50 A51 A52 A53 ∧\n    LateMiddleTransfer A51 A53 A54 A55 A56 A57",
+      "pin": {
+        "bytes": 516,
+        "sha256": "0ad0f5a8a76e2a8e331ec981f02ee02f7fafd4930832732b4c0094ee08019ca6",
+        "git_blob": "615bb3b951dd9958cad107c90a2e3aad8287aa24"
+      }
+    },
+    {
+      "name": "first228_phase41_prefix1066_late_middle_obstruction",
+      "type": "theorem first228_phase41_prefix1066_late_middle_obstruction\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    N228Construction.First228 Q ∧ ReturnHistory Q k T ∧\n    Accept f3 (Q ((76*k.val+193)%228)) (Q ((76*k.val+194)%228)) ∧\n    Accept closing42For668 (Q ((76*k.val+194)%228)) (Q ((76*k.val+195)%228)) ∧\n    Accept closing43For1066 (Q ((76*k.val+195)%228)) (Q ((76*k.val+196)%228)) ∧\n    Accept closing44For1066 (Q ((76*k.val+196)%228)) (Q ((76*k.val+197)%228)) ∧\n    Accept closing45Later (Q ((76*k.val+197)%228)) (Q ((76*k.val+198)%228)) ∧\n    Accept closing46Later (Q ((76*k.val+198)%228)) (Q ((76*k.val+199)%228)) ∧\n    Accept f1 (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228)) ∧\n    Accept closing48Later (Q ((76*k.val+200)%228)) (Q ((76*k.val+201)%228)) ∧\n    Accept f5 (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228)) ∧\n    Accept closing50Later (Q ((76*k.val+202)%228)) (Q ((76*k.val+203)%228)) ∧\n    Accept f13 (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228)) ∧\n    Accept closing52Later (Q ((76*k.val+204)%228)) (Q ((76*k.val+205)%228)) ∧\n    Accept closing53Later (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228)) ∧\n    Accept closing54Next (Q ((76*k.val+206)%228)) (Q ((76*k.val+207)%228)) ∧\n    Accept closing55Next (Q ((76*k.val+207)%228)) (Q ((76*k.val+208)%228)) ∧\n    Accept closing56Next (Q ((76*k.val+208)%228)) (Q ((76*k.val+209)%228)) ∧\n    Accept closing57Next (Q ((76*k.val+209)%228)) (Q ((76*k.val+210)%228)) ∧\n    Accept closing58Next (Q ((76*k.val+210)%228)) (Q ((76*k.val+211)%228)) ∧\n    Accept closing59Next (Q ((76*k.val+211)%228)) (Q ((76*k.val+212)%228)) ∧\n    Accept closing60Next (Q ((76*k.val+212)%228)) (Q ((76*k.val+213)%228)) ∧\n    ∃ t u W S U V,\n      FollowingFourData T (Q ((76*k.val+194)%228)) (Q ((76*k.val+195)%228))\n        (Q ((76*k.val+196)%228)) (Q ((76*k.val+197)%228)) t u W S U V ∧\n      LaterPorts (6+2*t+u) V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228)) ∧\n      LaterSixPorts (6+2*t+u) V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228)) ∧\n      LaterRightPorts (6+2*t+u) V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228)) ∧\n      ClosingPortReturn (6+2*t+u) t u V (Q ((76*k.val+198)%228))\n        (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) (Q ((76*k.val+206)%228))\n        (Q ((76*k.val+207)%228)) (Q ((76*k.val+208)%228))\n        (Q ((76*k.val+209)%228)) (Q ((76*k.val+210)%228))\n        (Q ((76*k.val+211)%228)) (Q ((76*k.val+212)%228))\n        (Q ((76*k.val+213)%228)) ∧\n      MiddleTransfer V t (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228))\n        (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228))\n        (Q ((76*k.val+203)%228)) (Q ((76*k.val+204)%228))\n        (Q ((76*k.val+205)%228)) ∧\n      LateMiddleTransfer (Q ((76*k.val+203)%228)) (Q ((76*k.val+205)%228))\n        (Q ((76*k.val+206)%228)) (Q ((76*k.val+207)%228))\n        (Q ((76*k.val+208)%228)) (Q ((76*k.val+209)%228))",
+      "pin": {
+        "bytes": 3612,
+        "sha256": "ade1ed8d54b2a2d34331487e55685527775aa6293f2243a291828212819ff849",
+        "git_blob": "e6cae171c689fe5c41998bef1f0dc9a2d2a55cad"
+      }
+    }
+  ],
+  "scope": {
+    "types": 10,
+    "changed_proofs": 2,
+    "other_complete_declaration_cores": 8,
+    "definitions": 2,
+    "public_theorem_types": 3,
+    "source_inventory": 108,
+    "unchanged_source_bodies": 107,
+    "audits": 3,
+    "markers": 1,
+    "conditional_original_Q_endpoints": 1,
+    "new_external_Lean_APIs": 0
+  },
+  "unchanged_local_equality_block": "  have hXhi : exitCarry X.reverse 1=exitCarry X.reverse 0 := by\n    rw [hX10]\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.singleton_append,exitCarry,Nat.reduceAdd,Nat.reduceDiv]\n  have hhigh : (x+exitCarry X.reverse 1)%10=\n      4+exitCarry G.reverse 0+exitCarry X.reverse 0 := by\n    rw [hXhi]\n    omega\n",
+  "mathematical_qualification": "The actual reverse-inlet equality follows from the retained literal terminal10. Its proof and the full high-coefficient equality are unchanged. The second repair applies hhigh before hX10 expansion; no port equality or premise is added.",
+  "author_comparison": {
+    "producer": {
+      "bytes": 7219,
+      "sha256": "0b6644d178c81237aedd2a66d094a6d5033aea00f55f57e74e4595efe141f9e4",
+      "git_blob": "610cd1ebb08dd8088c5e28cc373ec76637290923"
+    },
+    "input": {
+      "bytes": 2393805,
+      "sha256": "ed5df268384e479cbeee436a3039fda1fdc9e1b77d06b20258d54ea0f600d3bc",
+      "git_blob": "e9935b1913ff1418fe620e4d3d703ffc48222562"
+    },
+    "intent": {
+      "bytes": 1854,
+      "sha256": "b3011d2a0b396765f8bef84f434095411ea0fb4141a5486b9a6f5a13627fa839",
+      "git_blob": "e105a5ef33cce168a851802d55563d3d98979e01"
+    },
+    "result": {
+      "bytes": 26113,
+      "sha256": "8fe25dc069f2131790d21f1c2b486305d22dc771f88e15e8de5e585a206f5d0b",
+      "git_blob": "cd8019af4cb83c973a3e0e8ab9487d17905ef403"
+    },
+    "passed": 204,
+    "failed": [],
+    "invocations": 1,
+    "preissue_retired_frozen_producer": {
+      "bytes": 7223,
+      "sha256": "428b32dee34836eb80c54f479de68a70e5864e9ebf280824d3cbee26b24e366a",
+      "git_blob": "7c3fbc00ed71877f02f229f2c2ebd9456335f5c2"
+    },
+    "preissue_retired_frozen_intent": {
+      "bytes": 1217,
+      "sha256": "c092a6247ad8b8b3a11b988820529a27e16b80ae4fcddf5b5bea5438177df5cb",
+      "git_blob": "71bdf82578e5078c6aa9644ca9b9d5929c1e36d8"
+    },
+    "preissue_correction": "The prior peer's zero canonical credit is numeric0. Corrected before the sole comparison; no source change or invocation replay.",
+    "prior_comparisons_replayed": 0
+  },
+  "audits": [
+    "N228ClosingPrefix85.Phase37SixEightLateMiddlePort.late_middle_port",
+    "N228ClosingPrefix85.Phase37SixEightLateMiddlePort.closing_late_middle_obstruction",
+    "N228ClosingPrefix85.Phase37SixEightLateMiddlePort.first228_phase41_prefix1066_late_middle_obstruction"
+  ],
+  "marker": "D64B_C5_PHYSICAL_LATE_MIDDLE_PORT01_COMPLETE",
+  "marker_kind": "existing literal IO.println; source unchanged outside the two proof edits",
+  "source_compiled": false,
+  "kernel_accepted": false,
+  "execution_authorized": false,
+  "failed_history": {
+    "old_module_rejected": true,
+    "old_error_count": 2,
+    "sorryAx_audits": 3,
+    "accepted_prefix": "Middle7c332",
+    "later_two_unattempted": true,
+    "lost_LateMiddle_main_reconstructed": false,
+    "lost_LateMiddle_main_canonical_credit": 0,
+    "new_joint970_reused_only": true
+  },
+  "current_research_checkpoint": {
+    "bytes": 30100,
+    "sha256": "530891f0a4d3b61f1e55fdb5897054c826240ae789241639283d9218db8c4c08",
+    "git_blob": "598f988119dd03c25d671868b9684fbf0d2a6a12"
+  },
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-c5-physical-late-middle-port/repair01/reviews/independent_source_review.json",
+  "physical_peer_status": "PENDING_OFFLINE_NO_PROBE",
+  "operations": {
+    "compiler": 0,
+    "mathematical_evaluator": 0,
+    "solver": 0,
+    "original_endpoint": 0,
+    "opaque_pack": 0,
+    "host": 0,
+    "ref": 0
+  }
+}
