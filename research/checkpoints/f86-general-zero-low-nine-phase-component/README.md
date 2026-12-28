@@ -1,0 +1,5 @@
+# Uniform zero-low nine predecessor phase
+
+Uniform actual predecessor closure for the zero-low-carry nine state: SAME StateFrame9-9-9 with lows000/reflected111 and P_i in2,7,11,16 forces Qnext9. Only three U/T/R rows remain:9/9/9,14/9/9,17/14/9. The full existing four-row future result is retained and U18 is excluded by the actual growing predecessor. For U-next9, P_i2or11 yields Pnext7or16, while P_i7or16 yields Pnext2or11. U-next14 requires P_i7or16 and Pnext7or16. U-next17 requires P_i7 and Pnext9 with reflected carry1. Every exact P carry and SAME future frame is retained. This generic component has its explicit interior P-column condition; it adds no original196 endpoint or native admission. Remaining U14/U17 states and ancestor coupling obligations stay open.
+
+First strict compile, official replay and fully expanded literal audit passed. All33 dependency objects remain unchanged. Five exact private row helpers and the existing checked zero-low future API are reused. The source remains outside global admission.
