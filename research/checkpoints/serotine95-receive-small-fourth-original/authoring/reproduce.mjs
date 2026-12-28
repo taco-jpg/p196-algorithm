@@ -1,0 +1,13 @@
+import {readFileSync} from "node:fs";
+import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
+import {checkAuthor} from "./check_current.mjs";
+const input=JSON.parse(readFileSync(new URL("./INPUTS.json",import.meta.url),"utf8"));
+const repo=process.argv[2]||process.cwd();
+const H=s=>{const b=Buffer.from(s,"utf8");return {bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),git_blob:createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const read=p=>{const s=execFileSync("git",["show",p.commit+":"+p.path],{cwd:repo,maxBuffer:16*1024*1024}).toString("utf8");const q=H(s);for(const k of ["bytes","sha256","git_blob"])if(q[k]!==p[k])throw Error("Whole input mismatch "+p.path);return s;};
+const texts=Object.fromEntries(Object.entries(input.core_files).map(([n,p])=>[n,read(p)]));
+const external=Object.fromEntries(Object.entries(input.external).map(([n,p])=>[n,read(p)]));
+const checks=checkAuthor(texts,external,H),failed=checks.filter(c=>!c.pass);
+console.log(JSON.stringify({passed:checks.length-failed.length,failed:failed.length,failures:failed},null,2));
+if(failed.length)process.exitCode=1;
