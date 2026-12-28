@@ -338,7 +338,7 @@ def receive(case, validator):
     verified = validator.validate_original_members(case, members)
     validation = {"status": "VERIFIED", "module_order": list(verified), "providers": verified,
         "selected_members": {name: pins(data) for name, data in members.items()},
-        "selected_member_count": case["selected_member_count"], "original_stage_receipts": 9 * len(verified),
+        "selected_member_count": case["selected_member_count"], "original_stage_receipts": 3 * len(verified),
         "historical_context_provider_count": case["original_old_module_count"],
         "original_partition": case["original_partition"], "accepted_proof_processes": 0, "native_processes": 0}
     write_new(work / "VALIDATION.json", json_bytes(validation))
@@ -433,7 +433,7 @@ def publish_group(config, case, members, verified, work, parent):
             "job": os.environ["GITHUB_JOB"]},
         "received_original_requests": 1, "accepted_proof_processes": 0, "native_processes": 0,
         "canonical_keys": {module: None for module in verified}, "ref_mutations": 0,
-        "selected_member_count": case["selected_member_count"], "original_stage_receipts": 9 * len(verified),
+        "selected_member_count": case["selected_member_count"], "original_stage_receipts": 3 * len(verified),
         "original196_status": "UNDECIDED",
         "qualification": "Portable custody of only the exact selected accepted modules. Historical contexts are retained; no failed or unattempted module is promoted."
     }
