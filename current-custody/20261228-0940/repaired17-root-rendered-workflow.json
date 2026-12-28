@@ -1,0 +1,516 @@
+name: Seven repaired sources in the fixed seventeen-target compiler diagnostic
+on:
+  push:
+    branches:
+      - maintenance/subject-migration-final-b1e-j1-f16-20261226-r1
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: full521610-repaired17-diagnostic-301-f21-f23-r1
+  cancel-in-progress: false
+env:
+  P196_SOURCE_MANIFEST: '{"bytes":13748,"git_blob":"470c730dde24b380f878c9c1b7cc489f400f9227","sha256":"daa2cd53a012dc7c7172051d316635e07a77c318581b5df940413320fa027834"}'
+  P196_BINDING: '{"bytes":1336,"git_blob":"7a0c218b63dbb3ef6b078ebcc337c99952c62552","sha256":"72fc23c615c20abbcf41c17e992d15eeba31cad7eef133e896b6c788461d3dcf"}'
+  P196_CANDIDATE_COMMIT: e841d1e277503176fb0769f224fad95287cc3947
+  P196_CANDIDATE_TREE: a66043bf0fa3dff71bbcfa18238d2033e459dbbe
+  ELAN_TOOLCHAIN: leanprover/lean4:v4.19.0
+  LEAN_NUM_THREADS: '1'
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - name: Initialize external diagnostic evidence
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/p196-full521610-repaired17-diagnostic"
+          printf 'P196_PYTHON=%s\n' "$(readlink -f "$(command -v python3)")" >>"$GITHUB_ENV"
+          printf 'P196_EVIDENCE=%s\n' "$RUNNER_TEMP/p196-full521610-repaired17-diagnostic" >>"$GITHUB_ENV"
+          printf 'P196_CONTROL=%s\n' "$GITHUB_WORKSPACE/.full521610-repaired17-diagnostic" >>"$GITHUB_ENV"
+          printf 'ELAN_HOME=%s\n' "$RUNNER_TEMP/p196-final-elan" >>"$GITHUB_ENV"
+      - name: Checkout exact isolated diagnostic controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        timeout-minutes: 2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Authenticate all source bodies and genuine bounded controls
+        id: authorize
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          set +e
+          "$P196_PYTHON" -I - >"$P196_EVIDENCE/authorization-preflight.stdout" 2>"$P196_EVIDENCE/authorization-preflight.stderr" <<'PY'
+          import ast, hashlib, json, os, stat
+          from pathlib import Path
+          root = Path(os.environ["P196_CONTROL"])
+          def checked(name, pin):
+              path = root / name
+              if path.is_symlink() or not stat.S_ISREG(path.stat().st_mode) or path.stat().st_size > 262144:
+                  raise SystemExit("nonregular or oversized control")
+              raw = path.read_bytes()
+              got = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                     "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+              if got != pin:
+                  raise SystemExit("control identity mismatch: " + name)
+              return raw
+          manifest = json.loads(checked("source-manifest.json", json.loads(os.environ["P196_SOURCE_MANIFEST"])))
+          checked("binding.json", json.loads(os.environ["P196_BINDING"]))
+          expected = {"diagnostic.py", "test_diagnostic.py", "cache_reader.py", "cache_census.py", "run_phase.py",
+                      "prepare_runtime.py", "compiler_policy_transition.py", "diagnostic-target.json"}
+          if set(manifest["files"]) != expected:
+              raise SystemExit("unexpected exact diagnostic source set")
+          files = {name: checked(name, pin) for name, pin in manifest["files"].items()}
+          declarations = []
+          for node in ast.parse(files["diagnostic.py"].decode("utf-8")).body:
+              if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                  if node.targets[0].id in ("FIXED", "TARGET_PIN"):
+                      declarations.append((node.targets[0].id, node.value))
+          if len(declarations) != 2 or {name for name, _ in declarations} != {"FIXED", "TARGET_PIN"}:
+              raise SystemExit("one embedded fixed target and pin required")
+          constants = dict(declarations)
+          call = constants["FIXED"]
+          if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+                  and isinstance(call.func.value, ast.Name) and call.func.value.id == "json"
+                  and call.func.attr == "loads" and len(call.args) == 1 and not call.keywords):
+              raise SystemExit("literal fixed target initialization required")
+          target = files["diagnostic-target.json"]
+          actual_target = {"bytes": len(target), "sha256": hashlib.sha256(target).hexdigest(),
+                           "git_blob": hashlib.sha1(b"blob " + str(len(target)).encode() + b"\0" + target).hexdigest()}
+          if actual_target != ast.literal_eval(constants["TARGET_PIN"]) or actual_target != manifest["files"]["diagnostic-target.json"]:
+              raise SystemExit("actual target bytes, embedded pin and manifest disagree")
+          if json.loads(target) != json.loads(ast.literal_eval(call.args[0])):
+              raise SystemExit("actual target value and embedded FIXED disagree")
+          print("Exact diagnostic source and whole target bindings authenticated before import")
+          PY
+          P196_PREFLIGHT_RC=$?
+          P196_AUTH_COMMAND_EXECUTED=0
+          P196_AUTHORIZE_RC="$P196_PREFLIGHT_RC"
+          if [ "$P196_PREFLIGHT_RC" -eq 0 ]; then
+            P196_AUTH_COMMAND_EXECUTED=1
+            timeout --signal=TERM --kill-after=5s 50s "$P196_PYTHON" -I -B \
+              "$P196_CONTROL/diagnostic.py" authorize \
+              >"$P196_EVIDENCE/authorization.stdout" 2>"$P196_EVIDENCE/authorization.stderr"
+            P196_AUTHORIZE_RC=$?
+          fi
+          export P196_PREFLIGHT_RC P196_AUTHORIZE_RC P196_AUTH_COMMAND_EXECUTED
+          "$P196_PYTHON" -I - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          executed = os.environ["P196_AUTH_COMMAND_EXECUTED"] == "1"
+          code = int(os.environ["P196_AUTHORIZE_RC"])
+          value = {"schema": "p196.full521610.repaired17-diagnostic.authorization-exit.v1",
+                   "preflight_returncode": int(os.environ["P196_PREFLIGHT_RC"]),
+                   "authorization_command_executed": executed,
+                   "authorization_returncode": code if executed else None,
+                   "returncode": code, "full_native_acceptance": False,
+                   "provider": {name: os.environ.get(name) for name in
+                                ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB")},
+                   "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+          raw = (json.dumps(value, sort_keys=True, ensure_ascii=True, separators=(",", ":")) + "\n").encode("ascii")
+          with (Path(os.environ["P196_EVIDENCE"]) / "authorization-exit.json").open("xb") as handle:
+              handle.write(raw); handle.flush(); os.fsync(handle.fileno())
+          PY
+          P196_AUTH_RECEIPT_RC=$?
+          set -e
+          if [ "$P196_AUTHORIZE_RC" -ne 0 ]; then
+            exit "$P196_AUTHORIZE_RC"
+          fi
+          exit "$P196_AUTH_RECEIPT_RC"
+      - name: Actual syntax and twelve synthetic boundary tests
+        id: tests
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          set +e
+          timeout --signal=TERM --kill-after=5s 30s "$P196_PYTHON" -I \
+            -X "pycache_prefix=$RUNNER_TEMP/p196-diagnostic-pycache" -m py_compile \
+            "$P196_CONTROL/diagnostic.py" "$P196_CONTROL/test_diagnostic.py" \
+            "$P196_CONTROL/cache_reader.py" "$P196_CONTROL/cache_census.py" "$P196_CONTROL/run_phase.py" \
+            "$P196_CONTROL/prepare_runtime.py" "$P196_CONTROL/compiler_policy_transition.py" \
+            >"$P196_EVIDENCE/syntax.stdout" 2>"$P196_EVIDENCE/syntax.stderr"
+          P196_SYNTAX_RC=$?
+          : >"$P196_EVIDENCE/tests.stdout"
+          : >"$P196_EVIDENCE/tests.stderr"
+          if [ "$P196_SYNTAX_RC" -eq 0 ]; then
+            timeout --signal=TERM --kill-after=5s 50s "$P196_PYTHON" -I -B \
+              "$P196_CONTROL/test_diagnostic.py" \
+              >"$P196_EVIDENCE/tests.stdout" 2>"$P196_EVIDENCE/tests.stderr"
+            P196_COMMAND_RC=$?
+          else
+            P196_COMMAND_RC="$P196_SYNTAX_RC"
+          fi
+          set -e
+          export P196_COMMAND_RC P196_SYNTAX_RC
+          "$P196_PYTHON" -I - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          value = {"schema": "p196.full521610.repaired17-diagnostic.command-exit.v1", "command": "tests",
+                   "returncode": int(os.environ["P196_COMMAND_RC"]), "syntax_returncode": int(os.environ["P196_SYNTAX_RC"]),
+                   "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+          with (Path(os.environ["P196_EVIDENCE"]) / "test-exit.json").open("x") as handle:
+              json.dump(value, handle, sort_keys=True)
+              handle.write("\n")
+          PY
+          exit "$P196_COMMAND_RC"
+      - name: Checkout exact frozen diagnostic source
+        id: candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        timeout-minutes: 3
+        with:
+          ref: e841d1e277503176fb0769f224fad95287cc3947
+          path: repository
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Authenticate exact source and checked-empty fresh project output
+        id: fresh_guard
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset P196_CACHE_HIT P196_MATCHED_KEY
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH LEAN4CHECKER
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          ulimit -v 1048576
+          "$P196_PYTHON" -I -B "$P196_CONTROL/run_phase.py" \
+            --evidence-dir "$P196_EVIDENCE" --timeout 210 fresh-guard -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/diagnostic.py" fresh
+      - name: Install elan for the same job-local toolchain
+        id: elan_install
+        working-directory: repository
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$P196_PYTHON" -I -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 90 elan-install -- \
+            bash --noprofile --norc -e -o pipefail -c '
+              curl --fail --silent --show-error --location --connect-timeout 30 --max-time 60 \
+                https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | bash -s -- -y --default-toolchain none
+              printf "%s\n" "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+            '
+      - name: Authenticate official Lean and prepare only its unchanged j1 wrapper
+        id: compiler
+        working-directory: repository
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH LEAN4CHECKER
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          ulimit -v 8388608
+          ulimit -s 65536
+          ulimit -t 1200
+          "$P196_PYTHON" -I -B "$P196_CONTROL/run_phase.py" \
+            --evidence-dir "$P196_EVIDENCE" --timeout 540 compiler-setup-phase -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/diagnostic.py" setup
+      - name: Run one command for exactly seventeen fixed targets with complete compiler output
+        id: target
+        working-directory: repository/lean
+        timeout-minutes: 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH LEAN4CHECKER
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          ulimit -v 8388608
+          ulimit -s 65536
+          ulimit -t 1200
+          "$P196_PYTHON" -I -B "$P196_CONTROL/run_phase.py" \
+            --evidence-dir "$P196_EVIDENCE" --timeout 50 diagnostic-admit -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/diagnostic.py" admit
+          set +e
+          "$P196_PYTHON" -I -B "$P196_CONTROL/run_phase.py" \
+            --evidence-dir "$P196_EVIDENCE" --timeout 1230 diagnostic-repaired-seven-of-seventeen -- \
+            lake build \
+              +P196.Automata.FoldedTransducer.ExactGraph.TransducerTablesChecks \
+              +P196.Prefixes.Decimal196.ThirtyThreePrefixes.Columns6.Rank.Branch \
+              +P196.Prefixes.Decimal196.Prefix620.FiniteListCertificate.Rows.Branch \
+              +P196.Prefixes.Decimal196.Prefix620.Walk.ShortClosure \
+              +P196.Prefixes.Decimal196.Prefix620.Rank.Branch \
+              +P196.Prefixes.Decimal196.Prefixes9149And6676.WidthEightCertificate.Branch \
+              +P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Proof.Branch \
+              +P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Rows.Rows016 \
+              +P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Rows.Rows007 \
+              +P196.Prefixes.Decimal196.FourDigitRefinements.Columns5.Rank.Branch \
+              +P196.Obstructions.PrefixMethods.WidthSevenCycle.PrefixesK7 \
+              +P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part04 \
+              +P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part03 \
+              +P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part02 \
+              +P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part01 \
+              +P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part00 \
+              +P196.Periodic.PeriodFour.GraphModels.OuterCatalog
+          P196_COMMAND_RC=$?
+          set -e
+          export P196_COMMAND_RC
+          "$P196_PYTHON" -I - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          value = {"schema": "p196.full521610.repaired17-diagnostic.command-exit.v1",
+                   "command": "diagnostic-repaired-seven-of-seventeen", "returncode": int(os.environ["P196_COMMAND_RC"]),
+                   "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "full_native_acceptance": False}
+          with (Path(os.environ["P196_EVIDENCE"]) / "diagnostic-outer-exit.json").open("x") as handle:
+              json.dump(value, handle, sort_keys=True)
+              handle.write("\n")
+          PY
+          exit "$P196_COMMAND_RC"
+      - name: Retain full actual phase and fresh project output census
+        id: after
+        if: ${{ always() && !cancelled() && steps.authorize.outcome == 'success' && steps.tests.outcome == 'success' && steps.compiler.outcome == 'success' }}
+        working-directory: repository/lean
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH LEAN4CHECKER
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
+          ulimit -v 1048576
+          "$P196_PYTHON" -I -B "$P196_CONTROL/run_phase.py" \
+            --evidence-dir "$P196_EVIDENCE" --timeout 210 diagnostic-after -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/diagnostic.py" after
+      - name: Preserve actual prepublication outcomes
+        id: outcomes
+        if: ${{ always() && steps.authorize.outcome == 'success' && steps.tests.outcome == 'success' }}
+        timeout-minutes: 1
+        shell: bash
+        env:
+          P196_STEPS: ${{ toJSON(steps) }}
+        run: |
+          set -euo pipefail
+          "$P196_PYTHON" -I - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          value = {"schema": "p196.full521610.repaired17-diagnostic.job-outcomes.v1",
+                   "steps": json.loads(os.environ["P196_STEPS"]), "run_id": os.environ["GITHUB_RUN_ID"],
+                   "attempt": os.environ["GITHUB_RUN_ATTEMPT"], "controller_commit": os.environ["GITHUB_SHA"],
+                   "full_native_acceptance": False, "publication": None, "final_upload": None,
+                   "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+          with (Path(os.environ["P196_EVIDENCE"]) / "job-outcomes.json").open("x") as handle:
+              json.dump(value, handle, sort_keys=True)
+              handle.write("\n")
+          PY
+      - name: Publish exact diagnostic DATA with complete Git readback
+        id: publish
+        if: ${{ always() && !cancelled() && steps.authorize.outcome == 'success' && steps.tests.outcome == 'success' }}
+        timeout-minutes: 4
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          set +e
+          "$P196_PYTHON" -I -B "$P196_CONTROL/run_phase.py" \
+            --evidence-dir "$P196_EVIDENCE" --timeout 190 cache-publication-phase -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/diagnostic.py" publish
+          P196_PUBLICATION_RC=$?
+          timeout --signal=TERM --kill-after=5s 20s "$P196_PYTHON" -I -B - <<'PY'
+          import base64, hashlib, json, os, stat, sys
+          from pathlib import Path
+          
+          LIMIT = 262144
+          PREFIX = "P196_REPAIRED17_TAIL_V1 "
+          NAMES = ("publication.json", "cache-publication-phase.json", "cache-publication-phase.log")
+          token = os.environ.get("GITHUB_TOKEN", "")
+          secret = token.encode("utf-8")
+          root = Path(os.environ["P196_EVIDENCE"])
+          provider = {name: os.environ.get(name) for name in
+                      ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB")}
+          source_manifest = json.loads(os.environ["P196_SOURCE_MANIFEST"])
+          binding = json.loads(os.environ["P196_BINDING"])
+          failed = False
+          
+          def stamp(value):
+              return (value.st_dev, value.st_ino, value.st_mode, value.st_uid, value.st_gid,
+                      value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+          
+          def rejected(code):
+              raise ValueError(code)
+          
+          for name in NAMES:
+              frame = {"schema": "p196.full521610.repaired17-diagnostic.terminal-log-frame.v1",
+                       "name": name, "status": "REJECTED", "identity": None,
+                       "encoding": "base64", "complete_body": None, "reason": None,
+                       "provider": provider, "source_manifest": source_manifest, "binding": binding,
+                       "native_acceptance": False}
+              try:
+                  if not token or len(token) < 16 or len(token) > 16384 or any(c in token for c in "\r\n\0"):
+                      rejected("ACTUAL_TOKEN_REQUIRED_FOR_PRIVACY_CHECK")
+                  if provider["GITHUB_REPOSITORY"] != "taco-jpg/p196-algorithm" or provider["GITHUB_RUN_ATTEMPT"] != "1":
+                      rejected("ACTUAL_PROVIDER_CONTEXT_REQUIRED")
+                  if root != Path(os.environ["RUNNER_TEMP"]) / "p196-full521610-repaired17-diagnostic" or not root.is_absolute():
+                      rejected("FIXED_EXTERNAL_EVIDENCE_ROOT_REQUIRED")
+                  if any(parent.is_symlink() or not parent.is_dir() for parent in (root, *root.parents)):
+                      rejected("NONREGULAR_OR_SYMLINK_PARENT")
+                  path = root / name
+                  try:
+                      before = path.lstat()
+                  except FileNotFoundError:
+                      frame["status"] = "ABSENT"
+                      rejected("FILE_ABSENT")
+                  if not stat.S_ISREG(before.st_mode) or path.is_symlink():
+                      rejected("NONREGULAR_OR_SYMLINK_FILE")
+                  if not 0 <= before.st_size <= LIMIT:
+                      rejected("FILE_EXCEEDS_262144_BYTES")
+                  descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+                  try:
+                      if stamp(os.fstat(descriptor)) != stamp(before):
+                          rejected("FILE_CHANGED_ON_OPEN")
+                      with os.fdopen(descriptor, "rb", closefd=False) as handle:
+                          raw = handle.read(LIMIT + 1)
+                      if len(raw) != before.st_size or len(raw) > LIMIT:
+                          rejected("INCOMPLETE_OR_OVERSIZE_READ")
+                      if stamp(os.fstat(descriptor)) != stamp(before) or stamp(path.lstat()) != stamp(before):
+                          rejected("FILE_CHANGED_DURING_READ")
+                  finally:
+                      os.close(descriptor)
+                  if secret in raw:
+                      rejected("ACTUAL_TOKEN_IN_BODY_WITHHELD")
+                  identity = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                              "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+                  encoded = base64.b64encode(raw).decode("ascii")
+                  frame.update(status="COMPLETE", identity=identity, complete_body=encoded)
+              except ValueError as error:
+                  failed = True
+                  frame["reason"] = str(error)
+              except BaseException as error:
+                  failed = True
+                  frame["reason"] = "READ_FAILED_" + type(error).__name__
+              output = json.dumps(frame, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+              if secret and secret in output.encode("ascii"):
+                  failed = True
+                  output = json.dumps({"schema": frame["schema"], "name": name, "status": "REJECTED",
+                                       "identity": None, "encoding": "base64", "complete_body": None,
+                                       "reason": "ACTUAL_TOKEN_IN_FRAME_WITHHELD", "native_acceptance": False},
+                                      sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+              sys.stdout.write(PREFIX + output + "\n")
+              sys.stdout.flush()
+          raise SystemExit(1 if failed else 0)
+          PY
+          P196_TAIL_EMIT_RC=$?
+          set -e
+          if [ "$P196_PUBLICATION_RC" -ne 0 ]; then
+            exit "$P196_PUBLICATION_RC"
+          fi
+          exit "$P196_TAIL_EMIT_RC"
+      - name: Retain complete early authorization failure DATA in terminal frames
+        id: authorization_failure_evidence
+        if: ${{ always() && steps.authorize.outcome != 'success' }}
+        timeout-minutes: 1
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          timeout --signal=TERM --kill-after=5s 20s "$P196_PYTHON" -I -B - <<'PY'
+          # P196_AUTH_FAILURE_FRAMES_BEGIN
+          import base64, hashlib, json, os, stat, sys
+          from pathlib import Path
+          
+          LIMIT = 262144
+          PREFIX = "P196_REPAIRED17_AUTH_FAILURE_V1 "
+          NAMES = ("authorization-preflight.stdout", "authorization-preflight.stderr", "authorization-exit.json",
+                   "authorization.stdout", "authorization.stderr", "authorize-control-failure.json")
+          OPTIONAL = {"authorization.stdout", "authorization.stderr", "authorize-control-failure.json"}
+          token = os.environ.get("GITHUB_TOKEN", "")
+          secret = token.encode("utf-8")
+          root = Path(os.environ["P196_EVIDENCE"])
+          provider = {name: os.environ.get(name) for name in
+                      ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB")}
+          source_manifest = json.loads(os.environ["P196_SOURCE_MANIFEST"])
+          binding = json.loads(os.environ["P196_BINDING"])
+          failed = False
+          
+          def stamp(value):
+              return (value.st_dev, value.st_ino, value.st_mode, value.st_uid, value.st_gid,
+                      value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+          
+          def rejected(code):
+              raise ValueError(code)
+          
+          for name in NAMES:
+              frame = {"schema": "p196.full521610.repaired17-diagnostic.authorization-failure-frame.v1",
+                       "name": name, "status": "REJECTED", "identity": None,
+                       "encoding": "base64", "complete_body": None, "reason": None,
+                       "provider": provider, "source_manifest": source_manifest, "binding": binding,
+                       "native_acceptance": False}
+              try:
+                  if not token or len(token) < 16 or len(token) > 16384 or any(c in token for c in "\r\n\0"):
+                      rejected("ACTUAL_TOKEN_REQUIRED_FOR_PRIVACY_CHECK")
+                  if provider["GITHUB_REPOSITORY"] != "taco-jpg/p196-algorithm" or provider["GITHUB_RUN_ATTEMPT"] != "1":
+                      rejected("ACTUAL_PROVIDER_CONTEXT_REQUIRED")
+                  if root != Path(os.environ["RUNNER_TEMP"]) / "p196-full521610-repaired17-diagnostic" or not root.is_absolute():
+                      rejected("FIXED_EXTERNAL_EVIDENCE_ROOT_REQUIRED")
+                  if any(parent.is_symlink() or not parent.is_dir() for parent in (root, *root.parents)):
+                      rejected("NONREGULAR_OR_SYMLINK_PARENT")
+                  path = root / name
+                  try:
+                      before = path.lstat()
+                  except FileNotFoundError:
+                      frame["status"] = "ABSENT"
+                      rejected("FILE_ABSENT")
+                  if not stat.S_ISREG(before.st_mode) or path.is_symlink():
+                      rejected("NONREGULAR_OR_SYMLINK_FILE")
+                  if not 0 <= before.st_size <= LIMIT:
+                      rejected("FILE_EXCEEDS_262144_BYTES")
+                  descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+                  try:
+                      if stamp(os.fstat(descriptor)) != stamp(before):
+                          rejected("FILE_CHANGED_ON_OPEN")
+                      with os.fdopen(descriptor, "rb", closefd=False) as handle:
+                          raw = handle.read(LIMIT + 1)
+                      if len(raw) != before.st_size or len(raw) > LIMIT:
+                          rejected("INCOMPLETE_OR_OVERSIZE_READ")
+                      if stamp(os.fstat(descriptor)) != stamp(before) or stamp(path.lstat()) != stamp(before):
+                          rejected("FILE_CHANGED_DURING_READ")
+                  finally:
+                      os.close(descriptor)
+                  if secret in raw:
+                      rejected("ACTUAL_TOKEN_IN_BODY_WITHHELD")
+                  identity = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                              "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+                  encoded = base64.b64encode(raw).decode("ascii")
+                  frame.update(status="COMPLETE", identity=identity, complete_body=encoded)
+              except ValueError as error:
+                  failed = failed or frame["status"] != "ABSENT" or name not in OPTIONAL
+                  frame["reason"] = str(error)
+              except BaseException as error:
+                  failed = True
+                  frame["reason"] = "READ_FAILED_" + type(error).__name__
+              output = json.dumps(frame, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+              if secret and secret in output.encode("ascii"):
+                  failed = True
+                  output = json.dumps({"schema": frame["schema"], "name": name, "status": "REJECTED",
+                                       "identity": None, "encoding": "base64", "complete_body": None,
+                                       "reason": "ACTUAL_TOKEN_IN_FRAME_WITHHELD", "native_acceptance": False},
+                                      sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+              sys.stdout.write(PREFIX + output + "\n")
+              sys.stdout.flush()
+          raise SystemExit(1 if failed else 0)
+          # P196_AUTH_FAILURE_FRAMES_END
+          PY
+      - name: Retain complete diagnostic evidence and delivery tail on every outcome
+        id: evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: full521610-repaired17-diagnostic-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/p196-full521610-repaired17-diagnostic/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+          overwrite: false
+          include-hidden-files: false
