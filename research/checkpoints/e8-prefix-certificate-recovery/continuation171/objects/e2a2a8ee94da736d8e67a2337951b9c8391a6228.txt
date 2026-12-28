@@ -1,0 +1,33 @@
+(function verifyUpperTailSource02Physical(I,H,G){
+const checks=[];const ok=(name,pass,detail=null)=>checks.push({name,pass:!!pass,detail});
+const same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ok("selected_tree",I.resolution.root===I.candidate.tree.sha);
+ok("sole_ROOT169",I.candidate.parents.length===1&&I.candidate.parents[0].sha===I.checkout.fixed_parent.commit);
+ok("135_explicit_paths",I.checkout.total===135&&I.checkout.paths.length===135&&I.resolution.requested.length===135);
+ok("no_missing",I.resolution.missing.length===0);
+for(const [sha,node]of Object.entries(I.resolution.nodes)){ok("complete_node."+sha,node.sha===sha&&!node.truncated&&G.treeHash(node.tree)===sha);}
+for(const row of I.checkout.paths){
+ const leaf=I.resolution.leaves[row.path];
+ ok("leaf."+row.path,leaf&&leaf.mode==="100644"&&leaf.type==="blob"&&leaf.sha===row.git_blob&&leaf.size===row.bytes);
+ if(!row.opaque){const x=I.ordinary[row.git_blob];ok("full_ordinary."+row.path,!!x&&same(G.textPin(x.text),{git_blob:row.git_blob,sha256:row.sha256,bytes:row.bytes}));}
+ else ok("opaque_no_read."+row.path,!(row.git_blob in I.ordinary));
+ if(row.origin.kind==="unchanged_executed_baseline_alias"){
+ const x=I.baseline_alias_binding.leaves[row.origin.path];
+ ok("baseline_alias."+row.path,x&&x.sha===row.git_blob&&x.size===row.bytes&&row.origin.baseline_commit===I.baseline_commit);
+ }
+}
+ok("91_opaque_metadata_only",I.checkout.paths.filter(x=>x.opaque).length===91);
+ok("90_original_parts",I.checkout.paths.filter(x=>/part-\d+\.bin$/.test(x.path)).length===90);
+const globals=eval(I.utilities)(H,G).globals(I.driver), stage=globals.STAGING.value;
+for(let n=0;n<stage.source_control_bindings.length;n++){
+const x=stage.source_control_bindings[n],row=I.checkout.paths.find(r=>r.path===x.control_path);
+ok("installation."+n,!!row&&!row.opaque&&row.sha256===x.sha256&&row.bytes===x.bytes);
+}
+ok("9_installed_controls",stage.source_control_bindings.length===9);
+for(const [name,sha]of [["current","20b2ac87db311b14b9aa2adf61ae70f1767794caa77ec8e04f1a63d49fce2ab8"],["c458","54798043c8c6743f44e7556f093414652963230fcf2fb361bf99d61c6c627e26"],["c6b","e04b637797dbd19dab0936c3a60a38d44036d3205f280521a2873ea9c86b5858"]])ok("exact_input_controller."+name,stage.source_control_bindings.some(x=>x.sha256===sha));
+ok("105_required",stage.required_project_dependency_count===105);
+ok("16_bundle_files",globals.BUNDLE_BINDINGS.value.length===16);
+ok("28_exact_staged_writes",stage.fresh_write_count===28);
+ok("workflow_root_owner_only",I.activation===null&&I.actual_source_freeze===null&&I.native_result===null);
+const failed=checks.filter(x=>!x.pass);return{schema:"p196.e8-upper-tail-source02-preparation-physical-checks.v1",status:failed.length?"FAIL":"PASS_COMPLETE_CURRENT_CHECKOUT_METADATA_AND_ORDINARY_BODIES",checks,summary:{passed:checks.length-failed.length,failed:failed.length,total:checks.length,complete_nodes:Object.keys(I.resolution.nodes).length,paths:135},actions:{opaque_GET:0,LOCAL_GET:0,original_requests:0,compiler:0,runtime:0,refs:0}};
+})

@@ -1,0 +1,152 @@
+function verifyHeadsCollector(i,B,G){
+ const checks=[],C=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const canonical=x=>x&&typeof x==="object"?(Array.isArray(x)?x.map(canonical):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])]))):x;
+ const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ function read(role){const pin=i.roles[role],s=B[pin.git_blob];C("complete ordinary role "+role,typeof s==="string");const a=G.textPin(s);C("full Git identity "+role,a.git_blob===pin.git_blob);C("full SHA256 identity "+role,a.sha256===pin.sha256);C("full byte identity "+role,a.bytes===pin.bytes);return s;}
+ const text=Object.fromEntries(Object.keys(i.roles).map(r=>[r,read(r)]));
+ const J=r=>JSON.parse(text[r]),h=J("handoff"),m=J("manifest"),packet=J("packet"),cfg=J("config"),api=J("api"),inv=J("inverse"),contract=J("contract"),scope=J("source_scope"),rt=J("runtime_bindings"),terminal=J("terminal"),oldh=J("baseline_handoff"),ad=J("baseline_actual_admission");
+ const old=text.old_publisher,cur=text.publisher,oldWF=text.old_workflow,wf=text.workflow;
+ C("exact50 complete author bodies",m.members.length===50&&m.counts.unique_payloads===50&&m.members.reduce((n,r)=>n+r.pin.bytes,0)===4756195);
+ for(const r of m.members){C("manifest full payload "+r.roles.join(","),typeof B[r.pin.git_blob]==="string"&&same(G.textPin(B[r.pin.git_blob]),r.pin));}
+ C("selected subject immutable",h.candidate===i.subject.commit&&h.tree===i.subject.tree&&h.sole_parent===i.subject.parent&&h.parent_tree===i.subject.parent_tree);
+ C("full producer identity reused",same(h.producer,cfg.producer)&&same(contract.producer,h.producer));
+ const p=i.expected.producer;
+ C("saved actual successful producer run",terminal.run.id===p.run&&terminal.run.head_sha===p.head&&terminal.run.head_branch===p.branch&&terminal.run.path===p.workflow&&terminal.run.run_attempt===1&&terminal.run.status==="completed"&&terminal.run.conclusion==="success");
+ C("saved actual successful producer job",terminal.jobs.jobs.length===1&&terminal.jobs.jobs[0].id===p.job&&terminal.jobs.jobs[0].run_id===p.run&&terminal.jobs.jobs[0].status==="completed"&&terminal.jobs.jobs[0].conclusion==="success");
+ C("saved candidate and producer tree",terminal.candidate.commit===p.head&&terminal.candidate.tree===p.tree);
+ C("saved ownlog consumed without new request",terminal.ownlog_status==="CONSUMED_FOREVER"&&same(terminal.ownlog,h.saved_ownlog)&&same(terminal.ownlog_API,h.saved_ownlog_API)&&h.producer_ownlog==="CONSUMED_FOREVER_NO_REQUEST");
+ C("originals remain pending collection",terminal.originals_status==="UNREQUESTED_ROOT_EXCLUSIVE"&&terminal.original_requests===0&&terminal.excluded_artifacts.length===0&&h.originals_status==="UNREQUESTED_ROOT_EXCLUSIVE");
+ C("actual executed source-collector baseline",ad.collector.head===h.executed_baseline.commit&&ad.collector.run===h.executed_baseline.run&&ad.collector.job===h.executed_baseline.job&&ad.collector.status==="completed"&&ad.collector.conclusion==="success"&&ad.collector.attempt===1);
+ C("baseline complete control pins",h.executed_baseline.publisher.git_blob===i.roles.old_publisher.git_blob&&h.executed_baseline.workflow.git_blob===i.roles.old_workflow.git_blob&&oldh.publisher.git_blob===i.roles.old_publisher.git_blob);
+ for(const kind of ["publisher","workflow"]){
+  const v=inv[kind],before=kind==="publisher"?old:oldWF,after=kind==="publisher"?cur:wf;
+  C(kind+" exact starting pin",same(G.textPin(before),v.baseline));
+  let s=before;
+  for(let n=0;n<v.groups.length;n++){
+   const g=v.groups[n];C(kind+" sequential input "+n,same(G.textPin(s),g.input));
+   C(kind+" precise occurrence count "+n,g.before.length>0&&s.split(g.before).length-1===g.occurrences);
+   s=s.split(g.before).join(g.after);C(kind+" sequential output "+n,same(G.textPin(s),g.output));
+  }
+  C(kind+" whole forward equality",s===after&&same(G.textPin(s),v.current));
+  for(let n=v.groups.length-1;n>=0;n--){const g=v.groups[n];C(kind+" reverse occurrence "+n,s.split(g.after).length-1===g.occurrences);s=s.split(g.after).join(g.before);C(kind+" reverse intermediate "+n,same(G.textPin(s),g.input));}
+  C(kind+" whole reverse equality",s===before);
+  C(kind+" declared group and occurrence scope",v.groups.length===i.expected[kind+"_groups"]&&v.groups.reduce((a,g)=>a+g.occurrences,0)===i.expected[kind+"_occurrences"]);
+ }
+ const generated=eval(text.generator)(old,oldWF,cfg,G);
+ C("independent exact generator publisher",generated.publisher===cur);
+ C("independent exact generator workflow",generated.workflow===wf);
+ C("independent exact generator full inverse",JSON.stringify(generated.inverse,null,2)+"\n"===text.inverse);
+ function definitions(source){
+  const lines=source.split("\n"),offsets=[];let at=0;for(const line of lines){offsets.push(at);at+=line.length+1;}
+  const found=[];
+  for(let n=0;n<lines.length;n++){
+   const mm=/^([ \t]*)def ([A-Za-z_]\w*)\(/.exec(lines[n]);if(!mm)continue;
+   const indent=mm[1].length;let end=n+1;
+   while(end<lines.length){const line=lines[end];if(line.trim()&&!line.trimStart().startsWith("#")&&/^[ \t]*/.exec(line)[0].length<=indent)break;end++;}
+   const start=offsets[n],finish=end<lines.length?offsets[end]:source.length;
+   found.push({name:mm[2],qualified_name:indent===4?"NoRedirect."+mm[2]:indent===8?"main."+mm[2]:mm[2],indent,start_line:n+1,end_line_exclusive:end+1,body_start_utf16:start,body_end_utf16:finish,header_start_utf16:start,header_end_utf16:start+lines[n].length,header:lines[n],body:source.slice(start,finish),pin:G.textPin(source.slice(start,finish))});
+  }return found;
+ }
+ const od=definitions(old),nd=definitions(cur);
+ C("independent exact callable inventory",od.length===11&&nd.length===11&&api.declarations.length===11);
+ for(let n=0;n<nd.length;n++){
+  const a=api.declarations[n],x=nd[n],y=od[n];
+  C("complete before declaration metadata "+x.qualified_name,same(a.before,y));
+  C("complete current declaration metadata "+x.qualified_name,same(a.after,x));
+  C("exact header containment "+x.qualified_name,x.body_start_utf16===x.header_start_utf16&&x.header_start_utf16<=x.header_end_utf16&&x.header_end_utf16<=x.body_end_utf16&&cur.slice(x.header_start_utf16,x.header_end_utf16)===x.header);
+  C("unchanged callable signature "+x.qualified_name,x.header===y.header&&a.header_unchanged===true);
+  C("exact header index "+x.qualified_name,same(api.callable_headers[n],{name:x.qualified_name,header:x.header,start_utf16:x.header_start_utf16,end_utf16:x.header_end_utf16}));
+  C("full definition identity "+x.qualified_name,same(G.textPin(x.body),x.pin));
+  C("body-change label exact "+x.qualified_name,a.complete_body_unchanged===(x.body===y.body));
+  if(x.name!=="main")C("unchanged full algorithm "+x.qualified_name,x.body===y.body);
+ }
+ C("exact ten complete unchanged functions",same(api.unchanged_complete_bodies,nd.filter((x,n)=>x.body===od[n].body).map(x=>x.qualified_name))&&api.unchanged_complete_bodies.length===10);
+ let main=od.find(x=>x.name==="main").body,mainEdits=0;
+ for(const g of inv.publisher.groups){const count=main.split(g.before).length-1;if(count){mainEdits+=count;main=main.split(g.before).join(g.after);}}
+ C("main contains only four exact binding occurrences",mainEdits===4&&main===nd.find(x=>x.name==="main").body);
+ function archive(s){const a=s.indexOf("            data = download(aid)\n"),b=s.indexOf("        flush()\n        STATE.update(status=",a);if(a<0||b<0)throw Error("archive body");return s.slice(a,b);}
+ const oldArchive=archive(old),newArchive=archive(cur);
+ C("independent entire archive body unchanged",oldArchive===newArchive&&G.textPin(newArchive).bytes===4508);
+ C("complete archive API bytes and pin",api.complete_archive_loop.baseline.text===oldArchive&&api.complete_archive_loop.current.text===newArchive&&same(api.complete_archive_loop.current.pin,G.textPin(newArchive)));
+ const values=name=>{const mat=new RegExp("^"+name+" = (.+)$","m").exec(cur);return mat?JSON.parse(mat[1]):undefined;};
+ C("repository and collector identities",values("REPO")==="taco-jpg/p196-algorithm"&&values("BRANCH")===i.expected.branch&&values("WORKFLOW")===i.expected.workflow_path&&values("PREFIX")===i.expected.output_prefix);
+ C("hardcoded exact producer tuple",values("ORIGINAL_RUN")===p.run&&values("ORIGINAL_JOB")===p.job&&values("ORIGINAL_HEAD")===p.head);
+ const table=cur.match(/EXPECTED = \{\n[\s\S]*?\n\}/)[0],rows=[...table.matchAll(/(\d+): \((\d+), "([a-f0-9]{64})", "([^"]+)"\)/g)].map(x=>({id:+x[1],bytes:+x[2],sha256:x[3],label:x[4]}));
+ C("exact immutable archive table",same(rows,i.expected.originals.map(({id,bytes,sha256,label})=>({id,bytes,sha256,label}))));
+ C("explicit receipt-first runtime tuple",cur.includes("for aid in (18053160953, 18053825182):")&&same(h.download_order,[18053160953,18053825182])&&same(cfg.download_order,h.download_order)&&same(contract.download_order,h.download_order));
+ C("all archive metadata exact",same(h.selected_originals,i.expected.originals)&&same(contract.selected_originals,h.selected_originals));
+ for(const x of i.expected.originals){
+  const a=terminal.artifacts.artifacts.find(y=>y.id===x.id),b=terminal.originals.find(y=>y.id===x.id);
+  C("saved artifact exact ID name size digest "+x.id,a&&a.name===x.name&&a.size_in_bytes===x.bytes&&a.digest==="sha256:"+x.sha256&&!a.expired&&a.workflow_run.id===p.run&&a.workflow_run.head_sha===p.head);
+  C("saved root original selection "+x.id,b&&b.name===x.name&&b.bytes===x.bytes&&b.sha256===x.sha256&&!b.expired&&b.run.id===p.run&&b.run.head_sha===p.head);
+ }
+ C("raw preservation precedes ZIP parsing",newArchive.indexOf('flush()')<newArchive.indexOf("with zipfile.ZipFile")&&newArchive.indexOf('"OPAQUE_ORIGINAL_ARCHIVE_PRESERVED"')<newArchive.indexOf("with zipfile.ZipFile"));
+ C("directory observations precede size gates and payload reads",newArchive.indexOf('STATE.setdefault("archive_directories"')<newArchive.indexOf("assert 0 < len(infos)")&&newArchive.indexOf("assert 0 < len(infos)")<newArchive.indexOf("raw = z.read(info)"));
+ const guards=[
+  ['one attempt','assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"'],
+  ['exact push','assert os.environ["GITHUB_EVENT_NAME"] == "push"'],
+  ['preserve job','assert os.environ["GITHUB_JOB"] == "preserve"'],
+  ['fresh output','assert not out.exists()'],
+  ['optimization forbidden','if not __debug__: raise RuntimeError'],
+  ['current exact head','assert current["head_sha"] == STATE["publisher_commit"]'],
+  ['current exact branch/workflow','assert current["head_branch"] == BRANCH and current["path"] == WORKFLOW'],
+  ['sole first branch run','assert prior["total_count"] == len(prior["workflow_runs"]) == 1'],
+  ['producer completed success','assert original["status"] == "completed" and original["conclusion"] == "success"'],
+  ['producer sole exact job','assert len(jobs["jobs"]) == 1 and jobs["jobs"][0]["id"] == ORIGINAL_JOB'],
+  ['artifact actual run/head','assert a["workflow_run"]["head_sha"] == ORIGINAL_HEAD'],
+  ['complete download digest','assert len(data) == size and sha(data) == digest'],
+  ['exact 4MiB archive slices','PART = 4 * 1024**2'],
+  ['512MiB expanded cap','MAX_EXPANDED = 512 * 1024**2'],
+  ['64MiB member cap','MAX_MEMBER = 64 * 1024**2'],
+  ['count cap','assert 0 < len(infos) <= 10000'],
+  ['unique confined output paths','assert path.startswith(PREFIX + "/") and path not in seen_paths'],
+  ['normalized member path','assert rel.parts and rel.as_posix() == name.rstrip("/")'],
+  ['no traversal','assert not rel.is_absolute() and ".." not in rel.parts and "." not in rel.parts'],
+  ['safe mode and no encryption','assert kind in (0, stat.S_IFREG, stat.S_IFDIR) and not info.flag_bits & 1'],
+  ['exact member length','assert len(raw) == info.file_size'],
+  ['no compression replacement','"recompression": False'],
+  ['bounded metadata response','assert len(data) <= 8 * 1024**2'],
+  ['immutable write endpoints only','assert path in ("/git/blobs", "/git/trees")'],
+  ['failure no retry','status="FAILED_PRESERVE_ORIGINAL_ATTEMPT_NO_RETRY"'],
+  ['token released','TOKEN = None']
+ ];
+ for(const[name,s]of guards)C("unchanged runtime guard "+name,cur.includes(s)&&old.includes(s));
+ C("producer branch and workflow literals checked",cur.includes('original["head_branch"] == "'+p.branch+'"')&&cur.includes('original["path"] == "'+p.workflow+'"'));
+ C("no compiler helper replay invocation",!/\b(?:subprocess|importlib|compileall|os\.system|exec|eval)\s*[\.(]/.test(cur)&&!cur.includes("/actions/runs/"+p.run+"/rerun"));
+ C("immutable writes cannot create commits or refs",!cur.includes('request("/git/commits", "POST"')&&!cur.includes('request("/git/refs')&&cur.includes('"commit_writes": 0, "ref_writes": 0'));
+ for(const s of ["resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))","resource.setrlimit(resource.RLIMIT_CPU, (600, 600))","signal.setitimer(signal.ITIMER_REAL, 1200)","os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})"])C("exact resource bound "+s,cur.includes(s)&&old.includes(s));
+ C("all resource contracts exact",same(cfg.limits,i.expected.limits)&&same(packet.limits,i.expected.limits)&&same(contract.resource_limits,i.expected.limits)&&same(api.limits,i.expected.limits));
+ C("physical workflow path equality",h.workflow_path===i.expected.workflow_path&&cfg.workflow_path===i.expected.workflow_path&&rt.workflow.path===i.expected.workflow_path);
+ C("workflow exact publisher byte and digest guards",wf.includes("assert p.stat().st_size == 15186")&&wf.includes("hexdigest() == '"+i.roles.publisher.sha256+"'"));
+ C("workflow AST and nonsymlink guards",wf.includes("ast.parse(p.read_text(encoding='utf-8'))")&&wf.includes("assert p.is_file() and not p.is_symlink()"));
+ C("workflow exact first branch push filter",wf.includes("branches: ["+i.expected.branch+"]")&&wf.includes("github.ref == 'refs/heads/"+i.expected.branch+"'")&&wf.includes("- "+i.expected.workflow_path)&&wf.includes("cancel-in-progress: false"));
+ C("workflow immutable permissions and credentials","contents: write"&&wf.includes("contents: write")&&wf.includes("actions: read")&&wf.includes("persist-credentials: false")&&wf.includes("fetch-depth: 1"));
+ const sparse=wf.match(/sparse-checkout: \|\n([\s\S]*?)          sparse-checkout-cone-mode:/)[1].trim().split("\n").map(x=>x.trim().replace(/^\//,""));
+ C("one complete physical checkout consumer",same(sparse,[i.expected.publisher_path])&&same(rt.expected_sparse_checkout,sparse)&&rt.checkout_paths.length===1&&rt.checkout_paths[0].pin.git_blob===i.roles.publisher.git_blob);
+ C("workflow external timeout and job cap",wf.includes("timeout --signal=TERM --kill-after=30s 1260s python3 "+i.expected.publisher_path)&&wf.includes("timeout-minutes: 30"));
+ C("receipt preservation on failure",wf.includes("if: always()")&&wf.includes("if-no-files-found: error")&&wf.includes("retention-days: 90")&&wf.includes("PUBLICATION_RECEIPT.json"));
+ C("final success requires publication and receipt",wf.includes('test "$PUBLISH_OUTCOME" = success')&&wf.includes('test "$RECEIPT_OUTCOME" = success')&&wf.includes("r['output_tree']==r['current_tree']")&&wf.includes("r['commit_writes']==r['ref_writes']==r['proof_calls']==r['intake_calls']==r['source_helper_calls']==0"));
+ const receipt=contract.root_source_receipt_semantics,pw=text.producer_workflow;
+ C("actual producer upload receipt vocabulary",receipt.exact_false_key==="original_accepted_proofs_retried"&&pw.includes("original_accepted_proofs_retried=False")&&pw.includes("HEADS_SOURCE02_SOURCE_PREPARATION_AND_PRESERVATION_PASS")&&pw.includes("proof_actions=0,runtime_downloads=0")&&pw.includes("original_intake_main_calls=0,new_targets_uncompiled=True,new_acceptance_claimed=False"));
+ C("generic collector does not infer receipt acceptance",!cur.includes("original_accepted_proofs_retried")&&!cur.includes("HEADS_SOURCE02_SOURCE_PREPARATION_AND_PRESERVATION_PASS")&&receipt.new_targets_uncompiled===true&&receipt.new_acceptance_claimed===false);
+ const plan=J("prepared_plan"),req=J("required102"),map=J("accepted_map"),sa=J("source_api"),sg=J("source_genuine"),stage=plan.heads_source02_seam625_staging;
+ C("unchanged current source and source review",same(scope.source,i.expected.source)&&G.textPin(text.prepared_source).git_blob===i.expected.source.git_blob&&sg.status==="PASS_INDEPENDENT_SOURCE_REVIEW_ONLY_UNCOMPILED"&&scope.source_genuine.git_blob===i.roles.source_genuine.git_blob);
+ C("exact one target and three endpoints",same(h.target_order,[i.expected.target])&&same(plan.target_order,h.target_order)&&same(plan.modules[i.expected.target].endpoints,i.expected.endpoints)&&scope.target_count===1&&scope.endpoint_count===3&&same(scope.public_endpoints,i.expected.endpoints));
+ C("source record matches planned bytes and digest",plan.modules[i.expected.target].sha256===i.expected.source.sha256&&plan.modules[i.expected.target].bytes===i.expected.source.bytes);
+ C("source complete public types reused unchanged",same(scope.complete_public_types,sa.public_types)&&sa.public_endpoint_count===3);
+ for(const t of scope.complete_public_types){
+  C("exact public type source slice "+t.name,text.prepared_source.slice(t.start_utf16,t.type_end_utf16)===t.type);
+  C("exact public type digest "+t.name,same(G.textPin(t.type),t.type_pin));
+  C("exact public definition digest "+t.name,same(G.textPin(text.prepared_source.slice(t.start_utf16,t.end_utf16)),t.definition_pin));
+ }
+ C("exact625 context and102 prerequisites",Object.keys(map).length===625&&Object.keys(req.records).length===102&&req.record_count===102&&stage.accepted_dependency_count===102);
+ for(const [name,r]of Object.entries(req.records))C("complete admitted input record "+name,same(r,map[name]));
+ C("prepared input identity exactly actual Seam625",same(plan.native_input,scope.accepted_input.identity)&&scope.accepted_input.map.git_blob===i.roles.accepted_map.git_blob&&G.textPin(text.accepted_map).sha256===scope.accepted_input.identity.modules_sha256&&same(scope.accepted_input,h.accepted_input));
+ C("original100 LEFT Seam exact scope",stage.original_dependency_count===100&&stage.accepted_LEFT_count===1&&stage.accepted_Seam_count===1&&stage.accepted_crop_count===0&&scope.pending_external.length===0&&scope.same_cohort_imports.length===0);
+ for(const field of ["actual_source_commit","actual_source_tree","actual_source_bundle","actual_source_plan","actual_source_freeze","actual_source_admission","native_result"])C("actual output remains null "+field,h[field]===null&&cfg[field]===null&&packet[field]===null);
+ C("corrected source versus preparation identities",h.mathematical_source_number===2&&h.source_preparation_number===1&&scope.mathematical_source_number===2&&scope.source_preparation_number===1);
+ C("source and accepted proofs not repeated",h.source_changes===0&&h.accepted_proof_repetition===0&&h.new_mathematical_credit===0&&scope.proof_repetition===0&&scope.source_reproof===0);
+ C("no author runtime original ref actions",Object.values(h.actions).every(x=>x===0||x===false)&&Object.values(api.author_actions).every(x=>x===0||x===false));
+ const counts={passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,total:checks.length};
+ return{schema:"p196.heads-source02-first-collector-genuine-control-checks.v1",status:counts.failed?"FAIL":"PASS",subject:i.subject,counts,checks,producer:p,download_order:i.expected.originals.map(x=>x.id),source_status:"UNCOMPILED",original_acquisition_by_reviewer:0,opaque_body_reads:0,ownlog_requests:0,compiler_checker_ref_runtime_actions:0};
+}
