@@ -1,0 +1,57 @@
+import fs from "node:fs";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {createRequire} from "node:module";
+const base=dirname(fileURLToPath(import.meta.url));
+const {H}=createRequire(import.meta.url)("./hash_runtime.cjs");
+function checkTask50(I,H){
+ const C=[],ck=(name,pass)=>C.push({name,pass:pass===true});
+ const norm=v=>Array.isArray(v)?v.map(norm):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,norm(v[k])])):v;
+ const eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+ const s=I.source,a=I.audit,api=I.api,ep=I.endpoint,n=ep.split(".").at(-1);
+ const begin=s.indexOf("theorem "+n)+("theorem "+n).length,end=s.indexOf(":= by",begin),raw=s.slice(begin,end);
+ ck("two_established_imports",eq(s.split("\n").filter(x=>x.startsWith("import ")),["import P196.Foundations.LychrelDigitSums","import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"]));
+ ck("single_public_endpoint",eq([...s.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]),[n]));
+ ck("exact_module_namespace",s.includes("namespace "+I.module+"\n")&&s.endsWith("end "+I.module+"\n"));
+ ck("source_status_explicit",s.includes("SOURCE_ONLY_UNCOMPILED")&&api.status==="SOURCE_ONLY_UNCOMPILED");
+ ck("no_unjustified_proof_escape",!/(?:\bsorry\b|\badmit\b|\baxiom\b|\bunsafe\b|\bnative_decide\b|implemented_by|#eval)/.test(s+a));
+ ck("source_pin",eq(api.source_pin,H(s)));ck("audit_pin",eq(api.audit_pin,H(a)));
+ ck("exact_endpoints",eq(api.endpoints,[ep])&&api.module===I.module);
+ for(const f of ["full_public_types","full_expanded_types"])ck(f,eq(api[f],{[ep]:raw.trim()}));
+ for(const f of ["raw_public_types","raw_expanded_types"])ck(f,eq(api[f],{[ep]:raw}));
+ ck("audit_explicit_same_full_type",a.includes("example"+raw+":= by"));
+ const order=["k","W","d","hcanon","hW","h0","h1","h2","h3"];
+ ck("all_9_callers",eq(api.argument_order[ep],order)&&api.explicit_argument_counts[ep]===9);
+ ck("audit_same_application",a.includes("exact "+ep+" "+order.join(" ")+"\n"));
+ ck("numeric_imported_count",api.explicit_imported_types===1);
+ ck("source_axiom_print",s.includes("#print axioms "+n+"\n"));
+ ck("audit_source_endpoint_print",a.includes("#print axioms "+ep+"\n"));
+ ck("actual_current_orbit",raw.includes("Canonical (orbit 196 k) d W"));
+ ck("all_four_actual_hypotheses",raw.includes("(h0 : columnSum d W 0 = 9) (h1 : columnSum d W 1 = 7)")&&raw.includes("(h2 : columnSum d W 2 = 3) (h3 : columnSum d W 3 = 4)"));
+ ck("exact_clock_descent_and_width",raw.includes("9 ≤ W ∧ 0 < k ∧ (k-1) < k"));
+ ck("same_actual_predecessor",raw.includes("∃ p : Nat → Nat,\n        Canonical (orbit 196 (k-1)) p W"));
+ ck("same_admissible_ng_width",raw.includes("Admissible W (columnSum p W)")&&raw.includes("carry (columnSum p W) W = 0")&&raw.includes("nextWidth (columnSum p W) W = W"));
+ ck("full_column_join",raw.includes("(∀ i : Nat, i < W →\n          nextColumns (columnSum p W) W i = columnSum d W i)"));
+ ck("fixed_column_row",raw.includes("[4,13,11,1]"));
+ ck("complete_low_carries",raw.includes("carry (columnSum p W) 4] = [0,0,1,1,0]"));
+ ck("complete_high_carries",raw.includes("carry (columnSum p W) (W-4)] = [0,1,1,0,1]"));
+ ck("11_literal_helpers",I.helpers.length===11);
+ for(const h of I.helpers){ck("helper_literal:"+h.name,s.includes(h.text)&&I.donors[h.source_commit].includes(h.text));}
+ ck("growth_uses_first_two_columns",s.includes("nine_seven_forces_nongrowing (columnSum p L) L ha hL ho0 ho1"));
+ ck("growth_emission_bound",s.includes("have hright : 8 ≤ (18+carry p (L-1))%10 := by omega"));
+ ck("width5_reflection",s.includes("simp only [columnSum,reflected,Nat.reduceSub] at hp1 hp3"));
+ ck("width6_reflection",s.includes("simp only [columnSum,reflected,Nat.reduceSub] at hp2 hp3"));
+ ck("width7_parity",s.includes("have hnot7 : W ≠ 7")&&s.includes("simp only [columnSum,reflected,Nat.reduceSub] at hp3"));
+ ck("width8_same_middle_carry",s.includes("have hs : carry p 4 = 1")&&s.includes("simpa only [h8,Nat.reduceSub] using hh4"));
+ ck("actual_predecessor_selected_once",s.split("actual_predecessor k W d hk hcanon hW").length===2);
+ ck("no_existential_occurrence_claim",!raw.includes("∃ k")&&!raw.includes("Palindrome"));
+ ck("three_new_diagnostics_only",I.scalars.executions===1&&I.scalars.cases.length===3&&I.scalars.cases.every(x=>x.rows.length===1&&x.counterexamples.length===0));
+ ck("all_three_rows_preserved",eq(I.scalars.cases.map(x=>x.rows[0]),[[13,1,1],[11,1,0],[1,0,1]]));
+ ck("17_declarations",([...s.matchAll(/^(?:private )?(?:def|theorem) \w+/gm)]).length===17);
+ return C;
+}
+
+const I=JSON.parse(fs.readFileSync(join(base,"AUTHOR_CHECK_INPUTS.json"),"utf8"));
+const C=checkTask50(I,H);
+process.stdout.write(JSON.stringify({checks_passed:C.filter(x=>x.pass).length,checks_failed:C.filter(x=>!x.pass).length,checks:C},null,2)+"\n");
+if(C.some(x=>!x.pass))process.exitCode=1;
