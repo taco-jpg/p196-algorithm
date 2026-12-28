@@ -1,0 +1,7 @@
+async function reproduce(readBlob){
+const C={"input":{"git_blob":"1b55025cc554918e0ce6e83a48f6c8ca1b53b945","bytes":359142,"sha256":"8dbe45b6a53199f1300201a6d87151fffc5d43029bd81826a5e5f1b5122bac3a","genuine_create":true,"full_readback":true},"checker":{"git_blob":"0bae0f2827a2d92d337d45c7bbdaa78a21b1cd6a","bytes":10946,"sha256":"60a39e1e798a87b32c989af00d673d7d518e5b0e3f23d3f55f22bf74e8558d96","genuine_create":true,"full_readback":true},"report":{"git_blob":"1f833b0e125d3b8d4f971d56c6d13da78e15eb09","bytes":12455,"sha256":"3b7ee7019f1371ffc267ab625d9284889cf9d97814c944345ef3a14c220a4a49","genuine_create":true,"full_readback":true}},raw=await readBlob(C.input.git_blob),I=JSON.parse(raw),H=new Function(I.hash_helper+";return{utf8,sha256,gitBlob};")();
+function verify(s,p){const b=H.utf8(s);if(H.gitBlob(b)!==p.git_blob||b.length!==p.bytes||H.sha256(b)!==p.sha256)throw Error("Whole pin mismatch "+p.git_blob);}
+verify(raw,C.input);const code=await readBlob(C.checker.git_blob);verify(code,C.checker);const review=new Function(code+";return review;")();
+for(let i=0;i<2;i++)verify(JSON.stringify(review(JSON.parse(raw)),null,2)+"\n",C.report);
+return{status:"EXACT_TWO_INDEPENDENT_REPORT_REPRODUCTIONS",report:C.report,author_builder_executed:false,old_suite_executed:false,native:0};
+}
