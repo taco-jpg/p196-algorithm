@@ -1,0 +1,549 @@
+{
+  "schema": "d64b-phase75-terminal-actual-repair01-source-packet-v1",
+  "status": "SOURCE_ONLY_UNCOMPILED_REPAIR_REQUIRES_INDEPENDENT_REVIEW",
+  "owner": "entry_construction",
+  "module": "P196.N228ClosingPrefix85.Phase75TailTerminalSources",
+  "path": "P196/N228ClosingPrefix85/Phase75TailTerminalSources.lean",
+  "source": {
+    "bytes": 15518,
+    "sha256": "439102a6fa8d5b760102ef2326909c6cb1e8bcb410f16fddf8226ceaba5fcb0e",
+    "git_blob": "3fb8c19039747ecd9bc0e7c4228dc1016eae83bc"
+  },
+  "source_sha256": "439102a6fa8d5b760102ef2326909c6cb1e8bcb410f16fddf8226ceaba5fcb0e",
+  "sources": {
+    "P196.N228ClosingPrefix85.Phase75TailTerminalSources": {
+      "bytes": 15518,
+      "sha256": "439102a6fa8d5b760102ef2326909c6cb1e8bcb410f16fddf8226ceaba5fcb0e",
+      "git_blob": "3fb8c19039747ecd9bc0e7c4228dc1016eae83bc"
+    }
+  },
+  "new_sources": {
+    "P196.N228ClosingPrefix85.Phase75TailTerminalSources": {
+      "bytes": 15518,
+      "sha256": "439102a6fa8d5b760102ef2326909c6cb1e8bcb410f16fddf8226ceaba5fcb0e",
+      "git_blob": "3fb8c19039747ecd9bc0e7c4228dc1016eae83bc"
+    }
+  },
+  "source_body": "import P196.N228ClosingPrefix85.Phase75TailLapCycle\n\n/-! A universal terminal obstruction for the same full-lap tail relation.\nThe proof uses the actual0,1,2 edges on that path and retains the complete\n75-edge witness. No length, mass, or equality between laps is assumed. -/\nnamespace N228ClosingPrefix85.Phase75TailTerminalSources\nopen N152CarrySeparation NeutralRunInverse TerminalPrefixProduct\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge Phase75ThreeTailReturn Phase75TailLapCycle\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nprivate theorem table0_terminal : tableFrame 0=f0 := rfl\nprivate theorem table1_terminal : tableFrame 1=f1 := rfl\nprivate theorem table2_terminal : tableFrame 2=f2 := rfl\n\nprivate theorem append_last_terminal (F : List Nat) (hne : F≠[]) :\n    ∃ P a, F=P++[a] := by\n  cases hr : F.reverse with\n  | nil =>\n    have hf : F=[] := by\n      have ht := congrArg (fun L : List Nat => L.reverse) hr\n      simpa only [List.reverse_reverse,List.reverse_nil] using ht\n    exact False.elim (hne hf)\n  | cons a P =>\n    refine ⟨P.reverse,a,?_⟩\n    have ht := congrArg (fun L : List Nat => L.reverse) hr\n    simpa only [List.reverse_reverse,List.reverse_cons] using ht\n\nprivate theorem window_append_last_terminal (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10] := by\n  unfold window\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,List.singleton_append,digits,List.append_nil]\n  rw [digits_append]\n  simp only [digits,List.append_nil]\n  change List.zipWith (·+·)\n      ((digits P l++[(a+exitCarry P l)%10])++[L])\n      (([H]++(digits P.reverse ((a+h)/10)).reverse)++[(a+h)%10])=_\n  rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]\n  rfl\n\nprivate theorem terminal_last_equation_terminal (P Z : List Nat) (a l H n : Nat)\n    (hw : window (P++[a]) l 1 [exitCarry (P++[a]) l] [H] []=Z++[n]) :\n    exitCarry (P++[a]) l+(a+1)%10=n := by\n  have hlast :\n      (window (P++[a]) l 1 [exitCarry (P++[a]) l] [H] []).getLastD 0=\n        exitCarry (P++[a]) l+(a+1)%10 := by\n    unfold window\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.singleton_append,digits,List.append_nil]\n    change (List.zipWith (·+·)\n      (digits (P++[a]) l++[exitCarry (P++[a]) l])\n      (([H]++(digits P.reverse ((a+1)/10)).reverse)++[(a+1)%10])).getLastD 0=_\n    rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]\n    simp\n  have he := congrArg (fun L : List Nat => L.getLastD 0) hw\n  change (window (P++[a]) l 1 [exitCarry (P++[a]) l] [H] []).getLastD 0=\n    (Z++[n]).getLastD 0 at he\n  rw [hlast,List.getLastD_concat] at he\n  exact he\n\nprivate theorem aligned_zero_exit_last_terminal (X Y : List Nat) (l : Nat)\n    (hl : l≤1) (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)\n    (hXne : X≠[]) (hXl : exitCarry X l=0) (hY : Y=NeutralRunInverse.aligned X l 0) :\n    ∃ P a, (∀ x ∈ P, x≤18) ∧ (∀ x ∈ NeutralRunInverse.aligned P l 0, x≤18) ∧\n      X=P++[a] ∧ Y=NeutralRunInverse.aligned P l 0++[2*a+exitCarry P l] ∧ exitCarry P l≤1 := by\n  obtain ⟨P,a,hXlast⟩ := append_last_terminal X hXne\n  have ha : a≤18 := bX a (by rw [hXlast]; simp)\n  have bP : ∀ x ∈ P, x≤18 := fun x hx =>\n    bX x (by rw [hXlast]; exact List.mem_append_left [a] hx)\n  have hu : exitCarry P l≤1 := exit_bound P l hl bP\n  have hq : (a+exitCarry P l)/10=0 := by\n    have ht := hXl\n    rw [hXlast] at ht\n    simpa only [exit_append,exitCarry] using ht\n  have hsum : a+exitCarry P l<10 := by omega\n  have hasmall : a<10 := by omega\n  have hadiv : a/10=0 := by omega\n  have hz : exitCarry [a].reverse 0=0 := by\n    simp only [List.reverse_cons,List.reverse_nil,List.nil_append,\n      exitCarry,Nat.add_zero,hadiv]\n  have himage : NeutralRunInverse.aligned [a] (exitCarry P l) 0=[2*a+exitCarry P l] := by\n    simp [aligned_cons,N152CarrySeparation.NeutralRunInverse.aligned,exitCarry,digits,\n      Nat.mod_eq_of_lt hsum,Nat.mod_eq_of_lt hasmall,\n      Nat.two_mul,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]\n  have hYlast : Y=NeutralRunInverse.aligned P l 0++[2*a+exitCarry P l] := by\n    rw [hY,hXlast,aligned_append,hz,himage]\n  have bS : ∀ x ∈ NeutralRunInverse.aligned P l 0, x≤18 := fun x hx =>\n    bY x (by rw [hYlast]; exact List.mem_append_left [2*a+exitCarry P l] hx)\n  exact ⟨P,a,bP,bS,hXlast,hYlast,hu⟩\n\nprivate theorem phase1_terminal_ports (X Y : List Nat) (h : Accept f1 X Y) :\n    exitCarry X 1=0 ∧ Y=NeutralRunInverse.aligned X 1 0 := by\n  have hw := ((accept1 X Y).mp h).2.2\n  rw [NeutralRunInverse.odd_window] at hw\n  change NeutralRunInverse.aligned X 1 0++[5+exitCarry X 1+5]=Y++[10] at hw\n  have he := congrArg (fun L : List Nat => L.getLastD 0) hw\n  have hs : 5+exitCarry X 1+5=10 := by\n    simpa only [List.getLastD_concat] using he\n  have hl : exitCarry X 1=0 := by omega\n  have hc : NeutralRunInverse.aligned X 1 0++[10]=Y++[10] := by\n    simpa only [hl,Nat.reduceAdd] using hw\n  exact ⟨hl,(List.append_cancel_right hc).symm⟩\n\nprivate theorem terminal_two_last (P Z : List Nat) (a l H : Nat)\n    (hl : l≤1) (bA : ∀ x ∈ P++[a], x≤18)\n    (hw : window (P++[a]) l 1 [exitCarry (P++[a]) l] [H] []=Z++[2]) :\n    (a=1 ∧ exitCarry (P++[a]) l=0) ∨\n    (a=10 ∧ exitCarry (P++[a]) l=1) := by\n  have ha : a≤18 := bA a (by simp)\n  have bP : ∀ x ∈ P, x≤18 := fun x hx => bA x (List.mem_append_left [a] hx)\n  have hb : exitCarry P l≤1 := exit_bound P l hl bP\n  have hlo := exit_bound (P++[a]) l hl bA\n  have hcases : exitCarry (P++[a]) l=0 ∨ exitCarry (P++[a]) l=1 := by omega\n  have he := terminal_last_equation_terminal P Z a l H 2 hw\n  have hdiv : exitCarry (P++[a]) l=(a+exitCarry P l)/10 := by\n    simp only [exit_append,exitCarry]\n  have qa : (a+1)/10=0 ∨ (a+1)/10=1 := by omega\n  have da := Nat.mod_add_div (a+1) 10\n  rcases hcases with hl0|hl1\n  · left\n    refine ⟨?_,hl0⟩\n    rcases qa with qa|qa\n    all_goals rw [qa] at da\n    all_goals omega\n  · right\n    refine ⟨?_,hl1⟩\n    rcases qa with qa|qa\n    all_goals rw [qa] at da\n    all_goals omega\n\nprivate theorem phase1_last_zero_five (X Y Z : List Nat)\n    (h1 : Accept f1 X Y) (h2 : Accept f2 Y Z) :\n    ∃ P a, bounded P ∧ X=P++[a] ∧\n      ((a=0 ∧ exitCarry P 1=1) ∨ (a=5 ∧ exitCarry P 1=0)) := by\n  have hne : X≠[] := by\n    intro hn\n    have hh := ((accept1 X Y).mp h1).2.1\n    simp [hn,exitCarry] at hh\n  obtain ⟨hl,hY⟩ := phase1_terminal_ports X Y h1\n  obtain ⟨P,a,bP,bU,hX,hYend,hp⟩ :=\n    aligned_zero_exit_last_terminal X Y 1 (by decide) h1.1 h2.1 hne hl hY\n  have hw := ((accept2 Y Z).mp h2).2\n  rw [hYend] at hw\n  have bY : ∀ x ∈ NeutralRunInverse.aligned P 1 0++[2*a+exitCarry P 1], x≤18 := by\n    rw [← hYend]\n    exact h2.1\n  have he := terminal_two_last (NeutralRunInverse.aligned P 1 0) Z\n    (2*a+exitCarry P 1) 0\n    (4+exitCarry (NeutralRunInverse.aligned P 1 0++[2*a+exitCarry P 1]).reverse 1)\n    (by decide) bY hw\n  refine ⟨P,a,bP,hX,?_⟩\n  rcases he with he|he\n  · exact Or.inl ⟨by omega,by omega⟩\n  · exact Or.inr ⟨by omega,by omega⟩\n\n\nprivate theorem phase0_digit_one_ten (d e c : Nat)\n    (hd : d≤18) (he : e≤1) (hc : c=(d+e)/10)\n    (hq : 4+c+d%10=5) :\n    (d=1 ∧ c=0) ∨ (d=10 ∧ c=1) := by\n  have hb : c≤1 := by omega\n  have cc : c=0 ∨ c=1 := by omega\n  have qq : d/10=0 ∨ d/10=1 := by omega\n  have dm := Nat.mod_add_div d 10\n  rcases cc with cc|cc\n  · left\n    refine ⟨?_,cc⟩\n    rcases qq with qq|qq\n    all_goals rw [qq] at dm\n    all_goals omega\n  · right\n    refine ⟨?_,cc⟩\n    rcases qq with qq|qq\n    all_goals rw [qq] at dm\n    all_goals omega\n\n/-- The prefix, the residual window and the carry in each case belong to\nthe same physical R and the same actual phase0/phase1 words. -/\ndef TerminalTailData (R : List Nat) (A : Nat → List Nat) : Prop :=\n  ∃ (P V : List Nat) (a d : Nat),\n    bounded P ∧ bounded (NeutralRunInverse.aligned P 0 0) ∧ bounded V ∧\n    R=P++[a] ∧ exitCarry P.reverse 0=0 ∧\n    A 0=NeutralRunInverse.aligned P 0 0++[d,4] ∧\n    A 1=V++[5] ∧\n    V=window (NeutralRunInverse.aligned P 0 0) 1 (d/10)\n      [(d+exitCarry (NeutralRunInverse.aligned P 0 0) 1)%10]\n      [3+exitCarry (A 0).reverse 1] [] ∧\n    exitCarry V 1=0 ∧\n    ((a=0 ∧ exitCarry P 0=1 ∧ d=1) ∨\n     (a=5 ∧ exitCarry P 0=0 ∧ d=10))\n\nprivate theorem terminal_tail_data (R : List Nat) (A : Nat → List Nat)\n    (bR : bounded R) (lR : exitCarry R 0=0) (rR : exitCarry R.reverse 0=0)\n    (hstart : A 0=NeutralRunInverse.aligned R 0 0++[4])\n    (h0 : Accept f0 (A 0) (A 1))\n    (h1 : Accept f1 (A 1) (A 2))\n    (h2 : Accept f2 (A 2) (A 3)) : TerminalTailData R A := by\n  have hRne : R≠[] := by\n    intro hn\n    have ha0 : A 0=[4] := by\n      simpa only [hn,NeutralRunInverse.aligned,digits,List.reverse_nil,\n        List.zipWith_nil_left,List.nil_append] using hstart\n    have hw := ((accept0 (A 0) (A 1)).mp h0).2\n    have hc : [8]++[5]=A 1++[5] := by\n      simpa [ha0,window,digits,exitCarry] using hw\n    have ha1 : A 1=[8] := (List.append_cancel_right hc).symm\n    have hh := ((accept1 (A 1) (A 2)).mp h1).2.1\n    simp [ha1,exitCarry] at hh\n  have bD : bounded (NeutralRunInverse.aligned R 0 0) := by\n    intro x hx\n    exact h0.1 x (by rw [hstart]; exact List.mem_append_left [4] hx)\n  obtain ⟨P,a,bP,bU,hR,hD,hp⟩ :=\n    aligned_zero_exit_last_terminal R (NeutralRunInverse.aligned R 0 0) 0\n      (by decide) bR bD hRne lR rfl\n  let U := NeutralRunInverse.aligned P 0 0\n  let d := 2*a+exitCarry P 0\n  change NeutralRunInverse.aligned R 0 0=U++[d] at hD\n  have ha0 : A 0=(U++[d])++[4] := by\n    rw [hstart,hD]\n  have bd : d≤18 := bD d (by rw [hD]; simp)\n  have bUd : bounded (U++[d]) := by\n    rw [← hD]\n    exact bD\n  have he : exitCarry U 1≤1 := exit_bound U 1 (by decide) bU\n  let c := exitCarry (U++[d]) 1\n  have hc : c≤1 := exit_bound (U++[d]) 1 (by decide) bUd\n  have hceq : c=(d+exitCarry U 1)/10 := by\n    dsimp only [c]\n    simp only [exit_append,exitCarry]\n  have hlow : exitCarry (A 0) 1=0 := by\n    rw [ha0,exit_append]\n    change (4+exitCarry (U++[d]) 1)/10=0\n    change (4+c)/10=0\n    omega\n  let H := 3+exitCarry (A 0).reverse 1\n  have hw := ((accept0 (A 0) (A 1)).mp h0).2\n  rw [hlow] at hw\n  change window (A 0) 1 1 [0] [H] []=A 1++[5] at hw\n  rw [ha0,window_append_last_terminal] at hw\n  have h4 : (4+exitCarry (U++[d]) 1)%10=4+c := by\n    change (4+c)%10=4+c\n    exact Nat.mod_eq_of_lt (by omega)\n  have hc0 : window (U++[d]) 1 0 [4+c] [H] []++[5]=A 1++[5] := by\n    simpa only [h4,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using hw\n  have ha1 : A 1=window (U++[d]) 1 0 [4+c] [H] [] :=\n    (List.append_cancel_right hc0).symm\n  let V := window U 1 (d/10) [(d+exitCarry U 1)%10] [H] []\n  let q := 4+c+d%10\n  have ha1end : A 1=V++[q] := by\n    rw [ha1,window_append_last_terminal]\n    change V++[4+c+(d+0)%10]=V++[q]\n    simp only [Nat.add_zero, q]\n  obtain ⟨P1,a1,bP1,hA1,ha1cases⟩ :=\n    phase1_last_zero_five (A 1) (A 2) (A 3) h1 h2\n  have hlast : q=a1 := by\n    have hh := congrArg (fun L : List Nat => L.getLastD 0)\n      (ha1end.symm.trans hA1)\n    simpa only [List.getLastD_concat] using hh\n  have hpositive : 4≤q := by dsimp only [q]; omega\n  have hqfive : q=5 ∧ exitCarry P1 1=0 := by\n    rcases ha1cases with hz|hz\n    · have hf : False := by omega\n      exact hf.elim\n    · exact ⟨by omega,hz.2⟩\n  have ha1five : a1=5 := hlast.symm.trans hqfive.1\n  have hP1 : V=P1 := by\n    have hh : V++[5]=P1++[5] := by\n      simpa only [hqfive.1,ha1five] using ha1end.symm.trans hA1\n    exact List.append_cancel_right hh\n  have hlV : exitCarry V 1=0 := by rw [hP1]; exact hqfive.2\n  have bV : bounded V := by\n    rw [hP1]\n    exact bP1\n  have hdq : 4+c+d%10=5 := hqfive.1\n  have hdcases := phase0_digit_one_ten d (exitCarry U 1) c bd he hceq hdq\n  have had : (a=0 ∧ exitCarry P 0=1 ∧ d=1) ∨\n      (a=5 ∧ exitCarry P 0=0 ∧ d=10) := by\n    have hdeq : d=2*a+exitCarry P 0 := rfl\n    rcases hdcases with hd|hd\n    · left\n      exact ⟨by omega,by omega,hd.1⟩\n    · right\n      exact ⟨by omega,by omega,hd.1⟩\n  have hPrev : exitCarry P.reverse 0=0 := by\n    have hh := rR\n    rw [hR,List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,exit_append] at hh\n    rcases had with hz|hz\n    · simpa only [exitCarry,hz.1,Nat.reduceAdd,Nat.reduceDiv] using hh\n    · simpa only [exitCarry,hz.1,Nat.reduceAdd,Nat.reduceDiv] using hh\n  refine ⟨P,V,a,d,bP,bU,bV,hR,hPrev,?_,?_,?_,hlV,had⟩\n  · simpa only [List.append_assoc,List.cons_append,List.nil_append] using ha0\n  · simpa only [hqfive.1] using ha1end\n  · rfl\n\n/-- Every complete physical lap obeys the terminal restriction; all75 edges remain. -/\ntheorem tail_lap_terminal_sources (R S : List Nat) (A : Nat → List Nat)\n    (h : TailLap R S A) : TailLap R S A ∧ TerminalTailData R A := by\n  have h0 : Accept f0 (A 0) (A 1) := by\n    simpa only [table0_terminal] using h.edges 0 (by decide)\n  have h1 : Accept f1 (A 1) (A 2) := by\n    simpa only [table1_terminal] using h.edges 1 (by decide)\n  have h2 : Accept f2 (A 2) (A 3) := by\n    simpa only [table2_terminal] using h.edges 2 (by decide)\n  exact ⟨h,terminal_tail_data R A h.left.bound h.left.low h.left.high\n    h.start h0 h1 h2⟩\n\n/-- A terminal coefficient outside{0,5} excludes the complete TailStep,\nat arbitrary finite length and with the original ports. -/\ntheorem tail_step_terminal_obstruction (R S P : List Nat) (a : Nat)\n    (h : TailStep R S) (he : R=P++[a]) (h0 : a≠0) (h5 : a≠5) : False := by\n  rcases h with ⟨A,hA⟩\n  rcases (tail_lap_terminal_sources R S A hA).2 with\n    ⟨P0,V,a0,d,bP,bU,bV,hR,hPrev,hA0,hA1,hV,hVl,hcases⟩\n  have hh := congrArg (fun L : List Nat => L.getLastD 0) (he.symm.trans hR)\n  have haa : a=a0 := by simpa only [List.getLastD_concat] using hh\n  rcases hcases with hz|hz\n  · exact h0 (haa.trans hz.1)\n  · exact h5 (haa.trans hz.1)\n\ntheorem tail_cycle_terminal_sources (R : Fin 3 → List Nat)\n    (A : Fin 3 → Nat → List Nat) (h : TailCycle R A) :\n    TailCycle R A ∧ ∀ k, TerminalTailData (R k) (A k) := by\n  exact ⟨h,fun k => (tail_lap_terminal_sources (R k) (R (nextLap k)) (A k) (h k)).2⟩\n\ntheorem tail_cycle_terminal_obstruction (R : Fin 3 → List Nat)\n    (A : Fin 3 → Nat → List Nat) (h : TailCycle R A)\n    (k : Fin 3) (P : List Nat) (a : Nat)\n    (he : R k=P++[a]) (h0 : a≠0) (h5 : a≠5) : False := by\n  exact tail_step_terminal_obstruction (R k) (R (nextLap k)) P a\n    ⟨A k,h k⟩ he h0 h5\n\n/-- No selected-prefix assumption is needed: these are the actual three\ntails and all three full paths of the given original First228. -/\ntheorem first228_terminal_tail_sources\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    N228Construction.First228 Q ∧\n    TailCycle (seamTails Q) (fun k i => Q ((76*k.val+76+i)%228)) ∧\n    ∀ k, TerminalTailData (seamTails Q k) (fun i => Q ((76*k.val+76+i)%228)) := by\n  exact ⟨h,tail_cycle_terminal_sources (seamTails Q)\n    (fun k i => Q ((76*k.val+76+i)%228)) (first228_tail_cycle Q h)⟩\n\n#print axioms tail_lap_terminal_sources\n#print axioms tail_step_terminal_obstruction\n#print axioms tail_cycle_terminal_sources\n#print axioms tail_cycle_terminal_obstruction\n#print axioms first228_terminal_tail_sources\n#check \"D64B_PHASE75_TAIL_TERMINAL_SOURCES01_COMPLETE\"\nend N228ClosingPrefix85.Phase75TailTerminalSources\n",
+  "old_failed_source": {
+    "bytes": 15515,
+    "sha256": "56d677f8be8f535280a98d95c3475a80ac42e245840e2bf9a8d11582d81ae101",
+    "git_blob": "4d721d8be6033ac483ff7f81e9706a56ae85b8bf"
+  },
+  "predecessor_packet": {
+    "bytes": 27574,
+    "sha256": "7097f336e01a6215b88c7de5861c41645e7305c593ca88f54f90f7c51b2094d7",
+    "git_blob": "81e7f63b99ffd61f9c9e072e1464c9b302fc13d8"
+  },
+  "prior_source_peer": {
+    "bytes": 11546,
+    "sha256": "930ad9c1320f7859cd461abcaa36224285c4539aa79dc007cf7278b387192374",
+    "git_blob": "648a50f7c4b8e66190d024416e78c99f08d7cdab"
+  },
+  "prior_source_checks_reused": 316,
+  "prior_root_source_checks_reused": 199,
+  "no_prior_comparison_replay": true,
+  "exact_delta": {
+    "bytes": 32820,
+    "sha256": "9bb9d63f1854bfd5c65a347bc0065144f4860ac5fa2f300929b558cb4a09a782",
+    "git_blob": "6a4330d16faad0c543c8910b924cc5ba39087795"
+  },
+  "changed_declaration": "terminal_tail_data",
+  "edit": {
+    "before": "    change V++[4+c+(d+0)%10]=V++[q]\n    simp only [Nat.add_zero]\n",
+    "after": "    change V++[4+c+(d+0)%10]=V++[q]\n    simp only [Nat.add_zero, q]\n",
+    "count": 1
+  },
+  "proof_scope": "Only the local q abbreviation is explicitly unfolded in ha1end. Its definition q := 4+c+d%10 makes the retained residual goal reflexive after Nat.add_zero. Every theorem statement, other core, import and actual physical word is unchanged.",
+  "complete_types": {
+    "bytes": 27653,
+    "sha256": "97d0d1f37baae84b3ee5986f76b8c3a073dc73847239815939c73e749e8734cb",
+    "git_blob": "a915e6107ff3ed6a2bf8ac388ce8725f0bfea75c"
+  },
+  "declarations": [
+    {
+      "name": "table0_terminal",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem table0_terminal : tableFrame 0=f0\n",
+      "type_pin": {
+        "bytes": 50,
+        "sha256": "fbe97dbdcb7563d5a096c1c1cc652ed7b4aaff57e3b439943defdcb4ee10b7b4",
+        "git_blob": "e05761c90071450cb6984ff685f5cd72c530f02d"
+      },
+      "core_pin": {
+        "bytes": 57,
+        "sha256": "b8e372060e1acc07691d4585486833f2cf4203e544b03704aa0254630bd32c72",
+        "git_blob": "19dda610e85479c2bc191a12571f751d30312438"
+      }
+    },
+    {
+      "name": "table1_terminal",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem table1_terminal : tableFrame 1=f1\n",
+      "type_pin": {
+        "bytes": 50,
+        "sha256": "bc48c498a29e3b909587c8ac7519edc1b15609086d1773a73732697b68c64c98",
+        "git_blob": "78e01a2683ea532ed44966c07c9f39334942efd1"
+      },
+      "core_pin": {
+        "bytes": 57,
+        "sha256": "6c79453a9605567535097e5628e0be5f896c5487ced8ebd469adf79a743a2d5c",
+        "git_blob": "b1f9dc91a9f687c97913f8a8975e56b267636b32"
+      }
+    },
+    {
+      "name": "table2_terminal",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem table2_terminal : tableFrame 2=f2\n",
+      "type_pin": {
+        "bytes": 50,
+        "sha256": "fee793fba163559c51f318268c54785732158edb80ada244d73ca75840193c87",
+        "git_blob": "adc9ef761b6127621cc004a2c3ff9e7f08a8882f"
+      },
+      "core_pin": {
+        "bytes": 57,
+        "sha256": "728fe77a2bf989a13ae7c02dc01a084638859c4ab6a57afcd81d7f0df741e954",
+        "git_blob": "3dbfdd401484e49ca06916023aba546200c1c10e"
+      }
+    },
+    {
+      "name": "append_last_terminal",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem append_last_terminal (F : List Nat) (hne : F≠[]) :\n    ∃ P a, F=P++[a]\n",
+      "type_pin": {
+        "bytes": 91,
+        "sha256": "5e6636f362d74d90267df8ff228817efa392b38f546f92d209d78c76b9637c94",
+        "git_blob": "09b22d44002d76301d0fcd234d5ff6dea81cb0ae"
+      },
+      "core_pin": {
+        "bytes": 490,
+        "sha256": "3cdb767f4a82ad7adfdd4180a3c3dd424a369747d844b38a5ed7756012651f6c",
+        "git_blob": "523c37884fc01dbb47fd4eede549109bcac23ac1"
+      }
+    },
+    {
+      "name": "window_append_last_terminal",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem window_append_last_terminal (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10]\n",
+      "type_pin": {
+        "bytes": 198,
+        "sha256": "483933a56165d5528d5ea76cae8d5a22538feff44f53400e0fac460c6eb68dd3",
+        "git_blob": "b4496dcd62856cc354cb9064035e79238013978d"
+      },
+      "core_pin": {
+        "bytes": 632,
+        "sha256": "37388b57b0c5c57d7b72f1faa4e7e525cf37063415a2e19ce539e86b01ccf6a8",
+        "git_blob": "a32ea408bd7e24c0ed191191b92d04df284532a3"
+      }
+    },
+    {
+      "name": "terminal_last_equation_terminal",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem terminal_last_equation_terminal (P Z : List Nat) (a l H n : Nat)\n    (hw : window (P++[a]) l 1 [exitCarry (P++[a]) l] [H] []=Z++[n]) :\n    exitCarry (P++[a]) l+(a+1)%10=n\n",
+      "type_pin": {
+        "bytes": 187,
+        "sha256": "1b21ee3523a3ca1bec9b7bcd2bbfac6572f02edc503635ab9e79752da54317e8",
+        "git_blob": "94e9f56677494632cce57c47679181e5c704ab22"
+      },
+      "core_pin": {
+        "bytes": 932,
+        "sha256": "e1b2af3c2eaf6c5c020c328cb41b25584fe2750d5842bb05dc3a04551f7e28aa",
+        "git_blob": "52409b4c35d8cef2b91b29004746f277ce56b461"
+      }
+    },
+    {
+      "name": "aligned_zero_exit_last_terminal",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem aligned_zero_exit_last_terminal (X Y : List Nat) (l : Nat)\n    (hl : l≤1) (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)\n    (hXne : X≠[]) (hXl : exitCarry X l=0) (hY : Y=NeutralRunInverse.aligned X l 0) :\n    ∃ P a, (∀ x ∈ P, x≤18) ∧ (∀ x ∈ NeutralRunInverse.aligned P l 0, x≤18) ∧\n      X=P++[a] ∧ Y=NeutralRunInverse.aligned P l 0++[2*a+exitCarry P l] ∧ exitCarry P l≤1\n",
+      "type_pin": {
+        "bytes": 424,
+        "sha256": "bc405ba4ec816f350e34de38f2e46e8386ab9618c16f0211891e52abe994e359",
+        "git_blob": "5b38ee901b159e7a45931c7446dac8ad4204e316"
+      },
+      "core_pin": {
+        "bytes": 1700,
+        "sha256": "56d7a601ba613cfd0eec39a0600813b23147b77eb6daa7ea80e9ccce16fa065e",
+        "git_blob": "32c412d659ab5c81bb4d6daa746db0b980fb8087"
+      }
+    },
+    {
+      "name": "phase1_terminal_ports",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem phase1_terminal_ports (X Y : List Nat) (h : Accept f1 X Y) :\n    exitCarry X 1=0 ∧ Y=NeutralRunInverse.aligned X 1 0\n",
+      "type_pin": {
+        "bytes": 135,
+        "sha256": "2e08272e8cd5d4916e0cf55a6ce98a216d01300304d96e7a769f86793938dd8e",
+        "git_blob": "0db1aee12485d305712efefa323f7824b20e5064"
+      },
+      "core_pin": {
+        "bytes": 642,
+        "sha256": "862c9d75bccbcf6b1094d61627a4fd41d42d1c549285121e1001ac0cb03033b1",
+        "git_blob": "0e94a6017d15f7cdd4eb0e2e5e0878cc55de92af"
+      }
+    },
+    {
+      "name": "terminal_two_last",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem terminal_two_last (P Z : List Nat) (a l H : Nat)\n    (hl : l≤1) (bA : ∀ x ∈ P++[a], x≤18)\n    (hw : window (P++[a]) l 1 [exitCarry (P++[a]) l] [H] []=Z++[2]) :\n    (a=1 ∧ exitCarry (P++[a]) l=0) ∨\n    (a=10 ∧ exitCarry (P++[a]) l=1)\n",
+      "type_pin": {
+        "bytes": 263,
+        "sha256": "1c11ea3160ba783041acf82a0743677dc817b3af21b191ec65cf981c111a9d13",
+        "git_blob": "6bcfe430524b99bf485944a70a7e04bc85282de6"
+      },
+      "core_pin": {
+        "bytes": 1054,
+        "sha256": "62f3ace8e90a3e35396dbf2f1637562937d3b1bb46b188b84341266356162112",
+        "git_blob": "4272afbba85f129c0c358b1b72f6d8749b862c48"
+      }
+    },
+    {
+      "name": "phase1_last_zero_five",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem phase1_last_zero_five (X Y Z : List Nat)\n    (h1 : Accept f1 X Y) (h2 : Accept f2 Y Z) :\n    ∃ P a, bounded P ∧ X=P++[a] ∧\n      ((a=0 ∧ exitCarry P 1=1) ∨ (a=5 ∧ exitCarry P 1=0))\n",
+      "type_pin": {
+        "bytes": 209,
+        "sha256": "941da86529d83b10ddb69e62445235b68254077c393c58c43a103dc5e425302f",
+        "git_blob": "f0e369d1b2cf1c609d764bde022cbda85ab2afb8"
+      },
+      "core_pin": {
+        "bytes": 1004,
+        "sha256": "54b377bd9f8025ecba0c63ff099b863fa20c48798557f67434c78b36ce67ed0a",
+        "git_blob": "0ff5146ad800d7822dad05a794db70043a7f02c8"
+      }
+    },
+    {
+      "name": "phase0_digit_one_ten",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem phase0_digit_one_ten (d e c : Nat)\n    (hd : d≤18) (he : e≤1) (hc : c=(d+e)/10)\n    (hq : 4+c+d%10=5) :\n    (d=1 ∧ c=0) ∨ (d=10 ∧ c=1)\n",
+      "type_pin": {
+        "bytes": 161,
+        "sha256": "3866d2a3dafaf31055f324699508c4c9b8964e076c90a43ea83b071061c96fa1",
+        "git_blob": "5d1a3021d25003bcbc9186fec400e5e7d9a14fd6"
+      },
+      "core_pin": {
+        "bytes": 545,
+        "sha256": "b1516094642da9a042f4e192137622f5bef32d7ddef77bd89cb5071135df5550",
+        "git_blob": "f4e9609073f83823367e842b3ac09a761cf29c2c"
+      }
+    },
+    {
+      "name": "TerminalTailData",
+      "kind": "def",
+      "private": false,
+      "type": "def TerminalTailData (R : List Nat) (A : Nat → List Nat) : Prop\n",
+      "type_pin": {
+        "bytes": 66,
+        "sha256": "18808be0d827ea97dbc2aa1e8b1d3ecb701fee1d0386127a3ae0d403b611ebd0",
+        "git_blob": "de2c6513dd1e5994eb6777a5b14cd823ba1c7011"
+      },
+      "core_pin": {
+        "bytes": 566,
+        "sha256": "03caf877e071ffe2b609e8e5d416b899e8382bd448fd407be36ea43b6bae3648",
+        "git_blob": "e9f7e564f75980297c1ea073fe254fa2a0f47a2c"
+      }
+    },
+    {
+      "name": "terminal_tail_data",
+      "kind": "theorem",
+      "private": true,
+      "type": "private theorem terminal_tail_data (R : List Nat) (A : Nat → List Nat)\n    (bR : bounded R) (lR : exitCarry R 0=0) (rR : exitCarry R.reverse 0=0)\n    (hstart : A 0=NeutralRunInverse.aligned R 0 0++[4])\n    (h0 : Accept f0 (A 0) (A 1))\n    (h1 : Accept f1 (A 1) (A 2))\n    (h2 : Accept f2 (A 2) (A 3)) : TerminalTailData R A\n",
+      "type_pin": {
+        "bytes": 326,
+        "sha256": "09bbaeaa7aae6834c7844ffb17c14e54896e106ec23e8710888aae76129c8d0c",
+        "git_blob": "86732a210a60d7a9fd918c9568be6b384c9207a2"
+      },
+      "core_pin": {
+        "bytes": 4262,
+        "sha256": "bd42c50435a1e91bc537ccaa41af2699f0e5ecf53b6a0bd48fda602ab129daca",
+        "git_blob": "a7187e1ea5e45b7f7863e3cae2ab37418ba69a3a"
+      }
+    },
+    {
+      "name": "tail_lap_terminal_sources",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem tail_lap_terminal_sources (R S : List Nat) (A : Nat → List Nat)\n    (h : TailLap R S A) : TailLap R S A ∧ TerminalTailData R A\n",
+      "type_pin": {
+        "bytes": 139,
+        "sha256": "f8a39786096c13eb48e2515f56edeafafbad231d7fe2f0242d3aaddc66587818",
+        "git_blob": "a4633b4856a3da9fd51fecd2e506baf2971697a0"
+      },
+      "core_pin": {
+        "bytes": 544,
+        "sha256": "487022ff3e4681df569df6b8cae58e34d50517e719cb540f2320eca683c8032d",
+        "git_blob": "977154e13fd3cc0c772b0c427291cc44030ddc87"
+      }
+    },
+    {
+      "name": "tail_step_terminal_obstruction",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem tail_step_terminal_obstruction (R S P : List Nat) (a : Nat)\n    (h : TailStep R S) (he : R=P++[a]) (h0 : a≠0) (h5 : a≠5) : False\n",
+      "type_pin": {
+        "bytes": 141,
+        "sha256": "962175e7c38bdf592aa5db1022776b7cd6da406746305fa7d271a7e407e7594f",
+        "git_blob": "11f487566a8c23a42d2e5841ada0edda36b529dd"
+      },
+      "core_pin": {
+        "bytes": 519,
+        "sha256": "833d51a2cb43c2edba001a6a6722648b20369cca0ae24a7d78461b851b55ff7d",
+        "git_blob": "7d151c2ed0d31b3bf89dd0a8ed7cb2a65fcd7928"
+      }
+    },
+    {
+      "name": "tail_cycle_terminal_sources",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem tail_cycle_terminal_sources (R : Fin 3 → List Nat)\n    (A : Fin 3 → Nat → List Nat) (h : TailCycle R A) :\n    TailCycle R A ∧ ∀ k, TerminalTailData (R k) (A k)\n",
+      "type_pin": {
+        "bytes": 178,
+        "sha256": "859a982437478aa7d5cc0a4a36ecd7496425b2ef26bd323895c8629b24507e5b",
+        "git_blob": "cd910c48b9b6b5de437292d9645d667a6be32d77"
+      },
+      "core_pin": {
+        "bytes": 273,
+        "sha256": "11680864388f1fd8d6729d60503012a9602538780126552a1e335755d103c958",
+        "git_blob": "9e07ec65fd03a94e7a04062ffaeea8eefb65ea27"
+      }
+    },
+    {
+      "name": "tail_cycle_terminal_obstruction",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem tail_cycle_terminal_obstruction (R : Fin 3 → List Nat)\n    (A : Fin 3 → Nat → List Nat) (h : TailCycle R A)\n    (k : Fin 3) (P : List Nat) (a : Nat)\n    (he : R k=P++[a]) (h0 : a≠0) (h5 : a≠5) : False\n",
+      "type_pin": {
+        "bytes": 219,
+        "sha256": "7532a2a09bf9e7e6fc6633f18daf9caefe9f17c0867fbd0a65b3e43aa0669693",
+        "git_blob": "a9a7807b1c8659c0592e91e0c989a9e79888a043"
+      },
+      "core_pin": {
+        "bytes": 317,
+        "sha256": "fa23224bb2394080a58d06fdb603fe2425ed72343706afd2b3fbf8635ed67827",
+        "git_blob": "6f7052774ac79b2b7ce0f5fdbc6066ea572760c0"
+      }
+    },
+    {
+      "name": "first228_terminal_tail_sources",
+      "kind": "theorem",
+      "private": false,
+      "type": "theorem first228_terminal_tail_sources\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    N228Construction.First228 Q ∧\n    TailCycle (seamTails Q) (fun k i => Q ((76*k.val+76+i)%228)) ∧\n    ∀ k, TerminalTailData (seamTails Q k) (fun i => Q ((76*k.val+76+i)%228))\n",
+      "type_pin": {
+        "bytes": 286,
+        "sha256": "23eb70eb28d8790a20c1bf479ba3cbce714ba1fb4298462e50968951e409500e",
+        "git_blob": "689df2316900c251ccca1b54438345a48c47aaf2"
+      },
+      "core_pin": {
+        "bytes": 417,
+        "sha256": "59c5039c6bc202666d3aa3ce2b9741001dbb160858fe592a59427232bcf63520",
+        "git_blob": "9f6c9c67c97e33565b0873716301eb681dcf6406"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "name": "tail_lap_terminal_sources",
+      "type": "theorem tail_lap_terminal_sources (R S : List Nat) (A : Nat → List Nat)\n    (h : TailLap R S A) : TailLap R S A ∧ TerminalTailData R A\n",
+      "pin": {
+        "bytes": 139,
+        "sha256": "f8a39786096c13eb48e2515f56edeafafbad231d7fe2f0242d3aaddc66587818",
+        "git_blob": "a4633b4856a3da9fd51fecd2e506baf2971697a0"
+      }
+    },
+    {
+      "name": "tail_step_terminal_obstruction",
+      "type": "theorem tail_step_terminal_obstruction (R S P : List Nat) (a : Nat)\n    (h : TailStep R S) (he : R=P++[a]) (h0 : a≠0) (h5 : a≠5) : False\n",
+      "pin": {
+        "bytes": 141,
+        "sha256": "962175e7c38bdf592aa5db1022776b7cd6da406746305fa7d271a7e407e7594f",
+        "git_blob": "11f487566a8c23a42d2e5841ada0edda36b529dd"
+      }
+    },
+    {
+      "name": "tail_cycle_terminal_sources",
+      "type": "theorem tail_cycle_terminal_sources (R : Fin 3 → List Nat)\n    (A : Fin 3 → Nat → List Nat) (h : TailCycle R A) :\n    TailCycle R A ∧ ∀ k, TerminalTailData (R k) (A k)\n",
+      "pin": {
+        "bytes": 178,
+        "sha256": "859a982437478aa7d5cc0a4a36ecd7496425b2ef26bd323895c8629b24507e5b",
+        "git_blob": "cd910c48b9b6b5de437292d9645d667a6be32d77"
+      }
+    },
+    {
+      "name": "tail_cycle_terminal_obstruction",
+      "type": "theorem tail_cycle_terminal_obstruction (R : Fin 3 → List Nat)\n    (A : Fin 3 → Nat → List Nat) (h : TailCycle R A)\n    (k : Fin 3) (P : List Nat) (a : Nat)\n    (he : R k=P++[a]) (h0 : a≠0) (h5 : a≠5) : False\n",
+      "pin": {
+        "bytes": 219,
+        "sha256": "7532a2a09bf9e7e6fc6633f18daf9caefe9f17c0867fbd0a65b3e43aa0669693",
+        "git_blob": "a9a7807b1c8659c0592e91e0c989a9e79888a043"
+      }
+    },
+    {
+      "name": "first228_terminal_tail_sources",
+      "type": "theorem first228_terminal_tail_sources\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    N228Construction.First228 Q ∧\n    TailCycle (seamTails Q) (fun k i => Q ((76*k.val+76+i)%228)) ∧\n    ∀ k, TerminalTailData (seamTails Q k) (fun i => Q ((76*k.val+76+i)%228))\n",
+      "pin": {
+        "bytes": 286,
+        "sha256": "23eb70eb28d8790a20c1bf479ba3cbce714ba1fb4298462e50968951e409500e",
+        "git_blob": "689df2316900c251ccca1b54438345a48c47aaf2"
+      }
+    }
+  ],
+  "preserved": {
+    "declaration_types": 18,
+    "other_declaration_cores": 17,
+    "definitions": 1,
+    "public_theorem_cores": 5,
+    "imports": true,
+    "options": true,
+    "audits": 5,
+    "markers": 1,
+    "original_Q_interfaces": 1,
+    "all_prior_physical_words_and_conjunctions": true
+  },
+  "audit_names": [
+    "N228ClosingPrefix85.Phase75TailTerminalSources.tail_lap_terminal_sources",
+    "N228ClosingPrefix85.Phase75TailTerminalSources.tail_step_terminal_obstruction",
+    "N228ClosingPrefix85.Phase75TailTerminalSources.tail_cycle_terminal_sources",
+    "N228ClosingPrefix85.Phase75TailTerminalSources.tail_cycle_terminal_obstruction",
+    "N228ClosingPrefix85.Phase75TailTerminalSources.first228_terminal_tail_sources"
+  ],
+  "completion_marker": "D64B_PHASE75_TAIL_TERMINAL_SOURCES01_COMPLETE",
+  "historical_API": {
+    "bytes": 42091,
+    "sha256": "0ba7a30af392754094af4ef0d952585d4d256a48dbec2470e87e4dd92a25597f",
+    "git_blob": "56827c4c416e6452f8d5c2cac70b280da1dc3bff"
+  },
+  "complete_API_qualification": "All parent API bodies and every local declaration type are unchanged. Only the final q normalization in one private proof changes. The old source graph/status labels are preserved as historical issuance metadata.",
+  "graph_overlay": {
+    "base_current_raw": {
+      "bytes": 998493,
+      "sha256": "6934fb248f38e06eb175d27499801f3ce1baee2120645ae63550a8199476b2b4",
+      "git_blob": "103562d45081a69e7c708d359248cdc1c9ebfb55"
+    },
+    "base_current_source_count": 104,
+    "replacements": [
+      {
+        "module": "P196.N228ClosingPrefix85.Phase75TailTerminalSources",
+        "old_source": {
+          "bytes": 15515,
+          "sha256": "56d677f8be8f535280a98d95c3475a80ac42e245840e2bf9a8d11582d81ae101",
+          "git_blob": "4d721d8be6033ac483ff7f81e9706a56ae85b8bf"
+        },
+        "new_source": {
+          "bytes": 15518,
+          "sha256": "439102a6fa8d5b760102ef2326909c6cb1e8bcb410f16fddf8226ceaba5fcb0e",
+          "git_blob": "3fb8c19039747ecd9bc0e7c4228dc1016eae83bc"
+        }
+      }
+    ],
+    "unchanged_other_source_bodies": 103,
+    "unchanged_boundary_source": "45dc5a8639831e2643f9aae2be903dc749ecac78",
+    "no_downstream_proof_rewrite": true
+  },
+  "actual_failure": {
+    "reporter": "Root",
+    "run_id": 52190517003,
+    "job_id": 161388893576,
+    "manifest": {
+      "git_blob": "edd4a7f0462e024543abfd00a8d35ca6791f56f9",
+      "sha256": "f09647545823309a8640d3953ca33d5815be9aa238ef7d2271e190d038735f3a",
+      "bytes": 171293
+    },
+    "complete_records_locator": "e44f2541fb0e2b708e3926ee58d00fed01056262",
+    "consumed_original_locator": "d545f229728b86748737540761eef9f9d9fa5fe4",
+    "failed_source": {
+      "bytes": 15515,
+      "sha256": "56d677f8be8f535280a98d95c3475a80ac42e245840e2bf9a8d11582d81ae101",
+      "git_blob": "4d721d8be6033ac483ff7f81e9706a56ae85b8bf"
+    },
+    "returncode": 1,
+    "output": null,
+    "compiler_error_count": 1,
+    "accepted_prior_sources": [
+      "ddb618a3b9c500910c739f4efaed5173e5be8c79",
+      "f9667c70117bd1663190e55a9448c7be4fa9cb4d",
+      "788639abf5dad26a4bdaa132854957ae40d3a0bf"
+    ],
+    "unattempted_source": "45dc5a8639831e2643f9aae2be903dc749ecac78",
+    "accepted_object_authority_pending_root": true,
+    "outcome": null,
+    "retention": null,
+    "no_recompilation_of_three_successes": true,
+    "complete_saved_log": {
+      "bytes": 2217,
+      "sha256": "12852f0b46d26428b74565787a35cc77fca1b06be9cef22fdf0dc52246c5f3dd",
+      "git_blob": "7d330aad3353362228a39b3b7165895fea65cd0a"
+    },
+    "failure_goal": "V ++ [4 + c + d % 10] = V ++ [q]",
+    "local_definition": "q : Nat := 4 + c + d % 10",
+    "original_requested_by_this_task": false
+  },
+  "accepted_parents": "Root reported WrapReturn, ThreeTailReturn and TailLapCycle accepted in the consumed run. No accepted parent may be recompiled. Exact actual outcome/cache bindings will be supplied by Root as an additive authority.",
+  "author_static": {
+    "producer": {
+      "bytes": 6946,
+      "sha256": "7cf88c0ac346eb70dff4059bff1e4b914e61e12cc472e6a37ffd8ffaa9570962",
+      "git_blob": "4ee5b5a15d684abe27a12bf8a871d87f6620dc27"
+    },
+    "input": {
+      "bytes": 158077,
+      "sha256": "04cf2cb53cefd76674abadbe9c925c28230a85f7eeeba1423be50dc624b321df",
+      "git_blob": "5dc0870c935c8e7e1dd1f011387f15b526052b1a"
+    },
+    "intent": {
+      "bytes": 991,
+      "sha256": "8b9359c23a28033952885893efdeb568ee92be793b55e57bcb061ee09153bcd1",
+      "git_blob": "f10c61e56f2bb40a309d85f7c74c233aa1953222"
+    },
+    "result": {
+      "bytes": 10382,
+      "sha256": "59312ea844f9bec2d32a9556f489fea501941e0c043e2c4c7d1bad0778ac4998",
+      "git_blob": "53a6c3cd8dd182f50e2395ed09240f5e277ac9f1"
+    },
+    "checks_passed": 129,
+    "checks_failed": [],
+    "comparison_invocations": 1,
+    "postcomparison_corrections": 0,
+    "preissue_observer_qualification": {
+      "bytes": 753,
+      "sha256": "07d50639ad12229c848cac159597b5849fc8909a391fdc660a1f245652e898e0",
+      "git_blob": "4587b69dfb09ce8f09d8d5686ed282cbbea928d8"
+    },
+    "unused_preissue_producer": {
+      "bytes": 6896,
+      "sha256": "a2441b9391abc1e64efa9274b7af952342df0ff0c147d8c9d1608d46725820ff",
+      "git_blob": "8828821ab664d1f17981d5ce3e36759401dacbd5"
+    }
+  },
+  "expected_independent_source_review_path": "/workspace/library-files/.scratch-d64b-phase75-tail-terminal-actual-repair01/source01/reviews/independent_source_review.json",
+  "source_compiled": false,
+  "kernel_accepted": false,
+  "execution_authorized": false,
+  "physical_mirror": "OFFLINE_NO_PROBE",
+  "operations": {
+    "compiler": 0,
+    "evaluator": 0,
+    "solver": 0,
+    "host": 0,
+    "original_requests": 0,
+    "pack_fetches": 0,
+    "pack_decodes": 0,
+    "ref_actions": 0
+  },
+  "unrelated_early_source_pause": {
+    "bytes": 3016,
+    "sha256": "0c66cbc5e0616127a64840bf17869740fd348e722ed58d0b955ba421169d2ef0",
+    "git_blob": "8c4365d11f2a91a9e02e3f7f5920387a4ba6271f"
+  },
+  "First228_status": "UNRESOLVED",
+  "P196_status": "UNRESOLVED"
+}
