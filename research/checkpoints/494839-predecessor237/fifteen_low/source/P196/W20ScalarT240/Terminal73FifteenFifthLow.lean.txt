@@ -1,0 +1,95 @@
+import P196.W20ScalarT240.Terminal73FifteenFifth
+import P196.W20ScalarT240.Terminal77FourFourthClosed
+
+/-! The genuine early-return exclusion removes the sixth fifth-profile arm.
+All coefficient and carry correlations remain attached to the same caps rows. -/
+namespace W20ScalarT240.Terminal73FifteenFifth
+open ColumnNormalization Terminal73FifteenOneCut
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+def FifthLowProfile (a b c d h v l : Nat) : Prop :=
+  (a=10 ∧ h=1 ∧ v=0 ∧ b=2 ∧ c=10 ∧ d=1+l) ∨
+  (a=11 ∧ h=0 ∧ v=0 ∧ b=3 ∧ c=11 ∧ d=3+l) ∨
+  (a=12 ∧ h=1 ∧ v=0 ∧ l=1 ∧ b=6 ∧ c=14 ∧ d=10) ∨
+  (a=13 ∧ v=0 ∧ b=7+h ∧ c=15+h ∧ d=11+2*h+l ∧
+    (h=1 → l=0)) ∨
+  (a=15 ∧ v=1 ∧ b=11+h ∧ c=10+h ∧ d=1+2*h+l)
+
+theorem fifth_profile_to_low (a b c d h v l : Nat)
+    (hh : h≤1) (hl : l≤1)
+    (hp : FifthProfile a b c d h v l)
+    (hd : d=1 ∨ d=2 ∨ d=3 ∨ d=4 ∨ d=10 ∨
+      d=11 ∨ d=12 ∨ d=13) :
+    FifthLowProfile a b c d h v l := by
+  have hbit : h=0 ∨ h=1 := by omega
+  have lbit : l=0 ∨ l=1 := by omega
+  unfold FifthProfile at hp
+  unfold FifthLowProfile
+  rcases hp with p | p | p | p | p | p <;>
+    rcases hbit with h0 | h1 <;>
+    rcases lbit with l0 | l1 <;> omega
+
+theorem caps_third15_fifth_low_profile
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 6≤width)
+    (hz : (rows.getD (base+73) []).getD 2 0=15) :
+    FifthLowProfile
+      ((rows.getD (base+73) []).getD 4 0)
+      ((rows.getD (base+74) []).getD 4 0)
+      ((rows.getD (base+75) []).getD 4 0)
+      ((rows.getD (base+76) []).getD 4 0)
+      (highCarryAt (rows.getD (base+73) []) (scalarCarry (base+73)) 5)
+      (highCarryAt (rows.getD (base+74) []) (scalarCarry (base+74)) 4)
+      (highCarryAt (rows.getD (base+75) []) (scalarCarry (base+75)) 5) ∧
+    (rows.getD ((base+80)%240) []).take 3=[17,3,6] := by
+  have prior := caps_third15_fifth_profile width rows hc base hb hw hz
+  have entry := (caps_third15_one_cut_refined
+    width rows hc base hb (by omega) hz).2.2.2.2.2
+  have late := Terminal77FourFourthClosed.caps_phase76_zero_four_fifth_refined
+    width rows hc base hb (by omega) entry
+  let A := rows.getD (base+73) []
+  let B := rows.getD (base+74) []
+  let C := rows.getD (base+75) []
+  let D := rows.getD (base+76) []
+  let s := Terminal73WholeSuffix.actualState base A B C D
+  have run : Terminal73WholeSuffix.Run base width A B C D s :=
+    Terminal73WholeSuffix.caps_run width rows hc base hb (by omega)
+  rcases run with ⟨_hw,_la,_lb,_lc,_ld,_prefixes,_tails,_initial,
+    _terminal,bounds,_columns⟩
+  have bound5 := bounds 5 (by omega)
+  have hh : highCarryAt (rows.getD (base+73) [])
+      (scalarCarry (base+73)) 5≤1 := bound5.2.1
+  have hl : highCarryAt (rows.getD (base+75) [])
+      (scalarCarry (base+75)) 5≤1 := bound5.2.2.2.2.2.1
+  refine ⟨?_,late.2.2.2.1⟩
+  exact fifth_profile_to_low _ _ _ _ _ _ _ hh hl prior late.2.2.2.2.2.1
+
+theorem caps_third15_fifth_low_cover
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 6≤width)
+    (hz : (rows.getD (base+73) []).getD 2 0=15) :
+    (rows.getD (base+73) []).getD 4 0=10 ∨
+    (rows.getD (base+73) []).getD 4 0=11 ∨
+    (rows.getD (base+73) []).getD 4 0=12 ∨
+    (rows.getD (base+73) []).getD 4 0=13 ∨
+    (rows.getD (base+73) []).getD 4 0=15 := by
+  have profile := (caps_third15_fifth_low_profile width rows hc base hb hw hz).1
+  unfold FifthLowProfile at profile
+  rcases profile with p | p | p | p | p <;> omega
+
+theorem caps_third15_fifth16_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 6≤width)
+    (hz : (rows.getD (base+73) []).getD 2 0=15)
+    (h16 : (rows.getD (base+73) []).getD 4 0=16) : False := by
+  have cover := caps_third15_fifth_low_cover width rows hc base hb hw hz
+  omega
+
+#print axioms fifth_profile_to_low
+#print axioms caps_third15_fifth_low_profile
+#print axioms caps_third15_fifth_low_cover
+#print axioms caps_third15_fifth16_excluded
+end W20ScalarT240.Terminal73FifteenFifth
