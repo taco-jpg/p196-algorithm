@@ -1,0 +1,61 @@
+function verifyGenericSourceImportQueue(files,H) {
+  const checks=[];const check=(id,pass)=>checks.push({id,pass:!!pass});
+  const fp=(x)=>H.fingerprint(x), eq=(a,b)=>["bytes","sha256","git_blob_sha1","mode"].every(k=>a[k]===b[k]);
+  const commands=function commands(body){let ns=[];const imports=[],queries=[];for(const [i,line]of body.split("\n").entries()){if(/^namespace /.test(line))ns.push(line.slice(10).trim());else if(/^end(?: |$)/.test(line)&&ns.length)ns.pop();const im=line.match(/^import\s+(.+)$/);if(im)for(const m of im[1].trim().split(/\s+/))imports.push(m);const q=line.match(/^#print axioms\s+(\S+)\s*$/);if(q)queries.push({line:i+1,command:line,argument:q[1],namespace:ns.join("."),resolved_declaration:q[1].startsWith("P196.")||ns.length===0?q[1]:ns.join(".")+"."+q[1]});}return{imports,queries};};
+  const q=JSON.parse(files["GENERIC_SOURCE_IMPORT_QUEUE.json"]);
+  const contract=JSON.parse(files["SERIAL_NATIVE_CONTRACT.json"]);
+  const g=JSON.parse(files["ACCEPTED_GRAPH_AND_RECEIPTS.json"]).modules;
+  const old=JSON.parse(files["reference/Generic41/FINAL_DEPENDENCY_INTAKE.json"]);
+  const sourceModules=new Set(q.nodes.map(n=>n.module));
+  check("exact_nine_sources",q.nodes.length===9 && sourceModules.size===9);
+  check("eight_proposed_targets_separate_supplier",q.proposed_generic_targets.length===8 && !q.proposed_generic_targets.includes(q.separate_root_owned_supplier));
+  check("disabled_no_authority",q.status==="DISABLED_SOURCE_IMPORT_QUEUE_NO_NATIVE_GRANT" && contract.executable===false && contract.authority===null && contract.grant_for_these_stages===false);
+  check("no_source_or_old_suite_execution",q.native_runs===0 && q.author_suite_runs===0 && q.old_peer_suite_runs===0 && q.source_edits===0 && q.accepted_stage_reruns===0);
+  check("exact_existing_base41",old.nodes.length===41 && old.total_project_object_bytes===84101048 && old.actual_companion_modules_in_closure.length===0);
+  check("base_graph_copied_without_object_change",old.nodes.every(n=>eq(n.accepted_object,g[n.module].object) && JSON.stringify(n.source_imports)===JSON.stringify(g[n.module].imports)));
+  check("one_additional_accepted_supplier",Object.keys(g).length===42 && g.ComplementaryFutureNineStep.imports.length===1 && g.ComplementaryFutureNineStep.imports[0]==="P196.Foundations.LychrelDigitSums");
+  const imports={...Object.fromEntries(Object.values(g).map(n=>[n.module,n.imports])),...Object.fromEntries(q.nodes.map(n=>[n.module,n.direct_project_imports]))};
+  function closure(module,stack=[]) {if(stack.includes(module))throw Error("Cycle "+module);if(!imports[module])throw Error("Unresolved "+module);const r=new Set();for(const x of imports[module]){r.add(x);for(const t of closure(x,[...stack,module]))r.add(t);}return [...r].sort();}
+  const counts=[41,42,43,44,45,46,48,1,44],compileCounts=[3,0,0,0,0,0,0,1,3],auditCounts=[3,8,6,8,10,8,8,1,6];
+  for(let i=0;i<q.nodes.length;i++){
+    const n=q.nodes[i],source=files[n.source.file],audit=files[n.literal_audit.file],s=commands(source),a=commands(audit);
+    const d=JSON.parse(files["provenance/"+n.module+"/PUBLICATION_COMPLETE.json"]),c=d.candidate,raw=c.files||d.source_files||d.sources,rows=Array.isArray(raw)?Object.fromEntries(raw.map(r=>[r.path,r])):raw;
+    check(n.module+":source_whole_identity",eq(fp(source),n.source.binding)&&eq(fp(source),rows[n.source.origin.file]));
+    check(n.module+":literal_whole_identity",eq(fp(audit),n.literal_audit.binding)&&eq(fp(audit),rows[n.literal_audit.origin.file]));
+    check(n.module+":current_source_locator",c.commit===n.source_publication.commit&&c.root===n.source.origin.root&&c.root===n.source_publication.root&&n.source.origin.commit===c.commit&&n.literal_audit.origin.commit===c.commit);
+    check(n.module+":complete_source_readback",eq(fp(files[n.source_readback.file]),n.source_readback.binding)&&n.source_readback.commit===d.readback.commit&&n.source_readback.root===d.readback.root);
+    check(n.module+":source_readback_contains_exact_bodies",files[n.source_readback.file].includes(n.source.binding.git_blob_sha1)&&files[n.source_readback.file].includes(n.literal_audit.binding.git_blob_sha1));
+    check(n.module+":exact_imports",JSON.stringify(s.imports)===JSON.stringify(n.direct_project_imports));
+    check(n.module+":full_audit_import",JSON.stringify(a.imports)===JSON.stringify([n.module]));
+    check(n.module+":all_compile_queries",JSON.stringify(s.queries)===JSON.stringify(n.compile_queries)&&s.queries.length===compileCounts[i]);
+    check(n.module+":all_literal_queries",JSON.stringify(a.queries)===JSON.stringify(n.literal_audit_queries)&&a.queries.length===auditCounts[i]);
+    check(n.module+":empty_query_qualification",n.compile_output_empty_expected===(s.queries.length===0));
+    check(n.module+":whole_peer_main",eq(fp(files[n.peer.main.file]),n.peer.main.binding));
+    check(n.module+":whole_peer_readback",eq(fp(files[n.peer.readback.file]),n.peer.readback.binding));
+    check(n.module+":peer_names_current_candidate",files[n.peer.main.file].includes(c.commit));
+    check(n.module+":peer_readback_names_main",files[n.peer.readback.file].includes(n.peer.main.origin.commit));
+    const needed=closure(n.module);
+    check(n.module+":exact_transitive_closure",JSON.stringify(needed)===JSON.stringify(n.conditional_input_closure.modules)&&needed.length===counts[i]);
+    check(n.module+":pending_dependencies_explicit",JSON.stringify(needed.filter(x=>sourceModules.has(x)))===JSON.stringify(n.conditional_input_closure.awaiting_exact_checked_outputs));
+    check(n.module+":pending_output_not_invented",Object.entries(n.pending_result).every(([k,v])=>k==="native_accepted"?v===false:v===null)&&n.activation===null);
+  }
+  check("mandatory_lower_return_intermediate",imports.HeadTenTransientPositiveReturn[0]==="OneEightLow111LowerReturn" && imports.OneEightLow111LowerReturn[0]==="OneEightLow111Corridor");
+  check("corrected_u0_source",q.nodes.find(n=>n.module==="OneEightLow111ZeroPositiveMatchedReturn").source_publication.commit==="ee26ab1a5feb3601a41199886b546a3339bf107e");
+  check("corrected_u0_peer",q.nodes.find(n=>n.module==="OneEightLow111ZeroPositiveMatchedReturn").peer.main.origin.commit==="886d981bc33fe33514e3e668d6ca1855667f197c");
+  check("parent_authority_addendum_retained",files["peer/U0Future/QUALIFICATION_CORRECTION.json"].includes("cedaee7dbe7529e00f624f35a4ba7ec035ab97ec")&&files["peer/U0Future/QUALIFICATION_READBACK.json"].includes("2c5111ff9155ffe18dfe951fda15bd1f05bdadb6"));
+  const receipt=JSON.parse(files["accepted/Complementary/LEAN_VERIFICATION.json"]);
+  check("complementary_exact_saved_source",eq(fp(files["accepted/Complementary/ComplementaryFutureNineStep.lean"]),receipt.source));
+  check("complementary_exact_saved_audit",eq(fp(files["accepted/Complementary/ComplementaryFutureNineStepAudit.lean"]),receipt.audit));
+  check("complementary_exact_saved_object",eq(receipt.object,g.ComplementaryFutureNineStep.object));
+  check("complementary_saved_three_pass",receipt.status==="PASS_COMPILE_OFFICIAL_REPLAY_LITERAL_AUDIT"&&receipt.stages.length===3&&receipt.stages.every(s=>s.returncode===0&&!s.timed_out));
+  check("complementary_exact_full_saved_logs",receipt.stages.every(s=>{const filename=s.stage==="compile"?"compile.log":s.stage==="official_replay"?"official_replay.log":"imported_audit.log";return fp(files["accepted/Complementary/"+filename]).sha256===s.log_sha256;}));
+  check("root_sup24_separate",contract.separate_supplier_preparation.owner==="Root"&&contract.separate_supplier_preparation.current_attempt_result===null);
+  check("current_prepared_column_and_separate_history",q.prepared_shared_column_seconds==="1673.6552456819926"&&q.separate_phase_b_seconds==="191.541972642"&&contract.ledger.no_reset===true&&contract.ledger.original153_modified===false&&contract.ledger.lower_history_modified===false);
+  check("serial_execution_requires_current_ledger",contract.ledger.activation_requires_all_intervening_closed_attempts===true&&contract.ledger.serialize_stages_and_charge_each_attempt===true);
+  check("exact_target_three_stages_stop_first_failure",contract.target_stages.length===3&&contract.stop_on_first_failure===true&&contract.admission_rule.prior_accepted_stages_repeat===0);
+  check("unchanged_proposed_limits",contract.resource_profile_for_review.wall_seconds===120&&contract.resource_profile_for_review.cpu_seconds===60&&contract.resource_profile_for_review.memory_bytes===8589934592&&contract.resource_profile_for_review.stack_bytes===67108864&&JSON.stringify(contract.resource_profile_for_review.cpu_affinity)==="[3]");
+  check("actual_companions_disabled",contract.actual_companions.enabled===false);
+  check("no_global_admission",q.global_pool_change===false&&q.P196==="UNDECIDED");
+  return {schema:"p196-current-generic-queue-data-v1",status:checks.every(c=>c.pass)?"PASS_CURRENT_QUEUE_BINDINGS":"FAIL_CURRENT_QUEUE_BINDINGS",passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks,scope:"Current source bytes, exact peer/readback joins, ordered imports/query lists and newly assembled conditional dependency graph only. Existing proofs, author suites, Root closure210/cache60 and native stages were not rerun.",native_runs:0,source_changes:0};
+}
+return verifyGenericSourceImportQueue;
