@@ -1,0 +1,2951 @@
+{
+  "binary_reader": {
+    "complete_utf8": "\nconst chars=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";\nfunction decode(raw){if(typeof raw!==\"string\"||!raw.endsWith(\"\\n\")||raw.indexOf(\"\\n\")!==raw.length-1||raw.includes(\"\\r\"))throw Error(\"Exactly one final LF required\");const s=raw.slice(0,-1);if(s.length%4)throw Error(\"Base64 length\");const pad=s.endsWith(\"==\")?2:s.endsWith(\"=\")?1:0,out=new Uint8Array(s.length/4*3-pad);let k=0;for(let i=0;i<s.length;i+=4){const a=chars.indexOf(s[i]),b=chars.indexOf(s[i+1]),c=s[i+2]===\"=\"?0:chars.indexOf(s[i+2]),d=s[i+3]===\"=\"?0:chars.indexOf(s[i+3]);if(a<0||b<0||c<0||d<0||i<s.length-4&&(s[i+2]===\"=\"||s[i+3]===\"=\")||s[i+2]===\"=\"&&s[i+3]!==\"=\")throw Error(\"Base64 alphabet/padding\");const x=a*262144+b*4096+c*64+d;if(k<out.length)out[k++]=(x>>>16)&255;if(k<out.length)out[k++]=(x>>>8)&255;if(k<out.length)out[k++]=x&255;if(i===s.length-4&&(pad===2&&(b&15)!==0||pad===1&&(c&3)!==0))throw Error(\"Noncanonical pad bits\");}if(k!==out.length)throw Error(\"Decoded size\");return out;}\nfunction encode(a){const chunks=[];let s=\"\";for(let i=0;i<a.length;i+=3){const x=a[i]*65536+(a[i+1]??0)*256+(a[i+2]??0);s+=chars[(x>>>18)&63]+chars[(x>>>12)&63]+(i+1<a.length?chars[(x>>>6)&63]:\"=\")+(i+2<a.length?chars[x&63]:\"=\");if(s.length>=16384){chunks.push(s);s=\"\";}}chunks.push(s);return chunks.join(\"\")+\"\\n\";}\nfunction u16(a,p){if(p<0||p+2>a.length)throw Error(\"u16 bounds\");return a[p]+a[p+1]*256;}\nfunction u32(a,p){if(p<0||p+4>a.length)throw Error(\"u32 bounds\");return a[p]+a[p+1]*256+a[p+2]*65536+a[p+3]*16777216;}\nfunction ascii(a){if(a.some(x=>x>127))throw Error(\"Unexpected non-ASCII metadata in actual selected archive\");return String.fromCharCode(...a);}\nfunction crc32(a){let c=0xffffffff;for(const x of a){c^=x;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);}return(c^0xffffffff)>>>0;}\nreturn{decode,encode,u16,u32,ascii,crc32};",
+    "identity": {
+      "bytes": 1844,
+      "git_blob": "fa228580fc34b564a57f37791f0223beb40cde6c",
+      "sha256": "d709e7084a8769086881662f8ef8ace768f4172e1cde58f841b55d7d7adbfee8"
+    }
+  },
+  "helpers": {
+    "hash": {
+      "complete_utf8": "\nfunction utf8(s){const out=new Uint8Array(s.length*3);let p=0;for(const c of s){let n=c.codePointAt(0);if(n<128)out[p++]=n;else if(n<2048){out[p++]=192|(n>>6);out[p++]=128|(n&63);}else if(n<65536){out[p++]=224|(n>>12);out[p++]=128|((n>>6)&63);out[p++]=128|(n&63);}else{out[p++]=240|(n>>18);out[p++]=128|((n>>12)&63);out[p++]=128|((n>>6)&63);out[p++]=128|(n&63);}}return out.slice(0,p);}\nfunction padded(s){const bits=s.length*8,a=new Uint8Array(Math.ceil((s.length+9)/64)*64);a.set(s);a[s.length]=128;const hi=Math.floor(bits/4294967296),lo=bits>>>0;for(let i=0;i<4;i++){a[a.length-8+i]=(hi>>>((3-i)*8))&255;a[a.length-4+i]=(lo>>>((3-i)*8))&255;}return a;}\nfunction hex(x){return (x>>>0).toString(16).padStart(8,'0');}\nfunction sha256(s){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],a=padded(s);const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let q=0;q<a.length;q+=64){const w=[];for(let j=0;j<16;j++)w[j]=(a[q+j*4]<<24)|(a[q+j*4+1]<<16)|(a[q+j*4+2]<<8)|a[q+j*4+3];for(let j=16;j<64;j++){let x=w[j-15],y=w[j-2];w[j]=(w[j-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[j-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0;}let [aa,b,c,d,e,f,g,h]=H;for(let j=0;j<64;j++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[j]+w[j])|0,t2=((rr(aa,2)^rr(aa,13)^rr(aa,22))+((aa&b)^(aa&c)^(b&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=aa;aa=(t1+t2)|0;}const z=[aa,b,c,d,e,f,g,h];for(let j=0;j<8;j++)H[j]=(H[j]+z[j])|0;}return H.map(hex).join('');}\nfunction sha1(s){const H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0],a=padded(s),rl=(x,n)=>(x<<n)|(x>>>(32-n));for(let q=0;q<a.length;q+=64){const w=[];for(let j=0;j<16;j++)w[j]=(a[q+j*4]<<24)|(a[q+j*4+1]<<16)|(a[q+j*4+2]<<8)|a[q+j*4+3];for(let j=16;j<80;j++)w[j]=rl(w[j-3]^w[j-8]^w[j-14]^w[j-16],1);let [aa,b,c,d,e]=H;for(let j=0;j<80;j++){const f=j<20?((b&c)|(~b&d)):j<40?(b^c^d):j<60?((b&c)|(b&d)|(c&d)):(b^c^d),k=j<20?0x5a827999:j<40?0x6ed9eba1:j<60?0x8f1bbcdc:0xca62c1d6,t=(rl(aa,5)+f+e+k+w[j])|0;e=d;d=c;c=rl(b,30);b=aa;aa=t;}const z=[aa,b,c,d,e];for(let j=0;j<5;j++)H[j]=(H[j]+z[j])|0;}return H.map(hex).join('');}\nfunction identity(s){const n=s.length,h=utf8('blob '+n+'\\0'),full=new Uint8Array(h.length+n);full.set(h);full.set(s,h.length);return {bytes:n,sha256:sha256(s),git_blob:sha1(full)};}\nfunction pin(s){return identity(utf8(s));}\nreturn {utf8,sha256,sha1,identity,pin};",
+      "identity": {
+        "bytes": 3072,
+        "git_blob": "ce73739d399f0a3ae618c678ae04256fb8a575db",
+        "sha256": "d16d5c38abde187ea94f22f7ebcbd9b8c48005d9c6389259fe6b100a41f59836"
+      }
+    },
+    "stream": {
+      "complete_utf8": "\"use strict\";\n/*\n * Incremental file-integrity reader for Functions.\n * Evaluate this factory body with new Function(source)().\n * No Node, WebCrypto, whole-input byte array, or canonical verifier dependency.\n */\nconst MAX_PART_BYTES = 4 * 1024 * 1024;\nconst MAX_TOTAL_BYTES = Number.MAX_SAFE_INTEGER - 64;\nconst SCRATCH_BYTES = 16 * 1024;\nconst K256 = new Uint32Array([\n  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,\n  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,\n  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,\n  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,\n  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,\n  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,\n  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,\n  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2\n]);\nfunction textLength(text, limit) {\n  if (typeof text !== \"string\") throw new TypeError(\"UTF-8 input must be a string\");\n  let bytes = 0;\n  for (let i = 0; i < text.length; i++) {\n    const c = text.charCodeAt(i);\n    if (c < 0x80) bytes++;\n    else if (c < 0x800) bytes += 2;\n    else if (c >= 0xd800 && c <= 0xdbff) {\n      const low = text.charCodeAt(i + 1);\n      if (!(low >= 0xdc00 && low <= 0xdfff))\n        throw new TypeError(\"Unpaired high surrogate; split UTF-8 text only at scalar boundaries\");\n      i++;\n      bytes += 4;\n    } else if (c >= 0xdc00 && c <= 0xdfff) {\n      throw new TypeError(\"Unpaired low surrogate\");\n    } else bytes += 3;\n    if (bytes > limit) throw new RangeError(\"UTF-8 byte bound exceeded\");\n  }\n  return bytes;\n}\nfunction utf8ByteLength(text) {\n  return textLength(text, MAX_TOTAL_BYTES);\n}\nfunction encodeScalars(text, buffer, consume) {\n  let used = 0;\n  for (let i = 0; i < text.length; i++) {\n    let c = text.charCodeAt(i), width;\n    if (c < 0x80) width = 1;\n    else if (c < 0x800) width = 2;\n    else if (c >= 0xd800 && c <= 0xdbff) {\n      c = 0x10000 + ((c - 0xd800) << 10) + (text.charCodeAt(++i) - 0xdc00);\n      width = 4;\n    } else width = 3;\n    if (used + width > buffer.length) {\n      consume(buffer, used);\n      used = 0;\n    }\n    if (width === 1) buffer[used++] = c;\n    else if (width === 2) {\n      buffer[used++] = 0xc0 | (c >>> 6);\n      buffer[used++] = 0x80 | (c & 63);\n    } else if (width === 3) {\n      buffer[used++] = 0xe0 | (c >>> 12);\n      buffer[used++] = 0x80 | ((c >>> 6) & 63);\n      buffer[used++] = 0x80 | (c & 63);\n    } else {\n      buffer[used++] = 0xf0 | (c >>> 18);\n      buffer[used++] = 0x80 | ((c >>> 12) & 63);\n      buffer[used++] = 0x80 | ((c >>> 6) & 63);\n      buffer[used++] = 0x80 | (c & 63);\n    }\n  }\n  if (used) consume(buffer, used);\n}\nfunction encodeUtf8Part(text) {\n  const n = textLength(text, MAX_PART_BYTES);\n  const result = new Uint8Array(n);\n  if (n) encodeScalars(text, result, function () {});\n  return result;\n}\nfunction rotateRight(x, n) { return (x >>> n) | (x << (32 - n)); }\nfunction rotateLeft(x, n) { return (x << n) | (x >>> (32 - n)); }\nfunction hexWord(x) { return (x >>> 0).toString(16).padStart(8, \"0\"); }\nfunction byteEngine(kind) {\n  const sha256 = kind === \"sha256\";\n  const state = new Uint32Array(sha256\n    ? [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]\n    : [0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]);\n  const words = new Uint32Array(sha256 ? 64 : 80);\n  const block = new Uint8Array(64);\n  let used = 0, bytes = 0, finished = false, result = null;\n  function compress(input, offset) {\n    for (let i = 0; i < 16; i++) {\n      const j = offset + i * 4;\n      words[i] = (input[j] << 24) | (input[j + 1] << 16) | (input[j + 2] << 8) | input[j + 3];\n    }\n    if (sha256) {\n      for (let i = 16; i < 64; i++) {\n        const x = words[i - 15], y = words[i - 2];\n        words[i] = words[i - 16] + (rotateRight(x,7) ^ rotateRight(x,18) ^ (x >>> 3))\n          + words[i - 7] + (rotateRight(y,17) ^ rotateRight(y,19) ^ (y >>> 10));\n      }\n      let a=state[0],b=state[1],c=state[2],d=state[3],e=state[4],f=state[5],g=state[6],h=state[7];\n      for (let i = 0; i < 64; i++) {\n        const t1 = (h + (rotateRight(e,6)^rotateRight(e,11)^rotateRight(e,25))\n          + ((e&f)^(~e&g)) + K256[i] + words[i]) | 0;\n        const t2 = ((rotateRight(a,2)^rotateRight(a,13)^rotateRight(a,22))\n          + ((a&b)^(a&c)^(b&c))) | 0;\n        h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;\n      }\n      state[0]+=a; state[1]+=b; state[2]+=c; state[3]+=d;\n      state[4]+=e; state[5]+=f; state[6]+=g; state[7]+=h;\n    } else {\n      for (let i = 16; i < 80; i++)\n        words[i] = rotateLeft(words[i-3]^words[i-8]^words[i-14]^words[i-16], 1);\n      let a=state[0],b=state[1],c=state[2],d=state[3],e=state[4];\n      for (let i = 0; i < 80; i++) {\n        const f=i<20?((b&c)|(~b&d)):i<40?(b^c^d):i<60?((b&c)|(b&d)|(c&d)):(b^c^d);\n        const k=i<20?0x5a827999:i<40?0x6ed9eba1:i<60?0x8f1bbcdc:0xca62c1d6;\n        const t=(rotateLeft(a,5)+f+e+k+words[i])|0;\n        e=d; d=c; c=rotateLeft(b,30); b=a; a=t;\n      }\n      state[0]+=a; state[1]+=b; state[2]+=c; state[3]+=d; state[4]+=e;\n    }\n  }\n  function write(input, length) {\n    if (finished) throw new Error(\"Hash already finalized\");\n    if (bytes > Number.MAX_SAFE_INTEGER - length) throw new RangeError(\"Hash length is not exact\");\n    bytes += length;\n    let offset = 0;\n    while (offset < length) {\n      if (used === 0 && length - offset >= 64) {\n        compress(input, offset);\n        offset += 64;\n      } else {\n        const take = Math.min(64 - used, length - offset);\n        block.set(input.subarray(offset, offset + take), used);\n        used += take;\n        offset += take;\n        if (used === 64) { compress(block, 0); used = 0; }\n      }\n    }\n  }\n  function digestHex() {\n    if (finished) return result;\n    let n = used;\n    block[n++] = 0x80;\n    if (n > 56) { block.fill(0, n); compress(block, 0); n = 0; }\n    block.fill(0, n, 56);\n    const high = Math.floor(bytes / 0x20000000);\n    const low = (bytes % 0x20000000) * 8;\n    for (let i = 0; i < 4; i++) {\n      block[56+i] = (high >>> (24-i*8)) & 255;\n      block[60+i] = (low >>> (24-i*8)) & 255;\n    }\n    compress(block, 0);\n    result = \"\";\n    for (let i = 0; i < state.length; i++) result += hexWord(state[i]);\n    finished = true;\n    return result;\n  }\n  return {write, digestHex};\n}\nfunction hasher(kind, expectedBytes) {\n  const isBlob = kind === \"blob\";\n  if (isBlob && (!Number.isSafeInteger(expectedBytes) || expectedBytes < 0 || expectedBytes > MAX_TOTAL_BYTES))\n    throw new RangeError(\"Git blob requires an exact nonnegative declared byte length\");\n  const engines = isBlob ? [byteEngine(\"sha256\"), byteEngine(\"sha1\")] : [byteEngine(kind)];\n  if (isBlob) {\n    const header = encodeUtf8Part(\"blob \" + expectedBytes + \"\\0\");\n    engines[1].write(header, header.length);\n  }\n  let bytes = 0, finalized = false, result = null, scratch = null;\n  function admit(n) {\n    if (finalized) throw new Error(\"Hasher already finalized\");\n    if (n > MAX_PART_BYTES) throw new RangeError(\"One input part exceeds 4 MiB\");\n    if (bytes > MAX_TOTAL_BYTES - n) throw new RangeError(\"Total byte count is not exact\");\n    if (isBlob && bytes > expectedBytes - n) throw new RangeError(\"Git blob input exceeds declared length\");\n  }\n  function consume(input, n) {\n    for (let i = 0; i < engines.length; i++) engines[i].write(input, n);\n  }\n  function updateBytes(input) {\n    if (!(input instanceof Uint8Array)) throw new TypeError(\"Byte input must be Uint8Array\");\n    admit(input.length);\n    consume(input, input.length);\n    bytes += input.length;\n    return api;\n  }\n  function updateUtf8(text) {\n    if (finalized) throw new Error(\"Hasher already finalized\");\n    const n = textLength(text, MAX_PART_BYTES);\n    admit(n);\n    if (n) {\n      if (scratch === null) scratch = new Uint8Array(SCRATCH_BYTES);\n      encodeScalars(text, scratch, consume);\n    }\n    bytes += n;\n    return api;\n  }\n  function digest() {\n    if (!finalized) {\n      if (isBlob && bytes !== expectedBytes) throw new RangeError(\"Git blob input is incomplete\");\n      result = isBlob ? {bytes,sha256:engines[0].digestHex(),git_blob:engines[1].digestHex()}\n        : engines[0].digestHex();\n      finalized = true;\n    }\n    return isBlob ? {bytes:result.bytes,sha256:result.sha256,git_blob:result.git_blob} : result;\n  }\n  const api = Object.freeze({updateBytes,updateUtf8,updateText:updateUtf8,digest,byteLength:()=>bytes});\n  return api;\n}\nreturn Object.freeze({\n  MAX_PART_BYTES,MAX_TOTAL_BYTES,SCRATCH_BYTES,utf8ByteLength,encodeUtf8Part,\n  createSHA256:()=>hasher(\"sha256\",null),\n  createSHA1:()=>hasher(\"sha1\",null),\n  createBlobHasher:expectedBytes=>hasher(\"blob\",expectedBytes)\n});\n",
+      "identity": {
+        "bytes": 8986,
+        "git_blob": "49aa3ac5e0f3948609fc4534bc0b7fd6eea0b0e9",
+        "sha256": "1f241f09065f7464bda29ce220f5217c66ae37d4134699821c261a6f4e5de39f"
+      },
+      "value": null
+    }
+  },
+  "program": {
+    "complete_utf8": "\nconst H=new Function(load(\"o179:helper:hash\").complete_utf8)(),S=new Function(load(\"courier-data:streaming-helper\").complete_utf8)(),B=new Function(load(\"courier-data:binary-reader-code\"))(),mf=load(\"courier-data:zip-parts-manifest\").value,central=load(\"courier-data:zip-central\");\nconst checks=[];function ck(id,ok,detail=null){checks.push({id,pass:!!ok,detail});if(!ok){store(\"courier-data:archive-failed-checks\",checks);throw Error(id);}}const same=(a,b)=>a.bytes===b.bytes&&a.git_blob===b.git_blob&&a.sha256===b.sha256;\nfor(const n of [0,1,63,64,65,513]){const a=Uint8Array.from({length:n},(_,i)=>(i*137+17)&255),q=S.createBlobHasher(n);q.updateBytes(a.slice(0,Math.min(31,n)));q.updateBytes(a.slice(Math.min(31,n)));ck(\"stream-helper-crosscheck:\"+n,same(q.digest(),H.identity(a)));}\nconst hasher=S.createBlobHasher(mf.whole.bytes),observations=[],selectedRecords=[];let expectedOffset=0;\nfor(let base=0;base<mf.parts.length;base+=4){\n const group=mf.parts.slice(base,base+4);\n const rr=await Promise.allSettled(group.map(async p=>{if(p.index===25)return load(\"courier-data:last-part-cache\").complete_utf8;const r=await tools.mcp__codex_apps__github_fetch_blob({repository_full_name:\"taco-jpg/p196-algorithm\",blob_sha:p.stored.git_blob});const raw=r.structuredContent?.content;if(typeof raw!==\"string\")throw Error(\"Saved Git part unavailable \"+p.index);return raw;}));\n for(let j=0;j<group.length;j++){\n  const p=group[j],r=rr[j];ck(\"part.read:\"+p.index,r.status===\"fulfilled\");const raw=r.value;\n  const stored=H.pin(raw);ck(\"part.stored-whole:\"+p.index,same(stored,p.stored));ck(\"part.index-offset:\"+p.index,p.index===base+j+1&&p.offset===expectedOffset);\n  const bytes=B.decode(raw),decoded=H.identity(bytes);ck(\"part.decoded-whole:\"+p.index,same(decoded,p.decoded));ck(\"part.canonical-base64:\"+p.index,B.encode(bytes)===raw);ck(\"part.cap:\"+p.index,bytes.length<=1048576&&raw.length<=1398105);\n  hasher.updateBytes(bytes);\n\n  for(const e of central.selected.filter(x=>x.local_offset>=p.offset&&x.local_offset<p.offset+bytes.length)){\n   const k=e.local_offset-p.offset;ck(\"selected.local-signature:\"+e.name,B.u32(bytes,k)===0x04034b50);\n   const flags=B.u16(bytes,k+6),method=B.u16(bytes,k+8),nameBytes=B.u16(bytes,k+26),extraBytes=B.u16(bytes,k+28),name=B.ascii(bytes.slice(k+30,k+30+nameBytes));\n   ck(\"selected.local-central:\"+e.name,flags===e.flags&&method===e.method&&nameBytes===e.filename_bytes&&name===e.name&&method===0&&!(flags&1));\n   const start=k+30+nameBytes+extraBytes,end=start+e.compressed_bytes;\n   ck(\"selected.complete-window:\"+e.name,end+16<=bytes.length&&e.bytes===e.compressed_bytes&&e.bytes<=262144);\n   const payload=bytes.slice(start,end),identity=H.identity(payload),key=e.name===\"publication.json\"?\"late-publication\":e.name===\"cache-publication-phase.json\"?\"late-phase\":\"late-log\",saved=load(\"courier-data:\"+key);\n   ck(\"selected.payload-identity:\"+e.name,same(identity,saved.identity));const expected=H.utf8(saved.complete_utf8);ck(\"selected.literal-body:\"+e.name,payload.length===expected.length&&payload.every((v,i)=>v===expected[i]));\n   ck(\"selected.crc:\"+e.name,B.crc32(payload)===e.crc32);\n   const descriptor={flags,method,filename_bytes:nameBytes,extra_bytes:extraBytes,local_crc32:B.u32(bytes,k+14),local_compressed_bytes:B.u32(bytes,k+18),local_bytes:B.u32(bytes,k+22),payload_offset:p.offset+start,payload_end:p.offset+end};\n   if(flags&8){ck(\"selected.descriptor-signature:\"+e.name,B.u32(bytes,end)===0x08074b50);ck(\"selected.descriptor-values:\"+e.name,B.u32(bytes,end+4)===e.crc32&&B.u32(bytes,end+8)===e.compressed_bytes&&B.u32(bytes,end+12)===e.bytes);descriptor.descriptor_base64=B.encode(bytes.slice(end,end+16));}\n   else ck(\"selected.local-values:\"+e.name,descriptor.local_crc32===e.crc32&&descriptor.local_compressed_bytes===e.compressed_bytes&&descriptor.local_bytes===e.bytes);\n   selectedRecords.push({name:e.name,part_index:p.index,central:e,local:descriptor,identity,complete_utf8:saved.complete_utf8,header_base64:B.encode(bytes.slice(k,start)),crc32_verified:true});\n  }\n  observations.push({index:p.index,name:p.name,offset:p.offset,stored,decoded,complete_saved_git_read:true,canonical_base64:true});\n  expectedOffset+=bytes.length;\n }\n store(\"courier-data:archive-progress\",{complete_parts:observations.length,decoded_bytes:expectedOffset,observations,selected_records:selectedRecords});\n notify({saved_git_archive_parts_checked:observations.length,total:mf.parts.length});\n}\n\nconst whole=hasher.digest();ck(\"archive.whole\",same(whole,mf.whole));ck(\"archive.part-count\",observations.length===25&&expectedOffset===25696175);ck(\"archive.selected-count\",selectedRecords.length===3&&new Set(selectedRecords.map(r=>r.name)).size===3);\nconst output={schema:\"p196.transducer-courier.independent-saved-archive-checks.v1\",whole,manifest:load(\"courier-data:zip-parts-manifest\").identity,part_observations:observations,central_directory:central,selected_records:selectedRecords,checks,summary:{checks:checks.length,failures:0,parts:25,decoded_bytes:whole.bytes,stored_bytes:observations.reduce((s,x)=>s+x.stored.bytes,0),directory_entries:central.entries.length,declared_expanded_bytes:central.entries.reduce((s,e)=>s+e.bytes,0),selected_payloads:3,selected_crc_verified:3,unselected_payload_crc_verified:false,original_endpoint_requests:0},qualification:\"All25 complete saved Git base64 parts were decoded and whole-hashed in order. Only the three selected late members were extracted and CRC/body-verified. Other archive bodies remain opaque under the exact accepted courier policy.\"};\nstore(\"courier-data:archive-observation\",output);return output.summary;\n",
+    "identity": {
+      "bytes": 5616,
+      "git_blob": "3fc7d04dbee4e608914ea56063abdea196b4fb0e",
+      "sha256": "43f8058aef30de384c7ca815aa3cfe1bcee8b6294ed18ddde4b5ff27bf83314e"
+    }
+  },
+  "result": {
+    "central_directory": {
+      "entries": [
+        {
+          "bytes": 0,
+          "comment_bytes": 0,
+          "compressed_bytes": 0,
+          "crc32": 0,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 30,
+          "flags": 8,
+          "local_offset": 0,
+          "made_by": 813,
+          "method": 0,
+          "name": "authorization-preflight.stderr",
+          "version_needed": 20
+        },
+        {
+          "bytes": 78,
+          "comment_bytes": 0,
+          "compressed_bytes": 78,
+          "crc32": 3149781957,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 30,
+          "flags": 8,
+          "local_offset": 76,
+          "made_by": 813,
+          "method": 0,
+          "name": "authorization-preflight.stdout",
+          "version_needed": 20
+        },
+        {
+          "bytes": 465,
+          "comment_bytes": 0,
+          "compressed_bytes": 465,
+          "crc32": 1325769303,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 23,
+          "flags": 8,
+          "local_offset": 230,
+          "made_by": 813,
+          "method": 0,
+          "name": "authorization-exit.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 0,
+          "comment_bytes": 0,
+          "compressed_bytes": 0,
+          "crc32": 0,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 764,
+          "made_by": 813,
+          "method": 0,
+          "name": "authorization.stderr",
+          "version_needed": 20
+        },
+        {
+          "bytes": 0,
+          "comment_bytes": 0,
+          "compressed_bytes": 0,
+          "crc32": 0,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 830,
+          "made_by": 813,
+          "method": 0,
+          "name": "authorization.stdout",
+          "version_needed": 20
+        },
+        {
+          "bytes": 1924,
+          "comment_bytes": 0,
+          "compressed_bytes": 1924,
+          "crc32": 2400663681,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 28,
+          "flags": 8,
+          "local_offset": 896,
+          "made_by": 813,
+          "method": 0,
+          "name": "cache-publication-phase.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 186,
+          "comment_bytes": 0,
+          "compressed_bytes": 186,
+          "crc32": 2299551070,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 27,
+          "flags": 8,
+          "local_offset": 2894,
+          "made_by": 813,
+          "method": 0,
+          "name": "cache-publication-phase.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 302,
+          "comment_bytes": 0,
+          "compressed_bytes": 302,
+          "crc32": 1049705439,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 23,
+          "flags": 8,
+          "local_offset": 3153,
+          "made_by": 813,
+          "method": 0,
+          "name": "compiler-command-01.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 88,
+          "comment_bytes": 0,
+          "compressed_bytes": 88,
+          "crc32": 1493880842,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 23,
+          "flags": 8,
+          "local_offset": 3524,
+          "made_by": 813,
+          "method": 0,
+          "name": "compiler-command-02.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 78,
+          "comment_bytes": 0,
+          "compressed_bytes": 78,
+          "crc32": 877632440,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 23,
+          "flags": 8,
+          "local_offset": 3681,
+          "made_by": 813,
+          "method": 0,
+          "name": "compiler-command-03.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 41,
+          "comment_bytes": 0,
+          "compressed_bytes": 41,
+          "crc32": 4062515796,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 23,
+          "flags": 8,
+          "local_offset": 3828,
+          "made_by": 813,
+          "method": 0,
+          "name": "compiler-command-04.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 78,
+          "comment_bytes": 0,
+          "compressed_bytes": 78,
+          "crc32": 877632440,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 23,
+          "flags": 8,
+          "local_offset": 3938,
+          "made_by": 813,
+          "method": 0,
+          "name": "compiler-command-05.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 41,
+          "comment_bytes": 0,
+          "compressed_bytes": 41,
+          "crc32": 4062515796,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 23,
+          "flags": 8,
+          "local_offset": 4085,
+          "made_by": 813,
+          "method": 0,
+          "name": "compiler-command-06.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 1927,
+          "comment_bytes": 0,
+          "compressed_bytes": 1927,
+          "crc32": 2737539059,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 25,
+          "flags": 8,
+          "local_offset": 4195,
+          "made_by": 813,
+          "method": 0,
+          "name": "compiler-setup-phase.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 4910,
+          "comment_bytes": 0,
+          "compressed_bytes": 4910,
+          "crc32": 2961867125,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 19,
+          "flags": 8,
+          "local_offset": 6193,
+          "made_by": 813,
+          "method": 0,
+          "name": "compiler-setup.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 628,
+          "comment_bytes": 0,
+          "compressed_bytes": 628,
+          "crc32": 3287575350,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 11168,
+          "made_by": 813,
+          "method": 0,
+          "name": "compiler-setup-phase.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 3793,
+          "comment_bytes": 0,
+          "compressed_bytes": 3793,
+          "crc32": 2503281721,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 25,
+          "flags": 8,
+          "local_offset": 11866,
+          "made_by": 813,
+          "method": 0,
+          "name": "diagnostic-admission.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 1925,
+          "comment_bytes": 0,
+          "compressed_bytes": 1925,
+          "crc32": 3472158387,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 21,
+          "flags": 8,
+          "local_offset": 15730,
+          "made_by": 813,
+          "method": 0,
+          "name": "diagnostic-admit.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 4120,
+          "comment_bytes": 0,
+          "compressed_bytes": 4120,
+          "crc32": 1981959465,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 17722,
+          "made_by": 813,
+          "method": 0,
+          "name": "diagnostic-admit.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 1926,
+          "comment_bytes": 0,
+          "compressed_bytes": 1926,
+          "crc32": 3615704281,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 21,
+          "flags": 8,
+          "local_offset": 21908,
+          "made_by": 813,
+          "method": 0,
+          "name": "diagnostic-after.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 223,
+          "comment_bytes": 0,
+          "compressed_bytes": 223,
+          "crc32": 3509326511,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 26,
+          "flags": 8,
+          "local_offset": 23901,
+          "made_by": 813,
+          "method": 0,
+          "name": "diagnostic-outer-exit.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 4119,
+          "comment_bytes": 0,
+          "compressed_bytes": 4119,
+          "crc32": 1657337785,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 24196,
+          "made_by": 813,
+          "method": 0,
+          "name": "diagnostic-after.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 1972,
+          "comment_bytes": 0,
+          "compressed_bytes": 1972,
+          "crc32": 2065129853,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 35,
+          "flags": 8,
+          "local_offset": 28381,
+          "made_by": 813,
+          "method": 0,
+          "name": "diagnostic-profiled-transducer.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 10695752,
+          "comment_bytes": 0,
+          "compressed_bytes": 10695752,
+          "crc32": 1882352951,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 34,
+          "flags": 8,
+          "local_offset": 30434,
+          "made_by": 813,
+          "method": 0,
+          "name": "diagnostic-profiled-transducer.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 5219,
+          "comment_bytes": 0,
+          "compressed_bytes": 5219,
+          "crc32": 3607298793,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 22,
+          "flags": 8,
+          "local_offset": 10726266,
+          "made_by": 813,
+          "method": 0,
+          "name": "diagnostic-result.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 2105,
+          "comment_bytes": 0,
+          "compressed_bytes": 2105,
+          "crc32": 2012396403,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 17,
+          "flags": 8,
+          "local_offset": 10731553,
+          "made_by": 813,
+          "method": 0,
+          "name": "elan-install.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 28,
+          "comment_bytes": 0,
+          "compressed_bytes": 28,
+          "crc32": 2178952917,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 16,
+          "flags": 8,
+          "local_offset": 10733721,
+          "made_by": 813,
+          "method": 0,
+          "name": "elan-install.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 2586,
+          "comment_bytes": 0,
+          "compressed_bytes": 2586,
+          "crc32": 710686890,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 10733811,
+          "made_by": 813,
+          "method": 0,
+          "name": "fresh-admission.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 6368,
+          "comment_bytes": 0,
+          "compressed_bytes": 6368,
+          "crc32": 1431950749,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 22,
+          "flags": 8,
+          "local_offset": 10736463,
+          "made_by": 813,
+          "method": 0,
+          "name": "fresh-build-after.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 314,
+          "comment_bytes": 0,
+          "compressed_bytes": 314,
+          "crc32": 50004461,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 23,
+          "flags": 8,
+          "local_offset": 10742899,
+          "made_by": 813,
+          "method": 0,
+          "name": "fresh-build-before.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 1899,
+          "comment_bytes": 0,
+          "compressed_bytes": 1899,
+          "crc32": 3833393797,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 16,
+          "flags": 8,
+          "local_offset": 10743282,
+          "made_by": 813,
+          "method": 0,
+          "name": "fresh-guard.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 4071,
+          "comment_bytes": 0,
+          "compressed_bytes": 4071,
+          "crc32": 1390143565,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 15,
+          "flags": 8,
+          "local_offset": 10745243,
+          "made_by": 813,
+          "method": 0,
+          "name": "fresh-guard.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 3053289771,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 19,
+          "flags": 8,
+          "local_offset": 10749375,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-01-body-1.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 706,
+          "comment_bytes": 0,
+          "compressed_bytes": 706,
+          "crc32": 3562792999,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 10749602,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-02-body-read-1.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 4130637694,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 19,
+          "flags": 8,
+          "local_offset": 10750378,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-03-body-2.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 411,
+          "comment_bytes": 0,
+          "compressed_bytes": 411,
+          "crc32": 1420737452,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 10750605,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-04-body-read-2.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 652951499,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 19,
+          "flags": 8,
+          "local_offset": 10751086,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-05-body-3.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 395,
+          "comment_bytes": 0,
+          "compressed_bytes": 395,
+          "crc32": 210210105,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 10751313,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-06-body-read-3.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 345,
+          "comment_bytes": 0,
+          "compressed_bytes": 345,
+          "crc32": 1932919300,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 10751778,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-08-body-read-4.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 712542216,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 19,
+          "flags": 8,
+          "local_offset": 10752193,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-07-body-4.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 652951499,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 19,
+          "flags": 8,
+          "local_offset": 10752420,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-09-body-5.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 395,
+          "comment_bytes": 0,
+          "compressed_bytes": 395,
+          "crc32": 210210105,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 10752647,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-10-body-read-5.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 712542216,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 19,
+          "flags": 8,
+          "local_offset": 10753112,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-11-body-6.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 345,
+          "comment_bytes": 0,
+          "compressed_bytes": 345,
+          "crc32": 1932919300,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 10753339,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-12-body-read-6.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 2523328584,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 19,
+          "flags": 8,
+          "local_offset": 10753754,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-13-body-7.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 1156,
+          "comment_bytes": 0,
+          "compressed_bytes": 1156,
+          "crc32": 4096217298,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 10753981,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-14-body-read-7.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 1414352629,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 19,
+          "flags": 8,
+          "local_offset": 10755207,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-15-body-8.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 1870041450,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 19,
+          "flags": 8,
+          "local_offset": 10755434,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-17-body-9.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 5969,
+          "comment_bytes": 0,
+          "compressed_bytes": 5969,
+          "crc32": 878976624,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 10755661,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-16-body-read-8.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 5965,
+          "comment_bytes": 0,
+          "compressed_bytes": 5965,
+          "crc32": 1395535371,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 10761700,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-18-body-read-9.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 3928652434,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 10767735,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-19-body-10.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 89700,
+          "comment_bytes": 0,
+          "compressed_bytes": 89700,
+          "crc32": 2207530788,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 25,
+          "flags": 8,
+          "local_offset": 10767963,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-20-body-read-10.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 2953901155,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 10857734,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-21-body-11.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 3009,
+          "comment_bytes": 0,
+          "compressed_bytes": 3009,
+          "crc32": 1604786680,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 25,
+          "flags": 8,
+          "local_offset": 10857962,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-22-body-read-11.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 248165459,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 10861042,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-23-body-12.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 14736665,
+          "comment_bytes": 0,
+          "compressed_bytes": 14736665,
+          "crc32": 4112526792,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 25,
+          "flags": 8,
+          "local_offset": 10861270,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-24-body-read-12.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 756767598,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 25598006,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-25-body-13.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 329,
+          "comment_bytes": 0,
+          "compressed_bytes": 329,
+          "crc32": 704302769,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 25,
+          "flags": 8,
+          "local_offset": 25598234,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-26-body-read-13.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 3171119145,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 25598634,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-27-body-14.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 9065,
+          "comment_bytes": 0,
+          "compressed_bytes": 9065,
+          "crc32": 3270269329,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 25,
+          "flags": 8,
+          "local_offset": 25598862,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-28-body-read-14.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 2747351747,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 25607998,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-29-body-15.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 722,
+          "comment_bytes": 0,
+          "compressed_bytes": 722,
+          "crc32": 383886972,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 25,
+          "flags": 8,
+          "local_offset": 25608226,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-30-body-read-15.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 2894687852,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 25609019,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-31-body-16.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 5899,
+          "comment_bytes": 0,
+          "compressed_bytes": 5899,
+          "crc32": 2980008580,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 25,
+          "flags": 8,
+          "local_offset": 25609247,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-32-body-read-16.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 162,
+          "comment_bytes": 0,
+          "compressed_bytes": 162,
+          "crc32": 3772738611,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 20,
+          "flags": 8,
+          "local_offset": 25615217,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-33-body-17.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 10515,
+          "comment_bytes": 0,
+          "compressed_bytes": 10515,
+          "crc32": 1231543677,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 25,
+          "flags": 8,
+          "local_offset": 25615445,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-34-body-read-17.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 4228,
+          "comment_bytes": 0,
+          "compressed_bytes": 4228,
+          "crc32": 1543240684,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 17,
+          "flags": 8,
+          "local_offset": 25626031,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-35-tree.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 4228,
+          "comment_bytes": 0,
+          "compressed_bytes": 4228,
+          "crc32": 1543240684,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 22,
+          "flags": 8,
+          "local_offset": 25630322,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-36-tree-read.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 2029,
+          "comment_bytes": 0,
+          "compressed_bytes": 2029,
+          "crc32": 3419260131,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 19,
+          "flags": 8,
+          "local_offset": 25634618,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-37-commit.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 2029,
+          "comment_bytes": 0,
+          "compressed_bytes": 2029,
+          "crc32": 3419260131,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 25636712,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-38-commit-read.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 523,
+          "comment_bytes": 0,
+          "compressed_bytes": 523,
+          "crc32": 3269656104,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 16,
+          "flags": 8,
+          "local_offset": 25638811,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-39-ref.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 523,
+          "comment_bytes": 0,
+          "compressed_bytes": 523,
+          "crc32": 3269656104,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 21,
+          "flags": 8,
+          "local_offset": 25639396,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-40-ref-read.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 22926,
+          "comment_bytes": 0,
+          "compressed_bytes": 22926,
+          "crc32": 3898321834,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 17,
+          "flags": 8,
+          "local_offset": 25639986,
+          "made_by": 813,
+          "method": 0,
+          "name": "http-ledger.jsonl",
+          "version_needed": 20
+        },
+        {
+          "bytes": 993,
+          "comment_bytes": 0,
+          "compressed_bytes": 993,
+          "crc32": 2582118478,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 17,
+          "flags": 8,
+          "local_offset": 25662975,
+          "made_by": 813,
+          "method": 0,
+          "name": "job-outcomes.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 3665,
+          "comment_bytes": 0,
+          "compressed_bytes": 3665,
+          "crc32": 3112287611,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 22,
+          "flags": 8,
+          "local_offset": 25664031,
+          "made_by": 813,
+          "method": 0,
+          "name": "profile-execution.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 7421,
+          "comment_bytes": 0,
+          "compressed_bytes": 7421,
+          "crc32": 2081697217,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 24,
+          "flags": 8,
+          "local_offset": 25667764,
+          "made_by": 813,
+          "method": 0,
+          "name": "publication-request.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 5282,
+          "comment_bytes": 0,
+          "compressed_bytes": 5282,
+          "crc32": 1922441825,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 16,
+          "flags": 8,
+          "local_offset": 25675255,
+          "made_by": 813,
+          "method": 0,
+          "name": "publication.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 4359,
+          "comment_bytes": 0,
+          "compressed_bytes": 4359,
+          "crc32": 2643818326,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 22,
+          "flags": 8,
+          "local_offset": 25680599,
+          "made_by": 813,
+          "method": 0,
+          "name": "source-validation.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 0,
+          "comment_bytes": 0,
+          "compressed_bytes": 0,
+          "crc32": 0,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 13,
+          "flags": 8,
+          "local_offset": 25685026,
+          "made_by": 813,
+          "method": 0,
+          "name": "syntax.stderr",
+          "version_needed": 20
+        },
+        {
+          "bytes": 0,
+          "comment_bytes": 0,
+          "compressed_bytes": 0,
+          "crc32": 0,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 13,
+          "flags": 8,
+          "local_offset": 25685085,
+          "made_by": 813,
+          "method": 0,
+          "name": "syntax.stdout",
+          "version_needed": 20
+        },
+        {
+          "bytes": 189,
+          "comment_bytes": 0,
+          "compressed_bytes": 189,
+          "crc32": 2463742236,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 14,
+          "flags": 8,
+          "local_offset": 25685144,
+          "made_by": 813,
+          "method": 0,
+          "name": "test-exit.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 1927,
+          "comment_bytes": 0,
+          "compressed_bytes": 1927,
+          "crc32": 3168893312,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 10,
+          "flags": 8,
+          "local_offset": 25685393,
+          "made_by": 813,
+          "method": 0,
+          "name": "tests.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 2237,
+          "comment_bytes": 0,
+          "compressed_bytes": 2237,
+          "crc32": 10655146,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 12,
+          "flags": 8,
+          "local_offset": 25687376,
+          "made_by": 813,
+          "method": 0,
+          "name": "tests.stderr",
+          "version_needed": 20
+        },
+        {
+          "bytes": 765,
+          "comment_bytes": 0,
+          "compressed_bytes": 765,
+          "crc32": 1759852661,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 12,
+          "flags": 8,
+          "local_offset": 25689671,
+          "made_by": 813,
+          "method": 0,
+          "name": "tests.stdout",
+          "version_needed": 20
+        }
+      ],
+      "eocd": {
+        "central_directory_bytes": 5659,
+        "central_directory_offset": 25690494,
+        "comment_bytes": 0,
+        "disk": 0,
+        "entries": 84,
+        "offset": 25696153,
+        "start_disk": 0
+      },
+      "last_part_identity": {
+        "bytes": 530351,
+        "git_blob": "ba89af58883353e5b8f46652a53c6bc255b87a57",
+        "sha256": "3590bb897cacbe43b16c9866523d1ade79128b66e9fdcd9e93c4b27c40aaa124"
+      },
+      "raw_central_base64": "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\n",
+      "raw_eocd_base64": "UEsFBgAAAABUAFQAGxYAAH4BiAEAAA==\n",
+      "selected": [
+        {
+          "bytes": 1924,
+          "comment_bytes": 0,
+          "compressed_bytes": 1924,
+          "crc32": 2400663681,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 28,
+          "flags": 8,
+          "local_offset": 896,
+          "made_by": 813,
+          "method": 0,
+          "name": "cache-publication-phase.json",
+          "version_needed": 20
+        },
+        {
+          "bytes": 186,
+          "comment_bytes": 0,
+          "compressed_bytes": 186,
+          "crc32": 2299551070,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 27,
+          "flags": 8,
+          "local_offset": 2894,
+          "made_by": 813,
+          "method": 0,
+          "name": "cache-publication-phase.log",
+          "version_needed": 20
+        },
+        {
+          "bytes": 5282,
+          "comment_bytes": 0,
+          "compressed_bytes": 5282,
+          "crc32": 1922441825,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 16,
+          "flags": 8,
+          "local_offset": 25675255,
+          "made_by": 813,
+          "method": 0,
+          "name": "publication.json",
+          "version_needed": 20
+        }
+      ],
+      "whole": {
+        "bytes": 25696175,
+        "git_blob": "62116947de99a844a35b2172285f4f39a0bec158",
+        "sha256": "cde4d72f783c6c19cfe1decc8c9b1e269c413697063d83afde5f6692b72f23a4"
+      }
+    },
+    "checks": [
+      {
+        "detail": null,
+        "id": "stream-helper-crosscheck:0",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "stream-helper-crosscheck:1",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "stream-helper-crosscheck:63",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "stream-helper-crosscheck:64",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "stream-helper-crosscheck:65",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "stream-helper-crosscheck:513",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:1",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:1",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:1",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:1",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:1",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:1",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.local-signature:cache-publication-phase.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.local-central:cache-publication-phase.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.complete-window:cache-publication-phase.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.payload-identity:cache-publication-phase.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.literal-body:cache-publication-phase.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.crc:cache-publication-phase.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.descriptor-signature:cache-publication-phase.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.descriptor-values:cache-publication-phase.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.local-signature:cache-publication-phase.log",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.local-central:cache-publication-phase.log",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.complete-window:cache-publication-phase.log",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.payload-identity:cache-publication-phase.log",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.literal-body:cache-publication-phase.log",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.crc:cache-publication-phase.log",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.descriptor-signature:cache-publication-phase.log",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.descriptor-values:cache-publication-phase.log",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:2",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:2",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:2",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:2",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:2",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:2",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:3",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:3",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:3",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:3",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:3",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:3",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:4",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:4",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:4",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:4",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:4",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:4",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:5",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:5",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:5",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:5",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:5",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:5",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:6",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:6",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:6",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:6",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:6",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:6",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:7",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:7",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:7",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:7",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:7",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:7",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:8",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:8",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:8",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:8",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:8",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:8",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:9",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:9",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:9",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:9",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:9",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:9",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:10",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:10",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:10",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:10",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:10",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:10",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:11",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:11",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:11",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:11",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:11",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:11",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:12",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:12",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:12",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:12",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:12",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:12",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:13",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:13",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:13",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:13",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:13",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:13",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:14",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:14",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:14",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:14",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:14",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:14",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:15",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:15",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:15",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:15",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:15",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:15",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:16",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:16",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:16",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:16",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:16",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:16",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:17",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:17",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:17",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:17",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:17",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:17",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:18",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:18",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:18",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:18",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:18",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:18",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:19",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:19",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:19",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:19",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:19",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:19",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:20",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:20",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:20",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:20",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:20",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:20",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:21",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:21",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:21",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:21",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:21",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:21",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:22",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:22",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:22",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:22",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:22",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:22",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:23",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:23",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:23",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:23",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:23",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:23",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:24",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:24",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:24",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:24",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:24",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:24",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.read:25",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.stored-whole:25",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.index-offset:25",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.decoded-whole:25",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.canonical-base64:25",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "part.cap:25",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.local-signature:publication.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.local-central:publication.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.complete-window:publication.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.payload-identity:publication.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.literal-body:publication.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.crc:publication.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.descriptor-signature:publication.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "selected.descriptor-values:publication.json",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "archive.whole",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "archive.part-count",
+        "pass": true
+      },
+      {
+        "detail": null,
+        "id": "archive.selected-count",
+        "pass": true
+      }
+    ],
+    "manifest": {
+      "bytes": 14823,
+      "git_blob": "9d95b07d5218db7daab691b324d51fe53b15a616",
+      "sha256": "064e1e524112254b4ab35894297adf597136c4ecdf233ba9ec93757b7c61efe4"
+    },
+    "part_observations": [
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "5ab04b24e2be7d33280020440bde765c7becbe27",
+          "sha256": "6d500299e4f02e1c4355b4640af4701df575cd9d72fb022843a6d9a005cbde3b"
+        },
+        "index": 1,
+        "name": "original.zip.part-0001.b64",
+        "offset": 0,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "f17d9c47a6b69fc0ef79574567911f487ce8de03",
+          "sha256": "90fffd0c99148f9f716e6760f31a21571fb371bdc52be4d28882fb6fe5cb9bf7"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "713a0093f5e0883150775f28b7609eb9977875aa",
+          "sha256": "603f7ea99cc199555599b99298f96dce0e5ca5ccd78c4c4429ee6469e941963d"
+        },
+        "index": 2,
+        "name": "original.zip.part-0002.b64",
+        "offset": 1048576,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "0be9ac3f8b5fe0942d95601511fb1dce8f0904fd",
+          "sha256": "81cc9f448dd45af65bb068b60e59f905e3425130c886ff9088444dad6194450c"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "86b1fad9e56e96d39e14dfbd7ab5c9d763575bd3",
+          "sha256": "5b9ee728adf6c52f60ad4b979a1a90fc07c21229fc5075c11478739a8b8c7722"
+        },
+        "index": 3,
+        "name": "original.zip.part-0003.b64",
+        "offset": 2097152,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "53562b2c78f3028b087a2097e08502bead7a155d",
+          "sha256": "328b5ae59d53c3782861ad000f73c087700fc4b690ac3e03bda1414a79af5b0e"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "e8acb6cbdc656485673298a417c563d5085dc649",
+          "sha256": "529129f17b64c155a8ee6cc9a62d3a92abdcb0aa2af0f7a868980f11a4cb10ba"
+        },
+        "index": 4,
+        "name": "original.zip.part-0004.b64",
+        "offset": 3145728,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "1b75d2cfcc78af0f26cf9558c37bd7940d74ad31",
+          "sha256": "2776b887c7c1501841d32fd495479708678301a145a1c5a37490f22489c398c3"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "6677161f7c6e5f7d8b22d03abe7865536f48a605",
+          "sha256": "f6b912978fbaa90ff63e726f409a27f4e339754e38913f4db55773d3ad9a02ec"
+        },
+        "index": 5,
+        "name": "original.zip.part-0005.b64",
+        "offset": 4194304,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "4f46ce649a2b4fad1606932885678b4c43bcb0a6",
+          "sha256": "599079fb7afa757696d6c62f7e8c3aacf6d69780594a81774f2d809622246146"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "69ff85004754e7874981a7ff2c5814806d2fbfb7",
+          "sha256": "436d01d4083c98c0a51de6ba877509277035f1c99548c0aff2f1e5f523be9a3c"
+        },
+        "index": 6,
+        "name": "original.zip.part-0006.b64",
+        "offset": 5242880,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "bf9981de50fe7ddde9e98b6bb553a42026a9516a",
+          "sha256": "a070f9bc62a4148efb26f80bf9ad5c2a4c99ea750f7a65e813649d2c50987fa5"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "efea0be422e09f5919ac035ed963872f5494a464",
+          "sha256": "af539e3a02c793de6c8bee8d74775f7f4ed127538dfca882a25f935de4318dcc"
+        },
+        "index": 7,
+        "name": "original.zip.part-0007.b64",
+        "offset": 6291456,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "790d688d0f85cd67c7a1f4478c2e100e07440f3c",
+          "sha256": "d2ba16abbc266acd579d0e73f7745a943488c1857489e553cc1f257264d091d3"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "93e854478040e4c7c56de73048f7a8d877b133d6",
+          "sha256": "bbe80a6ab5001916942c089f1eff879ee12f04146f29fa964404e25c57ca740c"
+        },
+        "index": 8,
+        "name": "original.zip.part-0008.b64",
+        "offset": 7340032,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "c06d59c58900a35af4c60b6fa9e23c742a349de8",
+          "sha256": "4468e4b4013e5e460057148b4653b6d08554299e6850b3348ff0188683f0f55c"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "215c0565f0cbd4dc1383dee0748cfc6062dade95",
+          "sha256": "eef11f74d07bee18a36533481851ea12fcff577767c118f67b466c09a27632aa"
+        },
+        "index": 9,
+        "name": "original.zip.part-0009.b64",
+        "offset": 8388608,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "07fb9bb0490014e848f7ed1b626155b343667fef",
+          "sha256": "5f68128394722b637402e9711d910a114a6ac57ce7fcfa00b0b605af0bb39da0"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "10196302c6aa043abff86427bd04b41baa7222f4",
+          "sha256": "f1cc6562f4788ae0699b8f8b4b8b8c69e5efbde701368bf8721b69c7e1e83977"
+        },
+        "index": 10,
+        "name": "original.zip.part-0010.b64",
+        "offset": 9437184,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "260025c8504233bcad23f94c70f06c21fd9e3c7c",
+          "sha256": "a62826dffd740c8b3e0c797c2a48052bb47a6fc25d78544c5b2ce41aaa206e3d"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "a0a92682c787cce7332790e6649893fcc4cd7fc5",
+          "sha256": "551aa1d0d88afc5904ea8cd6a9d9ec548586455a7ceb9e8ad858d37a7275d0ce"
+        },
+        "index": 11,
+        "name": "original.zip.part-0011.b64",
+        "offset": 10485760,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "6f538c9cf01deb315349fcc523b214382a8a5504",
+          "sha256": "ecdabf6818d70e2cc664ceaafcfa1b88b0ee49501fa7843adf5db3085fe0637b"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "0c0104874a0a0efaa6675a9e23b822d8208a37ef",
+          "sha256": "6403b9466512ef497304eb0ab4c6a8448bbf47f27e64cfdb8c254d3d5547077d"
+        },
+        "index": 12,
+        "name": "original.zip.part-0012.b64",
+        "offset": 11534336,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "d97f3b0d2fa96ba2949be06b5098d52e23f6027d",
+          "sha256": "2f43c1226883c5214ec72cb3e93caefb8ebe5be82a482f5a52e0a5bb84bc7c2e"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "675cfa9c462b82975417a9fe29d9f4bde2c994fa",
+          "sha256": "a946eeb339ebbc6b994854abeb5340e88f89197cb761e2317bbf1a89b4b56b7d"
+        },
+        "index": 13,
+        "name": "original.zip.part-0013.b64",
+        "offset": 12582912,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "97c281f45a8021e6e0c86c181c5e459cb2a74482",
+          "sha256": "a4e2cab1f2a3120d653f9dbcfa2781e5728b605682fc0cac4c35ea94baba913d"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "6a840b0e0be421d59b75f998dfd87815c33670e4",
+          "sha256": "e75cc59ef025199ddee105118a7964186baec341e6d4ffe8dbdb0aea9a6c04dc"
+        },
+        "index": 14,
+        "name": "original.zip.part-0014.b64",
+        "offset": 13631488,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "e1f8a0f014f30c3d66ee6ed5d4664a8f82645140",
+          "sha256": "aed9c416c17113642c295596ed64464f0b116b52e7efcf03514d4368c278893b"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "9828218311a7dbee629b96a6e43d12b18b16aa9f",
+          "sha256": "e9f1b6d7660e731f8729f2a9dd6179a6550d6c1d30eca9e91ab8ec320a6e3bc1"
+        },
+        "index": 15,
+        "name": "original.zip.part-0015.b64",
+        "offset": 14680064,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "78cbc8ffdc44dfda3680488485c1c69295fc5f35",
+          "sha256": "4ecdb0003fe471f37324e1e36cdff9042f95793010e3ba2b184389b3918bfdb4"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "c2f3c6f530bd285a13b62f9d70bb175f87b8804d",
+          "sha256": "60d7d56aecf4ce705a8c3dbd0e452cbbebc3d274b914d5382cd5517b233c42b0"
+        },
+        "index": 16,
+        "name": "original.zip.part-0016.b64",
+        "offset": 15728640,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "4f5720574d43f0df96d4aae0f34e1109c3141aaa",
+          "sha256": "d21405d4fe4367a189a66693db2f83c5d36ae74eccef7c4729d034a2fccc0d33"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "0d3f26427945451744a969533a73accd408aae4d",
+          "sha256": "5aa48580b4b86961870c8bc4cb94cdf558c78ecf93f0c95ea891b1150d700481"
+        },
+        "index": 17,
+        "name": "original.zip.part-0017.b64",
+        "offset": 16777216,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "5dd966b430e0cd778036131093a8368fe92d9a11",
+          "sha256": "692027306632ec49e33076f90294cf95429929f34fff519a14f2dd9ef703c10d"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "7c861bc82b879791aa5d915abca0ee2114702ddd",
+          "sha256": "ddbe6c30c42a38bff7a54ee7a9a99547d49b30d0c9ddc6b14e40896f6f6602ec"
+        },
+        "index": 18,
+        "name": "original.zip.part-0018.b64",
+        "offset": 17825792,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "cd7b797f6358fc2642e40eab68e3f60c2d9e3070",
+          "sha256": "bbb5d96976d72821a0dd83b45376ccafccc9ce5a400aaaec9cc6f93a6d2d79fe"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "e6f5c30907bf14332a1eb6b516ef03236aca8444",
+          "sha256": "f861793b66351c0cd69f2ea1316d0a317af243f9f25c7ec49dab2f3c0391a775"
+        },
+        "index": 19,
+        "name": "original.zip.part-0019.b64",
+        "offset": 18874368,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "5847c8615ce78860e28d9451fbe80424c20adf4d",
+          "sha256": "3851287d2257e0d66d23aa3cced18e98ba59486db4179cc60e7a67dae83d06a4"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "180aa4f0753f693454628374a98458f20775e3b2",
+          "sha256": "616404c577456cc207577401f890e92563473f661871c7cf62c9a0b29a955c9b"
+        },
+        "index": 20,
+        "name": "original.zip.part-0020.b64",
+        "offset": 19922944,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "a935e75d471880a155906ed7a998860d8821e1ed",
+          "sha256": "0b99e8eb696bd5935dfe150f638bc05b607724fd505574b30e80d37aee0cbaf4"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "9c71bee7d7e6deefe57153099f706e4d32f465cf",
+          "sha256": "31054ec1b75a2fb4f0e6d4988d28d68d401ae600698c60965bfc51964c033e13"
+        },
+        "index": 21,
+        "name": "original.zip.part-0021.b64",
+        "offset": 20971520,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "987839ca109827e54a2947e63b1afa6ca10e9723",
+          "sha256": "e7826ff44ed7c6e63b8cc07367317a395bd135fc9012747ae348726f8329f6d1"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "04b5ffd1391c7c294716d5ff090b4ab137dc9157",
+          "sha256": "6f7863fc9df6536e7d7301c61fa120bc7211483e5e4ae4f37e8aa10d0387d88e"
+        },
+        "index": 22,
+        "name": "original.zip.part-0022.b64",
+        "offset": 22020096,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "aacbea8eee9be8f74fe1f5073f1dd48c5a64cfca",
+          "sha256": "6010adf633f17f04684822cccb13cc6e2f05a5b10a26d5077ad8981b7cccf2c1"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "4713099ad71ea0bcd6100c7a3ea2fa95b72f2dd7",
+          "sha256": "c14a12af626403fc4b54e385666af81b78ee13d4722d587f35ca4d107ad97467"
+        },
+        "index": 23,
+        "name": "original.zip.part-0023.b64",
+        "offset": 23068672,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "fa3c29f23feac26f60db42c37179004f8137e391",
+          "sha256": "ea90bf4a380db811d0a2bc989eef236133012b86df93525d9c72c862b8304684"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 1048576,
+          "git_blob": "573fad9562fb66da1212d06e24fcc680b84c30fe",
+          "sha256": "c7a5a7886e3c716c613147a43cdb7c9c1b3f26ec82d772fce99823630a9f5d97"
+        },
+        "index": 24,
+        "name": "original.zip.part-0024.b64",
+        "offset": 24117248,
+        "stored": {
+          "bytes": 1398105,
+          "git_blob": "49801555b03fd5e93d281f7688e4649ca7918d3f",
+          "sha256": "e21d0b1ce91b3b994caaa8d24d2f62a9009a021746f5c366ff16b99a2a880173"
+        }
+      },
+      {
+        "canonical_base64": true,
+        "complete_saved_git_read": true,
+        "decoded": {
+          "bytes": 530351,
+          "git_blob": "ba89af58883353e5b8f46652a53c6bc255b87a57",
+          "sha256": "3590bb897cacbe43b16c9866523d1ade79128b66e9fdcd9e93c4b27c40aaa124"
+        },
+        "index": 25,
+        "name": "original.zip.part-0025.b64",
+        "offset": 25165824,
+        "stored": {
+          "bytes": 707137,
+          "git_blob": "c1527acb4235c2d6cb2282c85b51eb6543c96203",
+          "sha256": "cd817e0c25364091f73817359346ce12398d76168887ed0cbe67c83e0ab3fcdd"
+        }
+      }
+    ],
+    "qualification": "All25 complete saved Git base64 parts were decoded and whole-hashed in order. Only the three selected late members were extracted and CRC/body-verified. Other archive bodies remain opaque under the exact accepted courier policy.",
+    "schema": "p196.transducer-courier.independent-saved-archive-checks.v1",
+    "selected_records": [
+      {
+        "central": {
+          "bytes": 1924,
+          "comment_bytes": 0,
+          "compressed_bytes": 1924,
+          "crc32": 2400663681,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 28,
+          "flags": 8,
+          "local_offset": 896,
+          "made_by": 813,
+          "method": 0,
+          "name": "cache-publication-phase.json",
+          "version_needed": 20
+        },
+        "complete_utf8": "{\n  \"argv\": [\n    \"/usr/bin/python3.14\",\n    \"-I\",\n    \"-B\",\n    \"/home/runner/work/p196-algorithm/p196-algorithm/.full521610-transducer-profile-diagnostic/diagnostic.py\",\n    \"publish\"\n  ],\n  \"argv_exact\": true,\n  \"cwd\": \"/home/runner/work/p196-algorithm/p196-algorithm\",\n  \"elapsed_seconds\": 16.359288,\n  \"finished_at\": \"2026-12-28T12:13:00.642336+00:00\",\n  \"interruption_signal\": null,\n  \"log\": {\n    \"bytes\": 186,\n    \"file_fsync_succeeded\": true,\n    \"finalization\": \"completed\",\n    \"path\": \"cache-publication-phase.log\",\n    \"sha256\": \"44fe6c2a04fb853ec99dfd4c40d198a0f9de7da2f854cd5ca9e7ec8f16beb9d9\",\n    \"stdout_forwarded_bytes\": 186,\n    \"stdout_forwarded_completely\": true,\n    \"stream_bytes\": 186,\n    \"stream_sha256\": \"44fe6c2a04fb853ec99dfd4c40d198a0f9de7da2f854cd5ca9e7ec8f16beb9d9\"\n  },\n  \"native_acceptance\": \"not-assessed\",\n  \"phase\": \"cache-publication-phase\",\n  \"pid\": 2510,\n  \"returncode\": 0,\n  \"run\": {\n    \"GITHUB_EVENT_NAME\": \"push\",\n    \"GITHUB_JOB\": \"diagnostic\",\n    \"GITHUB_REPOSITORY\": \"taco-jpg/p196-algorithm\",\n    \"GITHUB_RUN_ATTEMPT\": \"1\",\n    \"GITHUB_RUN_ID\": \"52291877637\",\n    \"GITHUB_SHA\": \"dad2af8d070331f068fb2445b7c0658ce5d12796\",\n    \"GITHUB_WORKFLOW\": \"Profile Transducer with synchronous elaboration under one shared deadline\",\n    \"P196_CANDIDATE_COMMIT\": \"e3a2cdb0388594ff6dc33d97992de6e13c8ba341\",\n    \"P196_CANDIDATE_TREE\": \"05ab6a57b953374d09be4999a0be2e303f21918e\"\n  },\n  \"runner_exit_code\": 0,\n  \"schema_version\": 1,\n  \"scope\": \"Command execution evidence only; a running or interrupted receipt is never a pass.\",\n  \"source\": {\n    \"commit\": \"dad2af8d070331f068fb2445b7c0658ce5d12796\",\n    \"scope\": \"Git HEAD identity; not an assertion that every working file equals HEAD.\",\n    \"status\": \"git-head-identity\",\n    \"tree\": \"949b22423d89f22cab93be2a774ca9ed5831f7e8\"\n  },\n  \"started_at\": \"2026-12-28T12:12:44.283064+00:00\",\n  \"status\": \"passed\",\n  \"timeout_seconds\": 190.0\n}\n",
+        "crc32_verified": true,
+        "header_base64": "UEsDBBQACAAAAKBhnF0AAAAAAAAAAAAAAAAcAAAAY2FjaGUtcHVibGljYXRpb24tcGhhc2UuanNvbg==\n",
+        "identity": {
+          "bytes": 1924,
+          "git_blob": "3fb30fc0bf332b0c1d13c32a45ed534c856c189a",
+          "sha256": "d1d974bf98f6c7f6de4bb262510b79b3c6333d02c02e806a517f8382d4742d1a"
+        },
+        "local": {
+          "descriptor_base64": "UEsHCIE4F4+EBwAAhAcAAA==\n",
+          "extra_bytes": 0,
+          "filename_bytes": 28,
+          "flags": 8,
+          "local_bytes": 0,
+          "local_compressed_bytes": 0,
+          "local_crc32": 0,
+          "method": 0,
+          "payload_end": 2878,
+          "payload_offset": 954
+        },
+        "name": "cache-publication-phase.json",
+        "part_index": 1
+      },
+      {
+        "central": {
+          "bytes": 186,
+          "comment_bytes": 0,
+          "compressed_bytes": 186,
+          "crc32": 2299551070,
+          "disk": 0,
+          "external_attributes": 2175008800,
+          "extra_bytes": 0,
+          "filename_bytes": 27,
+          "flags": 8,
+          "local_offset": 2894,
+          "made_by": 813,
+          "method": 0,
+          "name": "cache-publication-phase.log",
+          "version_needed": 20
+        },
+        "complete_utf8": "{\"commit\": \"701b2fe27347d39ccd087ee9efdb71a00949f44a\", \"full_native_acceptance\": false, \"status\": \"DIAGNOSTIC_DATA_CUSTODY_VERIFIED\", \"tree\": \"c5ca514691607590655ac483680c50c4f31e2860\"}\n",
+        "crc32_verified": true,
+        "header_base64": "UEsDBBQACAAAAKBhnF0AAAAAAAAAAAAAAAAbAAAAY2FjaGUtcHVibGljYXRpb24tcGhhc2UubG9n\n",
+        "identity": {
+          "bytes": 186,
+          "git_blob": "e632e4a7e988ee5ad867fb5d67e36df5db5e151c",
+          "sha256": "44fe6c2a04fb853ec99dfd4c40d198a0f9de7da2f854cd5ca9e7ec8f16beb9d9"
+        },
+        "local": {
+          "descriptor_base64": "UEsHCF5dEIm6AAAAugAAAA==\n",
+          "extra_bytes": 0,
+          "filename_bytes": 27,
+          "flags": 8,
+          "local_bytes": 0,
+          "local_compressed_bytes": 0,
+          "local_crc32": 0,
+          "method": 0,
+          "payload_end": 3137,
+          "payload_offset": 2951
+        },
+        "name": "cache-publication-phase.log",
+        "part_index": 1
+      },
+      {
+        "central": {
+          "bytes": 5282,
+          "comment_bytes": 0,
+          "compressed_bytes": 5282,
+          "crc32": 1922441825,
+          "disk": 0,
+          "external_attributes": 2172649504,
+          "extra_bytes": 0,
+          "filename_bytes": 16,
+          "flags": 8,
+          "local_offset": 25675255,
+          "made_by": 813,
+          "method": 0,
+          "name": "publication.json",
+          "version_needed": 20
+        },
+        "complete_utf8": "{\"actual_ref_readback\":{\"node_id\":\"REF_kwDOVHvrqNoARHJlZnMvaGVhZHMvbWFpbnRlbmFuY2UvZnVsbDUyMTYxMC10cmFuc2R1Y2VyLXN5bmMtZGF0YTMwMS1mMjMtZjI1LXIx\",\"object\":{\"sha\":\"701b2fe27347d39ccd087ee9efdb71a00949f44a\",\"type\":\"commit\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/701b2fe27347d39ccd087ee9efdb71a00949f44a\"},\"ref\":\"refs/heads/maintenance/full521610-transducer-sync-data301-f23-f25-r1\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs/heads/maintenance/full521610-transducer-sync-data301-f23-f25-r1\"},\"created_commit\":\"701b2fe27347d39ccd087ee9efdb71a00949f44a\",\"created_tree\":\"c5ca514691607590655ac483680c50c4f31e2860\",\"error\":null,\"full_native_acceptance\":false,\"interruption_signal\":null,\"later_artifact_upload\":null,\"later_provider_terminal\":null,\"schema\":\"p196.full521610.profiled-transducer-diagnostic.publication.v1\",\"source\":{\"authority\":{\"bytes\":6076,\"git_blob\":\"8da093d45c2581970b10200997b079aa3b3ee2d4\",\"sha256\":\"d9e1bc6b8660788b32ccb7bad3e2436140b701269baed9a7646051020057cdda\"},\"authority_expires_at\":\"2026-12-28T14:01:21.000Z\",\"binding\":{\"bytes\":1550,\"git_blob\":\"56a26bc92e69b5af25fc5f26ac9fa8fa5c838d6f\",\"sha256\":\"3b8ad63a3ae6a55c69932fc85e25e52a21b63054568ca14654e7a76be5bdb7cf\"},\"build_mode\":\"FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE\",\"context\":{\"GITHUB_REF\":\"refs/heads/maintenance/subject-migration-final-b1e-j1-f16-20261226-r1\",\"GITHUB_REPOSITORY\":\"taco-jpg/p196-algorithm\",\"GITHUB_RUN_ATTEMPT\":\"1\",\"GITHUB_RUN_ID\":\"52291877637\",\"GITHUB_SHA\":\"dad2af8d070331f068fb2445b7c0658ce5d12796\"},\"full_native_acceptance\":false,\"official_replays\":0,\"schema\":\"p196.full521610.profiled-transducer-diagnostic.controls.v1\",\"source_manifest\":{\"bytes\":14275,\"git_blob\":\"e093604ef4207052c304f0f51f68bb1f5f9a23ef\",\"sha256\":\"2189d129879e144149af839bb289be6c026aa0ce0e288389957acc85ff3386c5\"},\"subject\":{\"argv\":[\"__P196_PYTHON_REALPATH__\",\"-I\",\"-B\",\"__P196_CONTROL__/diagnostic.py\",\"profile\"],\"build_mode\":\"FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE\",\"candidate_commit\":\"e3a2cdb0388594ff6dc33d97992de6e13c8ba341\",\"candidate_tree\":\"05ab6a57b953374d09be4999a0be2e303f21918e\",\"custody_branch\":\"maintenance/full521610-transducer-sync-data301-f23-f25-r1\",\"expected_parent\":\"a711a8dfb87026d6813a09468bb97ff280ba91d2\",\"fresh_build_policy\":{\"build_directory\":\"build\",\"external_packages\":0,\"fallback\":false,\"forbidden_metadata\":[\"kernel-replay-ok.json\",\"p196-runtime-binding.json\",\"p196-final-source-cache.json\"],\"full_runtime_or_replay_credit\":false,\"initial_directories\":[\".\",\"build\"],\"initial_files\":0,\"max_directories\":65536,\"max_file_bytes\":2147483648,\"max_files\":65536,\"max_path_bytes\":4096,\"max_total_bytes\":68719476736,\"old_project_artifacts_allowed\":false,\"output_root\":\"lean/.lake\",\"project_compiled_suffixes\":[\".olean\",\".ilean\"],\"restore\":false,\"save\":false},\"full_native_acceptance\":false,\"max_project_commands\":2,\"official_replays\":0,\"phase_timeout_seconds\":1230,\"profile_output\":{\"aggregate_retained_bytes\":16777216,\"overflow_probe_bytes\":1,\"read_block_bytes\":65536,\"snapshot_file\":\"profile-execution.json\",\"stage_order\":\"dependencies then profiled-target; skip target unless dependency command returns zero with complete output\",\"stdout_and_stderr\":\"combined in original arrival order per command\",\"truncation_can_pass\":false},\"profiler_flags\":[\"--profile\",\"-Dprofiler.threshold=0\",\"--stats\"],\"project_commands\":[{\"argv\":[\"lake\",\"build\",\"+P196.Automata.FoldedTransducer.ExactGraph.TransducerTablesData\"],\"index\":1,\"role\":\"dependencies\"},{\"argv\":[\"lake\",\"env\",\"lean\",\"././././P196/Automata/FoldedTransducer/ExactGraph/TransducerTablesChecks.lean\",\"-R\",\"./././.\",\"-o\",\"././.lake/build/lib/lean/P196/Automata/FoldedTransducer/ExactGraph/TransducerTablesChecks.olean\",\"-i\",\"././.lake/build/lib/lean/P196/Automata/FoldedTransducer/ExactGraph/TransducerTablesChecks.ilean\",\"-c\",\"././.lake/build/ir/P196/Automata/FoldedTransducer/ExactGraph/TransducerTablesChecks.c\",\"--json\",\"--profile\",\"-Dprofiler.threshold=0\",\"--stats\"],\"index\":2,\"role\":\"profiled-target\"}],\"project_configuration\":{\"lean/lake-manifest.json\":{\"bytes\":110,\"git_blob\":\"19485dc48aa0645b1ff30ed261b6d5c4eafdd19e\",\"sha256\":\"93f51e0e533f935c6b2cace71b8de50ba507f5b8608b8373b84c226067ad3331\"},\"lean/lakefile.toml\":{\"bytes\":105,\"git_blob\":\"c042d94099d3a864983ba27e588b25363f244414\",\"sha256\":\"e9ea9a8bac505b92328460ea6d2c7dd9faf7266aeeef5768f5afb087c0db1647\"},\"lean/lean-toolchain\":{\"bytes\":25,\"git_blob\":\"7aca1d8a939cc24c413eddd793671cdce7070b74\",\"sha256\":\"55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea\"}},\"ref\":\"refs/heads/maintenance/subject-migration-final-b1e-j1-f16-20261226-r1\",\"repository\":\"taco-jpg/p196-algorithm\",\"scope\":\"ONE_EXACT_TRANSDUCER_SYNC_OPTION_TWO_COMMANDS_ONE_SHARED_DEADLINE\",\"selected_source_count\":4,\"source_approval\":{\"bytes\":863,\"git_blob\":\"453da7a0328ca8533cbfb45e6c2a6e6f1bd33213\",\"sha256\":\"b9241d7bce31397d580fd3d1c95a71fe55745ea7a73c081ccec488dd80aeb95f\"},\"source_manifest\":{\"bytes\":14275,\"git_blob\":\"e093604ef4207052c304f0f51f68bb1f5f9a23ef\",\"sha256\":\"2189d129879e144149af839bb289be6c026aa0ce0e288389957acc85ff3386c5\"},\"target\":{\"bytes\":12917,\"git_blob\":\"325f9a22c239fc717147aa35aa6145eb6dd08488\",\"sha256\":\"9b50df49ba71c57b6d19cc7884480afcb33328562695c50017003303261f971c\"},\"target_count\":1}},\"status\":\"DIAGNOSTIC_DATA_CUSTODY_VERIFIED\"}\n",
+        "crc32_verified": true,
+        "header_base64": "UEsDBBQACAAAAKBhnF0AAAAAAAAAAAAAAAAQAAAAcHVibGljYXRpb24uanNvbg==\n",
+        "identity": {
+          "bytes": 5282,
+          "git_blob": "3926245495e928cf4be363dad01e0790167b1018",
+          "sha256": "2399315ce208744e958bd34feca4f8b5bdfb926c36d7894a6d44655a747f4d7a"
+        },
+        "local": {
+          "descriptor_base64": "UEsHCGEilnKiFAAAohQAAA==\n",
+          "extra_bytes": 0,
+          "filename_bytes": 16,
+          "flags": 8,
+          "local_bytes": 0,
+          "local_compressed_bytes": 0,
+          "local_crc32": 0,
+          "method": 0,
+          "payload_end": 25680583,
+          "payload_offset": 25675301
+        },
+        "name": "publication.json",
+        "part_index": 25
+      }
+    ],
+    "summary": {
+      "checks": 183,
+      "declared_expanded_bytes": 25684835,
+      "decoded_bytes": 25696175,
+      "directory_entries": 84,
+      "failures": 0,
+      "original_endpoint_requests": 0,
+      "parts": 25,
+      "selected_crc_verified": 3,
+      "selected_payloads": 3,
+      "stored_bytes": 34261657,
+      "unselected_payload_crc_verified": false
+    },
+    "whole": {
+      "bytes": 25696175,
+      "git_blob": "62116947de99a844a35b2172285f4f39a0bec158",
+      "sha256": "cde4d72f783c6c19cfe1decc8c9b1e269c413697063d83afde5f6692b72f23a4"
+    }
+  },
+  "schema": "p196.transducer-courier.independent-complete-archive-observation.v1",
+  "scope": "Complete whole opaque archive and three selected-member identity/CRC closure from already saved immutable Git records. No original endpoint or runtime request."
+}

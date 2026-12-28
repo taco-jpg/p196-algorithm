@@ -1,19 +1,21 @@
-# P196 physical reorganization — recovery checkpoint
+# Physical migration recovery checkpoint
 
-The reorganization is incomplete. Main has not been updated. P196 remains unresolved.
+Status: INCOMPLETE. P196 remains UNDECIDED. `main` has not been updated by this checkpoint.
 
-## Physical state
+## Actual mathematical tree
 
-Main13 is materialized at `620aa8058162e8388ff1120825d8120662c1cdec`, tree `b82743771adcc45913823da2b03caaccc0fb3276`, with parents `698df6486455ff7aa12692edd488fd953d70e666` and original `3815cdcde0e1c9a01f05cfbcad45d8f4d6b3275d`. Its44 additions and3 replacements place TagTriangle, the registry and color-cover computation artifacts under mathematical subjects. Root source/actual review passed; independent actual review is assigned485. The previous independently accepted base remains698df. Derived Main13 counts are32164 files,7448 Lean modules,683 projects and13358 endpoints; a fresh final census and canonical native verification are pending.
+Canonical candidate: `8b7d4f07aee9e3fb35537fd13106c3bdfa8795fb`; tree `02484ae979963f2e9c7dd66855fd5f8266f1778a`. Main13's 47-path delta passed independent actual review. Full22's eight additions, complete original custody, relocated explicit type audit passed separate independent actual review. Derived counts: 32,172 files, 7,449 Lean modules, 684 projects, 13,359 endpoints. Fresh census remains pending.
 
-## Verification state
+## Exact diagnostic state
 
-The Transducer synchronous diagnostic compiled successfully; the complete compiler stream survives. Three late publication receipts remain open. Corrected archive courier SOURCE has independent688-check acceptance. Its actual13-leaf controller is `744ea567881d106f2e2b4709f253a6655295c2d6`, sole inert parent4c57. Independent actual review is pending. Its distinct recovery grant expires `2026-12-28T14:10:41.753Z`; no activation or original request has occurred at this checkpoint.
+Transducer saved diagnostic compilation plus three late records are independently accepted. The prefix failure archive is completely preserved; its selected stderr identifies the obsolete test11 selector before any Lean execution. The minimal fixture repair passed independent SOURCE review. Actual repaired controller `f9984f24fc83ea385b6a9e303c5a31f22eca8274` is inert, pending independent actual review. Its grant expires at `2026-12-28T15:05:16.717Z`; no stale grant may be reused. Current exact task fences: assembly23, transport25, organization29, shortboundary5, memory4.
 
-The five-prefix diagnostic failed at the Python test gate before candidate checkout or Lean. Original LOG1/ZIP0 is closed. A separate source-only courier selects its exact10419-byte saved artifact. No diagnosis, new grant or acquisition is claimed.
+## Continuing physical intake
 
-## Continuity
+The next archive intake covers 23 immutable commits, 4,097 changed path versions, 2,921 distinct bodies before prior reuse. Complete 760 raw-directory records, exact history deltas, program, manager state, graph, source controls are preserved here. Mathematical archive mapping is assigned to Portable. Root retains the separate manager/following-lower intake.
 
-The environment reset after controller creation and before activation. Same organizer301 and fences23/25/29/5/4 were recovered. Root owns physical integration/publication; Prior owns Full22 canonical placement SOURCE; Union owns the recovery reviews; Portable owns the prefix courier and final recipe wording. Existing researchers retain their work. Do not duplicate the existing organization automation.
+## Remaining acceptance gates
 
-All prior recovery artifact paths/pins and prior checkpoint/README are retained. `CHECKPOINT.json` records exact source and control identities, ownership and pending census, compilation, official replay, axiom/registry/import/reference/reproduction checks, preservation accounting, independent review, final same-tree publication and published-main inspection.
+Independent actual repaired-controller review, actual repaired Python tests, prefix diagnostic, fifth Full22 audit SOURCE review, updated census bindings, exact late archive materialization, current capacity accounting, fresh complete compilation, official kernel replay, axioms, registry/import/reference/reproduction checks, generated navigation, exact preservation accounting, independent final-tree review, Final11, same-tree publication to `main`, published-tree inspection.
+
+The sole authoritative mathematical obligation table remains in the canonical repository. Conditional results are not completed constructions. Complete prior checkpoint entries remain unchanged; original commits, runtime DATA histories, current physical candidates are retained as commit ancestry. `CHECKPOINT.json` contains exact artifact pins, ownership, execution status, recovery reading order.
