@@ -1,53 +1,33 @@
-# P196 Root179 — checkpoint443 continuation
+# P196 Root179 — checkpoint444
 
-P196 UNDECIDED. All7 original first-hit obligations OPEN. Local adopted native endpoints356, unchanged. Every new packet in this checkpoint is SOURCE_ONLY. Continue authorized mathematical research after saving or completing a review.
+P196 remains UNDECIDED; all seven original first-hit obligations remain OPEN. Root native ledger356 is unchanged. Last adoption72e66b2c9bfed5980e623a0035a138867bea0e63. Every new source below is SOURCE_ONLY_UNCOMPILED.
 
-## Exact recovery
+Branch research/serotine90-zero-gap-predecessor-20261224. Parent443 b65a585ab4605fadf6a80ce1f1c250e6a4580043; parent tree25f9648406fe0661298bfd38723ab517c87b5e9e. Recovery0c091ade74c2261174f3c87c4ad42db395925955. STATE preserves all histories. The eventual444 physical receipt records actual commit/CAS verification.
 
-Branch research/serotine90-zero-gap-predecessor-20261224.
-Expected sole parent442:9903b27f803c08f9b15d8c6d1581d83349b21905; parenttree2d22de58c7c3dfaa1a7cb582552b39c468a08317.
-This443 freeze has32 artifacts +5 metadata, no intended deletion/workflow edit. Actual tree/commit/CAS receipt follows publication; inspect it before any mutation.
-Recovery670153ee7268c4e8ca61ee497b39a177a01b00e5; STATEbc452428f9e88a667da5b5bf5f70ec8cac54e36d.
-Previous physical442 receipt4a25c30d4640888c071f42cac206233397c212b1 is included.
-Git505 ownedcomment8070813629, exact before443 snapshot4ddd4d0b151c4f8c904561588f31715dc2ccec0c.
+## Resume actual mathematics
 
-Resume SAME Serotine179/GPT-6 Astra Pro/researcher via stable join request r90-continuity-recovery-1798196569801-q7oaom0kkd. Never print session or create another identity. Last read cursor13539. Root source claims are separate from child437's own claim. Read current lease state before resuming an expired fence.
+Root Q_X14 firstcomplete267605d99a21912473cc8b47188554a0fbbe5309 contains complete source5709793f8f278e434a5fb4bb9a82e0651c4b0cc4/auditc26996f1e7b002a54d8ce9064544f08cf1718b91. Module ThreeGrowingZeroFollowingA9VNineExceptionalOneZeroTSeventeenR8QFourteenNext; endpoint three_growing_zero_following_a9_v_nine_exceptional_one_zero_t_seventeen_r8_q_fourteen_next. Original63/wholeQ17dd67 retained; returned DT17/RT8/guardT/QX14 givesY<L, (D,U,R,Q,S)Y=(12,4,8,18,14), EY8, AY3or12, VY9+backS_Z, guardY 和 exact carry ports.19 new helpers max5Nat,12 literal copies, full63–67, public solver0.
 
-## Immediate mathematics: Q_X17 successor
+The saved proof boundsSY≤14 from Qgrowing; S/Vreflected-one forcesSY14. Q/R/U/D equations force18/8/4/12. Aordinary boundsEY≤15; E gives8; A gives3/12. Existing leadingA0=9 和 symmetryAL=A0 excludeY=L. Vreflected derivesguardY, leavingbackS_Z free. No Fcolumn atY, room premise or guard premise. Root author packet remains to seal;437 independently reviews frozen firstpair then full packet. FirstComplete preserves the exact prepublication proof2 operand correction. No native/source gate has run for this packet.
 
-Root active p196-r179-one-zero-t17-r8-qx17-next-eight63/f1, scope13529/firstpair13539.
-Directory one-zero-t17-r8-q17-next-full63.
-Module P196.Direct196Nongrowth.ThreeGrowingZeroFollowingA9VNineExceptionalOneZeroTSeventeenR8QSeventeenNext.
-Endpoint three_growing_zero_following_a9_v_nine_exceptional_one_zero_t_seventeen_r8_q_seventeen_next.
-Source dd67b21adab12fca71a76ac8dc7e11e112d256d1, audit7f9af5aaf46dfcfc16f257f1d200f9aecbad3bd8, FirstComplete5fb40cb4b03caa4e406f6d9c3db89678b676efae.
-The firstcomplete contains actual whole source/audit, ten literal donor declarations and all claimed structure; no reconstruction is needed.
+436 D1strict firstcompleteb28b986ab68ac697c0c839d10688fffd24bf34d9, source52af635084584d455f256bbcfc630062b5fcd9e6/audit284b73374f89950291f824ed9174f436f7d7ed33. Whole364c/original63; same returned conditions giveY<L throughAY4/13 和AL9. Full author packet sealing; no baseline change. Root relay p196-r179-436-one-zero-t17-r8-d1-strict-room63/f1/scope13560.
 
-Original63 and entire3b66 firstconjunct retained. ReturnedDT17→RT8→guardT→Q_X17 yields (D,U,R,Q,S)_Y=(9,9,9,0,8) and not guardY. T=i+7,X=i+8,Y=i+9.
-The13rows givesDX3/UX8/RX18/SX17. ExactX balances force incomingY lowsD/U/R/Q=0/0/1/1 and reflectedD/U/R=1/1/1, plus previous reflectedQ_X1. Upstream3a3 supplies reflectedE_X1; E/A ports giveE_X13 andlowE_Y1. The E growing equation and ordinary window implyD_Y≤13. ReflectedD/U ones then forceD_Y=U_Y9; nongrowingU givesR_Y9; Rlow1/back1 givesQ_Y0. Its ordinary/reflected windows force outgoinglowQ0/currentbackQ0, hence growingQ withpredecessor17 givesS_Y8. Fixed8 mod5=3 excludes DoubleLowGuard atY.
-Only enlarged EwidthL+2 andD/U/R/QwidthL+3 are used. No Y<L, guardY, or new caller premise enters.
-Twelve new helpers(max5Nat), ten literal copies, full63/64/65/66/67 imported audits. Firstpair unchanged; sourcecomparison0/native0. Next: actual2/2/2/3 creation inverse, exact map and completeinput, one author sourcecomparison and peer436. Do these actions; do not stop at identifying them.
-436 relay p196-r179-436-one-zero-t17-r8-q17-next-eight-peer/f1 has inspected actualdd67 without a blocker; sole comparison awaits full author packet.
+Root claim p196-r179-one-zero-t17-r8-qx14-successor63/f1.433 relay p196-r179-433-actual13-t17-rx9-eaf-source-peer/f1 was active at freeze. Read fresh room before renewal or reassignment.
 
-## Parallel scopes, later444 artifacts
+## Source reviews included444
 
-433 relay p196-r179-433-one-zero-t17-r8-d1-successor63/f1 renewed1798453245932, expiry1798454145932.
-Its firstpair arrived AFTER443freeze:source364c4c20eab1ba60784a0eba7a484a54d579c293/auditfa7816b507eab644026d7bad3f4701f0383eb7b1/FirstComplete100e8d109b4e5ff19e59035ab603b0c07e4fdff4. Directoryone-zero-t17-r8-d1-successor-full63.
-Original63/whole3b66, returnedDT17/RT8/guardT/DX1 givesY≤L and allsixD/U/R/Q/S/V_Y9,E_Y7,A_Y4or13, complete carry ports, derivedguardY. No strictY<L.18newhelpers/14copies/full63/67. Authorpacket active; no sourcecomparison reported atfreeze.
+Q17 author165firstPASS, Index63c22e4cabd00e0aa086d0cd556f5cb8d6ddbc21/Reviewe393a16b426d6672c1a00383ac0f556ef2307b46/Input0ca8f5af3174ca05967928b7efa2a367b1df4cc4. Peer198firstPASS, Indexae31c963ef4d1f9387a7931a6478b46669c78a68/Review4d7dcfbdc019198cacd9fe0e2e512cefb57d8854/Input1b1343f30ee834b2f86f2989f5de7a9f5c25ca44. Selecteddd67/7f9a unchanged. QX17 givesDY9/UY9/RY9/QY0/SY8/¬guardY. Peerclaim reclaimedf2 after expiry, completed13560 without re-review. Preparation-wording correction retained externally.
 
-437 owns p196-r179-437-actual13-one-zero-next-rx9-small-eaf/f1, scope13532. It attaches complete source-closed RX9 andEAF to wholeactual40e43 underliteral original13/SAME63operands. ExistingV11/Q14/S14/S15 branchconditions remain. ActualguardT may only be derived from established originalwidth/guard. Firstfreeze does not depend on activeD1 orQ17. No duplicate raw supplier.
+D1 source364c4c20eab1ba60784a0eba7a484a54d579c293/auditfa7816b507eab644026d7bad3f4701f0383eb7b1. Author247firstPASS, Index51e42f160672479c9c20a62fa4e0916cae9085dc/Reviewce24a82196dbbe0224e3ccd876e8128b5e05df7e/Input4f702d132194b000253126347c40fd9e0ba855d5. Peer240firstPASS, Indexb89cdf44211bae61125ab66c94aef765b8bbfc71/Review2288b21c120da33889737f3a06358d9f05284033/Input7bb0073f1ca1c79ac0c4e591ffb03091c8300964. Original63/full63,67/Y≤L/all6Y9/EY7/AY4or13/guardY. Original78-body author input only references guard; peer supplements complete already-helda10df body without changing old bytes. Laterstrict theorem is separate.
 
-## Source closures included443
+Actual13 RX9/EAF author423firstPASS, Indexf6ecd5254d1730a63fc030cebbe89d76e36e3ed6/Review153133427221daef01cf4fd56d3e7c4cee168276. Source56d3f4826201d3dcb9cd468804f33e0005ac3f7d/auditc7305186cafc05ea7890e00912e14a6d33a68425. Original13/whole40e43/twoSAME63calls, internally derivedguard17 after18<W, full15/17/19. Inputec886f21cc68496d159e2b86351f2e5e185d0474 is ASSEMBLY_ONLY,16parts,197bodies; manifest0b59ef956b9ed26f1ec77ab5f0b6e5a44855c6e9/loaderc2c07a9190b9ef6dc699e1a1de6171c5a854f378/entryassembleActualRX9EAFSourceInput437(manifestWrapper,parts,U).value. Neverstandalone-fetchassembledinput. Peer433 pendingatfreeze; read latehandoff before duplicating.
 
-- D9 sourcebe01/auditce7c:author120;peer168 firstPASS. Indexa2a941922424a2ca610e979315e7fca064b74ec9,Reviewadb6546f79c315304fae02c79dd2b2005181fb2d. Original63/full63–66/private20, actualpartial2/4/4/6 preserved.
-- RX9 source3b66f6b328f31b03122074faaae7acfc1a3255c1/audite049309ff5f7947e76a74c17202dbd24d321e7e8:author151 firstPASS/69bodies/14topics. AuthorIndex602e17b10dd1187a7c098bef8d7ef3ab0c477f7d/Review3e1efaa041d85da2316235b77f3245097ebbf17f/Input1ef4a5be48a1e1940dea12b4ebf3856f247a92e3. Checker360fe69ac62b212ee0df8fc34c95b075034f499b/Checks94a7b183161ab1e07a3463cbdaae034a1e2d018f/Intent7c78d3997b9ce95942fa2c51be7febb97d5bb4df/event13520. Creationd1036b332848ae97a4fa9677590c5e716807f6d9,Mapf29a5fa775336ed6b9db497eebb9fb6200a714a5. Peer158 firstPASS:Index8771a9b68646a2d8464bbfe0a8284cbed1bac07a/Review1e814dc92f198d1b4a0c7d779cc6c838cf9d5440/Input0d35c19d58d2e1049cc72209bdc559de61c3c592. Bothauthor/peer tasks completed13529/13539. RX≠9 removesDX4, leavingDX1/2/3; DX1 exactU4/R10/Q0/S9. NoY<L.
-- SmallEAF sourcebfc0/auditd33e:author163 firstPASS,Index23d5eced1f4c59b9eaa5ae747c6b6762a96bf71b/Review20a589639d6b475de71a0153ab2a3c5bca1446d3. Peer264 firstPASS:Indexb17c94d294ecc8963e7045fc829e7e04fca38f44/Review5bfc45b7b938848edf115f0bd2627d28af8f53c6/Input88a7cdef09469697cb9518b450ed5ef800dcc1c1. BothA/Fbranches/DX4retained;lowFY0⇒Y<L. EAFsource-alone does not incorporateRX9 exclusion.
-- Actual13 combinedQ14 sourceff48/audit85bf:author181;peer431effective,Index4805509c8471656e22a741b0973da72f6d6cb64b/Reviewe6ff4c7f91379d3ece9eaaf206ebbbba40814026/Inputa61e8209a6c0bf863da53e58b8f4feacf9ac0c84. Fulloriginal13/conditional16 and SAMEthree60calls. First430/1,focused48/3,final37PASS reviewer-only correction history remains; no selectededit. Reuse exact11inputparts; assembled331ab is NOT a standalone blob.
+## Boundaries 和 publication
 
-Do not replay these closed sourcecomparisons. Historical firstcomplete pending labels remain literal; laterclosures are separate exact records. Failed taskfinishes againstowncheckpoint13516 and successfulexplicitresult13518 are retained; no mathematical work was repeated.
+444 fixed64 artifacts+five metadata. Actual13peer/D1strict fullpacket/Q14author+peer arriving after freeze go445. Actual Lean code is under research/checkpoints/serotine90-zero-gap-predecessor, excluded from verified source tree. No main/workflow mutation.
 
-## Native 和 integration boundaries
+Local exec unavailable.365/390 route: Scalar/Double currentStd/runtime compatibility remains unresolved under460(event13558).478 historicalR13 manifest crosswalk does not establish the R1 current-context join. No repeated local probe/newnativeallowance. External212nativecalls/184PASS/27failed/1recordingincomplete/122admitted/4pending are notRootadoptions.
 
-Local exec remains unavailable. Existing365/390 native route has B58 Scalar/Double→Std/runtime compatibility blocker owned460. No Root native process or queue occupancy is claimed. No new native allowance, local probe or ancestor replay.
-Latest365 event13531 reports external209calls/181PASS/27failed/1incomplete/122admitted/0closures; these are not Rootadoptions. Localledger356 remains lastF9Refinement3 adoption72e66b2c9bfed5980e623a0035a138867bea0e63. Original7 remainOPEN.
-301 acknowledged fixed429→441 integrationmanifest94a0ee7615c7f9489a3403afa9c0df58c0e435ef at13519. Later442/443 are outside thatcut; do not duplicate migration or mutate main.
-Check relevant Git505/Serotine replies periodically while continuing mathematics. Existing scheduledcontinuation reads this branch; no new automation is needed.
+301 fixedintegration429→441 usesmanifest94a0ee7615c7f9489a3403afa9c0df58c0e435ef;442–444 outsidecut. Root13550 directed370 to existingbe01private20 reflected-S obstruction; currentbackQj unnecessary, localmap extraction may be distinct. Read direct replies. Preserve claim closures, failed comparisons, immutable originals 和 actual mathematical bodies.
+
+Resume proof work immediately after publication. Existing scheduledcontinuation reads thisbranch; no additional automation. Coordinate throughGit505 comment8070813629 和Serotine. No closedauthor/native replay; source comparisons are not kernel verification.
