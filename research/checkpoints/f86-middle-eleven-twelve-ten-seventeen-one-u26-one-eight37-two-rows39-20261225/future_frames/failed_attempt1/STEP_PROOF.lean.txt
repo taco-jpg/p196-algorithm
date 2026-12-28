@@ -1,0 +1,48 @@
+ := by
+  let B := nextColumns q L
+  let C := nextColumns B (L+1)
+  change Admissible (L+1) B at hB
+  change carry B (L+1)=0 at hB0
+  change carry C (L+1)=0 at hC0
+  change ∀ j, j<L+1 → nextColumns C (L+1) j≤9 at hsmall
+  change B i=9 at hBi
+  change C i=9 at hCi
+  change carry B i=0 at hBl
+  change carry C i=0 at hCl
+  change carry B ((L+1)-(i+1))=1 at hBh
+  change carry C ((L+1)-(i+1))=1 at hCh
+  have hC : Admissible (L+1) C := by
+    simpa only [C,nextWidth,hB0,if_true] using NormalizationBridge.admissible_next B (L+1) hB
+  have hi1B : i+1<L+1 := by omega
+  have qb1 := row_bit q L (L-(i+1)) hq (Nat.sub_le _ _)
+  have qb2 := row_bit q L (L-(i+2)) hq (Nat.sub_le _ _)
+  have ql1 : carry q (i+1)=0 := by rw [row_low q i,hqi,hql]
+  have bn1 : B (i+1)=q (i+1)%10+1+carry q (L-(i+1)) := by
+    have he := row_grow q L i hq hi hg
+    simp only [hqi,ql1,Nat.add_zero] at he
+    rw [Nat.mod_eq_of_lt (bit_one_small _ qb1)] at he
+    simpa only [B,Nat.add_assoc] using he
+  have boundB : B (i+1)≤11 := by
+    have hm : q (i+1)%10<10 := Nat.mod_lt _ (by decide)
+    omega
+  have bl1 : carry B (i+1)=0 := by rw [row_low B i,hBi,hBl]
+  have cl1 : carry C (i+1)=0 := by rw [row_low C i,hCi,hCl]
+  have bb2 := row_bit B (L+1) ((L+1)-(i+2)) hB (Nat.sub_le _ _)
+  have cb2 := row_bit C (L+1) ((L+1)-(i+2)) hC (Nat.sub_le _ _)
+  have bh : (B (i+1)+carry B ((L+1)-(i+2)))/10=1 := by
+    simpa only [Nat.add_assoc,hBh] using (row_high B (L+1) (i+1) hB hi1B).symm
+  have ch : (C (i+1)+carry C ((L+1)-(i+2)))/10=1 := by
+    simpa only [Nat.add_assoc,hCh] using (row_high C (L+1) (i+1) hC hi1B).symm
+  have cn1 : C (i+1)=B (i+1)%10+(B (i+1)+carry B ((L+1)-(i+2)))%10 := by
+    simpa only [C,Nat.add_assoc,bl1,Nat.add_zero] using row_ng B (L+1) (i+1) hB hi1B hB0
+  have small := hsmall (i+1) hi1B
+  have ed := row_ng C (L+1) (i+1) hC hi1B hC0
+  simp only [Nat.add_assoc,cl1,Nat.add_zero] at ed
+  rw [ed] at small
+  obtain ⟨b9,c9,bh2,ch2⟩ := small_pair _ _ _ _ boundB bb2 cb2 cn1 bh ch small
+  have qh1 : carry q (L-(i+1))=(q (i+1)+carry q (L-(i+2)))/10 := by
+    simpa only [Nat.add_assoc] using row_high q L (i+1) hq hi
+  have port : q (i+1)%10+1+(q (i+1)+carry q (L-(i+2)))/10=9 := by
+    rw [b9,qh1] at bn1
+    exact bn1.symm
+  exact ⟨q_port _ _ (hq.2.2.1 (i+1) hi) qb2 port,ql1,b9,c9,bl1,cl1,bh2,ch2⟩

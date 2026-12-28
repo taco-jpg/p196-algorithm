@@ -1,0 +1,64 @@
+ := by
+  let B := nextColumns q L
+  let C := nextColumns B (L+1)
+  change Admissible (L+1) B at hB
+  change carry B (L+1)=0 at hB0
+  change carry C (L+1)=0 at hC0
+  change ∀ j, j<L+1 → nextColumns C (L+1) j≤9 at hsmall
+  change B i=1 at hBi
+  change carry B i=0 at hBl
+  change carry C i=0 at hCl
+  have hC : Admissible (L+1) C := by
+    simpa only [C,nextWidth,hB0,if_true] using NormalizationBridge.admissible_next B (L+1) hB
+  have hi0 : i<L := by omega
+  have hi1 : i+1<L := by omega
+  have hiB : i<L+1 := by omega
+  have hi1B : i+1<L+1 := by omega
+  have hi2B : i+2<L+1 := by omega
+  have qb2 := row_bit q L (L-(i+2)) hq (Nat.sub_le _ _)
+  have qb3 := row_bit q L (L-(i+3)) hq (Nat.sub_le _ _)
+  have qh1 : carry q (L-(i+1))=0 := by
+    have he := row_high q L (i+1) hq hi1
+    simp only [Nat.add_assoc,h8] at he
+    exact he.trans (Nat.div_eq_of_lt (bit_eight_small _ qb2))
+  have qh2 : carry q (L-(i+2))=0 := by
+    have he := row_high q L (i+2) hq hi
+    simp only [Nat.add_assoc,h1] at he
+    exact he.trans (Nat.div_eq_of_lt (bit_one_small _ qb3))
+  have ql1 : carry q (i+1)=0 := by rw [row_low q i,hqi,hql]
+  have ql2 : carry q (i+2)=0 := by simpa only [Nat.add_assoc,h8,ql1] using row_low q (i+1)
+  have bn1 : B (i+1)=9 := by
+    simpa only [B,hqi,h8,ql1,qh1] using row_grow q L i hq hi1 hg
+  have bn2 : B (i+2)=9 := by
+    have he := row_grow q L (i+1) hq (by simpa only [Nat.add_assoc] using hi) hg
+    simpa only [B,Nat.add_assoc,h8,h1,ql2,qh2] using he
+  have bl1 : carry B (i+1)=0 := by rw [row_low B i,hBi,hBl]
+  have bcur := row_bit B (L+1) ((L+1)-(i+1)) hB (Nat.sub_le _ _)
+  have ci : C i=2+carry B ((L+1)-(i+1)) := by
+    have he := row_ng B (L+1) i hB hiB hB0
+    rw [hBi,hBl] at he
+    rw [Nat.mod_eq_of_lt (bit_one_small _ bcur)] at he
+    simpa only [C,←Nat.add_assoc,Nat.reduceAdd,Nat.reduceMod] using he
+  have cl1 : carry C (i+1)=0 := by
+    rw [row_low C i,ci,hCl,Nat.add_zero]
+    exact Nat.div_eq_of_lt (bit_two_small _ bcur)
+  have bb2 := row_bit B (L+1) ((L+1)-(i+2)) hB (Nat.sub_le _ _)
+  have cb2 := row_bit C (L+1) ((L+1)-(i+2)) hC (Nat.sub_le _ _)
+  have cn1 : C (i+1)=9+(9+carry B ((L+1)-(i+2)))%10 := by
+    simpa only [C,Nat.add_assoc,bn1,bl1,Nat.add_zero,Nat.reduceMod] using row_ng B (L+1) (i+1) hB hi1B hB0
+  have small := hsmall (i+1) hi1B
+  have ed := row_ng C (L+1) (i+1) hC hi1B hC0
+  simp only [Nat.add_assoc,cl1,Nat.add_zero] at ed
+  rw [ed] at small
+  obtain ⟨bh2,ch2,c1⟩ := prefix_small _ _ _ bb2 cb2 cn1 small
+  have bb3 := row_bit B (L+1) ((L+1)-(i+3)) hB (Nat.sub_le _ _)
+  have bh3 : carry B ((L+1)-(i+3))=1 := nine_high_one _ bb3 (by
+    simpa only [Nat.add_assoc,bn2,bh2] using row_high B (L+1) (i+2) hB hi2B)
+  have bl2 : carry B (i+2)=0 := by simpa only [Nat.add_assoc,bn1,bl1] using row_low B (i+1)
+  have cl2 : carry C (i+2)=0 := by simpa only [Nat.add_assoc,c1,cl1] using row_low C (i+1)
+  have cn2 : C (i+2)=9 := by
+    simpa only [C,Nat.add_assoc,bn2,bl2,bh3] using row_ng B (L+1) (i+2) hB hi2B hB0
+  have cb3 := row_bit C (L+1) ((L+1)-(i+3)) hC (Nat.sub_le _ _)
+  have ch3 : carry C ((L+1)-(i+3))=1 := nine_high_one _ cb3 (by
+    simpa only [Nat.add_assoc,cn2,ch2] using row_high C (L+1) (i+2) hC hi2B)
+  exact ⟨ql2,bn2,cn2,bl2,cl2,bh3,ch3⟩
