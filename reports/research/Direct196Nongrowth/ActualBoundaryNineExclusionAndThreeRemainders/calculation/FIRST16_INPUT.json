@@ -1,0 +1,173 @@
+{
+  "schema": "root370-r4-sixteen-growing-new-predecessor-input-v1",
+  "scope": "Only the sixteen growing r4 parents. Do not run old10target or old20target rows.",
+  "targets": [
+    {
+      "r": 4,
+      "word": [
+        18,
+        7,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        7,
+        4,
+        5,
+        15
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        7,
+        4,
+        14,
+        6
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        7,
+        4,
+        14,
+        15
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        7,
+        13,
+        5,
+        6
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        7,
+        13,
+        5,
+        15
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        7,
+        13,
+        14,
+        6
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        7,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        16,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        16,
+        4,
+        5,
+        15
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        16,
+        4,
+        14,
+        6
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        16,
+        4,
+        14,
+        15
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        16,
+        13,
+        5,
+        6
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        16,
+        13,
+        5,
+        15
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        16,
+        13,
+        14,
+        6
+      ]
+    },
+    {
+      "r": 4,
+      "word": [
+        18,
+        16,
+        13,
+        14,
+        15
+      ]
+    }
+  ],
+  "provider": {
+    "git_blob": "c9ba79545ec486297946c418014190f1e6f3a1f0",
+    "raw": "import Std\n\n/-!\nExact executable inverse transducers for a finite low-to-high prefix.\nThe unconstrained innermost carry makes these relations an overapproximation\nof full words. No assertion of full-word realizability is made.\n-/\nnamespace SevenColumn\n\ndef carry (a x : Nat) : Nat := (a + x) / 10\n\ndef lowDigit (a x : Nat) : Nat := (a + x) % 10\n\n/-- Nonoverflow equations, with current low incoming and high outgoing carry. -/\ninductive NoOverflow : List Nat → List Nat → Nat → Nat → Prop\n  | nil (x y : Nat) : NoOverflow [] [] x y\n  | cons {p s : List Nat} {v a x y z : Nat}\n      (ha : a < 19) (hz : z < 2) (hy : carry a z = y)\n      (hv : v = lowDigit a x + lowDigit a z)\n      (tail : NoOverflow p s (carry a x) z) :\n      NoOverflow (v :: p) (a :: s) x y\n\n/-- Overflow equations after the outer column, carrying the previous source sum. -/\ninductive OverflowTail : List Nat → List Nat → Nat → Nat → Nat → Prop\n  | nil {a x y : Nat} (terminal : ∃ z, z < 2 ∧ carry a z = y) :\n      OverflowTail [] [] a x y\n  | cons {p s : List Nat} {v a prev x y z : Nat}\n      (ha : a < 19) (hz : z < 2) (hy : carry prev z = y)\n      (hv : v = lowDigit a x + lowDigit prev z)\n      (tail : OverflowTail p s a (carry a x) z) :\n      OverflowTail (v :: p) (a :: s) prev x y\n\n/-- Either of the complete seven-column local recurrence branches.\nThe definition is width-independent and requires a positive exterior source sum. -/\ninductive LongCompatible : List Nat → List Nat → Prop\n  | noOverflow {p s : List Nat} {a : Nat}\n      (positive : 0 < a) (equations : NoOverflow p (a :: s) 0 0) :\n      LongCompatible p (a :: s)\n  | overflow {p s : List Nat} {v a : Nat}\n      (positive : 0 < a) (ha : a < 19)\n      (outer : v = 1 + lowDigit a 0)\n      (equations : OverflowTail p s a (carry a 0) 1) :\n      LongCompatible (v :: p) (a :: s)\n\n/-- Exhaust the 19 source sums and two high incoming carries at each column. -/\ndef noOverflowPred : List Nat → Nat → Nat → List (List Nat)\n  | [], _, _ => [[]]\n  | v :: p, x, y => (List.range 19).flatMap fun a =>\n      (List.range 2).flatMap fun z =>\n        if carry a z = y ∧ v = lowDigit a x + lowDigit a z then\n          (noOverflowPred p (carry a x) z).map (a :: ·)\n        else []\n\n/-- Exhaust the shifted overflow equations; the final high column is checked. -/\ndef overflowTailPred : List Nat → Nat → Nat → Nat → List (List Nat)\n  | [], a, _, y => if (List.range 2).any (fun z => carry a z == y) then [[]] else []\n  | v :: p, prev, x, y => (List.range 19).flatMap fun a =>\n      (List.range 2).flatMap fun z =>\n        if carry prev z = y ∧ v = lowDigit a x + lowDigit prev z then\n          (overflowTailPred p a (carry a x) z).map (a :: ·)\n        else []\n\ndef overflowFirst (v : Nat) : Nat := if v ≤ 9 then v + 9 else 9\n\ndef overflowPred : List Nat → List (List Nat)\n  | [] => []\n  | v :: p => if 0 < v ∧ v ≤ 10 then\n      let a := overflowFirst v\n      (overflowTailPred p a (carry a 0) 1).map (a :: ·)\n    else []\n\ndef prefixPredecessors (p : List Nat) : List (List Nat) :=\n  (noOverflowPred p 0 0).filter (fun s => 0 < s.headD 0) ++ overflowPred p\n\ntheorem NoOverflow.mem_noOverflowPred {p s : List Nat} {x y : Nat}\n    (h : NoOverflow p s x y) : s ∈ noOverflowPred p x y := by\n  induction h with\n  | nil => simp [noOverflowPred]\n  | @cons p s v a x y z ha hz hy hv tail ih =>\n      simp only [noOverflowPred, List.mem_flatMap, List.mem_range]\n      exact ⟨a, ha, z, hz, by simp [hy, hv, ih]⟩\n\ntheorem OverflowTail.mem_overflowTailPred {p s : List Nat} {a x y : Nat}\n    (h : OverflowTail p s a x y) : s ∈ overflowTailPred p a x y := by\n  induction h with\n  | @nil a x y terminal =>\n      rcases terminal with ⟨z, hz, hy⟩\n      simp only [overflowTailPred]\n      have hh : (List.range 2).any (fun z => carry a z == y) = true := by\n        simp only [List.any_eq_true, List.mem_range, beq_iff_eq]\n        exact ⟨z, hz, hy⟩\n      simp [hh]\n  | @cons p s v a prev x y z ha hz hy hv tail ih =>\n      simp only [overflowTailPred, List.mem_flatMap, List.mem_range]\n      exact ⟨a, ha, z, hz, by simp [hy, hv, ih]⟩\n\ntheorem OverflowTail.outer_carry {p s : List Nat} {a x y : Nat}\n    (h : OverflowTail p s a x y) : ∃ z, z < 2 ∧ carry a z = y := by\n  cases h with\n  | nil terminal => exact terminal\n  | cons ha hz hy hv tail => exact ⟨_, hz, hy⟩\n\ntheorem overflowFirst_eq {v a z : Nat} (ha : a < 19) (hz : z < 2)\n    (hy : carry a z = 1) (hv : v = 1 + lowDigit a 0) :\n    v ≤ 10 ∧ overflowFirst v = a := by\n  simp only [carry, lowDigit, Nat.add_zero] at *\n  unfold overflowFirst\n  split <;> omega\n\ntheorem longCompatible_mem_prefixPredecessors {p s : List Nat}\n    (h : LongCompatible p s) : s ∈ prefixPredecessors p := by\n  cases h with\n  | @noOverflow p s a positive equations =>\n      apply List.mem_append_left\n      simp only [List.mem_filter, List.headD_cons, decide_eq_true_eq]\n      exact ⟨equations.mem_noOverflowPred, positive⟩\n  | @overflow p s v a positive ha outer equations =>\n      rcases equations.outer_carry with ⟨z, hz, hy⟩\n      rcases overflowFirst_eq ha hz hy outer with ⟨hv, heq⟩\n      apply List.mem_append_right\n      have hvpos : 0 < v := by omega\n      simp [overflowPred, hvpos, hv, heq, equations.mem_overflowTailPred]\n\ntheorem noOverflowPred_mem_iff {p s : List Nat} {x y : Nat} :\n    s ∈ noOverflowPred p x y ↔ NoOverflow p s x y := by\n  constructor\n  · intro h\n    induction p generalizing s x y with\n    | nil =>\n        simp only [noOverflowPred, List.mem_singleton] at h\n        subst s\n        exact .nil x y\n    | cons v p ih =>\n        simp only [noOverflowPred, List.mem_flatMap, List.mem_range] at h\n        obtain ⟨a, ha, z, hz, h⟩ := h\n        split at h\n        next hc =>\n          obtain ⟨ss, hss, hs⟩ := List.mem_map.mp h\n          subst s\n          exact .cons ha hz hc.1 hc.2 (ih hss)\n        next => simp at h\n  · exact NoOverflow.mem_noOverflowPred\n\ntheorem overflowTailPred_mem_iff {p s : List Nat} {a x y : Nat} :\n    s ∈ overflowTailPred p a x y ↔ OverflowTail p s a x y := by\n  constructor\n  · intro h\n    induction p generalizing s a x y with\n    | nil =>\n        simp only [overflowTailPred] at h\n        split at h\n        next hc =>\n          simp only [List.mem_singleton] at h\n          subst s\n          apply OverflowTail.nil\n          simpa only [List.any_eq_true, List.mem_range, beq_iff_eq] using hc\n        next => simp at h\n    | cons v p ih =>\n        simp only [overflowTailPred, List.mem_flatMap, List.mem_range] at h\n        obtain ⟨b, hb, z, hz, h⟩ := h\n        split at h\n        next hc =>\n          obtain ⟨ss, hss, hs⟩ := List.mem_map.mp h\n          subst s\n          exact .cons hb hz hc.1 hc.2 (ih hss)\n        next => simp at h\n  · exact OverflowTail.mem_overflowTailPred\n\ntheorem overflowFirst_properties {v : Nat} (hvpos : 0 < v) (hv : v ≤ 10) :\n    0 < overflowFirst v ∧ overflowFirst v < 19 ∧\n      v = 1 + lowDigit (overflowFirst v) 0 := by\n  unfold overflowFirst lowDigit\n  split <;> omega\n\ntheorem mem_prefixPredecessors_iff {p s : List Nat} :\n    s ∈ prefixPredecessors p ↔ LongCompatible p s := by\n  constructor\n  · intro h\n    rcases List.mem_append.mp h with h | h\n    · obtain ⟨heq, hpos⟩ := List.mem_filter.mp h\n      cases s with\n      | nil => simp at hpos\n      | cons a ss =>\n          have hapos : 0 < a := by simpa using hpos\n          exact .noOverflow hapos (noOverflowPred_mem_iff.mp heq)\n    · cases p with\n      | nil => simp [overflowPred] at h\n      | cons v p =>\n          simp only [overflowPred] at h\n          split at h\n          next hc =>\n            obtain ⟨ss, hss, hs⟩ := List.mem_map.mp h\n            subst s\n            obtain ⟨ha, halt, hv⟩ := overflowFirst_properties hc.1 hc.2\n            exact .overflow ha halt hv (overflowTailPred_mem_iff.mp hss)\n          next => simp at h\n  · exact longCompatible_mem_prefixPredecessors\n\ntheorem NoOverflow.length_eq {p s : List Nat} {x y : Nat}\n    (h : NoOverflow p s x y) : s.length = p.length := by\n  induction h with\n  | nil => rfl\n  | cons _ _ _ _ _ ih => simpa using ih\n\ntheorem OverflowTail.length_eq {p s : List Nat} {a x y : Nat}\n    (h : OverflowTail p s a x y) : s.length = p.length := by\n  induction h with\n  | nil => rfl\n  | cons _ _ _ _ _ ih => simpa using ih\n\ntheorem LongCompatible.length_eq {p s : List Nat}\n    (h : LongCompatible p s) : s.length = p.length := by\n  cases h with\n  | noOverflow _ eqs => exact eqs.length_eq\n  | overflow _ _ _ eqs => simpa using eqs.length_eq\n\ntheorem NoOverflow.source_lt19 {p s : List Nat} {x y : Nat}\n    (h : NoOverflow p s x y) : ∀ a ∈ s, a < 19 := by\n  induction h with\n  | nil => simp\n  | cons ha _ _ _ _ ih =>\n      intro b hb\n      simp only [List.mem_cons] at hb\n      rcases hb with rfl | hb\n      · exact ha\n      · exact ih b hb\n\ntheorem OverflowTail.source_lt19 {p s : List Nat} {a x y : Nat}\n    (h : OverflowTail p s a x y) : ∀ b ∈ s, b < 19 := by\n  induction h with\n  | nil => simp\n  | cons ha _ _ _ _ ih =>\n      intro b hb\n      simp only [List.mem_cons] at hb\n      rcases hb with rfl | hb\n      · exact ha\n      · exact ih b hb\n\ntheorem LongCompatible.source_lt19 {p s : List Nat}\n    (h : LongCompatible p s) : ∀ a ∈ s, a < 19 := by\n  cases h with\n  | noOverflow _ eqs => exact eqs.source_lt19\n  | overflow _ ha _ eqs =>\n      intro b hb\n      simp only [List.mem_cons] at hb\n      rcases hb with rfl | hb\n      · exact ha\n      · exact eqs.source_lt19 b hb\n\ntheorem LongCompatible.positive_exterior {p s : List Nat}\n    (h : LongCompatible p s) : 0 < s.headD 0 := by\n  cases h <;> assumption\n\n/-- The zero exterior diagnostic is excluded on the complete list domain. -/\ntheorem zero_exterior_has_no_predecessors : prefixPredecessors [0] = [] := by\n  decide\n\n/-- The exceptional source sum 9 is admitted in the correct overflow case. -/\ntheorem nine_overflow_boundary : [9] ∈ prefixPredecessors [10] := by\n  decide\n\n/-- The terminal obstruction used in the seven-column closure. -/\ntheorem prefix_196_has_no_predecessors : prefixPredecessors [1, 9, 6] = [] := by\n  decide\n\n#print axioms prefix_196_has_no_predecessors\n#print axioms mem_prefixPredecessors_iff\n#print axioms LongCompatible.source_lt19\n#print axioms longCompatible_mem_prefixPredecessors\n#print axioms overflowFirst_eq\n\nend SevenColumn\n"
+  },
+  "calculator": "2ce48c85ac154d8747a85c5ff3e8d5bdecae70c3",
+  "oldTable": "1ff092eaecc30b2f40a9529cd24141fdeb87c26d",
+  "status": "SAVED_BEFORE_ONE_NEW_EXECUTION"
+}

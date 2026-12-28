@@ -1,0 +1,41 @@
+"use strict";const {H,U}=new Function(input.utility+"return {H,U};")();
+const B=input.bodies,tests=[],norm=s=>s.replace(/\s+/g,"");
+function ok(name,b,details={}){if(!b){const e=Error(name);e.tests=tests;throw e;}tests.push({name,pass:true,...details});}
+for(const[k,v]of Object.entries(B))ok("complete body "+k,JSON.stringify(H.textPin(v))===JSON.stringify(input.pins[k]),{pin:input.pins[k]});
+const name=input.build_input.new_name,old=input.build_input.old_name,S=U.signature(B.source,name),P=U.signature(B.parent,old),A=U.signature(B.audit,"audit","example");
+ok("full8 original names",JSON.stringify(S.names)===JSON.stringify(["t","ell","W","d","e","g","hCommon","hK3"]));
+ok("unchanged binder bytes",S.binderText===P.binderText);ok("audit type",S.source_type===A.source_type);
+ok("whole parent return",S.returnType===P.returnType+" ∧\n"+input.build_input.extra_branch);
+const suffix=" ∧\n"+input.build_input.extra_branch;
+ok("whole parent inverse",S.header.trimEnd().slice(0,-suffix.length).replace("theorem "+name,"theorem "+old)===P.header.trimEnd());
+ok("old source exact",input.build_input.parent_source===B.parent);ok("old audit exact",input.build_input.parent_audit===B.parent_audit);
+for(const k of ["source","audit"]){ok("balanced "+k,U.balanced(B[k]));ok("single query "+k,(B[k].match(/^#print axioms /gm)||[]).length===1);}
+ok("fully qualified audit query",B.audit.includes("#print axioms "+input.build_input.namespace+"."+name));
+ok("no placeholders",!(/\b(?:sorry|admit|axiom|native_decide|implemented_by)\b/.test(B.source+B.audit)));
+const body=B.source.slice(S.end+2,B.source.indexOf("\n#print axioms",S.end));
+const kept=["hExisting","p","L","hHistory","hOldBranch","hFutureBranch","hFourthBranch","hNotNineBranch","hOriginal24Branch","hCorrelationBranch","hTenBranch","hSixteenBranch","hSevenBranch","hFifthBranch","hBoundaryBranch"];
+ok("whole old extraction",norm(body).includes(norm("obtain ⟨"+kept.join(",")+"⟩ :=")));
+ok("whole old constructor",norm(body).includes(norm("refine ⟨"+kept.join(",")+",?_⟩")));
+ok("same F extraction",norm(body).includes(norm("obtain ⟨f,N,hf,hVLarge,hNLarge,hWidth,hSame,hPair,hOuter⟩ := hBoundary (Or.inr hNine)")));
+ok("no replacement canonical witness",!body.includes("canonical_exists")&&!body.includes("representation_next"));
+ok("same branch arguments",norm(body).includes(norm("hBoundaryBranch hEleven hcU hcT hcR hTwo hFifteen hThird hSixteen")));
+function atoms(s,token,n){const p=s.indexOf(token);if(p<0)throw Error("missing "+token);let i=p+token.length;const out=[],c={")":"(","]":"[","}":"{"};for(let k=0;k<n;k++){while(/\s/.test(s[i]||""))i++;const a=i;if("([{".includes(s[i])){const st=[s[i++]];while(st.length){const x=s[i++];if(i>s.length)throw Error("unclosed "+token);if("([{".includes(x))st.push(x);else if(")]}".includes(x)&&st.pop()!==c[x])throw Error("delimiter");}}else{const m=/^[A-Za-z_][A-Za-z_0-9'.]*|^\d+/.exec(s.slice(i));if(!m)throw Error("atom "+token);i+=m[0].length;}out.push(s.slice(a,i));}return out;}
+const ledger=[];for(const[p,n,args]of input.calls){const sig=U.signature(B[p],n);ok("supplier arity "+n,sig.names.length===args.length);const got=atoms(body,n,args.length);for(let i=0;i<args.length;i++)ok("operand "+n+" "+(i+1),norm(got[i])===norm(args[i]),{formal:sig.names[i],actual:got[i]});ledger.push({provider:input.pins[p],name:n,formal:sig.names,actual:got});}
+const auditBody=B.audit.slice(A.end+2),aa=atoms(auditBody,name,8);for(let i=0;i<8;i++)ok("audit operand "+(i+1),aa[i]===S.names[i]);
+ok("exact CommonFrame time",norm(U.decl(B.common_frame,"CommonFrame")).includes(norm("110 ≤ T ∧ Canonical (orbit 196 T) D ell")));
+ok("retained F room",norm(U.decl(B.parent,"ActualFifthBoundaryEarlier")).includes(norm("27 ≤ V ∧ 26 ≤ N")));
+ok("retained F canonical",norm(U.decl(B.parent,"ActualFifthBoundaryEarlier")).includes(norm("Canonical (orbit 196 ((t - 6) - 3)) f N")));
+ok("rank return",norm(U.signature(B.rank,"numeric_after_three_no_nine_parent").returnType)===norm("¬ (wordPrefix (columnSum d L) 5 ∈ nineParents)"));
+ok("rank actual application",norm(body).includes(norm("196 ((t - 6) - 3) (by decide) hTime f N hf (by omega)) hParent")));
+ok("target specialization",norm(body).includes(norm("simpa [hNine, nineTargets] using hAWord")));
+const rowsDecl=U.decl(B.table,"boundaryRows"),lit=rowsDecl.slice(rowsDecl.indexOf(":=")+2).trim();
+const rows=JSON.parse(lit.replace(/\(/g,"[").replace(/\)/g,"]"));
+const ntDecl=U.decl(B.table,"nineTargets"),nt=JSON.parse(ntDecl.slice(ntDecl.indexOf(":=")+2).trim());
+const parentsDecl=U.decl(B.rank,"nineParents"),parents=JSON.parse(parentsDecl.slice(parentsDecl.indexOf(":=")+2).trim());
+ok("ten imported target rows",rows.length===10);ok("five nine targets",nt.length===5);ok("five rank parent words",parents.length===5);
+const pairs=rows.flatMap(([p,qs])=>qs.map(q=>[p,q]));let relevant=0;
+for(const [i,[p,q]]of pairs.entries()){const antecedent=nt.some(x=>JSON.stringify(x)===JSON.stringify(p));if(antecedent)relevant++;ok("new pair membership implication "+i,!antecedent||parents.some(x=>JSON.stringify(x)===JSON.stringify(q)),{target:p,parent:q,antecedent});}
+ok("exact five relevant pairs",relevant===5);ok("no new rank lookup in consumer",!body.includes("lookup")&&!body.includes("rankTree"));
+ok("new finite helper exact predicate",norm(U.decl(B.source,"boundary_nine_pair_parent")).includes(norm("boundaryPairs.all (fun pq => decide (pq.1 ∈ nineTargets → pq.2 ∈ nineParents)) = true")));
+ok("time arithmetic",110-6-3===101&&101>=3);ok("width arithmetic",26>=5);
+return {schema:"fifth-boundary-not-nine-author-report-v1",status:"PASS_SOURCE_ONLY_UNCOMPILED",checks:tests.length,findings_count:input.findings.length,findings:input.findings,public_arity:8,supplier_calls:ledger.length,supplier_operands:ledger.reduce((s,x)=>s+x.actual.length,0),returned_negation_operand:1,audit_operands:8,source:input.pins.source,audit:input.pins.audit,tests,call_ledger:ledger,pair_implications:pairs.length,relevant_pairs:relevant,prior_reuse:input.prior_reuse,accounting:input.accounting};

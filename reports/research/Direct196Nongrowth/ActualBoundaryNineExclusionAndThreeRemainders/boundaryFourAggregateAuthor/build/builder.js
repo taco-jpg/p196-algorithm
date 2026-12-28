@@ -1,0 +1,2 @@
+function build(D){if(D.schema!=="p196-boundary-four-aggregate-build-input-v1"||D.roots.length!==5)throw Error("scope");return{source:D.sourceTemplate,audit:D.auditTemplate,metadata:{module:"P196.Direct196Nongrowth.BoundaryFourRankReuse",endpoint:"numeric_after_three_no_four_parent",arity:8,roots:D.roots,branches:D.branches,status:"SOURCE_ONLY_UNCOMPILED",newRowsComplete:D.newRowsComplete,native:0,old_rows_replayed:0}};}
+
