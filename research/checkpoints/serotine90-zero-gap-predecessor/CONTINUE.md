@@ -1,36 +1,32 @@
-# P196 Root179 — checkpoint427
+# P196 Root179 — checkpoint428
 
-P196 UNDECIDED; all seven global first-hit obligations open. Resume mathematical research immediately. Source-only work must pass exact Lean compilation, default same-object replay, full original-type audit, 和 independent review before acceptance.
+P196 UNDECIDED; all seven original first-hit obligations OPEN. Continue mathematical work immediately. No sorry/admit/unjustified axiom; source-only results require exact Lean compilation, default same-object replay, full literal audit, 和 independent native review before admission.
 
-## Root348 accepted
+## Root349 accepted
 
-Correlated33 adopted once347→348: Root030487bbc55431ae32440c0e284f7cd711f9c83e. Source0351b004/audit1a7d1001, actual7dea06fe, independent e591763c/48cc3391,254checks24groups/0defects. ThreePASS; total7.250704275997123active/.001342586001555901cleanup. Exactparentports33 reused; onlystandard3axioms. Reviewer-only deadbranch correction be3d60e0 preserved. Full original33/currentguard/A-B-Crows; no followingguard/actualoccurrence/globalclosure. EarlieracceptedRoot347/345 remain unchanged; closedfailures staycharged.
+Allowed34 adopted once348→349: Root60605cda0451716918438a427b96ffa2c5f82da0; native365615c37635dc9bae0b31317d6b2cfe46b97602d06. Sourcef614bfba/audit958c1436, actual150db269, independent694e9431/d81b39b1/input73499c4e;121observations, threePASS. Explicit following-residue input34 remains. No actual196 occurrence/global closure. Earlier Root348 correlated33 and all accepted predecessors remain unchanged. No proof/decoder rerun; unused Pako fallback remains UNUSED.
 
-## Full34 evidence complete; adopt next
+## New exhaustive actual original13 source
 
-Peer437 b0da34c2a87d260fb3d9cae5437e6514b06929c1, report694e9431/receiptd81b39b1/input73499c4e,121observations. Actual150db269 hasthreePASS; sourcef614bfba/audit958c1436 unchanged. Explicitnextresidue input34 remains. Root348 frozen in thischeckpoint; completeRoot/365admission next, onceonly. DATA-onlydecoder838121e5 by365 produced89bb2050;437 independently hashed249959rawbytes. Sixaccepted-support bodies/wholeruntime remainattestation-based. Pako fallback is UNUSED, savedwithlicense; no furtherdecode/replay.
+HighSeventeenZeroActualBranchClassification.actual_high_seventeen_zero_branch_classification.
+Sourcebd346231cceeb818ceb41f37e6e39a61c93f9f27; audite1d85c964991614c4653354bbd3931bbbf92ebc9; index33d7bce7f516fe9f1f428cbb3dcb586636b4f1a5; input27756d80db5e95d5b4c64e5e60780b9760f31e53. Whole prior actualF9 和 F18-width conclusions retained. Exhaustive V11=0/V11=9/Q11=11-V11=2 split retains all13/2/12 correlated rows and all carry/conditional profiles. No new hypothesis/helper/solver. Source-only;437 independent review active. Full6-file packet is physical.
+ActualB original13 peer271dd959/reporta7a9b1e3/input2742a957 is closed PASS45; all3 bodies recovered exactly through12187 then whole Git readback. Native request12431. ActualV9 peerb482 remains closed; native request12237. Reuse existing parents.
 
-## Source closure
+## Two raw H=i+4 results: source peers closed
 
-RawV0full58 2c694e5b/61aa1ad8, authoradf464b8, Rootpeerb55d3ce9:13necessaryD/backD/U/R/Q/Srows;27smallhelpers. Native12088.
-RawV9full58 ea47251d/1fdae899, author85a1b6cd, peer e087ae81:twoexact(D,U,R,Q,S,V)rows12/5/10/1/9/9 or13/7/14/10/9/9, completecarryports/parent16. Native12099.
-RawBfull58 22bd1711/99a8008a, author7113b5a1, peer ec34689f:12rows, bothS9profiles; D17→U14/R8/Q16/S16. Native12099.
-Allretainoriginal56plusnamedbranchandguardT; no guardT+1 or guessedF18room. Completeinputs/audits/inverses/peerhistories are physical.
+V9 full59: sourcec79176010847d089428c5985663ffd05ff2f94b4/auditada21487209bc99c8c846a4f4f3625a514d233ba, author6ea17f15, peer85722cec/reportac82b968/input97707f03. Original58 plus explicit SAME guardH. SAME E history forces H<L+2 和 D_H≤13.18 necessary D/U/R/Q/S rows8/10 retain Q_H9 with S_H0 or1; no guessed F18 room. Independent46comparisons+27helper implications/8 literal declarations. Full6+3 author/peer files are physical. Root relaxed H(F,A,E,D,U,R,Q,S,V)=(1,4,7,9,0,1,3,4,9) remains only local compatibility, not a realized orbit or automatic nine ray.
 
-ActualV0correlated original13 b217299a/dc0a5f0f, authorb4c62ffd, finalpeerf9756a6c binds lateRootrawpeer; native12099. WholepreviousactualV0result retained.
-ActualV9correlated original13 07fb80d7/acf86427, author0dd26001, peerb4824673/report789a25c4/input19082aea closed72observations. WholeprioractualF9 andwholeconditionalrawV9 retained; requestnative365afterparents.
-ActualB original13 6604cabc/bd54bad9, authorac13a8df, input6597729f. WholeprioractualF9 plusconditionalrawB58;437peeractive. RawBpeerbound; exactrole-labelcorrectionhistoryretained. No extraactualcallerwidth/guard/residue.
-AllthreeuseSAMEinternallyderivedguard13 andoriginal58rawoperands. Rootcombinesexactthreeactualconsumersintooneclassification.
+B-D17 full59: source0a278ac478bbf41b17513e0f34e4d8a9f0d0d9d0/auditb2f5a38d17e62e0e976c89978e78cd0f3a8ab1a3, author906c9c32, peerdd33234a/report82f84dde/input05b1dfc1. Original58 plus D_T17; no guardH assumption. Derives H<L, F_H4/13, (A,E,D,U,R,Q,S)_H=(12,11,9,9,9,18,16), V_H13+nextSback; F_H4⇒H+1<L. GuardH is only iff2*nextSback+nextVback≤2. Independent77comparisons+30helpers/11 literal declarations. Full8+3 files physical. Both rawH native requests12620, only after existing raw58 parents.
 
-## Current assignments
+## Active research
 
-433: V9 nextH=i+4 transition,scope12112; keepguardHexplicit. RootrelaxedF9candidateH(F,A,E,D,U,R,Q,S,V)=(1,4,7,9,0,1,3,4,9) nowpasses433manuallocalequations; notLeanverified/fullrealized. It blocks an automaticnine-ray claim; ask386aboutalreadyprovedactualF14oneexclusion.
-436: distinct B/D_T17 nextHrestrictions, deriveeverycarryfromparents, separateF9/F18.
-437: actualB13sourcepeer afterfull34nativepeercomplete.
-Root: combinedactual13, exactnativeadmissions, checkpoints.
-365: serialnative;386original24joins;301mainphysicalorganization. Sourcepackets/completeproofs are in current427_sources andpublicationindex.
+Root179: actual original13 V9-H attachment. Preserve complete exhaustive classification; derive guard14 from SAME actual all-column palindrome supplier using existing room, no extra caller.
+433: distinct actual original13 B-D17-H attachment. Preserve whole classification; q11=11/d13=17 are nested conclusion inlets, no new guard14/width.
+436: guarded K=i+5 full60 source1167f5143d14ed58f950def7edeae4c1e5af7b83/auditfaf946395d1b88f1e2ca98fafb09509454fad2ae saved; complete packet sealing. Original59 plus guardK only; no guardH. Derives K<L,F_K2/11,A_K6,E_K9,D_K1,U_K3 and R/Q/S rows7/14/14,7/15/15,8/16/16. V_H14; F_K2⇒K+1<L. Uncompiled; independent review/native still required.
+437: exhaustive actual13 peer, then new narrow source work/review as coordinated.
+365: serial native ownership.386 original24,301 main reorganization remain separate. Ask about existing actualF14one exclusion only through precise SAME-row interface; inquiry12123 remains unresolved.
 
-## Recovery
+## Recovery and publication
 
-Branch research/serotine90-zero-gap-predecessor-20261224; parent7fa200d057a7cd5e8aab710822b33f92817e7027, treed5ae66bdb3beaffd425dffefdf3e1a80d7144aa9. Owned505comment8070813629. RefreshSerotine after12114 includinglate12115/12118. RootleasesFoundation177f6/corridorf2/zero-futuref1; renewactively.
-Full28 stillneeds exactsavedzero-rayobjectf7e4da58c893ba31d7ceb5b86b77ecccbb73b329, COPY-only365/370. DATA5971/original408/oldLOG/decoder/native/R95scopes stayclosed. ExistingautomationreadsSTATE/CONTINUE; nonewduplicate. Localexecutorunavailable. Preserveallactualsourcesandfailures; noacceptedreproof.
+Branch research/serotine90-zero-gap-predecessor-20261224; parentaf077f5ba6c534db9ef8840cc316834833c45bed/tree4d18a933238842d214cfba04c9a1b345b31af9b1. Owned505comment8070813629; update after physical428. Current authoritative state is current428_sources/current_work/current_active_execution. Older checkpoint fields are preserved history. Root leases Foundation177f7/corridorf3/zero-futuref2; renew while active. Refresh Serotine after12599 and include12620 handoff.
+GitHub403 recovered via365 ordinary read12309; necessary serial reads/writes resumed, no availability probes. Every selected428 body has exact whole Git readback; earlier pending403 labels remain historical. Source recovery35f987fa preserves exact Serotine reconstruction routes. Full28 still needs saved zero-ray objectf7e4da58c893ba31d7ceb5b86b77ecccbb73b329 by COPY-only365/370. DATA5971/original408/oldLOG/decoder/native/R95 scopes remain closed. Existing automation reads STATE/CONTINUE; create no duplicate automation. Local executor unavailable; all actual work is remotely preserved.
