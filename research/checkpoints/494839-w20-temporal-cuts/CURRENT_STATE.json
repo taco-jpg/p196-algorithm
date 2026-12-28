@@ -1,9 +1,9 @@
 {
   "schema": "P196_CONTINUATION_POINTER",
-  "checkpoint": 245,
-  "path": "research/checkpoints/494839-predecessor245",
+  "checkpoint": 246,
+  "path": "research/checkpoints/494839-predecessor246",
   "state": "STATE.json",
   "continuation": "CONTINUATION.md",
-  "parent": "67c5bbf38f1f976eb0aa95c9706ac2551345ad22",
+  "parent": "098b1d3aa207e3d88ef22b2fe24a4c4518d4d8cc",
   "P196": "UNDECIDED"
 }
