@@ -4,6 +4,7 @@ namespace Agent107.FoldedTransducer.Table
 
 set_option maxRecDepth 200000
 set_option maxHeartbeats 0
+set_option Elab.async false
 
 /- Private finite proof-memory partitions; original data, public types and options are exact. -/
 
