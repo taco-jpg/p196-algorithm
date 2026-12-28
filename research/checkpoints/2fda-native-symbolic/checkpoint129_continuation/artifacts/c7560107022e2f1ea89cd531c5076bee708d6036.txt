@@ -1,0 +1,201 @@
+import P196.Direct196Overflow.ANongrowthEntry
+
+/-!
+The actual prefixes [7,11+4*a] in the retained growing-first history require
+a growing ordinary predecessor. The stronger statement uses only a first
+coefficient of seven and a second coefficient at least ten.
+
+One private structural utility is copied verbatim, with attribution, from
+the already accepted Direct196Overflow.ANongrowthEntry source. Its proof is
+not a new result. The new inequalities extend that module's exact [3,13]
+and [7,7] results; all canonical witnesses and complete column maps remain
+on the same actual orbit. No inverse enumeration is used.
+-/
+namespace Actual196SevenHighIncomingGrowth
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth
+open OverflowCarryNormalization NormalizationBridge CarryHistory
+open SevenColumnProjection Direct196Overflow
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+/- Exact attributed private utility from accepted ANongrowthEntry. -/
+private theorem nongrowth_front_equations (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hL : 2 ≤ L)
+    (hg : DecimalDigits.carry q L = 0) :
+    nextColumns q L 0 = 2 * q 0 + DecimalDigits.carry q (L - 1) ∧
+      nextColumns q L 1 +
+          10 * (q 1 / 10 + DecimalDigits.carry q (L - 1)) =
+        2 * q 1 + DecimalDigits.carry q (L - 2) ∧
+      DecimalDigits.carry q (L - 1) =
+        (q 1 + DecimalDigits.carry q (L - 2)) / 10 := by
+  have hc0 : DecimalDigits.carry q 0 = 0 := rfl
+  have htop := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2
+  simp only [Nat.sub_zero, hg] at htop
+  have hc1 : DecimalDigits.carry q 1 = 0 := by
+    change (q 0 + 0) / 10 = 0
+    omega
+  have hc2 : DecimalDigits.carry q 2 = q 1 / 10 := by
+    change (q 1 + DecimalDigits.carry q 1) / 10 = q 1 / 10
+    rw [hc1, Nat.add_zero]
+  have he0 := next_column_no_overflow q L 0 ha.1 ha.2.2.2.1 hg
+  simp only [Nat.zero_add, Nat.sub_zero, hc0, hc1, hg,
+    Nat.add_zero, Nat.mul_zero] at he0
+  have he1 := next_column_no_overflow q L 1 (by omega) ha.2.2.2.1 hg
+  have hp1 := (folded_carry_transition q L 1 (by omega) ha.2.2.2.1).2
+  have hind : L - 1 - 1 = L - 2 := by omega
+  simp only [Nat.reduceAdd, hc1, hc2, hind, Nat.add_zero] at he1 hp1
+  exact ⟨he0, he1, hp1⟩
+
+/-- A nongrowing image starting with three and a second coefficient at
+least thirteen has source head one and second coefficient at least sixteen. -/
+theorem nongrowth_three_large_source (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hL : 2 ≤ L)
+    (hg : DecimalDigits.carry q L = 0)
+    (hzero : nextColumns q L 0 = 3)
+    (hsecond : 13 ≤ nextColumns q L 1) :
+    q 0 = 1 ∧ 16 ≤ q 1 := by
+  obtain ⟨he0,he1,hp1⟩ := nongrowth_front_equations q L ha hL hg
+  have hb0 := DecimalDigits.carry_bounded q L ha.2.2.1 (L-1) (by omega)
+  have hb1 := DecimalDigits.carry_bounded q L ha.2.2.1 (L-2) (by omega)
+  have hq1 := ha.2.2.1 1 (by omega)
+  omega
+
+/-- The actual backward carry is retained: a large second output after
+head seven forces source head three and second coefficient at least fifteen. -/
+theorem nongrowth_seven_high_source (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hL : 2 ≤ L)
+    (hg : DecimalDigits.carry q L = 0)
+    (hzero : nextColumns q L 0 = 7)
+    (hsecond : 10 ≤ nextColumns q L 1) :
+    q 0 = 3 ∧ 15 ≤ q 1 := by
+  obtain ⟨he0,he1,hp1⟩ := nongrowth_front_equations q L ha hL hg
+  have hb0 := DecimalDigits.carry_bounded q L ha.2.2.1 (L-1) (by omega)
+  have hb1 := DecimalDigits.carry_bounded q L ha.2.2.1 (L-2) (by omega)
+  have hq1 := ha.2.2.1 1 (by omega)
+  omega
+
+/-- A genuine positive-time image cannot start with one followed by
+a coefficient at least eleven. Only the accepted front-jump API is used. -/
+theorem actual_one_large_impossible (t L : Nat) (d : Nat → Nat)
+    (ht : 0 < t) (hL : 3 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hzero : columnSum d L 0 = 1)
+    (hsecond : 11 ≤ columnSum d L 1) : False := by
+  obtain ⟨e,K,he,hwidth,hcols⟩ :=
+    ZeroGapASecondActual.previous_columns t L d ht hd
+  let q := columnSum e K
+  change nextWidth q K = L at hwidth
+  have ha : Admissible K q := canonical_admissible _ _ _ he
+  have hmax := Agent124.PrefixK.nextWidth_le_succ q K
+  have hK : 2 ≤ K := by omega
+  have he0 : nextColumns q K 0 = 1 := (hcols 0 (by omega)).trans hzero
+  have he1 : 11 ≤ nextColumns q K 1 := by
+    rw [hcols 1 (by omega)]
+    exact hsecond
+  have hg := ZeroGapBSecondActual.front_jump_no_overflow q K ha hK (by omega)
+  have hfront := (nongrowth_front_equations q K ha hK hg).1
+  have hpositive := ha.2.1
+  omega
+
+/-- After two ordinary images, a head-three row with second coefficient
+at least thirteen is impossible, independently of every later coefficient. -/
+theorem actual_three_large_impossible (t L : Nat) (d : Nat → Nat)
+    (ht : 2 ≤ t) (hL : 3 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hzero : columnSum d L 0 = 3)
+    (hsecond : 13 ≤ columnSum d L 1) : False := by
+  obtain ⟨e,K,he,hwidth,hcols⟩ :=
+    ZeroGapASecondActual.previous_columns t L d (by omega) hd
+  let q := columnSum e K
+  change nextWidth q K = L at hwidth
+  have ha : Admissible K q := canonical_admissible _ _ _ he
+  have hmax := Agent124.PrefixK.nextWidth_le_succ q K
+  have hK : 2 ≤ K := by omega
+  have he0 : nextColumns q K 0 = 3 := (hcols 0 (by omega)).trans hzero
+  have he1 : 13 ≤ nextColumns q K 1 := by
+    rw [hcols 1 (by omega)]
+    exact hsecond
+  have hg := ZeroGapBSecondActual.front_jump_no_overflow q K ha hK (by omega)
+  have hKL : K = L := by simpa [nextWidth,hg] using hwidth
+  obtain ⟨hs0,hs1⟩ := nongrowth_three_large_source q K ha hK hg he0 he1
+  exact actual_one_large_impossible (t-1) K e (by omega) (by omega)
+    he hs0 (by omega)
+
+/-- On the supplied same actual row, any successor with head seven
+and second coefficient at least ten must be produced by overflow. -/
+theorem actual_seven_high_successor_overflow (t L : Nat) (d : Nat → Nat)
+    (ht : 2 ≤ t) (hL : 3 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hzero : nextColumns (columnSum d L) L 0 = 7)
+    (hsecond : 10 ≤ nextColumns (columnSum d L) L 1) :
+    DecimalDigits.carry (columnSum d L) L = 1 := by
+  have ha := canonical_admissible _ _ _ hd
+  by_cases hg : DecimalDigits.carry (columnSum d L) L = 0
+  · obtain ⟨hs0,hs1⟩ :=
+      nongrowth_seven_high_source (columnSum d L) L ha (by omega) hg hzero hsecond
+    exact False.elim (actual_three_large_impossible t L d ht hL hd hs0 (by omega))
+  · have hb := DecimalDigits.carry_bounded (columnSum d L) L ha.2.2.1 L
+      (Nat.le_refl L)
+    omega
+
+/-- The genuine ordinary predecessor is retained, with its canonical
+representation, exact width, all forward columns and actual final carry. -/
+theorem actual_seven_high_growing_predecessor (t L : Nat) (d : Nat → Nat)
+    (ht : 3 ≤ t) (hL : 3 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hzero : columnSum d L 0 = 7)
+    (hsecond : 10 ≤ columnSum d L 1) :
+    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧
+      nextWidth (columnSum e K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i) ∧
+      DecimalDigits.carry (columnSum e K) K = 1 ∧ K+1 = L := by
+  obtain ⟨e,K,he,hwidth,hcols⟩ :=
+    ZeroGapASecondActual.previous_columns t L d (by omega) hd
+  have ha := canonical_admissible _ _ _ he
+  have he0 : nextColumns (columnSum e K) K 0 = 7 :=
+    (hcols 0 (by omega)).trans hzero
+  have he1 : 10 ≤ nextColumns (columnSum e K) K 1 := by
+    rw [hcols 1 (by omega)]
+    exact hsecond
+  have hone : DecimalDigits.carry (columnSum e K) K = 1 := by
+    by_cases hz : DecimalDigits.carry (columnSum e K) K = 0
+    · have hKL : K = L := by simpa [nextWidth,hz] using hwidth
+      have hg := actual_seven_high_successor_overflow (t-1) K e
+        (by omega) (by omega) he he0 he1
+      omega
+    · have hb := DecimalDigits.carry_bounded (columnSum e K) K ha.2.2.1 K
+        (Nat.le_refl K)
+      omega
+  have hKL : K+1 = L := by simpa [nextWidth,hone] using hwidth
+  exact ⟨e,K,he,hwidth,hcols,hone,hKL⟩
+
+/-- The exact two front coefficients of the surviving growing-first arm
+need no additional bit or terminal-port hypothesis for this mode restriction. -/
+theorem actual_seven_eleven_four_growing_predecessor
+    (a t L : Nat) (d : Nat → Nat)
+    (ht : 3 ≤ t) (hL : 3 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 2 = [7,11+4*a]) :
+    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧
+      nextWidth (columnSum e K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i) ∧
+      DecimalDigits.carry (columnSum e K) K = 1 ∧ K+1 = L := by
+  have hzero := congrArg (fun s : List Nat => s.headD 0) hp
+  have hsecond := congrArg (fun s : List Nat => s.getD 1 0) hp
+  change columnSum d L 0 = 7 at hzero
+  change columnSum d L 1 = 11+4*a at hsecond
+  exact actual_seven_high_growing_predecessor t L d ht hL hd hzero (by omega)
+
+#print axioms nongrowth_three_large_source
+#print axioms nongrowth_seven_high_source
+#print axioms actual_one_large_impossible
+#print axioms actual_three_large_impossible
+#print axioms actual_seven_high_successor_overflow
+#print axioms actual_seven_high_growing_predecessor
+#print axioms actual_seven_eleven_four_growing_predecessor
+
+end Actual196SevenHighIncomingGrowth
