@@ -1,0 +1,133 @@
+(function verifyAudit(I,G,H){
+ const checks=[];
+ const same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const ok=(id,test,detail)=>{checks.push({check:id,result:test?"PASS":"FAIL",detail});if(!test)throw Error(id+": "+JSON.stringify(detail));};
+ const parsed=k=>JSON.parse(I[k].text);
+ for(const[k,v]of Object.entries(I))ok("identity."+k,same(G.textPin(v.text),v.pin),v.pin);
+ const api=parsed("api"),route=parsed("route"),profiles=parsed("profiles"),inv=parsed("carry_repair_inverse");
+ const f=(k,n)=>{const z=api.sources[k].functions.find(x=>x.name===n);if(!z)throw Error(k+"."+n);return z;};
+ const text=(k,n)=>I[k].text.slice(f(k,n).start_utf16,f(k,n).end_utf16);
+ for(const[k,s]of Object.entries(api.sources)){
+   ok("api.source."+k,same(s.source_pin,I[k].pin),s.source_pin);
+   ok("api.function_count."+k,s.function_count===s.functions.length&&new Set(s.functions.map(x=>x.name)).size===s.function_count,s.function_count);
+   const actual=[...I[k].text.matchAll(/^def (\w+)\(/gm)].map(m=>m[1]);
+   ok("api.complete_names."+k,same(actual,s.functions.map(x=>x.name)),actual.length);
+   for(const r of s.functions){
+     const b=I[k].text.slice(r.start_utf16,r.end_utf16);
+     ok("api.body."+k+"."+r.name,same(G.textPin(b),r.definition_pin),r.definition_pin);
+     ok("api.header."+k+"."+r.name,I[k].text.slice(r.start_utf16,r.header_end_utf16)===r.header&&same(G.textPin(r.header),r.header_pin)&&!r.header.endsWith("\n"),r.header);
+     if(r.text!==undefined)ok("api.full_text."+k+"."+r.name,r.text===b,r.text.length);
+   }
+ }
+ let forward=I.old_c6b.text;
+ for(const c of inv.changes){ok("carry.inverse.forward_occurrence."+c.name,forward.split(c.old).length===2,c.name);forward=forward.replace(c.old,c.new);}
+ ok("carry.inverse.forward_complete",forward===I.carry279f.text,inv.after);
+ let reverse=I.carry279f.text;
+ for(const c of [...inv.changes].reverse()){ok("carry.inverse.reverse_occurrence."+c.name,reverse.split(c.new).length===2,c.name);reverse=reverse.replace(c.new,c.old);}
+ ok("carry.inverse.reverse_complete",reverse===I.old_c6b.text,inv.before);
+ const oldNames=api.sources.old_c6b.functions.map(x=>x.name),newNames=api.sources.carry279f.functions.map(x=>x.name);
+ const changed=oldNames.filter(n=>text("old_c6b",n)!==text("carry279f",n));
+ ok("carry.three_changed_existing",same(changed,["parent_recovered","_parent_reuse_profile","_recover_original_parent_context"]),changed);
+ ok("carry.two_added",same(newNames.filter(n=>!oldNames.includes(n)),["prior_reuse_after622_helper","_carry624_parent_reuse_profile"]),newNames.length);
+ for(const n of oldNames){
+   ok("carry.header_preserved."+n,f("old_c6b",n).header===f("carry279f",n).header,f("old_c6b",n).header);
+   if(!changed.includes(n))ok("carry.complete_body_preserved."+n,text("old_c6b",n)===text("carry279f",n),f("old_c6b",n).definition_pin);
+   if(n!=="_parent_reuse_profile")ok("df79.c6b.complete_body."+n,text("df79",n)===text("old_c6b",n),f("df79",n).definition_pin);
+ }
+ ok("df79.c6b.only_docstring_function",text("df79","_parent_reuse_profile").replace("fixed622 or either exact","fixed622 or any exact")===text("old_c6b","_parent_reuse_profile"),"Only the parent-profile docstring differs among all44 bodies.");
+ const presence=[
+ ["wrapper","restore",'original_recovered(c, c["root"] / "accepted624/intake")'],
+ ["wrapper","original_recovered",'actual = helper.recovered(accepted, old_plan, utility)'],
+ ["wrapper","intake",'command(c, "fixed-after622"'],
+ ["wrapper","intake",'c["source_repo"], LIMITS["intake_wall_seconds"]'],
+ ["df79","_recover_original_parent_context",'old_plan["intake_sha256"] != HISTORICAL_AFTER622_SHA'],
+ ["df79","_recover_original_parent_context",'return parent_recovered(directory, old_plan, util, depth), None'],
+ ["df79","_parent_reuse_profile",'old_plan["intake_sha256"] != HISTORICAL_AFTER622_SHA'],
+ ["df79","_parent_reuse_profile",'profile = HISTORICAL_PARENT_PROFILES.get(source_plan_sha)'],
+ ["df79","_validated_parent_context",'result = parent_recovered(directory, old_plan, util, depth)'],
+ ["df79","_validated_parent_context",'if profile is None:\n        return None'],
+ ["df79","_cloned_parent_context",'if original_context is None:\n        return _validated_parent_context(directory, old_plan, util, depth, expected_snapshot)'],
+ ["df79","_parent_result_or_recover",'if validated_parent is None:\n        return parent_recovered(directory, old_plan, util, depth)'],
+ ["df79","bind_recursive",'parent = _parent_result_or_recover(directory / "parent_intake", input_plan, util, depth, validated_parent)'],
+ ["df79","verify_result",'validated_parent=validated_parent)'],
+ ["df79","main",'baseline, original_context = _recover_original_parent_context(incoming, input_plan, util, 0)'],
+ ["df79","main",'modules, master, parent, native_source = bind_recursive('],
+ ["df79","main",'verify_result(out, plan, util, 0, record, validated_parent=validated_parent)'],
+ ["df79","parent_recovered",'assert helper_sha == sha(__file__), "Unknown parent intake: explicit source review is required."'],
+ ["carry279f","parent_recovered",'old_plan["intake_sha256"] == PRIOR_REUSE_AFTER622_SHA'],
+ ["carry279f","prior_reuse_after622_helper",'assert path.stat().st_size == PRIOR_REUSE_AFTER622_BYTES'],
+ ["carry279f","prior_reuse_after622_helper",'assert sha(path) == PRIOR_REUSE_AFTER622_SHA'],
+ ["carry279f","prior_reuse_after622_helper",'assert helper.HISTORICAL_AFTER622_SHA == HISTORICAL_AFTER622_SHA'],
+ ["carry279f","_carry624_parent_reuse_profile",'if source_plan_sha != CARRY624_PARENT_PLAN_SHA:\n        return None'],
+ ["carry279f","_carry624_parent_reuse_profile",'assert old_plan["intake_sha256"] == PRIOR_REUSE_AFTER622_SHA'],
+ ["carry279f","_recover_original_parent_context",'profiles = (HISTORICAL_PARENT_PROFILES if old_plan["intake_sha256"] == HISTORICAL_AFTER622_SHA'],
+ ["df79","_recover_original_parent_context",'before = helper.tree_snapshot(root)'],
+ ["df79","_recover_original_parent_context",'metadata_json = json.dumps(metadata, sort_keys=True, allow_nan=False)'],
+ ["df79","_recover_original_parent_context",'assert parse(metadata_json) == metadata'],
+ ["df79","_cloned_parent_context",'assert context["marker"] is _PARENT_REUSE_MARKER'],
+ ["df79","_cloned_parent_context",'assert json.dumps(expected_snapshot, sort_keys=True) == context["snapshot_json"]'],
+ ["df79","_cloned_parent_context",'result["payload"] = root / "payload"'],
+ ["df79","_cloned_parent_context",'result["receipt_path"] = root / "intake_receipt.json"'],
+ ["df79","_cloned_parent_context",'assert _parent_result_identity(restored) == context["result_identity"]'],
+ ["df79","_parent_result_or_recover",'assert util is context["utility_module"]'],
+ ["df79","_parent_result_or_recover",'assert json.dumps(helper.tree_snapshot(root), sort_keys=True) == context["snapshot_json"]'],
+ ["df79","_parent_result_or_recover",'assert _parent_result_identity(result) == context["result_identity"]'],
+ ["df79","_parent_result_or_recover",'assert profile is not None and profile == context["parent_profile"]'],
+ ["df79","clone_planned",'assert helper.tree_snapshot(source) == snapshot == helper.tree_snapshot(target)'],
+ ["df79","main",'except BaseException as error:\n        record.update(status="failed", error=repr(error), traceback=traceback.format_exc())'],
+ ["df79","main",'atomic(receipt, record)'],
+ ["df79","recovered",'return verify_result(directory, plan, util, depth, read_json(Path(directory) / "intake_receipt.json"))'],
+ ["wrapper","intake_plan",'need(sha(regular(c["source_repo"], RESULT_INTAKE_PATH)) == RESULT_INTAKE'],
+ ["wrapper","intake_plan",'plan["intake_sha256"] == CURRENT_RESULT_INTAKE'],
+ ["wrapper","pack",'HELPERS["result_content"]'],
+ ["wrapper","restore",'HELPERS["delta_content"]'],
+ ["transport6c","original_input",'assert source_plan["intake_sha256"] == INTAKE_SHA'],
+ ["df79","bind_recursive",'assert master["completed_targets"] == accepted_order'],
+ ["df79","bind_recursive",'assert [name for name in started if master["targets"][name]["status"] == "passed"] == accepted_order'],
+ ["df79","batch_context",'master["status"] in ("passed", "failed")'],
+ ["df79","verify_result",'"original_cohort_receipts": parent["original_cohort_receipts"]'],
+ ["sibling622","validate_inputs",'"cohorts": summaries'],
+ ["sibling622","tree_snapshot",'need(stat.S_ISREG(before.st_mode) and not path.is_symlink(), "Symlink/special file")']
+ ];
+ presence.forEach(([k,n,s],i)=>ok("guard."+String(i).padStart(3,"0")+"."+k+"."+n,text(k,n).includes(s),s));
+ for(const n of ["_recover_original_parent_context","_cloned_parent_context","_parent_result_or_recover"]){
+   ok("same_process_marker."+n,text("df79",n).includes("_PARENT_REUSE_MARKER"),n);
+ }
+ const oldDf=I.df79.pin.sha256,oldC6=I.old_c6b.pin.sha256,oldC458=I.c458.pin.sha256;
+ const parentProfiles=[];
+ for(const key of ["foundation","left"]){
+   const p=parsed(key+"_plan"),r=parsed(key+"_receipt"),m=parsed(key+"_map"),pr=profiles.profiles.find(x=>x.profile.includes(key==="foundation"?"FOUNDATION":"LEFT"));
+   ok(key+".exact_source_plan",same(pr.source_plan,I[key+"_plan"].pin),pr.source_plan);
+   ok(key+".exact_receipt",same(pr.intake_receipt,I[key+"_receipt"].pin),pr.intake_receipt);
+   ok(key+".exact_modules",same(pr.modules,I[key+"_map"].pin),pr.modules);
+   ok(key+".unchanged_df79",p.intake_sha256===oldDf&&p.intake_path==="research/ci/e8_prefix_certificate_recovery/intake_after_scalar_moving622_v1.py",p.intake_sha256);
+   ok(key+".not_c458_or_c6b",p.intake_sha256!==oldC458&&p.intake_sha256!==oldC6,"Existing reuse selections reject this exact controller.");
+   ok(key+".plan_receipt_relation",r.source_plan_sha256===I[key+"_plan"].pin.sha256&&same(r.artifact,p.transport_artifact),r.source_plan_sha256);
+   ok(key+".map_receipt_relation",r.modules_sha256===I[key+"_map"].pin.sha256&&Object.keys(m).length===r.pairs&&r.pairs===624,r.modules_sha256);
+   ok(key+".counts",r.accepted_target_count===1&&r.reused_existing_pair_count===623&&r.artifact.accepted_pair_count===624,[r.accepted_target_count,r.reused_existing_pair_count,r.pairs]);
+   ok(key+".same_expected_ancestry",same(pr.ancestry,r.ancestry)&&r.ancestry.serial_native_edges===2&&r.ancestry.maximum_effective_ancestry_depth===18,r.ancestry);
+   ok(key+".zero_proofs",r.compilers_invoked===0&&r.checkers_invoked===0&&r.graph_queries_invoked===0&&r.new_mathematical_results_in_this_intake===0,"Metadata copy only.");
+   ok(key+".master_failed_retained",r.parent_master_status==="failed"&&p.transport_artifact.master_status==="failed","Passed prefix only.");
+   ok(key+".selected_original_target",p.transport_artifact.accepted_target_order.length===1&&p.transport_artifact.accepted_target_order[0]===pr.selected_original_target,pr.selected_original_target);
+   parentProfiles.push({key,plan:I[key+"_plan"].pin,receipt:I[key+"_receipt"].pin,map:I[key+"_map"].pin,selected:pr.selected_original_target});
+ }
+ const FM=parsed("foundation_map"),LM=parsed("left_map"),common=Object.keys(FM).filter(k=>k in LM);
+ ok("separate624maps.common_count",common.length===623,common.length);
+ for(const n of common)ok("separate624maps.complete_record."+n,same(FM[n],LM[n]),n);
+ ok("separate624maps.foundation_only",same(Object.keys(FM).filter(k=>!(k in LM)),["P196.NeutralNineCap.EightBulkSevenEightPrefixExclusion"]),"No LEFT record in Foundation624.");
+ ok("separate624maps.left_only",same(Object.keys(LM).filter(k=>!(k in FM)),["P196.NeutralNineCap.EightBulkPhaseTwoSixLeftBoundaryPorts"]),"No Foundation record in LEFT624.");
+ const op=parsed("outer_plan"),rp=parsed("result_plan");
+ ok("outer.actual_foundation_tuple",op.accepted_parent.source_plan_sha256===I.foundation_plan.pin.sha256&&op.accepted_parent.intake_receipt_sha256===I.foundation_receipt.pin.sha256&&op.accepted_parent.modules_sha256===I.foundation_map.pin.sha256,op.accepted_parent);
+ ok("outer.original_validator_stays_df79",op.original_intake.controller_sha256===oldDf&&op.result_intake.controller_sha256===oldDf&&rp.intake_sha256===oldDf,op.result_intake);
+ ok("outer.transport_input_output_current_identical",op.helpers.delta_content.sha256===I.transport6c.pin.sha256&&op.helpers.result_content.sha256===I.transport6c.pin.sha256,"A future current-controller change needs output-only transport rebinding.");
+ ok("outer.historical_c458",op.helpers.historical_result_intake.sha256===oldC458&&op.helpers.historical_result_intake.bytes===I.c458.pin.bytes,op.helpers.historical_result_intake);
+ ok("outer.exact_limits",same(op.limits,{address_space_bytes:8589934592,cpu_affinity_count:1,cpu_seconds:1200,wall_seconds:1260,intake_wall_seconds:3600}),op.limits);
+ ok("outer.failed_batch_prefix",op.expected_result.parent_master_status==="failed"&&op.expected_result.accepted_target_count===1&&op.expected_result.accepted_endpoint_count===2&&op.expected_result.pairs===625,op.expected_result);
+ for(const k of ["PARENT_INTAKE","RESULT_INTAKE","CURRENT_RESULT_INTAKE"])ok("wrapper.constant."+k,I.wrapper.text.includes(k+' = "'+oldDf+'"'),k);
+ ok("workflow.exact_current_wrapper",op.runner.sha256===I.wrapper.pin.sha256&&op.runner.bytes===I.wrapper.pin.bytes&&I.workflow.text.includes("plan=json.loads(raw);runner=plan['runner']")&&I.workflow.text.includes("assert source.stat().st_size==runner['bytes']")&&I.workflow.text.includes("assert hashlib.sha256(source.read_bytes()).hexdigest()==runner['sha256']"),I.wrapper.pin);
+ ok("workflow.exact_current_outer",I.workflow.text.includes(I.outer_plan.pin.sha256)&&I.workflow.text.includes("assert hashlib.sha256(raw).hexdigest()==os.environ['PREFIX_PLAN_SHA256']"),I.outer_plan.pin);
+ ok("route.child_static_four",route.static_complete_path_counts.child_full_parent_recoveries_if_all_stages_reached===4&&route.call_paths.filter(x=>x.process.includes("subprocess")&&x.full_recovery_of_Foundation624).length===4,route.static_complete_path_counts);
+ ok("route.not_runtime_diagnosis",route.actual_failure_cause===null&&route.static_complete_path_counts.measured_reached_stages===null&&!route.controller_bytes_changed,route.status);
+ ok("obligations_complete",route.obligations.length===18&&new Set(route.obligations.map(x=>x.id)).size===18,route.obligations.map(x=>x.id));
+ return {schema:"p196.postseven-df79-reuse-audit.independent-static-checks.v1",status:"PASS_SOURCE_ROUTE_AUDIT_NOT_RUNTIME_DIAGNOSIS",check_count:checks.length,failures:0,checks,parent_profiles:parentProfiles,source_runtime_actions:0};
+})

@@ -1,0 +1,100 @@
+function VerifyHeadsPrebinding(I,B,H,G){
+ const checks=[];
+ function check(name,ok,detail){if(!ok)throw Error(name);checks.push({check:name,result:"PASS",...(detail===undefined?{}:{detail})});}
+ function eq(a,b){return JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));}
+ function text(role){const f=I.files[role],t=B[f.git_blob];check("input_identity:"+role,eq(G.textPin(t),f));return t;}
+ function json(role){return JSON.parse(text(role));}
+ const bindings=json("baseline_bindings"),frozen=json("source_prebinding"),surface=json("substitution_surface"),
+  driver=text("baseline_driver"),api=json("baseline_API"),workflow=text("baseline_workflow"),
+  outer=json("baseline_outer"),plan=json("baseline_proof_plan"),inventory=json("baseline_runtime_inventory"),
+  source=text("heads_source02"),sourceAPI=json("heads_API"),packet=json("heads_packet"),
+  genuine=json("heads_source02_genuine"),dependencies=json("heads_dependencies"),
+  root=json("accepted_seam_root"),oldRequired=json("old_required101"),oldMap=json("old_left_map"),
+  assembler=text("baseline_assembler"),staticInputs=json("baseline_static");
+ const funcs=bindings.functions,found=[...driver.matchAll(/^def ([A-Za-z_]\w*)[^\n]*\n/gm)];
+ check("42_driver_functions",funcs.length===42&&found.length===42);
+ for(let i=0;i<funcs.length;i++){
+  const f=funcs[i];
+  check("function_name:"+f.name,found[i][1]===f.name);
+  check("function_start:"+f.name,found[i].index===f.start_utf16);
+  check("complete_function_body:"+f.name,driver.slice(f.start_utf16,f.end_utf16)===f.text);
+  check("complete_function_identity:"+f.name,eq(G.textPin(f.text),f.pin));
+  check("complete_function_header:"+f.name,driver.slice(f.header_start_utf16,f.header_end_utf16)===f.header&&found[i][0].trimEnd()===f.header);
+  check("header_identity:"+f.name,eq(G.textPin(f.header),f.header_pin));
+  check("function_catalog_binding:"+f.name,eq(api.full_function_spans.find(x=>x.pin.git_blob===I.files.baseline_driver.git_blob).functions[i],f));
+ }
+ const cs=bindings.constant_spans;
+ check("71_current_constant_spans",Object.keys(cs).length===71);
+ for(const [name,c] of Object.entries(cs)){
+  check("constant_span:"+name,driver.slice(c.start,c.end)===c.text);
+  check("constant_pin:"+name,eq(G.textPin(c.text),c.pin));
+ }
+ const values=bindings.constant_values;
+ check("outer_actual_input_constant",eq(outer.accepted_input,values.ACCEPTED));
+ check("outer_helpers_constant",eq(outer.helpers,values.HELPERS));
+ check("outer_source_constant",eq(outer.source,values.SOURCE_BINDING));
+ check("outer_staging_constant",eq(outer.staging,values.STAGING));
+ check("outer_limits_constant",eq(outer.limits,values.LIMITS));
+ check("whole_proof_plan_uses_actual_left624",eq(plan.native_input,outer.accepted_input)&&plan.native_input.pairs===624);
+ check("source_execution_identity",bindings.baseline.commit==="863faca0550a63c2f5d796e8b2f6ba4aa363a512"&&bindings.baseline.run===52219184774&&bindings.baseline.job===161480814647);
+ check("published_commit_identity",bindings.published_commit.sha===bindings.baseline.commit&&bindings.published_commit.tree.sha===bindings.baseline.tree);
+ const treeBy=new Map(bindings.complete_canonical_nodes.map(n=>[n.sha,n]));
+ for(const n of treeBy.values())check("canonical:"+n.sha,!n.truncated&&G.treeHash(n.tree)===n.sha);
+ function resolve(path){let sha=bindings.baseline.tree;const parts=path.split("/");for(let i=0;i<parts.length;i++){const tree=treeBy.get(sha);check("directory:"+path+":"+i,!!tree);const e=tree.tree.find(x=>x.path===parts[i]);check("entry:"+path+":"+i,!!e);if(i===parts.length-1)return e;check("directory_type:"+path+":"+i,e.type==="tree"&&e.mode==="040000");sha=e.sha;}}
+ check("122_runtime_paths",inventory.checkout_paths.length===122&&bindings.fresh_runtime_bindings.length===122);
+ check("exact_workflow_sparse_selectors",eq(bindings.workflow_root_anchored_selectors.slice().sort(),inventory.checkout_paths.map(p=>"/"+p).sort()));
+ for(const f of bindings.fresh_runtime_bindings){
+  const e=resolve(f.path),old=inventory.runtime_leaves[f.path];
+  check("runtime_regular:"+f.path,e.type==="blob"&&e.mode==="100644");
+  check("runtime_identity:"+f.path,e.sha===f.git_blob&&e.size===f.bytes&&old.sha===e.sha&&old.size===e.size);
+ }
+ const wl=workflow.split("\n");
+ check("three_workflow_python_blocks",bindings.workflow_python_blocks.length===3);
+ for(const block of bindings.workflow_python_blocks){const start=block.first_line-1,end=block.last_line,indent=wl[start-1].match(/^\s*/)[0];const actual=wl.slice(start,end).map(l=>l.startsWith(indent)?l.slice(indent.length):l).join("\n")+"\n";check("workflow_block:"+block.index,actual===block.text&&eq(G.textPin(actual),block.pin));}
+ check("read_only_workflow_permission",/permissions:\s*\n  contents: read/.test(workflow));
+ check("resource_ceilings",eq(values.LIMITS,{address_space_bytes:8589934592,cpu_affinity_count:1,cpu_seconds:1200,wall_seconds:1260}));
+ check("three_target_source_phases",[" restore "," prepare "," freeze "].every(x=>workflow.includes(x)));
+ const signatureBy=new Map(surface.function_inventory.map(f=>[f.name,f]));
+ check("planned_31_unchanged_11_fixed_binding_bodies",surface.complete_bodies_planned_unchanged.length===31&&surface.expected_functions_with_fixed_binding_changes.length===11);
+ for(const f of funcs){const s=signatureBy.get(f.name);check("surface_signature:"+f.name,s.header===f.header&&eq(s.header_pin,f.header_pin)&&eq(s.complete_body_pin,f.pin));}
+ check("no_header_edits_planned",surface.header_changes_planned===0);
+ const sourceDecl=sourceAPI.declarations;
+ check("frozen_source_identity",eq(G.textPin(source),frozen.source)&&eq(genuine.source,frozen.source)&&eq(packet.source.pin,frozen.source)&&packet.source.module===frozen.module&&packet.source.path==="research/checkpoints/e8-phase-seven-seam-head-restrictions-source02/sources/P196/NeutralNineCap/EightBulkPhaseSevenSeamHeadRestrictions.lean"&&eq(packet.source.imports,frozen.imports)&&eq(packet.source.options,frozen.options));
+ check("frozen_source_metadata_bindings",eq(genuine.API,frozen.source_API)&&eq(genuine.dependencies,frozen.historical_dependencies)&&eq(genuine.packet,frozen.source_packet));
+ check("genuine_source_only_status",genuine.status==="PASS_INDEPENDENT_SOURCE_REVIEW_ONLY_UNCOMPILED"&&genuine.independent_check_count===824&&genuine.independent_source_checks===437&&genuine.independent_canonical_checks===387);
+ check("genuine_no_corrections",genuine.blockers.length===0&&genuine.source_changes_requested.length===0&&genuine.metadata_changes_requested.length===0);
+ check("singleton_source_three_endpoints",frozen.target_count===1&&frozen.endpoint_count===3&&sourceDecl.length===7&&sourceAPI.public_types.length===3);
+ for(const d of sourceDecl){check("source_complete_body:"+d.name,source.slice(d.start_utf16,d.end_utf16)===d.definition);check("source_complete_header:"+d.name,source.slice(d.start_utf16,d.type_end_utf16)===d.header);}
+ for(const t of sourceAPI.public_types){check("public_type:"+t.name,source.slice(t.start_utf16,t.type_end_utf16)===t.type&&eq(G.textPin(t.type),t.type_pin));}
+ check("all_current_types_frozen",eq(frozen.complete_public_types,sourceAPI.public_types));
+ check("imports_only_seam",eq(sourceAPI.imports,["P196.NeutralNineCap.EightBulkPhaseSevenLeftCropSeam"]));
+ check("same_options_preserved",eq(frozen.options,sourceAPI.options));
+ check("48_supplier_spans_7_aliases_10_files",sourceAPI.complete_supplier_count===48&&sourceAPI.private_alias_count===7&&sourceAPI.supplier_source_count===10);
+ check("current_source_no_prohibited_tokens",!/\b(sorry|admit|axiom|native_decide|implemented_by)\b/.test(source));
+ check("historical_Seam_pending_fields_preserved",dependencies.pending_Seam.accepted_object===null&&dependencies.pending_Seam.native_acceptance===null&&dependencies.pending_Seam.compatible_extended_input===null);
+ check("accepted_Seam_root_source_object",eq(root.source,frozen.accepted_input_only_Seam.source)&&eq(root.object,frozen.accepted_input_only_Seam.object)&&root.accepted_module_count===1&&root.accepted_endpoint_count===3);
+ check("accepted_Seam_source_matches_historical_supplier",eq(root.source,dependencies.pending_Seam.source));
+ check("accepted_Seam_not_target",!frozen.target_order.includes(root.module)&&frozen.accepted_input_only_Seam.recompile===false&&frozen.accepted_input_only_Seam.replay===false);
+ check("exact_original101",oldRequired.record_count===101&&Object.keys(dependencies.complete_accepted_records).length===101&&eq(oldRequired.records,dependencies.complete_accepted_records));
+ for(const [name,record] of Object.entries(oldRequired.records))check("original_record_preserved:"+name,eq(oldMap[name],record));
+ const needed=[...Object.keys(oldRequired.records),root.module].sort();
+ check("expected102_names_only",eq(needed,frozen.expected_external_closure.names)&&needed.length===102&&new Set(needed).size===102);
+ check("no_runtime_map_construction",frozen.expected_external_closure.status==="IMPORT_GRAPH_REQUIREMENT_ONLY_NOT_AN_ADMITTED_RUNTIME_MAP");
+ check("no_actual625_invention",Object.values(frozen.actual_Seam625).every(x=>x===null));
+ check("no_runnable_candidate",Object.values(frozen.future_preparer).every(x=>x===null)&&surface.current_candidate===null&&surface.current_runnable_driver===null&&surface.current_runnable_plan===null);
+ check("source_bytes_not_edited",frozen.source_bytes_changed===false);
+ const providers=bindings.unchanged_provider_tuple;
+ check("df79_preserved",providers.df79.git_blob==="df79cd16ec1e326832c9e4a311bfd2c4f0b54cce"&&eq(G.textPin(text("baseline_current_input_validator")),providers.df79));
+ check("c458_preserved",providers.c458.git_blob==="c45838dcea434ff52728e78acfd5a5039999550d"&&eq(G.textPin(text("baseline_mandatory_historical_provider")),providers.c458));
+ check("6c_preserved",providers.restore_pack_6c.git_blob==="6c2687255db826d7738b0284360124805c1c6b29"&&eq(G.textPin(text("baseline_restore")),providers.restore_pack_6c));
+ check("eight_source_controls_preserved",values.SOURCE_CONTROL_BINDINGS.length===8&&eq(surface.preserved_globals.source_control_bindings,values.SOURCE_CONTROL_BINDINGS));
+ check("four_maintenance_paths_preserved",staticInputs.maintenance_files.length===4&&eq(surface.preserved_globals.maintenance_files,staticInputs.maintenance_files));
+ const fn=n=>funcs.find(f=>f.name===n).text;
+ check("full_df79_recovery_kept",fn("original_recovered").includes("recovered = helper.recovered(accepted, old_plan, utility)"));
+ check("historical_provider_installed_before_recovery",fn("restore").indexOf("install_input_controls(c)")<fn("restore").indexOf("intake_plan(c)")&&fn("restore").indexOf("intake_plan(c)")<fn("restore").indexOf("original_recovered(c,"));
+ check("source_write_set_only_selected_targets",fn("checked_staging").includes('{TARGET_BINDINGS[name]["path"] for name in TARGET_ORDER}'));
+ check("target_object_absence_guard",fn("prepare").includes('need(not os.path.lexists(object_path), "New target object already exists in the accepted input: " + name)'));
+ check("assembler_resource_preservation",assembler.includes("resource.setrlimit(resource.RLIMIT_CPU,(90,90))")&&assembler.includes("resource.setrlimit(resource.RLIMIT_AS,(512*1024**2,512*1024**2))"));
+ check("no_current_driver_created",surface.current_workflow===null&&surface.actual_source_freeze===null&&surface.native_result===null);
+ return {schema:"p196.e8.heads-seam625-source02.baseline-audit-checks.v1",status:"PASS_BASELINE_AND_FROZEN_SOURCE_ONLY_ACTUAL625_PENDING",check_count:checks.length,failed:0,checks};
+}
