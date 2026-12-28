@@ -1,0 +1,5 @@
+# Upper-ten SAME-history successor
+
+Generic SAME A/P/U growth at i, W=V+1,L=W+1, A_i9, lowA(i+1)0, reflectedA(V-(i+1))1, P_i10 and A0<=9. The actual emission gives A_next>=9, P_next<=9 and U_next<=9. Exactly two necessary cases remain: A_next9/P_next9/U_next<=1, reflectedA-after1/lowA-after0, reflectedP-next=U_next/lowP-after1, with i+4<=V and i+6<=L; or A_next>=10, P_next+10=A_next, U_next+9=A_next, reflectedP-next0, matched ancestor baseA_next-9/lowP-after0, with i+2<V and i+4<L. Widths follow from the exact initial carry/head and the checked matched-terminal-room API. The actual wrapper preserves all51 parent arguments and the ENTIRE WrapFilter conclusion, appending only the P30=10 implication at column31. No new actual-history hypothesis, realization claim or global admission is added.
+
+Current strict compile, official replay 和 fully expanded literal audit passed; the failed initial-carry normalization attempt 和 its exact repair are preserved. All30 dependency objects remain unchanged. This checked component is outside the globally accepted object pool. The remaining alternatives are necessary states; their realizability is not asserted.
