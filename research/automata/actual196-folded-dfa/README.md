@@ -4,6 +4,9 @@
 
 ## Further searches
 
+* [Terminal completion](terminal-saturation/README.md) characterizes when any accepting mask works for a fixed transition table and records 48 independent model refutations.
+* [Short word actions](short-transformations/README.md) records 990 arithmetic witnesses distinguishing 45 actions.
+
 * [Transition image bounds](transition-images/README.md) verify a lower bound for each of the 19 letter transitions, with new exact synthesis at the 45-state frontier.
 
 * [45-state lower bound](fifth-state/README.md) exhausts the remaining cases for a 44-state machine in Lean and records 365 reusable synthesis inequalities.
