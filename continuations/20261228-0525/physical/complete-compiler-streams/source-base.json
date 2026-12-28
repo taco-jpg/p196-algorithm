@@ -1,0 +1,974 @@
+{
+  "actual_commit": null,
+  "actual_native": null,
+  "after": {
+    "bytes": 32413,
+    "git_blob": "6c525c2261e20f137f513872d695d0040adf7200",
+    "sha256": "c042ba8b675226a7cdd56c9ede7d6f6fabd2914597e2681e1854f0179054251c"
+  },
+  "base": {
+    "commit": "9fa4c9c927634f61023520a3d304f5bb95f6b647",
+    "tree": "4de0051f106a017b053851ee6e68b9cc3060860e"
+  },
+  "before": {
+    "bytes": 26855,
+    "git_blob": "2febf68e0aa1ccde5729ab4adf01dc56aeb13ef4",
+    "sha256": "9df271b5403ae2cfe380c41c0556b66d90bc178ce8d15de30c782ce199748ffa"
+  },
+  "before_provider": {
+    "content": [
+      {
+        "text": "Action completed.",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "content": "#!/usr/bin/env python3\n\"\"\"Verify the whole repository in one command:  python3 tools/verify.py\n\n1. Repository rules: every .lean file under lean/P196 is a module of at least\n   one registered project, no two files have identical content, the registry\n   lists no missing module, and no source (outside comments and strings) uses\n   sorry, admit, native_decide or declares an axiom, and none uses meta-programming that\n   can bypass the kernel (debug options, run_cmd/run_elab, addDecl, implemented_by, unsafe, #eval, ...).\n2. `lake build` of every module (Lean 4.19.0, pinned in lean/lean-toolchain), then\n   lean4checker on every built module: the kernel re-checks every stored declaration\n   (modules whose build output is unchanged since lean4checker last accepted them are\n   skipped; see lean/.lake/kernel-replay-ok.json).\n3. `#print axioms` for every registered endpoint; only propext,\n   Classical.choice and Quot.sound are allowed (so no sorry, no custom axiom,\n   no native_decide).\nExit status 0 means everything passed.\n\nAdd --report-json <path> to write source hashes and separate rule, build, kernel\nreplay and endpoint-audit outcomes. Interrupted runs remain explicitly incomplete.\n--rules-only runs only the source/registry checks and explicitly reports that no\nLean compilation, kernel replay, or endpoint audit was performed.\n\nFaster check of only what changed (what agents run before pushing):\n\n    python3 tools/verify.py --changed            # compared with origin/main\n    python3 tools/verify.py --changed <commit>   # compared with any commit\n\nStep 1 still checks the whole repository (it takes seconds). Step 2 builds the\nLean files that are new or changed, every surviving file that imports a changed,\ndeleted or renamed module, and the imports needed by the selected axiom audits\n(Lake also builds their dependencies). Step 3 audits projects containing those\nfiles or whose registry entry changed. A change to the verifier, toolchain, Lake\nconfiguration, dependency manifest or allowed-axiom policy requires a full check.\n\nSource rules only (no compilation, kernel replay or endpoint audit):\n\n    python3 tools/verify.py --rules-only\n\"\"\"\nimport atexit, collections, datetime, hashlib, json, os, re, subprocess, sys, tempfile\nfrom lean_source import banned_matches, imports as source_imports, meta_matches, strip\nfrom registry_fragments import RegistryError, decode_registry, fragment_paths, parse_fragment\n\nROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\nLEAN = os.path.join(ROOT, \"lean\")\nprint(\"[rules] reading registries and source files\", flush=True)\nREG = decode_registry(open(os.path.join(LEAN, \"registry.json\"), encoding=\"utf-8\").read(), \"lean/registry.json\")\nALLOWED = set(REG[\"allowed_axioms\"])\nfail = []\n\n# Optional durable evidence for the repository index. A report records the exact\n# source snapshot and separates compilation, kernel replay, and endpoint audits;\n# a partial or failed run must never be presented as a verified result.\nREPORT_PATH = None\nif \"--report-json\" in sys.argv:\n    _i = sys.argv.index(\"--report-json\")\n    if len(sys.argv) <= _i + 1 or sys.argv[_i + 1].startswith(\"-\"):\n        sys.exit(\"--report-json requires an output path\")\n    REPORT_PATH = os.path.abspath(sys.argv[_i + 1])\nREPORT = {\n    \"schema\": 1,\n    \"started_at_utc\": datetime.datetime.now(datetime.timezone.utc).isoformat(),\n    \"status\": \"incomplete\",\n    \"phases\": {},\n}\ndef save_report():\n    if REPORT_PATH is None: return\n    REPORT[\"updated_at_utc\"] = datetime.datetime.now(datetime.timezone.utc).isoformat()\n    REPORT[\"errors\"] = list(fail)\n    os.makedirs(os.path.dirname(REPORT_PATH), exist_ok=True)\n    tmp = REPORT_PATH + \".tmp\"\n    with open(tmp, \"w\", encoding=\"utf-8\") as f:\n        json.dump(REPORT, f, indent=2, sort_keys=True)\n        f.write(\"\\n\")\n    os.replace(tmp, REPORT_PATH)\natexit.register(save_report)\n\n# Registry fragments may be grouped by mathematical subject under registry.d/.\n# Each has one explicit project contract; the legacy registry remains readable.\ndef load_fragments(read_text, names):\n    out = {}\n    for n in names:\n        try:\n            stem, entry = parse_fragment(read_text(n), n)\n        except Exception as e:\n            fail.append(str(e)); continue\n        if stem in out:\n            fail.append(f\"Duplicate registered project: {stem} ({n})\"); continue\n        out[stem] = entry\n    return out\n_rd = os.path.join(LEAN, \"registry.d\")\ntry:\n    _names = fragment_paths(_rd)\nexcept RegistryError as e:\n    fail.append(str(e)); _names = []\nfor _k, _v in load_fragments(lambda n: open(n, encoding=\"utf-8\").read(), _names).items():\n    if _k in REG[\"projects\"]:\n        fail.append(f\"project {_k!r} is in both lean/registry.json and lean/registry.d/\")\n    REG[\"projects\"][_k] = _v\n\nCHANGED = \"--changed\" in sys.argv\nRULES_ONLY = \"--rules-only\" in sys.argv\n# BATCH_SIZE is the canonical option. Retain CHUNK_SIZE as a compatibility\n# alias, but never silently ignore an invalid or conflicting resource limit.\n_replay_sizes = {}\nfor _option in (\"KERNEL_REPLAY_BATCH_SIZE\", \"KERNEL_REPLAY_CHUNK_SIZE\"):\n    if _option not in os.environ: continue\n    try:\n        _replay_sizes[_option] = int(os.environ[_option])\n        if _replay_sizes[_option] <= 0: raise ValueError()\n    except ValueError:\n        fail.append(f\"{_option} must be a positive integer\")\n        REPORT[\"status\"] = \"failed\"\n        sys.exit(f\"{_option} must be a positive integer\")\nif len(set(_replay_sizes.values())) > 1:\n    fail.append(\"KERNEL_REPLAY_BATCH_SIZE and KERNEL_REPLAY_CHUNK_SIZE must agree when both are set\")\n    REPORT[\"status\"] = \"failed\"\n    sys.exit(fail[-1])\nbatch_size = next(iter(_replay_sizes.values()), 25)\nREPORT[\"kernel_replay_batch_size\"] = batch_size\nif CHANGED and RULES_ONLY:\n    sys.exit(\"--rules-only cannot be combined with --changed\")\nBASE = None\nif CHANGED:\n    i = sys.argv.index(\"--changed\")\n    BASE = sys.argv[i + 1] if len(sys.argv) > i + 1 and not sys.argv[i + 1].startswith(\"-\") else \"origin/main\"\n    def git(*a):\n        return subprocess.run([\"git\", \"-C\", ROOT, *a], capture_output=True, text=True)\n    if git(\"rev-parse\", \"--verify\", \"-q\", BASE + \"^{commit}\").returncode != 0:\n        sys.exit(f\"--changed: unknown base commit {BASE!r} (run git fetch first)\")\n\n# 1. repository rules\nfiles = {}\nfor dp, _, fns in os.walk(os.path.join(LEAN, \"P196\")):\n    for fn in fns:\n        if fn.endswith(\".lean\"):\n            p = os.path.join(dp, fn)\n            mod = os.path.relpath(p, LEAN)[:-5].replace(os.sep, \".\")\n            files[mod] = hashlib.sha256(open(p, \"rb\").read()).hexdigest()\n            if len(files) % 1000 == 0:\n                print(f\"[rules] hashed {len(files)} source files\", flush=True)\nregistered = {m for p in REG[\"projects\"].values() for m in p[\"modules\"]}\nfor m in sorted(set(files) - registered):\n    fail.append(f\"unregistered Lean file: {m} (add it to a project in lean/registry.json or remove it)\")\nfor m in sorted(registered - set(files)):\n    fail.append(f\"registered module has no file: {m}\")\nseen = {}\nfor m, h in files.items():\n    if h in seen:\n        fail.append(f\"duplicate content: {m} == {seen[h]}\")\n    seen[h] = m\nsources = {}\nfor _scan_index, m in enumerate(sorted(files), 1):\n    src = strip(open(os.path.join(LEAN, *m.split(\".\")) + \".lean\", encoding=\"utf-8\").read())\n    sources[m] = src\n    for hit in banned_matches(src):\n        line = src.count(\"\\n\", 0, hit.start()) + 1\n        fail.append(f\"{m}:{line}: forbidden '{hit.group(0).strip()}'\")\n    for hit in meta_matches(src):\n        line = src.count(\"\\n\", 0, hit.start()) + 1\n        fail.append(f\"{m}:{line}: forbidden meta-programming '{hit.group(0).strip()}'\")\n    if _scan_index % 1000 == 0:\n        print(f\"[rules] scanned {_scan_index}/{len(files)} source files\", flush=True)\nprint(f\"[rules] {len(files)} Lean files, {len(REG['projects'])} projects, \"\n      f\"{'OK' if not fail else str(len(fail)) + ' problem(s)'}\", flush=True)\nREPORT.update({\n    \"mode\": \"rules-only\" if RULES_ONLY else (\"changed\" if CHANGED else \"full\"),\n    \"base\": BASE,\n    \"toolchain\": open(os.path.join(LEAN, \"lean-toolchain\")).read().strip(),\n    \"source_modules_sha256\": dict(sorted(files.items())),\n    \"registry_sha256\": hashlib.sha256(json.dumps(REG, sort_keys=True).encode()).hexdigest(),\n    \"registered_projects\": len(REG[\"projects\"]),\n    \"registered_endpoint_entries\": sum(len(p[\"endpoints\"]) for p in REG[\"projects\"].values()),\n    \"allowed_axioms\": sorted(ALLOWED),\n})\nREPORT[\"source_commit\"] = subprocess.run(\n    [\"git\", \"-C\", ROOT, \"rev-parse\", \"HEAD\"], capture_output=True, text=True).stdout.strip()\nREPORT[\"verification_script_sha256\"] = hashlib.sha256(open(__file__, \"rb\").read()).hexdigest()\nREPORT[\"verification_support_sha256\"] = {\n    name: hashlib.sha256(open(os.path.join(ROOT, \"tools\", name), \"rb\").read()).hexdigest()\n    for name in (\"lean_source.py\", \"registry_fragments.py\")\n}\nREPORT[\"source_tree_sha256\"] = hashlib.sha256(json.dumps({\n    \"modules\": REPORT[\"source_modules_sha256\"], \"registry\": REPORT[\"registry_sha256\"],\n    \"toolchain\": REPORT[\"toolchain\"],\n}, sort_keys=True).encode()).hexdigest()\nREPORT[\"phases\"][\"rules\"] = {\"status\": \"failed\" if fail else \"passed\", \"errors\": list(fail)}\nsave_report()\nif fail:\n    REPORT[\"status\"] = \"failed\"\n    for phase in (\"build\", \"kernel_replay\", \"axioms\"):\n        REPORT[\"phases\"][phase] = {\"status\": \"not-run\", \"reason\": \"source-rule failure\"}\n    print(\"FAILED:\\n  \" + \"\\n  \".join(fail)); sys.exit(1)\nif RULES_ONLY:\n    REPORT[\"status\"] = \"passed\"\n    for phase in (\"build\", \"kernel_replay\", \"axioms\"):\n        REPORT[\"phases\"][phase] = {\"status\": \"not-run\", \"reason\": \"rules-only mode\"}\n    print(\"SOURCE RULES PASSED (compilation, kernel replay and endpoint audit not run)\")\n    sys.exit(0)\n\ndef audit_batches(project):\n    \"\"\"The exact imports used by each endpoint audit, also needed by the build.\"\"\"\n    batches = collections.defaultdict(list)\n    if project.get(\"endpoint_modules\"):\n        for endpoint in project[\"endpoints\"]:\n            batches[(project[\"endpoint_modules\"][endpoint],)].append(endpoint)\n    elif project[\"endpoints\"]:\n        batches[tuple(project[\"roots\"])] = project[\"endpoints\"]\n    return batches\n\n# which modules and projects to build and audit\ntargets, audit_projects = None, None\nif CHANGED:\n    # Keep deletions and both sides of a rename. An unchanged importer can be\n    # broken by a removed source even when the removed registry entry is gone.\n    delta = git(\"diff\", \"--name-only\", \"--no-renames\", \"-z\", BASE, \"--\")\n    untracked = git(\"ls-files\", \"--others\", \"--exclude-standard\", \"-z\")\n    if delta.returncode or untracked.returncode:\n        sys.exit(\"--changed: cannot determine the complete changed file set\")\n    paths = set(filter(None, (delta.stdout + untracked.stdout).split(\"\\0\")))\n    full_inputs = {\"tools/verify.py\", \"tools/lean_source.py\", \"tools/registry_fragments.py\", \"lean/lean-toolchain\", \"lean/lakefile.toml\",\n                   \"lean/lakefile.lean\", \"lean/lake-manifest.json\"}\n    full_reasons = sorted(paths & full_inputs)\n    try:\n        old_registry = decode_registry(git(\"show\", f\"{BASE}:lean/registry.json\").stdout, f\"{BASE}:lean/registry.json\")\n        old_reg = old_registry[\"projects\"]\n        if {k: v for k, v in old_registry.items() if k != \"projects\"} != \\\n           {k: v for k, v in REG.items() if k != \"projects\"}:\n            full_reasons.append(\"registry policy\")\n    except Exception:\n        old_reg = {}\n        full_reasons.append(\"unreadable baseline registry\")\n    if not full_reasons:\n        # Read historical fragments in one Git process, rather than spawning a\n        # separate `git show` for each result on every documentation-only push.\n        old_tree = git(\"ls-tree\", \"-r\", \"--name-only\", \"-z\", BASE, \"lean/registry.d\")\n        _old = [x for x in old_tree.stdout.split(\"\\0\") if x.endswith(\".json\")]\n        try:\n            if old_tree.returncode:\n                raise ValueError(\"cannot list baseline registry fragments\")\n            contents = {}\n            if _old:\n                batch = subprocess.run([\"git\", \"-C\", ROOT, \"cat-file\", \"--batch\"],\n                                       input=\"\".join(f\"{BASE}:{n}\\n\" for n in _old).encode(),\n                                       capture_output=True, check=True)\n                pos = 0\n                for n in _old:\n                    end = batch.stdout.index(b\"\\n\", pos)\n                    header = batch.stdout[pos:end].split()\n                    if len(header) != 3 or header[1] != b\"blob\":\n                        raise ValueError(f\"missing baseline registry fragment: {n}\")\n                    size = int(header[2]); pos = end + 1\n                    contents[n] = batch.stdout[pos:pos + size].decode(\"utf-8\")\n                    pos += size + 1\n            _fail_before = len(fail)\n            old_reg.update(load_fragments(contents.__getitem__, _old))\n            if len(fail) != _fail_before:\n                del fail[_fail_before:]\n                raise ValueError(\"invalid baseline registry fragments\")\n        except Exception:\n            full_reasons.append(\"unreadable baseline registry fragments\")\n    if full_reasons:\n        print(f\"[changed] against {BASE}: full verification required by \" + \", \".join(full_reasons), flush=True)\n        CHANGED = False\n        REPORT[\"full_check_reasons\"] = full_reasons\n    else:\n        changed = {p[len(\"lean/\"):-5].replace(\"/\", \".\") for p in paths\n                   if p.startswith(\"lean/P196/\") and p.endswith(\".lean\")}\n        importers = collections.defaultdict(set)\n        for m, src in sources.items():\n            for dep in source_imports(src):\n                importers[dep].add(m)\n        affected, todo = set(), list(changed)\n        while todo:\n            m = todo.pop()\n            if m in affected: continue\n            affected.add(m); todo.extend(importers[m])\n        targets = affected & set(files)\n        audit_projects = {n for n, p in REG[\"projects\"].items()\n                          if set(p[\"modules\"]) & targets or old_reg.get(n) != p}\n        # An audited project may have independent roots outside the changed import closure.\n        # Build and replay those imports too: a restored cache need not contain them.\n        targets.update(m for n in audit_projects for roots in audit_batches(REG[\"projects\"][n]) for m in roots)\n        print(f\"[changed] against {BASE}: {len(changed & set(files))} new/changed Lean file(s), \"\n              f\"{len(changed - set(files))} removed module(s); building {len(targets)} module(s); \"\n              f\"auditing {len(audit_projects)} project(s)\", flush=True)\n\n# A changed-input fallback is a full run in both the console and durable receipt.\nREPORT[\"mode\"] = \"changed\" if CHANGED else \"full\"\nsave_report()\n\n# 2. build\n# Lake runs one lean process per thread of LEAN_NUM_THREADS (default: every core). A single file may\n# need several GB, so by default run at most one file per 8 GB of RAM (set LEAN_NUM_THREADS to override).\ndef ram_gb():\n    try:\n        if sys.platform == \"darwin\":\n            return int(subprocess.run([\"sysctl\", \"-n\", \"hw.memsize\"], capture_output=True, text=True).stdout) / 2**30\n        return os.sysconf(\"SC_PAGE_SIZE\") * os.sysconf(\"SC_PHYS_PAGES\") / 2**30\n    except Exception:\n        return 8\nos.environ.setdefault(\"LEAN_NUM_THREADS\", str(max(1, min(os.cpu_count() or 1, int(ram_gb() // 8)))))\nprint(f\"[build] up to {os.environ['LEAN_NUM_THREADS']} Lean file(s) at a time\", flush=True)\nREPORT[\"requested_build_modules\"] = sorted(targets) if targets is not None else sorted(files)\nREPORT[\"requested_audit_projects\"] = sorted(audit_projects) if audit_projects is not None else sorted(REG[\"projects\"])\nif REPORT_PATH:\n    REPORT[\"compiler_version\"] = subprocess.run(\n        [\"lake\", \"env\", \"lean\", \"--version\"], cwd=LEAN, capture_output=True, text=True).stdout.strip()\nif targets is not None and not targets:\n    r = subprocess.CompletedProcess([], 0, \"\", \"\")\nelse:\n    r = subprocess.run([\"lake\", \"build\", *sorted(targets or [])], cwd=LEAN, capture_output=True, text=True)\nsys.stdout.write(r.stdout[-4000:]); sys.stderr.write(r.stderr[-4000:])\nif \"declaration uses 'sorry'\" in r.stdout + r.stderr:\n    fail.append(\"build reports a declaration that uses sorry\")\nif r.returncode != 0:\n    fail.append(\"lake build failed\")\n    REPORT[\"status\"] = \"failed\"\n    REPORT[\"phases\"][\"build\"] = {\"status\": \"failed\", \"returncode\": r.returncode,\n                                  \"diagnostic_tail\": (r.stdout + r.stderr)[-8000:]}\n    print(\"\\n\".join(fail)); sys.exit(1)\nprint(\"[build] OK\", flush=True)\nREPORT[\"phases\"][\"build\"] = {\"status\": \"passed\", \"returncode\": r.returncode,\n                              \"selected_module_count\": len(REPORT[\"requested_build_modules\"])}\nsave_report()\n\n# 2b. kernel replay: lean4checker re-checks every declaration stored in each built module with the\n# kernel, so a declaration that was added without kernel checking (a meta-programming trick that\n# `#print axioms` does not see) is rejected. Built once from the tag matching lean/lean-toolchain.\ndef lean4checker():\n    \"\"\"Command prefix that runs lean4checker on module names, or None if it cannot run here.\n    Uses the compiled binary; if that cannot start (e.g. new macOS rejects binaries linked by the\n    toolchain's linker: 'dyld: __DATA_CONST segment missing SG_READ_ONLY flag'), runs the same\n    program in Lean's interpreter (`lean --run`), which needs no linking. LEAN4CHECKER overrides.\"\"\"\n    if os.environ.get(\"LEAN4CHECKER\"): return [\"lake\", \"env\", os.environ[\"LEAN4CHECKER\"]], {}\n    tag = open(os.path.join(LEAN, \"lean-toolchain\")).read().strip().split(\":\")[-1]\n    d = os.path.join(LEAN, \".lake\", \"lean4checker\")\n    if not os.path.isdir(d):\n        subprocess.run([\"git\", \"-c\", \"advice.detachedHead=false\", \"clone\", \"-q\", \"--depth\", \"1\", \"--branch\", tag,\n                        \"https://github.com/leanprover/lean4checker\", d], check=True)\n    subprocess.run([\"lake\", \"build\", \"Lean4Checker\"], cwd=d, check=True, capture_output=True)\n    subprocess.run([\"lake\", \"build\", \"lean4checker\"], cwd=d, capture_output=True)\n    exe = os.path.join(d, \".lake\", \"build\", \"bin\", \"lean4checker\")\n    # smoke test on a small core module (no arguments would mean \"check the whole project\")\n    if os.path.exists(exe) and subprocess.run([\"lake\", \"env\", exe, \"Init.Prelude\"], cwd=LEAN,\n                                              capture_output=True).returncode == 0:\n        return [\"lake\", \"env\", exe], {}\n    lp = subprocess.run([\"lake\", \"env\", \"printenv\", \"LEAN_PATH\"], cwd=LEAN, capture_output=True, text=True).stdout.strip()\n    env = dict(os.environ, LEAN_PATH=lp + os.pathsep + os.path.join(d, \".lake\", \"build\", \"lib\", \"lean\"))\n    cmd = [\"lean\", \"--run\", os.path.join(d, \"Main.lean\")]\n    if subprocess.run(cmd + [\"Init.Prelude\"], cwd=LEAN, env=env, capture_output=True).returncode == 0:\n        print(\"[kernel replay] compiled lean4checker cannot start here; using the interpreter (lean --run)\", flush=True)\n        return cmd, env\n    return None, None\ncheck_mods = sorted(targets) if targets is not None else sorted(files)\n# Replay ledger: a module whose .olean and Lake trace (which covers its source and all its imports)\n# are byte-identical to the last time lean4checker accepted it is not replayed again. The ledger lives\n# in lean/.lake, which CI caches even after a timeout, so a full replay that does not fit in one run\n# continues where the previous run stopped instead of starting over.\nLEDGER = os.path.join(LEAN, \".lake\", \"kernel-replay-ok.json\")\nTOOLCHAIN = open(os.path.join(LEAN, \"lean-toolchain\")).read().strip()\ndef replay_key(m):\n    base = os.path.join(LEAN, \".lake\", \"build\", \"lib\", \"lean\", *m.split(\".\"))\n    try:\n        h = hashlib.sha256(TOOLCHAIN.encode())\n        with open(base + \".olean\", \"rb\") as f:\n            for block in iter(lambda: f.read(1 << 20), b\"\"): h.update(block)\n        if os.path.exists(base + \".trace\"):\n            h.update(open(base + \".trace\", \"rb\").read())\n        return h.hexdigest()\n    except OSError:\n        return None\ntry:\n    ledger = json.load(open(LEDGER))\nexcept Exception:\n    ledger = {}\nkeys = {m: replay_key(m) for m in check_mods}\ntodo_mods = [m for m in check_mods if keys[m] is None or ledger.get(m) != keys[m]]\n_replay_fail_before = len(fail)\nreplay_incomplete = 0\nif check_mods:\n    print(f\"[kernel replay] {len(check_mods)} module(s); {len(check_mods) - len(todo_mods)} unchanged since \"\n          f\"lean4checker last accepted them; {len(todo_mods)} to re-check\", flush=True)\nif todo_mods:\n    import concurrent.futures, time\n    cmd, env = lean4checker()\n    if cmd is None:\n        fail.append(\"lean4checker could not be started on this machine (neither compiled nor interpreted); \"\n                    \"kernel replay NOT done\")\n    else:\n        # lean4checker is one single-threaded process per chunk; run several at once (default: one per\n        # core, at most one per 4 GB of RAM; KERNEL_REPLAY_JOBS overrides).\n        jobs = int(os.environ.get(\"KERNEL_REPLAY_JOBS\") or max(1, min(os.cpu_count() or 1, int(ram_gb() // 4))))\n        # KERNEL_REPLAY_BUDGET_MIN: stop starting new chunks after this many minutes, so the run ends\n        # (and saves the ledger) before an outer timeout kills it. Unset = no limit.\n        budget = float(os.environ.get(\"KERNEL_REPLAY_BUDGET_MIN\") or 0) * 60\n        t0 = time.time()\n        def save_ledger():\n            tmp = LEDGER + \".tmp\"\n            json.dump(ledger, open(tmp, \"w\"), sort_keys=True); os.replace(tmp, LEDGER)\n        def replay(mods):\n            if budget and time.time() - t0 > budget: return mods, None, \"skipped: time budget used up\"\n            out = subprocess.run(cmd + mods, cwd=LEAN, env=env or None, capture_output=True, text=True)\n            return mods, out.returncode, (out.stdout + out.stderr).strip()\n        # Heavy archive modules can retain large imported environments. A fresh\n        # checker process per module releases that memory between certificates.\n        chunks = [todo_mods[i:i + batch_size] for i in range(0, len(todo_mods), batch_size)]\n        bad_chunks, done, last = [], 0, 0.0\n        print(f\"[kernel replay] {len(chunks)} chunk(s) of up to {batch_size} modules, {jobs} at a time\"\n              + (f\", budget {budget / 60:g} min\" if budget else \"\"), flush=True)\n        with concurrent.futures.ThreadPoolExecutor(jobs) as ex:\n            for fut in concurrent.futures.as_completed([ex.submit(replay, c) for c in chunks]):\n                mods, rc, text = fut.result()\n                if rc is None: replay_incomplete += len(mods); continue\n                if rc != 0: bad_chunks.append(mods)\n                else:\n                    for m in mods:\n                        if keys[m]: ledger[m] = keys[m]\n                    save_ledger()\n                done += len(mods)\n                if time.time() - last > 60 or done == len(todo_mods):\n                    last = time.time()\n                    print(f\"[kernel replay] {done}/{len(todo_mods)} re-checked, {(last - t0) / 60:.1f} min\", flush=True)\n        # a failing chunk stops at its first problem: re-check its modules one by one to list all of them\n        with concurrent.futures.ThreadPoolExecutor(jobs) as ex:\n            for mods, rc, text in ex.map(lambda m: replay([m]), [m for c in bad_chunks for m in c]):\n                if rc is None: replay_incomplete += 1\n                elif rc != 0: fail.append(f\"lean4checker rejects {mods[0]}: {text[-300:]}\")\n                elif keys[mods[0]]: ledger[mods[0]] = keys[mods[0]]\n        save_ledger()\n        if replay_incomplete:\n            fail.append(f\"kernel replay incomplete: {replay_incomplete} module(s) not re-checked within the \"\n                        f\"{budget / 60:g}-minute budget; progress is saved in lean/.lake and the next run continues\")\n        print(f\"[kernel replay] {len(todo_mods) - replay_incomplete} module(s) re-checked by lean4checker \"\n              f\"in {(time.time() - t0) / 60:.1f} min\", flush=True)\nREPORT[\"phases\"][\"kernel_replay\"] = {\n    \"status\": \"failed\" if len(fail) > _replay_fail_before else \"passed\",\n    \"module_count\": len(check_mods),\n    \"batch_size\": batch_size,\n    \"accepted_unchanged_count\": len(check_mods) - len(todo_mods),\n    \"requested_replay_count\": len(todo_mods),\n    \"incomplete_count\": replay_incomplete,\n    \"accepted_module_keys\": {m: keys[m] for m in check_mods if keys[m] and ledger.get(m) == keys[m]},\n    \"errors\": fail[_replay_fail_before:],\n}\nsave_report()\n\n# 3. axiom audit\n# names may contain ' (e.g. value_lt'), so match up to the last \"' depends\" / \"' does not\" on the line\nAX = re.compile(r\"^'(.+)' (?:depends on axioms: \\[([^\\]]*)\\]|does not depend on any axioms)\", re.M)\ntotal = 0\n_axiom_fail_before = len(fail)\nREPORT[\"endpoint_audits\"] = {}\nwith tempfile.TemporaryDirectory() as td:\n    for name, p in sorted(REG[\"projects\"].items()):\n        if audit_projects is not None and name not in audit_projects: continue\n        eps = p[\"endpoints\"]\n        if not eps: continue\n        # one audit file per root set; drafts audit each module on its own (versions may clash if imported together)\n        batches = audit_batches(p)\n        got = {}\n        for i, (roots, bes) in enumerate(sorted(batches.items())):\n            src = \"\".join(f\"import {m}\\n\" for m in roots) + \"\".join(f\"#print axioms {e}\\n\" for e in bes)\n            f = os.path.join(td, f\"Audit{name.replace('.', '_')}_{i}.lean\")\n            open(f, \"w\").write(src)\n            out = subprocess.run([\"lake\", \"env\", \"lean\", f], cwd=LEAN, capture_output=True, text=True)\n            text = (out.stdout + out.stderr).replace(\"\\n \", \" \")\n            if out.returncode != 0:\n                diagnostic = text.strip()[:4000] or \"(no Lean diagnostic output)\"\n                fail.append(f\"{name}: axiom audit failed for imports {', '.join(roots)} \"\n                            f\"(exit {out.returncode}):\\n{diagnostic}\")\n            for m in AX.finditer(text):\n                got[m.group(1)] = [a.strip() for a in (m.group(2) or \"\").split(\",\") if a.strip()]\n        for e in eps:\n            if e not in got:\n                fail.append(f\"{name}: endpoint {e} not found\"); continue\n            bad = [a for a in got[e] if a not in ALLOWED]\n            if bad: fail.append(f\"{name}: {e} uses {bad}\")\n        REPORT[\"endpoint_audits\"][name] = {\"requested\": eps, \"observed_axioms\": got}\n        total += len(eps)\nprint(f\"[axioms] {total} endpoints checked\", flush=True)\nREPORT[\"phases\"][\"axioms\"] = {\"status\": \"failed\" if len(fail) > _axiom_fail_before else \"passed\",\n                               \"endpoint_entries_checked\": total, \"errors\": fail[_axiom_fail_before:]}\n\nif fail:\n    REPORT[\"status\"] = \"failed\"\n    print(\"FAILED:\\n  \" + \"\\n  \".join(fail)); sys.exit(1)\nREPORT[\"status\"] = \"passed\"\nprint(\"ALL CHECKS PASSED\" + (f\" (changed files only, against {BASE})\" if CHANGED else \"\"))\n"
+    }
+  },
+  "checks": [
+    {
+      "name": "complete compact source identity",
+      "pass": true
+    },
+    {
+      "name": "current verifier identity",
+      "pass": true
+    },
+    {
+      "name": "complete original available",
+      "pass": true
+    },
+    {
+      "name": "complete original identity",
+      "pass": true
+    },
+    {
+      "name": "before span 0",
+      "pass": true
+    },
+    {
+      "name": "before span 1",
+      "pass": true
+    },
+    {
+      "name": "before span 2",
+      "pass": true
+    },
+    {
+      "name": "before span 3",
+      "pass": true
+    },
+    {
+      "name": "before span 4",
+      "pass": true
+    },
+    {
+      "name": "before span 5",
+      "pass": true
+    },
+    {
+      "name": "before span 6",
+      "pass": true
+    },
+    {
+      "name": "before span 7",
+      "pass": true
+    },
+    {
+      "name": "forward whole reproduction",
+      "pass": true
+    },
+    {
+      "name": "after span 0",
+      "pass": true
+    },
+    {
+      "name": "after span 1",
+      "pass": true
+    },
+    {
+      "name": "after span 2",
+      "pass": true
+    },
+    {
+      "name": "after span 3",
+      "pass": true
+    },
+    {
+      "name": "after span 4",
+      "pass": true
+    },
+    {
+      "name": "after span 5",
+      "pass": true
+    },
+    {
+      "name": "after span 6",
+      "pass": true
+    },
+    {
+      "name": "after span 7",
+      "pass": true
+    },
+    {
+      "name": "inverse whole reproduction",
+      "pass": true
+    },
+    {
+      "name": "exact tools child",
+      "pass": true
+    },
+    {
+      "name": "current leaf identity type and mode",
+      "pass": true
+    }
+  ],
+  "complete_after": "#!/usr/bin/env python3\n\"\"\"Verify the whole repository in one command:  python3 tools/verify.py\n\n1. Repository rules: every .lean file under lean/P196 is a module of at least\n   one registered project, no two files have identical content, the registry\n   lists no missing module, and no source (outside comments and strings) uses\n   sorry, admit, native_decide or declares an axiom, and none uses meta-programming that\n   can bypass the kernel (debug options, run_cmd/run_elab, addDecl, implemented_by, unsafe, #eval, ...).\n2. `lake build` of every module (Lean 4.19.0, pinned in lean/lean-toolchain), then\n   lean4checker on every built module: the kernel re-checks every stored declaration\n   (modules whose build output is unchanged since lean4checker last accepted them are\n   skipped; see lean/.lake/kernel-replay-ok.json).\n3. `#print axioms` for every registered endpoint; only propext,\n   Classical.choice and Quot.sound are allowed (so no sorry, no custom axiom,\n   no native_decide).\nExit status 0 means everything passed.\n\nAdd --report-json <path> to write source hashes and separate rule, build, kernel\nreplay and endpoint-audit outcomes. Interrupted runs remain explicitly incomplete.\n--rules-only runs only the source/registry checks and explicitly reports that no\nLean compilation, kernel replay, or endpoint audit was performed.\n\nFaster check of only what changed (what agents run before pushing):\n\n    python3 tools/verify.py --changed            # compared with origin/main\n    python3 tools/verify.py --changed <commit>   # compared with any commit\n\nStep 1 still checks the whole repository (it takes seconds). Step 2 builds the\nLean files that are new or changed, every surviving file that imports a changed,\ndeleted or renamed module, and the imports needed by the selected axiom audits\n(Lake also builds their dependencies). Step 3 audits projects containing those\nfiles or whose registry entry changed. A change to the verifier, toolchain, Lake\nconfiguration, dependency manifest or allowed-axiom policy requires a full check.\n\nSource rules only (no compilation, kernel replay or endpoint audit):\n\n    python3 tools/verify.py --rules-only\n\"\"\"\nimport atexit, collections, datetime, hashlib, json, os, re, selectors, stat, subprocess, sys, tempfile\nfrom lean_source import banned_matches, imports as source_imports, meta_matches, strip\nfrom registry_fragments import RegistryError, decode_registry, fragment_paths, parse_fragment\n\nROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\nLEAN = os.path.join(ROOT, \"lean\")\nprint(\"[rules] reading registries and source files\", flush=True)\nREG = decode_registry(open(os.path.join(LEAN, \"registry.json\"), encoding=\"utf-8\").read(), \"lean/registry.json\")\nALLOWED = set(REG[\"allowed_axioms\"])\nfail = []\n\n# Optional durable evidence for the repository index. A report records the exact\n# source snapshot and separates compilation, kernel replay, and endpoint audits;\n# a partial or failed run must never be presented as a verified result.\nREPORT_PATH = None\nif \"--report-json\" in sys.argv:\n    _i = sys.argv.index(\"--report-json\")\n    if len(sys.argv) <= _i + 1 or sys.argv[_i + 1].startswith(\"-\"):\n        sys.exit(\"--report-json requires an output path\")\n    REPORT_PATH = os.path.abspath(sys.argv[_i + 1])\nREPORT = {\n    \"schema\": 1,\n    \"started_at_utc\": datetime.datetime.now(datetime.timezone.utc).isoformat(),\n    \"status\": \"incomplete\",\n    \"phases\": {},\n}\ndef save_report():\n    if REPORT_PATH is None: return\n    REPORT[\"updated_at_utc\"] = datetime.datetime.now(datetime.timezone.utc).isoformat()\n    REPORT[\"errors\"] = list(fail)\n    os.makedirs(os.path.dirname(REPORT_PATH), exist_ok=True)\n    tmp = REPORT_PATH + \".tmp\"\n    with open(tmp, \"w\", encoding=\"utf-8\") as f:\n        json.dump(REPORT, f, indent=2, sort_keys=True)\n        f.write(\"\\n\")\n    os.replace(tmp, REPORT_PATH)\natexit.register(save_report)\n\n# Registry fragments may be grouped by mathematical subject under registry.d/.\n# Each has one explicit project contract; the legacy registry remains readable.\ndef load_fragments(read_text, names):\n    out = {}\n    for n in names:\n        try:\n            stem, entry = parse_fragment(read_text(n), n)\n        except Exception as e:\n            fail.append(str(e)); continue\n        if stem in out:\n            fail.append(f\"Duplicate registered project: {stem} ({n})\"); continue\n        out[stem] = entry\n    return out\n_rd = os.path.join(LEAN, \"registry.d\")\ntry:\n    _names = fragment_paths(_rd)\nexcept RegistryError as e:\n    fail.append(str(e)); _names = []\nfor _k, _v in load_fragments(lambda n: open(n, encoding=\"utf-8\").read(), _names).items():\n    if _k in REG[\"projects\"]:\n        fail.append(f\"project {_k!r} is in both lean/registry.json and lean/registry.d/\")\n    REG[\"projects\"][_k] = _v\n\nCHANGED = \"--changed\" in sys.argv\nRULES_ONLY = \"--rules-only\" in sys.argv\n# BATCH_SIZE is the canonical option. Retain CHUNK_SIZE as a compatibility\n# alias, but never silently ignore an invalid or conflicting resource limit.\n_replay_sizes = {}\nfor _option in (\"KERNEL_REPLAY_BATCH_SIZE\", \"KERNEL_REPLAY_CHUNK_SIZE\"):\n    if _option not in os.environ: continue\n    try:\n        _replay_sizes[_option] = int(os.environ[_option])\n        if _replay_sizes[_option] <= 0: raise ValueError()\n    except ValueError:\n        fail.append(f\"{_option} must be a positive integer\")\n        REPORT[\"status\"] = \"failed\"\n        sys.exit(f\"{_option} must be a positive integer\")\nif len(set(_replay_sizes.values())) > 1:\n    fail.append(\"KERNEL_REPLAY_BATCH_SIZE and KERNEL_REPLAY_CHUNK_SIZE must agree when both are set\")\n    REPORT[\"status\"] = \"failed\"\n    sys.exit(fail[-1])\nbatch_size = next(iter(_replay_sizes.values()), 25)\nREPORT[\"kernel_replay_batch_size\"] = batch_size\nif CHANGED and RULES_ONLY:\n    sys.exit(\"--rules-only cannot be combined with --changed\")\nBASE = None\nif CHANGED:\n    i = sys.argv.index(\"--changed\")\n    BASE = sys.argv[i + 1] if len(sys.argv) > i + 1 and not sys.argv[i + 1].startswith(\"-\") else \"origin/main\"\n    def git(*a):\n        return subprocess.run([\"git\", \"-C\", ROOT, *a], capture_output=True, text=True)\n    if git(\"rev-parse\", \"--verify\", \"-q\", BASE + \"^{commit}\").returncode != 0:\n        sys.exit(f\"--changed: unknown base commit {BASE!r} (run git fetch first)\")\n\n# 1. repository rules\nfiles = {}\nfor dp, _, fns in os.walk(os.path.join(LEAN, \"P196\")):\n    for fn in fns:\n        if fn.endswith(\".lean\"):\n            p = os.path.join(dp, fn)\n            mod = os.path.relpath(p, LEAN)[:-5].replace(os.sep, \".\")\n            files[mod] = hashlib.sha256(open(p, \"rb\").read()).hexdigest()\n            if len(files) % 1000 == 0:\n                print(f\"[rules] hashed {len(files)} source files\", flush=True)\nregistered = {m for p in REG[\"projects\"].values() for m in p[\"modules\"]}\nfor m in sorted(set(files) - registered):\n    fail.append(f\"unregistered Lean file: {m} (add it to a project in lean/registry.json or remove it)\")\nfor m in sorted(registered - set(files)):\n    fail.append(f\"registered module has no file: {m}\")\nseen = {}\nfor m, h in files.items():\n    if h in seen:\n        fail.append(f\"duplicate content: {m} == {seen[h]}\")\n    seen[h] = m\nsources = {}\nfor _scan_index, m in enumerate(sorted(files), 1):\n    src = strip(open(os.path.join(LEAN, *m.split(\".\")) + \".lean\", encoding=\"utf-8\").read())\n    sources[m] = src\n    for hit in banned_matches(src):\n        line = src.count(\"\\n\", 0, hit.start()) + 1\n        fail.append(f\"{m}:{line}: forbidden '{hit.group(0).strip()}'\")\n    for hit in meta_matches(src):\n        line = src.count(\"\\n\", 0, hit.start()) + 1\n        fail.append(f\"{m}:{line}: forbidden meta-programming '{hit.group(0).strip()}'\")\n    if _scan_index % 1000 == 0:\n        print(f\"[rules] scanned {_scan_index}/{len(files)} source files\", flush=True)\nprint(f\"[rules] {len(files)} Lean files, {len(REG['projects'])} projects, \"\n      f\"{'OK' if not fail else str(len(fail)) + ' problem(s)'}\", flush=True)\nREPORT.update({\n    \"mode\": \"rules-only\" if RULES_ONLY else (\"changed\" if CHANGED else \"full\"),\n    \"base\": BASE,\n    \"toolchain\": open(os.path.join(LEAN, \"lean-toolchain\")).read().strip(),\n    \"source_modules_sha256\": dict(sorted(files.items())),\n    \"registry_sha256\": hashlib.sha256(json.dumps(REG, sort_keys=True).encode()).hexdigest(),\n    \"registered_projects\": len(REG[\"projects\"]),\n    \"registered_endpoint_entries\": sum(len(p[\"endpoints\"]) for p in REG[\"projects\"].values()),\n    \"allowed_axioms\": sorted(ALLOWED),\n})\nREPORT[\"source_commit\"] = subprocess.run(\n    [\"git\", \"-C\", ROOT, \"rev-parse\", \"HEAD\"], capture_output=True, text=True).stdout.strip()\nREPORT[\"verification_script_sha256\"] = hashlib.sha256(open(__file__, \"rb\").read()).hexdigest()\nREPORT[\"verification_support_sha256\"] = {\n    name: hashlib.sha256(open(os.path.join(ROOT, \"tools\", name), \"rb\").read()).hexdigest()\n    for name in (\"lean_source.py\", \"registry_fragments.py\")\n}\nREPORT[\"source_tree_sha256\"] = hashlib.sha256(json.dumps({\n    \"modules\": REPORT[\"source_modules_sha256\"], \"registry\": REPORT[\"registry_sha256\"],\n    \"toolchain\": REPORT[\"toolchain\"],\n}, sort_keys=True).encode()).hexdigest()\nREPORT[\"phases\"][\"rules\"] = {\"status\": \"failed\" if fail else \"passed\", \"errors\": list(fail)}\nsave_report()\nif fail:\n    REPORT[\"status\"] = \"failed\"\n    for phase in (\"build\", \"kernel_replay\", \"axioms\"):\n        REPORT[\"phases\"][phase] = {\"status\": \"not-run\", \"reason\": \"source-rule failure\"}\n    print(\"FAILED:\\n  \" + \"\\n  \".join(fail)); sys.exit(1)\nif RULES_ONLY:\n    REPORT[\"status\"] = \"passed\"\n    for phase in (\"build\", \"kernel_replay\", \"axioms\"):\n        REPORT[\"phases\"][phase] = {\"status\": \"not-run\", \"reason\": \"rules-only mode\"}\n    print(\"SOURCE RULES PASSED (compilation, kernel replay and endpoint audit not run)\")\n    sys.exit(0)\n\ndef audit_batches(project):\n    \"\"\"The exact imports used by each endpoint audit, also needed by the build.\"\"\"\n    batches = collections.defaultdict(list)\n    if project.get(\"endpoint_modules\"):\n        for endpoint in project[\"endpoints\"]:\n            batches[(project[\"endpoint_modules\"][endpoint],)].append(endpoint)\n    elif project[\"endpoints\"]:\n        batches[tuple(project[\"roots\"])] = project[\"endpoints\"]\n    return batches\n\n# which modules and projects to build and audit\ntargets, audit_projects = None, None\nif CHANGED:\n    # Keep deletions and both sides of a rename. An unchanged importer can be\n    # broken by a removed source even when the removed registry entry is gone.\n    delta = git(\"diff\", \"--name-only\", \"--no-renames\", \"-z\", BASE, \"--\")\n    untracked = git(\"ls-files\", \"--others\", \"--exclude-standard\", \"-z\")\n    if delta.returncode or untracked.returncode:\n        sys.exit(\"--changed: cannot determine the complete changed file set\")\n    paths = set(filter(None, (delta.stdout + untracked.stdout).split(\"\\0\")))\n    full_inputs = {\"tools/verify.py\", \"tools/lean_source.py\", \"tools/registry_fragments.py\", \"lean/lean-toolchain\", \"lean/lakefile.toml\",\n                   \"lean/lakefile.lean\", \"lean/lake-manifest.json\"}\n    full_reasons = sorted(paths & full_inputs)\n    try:\n        old_registry = decode_registry(git(\"show\", f\"{BASE}:lean/registry.json\").stdout, f\"{BASE}:lean/registry.json\")\n        old_reg = old_registry[\"projects\"]\n        if {k: v for k, v in old_registry.items() if k != \"projects\"} != \\\n           {k: v for k, v in REG.items() if k != \"projects\"}:\n            full_reasons.append(\"registry policy\")\n    except Exception:\n        old_reg = {}\n        full_reasons.append(\"unreadable baseline registry\")\n    if not full_reasons:\n        # Read historical fragments in one Git process, rather than spawning a\n        # separate `git show` for each result on every documentation-only push.\n        old_tree = git(\"ls-tree\", \"-r\", \"--name-only\", \"-z\", BASE, \"lean/registry.d\")\n        _old = [x for x in old_tree.stdout.split(\"\\0\") if x.endswith(\".json\")]\n        try:\n            if old_tree.returncode:\n                raise ValueError(\"cannot list baseline registry fragments\")\n            contents = {}\n            if _old:\n                batch = subprocess.run([\"git\", \"-C\", ROOT, \"cat-file\", \"--batch\"],\n                                       input=\"\".join(f\"{BASE}:{n}\\n\" for n in _old).encode(),\n                                       capture_output=True, check=True)\n                pos = 0\n                for n in _old:\n                    end = batch.stdout.index(b\"\\n\", pos)\n                    header = batch.stdout[pos:end].split()\n                    if len(header) != 3 or header[1] != b\"blob\":\n                        raise ValueError(f\"missing baseline registry fragment: {n}\")\n                    size = int(header[2]); pos = end + 1\n                    contents[n] = batch.stdout[pos:pos + size].decode(\"utf-8\")\n                    pos += size + 1\n            _fail_before = len(fail)\n            old_reg.update(load_fragments(contents.__getitem__, _old))\n            if len(fail) != _fail_before:\n                del fail[_fail_before:]\n                raise ValueError(\"invalid baseline registry fragments\")\n        except Exception:\n            full_reasons.append(\"unreadable baseline registry fragments\")\n    if full_reasons:\n        print(f\"[changed] against {BASE}: full verification required by \" + \", \".join(full_reasons), flush=True)\n        CHANGED = False\n        REPORT[\"full_check_reasons\"] = full_reasons\n    else:\n        changed = {p[len(\"lean/\"):-5].replace(\"/\", \".\") for p in paths\n                   if p.startswith(\"lean/P196/\") and p.endswith(\".lean\")}\n        importers = collections.defaultdict(set)\n        for m, src in sources.items():\n            for dep in source_imports(src):\n                importers[dep].add(m)\n        affected, todo = set(), list(changed)\n        while todo:\n            m = todo.pop()\n            if m in affected: continue\n            affected.add(m); todo.extend(importers[m])\n        targets = affected & set(files)\n        audit_projects = {n for n, p in REG[\"projects\"].items()\n                          if set(p[\"modules\"]) & targets or old_reg.get(n) != p}\n        # An audited project may have independent roots outside the changed import closure.\n        # Build and replay those imports too: a restored cache need not contain them.\n        targets.update(m for n in audit_projects for roots in audit_batches(REG[\"projects\"][n]) for m in roots)\n        print(f\"[changed] against {BASE}: {len(changed & set(files))} new/changed Lean file(s), \"\n              f\"{len(changed - set(files))} removed module(s); building {len(targets)} module(s); \"\n              f\"auditing {len(audit_projects)} project(s)\", flush=True)\n\n# A changed-input fallback is a full run in both the console and durable receipt.\nREPORT[\"mode\"] = \"changed\" if CHANGED else \"full\"\nsave_report()\n\nMAX_NATIVE_BUILD_STREAM_BYTES = 16 * 1024 * 1024\n\n\ndef capture_native_build(argv, cwd, directory):\n    \"\"\"Keep the complete fixed Lake build stdout/stderr, or fail with explicit prefixes.\"\"\"\n    directory = os.path.abspath(directory)\n    if os.path.realpath(directory) != directory:\n        raise ValueError(\"Native stream directory traverses a symlink\")\n    info = os.stat(directory, follow_symlinks=False)\n    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():\n        raise ValueError(\"Native stream directory is not an owned regular directory\")\n    names = {\"stdout\": \"native-build.stdout\", \"stderr\": \"native-build.stderr\"}\n    chunks = {name: bytearray() for name in names}\n    streams, selector, process = {}, selectors.DefaultSelector(), None\n    errors, overflow, total, returncode = [], False, 0, None\n    started = datetime.datetime.now(datetime.timezone.utc).isoformat()\n    try:\n        for name, leaf in names.items():\n            fd = os.open(os.path.join(directory, leaf),\n                         os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)\n            streams[name] = os.fdopen(fd, \"wb\")\n        # Keep the existing outer phase's session so its descendant cleanup still applies.\n        process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)\n        for name in names:\n            pipe = getattr(process, name)\n            os.set_blocking(pipe.fileno(), False)\n            selector.register(pipe, selectors.EVENT_READ, name)\n        while selector.get_map():\n            for key, _events in selector.select(0.2):\n                block = os.read(key.fileobj.fileno(), 65536)\n                if not block:\n                    selector.unregister(key.fileobj)\n                    key.fileobj.close()\n                    continue\n                remaining = MAX_NATIVE_BUILD_STREAM_BYTES - total\n                kept = block[:remaining]\n                streams[key.data].write(kept)\n                chunks[key.data].extend(kept)\n                total += len(kept)\n                if len(block) > remaining:\n                    overflow = True\n                    raise ValueError(\"Native build stream bound exceeded; retained bytes are prefixes\")\n        returncode = process.wait(timeout=5)\n    except Exception as error:\n        errors.append({\"type\": type(error).__name__, \"message\": str(error)})\n    finally:\n        for key in list(selector.get_map().values()):\n            selector.unregister(key.fileobj)\n            key.fileobj.close()\n        selector.close()\n        if process is not None:\n            try:\n                if process.poll() is None:\n                    process.kill()\n                returncode = process.wait(timeout=5)\n            except Exception as error:\n                errors.append({\"type\": type(error).__name__, \"message\": str(error)})\n        for stream in streams.values():\n            try:\n                stream.flush()\n                os.fsync(stream.fileno())\n            except Exception as error:\n                errors.append({\"type\": type(error).__name__, \"message\": str(error)})\n            finally:\n                stream.close()\n    outputs = {}\n    for name, body in chunks.items():\n        data = bytes(body)\n        outputs[name] = {\"path\": names[name], \"bytes\": len(data),\n                         \"sha256\": hashlib.sha256(data).hexdigest(),\n                         \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()}\n    complete = not errors and not overflow and set(streams) == set(names) and type(returncode) is int\n    receipt = {\n        \"schema\": \"p196.native-build.complete-streams.v1\",\n        \"status\": \"COMPLETE_NATIVE_BUILD_STREAMS\" if complete else \"FAILED_INCOMPLETE_NATIVE_BUILD_STREAMS\",\n        \"argv\": list(argv), \"argv_exact\": True, \"cwd\": os.path.abspath(cwd),\n        \"started_at\": started, \"finished_at\": datetime.datetime.now(datetime.timezone.utc).isoformat(),\n        \"process_started\": process is not None, \"returncode\": returncode,\n        \"maximum_combined_bytes\": MAX_NATIVE_BUILD_STREAM_BYTES, \"retained_bytes\": total,\n        \"complete\": complete, \"overflow\": overflow, \"errors\": errors,\n        \"streams\": outputs, \"native_acceptance\": False,\n        \"scope\": \"Exact Lake build process streams; the unchanged outer phase owns time and descendant cleanup.\"}\n    raw = (json.dumps(receipt, sort_keys=True, indent=2) + \"\\n\").encode()\n    fd = os.open(os.path.join(directory, \"native-build-capture.json\"),\n                 os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)\n    with os.fdopen(fd, \"wb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    return subprocess.CompletedProcess(argv, returncode, bytes(chunks[\"stdout\"]), bytes(chunks[\"stderr\"])), receipt\n\n\n# 2. build\n# Lake runs one lean process per thread of LEAN_NUM_THREADS (default: every core). A single file may\n# need several GB, so by default run at most one file per 8 GB of RAM (set LEAN_NUM_THREADS to override).\ndef ram_gb():\n    try:\n        if sys.platform == \"darwin\":\n            return int(subprocess.run([\"sysctl\", \"-n\", \"hw.memsize\"], capture_output=True, text=True).stdout) / 2**30\n        return os.sysconf(\"SC_PAGE_SIZE\") * os.sysconf(\"SC_PHYS_PAGES\") / 2**30\n    except Exception:\n        return 8\nos.environ.setdefault(\"LEAN_NUM_THREADS\", str(max(1, min(os.cpu_count() or 1, int(ram_gb() // 8)))))\nprint(f\"[build] up to {os.environ['LEAN_NUM_THREADS']} Lean file(s) at a time\", flush=True)\nREPORT[\"requested_build_modules\"] = sorted(targets) if targets is not None else sorted(files)\nREPORT[\"requested_audit_projects\"] = sorted(audit_projects) if audit_projects is not None else sorted(REG[\"projects\"])\nif REPORT_PATH:\n    REPORT[\"compiler_version\"] = subprocess.run(\n        [\"lake\", \"env\", \"lean\", \"--version\"], cwd=LEAN, capture_output=True, text=True).stdout.strip()\nbuild_capture = None\nif targets is not None and not targets:\n    r = subprocess.CompletedProcess([], 0, \"\", \"\")\nelif REPORT_PATH:\n    r, build_capture = capture_native_build(\n        [\"lake\", \"build\", *sorted(targets or [])], LEAN, os.path.dirname(REPORT_PATH))\n    sys.stdout.buffer.write(r.stdout); sys.stdout.buffer.flush()\n    sys.stderr.buffer.write(r.stderr); sys.stderr.buffer.flush()\n    r.stdout, r.stderr = r.stdout.decode(\"utf-8\"), r.stderr.decode(\"utf-8\")\nelse:\n    r = subprocess.run([\"lake\", \"build\", *sorted(targets or [])], cwd=LEAN, capture_output=True, text=True)\n    sys.stdout.write(r.stdout); sys.stderr.write(r.stderr)\nif build_capture is not None and not build_capture[\"complete\"]:\n    fail.append(\"lake build output capture is incomplete\")\nif \"declaration uses 'sorry'\" in r.stdout + r.stderr:\n    fail.append(\"build reports a declaration that uses sorry\")\nif r.returncode != 0 or (build_capture is not None and not build_capture[\"complete\"]):\n    fail.append(\"lake build failed\")\n    REPORT[\"status\"] = \"failed\"\n    REPORT[\"phases\"][\"build\"] = {\"status\": \"failed\", \"returncode\": r.returncode,\n                                  \"diagnostic_tail\": (r.stdout + r.stderr)[-8000:],\n                                  \"complete_streams\": build_capture}\n    print(\"\\n\".join(fail)); sys.exit(1)\nprint(\"[build] OK\", flush=True)\nREPORT[\"phases\"][\"build\"] = {\"status\": \"passed\", \"returncode\": r.returncode,\n                              \"selected_module_count\": len(REPORT[\"requested_build_modules\"]),\n                              \"complete_streams\": build_capture}\nsave_report()\n\n# 2b. kernel replay: lean4checker re-checks every declaration stored in each built module with the\n# kernel, so a declaration that was added without kernel checking (a meta-programming trick that\n# `#print axioms` does not see) is rejected. Built once from the tag matching lean/lean-toolchain.\ndef lean4checker():\n    \"\"\"Command prefix that runs lean4checker on module names, or None if it cannot run here.\n    Uses the compiled binary; if that cannot start (e.g. new macOS rejects binaries linked by the\n    toolchain's linker: 'dyld: __DATA_CONST segment missing SG_READ_ONLY flag'), runs the same\n    program in Lean's interpreter (`lean --run`), which needs no linking. LEAN4CHECKER overrides.\"\"\"\n    if os.environ.get(\"LEAN4CHECKER\"): return [\"lake\", \"env\", os.environ[\"LEAN4CHECKER\"]], {}\n    tag = open(os.path.join(LEAN, \"lean-toolchain\")).read().strip().split(\":\")[-1]\n    d = os.path.join(LEAN, \".lake\", \"lean4checker\")\n    if not os.path.isdir(d):\n        subprocess.run([\"git\", \"-c\", \"advice.detachedHead=false\", \"clone\", \"-q\", \"--depth\", \"1\", \"--branch\", tag,\n                        \"https://github.com/leanprover/lean4checker\", d], check=True)\n    subprocess.run([\"lake\", \"build\", \"Lean4Checker\"], cwd=d, check=True, capture_output=True)\n    subprocess.run([\"lake\", \"build\", \"lean4checker\"], cwd=d, capture_output=True)\n    exe = os.path.join(d, \".lake\", \"build\", \"bin\", \"lean4checker\")\n    # smoke test on a small core module (no arguments would mean \"check the whole project\")\n    if os.path.exists(exe) and subprocess.run([\"lake\", \"env\", exe, \"Init.Prelude\"], cwd=LEAN,\n                                              capture_output=True).returncode == 0:\n        return [\"lake\", \"env\", exe], {}\n    lp = subprocess.run([\"lake\", \"env\", \"printenv\", \"LEAN_PATH\"], cwd=LEAN, capture_output=True, text=True).stdout.strip()\n    env = dict(os.environ, LEAN_PATH=lp + os.pathsep + os.path.join(d, \".lake\", \"build\", \"lib\", \"lean\"))\n    cmd = [\"lean\", \"--run\", os.path.join(d, \"Main.lean\")]\n    if subprocess.run(cmd + [\"Init.Prelude\"], cwd=LEAN, env=env, capture_output=True).returncode == 0:\n        print(\"[kernel replay] compiled lean4checker cannot start here; using the interpreter (lean --run)\", flush=True)\n        return cmd, env\n    return None, None\ncheck_mods = sorted(targets) if targets is not None else sorted(files)\n# Replay ledger: a module whose .olean and Lake trace (which covers its source and all its imports)\n# are byte-identical to the last time lean4checker accepted it is not replayed again. The ledger lives\n# in lean/.lake, which CI caches even after a timeout, so a full replay that does not fit in one run\n# continues where the previous run stopped instead of starting over.\nLEDGER = os.path.join(LEAN, \".lake\", \"kernel-replay-ok.json\")\nTOOLCHAIN = open(os.path.join(LEAN, \"lean-toolchain\")).read().strip()\ndef replay_key(m):\n    base = os.path.join(LEAN, \".lake\", \"build\", \"lib\", \"lean\", *m.split(\".\"))\n    try:\n        h = hashlib.sha256(TOOLCHAIN.encode())\n        with open(base + \".olean\", \"rb\") as f:\n            for block in iter(lambda: f.read(1 << 20), b\"\"): h.update(block)\n        if os.path.exists(base + \".trace\"):\n            h.update(open(base + \".trace\", \"rb\").read())\n        return h.hexdigest()\n    except OSError:\n        return None\ntry:\n    ledger = json.load(open(LEDGER))\nexcept Exception:\n    ledger = {}\nkeys = {m: replay_key(m) for m in check_mods}\ntodo_mods = [m for m in check_mods if keys[m] is None or ledger.get(m) != keys[m]]\n_replay_fail_before = len(fail)\nreplay_incomplete = 0\nif check_mods:\n    print(f\"[kernel replay] {len(check_mods)} module(s); {len(check_mods) - len(todo_mods)} unchanged since \"\n          f\"lean4checker last accepted them; {len(todo_mods)} to re-check\", flush=True)\nif todo_mods:\n    import concurrent.futures, time\n    cmd, env = lean4checker()\n    if cmd is None:\n        fail.append(\"lean4checker could not be started on this machine (neither compiled nor interpreted); \"\n                    \"kernel replay NOT done\")\n    else:\n        # lean4checker is one single-threaded process per chunk; run several at once (default: one per\n        # core, at most one per 4 GB of RAM; KERNEL_REPLAY_JOBS overrides).\n        jobs = int(os.environ.get(\"KERNEL_REPLAY_JOBS\") or max(1, min(os.cpu_count() or 1, int(ram_gb() // 4))))\n        # KERNEL_REPLAY_BUDGET_MIN: stop starting new chunks after this many minutes, so the run ends\n        # (and saves the ledger) before an outer timeout kills it. Unset = no limit.\n        budget = float(os.environ.get(\"KERNEL_REPLAY_BUDGET_MIN\") or 0) * 60\n        t0 = time.time()\n        def save_ledger():\n            tmp = LEDGER + \".tmp\"\n            json.dump(ledger, open(tmp, \"w\"), sort_keys=True); os.replace(tmp, LEDGER)\n        def replay(mods):\n            if budget and time.time() - t0 > budget: return mods, None, \"skipped: time budget used up\"\n            out = subprocess.run(cmd + mods, cwd=LEAN, env=env or None, capture_output=True, text=True)\n            return mods, out.returncode, (out.stdout + out.stderr).strip()\n        # Heavy archive modules can retain large imported environments. A fresh\n        # checker process per module releases that memory between certificates.\n        chunks = [todo_mods[i:i + batch_size] for i in range(0, len(todo_mods), batch_size)]\n        bad_chunks, done, last = [], 0, 0.0\n        print(f\"[kernel replay] {len(chunks)} chunk(s) of up to {batch_size} modules, {jobs} at a time\"\n              + (f\", budget {budget / 60:g} min\" if budget else \"\"), flush=True)\n        with concurrent.futures.ThreadPoolExecutor(jobs) as ex:\n            for fut in concurrent.futures.as_completed([ex.submit(replay, c) for c in chunks]):\n                mods, rc, text = fut.result()\n                if rc is None: replay_incomplete += len(mods); continue\n                if rc != 0: bad_chunks.append(mods)\n                else:\n                    for m in mods:\n                        if keys[m]: ledger[m] = keys[m]\n                    save_ledger()\n                done += len(mods)\n                if time.time() - last > 60 or done == len(todo_mods):\n                    last = time.time()\n                    print(f\"[kernel replay] {done}/{len(todo_mods)} re-checked, {(last - t0) / 60:.1f} min\", flush=True)\n        # a failing chunk stops at its first problem: re-check its modules one by one to list all of them\n        with concurrent.futures.ThreadPoolExecutor(jobs) as ex:\n            for mods, rc, text in ex.map(lambda m: replay([m]), [m for c in bad_chunks for m in c]):\n                if rc is None: replay_incomplete += 1\n                elif rc != 0: fail.append(f\"lean4checker rejects {mods[0]}: {text[-300:]}\")\n                elif keys[mods[0]]: ledger[mods[0]] = keys[mods[0]]\n        save_ledger()\n        if replay_incomplete:\n            fail.append(f\"kernel replay incomplete: {replay_incomplete} module(s) not re-checked within the \"\n                        f\"{budget / 60:g}-minute budget; progress is saved in lean/.lake and the next run continues\")\n        print(f\"[kernel replay] {len(todo_mods) - replay_incomplete} module(s) re-checked by lean4checker \"\n              f\"in {(time.time() - t0) / 60:.1f} min\", flush=True)\nREPORT[\"phases\"][\"kernel_replay\"] = {\n    \"status\": \"failed\" if len(fail) > _replay_fail_before else \"passed\",\n    \"module_count\": len(check_mods),\n    \"batch_size\": batch_size,\n    \"accepted_unchanged_count\": len(check_mods) - len(todo_mods),\n    \"requested_replay_count\": len(todo_mods),\n    \"incomplete_count\": replay_incomplete,\n    \"accepted_module_keys\": {m: keys[m] for m in check_mods if keys[m] and ledger.get(m) == keys[m]},\n    \"errors\": fail[_replay_fail_before:],\n}\nsave_report()\n\n# 3. axiom audit\n# names may contain ' (e.g. value_lt'), so match up to the last \"' depends\" / \"' does not\" on the line\nAX = re.compile(r\"^'(.+)' (?:depends on axioms: \\[([^\\]]*)\\]|does not depend on any axioms)\", re.M)\ntotal = 0\n_axiom_fail_before = len(fail)\nREPORT[\"endpoint_audits\"] = {}\nwith tempfile.TemporaryDirectory() as td:\n    for name, p in sorted(REG[\"projects\"].items()):\n        if audit_projects is not None and name not in audit_projects: continue\n        eps = p[\"endpoints\"]\n        if not eps: continue\n        # one audit file per root set; drafts audit each module on its own (versions may clash if imported together)\n        batches = audit_batches(p)\n        got = {}\n        for i, (roots, bes) in enumerate(sorted(batches.items())):\n            src = \"\".join(f\"import {m}\\n\" for m in roots) + \"\".join(f\"#print axioms {e}\\n\" for e in bes)\n            f = os.path.join(td, f\"Audit{name.replace('.', '_')}_{i}.lean\")\n            open(f, \"w\").write(src)\n            out = subprocess.run([\"lake\", \"env\", \"lean\", f], cwd=LEAN, capture_output=True, text=True)\n            text = (out.stdout + out.stderr).replace(\"\\n \", \" \")\n            if out.returncode != 0:\n                diagnostic = text.strip()[:4000] or \"(no Lean diagnostic output)\"\n                fail.append(f\"{name}: axiom audit failed for imports {', '.join(roots)} \"\n                            f\"(exit {out.returncode}):\\n{diagnostic}\")\n            for m in AX.finditer(text):\n                got[m.group(1)] = [a.strip() for a in (m.group(2) or \"\").split(\",\") if a.strip()]\n        for e in eps:\n            if e not in got:\n                fail.append(f\"{name}: endpoint {e} not found\"); continue\n            bad = [a for a in got[e] if a not in ALLOWED]\n            if bad: fail.append(f\"{name}: {e} uses {bad}\")\n        REPORT[\"endpoint_audits\"][name] = {\"requested\": eps, \"observed_axioms\": got}\n        total += len(eps)\nprint(f\"[axioms] {total} endpoints checked\", flush=True)\nREPORT[\"phases\"][\"axioms\"] = {\"status\": \"failed\" if len(fail) > _axiom_fail_before else \"passed\",\n                               \"endpoint_entries_checked\": total, \"errors\": fail[_axiom_fail_before:]}\n\nif fail:\n    REPORT[\"status\"] = \"failed\"\n    print(\"FAILED:\\n  \" + \"\\n  \".join(fail)); sys.exit(1)\nREPORT[\"status\"] = \"passed\"\nprint(\"ALL CHECKS PASSED\" + (f\" (changed files only, against {BASE})\" if CHANGED else \"\"))\n",
+  "complete_before": "#!/usr/bin/env python3\n\"\"\"Verify the whole repository in one command:  python3 tools/verify.py\n\n1. Repository rules: every .lean file under lean/P196 is a module of at least\n   one registered project, no two files have identical content, the registry\n   lists no missing module, and no source (outside comments and strings) uses\n   sorry, admit, native_decide or declares an axiom, and none uses meta-programming that\n   can bypass the kernel (debug options, run_cmd/run_elab, addDecl, implemented_by, unsafe, #eval, ...).\n2. `lake build` of every module (Lean 4.19.0, pinned in lean/lean-toolchain), then\n   lean4checker on every built module: the kernel re-checks every stored declaration\n   (modules whose build output is unchanged since lean4checker last accepted them are\n   skipped; see lean/.lake/kernel-replay-ok.json).\n3. `#print axioms` for every registered endpoint; only propext,\n   Classical.choice and Quot.sound are allowed (so no sorry, no custom axiom,\n   no native_decide).\nExit status 0 means everything passed.\n\nAdd --report-json <path> to write source hashes and separate rule, build, kernel\nreplay and endpoint-audit outcomes. Interrupted runs remain explicitly incomplete.\n--rules-only runs only the source/registry checks and explicitly reports that no\nLean compilation, kernel replay, or endpoint audit was performed.\n\nFaster check of only what changed (what agents run before pushing):\n\n    python3 tools/verify.py --changed            # compared with origin/main\n    python3 tools/verify.py --changed <commit>   # compared with any commit\n\nStep 1 still checks the whole repository (it takes seconds). Step 2 builds the\nLean files that are new or changed, every surviving file that imports a changed,\ndeleted or renamed module, and the imports needed by the selected axiom audits\n(Lake also builds their dependencies). Step 3 audits projects containing those\nfiles or whose registry entry changed. A change to the verifier, toolchain, Lake\nconfiguration, dependency manifest or allowed-axiom policy requires a full check.\n\nSource rules only (no compilation, kernel replay or endpoint audit):\n\n    python3 tools/verify.py --rules-only\n\"\"\"\nimport atexit, collections, datetime, hashlib, json, os, re, subprocess, sys, tempfile\nfrom lean_source import banned_matches, imports as source_imports, meta_matches, strip\nfrom registry_fragments import RegistryError, decode_registry, fragment_paths, parse_fragment\n\nROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\nLEAN = os.path.join(ROOT, \"lean\")\nprint(\"[rules] reading registries and source files\", flush=True)\nREG = decode_registry(open(os.path.join(LEAN, \"registry.json\"), encoding=\"utf-8\").read(), \"lean/registry.json\")\nALLOWED = set(REG[\"allowed_axioms\"])\nfail = []\n\n# Optional durable evidence for the repository index. A report records the exact\n# source snapshot and separates compilation, kernel replay, and endpoint audits;\n# a partial or failed run must never be presented as a verified result.\nREPORT_PATH = None\nif \"--report-json\" in sys.argv:\n    _i = sys.argv.index(\"--report-json\")\n    if len(sys.argv) <= _i + 1 or sys.argv[_i + 1].startswith(\"-\"):\n        sys.exit(\"--report-json requires an output path\")\n    REPORT_PATH = os.path.abspath(sys.argv[_i + 1])\nREPORT = {\n    \"schema\": 1,\n    \"started_at_utc\": datetime.datetime.now(datetime.timezone.utc).isoformat(),\n    \"status\": \"incomplete\",\n    \"phases\": {},\n}\ndef save_report():\n    if REPORT_PATH is None: return\n    REPORT[\"updated_at_utc\"] = datetime.datetime.now(datetime.timezone.utc).isoformat()\n    REPORT[\"errors\"] = list(fail)\n    os.makedirs(os.path.dirname(REPORT_PATH), exist_ok=True)\n    tmp = REPORT_PATH + \".tmp\"\n    with open(tmp, \"w\", encoding=\"utf-8\") as f:\n        json.dump(REPORT, f, indent=2, sort_keys=True)\n        f.write(\"\\n\")\n    os.replace(tmp, REPORT_PATH)\natexit.register(save_report)\n\n# Registry fragments may be grouped by mathematical subject under registry.d/.\n# Each has one explicit project contract; the legacy registry remains readable.\ndef load_fragments(read_text, names):\n    out = {}\n    for n in names:\n        try:\n            stem, entry = parse_fragment(read_text(n), n)\n        except Exception as e:\n            fail.append(str(e)); continue\n        if stem in out:\n            fail.append(f\"Duplicate registered project: {stem} ({n})\"); continue\n        out[stem] = entry\n    return out\n_rd = os.path.join(LEAN, \"registry.d\")\ntry:\n    _names = fragment_paths(_rd)\nexcept RegistryError as e:\n    fail.append(str(e)); _names = []\nfor _k, _v in load_fragments(lambda n: open(n, encoding=\"utf-8\").read(), _names).items():\n    if _k in REG[\"projects\"]:\n        fail.append(f\"project {_k!r} is in both lean/registry.json and lean/registry.d/\")\n    REG[\"projects\"][_k] = _v\n\nCHANGED = \"--changed\" in sys.argv\nRULES_ONLY = \"--rules-only\" in sys.argv\n# BATCH_SIZE is the canonical option. Retain CHUNK_SIZE as a compatibility\n# alias, but never silently ignore an invalid or conflicting resource limit.\n_replay_sizes = {}\nfor _option in (\"KERNEL_REPLAY_BATCH_SIZE\", \"KERNEL_REPLAY_CHUNK_SIZE\"):\n    if _option not in os.environ: continue\n    try:\n        _replay_sizes[_option] = int(os.environ[_option])\n        if _replay_sizes[_option] <= 0: raise ValueError()\n    except ValueError:\n        fail.append(f\"{_option} must be a positive integer\")\n        REPORT[\"status\"] = \"failed\"\n        sys.exit(f\"{_option} must be a positive integer\")\nif len(set(_replay_sizes.values())) > 1:\n    fail.append(\"KERNEL_REPLAY_BATCH_SIZE and KERNEL_REPLAY_CHUNK_SIZE must agree when both are set\")\n    REPORT[\"status\"] = \"failed\"\n    sys.exit(fail[-1])\nbatch_size = next(iter(_replay_sizes.values()), 25)\nREPORT[\"kernel_replay_batch_size\"] = batch_size\nif CHANGED and RULES_ONLY:\n    sys.exit(\"--rules-only cannot be combined with --changed\")\nBASE = None\nif CHANGED:\n    i = sys.argv.index(\"--changed\")\n    BASE = sys.argv[i + 1] if len(sys.argv) > i + 1 and not sys.argv[i + 1].startswith(\"-\") else \"origin/main\"\n    def git(*a):\n        return subprocess.run([\"git\", \"-C\", ROOT, *a], capture_output=True, text=True)\n    if git(\"rev-parse\", \"--verify\", \"-q\", BASE + \"^{commit}\").returncode != 0:\n        sys.exit(f\"--changed: unknown base commit {BASE!r} (run git fetch first)\")\n\n# 1. repository rules\nfiles = {}\nfor dp, _, fns in os.walk(os.path.join(LEAN, \"P196\")):\n    for fn in fns:\n        if fn.endswith(\".lean\"):\n            p = os.path.join(dp, fn)\n            mod = os.path.relpath(p, LEAN)[:-5].replace(os.sep, \".\")\n            files[mod] = hashlib.sha256(open(p, \"rb\").read()).hexdigest()\n            if len(files) % 1000 == 0:\n                print(f\"[rules] hashed {len(files)} source files\", flush=True)\nregistered = {m for p in REG[\"projects\"].values() for m in p[\"modules\"]}\nfor m in sorted(set(files) - registered):\n    fail.append(f\"unregistered Lean file: {m} (add it to a project in lean/registry.json or remove it)\")\nfor m in sorted(registered - set(files)):\n    fail.append(f\"registered module has no file: {m}\")\nseen = {}\nfor m, h in files.items():\n    if h in seen:\n        fail.append(f\"duplicate content: {m} == {seen[h]}\")\n    seen[h] = m\nsources = {}\nfor _scan_index, m in enumerate(sorted(files), 1):\n    src = strip(open(os.path.join(LEAN, *m.split(\".\")) + \".lean\", encoding=\"utf-8\").read())\n    sources[m] = src\n    for hit in banned_matches(src):\n        line = src.count(\"\\n\", 0, hit.start()) + 1\n        fail.append(f\"{m}:{line}: forbidden '{hit.group(0).strip()}'\")\n    for hit in meta_matches(src):\n        line = src.count(\"\\n\", 0, hit.start()) + 1\n        fail.append(f\"{m}:{line}: forbidden meta-programming '{hit.group(0).strip()}'\")\n    if _scan_index % 1000 == 0:\n        print(f\"[rules] scanned {_scan_index}/{len(files)} source files\", flush=True)\nprint(f\"[rules] {len(files)} Lean files, {len(REG['projects'])} projects, \"\n      f\"{'OK' if not fail else str(len(fail)) + ' problem(s)'}\", flush=True)\nREPORT.update({\n    \"mode\": \"rules-only\" if RULES_ONLY else (\"changed\" if CHANGED else \"full\"),\n    \"base\": BASE,\n    \"toolchain\": open(os.path.join(LEAN, \"lean-toolchain\")).read().strip(),\n    \"source_modules_sha256\": dict(sorted(files.items())),\n    \"registry_sha256\": hashlib.sha256(json.dumps(REG, sort_keys=True).encode()).hexdigest(),\n    \"registered_projects\": len(REG[\"projects\"]),\n    \"registered_endpoint_entries\": sum(len(p[\"endpoints\"]) for p in REG[\"projects\"].values()),\n    \"allowed_axioms\": sorted(ALLOWED),\n})\nREPORT[\"source_commit\"] = subprocess.run(\n    [\"git\", \"-C\", ROOT, \"rev-parse\", \"HEAD\"], capture_output=True, text=True).stdout.strip()\nREPORT[\"verification_script_sha256\"] = hashlib.sha256(open(__file__, \"rb\").read()).hexdigest()\nREPORT[\"verification_support_sha256\"] = {\n    name: hashlib.sha256(open(os.path.join(ROOT, \"tools\", name), \"rb\").read()).hexdigest()\n    for name in (\"lean_source.py\", \"registry_fragments.py\")\n}\nREPORT[\"source_tree_sha256\"] = hashlib.sha256(json.dumps({\n    \"modules\": REPORT[\"source_modules_sha256\"], \"registry\": REPORT[\"registry_sha256\"],\n    \"toolchain\": REPORT[\"toolchain\"],\n}, sort_keys=True).encode()).hexdigest()\nREPORT[\"phases\"][\"rules\"] = {\"status\": \"failed\" if fail else \"passed\", \"errors\": list(fail)}\nsave_report()\nif fail:\n    REPORT[\"status\"] = \"failed\"\n    for phase in (\"build\", \"kernel_replay\", \"axioms\"):\n        REPORT[\"phases\"][phase] = {\"status\": \"not-run\", \"reason\": \"source-rule failure\"}\n    print(\"FAILED:\\n  \" + \"\\n  \".join(fail)); sys.exit(1)\nif RULES_ONLY:\n    REPORT[\"status\"] = \"passed\"\n    for phase in (\"build\", \"kernel_replay\", \"axioms\"):\n        REPORT[\"phases\"][phase] = {\"status\": \"not-run\", \"reason\": \"rules-only mode\"}\n    print(\"SOURCE RULES PASSED (compilation, kernel replay and endpoint audit not run)\")\n    sys.exit(0)\n\ndef audit_batches(project):\n    \"\"\"The exact imports used by each endpoint audit, also needed by the build.\"\"\"\n    batches = collections.defaultdict(list)\n    if project.get(\"endpoint_modules\"):\n        for endpoint in project[\"endpoints\"]:\n            batches[(project[\"endpoint_modules\"][endpoint],)].append(endpoint)\n    elif project[\"endpoints\"]:\n        batches[tuple(project[\"roots\"])] = project[\"endpoints\"]\n    return batches\n\n# which modules and projects to build and audit\ntargets, audit_projects = None, None\nif CHANGED:\n    # Keep deletions and both sides of a rename. An unchanged importer can be\n    # broken by a removed source even when the removed registry entry is gone.\n    delta = git(\"diff\", \"--name-only\", \"--no-renames\", \"-z\", BASE, \"--\")\n    untracked = git(\"ls-files\", \"--others\", \"--exclude-standard\", \"-z\")\n    if delta.returncode or untracked.returncode:\n        sys.exit(\"--changed: cannot determine the complete changed file set\")\n    paths = set(filter(None, (delta.stdout + untracked.stdout).split(\"\\0\")))\n    full_inputs = {\"tools/verify.py\", \"tools/lean_source.py\", \"tools/registry_fragments.py\", \"lean/lean-toolchain\", \"lean/lakefile.toml\",\n                   \"lean/lakefile.lean\", \"lean/lake-manifest.json\"}\n    full_reasons = sorted(paths & full_inputs)\n    try:\n        old_registry = decode_registry(git(\"show\", f\"{BASE}:lean/registry.json\").stdout, f\"{BASE}:lean/registry.json\")\n        old_reg = old_registry[\"projects\"]\n        if {k: v for k, v in old_registry.items() if k != \"projects\"} != \\\n           {k: v for k, v in REG.items() if k != \"projects\"}:\n            full_reasons.append(\"registry policy\")\n    except Exception:\n        old_reg = {}\n        full_reasons.append(\"unreadable baseline registry\")\n    if not full_reasons:\n        # Read historical fragments in one Git process, rather than spawning a\n        # separate `git show` for each result on every documentation-only push.\n        old_tree = git(\"ls-tree\", \"-r\", \"--name-only\", \"-z\", BASE, \"lean/registry.d\")\n        _old = [x for x in old_tree.stdout.split(\"\\0\") if x.endswith(\".json\")]\n        try:\n            if old_tree.returncode:\n                raise ValueError(\"cannot list baseline registry fragments\")\n            contents = {}\n            if _old:\n                batch = subprocess.run([\"git\", \"-C\", ROOT, \"cat-file\", \"--batch\"],\n                                       input=\"\".join(f\"{BASE}:{n}\\n\" for n in _old).encode(),\n                                       capture_output=True, check=True)\n                pos = 0\n                for n in _old:\n                    end = batch.stdout.index(b\"\\n\", pos)\n                    header = batch.stdout[pos:end].split()\n                    if len(header) != 3 or header[1] != b\"blob\":\n                        raise ValueError(f\"missing baseline registry fragment: {n}\")\n                    size = int(header[2]); pos = end + 1\n                    contents[n] = batch.stdout[pos:pos + size].decode(\"utf-8\")\n                    pos += size + 1\n            _fail_before = len(fail)\n            old_reg.update(load_fragments(contents.__getitem__, _old))\n            if len(fail) != _fail_before:\n                del fail[_fail_before:]\n                raise ValueError(\"invalid baseline registry fragments\")\n        except Exception:\n            full_reasons.append(\"unreadable baseline registry fragments\")\n    if full_reasons:\n        print(f\"[changed] against {BASE}: full verification required by \" + \", \".join(full_reasons), flush=True)\n        CHANGED = False\n        REPORT[\"full_check_reasons\"] = full_reasons\n    else:\n        changed = {p[len(\"lean/\"):-5].replace(\"/\", \".\") for p in paths\n                   if p.startswith(\"lean/P196/\") and p.endswith(\".lean\")}\n        importers = collections.defaultdict(set)\n        for m, src in sources.items():\n            for dep in source_imports(src):\n                importers[dep].add(m)\n        affected, todo = set(), list(changed)\n        while todo:\n            m = todo.pop()\n            if m in affected: continue\n            affected.add(m); todo.extend(importers[m])\n        targets = affected & set(files)\n        audit_projects = {n for n, p in REG[\"projects\"].items()\n                          if set(p[\"modules\"]) & targets or old_reg.get(n) != p}\n        # An audited project may have independent roots outside the changed import closure.\n        # Build and replay those imports too: a restored cache need not contain them.\n        targets.update(m for n in audit_projects for roots in audit_batches(REG[\"projects\"][n]) for m in roots)\n        print(f\"[changed] against {BASE}: {len(changed & set(files))} new/changed Lean file(s), \"\n              f\"{len(changed - set(files))} removed module(s); building {len(targets)} module(s); \"\n              f\"auditing {len(audit_projects)} project(s)\", flush=True)\n\n# A changed-input fallback is a full run in both the console and durable receipt.\nREPORT[\"mode\"] = \"changed\" if CHANGED else \"full\"\nsave_report()\n\n# 2. build\n# Lake runs one lean process per thread of LEAN_NUM_THREADS (default: every core). A single file may\n# need several GB, so by default run at most one file per 8 GB of RAM (set LEAN_NUM_THREADS to override).\ndef ram_gb():\n    try:\n        if sys.platform == \"darwin\":\n            return int(subprocess.run([\"sysctl\", \"-n\", \"hw.memsize\"], capture_output=True, text=True).stdout) / 2**30\n        return os.sysconf(\"SC_PAGE_SIZE\") * os.sysconf(\"SC_PHYS_PAGES\") / 2**30\n    except Exception:\n        return 8\nos.environ.setdefault(\"LEAN_NUM_THREADS\", str(max(1, min(os.cpu_count() or 1, int(ram_gb() // 8)))))\nprint(f\"[build] up to {os.environ['LEAN_NUM_THREADS']} Lean file(s) at a time\", flush=True)\nREPORT[\"requested_build_modules\"] = sorted(targets) if targets is not None else sorted(files)\nREPORT[\"requested_audit_projects\"] = sorted(audit_projects) if audit_projects is not None else sorted(REG[\"projects\"])\nif REPORT_PATH:\n    REPORT[\"compiler_version\"] = subprocess.run(\n        [\"lake\", \"env\", \"lean\", \"--version\"], cwd=LEAN, capture_output=True, text=True).stdout.strip()\nif targets is not None and not targets:\n    r = subprocess.CompletedProcess([], 0, \"\", \"\")\nelse:\n    r = subprocess.run([\"lake\", \"build\", *sorted(targets or [])], cwd=LEAN, capture_output=True, text=True)\nsys.stdout.write(r.stdout[-4000:]); sys.stderr.write(r.stderr[-4000:])\nif \"declaration uses 'sorry'\" in r.stdout + r.stderr:\n    fail.append(\"build reports a declaration that uses sorry\")\nif r.returncode != 0:\n    fail.append(\"lake build failed\")\n    REPORT[\"status\"] = \"failed\"\n    REPORT[\"phases\"][\"build\"] = {\"status\": \"failed\", \"returncode\": r.returncode,\n                                  \"diagnostic_tail\": (r.stdout + r.stderr)[-8000:]}\n    print(\"\\n\".join(fail)); sys.exit(1)\nprint(\"[build] OK\", flush=True)\nREPORT[\"phases\"][\"build\"] = {\"status\": \"passed\", \"returncode\": r.returncode,\n                              \"selected_module_count\": len(REPORT[\"requested_build_modules\"])}\nsave_report()\n\n# 2b. kernel replay: lean4checker re-checks every declaration stored in each built module with the\n# kernel, so a declaration that was added without kernel checking (a meta-programming trick that\n# `#print axioms` does not see) is rejected. Built once from the tag matching lean/lean-toolchain.\ndef lean4checker():\n    \"\"\"Command prefix that runs lean4checker on module names, or None if it cannot run here.\n    Uses the compiled binary; if that cannot start (e.g. new macOS rejects binaries linked by the\n    toolchain's linker: 'dyld: __DATA_CONST segment missing SG_READ_ONLY flag'), runs the same\n    program in Lean's interpreter (`lean --run`), which needs no linking. LEAN4CHECKER overrides.\"\"\"\n    if os.environ.get(\"LEAN4CHECKER\"): return [\"lake\", \"env\", os.environ[\"LEAN4CHECKER\"]], {}\n    tag = open(os.path.join(LEAN, \"lean-toolchain\")).read().strip().split(\":\")[-1]\n    d = os.path.join(LEAN, \".lake\", \"lean4checker\")\n    if not os.path.isdir(d):\n        subprocess.run([\"git\", \"-c\", \"advice.detachedHead=false\", \"clone\", \"-q\", \"--depth\", \"1\", \"--branch\", tag,\n                        \"https://github.com/leanprover/lean4checker\", d], check=True)\n    subprocess.run([\"lake\", \"build\", \"Lean4Checker\"], cwd=d, check=True, capture_output=True)\n    subprocess.run([\"lake\", \"build\", \"lean4checker\"], cwd=d, capture_output=True)\n    exe = os.path.join(d, \".lake\", \"build\", \"bin\", \"lean4checker\")\n    # smoke test on a small core module (no arguments would mean \"check the whole project\")\n    if os.path.exists(exe) and subprocess.run([\"lake\", \"env\", exe, \"Init.Prelude\"], cwd=LEAN,\n                                              capture_output=True).returncode == 0:\n        return [\"lake\", \"env\", exe], {}\n    lp = subprocess.run([\"lake\", \"env\", \"printenv\", \"LEAN_PATH\"], cwd=LEAN, capture_output=True, text=True).stdout.strip()\n    env = dict(os.environ, LEAN_PATH=lp + os.pathsep + os.path.join(d, \".lake\", \"build\", \"lib\", \"lean\"))\n    cmd = [\"lean\", \"--run\", os.path.join(d, \"Main.lean\")]\n    if subprocess.run(cmd + [\"Init.Prelude\"], cwd=LEAN, env=env, capture_output=True).returncode == 0:\n        print(\"[kernel replay] compiled lean4checker cannot start here; using the interpreter (lean --run)\", flush=True)\n        return cmd, env\n    return None, None\ncheck_mods = sorted(targets) if targets is not None else sorted(files)\n# Replay ledger: a module whose .olean and Lake trace (which covers its source and all its imports)\n# are byte-identical to the last time lean4checker accepted it is not replayed again. The ledger lives\n# in lean/.lake, which CI caches even after a timeout, so a full replay that does not fit in one run\n# continues where the previous run stopped instead of starting over.\nLEDGER = os.path.join(LEAN, \".lake\", \"kernel-replay-ok.json\")\nTOOLCHAIN = open(os.path.join(LEAN, \"lean-toolchain\")).read().strip()\ndef replay_key(m):\n    base = os.path.join(LEAN, \".lake\", \"build\", \"lib\", \"lean\", *m.split(\".\"))\n    try:\n        h = hashlib.sha256(TOOLCHAIN.encode())\n        with open(base + \".olean\", \"rb\") as f:\n            for block in iter(lambda: f.read(1 << 20), b\"\"): h.update(block)\n        if os.path.exists(base + \".trace\"):\n            h.update(open(base + \".trace\", \"rb\").read())\n        return h.hexdigest()\n    except OSError:\n        return None\ntry:\n    ledger = json.load(open(LEDGER))\nexcept Exception:\n    ledger = {}\nkeys = {m: replay_key(m) for m in check_mods}\ntodo_mods = [m for m in check_mods if keys[m] is None or ledger.get(m) != keys[m]]\n_replay_fail_before = len(fail)\nreplay_incomplete = 0\nif check_mods:\n    print(f\"[kernel replay] {len(check_mods)} module(s); {len(check_mods) - len(todo_mods)} unchanged since \"\n          f\"lean4checker last accepted them; {len(todo_mods)} to re-check\", flush=True)\nif todo_mods:\n    import concurrent.futures, time\n    cmd, env = lean4checker()\n    if cmd is None:\n        fail.append(\"lean4checker could not be started on this machine (neither compiled nor interpreted); \"\n                    \"kernel replay NOT done\")\n    else:\n        # lean4checker is one single-threaded process per chunk; run several at once (default: one per\n        # core, at most one per 4 GB of RAM; KERNEL_REPLAY_JOBS overrides).\n        jobs = int(os.environ.get(\"KERNEL_REPLAY_JOBS\") or max(1, min(os.cpu_count() or 1, int(ram_gb() // 4))))\n        # KERNEL_REPLAY_BUDGET_MIN: stop starting new chunks after this many minutes, so the run ends\n        # (and saves the ledger) before an outer timeout kills it. Unset = no limit.\n        budget = float(os.environ.get(\"KERNEL_REPLAY_BUDGET_MIN\") or 0) * 60\n        t0 = time.time()\n        def save_ledger():\n            tmp = LEDGER + \".tmp\"\n            json.dump(ledger, open(tmp, \"w\"), sort_keys=True); os.replace(tmp, LEDGER)\n        def replay(mods):\n            if budget and time.time() - t0 > budget: return mods, None, \"skipped: time budget used up\"\n            out = subprocess.run(cmd + mods, cwd=LEAN, env=env or None, capture_output=True, text=True)\n            return mods, out.returncode, (out.stdout + out.stderr).strip()\n        # Heavy archive modules can retain large imported environments. A fresh\n        # checker process per module releases that memory between certificates.\n        chunks = [todo_mods[i:i + batch_size] for i in range(0, len(todo_mods), batch_size)]\n        bad_chunks, done, last = [], 0, 0.0\n        print(f\"[kernel replay] {len(chunks)} chunk(s) of up to {batch_size} modules, {jobs} at a time\"\n              + (f\", budget {budget / 60:g} min\" if budget else \"\"), flush=True)\n        with concurrent.futures.ThreadPoolExecutor(jobs) as ex:\n            for fut in concurrent.futures.as_completed([ex.submit(replay, c) for c in chunks]):\n                mods, rc, text = fut.result()\n                if rc is None: replay_incomplete += len(mods); continue\n                if rc != 0: bad_chunks.append(mods)\n                else:\n                    for m in mods:\n                        if keys[m]: ledger[m] = keys[m]\n                    save_ledger()\n                done += len(mods)\n                if time.time() - last > 60 or done == len(todo_mods):\n                    last = time.time()\n                    print(f\"[kernel replay] {done}/{len(todo_mods)} re-checked, {(last - t0) / 60:.1f} min\", flush=True)\n        # a failing chunk stops at its first problem: re-check its modules one by one to list all of them\n        with concurrent.futures.ThreadPoolExecutor(jobs) as ex:\n            for mods, rc, text in ex.map(lambda m: replay([m]), [m for c in bad_chunks for m in c]):\n                if rc is None: replay_incomplete += 1\n                elif rc != 0: fail.append(f\"lean4checker rejects {mods[0]}: {text[-300:]}\")\n                elif keys[mods[0]]: ledger[mods[0]] = keys[mods[0]]\n        save_ledger()\n        if replay_incomplete:\n            fail.append(f\"kernel replay incomplete: {replay_incomplete} module(s) not re-checked within the \"\n                        f\"{budget / 60:g}-minute budget; progress is saved in lean/.lake and the next run continues\")\n        print(f\"[kernel replay] {len(todo_mods) - replay_incomplete} module(s) re-checked by lean4checker \"\n              f\"in {(time.time() - t0) / 60:.1f} min\", flush=True)\nREPORT[\"phases\"][\"kernel_replay\"] = {\n    \"status\": \"failed\" if len(fail) > _replay_fail_before else \"passed\",\n    \"module_count\": len(check_mods),\n    \"batch_size\": batch_size,\n    \"accepted_unchanged_count\": len(check_mods) - len(todo_mods),\n    \"requested_replay_count\": len(todo_mods),\n    \"incomplete_count\": replay_incomplete,\n    \"accepted_module_keys\": {m: keys[m] for m in check_mods if keys[m] and ledger.get(m) == keys[m]},\n    \"errors\": fail[_replay_fail_before:],\n}\nsave_report()\n\n# 3. axiom audit\n# names may contain ' (e.g. value_lt'), so match up to the last \"' depends\" / \"' does not\" on the line\nAX = re.compile(r\"^'(.+)' (?:depends on axioms: \\[([^\\]]*)\\]|does not depend on any axioms)\", re.M)\ntotal = 0\n_axiom_fail_before = len(fail)\nREPORT[\"endpoint_audits\"] = {}\nwith tempfile.TemporaryDirectory() as td:\n    for name, p in sorted(REG[\"projects\"].items()):\n        if audit_projects is not None and name not in audit_projects: continue\n        eps = p[\"endpoints\"]\n        if not eps: continue\n        # one audit file per root set; drafts audit each module on its own (versions may clash if imported together)\n        batches = audit_batches(p)\n        got = {}\n        for i, (roots, bes) in enumerate(sorted(batches.items())):\n            src = \"\".join(f\"import {m}\\n\" for m in roots) + \"\".join(f\"#print axioms {e}\\n\" for e in bes)\n            f = os.path.join(td, f\"Audit{name.replace('.', '_')}_{i}.lean\")\n            open(f, \"w\").write(src)\n            out = subprocess.run([\"lake\", \"env\", \"lean\", f], cwd=LEAN, capture_output=True, text=True)\n            text = (out.stdout + out.stderr).replace(\"\\n \", \" \")\n            if out.returncode != 0:\n                diagnostic = text.strip()[:4000] or \"(no Lean diagnostic output)\"\n                fail.append(f\"{name}: axiom audit failed for imports {', '.join(roots)} \"\n                            f\"(exit {out.returncode}):\\n{diagnostic}\")\n            for m in AX.finditer(text):\n                got[m.group(1)] = [a.strip() for a in (m.group(2) or \"\").split(\",\") if a.strip()]\n        for e in eps:\n            if e not in got:\n                fail.append(f\"{name}: endpoint {e} not found\"); continue\n            bad = [a for a in got[e] if a not in ALLOWED]\n            if bad: fail.append(f\"{name}: {e} uses {bad}\")\n        REPORT[\"endpoint_audits\"][name] = {\"requested\": eps, \"observed_axioms\": got}\n        total += len(eps)\nprint(f\"[axioms] {total} endpoints checked\", flush=True)\nREPORT[\"phases\"][\"axioms\"] = {\"status\": \"failed\" if len(fail) > _axiom_fail_before else \"passed\",\n                               \"endpoint_entries_checked\": total, \"errors\": fail[_axiom_fail_before:]}\n\nif fail:\n    REPORT[\"status\"] = \"failed\"\n    print(\"FAILED:\\n  \" + \"\\n  \".join(fail)); sys.exit(1)\nREPORT[\"status\"] = \"passed\"\nprint(\"ALL CHECKS PASSED\" + (f\" (changed files only, against {BASE})\" if CHANGED else \"\"))\n",
+  "current_root": {
+    "entries": [
+      {
+        "mode": "100644",
+        "path": ".gitattributes",
+        "sha": "f5bbd814e78f0b5b1a056a7f1dcbda6b0a670b63",
+        "size": 390,
+        "type": "blob"
+      },
+      {
+        "mode": "040000",
+        "path": ".github",
+        "sha": "037bbdf1987130d5e6701d9dddc15bf1ab222e91",
+        "type": "tree"
+      },
+      {
+        "mode": "100644",
+        "path": ".gitignore",
+        "sha": "c8d994a297e27792d2ca0b602b4811f37620389f",
+        "size": 37,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "AGENTS.md",
+        "sha": "e592eaaa39c430cc2a705f5cf823cef16bd6695c",
+        "size": 6353,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "README.md",
+        "sha": "98ab54a8d3ae38742d7cd02577fa08983b984d35",
+        "size": 7664,
+        "type": "blob"
+      },
+      {
+        "mode": "040000",
+        "path": "calculation",
+        "sha": "7384ef80a6ac641e681192162190c274e1638ec5",
+        "type": "tree"
+      },
+      {
+        "mode": "040000",
+        "path": "docs",
+        "sha": "115fe9e52d8cd82a2fc08ee143dce45e3315d3cc",
+        "type": "tree"
+      },
+      {
+        "mode": "040000",
+        "path": "lean",
+        "sha": "622bd353eb95a169668f5c7eaa3b857deb315d11",
+        "type": "tree"
+      },
+      {
+        "mode": "040000",
+        "path": "reports",
+        "sha": "aa88dfb34ad935990e710a4c14396d9f6523e6e1",
+        "type": "tree"
+      },
+      {
+        "mode": "040000",
+        "path": "reproduction",
+        "sha": "22743488ea28918c441eaaedc57ffba393569798",
+        "type": "tree"
+      },
+      {
+        "mode": "040000",
+        "path": "research",
+        "sha": "5c71efdf9a8644a43531d463e499c8cf238c6320",
+        "type": "tree"
+      },
+      {
+        "mode": "040000",
+        "path": "results",
+        "sha": "8d6f0ac77c523c29405139ee1eafdcaed60d30ba",
+        "type": "tree"
+      },
+      {
+        "mode": "040000",
+        "path": "tools",
+        "sha": "2440d2bb8ee6c7bd04ad5185cf91b74d56cbbba6",
+        "type": "tree"
+      }
+    ],
+    "sha": "4de0051f106a017b053851ee6e68b9cc3060860e"
+  },
+  "current_tools": {
+    "entries": [
+      {
+        "mode": "100644",
+        "path": "README.md",
+        "sha": "1bd3ac3048747dd587a99912ae87b58284edb355",
+        "size": 3462,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "alert_check.py",
+        "sha": "1cfa8a5e1ef622c26ae4cd9f1c4393f53b952d2d",
+        "size": 21668,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "archive_attempt_processes.py",
+        "sha": "c70717e5fc5fc71f1b55c98ed9089e8de5dad967",
+        "size": 16616,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "archive_continuation.py",
+        "sha": "46b625e035dd309e4eafd2b56ba857ccf794e2ba",
+        "size": 45160,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "archive_continuation_plan.py",
+        "sha": "3a646116793b87e3ec29730bcbffe42322150c9d",
+        "size": 10806,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "archive_input_gate.py",
+        "sha": "55b5a92e89d69303f48390912ca9bcf41cdc2413",
+        "size": 5008,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "archive_k7c003_diagnostic.py",
+        "sha": "13fc114f0eaa1ab467e6b61996bed42e5284900c",
+        "size": 30117,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "archive_progress.py",
+        "sha": "bb150aca41f1d3fffcb5428f03491a91e42d37bb",
+        "size": 18030,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "archive_serial_continuation.py",
+        "sha": "8d71d096c2e928f0ce49c6d779b30ac82286b74c",
+        "size": 8485,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "archive_serial_profile.py",
+        "sha": "f9ac08073515118d46c9a326f05ec9cb8df13f0a",
+        "size": 5743,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "audit_a85_export.py",
+        "sha": "ef1544e1276d228c086192ecaa4dfd714341a777",
+        "size": 7521,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "audit_catalog_payloads.py",
+        "sha": "a2f4647560baa255ff4de36bdbf6fe32a0a71cda",
+        "size": 18249,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "audit_checkpoints.py",
+        "sha": "3804e8a7badab1ddc7e919a4a1cb559bf534bb67",
+        "size": 240141,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "audit_organization_snapshot.py",
+        "sha": "7a12303d92c3c96d0952cdeeb783e30951f7390c",
+        "size": 20305,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "audit_preservation.py",
+        "sha": "e63e2decf8b37a67c6c36fa5c6eefb308b27d6ef",
+        "size": 7113,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "check_composed_evidence.py",
+        "sha": "a7a8153479ce84fbe05ee20d6d0dd693ddb132fb",
+        "size": 178720,
+        "type": "blob"
+      },
+      {
+        "mode": "100755",
+        "path": "check_documentation_language.py",
+        "sha": "cb36532c64feaeb41a7219cfd624fd7c5a18740a",
+        "size": 26614,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "check_lean_evidence.py",
+        "sha": "a74348d5a9be9a7099499c8db907f33efbfdc0af",
+        "size": 2060,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "check_references.py",
+        "sha": "e790042e2908d1dc5499f5a56396a460d49adefe",
+        "size": 14376,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "check_repository_layout.py",
+        "sha": "abf09f594ffbe9e0daeff2a325760b3f0cf620cb",
+        "size": 5178,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "checkpoint_history.py",
+        "sha": "260dcfbd331ba5693d1df60c74f3f1531bf6b39a",
+        "size": 13369,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "checkpoint_migration.py",
+        "sha": "9e6a0c738c147a6ddb29b3eeb788200f633b0a96",
+        "size": 38616,
+        "type": "blob"
+      },
+      {
+        "mode": "040000",
+        "path": "fixtures",
+        "sha": "99e78144e783ac1cee71f8675e7c43b9a5008322",
+        "type": "tree"
+      },
+      {
+        "mode": "100644",
+        "path": "lean_source.py",
+        "sha": "e5be91155c1263d12742047dee17bfc1a831b411",
+        "size": 2359,
+        "type": "blob"
+      },
+      {
+        "mode": "040000",
+        "path": "maintenance",
+        "sha": "758cad9705ac440ca3edd0f7347611cffec08fab",
+        "type": "tree"
+      },
+      {
+        "mode": "100644",
+        "path": "maintenance_history_accounting.py",
+        "sha": "6f17c81b3e01ede4648b2fc17a6b36471baf8e3a",
+        "size": 50362,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "maintenance_preservation_edits.py",
+        "sha": "2e94d4389cc33f08d7077e29c9d8d47259f8d136",
+        "size": 7994,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "maintenance_preservation_map.py",
+        "sha": "734b84c71a6531985d06bf8f00809f8f05648754",
+        "size": 8467,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "migration_reference_rewrite.py",
+        "sha": "a3c8700f19d46357202d366ca26cb870dff05694",
+        "size": 25876,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "parametric_verify_r30.py",
+        "sha": "5dddc3ae3991238f93831ac947c16a9d3a5adf20",
+        "size": 332,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "physical_migration.py",
+        "sha": "a4087535605e2566318d0efec5c68f14705d8e4e",
+        "size": 18001,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "prepare_archive_audit.py",
+        "sha": "78645a5c1c7cbd5b18b3cdd83015eb93e86ff4c5",
+        "size": 1874,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "reconcile_consolidated_branches.py",
+        "sha": "1c8c74e72eb7fbec69ce0d7dab6e09ecc114e37c",
+        "size": 21895,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "reference_audit_support.py",
+        "sha": "cf0c9a9b65e39d208635a52a6168e59df8790c5d",
+        "size": 47853,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "registry_fragments.py",
+        "sha": "cd0b524a26a276719bf060535b98af0982169029",
+        "size": 3107,
+        "type": "blob"
+      },
+      {
+        "mode": "040000",
+        "path": "research",
+        "sha": "924ef6f59eb672e1714d657b8fbb6e12b6b0c92f",
+        "type": "tree"
+      },
+      {
+        "mode": "100644",
+        "path": "research_catalog.py",
+        "sha": "fede984da86ce20912df8c1f5e522e7c59011606",
+        "size": 111588,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "retire_consolidated_branches.py",
+        "sha": "00567e995a58f95e9597de3d17fb6f0ef38dbc5f",
+        "size": 21409,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "source_coverage.py",
+        "sha": "9ae2727cd4639f30667d7ed6edb5f18e4d5aaed5",
+        "size": 24658,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_a85_migration.py",
+        "sha": "549fe12451562b93a4ba9bc0b3ca163f372a5262",
+        "size": 10216,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_actual_orbit_first_hit_archive.py",
+        "sha": "83f5378c0fe9238e2485261ba3f969428082a68b",
+        "size": 12911,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_archive_attempt_processes.py",
+        "sha": "17c3d1fa46a97d99ef8a52b9d7c05d814fb6e950",
+        "size": 18865,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_archive_continuation.py",
+        "sha": "a8b5c205f34796cfee1877740b46ccce5ca6d988",
+        "size": 14973,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_archive_continuation_plan.py",
+        "sha": "5b9470a4e5f5dd0bdbaa4350602d8802b6464b48",
+        "size": 10125,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_archive_input_gate.py",
+        "sha": "977e876bf6ac652a6830bb42d698f022d6b3244f",
+        "size": 4069,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_archive_k7c003_diagnostic.py",
+        "sha": "aeb1d1acf6d083d7509f75ccfd69bcb3fbdb1c8f",
+        "size": 12470,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_archive_member_aliases.py",
+        "sha": "6e901d79713955711d85c19014c5d8ae1cadedaa",
+        "size": 13391,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_archive_progress.py",
+        "sha": "a367b60ca3b68784a0001cf9118b660f793c64fb",
+        "size": 8623,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_archive_reference_contexts.py",
+        "sha": "20afc3552df37f2c89921683073dc514122756b7",
+        "size": 14540,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_archive_serial_action.py",
+        "sha": "75d8bd06a0b7f88c803caca94263e747d6073435",
+        "size": 6490,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_archive_serial_continuation.py",
+        "sha": "9ac2a508cfc599bc242cc22365ffc5131c579827",
+        "size": 5368,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_archive_serial_profile.py",
+        "sha": "a23791004877175c5ae6a23a343b211d8729c9ed",
+        "size": 5534,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_audit_checkpoints.py",
+        "sha": "064b949fdf3ebaa5d269a7c4ec64023f352cc490",
+        "size": 109038,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_catalog_active_scope.py",
+        "sha": "434dbfcfd6fba85ebd5c99c8863b1da61d673405",
+        "size": 6733,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_catalog_compressed_leaves.py",
+        "sha": "2686a55d7c7087f5e6dc6008dd7307fae5a6e305",
+        "size": 10869,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_catalog_documentation_language.py",
+        "sha": "172e89a5e39e7974058878bfeec9c9020a1ba0ae",
+        "size": 15041,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_catalog_migration.py",
+        "sha": "ce7723f9289ac8df9128e87e135b5bdd4c4a8cda",
+        "size": 23951,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_check_composed_evidence.py",
+        "sha": "90074e90f1e3a6de03a9c39a1b82f6edb8fc1876",
+        "size": 67055,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_check_documentation_language.py",
+        "sha": "5da68d1d7256a5216080a0eafcd575fdb814fa4e",
+        "size": 19343,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_check_references.py",
+        "sha": "dc7a7f0533df03de007fbb6a668fe0fd3dfcee6b",
+        "size": 17363,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_checkpoint_documentation_migration.py",
+        "sha": "7c61d1f7b1630043afe88a21575b53afbcd9a7f5",
+        "size": 5842,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_checkpoint_history.py",
+        "sha": "3400cb234e3771e615831223abddd0bd60a5e8a3",
+        "size": 9237,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_checkpoint_migration.py",
+        "sha": "b5f74ed0bdbb10d1d3508f435608ca1ba6b2fecc",
+        "size": 52473,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_documentation_embedded_evidence.py",
+        "sha": "368eea4d6175a71b1ecff94ae78f95bae21440a1",
+        "size": 8480,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_documentation_migrated_provenance.py",
+        "sha": "37bc90f995380a1da4ea0772eea569624b4da04f",
+        "size": 37574,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_documentation_translation_provenance.py",
+        "sha": "29218ca1d15c5021b4fe9fc5274998e0ae15fdb9",
+        "size": 22391,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_finalize_history.py",
+        "sha": "24ed3c0a86a654a1b1402e70e03d7af264e66820",
+        "size": 7389,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_historical_preservation_ledger.py",
+        "sha": "4a90b5b74354aa392a4764e2ecf66eab397dacf6",
+        "size": 18753,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_lean_source.py",
+        "sha": "f181b18f49ebe80c88bbffdc35e24d50e67bf040",
+        "size": 2773,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_maintenance_history_accounting.py",
+        "sha": "f731f23fbf8366cff47f1b8e6144829a31e54181",
+        "size": 48197,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_migration_reference_rewrite.py",
+        "sha": "eeca4f557a0ce599358951735977ac5fb2515a9f",
+        "size": 19625,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_migration_references.py",
+        "sha": "3bebc620292b76ef05e54c1f2066c9681895a1ea",
+        "size": 4988,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_nonfull_b_minimum_width_archive.py",
+        "sha": "b299fd11df9d04ab10200b08f307e7f61ef7b40e",
+        "size": 17148,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_organization_snapshot_migration.py",
+        "sha": "44133664034da8730745ac65e00186134886a723",
+        "size": 7769,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_physical_migration.py",
+        "sha": "5439f08bb8bd5d4f7d378df8ca8a8bc559995a45",
+        "size": 18879,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_prepare_archive_audit.py",
+        "sha": "099166f8ddd0f07cfc2949b0f1cacc167d78dc6e",
+        "size": 2761,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_reconcile_consolidated_branches.py",
+        "sha": "7821b0615fb0d19511b8ab1d4418edd51fa3a2e7",
+        "size": 35371,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_reference_receipts.py",
+        "sha": "f151b6331d50e2e3a0649eaa1b797f36a25e25d0",
+        "size": 4502,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_registry_fragments.py",
+        "sha": "4e91c099605e03e98719484acb9ad62a587174ca",
+        "size": 3667,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_repository_layout.py",
+        "sha": "7d6506daef5b05520700f95399f59163935e7824",
+        "size": 5500,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_research_catalog.py",
+        "sha": "56a74ffe3ec258c736aa4aa2d830ca3ea6f089f6",
+        "size": 47555,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_retire_consolidated_branches.py",
+        "sha": "ce0ba939e9a1e68b3f0da114861d2c6a7065fe8a",
+        "size": 25068,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_serotine_archive_manifests.py",
+        "sha": "e1d8bf3f382285e09777e19822099aafe0d1c701",
+        "size": 11416,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_serotine_extra_archive_manifests.py",
+        "sha": "3281d8f32f99f5179d5f9d172f15b60421161890",
+        "size": 12323,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_source_coverage.py",
+        "sha": "fc6361f40a8d4f5eb0d1e3ef0f79e163e19b54d6",
+        "size": 22187,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_stationary_graph_uncompiled_archive.py",
+        "sha": "89325657ddfcb9803846b2c400e151fc980f67d2",
+        "size": 11694,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_verify_archive.py",
+        "sha": "925bb2771a29ed1d11b09ccd0ed4e70e9215a21b",
+        "size": 22539,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_verify_options.py",
+        "sha": "2bae6e31d5c3dee57602dc3fcb58a192642f9375",
+        "size": 4079,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "test_verify_selection.py",
+        "sha": "781d7f39576298c8a2ed29ec05a8c876c3710a80",
+        "size": 12137,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "universal_edge_verifier.py",
+        "sha": "4c89562847fed1732423cb6f907d6db3041d4351",
+        "size": 12719,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "verify.py",
+        "sha": "2febf68e0aa1ccde5729ab4adf01dc56aeb13ef4",
+        "size": 26855,
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "path": "verify_archive.py",
+        "sha": "ae9496d2dfd55b65203bd5dd36c07548223dd7d1",
+        "size": 34937,
+        "type": "blob"
+      }
+    ],
+    "sha": "2440d2bb8ee6c7bd04ad5185cf91b74d56cbbba6"
+  },
+  "exact_correspondence": {
+    "after": {
+      "identity": {
+        "bytes": 32413,
+        "git_blob": "6c525c2261e20f137f513872d695d0040adf7200",
+        "sha256": "c042ba8b675226a7cdd56c9ede7d6f6fabd2914597e2681e1854f0179054251c"
+      },
+      "record_id": "6c525c2261e20f137f513872d695d0040adf7200"
+    },
+    "before": {
+      "identity": {
+        "bytes": 26855,
+        "git_blob": "2febf68e0aa1ccde5729ab4adf01dc56aeb13ef4",
+        "sha256": "9df271b5403ae2cfe380c41c0556b66d90bc178ce8d15de30c782ce199748ffa"
+      },
+      "record_id": "2febf68e0aa1ccde5729ab4adf01dc56aeb13ef4"
+    },
+    "simultaneous_forward": {
+      "pass": true,
+      "result": {
+        "bytes": 32413,
+        "git_blob": "6c525c2261e20f137f513872d695d0040adf7200",
+        "sha256": "c042ba8b675226a7cdd56c9ede7d6f6fabd2914597e2681e1854f0179054251c"
+      }
+    },
+    "simultaneous_inverse": {
+      "pass": true,
+      "result": {
+        "bytes": 26855,
+        "git_blob": "2febf68e0aa1ccde5729ab4adf01dc56aeb13ef4",
+        "sha256": "9df271b5403ae2cfe380c41c0556b66d90bc178ce8d15de30c782ce199748ffa"
+      }
+    },
+    "spans": [
+      {
+        "after_bytes": 17,
+        "after_offset": 2226,
+        "after_utf8": "electors, stat, s",
+        "before_bytes": 0,
+        "before_offset": 2226,
+        "before_utf8": ""
+      },
+      {
+        "after_bytes": 4854,
+        "after_offset": 14762,
+        "after_utf8": "MAX_NATIVE_BUILD_STREAM_BYTES = 16 * 1024 * 1024\n\n\ndef capture_native_build(argv, cwd, directory):\n    \"\"\"Keep the complete fixed Lake build stdout/stderr, or fail with explicit prefixes.\"\"\"\n    directory = os.path.abspath(directory)\n    if os.path.realpath(directory) != directory:\n        raise ValueError(\"Native stream directory traverses a symlink\")\n    info = os.stat(directory, follow_symlinks=False)\n    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():\n        raise ValueError(\"Native stream directory is not an owned regular directory\")\n    names = {\"stdout\": \"native-build.stdout\", \"stderr\": \"native-build.stderr\"}\n    chunks = {name: bytearray() for name in names}\n    streams, selector, process = {}, selectors.DefaultSelector(), None\n    errors, overflow, total, returncode = [], False, 0, None\n    started = datetime.datetime.now(datetime.timezone.utc).isoformat()\n    try:\n        for name, leaf in names.items():\n            fd = os.open(os.path.join(directory, leaf),\n                         os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)\n            streams[name] = os.fdopen(fd, \"wb\")\n        # Keep the existing outer phase's session so its descendant cleanup still applies.\n        process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)\n        for name in names:\n            pipe = getattr(process, name)\n            os.set_blocking(pipe.fileno(), False)\n            selector.register(pipe, selectors.EVENT_READ, name)\n        while selector.get_map():\n            for key, _events in selector.select(0.2):\n                block = os.read(key.fileobj.fileno(), 65536)\n                if not block:\n                    selector.unregister(key.fileobj)\n                    key.fileobj.close()\n                    continue\n                remaining = MAX_NATIVE_BUILD_STREAM_BYTES - total\n                kept = block[:remaining]\n                streams[key.data].write(kept)\n                chunks[key.data].extend(kept)\n                total += len(kept)\n                if len(block) > remaining:\n                    overflow = True\n                    raise ValueError(\"Native build stream bound exceeded; retained bytes are prefixes\")\n        returncode = process.wait(timeout=5)\n    except Exception as error:\n        errors.append({\"type\": type(error).__name__, \"message\": str(error)})\n    finally:\n        for key in list(selector.get_map().values()):\n            selector.unregister(key.fileobj)\n            key.fileobj.close()\n        selector.close()\n        if process is not None:\n            try:\n                if process.poll() is None:\n                    process.kill()\n                returncode = process.wait(timeout=5)\n            except Exception as error:\n                errors.append({\"type\": type(error).__name__, \"message\": str(error)})\n        for stream in streams.values():\n            try:\n                stream.flush()\n                os.fsync(stream.fileno())\n            except Exception as error:\n                errors.append({\"type\": type(error).__name__, \"message\": str(error)})\n            finally:\n                stream.close()\n    outputs = {}\n    for name, body in chunks.items():\n        data = bytes(body)\n        outputs[name] = {\"path\": names[name], \"bytes\": len(data),\n                         \"sha256\": hashlib.sha256(data).hexdigest(),\n                         \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()}\n    complete = not errors and not overflow and set(streams) == set(names) and type(returncode) is int\n    receipt = {\n        \"schema\": \"p196.native-build.complete-streams.v1\",\n        \"status\": \"COMPLETE_NATIVE_BUILD_STREAMS\" if complete else \"FAILED_INCOMPLETE_NATIVE_BUILD_STREAMS\",\n        \"argv\": list(argv), \"argv_exact\": True, \"cwd\": os.path.abspath(cwd),\n        \"started_at\": started, \"finished_at\": datetime.datetime.now(datetime.timezone.utc).isoformat(),\n        \"process_started\": process is not None, \"returncode\": returncode,\n        \"maximum_combined_bytes\": MAX_NATIVE_BUILD_STREAM_BYTES, \"retained_bytes\": total,\n        \"complete\": complete, \"overflow\": overflow, \"errors\": errors,\n        \"streams\": outputs, \"native_acceptance\": False,\n        \"scope\": \"Exact Lake build process streams; the unchanged outer phase owns time and descendant cleanup.\"}\n    raw = (json.dumps(receipt, sort_keys=True, indent=2) + \"\\n\").encode()\n    fd = os.open(os.path.join(directory, \"native-build-capture.json\"),\n                 os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)\n    with os.fdopen(fd, \"wb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    return subprocess.CompletedProcess(argv, returncode, bytes(chunks[\"stdout\"]), bytes(chunks[\"stderr\"])), receipt\n\n\n",
+        "before_bytes": 0,
+        "before_offset": 14745,
+        "before_utf8": ""
+      },
+      {
+        "after_bytes": 21,
+        "after_offset": 20705,
+        "after_utf8": "build_capture = None\n",
+        "before_bytes": 0,
+        "before_offset": 15834,
+        "before_utf8": ""
+      },
+      {
+        "after_bytes": 356,
+        "after_offset": 20817,
+        "after_utf8": "elif REPORT_PATH:\n    r, build_capture = capture_native_build(\n        [\"lake\", \"build\", *sorted(targets or [])], LEAN, os.path.dirname(REPORT_PATH))\n    sys.stdout.buffer.write(r.stdout); sys.stdout.buffer.flush()\n    sys.stderr.buffer.write(r.stderr); sys.stderr.buffer.flush()\n    r.stdout, r.stderr = r.stdout.decode(\"utf-8\"), r.stderr.decode(\"utf-8\")\n",
+        "before_bytes": 0,
+        "before_offset": 15925,
+        "before_utf8": ""
+      },
+      {
+        "after_bytes": 180,
+        "after_offset": 21287,
+        "after_utf8": "    sys.stdout.write(r.stdout); sys.stderr.write(r.stderr)\nif build_capture is not None and not build_capture[\"complete\"]:\n    fail.append(\"lake build output capture is incomplete\"",
+        "before_bytes": 69,
+        "before_offset": 16039,
+        "before_utf8": "sys.stdout.write(r.stdout[-4000:]); sys.stderr.write(r.stderr[-4000:]"
+      },
+      {
+        "after_bytes": 65,
+        "after_offset": 21606,
+        "after_utf8": " or (build_capture is not None and not build_capture[\"complete\"])",
+        "before_bytes": 0,
+        "before_offset": 16247,
+        "before_utf8": ""
+      },
+      {
+        "after_bytes": 69,
+        "after_offset": 21905,
+        "after_utf8": ",\n                                  \"complete_streams\": build_capture",
+        "before_bytes": 0,
+        "before_offset": 16481,
+        "before_utf8": ""
+      },
+      {
+        "after_bytes": 65,
+        "after_offset": 22218,
+        "after_utf8": ",\n                              \"complete_streams\": build_capture",
+        "before_bytes": 0,
+        "before_offset": 16725,
+        "before_utf8": ""
+      }
+    ],
+    "subject": "canonical-verifier"
+  },
+  "mode": "100644",
+  "path": "tools/verify.py",
+  "schema": "p196-canonical-complete-stream-verifier-root-source-and-base-check-v1",
+  "source_approval": null,
+  "source_packet": {
+    "bytes": 1238817,
+    "git_blob": "571ebbc92aadf6842d4b823bc5015e757523de6e",
+    "sha256": "41987fd88a56fc9a1b9a7e78fedc4a6ab4b65a4fc12265c588fca0ddf4f995ee"
+  },
+  "status": "SOURCE_AND_CURRENT_BASE_CHECKED_NO_MATERIALIZATION_OR_NATIVE_CREDIT"
+}
