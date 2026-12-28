@@ -133,7 +133,16 @@ def main():
     manifest_path = ROOT / PREFIX / "MANIFEST.json"
     manifest = json.loads(manifest_path.read_text())
     checked = []
-    for row in manifest["files"] + manifest["reused_physical_artifacts"]:
+    assert isinstance(manifest["files"], dict), "Expected canonical relative file hash map"
+    for relative, expected in manifest["files"].items():
+        target = Path(relative)
+        assert not target.is_absolute() and ".." not in target.parts, relative
+        path = manifest_path.parent / target
+        assert pin(path) == expected, relative
+        checked.append({"path": path.relative_to(ROOT).as_posix(), "pin": expected})
+    assert len(checked) == manifest["file_count"]
+    assert sum(row["pin"]["bytes"] for row in checked) == manifest["total_bytes"]
+    for row in manifest["reused_physical_artifacts"]:
         assert pin(ROOT / row["path"]) == row["pin"], row["path"]
         checked.append(row)
     STATE["frozen_manifest_pin"] = pin(manifest_path)
