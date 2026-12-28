@@ -109,7 +109,8 @@ def run_process(out, label, command, timeout):
 
 
 def check_payload(manifest):
-    require(manifest["schema"] == "P196.FullRight228.DiagnosticInput.v1", "Wrong manifest schema")
+    require(manifest["schema"] == "P196.FullRight228.DiagnosticInput.RepositoryContinuation.v2",
+            "Wrong repository-continuation manifest schema")
     require(manifest["branch"] == BRANCH and manifest["workflow_path"] == WORKFLOW, "Input scope changed")
     require(manifest["widths"] == WIDTHS and manifest["rotation"] == 0, "Query scope changed")
     require(manifest["solver_script"]["sha256"] ==
@@ -910,6 +911,216 @@ def verify_rank_acceptance(manifest, out):
     return receipt
 
 
+def check_repository_continuation(manifest, head, manifest_path, supervisor_path):
+    spec = json.loads(r'''{
+  "schema": "P196.FullRight228.RepositoryContinuation.v1",
+  "repository_parent_commit": "f650b229653b634447a151672d0909807ecaf0b0",
+  "repository_parent_tree": "555b013e5cd613bd871910b56fdef5245626dc70",
+  "repository_parent_sole_parent": "2abd332cc2ea0f5480895d6433c9cce3d549adfc",
+  "expected_ref": "f650b229653b634447a151672d0909807ecaf0b0",
+  "historical_input_parent_commit": "2abd332cc2ea0f5480895d6433c9cce3d549adfc",
+  "historical_input_parent_tree": "056db3321e7806d6aa341b0e5f97e515756d22eb",
+  "historical_ancestry_scope": "The unchanged manifest.ancestry binds the four historical originals through the historical input parent.",
+  "parent_manifest": {
+    "sha256": "cff59aeee2c3c874ed5610698ef29e26b6341e8995e120770bc05a14f209093e",
+    "bytes": 206110,
+    "git_blob": "63478129579dc7749d6a76f446c81e310214fff1"
+  },
+  "parent_supervisor": {
+    "sha256": "1d066ed570af8e1500b5cb50c0eb0c43c1baa28851d9c1043c7e32b617191701",
+    "bytes": 76908,
+    "git_blob": "3915d1509a4c6d397f40c5e8aa1a3b0dd518fdf5"
+  },
+  "parent_workflow": {
+    "sha256": "b588dc04c35917658945eb8653f5a8a3a1c8b47fefae631e06d54e1d60eb53fb",
+    "bytes": 1355,
+    "git_blob": "53ac560ef749668939e28e3aa457c22ac8699a7d"
+  },
+  "archival_native_manifest": {
+    "old_path": "research/checkpoints/aaec-full-right228-diagnostic-01/rank_acceptance/evidence/native_manifest.json",
+    "new_path": "research/checkpoints/aaec-full-right228-diagnostic-01/rank_acceptance/evidence/native_manifest.json.raw",
+    "pin": {
+      "sha256": "4aca8efe404002c4743590fd15313d1de00c8c547e7e0c33eae54c00fb144ae3",
+      "bytes": 554713,
+      "git_blob": "79be25a427c2f240fcdd2390675dcfbbf3d0d569"
+    }
+  },
+  "archival_admission": {
+    "sha256": "95696af67b2580d0fb02ab2af6d6e7a93d01bfca5a02ac53fe9c4ddcd2e9aef4",
+    "bytes": 9566,
+    "git_blob": "fc8c2ab263a048900e5f0efb64a763c2001fb503"
+  },
+  "archival_requirement": {
+    "sha256": "04f27133bd2809c7a488b5ff8b7bcba151e5330dab092feed4454edf01f5acd4",
+    "bytes": 12491,
+    "git_blob": "50d43c801b7b1260f1c26fa431c9457acab58741"
+  },
+  "archival_component": {
+    "sha256": "70c55606912506fe2ce5f1d42e88d97b5fca2122ee233e6417cdf35673ba586f",
+    "bytes": 5678,
+    "git_blob": "d096f87197623e333e60230edbd7cdd71211740c"
+  },
+  "archival_gate_validation": {
+    "sha256": "68d56ca1d61a7c7f1787ca5c6193f1b8b360169b44bb1f11ba37901ce76db422",
+    "bytes": 15394,
+    "git_blob": "0c171c9c4dfadb26c8442d3e4c1b503c22ac30b8"
+  },
+  "closed_original57": {
+    "candidate": "f650b229653b634447a151672d0909807ecaf0b0",
+    "run_id": 52400486494,
+    "job_id": 162087362548,
+    "workflow_id": 470612629,
+    "event": "push",
+    "attempt": 1,
+    "terminal": {
+      "sha256": "e972ce041eebce5ddf8053b1afe8c22bb26255976b18647ee4dc847a807640da",
+      "bytes": 12666,
+      "git_blob": "350f7bb0812e9d2b2a21171c4fbde681d2fad6c5"
+    },
+    "index": {
+      "sha256": "e8ce1137dd57817f42b6ab3a0775e0b6d16128d085f7eae2cc08dc83549e4666",
+      "bytes": 11454,
+      "git_blob": "13bc82436800be4980d7967858dd40a2bd599314"
+    },
+    "five_records": {
+      "sha256": "f20d00e40fbbd5363e568ac993b4940707230f25053842373d55aeb312e9d9e9",
+      "bytes": 41068,
+      "git_blob": "a15ef77eb34b808c22c6d0257146e5016031c253"
+    },
+    "custody": {
+      "sha256": "f1fe90094c4d96eebbd5569e779d2508b7f10b798775e5d315085bc7d4d5c7b9",
+      "bytes": 8336,
+      "git_blob": "bfede1420af77025656eed620c2787dff02bbad8"
+    },
+    "complete_raw_output_routes": {
+      "sha256": "b94028cc1283cbfde0d6f0cb1f9871bec68e08bbe97a10694c34675f6155d0e7",
+      "bytes": 68081,
+      "git_blob": "6d260453617d49d5ea299feaf5f8e4c860e64026"
+    },
+    "outcome": "FAILURE_BEFORE_SOLVER_UNDECIDED",
+    "solver_queries": 0,
+    "artifact_GET_spent": true
+  },
+  "rank55_native_manifest_raw_unchanged": true,
+  "ref_update_mode": "nonforced_exact_parent_continuation",
+  "automatic_retry": false,
+  "retained_diagnostic_baseline_commit": "0ae6850990d02357db94db86282372b9fbede8d1",
+  "retained_diagnostic_baseline_tree": "b2f177e74a311223e198be860f4b916ae8a360cd",
+  "model_and_scientific_evidence_unchanged": true
+}''')
+    delta = json.loads(r'''{
+  "research/checkpoints/aaec-full-right228-diagnostic-01/rank_acceptance/evidence/native_manifest.json": "D",
+  "research/checkpoints/aaec-full-right228-diagnostic-01/rank_acceptance/evidence/native_manifest.json.raw": "A",
+  "research/checkpoints/aaec-full-right228-diagnostic-01/rank_acceptance/evidence/admission.json": "M",
+  "research/checkpoints/aaec-full-right228-diagnostic-01/rank_acceptance/requirement.json": "M",
+  "research/checkpoints/aaec-full-right228-diagnostic-01/diagnostic_input.json": "M",
+  "research/checkpoints/aaec-full-right228-diagnostic-01/run_diagnostic.py": "M",
+  ".github/workflows/research-aaec-full-right228-diagnostic.yml": "M"
+}''')
+    require(manifest.get("repository_continuation") == spec,
+            "Repository continuation descriptor differs")
+    parent = spec["repository_parent_commit"]
+    historical_parent = spec["historical_input_parent_commit"]
+    require(manifest["parent_commit"] == parent
+            and manifest["parent_tree"] == spec["repository_parent_tree"]
+            and spec["expected_ref"] == parent,
+            "Repository parent or expected-ref lease differs")
+    require(git("rev-list", "--parents", "-n", "1", head).split() == [head, parent],
+            "Continuation is not a sole child of the exact original57 tip")
+    require(git("rev-list", "--parents", "-n", "1", parent).split()
+            == [parent, historical_parent]
+            and git("rev-parse", parent + "^{tree}") == spec["repository_parent_tree"],
+            "Exact original57 repository parent differs")
+    name = manifest_path.relative_to(ROOT).as_posix()
+    raw = subprocess.check_output(["git", "cat-file", "blob", parent + ":" + name], cwd=ROOT)
+    parent_pin = {
+        "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw),
+        "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+    require(parent_pin == spec["parent_manifest"],
+            "Exact original57 input manifest differs")
+    previous = json.loads(raw)
+    require(previous["schema"] == "P196.FullRight228.DiagnosticInput.v1"
+            and previous["parent_commit"] == historical_parent
+            and previous["parent_tree"] == spec["historical_input_parent_tree"]
+            and previous["baseline_commit"] == spec["retained_diagnostic_baseline_commit"]
+            and previous["baseline_tree"] == spec["retained_diagnostic_baseline_tree"]
+            and previous["supervisor"] == spec["parent_supervisor"],
+            "Historical input or retained diagnostic baseline differs")
+    supervisor_raw = supervisor_path.read_bytes()
+    supervisor_pin = {
+        "sha256": hashlib.sha256(supervisor_raw).hexdigest(), "bytes": len(supervisor_raw),
+        "git_blob": hashlib.sha1(b"blob " + str(len(supervisor_raw)).encode()
+                                + b"\0" + supervisor_raw).hexdigest()}
+    expected = json.loads(raw)
+    old = spec["archival_native_manifest"]["old_path"]
+    new = spec["archival_native_manifest"]["new_path"]
+    native_pin = spec["archival_native_manifest"]["pin"]
+    base = PACKAGE.relative_to(ROOT).as_posix()
+    admission_path = base + "/rank_acceptance/evidence/admission.json"
+    requirement_path = base + "/rank_acceptance/requirement.json"
+    supervisor_name = supervisor_path.relative_to(ROOT).as_posix()
+    require(expected["payload"].pop(old) == native_pin
+            and expected["rank_acceptance_evidence_files"].pop(old) == native_pin
+            and expected["expected_parent_delta"].pop(old) == "A",
+            "Original native evidence locator or bytes differ")
+    expected["payload"][new] = native_pin
+    expected["rank_acceptance_evidence_files"][new] = native_pin
+    expected["expected_parent_delta"][new] = "A"
+    expected["payload"][admission_path] = spec["archival_admission"]
+    expected["rank_acceptance_evidence_files"][admission_path] = spec["archival_admission"]
+    expected["payload"][requirement_path] = spec["archival_requirement"]
+    expected["new_model_input_files"][requirement_path] = spec["archival_requirement"]
+    expected["rank_native_acceptance"]["requirement"] = spec["archival_requirement"]
+    expected["schema"] = "P196.FullRight228.DiagnosticInput.RepositoryContinuation.v2"
+    expected["historical_input_parent_commit"] = historical_parent
+    expected["historical_input_parent_tree"] = spec["historical_input_parent_tree"]
+    expected["expected_historical_parent_delta"] = expected["expected_parent_delta"]
+    expected["parent_commit"] = parent
+    expected["parent_tree"] = spec["repository_parent_tree"]
+    expected["expected_parent_delta"] = delta
+    expected["repository_continuation"] = spec
+    expected["future_activation_preconditions"]["expected_branch_head"] = parent
+    expected["supervisor"] = supervisor_pin
+    expected["payload"][supervisor_name] = supervisor_pin
+    require(manifest == expected,
+            "Continuation manifest contains an unreviewed field or payload change")
+    prior_bindings = dict(previous["payload"])
+    prior_bindings[name] = spec["parent_manifest"]
+    prior_bindings[WORKFLOW] = spec["parent_workflow"]
+    require(len(prior_bindings) == 195 and len(manifest["payload"]) == 193,
+            "Repository continuation complete input count differs")
+    changed_old_paths = {path for path, status in delta.items() if status in ("M", "D")}
+    for path, pin in sorted(prior_bindings.items()):
+        require(not path.startswith("/") and ".." not in Path(path).parts,
+                "Unsafe original57 repository input path")
+        blob = subprocess.check_output(["git", "cat-file", "blob", parent + ":" + path], cwd=ROOT)
+        observed = {
+            "sha256": hashlib.sha256(blob).hexdigest(), "bytes": len(blob),
+            "git_blob": hashlib.sha1(b"blob " + str(len(blob)).encode() + b"\0" + blob).hexdigest()}
+        require(observed == pin, "Original57 repository input bytes differ: " + path)
+        if path not in changed_old_paths:
+            require(manifest["payload"].get(path) == pin
+                    and (ROOT / path).read_bytes() == blob,
+                    "An unchanged original57 repository input differs: " + path)
+    current_names = set(manifest["payload"]) | {name, WORKFLOW}
+    require(current_names == (set(prior_bindings) - {old}) | {new}
+            and not (ROOT / old).exists(),
+            "Repository input path rename is not exact")
+    changed = {}
+    for line in git("diff", "--name-status", "--no-renames", parent, head).splitlines():
+        status, path = line.split("\t")
+        require(status in ("A", "M", "D") and path not in changed,
+                "Unexpected exact-parent continuation delta")
+        changed[path] = status
+    require(changed == delta == manifest["expected_parent_delta"],
+            "Exact repository-parent delta differs from the complete continuation")
+    return {"parent": parent, "parent_tree": spec["repository_parent_tree"],
+            "actual_parent_delta": changed, "preserved_parent_input_files": prior_bindings,
+            "reviewed_repository_ancestry": [
+                {"commit": parent, "tree": spec["repository_parent_tree"],
+                 "sole_parent": historical_parent}] + manifest["ancestry"]}
+
+
 def prepare(out):
     require(platform.system() == "Linux" and platform.machine() == "x86_64",
             "This input is pinned to Linux x86_64")
@@ -934,15 +1145,17 @@ def prepare(out):
     manifest = json.loads(manifest_path.read_bytes())
     payload = check_payload(manifest)
     parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
-    parent = manifest["parent_commit"]
+    continuation = check_repository_continuation(manifest, head, manifest_path, supervisor_path)
+    repository_parent = continuation["parent"]
+    parent = manifest["historical_input_parent_commit"]
     baseline = manifest["baseline_commit"]
-    require(parents == [head, parent], "Not the sole closed-original reviewed input")
+    require(parents == [head, repository_parent], "Not the sole closed-original reviewed input")
     ancestry = manifest["ancestry"]
     require(len(ancestry) == 4
             and len({node["commit"] for node in ancestry}) == 4
             and all(set(node) == {"commit", "tree", "sole_parent"} for node in ancestry),
             "Incomplete four-original ancestry")
-    require(ancestry[0] == {"commit": parent, "tree": manifest["parent_tree"],
+    require(ancestry[0] == {"commit": parent, "tree": manifest["historical_input_parent_tree"],
                            "sole_parent": ancestry[1]["commit"]}
             and ancestry[1]["sole_parent"] == ancestry[2]["commit"]
             and ancestry[2]["sole_parent"] == ancestry[3]["commit"]
@@ -1066,8 +1279,8 @@ def prepare(out):
         require(status in ("A", "M") and name not in changed,
                 "Unexpected closed-parent input delta")
         changed[name] = status
-    require(changed == expected_parent_delta == manifest["expected_parent_delta"],
-            "Actual closed-parent delta differs from the complete manifest")
+    require(changed == expected_parent_delta == manifest["expected_historical_parent_delta"],
+            "Actual historical-input-parent delta differs from the complete manifest")
     prior_delta = {}
     for line in git("diff", "--name-status", "--no-renames",
                     ancestry[1]["commit"], parent).splitlines():
@@ -1136,7 +1349,7 @@ def prepare(out):
     event_path = Path(os.environ["GITHUB_EVENT_PATH"])
     event_raw = event_path.read_bytes()
     event = json.loads(event_raw)
-    require(event.get("after") == head and event.get("before") == parent
+    require(event.get("after") == head and event.get("before") == repository_parent
             and event.get("ref") == "refs/heads/" + BRANCH
             and event.get("created") is False and event.get("deleted") is False,
             "Original closed-parent continuation push event mismatch")
@@ -1153,14 +1366,21 @@ def prepare(out):
     with (out / "original_event.json").open("xb") as handle:
         handle.write(event_raw)
     save(out / "SOURCE_PREFLIGHT.json", {
+        "schema": "P196.FullRight228.SourcePreflight.RepositoryContinuation.v2",
         "status": "PASS_ORIGINAL_INPUT_NO_QUERY_INVOKED", "head": head,
-        "sole_parent": parent, "parent_tree": manifest["parent_tree"],
+        "sole_parent": repository_parent, "parent_tree": manifest["parent_tree"],
+        "historical_input_parent_commit": parent,
+        "historical_input_parent_tree": manifest["historical_input_parent_tree"],
         "baseline_commit": baseline, "baseline_tree": manifest["baseline_tree"],
         "branch": BRANCH, "workflow": WORKFLOW, "manifest": manifest_pin,
         "complete_input_files": input_pins,
-        "actual_parent_delta": changed, "actual_baseline_delta": baseline_delta,
+        "actual_parent_delta": continuation["actual_parent_delta"],
+        "actual_historical_parent_delta": changed, "actual_baseline_delta": baseline_delta,
         "original_parent_delta": original_delta,
         "reviewed_ancestry": ancestry,
+        "reviewed_repository_ancestry": continuation["reviewed_repository_ancestry"],
+        "repository_continuation": manifest["repository_continuation"],
+        "preserved_repository_parent_input_files": continuation["preserved_parent_input_files"],
         "prior_parent_delta": prior_delta,
         "older_parent_delta": older_delta,
         "earliest_parent_delta": earliest_delta,
@@ -1172,7 +1392,9 @@ def prepare(out):
         "new_model_input_files": model_inputs,
         "rank_acceptance_evidence_files": rank_evidence,
         "rank_acceptance_requirement": manifest["rank_native_acceptance"],
-        "actual_addition_paths": sorted(additions),
+        "actual_addition_paths": sorted(path for path, status in
+                                       continuation["actual_parent_delta"].items() if status == "A"),
+        "historical_input_addition_paths": sorted(additions),
         "preserved_original_input_files": original_bindings,
         "original_input_archives": archives,
         "original_failure_files": failure_files,
