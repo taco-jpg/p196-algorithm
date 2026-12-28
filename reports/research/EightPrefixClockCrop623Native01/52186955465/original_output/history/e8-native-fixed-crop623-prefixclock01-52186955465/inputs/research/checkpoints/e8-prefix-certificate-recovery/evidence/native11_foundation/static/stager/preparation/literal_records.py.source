@@ -1,0 +1,61 @@
+def literal_records(spec, listed, base):
+    """Read the exact reviewed partition packet; never import its transformer."""
+    p = spec["literal_partition"]
+    profile_path = checked_file(listed[p["fixed_profile"]], PROFILE_SHA, 2333)
+    profile = read_json(profile_path)
+    assert profile["schema"] == "e8-fixed-depth4-partitioned-literal-profile-v1"
+    assert profile["literal_module_count"] == 23 and profile["mathematical_endpoint_count"] == 0
+    assert profile["original_source_sha256"] == ORIGINAL_DATA4_SHA
+    assert set(p["profile_evidence_files"]) == set(profile["files"])
+    fixed_evidence = []
+    for name, descriptor in profile["files"].items():
+        assert descriptor["path"] == PARTITION_EVIDENCE_PREFIX + name
+        src = checked_file(listed[p["profile_evidence_files"][name]], descriptor["sha256"], descriptor["bytes"])
+        fixed_evidence.append((src, copy.deepcopy(descriptor)))
+    checked_file(listed[spec["control_pair_review"]], CONTROL_REVIEW_SHA, 3530)
+    candidates_path = checked_file(listed[p["profile_evidence_files"]["candidate_modules.json"]], CANDIDATES_SHA, 45004)
+    candidates = read_json(candidates_path)
+    assert candidates["schema"] == "e8-depth4-partitioned-literal-candidates-v1"
+    assert candidates["status"] == "NOT_A_PROOF_PLAN_NOT_ALLOWLISTED_KERNEL_NOT_RUN"
+    order = candidates["literal_module_order"]
+    assert order == ([CHUNKS + f"Rank{i:03d}" for i in range(16)] +
+                     [CHUNKS + f"Keep{i:03d}" for i in range(4)] +
+                     [CHUNKS + f"Kept{i:03d}" for i in range(2)] + [DATA4])
+    assert len(candidates["modules"]) == len(order) == 23 and set(order) == set(candidates["modules"])
+    file_inventory = read_json(checked_file(listed[p["emitted_files"]], EMITTED_FILES_SHA, 8570))
+    assert file_inventory["compiler_checker_query_or_producer_calls"] == 0
+    file_rows = file_inventory["files_excluding_this_manifest"]
+    rows = []
+    for name in order:
+        item = candidates["modules"][name]
+        assert item["path"] == "source/" + name.replace(".", "/") + ".lean"
+        assert file_rows[item["path"]] == {"sha256":item["sha256"],"bytes":item["bytes"]}
+        assert item["classification"] == LITERAL and item["definition_only"] is True
+        assert item["new_mathematical_credit"] is False and item["endpoints"] == []
+        assert "literal_evidence" not in item
+        assert item["original_literal_evidence"]["source_sha256"] == ORIGINAL_DATA4_SHA
+        assert item["literal_partition_evidence"]["new_source_sha256"] == item["sha256"]
+        assert item["literal_partition_evidence"]["inverse_byte_identical"] is True
+        assert item["status"] == "NOT_ALLOWLISTED_NOT_COMPILED_NOT_REPLAYED"
+        extra = {k:copy.deepcopy(item[k]) for k in ("role","original_literal_evidence","literal_partition_evidence")}
+        rows.append({"module":name,"bundle_path":p["emitted_prefix"]+"/"+item["path"],
+            "sha256":item["sha256"],"bytes":item["bytes"],"imports":item["imports"],
+            "endpoints":[],"options":LITERAL_OPTIONS,"category":"partitioned_literal",
+            "extra":extra,"source_scope":"Exact original constructor-subtree partition; transparent definitions only, zero mathematical endpoint credit, original f298 history preserved."})
+    assert candidates["unchanged_dependent_module_order"] == [TREE4,D4]
+    dependency_rows = {x["module"]:x for x in candidates["unchanged_dependencies"]}
+    for name, expected_sha, expected_bytes in ((TREE4,TREE4_SHA,750760),(D4,D4_SHA,2808)):
+        item = base["modules"][name]
+        assert (item["sha256"],item["bytes"]) == (expected_sha,expected_bytes)
+        dep = dependency_rows[name]
+        assert (dep["sha256"],dep["bytes"],dep["imports"]) == (expected_sha,expected_bytes,item["imports"])
+        assert dep["original_status"] == "BLOCKED_NOT_RUN" and dep["byte_identical_to_original_gate"] is True
+        assert item["classification"] == NEW and item["definition_only"] is False and item["new_mathematical_credit"] is True
+        assert len(item["endpoints"]) == (5 if name == TREE4 else 2)
+        rows.append({"module":name,"bundle_path":p["emitted_prefix"]+"/"+dep["path"],
+            "sha256":expected_sha,"bytes":expected_bytes,"imports":item["imports"],
+            "endpoints":item["endpoints"],"options":item["options"],
+            "category":"unchanged_tree4" if name == TREE4 else "unchanged_production4",
+            "extra":{},"source_scope":item["source_scope"]})
+    assert len(rows) == 25 and sum(len(x["endpoints"]) for x in rows) == 7
+    return rows, profile, fixed_evidence
