@@ -1,0 +1,42 @@
+function VerifySeamCanonical(E,V,G){
+ const C=[],ck=(check,ok,detail=null)=>C.push({check,result:ok?"PASS":"FAIL",detail}),norm=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}),sorted=es=>es.map(norm).sort((a,b)=>a.path.localeCompare(b.path)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),J=k=>JSON.parse(V[k]),m=J("manifest"),h=J("handoff"),pk=J("packet");
+ const candidate="cc6b6c3e28acb695836d65ad7b5097c0d4d5a314",tree="f54f11e642d12c152877b1ef4299e33ac805e1f8",parent="50bab2e4b78b37d913277e12d78b1562f6e4ec7f",parentTree="19cdd7f5aa922b6deb33ae5b1c98d9aefd1d68eb",detached="223842d7277a79e21071bc56289f96d77e713338",detachedTree="d23140f1b9348926d969be976bf675fa8046d063";
+ function commit(tag,c,id,t,parents){ck(tag+".sha",c.sha===id);ck(tag+".tree",c.tree.sha===t);if(parents)ck(tag+".sole_parent",eq(c.parents.map(x=>x.sha),parents));}
+ commit("candidate",E.candidate_commit,candidate,tree,[parent]);commit("parent",E.parent_commit,parent,parentTree);
+ commit("author_detached",E.detached_commit,detached,detachedTree,[candidate]);
+ commit("baseline",E.baseline_commit,"296d0041070beb624a0d43ccf0ac74899b94be19","df5ad176c40bdb2e29873c5ac0ec5aa7de386459");
+ commit("producer",E.producer_commit,"90c4d6d16ebd69cf9b3421355db4126ec4662ffe","753b96f38275fe2b1feee1aa951599b95320c36b");
+ const expected=m.payloads.filter(x=>x.location==="selected_candidate");
+ ck("candidate.exact_manifest_files",eq(E.candidate_plan.files.map(x=>({path:x.path,role:x.role,pin:x.pin})),expected.map(x=>({path:x.path,role:x.role,pin:x.pin}))));
+ function plan(tag,P,before,after,nf,nn){ck(tag+".root_before",P.root_before===before);ck(tag+".root_after",P.root_after===after);ck(tag+".file_count",P.files.length===nf&&P.added_files===nf);ck(tag+".node_count",P.nodes.length===nn&&P.changed_nodes===nn);ck(tag+".no_overwrite_delete",P.overwrites===0&&P.deletions===0);
+  const nodes=new Map(P.nodes.map(n=>[n.path,n])),used=new Set();
+  const needed=new Set([""]);for(const f of P.files){const parts=f.path.split("/");for(let i=1;i<parts.length;i++)needed.add(parts.slice(0,i).join("/"));ck(tag+".safe_path."+f.path,f.path&&!parts.some(x=>x===""||x==="."||x==="..")&&f.mode==="100644"&&f.type==="blob");}
+  ck(tag+".all_changed_ancestors_only",eq([...nodes.keys()].sort(),[...needed].sort()));
+  for(const n of P.nodes){const s=tag+".node."+(n.path||"<root>"),b=new Map(n.before_entries.map(x=>[x.path,norm(x)])),a=new Map(n.after_entries.map(x=>[x.path,norm(x)])),u=new Map(n.updates.map(x=>[x.path,norm(x)]));
+   ck(s+".unique_before",b.size===n.before_entries.length);ck(s+".unique_after",a.size===n.after_entries.length);ck(s+".unique_updates",u.size===n.updates.length);
+   ck(s+".old_hash",n.before_sha?G.treeHash(n.before_entries)===n.before_sha:n.before_entries.length===0);
+   ck(s+".predicted_hash",G.treeHash(n.after_entries)===n.after_sha);
+   const read=n.created_tree_readback;ck(s+".fresh_read",read.sha===n.after_sha&&read.truncated===false&&G.treeHash(read.tree)===n.after_sha);ck(s+".full_read_equals_prediction",eq(sorted(read.tree),sorted(n.after_entries)));
+   for(const[k,v]of b)ck(s+".inherited."+k,a.has(k)&&(u.has(k)?v.type==="tree"&&u.get(k).type==="tree":eq(a.get(k),v)));
+   const merged=new Map(b);for(const[k,v]of u)merged.set(k,v);ck(s+".only_declared_updates",eq(sorted([...merged.values()]),sorted([...a.values()])));
+   for(const[k,v]of u){const path=n.path?n.path+"/"+k:k;if(v.type==="tree"){const child=nodes.get(path);ck(s+".child."+k,!!child&&child.after_sha===v.sha&&v.mode==="040000"&&child.before_sha===(b.get(k)?.sha||null));}else{const f=P.files.find(x=>x.path===path);ck(s+".leaf."+k,!!f&&v.mode==="100644"&&f.pin.git_blob===v.sha&&!b.has(k));used.add(path);}}
+  }
+  ck(tag+".all_declared_leaves",used.size===P.files.length&&P.files.every(x=>used.has(x.path)));ck(tag+".root_node_link",nodes.get("").after_sha===after&&nodes.get("").before_sha===before);
+ }
+ plan("candidate",E.candidate_plan,parentTree,tree,36,11);plan("author_detached",E.detached_plan,tree,detachedTree,7,5);
+ for(const f of E.candidate_plan.files){ck("candidate.body."+f.role,eq(G.textPin(V[f.role]),f.pin));}
+ for(const f of E.detached_plan.files){const role=f.role==="readbacks"?"author_readbacks":f.role;ck("author_detached.body."+f.role,eq(G.textPin(V[role]),f.pin));ck("author_detached.evidence_only."+f.role,f.path.startsWith(pk.checkpoint+"/author-evidence/"));}
+ function bindings(tag,B,root,expectedCount){ck(tag+".root",B.root_tree===root);ck(tag+".count",B.bindings.length===expectedCount);const ns=new Map(B.nodes.map(n=>[n.sha,n]));
+  for(const n of B.nodes){ck(tag+".full_node."+n.sha,n.truncated===false&&G.treeHash(n.tree)===n.sha);}
+  for(const b of B.bindings){let current=root;const parts=b.path.split("/");ck(tag+".chain_length."+b.path,b.chain.length===parts.length);
+   for(let i=0;i<parts.length;i++){const x=b.chain[i],n=ns.get(current),e=n?.tree.find(x=>x.path===parts[i]);ck(tag+".path."+b.path+"."+i,!!e&&x.tree===current&&x.name===parts[i]&&x.sha===e.sha&&x.mode===e.mode&&x.type===e.type&&(i===parts.length-1?e.type==="blob"&&e.mode==="100644"&&e.sha===b.git_blob:e.type==="tree"&&e.mode==="040000"));current=x.sha;}
+  }
+ }
+ bindings("candidate_paths",E.candidate_bindings,tree,36);bindings("detached_paths",E.detached_bindings,detachedTree,43);bindings("baseline_paths",E.baseline_bindings,E.baseline_commit.tree.sha,2);bindings("producer_paths",E.producer_bindings,E.producer_commit.tree.sha,6);
+ for(const f of E.candidate_plan.files){const b=E.candidate_bindings.bindings.find(x=>x.path===f.path),d=E.detached_bindings.bindings.find(x=>x.path===f.path);ck("unchanged_in_evidence_child."+f.role,b?.git_blob===f.pin.git_blob&&d?.git_blob===f.pin.git_blob);}
+ const baselinePins=[G.textPin(V.baseline_publisher).git_blob,G.textPin(V.baseline_workflow).git_blob].sort();ck("baseline.exact_original_controls",eq(E.baseline_bindings.bindings.map(x=>x.git_blob).sort(),baselinePins));
+ const producerRoles=["producer_workflow","producer_outer","producer_result_plan","producer_output_transport","producer_wrapper","current_intake"];ck("producer.exact_six_controls",eq(E.producer_bindings.bindings.map(x=>x.git_blob).sort(),producerRoles.map(k=>G.textPin(V[k]).git_blob).sort()));
+ const runtime=J("runtime_checkout").explicit_sparse_checkout[0];ck("runtime.consumer_physical",E.candidate_bindings.bindings.some(x=>x.path===runtime.path&&x.git_blob===runtime.pin.git_blob));
+ return{schema:"p196.e8-seam625-first-result-collector-independent-canonical-checks.v1",reviewer:"frontier_audit",passed:C.filter(x=>x.result==="PASS").length,failed:C.filter(x=>x.result!=="PASS").length,checks:C,candidate_additions:36,candidate_nodes:11,author_detached_additions:7,author_detached_nodes:5,original_requests:0,opaque_body_reads:0,LOCAL_gets:0,ref_writes:0};
+}
+

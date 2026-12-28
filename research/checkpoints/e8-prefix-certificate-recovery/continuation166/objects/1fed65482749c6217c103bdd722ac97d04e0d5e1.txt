@@ -1,0 +1,26 @@
+function verifyRepairCanonical(plan,commit,parent,actualTrees,treeHash){
+ const checks=[],pending=[],check=(id,ok,detail)=>checks.push({check:id,result:ok?"PASS":"FAIL",detail});
+ const min=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ check("commit-root",commit.tree.sha===plan.root_after,{actual:commit.tree.sha,expected:plan.root_after});
+ check("sole-fixed-parent",commit.parents.length===1&&commit.parents[0].sha===parent.commit,parent);
+ check("additive-plan",plan.root_before===parent.tree&&plan.overwrites===0&&plan.deletions===0,{files:plan.added_files,nodes:plan.changed_nodes});
+ const changed=new Map(plan.nodes.map(n=>[n.path,n]));
+ for(const n of plan.nodes){
+  check("predicted-canonical:"+n.path,treeHash(n.after_entries)===n.after_sha,{sha:n.after_sha});
+  if(n.before_sha)check("before-canonical:"+n.path,treeHash(n.before_entries)===n.before_sha,{sha:n.before_sha});
+  const actual=actualTrees[n.after_sha];if(!actual){pending.push({path:n.path,sha:n.after_sha});continue;}
+  check("actual-canonical:"+n.path,actual.sha===n.after_sha&&!actual.truncated&&treeHash(actual.tree)===n.after_sha,{entries:actual.tree.length});
+  const observed=[...actual.tree].map(min).sort((a,b)=>a.path.localeCompare(b.path)),expected=[...n.after_entries].map(min).sort((a,b)=>a.path.localeCompare(b.path));
+  check("complete-entry-table:"+n.path,same(observed,expected),"No omitted or extra canonical entry.");
+  const by=new Map(actual.tree.map(e=>[e.path,e]));
+  for(const before of n.before_entries){const e=by.get(before.path),childPath=n.path?n.path+"/"+before.path:before.path,child=changed.get(childPath);
+   check("preserved-old-entry:"+childPath,!!e&&e.mode===before.mode&&e.type===before.type&&e.sha===(child?child.after_sha:before.sha),child?"Only the named additive descendant changes.":"Complete old identity preserved.");}
+ }
+ check("unique-files",new Set(plan.files.map(x=>x.path)).size===plan.files.length,"One exact addition for each staged file.");
+ for(const f of plan.files){const j=f.path.lastIndexOf("/"),dir=f.path.slice(0,j),leaf=f.path.slice(j+1),node=changed.get(dir),actual=node&&actualTrees[node.after_sha],entry=actual?.tree.find(e=>e.path===leaf);
+  check("actual-file:"+f.path,!!entry&&entry.mode==="100644"&&entry.type==="blob"&&entry.sha===f.pin.git_blob&&(entry.size===undefined||entry.size===f.pin.bytes),"Exact full ordinary blob at the canonical path.");
+  check("new-file-only:"+f.path,!!node&&!node.before_entries.some(e=>e.path===leaf),"No overwrite or deletion.");}
+ const failed=checks.filter(x=>x.result!=="PASS");
+ return {schema:"p196.e8.fifth-after-sixth625-record-binding-repair02.canonical-checks.v1",status:failed.length?"FAIL":pending.length?"PENDING_CANONICAL_VISIBILITY":"PASS",count:checks.length,passed:checks.length-failed.length,failed:failed.length,pending,checks,added_files:plan.added_files,changed_nodes:plan.changed_nodes,overwrites:0,deletions:0};
+}

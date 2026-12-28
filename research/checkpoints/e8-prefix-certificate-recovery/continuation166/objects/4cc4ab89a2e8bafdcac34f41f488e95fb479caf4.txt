@@ -1,0 +1,14 @@
+async function verifyPhysicalCheckout(inputs, whole, checkout, H, G) {
+ const checks=[],ck=(id,pass,evidence={})=>{checks.push({id,pass:!!pass,evidence});if(!pass)throw Error(id);};
+ ck("exact_candidate_scope",whole.candidate===inputs.candidate.commit&&whole.tree===inputs.candidate.tree&&checkout.fixed_parent.commit===whole.parent);
+ const trees=new Map(),fresh=[];
+ for(const n of whole.nodes){const r=n.actual_after;ck("retained_complete_node:"+n.path,r.sha===n.after_sha&&!r.truncated&&G.treeHash(r.tree)===r.sha);trees.set(r.sha,r);}
+ async function tree(sha){if(trees.has(sha))return trees.get(sha);const r=H.unwrap(await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/"+sha}));ck("fresh_complete_node:"+sha,r.sha===sha&&!r.truncated&&G.treeHash(r.tree)===sha);trees.set(sha,r);fresh.push(r);return r;}
+ const resolved=[],seen=new Set();
+ for(const row of checkout.paths){ck("unique_path:"+row.path,!seen.has(row.path));seen.add(row.path);const parts=row.path.split("/");let sha=whole.tree,e;const chain=[];
+ for(let i=0;i<parts.length;i++){const r=await tree(sha);e=r.tree.find(x=>x.path===parts[i]);ck("path_component:"+row.path+":"+i,!!e,{tree:sha,name:parts[i]});chain.push({tree:sha,entry:e});if(i<parts.length-1){ck("directory_component:"+row.path+":"+i,e.type==="tree"&&e.mode==="040000");sha=e.sha;}}
+ ck("regular_exact_leaf:"+row.path,e.type==="blob"&&e.mode==="100644"&&e.sha===row.git_blob&&e.size===row.bytes,{expected:{git_blob:row.git_blob,bytes:row.bytes},actual:e});
+ resolved.push({path:row.path,role:row.role,opaque:row.opaque,source:row.source,expected:{git_blob:row.git_blob,sha256:row.sha256,bytes:row.bytes},actual:e,chain});}
+ ck("all137",resolved.length===137&&seen.size===137);ck("29new108inherited",resolved.filter(r=>r.source==="candidate_addition").length===29&&resolved.filter(r=>r.source!=="candidate_addition").length===108);
+ return {schema:"p196.e8.seventh-source02-prepare03-complete-physical-checkout.v1",status:"PASS_ALL137_EXACT_PHYSICAL_RUNTIME_LEAVES",candidate:inputs.candidate,checkout:inputs.checkout,canonical_whole:inputs.whole,verifier:inputs.verifier,check_count:checks.length,failed:0,checks,resolved,fresh_complete_trees:fresh,retained_complete_tree_count:whole.nodes.length,opaque_body_reads:0,original_requests:0,ref_actions:0,runtime_actions:0};
+}

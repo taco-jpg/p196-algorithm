@@ -1,0 +1,39 @@
+function reviewUpperTailCollector(B,H,G){
+ const q=[],same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),ck=(n,v)=>q.push({name:n,pass:!!v}),J=n=>JSON.parse(B.text[n]);
+ const C=J("config"),A=J("API"),D=J("derivation"),P=J("packet"),contract=J("contract"),pub=B.text.publisher,wf=B.text.workflow,bp=B.text.baseline_publisher,bw=B.text.baseline_workflow;
+ for(const r of B.rows)ck("full ordinary identity "+r.role,same(G.textPin(B.text[r.role]),r.pin));
+ ck("49 complete payloads",B.rows.length===49&&B.rows.reduce((n,r)=>n+r.pin.bytes,0)===3910308);
+ function transform(label,s,groups,end){for(let i=0;i<groups.length;i++){const r=groups[i];ck(label+" input "+i,same(G.textPin(s),r.input));ck(label+" occurrence "+i,s.split(r.before).length-1===r.occurrences);s=s.split(r.before).join(r.after);ck(label+" output "+i,same(G.textPin(s),r.output));}ck(label+" entire output",s===end);for(let i=groups.length-1;i>=0;i--){const r=groups[i];ck(label+" reverse occurrence "+i,s.split(r.after).length-1===r.occurrences);s=s.split(r.after).join(r.before);}return s;}
+ ck("publisher complete inverse",transform("publisher",bp,D.publisher.groups,pub)===bp);ck("workflow complete inverse",transform("workflow",bw,D.workflow.groups,wf)===bw);
+ ck("exact9 and5 transformation groups",D.publisher.groups.length===9&&D.workflow.groups.length===5);
+ ck("literal original artifact identities",same(C.originals.map(a=>[a.id,a.bytes,a.sha256,a.label]),[[18046165387,486,"1ab3eb508fbb0e25732d9b54efa702c2aab213000c553c05258b5bfad465a4ae","original_upload_receipt"],[18045242956,8367679,"eec566f4581297d1f76d90516de142539292a35b5a45cf0e18078415227d43e1","original_output"]]));
+ ck("explicit receipt first",same(C.download_order,[18046165387,18045242956])&&pub.includes("for aid in (18046165387, 18045242956):"));
+ const table="EXPECTED = {\n"+C.originals.map(a=>'    '+a.id+': ('+a.bytes+', "'+a.sha256+'", "'+a.label+'"),').join("\n")+"\n}";
+ ck("complete exact EXPECTED table",pub.match(/EXPECTED = \{\n[\s\S]*?\n\}/)?.[0]===table);
+ ck("fixed producer run job head",pub.includes("ORIGINAL_RUN = 52281749745")&&pub.includes("ORIGINAL_JOB = 161683473011")&&pub.includes('ORIGINAL_HEAD = "3a47ae7fcdb3a7d471b545add9ed1d9af7b5d2df"'));
+ ck("fixed candidate branch path",C.branch==="research/e8-upper-tail-ten-sixth625-source01-first-collector01"&&C.workflow_path===".github/workflows/research-e8-upper-tail-ten-sixth625-source01-first-collector01.yml"&&pub.includes('BRANCH = "'+C.branch+'"')&&pub.includes('WORKFLOW = "'+C.workflow_path+'"'));
+ ck("fixed output prefix",pub.includes('PREFIX = "'+C.output_prefix+'"')&&C.output_prefix.endsWith("/52281749745"));
+ ck("workflow exact publisher byte and digest guards",wf.includes("assert p.stat().st_size == "+G.textPin(pub).bytes)&&wf.includes(G.textPin(pub).sha256)&&wf.includes(C.publisher_path));
+ function defs(s){const ls=s.split("\n"),os=[];let pos=0;for(const l of ls){os.push(pos);pos+=l.length+1;}const out=[];for(let i=0;i<ls.length;i++){const m=/^( *)def ([A-Za-z_]\w*)\(.*\):$/.exec(ls[i]);if(!m)continue;let j=i+1;for(;j<ls.length;j++){if(!ls[j].trim())continue;if(ls[j].match(/^ */)[0].length<=m[1].length)break;}out.push({name:m[2],header:ls[i],start:os[i],end:j<ls.length?os[j]:s.length,body:s.slice(os[i],j<ls.length?os[j]:s.length)});}return out;}
+ const oldDefs=defs(bp),newDefs=defs(pub);ck("complete11 callable declarations",oldDefs.length===11&&newDefs.length===11&&A.declarations.length===11);
+ let unchanged=0;for(let i=0;i<11;i++){const x=oldDefs[i],y=newDefs[i],r=A.declarations[i];ck("callable header "+i,x.name===y.name&&x.header===y.header&&r.before.header===x.header&&r.after.header===y.header);ck("full before API span "+i,r.before.body===x.body&&r.before.body_start_utf16===x.start&&r.before.body_end_utf16===x.end&&same(r.before.pin,G.textPin(x.body)));ck("full after API span "+i,r.after.body===y.body&&r.after.body_start_utf16===y.start&&r.after.body_end_utf16===y.end&&same(r.after.pin,G.textPin(y.body)));if(x.body===y.body)unchanged++;else ck("only main callable body has disclosed fixed bindings",x.name==="main");}
+ ck("ten full callable bodies unchanged",unchanged===10);
+ const loop=s=>{const i=s.indexOf("            data = download(aid)\n"),end='            STATE["artifacts"][-1]["status"] = "EXACT_ARCHIVE_AND_MEMBERS_PREPARED"; save()\n',j=s.indexOf(end,i);if(i<0||j<0)throw Error("complete archive loop absent");return s.slice(i,j+end.length);};
+ ck("entire archive loop unchanged",loop(bp)===loop(pub));ck("archive API complete exact",A.complete_archive_loop.baseline.text===loop(bp)&&A.complete_archive_loop.current.text===loop(pub)&&same(A.complete_archive_loop.current.pin,G.textPin(loop(pub))));
+ for(const s of ["PART = 4 * 1024**2","MAX_EXPANDED = 512 * 1024**2","MAX_MEMBER = 64 * 1024**2","assert 0 < len(infos) <= 10000","flush()\n            STATE","RECEIPT"]){ck("preserved bound/mechanism "+s,bp.includes(s)&&pub.includes(s));}
+ ck("original raw preservation before zip decode",pub.indexOf('STATE["artifacts"][-1]["status"] = "OPAQUE_ORIGINAL_ARCHIVE_PRESERVED"')<pub.indexOf("with zipfile.ZipFile(io.BytesIO(data)) as z:"));
+ ck("nine producer/control fields fixed",P.prepared_source.git_blob==="692eae8d2ce8ab5c52d7e2bb83ac2a23bc42b2bd"&&G.textPin(B.text.prepared_source).git_blob===P.prepared_source.git_blob&&same(P.prepared_proof_plan,C.prepared_proof_plan)&&same(P.required105,C.required105)&&same(P.accepted_input,C.accepted_input));
+ ck("producer receipt semantic key retained",C.receipt_contract.exact_false_key==="original_accepted_proofs_retried"&&B.text.producer_workflow.includes("original_accepted_proofs_retried=False")&&B.text.producer_workflow.includes("UPPER_TAIL_SOURCE_PREPARATION_AND_PRESERVATION_PASS"));
+ ck("collector does not invent semantic receipt parser",!pub.includes("original_accepted_proofs_retried")&&contract.collector_success_is_not_source_or_kernel_acceptance===true);
+ for(const k of ["actual_source_commit","actual_source_tree","actual_source_bundle","actual_source_plan","actual_source_freeze","actual_source_admission","native_result"])ck("no fabricated "+k,C[k]===null&&P[k]===null&&contract[k]===null);
+ const M=B.fresh;
+ ck("executed baseline commit tree",M.baseline_commit.sha===C.baseline.commit&&M.baseline_commit.tree.sha===C.baseline.tree);
+ ck("executed baseline exact run",M.baseline_run.id===52247252233&&M.baseline_run.head_sha===C.baseline.commit&&M.baseline_run.run_attempt===1&&M.baseline_run.status==="completed"&&M.baseline_run.conclusion==="success");
+ ck("executed baseline exact job",M.baseline_jobs.jobs.some(j=>j.id===161570062546&&j.status==="completed"&&j.conclusion==="success"));
+ ck("current producer exact commit",M.producer_commit.sha==="3a47ae7fcdb3a7d471b545add9ed1d9af7b5d2df"&&M.producer_commit.tree.sha===C.producer.tree);
+ ck("current producer successful first run",M.producer_run.id===52281749745&&M.producer_run.head_sha===C.producer.head&&M.producer_run.run_attempt===1&&M.producer_run.status==="completed"&&M.producer_run.conclusion==="success");
+ ck("current producer exact terminal job",M.producer_jobs.jobs.some(j=>j.id===161683473011&&j.status==="completed"&&j.conclusion==="success"));
+ ck("publisher API identities",same(A.current_publisher,G.textPin(pub))&&same(A.current_workflow,G.textPin(wf)));
+ ck("runtime checkout exact single publisher",Array.isArray(P.runtime_checkout_paths)&&P.runtime_checkout_paths.length===1&&P.runtime_checkout_paths[0]===C.publisher_path);
+ return{schema:"e8-upper-tail-first-source-collector-root-independent-controls-v1",status:q.every(x=>x.pass)?"PASS":"FAIL",checks:q,passed:q.filter(x=>x.pass).length,failed:q.filter(x=>!x.pass).length,failures:q.filter(x=>!x.pass),new_source_or_algorithm_changes:0,original_requests:0,ownlog_requests:0,opaque_reads:0,runtime_calls:0,ref_writes:0};
+}
