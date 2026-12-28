@@ -412,7 +412,7 @@ CLOSURE_SHA="08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a"
 PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 TARGET_DESCRIPTOR_SHA="e3b4056b5e987923fef04c0af9b24c40fea388a3ce3b8af6389fc5ab437acb1e"
-RECOVERY_INPUTS_READY=False
+RECOVERY_INPUTS_READY=True
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
   "bytes": 184790,
@@ -490,19 +490,19 @@ INPUT_PINS={
   "git_blob": "5a37da3dda9ec48c46c6fc4f6eac1a36f9f71560"
  },
  "git_origin_cache.py": {
-  "bytes": 12747,
-  "sha256": "894b863111d18201ef2755caa0e2eafccbc7d0d22b46a98656b31964b88a2c42",
-  "git_blob": "bc4f8cc7c6f0e0fdae8155501a3b3052cc5adf4d"
+  "bytes": 12748,
+  "sha256": "53a49db3483dd90eaad361d47159d391c77a2e96f26dfacfa714aa8749d79729",
+  "git_blob": "dd582d630f34315af8bcccb2e4255bb0888b5a82"
  },
  "ORIGIN_CACHE_BINDING.json": {
-  "bytes": 4901,
-  "sha256": "073f20309d43308314d2ff5ff938e049869db672e9ccb03ff37d9d6e1b21caa4",
-  "git_blob": "1ff1a625ceddb8588748991d33bdad24dd40392b"
+  "bytes": 4610,
+  "sha256": "b91c31025f4097c05fdf964c4e7aa00464cad816cf0dd06f17b4b20ae541aabb",
+  "git_blob": "c9373a925ff6750ab0202842e3b3d84d09203400"
  },
  "GIT_ORIGIN_CACHE_MANIFEST.json": {
-  "bytes": 2303275,
-  "sha256": "1c4970df7a131b1989e20154528a4733de7f3edff5c8a9c9c995223fc37206ef",
-  "git_blob": "6d13731b894e72477de2619575ae73006677be14"
+  "bytes": 2370610,
+  "sha256": "337ee0d89b3f12a287f782e25c342e648d67f176d07bf984efe63f88c9f4c82c",
+  "git_blob": "41f4c9acef8b37177c8a9c22f45cf9e6daffc18e"
  },
  "PROVIDER_UNION94.json": {
   "bytes": 226600,
@@ -749,30 +749,15 @@ INPUT_PINS={
   "sha256": "6afbe8df05093d4e4cdbcd052b1cf25bdaeca67e87aaaadd84bd53571533d50a",
   "git_blob": "22bda248fb656e6ad75b86762ac1725098ef3c67"
  },
- "received-task32-groups/run-52250630316/CASE.json": {
-  "bytes": 67895,
-  "sha256": "4be9117e47b5106a7e834d7626da797792ef574ef76c1e3bb1ea997122b3eaf3",
-  "git_blob": "1ccf7a072fce8999cbf109cd9c05e92d4c6d298d"
- },
- "sources/OneSixFourteenEightReturnObstruction.lean.txt": {
-  "bytes": 21205,
-  "sha256": "04391e8e348f8adbef23e4208630a5d84887fb54195c8b160b3fdf72c14def26",
-  "git_blob": "bfefb9d0cc4dd92954856c7390e79c07dd0906b5"
- },
- "sources/ImportedAudit1.lean.txt": {
-  "bytes": 2139,
-  "sha256": "fa2e395f1883d16cc7434aa51294f87213a8d0b826163d60a0294a2d2bb35716",
-  "git_blob": "652cd483542160ab36e5ea68ad8db0bbfa4f5c1a"
- },
- "source-reviews/OneSixFourteenEightReturnObstruction/COMBINED_REVIEW.json": {
-  "bytes": 30810,
-  "sha256": "394a2fd9eb2c24d325644e11056ad9d14e50b110cb621682a952b76cf2f879ee",
-  "git_blob": "b164703e2d1b9c1e7f0dc4dff180071cb5c9fa73"
- },
  "restore_received_task32.py": {
   "bytes": 17793,
   "sha256": "fb2aa72fb51ae92f0f67d2d519c4a37160f9975fb2b6b2a6e168bfdd08202e9f",
   "git_blob": "ec9be7795c635c8dc8f44e493b0fd864b76a2923"
+ },
+ "received-task32-groups/run-52250630316/CASE.json": {
+  "bytes": 67895,
+  "sha256": "4be9117e47b5106a7e834d7626da797792ef574ef76c1e3bb1ea997122b3eaf3",
+  "git_blob": "1ccf7a072fce8999cbf109cd9c05e92d4c6d298d"
  }
 }
 CONTROL_PATHS=("tools/verify.py","tools/lean_source.py","lean/lean-toolchain",

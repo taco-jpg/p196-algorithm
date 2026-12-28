@@ -1,9 +1,7 @@
-# Task33-only preparation checkpoint
+# Task33-only native preparation
 
-Status: INCOMPLETE_SOURCE_PREPARATION; not activatable.
+Current source/data author checks pass1937/0. Only repaired Task33 is selected: one module, four endpoints, three native stages. All124 retained providers are import-only; accepted Task32 is never selected for native replay. All123 inherited rows remain literal. Every124-row project projection is regenerated;125 nodes and240 project edges pass. The strict5290-byte native stage remains literal.
 
-Only repaired Task33 is selected: one module, four endpoints, three native stages. Task32 is actual received provider124; all123 previous rows remain literal. PROJECT_CLOSURE is regenerated from all124 current rows and125 nodes/240 project edges pass the in-memory structural check. The strict5290-byte stage is literal.
+Actual DATA4e291a582281e62515b3cb32d39ab093c9a8bef8 binds481 cache addresses/101 original metadata records/46 opaque leaves, with no opaque-body acquisition. Task32 descriptor2558/carrier7e9 preserves original123 context and three receipts. Repaired Task33 source945/original e655 audit/genuine6ba9 are exact.
 
-Actual ordinary descriptor2558e649 and carrier7e9cd5cc are held. Current cache publication/binding, final executable pins, current control contract, complete author reproduction and fresh one-target parser are still being completed. RECOVERY_INPUTS_READY=False and pending cache/control scope deliberately prevent activation. No native or accepted replay was performed. Root owns activation and all original channels.
-
-build_one_target.js and ONE_TARGET_PROGRAM_DELTA.json preserve actual program work and reversible baseline frames. The entire baseline subtree is linked unchanged before the listed current file overrides; inherited historical readiness/control documents are not current approval.
+CONTROL_REVIEW_CONTRACT.json now requires current next-one-union124 schema,1/4/124/3 counts and72 exact roles, including Task32 receiving. Current Root and independent controls remain pending. Scope source_commit/activation_base/control origins remain null. No ref/workflow activation, original request, native or accepted replay occurred. Source binding, author reproducibility files and fresh one-target parser are being sealed additively.
