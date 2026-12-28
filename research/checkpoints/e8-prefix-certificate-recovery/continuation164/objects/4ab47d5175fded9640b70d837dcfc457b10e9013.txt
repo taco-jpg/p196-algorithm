@@ -1,0 +1,35 @@
+function IndependentPostSevenCanonicalReview(E,H,G){
+ const checks=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),ck=(check,ok,detail=null)=>checks.push({check,result:ok?"PASS":"FAIL",detail});
+ const root=E.candidate,commits=E.commits,trees=E.trees,shape=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});
+ for(const[sha,t]of Object.entries(trees)){ck("fresh complete canonical tree:"+sha,t.sha===sha&&t.truncated!==true&&G.treeHash(t.tree)===sha);ck("unique exact node entries:"+sha,new Set(t.tree.map(e=>e.path)).size===t.tree.length&&t.tree.every(e=>e.path.length&&!e.path.includes("/")&&["tree","blob","commit"].includes(e.type)));}
+ ck("selected sole frozen parent",commits[root.commit].tree.sha===root.tree&&eq(commits[root.commit].parents.map(p=>p.sha),[root.parent]));
+ ck("frozen parent actual tree",commits[root.parent].tree.sha===root.parent_tree);
+ ck("executed baseline actual tree",commits[E.baseline.candidate].tree.sha===E.baseline.tree);
+ ck("author closure sole selected parent",commits[E.detached.commit].tree.sha===E.detached.tree&&eq(commits[E.detached.commit].parents.map(p=>p.sha),[root.commit]));
+ function locate(start,path){let sha=start,entry=null;for(const s of path.split("/")){const t=trees[sha];if(!t)throw Error("missing full node "+sha);entry=t.tree.find(e=>e.path===s);if(!entry)throw Error("missing leaf "+path);sha=entry.sha;}return entry;}
+ function discover(a,b,path=""){const A=a?trees[a].tree:[],B=trees[b].tree,old=new Map(A.map(e=>[e.path,e])),now=new Map(B.map(e=>[e.path,e])),d={nodes:1,adds:[],over:[],del:[]};
+  ck("changed node is actually changed:"+path,a!==b);
+  for(const[k,x]of old){if(!now.has(k))d.del.push(path+"/"+k);}
+  for(const[k,y]of now){const x=old.get(k),p=path?path+"/"+k:k;if(x&&eq(shape(x),shape(y))){ck("untouched canonical entry:"+p,true,{mode:x.mode,type:x.type,sha:x.sha});continue;}
+   if(y.type==="tree"&&(!x||x.type==="tree")){const z=discover(x?.sha||null,y.sha,p);d.nodes+=z.nodes;d.adds.push(...z.adds);d.over.push(...z.over);d.del.push(...z.del);}
+   else if(!x)d.adds.push({path:p,entry:y});else d.over.push({path:p,before:x,after:y});
+  }return d;
+ }
+ for(const[label,a,b,files,nodes]of [["candidate",root.parent_tree,root.tree,E.expected_candidate_files,14],["author closure",root.tree,E.detached.tree,E.expected_author_closure_files,5]]){
+  const d=discover(a,b);ck("complete additive count:"+label,d.adds.length===files.length&&d.nodes===nodes&&d.over.length===0&&d.del.length===0,{adds:d.adds.length,nodes:d.nodes,overwrites:d.over.length,deletions:d.del.length});
+  ck("all and only expected leaves:"+label,eq(d.adds.map(x=>x.path).sort(),files.map(x=>x.path).sort()));
+  for(const f of files){const r=d.adds.find(x=>x.path===f.path);ck("exact addition:"+label+":"+f.path,!!r&&r.entry.sha===f.pin.git_blob&&r.entry.mode===f.mode&&r.entry.type===f.type&&r.entry.size===f.pin.bytes,f.pin);}
+ }
+ const ordinary=new Map(E.ordinary_primary.map(r=>[r.pin.git_blob,r.pin])),byDigest=new Map(E.ordinary_primary.map(r=>[r.pin.sha256,r.pin]));
+ for(const r of E.requests){const e=locate(r.root,r.path),x=r.expected;let p=x.pin||x;if(p.git_blob)ck("fresh full path binding:"+r.kind+":"+r.path,e.sha===p.git_blob&&e.mode===(x.mode||"100644")&&e.type===(x.type||"blob")&&e.size===(p.bytes??x.bytes),{entry:shape(e),bytes:e.size});
+  else if(x.tree)ck("fresh original subtree:"+r.kind+":"+r.path,e.type==="tree"&&e.mode==="040000"&&e.sha===x.tree,{sha:e.sha});
+  else{const pin=byDigest.get(p.sha256);ck("fresh original ordinary control:"+r.kind+":"+r.path,!!pin&&e.sha===pin.git_blob&&e.size===p.bytes&&e.mode==="100644"&&e.type==="blob",{git_blob:e.sha,bytes:e.size,expected:p});}
+ }
+ const groups=E.requests.reduce((a,r)=>(a[r.kind]=(a[r.kind]||0)+1,a),{});ck("all131runtime115inherited85new9closure bound",groups.runtime===131&&groups.parent_inherited===115&&groups.candidate_addition===85&&groups.author_closure===9,groups);
+ const baseParts=JSON.parse(E.base_parts_manifest.text);ck("exact original13part manifest",eq(G.textPin(E.base_parts_manifest.text),E.base_parts_manifest.pin)&&E.base_parts_manifest.pin.git_blob==="231a61d6fe8ad07bba05bbd83032af0114ffaf2a"&&baseParts.parts.length===13); const rt=E.runtime;ck("exact runtime classes",rt.paths.filter(p=>p.kind==="new_ordinary_control").length===16&&rt.paths.filter(p=>p.kind.includes("opaque")).length===108&&rt.paths.filter(p=>p.kind.includes("ordinary")).length===23);
+ for(const p of rt.paths){if(p.kind.includes("ordinary")){const b=ordinary.get(p.git_blob);ck("ordinary runtime full readback metadata:"+p.path,!!b&&b.bytes===p.bytes&&b.sha256===p.sha256);}else if(p.kind==="inherited_opaque_base_part_metadata_only"){const b=baseParts.parts.find(b=>E.base_parts_manifest.path.replace(/PARTS\.json$/,"")+b.path===p.path);ck("opaque base part bound through exact manifest:"+p.path,!!b&&p.bytes===b.bytes&&baseParts.parts[b.index]===b&&/^[a-f0-9]{64}$/.test(b.sha256),{path:p.path,manifest:E.base_parts_manifest.pin,part:b});}else ck("opaque inherited metadata-only:"+p.path,p.kind.startsWith("inherited")&&typeof p.sha256==="string"&&/^[a-f0-9]{64}$/.test(p.sha256));}
+ ck("original graft retained unchanged",locate(root.parent_tree,rt.original_graft.path).sha===rt.original_graft.tree&&locate(root.tree,rt.original_graft.path).sha===rt.original_graft.tree);
+ ck("full94ordinaryauthorinventory",E.ordinary_primary.length===94&&E.ordinary_primary.reduce((s,r)=>s+r.pin.bytes,0)===12670546);
+ ck("zero forbidden access",E.opaque_body_reads===0&&E.original_requests===0&&E.LOCAL_GET===0&&E.ref_actions===0);
+ return{schema:"p196.e8-postseven-intake02.genuine-fresh-canonical-checks.v1",status:checks.every(x=>x.result==="PASS")?"PASS":"FAILED",check_count:checks.length,failed_count:checks.filter(x=>x.result!=="PASS").length,checks,candidate:root,all94_author_payloads_bound:true,opaque_body_reads:0,original_requests:0,LOCAL_GET:0,refs:0};
+}

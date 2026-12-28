@@ -1,0 +1,5 @@
+function SourceDefinitions(source,G){
+ const matches=[...source.matchAll(/^def ([A-Za-z_]\w*)\(/gm)];
+ function headerEnd(start){let level=0,quote=null,esc=false;for(let i=start;i<source.length;i++){const ch=source[i];if(quote){if(esc)esc=false;else if(ch==="\\")esc=true;else if(ch===quote)quote=null;continue;}if(ch==="'"||ch==='"'){quote=ch;continue;}if("([{".includes(ch))level++;else if(")]}".includes(ch))level--;else if(ch===":"&&level===0)return i+1;}throw Error("header end");}
+ return matches.map(m=>{const start=m.index,hend=headerEnd(start);let end=source.length;const tail=source.slice(hend);const lines=[...tail.matchAll(/(^|\n)(\S[^\n]*)/g)];if(lines.length)end=hend+lines[0].index+(lines[0][1]==="\n"?1:0);const header=source.slice(start,hend),definition=source.slice(start,end);return{name:m[1],header_start_utf16:start,header_end_utf16:hend,definition_start_utf16:start,definition_end_utf16:end,header,header_pin:G.textPin(header),definition,definition_pin:G.textPin(definition)};});
+}

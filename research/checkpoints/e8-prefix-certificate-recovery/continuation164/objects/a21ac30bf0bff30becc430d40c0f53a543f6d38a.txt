@@ -1,0 +1,49 @@
+(function verifyCanonical(E,B,H,G){
+ "use strict";const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),checks=[],ck=(name,pass,detail={})=>checks.push({name,result:pass?"PASS":"FAIL",detail});
+ const hand=E.handoff,packet=E.packet,manifest=E.manifest,custody=E.custody,expected=packet.ordinary_files.concat([{role:"packet",path:packet.packet_path,pin:E.packet_pin}]);
+ const ecore=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});
+ function stage(label,nodes,files,oldRoot,newRoot,expectNodes){
+  const fileMap=Object.fromEntries(files.map(f=>[f.path,f])),nodeMap=Object.fromEntries(nodes.map(n=>[n.path,n])),seen=[];
+  ck(label+" unique exact file list",files.length===Object.keys(fileMap).length);
+  ck(label+" complete changed-node set",nodes.length===expectNodes&&new Set(nodes.map(n=>n.path)).size===nodes.length);
+  ck(label+" root binding",nodeMap[""]?.old_sha===oldRoot&&nodeMap[""]?.new_sha===newRoot);
+  for(const n of nodes){
+   ck(label+" canonical current node "+n.path,G.treeHash(n.new_entries)===n.new_sha);
+   ck(label+" canonical previous node "+n.path,n.old_sha?G.treeHash(n.old_entries)===n.old_sha:n.old_entries.length===0);
+   const om=Object.fromEntries(n.old_entries.map(e=>[e.path,e])),nm=Object.fromEntries(n.new_entries.map(e=>[e.path,e]));
+   ck(label+" complete unique children "+n.path,Object.keys(nm).length===n.new_entries.length&&Object.keys(om).length===n.old_entries.length);
+   for(const [name,old] of Object.entries(om)){
+    const cur=nm[name],p=n.path?n.path+"/"+name:name;
+    ck(label+" inherited child "+p,!!cur&&old.mode===cur.mode&&old.type===cur.type);
+    if(cur&&old.sha!==cur.sha)ck(label+" only disclosed tree transition "+p,cur.type==="tree"&&nodeMap[p]?.old_sha===old.sha&&nodeMap[p]?.new_sha===cur.sha);
+    else ck(label+" unchanged inherited bytes "+p,!!cur&&eq(ecore(old),ecore(cur)));
+   }
+   for(const cur of n.new_entries){
+    const old=om[cur.path],p=n.path?n.path+"/"+cur.path:cur.path;
+    if(old?.sha===cur.sha)continue;
+    if(cur.type==="tree")ck(label+" every changed child node complete "+p,!!nodeMap[p]&&nodeMap[p].new_sha===cur.sha&&nodeMap[p].old_sha===(old?.sha||null));
+    else {const f=fileMap[p];ck(label+" exact new ordinary leaf "+p,!old&&cur.type==="blob"&&cur.mode==="100644"&&!!f&&cur.sha===f.pin.git_blob);seen.push(p);}
+   }
+  }
+  ck(label+" no unlisted additions or missing leaves",eq(seen.sort(),files.map(f=>f.path).sort()));
+  return{files:files.length,nodes:nodes.length,overwrites:0,deletions:0};
+ }
+ ck("exact current candidate",E.candidate_commit.sha===hand.candidate&&E.candidate_commit.tree.sha===hand.tree&&E.candidate_commit.parents.length===1&&E.candidate_commit.parents[0].sha===hand.parent.commit);
+ ck("exact published fixed parent",E.parent_commit.sha===hand.parent.commit&&E.parent_commit.tree.sha===hand.parent.tree);
+ ck("packet fixed parent",eq(packet.parent,hand.parent));
+ ck("author expected additions equal packet inventory",eq(expected,hand.all_candidate_additions));
+ const c=stage("candidate",E.candidate_nodes,expected,hand.parent.tree,hand.tree,8);
+ ck("detached sole parent unchanged subject",E.detached_commit.sha===hand.detached&&E.detached_commit.tree.sha===hand.detached_tree&&E.detached_commit.parents.length===1&&E.detached_commit.parents[0].sha===hand.candidate);
+ const d=stage("detached",E.detached_nodes,hand.all_detached_additions,hand.tree,hand.detached_tree,5);
+ ck("46 complete primary payloads",manifest.payload_count===46&&manifest.payloads.length===46);
+ ck("full manifest byte total",manifest.payloads.reduce((n,x)=>n+x.pin.bytes,0)===manifest.total_bytes&&manifest.total_bytes===5889772);
+ for(const f of manifest.payloads){ck("full primary readback "+f.role,typeof B[f.pin.git_blob]==="string"&&eq(G.textPin(B[f.pin.git_blob]),f.pin));const selected=expected.concat(hand.all_detached_additions).find(x=>x.path===f.path);ck("full primary canonical location "+f.role,!!selected&&eq(selected.pin,f.pin));}
+ for(const [name,p]of Object.entries({packet:E.packet_pin,source:E.source_pin,api:E.api_pin,dependencies:E.dependencies_pin,author:E.author_pin,whole:E.whole_pin,manifest:E.manifest_pin,readbacks:E.readbacks_pin})){
+  ck("custody "+name+" full exact binding",eq(custody[name],p));
+  ck("handoff "+name+" full exact binding",eq(hand[name],p));
+ }
+ ck("custody exact candidate and uncompiled scope",custody.candidate===hand.candidate&&custody.tree===hand.tree&&eq(custody.parent,hand.parent)&&custody.target_status==="UNCOMPILED"&&custody.actual_runtime_input===null&&!custody.input_map_union&&!custody.original_acquisition&&!custody.opaque_body_acquisition&&!custody.ref_write);
+ ck("manifest exact subject",manifest.candidate===hand.candidate&&manifest.tree===hand.tree&&eq(manifest.parent,hand.parent)&&eq(manifest.packet,E.packet_pin)&&manifest.source_compiled===false);
+ const failed=checks.filter(x=>x.result!=="PASS");
+ return{schema:"p196.e8.width-eight-upper-tail.independent-canonical-checks.v1",status:failed.length?"FAIL":"PASS_FULL_CANONICAL_CUSTODY_SOURCE01_PRESERVED",candidate:hand.candidate,tree:hand.tree,candidate_summary:c,detached_summary:d,check_count:checks.length,passed:checks.length-failed.length,failed:failed.length,checks,original_requests:false,opaque_reads:false,LOCAL_GET:false,ref_write:false,runtime:false};
+})

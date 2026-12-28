@@ -1,0 +1,24 @@
+function VerifyPostSevenWhole(plan,current,runtime,G){
+ const checks=[];function ck(id,ok,actual=null,expected=null){checks.push({id,pass:!!ok,actual,expected});}const entry=e=>e&&({path:e.path,mode:e.mode,type:e.type,sha:e.sha});const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const nodes=new Map(current.nodes.map(n=>[n.path,n])),records=new Map(current.records.map(r=>[r.path,r]));
+ ck("candidate_tree",current.root===plan.root_after);ck("candidate_parent_tree",current.parent.tree.sha===plan.root_before);
+ ck("sole_fixed_parent",current.commit.parents.length===1&&current.commit.parents[0].sha===runtime.fixed_parent.commit);
+ ck("exact_commit_tree",current.commit.tree.sha===plan.root_after);
+ ck("all_14_nodes",plan.nodes.length===14);ck("all_85_additions",plan.files.length===85);
+ const files=new Map(plan.files.map(f=>[f.path,f]));
+ for(const n of plan.nodes){const a=nodes.get(n.path);ck("current_node_present:"+n.path,!!a&&a.sha===n.after_sha);ck("current_node_canonical:"+n.path,G.treeHash(a.tree)===n.after_sha);
+ if(n.before_sha)ck("old_node_canonical:"+n.path,G.treeHash(n.before_entries)===n.before_sha);else ck("new_directory_empty_before:"+n.path,n.before_entries.length===0);
+ ck("whole_node_equal:"+n.path,equal(a.tree.map(entry).sort((x,y)=>x.path.localeCompare(y.path)),n.after_entries.map(entry).sort((x,y)=>x.path.localeCompare(y.path))));
+ const now=new Map(a.tree.map(e=>[e.path,e])),updates=new Map(n.updates.map(e=>[e.path,e]));
+ for(const old of n.before_entries){const x=now.get(old.path);ck("old_entry_retained:"+n.path+"/"+old.path,!!x);if(!updates.has(old.path))ck("old_entry_byte_identity:"+n.path+"/"+old.path,equal(entry(old),entry(x)));}
+ const knownNames=new Set([...n.before_entries.map(e=>e.path),...n.updates.map(e=>e.path)]);ck("no_unlisted_entries:"+n.path,a.tree.length===knownNames.size&&a.tree.every(e=>knownNames.has(e.path)));
+ for(const u of n.updates){const p=n.path?n.path+"/"+u.path:u.path;ck("update_exact:"+p,equal(entry(now.get(u.path)),entry(u)));if(u.type==="blob"){const f=files.get(p);ck("new_blob_listed:"+p,!!f&&f.pin.git_blob===u.sha&&!n.before_entries.some(e=>e.path===u.path));}else{ck("updated_child_listed:"+p,plan.nodes.some(q=>q.path===p&&q.after_sha===u.sha));}}
+ }
+ for(const f of plan.files){const r=records.get(f.path);ck("addition_path:"+f.path,!!r&&r.entry.sha===f.pin.git_blob&&r.entry.type==="blob"&&r.entry.mode==="100644"&&r.entry.size===f.pin.bytes);}
+ for(const n of current.nodes){ck("complete_current_node:"+n.path,n.truncated===false&&n.fresh_full_readback===true&&G.treeHash(n.tree)===n.sha);}
+ ck("131_current_runtime_paths",runtime.paths.length===131);for(const p of runtime.paths){const r=records.get(p.path);ck("runtime_leaf:"+p.path,!!r&&r.entry.sha===p.git_blob&&r.entry.type===p.type&&r.entry.mode===p.mode&&r.entry.size===p.bytes);}
+ ck("same_complete_original_graft",records.get(runtime.original_graft.path)?.entry.sha===runtime.original_graft.tree);
+ ck("zero_new_opaque",plan.files.every(f=>!/\.(?:olean|bundle|zip|bin)$/.test(f.path)));
+ ck("no_overwrite_or_delete",plan.overwrites===0&&plan.deletions===0);
+ return{schema:"p196.e8-postseven-intake02.whole-candidate-checks.v1",status:checks.every(c=>c.pass)?"PASS":"FAILED",pass:checks.filter(c=>c.pass).length,fail:checks.filter(c=>!c.pass).length,checks,candidate:current.commit.sha,tree:current.root,parent:runtime.fixed_parent,added_files:plan.files.length,changed_nodes:plan.nodes.length,fresh_complete_path_nodes:current.nodes.length,runtime_paths:runtime.paths.length,opaque_body_reads:0,original_acquisitions:0,ref_mutations:0};
+}

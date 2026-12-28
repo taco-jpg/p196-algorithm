@@ -1,0 +1,53 @@
+function VerifyWidth8GuardedDelta(I,G){
+ const C=[];const ck=(check,ok,detail=null)=>C.push({check,result:ok?"PASS":"FAIL",detail});
+ const js=x=>JSON.stringify(x);const t=r=>I[r].text;const obj=r=>JSON.parse(t(r));
+ for(const[r,v]of Object.entries(I))ck("identity:"+r,js(G.textPin(v.text))===js(v.pin),v.pin);
+ const old=t("source"),cur=t("source02"),inv=obj("source02_inverse"),api=obj("api");
+ ck("nine_regions",inv.region_count===9&&inv.regions.length===9);
+ ck("same_length",old.length===cur.length&&G.textPin(old).bytes===G.textPin(cur).bytes);
+ ck("exact_current_pin",inv.new_source.git_blob==="94e2e71799dea4b4857ce034c245d7a952742b69");
+ ck("precompile_scope",inv.status==="PRECOMPILE_ELABORATION_REPAIR_UNCOMPILED_NOT_OBSERVED_NATIVE_FAILURE"&&inv.compilation_performed===false);
+ let forward=old,reverse=cur,lastOld=0,lastNew=0;
+ for(const [i,r]of inv.regions.entries()){
+  ck("region:"+i+":ordinal",r.ordinal===i+1);
+  ck("region:"+i+":fixed_tactics",r.before==="    rw [hw]\n    rfl"&&r.after==="    rw [hw] <;> rfl");
+  ck("region:"+i+":same_coordinates",r.before_start_utf16===r.after_start_utf16&&r.before_end_utf16===r.after_end_utf16);
+  ck("region:"+i+":old_slice",old.slice(r.before_start_utf16,r.before_end_utf16)===r.before);
+  ck("region:"+i+":new_slice",cur.slice(r.after_start_utf16,r.after_end_utf16)===r.after);
+  ck("region:"+i+":complement",old.slice(lastOld,r.before_start_utf16)===cur.slice(lastNew,r.after_start_utf16));
+  ck("region:"+i+":before_pin",js(G.textPin(r.before))===js(r.before_pin));
+  ck("region:"+i+":after_pin",js(G.textPin(r.after))===js(r.after_pin));
+  ck("region:"+i+":byte_position",G.textPin(old.slice(0,r.before_start_utf16)).bytes===r.before_start_byte);
+  ck("region:"+i+":old_line",old.slice(0,r.before_start_utf16).split("\n").length===r.before_line);
+  ck("region:"+i+":new_line",cur.slice(0,r.after_start_utf16).split("\n").length===r.after_line);
+  ck("region:"+i+":prefix",old.slice(Math.max(0,r.before_start_utf16-180),r.before_start_utf16)===r.prefix_context);
+  ck("region:"+i+":suffix",old.slice(r.before_end_utf16,r.before_end_utf16+100)===r.suffix_context);
+  lastOld=r.before_end_utf16;lastNew=r.after_end_utf16;
+ }
+ ck("final_complement",old.slice(lastOld)===cur.slice(lastNew));
+ for(const r of [...inv.regions].reverse()){
+  forward=forward.slice(0,r.before_start_utf16)+r.after+forward.slice(r.before_end_utf16);
+  reverse=reverse.slice(0,r.after_start_utf16)+r.before+reverse.slice(r.after_end_utf16);
+ }
+ ck("full_forward",forward===cur);ck("full_reverse",reverse===old);
+ const gen=eval("("+t("source02_generator")+")");
+ const produced=gen(old,9,{...G,utf8Length:s=>G.textPin(s).bytes});
+ ck("generator_source",produced.source===cur);
+ ck("generator_inverse",js(produced.inverse)===js(inv));
+ const parse=eval(t("parser")),nd=parse(cur),od=parse(old);
+ ck("full_declaration_count",nd.length===od.length&&nd.length===55);
+ const changed=[];
+ for(let i=0;i<od.length;i++){
+  const a=od[i],b=nd[i];
+  ck("declaration:"+i+":identity",a.name===b.name&&a.kind===b.kind&&a.private===b.private);
+  ck("declaration:"+i+":coordinates",a.start_utf16===b.start_utf16&&a.end_utf16===b.end_utf16&&a.header_start_utf16===b.header_start_utf16&&a.header_end_utf16===b.header_end_utf16);
+  ck("declaration:"+i+":header",a.header===b.header);
+  const before=old.slice(a.start_utf16,a.end_utf16),after=cur.slice(b.start_utf16,b.end_utf16);
+  ck("declaration:"+i+":allowed_body_only",before.replaceAll("    rw [hw]\n    rfl","    rw [hw] <;> rfl")===after);
+  if(before!==after)changed.push(a.name);
+ }
+ ck("exact_two_changed_definitions",js(changed)===js(["actual_phase_nine_triple","returning_width_eight_fifth_last_not_ten"]),changed);
+ for(const p of api.public_types)ck("public_type:"+p.name,old.slice(p.header_start_utf16,p.header_end_utf16)===p.header&&cur.slice(p.header_start_utf16,p.header_end_utf16)===p.header);
+ for(const k of ["imports_changed","headers_changed","public_types_changed","assumptions_changed","provider_sources_changed","literal_rows_changed","finite_tables_changed"])ck("metadata:"+k,inv[k]===false);
+ return{schema:"p196.width8.guarded-rw.independent-delta-checks.v1",status:C.every(c=>c.result==="PASS")?"PASS":"FAILED",source02:inv.new_source,source01:inv.old_source,checks:C,check_count:C.length,pass:C.filter(c=>c.result==="PASS").length,failed:C.filter(c=>c.result==="FAIL").length,changed_definitions:changed,compiled:false,observation:"Precompile elaboration repair; no native diagnostic is claimed."};
+}

@@ -1,0 +1,50 @@
+function VerifySeamWhole(I,H,G){
+ const checks=[];const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const ck=(id,ok,actual=null,expected=null)=>checks.push({id,pass:!!ok,actual,expected});
+ const {candidate,parent,overlay,closure,runtime,ordinary_pins}=I;
+ ck("parent_commit",parent.commit.sha===I.fixed_parent.commit);
+ ck("parent_tree",parent.commit.tree.sha===I.fixed_parent.tree&&overlay.root_before===I.fixed_parent.tree);
+ ck("candidate_identity",candidate.commit.sha===candidate.sha);
+ ck("candidate_tree",candidate.commit.tree.sha===overlay.root_after&&closure.root===overlay.root_after);
+ ck("sole_fixed_parent",candidate.commit.parents.length===1&&candidate.commit.parents[0].sha===parent.commit.sha);
+ ck("ordinary_additions87",overlay.files.length===87&&overlay.added_files===87);
+ ck("changed_nodes13",overlay.nodes.length===13&&overlay.changed_nodes===13);
+ ck("no_duplicate_addition_paths",new Set(overlay.files.map(f=>f.path)).size===87);
+ ck("no_delete_overwrite_declared",overlay.overwrites===0&&overlay.deletions===0&&overlay.opaque_body_reads===0);
+ const nodes=new Map(overlay.nodes.map(n=>[n.path,n])),fileMap=new Map(overlay.files.map(f=>[f.path,f]));
+ const trim=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});
+ for(const n of overlay.nodes){
+  if(n.before_sha)ck("before_canonical:"+n.path,G.treeHash(n.before_entries)===n.before_sha);
+  else ck("new_node_empty_before:"+n.path,n.before_entries.length===0);
+  ck("after_canonical:"+n.path,G.treeHash(n.after_entries)===n.after_sha);
+  ck("actual_complete_readback:"+n.path,n.created_tree_readback?.sha===n.after_sha&&n.created_tree_readback.truncated===false);
+  ck("actual_canonical_readback:"+n.path,G.treeHash(n.created_tree_readback.tree)===n.after_sha);
+  const before=new Map(n.before_entries.map(e=>[e.path,e])),after=new Map(n.after_entries.map(e=>[e.path,e]));
+  ck("actual_full_entries:"+n.path,eq(n.created_tree_readback.tree.map(trim).sort((a,b)=>a.path.localeCompare(b.path)),n.after_entries.map(trim).sort((a,b)=>a.path.localeCompare(b.path))));
+  for(const e of n.before_entries){const full=n.path?n.path+"/"+e.path:e.path;const a=after.get(e.path),child=nodes.get(full);ck("old_entry_retained:"+full,!!a);
+   if(child)ck("only_listed_child_tree_change:"+full,e.type==="tree"&&a.type==="tree"&&e.sha===child.before_sha&&a.sha===child.after_sha&&e.mode===a.mode);
+   else ck("old_entry_byte_identity:"+full,eq(trim(e),trim(a)));
+  }
+  for(const e of n.after_entries){const full=n.path?n.path+"/"+e.path:e.path;if(before.has(e.path))continue;const f=fileMap.get(full),child=nodes.get(full);
+   ck("new_entry_explicitly_listed:"+full,!!f||!!child);
+   if(f)ck("new_ordinary_entry_exact:"+full,e.type==="blob"&&e.mode==="100644"&&e.sha===f.pin.git_blob&&e.size===f.pin.bytes);
+   if(child)ck("new_child_exact:"+full,e.type==="tree"&&e.mode==="040000"&&e.sha===child.after_sha&&child.before_sha===null);
+  }
+ }
+ const actualNodes=new Map(closure.nodes.map(n=>[n.path,n]));
+ for(const n of closure.nodes)ck("checkout_complete_node:"+n.path,G.treeHash(n.tree)===n.sha);
+ function resolve(path){let prefix="",sha=closure.root;const seg=path.split("/");
+  for(let i=0;i<seg.length;i++){const n=actualNodes.get(prefix);if(!n||n.sha!==sha)return null;const e=n.tree.find(e=>e.path===seg[i]);if(!e)return null;if(i===seg.length-1)return e;if(e.type!=="tree")return null;sha=e.sha;prefix=prefix?prefix+"/"+seg[i]:seg[i];}return null;
+ }
+ for(const r of closure.records)ck("actual_chain:"+r.path,eq(trim(resolve(r.path)),trim(r.entry)));
+ const pins=new Map(ordinary_pins.map(p=>[p.git_blob,p]));
+ for(const f of overlay.files){const e=resolve(f.path),p=pins.get(f.pin.git_blob);ck("candidate_added_file:"+f.path,e?.sha===f.pin.git_blob&&e?.size===f.pin.bytes&&e?.mode===f.mode&&e?.type===f.type);ck("complete_ordinary_body_pin:"+f.path,!!p&&eq(p,f.pin));}
+ ck("runtime129",runtime.paths.length===129&&new Set(runtime.paths.map(p=>p.path)).size===129);
+ for(const p of runtime.paths){const e=resolve(p.path);ck("runtime_leaf:"+p.path,e?.sha===p.git_blob&&e?.size===p.bytes&&e?.mode===p.mode&&e?.type===p.type);}
+ ck("15new_runtime_leaves",runtime.paths.filter(p=>p.kind==="new_ordinary_control").length===15);
+ ck("107opaque_metadata_only",runtime.paths.filter(p=>p.kind.includes("opaque")).length===107&&runtime.opaque_body_reads===0);
+ ck("original_full_graft_unchanged",resolve(runtime.original_graft.path)?.sha===runtime.original_graft.tree&&runtime.original_graft.tree==="e76ed05e07ad657431c4f83b41566809eee0a84f");
+ ck("no_generated_archives_in_checkout",runtime.generated_local_only_paths.every(p=>!runtime.paths.some(x=>x.path===p)));
+ ck("actual_Seam625_null",I.actual_Seam625===null);ck("no_ref_runtime_or_original",I.actions.ref_writes===0&&I.actions.runtime===0&&I.actions.original_requests===0&&I.actions.opaque_body_reads===0);
+ return{schema:"p196.e8-seam-intake02.complete-canonical-checks.v1",status:checks.every(x=>x.pass)?"PASS":"FAILED",pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length,checks};
+}

@@ -1,0 +1,114 @@
+function verifyFixedFifthAppend(input,H,G){
+ const {records,packet,whole}=input, checks=[];
+ const check=(name,pass,detail={})=>checks.push({name,pass:!!pass,...detail});
+ const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const text=r=>records[r].text, json=r=>JSON.parse(text(r));
+ const api=json("api"),inv=json("inverse"),profile=json("profile"),outer=json("outer_plan"),plan=json("output_plan");
+ const roleByHash=new Map(Object.values(records).map(r=>[r.pin.git_blob,r.text]));
+ const compact=s=>s.replace(/\s+/g,"");
+ const body=(role,name)=>api.bodies.find(b=>b.role===role).declarations.find(d=>d.top_level&&d.name===name).definition;
+ const guard=(role,name,fragment)=>check("reviewed_guard_"+role+"_"+name+"_"+fragment.slice(0,55),compact(body(role,name)).includes(compact(fragment)));
+ for(const [role,r] of Object.entries(records))check("whole_ordinary_identity_"+role,eq(G.textPin(r.text),r.pin));
+ check("candidate_parent_and_tree",whole.status==="PASS"&&whole.candidate==="be36435b9ee1e079a1a4878f1cb06212cf525e03"&&whole.tree==="cc722408eedc788ab9de720f516b5b1af3c6ba31"&&whole.parent==="d527cab7d5a259d2805ed09b6b8d0aa059540ed9");
+ check("no_candidate_overwrite_or_delete",whole.overwrites===0&&whole.deletions===0);
+ for(const b of api.bodies){
+  check("api_complete_source_"+b.role,eq(G.textPin(b.complete_source),b.pin)&&roleByHash.get(b.pin.git_blob)===b.complete_source);
+  for(const [i,d]of b.declarations.entries()){
+   check("api_span_"+b.role+"_"+i,b.complete_source.slice(d.start_utf16,d.end_utf16)===d.definition);
+   check("api_header_"+b.role+"_"+i,b.complete_source.slice(d.start_utf16,d.header_end_utf16)===d.header&&d.header_end_utf16<=d.end_utf16);
+   check("api_span_pin_"+b.role+"_"+i,eq(G.textPin(d.definition),d.definition_pin)&&eq(G.textPin(d.header),d.header_pin));
+  }
+ }
+ function inverseText(label,obj){
+  let s=roleByHash.get(obj.before.git_blob),current=roleByHash.get(obj.after.git_blob);check(label+"_bodies_present",typeof s==="string"&&typeof current==="string");
+  for(const [i,g]of obj.groups.entries()){const count=s.split(g.old).length-1;check(label+"_forward_occurrences_"+i,count===(g.count??1),{expected:g.count??1,actual:count});s=s.split(g.old).join(g.new);}
+  check(label+"_complete_forward",s===current);
+  for(const[i,g]of [...obj.groups].reverse().entries()){const count=s.split(g.new).length-1;check(label+"_reverse_occurrences_"+i,count===(g.count??1),{expected:g.count??1,actual:count});s=s.split(g.new).join(g.old);}
+  check(label+"_complete_reverse",s===roleByHash.get(obj.before.git_blob));
+ }
+ inverseText("wrapper_inverse",inv.wrapper);inverseText("workflow_inverse",inv.workflow);
+ const ti=json("transport_inverse");inverseText("transport_inverse",ti.transport);inverseText("assembler_inverse",ti.original_assembler);
+ function change(o,path,value,remove=false){if(path.length===0)return JSON.parse(JSON.stringify(value));let x=o;for(const k of path.slice(0,-1))x=x[k];if(remove)delete x[path.at(-1)];else x[path.at(-1)]=JSON.parse(JSON.stringify(value));return o;}
+ for(const label of ["outer_plan","original_fifth_validation_plan"]){
+  const v=inv[label],old=roleByHash.get(v.before.git_blob),now=roleByHash.get(v.after.git_blob);let o=JSON.parse(old);
+  for(const [i,g]of v.groups.entries()){let at=o;for(const k of g.path)at=at[k];check(label+"_old_field_"+i,g.before_exists?eq(at,g.before):at===undefined);o=change(o,g.path,g.after);}
+  check(label+"_full_forward",JSON.stringify(o,null,2)+"\n"===now);
+  for(const g of [...v.groups].reverse())o=change(o,g.path,g.before,!g.before_exists);
+  check(label+"_full_reverse",JSON.stringify(o,null,2)+"\n"===old);
+ }
+ const storageOld=api.bodies.find(b=>b.role==="storage"),adapt=api.bodies.find(b=>b.role==="adapter");
+ const exactStorage=api.adapter_storage_reuse.filter(r=>r.whole_body_exact);
+ check("exact_storage_function_count",exactStorage.length===25);
+ for(const r of exactStorage)check("storage_whole_reuse_"+r.name,body("adapter",r.name)===body("storage",r.name));
+ const expectedChanges=["common","result_contract","exact_native_bundle","intake_plan","original_recovered","restore","actual_intake","intake","pack"];
+ check("wrapper_exact_changed_set",eq(api.wrapper_function_comparison.filter(r=>!r.whole_body_exact).map(r=>r.name).sort(),expectedChanges.sort()));
+ for(const r of api.wrapper_function_comparison.filter(r=>r.whole_body_exact))check("wrapper_unchanged_"+r.name,body("wrapper",r.name)===body("baseline_wrapper",r.name));
+ const carry=json("carry_map"),parent=json("parent_map"),master=json("fifth_master"),sourcePlan=json("fifth_plan"),target=json("target_receipt"),accepted=json("fifth_admission"),parentAccepted=json("parent_admission"),required=json("required104");
+ const name="P196.NeutralNineCap.EightBulkPhaseNineFifthPredecessorBound",sixth="P196.NeutralNineCap.EightBulkPhaseNineSixthProfile",selected=profile.fifth.expected_complete_record;
+ check("fixed_accepted_root_identity",records.fifth_admission.pin.git_blob==="d4d4472e3721a8ad41d9468ea83c820f976acbdf"&&records.parent_admission.pin.git_blob==="4c4f7cf43b6241a160b932460bf96300f943fcd4");
+ check("original624_and_current625_cardinality",Object.keys(carry).length===624&&Object.keys(parent).length===625);
+ check("only_sixth_extends_carry",eq(Object.keys(parent).filter(k=>!(k in carry)),[sixth])&&!(name in parent));
+ for(const [n,r]of Object.entries(carry))check("preserve_complete_original_record_"+n,eq(r,parent[n])&&eq(r,master.verified_import_bindings[n]));
+ const original={pairs:624,source_plan_sha256:records.carry_plan.pin.sha256,intake_receipt_sha256:accepted.input.receipt.sha256,modules_sha256:records.carry_map.pin.sha256};
+ const actual625={pairs:625,source_plan_sha256:records.parent_plan.pin.sha256,intake_receipt_sha256:records.parent_receipt.pin.sha256,modules_sha256:records.parent_map.pin.sha256};
+ check("exact_original_native_context",eq(master.native_input_contract,original)&&eq(sourcePlan.native_input,original)&&eq(profile.fifth.original_native_context,master.native_context));
+ check("actual625_and_original624_remain_distinct",eq(plan.common_parent,actual625)&&eq(outer.accepted_parent,actual625)&&eq(outer.original_native_input,original)&&eq(plan.cohorts[0].original_native_input,original)&&!eq(actual625,original));
+ check("accepted_fifth_passed_status",accepted.status==="ACCEPTED_STRICT_NATIVE_SAME_OBJECT_REPLAY_IMPORTED_AXIOM_AUDIT"&&master.status==="passed"&&master.proof_gate_status==="passed"&&target.status==="passed");
+ check("original_module_and_endpoint_order",eq(master.completed_targets,[name])&&eq(sourcePlan.target_order,[name])&&eq(selected.endpoints,accepted.public_types.map(x=>x.name))&&eq(target.endpoints,selected.endpoints));
+ check("accepted_source_object_and_receipt",selected.source_sha256===accepted.source.sha256&&selected.object_sha256===accepted.object.sha256&&selected.source_sha256===target.source_sha256&&selected.object_sha256===target.object_sha256&&selected.provenance.target_receipt_sha256===records.target_receipt.pin.sha256);
+ check("unchanged_original_provenance",selected.provenance.master_sha256===records.fifth_master.pin.sha256&&selected.provenance.original_input_map_sha256===records.carry_map.pin.sha256&&selected.provenance.source_commit===master.source_commit&&selected.provenance.source_tree===master.source_tree);
+ const imports=[...text("fifth_source").matchAll(/^import\s+(\S+)/gm)].map(m=>m[1]);check("direct_actual_source_imports",eq(imports,selected.imports));
+ const active=new Set(),done=new Set(),order=[];
+ function visit(n){if(!n.startsWith("P196.")||done.has(n))return;if(active.has(n)||!carry[n])throw Error("bad import graph "+n);active.add(n);for(const dep of carry[n].imports)visit(dep);active.delete(n);done.add(n);order.push(n);}
+ imports.forEach(visit);check("independent_104_import_order",order.length===104&&eq(order,profile.derived_required_order)&&eq([...done].sort(),Object.keys(required.records).sort()));
+ for(const n of order)check("current_original_required_record_"+n,eq(required.records[n],carry[n])&&eq(required.records[n],parent[n]));
+ for(const p of accepted.public_types)check("accepted_public_type_"+p.name,text("fifth_source").includes(p.header));
+ check("unchanged_compiler_checker_limits",eq(sourcePlan.runtime,json("parent_plan").runtime)&&eq(sourcePlan.runtime,plan.runtime)&&eq(sourcePlan.limits,json("parent_plan").limits)&&eq(sourcePlan.limits,plan.limits));
+ check("fixed_resource_limits",eq(outer.limits,{address_space_bytes:8589934592,cpu_affinity_count:1,cpu_seconds:1200,wall_seconds:1260,intake_wall_seconds:3600}));
+ check("no_accepted_proof_repetition",master.existing_pairs_compilation===false&&master.existing_pairs_replay===false&&accepted.existing_pairs_recompiled===0&&accepted.existing_pairs_replayed===0);
+ check("composition_has_no_new_native_edge",profile.composition.output_pairs===626&&profile.composition.single_output_parent_pairs===625&&profile.composition.original_fifth_native_input_pairs===624&&profile.composition.native_edge_above625===false&&profile.composition.actual626===null);
+ const future=json("consumption_contract").future_result_intake;check("future_dispatcher_unselected",future.current_append_selects_this===false&&!text("workflow").includes(future.source.sha256)&&!text("outer_plan").includes(future.source.sha256));
+ const guards=[
+ ["adapter","plan_shape",'set(plan) == set(PLAN_FIXED) | {"intake_sha256"}'],
+ ["adapter","plan_shape",'plan["intake_sha256"] == sha(__file__)'],
+ ["adapter","load_prior",'helper.MAX_CHAIN_DEPTH == MAX_CHAIN_DEPTH'],
+ ["adapter","validate_inputs",'parent = prior.recovered(roots["parent"], parent_plan, util, depth + 1)'],
+ ["adapter","validate_inputs",'fifth = prior.recovered(roots["fifth"], fifth_plan, util, depth + 1)'],
+ ["adapter","validate_inputs",'subtree_snapshot(snapshots["parent"], "parent_intake") == subtree_snapshot(snapshots["fifth"], "parent_intake")'],
+ ["adapter","validate_inputs",'master["native_input_contract"] == source_plan["native_input"] == contract'],
+ ["adapter","validate_inputs",'master["verified_import_bindings"] == carry'],
+ ["adapter","validate_inputs",'modules = dict(parent_map); modules[name] = selected'],
+ ["adapter","validate_inputs",'all(modules[n] == record for n, record in parent_map.items())'],
+ ["adapter","validate_inputs",'"maximum_effective_ancestry_depth": 20, "native_edge_above625": False'],
+ ["adapter","verify_output",'not any(k in receipt for k in ("master", "chain_length", "completed_targets", "workflow_run"))'],
+ ["adapter","verify_output",'actual_files == expected and actual_directories == expected_directories'],
+ ["adapter","verify_output",'checked_file(path, binding[hash_key], identity["bytes"])'],
+ ["adapter","recovered",'result = validate_inputs(roots, plan, util, docs, snapshots, depth)'],
+ ["adapter","recovered",'verify_output(directory, plan, result, snapshots, receipt)'],
+ ["adapter","main",'need(not os.path.lexists(out), "Every prior attempt must be preserved")'],
+ ["adapter","main",'verify_output(out, plan, result, snapshots, receipt)'],
+ ["adapter","main",'write_json(receipt_path, receipt, replace=True)'],
+ ["wrapper","intake",'str(c["root"] / "accepted625/intake/parent_intake")'],
+ ["wrapper","intake",'"--child-intake", "fifth=" + str(validation)'],
+ ["wrapper","actual_intake",'all(modules[n] == record for n, record in parent.items())'],
+ ["wrapper","actual_intake",'rec["native_edge_above625"] is False'],
+ ["wrapper","pack",'rec["proof_or_intake_invocations"] == 0']
+ ];
+ for(const g of guards)guard(...g);
+ const receiptBody=body("adapter","main");check("receipt_completion_after_all_checks",receiptBody.indexOf('verify_output(out, plan, result, snapshots, receipt)')<receiptBody.indexOf('write_json(receipt_path, receipt, replace=True)'));
+ const rb=json("runtime_bindings"),native=json("native_packet"),nodes=new Map();
+ for(const group of ["base_nodes","parent_nodes","fifth_nodes"])for(const[n,v]of Object.entries(rb.canonical_sources[group])){
+  const md=v.complete_metadata;check("retained_canonical_"+group+"_"+n,md.sha===v.sha&&md.truncated===false&&G.treeHash(md.tree)===v.sha);nodes.set(v.sha,md.tree);
+ }
+ for(const n of whole.complete_nodes){check("current_canonical_"+n.path,G.treeHash(n.actual_entries)===n.actual_sha);nodes.set(n.actual_sha,n.actual_entries);}
+ const resolve=path=>{let sha=whole.tree,leaf;for(const part of path.split("/")){const es=nodes.get(sha);if(!es)throw Error("Missing canonical node "+sha+" for "+path);leaf=es.find(e=>e.path===part);if(!leaf)throw Error("Missing path "+path);sha=leaf.sha;}return leaf;};
+ for(const row of rb.rows){const leaf=resolve(row.path);check("runtime_leaf_"+row.path,leaf.sha===row.pin.git_blob&&leaf.type===row.type&&leaf.mode===row.mode);}
+ check("all_runtime_leaves_bound",rb.count===146&&rb.rows.length===146);
+ const wf=text("workflow"),block=wf.slice(wf.indexOf("sparse-checkout: |"),wf.indexOf("sparse-checkout-cone-mode:"));
+ const paths=block.split("\n").map(l=>l.trim()).filter(l=>l.startsWith("/")).map(l=>l.slice(1));check("exact_literal_workflow_checkout",eq(paths,[...rb.rows.map(r=>r.path)])||eq([...paths].sort(),rb.rows.map(r=>r.path).sort()));
+ check("complete_original_source_inputs",Object.keys(native.tracked_inputs).length===518&&eq(native.tracked_inputs,rb.source_checkout.tracked_inputs));
+ check("original_LOCAL_source_preserved_without_GET",native.source_commit===master.source_commit&&native.source_tree===master.source_tree&&rb.source_checkout.never_remote_get===true);
+ check("workflow_readonly_permissions",wf.includes("contents: read")&&wf.includes("actions: read")&&!wf.includes("contents: write")&&wf.includes("cancel-in-progress: false")&&wf.includes("persist-credentials: false"));
+ check("workflow_preserves_failure_evidence",wf.includes("Preserve incomplete successor if packing failed")&&wf.includes("validated_fifth/**")&&wf.includes("prefix_intake/**")&&wf.includes("if: always()"));
+ return{schema:"p196.root-fixed-fifth-on-sixth625-independent-control-checks.v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",checks,check_count:checks.length,failures:checks.filter(c=>!c.pass),independent_import_count:order.length,source_api_declarations:api.bodies.reduce((n,b)=>n+b.declarations.length,0),candidate:whole.candidate,actual626:null,original_requests:0,opaque_body_reads:0,compiler_calls:0,checker_calls:0,accepted_proof_repetitions:0};
+}

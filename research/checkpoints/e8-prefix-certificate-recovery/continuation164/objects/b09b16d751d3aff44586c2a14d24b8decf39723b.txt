@@ -1,0 +1,38 @@
+function verifyFixedFifthAppendTree(input){
+ const H=eval(load("RootRecoveryUtilitiesSource")),G=eval(load("RootGitObjectIntegrityUtilitiesSource")),eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const p=input.publication,checkout=input.checkout,expected=input.runtime,checks=[];const check=(id,pass,detail=null)=>checks.push({id,pass:!!pass,detail});
+ const clean=rows=>rows.map(({path,mode,type,sha})=>({path,mode,type,sha}));
+ const nodes=new Map(p.nodes.map(n=>[n.path,n])),selected=new Map(p.selected.map(n=>[n.path,n]));
+ check("candidate/sole_parent",p.full_commit.parents.length===1&&p.full_commit.parents[0].sha===input.config.parent&&p.parent===input.config.parent);
+ check("candidate/exact_tree",p.full_commit.sha===p.commit&&p.full_commit.tree.sha===p.tree&&p.parent_tree===input.config.parent_tree&&p.parent_commit.tree.sha===input.config.parent_tree);
+ check("candidate/counts",p.ordinary_file_count===67&&p.audited_graft_count===1&&p.opaque_existing_alias_count===0&&p.nodes.length===18&&p.added.length===68&&p.reused.length===0);
+ check("candidate/no_external_action",p.ref_writes===0&&p.original_requests===0&&p.opaque_body_reads===0&&p.local_remote_gets===0&&p.runtime_actions===0&&p.deletions===0&&p.overwrites===0);
+ for(const n of p.nodes){
+  const before=new Map(n.before_entries.map(r=>[r.path,r])),after=new Map(n.expected_entries.map(r=>[r.path,r]));
+  check("node/"+n.path+"/canonical_new",G.treeHash(n.expected_entries)===n.sha&&n.fresh_complete_metadata.sha===n.sha&&n.fresh_complete_metadata.truncated!==true);
+  check("node/"+n.path+"/complete_new",eq(clean(n.fresh_complete_metadata.tree),n.expected_entries));
+  check("node/"+n.path+"/canonical_before",n.before_sha?G.treeHash(n.before_entries)===n.before_sha:n.before_entries.length===0);
+  check("node/"+n.path+"/unique",before.size===n.before_entries.length&&after.size===n.expected_entries.length);
+  for(const [name,row]of before){const next=after.get(name),path=n.path?n.path+"/"+name:name;
+   check("retained/"+path,!!next);
+   if(next&&!eq(row,next)){const sub=nodes.get(path);check("changed_directory/"+path,row.type==="tree"&&next.type==="tree"&&row.mode===next.mode&&!!sub&&sub.before_sha===row.sha&&sub.sha===next.sha);}
+  }
+  for(const [name,row]of after){const path=n.path?n.path+"/"+name:name;
+   if(before.has(name)&&eq(before.get(name),row))continue;
+   if(selected.has(path)){const s=selected.get(path);check("selected/"+path,eq(row,{path:name,mode:s.mode,type:s.type,sha:s.sha}));}
+   else{const sub=nodes.get(path);check("declared_directory/"+path,row.type==="tree"&&row.mode==="040000"&&!!sub&&sub.sha===row.sha);}
+  }
+ }
+ for(const f of input.files){const parent=f.path.split("/").slice(0,-1).join("/"),base=f.path.split("/").at(-1),n=nodes.get(parent),row=n?.expected_entries.find(r=>r.path===base);
+  check("file/"+f.path,!!row&&row.type==="blob"&&row.mode==="100644"&&row.sha===f.pin.git_blob);
+  check("file_full_body/"+f.path,eq(G.textPin(f.text),f.pin));
+ }
+ const graft=p.selected.filter(x=>x.kind==="audited_existing_graft");
+ check("graft/exact_original",graft.length===1&&graft[0].sha==="daa14aaf78b8c028d36b4f698ffb461cf663b96c"&&graft[0].files===1956&&eq(graft[0].audit,input.graft_audit)&&eq(graft[0].publication,input.original_publication)&&graft[0].body_reads===0);
+ check("graft/canonical_root",G.treeHash(clean(graft[0].fresh_root_metadata.tree))===graft[0].sha&&graft[0].fresh_root_metadata.truncated!==true);
+ check("checkout/root",checkout.root===p.tree&&Object.keys(checkout.leaves).length===146);
+ for(const [path,n]of Object.entries(checkout.nodes)){const full=n.complete_metadata;check("checkout_node/"+path,full.sha===n.sha&&full.truncated!==true&&G.treeHash(clean(full.tree))===n.sha);}
+ for(const r of expected.rows){const got=checkout.leaves[r.path];check("checkout/"+r.path,!!got&&got.mode===r.mode&&got.type==="blob"&&got.sha===r.pin.git_blob&&got.size===r.pin.bytes,r.pin);}
+ const all=checks.every(x=>x.pass);
+ return {schema:"p196.e8-fifth-on-sixth626-complete-candidate-audit.v1",status:all?"PASS_COMPLETE_ADDITIVE_CANDIDATE_AND_ALL_CHECKOUTS":"FAIL",candidate:p.commit,tree:p.tree,parent:p.parent,parent_tree:p.parent_tree,check_count:checks.length,checks,failures:checks.filter(x=>!x.pass),counts:{ordinary_additions:67,audited_original_files:1956,changed_complete_nodes:18,checkout_paths:146,checkout_complete_nodes:Object.keys(checkout.nodes).length},publication:p,checkout,scope:{no_overwrite:true,no_deletion:true,no_unlisted_change:true,full_original_graft_reuses_root_audit:input.graft_audit,opaque_body_reads:0,original_requests:0,ref_actions:0,runtime_actions:0}};
+}

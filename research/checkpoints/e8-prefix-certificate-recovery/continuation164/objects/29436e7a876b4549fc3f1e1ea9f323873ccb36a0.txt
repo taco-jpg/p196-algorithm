@@ -1,0 +1,170 @@
+function verifyWidthNine(B, pin) {
+  "use strict";
+  const checks=[];
+  const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+  const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+  const check=(id,pass,evidence={})=>checks.push({id,pass:!!pass,evidence});
+  const imports=s=>[...s.matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]);
+  const S=B.source, A=B.api, D=B.dependencies, I=B.input, R=B.result;
+  check("source_identity",eq(pin(S),A.source),A.source);
+  check("imports_exact",eq(imports(S),A.imports)&&eq(A.imports,D.imports),A.imports);
+  check("source_options",S.includes("set_option autoImplicit false")&&S.includes("set_option maxHeartbeats 4000000")&&S.includes("set_option maxRecDepth 20000"));
+  check("source_forbidden_tokens_absent",!/\b(?:sorry|admit|axiom|native_decide|implemented_by)\b/.test(S));
+  check("status_uncompiled_no_union",A.compiled===false&&D.compiled===false&&D.input_map_union===false&&D.actual_runtime_input===null&&A.combined_runtime_input===null);
+  const decls=new Map(A.own_declarations.map(x=>[x.name,x]));
+  check("complete_declaration_count",decls.size===633&&A.own_declarations.length===633&&A.own_declaration_count===633,{count:decls.size});
+  for(const x of A.own_declarations){
+    check("own:"+x.name,0<=x.start_utf16&&x.start_utf16===x.header_start_utf16&&x.header_end_utf16<=x.end_utf16&&x.end_utf16<=S.length&&S.slice(x.start_utf16,x.end_utf16)===x.text&&S.slice(x.header_start_utf16,x.header_end_utf16).trimEnd()===x.header&&eq(pin(x.text),x.pin)&&eq(pin(S.slice(x.header_start_utf16,x.header_end_utf16)),x.header_pin),{range:[x.start_utf16,x.header_end_utf16,x.end_utf16],definition:x.pin,header:x.header_pin});
+  }
+  for(const x of A.public_types){
+    const own=decls.get(x.name.split(".").pop());
+    check("public:"+x.name,!!own&&x.definition_start_utf16===own.start_utf16&&x.definition_end_utf16===own.end_utf16&&x.header===own.header&&eq(x.header_pin,own.header_pin)&&x.header_end_utf16<=x.definition_end_utf16&&S.slice(x.header_start_utf16,x.header_end_utf16).trimEnd()===x.header,{header:x.header,pin:x.header_pin});
+  }
+  check("public_count",A.public_types.length===2&&[...S.matchAll(/^theorem returning_/gm)].length===2);
+  for(const x of A.complete_supplier_source_files){
+    const t=B.suppliers[x.role];
+    check("supplier_full:"+x.role,typeof t==="string"&&eq(pin(t),x.pin)&&eq(imports(t),x.imports),{module:x.module,pin:x.pin});
+  }
+  for(const x of A.complete_consumed_supplier_spans){
+    const t=B.suppliers[x.role];
+    check("supplier_span:"+x.role+":"+x.name,typeof t==="string"&&x.start_utf16===x.header_start_utf16&&x.header_end_utf16<=x.end_utf16&&t.slice(x.start_utf16,x.end_utf16)===x.text&&t.slice(x.header_start_utf16,x.header_end_utf16).trimEnd()===x.header&&eq(pin(x.text),x.pin)&&eq(pin(t.slice(x.header_start_utf16,x.header_end_utf16)),x.header_pin),{source:x.source,range:[x.start_utf16,x.header_end_utf16,x.end_utf16],pin:x.pin});
+  }
+  const base=D.complete_accepted_base_records, names=Object.keys(base);
+  check("common104_exact_count",names.length===104&&Object.keys(B.required.records).length===104&&Object.keys(B.actualMap).length===624);
+  for(const n of names)check("base_record:"+n,eq(base[n],B.required.records[n])&&eq(base[n],B.actualMap[n]),{source:base[n].source_sha256,object:base[n].object_sha256});
+  for(const n of names)check("fifth_required_record:"+n,eq(base[n],B.fifthRequired.records[n]),{source:base[n].source_sha256,object:base[n].object_sha256});
+  check("separate_inputs_same624",eq(B.fifthAcceptance.input.map,B.sixthAcceptance.accepted_inputs.map)&&eq(B.fifthAcceptance.input.receipt,B.sixthAcceptance.accepted_inputs.receipt)&&eq(B.fifthAcceptance.input.plan,B.sixthAcceptance.accepted_inputs.plan)&&eq(B.sixthAcceptance.accepted_inputs.map,D.accepted_base_authority.map));
+  for(const role of ["Fifth","Sixth"]){
+    const x=D["separately_accepted_"+role], accept=B[role.toLowerCase()+"Acceptance"];
+    check("accepted_provider:"+role,eq(x.source,accept.source)&&eq(x.object,accept.object)&&x.module===accept.module&&eq(x.source,pin(B.suppliers[role])),{root:x.root_acceptance,source:x.source,object:x.object});
+  }
+  const graph=Object.fromEntries(names.map(n=>[n,base[n].imports]));
+  for(const role of ["Fifth","Sixth"]){const x=D["separately_accepted_"+role];graph[x.module]=imports(B.suppliers[role]);}
+  graph[D.module]=imports(S);
+  const active=new Set(),seen=new Set(),order=[],externals=new Set();
+  function visit(n){if(seen.has(n))return;if(active.has(n))throw Error("cycle "+n);if(!graph[n]){if(n.startsWith("P196."))throw Error("missing "+n);externals.add(n);return;}active.add(n);for(const child of graph[n])visit(child);active.delete(n);seen.add(n);order.push(n);}
+  visit(D.module);
+  check("fresh107_DFS",order.length===107&&eq(order,D.full_logical_order)&&names.every(n=>seen.has(n)),{count:order.length,externals:[...externals].sort()});
+  for(const n of order)check("dependency_precedence:"+n,graph[n].every(m=>!graph[m]||order.indexOf(m)<order.indexOf(n)),{imports:graph[n]});
+  check("no_old_width_or_seventh_dependency",order.every(n=>!/^P196\.NeutralNineCap\.EightBulkWidth(?:Seven|Eight)/.test(n)&&!n.includes("Seventh")));
+  check("private_alias_exact",decls.get("existingUpperNineHighBound").text.includes("Lean.mkPrivateNameCore")&&decls.get("existingUpperNineHighBound").text.includes("`NeutralNineCap.EightBulkLocalColumns.high_bound")&&A.new_private_aliases.length===1);
+  const framesBody=B.suppliers.Frames.slice(B.suppliers.Frames.indexOf("def frames : List Frame := ["));
+  const framesPart=framesBody.slice(0,framesBody.indexOf("\n]")+2);
+  const frames=[...framesPart.matchAll(/\{([^}]+)\}/g)].map(m=>Object.fromEntries([...m[1].matchAll(/(\w+)\s*:=\s*(\[[^\]]*\]|true|false|\d+)/g)].map(z=>[z[1],JSON.parse(z[2])]))); 
+  check("physical_frames_exact76",frames.length===76&&eq(frames,I.physical_frames),{count:frames.length});
+  for(let n=0;n<frames.length;n++)check("frame_high_left_lengths:"+n,frames[n].highLeft0.length===frames[n].highLeft1.length);
+  const literalSources={even_word:["Frontier","eightEven"],odd_word:["Frontier","eightOdd"]};
+  for(const [key,[role,name]] of Object.entries(literalSources)){
+    const m=B.suppliers[role].match(new RegExp("def "+name+" : List Nat := (\\[[^\\]]*\\])"));
+    check("literal:"+key,!!m&&eq(JSON.parse(m[1]),I.literals[key]));
+  }
+  for(const [name,keys] of [["lowIn",["even_low","odd_low"]],["highIn",["even_high","odd_high"]]]){
+    const m=B.suppliers.Rotation.match(new RegExp("def "+name+"[\\s\\S]*?then (\\[[^\\]]*\\]) else (\\[[^\\]]*\\])"));
+    check("literal:"+name,!!m&&eq(JSON.parse(m[1]),I.literals[keys[0]])&&eq(JSON.parse(m[2]),I.literals[keys[1]]));
+  }
+  function scan(row,seed){
+    const carries=[seed],digits=[];let carry=seed;
+    row.forEach(n=>{let sum=n+carry;digits.push(sum-10*Math.floor(sum/10));carry=Math.floor(sum/10);carries.push(carry);});
+    return {digits,carries,exit:carry};
+  }
+  function word(t){const p=t%304,k=Math.floor(10*p/76)%8,x=I.literals[p%2?"odd_word":"even_word"];return [...x.slice(k),...x.slice(0,k)];}
+  function low(t){const p=t%304;return I.literals[p%2?"odd_low":"even_low"][Math.floor(10*p/76)%8];}
+  function high(t){const p=t%304;return I.literals[p%2?"odd_high":"even_high"][Math.floor(10*p/76)%8];}
+  function frame(t){
+    const f=JSON.parse(JSON.stringify(frames[t%76])),h=scan([...word(t)].reverse(),high(t)).digits[0],v=word(t+1).at(-1);
+    f.lowIn=low(t);f.highLeft0=new Array(f.highLeft0.length).fill(h);f.highLeft1=new Array(frames[t%76].highLeft0.length).fill(h);f.prefix0=true;f.prefix1=true;f.targetLeft=new Array(f.targetLeft.length).fill(v);return f;
+  }
+  const ports={word8:word(8),word9:word(9),low8:low(8),low9:low(9),exit8:scan(word(8),low(8)).exit,exit9:scan(word(9),low(9)).exit,previous8:word(8)[7]};
+  check("actual_literal_ports",eq(ports,R.ports)&&ports.exit8===0&&ports.exit9===1&&ports.previous8===0,ports);
+  check("exact_crop15_and22",eq(frame(15).targetLeft,[16])&&eq(frame(22).targetLeft,[12]));
+  function parseArithmetic(src){
+    const toks=src.match(/[A-Za-z]+|\d+|[()+/%]/g);if(!toks||toks.join("")!==src.replace(/\s+/g,""))throw Error("unexpected arithmetic token");
+    let k=0;
+    function atom(){let t=toks[k++];if(t==="("){const a=add();if(toks[k++]!==")")throw Error("parenthesis");return a;}if(/^\d+$/.test(t))return ()=>Number(t);if(/^[vupzsr]$/.test(t))return e=>e[t];throw Error("atom "+t);}
+    function mul(){let a=atom();while(toks[k]==="/"||toks[k]==="%"){const op=toks[k++],b=atom(),old=a;a=op==="/"?e=>Math.floor(old(e)/b(e)):e=>old(e)%b(e);}return a;}
+    function add(){let a=mul();while(toks[k]==="+"){k++;const b=mul(),old=a;a=e=>old(e)+b(e);}return a;}
+    const out=add();if(k!==toks.length)throw Error("remaining arithmetic");return out;
+  }
+  const imageNames=["firstImage","secondImage","thirdImage","fourthImage","fifthImage"];
+  const imageFns=imageNames.map(n=>parseArithmetic(decls.get(n).text.split(":=")[1].trim()));
+  const cover=decls.get("imageCover").text,sourceQuartets=[];
+  for(const m of cover.matchAll(/\(a=(\d+) ∧ \(\n([\s\S]*?)(?=\n  \(a=|\n\n$)/g)){
+    for(const q of m[2].matchAll(/\(b=(\d+) ∧ c=(\d+) ∧ q=(\d+)\)/g))sourceQuartets.push([+m[1],+q[1],+q[2],+q[3]]);
+  }
+  check("source_cover237_exact",eq(sourceQuartets,R.quartets),{count:sourceQuartets.length});
+  const dictionary=new Map(R.cover_dictionary.map((x,i)=>[JSON.stringify(x),i+1]));
+  const solutions=[];let allCases=0;
+  for(let v=0;v<19;v++){
+    const cl=R.classification[v];let codeOffset=0,count=0;check("classification_header:"+v,cl.v===v&&cl.case_count===27436&&cl.encoded.length===82308);
+    for(let u=0;u<19;u++){
+      let valid=true,n=0,yes=0,firstDefect=null;
+      for(let p=0;p<19;p++)for(let z=0;z<19;z++)for(const s of [1,10])for(const r of [0,1]){
+        const xs=[v,u,p,z,s],lo=scan(xs,0),hi=scan([...xs].reverse(),r),H=[...hi.carries].reverse();
+        const outputs=xs.map((x,i)=>lo.digits[i]+((i===0?0:xs[i-1])+H[i])%10);
+        const [a,b,c,q,y]=outputs,e9=scan(outputs.slice(0,3),1).exit;
+        const antecedent=y===10&&((q===13&&e9===1)||(q===14&&e9===0)||q===18);
+        const parsed=imageFns.map(f=>f({v,u,p,z,s,r}));
+        const code=parseInt(cl.encoded.slice(codeOffset,codeOffset+3),36);codeOffset+=3;
+        let codeExpected=antecedent?dictionary.get(JSON.stringify([a,b,c,q])):0;
+        const pass=eq(parsed,outputs)&&Number.isInteger(codeExpected)&&code===codeExpected;
+        if(!pass&&!firstDefect)firstDefect={v,u,p,z,s,r,outputs,parsed,code,codeExpected};
+        valid=valid&&pass;n++;allCases++;
+        if(antecedent){
+          solutions.push([v,u,p,z,s,r,...lo.carries.slice(1,5),...hi.carries.slice(1),a,b,c,q,y,e9]);count++;yes++;
+        }
+      }
+      const table=decls.get("image_table_"+v+"_"+u),expected=
+        `private theorem image_table_${v}_${u} : ∀ p z : Fin 19, ∀ r : Fin 2,\n    imageImplication ${v} ${u} p.val z.val 1 r.val ∧\n    imageImplication ${v} ${u} p.val z.val 10 r.val := by\n  unfold imageImplication imageCover firstImage secondImage thirdImage fourthImage fifthImage\n  decide\n\n`;
+      check("scalar_table:"+v+":"+u,valid&&n===1444&&table?.text===expected,{cases:n,antecedents:yes,firstDefect});
+    }
+    check("classification_count:"+v,count===cl.solution_count&&codeOffset===cl.encoded.length,{count});
+    const row=decls.get("image_row_"+v)?.text;
+    check("row_dispatch:"+v,!!row&&Array.from({length:19},(_,u)=>row.includes(`exact image_table_${v}_${u} ⟨p,by omega⟩ ⟨z,by omega⟩ ⟨r,by omega⟩`)).every(Boolean));
+  }
+  check("complete_scalar_solution_rows",allCases===521284&&solutions.length===5076&&eq(solutions,R.solutions),{cases:allCases,solutions:solutions.length});
+  const quartetSort=(a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3]-b[3];
+  check("finite_cover_dictionary",eq(R.cover_dictionary.slice().sort(quartetSort),R.quartets)&&new Set(R.cover_dictionary.map(JSON.stringify)).size===237);
+  let steps=0,equalities=0;const histogram={};
+  for(let caseNo=0;caseNo<R.continuations.length;caseNo++){
+    const run=R.continuations[caseNo],path=decls.get("path_"+caseNo+"_impossible")?.text;
+    let cap=R.quartets[caseNo].concat([10,6,10,10,6]);
+    check("path_start:"+caseNo,eq(cap,run.initial)&&path?.includes(`(h9 : U 9=[${cap.join(",")}]) : False := by`));
+    for(let i=0;i<run.trace.length;i++){
+      const t=9+i,x=run.trace[i],f=frame(t),row=[...word(t),...cap],ls=scan(row,f.lowIn),rs=scan([...row].reverse(),f.highIn);
+      const left=[...ls.digits,...(ls.exit===0?f.lowHead0:f.lowHead1)];
+      const right=[...(rs.exit===0?f.highLeft0:f.highLeft1),...rs.digits.slice().reverse(),...(ls.exit===0?f.highRight0:f.highRight1)];
+      const window=Array.from({length:Math.min(left.length,right.length)},(_,j)=>left[j]+right[j]);
+      const offset=f.targetLeft.length,core=window.slice(offset,offset+17),next=core.slice(8);
+      const conditions={source_bounded:row.every(n=>Number.isInteger(n)&&0<=n&&n<=18),prefix_guard:(rs.exit===0?f.prefix0:f.prefix1)===true,suffix_guard:(ls.exit===0?f.suffix0:f.suffix1)===true,window_length:window.length===offset+17+f.targetRight.length,target_left:eq(window.slice(0,offset),f.targetLeft),target_right:eq(window.slice(offset+17),f.targetRight),target_bulk:eq(core.slice(0,8),word(t+1)),target_bounded:core.every(n=>Number.isInteger(n)&&0<=n&&n<=18)};
+      check("frame_step:"+caseNo+":"+t,x.phase===t&&eq(x.source_cap,cap)&&eq(x.source_row,row)&&eq(x.frame,f)&&eq(x.low_scan,ls)&&eq(x.reverse_scan,rs)&&eq(x.low_window,left)&&eq(x.high_window,right)&&eq(x.window,window)&&eq(x.target_row,core)&&eq(x.target_cap,next)&&eq(x.expected_next_word,word(t+1))&&eq(x.checks,conditions)&&x.accepted===Object.values(conditions).every(Boolean),{phase:t,window_length:window.length,crop:f.targetLeft,accepted:x.accepted});
+      if(i<run.trace.length-1){
+        check("literal_successor:"+caseNo+":"+t,x.accepted&&path.includes(`apply unique_cap_successor ${t} [${cap.join(",")}] (U ${t+1}) [${next.join(",")}]`),{next});
+        equalities++;
+      } else {
+        const p=A.finite_bindings.exact_failure_projections[caseNo];
+        let actual,expected,projection;
+        if(p.projection==="getD"){
+          actual=window[p.index]??0;const fixedPrefix=[...f.targetLeft,...word(t+1)];expected=fixedPrefix[p.index];projection=`fun W : List Nat => W.getD ${p.index} 0`;
+          check("fixed_bulk_projection:"+caseNo,p.index<fixedPrefix.length,{index:p.index,fixed_prefix_length:fixedPrefix.length});
+        }else{
+          actual=window[window.length-1-p.index]??0;expected=f.targetRight[f.targetRight.length-1-p.index];projection=`fun W : List Nat => W.reverse.getD ${p.index} 0`;
+          check("fixed_right_projection:"+caseNo,p.index<f.targetRight.length,{index:p.index,fixed_suffix_length:f.targetRight.length});
+        }
+        check("literal_contradiction:"+caseNo,!x.accepted&&run.first_failure===t&&p.case===caseNo&&p.phase===t&&p.left===actual&&p.right===expected&&actual!==expected&&path.includes(projection)&&path.includes(`(hedge ${t}).2.2.1`)&&path.includes(`change ${actual}=${expected} at bad`),{phase:t,index:p.index,actual,expected,projection:p.projection});
+        histogram[t]=(histogram[t]||0)+1;
+      }
+      cap=next;steps++;
+    }
+  }
+  check("all_literal_paths",R.continuations.length===237&&steps===1403&&equalities===1166&&R.all_declared_paths_fail,{paths:R.continuations.length,steps,equalities,histogram});
+  const pub=decls.get("returning_width_nine_fifth_last_not_ten").text;
+  for(let i=0;i<237;i++)check("actual_path_dispatch:"+i,pub.includes(`exact path_${i}_impossible U hedge row9`)&&pub.includes(`have row9 : U 9=[${R.continuations[i].initial.join(",")}]`));
+  const transport=decls.get("actual_phase_nine_quadruple").text;
+  check("transport_actual_current_scan_bounds",transport.includes("(8+i)")&&transport.includes("(Q u).length=17")&&transport.includes("have hH : H 8 5≤1")&&transport.includes("highIn 13")&&transport.includes("have low8 : L 8 0=0 := by rfl")&&transport.includes("have low9 : L 9 0=1 := by rfl"));
+  check("transport_actual_same_inputs",transport.includes("returning_phase_nine_suffix_predecessor k R hk h")&&transport.includes("preceding.2.2.2.2.1")&&transport.includes("returning_phase_nine_upper_sixth_profile k R hk h")&&transport.includes("(profile.1 hy).1")&&transport.includes("sixthLastLowAtNine k R=L 9 3"));
+  check("transport_no_extra_anchor",!transport.includes("RightAnchored")&&!transport.includes("k=1")&&!transport.includes("k = 1"));
+  check("upper_bound_composition",decls.get("returning_width_nine_fifth_last_le_nine").text.includes("returning_phase_nine_fifth_last_le_ten k R hk h")&&decls.get("returning_width_nine_fifth_last_le_nine").text.includes("returning_width_nine_fifth_last_not_ten k R hk h hw ha hb hc hd"));
+  const built=eval("("+B.builderText+")")(B.width8Source,R);
+  check("exact_source_builder_reproduction",built.source===S&&eq(built.proofRecords,A.finite_bindings.exact_failure_projections),built.counts);
+  return {schema:"p196.e8-width-nine-upper-tail-author-verification.v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_STATIC_AND_FULL_FINITE_REPRODUCTION_UNCOMPILED":"FAIL",count:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),checks,scope:{scalar_cases:allCases,scalar_solutions:solutions.length,cover:237,frame_steps:steps,literal_equalities:equalities,failure_histogram:histogram,compiled:false,accepted_proof_replay:false,input_map_union:false,original_actions:0,runtime_actions:0}};
+}

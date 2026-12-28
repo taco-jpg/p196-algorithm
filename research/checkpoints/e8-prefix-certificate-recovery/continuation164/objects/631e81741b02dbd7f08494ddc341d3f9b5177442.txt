@@ -1,0 +1,105 @@
+function IndependentPostSevenControlReview(I,H,G){
+ const checks=[]; const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const ck=(check,ok,detail=null)=>checks.push({check,result:ok?"PASS":"FAIL",detail});
+ const txt=r=>I[r].text, obj=r=>JSON.parse(txt(r)), pin=r=>I[r].pin;
+ const api=obj("api"),inv=obj("inverse"),rt=obj("runtime"),dep=obj("dependencies"),outer=obj("current_outer"),oldOuter=obj("baseline_outer"),plan=obj("current_result_plan"),oldPlan=obj("baseline_result_plan"),wrapper=txt("current_wrapper"),wf=txt("current_workflow"),peer=obj("source_peer"),ob=obj("obligations"),oldOb=obj("source_obligations"),diag=obj("diagnosis");
+ for(const [r,v]of Object.entries(I))ck("complete ordinary identity:"+r,eq(G.textPin(v.text),v.pin),v.pin);
+ const fixed={wrapper:7,workflow:5,output_transport:1,parts:1};
+ for(const [r,count]of Object.entries(fixed)){
+  const x=inv.exact_inverse[r],base=txt(r==="output_transport"?"input_transport":"baseline_"+r),selected=txt("current_"+r);let s=base;const undo=[];
+  ck("selected derivative pins:"+r,eq(x.before,G.textPin(base))&&eq(x.after,G.textPin(selected)),{before:x.before,after:x.after});
+  ck("exact disclosed group count:"+r,x.groups.length===count,{count});
+  for(let j=0;j<x.groups.length;j++){const g=x.groups[j],positions=g.before_start_utf16;ck("selected literal occurrences:"+r+":"+j,positions.length===g.count&&positions.every((p,i)=>p>=0&&(i===0||positions[i-1]+g.before.length<=p)&&s.slice(p,p+g.before.length)===g.before),{name:g.name,positions});
+   const actual=[];for(let p=s.indexOf(g.before);p>=0;p=s.indexOf(g.before,p+g.before.length))actual.push(p);ck("all and only stated old occurrences:"+r+":"+j,eq(actual,positions));
+   const afterPositions=positions.map((p,i)=>p+i*(g.after.length-g.before.length));for(const p of [...positions].reverse())s=s.slice(0,p)+g.after+s.slice(p+g.before.length);undo.push({g,afterPositions});
+  }ck("whole literal forward:"+r,s===selected);
+  for(const {g,afterPositions}of undo.reverse()){ck("selected reverse occurrences:"+r+":"+g.name,afterPositions.every(p=>s.slice(p,p+g.after.length)===g.after));for(const p of [...afterPositions].reverse())s=s.slice(0,p)+g.before+s.slice(p+g.after.length);}
+  ck("whole positional reverse:"+r,s===base);
+ }
+ for(const [r,count]of [["outer",8],["result_plan",1]]){
+  const x=inv.exact_inverse[r],before=obj("baseline_"+r),after=obj("current_"+r),keys=Object.keys(before).filter(k=>!eq(before[k],after[k]));ck("JSON exact changed roots:"+r,x.root_groups.length===count&&eq(keys,x.root_groups.map(g=>g.key)),keys);
+  const f=JSON.parse(JSON.stringify(before)),b=JSON.parse(JSON.stringify(after));for(const g of x.root_groups){ck("JSON before/after root:"+r+":"+g.key,eq(g.before,before[g.key])&&eq(g.after,after[g.key]));f[g.key]=g.after;b[g.key]=g.before;}
+  ck("JSON forward bytes:"+r,JSON.stringify(f,null,2)+"\n"===txt("current_"+r));ck("JSON reverse bytes:"+r,JSON.stringify(b,null,2)+"\n"===txt("baseline_"+r));
+ }
+ const byHash=Object.fromEntries(Object.values(I).map(v=>[v.pin.git_blob,v]));
+ function signatureEnd(s,start){let depth=0,q="",esc=false;for(let i=start;i<s.length;i++){const c=s[i];if(q){if(esc)esc=false;else if(c==="\\")esc=true;else if(c===q)q="";}else if(c==="'"||c==='"')q=c;else if("([{".includes(c))depth++;else if(")]}".includes(c))depth--;else if(c===":"&&depth===0)return i+1;}throw Error("signature terminator");}
+ let total=0;
+ for(const file of api.complete_runtime_python){const b=byHash[file.pin.git_blob];ck("complete runtime file:"+file.path,!!b&&eq(b.pin,file.pin));const s=b.text,starts=[...s.matchAll(/^def ([A-Za-z_]\w*)\(/gm)];
+  ck("all declared functions enumerated:"+file.path,eq(starts.map(m=>m[1]),file.declarations.map(d=>d.name)),starts.length);
+  for(let i=0;i<starts.length;i++){const d=file.declarations[i],start=starts[i].index,hend=signatureEnd(s,start);let end=s.length;for(let p=s.indexOf("\n",hend)+1;p>0&&p<s.length;){if(/[^\s]/.test(s[p])&&!/\s/.test(s[p])){end=p;break;}const k=s.indexOf("\n",p);if(k<0)break;p=k+1;}
+   ck("complete declaration bounds:"+file.path+":"+d.name,d.header_start_utf16===start&&d.definition_start_utf16===start&&d.header_end_utf16===hend&&d.definition_end_utf16===end,{start,hend,end});
+   ck("complete declaration bytes:"+file.path+":"+d.name,s.slice(start,hend)===d.header&&s.slice(start,end)===d.definition);
+   ck("declaration pin pair:"+file.path+":"+d.name,eq(G.textPin(d.header),d.header_pin)&&eq(G.textPin(d.definition),d.definition_pin));total++;
+  }
+ }
+ ck("complete runtime declaration count",total===218,total);
+ for(const c of api.changed_control_comparison){const expected=c.role==="wrapper"?31:c.role==="parts"?5:17;ck("full derivative function coverage:"+c.role,c.definitions.length===expected);let same=0;for(const d of c.definitions){ck("unchanged public function signature:"+c.role+":"+d.name,d.before.header===d.after.header);if(d.before.definition===d.after.definition)same++;else ck("sole common work-directory substitution:"+c.role+":"+d.name,c.role==="wrapper"&&d.name==="common"&&d.after.definition.split("e8-postseven-after-foundation624-intake02-source").join("e8-postseven-after-foundation624-intake01-source")===d.before.definition);}
+  ck("unchanged complete body count:"+c.role,same===(c.role==="wrapper"?30:expected),same);
+ }
+ function pythonLiteral(s){let out="",q="",esc=false;for(let i=0;i<s.length;){const c=s[i];if(q){out+=c;if(esc)esc=false;else if(c==="\\")esc=true;else if(c===q)q="";i++;}else if(c==='"'){q=c;out+=c;i++;}else{const m=s.slice(i).match(/^(True|False|None)\b/);if(m){out+=({True:"true",False:"false",None:"null"})[m[0]];i+=m[0].length;}else{out+=c;i++;}}}return JSON.parse(out);}
+ function global(s,name){const m=s.match(new RegExp("^"+name+" = (.+)$","m"));if(!m)throw Error("missing constant "+name);return pythonLiteral(m[1]);}
+ const old=pin("prior_df79"),current=pin("adapter"),input=pin("input_transport"),out=pin("current_output_transport"),cp=global(wrapper,"CONTROL_PREFIX");
+ const identity={PARENT_INTAKE:old.sha256,RESULT_INTAKE:old.sha256,CURRENT_RESULT_INTAKE:current.sha256,INPUT_TRANSPORT:input.sha256,OUTPUT_TRANSPORT:out.sha256};
+ for(const[k,v]of Object.entries(identity))ck("exact separated identity:"+k,global(wrapper,k)===v,{sha256:v});
+ ck("current adapter reuses reviewed exact bytes",eq(current,peer.source)&&eq(obj("source_peer_report").source,current)&&obj("source_peer_checks").check_count===836&&obj("source_peer_checks").failed_count===0);
+ ck("current input controller remains original",outer.original_intake.controller_sha256===old.sha256&&obj("original_parent_plan").intake_sha256===old.sha256&&global(txt("input_transport"),"INTAKE_SHA")===old.sha256);
+ ck("output current helper selected",outer.result_intake.controller_sha256===current.sha256&&outer.result_intake.controller_bytes===current.bytes&&plan.intake_sha256===current.sha256&&global(txt("current_output_transport"),"INTAKE_SHA")===current.sha256);
+ const restoredPlan={...plan,intake_sha256:oldPlan.intake_sha256};ck("current plan changes digest alone",eq(restoredPlan,oldPlan));
+ ck("original transport plan copied whole",eq(plan.transport_artifact,oldPlan.transport_artifact)&&eq(plan.runtime,oldPlan.runtime)&&eq(plan.storage,oldPlan.storage));
+ ck("old frozen source tuple unchanged",eq(outer.source,oldOuter.source)&&eq(outer.accepted_parent,oldOuter.accepted_parent));
+ ck("no controller substitution in frozen source",obj("source_plan").required_result_intake.sha256===old.sha256&&obj("source_plan").intake_sha256===old.sha256&&global(wrapper,"RESULT_INTAKE_PATH")===obj("source_plan").required_result_intake.path);
+ ck("separate adapter path remains external to native source",outer.result_intake.controller_path===cp+"/intake_after_scalar_moving622_reuse.py"&&global(wrapper,"CURRENT_RESULT_INTAKE_PATH")===outer.result_intake.controller_path&&outer.result_intake.controller_path!==plan.intake_path);
+ ck("adjacent df79 exact",eq(outer.helpers.prior_result_intake,{path:cp+"/intake_after_scalar_moving622_df79_history.py",sha256:old.sha256,bytes:old.bytes}));
+ ck("adjacent c458 exact",eq(outer.helpers.historical_result_intake,{path:cp+"/intake_after_scalar_moving622_c458_history.py",sha256:pin("historical_c458").sha256,bytes:pin("historical_c458").bytes}));
+ ck("input output separate physical files",outer.helpers.delta_content.path!==outer.helpers.result_content.path&&outer.helpers.delta_content.sha256===input.sha256&&outer.helpers.result_content.sha256===out.sha256);
+ for(const[k,v]of Object.entries({BRANCH:outer.branch,WORKFLOW:outer.workflow_path,HELPERS:outer.helpers,PARENT:outer.accepted_parent,ORIGINAL_INTAKE:outer.original_intake,APPROVALS:outer.approvals,LIMITS:outer.limits}))ck("wrapper complete fixed object:"+k,eq(global(wrapper,k),v));
+ const rc={...outer.result_intake};delete rc.plan;ck("complete result controller binding",eq(global(wrapper,"RESULT_CONTROL"),rc));const pc={...plan};delete pc.status;delete pc.transport_artifact;ck("complete result plan binding",eq(global(wrapper,"RESULT_PLAN_CONTROL"),pc));
+ ck("full ceilings unchanged",eq(outer.limits,oldOuter.limits)&&eq(plan.limits,oldPlan.limits)&&eq(outer.limits,{address_space_bytes:8589934592,cpu_affinity_count:1,cpu_seconds:1200,wall_seconds:1260,intake_wall_seconds:3600}));
+ ck("whole API source plan matches actual bytes",eq(api.exact_outer_plan,outer)&&eq(api.exact_current_plan,plan));
+ ck("workflow complete API bytes",api.workflow.complete_current===wf);
+ const sparse=wf.match(/          sparse-checkout: \|\n([\s\S]*?)          sparse-checkout-cone-mode:/)[1].split("\n").map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/^\//,""));
+ ck("all exact 131 sparse paths",sparse.length===131&&new Set(sparse).size===131&&eq([...sparse].sort(),rt.paths.map(x=>x.path).sort()));
+ ck("workflow selected plan digest",wf.includes("PREFIX_PLAN_SHA256: '"+pin("current_outer").sha256+"'"));
+ ck("both historical providers preflight guarded",["('intake_after_scalar_moving622_df79_history.py',plan['helpers']['prior_result_intake'])","('intake_after_scalar_moving622_c458_history.py',plan['helpers']['historical_result_intake'])"].every(s=>wf.includes(s)));
+ ck("regular hash size AST guards retained",["helper==helper.resolve() and helper.is_file() and not helper.is_symlink()","helper.stat().st_size==binding['bytes']","hashlib.sha256(helper.read_bytes()).hexdigest()==binding['sha256']","ast.parse(helper.read_text(encoding='utf-8'),filename=str(helper))"].every(s=>wf.includes(s)));
+ ck("read-only workflow credentials and first attempt",wf.includes("permissions:\n  contents: read\n  actions: read\n")&&wf.includes("persist-credentials: false")&&wf.includes("os.environ['GITHUB_RUN_ATTEMPT']=='1'"));
+ ck("failure-only fallback and full diagnostic upload preserved",wf.includes("steps.intake.outcome != 'skipped' && steps.pack.outcome != 'success'")&&wf.includes("/evidence/**")&&wf.includes("original_postseven_native_retried=False"));
+ const leaf=new Map(rt.paths.map(x=>[x.path,x]));function bind(label,b){const x=leaf.get(b.path);ck("actual checkout consumer:"+label,!!x&&x.bytes===b.bytes&&x.sha256===b.sha256,{path:b.path,git_blob:x?.git_blob});}
+ bind("wrapper",outer.runner);for(const[k,b]of Object.entries(outer.helpers))bind("helper:"+k,b);bind("old parent plan",outer.original_intake.plan);bind("current result plan",outer.result_intake.plan);for(const[k,b]of Object.entries(outer.approvals))bind("approval:"+k,b);
+ for(const[k,b]of Object.entries(outer.artifacts))for(const q of ["parts_manifest","outer_manifest","directory"])if(b[q])bind("artifact:"+k+":"+q,b[q]);
+ ck("all generated archive paths excluded from sparse",rt.generated_local_only_paths.every(p=>!leaf.has(p)));
+ ck("source bundle metadata only exact size",leaf.get(outer.source.bundle.path)?.bytes===outer.source.bundle.bytes);
+ const M=obj("input_map"),R=obj("input_receipt"),native=obj("native_master"),required=obj("required102"),target=obj("target_receipt"),accepted=obj("postseven_admission"),foundation=obj("foundation_admission"),failed=obj("failed_target"),sourcePlan=obj("source_plan");
+ ck("exact admitted Foundation624 parent",Object.keys(M).length===624&&R.pairs===624&&foundation.actual.count===624&&foundation.actual.map.sha256===pin("input_map").sha256&&foundation.actual.receipt.sha256===pin("input_receipt").sha256);
+ ck("complete 624 master binding cardinality",Object.keys(native.verified_import_bindings).length===624&&eq(native.native_input_contract,outer.accepted_parent)&&eq(sourcePlan.native_input,outer.accepted_parent));
+ for(const[name,record]of Object.entries(M))ck("complete624 original record:"+name,eq(record,native.verified_import_bindings[name]));
+ ck("all102 required records complete",Object.keys(required.records).length===102&&required.topological_order.length===102&&eq(required.records,dep.required102.records)&&eq(required.topological_order,dep.required102.order));
+ const order=new Map(required.topological_order.map((n,i)=>[n,i]));for(const[name,r]of Object.entries(required.records)){ck("required102 admission:"+name,eq(r,M[name]));for(const n of r.imports||[])if(n.startsWith("P196."))ck("required original edge:"+name+":"+n,order.has(n)&&order.get(n)<order.get(name));}
+ ck("exact parent source receipt map pins",outer.accepted_parent.source_plan_sha256===pin("original_parent_plan").sha256&&outer.accepted_parent.modules_sha256===pin("input_map").sha256&&outer.accepted_parent.intake_receipt_sha256===pin("input_receipt").sha256);
+ ck("input serial2 depth18 exact forest",eq(global(wrapper,"PARENT_ANCESTRY"),R.ancestry)&&R.ancestry.serial_native_edges===2&&R.ancestry.maximum_effective_ancestry_depth===18&&R.reused_existing_pair_count===623&&R.accepted_target_count===1);
+ const selected="P196.NeutralNineCap.EightBulkPostSevenPrefixRestrictions",excluded="P196.NeutralNineCap.EightBulkFifteenPrefixExclusion",T=plan.transport_artifact;
+ ck("one accepted two-endpoint prefix only",eq(T.accepted_target_order,[selected])&&eq(Object.keys(T.accepted_targets),[selected])&&accepted.module===selected&&accepted.accepted_endpoint_count===2&&target.endpoints.length===2);
+ ck("exact selected accepted triple",eq(T.accepted_targets[selected],{source_sha256:pin("accepted_source").sha256,object_sha256:accepted.object.sha256,receipt_sha256:pin("target_receipt").sha256})&&target.source_sha256===pin("accepted_source").sha256&&target.object_sha256===accepted.object.sha256);
+ ck("accepted target status and byte stability",target.status==="passed"&&target.source_unchanged===true&&target.object_unchanged===true&&target.object_unchanged_after_replay===true&&target.strict_object_and_replayed_object_identical===true);
+ for(const k of ["build","replay","endpoint_audit"])ck("original successful target gate:"+k,target[k].status==="passed"&&target[k].exit_code===0&&target[k].wall_timeout===false);
+ ck("failed batch and failed sibling preserved",native.status==="failed"&&failed.status==="failed"&&native.targets[excluded].status==="failed"&&eq(outer.expected_result.excluded_target_order,[excluded])&&!T.accepted_targets[excluded]);
+ ck("expected625 is only original624 plus selected",T.accepted_pair_count===625&&outer.expected_result.pairs===625&&outer.expected_result.reused_existing_pair_count===624&&!M[selected]&&!M[excluded]);
+ ck("all original endpoints and full public types exact",eq(target.endpoints,accepted.endpoints)&&eq(api.original_public_types.map(x=>x.name),["returning_phase_eight_seven_seventeen_eighteen_pair_impossible","returning_phase_eight_fifteen_prefix_late_profile"]));
+ for(const t of api.original_public_types)ck("exact accepted public type:"+t.name,txt("accepted_source").slice(t.start_utf16,t.header_end_utf16)===t.header&&eq(G.textPin(t.header),t.header_pin));
+ ck("no accepted proof rerun requested",native.existing_pairs_compilation===false&&native.existing_pairs_replay===false&&wrapper.includes('rec["compilers_invoked"] == rec["checkers_invoked"] == rec["graph_queries_invoked"] == 0'));
+ const ds=api.complete_runtime_python.find(x=>x.pin.git_blob===pin("current_wrapper").git_blob).declarations,fn=n=>ds.find(x=>x.name===n).definition;
+ ck("original full recovery called after restore",fn("restore").includes('original_recovered(c, c["root"] / "accepted624/intake")')&&fn("original_recovered").includes("actual = helper.recovered(accepted, old_plan, utility)")&&fn("original_recovered").includes('sha(helper_path) == PARENT_INTAKE'));
+ ck("current child exclusively separate helper",fn("intake").includes('c["plan"]["result_intake"]["controller_path"]')&&fn("intake").includes('c["source_repo"], LIMITS["intake_wall_seconds"]')&&fn("intake_plan").includes('sha(regular(c["source_repo"], RESULT_INTAKE_PATH)) == RESULT_INTAKE'));
+ ck("all original records verified before/after pack",fn("actual_intake").includes('all(modules[name] == item for name, item in old_modules.items())')&&fn("pack").includes("bindings = actual_intake(c)")&&fn("pack").includes('need(actual_intake(c) == bindings'));
+ ck("output ancestry checked3/19",fn("actual_intake").includes('ancestry["serial_native_edges"] == 3')&&fn("actual_intake").includes('ancestry["maximum_effective_ancestry_depth"] == 19'));
+ ck("failed Late receipt preserved",fn("actual_intake").includes('failed = regular(out, "proof_basis/target-1.json")')&&fn("actual_intake").includes('all(name not in modules for name in expected["excluded_target_order"])'));
+ ck("zero proof transport retained",fn("pack").includes('rec["proof_or_intake_invocations"] == 0')&&fn("pack").includes('rec["original_receipts_rewritten"] is False'));
+ ck("child started stdout stderr final evidence unchanged",fn("command").includes('prefix.with_suffix(".started.json")')&&fn("command").includes('finally:')&&fn("command").includes('record["child_cpu_user_seconds"]')&&fn("command").includes('for suffix in ("stdout.log", "stderr.log")')&&fn("main").includes('write_json(receipt, rec, replace=True)'));
+ ck("all18 obligations retained",ob.obligations.length===18&&oldOb.obligations.length===18);
+ for(let i=0;i<18;i++){const a=ob.obligations[i],b=oldOb.obligations[i];ck("unaltered obligation:"+a.id,a.id===b.id&&a.title===b.title&&a.original_obligation===b.obligation);ck("adapter peer source status:"+a.id,a.source_review_status===b.review_status);}
+ ck("Foundation profile only downstream",ob.obligations[0].current_binding.selected_parent==="Foundation624"&&ob.obligations[0].current_binding.LEFT_runtime_selected===false&&eq(ob.obligations[0].current_binding.exact_parent,outer.accepted_parent));
+ ck("observed diagnosis bounded",diag.observed.exit_code===-9&&diag.observed.last_observed_stage==="before_cloned_parent_recovery"&&diag.observed.stderr_bytes===0&&diag.conclusions.some(x=>x.kind==="INFERENCE_NOT_OS_CAUSE_CERTIFICATE"));
+ ck("actual successor remains null",api.actual_PostSeven625===null&&dep.qualification.actual_PostSeven625===null&&obj("scope").result_scope.actual_PostSeven625===null);
+ ck("performance remains unmeasured",api.performance.unmeasured===true&&api.performance.CPU_cause_inference_only===true);
+ return{schema:"p196.e8-postseven-intake02.genuine-control-checks.v1",status:checks.every(x=>x.result==="PASS")?"PASS":"FAILED",check_count:checks.length,failed_count:checks.filter(x=>x.result!=="PASS").length,checks,prior836_source_checks_reused:true,controller_executions:0,compiler_calls:0,original_requests:0,opaque_reads:0,refs:0,actual_PostSeven625:null};
+}

@@ -1,0 +1,27 @@
+function verifyWidthGuardWhole(plan,current,G){
+ const checks=[];const e=x=>x&&({path:x.path,mode:x.mode,type:x.type,sha:x.sha});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const ck=(id,pass,actual=null,expected=null)=>checks.push({id,pass:!!pass,actual,expected});
+ ck("selected_commit_exact",current.commit.sha===current.candidate.commit);
+ ck("selected_tree_exact",current.commit.tree.sha===current.candidate.tree&&current.candidate.tree===plan.root_after);
+ ck("sole_fixed_parent",current.commit.parents.length===1&&current.commit.parents[0].sha===current.candidate.parent);
+ ck("parent_tree_exact",current.parent.sha===current.candidate.parent&&current.parent.tree.sha===plan.root_before);
+ ck("56_ordinary_additions",plan.files.length===56);
+ ck("12_complete_changed_nodes",plan.nodes.length===12);
+ const nodes=new Map(current.nodes.map(x=>[x.path,x])),records=new Map(current.records.map(x=>[x.path,x]));
+ for(const n of plan.nodes){
+  const x=nodes.get(n.path);ck("node_present:"+n.path,!!x&&x.sha===n.after_sha);
+  if(!x)continue;
+  ck("canonical_current:"+n.path,G.treeHash(x.tree)===n.after_sha);
+  ck("canonical_before:"+n.path,n.before_sha?G.treeHash(n.before_entries)===n.before_sha:n.before_entries.length===0);
+  ck("complete_current_entries:"+n.path,eq(x.tree.map(e).sort((a,b)=>a.path.localeCompare(b.path)),n.after_entries.map(e).sort((a,b)=>a.path.localeCompare(b.path))));
+  const now=new Map(x.tree.map(x=>[x.path,x])),updates=new Map(n.updates.map(x=>[x.path,x]));
+  for(const old of n.before_entries){const q=now.get(old.path);ck("old_name_retained:"+n.path+"/"+old.path,!!q);if(!updates.has(old.path))ck("old_entry_unchanged:"+n.path+"/"+old.path,eq(e(old),e(q)));}
+  ck("no_unlisted_change:"+n.path,x.tree.length===new Set([...n.before_entries.map(x=>x.path),...n.updates.map(x=>x.path)]).size);
+  for(const u of n.updates){
+   ck("update_exact:"+n.path+"/"+u.path,eq(e(now.get(u.path)),e(u)));
+   if(u.type==="blob")ck("ordinary_addition_only:"+n.path+"/"+u.path,!n.before_entries.some(x=>x.path===u.path)&&u.mode==="100644");
+  }
+ }
+ for(const f of plan.files){const r=records.get(f.path);ck("leaf_present:"+f.path,!!r);ck("leaf_identity:"+f.path,r&&r.entry.type==="blob"&&r.entry.mode==="100644"&&r.entry.sha===f.pin.git_blob&&r.entry.size===f.pin.bytes);}
+ return{schema:"p196.width-seven-eight-source02-complete-whole-verification.v1",status:checks.every(x=>x.pass)?"PASS_EXACT_ADDITIVE_WHOLE_CANDIDATE":"FAIL",candidate:current.candidate,ordinary_additions:plan.files.length,changed_nodes:plan.nodes.length,complete_nodes:current.nodes.length,check_count:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,overwrites:0,deletions:0,unlisted_changes:0,opaque_body_reads:0,compiler_execution:0,refs:0};
+}

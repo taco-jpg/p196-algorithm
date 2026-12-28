@@ -1,0 +1,56 @@
+function IndependentSeam02CanonicalReview(B,H,G) {
+ const checks=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const check=(id,pass,evidence={})=>checks.push({id,pass:!!pass,evidence});
+ const h=B.handoff,ts=B.trees,cs=B.commits;
+ const slim=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});
+ for(const [sha,t]of Object.entries(ts)){
+   check("fresh_complete_tree:"+sha,t.sha===sha&&!t.truncated&&G.treeHash(t.tree)===sha,{entries:t.tree.length});
+   check("fresh_unique_tree_names:"+sha,new Set(t.tree.map(e=>e.path)).size===t.tree.length);
+ }
+ function bindCommit(sha,tree,parent){const c=cs[sha];check("fresh_commit:"+sha,c?.sha===sha&&c.tree.sha===tree&&(!parent||(c.parents.length===1&&c.parents[0].sha===parent)),{tree:c?.tree.sha,parents:c?.parents.map(x=>x.sha)});}
+ bindCommit(h.fixed_parent.commit,h.fixed_parent.tree);
+ bindCommit(h.candidate.commit,h.candidate.tree,h.fixed_parent.commit);
+ bindCommit(h.detached.commit,h.detached.tree,h.candidate.commit);
+ bindCommit(h.executed_baseline.candidate,h.executed_baseline.tree);
+ function tree(sha){if(sha===null)return[];if(!ts[sha])throw Error("Missing fresh complete tree "+sha);return ts[sha].tree;}
+ function overlay(before,after,files,label){
+   const trie={};
+   for(const f of files){let t=trie;const parts=f.path.split("/");for(const p of parts.slice(0,-1)){if(!t[p])t[p]={children:{}};if(!t[p].children)throw Error("File/directory collision");t=t[p].children;}if(t[parts.at(-1)])throw Error("Duplicate overlay path");t[parts.at(-1)]={file:f};}
+   const changed=[];
+   function walk(before,after,path,t){
+     const bs=tree(before),as=tree(after),bm=new Map(bs.map(e=>[e.path,e])),am=new Map(as.map(e=>[e.path,e])),expected=new Map(bs.map(e=>[e.path,slim(e)]));
+     for(const [name,x]of Object.entries(t)){
+       const old=bm.get(name),actual=am.get(name),p=path?path+"/"+name:name;
+       if(x.file){const f=x.file;check(label+":new_only:"+p,!old);check(label+":leaf:"+p,actual?.mode==="100644"&&actual.type==="blob"&&actual.sha===f.pin.git_blob&&actual.size===f.pin.bytes,{entry:actual,pin:f.pin});expected.set(name,{path:name,mode:"100644",type:"blob",sha:f.pin.git_blob});}
+       else{check(label+":directory:"+p,(!old||old.type==="tree")&&actual?.type==="tree"&&actual.mode==="040000");if(actual?.type!=="tree")throw Error("Missing directory "+p);const child=walk(old?.sha??null,actual.sha,p,x.children);expected.set(name,{path:name,mode:"040000",type:"tree",sha:child});}
+     }
+     check(label+":complete_entries:"+path,am.size===expected.size&&as.every(e=>eq(slim(e),expected.get(e.path))),{before:bs.length,after:as.length,expected:expected.size});
+     for(const e of bs)if(!Object.hasOwn(t,e.path))check(label+":unlisted_unchanged:"+(path?path+"/":"")+e.path,eq(slim(e),slim(am.get(e.path)||{})));
+     const hash=G.treeHash([...expected.values()]);check(label+":reconstructed_tree:"+path,hash===after);
+     changed.push({path,before,after,old_entries:bs,new_entries:as});
+     return hash;
+   }
+   const computed=walk(before,after,"",trie);
+   check(label+":complete_root",computed===after);
+   return{files:files.length,changed_nodes:changed.length,computed_tree:computed,nodes:changed,overwrites:0,deletions:0,unlisted_changes:0};
+ }
+ const main=overlay(h.fixed_parent.tree,h.candidate.tree,h.candidate_additions,"candidate");
+ check("candidate87_files13_nodes",main.files===87&&main.changed_nodes===13,{files:main.files,nodes:main.changed_nodes});
+ const author=overlay(h.candidate.tree,h.detached.tree,h.detached_additions,"author_evidence");
+ check("author_detached8_files5_nodes",author.files===8&&author.changed_nodes===5,{files:author.files,nodes:author.changed_nodes});
+ function resolve(root,path){let current=root,entry=null;for(const s of path.split("/")){entry=tree(current).find(e=>e.path===s);if(!entry)return null;current=entry.sha;}return entry;}
+ for(const p of B.runtime.paths){
+   const a=resolve(h.candidate.tree,p.path),b=resolve(h.detached.tree,p.path);
+   check("runtime129_current:"+p.path,a?.type===p.type&&a.mode===p.mode&&a.sha===p.git_blob&&a.size===p.bytes,{kind:p.kind,entry:a});
+   check("author_detached_runtime_unchanged:"+p.path,eq(a,b));
+   if(p.kind!=="new_ordinary_control"){const old=resolve(h.fixed_parent.tree,p.path);check("inherited_runtime_parent:"+p.path,eq(a,old));}
+ }
+ const original=resolve(h.candidate.tree,B.runtime.original_graft.path),oldOriginal=resolve(h.fixed_parent.tree,B.runtime.original_graft.path);
+ check("exact_original_graft_unchanged",original?.type==="tree"&&original.sha===B.runtime.original_graft.tree&&eq(original,oldOriginal),B.runtime.original_graft);
+ for(const p of B.baseline_paths){const a=resolve(h.executed_baseline.tree,p.path);check("executed_baseline_control:"+p.path,a?.sha===p.pin&&a.mode==="100644"&&a.type==="blob",{entry:a,pin:p.pin});}
+ const recordMap=new Map(B.author_whole.closure.records.map(r=>[r.path,r.entry]));
+ for(const f of h.candidate_additions)check("author_canonical_record_exact:"+f.path,eq(resolve(h.candidate.tree,f.path),recordMap.get(f.path)));
+ check("single_workflow_added",h.candidate_additions.filter(f=>f.path.startsWith(".github/workflows/")).length===1&&h.candidate_additions.find(f=>f.path.startsWith(".github/workflows/")).path===h.workflow);
+ check("workflow_watched_control_change",h.candidate_additions.some(f=>f.path.startsWith("research/ci/e8_seam_after_left624_intake02_v1/")));
+ return{schema:"p196.e8.seam-intake02.periodic-fresh-canonical-review.v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",candidate:h.candidate,fixed_parent:h.fixed_parent,author_detached:h.detached,pass:checks.filter(c=>c.pass).length,fail:checks.filter(c=>!c.pass).length,checks,complete_fresh_tree_count:Object.keys(ts).length,complete_fresh_commit_count:Object.keys(cs).length,candidate_overlay:main,author_detached_overlay:author,runtime_paths:B.runtime.paths.length,executed_baseline_control_paths:B.baseline_paths.length,original_graft:B.runtime.original_graft,opaque_body_reads:0,original_requests:0,ref_actions:0,runtime_actions:0};
+}

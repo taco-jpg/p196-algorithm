@@ -1,0 +1,46 @@
+function verifyWidth7GuardedRepair(input,G){
+ const {before,after,inverse,api}=input;
+ const checks=[]; const check=(name,pass,details={})=>checks.push({name,pass:Boolean(pass),...details});
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const oldPin=G.textPin(before),newPin=G.textPin(after);
+ check("original_source_identity",oldPin.git_blob==="c6ba23960ecad4adbf95544156590a434a52f633");
+ check("corrected_source_identity",newPin.git_blob==="74ba04ee89271aca65b1c9fe5b4e745d056b01b4");
+ check("inverse_original_identity",same(oldPin,inverse.old_source));
+ check("inverse_corrected_identity",same(newPin,inverse.new_source));
+ check("full_utf8_length_preserved",oldPin.bytes===16549&&newPin.bytes===16549);
+ check("full_utf16_length_preserved",before.length===after.length);
+ const needle="    rw [hw]\n    rfl",replacement="    rw [hw] <;> rfl";
+ const positions=[]; let start=0;
+ while(true){const at=before.indexOf(needle,start);if(at<0)break;positions.push(at);start=at+needle.length;}
+ check("exact_independent_eight_site_count",positions.length===8);
+ check("exact_inverse_eight_region_count",inverse.region_count===8&&inverse.regions.length===8);
+ check("complete_independent_forward_reconstruction",before.split(needle).join(replacement)===after);
+ check("complete_independent_reverse_reconstruction",after.split(replacement).join(needle)===before);
+ let last=0;const affected=[];
+ for(let i=0;i<positions.length;i++){
+  const at=positions[i],end=at+needle.length,r=inverse.regions[i],name="region_"+(i+1);
+  check(name+"_position",r.before_start_utf16===at&&r.after_start_utf16===at&&r.before_end_utf16===end&&r.after_end_utf16===end);
+  check(name+"_old_and_new_bytes",before.slice(at,end)===needle&&after.slice(at,end)===replacement&&r.before===needle&&r.after===replacement);
+  check(name+"_subspan_identity",same(r.before_pin,G.textPin(needle))&&same(r.after_pin,G.textPin(replacement)));
+  check(name+"_preceding_complement_unchanged",before.slice(last,at)===after.slice(last,at));
+  check(name+"_byte_offset",r.before_start_byte===G.textPin(before.slice(0,at)).bytes);
+  check(name+"_line_locations",r.before_line===before.slice(0,at).split("\n").length&&r.after_line===after.slice(0,at).split("\n").length);
+  check(name+"_surrounding_context",r.prefix_context===before.slice(Math.max(0,at-180),at)&&r.suffix_context===before.slice(end,end+100));
+  const d=api.own_declarations.find(x=>x.start_utf16<=at&&end<=x.end_utf16);
+  check(name+"_inside_existing_proof_body",!!d&&at>=d.header_end_utf16&&/^(private )?theorem /.test(d.text));
+  if(d)affected.push(d.name);last=end;
+ }
+ check("final_complement_unchanged",before.slice(last)===after.slice(last));
+ const imports=s=>s.split("\n").filter(x=>x.startsWith("import "));
+ check("complete_imports_unchanged",same(imports(before),imports(after)));
+ for(const d of api.own_declarations){
+  check("declaration_header_"+d.name,after.slice(d.header_start_utf16,d.header_end_utf16)===d.header);
+  check("declaration_complete_"+d.name,after.slice(d.start_utf16,d.end_utf16)===d.text.split(needle).join(replacement));
+ }
+ for(const d of api.public_types)check("public_type_"+d.name,after.slice(d.header_start_utf16,d.header_end_utf16)===d.header);
+ check("exact_affected_theorem_set",same([...new Set(affected)].sort(),["actual_phase_nine_pair","returning_width_seven_fifth_last_not_ten"].sort()));
+ check("no_new_untrusted_proof_tokens",!/(^|\n)\s*(axiom|sorry|admit)\b/.test(after));
+ check("unchanged_finite_certificate_body",api.own_declarations.filter(d=>/image_table|window|path/.test(d.name)).every(d=>before.slice(d.start_utf16,d.end_utf16)===after.slice(d.start_utf16,d.end_utf16)));
+ check("uncompiled_status_preserved",inverse.compilation_performed===false&&inverse.status==="PRECOMPILE_ELABORATION_REPAIR_UNCOMPILED_NOT_OBSERVED_NATIVE_FAILURE");
+ return{schema:"p196.root-width7-source02-independent-delta-checks.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",old_source:oldPin,new_source:newPin,checks,check_count:checks.length,failures:checks.filter(x=>!x.pass),regions:positions.length,affected_theorems:[...new Set(affected)],compiler_calls:0,checker_calls:0,accepted_proof_repetitions:0};
+}

@@ -1,0 +1,148 @@
+(function verifyWidth8(I,B){
+"use strict";
+const load=k=>{if(k==="RootRecoveryUtilitiesSource")return B[I.hash_helpers.H.git_blob];throw Error("unknown helper");};
+const H=eval(B[I.hash_helpers.H.git_blob]),G=eval(B[I.hash_helpers.G.git_blob]);
+const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+const checks=[],ck=(name,pass,detail={})=>checks.push({name,result:pass?"PASS":"FAIL",detail});
+const text=r=>{const p=I.roles[r],s=p&&B[p.git_blob];if(typeof s!=="string")throw Error("missing "+r);return s;},json=r=>JSON.parse(text(r));
+const pin3=p=>({git_blob:p.git_blob,sha256:p.sha256,bytes:p.bytes});
+for(const [r,p] of Object.entries(I.roles))ck("complete immutable input "+r,eq(G.textPin(text(r)),pin3(p)),{pin:pin3(p)});
+const S=text("source"),A=json("api"),D=json("dependencies"),F=json("finite_input"),R=json("finite_result"),add=json("acceptance_addendum"),own=A.own_declarations;
+const im=s=>[...s.matchAll(/^import (\S+)$/gm)].map(m=>m[1]);
+const starts=[...S.matchAll(/^(?:(?:private|protected|noncomputable) )?(?:def|theorem|lemma|macro|structure|abbrev)\s+(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_'.]*))/gm)].map(m=>({name:m[1]||m[2],at:m.index}));
+ck("all 55 declaration starts",starts.length===55&&eq(starts,own.map(d=>({name:d.name,at:d.start_utf16}))));
+ck("exact two direct imports",eq(im(S),["P196.NeutralNineCap.EightBulkPhaseNineFifthPredecessorBound","P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"])&&eq(im(S),A.imports)&&eq(im(S),D.imports));
+ck("source pin matches both API and dependency descriptor",eq(A.source,I.roles.source)&&eq(D.source,I.roles.source));
+ck("only standard source mechanisms",!/\b(sorry|admit|axiom|native_decide|implemented_by|unsafe)\b/.test(S));
+ck("fixed options",eq(S.match(/^set_option .*$/gm),["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 4000000","set_option maxRecDepth 20000"]));
+function span(d,s,label){
+ ck(label+" complete body",s.slice(d.start_utf16,d.end_utf16)===d.text&&eq(G.textPin(d.text),d.pin));
+ ck(label+" exact header",s.slice(d.header_start_utf16,d.header_end_utf16)===d.header&&eq(G.textPin(d.header),d.header_pin));
+ ck(label+" complete start and header endpoint",d.header_start_utf16===d.start_utf16&&d.header_end_utf16===d.start_utf16+d.header.length&&d.end_utf16>=d.header_end_utf16);
+ const assign=d.kind==="macro"?d.text.indexOf("=>")+2:d.kind==="structure"?d.text.indexOf("where")+5:d.text.indexOf(":=")+2;
+ if(assign>1)ck(label+" header ends at declaration delimiter",d.header===d.text.slice(0,assign));
+}
+for(const d of own)span(d,S,"own "+d.name);
+const publics=own.filter(d=>d.kind==="theorem"&&!d.private);
+ck("two complete public types",publics.length===2&&A.public_types.length===2);
+for(const p of A.public_types){const d=publics.find(x=>p.name.endsWith("."+x.name));ck("public type "+p.name,!!d&&d.header===p.header&&eq(d.header_pin,p.header_pin)&&d.header_start_utf16===p.header_start_utf16&&d.header_end_utf16===p.header_end_utf16);}
+for(const p of A.public_types)ck("same-return and supplied suffix "+p.name,["(k : Nat)","(R : Nat → List Nat)","(hk : 0<k)","EightBulkMass.ReturningRightCaps (304*k) R","(hw : (R 0).length=8)","capCell k R 9 4=6","capCell k R 9 3=10","capCell k R 9 2=10","capCell k R 9 1=6"].every(x=>p.header.includes(x))&&!/interval|margin|occurrence/i.test(p.header));
+const byName=Object.fromEntries(own.map(d=>[d.name,d]));
+for(const f of A.complete_supplier_source_files){
+ const s=text("supplier_"+f.role);
+ ck("supplier entire source "+f.role,eq(G.textPin(s),f.pin));
+ ck("supplier exact import list "+f.role,eq(im(s),f.imports));
+ const rec=D.complete_accepted_base_records[f.module],extra=f.role==="Fifth"?add.accepted_Fifth:f.role==="Sixth"?add.accepted_Sixth:null;
+ ck("supplier accepted identity "+f.role,rec?rec.source_sha256===f.pin.sha256:!!extra&&eq(extra.source,f.pin));
+}
+ck("15 complete supplier files and 49 full spans",A.complete_supplier_source_files.length===15&&A.complete_consumed_supplier_spans.length===49);
+for(const d of A.complete_consumed_supplier_spans){const s=text("supplier_"+d.role);span(d,s,"supplier "+d.role+"."+d.name);ck("supplier original module "+d.role+"."+d.name,A.complete_supplier_source_files.some(f=>f.role===d.role&&f.module===d.module&&eq(f.pin,d.source)));}
+const alias=own.filter(d=>d.kind==="macro").concat(A.complete_consumed_supplier_spans.filter(d=>d.kind==="macro"));
+for(const a of alias){const m=[...a.text.matchAll(/`([A-Za-z0-9_.]+)/g)].map(x=>x[1]);const f=A.complete_supplier_source_files.find(x=>x.module===m[0]);const n=m[1]?.split(".").at(-1);ck("private alias exact target "+a.name,m.length===2&&!!f&&A.complete_consumed_supplier_spans.some(x=>x.module===m[0]&&x.name===n&&x.private));}
+ck("one new and seven inherited aliases",own.filter(d=>d.kind==="macro").length===1&&alias.length===8);
+const req=json("required104").records,cur=json("fifth_current_required104").records,fd=json("fifth_dependencies").complete_accepted_records,master=json("sixth_master"),base=D.complete_accepted_base_records;
+ck("104 complete common accepted records",Object.keys(base).length===104&&Object.keys(req).length===104&&Object.keys(cur).length===104&&Object.keys(fd).length===104);
+for(const [m,r] of Object.entries(base)){
+ ck("full base record equals required104 "+m,eq(r,req[m]));
+ ck("full base record equals current Fifth "+m,eq(r,cur[m])&&eq(r,fd[m]));
+ ck("full base record equals admitted Sixth master "+m,eq(r,master.verified_import_bindings[m]));
+}
+const allImports={};for(const [m,r] of Object.entries(base))allImports[m]=r.imports;
+for(const r of ["Fifth","Sixth"])allImports[A.complete_supplier_source_files.find(x=>x.role===r).module]=im(text("supplier_"+r));
+allImports[A.module]=im(S);
+const seen=new Set(),active=new Set(),order=[];
+function walk(m){if(m==="Std"||m==="Lean.PrivateName")return;if(seen.has(m))return;if(active.has(m)||!allImports[m])throw Error("invalid closure "+m);active.add(m);allImports[m].forEach(walk);active.delete(m);seen.add(m);order.push(m);}
+walk(A.module);
+ck("exact 107-module logical closure",order.length===107&&eq([...order].sort(),[...D.full_logical_order].sort()));
+const pos=Object.fromEntries(D.full_logical_order.map((m,i)=>[m,i]));
+for(const [m,ims]of Object.entries(allImports))ck("topological dependency order "+m,ims.every(x=>x==="Std"||x==="Lean.PrivateName"||pos[x]<pos[m]));
+for(const r of ["fifth_acceptance","sixth_acceptance"]){const p=json(r),e=r==="fifth_acceptance"?add.accepted_Fifth:add.accepted_Sixth;ck(r+" full accepted source binding",eq(pin3(p.source),e.source));ck(r+" full accepted object binding",eq(pin3(p.object),pin3(e.object)));ck(r+" exact root authority",eq(I.roles[r],e.root_acceptance));}
+ck("external addendum current accepted suppliers",add.current_logical_status.base104===104&&add.current_logical_status.total_accepted_suppliers===106&&add.current_logical_status.pending_providers===0&&add.current_logical_status.count_including_target===107);
+ck("current target remains uncompiled without a map union",add.current_logical_status.target_status==="UNCOMPILED"&&add.combined_Fifth_Sixth_runtime_map===null&&!add.compatible_runtime_input_bound&&!add.runtime_map_union&&!D.compiled&&D.actual_runtime_input===null);
+ck("no Width7 or Seventh proof dependency",!D.full_logical_order.some(m=>/WidthSeven|Seventh/.test(m))&&!D.width_seven_theorem_imported&&!D.Seventh_imported);
+ck("accepted normalizer bodies match complete records",G.textPin(text("supplier_Digits")).sha256===base["P196.N152CarrySeparation.CarrySeparation"].source_sha256&&G.textPin(text("supplier_Normalizer")).sha256===base["P196.N152CarrySeparation.NeutralRunInverse"].source_sha256);
+ck("recursive decimal digits semantics",text("supplier_Digits").includes("def digits : List Nat → Nat → List Nat\n  | [], _ => []\n  | a :: A, c => (a+c)%10 :: digits A ((a+c)/10)"));
+ck("recursive decimal exit semantics",text("supplier_TraceExit").includes("def exitCarry : List Nat → Nat → Nat\n  | [], c => c\n  | a::A,c => exitCarry A ((a+c)/10)"));
+ck("window ordering and truncation exact",text("supplier_Digits").includes("List.zipWith (·+·) (digits Q li ++ L) (H ++ ((digits Q.reverse hi).reverse ++ R))"));
+const fs=text("supplier_Frames"),fr=fs.slice(fs.indexOf("def frames : List Frame := ["),fs.indexOf("\n]\n",fs.indexOf("def frames : List Frame := ["))+2);
+const frames=[...fr.matchAll(/\{([^{}]+)\}/g)].map(m=>Object.fromEntries([...m[1].matchAll(/([A-Za-z0-9]+)\s*:=\s*(\[[^\]]*\]|true|false|\d+)/g)].map(x=>[x[1],JSON.parse(x[2])])));
+ck("complete 76 original frame literals",frames.length===76&&eq(frames,F.physical_frames));
+for(let t=0;t<frames.length;t++)ck("original frame "+t,eq(frames[t],F.physical_frames[t])&&Object.keys(frames[t]).length===15);
+const lit=F.literals,rot=text("supplier_Rotation"),front=text("supplier_Frontier");
+ck("literal even and odd words",front.includes("def eightEven : List Nat := "+JSON.stringify(lit.even_word))&&front.includes("def eightOdd : List Nat := "+JSON.stringify(lit.odd_word)));
+ck("literal low and rotation high port vectors",["even_low","odd_low","even_high","odd_high"].every(k=>rot.includes(JSON.stringify(lit[k]))));
+ck("exact original clock/rotation",rot.includes("def phase (t : Nat) : Nat := t%304")&&rot.includes("def shift (t : Nat) : Nat := (10*phase t/76)%8"));
+ck("right frame keeps exterior highIn",text("supplier_PeriodicCore").includes("highLeft1 := List.replicate f.highLeft0.length highA")&&text("supplier_PeriodicCore").includes("targetLeft := List.replicate f.targetLeft.length vPrev"));
+ck("both high-left vector lengths agree in all 76 frames",frames.every(f=>f.highLeft0.length===f.highLeft1.length));
+function scan(xs,c){const digits=[],carries=[c];for(const x of xs){digits.push((x+c)%10);c=Math.floor((x+c)/10);carries.push(c);}return{digits,carries,exit:c};}
+function word(t){const ph=t%304,k=Math.floor(10*ph/76)%8,a=ph%2?lit.odd_word:lit.even_word;return a.slice(k).concat(a.slice(0,k));}
+function ports(t){const ph=t%304,k=Math.floor(10*ph/76)%8;return{lo:(ph%2?lit.odd_low:lit.even_low)[k],hi:(ph%2?lit.odd_high:lit.even_high)[k]};}
+function frame(t){const f=JSON.parse(JSON.stringify(frames[t%76])),p=ports(t),high=scan(word(t).slice().reverse(),p.hi).digits.reverse(),ha=high.at(-1),vp=word(t+1).at(-1);f.lowIn=p.lo;f.highLeft0=Array(f.highLeft0.length).fill(ha);f.highLeft1=Array(f.highLeft1.length).fill(ha);f.prefix0=f.prefix1=true;f.targetLeft=Array(f.targetLeft.length).fill(vp);return f;}
+ck("actual eighth/ninth bulk low exits",scan(word(8),frame(8).lowIn).exit===0&&scan(word(9),frame(9).lowIn).exit===1&&word(8)[7]===0);
+ck("actual phase fifteen crop is [16]",eq(frame(15).targetLeft,[16])&&eq(word(16),[5,8,3,11,14,9,0,16]));
+function parseExpr(s){const tokens=s.match(/[A-Za-z]+|\d+|[()+/%]/g)||[];if(tokens.join("")!==s.replace(/\s/g,""))throw Error("unsupported arithmetic");let j=0;function atom(){const t=tokens[j++];if(t==="("){const a=plus();if(tokens[j++]!==")")throw Error("unclosed");return a;}if(/^\d+$/.test(t))return ["n",Number(t)];if(/^[A-Za-z]+$/.test(t))return ["v",t];throw Error("bad atom");}function mul(){let a=atom();while(tokens[j]==="/"||tokens[j]==="%"){const op=tokens[j++];a=[op,a,atom()];}return a;}function plus(){let a=mul();while(tokens[j]==="+"){j++;a=["+",a,mul()];}return a;}const a=plus();if(j!==tokens.length)throw Error("extra arithmetic");return a;}
+function value(a,e){if(a[0]==="n")return a[1];if(a[0]==="v")return e[a[1]];const x=value(a[1],e),y=value(a[2],e);return a[0]==="+"?x+y:a[0]==="/"?Math.floor(x/y):x%y;}
+const expressions=["firstImage","secondImage","thirdImage","fourthImage"].map(n=>parseExpr(byName[n].text.split(":=")[1].trim()));
+const cover=[...byName.imageCover.text.matchAll(/a=(\d+) ∧ b=(\d+) ∧ q=(\d+)/g)].map(m=>m.slice(1).map(Number));
+ck("21 source cover triples",cover.length===21&&eq(cover,R.triples)&&eq(cover,A.actual_attachment.phase9_complete_triples));
+const keys=new Set(),groups=Array.from({length:19},()=>({count:0,valid:0,errors:[]})),solutions=[];
+for(const row of R.preimageCases){
+ const[v,u,p,z,r]=row,e={v,u,p,z,r},g=groups[v];if(!g)throw Error("preimage domain");
+ const good=Number.isInteger(v)&&v>=0&&v<=18&&Number.isInteger(u)&&u>=0&&u<=18&&Number.isInteger(p)&&p>=0&&p<=18&&(z===1||z===10)&&(r===0||r===1);
+ const key=[v,u,p,z,r].join(",");if(!good||keys.has(key))g.errors.push(key+":domain");keys.add(key);g.count++;
+ const l1=Math.floor(v/10),l2=Math.floor((u+l1)/10),l3=Math.floor((p+l2)/10),hz=Math.floor((z+r)/10),hp=Math.floor((p+hz)/10),hu=Math.floor((u+hp)/10),hv=Math.floor((v+hu)/10);
+ const a=expressions.map(a=>value(a,e)),e9=Math.floor((a[1]+Math.floor((a[0]+1)/10))/10),ante=a[3]===10&&((a[2]===13&&e9===1)||(a[2]===14&&e9===0)||a[2]===18);
+ const expected=[v,u,p,z,r,l1,l2,l3,hz,hp,hu,hv,...a,e9,ante];
+ if(!eq(row,expected))g.errors.push(key+":values");if(ante){g.valid++;solutions.push(row);if(!cover.some(x=>eq(x,a.slice(0,3))))g.errors.push(key+":cover");}
+}
+for(let v=0;v<19;v++){const d=byName["image_table_"+v];ck("complete scalar certificate fiber "+v,groups[v].count===19*19*4&&groups[v].errors.length===0,{cases:groups[v].count,antecedents:groups[v].valid});ck("ordinary decision certificate "+v,!!d&&d.header.includes("∀ u p : Fin 19")&&d.header.includes("∀ r : Fin 2")&&d.header.includes("imageImplication "+v+" u.val p.val 1 r.val")&&d.header.includes("imageImplication "+v+" u.val p.val 10 r.val")&&d.text.trim().endsWith("decide"));}
+ck("complete 27436 saved-domain cover",keys.size===27436&&R.preimageCases.length===27436);
+ck("all 266 saved antecedents retained",solutions.length===266&&eq(solutions,R.solutions));
+const triples=[...new Set(solutions.map(r=>JSON.stringify(r.slice(12,15))))].map(JSON.parse).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+ck("no extra or missing scalar image",eq(triples,cover));
+function step(t,cap){const Q=word(t).concat(cap),f=frame(t),l=scan(Q,f.lowIn),h=scan(Q.slice().reverse(),f.highIn),left=l.digits.concat(l.exit===0?f.lowHead0:f.lowHead1),right=(h.exit===0?f.highLeft0:f.highLeft1).concat(h.digits.slice().reverse(),l.exit===0?f.highRight0:f.highRight1),win=left.slice(0,Math.min(left.length,right.length)).map((x,i)=>x+right[i]),cut=f.targetLeft.length,Z=win.slice(cut,cut+16);return{Q,f,l,h,left,right,win,Z,cap:Z.slice(8)};}
+let windows=0,failures=0,bulk=0,terminal=0;
+const paths=[];
+for(let i=0;i<21;i++){
+ const p=R.continuations[i],d=byName["path_"+i+"_impossible"],start=cover[i].concat([10,6,10,10,6]);
+ ck("path "+i+" same full seed",eq(p.initial,start)&&d.header.includes("(h9 : U 9="+JSON.stringify(start)+")"));
+ const calls=[...d.text.matchAll(/apply unique_cap_successor (\d+) (\[[^\]]+\]) \(U (\d+)\) (\[[^\]]+\])/g)].map(m=>({t:Number(m[1]),source:JSON.parse(m[2]),target_t:Number(m[3]),target:JSON.parse(m[4])}));
+ ck("path "+i+" complete edge count",calls.length===p.trace.length-1);
+ let current=start,expectedPhase=9;
+ for(let j=0;j<p.trace.length;j++){
+  const saved=p.trace[j],x=step(saved.phase,current);
+  ck("path "+i+" phase "+saved.phase+" exact same source",saved.phase===expectedPhase&&eq(saved.source_cap,current)&&eq(saved.source_row,x.Q));
+  ck("path "+i+" phase "+saved.phase+" exact exterior frame",eq(saved.frame,x.f));
+  ck("path "+i+" phase "+saved.phase+" complete actual scans",eq(saved.low_scan,x.l)&&eq(saved.reverse_scan,x.h));
+  ck("path "+i+" phase "+saved.phase+" complete window",eq(saved.low_window,x.left)&&eq(saved.high_window,x.right)&&eq(saved.window,x.win));
+  ck("path "+i+" phase "+saved.phase+" physical crop",eq(saved.target_row,x.Z)&&eq(saved.target_cap,x.cap)&&eq(saved.expected_next_word,word(saved.phase+1)));
+  if(j<p.trace.length-1){
+   const c=calls[j],target=x.f.targetLeft.concat(word(c.t+1),c.target,x.f.targetRight);
+   ck("source proof full literal equality "+i+"/"+j,c.t===saved.phase&&c.target_t===c.t+1&&eq(c.source,current)&&eq(c.target,x.cap)&&eq(x.win,target)&&saved.accepted);
+   ck("same U witness transport "+i+"/"+j,d.text.includes("simpa only [h"+c.t+"] using hedge "+c.t));
+   windows++;current=c.target;expectedPhase++;
+  }else{
+   const m=d.text.match(/congrArg \(fun W : List Nat => W\.(reverse\.)?getD (\d+) 0\) \(hedge (\d+)\)\.2\.2\.1/),e=d.text.match(/change (\d+)=(\d+) at bad/);
+   let actual,required,supported=false;
+   if(m&&m[1]){actual=x.win.at(-1);required=x.f.targetRight.at(-1);supported=x.f.targetRight.length>0&&Number(m[2])===0;terminal++;}
+   else if(m){const ix=Number(m[2]),prefix=x.f.targetLeft.concat(word(saved.phase+1));actual=x.win[ix];required=prefix[ix];supported=ix<prefix.length;bulk++;}
+   ck("source proof actual terminal contradiction "+i,!!m&&!!e&&supported&&Number(m[3])===saved.phase&&actual===Number(e[1])&&required===Number(e[2])&&actual!==required&&!saved.accepted&&p.first_failure===saved.phase,{phase:saved.phase,actual,required,kind:m&&m[1]?"right_exterior":"bulk_after_crop"});
+   failures++;paths.push({path:i,seed:start,continuing_edges:calls.length,first_failure:saved.phase,kind:m&&m[1]?"right_exterior":"bulk_after_crop",actual,required});
+  }
+ }
+ const main=byName.returning_width_eight_fifth_last_not_ten.text;
+ ck("public proof branch "+i+" preserves all eight cells",main.includes("have row9 : U 9="+JSON.stringify(start))&&main.includes("eight_cells (U 9) "+start.join(" ")+" hlen")&&main.includes("exact path_"+i+"_impossible U hedge row9"));
+}
+ck("all 103 continuation equalities and 21 actual contradictions",windows===103&&failures===21&&bulk===19&&terminal===2&&paths.every(p=>p.first_failure<=20));
+const actual=byName.actual_phase_nine_triple.text;
+ck("actual Q A L H share the one return",["let Q := fun u => fullRow k R u","let A := fun u i => cell (Q u) (8+i)","let L := fun u i => lowAt (Q u) (rightFrameAt u).lowIn (8+i)","let H := fun u i => highAt (Q u) (rightFrameAt u).highIn (8+i)","existingPhaseElevenEdge k R hk h u"].every(s=>actual.includes(s)));
+ck("exact current indices and following reverse scan",eq(A.actual_attachment.preimage_current_full_indices,[8,9,10,11])&&A.actual_attachment.preimage_following_reverse_scan===12&&12<16);
+for(const j of [8,9,10,11])ck("interior theorem all bounds "+j,0<j&&j<16&&0<=j&&j-0<16&&actual.includes("right_cap_interior_step 8 "+j+" (Q 8) (Q 9) (hedge 8)"));
+ck("same Fifth predecessor supplies fifth-last phase8",actual.includes("returning_phase_nine_suffix_predecessor k R hk h")&&actual.includes("preceding.2.2.2.2.1")&&actual.includes("A 8 3=1 ∨ A 8 3=10"));
+ck("same Sixth predecessor supplies actual carry",actual.includes("returning_phase_nine_upper_sixth_profile k R hk h")&&actual.includes("(profile.1 hy).1")&&actual.includes("sixthLastLowAtNine k R=L 9 2")&&2+8===8+2);
+ck("eight cells reconstructs entire cap",byName.eight_cells.header.includes("W.length=8")&&byName.eight_cells.text.includes("have hz : W=[]")&&byName.eight_cells.text.includes("rw [h0,h1,h2,h3,h4,h5,h6,h7]"));
+ck("successor cancellation preserves both physical exterior lists",byName.unique_cap_successor.text.includes("h.2.2.1")&&byName.unique_cap_successor.text.includes("hwin.symm.trans hz")&&byName.unique_cap_successor.text.includes("cancel_back")&&byName.unique_cap_successor.text.includes("cancel_front (word (u+1)) Q Z he"));
+ck("upper nine uses accepted upper ten and new exclusion",byName.returning_width_eight_fifth_last_le_nine.text.includes("returning_phase_nine_fifth_last_le_ten k R hk h (by omega) ha hb hc hd")&&byName.returning_width_eight_fifth_last_le_nine.text.includes("returning_width_eight_fifth_last_not_ten k R hk h hw ha hb hc hd"));
+const failed=checks.filter(x=>x.result!=="PASS");
+return {schema:"p196.e8.width-eight-upper-tail.independent-source-checks.v1",status:failed.length?"FAIL":"PASS_SOURCE_MATHEMATICS_PENDING_SELECTED_TACTIC_SUCCESSOR",source:I.roles.source,checks,check_count:checks.length,passed:checks.length-failed.length,failed:failed.length,finite_certificate_summary:{saved_preimage_cases:27436,valid_antecedents:266,necessary_images:21,continuing_full_frame_equalities:windows,terminal_contradictions:failures,paths},compiler_run:false,accepted_replay:false,original_requests:false,opaque_body_requests:false,runtime_map_union:false};
+})
