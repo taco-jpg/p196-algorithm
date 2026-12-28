@@ -1,0 +1,197 @@
+def NineFiveNextSupport (q : Nat) : Prop :=
+  q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 5 ∨ q = 6 ∨ q = 7 ∨
+  q = 9 ∨ q = 10 ∨ q = 11 ∨ q = 14 ∨ q = 15 ∨ q = 16
+
+def FiveNextRows (u t r q a b c : Nat) : Prop :=
+  (u = 0 ∧ t = 1 ∧ r = 3 ∧ q = 7 ∧ a = 0 ∧ b = 0 ∧ c = 0) ∨
+  (u = 0 ∧ t = 1 ∧ r = 4 ∧ q = 9 ∧ a = 0 ∧ b = 1 ∧ c = 0) ∨
+  (u = 0 ∧ t = 1 ∧ r = 4 ∧ q = 10 ∧ a = 0 ∧ b = 1 ∧ c = 1) ∨
+  (u = 0 ∧ t = 2 ∧ r = 5 ∧ q = 11 ∧ a = 1 ∧ b = 0 ∧ c = 0) ∨
+  (u = 0 ∧ t = 2 ∧ r = 6 ∧ q = 14 ∧ a = 1 ∧ b = 1 ∧ c = 1) ∨
+  (u = 1 ∧ t = 3 ∧ r = 7 ∧ q = 15 ∧ a = 0 ∧ b = 0 ∧ c = 0) ∨
+  (u = 1 ∧ t = 3 ∧ r = 7 ∧ q = 16 ∧ a = 0 ∧ b = 0 ∧ c = 1) ∨
+  (u = 1 ∧ t = 4 ∧ r = 9 ∧ q = 9 ∧ a = 1 ∧ b = 0 ∧ c = 0) ∨
+  (u = 4 ∧ t = 9 ∧ r = 9 ∧ q = 9 ∧ a = 0 ∧ b = 0 ∧ c = 0) ∨
+  (u = 9 ∧ t = 9 ∧ r = 9 ∧ q = 9 ∧ a = 0 ∧ b = 0 ∧ c = 0)
+
+private theorem bounded_eighteen_cases (q : Nat) (hq : q ≤ 18) :
+    q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 ∨ q = 5 ∨ q = 6 ∨
+    q = 7 ∨ q = 8 ∨ q = 9 ∨ q = 10 ∨ q = 11 ∨ q = 12 ∨
+    q = 13 ∨ q = 14 ∨ q = 15 ∨ q = 16 ∨ q = 17 ∨ q = 18 := by omega
+
+private theorem nine_cut_scalar (a : Nat) (ha : a ≤ 1) :
+    (9 + a) / 10 = a := by
+  rcases bit_cases a ha with rfl | rfl <;> decide
+
+private theorem fourteen_carry_scalar (a : Nat) (ha : a ≤ 1) :
+    (14 + a + 1) / 10 = 1 := by
+  rcases bit_cases a ha with rfl | rfl <;> decide
+
+private theorem nine_five_future_scalar (q beta e f alpha y b z w c : Nat)
+    (hq : q ≤ 18) (hb : beta ≤ 1) (he : e ≤ 1) (hf : f ≤ 1)
+    (ea : alpha = (q + beta) / 10)
+    (ey : y = q % 10 + (9 + alpha) % 10)
+    (eb : b = (y + e) / 10)
+    (ez : z = (14 + alpha + 1) % 10 + (14 + alpha + b) % 10)
+    (ew : w = (y + 1) % 10 + (y + e) % 10)
+    (ec : c = (w + f) / 10)
+    (high : (z + c) / 10 = 1)
+    (small0 : z % 10 + (z + c) % 10 ≤ 9)
+    (small1 : (w + z / 10) % 10 + (w + f) % 10 ≤ 9) :
+    NineFiveNextSupport q ∧ (q = 9 → alpha = 1 ∧ z / 10 = 1 ∧ y = 9) := by
+  subst alpha
+  subst y
+  subst b
+  subst z
+  subst w
+  subst c
+  rcases bounded_eighteen_cases q hq with
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases bit_cases beta hb with rfl | rfl <;>
+    rcases bit_cases e he with rfl | rfl <;>
+    rcases bit_cases f hf with rfl | rfl <;>
+    simp [NineFiveNextSupport] at high small0 small1 ⊢
+
+theorem nine_after_five_next_support (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hB : Admissible (L + 1) (nextColumns q L))
+    (hi : i + 1 < L) (hg : carry q L = 1)
+    (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) j ≤ 9)
+    (qi : q i = 9) (ql : carry q i = 0)
+    (bi : nextColumns q L i = 14 + carry q (L - i))
+    (bl : carry (nextColumns q L) i = 1)
+    (cl : carry (nextColumns (nextColumns q L) (L + 1)) i = 0)
+    (ch : carry (nextColumns (nextColumns q L) (L + 1)) ((L + 1) - i) = 1) :
+    NineFiveNextSupport (q (i + 1)) ∧
+    carry (nextColumns q L) (i + 1) = 1 ∧
+    (q (i + 1) = 9 → carry q (L - (i + 1)) = 1 ∧
+      nextColumns q L (i + 1) = 9 ∧
+      carry (nextColumns (nextColumns q L) (L + 1)) (i + 1) = 1) := by
+  let B := nextColumns q L
+  let C := nextColumns B (L + 1)
+  change Admissible (L + 1) B at hB
+  change carry B (L + 1) = 0 at hB0
+  change carry C (L + 1) = 0 at hC0
+  change ∀ j, j < L + 1 → nextColumns C (L + 1) j ≤ 9 at hsmall
+  change B i = 14 + carry q (L - i) at bi
+  change carry B i = 1 at bl
+  change carry C i = 0 at cl
+  change carry C ((L + 1) - i) = 1 at ch
+  have hC : Admissible (L + 1) C := by
+    simpa only [C,nextWidth,hB0,if_true] using NormalizationBridge.admissible_next B (L + 1) hB
+  have hi0 : i < L + 1 := by omega
+  have hi1 : i + 1 < L + 1 := Nat.lt.step hi
+  have qb0 := row_bit q L (L - i) hq (Nat.sub_le _ _)
+  have qb1 := row_bit q L (L - (i + 1)) hq (Nat.sub_le _ _)
+  have qb2 := row_bit q L (L - (i + 2)) hq (Nat.sub_le _ _)
+  have eb2 := row_bit B (L + 1) ((L + 1) - (i + 2)) hB (Nat.sub_le _ _)
+  have fb2 := row_bit C (L + 1) ((L + 1) - (i + 2)) hC (Nat.sub_le _ _)
+  have qh : carry q (L - i) = carry q (L - (i + 1)) := by
+    calc
+      carry q (L - i) = (q i + carry q (L - (i + 1))) / 10 :=
+        row_high q L i hq (by omega)
+      _ = carry q (L - (i + 1)) := by
+        simpa only [qi] using nine_cut_scalar _ qb1
+  have ea : carry q (L - (i + 1)) = (q (i + 1) + carry q (L - (i + 2))) / 10 := by
+    simpa only [Nat.add_assoc] using row_high q L (i + 1) hq hi
+  have ql1 : carry q (i + 1) = 0 := by rw [row_low q i,qi,ql]
+  have ey : B (i + 1) = q (i + 1) % 10 + (9 + carry q (L - (i + 1))) % 10 := by
+    simpa only [qi,ql1,Nat.add_zero] using row_grow q L i hq hi hg
+  have eb : carry B ((L + 1) - (i + 1)) =
+      (B (i + 1) + carry B ((L + 1) - (i + 2))) / 10 := by
+    simpa only [Nat.add_assoc] using row_high B (L + 1) (i + 1) hB hi1
+  have ez : C i = (14 + carry q (L - (i + 1)) + 1) % 10 +
+      (14 + carry q (L - (i + 1)) + carry B ((L + 1) - (i + 1))) % 10 := by
+    simpa only [bi,bl,qh] using row_ng B (L + 1) i hB hi0 hB0
+  have bl1 : carry B (i + 1) = 1 := by
+    calc
+      carry B (i + 1) = (B i + carry B i) / 10 := row_low B i
+      _ = 1 := by simpa only [bi,bl] using fourteen_carry_scalar _ qb0
+  have cl1 : carry C (i + 1) = C i / 10 := by rw [row_low C i,cl,Nat.add_zero]
+  have ew : C (i + 1) = (B (i + 1) + 1) % 10 +
+      (B (i + 1) + carry B ((L + 1) - (i + 2))) % 10 := by
+    simpa only [Nat.add_assoc,bl1] using row_ng B (L + 1) (i + 1) hB hi1 hB0
+  have ec : carry C ((L + 1) - (i + 1)) =
+      (C (i + 1) + carry C ((L + 1) - (i + 2))) / 10 := by
+    simpa only [Nat.add_assoc] using row_high C (L + 1) (i + 1) hC hi1
+  have high : (C i + carry C ((L + 1) - (i + 1))) / 10 = 1 := by
+    simpa only [ch] using (row_high C (L + 1) i hC hi0).symm
+  have small0 : C i % 10 + (C i + carry C ((L + 1) - (i + 1))) % 10 ≤ 9 := by
+    have he := row_ng C (L + 1) i hC hi0 hC0
+    simp only [cl,Nat.add_zero] at he
+    rw [← he]
+    exact hsmall i hi0
+  have small1 : (C (i + 1) + C i / 10) % 10 +
+      (C (i + 1) + carry C ((L + 1) - (i + 2))) % 10 ≤ 9 := by
+    have he := row_ng C (L + 1) (i + 1) hC hi1 hC0
+    simp only [Nat.add_assoc,cl1] at he
+    rw [← he]
+    exact hsmall (i + 1) hi1
+  have scalar := nine_five_future_scalar _ _ _ _ _ _ _ _ _ _
+    (hq.2.2.1 (i + 1) hi) qb2 eb2 fb2 ea ey eb ez ew ec high small0 small1
+  refine ⟨scalar.1,bl1,?_⟩
+  intro qnine
+  obtain ⟨qh1,clnext,bnext⟩ := scalar.2 qnine
+  exact ⟨qh1,bnext,cl1.trans clnext⟩
+
+private theorem five_next_triple_scalar (u t r q a b c : Nat)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (hU : (u + a) / 10 = 0) (hT : (t + b) / 10 = 0) (hR : (r + c) / 10 = 0)
+    (et : t = (u + 1) % 10 + (u + a) % 10)
+    (er : r = (t + 1) % 10 + (t + b) % 10)
+    (eq : q = (r + 1) % 10 + (r + c) % 10)
+    (support : NineFiveNextSupport q) :
+    FiveNextRows u t r q a b c ∧ (u = 0 ∨ u = 1 ∨ u = 4 ∨ u = 9) := by
+  have choices : u = 0 ∨ u = 1 ∨ u = 2 ∨ u = 3 ∨ u = 4 ∨ u = 5 ∨
+      u = 6 ∨ u = 7 ∨ u = 8 ∨ u = 9 := by
+    clear hb hc hT hR et er eq support
+    omega
+  rcases choices with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases bit_cases a ha with rfl | rfl <;>
+    rcases bit_cases b hb with rfl | rfl <;>
+    rcases bit_cases c hc with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at et <;> subst t <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at er <;> subst r <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at eq <;> subst q <;>
+    simp [FiveNextRows,NineFiveNextSupport] at hU hT hR support ⊢
+
+private theorem five_next_predecessor_scalar (p u n : Nat)
+    (hp : p ≤ 18) (hn : n ≤ 1) (high : (p + n) / 10 = 1)
+    (he : u = p % 10) (hu : u = 0 ∨ u = 1 ∨ u = 4 ∨ u = 9) :
+    p = 9 ∨ p = 10 ∨ p = 11 ∨ p = 14 := by
+  have hlo : 9 ≤ p := by
+    clear he hu
+    omega
+  rcases hu with hu0 | hu1 | hu4 | hu9
+  · exact Or.inr (Or.inl (by omega))
+  · exact Or.inr (Or.inr (Or.inl (by omega)))
+  · exact Or.inr (Or.inr (Or.inr (by omega)))
+  · exact Or.inl (by omega)
+
+private theorem four_transfer_matched (p a low alpha beta delta : Nat)
+    (hlo : 9 ≤ p) (hhi : p ≤ 11)
+    (h : CarryTransfer 4 a low alpha beta delta p) :
+    a = p - 4 + 9 * beta ∧ low = beta := by
+  rcases h with normal | lower | upper
+  · exact ⟨by have balance := normal.1; omega,normal.2⟩
+  · have impossible := lower.2.2.2.2.2
+    omega
+  · have impossible := upper.2.2.2.2.2
+    omega
+
+private theorem four_transfer_upper (a low alpha beta delta : Nat)
+    (ha : a ≤ 18) (hbeta : beta ≤ 1)
+    (hlow : low = (a + alpha) / 10)
+    (h : CarryTransfer 4 a low alpha beta delta 14) :
+    a = 9 ∧ low = 0 ∧ alpha = 0 ∧ beta = 1 ∧ delta = 1 := by
+  rcases h with normal | lower | upper
+  · have balance := normal.1
+    have loweq := normal.2
+    rcases bit_cases beta hbeta with rfl | rfl <;> omega
+  · have impossible := lower.2.2.2.2.2
+    omega
+  · exact ⟨upper.1,upper.2.2.2.2.1,upper.2.1,upper.2.2.1,upper.2.2.2.1⟩
+
