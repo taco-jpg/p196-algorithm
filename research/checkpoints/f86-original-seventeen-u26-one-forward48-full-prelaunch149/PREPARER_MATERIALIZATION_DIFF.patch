@@ -1,0 +1,37 @@
+--- original_generic
++++ exact_cross_device_materialization
+@@ -1,5 +1,5 @@
+ from pathlib import Path
+-import json, hashlib, shutil, os, re, time, difflib
++import json, hashlib, shutil, os, re, time, difflib, errno
+ B=Path(__file__).resolve().parent
+ def read(p): return json.loads(Path(p).read_text())
+ def fp_bytes(b): return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+@@ -85,17 +85,24 @@
+     if rel in inputs:ck('same_inherited_extra.'+rel,all(record['binding'][k]==v for k,v in inputs[rel].items()))
+     else:inputs[rel]=record['binding']
+ ck('exact_input_count',len(inputs)==S['expected_inputs']);(B/'objects').mkdir(exist_ok=True)
++materializations=[]
+ for rel,pin in inputs.items():
+     old=O/'objects'/rel
+     if not old.exists():old=Path(extras['objects'][rel]['path'])
+     actual=fp(old);ck('input.'+rel,all(actual[k]==v for k,v in pin.items()))
+     new=B/'objects'/rel;new.parent.mkdir(parents=True,exist_ok=True)
+-    if not new.exists():os.link(old,new)
+-    ck('hardlink.'+rel,os.stat(old).st_ino==os.stat(new).st_ino and os.stat(old).st_dev==os.stat(new).st_dev)
++    if not new.exists():
++        try:os.link(old,new)
++        except OSError as error:
++            if error.errno!=errno.EXDEV:raise
++            shutil.copyfile(old,new)
++    linked=os.stat(old).st_ino==os.stat(new).st_ino and os.stat(old).st_dev==os.stat(new).st_dev
++    ck('exact_materialization.'+rel,fp(new)==actual)
++    materializations.append({'relative':rel,'source':str(old),'destination':str(new),'method':'HARDLINK' if linked else 'EXACT_COPY','source_device':os.stat(old).st_dev,'destination_device':os.stat(new).st_dev,'binding':actual})
+ copy_exact(P/source_file,B/'CURRENT_TARGET_SOURCE.lean.txt');copy_exact(P/audit_file,B/'CURRENT_TARGET_AUDIT.lean.txt');copy_exact(P/genuine['file'],B/'CURRENT_TARGET_GENUINE_REVIEW.json')
+ put('ROOT_CURRENT_TARGET_REVIEW.json',{'schema':1,'status':S['current_status'],'candidate':origin['candidate'],'source_file':source_file,'source':origin['source'],'audit_file':audit_file,'audit':origin['audit'],'original_genuine_review':genuine,'genuine_readback':remote[S['readback_key']],'original17_14_five_retained':True,'source_changed':False,'source_declarations':S['expected_declarations'],'new_checked_dependency':previous['object'],'checked_extra_inputs':fp(B/S['extra_objects_file']),'dependency_public_type_unchanged':True,'checks':checks,'count':len(checks),'failed':0,'native_processes':0,'P196':'UNDECIDED'})
+ put('SAME_THEOREM_COST_LEDGER.json',{'schema':1,'status':'FIRST_OWNED_FULL_ORIGINAL_SUCCESSOR_ATTEMPT','theorem_module':module,'candidate':S['candidate'],'prior_attempts':0,'prior_recorded_wall_seconds':'0','total_wall_ceiling_seconds':'1200','remaining_recorded_wall_seconds':'1200','stage_shutdown_reserve_seconds':'2','all_new_compile_replay_audit_stages_share_remaining':True,'owned_pipeline_evidence':'The existing exact original source and genuine review were source-only; original consumer has not run in this owned chain. Accepted isolated components are not treated as a full consumer acceptance.','predecessor_costs_reused_not_erased':{'Refined_ledger':'811042980e9bbe682fa00179eb82b94060d754bd','Mirror_result':'c408b3559ff20c84d199e9bb036a19c82b383ed7','Fifteen_result':'ceeef6e21239a9fd664a5c2d5c1931948390d799','immediate_result':S['previous_publication'],'immediate_same_theorem_wall_seconds':previous['same_theorem_cumulative_recorded_wall_seconds']},'new_same_theorem_budget_reset':False,'distinct_public_theorem_from_predecessors':True,'accepted_predecessor_reruns':0})
+-put('PREDECESSOR_REUSE.json',{'status':'EXACT_CHECKED_OBJECTS_HARDLINKED','input_count':len(inputs),'input_bindings':inputs,'immediate_result':S['previous_publication'],'immediate_report':fp(B/f'target_{index-1:02d}/RUN.json'),'accepted_dependency_rebuilds':0,'prior_native_stages_rerun':0})
++put('PREDECESSOR_REUSE.json',{'status':'EXACT_CHECKED_OBJECTS_MATERIALIZED','materializations':materializations,'hardlinks':sum(x['method']=='HARDLINK' for x in materializations),'exact_copies':sum(x['method']=='EXACT_COPY' for x in materializations),'input_count':len(inputs),'input_bindings':inputs,'immediate_result':S['previous_publication'],'immediate_report':fp(B/f'target_{index-1:02d}/RUN.json'),'accepted_dependency_rebuilds':0,'prior_native_stages_rerun':0})
+ 
+ original=(O/'RUN_TARGET_LOCAL.py').read_text();wrapper=original;changes=[]
+ def change(label,old,new):
