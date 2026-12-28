@@ -1,0 +1,54 @@
+private theorem wrap_scalar (k q u t r z a b c n v w x y d : Nat)
+    (hK : k = 7 ∨ k = 9) (hx : x ≤ 1) (hy : y ≤ 1) (hd : d ≤ 1)
+    (hRows : FourteenFilteredRows q u t r z a b c)
+    (hAffine : n + k = 2 * u)
+    (hu : (n + x) / 10 = a) (ht : (v + y) / 10 = b) (hr : (w + d) / 10 = c)
+    (hv : v = (n + (u + 1) / 10) % 10 + (n + x) % 10)
+    (hw : w = (v + t / 10) % 10 + (v + y) % 10) : FourteenWrapRows k q u t r z a b c := by
+  have xx : x = 0 ∨ x = 1 := by clear hK hy hd hRows hAffine hu ht hr hv hw; omega
+  have yy : y = 0 ∨ y = 1 := by clear hK hx hd hRows hAffine hu ht hr hv hw xx; omega
+  have dd : d = 0 ∨ d = 1 := by clear hK hx hy hRows hAffine hu ht hr hv hw xx yy; omega
+  have ne : n = 2 * u - k := by omega
+  subst n
+  unfold FourteenFilteredRows at hRows
+  rcases hRows with ⟨rfl,hRows⟩ | ⟨rfl,hRows⟩ | ⟨rfl,hRows⟩
+SCALAR_CASES
+
+theorem same_fourteen_wrap_next_rows
+    (U : Nat → Nat) (L i k : Nat)
+    (hU : Admissible L U) (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hi : i + 2 < L) (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hUl : carry U (i + 1) = 1) (hTl : carry (T U L) (i + 1) = 0)
+    (hRows : FourteenFilteredRows (Q U L i) (U (i + 1)) (T U L (i + 1))
+      (R U L (i + 1)) (Q U L (i + 1)) (carry U (L - (i + 2)))
+      (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2))))
+    (hK : k = 7 ∨ k = 9) (hAffine : U (i + 2) + k = 2 * U (i + 1)) :
+    FourteenWrapRows k (Q U L i) (U (i + 1)) (T U L (i + 1)) (R U L (i + 1))
+      (Q U L (i + 1)) (carry U (L - (i + 2)))
+      (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2))) := by
+  have lowU : carry U (i + 2) = (U (i + 1) + 1) / 10 := by
+    have e := row_low U (i + 1)
+    rw [hUl] at e
+    simpa only [Nat.add_assoc] using e
+  have lowT : carry (T U L) (i + 2) = T U L (i + 1) / 10 := by
+    have e := row_low (T U L) (i + 1)
+    rw [hTl,Nat.add_zero] at e
+    simpa only [Nat.add_assoc] using e
+  have eu : (U (i + 2) + carry U (L - (i + 3))) / 10 = carry U (L - (i + 2)) := by
+    simpa only [Nat.add_assoc] using (row_high U L (i + 2) hU hi).symm
+  have et : (T U L (i + 2) + carry (T U L) (L - (i + 3))) / 10 = carry (T U L) (L - (i + 2)) := by
+    simpa only [Nat.add_assoc] using (row_high (T U L) L (i + 2) hT hi).symm
+  have er : (R U L (i + 2) + carry (R U L) (L - (i + 3))) / 10 = carry (R U L) (L - (i + 2)) := by
+    simpa only [Nat.add_assoc] using (row_high (R U L) L (i + 2) hR hi).symm
+  have emitT : T U L (i + 2) = (U (i + 2) + (U (i + 1) + 1) / 10) % 10 + (U (i + 2) + carry U (L - (i + 3))) % 10 := by
+    simpa only [T,lowU,Nat.add_assoc] using row_ng U L (i + 2) hU hi hcU
+  have emitR : R U L (i + 2) = (T U L (i + 2) + T U L (i + 1) / 10) % 10 + (T U L (i + 2) + carry (T U L) (L - (i + 3))) % 10 := by
+    simpa only [R,lowT,Nat.add_assoc] using row_ng (T U L) L (i + 2) hT hi hcT
+  exact wrap_scalar k (Q U L i) (U (i + 1)) (T U L (i + 1)) (R U L (i + 1)) (Q U L (i + 1))
+    (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2)))
+    (U (i + 2)) (T U L (i + 2)) (R U L (i + 2))
+    (carry U (L - (i + 3))) (carry (T U L) (L - (i + 3))) (carry (R U L) (L - (i + 3)))
+    hK (row_bit U L (L - (i + 3)) hU (Nat.sub_le _ _))
+    (row_bit (T U L) L (L - (i + 3)) hT (Nat.sub_le _ _))
+    (row_bit (R U L) L (L - (i + 3)) hR (Nat.sub_le _ _))
+    hRows hAffine eu et er emitT emitR
