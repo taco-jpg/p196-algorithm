@@ -1,0 +1,16 @@
+(function reproduceUpperTailNativePeer(index,readFullOrdinaryText,G){
+ function text(pin){const t=readFullOrdinaryText(pin.git_blob),got=G.textPin(t);for(const k of ["git_blob","sha256","bytes"])if(got[k]!==pin[k])throw Error("Ordinary evidence identity mismatch "+pin.git_blob);return t;}
+ const json=pin=>JSON.parse(text(pin)),ci=json(index.control_inputs),ki=json(index.canonical_inputs);
+ const controlInput={handoff:json(ci.handoff),manifest:json(ci.manifest),members:ci.members.map(m=>({...m,text:text(m.pin)}))};
+ const controls=eval(text(ci.verifier))(controlInput,G);
+ const controlText=JSON.stringify(controls,null,2)+"\n";
+ if(controlText!==text(index.control_checks))throw Error("Independent control result differs");
+ const f=json(ki.fresh_metadata);
+ const canonicalInput={whole:json(ki.whole),runtime:json(ki.runtime),handoff:json(ki.handoff),publication:json(ki.publication),candidate_commit:f.candidate_commit,parent_commit:f.parent_commit,current_nodes:f.current_nodes,physical_extra_nodes:f.physical_extra_nodes,current_observations:f.current_observations,packet:json(ki.packet),root_admission:json(ki.root_admission),original_audit:json(ki.original_audit),author_physical:json(ki.author_physical),outer:json(ki.outer),runtime_pin:ki.runtime,wrapper_text:text(ki.wrapper),workflow_text:text(ki.workflow),commit_qualification:json(ki.commit_qualification),custody:json(ki.custody)};
+ const canonical=eval(text(ki.verifier))(canonicalInput,G),canonicalText=JSON.stringify(canonical,null,2)+"\n";
+ const pm=json(index.canonical_checks_parts),assembled=pm.parts.slice().sort((a,b)=>a.order-b.order).map(x=>text(x.pin)).join("");
+ for(const k of ["git_blob","sha256","bytes"])if(G.textPin(assembled)[k]!==pm.whole_virtual_pin[k])throw Error("Canonical parts mismatch");
+ if(canonicalText!==assembled)throw Error("Independent canonical result differs");
+ if(controls.counts.failed||canonical.counts.failed)throw Error("Review failed");
+ return {status:"PASS_EXACT_PEER_REPRODUCTION",control_passed:controls.counts.passed,canonical_passed:canonical.counts.passed,total_passed:controls.counts.passed+canonical.counts.passed,source_proof_actions:0,original_requests:0,opaque_body_reads:0,LOCAL_remote_GETs:0};
+})

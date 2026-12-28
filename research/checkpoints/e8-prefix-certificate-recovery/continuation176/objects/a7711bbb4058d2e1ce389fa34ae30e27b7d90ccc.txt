@@ -1,0 +1,154 @@
+(function verify(I,read,G,H){
+"use strict";
+const J=x=>JSON.parse(read(x)), stable=x=>JSON.stringify(H.canon(x)), eq=(a,b)=>stable(a)===stable(b), checks=[];
+function short(x){if(x===undefined)return null;const s=stable(x);return s.length>360?{complete_json_bytes:H.utf8(s).length,complete_json_sha256:H.sha256(H.utf8(s))}:x;}
+function test(id,ok,expected,actual){checks.push({id,status:ok?"PASS":"FAIL",expected:short(expected),actual:short(actual)});}
+function same(id,actual,expected){test(id,eq(actual,expected),expected,actual);}
+function pin(p){return{git_blob:p.git_blob,sha256:p.sha256,bytes:p.bytes};}
+const P=J(I.packet),F=J(I.handoff),A=J(I.author_physical),M=J(I.manifest),C=J(I.custody),R=J(I.runtime),K=J(I.contract),D=J(I.metadata),B=J(I.body_inventory),S=I.subject;
+const T=Object.fromEntries(D.nodes.map(t=>[t.sha,t]));
+function tree(sha){if(!T[sha])throw Error("Missing full metadata "+sha);return T[sha];}
+function resolve(root,path){let sha=root;const parts=path.split("/");for(let i=0;i<parts.length;i++){const e=tree(sha).tree.find(e=>e.path===parts[i]);if(!e)return{missing:true};if(i===parts.length-1)return{...e,parent_tree:sha};if(e.type!=="tree")return{missing:true};sha=e.sha;}throw Error("empty path");}
+function leaf(e){return{mode:e.mode,type:e.type,sha:e.sha,size:e.size};}
+function leaves(sha,path,out){for(const e of tree(sha).tree){const p=path?path+"/"+e.path:e.path;if(e.type==="tree")leaves(e.sha,p,out);else out.push({path:p,...leaf(e)});}return out;}
+same("commit.current",D.candidate_commit.sha,S.candidate);
+same("commit.tree",D.candidate_commit.tree.sha,S.tree);
+same("commit.sole_parent",D.candidate_commit.parents.map(p=>p.sha),[S.parent]);
+same("commit.parent_identity",D.parent_commit.sha,S.parent);
+same("commit.parent_tree",D.parent_commit.tree.sha,S.parent_tree);
+same("commit.packet_parent",P.fixed_parent,{commit:S.parent,tree:S.parent_tree});
+same("commit.author_complete_metadata",A.complete_candidate_commit,D.candidate_commit);
+for(const [name,x]of[["author",A.candidate],["handoff",F.selected_candidate],["manifest",M.candidate],["custody",C.candidate]])same("commit."+name,x,{commit:S.candidate,tree:S.tree,parent:S.parent,parent_tree:S.parent_tree});
+for(const t of D.nodes){
+ same("tree."+t.sha+".complete",t.truncated,false);
+ same("tree."+t.sha+".hash",G.treeHash(t.tree),t.sha);
+ same("tree."+t.sha+".unique_names",new Set(t.tree.map(x=>x.path)).size,t.tree.length);
+}
+const added=[],removed=[],overwritten=[],changed=[];
+function diff(path,oldSha,newSha){
+ if(oldSha===newSha)return;
+ const old=oldSha?tree(oldSha).tree:[],cur=tree(newSha).tree;changed.push({path,old:oldSha||null,current:newSha});
+ const om=new Map(old.map(e=>[e.path,e])),nm=new Map(cur.map(e=>[e.path,e]));
+ for(const name of [...new Set([...om.keys(),...nm.keys()])].sort()){
+ const o=om.get(name),n=nm.get(name),p=path?path+"/"+name:name;
+ if(!n){removed.push(p);continue;}
+ if(o&&o.sha===n.sha&&o.mode===n.mode&&o.type===n.type)continue;
+ if(n.type==="tree"&&(!o||o.type==="tree"))diff(p,o?.sha,n.sha);
+ else if(!o)added.push({path:p,...leaf(n)});
+ else overwritten.push({path:p,old:o,current:n});
+ }
+}
+diff("",S.parent_tree,S.tree);
+same("scope.no_delete",removed,[]);same("scope.no_overwrite",overwritten,[]);
+same("scope.148_complete_additions",added.length,148);
+same("scope.88_new_ordinary_files",A.new_blob_files.length,88);
+same("scope.4_known_grafts",A.known_grafts.map(g=>[g.path,g.tree,g.original_file_count]),I.expected_grafts);
+const expected=A.new_blob_files.map(r=>({path:r.path,mode:r.mode,type:r.type,sha:r.pin.git_blob,size:r.pin.bytes}));
+for(const g of A.known_grafts){
+ const cur=resolve(S.tree,g.path),old=resolve(S.parent_tree,g.path),ls=leaves(g.tree,g.path,[]);
+ same("graft."+g.path+".identity",cur.sha,g.tree);
+ same("graft."+g.path+".type",cur.type,"tree");
+ same("graft."+g.path+".new_path",old.missing,true);
+ same("graft."+g.path+".complete_files",ls.length,g.original_file_count);
+ same("graft."+g.path+".full_root_metadata",g.complete_root,tree(g.tree));
+ expected.push(...ls);
+}
+same("scope.148_unique_expected",new Set(expected.map(x=>x.path)).size,148);
+same("scope.complete_overlay",added.slice().sort((a,b)=>a.path.localeCompare(b.path)),expected.slice().sort((a,b)=>a.path.localeCompare(b.path)));
+const changedOutside=changed.filter(x=>!A.known_grafts.some(g=>x.path===g.path||x.path.startsWith(g.path+"/")));
+same("scope.13_changed_non_graft_directories",changedOutside.length,13);
+for(const r of A.new_blob_files)same("added."+r.path,leaf(resolve(S.tree,r.path)),{mode:r.mode,type:r.type,sha:r.pin.git_blob,size:r.pin.bytes});
+same("runtime.exact_rows",A.direct_runtime,R.rows);
+same("runtime.146",R.rows.length,146);
+same("runtime.unique146",new Set(R.rows.map(r=>r.path)).size,146);
+same("runtime.inherited126",R.rows.filter(r=>r.placement==="EXACT_INHERITED_ROOT173").length,126);
+same("runtime.additive20",R.rows.filter(r=>r.placement==="CURRENT_ADDITIVE_INSTALL").length,20);
+same("runtime.opaque119",R.rows.filter(r=>r.opaque_existing_body).length,119);
+same("runtime.ordinary27",R.rows.filter(r=>!r.opaque_existing_body).length,27);
+const wf=read(I.workflow),wm=wf.match(/^([ ]*)sparse-checkout: \|\n((?:\1[ ]+.*\n)+)/m);
+const paths=wm?wm[2].trim().split("\n").map(x=>x.trim().replace(/^\//,"")):[];
+same("runtime.actual_workflow_sparse_paths",paths,R.rows.map(r=>r.path));
+for(const r of R.rows){
+ const cur=resolve(S.tree,r.path),old=resolve(S.parent_tree,r.path);
+ same("runtime."+r.path+".leaf",leaf(cur),{mode:r.mode,type:r.type,sha:r.pin.git_blob,size:r.pin.bytes});
+ same("runtime."+r.path+".origin",r.origin_path,r.path);
+ if(r.placement==="EXACT_INHERITED_ROOT173"){
+ same("runtime."+r.path+".unchanged_parent",leaf(old),leaf(cur));
+ same("runtime."+r.path+".parent_metadata",{sha:old.sha,size:old.size,parent_tree:old.parent_tree},r.parent_resolution);
+ }else same("runtime."+r.path+".additive",old.missing,true);
+ if(r.opaque_existing_body){
+ same("runtime."+r.path+".opaque_inherited",r.placement,"EXACT_INHERITED_ROOT173");
+ same("runtime."+r.path+".opaque_not_read",B.rows.some(x=>x.pin.git_blob===r.pin.git_blob),false);
+ }else same("runtime."+r.path+".full_body",G.textPin(read(r.pin.git_blob)),pin(r.pin));
+}
+const alias=A.logical_alias;
+same("appender.logical_alias",alias.pin.git_blob,I.appender);
+same("appender.logical_leaf",leaf(resolve(S.tree,alias.path)),{mode:alias.mode,type:alias.type,sha:I.appender,size:alias.pin.bytes});
+same("appender.not_extra_sparse_path",paths.includes(alias.path),false);
+same("appender.deployed_alias",R.rows.filter(r=>r.role==="adapter").map(r=>r.pin.git_blob),[I.appender]);
+same("history55.count",A.historical_files.length,55);
+same("history55.unique",new Set(A.historical_files.map(r=>r.path)).size,55);
+for(const r of A.historical_files){
+ same("history55."+r.path+".leaf",leaf(resolve(S.tree,r.path)),{mode:r.mode,type:r.type,sha:r.pin.git_blob,size:r.pin.bytes});
+ same("history55."+r.path+".whole_body",G.textPin(read(r.pin.git_blob)),pin(r.pin));
+}
+const dg=J(I.guard),da=J(I.diagnostic_audit),d=A.diagnostic_graft;
+same("guard.current_graft",resolve(S.tree,d.path).sha,d.tree);
+same("guard.parent_graft",resolve(S.parent_tree,d.path).sha,d.tree);
+same("guard.audit_graft",da.graft,d.tree);same("guard.audit_files",da.file_count,124);
+same("guard.audit_status",da.status,"PASS");
+same("guard.unchanged_packet_handoff",P.preserved_diagnostic,F.original_guards);
+same("guard.consumed_status",P.preserved_diagnostic.artifacts_and_both_ownlogs,"CONSUMED_FOREVER");
+same("guard.original_ids",dg.original_custody.map(x=>x.artifact_id),[18055898653,18057625949]);
+same("guard.excluded_incomplete",dg.excluded_incomplete_never_request,18055229716);
+same("guard.original_graft",dg.graft,d.tree);same("guard.no_map",dg.new_accepted_map,null);
+same("guard.no_kernel",dg.new_kernel_credit,0);
+const sr=J(I.source_report),sc=J(I.source_checks),su=J(I.source_custody);
+same("source207.selected",P.current.appender.git_blob,I.appender);
+same("source207.reviewed",sr.subject.git_blob,I.appender);
+same("source207.status",sr.status,"PASS_GENUINE_FIXED_CARRY_SOURCE_REUSE_REVIEW_BUDGET_UNESTABLISHED");
+same("source207.passed",sc.passed,207);same("source207.failed",sc.failed,0);
+same("source207.custody_source",su.source.git_blob,I.appender);
+same("source207.custody_report",su.report.git_blob,I.source_report);
+same("source207.custody_full",su.all_primary_bodies_complete,true);
+same("source207.author_binding",P.source_authority.independent_source_checks,207);
+const pr=J(I.parent_admission),fa=J(I.fifth_admission),prof=J(I.profile),ap=J(I.append_plan),req=J(I.required104),m625=J(I.map625),m624=J(I.map624);
+same("input.actual625_status",pr.status,"ACCEPTED_EXACT_ACTUAL625_INPUT_EXTENDING_ACTUAL_CARRY624_WITH_PREVIOUSLY_ACCEPTED_SIXTH03");
+same("input.actual625_count",pr.actual_input.pairs,625);
+for(const[role,id]of[["map",I.map625],["receipt",I.receipt625],["plan",I.parent_plan]])same("input.actual625_"+role,pr.actual_input[role].git_blob,id);
+same("input.profile_parent",{map:prof.parent.map.git_blob,receipt:prof.parent.receipt.git_blob,plan:prof.parent.plan.git_blob,admission:prof.parent.admission.git_blob,pairs:prof.parent.pairs},{map:I.map625,receipt:I.receipt625,plan:I.parent_plan,admission:I.parent_admission,pairs:625});
+same("input.original624",{map:fa.input.map.git_blob,receipt:fa.input.receipt.git_blob,plan:fa.input.plan.git_blob},{map:I.map624,receipt:I.receipt624,plan:I.original_plan});
+same("input.profile_original624",{map:prof.original_native_input.map.git_blob,receipt:prof.original_native_input.receipt.git_blob,plan:prof.original_native_input.plan.git_blob},{map:I.map624,receipt:I.receipt624,plan:I.original_plan});
+same("input.plan_parent_binding",ap.common_parent,{pairs:625,source_plan_sha256:G.textPin(read(I.parent_plan)).sha256,intake_receipt_sha256:G.textPin(read(I.receipt625)).sha256,modules_sha256:G.textPin(read(I.map625)).sha256});
+same("input.plan_original_binding",ap.cohorts[0].original_native_input,{pairs:624,source_plan_sha256:G.textPin(read(I.original_plan)).sha256,intake_receipt_sha256:G.textPin(read(I.receipt624)).sha256,modules_sha256:G.textPin(read(I.map624)).sha256});
+same("input.625_records",Object.keys(m625).length,625);same("input.624_records",Object.keys(m624).length,624);
+for(const n of Object.keys(m624).sort())same("input.exact_common624."+n,m625[n],m624[n]);
+same("input.only_sixth_extension",Object.keys(m625).filter(n=>!Object.hasOwn(m624,n)),[pr.added.module]);
+same("input.sixth_exact_record",m625[pr.added.module],pr.added.exact_record);
+same("input.required104_count",Object.keys(req.records).length,104);
+for(const n of Object.keys(req.records).sort()){same("input.required104_original."+n,req.records[n],m624[n]);same("input.required104_parent."+n,req.records[n],m625[n]);}
+same("input.fifth_not_already_appended",Object.hasOwn(m625,fa.module),false);
+same("input.only_fifth_planned",ap.cohorts[0].target_order,[fa.module]);same("input.two_fifth_endpoints",fa.public_types.length,2);
+same("input.profile_required104",prof.references.required104.git_blob,I.required104);
+for(const[name,path,id]of[["parent_plan",I.parent_plan_path,I.parent_plan],["original_plan",I.original_plan_path,I.original_plan],["required104",I.required104_path,I.required104]])same("input.physical_"+name,resolve(S.tree,path).sha,id);
+same("input.receipt625_count",J(I.receipt625).pairs,625);same("input.receipt624_count",J(I.receipt624).pairs,624);
+const nm=J(I.native_manifest);
+same("native_original.local_commit",nm.source_commit,A.native_source_checkout_authority.local_source);
+same("native_original.local_tree",nm.source_tree,A.native_source_checkout_authority.local_tree);
+same("native_original.518_original_paths",Object.keys(nm.tracked_inputs).length,518);
+same("native_original.no_LOCAL_GET",A.native_source_checkout_authority.LOCAL_remote_GET,false);
+same("native_original.bundle_not_read",A.native_source_checkout_authority.opaque_bundle_body_unread,true);
+same("custody.82_primary",M.rows.length,82);same("custody.primary_bytes",M.rows.reduce((s,r)=>s+r.pin.bytes,0),11454520);
+same("custody.packet",M.packet.git_blob,I.packet);same("custody.author",M.author.git_blob,F.author.git_blob);
+same("custody.current_manifest",C.manifest.git_blob,I.manifest);
+same("custody.handoff_link",F.full_primary.custody.git_blob,I.custody);
+for(const r of B.rows){const p=G.textPin(read(r.pin.git_blob));for(const k of["git_blob","sha256","bytes"])same("body."+r.pin.git_blob+"."+k,p[k],r.pin[k]);}
+for(const r of M.rows){same("primary."+r.role+".body_in_inventory",B.rows.some(x=>x.pin.git_blob===r.pin.git_blob),true);same("primary."+r.role+".ordinary",r.opaque,false);}
+for(const[name,q]of[["packet",P],["handoff",F],["custody",C],["runtime",R],["contract",K]])same("qualification."+name+".actual626",q.actual626,null);
+same("qualification.no_kernel_credit",P.new_kernel_credit,0);
+same("qualification.control_inverse_owner",I.control_inverse_review_owner,"root");
+same("qualification.shared_carry_reproved",I.reproved_shared_carry,false);
+for(const[k,v]of Object.entries(I.actions))same("actions."+k,v,0);
+const failed=checks.filter(x=>x.status==="FAIL").length;
+return{schema:"p196.e8-fifth-after-sixth625-intake03.independent-physical-checks.v1",status:failed?"FAIL":"PASS",candidate:S,passed:checks.length-failed,failed,checks,scope:{primary_payloads:82,all_ordinary_bodies:B.rows.length,runtime_paths:146,opaque_metadata_only:119,historical_files:55,grafts:4,current_ordinary_additions:88,graft_files:60,total_additions:148,changed_nodes_excluding_grafts:changedOutside.length,fresh_complete_tree_nodes:D.nodes.length},source207_reused_not_reproved:true,root_control_inverse_separate:true,actual626:null,new_kernel_credit:0,actions:I.actions};
+})
