@@ -4,6 +4,8 @@
 
 ## Further searches
 
+* [Binary fiber obstructions](color-covers/README.md) gives a checked three-prefix triangle, unrestricted binary-edge exclusions for two fixed bases, and witnessed fiber capacities for all 24 base tables.
+
 * [Letter-uniform tag maps](letter-covers/README.md) gives two checked exclusions of complete three-tag permutation families and replays 71 new transition-table refutations.
 
 * [Three-tag refinements](fiber-covers/README.md) tests mixed permutations and tag-merging maps, and replays 92 distinct transition-table exclusions.
