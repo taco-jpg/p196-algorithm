@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "status": "UNEXECUTED_SOURCE_CORRECTION",
+  "before": {
+    "bytes": 20101,
+    "sha256": "76e85e3f3f42de68cbfde974d97201f181b561d20596ca9aed09c61547401b65",
+    "git_blob_sha1": "d06286aefe3bfdf5722d698a9d5df8df1df3561a",
+    "mode": "100644"
+  },
+  "after": {
+    "bytes": 23026,
+    "sha256": "558c1e16b39c191e9a51eeea6f9ea29b07538cfb4324374b9f48b02b39b76926",
+    "git_blob_sha1": "e97f2d072b5b107187225f7ab096242ba5d48b06",
+    "mode": "100644"
+  },
+  "operations": [
+    {
+      "label": "current same-owner task fence",
+      "before": "authority[\"fence\"] == 2",
+      "after": "authority[\"fence\"] == 3",
+      "count": 1
+    },
+    {
+      "label": "current task snapshot fence",
+      "before": "task[\"fence\"] == 2",
+      "after": "task[\"fence\"] == 3",
+      "count": 1
+    },
+    {
+      "label": "expired preexec deadline must prevent exec",
+      "before": "                signal.setitimer(signal.ITIMER_REAL, max(0.001, (child_deadline - time.monotonic_ns()) / SECOND))\n                resources = resource_limits()\n                durable_json(ATTEMPT / \"CHILD_RESOURCES.json\", resources, exclusive=True)\n",
+      "after": "                remaining_ns = child_deadline - time.monotonic_ns()\n                if remaining_ns <= 0:\n                    os._exit(124)\n                signal.setitimer(signal.ITIMER_REAL, remaining_ns / SECOND)\n                resources = resource_limits()\n                durable_json(ATTEMPT / \"CHILD_RESOURCES.json\", resources, exclusive=True)\n                if time.monotonic_ns() >= child_deadline:\n                    os._exit(124)\n",
+      "count": 1
+    },
+    {
+      "label": "fresh deadline and lease check immediately before Lean Popen",
+      "before": "            env.update(config[\"search_path\"])\n            process = subprocess.Popen(config[\"command\"], cwd=config[\"cwd\"], env=env,\n",
+      "after": "            env.update(config[\"search_path\"])\n            require_time(precheck_deadline)\n            launch_now_ns = time.monotonic_ns()\n            remaining_ns = child_deadline - launch_now_ns\n            if remaining_ns < 2 * SECOND:\n                raise BudgetInterrupted(\"Setup exhausted the reserved minimum child window; no Lean spawn\")\n            assert authority[\"task\"][\"expiresAt\"] > time.time_ns() // 1000000\n            result[\"immediate_pre_spawn_monotonic_ns\"] = launch_now_ns\n            result[\"effective_child_window_ns\"] = remaining_ns\n            require_time(child_deadline)\n            process = subprocess.Popen(config[\"command\"], cwd=config[\"cwd\"], env=env,\n",
+      "count": 1
+    },
+    {
+      "label": "normal child wait records reaping",
+      "before": "            result[\"child_wait_end\"] = clock()\n        finally:\n",
+      "after": "            result[\"child_wait_end\"] = clock()\n            result[\"child_reaped\"] = process.returncode is not None\n        finally:\n",
+      "count": 1
+    },
+    {
+      "label": "worker success requires reaping and current work deadline",
+      "before": "        if result.get(\"child_returncode\") == 0 and not result.get(\"child_timed_out\") and result[\"precheck_complete\"] and result[\"postcheck_complete\"] and \"error\" not in result:\n",
+      "after": "        if result.get(\"child_returncode\") == 0 and result.get(\"child_reaped\") is True and not result.get(\"child_timed_out\") and result[\"precheck_complete\"] and result[\"postcheck_complete\"] and \"error\" not in result and time.monotonic_ns() < work_deadline:\n",
+      "count": 1
+    },
+    {
+      "label": "worker tail identifies the exact closure deadline",
+      "before": "        durable_json(ATTEMPT / \"WORKER_RECEIPT_WRITE_FINISHED.json\", {\"finished\": clock(), \"native_acceptance\": False}, exclusive=True)\n",
+      "after": "        durable_json(ATTEMPT / \"WORKER_RECEIPT_WRITE_FINISHED.json\", {\"finished\": clock(), \"deadline_monotonic_ns\": work_deadline,\n                     \"timestamp_scope\": \"After WORKER_RESULT fsync; before this tail record write. Worker exit0 and supervisor wait cover the tail write.\",\n                     \"native_acceptance\": False}, exclusive=True)\n",
+      "count": 1
+    },
+    {
+      "label": "closed worker completion predicate",
+      "before": "def supervise():\n",
+      "after": "def worker_completion_valid(report, start_ns, cancellation_ns):\n    result = report.get(\"worker_result\", {})\n    tail = report.get(\"worker_tail_receipt\", {})\n    try:\n        entry = result[\"entry\"][\"monotonic_ns\"]\n        post = result[\"postcheck\"][\"end\"][\"monotonic_ns\"]\n        closure = result[\"worker_closure_begin\"][\"monotonic_ns\"]\n        tail_stamp = tail[\"finished\"][\"monotonic_ns\"]\n        waited = report[\"worker_wait_end\"][\"monotonic_ns\"]\n        launched = report[\"worker_launch_begin\"][\"monotonic_ns\"]\n    except (KeyError, TypeError):\n        return False\n    if not all(type(x) is int for x in [entry, post, closure, tail_stamp, waited, launched]):\n        return False\n    return (\n        report.get(\"worker_returncode\") == 0 and report.get(\"worker_reaped\") is True\n        and result.get(\"status\") == \"DIAGNOSTIC_CHILD_COMPLETED_NOT_ACCEPTED\"\n        and result.get(\"start_monotonic_ns\") == start_ns\n        and result.get(\"child_returncode\") == 0 and result.get(\"child_reaped\") is True\n        and result.get(\"precheck_complete\") is True and result.get(\"postcheck_complete\") is True\n        and result.get(\"postcheck\", {}).get(\"complete\") is True\n        and \"error\" not in result and tail.get(\"native_acceptance\") is False\n        and tail.get(\"deadline_monotonic_ns\") == cancellation_ns\n        and start_ns <= launched <= entry <= post <= closure <= tail_stamp <= waited <= cancellation_ns\n    )\n\ndef supervise():\n",
+      "count": 1
+    },
+    {
+      "label": "fresh supervisor pre-spawn deadline",
+      "before": "            report[\"worker_launch_begin\"] = clock()\n            worker_process = subprocess.Popen",
+      "after": "            require_time(cancellation_ns)\n            assert authority[\"task\"][\"expiresAt\"] > time.time_ns() // 1000000\n            report[\"worker_launch_begin\"] = clock()\n            worker_process = subprocess.Popen",
+      "count": 1
+    },
+    {
+      "label": "read exact final worker receipt after reaping",
+      "before": "            if wr.exists():\n                report[\"worker_result\"] = read_json(wr)\n            config = read_json(CONFIG)\n",
+      "after": "            if wr.exists():\n                report[\"worker_result\"] = read_json(wr)\n            wt = ATTEMPT / \"WORKER_RECEIPT_WRITE_FINISHED.json\"\n            if wt.exists():\n                report[\"worker_tail_receipt\"] = read_json(wt)\n                report[\"worker_tail_binding\"] = fingerprint(wt, deadline_ns)\n            report[\"worker_completion_valid\"] = worker_completion_valid(report, start_ns, cancellation_ns)\n            config = read_json(CONFIG)\n",
+      "count": 1
+    },
+    {
+      "label": "no completed label from a stale worker success file",
+      "before": "            if result.get(\"status\") == \"DIAGNOSTIC_CHILD_COMPLETED_NOT_ACCEPTED\" and report[\"complete_81_markers\"] and report[\"ordered_marker_prefix\"] and report[\"all_marker_text_exact\"] and \"error\" not in report and report.get(\"worker_reaped\"):\n",
+      "after": "            if report[\"worker_completion_valid\"] and report[\"complete_81_markers\"] and report[\"ordered_marker_prefix\"] and report[\"all_marker_text_exact\"] and \"error\" not in report:\n",
+      "count": 1
+    }
+  ],
+  "whole_inverse_exact": true,
+  "manager_review": "bc30439bb8f344f76c3c51543495ce58f478ff39",
+  "fixed_fence": 3,
+  "Lean_or_controller_executions": 0,
+  "frozen_math_source_marker_input_and_ledger_unchanged": true
+}
