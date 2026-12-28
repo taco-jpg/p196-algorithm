@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0ThirteenOneLateBridge
+#print axioms UniformSixRelaxationProbe.Query22C0ThirteenOneLateBridge.thirteen_one_late_core
+#print axioms UniformSixRelaxationProbe.Query22C0ThirteenOneLateBridge.first228_thirteen_late_profile
