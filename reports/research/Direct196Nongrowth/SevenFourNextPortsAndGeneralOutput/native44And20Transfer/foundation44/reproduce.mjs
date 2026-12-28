@@ -1,0 +1,13 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+const root = dirname(fileURLToPath(import.meta.url));
+const read = p => readFileSync(resolve(root, p), "utf8");
+const manifest = JSON.parse(read("COMPLETE_INPUT_MANIFEST.json"));
+const input = manifest.parts.map(p => read(p.path)).join("");
+const bytes = Buffer.from(input, "utf8");
+if (bytes.length !== manifest.whole.bytes || createHash("sha256").update(bytes).digest("hex") !== manifest.whole.sha256) throw new Error("Complete input identity mismatch");
+const output = new Function("input", read("build.js"))(input);
+for (const file of output.files) if (file.raw !== read(file.path)) throw new Error("Complete packaging output mismatch: " + file.path);
+process.stdout.write(output.files.find(f => f.path === "PACKAGING_REPORT.json").raw);
