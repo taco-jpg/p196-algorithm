@@ -1,0 +1,110 @@
+def Frame (q : Nat → Nat) (L i : Nat) : Prop :=
+  q i = 9 ∧ carry q i = 0 ∧ carry q (L - i) = 1 ∧
+  nextColumns q L i = 9 ∧ carry (nextColumns q L) i = 1
+
+theorem frame_terminal_room (q : Nat → Nat) (L i : Nat)
+    (hi : i < L) (hg : carry q L = 1) (frame : Frame q L i) : i + 1 < L := by
+  have nextZero : carry q (i + 1) = 0 := by
+    change (q i + carry q i) / 10 = 0
+    rw [frame.1,frame.2.1]
+  have notLast : i + 1 ≠ L := by
+    intro last
+    rw [last] at nextZero
+    exact (by decide : (0 : Nat) ≠ 1) (nextZero.symm.trans hg)
+  omega
+
+private theorem high_b_one_from_union (q e : Nat)
+    (values : q = 9 ∨ q = 10 ∨ q = 11 ∨ q = 14 ∨ q = 15 ∨ q = 16)
+    (he : e ≤ 1) (high : 1 = (q % 10 + e) / 10) : q = 9 ∧ e = 1 := by
+  have bits : e = 0 ∨ e = 1 := by clear values high; omega
+  rcases values with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases bits with rfl | rfl <;> simp at high ⊢
+
+theorem frame_reflected_b_zero
+    (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hB : Admissible (L + 1) (nextColumns q L))
+    (hi : i < L) (hg : carry q L = 1)
+    (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) j ≤ 9)
+    (frame : Frame q L i) :
+    carry (nextColumns q L) ((L + 1) - (i + 1)) = 0 := by
+  have room := frame_terminal_room q L i hi hg frame
+  obtain ⟨qi,ql,qh,bi,bl⟩ := frame
+  have hC : Admissible (L + 1) (nextColumns (nextColumns q L) (L + 1)) := by
+    simpa only [nextWidth,hB0,if_true] using
+      NormalizationBridge.admissible_next (nextColumns q L) (L + 1) hB
+  have cBit := row_bit (nextColumns (nextColumns q L) (L + 1)) (L + 1) i hC (by omega)
+  by_cases cZero : carry (nextColumns (nextColumns q L) (L + 1)) i = 0
+  · have original : P196.Research.FutureNineFrame.Frame q L i :=
+      ⟨qi,ql,qh,bi,bl,cZero⟩
+    exact P196.Research.FutureNineGlobalCuts.same_frame_reflected_b_zero
+      q L i hq hB hi hg hB0 hC0 hsmall original
+  · have cOne : carry (nextColumns (nextColumns q L) (L + 1)) i = 1 := by omega
+    have support := P196.Research.NormalSixteenFiveUpperFour.nine_with_next_carry_one_support
+      q L i hq hB room hg hB0 hC0 hsmall qi ql qh bi bl cOne
+    have bBit := row_bit (nextColumns q L) (L + 1) ((L + 1) - (i + 1)) hB (Nat.sub_le _ _)
+    by_cases bZero : carry (nextColumns q L) ((L + 1) - (i + 1)) = 0
+    · exact bZero
+    · have bOne : carry (nextColumns q L) ((L + 1) - (i + 1)) = 1 := by omega
+      have qBit := row_bit q L (L - (i + 1)) hq (Nat.sub_le _ _)
+      have qHigh : carry q (L - (i + 1)) = 1 := by
+        have equation := row_high q L i hq hi
+        rw [qi,qh,nine_cut_scalar _ qBit] at equation
+        exact equation.symm
+      have qLow : carry q (i + 1) = 0 := by rw [row_low q i,qi,ql]
+      have bNext : nextColumns q L (i + 1) = q (i + 1) % 10 := by
+        simpa only [qi,qLow,qHigh,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] using
+          row_grow q L i hq room hg
+      have nextBit := row_bit (nextColumns q L) (L + 1) ((L + 1) - (i + 2)) hB (Nat.sub_le _ _)
+      have high : 1 = (q (i + 1) % 10 +
+          carry (nextColumns q L) ((L + 1) - (i + 2))) / 10 := by
+        have equation := row_high (nextColumns q L) (L + 1) (i + 1) hB (by omega)
+        simpa only [Nat.add_assoc,bOne,bNext] using equation
+      obtain ⟨nextNine,nextHigh⟩ := high_b_one_from_union _ _ support.1 nextBit high
+      have nextFrame : P196.Research.FutureNineFrame.Frame q L (i + 1) :=
+        (support.2.2 nextNine).2.2.2 nextHigh
+      have cut := P196.Research.FutureNineGlobalCuts.same_frame_reflected_b_zero
+        q L (i + 1) hq hB room hg hB0 hC0 hsmall nextFrame
+      have zero : carry (nextColumns q L) ((L + 1) - (i + 2)) = 0 := by
+        simpa only [Nat.add_assoc] using cut
+      exact False.elim ((by decide : (1 : Nat) ≠ 0) (nextHigh.symm.trans zero))
+
+theorem frame_future_cuts
+    (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hB : Admissible (L + 1) (nextColumns q L))
+    (hi : i < L) (hg : carry q L = 1)
+    (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) j ≤ 9)
+    (frame : Frame q L i) :
+    carry (nextColumns q L) ((L + 1) - (i + 1)) = 0 ∧
+    nextColumns (nextColumns q L) (L + 1) i = 9 ∧
+    carry (nextColumns q L) (i + 1) = 1 ∧
+    carry (nextColumns (nextColumns q L) (L + 1)) (i + 1) =
+      carry (nextColumns (nextColumns q L) (L + 1)) i ∧
+    (carry (nextColumns (nextColumns q L) (L + 1)) i = 0 →
+      carry (nextColumns (nextColumns q L) (L + 1)) ((L + 1) - (i + 1)) = 1) := by
+  have cut := frame_reflected_b_zero q L i hq hB hi hg hB0 hC0 hsmall frame
+  obtain ⟨qi,ql,qh,bi,bl⟩ := frame
+  have ci : nextColumns (nextColumns q L) (L + 1) i = 9 := by
+    simpa only [bi,bl,cut,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add] using
+      row_ng (nextColumns q L) (L + 1) i hB (by omega) hB0
+  have blNext : carry (nextColumns q L) (i + 1) = 1 := by
+    rw [row_low (nextColumns q L) i,bi,bl]
+  have hC : Admissible (L + 1) (nextColumns (nextColumns q L) (L + 1)) := by
+    simpa only [nextWidth,hB0,if_true] using
+      NormalizationBridge.admissible_next (nextColumns q L) (L + 1) hB
+  have cBit := row_bit (nextColumns (nextColumns q L) (L + 1)) (L + 1) i hC (by omega)
+  have clNext : carry (nextColumns (nextColumns q L) (L + 1)) (i + 1) =
+      carry (nextColumns (nextColumns q L) (L + 1)) i := by
+    rw [row_low (nextColumns (nextColumns q L) (L + 1)) i,ci,nine_cut_scalar _ cBit]
+  refine ⟨cut,ci,blNext,clNext,?_⟩
+  intro cZero
+  have original : P196.Research.FutureNineFrame.Frame q L i :=
+    ⟨qi,ql,qh,bi,bl,cZero⟩
+  exact (P196.Research.FutureNineGlobalCuts.same_frame_future_cuts
+    q L i hq hB hi hg hB0 hC0 hsmall original).2.2.2
+
