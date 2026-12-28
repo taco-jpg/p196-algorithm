@@ -1,0 +1,61 @@
+theorem same_lower_nine_low_zero_successor
+    (A P U : Nat → Nat) (V W L i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hWV : W = V + 1) (hLW : L = W + 1) (hi : i < V)
+    (hA0 : A 0 = 9) (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hCurrent : P i = 9) (hLow : carry P (i + 1) = 0)
+    (hLower : LowerMismatch A V i) :
+    ((i + 1 = V ∧ P (i + 1) = 10 ∧ U (i + 1) = 0 ∧
+      carry P (W - (i + 1)) = 1 ∧ carry P (i + 2) = 1) ∨
+     (i + 1 < V ∧ ∃ base, base ≤ 8 ∧ Matched A V (i + 1) base ∧
+      P (i + 1) = base + 10 ∧ U (i + 1) = base ∧
+      carry P (W - (i + 1)) = 1 ∧ carry P (i + 2) = 1 ∧ i + 2 < V ∧ i + 4 < L) ∨
+     (i + 1 < V ∧ LowerMismatch A V (i + 1) ∧ P (i + 1) = 9 ∧
+      ((U (i + 1) = 9 ∧ carry P (W - (i + 1)) = 1) ∨
+       (U (i + 1) = 18 ∧ carry P (W - (i + 1)) = 0)) ∧
+      carry P (i + 2) = 0 ∧ carry A (V - (i + 2)) = 0)) := by
+  have emitU : U (i + 1) = P (i + 1) % 10 + (9 + carry P (W - (i + 1))) % 10 := by
+    have he := row_grow P W i hP (by omega) hGrowP
+    rw [hPU (i + 1) (by omega),hLow,Nat.add_zero,hCurrent] at he
+    exact he
+  have lowP : carry P (i + 2) = P (i + 1) / 10 := by
+    have he := row_low P (i + 1)
+    simpa only [Nat.add_assoc,hLow,Nat.add_zero] using he
+  by_cases terminal : i + 1 = V
+  · have lowA1 : carry A 1 = 0 := by
+      change (A 0 + 0) / 10 = 0
+      rw [hA0]
+    have outer := next_column_overflow_outer A V hA.1 hGrowA
+    rw [hAP 0 (by omega),lowA1,hA0] at outer
+    have pHead : P 0 = 10 := by omega
+    have symmetry := hP.2.2.2.1 (i + 1) (by omega)
+    have reflected : W - 1 - (i + 1) = 0 := by omega
+    rw [reflected,pHead] at symmetry
+    have firstP : carry P 1 = 1 := by
+      change (P 0 + 0) / 10 = 1
+      rw [pHead]
+    have index : W - (i + 1) = 1 := by omega
+    have backOne : carry P (W - (i + 1)) = 1 := by rw [index,firstP]
+    rw [symmetry,backOne] at emitU
+    rw [symmetry] at lowP
+    exact Or.inl ⟨terminal,symmetry,emitU,backOne,lowP⟩
+  · have room : i + 1 < V := by omega
+    have phase := (same_lower_ancestor_phase_step A P V i hA room hGrowA hAP hLower).2
+    rcases phase with ⟨base,bound,matched,sum⟩ | ⟨lower,pNine,backA⟩
+    · have eBit := row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)
+      have backP : carry P (W - (i + 1)) = (P (i + 1) + carry P (W - (i + 2))) / 10 := by
+        simpa only [Nat.add_assoc] using row_high P W (i + 1) hP (by omega)
+      obtain ⟨kOne,uValue⟩ := lower_nine_normal_output base (P (i + 1))
+        (carry P (W - (i + 1))) (carry P (W - (i + 2))) (U (i + 1))
+        bound eBit sum backP emitU
+      have plOne : carry P (i + 2) = 1 := by rw [sum] at lowP; omega
+      have nextRoom := matched_terminal_room A V (i + 1) base room
+        (Nat.le_of_eq hA0) hGrowA matched
+      exact Or.inr (Or.inl ⟨room,base,bound,matched,sum,uValue,kOne,plOne,by omega,by omega⟩)
+    · have kBit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+      rw [pNine] at emitU
+      have out := lower_nine_nine_output (carry P (W - (i + 1))) (U (i + 1)) kBit emitU
+      rw [pNine] at lowP
+      exact Or.inr (Or.inr ⟨room,lower,pNine,out,lowP,backA⟩)
