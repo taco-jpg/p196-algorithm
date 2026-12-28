@@ -1,0 +1,62 @@
+function checkRemaining27Concrete(i){
+ const out=[],same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function check(name,ok,details){out.push({name,pass:!!ok,...(details===undefined?{}:{details})});}
+ const c=i.caller,p=i.programs,e=i.envelope,w=i.workflow,s=i.checkout,plan=i.plan,cfg=i.config;
+ const prep=c.query22_reviewed_remaining27_generic_fourteen_middle_seam_source02_preparation;
+ const indent=x=>x.replace(/\n$/,"").split("\n").map(l=>"          "+l).join("\n")+"\n";
+ check("caller required operative status",c.status==="PREPARED_NEW_TARGETS_ONLY_PENDING_STRICT_BUILD_REPLAY_AUDIT");
+ check("current exact branch and sole native parent",c.branch===cfg.branch&&c.parent_commit===cfg.parent&&plan.parent===cfg.parent&&plan.parent_tree===cfg.parent_tree);
+ check("current exact order and audit count",c.target_order.length===27&&new Set(c.target_order).size===27&&c.target_order.reduce((n,m)=>n+c.targets[m].endpoints.length,0)===39);
+ check("current flat staged map",Object.keys(c.files).length===1061&&!Object.prototype.hasOwnProperty.call(c.files,"files"));
+ check("accepted counts distinct from reachable closure",c.verified_dependency_count===427&&Object.keys(c.modules).length===427&&c.target_reachable_project_dependency_count===236);
+ check("current caller PLAN identity",same(prep.plan,i.plan_pin));
+ check("current caller source records identity",same(prep.source_records,i.source_records));
+ check("current caller Root admitted context",same(c.accepted_context,i.selected_context)&&same(prep.root_context_admission,i.root_admission));
+ check("canonical registry remains separate",same(prep.canonical_registry,i.canonical_context)&&i.canonical_context.blob!==i.selected_context.blob);
+ check("explicit current27/39 count qualification",prep.counts.targets===27&&prep.counts.audits===39&&same(prep.program_input_count_qualification,i.qualification));
+ check("current exact limits",prep.limits.cpu_seconds===1200&&prep.limits.wall_seconds===1210&&prep.limits.address_space_bytes===8589934592&&prep.limits.threads===1&&prep.limits.exact_current_publication_targets===27&&prep.limits.exact_current_endpoint_audits===39);
+ check("external program peer gate remains unconsumed",prep.independent_program_peer.status==="REQUIRED_EXTERNAL_EXACT_PROGRAM_PEER_BEFORE_ROOT_ACTIVATION"&&i.program_peer.blob==="065cd2bfa196e9eba44ae355c91e697717205b96");
+ for(const [role,x] of Object.entries(p)){
+  check("current control "+role,same(prep.controls[role],x.current.pin));
+  check("current public control "+role,same(c.public_files[x.current.pin.path],{sha256:x.current.pin.sha256,bytes:x.current.pin.bytes}));
+  check("current delta "+role,same(prep.program_deltas[role],x.delta.pin));
+ }
+ check("envelope schema unchanged",e.schema==="p196.exact-publication-caller-envelope.v1");
+ check("envelope current status",e.status==="BOUND_EXACT_REMAINING27_GENERIC_FOURTEEN_MIDDLE_SEAM_SOURCE02_CALLER");
+ check("envelope fresh exact branch and guard",e.branch===cfg.branch&&e.native_guard===cfg.guard);
+ check("envelope current inventory",e.inventory_blob===i.inventory.blob);
+ check("envelope exact27/39 selection",same(e.target_order,c.target_order)&&e.endpoint_audit_count===39);
+ check("envelope exact current whole caller",same(e.source_pins,{file:"source_pins.json",blob:i.caller_pin.blob,sha256:i.caller_pin.sha256,bytes:i.caller_pin.bytes}));
+ check("envelope current publication helper",same(e.publication_helper,{blob:p.publication_helper.current.pin.blob,sha256:p.publication_helper.current.pin.sha256,bytes:p.publication_helper.current.pin.bytes}));
+ check("envelope excluded from caller public map",e.repository_path===cfg.package+"/CALLER_ENVELOPE.json"&&!(e.repository_path in c.public_files));
+ check("workflow embeds whole reviewed checkout",w.split(indent(s)).length===2);
+ check("workflow embeds whole reviewed preflight",w.split(indent(p.publication_preflight.current.text)).length===2);
+ check("workflow current caller matrix hash",w.includes("pins: '"+i.caller_pin.sha256+"'"));
+ check("workflow current envelope environment hash",w.includes("CALLER_ENVELOPE_SHA256: '"+i.envelope_pin.sha256+"'"));
+ check("workflow current manifest environment hash",w.includes("CHECKOUT_PATHS_SHA256: '"+i.manifest_pin.sha256+"'"));
+ check("workflow current standalone checkout hash",w.includes('= "'+i.checkout_pin.sha256+'"'));
+ check("workflow current report hash",w.includes('digest(root/"make_report.py")=="'+p.report.current.pin.sha256+'"'));
+ check("workflow current publisher hash",w.includes('digest(root/"publish_report.py")=="'+p.publisher.current.pin.sha256+'"'));
+ check("workflow current gate delta hash",w.includes('digest(root/"deltas/GATE.json")=="'+p.gate.delta.pin.sha256+'"'));
+ check("workflow current gate caller controller join",w.includes('digest(root/"gate.py")==c["controller_sha256"]')&&c.controller_sha256===p.gate.current.pin.sha256);
+ check("workflow current package branch names",w.includes("branches: ["+cfg.branch+"]")&&w.includes('root=Path("'+cfg.package+'")'));
+ check("workflow no obsolete current package",!w.includes(i.baseline_package)&&!w.includes(i.baseline_output));
+ check("workflow exact native step targets",w.includes("Verify27 targets with reviewed first-source repair and qualified accepted dependencies"));
+ check("workflow unchanged resource envelope",w.includes("timeout-minutes: 165")&&w.includes("timeout-minutes: 155")&&w.includes('LEAN_NUM_THREADS: "1"')&&w.includes("ulimit -v 8388608"));
+ check("workflow mandatory always preservation and cleanup",(w.match(/if: always\(\)/g)||[]).length===4&&w.endsWith(i.cleanup_suffix));
+ check("checkout one exact SHA fetch",(s.match(/ fetch /g)||[]).length===1&&s.includes('fetch --no-tags --no-recurse-submodules --depth=42 --filter=blob:none origin "$GITHUB_SHA"'));
+ check("checkout exact whole ancestry count",s.includes('test "$(git rev-list --count HEAD)" = 42')&&s.includes('test "${#P196_ACTUAL_CHAIN[@]}" = 42'));
+ for(let n=0;n<i.ancestors.length;n++)check("checkout ancestor "+(n+1),s.includes('test "${P196_ACTUAL_CHAIN['+(n+1)+']}" = "'+i.ancestors[n]+'"'));
+ check("checkout native parent is first fixed ancestor",i.ancestors.length===41&&i.ancestors[0]===cfg.parent);
+ check("checkout shallow state exact",s.includes('test "$(git rev-parse --is-shallow-repository)" = true'));
+ const lines=i.manifest.trimEnd().split("\n"),sorted=[...new Set(lines)].sort();
+ check("manifest canonical sorted LF",same(lines,sorted)&&i.manifest.endsWith("\n"));
+ check("manifest all caller public paths",Object.keys(c.public_files).every(x=>lines.includes("/"+x)));
+ check("manifest complete required extra paths",i.required_paths.every(x=>lines.includes("/"+x)));
+ check("manifest only current report wildcard",lines.filter(x=>x.includes("*")).length===1&&lines.includes("/"+cfg.report_prefix+"/**"));
+ check("manifest bounded2MiB",i.manifest_pin.bytes<=2097152);
+ check("current helper selective plans",same(c.selected_hosted_dual_copy,prep.selected_hosted_dual_copy||c.selected_hosted_dual_copy)&&c.selected_hosted_dual_copy.helper.sha256===p.selected_hosted_helper.current.pin.sha256&&c.selected_hosted_adjacent_copy.helper.sha256===p.selected_adjacent_helper.current.pin.sha256);
+ check("closed original group remains closed1/1/1",i.closed.counts.job_log===1&&i.closed.counts.carriers===1&&i.closed.counts.decodes===1&&i.closed.all_slots_closed===true);
+ check("no guard or ref authority entered",cfg.guard_created===false&&cfg.ref_created===false&&cfg.activation_owner==="Root");
+ return {schema:"p196.remaining27-concrete-author-checks.v1",status:out.every(x=>x.pass)?"PASS_STATIC_METADATA_ONLY":"FAIL_STATIC_METADATA",checks:out.length,passed:out.filter(x=>x.pass).length,failed:out.filter(x=>!x.pass).length,results:out,operations:{consumer_invocations:0,compiler:0,replay:0,audit:0,original:0,decoder:0,ref:0,caller_provider_requests:0},program_review_reused:i.program_peer,prior_caller251_checks_reused:i.caller_checks};
+}

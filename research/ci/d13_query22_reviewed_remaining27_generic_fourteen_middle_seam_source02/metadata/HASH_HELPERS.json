@@ -1,0 +1,59 @@
+{
+  "schema": "p196.metadata-typed-buffer-hash-helpers.v1",
+  "purpose": "Bound ordinary saved caller metadata with the same existing SHA256/Git-blob algorithms using typed UTF-8 buffers to reduce peak allocation.",
+  "encoding": "function utf8Typed(s){let size=0;for(const ch of s){const n=ch.codePointAt(0);size+=n<128?1:n<2048?2:n<65536?3:4;}const out=new Uint8Array(size);let k=0;for(const ch of s){const n=ch.codePointAt(0);if(n<128)out[k++]=n;else if(n<2048){out[k++]=192|(n>>6);out[k++]=128|(n&63);}else if(n<65536){out[k++]=224|(n>>12);out[k++]=128|((n>>6)&63);out[k++]=128|(n&63);}else{out[k++]=240|(n>>18);out[k++]=128|((n>>12)&63);out[k++]=128|((n>>6)&63);out[k++]=128|(n&63);}}return out;}",
+  "sha256": "function hashUtf8Typed(s){const utf=eval(\"(\"+load(\"packet:UTF8_TYPED_SOURCE\")+\")\")(s),size=utf.length,total=Math.ceil((size+9)/64)*64,bytes=new Uint8Array(total);bytes.set(utf);bytes[size]=128;const bits=size*8;for(let j=0;j<8;j++)bytes[total-1-j]=Math.floor(bits/2**(8*j))&255;\n const K=\"428a2f98 71374491 b5c0fbcf e9b5dba5 3956c25b 59f111f1 923f82a4 ab1c5ed5 d807aa98 12835b01 243185be 550c7dc3 72be5d74 80deb1fe 9bdc06a7 c19bf174 e49b69c1 efbe4786 0fc19dc6 240ca1cc 2de92c6f 4a7484aa 5cb0a9dc 76f988da 983e5152 a831c66d b00327c8 bf597fc7 c6e00bf3 d5a79147 06ca6351 14292967 27b70a85 2e1b2138 4d2c6dfc 53380d13 650a7354 766a0abb 81c2c92e 92722c85 a2bfe8a1 a81a664b c24b8b70 c76c51a3 d192e819 d6990624 f40e3585 106aa070 19a4c116 1e376c08 2748774c 34b0bcb5 391c0cb3 4ed8aa4a 5b9cca4f 682e6ff3 748f82ee 78a5636f 84c87814 8cc70208 90befffa a4506ceb bef9a3f7 c67178f2\".split(\" \").map(x=>parseInt(x,16));\n let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const R=(x,n)=>(x>>>n)|(x<<(32-n));\n for(let off=0;off<bytes.length;off+=64){const w=new Uint32Array(64);for(let j=0;j<16;j++)w[j]=(bytes[off+4*j]<<24)|(bytes[off+4*j+1]<<16)|(bytes[off+4*j+2]<<8)|bytes[off+4*j+3];for(let j=16;j<64;j++){const x=w[j-15],y=w[j-2];w[j]=(w[j-16]+(R(x,7)^R(x,18)^(x>>>3))+w[j-7]+(R(y,17)^R(y,19)^(y>>>10)))>>>0;}let[a,b,c,d,e,f,g,h]=H;for(let j=0;j<64;j++){const t1=(h+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[j]+w[j])>>>0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&b)^(a&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}const V=[a,b,c,d,e,f,g,h];H=H.map((v,i)=>(v+V[i])>>>0);}\n return{sha256:H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\"),bytes:size};\n}",
+  "git_blob_sha1": "function gitBlobSha1Typed(raw){const utf=eval(\"(\"+load(\"packet:UTF8_TYPED_SOURCE\")+\")\")(raw);\n const header=\"blob \"+utf.length+\"\\0\",len=header.length+utf.length,total=Math.ceil((len+9)/64)*64,b=new Uint8Array(total);for(let i=0;i<header.length;i++)b[i]=header.charCodeAt(i);b.set(utf,header.length);b[len]=128;const bits=len*8;for(let j=0;j<8;j++)b[total-1-j]=Math.floor(bits/2**(8*j))&255;\n const rol=(v,n)=>(v<<n)|(v>>>(32-n)),w=new Int32Array(80);let h0=0x67452301,h1=0xefcdab89,h2=0x98badcfe,h3=0x10325476,h4=0xc3d2e1f0;\n for(let off=0;off<total;off+=64){for(let i=0;i<16;i++)w[i]=(b[off+4*i]<<24)|(b[off+4*i+1]<<16)|(b[off+4*i+2]<<8)|b[off+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let a=h0,b0=h1,c=h2,d=h3,e=h4;for(let i=0;i<80;i++){const f=i<20?(b0&c)|(~b0&d):i<40?b0^c^d:i<60?(b0&c)|(b0&d)|(c&d):b0^c^d,k=i<20?0x5a827999:i<40?0x6ed9eba1:i<60?0x8f1bbcdc:0xca62c1d6,t=(rol(a,5)+f+e+k+w[i])|0;e=d;d=c;c=rol(b0,30);b0=a;a=t;}h0=(h0+a)|0;h1=(h1+b0)|0;h2=(h2+c)|0;h3=(h3+d)|0;h4=(h4+e)|0;}\n return[h0,h1,h2,h3,h4].map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n}",
+  "functional_checks": [
+    {
+      "index": 0,
+      "sha256_equal": true,
+      "git_blob_equal": true
+    },
+    {
+      "index": 1,
+      "sha256_equal": true,
+      "git_blob_equal": true
+    },
+    {
+      "index": 2,
+      "sha256_equal": true,
+      "git_blob_equal": true
+    },
+    {
+      "index": 3,
+      "sha256_equal": true,
+      "git_blob_equal": true
+    },
+    {
+      "index": 4,
+      "sha256_equal": true,
+      "git_blob_equal": true
+    },
+    {
+      "index": 5,
+      "sha256_equal": true,
+      "git_blob_equal": true
+    },
+    {
+      "index": 6,
+      "sha256_equal": true,
+      "git_blob_equal": true
+    },
+    {
+      "index": 7,
+      "sha256_equal": true,
+      "git_blob_equal": true
+    },
+    {
+      "index": 8,
+      "sha256_equal": true,
+      "git_blob_equal": true
+    }
+  ],
+  "sha_rounds_changed": false,
+  "git_rounds_changed": false,
+  "original_decoder_changed": false,
+  "native_program_changed": false,
+  "only_used_for_ordinary_metadata": true
+}
