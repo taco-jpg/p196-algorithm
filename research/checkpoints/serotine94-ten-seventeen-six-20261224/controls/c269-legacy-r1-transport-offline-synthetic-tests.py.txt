@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Offline synthetic tests only. Never fetches an archive, object, or URL.
+Prepared in an environment without a Python executor; execution is not claimed.
+Usage: python3 this_file.py path/to/c269-legacy-r1-git-blob-transport.py
+"""
+import ast
+import base64
+import hashlib
+import io
+import json
+import pathlib
+import sys
+import types
+
+EXPECTED_SOURCE = {"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c269-legacy-r1-git-blob-transport.py","blob":"48fa4523c2c20abe8299740be86ea09acf4527fe","bytes":6762,"sha256":"21be1315faa2b29e1f6b9ad4f63dfa35ce3fc82793ab1aedf65f2c74a4ef00df"}
+SOURCE = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+SOURCE_BYTES = SOURCE.encode("utf-8")
+assert len(SOURCE_BYTES) == EXPECTED_SOURCE["bytes"]
+assert hashlib.sha256(SOURCE_BYTES).hexdigest() == EXPECTED_SOURCE["sha256"]
+assert hashlib.sha1(b"blob " + str(len(SOURCE_BYTES)).encode("ascii") + b"\0" + SOURCE_BYTES).hexdigest() == EXPECTED_SOURCE["blob"]
+ast.parse(SOURCE)
+
+class Response(io.BytesIO):
+    def __init__(self, body, headers=None, status=200):
+        super().__init__(body)
+        self.headers = headers or {"Content-Type": "application/json", "Content-Length": str(len(body))}
+        self.status = status
+        self.read_sizes = []
+    def getcode(self):
+        return self.status
+    def read(self, count=-1):
+        self.read_sizes.append(count)
+        return super().read(count)
+
+def fixture():
+    ns = {"__name__": "offline_synthetic_transport"}
+    exec(compile(SOURCE, EXPECTED_SOURCE["path"], "exec"), ns)
+    original = dict(ns["_PROVIDER"])
+    raw = b"OFFLINE-SYNTHETIC-BYTES-ONLY-NOT-A-ZIP-OR-ACCEPTED-OBJECT\n"
+    provider = dict(original)
+    provider["bytes"] = len(raw)
+    provider["sha256"] = hashlib.sha256(raw).hexdigest()
+    git = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+    ns["_PROVIDER"] = provider
+    ns["_BLOB"] = git
+    ns["_JSON_LIMIT"] = 2 * len(raw) + 8192
+    document = {"sha": git, "size": len(raw), "encoding": "base64", "content": base64.b64encode(raw).decode("ascii")}
+    return ns, provider, raw, document
+
+def exercise(document_change=None, namespace_change=None, body=None, headers=None, status=200, api_failure=False):
+    ns, provider, raw, document = fixture()
+    if namespace_change:
+        namespace_change(ns, provider)
+    if document_change:
+        document_change(document, raw)
+    encoded = json.dumps(document).encode("utf-8") if body is None else body
+    response = Response(encoded, headers, status)
+    calls, saved = [], []
+    def api(suffix, accept):
+        calls.append((suffix, accept))
+        if api_failure:
+            raise RuntimeError("TOKEN_SENTINEL_MUST_NOT_LEAK")
+        return response
+    inputs = types.SimpleNamespace(config={"archives": {"r1_objects": dict(provider)}}, api=api)
+    ns["install"](inputs, lambda name, record: saved.append((name, record)))
+    try:
+        stream = inputs.api(ns["_CONTENTS"], ns["_RAW_ACCEPT"])
+        result = stream.read()
+        error = None
+    except Exception as exc:
+        result, error = None, str(exc)
+    assert len(calls) == 1
+    assert calls[0] == ("git/blobs/" + ns["_BLOB"], "application/vnd.github+json")
+    assert len(saved) == 1
+    assert saved[0][0] == ns["_DIAGNOSTIC"]
+    assert "TOKEN_SENTINEL_MUST_NOT_LEAK" not in json.dumps(saved)
+    assert "TOKEN_SENTINEL_MUST_NOT_LEAK" not in (error or "")
+    return ns, raw, result, error, saved[0][1], response
+
+checks = []
+def check(name, predicate):
+    assert predicate, name
+    checks.append({"name": name, "pass": True})
+
+ns, raw, result, error, observed, response = exercise()
+check("synthetic exact bytes returned", result == raw and error is None)
+check("success original checks remain selected", observed["original_transfer_sha256_check_retained"] and observed["original_member_checks_retained"])
+check("bounded response read", response.read_sizes == [ns["_JSON_LIMIT"] + 1])
+check("safe success media and size diagnostics", observed["media_type"] == "application/json" and observed["decoded_bytes"] == len(raw))
+check("success both identities recorded", observed["decoded_sha256"] == ns["_PROVIDER"]["sha256"] and observed["decoded_git_blob"] == ns["_BLOB"])
+check("no body or token field disclosure", observed["response_body_disclosed"] is False and observed["tokens_or_authentication_headers_disclosed"] is False)
+
+for label, mutation, phase in [
+    ("wrong metadata blob", lambda d,r: d.update(sha="0"*40), "git_blob_metadata"),
+    ("wrong metadata size", lambda d,r: d.update(size=len(r)+1), "git_blob_metadata"),
+    ("wrong metadata encoding", lambda d,r: d.update(encoding="none"), "git_blob_metadata"),
+    ("non-string content", lambda d,r: d.update(content=7), "git_blob_metadata"),
+    ("invalid base64", lambda d,r: d.update(content="!TOKEN_SENTINEL_MUST_NOT_LEAK!"), "base64_decode"),
+    ("wrong decoded size", lambda d,r: d.update(content=base64.b64encode(r+b"x").decode("ascii")), "decoded_size"),
+    ("wrong same-size decoded identity", lambda d,r: d.update(content=base64.b64encode(b"x"+r[1:]).decode("ascii")), "decoded_git_identity"),
+]:
+    result = exercise(document_change=mutation)
+    check(label+" rejected", result[2] is None and result[3] is not None and result[4]["status"] == "FAILED" and result[4]["phase"] == phase)
+
+result = exercise(namespace_change=lambda ns,p: p.update(sha256="0"*64))
+check("unchanged expected archive SHA256 is enforced", result[2] is None and result[4]["phase"] == "original_archive_sha256")
+
+result = exercise(document_change=lambda d,r: d.update(content=d["content"][:16]+"\n"+d["content"][16:]+"\n"))
+check("GitHub LF-wrapped base64 accepted", result[2] == result[1] and result[3] is None)
+
+result = exercise(body=b"not-json-TOKEN_SENTINEL_MUST_NOT_LEAK")
+check("malformed JSON fails without body disclosure", result[2] is None and result[4]["phase"] == "json_decode" and result[4]["response_sha256"] is not None)
+
+result = exercise(body=b"[]")
+check("non-object JSON rejected", result[2] is None and result[4]["phase"] == "git_blob_metadata")
+
+ns, _, _, _ = fixture()
+result = exercise(body=b"x"*(ns["_JSON_LIMIT"]+20))
+check("oversized response bounded and rejected", result[2] is None and result[4]["observed_response_bytes"] == ns["_JSON_LIMIT"]+1)
+check("oversized digest explicitly labels prefix", result[4]["response_body_complete"] is False and result[4]["response_sha256"] is None and result[4]["response_prefix_sha256"] is not None)
+
+result = exercise(api_failure=True)
+check("API exception sanitized without exception text", result[2] is None and result[4]["phase"] == "git_blob_request" and result[4]["media_type"] is None)
+
+result = exercise(headers={"Content-Type":"TOKEN_SENTINEL_MUST_NOT_LEAK","Content-Encoding":"TOKEN_SENTINEL_MUST_NOT_LEAK","Content-Length":"TOKEN_SENTINEL_MUST_NOT_LEAK"}, status=987)
+check("arbitrary headers are not disclosed", result[2] == result[1] and result[4]["media_type"] == "OTHER" and result[4]["content_encoding"] == "OTHER")
+check("invalid status and length remain unknown", result[4]["http_status"] is None and result[4]["reported_response_bytes"] is None)
+
+ns, provider, _, _ = fixture()
+calls, saved = [], []
+sentinel = object()
+def delegate(suffix, accept):
+    calls.append((suffix, accept))
+    return sentinel
+inputs = types.SimpleNamespace(config={"archives":{"r1_objects":dict(provider)}}, api=delegate)
+ns["install"](inputs, lambda *args: saved.append(args))
+check("other URL branch delegates unchanged", inputs.api("contents/unrelated?ref=abc", ns["_RAW_ACCEPT"]) is sentinel)
+check("other accept branch delegates unchanged", inputs.api(ns["_CONTENTS"], "application/vnd.github+json") is sentinel)
+check("delegated branches add no transport diagnostic", len(calls) == 2 and not saved)
+try:
+    ns["install"](inputs, lambda *args: saved.append(args))
+except RuntimeError:
+    duplicate_rejected = True
+else:
+    duplicate_rejected = False
+check("duplicate installation rejected", duplicate_rejected)
+
+ns, provider, _, _ = fixture()
+wrong = dict(provider)
+wrong["sha256"] = "f"*64
+bad_inputs = types.SimpleNamespace(config={"archives":{"r1_objects":wrong}}, api=delegate)
+try:
+    ns["install"](bad_inputs, lambda *args: saved.append(args))
+except RuntimeError:
+    wrong_provider_rejected = True
+else:
+    wrong_provider_rejected = False
+check("any provider descriptor change rejected", wrong_provider_rejected)
+check("selected source has no network library or subprocess imports", all(n.names[0].name in {"base64","hashlib","io","json"} for n in ast.parse(SOURCE).body if isinstance(n,ast.Import)))
+print(json.dumps({"schema":"P196_R1_TRANSPORT_OFFLINE_SYNTHETIC_TEST_RESULT_V1","source":EXPECTED_SOURCE,"fixture_only":True,"accepted_or_archive_bytes_loaded":False,"network_calls":0,"native_actions":0,"checks":checks,"count":len(checks),"all_pass":True}, indent=2)+"\n")

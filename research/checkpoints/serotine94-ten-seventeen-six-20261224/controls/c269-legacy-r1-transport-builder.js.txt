@@ -1,0 +1,176 @@
+function buildLegacyR1Transport(inputs, U) {
+  const P="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+  const gate="research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/";
+  const fail=(x,m)=>{if(!x)throw Error(m);};
+  const pretty=x=>JSON.stringify(x,null,2)+"\n";
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const pin=(path,raw)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+  const artifact=(path,raw)=>({pin:pin(path,raw),raw});
+  for(const name of ["manifest","controls","runner","adapter","helper"]){
+    const b=inputs[name];fail(b&&typeof b.raw==="string"&&b.pin,name+" input missing");
+    fail(U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256,name+" raw identity");
+  }
+  const M=JSON.parse(inputs.manifest.raw),C=JSON.parse(inputs.controls.raw);
+  fail(inputs.manifest.raw===pretty(M)&&inputs.controls.raw===pretty(C),"exact JSON serialization");
+  fail(inputs.manifest.pin.blob==="7c54a47f875d063136a351cf1c30fe1e05b616a3","executed manifest basis");
+  fail(inputs.controls.pin.blob==="e36cc043af721e311e23713c038cd4b774e06302","executed controls basis");
+  fail(inputs.runner.pin.blob==="e6e21c2cb8e16f9cc884e39e560cb3bb91099159","executed runner basis");
+  fail(inputs.adapter.pin.blob==="5b479ea4404dc18c8cf85983165771367229cc67","unchanged original adapter");
+  fail(inputs.helper.pin.blob==="48fa4523c2c20abe8299740be86ea09acf4527fe","selected exact helper");
+  fail(C.complete_sources.runner===inputs.runner.raw&&U.eq(C.selected.runner,inputs.runner.pin),"whole current runner binding");
+  fail(U.eq(M.provenance.current_controls,inputs.controls.pin)&&U.eq(M.provenance.current_control_fragments,inputs.controls.pin),"whole current controls binding");
+  fail(M.targets.length===9&&M.execution.theorem_endpoints===12&&M.execution.full_explicit_audit_arguments===166,"fixed 9/12/166");
+  fail(M.execution.accepted_dependency_modules===274&&M.execution.accepted_dependency_source_rebuilds===0&&M.execution.accepted_dependency_kernel_replays===0,"accepted restore-only");
+  fail(!("legacy_r1_git_blob_transport" in M.provenance)&&!("transport_overlay" in C),"new overlay path must be absent");
+  const fileMap=new Map(M.files.map(p=>[p.path,p]));
+  fail(fileMap.size===M.files.length,"unique original manifest files");
+  fail(U.eq(fileMap.get(inputs.adapter.pin.path),inputs.adapter.pin),"literal original adapter file pin");
+  const activeRunner=fileMap.get(gate+"run_gate.py");
+  fail(activeRunner&&["blob","bytes","sha256"].every(k=>activeRunner[k]===inputs.runner.pin[k]),"active runner alias");
+  const ready=fileMap.get(gate+"dependency-carriers.json");
+  fail(ready&&ready.blob==="214bcfceb9a2ed429f07694b3f0e19391838c9cf"&&ready.bytes===10164280&&ready.sha256==="3001c7f3dfd9eb455349e29423502acfb68b17c795798a4d0dc3e965d426e924","literal active READY");
+  const provider={bytes:653531,commit:"47acf2bdf443d84f8ba7bb4960ad210441a4765a",download_limit_bytes:16777216,format:"zip",kind:"repository_file",path:"research/checkpoints/serotine1-nongrowth/verified_objects.zip",sha256:"81fe9067383b18dcffa311dce281210944d08285cd65a0f31d6f34fa522814bb"};
+  const selection={
+    schema:"P196_LEGACY_R1_EXACT_GIT_BLOB_TRANSPORT_V1",
+    helper:inputs.helper.pin,
+    original_adapter:inputs.adapter.pin,
+    provider,
+    immutable_git_blob:"c4de87bb6d8bc4468ed3a8269aa5b21b8b56acf8",
+    old_suffix:"contents/"+provider.path+"?ref="+provider.commit,
+    old_accept:"application/vnd.github.raw+json",
+    new_suffix:"git/blobs/c4de87bb6d8bc4468ed3a8269aa5b21b8b56acf8",
+    new_accept:"application/vnd.github+json",
+    json_response_limit_bytes:1315254,
+    original_transfer_and_member_checks_retained:true,
+    all_other_api_requests_delegate_to_original:true,
+    original_adapter_changed:false,READY_changed:false,
+    accepted_dependency_rebuilds:0,accepted_dependency_replays:0,
+    new_acceptance_claimed:false
+  };
+  const loader=[
+    "def legacy_r1_exact_git_blob_transport(schema_context):",
+    "    expected=json.loads(r'''"+JSON.stringify(selection)+"''')",
+    '    assert MANIFEST["provenance"]["legacy_r1_git_blob_transport"]==expected, "Exact R1 transport selection is required"',
+    '    adapter_pin=DEPS["original_schema_adapter"]["pin"]',
+    '    assert all(adapter_pin[k]==expected["original_adapter"][k] for k in ["path","bytes","sha256"]), "Original adapter envelope changed"',
+    '    canonical239_exact_bytes(expected["original_adapter"], "unchanged original schema adapter")',
+    '    pin=expected["helper"]',
+    '    raw=canonical239_exact_bytes(pin, "exact R1 Git blob transport helper")',
+    '    path=ROOT/relative(pin["path"])',
+    '    spec=importlib.util.spec_from_file_location("r94_legacy_r1_exact_git_blob_transport",path)',
+    '    assert spec is not None and spec.loader is not None, "Transport helper loader unavailable"',
+    '    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)',
+    '    module.install(schema_context.inputs,save)',
+    '    destination=OUT/"actual-controls"/relative(pin["path"])',
+    '    destination.parent.mkdir(parents=True,exist_ok=True);destination.write_bytes(raw)',
+    '    save("legacy-r1-git-blob-transport-selection.json",{"status":"EXACT_PINNED_TRANSPORT_INSTALLED","selection":expected,',
+    '      "original_adapter_bytes_changed":False,"original_provider_descriptors_changed":False,',
+    '      "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"new_acceptance_claimed":False})',
+    ""
+  ].join("\n");
+  fail(!inputs.runner.raw.includes("def legacy_r1_exact_git_blob_transport("),"new loader name");
+  const prepare='    schema_context=adapter.prepare(legacy,historical,legacy_reports,original_bytes,audit_axioms,ROOT,relative,match,save)\n';
+  const operations=[
+    {name:"insert exact pinned overlay loader",before:"\ndef restore():\n",after:"\n"+loader+"\ndef restore():\n"},
+    {name:"install after unchanged original prepare",before:prepare,after:prepare+"    legacy_r1_exact_git_blob_transport(schema_context)\n"}
+  ];
+  let newRunner=inputs.runner.raw;
+  for(const op of operations){fail(newRunner.split(op.before).length===2,"unique runner preimage "+op.name);op.at=newRunner.indexOf(op.before);newRunner=newRunner.replace(op.before,op.after);}
+  let restored=newRunner;
+  for(const op of operations.slice().reverse()){fail(restored.split(op.after).length===2,"unique runner inverse "+op.name);restored=restored.replace(op.after,op.before);}
+  fail(restored===inputs.runner.raw,"whole runner byte inverse");
+  const runner=artifact(P+"controls/c269-remaining9-r1-transport-runner-PREPARATION_ONLY.py.txt",newRunner);
+  const runnerConservationObject={
+    schema:"P196_LEGACY_R1_TRANSPORT_RUNNER_CONSERVATION_V1",
+    status:"PREPARATION_ONLY",author:"/root/boundary_physical",
+    old_runner:inputs.runner,new_runner:runner,operations,
+    entire_old_runner_preserved_as_ordered_subsequence:true,
+    outside_original_bytes:U.bytes(inputs.runner.raw),outside_original_sha256:U.sha256(inputs.runner.raw),
+    unchanged_original_adapter:inputs.adapter,selected_transport_helper:inputs.helper,
+    selection,whole_inverse_exact:true,
+    native_execution:"NOT_RUN",opaque_archive_acquisitions:0,original_endpoint_calls:0,ref_changes:0
+  };
+  const conservation=artifact(P+"controls/c269-legacy-r1-transport-runner-conservation.json",pretty(runnerConservationObject));
+  const N=clone(C),controlOps=[];
+  function set(obj,path,value,ops){
+    let parent=obj;for(const key of path.slice(0,-1))parent=parent[key];
+    const key=path[path.length-1],existed=Object.prototype.hasOwnProperty.call(parent,key);
+    ops.push({path,operation:existed?"replace":"add",old:existed?clone(parent[key]):null,new:clone(value)});
+    parent[key]=clone(value);
+  }
+  set(N,["schema"],"P196_REMAINING9_CURRENT274_TRANSPORT_CONTROLS_V1",controlOps);
+  set(N,["author"],"/root/boundary_physical",controlOps);
+  set(N,["selected","runner"],runner.pin,controlOps);
+  set(N,["selected","legacy_r1_transport"],inputs.helper.pin,controlOps);
+  set(N,["complete_sources","runner"],runner.raw,controlOps);
+  set(N,["complete_sources","legacy_r1_transport"],inputs.helper.raw,controlOps);
+  set(N,["conservation"],conservation.pin,controlOps);
+  set(N,["transport_overlay"],selection,controlOps);
+  set(N,["transport_basis"],{executed_manifest:inputs.manifest.pin,previous_controls:inputs.controls.pin,previous_runner:inputs.runner.pin,previous_control_conservation:C.conservation,unchanged_active_READY:ready},controlOps);
+  set(N,["authority_boundary"],"BP authors only the exact R1 transport helper, loader insertions and mechanical successor. The whole previous DATA/current274/source scope remains historical authority and is preserved. All274 accepted objects remain restore-only. Genuine transport review, root integration and actual candidate FINAL remain required. No native run or opaque archive acquisition occurred in this preparation.",controlOps);
+  const controls=artifact(P+"controls/c269-remaining9-r1-transport-current-controls-PREPARATION_ONLY.json",pretty(N));
+  const Q=clone(M),manifestOps=[];
+  const runnerIndex=Q.files.findIndex(p=>p.path===gate+"run_gate.py");
+  set(Q,["files",runnerIndex],{...runner.pin,path:gate+"run_gate.py"},manifestOps);
+  for(const item of [inputs.helper,runner,conservation,controls]){
+    fail(!Q.files.some(p=>p.path===item.pin.path),"new manifest path "+item.pin.path);
+    set(Q,["files",Q.files.length],item.pin,manifestOps);
+  }
+  set(Q,["provenance","current_controls"],controls.pin,manifestOps);
+  set(Q,["provenance","current_control_fragments"],controls.pin,manifestOps);
+  set(Q,["provenance","control_conservation"],conservation.pin,manifestOps);
+  set(Q,["provenance","legacy_r1_git_blob_transport"],selection,manifestOps);
+  set(Q,["provenance","legacy_r1_transport_preparation"],{
+    status:"PREPARATION_ONLY_NOT_AN_ACTUAL_CANDIDATE",basis_manifest:inputs.manifest.pin,
+    previous_controls:inputs.controls.pin,previous_control_conservation:C.conservation,
+    original_adapter_and_READY:"UNCHANGED_WHOLE_BYTES",scope:"9 modules / 12 endpoints / 166 explicit inputs",
+    native_execution:"NOT_RUN",actual_candidate:null,independent_transport_review:null,
+    root_integration_and_fresh_actual_FINAL_required:true
+  },manifestOps);
+  function inverse(value,ops){
+    const copy=clone(value);
+    for(const op of ops.slice().reverse()){
+      let parent=copy;for(const key of op.path.slice(0,-1))parent=parent[key];
+      const key=op.path[op.path.length-1];fail(U.eq(parent[key],op.new),"inverse field preimage");
+      if(op.operation==="replace")parent[key]=clone(op.old);
+      else if(Array.isArray(parent)){fail(key===parent.length-1,"array append inverse");parent.pop();}
+      else delete parent[key];
+    }
+    return copy;
+  }
+  fail(pretty(inverse(N,controlOps))===inputs.controls.raw,"whole controls inverse");
+  fail(pretty(inverse(Q,manifestOps))===inputs.manifest.raw,"whole manifest inverse");
+  fail(U.eq(M.targets,Q.targets)&&U.eq(M.execution,Q.execution)&&U.eq(M.runtime,Q.runtime)&&U.eq(M.policy,Q.policy),"scope/caps/policy literal");
+  fail(U.eq(N.selected_targets,C.selected_targets)&&U.eq(N.selected_source_authorities,C.selected_source_authorities),"complete nine target and source authorities literal");
+  const oldUnchanged=M.files.filter(p=>p.path!==gate+"run_gate.py");
+  fail(oldUnchanged.every(p=>U.eq(p,Q.files.find(n=>n.path===p.path))),"all other old file bindings literal");
+  const manifest=artifact(P+"controls/c269-remaining9-r1-transport-manifest-PREPARATION_ONLY.json",pretty(Q));
+  const fieldUpdates=artifact(P+"controls/c269-legacy-r1-transport-exact-field-updates.json",pretty({
+    schema:"P196_LEGACY_R1_TRANSPORT_EXACT_FIELD_UPDATES_V1",
+    status:"PREPARATION_ONLY_NOT_AN_ACTUAL_CANDIDATE",
+    input_manifest:inputs.manifest.pin,input_controls:inputs.controls.pin,
+    output_manifest:manifest.pin,output_controls:controls.pin,
+    control_operations:controlOps,manifest_operations:manifestOps,
+    inverse_order:"reverse; replacement restores old value; object addition deletes key; array append pops final element",
+    exact_old_JSON_serialization:"JSON.stringify(value, null, 2) + newline",
+    whole_manifest_inverse_exact:true,whole_controls_inverse_exact:true,
+    complete_selected_targets_unchanged:Q.targets,
+    preserved_active_READY:ready,preserved_original_adapter:inputs.adapter.pin,
+    preserved_old_file_binding_count:oldUnchanged.length,new_file_binding_count:Q.files.length,
+    root_actual_parent_and_candidate_rebase:"NOT_PERFORMED; root owns exact future evidence-parent and candidate assembly",
+    native_execution:"NOT_RUN",opaque_archive_acquisitions:0,original_endpoint_calls:0,ref_changes:0
+  }));
+  return {
+    schema:"P196_LEGACY_R1_TRANSPORT_BUILD_RESULT_V1",
+    status:"PREPARATION_ONLY",
+    selection,
+    input_pins:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.pin])),
+    outputs:{helper:inputs.helper,runner,runner_conservation:conservation,controls,manifest,field_updates:fieldUpdates},
+    counts:{runner_operations:operations.length,control_operations:controlOps.length,manifest_operations:manifestOps.length,
+      preserved_old_runner_bytes:U.bytes(inputs.runner.raw),new_runner_bytes:runner.pin.bytes,
+      original_manifest_files:M.files.length,new_manifest_files:Q.files.length,fresh_modules:9,endpoints:12,explicit_inputs:166},
+    original_adapter_unchanged:true,READY_unchanged:true,all_provider_descriptors_unchanged:true,
+    accepted_dependency_rebuilds:0,accepted_dependency_replays:0,new_acceptance_claimed:false,
+    native_execution:"NOT_RUN",opaque_archive_acquisitions:0,original_endpoint_calls:0,ref_changes:0
+  };
+}

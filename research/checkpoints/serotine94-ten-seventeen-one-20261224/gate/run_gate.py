@@ -4761,6 +4761,25 @@ def legacy_original_view():
       "adapter_code_changed":False,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0})
     return legacy,historical
 
+def legacy_r1_exact_git_blob_transport(schema_context):
+    expected=json.loads(r'''{"schema":"P196_LEGACY_R1_EXACT_GIT_BLOB_TRANSPORT_V1","helper":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c269-legacy-r1-git-blob-transport.py","blob":"48fa4523c2c20abe8299740be86ea09acf4527fe","bytes":6762,"sha256":"21be1315faa2b29e1f6b9ad4f63dfa35ce3fc82793ab1aedf65f2c74a4ef00df"},"original_adapter":{"blob":"5b479ea4404dc18c8cf85983165771367229cc67","bytes":31190,"sha256":"cc0834f8784e4705152bf22020e096c66e5ccffa0de4e0434228a13b9265b9b6","path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c162-head5-legacy166-original-schema-adapter.py"},"provider":{"bytes":653531,"commit":"47acf2bdf443d84f8ba7bb4960ad210441a4765a","download_limit_bytes":16777216,"format":"zip","kind":"repository_file","path":"research/checkpoints/serotine1-nongrowth/verified_objects.zip","sha256":"81fe9067383b18dcffa311dce281210944d08285cd65a0f31d6f34fa522814bb"},"immutable_git_blob":"c4de87bb6d8bc4468ed3a8269aa5b21b8b56acf8","old_suffix":"contents/research/checkpoints/serotine1-nongrowth/verified_objects.zip?ref=47acf2bdf443d84f8ba7bb4960ad210441a4765a","old_accept":"application/vnd.github.raw+json","new_suffix":"git/blobs/c4de87bb6d8bc4468ed3a8269aa5b21b8b56acf8","new_accept":"application/vnd.github+json","json_response_limit_bytes":1315254,"original_transfer_and_member_checks_retained":true,"all_other_api_requests_delegate_to_original":true,"original_adapter_changed":false,"READY_changed":false,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"new_acceptance_claimed":false}''')
+    assert MANIFEST["provenance"]["legacy_r1_git_blob_transport"]==expected, "Exact R1 transport selection is required"
+    adapter_pin=DEPS["original_schema_adapter"]["pin"]
+    assert all(adapter_pin[k]==expected["original_adapter"][k] for k in ["path","bytes","sha256"]), "Original adapter envelope changed"
+    canonical239_exact_bytes(expected["original_adapter"], "unchanged original schema adapter")
+    pin=expected["helper"]
+    raw=canonical239_exact_bytes(pin, "exact R1 Git blob transport helper")
+    path=ROOT/relative(pin["path"])
+    spec=importlib.util.spec_from_file_location("r94_legacy_r1_exact_git_blob_transport",path)
+    assert spec is not None and spec.loader is not None, "Transport helper loader unavailable"
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    module.install(schema_context.inputs,save)
+    destination=OUT/"actual-controls"/relative(pin["path"])
+    destination.parent.mkdir(parents=True,exist_ok=True);destination.write_bytes(raw)
+    save("legacy-r1-git-blob-transport-selection.json",{"status":"EXACT_PINNED_TRANSPORT_INSTALLED","selection":expected,
+      "original_adapter_bytes_changed":False,"original_provider_descriptors_changed":False,
+      "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"new_acceptance_claimed":False})
+
 def restore():
     reports={r["id"]:accepted_report(r) for r in DEPS["reports"]}
     for pin in DEPS["raw_intakes"]:
@@ -4773,6 +4792,7 @@ def restore():
     legacy,historical=canonical274_historical_original_view()
     legacy_reports=canonical239_report_legacy_view(DEPS,legacy,reports,MANIFEST)
     schema_context=adapter.prepare(legacy,historical,legacy_reports,original_bytes,audit_axioms,ROOT,relative,match,save)
+    legacy_r1_exact_git_blob_transport(schema_context)
     parser=source_parser();bindings={r["module"]:r for r in DEPS["modules"]}
     cache_rows={m:r for m,r in bindings.items() if r["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE"}
     if cache_rows:

@@ -1,0 +1,82 @@
+function checkTransport(I, builderRaw, R, D, T, U) {
+ const checks=[],ok=(name,p)=>checks.push({name,pass:!!p}),eq=(a,b)=>U.eq(a,b),pretty=x=>JSON.stringify(x,null,2)+"\n";
+ const replay=(new Function("return ("+builderRaw.trim()+")"))()(I,U);
+ for(const [name,x] of Object.entries(R.outputs))ok(name+" exact complete deterministic reproduction",x.raw===replay.outputs[name].raw&&eq(x.pin,replay.outputs[name].pin));
+ const M=JSON.parse(I.manifest.raw),Q=JSON.parse(R.outputs.manifest.raw),C=JSON.parse(I.controls.raw),N=JSON.parse(R.outputs.controls.raw);
+ const X=JSON.parse(R.outputs.runner_conservation.raw),F=JSON.parse(R.outputs.field_updates.raw),H=I.helper.raw;
+ let inverse=R.outputs.runner.raw;for(const op of X.operations.slice().reverse()){ok(op.name+" unique inverse",inverse.split(op.after).length===2);inverse=inverse.replace(op.after,op.before);}
+ ok("two runner operations and complete old byte inverse",X.operations.length===2&&inverse===I.runner.raw&&U.bytes(inverse)===577685);
+ ok("whole original adapter bytes embedded unchanged",X.unchanged_original_adapter.raw===I.adapter.raw&&eq(X.unchanged_original_adapter.pin,I.adapter.pin));
+ ok("complete helper embedded unchanged",X.selected_transport_helper.raw===H);
+ const runner=R.outputs.runner.raw;
+ ok("unchanged prepare immediately precedes one installation",runner.includes('schema_context=adapter.prepare(legacy,historical,legacy_reports,original_bytes,audit_axioms,ROOT,relative,match,save)\n    legacy_r1_exact_git_blob_transport(schema_context)\n'));
+ ok("only one overlay call",runner.split("    legacy_r1_exact_git_blob_transport(schema_context)\n").length===2);
+ ok("exact manifest selection is mandatory",runner.includes('MANIFEST["provenance"]["legacy_r1_git_blob_transport"]==expected'));
+ ok("existing full byte/SHA/Git helper authenticates new code",runner.includes('raw=canonical239_exact_bytes(pin, "exact R1 Git blob transport helper")'));
+ ok("old adapter independently authenticates unchanged",runner.includes('canonical239_exact_bytes(expected["original_adapter"], "unchanged original schema adapter")'));
+ ok("helper copied into ordinary evidence",runner.includes('destination=OUT/"actual-controls"/relative(pin["path"])')&&runner.includes("destination.write_bytes(raw)"));
+ const patterns=[
+ ["exact original provider","if inputs.config[\"archives\"].get(\"r1_objects\") != _PROVIDER:"],
+ ["duplicate install rejected",'getattr(inputs, "_r1_git_blob_transport_installed", False)'],
+ ["other URL or Accept delegates",'if suffix != _CONTENTS or accept != _RAW_ACCEPT:\n            return previous_api(suffix, accept)'],
+ ["fixed Git blob JSON request",'previous_api("git/blobs/" + _BLOB, "application/vnd.github+json")'],
+ ["bounded cap plus sentinel","encoded = stream.read(_JSON_LIMIT + 1)"],
+ ["bounded overflow rejection",'raise RuntimeError("Pinned Git blob JSON exceeded its size cap")'],
+ ["response completeness labelled",'observed["response_body_complete"] = len(encoded) <= _JSON_LIMIT'],
+ ["partial digest labelled",'observed["response_prefix_sha256"] = response_hash'],
+ ["metadata SHA and size",'document.get("sha") != _BLOB or size != _PROVIDER["bytes"]'],
+ ["metadata base64",'document.get("encoding") != "base64"'],
+ ["content type","not isinstance(document.get(\"content\"), str)"],
+ ["strict base64 with LF only",'base64.b64decode(document["content"].replace("\\n", ""), validate=True)'],
+ ["decoded exact size",'if len(raw) != _PROVIDER["bytes"]:'],
+ ["Git object identity",'if observed["decoded_git_blob"] != _BLOB:'],
+ ["unchanged archive SHA256",'if observed["decoded_sha256"] != _PROVIDER["sha256"]:'],
+ ["return to unchanged transfer","return io.BytesIO(raw)"],
+ ["sanitized failure",'raise RuntimeError("Pinned R1 Git blob transport failed; see bounded diagnostic") from None'],
+ ["fixed failed status",'observed["status"] = "FAILED"'],
+ ["numeric length bounds","length.isascii() and length.isdigit() and len(length) <= 10"],
+ ["numeric status bounds","type(status) is int and 100 <= status <= 599"]
+ ];
+ for(const [name,pattern] of patterns)ok(name,H.includes(pattern));
+ ok("fixed standard-library imports",eq(H.split("\n").filter(x=>x.startsWith("import ")),["import base64","import hashlib","import io","import json"]));
+ ok("no alternate network/subprocess/token acquisition",!/(urllib|requests|socket|subprocess|Authorization|GITHUB_TOKEN|os\.environ|str\(exc\)|repr\()/.test(H));
+ ok("no body assignment in diagnostic",!H.includes('observed["body"]')&&!H.includes('observed["content"]')&&!H.includes('observed["raw"]'));
+ ok("bounded diagnostics retain only fixed media enums",H.includes('"application/octet-stream", "text/plain", "text/html"')&&H.includes('"identity", "gzip", "deflate", "br"')&&H.includes('else "OTHER"'));
+ ok("response cap below unchanged original cap",R.selection.json_response_limit_bytes===1315254&&R.selection.json_response_limit_bytes<R.selection.provider.download_limit_bytes);
+ ok("scope, all targets and source authorities literal",eq(C.scope,N.scope)&&eq(C.selected_targets,N.selected_targets)&&eq(C.selected_source_authorities,N.selected_source_authorities)&&eq(M.targets,Q.targets));
+ ok("other controls and their bodies literal",["registry","workflow_template","validator","overlay"].every(k=>eq(C.selected[k],N.selected[k]))&&["registry","workflow_template","validator"].every(k=>C.complete_sources[k]===N.complete_sources[k]));
+ ok("caps, policy and execution accounting literal",eq(C.runtime_caps,N.runtime_caps)&&eq(C.policy,N.policy)&&eq(M.runtime,Q.runtime)&&eq(M.policy,Q.policy)&&eq(M.execution,Q.execution));
+ const files=new Map(Q.files.map(x=>[x.path,x])),active="research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py",ready=active.replace("run_gate.py","dependency-carriers.json");
+ ok("unique new manifest file paths",files.size===Q.files.length);
+ ok("one existing runner binding replaced and none removed",M.files.filter(x=>!eq(x,files.get(x.path))).length===1&&M.files.every(x=>files.has(x.path))&&!eq(M.files.find(x=>x.path===active),files.get(active)));
+ ok("four pinned preparation files added",Q.files.length===M.files.length+4);
+ ok("whole original READY preserved",eq(M.files.find(x=>x.path===ready),files.get(ready))&&files.get(ready).blob==="214bcfceb9a2ed429f07694b3f0e19391838c9cf");
+ ok("whole original adapter manifest entry preserved",eq(files.get(I.adapter.pin.path),I.adapter.pin));
+ ok("current274 and selected READY provenance preserved",["current274_original_restoration","original_scope","selected_READY","active_READY_immutable_copy"].every(k=>eq(M.provenance[k],Q.provenance[k])));
+ function undo(v,ops){const x=JSON.parse(JSON.stringify(v));for(const o of ops.slice().reverse()){let p=x;for(const k of o.path.slice(0,-1))p=p[k];const k=o.path[o.path.length-1];if(!eq(p[k],o.new))throw Error("field inverse");if(o.operation==="replace")p[k]=o.old;else if(Array.isArray(p)){if(k!==p.length-1)throw Error("append inverse");p.pop();}else delete p[k];}return x;}
+ ok("ten control and ten manifest changes",F.control_operations.length===10&&F.manifest_operations.length===10);
+ ok("complete old controls byte inverse",pretty(undo(N,F.control_operations))===I.controls.raw);
+ ok("complete old manifest byte inverse",pretty(undo(Q,F.manifest_operations))===I.manifest.raw);
+ ok("runner/control/manifest selection agrees",runner.includes(JSON.stringify(R.selection))&&eq(R.selection,N.transport_overlay)&&eq(R.selection,Q.provenance.legacy_r1_git_blob_transport));
+ ok("current control pins join exactly",eq(Q.provenance.current_controls,R.outputs.controls.pin)&&eq(Q.provenance.current_control_fragments,R.outputs.controls.pin));
+ const config=JSON.parse(D.ordinary_evidence.original_config.raw).archives.r1_objects;
+ ok("all original provider fields literal plus exact size",Object.keys(config).every(k=>eq(config[k],R.selection.provider[k]))&&Object.keys(R.selection.provider).length===Object.keys(config).length+1);
+ ok("same exact prior successful provider and hash",eq(D.prior_exact_delivery.provider,R.selection.provider)&&D.prior_exact_delivery.bytes===653531&&D.prior_exact_delivery.sha256===config.sha256);
+ const meta=D.provider_metadata;
+ ok("five complete metadata captures authenticated",meta.length===5&&meta.every(x=>eq(JSON.parse(x.raw),x.value)&&U.bytes(x.raw)===x.bytes&&U.sha256(x.raw)===x.sha256));
+ ok("commit and root tree match",meta[0].value.sha===config.commit&&meta[0].value.tree.sha===meta[1].value.sha);
+ ok("all four metadata trees are nontruncated",meta.slice(1).every(x=>x.value.truncated===false));
+ for(const [i,path] of [[1,"research"],[2,"checkpoints"],[3,"serotine1-nongrowth"]])ok(path+" path subtree identity",meta[i].value.tree.find(x=>x.path===path).sha===meta[i+1].value.sha);
+ const entry=meta[4].value.tree.find(x=>x.path==="verified_objects.zip");
+ ok("ordinary immutable file metadata matches provider",entry.mode==="100644"&&entry.type==="blob"&&entry.size===653531&&entry.sha===R.selection.immutable_git_blob&&eq(entry,D.immutable_blob_entry));
+ ok("saved failure is at archive hash before member extraction",D.failure_excerpt.includes("line 62, in check")&&D.failure_excerpt.includes("line 126, in fetch")&&D.failure_excerpt.includes("r1_objects.zip"));
+ const closed=JSON.parse(D.ordinary_evidence.closure.raw);
+ ok("single original permanently closed",closed.invocations===1&&closed.reacquisition_permitted===false&&closed.state==="CLOSED1_FULL_ORIGINAL_SAVED");
+ ok("candidate/run/job bound to closure",closed.candidate===D.failed_candidate&&closed.run_id===D.native.run_id&&closed.job_id===D.native.job_id);
+ ok("specific response cause remains unproved",D.unresolved_cause.includes("unproved")&&D.unresolved_cause.includes("unavailable"));
+ ok("synthetic harness pins selected source",T.raw.includes(JSON.stringify(I.helper.pin))&&T.raw.includes("OFFLINE-SYNTHETIC-BYTES-ONLY-NOT-A-ZIP-OR-ACCEPTED-OBJECT"));
+ ok("Python not falsely credited",D.execution_limit.status==="UNAVAILABLE_NO_EXECUTION_ENVIRONMENT"&&D.synthetic_Python_tests.status==="PREPARED_NOT_EXECUTED_NO_PYTHON_ENVIRONMENT");
+ ok("preparation is not a new candidate",Q.provenance.legacy_r1_transport_preparation.status==="PREPARATION_ONLY_NOT_AN_ACTUAL_CANDIDATE"&&R.status==="PREPARATION_ONLY");
+ ok("no accepted replay/native/ref/opaque acquisition",R.accepted_dependency_rebuilds===0&&R.accepted_dependency_replays===0&&R.native_execution==="NOT_RUN"&&R.opaque_archive_acquisitions===0&&R.original_endpoint_calls===0&&R.ref_changes===0);
+ return{schema:"P196_LEGACY_R1_TRANSPORT_AUTHOR_CHECK_RESULT_V1",author:"/root/boundary_physical",independent:false,scope:"SOURCE_AND_MECHANICAL_CONSTRUCTION_ONLY",count:checks.length,all_pass:checks.every(x=>x.pass),failed:checks.filter(x=>!x.pass),checks,Python_tests_executed:0,native_actions:0,opaque_archive_acquisitions:0,original_endpoint_calls:0,ref_changes:0};
+}
