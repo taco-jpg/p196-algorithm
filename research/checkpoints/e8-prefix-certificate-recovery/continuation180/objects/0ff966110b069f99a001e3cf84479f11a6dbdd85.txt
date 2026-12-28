@@ -1,0 +1,48 @@
+(function rootQ14Source02CollectorPeer(h,s,B,H,G,parse){
+const rows=[],same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),ck=(name,pass)=>rows.push({name,pass:!!pass});
+const raw=p=>{const t=B[p.git_blob];if(typeof t!=="string")throw Error("Missing complete body "+p.git_blob);return t;},doc=p=>JSON.parse(raw(p));
+for(const x of h.full_payload_inventory)ck("complete ordinary "+x.role+" "+x.pin.git_blob,same(G.textPin(raw(x.pin)),x.pin));
+const iv=doc(h.controls.inverse),a=doc(h.controls.API),t=doc(h.terminal),cur={publisher:raw(h.controls.publisher),workflow:raw(h.controls.workflow)},base={publisher:raw(h.production.baseline.publisher),workflow:raw(h.production.baseline.workflow)};
+const allowed={publisher:["subject_description","collector_identity","producer_run","producer_job","producer_head","exact_original_archive_tuples","immutable_original_prefix","producer_branch","producer_workflow","receipt_first_acquisition_only","restore_baseline_natural_sorted_archive_header"],workflow:["subject_description","collector_identity","publisher_directory","publisher_byte_guard","publisher_digest_guard","bind_final_publisher_byte_guard","bind_final_publisher_digest_guard"]};
+for(const role of ["publisher","workflow"]){
+ ck(role+" allowed exact delta groups",same(iv.groups[role].map(x=>x.label),allowed[role]));let v=base[role];
+ for(const [i,g]of iv.groups[role].entries()){
+ const positions=[];let at=-1;while((at=v.indexOf(g.before,at+1))>=0)positions.push(at);
+ ck(role+" delta offsets "+i,same(positions,g.positions_utf16)&&positions.length===g.count);
+ ck(role+" before identity "+i,same(G.textPin(v),g.before_source));
+ for(const p of [...positions].reverse())v=v.slice(0,p)+g.after+v.slice(p+g.before.length);
+ ck(role+" after identity "+i,same(G.textPin(v),g.after_source));
+ }ck(role+" complete forward",v===cur[role]);
+ for(const [i,g]of [...iv.groups[role]].reverse().entries()){
+ const ps=g.positions_utf16.map((p,j)=>p+j*(g.after.length-g.before.length));ck(role+" reverse exact regions "+i,ps.every(p=>v.slice(p,p+g.after.length)===g.after));
+ for(const p of [...ps].reverse())v=v.slice(0,p)+g.before+v.slice(p+g.after.length);
+ ck(role+" reverse identity "+i,same(G.textPin(v),g.before_source));
+ }ck(role+" complete reverse",v===base[role]);
+}
+const old=parse(base.publisher,G),now=parse(cur.publisher,G);ck("all11 declarations",old.length===11&&now.length===11&&same(old.map(x=>x.name),now.map(x=>x.name)));
+let unchanged=0;for(let i=0;i<old.length;i++){const x=old[i],y=now[i],p=a.complete_declarations[i];ck("header "+x.name,x.header===y.header);ck("full API baseline "+x.name,same(x,p.baseline));ck("full API current "+x.name,same(y,p.current));if(x.name!=="main"){ck("unchanged complete callable "+x.name,x.definition===y.definition);unchanged++;}}
+ck("ten unchanged full callables",unchanged===10);
+const loop=v=>{const start=v.indexOf("        for aid in sorted(EXPECTED):");return v.slice(start,v.indexOf("\n        flush()",start));};
+ck("complete unchanged archive-processing loop",loop(base.publisher)===loop(cur.publisher)&&loop(cur.publisher).length>4000);
+const expected=[{id:18076338188,bytes:8332299,sha256:"0def909dca35d94ccdd9ddce15c4d40b01e9160dfa3d3d3afb1fd0802d6e804b",label:"original_output"},{id:18076348129,bytes:490,sha256:"1cbd176874cd11bd3bdf5c315a07feba9d427266047a825bafa9938d0b5602cf",label:"original_upload_receipt"}];
+const tuples=Array.from(cur.publisher.slice(cur.publisher.indexOf("EXPECTED = {"),cur.publisher.indexOf("\nPREFIX =")).matchAll(/(\d+): \((\d+), "([0-9a-f]{64})", "([^"]+)"\)/g),m=>({id:+m[1],bytes:+m[2],sha256:m[3],label:m[4]})).sort((x,y)=>x.id-y.id);
+ck("only exact two original tuples",same(tuples,expected));ck("actual natural data-first order",same(h.actual_acquisition_order,[18076338188,18076348129])&&same(iv.actual_acquisition_order,[18076338188,18076348129]));
+ck("separate receipt-first generator input",same(h.unchanged_generator_input_order,[18076348129,18076338188])&&same(iv.generator_input_order,[18076348129,18076338188]));
+for(let i=0;i<expected.length;i++){const x=t.selected_archives[i];ck("terminal original "+i,x.id===expected[i].id&&x.bytes===expected[i].bytes&&x.sha256===expected[i].sha256&&x.label===expected[i].label&&x.state==="UNREQUESTED_ROOT_EXCLUSIVE");}
+ck("exact producer run and terminal success",t.producer.head==="1bde7d44d8d6987b9fcdb32d40d96c9b55c84ac8"&&t.producer.run===52357195208&&t.producer.job===161939621167&&t.producer.attempt===1&&t.producer.conclusion==="success"&&same(t.producer,h.producer));
+ck("consumed producer ownlog",t.ownlog_state==="CONSUMED_FOREVER"&&t.ownlog.git_blob==="fedf2d5c96e3ad782724f73c2c6bcb04394d5260");
+ck("no excluded or additional original",t.other_artifacts.length===0&&h.excluded_originals.length===0);
+ck("successful original guards",cur.publisher.includes('original["status"] == "completed" and original["conclusion"] == "success"')&&cur.publisher.includes('jobs["jobs"][0]["conclusion"] == "success"'));
+ck("exact successful source-preparation receipt contract",h.producer_receipt_contract.status==="FOURTEEN_BOUNDARY_SOURCE_PREPARATION_AND_PRESERVATION_PASS"&&s.producer_workflow.includes("FOURTEEN_BOUNDARY_SOURCE_PREPARATION_AND_PRESERVATION_PASS")&&s.producer_workflow.includes("original_accepted_proofs_retried=False")&&s.producer_workflow.includes("proof_actions=0"));
+const guards=['resource.setrlimit(resource.RLIMIT_CORE, (0, 0))','resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))','resource.setrlimit(resource.RLIMIT_CPU, (600, 600))','signal.setitimer(signal.ITIMER_REAL, 1200)','assert prior["total_count"] == len(prior["workflow_runs"]) == 1','assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"','assert os.environ["GITHUB_EVENT_NAME"] == "push"','assert path in ("/git/blobs", "/git/trees")','PART = 4 * 1024**2','MAX_EXPANDED = 512 * 1024**2','MAX_MEMBER = 64 * 1024**2'];
+for(const x of guards)ck("unchanged guard "+x,base.publisher.includes(x)&&cur.publisher.includes(x));
+ck("workflow exact current byte and digest guards",cur.workflow.includes("assert p.stat().st_size == "+h.controls.publisher.bytes)&&cur.workflow.includes(h.controls.publisher.sha256));
+ck("workflow resource bounds preserved",cur.workflow.includes("timeout-minutes: 30")&&cur.workflow.includes("1260s python3")&&cur.workflow.includes("cancel-in-progress: false"));
+ck("workflow credential and production restrictions preserved",cur.workflow.includes("persist-credentials: false")&&cur.workflow.includes("PYTHONOPTIMIZE: '0'")&&!cur.workflow.includes("workflow_dispatch"));
+ck("final publication still proof-free",cur.workflow.includes("r['commit_writes']==r['ref_writes']==r['proof_calls']==r['intake_calls']==r['source_helper_calls']==0"));
+ck("no source or result acceptance",h.new_kernel_credit===0&&h.actual_result_tree===null&&h.actual_source_freeze_admission===null&&h.new_theorem_admission===null);
+ck("candidate pinned to fixedROOT178",h.candidate.commit==="0424b1a12c0b25c14b05d464b4afca248da6e2df"&&h.candidate.tree==="c88e28f0af17c78ff5cebacb83da2b7937ae1a82"&&h.candidate.sole_parent.commit==="2c6099322308bfd0e3aa8f7abd06e6272b500bde");
+for(const [sha,n]of Object.entries(s.namespace_absence.nodes))ck("canonical namespace absence "+sha,n.sha===sha&&n.truncated===false&&G.treeHash(n.tree)===sha);
+ck("all four new namespaces absent",s.namespace_absence.missing.length===4&&Object.values(s.namespace_absence.leaves).every(x=>x===null));
+const failures=rows.filter(x=>!x.pass);return{schema:"p196.q14-source02-first-collector-root-core.v1",status:failures.length?"FAIL":"PASS",passed:rows.length-failures.length,failed:failures.length,rows,failures,no_Python_or_Lean_execution:true,new_kernel_credit:0,original_requests:0,ownlog_requests:0,ref_actions:0};
+})

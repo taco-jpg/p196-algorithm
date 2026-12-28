@@ -1,0 +1,51 @@
+(function reviewUpperTailCanonicalAndCustody(X,bodyBySha,H,G){
+const rows=[],same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+const b=x=>x&&typeof x==="object"?{json_pin:G.textPin(JSON.stringify(H.canon(x)))}:x;
+const ck=(name,pass,evidence=null)=>rows.push({name,pass:!!pass,evidence}),eq=(name,a,c)=>ck(name,same(a,c),{actual:b(a),expected:b(c)});
+const h=X.handoff,W=X.author_whole,P=X.packet,manifest=X.author_manifest;
+const fresh=new Map(X.fresh.requests.map(x=>[x.kind+":"+x.sha,x]));
+for(const r of X.fresh.requests){ck("fresh successful "+r.kind+" "+r.sha,r.pass===true);eq("fresh returned identity "+r.sha,r.data.sha,r.sha);if(r.kind==="tree"){ck("fresh complete "+r.sha,r.data.truncated===false);eq("fresh canonical hash "+r.sha,G.treeHash(r.data.tree),r.sha);}}
+const commit=fresh.get("commit:"+h.subject.commit).data,parent=fresh.get("commit:"+h.fixed_parent.commit).data;
+eq("exact selected commit",commit.sha,h.subject.commit);eq("exact sole parent",commit.parents.map(x=>x.sha),[h.fixed_parent.commit]);eq("exact root tree",commit.tree.sha,h.subject.tree);eq("parent tree exact",parent.tree.sha,h.fixed_parent.tree);
+const trees={...W.parent_trees};
+for(const [sha,t]of Object.entries(W.parent_trees)){ck("complete retained parent node "+sha,t.truncated===false);eq("retained parent hash "+sha,G.treeHash(t.tree),sha);}
+for(const r of X.fresh.requests.filter(x=>x.kind==="tree"))trees[r.sha]=r.data;
+const norm=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})});
+const allow=[...P.candidate_files_without_packet,{path:h.checkpoint+"/PACKET.json",mode:"100644",type:"blob",pin:h.packet,role:"complete author packet"}];
+eq("59 explicit selected files",allow.length,59);eq("allowlist equals author plan",allow.map(x=>({path:x.path,mode:x.mode,type:x.type,pin:x.pin})),W.plan.files.map(x=>({path:x.path,mode:x.mode,type:x.type,pin:x.pin})));
+const wanted=new Map(allow.map(x=>[x.path,x])),observed=[],visited=[];
+function walk(oldSha,newSha,path){
+ if(oldSha===newSha)return;
+ const old=oldSha?trees[oldSha]:{tree:[],truncated:false},cur=trees[newSha];
+ ck("changed directory complete "+path,!!cur&&cur.truncated===false&&!!old&&old.truncated===false);if(!cur||!old)return;
+ visited.push({path,sha:newSha});const before=new Map(old.tree.map(e=>[e.path,e])),after=new Map(cur.tree.map(e=>[e.path,e]));
+ ck("unique current entries "+path,after.size===cur.tree.length);ck("unique prior entries "+path,before.size===old.tree.length);
+ for(const [name,e]of before){const n=after.get(name),full=path?path+"/"+name:name;ck("no deletion "+full,!!n);if(!n)continue;if(e.sha===n.sha){eq("unchanged sibling metadata "+full,norm(n),norm(e));continue;}ck("changed inherited entry only a directory "+full,e.type==="tree"&&n.type==="tree"&&e.mode===n.mode&&n.mode==="040000");if(e.type==="tree"&&n.type==="tree")walk(e.sha,n.sha,full);}
+ for(const [name,e]of after){if(before.has(name))continue;const full=path?path+"/"+name:name;if(e.type==="tree"){eq("new directory regular tree mode "+full,e.mode,"040000");walk(null,e.sha,full);}else{const f=wanted.get(full);ck("new file explicitly allowed "+full,!!f);observed.push(full);if(f){eq("added file mode "+full,e.mode,f.mode);eq("added file type "+full,e.type,f.type);eq("added exact body "+full,e.sha,f.pin.git_blob);eq("added exact byte length "+full,e.size,f.pin.bytes);}}}
+}
+walk(h.fixed_parent.tree,h.subject.tree,"");
+eq("complete observed additions",observed.slice().sort(),allow.map(x=>x.path).sort());eq("complete22 changed nodes",visited.length,22);
+eq("all fresh nodes connected",visited.map(x=>x.sha).sort(),X.fresh.requests.filter(x=>x.kind==="tree").map(x=>x.sha).sort());
+for(const n of W.current_nodes){const f=fresh.get("tree:"+n.sha);eq("author current node equals fresh full entries "+n.path,n.metadata.tree.map(norm).sort((a,b)=>a.path.localeCompare(b.path)),f.data.tree.map(norm).sort((a,b)=>a.path.localeCompare(b.path)));}
+function leaf(root,path){let sha=root;const ps=path.split("/");for(let i=0;i<ps.length;i++){const t=trees[sha];if(!t||t.truncated)return null;const e=t.tree.find(x=>x.path===ps[i]);if(!e)return null;if(i===ps.length-1)return e;if(e.type!=="tree")return null;sha=e.sha;}return null;}
+let opaque=0,newPaths=0;
+for(const r of W.runtime.paths){const e=leaf(h.subject.tree,r.path);ck("runtime path complete "+r.path,!!e);if(e){eq("runtime Git identity "+r.path,e.sha,r.git_blob);eq("runtime mode "+r.path,e.mode,r.mode);eq("runtime bytes "+r.path,e.size,r.bytes);}if(r.opaque)opaque++;else{const t=bodyBySha[r.git_blob];ck("runtime full ordinary text "+r.path,typeof t==="string");if(typeof t==="string")eq("runtime full ordinary identity "+r.path,G.textPin(t),{git_blob:r.git_blob,sha256:r.sha256,bytes:r.bytes});}if(wanted.has(r.path))newPaths++;else{const old=leaf(h.fixed_parent.tree,r.path);ck("inherited actual path exists "+r.path,!!old);if(old&&e)eq("inherited actual path unchanged "+r.path,norm(old),norm(e));}}
+eq("physical135 paths",[W.runtime.paths.length,newPaths,opaque],[135,27,91]);
+const ids=new Set();let total=0;
+for(const f of manifest.files){ck("unique primary identity "+f.pin.git_blob,!ids.has(f.pin.git_blob));ids.add(f.pin.git_blob);const t=bodyBySha[f.pin.git_blob];ck("complete primary body "+f.pin.git_blob,typeof t==="string");if(typeof t==="string"){const q=G.textPin(t);for(const field of ["git_blob","sha256","bytes"])eq("primary "+field+" "+f.pin.git_blob,q[field],f.pin[field]);total+=q.bytes;}}
+eq("primary113 full bytes",[manifest.files.length,total],[113,29827060]);eq("author manifest count",manifest.payload_count,113);eq("author manifest bytes",manifest.payload_bytes,total);
+ck("standalone generator not in required bodies",!ids.has("1f12626e2ea5a3d7bb80123cc44f2f32651e9819"));
+const gparts=h.exact_derivation.selected_generator_parts.map(p=>bodyBySha[p.git_blob]).join("");eq("selected generator full parts identity",G.textPin(gparts),h.exact_derivation.selected_generator_whole_identity);
+const historical=h.preservation_qualifications.historical_verbose_verifier,parts=historical.exact_ordered_parts.slice().sort((a,b)=>a.sequence-b.sequence);
+let history="";for(const [i,r]of parts.entries()){eq("historical part start "+i,history.length,r.start_utf16);history+=bodyBySha[r.pin.git_blob];eq("historical part end "+i,history.length,r.end_utf16);}eq("historical result full reconstruction",G.textPin(history),historical.expected_whole);
+const oldChecks=JSON.parse(history),newChecks=JSON.parse(bodyBySha[historical.selected_checks.git_blob]);
+eq("representation exact same2222 outcomes",oldChecks.rows.map(r=>({name:r.name,status:r.status})),newChecks.rows.map(r=>({name:r.name,status:r.status})));
+eq("both full output results pass",[oldChecks.passed,oldChecks.failed,newChecks.passed,newChecks.failed],[2222,0,2222,0]);
+eq("source no acceptance",h.source_status,"UNCOMPILED");eq("detached snapshot absent",h.actions.detached_snapshots,0);
+ck("all author actions zero",Object.values(h.actions).every(x=>x===0));ck("all result slots null",Object.values(h.runtime_and_source_actuals).every(x=>x===null));
+eq("current custody subject",X.author_custody.subject,h.subject);eq("current custody packet",X.author_custody.packet,h.packet);eq("current custody controls",X.author_custody.selected_controls,h.selected_controls);
+eq("current custody manifest",X.author_custody.complete_ordinary_manifest,h.full_ordinary_custody.manifest);eq("current custody readbacks",X.author_custody.complete_ordinary_readbacks,h.full_ordinary_custody.readbacks);
+eq("full original readback report count",[X.author_readbacks.complete_payload_count,X.author_readbacks.complete_payload_bytes,X.author_readbacks.passed,X.author_readbacks.failed],[113,29827060,339,0]);
+const created=W.creation_evidence.tree_responses;eq("17 creates distinct",[created.length,new Set(created.map(r=>r.sha)).size],[17,17]);eq("five exact reuses",h.canonical_outcome.reused_exact_nodes,5);
+const failed=rows.filter(r=>!r.pass).length;return{schema:"p196.upper-tail-source03-preparation-genuine-canonical-custody-checks.v1",status:failed?"FAIL":"PASS",candidate:h.subject,passed:rows.length-failed,failed,rows,counts:{fresh_commits:2,fresh_nodes:22,additions:59,runtime_paths:135,opaque_metadata_only:91,full_primary_bodies:113,full_primary_bytes:total},original_requests:0,ownlog_requests:0,opaque_body_reads:0,ref_actions:0,runtime_actions:0,tree_creates:0};
+})

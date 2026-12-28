@@ -1,0 +1,29 @@
+function verifyIdentitiesAndPositionedInverses(I,G){
+ const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const pin=(n,t,p)=>{const q=G.textPin(t);for(const k of ["git_blob","sha256","bytes"])ck(n+"."+k,q[k]===p[k]);};
+ for(const r of I.roles)pin("complete ordinary "+r.role,I.bodies[r.role],r.pin);
+ const v=JSON.parse(I.bodies.inverse),h=JSON.parse(I.bodies.handoff);
+ for(const [role,old,current] of [["publisher",I.bodies.baselinePublisher,I.bodies.publisher],["workflow",I.bodies.baselineWorkflow,I.bodies.workflow]]){
+  let s=old;const gs=v.groups[role];ck(role+" group count",gs.length===(role==="publisher"?13:7));ck(role+" region count",gs.reduce((n,g)=>n+g.count,0)===(role==="publisher"?15:16));
+  for(let i=0;i<gs.length;i++){
+   const g=gs[i],n=role+" forward "+i+" "+g.label;pin(n+" before",s,g.before_source);
+   const pos=[];let z=-1;while((z=s.indexOf(g.before,z+1))>=0)pos.push(z);
+   ck(n+" exact positioned occurrence list",eq(pos,g.positions_utf16));ck(n+" occurrence count",pos.length===g.count);
+   for(let j=pos.length-1;j>=0;j--)s=s.slice(0,pos[j])+g.after+s.slice(pos[j]+g.before.length);
+   pin(n+" after",s,g.after_source);
+  }ck(role+" complete forward bytes",s===current);
+  for(let i=gs.length-1;i>=0;i--){const g=gs[i],pos=g.positions_utf16.map((p,j)=>p+j*(g.after.length-g.before.length));
+   for(let j=pos.length-1;j>=0;j--){ck(role+" inverse "+i+" positioned slice "+j,s.slice(pos[j],pos[j]+g.after.length)===g.after);s=s.slice(0,pos[j])+g.before+s.slice(pos[j]+g.after.length);}
+   pin(role+" inverse "+i+" complete previous stage",s,g.before_source);
+  }ck(role+" complete inverse bytes",s===old);
+ }
+ const gi=JSON.parse(I.bodies.generatorInputs),post=eval("("+I.bodies.postDeriver+")"),base=eval(I.bodies.unchangedDeriver);
+ const actual=post(gi,G,base),derived=JSON.parse(I.bodies.derivationResult);
+ ck("unchanged b828 generator and disclosed post-stage exact complete result",eq(actual,derived));
+ ck("generated publisher exact",actual.publisher===I.bodies.publisher);ck("generated workflow exact",actual.workflow===I.bodies.workflow);
+ ck("generator receipt-first input exact",eq(gi.unchanged_generator_input.config.archives.map(a=>a.id),[18074512697,18074491753]));
+ ck("actual DATA-first order exact",eq(actual.actual_acquisition_order,[18074491753,18074512697]));
+ ck("post-stage restores original loop",v.post_groups.publisher.length===1&&v.post_groups.publisher[0].before==="for aid in [18074512697, 18074491753]:"&&v.post_groups.publisher[0].after==="for aid in sorted(EXPECTED):");
+ const failed=checks.filter(c=>!c.pass).length;
+ return{schema:"p196.seventh-direct-intake-first-collector-peer-identities-inverses.v1",candidate:h.candidate,status:failed?"FAIL":"PASS",passed:checks.length-failed,failed,checks,original_requests:0,ref_actions:0,runtime_actions:0};
+}

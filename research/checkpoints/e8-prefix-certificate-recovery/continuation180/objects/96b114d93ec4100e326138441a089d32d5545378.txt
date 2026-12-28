@@ -1,0 +1,50 @@
+function verifyCompleteInterfacesAndSemantics(I,G){
+ const B=I.bodies,J=k=>JSON.parse(B[k]),checks=[],ck=(n,p)=>checks.push({name:n,pass:!!p});
+ const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x,eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const same=(n,a,b)=>ck(n,eq(a,b)),pin=(n,s,p)=>same(n,G.textPin(s),p);
+ const h=J("handoff"),a=J("API"),v=J("inverse"),c=J("config"),t=J("terminal"),ct=J("contract"),pub=B.publisher,wf=B.workflow,op=B.baselinePublisher;
+ function defs(s){const ls=s.split("\n"),os=[];let z=0;for(const l of ls){os.push(z);z+=l.length+1;}const ds=[];
+  for(let i=0;i<ls.length;i++){const m=/^( *)def ([A-Za-z_]\w*)\([^\n]*\):$/.exec(ls[i]);if(!m)continue;let j=i+1;
+   while(j<ls.length){if(ls[j].trim()&&!ls[j].trimStart().startsWith("#")&&ls[j].match(/^ */)[0].length<=m[1].length)break;j++;}
+   const end=j<ls.length?os[j]:s.length;ds.push({name:m[2],indent:m[1].length,start_utf16:os[i],header_end_utf16:os[i]+ls[i].length,end_utf16:end,header:ls[i],definition:s.slice(os[i],end)});
+  }return ds;}
+ const before=defs(op),after=defs(pub);same("11 complete baseline headers",before.length,11);same("11 complete current headers",after.length,11);same("API complete declaration count",a.complete_declarations.length,11);
+ let unchanged=0;for(let i=0;i<11;i++){const r=a.complete_declarations[i],x=before[i],y=after[i];same("header preserved "+x.name,x.header,y.header);
+  for(const [side,d,s] of [["baseline",x,op],["current",y,pub]]){const q=r[side],n=side+" "+d.name;for(const k of Object.keys(d))same(n+" exact "+k,q[k],d[k]);
+   ck(n+" header contained",q.start_utf16<=q.header_end_utf16&&q.header_end_utf16<=q.end_utf16&&q.end_utf16<=s.length);
+   pin(n+" full header pin",q.header,q.header_pin);pin(n+" full definition pin",q.definition,q.definition_pin);}
+  same("API header equality "+x.name,r.headers_equal,true);same("API body equality "+x.name,r.complete_body_equal,x.definition===y.definition);
+  if(x.definition===y.definition)unchanged++;else same("sole changed body is main",x.name,"main");
+ }same("10 complete bodies unchanged",unchanged,10);
+ same("API full positioned changes",a.literal_deltas,v.groups);same("API full post changes",a.post_derivation_groups,v.post_groups);
+ const loop=s=>{const start=s.indexOf("        for aid in sorted(EXPECTED):"),end=s.indexOf("\n        flush()",start);return{start,end,text:s.slice(start,end)};},ol=loop(op),nl=loop(pub);
+ ck("whole archive loop exists",ol.start>=0&&nl.start>=0&&ol.end>ol.start&&nl.end>nl.start);same("whole archive loop baseline exact",nl.text,ol.text);
+ for(const [side,d] of [["baseline",ol],["current",nl]]){const x=a.complete_archive_loop[side];same(side+" complete loop span",[x.start_utf16,x.end_utf16],[d.start,d.end]);same(side+" complete loop text",x.text,d.text);pin(side+" complete loop pin",d.text,x.pin);}
+ const block=pub.match(/^EXPECTED = \{\n([\s\S]*?)^\}/m)[1],tuples=[...block.matchAll(/^\s*(\d+): \((\d+), "([0-9a-f]{64})", "([^"]+)"\),$/gm)].map(x=>({id:+x[1],bytes:+x[2],sha256:x[3],label:x[4]})).sort((a,b)=>a.id-b.id);
+ same("two selected originals",tuples.length,2);same("actual sorted DATA first",tuples.map(x=>x.id),[18074491753,18074512697]);
+ for(const [n,s] of [["config",c.actual_acquisition_order],["handoff",h.actual_acquisition_order],["contract",ct.acquisition_order],["API",a.ordering.actual_acquisition],["inverse",v.actual_acquisition_order]])same(n+" disclosed actual order",s,[18074491753,18074512697]);
+ for(const x of tuples){const expected=c.archives.find(q=>q.id===x.id),r=t.artifact_metadata.artifacts.find(q=>q.id===x.id);
+  for(const k of Object.keys(x))same("literal "+x.id+" "+k,x[k],expected[k]);
+  same("exact actual artifact metadata "+x.id,[r.id,r.size_in_bytes,r.digest,r.name,r.expired,r.workflow_run.id,r.workflow_run.head_sha],[x.id,x.bytes,"sha256:"+x.sha256,expected.name,false,52346403462,c.producer.head]);
+  same("unrequested original "+x.id,expected.state,"UNREQUESTED_ROOT_EXCLUSIVE");
+ }same("incomplete excluded exact",c.excluded_originals.map(x=>x.id),[18074132272]);ck("incomplete absent from publisher",!pub.includes("18074132272"));
+ same("terminal complete selection",t.selected_archives,c.archives);same("contract complete selection",ct.selected_originals,c.archives);same("handoff complete selection",h.selected_originals,c.archives);same("producer terminal complete binding",t.producer,c.producer);
+ const r=t.run_metadata,j=t.jobs.jobs;same("one producer job",j.length,1);
+ same("actual terminal run",[r.id,r.head_sha,r.head_branch,r.path,r.run_attempt,r.status,r.conclusion],[52346403462,c.producer.head,c.producer.branch,c.producer.workflow,1,"completed","failure"]);
+ same("actual terminal job",[j[0].id,j[0].status,j[0].conclusion],[161902527329,"completed","failure"]);
+ for(const [name,result] of [["Restore the exact accepted Sixth625 forest and source bundle","success"],["Validate the accepted Seventh result from the successful original batch","failure"],["Preserve actual successor through fixed after622 delta transport","skipped"],["Upload intake metadata and complete successor transport","success"],["Preserve actual upload receipt","success"]])ck("actual step "+name,j[0].steps.some(s=>s.name===name&&s.status==="completed"&&s.conclusion===result));
+ const pc=J("producerCommit");same("producer immutable source tree",[pc.sha,pc.tree.sha],[c.producer.head,c.producer.tree]);
+ const pr=a.producer_receipt_contract,pw=B.producerWorkflow;same("full producer receipt-source bytes",pr.text,pw);same("full producer receipt-source span",[pr.start_utf16,pr.end_utf16],[0,pw.length]);pin("producer receipt-source identity",pw,a.sources.producer_workflow);
+ for(const x of ["ACTUAL_ARTIFACT_ID: ${{ steps.archive.outputs.artifact-id }}","proof_actions=0,runtime_downloads=0,original_seventh_native_retried=False,p196_status='UNDECIDED'","'ORIGINAL_PREFIX_INTAKE_AND_TRANSPORT_PASS' if complete else 'FAILED_OR_INCOMPLETE_PRESERVED_AS_AVAILABLE'","all(d[k]=='success' for k in ['RECONSTRUCT_OUTCOME','RESTORE_OUTCOME','INTAKE_OUTCOME','PACK_OUTCOME'])"])ck("producer receipt contract "+x,pw.includes(x));
+ same("exact expected receipt contract",[c.receipt_contract.field,c.receipt_contract.value,c.receipt_contract.status,c.receipt_contract.actual_artifact_id],["original_seventh_native_retried",false,"FAILED_OR_INCOMPLETE_PRESERVED_AS_AVAILABLE",18074491753]);
+ const ac=J("baselineActualAcceptance");same("actually successful collector lineage",[ac.collector.commit,ac.collector.run_id,ac.collector.job_id,ac.collector.status,ac.collector.conclusion],[c.baseline.head,c.baseline.run,c.baseline.job,"completed","success"]);
+ for(const x of ['assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"','assert prior["total_count"] == len(prior["workflow_runs"]) == 1','original["conclusion"] == "failure"','jobs["jobs"][0]["conclusion"] == "failure"','ORIGINAL_RUN = 52346403462','ORIGINAL_JOB = 161902527329','ORIGINAL_HEAD = "'+c.producer.head+'"','BRANCH = "'+c.branch+'"','WORKFLOW = "'+c.workflow+'"'])ck("publisher exact guard "+x,pub.includes(x));
+ const pp=G.textPin(pub);for(const x of ["branches: ["+c.branch+"]","- "+c.workflow,c.control_directory+"/publish_original_artifacts.py","assert p.stat().st_size == "+pp.bytes,"== '"+pp.sha256+"'","timeout-minutes: 30","timeout --signal=TERM --kill-after=30s 1260s"])ck("workflow exact guard "+x,wf.includes(x));
+ for(const x of ["PART = 4 * 1024**2","MAX_EXPANDED = 512 * 1024**2","MAX_MEMBER = 64 * 1024**2","resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))","resource.setrlimit(resource.RLIMIT_CPU, (600, 600))","signal.setitimer(signal.ITIMER_REAL, 1200)","assert 0 < len(infos) <= 10000"])ck("unchanged resource bound "+x,op.includes(x)&&pub.includes(x));
+ ck("raw ZIP preserved before extraction",nl.text.indexOf('"OPAQUE_ORIGINAL_ARCHIVE_PRESERVED"')<nl.text.indexOf("with zipfile.ZipFile"));
+ ck("directory recorded before member reads",nl.text.indexOf("member_payloads_not_read_yet")<nl.text.indexOf("raw = z.read(info)"));
+ ck("no subprocess or proof invocation",!/\b(?:subprocess|Popen|os\.system|lake)\b/.test(pub));
+ same("API exact scope",a.scope,c.scope);same("contract exact scope",ct.scope,c.scope);same("actual map and diagnosis remain unclaimed",[c.scope.actual_successor626,c.scope.inner_cause,c.scope.resource_cause],[null,"UNKNOWN_PENDING_ORIGINAL_DIAGNOSTICS",null]);
+ same("producer ownlog remains consumed",t.ownlog_state,"CONSUMED_FOREVER");same("no detached snapshot",h.detached_snapshot,null);
+ const failed=checks.filter(x=>!x.pass).length;return{schema:"p196.seventh-direct-intake-first-collector-peer-interface-semantics.v1",candidate:h.candidate,status:failed?"FAIL":"PASS",passed:checks.length-failed,failed,checks,original_requests:0,ref_actions:0,runtime_actions:0};
+}

@@ -1,0 +1,17 @@
+function verifyQ13Physical(I,H,G){
+ const checks=[],ck=(label,pass)=>checks.push({label,pass:!!pass}),eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),paths=[I.packet.workflow,I.packet.control_directory+"/publish_original_artifacts.py"],records=[];
+ ck("exact_two_paths",eq(paths,I.packet.runtime_paths)&&paths.length===2);
+ for(const [n,path]of paths.entries()){
+  const ps=path.split("/");let sha=I.candidate.tree.sha;const trace=[];let leaf;
+  for(let k=0;k<ps.length;k++){const node=I.nodes[sha];if(!node||node.truncated!==false||G.treeHash(node.tree)!==sha)throw Error("Incomplete canonical path "+path);const e=node.tree.find(e=>e.path===ps[k]);trace.push({tree:sha,entry:e});if(!e)throw Error("Missing "+path);if(k===ps.length-1)leaf=e;else{if(e.mode!=="040000"||e.type!=="tree")throw Error("Non-tree path");sha=e.sha;}}
+  const role=n===0?"workflow":"publisher",pin=I.packet.controls[role];
+  ck(role+".mode",leaf.mode==="100644"&&leaf.type==="blob");
+  ck(role+".identity",leaf.sha===pin.git_blob&&leaf.size===pin.bytes);
+  ck(role+".complete_body",eq(G.textPin(I.bodies[role]),pin));
+  records.push({role,path,pin,leaf,trace});
+ }
+ const w=I.bodies.workflow,p=I.packet.control_directory+"/publish_original_artifacts.py";
+ ck("physical_publisher_consumer",w.includes("sparse-checkout: |\n            /"+p)&&w.includes("python3 "+p));
+ const failed=checks.filter(x=>!x.pass).length;
+ return{schema:"p196.q13-source02-first-collector-physical-checks.v1",status:failed?"FAIL":"PASS",candidate:I.candidate.sha,tree:I.candidate.tree.sha,passed:checks.length-failed,failed,checks,records,opaque_body_reads:0,original_requests:0,runtime_actions:0,ref_actions:0};
+}

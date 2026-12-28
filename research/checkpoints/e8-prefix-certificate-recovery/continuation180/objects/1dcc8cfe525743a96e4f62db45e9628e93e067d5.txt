@@ -1,0 +1,24 @@
+(function verifyFullOrdinaryCustody(manifest, bodies, G) {
+  if (!manifest || !Array.isArray(manifest.payloads)) throw Error("manifest payloads");
+  const seen = new Set(), checks = [], observations = [];
+  let bytes = 0;
+  for (const row of manifest.payloads) {
+    if (!row.pin || seen.has(row.pin.git_blob)) throw Error("missing or duplicate primary identity");
+    seen.add(row.pin.git_blob);
+    const body = bodies[row.pin.git_blob];
+    if (typeof body !== "string") throw Error("missing complete UTF8 body " + row.pin.git_blob);
+    const actual = G.textPin(body);
+    for (const field of ["git_blob", "sha256", "bytes"]) {
+      checks.push({role: row.role, field, expected: row.pin[field], observed: actual[field], pass: actual[field] === row.pin[field]});
+    }
+    observations.push({role: row.role, pin: row.pin, observed: actual, complete_body: true});
+    bytes += actual.bytes;
+  }
+  if (manifest.payload_count !== observations.length || manifest.total_bytes !== bytes) throw Error("manifest count or byte total");
+  const failed = checks.filter(x => !x.pass).length;
+  return {schema: "p196.q14-source02-first-collector-full-ordinary-readbacks.v1",
+    status: failed ? "FAIL" : "PASS", payload_count: observations.length, total_bytes: bytes,
+    passed: checks.length - failed, failed, observations, checks,
+    actual_body_source: "complete previously obtained ordinary UTF8 Git blob readbacks; exact hashes recomputed",
+    original_requests: 0, ownlog_requests: 0, opaque_body_reads: 0, ref_actions: 0, runtime_actions: 0};
+})

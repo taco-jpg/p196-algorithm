@@ -1,0 +1,115 @@
+(function reviewUpperTailPrepare03(I,X,H,G){
+ const rows=[],same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const brief=x=>typeof x==="string"&&x.length>160?{text_pin:G.textPin(x)}:x&&typeof x==="object"?{json_pin:G.textPin(JSON.stringify(H.canon(x)))}:x;
+ const ck=(name,pass,evidence=null)=>rows.push({name,pass:!!pass,evidence});
+ const eq=(name,a,b)=>ck(name,same(a,b),{actual:brief(a),expected:brief(b)});
+ const J=k=>JSON.parse(I[k].text),pin=k=>I[k].pin;
+ const api=J("api"),oldapi=J("prior_api"),inv=J("inverse"),mi=J("metadata_inverse"),desc=J("descriptor"),outer=J("outer"),oldouter=J("prior_outer"),plan=J("proof_plan"),oldplan=J("prior_plan"),st=J("static"),co=J("checkout"),contract=J("contract"),di=J("derivation_inputs");
+ const sourceApi=J("source_api"),deps=J("source_dependencies"),peer=J("source_peer"),root=J("source_root_adoption"),capsule=J("source_evidence_capsule"),bind=J("source_binding_packet"),custody=J("source_peer_custody"),required=J("required105"),accepted=J("accepted_map");
+ function literal(s,g,forward,label){
+  if(!g)return s;
+  const from=forward?g.before:g.after,to=forward?g.after:g.before;
+  const ps=g.positions.map((p,i)=>forward?p:p+i*(g.after.length-g.before.length));
+  eq(label+" count",ps.length,g.count);
+  ck(label+" ordered positions",ps.every((p,i)=>Number.isInteger(p)&&p>=0&&(i===0||ps[i-1]+from.length<=p)));
+  for(let i=ps.length-1;i>=0;i--){const p=ps[i];eq(label+" exact span "+i,s.slice(p,p+from.length),from);s=s.slice(0,p)+to+s.slice(p+from.length);}
+  return s;
+ }
+ function regions(s,rs,forward){
+  let shift=0;const spans=rs.slice().sort((a,b)=>a.start-b.start).map(r=>{const p=forward?r.start:r.start+shift;shift+=r.after.length-r.before.length;return{r,p};});
+  for(const {r,p}of spans.reverse()){const a=forward?r.before:r.after,b=forward?r.after:r.before;eq("global "+r.name+" "+forward,s.slice(p,p+a.length),a);s=s.slice(0,p)+b+s.slice(p+a.length);}return s;
+ }
+ let d=I.prior_driver.text;
+ for(const g of inv.driver.namespace_groups)d=literal(d,g,true,"driver forward "+g.label);
+ d=literal(d,inv.driver.source_guard_group,true,"source guard forward");d=regions(d,inv.driver.global_regions,true);eq("entire driver forward",d,I.driver.text);
+ d=regions(I.driver.text,inv.driver.global_regions,false);d=literal(d,inv.driver.source_guard_group,false,"source guard reverse");
+ for(const g of inv.driver.namespace_groups.slice().reverse())d=literal(d,g,false,"driver reverse "+g.label);eq("entire driver reverse",d,I.prior_driver.text);
+ for(const forward of [true,false]){let s=forward?I.prior_workflow.text:I.workflow.text;const gs=inv.workflow.namespace_groups;
+  if(forward){for(const g of gs)s=literal(s,g,true,"workflow forward "+g.label);s=literal(s,inv.workflow.plan_digest_group,true,"workflow digest forward");}
+  else{s=literal(s,inv.workflow.plan_digest_group,false,"workflow digest reverse");for(const g of gs.slice().reverse())s=literal(s,g,false,"workflow reverse "+g.label);}
+  eq("entire workflow "+forward,s,forward?I.workflow.text:I.prior_workflow.text);
+ }
+ function jsonPatch(a,gs,forward,order,label){const o=JSON.parse(JSON.stringify(a));for(const g of gs){const ex=forward?g.before_exists:g.after_exists,v=forward?g.before:g.after;ck(label+" old existence "+g.key,(g.key in o)===ex);if(ex)eq(label+" old value "+g.key,o[g.key],v);const nx=forward?g.after_exists:g.before_exists;if(nx)o[g.key]=JSON.parse(JSON.stringify(forward?g.after:g.before));else delete o[g.key];}return Object.fromEntries(order.filter(k=>k in o).map(k=>[k,o[k]]));}
+ for(const [cur,old]of [["descriptor","prior_descriptor"],["proof_plan","prior_plan"],["static","prior_static"],["outer","prior_outer"]]){
+  for(const forward of [true,false]){const a=J(forward?old:cur),b=J(forward?cur:old);const v=jsonPatch(a,inv.json[cur].groups,forward,Object.keys(b),cur+" "+forward);eq("complete JSON inverse "+cur+" "+forward,JSON.stringify(v,null,2)+"\n",I[forward?cur:old].text);}
+ }
+ for(const [cur,old]of [["api","prior_api"],["contract","prior_contract"],["checkout","prior_checkout"]]){
+  for(const forward of [true,false]){const v=jsonPatch(J(forward?old:cur),mi.groups[cur],forward,forward?mi.current_root_order[cur]:mi.baseline_root_order[cur],cur+" metadata "+forward);eq("complete metadata inverse "+cur+" "+forward,JSON.stringify(v,null,2)+"\n",I[forward?cur:old].text);}
+ }
+ function defs(s){const ms=[...s.matchAll(/^def ([A-Za-z_]\w*)\([^\n]*\):[ \t]*$/gm)];return ms.map((m,i)=>{const end=ms[i+1]?.index??(s.indexOf("\nif __name__",m.index)<0?s.length:s.indexOf("\nif __name__",m.index)+1);return{name:m[1],header:m[0],start:m.index,end,text:s.slice(m.index,end)};});}
+ const before=defs(I.prior_driver.text),after=defs(I.driver.text);
+ eq("42 complete driver declarations",[before.length,after.length,api.functions.length],[42,42,42]);
+ eq("independent all def census",after.map(x=>x.name),[...I.driver.text.matchAll(/^def ([A-Za-z_]\w*)/gm)].map(x=>x[1]));
+ for(let i=0;i<after.length;i++){
+  const a=after[i],b=before[i],r=api.functions[i];eq("declaration name "+i,a.name,b.name);eq("public control header unchanged "+a.name,a.header,b.header);
+  eq("API classification "+a.name,r.whole_body_unchanged,a.text===b.text);
+  for(const [side,v,s,sourcePin]of [["before",b,I.prior_driver.text,pin("prior_driver")],["after",a,I.driver.text,pin("driver")]]){
+   const x=r[side];eq("API complete body "+side+" "+a.name,x.text,v.text);eq("API source pin "+side+" "+a.name,x.source,sourcePin);
+   eq("API body span "+side+" "+a.name,s.slice(x.start,x.end),v.text);eq("API header span "+side+" "+a.name,s.slice(x.start,x.header_end),v.header);
+   eq("API body pin "+side+" "+a.name,G.textPin(v.text),x.pin);eq("API header pin "+side+" "+a.name,G.textPin(v.header),x.header_pin);
+   ck("API range containment "+side+" "+a.name,x.start<=x.header_end&&x.header_end<=x.end);
+  }
+ }
+ eq("only common and validate_primitive_plan change",after.filter((x,i)=>x.text!==before[i].text).map(x=>x.name),["common","validate_primitive_plan"]);
+ for(const h of api.unchanged_helpers){eq("unchanged whole helper "+h.pin.git_blob,G.textPin(h.text),h.pin);eq("helper exact baseline binding "+h.pin.git_blob,h,oldapi.unchanged_helpers.find(x=>x.pin.git_blob===h.pin.git_blob));eq("helper full declared names "+h.pin.git_blob,[...h.text.matchAll(/^def ([A-Za-z_]\w*)/gm)].map(x=>x[1]),h.top_level_definitions);}
+ const gd=J("guard_derivation"),v0=before.find(x=>x.name==="validate_primitive_plan").text,v1=after.find(x=>x.name==="validate_primitive_plan").text;
+ ck("unique exact old source guard",v0.split(I.prior_guard.text).length===2);ck("unique exact current source guard",v1.split(I.guard.text).length===2);
+ eq("generic validation prefix preserved",v1.split(I.guard.text)[0],v0.split(I.prior_guard.text)[0]);
+ eq("generic validation suffix preserved",v1.split(I.guard.text)[1],v0.split(I.prior_guard.text)[1]);
+ let tail=gd.preserved_accepted_tail_before;for(const g of gd.tail_literal_groups){eq("qualified tail occurrence "+g.label,tail.split(g.before).length-1,1);tail=tail.replace(g.before,g.after);}eq("four exact schema/interface qualifications",gd.tail_literal_groups.length,4);eq("qualified accepted tail exact",tail,gd.preserved_accepted_tail_after);eq("current guard complete",gd.current_prefix+tail,I.guard.text);
+ eq("common only checkout namespace",after.find(x=>x.name==="common").text,before.find(x=>x.name==="common").text.replaceAll("sixth62502","sixth62503"));
+ for(const k of ["source","original_intake","accepted_input","limits","artifacts"])eq("unchanged outer "+k,outer[k],oldouter[k]);
+ eq("unchanged current result validator",outer.staging.native_result_intake,oldouter.staging.native_result_intake);
+ eq("exact resource ceilings",outer.limits,{address_space_bytes:8589934592,cpu_affinity_count:1,cpu_seconds:1200,wall_seconds:1260});
+ eq("one target",plan.target_order,[di.names.module]);eq("one target two endpoints",plan.target_counts,{...oldplan.target_counts});
+ eq("source module exact",di.names.module,"P196.NeutralNineCap.EightBulkUpperTailTenRefinement");
+ for(let i=0;i<465;i++)eq("original evidence "+i,plan.evidence[i],oldplan.evidence[i]);
+ for(let i=0;i<21;i++)eq("original support "+i,plan.support_files[i],oldplan.support_files[i]);
+ const tr=x=>({path:x.path,sha256:x.sha256,bytes:x.bytes}),stage=outer.staging;
+ eq("entire evidence ordered",plan.evidence,[...oldplan.evidence.slice(0,465),...stage.evidence_copies.map(tr),...stage.actual_metadata.map(tr)]);
+ eq("entire support ordered",plan.support_files,[...oldplan.support_files.slice(0,21),...stage.source_control_bindings.map(tr)]);
+ eq("source-control installation equality",plan.upper_tail_ten_sixth625_staging.source_control_installations,stage.source_control_bindings);
+ eq("same accepted plan input",plan.native_input,oldplan.native_input);
+ eq("16 bundle 19 prepared 9 controls 28 writes",[st.bundle_files.length,contract.staging.prepared_files,stage.source_control_bindings.length,stage.fresh_write_count],[16,19,9,28]);
+ eq("exact bundle byte sum",st.bundle_bytes,st.bundle_files.reduce((s,x)=>s+x.bytes,0));
+ const runtime=new Map(co.paths.map(x=>[x.path,x]));
+ for(const f of st.bundle_files){const r=runtime.get(di.names.checkpoint+"/"+f.path);ck("bundle selector "+f.path,!!r);if(r){eq("bundle SHA "+f.path,r.sha256,f.sha256);eq("bundle length "+f.path,r.bytes,f.bytes);}}
+ for(const c of stage.source_control_bindings){const r=runtime.get(c.control_path);ck("helper installed "+c.role,!!r);if(r){eq("helper physical digest "+c.role,r.sha256,c.sha256);eq("helper physical bytes "+c.role,r.bytes,c.bytes);}}
+ const imports=[...I.source.text.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),options=[...I.source.text.matchAll(/^set_option .+$/gm)].map(x=>x[0]);
+ eq("unchanged selected source",G.textPin(I.source.text),X.handoff.source);eq("target descriptor source",desc.targets[0].sha256,pin("source").sha256);eq("exact imports",imports,desc.targets[0].imports);eq("exact options",options,desc.targets[0].options);
+ eq("source peer exact identity",peer.source,pin("source"));eq("root exact identity",root.source,pin("source"));
+ for(const t of desc.targets[0].intended_types){eq("full public type span "+t.name,I.source.text.slice(t.start_utf16,t.type_end_utf16),t.statement);ck("unique public header "+t.name,I.source.text.split(t.source_header).length===2);}
+ eq("both exact public statements source/peer",sourceApi.public_types,peer.public_types);eq("both exact public statements source/root",sourceApi.public_types,root.public_types);eq("both contract public statements",contract.source.public_types,sourceApi.public_types);
+ ck("same positive304k and widths5/6",sourceApi.public_types.every(x=>x.header.includes("(hk : 0<k)")&&x.header.includes("ReturningRightCaps (304*k) R"))&&sourceApi.public_types[0].header.includes("5≤(R 0).length")&&sourceApi.public_types[1].header.includes("6≤(R 0).length"));
+ ck("three correlated sixth arms retained",sourceApi.public_types[1].header.includes("9 6=13 ∧ sixthLastLowAtNine k R=1 ∧ fifthLastLowAtEleven k R=1")&&sourceApi.public_types[1].header.includes("9 6=14 ∧ sixthLastLowAtNine k R=0 ∧ sixthLastLowAtTen k R=1")&&sourceApi.public_types[1].header.includes("9 6=18 ∧ sixthLastLowAtNine k R=0 ∧ fifthLastLowAtEleven k R=1"));
+ eq("actual625 size",Object.keys(accepted).length,625);eq("exact required105 size",Object.keys(required.records).length,105);eq("admitted map pin",pin("accepted_map"),X.handoff.accepted_input.map);eq("admitted receipt pin",pin("accepted_receipt"),X.handoff.accepted_input.receipt);eq("admitted plan pin",pin("accepted_plan"),X.handoff.accepted_input.plan);
+ ck("target not already accepted",!(di.names.module in accepted));const pos=new Map(required.ordered_required_modules.map((n,i)=>[n,i]));
+ for(const [name,r]of Object.entries(required.records)){eq("accepted complete record "+name,r,accepted[name]);eq("source exact complete record "+name,r,deps.actual_runtime_input.complete_required_records[name]);ck("required order "+name,r.imports.every(c=>!c.startsWith("P196.")||(pos.has(c)&&pos.get(c)<pos.get(name))));}
+ eq("full logical order",deps.full_logical_order,[...required.ordered_required_modules,di.names.module]);ck("no pending or union",deps.pending_provider_count===0&&deps.input_map_union===false&&required.input_union===false&&required.canonical_map_created===false);
+ for(const [n,item]of Object.entries(capsule.documents))eq("capsule complete document "+n,G.textPin(item.text),item.pin);
+ eq("historical source packet remains exact",capsule.documents.author_packet.pin,pin("source_author_packet"));
+ eq("binding current capsule",bind.review_evidence,pin("source_evidence_capsule"));eq("binding final peer",bind.current_source_peer,pin("source_peer"));eq("binding root",bind.root_adoption,pin("source_root_adoption"));
+ eq("binding current final custody",bind.source_peer_custody,pin("source_peer_custody"));
+ eq("guard full declarations and suppliers",[sourceApi.own_declarations.length,sourceApi.complete_supplier_files.length,sourceApi.supplier_declarations.length,sourceApi.private_aliases.length],[11,16,93,25]);
+ eq("source peer reused checks",peer.counts.independent_passed,3021);eq("root binding reused checks",root.passed,14);
+ for(const [k,v]of Object.entries({source:pin("source"),API:pin("source_api"),dependencies:pin("source_dependencies"),packet:pin("source_author_packet"),peer_report:pin("source_peer"),peer_custody:pin("source_peer_custody"),peer_manifest:pin("source_peer_manifest"),peer_handoff:pin("source_peer_handoff"),required105:pin("required105")}))eq("root selected exact "+k,root[k],v);
+ ck("final source custody exact",custody.primary_payload_count===78&&custody.primary_payload_bytes===7871871&&custody.independent_passed===3021&&custody.independent_failed===0);
+ eq("descriptor legacy custody field selects final peer",desc.source_author_custody,pin("source_peer_custody"));
+ eq("selected source packet field selects new binding",stage.source_packet.git_blob,pin("source_binding_packet").git_blob);
+ eq("selected review field",stage.source_review.git_blob,pin("source_peer").git_blob);
+ eq("selected checks field",stage.source_checks.git_blob,pin("source_evidence_capsule").git_blob);
+ const sparse=I.workflow.text.split("sparse-checkout: |\n")[1].split("\n      - name:")[0].split("\n").map(s=>s.trim()).filter(s=>s.startsWith("/")).map(s=>s.slice(1));
+ eq("all135 exact sparse paths",sparse,co.paths.map(x=>x.path));eq("135 distinct selectors",new Set(sparse).size,135);
+ for(const r of co.paths){ck("safe regular path "+r.path,r.mode==="100644"&&r.type==="blob"&&!r.path.startsWith("/")&&!r.path.split("/").includes(".."));if(!r.opaque)eq("complete ordinary runtime body "+r.path,G.textPin(I.runtime_bodies[r.path].text),{git_blob:r.git_blob,sha256:r.sha256,bytes:r.bytes});}
+ eq("91 opaque metadata identities",co.paths.filter(r=>r.opaque).length,91);
+ ck("workflow exact branch push",I.workflow.text.includes("branches: ["+di.names.branch+"]")&&I.workflow.text.includes("refs/heads/"+di.names.branch));
+ eq("workflow outer digest occurrence",I.workflow.text.split(pin("outer").sha256).length-1,1);eq("outer runner identity",outer.runner.sha256,pin("driver").sha256);
+ const success=J("prior_actual_source_admission"),receipt=J("prior_preparation_receipt");eq("actually executed immediate baseline",[success.producer.head,success.producer.run,success.producer.job,success.producer.conclusion],["54f117716a845ac29ee8b839fea440f7187489de",52318949287,161808424814,"success"]);
+ eq("baseline emitted exact plan",receipt.source_input_plan_sha256,pin("prior_plan").sha256);eq("baseline accepted input",receipt.accepted_input,outer.accepted_input);
+ ck("new actual slots null",[api,contract].every(x=>["actual_source_freeze","actual_source_bundle","actual_source_plan","native_result"].every(k=>x[k]===null))&&Object.values(X.handoff.runtime_and_source_actuals).every(x=>x===null));
+ ck("no accepted proof rerun",deps.accepted_recompile===false&&deps.accepted_replay===false&&contract.accepted_recompile===false&&contract.accepted_replay===false);
+ eq("generator exact reconstructed",G.textPin(I.generator_part1.text+I.generator_part2.text),J("generator_reconstruction").expected_whole);
+ ck("standalone generator not required",X.handoff.preservation_qualifications.generator.status==="STANDALONE_CREATE_RESPONSE_UNKNOWN_AND_BODY_VISIBILITY_UNCONFIRMED");
+ const failed=rows.filter(r=>!r.pass).length;
+ return{schema:"p196.upper-tail-source03-preparation-genuine-core-checks.v1",status:failed?"FAIL":"PASS",passed:rows.length-failed,failed,rows,source_math_reproved:false,compiler_calls:0,runtime_calls:0,original_requests:0};
+})

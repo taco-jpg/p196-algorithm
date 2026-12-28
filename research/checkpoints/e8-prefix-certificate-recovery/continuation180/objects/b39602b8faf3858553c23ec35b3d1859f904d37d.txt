@@ -1,0 +1,27 @@
+(function verifyUpperTailPreparation03Canonical(I,H,G,resolvePaths){
+ const same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),rows=[];
+ function ck(name,pass,evidence){rows.push({name,status:pass?"PASS":"FAIL",evidence:evidence??null});}
+ function eq(name,a,b){ck(name,same(a,b),{actual:a,expected:b});}
+ const norm=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size!==undefined?{size:e.size}:{})});
+ eq("actual candidate parent",[...I.commit.parents.map(x=>x.sha)],[I.plan.fixed_parent.commit]);
+ eq("actual candidate tree",I.commit.tree.sha,I.plan.root_tree);eq("fixed parent commit",I.parent_commit.sha,I.plan.fixed_parent.commit);eq("fixed parent tree",I.parent_commit.tree.sha,I.plan.fixed_parent.tree);
+ const current=new Map(I.current_nodes.map(x=>[x.path,x])),bySha={...I.parent_trees},expected=new Map(I.plan.nodes.map(x=>[x.path,x]));
+ for(const [sha,t]of Object.entries(I.parent_trees)){ck("complete parent metadata "+sha,t.truncated===false);eq("parent canonical hash "+sha,G.treeHash(t.tree),sha);}
+ for(const n of I.current_nodes){const wanted=expected.get(n.path);ck("complete current metadata "+n.path,n.metadata.truncated===false);eq("current canonical hash "+n.path,G.treeHash(n.metadata.tree),n.sha);eq("expected current hash "+n.path,n.sha,wanted.sha);eq("complete exact current entries "+n.path,n.metadata.tree.map(norm).sort((a,b)=>a.path.localeCompare(b.path)),wanted.entries.map(norm).sort((a,b)=>a.path.localeCompare(b.path)));bySha[n.sha]=n.metadata;
+  const before=wanted.base_sha?I.parent_trees[wanted.base_sha].tree:[],after=new Map(n.metadata.tree.map(e=>[e.path,e]));
+  for(const e of before){const path=n.path?n.path+"/"+e.path:e.path,now=after.get(e.path),changed=current.get(path);ck("old entry retained "+path,!!now);if(changed){eq("changed directory mode "+path,now.mode,"040000");eq("changed directory exact child "+path,now.sha,changed.sha);}else eq("unchanged full sibling "+path,norm(now),norm(e));}
+  for(const e of n.metadata.tree){if(before.some(x=>x.path===e.path))continue;const path=n.path?n.path+"/"+e.path:e.path;if(e.type==="tree"){ck("only planned additive directory "+path,current.has(path));}else{const f=I.plan.files.find(x=>x.path===path);ck("only planned additive leaf "+path,!!f);if(f){eq("new leaf mode "+path,e.mode,f.mode);eq("new leaf type "+path,e.type,f.type);eq("new leaf SHA "+path,e.sha,f.pin.git_blob);eq("new leaf size "+path,e.size,f.pin.bytes);}}}
+ }
+ const targets=I.plan.files.map(f=>({path:f.path,git_blob:f.pin.git_blob,bytes:f.pin.bytes,opaque:false})),resolved=resolvePaths(bySha,targets,I.plan.root_tree);
+ ck("all59 candidate paths resolve",resolved.errors.length===0&&resolved.missing.length===0&&resolved.leaves.length===59);
+ for(const x of resolved.leaves){eq("candidate leaf regular "+x.path,x.mode,"100644");eq("candidate leaf exact body "+x.path,x.git_blob,I.plan.files.find(f=>f.path===x.path).pin.git_blob);}
+ const runtime=resolvePaths(bySha,I.runtime.paths,I.plan.root_tree);ck("all135 actual runtime paths resolve",runtime.errors.length===0&&runtime.missing.length===0&&runtime.leaves.length===135);
+ for(const x of runtime.leaves){const r=I.runtime.paths.find(y=>y.path===x.path);eq("runtime leaf mode "+x.path,x.mode,"100644");eq("runtime leaf SHA "+x.path,x.git_blob,r.git_blob);eq("runtime leaf bytes "+x.path,x.bytes,r.bytes);}
+ ck("91 opaque identities only",runtime.leaves.filter(x=>x.opaque).length===91&&I.opaque_bodies_read===0);
+ const created=I.creation_evidence.tree_responses;ck("no repeated tree create",created.length===new Set(created.map(x=>x.sha)).size&&created.length===17);
+ for(const r of created){ck("create references exact planned node "+r.sha,[...expected.values()].some(x=>x.sha===r.sha));}
+ ck("all22 nodes complete",I.current_nodes.length===22&&I.current_nodes.every(x=>x.metadata&&x.metadata.truncated===false));
+ ck("only59 additive files",I.plan.files.length===59&&new Set(I.plan.files.map(x=>x.path)).size===59&&I.plan.counts.overwrites===0&&I.plan.counts.deletions===0);
+ ck("root actions absent",I.ref_actions===0&&I.runtime_actions===0);
+ return{schema:"p196.upper-tail-source03-preparation-canonical-and-physical-checks.v1",status:rows.every(x=>x.status==="PASS")?"PASS":"FAIL",candidate:I.commit.sha,tree:I.plan.root_tree,parent:I.plan.fixed_parent.commit,passed:rows.filter(x=>x.status==="PASS").length,failed:rows.filter(x=>x.status==="FAIL").length,counts:{candidate_additions:59,complete_changed_nodes:22,tree_creates:17,reused_nodes:5,runtime_paths:135,new_runtime_paths:27,inherited_runtime_paths:108,opaque_metadata_only:91},physical_paths:runtime.leaves,rows};
+})
