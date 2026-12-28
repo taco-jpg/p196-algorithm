@@ -1,0 +1,30 @@
+"use strict";
+module.exports=function checkReport(R,C,I,H){
+const out=[],canon=x=>JSON.stringify((function s(v){if(Array.isArray(v))return v.map(s);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,s(v[k])]));return v})(x)),eq=(a,b)=>canon(a)===canon(b);
+const c=(id,ok)=>out.push({id,pass:!!ok});
+c("schema",R.schema===C.required_report_schema);c("status",R.status===C.required_status);
+for(const k of ["reviewed_commit","new_module_count","new_endpoint_count","old_module_count","new_native_stages","legacy_module_count","legacy_graft_count","target_descriptor_sha256"])c("field:"+k,eq(R[k],C[k]));
+for(const [k,v] of Object.entries(C.required_literals))c("literal:"+k,eq(R[k],v));
+for(const k of C.required_positive_fields)c("positive:"+k,Number.isInteger(R[k])&&R[k]>0);
+for(const k of C.required_nonempty_fields)c("nonempty:"+k,typeof R[k]==="string"&&R[k].length>0);
+for(const [k,v] of Object.entries(C.roles)){c("role:"+k,eq(R[k],v));const path=v.path.slice(I.config.prefix.length+1);const r=I.references[I.maps.current[path]];c("role-input:"+k,!!r&&eq(r.pin,{bytes:v.bytes,sha256:v.sha256,git_blob:v.git_blob}));}
+c("source",R.source_commit===I.config.source_core);c("binding",R.actual_binding_commit===I.config.binding);c("actual-parent",R.author_final===I.config.author_final&&R.publication_parent===I.config.author_final);
+c("independent",R.reviewer===I.config.reviewer&&R.reviewer!==I.config.current_runtime_author&&!R.prior_roles.current_reviewer_is_runtime_author);
+c("excluded-author",R.prior_roles.current_runtime_author===I.config.current_runtime_author&&R.prior_roles.current_runtime_author_excluded===true);
+c("no-blocker",R.blockers.length===0&&!R.candidate_correction_requested);c("native-pending",R.native_acceptance===false);
+c("reference-count",R.current_evidence.complete_ordinary_references===Object.keys(I.references).length);c("body-count",R.current_evidence.unique_complete_bodies===Object.keys(I.bodies).length);
+c("reference-bytes",R.current_evidence.reference_bytes===Object.values(I.references).reduce((n,r)=>n+r.pin.bytes,0));
+c("fixed-counts",eq(R.fixed_scope,{new_modules:7,new_endpoints:16,new_stages:21,retained_providers:133,prospective_providers:140,project_nodes:140,project_edges:274,legacy_modules:6,legacy_grafts:111,accepted_zero_arm_incoming_import_only:true}));
+c("findings",R.findings.length===16&&R.findings.every(f=>f.status==="PASS"&&f.conclusion&&f.evidence));
+for(const f of R.findings)c("finding:"+f.id,!!f.id&&f.conclusion.length>50);
+c("current-genuine-authorities",eq(R.actual_authority.current_genuine_reports,C.current_source_genuine_reports));
+c("current-contract-pin",eq(R.actual_authority.current_contract_pin,I.references[I.maps.extra.bound_contract].pin));
+c("current-binding-pin",eq(R.actual_authority.current_binding_pin,I.references[I.maps.extra.bound_binding].pin));
+c("fresh-positive",R.checks_passed===R.current_evidence.fresh_source_checks&&R.checks_failed===0);
+for(const k of ["candidate_python_executions","native_processes","actual_parser_invocations","synthetic_parser_invocations","original_transcript_requests","archive_requests","opaque_body_reads","accepted_proof_replays","owned_ref_mutations","workflow_activations"])c("action:"+k,R.review_actions[k]===0);
+c("historical-not-rerun",R.prior_evidence.baseline_suites_rerun===0&&R.prior_evidence.author_checks_rerun===0&&R.prior_evidence.mathematical_suites_rerun===0&&R.prior_evidence.accepted_proofs_replayed===0);
+c("observer-only",R.observer_history.candidate_changes===0&&R.observer_history.initial_completed.failed===135&&R.observer_history.additional_observer.initial.failed===1);
+c("source-intake-qualified",R.documentary_qualifications.length===1&&R.documentary_qualifications[0].path==="SOURCE_INTAKE.json");
+c("reproduction-bound",eq(R.reproduction.complete_input,R.current_evidence.assembled_input)&&R.reproduction.host_mjs_execution_claimed===false);
+const failed=out.filter(x=>!x.pass);return {schema:"p196-native117-seven-control-report-checks-v1",checks_passed:out.length-failed.length,checks_failed:failed.length,failed,checks:out};
+};
