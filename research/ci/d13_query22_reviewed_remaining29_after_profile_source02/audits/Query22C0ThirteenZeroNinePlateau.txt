@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22C0ThirteenZeroNinePlateau
+#print axioms UniformSixRelaxationProbe.Query22C0ThirteenZeroNinePlateau.thirteen_zero_nine_plateau_core

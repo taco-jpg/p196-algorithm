@@ -1,0 +1,1 @@
+#print axioms UniformSixRelaxationProbe.Query22C0GenericFourteenRowTwentyFour.fourteen_row_twenty_four_core
