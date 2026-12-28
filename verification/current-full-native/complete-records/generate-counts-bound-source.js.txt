@@ -1,0 +1,102 @@
+
+return function build(old, descriptor, H) {
+  const out={}, changes=[], pinUpdates=[];
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const json=x=>JSON.stringify(x,null,2)+"\n";
+  function need(v,m){if(!v)throw new Error(m);}
+  function put(name,raw){out[name]={raw,identity:H.pin(raw)}; return out[name];}
+  function once(raw,before,after,label){
+    need(raw.split(before).length===2,"Nonunique literal: "+label);
+    changes.push({name:label,before,after});
+    return raw.replace(before,after);
+  }
+  const C=descriptor.value.source, N=descriptor.value.counts;
+  const values={BASE_COMMIT:C.commit,BASE_TREE:C.tree,FULL_MODULES:N.active_modules,
+    FULL_INPUTS:N.mathematical_inputs,FULL_PROJECTS:N.registered_projects,FULL_ENDPOINTS:N.registered_endpoints};
+  function bind(raw,names,file){
+    for(const name of names)raw=once(raw,name+" = None",name+" = "+JSON.stringify(values[name]),file+":"+name);
+    return raw;
+  }
+  let raw=bind(old.consumer.raw,Object.keys(values),"consumer");
+  for(const [symbol,value] of [["FULL_COVERAGE",descriptor.value.coverage],["FULL_SOURCE_COUNTS",{
+    tracked_files:N.tracked_files,native_inputs:N.native_inputs,mathematical_inputs:N.mathematical_inputs,
+    registry_fragments:N.registry_fragments,active_modules:N.active_modules,registered_projects:N.registered_projects,
+    registered_endpoints:N.registered_endpoints}]]){
+    const nulls=Object.fromEntries(Object.keys(value).map(k=>[k,null]));
+    const before=symbol+" = "+JSON.stringify(nulls,null,4).replace(/null/g,"None");
+    const after=symbol+" = "+JSON.stringify(value,null,4);
+    raw=once(raw,before,after,"consumer:"+symbol);
+  }
+  put("consumer",raw);
+  function pythonHelper(raw,file){
+    const p=old.consumer.identity,q=out.consumer.identity;
+    const before="HELPER = {\n    \"bytes\": "+p.bytes+",\n    \"sha256\": \""+p.sha256+"\",\n    \"git_blob\": \""+p.git_blob+"\"\n}";
+    const after="HELPER = {\n    \"bytes\": "+q.bytes+",\n    \"sha256\": \""+q.sha256+"\",\n    \"git_blob\": \""+q.git_blob+"\"\n}";
+    return once(raw,before,after,file+":HELPER");
+  }
+  const exp="consumer/export_successful_outputs.py",pres="consumer/preserve_outputs.py",boot="consumer/bootstrap_native.py",run="consumer/run_native_evidence.py",wf="consumer/workflow.yml.in";
+  raw=pythonHelper(bind(old[exp].raw,Object.keys(values),exp),exp);put(exp,raw);
+  raw=once(old[pres].raw,'SUCCESS_EXPORT_SHA256 = "'+old[exp].identity.sha256+'"','SUCCESS_EXPORT_SHA256 = "'+out[exp].identity.sha256+'"',pres+":exporter");put(pres,raw);
+  raw=pythonHelper(bind(old[boot].raw,["BASE_COMMIT","BASE_TREE","FULL_MODULES"],boot),boot);
+  raw=once(raw,'TRANSPORT_SHA256 = "'+old[pres].identity.sha256+'"','TRANSPORT_SHA256 = "'+out[pres].identity.sha256+'"',boot+":transport");put(boot,raw);
+  raw=once(old[run].raw,'TRANSPORT_SOURCE_SHA256 = "'+old[pres].identity.sha256+'"','TRANSPORT_SOURCE_SHA256 = "'+out[pres].identity.sha256+'"',run+":transport");put(run,raw);
+  const expected=/expected = \("([a-f0-9]{64})", ([0-9]+)\)/g, matches=[...old[wf].raw.matchAll(expected)];
+  need(matches.length===1 && matches[0][1]===old[boot].identity.sha256,"Workflow current bootstrap hash");
+  const oldExpected=matches[0][0],newExpected='expected = ("'+out[boot].identity.sha256+'", '+out[boot].identity.bytes+')';
+  raw=once(old[wf].raw,oldExpected,newExpected,wf+":complete bootstrap tuple");put(wf,raw);
+  const workflowPredecessorMismatch={expected_bytes:Number(matches[0][2]),actual_old_bytes:old[boot].identity.bytes,
+    old_hash_matches:true,old_tuple_mismatch:Number(matches[0][2])!==old[boot].identity.bytes,
+    treatment:"The complete dependent tuple is replaced by the newly measured counts-bound bootstrap identity; no predicate changes."};
+  function rebind(name,extra){
+    const value=clone(JSON.parse(old[name].raw));
+    function walk(x,path){
+      if(!x||typeof x!=="object")return;
+      if(!Array.isArray(x)&&typeof x.git_blob==="string"){
+        const target=Object.keys(out).find(n=>old[n]&&old[n].identity.git_blob===x.git_blob);
+        if(target){
+          const p=old[target].identity,q=out[target].identity;
+          need(x.bytes===p.bytes&&x.sha256===p.sha256,"Incomplete predecessor triple "+name+path);
+          Object.assign(x,q);pinUpdates.push({name,path,target,before:p,after:q});
+        }
+      }
+      for(const [key,v]of Object.entries(x))if(v&&typeof v==="object")walk(v,path+"/"+key.replace(/~/g,"~0").replace(/\//g,"~1"));
+    }
+    walk(value,""); if(extra)extra(value);
+    return put(name,json(value));
+  }
+  rebind("consumer-manifest",j=>{
+    j.final_full_scope={source_commit:C.commit,source_tree:C.tree,counts:clone(N),
+      status:"MEASURED_CENSUS_LITERAL_SOURCE_BINDING_PROPOSED_INDEPENDENT_REVIEW_PENDING"};
+    j.measured_literal_scope=descriptor.identity;
+  });
+  for(const name of ["consumer/native-request.template.json","consumer/baseline-only-native-request.template.json",
+    "consumer/helper-source-review.template.json","consumer/seed.template.json","consumer/source-review.template.json"])rebind(name);
+  rebind("consumer-contract",j=>{
+    j.status="SOURCE_ONLY_COUNTS_BOUND_GENUINE_FULL_AND_ROOT_CONTROLS_UNBOUND";
+    j.final_source_binding_boundary="The 26 documented source/count header values are proposed from the exact measured C_full census in measured_literal_scope. All executable validation predicates are unchanged. Request, source-binding descriptor, successful FULL result, Root SOURCE/INPUT, authority and output fields remain genuinely unbound until separately supplied and independently accepted. No compact binding identity is selected here.";
+    j.measured_literal_scope=descriptor.identity;
+  });
+  rebind("producer-recipe");
+  const recipeBeforeDoc=rebind("consumer-recipe",j=>{
+    j.status="INERT_COUNTS_BOUND_SOURCE_NO_FULL_OR_ROOT_RUNTIME_ADMISSION";
+    j.final_scope_rules[0]="The exact listed 26 header values are now proposed from the complete measured C_full census, with all transitive pins and whole inverses retained. Independent SOURCE review and genuine Root consumer approvals remain required. No runtime input, compact binding or successful FULL result is selected by this source binding.";
+    j.steps[0].details="The exact adopted C_full commit/tree and seven measured census counts are recorded in measured_literal_scope. This successor binds only the documented consumer/bootstrap/exporter header literals and their dependent identities. All whole maps, runtime descriptors, independent census acceptance and genuine Root controls remain separately required; historical 9fa4 context does not supply these values.";
+    j.measured_literal_scope=descriptor.identity;
+  });
+  const documentaryBefore={raw:recipeBeforeDoc.raw,identity:recipeBeforeDoc.identity};
+  const recipe=JSON.parse(recipeBeforeDoc.raw);
+  const exact=recipe.steps[2].details;
+  need(exact.includes("all48 exact FULL roles")&&exact.includes("Sort the48 semantic role names")&&exact.includes("full-original-47.bin"),"Documentary predecessor");
+  recipe.steps[2].details=exact.replace("all48 exact FULL roles","all50 exact FULL roles").replace("Sort the48 semantic role names","Sort the50 semantic role names").replace("full-original-47.bin","full-original-49.bin");
+  put("consumer-recipe",json(recipe));
+  raw=old["consumer/README.md"].raw;
+  for(const [name,r]of Object.entries(out))if(old[name]&&raw.includes(old[name].identity.git_blob))
+    raw=raw.split(old[name].identity.git_blob).join(r.identity.git_blob);
+  raw=once(raw,
+    "Status: SOURCE only. No final candidate, source binding, FULL run, independent actual acceptance, Root INPUT, authority, controller or output is supplied.",
+    "Status: counts-bound SOURCE proposal for measured C_full "+C.commit+" / "+C.tree+". The full runtime source-binding descriptor, independent FULL acceptance, Root INPUT, authority, controller and output remain unbound.",
+    "consumer/README.md:status");
+  raw+="\n## Exact measured literal binding\n\nThe immutable C_full census measured "+N.active_modules+" active modules, "+N.mathematical_inputs+" mathematical inputs, "+N.native_inputs+" native inputs, "+N.registered_projects+" registered projects, "+N.registry_fragments+" registry fragments, "+N.registered_endpoints+" endpoints and "+N.tracked_files+" tracked files. FULL_INPUTS is mathematical_inputs. The exact binding descriptor is "+descriptor.identity.git_blob+". The original and compact runtime binding formats are separate pending inputs; neither is selected by this counts-only successor. All request/seed/grant/result nulls remain. The inherited step-3 description is corrected separately from 48 to the unchanged executable 50-role domain, ending at full-original-49.bin; 50 + 7 + 17 remains 74.\n";
+  put("consumer/README.md",raw);
+  return {out,changes,pinUpdates,documentaryBefore,workflowPredecessorMismatch};
+};

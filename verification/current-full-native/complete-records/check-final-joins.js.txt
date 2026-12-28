@@ -1,0 +1,45 @@
+
+return function finalCheck(old,current,descriptor,census,leafPairs,outerPairs,stage,checks,programs,H){
+ const result=[]; const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function ck(name,v){result.push({name,pass:!!v});if(!v)throw Error(name);}
+ const out=current.out, active={...old,...out},manifest=JSON.parse(out["outer-manifest"].raw),recipe=JSON.parse(out["outer-recipe"].raw);
+ const tri=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+ ck("Root census measured run",census.value.controller.run_id===52369944419&&census.value.controller.attempt===1&&census.value.controller.job_id===161983227595);
+ ck("Root census exact DATA",census.value.DATA.commit==="3cf425f14e0ec8f8fe01a10014e3c317962ec3b4"&&census.value.DATA.tree==="1baa0785fca0190f18937b61478415f9c4d01711");
+ ck("Root count checks retained",census.value.root_checks.length===13&&census.value.root_checks.every(x=>x.pass===true));
+ ck("all first-stage checks",checks.value.failures.length===0&&checks.value.check_count===545&&checks.value.model_count===61);
+ for(const[n,p]of Object.entries(manifest.active_sources))ck("outer current identity:"+n,tri(p,active[n].identity));
+ ck("32 active source aliases",Object.keys(manifest.active_sources).length===32);
+ ck("31 active distinct source bodies",new Set(Object.values(manifest.active_sources).map(x=>x.git_blob)).size===31);
+ ck("current source descriptor pin",tri(manifest.measured_literal_scope,descriptor.identity)&&tri(recipe.measured_literal_scope,descriptor.identity));
+ ck("outer Root/runtime actuals unchanged",eq(manifest.actual,JSON.parse(old["outer-manifest"].raw).actual)&&eq(recipe.actual,JSON.parse(old["outer-recipe"].raw).actual));
+ ck("outer whole manifest links",tri(recipe.source_manifest,out["outer-manifest"].identity)&&tri(recipe.full22_extension.source_manifest,out["outer-manifest"].identity));
+ ck("outer current recipes",tri(recipe.consumer_recipe,out["consumer-recipe"].identity)&&tri(recipe.producer_recipe,out["producer-recipe"].identity));
+ ck("outer all current predicates preserved",eq(recipe.retained_R3_credit,JSON.parse(old["outer-recipe"].raw).retained_R3_credit)&&eq(recipe.tracked_file_capacity_successor,JSON.parse(old["outer-recipe"].raw).tracked_file_capacity_successor));
+ const generator=new Function(programs.generator.raw)(),regenerated=generator(old,descriptor,H);
+ for(const[n,r]of Object.entries(stage.out))ck("deterministic leaf construction:"+n,regenerated.out[n].raw===r.raw);
+ const outerGenerator=new Function(programs.outerGenerator.raw)(),again=outerGenerator(old,stage,descriptor,checks,leafPairs,programs.predecessor,H);
+ for(const n of ["outer-manifest","outer-recipe"])ck("deterministic outer construction:"+n,again.out[n].raw===out[n].raw);
+ for(const p of outerPairs.value.pairs){
+  ck("outer before identity:"+p.path,tri(H.pin(p.before.complete_utf8),p.before.identity));
+  ck("outer after identity:"+p.path,tri(H.pin(p.after.complete_utf8),p.after.identity));
+  function apply(raw,spans){for(const s of [...spans].reverse()){ck("outer literal span:"+p.path+":"+s.before_offset_utf8,raw.slice(s.before_offset_utf8,s.before_offset_utf8+s.removed_utf8.length)===s.removed_utf8);raw=raw.slice(0,s.before_offset_utf8)+s.inserted_utf8+raw.slice(s.before_offset_utf8+s.removed_utf8.length);}return raw;}
+  ck("outer whole forward:"+p.path,apply(p.before.complete_utf8,p.forward.spans)===p.after.complete_utf8);
+  ck("outer whole inverse:"+p.path,apply(p.after.complete_utf8,p.inverse.spans)===p.before.complete_utf8);
+ }
+ for(const[n,r]of Object.entries(out)){
+  if(n.startsWith("outer-"))continue;
+  for(const[target,changed]of Object.entries(out)){
+   if(!old[target])continue;
+   ck("no stale changed dependency:"+n+" -> "+target,!r.raw.includes(old[target].identity.git_blob)&&!r.raw.includes(old[target].identity.sha256));
+  }
+ }
+ ck("18 complete sequential pairs",leafPairs.value.pair_count+outerPairs.value.pair_count===18);
+ ck("85 whole inverse spans",leafPairs.value.spans_each_direction+outerPairs.value.spans_each_direction===85);
+ ck("no binding-format source pin chosen",descriptor.value.binding_format_selection===null&&JSON.parse(out["consumer-contract"].raw).fresh_full.source_binding===null);
+ return{schema:"p196.fresh-full.counts-bound-final-join-checks.v1",
+ qualification:"Final exact metadata, complete inverse and deterministic source-generation checks. No Python/runtime/native/authority. Original and compact census body formats remain separate pending inputs.",
+ checks:result,check_count:result.length,failures:result.filter(x=>!x.pass),
+ whole_pairs:18,spans_each_direction:85,first_stage_checks:545,qualified_JS_models:61,
+ runtime:null,independent_SOURCE_approval:null,Root_controls:null};
+};

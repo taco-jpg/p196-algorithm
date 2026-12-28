@@ -1,0 +1,105 @@
+
+return function check(old, stage, descriptor, census, correspondence, H) {
+ const checks=[],models=[]; const out=stage.out, D=descriptor.value, N=D.counts, C=D.source;
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function check(id,ok,details=null){checks.push({id,pass:!!ok,details});if(!ok)throw Error(id);}
+ const current=n=>out[n]||old[n];
+ function j(n){return JSON.parse(current(n).raw);}
+ function firstDef(s){const m=/^def [A-Za-z_]\w*\(/m.exec(s);if(!m)throw Error("No top-level def");return m.index;}
+ function pyScalar(s,k){const m=new RegExp("^"+k+" = (.*)$","m").exec(s);if(!m)throw Error(k);return JSON.parse(m[1].split("  #")[0]);}
+ function pyObject(s,k){const m=new RegExp("^"+k+" = (\\{[\\s\\S]*?^\\})","m").exec(s);if(!m)throw Error(k);return JSON.parse(m[1]);}
+ function sameTriple(a,b){return !!a&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;}
+ for(const [name,r]of Object.entries(old))check("old whole identity:"+name,sameTriple(H.pin(r.raw),r.identity));
+ for(const [name,r]of Object.entries(out))check("new whole identity:"+name,sameTriple(H.pin(r.raw),r.identity));
+ check("measured Root census seven counts",equal(N,census.value.measured_counts));
+ check("measured Root census immutable candidate",equal(C,census.value.source));
+ check("exact C_full commit",C.commit==="00e9c97a41d83ffadd6df6d20d6f8a0c3079adf1");
+ check("exact C_full tree",C.tree==="cf93856c95ce7cdbc468fee77003b0610adbdadd");
+ check("mathematical/native distinction",N.mathematical_inputs===8181&&N.native_inputs===8185);
+ const vars={BASE_COMMIT:C.commit,BASE_TREE:C.tree,FULL_MODULES:N.active_modules,FULL_INPUTS:N.mathematical_inputs,FULL_PROJECTS:N.registered_projects,FULL_ENDPOINTS:N.registered_endpoints};
+ for(const n of ["consumer","consumer/export_successful_outputs.py","consumer/bootstrap_native.py"]){
+  const names=n.endsWith("bootstrap_native.py")?["BASE_COMMIT","BASE_TREE","FULL_MODULES"]:Object.keys(vars);
+  for(const k of names)check(n+" exact literal "+k,pyScalar(current(n).raw,k)===vars[k]);
+ }
+ const fullCounts=pyObject(out.consumer.raw,"FULL_SOURCE_COUNTS"),coverage=pyObject(out.consumer.raw,"FULL_COVERAGE");
+ check("all seven bound count values",Object.keys(fullCounts).length===7&&Object.keys(N).every(k=>fullCounts[k]===N[k]));
+ check("all four bound coverage values",equal(coverage,D.coverage));
+ const codeNames=["consumer","consumer/export_successful_outputs.py","consumer/preserve_outputs.py","consumer/bootstrap_native.py","consumer/run_native_evidence.py"];
+ const declarations=[];
+ for(const n of codeNames){
+  const a=old[n].raw,b=out[n].raw,ta=a.slice(firstDef(a)),tb=b.slice(firstDef(b));
+  check("whole operative suffix exact:"+n,ta===tb);
+  const defs=[...ta.matchAll(/^def (\w+)\(/gm)].map(x=>x[1]);
+  declarations.push({file:n,count:defs.length,names:defs});
+  for(const name of defs)check("unchanged declaration:"+n+":"+name,ta===tb);
+ }
+ const rolesMatch=/^FULL_ORIGINAL_ROLES = set\((\[[^\n]*\])\)/m.exec(out.consumer.raw);
+ const roles=JSON.parse(rolesMatch[1]);
+ check("50 unique FULL original roles",roles.length===50&&new Set(roles).size===50);
+ check("74 required materialization roles",roles.length+7+17===74);
+ check("five fresh literal audits retained",["fresh-incoming-full-type-audit.json","fresh-twelve-full-type-audit.json","fresh-fourteen-full-type-audit.json","one-low-full-type-audit.json","full22-full-type-audit.json"].every(x=>roles.includes(x)&&roles.includes(x.replace(/\.json$/,".log"))));
+ const methods=[...old["producer-tests"].raw.matchAll(/^\s+def (test_\w+)\(/gm)].map(x=>x[1]);
+ check("40 required producer methods unchanged",methods.length===40&&current("producer-tests").raw===old["producer-tests"].raw);
+ for(const name of methods)check("literal test retained:"+name,current("producer-tests").raw===old["producer-tests"].raw);
+ for(const name of ["policy","literal-audits","report-validation","canonical-verifier","producer-tests","producer-manifest","producer-contract","producer-gate","producer-workflow","producer-role-interface","producer-binding-template","producer-authority-template"])
+   check("unchanged accepted source:"+name,current(name).raw===old[name].raw);
+ const manifest=j("consumer-manifest");
+ const names={"package_native_evidence.py":"consumer","export_successful_outputs.py":"consumer/export_successful_outputs.py","preserve_outputs.py":"consumer/preserve_outputs.py","bootstrap_native.py":"consumer/bootstrap_native.py","run_native_evidence.py":"consumer/run_native_evidence.py","workflow.yml.in":"consumer/workflow.yml.in"};
+ for(const [file,n]of Object.entries(names))check("manifest exact current:"+file,sameTriple(manifest.files[file],current(n).identity)&&manifest.files[file].filesystem_mode===420);
+ check("phase runner exact",equal(manifest.files["run_phase.py"],JSON.parse(old["consumer-manifest"].raw).files["run_phase.py"]));
+ check("manifest source scope",manifest.final_full_scope.source_commit===C.commit&&manifest.final_full_scope.source_tree===C.tree&&equal(manifest.final_full_scope.counts,N));
+ const wf=out["consumer/workflow.yml.in"].raw, wm=/expected = \("([a-f0-9]{64})", ([0-9]+)\)/.exec(wf);
+ check("workflow whole bootstrap tuple",wm[1]===out["consumer/bootstrap_native.py"].identity.sha256&&Number(wm[2])===out["consumer/bootstrap_native.py"].identity.bytes);
+ check("workflow all other bytes exact",wf.replace(wm[0],"EXPECTED_TUPLE")===old["consumer/workflow.yml.in"].raw.replace(/expected = \("[a-f0-9]{64}", [0-9]+\)/,"EXPECTED_TUPLE"));
+ check("exporter helper exact",sameTriple(pyObject(out["consumer/export_successful_outputs.py"].raw,"HELPER"),out.consumer.identity));
+ check("bootstrap helper exact",sameTriple(pyObject(out["consumer/bootstrap_native.py"].raw,"HELPER"),out.consumer.identity));
+ check("preserver exporter exact",pyScalar(out["consumer/preserve_outputs.py"].raw,"SUCCESS_EXPORT_SHA256")===out["consumer/export_successful_outputs.py"].identity.sha256);
+ check("bootstrap transport exact",pyScalar(out["consumer/bootstrap_native.py"].raw,"TRANSPORT_SHA256")===out["consumer/preserve_outputs.py"].identity.sha256);
+ check("runner transport exact",pyScalar(out["consumer/run_native_evidence.py"].raw,"TRANSPORT_SOURCE_SHA256")===out["consumer/preserve_outputs.py"].identity.sha256);
+ function nullPaths(x,p="",result=[]){if(x===null)result.push(p);else if(x&&typeof x==="object")for(const[k,v]of Object.entries(x))nullPaths(v,p+"/"+k,result);return result;}
+ for(const n of ["consumer/native-request.template.json","consumer/baseline-only-native-request.template.json","consumer/seed.template.json","consumer/helper-source-review.template.json","consumer/source-review.template.json","consumer/helper-input-review.template.json","consumer/input-review.template.json"])
+  check("genuine template nulls unchanged:"+n,equal(nullPaths(JSON.parse(old[n].raw)),nullPaths(j(n))));
+ const rc=j("consumer-contract"),oc=JSON.parse(old["consumer-contract"].raw),recipe=j("consumer-recipe"),or=JSON.parse(old["consumer-recipe"].raw);
+ check("contract all actual null paths unchanged",equal(nullPaths(oc),nullPaths(rc)));
+ check("recipe all actual null paths unchanged",equal(nullPaths(or),nullPaths(recipe)));
+ for(const key of ["compiler_policy","budgets","source_process_boundaries","materialization","retained_R3_literal_audits","outputs","baseline_projection","actual_current_validation"])
+  check("contract unchanged strict domain:"+key,equal(rc[key],oc[key]));
+ check("all retained R3 constants remain literal",codeNames.filter(n=>old[n].raw.includes("RETAINED_R3 = ")).every(n=>old[n].raw.split("\n").find(x=>x.startsWith("RETAINED_R3 = "))===out[n].raw.split("\n").find(x=>x.startsWith("RETAINED_R3 = "))));
+ check("request aliases remain identical",out["consumer/native-request.template.json"].raw===out["consumer/baseline-only-native-request.template.json"].raw);
+ const rb=JSON.parse(stage.documentaryBefore.raw),ra=recipe;
+ const rbtext=rb.steps[2].details,ratext=ra.steps[2].details;
+ check("separate documentary exact three replacements",ratext===rbtext.replace("all48 exact FULL roles","all50 exact FULL roles").replace("Sort the48 semantic role names","Sort the50 semantic role names").replace("full-original-47.bin","full-original-49.bin"));
+ rb.steps[2].details=ratext;check("documentary every other byte exact",JSON.stringify(rb,null,2)+"\n"===out["consumer-recipe"].raw);
+ for(const p of correspondence.value.pairs){
+  check("pair before whole:"+p.path,sameTriple(H.pin(p.before.complete_utf8),p.before.identity));
+  check("pair after whole:"+p.path,sameTriple(H.pin(p.after.complete_utf8),p.after.identity));
+  function apply(s,spans){for(const z of spans.slice().reverse()){check("span preimage:"+p.path+":"+z.before_offset_utf8,s.slice(z.before_offset_utf8,z.before_offset_utf8+z.removed_utf8.length)===z.removed_utf8);s=s.slice(0,z.before_offset_utf8)+z.inserted_utf8+s.slice(z.before_offset_utf8+z.removed_utf8.length);}return s;}
+  check("whole forward:"+p.path,apply(p.before.complete_utf8,p.forward.spans)===p.after.complete_utf8);
+  check("whole inverse:"+p.path,apply(p.after.complete_utf8,p.inverse.spans)===p.before.complete_utf8);
+ }
+ const ceilings={tracked_files:65536,native_inputs:16384,mathematical_inputs:16384,registry_fragments:2048,active_modules:8192,registered_projects:2048,registered_endpoints:65536};
+ function boundModel(v){
+  return [v.commit,v.tree].every(x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x))
+   &&equal(Object.keys(v.counts).sort(),Object.keys(ceilings).sort())
+   &&Object.entries(ceilings).every(([k,max])=>Number.isInteger(v.counts[k])&&v.counts[k]>0&&v.counts[k]<=max)
+   &&v.modules===v.counts.active_modules&&v.inputs===v.counts.mathematical_inputs&&v.projects===v.counts.registered_projects&&v.endpoints===v.counts.registered_endpoints
+   &&equal(v.coverage,{active_modules:v.modules,mathematical_inputs:v.inputs,registered_projects:v.projects,endpoint_entries:v.endpoints});
+ }
+ const sample={commit:C.commit,tree:C.tree,counts:fullCounts,modules:N.active_modules,inputs:N.mathematical_inputs,projects:N.registered_projects,endpoints:N.registered_endpoints,coverage};
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const model=(id,v,expected,extra=true)=>{const observed=boundModel(v)&&extra;models.push({id,expected,observed,pass:observed===expected});check("qualified JS model:"+id,observed===expected);};
+ model("current exact documented count domain",sample,true);
+ for(const k of Object.keys(ceilings)){
+  for(const invalid of [null,0,-1,ceilings[k]+1,1.5,String(fullCounts[k])]){
+   const v=clone(sample);v.counts[k]=invalid;model("reject count "+k+"="+JSON.stringify(invalid),v,false);
+  }
+ }
+ for(const k of ["modules","inputs","projects","endpoints"]){const v=clone(sample);v[k]++;model("reject scalar/count mismatch:"+k,v,false);}
+ for(const k of Object.keys(coverage)){const v=clone(sample);v.coverage[k]++;model("reject coverage mismatch:"+k,v,false);}
+ for(const k of ["commit","tree"])for(const invalid of [null,"","g".repeat(40),"a".repeat(39)]){const v=clone(sample);v[k]=invalid;model("reject candidate format:"+k+":"+String(invalid),v,false);}
+ const wrong=clone(sample);wrong.commit="ae68157994121046e1faf9b41e63f75a052850cc";
+ model("later Main20 is not the frozen whole-source consumer candidate",wrong,false,wrong.commit===C.commit&&wrong.tree===C.tree);
+ model("correct source still requires genuine approvals (not supplied)",sample,false,false);
+ check("no compact binding selected",D.binding_format_selection===null&&D.compact_binding_adopted===false&&D.compact_binding_body_fetched===false);
+ return {schema:"p196.fresh-full.counts-bound-author-checks.v1",qualification:"Static exact-byte checks and explicitly labelled JavaScript predicate models only. No Python, Lean, native, replay, runtime or independent approval occurred.",checks,check_count:checks.length,failures:checks.filter(x=>!x.pass),models,model_count:models.length,declarations,total_unchanged_declarations:declarations.reduce((n,x)=>n+x.count,0),producer_methods:methods,source_count_values:26,actual_Python:null,actual_FULL:null,Root_controls:null};
+};
