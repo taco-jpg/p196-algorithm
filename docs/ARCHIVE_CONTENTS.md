@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **251 compressed files** with **50,261 entries**, of which **50,147 are regular file members**, including **36,806 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **252 compressed files** with **50,262 entries**, of which **50,148 are regular file members**, including **36,806 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -232,6 +232,7 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip](<../research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip>) | 5 | 0 | 621,982 |
 | [research/checkpoints/f86-spatial-three-right-root-eight-20261224/actual51604626425_1/complete_run.zip](<../research/checkpoints/f86-spatial-three-right-root-eight-20261224/actual51604626425_1/complete_run.zip>) | 5 | 0 | 2,155,119 |
 | [research/checkpoints/folded-dfa-196-fusion/P196_44_State_Lower_Bound.zip](<../research/checkpoints/folded-dfa-196-fusion/P196_44_State_Lower_Bound.zip>) | 381 | 49 | 3,806,244 |
+| [research/checkpoints/folded-dfa-196-fusion/anchored-covers/proofs/anchor-72.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/anchored-covers/proofs/anchor-72.lrat.xz>) | 1 | 0 | 5,211,944 |
 | [research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/cap1-45.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/cap1-45.lrat.xz>) | 1 | 0 | 83,123 |
 | [research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/cap1-50.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/cap1-50.lrat.xz>) | 1 | 0 | 120,588 |
 | [research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/cap2-45.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/cap2-45.lrat.xz>) | 1 | 0 | 286,133 |
