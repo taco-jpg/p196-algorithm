@@ -1,0 +1,11 @@
+const fs=require("node:fs"),path=require("node:path");
+const base=__dirname;
+const manifest=JSON.parse(fs.readFileSync(path.join(base,"RESULT_PARTS.json"),"utf8"));
+const engine=fs.readFileSync(path.join(base,"HASH_ENGINE.js"),"utf8");
+const code=fs.readFileSync(path.join(base,"REASSEMBLE.js"),"utf8");
+const run=new Function(code+"return reassembleColumn20;")();
+const pieces=manifest.parts.map(p=>fs.readFileSync(path.join(base,p.path),"utf8"));
+const {raw,receipt}=run(pieces,manifest,engine);
+fs.writeFileSync(path.join(base,"RESULT.json"),raw);
+fs.writeFileSync(path.join(base,"REASSEMBLY_RECEIPT.json"),JSON.stringify(receipt,null,2)+"\n");
+console.log(JSON.stringify(receipt.whole));
