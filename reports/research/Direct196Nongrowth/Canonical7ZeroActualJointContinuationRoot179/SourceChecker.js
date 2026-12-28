@@ -1,0 +1,108 @@
+function checkCanonical7ZeroActualJointSource(I,U) {
+  const checks=[];
+  const ck=(id,ok,detail=null)=>{checks.push({id,pass:!!ok,detail});};
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const role=k=>I.pool[I.roles[k].computed_git_blob].body;
+  const identity=s=>U.rawIdentity(U.utf8Encode(s,8388608));
+  const bodyType=(s,name)=>{const p=s.indexOf("theorem "+name);const a=p+("theorem "+name).length;return s.slice(a,s.indexOf(" := by",a));};
+  const publicBody=(s,name)=>{const p=s.indexOf("theorem "+name);const a=s.indexOf(" := by",p)+" := by".length;return s.slice(a,s.indexOf("\n#print axioms",a));};
+  const oldName="actual_high_seventeen_zero_next_nine_allowed_rows";
+  const name="actual_high_seventeen_zero_joint_continuation";
+  const rawName="three_growing_zero_following_joint_continuation";
+  const mod="P196.Direct196Nongrowth.HighSeventeenZeroActualJointContinuation";
+  const rawMod="P196.Direct196Nongrowth.ThreeGrowingZeroFollowingJointContinuation";
+  ck("schema",I.schema==="p196-canonical7-zero-actual-joint13-complete-source-input-v1");
+  ck("source_status",I.status==="SOURCE_ONLY_UNCOMPILED");
+  for(const [git,w] of Object.entries(I.pool)) {
+    const r=identity(w.body);
+    ck("whole_body_"+git,r.computed_git_blob===git&&eq(r,w.record));
+  }
+  for(const [key,r] of Object.entries(I.roles))ck("role_record_"+key,eq(r,I.pool[r.computed_git_blob].record));
+  const pins={source:"5b1f1c36bbf8861d0f2a38f26148d0b77f0f8524",audit:"c847efe8ccae9d5799c4b952816f5b8de3dba52e",prior_actual:"6ce8f43bc1d952c9d11563f83515dca5797fe3e1",prior_actual_audit:"483c7e9cbbcaadb2e8fce3b0e9fa989301018f1c",physical_export:"a6769d02dd91e1a2b10e2861bdd83eb0f5643e3b",guard_export:"21356ae4e807777972749291b2a277d828be57fe",common_audit:"bd083df530dd1e6122bacd75ebad4461a3dbfd6d",guard_audit:"e00141af86fe4544baa04100eb2d08428cbc8df2",double_guard:"a10df83304707039c299ff7737d31a057e5f1749",raw56:"f8eac2cc4aaa56781a1c5025bfe95f01bf240d50",raw56_audit:"8df861ef4158c9fa8316bd7f702d82a711136b1c"};
+  for(const [key,git] of Object.entries(pins))ck("frozen_pin_"+key,I.roles[key].computed_git_blob===git);
+  const s=role("source"),a=role("audit"),old=role("prior_actual"),raw=role("raw56");
+  const st=bodyType(s,name),ost=bodyType(old,oldName),rt=bodyType(raw,rawName);
+  const p=st.slice(0,st.indexOf("    let ff :=")),op=ost.slice(0,ost.indexOf("    let ff :="));
+  ck("original_seven_and_six_branch_conditions_literal",p===op);
+  ck("actual13_map_names",eq(I.port_map.actual_inputs,["t","W","f","ht","hf","hRoom","hPrefix","hPal","hF7","hF8","hF9","hF10","hF11"]));
+  ck("actual_argument_count",I.port_map.actual_full_arguments===13);
+  const oldLets=ost.slice(ost.indexOf("    let ff :="),ost.indexOf("    d 12=9"));
+  const newLets=st.slice(st.indexOf("    let ff :="),st.indexOf("    carry s 12=1"));
+  ck("all_same_let_rows_literal",newLets===oldLets);
+  ck("exact_original_time_width",p.includes("Canonical (orbit 196 (t-3)) f W")&&p.includes("Palindrome (orbit 196 (t+7))"));
+  const rawConclusion=rt.slice(rt.indexOf("    d (i+2)=9"));
+  const instantiated=rawConclusion.replaceAll("(i+1)","11").replaceAll("(i+2)","12").replaceAll("(i+3)","13").replaceAll("i+3","13").replaceAll("(L+3)","N").replaceAll("(L+4)","(N+1)").replace(/\bL\b/g,"W").replace(/\bf\b/g,"ff");
+  ck("entire_joint_conclusion_instantiated",st===p+oldLets+"    carry s 12=1 ∧\n"+instantiated);
+  ck("port_map_statement_literal",I.port_map.exact_actual_statement===st);
+  ck("port_map_conclusion_literal",I.port_map.result.exact_instantiated_raw_conclusion===instantiated);
+  const audited=a.slice(a.indexOf("example")+"example".length,a.indexOf(" := by",a.indexOf("example")));
+  ck("full_imported_audit_type",audited===st);
+  const auditCall="  exact "+mod+"."+name+"\n    t W f ht hf hRoom hPrefix hPal hF7 hF8 hF9 hF10 hF11";
+  ck("full13_audit_application",a.includes(auditCall));
+  ck("audit_import",a.startsWith("import "+mod+"\n"));
+  ck("audit_axiom_query",a.includes("#print axioms "+mod+"."+name));
+  ck("source_axiom_query",s.includes("#print axioms "+name));
+  ck("exact_two_imports",eq(s.split("\n").filter(x=>x.startsWith("import ")),["import P196.Direct196Nongrowth.HighSeventeenZeroActualAllowedRows","import "+rawMod]));
+  const body=publicBody(s,name),ob=publicBody(old,oldName);
+  const helper=s.slice(s.indexOf("private theorem scalar_actual_zero_room"),s.indexOf("theorem "+name));
+  const oldHelper=old.slice(old.indexOf("private theorem scalar_actual_zero_room"),old.indexOf("private theorem scalar_nine_ten_eleven_low"));
+  ck("three_scalar_helpers_whole_literal",helper===oldHelper);
+  ck("public_solver_absent",!/\b(?:omega|simp_all|linarith|aesop|native_decide)\b/.test(body));
+  ck("only_closed_decide",body.split("(by decide)").length-1===1);
+  ck("no_missing_proofs",!/\b(?:sorry|admit|axiom)\b/.test(s.replace(/\/-[\s\S]*?-\//g,"")));
+  const common=body.slice(body.indexOf("  have hAdm"),body.indexOf("  have hNextResidue"));
+  const oldCommon=ob.slice(ob.indexOf("  have hAdm"),ob.indexOf("  have hZeroIFF")).replace("⟨hOriginalRoom,hFutureRoom,","⟨hOriginalRoom,_hFutureRoom,");
+  ck("complete_existing_port_construction_reused",common===oldCommon);
+  const sealedCall="    P196.Direct196Nongrowth.HighSeventeenZeroActualAllowedRows."+oldName+"\n      t W f ht hf hRoom hPrefix hPal hF7 hF8 hF9 hF10 hF11";
+  ck("sealed_full13_called_once",body.split(sealedCall).length-1===1);
+  ck("carry12_correct_projection",body.includes("  have hSLow12 : carry s 12=1 := hSealed.2.1"));
+  ck("carry12_before_next_residue",body.indexOf("have hSLow12")<body.indexOf("have hNextResidue"));
+  const nr=body.slice(body.indexOf("  have hNextResidue"),body.indexOf("  have hJoint"));
+  const onr=ob.slice(ob.indexOf("  have hNextResidue"),ob.indexOf("  have hAllowed"));
+  ck("whole_next_residue_proof_literal",nr===onr);
+  ck("no_new_guard_assumption",p===op&&!p.includes("Residue")&&!p.includes("Guard"));
+  const rawApp=body.slice(body.indexOf("  have hJoint"));
+  ck("whole_raw_call_matches_map",rawApp.trimEnd()===I.port_map.exact_raw_application);
+  const app=rawApp.slice(rawApp.indexOf(rawMod+"."+rawName)+(rawMod+"."+rawName).length,rawApp.indexOf("\n  exact")).trim();
+  const atoms=[];let depth=0,begin=-1;
+  for(let i=0;i<app.length;i++){const c=app[i];if(begin<0&&!/\s/.test(c))begin=i;if("([{⟨".includes(c))depth++;else if(")]}⟩".includes(c))depth--;if(begin>=0&&depth===0&&(/\s/.test(c)||i===app.length-1)){const end=/\s/.test(c)?i:i+1;atoms.push(app.slice(begin,end));begin=-1;}}
+  ck("raw56_application_full_arity",atoms.length===56);
+  ck("exact_public_raw_call_once",body.split(rawMod+"."+rawName).length-1===1);
+  const expectedNames=["f","a","e","d","L","i","hf","ha","he","hi","hRoom","hFG","hAG","hEG","hFA","hAE","hED","hFPrev","hAPrev","hEPrev","hFLow","hALow","hELow","hFi","hDi","hSmall","hZero","u","r","q","s","hd","hu","hr","hq","hDNG","hUNG","hRNG","hQG","hDU","hUR","hRQ","hQS","hQPrev","hFutureLow","hFutureBack","hResidue","v","hs","hv","hSNG","hSV","hSPrev","hExtraLow","hGuardPrev","hNextResidue"];
+  const sig=rt.slice(0,rt.indexOf("    d (i+2)=9"));
+  const gs=[];depth=0;begin=-1;
+  for(let i=0;i<sig.length;i++){if(sig[i]==="("){if(depth===0)begin=i;depth++;}else if(sig[i]===")"){depth--;if(depth===0)gs.push(sig.slice(begin+1,i));}}
+  const bs=gs.flatMap(g=>{const k=g.indexOf(":");return g.slice(0,k).trim().split(/\s+/).map(name=>({name,type:g.slice(k+1).trim()}));});
+  ck("raw56_source_full_binders",bs.length===56&&eq(bs.map(x=>x.name),expectedNames));
+  ck("all56_map_records",I.port_map.raw_argument_map.length===56);
+  for(let j=0;j<56;j++){const m=I.port_map.raw_argument_map[j];ck("argument_"+(j+1)+"_"+expectedNames[j],m.position===j+1&&m.name===expectedNames[j]&&m.type===bs[j].type&&m.actual_term===atoms[j]&&typeof m.source_supply==="string");}
+  ck("eight_same_definition_maps",atoms.filter(x=>x==="(fun _ _ => rfl)").length===8);
+  ck("nine_extra_inputs_literal",eq(atoms.slice(47),["v","hS","hV","hSNG","(fun _ _ => rfl)","hS10","⟨hSLow11,hSLow10,hVLow10⟩","hPreviousGuard","hNextResidue"]));
+  ck("finish_is_pair_of_prior_carry_and_joint",rawApp.trimEnd().endsWith("exact ⟨hSLow12,hJoint⟩"));
+  ck("f18_boundary_branch_exact",instantiated.includes("(ff 12=18 ∧ backCarry ff W 12=1 ∧ carry ff 13=1))"));
+  ck("f9_strict_room_and_bridge_exact",instantiated.includes("13<W ∧ a 13=ff 13+9"));
+  ck("a9_following_bounds_exact",instantiated.includes("(d 13=9 ∨ (12≤d 13 ∧ d 13≤14))")&&instantiated.includes("(ff 12=9 → ff 13=0 ∨ (3≤ff 13 ∧ ff 13≤5))"));
+  ck("b_following_bounds_exact",instantiated.includes("(d 13=9 ∨ (14≤d 13 ∧ d 13≤17))")&&instantiated.includes("(ff 12=9 → ff 13=0 ∨ (5≤ff 13 ∧ ff 13≤8))"));
+  const C=I.construction;
+  ck("construction_role_whole",eq(JSON.parse(role("construction")),C));
+  ck("construction_two_creation_pairs",C.pairs.length===2&&eq(C.counts,{pairs:2,stages:2,positions:2,complete_bodies:2}));
+  for(const pair of C.pairs){
+    ck("absent_before_"+pair.id,pair.before.exists===false&&pair.before.body===null&&pair.before.record===null);
+    const b=C.pool[pair.after.body_ref];
+    ck("created_after_"+pair.id,b.body===role(pair.id)&&eq(b.record,I.roles[pair.id])&&eq(pair.after.record,b.record));
+    ck("single_complete_creation_"+pair.id,pair.stages.length===1&&pair.stages[0].operation==="CREATE_NEW_FILE"&&pair.stages[0].position===0&&pair.stages[0].old_text===""&&pair.stages[0].new_text===b.body);
+    ck("reverse_to_absence_"+pair.id,b.body.slice(pair.stages[0].new_text.length)===""&&pair.before.exists===false);
+  }
+  const preservedRoles={physical_export_draft:"physical_export",actual_guard_export_draft:"guard_export",actual_wrapper_draft:"prior_actual",actual_wrapper_audit_draft:"prior_actual_audit",common_ports_audit_draft:"common_audit",actual_guard_audit_draft:"guard_audit"};
+  for(const [k,v] of Object.entries(preservedRoles))ck("preserved_prior_"+k,eq(C.preservation[k],I.roles[v])&&eq(I.port_map.preserved_sources[k],I.roles[v]));
+  const priorPeer=JSON.parse(role("prior_peer_review")),rawIndex=JSON.parse(role("raw56_index"));
+  ck("prior_peer_no_correction",priorPeer.selected_correction_required===false&&priorPeer.operations.native===0);
+  ck("raw_parent_source_pin",rawIndex.selected.source.computed_git_blob===I.roles.raw56.computed_git_blob);
+  ck("raw_parent_audit_pin",rawIndex.selected.audit.computed_git_blob===I.roles.raw56_audit.computed_git_blob);
+  ck("source_only_parent_status",rawIndex.status==="SOURCE_ONLY_UNCOMPILED"&&rawIndex.native_calls===0);
+  ck("author_disclosure",I.author.agent===437&&I.author.disclosure.includes("author source check"));
+  ck("no_new_native_authority",I.qualification.native_admission===null&&I.qualification.current_execution===null&&I.qualification.recursive_native_object_closure===null);
+  for(const k of ["lean","native","actual_reader","decoder","fixture","old_gate","original_acquisition","ref_mutation"])ck("zero_"+k,I.source_history[k]===0);
+  const failed=checks.filter(x=>!x.pass);
+  return {schema:"p196-canonical7-zero-actual-joint13-source-checks-v1",status:failed.length?"FAIL_SOURCE_ONLY":"PASS_SOURCE_ONLY_UNCOMPILED",selected:{source:I.roles.source,audit:I.roles.audit},failed,checks,qualification:"New author static source/interface and byte-construction checks only. No Lean elaboration, native execution or old gate replay.",check_count:checks.length};
+}

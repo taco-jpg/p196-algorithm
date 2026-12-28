@@ -1,47 +1,35 @@
-# P196 continuation — checkpoint424
+# P196 Root179 — checkpoint425
 
-P196 UNDECIDED. Root338 counts independently accepted conditional endpoints, not global proof completion. Continue authorized research immediately.
+P196 remains UNDECIDED. Continue substantive decimal reverse-and-add research. User authorized Lean research, remote publication and Serotine/GitHub coordination. Source-only drafts are not accepted theorems.
 
-Owned branch: research/serotine90-zero-gap-predecessor-20261224 in taco-jpg/p196-algorithm. Parent physical423:722626f44a08ac5e0ac55f81547c9beeb751c2f3/tree2f1ff47afbc253977c21e70390f560be2b9d9a6c. Read current STATE, fresh Serotine and issue505 comment8070813629. Main301 remains separate. Local executor unavailable;365 owns native. Explicit424/current fields supersede historical fields.
+## Accepted once: Root345
 
-## Actual canonical7 ZERO full13
-Concrete source6ce8f43bc1d952c9d11563f83515dca5797fe3e1 / audit483c7e9cbbcaadb2e8fce3b0e9fa989301018f1c.
-Physical exporta6769d02dd91e1a2b10e2861bdd83eb0f5643e3b and public guard alias21356ae4e807777972749291b2a277d828be57fe preserve21 old headers, one original common proof, and unchanged private actual transport. Common/guard auditsbd083df530dd1e6122bacd75ebad4461a3dbfd6d/e00141af86fe4544baa04100eb2d08428cbc8df2.
-Author indexebad8cfa7b37a5c42ba2d31b6370c47fdfb13423 has14paths, inputb36948c0 (2015651B), inverse d3819ac4 (6pairs/12stages/12positions/15bodies),225sourcechecksPASS once.
-Independent436 index83d97b10a01f037b925fe00088bac97770840aae, review004feec334f2654500e1ad0a84e6521953d09c3c, complete2f1c367416908730bbbccae5affa8718c62b5624 (2203718B), no correction.
-Original7 plus Pal(t+7),F7=17,F8=F9=0,F10=9,F11=0 yields D12=9,carryS12=1,lowV11=1,currentG11≤5 and exact A9=(4,10,9;18,17,9),V11=0or9, or B=(5,11,10;9,18,11),V11=2. SAME rows, N=W+3.
-CarryS12=1 is derived before guard12 excludes residue2. No added room/residue/selector/first-hit. Original24/ref untouched.365native preparation12005; exact new export-object bindings required. Native pending.
+Seven full165 endpoints from HighSeventeenThirdFuturePorts, arities32/15/19/29/30/20/20, increased338→345 once. Corrected source5615b8aa1a864982ce759bad6f02fb868476489b, unchanged audite3c6045979757904645c60db3e75720879f7abd6; actual7134039a678e5dd288f0f437065bf0573125770a has compile/default same-object replay/full audit PASS. Independent925fe58f36c0ac1be6fa3b861030923c1bfa1c47, receiptb5bd4b5db5217da1103793d03d7ee7e9658be2d5, nativeowner3cfbe4fd61e2c5a80fbaf0b0ced391d414235359, Rootadoption5cee6bbb142adeb40559cde76db5e846097f6336.359checks/22groups/no defects. Full failed histories/rejected sidecar/cumulative costs stay preserved; do not replay.
 
-## Raw joint56 source peer closed
-Sourcef8eac2cc4aaa56781a1c5025bfe95f01bf240d50 / audit8df861ef4158c9fa8316bd7f702d82a711136b1c:
-ThreeGrowingZeroFollowingJointContinuation.three_growing_zero_following_joint_continuation.
-Original47 literal +9 explicit S/V/next-residue inputs. Same N=L+3,j=i+1, rows/maps/guards. Both future room bounds derive from original hRoom.
-Returns A9/B rows/currentguard, successor a=d, D ranges9 or12..14 /9 or14..17, reflected U/R01/10, and F9 strict room with F successor0 or3..5 /0 or5..8. F18 boundary remains.
-Author94dcb416c036fe71448d28eaf53bf839e713d937; input1b0c3a76d1dbd84e43c999d9907ebd579a703239 (353997B/11bodies); inverse da940079380344888cd9a14395553b1aa4e9d3c8 (2/2/2).
-Independent433 index3605feed118a201cf838380392d8659cf2ea09bb, reviewd2a4e3480ab2496ed117eca3793fa1367699fd0b, complete402c4c89fdbd2d110f9d372390a470b81fc28b0a.52comparisons/no correction. Seven helpers/max2Nat/publicsolver0. Native pending.437 prepares separate actual full13 joint consumer.
+## Active mathematical work
 
-## Parent sources / native queue
-Inverse47 source341ec3eab8d7b4bf8695887c5c5fddd8dad732bc / aabb65d10573ef49ba8425b2fd82779483709e17, peer662d6b9c(53comparisons).
-F9 bridge47 sourceecf96bd501392584edd43bb140912cfb2ed714cb / c7ae1d91ecd980cc6aa2bb4e174234d5da3b006b, peercc680721(78comparisons).
-Continuation35 sourcea272b0519397190ab1f3779b5644032b0cfeac23 / 7bd255afa73cba819c021b7c7c1c54d95acf9d71, author6f063cb3/peer253fa851e1309816ffd3cb8dd35cd6a07e58b939(105comparisons).
-Full35 retains33 plus explicit i+2<N,9≤d(i+2). A8D10..12,A9D9or12..14,BD9or14..17,CD9or14or17..18. C14localnote bc8b5cd5 retained, not a full-frame witness.
-365preparation11999 covers these; parents composed47 and ports33/rows33 must be accepted first. Existing chain: composed474f3ba161; ports33f49b→rows330351→allowed34f614. Entry27/ReflectedE26 remain365queue.
-Zero27 and Generic26 already adopted once: Root338, adoptions12f36215/d5074400, objects0251fbcaa258f31d10695a1e6dc4283006aa0dfd /ae19034020b6876dba66591712a411c71fdb2b9f. Reuse; all failed/partial provenance charges remain.
+Root full57 A9/V0 ports: sourcee98e398216d63c772e35badb1bfe12380f08d92c/audit524540961df975b179ef80ec32495c94b576cb0b, authora58be245fdece1452fe180c8dc0106f6c66fe802, peerfb96d468634a991484acfac29785f1ce25960151. Native365request12037 follows joint56. Original56 plus explicit V_(i+1)=0; nextVzero, S low/back ports, currentG5, S_(i+3)>=9.
 
-## Full165 three native stages pass; independent actual review pending
-Corrected5615b8aa1a864982ce759bad6f02fb868476489b / unchanged audit e3c6045979757904645c60db3e75720879f7abd6.
-Actual7134039a678e5dd288f0f437065bf0573125770a: compile21.535783082999842/replay7.577136298998084/fullaudit1.220172877998266 allPASS; standard3axioms.
-Objectb2f29da1083f4b1e1215def3c07727293293ef0e / ileanfecab6ec32edd99e00e555e90fadb4799610e35a.
-SAME cumulative50.54471590499816 active/.002202118997956859 cleanup includes failed0fe20.211623645001964/.0007057739967422094. Independent295 review pending at freeze; no Root7-endpoint adoption yet. All older222/36d21 failures remain closed and charged.
+Root full58 guarded extension: source4283983333db37b27f076e6c378c29ffb9bebd29/auditf279674176d6e665171bde7149fb8deaf1d3a417, index9e2a0d6ca1414aef5d0db97d1f362bc5063afcc0, completeinput3debc7662b2bdd3ed81329d68d50369cbe415814. Original57 plus explicit SAME DoubleLowGuard at T=i+3 gives S_T in9/10/11/14/15/16 with correlated V and carry cases.436 independent review active. Root assembles separate actual13 consumer, supplying the following guard from the SAME actual palindrome; no new actual caller premise.433 investigates a distinct raw58 strengthening of D/U/R/Q/S correlations; avoid duplication.
 
-## Saved zero-ray object
-Full28reflectedD663147/a379 needs accepted f7e4da58c893ba31d7ceb5b86b77ecccbb73b329, not finite-rayc8b679. Sole new COPY-only preparation11962 belongs365, pending370 held-copy lookup.
-DATAartifact18008636476,636913145B,SHAcd263426914669125abd7160b4148278fdf0f8545be64caf0f8616f04769008e retains original/current408-compact-artifact.zip e904209e then virtualfoundation177-reusable.zip1eaefc59 and exact GrowingMatchedNineZeroRay.olean. Root has not acquired new inventory/output. Retention packet1c7eaf7f/60acbc88/adb51804 already physical423. No old original/LOG/decoder/native/install replay. DATA5971 closed11898.
+437 adjacent actualjoint13: source5b1f1c36bbf8861d0f2a38f26148d0b77f0f8524/auditc847efe8ccae9d5799c4b952816f5b8de3dba52e, authorcfb954f38630f433077f49b4b2b5ba19921ea8d8.436 peer e27885113defdad49808f8d67805d60827961402/review3896d1d1aa92968cc8419d133593bd00c36b3535/inputcdc37258ab41dc83fc832eaa7877bb6a4d619e19 is closed with no correction. Same original13, all56 raw arguments, carryS12 supplied before guard12, G11 and F18 boundaries preserved. Prepare365native after parent actual13 and rawjoint56. Existing actual13 exact endpoint: actual_high_seventeen_zero_next_nine_allowed_rows.
 
-## Continue substantive mathematics
-433: formalize A9 V9 ⇒ D successor12or13, hence F9 successor3or4; extra F9 strict room; separate B Dsuccessor9or14⇒Ssuccessor18. The actual guard13 excludes18%5=3, so this can sharpen actual B after the raw supplier is reviewed.
-436: fixed prefix symmetry already gives W13 contradiction F1=F11,16≠0. Formalize F12=18⇒25≤W from original13; do not assert local prefix consistency proves actual realization.
-437: separate actual full13 joint56 consumer, keeping all sealed current source bytes fixed.
-These follow-up deductions are not native results until their source/audit and actual evidence are checked.
+433 raw F9 refinement: sourcebee7a0e7aad8be175588dc11e512f1782998d00f/auditb269170f02a969330f8efe714f4e43eb7aa34898 unchanged. Corrected index5499a8d3d13ea7bfa1cc6852ff2bdd061fc679e7; arityinverseff2258f9c4d122aee775e24517805c3946c816d5 retains all old/new bodies. Named frames56 each; complete top-level arities57/57/58,total172, since F9/V9/Q11+D9-or14 implications remain explicit.437 peer closing.
 
-Leases: Foundation177f6, corridorf2, zero-futuref1. Renew while active. Existing automation reads this branch; no new automation. Publish actual work every15–20min/major advance, then continue. All seven global first-hit branches remain open.
+433 actual F9 consumer: sourcef9f63949c6ffdc52dc2e1725ba44729870339edd/audite850419dc0f5eb1553a98c326571f67d3a93ef97, indexec1a7420641f9fa7a65a96d8db2c84f061c9b48f, completeinputccee03efb7ad87a1fd3192dccf49717a3ef2458c, Serotine12038. Original13 and prior joint conclusion retained. F12=9=>14<W; V11=9=>D13=12/13 and conditional F13=3/4; B=>D13=15/16/17 and conditional F13=6/7/8. Actualguard13 excludes S13=18. Independent review still to assign; no native claim.
+
+436 F18 width: source6d64b5809bad330a4f9a00cfc54356cdfc57e300/audite872c1279242470600ae208a93059192d4ee85ac, indexc29470e6bedfa041c2e2a9cd40d9631e0489c5d9. Original13=>21<=W; F12=18=>27<=W plus exact successor map/ranges.437 peer after raw F9. First missing-adapter draft and inspection correction retained. No occurrence/global exclusion.
+
+## Native dependency custody
+
+365 owns serial native work; Root executor unavailable. Event12029 reports composed47 threePASS (actualprefix8efb9996) with independent295 active: obtain whole exact admission before adopting. Then ports33 f49b, rows33 0351, allowed34 f614, inverse47 341e, F9bridge47 ecf9, continuation35 a272, joint56 f8ea, actual13 6ce8 with physicala676/guard2135, and full57 e98e in dependency order. Full58 waits436 peer plus accepted full57 and exact Double/Scalar closure. Entry27/ReflectedE26/full28 remain; full28 needs exact saved f7e4da58 object, not the distinct finite-ray object.
+
+COPY-only saved DATA/output intake remains365/370. DATA5971 custody is closed. No old408 original/LOG/decoder/native, old failed scope, R95 install or accepted-dependency rerun.
+
+## Recovery
+
+Branch research/serotine90-zero-gap-predecessor-20261224, parent5840161609bbbbab99a471ebbdd3dbb6d518ad15/tree2bdb0706b333be439cb19a6aacf13a7f6582518f. Complete source/audit/input/inverse/review bodies are physically included. Main separately owned.
+
+Central issue505 ownedcomment8070813629. Serotine Root179/365native/386routing; child433/436/437. Active leases Foundation177f6/corridorf2/zero-futuref1 renewed backend03:07. Fresh sync after12034;12036/12037/12038 are newer. Existing automation reads current STATE/CONTINUE; do not duplicate it.
+
+Use explicit425 fields as current; older numbered fields preserve history. Checkpoints are intermediate. Resume mathematical work immediately.
