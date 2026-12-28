@@ -1,0 +1,52 @@
+# INERT DRAFT. Root freezes latest baseline, disposition and reservation before activation.
+# Source preparation does not install this file under .github/workflows.
+name: P196 LengthFive398 hosted continuation
+on:
+  push:
+    branches:
+      - research/41ada-length-five398-hosted-continuation-0003
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-lengthfive398-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  continuation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      LF398_FREEZE_SHA256: 3d20fbd5fb26de0ef5f80bf98ec8ca62a8c6d3a5a1093c7ce37e00d8947296e1
+      PACKAGE: reproduction/actual196_candidate110_split21_41ada/length_five398_refinement_0001/hosted_continuation_adapter_0001/stdout_integration_0001
+    steps:
+      - name: Exact current source checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            reproduction/actual196_candidate110_split21_41ada/length_five398_refinement_0001/hosted_continuation_adapter_0001/stdout_integration_0001
+          sparse-checkout-cone-mode: true
+      - name: One reviewed hosted continuation
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          node "$PACKAGE/hosted_wrapper.mjs" > "$PACKAGE/wrapper.stdout.log" 2> "$PACKAGE/wrapper.stderr.log"
+      - name: Bounded read-only exact diagnostics
+        if: always()
+        shell: bash
+        run: |
+          python3 "$PACKAGE/print_owned_diagnostics.py" --package "$GITHUB_WORKSPACE/$PACKAGE"
+      - name: Hold complete outputs on every exit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-lengthfive398-hosted-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          include-hidden-files: true
+          path: |
+            /tmp/p196_length_five398_hosted_0001
+            reproduction/actual196_candidate110_split21_41ada/length_five398_refinement_0001/hosted_continuation_adapter_0001/stdout_integration_0001
