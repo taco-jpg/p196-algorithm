@@ -1,0 +1,13 @@
+import { readFileSync } from "node:fs";
+const read = name => readFileSync(name, "utf8");
+const H = Function(read("hash_runtime.js") + "\nreturn hashText;")();
+const I = JSON.parse(read("INPUTS.json"));
+const B = JSON.parse(read("ACTUAL_SOURCE_BINDING.json"));
+const checkSource = Function(read("check_source.js") + "\nreturn checkSource;")();
+const checkBinding = Function(read("check_binding.js") + "\nreturn checkBinding;")();
+const source = checkSource(I,H);
+const binding = checkBinding(I,B,H);
+if (JSON.stringify(source)!==JSON.stringify(JSON.parse(read("CHECKS.json")))) throw Error("Source result differs");
+if (JSON.stringify(binding)!==JSON.stringify(JSON.parse(read("BINDING_CHECKS.json")))) throw Error("Binding result differs");
+if (source.failed || binding.failed) throw Error("Author source or binding failure");
+console.log(JSON.stringify({schema:"p196-one-four-six-three-returned-author-reproduction-v1",source_commit:I.source_commit,source,binding,total_count:source.passed+binding.passed,failures:source.failed+binding.failed,native_executions:0,scalar_census_replays:0,original_requests:0}));
