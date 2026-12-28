@@ -1,0 +1,288 @@
+private theorem high_triple_scalar
+    (u t r e f g : Nat) (ub : u ≤ 18)
+    (eb : e ≤ 1) (fb : f ≤ 1) (gb : g ≤ 1)
+    (uh : 1 = (u + e) / 10)
+    (tv : t = u % 10 + (u + e) % 10)
+    (th : 1 = (t + f) / 10)
+    (rv : r = (t + 1) % 10 + (t + f) % 10)
+    (rh : 1 = (r + g) / 10) : 17 ≤ u := by
+  omega
+
+private theorem same_high_triple_next_lower
+    (U : Nat → Nat) (L i : Nat)
+    (hU : Admissible L U) (hT : Admissible L (T U L))
+    (hR : Admissible L (R U L))
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (room : i + 1 < L)
+    (ul : carry U (i + 1) = 0) (tl : carry (T U L) (i + 1) = 1)
+    (uh : carry U (L - (i + 1)) = 1)
+    (th : carry (T U L) (L - (i + 1)) = 1)
+    (rh : carry (R U L) (L - (i + 1)) = 1) :
+    17 ≤ U (i + 1) := by
+  have ub := hU.2.2.1 (i + 1) room
+  have eb := row_bit U L (L - (i + 2)) hU (Nat.sub_le _ _)
+  have fb := row_bit (T U L) L (L - (i + 2)) hT (Nat.sub_le _ _)
+  have gb := row_bit (R U L) L (L - (i + 2)) hR (Nat.sub_le _ _)
+  have uHigh := row_high U L (i + 1) hU room
+  have tHigh := row_high (T U L) L (i + 1) hT room
+  have rHigh := row_high (R U L) L (i + 1) hR room
+  simp only [Nat.add_assoc,Nat.reduceAdd,uh] at uHigh
+  simp only [Nat.add_assoc,Nat.reduceAdd,th] at tHigh
+  simp only [Nat.add_assoc,Nat.reduceAdd,rh] at rHigh
+  have emitT := row_ng U L (i + 1) hU room hcU
+  have emitR := row_ng (T U L) L (i + 1) hT room hcT
+  change T U L (i + 1) = _ at emitT
+  change R U L (i + 1) = _ at emitR
+  simp only [Nat.add_assoc,Nat.reduceAdd,ul,Nat.add_zero] at emitT
+  simp only [Nat.add_assoc,Nat.reduceAdd,tl] at emitR
+  exact high_triple_scalar (U (i + 1)) (T U L (i + 1)) (R U L (i + 1))
+    (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2)))
+    (carry (R U L) (L - (i + 2))) ub eb fb gb uHigh emitT tHigh emitR rHigh
+
+theorem same_matched_lower_high_triple_impossible
+    (A P U : Nat → Nat) (V W L i base : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hU : Admissible L U) (hT : Admissible L (T U L))
+    (hR : Admissible L (R U L))
+    (hWV : W = V + 1) (hLW : L = W + 1) (room : i + 1 < V)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ k, k < V + 1 → nextColumns A V k = P k)
+    (hPU : ∀ k, k < W + 1 → nextColumns P W k = U k)
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (baseBound : base ≤ 7) (matched : Matched A V i base)
+    (pValue : P i = base + 10) (pLow : carry P (i + 1) = 1)
+    (uSmall : U i ≤ 8) (tLarge : 10 ≤ T U L i)
+    (uHigh : carry U (L - (i + 1)) = 1)
+    (tHigh : carry (T U L) (L - (i + 1)) = 1)
+    (rHigh : carry (R U L) (L - (i + 1)) = 1) : False := by
+  have phase := (same_matched_ancestor_phase_step A P V i base hA room hGrowA hAP
+    (by omega) matched).2
+  have pBound : P (i + 1) ≤ base + 10 := by
+    rcases phase with ⟨nextBase,bound,_match,total⟩ | ⟨_lower,total⟩ | ⟨_upper,total⟩
+    · omega
+    · omega
+    · omega
+  have pBackBit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+  have pAfterBit := row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)
+  have pHighEquation := row_high P W (i + 1) hP (by omega)
+  simp only [Nat.add_assoc,Nat.reduceAdd] at pHighEquation
+  have emitU := row_grow P W i hP (by omega) hGrowP
+  rw [hPU (i + 1) (by omega),pValue,pLow] at emitU
+  have nextSmall : U (i + 1) ≤ 16 := by omega
+  have uBit := row_bit U L i hU (by omega)
+  have tBit := row_bit (T U L) L i hT (by omega)
+  have tBound := hT.2.2.1 i (by omega)
+  have uLowEquation := row_low U i
+  have tLowEquation := row_low (T U L) i
+  have nextUl : carry U (i + 1) = 0 := by omega
+  have nextTl : carry (T U L) (i + 1) = 1 := by omega
+  have nextLarge := same_high_triple_next_lower U L i hU hT hR hcU hcT
+    (by omega) nextUl nextTl uHigh tHigh rHigh
+  omega
+
+theorem same_eight_lower_high_exit_next_ports
+    (A P U : Nat → Nat) (V W L i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hU : Admissible L U) (hT : Admissible L (T U L))
+    (hR : Admissible L (R U L))
+    (hWV : W = V + 1) (hLW : L = W + 1) (room : i + 1 < V)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ k, k < V + 1 → nextColumns A V k = P k)
+    (hPU : ∀ k, k < W + 1 → nextColumns P W k = U k)
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hHead : A 0 ≤ 9) (matched : Matched A V i 8)
+    (pValue : P i = 18) (pLow : carry P (i + 1) = 1)
+    (uSmall : U i ≤ 8) (tLarge : 10 ≤ T U L i)
+    (uHigh : carry U (L - (i + 1)) = 1)
+    (tHigh : carry (T U L) (L - (i + 1)) = 1)
+    (rHigh : carry (R U L) (L - (i + 1)) = 1) :
+    i + 2 < V ∧
+    carry U (i + 1) = 0 ∧ carry (T U L) (i + 1) = 1 ∧
+    ((U (i + 1) = 17 ∧ P (i + 1) = 8 ∧ Matched A V (i + 1) 0 ∧
+       carry P (W - (i + 1)) = 0 ∧ carry P (i + 2) = 0) ∨
+     (U (i + 1) = 17 ∧ P (i + 1) = 17 ∧ Matched A V (i + 1) 9 ∧
+       carry P (W - (i + 1)) = 1 ∧ carry P (i + 2) = 1) ∨
+     (U (i + 1) = 18 ∧ P (i + 1) = 18 ∧ UpperMismatch A V (i + 1) ∧
+       carry P (W - (i + 1)) = 1 ∧ carry P (i + 2) = 1)) := by
+  have phase := (same_matched_ancestor_phase_step A P V i 8 hA room hGrowA hAP
+    (by decide) matched).2
+  have pBound : P (i + 1) ≤ 18 := by
+    rcases phase with ⟨nextBase,bound,_match,total⟩ | ⟨_lower,total⟩ | ⟨_upper,total⟩
+    · omega
+    · omega
+    · omega
+  have pBackBit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+  have pAfterBit := row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)
+  have pHighEquation := row_high P W (i + 1) hP (by omega)
+  simp only [Nat.add_assoc,Nat.reduceAdd] at pHighEquation
+  have pLowEquation := row_low P (i + 1)
+  simp only [Nat.add_assoc,Nat.reduceAdd,pLow] at pLowEquation
+  have emitU := row_grow P W i hP (by omega) hGrowP
+  rw [hPU (i + 1) (by omega),pValue,pLow] at emitU
+  have uBit := row_bit U L i hU (by omega)
+  have tBit := row_bit (T U L) L i hT (by omega)
+  have tBound := hT.2.2.1 i (by omega)
+  have uLowEquation := row_low U i
+  have tLowEquation := row_low (T U L) i
+  have nextUl : carry U (i + 1) = 0 := by omega
+  have nextTl : carry (T U L) (i + 1) = 1 := by omega
+  have nextLarge := same_high_triple_next_lower U L i hU hT hR hcU hcT
+    (by omega) nextUl nextTl uHigh tHigh rHigh
+  have ports :
+      (U (i + 1) = 17 ∧ P (i + 1) = 8 ∧ carry P (W - (i + 1)) = 0) ∨
+      (U (i + 1) = 17 ∧ P (i + 1) = 17 ∧ carry P (W - (i + 1)) = 1) ∨
+      (U (i + 1) = 18 ∧ P (i + 1) = 18 ∧ carry P (W - (i + 1)) = 1) := by omega
+  rcases ports with first | second | third
+  · obtain ⟨u17,p8,back0⟩ := first
+    have nextMatch : Matched A V (i + 1) 0 := by
+      rcases phase with ⟨nextBase,bound,nextMatch,total⟩ | ⟨_lower,total⟩ | ⟨_upper,total⟩
+      · have baseZero : nextBase = 0 := by omega
+        simpa only [baseZero] using nextMatch
+      · omega
+      · omega
+    have nextRoom := matched_terminal_room A V (i + 1) 0 room hHead hGrowA nextMatch
+    refine ⟨by omega,nextUl,nextTl,Or.inl ⟨u17,p8,nextMatch,back0,?_⟩⟩
+    omega
+  · obtain ⟨u17,p17,back1⟩ := second
+    have nextMatch : Matched A V (i + 1) 9 := by
+      rcases phase with ⟨nextBase,bound,nextMatch,total⟩ | ⟨_lower,total⟩ | ⟨_upper,total⟩
+      · have baseNine : nextBase = 9 := by omega
+        simpa only [baseNine] using nextMatch
+      · omega
+      · omega
+    have nextRoom := matched_terminal_room A V (i + 1) 9 room hHead hGrowA nextMatch
+    refine ⟨by omega,nextUl,nextTl,Or.inr (Or.inl ⟨u17,p17,nextMatch,back1,?_⟩)⟩
+    omega
+  · obtain ⟨u18,p18,back1⟩ := third
+    have nextUpper : UpperMismatch A V (i + 1) := by
+      rcases phase with ⟨nextBase,bound,_match,total⟩ | ⟨_lower,total⟩ | ⟨nextUpper,_total⟩
+      · omega
+      · omega
+      · exact nextUpper
+    have nextRoom : i + 2 < V := by
+      have zero := nextUpper.2.1
+      simp only [Nat.add_assoc,Nat.reduceAdd] at zero
+      by_cases terminal : i + 2 = V
+      · rw [terminal,hGrowA] at zero
+        omega
+      · omega
+    refine ⟨nextRoom,nextUl,nextTl,Or.inr (Or.inr ⟨u18,p18,nextUpper,back1,?_⟩)⟩
+    omega
+
+theorem same_four_lower_exit_next_ports
+    (A P U : Nat → Nat) (V W L i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hU : Admissible L U) (hT : Admissible L (T U L))
+    (hR : Admissible L (R U L))
+    (hWV : W = V + 1) (hLW : L = W + 1) (room : i + 1 < V)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ k, k < V + 1 → nextColumns A V k = P k)
+    (hPU : ∀ k, k < W + 1 → nextColumns P W k = U k)
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (matched : Matched A V i 4) (pValue : P i = 14)
+    (pLow : carry P (i + 1) = 1)
+    (uFour : U i = 4) (tNine : T U L i = 9) (rNine : R U L i = 9)
+    (tl : carry (T U L) i = 0) (rl : carry (R U L) i = 0)
+    (uh : carry U (L - (i + 1)) = 0)
+    (th : carry (T U L) (L - (i + 1)) = 1)
+    (rh : carry (R U L) (L - (i + 1)) = 1) :
+    carry U (i + 1) = 0 ∧ carry (T U L) (i + 1) = 0 ∧
+    carry (R U L) (i + 1) = 0 ∧
+    ((U (i + 1) = 9 ∧ P (i + 1) = 4 ∧ Matched A V (i + 1) 0 ∧
+       carry P (W - (i + 1)) = 0 ∧ carry P (i + 2) = 0) ∨
+     (U (i + 1) = 4 ∧ P (i + 1) = 9 ∧ Matched A V (i + 1) 5 ∧
+       carry P (W - (i + 1)) = 0 ∧ carry P (i + 2) = 1) ∨
+     (U (i + 1) = 7 ∧ P (i + 1) = 11 ∧ Matched A V (i + 1) 7 ∧
+       carry P (W - (i + 1)) = 1 ∧ carry P (i + 2) = 1) ∨
+     (U (i + 1) = 8 ∧ P (i + 1) = 12 ∧ Matched A V (i + 1) 8 ∧
+       carry P (W - (i + 1)) = 1 ∧ carry P (i + 2) = 1) ∨
+     (U (i + 1) = 9 ∧ P (i + 1) = 13 ∧ Matched A V (i + 1) 9 ∧
+       carry P (W - (i + 1)) = 1 ∧ carry P (i + 2) = 1) ∨
+     (U (i + 1) = 8 ∧ P (i + 1) = 3 ∧ LowerMismatch A V (i + 1) ∧
+       carry P (W - (i + 1)) = 0 ∧ carry P (i + 2) = 0)) := by
+  have phase := (same_matched_ancestor_phase_step A P V i 4 hA room hGrowA hAP
+    (by decide) matched).2
+  have pBounds : 3 ≤ P (i + 1) ∧ P (i + 1) ≤ 14 := by
+    rcases phase with ⟨nextBase,bound,_match,total⟩ | ⟨_lower,total⟩ | ⟨_upper,total⟩
+    · omega
+    · omega
+    · omega
+  have uBit := row_bit U L i hU (by omega)
+  have uLowEquation := row_low U i
+  have tLowEquation := row_low (T U L) i
+  have rLowEquation := row_low (R U L) i
+  rw [uFour] at uLowEquation
+  rw [tNine,tl] at tLowEquation
+  rw [rNine,rl] at rLowEquation
+  have nextUl : carry U (i + 1) = 0 := by omega
+  have nextTl : carry (T U L) (i + 1) = 0 := by omega
+  have nextRl : carry (R U L) (i + 1) = 0 := by omega
+  have eb := row_bit U L (L - (i + 2)) hU (Nat.sub_le _ _)
+  have fb := row_bit (T U L) L (L - (i + 2)) hT (Nat.sub_le _ _)
+  have gb := row_bit (R U L) L (L - (i + 2)) hR (Nat.sub_le _ _)
+  have uHigh := row_high U L (i + 1) hU (by omega)
+  have tHigh := row_high (T U L) L (i + 1) hT (by omega)
+  have rHigh := row_high (R U L) L (i + 1) hR (by omega)
+  simp only [Nat.add_assoc,Nat.reduceAdd,uh] at uHigh
+  simp only [Nat.add_assoc,Nat.reduceAdd,th] at tHigh
+  simp only [Nat.add_assoc,Nat.reduceAdd,rh] at rHigh
+  have emitT := row_ng U L (i + 1) hU (by omega) hcU
+  have emitR := row_ng (T U L) L (i + 1) hT (by omega) hcT
+  change T U L (i + 1) = _ at emitT
+  change R U L (i + 1) = _ at emitR
+  simp only [Nat.add_assoc,Nat.reduceAdd,nextUl,Nat.add_zero] at emitT
+  simp only [Nat.add_assoc,Nat.reduceAdd,nextTl,Nat.add_zero] at emitR
+  have nextValues : U (i + 1) = 4 ∨ U (i + 1) = 7 ∨ U (i + 1) = 8 ∨ U (i + 1) = 9 := by
+    omega
+  have pBackBit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+  have pAfterBit := row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)
+  have pHighEquation := row_high P W (i + 1) hP (by omega)
+  simp only [Nat.add_assoc,Nat.reduceAdd] at pHighEquation
+  have pLowEquation := row_low P (i + 1)
+  simp only [Nat.add_assoc,Nat.reduceAdd,pLow] at pLowEquation
+  have emitU := row_grow P W i hP (by omega) hGrowP
+  rw [hPU (i + 1) (by omega),pValue,pLow] at emitU
+  have values :
+      (U (i + 1) = 9 ∧ P (i + 1) = 4) ∨
+      (U (i + 1) = 4 ∧ P (i + 1) = 9) ∨
+      (U (i + 1) = 7 ∧ P (i + 1) = 11) ∨
+      (U (i + 1) = 8 ∧ P (i + 1) = 12) ∨
+      (U (i + 1) = 9 ∧ P (i + 1) = 13) ∨
+      (U (i + 1) = 8 ∧ P (i + 1) = 3) := by omega
+  have normalMatch : 4 ≤ P (i + 1) → P (i + 1) ≤ 13 →
+      Matched A V (i + 1) (P (i + 1) - 4) := by
+    intro low high
+    rcases phase with ⟨nextBase,bound,nextMatch,total⟩ | ⟨_lower,total⟩ | ⟨_upper,total⟩
+    · have eq : nextBase = P (i + 1) - 4 := by omega
+      simpa only [eq] using nextMatch
+    · omega
+    · omega
+  refine ⟨nextUl,nextTl,nextRl,?_⟩
+  rcases values with first | second | third | fourth | fifth | sixth
+  · obtain ⟨u9,p4⟩ := first
+    have m := normalMatch (by omega) (by omega)
+    have m0 : Matched A V (i + 1) 0 := by simpa only [p4,Nat.reduceSub] using m
+    exact Or.inl ⟨u9,p4,m0,by omega,by omega⟩
+  · obtain ⟨u4,p9⟩ := second
+    have m := normalMatch (by omega) (by omega)
+    have m5 : Matched A V (i + 1) 5 := by simpa only [p9,Nat.reduceSub] using m
+    exact Or.inr (Or.inl ⟨u4,p9,m5,by omega,by omega⟩)
+  · obtain ⟨u7,p11⟩ := third
+    have m := normalMatch (by omega) (by omega)
+    have m7 : Matched A V (i + 1) 7 := by simpa only [p11,Nat.reduceSub] using m
+    exact Or.inr (Or.inr (Or.inl ⟨u7,p11,m7,by omega,by omega⟩))
+  · obtain ⟨u8,p12⟩ := fourth
+    have m := normalMatch (by omega) (by omega)
+    have m8 : Matched A V (i + 1) 8 := by simpa only [p12,Nat.reduceSub] using m
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨u8,p12,m8,by omega,by omega⟩)))
+  · obtain ⟨u9,p13⟩ := fifth
+    have m := normalMatch (by omega) (by omega)
+    have m9 : Matched A V (i + 1) 9 := by simpa only [p13,Nat.reduceSub] using m
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨u9,p13,m9,by omega,by omega⟩))))
+  · obtain ⟨u8,p3⟩ := sixth
+    have lower : LowerMismatch A V (i + 1) := by
+      rcases phase with ⟨nextBase,bound,_match,total⟩ | ⟨lower,_total⟩ | ⟨_upper,total⟩
+      · omega
+      · exact lower
+      · omega
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨u8,p3,lower,by omega,by omega⟩))))
