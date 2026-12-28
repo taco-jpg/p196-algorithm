@@ -1,0 +1,73 @@
+theorem same_seventeen_nine_requires_large_matched_base
+    (A P U : Nat → Nat) (V W L i base : Nat)
+    (hA : Admissible V A) (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hQ : Admissible L (Q U L))
+    (hB : Admissible (L + 1) (nextColumns (Q U L) L))
+    (hWV : W = V + 1) (hLW : L = W + 1) (hi : i < V)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hU0 : carry U L = 0) (hT0 : carry (T U L) L = 0)
+    (hR0 : carry (R U L) L = 0) (hQ1 : carry (Q U L) L = 1)
+    (hB0 : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) j ≤ 9)
+    (hA0 : A 0 ≤ 9) (hPi : P i = 9) (hPl : carry P i = 0)
+    (hPh : carry P (W - i) = 1) (hBase : base ≤ 9) (hMatch : Matched A V i base)
+    (hRun : StateFrame U L i 17 14 9 0 0 0 0 1 1) :
+    (SeventeenNextRows (U (i + 1)) (T U L (i + 1)) (R U L (i + 1)) (Q U L (i + 1))
+      (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2))) ∧
+     carry U (i + 1) = 1 ∧ carry (T U L) (i + 1) = 1 ∧ carry (R U L) (i + 1) = 0 ∧
+     (Q U L (i + 1) = 9 → Frame (Q U L) L (i + 1))) ∧
+    carry P (i + 1) = 0 ∧ P (i + 1) = U (i + 1) + 10 ∧ 16 ≤ P (i + 1) ∧
+    6 ≤ base ∧ AncestorPhase A V (i + 1) ∧
+    (base = 9 → Matched A V (i + 1) (U (i + 1) + 1)) := by
+  have room := matched_terminal_room A V i base hi hA0 hGrowA hMatch
+  obtain ⟨ui,ti,ri,uli,tli,rli,uh,th,rh,qFrame⟩ := hRun
+  have ulNext : carry U (i + 1) = 1 := by rw [row_low U i,ui,uli]
+  have tlNext : carry (T U L) (i + 1) = 1 := by rw [row_low (T U L) i,ti,tli]
+  have rlNext : carry (R U L) (i + 1) = 0 := by rw [row_low (R U L) i,ri,rli]
+  have rows := same_next_carries_110_reflected_011_rows U L i hU hT hR hQ hB (by omega)
+    hU0 hT0 hR0 hQ1 hB0 hC0 hsmall ulNext tlNext rlNext uh th rh qFrame
+  have values : U (i + 1) = 6 ∨ U (i + 1) = 7 ∨ U (i + 1) = 8 := by
+    rcases rows.1 with h | h | h | h | h <;> omega
+  have plNext : carry P (i + 1) = 0 := by rw [row_low P i,hPi,hPl]
+  have phNext : carry P (W - (i + 1)) = 1 := by
+    have bit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+    have he := row_high P W i hP (by omega)
+    rw [hPi,hPh] at he
+    omega
+  have ep := row_grow P W i hP (by omega) hGrowP
+  rw [hPU (i + 1) (by omega),hPi,plNext,phNext] at ep
+  simp only [Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at ep
+  have backP : 1 = (P (i + 1) + carry P (W - (i + 2))) / 10 := by
+    have he : carry P (W - (i + 1)) =
+        (P (i + 1) + carry P (W - (i + 2))) / 10 := row_high P W (i + 1) hP (by omega)
+    rw [phNext] at he
+    exact he
+  have pBound := hP.2.2.1 (i + 1) (by omega)
+  have pAfter := row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)
+  have no9 : P (i + 1) ≠ 9 := by
+    intro p9
+    rw [p9] at ep
+    rcases values with h | h | h <;> omega
+  have pDiv : P (i + 1) / 10 = 1 := by omega
+  have division := Nat.mod_add_div (P (i + 1)) 10
+  rw [pDiv] at division
+  have shift : P (i + 1) = U (i + 1) + 10 := by omega
+  have p16 : 16 ≤ P (i + 1) := by rcases values with h | h | h <;> omega
+  have step := same_matched_ancestor_phase_step A P V i base hA room hGrowA hAP hBase hMatch
+  have upper : P (i + 1) ≤ base + 10 := by
+    rcases step.2 with ⟨nextBase,bound,_matched,sum⟩ | ⟨_lower,sum⟩ | ⟨_upper,sum⟩ <;> omega
+  have baseLower : 6 ≤ base := by omega
+  have phase := same_ancestor_phase_successor A P V i hA room hGrowA hAP (Or.inl ⟨base,hBase,hMatch⟩)
+  refine ⟨rows,plNext,shift,p16,baseLower,phase,?_⟩
+  intro b9
+  rcases step.2 with ⟨nextBase,_bound,matched,sum⟩ | ⟨_lower,sum⟩ | ⟨_upper,sum⟩
+  · have eq : nextBase = U (i + 1) + 1 := by omega
+    rw [eq] at matched
+    exact matched
+  · omega
+  · omega
