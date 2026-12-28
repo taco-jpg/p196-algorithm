@@ -1,0 +1,77 @@
+import P196.Direct196Nongrowth.K3NotNineThreeNongrowingNineFourFirstExit
+
+/-! Full original8 and full17 first-departure consequence. SOURCE_ONLY_UNCOMPILED. -/
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+open Audit295.Original24GlobalInterface
+open Direct196Nongrowth.K3NotNineEarlierHistoryResidual
+open P196.Actual196NongrowthAdjacency.OuterElevenSupport
+open Direct196Nongrowth.K3NotNineThreeNongrowingNineFourFirstExit
+set_option autoImplicit false
+set_option Elab.async false
+
+example
+    (t ell W : Nat) (d e g : Nat → Nat)
+    (hCommon : CommonFrame t ell d)
+    (hK3 : K3NotNine t ell W d e g) :
+    ((ExistingHeadRefinement t ell W d e g ∧
+    ∃ (p : Nat → Nat) (L : Nat), EarlierHistory t W g p L) ∧
+    ∀ (p : Nat → Nat) (L : Nat), EarlierHistory t W g p L →
+      columnSum g W 0=11 →
+      carry (columnSum p L) L=0 →
+      carry (T (columnSum p L) L) L=0 →
+      carry (R (columnSum p L) L) L=0 →
+      columnSum g W 1=9 →
+      columnSum p L 1=4 →
+      columnSum p L 2=9 ∧ T (columnSum p L) L 2=9 ∧
+      R (columnSum p L) L 2=9 ∧ columnSum g W 2=9 ∧
+      carry (columnSum p L) (L-3)=1 ∧
+      carry (T (columnSum p L) L) (L-3)=1 ∧
+      carry (R (columnSum p L) L) (L-3)=1) ∧
+    ∀ (p : Nat → Nat) (L : Nat), EarlierHistory t W g p L →
+      columnSum g W 0=11 →
+      carry (columnSum p L) L=0 →
+      carry (T (columnSum p L) L) L=0 →
+      carry (R (columnSum p L) L) L=0 →
+      columnSum g W 1=9 →
+      columnSum p L 1=4 →
+      ∃ j, 3≤j ∧ j+1<L ∧
+        columnSum p L j=14 ∧ T (columnSum p L) L j=9 ∧
+        R (columnSum p L) L j=9 ∧ columnSum g W j=9 ∧
+        backCarry (columnSum p L) L (j+1)=1 ∧
+        backCarry (T (columnSum p L) L) L (j+1)=1 ∧
+        backCarry (R (columnSum p L) L) L (j+1)=1 ∧
+        carry (columnSum p L) (j+1)=1 ∧
+        carry (T (columnSum p L) L) (j+1)=0 ∧
+        carry (R (columnSum p L) L) (j+1)=0 ∧
+        (∀ k, 2≤k → k<j →
+          columnSum p L k=9 ∧ T (columnSum p L) L k=9 ∧
+          R (columnSum p L) L k=9 ∧ columnSum g W k=9) :=
+  global_not_nine_three_nongrowing_nine_four_first_exit t ell W d e g hCommon hK3
+
+example
+    (t ell W : Nat) (d e g : Nat → Nat)
+    (hCommon : CommonFrame t ell d)
+    (hK3 : K3NotNine t ell W d e g)
+        (p : Nat → Nat) (L : Nat) (hHistory : EarlierHistory t W g p L)
+    (hEleven : columnSum g W 0=11)
+    (hcU : carry (columnSum p L) L=0)
+    (hcT : carry (T (columnSum p L) L) L=0)
+    (hcR : carry (R (columnSum p L) L) L=0)
+    (hGNine : columnSum g W 1=9)
+    (hUFour : columnSum p L 1=4) :
+    ∃ j, 3≤j ∧ j+1<L ∧
+        columnSum p L j=14 ∧ T (columnSum p L) L j=9 ∧
+        R (columnSum p L) L j=9 ∧ columnSum g W j=9 ∧
+        backCarry (columnSum p L) L (j+1)=1 ∧
+        backCarry (T (columnSum p L) L) L (j+1)=1 ∧
+        backCarry (R (columnSum p L) L) L (j+1)=1 ∧
+        carry (columnSum p L) (j+1)=1 ∧
+        carry (T (columnSum p L) L) (j+1)=0 ∧
+        carry (R (columnSum p L) L) (j+1)=0 ∧
+        (∀ k, 2≤k → k<j →
+          columnSum p L k=9 ∧ T (columnSum p L) L k=9 ∧
+          R (columnSum p L) L k=9 ∧ columnSum g W k=9) :=
+  (global_not_nine_three_nongrowing_nine_four_first_exit t ell W d e g hCommon hK3).2
+    p L hHistory hEleven hcU hcT hcR hGNine hUFour
+
+#print axioms Direct196Nongrowth.K3NotNineThreeNongrowingNineFourFirstExit.global_not_nine_three_nongrowing_nine_four_first_exit
