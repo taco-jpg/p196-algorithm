@@ -1,0 +1,4 @@
+import P196.Actual196BTwoTenFourteenHistory
+#print axioms Actual196BTwoTenFourteenHistory.growing_twelve_impossible
+#print axioms Actual196BTwoTenFourteenHistory.fourteen_tail_previous_one_five_seven
+#print axioms Actual196BTwoTenFourteenHistory.actual_B11_gap_four_twelfth_histories

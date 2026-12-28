@@ -1,0 +1,2 @@
+import P196.Actual196BOneFiveSevenFinite
+#print axioms Actual196BOneFiveSevenFinite.third_three_impossible

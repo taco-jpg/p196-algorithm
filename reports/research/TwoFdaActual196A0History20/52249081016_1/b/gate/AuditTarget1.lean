@@ -1,0 +1,5 @@
+import P196.Actual196BOneFivePredecessors
+#print axioms Actual196BOneFivePredecessors.previous_one_five_seven
+#print axioms Actual196BOneFivePredecessors.previous_one_five_eight
+#print axioms Actual196BOneFivePredecessors.previous_eleven_eight_eight
+#print axioms Actual196BOneFivePredecessors.previous_eleven_eight_seventeen
