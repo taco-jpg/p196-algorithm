@@ -45,9 +45,9 @@ def axiom_reports(path,names):
     assert position==len(text),{'log':str(path),'unexpected_tail':text[position:position+200]}
     return out
 
-assert authority['native_enabled'] is True and authority['agent']==468 and authority['fence']==2
+assert authority['native_enabled'] is True and authority['agent']==468 and authority['fence']==3
 assert authority['task']['taskId']=='p196-f86-u26-one-sevenrows49-column50-continuation'
-assert authority['task']['status']=='active' and authority['task']['agentNumber']==468 and authority['task']['fence']==2
+assert authority['task']['status']=='active' and authority['task']['agentNumber']==468 and authority['task']['fence']==3
 assert authority['task']['expiresAt']>time.time_ns()//1000000
 assert authority['source_commit']==inputs['source_commit']=='f7e7b89cd4d241b793fcb13c85e73062b88ac351'
 assert authority['new_processes_allowed']==3 and authority['limits']==limits
