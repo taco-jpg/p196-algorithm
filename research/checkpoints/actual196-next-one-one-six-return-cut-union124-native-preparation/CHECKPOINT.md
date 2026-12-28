@@ -1,9 +1,11 @@
-# Current project-edge repair
+# Current single-Task33 project-edge retry
 
-Executable source: `61ca8711436764f3a547111ef92cff96b2f1cb18`.
+Current executable: `61ca8711436764f3a547111ef92cff96b2f1cb18`; actual binding: `fc7520b66fffce29644920ddec2b8cba62df9e42`.
 
-Exactly three project adjacency arrays now match the unchanged executed P196-only import predicate. All 124 provider rows, their literal imports, the single Task33 proof/audit/genuine, 72 roles and the 5,290-byte native stage remain unchanged outside the recorded project pin update. The actual source binding has 221 passing checks, zero failures. Current independent control and author publication are pending; no activation is authorized by this checkpoint.
+Three project adjacency arrays changed from `["Std"]` to `[]`; full provider imports remain literal. The controller differs only in the project-file pin. Its complete preflight, strict 5,290-byte stage, all mathematical sources/audits/genuine authorities and 124 accepted providers remain unchanged.
 
-The prior author and both prior controls missed this predicate and are superseded for future activation. The closed run 52263498556 had zero native stages and zero accepted modules. No original was acquired or reparsed by this repair.
+Focused current author checks: 1,020/0. Actual binding: 221/0. Fresh parser: 77 synthetic and 17 binding checks, all passing. Current Root and distinct independent controls are still required. This source-only checkpoint does not authorize activation or claim Lean acceptance. Prior controls and the old author checker are explicitly superseded for future activation.
 
-The new parser has 77 passing synthetic checks, with publication still pending. The partial mathematical source for the distinct two-six-fifteen-ten frontier remains at `01979b08d81fed10c5127f7cb31e495ed74a4f64`, excluded from every native target.
+The closed run 52263498556 had no native stage and no accepted module. No original was acquired, parsed or replayed here. The fresh parser's future identity remains unfilled. Root owns activation/intake.
+
+Separate research: the completed Task51 source has Root genuine final `0b80d8fbcefc5d9340fb742c282081e7bf23cf7c`. The incomplete two-six-fifteen-ten source remains remotely saved at `01979b08d81fed10c5127f7cb31e495ed74a4f64`, outside every build.
