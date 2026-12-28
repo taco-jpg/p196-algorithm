@@ -1,0 +1,11 @@
+function buildTwoThreeFuture(input){
+ const {H,U}=new Function(input.engine+input.parser+"return{H,U};")();
+ const variables={d:"d i",u:"u i",r:"r i",q:"q i",s:"s i",dn:"carry d (i+1)",un:"carry u (i+1)",rn:"carry r (i+1)",qn:"carry q (i+1)",db:"backCarry d N (i+1)",ub:"backCarry u N (i+1)",rb:"backCarry r N (i+1)",qb:"backCarry q N i",qbn:"backCarry q N (i+1)"};
+ const result=input.scalarReturn.replace(/\b(qbn|dn|un|rn|qn|db|ub|rb|qb|d|u|r|q|s)\b/g,m=>"("+variables[m]+")");
+ const module="P196.Direct196Nongrowth.NongrowingTwoThreeTenSmallFuture",name="two_three_ten_small_future_ports";
+ const source="import P196.Foundations.LychrelDigitSums\n\n/-!\nSOURCE_ONLY_UNCOMPILED. Existing F16six/seven branch has D16two/three. Exact current low0111/back001 and precedingQ10/back1, together with retained S<=4 and SAME S!=3, yield seven correlated current/following carry cases. No original196 occurrence or new original24 hypothesis is claimed. Future reflectedQ bits remain free except the two boundaryQ9 cases.\n-/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace "+module+"\n\n"+input.helpers+"\n\n"+input.scalar+"\n\n"+input.endpointHead+result+input.endpointBody+"\n#print axioms "+name+"\nend "+module+"\n";
+ const sig=U.signature(source,name);
+ if(sig.names.length!==28)throw Error("public arity");
+ const audit="import "+module+"\n\nset_option autoImplicit false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\n"+sig.header.replace("theorem "+name,"example")+" := by\n  exact "+module+"."+name+" "+sig.names.join(" ")+"\n\n#print axioms "+module+"."+name+"\n";
+ return{source,audit,metadata:{schema:"p196-two-three-future-metadata-v1",status:"SOURCE_ONLY_UNCOMPILED",module,name,source:H.textPin(source),audit:H.textPin(audit),arity:sig.names.length,arguments:sig.names,header:sig.header,scalar_name:"narrow_two_three_ten_small_future",scalar_arity:U.signature(source,"narrow_two_three_ten_small_future").names.length,scalar_return:input.scalarReturn,physical_return:result,variable_substitution:variables,private_reuse:input.helper_origin,new_cases:7,global_claim:false,native_calls:0}};
+}

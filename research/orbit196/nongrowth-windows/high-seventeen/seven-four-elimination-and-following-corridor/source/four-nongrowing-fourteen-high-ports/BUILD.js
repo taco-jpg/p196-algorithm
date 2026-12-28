@@ -1,0 +1,8 @@
+function buildFourteenHighPorts(input){
+ const {H,U}=new Function(input.engine+input.parser+"return{H,U};")();
+ const module="P196.Direct196Nongrowth.FourNongrowingFourteenHighPorts",name="four_nongrowing_fourteen_high_ports";
+ const source="import P196.Foundations.LychrelDigitSums\n\n/-!\nSOURCE_ONLY_UNCOMPILED. A SAME four-nongrowing-column implication used in the seven/four continuation. K<=14, lowerKJCB1011 and current reflectedKJC111 force K14/J9/C9/B0, outgoing lower1010/reflectedKJC011, current reflectedB0 and F1/2 with its correlated outgoing reflectedB. No palindrome guard or actual196 occurrence is assumed or claimed.\n-/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace "+module+"\n\n"+input.helpers+"\n"+input.scalar+"\n"+input.endpoint+"\n#print axioms "+name+"\nend "+module+"\n";
+ const s=U.signature(source,name);if(s.names.length!==23)throw Error("Expected full23");
+ const audit="import "+module+"\n\nset_option autoImplicit false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\n"+s.header.replace("theorem "+name,"example")+" := by\n  exact "+module+"."+name+" "+s.names.join(" ")+"\n\n#print axioms "+module+"."+name+"\n";
+ return{source,audit,metadata:{schema:"p196-fourteen-high-ports23-source-v1",status:"SOURCE_ONLY_UNCOMPILED",module,publics:[{name,arity:s.names.length,arguments:s.names,header:s.header,returnType:s.returnType}],source:H.textPin(source),audit:H.textPin(audit),helper_origin:input.helper_origin,global_claim:false,native_calls:0,source_corrections:0}};
+}

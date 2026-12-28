@@ -1,0 +1,431 @@
+import P196.Direct196Nongrowth.ThreeGrowingTenNineFollowingGuard
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+namespace P196.Direct196Nongrowth.ThreeGrowingTenNineSmallExits
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+open Direct196Nongrowth
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem low_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i ≤ L) : carry q i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 i hi
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+theorem three_growing_ten_nine_guard_excludes_four_five
+    (f a e d u r q s : Nat → Nat) (N i : Nat)
+    (hf : Admissible N f) (ha : Admissible (N+1) a)
+    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)
+    (hu : Admissible (N+3) u) (hr : Admissible (N+3) r)
+    (hq : Admissible (N+3) q)
+    (hRoom : 0<i ∧ i+2<N)
+    (hFGrow : carry f N=1) (hAGrow : carry a (N+1)=1)
+    (hEGrow : carry e (N+2)=1)
+    (hDNG : carry d (N+3)=0) (hUNG : carry u (N+3)=0)
+    (hRNG : carry r (N+3)=0) (hQGrow : carry q (N+3)=1)
+    (hFA : nextColumns f N (i+1)=a (i+1) ∧
+      nextColumns f N (i+2)=a (i+2))
+    (hAE : nextColumns a (N+1) (i+1)=e (i+1) ∧
+      nextColumns a (N+1) (i+2)=e (i+2))
+    (hED : nextColumns e (N+2) (i+1)=d (i+1) ∧
+      nextColumns e (N+2) (i+2)=d (i+2))
+    (hDU : nextColumns d (N+3) i=u i ∧
+      nextColumns d (N+3) (i+1)=u (i+1) ∧
+      nextColumns d (N+3) (i+2)=u (i+2))
+    (hUR : nextColumns u (N+3) i=r i ∧
+      nextColumns u (N+3) (i+1)=r (i+1) ∧
+      nextColumns u (N+3) (i+2)=r (i+2))
+    (hRQ : nextColumns r (N+3) i=q i ∧
+      nextColumns r (N+3) (i+1)=q (i+1))
+    (hQS : nextColumns q (N+3) i=s i ∧
+      nextColumns q (N+3) (i+1)=s (i+1))
+    (hCurrent : f i=10 ∧ a i=9 ∧ e i=18 ∧ d i=12)
+    (hLow : carry a i=0 ∧ carry d i=0 ∧ carry u i=1 ∧ carry r i=1)
+    (hABack : backCarry a (N+1) i=0)
+    (hPreviousQ : q (i-1)=0)
+    (hNextF : f (i+1)=9)
+    (hGuards : s i≠3 ∧ s (i+1)≠8) :
+    f (i+2)≠4 ∧ f (i+2)≠5 := by
+  have hOld := P196.Direct196Nongrowth.ThreeGrowingTenNineFollowingGuard.three_growing_ten_nine_guard_forces_zero_back
+    f a e d u r q s N i hf ha he hd hu hr hq ⟨hRoom.1,by omega⟩
+    hFGrow hAGrow hEGrow hDNG hUNG hRNG hQGrow
+    hFA.1 hAE.1 hED.1 ⟨hDU.1,hDU.2.1⟩ ⟨hUR.1,hUR.2.1⟩
+    hRQ.1 hQS.1 hCurrent hLow hABack hPreviousQ hNextF hGuards.1
+  have hFB1 : backCarry f N (i+1)=0 := hOld.1
+  have hFB2 : backCarry f N (i+2)=0 := hOld.2.1
+  have hPreviousIndex : i+1-1=i := by omega
+  have hSecondPreviousIndex : i+2-1=i+1 := by omega
+  have hBeforeIndex : i-1+1=i := by omega
+  have hAfterIndex : i+1+1=i+2 := by omega
+  have hThirdIndex : i+2+1=i+3 := by omega
+  obtain ⟨hF,hA,hE,hD⟩ := hCurrent
+  obtain ⟨hAL,hDL,hUL,hRL⟩ := hLow
+  obtain ⟨hFA1,hFA2⟩ := hFA
+  obtain ⟨hAE1,hAE2⟩ := hAE
+  obtain ⟨hED1,hED2⟩ := hED
+  obtain ⟨hDU0,hDU1,hDU2⟩ := hDU
+  obtain ⟨hUR0,hUR1,hUR2⟩ := hUR
+  obtain ⟨hRQ0,hRQ1⟩ := hRQ
+  obtain ⟨hQS0,hQS1⟩ := hQS
+  have hNot : ¬(f (i+2)=4 ∨ f (i+2)=5) := by
+    intro hSmall
+    have hRange : 4≤f (i+2) ∧ f (i+2)≤5 := by omega
+    have h_f0_lowbit :
+        carry f i≤1 := low_bit f N i hf (by omega)
+    have h_f0_low :
+        10*carry f (i+1)≤f i+carry f i ∧
+        f i+carry f i≤10*carry f (i+1)+9 := low_bounds f i
+    have h_f0_back :
+        10*backCarry f N i≤f i+backCarry f N (i+1) ∧
+        f i+backCarry f N (i+1)≤10*backCarry f N i+9 := back_bounds f N i hf (by omega)
+    have hFL1 : carry f (i+1)=1 := by omega
+    have hFB0 : backCarry f N i=1 := by omega
+    have h_f1_column :
+        output f (i+1)+10*carry f (i+2)=f (i+1)+carry f (i+1) := by
+      simpa only [hAfterIndex] using (column_equation f (i+1))
+    have h_f1_out :
+        output f (i+1)≤9 := output_bounded f (i+1)
+    have hFL2 : carry f (i+2)=1 := by omega
+    have hFO1 : output f (i+1)=0 := by omega
+    have h_f2_column :
+        output f (i+2)+10*carry f (i+3)=f (i+2)+carry f (i+2) := by
+      simpa only [hThirdIndex] using (column_equation f (i+2))
+    have h_f2_out :
+        output f (i+2)≤9 := output_bounded f (i+2)
+    have hFO2 : output f (i+2)=f (i+2)+1 := by omega
+    have hGrowth_FA1 := growth_identity f N (i+1) hf hFGrow (by omega) (by omega)
+    change nextColumns f N (i+1)+10*backCarry f N (i+1-1)=
+      output f (i+1)+f (i+1-1)+backCarry f N (i+1) at hGrowth_FA1
+    rw [hPreviousIndex,hFA1] at hGrowth_FA1
+    have hA1 : a (i+1)=0 := by omega
+    have h_a0_low :
+        10*carry a (i+1)≤a i+carry a i ∧
+        a i+carry a i≤10*carry a (i+1)+9 := low_bounds a i
+    have h_a0_back :
+        10*backCarry a (N+1) i≤a i+backCarry a (N+1) (i+1) ∧
+        a i+backCarry a (N+1) (i+1)≤10*backCarry a (N+1) i+9 := back_bounds a (N+1) i ha (by omega)
+    have hAL1 : carry a (i+1)=0 := by omega
+    have hAB1 : backCarry a (N+1) (i+1)=0 := by omega
+    have h_a1_column :
+        output a (i+1)+10*carry a (i+2)=a (i+1)+carry a (i+1) := by
+      simpa only [hAfterIndex] using (column_equation a (i+1))
+    have h_a1_out :
+        output a (i+1)≤9 := output_bounded a (i+1)
+    have hAL2 : carry a (i+2)=0 := by omega
+    have hAO1 : output a (i+1)=0 := by omega
+    have hGrowth_AE1 := growth_identity a (N+1) (i+1) ha hAGrow (by omega) (by omega)
+    change nextColumns a (N+1) (i+1)+10*backCarry a (N+1) (i+1-1)=
+      output a (i+1)+a (i+1-1)+backCarry a (N+1) (i+1) at hGrowth_AE1
+    rw [hPreviousIndex,hAE1] at hGrowth_AE1
+    have hE1 : e (i+1)=9 := by omega
+    have hGrowth_FA2 := growth_identity f N (i+2) hf hFGrow (by omega) (by omega)
+    change nextColumns f N (i+2)+10*backCarry f N (i+2-1)=
+      output f (i+2)+f (i+2-1)+backCarry f N (i+2) at hGrowth_FA2
+    rw [hSecondPreviousIndex,hFA2] at hGrowth_FA2
+    have hA2 : a (i+2)=f (i+2)+10 := by omega
+    have h_a2_column :
+        output a (i+2)+10*carry a (i+3)=a (i+2)+carry a (i+2) := by
+      simpa only [hThirdIndex] using (column_equation a (i+2))
+    have h_a2_out :
+        output a (i+2)≤9 := output_bounded a (i+2)
+    have h_a2_back :
+        10*backCarry a (N+1) (i+2)≤a (i+2)+backCarry a (N+1) (i+3) ∧
+        a (i+2)+backCarry a (N+1) (i+3)≤10*backCarry a (N+1) (i+2)+9 := by
+      simpa only [hThirdIndex] using (back_bounds a (N+1) (i+2) ha (by omega))
+    have h_a2_backbit :
+        backCarry a (N+1) (i+2)≤1 := back_bit a (N+1) (i+2) ha
+    have hAB2 : backCarry a (N+1) (i+2)=1 := by omega
+    have hAO2 : output a (i+2)=f (i+2) := by omega
+    have hGrowth_AE2 := growth_identity a (N+1) (i+2) ha hAGrow (by omega) (by omega)
+    change nextColumns a (N+1) (i+2)+10*backCarry a (N+1) (i+2-1)=
+      output a (i+2)+a (i+2-1)+backCarry a (N+1) (i+2) at hGrowth_AE2
+    rw [hSecondPreviousIndex,hAE2] at hGrowth_AE2
+    have hE2 : e (i+2)=f (i+2)+1 := by omega
+    have h_e0_lowbit :
+        carry e i≤1 := low_bit e (N+2) i he (by omega)
+    have h_e0_low :
+        10*carry e (i+1)≤e i+carry e i ∧
+        e i+carry e i≤10*carry e (i+1)+9 := low_bounds e i
+    have h_e0_back :
+        10*backCarry e (N+2) i≤e i+backCarry e (N+2) (i+1) ∧
+        e i+backCarry e (N+2) (i+1)≤10*backCarry e (N+2) i+9 := back_bounds e (N+2) i he (by omega)
+    have h_e0_backbit :
+        backCarry e (N+2) i≤1 := back_bit e (N+2) i he
+    have hEL1 : carry e (i+1)=1 := by omega
+    have hEB0 : backCarry e (N+2) i=1 := by omega
+    have h_e1_column :
+        output e (i+1)+10*carry e (i+2)=e (i+1)+carry e (i+1) := by
+      simpa only [hAfterIndex] using (column_equation e (i+1))
+    have h_e1_out :
+        output e (i+1)≤9 := output_bounded e (i+1)
+    have h_e1_back :
+        10*backCarry e (N+2) (i+1)≤e (i+1)+backCarry e (N+2) (i+2) ∧
+        e (i+1)+backCarry e (N+2) (i+2)≤10*backCarry e (N+2) (i+1)+9 := by
+      simpa only [hAfterIndex] using (back_bounds e (N+2) (i+1) he (by omega))
+    have hEL2 : carry e (i+2)=1 := by omega
+    have hEO1 : output e (i+1)=0 := by omega
+    have h_e2_column :
+        output e (i+2)+10*carry e (i+3)=e (i+2)+carry e (i+2) := by
+      simpa only [hThirdIndex] using (column_equation e (i+2))
+    have h_e2_out :
+        output e (i+2)≤9 := output_bounded e (i+2)
+    have h_e2_back :
+        10*backCarry e (N+2) (i+2)≤e (i+2)+backCarry e (N+2) (i+3) ∧
+        e (i+2)+backCarry e (N+2) (i+3)≤10*backCarry e (N+2) (i+2)+9 := by
+      simpa only [hThirdIndex] using (back_bounds e (N+2) (i+2) he (by omega))
+    have h_e2_afterbackbit :
+        backCarry e (N+2) (i+3)≤1 := back_bit e (N+2) (i+3) he
+    have hEB2 : backCarry e (N+2) (i+2)=0 := by omega
+    have hEB1 : backCarry e (N+2) (i+1)=0 := by omega
+    have hEO2 : output e (i+2)=f (i+2)+2 := by omega
+    have hGrowth_ED1 := growth_identity e (N+2) (i+1) he hEGrow (by omega) (by omega)
+    change nextColumns e (N+2) (i+1)+10*backCarry e (N+2) (i+1-1)=
+      output e (i+1)+e (i+1-1)+backCarry e (N+2) (i+1) at hGrowth_ED1
+    rw [hPreviousIndex,hED1] at hGrowth_ED1
+    have hD1 : d (i+1)=8 := by omega
+    have hGrowth_ED2 := growth_identity e (N+2) (i+2) he hEGrow (by omega) (by omega)
+    change nextColumns e (N+2) (i+2)+10*backCarry e (N+2) (i+2-1)=
+      output e (i+2)+e (i+2-1)+backCarry e (N+2) (i+2) at hGrowth_ED2
+    rw [hSecondPreviousIndex,hED2] at hGrowth_ED2
+    have hD2 : d (i+2)=f (i+2)+11 := by omega
+    have h_d0_low :
+        10*carry d (i+1)≤d i+carry d i ∧
+        d i+carry d i≤10*carry d (i+1)+9 := low_bounds d i
+    have h_d0_back :
+        10*backCarry d (N+3) i≤d i+backCarry d (N+3) (i+1) ∧
+        d i+backCarry d (N+3) (i+1)≤10*backCarry d (N+3) i+9 := back_bounds d (N+3) i hd (by omega)
+    have h_d0_backbit :
+        backCarry d (N+3) i≤1 := back_bit d (N+3) i hd
+    have hDL1 : carry d (i+1)=1 := by omega
+    have hDB0 : backCarry d (N+3) i=1 := by omega
+    have h_d1_low :
+        10*carry d (i+2)≤d (i+1)+carry d (i+1) ∧
+        d (i+1)+carry d (i+1)≤10*carry d (i+2)+9 := by
+      simpa only [hAfterIndex] using (low_bounds d (i+1))
+    have h_d1_back :
+        10*backCarry d (N+3) (i+1)≤d (i+1)+backCarry d (N+3) (i+2) ∧
+        d (i+1)+backCarry d (N+3) (i+2)≤10*backCarry d (N+3) (i+1)+9 := by
+      simpa only [hAfterIndex] using (back_bounds d (N+3) (i+1) hd (by omega))
+    have h_d1_afterbackbit :
+        backCarry d (N+3) (i+2)≤1 := back_bit d (N+3) (i+2) hd
+    have hDL2 : carry d (i+2)=0 := by omega
+    have hDB1 : backCarry d (N+3) (i+1)=0 := by omega
+    have h_d2_low :
+        10*carry d (i+3)≤d (i+2)+carry d (i+2) ∧
+        d (i+2)+carry d (i+2)≤10*carry d (i+3)+9 := by
+      simpa only [hThirdIndex] using (low_bounds d (i+2))
+    have h_d2_back :
+        10*backCarry d (N+3) (i+2)≤d (i+2)+backCarry d (N+3) (i+3) ∧
+        d (i+2)+backCarry d (N+3) (i+3)≤10*backCarry d (N+3) (i+2)+9 := by
+      simpa only [hThirdIndex] using (back_bounds d (N+3) (i+2) hd (by omega))
+    have h_d2_backbit :
+        backCarry d (N+3) (i+2)≤1 := back_bit d (N+3) (i+2) hd
+    have h_d2_afterbackbit :
+        backCarry d (N+3) (i+3)≤1 := back_bit d (N+3) (i+3) hd
+    have hDL3 : carry d (i+3)=1 := by omega
+    have hDB2 : backCarry d (N+3) (i+2)=1 := by omega
+    have hBalance_DU0 :
+        u i+10*(carry d (i+1)+backCarry d (N+3) i)=
+          2*d i+carry d i+backCarry d (N+3) (i+1) := by
+      simpa only [hDU0] using
+        (ng_relation d (N+3) i hd (by omega) hDNG)
+    have hU0 : u i=4 := by omega
+    have hBalance_DU1 :
+        u (i+1)+10*(carry d (i+2)+backCarry d (N+3) (i+1))=
+          2*d (i+1)+carry d (i+1)+backCarry d (N+3) (i+2) := by
+      simpa only [hAfterIndex,hDU1] using
+        (ng_relation d (N+3) (i+1) hd (by omega) hDNG)
+    have hU1 : u (i+1)=18 := by omega
+    have hBalance_DU2 :
+        u (i+2)+10*(carry d (i+3)+backCarry d (N+3) (i+2))=
+          2*d (i+2)+carry d (i+2)+backCarry d (N+3) (i+3) := by
+      simpa only [hThirdIndex,hDU2] using
+        (ng_relation d (N+3) (i+2) hd (by omega) hDNG)
+    have hU2 : u (i+2)=2*f (i+2)+2+backCarry d (N+3) (i+3) := by omega
+    have hU2Range : 10≤u (i+2) ∧ u (i+2)≤13 := by omega
+    have h_u0_low :
+        10*carry u (i+1)≤u i+carry u i ∧
+        u i+carry u i≤10*carry u (i+1)+9 := low_bounds u i
+    have h_u0_back :
+        10*backCarry u (N+3) i≤u i+backCarry u (N+3) (i+1) ∧
+        u i+backCarry u (N+3) (i+1)≤10*backCarry u (N+3) i+9 := back_bounds u (N+3) i hu (by omega)
+    have h_u0_afterbackbit :
+        backCarry u (N+3) (i+1)≤1 := back_bit u (N+3) (i+1) hu
+    have hUL1 : carry u (i+1)=0 := by omega
+    have hUB0 : backCarry u (N+3) i=0 := by omega
+    have h_u1_low :
+        10*carry u (i+2)≤u (i+1)+carry u (i+1) ∧
+        u (i+1)+carry u (i+1)≤10*carry u (i+2)+9 := by
+      simpa only [hAfterIndex] using (low_bounds u (i+1))
+    have h_u1_back :
+        10*backCarry u (N+3) (i+1)≤u (i+1)+backCarry u (N+3) (i+2) ∧
+        u (i+1)+backCarry u (N+3) (i+2)≤10*backCarry u (N+3) (i+1)+9 := by
+      simpa only [hAfterIndex] using (back_bounds u (N+3) (i+1) hu (by omega))
+    have h_u1_backbit :
+        backCarry u (N+3) (i+1)≤1 := back_bit u (N+3) (i+1) hu
+    have hUL2 : carry u (i+2)=1 := by omega
+    have hUB1 : backCarry u (N+3) (i+1)=1 := by omega
+    have h_u2_low :
+        10*carry u (i+3)≤u (i+2)+carry u (i+2) ∧
+        u (i+2)+carry u (i+2)≤10*carry u (i+3)+9 := by
+      simpa only [hThirdIndex] using (low_bounds u (i+2))
+    have h_u2_back :
+        10*backCarry u (N+3) (i+2)≤u (i+2)+backCarry u (N+3) (i+3) ∧
+        u (i+2)+backCarry u (N+3) (i+3)≤10*backCarry u (N+3) (i+2)+9 := by
+      simpa only [hThirdIndex] using (back_bounds u (N+3) (i+2) hu (by omega))
+    have h_u2_backbit :
+        backCarry u (N+3) (i+2)≤1 := back_bit u (N+3) (i+2) hu
+    have h_u2_afterbackbit :
+        backCarry u (N+3) (i+3)≤1 := back_bit u (N+3) (i+3) hu
+    have hUL3 : carry u (i+3)=1 := by omega
+    have hUB2 : backCarry u (N+3) (i+2)=1 := by omega
+    have hBalance_UR0 :
+        r i+10*(carry u (i+1)+backCarry u (N+3) i)=
+          2*u i+carry u i+backCarry u (N+3) (i+1) := by
+      simpa only [hUR0] using
+        (ng_relation u (N+3) i hu (by omega) hUNG)
+    have hR0 : r i=10 := by omega
+    have hBalance_UR1 :
+        r (i+1)+10*(carry u (i+2)+backCarry u (N+3) (i+1))=
+          2*u (i+1)+carry u (i+1)+backCarry u (N+3) (i+2) := by
+      simpa only [hAfterIndex,hUR1] using
+        (ng_relation u (N+3) (i+1) hu (by omega) hUNG)
+    have hR1 : r (i+1)=17 := by omega
+    have hBalance_UR2 :
+        r (i+2)+10*(carry u (i+3)+backCarry u (N+3) (i+2))=
+          2*u (i+2)+carry u (i+2)+backCarry u (N+3) (i+3) := by
+      simpa only [hThirdIndex,hUR2] using
+        (ng_relation u (N+3) (i+2) hu (by omega) hUNG)
+    have hR2Range : 1≤r (i+2) ∧ r (i+2)≤8 := by omega
+    have h_r0_low :
+        10*carry r (i+1)≤r i+carry r i ∧
+        r i+carry r i≤10*carry r (i+1)+9 := low_bounds r i
+    have h_r0_back :
+        10*backCarry r (N+3) i≤r i+backCarry r (N+3) (i+1) ∧
+        r i+backCarry r (N+3) (i+1)≤10*backCarry r (N+3) i+9 := back_bounds r (N+3) i hr (by omega)
+    have h_r0_backbit :
+        backCarry r (N+3) i≤1 := back_bit r (N+3) i hr
+    have hRL1 : carry r (i+1)=1 := by omega
+    have hRB0 : backCarry r (N+3) i=1 := by omega
+    have h_r1_low :
+        10*carry r (i+2)≤r (i+1)+carry r (i+1) ∧
+        r (i+1)+carry r (i+1)≤10*carry r (i+2)+9 := by
+      simpa only [hAfterIndex] using (low_bounds r (i+1))
+    have h_r1_back :
+        10*backCarry r (N+3) (i+1)≤r (i+1)+backCarry r (N+3) (i+2) ∧
+        r (i+1)+backCarry r (N+3) (i+2)≤10*backCarry r (N+3) (i+1)+9 := by
+      simpa only [hAfterIndex] using (back_bounds r (N+3) (i+1) hr (by omega))
+    have h_r1_backbit :
+        backCarry r (N+3) (i+1)≤1 := back_bit r (N+3) (i+1) hr
+    have hRL2 : carry r (i+2)=1 := by omega
+    have hRB1 : backCarry r (N+3) (i+1)=1 := by omega
+    have h_r2_back :
+        10*backCarry r (N+3) (i+2)≤r (i+2)+backCarry r (N+3) (i+3) ∧
+        r (i+2)+backCarry r (N+3) (i+3)≤10*backCarry r (N+3) (i+2)+9 := by
+      simpa only [hThirdIndex] using (back_bounds r (N+3) (i+2) hr (by omega))
+    have h_r2_afterbackbit :
+        backCarry r (N+3) (i+3)≤1 := back_bit r (N+3) (i+3) hr
+    have hRB2 : backCarry r (N+3) (i+2)=0 := by omega
+    have hBalance_RQ0 :
+        q i+10*(carry r (i+1)+backCarry r (N+3) i)=
+          2*r i+carry r i+backCarry r (N+3) (i+1) := by
+      simpa only [hRQ0] using
+        (ng_relation r (N+3) i hr (by omega) hRNG)
+    have hQ0 : q i=2 := by omega
+    have hBalance_RQ1 :
+        q (i+1)+10*(carry r (i+2)+backCarry r (N+3) (i+1))=
+          2*r (i+1)+carry r (i+1)+backCarry r (N+3) (i+2) := by
+      simpa only [hAfterIndex,hRQ1] using
+        (ng_relation r (N+3) (i+1) hr (by omega) hRNG)
+    have hQ1 : q (i+1)=15 := by omega
+    have h_qb_lowbit :
+        carry q (i-1)≤1 := low_bit q (N+3) (i-1) hq (by omega)
+    have h_qb_low :
+        10*carry q i≤q (i-1)+carry q (i-1) ∧
+        q (i-1)+carry q (i-1)≤10*carry q i+9 := by
+      simpa only [hBeforeIndex] using (low_bounds q (i-1))
+    have hQL0 : carry q i=0 := by omega
+    have h_q0_column :
+        output q i+10*carry q (i+1)=q i+carry q i := column_equation q i
+    have h_q0_out :
+        output q i≤9 := output_bounded q i
+    have h_q0_back :
+        10*backCarry q (N+3) i≤q i+backCarry q (N+3) (i+1) ∧
+        q i+backCarry q (N+3) (i+1)≤10*backCarry q (N+3) i+9 := back_bounds q (N+3) i hq (by omega)
+    have h_q0_afterbackbit :
+        backCarry q (N+3) (i+1)≤1 := back_bit q (N+3) (i+1) hq
+    have hQL1 : carry q (i+1)=0 := by omega
+    have hQB0 : backCarry q (N+3) i=0 := by omega
+    have h_q1_column :
+        output q (i+1)+10*carry q (i+2)=q (i+1)+carry q (i+1) := by
+      simpa only [hAfterIndex] using (column_equation q (i+1))
+    have h_q1_out :
+        output q (i+1)≤9 := output_bounded q (i+1)
+    have h_q1_back :
+        10*backCarry q (N+3) (i+1)≤q (i+1)+backCarry q (N+3) (i+2) ∧
+        q (i+1)+backCarry q (N+3) (i+2)≤10*backCarry q (N+3) (i+1)+9 := by
+      simpa only [hAfterIndex] using (back_bounds q (N+3) (i+1) hq (by omega))
+    have h_q1_backbit :
+        backCarry q (N+3) (i+1)≤1 := back_bit q (N+3) (i+1) hq
+    have hQB1 : backCarry q (N+3) (i+1)=1 := by omega
+    have hQO1 : output q (i+1)=5 := by omega
+    have hGrowth_QS1 := growth_identity q (N+3) (i+1) hq hQGrow (by omega) (by omega)
+    change nextColumns q (N+3) (i+1)+10*backCarry q (N+3) (i+1-1)=
+      output q (i+1)+q (i+1-1)+backCarry q (N+3) (i+1) at hGrowth_QS1
+    rw [hPreviousIndex,hQS1] at hGrowth_QS1
+    have hS1 : s (i+1)=8 := by omega
+    exact hGuards.2 hS1
+  constructor
+  · intro hFour
+    exact hNot (Or.inl hFour)
+  · intro hFive
+    exact hNot (Or.inr hFive)
+
+end P196.Direct196Nongrowth.ThreeGrowingTenNineSmallExits
