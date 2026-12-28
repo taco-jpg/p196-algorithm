@@ -1,0 +1,55 @@
+function reviewActual123(I,U,parse) {
+ const c=I.contract,p=I.parent,h=I.handoff,s=c.complete_source,au=c.complete_audit,sc=c.complete_source_conservation,rows=[];
+ const norm=x=>x.replace(/\s+/g," ").trim(),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(id,pass,evidence)=>rows.push({id,pass:!!pass,evidence});
+ const hash=t=>({blob:U.git(t),bytes:U.bytes(t),sha256:U.sha256(t)});
+ const exact=(t,p)=>{const d=hash(t);return d.blob===p.blob&&d.bytes===p.bytes&&d.sha256===p.sha256;};
+ check("selected-source",exact(s,c.source)&&eq(c.source,h.source),c.source);
+ check("selected-audit",exact(au,c.audit)&&eq(c.audit,h.audit),c.audit);
+ check("whole-old-source",sc.complete_old_source===p.complete_source&&sc.complete_old_source===I.parent_source&&exact(p.complete_source,p.source),p.source);
+ check("whole-old-audit",sc.complete_old_audit===p.complete_audit&&exact(p.complete_audit,p.audit),p.audit);
+ check("four-complete-source-operations",sc.source_operations.length===4&&sc.source_operations.map(x=>x.old).join("")===sc.complete_old_source&&sc.source_operations.map(x=>x.new).join("")===s,sc.source_operations.map(x=>({index:x.index,kind:x.kind,old_bytes:U.bytes(x.old),new_bytes:U.bytes(x.new)})));
+ check("whole-selected-source-and-audit",sc.complete_selected_source===s&&sc.complete_selected_audit===au,{source:c.source.blob,audit:c.audit.blob});
+ check("single-audit-operation",sc.audit_operations.length===1&&sc.audit_operations[0].old===p.complete_audit&&sc.audit_operations[0].new===au,{count:sc.audit_operations.length});
+ check("parent-context116-literal",p.complete_source_context.length===116&&eq(c.complete_source_context.slice(0,116),p.complete_source_context),{records:116});
+ check("parent-originals-literal",eq(c.preserved_provider_originals.parent,p.preserved_provider_originals),{complete_parent_original_groups:Object.keys(p.preserved_provider_originals)});
+ check("parent-review-genuine",I.parent_review.genuine===true&&I.parent_review.all_checks_pass===true&&I.parent_review.blocking_findings.length===0&&I.parent_review.source.blob===p.source.blob,{authority:I.parent_review_pin});
+ check("supplier-review-genuine",I.supplier_review.genuine_independent_review===true&&I.supplier_review.all_checks_pass===true&&I.supplier_review.findings.length===0,{authority:I.supplier_review_pin});
+ check("root-supplier-external-authority",c.current_source_authorities.root_scalar_physical.blob==="f538dabab25f61a2e400f4af4e78c4222e467b2f",{authority:c.current_source_authorities.root_scalar_physical,root_does_not_self_credit:true});
+ const map=new Map(c.complete_source_context.map(r=>[r.module,r]));
+ check("complete-context121",map.size===121&&c.complete_source_context.length===121,{nodes:map.size});
+ for(const r of c.complete_source_context.slice(116)){check("new-source:"+r.module,exact(r.complete_text,r.pin),r.pin);const imports=[...r.complete_text.matchAll(/^import ([A-Za-z0-9_.]+)/gm)].map(m=>m[1]);check("literal-imports:"+r.module,eq(imports,r.direct_imports),{imports});}
+ const edges=c.complete_source_context.flatMap(r=>r.direct_imports.filter(m=>map.has(m)).map(m=>({from:r.module,to:m})));
+ const edgeSort=a=>a.map(e=>e.from+" -> "+e.to).sort();
+ check("literal-graph223",edges.length===223&&eq(edgeSort(edges),edgeSort(c.literal_import_graph)),{nodes:121,edges:edges.length});
+ const seen=new Set(),visit=m=>{if(seen.has(m))return;seen.add(m);for(const dep of map.get(m)?.direct_imports||[])if(map.has(dep))visit(dep);};visit(c.module);
+ const operative=edges.filter(e=>seen.has(e.from)&&seen.has(e.to));
+ check("operative120-221",seen.size===120&&operative.length===221&&eq([...map.keys()].filter(m=>!seen.has(m)),c.operative_scope.nonoperative),{nodes:seen.size,edges:operative.length,nonoperative:c.operative_scope.nonoperative});
+ check("all-provider-overlaps-source-identical",c.source_context_joins.length===16&&c.source_context_joins.every(x=>x.source_identity_exact===true),{overlaps:16,metadata_variants:c.source_context_joins.filter(x=>!x.whole_record_literal).map(x=>x.module)});
+ const endpoints=parse(c.module,s,au),ep=endpoints[0],advertised=c.public_interfaces[0];
+ check("full4-endpoint",endpoints.length===1&&ep.explicit_inputs===4&&eq(ep.ordered_inputs,["t","h","LH","data"])&&ep.name===advertised.name,{endpoint:ep.name,inputs:ep.ordered_inputs});
+ check("full4-source-audit-types",norm(ep.complete_source_header)===norm(advertised.complete_source_header)&&norm(ep.complete_audit_header)===norm(advertised.complete_audit_header)&&ep.complete_audit_application===ep.name+" "+ep.ordered_inputs.join(" "),{source_header:ep.complete_source_header,audit_header:ep.complete_audit_header});
+ check("counts-and-no-new-premises",c.full_endpoint_count===1&&c.full_explicit_inputs===4&&c.total_explicit_inputs===4&&c.scope.new_canonical_choices===0&&c.scope.new_edges===0&&c.scope.new_clock_premises===0,{full:4,new_choices:0,new_edges:0,new_clock_premises:0});
+ check("strict-options-no-gaps",s.includes("set_option autoImplicit false")&&s.includes("set_option Elab.async false")&&!/\b(?:sorry|admit|native_decide|sorryAx)\b/.test(s)&&!/^axiom\b/m.test(s),{native:"NOT_RUN",source_gate_only:true});
+ const f=c.whole_parent_fields;
+ for(const [key,a,b]of [["outer",122,123],["inner",68,69],["tail",32,33]])check(key+"-whole-fields",f[key+"_old"].length===a&&f[key+"_new"].length===b&&eq(f[key+"_old"],f[key+"_new"].slice(0,a)),{old:a,new:b,append:f[key+"_new"].slice(a)});
+ check("nine-whole-fields",f.nine_old.length===60&&f.nine_new.length===61&&eq(f.nine_old.slice(1),f.nine_new.slice(1,60))&&f.nine_old[0]==="oldSix"&&f.nine_new[0]==="keepData",{old:60,new:61,parent:"whole existing nine data retained first",append:f.nine_new.slice(60)});
+ check("outer-definition-exact-inverse",c.definition_inverse.selected===c.definition_inverse.retained+c.definition_inverse.append&&s.includes(c.definition_inverse.selected)&&p.complete_source.includes(c.definition_inverse.old),{append_bytes:U.bytes(c.definition_inverse.append)});
+ check("nine-definition-exact-inverse",c.nine_definition_inverse.selected===c.nine_definition_inverse.retained+c.nine_definition_inverse.append&&s.includes(c.nine_definition_inverse.selected)&&p.complete_source.includes(c.nine_definition_inverse.old),{append:c.nine_definition_inverse.append});
+ let hist=c.history_definition_inverse.old;for(const [old,newer]of c.history_definition_inverse.operations){if(hist.split(old).length!==2)throw Error("Nonunique history inverse");hist=hist.replace(old,newer);}
+ check("history-exact-three-replacements",c.history_definition_inverse.operations.length===3&&hist===c.history_definition_inverse.selected&&s.includes(hist),{replacements:3,guards_unchanged:true});
+ const helpers=c.complete_helper_declarations;
+ check("helpers-exact-and-no-choice",helpers===I.helper_packet.complete_helper_declarations&&s.includes(helpers)&&!/\b(?:choose|canonical_exists|Classical\.choose)\b/.test(helpers),{new_choices:0});
+ const common="(columnSum w LW) (columnSum z LZ) (columnSum target LT) (columnSum a LA) (columnSum b LB) (columnSum c LC) (columnSum d LD) (columnSum e LE) (columnSum f LF) LW LZ LT LA LB LC LD LE LF";
+ check("same35-argument-future",norm(helpers).includes("physical_eight_older_three_four_nine_incoming "+common+" basic.admissible_z basic.admissible_y haA haB haC haD haE haF basic.edge_zw basic.edge_yz edgeA edgeB edgeC edgeD edgeE edgeF basic.target_prefix"),{explicit_inputs:35,same_word_order:["w","z","target","a","b","c","d","e","f"]});
+ check("same19-argument-nongrowth",norm(helpers).includes("physical_eight_older_three_four_nine_return_nongrowing "+common+" retainedFuture"),{explicit_inputs:19});
+ check("both-called-public-apis",c.complete_called_public_interfaces.length===2&&c.complete_called_public_interfaces[0].explicit_inputs===35&&c.complete_called_public_interfaces[1].explicit_inputs===19,{endpoints:c.complete_called_public_interfaces.map(x=>x.endpoint)});
+ const projection=/rcases data\.1\.1 with ⟨([\s\S]*?)⟩/.exec(helpers),parts=projection?projection[1].split(",").map(x=>x.trim()):[];
+ check("future-owner-position39",parts.length===44&&parts.indexOf("future")===38&&helpers.includes("exact future.basic"),{pattern_fields:parts.length,future_index_1based:parts.indexOf("future")+1});
+ check("late-parent-projection-owner",I.additional_owners.ActualCorrelatedTailLateRestartData.text.includes("ActualCorrelatedTailLateReturnData time dT dU dV w z y")&&p.complete_source.includes("ActualCorrelatedTailLateRestartData time dT dU dV w z y")&&norm(helpers).includes("(time - 37) w z y LW LZ LY basic data.2.2"),{K:"time - 37",nine_source:"data.2.2",basic_source:"data.1.1 future.basic"});
+ const guard="carry (columnSum w LW) LW = 0 → carry (columnSum dU LU) (LU - 1) = 1 → U = 1 →";
+ check("three-history-guards-retained",norm(c.history_definition_inverse.old).includes(guard)&&norm(c.history_definition_inverse.selected).includes(guard)&&norm(helpers).includes("(lateNine nongrowing oneA oneU)"),{guards:["w nongrowing","dU reflected first carry=1","U=1"]});
+ check("same-existing-clock-mapping",norm(helpers).includes("Canonical (orbit 196 (K - 9)) i LI")&&norm(helpers).includes("Canonical (orbit 196 (time - 37)) y LY")&&helpers.includes("exact ⟨keepData, lateNine, a, b, c, d, e, f, g, h, i"),{relative_offsets:[1,2,3,4,5,6,7,8,9],new_clock:"none"});
+ check("five-native-overlays-explicit",I.native_overlays.status==="FIVE_EXPLICIT_PROOF_SOURCE_OVERLAYS_RESOLVED_FOR_LATER_NATIVE"&&I.native_overlays.additional_overlays.length===4&&I.native_overlays.additional_overlays.every(x=>x.exact_exports&&x.imports_unchanged)&&I.new6_overlay.all_checks_pass&&I.native_overlays.historical_context_preserved===true,{overlay:I.native_overlays_pin,source_only_parent_unmutated:true,wrapper_compilation_pending:true});
+ const fail=rows.filter(r=>!r.pass);
+ return {schema:"P196-actual123-root-independent-source-review-v1",status:fail.length?"BLOCKED":"SOURCE_API_PASS_WITH_EXPLICIT_NATIVE_PROVIDER_OVERLAYS",reviewer:"root / R94 Serotine414",source_author:"proof_inventory",genuine_independent_review:true,subject:I.contract_pin,source:c.source,audit:c.audit,check_count:rows.length,all_checks_pass:fail.length===0,checks:rows,blocking_findings:fail,source_corrections:[],audit_corrections:[],native_preparation_qualification:I.native_overlays_pin,parent_authority:I.parent_review_pin,supplier_authority:I.supplier_review_pin,root_owned_suppliers_external_authority:c.current_source_authorities.root_scalar_physical,native:"NOT_RUN",original_endpoint_calls:0,ref_changes:0};
+}

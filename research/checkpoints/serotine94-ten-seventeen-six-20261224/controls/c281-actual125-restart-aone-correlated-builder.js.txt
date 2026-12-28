@@ -1,0 +1,200 @@
+function buildActual125(args, U, parseInterfaces, namespaceHeaders) {
+  const checks=[], findings=[];
+  const check=(id,ok,detail)=>{checks.push({id,pass:!!ok,detail:detail===undefined?null:detail});if(!ok){findings.push(id);throw Error(id);}};
+  const eq=U.eq;
+  const base="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+  const outPrefix=base+"controls/c281-actual125-restart-aone-correlated-";
+  const pin=(raw,path)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+  const box=(value,path)=>{const raw=JSON.stringify(value,null,2)+"\n";return {raw,pin:pin(raw,path)};};
+  const hydrate=(name,b)=>{check("input/"+name,typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);return b.raw;};
+  const docs=args.documents;
+  const P=JSON.parse(hydrate("parent_contract",docs.parent_contract));
+  const Q=JSON.parse(hydrate("provider_contract",docs.provider_contract));
+  const plan=JSON.parse(hydrate("plan",docs.plan));
+  const source=hydrate("source",docs.source),audit=hydrate("audit",docs.audit);
+  const peer=JSON.parse(hydrate("PI192",docs.PI192));
+  hydrate("builder",args.builder);
+  check("exact-parent-contract",docs.parent_contract.pin.blob==="08150a579da1f5250c1977bd86af2d438f0fbf66");
+  check("exact-provider-contract",docs.provider_contract.pin.blob==="e0f651b6a883e27bc8312ecce0bae065862ac568");
+  check("exact-source-and-audit",docs.source.pin.blob==="9b58ab47189d03fa49457630a8867b06f052e620"&&docs.audit.pin.blob==="f28c7e897382a3fd14b5225cf418b3b51326bce3");
+  check("plan-source-and-audit",eq(plan.source,docs.source.pin)&&eq(plan.audit,docs.audit.pin));
+  const own=(new Function("return ("+plan.source_constructor+")"))();
+  const built=own(P.complete_source,plan);
+  check("complete-source-reconstruction",built.source===source);
+  check("complete-audit-reconstruction",built.audit===audit);
+  check("complete-old-source-inverse",Object.values(built.old_sections).join("")===P.complete_source);
+  check("complete-new-source-sections",Object.values(built.new_sections).join("")===source);
+  check("old-source-identity",U.git(P.complete_source)===P.source.blob&&U.bytes(P.complete_source)===P.source.bytes&&U.sha256(P.complete_source)===P.source.sha256);
+  check("old-audit-identity",U.git(P.complete_audit)===P.audit.blob&&U.bytes(P.complete_audit)===P.audit.bytes&&U.sha256(P.complete_audit)===P.audit.sha256);
+  let restoredPrefix=built.new_sections.prefix;
+  for(const [i,op] of [...plan.prefix_operations].reverse().entries()){
+    check("prefix/inverse-unique/"+i,restoredPrefix.split(op.after).length===2);
+    restoredPrefix=restoredPrefix.replace(op.after,op.before);
+  }
+  check("prefix/inverse",restoredPrefix===built.old_sections.prefix);
+  const parentName=plan.parent_base+"Data";
+  check("whole-parent-first-field",built.new_sections.definition.includes("  "+parentName+" t h LH ∧"));
+  check("whole-old-outer-field",built.new_outer_field.startsWith(built.old_outer_field.slice(0,-1)+" ∧\n  "));
+  check("whole-old-inner-field",built.new_inner_field.startsWith(built.old_inner_field.slice(0,-1)+" ∧\n   "));
+  check("main-definition-extension",built.new_sections.definition.endsWith(built.new_outer_field+"\n\n"));
+  check("new-helper-text",built.new_sections.helpers===plan.complete_new_helpers);
+  check("only-four-prefix-edits",plan.prefix_operations.length===4);
+  const imports=s=>Array.from(s.matchAll(/^import\s+([^\n]+)/gm),m=>m[1].trim()).flatMap(x=>x.split(/\s+/));
+  const parsed=parseInterfaces(source,audit,plan.namespace);
+  check("exact-public-interface-record",eq(parsed,plan.public_interfaces));
+  check("full4/one-endpoint",parsed.endpoint_count===1&&parsed.explicit_inputs===4);
+  check("full4/order",eq(parsed.interfaces[0].ordered_inputs,["t","h","LH","data"]));
+  check("full4/unchanged-parent-input",parsed.interfaces[0].complete_source_header.includes("(data : "+parentName+" t h LH)"));
+  check("full4/qualified-query",audit.includes(parsed.interfaces[0].qualified_axiom_query));
+  check("exact-two-imports",eq(imports(source),["P196.Direct196Nongrowth."+plan.parent_base,"P196.Direct196Nongrowth.CanonicalOneTenNineNongrowingAOneCorrelatedTail"]));
+  for(const [label,text] of [["source",source],["audit",audit]]){
+    check("strict-options/"+label,text.includes("set_option autoImplicit false")&&text.includes("set_option Elab.async false"));
+    check("no-resource-relaxation/"+label,!/set_option\s+(?:maxHeartbeats|maxRecDepth|linter|warningAsError)/.test(text));
+  }
+  check("no-admission-or-native-decision",!/\b(?:sorry|admit|native_decide)\b/.test(source));
+  check("no-canonical-choice-in-consumer",!/\bcanonical_exists\b/.test(source));
+  check("no-new-physical-map-construction",!/\bphysical_step_of_orbit\b/.test(source));
+  check("one-full18-call",source.split(plan.ordered_public_call).length===2);
+  check("same-eight-words-and-widths",plan.ordered_public_call==="actual196_one_ten_nine_nongrowing_aone_correlated_tail\n    K b c d e f g h i LB LC LD LE LF LG LH LI earlierAOne");
+  check("same-reference-time",source.includes("(time - 37) w z y LW LZ LY data.2"));
+  check("original-local-guards",plan.complete_new_helpers.includes("intro nongrowing oneA oneU")&&plan.complete_new_helpers.includes("(lateForward nongrowing oneA oneU)"));
+  check("no-new-caller-clock",!parsed.interfaces[0].complete_source_header.includes("22 ≤"));
+  const tuple=s=>s.split(",").map(x=>x.trim()).filter(Boolean);
+  const obt=Array.from(built.new_sections.proof.matchAll(/obtain ⟨([\s\S]*?)⟩ :=/g),m=>tuple(m[1]));
+  const ret=Array.from(built.new_sections.proof.matchAll(/exact ⟨([\s\S]*?)⟩/g),m=>tuple(m[1]));
+  check("three-main-obtains",obt.length===3);check("three-main-returns",ret.length===3);
+  for(const [i,label]of ["outer","inner","tail"].entries()){
+    check("tuple/get/"+label,eq(obt[i],plan.tuple_orders[label+"_get"]));
+    check("tuple/return/"+label,eq(ret[2-i],plan.tuple_orders[label+"_return"]));
+    const g=plan.tuple_orders[label+"_get"],r=plan.tuple_orders[label+"_return"];
+    const oldExpected=g.map((x,j)=>label==="outer"&&j===0?"keepData":x);
+    check("tuple/whole-retention/"+label,eq(r.slice(0,-1),oldExpected));
+    check("tuple/count/"+label,g.length===plan.field_counts[label][0]&&r.length===plan.field_counts[label][1]);
+  }
+  const nOb=Array.from(plan.complete_new_helpers.matchAll(/obtain ⟨([\s\S]*?)⟩ := data/g),m=>tuple(m[1]));
+  const nRt=Array.from(plan.complete_new_helpers.matchAll(/exact ⟨([\s\S]*?)⟩/g),m=>tuple(m[1]));
+  check("tuple/nine-get",nOb.length===1&&eq(nOb[0],plan.tuple_orders.nine_get));
+  check("tuple/nine-return",eq(nRt[0],plan.tuple_orders.nine_return));
+  check("tuple/nine-whole-retention",eq(plan.tuple_orders.nine_return.slice(0,-1),plan.tuple_orders.nine_get.map((x,i)=>i===0?"keepData":x)));
+  check("tuple/nine-count",plan.tuple_orders.nine_get.length===63&&plan.tuple_orders.nine_return.length===64);
+  const noComment=s=>s.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+  const cleaned=noComment(source);
+  check("new-definitions-three-local-one-main",Array.from(cleaned.matchAll(/^def\s+/gm)).length===4);
+  check("three-private-composition-helpers",Array.from(cleaned.matchAll(/^private theorem\s+/gm)).length===3);
+  check("one-public-theorem",Array.from(cleaned.matchAll(/^theorem\s+/gm)).length===1);
+  const rows=P.complete_source_context.slice(),oldMap=new Map(rows.map(r=>[r.module,r])),overlaps=[],addedProvider=[];
+  check("parent-context126",rows.length===126);
+  for(const r of Q.complete_source_context){
+    if(oldMap.has(r.module)){
+      check("whole-overlap/"+r.module,eq(oldMap.get(r.module),r));
+      overlaps.push({module:r.module,sha256:U.sha256(JSON.stringify(r))});
+    } else {rows.push(r);addedProvider.push(r);}
+  }
+  check("whole31-overlaps-two-additions",overlaps.length===31&&addedProvider.length===2);
+  const self={module:plan.module,status:"SOURCE_ONLY_NOT_RUN",pin:docs.source.pin,complete_text:source,direct_imports:imports(source)};
+  rows.push(self);
+  const map=new Map(rows.map(r=>[r.module,r]));
+  check("unique129-modules",map.size===129&&rows.length===129);
+  for(const r of rows){
+    check("context/body/"+r.module,U.git(r.complete_text)===r.pin.blob&&U.bytes(r.complete_text)===r.pin.bytes&&U.sha256(r.complete_text)===r.pin.sha256);
+    check("context/imports/"+r.module,eq(imports(r.complete_text),r.direct_imports));
+  }
+  const edges=rows.flatMap(r=>r.direct_imports.filter(x=>map.has(x)).map(to=>({from:r.module,to})));
+  const external=rows.flatMap(r=>r.direct_imports.filter(x=>!map.has(x)).map(to=>({from:r.module,to})));
+  check("literal242-edges",edges.length===242);
+  check("only-Std-Lean-external",eq(external,[{from:"P196.Foundations.LychrelDigitSums",to:"Std"},{from:"P196.Direct196Nongrowth.OneTenThirdLowerAPI",to:"Lean"}]));
+  check("whole126-parent-record-inverse",eq(rows.slice(0,126),P.complete_source_context));
+  check("whole-parent-graph-inverse",eq(edges.filter(e=>oldMap.has(e.from)&&oldMap.has(e.to)),P.literal_import_graph));
+  const noOp=P.operative_scope.nonoperative;
+  const operative=rows.filter(r=>!noOp.includes(r.module)),opSet=new Set(operative.map(r=>r.module));
+  const opEdges=edges.filter(e=>opSet.has(e.from)&&opSet.has(e.to));
+  check("operative128-240",operative.length===128&&opEdges.length===240&&eq(noOp,["P196.Direct196Nongrowth.SixteenOneZeroFiveOlderSteps"]));
+  const calledModule=Q.modules.find(m=>m.module==="P196.Direct196Nongrowth.CanonicalOneTenNineNongrowingAOneCorrelatedTail");
+  check("provider-selected-context",eq(map.get(calledModule.module).pin,calledModule.source)&&map.get(calledModule.module).complete_text===calledModule.complete_source);
+  const calledInterface=calledModule.public_interfaces.interfaces[0];
+  check("provider-full18",calledInterface.explicit_inputs===18);
+  check("provider-caller-has-whole20-input",calledInterface.complete_source_header.includes("(data : CanonicalOneTenNineNongrowingAOneTwoOlderData"));
+  const calledNS=namespaceHeaders(calledModule.complete_source).filter(h=>h.name===calledInterface.name);
+  check("provider-owning-header",calledNS.length===1&&calledNS[0].header===calledInterface.complete_source_header);
+  check("provider-audit-exact",U.git(calledModule.complete_audit)===calledModule.audit.blob&&U.sha256(calledModule.complete_audit)===calledModule.audit.sha256);
+  for(const d of Q.complete_projection_definitions)check("projection-definition/"+d.name,map.has(d.module)&&map.get(d.module).complete_text.includes(d.complete_definition));
+  check("PI192-identity",docs.PI192.pin.blob==="cfb01bce7cd09993192b261a3f5bef0c14191e41");
+  check("PI192-genuine-distinct-author",peer.reviewer==="proof_inventory"&&peer.source_author!=="proof_inventory"&&peer.genuine_independent_review===true);
+  check("PI192-result",peer.check_count===192&&peer.assessment_count===20&&peer.all_checks_pass===true&&peer.blocking_findings.length===0&&peer.source_corrections.length===0);
+  check("PI192-full20-subject",peer.subjects.full20.blob==="4b43db9cbf8404b48e14accbc6e048b83149cc91");
+  for(const m of peer.modules)check("PI192-current-body/"+m.module,map.has(m.module)&&eq(map.get(m.module).pin,m.source)&&map.get(m.module).complete_text===m.complete_source);
+  const localDefNames=["CanonicalSixZeroEighteenNineForwardAOneCorrelatedData","ActualCorrelatedTailLateRestartAOneCorrelatedData","ActualCorrelatedTailRestartAOneCorrelatedHistoryData"];
+  const localDefs=localDefNames.map(name=>{const at=plan.complete_new_helpers.indexOf("def "+name);const end=plan.complete_new_helpers.indexOf("\nprivate theorem ",at);return {name,complete_definition:plan.complete_new_helpers.slice(at,end).trimEnd()+"\n"};});
+  const assessments=[
+    {id:"whole-parent",assessment:"The full4 caller consumes the entire selected actual124 record and retains it as the first result field."},
+    {id:"same-nine-witnesses",assessment:"The local obtain reuses the parent's a through i, widths, canonical witnesses, maps and admissibility; it does not identify independent choices."},
+    {id:"full18-order",assessment:"The one provider call receives K,b,c,d,e,f,g,h,i and LB through LI, followed by the exact retained earlierAOne full20 record."},
+    {id:"no-new-premise",assessment:"No extra clock, word, mode, bit, width or edge is added to the public full4 caller."},
+    {id:"guards",assessment:"The existing global B1/C0, old nNG/A1, later nongrowth/high-one/U-one and restarted nNG/A1 guards remain nested and distinct."},
+    {id:"clock-scope",assessment:"The provider's conditional K>=22 remains inside the appended whole full18 record. The consumer does not promote it to an unconditional outer clock."},
+    {id:"tuple-retention",assessment:"All previous outer124, inner70, tail34 and nine63 entries remain in order; exactly one new whole carrier is appended at each level."},
+    {id:"full-tail-retention",assessment:"The whole correlated fourth packet, new canonical histories, widths, head-six clock and all free bits remain in the provider output."},
+    {id:"provider-choice-boundary",assessment:"The consumer makes no canonical choices or physical-map constructions. The provider's two choices are reused through its full18 theorem."},
+    {id:"literal-context",assessment:"All126 parent records and31 provider overlaps retain their complete bytes, statuses and imports. Only two provider records and the new consumer are added."},
+    {id:"authority",assessment:"PI192 is an external genuine authority for the earlier full10/full18/full20 subjects. It is not a peer of this consumer or the new full11/full18 provider."},
+    {id:"historical-labels",assessment:"Frozen historical pending labels and the qualified missing f30a BP67 locator remain unchanged; current external authority is recorded separately."},
+    {id:"no-recurrence-claim",assessment:"The result retains a guarded stronger A1 tail. It does not prove A1 impossible or establish a closed earlier return/descent."},
+    {id:"source-only",assessment:"All checks are author source/API/byte/reproduction checks. Lean compilation, native admission and independent consumer review remain pending."}
+  ];
+  const authorInputs=Object.fromEntries(Object.entries(docs).map(([k,b])=>[k,b.pin]));
+  const contextJoins={parent_records:126,shared_provider_records:31,added_provider_records:addedProvider.map(r=>({module:r.module,pin:r.pin})),new_consumer:self.pin,whole_parent_record_hashes:P.complete_source_context.map(r=>({module:r.module,sha256:U.sha256(JSON.stringify(r))})),whole_shared_record_hashes:overlaps};
+  const nativeQualification={historical_source:"2b8bfa63ec061dee42b8a1f026a5cbbf888f4c70",reported_accepted_source:"ab662e616818682ea8e91163d5eb99bec8994eea",policy:"The literal parent context remains unchanged. A separately reviewed explicit native overlay is required before later execution; no accepted identity is silently substituted."};
+  const argument={
+    schema:"p196.actual125.source-argument.v1",author:"/root/boundary_physical",status:"SOURCE_ONLY_NOT_RUN",
+    source:docs.source.pin,audit:docs.audit.pin,parent_contract:docs.parent_contract.pin,provider_contract:docs.provider_contract.pin,
+    caller:parsed,ordered_full18_call:plan.ordered_public_call,field_counts:plan.field_counts,
+    same_word_mapping:{K:"time - 37",k:"b at K-2",l:"c at K-3",m:"d at K-4",n:"e at K-5",o:"f at K-6",p:"g at K-7",q:"h at K-8",r:"i at K-9"},
+    result_scope:"Retain whole actual124 and append the whole full18 correlated A1 tail on its exact same eight supplied words.",
+    remaining_obligation:"A closed earlier ThreeFourNineEightOlderData return is not established. The later mode and correlated bit guards must be checked on the exact new same-word tail before a descent claim.",
+    source_API_assessments:assessments,boundaries:plan.boundaries,native_overlay_qualification:nativeQualification
+  };
+  const A=box(argument,base+"research/c281-actual125-restart-aone-correlated-argument.json");
+  const conservation={
+    schema:"p196.actual125.complete-conservation.v1",author:"/root/boundary_physical",
+    before:{contract:docs.parent_contract.pin,source:P.source,audit:P.audit},
+    after:{source:docs.source.pin,audit:docs.audit.pin},
+    source_sections:{order:["prefix","helpers","definition","proof","footer"],before:built.old_sections,after:built.new_sections},
+    prefix_operations:plan.prefix_operations,source_constructor:plan.source_constructor,
+    complete_old_audit:P.complete_audit,complete_new_audit:audit,
+    complete_old_outer_field:built.old_outer_field,complete_new_outer_field:built.new_outer_field,
+    complete_old_inner_field:built.old_inner_field,complete_new_inner_field:built.new_inner_field,
+    full_source_forward_verified:true,full_source_inverse_verified:true,
+    tuple_orders:plan.tuple_orders,field_counts:plan.field_counts,
+    whole_parent_records:contextJoins.whole_parent_record_hashes,whole_overlap_records:overlaps,
+    context_inverse:{remove_exact_modules:[...addedProvider.map(r=>r.module),plan.module],restore_complete126_parent_records:true,restore_complete233_parent_edges:true},
+    added_context_records:[...addedProvider,self],
+    historical_authority_fields:{parent:P.current_authorities,provider:Q.external_authorities},
+    external_authority_overlay:{PI192:docs.PI192.pin,scope:"Earlier full10/full18/full20 only; frozen historical labels not edited."},
+    source_corrections:[],audit_corrections:[],native:"NOT_RUN"
+  };
+  const C=box(conservation,outPrefix+"conservation.json");
+  const execution={schema:"p196.actual125.AUTHOR-execution.v1",author:"/root/boundary_physical",subject:docs.source.pin,audit:docs.audit.pin,
+    inputs:authorInputs,builder:args.builder.pin,checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),
+    assessment_count:assessments.length,source_API_assessments:assessments,context:{nodes:rows.length,edges:edges.length,operative_nodes:operative.length,operative_edges:opEdges.length},
+    source_public_interfaces:parsed,artifact_pins:{argument:A.pin,conservation:C.pin},blocking_findings:findings,source_corrections:[],audit_corrections:[],
+    attribution:"BP authored this consumer and its full18 provider; no independent credit is claimed for either. PI192 is bound for its exact earlier subjects.",
+    native:"NOT_RUN",independent_review:"PENDING"};
+  const E=box(execution,outPrefix+"author-execution.json");
+  const contract={schema:"p196.actual125.full4.source-contract.v1",path:base+"contracts/c281-canonical1093-restart-aone-correlated-full4.json",author:"/root/boundary_physical",status:"SOURCE_ONLY_NOT_RUN",
+    module:plan.module,source:docs.source.pin,audit:docs.audit.pin,complete_source:source,complete_audit:audit,public_interfaces:parsed,
+    complete_source_context:rows,literal_import_graph:edges,external_import_edges:external,operative_scope:{nodes:operative.length,edges:opEdges.length,nonoperative:noOp},
+    parent_contract:docs.parent_contract.pin,provider_contract:docs.provider_contract.pin,
+    preserved_provider_originals:{parent:P.preserved_provider_originals,canonical:Q.original_providers},
+    whole_parent_fields:{counts:plan.field_counts,tuple_orders:plan.tuple_orders},
+    complete_new_helpers:plan.complete_new_helpers,complete_local_definitions:localDefs,
+    complete_called_public_interfaces:[{module:calledModule.module,source:calledModule.source,audit:calledModule.audit,header:calledInterface.complete_source_header,qualified_name:calledInterface.name,explicit_inputs:18,ordered_application:plan.ordered_public_call}],
+    complete_projection_definitions:Q.complete_projection_definitions,source_context_joins:contextJoins,
+    historical_authorities:{parent:P.current_authorities,provider:Q.external_authorities},
+    current_authorities:{earlier_full10_full18_full20:docs.PI192.pin,new_provider:"SOURCE_PEER_PENDING_NATIVE_NOT_RUN",new_consumer:"AUTHOR_ONLY_NATIVE_NOT_RUN",policy:"No frozen historical authority labels are rewritten."},
+    argument:A.pin,complete_argument:argument,conservation:C.pin,complete_conservation:conservation,
+    author_execution:E.pin,complete_author_execution:execution,
+    construction:{builder:args.builder.pin,plan:docs.plan.pin,inputs:authorInputs,integrity_helper:args.helper_pin,source_reconstruction_exact:true,output_serialization:"JSON.stringify(value,null,2)+newline"},
+    boundaries:plan.boundaries,native_overlay_qualification:nativeQualification,independent_review:"PENDING",native:"NOT_RUN"};
+  const T=box(contract,contract.path);
+  return {outputs:{argument:A,conservation:C,execution:E,contract:T},summary:{checks:checks.length,assessments:assessments.length,context_nodes:rows.length,context_edges:edges.length,operative_nodes:operative.length,operative_edges:opEdges.length,source:docs.source.pin,audit:docs.audit.pin},inputs:authorInputs};
+}

@@ -1,0 +1,25 @@
+function reproduceDirect13Stage(stage,R,docs){
+const U=eval(R.integrity.complete_source),checks=[],check=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name);};
+function read(p){const s=docs[p.path];if(typeof s!=="string")throw Error("missing input "+p.path);return s;}
+function exact(p,s){check("bytes:"+p.path,U.bytes(s)===p.bytes);check("git:"+p.path,U.git(s)===p.blob);check("sha256:"+p.path,U.sha256(s)===p.sha256);}
+function same(name,p,s){exact(p,s);check("literal saved bytes:"+name,s===read(p));}
+const b=R.builders[stage];exact(b.pin,b.complete_source);const build=eval("("+b.complete_source+")");let result,names=[];
+if(stage==="projection"){
+ const a=R.projection_arguments,r=build(read(R.inputs.historical_READY),a.basis,a.readback,a.keys,a.path,U);
+ same("historical projection",R.inputs.projection,r.raw);result=r.result;names=["historical_projection"];
+}else if(stage==="controller"){
+ const documents=Object.fromEntries(Object.entries(R.controller_input_names).map(([n,k])=>[n,{pin:R.inputs[k],raw:read(R.inputs[k])}]));
+ const r=build({...R.controller_arguments,documents},U);
+ for(const f of r.files){check("selected pin:"+f.name,U.eq(f.pin,R.outputs[f.name]));same(f.name,R.outputs[f.name],f.raw);names.push(f.name);}
+ const plan={schema:"P196_DIRECT13_READY_VALUE_UPDATE_PLAN_V1",controller_builder:R.builders.controller.pin,controller_result:R.author_results.controller,READY_basis:R.inputs.historical_READY,projection:R.inputs.projection,updates:r.ready_updates,additions:r.ready_additions,selection:r.selection,controller_outputs:r.files.map(f=>({name:f.name,pin:f.pin}))};
+ same("READY update plan",R.inputs.ready_plan,U.canonical(plan));result=r.result;
+}else if(stage==="ready"){
+ const r=build(read(R.inputs.historical_READY),R.inputs.historical_READY,JSON.parse(read(R.inputs.ready_plan)),U);
+ check("selected READY pin",U.eq(r.pin,R.outputs.READY));same("READY",R.outputs.READY,r.raw);same("DATA conservation",R.outputs.DATA_conservation,U.canonical(r.conservation));result=r.result;names=["READY","DATA_conservation"];
+}else if(stage==="assembly"){
+ const a={plan:JSON.parse(read(R.inputs.ready_plan)),inventory:JSON.parse(read(R.inputs.inventory)),handoff:JSON.parse(read(R.inputs.handoff)),known283:JSON.parse(read(R.inputs.known283)),READY:R.outputs.READY,data_conservation:JSON.parse(read(R.outputs.DATA_conservation)),stem:R.controller_arguments.stem,inventory_pin:R.inputs.inventory,handoff_pin:R.inputs.handoff,DATA_pin:R.outputs.DATA_conservation,one:R.controller_arguments.one,old_controls:JSON.parse(read(R.inputs.controls)),input_pins:R.assembly_input_pins,old_controls_pin:R.inputs.controls,root_identity_slots:R.root_identity_slots};
+ const r=build(a,U);for(const f of r.files){check("selected pin:"+f.name,U.eq(f.pin,R.outputs[f.name]));same(f.name,R.outputs[f.name],f.raw);names.push(f.name);}result=r.result;
+}else throw Error("unknown stage");
+same("exact AUTHOR result:"+stage,R.author_results[stage],U.canonical(result));
+return {schema:"P196_DIRECT13_STAGED_REPRODUCTION_RESULT_V1",stage,builder:b.pin,author_checks:result.check_count,author_checks_pass:result.all_checks_pass,reproduction_checks:checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),exact_outputs:names,Python:"NOT_RUN",Lean:"NOT_RUN",native:"NOT_RUN",original_endpoint_calls:0,ref_changes:0};
+}
