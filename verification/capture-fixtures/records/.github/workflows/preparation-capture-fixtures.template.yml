@@ -1,0 +1,83 @@
+name: Exact preparation capture SOURCE fixtures
+
+on:
+  push:
+    branches:
+      - 'maintenance/preparation-capture-fixtures-*'
+    paths:
+      - '.github/workflows/preparation-capture-fixtures.yml'
+      - 'controls/**'
+      - 'fixtures/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preparation-capture-fixtures-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fixtures:
+    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.event.created == true && github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONNOUSERSITE: '1'
+      P196_FIXTURE_BRANCH: 'UNBOUND'
+      P196_FIXTURE_RUNNER_SHA256: 'UNBOUND'
+      P196_FIXTURE_SOURCE_SHA256: 'UNBOUND'
+      P196_FIXTURE_AUTHORITY_SHA256: 'UNBOUND'
+    steps:
+      - name: Initialize bounded fixture evidence
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]*$ && "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          fixture_case="${RUNNER_TEMP:?}/p196-capture-fixtures-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          mkdir -m 700 -- "$fixture_case"
+          mkdir -m 700 -- "$fixture_case/evidence" "$fixture_case/temporary"
+          printf 'P196_FIXTURE_CASE=%s\n' "$fixture_case" >> "$GITHUB_ENV"
+
+      - name: Read exact isolated controls
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        timeout-minutes: 3
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+
+      - name: Authenticate controls and run the exact twenty SOURCE fixtures once
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s  %s\n' "$P196_FIXTURE_RUNNER_SHA256" "$GITHUB_WORKSPACE/control/controls/run-fixtures.py" | sha256sum --check -
+          set +e
+          python3 -B "$GITHUB_WORKSPACE/control/controls/run-fixtures.py" --control-root "$GITHUB_WORKSPACE/control" --evidence-root "$P196_FIXTURE_CASE/evidence" > "$P196_FIXTURE_CASE/evidence/runner.stdout" 2> "$P196_FIXTURE_CASE/evidence/runner.stderr"
+          fixture_code=$?
+          set -e
+          printf '%s\n' "$fixture_code" > "$P196_FIXTURE_CASE/evidence/runner.actual-exit.txt"
+          if [[ -f "$P196_FIXTURE_CASE/evidence/result.json" ]]; then
+            cat "$P196_FIXTURE_CASE/evidence/result.json"
+          else
+            printf 'No fixture result receipt was produced; actual runner exit is retained.\n'
+          fi
+          exit "$fixture_code"
+
+      - name: Preserve complete fixture evidence on every outcome
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: preparation-capture-source-fixtures-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-capture-fixtures-${{ github.run_id }}-${{ github.run_attempt }}/evidence/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6

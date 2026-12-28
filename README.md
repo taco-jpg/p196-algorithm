@@ -1,25 +1,13 @@
-# P196 physical repository reorganization — recoverable working checkpoint
+# Repository reorganization recovery checkpoint
 
-This branch preserves the current migration and its exact evidence. The reorganization is not yet published to main, and P196 remains unresolved.
+P196 remains UNDECIDED. Final main publication is incomplete.
 
-## Current physical repository
+The current accepted physical subject tree is c07bf68a3203125c57a72f1bbcf2fe0fbb97bedb / a47d7340e6a84ed54c8eade736556821c6c436a1. Its trace-refinement and edge-window research integration preserves original ancestry and75 exact operations (73 additions, two replacements). Independent SOURCE/ACTUAL review passed29,443 checks, including30 fresh raw directories,75 typed leaf paths,65 boundaries and49 links. Root adopted this actual tree. Derived tracked count36,613 is accepted-base arithmetic, not a fresh census.
 
-The canonical subject-organized candidate is `ae68157994121046e1faf9b41e63f75a052850cc` (tree `c905baf5a9ff999f777eaa15a20199c037559ea9`), with 36,540 derived files. Two additional main commits through `cf12cdd87c210cee7f9439e8580b4aa20447c9d6` are being integrated without restarting earlier migrations. They add research artifacts and documentation, with no observed changes to active native inputs.
+Full native run52378968694 attempt1 remains in progress against frozen00e9:7,492 modules,13,362 endpoints and five fresh literal audits. Compilation, official kernel replay and final acceptance remain pending. Original23/25 activation remains unchanged.
 
-## Verification underway
+C35 preserves every prior accounting component and row; its unissued proposal has18,086 operations. Exact actual-candidate binding is in progress. Capture/retention SOURCE is independently approved; the isolated20-fixture controller SOURCE is under independent review. No fixture Python or new preparation execution is claimed. Future preparation requires current24/26 controls. Actual inner worker cause and251 owner rows remain pending.
 
-The complete frozen native source is `00e9c97a41d83ffadd6df6d20d6f8a0c3079adf1`, tree `cf93856c95ce7cdbc468fee77003b0610adbdadd`. Its independently accepted census contains 7,492 active modules, 8,185 native inputs, 13,362 registered endpoints, 685 registry fragments and 36,503 tracked source files.
+All 6558 prior artifact paths remain exact; 159 new paths preserve complete source, reviews, actual readbacks and inactive Quartet intake. CHECKPOINT.json/latest_continuation is authoritative. Historical failures and consumed original budgets remain preserved.
 
-Fresh full verification is running as Actions run `52378968694`, attempt 1, job `162014234564`, using the independently reviewed controller `ebdd86588eabbf104fcd10306562d1d2b7cc68ab`. The 40 compiler-policy test step has passed. Every current module must still compile and undergo official kernel replay, together with the complete endpoint axiom audit and all five literal audits. No prior compilation is treated as verification of a changed module identity. Full acceptance has not yet been issued.
-
-## Accounting and exact preservation
-
-The failed preparation run `52368406984` is retained through its original artifact and independent DATA review. Its outer worker streams are empty. The retained error is `ValueError: Bounded entry inventory`; the underlying worker error is not established. The one authorized ZIP and delivery acquisition are closed; no log request was made. A bounded capture-first repair is being prepared and independently reviewed.
-
-The final owner export, descriptive generator rename, documentation component, complete accounting outputs, catalogue rendering, Final11, final independent review, main publication and published-tree inspection remain outstanding. The exact old-to-new manifest and every earlier evidence artifact remain preserved.
-
-## Recovery
-
-Read `CHECKPOINT.json`, especially `latest_continuation`, for exact current pins, ownership, remaining obligations and original acquisition budgets. Its artifact map contains 6,558 complete physical records. This checkpoint has the preceding recovery commit, the current FULL controller and the complete failure DATA commit as parents so those trees and histories remain reachable.
-
-The local executor is offline and must not be reprobed. Cloud tools are the current execution path. The protected existing organization automation must not be changed. Root301 owns final main publication; the assembly, transport and organization fences remain 23, 25 and 29.
+Root301 owns assembly24,transport26,organization30,shortboundary6,memory5. No private session is stored. Do not probe the offline executor or modify Automation_a15a4b0f9740819180b231eff52adb6a. Complete the native, accounting, documentation and Final11 gates; independently review the final frozen candidate; publish main with guarded nonforceCAS and inspect its actual subject tree.

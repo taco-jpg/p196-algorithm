@@ -1,0 +1,19 @@
+# Trace refinements and bounded edge-window research
+
+This directory preserves the fixed publications `58d9965ba0f293e587ac868a00eb229684bb6f92` and `cf12cdd87c210cee7f9439e8580b4aa20447c9d6`, in that order after `3b922a1cb5c0ebd4d963efed2dc98cb10804f9a6`. Current reproduction files are in [trace refinements](../../trace-refinements/README.md) and [monitor refinement](../../monitor-refinement/README.md).
+
+## Preserved mathematical scope
+
+Both publications explicitly leave the actual decimal-196 Boolean certificate search undecided. The prior computational 50-state lower bound and eight open histories retain their original scope. The trace publication records 58 new fixed-table refutations and five groups covering those open histories. The monitor publication records 20 edge-suffix table refutations, bounded projected-edge-window obstructions, and three further 50-state table refutations; the unresolved solver invocations remain unresolved. These are attributed original observations, not new computation or proof acceptance by this placement.
+
+`WindowObstruction.lean.in` is preserved literally as an external reproduction template. Its conditional statements, public namespace, Foundation import, proof terms and resource options are unchanged. No active Lean file, registry fragment, endpoint, compiler input or native command is added. The original report's successful endpoint checks and unsuccessful fresh-foundation build remain historical facts with their original scope. This template is not promoted into the frozen FULL inventory.
+
+## Exact source and history
+
+All 63 non-README research payloads, including 13 compressed files and the two executable `run.sh` modes, retain their exact original bytes. The two current research READMEs change only their canonical checker links and append an explicit historical-verification qualification. The root research README retains its established canonical links and historical qualification while adding the two original navigation bullets. No search, replay or proof algorithm changes.
+
+The [origin map](ORIGIN_MAP.json) records the complete original transitions, original and canonical paths, modes, whole body identities, the exact current project context, and deferred generated outputs. The intermediate publication's root metadata is retained literally under [trace-refinements-publication](original/trace-refinements-publication/README.md); the final publication's root metadata is retained under [monitor-refinement-publication](original/monitor-refinement-publication/README.md). Each directory also retains its exact original SHA256SUMS and the original subject README. Links inside those frozen originals are interpreted at the recorded original project root, not at their archival location. The earlier root README and checksum table remain in the existing [sparse-products history](../sparse-products/README.md).
+
+The current research checksum table covers all tracked project files except itself. It retains every prior canonical checksum and row order except the root README's explicitly updated digest, and includes all new payload and provenance files. Compressed bytes are fully hash-checked without decompression. The seven generated documentation paths, including FORMALIZATION_BACKLOG, are preserved through the two required original commits and exact historical tuples; they remain deferred to final catalog regeneration through `tools/research_catalog.py`.
+
+The sole authoritative global backlog is [docs/OPEN_PROBLEMS.md#authoritative-obligation-table](../../../../../docs/OPEN_PROBLEMS.md#authoritative-obligation-table). This preservation map supplies reconstruction context only. Final accounting reserves component 35 for this exact physical increment; current runtime results, final accounting execution and publication remain separate.
