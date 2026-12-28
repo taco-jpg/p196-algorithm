@@ -1,0 +1,55 @@
+"use strict";
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const pin=(a,b)=>["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+function check(I,H){
+ const C=[],ck=(name,v)=>C.push({name,pass:!!v}),R=I.records,T=id=>R[id].content,P=id=>JSON.parse(T(id));
+ const parser=T("core:native_transcript_parser.cjs"),old=T("baseline:native_transcript_parser.cjs"),stat=P("core:STATIC_INPUTS.json"),oldStatic=P("baseline:STATIC_INPUTS.json"),delta=P("core:PARSER_DELTA.json"),contract=P("core:PARSER_CONTRACT.json"),template=P("core:ACTUAL_INPUT_TEMPLATE.json"),runtimeScope=P("runtimeScope"),inventory=P("runtimeTypes"),union=P("runtimeUnion");
+ ck("actual parser source metadata",I.actual.source_path.commit.sha===I.source&&I.actual.source_path.commit.tree.sha===I.source_tree);
+ ck("exact eight core files",I.actual.source_tree.tree.length===8);
+ for(const [id,r]of Object.entries(R).filter(([k])=>k.startsWith("core:"))){const n=id.slice(5),leaf=I.actual.source_tree.tree.find(e=>e.path===n);ck("actual complete parser leaf "+n,leaf?.sha===r.hash.git_blob&&leaf.size===r.hash.bytes&&leaf.mode==="100644");}
+ ck("exact two parser frames",delta.frames.length===2);
+ let s=old;for(const f of delta.frames){ck("unique forward "+f.label,s.split(f.before).length===2);s=s.replace(f.before,f.after);}ck("whole forward parser equality",s===parser);
+ let b=parser;for(const f of [...delta.frames].reverse()){ck("unique inverse "+f.label,b.split(f.after).length===2);b=b.replace(f.after,f.before);}ck("whole inverse parser equality",b===old);
+ ck("both complete parser pins",pin(H(parser),delta.current_pin)&&pin(H(old),delta.baseline_pin)&&pin(H(parser),contract.parser_pin));
+ const generic=parser.slice(0,25151);ck("generic25151 literal and pinned",/^[\x00-\x7f]*$/.test(generic)&&pin(H(generic),delta.generic_pin)&&generic===old.slice(0,25151));
+ ck("complete prewrapper25153 literal",parser.slice(0,parser.indexOf("/* Fixed"))===old.slice(0,old.indexOf("/* Fixed"))&&H(parser.slice(0,parser.indexOf("/* Fixed"))).bytes===25153);
+ ck("no wrapper logic change",delta.wrapper_logic_changes===0);
+ ck("only three static packet fields change",eq(Object.keys(stat).filter(k=>!eq(stat[k],oldStatic[k])),["source_core","controller_pin","scope_template"]));
+ ck("fixed current runtime source",stat.source_core===I.runtime_source&&contract.current_native_source===I.runtime_source&&contract.current_native_source_tree===I.runtime_tree);
+ ck("complete current controller pin",pin(stat.controller_pin,H(T("runtimeController"))));
+ ck("complete static scope equals executable scope",eq(stat.scope_template,runtimeScope));
+ ck("complete static full-type inventory",eq(stat.fullTypes,inventory));
+ ck("unchanged full types",eq(stat.fullTypes,oldStatic.fullTypes)&&inventory.modules.length===4&&inventory.modules.reduce((n,x)=>n+x.endpoints.length,0)===9);
+ ck("exact fixed4/9/12/126/130",eq(stat.fixed_counts,{modules:4,endpoints:9,native_stages:12,retained_providers:126,prospective_modules:130})&&eq(contract.fixed_counts,stat.fixed_counts));
+ ck("full126 old object map literal",eq(stat.expectedOldObjects,oldStatic.expectedOldObjects)&&Object.keys(stat.expectedOldObjects).length===126);
+ const expected=Object.fromEntries(union.providers.map(p=>[p.module,{bytes:p.object.bytes,sha256:p.object.sha256}]));
+ ck("old objects exactly current126 union",eq(stat.expectedOldObjects,expected)&&pin(stat.provider_union_pin,H(T("runtimeUnion"))));
+ ck("unchanged checker and strict stage",stat.expectedCheckerSha256===oldStatic.expectedCheckerSha256&&pin(stat.native_stage_pin,I.strict_stage_pin)&&eq(stat.native_stage_pin,oldStatic.native_stage_pin));
+ ck("current static pin in source and contract",pin(H(T("core:STATIC_INPUTS.json")),contract.static_packet_pin)&&parser.includes("const NEXT_FOUR_STATIC_PIN = "+JSON.stringify(contract.static_packet_pin)+";"));
+ ck("literal hash runtime",T("core:hash_runtime.cjs")===T("baseline:hash_runtime.cjs")&&pin(H(T("core:hash_runtime.cjs")),contract.hash_runtime_pin));
+ ck("literal Root-only runner",T("core:run_parser.mjs")===T("baseline:run_parser.mjs"));
+ ck("literal actual input template",T("core:ACTUAL_INPUT_TEMPLATE.json")===T("baseline:ACTUAL_INPUT_TEMPLATE.json"));
+ ck("terminalPin has exactly two pending fields",eq(Object.keys(template.terminalPin),["bytes","sha256"])&&Object.values(template.terminalPin).every(x=>x===null));
+ ck("Git identity remains separate",eq(Object.keys(template.terminalOrigin),["commit","tree","path","bytes","sha256","git_blob"])&&Object.values(template.terminalOrigin).every(x=>x===null));
+ ck("all actual identities pending",template.log===null&&template.scope===null&&Object.values(template.identity).every(x=>x===null)&&template.originalMetadata.run===null&&template.originalMetadata.job===null);
+ ck("exact five activation fields",eq(stat.freeze_fields,["status","source_commit","activation_base","root_control_review","independent_control_review"]));
+ ck("static wrapper rejection precedes generic",parser.indexOf('throw Error("Current static/original binding checks failed")')<parser.indexOf("base = verifyNativeTranscript({"));
+ ck("two-field terminal check remains exact",parser.includes('check("actual_terminal_pin", H.eq(input.terminalPin,\n      {bytes:terminal.bytes,sha256:terminal.sha256}));'));
+ ck("full Git origin and commit check retained",parser.includes('suppliedOrigin.git_blob === terminal.git_blob')&&parser.includes('suppliedCommit.tree.sha === suppliedOrigin?.tree'));
+ ck("authority only from verified modules",parser.includes("const verifiedNames = valid ? base.verified_accepted_modules : [];")&&parser.includes("const accepted = valid ? base.accepted.filter(row => verifiedNames.includes(row.module)) : [];"));
+ ck("binding error zeroes authority",parser.includes("const valid = failures.length === 0 && base?.transcript_valid === true;"));
+ ck("native success requires exact full cohort",parser.includes("base.verified_accepted_modules.length === 4 && base.native_stage_count === 12"));
+ ck("new run preflight/restoration guard preserved",parser.includes('nativeLines.length === 0 || (cleanStep(preflight) && cleanStep(prepare))'));
+ ck("failed stage handling literal",parser.includes('check("failed_stage_requires_failed_native_step"')&&parser.includes('base.failed_stages.length === 0 ||'));
+ ck("runner uses only saved original",T("core:run_parser.mjs").includes('input.log = decode(args[1]);')&&T("core:run_parser.mjs").includes('flag:"wx"'));
+ ck("no old input reuse in template",!/[0-9]{11,}/.test(T("core:ACTUAL_INPUT_TEMPLATE.json")));
+ ck("workflow metadata expectations retained",["expected_workflow_path","expected_workflow_name","expected_job_name","expected_step_names","transport_member","parser_limits"].every(k=>eq(stat[k],oldStatic[k])));
+ ck("no target subset expansion",!runtimeScope.targets.some(t=>/OneSixFourteenEightReturnObstruction|OneFiveThirteenNineReturnFrontier$/.test(t.module))&&!union.providers.some(t=>/OneSixFourteenEightReturnObstruction|OneFiveThirteenNineReturnFrontier$/.test(t.module)));
+ ck("source-only pending contract",contract.status==="SOURCE_ONLY_ACTUAL_INPUT_PENDING"&&contract.acceptance_claimed===false&&contract.activation_ready===false&&contract.current_actual_original_invocations===0&&contract.current_synthetic_parser_invocations===0);
+ ck("external latch limitation explicit",contract.one_shot_owner==="Root"&&contract.qualifications.some(x=>x.includes("cannot independently enforce")));
+ ck("earlier parser review actual authority",P("priorReview").reviewed_commit===I.baseline&&P("priorReview").status==="PARSER_SOURCE_PASS_ACTUAL_INPUT_PENDING");
+ ck("current runtime control bound",P("runtimeReview").reviewed_commit===I.runtime_source&&P("runtimeReview").status==="CONTROL_SOURCE_PASS_NATIVE_PENDING");
+ for(const t of runtimeScope.targets){ck("current target native-pending "+t.module,t.native_status==="SOURCE_REVIEWED_UNCOMPILED");}
+ return {schema:"p196-clock-parser-focused-source-checks-v1",status:C.every(x=>x.pass)?"PASS":"FAIL",checks_passed:C.filter(x=>x.pass).length,checks_failed:C.filter(x=>!x.pass).length,checks:C,actual_parser_invocations:0,synthetic_parser_invocations:0,original_reads:0,native_processes:0};
+}
+module.exports={check};
