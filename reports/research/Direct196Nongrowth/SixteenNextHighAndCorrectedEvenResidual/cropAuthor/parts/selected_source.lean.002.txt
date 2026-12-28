@@ -1,0 +1,848 @@
+ consumers are reused with their exact domains; no new classifier or global seed. -/
+
+/-- SAME incoming predecessor for the retained U3=9 arm.
+Both U4=9 predecessor phases and all unassigned following bits are retained. -/
+def NineIncoming (p : Nat → Nat) (N : Nat) : Prop :=
+  (p 0 = 10 ∧
+    (p 1 = 6 + 9 * backCarry p N 1 ∧ carry p 2 = backCarry p N 1) ∧
+    (p 2 = 9 + 9 * backCarry p N 2 ∧ carry p 3 = backCarry p N 2)) ∧
+  (p 3 = 9 * backCarry p N 3 ∧ carry p 4 = backCarry p N 3) ∧
+  (p 3 = 0 ∨ p 3 = 9) ∧
+  (p 3 = 9 → p 2 = 18) ∧
+  (nextColumns p N 4 = 9 →
+    p 4 = 9 + 9 * backCarry p N 4 ∧ carry p 5 = backCarry p N 4 ∧
+    (p 4 = 9 → p 3 = 0 ∧ backCarry p N 5 = 0) ∧
+    (p 4 = 9 ∨ p 4 = 18)) ∧
+  (nextColumns p N 4 = 10 →
+    p 3 = 0 ∧ carry p 4 = 0 ∧ p 4 = 9 ∧ carry p 5 = 0 ∧
+    backCarry p N 4 = 1 ∧ backCarry p N 5 = 1 ∧
+    backCarry (nextColumns p N) (N + 1) 5 = 0)
+
+theorem physical_one_seven_fifteen_nine_incoming
+    (p : Nat → Nat) (N : Nat)
+    (hp : Admissible N p) (hRoom : 6 ≤ N)
+    (hGrow : carry p N = 1)
+    (hPrefix : nextColumns p N 0 = 1 ∧ nextColumns p N 1 = 7 ∧
+      nextColumns p N 2 = 15 ∧ nextColumns p N 3 = 9) :
+    NineIncoming p N := by
+  have hEarlier := physical_one_seven_fifteen_small_fourth_ports
+    p N hp (by omega) hGrow ⟨hPrefix.1, hPrefix.2.1, hPrefix.2.2.1⟩
+  have hThird := hEarlier.2.1 hPrefix.2.2.2
+  have hP3 := hThird.1.1
+  have hLow4 := hThird.1.2
+  have hGrowth4 := next_column_overflow_interior p N 4
+    (by decide) (by omega) hp.2.2.2.1 hGrow
+  have hIndex4 : N - 4 + 1 = N - 3 := by omega
+  rw [hIndex4] at hGrowth4
+  change nextColumns p N 4 + 10 * (carry p 5 + backCarry p N 3) =
+    p 4 + p 3 + carry p 4 + backCarry p N 4 at hGrowth4
+  rw [hP3, hLow4] at hGrowth4
+  have hBalance4 : p 4 + backCarry p N 4 =
+      nextColumns p N 4 + 10 * carry p 5 := by omega
+  have hBack3Bit := carry_bounded p N hp.2.2.1 (N - 3) (Nat.sub_le _ _)
+  have hBack4Bit := carry_bounded p N hp.2.2.1 (N - 4) (Nat.sub_le _ _)
+  have hBack5Bit := carry_bounded p N hp.2.2.1 (N - 5) (Nat.sub_le _ _)
+  change backCarry p N 3 ≤ 1 at hBack3Bit
+  change backCarry p N 4 ≤ 1 at hBack4Bit
+  change backCarry p N 5 ≤ 1 at hBack5Bit
+  refine ⟨hEarlier.1, hThird.1, hThird.2.1, hThird.2.2.1, ?_, ?_⟩
+  · intro hNine
+    have hBack4 := (folded_carry_transition p N 4 (by omega) hp.2.2.2.1).2
+    have hIndexBack4 : N - 1 - 4 = N - 5 := by omega
+    rw [hIndexBack4] at hBack4
+    change backCarry p N 4 = (p 4 + backCarry p N 5) / 10 at hBack4
+    have hFourth := incoming_offset_nine (p 4) (backCarry p N 5)
+      (backCarry p N 4) (carry p 5) (hp.2.2.1 4 (by omega))
+      hBack5Bit hBack4 (by omega)
+    refine ⟨hFourth.1, hFourth.2, ?_, ?_⟩
+    · intro hP4Nine
+      have hBack4Zero : backCarry p N 4 = 0 := by
+        have hMatched := hFourth.1
+        omega
+      have hLow5Zero : carry p 5 = 0 := hFourth.2.trans hBack4Zero
+      have hLow5 := (folded_carry_transition p N 4 (by omega) hp.2.2.2.1).1
+      change carry p 5 = (p 4 + carry p 4) / 10 at hLow5
+      rw [hP4Nine, hLow4] at hLow5
+      have hBack3Zero : backCarry p N 3 = 0 := by omega
+      have hP3Zero : p 3 = 0 := by omega
+      have hBack5Zero : backCarry p N 5 = 0 := by omega
+      exact ⟨hP3Zero, hBack5Zero⟩
+    · have hMatched := hFourth.1
+      omega
+  · intro hTen
+    have hGrowing : 11 + 10 * carry p 5 =
+        p 4 + 1 + backCarry p N 4 := by omega
+    have hColumn := column_equation p 4
+    change output p 4 + 10 * carry p 5 = p 4 + carry p 4 at hColumn
+    rw [hLow4] at hColumn
+    have hBackColumn := back_column_equation p N 4 hp.2.2.2.1 (by omega)
+    have hBackOutput : backOutput p N 4 ≤ 9 := output_bounded p (N - 1 - 4)
+    obtain ⟨hPreviousBackZero, hP4Nine, hLow5Zero, hBack4One, hBack5One⟩ :=
+      P196.Direct196Nongrowth.GrowingMatchedOneElevenScalar.one_eleven_scalar
+        (p 4) (backCarry p N 4) (backCarry p N 5) (carry p 5)
+        (backCarry p N 3) (output p 4)
+        (hp.2.2.1 4 (by omega)) hBack4Bit hBack5Bit
+        (by omega) (by omega) hGrowing hColumn (output_bounded p 4)
+    have hP3Zero : p 3 = 0 := by omega
+    have hLow4Zero : carry p 4 = 0 := hLow4.trans hPreviousBackZero
+    have hNext : Admissible (N + 1) (nextColumns p N) := by
+      simpa only [nextWidth, hGrow, Nat.one_ne_zero, if_false] using
+        NormalizationBridge.admissible_next p N hp
+    have hNextBit := carry_bounded (nextColumns p N) (N + 1)
+      hNext.2.2.1 ((N + 1) - 5) (Nat.sub_le _ _)
+    change backCarry (nextColumns p N) (N + 1) 5 ≤ 1 at hNextBit
+    have hNextBackZero : backCarry (nextColumns p N) (N + 1) 5 = 0 := by
+      by_cases hZero : backCarry (nextColumns p N) (N + 1) 5 = 0
+      · exact hZero
+      · have hOne : backCarry (nextColumns p N) (N + 1) 5 = 1 := by omega
+        exact False.elim
+          (P196.Direct196Nongrowth.GrowingPreviousNineOneBackInlet.previous_nine_zero_low_one_back_impossible
+            p (nextColumns p N) N 5 hp hNext (by decide) (by omega) hGrow
+            (fun _ _ => rfl) hP4Nine hBack4One hLow5Zero hOne)
+    exact ⟨hP3Zero, hLow4Zero, hP4Nine, hLow5Zero, hBack4One, hBack5One,
+      hNextBackZero⟩
+
+theorem canonical_one_seven_fifteen_nine_incoming
+    (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hn : 0 < n) (hd : Canonical (step n) d L) (hL : 7 ≤ L)
+    (hPrefix : columnSum d L 0 = 1 ∧ columnSum d L 1 = 7 ∧
+      columnSum d L 2 = 15 ∧ columnSum d L 3 = 9) :
+    ∃ (p : Nat → Nat) (N : Nat),
+      Canonical n p N ∧ carry (columnSum p N) N = 1 ∧ N + 1 = L ∧
+      (∀ i, i < L → nextColumns (columnSum p N) N i = columnSum d L i) ∧
+      NineIncoming (columnSum p N) N := by
+  obtain ⟨p, N, hp, hGrow, hWidth, hMap⟩ :=
+    canonical_outer_one_predecessor n d L hn hd hPrefix.1
+  let q := columnSum p N
+  have hq : Admissible N q := NormalizationBridge.canonical_admissible n p N hp
+  have hNextPrefix : nextColumns q N 0 = 1 ∧ nextColumns q N 1 = 7 ∧
+      nextColumns q N 2 = 15 ∧ nextColumns q N 3 = 9 :=
+    ⟨(hMap 0 (by omega)).trans hPrefix.1,
+     (hMap 1 (by omega)).trans hPrefix.2.1,
+     (hMap 2 (by omega)).trans hPrefix.2.2.1,
+     (hMap 3 (by omega)).trans hPrefix.2.2.2⟩
+  have hPhysical := physical_one_seven_fifteen_nine_incoming
+    q N hq (by omega) hGrow hNextPrefix
+  exact ⟨p, N, hp, hGrow, hWidth, hMap, hPhysical⟩
+
+theorem global_not_nine_fifteen_nine_incoming
+    (t ell W : Nat) (d e g : Nat → Nat)
+    (hCommon : CommonFrame t ell d)
+    (hK3 : K3NotNine t ell W d e g) :
+    ExistingHeadRefinement t ell W d e g ∧
+    ∃ (p : Nat → Nat) (L : Nat),
+      EarlierHistory t W g p L ∧
+      (columnSum g W 0 = 11 →
+        carry (columnSum p L) L = 0 →
+        carry (T (columnSum p L) L) L = 0 →
+        carry (R (columnSum p L) L) L = 0 →
+        columnSum g W 1 = 2 → columnSum p L 2 = 15 →
+        (((((FifteenContinuation (columnSum p L) L ∧
+            (columnSum p L 3 = 14 → columnSum p L 4 ≤ 1)) ∧
+          columnSum p L 3 ≠ 14 ∧
+          (columnSum p L 3 = 9 ∨ columnSum p L 3 = 10 ∨ columnSum p L 3 = 11)) ∧
+        (columnSum p L 3 = 9 → 9 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 10) ∧
+        (columnSum p L 3 = 10 → columnSum p L 4 ≤ 11) ∧
+        (columnSum p L 3 = 11 → 1 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 12)) ∧
+        (columnSum p L 3 = 10 → carry (columnSum p L) (L - 4) = 0 ∧
+          columnSum p L 4 ≤ 9)) ∧
+        (columnSum p L 3 = 9 → NineFollowing (columnSum p L) L ∧
+          columnSum e ell 3 = 9)) ∧
+        (columnSum p L 3 = 9 →
+          ∃ (a : Nat → Nat) (N : Nat),
+            Canonical (orbit 196 (t - 7)) a N ∧
+            carry (columnSum a N) N = 1 ∧ N + 1 = L ∧
+            (∀ i, i < L →
+              nextColumns (columnSum a N) N i = columnSum p L i) ∧
+            NineIncoming (columnSum a N) N ∧
+            (columnSum p L 4 = 9 → 9 ≤ columnSum p L 5) ∧
+            (columnSum p L 4 = 10 →
+              backCarry (columnSum p L) L 5 = 0 ∧ columnSum p L 5 ≤ 9))) := by
+  obtain ⟨hExisting, p, L, hHistory, hBranch⟩ :=
+    global_not_nine_fifteen_nine_following t ell W d e g hCommon hK3
+  refine ⟨hExisting, p, L, hHistory, ?_⟩
+  intro hEleven hcU hcT hcR hTwo hFifteen
+  have hOld := hBranch hEleven hcU hcT hcR hTwo hFifteen
+  refine ⟨hOld, ?_⟩
+  intro hNine
+  have hFollowing := (hOld.2 hNine).1
+  rcases hFollowing with
+    ⟨_, _, _, _, _, _, _, _, _, hNineFollowing, _⟩
+  rcases hHistory with ⟨hp, hL, _, _, _, _, _, hTail⟩
+  let u := columnSum p L
+  have hu : Admissible L u :=
+    NormalizationBridge.canonical_admissible (orbit 196 (t - 6)) p L hp
+  have hPrefix : ThreeZeroPrefix u L :=
+    (hTail hEleven hcU hcT hcR).2.1 hTwo
+  have hTime := hCommon.1
+  have hClock : t - 7 + 1 = t - 6 := by omega
+  have hStep : step (orbit 196 (t - 7)) = orbit 196 (t - 6) := by
+    change orbit 196 (t - 7 + 1) = orbit 196 (t - 6)
+    rw [hClock]
+  have hCan : Canonical (step (orbit 196 (t - 7))) p L := by
+    rw [hStep]
+    exact hp
+  obtain ⟨a, N, ha, hGrow, hWidth, hMap, hPorts⟩ :=
+    canonical_one_seven_fifteen_nine_incoming
+      (orbit 196 (t - 7)) p L (orbit_positive 196 (by decide) (t - 7))
+      hCan (by omega) ⟨hPrefix.1, hPrefix.2.1, hFifteen, hNine⟩
+  refine ⟨a, N, ha, hGrow, hWidth, hMap, hPorts, ?_, ?_⟩
+  · intro hNine4
+    have hBackFive := (hNineFollowing hNine4).1
+    change backCarry u L 5 = 1 at hBackFive
+    have hBackSix := carry_bounded u L hu.2.2.1 (L - 6) (Nat.sub_le _ _)
+    change backCarry u L 6 ≤ 1 at hBackSix
+    have hBackColumn := back_column_equation u L 5 hu.2.2.2.1 (by omega)
+    change 9 ≤ u 5
+    omega
+  · intro hTen4
+    have hOutputTen : nextColumns (columnSum a N) N 4 = 10 :=
+      (hMap 4 (by omega)).trans hTen4
+    have hTenPorts := hPorts.2.2.2.2.2 hOutputTen
+    rcases hTenPorts with ⟨_, _, _, _, _, _, hBackPhysical⟩
+    have hCarry := carry_congr_upto (nextColumns (columnSum a N) N) u L
+      hMap (L - 5) (Nat.sub_le _ _)
+    change carry (nextColumns (columnSum a N) N) (N + 1 - 5) = 0 at hBackPhysical
+    rw [hWidth] at hBackPhysical
+    have hBackFive : backCarry u L 5 = 0 := hCarry.symm.trans hBackPhysical
+    refine ⟨hBackFive, ?_⟩
+    have hBackColumn := back_column_equation u L 5 hu.2.2.2.1 (by omega)
+    have hBackOutput : backOutput u L 5 ≤ 9 := output_bounded u (L - 1 - 5)
+    change u 5 ≤ 9
+    omega
+
+#print axioms physical_one_seven_fifteen_nine_incoming
+#print axioms canonical_one_seven_fifteen_nine_incoming
+#print axioms global_not_nine_fifteen_nine_incoming
+
+/-! Uniform finite first-exit reduction for the SAME U15nine incoming history. Both zero/nine matched exit phases remain. This is a necessary reduction, not a branch contradiction or a new global seed. -/
+
+/-- The two SAME incoming matched phases alternate while the output stays nine. -/
+def ZeroNineIncomingAt (p : Nat → Nat) (N k : Nat) : Prop :=
+  (p (k - 1) = 9 * backCarry p N (k - 1) ∨
+    p (k - 1) = 9 + 9 * backCarry p N (k - 1)) ∧
+  carry p k = backCarry p N (k - 1)
+
+/-- A finite first exit, with both incoming phases and unassigned after-bits retained. -/
+def UniformNineIncomingExit (p u : Nat → Nat) (N : Nat) : Prop :=
+  ∃ j, 4 ≤ j ∧ j + 1 < N ∧ 10 ≤ u j ∧ u j ≤ 18 ∧
+    carry u j = 1 ∧ backCarry u (N + 1) j = 1 ∧
+    ZeroNineIncomingAt p N j ∧
+    (∀ k, 4 ≤ k → k < j →
+      u k = 9 ∧ carry u k = 1 ∧ backCarry u (N + 1) k = 1 ∧
+      ZeroNineIncomingAt p N k) ∧
+    (p (j - 1) = 9 * backCarry p N (j - 1) →
+      p (j - 1) = 0 ∧ u j = 10 ∧ carry p j = 0 ∧
+      p j = 9 ∧ carry p (j + 1) = 0 ∧
+      backCarry p N j = 1 ∧ backCarry p N (j + 1) = 1 ∧
+      backCarry u (N + 1) (j + 1) = 0) ∧
+    (p (j - 1) = 9 + 9 * backCarry p N (j - 1) →
+      p j = (u j - 9) + 9 * backCarry p N j ∧
+      carry p (j + 1) = backCarry p N j)
+
+private theorem nine_zero_nine_incoming_step
+    (p u : Nat → Nat) (N k : Nat)
+    (hp : Admissible N p) (hGrow : carry p N = 1)
+    (hMap : ∀ i, i < N + 1 → nextColumns p N i = u i)
+    (hk0 : 0 < k) (hk : k < N)
+    (hMatched : ZeroNineIncomingAt p N k) (hNine : u k = 9) :
+    ZeroNineIncomingAt p N (k + 1) := by
+  obtain ⟨hPrevious, hLow⟩ := hMatched
+  have hGrowth := next_column_overflow_interior p N k hk0 hk hp.2.2.2.1 hGrow
+  have hIndex : N - k + 1 = N - (k - 1) := by omega
+  rw [hIndex] at hGrowth
+  change nextColumns p N k + 10 * (carry p (k + 1) + backCarry p N (k - 1)) =
+    p k + p (k - 1) + carry p k + backCarry p N k at hGrowth
+  rw [hMap k (by omega), hNine, hLow] at hGrowth
+  have hBack := (folded_carry_transition p N k hk hp.2.2.2.1).2
+  have hBackIndex : N - 1 - k = N - (k + 1) := by omega
+  rw [hBackIndex] at hBack
+  change backCarry p N k = (p k + backCarry p N (k + 1)) / 10 at hBack
+  have hNextBit := carry_bounded p N hp.2.2.1 (N - (k + 1)) (Nat.sub_le _ _)
+  change backCarry p N (k + 1) ≤ 1 at hNextBit
+  change (p k = 9 * backCarry p N k ∨
+      p k = 9 + 9 * backCarry p N k) ∧ carry p (k + 1) = backCarry p N k
+  rcases hPrevious with hZero | hOffsetNine
+  · have hBalance : p k + backCarry p N k = 9 + 10 * carry p (k + 1) := by omega
+    have hNext := incoming_offset_nine (p k) (backCarry p N (k + 1))
+      (backCarry p N k) (carry p (k + 1)) (hp.2.2.1 k hk)
+      hNextBit hBack hBalance
+    exact ⟨Or.inr hNext.1, hNext.2⟩
+  · have hBalance : p k + backCarry p N k = 10 * carry p (k + 1) := by omega
+    have hNext := incoming_offset_zero (p k) (backCarry p N (k + 1))
+      (backCarry p N k) (carry p (k + 1)) (hp.2.2.1 k hk)
+      hNextBit hBack hBalance
+    exact ⟨Or.inl hNext.1, hNext.2⟩
+
+theorem nine_incoming_uniform_first_exit
+    (p u : Nat → Nat) (N : Nat)
+    (hp : Admissible N p) (hu : Admissible (N + 1) u)
+    (hRoom : 6 ≤ N) (hGrow : carry p N = 1)
+    (hMap : ∀ i, i < N + 1 → nextColumns p N i = u i)
+    (hUOne : u 1 = 7) (hLow : carry u 4 = 1)
+    (hBack : backCarry u (N + 1) 4 = 1)
+    (hInitial : ZeroNineIncomingAt p N 4) :
+    UniformNineIncomingExit p u N := by
+  classical
+  have hEnd : u (N - 1) = 7 := by
+    have hs := hu.2.2.2.1 1 (by omega)
+    have hi : N + 1 - 1 - 1 = N - 1 := by omega
+    rw [hi, hUOne] at hs
+    exact hs.symm
+  have hExists : ∃ j, 4 ≤ j ∧ j < N ∧ u j ≠ 9 :=
+    ⟨N - 1, by omega, by omega, by omega⟩
+  have hLeast : ∀ b, (4 ≤ b ∧ b < N ∧ u b ≠ 9) →
+      ∃ j, (4 ≤ j ∧ j < N ∧ u j ≠ 9) ∧
+        ∀ k, k < j → ¬ (4 ≤ k ∧ k < N ∧ u k ≠ 9) := by
+    intro b
+    induction b using Nat.strongRecOn with
+    | ind b ih =>
+      intro hb
+      by_cases hEarlier : ∃ k, k < b ∧ (4 ≤ k ∧ k < N ∧ u k ≠ 9)
+      · obtain ⟨k, hkb, hk⟩ := hEarlier
+        exact ih k hkb hk
+      · refine ⟨b, hb, ?_⟩
+        intro k hkb hk
+        exact hEarlier ⟨k, hkb, hk⟩
+  obtain ⟨b, hb⟩ := hExists
+  obtain ⟨j, hj, hMinimal⟩ := hLeast b hb
+  have hPrefix : ∀ k, 4 ≤ k → k < j → u k = 9 := by
+    intro k hk hkj
+    apply Classical.byContradiction
+    intro hNot
+    exact hMinimal k hkj ⟨hk, by omega, hNot⟩
+  have hInlets : ∀ k, 4 ≤ k → k ≤ j → ZeroNineIncomingAt p N k := by
+    intro k
+    induction k using Nat.strongRecOn with
+    | ind k ih =>
+      intro hk hkj
+      by_cases hFour : k = 4
+      · subst k
+        exact hInitial
+      · have hPrevious := ih (k - 1) (by omega) (by omega) (by omega)
+        have hNine := hPrefix (k - 1) (by omega) (by omega)
+        have hStep := nine_zero_nine_incoming_step p u N (k - 1) hp hGrow hMap
+          (by omega) (by omega) hPrevious hNine
+        have hIndex : k - 1 + 1 = k := by omega
+        simpa only [hIndex] using hStep
+  have hPorts : ∀ k, 4 ≤ k → k ≤ j →
+      carry u k = 1 ∧ backCarry u (N + 1) k = 1 := by
+    intro k
+    induction k using Nat.strongRecOn with
+    | ind k ih =>
+      intro hk hkj
+      by_cases hFour : k = 4
+      · subst k
+        exact ⟨hLow, hBack⟩
+      · have hPrevious := ih (k - 1) (by omega) (by omega) (by omega)
+        have hNine := hPrefix (k - 1) (by omega) (by omega)
+        have hIndex : k - 1 + 1 = k := by omega
+        have hLower : carry u (k - 1 + 1) = 1 := by
+          simp only [carry, hNine, hPrevious.1]
+        have hRef := back_column_equation u (N + 1) (k - 1)
+          hu.2.2.2.1 (by omega)
+        rw [hIndex, hNine, hPrevious.2] at hRef
+        have hBit := carry_bounded u (N + 1) hu.2.2.1 ((N + 1) - k) (Nat.sub_le _ _)
+        change backCarry u (N + 1) k ≤ 1 at hBit
+        have hReflected : backCarry u (N + 1) k = 1 := by omega
+        exact ⟨by simpa only [hIndex] using hLower, hReflected⟩
+  have hAt := hInlets j hj.1 (Nat.le_refl j)
+  have hAtPorts := hPorts j hj.1 (Nat.le_refl j)
+  have hBackColumn := back_column_equation u (N + 1) j hu.2.2.2.1 (by omega)
+  rw [hAtPorts.2] at hBackColumn
+  have hAfterBit := carry_bounded u (N + 1) hu.2.2.1 ((N + 1) - (j + 1)) (Nat.sub_le _ _)
+  change backCarry u (N + 1) (j + 1) ≤ 1 at hAfterBit
+  have hNotNine := hj.2.2
+  have hLower : 10 ≤ u j := by omega
+  have hUpper := hu.2.2.1 j (by omega)
+  have hNextRoom : j + 1 < N := by
+    apply Classical.byContradiction
+    intro hNot
+    have hLast : j = N - 1 := by omega
+    have hValue := hLower
+    rw [hLast, hEnd] at hValue
+    omega
+  refine ⟨j, hj.1, hNextRoom, hLower, hUpper, hAtPorts.1, hAtPorts.2, hAt, ?_, ?_, ?_⟩
+  · intro k hk hkj
+    have hpj := hPorts k hk (by omega)
+    exact ⟨hPrefix k hk hkj, hpj.1, hpj.2, hInlets k hk (by omega)⟩
+  · intro hZeroBase
+    have hPreviousIndex : j - 1 + 1 = j := by omega
+    have hBound :=
+      P196.Direct196Nongrowth.OlderHighAdjacentBounds.growing_next_bound_of_matched_previous
+        p u N (j - 1) 0 hp hGrow
+        (by simpa only [hPreviousIndex] using hMap j (by omega))
+        (by omega) (by omega)
+    change u (j - 1 + 1) + backCarry p N (j - 1) ≤ 10 at hBound
+    rw [hPreviousIndex] at hBound
+    have hTen : u j = 10 := by omega
+    have hPreviousBackZero : backCarry p N (j - 1) = 0 := by omega
+    have hPreviousZero : p (j - 1) = 0 := by omega
+    have hLowZero : carry p j = 0 := hAt.2.trans hPreviousBackZero
+    have hGrowing := next_column_overflow_interior p N j (by omega) hj.2.1 hp.2.2.2.1 hGrow
+    have hIndex : N - j + 1 = N - (j - 1) := by omega
+    rw [hIndex] at hGrowing
+    change nextColumns p N j + 10 * (carry p (j + 1) + backCarry p N (j - 1)) =
+      p j + p (j - 1) + carry p j + backCarry p N j at hGrowing
+    rw [hMap j (by omega), hTen, hPreviousZero, hLowZero, hPreviousBackZero] at hGrowing
+    have hScalarGrowth : 11 + 10 * carry p (j + 1) =
+        p j + 1 + backCarry p N j := by omega
+    have hColumn := column_equation p j
+    have hRef := back_column_equation p N j hp.2.2.2.1 hj.2.1
+    have hRefOut : backOutput p N j ≤ 9 := output_bounded p (N - 1 - j)
+    have hBit := carry_bounded p N hp.2.2.1 (N - j) (Nat.sub_le _ _)
+    have hNextBit := carry_bounded p N hp.2.2.1 (N - (j + 1)) (Nat.sub_le _ _)
+    obtain ⟨_, hNine, hLowNext, hBackAt, hBackNext⟩ :=
+      P196.Direct196Nongrowth.GrowingMatchedOneElevenScalar.one_eleven_scalar
+        (p j) (backCarry p N j) (backCarry p N (j + 1)) (carry p (j + 1))
+        (carry p j) (output p j) (hp.2.2.1 j hj.2.1) hBit hNextBit
+        (by omega) (by omega) hScalarGrowth hColumn (output_bounded p j)
+    have hOutputBack : backCarry u (N + 1) (j + 1) = 0 := by
+      by_cases hZero : backCarry u (N + 1) (j + 1) = 0
+      · exact hZero
+      · have hOne : backCarry u (N + 1) (j + 1) = 1 := by omega
+        exact False.elim
+          (P196.Direct196Nongrowth.GrowingPreviousNineOneBackInlet.previous_nine_zero_low_one_back_impossible
+            p u N (j + 1) hp hu (by omega) hNextRoom hGrow
+            (fun r hr => hMap r (by omega))
+            hNine hBackAt hLowNext hOne)
+    exact ⟨hPreviousZero, hTen, hLowZero, hNine, hLowNext, hBackAt, hBackNext, hOutputBack⟩
+  · intro hNineBase
+    by_cases hEighteen : u j = 18
+    · have hGrowing := next_column_overflow_interior p N j (by omega) hj.2.1 hp.2.2.2.1 hGrow
+      have hIndex : N - j + 1 = N - (j - 1) := by omega
+      rw [hIndex] at hGrowing
+      change nextColumns p N j + 10 * (carry p (j + 1) + backCarry p N (j - 1)) =
+        p j + p (j - 1) + carry p j + backCarry p N j at hGrowing
+      rw [hMap j (by omega), hEighteen, hNineBase, hAt.2] at hGrowing
+      have hBalance : p j + backCarry p N j = 9 + 10 * carry p (j + 1) := by omega
+      have hRef := (folded_carry_transition p N j hj.2.1 hp.2.2.2.1).2
+      have hIndexNext : N - 1 - j = N - (j + 1) := by omega
+      rw [hIndexNext] at hRef
+      change backCarry p N j = (p j + backCarry p N (j + 1)) / 10 at hRef
+      have hNextBit := carry_bounded p N hp.2.2.1 (N - (j + 1)) (Nat.sub_le _ _)
+      have hMatched := incoming_offset_nine (p j) (backCarry p N (j + 1))
+        (backCarry p N j) (carry p (j + 1)) (hp.2.2.1 j hj.2.1)
+        hNextBit hRef hBalance
+      simpa only [hEighteen] using hMatched
+    · have hOutput : nextColumns p N j = 9 + (u j - 9) := by
+        have hm := hMap j (by omega)
+        omega
+      exact P196.Direct196Nongrowth.GrowingMatchedOffset.physical_matched_growing_offset
+        p N j 9 (u j - 9) (backCarry p N (j - 1)) hp ⟨by omega, hj.2.1⟩ hGrow
+        hNineBase hAt.2 rfl hOutput ⟨by omega, by omega⟩
+
+theorem global_not_nine_fifteen_nine_uniform_exit
+    (t ell W : Nat) (d e g : Nat → Nat)
+    (hCommon : CommonFrame t ell d)
+    (hK3 : K3NotNine t ell W d e g) :
+    ExistingHeadRefinement t ell W d e g ∧
+    ∃ (p : Nat → Nat) (L : Nat),
+      EarlierHistory t W g p L ∧
+      (columnSum g W 0 = 11 →
+        carry (columnSum p L) L = 0 →
+        carry (T (columnSum p L) L) L = 0 →
+        carry (R (columnSum p L) L) L = 0 →
+        columnSum g W 1 = 2 → columnSum p L 2 = 15 →
+        ((((((FifteenContinuation (columnSum p L) L ∧
+            (columnSum p L 3 = 14 → columnSum p L 4 ≤ 1)) ∧
+          columnSum p L 3 ≠ 14 ∧
+          (columnSum p L 3 = 9 ∨ columnSum p L 3 = 10 ∨ columnSum p L 3 = 11)) ∧
+        (columnSum p L 3 = 9 → 9 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 10) ∧
+        (columnSum p L 3 = 10 → columnSum p L 4 ≤ 11) ∧
+        (columnSum p L 3 = 11 → 1 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 12)) ∧
+        (columnSum p L 3 = 10 → carry (columnSum p L) (L - 4) = 0 ∧
+          columnSum p L 4 ≤ 9)) ∧
+        (columnSum p L 3 = 9 → NineFollowing (columnSum p L) L ∧
+          columnSum e ell 3 = 9)) ∧
+        (columnSum p L 3 = 9 →
+          ∃ (a : Nat → Nat) (N : Nat),
+            Canonical (orbit 196 (t - 7)) a N ∧
+            carry (columnSum a N) N = 1 ∧ N + 1 = L ∧
+            (∀ i, i < L →
+              nextColumns (columnSum a N) N i = columnSum p L i) ∧
+            NineIncoming (columnSum a N) N ∧
+            (columnSum p L 4 = 9 → 9 ≤ columnSum p L 5) ∧
+            (columnSum p L 4 = 10 →
+              backCarry (columnSum p L) L 5 = 0 ∧ columnSum p L 5 ≤ 9))) ∧
+        (columnSum p L 3 = 9 →
+          ∃ (a : Nat → Nat) (N : Nat),
+            Canonical (orbit 196 (t - 7)) a N ∧
+            carry (columnSum a N) N = 1 ∧ N + 1 = L ∧
+            (∀ i, i < L →
+              nextColumns (columnSum a N) N i = columnSum p L i) ∧
+            NineIncoming (columnSum a N) N ∧
+            UniformNineIncomingExit (columnSum a N) (columnSum p L) N)) := by
+  obtain ⟨hExisting, p, L, hHistory, hBranch⟩ :=
+    global_not_nine_fifteen_nine_incoming t ell W d e g hCommon hK3
+  refine ⟨hExisting, p, L, hHistory, ?_⟩
+  intro hEleven hcU hcT hcR hTwo hFifteen
+  have hOld := hBranch hEleven hcU hcT hcR hTwo hFifteen
+  refine ⟨hOld, ?_⟩
+  intro hNine
+  let u := columnSum p L
+  change u 3 = 9 at hNine
+  have hContinuation : FifteenContinuation u L := hOld.1.1.1.1.1.1
+  have hBackU : backCarry u L 4 = 1 := by
+    rcases hContinuation.2.2.1 with hNineCase | hTenCase | hElevenCase | hFourteenCase
+    · exact hNineCase.2.2.1
+    · have hx := hTenCase.1
+      omega
+    · have hx := hElevenCase.1
+      omega
+    · have hx := hFourteenCase.1
+      omega
+  obtain ⟨a, N, ha, hGrow, hWidth, hMap, hIncoming, _, _⟩ := hOld.2 hNine
+  rcases hHistory with ⟨hp, hL, _, _, _, _, _, hTail⟩
+  have hPrefix : ThreeZeroPrefix u L :=
+    (hTail hEleven hcU hcT hcR).2.1 hTwo
+  have huL : Admissible L u :=
+    NormalizationBridge.canonical_admissible (orbit 196 (t - 6)) p L hp
+  have hu : Admissible (N + 1) u := by simpa only [hWidth] using huL
+  let q := columnSum a N
+  have hq : Admissible N q :=
+    NormalizationBridge.canonical_admissible (orbit 196 (t - 7)) a N ha
+  have hMapped : ∀ i, i < N + 1 → nextColumns q N i = u i := by
+    intro i hi
+    exact hMap i (by omega)
+  have hInitial : ZeroNineIncomingAt q N 4 := by
+    change (q 3 = 9 * backCarry q N 3 ∨ q 3 = 9 + 9 * backCarry q N 3) ∧
+      carry q 4 = backCarry q N 3
+    exact ⟨Or.inl hIncoming.2.1.1, hIncoming.2.1.2⟩
+  have hBack : backCarry u (N + 1) 4 = 1 := by simpa only [hWidth] using hBackU
+  have hUniform := nine_incoming_uniform_first_exit
+    q u N hq hu (by omega) hGrow hMapped hPrefix.2.1 hContinuation.1 hBack hInitial
+  exact ⟨a, N, ha, hGrow, hWidth, hMap, hIncoming, hUniform⟩
+
+#print axioms nine_incoming_uniform_first_exit
+#print axioms global_not_nine_fifteen_nine_uniform_exit
+
+/-! SAME-history uniform G/E restriction at the first exit. The initial j=4/5 boundaries and both incoming matched phases are retained. No branch contradiction or universal selected seed is claimed. -/
+
+/-- The already-retained first-exit body, now named at its SAME chosen index. -/
+def UniformNineIncomingExitAt (p u : Nat → Nat) (N j : Nat) : Prop :=
+  4 ≤ j ∧ j + 1 < N ∧ 10 ≤ u j ∧ u j ≤ 18 ∧
+    carry u j = 1 ∧ backCarry u (N + 1) j = 1 ∧
+    ZeroNineIncomingAt p N j ∧
+    (∀ k, 4 ≤ k → k < j →
+      u k = 9 ∧ carry u k = 1 ∧ backCarry u (N + 1) k = 1 ∧
+      ZeroNineIncomingAt p N k) ∧
+    (p (j - 1) = 9 * backCarry p N (j - 1) →
+      p (j - 1) = 0 ∧ u j = 10 ∧ carry p j = 0 ∧
+      p j = 9 ∧ carry p (j + 1) = 0 ∧
+      backCarry p N j = 1 ∧ backCarry p N (j + 1) = 1 ∧
+      backCarry u (N + 1) (j + 1) = 0) ∧
+    (p (j - 1) = 9 + 9 * backCarry p N (j - 1) →
+      p j = (u j - 9) + 9 * backCarry p N j ∧
+      carry p (j + 1) = backCarry p N j)
+
+/-- Exact three-nongrowing ports before the first exit. Following reflected
+bits remain free; each small output is correlated with those SAME bits. -/
+def NineZeroStripAt (u : Nat → Nat) (L k : Nat) : Prop :=
+  T u L k = 0 ∧ carry (T u L) k = 0 ∧ carry (R u L) k = 0 ∧
+  R u L k = backCarry (T u L) L (k + 1) ∧
+  backCarry (T u L) L k = 0 ∧ backCarry (R u L) L k = 0 ∧
+  Q u L k = 2 * backCarry (T u L) L (k + 1) +
+    backCarry (R u L) L (k + 1) ∧
+  Q u L k ≤ 3 ∧
+  carry (T u L) (k + 1) = 0 ∧ carry (R u L) (k + 1) = 0 ∧
+  carry (Q u L) (k + 1) = 0 ∧ backCarry (Q u L) L k = 0
+
+/-- A necessary G/E restriction at an arbitrary exit beyond the initial two
+boundary indices. Both individual exit bits and all incoming phases remain. -/
+def GuardedNineZeroExit (u : Nat → Nat) (L j : Nat) : Prop :=
+  (∀ k, 4 ≤ k → k < j → NineZeroStripAt u L k) ∧
+  Q u L (j - 2) = 0 ∧
+  Q u L (j - 1) = 2 * backCarry (T u L) L j + backCarry (R u L) L j ∧
+  carry (Q u L) (j - 1) = 0 ∧ carry (Q u L) j = 0 ∧
+  backCarry (Q u L) L (j - 2) = 0 ∧ backCarry (Q u L) L (j - 1) = 0 ∧
+  nextColumns (Q u L) L (j - 1) =
+    2 * backCarry (T u L) L j + backCarry (R u L) L j ∧
+  backCarry (T u L) L j + backCarry (R u L) L j ≤ 1 ∧
+  nextColumns (Q u L) L (j - 1) ≤ 2 ∧
+  carry (nextColumns (Q u L) L) j = 0 ∧
+  backCarry (nextColumns (Q u L) L) (L + 1) (j - 1) = 0
+
+private theorem nine_zero_strip_step
+    (u : Nat → Nat) (L k : Nat)
+    (hu : Admissible L u) (hk : k < L)
+    (hcU : carry u L = 0) (hcT : carry (T u L) L = 0)
+    (hcR : carry (R u L) L = 0)
+    (hNine : u k = 9) (hULow : carry u k = 1)
+    (hUBack : backCarry u L k = 1)
+    (hTLow : carry (T u L) k = 0) (hRLow : carry (R u L) k = 0) :
+    NineZeroStripAt u L k := by
+  have hT : Admissible L (T u L) := by
+    simpa only [T, nextWidth, hcU, if_true] using
+      NormalizationBridge.admissible_next u L hu
+  have hR : Admissible L (R u L) := by
+    simpa only [R, nextWidth, hcT, if_true] using
+      NormalizationBridge.admissible_next (T u L) L hT
+  have hQ : Admissible L (Q u L) := by
+    simpa only [Q, nextWidth, hcR, if_true] using
+      NormalizationBridge.admissible_next (R u L) L hR
+  have hIndex : L - 1 - k = L - (k + 1) := by omega
+  have hUBit := carry_bounded u L hu.2.2.1 (L - (k + 1)) (Nat.sub_le _ _)
+  change backCarry u L (k + 1) ≤ 1 at hUBit
+  have hUEquation := back_column_equation u L k hu.2.2.2.1 hk
+  rw [hNine, hUBack] at hUEquation
+  have hUAfter : backCarry u L (k + 1) = 1 := by omega
+  have hUEmission := folded_emission_no_overflow u L k hk hu.2.2.2.1 hcU
+  rw [hIndex] at hUEmission
+  change T u L k = (u k + carry u k) % 10 +
+    (u k + backCarry u L (k + 1)) % 10 at hUEmission
+  have hTZero : T u L k = 0 := by
+    rw [hNine, hULow, hUAfter] at hUEmission
+    exact hUEmission
+  have hTBit := carry_bounded (T u L) L hT.2.2.1
+    (L - (k + 1)) (Nat.sub_le _ _)
+  change backCarry (T u L) L (k + 1) ≤ 1 at hTBit
+  have hTEquation := back_column_equation (T u L) L k hT.2.2.2.1 hk
+  rw [hTZero] at hTEquation
+  have hTBack : backCarry (T u L) L k = 0 := by omega
+  have hTEmission := folded_emission_no_overflow (T u L) L k hk hT.2.2.2.1 hcT
+  rw [hIndex] at hTEmission
+  change R u L k = (T u L k + carry (T u L) k) % 10 +
+    (T u L k + backCarry (T u L) L (k + 1)) % 10 at hTEmission
+  rw [hTZero, hTLow] at hTEmission
+  have hRValue : R u L k = backCarry (T u L) L (k + 1) := by omega
+  have hRBit := carry_bounded (R u L) L hR.2.2.1
+    (L - (k + 1)) (Nat.sub_le _ _)
+  change backCarry (R u L) L (k + 1) ≤ 1 at hRBit
+  have hREquation := back_column_equation (R u L) L k hR.2.2.2.1 hk
+  have hRBack : backCarry (R u L) L k = 0 := by omega
+  have hREmission := folded_emission_no_overflow (R u L) L k hk hR.2.2.2.1 hcR
+  rw [hIndex] at hREmission
+  change Q u L k = (R u L k + carry (R u L) k) % 10 +
+    (R u L k + backCarry (R u L) L (k + 1)) % 10 at hREmission
+  rw [hRLow] at hREmission
+  have hQValue : Q u L k = 2 * backCarry (T u L) L (k + 1) +
+      backCarry (R u L) L (k + 1) := by omega
+  have hQSmall : Q u L k ≤ 3 := by omega
+  have hQLowBit := carry_bounded (Q u L) L hQ.2.2.1 k (by omega)
+  have hQBit := carry_bounded (Q u L) L hQ.2.2.1
+    (L - (k + 1)) (Nat.sub_le _ _)
+  change backCarry (Q u L) L (k + 1) ≤ 1 at hQBit
+  have hQEquation := back_column_equation (Q u L) L k hQ.2.2.2.1 hk
+  have hQBack : backCarry (Q u L) L k = 0 := by omega
+  have hTLowNext : carry (T u L) (k + 1) = 0 := by
+    change (T u L k + carry (T u L) k) / 10 = 0
+    rw [hTZero, hTLow]
+    rfl
+  have hRLowNext : carry (R u L) (k + 1) = 0 := by
+    change (R u L k + carry (R u L) k) / 10 = 0
+    rw [hRLow]
+    omega
+  have hQLowNext : carry (Q u L) (k + 1) = 0 := by
+    change (Q u L k + carry (Q u L) k) / 10 = 0
+    omega
+  exact ⟨hTZero, hTLow, hRLow, hRValue, hTBack, hRBack, hQValue,
+    hQSmall, hTLowNext, hRLowNext, hQLowNext, hQBack⟩
+
+theorem nine_zero_strip_before_exit
+    (u : Nat → Nat) (L j : Nat) (hu : Admissible L u)
+    (hcU : carry u L = 0) (hcT : carry (T u L) L = 0)
+    (hcR : carry (R u L) L = 0)
+    (hTLow : carry (T u L) 4 = 0) (hRLow : carry (R u L) 4 = 0)
+    (hRoom : j < L)
+    (hStrip : ∀ k, 4 ≤ k → k < j →
+      u k = 9 ∧ carry u k = 1 ∧ backCarry u L k = 1) :
+    ∀ k, 4 ≤ k → k < j → NineZeroStripAt u L k := by
+  intro k
+  induction k using Nat.strongRecOn with
+  | ind k ih =>
+    intro hFour hk
+    have hLower : carry (T u L) k = 0 ∧ carry (R u L) k = 0 := by
+      by_cases hFirst : k = 4
+      · simpa only [hFirst] using And.intro hTLow hRLow
+      · have hPrevious := ih (k - 1) (by omega) (by omega) (by omega)
+        rcases hPrevious with ⟨_, _, _, _, _, _, _, _, hTNext, hRNext, _, _⟩
+        have hIndex : k - 1 + 1 = k := by omega
+        simpa only [hIndex] using And.intro hTNext hRNext
+    obtain ⟨hNine, hULow, hUBack⟩ := hStrip k hFour hk
+    exact nine_zero_strip_step u L k hu (by omega) hcU hcT hcR
+      hNine hULow hUBack hLower.1 hLower.2
+
+
+theorem nine_zero_exit_guarded_ports
+    (u : Nat → Nat) (L j : Nat) (hu : Admissible L u)
+    (hcU : carry u L = 0) (hcT : carry (T u L) L = 0)
+    (hcR : carry (R u L) L = 0)
+    (hTLow : carry (T u L) 4 = 0) (hRLow : carry (R u L) 4 = 0)
+    (hRoom : 6 ≤ j ∧ j < L)
+    (hStrip : ∀ k, 4 ≤ k → k < j →
+      u k = 9 ∧ carry u k = 1 ∧ backCarry u L k = 1)
+    (hQGrow : carry (Q u L) L = 1)
+    (hEGuard : nextColumns (Q u L) L (j - 1) ≠ 3) :
+    GuardedNineZeroExit u L j := by
+  have hAll := nine_zero_strip_before_exit u L j hu hcU hcT hcR
+    hTLow hRLow hRoom.2 hStrip
+  have hPrevious := hAll (j - 1) (by omega) (by omega)
+  have hBefore := hAll (j - 2) (by omega) (by omega)
+  rcases hPrevious with ⟨_, _, _, _, hTBack, hRBack, hQPrevious,
+    _, _, _, hQLow, hQBackPrevious⟩
+  rcases hBefore with ⟨_, _, _, _, _, _, hQBefore, _, _, _,
+    hQLowPrevious, hQBackBefore⟩
+  have hIndex1 : j - 1 + 1 = j := by omega
+  have hIndex2 : j - 2 + 1 = j - 1 := by omega
+  rw [hIndex1] at hQPrevious hQLow
+  rw [hIndex2] at hQBefore hQLowPrevious
+  have hQZero : Q u L (j - 2) = 0 := by
+    rw [hTBack, hRBack] at hQBefore
+    exact hQBefore
+  have hT : Admissible L (T u L) := by
+    simpa only [T, nextWidth, hcU, if_true] using
+      NormalizationBridge.admissible_next u L hu
+  have hR : Admissible L (R u L) := by
+    simpa only [R, nextWidth, hcT, if_true] using
+      NormalizationBridge.admissible_next (T u L) L hT
+  have hQ : Admissible L (Q u L) := by
+    simpa only [Q, nextWidth, hcR, if_true] using
+      NormalizationBridge.admissible_next (R u L) L hR
+  have hTBit := carry_bounded (T u L) L hT.2.2.1 (L - j) (Nat.sub_le _ _)
+  have hRBit := carry_bounded (R u L) L hR.2.2.1 (L - j) (Nat.sub_le _ _)
+  change backCarry (T u L) L j ≤ 1 at hTBit
+  change backCarry (R u L) L j ≤ 1 at hRBit
+  have hGrowth := next_column_overflow_interior (Q u L) L (j - 1)
+    (by omega) (by omega) hQ.2.2.2.1 hQGrow
+  have hBeforeIndex : j - 1 - 1 = j - 2 := by omega
+  have hBackIndex : L - (j - 1) + 1 = L - (j - 2) := by omega
+  rw [hIndex1, hBeforeIndex, hBackIndex] at hGrowth
+  change nextColumns (Q u L) L (j - 1) +
+      10 * (carry (Q u L) j + backCarry (Q u L) L (j - 2)) =
+    Q u L (j - 1) + Q u L (j - 2) +
+      carry (Q u L) (j - 1) + backCarry (Q u L) L (j - 1) at hGrowth
+  have hEValue : nextColumns (Q u L) L (j - 1) =
+      2 * backCarry (T u L) L j + backCarry (R u L) L j := by omega
+  have hNotBoth : backCarry (T u L) L j + backCarry (R u L) L j ≤ 1 := by
+    apply Classical.byContradiction
+    intro hBad
+    have hThree : nextColumns (Q u L) L (j - 1) = 3 := by omega
+    exact hEGuard hThree
+  have hESmall : nextColumns (Q u L) L (j - 1) ≤ 2 := by omega
+  have hE : Admissible (L + 1) (nextColumns (Q u L) L) := by
+    simpa only [nextWidth, hQGrow, Nat.one_ne_zero, if_false] using
+      NormalizationBridge.admissible_next (Q u L) L hQ
+  have hELowBit := carry_bounded (nextColumns (Q u L) L) (L + 1)
+    hE.2.2.1 (j - 1) (by omega)
+  have hELow : carry (nextColumns (Q u L) L) j = 0 := by
+    rw [← hIndex1]
+    change (nextColumns (Q u L) L (j - 1) +
+      carry (nextColumns (Q u L) L) (j - 1)) / 10 = 0
+    omega
+  have hEBit := carry_bounded (nextColumns (Q u L) L) (L + 1)
+    hE.2.2.1 (L + 1 - j) (Nat.sub_le _ _)
+  have hEEquation := back_column_equation (nextColumns (Q u L) L) (L + 1)
+    (j - 1) hE.2.2.2.1 (by omega)
+  rw [hIndex1] at hEEquation
+  change backCarry (nextColumns (Q u L) L) (L + 1) j ≤ 1 at hEBit
+  have hEBack : backCarry (nextColumns (Q u L) L) (L + 1) (j - 1) = 0 := by omega
+  exact ⟨hAll, hQZero, hQPrevious, hQLowPrevious, hQLow, hQBackBefore,
+    hQBackPrevious, hEValue, hNotBoth, hESmall, hELow, hEBack⟩
+
+
+theorem global_not_nine_fifteen_nine_guarded_exit
+    (t ell W : Nat) (d e g : Nat → Nat)
+    (hCommon : CommonFrame t ell d)
+    (hK3 : K3NotNine t ell W d e g) :
+    ExistingHeadRefinement t ell W d e g ∧
+    ∃ (p : Nat → Nat) (L : Nat),
+      EarlierHistory t W g p L ∧
+      (columnSum g W 0 = 11 →
+        carry (columnSum p L) L = 0 →
+        carry (T (columnSum p L) L) L = 0 →
+        carry (R (columnSum p L) L) L = 0 →
+        columnSum g W 1 = 2 →
+        columnSum p L 2 = 15 →
+        (((((((FifteenContinuation (columnSum p L) L ∧
+            (columnSum p L 3 = 14 → columnSum p L 4 ≤ 1)) ∧
+          columnSum p L 3 ≠ 14 ∧
+          (columnSum p L 3 = 9 ∨ columnSum p L 3 = 10 ∨ columnSum p L 3 = 11)) ∧
+        (columnSum p L 3 = 9 → 9 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 10) ∧
+        (columnSum p L 3 = 10 → columnSum p L 4 ≤ 11) ∧
+        (columnSum p L 3 = 11 → 1 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 12)) ∧
+        (columnSum p L 3 = 10 → carry (columnSum p L) (L - 4) = 0 ∧
+          columnSum p L 4 ≤ 9)) ∧
+        (columnSum p L 3 = 9 → NineFollowing (columnSum p L) L ∧
+          columnSum e ell 3 = 9)) ∧
+        (columnSum p L 3 = 9 →
+          ∃ (a : Nat → Nat) (N : Nat),
+            Canonical (orbit 196 (t - 7)) a N ∧
+            carry (columnSum a N) N = 1 ∧ N + 1 = L ∧
+            (∀ i, i < L →
+              nextColumns (columnSum a N) N i = columnSum p L i) ∧
+            NineIncoming (columnSum a N) N ∧
+            (columnSum p L 4 = 9 → 9 ≤ columnSum p L 5) ∧
+            (columnSum p L 4 = 10 →
+              backCarry (columnSum p L) L 5 = 0 ∧ columnSum p L 5 ≤ 9))) ∧
+        (columnSum p L 3 = 9 →
+          ∃ (a : Nat → Nat) (N : Nat),
+            Canonical (orbit 196 (t - 7)) a N ∧
+            carry (columnSum a N) N = 1 ∧ N + 1 = L ∧
+            (∀ i, i < L →
+              nextColumns (columnSum a N) N i = columnSum p L i) ∧
+            NineIncoming (columnSum a N) N ∧
+            UniformNineIncomingExit (columnSum a N) (columnSum p L) N)) ∧
+        (columnSum p L 3 = 9 →
+          ∃ (a : Nat → Nat) (N j : Nat),
+            Canonical (orbit 196 (t - 7)) a N ∧
+            carry (columnSum a N) N = 1 ∧ N + 1 = L ∧
+            (∀ i, i < L →
+              nextColumns (columnSum a N) N i = columnSum p L i) ∧
+            NineIncoming (columnSum a N) N ∧
+            UniformNineIncomingExitAt (columnSum a N) (columnSum p L) N j ∧
+            (6 ≤ j →
+              GuardedNineZeroExit (columnSum p L) L j ∧
+              columnSum e ell (j - 1) =
+                2 * backCarry (T (columnSum p L) L) L j +
+                  backCarry (R (columnSum p L) L) L j))) := by
+  obtain ⟨hExisting, p, L, hHistory, hBranch⟩ :=
+    global_not_nine_fifteen_nine_uniform_exit t ell W d e g hCommon hK3
+  refine ⟨hExisting, p, L, hHistory, ?_⟩
+  intro hEleven hcU hcT hcR hTwo hFifteen
+  have hOld := hBranch hEleven hcU hcT hcR hTwo hFifteen
+  refine ⟨hOld, ?_⟩
+  intro hNine
+  let u := columnSum p L
+  change u 3 = 9 at hNine
+  have hContinuation : FifteenContinuation u L := hOld.1.1.1.1.1.1.1
+  have hTLow : carry (T u L) 4 = 0 := by
+    rcases hContinuation.2.2.1 with hNineCase | hTenCase | hElevenCase | hFourteenCase
+    · exact hNineCase.2.1
+    · have hx := hTenCase.1
+      omega
+    · have hx := hElevenCase.1
+      omega
+    · have hx := hFourteenCase.1
+      omega
+  obtain ⟨a, N, ha, hGrow, hWidth, hMap, hIncoming, hUniform⟩ := hOld.2 hNine
+  obtain ⟨j, hExit⟩ := hUniform
+  refine ⟨a, N, j, ha, hGrow, hWidth, hMap, hIncoming, hExit, ?_⟩
+  intro hSix
+  rcases hExit with ⟨_, hRoom, _, _, _, _, _, hStrip, _, _⟩
+  rcases hHistory with ⟨hp, hL, hPairWidth, hPairMap, _, _, _, _⟩
+  have hu : Admissible L u :=
+    NormalizationBridge.canonical_admissible (orbit 196 (t - 6)) p L hp
+  have hStripU : ∀ k, 4 ≤ k → k < j →
+      u k = 9 ∧ carry u k = 1 ∧ backCarry u L k = 1 := by
+    intro k hFour hk
+    obtain ⟨hValue, hLow, hBack, _⟩ := hStrip k hFour hk
+    exact ⟨hValue, hLow, by simpa only [hWidth] using hBack⟩
+  have hCT : carry (nextColumns u L) L = 0 := hcT
+  have hCR : carry (nextColumns (nextColumns u L) L) L = 0 := hcR
+  have hWL : W = L := by
+    have hZero : (iterPairs u L 3).1 = L := by
+      simp only [iterPairs, nextWidth, hcU, hCT, hCR, if_true]
+    omega
+  have hQMap : ∀ i, i < L → Q u L i = columnSum g W i := by
+    intro i hi
+    have hm := hPairMap i (by omega)
+    simpa only [iterPairs, nextWidth, hcU, hCT, hCR, if_true, Q, R, T] using hm
+  rcases hK3 with ⟨_, _, _, hgrow, _, hfull, _⟩
+  have hGrowGL : carry (columnSum g W) L = 1 := by
+    simpa only [hWL] using hgrow
+  have hQGrow : carry (Q u L) L = 1 :=
+    (carry_congr_upto (Q u L) (columnSum g W) L hQMap L (Nat.le_refl L)).trans hGrowGL
+  have hNextL : nextColumns (Q u L) L (j - 1) =
+      nextColumns (columnSum g W) L (j - 1) := by
+    simp only [nextColu
