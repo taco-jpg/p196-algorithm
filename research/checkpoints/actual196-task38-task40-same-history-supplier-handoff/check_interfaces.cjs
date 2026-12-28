@@ -1,0 +1,66 @@
+"use strict";
+function declarations(body){const m=[...body.matchAll(/^(private )?(theorem|def|abbrev) ([A-Za-z0-9_]+)/gm)];return m.map((x,i)=>{let s=body.slice(x.index,i+1<m.length?m[i+1].index:body.length);s=s.split(/\n(?:\/--|\/-!|end |#print )/)[0].trimEnd();return{name:x[3],private:!!x[1],kind:x[2],text:s};});}function extract(body,audit,moduleName){const out={endpoints:[],full_public_types:{},full_expanded_types:{},raw_public_types:{},raw_expanded_types:{},argument_order:{},explicit_argument_counts:{},calls:{}};const pm=[...body.matchAll(/^theorem ([A-Za-z0-9_]+)\b/gm)],examples=[...audit.matchAll(/^example\b/gm)];if(pm.length!==examples.length)throw Error("Public/example count mismatch");pm.forEach((m,i)=>{const name=moduleName+"."+m[1],raw=body.slice(m.index+m[0].length,body.indexOf(":=",m.index)),em=examples[i],eraw=audit.slice(em.index+em[0].length,audit.indexOf(":=",em.index)),eb=audit.slice(audit.indexOf(":=",em.index),i+1<examples.length?examples[i+1].index:audit.indexOf("#print",em.index)),call=eb.match(/\bexact\s+([A-Za-z0-9_.]+)\s+([^\n]+)/),args=[...raw.matchAll(/\(([A-Za-z0-9_ ]+)\s*:/g)].flatMap(v=>v[1].trim().split(/\s+/));out.endpoints.push(name);out.raw_public_types[name]=raw;out.raw_expanded_types[name]=eraw;out.full_public_types[name]=raw.trim();out.full_expanded_types[name]=eraw.trim();out.argument_order[name]=args;out.explicit_argument_counts[name]=args.length;out.calls[name]=call?{name:call[1],args:call[2].trim().split(/\s+/)}:null;});return out;}
+function run(records,H,interfaces,handoff,nativeStatus,compatibility){
+ const checks=[],C=(id,ok)=>checks.push({id,ok:!!ok}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+ const by=Object.fromEntries(records.map(r=>[r.id,r])),J=id=>JSON.parse(by[id].content);
+ C("unique-complete-inputs",records.length===18&&new Set(records.map(x=>x.id)).size===18);
+ for(const r of records)C("whole-input:"+r.id,r.complete===true&&pin(H(r.content),r)&&/^[a-f0-9]{40}$/.test(r.ref));
+ for(const [id,expectedN] of [["task38",2],["task40",7]]){
+  const a=J(id+"-api"),e=extract(by[id+"-source"].content,by[id+"-audit"].content,a.module),out=interfaces[id];
+  C(id+":endpoint-count",e.endpoints.length===expectedN);
+  C(id+":source-pin",pin(a.source,by[id+"-source"])&&pin(out.source,by[id+"-source"]));
+  C(id+":audit-pin",pin(a.audit,by[id+"-audit"])&&pin(out.audit,by[id+"-audit"]));
+  C(id+":all-four-maps",["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types"].every(k=>eq(a[k],e[k])&&eq(out[k],e[k])));
+  C(id+":all-callers",eq(a.argument_order,e.argument_order)&&eq(a.explicit_argument_counts,e.explicit_argument_counts)&&eq(out.calls,e.calls));
+  for(const ep of e.endpoints)C(id+":raw-audit:"+ep,e.raw_public_types[ep]===e.raw_expanded_types[ep]&&e.calls[ep].name===ep&&eq(e.calls[ep].args,e.argument_order[ep]));
+  C(id+":not-native",a.native_acceptance===false);
+ }
+ const e38=interfaces.task38,first=e38.endpoints[0],t38=e38.raw_public_types[first],e40=interfaces.task40,last=e40.endpoints.at(-1),t40=e40.raw_public_types[last];
+ C("Task38-current-source-corrected",by["task38-source"].ref==="740f7bbc825ada2c5cb22f76815265be18f4b806"&&by["task38-audit"].ref==="40cdc9f1f59c2bba75857ee37c0cf807aa71c13a");
+ C("Task38-author-final",J("task38-receipt").current_source_commit===by["task38-source"].ref&&interfaces.task38.author_final==="4ac13c2f41bf1156f7688ab47717ae8ebb2625c0");
+ C("Task38-correct-13-caller-interface",first.endsWith(".actual196_ten_thirteen_six_fifteen_frontier")&&e38.explicit_argument_counts[first]===13&&H(t38).bytes===2478&&handoff.task38_application.endpoint===first);
+ C("Task38-target-specialization",eq(handoff.starting_context.prefix,[10,13,15,17])&&handoff.task38_application.argument_mapping.b===1&&handoff.task38_application.argument_mapping.c===1);
+ C("Task38-same-width-full-joins",t38.match(/\(∀ i : Nat, i < W →/g).length===3&&t38.includes("Canonical (orbit 196 (k-1)) p W")&&t38.includes("Canonical (orbit 196 ((k-1)-1)) q W")&&t38.includes("Canonical (orbit 196 (((k-1)-1)-1)) r W"));
+ for(const row of ["[5,6,17,18]","[2,13,8,9]","[1,6,14,9]"])C("Task38-row:"+row,t38.includes(row));
+ C("Task38-no-exclusion",t38.includes("b = 1 ∧ c = 1")&&!t38.trim().endsWith("False"));
+ C("Task40-current-original-authority",by["task40-source"].ref==="c98210b57c7b59cdc626d7214853231d6beef793"&&by["task40-audit"].ref===by["task40-source"].ref);
+ C("Task40-seven-endpoint-full-final",H(t40).bytes===5455&&e40.explicit_argument_counts[last]===9&&handoff.task40_endpoint===last);
+ C("Task40-growing-same-width-minus-one",t40.includes("Canonical (orbit 196 (k-1)) p (W-1)")&&t40.includes("carry (columnSum p (W-1)) (W-1) = 1")&&t40.includes("[10,5,9,0]"));
+ C("Task40-retained-t-guard",t40.includes("t ≤ 1")&&t40.includes("[1,0,0,0,t]")&&t40.includes("8 ≤ W"));
+ for(const row of ["[5,2,9,10]","[2,11,9,4]","[5,2,14,9]","[2,11,6,9]","[1,5,13,9]"])C("Task40-branch-row:"+row,t40.includes(row));
+ C("Task40-distinct-terminal-clocks",t40.includes("Canonical (orbit 196 (((k-1)-1)-1)) r (W-1)")&&t40.includes("Canonical (orbit 196 ((((k-1)-1)-1)-1)) s (W-1)"));
+ C("Task40-full-branching",t40.includes(") ∨")&&t40.includes("(∀ i : Nat, i < (W-1) →")&&!t40.trim().endsWith("False"));
+ C("Task40-parent-incoming-retained",t40.startsWith(e40.raw_public_types[e40.endpoints[4]].trimEnd()));
+ const u=J("accepted129-union"),adm=J("accepted132-admission"),modules=[...u.order,...adm.module_order];
+ C("admitted129-plus3",u.provider_count===129&&u.providers.length===129&&adm.available_providers===132&&adm.module_order.length===3);
+ C("both-absent-from-exact132",!modules.includes(e38.module)&&!modules.includes(e40.module)&&eq(nativeStatus.current132_modules,modules));
+ C("no-inferred-native-authority",nativeStatus.native_acceptance_established_for_task38===false&&nativeStatus.native_acceptance_established_for_task40===false);
+ C("historical-Task38-genuine-pending",J("task38-receipt").proof_status.independent_source_api_review===false);
+ C("historical-Task40-genuine-pending",J("task40-status").source_api_genuine===false&&J("task40-status").native_acceptance===false);
+ const ae=J("task42-accepted-metadata"),s42=by["task42-accepted-source"],a42=by["task42-accepted-audit"],m42="P196.Actual196NongrowthAdjacency.OneFiveThirteenNineReturnFrontier",x42=extract(s42.content,a42.content,m42),iv42=J("task42-type-inventory").modules[0];
+ C("Task42-accepted-source-bound",ae.status==="STANDALONE_ACCEPTED_MODULE"&&ae.module===m42&&ae.source_bytes===s42.bytes&&ae.source_sha256===s42.sha256);
+ C("Task42-received-custody-record",J("task42-admission").status==="CLOSED_VERIFIED_PUBLISHED");
+ C("Task42-three-native-stages-already-recorded",ae.stage_receipts.length===3&&ae.stage_receipts.every(x=>x.status==="PASS"));
+ C("Task42-eight-public-audits",x42.endpoints.length===8&&ae.explicit_imported_types===8&&eq(ae.endpoints,x42.endpoints));
+ C("Task42-complete-maps",["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types","argument_order","explicit_argument_counts"].every(k=>eq(x42[k],iv42[k])&&eq(x42[k],interfaces.accepted_task42[k])));
+ const rt42=x42.raw_public_types[m42+".actual196_one_five_thirteen_nine_return_frontier"];
+ C("Task42-SAME-other-arm-input",rt42.includes("(h2 : columnSum d W 2 = 13)")&&rt42.includes("(h3 : columnSum d W 3 = 9)"));
+ C("Task42-retained-growing-and-nongrowing-rows",rt42.includes("[10,4,18,9]")&&rt42.includes("[5,2,9,4]")&&rt42.includes("[2,11,9,1+7*0]")&&rt42.trim().endsWith("∧ s = 1)"));
+ C("Task42-low-high-correlated-terminal",rt42.includes("= [0,0,1,s,0]")&&rt42.includes("= [0,1,0,0,s]"));
+ C("Task42-no-terminal-contradiction",!rt42.trim().endsWith("False"));
+ const p19=u.providers.find(x=>x.module==="P196.Actual196NongrowthAdjacency.NongrowingReturnObstructions"),s19=by["task19-accepted-source"],d19=declarations(s19.content).find(x=>x.name==="actual196_two_eleven_nine_incoming"),r19=d19.text.slice(d19.text.indexOf(d19.name)+d19.name.length,d19.text.indexOf(":="));
+ C("Task19-accepted-current-source",pin(p19.source,s19)&&p19.acceptance_kind==="ORIGINAL_STANDALONE_ACCEPTANCE_RECEIVED_GIT");
+ C("Task19-complete-existing-type",r19===handoff.accepted_task19_existing_next_step.full_raw_type&&pin(H(r19),handoff.accepted_task19_existing_next_step.raw_type_pin)&&H(r19).bytes===1125);
+ C("Task19-preserved-SAME-cell-equations",r19.includes("[1,5,9+5*s,x]")&&r19.includes("a = (x+s)/10 ∧ 1 = (x+b)/10")&&r19.includes("columnSum d W 3+10*(a+1) = 2*x+s+b"));
+ C("Task19-does-not-itself-exclude-terminals",!r19.trim().endsWith("False"));
+ C("Task38-compatibility-count",compatibility.by_contra[0].by_contra_sites.length===5);
+ C("Task40-compatibility-count",compatibility.by_contra[1].by_contra_sites.length===7);
+ C("Task40-unsplit-scalar-recorded",compatibility.task40_unsplit_scalar.current_body.includes("constructor <;> omega")&&!compatibility.task40_unsplit_scalar.current_body.includes("rcases"));
+ C("accepted-scalar-binary-proof-recorded",compatibility.task40_unsplit_scalar.accepted_task42_body.includes("rcases")&&compatibility.task40_unsplit_scalar.current_body.split(":= by")[0]===compatibility.task40_unsplit_scalar.accepted_task42_body.split(":= by")[0]);
+ C("Task40-numeric-post-rw-sites",eq(compatibility.task40_post_rw_numeric_sites.map(x=>x.line),[651,658]));
+ C("no-source-or-proof-change",handoff.scope.source_edits===0&&handoff.scope.proofs_reproved===0&&handoff.scope.proofs_reconstructed===0&&handoff.scope.new_lean_theorems===0);
+ C("no-native-or-intake-action",["native","original_logs","parser","archive","opaque","ref","workflow","old_suites"].every(x=>handoff.scope[x]===0));
+ C("fixed-batch-unchanged",handoff.scope.fixed8_21_24_changed===false&&nativeStatus.current_fixed_scope.runtime_selection_reinspected===false);
+ return{schema:"p196-exact-interface-recovery-checks-v1",passed:checks.filter(x=>x.ok).length,failed:checks.filter(x=>!x.ok).length,checks,complete_reference_count:records.length,complete_reference_bytes:records.reduce((n,r)=>n+r.bytes,0),whole_module_genuine:false,new_theorem:false,native_executed:false,old_suite_replayed:false};
+}
+module.exports={run};
