@@ -1,0 +1,21 @@
+const checkReport = function checkReport(report,I,B,H,current){
+ const c=JSON.parse(B.bound_contract),checks=[],C=(name,pass)=>checks.push({name,pass:!!pass});
+ for(const k of c.required_report_fields)C("required "+k,Object.hasOwn(report,k));
+ C("exact current report schema",report.schema===c.report_schema);
+ C("PASS current source",report.status==="PASS"&&report.source_commit===c.reviewed_source_commit&&report.source_commit===I.source_commit);
+ C("distinct non-author reviewer",report.reviewer==="R134 /root/verification_access"&&report.reviewer!==c.author&&report.source_author===c.author);
+ C("current executed check totals",report.checks_passed===current.checks_passed&&report.checks_failed===current.checks_failed&&report.checks_failed===0);
+ for(const [field,k]of [["receiver_sha256","current/receive_originals.py"],["validator_sha256","current/validate_originals.py"],["workflow_sha256","current/workflow_candidate.yml.txt"],["prepared_plan_sha256","current/RECEIVE_PLAN.json"]])C("current report "+field,report[field]===H(B[k]).sha256);
+ C("current actual author and binding",report.author_final===I.author_final&&report.binding_commit===I.binding_commit);
+ C("complete current findings",report.findings.length===report.findings_count&&report.findings.length===16&&report.findings.every(x=>x.finding&&Object.hasOwn(I.references,x.evidence)));
+ C("full current endpoint inventory",report.full_type_inventory.endpoints.length===4&&Object.keys(report.full_type_inventory.full_public_types).length===4&&Object.keys(report.full_type_inventory.full_expanded_types).length===4&&Object.keys(report.full_type_inventory.raw_public_types).length===4&&Object.keys(report.full_type_inventory.raw_expanded_types).length===4);
+ C("exact receiver scope",report.scope.selected_modules===1&&report.scope.full_endpoints===4&&report.scope.selected_members===10&&report.scope.original_stage_receipts===3&&report.scope.historical_providers===124);
+ C("author evidence kept separate",report.author_checks_attribution.rerun_by_this_reviewer===false&&report.author_checks_attribution.current_source===409&&report.author_checks_attribution.current_binding===53&&report.author_checks_attribution.returned===508);
+ C("no claimed custody or activation",report.retention_performed===false&&report.ready_to_activate===false&&report.archive_requests===0);
+ C("all current operations bounded",Object.values(report.operations).every(x=>x===0));
+ C("original exact closed channels",report.original_terminal_latch==="CLOSED_SPENT1"&&report.saved_parser_latch==="CLOSED_SPENT1"&&report.archive_latch.state==="UNREQUESTED0"&&report.archive_latch.requests===0);
+ C("complete input counts",report.reference_count===Object.keys(I.references).length&&report.reference_bytes===Object.values(I.references).reduce((n,x)=>n+x.bytes,0));
+ C("reviewer correction disclosed",report.reviewer_corrections.candidate_changed===false&&report.reviewer_corrections.initial_failed_predicates===3);
+ const failures=checks.filter(x=>!x.pass).map(x=>x.name);
+ return{schema:"p196-r134-current-control-report-contract-v1",checks_passed:checks.length-failures.length,checks_failed:failures.length,checks,failures};
+};
