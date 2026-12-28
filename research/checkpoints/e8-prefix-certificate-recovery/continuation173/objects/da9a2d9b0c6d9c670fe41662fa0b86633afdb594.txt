@@ -1,0 +1,26 @@
+function independentlyCheckHeadsHelpers(API,texts,G){const checks=[],C=(id,pass)=>checks.push({id,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);  const declarations=source=>{
+    const rows=[];let at=0;for(const line of source.split(/(?<=\n)/)){rows.push({at,text:line,indent:(/^[ \t]*/.exec(line)||[""])[0].length});at+=line.length;}
+    const found=[];
+    for(let r=0;r<rows.length;r++){
+      const line=rows[r],m=/^([ \t]*)def[ \t]+([A-Za-z_]\w*)\s*\(/.exec(line.text);if(!m)continue;
+      const start=line.at,indent=m[1].length;let depth=0,quote="",escape=false,headerEnd=-1;
+      for(let k=start;k<source.length;k++){
+        const ch=source[k];
+        if(quote){if(escape)escape=false;else if(ch==="\\")escape=true;else if(ch===quote)quote="";continue;}
+        if(ch==="'"||ch==='"'){quote=ch;continue;}
+        if("([{".includes(ch))depth++;else if(")]}".includes(ch))depth--;
+        else if(ch===":"&&depth===0){headerEnd=k+1;break;}
+      }
+      if(headerEnd<0)throw Error("Missing header colon "+m[2]);
+      let end=source.length;
+      for(let j=r+1;j<rows.length;j++){
+        if(rows[j].at<headerEnd)continue;
+        const t=rows[j].text.trim();if(t&&!t.startsWith("#")&&rows[j].indent<=indent){end=rows[j].at;break;}
+      }
+      found.push({name:m[2],indent,start_utf16:start,header_end_utf16:headerEnd,end_utf16:end,header:source.slice(start,headerEnd),definition:source.slice(start,end)});
+    }
+    return found;
+  };
+
+let total=0;for(const helper of API.unchanged_complete_helpers){const t=texts[helper.source.git_blob],actual=declarations(t);C("full helper identity "+helper.source.git_blob,eq(G.textPin(t),helper.source));C("complete helper inventory "+helper.source.git_blob,actual.length===helper.declarations.length);for(let i=0;i<actual.length;i++){const x=actual[i],y=helper.declarations[i],id=helper.source.git_blob+":"+x.name+"@"+x.start_utf16;C("header "+id,x.name===y.name&&x.indent===y.indent&&x.start_utf16===y.start_utf16&&x.header_end_utf16===y.header_end_utf16&&x.header===y.header);C("complete body "+id,x.end_utf16===y.end_utf16&&x.definition===y.definition);C("header pin "+id,eq(G.textPin(y.header),y.header_pin));C("body pin "+id,eq(G.textPin(y.definition),y.definition_pin));total++;}}
+return {schema:"p196.e8.heads-native02.peer-complete-helper-api.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks,helper_count:API.unchanged_complete_helpers.length,definitions:total,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length};}

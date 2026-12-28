@@ -1,0 +1,119 @@
+function FifthDiagnosticIndependent(i,B,G){
+ const checks=[],C=(name,ok,detail)=>checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});
+ const sort=x=>x&&typeof x==="object"?(Array.isArray(x)?x.map(sort):Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])]))):x;
+ const same=(a,b)=>JSON.stringify(sort(a))===JSON.stringify(sort(b)),P=new Map();
+ function pin(s){if(!P.has(s))P.set(s,G.textPin(s));return P.get(s);}
+ const T={};for(const[r,p]of Object.entries(i.roles)){const s=B[p.git_blob];if(typeof s!=="string")throw Error("Missing ordinary "+r);T[r]=s;const q=pin(s);for(const f of ["git_blob","sha256","bytes"])C("complete input "+r+" "+f,q[f]===p[f]);}
+ const J=r=>JSON.parse(T[r]),h=J("handoff"),cfg=J("config"),packet=J("packet"),api=J("API"),inv=J("inverse"),contract=J("contract"),diag=J("diagnostic"),term=J("terminal"),m=J("manifest"),cust=J("custody"),oc=J("baseline_config"),op=J("baseline_packet"),oh=J("baseline_handoff"),og=J("baseline_genuine"),act=J("baseline_activation"),pub=J("baseline_publication"),outer=J("producer_outer");
+ const p=T.publisher,w=T.workflow,bp=T.baseline_publisher,bw=T.baseline_workflow,pr=i.producer;
+ C("frozen subject",h.candidate.commit===i.subject.commit&&h.candidate.tree===i.subject.tree&&h.candidate.parent===i.subject.parent);
+ C("fixed parent",h.fixed_parent.commit===i.subject.parent&&h.fixed_parent.tree===i.subject.parent_tree);
+ for(const f of ["branch","workflow_path","publisher_path","checkpoint","output_prefix"])C("current namespace "+f,cfg[f]===packet[f]&&(h[f]===undefined||h[f]===cfg[f]));
+ for(const f of ["producer","baseline","selected_originals","download_order","excluded_incomplete_carrier","producer_ownlog"])C("handoff config complete "+f,same(h[f],cfg[f]));
+ C("packet contract producer",same(packet.producer,cfg.producer)&&same(contract.producer,cfg.producer)&&same(diag.producer,cfg.producer));
+ C("executed baseline commit/tree",act.candidate.commit===h.baseline.commit&&act.candidate.tree===h.baseline.tree);
+ C("executed baseline run success",act.run.id===h.baseline.run&&act.run.head_sha===h.baseline.commit&&act.run.run_attempt===1&&act.run.status==="completed"&&act.run.conclusion==="success");
+ C("executed baseline job success",act.jobs.jobs.length===1&&act.jobs.jobs[0].id===h.baseline.job&&act.jobs.jobs[0].status==="completed"&&act.jobs.jobs[0].conclusion==="success");
+ C("baseline original publication",pub.status==="IMMUTABLE_ORIGINAL_ARTIFACT_TREE_CREATED_NO_PROOF"&&pub.publisher_commit===h.baseline.commit&&pub.publisher_run===h.baseline.run&&pub.publisher_source_sha256===i.roles.baseline_publisher.sha256);
+ C("baseline exact two archives",pub.artifacts.length===2&&pub.artifacts.every(x=>x.status==="EXACT_ARCHIVE_AND_MEMBERS_PREPARED"));
+ C("baseline zero proof and refs",["proof_calls","intake_calls","source_helper_calls","commit_writes","ref_writes"].every(f=>pub[f]===0));
+ C("baseline genuine exact subject",og.selected_candidate.commit===h.baseline.commit&&og.selected_packet.git_blob===h.baseline.packet.git_blob&&oh.publisher.git_blob===h.baseline.publisher.git_blob);
+ C("baseline failure diagnostic scope",oc.producer.conclusion==="failure"&&oc.producer.attempt===1&&op.producer.head===oc.producer.head);
+ const tr={id:pr.run,head_sha:pr.head,head_branch:pr.branch,path:pr.workflow,run_attempt:1,status:"completed",conclusion:"failure"};
+ for(const[f,v]of Object.entries(tr))C("terminal run "+f,term.run[f]===v);
+ const j=term.jobs.jobs[0];C("one failed terminal job",term.jobs.jobs.length===1&&j.id===pr.job&&j.run_id===pr.run&&j.status==="completed"&&j.conclusion==="failure");
+ for(const[n,v]of [[6,"success"],[7,"failure"],[8,"skipped"],[9,"success"],[12,"success"]])C("producer step "+n,j.steps.find(x=>x.number===n)?.conclusion===v);
+ C("known wrapper message",term.actual_wrapper_error==="Metadata command failed: fixed-fifth-on-sixth625-append"&&diag.wrapper_error===term.actual_wrapper_error);
+ C("terminal inner cause unknown",term.actual_inner_cause===null&&term.actual626===null);
+ C("original root reservation",term.originals==="UNREQUESTED_ROOT_EXCLUSIVE");
+ C("fixed receipt-first tuple",same(cfg.download_order,[18055898653,18057625949])&&same(term.download_order,cfg.download_order)&&same(contract.download_order,cfg.download_order));
+ C("only two selected originals",cfg.selected_originals.length===2&&cfg.selected_originals[0].label==="original_upload_receipt"&&cfg.selected_originals[1].label==="original_output");
+ for(let n=0;n<i.originals.length;n++){const a=i.originals[n],s=cfg.selected_originals[n],t=term.artifacts.artifacts.find(x=>x.id===a.id),ts=term.selected_originals.find(x=>x.id===a.id);
+  C("selected full tuple "+a.id,["id","name","bytes","sha256","label"].every(f=>s[f]===a[f])&&s.status==="UNREQUESTED_ROOT_EXCLUSIVE");
+  C("terminal selected tuple "+a.id,ts&&["id","name","bytes","sha256","label"].every(f=>ts[f]===a[f]));
+  C("actual artifact metadata "+a.id,t&&t.name===a.name&&t.size_in_bytes===a.bytes&&t.digest==="sha256:"+a.sha256&&t.expired===false&&t.workflow_run.id===pr.run&&t.workflow_run.head_sha===pr.head);
+  C("publisher exact original "+a.id,p.includes(`${a.id}: (${a.bytes}, "${a.sha256}", "${a.label}")`));
+ }
+ const x=i.excluded,tx=term.artifacts.artifacts.find(a=>a.id===x.id);
+ C("excluded carrier exact",cfg.excluded_incomplete_carrier.id===x.id&&cfg.excluded_incomplete_carrier.bytes===x.bytes&&cfg.excluded_incomplete_carrier.sha256===x.sha256&&cfg.excluded_incomplete_carrier.selected===false);
+ C("excluded actual metadata",tx&&tx.size_in_bytes===x.bytes&&tx.digest==="sha256:"+x.sha256&&tx.name===x.name);
+ C("excluded carrier absent executable",!p.includes(String(x.id))&&!w.includes(String(x.id)));
+ C("ownlog consumed",cfg.producer_ownlog.status==="CONSUMED_FOREVER_NO_REQUEST"&&contract.producer_ownlog.status===cfg.producer_ownlog.status);
+ for(const kind of ["publisher","workflow"]){const before=kind==="publisher"?bp:bw,after=kind==="publisher"?p:w,gs=inv[kind];let s=before;
+  C(kind+" exact endpoint pins",same(pin(before),inv.baseline[kind])&&same(pin(after),inv.current[kind]));
+  for(const g of gs){C(kind+" nonempty group "+g.name,g.before.length>0&&g.after.length>0&&g.count>0&&g.count===g.before_positions_utf16.length&&g.count===g.after_positions_utf16.length);
+   const occ=[];for(let at=0;(at=s.indexOf(g.before,at))!==-1;at+=g.before.length)occ.push(at);
+   C(kind+" exhaustive selected positions "+g.name,same(occ,g.before_positions_utf16));
+   let out="",at=0;for(let n=0;n<g.count;n++){const q=g.before_positions_utf16[n];C(kind+" forward span "+g.name+" "+n,q>=at&&s.slice(q,q+g.before.length)===g.before);out+=s.slice(at,q);C(kind+" forward offset "+g.name+" "+n,out.length===g.after_positions_utf16[n]);out+=g.after;at=q+g.before.length;}s=out+s.slice(at);
+  }C(kind+" complete forward equality",s===after);
+  for(const g of [...gs].reverse())for(let n=g.count-1;n>=0;n--){const q=g.after_positions_utf16[n];C(kind+" inverse span "+g.name+" "+n,s.slice(q,q+g.after.length)===g.after);s=s.slice(0,q)+g.before+s.slice(q+g.after.length);}
+  C(kind+" complete reverse equality",s===before);C(kind+" group count",gs.length===(kind==="publisher"?9:4));C(kind+" region count",gs.reduce((n,g)=>n+g.count,0)===(kind==="publisher"?12:13));
+ }
+ C("publisher15207 unchanged",pin(bp).bytes===15207&&pin(p).bytes===15207&&same(inv.unchanged_identity_groups,["publisher_size_guard"]));
+ C("no algorithm/limit change",inv.algorithm_changes===0&&inv.archive_loop_body_changes===0&&inv.limits_changes===0);
+ const d=eval("("+T.generator+")")(cfg,oc,bp,bw,G);C("exact derivation generator reproduction",d.publisher===p&&d.workflow===w&&same(d.inverse,inv));
+ function defs(src){const ls=[];let at=0;for(const line of src.split("\n")){ls.push({at,line});at+=line.length+1;}const ds=[];for(let n=0;n<ls.length;n++){const z=ls[n].line.match(/^(\s*)def ([A-Za-z_]\w*)\(/);if(!z)continue;let end=src.length;for(let m=n+1;m<ls.length;m++){if(!ls[m].line.trim())continue;if(ls[m].line.match(/^\s*/)[0].length<=z[1].length){end=ls[m].at;break;}}ds.push({name:z[2],start:ls[n].at,end,headerEnd:ls[n].at+ls[n].line.length,header:ls[n].line,body:src.slice(ls[n].at,end)});}return ds;}
+ const od=defs(bp),nd=defs(p);C("eleven independent complete declarations",od.length===11&&nd.length===11&&api.definitions.length===11);let unchanged=0;
+ for(let n=0;n<api.definitions.length;n++){const d=api.definitions[n];C("ordered function "+d.name,od[n].name===d.name&&nd[n].name===d.name);
+  for(const[tag,src,r,z]of [["baseline",bp,d.baseline,od[n]],["current",p,d.current,nd[n]]]){
+   C(tag+" full bounds "+d.name,r.definition_start_utf16===z.start&&r.definition_end_utf16===z.end);
+   C(tag+" header contained "+d.name,r.header_start_utf16===z.start&&r.header_end_utf16===z.headerEnd&&r.header_start_utf16<=r.header_end_utf16&&r.header_end_utf16<=r.definition_end_utf16);
+   C(tag+" actual signature "+d.name,r.header===z.header&&src.slice(r.header_start_utf16,r.header_end_utf16)===r.header);
+   C(tag+" full body "+d.name,r.definition===z.body&&src.slice(r.definition_start_utf16,r.definition_end_utf16)===r.definition);
+   C(tag+" signature identity "+d.name,same(pin(r.header),r.header_pin));C(tag+" body identity "+d.name,same(pin(r.definition),r.definition_pin));
+  }C("header unchanged "+d.name,d.baseline.header===d.current.header);if(d.baseline.definition===d.current.definition)unchanged++;else C("only main differs",d.name==="main");
+ }
+ C("ten bodies unchanged",unchanged===10&&api.unchanged_complete_bodies===10&&same(api.changed_complete_bodies,["main"]));
+ for(const tag of ["baseline","current"]){const s=tag==="baseline"?bp:p,r=api.class_region[tag],a=api.archive_loop[tag];C(tag+" redirect class binding",s.slice(r.start_utf16,r.end_utf16)===r.text&&same(pin(r.text),r.pin));C(tag+" archive loop binding",s.slice(a.start_utf16,a.end_utf16)===a.text&&same(pin(a.text),a.pin));C(tag+" loop body binding",a.text===a.header+"\n"+a.body&&same(pin(a.body),a.body_pin));}
+ C("class unchanged",api.class_region.baseline.text===api.class_region.current.text);
+ C("archive body unchanged",api.archive_loop.baseline.body===api.archive_loop.current.body);
+ C("explicit receipt-first loop","        for aid in (18055898653, 18057625949):"===api.archive_loop.current.header);
+ C("API exact inverse",same(api.inverse,i.roles.inverse));
+ for(const line of [`BRANCH = "${cfg.branch}"`,`WORKFLOW = "${cfg.workflow_path}"`,`ORIGINAL_RUN = ${pr.run}`,`ORIGINAL_JOB = ${pr.job}`,`ORIGINAL_HEAD = "${pr.head}"`,`PREFIX = "${cfg.output_prefix}"`])C("literal binding "+line,p.includes(line));
+ const guards=[
+ 'if not __debug__: raise RuntimeError("Python optimization is forbidden")','assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"','assert os.environ["GITHUB_EVENT_NAME"] == "push"','assert os.environ["GITHUB_JOB"] == "preserve"',
+ 'assert current["head_sha"] == STATE["publisher_commit"]','assert current["head_branch"] == BRANCH and current["path"] == WORKFLOW','assert current["run_attempt"] == 1','assert prior["total_count"] == len(prior["workflow_runs"]) == 1','assert prior["workflow_runs"][0]["id"] == STATE["publisher_run"]',
+ 'assert original["head_sha"] == ORIGINAL_HEAD and original["run_attempt"] == 1','assert original["status"] == "completed" and original["conclusion"] == "failure"','assert len(jobs["jobs"]) == 1 and jobs["jobs"][0]["id"] == ORIGINAL_JOB','assert jobs["jobs"][0]["conclusion"] == "failure"',
+ 'assert a["id"] == aid and a["size_in_bytes"] == size and not a["expired"]','assert a["digest"] == "sha256:" + digest','assert a["workflow_run"]["id"] == ORIGINAL_RUN','assert a["workflow_run"]["head_sha"] == ORIGINAL_HEAD','assert len(data) == size and sha(data) == digest',
+ 'assert path in ("/git/blobs", "/git/trees")','assert method == "GET" and body is None','assert path.startswith(("/actions/", "/git/commits/"))','assert path.startswith(PREFIX + "/") and path not in seen_paths',
+ 'if origin.get("opaque_original_zip"): text = None','entry = {"path": path, "mode": "100644", "type": "blob"}',
+ 'assert name not in names and "\\\\" not in name and "\\0" not in name','assert not rel.is_absolute() and ".." not in rel.parts and "." not in rel.parts','assert rel.parts and rel.as_posix() == name.rstrip("/")','assert kind in (0, stat.S_IFREG, stat.S_IFDIR) and not info.flag_bits & 1','assert kind != stat.S_IFDIR and 0 <= info.file_size <= MAX_MEMBER','assert len(raw) == info.file_size','status="FAILED_PRESERVE_ORIGINAL_ATTEMPT_NO_RETRY"'];
+ for(const s of guards)C("operational guard "+s,p.includes(s));
+ C("raw archive before ZIP interpretation",p.indexOf('"OPAQUE_ORIGINAL_ARCHIVE_PRESERVED"')<p.indexOf("with zipfile.ZipFile")&&p.indexOf("parts_manifest =")<p.indexOf("with zipfile.ZipFile"));
+ C("exact slices without recompression",p.includes('"recompression": False')&&!p.includes("ZIP_DEFLATED")&&!p.includes("writestr("));
+ C("directory evidence before size guard",p.indexOf('STATE.setdefault("archive_directories", []).append(directory)')<p.indexOf("                assert 0 < len(infos) <= 10000"));
+ C("every safe member retained",p.includes("raw = z.read(info)")&&p.includes('add(PREFIX + "/" + EXPECTED[aid][2] + "/" + rel.as_posix(), raw,')&&!p.includes("extractall"));
+ for(const s of ["subprocess","os.system","exec(","eval(","git push","/git/refs","/logs","/rerun","/dispatches","lean --","lake "])C("no collector action "+s,!p.includes(s));
+ C("zero proof/intake/helper/commit/ref",["proof_calls","intake_calls","source_helper_calls","commit_writes","ref_writes"].every(x=>p.includes('"'+x+'": 0')));
+ const limits={cpu_affinity_count:1,memory_bytes:1073741824,cpu_seconds:600,internal_wall_seconds:1200,outer_wall_seconds:1260,job_minutes:30,expanded_bytes:536870912,regular_member_bytes:67108864,member_count:10000,archive_piece_bytes:4194304};
+ C("all fixed resource metadata",same(cfg.limits,limits)&&same(contract.resources,limits)&&same(h.limits,limits)&&same(oc.limits,limits));
+ for(const s of ["PART = 4 * 1024**2","MAX_EXPANDED = 512 * 1024**2","MAX_MEMBER = 64 * 1024**2","os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})","resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))","resource.setrlimit(resource.RLIMIT_CPU, (600, 600))","signal.setitimer(signal.ITIMER_REAL, 1200)","assert 0 < len(infos) <= 10000","assert sum(i.file_size for i in infos) <= MAX_EXPANDED"])C("resource literal "+s,p.includes(s));
+ C("exact workflow branch",w.includes("branches: ["+cfg.branch+"]")&&w.includes("github.ref == 'refs/heads/"+cfg.branch+"'"));
+ C("exact workflow trigger paths",w.includes("      - "+cfg.workflow_path)&&w.includes("      - "+cfg.control_dir+"/**"));
+ const sparse=w.match(/sparse-checkout: \|\n([\s\S]*?)\n\s*sparse-checkout-cone-mode:/)?.[1].trim().split("\n").map(x=>x.trim());C("single sparse runtime leaf",same(sparse,["/"+cfg.publisher_path]));
+ C("exact executable consumer",w.includes("p=pathlib.Path('"+cfg.publisher_path+"')")&&w.includes("1260s python3 "+cfg.publisher_path));
+ C("AST byte digest preflight",w.includes("ast.parse(p.read_text(encoding='utf-8'))")&&w.includes("assert p.stat().st_size == 15207")&&w.includes(i.roles.publisher.sha256));
+ for(const s of ["contents: write","actions: read","cancel-in-progress: false","timeout-minutes: 30","persist-credentials: false","fetch-depth: 1","PYTHONOPTIMIZE: '0'","timeout --signal=TERM --kill-after=30s 1260s","if-no-files-found: error","retention-days: 90","test \"$PUBLISH_OUTCOME\" = success","test \"$RECEIPT_OUTCOME\" = success","assert r['commit_writes']==r['ref_writes']==r['proof_calls']==r['intake_calls']==r['source_helper_calls']==0"])C("workflow gate "+s,w.includes(s));
+ C("immutable action commits",w.includes("actions/checkout@11d5960a326750d5838078e36cf38b85af677262")&&w.includes("actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"));
+ C("no dispatch rerun entrypoint",!w.includes("workflow_dispatch")&&!w.includes("schedule:"));
+ C("exact publication receipt path",w.includes(cfg.slug+"/PUBLICATION_RECEIPT.json")&&w.includes("name: "+cfg.slug+"-receipt-${{ github.run_id }}-${{ github.run_attempt }}"));
+ C("reference-only accepted parent matches producer",same(cfg.accepted_parent.identity,outer.accepted_parent)&&same(contract.accepted_input,cfg.accepted_parent));
+ C("reference-only accepted Fifth matches producer",same(cfg.accepted_target.authority_descriptor,outer.approvals.fifth)&&cfg.accepted_target.compile_or_replay===false);
+ C("reference original controller matches producer",same(cfg.original_controller,outer.append_intake.controller));
+ for(const f of diag.producer_functions)C("full diagnostic function "+f.name,T.producer_wrapper.slice(f.start_utf16,f.end_utf16)===f.text&&same(pin(f.text),f.pin));
+ C("complete upload-path source",T.producer_workflow.slice(diag.upload_paths.start_utf16,diag.upload_paths.end_utf16)===diag.upload_paths.text&&same(pin(diag.upload_paths.text),diag.upload_paths.pin));
+ C("actual receipt field bound",diag.upload_receipt.field==="original_fifth_native_retried"&&T.producer_workflow.includes("original_fifth_native_retried=False")&&!p.includes("original_fifth_native_retried"));
+ C("diagnostic full evidence selected",diag.upload_paths.text.includes("/evidence/**")&&diag.producer_functions.find(x=>x.name==="intake").text.includes('"fixed-fifth-on-sixth625-append"'));
+ const command=diag.producer_functions.find(x=>x.name==="command").text;C("child result and streams preserved",command.includes("finally:")&&command.includes('write_json(prefix.with_suffix(".json"), record)')&&command.includes('record["exit_code"] = child.returncode')&&command.includes('(".stdout.log").open("xb")')&&command.includes('(".stderr.log").open("xb")'));
+ C("diagnostic no success/forest prerequisite",contract.expected_diagnostic_files.collect_every_safe_member===true&&contract.expected_diagnostic_files.require_successful_intake===false&&contract.expected_diagnostic_files.require_actual626===false&&contract.expected_diagnostic_files.require_packed_transport===false);
+ for(const[tag,o]of [["handoff",h],["config",cfg],["packet",packet],["contract",contract],["diagnostic",diag],["custody",cust]])C("actual626 null "+tag,o.actualFifthOnSixth626===null);
+ for(const[tag,o]of [["config",cfg],["packet",packet],["contract",contract],["diagnostic",diag],["custody",cust]])C("inner cause null "+tag,o.child_failure_cause===null);
+ C("activation/output not claimed",h.first_ref===null&&h.actual_output===null&&packet.first_ref===null&&packet.actual_output===null&&cust.first_ref===null&&cust.actual_output===null);
+ C("no kernel credit",contract.new_kernel_theorems===0&&term.new_kernel_credit===0);
+ C("root exclusive action",h.root_exclusive_activation_originals_and_admission===true&&contract.root_exclusive_activation_acquisition_and_admission===true);
+ C("restricted author actions zero",Object.values(h.actions).every(x=>x===0));
+ C("exact45 ordinary author inventory",m.files.length===45&&m.unique_payloads===45&&new Set(m.files.map(x=>x.pin.git_blob)).size===45&&m.files.reduce((n,r)=>n+r.pin.bytes,0)===2714737);
+ for(const r of m.files)C("complete author payload "+r.pin.git_blob,typeof B[r.pin.git_blob]==="string"&&same(pin(B[r.pin.git_blob]),r.pin));
+ C("current custody binding",same(cust.packet,i.roles.packet)&&same(cust.manifest,i.roles.manifest)&&cust.primary_payloads===45&&cust.primary_bytes===2714737);
+ return {schema:"p196.e8-fifth-after-sixth625-intake02-diagnostic-genuine-control-checks.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks};
+}

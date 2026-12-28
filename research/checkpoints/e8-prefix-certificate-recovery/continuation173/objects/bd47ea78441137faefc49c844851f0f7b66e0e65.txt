@@ -1,0 +1,101 @@
+function reviewHeadsNative02Derivation(I,G) {
+  const checks=[];
+  const canonical=x=>JSON.stringify(x&&typeof x==="object"?Array.isArray(x)?x.map(v=>JSON.parse(canonical(v))):Object.fromEntries(Object.keys(x).sort().map(k=>[k,JSON.parse(canonical(x[k]))])):x);
+  const equal=(a,b)=>canonical(a)===canonical(b);
+  const check=(id,ok,evidence)=>checks.push({id,pass:!!ok,...(evidence===undefined?{}:{evidence})});
+  const identity=(id,text,pin)=>{const got=G.textPin(text);check(id,equal(got,{git_blob:pin.git_blob,sha256:pin.sha256,bytes:pin.bytes}),{expected:pin,actual:got});};
+  const replaceAt=(s,offsets,old,next)=>{for(let i=offsets.length-1;i>=0;i--){const at=offsets[i];if(s.slice(at,at+old.length)!==old)throw Error("Positional replacement mismatch at "+at);s=s.slice(0,at)+next+s.slice(at+old.length);}return s;};
+  const allOffsets=(s,q)=>{const a=[];for(let x=s.indexOf(q);x>=0;x=s.indexOf(q,x+q.length))a.push(x);return a;};
+  const jsonAt=(o,path)=>{let a=o;for(const k of path)a=a?.[k];return a;};
+  const has=(o,path)=>{let a=o;for(let i=0;i<path.length-1;i++)a=a?.[path[i]];return a!=null&&Object.prototype.hasOwnProperty.call(a,path.at(-1));};
+  const set=(o,path,v,exists=true)=>{let a=o;for(let i=0;i<path.length-1;i++)a=a[path[i]];if(exists)a[path.at(-1)]=JSON.parse(JSON.stringify(v));else delete a[path.at(-1)];};
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const declarations=source=>{
+    const rows=[];let at=0;for(const line of source.split(/(?<=\n)/)){rows.push({at,text:line,indent:(/^[ \t]*/.exec(line)||[""])[0].length});at+=line.length;}
+    const found=[];
+    for(let r=0;r<rows.length;r++){
+      const line=rows[r],m=/^([ \t]*)def[ \t]+([A-Za-z_]\w*)\s*\(/.exec(line.text);if(!m)continue;
+      const start=line.at,indent=m[1].length;let depth=0,quote="",escape=false,headerEnd=-1;
+      for(let k=start;k<source.length;k++){
+        const ch=source[k];
+        if(quote){if(escape)escape=false;else if(ch==="\\")escape=true;else if(ch===quote)quote="";continue;}
+        if(ch==="'"||ch==='"'){quote=ch;continue;}
+        if("([{".includes(ch))depth++;else if(")]}".includes(ch))depth--;
+        else if(ch===":"&&depth===0){headerEnd=k+1;break;}
+      }
+      if(headerEnd<0)throw Error("Missing header colon "+m[2]);
+      let end=source.length;
+      for(let j=r+1;j<rows.length;j++){
+        if(rows[j].at<headerEnd)continue;
+        const t=rows[j].text.trim();if(t&&!t.startsWith("#")&&rows[j].indent<=indent){end=rows[j].at;break;}
+      }
+      found.push({name:m[2],indent,start_utf16:start,header_end_utf16:headerEnd,end_utf16:end,header:source.slice(start,headerEnd),definition:source.slice(start,end)});
+    }
+    return found;
+  };
+  for(const [role,text] of Object.entries(I.bodies))identity("ordinary_identity:"+role,text,I.pins[role]);
+  const inv=I.inverse,roles=["wrapper","packer","assembler","transport","workflow"];
+  const expectedGroupCounts={wrapper:10,packer:1,assembler:11,transport:1,workflow:17};
+  for(const role of roles){
+    const baseline=I.bodies["baseline_"+role],current=I.bodies[role],groups=inv.groups[role];let forward=baseline;
+    check("inverse_group_count:"+role,groups.length===expectedGroupCounts[role],groups.length);
+    for(let j=0;j<groups.length;j++){
+      const g=groups[j],offsets=allOffsets(forward,g.before);
+      check("inverse_selected_offsets:"+role+":"+j,equal(offsets,g.offsets_utf16)&&offsets.length===g.occurrences,{name:g.name,occurrences:offsets.length});
+      forward=replaceAt(forward,g.offsets_utf16,g.before,g.after);
+    }
+    check("inverse_full_forward:"+role,forward===current,{baseline:I.pins["baseline_"+role],current:I.pins[role]});
+    let reverse=current;
+    for(let j=groups.length-1;j>=0;j--){
+      const g=groups[j],offsets=g.offsets_utf16.map((o,k)=>o+k*(g.after.length-g.before.length));
+      check("inverse_reverse_region:"+role+":"+j,offsets.every(at=>reverse.slice(at,at+g.after.length)===g.after),{name:g.name,selected_occurrences:offsets.length});
+      reverse=replaceAt(reverse,offsets,g.after,g.before);
+    }
+    check("inverse_full_reverse:"+role,reverse===baseline);
+  }
+  const oldOuter=JSON.parse(I.bodies.baseline_outer),newOuter=JSON.parse(I.bodies.outer),outerGroups=inv.groups.outer;
+  check("outer_group_count",outerGroups.length===26);
+  const forward=clone(oldOuter);
+  for(let j=0;j<outerGroups.length;j++){
+    const g=outerGroups[j],path=g.path.split(".");
+    check("outer_before:"+g.path,has(forward,path)===g.before_exists&&(!g.before_exists||equal(jsonAt(forward,path),g.before)));
+    set(forward,path,g.after);
+  }
+  check("outer_full_forward",equal(forward,newOuter));
+  const reverse=clone(newOuter);
+  for(let j=outerGroups.length-1;j>=0;j--){
+    const g=outerGroups[j],path=g.path.split(".");
+    check("outer_after:"+g.path,equal(jsonAt(reverse,path),g.after));
+    set(reverse,path,g.before,g.before_exists);
+  }
+  check("outer_full_reverse",equal(reverse,oldOuter));
+  const changed=[],nested=[];let total=0,top=0;
+  for(const control of I.API.controls){
+    const role=control.role,before=I.bodies[role==="diagnostic"?"diagnostic":"baseline_"+role],after=I.bodies[role];
+    identity("api_control_before:"+role,before,control.before);identity("api_control_after:"+role,after,control.after);
+    const b=declarations(before),a=declarations(after);
+    check("api_definition_count:"+role,a.length===control.definitions.length&&b.length===control.definitions.length,{before:b.length,after:a.length,api:control.definitions.length});
+    for(let j=0;j<control.definitions.length;j++){
+      const d=control.definitions[j],id=role+"."+d.name;
+      for(const [version,defs,text] of [["before",b,before],["after",a,after]]){
+        const parsed=defs[j],reported=d[version];
+        check("api_span:"+id+":"+version,parsed&&["name","indent","start_utf16","header_end_utf16","end_utf16"].every(k=>parsed[k]===reported[k]));
+        check("api_full_header:"+id+":"+version,parsed?.header===reported.header&&text.slice(reported.start_utf16,reported.header_end_utf16)===reported.header);
+        check("api_full_definition:"+id+":"+version,parsed?.definition===reported.definition&&text.slice(reported.start_utf16,reported.end_utf16)===reported.definition);
+        identity("api_header_pin:"+id+":"+version,reported.header,reported.header_pin);
+        identity("api_definition_pin:"+id+":"+version,reported.definition,reported.definition_pin);
+      }
+      check("api_header_equivalence:"+id,d.before.header===d.after.header&&d.header_unchanged===true);
+      check("api_body_equivalence_flag:"+id,d.definition_unchanged===(d.before.definition===d.after.definition));
+      if(d.before.definition!==d.after.definition)changed.push(id);
+      if(d.indent===0)top++;else nested.push(id);total++;
+    }
+  }
+  check("api_complete_65_top_level",top===65&&I.API.top_level_function_count===65,top);
+  check("api_complete_7_nested",nested.length===7,{total,nested});
+  check("api_exact_four_changed_bodies",equal(changed,["wrapper.common","wrapper.restore","wrapper.package","assembler.main"])&&equal(changed,I.API.top_level_function_changes),changed);
+  check("all_resource_limits_unchanged",equal(oldOuter.limits,newOuter.limits),newOuter.limits);
+  check("compiler_checker_gate_pins_unchanged",["base_commit","compiler_sha256","checker_sha256","checker_source_commit","controller_sha256","utility_sha256"].every(k=>oldOuter.proof[k]===newOuter.proof[k]));
+  check("runtime_artifact_unchanged",equal(oldOuter.runtime_artifact,newOuter.runtime_artifact));
+  return {schema:"p196.e8.heads-native02.peer-control-derivation-checks.v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",checks,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,top_level_functions:top,nested_functions:nested.length,changed_complete_bodies:changed,actions:{native_execution:0,compiler:0,checker:0,original_acquisition:0,LOCAL_remote_GET:0,opaque_body_reads:0,refs:0}};
+}

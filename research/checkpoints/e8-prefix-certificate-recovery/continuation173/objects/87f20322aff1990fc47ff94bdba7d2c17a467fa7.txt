@@ -1,0 +1,1 @@
+function assembleQ14CollectorInputs(index,readFullText,G){const out={};for(const row of index.inputs){const t=readFullText(row.pin.git_blob),p=G.textPin(t);if(p.git_blob!==row.pin.git_blob||p.sha256!==row.pin.sha256||p.bytes!==row.pin.bytes)throw Error("full input identity "+row.name);out[row.name]=row.format==="json"?JSON.parse(t):t;}return out;}

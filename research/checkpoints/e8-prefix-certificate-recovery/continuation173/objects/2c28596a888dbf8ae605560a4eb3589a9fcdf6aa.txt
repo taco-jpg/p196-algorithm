@@ -1,0 +1,22 @@
+function reproduceHeadsNative02Peer(index,texts,H,G){
+ const get=p=>{const t=texts[p.git_blob];if(typeof t!=="string")throw Error("Missing ordinary input "+p.git_blob);const q=G.textPin(t);if(q.git_blob!==p.git_blob||q.sha256!==p.sha256||q.bytes!==p.bytes)throw Error("Input identity "+p.git_blob);return t;};
+ const json=p=>JSON.parse(get(p)),run=p=>eval("("+get(p)+")"),di=json(index.derivation_input_inventory);
+ const dI={bodies:Object.fromEntries(Object.entries(di.bodies).map(([k,p])=>[k,get(p)])),pins:di.bodies,inverse:json(di.inverse),API:json(di.API)};
+ const outputs={derivation:run(index.implementations.derivation)(dI,G)};
+ const ai=json(index.author_input_index),v=run(index.author_input_assembler)(ai,Object.fromEntries(ai.ordinary.map(r=>[r.role,get(r.pin)])),H,G);
+ const E=Object.fromEntries(Object.entries(index.semantic_extras).map(([k,p])=>[k,json(p)]));
+ outputs.semantic=run(index.implementations.semantic)(v,E,G);
+ const API=json(index.API),helpers=Object.fromEntries(API.unchanged_complete_helpers.map(h=>[h.source.git_blob,get(h.source)]));
+ outputs.helper=run(index.implementations.helper)(API,helpers,G);
+ outputs.canonical=run(index.implementations.canonical)(json(index.candidate_input),G);
+ const physical=json(index.physical_input);
+ physical.actual_pins=Object.fromEntries(physical.manifest.files.map(r=>[r.pin.git_blob,G.textPin(get(r.pin))]));
+ outputs.physical=run(index.implementations.physical)(physical,G);
+ outputs.author_detached_canonical=run(index.implementations.canonical)(json(index.author_detached_input),G);
+ const names=["derivation","semantic","helper","canonical","physical","author_detached_canonical"];
+ for(const name of names){const expected=index.expected.find(x=>x.name===name),actual=G.textPin(JSON.stringify(outputs[name],null,2)+"\n");if(JSON.stringify(actual)!==JSON.stringify(expected.pin))throw Error("Component reproduction "+name);}
+ const aggregate={schema:"p196.e8.heads-source02-seam625-native02.genuine-independent-checks.v1",subject:index.subject,status:"PASS",components:names.map(name=>({name,pin:index.expected.find(x=>x.name===name).pin,checks:outputs[name].checks.length,passed:outputs[name].checks.filter(c=>c.pass).length})),checks:names.flatMap(name=>outputs[name].checks.map(c=>({component:name,...c}))),author_reproduction:{receipt:index.author_reproduction,pass_count:1748,exact_byte_reproduction:true,counted_as_independent:0},actions:{runtime:0,compiler:0,checker:0,originals:0,ownlogs:0,opaque:0,LOCAL_GET:0,refs:0}};
+ aggregate.passed=aggregate.checks.filter(c=>c.pass).length;aggregate.failed=aggregate.checks.length-aggregate.passed;
+ const actual=G.textPin(JSON.stringify(aggregate,null,2)+"\n");if(JSON.stringify(actual)!==JSON.stringify(index.expected_aggregate))throw Error("Aggregate reproduction");
+ return {status:"PASS_EXACT_PEER_REPRODUCTION",independent_checks:aggregate.passed,failures:aggregate.failed,aggregate:actual,component_count:names.length};
+}

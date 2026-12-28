@@ -1,0 +1,28 @@
+function reviewHeadsPhysicalCustody(I,G){
+ const checks=[],C=(id,pass)=>checks.push({id,pass:!!pass}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const current=I.binding,rows=I.checkout.rows,dict=Object.fromEntries(current.nodes.map(x=>[x.sha,x]));
+ C("candidate tree binding",current.root_tree===I.subject.tree&&current.bindings.length===106&&rows.length===106);
+ for(const node of current.nodes)C("complete runtime tree "+node.sha,node.sha===G.treeHash(node.tree)&&node.truncated!==true);
+ const sparse=[...I.workflow.matchAll(/^            \/(.+)$/gm)].map(m=>m[1]);
+ C("all sparse selections exact",same(sparse,rows.map(r=>r.path))&&new Set(sparse).size===106);
+ for(const row of rows){
+  const b=current.bindings.find(z=>z.path===row.path);C("runtime pin "+row.path,!!b&&b.git_blob===row.pin.git_blob&&same(b.pin,row.pin));
+  let sha=current.root_tree,valid=true,leaf=null;for(const name of row.path.split("/")){const node=dict[sha];leaf=node?.tree.find(e=>e.path===name);if(!leaf){valid=false;break;}sha=leaf.sha;}
+  C("canonical runtime path "+row.path,valid&&leaf.type==="blob"&&leaf.mode==="100644"&&leaf.sha===row.pin.git_blob);
+  C("runtime byte length "+row.path,leaf?.size===row.pin.bytes);
+ }
+ const consumed=[["wrapper",I.outer.wrapper],...Object.entries(I.outer.helpers),["source_bundle",I.outer.proof.source_bundle],["base_parts_manifest",I.outer.intake_transport.parts_manifest],["base_inventory",I.outer.intake_transport.inventory],["delta_parts_manifest",I.outer.intake_transport.delta_parts_manifest],["pack_receipt",I.outer.intake_transport.original_delta_pack_receipt]];
+ for(const [name,x]of consumed){const row=rows.find(r=>r.path===x.path);C("direct consumer checkout "+name,row?.pin.sha256===x.sha256&&row?.pin.bytes===x.bytes);}
+ for(const [name,x]of [["base_archive",I.outer.intake_transport.archive],["delta_archive",I.outer.intake_transport.delta_archive]])C("reconstructed archive output "+name,I.workflow.includes('--output "$GITHUB_WORKSPACE/'+x.path+'"'));
+ for(const [sha,node]of Object.entries(I.baseline.nodes))C("baseline canonical node "+sha,G.treeHash(node.tree)===sha&&!node.truncated);
+ for(const row of I.baseline_controls){let sha=I.baseline.root,leaf=null,valid=true;for(const name of row.path.split("/")){const n=I.baseline.nodes[sha];if(!n){valid=false;break;}leaf=n.tree.find(e=>e.path===name);if(!leaf){valid=false;break;}sha=leaf.sha;}C("executed exact control "+row.role,valid&&leaf.sha===row.pin.git_blob&&leaf.type==="blob"&&leaf.mode==="100644"&&leaf.size===row.pin.bytes);}
+ C("author subject same candidate",I.author.candidate.commit===I.subject.candidate&&I.author.candidate.tree===I.subject.tree);
+ C("manifest subject exact",I.manifest.subject.candidate===I.subject.candidate&&I.manifest.subject.tree===I.subject.tree&&I.manifest.subject.parent===I.subject.sole_parent);
+ C("custody subject exact",I.custody.subject.candidate===I.subject.candidate&&I.custody.subject.tree===I.subject.tree&&I.custody.subject.parent===I.subject.sole_parent);
+ let bytes=0;for(const row of I.manifest.files){const got=I.actual_pins[row.pin.git_blob];C("full Git readback "+row.role,got?.git_blob===row.pin.git_blob);C("full SHA256 readback "+row.role,got?.sha256===row.pin.sha256);C("full byte count "+row.role,got?.bytes===row.pin.bytes);bytes+=row.pin.bytes;}
+ C("full78 payload totals",I.manifest.files.length===78&&bytes===14282384&&I.manifest.summary.ordinary_payloads===78&&I.manifest.summary.total_bytes===bytes);
+ for(const [role,pin]of Object.entries(I.closure_pins))C("closed handoff binding "+role,I.handoff[role]?.git_blob===pin.git_blob);
+ C("nine author evidence leaves only",I.handoff.complete_detached_additions.length===9&&I.handoff.detached_evidence.sole_parent===I.subject.candidate);
+ C("no acceptance asserted by author",I.handoff.actual_native_result===null&&I.handoff.actual_native_acceptance===null&&I.handoff.new_mathematical_credit===0);
+ return {schema:"p196.e8.heads-native02.peer-physical-custody-checks.v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",checks,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,original_body_reads:0,opaque_reads:0,LOCAL_GET:0};
+}

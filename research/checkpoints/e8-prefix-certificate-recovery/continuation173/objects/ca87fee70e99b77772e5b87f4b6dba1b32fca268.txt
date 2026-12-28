@@ -1,0 +1,47 @@
+function FifthDiagnosticCanonical(i,B,G){
+ const checks=[],C=(name,ok,detail)=>checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});
+ const norm=a=>a.map(x=>({path:x.path,mode:x.mode,type:x.type,sha:x.sha})).sort((a,b)=>(a.path+(a.type==="tree"?"/":"")).localeCompare(b.path+(b.type==="tree"?"/":"")));
+ const eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+ const meta=i.metadata,physical=[];
+ for(const[sha,o]of Object.entries(meta)){if(Array.isArray(o.tree)){C("complete untruncated tree "+sha,o.sha===sha&&o.truncated!==true);C("canonical actual tree hash "+sha,G.treeHash(o.tree)===sha);C("unique canonical names "+sha,new Set(o.tree.map(e=>e.path)).size===o.tree.length);C("safe canonical direct entries "+sha,o.tree.every(e=>!e.path.includes("/")&&e.path!=="."&&e.path!==".."&&((e.type==="tree"&&e.mode==="040000")||(e.type==="blob"&&["100644","100755"].includes(e.mode))||(e.type==="commit"&&e.mode==="160000"))));}}
+ function walk(root,path){let sha=root;const parts=path.split("/"),chain=[];for(let n=0;n<parts.length;n++){const node=meta[sha];if(!node||!Array.isArray(node.tree))throw Error("Missing complete path node "+sha+" "+path);const e=node.tree.find(e=>e.path===parts[n]);if(!e)return null;chain.push({tree:sha,path:parts[n],mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})});if(n<parts.length-1){if(e.type!=="tree")throw Error("Non-tree ancestor "+path);sha=e.sha;}else return{leaf:e,chain};}}
+ function commit(c,parent,tree,tag){const a=meta[c];C(tag+" actual commit identity",a?.sha===c&&a.tree.sha===tree);C(tag+" exact sole parent",a?.parents.length===1&&a.parents[0].sha===parent);}
+ for(const unit of i.units){const p=unit.plan,tag=unit.tag,byPath=new Map(p.nodes.map(x=>[x.path,x]));commit(unit.commit,p.parent.commit,p.tree,tag);C(tag+" fixed parent tree",meta[p.parent.commit]?.tree.sha===p.parent.tree);
+  C(tag+" exact additions",p.additions.length===unit.additions&&new Set(p.additions.map(x=>x.path)).size===p.additions.length);
+  C(tag+" exact changed nodes",p.nodes.length===unit.nodes&&byPath.size===p.nodes.length);
+  C(tag+" root node correct",byPath.get("")?.old_tree===p.parent.tree&&byPath.get("")?.new_tree===p.tree);
+  const required=new Set([""]);for(const a of p.additions){const s=a.path.split("/");s.pop();while(s.length){required.add(s.join("/"));s.pop();}}
+  C(tag+" complete ancestor closure",required.size===byPath.size&&[...required].every(x=>byPath.has(x)));
+  for(const n of p.nodes){
+   C(tag+" old complete identity "+n.path,n.old_tree===null?n.old_entries.length===0:G.treeHash(n.old_entries)===n.old_tree);
+   C(tag+" new complete expected identity "+n.path,G.treeHash(n.entries)===n.new_tree);
+   const actual=meta[n.new_tree];C(tag+" exact actual entries "+n.path,actual&&eq(actual.tree,n.entries));
+   const result=new Map(n.old_entries.map(e=>[e.path,{...e}])),prefix=n.path?n.path+"/":"";
+   for(const a of p.additions){if(!a.path.startsWith(prefix))continue;const rel=a.path.slice(prefix.length),idx=rel.indexOf("/");
+    if(idx<0){C(tag+" no overwritten leaf "+a.path,!result.has(rel));result.set(rel,{path:rel,mode:a.mode,type:a.type,sha:a.sha});}
+    else {const name=rel.slice(0,idx),child=byPath.get(prefix+name);C(tag+" changed child present "+prefix+name,!!child);if(child){const prior=n.old_entries.find(e=>e.path===name);C(tag+" unchanged parent-child ancestry "+prefix+name,prior?prior.type==="tree"&&prior.sha===child.old_tree:child.old_tree===null);result.set(name,{path:name,mode:"040000",type:"tree",sha:child.new_tree});}}
+   }
+   C(tag+" additive node equality "+n.path,eq([...result.values()],n.entries));
+  }
+  for(const a of p.additions){const r=walk(p.tree,a.path);C(tag+" physical added path "+a.path,!!r&&r.leaf.type===a.type&&r.leaf.mode===a.mode&&r.leaf.sha===a.sha);C(tag+" ordinary full body available "+a.path,typeof B[a.sha]==="string");if(typeof B[a.sha]==="string"){const pin=G.textPin(B[a.sha]);C(tag+" added body identity "+a.path,pin.git_blob===a.sha&&(a.bytes===undefined||a.bytes===pin.bytes)&&(a.sha256===undefined||a.sha256===pin.sha256));if(r.leaf.size!==undefined)C(tag+" actual leaf byte count "+a.path,r.leaf.size===pin.bytes);}}
+ }
+ for(const b of i.bindings){const r=walk(b.root,b.path);C("runtime exact path "+b.role,!!r&&r.leaf.sha===b.pin.git_blob&&r.leaf.mode==="100644"&&r.leaf.type==="blob");if(r){const bp=G.textPin(B[b.pin.git_blob]);C("runtime ordinary byte/digest "+b.role,bp.bytes===b.pin.bytes&&bp.sha256===b.pin.sha256&&bp.git_blob===b.pin.git_blob);C("runtime actual leaf size "+b.role,r.leaf.size===undefined||r.leaf.size===b.pin.bytes);physical.push({role:b.role,root:b.root,path:b.path,pin:b.pin,chain:r.chain});}}
+ C("subject sparse dependency exact one",i.runtime.paths.length===2&&i.runtime.selected_file_count===1&&i.runtime.workflow_selected_paths.length===1);
+ const rt=i.bindings.filter(x=>x.root===i.subject.tree);
+ C("physical executable and trigger both bound",rt.length===2&&rt.some(x=>x.role==="current publisher")&&rt.some(x=>x.role==="current workflow"));
+ for(const r of i.runtime.paths){const a=walk(i.subject.tree,r.path);C("author physical chain independently matched "+r.path,!!a&&a.leaf.sha===r.pin.git_blob&&a.chain.length===r.chain.length&&a.chain.every((e,n)=>e.tree===r.chain[n].tree&&e.path===r.chain[n].name&&e.sha===r.chain[n].sha&&e.type===r.chain[n].type&&e.mode===r.chain[n].mode));}
+ const absent=i.output_absence;let root=absent.root;
+ for(const r of absent.route){const e=meta[root].tree.find(x=>x.path===r.name);C("output prefix ancestor "+r.name,!!e&&e.type==="tree"&&e.sha===r.sha&&root===r.tree);root=r.sha;}
+ C("new output prefix absent in fixed parent",root===absent.parent_tree&&absent.absent===true&&!meta[root].tree.some(x=>x.path===absent.folder));
+ const seen=new Set();let bytes=0;for(const r of i.ordinary_inventory){C("unique complete ordinary input "+r.pin.git_blob,!seen.has(r.pin.git_blob));seen.add(r.pin.git_blob);const s=B[r.pin.git_blob];C("full ordinary input present "+r.pin.git_blob,typeof s==="string");if(typeof s==="string"){const q=G.textPin(s);for(const f of ["git_blob","sha256","bytes"])C("full ordinary identity "+r.pin.git_blob+" "+f,q[f]===r.pin[f]);bytes+=q.bytes;}}
+ C("complete ordinary byte total",bytes===i.ordinary_bytes&&seen.size===i.ordinary_inventory.length);
+ const h=JSON.parse(B[i.handoff.git_blob]),cust=JSON.parse(B[h.custody.git_blob]),manifest=JSON.parse(B[h.manifest.git_blob]),pub=JSON.parse(B[h.detached.publication.git_blob]);
+ C("author custody complete selection",cust.candidate.commit===i.subject.commit&&cust.candidate.tree===i.subject.tree&&cust.canonical_additions===37&&cust.canonical_nodes===10);
+ C("author manifest exact45 selection",manifest.files.length===45&&manifest.unique_payloads===45&&manifest.total_unique_bytes===2714737);
+ C("all manifest bodies in independent inventory",manifest.files.every(r=>seen.has(r.pin.git_blob)));
+ C("author resolved detached scope",h.detached.pending_ancestor_pins.length===0&&h.detached.candidate.commit===i.units[1].commit&&h.detached.candidate.tree===i.units[1].plan.tree);
+ C("detached publication full closure",pub.status.includes("PASS")||pub.status.includes("CLOSED"));
+ for(const r of h.detached.evidence_files){const a=walk(i.units[1].plan.tree,r.path);C("full author evidence physical "+r.path,!!a&&a.leaf.sha===r.pin.git_blob&&a.leaf.mode==="100644");}
+ C("fresh subject and child metadata reads",i.fresh_reads.filter(x=>x.type==="commits").length===5&&i.fresh_reads.every(x=>x.status==="FULL"));
+ return{schema:"p196.e8-fifth-diagnostic02-genuine-canonical-physical-custody.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,physical_paths:physical,counts:{subject_additions:37,subject_nodes:10,author_evidence_additions:11,author_evidence_nodes:5,physical_bindings:physical.length,ordinary_payloads:seen.size,ordinary_bytes:bytes},actions:{original_requests:0,ownlog_requests:0,opaque_body_reads:0,LOCAL_remote_reads:0,runtime_calls:0,ref_writes:0}};
+}

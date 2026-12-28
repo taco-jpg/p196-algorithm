@@ -1,0 +1,75 @@
+def recover_shared_carry(prior, roots, parent_plan, fifth_plan, util, profile, snapshots, depth):
+    """Freshly validate the exact Carry624 once; retain both unchanged625 verifiers."""
+    carry_roots = {key: canonical_root(root / "parent_intake") for key, root in roots.items()}
+    need(set(carry_roots) == {"parent", "fifth"}, "Unexpected shared Carry roots")
+    original = profile["original_native_input"]
+    parent_carry_plan, parent_carry_map = fixed_root(carry_roots["parent"], original)
+    fifth_carry_plan, fifth_carry_map = fixed_root(carry_roots["fifth"], original)
+    need(parent_carry_plan == fifth_carry_plan and parent_carry_map == fifth_carry_map and
+         len(parent_carry_map) == 624, "Shared Carry624 complete plan/map differ")
+    need(subtree_snapshot(snapshots["parent"], "parent_intake") ==
+         subtree_snapshot(snapshots["fifth"], "parent_intake"),
+         "Shared Carry624 complete original trees differ")
+    need(parent_carry_plan["intake_path"] == prior.SELF_PATH and
+         parent_carry_plan["intake_sha256"] == prior.PRIOR_REUSE_AFTER622_SHA and
+         sha(carry_roots["parent"] / "source_pins.json") == prior.CARRY624_PARENT_PLAN_SHA,
+         "Only the fixed original Carry624 profile permits local sharing")
+    helper = prior.sibling_storage_helper()
+    before = helper.tree_snapshot(carry_roots["parent"])
+    prior._progress("fixed_fifth626_before_shared_carry624_recovery")
+    context = prior._validated_parent_context(
+        carry_roots["parent"], parent_carry_plan, util, depth, before)
+    need(context is not None, "Fixed Carry624 fresh validation did not produce a context")
+    baseline = prior._parent_result_or_recover(
+        carry_roots["parent"], parent_carry_plan, util, depth, context)
+    need(set(baseline) == {"modules", "payload", "receipt", "receipt_path", "master",
+                          "forest_ancestry", "original_cohort_receipts"},
+         "Unexpected Carry624 returned metadata or paths")
+    need(context["marker"] is prior._PARENT_REUSE_MARKER and
+         context["depth"] == depth and context["result"] is baseline,
+         "Fresh same-process Carry624 context identity changed")
+    need(context["parent_profile"]["source_plan_sha256"] == prior.CARRY624_PARENT_PLAN_SHA,
+         "Fresh context is not the fixed original Carry624")
+    metadata = {key: value for key, value in baseline.items()
+                if key not in ("payload", "receipt_path")}
+    metadata_json = json.dumps(metadata, sort_keys=True, allow_nan=False)
+    relocated = prior.parse(metadata_json)
+    relocated["payload"] = carry_roots["fifth"] / "payload"
+    relocated["receipt_path"] = carry_roots["fifth"] / "intake_receipt.json"
+    restored = dict(relocated)
+    restored["payload"] = carry_roots["parent"] / "payload"
+    restored["receipt_path"] = carry_roots["parent"] / "intake_receipt.json"
+    need(prior._parent_result_identity(restored) == context["result_identity"],
+         "Carry624 relocation changed metadata beyond its two returned paths")
+    need(helper.tree_snapshot(carry_roots["parent"]) == before and
+         helper.tree_snapshot(carry_roots["fifth"]) == before,
+         "Fresh complete Carry624 trees changed or differ")
+    relocated_profile = prior._parent_reuse_profile(
+        carry_roots["fifth"], fifth_carry_plan, relocated, depth)
+    need(relocated_profile is not None and relocated_profile == context["parent_profile"],
+         "Relocated Carry624 original profile differs")
+    relocated_context = dict(context)
+    relocated_context.update(root=str(carry_roots["fifth"]), result=relocated,
+                             result_identity=prior._parent_result_identity(relocated),
+                             parent_profile=relocated_profile)
+    need(prior._parent_result_or_recover(carry_roots["fifth"], fifth_carry_plan,
+                                        util, depth, relocated_context) is relocated,
+         "Unchanged original verifier rejected the complete relocated context")
+    prior._progress("fixed_fifth626_after_shared_carry624_recovery")
+    results = {}
+    for key, current_plan, current_context in (
+            ("parent", parent_plan, context), ("fifth", fifth_plan, relocated_context)):
+        prior._progress("fixed_fifth626_before_original_" + key + "625_verification")
+        results[key] = prior.verify_result(
+            roots[key], current_plan, util, depth,
+            read_json(roots[key] / "intake_receipt.json"),
+            validated_parent=current_context)
+        prior._progress("fixed_fifth626_after_original_" + key + "625_verification")
+    need(prior._parent_result_identity(baseline) == context["result_identity"] and
+         prior._parent_result_identity(relocated) == relocated_context["result_identity"],
+         "A validated Carry624 result changed during direct625 verification")
+    need(helper.tree_snapshot(carry_roots["parent"]) == before and
+         helper.tree_snapshot(carry_roots["fifth"]) == before,
+         "Original Carry624 trees changed during direct625 verification")
+    return results["parent"], results["fifth"]
+
