@@ -1,0 +1,58 @@
+[
+  {
+    "label": "publisher namespace",
+    "target": "publisher",
+    "from": "e8-fourteen-seventh-boundary-carry625-02-first-result-collector01",
+    "to": "e8-fourteen-seventh-boundary-carry625-02-first-result-collector02",
+    "count": 3
+  },
+  {
+    "label": "current preflight",
+    "target": "publisher",
+    "count": 1,
+    "from": "        current = request(\"/actions/runs/\" + str(STATE[\"publisher_run\"]))",
+    "to": "        STATE[\"preflight\"] = {\"stage\": \"current_run_metadata\"}; save()\n        current = request(\"/actions/runs/\" + str(STATE[\"publisher_run\"]))\n        STATE[\"preflight\"][\"current\"] = {k: current.get(k) for k in\n            (\"id\", \"head_sha\", \"head_branch\", \"path\", \"run_attempt\", \"workflow_id\")}\n        save()"
+  },
+  {
+    "label": "prior preflight",
+    "target": "publisher",
+    "count": 1,
+    "from": "        prior = request(\"/actions/workflows/\" + str(current[\"workflow_id\"]) +\n            \"/runs?branch=\" + urllib.parse.quote(BRANCH, safe=\"\") + \"&per_page=100\")",
+    "to": "        STATE[\"preflight\"][\"stage\"] = \"workflow_run_uniqueness\"; save()\n        prior = request(\"/actions/workflows/\" + str(current[\"workflow_id\"]) +\n            \"/runs?branch=\" + urllib.parse.quote(BRANCH, safe=\"\") + \"&per_page=100\")\n        STATE[\"preflight\"][\"prior\"] = {\"total_count\": prior.get(\"total_count\"),\n            \"runs\": [{k: row.get(k) for k in (\"id\", \"head_sha\", \"head_branch\", \"path\", \"run_attempt\")}\n                     for row in prior.get(\"workflow_runs\", [])]}\n        save()"
+  },
+  {
+    "label": "producer preflight",
+    "target": "publisher",
+    "count": 1,
+    "from": "        original = request(\"/actions/runs/\" + str(ORIGINAL_RUN))",
+    "to": "        STATE[\"preflight\"][\"stage\"] = \"original_run_metadata\"; save()\n        original = request(\"/actions/runs/\" + str(ORIGINAL_RUN))\n        STATE[\"preflight\"][\"original\"] = {k: original.get(k) for k in\n            (\"id\", \"head_sha\", \"head_branch\", \"path\", \"run_attempt\", \"status\", \"conclusion\")}\n        save()"
+  },
+  {
+    "label": "jobs preflight",
+    "target": "publisher",
+    "count": 1,
+    "from": "        jobs = request(\"/actions/runs/\" + str(ORIGINAL_RUN) + \"/jobs\")",
+    "to": "        STATE[\"preflight\"][\"stage\"] = \"original_job_metadata\"; save()\n        jobs = request(\"/actions/runs/\" + str(ORIGINAL_RUN) + \"/jobs\")\n        STATE[\"preflight\"][\"jobs\"] = [{k: row.get(k) for k in\n            (\"id\", \"run_id\", \"run_attempt\", \"status\", \"conclusion\")} for row in jobs.get(\"jobs\", [])]\n        save()"
+  },
+  {
+    "label": "commit preflight",
+    "target": "publisher",
+    "count": 1,
+    "from": "        source = request(\"/git/commits/\" + STATE[\"publisher_commit\"])",
+    "to": "        STATE[\"preflight\"][\"stage\"] = \"publisher_commit_metadata\"; save()\n        source = request(\"/git/commits/\" + STATE[\"publisher_commit\"])\n        STATE[\"preflight\"][\"publisher_commit\"] = {\"sha\": source.get(\"sha\"), \"tree\": source.get(\"tree\")}\n        save()"
+  },
+  {
+    "label": "completed preflight",
+    "target": "publisher",
+    "count": 1,
+    "from": "            (\"id\", \"head_sha\", \"head_branch\", \"path\", \"run_attempt\", \"status\", \"conclusion\")}\n        pending = []",
+    "to": "            (\"id\", \"head_sha\", \"head_branch\", \"path\", \"run_attempt\", \"status\", \"conclusion\")}\n        STATE[\"preflight\"][\"stage\"] = \"complete_before_original_artifact_request\"; save()\n        pending = []"
+  },
+  {
+    "label": "exception location",
+    "target": "publisher",
+    "count": 1,
+    "from": "    except BaseException as error:\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        STATE.update(status=\"FAILED_PRESERVE_ORIGINAL_ATTEMPT_NO_RETRY\",",
+    "to": "    except BaseException as error:\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        trace = []\n        frame = error.__traceback__\n        while frame is not None:\n            trace.append({\"function\": frame.tb_frame.f_code.co_name, \"line\": frame.tb_lineno})\n            frame = frame.tb_next\n        STATE[\"exception_locations\"] = trace\n        STATE.update(status=\"FAILED_PRESERVE_ORIGINAL_ATTEMPT_NO_RETRY\","
+  }
+]

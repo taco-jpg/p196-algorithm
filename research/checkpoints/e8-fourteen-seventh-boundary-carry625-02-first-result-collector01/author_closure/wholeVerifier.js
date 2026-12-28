@@ -1,0 +1,28 @@
+function verifyQ14CollectorCanonical(I,T,G){
+ const checks=[],C=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pe=(a,b)=>a&&b&&["git_blob","sha256","bytes"].every(k=>a[k]===b[k]),J=k=>JSON.parse(T[k]),core=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}),sorted=a=>a.map(core).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ let physical=[];
+ try{
+ for(const[k,p]of Object.entries(I.bodies)){const q=G.textPin(T[k]);for(const f of["git_blob","sha256","bytes"])C("body."+k+"."+f,q[f]===p[f]);}
+ const plan=J("treePlan"),ns=J("namespaceBinding"),obs=J("actualMetadata"),packet=J("packet"),checkout=J("checkout"),byPath=Object.fromEntries(obs.nodes.map(x=>[x.path,x])),expected=Object.fromEntries(plan.nodes.map(x=>[x.path,x]));
+ C("commit.exact",obs.commit.sha===I.subject.commit&&obs.commit.tree.sha===I.subject.tree&&obs.commit.parents.length===1&&obs.commit.parents[0].sha===I.subject.parent&&I.subject.tree===plan.root_tree);
+ C("parent.exact",ns.commit.sha===I.subject.parent&&ns.commit.tree.sha===ns.fixed_parent.tree&&plan.parent.commit===I.subject.parent&&plan.parent.tree===ns.fixed_parent.tree);
+ C("scope.nodes",obs.nodes.length===plan.changed_node_count&&Object.keys(byPath).length===obs.nodes.length&&obs.nodes.length===9);
+ C("scope.additions",plan.additions.length===48&&new Set(plan.additions.map(x=>x.path)).size===48&&packet.ordinary_payload_count+1===48);
+ C("scope.no_reports_mutation",plan.additions.every(x=>!x.path.startsWith("reports/")));
+ for(const p of plan.nodes){const r=byPath[p.path];C("node."+p.path+".present",!!r);if(!r)continue;const n=r.metadata;C("node."+p.path+".canonical",!n.truncated&&Array.isArray(n.tree)&&G.treeHash(n.tree)===p.sha&&r.canonical_tree===p.sha);C("node."+p.path+".exact_entries",eq(sorted(n.tree),sorted(p.tree)));C("node."+p.path+".count",n.tree.length===p.entry_count);
+  for(const e of n.tree){C("mode."+p.path+"/"+e.path,(e.type==="tree"&&e.mode==="040000")||(e.type==="blob"&&["100644","100755","120000"].includes(e.mode))||(e.type==="commit"&&e.mode==="160000"));C("sha."+p.path+"/"+e.path,/^[0-9a-f]{40}$/.test(e.sha));}
+  const base=ns.nodes[p.path];if(base){C("base."+p.path+".canonical",!base.truncated&&G.treeHash(base.tree)===base.sha&&p.base_sha===base.sha);const current=new Map(n.tree.map(x=>[x.path,x]));for(const e of base.tree){const full=p.path?p.path+"/"+e.path:e.path,got=current.get(e.path),child=expected[full];C("preserved."+full,!!got&&got.mode===e.mode&&got.type===e.type&&(child?got.sha===child.sha:got.sha===e.sha));}}else C("new_node."+p.path+".parent_was_absent",p.base_sha===null);
+ }
+ function resolve(path){const seg=path.split("/"),trace=[];let prefix="",sha=plan.root_tree;for(let i=0;i<seg.length;i++){const n=byPath[prefix];if(!n||n.canonical_tree!==sha)throw Error("missing exact tree "+prefix);const e=n.metadata.tree.find(x=>x.path===seg[i]);if(!e)throw Error("missing leaf "+path);trace.push({directory:prefix,tree:sha,entry:core(e)});if(i<seg.length-1){if(e.type!=="tree"||e.mode!=="040000")throw Error("non-tree path "+path);prefix=prefix?prefix+"/"+seg[i]:seg[i];sha=e.sha;}else return{entry:e,trace};}throw Error("empty path");}
+ for(const e of plan.additions){const r=resolve(e.path);C("leaf."+e.path+".identity",r.entry.sha===e.pin.git_blob&&r.entry.mode===e.mode&&r.entry.type===e.type);C("leaf."+e.path+".size",r.entry.size===e.pin.bytes);const parent=e.path.slice(0,e.path.lastIndexOf("/")),name=e.path.slice(e.path.lastIndexOf("/")+1);C("leaf."+e.path+".additive",!ns.nodes[parent]?.tree.some(x=>x.path===name));}
+ C("packet.payload_bindings",packet.ordinary_payloads.every(e=>plan.additions.some(x=>x.path===e.path&&pe(x.pin,e.pin)&&x.mode===e.mode&&x.type===e.type)));
+ C("packet.self_binding",plan.additions.some(x=>x.role==="packet"&&pe(x.pin,I.bodies.packet)));
+ C("preserved.reports_subtree",byPath[""].metadata.tree.find(x=>x.path==="reports").sha===ns.nodes[""].tree.find(x=>x.path==="reports").sha);
+ for(const x of checkout.control_paths){const r=resolve(x.path),row={path:x.path,pin:x.pin,actual_mode:r.entry.mode,actual_type:r.entry.type,actual_git_blob:r.entry.sha,actual_bytes:r.entry.size,complete_path:r.trace};physical.push(row);C("runtime."+x.path+".mode",r.entry.mode===x.mode&&r.entry.type===x.type);C("runtime."+x.path+".identity",r.entry.sha===x.pin.git_blob&&r.entry.size===x.pin.bytes);C("runtime."+x.path+".physical_ordinary",plan.additions.some(e=>e.path===x.path&&pe(e.pin,x.pin)));}
+ C("runtime.only_two_paths",physical.length===2&&checkout.control_paths.length===2);
+ C("runtime.publisher_full_bytes",pe(G.textPin(T.publisher),checkout.control_paths[0].pin)&&pe(G.textPin(T.workflow),checkout.control_paths[1].pin));
+ C("runtime.literal_guard",T.workflow.includes("assert p.stat().st_size == "+checkout.control_paths[0].pin.bytes)&&T.workflow.includes("assert hashlib.sha256(p.read_bytes()).hexdigest() == '"+checkout.control_paths[0].pin.sha256+"'"));
+ C("creation.no_duplicate",obs.creation_counts.tree_creates===9&&obs.creation_counts.commit_creates===1&&obs.creation_counts.duplicate_tree_creates===0&&obs.creation_counts.ref_actions===0);
+ }catch(e){C("exception",false,String(e));}
+ return{schema:"p196.e8-q14-native02-first-collector.author-canonical-physical-checks.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,physical_paths:physical,original_requests:0,opaque_reads:0,ref_actions:0,runtime_actions:0};
+}
