@@ -1,9 +1,11 @@
-# P196 continuation258 — current v53
+# P196 continuation258 — current v54
 
-P196 UNDECIDED. Latest directory: reports/research/Direct196Nongrowth/OneFiveTwoTenFutureAndStrictProofRepairs.
+P196 UNDECIDED. Latest directory: reports/research/Direct196Nongrowth/ExactPortsAndScalarFutureContinuation.
 
-Read CURRENT_PROGRESS.json 和 the latest STATUS.json for exact source identities, verification scopes, dependencies 和 ownership. Parent physical checkpoint: 156775a11e62681dc4fcb243ecdc5accf19b0e06.
+Read CURRENT_PROGRESS.json 和 the latest STATUS.json for exact sources, verification scope, dependencies 和 ownership. Parent physical checkpoint: 4d9e8a39af63abbf750078ecca72e047f53e7ac2.
 
-Shared101 selected0e5 is now native-admitted. Growing22 original999 timed out; exact successor d887 is independently reviewed326+16 with native pending. New next-ports full25/23 和 ten-future full21/27/15 remain source-only. Actual24 source61c attaches the one-arm F15nine/ten corridor with internally derived room. Cut8 valid206 excludesF17sixteen under the existing F16zero branch, leavingF17in9..15; rejected198 remains excluded from dependencies.
+The existing one-five-two proof now exposes its already-proved eight carry values with the same30 hypotheses; old full30 result remains literal. The new full30/30 source passes independent394+11. NextPorts full25/23 passes1395+18 和 TenFuture full21/27/15 passes1167+18 with unchanged headers/audits; all remain native pending. Exact complete handoffs are with365, alongside the reviewed growing22 repair. Accepted dependencies are copied only.
 
-All7 coarse global obligations remain open. No original196 entry or complete first-palindrome exclusion is established. Continue from saved sources 和 exact unresolved obligations without duplicating completed reviews or original acquisitions. GitHub GET quota has temporarily blocked new metadata/committed-file readbacks; all247 artifact bodies were already whole-verified.
+Actual24 sourcee4c18 retains the entire parent chain 和 adds9<=F17<=15 under existing cut8/F15sixteen/F16zero. Support207–210 leavesF18 in{1,2,10,11} under F17fifteen;211–212 further leavesF19 in{1,2,3,6} underF18two. Both original M8 phases remain; no zero-branch or coarse global closure is claimed.
+
+V53 publication recovered completely, including guarded branch update, committed metadata, owned issue blocks 和 independent path checks. Current artifacts are genuinely created/whole-read, with exact bounded-part reconstruction for the two large reports. Previous failure/correction/readback histories remain available. Main301 ownership unchanged. Continue the exact saved branches without replaying established reviews or original data acquisitions.
