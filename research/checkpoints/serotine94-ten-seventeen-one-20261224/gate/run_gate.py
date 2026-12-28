@@ -525,6 +525,131 @@ def repair14_original_closure_binding(DEPS):
 # Exact measured source repair; no general target substitution is permitted.
 # The existing current331 original validator calls this after its historical
 # evidence checks. This function reads ordinary pinned files only.
+def same9_strict_simp_repair_binding(r2_targets):
+    """Bind the one measured strict-simp correction after all historical R2 checks."""
+    expected = json.loads(r'''{"overlay":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c239-same9-strict-simp-R3-overlay.json","blob":"a60f43b09695f3f339b9fdaa096aeb7fa9391c62","bytes":68516,"sha256":"5f790133dc512e75181a1497d6966430218ee5b5ad410cc80653bde49e667373"},"runtime_inputs":{"repair":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/repairs/c238-three-eleven-strict-simp-R3.json","blob":"7468e064d9e1fdb238570dc78f68ae6c5b68c829","bytes":31546,"sha256":"217e8e58217e68e785b07928d60be0cf38f0f4728ddd308b94eb288c49c2b0e4"},"peer":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c238-three-eleven-strict-simp-R3-independent31.json","blob":"4207bbc824c8a3af7c75acba2222bc1e00b9344c","bytes":102771,"sha256":"fa028c9b8b1fb433939b6874aac4961ef1189034e14d9143d80ff65820d3dd17"},"old_source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c233-ThreeElevenFifteenSixOlderIncoming-unused-binders-and-low-carry-R2.lean.txt","blob":"9ba484550455f9bad6acc66257e37eed9ff2cc8c","bytes":13441,"sha256":"38573d855f1f11bd01160f035fdbcc35c1fe7eced1d9bbe9ebc6ddf8e8874c85"},"new_source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c238-ThreeElevenFifteenSixOlderIncoming-strict-simp-R3.lean.txt","blob":"18379bfb0083776f7c822eb47e1e5be929e55076","bytes":13381,"sha256":"1f21a9369197e8f071ec3d47f4bdef4d703e10b7c99e8b08c67be7269e476f36"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c224-ThreeElevenFifteenSixOlderIncoming-full8-12-5.lean.txt","blob":"9d07d697776e6ab9e9765675d06e65d007a38196","bytes":1399,"sha256":"ab2868839daee960fdd7331bc7ae2e53c15a6e4341d5a064e548c51bd6b30c24"},"intake":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/native/c238-same9-strict-simpa-zero-admission-intake.json","blob":"14218c7a64c0a56f392a2df6d446545f3d6d9ef3","bytes":11497,"sha256":"e4293d321b5e4bd20700ec5d5e954f47a2c16f1812b3642fd9a72dc70d4f83ed"},"closure":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/native/c238-run52222593828-original-CLOSED1.json","blob":"134fd55cad8c233ab77adc33d9c9ba3d966f3b55","bytes":1031,"sha256":"0d45ad606ef0852d20b3c0e94606adc5f698e4cdfde86a6cd4e75683393e9675"},"original":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/native/c238-run52222593828-job161491789988-original.log.txt","blob":"6e7fa849e5059746ecbe5eff95055f57b98932ad","bytes":73842,"sha256":"c26160bea3a958f5a53d81f053d1d87204dc7e913b99563fc0fdb2aeefeec46f"},"terminal":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/native/c238-run52222593828-job161491789988-terminal.json","blob":"e6f190862343a03cefb69bbe79cae071de0e18f0","bytes":17418,"sha256":"1248d95160b648f8442bd3f7148fb3a6bdeb1bbc39eebbc7b33cd328378ea1d7"},"diagnostic":{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52222593828-1/compile-ThreeElevenFifteenSixOlderIncoming.log","blob":"3dc9f38b95b748164aadce374cd994d0ed479977","bytes":247,"sha256":"f49887d9386e653e38f7acbfaa0ea73c9d307637476952fba08a07a3ea879fad"},"compile":{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52222593828-1/compile-ThreeElevenFifteenSixOlderIncoming.json","blob":"7b9333eef0f3b25b5074f4efacab990cea62cce4","bytes":1137,"sha256":"7b462de90708d6d07a8fc77db84943169bba7f8f9f21b6a0b52ebb2cd1e1695b"},"outcomes":{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52222593828-1/job-outcomes.json","blob":"fcddc956a25df452063dff4a7d2fb7953c6adc94","bytes":544,"sha256":"08ff68943c38e4895e98ee80e5d9b5c13c247d8e084fc5f615e42d192cc42ade"},"publication":{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52222593828-1/PUBLICATION.json","blob":"cf11898dda42bea7f5e3cc5d948f74296a3fab8c","bytes":22529,"sha256":"3b80bdb7348a339aa24541dfa28a5c43ca2cadcc09514f3f8f4677e11705a945"},"measured_source_binding":{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52222593828-1/same9-measured-first-source-repair-binding.json","blob":"0614b27e8ef1035b778caf304d33b6e7850ba11f","bytes":3536,"sha256":"de5f36e718da9bd532f89e3aa35ae7b3a166dbac16f2d1fe51cdafcb4ca8b0c1"},"READY":{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/dependency-carriers.json","blob":"fca0ea365fffd58420dc8b4dc38b1e0669ce5b49","bytes":7129184,"sha256":"129a7d2cf4ad79a9af67c3d410ca55c79e3656524649fba3e2c486c62dff9f7e"}}}''')
+    files = {row["path"]: row for row in MANIFEST["files"]}
+    assert len(files) == len(MANIFEST["files"]), "Duplicate manifest path"
+    def exact_bytes(pin, label):
+        assert pin["path"] in files, label
+        assert all(files[pin["path"]][key] == pin[key] for key in ["blob", "bytes", "sha256"]), label
+        path = ROOT / relative(pin["path"])
+        assert path.is_file() and not path.is_symlink(), label
+        raw = path.read_bytes()
+        match(raw, pin, label)
+        assert hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest() == pin["blob"], label
+        return raw
+    def exact_json(pin, label):
+        return json.loads(exact_bytes(pin, label))
+    overlay = exact_json(expected["overlay"], "exact strict-simp source overlay")
+    pins = expected["runtime_inputs"]
+    assert overlay["schema"] == "P196_SAME9_STRICT_SIMP_R3_SOURCE_BINDING_V1"
+    assert overlay["runtime_inputs"] == pins
+    assert MANIFEST["provenance"]["strict_simp_R3_source_binding"]["overlay"] == expected["overlay"]
+    assert overlay["unchanged_READY"] == pins["READY"]
+    assert exact_json(pins["READY"], "unchanged whole READY") == DEPS
+    repair = exact_json(pins["repair"], "complete strict-simp source repair")
+    peer = exact_json(pins["peer"], "genuine strict-simp source review31")
+    intake = exact_json(pins["intake"], "complete zero-admission intake")
+    closure = exact_json(pins["closure"], "closed sole original")
+    original = exact_bytes(pins["original"], "saved whole closed original")
+    terminal = exact_json(pins["terminal"], "terminal run and job identity")
+    diagnostic = exact_bytes(pins["diagnostic"], "ordinary measured diagnostic").decode("utf-8")
+    compiled = exact_json(pins["compile"], "ordinary failed compile")
+    outcomes = exact_json(pins["outcomes"], "ordinary job outcomes")
+    publication = exact_json(pins["publication"], "ordinary evidence publication")
+    measured = exact_json(pins["measured_source_binding"], "ordinary historical R2 binding")
+    old_source = exact_bytes(pins["old_source"], "historical R2 source").decode("utf-8")
+    new_source = exact_bytes(pins["new_source"], "reviewed strict-simp R3 source").decode("utf-8")
+    audit = exact_bytes(pins["audit"], "unchanged complete full8/12/5 audit").decode("utf-8")
+    assert peer["genuine_independent"] is True and peer["all_checks_pass"] is True
+    assert peer["subject"] == pins["repair"] and peer["source"] == pins["new_source"]
+    assert peer["baseline"] == pins["old_source"] and peer["audit"] == pins["audit"]
+    assert peer["independent_checks"] == peer["execution"]["check_count"] == 31
+    assert len(peer["execution"]["checks"]) == 31
+    assert all(row["pass"] is True for row in peer["execution"]["checks"])
+    assert peer["findings"] == peer["execution"]["findings"] == []
+    assert peer["native"] == "NOT_RUN_ON_R3" and peer["new_admissions"] == 0
+    assert peer["complete_repair"] == repair and peer["complete_audit"] == audit
+    assert peer["complete_diagnostic"] == diagnostic
+    assert peer["complete_saved_compile"] == compiled
+    assert peer["complete_original_closure"] == closure
+    assert peer["complete_measured_source_binding"] == measured
+    assert repair["baseline"] == pins["old_source"] and repair["selected"] == pins["new_source"]
+    assert repair["unchanged_audit"] == pins["audit"]
+    assert repair["complete_old_source"] == old_source and repair["complete_new_source"] == new_source
+    op = repair["operation"]
+    assert op == overlay["source_operation"]
+    assert old_source.count(op["before"]) == new_source.count(op["after"]) == 1
+    assert old_source.replace(op["before"], op["after"], 1) == new_source
+    assert new_source.replace(op["after"], op["before"], 1) == old_source
+    outside = old_source.replace(op["before"], "", 1).encode("utf-8")
+    assert len(outside) == op["unchanged_outside_bytes"] == 13345
+    assert sha(outside) == op["unchanged_outside_sha256"]
+    assert repair["public_declarations_identical"] is True
+    assert repair["strict_settings_unchanged"] is True
+    assert repair["linter_disabled"] is False and repair["axiom_policy_changed"] is False
+    assert repair["proof_escape_added"] is False
+    assert repair["accepted_dependency_reruns"] == repair["new_admissions"] == 0
+    assert closure["state"] == "CLOSED_1_PRESERVED" and closure["original_endpoint_calls"] == 1
+    assert closure["live_original_reacquisition_forbidden"] is True
+    assert closure["opaque_body_acquisitions"] == closure["new_admissions"] == 0
+    assert closure["original"] == pins["original"] and closure["terminal_identity"] == pins["terminal"]
+    assert terminal["run"]["id"] == closure["run"] == intake["run"] == 52222593828
+    assert terminal["job"]["id"] == closure["job"] == intake["job"] == 161491789988
+    assert closure["attempt"] == intake["attempt"] == 1
+    assert terminal["run"]["status"] == terminal["job"]["status"] == "completed"
+    assert terminal["run"]["conclusion"] == terminal["job"]["conclusion"] == "failure"
+    assert closure["head_commit"] == terminal["candidate"] == intake["candidate"] == "542d7c7df0849229a4a983b1f28d7c37d7607bd5"
+    assert original and intake["original"] == pins["original"]
+    assert intake["closure"] == pins["closure"] and intake["terminal"] == pins["terminal"]
+    assert intake["ordinary_compile"] == pins["compile"] and intake["complete_compile"] == compiled
+    assert intake["diagnostic"] == pins["diagnostic"] and intake["diagnostic_complete"] == diagnostic
+    assert intake["status"] == "TERMINAL_FIRST_SOURCE_FAILURE_ZERO_ADMISSIONS"
+    assert intake["all_checks_pass"] is True and len(intake["checks"]) == 19
+    assert all(row["pass"] is True for row in intake["checks"])
+    assert intake["current_pool"] == 331 and intake["new_module_admissions"] == intake["new_endpoint_admissions"] == 0
+    assert intake["attempted"] == 1 and intake["failed_target"] == r2_targets[0]
+    assert intake["unattempted"] == [row["module"] for row in r2_targets[1:]]
+    assert compiled["status"] == "failed" and compiled["returncode"] == 1
+    assert compiled["log_bytes"] == 247 and compiled["log_sha256"] == sha(diagnostic.encode("utf-8"))
+    assert "ThreeElevenFifteenSixOlderIncoming.lean:170:6: error: try 'simp' instead of 'simpa'" in diagnostic
+    assert all(flag in compiled["command"] for flag in ["-j1", "-s65536", "-DwarningAsError=true", "-DautoImplicit=false", "-DElab.async=false"])
+    assert compiled["address_space_bytes"] == 8589934592 and compiled["stack_bytes"] == 67108864
+    assert compiled["wall_seconds_limit"] == 1200 and len(compiled["cpu_affinity"]) == 1
+    assert repair["measured_failure"]["compile"] == dict(compiled, stage="compile-ThreeElevenFifteenSixOlderIncoming")
+    assert outcomes["module_acceptances"] == [] and outcomes["mathematical_acceptance_present"] is False
+    assert publication["source_commit"] == intake["candidate"] and publication["run_id"] == intake["run"]
+    assert publication["attempt"] == 1 and publication["mathematical_acceptance"] is None
+    assert measured["runtime_inputs"]["new_source"] == pins["old_source"]
+    assert measured["selected_originals"] == 229 and measured["current_module_pool"] == 331
+    assert overlay["complete_R2_targets"] == r2_targets
+    assert len(r2_targets) == 9 and r2_targets[0]["source"] == pins["old_source"]
+    assert r2_targets[0]["audit"] == pins["audit"]
+    current_targets = json.loads(json.dumps(r2_targets))
+    current_targets[0]["source"] = pins["new_source"]
+    assert overlay["complete_R3_targets"] == current_targets
+    assert overlay["target_operation"] == {"op": "replace", "path": "/targets/0/source", "before": pins["old_source"], "after": pins["new_source"]}
+    assert overlay["complete_historical_source_authorities"] == MANIFEST["provenance"]["source_authorities"]
+    assert overlay["complete_effective_source_authorities"] == MANIFEST["provenance"]["strict_simp_R3_source_binding"]["effective_source_authorities"]
+    assert MANIFEST["targets"] == current_targets
+    assert DEPS["selected_module_count"] == len(DEPS["modules"]) == 229
+    assert DEPS["resource_limits"]["native_targets"] == 9
+    assert DEPS["resource_limits"]["explicit_imported_type_examples"] == 13
+    assert DEPS["resource_limits"]["full_explicit_audit_arguments"] == 197
+    save("same9-strict-simp-R3-source-binding.json", {
+        "status": "EXACT_STRICT_SIMP_R3_BOUND_NATIVE_PENDING",
+        "overlay": expected["overlay"], "runtime_inputs": pins,
+        "changed_target_index": 0, "changed_target_field": "source",
+        "unchanged_other_targets": 8, "unchanged_audits": 9,
+        "targets": 9, "endpoints": 13, "full_explicit_inputs": 197,
+        "selected_originals": 229, "current_pool": 331,
+        "new_original_admissions": 0, "accepted_source_rebuilds": 0,
+        "accepted_kernel_replays": 0, "original_endpoint_calls": 0,
+        "opaque_body_reads": 0
+    })
+    return current_targets
+
 def same9_measured_source_repair_binding(historical_targets):
     expected = json.loads(r'''{"overlay":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c233-same9-current331-first-source-repair-overlay.json","blob":"b717db2ff2f9dd197f511a72725afc6351266181","bytes":67024,"sha256":"06e72cd68e8b30c9c9abc7856ace62f1595b4eccf8382abedba3fc08761afb64"},"runtime_inputs":{"repair_contract":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/repairs/c233-three-eleven-fifteen-six-native-sites-R2.json","blob":"9c215ba95e66f641f9cf1f0944f1345df39fc9b1","bytes":709835,"sha256":"93d443456870becfabac18f9994c4cc8b834d8551dc860d0ef9585e00790c615"},"repair_peer":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c233-three-eleven-measured-repair-root-independent.json","blob":"2fcba10c95810e69744e8f4e6e1c981a2502e2e9","bytes":14891,"sha256":"c9aa47257d6eb0e6442204f81ceb1a84e9ced53c642edcdf613d1bd94594ff80"},"zero_intake":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/native/c233-next9-current331-native-zero-admission-intake.json","blob":"85141b1bfc85b6c0dd456edaf1e392749e8743c7","bytes":155937,"sha256":"30443a4e9ce73603aa17eeff4cf2a8d422ce9726e66331330602341cbb3bfb19"},"zero_closure":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/native/c233-next9-current331-original-CLOSED1.json","blob":"1500a614c276679f457c4ee4026b7244654a79a9","bytes":653,"sha256":"afc4bd9846d77e1e27f8f42f8b1a6976409dcb2f50d2ba144cd698e30656df25"},"ordinary_diagnostic":{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52207162352-1/compile-ThreeElevenFifteenSixOlderIncoming.log","blob":"03405d86a645f60698163bcec39292eae0541291","bytes":1777,"sha256":"46fa7a5c755575475c8d5ec33d06f7a15c2b0fe52ebf51dbcbc2e60409203da5"},"old_source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c224-ThreeElevenFifteenSixOlderIncoming-public-bound-R1.lean.txt","blob":"0faa2c0062ea3629950652f68ad6715718769930","bytes":13415,"sha256":"1db65a2699600e0d9953d2e7216f78b6b4c594968918b8dd06792e934ec735e8"},"new_source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c233-ThreeElevenFifteenSixOlderIncoming-unused-binders-and-low-carry-R2.lean.txt","blob":"9ba484550455f9bad6acc66257e37eed9ff2cc8c","bytes":13441,"sha256":"38573d855f1f11bd01160f035fdbcc35c1fe7eced1d9bbe9ebc6ddf8e8874c85"},"unchanged_audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c224-ThreeElevenFifteenSixOlderIncoming-full8-12-5.lean.txt","blob":"9d07d697776e6ab9e9765675d06e65d007a38196","bytes":1399,"sha256":"ab2868839daee960fdd7331bc7ae2e53c15a6e4341d5a064e548c51bd6b30c24"}},"peer_assertions":[{"path":["status"],"expected":"PASS_SOURCE_API_ONLY_NATIVE_PENDING"},{"path":["genuine_independent"],"expected":true},{"path":["findings"],"expected":[]},{"path":["subject_corrections"],"expected":[]},{"path":["pool"],"expected":331},{"path":["new_admissions"],"expected":0},{"path":["result","count"],"expected":32},{"path":["result","all_pass"],"expected":true},{"path":["source_assessment_count"],"expected":7}],"READY_binding":{"overlay":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c233-same9-current331-first-source-repair-overlay.json","blob":"b717db2ff2f9dd197f511a72725afc6351266181","bytes":67024,"sha256":"06e72cd68e8b30c9c9abc7856ace62f1595b4eccf8382abedba3fc08761afb64"},"module":"P196.Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming","old_source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c224-ThreeElevenFifteenSixOlderIncoming-public-bound-R1.lean.txt","blob":"0faa2c0062ea3629950652f68ad6715718769930","bytes":13415,"sha256":"1db65a2699600e0d9953d2e7216f78b6b4c594968918b8dd06792e934ec735e8"},"new_source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c233-ThreeElevenFifteenSixOlderIncoming-unused-binders-and-low-carry-R2.lean.txt","blob":"9ba484550455f9bad6acc66257e37eed9ff2cc8c","bytes":13441,"sha256":"38573d855f1f11bd01160f035fdbcc35c1fe7eced1d9bbe9ebc6ddf8e8874c85"},"unchanged_audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c224-ThreeElevenFifteenSixOlderIncoming-full8-12-5.lean.txt","blob":"9d07d697776e6ab9e9765675d06e65d007a38196","bytes":1399,"sha256":"ab2868839daee960fdd7331bc7ae2e53c15a6e4341d5a064e548c51bd6b30c24"},"repair":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/repairs/c233-three-eleven-fifteen-six-native-sites-R2.json","blob":"9c215ba95e66f641f9cf1f0944f1345df39fc9b1","bytes":709835,"sha256":"93d443456870becfabac18f9994c4cc8b834d8551dc860d0ef9585e00790c615"},"repair_peer":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c233-three-eleven-measured-repair-root-independent.json","blob":"2fcba10c95810e69744e8f4e6e1c981a2502e2e9","bytes":14891,"sha256":"c9aa47257d6eb0e6442204f81ceb1a84e9ced53c642edcdf613d1bd94594ff80"},"zero_intake":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/native/c233-next9-current331-native-zero-admission-intake.json","blob":"85141b1bfc85b6c0dd456edaf1e392749e8743c7","bytes":155937,"sha256":"30443a4e9ce73603aa17eeff4cf2a8d422ce9726e66331330602341cbb3bfb19"},"original_CLOSED1":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/native/c233-next9-current331-original-CLOSED1.json","blob":"1500a614c276679f457c4ee4026b7244654a79a9","bytes":653,"sha256":"afc4bd9846d77e1e27f8f42f8b1a6976409dcb2f50d2ba144cd698e30656df25"},"source_operation":"/targets/0/source only","fresh_modules":9,"endpoints":13,"full_explicit_inputs":197,"new_original_admissions":0,"global_original_pool":331,"selected_originals":229},"current331_original_overlay":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c231-next9-current331-original-availability-PREPARATION_ONLY.json","blob":"193c60b3a33d9d5f4771d320148a7fdf7d64fb97","bytes":4687953,"sha256":"4e08d21292786aa7671673e18c6120d578afb7da9acb745268a60c5dcfc64d6e"}}''')
     files = {row["path"]: row for row in MANIFEST["files"]}
@@ -599,7 +724,8 @@ def same9_measured_source_repair_binding(historical_targets):
     assert overlay["complete_repaired_targets"] == repaired_targets
     assert repair["complete_conservation"]["complete_preserved_target_records"] == historical_targets
     assert repair["complete_conservation"]["complete_prospective_target_records"] == repaired_targets
-    assert MANIFEST["targets"] == repaired_targets
+    current_targets = same9_strict_simp_repair_binding(repaired_targets)
+    assert MANIFEST["targets"] == current_targets
     assert DEPS["selection_review"]["selected_source_reviews"] == overlay["complete_repaired_source_authorities"]
     assert DEPS["resource_limits"]["native_targets"] == 9
     assert DEPS["resource_limits"]["explicit_imported_type_examples"] == 13
@@ -614,7 +740,7 @@ def same9_measured_source_repair_binding(historical_targets):
         "new_original_admissions": 0, "new_native_acceptance_credit": 0,
         "original_endpoint_calls": 0, "opaque_body_reads": 0
     })
-    return repaired_targets
+    return current_targets
 
 # Current pool331 validation is mandatory before every stage dispatch.
 # The historical helper receives a named two-counter projection only after this
