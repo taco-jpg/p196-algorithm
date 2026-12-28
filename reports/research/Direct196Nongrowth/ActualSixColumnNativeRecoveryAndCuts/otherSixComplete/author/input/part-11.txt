@@ -1,0 +1,176 @@
+_ p r left right =>\n    have : Decidable (left.All P) := RankTree.decAll P left\n    have : Decidable (right.All P) := RankTree.decAll P right\n    inferInstanceAs (Decidable (left.All P ∧ P p r ∧ right.All P))\n\ntheorem lookupKey_all {P : Word → Nat → Prop} {tree : RankTree}\n    (h : tree.All P) {key : Nat} {w : Word} {r : Nat}\n    (hr : lookupKey tree key w = some r) : P w r := by\n  induction tree with\n  | empty => simp [lookupKey] at hr\n  | node k p t left right ihl ihr =>\n    simp only [RankTree.All] at h\n    simp only [lookupKey] at hr\n    split at hr\n    · exact ihl h.1 hr\n    · split at hr\n      · exact ihr h.2.2 hr\n      · split at hr\n        · rename_i hw\n          subst w\n          cases Option.some.inj hr\n          exact h.2.1\n        · contradiction\n\ntheorem lookup_all {P : Word → Nat → Prop} {tree : RankTree}\n    (h : tree.All P) {w : Word} {r : Nat}\n    (hr : lookup tree w = some r) : P w r :=\n  lookupKey_all h hr\n\ntheorem RankTree.all_mono {P Q : Word → Nat → Prop} {tree : RankTree}\n    (h : tree.All P) (imp : ∀ p r, P p r → Q p r) : tree.All Q := by\n  induction tree with\n  | empty => trivial\n  | node k p r left right ihl ihr =>\n    exact ⟨ihl h.1, imp p r h.2.1, ihr h.2.2⟩\n\ndef checkBelow (tree : RankTree) (r : Nat) (q : Word) : Bool :=\n  match lookup tree q with\n  | none => false\n  | some s => decide (s < r)\n\n/-- This quantifies over the complete executable inverse, not a supplied list\nof edges.  Duplicate predecessors are harmless. -/\ndef checkRow (tree : RankTree) (pred : Word → List Word)\n    (p : Word) (r : Nat) : Bool :=\n  (pred p).all (checkBelow tree r)\n\ndef CheckedRows (tree : RankTree) (pred : Word → List Word) : Prop :=\n  tree.All (fun p r => checkRow tree pred p r = true)\n\ntheorem checkBelow_sound {tree : RankTree} {q : Word} {r : Nat}\n    (h : checkBelow tree r q = true) :\n    ∃ s, lookup tree q = some s ∧ s < r := by\n  unfold checkBelow at h\n  split at h\n  · contradiction\n  · rename_i s hs\n    exact ⟨s, hs, of_decide_eq_true h⟩\n\ntheorem checkRow_sound {tree : RankTree} {pred : Word → List Word}\n    {p q : Word} {r : Nat} (h : checkRow tree pred p r = true)\n    (hq : q ∈ pred p) : ∃ s, lookup tree q = some s ∧ s < r := by\n  exact checkBelow_sound ((List.all_eq_true.mp h) q hq)\n\ntheorem checkedRows_closed {tree : RankTree} {pred : Word → List Word}\n    (checked : CheckedRows tree pred) {p q : Word} {r : Nat}\n    (hp : lookup tree p = some r) (hq : q ∈ pred p) :\n    ∃ s, lookup tree q = some s ∧ s < r :=\n  checkRow_sound (lookup_all checked hp) hq\n\n/-- A faster complete enumeration may be used to certify the original inverse.\nOnly inclusion of all original predecessors is required. -/\ntheorem checkedRows_of_complete_enumeration {tree : RankTree}\n    {pred fast : Word → List Word} (checked : CheckedRows tree fast)\n    (complete : ∀ p q, q ∈ pred p → q ∈ fast p) : CheckedRows tree pred := by\n  apply RankTree.all_mono checked\n  intro p r h\n  apply List.all_eq_true.mpr\n  intro q hq\n  exact List.all_eq_true.mp h q (complete p q hq)\n\n/-- `R p q` means that q is a genuine predecessor of p. -/\ninductive BackPath (R : Word → Word → Prop) : Nat → Word → Word → Prop\n  | refl (p : Word) : BackPath R 0 p p\n  | step {p q z : Word} {n : Nat} :\n      R p q → BackPath R n q z → BackPath R (n + 1) p z\n\n/-- Generic soundness: every actual path is bounded if the executable inverse\ncontains every actual predecessor and all certificate rows pass. -/\ntheorem backPath_rank {tree : RankTree} {pred : Word → List Word}\n    {R : Word → Word → Prop} (checked : CheckedRows tree pred)\n    (complete : ∀ p q, R p q → q ∈ pred p)\n    {n : Nat} {p z : Word} (path : BackPath R n p z)\n    {r : Nat} (hp : lookup tree p = some r) :\n    ∃ s, lookup tree z = some s ∧ n + s ≤ r := by\n  induction path generalizing r with\n  | refl p => exact ⟨r, hp, by omega⟩\n  | @step p q z n edge tail ih =>\n    obtain ⟨t, ht, hlt⟩ := checkedRows_closed checked hp (complete p q edge)\n    obtain ⟨s, hs, hle⟩ := ih ht\n    exact ⟨s, hs, by omega⟩\n\ntheorem backPath_length_le {tree : RankTree} {pred : Word → List Word}\n    {R : Word → Word → Prop} (checked : CheckedRows tree pred)\n    (complete : ∀ p q, R p q → q ∈ pred p)\n    {n r bound : Nat} {p z : Word} (path : BackPath R n p z)\n    (hp : lookup tree p = some r) (hr : r ≤ bound) : n ≤ bound := by\n  obtain ⟨s, _, hs⟩ := backPath_rank checked complete path hp\n  omega\n\ndef checkInitial (tree : RankTree) (bound : Nat) (p : Word) : Bool :=\n  match lookup tree p with\n  | none => false\n  | some r => decide (r ≤ bound)\n\ntheorem checkInitial_sound {tree : RankTree} {p : Word} {bound : Nat}\n    (h : checkInitial tree bound p = true) :\n    ∃ r, lookup tree p = some r ∧ r ≤ bound := by\n  unfold checkInitial at h\n  split at h\n  · contradiction\n  · rename_i r hr\n    exact ⟨r, hr, of_decide_eq_true h⟩\n\ntheorem initial_backPath_length_le {tree : RankTree} {pred : Word → List Word}\n    {R : Word → Word → Prop} (checked : CheckedRows tree pred)\n    (complete : ∀ p q, R p q → q ∈ pred p)\n    {n bound : Nat} {p z : Word} (path : BackPath R n p z)\n    (initial : checkInitial tree bound p = true) : n ≤ bound := by\n  obtain ⟨r, hp, hr⟩ := checkInitial_sound initial\n  exact backPath_length_le checked complete path hp hr\n\n/-- Range combinators allow many small `decide` proofs to be assembled without\nasking the kernel to normalize one enormous proposition. -/\ntheorem checked_range (P : Nat → Prop) (start count : Nat)\n    (h : ∀ i : Fin count, P (start + i.val)) :\n    ∀ u, start ≤ u → u < start + count → P u := by\n  intro u hlo hhi\n  have hi : u - start < count := by omega\n  have he : start + (u - start) = u := by omega\n  simpa only [he] using h ⟨u - start, hi⟩\n\ntheorem join_ranges (P : Nat → Prop) (lo middle hi : Nat)\n    (left : ∀ u, lo ≤ u → u < middle → P u)\n    (right : ∀ u, middle ≤ u → u < hi → P u) :\n    ∀ u, lo ≤ u → u < hi → P u := by\n  intro u hlo hhi\n  by_cases hm : u < middle\n  · exact left u hlo hm\n  · exact right u (by omega) hhi\n\n#print axioms backPath_rank\n#print axioms initial_backPath_length_le\n\nend SevenColumn.Certificate\n",
+      "pin": {
+        "git_blob": "ad2f0d745b82ac796e7008894254f753ee396817",
+        "bytes": 7753,
+        "sha256": "2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9",
+        "genuine_read": true,
+        "full_readback": true,
+        "reader": 386
+      }
+    },
+    "variableRank": {
+      "raw": "import P196.Sprint.Agent02.Long196\n\n/-!\nSource-only adapters for existing variable-width rank descent.\nThe checked predecessor relation is restricted only by the existing long-row\nlength guard. The actual 196 adapter reuses the established time-50 canonical\nrepresentation and rank_long; it performs no orbit evaluation or rank induction.\n-/\nnamespace Direct196Nongrowth.Actual196VariableWidthRank\n\nopen DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization\nopen NormalizationBridge SevenColumnProjection SevenColumn.Certificate\nopen Agent124.PrefixK Agent124.PrefixR Agent124.Forward Sprint.Agent02\n\n/-- Checked complete prefix rows give the existing long-row closure at any width. -/\ntheorem checked_prefix_rows_closed\n    (tree : RankTree) (k : Nat)\n    (hRows : CheckedRows tree SevenColumn.prefixPredecessors) :\n    RowsClosed k (lookup tree) := by\n  intro w r _ hRank q hPred\n  have hPrefix : q ∈ SevenColumn.prefixPredecessors w := by\n    unfold longPred at hPred\n    split at hPred\n    · exact hPred\n    · contradiction\n  exact @checkedRows_closed tree SevenColumn.prefixPredecessors hRows\n    w q r hRank hPrefix\n\n/-- A checked rank of the SAME canonical 196 prefix bounds elapsed time after 50.\nThe width is any positive k at most 24; no short-row certificate is required. -/\ntheorem numeric196_time_le_rank\n    (tree : RankTree) (k : Nat) (hk1 : 1 ≤ k) (hk24 : k ≤ 24)\n    (hRows : CheckedRows tree SevenColumn.prefixPredecessors)\n    (t : Nat) (ht : 50 ≤ t) (d : Nat → Nat) (L : Nat)\n    (hd : Canonical (orbit 196 t) d L) (r : Nat)\n    (hRank : lookup tree (wordPrefix (columnSum d L) k) = some r) :\n    t - 50 ≤ r := by\n  have hTime : 50 + (t - 50) = t := by omega\n  have hOrbit : orbit 196 t = orbit N50 (t - 50) := by\n    calc\n      orbit 196 t = orbit 196 (50 + (t - 50)) :=\n        congrArg (orbit 196) hTime.symm\n      _ = orbit (orbit 196 50) (t - 50) :=\n        LychrelCertificates.orbit_add 196 50 (t - 50)\n      _ = orbit N50 (t - 50) := by rw [orbit196_50]\n  obtain ⟨e, he, hRep⟩ :=\n    iterPairs_representation N50 d50 q50 24 (t - 50)\n      canonical50 (fun _ _ => rfl)\n  have hd' : Canonical (orbit N50 (t - 50)) d L := by\n    rw [← hOrbit]\n    exact hd\n  obtain ⟨hWidth, hDigits⟩ :=\n    @SevenColumnKernel.PalindromeBridge.canonical_unique\n      (orbit N50 (t - 50)) d e L (iterPairs q50 24 (t - 50)).1 hd' he\n  subst L\n  have hRepD : ∀ i, i < (iterPairs q50 24 (t - 50)).1 →\n      columnSum d (iterPairs q50 24 (t - 50)).1 i =\n        (iterPairs q50 24 (t - 50)).2 i := by\n    intro i hi\n    calc\n      columnSum d (iterPairs q50 24 (t - 50)).1 i =\n          columnSum e (iterPairs q50 24 (t - 50)).1 i := by\n        unfold columnSum reflected\n        rw [hDigits i hi,\n          hDigits ((iterPairs q50 24 (t - 50)).1 - 1 - i) (by omega)]\n      _ = (iterPairs q50 24 (t - 50)).2 i := hRep i hi\n  have hLong : k ≤ (iterPairs q50 24 (t - 50)).1 :=\n    Nat.le_trans hk24 (iterPairs_width_ge q50 24 (t - 50))\n  have hProjection :=\n    projectK_congr k (columnSum d (iterPairs q50 24 (t - 50)).1)\n      (iterPairs q50 24 (t - 50)).2\n      (iterPairs q50 24 (t - 50)).1 hRepD\n  rw [projectK_long k (columnSum d (iterPairs q50 24 (t - 50)).1)\n      (iterPairs q50 24 (t - 50)).1 hLong,\n    projectK_long k (iterPairs q50 24 (t - 50)).2\n      (iterPairs q50 24 (t - 50)).1 hLong] at hProjection\n  have hRankIter :\n      lookup tree (wordPrefix (iterPairs q50 24 (t - 50)).2 k) = some r := by\n    rw [← hProjection]\n    exact hRank\n  have hAdmissible : Admissible 24 q50 :=\n    canonical_admissible N50 d50 24 canonical50\n  exact @Sprint.Agent02.rank_long k (by omega) (lookup tree)\n    (checked_prefix_rows_closed tree k hRows) q50 24 hAdmissible hk24\n    (t - 50) r hRankIter\n\nend Direct196Nongrowth.Actual196VariableWidthRank\n",
+      "pin": {
+        "git_blob": "9699be0fc2061bd78f8d418dd65a4ccd070cac6c",
+        "bytes": 3793,
+        "sha256": "fcc268cfae18684bd3a3ecae7237fc9e61f9d32cdc46ce023c79de39d2576e83",
+        "genuine_read": true,
+        "full_readback": true,
+        "reader": 386
+      }
+    },
+    "variableRankAudit": {
+      "raw": "import P196.Direct196Nongrowth.Actual196VariableWidthRank\n\nopen DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization\nopen NormalizationBridge SevenColumnProjection SevenColumn.Certificate\nopen Agent124.PrefixK Agent124.PrefixR Agent124.Forward Sprint.Agent02\nopen Direct196Nongrowth.Actual196VariableWidthRank\n\nexample\n    (tree : RankTree) (k : Nat)\n    (hRows : CheckedRows tree SevenColumn.prefixPredecessors)  : RowsClosed k (lookup tree) := by\n  exact @Direct196Nongrowth.Actual196VariableWidthRank.checked_prefix_rows_closed tree k hRows\n\nexample\n    (tree : RankTree) (k : Nat) (hk1 : 1 ≤ k) (hk24 : k ≤ 24)\n    (hRows : CheckedRows tree SevenColumn.prefixPredecessors)\n    (t : Nat) (ht : 50 ≤ t) (d : Nat → Nat) (L : Nat)\n    (hd : Canonical (orbit 196 t) d L) (r : Nat)\n    (hRank : lookup tree (wordPrefix (columnSum d L) k) = some r)  : t - 50 ≤ r := by\n  exact @Direct196Nongrowth.Actual196VariableWidthRank.numeric196_time_le_rank tree k hk1 hk24 hRows t ht d L hd r hRank\n\n#print axioms Direct196Nongrowth.Actual196VariableWidthRank.checked_prefix_rows_closed\n#print axioms Direct196Nongrowth.Actual196VariableWidthRank.numeric196_time_le_rank\n",
+      "pin": {
+        "git_blob": "0e18299384494cb162c0db7148340bbdf486dabf",
+        "bytes": 1182,
+        "sha256": "20f8c8564c74273fc6bac098bd9c69402ea503d1fe74faefcd2be88a785b383e",
+        "genuine_read": true,
+        "full_readback": true,
+        "reader": 386
+      }
+    },
+    "variableRankPeer": {
+      "raw": "{\n  \"schema\": \"p196-variable-width-196-rank-independent-binding-v1\",\n  \"status\": \"INDEPENDENT_SOURCE_API_PASS_NATIVE_UNBOUND\",\n  \"reviewer\": 386,\n  \"claim\": {\n    \"task\": \"p196-root370-actual196-variable-width-rank-independent-peer\",\n    \"fence\": \"f1\",\n    \"expires\": 1798491909776,\n    \"owner\": \"Root370\",\n    \"reviewer\": 386\n  },\n  \"selected\": {\n    \"source\": {\n      \"git_blob\": \"9699be0fc2061bd78f8d418dd65a4ccd070cac6c\",\n      \"bytes\": 3793,\n      \"sha256\": \"fcc268cfae18684bd3a3ecae7237fc9e61f9d32cdc46ce023c79de39d2576e83\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    },\n    \"audit\": {\n      \"git_blob\": \"0e18299384494cb162c0db7148340bbdf486dabf\",\n      \"bytes\": 1182,\n      \"sha256\": \"20f8c8564c74273fc6bac098bd9c69402ea503d1fe74faefcd2be88a785b383e\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    }\n  },\n  \"summary\": {\n    \"checks\": 277,\n    \"findings\": 12,\n    \"source_calls\": 16,\n    \"source_operands\": 69,\n    \"audit_operands\": 15,\n    \"contracts\": 22,\n    \"certificates\": 7,\n    \"comparisons\": 1,\n    \"failed_comparisons\": 0,\n    \"source_edits\": 0,\n    \"audit_edits\": 0,\n    \"native\": 0,\n    \"rank_induction_replays\": 0,\n    \"orbit50_evaluations\": 0,\n    \"inverse_computations\": 0,\n    \"old_review_replays\": 0\n  },\n  \"review\": {\n    \"checker\": {\n      \"git_blob\": \"92abc1ed6bbd471768d4640903f1e131b4b4e2fd\",\n      \"bytes\": 20893,\n      \"sha256\": \"8b42e07654b46275bcf364419963769a19745816e5f07f07233a58daa9838ce8\",\n      \"genuine_create\": true,\n      \"full_readback\": true\n    },\n    \"input_manifest\": {\n      \"git_blob\": \"893b829a65e40292699da2866b6897cc4025fff4\",\n      \"bytes\": 5149,\n      \"sha256\": \"5ddd137418d13d73a340b3859e699d892a64bf50210ec4cd6d3a809c5a6b53f9\",\n      \"genuine_create\": true,\n      \"full_readback\": true\n    },\n    \"whole_input\": {\n      \"git_blob\": \"fa2f2df976ae2caef4a586c897de012105630641\",\n      \"bytes\": 363004,\n      \"sha256\": \"73acb4554446f5c72b026b09a05c94d58b5627f6a72e85361aeef2c99f0f904a\"\n    },\n    \"whole_input_uploaded\": false,\n    \"report\": {\n      \"git_blob\": \"8a6ce0bbc5a98cff5b011b4d6f264a9917add0de\",\n      \"bytes\": 48177,\n      \"sha256\": \"a2ceaa19dcadca05b9d035adcfe46555eefdf109283d4cbd4c8cbdc594db5c49\",\n      \"genuine_create\": true,\n      \"full_readback\": true\n    },\n    \"execution\": {\n      \"git_blob\": \"3f6c293047c9b6e7b4c20f610919e02b9759a21c\",\n      \"bytes\": 1434,\n      \"sha256\": \"c7c8ecc28fed9ca9e8a966ca4189cea0cc1f68c9a5a7d2564fb3a2ff3301c35e\",\n      \"genuine_create\": true,\n      \"full_readback\": true\n    },\n    \"preparation_history\": {\n      \"git_blob\": \"a729d2d3044af2fa3b36567b5b50ac83cbd9c874\",\n      \"bytes\": 1736,\n      \"sha256\": \"75fdcbc5a84ee8077d9c01fae81f8fe4fe488cf6466399124577439a2e1993e0\",\n      \"genuine_create\": true,\n      \"full_readback\": true\n    },\n    \"readme\": {\n      \"git_blob\": \"e8160f4665c66e2be6d0a4731d8d69ba4c7c739e\",\n      \"bytes\": 3164,\n      \"sha256\": \"043f4f2a8258bce734131bfc1aba27342cc14ce6e97fe66283da1042e9804acf\",\n      \"genuine_create\": true,\n      \"full_readback\": true\n    }\n  },\n  \"author\": {\n    \"complete\": {\n      \"git_blob\": \"eab063d5f71ea5fdb082eb501fef85c3596cb1d1\",\n      \"bytes\": 12662,\n      \"sha256\": \"9dd0269d3dcee6d39b9c8ce5dee17b81d56a7b0f8bffb7ee598ab01fdb40f5e0\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    },\n    \"binding\": {\n      \"git_blob\": \"d6b735ca0c0a9c4ba2f6d02ef2ad688bcdaddc4e\",\n      \"bytes\": 3001,\n      \"sha256\": \"8f5ba3e4726b6394c72bcc6a7efb46f5c835f625fb28a88e8e7c710764b45145\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    },\n    \"checks\": 173,\n    \"findings\": 14,\n    \"replayed\": false\n  },\n  \"providers\": {\n    \"long196\": {\n      \"git_blob\": \"e565d0acd510736b09c055917496bc6ab67f5be4\",\n      \"bytes\": 5115,\n      \"sha256\": \"32e79563126b778922cd8396e4d7fbc55324edaf723b9483803822a9594f169a\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    },\n    \"longRows\": {\n      \"git_blob\": \"431a6c7377bffbf8e1e0f8fed58c025b791c7f7e\",\n      \"bytes\": 1088,\n      \"sha256\": \"42eaa76087cdb47ffbfaeb49ee13e09120fc1ed0ea16034703cef6e85f9fb59a\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    },\n    \"prefixCertificate\": {\n      \"git_blob\": \"ad2f0d745b82ac796e7008894254f753ee396817\",\n      \"bytes\": 7753,\n      \"sha256\": \"2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    },\n    \"prefixR\": {\n      \"git_blob\": \"187ee398deddde7422de05ac3a197655e6cb774f\",\n      \"bytes\": 5673,\n      \"sha256\": \"1b5b038f33f0c0221d7c70215aa5981d6d02d7b5f4ab80315a94c6975a3400f7\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    },\n    \"prefixK\": {\n      \"git_blob\": \"9d68408664dbc5d4f2ef39015b5cb0cbb7a37397\",\n      \"bytes\": 19080,\n      \"sha256\": \"af9f666849f967a71b7f8fe7b7bff6f6bdf16395faeb4c2380270c52dde214f8\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    },\n    \"palindromeBridge\": {\n      \"git_blob\": \"0d9ed78cb9e12252b4e6564e61e362d4a36b5f81\",\n      \"bytes\": 7688,\n      \"sha256\": \"67810ebba4444aaa82bfe4824fe761ab39bcbecc2586c7f31cfe045c99810ea8\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    },\n    \"forward\": {\n      \"git_blob\": \"81b4aa1677282a13aea40acec8a3209b0664ba31\",\n      \"bytes\": 8542,\n      \"sha256\": \"b999af4fce6bebefbc517522d2d6489c43b74626fef3ba6bdb388e6e39a83453\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    },\n    \"foundation\": {\n      \"git_blob\": \"8a865176625283648a8a20dd2411ed77670eb0a2\",\n      \"bytes\": 218799,\n      \"sha256\": \"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    },\n    \"prefixL\": {\n      \"git_blob\": \"17fc2a9f8d1c60db1e86e4edeca3e4ef02470b50\",\n      \"bytes\": 10080,\n      \"sha256\": \"cbe4a61984667ae8ffca3d2c6fcdcdd4aa7b2559d93139727a53d26252f18e33\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386,\n      \"path\": \"lean/P196/Agent117P2641/Agent124PrefixL.lean\",\n      \"ref\": \"cf12cdd8\"\n    },\n    \"actualPrefix\": {\n      \"git_blob\": \"bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647\",\n      \"bytes\": 12661,\n      \"sha256\": \"12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386,\n      \"path\": \"lean/P196/Agent104P620Witness/ActualPrefix.lean\",\n      \"ref\": \"cf12cdd8\"\n    },\n    \"fastRows\": {\n      \"git_blob\": \"9758211e88204abc6b892f460bf6c0dac386c406\",\n      \"bytes\": 853,\n      \"sha256\": \"d8d6594dc14fbd827e2a8e1937b0729b64e0aa33f54378428b7d527df812446f\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386,\n      \"path\": \"lean/P196/Agent104P620Witness/FastRowsBase.lean\",\n      \"ref\": \"cf12cdd8\"\n    },\n    \"leadOne\": {\n      \"git_blob\": \"a4124680dba7cca16a68fee3c91d84381c9a7237\",\n      \"bytes\": 7463,\n      \"sha256\": \"b97445e66ecd32ce441cfc65eb07a9c798ee069a3fadd1b64be93dabaee80a58\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386,\n      \"path\": \"lean/P196/Agent117P2641/Agent124LeadOne.lean\",\n      \"ref\": \"cf12cdd8\"\n    },\n    \"prefixInverse\": {\n      \"git_blob\": \"c9ba79545ec486297946c418014190f1e6f3a1f0\",\n      \"bytes\": 10333,\n      \"sha256\": \"0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e\",\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 386\n    }\n  },\n  \"qualification\": {\n    \"selected_sources\": \"SOURCE_ONLY_UNCOMPILED\",\n    \"long196_source\": \"e565d0acd510736b09c055917496bc6ab67f5be4\",\n    \"main_ref\": \"cf12cdd8\",\n    \"runtime\": \"PENDING; Root/365 exact-filename search found no held Long196.olean in disclosed checkout, no global absence inference\",\n    \"comparison_kind\": \"independent source/API composition review; not Lean compilation\"\n  },\n  \"responsibility\": {\n    \"author\": 388,\n    \"independent_reviewer\": 386,\n    \"native_owner\": \"365/295\",\n    \"root_relay\": \"Root370\"\n  },\n  \"public_arities\": [\n    3,\n    12\n  ]\n}\n",
+      "pin": {
+        "git_blob": "01819c9f82339c6ff59290ee179046e14a1be956",
+        "bytes": 8157,
+        "sha256": "d1607eccb2ee3117c8f3a856e2f141035ed50706dec486a7c456790e0abe8c1b",
+        "genuine_create": true,
+        "full_readback": true
+      }
+    }
+  },
+  "construction": {
+    "incrementalDriver": {
+      "git_blob": "a84aa9be813589afeddcc48c78bedabafe9080e6",
+      "bytes": 2141,
+      "sha256": "dcbec733a01ebb42430cf71086c010092d7e4e09b794ba572c7dfc7716a580e3",
+      "genuine_create": true,
+      "full_readback": true
+    },
+    "incrementalInput": {
+      "git_blob": "47f93fe94cc943f7fa0cf05feb2af070ebae23be",
+      "bytes": 38762,
+      "sha256": "e44a2d74cbf3c7c011d3fd5355ba2862981a6f189317a5a8c16f7be7cda56121",
+      "genuine_create": true,
+      "full_readback": true
+    },
+    "sourceBuilder": {
+      "git_blob": "3ee41441e1a52fd4c78e8fe46b04b493f4b2d75c",
+      "bytes": 656,
+      "sha256": "544b9c492e4dcb3a5ab953431e18cfdf6a6f69fca56f56270b4f9aaac2527eb9",
+      "genuine_create": true,
+      "full_readback": true
+    },
+    "sourceInput": {
+      "git_blob": "27f830d882f8aed98bd492f10978da02df0f9b2c",
+      "bytes": 238598,
+      "sha256": "552255097cc0d66ada968e113a792aba8cb06dec9ceb2f7a82b9c8beb711175d",
+      "genuine_create": true,
+      "full_readback": true
+    },
+    "rankBuilder": {
+      "git_blob": "943a35721263ef4efe9e475b732a1729aca48182",
+      "bytes": 882,
+      "sha256": "90fb7a090898236e986b97e347b772e7ec47ccbfa5fb9dbcff0a786238bc4c32",
+      "genuine_create": true,
+      "full_readback": true
+    },
+    "rankInput": {
+      "git_blob": "6d9314ef381dd37f2f2835898c83ffd79e833da8",
+      "bytes": 21003,
+      "sha256": "0fb30eced92310d8c8d2639ff53967d9703388e90f60076f6223ab29e54486cf",
+      "genuine_create": true,
+      "full_readback": true
+    },
+    "extensionBatches": 1,
+    "baseExtensions": 2,
+    "eachBaseOnce": true,
+    "oldFiveInverseCalls": 0,
+    "sourceBuilds": 1,
+    "rankBuilds": 1
+  },
+  "expected": {
+    "targets": 20,
+    "entries": 416,
+    "allGrowing": true,
+    "emptyTargets": [
+      [
+        1,
+        3,
+        10,
+        13,
+        10,
+        16
+      ],
+      [
+        1,
+        3,
+        10,
+        13,
+        10,
+        17
+      ],
+      [
+        1,
+        3,
+        10,
+        13,
+        10,
+        18
+      ],
+      [
+        1,
+        3,
+        10,
+        13,
+        11,
+        17
+      ],
+      [
+        1,
+        3,
+        10,
+        13,
+        11,
+        18
+      ]
+    ],
+    "publicArities": [
+      [
+        0,
+        3,
+        4,
+        4,
+        4
+      ],
+      [
+        0,
+        2,
+        6,
+        8,
+        8
+      ]
+    ],
+    "tableName": "Direct196Nongrowth.TwoLowJSixPredecessors",
+    "rankName": "Direct196Nongrowth.TwoLowJSixEmptyRank"
+  },
+  "manual": [
+    "Only the two assigned low-outer J prefixes and tails9..18 were extended; Root's first J prefix is disjoint.",
+    "Exactly32 saved growth parents were used in their retained five-row order; no old prefix inverse was called.",
+    "The unchanged Root constructor recovers each saved boundary port and extends one column. Its overflow terminal test retains any permitted following bit.",
+    "Twenty six-column rows contain416 predecessor entries, all growing; the five listed high-tail targets are empty.",
+    "Both whole J arms survive the new table. Only tails16..18 on the10 arm and17..18 on the11 arm are excluded by emptiness.",
+    "The Lean table expresses exact ordered prefixPredecessors equality for all20 targets; kernel decide remains unexecuted and source-only.",
+    "row_exact and predecessor_supported expose the exact table without a new actual-row assumption; the latter proof is the retained generic table-support body with names changed.",
+    "Two generic upper bounds use d≤18 plus membership in the exact predecessor list; the finite complementary cases are precisely the five empty rows.",
+    "The new five-node rank-zero tree contains only those five words and uses exact wordCode ordering.",
+    "Its checked-row proof imports the five empty equalities from the new table; it does not recompute old inverse rows or redo rank induction.",
+    "The actual-196 exclusion applies the existing full12 adapter at k6/rank0 to the SAME t,d,L canonical prefix and t≥51.",
+    "The final two full8 numerical bounds retain the explicit canonical representation, tail≤18, exact six-prefix equality; no reflected J6 bit is fixed.",
+    "The original actual J clock (T−6)−7 is at least97 under CommonFrame110, so the threshold51 is internally available to the later consumer.",
+    "All new Lean sources remain uncompiled. Existing variable-width rank source/API peer277 is reused; runtime compatibility remains pending."
+  ],
+  "reused": {
+    "fiveTablePeer": "d
