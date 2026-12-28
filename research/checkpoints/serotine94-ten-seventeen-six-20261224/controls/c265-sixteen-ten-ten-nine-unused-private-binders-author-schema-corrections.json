@@ -1,0 +1,960 @@
+{
+  "schema": "P196_AUTHOR_CHECKER_SCHEMA_CORRECTIONS_ONLY",
+  "source_changed": false,
+  "audit_changed": false,
+  "old_checker": "function authorCheck(I, U, parse) {\n  const checks = [];\n  function check(name, ok, detail) {\n    checks.push({name, pass: !!ok, detail: detail === undefined ? null : detail});\n  }\n  const eq = (a,b) => JSON.stringify(a) === JSON.stringify(b);\n  const identity = (raw,pin) => U.git(raw) === pin.blob &&\n    U.bytes(raw) === pin.bytes && U.sha256(raw) === pin.sha256;\n  for (const [name,box] of Object.entries(I)) {\n    check(\"authenticated_input_\" + name, identity(box.raw,box.pin), box.pin);\n  }\n  const old = I.source.raw, selected = I.selected.raw, audit = I.audit.raw;\n  const C = JSON.parse(I.baseline_contract.raw);\n  const P = JSON.parse(I.baseline_peer.raw);\n  const M = JSON.parse(I.manifest.raw);\n  const V = JSON.parse(I.conservation.raw);\n  const meta = JSON.parse(I.compile_metadata.raw);\n  const log = I.compile_log.raw;\n  const root = C.author_checker_inputs.context.find(x =>\n    x.module === \"P196.Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps\");\n  check(\"executed_target22_source_exact\",\n    M.targets.length === 30 && M.targets[21].module === root.module &&\n    eq(M.targets[21].source,I.source.pin));\n  check(\"executed_target22_audit_exact\",eq(M.targets[21].audit,I.audit.pin));\n  check(\"baseline_contract_source_audit_literal\",\n    C.complete_source === old && C.complete_audit === audit &&\n    root.complete_text === old && eq(root.audit,I.audit.pin));\n  check(\"baseline_genuine41_subject_source_audit_bound\",\n    P.subject.blob === I.baseline_contract.pin.blob &&\n    P.source.blob === I.source.pin.blob && P.audit.blob === I.audit.pin.blob &&\n    P.complete_source === old && P.complete_audit === audit &&\n    P.check_count === 41 && P.source_assessment_count === 16 &&\n    P.blocking_findings.length === 0);\n  check(\"selected_distinct_immutable_source_path\",\n    I.selected.pin.path !== I.source.pin.path &&\n    I.selected.pin.path.endsWith(\"c265-SixteenTenTenNineFiveOlderSteps-unused-private-binders-R1.lean.txt\"));\n  check(\"complete_two_operation_conservation\",\n    V.complete_historical_source === old && V.complete_selected_source === selected &&\n    V.complete_audit === audit && V.measured_operations.length === 2);\n  const expected = [\n    {declaration:\"one_low_high_one_four\",before:\"bound\",after:\"_bound\",line:346,column:19},\n    {declaration:\"one_low_high_zero_five\",before:\"high\",after:\"_high\",line:357,column:30}\n  ];\n  check(\"exact_measured_alpha_renamings\",V.measured_operations.every((op,i) =>\n    Object.entries(expected[i]).every(([k,v]) => op[k] === v)));\n  let forward = old;\n  for (const op of [...V.measured_operations].reverse()) {\n    check(\"old_span_\" + op.declaration,\n      forward.slice(op.old_offset_utf16,op.old_offset_utf16+op.before.length) === op.before &&\n      U.bytes(old.slice(0,op.old_offset_utf16)) === op.old_offset_utf8);\n    forward = forward.slice(0,op.old_offset_utf16)+op.after+\n      forward.slice(op.old_offset_utf16+op.before.length);\n  }\n  check(\"whole_source_forward_exact\",forward === selected);\n  let reverse = selected;\n  for (const op of V.complete_inverse) {\n    check(\"inverse_span_\" + op.before,\n      reverse.slice(op.old_offset_utf16,op.old_offset_utf16+op.before.length) === op.before);\n    reverse = reverse.slice(0,op.old_offset_utf16)+op.after+\n      reverse.slice(op.old_offset_utf16+op.before.length);\n  }\n  check(\"whole_source_inverse_exact\",reverse === old);\n  check(\"exact_two_byte_delta\",U.bytes(selected)-U.bytes(old) === 2 &&\n    U.bytes(selected) === 24548 && V.source_byte_delta === 2);\n  check(\"all_line_numbers_preserved\",old.split(\"\\n\").length === selected.split(\"\\n\").length &&\n    V.line_count_before === V.line_count_after && V.line_count_before === old.split(\"\\n\").length);\n  let oldAt=0,newAt=0;\n  const outside=[];\n  for (const op of V.measured_operations) {\n    outside.push(old.slice(oldAt,op.old_offset_utf16));\n    check(\"unchanged_outside_before_\" + op.declaration,\n      old.slice(oldAt,op.old_offset_utf16) === selected.slice(newAt,op.new_offset_utf16));\n    oldAt=op.old_offset_utf16+op.before.length;\n    newAt=op.new_offset_utf16+op.after.length;\n  }\n  outside.push(old.slice(oldAt));\n  check(\"unchanged_outside_after_second_edit\",old.slice(oldAt) === selected.slice(newAt));\n  check(\"all_24537_outside_bytes_literal\",\n    eq(outside,V.outside_segments.map(x=>x.complete_text)) &&\n    U.bytes(outside.join(\"\")) === 24537 &&\n    identity(outside.join(\"\"),V.concatenated_outside_identity));\n  for (const op of V.measured_operations) {\n    const b=V.private_declarations.find(x=>x.name===op.declaration);\n    const oldProof=b.old_complete.slice(b.old_complete.indexOf(\":= by\"));\n    const newProof=b.new_complete.slice(b.new_complete.indexOf(\":= by\"));\n    check(\"private_proof_body_literal_\" + op.declaration,oldProof === newProof);\n    check(\"private_type_alpha_only_\" + op.declaration,\n      b.new_complete.replace(\"(\"+op.after+\" :\", \"(\"+op.before+\" :\") === b.old_complete);\n    check(\"renamed_binder_not_referenced_\" + op.declaration,\n      !(new RegExp(\"\\\\b\"+op.before+\"\\\\b\")).test(oldProof));\n    check(\"measured_source_line_\" + op.declaration,\n      old.split(\"\\n\")[op.line-1].includes(\"(\"+op.before+\" :\") &&\n      selected.split(\"\\n\")[op.line-1].includes(\"(\"+op.after+\" :\"));\n  }\n  const begin=old.indexOf(\"\\ntheorem physical_five_older_steps_no_sixteen_ten_ten_nine\\n\")+1;\n  check(\"complete_public_theorem_and_proof_literal\",\n    begin>0 && old.slice(begin) === selected.slice(begin+2) &&\n    V.public_suffix.complete_text === old.slice(begin) &&\n    identity(old.slice(begin),V.public_suffix));\n  const declarations=s=>s.match(/^(?:private )?(?:theorem|def)\\s+\\S+/gm)||[];\n  check(\"all_declaration_names_order_retained\",eq(declarations(old),declarations(selected)));\n  const imports=s=>s.match(/^import .+$/gm)||[];\n  check(\"literal_direct_imports\",eq(imports(old),imports(selected)) &&\n    eq(imports(selected).map(x=>x.slice(7)),M.targets[21].imports));\n  const directives=s=>s.match(/^(?:open |  P196\\.|set_option |namespace |end ).*$/gm)||[];\n  check(\"all_namespace_open_and_option_lines_literal\",eq(directives(old),directives(selected)));\n  check(\"strict_options_retained_no_linter_disable\",\n    selected.includes(\"set_option autoImplicit false\") &&\n    selected.includes(\"set_option Elab.async false\") &&\n    !selected.includes(\"linter.unusedVariables false\") &&\n    !selected.includes(\"warningAsError false\") &&\n    !selected.includes(\"maxHeartbeats\"));\n  check(\"no_new_trust_declaration_or_placeholder\",\n    !/^\\s*(?:axiom|constant|sorry|admit)\\b/m.test(selected));\n  const oldApi=parse(old,audit,root.module),newApi=parse(selected,audit,root.module);\n  check(\"full24_source_audit_parser_identical\",eq(oldApi,newApi));\n  check(\"one_public_full24_endpoint\",newApi.endpoint_count===1 &&\n    newApi.explicit_inputs===24 && newApi.interfaces[0].explicit_inputs===24);\n  check(\"typed_example_and_qualified_axiom_query\",\n    newApi.interfaces[0].ordered_application_verified &&\n    newApi.interfaces[0].source_audit_type_equal_after_exact_owning_qualification &&\n    newApi.interfaces[0].qualified_axiom_query === true);\n  check(\"complete_header_and_ordered_application_literal\",\n    selected.includes(C.public_interfaces[0].complete_header) &&\n    audit.includes(C.public_interfaces[0].ordered_application) &&\n    eq(V.public_interfaces,C.public_interfaces));\n  check(\"all_five_same_physical_maps_literal\",\n    [\"(xs : PhysicalStep x s LX LS)\",\"(yx : PhysicalStep y x LY LX)\",\n     \"(zy : PhysicalStep z y LZ LY)\",\"(uz : PhysicalStep u z LU LZ)\",\n     \"(vu : PhysicalStep v u LV LU)\"].every(x=>selected.includes(x)&&audit.includes(x)));\n  const errors=log.split(\"\\n\").filter(x=>x.includes(\": error:\"));\n  check(\"exact_two_measured_unused_errors_only\",errors.length===2 &&\n    errors[0].endsWith(\":346:19: error: unused variable \\x60bound\\x60\") &&\n    errors[1].endsWith(\":357:30: error: unused variable \\x60high\\x60\"));\n  check(\"compile_failure_metadata_binds_exact_log\",\n    meta.status===\"failed\" && meta.returncode===1 &&\n    meta.log_bytes===U.bytes(log) && meta.log_sha256===U.sha256(log));\n  check(\"measured_strict_compile_flags_retained\",\n    [\"-DwarningAsError=true\",\"-DautoImplicit=false\",\"-DElab.async=false\",\"-j1\",\"-s65536\"]\n      .every(x=>meta.command.includes(x)) &&\n    eq(meta.command,V.preserved_native_command));\n  check(\"measured_caps_unchanged\",\n    meta.address_space_bytes===8589934592 && meta.stack_bytes===67108864 &&\n    meta.wall_seconds_limit===1200 && eq(meta.cpu_affinity,[0]) &&\n    M.execution.maximum_address_space_bytes===meta.address_space_bytes &&\n    M.execution.stack_bytes===meta.stack_bytes &&\n    M.execution.per_stage_wall_seconds===meta.wall_seconds_limit);\n  const fullLogLines=I.diagnostic.raw.split(\"\\n\");\n  check(\"ordinary_whole_saved_log_contains_both_errors\",\n    errors.every(x=>fullLogLines.some(y=>y.endsWith(x))));\n  const preservedLine=fullLogLines.find(x=>x.includes('\"status\": \"READABLE_BLOBS_PRESERVED\"'));\n  const preserved=JSON.parse(preservedLine.slice(preservedLine.indexOf(\"{\")));\n  const lp=preserved.files[\"compile-SixteenTenTenNineFiveOlderSteps.log\"];\n  const mp=preserved.files[\"compile-SixteenTenTenNineFiveOlderSteps.json\"];\n  check(\"ordinary_publication_binds_two_saved_diagnostic_blobs\",\n    lp.blob_sha===I.compile_log.pin.blob && lp.bytes===I.compile_log.pin.bytes &&\n    lp.sha256===I.compile_log.pin.sha256 &&\n    mp.blob_sha===I.compile_metadata.pin.blob && mp.bytes===I.compile_metadata.pin.bytes &&\n    mp.sha256===I.compile_metadata.pin.sha256);\n  check(\"original_endpoint_not_needed_or_reopened\",\n    V.actions.original_endpoint===false && V.actions.native===false &&\n    V.actions.ref===false && V.actions.archive===false);\n  check(\"minimal_four_node_four_edge_context_preserved\",\n    C.literal_import_graph.project_nodes===4 && C.literal_import_graph.project_edges===4 &&\n    eq(V.literal_import_graph,C.literal_import_graph));\n  const context=C.author_checker_inputs.context;\n  check(\"all_three_original_source_records_authenticated\",\n    context.filter(x=>x.module!==root.module).length===3 &&\n    context.filter(x=>x.module!==root.module).every(x=>identity(x.complete_text,x.pin)));\n  check(\"all_three_original_records_literal\",\n    eq(V.original_basis_record_hashes,context.filter(x=>x.module!==root.module).map(x=>({\n      module:x.module,record_sha256:U.sha256(JSON.stringify(x)),pin:x.pin}))));\n  let restoredRoot=JSON.parse(JSON.stringify(V.selected_root_record));\n  for (const op of V.root_record_operations) restoredRoot[op.key]=op.before;\n  check(\"exact_single_root_record_three_field_inverse\",\n    eq(V.historical_root_record,root) && eq(restoredRoot,root) &&\n    eq(V.root_record_operations.map(x=>x.key),[\"pin\",\"complete_text\",\"status\"]));\n  check(\"selected_context_root_source_audit_exact\",\n    V.selected_root_record.complete_text===selected &&\n    eq(V.selected_root_record.pin,I.selected.pin) &&\n    eq(V.selected_root_record.audit,root.audit) &&\n    eq(V.selected_root_record.direct_imports,root.direct_imports));\n  const basis=C.author_checker_inputs.original_basis;\n  check(\"three_original_source_object_descriptors_retained\",\n    basis.records.length===3 && basis.source_object_bindings.length===3 &&\n    basis.selected_new_original_rows===0 &&\n    basis.source_object_bindings.every(x=>x.source_bytes_match&&x.complete_descriptor_preserved));\n  check(\"complete_executed_target_cohort_exact\",eq(V.complete_executed_targets,M.targets));\n  check(\"future_selection_changes_only_target22_source\",\n    V.complete_proposed_targets.length===30 &&\n    V.complete_proposed_targets.every((x,i)=>\n      eq(x,i===21?{...M.targets[i],source:I.selected.pin}:M.targets[i])));\n  check(\"all_29_other_targets_and_all_30_audits_literal\",\n    V.complete_proposed_targets.every((x,i)=>eq(x.audit,M.targets[i].audit) &&\n      (i===21||eq(x,M.targets[i]))));\n  check(\"target22_complete_record_inverse\",\n    eq({...V.proposed_target_record,source:I.source.pin},M.targets[21]));\n  check(\"current253_controller_and_restoration_remain_external\",\n    M.execution.accepted_dependency_modules===253 &&\n    M.execution.accepted_dependency_source_rebuilds===0 &&\n    M.execution.accepted_dependency_kernel_replays===0 &&\n    M.execution.native_targets===30 &&\n    M.provenance.current253_original_restoration.originals253===true);\n  check(\"no_native_acceptance_inferred_for_repair\",\n    V.status===\"SOURCE_ONLY_NATIVE_NOT_RUN\" &&\n    V.selected_root_record.status===\"MEASURED_UNUSED_BINDER_SOURCE_REPAIR_NOT_RUN\" &&\n    V.actions.accepted_dependency_rebuild===false &&\n    V.actions.accepted_dependency_replay===false);\n  return {\n    schema:\"P196_MEASURED_UNUSED_PRIVATE_BINDER_REPAIR_AUTHOR_CHECKS\",\n    author:\"/root/boundary_physical\",\n    credit:\"AUTHOR_MECHANICAL_SOURCE_REPAIR_ONLY\",\n    check_count:checks.length,\n    pass_count:checks.filter(x=>x.pass).length,\n    fail_count:checks.filter(x=>!x.pass).length,\n    all_checks_pass:checks.every(x=>x.pass),\n    checks,\n    public_interfaces:newApi,\n    measured_error_count:errors.length,\n    selected_source:I.selected.pin,\n    audit:I.audit.pin,\n    native:\"NOT_RUN\",\n    independent_review:\"PENDING\",\n    accepted_dependency_rebuilds:0,\n    accepted_dependency_replays:0\n  };\n}\n",
+  "selected_checker": "function authorCheck(I, U, parse) {\n  const checks = [];\n  function check(name, ok, detail) {\n    checks.push({name, pass: !!ok, detail: detail === undefined ? null : detail});\n  }\n  const eq = (a,b) => JSON.stringify(a) === JSON.stringify(b);\n  const identity = (raw,pin) => U.git(raw) === pin.blob &&\n    U.bytes(raw) === pin.bytes && U.sha256(raw) === pin.sha256;\n  for (const [name,box] of Object.entries(I)) {\n    check(\"authenticated_input_\" + name, identity(box.raw,box.pin), box.pin);\n  }\n  const old = I.source.raw, selected = I.selected.raw, audit = I.audit.raw;\n  const C = JSON.parse(I.baseline_contract.raw);\n  const P = JSON.parse(I.baseline_peer.raw);\n  const M = JSON.parse(I.manifest.raw);\n  const V = JSON.parse(I.conservation.raw);\n  const meta = JSON.parse(I.compile_metadata.raw);\n  const log = I.compile_log.raw;\n  const root = C.author_checker_inputs.context.find(x =>\n    x.module === \"P196.Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps\");\n  check(\"executed_target22_source_exact\",\n    M.targets.length === 30 && M.targets[21].module === root.module &&\n    eq(M.targets[21].source,I.source.pin));\n  check(\"executed_target22_audit_exact\",eq(M.targets[21].audit,I.audit.pin));\n  check(\"baseline_contract_source_audit_literal\",\n    C.complete_source === old && C.complete_audit === audit &&\n    root.complete_text === old && root.audit.complete_text === audit &&\n    [\"blob\",\"bytes\",\"sha256\",\"path\"].every(k=>root.audit.pin[k]===I.audit.pin[k]));\n  check(\"baseline_genuine41_subject_source_audit_bound\",\n    P.subject.blob === I.baseline_contract.pin.blob &&\n    P.source.blob === I.source.pin.blob && P.audit.blob === I.audit.pin.blob &&\n    P.complete_source === old && P.complete_audit === audit &&\n    P.check_count === 41 && P.source_assessment_count === 16 &&\n    P.blocking_findings.length === 0);\n  check(\"selected_distinct_immutable_source_path\",\n    I.selected.pin.path !== I.source.pin.path &&\n    I.selected.pin.path.endsWith(\"c265-SixteenTenTenNineFiveOlderSteps-unused-private-binders-R1.lean.txt\"));\n  check(\"complete_two_operation_conservation\",\n    V.complete_historical_source === old && V.complete_selected_source === selected &&\n    V.complete_audit === audit && V.measured_operations.length === 2);\n  const expected = [\n    {declaration:\"one_low_high_one_four\",before:\"bound\",after:\"_bound\",line:346,column:19},\n    {declaration:\"one_low_high_zero_five\",before:\"high\",after:\"_high\",line:357,column:30}\n  ];\n  check(\"exact_measured_alpha_renamings\",V.measured_operations.every((op,i) =>\n    Object.entries(expected[i]).every(([k,v]) => op[k] === v)));\n  let forward = old;\n  for (const op of [...V.measured_operations].reverse()) {\n    check(\"old_span_\" + op.declaration,\n      forward.slice(op.old_offset_utf16,op.old_offset_utf16+op.before.length) === op.before &&\n      U.bytes(old.slice(0,op.old_offset_utf16)) === op.old_offset_utf8);\n    forward = forward.slice(0,op.old_offset_utf16)+op.after+\n      forward.slice(op.old_offset_utf16+op.before.length);\n  }\n  check(\"whole_source_forward_exact\",forward === selected);\n  let reverse = selected;\n  for (const op of V.complete_inverse) {\n    check(\"inverse_span_\" + op.before,\n      reverse.slice(op.old_offset_utf16,op.old_offset_utf16+op.before.length) === op.before);\n    reverse = reverse.slice(0,op.old_offset_utf16)+op.after+\n      reverse.slice(op.old_offset_utf16+op.before.length);\n  }\n  check(\"whole_source_inverse_exact\",reverse === old);\n  check(\"exact_two_byte_delta\",U.bytes(selected)-U.bytes(old) === 2 &&\n    U.bytes(selected) === 24548 && V.source_byte_delta === 2);\n  check(\"all_line_numbers_preserved\",old.split(\"\\n\").length === selected.split(\"\\n\").length &&\n    V.line_count_before === V.line_count_after && V.line_count_before === old.split(\"\\n\").length);\n  let oldAt=0,newAt=0;\n  const outside=[];\n  for (const op of V.measured_operations) {\n    outside.push(old.slice(oldAt,op.old_offset_utf16));\n    check(\"unchanged_outside_before_\" + op.declaration,\n      old.slice(oldAt,op.old_offset_utf16) === selected.slice(newAt,op.new_offset_utf16));\n    oldAt=op.old_offset_utf16+op.before.length;\n    newAt=op.new_offset_utf16+op.after.length;\n  }\n  outside.push(old.slice(oldAt));\n  check(\"unchanged_outside_after_second_edit\",old.slice(oldAt) === selected.slice(newAt));\n  check(\"all_24537_outside_bytes_literal\",\n    eq(outside,V.outside_segments.map(x=>x.complete_text)) &&\n    U.bytes(outside.join(\"\")) === 24537 &&\n    identity(outside.join(\"\"),V.concatenated_outside_identity));\n  for (const op of V.measured_operations) {\n    const b=V.private_declarations.find(x=>x.name===op.declaration);\n    const oldProof=b.old_complete.slice(b.old_complete.indexOf(\":= by\"));\n    const newProof=b.new_complete.slice(b.new_complete.indexOf(\":= by\"));\n    check(\"private_proof_body_literal_\" + op.declaration,oldProof === newProof);\n    check(\"private_type_alpha_only_\" + op.declaration,\n      b.new_complete.replace(\"(\"+op.after+\" :\", \"(\"+op.before+\" :\") === b.old_complete);\n    check(\"renamed_binder_not_referenced_\" + op.declaration,\n      !(new RegExp(\"\\\\b\"+op.before+\"\\\\b\")).test(oldProof));\n    check(\"measured_source_line_\" + op.declaration,\n      old.split(\"\\n\")[op.line-1].includes(\"(\"+op.before+\" :\") &&\n      selected.split(\"\\n\")[op.line-1].includes(\"(\"+op.after+\" :\"));\n  }\n  const begin=old.indexOf(\"\\ntheorem physical_five_older_steps_no_sixteen_ten_ten_nine\\n\")+1;\n  check(\"complete_public_theorem_and_proof_literal\",\n    begin>0 && old.slice(begin) === selected.slice(begin+2) &&\n    V.public_suffix.complete_text === old.slice(begin) &&\n    identity(old.slice(begin),V.public_suffix));\n  const declarations=s=>s.match(/^(?:private )?(?:theorem|def)\\s+\\S+/gm)||[];\n  check(\"all_declaration_names_order_retained\",eq(declarations(old),declarations(selected)));\n  const imports=s=>s.match(/^import .+$/gm)||[];\n  check(\"literal_direct_imports\",eq(imports(old),imports(selected)) &&\n    eq(imports(selected).map(x=>x.slice(7)),M.targets[21].imports));\n  const directives=s=>s.match(/^(?:open |  P196\\.|set_option |namespace |end ).*$/gm)||[];\n  check(\"all_namespace_open_and_option_lines_literal\",eq(directives(old),directives(selected)));\n  check(\"strict_options_retained_no_linter_disable\",\n    selected.includes(\"set_option autoImplicit false\") &&\n    selected.includes(\"set_option Elab.async false\") &&\n    !selected.includes(\"linter.unusedVariables false\") &&\n    !selected.includes(\"warningAsError false\") &&\n    !selected.includes(\"maxHeartbeats\"));\n  check(\"no_new_trust_declaration_or_placeholder\",\n    !/^\\s*(?:axiom|constant|sorry|admit)\\b/m.test(selected));\n  const oldApi=parse(old,audit,root.module),newApi=parse(selected,audit,root.module);\n  check(\"full24_source_audit_parser_identical\",eq(oldApi,newApi));\n  check(\"one_public_full24_endpoint\",newApi.endpoint_count===1 &&\n    newApi.explicit_inputs===24 && newApi.interfaces[0].explicit_inputs===24);\n  check(\"typed_example_and_qualified_axiom_query\",\n    newApi.interfaces[0].ordered_application_verified &&\n    newApi.interfaces[0].source_audit_type_equal_after_exact_owning_qualification &&\n    newApi.interfaces[0].qualified_axiom_query === \"#print axioms \" + newApi.interfaces[0].name);\n  check(\"complete_header_and_ordered_application_literal\",\n    selected.includes(C.public_interfaces[0].complete_header) &&\n    audit.includes(C.public_interfaces[0].ordered_application) &&\n    eq(V.public_interfaces,C.public_interfaces));\n  check(\"all_five_same_physical_maps_literal\",\n    [\"(xs : PhysicalStep x s LX LS)\",\"(yx : PhysicalStep y x LY LX)\",\n     \"(zy : PhysicalStep z y LZ LY)\",\"(uz : PhysicalStep u z LU LZ)\",\n     \"(vu : PhysicalStep v u LV LU)\"].every(x=>selected.includes(x)&&audit.includes(x)));\n  const errors=log.split(\"\\n\").filter(x=>x.includes(\": error:\"));\n  check(\"exact_two_measured_unused_errors_only\",errors.length===2 &&\n    errors[0].endsWith(\":346:19: error: unused variable \\x60bound\\x60\") &&\n    errors[1].endsWith(\":357:30: error: unused variable \\x60high\\x60\"));\n  check(\"compile_failure_metadata_binds_exact_log\",\n    meta.status===\"failed\" && meta.returncode===1 &&\n    meta.log_bytes===U.bytes(log) && meta.log_sha256===U.sha256(log));\n  check(\"measured_strict_compile_flags_retained\",\n    [\"-DwarningAsError=true\",\"-DautoImplicit=false\",\"-DElab.async=false\",\"-j1\",\"-s65536\"]\n      .every(x=>meta.command.includes(x)) &&\n    eq(meta.command,V.preserved_native_command));\n  check(\"measured_caps_unchanged\",\n    meta.address_space_bytes===8589934592 && meta.stack_bytes===67108864 &&\n    meta.wall_seconds_limit===1200 && eq(meta.cpu_affinity,[0]) &&\n    M.execution.maximum_address_space_bytes===meta.address_space_bytes &&\n    M.execution.stack_bytes===meta.stack_bytes &&\n    M.execution.per_stage_wall_seconds===meta.wall_seconds_limit);\n  const fullLogLines=I.diagnostic.raw.split(\"\\n\");\n  check(\"ordinary_whole_saved_log_contains_both_errors\",\n    errors.every(x=>fullLogLines.some(y=>y.endsWith(x))));\n  const preservedLine=fullLogLines.find(x=>x.includes('\"status\": \"READABLE_BLOBS_PRESERVED\"'));\n  const preserved=JSON.parse(preservedLine.slice(preservedLine.indexOf(\"{\")));\n  const lp=preserved.files[\"compile-SixteenTenTenNineFiveOlderSteps.log\"];\n  const mp=preserved.files[\"compile-SixteenTenTenNineFiveOlderSteps.json\"];\n  check(\"ordinary_publication_binds_two_saved_diagnostic_blobs\",\n    lp.blob_sha===I.compile_log.pin.blob && lp.bytes===I.compile_log.pin.bytes &&\n    lp.sha256===I.compile_log.pin.sha256 &&\n    mp.blob_sha===I.compile_metadata.pin.blob && mp.bytes===I.compile_metadata.pin.bytes &&\n    mp.sha256===I.compile_metadata.pin.sha256);\n  check(\"original_endpoint_not_needed_or_reopened\",\n    V.actions.original_endpoint===false && V.actions.native===false &&\n    V.actions.ref===false && V.actions.archive===false);\n  check(\"minimal_four_node_four_edge_context_preserved\",\n    C.literal_import_graph.project_nodes===4 && C.literal_import_graph.project_edges===4 &&\n    eq(V.literal_import_graph,C.literal_import_graph));\n  const context=C.author_checker_inputs.context;\n  check(\"all_three_original_source_records_authenticated\",\n    context.filter(x=>x.module!==root.module).length===3 &&\n    context.filter(x=>x.module!==root.module).every(x=>identity(x.complete_text,x.pin)));\n  check(\"all_three_original_records_literal\",\n    eq(V.original_basis_record_hashes,context.filter(x=>x.module!==root.module).map(x=>({\n      module:x.module,record_sha256:U.sha256(JSON.stringify(x)),pin:x.pin}))));\n  let restoredRoot=JSON.parse(JSON.stringify(V.selected_root_record));\n  for (const op of V.root_record_operations) restoredRoot[op.key]=op.before;\n  check(\"exact_single_root_record_three_field_inverse\",\n    eq(V.historical_root_record,root) && eq(restoredRoot,root) &&\n    eq(V.root_record_operations.map(x=>x.key),[\"pin\",\"complete_text\",\"status\"]));\n  check(\"selected_context_root_source_audit_exact\",\n    V.selected_root_record.complete_text===selected &&\n    eq(V.selected_root_record.pin,I.selected.pin) &&\n    eq(V.selected_root_record.audit,root.audit) &&\n    eq(V.selected_root_record.direct_imports,root.direct_imports));\n  const basis=C.author_checker_inputs.original_basis;\n  check(\"three_original_source_object_descriptors_retained\",\n    basis.records.length===3 && basis.source_object_bindings.length===3 &&\n    basis.selected_new_original_rows===0 &&\n    basis.source_object_bindings.every(x=>x.source_bytes_match&&x.complete_descriptor_preserved));\n  check(\"complete_executed_target_cohort_exact\",eq(V.complete_executed_targets,M.targets));\n  check(\"future_selection_changes_only_target22_source\",\n    V.complete_proposed_targets.length===30 &&\n    V.complete_proposed_targets.every((x,i)=>\n      eq(x,i===21?{...M.targets[i],source:I.selected.pin}:M.targets[i])));\n  check(\"all_29_other_targets_and_all_30_audits_literal\",\n    V.complete_proposed_targets.every((x,i)=>eq(x.audit,M.targets[i].audit) &&\n      (i===21||eq(x,M.targets[i]))));\n  check(\"target22_complete_record_inverse\",\n    eq({...V.proposed_target_record,source:I.source.pin},M.targets[21]));\n  check(\"current253_controller_and_restoration_remain_external\",\n    M.execution.accepted_dependency_modules===253 &&\n    M.execution.accepted_dependency_source_rebuilds===0 &&\n    M.execution.accepted_dependency_kernel_replays===0 &&\n    M.execution.native_targets===30 &&\n    M.provenance.current253_original_restoration.originals253===true);\n  check(\"no_native_acceptance_inferred_for_repair\",\n    V.status===\"SOURCE_ONLY_NATIVE_NOT_RUN\" &&\n    V.selected_root_record.status===\"MEASURED_UNUSED_BINDER_SOURCE_REPAIR_NOT_RUN\" &&\n    V.actions.accepted_dependency_rebuild===false &&\n    V.actions.accepted_dependency_replay===false);\n  return {\n    schema:\"P196_MEASURED_UNUSED_PRIVATE_BINDER_REPAIR_AUTHOR_CHECKS\",\n    author:\"/root/boundary_physical\",\n    credit:\"AUTHOR_MECHANICAL_SOURCE_REPAIR_ONLY\",\n    check_count:checks.length,\n    pass_count:checks.filter(x=>x.pass).length,\n    fail_count:checks.filter(x=>!x.pass).length,\n    all_checks_pass:checks.every(x=>x.pass),\n    checks,\n    public_interfaces:newApi,\n    measured_error_count:errors.length,\n    selected_source:I.selected.pin,\n    audit:I.audit.pin,\n    native:\"NOT_RUN\",\n    independent_review:\"PENDING\",\n    accepted_dependency_rebuilds:0,\n    accepted_dependency_replays:0\n  };\n}\n",
+  "operations": [
+    {
+      "before": "root.complete_text === old && eq(root.audit,I.audit.pin));",
+      "after": "root.complete_text === old && root.audit.complete_text === audit &&\n    [\"blob\",\"bytes\",\"sha256\",\"path\"].every(k=>root.audit.pin[k]===I.audit.pin[k]));",
+      "reason": "The retained root audit is a rich record with pin and complete_text, not a flat pin; compare its exact identity fields and full body."
+    },
+    {
+      "before": "newApi.interfaces[0].qualified_axiom_query === true);",
+      "after": "newApi.interfaces[0].qualified_axiom_query === \"#print axioms \" + newApi.interfaces[0].name);",
+      "reason": "The audited parser returns the exact qualified query string, not a boolean; require that complete string."
+    }
+  ],
+  "whole_inverse_exact": true,
+  "historical_result": {
+    "schema": "P196_MEASURED_UNUSED_PRIVATE_BINDER_REPAIR_AUTHOR_CHECKS",
+    "author": "/root/boundary_physical",
+    "credit": "AUTHOR_MECHANICAL_SOURCE_REPAIR_ONLY",
+    "check_count": 68,
+    "pass_count": 66,
+    "fail_count": 2,
+    "all_checks_pass": false,
+    "checks": [
+      {
+        "name": "authenticated_input_source",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c245-SixteenTenTenNineFiveOlderSteps.lean.txt",
+          "blob": "38ac26a36eb06b52e2d63c710c25292b792d251a",
+          "bytes": 24546,
+          "sha256": "ed2559b0029ac0ff43d322d507cf94bed4197bbfbe5462e481a3745117ebee51"
+        }
+      },
+      {
+        "name": "authenticated_input_selected",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c265-SixteenTenTenNineFiveOlderSteps-unused-private-binders-R1.lean.txt",
+          "blob": "dc439f65eb714bf2fab340dda564bfcc3b647092",
+          "bytes": 24548,
+          "sha256": "ab00b1ab559fd65c4163265a8139f11b253c0f7cbffe30c320f9662e1669e576"
+        }
+      },
+      {
+        "name": "authenticated_input_audit",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c245-SixteenTenTenNineFiveOlderSteps-full24.lean.txt",
+          "blob": "efd9c263c3d429786399dfd7436b8d64f98ddf74",
+          "bytes": 961,
+          "sha256": "eff23b65268e229b14631d46241f406921ce93d9f604101baa2a403e76a8a58a"
+        }
+      },
+      {
+        "name": "authenticated_input_baseline_contract",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c245-sixteen-ten-ten-nine-five-older-full24.json",
+          "blob": "e53dd01e1647ffbd6fd7627a54fc3540c8aade54",
+          "bytes": 542837,
+          "sha256": "8fa68a8a9dbe91699b63f14c761fab21b19dee71b67bbe259787fcf496edc2cd"
+        }
+      },
+      {
+        "name": "authenticated_input_baseline_peer",
+        "pass": true,
+        "detail": {
+          "blob": "c7f45c67770e8d0c29f13d79e04818d4891ce5fa",
+          "bytes": 193398,
+          "sha256": "75fb17f91094a71c9f9655793f36c4185fd199d61ead0844f00a7e25f0aab5e5"
+        }
+      },
+      {
+        "name": "authenticated_input_manifest",
+        "pass": true,
+        "detail": {
+          "blob": "57c1e2f145c910efcb56e77852f3a3686a2e6be1",
+          "bytes": 7461521,
+          "sha256": "537c749c51474ed090d2d0a90c064f1af7bd0c4e8e8d69c089b058ef83d60fcc"
+        }
+      },
+      {
+        "name": "authenticated_input_compile_log",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52317437806-1/compile-SixteenTenTenNineFiveOlderSteps.log",
+          "blob": "c61e991b5cc42cb4587a06b26410a3a796122b7e",
+          "bytes": 475,
+          "sha256": "e042c96315e4c0d027a4b241cba2c2c87df5e82fe65e5d452d638592ebee6bd8"
+        }
+      },
+      {
+        "name": "authenticated_input_compile_metadata",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52317437806-1/compile-SixteenTenTenNineFiveOlderSteps.json",
+          "blob": "78ba9c8e7a1f2746346931cc5e1bb9f54e3be584",
+          "bytes": 1131,
+          "sha256": "85e3e3feb9661d989de9478c1f8863ee199dfa8883fb21817ff5c3c78ab84c4e"
+        }
+      },
+      {
+        "name": "authenticated_input_diagnostic",
+        "pass": true,
+        "detail": {
+          "blob": "e0c9cc0b830feec68e4dfc5f8df7cbd00cb7994e",
+          "bytes": 214442,
+          "sha256": "b591b660393abe1b1d6139c6caf2eac7b4344ee09cb60651eebe6b545d062a30"
+        }
+      },
+      {
+        "name": "authenticated_input_conservation",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c265-sixteen-ten-ten-nine-unused-private-binders-R1-conservation.json",
+          "blob": "0d035050754aa7af280384a9cd046735bd4504c0",
+          "bytes": 280245,
+          "sha256": "3e6b3ba24f865b5a5e20ac333ad483d69296d53b4ba42f39a73e91a18ff1dbf9"
+        }
+      },
+      {
+        "name": "authenticated_input_parser",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c247-canonical1093-source-audit-interface-parser.js.txt",
+          "blob": "680378847c50c7ee1860df71c453b0acc8aa3da4",
+          "bytes": 3775,
+          "sha256": "f89ad07819b39da0b0ebeddd57a8039e6cee54ba96b7ae3aecbecedc2d38c8c5"
+        }
+      },
+      {
+        "name": "executed_target22_source_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "executed_target22_audit_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "baseline_contract_source_audit_literal",
+        "pass": false,
+        "detail": null
+      },
+      {
+        "name": "baseline_genuine41_subject_source_audit_bound",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "selected_distinct_immutable_source_path",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "complete_two_operation_conservation",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "exact_measured_alpha_renamings",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "old_span_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "old_span_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "whole_source_forward_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "inverse_span__high",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "inverse_span__bound",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "whole_source_inverse_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "exact_two_byte_delta",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_line_numbers_preserved",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "unchanged_outside_before_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "unchanged_outside_before_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "unchanged_outside_after_second_edit",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_24537_outside_bytes_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "private_proof_body_literal_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "private_type_alpha_only_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "renamed_binder_not_referenced_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "measured_source_line_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "private_proof_body_literal_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "private_type_alpha_only_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "renamed_binder_not_referenced_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "measured_source_line_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "complete_public_theorem_and_proof_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_declaration_names_order_retained",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "literal_direct_imports",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_namespace_open_and_option_lines_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "strict_options_retained_no_linter_disable",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "no_new_trust_declaration_or_placeholder",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "full24_source_audit_parser_identical",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "one_public_full24_endpoint",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "typed_example_and_qualified_axiom_query",
+        "pass": false,
+        "detail": null
+      },
+      {
+        "name": "complete_header_and_ordered_application_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_five_same_physical_maps_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "exact_two_measured_unused_errors_only",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "compile_failure_metadata_binds_exact_log",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "measured_strict_compile_flags_retained",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "measured_caps_unchanged",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "ordinary_whole_saved_log_contains_both_errors",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "ordinary_publication_binds_two_saved_diagnostic_blobs",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "original_endpoint_not_needed_or_reopened",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "minimal_four_node_four_edge_context_preserved",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_three_original_source_records_authenticated",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_three_original_records_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "exact_single_root_record_three_field_inverse",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "selected_context_root_source_audit_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "three_original_source_object_descriptors_retained",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "complete_executed_target_cohort_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "future_selection_changes_only_target22_source",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_29_other_targets_and_all_30_audits_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "target22_complete_record_inverse",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "current253_controller_and_restoration_remain_external",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "no_native_acceptance_inferred_for_repair",
+        "pass": true,
+        "detail": null
+      }
+    ],
+    "public_interfaces": {
+      "module": "P196.Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps",
+      "interfaces": [
+        {
+          "name": "Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps.physical_five_older_steps_no_sixteen_ten_ten_nine",
+          "explicit_inputs": 24,
+          "ordered_inputs": [
+            "s",
+            "x",
+            "y",
+            "z",
+            "u",
+            "v",
+            "LS",
+            "LX",
+            "LY",
+            "LZ",
+            "LU",
+            "LV",
+            "haX",
+            "haY",
+            "haZ",
+            "haU",
+            "haV",
+            "xs",
+            "yx",
+            "zy",
+            "uz",
+            "vu",
+            "prefixData",
+            "fourth"
+          ],
+          "complete_source_header": "theorem physical_five_older_steps_no_sixteen_ten_ten_nine\n    (s x y z u v : Nat → Nat) (LS LX LY LZ LU LV : Nat)\n    (haX : Admissible LX x) (haY : Admissible LY y)\n    (haZ : Admissible LZ z) (haU : Admissible LU u)\n    (haV : Admissible LV v)\n    (xs : PhysicalStep x s LX LS) (yx : PhysicalStep y x LY LX)\n    (zy : PhysicalStep z y LZ LY) (uz : PhysicalStep u z LU LZ)\n    (vu : PhysicalStep v u LV LU)\n    (prefixData : Prefix s LS 16 10 10) (fourth : s 3 = 9) : False",
+          "complete_audit_header": "example\n    (s x y z u v : Nat → Nat) (LS LX LY LZ LU LV : Nat)\n    (haX : Admissible LX x) (haY : Admissible LY y)\n    (haZ : Admissible LZ z) (haU : Admissible LU u)\n    (haV : Admissible LV v)\n    (xs : PhysicalStep x s LX LS) (yx : PhysicalStep y x LY LX)\n    (zy : PhysicalStep z y LZ LY) (uz : PhysicalStep u z LU LZ)\n    (vu : PhysicalStep v u LV LU)\n    (prefixData : Prefix s LS 16 10 10) (fourth : s 3 = 9) : False",
+          "source_audit_whitespace_type_equal": true,
+          "source_audit_type_equal_after_exact_owning_qualification": true,
+          "ordered_application_verified": true,
+          "qualified_axiom_query": "#print axioms Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps.physical_five_older_steps_no_sixteen_ten_ten_nine"
+        }
+      ],
+      "endpoint_count": 1,
+      "explicit_inputs": 24,
+      "audit_imports": [
+        "P196.Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps"
+      ],
+      "source_imports": [
+        "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+        "P196.Prefix10171.Branch1279.PhysicalTransport"
+      ]
+    },
+    "measured_error_count": 2,
+    "selected_source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c265-SixteenTenTenNineFiveOlderSteps-unused-private-binders-R1.lean.txt",
+      "blob": "dc439f65eb714bf2fab340dda564bfcc3b647092",
+      "bytes": 24548,
+      "sha256": "ab00b1ab559fd65c4163265a8139f11b253c0f7cbffe30c320f9662e1669e576"
+    },
+    "audit": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c245-SixteenTenTenNineFiveOlderSteps-full24.lean.txt",
+      "blob": "efd9c263c3d429786399dfd7436b8d64f98ddf74",
+      "bytes": 961,
+      "sha256": "eff23b65268e229b14631d46241f406921ce93d9f604101baa2a403e76a8a58a"
+    },
+    "native": "NOT_RUN",
+    "independent_review": "PENDING",
+    "accepted_dependency_rebuilds": 0,
+    "accepted_dependency_replays": 0
+  },
+  "selected_result": {
+    "schema": "P196_MEASURED_UNUSED_PRIVATE_BINDER_REPAIR_AUTHOR_CHECKS",
+    "author": "/root/boundary_physical",
+    "credit": "AUTHOR_MECHANICAL_SOURCE_REPAIR_ONLY",
+    "check_count": 68,
+    "pass_count": 68,
+    "fail_count": 0,
+    "all_checks_pass": true,
+    "checks": [
+      {
+        "name": "authenticated_input_source",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c245-SixteenTenTenNineFiveOlderSteps.lean.txt",
+          "blob": "38ac26a36eb06b52e2d63c710c25292b792d251a",
+          "bytes": 24546,
+          "sha256": "ed2559b0029ac0ff43d322d507cf94bed4197bbfbe5462e481a3745117ebee51"
+        }
+      },
+      {
+        "name": "authenticated_input_selected",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c265-SixteenTenTenNineFiveOlderSteps-unused-private-binders-R1.lean.txt",
+          "blob": "dc439f65eb714bf2fab340dda564bfcc3b647092",
+          "bytes": 24548,
+          "sha256": "ab00b1ab559fd65c4163265a8139f11b253c0f7cbffe30c320f9662e1669e576"
+        }
+      },
+      {
+        "name": "authenticated_input_audit",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c245-SixteenTenTenNineFiveOlderSteps-full24.lean.txt",
+          "blob": "efd9c263c3d429786399dfd7436b8d64f98ddf74",
+          "bytes": 961,
+          "sha256": "eff23b65268e229b14631d46241f406921ce93d9f604101baa2a403e76a8a58a"
+        }
+      },
+      {
+        "name": "authenticated_input_baseline_contract",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c245-sixteen-ten-ten-nine-five-older-full24.json",
+          "blob": "e53dd01e1647ffbd6fd7627a54fc3540c8aade54",
+          "bytes": 542837,
+          "sha256": "8fa68a8a9dbe91699b63f14c761fab21b19dee71b67bbe259787fcf496edc2cd"
+        }
+      },
+      {
+        "name": "authenticated_input_baseline_peer",
+        "pass": true,
+        "detail": {
+          "blob": "c7f45c67770e8d0c29f13d79e04818d4891ce5fa",
+          "bytes": 193398,
+          "sha256": "75fb17f91094a71c9f9655793f36c4185fd199d61ead0844f00a7e25f0aab5e5"
+        }
+      },
+      {
+        "name": "authenticated_input_manifest",
+        "pass": true,
+        "detail": {
+          "blob": "57c1e2f145c910efcb56e77852f3a3686a2e6be1",
+          "bytes": 7461521,
+          "sha256": "537c749c51474ed090d2d0a90c064f1af7bd0c4e8e8d69c089b058ef83d60fcc"
+        }
+      },
+      {
+        "name": "authenticated_input_compile_log",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52317437806-1/compile-SixteenTenTenNineFiveOlderSteps.log",
+          "blob": "c61e991b5cc42cb4587a06b26410a3a796122b7e",
+          "bytes": 475,
+          "sha256": "e042c96315e4c0d027a4b241cba2c2c87df5e82fe65e5d452d638592ebee6bd8"
+        }
+      },
+      {
+        "name": "authenticated_input_compile_metadata",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52317437806-1/compile-SixteenTenTenNineFiveOlderSteps.json",
+          "blob": "78ba9c8e7a1f2746346931cc5e1bb9f54e3be584",
+          "bytes": 1131,
+          "sha256": "85e3e3feb9661d989de9478c1f8863ee199dfa8883fb21817ff5c3c78ab84c4e"
+        }
+      },
+      {
+        "name": "authenticated_input_diagnostic",
+        "pass": true,
+        "detail": {
+          "blob": "e0c9cc0b830feec68e4dfc5f8df7cbd00cb7994e",
+          "bytes": 214442,
+          "sha256": "b591b660393abe1b1d6139c6caf2eac7b4344ee09cb60651eebe6b545d062a30"
+        }
+      },
+      {
+        "name": "authenticated_input_conservation",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c265-sixteen-ten-ten-nine-unused-private-binders-R1-conservation.json",
+          "blob": "0d035050754aa7af280384a9cd046735bd4504c0",
+          "bytes": 280245,
+          "sha256": "3e6b3ba24f865b5a5e20ac333ad483d69296d53b4ba42f39a73e91a18ff1dbf9"
+        }
+      },
+      {
+        "name": "authenticated_input_parser",
+        "pass": true,
+        "detail": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c247-canonical1093-source-audit-interface-parser.js.txt",
+          "blob": "680378847c50c7ee1860df71c453b0acc8aa3da4",
+          "bytes": 3775,
+          "sha256": "f89ad07819b39da0b0ebeddd57a8039e6cee54ba96b7ae3aecbecedc2d38c8c5"
+        }
+      },
+      {
+        "name": "executed_target22_source_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "executed_target22_audit_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "baseline_contract_source_audit_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "baseline_genuine41_subject_source_audit_bound",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "selected_distinct_immutable_source_path",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "complete_two_operation_conservation",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "exact_measured_alpha_renamings",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "old_span_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "old_span_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "whole_source_forward_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "inverse_span__high",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "inverse_span__bound",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "whole_source_inverse_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "exact_two_byte_delta",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_line_numbers_preserved",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "unchanged_outside_before_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "unchanged_outside_before_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "unchanged_outside_after_second_edit",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_24537_outside_bytes_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "private_proof_body_literal_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "private_type_alpha_only_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "renamed_binder_not_referenced_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "measured_source_line_one_low_high_one_four",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "private_proof_body_literal_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "private_type_alpha_only_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "renamed_binder_not_referenced_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "measured_source_line_one_low_high_zero_five",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "complete_public_theorem_and_proof_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_declaration_names_order_retained",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "literal_direct_imports",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_namespace_open_and_option_lines_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "strict_options_retained_no_linter_disable",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "no_new_trust_declaration_or_placeholder",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "full24_source_audit_parser_identical",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "one_public_full24_endpoint",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "typed_example_and_qualified_axiom_query",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "complete_header_and_ordered_application_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_five_same_physical_maps_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "exact_two_measured_unused_errors_only",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "compile_failure_metadata_binds_exact_log",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "measured_strict_compile_flags_retained",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "measured_caps_unchanged",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "ordinary_whole_saved_log_contains_both_errors",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "ordinary_publication_binds_two_saved_diagnostic_blobs",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "original_endpoint_not_needed_or_reopened",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "minimal_four_node_four_edge_context_preserved",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_three_original_source_records_authenticated",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_three_original_records_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "exact_single_root_record_three_field_inverse",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "selected_context_root_source_audit_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "three_original_source_object_descriptors_retained",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "complete_executed_target_cohort_exact",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "future_selection_changes_only_target22_source",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "all_29_other_targets_and_all_30_audits_literal",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "target22_complete_record_inverse",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "current253_controller_and_restoration_remain_external",
+        "pass": true,
+        "detail": null
+      },
+      {
+        "name": "no_native_acceptance_inferred_for_repair",
+        "pass": true,
+        "detail": null
+      }
+    ],
+    "public_interfaces": {
+      "module": "P196.Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps",
+      "interfaces": [
+        {
+          "name": "Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps.physical_five_older_steps_no_sixteen_ten_ten_nine",
+          "explicit_inputs": 24,
+          "ordered_inputs": [
+            "s",
+            "x",
+            "y",
+            "z",
+            "u",
+            "v",
+            "LS",
+            "LX",
+            "LY",
+            "LZ",
+            "LU",
+            "LV",
+            "haX",
+            "haY",
+            "haZ",
+            "haU",
+            "haV",
+            "xs",
+            "yx",
+            "zy",
+            "uz",
+            "vu",
+            "prefixData",
+            "fourth"
+          ],
+          "complete_source_header": "theorem physical_five_older_steps_no_sixteen_ten_ten_nine\n    (s x y z u v : Nat → Nat) (LS LX LY LZ LU LV : Nat)\n    (haX : Admissible LX x) (haY : Admissible LY y)\n    (haZ : Admissible LZ z) (haU : Admissible LU u)\n    (haV : Admissible LV v)\n    (xs : PhysicalStep x s LX LS) (yx : PhysicalStep y x LY LX)\n    (zy : PhysicalStep z y LZ LY) (uz : PhysicalStep u z LU LZ)\n    (vu : PhysicalStep v u LV LU)\n    (prefixData : Prefix s LS 16 10 10) (fourth : s 3 = 9) : False",
+          "complete_audit_header": "example\n    (s x y z u v : Nat → Nat) (LS LX LY LZ LU LV : Nat)\n    (haX : Admissible LX x) (haY : Admissible LY y)\n    (haZ : Admissible LZ z) (haU : Admissible LU u)\n    (haV : Admissible LV v)\n    (xs : PhysicalStep x s LX LS) (yx : PhysicalStep y x LY LX)\n    (zy : PhysicalStep z y LZ LY) (uz : PhysicalStep u z LU LZ)\n    (vu : PhysicalStep v u LV LU)\n    (prefixData : Prefix s LS 16 10 10) (fourth : s 3 = 9) : False",
+          "source_audit_whitespace_type_equal": true,
+          "source_audit_type_equal_after_exact_owning_qualification": true,
+          "ordered_application_verified": true,
+          "qualified_axiom_query": "#print axioms Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps.physical_five_older_steps_no_sixteen_ten_ten_nine"
+        }
+      ],
+      "endpoint_count": 1,
+      "explicit_inputs": 24,
+      "audit_imports": [
+        "P196.Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps"
+      ],
+      "source_imports": [
+        "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+        "P196.Prefix10171.Branch1279.PhysicalTransport"
+      ]
+    },
+    "measured_error_count": 2,
+    "selected_source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c265-SixteenTenTenNineFiveOlderSteps-unused-private-binders-R1.lean.txt",
+      "blob": "dc439f65eb714bf2fab340dda564bfcc3b647092",
+      "bytes": 24548,
+      "sha256": "ab00b1ab559fd65c4163265a8139f11b253c0f7cbffe30c320f9662e1669e576"
+    },
+    "audit": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c245-SixteenTenTenNineFiveOlderSteps-full24.lean.txt",
+      "blob": "efd9c263c3d429786399dfd7436b8d64f98ddf74",
+      "bytes": 961,
+      "sha256": "eff23b65268e229b14631d46241f406921ce93d9f604101baa2a403e76a8a58a"
+    },
+    "native": "NOT_RUN",
+    "independent_review": "PENDING",
+    "accepted_dependency_rebuilds": 0,
+    "accepted_dependency_replays": 0
+  }
+}

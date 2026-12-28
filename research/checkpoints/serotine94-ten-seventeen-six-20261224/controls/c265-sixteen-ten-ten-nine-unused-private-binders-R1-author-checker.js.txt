@@ -1,0 +1,228 @@
+function authorCheck(I, U, parse) {
+  const checks = [];
+  function check(name, ok, detail) {
+    checks.push({name, pass: !!ok, detail: detail === undefined ? null : detail});
+  }
+  const eq = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  const identity = (raw,pin) => U.git(raw) === pin.blob &&
+    U.bytes(raw) === pin.bytes && U.sha256(raw) === pin.sha256;
+  for (const [name,box] of Object.entries(I)) {
+    check("authenticated_input_" + name, identity(box.raw,box.pin), box.pin);
+  }
+  const old = I.source.raw, selected = I.selected.raw, audit = I.audit.raw;
+  const C = JSON.parse(I.baseline_contract.raw);
+  const P = JSON.parse(I.baseline_peer.raw);
+  const M = JSON.parse(I.manifest.raw);
+  const V = JSON.parse(I.conservation.raw);
+  const meta = JSON.parse(I.compile_metadata.raw);
+  const log = I.compile_log.raw;
+  const root = C.author_checker_inputs.context.find(x =>
+    x.module === "P196.Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps");
+  check("executed_target22_source_exact",
+    M.targets.length === 30 && M.targets[21].module === root.module &&
+    eq(M.targets[21].source,I.source.pin));
+  check("executed_target22_audit_exact",eq(M.targets[21].audit,I.audit.pin));
+  check("baseline_contract_source_audit_literal",
+    C.complete_source === old && C.complete_audit === audit &&
+    root.complete_text === old && root.audit.complete_text === audit &&
+    ["blob","bytes","sha256","path"].every(k=>root.audit.pin[k]===I.audit.pin[k]));
+  check("baseline_genuine41_subject_source_audit_bound",
+    P.subject.blob === I.baseline_contract.pin.blob &&
+    P.source.blob === I.source.pin.blob && P.audit.blob === I.audit.pin.blob &&
+    P.complete_source === old && P.complete_audit === audit &&
+    P.check_count === 41 && P.source_assessment_count === 16 &&
+    P.blocking_findings.length === 0);
+  check("selected_distinct_immutable_source_path",
+    I.selected.pin.path !== I.source.pin.path &&
+    I.selected.pin.path.endsWith("c265-SixteenTenTenNineFiveOlderSteps-unused-private-binders-R1.lean.txt"));
+  check("complete_two_operation_conservation",
+    V.complete_historical_source === old && V.complete_selected_source === selected &&
+    V.complete_audit === audit && V.measured_operations.length === 2);
+  const expected = [
+    {declaration:"one_low_high_one_four",before:"bound",after:"_bound",line:346,column:19},
+    {declaration:"one_low_high_zero_five",before:"high",after:"_high",line:357,column:30}
+  ];
+  check("exact_measured_alpha_renamings",V.measured_operations.every((op,i) =>
+    Object.entries(expected[i]).every(([k,v]) => op[k] === v)));
+  let forward = old;
+  for (const op of [...V.measured_operations].reverse()) {
+    check("old_span_" + op.declaration,
+      forward.slice(op.old_offset_utf16,op.old_offset_utf16+op.before.length) === op.before &&
+      U.bytes(old.slice(0,op.old_offset_utf16)) === op.old_offset_utf8);
+    forward = forward.slice(0,op.old_offset_utf16)+op.after+
+      forward.slice(op.old_offset_utf16+op.before.length);
+  }
+  check("whole_source_forward_exact",forward === selected);
+  let reverse = selected;
+  for (const op of V.complete_inverse) {
+    check("inverse_span_" + op.before,
+      reverse.slice(op.old_offset_utf16,op.old_offset_utf16+op.before.length) === op.before);
+    reverse = reverse.slice(0,op.old_offset_utf16)+op.after+
+      reverse.slice(op.old_offset_utf16+op.before.length);
+  }
+  check("whole_source_inverse_exact",reverse === old);
+  check("exact_two_byte_delta",U.bytes(selected)-U.bytes(old) === 2 &&
+    U.bytes(selected) === 24548 && V.source_byte_delta === 2);
+  check("all_line_numbers_preserved",old.split("\n").length === selected.split("\n").length &&
+    V.line_count_before === V.line_count_after && V.line_count_before === old.split("\n").length);
+  let oldAt=0,newAt=0;
+  const outside=[];
+  for (const op of V.measured_operations) {
+    outside.push(old.slice(oldAt,op.old_offset_utf16));
+    check("unchanged_outside_before_" + op.declaration,
+      old.slice(oldAt,op.old_offset_utf16) === selected.slice(newAt,op.new_offset_utf16));
+    oldAt=op.old_offset_utf16+op.before.length;
+    newAt=op.new_offset_utf16+op.after.length;
+  }
+  outside.push(old.slice(oldAt));
+  check("unchanged_outside_after_second_edit",old.slice(oldAt) === selected.slice(newAt));
+  check("all_24537_outside_bytes_literal",
+    eq(outside,V.outside_segments.map(x=>x.complete_text)) &&
+    U.bytes(outside.join("")) === 24537 &&
+    identity(outside.join(""),V.concatenated_outside_identity));
+  for (const op of V.measured_operations) {
+    const b=V.private_declarations.find(x=>x.name===op.declaration);
+    const oldProof=b.old_complete.slice(b.old_complete.indexOf(":= by"));
+    const newProof=b.new_complete.slice(b.new_complete.indexOf(":= by"));
+    check("private_proof_body_literal_" + op.declaration,oldProof === newProof);
+    check("private_type_alpha_only_" + op.declaration,
+      b.new_complete.replace("("+op.after+" :", "("+op.before+" :") === b.old_complete);
+    check("renamed_binder_not_referenced_" + op.declaration,
+      !(new RegExp("\\b"+op.before+"\\b")).test(oldProof));
+    check("measured_source_line_" + op.declaration,
+      old.split("\n")[op.line-1].includes("("+op.before+" :") &&
+      selected.split("\n")[op.line-1].includes("("+op.after+" :"));
+  }
+  const begin=old.indexOf("\ntheorem physical_five_older_steps_no_sixteen_ten_ten_nine\n")+1;
+  check("complete_public_theorem_and_proof_literal",
+    begin>0 && old.slice(begin) === selected.slice(begin+2) &&
+    V.public_suffix.complete_text === old.slice(begin) &&
+    identity(old.slice(begin),V.public_suffix));
+  const declarations=s=>s.match(/^(?:private )?(?:theorem|def)\s+\S+/gm)||[];
+  check("all_declaration_names_order_retained",eq(declarations(old),declarations(selected)));
+  const imports=s=>s.match(/^import .+$/gm)||[];
+  check("literal_direct_imports",eq(imports(old),imports(selected)) &&
+    eq(imports(selected).map(x=>x.slice(7)),M.targets[21].imports));
+  const directives=s=>s.match(/^(?:open |  P196\.|set_option |namespace |end ).*$/gm)||[];
+  check("all_namespace_open_and_option_lines_literal",eq(directives(old),directives(selected)));
+  check("strict_options_retained_no_linter_disable",
+    selected.includes("set_option autoImplicit false") &&
+    selected.includes("set_option Elab.async false") &&
+    !selected.includes("linter.unusedVariables false") &&
+    !selected.includes("warningAsError false") &&
+    !selected.includes("maxHeartbeats"));
+  check("no_new_trust_declaration_or_placeholder",
+    !/^\s*(?:axiom|constant|sorry|admit)\b/m.test(selected));
+  const oldApi=parse(old,audit,root.module),newApi=parse(selected,audit,root.module);
+  check("full24_source_audit_parser_identical",eq(oldApi,newApi));
+  check("one_public_full24_endpoint",newApi.endpoint_count===1 &&
+    newApi.explicit_inputs===24 && newApi.interfaces[0].explicit_inputs===24);
+  check("typed_example_and_qualified_axiom_query",
+    newApi.interfaces[0].ordered_application_verified &&
+    newApi.interfaces[0].source_audit_type_equal_after_exact_owning_qualification &&
+    newApi.interfaces[0].qualified_axiom_query === "#print axioms " + newApi.interfaces[0].name);
+  check("complete_header_and_ordered_application_literal",
+    selected.includes(C.public_interfaces[0].complete_header) &&
+    audit.includes(C.public_interfaces[0].ordered_application) &&
+    eq(V.public_interfaces,C.public_interfaces));
+  check("all_five_same_physical_maps_literal",
+    ["(xs : PhysicalStep x s LX LS)","(yx : PhysicalStep y x LY LX)",
+     "(zy : PhysicalStep z y LZ LY)","(uz : PhysicalStep u z LU LZ)",
+     "(vu : PhysicalStep v u LV LU)"].every(x=>selected.includes(x)&&audit.includes(x)));
+  const errors=log.split("\n").filter(x=>x.includes(": error:"));
+  check("exact_two_measured_unused_errors_only",errors.length===2 &&
+    errors[0].endsWith(":346:19: error: unused variable \x60bound\x60") &&
+    errors[1].endsWith(":357:30: error: unused variable \x60high\x60"));
+  check("compile_failure_metadata_binds_exact_log",
+    meta.status==="failed" && meta.returncode===1 &&
+    meta.log_bytes===U.bytes(log) && meta.log_sha256===U.sha256(log));
+  check("measured_strict_compile_flags_retained",
+    ["-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false","-j1","-s65536"]
+      .every(x=>meta.command.includes(x)) &&
+    eq(meta.command,V.preserved_native_command));
+  check("measured_caps_unchanged",
+    meta.address_space_bytes===8589934592 && meta.stack_bytes===67108864 &&
+    meta.wall_seconds_limit===1200 && eq(meta.cpu_affinity,[0]) &&
+    M.execution.maximum_address_space_bytes===meta.address_space_bytes &&
+    M.execution.stack_bytes===meta.stack_bytes &&
+    M.execution.per_stage_wall_seconds===meta.wall_seconds_limit);
+  const fullLogLines=I.diagnostic.raw.split("\n");
+  check("ordinary_whole_saved_log_contains_both_errors",
+    errors.every(x=>fullLogLines.some(y=>y.endsWith(x))));
+  const preservedLine=fullLogLines.find(x=>x.includes('"status": "READABLE_BLOBS_PRESERVED"'));
+  const preserved=JSON.parse(preservedLine.slice(preservedLine.indexOf("{")));
+  const lp=preserved.files["compile-SixteenTenTenNineFiveOlderSteps.log"];
+  const mp=preserved.files["compile-SixteenTenTenNineFiveOlderSteps.json"];
+  check("ordinary_publication_binds_two_saved_diagnostic_blobs",
+    lp.blob_sha===I.compile_log.pin.blob && lp.bytes===I.compile_log.pin.bytes &&
+    lp.sha256===I.compile_log.pin.sha256 &&
+    mp.blob_sha===I.compile_metadata.pin.blob && mp.bytes===I.compile_metadata.pin.bytes &&
+    mp.sha256===I.compile_metadata.pin.sha256);
+  check("original_endpoint_not_needed_or_reopened",
+    V.actions.original_endpoint===false && V.actions.native===false &&
+    V.actions.ref===false && V.actions.archive===false);
+  check("minimal_four_node_four_edge_context_preserved",
+    C.literal_import_graph.project_nodes===4 && C.literal_import_graph.project_edges===4 &&
+    eq(V.literal_import_graph,C.literal_import_graph));
+  const context=C.author_checker_inputs.context;
+  check("all_three_original_source_records_authenticated",
+    context.filter(x=>x.module!==root.module).length===3 &&
+    context.filter(x=>x.module!==root.module).every(x=>identity(x.complete_text,x.pin)));
+  check("all_three_original_records_literal",
+    eq(V.original_basis_record_hashes,context.filter(x=>x.module!==root.module).map(x=>({
+      module:x.module,record_sha256:U.sha256(JSON.stringify(x)),pin:x.pin}))));
+  let restoredRoot=JSON.parse(JSON.stringify(V.selected_root_record));
+  for (const op of V.root_record_operations) restoredRoot[op.key]=op.before;
+  check("exact_single_root_record_three_field_inverse",
+    eq(V.historical_root_record,root) && eq(restoredRoot,root) &&
+    eq(V.root_record_operations.map(x=>x.key),["pin","complete_text","status"]));
+  check("selected_context_root_source_audit_exact",
+    V.selected_root_record.complete_text===selected &&
+    eq(V.selected_root_record.pin,I.selected.pin) &&
+    eq(V.selected_root_record.audit,root.audit) &&
+    eq(V.selected_root_record.direct_imports,root.direct_imports));
+  const basis=C.author_checker_inputs.original_basis;
+  check("three_original_source_object_descriptors_retained",
+    basis.records.length===3 && basis.source_object_bindings.length===3 &&
+    basis.selected_new_original_rows===0 &&
+    basis.source_object_bindings.every(x=>x.source_bytes_match&&x.complete_descriptor_preserved));
+  check("complete_executed_target_cohort_exact",eq(V.complete_executed_targets,M.targets));
+  check("future_selection_changes_only_target22_source",
+    V.complete_proposed_targets.length===30 &&
+    V.complete_proposed_targets.every((x,i)=>
+      eq(x,i===21?{...M.targets[i],source:I.selected.pin}:M.targets[i])));
+  check("all_29_other_targets_and_all_30_audits_literal",
+    V.complete_proposed_targets.every((x,i)=>eq(x.audit,M.targets[i].audit) &&
+      (i===21||eq(x,M.targets[i]))));
+  check("target22_complete_record_inverse",
+    eq({...V.proposed_target_record,source:I.source.pin},M.targets[21]));
+  check("current253_controller_and_restoration_remain_external",
+    M.execution.accepted_dependency_modules===253 &&
+    M.execution.accepted_dependency_source_rebuilds===0 &&
+    M.execution.accepted_dependency_kernel_replays===0 &&
+    M.execution.native_targets===30 &&
+    M.provenance.current253_original_restoration.originals253===true);
+  check("no_native_acceptance_inferred_for_repair",
+    V.status==="SOURCE_ONLY_NATIVE_NOT_RUN" &&
+    V.selected_root_record.status==="MEASURED_UNUSED_BINDER_SOURCE_REPAIR_NOT_RUN" &&
+    V.actions.accepted_dependency_rebuild===false &&
+    V.actions.accepted_dependency_replay===false);
+  return {
+    schema:"P196_MEASURED_UNUSED_PRIVATE_BINDER_REPAIR_AUTHOR_CHECKS",
+    author:"/root/boundary_physical",
+    credit:"AUTHOR_MECHANICAL_SOURCE_REPAIR_ONLY",
+    check_count:checks.length,
+    pass_count:checks.filter(x=>x.pass).length,
+    fail_count:checks.filter(x=>!x.pass).length,
+    all_checks_pass:checks.every(x=>x.pass),
+    checks,
+    public_interfaces:newApi,
+    measured_error_count:errors.length,
+    selected_source:I.selected.pin,
+    audit:I.audit.pin,
+    native:"NOT_RUN",
+    independent_review:"PENDING",
+    accepted_dependency_rebuilds:0,
+    accepted_dependency_replays:0
+  };
+}

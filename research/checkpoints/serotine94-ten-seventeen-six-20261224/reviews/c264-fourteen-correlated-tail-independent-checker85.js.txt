@@ -1,0 +1,114 @@
+function review(K,U,parse) {
+ const checks=[], check=(id,pass,evidence=null)=>checks.push({id,pass:!!pass,evidence});
+ const eq=(a,b)=>U.canonical(a)===U.canonical(b);
+ const id=(raw,p)=>typeof raw==="string"&&U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+ const pin=(a,b)=>a?.blob===b?.blob&&a?.bytes===b?.bytes&&a?.sha256===b?.sha256;
+ const compact=s=>s.replace(/\s+/g," ").trim();
+ const values={};
+ for(const [name,h] of Object.entries(K.artifacts)){
+   check("whole_readback_"+name,id(h.raw,h.pin));
+   if(h.kind==="json")values[name]=JSON.parse(h.raw);
+ }
+ const C=values.contract,I=values.inputs,R=values.recipe,CR=values.contractRecipe;
+ const G=values.conservation,H=values.handoff,S=K.artifacts.source.raw,A=K.artifacts.audit.raw;
+ const contexts=C.complete_source_context;
+ const parseResult=parse(S,A,C.module);
+ check("standalone_source_audit_equal_contract",C.complete_source===S&&C.complete_audit===A&&pin(C.source,K.artifacts.source.pin)&&pin(C.audit,K.artifacts.audit.pin));
+ check("handoff_artifact_identities",H.artifacts.every(a=>Object.values(K.artifacts).some(h=>pin(a.pin,h.pin))));
+ check("three_endpoints_full15_full15_full0",parseResult.endpoint_count===3&&parseResult.explicit_inputs===30&&eq(parseResult.interfaces.map(p=>p.explicit_inputs),[15,15,0])&&eq(C.full_explicit_inputs,[15,15,0])&&C.total_explicit_inputs===30);
+ for(let n=0;n<parseResult.interfaces.length;n++){
+   const p=parseResult.interfaces[n],q=C.public_interfaces[n];
+   check("full_interface_"+n,p.name===q.qualified&&p.source_audit_whitespace_type_equal&&p.source_audit_type_equal_after_exact_owning_qualification&&p.ordered_application_verified&&p.complete_source_header===q.complete_declaration&&eq(p.ordered_inputs,q.arguments?q.arguments.split(" "):[])&&A.includes("#check "+q.qualified)&&A.includes(p.qualified_axiom_query),{name:p.name,explicit_inputs:p.explicit_inputs,ordered_inputs:p.ordered_inputs});
+ }
+ check("only_expected_public_and_private_declarations",eq([...S.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]),C.public_interfaces.map(x=>x.name))&&eq([...S.matchAll(/^private theorem (\w+)/gm)].map(x=>x[1]),["emitted_prefix","growing_three_outer","correlated_second","correlated_third"]));
+ check("strict_options_and_no_shortcuts",["set_option autoImplicit false","set_option Elab.async false"].every(x=>S.includes(x)&&A.includes(x))&&!/\b(?:sorry|admit|axiom|unsafe|native_decide|by_contra)\b/.test(S)&&!/^set_option (?:maxHeartbeats|maxRecDepth|linter)/m.test(S));
+ check("exact_direct_imports",eq(parseResult.source_imports,["P196.Direct196Nongrowth.ThreeHeadTwoOlderSecondBound","P196.Direct196Nongrowth.FourteenCorrelatedTwoOlderIncoming"])&&eq(parseResult.audit_imports,[C.module]));
+ for(const r of contexts){
+   const imports=[...r.complete_text.matchAll(/^import (.+)$/gm)].map(x=>x[1]);
+   check("dependency_record_"+r.module,id(r.complete_text,r.pin)&&eq(imports,r.direct_imports),{pin:r.pin,status:r.status});
+ }
+ const edges=contexts.flatMap(r=>r.direct_imports.filter(m=>m.startsWith("P196.")).map(m=>({from:r.module,to:m})));
+ check("minimal_seven_nine_graph",contexts.length===7&&new Set(contexts.map(r=>r.module)).size===7&&edges.length===9&&eq(edges,C.literal_import_graph.project_edges)&&eq(contexts.map(r=>r.module),C.literal_import_graph.nodes)&&edges.every(e=>contexts.some(r=>r.module===e.to)));
+ check("only_Std_external_dependency",eq([...new Set(contexts.flatMap(r=>r.direct_imports.filter(m=>!m.startsWith("P196."))))],["Std"]));
+ const head=values.head3Basis,cor=values.correlatedBasis;
+ check("complete_original_donor_contexts",eq(I.head3_context,head.complete_source_context)&&eq(I.correlated_context,cor.complete_source_context));
+ const restoreHead=contexts.filter(r=>r.module!==C.module&&!r.module.endsWith(".FourteenCorrelatedTwoOlderIncoming"));
+ restoreHead.push(G.donor_context_inverses.removed_nonoperative_record);
+ check("head3_complete_context_inverse",eq(restoreHead,I.head3_context)&&U.sha256(U.canonical(restoreHead))===G.donor_context_inverses.head3_context_sha256);
+ const restoreCor=I.correlated_context.map(r=>contexts.find(c=>c.module===r.module));
+ check("correlated_complete_context_inverse",eq(restoreCor,I.correlated_context)&&U.sha256(U.canonical(restoreCor))===G.donor_context_inverses.correlated_context_sha256);
+ const overlaps=I.correlated_context.filter(r=>I.head3_context.some(s=>s.module===r.module));
+ check("all_three_overlap_records_literal",overlaps.length===3&&overlaps.every(r=>eq(r,I.head3_context.find(s=>s.module===r.module)))&&U.sha256(U.canonical(contexts))===G.donor_context_inverses.selected_context_sha256);
+ check("exact_four_originals_preserved",C.accepted_original_imports.length===4&&eq(C.accepted_original_imports,I.accepted_original_basis)&&eq(C.preserved_original_context,{original_three:I.preserved_original3_context,accepted18379:I.accepted18379_binding}));
+ for(const o of I.accepted_original_basis){
+   const r=contexts.find(x=>x.module===o.module);
+   check("accepted_descriptor_"+o.module,!!r&&o.source.bytes===r.pin.bytes&&o.source.sha256===r.pin.sha256&&o.object.bytes>0&&/^[0-9a-f]{64}$/.test(o.object.sha256),{source:o.source,object:o.object});
+ }
+ check("18379_literal_saved_authority",eq(I.accepted18379_binding,head.accepted_public_supplier.accepted_original_binding)&&eq(I.accepted_original_basis[3],I.accepted18379_binding.descriptor)&&I.accepted18379_binding.accepted_object_rebuilds===0&&I.accepted18379_binding.accepted_object_replays===0&&I.accepted18379_binding.opaque_acquisitions===0);
+ const HP=values.head3Peer,CP=values.correlatedPeer;
+ check("head3_PI63_authority",HP.genuine_independent_review===true&&HP.check_count===63&&HP.all_checks_pass===true&&HP.subject_sources.some(r=>r.module.endsWith(".ThreeHeadTwoOlderSecondBound")&&r.complete_source===contexts.find(x=>x.module===r.module).complete_text)&&pin(K.artifacts.head3Peer.pin,C.reused_genuine_source_authorities[0].pin));
+ check("correlated_BP68_authority_separate",CP.genuine_independent_review===true&&CP.check_count===68&&CP.result==="PASS"&&CP.complete_source===contexts.find(x=>x.module.endsWith(".FourteenCorrelatedTwoOlderIncoming")).complete_text&&pin(K.artifacts.correlatedPeer.pin,C.reused_genuine_source_authorities[1].pin));
+ for(const api of C.complete_called_public_interfaces){
+   const provider=contexts.find(x=>x.module===api.module);
+   check("called_complete_header_"+api.qualified,!!provider&&pin(provider.pin,api.source)&&provider.complete_text.includes(api.complete_declaration));
+ }
+ check("all_ten_used_definitions_literal",C.complete_used_definitions.length===10&&C.complete_used_definitions.every(d=>{const r=contexts.find(x=>x.module===d.module);return !!r&&pin(r.pin,d.source)&&r.complete_text.includes(d.complete_definition);}));
+ check("carry_bounds_use_coefficient_hypothesis",!S.includes("carry_bounded u LU haU.1")&&!S.includes("carry_bounded v LV haV.1")&&[...S.matchAll(/carry_bounded (u|v) (LU|LV) (haU|haV)\.2\.2\.1/g)].length===4);
+ check("head3_growth_uses_same_two_edges",compact(S).includes(compact("physical_two_older_three_head_second_bound t u v LT LU LV (10 + 2 * U) (11 + 5 * U + 2 * V) haU haV ut vu prefixT).2.1 (by omega)")));
+ check("derived_fit_and_bits_before_scalar_use",S.indexOf("have fitU : 4 ≤ LU")<S.indexOf("have transitionZero")&&S.indexOf("have bitOne")<S.indexOf("have first :=")&&S.indexOf("have bitTwo")<S.indexOf("have second :=")&&S.indexOf("have bitThree")<S.indexOf("have third :="));
+ const adapter=G.copied_private_adapter.complete_literal_adapter;
+ check("copied_adapter_exact_root_bytes",S.includes(adapter)&&contexts.find(x=>x.module.endsWith(".ThreeHeadTwoOlderSecondBound")).complete_text.includes(adapter)&&U.bytes(adapter)===424&&U.sha256(adapter)===G.copied_private_adapter.sha256&&G.copied_private_adapter.accepted_private_proof_credit===false,{bytes_without_terminal_LF:U.bytes(adapter),bytes_with_terminal_LF:U.bytes(adapter+"\n")});
+ const splitAnd=raw=>{let depth=0,start=0,out=[];for(let j=0;j<raw.length;j++){if(raw[j]==="(")depth++;else if(raw[j]===")")depth--;else if(raw[j]==="∧"&&depth===0){out.push(compact(raw.slice(start,j)));start=j+1;}}out.push(compact(raw.slice(start)));return out;};
+ const defs=C.complete_result_definitions;
+ const main=splitAnd(defs[0].complete_definition.split(":=")[1]),whole=splitAnd(defs[1].complete_definition.split(":=")[1]);
+ const parent=splitAnd(C.complete_parent_result_definition.complete_definition.split(":=")[1]);
+ const guard=main[24].slice(main[24].indexOf("→")+1,-1);
+ check("result_definitions_literal_full25_and_full2",defs.every(d=>S.includes(d.complete_definition))&&main.length===25&&whole.length===2&&main[0]==="Admissible LU u"&&main[1]==="Admissible LV v");
+ check("width_four_guard_retains_eleven_fields",splitAnd(guard).length===11&&main[24].startsWith("(LU = 4 →")&&main[24].includes("Prefix v LV 6 9 9"));
+ check("parent29_bits7_8_prefix23",parent.length===29&&parent[6]==="carry r (LR - 1) ≤ 1"&&parent[7]==="carry r (LR - 2) ≤ 1"&&parent[22]==="Prefix t LT 3 (10 + 2 * carry r (LR - 1)) (11 + 5 * carry r (LR - 1) + 2 * carry r (LR - 2))");
+ const consumer=S.slice(S.indexOf("theorem physical_four_older_fourteen_correlated_tail"),S.indexOf("private def boundaryU"));
+ const rc=consumer.match(/rcases data with ⟨([\s\S]*?)⟩/);
+ const slots=rc?rc[1].split(",").map(x=>x.trim()):[];
+ check("whole_parent_saved_same_projection_call",consumer.includes("have keepData := data")&&slots.length===29&&slots[6]==="uBit"&&slots[7]==="vBit"&&slots[22]==="prefixT"&&compact(consumer).includes("exact ⟨keepData, physical_two_older_correlated_three_tail t u v LT LU LV (carry r (LR - 1)) (carry r (LR - 2)) haU haV ut vu prefixT uBit vBit⟩"));
+ check("all_supplied_edges_preserved",main[2]==="PhysicalStep u t LU LT"&&main[3]==="PhysicalStep v u LV LU"&&whole[0]==="FourteenCorrelatedTwoOlderData r s t LR LS LT"&&!/\b(?:canonical_exists|choose|physical_step_of_orbit|orbit196)\b/.test(S));
+ check("low_reflected_ports_and_free_J",main[11]==="carry u 1 = 1"&&main[12]==="carry u 2 = carry u (LU - 1)"&&main[13]==="carry u 3 = carry u (LU - 2)"&&main[16]==="carry u (LU - 3) ≤ 1"&&main[17]==="U ≤ carry u (LU - 1)"&&main[18]==="U + V ≤ 1 + carry u (LU - 2)");
+ check("same_v_nongrowing_and_width_record",main[19]==="carry v LV = 0"&&main[20]==="LV = LU"&&main[21]==="v 0 = 6"&&main[22]==="carry v 1 = 0"&&main[23]==="carry v (LV - 1) = 0");
+ const bitTuples=n=>Array.from({length:1<<n},(_,mask)=>Array.from({length:n},(_,j)=>(mask>>j)&1));
+ const diag={outer:[],second:[],third:[],width4:[],growingV:[]};
+ for(const [a] of bitTuples(1))for(let k=0;k<=1;k++){const x=10*k+2;if(Math.floor((x+a)/10)===1)diag.outer.push([x,k,a]);}
+ for(const [u,a,h] of bitTuples(3))for(let x=0;x<=19;x++){const k=Math.floor((x+1)/10);if(a===Math.floor((x+h)/10)&&10+2*u===(x+1)%10+(12+a)%10)diag.second.push({u,a,h,x,k});}
+ for(const [u,v,a,h,j] of bitTuples(5))if(u<=a)for(let x=0;x<=19;x++){const k=Math.floor((x+a)/10);if(h===Math.floor((x+j)/10)&&11+5*u+2*v===(x+a)%10+(7+9*a+2*u+h)%10)diag.third.push({u,v,a,h,j,x,k});}
+ for(const [u,v,a,h] of bitTuples(4))if(u<=a&&7+9*a+2*u===4+3*u+2*v+9*h)diag.width4.push({u,v,a,h});
+ for(let x=0;x<=18;x++)if(12+10*Math.floor(x/10)===x+1)diag.growingV.push(x);
+ check("independent_outer_quotient_models",diag.outer.length===2&&diag.outer.every(r=>r[0]===12&&r[1]===1),diag.outer);
+ check("independent_second_scalar_all_models",diag.second.length===6&&diag.second.every(r=>r.x===7+9*r.a+2*r.u&&r.k===r.a&&r.u<=r.a&&r.x<=18),diag.second);
+ check("independent_third_scalar_all_models",diag.third.length===22&&diag.third.every(r=>r.x===4+3*r.u+2*r.v+9*r.h&&r.k===r.h&&r.u+r.v<=1+r.h&&r.x<=18),diag.third);
+ check("all_UV_cases_and_free_reflected_bit",new Set(diag.third.map(r=>r.u+","+r.v)).size===4&&diag.third.every(r=>diag.third.some(s=>s.u===r.u&&s.v===r.v&&s.a===r.a&&s.h===r.h&&s.x===r.x&&s.j===1-r.j)));
+ check("width_four_unique_correlated_state",eq(diag.width4,[{u:1,v:1,a:1,h:1}]),diag.width4);
+ check("growing_v_head_twelve_impossible",diag.growingV.length===0);
+ const reverse=n=>{let result=0;do{result=result*10+n%10;n=Math.floor(n/10);}while(n>0);return result;};
+ const columns=n=>{const ds=[];do{ds.push(n%10);n=Math.floor(n/10);}while(n>0);return ds.map((d,i)=>d+ds[ds.length-1-i]);};
+ const physical=q=>{let c=0,cs=[0],digits=[];for(const v of q){digits.push((v+c)%10);c=Math.floor((v+c)/10);cs.push(c);}if(c)digits.push(c);return {width:digits.length,word:digits.map((d,i)=>d+digits[digits.length-1-i]),carry:cs};};
+ const admissible=q=>q.length>0&&q[0]>0&&q.every((x,i)=>Number.isInteger(x)&&x>=0&&x<=18&&x===q[q.length-1-i]&&(i!==q.length-1-i||x%2===0));
+ const chain=[3453,6996,13992,43923,76857],words=chain.map(columns),steps=words.map(physical);
+ check("closed_decimal_chain_and_palindrome",chain.slice(0,-1).every((n,j)=>n+reverse(n)===chain[j+1])&&reverse(chain[1])===chain[1],{chain,words});
+ check("closed_folded_witness_all_maps",words.every(admissible)&&steps.slice(0,-1).every((s,j)=>eq(s.word,words[j+1])));
+ check("exact_width4_witness_and_carries",eq(words[0],[6,9,9,6])&&eq(words[1],[12,18,18,12])&&eq(words[2],[3,12,18,12,3])&&eq(steps[0].carry,[0,0,0,0,0])&&eq(steps[1].carry,[0,1,1,1,1])&&steps[0].width===4&&steps[1].width===5);
+ check("diagnostic_no_actual_occurrence_claim",C.semantic_specification.boundary_diagnostic.includes("not an actual196")&&C.p196.closure_claim===false&&C.native.status==="NOT_RUN"&&C.current_native_cohort.modified===false);
+ const draft=G.uncreated_author_draft_preparation;
+ let current=JSON.parse(JSON.stringify(draft.before)),allPreimages=true;
+ for(const op of draft.operations){allPreimages=allPreimages&&current[op.key].slice(op.at,op.at+op.before.length)===op.before;current[op.key]=current[op.key].slice(0,op.at)+op.after+current[op.key].slice(op.at+op.before.length);}
+ check("nine_prepublication_source_edits_forward",draft.operations.length===9&&allPreimages&&eq(current,draft.after)&&eq(draft,I.uncreated_draft));
+ for(const op of draft.operations.slice().reverse()){allPreimages=allPreimages&&current[op.key].slice(op.at,op.at+op.after.length)===op.after;current[op.key]=current[op.key].slice(0,op.at)+op.before+current[op.key].slice(op.at+op.after.length);}
+ check("nine_prepublication_source_edits_inverse",allPreimages&&eq(current,draft.before));
+ check("source_and_audit_complete_conservation",G.complete_source===S&&G.complete_audit===A&&G.complete_builder===K.artifacts.builder.raw&&eq(G.complete_source_inputs,I.source_inputs)&&G.complete_source_inputs.generic_start===draft.after.generic_start&&G.complete_source_inputs.generic_finish===draft.after.generic_finish);
+ const build=eval("("+K.artifacts.builder.raw+")"),author=eval("("+K.artifacts.checker.raw+")"),make=eval("("+K.artifacts.contractConstructor.raw+")");
+ const out=build(I.source_inputs),authorResult=author(I,U),rebuilt=make(CR.complete_author_inputs,authorResult,CR.complete_contract_arguments);
+ check("author_source_audit_complete_reproduction",out.source===S&&out.audit===A&&eq(out.interfaces,C.public_interfaces));
+ check("author126_separate_complete_reproduction",authorResult.count===126&&authorResult.pass===126&&authorResult.fail===0&&U.canonical(authorResult)===K.artifacts.result.raw);
+ check("source_recipe_all_four_outputs_exact",R.complete_builder===K.artifacts.builder.raw&&R.complete_checker===K.artifacts.checker.raw&&eq(R.complete_inputs,I)&&U.canonical(R.complete_source_conservation)===K.artifacts.conservation.raw&&id(S,R.exact_expected_outputs.source)&&id(A,R.exact_expected_outputs.audit)&&id(U.canonical(authorResult),R.exact_expected_outputs.author_execution)&&id(K.artifacts.conservation.raw,R.exact_expected_outputs.source_conservation));
+ check("complete_final_contract_reproduction",U.canonical(rebuilt)===K.artifacts.contract.raw&&id(U.canonical(rebuilt),CR.expected_contract)&&id(U.canonical(authorResult),CR.expected_author_execution));
+ check("whole_recipe_inputs_and_integrity_helpers",eq(CR.complete_author_inputs,I)&&CR.complete_author_checker===K.artifacts.checker.raw&&CR.complete_contract_constructor===K.artifacts.contractConstructor.raw&&CR.integrity_helper_source===R.integrity_helper_source);
+ check("original_and_native_zero_actions",C.native.original_endpoint_calls===0&&C.native.opaque_archive_reads===0&&C.native.accepted_object_rebuilds===0&&C.native.accepted_object_replays===0&&C.native.compiler_calls===0&&C.current_native_cohort.ref_actions===0);
+ return {schema:"R94_C264_BP_CORRELATED_TAIL_INDEPENDENT_EXECUTION_V1",credit:"GENUINE_SOURCE_API_REVIEW_NOT_NATIVE",checks,check_count:checks.length,pass:checks.filter(c=>c.pass).length,fail:checks.filter(c=>!c.pass).length,all_pass:checks.every(c=>c.pass),scope:{endpoints:3,full_inputs:[15,15,0],context_nodes:7,context_edges:9,originals:4,outer_result_fields:25,width_four_fields:11,parent_fields:29},interfaces:parseResult,independent_bounded_diagnostic:diag,finite_witness:{chain,words,steps},author_reproduction:{checks:authorResult.count,pass:authorResult.pass,fail:authorResult.fail,credit:"AUTHOR_ONLY",whole_result_pin:K.artifacts.result.pin,whole_contract_pin:K.artifacts.contract.pin},source_corrections:[],audit_corrections:[],native:"NOT_RUN"};
+}

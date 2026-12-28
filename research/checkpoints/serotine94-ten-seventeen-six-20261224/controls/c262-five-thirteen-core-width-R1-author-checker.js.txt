@@ -1,0 +1,96 @@
+function checkFiveThirteen(I,C,U,parse) {
+  const checks=[];
+  function check(name,ok,detail=null){checks.push({name,pass:Boolean(ok),detail});}
+  const S=I.source.raw,A=I.audit.raw,D=JSON.parse(I.donor.raw);
+  for(const [name,x] of Object.entries(I))
+    check("authenticated input "+name,U.git(x.raw)===x.pin.blob&&U.bytes(x.raw)===x.pin.bytes&&U.sha256(x.raw)===x.pin.sha256,x.pin);
+  check("complete selected source",C.complete_source===S&&U.eq(C.source,I.source.pin));
+  check("complete selected audit",C.complete_audit===A&&U.eq(C.audit,I.audit.pin));
+  const parsed=parse(S,A,C.module);
+  check("two exact full interfaces",parsed.endpoint_count===2&&parsed.explicit_inputs===26);
+  check("full11 ordered caller",U.eq(parsed.interfaces[0].ordered_inputs,["q","p","LQ","LP","B","E","ha","qp","prefixData","bBit","eBit"]));
+  check("full15 ordered caller",U.eq(parsed.interfaces[1].ordered_inputs,["p","q","r","LP","LQ","LR","B","E","haQ","haR","qp","rq","prefixData","bBit","eBit"]));
+  check("whole source/audit types and applications",parsed.interfaces.every(x=>x.source_audit_whitespace_type_equal&&x.ordered_application_verified));
+  check("both qualified axiom queries",parsed.interfaces.every(x=>A.includes(x.qualified_axiom_query))&&(A.match(/^#print axioms /gm)||[]).length===2);
+  check("selected strict source options",S.includes("set_option autoImplicit false")&&S.includes("set_option Elab.async false")&&!/maxHeartbeats|maxRecDepth|warningAsError\s+false/.test(S));
+  check("no admitted or native computation",!/(?:\bsorry\b|^axiom |native_decide|unsafe\s+def)/m.test(S));
+  check("exact direct imports",U.eq(parsed.source_imports,["P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Prefix10171.Branch1279.PhysicalTransport"]));
+  check("exact source-only boundary",C.native.status==="NOT_RUN"&&C.native.accepted===false&&C.independent_review.status==="PENDING");
+  check("no caller history choice",!S.includes("canonical_exists")&&!S.includes("physical_step_of_orbit")&&!S.includes("orbit 196"));
+  check("all three provider records literal",U.eq(C.complete_source_context.slice(0,3),D.complete_source_context.slice(0,3)));
+  for(const row of C.complete_source_context)
+    check("complete context identity "+row.module,U.git(row.complete_text)===row.pin.blob&&U.bytes(row.complete_text)===row.pin.bytes&&U.sha256(row.complete_text)===row.pin.sha256);
+  const graph=C.complete_source_context.flatMap(row=>row.direct_imports.filter(x=>x!=="Std").map(to=>({from:row.module,to})));
+  check("complete four-node/four-edge graph",C.complete_source_context.length===4&&graph.length===4&&U.eq(graph,C.literal_import_graph));
+  check("all three original descriptors literal",C.accepted_original_imports.length===3&&U.eq(C.accepted_original_imports,D.accepted_original_imports));
+  check("original descriptor source bindings",C.accepted_original_imports.every(row=>{const r=C.complete_source_context.find(x=>x.module===row.module);return r&&row.source.bytes===r.pin.bytes&&row.source.sha256===r.pin.sha256;}));
+  for(const h of C.copied_helper_provenance.copies)
+    check("literal private helper "+h.name,D.complete_source.slice(h.donor_start_code_units,h.donor_start_code_units+h.complete_text.length)===h.complete_text&&S.slice(h.selected_start_code_units,h.selected_start_code_units+h.complete_text.length)===h.complete_text&&U.bytes(h.complete_text)===h.bytes&&U.sha256(h.complete_text)===h.sha256);
+  for(const api of C.complete_called_public_interfaces)
+    check("exact imported public API "+api.qualified_name,C.complete_source_context.find(x=>x.module===api.module)?.complete_text.includes(api.complete_header));
+  check("carry bounds use coefficient premise",!/carry_bounded[^\n]*ha\.1/.test(S)&&S.includes("carry_bounded q LQ ha.2.2.1")&&S.includes("carry_bounded r LR ha.2.2.1"));
+  check("nongrowth retains full caller and exact ports",S.includes("Prefix q LQ 2 16 (15 + 2 * E)")&&S.includes("carry q (LQ - 3) = B")&&S.includes("Or.inl ⟨nongrowth, width, widthSix, prefixQ,"));
+  check("growth keeps both low bits and free third reflected bit",S.includes("Prefix q LQ 14 (8 + 9 * carry q 2)")&&S.includes("(3 + B + 4 * E + 9 * carry q 3)")&&S.includes("carry q (LQ - 3) ≤ 1")&&S.includes("second.2.symm, third.2.symm"));
+  check("uniform fit4; parity only inside nongrowth",S.includes("E ≤ 1 ∧ 4 ≤ LQ")&&S.includes("have widthSix : 6 ≤ LQ")&&S.includes("have centerEven := ha.2.2.2.2 2"));
+  check("nongrowing r uses accepted growth exclusion",S.includes("overflow_outer_two_second_le_eleven r LR ha")&&S.includes("have secondValue := emitted.2.2.1"));
+  check("nongrowing r uses both exact even inverses",S.includes("even_no_overflow_inverse r LR 0 1")&&S.includes("even_no_overflow_inverse r LR 1 8"));
+  check("whole incoming retained by full15",S.includes("refine ⟨incoming, haR, rq, ?_⟩")&&S.includes("have modes := incoming.2.2.2.2.2.2"));
+  check("same r refinement remains conditional",S.includes("(carry q LQ = 0 →")&&S.includes("Prefix r LR 1 8 (7 + E)")&&S.includes("carry r (LR - 3) = 1"));
+  check("no extra s premise or second13 result",!parsed.interfaces.some(x=>x.ordered_inputs.includes("s"))&&!S.includes("Prefix r LR 1 13"));
+  check("source construction whole inverse",C.exact_source_conservation.source_parts.join("")===S&&U.eq(C.exact_source_conservation.context_inverse.old_records,D.complete_source_context.slice(0,3)));
+  check("two complete result definitions",C.complete_result_definitions.length===2&&C.complete_result_definitions.every(x=>S.includes(x.complete_definition)));
+  check("helper authority separated from new author work",C.copied_helper_provenance.genuine_source_peer.pin.blob===I.peer.pin.blob&&JSON.parse(I.peer.raw).source.blob===D.source.blob);
+  check("bounded lookup scope recorded",C.bounded_supplier_lookup.complete_record.held_source_records.length===91&&C.bounded_supplier_lookup.complete_record.default_branch_searches.length===3);
+  const rows={ngSecond:[],ngThird:[],gSecond:[],gThird:[],rThird:[]};
+  for(let X=0;X<=18;X++)for(let H=0;H<=1;H++){
+    const K0=Math.floor(X/10),K1=Math.floor((X+1)/10);
+    if(Math.floor((X+H)/10)===1&&13+10*(K0+1)===2*X+H)rows.ngSecond.push({X,H,K:K0});
+    for(let B=0;B<=1;B++)for(let E=0;E<=1;E++){
+      if(Math.floor((X+H)/10)===1&&11+B+4*E+10*(K1+1)===2*X+1+H)
+        rows.ngThird.push({X,B,E,H,K:K1});
+      for(let A0=0;A0<=1;A0++)for(let Z=0;Z<=1;Z++){
+        if(Z===Math.floor((X+H)/10)&&11+B+4*E===(X+A0)%10+(8+9*A0+Z)%10)
+          rows.gThird.push({X,A:A0,Z,B,E,H,K:Math.floor((X+A0)/10)});
+      }
+    }
+    for(let A0=0;A0<=1;A0++)
+      if(A0===Math.floor((X+H)/10)&&13===(X+1)%10+(14+A0)%10)
+        rows.gSecond.push({X,A:A0,H,K:K1});
+    for(let E=0;E<=1;E++)
+      if(Math.floor((X+H)/10)===0&&15+2*E+10*K0===2*X+H)
+        rows.rThird.push({X,E,H,K:K0});
+  }
+  check("local nongrowing second scalar",rows.ngSecond.length===1&&rows.ngSecond.every(x=>x.X===16&&x.K===1&&x.H===1));
+  check("local nongrowing third: all four caller-bit pairs",rows.ngThird.length===4&&rows.ngThird.every(x=>x.X===15+2*x.E&&x.K===1&&x.H===x.B));
+  check("local growing second: both carry bits preserved",rows.gSecond.length===4&&rows.gSecond.every(x=>x.X===8+9*x.A&&x.K===x.A));
+  check("local growing third: all32 correlated rows",rows.gThird.length===32&&rows.gThird.every(x=>x.X===3+x.B+4*x.E+9*x.Z&&x.K===x.Z));
+  check("local growing free A/H assignments retained",new Set(rows.gThird.map(x=>[x.B,x.E,x.A,x.Z,x.H].join(","))).size===32);
+  check("local older-r third scalar",rows.rThird.length===2&&rows.rThird.every(x=>x.X===7+x.E&&x.K===0&&x.H===1));
+  check("nongrowing width5 center cannot be even",[0,1].every(E=>(15+2*E)%2===1));
+  const q=[14,8,8,14],carry=[0];
+  for(const x of q)carry.push(Math.floor((x+carry[carry.length-1])/10));
+  const digits=q.map((x,i)=>(x+carry[i])%10).concat([carry[4]]);
+  const out=digits.map((x,i)=>x+digits[digits.length-1-i]);
+  check("growing width4 is deliberately preserved",U.eq(out,[5,13,16,13,5])&&carry[4]===1&&carry[2]===0&&carry[3]===0);
+  return {schema:"author_source_api_checks_v1",author:"boundary_physical",
+    independent_review:false,check_count:checks.length,
+    all_pass:checks.every(x=>x.pass),failed:checks.filter(x=>!x.pass),checks,
+    bounded_scalar_rows:rows,
+    scalar_precision:"Finite local coefficient/bit diagnostics only; the Lean scalar lemmas and imported APIs carry the all-width proof. No old-prefix census or orbit search.",
+    width4_diagnostic:{q,carry,out,B:1,E:1,actual_occurrence:false},
+    native:"NOT_RUN",original_actions:0};
+}
+
+function checkFiveThirteenR1(I,C,U,parse) {
+ const R=checkFiveThirteen(I,C,U,parse),F=JSON.parse(I.portability.raw),W=JSON.parse(I.r0work.raw);
+ const ck=(name,pass)=>R.checks.push({name,pass:!!pass,detail:null}),op=F.operations[0];
+ ck("one exact core-proof operation",F.operations.length===1&&F.complete_before.split(op.before).length===2&&F.complete_after.split(op.after).length===2);
+ ck("complete core-proof forward and inverse",F.complete_before.replace(op.before,op.after)===F.complete_after&&F.complete_after.replace(op.after,op.before)===F.complete_before);
+ ck("core-proof outside bytes literal",F.complete_before.replace(op.before,"")===F.complete_after.replace(op.after,"")&&U.bytes(F.complete_before.replace(op.before,""))===F.outside_bytes&&U.sha256(F.complete_before.replace(op.before,""))===F.outside_sha256);
+ ck("core tactic selected without extra import",!I.source.raw.includes("by_contra")&&op.after.includes("by_cases small : 6 ≤ LQ")&&op.after.includes("· exact small"));
+ ck("public statements and audit literal",U.eq(parse(W.complete_source,W.complete_audit,C.module).interfaces,parse(I.source.raw,I.audit.raw,C.module).interfaces)&&W.complete_audit===I.audit.raw);
+ ck("historical R0 and selected context bound",W.source.blob===F.before.blob&&I.source.pin.blob===F.after.blob&&C.complete_source_context[3].pin.blob===F.after.blob&&C.historical_source_work.blob===I.r0work.pin.blob);
+ R.check_count=R.checks.length;R.all_pass=R.checks.every(x=>x.pass);R.failed=R.checks.filter(x=>!x.pass);
+ R.portability_correction=I.portability.pin;R.root_tactic_observation="Precaution before compilation, not a measured native error.";
+ return R;
+}

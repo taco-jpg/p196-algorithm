@@ -1,0 +1,15 @@
+function build(I) {
+  const blocks=[I.declarations,I.copied_emitted_prefix,I.scalar_helpers,I.generic_start+I.generic_finish,I.consumer,I.diagnostic];
+  const source=I.imports.map(m=>"import "+m).join("\n")+"\n\n/-\n"+I.description+"\n"+I.copy_attribution+"\n-/\n\nnamespace "+I.namespace+"\n\n"+I.opens+"\n\n"+I.options+"\n\n"+blocks.map(s=>s.trimEnd()).join("\n\n")+"\n\nend "+I.namespace+"\n";
+  const interfaces=I.public.map(p=>{
+    const marker="theorem "+p.name;
+    const start=source.indexOf(marker);
+    if(start<0||source.indexOf(marker,start+1)>=0)throw Error("unique public declaration "+p.name);
+    const end=source.indexOf(" := by",start);
+    if(end<0)throw Error("proof delimiter "+p.name);
+    const declaration=source.slice(start,end);
+    return {...p,module:I.module,qualified:I.namespace+"."+p.name,complete_declaration:declaration,complete_type:declaration.slice(marker.length),ordered_application:I.namespace+"."+p.name+(p.arguments?"\n    "+p.arguments:"")};
+  });
+  const audit="import "+I.module+"\n\n"+I.opens+"\n  "+I.namespace+"\n\n"+I.options+"\n\n"+interfaces.map(p=>p.complete_declaration.replace("theorem "+p.name,"example")+" :=\n  "+p.ordered_application+"\n\n#check "+p.qualified+"\n#print axioms "+p.qualified).join("\n\n")+"\n";
+  return {source,audit,interfaces,endpoint_count:interfaces.length,explicit_inputs:interfaces.map(p=>p.inputs),total_explicit_inputs:interfaces.reduce((s,p)=>s+p.inputs,0)};
+}

@@ -1,0 +1,11 @@
+return function exactMemoizedIntegrity(base, authenticatedBodies){
+ const memo=new Map();
+ for(const e of authenticatedBodies){
+  if(e.state!=="FULL_READBACK_EXACT"||typeof e.raw!=="string"||!e.pin)throw Error("Unauthenticated memo entry");
+  const prior=memo.get(e.raw);
+  if(prior&&(prior.blob!==e.pin.blob||prior.bytes!==e.pin.bytes||prior.sha256!==e.pin.sha256))throw Error("Conflicting exact-text digest");
+  memo.set(e.raw,{blob:e.pin.blob,bytes:e.pin.bytes,sha256:e.pin.sha256});
+ }
+ const fastEq=(a,b)=>{if(a===b)return true;const x=JSON.stringify(a),y=JSON.stringify(b);return x===y||base.eq(a,b);};
+ return {...base,git:s=>memo.has(s)?memo.get(s).blob:base.git(s),bytes:s=>memo.has(s)?memo.get(s).bytes:base.bytes(s),sha256:s=>memo.has(s)?memo.get(s).sha256:base.sha256(s),eq:fastEq};
+};

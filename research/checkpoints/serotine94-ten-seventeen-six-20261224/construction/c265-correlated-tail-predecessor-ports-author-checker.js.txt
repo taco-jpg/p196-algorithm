@@ -1,0 +1,82 @@
+function verify(K,U){
+ const checks=[],check=(name,pass,detail=null)=>checks.push({name,pass:!!pass,detail});
+ const eq=(a,b)=>U.canonical(a)===U.canonical(b),id=(s,p)=>U.git(s)===p.blob&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+ const I=K.source_inputs,O=eval("("+K.builder_source+")")(I),P=K.complete_root_proposal;
+ check("source_whole_identity",id(K.complete_source,K.source));
+ check("audit_whole_identity",id(K.complete_audit,K.audit));
+ check("source_exact_construction",O.source===K.complete_source);
+ check("audit_exact_construction",O.audit===K.complete_audit);
+ check("two_public_endpoints",eq([...O.source.matchAll(/^theorem (\w+)/gm)].map(m=>m[1]),I.public.map(x=>x.name)));
+ check("full9_full11",eq(O.interfaces.map(x=>x.inputs),[9,11]));
+ function binderNames(h){let p=0,out=[];while(p<h.length){while(p<h.length&&/\s/.test(h[p]))p++;if(h[p]!=="(")break;let s=++p,d=1;while(d&&p<h.length){if(h[p]==="(")d++;if(h[p]===")")d--;p++;}if(d)throw Error("unbalanced caller");out.push(...h.slice(s,p-1).split(":")[0].trim().split(/\s+/));}return out;}
+ for(const p of O.interfaces){
+  const bs=binderNames(p.complete_type);
+  check(p.name+"_binder_count",bs.length===p.inputs,bs);
+  check(p.name+"_ordered_application",bs.join(" ")===p.arguments);
+  check(p.name+"_literal_imported_type",O.audit.includes(p.complete_declaration.replace("theorem "+p.name,"example")+" :="));
+  check(p.name+"_qualified_application",O.audit.includes(p.ordered_application));
+  check(p.name+"_qualified_queries",O.audit.split("#check "+p.qualified).length===2&&O.audit.split("#print axioms "+p.qualified).length===2);
+ }
+ check("only_c857_direct_import",eq([...O.source.matchAll(/^import (.+)$/gm)].map(m=>m[1]),["P196.Direct196Nongrowth.FourteenCorrelatedTailIncoming"]));
+ check("audit_only_new_import",eq([...O.audit.matchAll(/^import (.+)$/gm)].map(m=>m[1]),[I.module]));
+ const d0=P.complete_Lean_result_definitions.indexOf("def CorrelatedTailPredecessorPortsData"),d1=P.complete_Lean_result_definitions.indexOf("\nend ",d0);
+ check("root_result_definitions_literal",I.declarations===P.complete_Lean_result_definitions.slice(d0,d1).trimEnd()+"\n");
+ function conjuncts(s){let depth=0,n=1;for(const c of s){if(c==="(")depth++;if(c===")")depth--;if(c==="∧"&&depth===0)n++;}return n;}
+ const ds=I.declarations.split("\ndef FourteenCorrelatedTailPredecessorPortsData");
+ check("six_field_direct_result",conjuncts(ds[0].slice(ds[0].indexOf(":=")+2))===6);
+ check("whole_parent_two_field_consumer",conjuncts(ds[1].slice(ds[1].indexOf(":=")+2))===2);
+ check("whole25_record_retained",ds[0].includes("CorrelatedTailIncomingData t u v LT LU LV U V ∧")&&I.generic.includes("have keepData := data")&&I.generic.includes("exact ⟨keepData,"));
+ check("whole_correlated_parent_retained",I.consumer.includes("exact ⟨data, physical_correlated_tail_predecessor_ports")&&I.consumer.includes("(carry r (LR - 1)) (carry r (LR - 2)) data.2"));
+ check("generic_has_no_new_premise",binderNames(O.interfaces[0].complete_type).join(" ")==="t u v LT LU LV U V data");
+ check("consumer_has_no_new_premise",binderNames(O.interfaces[1].complete_type).join(" ")==="r s t u v LR LS LT LU LV data");
+ check("same_v_edge_twice",I.generic.includes("(vu.2 1 (by omega)).symm.trans prefixU.2.2.1")&&I.generic.includes("(vu.2 2 (by omega)).symm.trans prefixU.2.2.2"));
+ check("retained_nongrowing_mode",I.generic.split("haV.2.2.2.1 nongrowingV").length===3);
+ check("index_one_exact",I.generic.includes("have indexOne : LV - 1 - 1 = LV - 2 := by omega"));
+ check("index_two_exact",I.generic.includes("have indexTwo : LV - 1 - 2 = LV - 3 := by omega"));
+ check("low_one_kept_in_equations",I.generic.includes("rw [lowOneV] at law")&&I.generic.includes("rw [lowOneV, indexOne, mappedOne] at emitted"));
+ check("high_one_kept_in_equation",I.generic.includes("rw [indexOne, highOneV] at law"));
+ check("second_ports_feed_third",I.generic.includes("rw [second.2.1] at law")&&I.generic.includes("rw [indexTwo, second.2.2] at law"));
+ check("scalar_coefficient_bounds_explicit",I.scalar_helpers.split("(_hX : X ≤ 18)").length===3);
+ check("third_V_bit_explicit",I.scalar_helpers.includes("(_hV : V ≤ 1)"));
+ check("both_original_correlations_retained",I.scalar_helpers.includes("(uLeA : U ≤ A) (_sumBound : U + V ≤ 1 + H)")&&I.generic.includes("vBit bitH uLeA sumBound"));
+ check("third_scalar_only_A_U_H_cases",I.scalar_helpers.includes("have hCases : H = 0 ∨ H = 1")&&!I.scalar_helpers.includes("have vCases"));
+ check("no_new_width_or_residue_claim",!O.source.includes("5 ≤ LU")&&!O.source.includes("value t")&&!O.source.includes("TemporalResidues")&&!O.source.includes("ActualOrbitFoldedModThree"));
+ check("no_word_or_clock_construction",!/\b(?:canonical_exists|Canonical|orbit196|Classical\.choose)\b/.test(O.source));
+ check("strict_source_options_unchanged",O.source.includes(I.options)&&!/^set_option (?:maxHeartbeats|maxRecDepth|linter)/m.test(O.source));
+ check("no_placeholders_or_native_shortcut",!/\b(?:sorry|admit|axiom|unsafe|native_decide)\b/.test(O.source));
+ const context=[...K.parent_context,{module:I.module,status:"SOURCE_ONLY_NATIVE_NOT_RUN",pin:K.source,complete_text:O.source,direct_imports:I.imports}];
+ const edges=context.flatMap(r=>r.direct_imports.filter(m=>m.startsWith("P196.")).map(m=>({from:r.module,to:m})));
+ check("complete_context_8_10",context.length===8&&edges.length===10);
+ check("literal_seven_record_inverse",eq(context.slice(0,-1),K.parent_context));
+ check("all_project_imports_resolved",edges.every(e=>context.some(r=>r.module===e.to)));
+ for(const r of context){
+  check("source_identity_"+r.module,id(r.complete_text,r.pin));
+  check("literal_imports_"+r.module,eq([...r.complete_text.matchAll(/^import (.+)$/gm)].map(m=>m[1]),r.direct_imports));
+ }
+ check("four_original_descriptors",K.accepted_originals.length===4&&K.accepted_originals.every(r=>context.some(x=>x.module===r.module&&x.pin.sha256===r.source.sha256&&x.pin.bytes===r.source.bytes)));
+ check("same_parent_source",K.parent_source.blob===P.parent_source.blob&&K.parent_source.blob===context.find(r=>r.module===I.imports[0]).pin.blob);
+ check("root_proposal_parent_contract",K.parent_contract.blob===P.parent_contract.blob);
+ check("genuine_parent85_overlay",K.genuine_parent_authority.check_count===85&&K.genuine_parent_authority.all_checks_pass===true&&K.genuine_parent_authority.source.blob===K.parent_source.blob&&K.genuine_parent_authority.status==="FULL_READBACK_EXACT");
+ for(const p of K.called_public_interfaces)check("called_public_header_"+p.name,context.find(x=>x.module===p.module).complete_text.includes(p.complete_declaration));
+ const rootModels=(new Function(P.complete_scalar_program))()();
+ check("root_scalar_program_exact_reproduction",eq(rootModels,P.complete_models));
+ check("root_model_counts_3_11",rootModels.second.length===3&&rootModels.third.length===11&&[...rootModels.second,...rootModels.third].every(x=>x.valid));
+ const second=[],third=[];
+ for(const A of [0,1])for(const U0 of [0,1])for(const B of [0,1])for(let X=0;X<=18;X++){
+  const K0=Math.floor(X/10);if(U0<=A&&Math.floor((X+B)/10)===0&&7+9*A+2*U0===X%10+(X+B)%10)second.push({X,K:K0,U:U0,A,B});
+ }
+ for(const A of [0,1])for(const U0 of [0,1])for(const H of [0,1])for(const V of [0,1])for(const C of [0,1])for(let X=0;X<=18;X++){
+  const K0=Math.floor(X/10);if(U0<=A&&U0+V<=1+H&&1-A===Math.floor((X+C)/10)&&4+3*U0+2*V+9*H===X%10+(X+C)%10)third.push({X,K:K0,U:U0,V,A,H,C});
+ }
+ check("second_scalar_author_diagnostic",second.length===3&&second.every(r=>r.X===3+5*r.A+r.U&&r.K===0&&r.B===1-r.A),second);
+ check("third_scalar_author_diagnostic",third.length===11&&third.every(r=>r.X===2+10*(1-r.A)+r.V+4*r.H+r.U*(1+r.H)&&r.K===1-r.A&&r.C===(r.U+r.H)%2),third);
+ const rowKey=r=>Object.keys(r).filter(k=>k!=="valid").sort().map(k=>k+":"+r[k]).join("|");
+ check("all_root_models_retained",eq(second.map(rowKey).sort(),rootModels.second.map(rowKey).sort())&&eq(third.map(rowKey).sort(),rootModels.third.map(rowKey).sort()));
+ const boundary={A:1,U:1,V:1,H:1};
+ check("width4_diagnostic_compatible",3+5*boundary.A+boundary.U===9&&2+10*(1-boundary.A)+boundary.V+4*boundary.H+boundary.U*(1+boundary.H)===9&&(boundary.U+boundary.H)%2===0);
+ check("bounded_novelty_scope_explicit",K.lookup.source_variants===96&&K.lookup.public_interfaces===456&&K.lookup.issue_scope.fresh_latest_page_count===23&&K.lookup.conclusion.includes("bounded"));
+ check("lost_unpublished_lookup_disclosed",K.lookup.recovery.state==="LOST_AT_EXEC_RESET_BEFORE_PUBLICATION");
+ check("authorship_separated",K.authorship.mathematical_proposal==="root"&&K.authorship.result_definitions==="root"&&K.authorship.Lean_theorems==="verification_route"&&K.authorship.new_independent_review==="PENDING");
+ check("source_only_status",K.native==="NOT_RUN"&&K.fixed_native_cohort_changed===false);
+ return{schema:"R94_C265_CORRELATED_TAIL_PREDECESSOR_PORTS_AUTHOR_EXECUTION_V1",credit:"AUTHOR_ONLY_NOT_INDEPENDENT_OR_NATIVE",count:checks.length,pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length,all_pass:checks.every(x=>x.pass),checks,context,edges,interfaces:O.interfaces,scope:{modules:1,endpoints:2,full_inputs:[9,11],total_inputs:20,context_nodes:8,context_edges:10,originals:4,direct_result_fields:6,consumer_result_fields:2,whole_generic_fields_retained:25,whole_correlated_fields_retained:29},scalar_author_diagnostic:{second,third,root_models_reproduced:true,status:"BOUNDED_NAT_MODEL_CHECK_NOT_LEAN_OR_GRAPH_CENSUS"}};
+}

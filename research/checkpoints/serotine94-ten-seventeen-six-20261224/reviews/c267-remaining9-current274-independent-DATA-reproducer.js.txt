@@ -1,0 +1,15 @@
+function reproduceCurrent274Review(args,U){
+ const identity=d=>{if(typeof d.raw!=="string"||U.bytes(d.raw)!==d.pin.bytes||U.sha256(d.raw)!==d.pin.sha256||U.git(d.raw)!==d.pin.blob)throw Error("identity mismatch "+d.pin.path);return d;};
+ const support=args.support;for(const d of Object.values(support))identity(d);
+ const documents={},fresh=[];for(const [name,d]of Object.entries(args.documents)){identity(d);documents[name]=d;fresh.push({name,pin:d.pin,actual:{blob:U.git(d.raw),bytes:U.bytes(d.raw),sha256:U.sha256(d.raw)},pass:true});}
+ const outputs={};for(const [name,d]of Object.entries(args.outputs))outputs[name]=identity(d);
+ const pieces=args.READY_pieces.map(identity);
+ if(pieces.map(d=>d.raw).join("")!==outputs.READY.raw)throw Error("READY piece reconstruction mismatch");
+ const recipe=JSON.parse(support.recipe.raw);
+ if(recipe.complete_builder!==support.builder.raw)throw Error("builder recipe mismatch");
+ const author=eval("("+support.builder.raw+")")({...recipe.arguments,documents,recipe_pin:support.recipe.pin},U);
+ const constructed=Object.fromEntries(author.files.map(d=>[d.name,{pin:d.pin,raw:d.raw}]));
+ const checker=eval("("+support.checker.raw+")");
+ const result=checker({documents,outputs,constructed_outputs:constructed,builder:support.builder,recipe:support.recipe,handoff:support.handoff,author_result:support.author_result,constructor_conservation:support.constructor_conservation,reproduced_author_result:author.result,fresh_identity_records:fresh,READY_pieces:pieces},U);
+ return {result,author_result_exact:U.eq(author.result,JSON.parse(support.author_result.raw)),all12_output_bytes_exact:Object.keys(outputs).length===12&&Object.keys(outputs).every(n=>constructed[n].raw===outputs[n].raw),input_count:fresh.length,READY_piece_count:pieces.length,native_actions:0};
+}
