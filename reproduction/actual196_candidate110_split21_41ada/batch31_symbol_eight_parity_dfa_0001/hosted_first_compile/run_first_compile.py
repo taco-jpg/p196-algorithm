@@ -21,7 +21,7 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_batch31_symbol_eight_parity_dfa_0001_first_compile_staging')
-PLAN_SHA = '66181007bbc98cde30bb9e72391250d69aa616e988c9dcb7fcd6582bb0c8001b'
+PLAN_SHA = 'd3de20677970d6804a52df64a0d0e430f40d0a8bc868757ac0690f5b409f2605'
 PROTECTED_COUNT = int('44')
 CORE_IMPORT_COUNT = int('16')
 TARGET_CLOSURE_COUNT = int('17')
@@ -138,7 +138,7 @@ def installed_closure(inventory, source, old):
     rows = inventory['modules']
     by_name = {row['module']: row for row in rows}
     need(len(rows) == len(by_name) == inventory['required_dependency_modules'] == CORE_IMPORT_COUNT and
-         inventory['accepted_dependency_modules'] == CORE_IMPORT_COUNT and inventory['pending_full_dependency_modules'] == 0 and
+         inventory['accepted_dependency_modules'] == CORE_IMPORT_COUNT and inventory['pending_full_dependency_modules'] == [] and
          inventory['prospective_total_module_closure'] == TARGET_CLOSURE_COUNT and inventory['module'] == MODULE,
          'Exact accepted Core transitive source/object inventory')
     direct = imported(source.read_text())

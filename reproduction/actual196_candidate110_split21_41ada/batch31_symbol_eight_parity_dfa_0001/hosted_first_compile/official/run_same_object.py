@@ -81,7 +81,7 @@ def current_scope(package, plan, report, report_pin):
          ["run_projection","acceptance_iff","four_aliases_separated","packed_step_correspondence","packed_run_correspondence","indexed_terminal_update"],
          'Exactly the accepted six endpoint statements')
     need(inventory['module'] == MODULE and inventory['accepted_dependency_modules'] == 16 and
-         inventory['required_dependency_modules'] == 16 and inventory['pending_full_dependency_modules'] == 0 and
+         inventory['required_dependency_modules'] == 16 and inventory['pending_full_dependency_modules'] == [] and
          inventory['prospective_total_module_closure'] == 17 and len(inventory['modules']) == 16,
          'Exactly the accepted 16 imports and additive 17-module closure')
     imported = {row['module']: {'source': row['source_sha256'], 'object': row['object_sha256']}
