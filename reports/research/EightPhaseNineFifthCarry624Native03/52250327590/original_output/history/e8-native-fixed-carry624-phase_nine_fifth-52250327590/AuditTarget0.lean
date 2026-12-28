@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkPhaseNineFifthPredecessorBound
+#print axioms NeutralNineCap.EightBulkPhaseNineFifthPredecessorBound.returning_phase_nine_suffix_predecessor
+#print axioms NeutralNineCap.EightBulkPhaseNineFifthPredecessorBound.returning_phase_nine_fifth_last_le_ten
