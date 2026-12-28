@@ -1,0 +1,57 @@
+(function reviewUnusedPrivateHigh(I,U){
+"use strict";
+const checks=[],check=(id,pass,evidence)=>checks.push({id,pass:!!pass,evidence}),flat=s=>s.replace(/\s+/g," ").trim();
+const identities=Object.entries(I.documents).map(([name,d])=>({name,pin:d.pin,git:U.git(d.raw)===d.pin.blob,bytes:U.bytes(d.raw)===d.pin.bytes,sha256:U.sha256(d.raw)===d.pin.sha256}));
+check("raw.complete_input_identities",identities.every(x=>x.git&&x.bytes&&x.sha256),identities);
+const C=JSON.parse(I.documents.packet.raw),M=JSON.parse(I.documents.manifest.raw),F=JSON.parse(I.documents.executed_FINAL.raw),old=I.documents.baseline.raw,selected=I.documents.selected.raw,audit=I.documents.audit.raw,log=I.documents.saved_log.raw;
+check("raw.root_packet_complete_source_audit_join",C.complete_old_source===old&&C.complete_new_source===selected&&C.complete_unchanged_audit===audit&&U.eq(C.old_source,I.documents.baseline.pin)&&U.eq({...C.new_source,path:C.new_source.path.replace(/^six\//,"research/checkpoints/serotine94-ten-seventeen-six-20261224/")},I.documents.selected.pin)&&U.eq(C.audit,I.documents.audit.pin),{old:C.old_source,new:C.new_source,audit:C.audit});
+const row=M.targets[1];
+check("baseline.exact_executed_second_target",row.module==="P196.Direct196Nongrowth.NineNineTwelveThirteenIncoming"&&U.eq(row.source,I.documents.baseline.pin)&&U.eq(row.audit,I.documents.audit.pin),row);
+check("baseline.executed_FINAL96_binding",U.eq(F.exact_selected_manifest,I.documents.manifest.pin)&&F.actual_candidate==="c3af5f00349dc3daec78c029fb38289723de673d"&&F.check_count===96&&F.all_checks_pass===true,F.actual_candidate);
+const errors=log.split("\n").filter(x=>/NineNineTwelveThirteenIncoming\.lean:\d+:\d+: error:/.test(x)),tick=String.fromCharCode(96);
+check("diagnostic.exact_two_unused_high_sites",errors.length===2&&errors[0].includes(":97:5: error: unused variable "+tick+"high"+tick)&&errors[1].includes(":108:5: error: unused variable "+tick+"high"+tick),errors);
+check("diagnostic.ordinary_saved_original_pin",C.measured_failure.original.blob===I.documents.saved_log.pin.blob&&C.measured_failure.original.bytes===I.documents.saved_log.pin.bytes&&C.measured_failure.original.sha256===I.documents.saved_log.pin.sha256&&C.measured_failure.run_id===52283785564&&C.measured_failure.job_id===161690157897&&C.measured_failure.attempt===1&&C.measured_failure.source_commit===F.actual_candidate,C.measured_failure.original);
+const compileLines=log.split("\n").filter(x=>x.includes('"stage": "compile-NineNineTwelveThirteenIncoming"'));
+const compile=compileLines.map(x=>JSON.parse(x.slice(x.indexOf("{")))).filter(x=>x.status==="failed");
+check("diagnostic.saved_compile_receipt_exact",compile.length===1&&U.eq(Object.fromEntries(Object.entries(compile[0]).filter(([k])=>k!=="stage")),C.measured_failure.compile),C.measured_failure.compile);
+check("diagnostic.complete_469_byte_error_body",U.bytes(C.measured_failure.complete_compile_log)===469&&U.sha256(C.measured_failure.complete_compile_log)===C.measured_failure.compile.log_sha256&&C.measured_failure.complete_compile_log.split("\n").filter(x=>x.includes("error:")).length===2,{bytes:U.bytes(C.measured_failure.complete_compile_log),sha256:U.sha256(C.measured_failure.complete_compile_log)});
+const names=["third_low_zero","third_low_one"],ops=[],privateProofs=[];
+for(const [i,name] of names.entries()){
+ const start=old.indexOf("private theorem "+name+"\n"),end=old.indexOf(":= by",start),later=[old.indexOf("\nprivate theorem ",end),old.indexOf("\ntheorem ",end),old.indexOf("\nend ",end)].filter(x=>x>=0),bodyEnd=Math.min(...later),from=old.slice(start,end),to=from.replace("(high : 1 = (X + H) / 10)","(_high : 1 = (X + H) / 10)");
+ check("edit.private_exact_binder."+name,start>=0&&end>start&&old.split(from).length===2&&from!==to&&from.split("(high : 1 = (X + H) / 10)").length===2,{name,old_header:from,new_header:to});
+ const body=old.slice(end,bodyEnd);
+ check("edit.no_named_proof_use."+name,!/\bhigh\b/.test(body),{name,complete_proof:body});
+ ops.push({name,count:1,from,to,old_offset:start+from.indexOf("(high :")+1});privateProofs.push({name,body});
+}
+let generated=old;for(const o of ops)generated=generated.replace(o.from,o.to);
+const inverse=ops.slice().reverse().map(o=>({...o,from:o.to,to:o.from}));
+let restored=selected;for(const o of inverse){if(restored.split(o.from).length!==2)throw Error("inverse preimage "+o.name);restored=restored.replace(o.from,o.to);}
+check("conservation.complete_forward",generated===selected,{old:C.old_source,new:C.new_source});
+check("conservation.complete_inverse",restored===old&&C.whole_source_inverse===true,inverse.map(x=>x.name));
+check("conservation.exact_plus_two_bytes",U.bytes(selected)-U.bytes(old)===2&&C.byte_delta===2,{old_bytes:U.bytes(old),new_bytes:U.bytes(selected)});
+const tokens=ops.map((o,i)=>({name:o.name,old:o.old_offset,new:o.old_offset+i}));
+let oldOutside=old,newOutside=selected;
+for(const t of tokens.slice().reverse()){if(oldOutside.slice(t.old,t.old+4)!=="high"||newOutside.slice(t.new,t.new+5)!=="_high")throw Error("binder-token position");oldOutside=oldOutside.slice(0,t.old)+oldOutside.slice(t.old+4);newOutside=newOutside.slice(0,t.new)+newOutside.slice(t.new+5);}
+check("conservation.outside_10894_bytes",oldOutside===newOutside&&U.bytes(oldOutside)===10894&&C.outside_token_bytes===10894&&U.sha256(oldOutside)===C.outside_token_sha256,{bytes:U.bytes(oldOutside),sha256:U.sha256(oldOutside),tokens});
+const oldLines=old.split("\n"),newLines=selected.split("\n");
+check("conservation.root_two_operation_sites",C.operations.length===2&&C.operations.every((o,i)=>o.private_theorem===names[i]&&o.original_line===[97,108][i]&&oldLines[o.original_line-1]===o.old&&newLines[o.original_line-1]===o.new&&o.new===o.old.replace("(high :","(_high :")),C.operations);
+check("conservation.all_other_lines_literal",oldLines.length===newLines.length&&oldLines.every((s,i)=>[96,107].includes(i)||s===newLines[i]),{line_count:oldLines.length,changed_lines:[97,108]});
+const publicName="physical_nine_nine_twelve_thirteen_incoming",publicStart=old.indexOf("\ntheorem "+publicName+"\n"),newStart=selected.indexOf("\ntheorem "+publicName+"\n");
+check("public.whole_proof_and_tail_literal",publicStart>=0&&old.slice(publicStart)===selected.slice(newStart)&&C.complete_public_source_unchanged===true,{name:publicName,old_offset:publicStart,new_offset:newStart});
+const decl=t=>[...t.matchAll(/^(?:(private) )?(theorem|def|structure) ([A-Za-z0-9_]+)/gm)].map(x=>({private:!!x[1],kind:x[2],name:x[3]}));
+check("public.all_declarations_visibility_literal",U.eq(decl(old),decl(selected)),decl(selected));
+const header=selected.slice(newStart+1,selected.indexOf(":= by",newStart)).trim(),sourceType=header.slice(("theorem "+publicName).length).trim(),exampleStart=audit.indexOf("example"),exampleEnd=audit.indexOf(":= by",exampleStart),auditType=audit.slice(exampleStart+7,exampleEnd).trim();
+check("public.full9_audit_type",flat(sourceType)===flat(auditType),{source:header,audit:audit.slice(exampleStart,exampleEnd).trim()});
+const order=["p","target","L","N","B","ha","edge","bit","prefixData"],args=[...sourceType.matchAll(/\(([^():]+):[^)]*\)/g)].flatMap(m=>m[1].trim().split(/\s+/)),fq="Direct196Nongrowth.NineNineTwelveThirteenIncoming."+publicName;
+check("public.full9_explicit_order",U.eq(args,order)&&C.public_interfaces.length===1&&C.public_interfaces[0].explicit_inputs===9&&U.eq(C.public_interfaces[0].ordered_inputs,order)&&C.public_interfaces[0].complete_source_header===header,args);
+check("public.ordered_audit_application",flat(audit).includes("exact "+fq+" "+order.join(" "))&&C.public_interfaces[0].complete_audit_application===fq+" "+order.join(" "),{endpoint:fq,inputs:order});
+check("public.qualified_check_and_axiom_query",audit.includes("#check "+fq+"\n")&&audit.includes("#print axioms "+fq+"\n"),fq);
+check("private.all_hypotheses_retained",C.all_hypotheses_retained===true&&ops.every(o=>o.to.replace("(_high :","(high :")===o.from),{scalar_names:names,only_binder_names_changed:true});
+check("private.both_positional_calls_literal",names.every(name=>{const at=old.indexOf("have third := "+name);if(at<0)return false;const end=old.indexOf("\n    exact",at);return selected.includes(old.slice(at,end));}),names);
+check("scope.imports_and_strict_options_literal",U.eq(old.match(/^import .*$/gm),selected.match(/^import .*$/gm))&&U.eq(old.match(/^set_option .*$/gm),selected.match(/^set_option .*$/gm))&&C.imports_unchanged===true&&C.strict_options_unchanged===true,{imports:selected.match(/^import .*$/gm),options:selected.match(/^set_option .*$/gm)});
+check("scope.no_linter_or_resource_weakening",C.linter_disabled===false&&!selected.includes("linter.unusedVariables false")&&!/set_option\s+(?:maxHeartbeats|maxRecDepth|warningAsError)/.test(selected)&&C.measured_failure.compile.command.includes("-DwarningAsError=true"),{linter_disabled:false,warningAsError:true,resource_override:false});
+check("scope.same_remaining41_metadata",C.remaining_scope.modules===41&&C.remaining_scope.endpoints===61&&C.remaining_scope.explicit_inputs===647&&M.targets.length===42&&M.targets[0].name==="FiveFourElevenFiveOlderSteps"&&M.targets[0].source.blob==="00e59dc85f94be59edef9d0dfe4506baa7548925",{frozen_remaining_scope:C.remaining_scope,prior_module_count:M.targets.length,prior_first:M.targets[0]});
+check("scope.diagnosis_attribution_explicit",C.source_author==="root"&&C.diagnosis_and_prepared_successor_contribution==="boundary_physical",{source_selection_author:C.source_author,diagnosis:C.diagnosis_and_prepared_successor_contribution});
+check("scope.native_not_run_no_P196_claim",C.status==="SOURCE_ONLY_NATIVE_SUCCESSOR_PENDING"&&C.native==="NOT_RUN"&&C.p196==="UNDECIDED",{status:C.status,native:C.native,p196:C.p196});
+return {schema:"genuine_measured_unused_binder_review_v1",reviewer:"/root/boundary_physical",subject:I.documents.packet.pin,checks,count:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,operations:ops,inverse_operations:inverse,source:C.new_source,baseline:C.old_source,audit:C.audit,diagnostic:I.documents.saved_log.pin,public_interface:C.public_interfaces[0],outside:{bytes:U.bytes(oldOutside),sha256:U.sha256(oldOutside)},native_execution:false,attribution:"BP diagnosed the measured unused binders and prepared an uncreated matching successor. Root selected and froze the source. Independent review covers the root-selected bytes, full inverse, complete public proof and full9 audit; no new mathematical proof credit is claimed."};
+})
