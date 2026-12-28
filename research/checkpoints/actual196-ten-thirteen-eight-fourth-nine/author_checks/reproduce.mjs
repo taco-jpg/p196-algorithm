@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const {check}=require("./check_source.cjs");
+const read=n=>JSON.parse(fs.readFileSync(new URL(n,import.meta.url),"utf8"));
+const actual=check(read("INPUTS.json"));
+const expected=read("CHECKS.json");
+if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error("Returned checks differ");
+if(actual.checks_failed)throw new Error("Author source checks failed");
+console.log(JSON.stringify({checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,native_acceptance:false}));
