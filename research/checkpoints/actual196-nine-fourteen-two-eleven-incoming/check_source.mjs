@@ -1,0 +1,47 @@
+import fs from "node:fs";
+import { createHash } from "node:crypto";
+const H=text=>{const b=Buffer.from(text,"utf8");return {bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),git_blob:createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex")};};
+function checkTask45(source,audit,api,donor,provenance,H){
+ const C=[],ck=(name,pass)=>{C.push({name,pass:pass===true});if(!pass)throw Error(name);};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=t=>H(t);
+ const ns="P196.Actual196NongrowthAdjacency.NineFourteenTwoElevenIncoming",name="actual196_nine_fourteen_two_plus_nine_incoming",q=ns+"."+name;
+ const decls=s=>[...s.matchAll(/^(?:private )?(?:def|theorem)\s+(\w+)/gm)].map(m=>({name:m[1],at:m.index}));
+ const block=(s,n)=>{const d=decls(s),i=d.findIndex(x=>x.name===n);if(i<0)throw Error(n);return s.slice(d[i].at,d[i+1]?.at??s.length);};
+ ck("source_pin",eq(pin(source),{bytes:api.source.bytes,sha256:api.source.sha256,git_blob:api.source.git_blob}));
+ ck("audit_pin",eq(pin(audit),{bytes:api.audit.bytes,sha256:api.audit.sha256,git_blob:api.audit.git_blob}));
+ ck("only_required_imports",eq([...source.matchAll(/^import (.+)$/gm)].map(x=>x[1]),api.direct_dependencies));
+ ck("source_namespace",source.includes("namespace "+ns+"\n")&&source.endsWith("end "+ns+"\n"));
+ ck("no_placeholder_or_unjustified_axiom",!/^\s*(?:axiom|opaque)\b|\b(?:sorry|admit|native_decide|unsafe|by_contra)\b/m.test(source+"\n"+audit));
+ ck("one_public_endpoint",[...source.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]).join()===name);
+ ck("private_declaration_count",decls(source).length===25);
+ ck("single_imported_example",(audit.match(/^example$/gm)||[]).length===1);
+ ck("source_axiom_print",source.includes("#print axioms "+name+"\n"));
+ ck("audit_axiom_print",audit.includes("#print axioms "+q+"\n"));
+ ck("audit_exact_call",audit.includes("exact "+q+"\n    k W a b d hcanon hW hab hbb h0 h1 h2 h3"));
+ const a=source.indexOf("theorem "+name)+"theorem ".length+name.length,raw=source.slice(a,source.indexOf(":=",a));
+ const b=audit.indexOf("example")+"example".length,expanded=audit.slice(b,audit.indexOf(":=",b));
+ ck("same_full_raw_imported_type",raw===expanded);
+ ck("complete_raw_public_map",eq(api.raw_public_types,{[q]:raw}));
+ ck("complete_raw_expanded_map",eq(api.raw_expanded_types,{[q]:expanded}));
+ ck("complete_trimmed_public_map",eq(api.full_public_types,{[q]:raw.trim()}));
+ ck("complete_trimmed_expanded_map",eq(api.full_expanded_types,{[q]:expanded.trim()}));
+ ck("one_full_type",api.full_type_count===1&&api.full_endpoint_count===1&&api.explicit_imported_types===1);
+ ck("thirteen_ordered_callers",eq(api.argument_order[q],["k","W","a","b","d","hcanon","hW","hab","hbb","h0","h1","h2","h3"])&&api.explicit_argument_counts[q]===13);
+ ck("donor_pin",eq(pin(donor),{bytes:provenance.donor_source.bytes,sha256:provenance.donor_source.sha256,git_blob:provenance.donor_source.git_blob}));
+ ck("sixteen_literal_helpers",provenance.literal_private_helpers.length===16);
+ for(const h of provenance.literal_private_helpers){const x=block(donor,h.name),y=block(source,h.name);ck("literal_helper_"+h.name,x===y&&eq(pin(x),{bytes:h.bytes,sha256:h.sha256,git_blob:h.git_blob}));}
+ ck("same_actual_clock",raw.includes("Canonical (orbit 196 (k-1)) p L"));
+ ck("complete_column_join",raw.includes("∀ i : Nat, i < W →")&&raw.includes("nextColumns (columnSum p L) L i = columnSum d W i"));
+ ck("width_cases_preserved",raw.includes("L = W ∧ carry (columnSum p L) L = 0")&&raw.includes("L+1 = W ∧ carry (columnSum p L) L = 1 ∧ a = 1"));
+ ck("nongrowth_profile",raw.includes("[4,17,5*a,3+10*(1-a)+5*b]")&&raw.includes("[0,0,1,0,1-a]")&&raw.includes("[0,1,0,1-a,1-b]"));
+ ck("normal_growth_profile",raw.includes("[18,5+9*u,6+9*v,1+9*w]")&&raw.includes("[0,1,u,v,w]")&&raw.includes("[1,u,v,w,t]"));
+ ck("exceptional_wrap_profile",raw.includes("b = 1 ∧ ∃ u : Nat, u ≤ 1 ∧ 9 ≤ L")&&raw.includes("[18,5+9*u,6,9]")&&raw.includes("[0,1,u,0,0]")&&raw.includes("[1,u,0,1,1]"));
+ ck("central_boundary_correlations",raw.includes("(L = 7 → b = 1)")&&raw.includes("(L = 7 → w = 1 ∧ t = v)"));
+ ck("exceptional_width_eight_conflict",source.includes("have hind : L-4 = 4 := by omega\n      rw [hind,hl4] at hh4"));
+ ck("no_native_claim",api.native_acceptance===false&&provenance.native_acceptance===false);
+ return {schema:"p196-task45-author-source-checks-v1",checks:C,checks_passed:C.length,checks_failed:0,native_acceptance:false,arithmetic_suites_executed:0};
+}
+const read=n=>fs.readFileSync(new URL(n,import.meta.url),"utf8");
+if(!process.argv[2]) throw Error("Provide the complete immutable donor source named in PROVENANCE.json.");
+const result=checkTask45(read("sources/NineFourteenTwoElevenIncoming.lean.txt"),read("sources/ImportedAudit.lean.txt"),JSON.parse(read("API_BINDINGS.json")),fs.readFileSync(process.argv[2],"utf8"),JSON.parse(read("PROVENANCE.json")),H);
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
