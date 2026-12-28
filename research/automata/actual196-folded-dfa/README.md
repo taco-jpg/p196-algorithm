@@ -4,6 +4,10 @@
 
 ## Further searches
 
+* [Three-tag refinements](fiber-covers/README.md) tests mixed permutations and tag-merging maps, and replays 92 distinct transition-table exclusions.
+
+* [Parity covers](parity-covers/README.md) splits earlier transition tables into tagged copies, replays the resulting refutations, and exhausts one binary cover family.
+
 * [Bounded terminal paths](shortest-terminal-paths/README.md) gives a Lean cutoff of 11N minus one successor edges for fixed transitions and archives the arithmetic replay of the new table search.
 
 * [Terminal completion](terminal-saturation/README.md) characterizes when any accepting mask works for a fixed transition table and records 48 independent model refutations.
