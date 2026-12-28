@@ -1,0 +1,68 @@
+{
+  "schema": "p196.core26.prepublication-complete-JSON-delta-storage-adapter.v1",
+  "classification": "PURE_REPRESENTATION_PREPARATION_NO_CANDIDATE_SOURCE_OR_JSON_VALUE_CHANGE",
+  "initial_computed_only_delta_pins": {
+    "source_metadata_delta": {
+      "blob": "1ee71d3148cc1d9b3a03cf3df63fe13f20f2002f",
+      "sha256": "00841c4fc66845d208a3d24e0ec4a05c0698cd5678660b8a1d2fb95c045be54a",
+      "bytes": 72059
+    },
+    "runtime_metadata_delta": {
+      "blob": "2fd797955fbd44c6b38fd4d0df4de6755fe0ecdd",
+      "sha256": "bcfcf0b796766e0050cc2e7b7d53eea29a2eeca52a51599a6300b17b0bd57d16",
+      "bytes": 2855004
+    }
+  },
+  "initial_function": "function core21JSONDiff(a,b){\n const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);if(eq(a,b))return null;\n const object=x=>x!==null&&typeof x===\"object\"&&!Array.isArray(x),clone=x=>JSON.parse(JSON.stringify(x));\n if(object(a)&&object(b)){const children={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){if(!Object.hasOwn(a,k))children[k]={kind:\"insert\",after:clone(b[k])};else if(!Object.hasOwn(b,k))children[k]={kind:\"remove\",before:clone(a[k])};else{const d=core21JSONDiff(a[k],b[k]);if(d)children[k]=d;}}return{kind:\"object\",before_order:Object.keys(a),after_order:Object.keys(b),children};}\n if(Array.isArray(a)&&Array.isArray(b)){\n  const mk=(x,key)=>x.every(v=>object(v)&&key(v)!==null)&&new Set(x.map(key)).size===x.length;\n  const moduleKey=v=>typeof v.module===\"string\"?v.module:null,edgeKey=v=>typeof v.from===\"string\"&&typeof v.to===\"string\"?v.from+\"\\n\"+v.to:null;\n  const key=mk(a,moduleKey)&&mk(b,moduleKey)?moduleKey:mk(a,edgeKey)&&mk(b,edgeKey)?edgeKey:null;\n  if(key){const aa=Object.fromEntries(a.map(v=>[key(v),v])),bb=Object.fromEntries(b.map(v=>[key(v),v])),children={};for(const k of new Set([...Object.keys(aa),...Object.keys(bb)])){if(!Object.hasOwn(aa,k))children[k]={kind:\"insert\",after:clone(bb[k])};else if(!Object.hasOwn(bb,k))children[k]={kind:\"remove\",before:clone(aa[k])};else{const d=core21JSONDiff(aa[k],bb[k]);if(d)children[k]=d;}}return{kind:\"keyed_array\",key:key===moduleKey?\"module\":\"from_to\",before_order:a.map(key),after_order:b.map(key),children};}\n }\n return{kind:\"replace\",before:clone(a),after:clone(b)};\n}",
+  "current_function": "function core26JSONDiff(a,b,H){\n const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),clone=x=>JSON.parse(JSON.stringify(x)),obj=x=>x!==null&&typeof x===\"object\"&&!Array.isArray(x);if(eq(a,b))return null;\n if(typeof a===\"string\"&&typeof b===\"string\")return core26StringHunks(a,b,H);\n if(obj(a)&&obj(b)){const children={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){if(!Object.hasOwn(a,k))children[k]={kind:\"insert\",after:clone(b[k])};else if(!Object.hasOwn(b,k))children[k]={kind:\"remove\",before:clone(a[k])};else{const d=core26JSONDiff(a[k],b[k],H);if(d)children[k]=d;}}return {kind:\"object\",before_order:Object.keys(a),after_order:Object.keys(b),children};}\n if(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length){const children={};for(let i=0;i<a.length;i++){const d=core26JSONDiff(a[i],b[i],H);if(d)children[i]=d;}return {kind:\"array_indices\",length:a.length,children};}\n return {kind:\"replace\",before:clone(a),after:clone(b)};\n}",
+  "current_apply": "function applyCore26JSONDiff(v,d,direction,H){\n const f=direction===\"forward\",cp=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n if(direction!==\"forward\"&&direction!==\"reverse\")throw Error(\"Direction\");if(!d)return cp(v);\n if(d.kind===\"string_hunks\"){if(typeof v!==\"string\"||!eq(H(v),f?d.before_pin:d.after_pin))throw Error(\"Complete string precondition\");let out=v;const hs=[...d.hunks].sort((a,b)=>(f?b.before_start_utf16:b.after_start_utf16)-(f?a.before_start_utf16:a.after_start_utf16));for(const h of hs){const at=f?h.before_start_utf16:h.after_start_utf16,before=f?h.before_segment:h.after_segment,after=f?h.after_segment:h.before_segment;if(out.slice(at,at+before.length)!==before)throw Error(\"String hunk precondition\");out=out.slice(0,at)+after+out.slice(at+before.length);}if(!eq(H(out),f?d.after_pin:d.before_pin))throw Error(\"Complete string result\");return out;}\n if(d.kind===\"replace\"){if(!eq(v,f?d.before:d.after))throw Error(\"Full replace precondition\");return cp(f?d.after:d.before);}\n if(d.kind===\"array_indices\"){if(!Array.isArray(v)||v.length!==d.length)throw Error(\"Complete array length\");return v.map((x,i)=>applyCore26JSONDiff(x,d.children[i],direction,H));}\n if(d.kind!==\"object\")throw Error(\"Unknown delta kind\");const prior=f?d.before_order:d.after_order,after=f?d.after_order:d.before_order;if(!eq(Object.keys(v),prior))throw Error(\"Complete object order\");const out={};\n for(const k of after){const ch=d.children[k],insert=ch&&((f&&ch.kind===\"insert\")||(!f&&ch.kind===\"remove\"));if(insert){if(Object.hasOwn(v,k))throw Error(\"Insertion precondition\");out[k]=cp(f?ch.after:ch.before);}else{if(!Object.hasOwn(v,k))throw Error(\"Object field absent\");out[k]=applyCore26JSONDiff(v[k],ch,direction,H);}}\n for(const k of prior)if(!after.includes(k)){const ch=d.children[k];if(!ch||!((f&&ch.kind===\"remove\")||(!f&&ch.kind===\"insert\"))||!eq(v[k],f?ch.before:ch.after))throw Error(\"Removal precondition\");}\n return out;\n}",
+  "current_pins": {
+    "source_metadata_delta": {
+      "blob": "0714b1a14f8fddab9ce0c1d7b2380e20c1fecc58",
+      "sha256": "25f110af23905fd0479b01f2d7bd4f3c5999535df8a1e058fdfea7a03e7023ae",
+      "bytes": 124435
+    },
+    "runtime_metadata_delta": {
+      "blob": "a3a95a10c346402a6d23164d547b628e704cb28f",
+      "sha256": "de519d4b49b0edcc30e7e742c4f98a4a3cccadf0d42ef00ded5ccf612e7fe1de",
+      "bytes": 1296881
+    }
+  },
+  "complete_eight_directions": [
+    {
+      "role": "selection",
+      "forward": true,
+      "reverse": true
+    },
+    {
+      "role": "sourcecut",
+      "forward": true,
+      "reverse": true
+    },
+    {
+      "role": "API",
+      "forward": true,
+      "reverse": true
+    },
+    {
+      "role": "consumer",
+      "forward": true,
+      "reverse": true
+    }
+  ],
+  "full_original_inputs_and_final_documents_are_required": true,
+  "single_span_prepublication_delta_pins": {
+    "source_metadata_delta": {
+      "blob": "a5153d252ed2ecee5de511fadcbd8f5f58ef9baa",
+      "sha256": "c399c3835fbcda83845baadce1c3260746934dee8489b98f1f7653369d328ac5",
+      "bytes": 115969
+    },
+    "runtime_metadata_delta": {
+      "blob": "12f511111df6f31bede85cadd4c73bfbc6c42638",
+      "sha256": "bac87ea630eb055845e9b6212c171168f0b4e0cfe8ad92c903aaef5b0425e58f",
+      "bytes": 2531336
+    }
+  },
+  "single_span_function": "function core26JSONDiff(a,b,H){\n const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),clone=x=>JSON.parse(JSON.stringify(x)),obj=x=>x!==null&&typeof x===\"object\"&&!Array.isArray(x);if(eq(a,b))return null;\n if(typeof a===\"string\"&&typeof b===\"string\"){let start=0;while(start<Math.min(a.length,b.length)&&a[start]===b[start])start++;let suffix=0;while(suffix<Math.min(a.length-start,b.length-start)&&a[a.length-1-suffix]===b[b.length-1-suffix])suffix++;return {kind:\"string_span\",before_pin:H(a),after_pin:H(b),start_utf16:start,common_suffix_utf16:suffix,before_segment:a.slice(start,a.length-suffix),after_segment:b.slice(start,b.length-suffix)};}\n if(obj(a)&&obj(b)){const children={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){if(!Object.hasOwn(a,k))children[k]={kind:\"insert\",after:clone(b[k])};else if(!Object.hasOwn(b,k))children[k]={kind:\"remove\",before:clone(a[k])};else{const d=core26JSONDiff(a[k],b[k],H);if(d)children[k]=d;}}return {kind:\"object\",before_order:Object.keys(a),after_order:Object.keys(b),children};}\n if(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length){const children={};for(let i=0;i<a.length;i++){const d=core26JSONDiff(a[i],b[i],H);if(d)children[i]=d;}return {kind:\"array_indices\",length:a.length,children};}\n return {kind:\"replace\",before:clone(a),after:clone(b)};\n}",
+  "complete_string_hunk_function": "function core26StringHunks(a,b,H){\n const lines=x=>x.match(/[^\\n]*\\n|[^\\n]+$/g)||[],A=lines(a),B=lines(b),count=X=>{const m=new Map();X.forEach((v,i)=>m.set(v,m.has(v)?null:i));return m;},am=count(A),bm=count(B),pairs=[];\n A.forEach((v,i)=>{if(am.get(v)===i&&bm.has(v)&&bm.get(v)!==null)pairs.push([i,bm.get(v)]);});\n const tails=[],previous=Array(pairs.length).fill(-1);\n for(let i=0;i<pairs.length;i++){let l=0,r=tails.length;while(l<r){const m=(l+r)>>1;if(pairs[tails[m]][1]<pairs[i][1])l=m+1;else r=m;}if(l)previous[i]=tails[l-1];tails[l]=i;}\n const anchors=[];let k=tails.at(-1);while(k!==undefined&&k!==-1){anchors.push(pairs[k]);k=previous[k];}anchors.reverse();\n const ao=[0],bo=[0];for(const x of A)ao.push(ao.at(-1)+x.length);for(const x of B)bo.push(bo.at(-1)+x.length);\n const hunks=[];let ai=0,bi=0;\n for(const [ae,be]of [...anchors,[A.length,B.length]]){let x=a.slice(ao[ai],ao[ae]),y=b.slice(bo[bi],bo[be]);if(x!==y){let p=0;while(p<Math.min(x.length,y.length)&&x[p]===y[p])p++;let s=0;while(s<Math.min(x.length-p,y.length-p)&&x[x.length-1-s]===y[y.length-1-s])s++;hunks.push({before_start_utf16:ao[ai]+p,after_start_utf16:bo[bi]+p,before_segment:x.slice(p,x.length-s),after_segment:y.slice(p,y.length-s)});}ai=ae+1;bi=be+1;}\n return {kind:\"string_hunks\",before_pin:H(a),after_pin:H(b),hunks};\n}"
+}
