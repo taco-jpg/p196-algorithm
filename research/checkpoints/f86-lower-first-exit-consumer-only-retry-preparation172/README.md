@@ -1,0 +1,7 @@
+# Disabled FirstExit scalar-repair consumer retry
+
+The exact canonical ExistingNeutralBandRunSupplier component completed compilation, official replay and the complete literal audit in the closed97222 attempt. Its847456-byte object is restored read-only by an exact hardlink and is a required checked input. No carrier stage is repeated. The failed FirstExit elaboration remains rejected, with its complete log, report, source correction and historical costs preserved.
+
+The only proposed target is the reviewed two-join correction of LowerFirstExitCarryPorts: compile, same-object official replay, complete unchanged literal audit. All11 theorem headers, the actual51 interface, every guard and the complete conclusion remain exact. The63 checked inputs and1476 runtime/standard rows are checked before and after every stage. CPU0,60-second wall/CPU,8GiB address space and64MiB stack/log limits, stop-on-first-failure, cleanup and full-wrapper charging remain unchanged.
+
+Lower full-history lower bound539.00140347399588 and comparable native344.15344160399588 are retained. Earliest wrapper overhead is UNKNOWN; earlier carrier timeout cause remains UNESTABLISHED. Original153 accounting remains separate. This is a disabled preparation requiring current Root controls, a fresh unexpired authority and complete enabled-prelaunch readback. No native process or historical suite ran during preparation.
