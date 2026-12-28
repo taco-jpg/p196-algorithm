@@ -1,0 +1,77 @@
+{
+  "schema": "root370-direct-native-input-v104",
+  "root": "/workspace/scratch/p196-root370-local-triple-native-v108/attempt2-unused-private-binder",
+  "module": "P196.Direct196Nongrowth.FifteenTwoZeroObstruction",
+  "source": "import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nThe three-column output [15,2,0] is impossible for one admissible decimal step.\nThe numeric endpoint applies to the supplied canonical row at every positive\norbit age. Only the accepted canonical representation transport is imported.\n-/\n\nnamespace P196.Direct196Nongrowth.FifteenTwoZeroObstruction\nopen DecimalDigits FoldedDecimal DecimalZeroGap Lychrel196 OverflowCarryNormalization\n\nset_option autoImplicit false\nset_option Elab.async false\n\nprivate theorem fringe_carry_equations (q : Nat→Nat) (N i : Nat)\n    (hq : Admissible N q) (hi : i<N) :\n    carry q (i+1)=(q i+carry q i)/10 ∧\n      backCarry q N i=(q i+backCarry q N (i+1))/10 := by\n  have hIndex : N-1-i=N-(i+1) := by omega\n  simpa only [backCarry,hIndex] using\n    folded_carry_transition q N i hi hq.2.2.2.1\n\nprivate theorem fringe_nongrowing_equation (q : Nat→Nat) (N i : Nat)\n    (hq : Admissible N q) (hi : i<N) (hZero : carry q N=0) :\n    nextColumns q N i+10*(carry q (i+1)+backCarry q N i) =\n      2*q i+carry q i+backCarry q N (i+1) := by\n  have hIndex : N-1-i=N-(i+1) := by omega\n  simpa only [backCarry,hIndex] using\n    next_column_no_overflow q N i hi hq.2.2.2.1 hZero\n\nprivate theorem canonical_next_map\n    (n s : Nat) (b d : Nat → Nat) (K L : Nat)\n    (hb : Canonical (orbit n s) b K)\n    (hd : Canonical (orbit n (s + 1)) d L) :\n    nextWidth (columnSum b K) K = L ∧\n      ∀ i, i < L → nextColumns (columnSum b K) K i = columnSum d L i := by\n  let q : Nat → Nat := columnSum b K\n  obtain ⟨f,hf,hrep⟩ := representation_next (orbit n s) b q K hb\n    (fun _ _ => rfl)\n  have hdStep : Canonical (step (orbit n s)) d L := hd\n  obtain ⟨hw,hcols⟩ := DecimalPrefixObstruction.canonical_columns_agree\n    (step (orbit n s)) f d (nextWidth q K) L hf hdStep\n  refine ⟨hw,?_⟩\n  intro i hi\n  exact (hrep i (by rw [hw]; exact hi)).symm.trans\n    (hcols i (by rw [hw]; exact hi))\n\nprivate theorem bit_one (b : Nat) (hb : b ≤ 1) (hne : b ≠ 0) :\n    b = 1 := by omega\n\nprivate theorem scalar_growing_fifteen (x c : Nat)\n    (hc : c = x / 10) (he : 15 + 10 * c = x + 1) : False := by\n  omega\n\nprivate theorem scalar_fifteen_outer (x c b : Nat)\n    (hb : b ≤ 1) (hc : c = x / 10) (hr : 0 = (x + b) / 10)\n    (he : 15 + 10 * c = 2 * x + b) :\n    x = 7 ∧ c = 0 ∧ b = 1 := by\n  omega\n\nprivate theorem scalar_two_after_seven (x c b : Nat)\n    (hb : b ≤ 1) (hc : c = x / 10) (hr : 1 = (x + b) / 10)\n    (he : 2 + 10 * (c + 1) = 2 * x + b) :\n    x = 11 ∧ c = 1 ∧ b = 0 := by\n  omega\n\nprivate theorem scalar_zero_after_eleven (x c b : Nat)\n    (hb : b ≤ 1) (hc : c = (x + 1) / 10) (_hr : 0 = (x + b) / 10)\n    (he : 10 * c = 2 * x + 1 + b) : False := by\n  omega\n\nprivate theorem fifteen_forces_nongrowing (q : Nat → Nat) (N : Nat)\n    (hq : Admissible N q) (h0 : nextColumns q N 0 = 15) :\n    carry q N = 0 := by\n  by_cases hZero : carry q N = 0\n  · exact hZero\n  · have hGrow := bit_one (carry q N)\n      (carry_bounded q N hq.2.2.1 N (Nat.le_refl N)) hZero\n    have hEq := next_column_overflow_outer q N hq.1 hGrow\n    rw [h0] at hEq\n    have hLow : carry q 1 = q 0 / 10 := rfl\n    exact False.elim (scalar_growing_fifteen (q 0) (carry q 1) hLow hEq)\n\nprivate theorem one_step_clock (t : Nat) (ht : 1 ≤ t) :\n    (t - 1) + 1 = t := by\n  omega\n\ntheorem no_output_fifteen_two_zero\n    (q : Nat → Nat) (N : Nat) (hq : Admissible N q)\n    (hWidth : 3 ≤ nextWidth q N)\n    (h0 : nextColumns q N 0 = 15)\n    (h1 : nextColumns q N 1 = 2)\n    (h2 : nextColumns q N 2 = 0) : False := by\n  have hZero := fifteen_forces_nongrowing q N hq h0\n  have hN : 3 ≤ N := by\n    simpa only [nextWidth,hZero,if_pos] using hWidth\n  have hI0 : 0 < N := Nat.lt_of_lt_of_le (by decide : 0 < 3) hN\n  have hI1 : 1 < N := Nat.lt_of_lt_of_le (by decide : 1 < 3) hN\n  have hI2 : 2 < N := Nat.lt_of_lt_of_le (by decide : 2 < 3) hN\n  have hBit (i : Nat) : backCarry q N i ≤ 1 :=\n    carry_bounded q N hq.2.2.1 (N - i) (Nat.sub_le N i)\n  have hLow0 : carry q 0 = 0 := rfl\n  have hBack0 : backCarry q N 0 = 0 := by\n    simpa only [backCarry,Nat.sub_zero] using hZero\n  have hDiv0 : carry q 1 = q 0 / 10 := rfl\n  have hStep0 := (fringe_carry_equations q N 0 hq hI0).2\n  rw [hBack0] at hStep0\n  have hEq0 := fringe_nongrowing_equation q N 0 hq hI0 hZero\n  rw [h0,hBack0,hLow0] at hEq0\n  have hEq0' : 15 + 10 * carry q 1 = 2 * q 0 + backCarry q N 1 := by\n    simpa only [Nat.add_zero] using hEq0\n  obtain ⟨_,hLow1,hBack1⟩ := scalar_fifteen_outer\n    (q 0) (carry q 1) (backCarry q N 1) (hBit 1) hDiv0 hStep0 hEq0'\n  have hDiv1 : carry q 2 = q 1 / 10 := by\n    rw [carry,hLow1,Nat.add_zero]\n  have hStep1 := (fringe_carry_equations q N 1 hq hI1).2\n  rw [hBack1] at hStep1\n  have hEq1 := fringe_nongrowing_equation q N 1 hq hI1 hZero\n  rw [h1,hBack1,hLow1] at hEq1\n  have hEq1' : 2 + 10 * (carry q 2 + 1) = 2 * q 1 + backCarry q N 2 := by\n    simpa only [Nat.add_zero] using hEq1\n  obtain ⟨_,hLow2,hBack2⟩ := scalar_two_after_seven\n    (q 1) (carry q 2) (backCarry q N 2) (hBit 2) hDiv1 hStep1 hEq1'\n  have hDiv2 : carry q 3 = (q 2 + 1) / 10 := by\n    rw [carry,hLow2]\n  have hStep2 := (fringe_carry_equations q N 2 hq hI2).2\n  rw [hBack2] at hStep2\n  have hEq2 := fringe_nongrowing_equation q N 2 hq hI2 hZero\n  rw [h2,hBack2,hLow2] at hEq2\n  have hEq2' : 10 * carry q 3 = 2 * q 2 + 1 + backCarry q N 3 := by\n    simpa only [Nat.add_zero,Nat.zero_add] using hEq2\n  exact scalar_zero_after_eleven\n    (q 2) (carry q 3) (backCarry q N 3) (hBit 3) hDiv2 hStep2 hEq2'\n\ntheorem numeric_after_one_no_fifteen_two_zero\n    (n t : Nat) (hn : 0 < n) (ht : 1 ≤ t)\n    (d : Nat → Nat) (L : Nat)\n    (hd : Canonical (orbit n t) d L) (hL : 3 ≤ L) :\n    ¬ (columnSum d L 0 = 15 ∧ columnSum d L 1 = 2 ∧\n      columnSum d L 2 = 0) := by\n  rintro ⟨h0,h1,h2⟩\n  obtain ⟨b,K,hb⟩ := canonical_exists (orbit n (t - 1))\n    (orbit_positive n hn (t - 1))\n  have hdNext : Canonical (orbit n ((t - 1) + 1)) d L := by\n    rw [one_step_clock t ht]\n    exact hd\n  obtain ⟨hWidth,hMap⟩ := canonical_next_map n (t - 1) b d K L hb hdNext\n  have hbA : Admissible K (columnSum b K) :=\n    NormalizationBridge.canonical_admissible (orbit n (t - 1)) b K hb\n  have hW : 3 ≤ nextWidth (columnSum b K) K := by\n    rw [hWidth]\n    exact hL\n  exact no_output_fifteen_two_zero (columnSum b K) K hbA hW\n    ((hMap 0 (Nat.lt_of_lt_of_le (by decide : 0 < 3) hL)).trans h0)\n    ((hMap 1 (Nat.lt_of_lt_of_le (by decide : 1 < 3) hL)).trans h1)\n    ((hMap 2 (Nat.lt_of_lt_of_le (by decide : 2 < 3) hL)).trans h2)\n\n#print axioms no_output_fifteen_two_zero\n#print axioms numeric_after_one_no_fifteen_two_zero\nend P196.Direct196Nongrowth.FifteenTwoZeroObstruction\n",
+  "audit": "import P196.Direct196Nongrowth.FifteenTwoZeroObstruction\n\nopen DecimalDigits FoldedDecimal DecimalZeroGap Lychrel196 OverflowCarryNormalization\nopen P196.Direct196Nongrowth.FifteenTwoZeroObstruction\n\nset_option autoImplicit false\n\nexample\n    (q : Nat → Nat) (N : Nat) (hq : Admissible N q)\n    (hWidth : 3 ≤ nextWidth q N)\n    (h0 : nextColumns q N 0 = 15)\n    (h1 : nextColumns q N 1 = 2)\n    (h2 : nextColumns q N 2 = 0) : False := by\n  exact no_output_fifteen_two_zero q N hq hWidth h0 h1 h2\n\nexample\n    (n t : Nat) (hn : 0 < n) (ht : 1 ≤ t)\n    (d : Nat → Nat) (L : Nat)\n    (hd : Canonical (orbit n t) d L) (hL : 3 ≤ L) :\n    ¬ (columnSum d L 0 = 15 ∧ columnSum d L 1 = 2 ∧\n      columnSum d L 2 = 0) := by\n  exact numeric_after_one_no_fifteen_two_zero n t hn ht d L hd hL\n\n#print axioms no_output_fifteen_two_zero\n#print axioms numeric_after_one_no_fifteen_two_zero\n",
+  "sourcePin": {
+    "bytes": 6714,
+    "sha256": "c1b9159b8f98f0ef643cdb0442d3e3850807f1d82ab9adc87459224848ae0b50",
+    "git_blob": "f25790d3021eb955dbbf4065f0020b5f8c9148ba"
+  },
+  "auditPin": {
+    "bytes": 889,
+    "sha256": "f7db2ea74aafc3ac4453b0efa1dde6ab433494f1059fce71d3781ccbe5391dc4",
+    "git_blob": "6a4458a1fb6b8952fa96ec9b12ff01a111cb1318"
+  },
+  "claim": "p196-root370-local-triple-1520-first-native/f1",
+  "compiler": "/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin/lean",
+  "compilerSHA256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+  "checker": "/workspace/scratch/p196-manager365-native-recovery/runtime36/checker/.lake/build/bin/lean4checker",
+  "checkerSHA256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+  "sysroot": "/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4",
+  "dependency": {
+    "module": "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+    "source": "/workspace/scratch/p196-root370-actual-N-native-v106/sources/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.lean",
+    "object": "/workspace/scratch/p196-root370-actual-N-native-v106/objects/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.olean",
+    "sourceSHA256": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+    "objectSHA256": "d9d0de75de2312341174a403f67b2deedf7396f688b79fc5636dae7a69484e92",
+    "acceptedKey": "direct-compile-kernel-audit:7bbdf87ad28a1040ac59b71a319a946d139d7ad0"
+  },
+  "closure": {
+    "nodes": 2,
+    "rows": [
+      {
+        "module": "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+        "source": {
+          "path": "/workspace/scratch/p196-root370-local-triple-native-v108/attempt2-unused-private-binder/sources/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.lean",
+          "bytes": 11637,
+          "sha256": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+          "git_blob": "bddb63494cb05566e4013ecc37bb0ad00c35c7d6"
+        },
+        "object": {
+          "path": "/workspace/scratch/p196-root370-local-triple-native-v108/attempt2-unused-private-binder/objects/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.olean",
+          "bytes": 967728,
+          "sha256": "d9d0de75de2312341174a403f67b2deedf7396f688b79fc5636dae7a69484e92",
+          "git_blob": "7bbdf87ad28a1040ac59b71a319a946d139d7ad0"
+        }
+      },
+      {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "source": {
+          "path": "/workspace/scratch/p196-root370-local-triple-native-v108/attempt2-unused-private-binder/sources/P196/Foundations/LychrelDigitSums.lean",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+        },
+        "object": {
+          "path": "/workspace/scratch/p196-root370-local-triple-native-v108/attempt2-unused-private-binder/objects/P196/Foundations/LychrelDigitSums.olean",
+          "bytes": 13922984,
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3"
+        }
+      }
+    ]
+  },
+  "endpoints": [
+    "P196.Direct196Nongrowth.FifteenTwoZeroObstruction.no_output_fifteen_two_zero",
+    "P196.Direct196Nongrowth.FifteenTwoZeroObstruction.numeric_after_one_no_fifteen_two_zero"
+  ],
+  "bounds": {
+    "cumulative_active_seconds": 297.5620999209932,
+    "replay_seconds": 120
+  },
+  "prior_native_calls": 0,
+  "qualification": "Only unused private hr renamed _hr; exact inverse and unchanged full7/full8 audit. Prior2.437900079006795 seconds retained; this remaining-budget run cannot reset family allowance.",
+  "peer": "Exact source API remains literal; original independent433 peer7d919fce plus single private unused-binder delta."
+}
