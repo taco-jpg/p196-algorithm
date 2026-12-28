@@ -1,0 +1,22 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { H } = require("./hash_runtime.cjs");
+const { verifyRootReceiver } = require("./check_control.cjs");
+const { verifyReport } = require("./check_report.cjs");
+const root = path.dirname(fileURLToPath(import.meta.url));
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "INPUTS_MANIFEST.json"), "utf8"));
+const parts = manifest.parts.map(p => {
+  const text = fs.readFileSync(path.join(root, p.path), "utf8"), actual = H(text);
+  if (actual.bytes !== p.bytes || actual.sha256 !== p.sha256 || actual.git_blob !== p.git_blob) throw Error("Input part pin: " + p.path);
+  return text;
+});
+const text = parts.join(""), full = H(text);
+if (full.bytes !== manifest.whole.bytes || full.sha256 !== manifest.whole.sha256 || full.git_blob !== manifest.whole.git_blob) throw Error("Whole input pin");
+const input = JSON.parse(text), report = JSON.parse(fs.readFileSync(path.join(root, "CONTROL_REVIEW.json"), "utf8"));
+const source = verifyRootReceiver(input.texts, input.references, H);
+const contract = verifyReport(input.texts, report, source, H);
+console.log(JSON.stringify({ source, contract }, null, 2));
+if (source.checks_failed || contract.checks_failed) process.exitCode = 1;
