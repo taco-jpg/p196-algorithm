@@ -1,0 +1,328 @@
+import P196.N228ClosingPrefix85.Phase57PhysicalMiddle
+
+/-! Actual55--57 on the same physical words. The complete actual56 window
+has a complete-prefix-preserving change of reverse inlet from0 to1 and terminal
+border from5 to2. The resulting terminal classes distinguish the two
+actual suffixes after their first two coefficients. -/
+namespace N228ClosingPrefix85.Phase55PhysicalMiddle
+open N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.RenewalPrefixBarrier
+open N76LiteralBridge Phase37SixEightClosingSeven Phase37SixEightWrapReturn
+open Phase60NineOddBoundary Phase59OddPredecessor Phase57PhysicalMiddle AlignedPortTerminals
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+private def evenTerminal (li hi low high border : Nat) : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame :=
+  ⟨li,hi,0,[low],[high],[],true,true,
+    [low+1],[high+1],[],true,true,[],[border]⟩
+
+private def oddTerminal (li base : Nat) (gate : Bool) : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame :=
+  ⟨li,0,0,[base],[],[base],!gate,true,
+    [base+1],[],[base],gate,true,[],[2*base]⟩
+
+private theorem even_terminal_window (li hi low high border : Nat)
+    (hl : li≤1) (hh : hi≤1) (P Z : List Nat)
+    (h : Accept (evenTerminal li hi low high border) P Z) :
+    window P li hi [low+exitCarry P li] [high+exitCarry P.reverse hi] []=
+      Z++[border] := by
+  have lb := exit_bound P li hl h.1
+  have hb := exit_bound P.reverse hi hh
+    (fun x hx => h.1 x (List.mem_reverse.mp hx))
+  have ls : exitCarry P li=0 ∨ exitCarry P li=1 := by omega
+  have hs : exitCarry P.reverse hi=0 ∨ exitCarry P.reverse hi=1 := by omega
+  rcases ls with hl0|hl0 <;> rcases hs with hh0|hh0 <;>
+    simpa [frameWindow,evenTerminal,hl0,hh0] using h.2.2.1
+
+private theorem odd_terminal_alignment (li base : Nat) (gate : Bool)
+    (hli : li≤1) (P Z : List Nat) (h : Accept (oddTerminal li base gate) P Z) :
+    exitCarry P li=0 ∧ exitCarry P.reverse 0=(if gate then 1 else 0) ∧
+      NeutralRunInverse.aligned P li 0=Z := by
+  have hb := exit_bound P.reverse 0 (by decide)
+    (fun x hx => h.1 x (List.mem_reverse.mp hx))
+  have hs : exitCarry P.reverse 0=0 ∨ exitCarry P.reverse 0=1 := by omega
+  have hg : (if exitCarry P.reverse 0=0 then !gate else gate)=true := h.2.1
+  have hhigh : exitCarry P.reverse 0=(if gate then 1 else 0) := by
+    cases gate <;> rcases hs with hs|hs
+    · simpa using hs
+    · simp [hs] at hg
+    · simp [hs] at hg
+    · simpa using hs
+  have lb := exit_bound P li hli h.1
+  have ls : exitCarry P li=0 ∨ exitCarry P li=1 := by omega
+  have hw : window P li 0 [base+exitCarry P li] [] [base]=Z++[2*base] := by
+    rcases ls with hl|hl <;>
+      simpa [frameWindow,oddTerminal,hl] using h.2.2.1
+  rw [NeutralRunInverse.odd_window] at hw
+  change NeutralRunInverse.aligned P li 0++[base+exitCarry P li+base]=
+    Z++[2*base] at hw
+  have hlast := congrArg (fun W : List Nat => W.getLastD 0) hw
+  have hborder : base+exitCarry P li+base=2*base := by
+    simpa only [List.getLastD_concat] using hlast
+  have hlow : exitCarry P li=0 := by omega
+  have hsum : base+0+base=2*base := by omega
+  have hcancel : NeutralRunInverse.aligned P li 0++[2*base]=Z++[2*base] := by
+    simpa only [hlow,hsum] using hw
+  exact ⟨hlow,hhigh,List.append_cancel_right hcancel⟩
+
+private theorem table55_terminal : tableFrame 55=closing55Next := rfl
+
+private theorem window_append_last_terminal (P : List Nat) (a l h L H : Nat) :
+    window (P++[a]) l h [L] [H] [] =
+      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++
+        [L+(a+h)%10] := by
+  unfold window
+  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+    List.nil_append,List.singleton_append,digits,List.append_nil]
+  rw [digits_append]
+  simp only [digits,List.append_nil]
+  change List.zipWith (·+·)
+      ((digits P l++[(a+exitCarry P l)%10])++[L])
+      (([H]++(digits P.reverse ((a+h)/10)).reverse)++[(a+h)%10])=_
+  rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]
+  rfl
+
+private theorem append_last_of_ne_nil_terminal (F : List Nat) (hne : F≠[]) :
+    ∃ P a, F=P++[a] := by
+  cases hr : F.reverse with
+  | nil =>
+    have hf : F=[] := by
+      have ht := congrArg (fun L : List Nat => L.reverse) hr
+      simpa only [List.reverse_reverse,List.reverse_nil] using ht
+    exact False.elim (hne hf)
+  | cons a P =>
+    refine ⟨P.reverse,a,?_⟩
+    have ht := congrArg (fun L : List Nat => L.reverse) hr
+    simpa only [List.reverse_reverse,List.reverse_cons] using ht
+
+private theorem offset_four_scalar (a p q : Nat)
+    (ha : a≤18) (hp : p≤1) (hq : q=(a+p)/10)
+    (he : 4+q+a%10=5) :
+    (a=1 ∧ q=0) ∨ (a=10 ∧ q=1) := by
+  have bq : q≤1 := by omega
+  have qc : q=0 ∨ q=1 := by omega
+  have ac : a/10=0 ∨ a/10=1 := by omega
+  have da := Nat.mod_add_div a 10
+  rcases qc with hq0|hq1
+  · have ha1 : a=1 := by
+      rcases ac with h0|h1
+      · rw [h0] at da
+        omega
+      · rw [h1] at da
+        omega
+    exact Or.inl ⟨ha1,hq0⟩
+  · have ha10 : a=10 := by
+      rcases ac with h0|h1
+      · rw [h0] at da
+        omega
+      · rw [h1] at da
+        omega
+    exact Or.inr ⟨ha10,hq1⟩
+
+private theorem offset_four_to_terminal_two
+    (Y Z : List Nat) (m H : Nat) (hm : m≤1)
+    (bY : bounded Y) (hYne : Y≠[])
+    (hw : window Y m 0 [4+exitCarry Y m] [H] []=Z++[5]) :
+    window Y m 1 [exitCarry Y m] [H] []=Z++[2] := by
+  obtain ⟨P,a,hYlast⟩ := append_last_of_ne_nil_terminal Y hYne
+  have ba : a≤18 := bY a (by rw [hYlast]; simp)
+  have bP : bounded P := fun x hx =>
+    bY x (by rw [hYlast]; exact List.mem_append_left [a] hx)
+  have bp := exit_bound P m hm bP
+  have hdiv : exitCarry Y m=(a+exitCarry P m)/10 := by
+    rw [hYlast]
+    simp only [exit_append,exitCarry]
+  have hwL : window (P++[a]) m 0 [4+exitCarry Y m] [H] []=Z++[5] := by
+    simpa only [hYlast] using hw
+  rw [window_append_last_terminal] at hwL
+  have he := congrArg (fun L : List Nat => L.getLastD 0) hwL
+  simp only [List.getLastD_concat,Nat.add_zero] at he
+  have hc := offset_four_scalar a (exitCarry P m) (exitCarry Y m) ba bp hdiv he
+  have hquot : (a+1)/10=a/10 := by
+    rcases hc with ⟨ha1,hq0⟩|⟨ha10,hq1⟩
+    · simp only [ha1,Nat.reduceAdd,Nat.reduceDiv]
+    · simp only [ha10,Nat.reduceAdd,Nat.reduceDiv]
+  have hlast : exitCarry Y m+(a+1)%10=2 := by
+    rcases hc with ⟨ha1,hq0⟩|⟨ha10,hq1⟩
+    · simp only [ha1,hq0,Nat.reduceAdd,Nat.reduceMod]
+    · simp only [ha10,hq1,Nat.reduceAdd,Nat.reduceMod]
+  have hPrefix :
+      window P m (a/10) [(a+exitCarry P m)%10] [H] []=Z := by
+    have hh : window P m (a/10) [(a+exitCarry P m)%10] [H] []++[5]=Z++[5] := by
+      simpa only [Nat.add_zero,he] using hwL
+    exact List.append_cancel_right hh
+  have hn : window (P++[a]) m 1 [exitCarry Y m] [H] []=Z++[2] := by
+    rw [window_append_last_terminal,hquot,hlast,hPrefix]
+  simpa only [hYlast] using hn
+
+private theorem positive_length55 (W : List Nat) (hWne : W≠[]) :
+    0<W.length := by
+  cases W with
+  | nil => exact False.elim (hWne rfl)
+  | cons x X => exact Nat.zero_lt_succ X.length
+
+private theorem minimum_three55 (n : Nat) (hn : 0<n) :
+    3≤n+1+1 := by omega
+
+private theorem predecessor_nonempty55 (A B : List Nat)
+    (hlen : B.length=A.length) (hB : 3≤B.length) : A≠[] := by
+  intro hn
+  have hz : A.length=0 := congrArg (fun L : List Nat => L.length) hn
+  omega
+
+private theorem prefix_two_length55 (p a b : Nat)
+    (hp : a=p+1) (hba : b=a) (hb : 3≤b) : 2≤p := by omega
+
+private theorem two_le_zero_false55 (h : 2≤0) : False := by omega
+
+private theorem two_le_one_false55 (h : 2≤1) : False := by omega
+
+private theorem drop_two_length55 (n w : Nat)
+    (h : n+1+1+1=w+1+1) : n+1=w := by omega
+
+private theorem terminal_sets_disjoint55 (a z : Nat)
+    (ha : a=0 ∨ a=5) (hz : z=2 ∨ z=6) : a≠z := by
+  rcases ha with ha0|ha5 <;> rcases hz with hz2|hz6 <;> omega
+
+private theorem phase_index_mod76_55 (k i : Nat) (hk : k<3) (hi : i<76) :
+    ((76*k+i)%228)%76=i := by omega
+
+private theorem phase_index_succ55 (k i : Nat) (hk : k<3) (hi : i<76) :
+    (((76*k+i)%228)+1)%228=(76*k+i+1)%228 := by omega
+
+def Phase55PhysicalMiddleData
+    (A55 A56 A57 A58 A59 : List Nat) (r : Nat) (S : List Nat) : Prop :=
+  Phase57PhysicalMiddleData A57 A58 A59 r S ∧
+  exitCarry A55 1=0 ∧ exitCarry A55.reverse 0=1 ∧
+  NeutralRunInverse.aligned A55 1 0=A56 ∧
+  window A56 1 0 [4+exitCarry A56 1] [4+exitCarry A56.reverse 0] []=A57++[5] ∧
+  window A56 1 1 [exitCarry A56 1] [4+exitCarry A56.reverse 0] []=A57++[2] ∧
+  ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 1 0) ∧
+    A55=P++[a] ∧
+    A56=NeutralRunInverse.aligned P 1 0++[2*a+exitCarry P 1] ∧
+    ((a=0 ∧ exitCarry P 1=1 ∧ exitCarry A56 1=0) ∨
+      (a=5 ∧ exitCarry P 1=0 ∧ exitCarry A56 1=1)) ∧
+    ∃ p q N, P=p::q::N ∧ A55.drop 2=N++[a] ∧
+      (A55.drop 2).length=(A57.drop 2).length ∧
+      A55.drop 2≠A57.drop 2
+
+theorem phase55_physical_middle_changes
+    (A55 A56 A57 A58 A59 : List Nat) (r : Nat) (S : List Nat)
+    (h55 : Accept closing55Next A55 A56)
+    (h56 : Accept closing56Next A56 A57)
+    (hOld : Phase57PhysicalMiddleData A57 A58 A59 r S) :
+    Phase55PhysicalMiddleData A55 A56 A57 A58 A59 r S := by
+  have h55frame : Accept (oddTerminal 1 2 true) A55 A56 := h55
+  have hPorts := odd_terminal_alignment 1 2 true (by decide) A55 A56 h55frame
+  have h56frame : Accept (evenTerminal 1 0 4 4 5) A56 A57 := h56
+  have hWindow := even_terminal_window 1 0 4 4 5 (by decide) (by decide)
+    A56 A57 h56frame
+  obtain ⟨e,b,U,c,d,W,w,z,V,m,bW,bV,hA59,hb10,hb13,hrb,hS,
+    hUlo,hUhi,hUne,hA57,hA58,h57lo,h57hi,hWlo,hWhead,hZ,hV,
+    bm,hm,hLow,hResidual,hWlen,hVlen,hWne,hVne,hFirst,hSecond,
+    hRbound,hTerminal,hLast⟩ := hOld.2
+  have hWpos : 0<W.length := positive_length55 W hWne
+  have hlen55 := accepted_length closing55Next A55 A56 (by decide) h55
+  have hlen56 := accepted_length closing56Next A56 A57 (by decide) h56
+  have hlen57 : 3≤A57.length := by
+    rw [hA57]
+    simp only [List.length_cons]
+    exact minimum_three55 W.length hWpos
+  have h55ne : A55≠[] :=
+    predecessor_nonempty55 A55 A57 (hlen56.trans hlen55) hlen57
+  have h56ne : A56≠[] :=
+    predecessor_nonempty55 A56 A57 hlen56 hlen57
+  have hNormal := offset_four_to_terminal_two A56 A57 1
+    (4+exitCarry A56.reverse 0) (by decide) h56.1 h56ne hWindow
+  obtain ⟨P,a,bP,bA,h55last,h56last,hCases⟩ :=
+    aligned_terminal_two_sources A55 A56 A57 1 1
+      (4+exitCarry A56.reverse 0) (by decide) (by decide)
+      h55.1 h56.1 h55ne hPorts.1 hPorts.2.2.symm hNormal
+  have hPlen : 2≤P.length := by
+    have hp := congrArg (fun L : List Nat => L.length) h55last
+    simp only [List.length_append,List.length_cons,List.length_nil] at hp
+    exact prefix_two_length55 P.length A55.length A57.length hp
+      (hlen56.trans hlen55) hlen57
+  obtain ⟨P57,a57,bP57,bA57,hWend,hVend,hEnd57,hFixed⟩ := hTerminal
+  have ha : a=0 ∨ a=5 := by
+    rcases hCases with h0|h5
+    · exact Or.inl h0.1
+    · exact Or.inr h5.1
+  have ha57 : a57=2 ∨ a57=6 := by
+    rcases hEnd57 with h2|h6
+    · exact Or.inl h2.1
+    · exact Or.inr h6.1
+  refine ⟨hOld,hPorts.1,hPorts.2.1,hPorts.2.2,hWindow,hNormal,
+    P,a,bP,bA,h55last,h56last,hCases,?_⟩
+  cases P with
+  | nil =>
+    exact False.elim (two_le_zero_false55 hPlen)
+  | cons p P =>
+    cases P with
+    | nil =>
+      exact False.elim (two_le_one_false55 hPlen)
+    | cons q N =>
+      have hDrop : A55.drop 2=N++[a] := by rw [h55last]
+      have hDrop57 : A57.drop 2=W := by rw [hA57]
+      have hSameLength : (A55.drop 2).length=(A57.drop 2).length := by
+        rw [hDrop,hDrop57]
+        have hWhole : A55.length=A57.length := (hlen56.trans hlen55).symm
+        rw [h55last,hA57] at hWhole
+        simp only [List.length_append,List.length_cons,List.length_nil] at hWhole ⊢
+        exact drop_two_length55 N.length W.length hWhole
+      have hChange : A55.drop 2≠A57.drop 2 := by
+        intro heq
+        have he : N++[a]=P57++[a57] :=
+          hDrop.symm.trans (heq.trans (hDrop57.trans hWend))
+        have hl := congrArg (fun L : List Nat => L.getLastD 0) he
+        simp only [List.getLastD_concat] at hl
+        exact terminal_sets_disjoint55 a a57 ha ha57 hl
+      exact ⟨p,q,N,rfl,hDrop,hSameLength,hChange⟩
+
+theorem first228_phase55_physical_middle
+    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :
+    N228Construction.First228 Q ∧
+    ∀ k : Fin 3,
+      Accept closing55Next (Q ((76*k.val+55)%228)) (Q ((76*k.val+56)%228)) ∧
+      Accept closing56Next (Q ((76*k.val+56)%228)) (Q ((76*k.val+57)%228)) ∧
+      Accept closing57Next (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228)) ∧
+      Accept closing58Next (Q ((76*k.val+58)%228)) (Q ((76*k.val+59)%228)) ∧
+      Accept closing59Next (Q ((76*k.val+59)%228)) (Q ((76*k.val+60)%228)) ∧
+      Accept closing60Next (Q ((76*k.val+60)%228)) (Q ((76*k.val+61)%228)) ∧
+      WrapEdges (fun i => Q ((76*k.val+61+i)%228)) ∧
+      WrapData (fun i => Q ((76*k.val+61+i)%228)) ∧
+      ∃ r S, bounded S ∧ Q ((76*k.val+60)%228)=9::r::S ∧
+        (r=1 ∨ r=3 ∨ r=5 ∨ r=7) ∧ exitCarry (r::S).reverse 1=0 ∧
+        Q ((76*k.val+61)%228)=window (r::S) 1 1 [exitCarry (r::S) 1] [9] [] ∧
+        Phase55PhysicalMiddleData (Q ((76*k.val+55)%228)) (Q ((76*k.val+56)%228))
+          (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228))
+          (Q ((76*k.val+59)%228)) r S := by
+  refine ⟨h,?_⟩
+  intro k
+  have hParent := (first228_phase57_physical_middle Q h).2 k
+  have hLit := (literal_first228_iff_original Q).mpr h
+  have hk := k.isLt
+  let s := (76*k.val+55)%228
+  have hs : s<228 := Nat.mod_lt _ (by decide)
+  have hm : s%76=55 := phase_index_mod76_55 k.val 55 hk (by decide)
+  have hi0 : s%228=(76*k.val+55)%228 := by simp only [s,Nat.mod_mod]
+  have hi1 : (s+1)%228=(76*k.val+56)%228 := by
+    simpa only [Nat.add_assoc] using
+      phase_index_succ55 k.val 55 hk (by decide)
+  have h55 := hLit s hs
+  change Accept (tableFrame (s%76)) (Q (s%228)) (Q ((s+1)%228)) at h55
+  rw [hm,hi0,hi1,table55_terminal] at h55
+  obtain ⟨r,S,bS,hWord,hr,hPort,hWindow,hData⟩ := hParent.2.2.2.2.2.2.2
+  have hNew := phase55_physical_middle_changes
+    (Q ((76*k.val+55)%228)) (Q ((76*k.val+56)%228))
+    (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228))
+    (Q ((76*k.val+59)%228)) r S h55 hParent.1 hData
+  exact ⟨h55,hParent.1,hParent.2.1,hParent.2.2.1,hParent.2.2.2.1,
+    hParent.2.2.2.2.1,hParent.2.2.2.2.2.1,hParent.2.2.2.2.2.2.1,
+    r,S,bS,hWord,hr,hPort,hWindow,hNew⟩
+
+#print axioms phase55_physical_middle_changes
+#print axioms first228_phase55_physical_middle
+#check "D64B_PHASE55_PHYSICAL_MIDDLE01_COMPLETE"
+end N228ClosingPrefix85.Phase55PhysicalMiddle
