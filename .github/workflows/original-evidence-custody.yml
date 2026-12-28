@@ -1,0 +1,159 @@
+name: Collect one Root-bound original evidence ZIP (DATA only)
+on:
+  push:
+    branches:
+      - maintenance/subject-migration-evidence-custody-52368406984-18081561074-full-originals-control1
+    paths:
+      - .github/workflows/original-evidence-custody.yml
+      - controls/collect_native_zip.py
+      - controls/request.json
+      - controls/source-manifest.json
+      - controls/independent-source-review.json
+      - controls/test_original_custody.py
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-original-evidence-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.event.created == true && github.event.deleted == false && github.event.forced == false && github.event.after == github.sha && github.run_attempt == 1 && github.ref == 'refs/heads/maintenance/subject-migration-evidence-custody-52368406984-18081561074-full-originals-control1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out only the isolated control commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Check exact source, request and Python syntax before acquisition
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          base = Path.cwd()
+          manifest = json.loads((base / "controls/source-manifest.json").read_bytes())
+          assert manifest["activation"] == "ROOT_BOUND_AFTER_INDEPENDENT_REVIEW"
+          expected = {".github/workflows/original-evidence-custody.yml", "controls/collect_native_zip.py", "controls/request.json", "controls/independent-source-review.json", "controls/test_original_custody.py"}
+          assert set(manifest["files"]) == expected
+          for name, pin in manifest["files"].items():
+              path = base / name
+              assert path.is_file() and not path.is_symlink()
+              data = path.read_bytes()
+              actual = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()}
+              assert actual == pin
+          request = json.loads((base / "controls/request.json").read_bytes())
+          assert request["enabled"] is True
+          assert request["authorization"]["current_executor"] == "301"
+          assert request["authorization"]["current_fence"] == 25
+          assert request["authorization"]["assembly_fence"] == 23
+          assert request["authorization"]["original_zip_prior_acquisitions"] == 0
+          assert request["authorization"]["maximum_original_zip_acquisitions"] == 1
+          assert request["branch"] == "maintenance/subject-migration-evidence-custody-52368406984-18081561074-full-originals-control1"
+          assert request["control_parent"] == "682d49d01b369983335b0ed353319161e884b9f0"
+          assert request["limits"] == {"expanded_bytes":33554432,"member_bytes":16777216,"entries":128,"regular_members":None,"work_seconds":480,"total_seconds":660}
+          subject = request["input"]
+          assert subject["evidence_kind"] == "maintenance-regressions"
+          assert (subject["run_id"], subject["attempt"], subject["job_id"], subject["job_name"]) == (52368406984, 1, 161977949418, "accounting")
+          assert subject["controller"] == "583907766fc39b380edf679e670d89d68b9b591b"
+          assert subject["source_candidate"] == "a886cb099292dc689e0be391034f7849097bd061"
+          assert subject["source_tree"] == "1f55a392b1bd3039f04e93c9aa67a096960621c9"
+          assert subject["head_branch"] == "maintenance/subject-migration-union-accounting-e4c1cd8c5dc620f99c88c2acbea002e5"
+          assert (subject["run_conclusion"], subject["job_conclusion"]) == ("failure", "failure")
+          assert subject["artifact"] == {"id":18081561074,"name":"union-accounting-bootstrap-52368406984-1","bytes":19477,"sha256":"e42daed993627a42eb26c176c3ace017ab0b124d04bb47eafe730127849d3d06","created_at":"2026-12-28T19:34:38Z"}
+          assert subject["expected_steps"] == [{"name":"Set up job","conclusion":"success"},{"name":"Initialize separate bootstrap stream custody","conclusion":"success"},{"name":"Read the exact isolated control commit","conclusion":"success"},{"name":"Authenticate fixed controls and explicit bound activation","conclusion":"success"},{"name":"Materialize approved source and inputs; run the 20 and 16 isolated tests","conclusion":"success"},{"name":"Execute the unchanged accounting caller once","conclusion":"failure"},{"name":"Preserve actual successful or failed originals and export eligible exact outputs","conclusion":"failure"},{"name":"Retain separate bootstrap streams and public controls","conclusion":"success"},{"name":"Post Read the exact isolated control commit","conclusion":"success"},{"name":"Complete job","conclusion":"success"}]
+          assert subject["prior_evidence"] == [{"role":"preparation-failure-provider-observation","bytes":51319,"sha256":"201bce52f4928b3218b2c0f2a84e654a60e5d19aa9aaab2602373d3983649bd5","git_blob":"c69ea7ce780dd9c11c03934febc9c0bc91218bf0"},{"role":"preparation-actual-controller-review","bytes":8154,"git_blob":"9cfa4c2ec675fe61d8613ec725927a1db75e74ed","sha256":"24798e5e550b433f1ec7e312376f12e627d07840f97094316d9e90dcc423db30"},{"role":"preparation-actual-controller","bytes":1377737,"git_blob":"13409d69844d6a6982b46dcb42839fc1754e696d","sha256":"07e160374a2068a7c072cf55071e58b7d6b99090b43f93876bc59bc9f5250437"}]
+          opaque = subject["opaque_original_backup"]
+          assert isinstance(opaque, dict) and opaque["enabled"] is True
+          assert opaque["original_expires_at"] == "2027-01-04T19:34:37Z" and opaque["retention_days"] == 1
+          ast.parse((base / "controls/collect_native_zip.py").read_text("utf-8"))
+          ast.parse((base / "controls/test_original_custody.py").read_text("utf-8"))
+          print("source/hash/AST/request preflight passed; original ZIP calls still zero")
+          PY
+      - name: Check synthetic custody regressions before original acquisition
+        shell: bash
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 45s \
+            python3 -I -B controls/test_original_custody.py
+      - name: Reserve and collect the single original ZIP
+        shell: bash
+        timeout-minutes: 12
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -m 0700 "$RUNNER_TEMP/p196-native-custody-streams"
+          set +e
+          timeout --signal=TERM --kill-after=10s 690s \
+            python3 -u controls/collect_native_zip.py \
+            --request "$GITHUB_WORKSPACE/controls/request.json" \
+            --manifest "$GITHUB_WORKSPACE/controls/source-manifest.json" \
+            --output "$RUNNER_TEMP/p196-original-evidence-custody" \
+            >"$RUNNER_TEMP/p196-native-custody-streams/collector.stdout" \
+            2>"$RUNNER_TEMP/p196-native-custody-streams/collector.stderr"
+          code=$?
+          set -e
+          printf '%s\n' "$code" >"$RUNNER_TEMP/p196-native-custody-streams/outer-exit.txt"
+          cat "$RUNNER_TEMP/p196-native-custody-streams/collector.stdout"
+          exit "$code"
+      - name: Identify the complete same-access original backup
+        id: opaque_original
+        if: ${{ always() }}
+        shell: bash
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 45s \
+            python3 -u controls/collect_native_zip.py --describe-opaque-backup
+      - name: Retain the exact original ZIP without asserting member validation
+        id: opaque_original_upload
+        if: ${{ always() && steps.opaque_original.outputs.ready == 'true' }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ steps.opaque_original.outputs.artifact_name }}
+          path: |
+            ${{ runner.temp }}/p196-opaque-original-artifact-backup/original.zip
+            ${{ runner.temp }}/p196-opaque-original-artifact-backup/custody.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ steps.opaque_original.outputs.retention_days }}
+          include-hidden-files: false
+      - name: Prepare bounded backup of every local original and status
+        if: ${{ always() }}
+        shell: bash
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-native-custody-streams"
+          set +e
+          timeout --signal=TERM --kill-after=10s 170s \
+            python3 -u controls/collect_native_zip.py --backup-only \
+            >"$RUNNER_TEMP/p196-native-custody-streams/backup.stdout" \
+            2>"$RUNNER_TEMP/p196-native-custody-streams/backup.stderr"
+          code=$?
+          set -e
+          printf '%s\n' "$code" >"$RUNNER_TEMP/p196-native-custody-streams/backup-exit.txt"
+          exit "$code"
+      - name: Preserve original bytes and real outcomes even on failure
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-evidence-custody-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-native-custody-backup
+            ${{ runner.temp }}/p196-native-custody-streams
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+          include-hidden-files: false
