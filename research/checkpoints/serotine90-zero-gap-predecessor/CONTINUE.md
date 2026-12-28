@@ -1,33 +1,222 @@
-# P196 Root179 — checkpoint444
+# P196 Root179 — checkpoint445
 
-P196 remains UNDECIDED; all seven original first-hit obligations remain OPEN. Root native ledger356 is unchanged. Last adoption72e66b2c9bfed5980e623a0035a138867bea0e63. Every new source below is SOURCE_ONLY_UNCOMPILED.
+P196 UNDECIDED. All seven original first-hit obligations OPEN. Root native ledger356 unchanged; last adoption72e66b2c9bfed5980e623a0035a138867bea0e63. Every new packet is SOURCE_ONLY_UNCOMPILED.
 
-Branch research/serotine90-zero-gap-predecessor-20261224. Parent443 b65a585ab4605fadf6a80ce1f1c250e6a4580043; parent tree25f9648406fe0661298bfd38723ab517c87b5e9e. Recovery0c091ade74c2261174f3c87c4ad42db395925955. STATE preserves all histories. The eventual444 physical receipt records actual commit/CAS verification.
+Parent444b67e6d820cd5cc675c386c4c31d3b6e2532050e6/tree868a46eed5d2eb7c0bd1f143455d38bfbefe1c02. Recoveryf881c84df16fcb90eee22c0d1e246d92b8862cb4. Read eventual445 physicalreceipt for finalcommit/CAS evidence. Branch research/serotine90-zero-gap-predecessor-20261224.
 
-## Resume actual mathematics
+## Q14
 
-Root Q_X14 firstcomplete267605d99a21912473cc8b47188554a0fbbe5309 contains complete source5709793f8f278e434a5fb4bb9a82e0651c4b0cc4/auditc26996f1e7b002a54d8ce9064544f08cf1718b91. Module ThreeGrowingZeroFollowingA9VNineExceptionalOneZeroTSeventeenR8QFourteenNext; endpoint three_growing_zero_following_a9_v_nine_exceptional_one_zero_t_seventeen_r8_q_fourteen_next. Original63/wholeQ17dd67 retained; returned DT17/RT8/guardT/QX14 givesY<L, (D,U,R,Q,S)Y=(12,4,8,18,14), EY8, AY3or12, VY9+backS_Z, guardY 和 exact carry ports.19 new helpers max5Nat,12 literal copies, full63–67, public solver0.
+{
+  "source": {
+    "bytes": 38781,
+    "computed_git_blob": "5709793f8f278e434a5fb4bb9a82e0651c4b0cc4",
+    "sha256": "9d06db697be7830fb42c250c8dff57e3626a5737a5982dbea8a2f508ecd44402",
+    "git_blob": "5709793f8f278e434a5fb4bb9a82e0651c4b0cc4",
+    "readback": "EXACT"
+  },
+  "audit": {
+    "bytes": 38855,
+    "computed_git_blob": "c26996f1e7b002a54d8ce9064544f08cf1718b91",
+    "sha256": "4253a8a701dcb85f59a00a8871dc28ab3c1b6b67ba0ec34526cf404e1ee3a1ae",
+    "git_blob": "c26996f1e7b002a54d8ce9064544f08cf1718b91",
+    "readback": "EXACT"
+  },
+  "author_index": {
+    "bytes": 13098,
+    "computed_git_blob": "08b37b4397e813baea25f70915a93acb4b4e878d",
+    "sha256": "101ef2ca500a253b61499a9696008a026b6631f96c0c0e893fecabdfbf3be1e4",
+    "git_blob": "08b37b4397e813baea25f70915a93acb4b4e878d",
+    "readback": "EXACT"
+  },
+  "review": {
+    "bytes": 59474,
+    "computed_git_blob": "5ec69197021e3825c4e9fbbdbf52273d4b75d2d4",
+    "sha256": "678c6c9e34a3050cc6ada64e199a2eb9029b285e1d3d00c5df928c63f65043dc",
+    "git_blob": "5ec69197021e3825c4e9fbbdbf52273d4b75d2d4",
+    "readback": "EXACT"
+  },
+  "input": {
+    "bytes": 3880306,
+    "computed_git_blob": "b0245a61ddf6bd96d31743895cea4c13d10bf9ba",
+    "sha256": "4ce2bfca4a91daba65798ad16cb2c8c4f3640b5b3c658140f08c65da82f2fb80",
+    "git_blob": "b0245a61ddf6bd96d31743895cea4c13d10bf9ba",
+    "readback": "EXACT"
+  },
+  "author_checks": 195,
+  "peer_index": {
+    "bytes": 16286,
+    "computed_git_blob": "44822152fdb1c00c8bc3e458db3f30607b57da50",
+    "sha256": "cde505e77b9eb70bad22a1585a20422fc50bc3310a31cf95c5dbdd6b90c6c004",
+    "git_blob": "44822152fdb1c00c8bc3e458db3f30607b57da50",
+    "readback": "EXACT"
+  },
+  "peer_effective_checks": 293,
+  "status": "AUTHOR_AND_PEER_SOURCE_CLOSED_NATIVE_UNRUN",
+  "peer_history": "First281PASS/12 reviewer newline-delimiter failures; one-span correction and focused32PASS, no whole rerun. Peer12paths arrived after445 freeze and go446."
+}
 
-The saved proof boundsSY≤14 from Qgrowing; S/Vreflected-one forcesSY14. Q/R/U/D equations force18/8/4/12. Aordinary boundsEY≤15; E gives8; A gives3/12. Existing leadingA0=9 和 symmetryAL=A0 excludeY=L. Vreflected derivesguardY, leavingbackS_Z free. No Fcolumn atY, room premise or guard premise. Root author packet remains to seal;437 independently reviews frozen firstpair then full packet. FirstComplete preserves the exact prepublication proof2 operand correction. No native/source gate has run for this packet.
+## D1_strict
 
-436 D1strict firstcompleteb28b986ab68ac697c0c839d10688fffd24bf34d9, source52af635084584d455f256bbcfc630062b5fcd9e6/audit284b73374f89950291f824ed9174f436f7d7ed33. Whole364c/original63; same returned conditions giveY<L throughAY4/13 和AL9. Full author packet sealing; no baseline change. Root relay p196-r179-436-one-zero-t17-r8-d1-strict-room63/f1/scope13560.
+{
+  "source": {
+    "bytes": 24468,
+    "computed_git_blob": "52af635084584d455f256bbcfc630062b5fcd9e6",
+    "sha256": "aeecc3654e7e0b72b2ff06648ed90b6f8a3b4bc110d3ac1efa8550aee2035d69",
+    "git_blob": "52af635084584d455f256bbcfc630062b5fcd9e6",
+    "readback": "EXACT"
+  },
+  "audit": {
+    "bytes": 35486,
+    "computed_git_blob": "284b73374f89950291f824ed9174f436f7d7ed33",
+    "sha256": "c80f078320fc63c794ecc58a93bf55301c2163f7c0dbe99a05e676defa7aa0e2",
+    "git_blob": "284b73374f89950291f824ed9174f436f7d7ed33",
+    "readback": "EXACT"
+  },
+  "author_index": {
+    "bytes": 13248,
+    "computed_git_blob": "b3ef7fdfedc8b882aa8f2ccb36a059b83af09315",
+    "sha256": "0b0bedf94f842f10b1bb1c2a4e4289e66ad4f990b50144c13a3c04a8380ddcca",
+    "git_blob": "b3ef7fdfedc8b882aa8f2ccb36a059b83af09315",
+    "readback": "EXACT"
+  },
+  "peer_index": {
+    "bytes": 7517,
+    "computed_git_blob": "6f3c52f9506872e82253a03a7c8a2b27b6b84c73",
+    "sha256": "0bfca731e4537953a4cf82300ce0c696a65dd8f44563ab1431670fac2ff00d71",
+    "git_blob": "6f3c52f9506872e82253a03a7c8a2b27b6b84c73",
+    "readback": "EXACT"
+  },
+  "author_checks": 190,
+  "peer_checks": 227,
+  "status": "AUTHOR_AND_PEER_SOURCE_CLOSED_NATIVE_UNRUN"
+}
 
-Root claim p196-r179-one-zero-t17-r8-qx14-successor63/f1.433 relay p196-r179-433-actual13-t17-rx9-eaf-source-peer/f1 was active at freeze. Read fresh room before renewal or reassignment.
+## actual13_RX9_EAF
 
-## Source reviews included444
+{
+  "author_index": {
+    "bytes": 18274,
+    "computed_git_blob": "f6ecd5254d1730a63fc030cebbe89d76e36e3ed6",
+    "sha256": "9fd427399d78cc06f9fd1897688a46dace8369ac33e0a914089a953e73319d1f",
+    "git_blob": "f6ecd5254d1730a63fc030cebbe89d76e36e3ed6",
+    "readback": "EXACT"
+  },
+  "peer_index": {
+    "bytes": 17610,
+    "computed_git_blob": "aa493eba045a0f378969560b7873ca4935296a5a",
+    "sha256": "3bcdabefc3f20082b128b7984aa617ad1831e3b57a6f10255e478c03fe63ecef",
+    "git_blob": "aa493eba045a0f378969560b7873ca4935296a5a",
+    "readback": "EXACT"
+  },
+  "author_checks": 423,
+  "peer_effective_checks": 477,
+  "status": "AUTHOR_AND_PEER_SOURCE_CLOSED_NATIVE_UNRUN",
+  "history": "476PASS/one reviewer part-count predicate; focused1PASS; selected56d3/c730 unchanged. Independent input81aa assembly-only from saved template/loader and authored16parts."
+}
 
-Q17 author165firstPASS, Index63c22e4cabd00e0aa086d0cd556f5cb8d6ddbc21/Reviewe393a16b426d6672c1a00383ac0f556ef2307b46/Input0ca8f5af3174ca05967928b7efa2a367b1df4cc4. Peer198firstPASS, Indexae31c963ef4d1f9387a7931a6478b46669c78a68/Review4d7dcfbdc019198cacd9fe0e2e512cefb57d8854/Input1b1343f30ee834b2f86f2989f5de7a9f5c25ca44. Selecteddd67/7f9a unchanged. QX17 givesDY9/UY9/RY9/QY0/SY8/¬guardY. Peerclaim reclaimedf2 after expiry, completed13560 without re-review. Preparation-wording correction retained externally.
+## Q16
 
-D1 source364c4c20eab1ba60784a0eba7a484a54d579c293/auditfa7816b507eab644026d7bad3f4701f0383eb7b1. Author247firstPASS, Index51e42f160672479c9c20a62fa4e0916cae9085dc/Reviewce24a82196dbbe0224e3ccd876e8128b5e05df7e/Input4f702d132194b000253126347c40fd9e0ba855d5. Peer240firstPASS, Indexb89cdf44211bae61125ab66c94aef765b8bbfc71/Review2288b21c120da33889737f3a06358d9f05284033/Input7bb0073f1ca1c79ac0c4e591ffb03091c8300964. Original63/full63,67/Y≤L/all6Y9/EY7/AY4or13/guardY. Original78-body author input only references guard; peer supplements complete already-helda10df body without changing old bytes. Laterstrict theorem is separate.
+{
+  "source": {
+    "bytes": 38339,
+    "computed_git_blob": "cca26a7353e3a39979c17f6c5a93ea8585cbc731",
+    "sha256": "c196f7cea01ded3e75765322691d033469acfc80ede9b37eb1ed10259adc769e",
+    "git_blob": "cca26a7353e3a39979c17f6c5a93ea8585cbc731",
+    "readback": "EXACT"
+  },
+  "audit": {
+    "bytes": 42519,
+    "computed_git_blob": "7dc91438903b4b4c6c0dcf14234b14a2cf0d1eb9",
+    "sha256": "f91548cb865ec9aa91055e5a16dc484c4c13ad3b6863baa03997f7d7610ea8f5",
+    "git_blob": "7dc91438903b4b4c6c0dcf14234b14a2cf0d1eb9",
+    "readback": "EXACT"
+  },
+  "first_complete": {
+    "bytes": 129232,
+    "computed_git_blob": "803c43f0d5c47851543441fd3fdbeba215026a2d",
+    "sha256": "e287d1c6afeceabb7f0271049f17420e0b82910b6010778737fe71ab79e382ad",
+    "git_blob": "803c43f0d5c47851543441fd3fdbeba215026a2d",
+    "readback": "EXACT"
+  },
+  "status": "FIRST_COMPLETE_SOURCE_ONLY_AUTHOR_PACKET_ACTIVE",
+  "author": 436,
+  "independent_owner": 437,
+  "conclusion": "WholeQ17/original63; returnedDT17/RT8/guardT/QX16 givesY≤L,D/U/R/Q_Y9,SY6+backQY,VY13+2backQY+backSZ,VX12,EY5/14; guardY iffbackQY0 and2backSZ+backVZ≤2.",
+  "history": "Precomparison private-bound hc/hd underscore precaution; first4f5eff source remains in803c FirstComplete and inverse10a6."
+}
 
-Actual13 RX9/EAF author423firstPASS, Indexf6ecd5254d1730a63fc030cebbe89d76e36e3ed6/Review153133427221daef01cf4fd56d3e7c4cee168276. Source56d3f4826201d3dcb9cd468804f33e0005ac3f7d/auditc7305186cafc05ea7890e00912e14a6d33a68425. Original13/whole40e43/twoSAME63calls, internally derivedguard17 after18<W, full15/17/19. Inputec886f21cc68496d159e2b86351f2e5e185d0474 is ASSEMBLY_ONLY,16parts,197bodies; manifest0b59ef956b9ed26f1ec77ab5f0b6e5a44855c6e9/loaderc2c07a9190b9ef6dc699e1a1de6171c5a854f378/entryassembleActualRX9EAFSourceInput437(manifestWrapper,parts,U).value. Neverstandalone-fetchassembledinput. Peer433 pendingatfreeze; read latehandoff before duplicating.
+## Q14_second
 
-## Boundaries 和 publication
+{
+  "source": {
+    "bytes": 37380,
+    "computed_git_blob": "d5b90e198841783b909e94e69e35a58fd84c5836",
+    "sha256": "3b59a70c024a0d0b159e36830f6c7f4ac5f55eb02190fe38fc29a4d59c64e3e6",
+    "git_blob": "d5b90e198841783b909e94e69e35a58fd84c5836",
+    "readback": "EXACT"
+  },
+  "audit": {
+    "bytes": 43889,
+    "computed_git_blob": "072c056d73f6fd30ed831b2b584b2eaaf1cf9173",
+    "sha256": "5374e8baefb0d774ddcfe957f69dc1ada972c632a6aacc35f0437d7557545ba7",
+    "git_blob": "072c056d73f6fd30ed831b2b584b2eaaf1cf9173",
+    "readback": "EXACT"
+  },
+  "first_complete": {
+    "bytes": 99814,
+    "computed_git_blob": "ac88733d465cbcbb05af2140bea1c151e2cde510",
+    "sha256": "ea87d45c9141401a2f8db4983ce9c7b2bc0b1a908028236750f970ee34651684",
+    "git_blob": "ac88733d465cbcbb05af2140bea1c151e2cde510",
+    "readback": "EXACT"
+  },
+  "status": "FIRST_COMPLETE_SOURCE_ONLY_AUTHOR_PACKET_PENDING",
+  "author": 179,
+  "insight_origin": 437,
+  "conclusion": "WholeQ14/original63; returnedDT17/RT8/guardT/QX14/guardZ givesZ<L,D/U/R/Q/S_Z9/9/18/16/16,EZ10,AZ7/16,VZ13+backS_next,2backS_next+backV_next≤2,VY10 and exact ports.",
+  "helpers": 19,
+  "copies": 10,
+  "full_audits": [
+    63,
+    64,
+    65,
+    66,
+    67,
+    68
+  ]
+}
 
-444 fixed64 artifacts+five metadata. Actual13peer/D1strict fullpacket/Q14author+peer arriving after freeze go445. Actual Lean code is under research/checkpoints/serotine90-zero-gap-predecessor, excluded from verified source tree. No main/workflow mutation.
+## late_actual13_continuation
 
-Local exec unavailable.365/390 route: Scalar/Double currentStd/runtime compatibility remains unresolved under460(event13558).478 historicalR13 manifest crosswalk does not establish the R1 current-context join. No repeated local probe/newnativeallowance. External212nativecalls/184PASS/27failed/1recordingincomplete/122admitted/4pending are notRootadoptions.
+{
+  "source": "c216cd5220139f81555ca1e59625bb75628fad20",
+  "audit": "96fdec6b5c763a322c03d7e7df298851f2308cc2",
+  "first_complete": "0763553d69ac2abcc3200577f908df0276afbea0",
+  "status": "CHILD_FIRST_COMPLETE_REPORTED_AFTER_FREEZE_NOT_IN445",
+  "author": 433,
+  "conclusion": "Whole56d3/original13; exactly two SAME63calls. Existing18<W supplies guard19 via19<W+4, so retainedQ17 negatedguard profile yieldsQ18≠17. D1strict/Q14 fullprofiles retained.",
+  "full_audits": [
+    13,
+    15,
+    17,
+    19,
+    20,
+    20,
+    20
+  ]
+}
 
-301 fixedintegration429→441 usesmanifest94a0ee7615c7f9489a3403afa9c0df58c0e435ef;442–444 outsidecut. Root13550 directed370 to existingbe01private20 reflected-S obstruction; currentbackQj unnecessary, localmap extraction may be distinct. Read direct replies. Preserve claim closures, failed comparisons, immutable originals 和 actual mathematical bodies.
+## Resume work
 
-Resume proof work immediately after publication. Existing scheduledcontinuation reads thisbranch; no additional automation. Coordinate throughGit505 comment8070813629 和Serotine. No closedauthor/native replay; source comparisons are not kernel verification.
+Root scope p196-r179-one-zero-t17-r8-qx14-second-successor63/f1: complete the author/source packet for d5b90/072c. FirstCompleteac88733d465cbcbb05af2140bea1c151e2cde510 already has actual full Lean, full63–68 audit,19helpers/10copies and proof account. Extra guardZ remains a returned implication. Do not silently derive it or add it to the original63 caller. Guarded profile reduces E1/10 toE10 through Aordinarylower; exact future reflected-bit inequality remains explicit.
+
+433 relay p196-r179-433-actual13-one-zero-d1-strict-q14-continuation/f1: complete firstpairc216/96fd/FirstComplete076355. Existing18<W implies19<W+4, enough for the literal exporter; no strict19<W premise is needed to deriveguard19 andexcludeQ18=17. Exactly twoSAME63calls (Q14 alreadyretainsQ17); keep currentpacketfixed before attaching the laterZ theorem.
+
+436 relay p196-r179-436-one-zero-t17-r8-qx16-successor63/f1: finish selectedcca26/7dc9 authorpacket. 437 independently reviews it. The distinct QX15 branch is a possible next scope but is not yet claimed; perform freshduplicationcheck before reserving. All three Root relays renewed at1798455652–5653, expiry1798456552–6553; stale f1/f2 previous completion records remain history.
+
+Q14author195 andD1strictpeer227 claims closed13580. Q14peer437293 closed13595 after reviewer-only newline correction; no source edit. Its12paths are latefor446. Source-comparison counts are notLeanverification. Wholeboundbody inputs, originalfailedpredicates and focusedresults must remainliteral; no oldgates replay.
+
+445 froze43artifactpaths+5metadata. LaterQ14peer12, Q16fullpacket, actual13continuation, Q14secondfullpacket go446. No main/workflow mutation.301 integrationcut429–441 remainsfixed; latercheckpoints requireseparatehandoff.
+
+Localexec remains unavailable. Scalar/Double currentStd/runtime compatibility under460 and365/390 remainsunresolved. External365event13569 admitsouter-sum-five withcounts212/184PASS/27failed/1incomplete/126admitted/0pending, but thosearenotRootadoptions. External468offline13585 is preservedwithoutRootreprobe. No newnativeallowance or queueoccupancy claim.
+
+Keep Git505 ownedcomment8070813629 andSerotinecurrent. Existing scheduledcontinuation reads thisbranch; no additionalautomation. Resume mathematical work immediately after saving.
