@@ -1,5 +1,13 @@
 # Twelve–eighteen–eighteen source branches and one-low carry history
 
+## Later completion and return evidence
+
+The [one-low completion and earlier-fourteen return archive](one-low-completion-and-earlier-fourteen-return/README.md) preserves the fixed checkpoint151 continuation at publication `62a385681bfd8ec51ce99f0c28be8c199e4d15d3`. Its original completed Core27 admission and later execution-only return records remain separately qualified. It adds no active module or new canonical native acceptance.
+
+## Earlier checkpoint150 selection
+
+The following selection description and its frozen statuses are preserved unchanged from the earlier intake. Its statements about later work apply to that earlier checkpoint boundary.
+
 This directory preserves the fixed checkpoint150 continuation published at original commit `878dd88358259c1b8ca63d2f5f4238ee9aed1af8`, tree `e5d107bf5cf34cf3aed886cbcf0d36f43f443e3f`. Its ordered parents are `cf12cdd87c210cee7f9439e8580b4aa20447c9d6` and `dc946ed90360d8d29afc2825c1db762510f09ffe`. The intake is based on the separately accepted canonical commit `c07bf68a3203125c57a72f1bbcf2fe0fbb97bedb` / `a47d7340e6a84ed54c8eade736556821c6c436a1`; later publications are outside this selection.
 
 All 346 original research files, totaling 52,136,650 bytes, retain their complete original bytes and modes. Each file was read in full and checked against its Git blob, byte count and SHA-256. The original publication contains 338 artifact files and eight metadata files. The [origin map](ORIGIN_MAP.json) records every original path, all published role aliases and every exact canonical destination. Original metadata remains literal under [publication](publication/README-original.md).
