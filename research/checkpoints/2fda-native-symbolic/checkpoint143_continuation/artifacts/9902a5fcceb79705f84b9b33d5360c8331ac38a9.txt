@@ -1,0 +1,4 @@
+import P196.Actual196BOneFiveSevenHistory
+#print axioms Actual196BOneFiveSevenHistory.third_three_thirteen_impossible
+#print axioms Actual196BOneFiveSevenHistory.first_tail_thirteenth_choices
+#print axioms Actual196BOneFiveSevenHistory.actual_B11_gap_four_thirteenth_histories
