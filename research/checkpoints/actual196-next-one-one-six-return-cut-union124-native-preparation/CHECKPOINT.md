@@ -1,9 +1,7 @@
-# Task33-only native preparation
+# Current project-edge repair
 
-Current source/data author checks pass1949/0. Only repaired Task33 is selected: one module, four endpoints, three native stages. All124 retained providers are import-only; accepted Task32 is never selected for native replay. All123 inherited rows remain literal. Every124-row project projection is regenerated;125 nodes and240 project edges pass. The strict5290-byte native stage remains literal.
+SOURCE_ONLY: actual source binding, fresh controls, 和 fresh parser binding remain pending. The failed run attempted zero native stages. Root owns the closed/future original channels.
 
-Actual DATA4e291a582281e62515b3cb32d39ab093c9a8bef8 binds481 cache addresses/101 original metadata records/46 opaque leaves, with no opaque-body acquisition. Task32 descriptor2558/carrier7e9 preserves original123 context and three receipts. Repaired Task33 source945/original e655 audit/genuine6ba9 are exact.
+Only three project adjacency lists change from [Std] to[]. All124 complete provider rows/imports remain literal, as do the preflight filter/equality 和 strict5290-byte native stage. Current project/controller pins are updated. Five frozen scope fields are normalized for a future Root-only activation.
 
-CONTROL_REVIEW_CONTRACT.json now requires current next-one-union124 schema,1/4/124/3 counts and72 exact roles, including Task32 receiving. Current Root and independent controls remain pending. Scope source_commit/activation_base/control origins remain null. No ref/workflow activation, original request, native or accepted replay occurred. Source binding, author reproducibility files and fresh one-target parser are being sealed additively.
-
-Peer review correction: Native117 identified that a broad source_object_files replacement hit the intermediate restoration123 handoff. The generator now targets only the final context record; intermediate123/246 and final124/248 are explicit and tested. No accepted proof or native process ran during this correction.
+Current evidence is under project-edge-retry/. Earlier549d author checks, builder, controls 和 parser are historical, with no current activation authority. Mathematical source/audit/genuine 和 accepted124 providers are unchanged. No accepted proof is rerun.
