@@ -2146,7 +2146,7 @@ def prepare():
     assert canonical_json({m:old[m] for m in EXPECTED_UNION122_MODULES})==old122_snapshot
     assert len(old)==123 and len(old)*2==246 and set(old)==set(EXPECTED_UNION123_MODULES)
     old123_snapshot=canonical_json(old)
-    restoration123={"status":"VERIFIED","provider_count":123,"source_object_files":248,
+    restoration123={"status":"VERIFIED","provider_count":123,"source_object_files":246,
         "providers":{m:{"source":{"bytes":old[m]["source_bytes"],"sha256":old[m]["source_sha256"]},
             "object":{"bytes":old[m]["object_bytes"],"sha256":old[m]["object_sha256"]},
             "imports":old[m]["imports"],"accepted_key":old[m]["accepted_key"],
@@ -2304,7 +2304,7 @@ def prepare():
             "received_native8_three_provider_count":3,"received_width_eleven_provider_count":1,"received_small_fourth_provider_count":1,"received_native119_three_provider_count":3,"received_task16_provider_count":1,"received_task32_provider_count":1,
             "legacy_module_count":6,"legacy_graft_count":111,
             "receiver_original_requests":0,"old_builds":0,"old_replays":0,"new_tool_builds":0,
-            "source_object_files":246,"lake_trace_synthesized":False,"ledger_written":False})
+            "source_object_files":248,"lake_trace_synthesized":False,"ledger_written":False})
         complete=True
     finally:
         record("provider-downloads.json",{"complete":complete,"records":inputs.records,
