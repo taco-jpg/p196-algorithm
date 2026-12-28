@@ -6,6 +6,7 @@ open Agent124.CodeCert
 set_option maxRecDepth 100000
 open Agent124.PrefixK Agent124.PrefixR
 
+set_option Elab.async false
 theorem short_w0 : (symWords 0).all (shortOKC ranks) = true := by
   decide +kernel
 

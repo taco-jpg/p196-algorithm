@@ -5,6 +5,7 @@ namespace Agent124.CertK6
 open Agent124.CodeCert
 set_option maxRecDepth 100000
 
+set_option Elab.async false
 private theorem memory_row_branch0000_lookup00 : belowC ranks 3 57012557 = true := by
   decide +kernel
 

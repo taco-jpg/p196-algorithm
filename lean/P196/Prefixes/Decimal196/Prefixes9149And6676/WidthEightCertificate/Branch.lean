@@ -5,6 +5,7 @@ namespace Sprint.Agent02.CertK8B
 open Agent124.CodeCert
 set_option maxRecDepth 100000
 
+set_option Elab.async false
 private theorem memory_row_branch0000_lookup00 : belowC ranks 1 19667442633 = true := by
   decide +kernel
 
