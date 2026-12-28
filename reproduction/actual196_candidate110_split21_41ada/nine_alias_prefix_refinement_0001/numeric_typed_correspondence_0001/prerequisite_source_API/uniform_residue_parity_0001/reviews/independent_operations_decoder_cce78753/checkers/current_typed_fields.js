@@ -1,0 +1,5 @@
+return function bindUniformCurrentReviewFields(operations,decoder,operationsRequest,decoderRequest){
+ const canon=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canon).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}";
+ const rows=[];for(const [role,actual,required]of [["operations",operations,operationsRequest.required_review_fields],["decoder",decoder,decoderRequest.required_review_fields]])for(const [field,expected]of Object.entries(required)){rows.push({id:role+"/"+field,pass:Object.hasOwn(actual,field)&&canon(actual[field])===canon(expected),actual:actual[field],expected});}
+ return {schema:"p196.independent.uniform_current_typed_field_binding.v1",scope:"Compatibility of the materialized independent observation record with current cce78753 requests; source/program checks are retained, not replayed",rows,pass:rows.filter(r=>r.pass).length,fail:rows.filter(r=>!r.pass).length,operations_fields:Object.keys(operationsRequest.required_review_fields).length,decoder_fields:Object.keys(decoderRequest.required_review_fields).length,subject_calls:0,prior_successes_replayed:0};
+}
