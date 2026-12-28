@@ -1,0 +1,47 @@
+function checkMatchedZeroFourteen(files,H){
+ const {declaration}=new Function(files["ASSEMBLY_UTILS.js"])();
+ const src=files["LowerZeroExitMatchedFourteen.lean"],aud=files["LowerZeroExitMatchedFourteenAudit.lean"];
+ const m=JSON.parse(files["SOURCE_CONSTRUCTION.json"]),pm=JSON.parse(files["reference/PARENT_SOURCE_CONSTRUCTION.json"]);
+ const g="same_zero_exit_fourteen_matched_zero_successor",a="same_u26_nine_one_fourteen_lower_zero_exit_matched_fourteen",p="same_u26_nine_one_fourteen_lower_zero_nine_phase_first_exit";
+ const gd=declaration(src,g),ad=declaration(src,a),gl=declaration(aud,"literal_"+g),al=declaration(aud,"literal_"+a);
+ const pd=declaration(files["reference/PARENT_SOURCE.lean"],p),pl=declaration(files["reference/PARENT_LITERAL_AUDIT.lean"],"literal_"+p);
+ const records=[];function ck(name,pass){records.push({name,pass:Boolean(pass)});}
+ ck("Source exact frozen identity",JSON.stringify(H.fingerprint(src))===JSON.stringify(m.source));
+ ck("Literal audit exact frozen identity",JSON.stringify(H.fingerprint(aud))===JSON.stringify(m.audit));
+ ck("Generic arity 26",gd.args.length===26&&gl.args.length===26);
+ ck("Actual arity 51",ad.args.length===51&&al.args.length===51);
+ ck("All actual argument names unchanged",JSON.stringify(ad.args)===JSON.stringify(pd.args));
+ ck("Complete actual telescope unchanged",ad.telescope===pd.telescope&&al.telescope===pd.telescope);
+ ck("Complete source parent retained",ad.conclusion==="("+pd.conclusion+") ∧\n    ("+m.new_witness_extension+")");
+ ck("Complete literal parent retained",al.conclusion==="("+pl.conclusion+") ∧\n    ("+m.new_literal_witness_extension+")");
+ ck("Whole previous witness extension retained",m.new_witness_extension===pm.new_witness_extension+" ∧\n        "+m.new_guarded_consequence);
+ ck("Generic literal telescope exact",gl.telescope===m.generic_interfaces[g].literal_telescope);
+ ck("Generic literal result exact",gl.conclusion===m.generic_interfaces[g].literal_conclusion);
+ ck("Generic predicates fully expanded",!(/\b(?:ZeroNineExit|Matched|LowerMismatch)\b/.test(gl.telescope+" "+gl.conclusion)));
+ ck("Actual phase predicates fully expanded",!(/\b(?:ZeroNinePhase|ZeroNineExit|Matched|LowerMismatch|UpperMismatch)\b/.test(al.conclusion)));
+ ck("One parent import",JSON.stringify([...src.matchAll(/^import (.+)$/gm)].map(x=>x[1]))===JSON.stringify(["LowerZeroNinePhaseExit"]));
+ ck("One current audit import",JSON.stringify([...aud.matchAll(/^import (.+)$/gm)].map(x=>x[1]))===JSON.stringify(["LowerZeroExitMatchedFourteen"]));
+ ck("Exact two public source queries",JSON.stringify([...src.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]))===JSON.stringify([g,a]));
+ ck("Exact two literal queries",JSON.stringify([...aud.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]))===JSON.stringify(["literal_"+g,"literal_"+a]));
+ ck("No admitted proof",!(/\b(?:sorry|admit|axiom)\b/.test(src.replace(/^#print axioms .+$/gm,""))));
+ ck("Five exact existing helper copies",src.includes(pm.copied_private_helpers.whole_source_span)&&JSON.stringify(m.copied_private_helpers)===JSON.stringify(pm.copied_private_helpers));
+ ck("Three new scalar proofs",files["NEW_SCALAR_HELPERS.lean.txt"].match(/^private theorem /gm).length===3&&src.includes(files["NEW_SCALAR_HELPERS.lean.txt"]));
+ ck("Complete generic proof inserted exactly",src.includes(files["GENERIC_PROOF.lean.txt"]));
+ ck("Exact original51 parent application",src.includes("P196.Research.LowerZeroNinePhaseExit."+p+" "+pd.args.join(" ")));
+ ck("Eight guards unchanged",files["ACTUAL_PROOF.lean.txt"].includes("intro headNotEight pTen qEleven uSixteen qTen zeroAt34 lower36 lower37"));
+ ck("SAME first witness reused",files["ACTUAL_PROOF.lean.txt"].includes("refine ⟨j,base,after,inner,bound,matchAt,pBase,uBase,backAt,lowAfter,word,run,runU,"));
+ ck("SAME secondary k reused",files["ACTUAL_PROOF.lean.txt"].includes("obtain ⟨k,afterK,insideK,runK,stateK⟩ := phaseExit")&&files["ACTUAL_PROOF.lean.txt"].includes("refine ⟨k,afterK,insideK,runK,stateK,?_⟩"));
+ ck("New selection remains returned implication",m.new_guarded_consequence.includes("U k = 14 → Matched A V k 0 →"));
+ ck("No caller premise added",m.additional_public_premises.length===0&&m.low_C_premise_added===false);
+ ck("Interior derived from checked matched boundary",files["GENERIC_PROOF.lean.txt"].includes("matched_terminal_room A V i 0")&&files["GENERIC_PROOF.lean.txt"].includes("matched_terminal_room A V (i + 1) 9"));
+ ck("Uses checked general ancestor phase",files["GENERIC_PROOF.lean.txt"].includes("same_matched_ancestor_phase_step A P V i 0"));
+ ck("No self-matched premise substitution",!files["GENERIC_PROOF.lean.txt"].includes("same_self_matched_low_zero_successor"));
+ const scalar=JSON.parse(files["CURRENT_SCALAR_DATA.json"]);
+ ck("New scalar DATA is preserved",scalar.failed===0&&scalar.passed===21&&scalar.records.every(x=>x.pass)&&scalar.old_suites_rerun===false&&scalar.native_calls===0);
+ const peer=JSON.parse(files["reference/FOUR_RETURN_GENUINE_REVIEW.json"]);
+ ck("Later genuine grandparent review bound",peer.status==="PASS_INDEPENDENT_SOURCE_REVIEW_UNCOMPILED"&&peer.candidate.commit===pm.parent_candidate&&peer.source_changes_requested.length===0);
+ ck("Source-only qualification",m.status==="SOURCE_ONLY_UNCOMPILED"&&m.native_calls===0&&m.global_closure===false);
+ ck("Terminal mismatch retained",m.lower_mismatch_alternative_retained===true&&m.parent_source_conclusion.includes("LowerMismatch"));
+ return {schema:1,status:records.every(x=>x.pass)?"PASS_CURRENT_SOURCE_DATA":"FAIL_CURRENT_SOURCE_DATA",records,passed:records.filter(x=>x.pass).length,failed:records.filter(x=>!x.pass).length,native_calls:0,old_suites_rerun:false};
+}
+return {checkMatchedZeroFourteen};
