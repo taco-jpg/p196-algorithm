@@ -390,7 +390,7 @@ def execute(package, evidence, state):
     plan = load_json(package / 'plan.json', PLAN_SHA)
     need(plan['status'] == 'BOUND_15_FULL_IMPORTS_FIRST_COMPILE_AND_SAME_OBJECT_OFFICIAL_PENDING_ACTIVATION' and
          plan['module'] == MODULE and plan['module_count'] == 1 and plan['endpoint_count'] == 5 and
-         plan['endpoints'] == ["Agent104.DFASafety.NativeRefinements.NineAliasPrefixRefinement0001.next_projection","Agent104.DFASafety.NativeRefinements.NineAliasPrefixRefinement0001.acceptance_iff","Agent104.DFASafety.NativeRefinements.NineAliasPrefixRefinement0001.run_prefix_view","Agent104.DFASafety.NativeRefinements.NineAliasPrefixRefinement0001.current_aliases_separated","Agent104.DFASafety.NativeRefinements.NineAliasPrefixRefinement0001.original196_invariant_lifts"] and
+         plan['endpoints'] == ["Agent104.DFASafety.NativeRefinements.NineAliasPrefixRefinement0001.next_projection","Agent104.DFASafety.NativeRefinements.NineAliasPrefixRefinement0001.memory_projection","Agent104.DFASafety.NativeRefinements.NineAliasPrefixRefinement0001.current_alias_family_separated","Agent104.DFASafety.NativeRefinements.NineAliasPrefixRefinement0001.saved_aliases_separated","Agent104.DFASafety.NativeRefinements.NineAliasPrefixRefinement0001.joint_state_capacity_bounds"] and
          plan['accepted_dependencies'] == plan['required_dependencies'] == 15 and
          plan['protected_paths'] == PROTECTED_COUNT and plan['target_closure'] == 16 and
          plan['hosted_target_compile_limit'] == plan['planned_new_target_compiles'] == 1 and
