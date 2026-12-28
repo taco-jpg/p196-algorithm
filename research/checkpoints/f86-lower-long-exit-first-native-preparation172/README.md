@@ -1,0 +1,5 @@
+# Disabled first LongExit validation
+
+The unchanged reviewed LongExit source and complete literal audit are prepared for only their own compilation, same-object official replay and full audit. Both canonical carrier and repaired FirstExit are exact checked input objects, restored by hardlinks; no accepted stage repeats. The64 checked inputs,1471 standard objects and five runtime components retain the same before/after guards. CPU0,60-second wall/CPU,8GiB memory and64MiB stack/log limits, stop-on-first-failure, cleanup and full-wrapper accounting are unchanged.
+
+The full lower-history lower bound670.06375538599588 and comparable native450.45655887499588 are retained with earliest overhead UNKNOWN and all prior failures unchanged. Original153 accounting is separate. The saved Root task snapshot is not a new grant. Current independent controls, fresh unexpired Root authorization and complete enabled readback are required before any launch. No native or historical suite was run in this preparation.
