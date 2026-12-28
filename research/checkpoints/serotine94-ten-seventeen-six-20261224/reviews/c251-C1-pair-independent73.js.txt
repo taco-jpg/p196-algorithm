@@ -1,0 +1,109 @@
+function review(inputs,U,H){
+  const checks=[], details={conservation:[],local_rows:{},contexts:[],resolved_findings:[]};
+  const add=(name,pass,evidence)=>checks.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})});
+  const norm=s=>s.replace(/\s+/g," ").trim();
+  const imports=s=>[...s.matchAll(/^import ([^\n]+)/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+  const identity=(raw,p)=>typeof raw==="string"&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256&&U.git(raw)===p.blob;
+  const stripDecl=s=>norm(s.replace(/^(?:private )?theorem \w+|^example/,""));
+  const expected={
+    full25:{blob:"2ae010cbb32ba36af73a9f84649a71029952b0e3",bytes:640809,sha256:"f98ff647d562260f8349c6c515925a59ee2646bf793c0acb69f688095cae34f9"},
+    full8R0:{blob:"3f07245cc0410aeaa86ceb79390f0c90207aee3e",bytes:413534,sha256:"8836293c66a64cf4ecd1b1def1601b2d40434f3e0db021cc3bd5f165405fc327"},
+    full8R1:{blob:"4632ec9faf1bf4dded492513a7041b2102b94fce",bytes:413549,sha256:"7026626f6128557f194ca00d0650ffac24041199e855d7661928074708f26b55"},
+    inverse:{blob:"13a30608c3b5f1c7cb5f2f2ad483fa8cb72a7652",bytes:865727,sha256:"fb761688ac45e3e72383db33a88bf6c16cd58c433b5280273eef9844a8c36e1a"},
+    old49:{blob:"78f563afd8539fdd466196dd0cd6995dc296310b",bytes:463055,sha256:"f8e9f9bd1c221097b6d8e9952673db2d95bc81362c47fa3a69288c3b7938b4f9"},
+    old42:{blob:"8d9ae1fa4c2159c1b8219b7b24e033340e196071",bytes:51709,sha256:"a9fab8c7b8b710ed97b69fa1e16f74dc99f88530ae0b7001144eb11876d76397"}
+  };
+  for(const [k,p] of Object.entries(expected))add("immutable "+k+" complete identity",identity(inputs[k],p),p);
+  const c25=JSON.parse(inputs.full25),c8=JSON.parse(inputs.full8R1),old8=JSON.parse(inputs.full8R0),inv=JSON.parse(inputs.inverse),p49=JSON.parse(inputs.old49),p42=JSON.parse(inputs.old42);
+  add("attribution inverse embeds both exact whole contracts",inv.complete_old_contract===inputs.full8R0&&inv.complete_selected_contract===inputs.full8R1);
+  const expectedOps=[{pointer:"/path",before:old8.path,after:c8.path},{pointer:"/prior_review_authority/reviewer",before:"/root/verification_route",after:"/root/boundary_physical"},{pointer:"/prior_review_authority/same_agent_prior_review_disclosed",before:true,after:false}];
+  add("only the three disclosed attribution operations",U.eq(inv.operations,expectedOps));
+  function apply(obj,ops,reverse){const x=JSON.parse(JSON.stringify(obj));for(const op of (reverse?[...ops].reverse():ops)){const ks=op.pointer.slice(1).split("/");let t=x;for(const k of ks.slice(0,-1))t=t[k];const a=reverse?op.after:op.before,b=reverse?op.before:op.after;if(!U.eq(t[ks.at(-1)],a))throw Error("metadata preimage");t[ks.at(-1)]=b;}return x;}
+  add("independent metadata forward reproduces selected bytes",U.canonical(apply(old8,inv.operations,false))===inputs.full8R1);
+  add("independent metadata reverse restores historical bytes",U.canonical(apply(c8,inv.operations,true))===inputs.full8R0);
+  const patched=(new Function(inv.complete_patch_program))()(inputs.full8R0,inputs.old42,U);
+  add("author post-constructor patch reproduces the same exact successor",patched.raw===inputs.full8R1&&patched.whole_byte_inverse===true);
+  add("historical peer reviewer is authenticated as boundary_physical",p42.reviewer==="boundary_physical"&&p49.reviewer==="boundary_physical");
+  add("source author and packet author are distinct from this reviewer",[c25,c8].every(c=>c.source_author==="/root"&&c.contract_and_checker_author==="/root/verification_route"));
+  add("selected peer attribution agrees with both old receipts",[c25,c8].every(c=>c.prior_review_authority.reviewer==="/root/boundary_physical"&&c.prior_review_authority.same_agent_prior_review_disclosed===false));
+  add("both historical source bodies match the authenticated peer bodies",c25.source_conservation.complete_old_source===p49.complete_selected_source&&c8.source_conservation.complete_old_source===p42.complete_subject_source);
+  add("both historical audit bodies match the authenticated peer bodies",c25.source_conservation.complete_old_audit===p49.complete_unchanged_audit&&c8.source_conservation.complete_old_audit===p42.complete_subject_audit);
+  for(const [tag,c,arity,helperCount,nodeCount,edgeCount] of [["full25",c25,25,17,5,5],["full8",c8,8,1,4,4]]){
+    const source=c.complete_source,audit=c.complete_audit,sc=c.source_conservation,ctx=c.complete_context,ds=H.declarations(source);
+    const pub=ds.filter(d=>d.header.startsWith("theorem ")),face=c.public_interfaces.interfaces[0],localName=face.name.split(".").at(-1),d=pub[0];
+    add(tag+" new source and audit exact identities",identity(source,c.source)&&identity(audit,c.audit));
+    add(tag+" old source and audit exact identities",identity(sc.complete_old_source,sc.old_source_pin)&&identity(sc.complete_old_audit,sc.old_audit_pin));
+    add(tag+" source and audit imports exact",U.eq(imports(source),c.public_interfaces.source_imports)&&U.eq(imports(audit),[c.public_interfaces.module]));
+    add(tag+" one public theorem with all ordered inputs",pub.length===1&&d.name===localName&&H.inputs(d.header).length===arity&&U.eq(H.inputs(d.header),face.ordered_inputs)&&face.explicit_inputs===arity);
+    add(tag+" exact full source header",d.header===face.complete_source_header);
+    const pos=audit.search(/^example\b/m),end=audit.indexOf(":=",pos),actualAuditHeader=audit.slice(pos,end).trimEnd();
+    add(tag+" full typed audit header matches source",actualAuditHeader===face.complete_audit_header&&stripDecl(actualAuditHeader)===stripDecl(d.header)&&U.eq(H.inputs(actualAuditHeader),face.ordered_inputs));
+    const body=audit.slice(end+2).split(/\n#/)[0].trim().replace(/^by\s+exact\s+/,"").trim();
+    add(tag+" exact ordered qualified audit application",norm(body)===face.name+" "+face.ordered_inputs.join(" "));
+    add(tag+" qualified axioms query",audit.split("\n").includes("#print axioms "+face.name));
+    let current={source:sc.complete_old_source,audit:sc.complete_old_audit},steps=[],forward=true;
+    for(const [index,op] of sc.operations.entries()){
+      const before=current[op.which],count=before.split(op.from).length-1,after=before.split(op.from).join(op.to);
+      const ok=count===op.count&&U.sha256(before)===op.before_sha256&&U.sha256(after)===op.after_sha256;
+      forward=forward&&ok;current[op.which]=after;steps.push({index,label:op.label,which:op.which,count,pass:ok});
+    }
+    add(tag+" complete sequential source/audit transformations",forward&&current.source===source&&current.audit===audit);
+    let reverse=true;
+    for(const op of [...sc.operations].reverse()){const before=current[op.which],count=before.split(op.to).length-1,after=before.split(op.to).join(op.from);reverse=reverse&&count===op.count&&U.sha256(before)===op.after_sha256&&U.sha256(after)===op.before_sha256;current[op.which]=after;}
+    add(tag+" complete whole-byte inverse",reverse&&current.source===sc.complete_old_source&&current.audit===sc.complete_old_audit);
+    details.conservation.push({module:c.public_interfaces.module,steps,forward,reverse,old_source:sc.old_source_pin,new_source:c.source,old_audit:sc.old_audit_pin,new_audit:c.audit});
+    add(tag+" literal helper bodies and independent identities",sc.literal_helper_blocks.length===helperCount&&sc.literal_helper_blocks.every(h=>source.includes(h.complete_text)&&sc.complete_old_source.includes(h.complete_text)&&U.bytes(h.complete_text)===h.bytes&&U.sha256(h.complete_text)===h.sha256));
+    const optionLines=s=>s.split("\n").filter(l=>l.startsWith("set_option "));
+    add(tag+" options preserved without resource changes",U.eq(optionLines(source),optionLines(sc.complete_old_source))&&U.eq(optionLines(audit),optionLines(sc.complete_old_audit))&&!/maxHeartbeats|maxRecDepth|native_decide|sorry|admit/.test(source));
+    add(tag+" complete context source identities",ctx.source_records.length===nodeCount&&ctx.source_records.every(r=>identity(r.complete_text,r.pin)&&U.eq(imports(r.complete_text),r.direct_imports)));
+    const names=ctx.source_records.map(r=>r.module),edges=ctx.source_records.flatMap(r=>r.direct_imports.filter(i=>names.includes(i)).map(i=>({from:r.module,to:i})));
+    add(tag+" complete import graph recovered from source",edges.length===edgeCount&&U.eq(edges,ctx.project_edges)&&ctx.project_node_count===nodeCount&&ctx.project_edge_count===edgeCount);
+    const order=ctx.dependency_first_topological_order;
+    add(tag+" dependency-first topological order and new source join",order.length===nodeCount&&new Set(order).size===nodeCount&&edges.every(e=>order.indexOf(e.to)<order.indexOf(e.from))&&ctx.source_records.at(-1).complete_text===source&&U.eq(order,names));
+    const originals=ctx.original_descriptors;
+    add(tag+" original descriptors bind exact dependency source bytes",originals.length===nodeCount-1&&originals.every(o=>{const r=ctx.source_records.find(x=>x.module===o.module);return !!r&&o.source.bytes===r.pin.bytes&&o.source.sha256===r.pin.sha256&&o.object.bytes>0&&/^[a-f0-9]{64}$/.test(o.object.sha256);}));
+    add(tag+" complete called public declarations found in exact owning sources",c.called_public_APIs.every(a=>{const r=ctx.source_records.find(x=>x.module===a.module);return !!r&&identity(r.complete_text,a.pin)&&r.complete_text.includes(a.complete_header_or_definition);}));
+    add(tag+" imported data definitions found literally",c.imported_public_definitions.every(a=>{const r=ctx.source_records.find(x=>x.module===a.module);return !!r&&identity(r.complete_text,a.pin)&&r.complete_text.includes(a.complete_definition);}));
+    add(tag+" generation record identity and complete source/audit output",identity(U.canonical(c.generation.complete_record),c.generation.pin)&&c.generation.complete_record.output.source===source&&c.generation.complete_record.output.audit===audit);
+    add(tag+" source-only new target and restoration-only originals",c.native.status==="NOT_RUN"&&c.native.compile===false&&c.native.official_replay===false&&c.native.imported_audit===false&&c.original_authority.object_bodies_fetched===0&&c.original_authority.restoration_only===true&&ctx.current_phase_overlay.every(x=>x.status==="ORIGINAL_ACCEPTED_RESTORE_ONLY"));
+    details.contexts.push({module:c.public_interfaces.module,nodes:nodeCount,edges:edgeCount,records:ctx.source_records.map(r=>({module:r.module,pin:r.pin,historical_status:r.status})),original_modules:originals.map(o=>o.module)});
+  }
+  const newNative=c25.original_authority.new_six_success_original,I=c25.original_authority.whole_intake;
+  add("whole six-success intake identity exact",identity(U.canonical(I),c25.original_authority.pins.six_success));
+  const accepted=I.accepted.find(x=>x.module===newNative.module);
+  add("accepted f8c6 source and audit join exact",!!accepted&&U.eq(accepted.source,newNative.selected_source)&&U.eq(accepted.audit,newNative.selected_audit)&&accepted.source.blob==="f8c6fcb350adc58d302baf83b1b16dc37390d8f8");
+  add("accepted f8c6 object and individual acceptance join",!!accepted&&accepted.object.bytes===newNative.object.bytes&&accepted.object.sha256===newNative.object.sha256&&U.eq(accepted.acceptance,newNative.original_individual_acceptance));
+  add("historical f8c6 source-only label preserved with explicit accepted overlay",c25.complete_context.source_records.find(r=>r.module===newNative.module).status==="SOURCE_ONLY_NOT_RUN"&&c25.complete_context.current_phase_overlay.find(r=>r.module===newNative.module).evidence.blob===c25.original_authority.pins.six_success.blob&&newNative.registry_admission_claim===false);
+  const decl=(src,name)=>H.declarations(src).find(x=>x.name===name).raw;
+  const d25=decl(c25.complete_source,"SixteenTenThreeTwelveData"),d8=decl(c8.complete_source,"GrowingSevenEightFourData");
+  const caller25=["Admissible LE e","Admissible LF f","Admissible LG g","Admissible LH h","Admissible LI i","PhysicalStep e c LE LC","PhysicalStep f e LF LE","PhysicalStep g f LG LF","PhysicalStep h g LH LG","PhysicalStep i h LI LH","B ≤ 1","Prefix c LC 16 10 (3 + 9 * B)"];
+  const fields25=norm(d25.slice(d25.indexOf(":=")+2)).split(/\s*∧\s*/);
+  add("full25 preserves all twelve original caller fields",U.eq(fields25.slice(0,12),caller25)&&fields25.length===17);
+  add("full25 four complete nongrowing rows and final growing record",U.eq(fields25.slice(12),["NongrowingThreeData e LE LC 8 5 (1 + 5 * B) 0 0 0 0 0 (1 - B)","NongrowingThreeData f LF LE 4 2 (10 + 3 * B) 0 0 1 0 1 (1 - B)","NongrowingThreeData g LG LF 2 1 (5 + B) 0 0 0 0 0 B","NongrowingThreeData h LH LG 1 0 (12 + B) 0 0 1 0 1 (1 - B)","GrowingTenNineBitData i LI LH B"]));
+  const gd=decl(c25.complete_source,"GrowingTenNineBitData");
+  add("final growing record is unchanged and keeps reflected third free",decl(c25.source_conservation.complete_old_source,"GrowingTenNineBitData")===gd&&gd.includes("carry p (L - 3) ≤ 1")&&!gd.includes("carry p (L - 3) ="));
+  const main=decl(c25.complete_source,"physical_five_older_steps_sixteen_ten_three_twelve");
+  add("width-three parity exclusion precedes first third-column inverse",main.indexOf("have fitE : 4 ≤ LE")<main.indexOf("have eThird :=")&&main.includes("haE.2.2.2.2 1")&&main.includes("physical_even_head_second e c LE LC 8 5 0")&&main.includes("have fitC : 4 ≤ LC := by omega"));
+  add("all later same-width source fits precede third inverse uses",["F","G","H"].every(z=>main.indexOf("have fit"+z+" : 4 ≤ L"+z)<main.indexOf("have "+z.toLowerCase()+"Third :=")));
+  add("full25 final constructor retains original five maps in order",norm(main).includes("exact ⟨haE, haF, haG, haH, haI, ec, fe, gf, hg, ih, bit, prefixData, eData, fData, gData, hData, iData⟩")&&main.includes("physical_one_zero_twelve_bit i h LI LH B haI ih bit hData.2.2.2.1"));
+  const fields8=norm(d8.slice(d8.indexOf(":=")+2)).split(/\s*∧\s*/);
+  add("full8 complete thirteen-field conclusion preserves explicit growth",fields8.length===13&&U.eq(fields8.slice(0,4),["Admissible LC c","PhysicalStep c b LC LB","Prefix b LB 7 8 4","carry c LC = 1"]));
+  add("full8 actual low bits and distinct reflected-third bound retained",U.eq(fields8.slice(4),["3 ≤ LC","LB = LC + 1","Prefix c LC 16 (1 + 9 * carry c 2) (3 + 9 * carry c 3)","carry c 1 = 1","carry c (LC - 1) = carry c 2","carry c (LC - 2) = carry c 3","carry c 2 ≤ 1","carry c 3 ≤ 1","carry c (LC - 3) ≤ 1"]));
+  const m8=decl(c8.complete_source,"physical_growing_seven_eight_four_incoming");
+  add("full8 source fit precedes every local cell access",m8.indexOf("input_fits_three")<m8.indexOf("local_facts c LC 0")&&m8.includes("local_facts c LC 2"));
+  const fit8=decl(c8.complete_source,"input_fits_three");
+  add("full8 source fit uses SAME target admissibility and symmetry",fit8.includes("physical_step_admissible c b LC LB haC cb")&&fit8.includes("have equality : b 0 = b 2")&&fit8.includes("prefixB.2.2.2"));
+  const rowDetails=[];
+  for(const B of [0,1])for(const row of [{name:"e",Y:3+9*B,high:0,X:1+5*B,K:0,H:1-B},{name:"f",Y:1+5*B,high:1,X:10+3*B,K:1,H:1-B},{name:"g",Y:10+3*B,high:0,X:5+B,K:0,H:B},{name:"h",Y:5+B,high:1,X:12+B,K:1,H:1-B}]){
+    const all=[];for(let X=0;X<=18;X++)for(let h=0;h<=1;h++){const K=Math.floor(X/10);if(Math.floor((X+h)/10)===row.high&&row.Y+10*(K+row.high)===2*X+h)all.push({X,K,H:h});}
+    rowDetails.push({B,name:row.name,actual:all,expected:[{X:row.X,K:row.K,H:row.H}]});
+  }
+  add("all eight new third-coordinate rows satisfy exact unique local laws",rowDetails.every(x=>U.eq(x.actual,x.expected)));details.local_rows.full25=rowDetails;
+  const iRows=[];for(const B of [0,1])for(let X=0;X<=18;X++)for(let h=0;h<=1;h++){const K=Math.floor((X+1)/10);if(Math.floor((X+h)/10)===0&&12+B+10*K===X+10)iRows.push({B,X,K,H:h});}
+  add("final growing high3 has both bit values in both B rows",U.eq(iRows,[{B:0,X:2,K:0,H:0},{B:0,X:2,K:0,H:1},{B:1,X:3,K:0,H:0},{B:1,X:3,K:0,H:1}]));details.local_rows.final_growing=iRows;
+  const fourRows=[];for(let x=0;x<=18;x++)for(let y=0;y<=18;y++)for(let h3=0;h3<=1;h3++){const l2=Math.floor((x+1)/10),l3=Math.floor((y+l2)/10),h2=Math.floor((y+h3)/10),h1=Math.floor((x+h2)/10);if(l2<=1&&l3<=1&&h1<=1&&h2<=1&&8+10*(l2+1)===x+17+h1&&4+10*(l3+h1)===y+x+l2+h2)fourRows.push({x,y,l2,l3,h1,h2,h3});}
+  const expectedFour=[];for(const l2 of [0,1])for(const l3 of [0,1])for(const h3 of [0,1])expectedFour.push({x:1+9*l2,y:3+9*l3,l2,l3,h1:l2,h2:l3,h3});
+  add("full8 all four correlated prefixes preserve both high3 values",U.eq(fourRows,expectedFour));details.local_rows.full8=fourRows;
+  details.resolved_findings.push({classification:"ANCILLARY_ATTRIBUTION_ONLY",historical:expected.full8R0,selected:expected.full8R1,inverse:expected.inverse,changes:inv.operations,source_or_audit_change:false});
+  return {schema:"p196-independent-source-review-result-v1",reviewer:"/root/boundary_physical",subject_sources:[c25.source,c8.source],subject_audits:[c25.audit,c8.audit],check_count:checks.length,checks,all_checks_pass:checks.every(x=>x.pass),failed_checks:checks.filter(x=>!x.pass),details,native:"NOT_RUN",actions:{native:false,original_endpoints:false,object_or_archive_bodies:false,ref_mutations:false,controller_changes:false}};
+}

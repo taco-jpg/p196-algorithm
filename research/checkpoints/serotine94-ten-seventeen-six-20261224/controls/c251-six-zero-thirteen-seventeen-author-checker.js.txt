@@ -1,0 +1,76 @@
+function check(U,H,I,custodyRaw){
+ const out=[],add=(id,pass,detail)=>out.push({id,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const pin=(raw,p)=>U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+ const norm=s=>s.replace(/\s+/g," ").trim(),imports=s=>[...s.matchAll(/^import ([^\n]+)/gm)].map(m=>m[1].trim());
+ add("new.source.identity",pin(I.source.raw,I.source.pin));add("new.audit.identity",pin(I.audit.raw,I.audit.pin));
+ add("old.source.identity",pin(I.donor.raw,I.donor.pin));add("old.audit.identity",pin(I.donor_audit.raw,I.donor_audit.pin));
+ add("old.acceptance.identity",pin(I.donor_acceptance.raw,I.donor_acceptance.pin));
+ const da=JSON.parse(I.donor_acceptance.raw);
+ add("old.acceptance.source.join",JSON.stringify(da).includes(I.donor.pin.sha256));
+ add("ordinary.custody.identity",pin(custodyRaw,I.incoming_custody_pin));
+ const custody=JSON.parse(custodyRaw),A=custody.original_incoming_custody;
+ const ar=A.ordinary_records.find(x=>x.name==="acceptance.json"),acceptance=JSON.parse(ar.complete_raw);
+ add("incoming.original.acceptance.identity",pin(ar.complete_raw,ar.pin));
+ add("incoming.original.acceptance.passed",acceptance.status==="passed"&&acceptance.target_key===A.accepted_module_key);
+ add("incoming.source.acceptance.join",acceptance.source_sha256===I.context.records[3].pin.sha256);
+ add("incoming.public.endpoint.accepted",acceptance.endpoints.includes(I.final_supplier));
+ add("incoming.complete.report.identity",pin(A.full_original_canonical_report.complete_raw,A.full_original_canonical_report.pin));
+ add("incoming.report.unprojected",A.full_original_canonical_report.projection==="NONE"&&A.full_original_canonical_report.native_status==="passed");
+ add("incoming.audit.registry.identities",pin(A.original_audit.complete_text,A.original_audit.pin)&&pin(A.registry.complete_text,A.registry.pin));
+ add("incoming.publication.qualification.retained",I.original_precision.publication_qualification===A.publication_qualification);
+ add("incoming.no.opaque.acquisition",A.original_object_metadata.acquisition==="NOT_ACQUIRED"&&A.original_archive_metadata.acquisition==="NOT_ACQUIRED");
+ const ds=H.declarations(I.source.raw),publicDs=ds.filter(d=>d.header.startsWith("theorem ")),d=publicDs[0],f=I.interface;
+ add("public.one.full15",publicDs.length===1&&H.inputs(d.header).length===15);
+ add("public.exact.header",d.header===f.complete_source_header);
+ add("public.exact.ordered.inputs",U.eq(H.inputs(d.header),["i","j","k","l","LI","LJ","LK","LL","haJ","haK","haL","ji","kj","lk","prefixData"]));
+ const at=I.audit.raw.search(/^example\b/m),ae=I.audit.raw.indexOf(":=",at),ah=I.audit.raw.slice(at,ae).trimEnd();
+ add("audit.full.type.match",norm(ah.replace(/^example/,""))===norm(d.header.replace(/^theorem \w+/,"")));
+ add("audit.ordered.call",norm(I.audit.raw.slice(ae+2).split(/\n#/)[0])===f.qualified_name+" "+f.ordered_inputs.join(" "));
+ add("audit.qualified.query",I.audit.raw.includes("#print axioms "+f.qualified_name));
+ add("source.only.existing.imports",U.eq(imports(I.source.raw),["P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix","P196.Prefix10171.Branch1279.PhysicalTransport"]));
+ add("source.no.resource.or.axiom.change",I.source.raw.includes("set_option autoImplicit false")&&I.source.raw.includes("set_option Elab.async false")&&!/set_option max|sorry|native_decide|^axiom /m.test(I.source.raw));
+ add("same.caller.no.new.clock.or.fit",!/\bCanonical\b|\borbit\b|\b4 ≤\b/.test(d.header)&&d.header.includes("(ji : PhysicalStep j i LJ LI) (kj : PhysicalStep k j LK LJ)")&&d.header.includes("(lk : PhysicalStep l k LL LK)"));
+ let s=I.donor.raw,sourceOps=true;
+ for(const op of I.conservation.source_operations){sourceOps=sourceOps&&U.sha256(s)===op.before_sha256&&s.split(op.from).length-1===op.count&&s.indexOf(op.from)===op.start;s=s.split(op.from).join(op.to);sourceOps=sourceOps&&U.sha256(s)===op.after_sha256;}
+ add("source.all7.operations",I.conservation.source_operations.length===7&&sourceOps&&s===I.source.raw);
+ let back=s,inverse=true;
+ for(const op of [...I.conservation.source_operations].reverse()){inverse=inverse&&U.sha256(back)===op.after_sha256;if(op.to==="")back=back.slice(0,op.start)+op.from+back.slice(op.start);else{inverse=inverse&&back.split(op.to).length-1===op.count;back=back.split(op.to).join(op.from);}inverse=inverse&&U.sha256(back)===op.before_sha256;}
+ add("source.complete.inverse",inverse&&back===I.donor.raw);
+ let audit=I.donor_audit.raw,auditOps=true;
+ for(const op of I.conservation.audit_operations){auditOps=auditOps&&U.sha256(audit)===op.before_sha256&&audit.split(op.from).length-1===op.count;audit=audit.split(op.from).join(op.to);auditOps=auditOps&&U.sha256(audit)===op.after_sha256;}
+ add("audit.all3.operations",auditOps&&I.conservation.audit_operations.length===3&&audit===I.audit.raw);
+ for(const op of [...I.conservation.audit_operations].reverse())audit=audit.split(op.to).join(op.from);
+ add("audit.complete.inverse",audit===I.donor_audit.raw);
+ const literal=I.conservation.literal_helper;
+ add("literal.emitted.helper",I.source.raw.includes(literal.complete_text)&&I.donor.raw.includes(literal.complete_text)&&U.bytes(literal.complete_text)===literal.bytes&&U.sha256(literal.complete_text)===literal.sha256);
+ const first=ds.find(x=>x.name==="six_zero_thirteen_bit_incoming").raw,second=ds.find(x=>x.name==="three_zero_even_incoming").raw;
+ const originals=H.declarations(I.donor.raw);
+ const chunks={first:originals.find(x=>x.name==="six_zero_fourteen_incoming").raw,second:originals.find(x=>x.name==="three_zero_seven_incoming").raw};
+ let partPass=true;
+ for(const op of I.conservation.source_part_operations){const x=chunks[op.which];partPass=partPass&&U.sha256(x)===op.before_sha256&&x.split(op.from).length-1===op.count;chunks[op.which]=x.split(op.from).join(op.to);partPass=partPass&&U.sha256(chunks[op.which])===op.after_sha256;}
+ add("both.incoming.helper.part.inverses",partPass&&chunks.first===first&&chunks.second===second);
+ add("no.copied.special.one.ten.proof",!I.source.raw.includes("private theorem one_ten_third_lower"));
+ add("existing.general.bound.one.call",I.source.raw.split("output_outer_one_next_bound").length-1===1&&I.source.raw.includes(I.final_supplier+"\n      l LL haL emitted.1 emitted.2.1"));
+ add("first.fit.before.cells",first.indexOf("have fit := input_width_ge_four")<first.indexOf("folded_carry_transition p L 0")&&first.includes("13 + 4 * B"));
+ add("second.fit.before.cells",second.indexOf("have fit := input_width_ge_four")<second.indexOf("folded_carry_transition p L 0")&&second.includes("6 + 2 * B"));
+ add("two.new.isolated.scalars",["odd_third_zero_ports","even_third_after_one"].every(n=>ds.some(x=>x.name===n&&x.header.startsWith("private theorem "))));
+ add("first.exact.row",first.includes("Prefix p L 3 0 (6 + 2 * B)")&&first.includes("odd_third_zero_ports B (p 2) (carry p (L - 3))"));
+ add("second.exact.row",second.includes("Prefix p L 1 10 (2 + B)")&&second.includes("even_third_after_one B (p 2) (carry p (L - 3))"));
+ add("same.three.edges.in.endpoint",d.raw.includes("six_zero_thirteen_bit_incoming j i LJ LI B haJ ji bit originalPrefix")&&d.raw.includes("three_zero_even_incoming k j LK LJ B haK kj bit jPrefix")&&d.raw.includes("emitted_prefix l k LL LK 1 10 (2 + B) lk kPrefix"));
+ add("both.original.siblings.retained",d.header.includes("Prefix i LI 6 0 13 ∨ Prefix i LI 6 0 17")&&d.raw.includes("⟨0, by decide, thirteen⟩")&&d.raw.includes("⟨1, by decide, seventeen⟩"));
+ add("context.all.five.identities",I.context.records.length===5&&I.context.records.every(r=>pin(r.complete_text,r.pin)));
+ const names=I.context.records.map(r=>r.module),edges=I.context.records.flatMap(r=>imports(r.complete_text).filter(n=>names.includes(n)).map(n=>({from:r.module,to:n})));
+ add("context.complete.five.edges",edges.length===5&&U.eq(edges,I.context.edges));
+ add("context.topological.order",U.eq(I.context.topological_order,names)&&edges.every(e=>names.indexOf(e.to)<names.indexOf(e.from)));
+ add("context.no.accepted.donor.recompile",!names.includes("P196.Direct196Nongrowth.SixZeroFourteenThreeOlderSteps")&&!I.source.raw.includes("import P196.Direct196Nongrowth.SixZeroFourteenThreeOlderSteps"));
+ add("all.nine.called.public.headers",I.called_apis.length===9&&I.called_apis.every(a=>{const r=I.context.records.find(x=>x.module===a.module);return r&&pin(r.complete_text,a.source)&&r.complete_text.includes(a.complete_header)&&a.complete_header.startsWith("theorem ");}));
+ add("foundation.prefix.physical.literal.parents",I.context.records.slice(0,3).every((r,i)=>U.eq(r,I.old_three_records[i])));
+ add("incoming.source.literal.custody",I.context.records[3].complete_text===custody.complete_source_closure.find(r=>r.module===I.context.records[3].module).complete_source);
+ add("four.original.source.bindings",I.original_three_descriptors.every((x,i)=>x.source.sha256===I.context.records[i].pin.sha256&&x.source.bytes===I.context.records[i].pin.bytes)&&acceptance.source_sha256===I.context.records[3].pin.sha256);
+ const rows=[];
+ for(const B of [0,1])for(const kind of ["odd","even"]){const found=[];for(let X=0;X<=9;X++)for(let J=0;J<=1;J++){const K=Math.floor((X+(kind==="even"?1:0))/10),Y=kind==="odd"?13+4*B:6+2*B;if(Math.floor((X+J)/10)===0&&Y+10*K===2*X+(kind==="even"?1:0)+J)found.push({X,K,H:J});}rows.push({B,kind,found,expected:[{X:kind==="odd"?6+2*B:2+B,K:0,H:1}]});}
+ add("all.four.exact.scalar.rows",rows.every(r=>U.eq(r.found,r.expected)));
+ add("last.inequality.contradicts.both.rows",[0,1].every(B=>10>(2+B)+2));
+ add("new.native.status.unrun",I.native==="NOT_RUN");
+ return {schema:"p196-author-source-check-v1",role:"AUTHOR_NOT_INDEPENDENT",check_count:out.length,checks:out,all_pass:out.every(x=>x.pass),failures:out.filter(x=>!x.pass),scalar_rows:rows,scope:{modules:1,public_endpoints:1,explicit_inputs:15,context_nodes:5,context_edges:5,original_dependencies:4},native:"NOT_RUN"};
+}

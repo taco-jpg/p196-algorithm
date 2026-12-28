@@ -1,0 +1,135 @@
+function check(inputs, U, H) {
+  const checks = [];
+  const add = (name, pass, detail) => checks.push({ name, pass: !!pass, ...(detail === undefined ? {} : { detail }) });
+  const id = (raw, pin) => typeof raw === "string" && U.git(raw) === pin.blob && U.bytes(raw) === pin.bytes && U.sha256(raw) === pin.sha256;
+  const C = inputs.conservation, S = C.complete_new_source, A = C.complete_new_audit;
+  const O = C.complete_old_source, OA = C.complete_old_audit;
+  const declarations = H.declarations(S), oldDeclarations = H.declarations(O);
+  const byName = Object.fromEntries(declarations.map(d => [d.name, d]));
+  const oldByName = Object.fromEntries(oldDeclarations.map(d => [d.name, d]));
+  const endpointName = "physical_six_older_steps_no_six_five_three_seven";
+  const endpoint = byName[endpointName], F = inputs.interface;
+  const normalize = text => text.replace(/\s+/g, " ").trim();
+  function forward(raw, ops) {
+    let value = raw;
+    for (const op of ops) {
+      if (value.indexOf(op.before) !== op.offset || value.split(op.before).length !== 2) throw new Error("forward span");
+      value = value.slice(0, op.offset) + op.after + value.slice(op.offset + op.before.length);
+    }
+    return value;
+  }
+  function inverse(raw, ops) {
+    let value = raw;
+    for (const op of [...ops].reverse()) {
+      if (value.slice(op.offset, op.offset + op.after.length) !== op.after) throw new Error("inverse span");
+      value = value.slice(0, op.offset) + op.before + value.slice(op.offset + op.after.length);
+    }
+    return value;
+  }
+  function outside(raw, ops, field) {
+    const ranges = ops.map(op => ({ start: raw.indexOf(op[field]), text: op[field] })).sort((a,b) => a.start-b.start);
+    let pos = 0, result = "";
+    for (const range of ranges) {
+      if (range.start < pos) throw new Error("overlapping outside span");
+      result += raw.slice(pos, range.start); pos = range.start + range.text.length;
+    }
+    return result + raw.slice(pos);
+  }
+  function groupForward(part) {
+    let value = part.before;
+    for (const op of part.operations) {
+      if (value.split(op.before).length - 1 !== op.count) throw new Error("group count");
+      value = value.split(op.before).join(op.after);
+    }
+    return value;
+  }
+  function groupInverse(part) {
+    let value = part.after;
+    for (const op of [...part.operations].reverse()) {
+      const delta = op.after.length - op.before.length;
+      for (let j = op.offsets.length - 1; j >= 0; j--) {
+        const pos = op.offsets[j] + j * delta;
+        if (value.slice(pos,pos+op.after.length) !== op.after) throw new Error("group inverse");
+        value = value.slice(0,pos) + op.before + value.slice(pos+op.after.length);
+      }
+    }
+    return value;
+  }
+  add("selected source full identity", id(S, inputs.source) && U.eq(inputs.source,C.new_source));
+  add("selected audit full identity", id(A, inputs.audit) && U.eq(inputs.audit,C.new_audit));
+  add("accepted donor source full identity", id(O, inputs.donor) && U.eq(inputs.donor,C.old_source));
+  add("accepted donor audit full identity", id(OA, inputs.donor_audit) && U.eq(inputs.donor_audit,C.old_audit));
+  add("saved ordinary donor acceptance identity", id(C.complete_accepted_donor_receipt,inputs.donor_acceptance));
+  const accepted = JSON.parse(C.complete_accepted_donor_receipt);
+  add("native donor receipt binds exact immutable source and audit", U.eq(accepted.source,inputs.donor) && U.eq(accepted.imported_audit_source,inputs.donor_audit) && accepted.status === "passed" && accepted.verification_scope === "TARGET_ONLY");
+  add("donor target-only native qualification remains separate", accepted.canonical_accepted_module_key === null && accepted.canonical_active_integration === "BLOCKED_SEPARATE_GATE_REQUIRED" && accepted.accepted_dependency_rebuilds === 0 && accepted.accepted_dependency_replays === 0);
+  add("minimal complete source context has five distinct modules", inputs.context.length === 5 && new Set(inputs.context.map(r=>r.module)).size === 5);
+  add("every complete context body authenticates", inputs.context.every(r=>id(r.complete_text,r.pin)));
+  add("four old context records retained literally", U.eq(inputs.context.slice(0,4),inputs.old_four_records));
+  const modules = new Set(inputs.context.map(r=>r.module));
+  const edges = inputs.context.flatMap(r=>r.direct_imports.filter(m=>modules.has(m)).map(m=>({from:r.module,to:m})));
+  add("complete direct imports and five project edges", edges.length === 5 && inputs.context.every(r=>U.eq(r.direct_imports,(r.complete_text.match(/^import .+$/gm)||[]).map(s=>s.slice(7)))));
+  add("dependency-first order closes every project import", inputs.context.every((r,i)=>r.direct_imports.every(m=>!modules.has(m)||inputs.context.findIndex(v=>v.module===m)<i)));
+  const desc = inputs.original_four_basis.complete_original_descriptors;
+  add("four exact original descriptors match only selected original modules", desc.length === 4 && U.eq(desc.map(d=>d.module),inputs.context.slice(0,4).map(r=>r.module)));
+  add("every original source descriptor matches complete context bytes", desc.every(d=>{const r=inputs.context.find(r=>r.module===d.module);return d.source.bytes===r.pin.bytes&&d.source.sha256===r.pin.sha256;}));
+  const one = inputs.accepted_head_one;
+  add("accepted head-one receipt and full audit authenticate", id(one.receipt.raw,one.receipt.pin) && id(one.audit.raw,one.audit.pin));
+  const oneReceipt=JSON.parse(one.receipt.raw);
+  add("public head-one provider is exact accepted18379 with unchanged audit", oneReceipt.source.blob==="18379bfb0083776f7c822eb47e1e5be929e55076" && oneReceipt.status==="passed" && oneReceipt.endpoints.includes("Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming.one_head_second_le_ten") && U.eq(oneReceipt.imported_audit_source,one.audit.pin));
+  add("sole import is existing accepted head-one provider", U.eq(S.match(/^import .+$/gm),["import P196.Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming"]));
+  add("options remain literal", U.eq(S.match(/^set_option .+$/gm),O.match(/^set_option .+$/gm)) && U.eq(A.match(/^set_option .+$/gm),OA.match(/^set_option .+$/gm)));
+  add("no new resource cap or trust shortcut", !/maxHeartbeats|maxRecDepth|\bsorry\b|\badmit\b|\bunsafe\b|\bnative_decide\b|^axiom /m.test(S));
+  add("one public theorem, twelve other declarations", declarations.length===13 && declarations.filter(d=>/^theorem /.test(d.raw)).length===1);
+  add("complete public header is exact", endpoint.header===F.complete_source_header);
+  add("full27 explicit argument order is exact", H.inputs(endpoint.header).length===27 && U.eq(H.inputs(endpoint.header),F.ordered_inputs) && F.explicit_inputs===27);
+  const auditHeader=A.slice(A.indexOf("example"),A.indexOf(":=")).trim();
+  add("audit contains one complete expected type", (A.match(/^example/gm)||[]).length===1 && auditHeader===F.complete_audit_header && normalize(auditHeader.replace(/^example/,"theorem "+endpointName))===normalize(endpoint.header));
+  add("audit applies all twenty-seven ordered arguments", normalize(A.slice(A.indexOf(":=")+2,A.indexOf("#print"))).trim()===F.ordered_application);
+  add("qualified axiom query is exact", U.eq(A.match(/^#print axioms .+$/gm),[F.qualified_axiom_query]));
+  add("caller preserves both target prefixes without extra clock or fourth premise", endpoint.header.includes("Prefix i LI 6 5 3 ∨ Prefix i LI 6 5 7") && !/Canonical|orbit|fourth|[0-9] ≤ LI/.test(endpoint.header));
+  add("all six caller admissibilities retained", ["haJ : Admissible LJ j","haK : Admissible LK k","haL : Admissible LL l","haM : Admissible LM m","haN : Admissible LN n","haO : Admissible LO o"].every(x=>endpoint.header.includes(x)));
+  add("all six caller maps retain orientation", ["ji : PhysicalStep j i LJ LI","kj : PhysicalStep k j LK LJ","lk : PhysicalStep l k LL LK","ml : PhysicalStep m l LM LL","nm : PhysicalStep n m LN LM","on : PhysicalStep o n LO LN"].every(x=>endpoint.header.includes(x)));
+  add("eight whole-source operations reproduce exact selected bytes", C.operations.length===8 && forward(O,C.operations)===S);
+  add("whole source inverse restores complete accepted source", inverse(S,C.operations)===O);
+  add("three audit operations reproduce exact selected bytes", C.audit_operations.length===3 && forward(OA,C.audit_operations)===A);
+  add("whole audit inverse restores complete accepted audit", inverse(A,C.audit_operations)===OA);
+  add("four transformed interval helper bodies bind exact declarations", C.helper_transformations.length===4 && C.helper_transformations.every(p=>oldByName[p.name].raw===p.before&&byName[p.name].raw===p.after&&U.sha256(p.before)===p.before_sha256&&U.sha256(p.after)===p.after_sha256));
+  add("nineteen grouped edits and thirty-one exact occurrences", C.helper_transformations.reduce((n,p)=>n+p.operations.length,0)===19 && C.helper_transformations.reduce((n,p)=>n+p.operations.reduce((s,o)=>s+o.count,0),0)===31);
+  add("every private helper edit has complete forward and inverse", C.helper_transformations.every(p=>groupForward(p)===p.after&&groupInverse(p)===p.before));
+  add("eight old declarations are byte literal", C.literal_declarations.length===8 && C.literal_declarations.every(d=>byName[d.name].raw===d.complete_text&&oldByName[d.name].raw===d.complete_text&&U.bytes(d.complete_text)===d.bytes&&U.sha256(d.complete_text)===d.sha256));
+  const outS=outside(O,C.operations,"before"),outN=outside(S,C.operations,"after");
+  add("all10036 outside source bytes are literal", outS===outN&&U.bytes(outS)===10036&&U.sha256(outS)===C.unchanged_source_outside.sha256);
+  const outA=outside(OA,C.audit_operations,"before"),outAN=outside(A,C.audit_operations,"after");
+  add("all160 outside audit bytes are literal",outA===outAN&&U.bytes(outA)===160&&U.sha256(outA)===C.unchanged_audit_outside.sha256);
+  add("all nine called public headers are complete exact imported declarations", inputs.called_apis.length===9&&inputs.called_apis.every(a=>{const r=inputs.context.find(r=>r.module===a.module);return r&&U.eq(r.pin,a.source)&&H.declarations(r.complete_text).some(d=>d.name===a.name&&d.header===a.complete_header);}));
+  add("carry bound coefficient premise and namespace are exact", inputs.called_apis.find(a=>a.name==="carry_bounded").qualified_name==="DecimalDigits.carry_bounded"&&!S.includes("carry_bounded p L ha.1")&&S.includes("carry_bounded p L ha.2.2.1"));
+  add("accepted head-one full5 type and ordered call remain exact", H.inputs(inputs.called_apis.find(a=>a.name==="one_head_second_le_ten").complete_header).length===5&&byName.incoming_one_eleven_impossible.raw.includes("one_head_second_le_ten p L ha fitP emittedHead"));
+  add("source-fit before head-one call comes from SAME physical width", byName.incoming_one_eleven_impossible.raw.includes("have width := edge.1")&&byName.incoming_one_eleven_impossible.raw.indexOf("unfold nextWidth at width")<byName.incoming_one_eleven_impossible.raw.indexOf("one_head_second_le_ten"));
+  add("initial fitted width uses both target3/7 inequalities", byName.six_five_incoming.raw.includes("differentHead : 6 ≠ target 2")&&byName.six_five_incoming.raw.includes("differentSecond : 5 ≠ target 2")&&byName.six_five_incoming.raw.indexOf("have fit := input_width_ge_four")<byName.six_five_incoming.raw.indexOf("folded_carry_transition p L 2"));
+  add("all four interval helpers derive fitted width before index2", C.helper_transformations.every(p=>p.after.indexOf("have fit := input_width_ge_four")>=0&&p.after.indexOf("have fit := input_width_ge_four")<p.after.indexOf("folded_carry_transition p L 2")));
+  add("interval chain retains11..13 to1..3 to10..11 to5..6", byName.six_five_incoming.header.includes("Band p L 3 2 11 13")&&byName.three_two_large_incoming.header.includes("Band p L 12 9 1 3")&&byName.twelve_nine_small_incoming.header.includes("Band p L 6 4 10 11")&&byName.six_four_medium_incoming.header.includes("Band p L 3 2 5 6"));
+  const proof=normalize(endpoint.raw.slice(endpoint.raw.indexOf(":= by")+5));
+  add("whole public composition retains SAME words at all five calls", proof===normalize("have jBand := six_five_incoming j i LJ LI haJ ji prefixData have kBand := three_two_large_incoming k j l LK LJ LL haK haL kj lk jBand have lBand := twelve_nine_small_incoming l k LL LK haL lk kBand have mBand := six_four_medium_incoming m l LM LL haM ml lBand exact three_two_small_older_impossible n m o LN LM LO haN haO nm on mBand"));
+  add("both auxiliary older edges are supplied caller maps", byName.three_two_large_incoming.raw.includes("incoming_one_eleven_impossible older p W L haOlder")&&byName.three_two_small_older_impossible.raw.includes("incoming_one_eleven_impossible older p W L haOlder before"));
+  add("terminal Band5..6 helper remains literal accepted source", byName.three_two_small_older_impossible.raw===oldByName.three_two_small_older_impossible.raw);
+  const rows={first:[],second:[],third:[],fourth:[]};
+  for(let X=0;X<=18;X++)for(let Hh=0;Hh<=1;Hh++){
+    const K=Math.floor(X/10),high=Math.floor((X+Hh)/10);
+    for(let T=0;T<=18;T++){
+      if(high===1&&3<=T&&T<=7&&T+10*(K+1)===2*X+Hh)rows.first.push({T,X,K,H:Hh});
+      if(high===0&&11<=T&&T<=13&&T===(X+1)%10+9)rows.second.push({T,X,H:Hh});
+      if(high===1&&1<=T&&T<=3&&T+10*(K+1)===2*X+Hh)rows.third.push({T,X,K,H:Hh});
+      if(high===0&&10<=T&&T<=11&&T+10*K===2*X+Hh)rows.fourth.push({T,X,K,H:Hh});
+    }
+  }
+  add("first bounded scalar interval includes both original3/7 rows", rows.first.length===5&&rows.first.every(r=>11<=r.X&&r.X<=13&&r.K===1)&&[3,7].every(t=>rows.first.some(r=>r.T===t)));
+  add("growing second scalar interval preserves free reflected bit",rows.second.length===6&&rows.second.every(r=>1<=r.X&&r.X<=3)&&rows.second.filter(r=>r.H===0).length===3&&rows.second.filter(r=>r.H===1).length===3);
+  add("third bounded scalar interval yields10..11",rows.third.length===3&&rows.third.every(r=>10<=r.X&&r.X<=11&&r.K===1));
+  add("fourth scalar gives5 while source safely retains5..6",rows.fourth.length===2&&rows.fourth.every(r=>r.X===5&&r.K===0)&&rows.fourth.some(r=>r.H===0)&&rows.fourth.some(r=>r.H===1));
+  add("literal Band definition keeps both bounds and prefix fit",byName.Band.raw===oldByName.Band.raw&&byName.Band.raw.includes("3 ≤ L ∧ p 0 = a ∧ p 1 = b ∧ lo ≤ p 2 ∧ p 2 ≤ hi"));
+  add("new source does not widen accepted public4/8 theorem",!S.includes("theorem physical_six_older_steps_no_six_five_four_eight")&&O.includes("Prefix i LI 6 5 4 ∨ Prefix i LI 6 5 8"));
+  add("no canonical choices or actual clocks added",!/\bcanonical_exists\b|\bphysical_step_of_orbit\b|\borbit\b|\bCanonical\b/.test(S));
+  add("new proof and all operational actions remain pending or zero", inputs.native.status==="NOT_RUN"&&Object.entries(inputs.native).filter(([k])=>k!=="status").every(([,v])=>v===0));
+  return {schema:"p196-author-check-result-v1",author:"/root/boundary_physical",role:"AUTHOR_NOT_INDEPENDENT",subject:{source:inputs.source,audit:inputs.audit},checks,total:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,scalar_rows:rows,scalar_scope:"Bounded Nat carry equations only; no physical-word census or native proof credit.",native:"NOT_RUN"};
+}

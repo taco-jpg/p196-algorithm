@@ -1,0 +1,112 @@
+return function build(A,U){
+ const C=x=>JSON.parse(JSON.stringify(x)), eq=(a,b)=>U.eq(a,b), checks=[];
+ const check=(name,pass,detail=null)=>{checks.push({name,pass:!!pass,detail});if(!pass)throw Error(name);};
+ const pin=(path,raw)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+ const auth=(name,raw,p)=>check(name,U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256,p);
+ const imports=s=>[...s.matchAll(/^import\s+([^\n]+)/gm)].flatMap(x=>x[1].trim().split(/\s+/));
+ const docs={};for(const [name,d]of Object.entries(A.documents)){auth("document:"+name,d.raw,d.pin);docs[name]=JSON.parse(d.raw);}
+ const parser=eval("("+A.parser_source+")");
+ const basisMap=new Map(A.basis.map(x=>[x.module,x]));
+ check("four unique inherited basis records",basisMap.size===4&&A.basis.length===4);
+ for(const b of A.basis){auth("basis:"+b.module,b.complete_text,b.pin);check("basis imports:"+b.module,eq(imports(b.complete_text),b.direct_imports));}
+ check("four original source/object descriptors",A.original_descriptors.length===4&&new Set(A.original_descriptors.map(x=>x.module)).size===4);
+ for(const r of A.original_descriptors){const b=basisMap.get(r.module);check("exact original source/object join:"+r.module,!!b&&r.source.bytes===b.pin.bytes&&r.source.sha256===b.pin.sha256&&Number.isSafeInteger(r.object.bytes)&&r.object.bytes>0&&/^[a-f0-9]{64}$/.test(r.object.sha256));}
+ check("native six intake exact authority",eq(A.original_basis_authority.six_success,A.documents.six_intake.pin));
+ check("native intake existing six successful originals",docs.six_intake.all_checks_pass===true&&docs.six_intake.whole_gate_passed===true&&docs.six_intake.opaque_bodies_read===0&&docs.six_intake.accepted.length===6);
+ const acceptedModule="P196.Direct196Nongrowth.SixteenTenZeroFiveOlderSteps";
+ const acceptedDescriptor=A.original_descriptors.find(x=>x.module===acceptedModule);
+ const acceptedReceipt=docs.six_intake.accepted.find(x=>JSON.stringify(x).includes("SixteenTenZeroFiveOlderSteps"));
+ check("accepted imported donor is restore-only",!!acceptedReceipt&&acceptedDescriptor.status==="ORIGINAL_NATIVE_PASS_RESTORE_ONLY_NO_CANONICAL_KEY"&&acceptedDescriptor.registry_admission_claim===false);
+ const generations={full25:docs.full25_generation,full8:docs.full8_generation}, parsed={}, genResults={};
+ for(const [name,g]of Object.entries(generations)){
+  auth(name+": generation builder",g.complete_builder,g.builder);
+  const result=eval("(function(){"+g.complete_builder+"})()")(g.inputs,U);
+  check(name+": generation output independently reproduced",eq(result,g.output));
+  auth(name+": selected source",result.source,g.source);auth(name+": selected audit",result.audit,g.audit);
+  for(const kind of ["source","audit"]){const s=A.standalone_readbacks[name+"_"+kind];auth(name+": standalone "+kind,s.raw,s.pin);check(name+": generation matches standalone "+kind,s.raw===result[kind]);}
+  let replay={source:g.inputs.source,audit:g.inputs.audit};
+  for(const [i,op]of result.changes.entries()){
+   const before=replay[op.which],count=before.split(op.from).length-1;
+   check(name+": forward operation "+i,count===op.count&&count>0&&U.sha256(before)===op.before_sha256);
+   replay[op.which]=before.split(op.from).join(op.to);
+   check(name+": forward output "+i,U.sha256(replay[op.which])===op.after_sha256);
+  }
+  check(name+": complete source/audit forward equality",replay.source===result.source&&replay.audit===result.audit);
+  for(const [i,op]of result.changes.slice().reverse().entries()){
+   check(name+": reverse preimage "+i,U.sha256(replay[op.which])===op.after_sha256&&replay[op.which].split(op.to).length-1===op.count);
+   replay[op.which]=replay[op.which].split(op.to).join(op.from);
+   check(name+": reverse output "+i,U.sha256(replay[op.which])===op.before_sha256);
+  }
+  check(name+": complete original source/audit inverse",replay.source===g.inputs.source&&replay.audit===g.inputs.audit);
+  const p=parser(result.source,result.audit,result.module);parsed[name]=p;genResults[name]=result;
+  check(name+": exactly one complete public endpoint",p.endpoint_count===1&&p.explicit_inputs===(name==="full25"?25:8));
+  const a=p.interfaces[0],b=g.public_interfaces[0];
+  check(name+": exact saved ordered inputs",eq(a.ordered_inputs,b.ordered_inputs));
+  check(name+": exact complete public type",a.complete_source_header.trim()===b.complete_source_header.trim());
+  check(name+": audit ordered application",a.ordered_application_verified===true&&result.audit.includes(b.complete_audit_application));
+  check(name+": qualified queries",result.audit.includes("#check "+b.name)&&result.audit.includes("#print axioms "+b.name));
+  check(name+": explicit options remain",result.source.includes("set_option autoImplicit false")&&result.source.includes("set_option Elab.async false"));
+  check(name+": no new axioms or resource overrides",!/^\s*(?:axiom|opaque)\s/m.test(result.source)&&!/\b(?:sorry|admit|native_decide)\b/.test(result.source)&&!/set_option\s+(?:maxHeartbeats|maxRecDepth|maxSynthPendingDepth|linter\.)/.test(result.source));
+  check(name+": no canonical choices",!/canonical_exists|Classical\.choose|choose_spec/.test(result.source));
+ }
+ const g25=generations.full25,g8=generations.full8,r25=genResults.full25,r8=genResults.full8;
+ check("full25: seventeen helper bodies",r25.literal_private_helpers.length===17);
+ for(const h of r25.literal_private_helpers){
+  check("full25: literal helper "+h.name,g25.inputs.source.includes(h.complete_text)&&r25.source.includes(h.complete_text)&&U.bytes(h.complete_text)===h.bytes&&U.sha256(h.complete_text)===h.sha256);
+ }
+ check("full8: exact reflected inverse remains",g8.inputs.source.includes(r8.literal_reflected_inverse)&&r8.source.includes(r8.literal_reflected_inverse));
+ check("full25: original physical input chain retained",["PhysicalStep e c LE LC","PhysicalStep f e LF LE","PhysicalStep g f LG LF","PhysicalStep h g LH LG","PhysicalStep i h LI LH"].every(x=>parsed.full25.interfaces[0].complete_source_header.includes(x)));
+ check("full8: growth premise remains explicit",parsed.full8.interfaces[0].complete_source_header.includes("(grows : carry c LC = 1)")&&parsed.full8.interfaces[0].ordered_inputs.at(-1)==="grows");
+ check("full8: both low carry parameters retained",r8.source.includes("Prefix c LC 16 (1 + 9 * carry c 2) (3 + 9 * carry c 3)")&&r8.source.includes("carry c (LC - 3) ≤ 1"));
+ const rows=[0,1].map(B=>({B,c:[16,10,3+9*B],e:[8,5,1+5*B],f:[4,2,10+3*B],g:[2,1,5+B],h:[1,0,12+B],i:[10,9,2+B],eHigh3:1-B,fHigh3:1-B,gHigh3:B,hHigh3:1-B}));
+ for(const row of rows){const B=row.B;check("full25: coefficient identities for B="+B,row.c[2]===2*row.e[2]+1-B&&row.e[2]+20===2*row.f[2]+1-B&&row.f[2]===2*row.g[2]+B&&row.g[2]+20===2*row.h[2]+1-B);}
+ const peer25=docs.old25_peer,peer8=docs.old8_peer;
+ check("old full25 genuine peer covers exact private source",peer25.all_checks_pass===true&&peer25.complete_selected_source===g25.inputs.source);
+ check("old full8 genuine peer covers exact private source",peer8.all_checks_pass===true&&peer8.complete_subject_source===g8.inputs.source);
+ const called25=peer25.complete_called_public_APIs.map(x=>({module:x.source_module,pin:x.source_pin,name:x.name,kind:"theorem",complete_header_or_definition:x.complete_header}));
+ const called8=peer8.complete_called_supplier_headers;
+ for(const [name,list]of [["full25",called25],["full8",called8]])for(const h of list){const b=basisMap.get(h.module);check(name+": called API "+h.name,!!b&&b.pin.blob===h.pin.blob&&b.complete_text.includes(h.complete_header_or_definition));}
+ function declaration(s,name){
+  const re=new RegExp("^def "+name+"\\b","m"),m=re.exec(s);if(!m)throw Error("definition "+name);
+  const tail=s.slice(m.index),next=/\n(?:private theorem|theorem|def|end)\s/.exec(tail.slice(1));return next?tail.slice(0,next.index+1).trimEnd():tail.trimEnd();
+ }
+ const importedDefs=["FirstThreeCarryPorts","NongrowingThreeData"].map(name=>({name,module:acceptedModule,pin:basisMap.get(acceptedModule).pin,complete_definition:declaration(basisMap.get(acceptedModule).complete_text,name)}));
+ function context(name){
+  const g=generations[name],r=genResults[name],bas=A.basis.filter(x=>name==="full25"||x.module!==acceptedModule),all=[...bas,{module:r.module,status:"SOURCE_ONLY_NOT_RUN",pin:g.source,complete_text:r.source,direct_imports:imports(r.source),audit:{pin:g.audit,complete_text:r.audit}}];
+  const names=new Set(all.map(x=>x.module)),edges=all.flatMap(x=>x.direct_imports.filter(y=>names.has(y)).map(y=>({from:x.module,to:y}))),external=all.flatMap(x=>x.direct_imports.filter(y=>!names.has(y)).map(y=>({from:x.module,to:y})));
+  check(name+": exact complete minimal graph",all.length===(name==="full25"?5:4)&&edges.length===(name==="full25"?5:4)&&external.length===1&&external[0].to==="Std");
+  const seen=new Set(),active=new Set(),top=[];function walk(m){if(active.has(m))throw Error("cycle");if(seen.has(m))return;active.add(m);for(const e of edges.filter(e=>e.from===m))walk(e.to);active.delete(m);seen.add(m);top.push(m);}walk(r.module);
+  check(name+": graph closed acyclic and every node reachable",top.length===all.length);
+  return {source_records:all,project_node_count:all.length,project_edge_count:edges.length,project_edges:edges,external_imports:external,dependency_first_topological_order:top,retained_basis_records_literal:true,original_descriptors:A.original_descriptors.filter(x=>names.has(x.module)),current_phase_overlay:bas.map(x=>({module:x.module,status:"ORIGINAL_ACCEPTED_RESTORE_ONLY",evidence:x.module===acceptedModule?A.original_basis_authority.six_success:A.original_basis_authority.legacy232,historical_record_status:x.status})),new_source_native_status:"NOT_RUN"};
+ }
+ const contexts={full25:context("full25"),full8:context("full8")};
+ const assessments={
+ full25:[
+  {topic:"Caller and result preservation",finding:"The whole five admissible supplied sources, five directed physical maps, bit B and target prefix remain in the result. No canonical witness, time, fourth-column condition or actual occurrence is added."},
+  {topic:"First predecessor",finding:"The head16 overflow alternative is excluded by the unchanged scalar. Even inverses give e head8/second5 and zero first two ports. The odd second coefficient excludes width3; the third output is 1+5B with reflected third1-B."},
+  {topic:"Second predecessor",finding:"The same f→e edge has emitted head8/second5. The unchanged small-second obstruction forces nongrowth, equal widths and f[4,2,10+3B], retaining low third1 and reflected third1-B."},
+  {topic:"Third predecessor",finding:"The same g→f edge forces nongrowth at head4/second2. Zero-port inversion gives g third5+B and reflected thirdB, with all low first-three ports0."},
+  {topic:"Fourth predecessor",finding:"The same h→g edge targets head2/second1/third5+B≤6. The literal growing-third obstruction excludes growth. High-one inversion gives h[1,0,12+B], low001 and high01(1-B)."},
+  {topic:"Oldest predecessor",finding:"The literal physical_one_zero_twelve_bit helper consumes the exact same h prefix and supplied i→h edge. It retains whole growing i[10,9,2+B], low110, high00 and a free bounded reflected third."},
+  {topic:"Shared parameter",finding:"B is unchanged through every stage; the two displayed coefficient rows are substitutions into the proved family, not an independent completeness proof."},
+  {topic:"Private provenance",finding:"Seventeen complete private helper blocks match the prior reviewed source byte for byte. Their reuse is source-level only; it does not transfer native credit to the new module."},
+  {topic:"Accepted import",finding:"The imported SixteenTenZeroFiveOlderSteps source now has exact original compile/replay/audit acceptance in the six-success intake. Its historical SOURCE_ONLY label is preserved in the inherited source record and qualified by an explicit current restoration overlay."}
+ ],
+ full8:[
+  {topic:"Explicit growth",finding:"The caller must supply carry c LC=1. This endpoint does not exclude the nongrowing alternative of an arbitrary incoming edge."},
+  {topic:"Width",finding:"The exact physical step yields admissible b and LB=LC+1. Width3 for b would identify its outer7 and third4 by symmetry; therefore LB≥4 and LC≥3."},
+  {topic:"Head",finding:"The growing outer equation with target7 yields source head16 and low first carry1."},
+  {topic:"Second",finding:"The exact second overflow equation gives c1+high1=1+10*low2. The literal reflected inverse yields c1=1+9*low2 and high1=low2."},
+  {topic:"Third",finding:"Using that same coefficient/carry equality, the third overflow equation yields c2+high2=3+10*low3. The same reflected inverse gives c2=3+9*low3 and high2=low3."},
+  {topic:"Ports",finding:"Both low bits and the next reflected carry retain their independent bit bounds; no third reflected bit or orbit occurrence is silently fixed."},
+  {topic:"Caller preservation",finding:"The result begins with the exact admissibility, physical edge, target prefix and supplied growth premise."}
+ ]};
+ const contracts={};
+ for(const name of ["full25","full8"]){
+  const g=generations[name],r=genResults[name],path="research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/"+(name==="full25"?"c249-sixteen-ten-three-twelve-five-older-full25.json":"c249-growing-seven-eight-four-incoming-full8.json");
+  const doc={schema:"C249_ROOT_C1_SOURCE_CONTRACT_V1",path,repository:"taco-jpg/p196-algorithm",status:"SOURCE_ONLY_AUTHOR_CHECKED_NATIVE_NOT_RUN",source_author:"/root",contract_and_checker_author:"/root/verification_route",independent_review:{status:"PENDING",receipt:null},scope:{modules:1,public_endpoints:1,full_explicit_inputs:name==="full25"?25:8,project_nodes:contexts[name].project_node_count,project_edges:contexts[name].project_edge_count,original_dependencies:contexts[name].original_descriptors.length},source:g.source,audit:g.audit,complete_source:r.source,complete_audit:r.audit,public_interfaces:parsed[name],complete_context:contexts[name],generation:{pin:A.documents[name+"_generation"].pin,complete_record:g},source_conservation:{complete_old_source:g.inputs.source,complete_old_audit:g.inputs.audit,old_source_pin:g.inputs.source_pin,old_audit_pin:g.inputs.audit_pin||null,operations:r.changes,whole_source_inverse:true,whole_audit_inverse:true,literal_helper_blocks:name==="full25"?r.literal_private_helpers:[{name:"reflected_bit_matches",complete_text:r.literal_reflected_inverse,bytes:U.bytes(r.literal_reflected_inverse),sha256:U.sha256(r.literal_reflected_inverse)}]},called_public_APIs:name==="full25"?called25:called8,imported_public_definitions:name==="full25"?importedDefs:[],source_assessments:assessments[name],source_assessment_role:"AUTHOR_ANALYSIS_NOT_INDEPENDENT_REVIEW",correlated_coefficient_rows:name==="full25"?rows:null,prior_review_authority:{pin:A.documents[name==="full25"?"old25_peer":"old8_peer"].pin,scope:"Exact inherited private source/helper provenance only; no independent review or native credit for this new endpoint.",reviewer:name==="full25"?"/root/boundary_physical":"/root/verification_route",same_agent_prior_review_disclosed:name==="full8"},original_authority:{pins:A.original_basis_authority,new_six_success_original:acceptedDescriptor,whole_intake:name==="full25"?docs.six_intake:null,object_bodies_fetched:0,restoration_only:true},reproduction:{builder:A.builder_pin,recipe:A.recipe_pin,complete_builder_source:A.complete_builder_source,complete_endpoint_parser:A.parser_source,complete_integrity_helper:A.integrity_helper,instructions:"Load the complete recipe arguments, supply its exact recipe_pin and builder_pin, and execute the complete builder. All checks are AUTHOR checks; native compilation/replay/audit remain NOT_RUN."},author_checks:checks,author_check_count:checks.length,all_author_checks_pass:true,native:{status:"NOT_RUN",compile:false,official_replay:false,imported_audit:false},current_native_cohort:{changed:false,modules:44,endpoints:66,full_inputs:695},actions:{original_endpoint:false,opaque_object_or_archive_read:false,compiler:false,ref_change:false,native_activation:false},p196:"NO_GLOBAL_THEOREM_CLAIM"};
+  const raw=JSON.stringify(doc,null,2)+"\n";contracts[name]={pin:pin(path,raw),raw};
+ }
+ const result={schema:"C249_ROOT_C1_CONTRACT_AUTHOR_EXECUTION_V1",author:"/root/verification_route",status:"PASS_AUTHOR_ONLY",count:checks.length,checks,all_checks_pass:true,source_assessment_counts:Object.fromEntries(Object.entries(assessments).map(([k,v])=>[k,v.length])),contracts:Object.fromEntries(Object.entries(contracts).map(([k,v])=>[k,v.pin])),builder:A.builder_pin,recipe:A.recipe_pin,native:"NOT_RUN",current_cohort_changed:false};
+ return {contracts,result};
+};

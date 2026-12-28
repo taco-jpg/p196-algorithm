@@ -1,0 +1,486 @@
+import P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+
+The same incoming edge into [5,4,11] has exactly the nongrowing
+[2,12,5] and growing [14,9,1] alternatives, with all first-three carry
+ports retained. Five supplied older edges exclude both alternatives.
+The two final contradictions reuse accepted public prefix theorems.
+No predecessor choice, clock assumption, or actual occurrence is added.
+-/
+
+namespace Direct196Nongrowth.FiveFourElevenFiveOlderSteps
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def FirstThreeCarryPorts (p : Nat → Nat)
+    (L l1 l2 l3 h1 h2 h3 : Nat) : Prop :=
+  carry p 1 = l1 ∧ carry p 2 = l2 ∧ carry p 3 = l3 ∧
+    carry p (L - 1) = h1 ∧ carry p (L - 2) = h2 ∧
+    carry p (L - 3) = h3
+
+def NongrowingThreeData (p : Nat → Nat)
+    (L N A B C l1 l2 l3 h1 h2 h3 : Nat) : Prop :=
+  4 ≤ L ∧ N = L ∧ carry p L = 0 ∧ Prefix p L A B C ∧
+    FirstThreeCarryPorts p L l1 l2 l3 h1 h2 h3
+
+def GrowingFourteenNineOneData (p : Nat → Nat) (L N : Nat) : Prop :=
+  4 ≤ L ∧ N = L + 1 ∧ carry p L = 1 ∧ Prefix p L 14 9 1 ∧
+    carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧
+    carry p (L - 1) = 0 ∧ carry p (L - 2) = 0 ∧
+    carry p (L - 3) ≤ 1
+
+def FiveFourElevenIncomingData
+    (p target : Nat → Nat) (L N : Nat) : Prop :=
+  Admissible L p ∧ PhysicalStep p target L N ∧ Prefix target N 5 4 11 ∧
+    (NongrowingThreeData p L N 2 12 5 0 1 0 1 0 0 ∨
+      GrowingFourteenNineOneData p L N)
+
+private structure NongrowingCell
+    (X low high K H Y : Nat) : Prop where
+  coefficient_le : X ≤ 18
+  high_in_le : H ≤ 1
+  low_eq : K = (X + low) / 10
+  high_eq : high = (X + H) / 10
+  emission : Y + 10 * (K + high) = 2 * X + low + H
+
+private theorem odd_zero_cell
+    (X K H A : Nat) (cell : NongrowingCell X 0 0 K H (2 * A + 1)) :
+    X = A ∧ K = 0 ∧ H = 1 := by
+  rcases cell with ⟨_bound, _bit, _low, _high, _out⟩
+  have _small : X ≤ 9 := by omega
+  have zero : K = 0 := by omega
+  exact ⟨by omega, zero, by omega⟩
+
+private theorem even_high_one_cell
+    (X K H A : Nat) (cell : NongrowingCell X 0 1 K H (2 * A)) :
+    X = A + 10 ∧ K = 1 ∧ H = 0 := by
+  rcases cell with ⟨_bound, _bit, _low, _high, _out⟩
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · omega
+  · exact ⟨by omega, one, by omega⟩
+
+private theorem even_low_one_cell
+    (X K H A : Nat) (cell : NongrowingCell X 1 0 K H (2 * A)) :
+    X + 1 = A ∧ K = 0 ∧ H = 1 := by
+  rcases cell with ⟨_bound, _bit, _low, _high, _out⟩
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · exact ⟨by omega, zero, by omega⟩
+  · omega
+
+private theorem eleven_low_one_cell
+    (X K H : Nat) (cell : NongrowingCell X 1 0 K H 11) :
+    X = 5 ∧ K = 0 ∧ H = 0 := by
+  rcases cell with ⟨_bound, _bit, _low, _high, _out⟩
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · exact ⟨by omega, zero, by omega⟩
+  · omega
+
+private theorem one_high_one_cell
+    (X K H : Nat) (cell : NongrowingCell X 0 1 K H 1) :
+    X = 10 ∧ K = 1 ∧ H = 1 := by
+  rcases cell with ⟨_bound, _bit, _low, _high, _out⟩
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · omega
+  · exact ⟨by omega, one, by omega⟩
+
+private theorem growing_small_head_scalar
+    (X H K R : Nat) (_bound : X ≤ 18) (_bit : H ≤ 1)
+    (_low : K = X / 10) (_high : 1 = (X + H) / 10)
+    (_out : R + 10 * K = X + 1) (_lower : 2 ≤ R) (_upper : R ≤ 8) :
+    X = R + 9 ∧ K = 1 := by
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · omega
+  · exact ⟨by omega, one⟩
+
+private theorem growing_second_lower_scalar
+    (M H K R S : Nat)
+    (_low : K = (M + 1) / 10)
+    (_out : S + 10 * K = M + R + H) : R ≤ S + 1 := by
+  omega
+
+private theorem growing_second_four_scalar
+    (M H J K : Nat) (_bound : M ≤ 18) (_bitH : H ≤ 1) (_bitJ : J ≤ 1)
+    (_low : K = (M + 1) / 10) (_high : H = (M + J) / 10)
+    (_out : 4 + 10 * K = M + 5 + H) :
+    M = 9 ∧ H = 0 ∧ J = 0 ∧ K = 1 := by
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · omega
+  · exact ⟨by omega, by omega, by omega, one⟩
+
+private theorem growing_third_eleven_scalar
+    (X H K : Nat) (_low : K = (X + 1) / 10)
+    (_high : 0 = (X + H) / 10)
+    (_out : 11 = (X + 1) % 10 + 9) :
+    X = 1 ∧ K = 0 := by
+  omega
+
+private theorem growing_fourteen_impossible
+    (X K : Nat) (_bound : X ≤ 18)
+    (_low : K = X / 10) (_out : 14 + 10 * K = X + 1) : False := by
+  omega
+
+private theorem growing_three_twelve_scalar
+    (M H J K : Nat) (_bound : M ≤ 18) (_bitH : H ≤ 1) (_bitJ : J ≤ 1)
+    (_low : K = (M + 1) / 10) (_high : H = (M + J) / 10)
+    (_out : 12 + 10 * K = M + 3 + H) :
+    M = 18 ∧ H = 1 ∧ K = 1 := by
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · omega
+  · exact ⟨by omega, by omega, one⟩
+
+private theorem emitted_prefix
+    (p target : Nat → Nat) (L N A B C : Nat)
+    (edge : PhysicalStep p target L N) (hp : Prefix target N A B C) :
+    Prefix (nextColumns p L) (nextWidth p L) A B C := by
+  have width := edge.1
+  have fitTarget : 3 ≤ N := hp.1
+  exact ⟨by omega,
+    (edge.2 0 (by omega)).symm.trans hp.2.1,
+    (edge.2 1 (by omega)).symm.trans hp.2.2.1,
+    (edge.2 2 (by omega)).symm.trans hp.2.2.2⟩
+
+private theorem nongrowing_cell
+    (p target : Nat → Nat) (L N i : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (nongrowing : carry p L = 0) (fit : i < L) :
+    NongrowingCell (p i) (carry p i) (carry p (L - i))
+      (carry p (i + 1)) (carry p (L - 1 - i)) (target i) := by
+  have facts := local_facts p L i ha fit
+  have width : N = L := edge.1.trans (by simp [nextWidth, nongrowing])
+  have map := edge.2 i (by omega)
+  refine ⟨facts.coefficient_le, facts.high_in_le, facts.low_eq, facts.high_eq, ?_⟩
+  rw [map]
+  exact next_column_no_overflow p L i fit ha.2.2.2.1 nongrowing
+
+private theorem growing_head_data
+    (p target : Nat → Nat) (L N R : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (growing : carry p L = 1) (head : target 0 = R)
+    (lower : 2 ≤ R) (upper : R ≤ 8) :
+    p 0 = R + 9 ∧ carry p 1 = 1 := by
+  have facts := local_facts p L 0 ha ha.1
+  have width : N = L + 1 := edge.1.trans (by simp [nextWidth, growing])
+  have zero : carry p 0 = 0 := rfl
+  have low : carry p 1 = p 0 / 10 := by
+    simpa only [Nat.zero_add, zero, Nat.add_zero] using facts.low_eq
+  have high : 1 = (p 0 + carry p (L - 1)) / 10 := by
+    simpa only [Nat.sub_zero, growing] using facts.high_eq
+  have emitted : nextColumns p L 0 = R :=
+    (edge.2 0 (by omega)).symm.trans head
+  have out : R + 10 * carry p 1 = p 0 + 1 := by
+    simpa only [emitted] using next_column_overflow_outer p L ha.1 growing
+  exact growing_small_head_scalar (p 0) (carry p (L - 1)) (carry p 1) R
+    facts.coefficient_le (by simpa only [Nat.sub_zero] using facts.high_in_le)
+    low high out lower upper
+
+private theorem growing_second_equation
+    (p target : Nat → Nat) (L N R : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (growing : carry p L = 1) (fit : 2 ≤ L)
+    (first : p 0 = R + 9) (lowOne : carry p 1 = 1) :
+    target 1 + 10 * carry p 2 = p 1 + R + carry p (L - 1) := by
+  have width : N = L + 1 := edge.1.trans (by simp [nextWidth, growing])
+  have map := edge.2 1 (by omega)
+  have index : L - 1 + 1 = L := by omega
+  have law := next_column_overflow_interior p L 1
+    (by decide) (by omega) ha.2.2.2.1 growing
+  simp only [Nat.reduceAdd, Nat.reduceSub, index, growing, first, lowOne] at law
+  rw [← map] at law
+  omega
+
+
+private theorem nongrowing_five_four_eleven
+    (p target : Nat → Nat) (L N : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (fit : 4 ≤ L) (nongrowing : carry p L = 0)
+    (hp : Prefix target N 5 4 11) :
+    NongrowingThreeData p L N 2 12 5 0 1 0 1 0 0 := by
+  have zero : carry p 0 = 0 := rfl
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have cellZero : NongrowingCell (p 0) 0 0 (carry p 1) (carry p (L - 1)) 5 := by
+    simpa only [Nat.zero_add, Nat.sub_zero, zero, nongrowing, hp.2.1] using
+      (nongrowing_cell p target L N 0 ha edge nongrowing (by omega))
+  have first := odd_zero_cell (p 0) (carry p 1) (carry p (L - 1)) 2 cellZero
+  have cellOne : NongrowingCell (p 1) 0 1 (carry p 2) (carry p (L - 2)) 4 := by
+    simpa only [Nat.reduceAdd, indexOne, first.2.1, first.2.2, hp.2.2.1] using
+      (nongrowing_cell p target L N 1 ha edge nongrowing (by omega))
+  have second := even_high_one_cell (p 1) (carry p 2) (carry p (L - 2)) 2 cellOne
+  have cellTwo : NongrowingCell (p 2) 1 0 (carry p 3) (carry p (L - 3)) 11 := by
+    simpa only [Nat.reduceAdd, indexTwo, second.2.1, second.2.2, hp.2.2.2] using
+      (nongrowing_cell p target L N 2 ha edge nongrowing (by omega))
+  have third := eleven_low_one_cell (p 2) (carry p 3) (carry p (L - 3)) cellTwo
+  have width : N = L := edge.1.trans (by simp [nextWidth, nongrowing])
+  exact ⟨fit, width, nongrowing, ⟨by omega, first.1, second.1, third.1⟩,
+    first.2.1, second.2.1, third.2.1, first.2.2, second.2.2, third.2.2⟩
+
+private theorem growing_five_four_eleven
+    (p target : Nat → Nat) (L N : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (fit : 4 ≤ L) (growing : carry p L = 1)
+    (hp : Prefix target N 5 4 11) :
+    GrowingFourteenNineOneData p L N := by
+  have first := growing_head_data p target L N 5 ha edge growing hp.2.1
+    (by decide) (by decide)
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have factsOne := local_facts p L 1 ha (by omega)
+  have lowLaw : carry p 2 = (p 1 + 1) / 10 := by
+    simpa only [Nat.reduceAdd, first.2] using factsOne.low_eq
+  have highLaw : carry p (L - 1) = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [indexOne] using factsOne.high_eq
+  have secondLaw := growing_second_equation p target L N 5 ha edge growing
+    (by omega) first.1 first.2
+  have secondOut : 4 + 10 * carry p 2 = p 1 + 5 + carry p (L - 1) := by
+    simpa only [hp.2.2.1] using secondLaw
+  have second := growing_second_four_scalar
+    (p 1) (carry p (L - 1)) (carry p (L - 2)) (carry p 2)
+    factsOne.coefficient_le factsOne.high_out_le
+    (by simpa only [indexOne] using factsOne.high_in_le)
+    lowLaw highLaw secondOut
+  have middle : p 1 = 9 := second.1
+  have highOne : carry p (L - 1) = 0 := second.2.1
+  have highTwo : carry p (L - 2) = 0 := second.2.2.1
+  have lowTwo : carry p 2 = 1 := second.2.2.2
+  have factsTwo := local_facts p L 2 ha (by omega)
+  have thirdLow : carry p 3 = (p 2 + 1) / 10 := by
+    simpa only [Nat.reduceAdd, lowTwo] using factsTwo.low_eq
+  have thirdHigh : 0 = (p 2 + carry p (L - 3)) / 10 := by
+    simpa only [indexTwo, highTwo] using factsTwo.high_eq
+  have thirdOut : 11 = (p 2 + 1) % 10 + 9 := by
+    simpa only [Nat.reduceAdd, indexOne, hp.2.2.2, lowTwo, middle, highTwo,
+      Nat.add_zero, Nat.reduceMod] using
+      (physical_growth_shifted p target L N 1 edge ha growing (by omega))
+  have third := growing_third_eleven_scalar
+    (p 2) (carry p (L - 3)) (carry p 3) thirdLow thirdHigh thirdOut
+  have highThreeBound : carry p (L - 3) ≤ 1 := by
+    simpa only [indexTwo] using factsTwo.high_in_le
+  have width : N = L + 1 := edge.1.trans (by simp [nextWidth, growing])
+  exact ⟨fit, width, growing, ⟨by omega, first.1, middle, third.1⟩,
+    first.2, lowTwo, third.2, highOne, highTwo, highThreeBound⟩
+
+theorem physical_five_four_eleven_incoming
+    (p target : Nat → Nat) (L N : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (prefixData : Prefix target N 5 4 11) :
+    FiveFourElevenIncomingData p target L N := by
+  have emitted := emitted_prefix p target L N 5 4 11 edge prefixData
+  have fit := input_width_ge_four p L 5 4 11 ha emitted (by decide) (by decide)
+  have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  refine ⟨ha, edge, prefixData, ?_⟩
+  by_cases nongrowing : carry p L = 0
+  · exact Or.inl (nongrowing_five_four_eleven p target L N ha edge fit nongrowing prefixData)
+  · have growing : carry p L = 1 := by omega
+    exact Or.inr (growing_five_four_eleven p target L N ha edge fit growing prefixData)
+
+
+private theorem two_twelve_five_incoming
+    (p target : Nat → Nat) (L N : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (hp : Prefix target N 2 12 5) :
+    NongrowingThreeData p L N 1 6 2 0 0 0 0 0 1 := by
+  have emitted := emitted_prefix p target L N 2 12 5 edge hp
+  have fit := input_width_ge_four p L 2 12 5 ha emitted (by decide) (by decide)
+  have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have nongrowing : carry p L = 0 := by
+    by_cases zero : carry p L = 0
+    · exact zero
+    · have growing : carry p L = 1 := by omega
+      have upper := overflow_outer_two_second_le_eleven p L ha (by omega)
+        growing emitted.2.1
+      have second := emitted.2.2.1
+      omega
+  have first := even_no_overflow_inverse p L 0 1 ha (by omega) nongrowing rfl
+    (by simpa only [Nat.sub_zero] using nongrowing)
+    (by simpa only [Nat.reduceMul] using emitted.2.1)
+  have highOne : carry p (L - 1) = 0 := by
+    simpa only [Nat.sub_zero] using first.2.2
+  have second := even_no_overflow_inverse p L 1 6 ha (by omega) nongrowing
+    first.2.1 highOne (by simpa only [Nat.reduceMul] using emitted.2.2.1)
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have highTwo : carry p (L - 2) = 0 := by
+    simpa only [indexOne] using second.2.2
+  have cellTwo : NongrowingCell (p 2) 0 0 (carry p 3) (carry p (L - 3)) 5 := by
+    simpa only [Nat.reduceAdd, indexTwo, second.2.1, highTwo, hp.2.2.2] using
+      (nongrowing_cell p target L N 2 ha edge nongrowing (by omega))
+  have third := odd_zero_cell (p 2) (carry p 3) (carry p (L - 3)) 2 cellTwo
+  have width : N = L := edge.1.trans (by simp [nextWidth, nongrowing])
+  exact ⟨fit, width, nongrowing, ⟨by omega, first.1, second.1, third.1⟩,
+    first.2.1, second.2.1, third.2.1, highOne, highTwo, third.2.2⟩
+
+private theorem fourteen_nine_one_incoming
+    (p target : Nat → Nat) (L N : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (hp : Prefix target N 14 9 1) :
+    NongrowingThreeData p L N 7 4 10 0 0 1 0 1 1 := by
+  have emitted := emitted_prefix p target L N 14 9 1 edge hp
+  have fit := input_width_ge_four p L 14 9 1 ha emitted (by decide) (by decide)
+  have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have nongrowing : carry p L = 0 := by
+    by_cases zero : carry p L = 0
+    · exact zero
+    · have growing : carry p L = 1 := by omega
+      have facts := local_facts p L 0 ha ha.1
+      have carryZero : carry p 0 = 0 := rfl
+      have low : carry p 1 = p 0 / 10 := by
+        simpa only [Nat.zero_add, carryZero, Nat.add_zero] using facts.low_eq
+      have out : 14 + 10 * carry p 1 = p 0 + 1 := by
+        simpa only [emitted.2.1] using next_column_overflow_outer p L ha.1 growing
+      exact False.elim (growing_fourteen_impossible (p 0) (carry p 1)
+        facts.coefficient_le low out)
+  have first := even_no_overflow_inverse p L 0 7 ha (by omega) nongrowing rfl
+    (by simpa only [Nat.sub_zero] using nongrowing)
+    (by simpa only [Nat.reduceMul] using emitted.2.1)
+  have highOne : carry p (L - 1) = 0 := by
+    simpa only [Nat.sub_zero] using first.2.2
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have cellOne : NongrowingCell (p 1) 0 0 (carry p 2) (carry p (L - 2)) 9 := by
+    simpa only [Nat.reduceAdd, indexOne, first.2.1, highOne, hp.2.2.1] using
+      (nongrowing_cell p target L N 1 ha edge nongrowing (by omega))
+  have second := odd_zero_cell (p 1) (carry p 2) (carry p (L - 2)) 4 cellOne
+  have cellTwo : NongrowingCell (p 2) 0 1 (carry p 3) (carry p (L - 3)) 1 := by
+    simpa only [Nat.reduceAdd, indexTwo, second.2.1, second.2.2, hp.2.2.2] using
+      (nongrowing_cell p target L N 2 ha edge nongrowing (by omega))
+  have third := one_high_one_cell (p 2) (carry p 3) (carry p (L - 3)) cellTwo
+  have width : N = L := edge.1.trans (by simp [nextWidth, nongrowing])
+  exact ⟨fit, width, nongrowing, ⟨by omega, first.1, second.1, third.1⟩,
+    first.2.1, second.2.1, third.2.1, highOne, second.2.2, third.2.2⟩
+
+private theorem seven_four_ten_incoming
+    (p target : Nat → Nat) (L N : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (hp : Prefix target N 7 4 10) :
+    NongrowingThreeData p L N 3 12 4 0 1 0 1 0 1 := by
+  have emitted := emitted_prefix p target L N 7 4 10 edge hp
+  have fit := input_width_ge_four p L 7 4 10 ha emitted (by decide) (by decide)
+  have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have nongrowing : carry p L = 0 := by
+    by_cases zero : carry p L = 0
+    · exact zero
+    · have growing : carry p L = 1 := by omega
+      have first := growing_head_data p target L N 7 ha edge growing hp.2.1
+        (by decide) (by decide)
+      have facts := local_facts p L 1 ha (by omega)
+      have low : carry p 2 = (p 1 + 1) / 10 := by
+        simpa only [Nat.reduceAdd, first.2] using facts.low_eq
+      have law := growing_second_equation p target L N 7 ha edge growing
+        (by omega) first.1 first.2
+      have lower := growing_second_lower_scalar (p 1) (carry p (L - 1))
+        (carry p 2) 7 (target 1) low law
+      have second := hp.2.2.1
+      omega
+  have zero : carry p 0 = 0 := rfl
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have cellZero : NongrowingCell (p 0) 0 0 (carry p 1) (carry p (L - 1)) 7 := by
+    simpa only [Nat.zero_add, Nat.sub_zero, zero, nongrowing, hp.2.1] using
+      (nongrowing_cell p target L N 0 ha edge nongrowing (by omega))
+  have first := odd_zero_cell (p 0) (carry p 1) (carry p (L - 1)) 3 cellZero
+  have cellOne : NongrowingCell (p 1) 0 1 (carry p 2) (carry p (L - 2)) 4 := by
+    simpa only [Nat.reduceAdd, indexOne, first.2.1, first.2.2, hp.2.2.1] using
+      (nongrowing_cell p target L N 1 ha edge nongrowing (by omega))
+  have second := even_high_one_cell (p 1) (carry p 2) (carry p (L - 2)) 2 cellOne
+  have cellTwo : NongrowingCell (p 2) 1 0 (carry p 3) (carry p (L - 3)) 10 := by
+    simpa only [Nat.reduceAdd, indexTwo, second.2.1, second.2.2, hp.2.2.2] using
+      (nongrowing_cell p target L N 2 ha edge nongrowing (by omega))
+  have third := even_low_one_cell (p 2) (carry p 3) (carry p (L - 3)) 5 cellTwo
+  have thirdValue : p 2 = 4 := by omega
+  have width : N = L := edge.1.trans (by simp [nextWidth, nongrowing])
+  exact ⟨fit, width, nongrowing, ⟨by omega, first.1, second.1, thirdValue⟩,
+    first.2.1, second.2.1, third.2.1, first.2.2, second.2.2, third.2.2⟩
+
+private theorem three_twelve_four_incoming
+    (p target : Nat → Nat) (L N : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (hp : Prefix target N 3 12 4) :
+    NongrowingThreeData p L N 1 16 1 0 1 0 1 0 1 := by
+  have emitted := emitted_prefix p target L N 3 12 4 edge hp
+  have fit := input_width_ge_four p L 3 12 4 ha emitted (by decide) (by decide)
+  have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have nongrowing : carry p L = 0 := by
+    by_cases zero : carry p L = 0
+    · exact zero
+    · have growing : carry p L = 1 := by omega
+      have first := growing_head_data p target L N 3 ha edge growing hp.2.1
+        (by decide) (by decide)
+      have facts := local_facts p L 1 ha (by omega)
+      have indexOne : L - 1 - 1 = L - 2 := by omega
+      have low : carry p 2 = (p 1 + 1) / 10 := by
+        simpa only [Nat.reduceAdd, first.2] using facts.low_eq
+      have high : carry p (L - 1) = (p 1 + carry p (L - 2)) / 10 := by
+        simpa only [indexOne] using facts.high_eq
+      have law := growing_second_equation p target L N 3 ha edge growing
+        (by omega) first.1 first.2
+      have out : 12 + 10 * carry p 2 = p 1 + 3 + carry p (L - 1) := by
+        simpa only [hp.2.2.1] using law
+      have highTwoBound : carry p (L - 2) ≤ 1 := by
+        simpa only [indexOne] using facts.high_in_le
+      have second := growing_three_twelve_scalar
+        (p 1) (carry p (L - 1)) (carry p (L - 2)) (carry p 2)
+        facts.coefficient_le facts.high_out_le highTwoBound low high out
+      have reflectedLower : 8 ≤ (p 1 + carry p (L - 2)) % 10 := by
+        rw [second.1]
+        omega
+      have third := physical_growth_shifted p target L N 1 edge ha growing (by omega)
+      simp only [Nat.reduceAdd, indexOne, hp.2.2.2] at third
+      omega
+  have zero : carry p 0 = 0 := rfl
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have cellZero : NongrowingCell (p 0) 0 0 (carry p 1) (carry p (L - 1)) 3 := by
+    simpa only [Nat.zero_add, Nat.sub_zero, zero, nongrowing, hp.2.1] using
+      (nongrowing_cell p target L N 0 ha edge nongrowing (by omega))
+  have first := odd_zero_cell (p 0) (carry p 1) (carry p (L - 1)) 1 cellZero
+  have cellOne : NongrowingCell (p 1) 0 1 (carry p 2) (carry p (L - 2)) 12 := by
+    simpa only [Nat.reduceAdd, indexOne, first.2.1, first.2.2, hp.2.2.1] using
+      (nongrowing_cell p target L N 1 ha edge nongrowing (by omega))
+  have second := even_high_one_cell (p 1) (carry p 2) (carry p (L - 2)) 6 cellOne
+  have cellTwo : NongrowingCell (p 2) 1 0 (carry p 3) (carry p (L - 3)) 4 := by
+    simpa only [Nat.reduceAdd, indexTwo, second.2.1, second.2.2, hp.2.2.2] using
+      (nongrowing_cell p target L N 2 ha edge nongrowing (by omega))
+  have third := even_low_one_cell (p 2) (carry p 3) (carry p (L - 3)) 2 cellTwo
+  have thirdValue : p 2 = 1 := by omega
+  have width : N = L := edge.1.trans (by simp [nextWidth, nongrowing])
+  exact ⟨fit, width, nongrowing, ⟨by omega, first.1, second.1, thirdValue⟩,
+    first.2.1, second.2.1, third.2.1, first.2.2, second.2.2, third.2.2⟩
+
+theorem physical_five_older_steps_no_five_four_eleven
+    (j k l m n o : Nat → Nat) (LJ LK LL LM LN LO : Nat)
+    (haK : Admissible LK k) (haL : Admissible LL l) (haM : Admissible LM m)
+    (haN : Admissible LN n) (haO : Admissible LO o)
+    (kj : PhysicalStep k j LK LJ) (lk : PhysicalStep l k LL LK)
+    (ml : PhysicalStep m l LM LL) (nm : PhysicalStep n m LN LM)
+    (onStep : PhysicalStep o n LO LN) (prefixData : Prefix j LJ 5 4 11) :
+    False := by
+  have incoming := physical_five_four_eleven_incoming k j LK LJ haK kj prefixData
+  rcases incoming.2.2.2 with nongrowing | growing
+  · have lData := two_twelve_five_incoming l k LL LK haL lk nongrowing.2.2.2.1
+    have emitted := emitted_prefix m l LM LL 1 6 2 ml lData.2.2.2.1
+    exact no_output_prefix_one_six_two m LM haM emitted
+  · have lData := fourteen_nine_one_incoming l k LL LK haL lk growing.2.2.2.1
+    have mData := seven_four_ten_incoming m l LM LL haM ml lData.2.2.2.1
+    have nData := three_twelve_four_incoming n m LN LM haN nm mData.2.2.2.1
+    have emitted := emitted_prefix o n LO LN 1 16 1 onStep nData.2.2.2.1
+    have bound := output_outer_one_next_bound o LO haO emitted.1 emitted.2.1
+    have second := emitted.2.2.1
+    have third := emitted.2.2.2
+    omega
+
+end Direct196Nongrowth.FiveFourElevenFiveOlderSteps

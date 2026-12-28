@@ -1,0 +1,42 @@
+function checkSixEightWidth(U,H,I) {
+  const checks=[], add=(id,pass)=>checks.push({id,pass:Boolean(pass)});
+  const norm=s=>s.replace(/\s+/g," ").trim();
+  const ident=(p,s)=>U.git(s)===p.blob&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+  add("source.identity",ident(I.source.pin,I.source.raw));add("audit.identity",ident(I.audit.pin,I.audit.raw));
+  add("source.readback",I.source.status==="FULL_READBACK_EXACT");add("audit.readback",I.audit.status==="FULL_READBACK_EXACT");
+  const ds=H.declarations(I.source.raw),pubs=ds.filter(d=>d.raw.startsWith("theorem "));
+  add("public.one_full10",pubs.length===1&&H.inputs(pubs[0].header).length===10);
+  add("public.header",pubs[0].header===I.interface.complete_header);
+  add("public.order",U.eq(H.inputs(pubs[0].header),["y","z","u","v","LY","LZ","LU","LV","D","data"]));
+  add("audit.same_type",norm(I.interface.audit_complete_header.replace(/^example/,"theorem "+pubs[0].name).replaceAll("Direct196Nongrowth.SixEightFourteenEighteenOlderWidth.",""))===norm(pubs[0].header));
+  add("audit.header",I.audit.raw.includes(I.interface.audit_complete_header+" := by"));
+  add("audit.application",I.audit.raw.includes("exact "+I.interface.ordered_application));
+  add("audit.queries",I.audit.raw.includes("#check @"+I.interface.qualified_name)&&I.audit.raw.includes("#print axioms "+I.interface.qualified_name));
+  add("definition.exact",ds.find(d=>d.name==="SixEightOlderWidthData").raw===I.definition);
+  add("definition.whole_parent",I.definition.includes("SixEightFourteenEighteenThreeOlderData y z u v LY LZ LU LV D ∧"));
+  add("definition.width5_and_guard7",I.definition.includes("5 ≤ LV ∧ (D = 0 → 7 ≤ LV)"));
+  const binders=I.source.raw.match(/obtain ⟨([\s\S]+?)⟩ := data/)[1].split(",").map(x=>x.trim());
+  add("projection.all40",binders.length===40&&U.eq(binders,I.conservation.field_bindings.map(x=>x.binder)));
+  add("projection.whole_old_fields",U.eq(I.conservation.field_bindings.map(({binder,...x})=>x),I.parent.fields));
+  add("projection.expected_ports",I.conservation.field_bindings[15].binder==="portsZ"&&I.conservation.field_bindings[25].binder==="thirdU"&&I.conservation.field_bindings[26].binder==="lowThreeU"&&I.conservation.field_bindings[35].binder==="thirdV");
+  for(let n=0;n<7;n++){const r=I.context[n];add("context.identity."+n,ident(r.pin,r.complete_text));}
+  for(let n=0;n<6;n++)add("context.whole_parent_record."+n,U.sha256(U.canonical(I.context[n]))===I.conservation.context_whole_record_hashes[n].sha256);
+  add("context.parent_source_audit",ident(I.parent.source,I.parent.complete_source)&&ident(I.parent.audit,I.parent.complete_audit));
+  add("context.parent_definition",I.parent.complete_source.includes(I.parent.definition)&&I.parent.definition===I.conservation.whole_parent_definition);
+  const edges=[],outside=[];for(const r of I.context)for(const im of r.direct_imports)(I.context.some(x=>x.module===im)?edges:outside).push({from:r.module,to:im});
+  add("graph.7_9",I.graph.project_nodes===7&&I.graph.project_edges===9&&U.eq(edges,I.graph.edges)&&U.eq(outside,I.graph.external_edges));
+  const r=I.context.find(r=>r.module===I.called_api.module),d=H.declarations(r.complete_text).find(d=>d.name==="physical_growth_shifted");
+  add("api.full_growth_shifted",d.header===I.called_api.complete_header&&U.eq(H.inputs(d.header),I.called_api.outer_explicit_inputs));
+  add("definition.admissibility",I.context[0].complete_text.includes(I.admissible.complete_text));
+  add("proof.width4",I.source.raw.includes("haV.2.2.2.1 1")&&I.source.raw.includes("have middle : v 1 = v 2"));
+  add("proof.width5",I.source.raw.includes("haV.2.2.2.2 2")&&I.source.raw.includes("have center : v 2 % 2 = 0"));
+  add("proof.width6_same_edge",I.source.raw.includes("physical_growth_shifted u z LU LZ 2 uz haU growingU"));
+  add("proof.width6_fourth",I.source.raw.includes("have thirdZ : z 3 = 12")&&I.source.raw.includes("have lowFourZ : carry z 4 = 0"));
+  add("proof.exact_carry_recursion",I.source.raw.includes("have recurrence : carry z 4 = (z 3 + carry z 3) / 10 := rfl"));
+  add("proof.whole_return",I.source.raw.includes("exact ⟨data, fitFive, zeroWidth⟩"));
+  add("source.options",U.eq(I.source.raw.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false"]));
+  add("source.no_escapes_or_choices",!/\b(sorry|admit|axiom|unsafe|native_decide)\b|canonical_exists|physical_step_of_orbit/.test(I.source.raw));
+  add("boundaries.zero_actions",Object.values(I.actions).every(x=>x===0));
+  add("boundaries.pending_parent",I.parent.independent==="PENDING"&&I.parent.native==="NOT_RUN");
+  return {schema:"p196-c251-six-eight-width-author-check-result-v1",role:"AUTHOR_STATIC_ONLY",source:I.source.pin,audit:I.audit.pin,total:checks.length,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass),checks,independent_review:"PENDING",native:"NOT_RUN"};
+}
