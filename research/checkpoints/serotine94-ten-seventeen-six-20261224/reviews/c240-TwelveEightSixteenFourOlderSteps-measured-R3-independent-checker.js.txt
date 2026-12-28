@@ -1,0 +1,46 @@
+(function review(args,U,parser){
+ const checks=[],check=(id,pass,detail=null)=>{checks.push({id,pass:!!pass,detail});if(!pass)throw Error(id);};
+ const docs=args.documents;
+ for(const[name,d]of Object.entries(docs)){check("identity_"+name,U.git(d.raw)===(d.pin.blob??d.pin.blob_sha)&&U.bytes(d.raw)===d.pin.bytes&&U.sha256(d.raw)===d.pin.sha256,d.pin);}
+ const p=JSON.parse(docs.repair.raw),before=docs.old.raw,after=docs.selected.raw,audit=docs.audit.raw,old=p.replacement.old,neu=p.replacement.new;
+ check("subject_old_bound",p.old_source.blob===docs.old.pin.blob&&p.old_source.bytes===docs.old.pin.bytes&&p.old_source.sha256===docs.old.pin.sha256);
+ check("subject_new_bound",p.new_source.blob===docs.selected.pin.blob&&p.new_source.bytes===docs.selected.pin.bytes&&p.new_source.sha256===docs.selected.pin.sha256);
+ check("audit_identity_unchanged",p.unchanged_audit.blob===docs.audit.pin.blob&&p.unchanged_audit.sha256===docs.audit.pin.sha256);
+ const oldParts=before.split(old),newParts=after.split(neu);
+ check("two_exact_old_occurrences",oldParts.length===3&&p.replacement.occurrences===2);
+ check("two_exact_new_occurrences",newParts.length===3);
+ check("complete_forward",oldParts.join(neu)===after);
+ check("complete_inverse",newParts.join(old)===before);
+ check("all_three_outside_regions_literal",U.eq(oldParts,newParts));
+ const outside=oldParts.join(""),outsidePin={bytes:U.bytes(outside),sha256:U.sha256(outside),blob:U.git(outside)};
+ check("exact_plus26_bytes",U.bytes(after)-U.bytes(before)===26);
+ const decls=raw=>{const starts=[...raw.matchAll(/^(?:(?:private|protected)\s+)?(?:theorem|def|lemma|structure)\s+([A-Za-z0-9_']+)/gm)];return starts.map((m,i)=>({name:m[1],text:raw.slice(m.index,starts[i+1]?.index??raw.length)}));};
+ const oldDecls=decls(before),newDecls=decls(after);
+ check("all_declaration_names_literal",U.eq(oldDecls.map(x=>x.name),newDecls.map(x=>x.name)));
+ const changed=oldDecls.filter((x,i)=>x.text!==newDecls[i].text).map(x=>x.name);
+ check("only_private_three_four_changed",U.eq(changed,["three_four_growing_rows"]));
+ const oldBlock=oldDecls.find(x=>x.name==="three_four_growing_rows").text,newBlock=newDecls.find(x=>x.name==="three_four_growing_rows").text;
+ check("private_full_type_literal",oldBlock.split(":= by")[0]===newBlock.split(":= by")[0]);
+ check("old_block_forward_inverse",oldBlock.split(old).join(neu)===newBlock&&newBlock.split(neu).join(old)===oldBlock);
+ check("both_passing_value_branches_literal",newBlock.includes("simp only [highZero] at *\n      have value : p 1 = 1 := by omega")&&newBlock.includes("simp only [highOne] at *\n      have value : p 1 = 10 := by omega"));
+ check("lowTwoLaw_literal",oldBlock.includes("have lowTwoLaw : carry p 2 = (p 1 + 1) / 10 := by\n    simpa only [lowOne] using transitionOne.1")&&newBlock.includes("have lowTwoLaw : carry p 2 = (p 1 + 1) / 10 := by\n    simpa only [lowOne] using transitionOne.1"));
+ check("selected_exact_replacement",neu==="      constructor\n      · exact value\n      · rw [lowTwoLaw, value]");
+ const scan=(raw,rx)=>[...raw.matchAll(rx)].map(m=>m[0]);
+ check("imports_literal",U.eq(scan(before,/^import .+$/gm),scan(after,/^import .+$/gm)));
+ check("options_literal",U.eq(scan(before,/^set_option .+$/gm),scan(after,/^set_option .+$/gm)));
+ check("namespace_literal",U.eq(scan(before,/^(?:namespace|end) .+$/gm),scan(after,/^(?:namespace|end) .+$/gm)));
+ check("no_new_escape",!/\bsorry\b|\badmit\b|\baxiom\s|native_decide|maxHeartbeats|maxRecDepth/.test(neu));
+ const oldInterfaces=parser(p.module,before,audit),newInterfaces=parser(p.module,after,audit);
+ check("all_public_interfaces_literal",U.eq(oldInterfaces,newInterfaces));
+ check("two_full19_endpoints",newInterfaces.length===2&&newInterfaces.every(x=>x.explicit_inputs===19));
+ check("audit_applications_queries_exact",newInterfaces.every(x=>x.source_audit_type_whitespace_normalized_equal&&audit.includes(x.qualified_axiom_query)));
+ const diag=docs.diagnostic.raw,cr=JSON.parse(docs.compile_receipt.raw),closure=JSON.parse(docs.closure.raw);
+ check("exact_two_measured_failure_sites",diag.match(/error: omega could not prove/g)?.length===2&&diag.includes(":446:22:")&&diag.includes(":450:22:"));
+ check("diagnostic_receipt_identity",cr.log_bytes===docs.diagnostic.pin.bytes&&cr.log_sha256===docs.diagnostic.pin.sha256);
+ check("measured_compile_failure_no_timeout",cr.returncode===1&&cr.status==="failed"&&cr.elapsed_seconds<cr.wall_seconds_limit&&!/timeout/i.test(diag));
+ check("existing_strict_runtime_evidence",cr.command.includes("-DwarningAsError=true")&&cr.command.includes("-DautoImplicit=false")&&cr.command.includes("-DElab.async=false"));
+ check("closed_root_original_bound",closure.original_endpoint_calls===1&&closure.state==="CLOSED_1_PRESERVED"&&closure.live_original_reacquisition_forbidden===true&&closure.head_commit===p.source_commit);
+ check("closed_original_not_acquired_by_reviewer",!Object.keys(docs).includes("original")&&closure.opaque_body_acquisitions===0);
+ check("repair_native_pending",p.native==="PENDING_NEW_FINITE_CANDIDATE"&&p.status==="SOURCE_ONLY_MEASURED_REPAIR_NATIVE_NOT_YET_RUN");
+ return {checks,check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),findings:[],outside_identity:outsidePin,source_deltas:oldParts.map((x,i)=>({region:i,bytes:U.bytes(x),sha256:U.sha256(x)})),declaration_count:oldDecls.length,unchanged_declaration_count:oldDecls.length-1,changed_declarations:changed,public_interfaces:newInterfaces,private_header:newBlock.split(":= by")[0],complete_private_before:oldBlock,complete_private_after:newBlock,replacement:p.replacement,complete_inverse_valid:true};
+})

@@ -1,0 +1,48 @@
+(function build(args,U,endpointParser){
+ const {plan,documents}=args,checks=[];const check=(id,pass,details=null)=>{checks.push({id,pass:!!pass,details});if(!pass)throw Error(id);};
+ const checkPin=(raw,pin,id)=>check(id,typeof raw==="string"&&U.git(raw)===(pin.blob??pin.blob_sha)&&U.bytes(raw)===pin.bytes&&U.sha256(raw)===pin.sha256,pin);
+ checkPin(documents.parent.raw,plan.parent_context,"parent_complete_identity");
+ checkPin(documents.prior.raw,plan.prior_original_context,"prior_complete_identity");
+ const parent=JSON.parse(documents.parent.raw),prior=JSON.parse(documents.prior.raw);
+ const basis=plan.original_basis_modules.map(module=>{const rows=parent.complete_source_context.filter(r=>r.module===module);check("unique_basis_"+module,rows.length===1);return rows[0];});
+ for(const r of basis){checkPin(r.complete_text,r.pin,"source_identity_"+r.module);check("literal_parent_record_"+r.module,U.sha256(U.canonical(r))===plan.original_basis_record_sha256.find(x=>x.module===r.module).sha256);}
+ const source=plan.source_sections.map(p=>p.text).join(""),audit=plan.complete_audit;
+ checkPin(source,plan.source,"selected_source_identity");checkPin(audit,plan.audit,"selected_audit_identity");
+ let forward="";const sourceOps=plan.source_sections.map((s,i)=>{forward+=s.text;return {operation:"append",ordinal:i,label:s.label,complete_text:s.text,bytes:U.bytes(s.text),sha256:U.sha256(s.text)};});
+ check("source_forward_complete",forward===source);
+ let backward=source;const sourceInverse=[...sourceOps].reverse().map(s=>({...s,operation:"remove_exact_suffix"}));
+ for(const s of sourceInverse){if(!backward.endsWith(s.complete_text))throw Error("inverse_suffix");backward=backward.slice(0,-s.complete_text.length);}
+ check("source_inverse_to_absent_new_file",backward==="");
+ const auditOps=[{operation:"create_exact_new_file",complete_text:audit}],auditInverse=[{operation:"remove_exact_new_file",complete_text:audit}];
+ check("audit_forward_inverse",auditOps[0].complete_text===audit&&auditInverse[0].complete_text===audit);
+ const interfaces=endpointParser(plan.module,source,audit);
+ check("two_public_endpoints",interfaces.length===2);check("full13_full15",U.eq(interfaces.map(x=>x.explicit_inputs),[13,15]));
+ check("total28_explicit_inputs",interfaces.reduce((s,x)=>s+x.explicit_inputs,0)===28);
+ check("all_ordered_audit_applications",interfaces.every(x=>x.source_audit_type_whitespace_normalized_equal&&audit.includes(x.qualified_axiom_query)));
+ check("no_new_proof_escape",!/\bsorry\b|\badmit\b|\baxiom\s|native_decide|maxHeartbeats|maxRecDepth/.test(source));
+ check("new_options_exact",U.eq(source.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false"]));
+ check("only_public_names",U.eq(interfaces.map(x=>x.short_name),["physical_two_step_two_large_even_third_lower","physical_three_step_five_twelve_eleven_or_seventeen_one_growing"]));
+ const imports=raw=>[...raw.matchAll(/^import (\S+)\s*$/gm)].map(m=>m[1]);
+ check("two_direct_imports_exact",U.eq(imports(source),[plan.original_basis_modules[3],plan.original_basis_modules[2]]));
+ const current={module:plan.module,status:"NEW_SOURCE_ONLY_NATIVE_NOT_RUN",pin:plan.source,complete_text:source,direct_imports:imports(source),audit:plan.audit};
+ const context=[...basis,current],nameSet=new Set(context.map(r=>r.module)),edges=[],external=[];
+ for(const r of context){const found=imports(r.complete_text);check("literal_imports_"+r.module,U.eq(found,r.direct_imports));for(const to of found)(nameSet.has(to)?edges:external).push({from:r.module,to});}
+ check("five_nodes_five_edges",context.length===5&&edges.length===5);
+ check("only_external_Std",external.length===1&&external[0].to==="Std");
+ const positions=new Map(context.map((r,i)=>[r.module,i]));check("dependency_order",edges.every(e=>positions.get(e.to)<positions.get(e.from)));
+ check("four_parent_records_literal",U.eq(context.slice(0,4),basis));
+ check("context_append_inverse",U.eq(context.slice(0,-1),basis));
+ const called=plan.called_api_specs.map(s=>{const record=basis.find(r=>r.module===s.module);const at=record.complete_text.indexOf("theorem "+s.short_name);if(at<0)throw Error("missing_api_"+s.name);const end=record.complete_text.indexOf(":= by",at);if(end<0)throw Error("missing_api_body_"+s.name);return {module:s.module,name:s.name,source:record.pin,complete_header:record.complete_text.slice(at,end).trimEnd()};});
+ check("ten_complete_called_headers",called.length===10&&called.every(x=>x.complete_header.startsWith("theorem ")));
+ const definitions=prior.exact_imported_definitions.filter(x=>plan.prior_definition_names.includes(x.name));
+ check("five_literal_original_definitions",definitions.length===5&&definitions.every(d=>basis.find(r=>r.module===d.module)?.complete_text.includes(d.complete_definition)));
+ let custody=parent;for(const key of plan.external_custody_path){if(!custody||!Object.hasOwn(custody,key))throw Error("custody_path_"+key);custody=custody[key];}
+ check("external_custody_module",custody.module===plan.original_basis_modules[3]);
+ check("external_custody_source_hash",custody.source_hash===basis[3].pin.sha256||custody.source_hash?.sha256===basis[3].pin.sha256);
+ check("external_full_report_retained",!!custody.full_original_canonical_report&&!!custody.exact_member_metadata&&!!custody.original_audit);
+ check("publication_qualification_retained",!!custody.publication_qualification&&!!custody.restoration_obligations);
+ const originalContext={selected_basis_three:prior.original_context,external_accepted_IncomingPredecessorPrefix:custody,selected_new_original_rows:[],new_restore_selection:false,global_admission_changes:0,precision:"The external accepted IncomingPredecessorPrefix source is reused under its preserved ordinary custody; it is not added to any selected native restore descriptor by this source-only packet."};
+ const conservation={schema:"new-source-exact-construction-and-parent-conservation-v1",source_forward:sourceOps,source_inverse:sourceInverse,audit_forward:auditOps,audit_inverse:auditInverse,complete_selected_source:source,complete_selected_audit:audit,complete_parent_context:basis,context_forward:[{operation:"append_exact_record",record:current}],context_inverse:[{operation:"remove_exact_last_record",record:current}],preserved_original_context:originalContext};
+ check("explicit_no_new_selection",originalContext.selected_new_original_rows.length===0&&originalContext.global_admission_changes===0);
+ return {source,audit,interfaces,context,edges,external,called,definitions,original_context:originalContext,conservation,checks,check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),scope:plan.target_scope};
+})

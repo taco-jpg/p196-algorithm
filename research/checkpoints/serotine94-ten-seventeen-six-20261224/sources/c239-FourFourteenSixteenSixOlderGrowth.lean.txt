@@ -1,0 +1,400 @@
+import P196.Direct196Nongrowth.FourFourteenSixteenReflectedZeroFourth
+import P196.Direct196Nongrowth.FiveTwelveElevenSeventeenOneOlderGrowth
+import P196.Direct196Nongrowth.FiveRemainingThreeStepGrowth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Retain six SAME supplied older maps into [4,14,16] with reflected-third
+carry zero. The existing incoming covers and B1 growth result are reused.
+A new head11 incoming profile connects the earlier B0 result to the same
+history. Under B0 the fourth coefficients become p3=4,u3=10,v3=4 and
+w3=8 or9, with the next q ports retained. No canonical choice or clock.
+-/
+
+namespace Direct196Nongrowth.FourFourteenSixteenSixOlderGrowth
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FourFourteenSixteenReflectedZeroFourth
+  Direct196Nongrowth.FiveTwelveElevenSeventeenOneOlderGrowth
+  Direct196Nongrowth.FiveRemainingFourthIncoming
+  Direct196Nongrowth.FiveRemainingThreeStepGrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem growing_head_eleven_impossible
+    (X K : Nat) (_bound : X ≤ 18) (_low : K = X / 10)
+    (_out : 11 + 10 * K = X + 1) : False := by
+  omega
+
+private theorem nongrowing_head_eleven
+    (X H : Nat) (_bitH : H ≤ 1) (_high : 0 = (X + H) / 10)
+    (_out : 11 = X % 10 + (X + H) % 10) :
+    X = 5 ∧ H = 1 ∧ X / 10 = 0 := by
+  omega
+
+private theorem nongrowing_head11_second
+    (X A H : Nat) (_bound : X ≤ 18) (_bitA : A ≤ 1) (_bitH : H ≤ 1)
+    (_high : 1 = (X + H) / 10)
+    (_out : 5 + 9 * A = X % 10 + (X + H) % 10) :
+    X = 12 + 5 * A ∧ H = 1 - A ∧ X / 10 = 1 := by
+  have casesA : A = 0 ∨ A = 1 := by omega
+  rcases casesA with rfl | rfl <;> refine ⟨?_, ?_, ?_⟩ <;> omega
+
+private theorem nongrowing_head11_third
+    (X A B H : Nat) (_bound : X ≤ 18)
+    (_bitA : A ≤ 1) (_bitB : B ≤ 1) (_bitH : H ≤ 1)
+    (_high : 1 - A = (X + H) / 10)
+    (_out : 3 + 9 * B = (X + 1) % 10 + (X + H) % 10) :
+    X = 11 + 4 * B - 10 * A ∧ H = B ∧ (X + 1) / 10 = 1 - A := by
+  have casesA : A = 0 ∨ A = 1 := by omega
+  have casesB : B = 0 ∨ B = 1 := by omega
+  rcases casesA with rfl | rfl <;> rcases casesB with rfl | rfl <;>
+    refine ⟨?_, ?_, ?_⟩ <;> omega
+
+private theorem head11_prefix_distinct
+    (A B : Nat) (_bitA : A ≤ 1) (_bitB : B ≤ 1) :
+    11 ≠ 3 + 9 * B ∧ 5 + 9 * A ≠ 3 + 9 * B := by
+  have casesA : A = 0 ∨ A = 1 := by omega
+  have casesB : B = 0 ∨ B = 1 := by omega
+  rcases casesA with rfl | rfl <;> rcases casesB with rfl | rfl <;> decide
+
+def HeadElevenIncomingData
+    (p u : Nat → Nat) (LP LU A B : Nat) : Prop :=
+  Admissible LP p ∧ PhysicalStep p u LP LU ∧ A ≤ 1 ∧ B ≤ 1 ∧
+  Prefix u LU 11 (5 + 9 * A) (3 + 9 * B) ∧ Admissible LU u ∧
+  5 ≤ LU ∧ 5 ≤ LP ∧ LU = LP ∧ carry p LP = 0 ∧
+  Prefix p LP 5 (12 + 5 * A) (11 + 4 * B - 10 * A) ∧
+  carry p 1 = 0 ∧ carry p 2 = 1 ∧ carry p 3 = 1 - A ∧
+  carry p (LP - 1) = 1 ∧ carry p (LP - 2) = 1 - A ∧
+  carry p (LP - 3) = B
+
+theorem physical_head_eleven_incoming
+    (p u : Nat → Nat) (LP LU A B : Nat)
+    (haP : Admissible LP p) (pu : PhysicalStep p u LP LU)
+    (bitA : A ≤ 1) (bitB : B ≤ 1)
+    (prefixU : Prefix u LU 11 (5 + 9 * A) (3 + 9 * B)) :
+    HeadElevenIncomingData p u LP LU A B := by
+  have haU := physical_step_admissible p u LP LU haP pu
+  have distinct := head11_prefix_distinct A B bitA bitB
+  have targetFit := prefix_width_ge_five u LU 11 (5 + 9 * A) (3 + 9 * B)
+    haU prefixU distinct.1 distinct.2
+  have totalBit := carry_bounded p LP haP.2.2.1 LP (Nat.le_refl LP)
+  have highOneBit := carry_bounded p LP haP.2.2.1 (LP - 1) (Nat.sub_le LP 1)
+  have highTwoBit := carry_bounded p LP haP.2.2.1 (LP - 2) (Nat.sub_le LP 2)
+  have highThreeBit := carry_bounded p LP haP.2.2.1 (LP - 3) (Nat.sub_le LP 3)
+  have zeroCarry : carry p 0 = 0 := rfl
+  have firstFacts := local_facts p LP 0 haP haP.1
+  have lowOneLaw : carry p 1 = p 0 / 10 := by
+    simpa only [Nat.zero_add, zeroCarry, Nat.add_zero] using firstFacts.low_eq
+  have head : nextColumns p LP 0 = 11 :=
+    (pu.2 0 (by omega)).symm.trans prefixU.2.1
+  have nongrowing : carry p LP = 0 := by
+    by_cases ng : carry p LP = 0
+    · exact ng
+    · have growth : carry p LP = 1 := by omega
+      have out : 11 + 10 * carry p 1 = p 0 + 1 := by
+        simpa only [head] using next_column_overflow_outer p LP haP.1 growth
+      exact False.elim (growing_head_eleven_impossible (p 0) (carry p 1)
+        firstFacts.coefficient_le lowOneLaw out)
+  have sameWidth : LU = LP := by
+    simpa only [nextWidth, nongrowing, if_pos] using pu.1
+  have sourceFit : 5 ≤ LP := by omega
+  have firstHigh : 0 = (p 0 + carry p (LP - 1)) / 10 := by
+    simpa only [Nat.sub_zero, nongrowing] using firstFacts.high_eq
+  have firstEmission : 11 = p 0 % 10 + (p 0 + carry p (LP - 1)) % 10 := by
+    simpa only [prefixU.2.1, zeroCarry, Nat.add_zero, Nat.sub_zero] using
+      physical_nongrowth p u LP LU 0 pu haP nongrowing haP.1
+  have first := nongrowing_head_eleven (p 0) (carry p (LP - 1))
+    highOneBit firstHigh firstEmission
+  have lowOne : carry p 1 = 0 := lowOneLaw.trans first.2.2
+  have secondFacts := local_facts p LP 1 haP (by omega)
+  have secondHigh : 1 = (p 1 + carry p (LP - 2)) / 10 := by
+    simpa only [Nat.sub_sub, first.2.1] using secondFacts.high_eq
+  have secondEmission :
+      5 + 9 * A = p 1 % 10 + (p 1 + carry p (LP - 2)) % 10 := by
+    simpa only [prefixU.2.2.1, lowOne, Nat.add_zero, Nat.sub_sub] using
+      physical_nongrowth p u LP LU 1 pu haP nongrowing (by omega)
+  have second := nongrowing_head11_second (p 1) A (carry p (LP - 2))
+    secondFacts.coefficient_le bitA highTwoBit secondHigh secondEmission
+  have lowTwo : carry p 2 = 1 := by
+    simpa only [Nat.reduceAdd, lowOne, Nat.add_zero, second.2.2] using
+      secondFacts.low_eq
+  have thirdFacts := local_facts p LP 2 haP (by omega)
+  have thirdHigh : 1 - A = (p 2 + carry p (LP - 3)) / 10 := by
+    simpa only [Nat.sub_sub, second.2.1] using thirdFacts.high_eq
+  have thirdEmission :
+      3 + 9 * B = (p 2 + 1) % 10 + (p 2 + carry p (LP - 3)) % 10 := by
+    simpa only [prefixU.2.2.2, lowTwo, Nat.sub_sub] using
+      physical_nongrowth p u LP LU 2 pu haP nongrowing (by omega)
+  have third := nongrowing_head11_third (p 2) A B (carry p (LP - 3))
+    thirdFacts.coefficient_le bitA bitB highThreeBit thirdHigh thirdEmission
+  have lowThree : carry p 3 = 1 - A := by
+    simpa only [Nat.reduceAdd, lowTwo, third.2.2] using thirdFacts.low_eq
+  have prefixP : Prefix p LP 5 (12 + 5 * A) (11 + 4 * B - 10 * A) :=
+    ⟨by omega, first.1, second.1, third.1⟩
+  exact ⟨haP, pu, bitA, bitB, prefixU, haU, targetFit, sourceFit,
+    sameWidth, nongrowing, prefixP, lowOne, lowTwo, lowThree,
+    first.2.1, second.2.1, third.2.1⟩
+
+private theorem zero_bit_fourth_rows
+    (X C H Y : Nat) (_rows : GrowingFourthRows X 0 C H Y) :
+    (X ≤ 1 ∧ C = 0) ∨ (X = 10 ∧ C = 1 ∧ Y = 4) := by
+  rcases _rows with first | second | third | fourth | fifth
+  · exact Or.inl ⟨first.2.2.1, first.2.1⟩
+  · exact Or.inr ⟨second.2.2.1, second.2.1, second.2.2.2⟩
+  · have impossible := third.1
+    omega
+  · have impossible := fourth.1
+    omega
+  · have impossible := fifth.1
+    omega
+
+private theorem bzero_preceding_fourth
+    (X H Y : Nat) (_bitH : H ≤ 1)
+    (_high : 0 = (X + H) / 10)
+    (_emission : Y = (X + 1) % 10 + (X + H) % 10)
+    (_values : Y ≤ 1 ∨ Y = 10) :
+    (X = 0 ∧ H = 0 ∧ Y = 1) ∨ (X = 4 ∧ H = 1 ∧ Y = 10) := by
+  rcases _values with small | ten
+  · left
+    refine ⟨?_, ?_, ?_⟩ <;> omega
+  · right
+    refine ⟨?_, ?_, ?_⟩ <;> omega
+
+private theorem growing_bzero_fourth_lower
+    (X B C Y : Nat) (_bitB : B ≤ 1) (_bitC : C ≤ 1)
+    (_emission : Y = (X + B) % 10 + (4 + 9 * B + C) % 10) :
+    3 ≤ Y := by
+  have casesB : B = 0 ∨ B = 1 := by omega
+  have casesC : C = 0 ∨ C = 1 := by omega
+  rcases casesB with rfl | rfl <;> rcases casesC with rfl | rfl <;> omega
+
+private theorem growing_bzero_fourth_exact
+    (X B C H K : Nat) (_bound : X ≤ 18)
+    (_bitB : B ≤ 1) (_bitC : C ≤ 1) (_bitH : H ≤ 1)
+    (_high : C = (X + H) / 10) (_low : K = (X + B) / 10)
+    (_emission : 4 = (X + B) % 10 + (4 + 9 * B + C) % 10) :
+    X = 9 * C ∧ K = C ∧ (C = 1 → B = 1 ∧ H = 1) := by
+  have casesB : B = 0 ∨ B = 1 := by omega
+  have casesC : C = 0 ∨ C = 1 := by omega
+  have exactX : X = 9 * C := by
+    rcases casesB with rfl | rfl <;> rcases casesC with rfl | rfl <;> omega
+  have exactK : K = C := by
+    rcases casesB with rfl | rfl <;> rcases casesC with rfl | rfl <;> omega
+  have highBranch : C = 1 → B = 1 ∧ H = 1 := by
+    intro one
+    constructor <;> omega
+  exact ⟨exactX, exactK, highBranch⟩
+
+def BZeroFourthRefinement
+    (q p u v w : Nat → Nat) (LQ LP LU LV : Nat) : Prop :=
+  p 3 = 4 ∧ carry p (LP - 4) = 1 ∧
+  u 3 = 10 ∧ carry u (LU - 3) = 1 ∧
+  v 3 = 4 ∧ w 3 = 8 + carry v (LV - 4) ∧
+  (w 3 = 8 ∨ w 3 = 9) ∧
+  q 3 = 9 * carry q (LQ - 3) ∧
+  carry q 4 = carry q (LQ - 3) ∧
+  (carry q (LQ - 3) = 1 →
+    carry q (LQ - 2) = 1 ∧ carry q (LQ - 4) = 1)
+
+def FourFourteenSixteenSixOlderData
+    (s r q p u v w : Nat → Nat) (LS LR LQ LP LU LV LW : Nat) : Prop :=
+  Admissible LS s ∧ PhysicalStep s r LS LR ∧
+  PhysicalStep r q LR LQ ∧ PhysicalStep q p LQ LP ∧
+  Admissible LR r ∧ Admissible LQ q ∧
+  FourFourteenSixteenReflectedZeroData p u v w LP LU LV LW ∧
+  HeadElevenIncomingData p u LP LU (carry u (LU - 1)) (carry u (LU - 2)) ∧
+  carry u (LU - 1) = 0 ∧
+  Prefix p LP 5 12 (11 + 4 * carry u (LU - 2)) ∧
+  carry q LQ = 1 ∧ LP = LQ + 1 ∧
+  (carry u (LU - 2) = 0 →
+    BZeroFiveOlderGrowthData s r q p LS LR LQ LP (carry u (LU - 1))) ∧
+  (carry u (LU - 2) = 1 →
+    FiveRemainingThreeStepGrowthData s r q p LS LR LQ LP) ∧
+  (carry u (LU - 2) = 0 → BZeroFourthRefinement q p u v w LQ LP LU LV)
+
+theorem physical_six_older_four_fourteen_sixteen_reflected_zero
+    (s r q p u v w : Nat → Nat) (LS LR LQ LP LU LV LW : Nat)
+    (haS : Admissible LS s)
+    (sr : PhysicalStep s r LS LR) (rq : PhysicalStep r q LR LQ)
+    (qp : PhysicalStep q p LQ LP) (pu : PhysicalStep p u LP LU)
+    (uv : PhysicalStep u v LU LV) (vw : PhysicalStep v w LV LW)
+    (prefixW : Prefix w LW 4 14 16) (reflectedZero : carry w (LW - 3) = 0) :
+    FourFourteenSixteenSixOlderData s r q p u v w LS LR LQ LP LU LV LW := by
+  have haR := physical_step_admissible s r LS LR haS sr
+  have haQ := physical_step_admissible r q LR LQ haR rq
+  have haP := physical_step_admissible q p LQ LP haQ qp
+  have parent := physical_four_fourteen_sixteen_reflected_zero_fourth
+    p u v w LP LU LV LW haP pu uv vw prefixW reflectedZero
+  have parentKeep := parent
+  obtain ⟨_haPKeep, _puKeep, _uvKeep, _vwKeep, _prefixWKeep, _reflectedZeroKeep,
+    haU, haV, _haW, incomingV, incomingU, _sameWV, _sameVU,
+    _wUpper, _vUpper, fourthRows, _fourthValues, uWide, vWide, _wWide⟩ := parentKeep
+  have incomingUKeep := incomingU
+  obtain ⟨_haPAgain, _puAgain, _uvAgain, _vPrefix, _wholeUIncoming, uRows⟩ :=
+    incomingUKeep
+  have uRowsKeep := uRows
+  obtain ⟨_uGrowth, _uWidth, uHead, uSecond, uThird,
+    _uLowOne, _uLowTwo, _uLowThree, bitA, bitB, _bitC⟩ := uRowsKeep
+  have prefixU : Prefix u LU 11 (5 + 9 * carry u (LU - 1))
+      (3 + 9 * carry u (LU - 2)) :=
+    ⟨by omega, uHead, uSecond, uThird⟩
+  have headIncoming := physical_head_eleven_incoming p u LP LU
+    (carry u (LU - 1)) (carry u (LU - 2)) haP pu bitA bitB prefixU
+  have headKeep := headIncoming
+  obtain ⟨_haPHead, _puHead, _bitAHead, _bitBHead, _prefixUHead, _haUHead,
+    _uFitHead, pFit, samePU, pNongrowing, pPrefix,
+    _pLowOne, _pLowTwo, pLowThree, _pHighOne, _pHighTwo, pHighThree⟩ := headKeep
+  have qFit : 3 ≤ LQ := by
+    have width := qp.1
+    unfold nextWidth at width
+    split at width <;> omega
+  have modes :
+      (carry u (LU - 2) = 0 ∧
+        BZeroFiveOlderGrowthData s r q p LS LR LQ LP (carry u (LU - 1))) ∨
+      (carry u (LU - 2) = 1 ∧
+        FiveRemainingThreeStepGrowthData s r q p LS LR LQ LP) := by
+    have bitCases : carry u (LU - 2) = 0 ∨ carry u (LU - 2) = 1 := by omega
+    rcases bitCases with zero | one
+    · have prefixZero : Prefix p LP 5 (12 + 5 * carry u (LU - 1))
+          (11 - 10 * carry u (LU - 1)) := by
+        simpa only [zero, Nat.mul_zero, Nat.add_zero] using pPrefix
+      exact Or.inl ⟨zero,
+        physical_three_step_five_twelve_eleven_or_seventeen_one_growing
+          s r q p LS LR LQ LP (carry u (LU - 1)) haS sr rq qp bitA prefixZero⟩
+    · have tail : FiveRemainingThreeTarget p := by
+        have aCases : carry u (LU - 1) = 0 ∨ carry u (LU - 1) = 1 := by omega
+        rcases aCases with aZero | aOne
+        · left
+          have second := pPrefix.2.2.1
+          have third := pPrefix.2.2.2
+          constructor <;> omega
+        · right
+          have second := pPrefix.2.2.1
+          have third := pPrefix.2.2.2
+          constructor <;> omega
+      exact Or.inr ⟨one,
+        physical_three_step_five_remaining_forces_growth
+          s r q p LS LR LQ LP haS haR haQ sr rq qp qFit pPrefix.2.1 tail⟩
+  have forced :
+      carry u (LU - 1) = 0 ∧ carry q LQ = 1 ∧ LP = LQ + 1 := by
+    rcases modes with zero | one
+    · have keep := zero.2
+      obtain ⟨_haSZero, _srZero, _rqZero, _qpZero, _aBitZero, _pPrefixZero,
+        _haRZero, _haQZero, _haPZero, aZero, _fixedPrefix, profile⟩ := keep
+      exact ⟨aZero, profile.1, profile.2.1⟩
+    · have keep := one.2
+      obtain ⟨_haSOne, _haROne, _haQOne, _srOne, _rqOne, _qpOne,
+        _fitOne, _headOne, _tailOne, _wholeCover, growth, width, second, _third⟩ := keep
+      have currentSecond := pPrefix.2.2.1
+      exact ⟨by omega, growth, width⟩
+  have zeroA := forced.1
+  have qGrowth := forced.2.1
+  have widthQP := forced.2.2
+  have currentPrefix : Prefix p LP 5 12 (11 + 4 * carry u (LU - 2)) := by
+    simpa only [zeroA, Nat.mul_zero, Nat.add_zero, Nat.sub_zero] using pPrefix
+  have zeroData : carry u (LU - 2) = 0 →
+      BZeroFiveOlderGrowthData s r q p LS LR LQ LP (carry u (LU - 1)) := by
+    intro bitZero
+    rcases modes with zero | one
+    · exact zero.2
+    · have bitOne := one.1
+      omega
+  have oneData : carry u (LU - 2) = 1 →
+      FiveRemainingThreeStepGrowthData s r q p LS LR LQ LP := by
+    intro bitOne
+    rcases modes with zero | one
+    · have bitZero := zero.1
+      omega
+    · exact one.2
+  have fourthRefinement : carry u (LU - 2) = 0 →
+      BZeroFourthRefinement q p u v w LQ LP LU LV := by
+    intro bitZero
+    have keepZero := zeroData bitZero
+    obtain ⟨_haSZero, _srZero, _rqZero, _qpZero, _aBitZero, _pPrefixZero,
+      _haRZero, _haQZero, _haPZero, _aZeroAgain, _fixedPrefix, qProfile⟩ := keepZero
+    have qProfileKeep := qProfile
+    obtain ⟨_qGrowthKeep, _qWidthKeep, _qFitKeep, _qHead, _qSecond, qThird,
+      _qLowOne, _qLowTwo, qLowThree, _qBitA, qBitB, qBitC⟩ := qProfileKeep
+    have iP : 3 < LP := by omega
+    have iQ : 3 < LQ := by omega
+    have pFacts := local_facts p LP 3 haP iP
+    have qFacts := local_facts q LQ 3 haQ iQ
+    have pLowThreeOne : carry p 3 = 1 := by
+      simpa only [zeroA, Nat.sub_zero] using pLowThree
+    have pHighThreeZero : carry p (LP - 3) = 0 := pHighThree.trans bitZero
+    have pHigh : 0 = (p 3 + carry p (LP - 4)) / 10 := by
+      simpa only [Nat.sub_sub, pHighThreeZero] using pFacts.high_eq
+    have pBitH : carry p (LP - 4) ≤ 1 :=
+      carry_bounded p LP haP.2.2.1 (LP - 4) (Nat.sub_le LP 4)
+    have pFourthEmission :
+        u 3 = (p 3 + 1) % 10 + (p 3 + carry p (LP - 4)) % 10 := by
+      simpa only [pLowThreeOne] using
+        physical_fourth_nongrowth p u LP LU pu haP pNongrowing iP
+    have selectedRows : GrowingFourthRows (u 3) 0 (carry u (LU - 3))
+        (carry u (LU - 4)) (v 3) := by
+      simpa only [bitZero] using fourthRows
+    have options := zero_bit_fourth_rows (u 3) (carry u (LU - 3))
+      (carry u (LU - 4)) (v 3) selectedRows
+    have fourthValues : u 3 ≤ 1 ∨ u 3 = 10 := by
+      rcases options with small | ten
+      · exact Or.inl small.1
+      · exact Or.inr ten.1
+    have pOptions := bzero_preceding_fourth (p 3) (carry p (LP - 4)) (u 3)
+      pBitH pHigh pFourthEmission fourthValues
+    have qFourthEmission :
+        p 3 = (q 3 + carry q (LQ - 2)) % 10 +
+          (4 + 9 * carry q (LQ - 2) + carry q (LQ - 3)) % 10 := by
+      simpa only [qThird, qLowThree] using
+        physical_fourth_growth q p LQ LP qp haQ qGrowth iQ
+    have lower := growing_bzero_fourth_lower (q 3) (carry q (LQ - 2))
+      (carry q (LQ - 3)) (p 3) qBitB qBitC qFourthEmission
+    have pResults : p 3 = 4 ∧ carry p (LP - 4) = 1 ∧ u 3 = 10 := by
+      rcases pOptions with zero | four
+      · have pZero := zero.1
+        omega
+      · exact four
+    have pFour := pResults.1
+    have pHighFourOne := pResults.2.1
+    have uTen := pResults.2.2
+    have uResults : carry u (LU - 3) = 1 ∧ v 3 = 4 := by
+      rcases options with small | ten
+      · have upper := small.1
+        omega
+      · exact ten.2
+    have incomingVKeep := incomingV
+    obtain ⟨_haVKeep, _vwAgain, _prefixWAgain, _fitWAgain, _fitVAgain,
+      _sameWVAgain, vNongrowing, vRow⟩ := incomingVKeep
+    have vLowThree : carry v 3 = 0 := vRow.2.2.2.1
+    have vFour := uResults.2
+    have vBitH : carry v (LV - 4) ≤ 1 :=
+      carry_bounded v LV haV.2.2.1 (LV - 4) (Nat.sub_le LV 4)
+    have vFourthEmission : w 3 = 4 + (4 + carry v (LV - 4)) % 10 := by
+      simpa only [vFour, vLowThree, Nat.add_zero, Nat.reduceMod] using
+        physical_fourth_nongrowth v w LV LW vw haV vNongrowing (by omega)
+    have vSmall : 4 + carry v (LV - 4) < 10 := by omega
+    rw [Nat.mod_eq_of_lt vSmall] at vFourthEmission
+    have wExact : w 3 = 8 + carry v (LV - 4) := by omega
+    have wOptions : w 3 = 8 ∨ w 3 = 9 := by omega
+    have qBitH : carry q (LQ - 4) ≤ 1 :=
+      carry_bounded q LQ haQ.2.2.1 (LQ - 4) (Nat.sub_le LQ 4)
+    have qHigh : carry q (LQ - 3) =
+        (q 3 + carry q (LQ - 4)) / 10 := by
+      simpa only [Nat.sub_sub] using qFacts.high_eq
+    have qLow : carry q 4 = (q 3 + carry q (LQ - 2)) / 10 := by
+      simpa only [Nat.reduceAdd, qLowThree] using qFacts.low_eq
+    have qFourthFour :
+        4 = (q 3 + carry q (LQ - 2)) % 10 +
+          (4 + 9 * carry q (LQ - 2) + carry q (LQ - 3)) % 10 := by
+      simpa only [pFour] using qFourthEmission
+    have qExact := growing_bzero_fourth_exact (q 3) (carry q (LQ - 2))
+      (carry q (LQ - 3)) (carry q (LQ - 4)) (carry q 4)
+      qFacts.coefficient_le qBitB qBitC qBitH qHigh qLow qFourthFour
+    exact ⟨pFour, pHighFourOne, uTen, uResults.1, vFour,
+      wExact, wOptions, qExact.1, qExact.2.1, qExact.2.2⟩
+  exact ⟨haS, sr, rq, qp, haR, haQ, parent, headIncoming,
+    zeroA, currentPrefix, qGrowth, widthQP, zeroData, oneData, fourthRefinement⟩
+
+end Direct196Nongrowth.FourFourteenSixteenSixOlderGrowth

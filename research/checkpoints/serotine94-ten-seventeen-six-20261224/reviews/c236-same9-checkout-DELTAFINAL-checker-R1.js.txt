@@ -1,0 +1,99 @@
+(function(U,I){
+"use strict";
+const checks=[],findings=[];
+function ck(id,pass,evidence={}){const c={id,pass:!!pass,evidence};checks.push(c);if(!pass)findings.push(c);}
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const identity=p=>({blob:p.blob,bytes:p.bytes,sha256:p.sha256});
+const same=(a,b)=>!!a&&!!b&&eq(identity(a),identity(b));
+const bind=(path,p)=>({path,...identity(p)});
+const parse=k=>JSON.parse(I[k].raw);
+const X={candidate:"52f60814bb42fde336c81112d8d53063913f086f",tree:"4d7168529fd1369dda0e8d2e8a1179309601bcd9",parent:"c115feb4f702d1025235bba18f76d699a5ca6b44",parent_tree:"38da26efb594e72eb64bff928b01767510ab2e27",workflow:".github/workflows/serotine94-ten-seventeen-one.yml"};
+const inputResults=Object.entries(I).map(([name,x])=>({name,pin:x.pin,pass:typeof x.raw==="string"&&U.git(x.raw)===x.pin.blob&&U.bytes(x.raw)===x.pin.bytes&&U.sha256(x.raw)===x.pin.sha256}));
+ck("complete_ordinary_input_identities",inputResults.every(x=>x.pass),inputResults);
+const A=parse("actual"),D=parse("diagnosis"),M=parse("manifest"),F=parse("parent_FINAL"),Q=parse("prior_DATA"),S=parse("parent_selection"),L=parse("closure"),B=parse("parent_metadata"),E=parse("metadata");
+const obs=new Map(E.observations.map(x=>[x.name,x])),C=obs.get("commit").data,P=obs.get("parent_commit").data;
+ck("actual_commit_tree_sole_parent",C.sha===X.candidate&&C.tree.sha===X.tree&&C.parents.length===1&&C.parents[0].sha===X.parent,{sha:C.sha,tree:C.tree.sha,parents:C.parents});
+ck("parent_tree_joins_prior_final",P.sha===X.parent&&P.tree.sha===X.parent_tree&&F.candidate.commit===P.sha&&F.candidate.tree===P.tree.sha,{sha:P.sha,tree:P.tree.sha});
+ck("root_actual_identity_matches_own_commit_read",A.candidate===C.sha&&A.tree===C.tree.sha&&A.sole_parent===P.sha&&A.parent_tree===P.tree.sha&&eq(A.actual_commit,C));
+const names=["candidate_root","parent_root","candidate_github","parent_github","candidate_workflows","parent_workflows"],ts=names.map(n=>obs.get(n));
+ck("six_untruncated_changed_path_tree_reads",ts.every(t=>t&&t.data.truncated===false&&eq(JSON.parse(t.raw),t.data)&&t.url.endsWith("/"+t.data.sha)),ts.map(t=>({name:t.name,sha:t.data.sha,entries:t.data.tree.length,truncated:t.data.truncated})));
+const tmap=new Map(ts.map(t=>[t.data.sha,t.data])),norm=x=>x?{sha:x.sha,mode:x.mode,type:x.type,...(x.size===undefined?{}:{size:x.size})}:null,diff=[],sameTrees=[],sameLeaves=[];
+function walk(bs,as,pre){
+ const b=tmap.get(bs),a=tmap.get(as);if(!b||!a)throw Error("Missing changed-path tree "+pre);
+ const bm=new Map(b.tree.map(x=>[x.path,x])),am=new Map(a.tree.map(x=>[x.path,x]));if(bm.size!==b.tree.length||am.size!==a.tree.length)throw Error("Duplicate tree entry");
+ for(const n of [...new Set([...bm.keys(),...am.keys()])].sort()){
+  const old=bm.get(n),cur=am.get(n),path=pre?pre+"/"+n:n;
+  if(!old||!cur){diff.push({path,change:old?"DELETE":"ADD",before:norm(old),after:norm(cur)});continue;}
+  if(eq(norm(old),norm(cur))){(old.type==="tree"?sameTrees:sameLeaves).push({path,...norm(old)});continue;}
+  if(old.type==="tree"&&cur.type==="tree"&&old.mode===cur.mode)walk(old.sha,cur.sha,path);
+  else diff.push({path,change:"MODIFY",before:norm(old),after:norm(cur)});
+ }
+}
+walk(P.tree.sha,C.tree.sha,"");
+ck("zero_add_one_modify_zero_delete",diff.length===1&&diff[0].path===X.workflow&&diff[0].change==="MODIFY"&&diff[0].before.mode==="100644"&&diff[0].after.mode==="100644"&&diff[0].before.type==="blob"&&diff[0].after.type==="blob",diff);
+ck("changed_leaf_matches_both_complete_workflows",diff[0].before.sha===I.old_workflow.pin.blob&&diff[0].before.size===I.old_workflow.pin.bytes&&diff[0].after.sha===I.workflow.pin.blob&&diff[0].after.size===I.workflow.pin.bytes);
+ck("root_delta_matches_independent_tree_traversal",eq(A.actual_diff.diffs,diff));
+ck("root_six_tree_arrays_match_independent_reads",A.actual_diff.metadata.length===6&&A.actual_diff.metadata.every(t=>{const own=tmap.get(t.sha);return own&&own.truncated===t.truncated&&eq(own.tree.map(x=>[x.path,x.mode,x.type,x.sha,x.size??null]),t.entries);}));
+ck("unaffected_subtrees_identical_including_sources_and_controls",["research","lean","tools"].every(p=>sameTrees.some(x=>x.path===p)),{same_trees:sameTrees,same_direct_leaves:sameLeaves.length});
+ck("genuine_prior_final40_reused",F.genuine_independent===true&&F.all_checks_pass===true&&F.findings.length===0&&F.check_count===40,{reviewer:F.reviewer_id,status:F.status});
+ck("genuine_current_data112_reused",Q.genuine_independent===true&&Q.all_checks_pass===true&&Q.findings.length===0&&Q.check_count===112,{reviewer:Q.reviewer,status:Q.status});
+ck("exact_prior_authority_pins",same(A.existing_parent_FINAL,I.parent_FINAL.pin)&&same(A.existing_DATA_authority,I.prior_DATA.pin)&&same(F.inherited_authorities.current_DATA112,I.prior_DATA.pin)&&same(S.genuine_current_DATA,I.prior_DATA.pin));
+ck("reused_parent_metadata_bound_to_prior_final",same(F.independent_metadata,I.parent_metadata.pin)&&B.commits.candidate.sha===P.sha&&B.commits.candidate.tree.sha===P.tree.sha&&B.trees.some(t=>t.sha===P.tree.sha),{pin:I.parent_metadata.pin,trees:B.trees.length});
+ck("entire_manifest_identity_unchanged",same(A.manifest_unchanged,I.manifest.pin)&&same(D.manifest_unchanged,I.manifest.pin)&&same(F.subjects.manifest,I.manifest.pin)&&same(S.manifest,I.manifest.pin),I.manifest.pin);
+const safe=p=>typeof p==="string"&&!p.startsWith("/")&&!p.includes("\\")&&p.split("/").every(x=>x!==""&&x!=="."&&x!=="..");
+const all=A.complete_bindings,am=new Map(all.map(p=>[p.path,p])),mm=new Map(M.files.map(p=>[p.path,p]));
+ck("9201_unique_safe_canonical_bindings",all.length===9201&&A.complete_binding_count===9201&&am.size===9201&&all.every(p=>safe(p.path))&&eq(all.map(p=>p.path),all.map(p=>p.path).sort((a,b)=>a.localeCompare(b))),{count:all.length,sha256:U.sha256(U.canonical(all))});
+ck("9196_exact_manifest_binding_records",M.files.length===9196&&mm.size===9196&&M.files.every(p=>safe(p.path)&&eq(p,am.get(p.path))),{count:M.files.length,sha256:U.sha256(U.canonical(M.files))});
+const extras=[bind(S.active_paths.workflow,I.workflow.pin),bind(S.active_paths.manifest,I.manifest.pin),bind(I.manifest.pin.path,I.manifest.pin),bind(I.old_workflow.pin.path,I.old_workflow.pin),bind(I.parent_selection.pin.path,I.parent_selection.pin)];
+const absent=all.filter(p=>!mm.has(p.path));
+ck("five_cycle_exceptions_exact",absent.length===5&&eq(absent.map(p=>p.path).sort(),S.excluded_from_manifest_binding_inventory.slice().sort())&&extras.every(p=>eq(p,am.get(p.path))),extras);
+const reconstructed=[...M.files,...extras].sort((a,b)=>a.path.localeCompare(b.path));
+ck("all9201_bindings_reconstruct_from_manifest_and_cycles",eq(reconstructed,all),{sha256:U.sha256(U.canonical(reconstructed))});
+const before=reconstructed.map(p=>p.path===X.workflow?bind(p.path,I.old_workflow.pin):p);
+ck("complete_inverse_preserves_9200_other_bindings",before.filter((p,i)=>!eq(p,reconstructed[i])).length===1&&before.filter((p,i)=>eq(p,reconstructed[i])).length===9200,{before_sha256:U.sha256(U.canonical(before)),after_sha256:U.sha256(U.canonical(reconstructed))});
+ck("archived_parent_workflow_and_selection_stay_literal",same(am.get(I.old_workflow.pin.path),I.old_workflow.pin)&&same(F.subjects.workflow,I.old_workflow.pin)&&same(S.workflow,I.old_workflow.pin)&&same(am.get(X.workflow),I.workflow.pin)&&!mm.has(X.workflow),{precision:"Historical selection and archived workflow remain immutable. This delta review supplies the external active-workflow successor authority."});
+ck("active_READY_runner_registry_and_manifest_unchanged",same(am.get(S.active_paths.READY),F.subjects.READY)&&same(am.get(S.active_paths.runner),S.prepared_inputs.runner)&&same(am.get(S.active_paths.registry),S.prepared_inputs.registry)&&same(am.get(S.active_paths.manifest),I.manifest.pin),{READY:am.get(S.active_paths.READY),runner:am.get(S.active_paths.runner),registry:am.get(S.active_paths.registry)});
+ck("policy_and_source_parser_literal",same(M.policy,I.repository_AGENTS.pin)&&eq(M.policy,mm.get(M.policy.path))&&eq(M.source_parser,mm.get(M.source_parser.path)),{policy:M.policy,source_parser:M.source_parser});
+const endpointCount=M.targets.reduce((n,t)=>n+t.endpoints.length,0),argc=S.scope.full_argument_counts.flat().reduce((a,b)=>a+b,0);
+ck("scope_9_modules_13_endpoints_197_inputs",M.targets.length===9&&endpointCount===13&&argc===197&&M.execution.native_targets===9&&M.execution.explicit_imported_type_examples===13&&M.execution.full_explicit_audit_arguments===197&&Q.scope.fresh_modules===9&&Q.scope.endpoints===13&&Q.scope.full_explicit_inputs===197,{modules:9,endpoints:13,inputs:197,full_argument_counts:S.scope.full_argument_counts});
+ck("18_source_audit_identity_rows_literal",M.targets.every(t=>eq(t.source,mm.get(t.source.path))&&eq(t.audit,mm.get(t.audit.path))),M.targets.map(t=>({module:t.module,source:t.source,audit:t.audit,endpoints:t.endpoints})));
+ck("pending100_and65_partition_literal",M.pending_later_targets.length===100&&F.scope.pending_modules===100&&eq(F.scope.pending_partitions,[10,65,25])&&S.pending_modules===100,{partitions:F.scope.pending_partitions,sha256:U.sha256(U.canonical(M.pending_later_targets)),authority:"Identical whole manifest; no source replay or promotion."});
+ck("current331_restore229_roots35_unchanged",Q.pool===331&&F.scope.current_global_module_pool===331&&S.original_scope.current_global_pool===331&&D.admitted_pool===331&&M.execution.accepted_dependency_modules===229&&S.original_scope.selected_modules===229&&F.scope.requested_roots===35,S.original_scope);
+const ex=M.execution;
+ck("strict_caps_and_zero_accepted_reproof_unchanged",ex.maximum_address_space_bytes===8589934592&&ex.stack_bytes===67108864&&ex.per_stage_wall_seconds===1200&&ex.affinity_cpus===1&&ex.lean_threads===1&&ex.accepted_dependency_source_rebuilds===0&&ex.accepted_dependency_kernel_replays===0&&ex.project_lake_build_commands===0&&ex.canonical_verifier_commands===0,{execution:ex,runtime:M.runtime});
+
+const old=I.old_workflow.raw,now=I.workflow.raw,addition=D.edit.literal_addition,anchor="            research/checkpoints/serotine94-ten-seventeen-six-20261224\n";
+ck("two_literal_lines_unique_forward_and_full_inverse",addition==="            research/checkpoints/serotine89-prefix10171/branch1279\n            research/checkpoints/serotine92-incoming-predecessor-prefix/evidence/run-51660194844-1\n"&&old.split(anchor).length===2&&now===old.replace(anchor,anchor+addition)&&now.split(addition).length===2&&now.replace(addition,"")===old,{addition,added_bytes:U.bytes(addition),outside_bytes:U.bytes(old),outside_sha256:U.sha256(old)});
+function cones(w){const m=[...w.matchAll(/^          sparse-checkout: \|\n((?:            .+\n)+)          sparse-checkout-cone-mode: true$/gm)];if(m.length!==1)throw Error("Nonunique cone block");return m[0][1].trim().split("\n").map(s=>s.trim());}
+const oc=cones(old),nc=cones(now);
+ck("actual_sparse_cone_lists_exact",eq(oc,D.old_sparse_cones)&&eq(nc,D.new_sparse_cones)&&eq(nc.slice(0,oc.length),oc)&&nc.length===oc.length+2,{before:oc,after:nc});
+ck("same_pinned_checkout_ref_and_cone_mode",now.includes("uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683")&&now.includes("ref: "+String.fromCharCode(36)+"{{ github.sha }}")&&now.includes("fetch-depth: 2")&&now.includes("persist-credentials: false")&&now.includes("sparse-checkout-cone-mode: true"),{action:"actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",ref:"github.sha",fetch_depth:2,cone_mode:true});
+function covered(path,selected){const dir=path.includes("/")?path.slice(0,path.lastIndexOf("/")):"";return dir===""||selected.some(c=>path.startsWith(c+"/")||c===dir||c.startsWith(dir+"/"));}
+const missingOld=M.files.filter(p=>!covered(p.path,oc)),missingNew=M.files.filter(p=>!covered(p.path,nc));
+ck("old_cones_miss_exact_four_manifest_paths",missingOld.length===4&&eq(missingOld,D.complete_missing_paths),{missing:missingOld});
+ck("first_missing_path_is_ordered_inference_not_log_observation",eq(missingOld[0],D.first_path_predicted_from_exact_manifest_order)&&D.log_did_not_name_path===true,{inferred_first:missingOld[0],observed_path:null});
+ck("all9196_manifest_paths_covered",missingNew.length===0,{checked:M.files.length,missing:missingNew});
+ck("no_previously_covered_manifest_path_lost",M.files.every(p=>!covered(p.path,oc)||covered(p.path,nc)),{before_covered:9192,after_covered:9196,added_manifest_files:4});
+const imported="research/checkpoints/serotine92-incoming-predecessor-prefix/ImportedAudit.lean.txt";
+ck("ancestor_file_semantics_cover_ImportedAudit",missingOld.some(p=>p.path===imported)&&covered(imported,nc)&&!nc.some(c=>imported.startsWith(c+"/")),{path:imported,selected_descendant:nc[nc.length-1],rule:"Cone mode includes ancestor-directory files as well as selected-directory descendants."});
+const watches=w=>[...w.matchAll(/^      - ['"]([^'"]+)['"]$/gm)].map(x=>x[1]),wanted=M.targets.flatMap(t=>[t.source.path,t.audit.path]),ww=watches(now),ow=watches(old);
+ck("all18_ordered_source_audit_watches_literal",eq(ww,ow)&&eq(ww.filter(p=>wanted.includes(p)),wanted)&&new Set(wanted).size===18,{source_audit_watches:wanted,all_watches:ww});
+const bindingHeader="      - name: Bind controller inputs";
+ck("manifest_digest_and_whole_execution_suffix_literal",now.split(I.manifest.pin.sha256).length===2&&old.split(I.manifest.pin.sha256).length===2&&old.slice(old.indexOf(bindingHeader))===now.slice(now.indexOf(bindingHeader)),{manifest_sha256:I.manifest.pin.sha256,suffix_bytes:U.bytes(old.slice(old.indexOf(bindingHeader)))});
+const block=now.match(/python3 -B - <<'PY'\n([\s\S]*?)          PY/)[1].split("\n").filter(s=>s.length).map(s=>s.replace(/^          /,""));
+ck("line11_is_unchanged_file_presence_assertion",block[10]==="    assert path.is_file() and not path.is_symlink()"&&D.failed_python_line===11&&D.failed_statement==="assert path.is_file() and not path.is_symlink()",{line:11,statement:block[10],content_digest_check:block[12]});
+const log=I.saved_log.raw;
+ck("saved_original_observes_binding_failure_and_skipped_proof_stages",log.includes('File "<stdin>", line 11, in <module>')&&log.includes("AssertionError")&&log.includes("BINDING_OUTCOME: failure")&&["PREFLIGHT","INTAKE","TOOLCHAIN","CHECKER","GATE","COLLECT"].every(s=>log.includes(s+"_OUTCOME: skipped")),{binding:"failure",preflight:"skipped",restore:"skipped",toolchain:"skipped",checker:"skipped",gate:"skipped",collect:"skipped"});
+ck("saved_original_exact_once_CLOSED1_join",same(D.original,I.saved_log.pin)&&same(L.original,I.saved_log.pin)&&same(D.closure,I.closure.pin)&&L.run_id===D.run_id&&L.job_id===D.job_id&&L.attempt===1&&L.acquisitions===1&&L.state==="CLOSED_1_PRESERVED"&&L.no_reacquisition===true,{run:L.run_id,job:L.job_id,attempt:1,acquisitions:1,state:L.state});
+ck("zero_admissions_and_no_source_repair_claim",D.compiler_processes===0&&D.replay_processes===0&&D.audit_processes===0&&D.new_admissions===0&&D.admitted_pool===331&&D.pending_targets===9&&D.source_repair_not_attempted===true,{new_admissions:0,pool:331,pending_targets:9,proof_processes:0});
+ck("review_actions_have_no_native_ref_original_or_opaque_acquisition",E.actions.native===false&&E.actions.ref_mutations===0&&E.actions.original_endpoint_calls===0&&E.actions.opaque_body_acquisitions===0,{actions:E.actions,precision:"Existing archive paths are metadata-only. Their bodies were not acquired."});
+return{
+ schema:"P196_SAME9_CHECKOUT_DELTA_FINAL_INDEPENDENT_EXECUTION_V1",
+ candidate:X,all_checks_pass:findings.length===0,check_count:checks.length,findings,checks,actual_delta:diff,
+ inverse:{before:I.old_workflow.pin,after:I.workflow.pin,exact_addition:addition,outside_bytes:U.bytes(old),outside_sha256:U.sha256(old),inverse_exact:now.replace(addition,"")===old},
+ accounting:{complete_bindings:9201,manifest_files:9196,cycle_exceptions:5,other_literal_bindings:9200,before_binding_sha256:U.sha256(U.canonical(before)),after_binding_sha256:U.sha256(U.canonical(reconstructed)),manifest_files_sha256:U.sha256(U.canonical(M.files))},
+ coverage:{old_cones:oc,current_cones:nc,missing_old:missingOld,missing_current:missingNew,semantics:"https://git-scm.com/docs/git-sparse-checkout#_commands",precision:"Coverage count is for manifest files. Additional existing files in the selected directories may also be materialized; only four additional total Git files is not claimed."},
+ status:findings.length===0?"PASS_ACTUAL_CHECKOUT_DELTA":"FINDINGS",
+ native:"NOT_RUN_BY_REVIEWER",p196:"UNDECIDED"
+};
+})

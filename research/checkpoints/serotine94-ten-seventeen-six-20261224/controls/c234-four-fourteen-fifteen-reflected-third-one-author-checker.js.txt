@@ -1,0 +1,74 @@
+(function checkReflectedThirdOne(P,U) {
+  const checks=[];
+  const add=(name,ok,evidence)=>checks.push({name,pass:!!ok,evidence});
+  const norm=s=>s.replace(/\s+/g," ").trim();
+  const identity=(raw,p)=>U.git(raw)===p.blob && U.bytes(raw)===p.bytes && U.sha256(raw)===p.sha256;
+  const imports=s=>[...s.matchAll(/^import (.+)$/gm)].map(x=>x[1]);
+  const binderNames=h=>{
+    const groups=[];let depth=0,start=0;
+    for(let i=0;i<h.length;i++){if(h[i]==="("){if(depth++===0)start=i+1;}else if(h[i]===")"&&--depth===0)groups.push(h.slice(start,i));}
+    return groups.map(g=>g.slice(0,g.indexOf(":")).trim().split(/\s+/)).flat();
+  };
+  const S=P.source.raw,A=P.audit.raw,E=P.endpoint,C=P.conservation,R=P.context;
+  const row=m=>R.find(r=>r.module===m);
+  add("new-source-complete-identity",identity(S,P.source.pin),P.source.pin);
+  add("full14-audit-complete-identity",identity(A,P.audit.pin),P.audit.pin);
+  for(const r of R.slice(0,6))add("original-source-identity:"+r.module,identity(r.complete_text,r.pin),r.pin);
+  add("all-six-original-records-literal",R.slice(0,6).every(r=>U.eq(r,P.original_context.find(x=>x.module===r.module))),"All complete source records are unchanged.");
+  add("new-seventh-record-exact",R.length===7 && R[6].module===E.module && R[6].complete_text===S && U.eq(R[6].pin,P.source.pin),"Six original rows plus one new row.");
+  add("all-direct-imports-parsed",R.every(r=>U.eq(imports(r.complete_text),r.direct_imports)),R.map(r=>({module:r.module,imports:r.direct_imports})));
+  const nodes=R.map(r=>r.module);
+  const edges=R.flatMap(r=>r.direct_imports.filter(d=>nodes.includes(d)).map(to=>({from:r.module,to})));
+  const external=R.flatMap(r=>r.direct_imports.filter(d=>!nodes.includes(d)).map(to=>({from:r.module,to})));
+  add("minimal-graph-seven-nine-Std",nodes.length===7&&edges.length===9&&U.eq(nodes,P.graph.nodes)&&U.eq(edges,P.graph.edges)&&U.eq(external,P.graph.external_edges)&&external.length===1&&external[0].to==="Std",P.graph);
+  add("exact-two-new-direct-imports",U.eq(imports(S),[P.apis[0].module,P.apis[1].module]),imports(S));
+  add("original-current229-descriptor-joins",P.custody.complete_selected_descriptors.length===6&&P.custody.complete_selected_descriptors.every(d=>{const r=row(d.module);return r&&d.source.bytes===r.pin.bytes&&d.source.sha256===r.pin.sha256&&U.eq(d.direct_imports,r.direct_imports);}),"Current229 complete descriptors bind identical six sources.");
+  add("saved-original-intake-source-object-joins",P.custody.complete_selected_descriptors.every(d=>{const b=P.custody.complete_same_six_restore_bindings[d.module];return b&&U.eq(d.source,b.source)&&U.eq(d.object,b.object)&&b.source_recompiled===false&&b.object_replayed===false;}),"Six full saved source/object bindings; no new restore.");
+  add("current-custody-count-and-status",P.custody.current_original_pool===331&&P.custody.current_selected_originals===229&&P.custody.saved_intake_selected_count===229&&P.custody.saved_intake_status==="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE"&&P.custody.accepted_dependency_rebuilds===0&&P.custody.accepted_dependency_replays===0,"Ordinary saved metadata only.");
+  for(const api of P.apis) {
+    const r=row(api.module),i=r.complete_text.indexOf(api.complete_header);
+    add("complete-called-header:"+api.name,i>=0&&U.bytes(r.complete_text.slice(0,i))===api.start_utf8&&U.bytes(api.complete_header)===api.header_utf8_bytes&&U.sha256(api.complete_header)===api.header_sha256&&U.eq(r.pin,api.source),{qualified:api.qualified,full_explicit_inputs:api.full_explicit_inputs});
+  }
+  add("all-six-supplier-ordered-calls",P.apis.every(api=>(api.ordered_new_applications||[api.ordered_new_application]).every(args=>norm(S).includes(api.name+" "+norm(args)))),"All applications use the retained words, widths and map arguments.");
+  add("only-one-public-theorem-and-two-definitions",U.eq([...S.matchAll(/^theorem ([^\s]+)/gm)].map(x=>x[1]),[E.name])&&U.eq([...S.matchAll(/^def ([^\s]+)/gm)].map(x=>x[1]),["FourFourteenFifteenIncomingProfile","FourFourteenFifteenReflectedThirdOneData"]),"One full14 endpoint.");
+  add("four-private-helpers",U.eq([...S.matchAll(/^private theorem ([^\s]+)/gm)].map(x=>x[1]),["reflected_one_lower","bounded_fourth_nine","reflected_nine_one","carry_alias_width_nine"]),"Small symbolic Nat lemmas only.");
+  const actualHeader=S.slice(S.indexOf("theorem "+E.name),S.indexOf(" := by",S.indexOf("theorem "+E.name)));
+  const actualAudit=A.slice(A.indexOf("example "),A.indexOf(" :=",A.indexOf("example ")));
+  add("full-source-and-audit-headers-recorded",actualHeader===E.complete_source_header&&actualAudit===E.complete_audit_header,"Complete headers, not an abbreviation.");
+  add("same-full14-header-types",norm(actualHeader.replace("theorem "+E.name,"example"))===norm(actualAudit),"Whitespace normalization only.");
+  add("fourteen-ordered-explicit-inputs",U.eq(binderNames(actualHeader),E.ordered_arguments)&&E.ordered_arguments.length===14&&E.full_explicit_inputs===14,E.ordered_arguments);
+  add("one-audit-example-and-full-application",[...A.matchAll(/^example /gm)].length===1&&A.includes(E.complete_application)&&norm(E.complete_application)===E.qualified+" "+E.ordered_arguments.join(" "),"All 14 actual arguments are supplied.");
+  add("qualified-check-and-axiom-query",U.eq([...A.matchAll(/^#check (.+)$/gm)].map(x=>x[1]),[E.qualified])&&U.eq([...A.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),[E.qualified]),"One qualified check and one qualified query.");
+  add("audit-imports-selected-new-module",U.eq(imports(A),[E.module]),imports(A));
+  const profile=C.complete_incoming_profile_definition;
+  const profileRhs=norm(profile.slice(profile.indexOf(":=")+2));
+  const donorRhs=norm(P.apis[0].complete_header.slice(P.apis[0].complete_header.lastIndexOf(") :")+3));
+  add("whole-eleven-field-accepted-conclusion",profileRhs===donorRhs&&profileRhs===norm(C.incoming_profile_fields.join(" ∧ "))&&C.incoming_profile_fields.length===11,"No first-three or carry field is dropped.");
+  add("profile-definition-verbatim",S.includes(profile),"Complete definition is embedded.");
+  const data=C.complete_result_definition;
+  const dataRhs=norm(data.slice(data.indexOf(":=")+2));
+  add("whole-eighteen-field-output",S.includes(data)&&dataRhs===norm(C.retained_output_fields.join(" ∧ "))&&C.retained_output_fields.length===18,C.retained_output_fields);
+  add("all-six-original-propositions-retained-first",U.eq(C.retained_output_fields.slice(0,6),["Admissible LU u","PhysicalStep u v LU LV","PhysicalStep v q LV L","PhysicalStep q r L N","Prefix r N 4 14 15","carry r (N - 3) = 1"]),"Identical words and widths.");
+  add("whole-incoming-and-upper-retained",S.includes("have keepIncoming := incoming")&&C.retained_output_constructor[9]==="keepIncoming"&&C.retained_output_constructor[10]==="upper","The accepted conclusions survive destructuring.");
+  add("exact-eighteen-constructor-order",norm(S).includes("exact ⟨"+C.retained_output_constructor.join(", ")+"⟩"),C.retained_output_constructor);
+  add("all-propagated-admissibilities",["have haV := physical_step_admissible u v LU LV haU uv","have haQ := physical_step_admissible v q LV L haV vq","have haR := physical_step_admissible q r L N haQ qr"].every(x=>S.includes(x)),"u→v→q→r; no independent witnesses.");
+  add("fit-before-both-index-three-facts",S.indexOf("have qFit : 3 < L")<S.indexOf("have qFacts :=")&&S.indexOf("have rFit : 3 < N")<S.indexOf("have rFacts :=")&&S.includes("Nat.lt_of_lt_of_le (by decide : 3 < 5) fitL")&&S.includes("Nat.lt_of_lt_of_le (by decide : 3 < 5) fitN"),"Fits are obtained from accepted bounds.");
+  add("same-reflected-index-normalization",[...S.matchAll(/simpa only \[Nat\.sub_sub\] using [qr]Facts\.high_eq/g)].length===2&&S.includes("rw [highThree] at step")&&S.includes("rw [reflectedThird] at step"),"Both high3 quotients normalize to their same high4 indices.");
+  add("both-reflected-bits-bounded",S.includes("carry_bounded q L haQ.2.2.1 (L - 4) (Nat.sub_le _ _)")&&S.includes("carry_bounded r N haR.2.2.1 (N - 4) (Nat.sub_le _ _)"),"Bounds follow from propagated admissibility.");
+  add("nongrowing-emission-uses-same-qr",S.includes("physical_fourth_nongrowth q r L N qr haQ nongrowing qFit")&&S.includes("simpa only [lowThree, Nat.add_zero] using step"),"Retained q low3=0 is used.");
+  add("scalar-exact-ports-and-input-order",norm(S).includes("bounded_fourth_nine (q 3) (carry q (L - 4)) (r 3) upper qHighFourBound qHigh emission lower"),"Accepted upper, actual high quotient and output lower bound.");
+  add("same-low4-recursion",S.includes("change (q 3 + carry q 3) / 10 = 0")&&S.includes("rw [qFourth, lowThree] <;> decide"),"Closed arithmetic after the two same-word equalities.");
+  add("same-final-high4-forced",S.includes("rw [rFourth] at rHigh")&&S.includes("reflected_nine_one (carry r (N - 4)) rHighFourBound rHigh"),"The final-row quotient is preserved.");
+  add("exact-small-width-alias-cases",S.includes("L = 5 ∨ L = 6 ∨ L = 7 ∨ L = 8")&&S.includes("change carry q 2 = 1 at highThree")&&S.includes("change carry q 3 = 1 at highThree")&&S.includes("change carry q 4 = 1 at highThree")&&S.includes("change carry q 4 = 1 at highFour"),C.proof_joins.width_cases);
+  add("width-bounds-derived-not-assumed",!actualHeader.includes("9 ≤")&&S.includes("carry_alias_width_nine q L fitL lowTwo lowThree qLowFour highThree qHighFour")&&S.includes("rw [sameWidth]\n    exact widthL"),"No new clock, fit or width premise.");
+  add("no-new-witness-selection",!/\b(?:choose|Classical\.choose|canonical_exists|previous_columns|physical_step_of_orbit)\b/.test(S)&&P.construction.new_canonical_choices===0,"All four words and all three maps are supplied.");
+  add("literal-two-options-no-resource-changes",U.eq([...S.matchAll(/^set_option .+$/gm)].map(x=>x[0]),["set_option autoImplicit false","set_option Elab.async false"])&&U.eq([...A.matchAll(/^set_option .+$/gm)].map(x=>x[0]),["set_option autoImplicit false","set_option Elab.async false"])&&!/maxHeartbeats|maxRecDepth|native_decide|unsafe/.test(S),"No resource or elaborator workaround.");
+  add("no-admitted-proofs-or-new-axioms",!/\b(?:sorry|admit)\b|^\s*(?:axiom|opaque)\s/m.test(S),"All new statements contain explicit proofs.");
+  add("complete-source-chunk-roundtrip",P.construction.source_parts.map(x=>x.text).join("")===S&&P.construction.source_parts.every(x=>S.slice(x.start,x.end)===x.text),"Four exact ordered UTF-16 slices, whole UTF-8 identity checked separately.");
+  add("complete-audit-chunk-roundtrip",P.construction.audit_parts.map(x=>x.text).join("")===A,"Three exact ordered chunks.");
+  add("reproducer-complete-output",(()=>{const r=(new Function("return "+P.reproducer))()(P.construction,U);return r.source===S&&r.audit===A;})(),"Reproducer checks Git, bytes and SHA256 before returning.");
+  add("five-exact-imported-definitions",P.definitions.length===5&&P.definitions.every(d=>{const r=row(d.module),i=r.complete_text.indexOf(d.complete_text);return i>=0&&U.bytes(r.complete_text.slice(0,i))===d.start_utf8&&U.eq(r.pin,d.source);}),"Prefix, PhysicalStep, Admissible, carry and LocalFacts complete definitions.");
+  add("bounded-reuse-explicit-scope",P.reuse.inspected.length===3&&P.reuse.matching_reflected_third_public_modules.length===0&&P.reuse.original_proofs_reproved===0&&P.reuse.new_queries===0&&P.reuse.scope.includes("no repository-wide absence claim"),"Exact context105/source inspection only.");
+  add("source-only-status-and-no-old-mutation",P.construction.old_source_mutations===0&&P.conservation.old_source_mutations===0&&P.construction.native==="NOT_RUN"&&P.conservation.native==="NOT_RUN"&&S.includes("SOURCE_ONLY_NOT_RUN"),"No native, original replay or occurrence verdict.");
+  return {schema:"P196_FOUR_FOURTEEN_REFLECTED_THIRD_ONE_AUTHOR_CHECKS_V1",author:"boundary_physical",status:checks.every(x=>x.pass)?"PASS_SOURCE_ONLY":"FAIL_SOURCE_ONLY",checks,count:checks.length,all_pass:checks.every(x=>x.pass),native:"NOT_RUN",independent_review:"PENDING"};
+})

@@ -1,0 +1,57 @@
+(function reviewThreeElevenSimpR3(B,U){
+"use strict";
+const C=JSON.parse(B.repair.raw), old=C.complete_old_source, selected=C.complete_new_source;
+const A=B.audit.raw, closure=JSON.parse(B.closure.raw), compile=JSON.parse(B.compile.raw), binding=JSON.parse(B.binding.raw), prior=JSON.parse(B.prior_peer.raw);
+const checks=[],check=(name,pass,evidence)=>checks.push({name,pass:!!pass,evidence});
+const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
+const eq=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
+const id=(raw,p)=>typeof raw==="string"&&U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+const norm=s=>s.replace(/\s+/g," ").trim(), op=C.operation, count=(s,x)=>s.split(x).length-1;
+check("All nine complete ordinary input identities",Object.values(B).every(x=>id(x.raw,x.pin)),Object.fromEntries(Object.entries(B).map(([k,x])=>[k,x.pin])));
+check("Complete baseline source identity",id(old,C.baseline),C.baseline);
+check("Complete selected source and independent readback",id(selected,C.selected)&&selected===B.source.raw&&eq(C.selected,B.source.pin),C.selected);
+check("Unchanged audit identity",id(A,C.unchanged_audit)&&eq(B.audit.pin,C.unchanged_audit),C.unchanged_audit);
+check("Unique old two-line span",count(old,op.before)===1&&op.before==="      simpa only [first.1, zeroCarry] using\n        (show (1 + 0 : Nat) / 10 = 0 from by decide)",op.before);
+check("Exact whole-source forward replacement",old.replace(op.before,op.after)===selected,{operations:1});
+check("Unique new one-line span and complete inverse",count(selected,op.after)===1&&selected.replace(op.after,op.before)===old,op.after);
+const outsideOld=old.replace(op.before,""),outsideNew=selected.replace(op.after,"");
+check("Complete outside source bytes remain literal",outsideOld===outsideNew&&U.bytes(outsideOld)===op.unchanged_outside_bytes&&U.sha256(outsideOld)===op.unchanged_outside_sha256,{bytes:U.bytes(outsideOld),sha256:U.sha256(outsideOld)});
+check("Exactly sixty bytes removed",U.bytes(old)-U.bytes(selected)===60&&op.after==="      simp only [first.1, zeroCarry]",{removed_bytes:60});
+check("Measured source location is the changed line170",old.split("\n")[169].trim()==="simpa only [first.1, zeroCarry] using"&&selected.split("\n")[169].trim()==="simp only [first.1, zeroCarry]",{old_line:170,selected_line:170});
+const local="    have lowOne : carry e 1 = 0 := by\n      change (e 0 + carry e 0) / 10 = 0\n      simp only [first.1, zeroCarry]";
+check("The existing lowOne goal and change tactic remain exact",selected.includes(local)&&old.includes(local.replace(op.after,op.before)),local);
+check("The two existing equalities reduce the same closed Nat goal",selected.includes("have zeroCarry : carry e 0 = 0 := rfl")&&selected.includes("have first : e 0 = 1 ∧ carry e (LE - 1) = 1 := by")&&Math.floor((1+0)/10)===0,{goal_after_rewriting:"(1 + 0 : Nat) / 10 = 0",compiler_execution:false});
+const names=["three_eleven_fifteen_six_incoming","three_eleven_fifteen_six_with_older_edge","one_head_second_le_ten"];
+const orders=[["e","c","LE","LC","haE","ec","prefixData","fourth"],["f","e","c","LF","LE","LC","haF","haE","fe","ec","prefixData","fourth"],["p","L","ha","hL","head"]];
+function header(s,name){const i=s.indexOf("theorem "+name+"\n");if(i<0)return null;return s.slice(i,s.indexOf(":=",i)).trim();}
+const headers=names.map(n=>header(selected,n));
+check("All three complete public types remain literal",names.every((n,i)=>headers[i]===header(old,n))&&[...selected.matchAll(/^theorem /gm)].length===3,headers);
+function inputs(h){const r=[];for(let i=0;i<h.length;i++){if(h[i]!=="(")continue;let d=1,j=i+1;for(;j<h.length&&d;j++){if(h[j]==="(")d++;if(h[j]===")")d--;}const body=h.slice(i+1,j-1),colon=body.indexOf(":");if(colon>=0)r.push(...body.slice(0,colon).trim().split(/\s+/));i=j-1;}return r;}
+check("Exact full8 full12 full5 input orders",headers.every((h,i)=>eq(inputs(h),orders[i])),orders);
+const examples=[...A.matchAll(/^example /gm)].map(m=>A.slice(m.index,A.indexOf(":=",m.index)).trim());
+check("All complete audit examples match source types",examples.length===3&&examples.every((h,i)=>norm(h.replace(/^example\s*/,""))===norm(headers[i].replace(new RegExp("^theorem "+names[i]+"\\s*"),""))),examples);
+check("All ordered audit applications remain exact",names.every((n,i)=>norm(A).includes(n+" "+orders[i].join(" "))),names.map((n,i)=>n+" "+orders[i].join(" ")));
+const ns="Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming";
+check("All three qualified axiom queries remain exact",names.every(n=>count(A,"#print axioms "+ns+"."+n)===1)&&[...A.matchAll(/^#print axioms /gm)].length===3,{namespace:ns,queries:names});
+function declarations(s){const starts=[...s.matchAll(/^(?:(private )?theorem|def) (\w+)/gm)];return starts.map((m,i)=>({private:!!m[1],kind:m[0].startsWith("def")?"def":"theorem",name:m[2],raw:s.slice(m.index,i+1<starts.length?starts[i+1].index:s.length)}));}
+const od=declarations(old),nd=declarations(selected);
+check("All seven private helper bodies remain literal",od.filter(x=>x.private).length===7&&eq(od.filter(x=>x.private),nd.filter(x=>x.private)),{private_helpers:7});
+check("All three public result definitions remain literal",od.filter(x=>x.kind==="def").length===3&&eq(od.filter(x=>x.kind==="def"),nd.filter(x=>x.kind==="def")),{definitions:3});
+check("Both later public theorem bodies remain literal",eq(od.filter(x=>names.slice(1).includes(x.name)),nd.filter(x=>names.slice(1).includes(x.name))),names.slice(1));
+const policy=s=>s.split("\n").filter(l=>/^(import |open |namespace |end |set_option )/.test(l));
+check("Imports namespaces and source settings remain literal",eq(policy(old),policy(selected)),policy(selected));
+check("No proof escape or policy suppression was introduced",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(selected)&&!selected.includes("linter.unnecessarySimpa")&&!/set_option\s+(maxHeartbeats|maxRecDepth)/.test(selected),{linter_disabled:false,resource_override:false});
+check("Closed original custody and saved log join exactly",closure.run===52222593828&&closure.job===161491789988&&closure.attempt===1&&closure.state==="CLOSED_1_PRESERVED"&&closure.original_endpoint_calls===1&&closure.live_original_reacquisition_forbidden===true&&eq(closure.original,B.original.pin)&&eq(C.measured_failure.original,B.original.pin)&&eq(C.measured_failure.closure,B.closure.pin),{closure:B.closure.pin,review_original_endpoint_calls:0});
+check("The exact measured diagnostic matches the saved compile log",B.diagnostic.raw.includes(C.measured_failure.exact_diagnostic)&&B.diagnostic.raw.split("\n").filter(Boolean).length===2&&B.diagnostic.raw.includes("linter.unnecessarySimpa")&&compile.log_sha256===B.diagnostic.pin.sha256&&compile.log_bytes===247,{diagnostic:B.diagnostic.pin,text:B.diagnostic.raw});
+const declared={...C.measured_failure.compile};delete declared.stage;
+check("Saved compile receipt equals the declared measured failure",eq(declared,compile)&&compile.status==="failed"&&compile.returncode===1&&compile.elapsed_seconds===6.133205190999888,{compile:B.compile.pin,elapsed_seconds:compile.elapsed_seconds});
+check("Strict command and resource limits remain evidenced",["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"].every(x=>compile.command.includes(x))&&compile.wall_seconds_limit===1200&&compile.address_space_bytes===8589934592&&compile.stack_bytes===67108864,compile.command);
+const line=B.original.raw.split("\n").find(x=>x.includes('"status": "READABLE_BLOBS_PRESERVED"')),publication=JSON.parse(line.slice(line.indexOf("{")));
+const fileJoin=(name,b)=>{const p=publication.files[name];return p&&p.blob_sha===b.pin.blob&&p.bytes===b.pin.bytes&&p.sha256===b.pin.sha256&&p.path===b.pin.path;};
+check("All three saved ordinary failure members join original publication metadata",fileJoin("compile-ThreeElevenFifteenSixOlderIncoming.log",B.diagnostic)&&fileJoin("compile-ThreeElevenFifteenSixOlderIncoming.json",B.compile)&&fileJoin("same9-measured-first-source-repair-binding.json",B.binding),{members:3,opaque_payload_reads:0});
+check("Actual failed source is the exact baseline first-target overlay",binding.module===C.module&&binding.changed_target_index===0&&binding.changed_target_field==="source"&&eq(binding.runtime_inputs.new_source,C.baseline)&&eq(binding.runtime_inputs.unchanged_audit,C.unchanged_audit),{binding:B.binding.pin,baseline:C.baseline});
+check("Historical source review authority is reused separately",prior.genuine_independent===true&&prior.result.all_pass===true&&prior.result.count===32&&eq(prior.source,C.baseline)&&eq(prior.audit,C.unchanged_audit)&&["path","blob","bytes","sha256"].every(k=>binding.runtime_inputs.repair_peer[k]===B.prior_peer.pin[k]),{peer:B.prior_peer.pin,prior_checks:32,independent_current_credit:0});
+check("Historical native scope and admission boundary stay unchanged",binding.current_module_pool===331&&binding.selected_originals===229&&binding.endpoints===13&&binding.full_explicit_inputs===197&&binding.unchanged_other_targets===8&&binding.new_native_acceptance_credit===0&&binding.new_original_admissions===0&&C.accepted_dependency_reruns===0&&C.new_admissions===0&&C.native==="NOT_RUN_ON_R3",{pool:331,selected_originals:229,targets:9,endpoints:13,full_inputs:197,new_native_acceptances:0});
+check("Author policy claims agree with the measured exact source delta",C.public_declarations_identical===true&&C.strict_settings_unchanged===true&&C.linter_disabled===false&&C.axiom_policy_changed===false&&C.proof_escape_added===false,{author_claims_checked_without_extra_credit:true});
+return {schema:"p196-independent-measured-source-delta-result-v1",subject:B.repair.pin,baseline:C.baseline,source:C.selected,audit:C.unchanged_audit,checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),findings:checks.filter(x=>!x.pass).map(x=>x.name),interfaces:names.map((name,i)=>({name:ns+"."+name,full_inputs:orders[i].length,ordered_inputs:orders[i],complete_source_header:headers[i],complete_audit_header:examples[i]})),native:"NOT_RUN_ON_R3",new_admissions:0,actions:{compiler:0,replay:0,native:0,ref:0,original_endpoint:0,opaque_payload:0},p196:"OPEN"};
+})

@@ -1,0 +1,36 @@
+return function(I,u,parse) {
+ const eq=u.eq,checks=[],ck=(name,pass,detail)=>checks.push({name,pass:!!pass,detail});
+ const exact=(s,p)=>typeof s==="string"&&u.bytes(s)===p.bytes&&u.sha256(s)===p.sha256&&u.git(s)===(p.blob||p.git_blob);
+ for(const [key,b]of Object.entries(I))ck("input_"+key,exact(b.raw,b.pin),"Complete immutable input");
+ const P=I.parent.value,S=I.source.raw,T=I.audit.raw,F=I.fourthSource.raw,A=I.fourthAudit.raw;
+ const M="P196.Direct196Nongrowth.FourteenSevenSixteenIncoming",N="P196.Direct196Nongrowth.FourteenSevenSixteenFourthConstraint";
+ const first=parse(M,S,T),second=parse(N,F,A);
+ ck("first_full11_10",eq(first.map(p=>p.explicit_inputs),[11,10]),"All21 inputs and full imported type examples");
+ ck("fourth_full12",eq(second.map(p=>p.explicit_inputs),[12]),"All12 inputs");
+ ck("whole_B0",S.includes("BZeroFiveOlderGrowthData s r q p LS LR LQ LP A ∧")&&S.includes("exact ⟨keepData, incoming⟩"),"Whole B0 record first");
+ ck("same_r_q",S.includes("(carry q (LQ - 1)) (carry q (LQ - 2)) haR rq bitC bitD prefixQ"),"Exact supplied words and q high bits");
+ ck("no_new_witness",![S,F].some(s=>/\b(?:canonical_exists|Classical.choose|choose|physical_step_of_canonical|physical_step_of_orbit)\b/.test(s)),"No new selection or edge");
+ ck("six_ports",["carry r 1 = 0","carry r 2 = 0","carry r 3 = 1 - C","carry r (LR - 1) = 0","carry r (LR - 2) = 1 - C","carry r (LR - 3) = D"].every(x=>S.includes(x)),"All six carry ports");
+ ck("fourth_all_fields",F.includes("exact ⟨keepData, wide, bitE, fourth, linked, forced⟩"),"Whole input packet and all four guards retained");
+ ck("fourth_fit",F.includes("have sourceFit : 3 < LR := by omega")&&F.includes("local_facts r LR 3 haR sourceFit"),"In-range fourth coordinate");
+ ck("fourth_public_guards",second[0].ordered_inputs.join(",")==="r,q,LR,LQ,C,D,E,data,wide,bitE,fourth,linked","C=0 is a conclusion guard");
+ ck("proof_language",![S,F].some(s=>/(^|\n)\s*(?:axiom|unsafe|opaque)\b|\b(?:sorry|admit|native_decide)\b/.test(s)),"No proof bypass");
+ ck("strict_options",[S,F].every(s=>s.includes("set_option autoImplicit false")&&s.includes("set_option Elab.async false")),"Strict source options");
+ const base=P.complete_source_context,imports=s=>[...s.matchAll(/^import ([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);
+ const firstRecord={module:M,status:"SOURCE_ONLY_NATIVE_NOT_RUN",pin:I.source.pin,complete_text:S,direct_imports:imports(S),audit:{pin:I.audit.pin,complete_text:T}};
+ const fourthRecord={module:N,status:"SOURCE_ONLY_NATIVE_NOT_RUN",pin:I.fourthSource.pin,complete_text:F,direct_imports:imports(F),audit:{pin:I.fourthAudit.pin,complete_text:A}};
+ const context1=[...base,firstRecord],context2=[...context1,fourthRecord];
+ ck("five_parent_records_literal",base.length===5&&eq(context1.slice(0,5),base)&&eq(context2.slice(0,5),base),"Whole input context inverse");
+ ck("complete_hashes",context2.every(r=>exact(r.complete_text,r.pin)),"Every complete selected source");
+ ck("literal_imports",context2.every(r=>eq(imports(r.complete_text),r.direct_imports)),"No hidden dependency");
+ function graph(context){const map=new Map(context.map(r=>[r.module,r])),edges=[],external=[];for(const r of context)for(const d of r.direct_imports)(d.startsWith("P196.")?edges:external).push({from:r.module,to:d});if(edges.some(e=>!map.has(e.to)))throw Error("Missing dependency");const active=new Set(),done=new Set();function visit(m){if(active.has(m)){throw Error("Cycle");}if(done.has(m))return;active.add(m);for(const d of map.get(m).direct_imports)if(map.has(d))visit(d);active.delete(m);done.add(m);}for(const m of map.keys())visit(m);return {nodes:[...map.keys()],edges,external_edges:external};}
+ const g1=graph(context1),g2=graph(context2);
+ ck("graph_sizes",g1.nodes.length===6&&g1.edges.length===6&&g2.nodes.length===7&&g2.edges.length===7,"One new direct import per source");
+ function decl(module,kind,name){const rec=context2.find(r=>r.module===module);if(!rec)throw Error("No module");const re=new RegExp("^"+kind+" "+name+"\\b","m"),m=re.exec(rec.complete_text);if(!m)throw Error("No declaration "+name);let end;if(kind==="theorem"){end=rec.complete_text.indexOf(" := by",m.index);if(end<0)throw Error("No theorem body");}else{const tail=rec.complete_text.slice(m.index+1),next=tail.search(/\n(?:private )?(?:theorem|def|structure|end|namespace)\b/);end=next<0?rec.complete_text.length:m.index+1+next;}return {module,name,kind,complete_declaration:rec.complete_text.slice(m.index,end).trimEnd()};}
+ const foundational="P196.Foundations.LychrelDigitSums",transport="P196.Prefix10171.Branch1279.PhysicalTransport",prefix="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction";
+ const called=[decl(foundational,"theorem","carry_bounded"),decl(foundational,"theorem","next_column_overflow_outer"),decl(transport,"theorem","physical_step_admissible"),decl(transport,"theorem","local_facts"),decl(transport,"theorem","physical_nongrowth"),decl(prefix,"theorem","even_no_overflow_inverse")];
+ const definitions=[decl(prefix,"def","Prefix"),decl(transport,"def","PhysicalStep"),decl(transport,"structure","LocalFacts"),decl(P.module,"def","BZeroFiveOlderGrowthData"),decl(P.module,"def","FiveTwelveElevenGrowingProfile"),decl(M,"def","FourteenSevenSixteenIncomingData"),decl(M,"def","BZeroFiveOlderIncomingData"),decl(N,"def","FourteenSevenSixteenFourthData")];
+ ck("full_supplier_headers",called.length===6&&called.every(x=>context2.find(r=>r.module===x.module).complete_text.includes(x.complete_declaration)),"Six complete public supplier headers");
+ ck("full_consumed_definitions",definitions.length===8&&definitions.every(x=>context2.find(r=>r.module===x.module).complete_text.includes(x.complete_declaration)),"Eight complete definitions");
+ return {checks,check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),failures:checks.filter(c=>!c.pass),first:{module:M,source:I.source.pin,audit:I.audit.pin,public_interfaces:first,context:context1,graph:g1},fourth:{module:N,source:I.fourthSource.pin,audit:I.fourthAudit.pin,public_interfaces:second,context:context2,graph:g2},called,definitions};
+};

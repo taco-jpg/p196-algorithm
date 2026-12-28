@@ -1,0 +1,73 @@
+(function build(I,U,parseEndpoints){
+  const checks=[];
+  const check=(name,pass,evidence)=>{checks.push({name,pass:!!pass,evidence});if(!pass)throw Error(name);};
+  const ident=(pin,raw)=>U.git(raw)===pin.blob&&U.bytes(raw)===pin.bytes&&U.sha256(raw)===pin.sha256;
+  for(const [name,d]of Object.entries(I.documents))check("exact_input_"+name,ident(d.pin,d.raw),d.pin);
+  const P=I.plan;
+  const R=JSON.parse(I.documents.fourNinePeer.raw);
+  check("genuine_fourNine_donor",R.genuine_independent===true&&R.result.all_pass===true&&R.source.blob==="b853ad1a644988a4cd55be73361fd5ee2134d72f",{pin:I.documents.fourNinePeer.pin,reviewer:R.reviewer});
+  const parent=JSON.parse(I.documents.parent.raw);
+  const F=JSON.parse(I.documents.fourNine.raw);
+  const T=JSON.parse(I.documents.twoSevenPeer.raw),O=JSON.parse(I.documents.olderGrowthPeer.raw);
+  check("same_parent_context",U.eq(P.parent_context,I.documents.parent.pin),P.parent_context);
+  const basis=P.basis_modules.map(module=>{
+    const a=parent.complete_source_context.filter(x=>x.module===module);
+    check("unique_basis_"+module,a.length===1,{module,count:a.length});
+    const r=a[0],wanted=P.basis_record_sha256.find(x=>x.module===module);
+    check("literal_basis_"+module,U.sha256(U.canonical(r))===wanted.sha256,{module,record_sha256:wanted.sha256});
+    check("whole_source_"+module,ident(r.pin,r.complete_text),r.pin);
+    return r;
+  });
+  const source=P.source_sections.map(x=>x.text).join(""),audit=P.complete_audit;
+  check("selected_source_identity",ident(P.source,source),P.source);
+  check("selected_audit_identity",ident(P.audit,audit),P.audit);
+  const imports=[...source.matchAll(/^import (\S+)/gm)].map(m=>m[1]);
+  check("exact_direct_imports",U.eq(imports,["P196.Direct196Nongrowth.FourNineAndFourteenSixteenIncoming","P196.Direct196Nongrowth.OneThreeFourteenAndTwoSevenEightOlderGrowth"]),imports);
+  const interfaces=parseEndpoints(P.module,source,audit);
+  check("full14_type_application",interfaces.length===1&&interfaces[0].explicit_inputs===14&&interfaces[0].source_audit_type_literal_after_trim,interfaces);
+  check("ordered_fourteen_inputs",U.eq(interfaces[0].ordered_inputs,["p","u","v","w","LP","LU","LV","LW","haP","pu","uv","vw","prefixW","reflectedZero"]),interfaces[0].ordered_inputs);
+  check("strict_options",source.includes("set_option autoImplicit false")&&source.includes("set_option Elab.async false")&&!/set_option (maxHeartbeats|maxRecDepth)/.test(source),{native:"NOT_RUN"});
+  check("no_unproved_shortcuts",!/(^|\W)(sorry|admit|axiom|native_decide|unsafe)(?=\W|$)/.test(source),null);
+  const own={module:P.module,status:"NEW_SOURCE_ONLY_NOT_RUN",pin:P.source,complete_text:source,audit:P.audit,direct_imports:imports};
+  const context=[...basis,own],names=new Set(context.map(r=>r.module));
+  const edges=context.flatMap(r=>r.direct_imports.filter(m=>names.has(m)).map(m=>({from:r.module,to:m})));
+  const external=context.flatMap(r=>r.direct_imports.filter(m=>!names.has(m)).map(m=>({from:r.module,to:m})));
+  check("complete_seven_nine_graph",context.length===7&&edges.length===9, {nodes:context.length,edges:edges.length});
+  check("only_Std_external",external.length===1&&external[0].to==="Std",external);
+  const visiting=new Set(),done=new Set();
+  function visit(m){if(visiting.has(m))throw Error("cyclic "+m);if(done.has(m))return;visiting.add(m);for(const d of context.find(r=>r.module===m).direct_imports)if(names.has(d))visit(d);visiting.delete(m);done.add(m);}
+  for(const m of names)visit(m);
+  check("graph_acyclic",done.size===7,[...done]);
+  const initial=U.canonical(basis),full=U.canonical(context);
+  const forward=[{op:"add",path:"/6",value:own}],inverse=[{op:"remove",path:"/6",expected_value:own}];
+  const applied=JSON.parse(initial);applied.splice(6,0,own);
+  const reverted=JSON.parse(full);const removed=reverted.splice(6,1)[0];
+  check("complete_context_forward_inverse",U.canonical(applied)===full&&U.canonical(reverted)===initial&&U.eq(removed,own),{old_sha256:U.sha256(initial),new_sha256:U.sha256(full)});
+  const files={}, fileOps=[{op:"add",path:P.source.path,raw:source,pin:P.source},{op:"add",path:P.audit.path,raw:audit,pin:P.audit}];
+  for(const op of fileOps){if(Object.hasOwn(files,op.path))throw Error("existing file");files[op.path]=op.raw;}
+  const fileInverse=fileOps.slice().reverse().map(x=>({op:"remove",path:x.path,expected_raw:x.raw,pin:x.pin}));
+  for(const op of fileInverse){check("exact_file_inverse_"+op.pin.blob,files[op.path]===op.expected_raw,op.pin);delete files[op.path];}
+  check("file_baseline_restored",Object.keys(files).length===0,[]);
+  check("three_original_records",F.original_context.records.length===3&&F.original_context.selected_new_original_rows===0,F.original_context.records.map(x=>x.module));
+  check("genuine_donor_reviews",T.all_checks_pass===true&&O.all_checks_pass===true&&T.reviewer==="proof_inventory"&&O.genuine_independent===true,{twoSeven:P.donor_reviews.twoSeven,olderGrowth:P.donor_reviews.olderGrowth});
+  check("complete_twoSeven_selected",T.complete_selected_source===basis.find(x=>x.module.endsWith(".TwoSevenEightIncoming")).complete_text||T.complete_selected_source?.text===basis.find(x=>x.module.endsWith(".TwoSevenEightIncoming")).complete_text,{twoSeven_source:basis.find(x=>x.module.endsWith(".TwoSevenEightIncoming")).pin});
+  check("complete_olderGrowth_selected",O.complete_selected_source===basis.find(x=>x.module.endsWith(".OneThreeFourteenAndTwoSevenEightOlderGrowth")).complete_text,{older_source:basis.find(x=>x.module.endsWith(".OneThreeFourteenAndTwoSevenEightOlderGrowth")).pin});
+  const correction=P.author_draft_correction,old=correction.complete_unselected_draft;
+  check("author_unselected_typing_inverse",old.split(correction.old).length===2&&source.split(correction.new).length===2&&old.replace(correction.old,correction.new)===source&&source.replace(correction.new,correction.old)===old,{old:correction.old,new:correction.new});
+  check("same_map_admissibility",source.includes("physical_step_admissible p u LP LU haP pu")&&source.includes("physical_step_admissible u v LU LV haU uv")&&source.includes("physical_step_admissible v w LV LW haV vw"),null);
+  check("whole_existing_cover_retention",source.includes("incomingV, incomingU, sameWV, sameVU")&&source.includes("TwoSevenEightOlderGrowthData p u v LP LU LV"),null);
+  check("exact_fourth_ports",source.includes("vRow.2.2.2.1")&&source.includes("vRow.2.2.2.2.2.2")&&source.includes("carry u (LU - 2)")&&source.includes("carry u (LU - 3)")&&source.includes("carry u (LU - 4)"),null);
+  check("new_rows_and_widths",source.includes("7 ≤ LU ∧ 8 ≤ LV ∧ 8 ≤ LW")&&source.includes("(u 3 = 0 ∨ u 3 = 1 ∨ u 3 = 9 ∨ u 3 = 10)"),null);
+  check("no_new_canonical_or_clock",!source.includes("canonical_exists")&&!source.includes("Canonical (")&&!source.includes("orbit 196")&&!source.includes("t -"),null);
+  const conservation={
+    schema:"p196-four-fourteen-sixteen-reflected-zero-fourth-conservation-v1",
+    parent_context:P.parent_context,basis_record_identities:P.basis_record_sha256,
+    complete_old_context_sha256:U.sha256(initial),complete_new_context_sha256:U.sha256(full),
+    context_forward:forward,context_inverse:inverse,source_sections:P.source_sections,
+    file_forward:fileOps,file_inverse:fileInverse,all_six_old_records_literal:true,
+    complete_public_interfaces:interfaces,unselected_author_typing_correction:correction,
+    interpretation:"A new additive source and audit, not a replacement or proof of any earlier source. Complete inverse restores the exact six-record source basis and empty new-file set.",
+    native:"NOT_RUN"
+  };
+  return {source,audit,interfaces,context,edges,external,original_context:F.original_context,conservation,checks,all_checks_pass:checks.every(x=>x.pass),check_count:checks.length,scope:P.target_scope};
+})

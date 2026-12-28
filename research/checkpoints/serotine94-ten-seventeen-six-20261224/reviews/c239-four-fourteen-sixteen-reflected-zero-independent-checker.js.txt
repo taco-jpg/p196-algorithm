@@ -1,0 +1,71 @@
+(function(U,I){
+"use strict";
+const checks=[],findings=[],eq=U.eq,parse=k=>JSON.parse(I[k].raw),norm=s=>s.replace(/\s+/g," ").trim(),clone=x=>JSON.parse(JSON.stringify(x));
+const ck=(id,p,e={})=>{const r={id,pass:!!p,evidence:e};checks.push(r);if(!p)findings.push(r);};
+const ident=(p,s)=>U.git(s)===p.blob&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+const C=parse("contract"),S=I.source.raw,A=I.audit.raw,K=C.conservation.complete,R=C.construction.complete_recipe,ctx=C.complete_source_context;
+const byModule=new Map(ctx.map(r=>[r.module,r])),parent=parse("parent"),F=parse("fourNine"),FP=parse("fourNinePeer"),TP=parse("twoSevenPeer"),OP=parse("olderGrowthPeer");
+ck("complete_input_identities",Object.values(I).every(x=>ident(x.pin,x.raw)),{count:Object.keys(I).length});
+ck("selected_source_and_audit",ident(C.source,S)&&ident(C.audit,A)&&C.complete_source===S&&C.complete_audit===A,{source:C.source,audit:C.audit});
+ck("embedded_construction_artifacts",ident(C.conservation.pin,U.canonical(K))&&ident(C.construction.builder,C.construction.complete_builder)&&ident(C.construction.recipe,U.canonical(R))&&ident(C.construction.author_result,U.canonical(C.construction.complete_result)),{artifacts:4});
+const basis=ctx.slice(0,-1);
+ck("six_literal_parent_records",basis.length===6&&basis.every(r=>eq(parent.complete_source_context.find(p=>p.module===r.module),r))&&U.sha256(U.canonical(basis))===C.source_context_provenance.whole_six_records_sha256,{parent:I.parent.pin});
+ck("seven_complete_source_identities",ctx.length===7&&ctx.every(r=>ident(r.pin,r.complete_text)),{modules:ctx.map(r=>r.module)});
+const imports=s=>[...s.matchAll(/^import (\S+)/gm)].map(m=>m[1]),names=new Set(ctx.map(r=>r.module));
+const edges=ctx.flatMap(r=>r.direct_imports.filter(m=>names.has(m)).map(m=>({from:r.module,to:m}))),external=ctx.flatMap(r=>r.direct_imports.filter(m=>!names.has(m)).map(m=>({from:r.module,to:m})));
+ck("exact_imports_and_minimal_graph",ctx.every(r=>eq(imports(r.complete_text),r.direct_imports))&&names.size===7&&edges.length===9&&eq(edges,C.literal_import_graph)&&eq(external,C.external_import_edges)&&external.length===1&&external[0].to==="Std",{nodes:7,edges:9,external});
+const done=new Set(),visiting=new Set();let acyclic=true;
+function visit(m){if(visiting.has(m)){acyclic=false;return;}if(done.has(m))return;visiting.add(m);for(const d of byModule.get(m).direct_imports)if(names.has(d))visit(d);visiting.delete(m);done.add(m);}for(const m of names)visit(m);
+ck("closed_acyclic_context",acyclic&&done.size===7,{order:[...done]});
+ck("three_original_descriptors_literal",eq(C.original_context,F.original_context)&&C.original_context.records.length===3&&C.original_context.whole_basis_preserved===true&&C.original_context.selected_new_original_rows===0,{kinds:C.original_context.records.map(x=>x.acceptance_kind)});
+ck("original_source_object_joins",C.original_context.source_object_bindings.every(b=>{const r=byModule.get(b.module),p=C.original_context.records.find(x=>x.module===b.module);return r&&p&&b.ordinary_source.blob===r.pin.blob&&b.original_source.sha256===r.pin.sha256&&b.original_source.bytes===r.pin.bytes&&eq(p.source,b.original_source)&&eq(p.object,b.original_object);}),{object_body_reads:0});
+ck("complete_called_API_headers",C.complete_called_public_interfaces.every(x=>{const r=byModule.get(x.module);return r&&r.pin.blob===x.source.blob&&r.complete_text.includes(x.complete_header??x.complete_source_header);}),{count:C.complete_called_public_interfaces.length});
+ck("exact_imported_definitions",C.exact_imported_definitions.every(x=>{const r=byModule.get(x.module);return r&&r.pin.blob===x.source.blob&&r.complete_text.includes(x.complete_definition);}),{count:C.exact_imported_definitions.length});
+ck("external_root16_authority_for_PI_donor",FP.genuine_independent===true&&FP.reviewer==="root"&&FP.author==="proof_inventory"&&FP.result.all_pass===true&&FP.source.blob===byModule.get("P196.Direct196Nongrowth.FourNineAndFourteenSixteenIncoming").pin.blob&&eq(C.current_external_donor_authorities.fourNine.complete_receipt,FP),{pin:I.fourNinePeer.pin});
+ck("prior_PI57_and_PI44_authorities",TP.reviewer==="proof_inventory"&&TP.all_checks_pass===true&&OP.genuine_independent===true&&OP.all_checks_pass===true&&(typeof TP.complete_selected_source==="string"?TP.complete_selected_source:TP.complete_selected_source.text)===byModule.get("P196.Direct196Nongrowth.TwoSevenEightIncoming").complete_text&&OP.complete_selected_source===byModule.get("P196.Direct196Nongrowth.OneThreeFourteenAndTwoSevenEightOlderGrowth").complete_text,{twoSeven:I.twoSevenPeer.pin,olderGrowth:I.olderGrowthPeer.pin});
+ck("complete_donor_audits",C.whole_donor_audits.length===3&&C.whole_donor_audits.every(x=>ident(x.audit,x.complete_audit)&&x.source.blob===byModule.get(x.module).pin.blob)&&C.whole_donor_audits.find(x=>x.module.endsWith(".TwoSevenEightIncoming")).complete_audit===I.twoSevenAudit.raw&&C.whole_donor_audits.find(x=>x.module.endsWith(".OneThreeFourteenAndTwoSevenEightOlderGrowth")).complete_audit===I.olderGrowthAudit.raw,{audits:3});
+
+const publicName="physical_four_fourteen_sixteen_reflected_zero_fourth",ns="Direct196Nongrowth.FourFourteenSixteenReflectedZeroFourth",qualified=ns+"."+publicName;
+const th=S.match(new RegExp("^theorem "+publicName+"([\\s\\S]*?) := by","m")),ex=A.match(/^example\b([\s\S]*?) :=/m),typ=th?.[1].trim();
+ck("complete_public_source_audit_type",!!th&&!!ex&&typ===ex[1].trim()&&C.public_interfaces.length===1&&C.public_interfaces[0].complete_type===typ,{complete_type:typ});
+let pos=0;const groups=[];while(pos<typ.length){while(/\s/.test(typ[pos]??"")&&pos<typ.length)pos++;if(typ[pos]!=="(")break;let d=1,st=++pos;while(pos<typ.length&&d){if(typ[pos]==="(")d++;if(typ[pos]===")")d--;pos++;}const b=typ.slice(st,pos-1),j=b.indexOf(":");groups.push({names:b.slice(0,j).trim().split(/\s+/),type:b.slice(j+1).trim()});}
+const args=groups.flatMap(x=>x.names),expectedArgs=["p","u","v","w","LP","LU","LV","LW","haP","pu","uv","vw","prefixW","reflectedZero"];
+ck("full14_ordered_application",eq(args,expectedArgs)&&norm(A).includes(qualified+" "+args.join(" "))&&eq(C.public_interfaces[0].ordered_inputs,args),{inputs:args});
+ck("qualified_audit_queries",eq([...A.matchAll(/^#check (.+)$/gm)].map(m=>m[1]),[qualified])&&eq([...A.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]),[qualified])&&eq(imports(A),[C.module]),{endpoint:qualified});
+ck("strict_options_no_escape",S.includes("set_option autoImplicit false")&&S.includes("set_option Elab.async false")&&A.includes("set_option autoImplicit false")&&A.includes("set_option Elab.async false")&&!/set_option (maxHeartbeats|maxRecDepth)|\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(S),{native:"NOT_RUN"});
+const corr=C.source_author_draft_correction;
+ck("prepublication_draft_inverse",corr.complete_unselected_draft.split(corr.old).length===2&&S.split(corr.new).length===2&&corr.complete_unselected_draft.replace(corr.old,corr.new)===S&&S.replace(corr.new,corr.old)===corr.complete_unselected_draft,{selected_correct_call:corr.new});
+ck("same_map_admissibility",["physical_step_admissible p u LP LU haP pu","physical_step_admissible u v LU LV haU uv","physical_step_admissible v w LV LW haV vw"].every(t=>S.includes(t)),{no_new_word:true});
+ck("same_two_complete_donor_calls",norm(S).includes("physical_four_fourteen_sixteen_incoming v w LV LW haV vw prefixW")&&norm(S).includes("physical_two_step_two_seven_eight_growing p u v LP LU LV haP pu uv vPrefix"),{edges:["pu","uv","vw"]});
+const defs=Object.fromEntries(C.exact_imported_definitions.map(x=>[x.name.split(".").pop(),x.complete_definition]));
+ck("exact_incoming_row_projections",defs.FourSixteenSourceRow.includes("carry p 3 = lowThree")&&defs.FourSixteenSourceRow.endsWith("carry p (L - 3) = 0")&&defs.FourFourteenSixteenIncomingData.includes("FourSixteenSourceRow p L 7 8 0 0")&&S.includes("vRow.2.2.2.1")&&S.includes("vRow.2.2.2.2.2.2"),{v_low3:0,v_high3:0});
+ck("growing_rows_and_source_fit",defs.TwoSevenEightIncomingData.includes("5 ≤ N ∧ 5 ≤ L")&&S.includes("uIncoming.2.2.2.2.1")&&defs.GrowingRows.includes("p 1 = 5 + 9 * carry p (L - 1)")&&defs.GrowingRows.includes("p 2 = 3 + 9 * carry p (L - 2)")&&defs.GrowingRows.includes("carry p 3 = carry p (L - 2)"),{u_fit:5});
+ck("fitted_column3_local_laws",["have iW : 3 < LW","have iV : 3 < LV","have iU : 3 < LU"].every(x=>S.indexOf(x)<S.indexOf("have wFacts := local_facts"))&&S.includes("local_facts w LW 3 haW iW")&&S.includes("local_facts v LV 3 haV iV")&&S.includes("local_facts u LU 3 haU iU"),{column:3});
+ck("reflected_quotient_indices",["wIndex : LW - 1 - 3 = LW - 4","vIndex : LV - 1 - 3 = LV - 4","uIndex : LU - 1 - 3 = LU - 4","[wIndex, reflectedZero] using wFacts.high_eq.symm","[vIndex, vHighThree] using vFacts.high_eq.symm","[uIndex] using uFacts.high_eq"].every(x=>S.includes(x)),{all_three_widths_retained:true});
+ck("nongrowing_same_fourth_formula",norm(S).includes("physical_fourth_nongrowth v w LV LW vw haV vNoOverflow iV")&&norm(S).includes("w 3 = v 3 + (v 3 + carry v (LV - 4))")&&S.includes("Nat.mod_eq_of_lt vSmallAlone")&&S.includes("Nat.mod_eq_of_lt vSmall"),{w_upper:9,v_upper:4});
+ck("growing_same_fourth_formula",norm(S).includes("physical_fourth_growth u v LU LV uv haU uGrowth iU")&&norm(S).includes("(u 3 + carry u (LU - 2)) % 10 + (3 + 9 * carry u (LU - 2) + carry u (LU - 3)) % 10"),{B:"u.high2",C:"u.high3",H:"u.high4"});
+ck("correct_coefficient_projection_and_namespace",S.includes("carry_bounded u LU haU.2.2.1 (LU - 4) (Nat.sub_le LU 4)")&&C.complete_called_public_interfaces.some(x=>x.name==="DecimalDigits.carry_bounded"&&x.complete_header.includes("(hq : ∀ i, i < L → q i ≤ 18)")),{no_positivity_projection:true});
+
+const rows=[],counterexamples=[];
+const pred=(X,B,Cc,Hh,Y)=>(B===0&&Cc===0&&X<=1&&Y===X+3)||(B===0&&Cc===1&&X===10&&Y===4)||(B===1&&Cc===0&&X<=1&&Y===X+3)||(B===1&&X===9&&Hh===Cc&&Y===2+Cc)||(B===1&&Cc===1&&X===10&&Y===4);
+for(let X=0;X<=18;X++)for(let B=0;B<=1;B++)for(let Cc=0;Cc<=1;Cc++)for(let Hh=0;Hh<=1;Hh++){const Y=(X+B)%10+(3+9*B+Cc)%10,pre=Cc===Math.floor((X+Hh)/10)&&Y<=4;if(pre)rows.push({X,B,C:Cc,H:Hh,Y});if(pre&&!pred(X,B,Cc,Hh,Y))counterexamples.push({X,B,C:Cc,H:Hh,Y});}
+ck("independent_scalar_supplement",counterexamples.length===0&&rows.length===14,{bound:18,bit_parameters:["B","C","H"],rows,counterexamples,scope:"Bounded local scalar only; not orbit enumeration or Lean execution."});
+ck("exact_fourth_value_set",eq([...new Set(rows.map(r=>r.X))].sort((a,b)=>a-b),[0,1,9,10])&&S.includes("X = 0 ∨ X = 1 ∨ X = 9 ∨ X = 10"),{values:[0,1,9,10]});
+ck("boundary_H_correlation_and_free_bits",rows.filter(r=>r.X===9).length===2&&rows.filter(r=>r.X===9).every(r=>r.B===1&&r.H===r.C&&r.Y===2+r.C)&&rows.filter(r=>r.X===10).length===4&&rows.filter(r=>r.X===10).every(r=>r.C===1&&r.Y===4),{H_free_when_X10:true});
+const inequ=[];for(let bit=0;bit<=1;bit++)for(const x of [0,1,9,10])inequ.push({bit,x,pass:5+9*bit!==x&&3+9*bit!==x});
+ck("symmetry_excludes_width5_and_width6",inequ.every(x=>x.pass)&&S.includes("haU.2.2.2.1 1 (by omega)")&&S.includes("haU.2.2.2.1 2 (by omega)")&&S.includes("LU - 1 - 1 = 3")&&S.includes("LU - 1 - 2 = 3"),{distinctions:inequ});
+ck("exact_width_conclusions",norm(S).includes("LW = LV ∧ LV = LU + 1")&&norm(S).includes("7 ≤ LU ∧ 8 ≤ LV ∧ 8 ≤ LW")&&S.includes("by_cases large : 7 ≤ LU")&&S.includes("LU = 5 ∨ LU = 6"),{LU_min:7,LV_min:8,LW_min:8});
+const tuple=S.match(/  exact ⟨haP, pu, uv, vw,[\s\S]*?⟩\n\nend/)[0].slice("  exact ⟨".length).split("⟩")[0].split(",").map(x=>x.trim());
+ck("twenty_field_caller_and_cover_retention",eq(tuple,["haP","pu","uv","vw","prefixW","reflectedZero","haU","haV","haW","incomingV","incomingU","sameWV","sameVU","wUpper","vUpper","fourthRows","fourthValues","uWide","vWide","wWide"])&&norm(S).includes("FourFourteenSixteenIncomingData v w LV LW ∧ TwoSevenEightOlderGrowthData p u v LP LU LV"),{tuple});
+ck("no_new_canonical_clock_or_exclusion",!S.includes("canonical_exists")&&!S.includes("orbit 196")&&!S.includes("Canonical (")&&!typ.includes("False")&&C.scope.new_canonical_choices===0,{local_refinement_only:true});
+const forward=clone(basis);for(const op of K.context_forward){if(op.op!=="add"||op.path!=="/6")throw Error("Unexpected context operation");forward.splice(6,0,op.value);}
+const inverse=clone(ctx);let reverseOK=true;for(const op of K.context_inverse){reverseOK=reverseOK&&eq(inverse[6],op.expected_value);inverse.splice(6,1);}
+ck("complete_context_inverse",eq(forward,ctx)&&eq(inverse,basis)&&reverseOK&&U.sha256(U.canonical(basis))===K.complete_old_context_sha256&&U.sha256(U.canonical(ctx))===K.complete_new_context_sha256,{new_records:1});
+const fm={};for(const op of K.file_forward)fm[op.path]=op.raw;let fileOK=true;for(const op of K.file_inverse){fileOK=fileOK&&fm[op.path]===op.expected_raw;delete fm[op.path];}
+ck("two_file_and_source_section_inverse",K.file_forward.length===2&&K.file_inverse.length===2&&fileOK&&Object.keys(fm).length===0&&K.source_sections.map(x=>x.text).join("")===S&&K.file_forward.some(x=>x.raw===S&&ident(x.pin,x.raw))&&K.file_forward.some(x=>x.raw===A&&ident(x.pin,x.raw)),{no_old_source_edit:true});
+const docs={};for(const k of Object.keys(R.inputs))docs[k]=I[k];
+const built=eval(C.construction.complete_builder)({documents:docs,plan:R.complete_plan},U,eval("("+R.endpoint_parser_complete+")"));
+ck("whole_author_constructor_reproduction",built.all_checks_pass===true&&built.check_count===51&&built.source===S&&built.audit===A&&eq(built.context,ctx)&&eq(built.edges,edges)&&eq(built.external,external)&&eq(built.conservation,K)&&eq(built.checks,C.author_checks)&&eq(built.original_context,C.original_context),{author51_reproduced_separately:true});
+ck("native_and_original_custody_boundary",C.native.status==="NOT_RUN"&&C.native.new_acceptance===0&&C.actions.original_endpoint_calls===0&&C.actions.opaque_payload_reads===0&&C.actions.native_executions===0&&C.actions.ref_mutations===0,{reviewer_native_runs:0,reviewer_original_endpoint_calls:0});
+return {schema:"P196_PI239_FOUR_FOURTEEN_REFLECTED_ZERO_INDEPENDENT_RESULT_V1",all_checks_pass:findings.length===0,check_count:checks.length,checks,findings,source:I.source.pin,audit:I.audit.pin,scalar_supplement_rows:rows,author_reproduction_checks:51,graph:{nodes:7,edges:9},native:"NOT_RUN"};
+})

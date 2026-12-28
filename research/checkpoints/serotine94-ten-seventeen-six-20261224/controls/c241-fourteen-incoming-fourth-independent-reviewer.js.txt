@@ -1,0 +1,94 @@
+function checkPair(I,U){
+ const checks=[],ck=(name,pass,detail)=>{checks.push({name,pass:pass===true,...(detail?{detail}:{})});if(pass!==true)throw Error(name);};
+ const exact=(raw,p)=>typeof raw==="string"&&U.git(raw)===(p.blob||p.git_blob)&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+ const canonicalPath=p=>p?.startsWith("six/")?"research/checkpoints/serotine94-ten-seventeen-six-20261224/"+p.slice(4):p;
+ const pinEq=(a,b)=>a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256&&(!a.path||!b.path||canonicalPath(a.path)===canonicalPath(b.path));
+ const literal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),norm=s=>s.replace(/\s+/g," ").trim();
+ for(const name of ["incoming","fourth","parent","support"])ck("whole immutable input:"+name,exact(I[name].raw,I[name].pin));
+ const A=JSON.parse(I.incoming.raw),B=JSON.parse(I.fourth.raw),P=JSON.parse(I.parent.raw),S=JSON.parse(I.support.raw);
+ ck("exact logical parents",pinEq(A.logical_parent,I.parent.pin)&&pinEq(B.logical_parent,I.parent.pin)&&pinEq(B.logical_incoming_parent,I.incoming.pin));
+ for(const [label,d]of [["incoming",A],["fourth",B]]){
+  ck(label+" source/audit identities",exact(d.complete_source,d.source)&&exact(d.complete_audit,d.audit));
+  ck(label+" embedded construction identities",Object.values(d.construction).every(x=>exact(x.raw,x.pin)));
+ }
+ ck("construction sources shared literally",literal(A.construction,B.construction));
+ ck("source author boundary",A.author==="root"&&B.author==="root"&&P.author==="verification_route");
+ ck("bounded support stays scoped",pinEq(A.bounded_supporting_audit.pin,I.support.pin)&&A.bounded_supporting_audit.raw===I.support.raw&&literal(A.bounded_supporting_audit,B.bounded_supporting_audit)&&S.status==="SUPPORTING_AUDIT_PASS_NOT_LEAN_OR_NATIVE_RESULT");
+ const parse=(module,src,aud)=>{
+  const ns=/^namespace ([\w.]+)\s*$/m.exec(src)?.[1];if(!ns)throw Error("namespace");
+  const thms=[...src.matchAll(/^theorem ([\w']+)([\s\S]*?) := by/gm)],examples=[...aud.matchAll(/^example\b([\s\S]*?) := by/gm)];
+  if(thms.length!==examples.length)throw Error("example count");
+  return thms.map((m,i)=>{
+   const type=m[2].trim(),names=[];let pos=0;
+   while(true){while(pos<type.length&&/\s/.test(type[pos]))pos++;if(type[pos]!=="(")break;let begin=pos+1,depth=1;pos++;while(pos<type.length&&depth){if(type[pos]==="(")depth++;else if(type[pos]===")")depth--;pos++;}if(depth)throw Error("binder nesting");const v=type.slice(begin,pos-1),at=v.indexOf(":");if(at<0)throw Error("binder type");names.push(...v.slice(0,at).trim().split(/\s+/));}
+   const name=ns+"."+m[1],application=name+" "+names.join(" ");
+   if(norm(examples[i][1])!==norm(type))throw Error("complete audit type:"+name);
+   if(!aud.split("\n").some(l=>norm(l)==="exact "+application))throw Error("audit application:"+name);
+   if(!aud.split("\n").some(l=>l==="#print axioms "+name))throw Error("qualified query:"+name);
+   return {module,name,short_name:m[1],ordered_inputs:names,explicit_inputs:names.length,complete_type:type,application};
+  });
+ };
+ const interfaces=[parse(A.module,A.complete_source,A.complete_audit),parse(B.module,B.complete_source,B.complete_audit)];
+ ck("all three complete types and ordered audits",U.eq(interfaces.map(a=>a.map(p=>p.explicit_inputs)),[[11,10],[12]]));
+ const expectedNames=[
+ ["r","q","LR","LQ","C","D","haR","rq","bitC","bitD","prefixQ"],
+ ["s","r","q","p","LS","LR","LQ","LP","A","data"],
+ ["r","q","LR","LQ","C","D","E","data","wide","bitE","fourth","linked"]
+ ];
+ ck("all 33 caller inputs retained in exact order",U.eq(interfaces.flat().map(x=>x.ordered_inputs),expectedNames));
+ ck("interface records match independently parsed source",[[A,interfaces[0]],[B,interfaces[1]]].every(([d,ps])=>d.public_interfaces.length===ps.length&&ps.every((p,i)=>{const a=d.public_interfaces[i];return a.module===p.module&&a.name===p.name&&a.short_name===p.short_name&&a.explicit_inputs===p.explicit_inputs&&U.eq(a.ordered_inputs,p.ordered_inputs)&&norm(a.complete_type)===norm(p.complete_type)&&a.complete_audit_application===p.application&&d.complete_source.includes(a.complete_source_header)&&d.complete_audit.includes(a.complete_audit_header)&&a.qualified_axiom_query==="#print axioms "+p.name;})));
+ ck("scope 2 modules / 3 endpoints / 33 inputs",A.scope.modules===1&&B.scope.modules===1&&A.scope.endpoints===2&&B.scope.endpoints===1&&A.scope.explicit_inputs===21&&B.scope.explicit_inputs===12&&U.eq(A.scope.argument_counts,[11,10])&&U.eq(B.scope.argument_counts,[12]));
+ const imports=raw=>[...raw.matchAll(/^import ([\w.]+)\s*$/gm)].map(m=>m[1]);
+ ck("only prescribed new direct imports",U.eq(imports(A.complete_source),[P.module])&&U.eq(imports(B.complete_source),[A.module]));
+ const graph=rows=>{
+  const map=new Map(rows.map(r=>[r.module,r])),edges=[],external_edges=[],seen=new Set(),active=new Set();
+  if(map.size!==rows.length)throw Error("duplicate node");
+  for(const r of rows)for(const imp of imports(r.complete_text)){if(imp.startsWith("P196.")){if(!map.has(imp))throw Error("missing:"+imp);edges.push({from:r.module,to:imp});}else external_edges.push({from:r.module,to:imp});}
+  function visit(m){if(active.has(m))throw Error("cycle:"+m);if(seen.has(m))return;active.add(m);for(const d of map.get(m).direct_imports)if(map.has(d))visit(d);active.delete(m);seen.add(m);}
+  for(const m of map.keys())visit(m);
+  return {nodes:[...map.keys()],edges,external_edges};
+ };
+ ck("whole five parent records literal",P.complete_source_context.length===5&&literal(A.complete_source_context.slice(0,5),P.complete_source_context));
+ ck("whole incoming six records literal in fourth",literal(B.complete_source_context.slice(0,6),A.complete_source_context));
+ ck("all seven complete source identities",B.complete_source_context.length===7&&B.complete_source_context.every(r=>exact(r.complete_text,r.pin)));
+ ck("all literal context imports",B.complete_source_context.every(r=>U.eq(imports(r.complete_text),r.direct_imports)));
+ const graphs=[graph(A.complete_source_context),graph(B.complete_source_context)];
+ ck("independent complete import graph",U.eq(graphs,[A.literal_import_graph,B.literal_import_graph]));
+ ck("graph counts 6/6 then 7/7",graphs[0].nodes.length===6&&graphs[0].edges.length===6&&graphs[1].nodes.length===7&&graphs[1].edges.length===7);
+ ck("only external Std edge",graphs.every(g=>g.external_edges.length===1&&g.external_edges[0].from==="P196.Foundations.LychrelDigitSums"&&g.external_edges[0].to==="Std"));
+ ck("incoming complete context inverse",literal(A.conservation.complete_parent_records,P.complete_source_context)&&literal(A.complete_source_context.slice(0,-1),P.complete_source_context)&&literal(A.conservation.new_records_only,A.complete_source_context.slice(-1))&&A.conservation.whole_inverse_exact===true);
+ ck("fourth complete context inverse",literal(B.conservation.complete_parent_records,A.complete_source_context)&&literal(B.complete_source_context.slice(0,-1),A.complete_source_context)&&literal(B.conservation.new_records_only,B.complete_source_context.slice(-1))&&B.conservation.whole_inverse_exact===true);
+ ck("conservation parent identities",pinEq(A.conservation.parent_context,I.parent.pin)&&pinEq(B.conservation.parent_context,I.incoming.pin));
+ ck("new source/audit records literal",[[A,A.complete_source_context.at(-1)],[B,B.complete_source_context.at(-1)]].every(([d,r])=>r.module===d.module&&pinEq(r.pin,d.source)&&r.complete_text===d.complete_source&&pinEq(r.audit.pin,d.audit)&&r.audit.complete_text===d.complete_audit&&r.status==="SOURCE_ONLY_NATIVE_NOT_RUN"));
+ ck("whole original context unchanged",literal(A.original_context,P.original_context)&&literal(B.original_context,P.original_context));
+ ck("no new restoration or global admission",A.original_context.selected_new_original_rows.length===0&&A.original_context.new_restore_selection===false&&A.original_context.global_admission_changes===0);
+ const ext=P.original_context.external_accepted_IncomingPredecessorPrefix;
+ ck("external Incoming custody retained separately",ext.module==="P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix"&&ext.source_hash===B.complete_source_context.find(r=>r.module===ext.module).pin.sha256&&!!ext.full_original_canonical_report&&!!ext.ordinary_custody&&!!ext.publication_qualification);
+ const union=new Map(B.complete_source_context.map(r=>[r.module,r]));
+ ck("all six exact public supplier headers",A.complete_called_public_interfaces.length===6&&literal(A.complete_called_public_interfaces,B.complete_called_public_interfaces)&&A.complete_called_public_interfaces.every(x=>x.kind==="theorem"&&x.complete_declaration.startsWith("theorem "+x.name)&&union.get(x.module).complete_text.includes(x.complete_declaration)));
+ ck("all eight exact paired definition blocks",A.exact_imported_definitions.length===8&&literal(A.exact_imported_definitions,B.exact_imported_definitions)&&A.exact_imported_definitions.every(x=>union.get(x.module).complete_text.includes(x.complete_declaration)));
+ const def=(src,name)=>{const re=new RegExp("^def "+name+"\\b([\\s\\S]*?)(?=\\n(?:private )?(?:theorem|def|structure|end)\\b)","m"),m=re.exec(src);if(!m)throw Error("def:"+name);return m[0].slice(m[0].indexOf(":=")+2).trim();};
+ const incDef=def(A.complete_source,"FourteenSevenSixteenIncomingData"),consumerDef=def(A.complete_source,"BZeroFiveOlderIncomingData"),fourDef=def(B.complete_source,"FourteenSevenSixteenFourthData");
+ ck("full15 incoming and full6 fourth records",incDef.split("∧").length===15&&consumerDef.split("∧").length===2&&fourDef.split("∧").length===6&&A.scope.incoming_fields===15&&B.scope.result_fields===6);
+ ck("six carry ports retained",["carry r 1 = 0","carry r 2 = 0","carry r 3 = 1 - C","carry r (LR - 1) = 0","carry r (LR - 2) = 1 - C","carry r (LR - 3) = D"].every(t=>incDef.includes(t)));
+ ck("whole B0 packet retained as first field",norm(consumerDef).startsWith("BZeroFiveOlderGrowthData s r q p LS LR LQ LP A ∧")&&A.complete_source.includes("exact ⟨keepData, incoming⟩"));
+ ck("B0 consumer uses SAME q bits and rq",norm(A.complete_source).includes("(carry q (LQ - 1)) (carry q (LQ - 2)) haR rq bitC bitD prefixQ"));
+ ck("fourth retains all original caller guards",norm(fourDef)==="FourteenSevenSixteenIncomingData r q LR LQ C D ∧ 4 ≤ LQ ∧ E ≤ 1 ∧ q 3 = 9 * E ∧ (E = 1 → D = 1) ∧ (C = 0 → D = 1)"&&B.complete_source.includes("exact ⟨keepData, wide, bitE, fourth, linked, forced⟩"));
+ ck("fourth equality and map are at supplied in-range index",B.complete_source.includes("have sourceFit : 3 < LR := by omega")&&B.complete_source.includes("local_facts r LR 3 haR sourceFit")&&B.complete_source.includes("physical_nongrowth r q LR LQ 3 rq haR nongrowing sourceFit"));
+ ck("fourth quotient/reflected index and emitted expressions exact",norm(B.complete_source).includes("0 = (r 3 + carry r (LR - 4)) / 10")&&norm(B.complete_source).includes("0 = (r 3 + 1) % 10 + (r 3 + carry r (LR - 4)) % 10"));
+ ck("no added word/map selection",[A.complete_source,B.complete_source].every(s=>!/\b(?:canonical_exists|Classical\.choose|physical_step_of_canonical|physical_step_of_orbit)\b/.test(s)));
+ ck("only strict source options and no proof escape",[A.complete_source,B.complete_source].every(s=>U.eq([...s.matchAll(/^set_option (.*)$/gm)].map(m=>m[1]),["autoImplicit false","Elab.async false"])&&!/(^|\n)\s*(?:axiom|unsafe|opaque)\b|\b(?:sorry|admit|native_decide)\b/.test(s)));
+ ck("no wildcard simp rewrite in new source",[A.complete_source,B.complete_source].every(s=>!/\bat \*/.test(s)));
+ ck("private scalar hypotheses have intentional underscore names",A.complete_source.includes("(X C H : Nat) (_bound : X ≤ 18) (_bitC : C ≤ 1) (_bitH : H ≤ 1)")&&A.complete_source.includes("(_bitC : C ≤ 1) (_bitD : D ≤ 1) (_bitH : H ≤ 1)"));
+ ck("native and independent historical statuses retained",[A,B].every(d=>d.native.status==="NOT_RUN"&&d.native.original_endpoint_calls===0&&d.native.accepted_dependency_recompiles===0&&d.native.accepted_dependency_replays===0&&d.independent_review.status==="PENDING_VR"&&d.p196==="UNDECIDED"));
+ const recipe=JSON.parse(A.construction.recipe.raw);
+ ck("recipe embeds exact builder",recipe.builder.complete_source===A.construction.builder.raw&&pinEq(recipe.builder.pin,A.construction.builder.pin));
+ const raws={parent:I.parent.raw,source:A.complete_source,audit:A.complete_audit,fourthSource:B.complete_source,fourthAudit:B.complete_audit};
+ ck("five complete recipe inputs",Object.keys(recipe.input_bindings).length===5&&Object.entries(raws).every(([k,raw])=>exact(raw,recipe.input_bindings[k])));
+ const inputs=Object.fromEntries(Object.entries(raws).map(([k,raw])=>[k,{pin:recipe.input_bindings[k],raw,...(k==="parent"?{value:P}:{})}]));
+ const authorU=eval(recipe.integrity_helper_complete),authorParser=eval("("+recipe.endpoint_parser_complete+")");
+ const reproduced=(new Function(A.construction.builder.raw))()(inputs,authorU,authorParser),expected=JSON.parse(A.construction.author_result.raw);
+ ck("author22 result reproduced without self-credit",reproduced.check_count===22&&reproduced.all_checks_pass&&U.eq(reproduced.checks,expected.checks)&&U.eq([reproduced.first.graph,reproduced.fourth.graph],expected.graphs)&&expected.independent_credit===false);
+ ck("complete author construction outputs reproduce subjects",literal(reproduced.first.context,A.complete_source_context)&&literal(reproduced.fourth.context,B.complete_source_context)&&literal(reproduced.first.public_interfaces,A.public_interfaces)&&literal(reproduced.fourth.public_interfaces,B.public_interfaces)&&literal(reproduced.called,A.complete_called_public_interfaces)&&literal(reproduced.definitions,A.exact_imported_definitions));
+ return {schema:"P196_FOURTEEN_INCOMING_FOURTH_INDEPENDENT_CHECKER_RESULT_V1",reviewer:"verification_route",all_checks_pass:checks.every(c=>c.pass),check_count:checks.length,checks,findings:[],scope:{new_modules:2,new_endpoints:3,full_input_counts:[11,10,12],total_explicit_inputs:33,graphs:graphs.map(g=>({nodes:g.nodes.length,project_edges:g.edges.length,external_edges:g.external_edges}))},interfaces,author_reproduction:{check_count:22,all_checks_pass:true,credit:"REPRODUCTION_ONLY_NOT_NEW_INDEPENDENT_MATHEMATICS"},authorship_boundary:{parent_author:"verification_route",parent_source_and_custody:"unchanged, reused without self-review credit",prior_support38:"bounded earlier support reused; not added to current check count",new_pair_author:"root"},native:"NOT_RUN"};
+}

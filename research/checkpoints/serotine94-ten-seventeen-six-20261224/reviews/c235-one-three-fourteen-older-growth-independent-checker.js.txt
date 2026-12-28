@@ -1,0 +1,64 @@
+(function(I,U){
+"use strict";
+const checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);},eq=U.eq,norm=s=>s.replace(/\s+/g," ").trim();
+const pe=(a,b)=>a&&b&&(a.blob??a.blob_sha)===(b.blob??b.blob_sha)&&a.bytes===b.bytes&&a.sha256===b.sha256;
+const id=(s,p)=>typeof s==="string"&&U.git(s)===(p.blob??p.blob_sha)&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+ck("three complete review input identities",["subject","generic","genericPeer"].every(k=>id(I[k].raw,I[k].pin)));
+const D=JSON.parse(I.subject.raw),G=JSON.parse(I.generic.raw),Q=JSON.parse(I.genericPeer.raw),C=D.complete_construction,S=D.complete_source,A=D.complete_audit;
+ck("selected full source and audit exact",id(S,D.source)&&id(A,D.audit));
+ck("complete construction and author reproducer exact",id(U.canonical(C),D.construction)&&id(D.complete_reproducer,D.reproducer));
+ck("complete argument exact",id(D.complete_argument,D.argument));
+ck("full source parts reproduce source without omissions",C.source_parts.length===10&&C.source_parts.map(p=>p.text).join("")===S&&C.audit_raw===A);
+ck("constructor has identical target source and audit",pe(C.source,D.source)&&pe(C.audit,D.audit));
+ck("complete accepted helper donor identity exact",id(C.donor.complete_text,C.donor.pin));
+const expectedHelpers=["input_width_four","bit_one","outer_one_false","outer_one_row","small_second_inverse","one_prefix_setup"];
+ck("six copied helper names exact",eq(C.literal_private_helpers.map(h=>h.name),expectedHelpers));
+const helperProofs=C.literal_private_helpers.map(h=>({name:h.name,start_utf16:h.start,end_utf16:h.end,bytes:U.bytes(h.text),sha256:U.sha256(h.text),source_occurrences:S.split(h.text).length-1}));
+ck("six complete private bodies literal in both donor and selected source",C.literal_private_helpers.every(h=>C.donor.complete_text.slice(h.start,h.end)===h.text&&h.text.startsWith("private theorem "+h.name)&&S.split(h.text).length===2));
+for(const [label,x] of [["scalar",C.changed_scalar],["public",C.changed_public]]){
+ ck(label+" before body is exact donor span",C.donor.complete_text.split(x.before).length===2);
+ ck(label+" exact13-to14 forward and inverse",x.before.replaceAll("thirteen","fourteen").replace(/\b13\b/g,"14")===x.after&&x.after.replaceAll("fourteen","thirteen").replace(/\b14\b/g,"13")===x.before&&S.split(x.after).length===2);
+}
+const R=eval(D.complete_reproducer)(C,U);
+ck("author reproducer independently executes with whole exact outputs",R.source===S&&R.audit===A);
+const imports=s=>[...s.matchAll(/^\s*import ([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+const ctx=D.complete_source_context,by=new Map(ctx.map(r=>[r.module,r])),edges=ctx.flatMap(r=>r.direct_imports.filter(x=>x.startsWith("P196.")).map(to=>({from:r.module,to}))),external=ctx.flatMap(r=>r.direct_imports.filter(x=>!x.startsWith("P196.")).map(to=>({from:r.module,to})));
+ck("all five source identities and imports exact",ctx.length===5&&by.size===5&&ctx.every(r=>id(r.complete_text,r.pin)&&eq(imports(r.complete_text),r.direct_imports)));
+ck("whole four-record generic context literal",U.canonical(ctx.slice(0,4))===U.canonical(G.complete_source_context));
+ck("complete closed5-node5-edge graph and Std edge",eq(D.literal_import_graph,{nodes:ctx.map(r=>r.module),edges,external})&&edges.length===5&&external.length===1&&external[0].to==="Std"&&edges.every(e=>by.has(e.to)&&ctx.findIndex(r=>r.module===e.to)<ctx.findIndex(r=>r.module===e.from)));
+ck("selected source only imports the reviewed generic module",eq(imports(S),[G.module])&&pe(ctx[4].pin,D.source));
+ck("same selected R2 supplier and genuine prior57 authority",pe(D.generic_authority,I.generic.pin)&&pe(D.generic_independent57,I.genericPeer.pin)&&Q.all_checks_pass===true&&Q.check_count===57&&Q.findings.length===0&&pe(Q.subjects.selected_contract,I.generic.pin)&&pe(Q.subjects.selected_source,G.source)&&pe(Q.subjects.unchanged_audit,G.audit));
+ck("three inherited original modules only",D.originals.modules.length===3&&eq(D.originals.modules,ctx.slice(0,3).map(x=>x.module)));
+ck("accepted helper donor metadata exact and no source/object replay",eq(D.originals.accepted_helper_donor,C.donor.accepted_custody)&&C.donor.accepted_custody.source.bytes===C.donor.pin.bytes&&C.donor.accepted_custody.source.sha256===C.donor.pin.sha256&&C.donor.accepted_custody.source_recompiled===false&&C.donor.accepted_custody.object_replayed===false);
+ck("all eight complete called public headers and UTF8 offsets exact",D.complete_called_public_interfaces.length===8&&D.complete_called_public_interfaces.every(a=>{const r=by.get(a.module);if(!r||!pe(r.pin,a.source))return false;const i=r.complete_text.indexOf(a.complete_header);return i>=0&&U.bytes(r.complete_text.slice(0,i))===a.offset_utf8;}));
+function header(src,start){const i=src.indexOf(start);if(i<0)throw Error(start);const j=src.indexOf(" :=",i);if(j<0)throw Error("Declaration separator");return src.slice(i,j);}
+function binders(h){const out=[];for(let i=h.indexOf("(");i>=0&&i<h.length;i++){if(h[i]!=="(")continue;let j=i+1,d=1;while(d&&j<h.length){if(h[j]==="(")d++;if(h[j]===")")d--;j++;}if(d)throw Error("Binder unclosed");const s=h.slice(i+1,j-1),c=s.indexOf(":");if(c<0)throw Error("Missing binder type");out.push(...s.slice(0,c).trim().split(/\s+/));i=j-1;}return out;}
+const declarations=["physical_no_prefix_one_three_fourteen","physical_two_step_two_seven_eight_growing"],expectedArgs=[["q","r","L","N","ha","hs","hp"],["u","p","target","LU","L","N","haU","up","edge","prefixData"]],examples=[...A.matchAll(/^example /gm)].map(m=>header(A.slice(m.index),"example "));
+const interfaces=declarations.map((n,i)=>{const h=header(S,"theorem "+n),args=binders(h),application=n+" "+expectedArgs[i].join(" ");return{name:n,explicit_inputs:args.length,ordered_inputs:args,complete_source_header:h,complete_audit_header:examples[i],complete_application:application,qualified_axiom_query:"#print axioms Direct196Nongrowth.OneThreeFourteenAndTwoSevenEightOlderGrowth."+n};});
+ck("exact two public declarations and expected audits",S.match(/^theorem /gm)?.length===2&&examples.length===2);
+ck("both full7/full10 exact caller orders",interfaces.every((r,i)=>eq(r.ordered_inputs,expectedArgs[i]))&&eq(interfaces.map(x=>x.explicit_inputs),[7,10]));
+ck("both whole source and audit types identical",interfaces.every(r=>norm(r.complete_source_header.replace(/^theorem \S+/,"example"))===norm(r.complete_audit_header)));
+ck("ordered applications and both qualified axioms exact",interfaces.every(r=>A.includes(r.complete_application)&&A.includes(r.qualified_axiom_query))&&A.match(/^#print axioms /gm)?.length===2);
+ck("target fit5 precedes every mapped input read",S.indexOf("have hN5 :=")<S.indexOf("have hn0 :")&&S.includes("input_width_four L N (carry q L) hs.1 hN5")&&S.includes("(Nat.lt_of_lt_of_le (by decide : 0 < 5) hN5)"));
+ck("growth from same admissible source and emitted head1",S.includes("(no_overflow_outer_ge_two q L ha hz) hn0")&&S.includes("outer_one_row (q 0) (carry q 1) ha.2.1 h1b hout"));
+ck("fixed target inequalities proved only by closed constants",S.includes("one_prefix_setup q r L N 3 14 ha hs hp (by decide) (by decide)"));
+ck("both source fit indices derived from same hL4",S.includes("have i1 : 1 < L := Nat.lt_of_lt_of_le (by decide : 1 < 4) hL4")&&S.includes("have i2 : 2 < L := Nat.lt_of_lt_of_le (by decide : 2 < 4) hL4"));
+ck("reflected quotient and both emissions use same source and edge",S.includes("simpa only [Nat.sub_sub] using f1.high_eq")&&S.includes("physical_growth_shifted q r L N 0 hs ha hg i1")&&S.includes("physical_growth_shifted q r L N 1 hs ha hg i2"));
+ck("exact source-second alternatives2/11 retain necessary bit bounds",S.includes("small_second_inverse 3 (q 1) (carry q (L - 1)) (carry q (L - 2))")&&S.includes("(by decide) (by decide) f1.coefficient_le b1 b2 ht1 he1"));
+ck("third scalar bounds arbitrary first remainder rather than input",C.changed_scalar.after.includes("Nat.mod_lt (x + l) (by decide : 0 < 10)")&&C.changed_scalar.after.includes("(_hh : h ≤ 1)")&&C.changed_scalar.after.includes("rcases _ha with rfl | rfl <;> omega"));
+const certificate={case_a_two:{h_range:[0,1],second_remainder_range:[2,3],first_remainder_upper:9,sum_upper:12},case_a_eleven:{h_range:[0,1],second_remainder_range:[1,2],first_remainder_upper:9,sum_upper:11},target:14,strict_gap:2,method:"Symbolic remainder bounds after splitting a=2/11; no word or orbit census."};
+ck("independent scalar upper bound is strictly below target14",9+3===12&&9+2===11&&12<14);
+const gd=G.complete_source.slice(G.complete_source.indexOf("def TwoSevenEightIncomingData"),G.complete_source.indexOf("\ntheorem physical_two_seven_eight_incoming")).trim();
+ck("incoming disjunction is the sixth field and exact five-right projection",gd.includes("Admissible L p ∧ PhysicalStep p target L N ∧ Prefix target N 2 7 8 ∧\n    5 ≤ N ∧ 5 ≤ L ∧ (NongrowingRows p L N ∨ GrowingRows p L N)")&&S.includes("rcases incoming.2.2.2.2.2 with nongrowing | growth"));
+ck("nongrowing prefix is third field on same p",G.complete_source.includes("carry p L = 0 ∧ N = L ∧ Prefix p L 1 3 14 ∧")&&S.includes("u p LU L haU up nongrowing.2.2.1"));
+ck("source admissibility propagated along identical earlier edge",S.includes("have haP := physical_step_admissible u p LU L haU up")&&S.includes("physical_two_seven_eight_incoming p target L N\n    haP edge prefixData"));
+ck("new full10 retains whole caller incoming and growing profiles",S.includes("Admissible LU u ∧ PhysicalStep u p LU L ∧\n  PhysicalStep p target L N ∧ Prefix target N 2 7 8 ∧\n  TwoSevenEightIncomingData p target L N ∧ GrowingRows p L N")&&S.includes("exact ⟨haU, up, edge, prefixData, incoming, growing⟩"));
+ck("no canonical choice time premise or extra earlier edge",!/\bCanonical\b|\borbit\b|\bcanonical_exists\b|\bt \+|\bt -/.test(S)&&interfaces[1].ordered_inputs.length===10);
+ck("strict options literal and no proof escape",eq(S.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false"])&&!/\bsorry\b|\badmit\b|\bunsafe\b|native_decide|set_option max/.test(S));
+ck("no native admission and no existing source mutation",D.native==="NOT_RUN"&&D.new_admissions===0&&D.existing_sources_changed===0);
+ck("reported complete public interfaces match independent extraction",D.public_interfaces.length===2&&D.public_interfaces.every((x,i)=>x.short_name===interfaces[i].name&&x.explicit_inputs===interfaces[i].explicit_inputs&&eq(x.ordered_inputs,interfaces[i].ordered_inputs)&&x.complete_source_header===interfaces[i].complete_source_header&&x.complete_audit_header===interfaces[i].complete_audit_header&&x.complete_audit_application===interfaces[i].complete_application&&x.qualified_axiom_query===interfaces[i].qualified_axiom_query));
+ck("exact three inherited source-object metadata joins",G.exact_source_object_bindings.length===3&&G.exact_source_object_bindings.every(r=>{const x=by.get(r.module);return x&&pe(x.pin,r.ordinary_source)&&r.original_source.bytes===x.pin.bytes&&r.original_source.sha256===x.pin.sha256&&r.original_object.bytes>0&&r.original_object.sha256.length===64&&r.source_bytes_match===true&&r.complete_descriptor_preserved===true;}));
+ck("construction conserves whole four-record basis and same supplier authorities",eq(C.original_source_context,G.complete_source_context)&&pe(C.generic_provider,I.generic.pin)&&pe(C.generic_peer,I.genericPeer.pin)&&C.changes_to_existing_sources===0&&C.accepted_rebuilds===0&&C.accepted_replays===0);
+
+return{checks,count:checks.length,all_checks_pass:checks.every(x=>x.pass),findings:[],interfaces,helper_copy_evidence:helperProofs,closed_symbolic_certificate:certificate,source_context:{nodes:ctx.map(r=>r.module),project_edges:edges,external_edges:external,original_count:3,source_only_dependencies:2},review_status:"GENUINE_SOURCE_API_REVIEW_NATIVE_PENDING"};
+})

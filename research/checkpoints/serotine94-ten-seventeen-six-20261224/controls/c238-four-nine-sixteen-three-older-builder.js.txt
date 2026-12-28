@@ -1,0 +1,54 @@
+(function(I,U,parseEndpoints){
+"use strict";
+const checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};
+const id=(s,p)=>typeof s==="string"&&U.git(s)===(p.blob??p.blob_sha)&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+const eq=U.eq,canon=U.canonical,imports=s=>[...s.matchAll(/^import ([^\n]+)$/gm)].flatMap(x=>x[1].trim().split(/\s+/));
+const pin=(path,raw)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+for(const [name,x] of Object.entries(I.documents))ck("Complete ordinary input identity "+name,id(x.raw,x.pin));
+const F=JSON.parse(I.documents.fourNineContract.raw),O=JSON.parse(I.documents.oneTwoNineContract.raw),P=JSON.parse(I.documents.oneTwoNinePeer.raw),D=I.plan;
+ck("Exact three donor source versions",F.source.blob==="b853ad1a644988a4cd55be73361fd5ee2134d72f"&&O.source.blob==="8edc33b921dbf1521b7ac512779622ac480ea917"&&I.documents.twoFourSource.pin.blob==="dbeeb85ae643b32e3865148891a3237c889b90bb");
+ck("OneTwoNine prior independent48 authenticates different authored source",P.genuine_independent===true&&P.subject_author==="proof_inventory"&&P.all_checks_pass===true&&P.findings.length===0&&eq(P.source,O.source)&&eq(P.subject,I.documents.oneTwoNineContract.pin));
+ck("Whole three-original custody basis remains identical",eq(F.original_context,O.original_context)&&O.original_context.records.length===3&&O.original_context.selected_new_original_rows===0);
+ck("Both existing donor complete source and audit bodies authenticate",id(F.complete_source,F.source)&&id(F.complete_audit,F.audit)&&id(O.complete_source,O.source)&&id(O.complete_audit,O.audit));
+ck("Both donor original source contexts agree literally",eq(F.complete_source_context.slice(0,3),O.complete_source_context.slice(0,3)));
+const T={...D.two_four_context_template,complete_text:I.documents.twoFourSource.raw};
+const oldT={};for(const k of ["module","status","pin","complete_text","direct_imports"])oldT[k]=T[k];
+ck("TwoFour record is exact historical parent-context row",U.sha256(canon(oldT))===D.two_four_context_record_sha256&&eq(oldT.pin,I.documents.twoFourSource.pin));
+const baseline=[...O.complete_source_context.slice(0,3),F.complete_source_context.find(x=>x.module===F.module),oldT,O.complete_source_context.find(x=>x.module===O.module)];
+ck("Six baseline records are unique",baseline.length===6&&new Set(baseline.map(x=>x.module)).size===6);
+for(const x of baseline){ck("Exact baseline whole source "+x.module,id(x.complete_text,x.pin));ck("Literal baseline imports "+x.module,eq(imports(x.complete_text),x.direct_imports));}
+const source=D.source_sections.map(x=>x.raw).join(""),audit=D.audit_sections.join("");
+ck("Exact new source and audit reconstruct",id(source,D.source)&&id(audit,D.audit));
+ck("Three imports name only existing public suppliers",eq(imports(source),[F.module,oldT.module,O.module]));
+const api=parseEndpoints(D.module,source,audit);
+ck("Full7 and full15 exact public types and applications",eq(api.map(x=>x.explicit_inputs),[7,15])&&api.every(x=>x.source_audit_type_literal_after_trim));
+ck("Full15 ordered caller has exactly the same three supplied maps",eq(api[1].ordered_inputs,["p","u","v","w","LP","LU","LV","LW","haP","haU","haV","pu","uv","vw","prefixW"]));
+ck("Full7 preserves whole original incoming predicate",api[0].complete_type.includes("OneTwoNineIncomingData")&&source.includes("exact ⟨incoming, fourthLower⟩"));
+ck("Exact equal-width joins precede fourth bounds",source.includes("have sameWidths : LW = LV ∧ LV = LU := ⟨sameWV, sameVU⟩")&&source.indexOf("have sameWidths")<source.indexOf("have uFourthUpper"));
+ck("Both reflected-third zero quotients use the same actual words",source.includes("using vFourthFacts.high_eq.symm")&&source.includes("using uFourthFacts.high_eq.symm")&&source.includes("[vIndex, vHighThree]")&&source.includes("[uIndex, uHighThree]"));
+ck("Same-word low-third zero is used in physical fourth emission",source.includes("physical_fourth_nongrowth u v LU LV uv haU uNoOverflow iU")&&source.includes("[uLowThree, Nat.add_zero]"));
+ck("Lower bound uses exact supplied growing edge and both retained bits",source.includes("physical_fourth_growth p target L N")&&source.includes("(carry p (L - 2)) (carry p (L - 3)) bitB bitH"));
+ck("Final contradiction compares only u fourth",source.includes("have uFourthUpper : u 3 ≤ 4")&&source.includes("have uFourthLower : 7 ≤ u 3 := incomingP.2"));
+ck("No new canonical choice or strengthened clock",!/canonical_exists|Classical\.choose|orbit196|lateClock/.test(source));
+ck("No unsupported tactic or unproved source term",!/\b(sorry|admit|axiom|unsafe|native_decide|by_contra)\b/.test(source)&&source.includes("set_option autoImplicit false")&&source.includes("set_option Elab.async false"));
+const entry={module:D.module,status:"SOURCE_ONLY_AUTHOR_VALIDATED_INDEPENDENT_PENDING",pin:D.source,complete_text:source,audit:D.audit,direct_imports:imports(source)};
+const context=[...baseline,entry],names=new Set(context.map(x=>x.module)),edges=[],external=[];
+for(const x of context)for(const y of imports(x.complete_text))(names.has(y)?edges:external).push([x.module,y]);
+ck("Exact minimal7-node11-edge context plus one Std edge",context.length===7&&edges.length===11&&eq(external,[[baseline[0].module,"Std"]]));
+const pos=new Map(context.map((x,i)=>[x.module,i]));
+ck("All project dependencies precede dependents",edges.every(([a,b])=>pos.get(b)<pos.get(a)));
+ck("No historical source or status changed",eq(context.slice(0,6),baseline));
+const forward=[{op:"add",path:"/6",value:entry}],inverse=[{op:"remove",path:"/6",old_value:entry}];
+const replay=JSON.parse(JSON.stringify(baseline));replay.splice(6,0,forward[0].value);
+const undone=JSON.parse(JSON.stringify(replay));if(!eq(undone[6],inverse[0].old_value))throw Error("Inverse subject");undone.splice(6,1);
+ck("Serialized context forward and full inverse exact",eq(replay,context)&&eq(undone,baseline));
+const oldFiles={},newFiles={[D.source.path]:source,[D.audit.path]:audit};
+const fileOps=Object.entries(newFiles).map(([path,value])=>({op:"add",path,value}));
+const fileInverse=fileOps.map(x=>({op:"remove",path:x.path,old_value:x.value}));
+const rebuilt={...oldFiles};for(const x of fileOps)rebuilt[x.path]=x.value;
+const back={...rebuilt};for(const x of fileInverse){if(back[x.path]!==x.old_value)throw Error("File inverse mismatch");delete back[x.path];}
+ck("Both new file additions and their full inverses exact",eq(rebuilt,newFiles)&&eq(back,oldFiles));
+const conservation={schema:"p196-four-nine-sixteen-three-older-source-conservation-v1",new_source:D.source,new_audit:D.audit,whole_existing_basis:O.original_context,baseline_context_bindings:baseline.map(x=>({module:x.module,pin:x.pin,status:x.status})),baseline_context_sha256:U.sha256(canon(baseline)),selected_context_sha256:U.sha256(canon(context)),context_forward:forward,context_inverse:inverse,file_forward:fileOps,file_inverse:fileInverse,all_six_old_records_literal:true,new_source_sections:D.source_sections,complete_public_interfaces:api,interpretation:"New source file only. No existing Lean body, classifier, original descriptor, runtime or selected cohort is edited. Context inverse removes only this new module; file inverse removes only its two new ordinary files.",native:"NOT_RUN"};
+const raw=canon(conservation);
+return {source:{pin:D.source,raw:source},audit:{pin:D.audit,raw:audit},public_interfaces:api,complete_source_context:context,literal_import_graph:edges,external_import_edges:external,original_context:O.original_context,conservation:{pin:pin("research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c238-four-nine-sixteen-three-older-conservation.json",raw),raw},checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),scope:{new_modules:1,new_endpoints:2,full_explicit_inputs:[7,15],total_explicit_inputs:22,project_nodes:7,project_edges:11,existing_originals:3,new_originals:0,earlier_fresh_donor_modules:3,new_canonical_choices:0,native:"NOT_RUN"}};
+})

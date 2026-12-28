@@ -1,0 +1,295 @@
+import P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The accepted outer-one inequality and even inverses give a uniform third
+bound for two SAME edges ending [2,2*m,T], m>=6. This excludes the new
+[2,16,5] and [2,18,10] obligations. Three supplied older edges into
+[5,12+5*A,11-10*A], A a bit, consequently force growth and A=0.
+The [5,12,15]/[5,17,5] sibling is not reproved.
+-/
+
+namespace Direct196Nongrowth.FiveTwelveElevenSeventeenOneOlderGrowth
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def TwoLargeEvenThirdLowerData
+    (q p r : Nat → Nat) (LQ LP LR m T : Nat) : Prop :=
+  Admissible LQ q ∧ PhysicalStep q p LQ LP ∧
+  PhysicalStep p r LP LR ∧ Prefix r LR 2 (2 * m) T ∧ 6 ≤ m ∧
+  Admissible LP p ∧ LR = LP ∧ carry p LP = 0 ∧
+  Prefix p LP 1 m (p 2) ∧
+  carry p 1 = 0 ∧ carry p 2 = 0 ∧
+  carry p (LP - 1) = 0 ∧ carry p (LP - 2) = 0 ∧
+  T = 2 * p 2 + carry p (LP - 3) ∧ m ≤ p 2 + 2
+
+theorem physical_two_step_two_large_even_third_lower
+    (q p r : Nat → Nat) (LQ LP LR m T : Nat)
+    (haQ : Admissible LQ q)
+    (qp : PhysicalStep q p LQ LP) (pr : PhysicalStep p r LP LR)
+    (prefixR : Prefix r LR 2 (2 * m) T) (largeSecond : 6 ≤ m) :
+    TwoLargeEvenThirdLowerData q p r LQ LP LR m T ∧
+      2 * m ≤ T + 4 := by
+  have haP := physical_step_admissible q p LQ LP haQ qp
+  have targetFit : 3 ≤ LR := prefixR.1
+  have sourceFitTwo : 2 ≤ LP := by
+    have width := pr.1
+    unfold nextWidth at width
+    split at width <;> omega
+  have head : nextColumns p LP 0 = 2 :=
+    (pr.2 0 (by omega)).symm.trans prefixR.2.1
+  have second : nextColumns p LP 1 = 2 * m :=
+    (pr.2 1 (by omega)).symm.trans prefixR.2.2.1
+  have totalBit := carry_bounded p LP haP.2.2.1 LP (Nat.le_refl LP)
+  have nongrowing : carry p LP = 0 := by
+    by_cases zero : carry p LP = 0
+    · exact zero
+    · have growth : carry p LP = 1 := by omega
+      have upper := overflow_outer_two_second_le_eleven p LP haP
+        sourceFitTwo growth head
+      rw [second] at upper
+      omega
+  have sameWidth : LR = LP := by
+    simpa only [nextWidth, nongrowing, if_pos] using pr.1
+  have sourceFit : 3 ≤ LP := by omega
+  have i1 : 1 < LP := by omega
+  have i2 : 2 < LP := by omega
+  have zeroCarry : carry p 0 = 0 := rfl
+  have first := even_no_overflow_inverse p LP 0 1 haP haP.1 nongrowing
+    zeroCarry (by simpa only [Nat.sub_zero] using nongrowing)
+    (by simpa only [Nat.reduceMul] using head)
+  have lowOne : carry p 1 = 0 := by
+    simpa only [Nat.zero_add] using first.2.1
+  have highOne : carry p (LP - 1) = 0 := by
+    simpa only [Nat.sub_zero] using first.2.2
+  have secondInverse := even_no_overflow_inverse p LP 1 m haP i1 nongrowing
+    lowOne highOne second
+  have lowTwo : carry p 2 = 0 := by
+    simpa only [Nat.reduceAdd] using secondInverse.2.1
+  have highTwo : carry p (LP - 2) = 0 := by
+    simpa only [Nat.sub_sub] using secondInverse.2.2
+  have thirdFacts := local_facts p LP 2 haP i2
+  have thirdQuotient : (p 2 + carry p (LP - 3)) / 10 = 0 := by
+    simpa only [Nat.sub_sub, highTwo] using thirdFacts.high_eq.symm
+  have thirdSmall : p 2 + carry p (LP - 3) < 10 := by omega
+  have thirdSmallAlone : p 2 < 10 := by omega
+  have thirdEmission : T = 2 * p 2 + carry p (LP - 3) := by
+    have step := physical_nongrowth p r LP LR 2 pr haP nongrowing i2
+    simp only [prefixR.2.2.2, lowTwo, Nat.add_zero, Nat.sub_sub,
+      Nat.mod_eq_of_lt thirdSmallAlone, Nat.mod_eq_of_lt thirdSmall] at step
+    omega
+  have prefixP : Prefix p LP 1 m (p 2) :=
+    ⟨sourceFit, first.1, secondInverse.1, rfl⟩
+  have nextFit : 3 ≤ nextWidth q LQ := qp.1 ▸ sourceFit
+  have emittedHead : nextColumns q LQ 0 = 1 :=
+    (qp.2 0 (by omega)).symm.trans first.1
+  have emittedSecond : nextColumns q LQ 1 = m :=
+    (qp.2 1 (by omega)).symm.trans secondInverse.1
+  have emittedThird : nextColumns q LQ 2 = p 2 :=
+    (qp.2 2 (by omega)).symm
+  have originalBound :=
+    P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix.output_outer_one_next_bound
+      q LQ haQ nextFit emittedHead
+  rw [emittedSecond, emittedThird] at originalBound
+  exact ⟨⟨haQ, qp, pr, prefixR, largeSecond, haP, sameWidth, nongrowing,
+    prefixP, lowOne, lowTwo, highOne, highTwo, thirdEmission, originalBound⟩,
+    by omega⟩
+
+private theorem nongrowing_head_five
+    (X H : Nat) (_bitH : H ≤ 1)
+    (_high : 0 = (X + H) / 10)
+    (_emitted : 5 = X % 10 + (X + H) % 10) :
+    X = 2 ∧ H = 1 ∧ X / 10 = 0 := by
+  omega
+
+private theorem nongrowing_second
+    (X A H : Nat) (_bound : X ≤ 18) (_bitA : A ≤ 1) (_bitH : H ≤ 1)
+    (_high : 1 = (X + H) / 10)
+    (_emitted : 12 + 5 * A = X % 10 + (X + H) % 10) :
+    X = 16 + 2 * A ∧ H = A ∧ X / 10 = 1 := by
+  have cases : A = 0 ∨ A = 1 := by omega
+  rcases cases with rfl | rfl <;> refine ⟨?_, ?_, ?_⟩ <;> omega
+
+private theorem nongrowing_third
+    (X A H : Nat) (_bound : X ≤ 18) (_bitA : A ≤ 1) (_bitH : H ≤ 1)
+    (_high : A = (X + H) / 10)
+    (_emitted : 11 - 10 * A = (X + 1) % 10 + (X + H) % 10) :
+    X = 5 + 5 * A ∧ H = 0 ∧ (X + 1) / 10 = A := by
+  have cases : A = 0 ∨ A = 1 := by omega
+  rcases cases with rfl | rfl <;> refine ⟨?_, ?_, ?_⟩ <;> omega
+
+private theorem growing_head_five
+    (X H K : Nat) (_bound : X ≤ 18) (_bitH : H ≤ 1)
+    (_low : K = X / 10) (_high : 1 = (X + H) / 10)
+    (_emitted : 5 + 10 * K = X + 1) :
+    X = 14 ∧ K = 1 := by
+  constructor <;> omega
+
+private theorem growing_second_twelve
+    (X A B K : Nat) (_bound : X ≤ 18) (_bitA : A ≤ 1) (_bitB : B ≤ 1)
+    (_low : K = (X + 1) / 10) (_high : A = (X + B) / 10)
+    (_emitted : 12 = (X + 1) % 10 + (14 + A) % 10) :
+    X = 7 + 9 * A ∧ K = A := by
+  have cases : A = 0 ∨ A = 1 := by omega
+  rcases cases with rfl | rfl <;> constructor <;> omega
+
+private theorem growing_third_eleven
+    (X A B C K : Nat) (_bound : X ≤ 18)
+    (_bitA : A ≤ 1) (_bitB : B ≤ 1) (_bitC : C ≤ 1)
+    (_low : K = (X + A) / 10) (_high : B = (X + C) / 10)
+    (_emitted : 11 = (X + A) % 10 + (7 + 9 * A + B) % 10) :
+    X = 4 + 9 * B ∧ K = B := by
+  have casesA : A = 0 ∨ A = 1 := by omega
+  have casesB : B = 0 ∨ B = 1 := by omega
+  rcases casesA with rfl | rfl <;> rcases casesB with rfl | rfl <;>
+    constructor <;> omega
+
+def FiveTwelveElevenGrowingProfile (q : Nat → Nat) (LQ LP : Nat) : Prop :=
+  carry q LQ = 1 ∧ LP = LQ + 1 ∧ 4 ≤ LQ ∧ q 0 = 14 ∧
+  q 1 = 7 + 9 * carry q (LQ - 1) ∧
+  q 2 = 4 + 9 * carry q (LQ - 2) ∧
+  carry q 1 = 1 ∧ carry q 2 = carry q (LQ - 1) ∧
+  carry q 3 = carry q (LQ - 2) ∧
+  carry q (LQ - 1) ≤ 1 ∧ carry q (LQ - 2) ≤ 1 ∧
+  carry q (LQ - 3) ≤ 1
+
+def BZeroFiveOlderGrowthData
+    (s r q p : Nat → Nat) (LS LR LQ LP A : Nat) : Prop :=
+  Admissible LS s ∧ PhysicalStep s r LS LR ∧
+  PhysicalStep r q LR LQ ∧ PhysicalStep q p LQ LP ∧
+  A ≤ 1 ∧ Prefix p LP 5 (12 + 5 * A) (11 - 10 * A) ∧
+  Admissible LR r ∧ Admissible LQ q ∧ Admissible LP p ∧
+  A = 0 ∧ Prefix p LP 5 12 11 ∧ FiveTwelveElevenGrowingProfile q LQ LP
+
+theorem physical_three_step_five_twelve_eleven_or_seventeen_one_growing
+    (s r q p : Nat → Nat) (LS LR LQ LP A : Nat)
+    (haS : Admissible LS s)
+    (sr : PhysicalStep s r LS LR) (rq : PhysicalStep r q LR LQ)
+    (qp : PhysicalStep q p LQ LP) (bitA : A ≤ 1)
+    (prefixP : Prefix p LP 5 (12 + 5 * A) (11 - 10 * A)) :
+    BZeroFiveOlderGrowthData s r q p LS LR LQ LP A := by
+  have haR := physical_step_admissible s r LS LR haS sr
+  have haQ := physical_step_admissible r q LR LQ haR rq
+  have haP := physical_step_admissible q p LQ LP haQ qp
+  have totalBit := carry_bounded q LQ haQ.2.2.1 LQ (Nat.le_refl LQ)
+  have highOneBit := carry_bounded q LQ haQ.2.2.1 (LQ - 1) (by omega)
+  have highTwoBit := carry_bounded q LQ haQ.2.2.1 (LQ - 2) (by omega)
+  have highThreeBit := carry_bounded q LQ haQ.2.2.1 (LQ - 3) (by omega)
+  have zeroCarry : carry q 0 = 0 := rfl
+  have growth : carry q LQ = 1 := by
+    by_cases ng : carry q LQ = 0
+    · have equalWidths : LP = LQ := by
+        simpa only [nextWidth, ng, if_pos] using qp.1
+      have fitQ : 3 ≤ LQ := by have fit := prefixP.1; omega
+      have firstFacts := local_facts q LQ 0 haQ haQ.1
+      have secondFacts := local_facts q LQ 1 haQ (by omega)
+      have thirdFacts := local_facts q LQ 2 haQ (by omega)
+      have firstHigh : 0 = (q 0 + carry q (LQ - 1)) / 10 := by
+        simpa only [Nat.sub_zero, ng] using firstFacts.high_eq
+      have firstEmission :
+          5 = q 0 % 10 + (q 0 + carry q (LQ - 1)) % 10 := by
+        have step := physical_nongrowth q p LQ LP 0 qp haQ ng haQ.1
+        simpa only [prefixP.2.1, zeroCarry, Nat.add_zero, Nat.sub_zero] using step
+      have first := nongrowing_head_five (q 0) (carry q (LQ - 1))
+        highOneBit firstHigh firstEmission
+      have lowOne : carry q 1 = 0 := by
+        simpa only [Nat.zero_add, zeroCarry, Nat.add_zero, first.2.2]
+          using firstFacts.low_eq
+      have secondHigh :
+          1 = (q 1 + carry q (LQ - 2)) / 10 := by
+        simpa only [Nat.sub_sub, first.2.1] using secondFacts.high_eq
+      have secondEmission :
+          12 + 5 * A = q 1 % 10 + (q 1 + carry q (LQ - 2)) % 10 := by
+        have step := physical_nongrowth q p LQ LP 1 qp haQ ng (by omega)
+        simpa only [prefixP.2.2.1, lowOne, Nat.add_zero, Nat.sub_sub] using step
+      have second := nongrowing_second (q 1) A (carry q (LQ - 2))
+        secondFacts.coefficient_le bitA highTwoBit secondHigh secondEmission
+      have lowTwo : carry q 2 = 1 := by
+        simpa only [Nat.reduceAdd, lowOne, Nat.add_zero, second.2.2]
+          using secondFacts.low_eq
+      have thirdHigh :
+          A = (q 2 + carry q (LQ - 3)) / 10 := by
+        simpa only [Nat.sub_sub, second.2.1] using thirdFacts.high_eq
+      have thirdEmission :
+          11 - 10 * A = (q 2 + 1) % 10 + (q 2 + carry q (LQ - 3)) % 10 := by
+        have step := physical_nongrowth q p LQ LP 2 qp haQ ng (by omega)
+        simpa only [prefixP.2.2.2, lowTwo, Nat.sub_sub] using step
+      have third := nongrowing_third (q 2) A (carry q (LQ - 3))
+        thirdFacts.coefficient_le bitA highThreeBit thirdHigh thirdEmission
+      have prefixQ : Prefix q LQ 2 (2 * (8 + A)) (5 + 5 * A) :=
+        ⟨fitQ, first.1, by omega, third.1⟩
+      have bound := physical_two_step_two_large_even_third_lower
+        s r q LS LR LQ (8 + A) (5 + 5 * A) haS sr rq prefixQ (by omega)
+      have contradictionBound := bound.2
+      omega
+    · omega
+  have shiftedWidth : LP = LQ + 1 := by
+    simpa only [nextWidth, growth, Nat.one_ne_zero, if_false] using qp.1
+  have sourceFitTwo : 2 ≤ LQ := by have fit := prefixP.1; omega
+  have firstFacts := local_facts q LQ 0 haQ haQ.1
+  have head : nextColumns q LQ 0 = 5 :=
+    (qp.2 0 (by have fit := prefixP.1; omega)).symm.trans prefixP.2.1
+  have firstLow : carry q 1 = q 0 / 10 := by
+    simpa only [Nat.zero_add, zeroCarry, Nat.add_zero] using firstFacts.low_eq
+  have firstHigh : 1 = (q 0 + carry q (LQ - 1)) / 10 := by
+    simpa only [Nat.sub_zero, growth] using firstFacts.high_eq
+  have firstEmission : 5 + 10 * carry q 1 = q 0 + 1 := by
+    simpa only [head] using next_column_overflow_outer q LQ haQ.1 growth
+  have first := growing_head_five (q 0) (carry q (LQ - 1)) (carry q 1)
+    firstFacts.coefficient_le highOneBit firstLow firstHigh firstEmission
+  have secondEmission :
+      12 + 5 * A = (q 1 + 1) % 10 + (14 + carry q (LQ - 1)) % 10 := by
+    have step := physical_growth_shifted q p LQ LP 0 qp haQ growth (by omega)
+    simpa only [Nat.zero_add, prefixP.2.2.1, first.1, first.2, Nat.sub_zero]
+      using step
+  have firstResidue := Nat.mod_lt (q 1 + 1) (by decide : 0 < 10)
+  have highCases : carry q (LQ - 1) = 0 ∨ carry q (LQ - 1) = 1 := by omega
+  have zeroA : A = 0 := by
+    rcases highCases with highZero | highOne
+    · rw [highZero] at secondEmission
+      omega
+    · rw [highOne] at secondEmission
+      omega
+  have targetPrefix : Prefix p LP 5 12 11 := by
+    simpa only [zeroA, Nat.mul_zero, Nat.add_zero, Nat.sub_zero] using prefixP
+  have targetFitFive := prefix_width_ge_five p LP 5 12 11 haP targetPrefix
+    (by decide) (by decide)
+  have sourceFitFour : 4 ≤ LQ := by omega
+  have secondFacts := local_facts q LQ 1 haQ (by omega)
+  have secondLow : carry q 2 = (q 1 + 1) / 10 := by
+    simpa only [Nat.reduceAdd, first.2] using secondFacts.low_eq
+  have secondHigh :
+      carry q (LQ - 1) = (q 1 + carry q (LQ - 2)) / 10 := by
+    simpa only [Nat.sub_sub] using secondFacts.high_eq
+  have secondTwelve :
+      12 = (q 1 + 1) % 10 + (14 + carry q (LQ - 1)) % 10 := by
+    simpa only [zeroA, Nat.mul_zero, Nat.add_zero] using secondEmission
+  have second := growing_second_twelve (q 1) (carry q (LQ - 1))
+    (carry q (LQ - 2)) (carry q 2) secondFacts.coefficient_le
+    highOneBit highTwoBit secondLow secondHigh secondTwelve
+  have thirdFacts := local_facts q LQ 2 haQ (by omega)
+  have thirdLow : carry q 3 = (q 2 + carry q (LQ - 1)) / 10 := by
+    simpa only [Nat.reduceAdd, second.2] using thirdFacts.low_eq
+  have thirdHigh :
+      carry q (LQ - 2) = (q 2 + carry q (LQ - 3)) / 10 := by
+    simpa only [Nat.sub_sub] using thirdFacts.high_eq
+  have thirdEmission :
+      11 = (q 2 + carry q (LQ - 1)) % 10 +
+        (7 + 9 * carry q (LQ - 1) + carry q (LQ - 2)) % 10 := by
+    have step := physical_growth_shifted q p LQ LP 1 qp haQ growth (by omega)
+    simpa only [Nat.reduceAdd, targetPrefix.2.2.2, second.1, second.2,
+      Nat.sub_sub] using step
+  have third := growing_third_eleven (q 2) (carry q (LQ - 1))
+    (carry q (LQ - 2)) (carry q (LQ - 3)) (carry q 3)
+    thirdFacts.coefficient_le highOneBit highTwoBit highThreeBit
+    thirdLow thirdHigh thirdEmission
+  exact ⟨haS, sr, rq, qp, bitA, prefixP, haR, haQ, haP, zeroA, targetPrefix,
+    growth, shiftedWidth, sourceFitFour, first.1, second.1, third.1,
+    first.2, second.2, third.2, highOneBit, highTwoBit, highThreeBit⟩
+
+end Direct196Nongrowth.FiveTwelveElevenSeventeenOneOlderGrowth

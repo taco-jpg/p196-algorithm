@@ -1,0 +1,61 @@
+function review(input,u,endpointParser){
+const c=input.subject,a=c.author_checker_inputs,p=input.parent,checks=[],norm=s=>s.replace(/\s+/g," ").trim(),eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),check=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+function identity(raw,pin){return u.git(raw)===pin.blob&&u.bytes(raw)===pin.bytes&&u.sha256(raw)===pin.sha256;}
+for(const [k,v]of Object.entries(a.artifacts)){check("whole-source-audit-identity:"+k,identity(v.raw,v.pin)&&input.readback_pins[k].blob===v.pin.blob);}
+const s=a.artifacts.source.raw,w=a.artifacts.witness_source.raw,sa=a.artifacts.audit.raw,wa=a.artifacts.witness_audit.raw;
+check("all13-complete-source-identities",a.context.length===13&&a.context.every(x=>identity(x.complete_text,x.pin)));
+check("all7-parent-context-records-literal",eq(a.context.slice(0,7),p.author_checker_inputs.context));
+check("six-new-context-records-and-only-three-fresh",a.context.slice(7).length===6&&a.context.filter(x=>!(x.module in input.intake.module_bindings)).length===3);
+const nodes=a.context.map(x=>x.module),edges=[],ext=[];let importsOK=true;
+for(const x of a.context){const parsed=[...x.complete_text.matchAll(/^import ([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1]);importsOK&&=eq(parsed,x.direct_imports);for(const to of parsed)(nodes.includes(to)?edges:ext).push({from:x.module,to});}
+const es=x=>x.map(e=>e.from+"=>"+e.to).sort();
+check("literal-import-graph-13nodes19edges-oneStd",importsOK&&nodes.length===new Set(nodes).size&&edges.length===19&&ext.length===1&&ext[0].to==="Std"&&eq(nodes,a.graph.nodes)&&eq(es(edges),es(a.graph.edges))&&eq(es(ext),es(a.graph.external_edges)));
+const orig=Object.entries(a.original_bindings);
+check("exact-ten-current229-original-records",orig.length===10&&input.intake.selected_modules.length===229&&orig.every(([m,b])=>eq(b,input.intake.module_bindings[m])));
+check("all-ten-original-source-object-pins",orig.every(([m,b])=>{const x=a.context.find(x=>x.module===m);return x&&x.pin.sha256===b.source.sha256&&x.pin.bytes===b.source.bytes&&b.object.bytes>0&&/^[0-9a-f]{64}$/.test(b.object.sha256)&&b.source_recompiled===false&&b.object_replayed===false;}));
+check("no-accepted-rebuild-replay",input.intake.accepted_dependency_rebuilds===0&&input.intake.accepted_dependency_replays===0&&c.current_original_custody.accepted_dependency_rebuilds===0&&c.current_original_custody.accepted_dependency_replays===0);
+check("genuine-parent-review-reused",input.parent_review.all_checks_pass===true&&input.parent_review.subject.blob===c.logical_parent.contract.blob&&input.parent_review.genuine_independent_source_review===true&&eq(a.parent_peer,input.parent_review));
+for(const api of a.apis){const x=a.context.find(x=>x.module===api.module),idx=x.complete_text.indexOf(api.complete_header);check("complete-called-api:"+api.name,idx>=0&&u.bytes(x.complete_text.slice(0,idx))===api.start_utf8&&u.bytes(api.complete_header)===api.header_bytes&&u.sha256(api.complete_header)===api.header_sha256&&norm(s).includes(api.name+" "+norm(api.ordered_application)));}
+const parse=Function(endpointParser+";return endpointRecords;")(),parsed=[...parse(c.new_modules[0].module,s,sa),...parse(c.new_modules[1].module,w,wa)];
+check("all-four-complete-source-audit-endpoints",eq(parsed.map(e=>e.explicit_inputs),[9,14,0,0])&&parsed.every(e=>e.source_audit_type_whitespace_normalized_equal&&e.qualified_axiom_query&&e.complete_audit_application));
+const declared=[...a.endpoints,...a.witness_endpoints];
+check("published-headers-names-and-order-match-audits",parsed.every((e,i)=>e.name===declared[i].qualified&&norm(e.complete_source_header)===norm(declared[i].complete_header)&&e.explicit_inputs===declared[i].full_explicit_inputs));
+const full14=parsed[1].complete_source_header,old14=a.parent_endpoint.complete_source_header;
+check("full14-physical-caller-literal",norm(full14.slice(full14.indexOf("\n"),full14.lastIndexOf(" :\n")))===norm(old14.slice(old14.indexOf("\n"),old14.lastIndexOf(" :\n"))));
+check("full9-consumes-whole-parent-record",norm(parsed[0].complete_type).startsWith("(u v q r : Nat → Nat) (LU LV L N : Nat) (data : FourFourteenFifteenReflectedThirdOneData u v q r LU LV L N)"));
+const result=s.match(/def FourFourteenFifteenReflectedThirdEarlierData[\s\S]*? : Prop :=\n([\s\S]*?)\n\n/)[1];
+const expected=["FourFourteenFifteenReflectedThirdOneData u v q r LU LV L N","FourFourteenFifteenEarlierFourthHistory u v q r LU LV L N","SameElevenIncomingProfile u v LU LV","v 3 = 7 + 9 * carry v (LV - 3)","carry v 4 = carry v (LV - 3)","9 ≤ LU","9 ≤ LV","10 ≤ L","10 ≤ N"];
+check("whole-parent-history-profile-and-all-nine-output-fields",eq(result.split("∧").map(norm),expected));
+check("whole-result-exact-constructor",norm(s).includes("exact ⟨data, earlier, uProfile, vPorts.1, vPorts.2, widthU, widthV, widthQ, widthR⟩"));
+const ph=a.apis.find(x=>x.name==="physical_incoming_eleven_first_three").complete_header,concl=ph.slice(ph.lastIndexOf(" :\n")+4),renamed=concl.replace(/\b(q|r|L|N)\b/g,x=>({q:"u",r:"v",L:"LU",N:"LV"}[x])),newProfile=s.match(/def SameElevenIncomingProfile[\s\S]*? : Prop :=\n([\s\S]*?)\n\n/)[1];
+check("whole-thirteen-part-accepted-profile-renamed-only",norm(renamed)===norm(newProfile)&&newProfile.split("∧").length===13);
+check("earlier-nine-row-with-no-mode-premise",norm(s).includes("prefixData (Or.inr (Or.inl rFourth))")&&norm(s).includes("rcases rows with four | nine | three")&&norm(s).includes("exact ⟨nine.2.2.1, nine.2.2.2⟩"));
+check("width-eight-derived-from-existing-width-and-growth",s.includes("have widthV : LV = 8 := by omega")&&s.includes("have widthQ : L = 9 := by omega")&&s.includes("have widthR : N = 9 := by omega")&&s.includes("(widthL : 9 ≤ L) : 9 ≤ LV"));
+check("same-v-symmetry-and-high-four-index-alias",s.includes("haV.2.2.2.1 3")&&s.includes("LV - 1 - 3 = 4")&&s.includes("LV - 4 = 4")&&s.includes("simpa only [index] using vLowFour"));
+check("fifth-growth-call-fitted-and-same-words",s.includes("have vFit : 4 < LV := by omega")&&s.includes("physical_growth_shifted v q LV L 3 vq haV growing vFit"));
+check("two-correlated-bit-cases-both-produce14",[0,1].every(C=>{const X=7+9*C;return 2*((X+C)%10)===14;})&&s.includes("C = 0 ∨ C = 1")&&s.includes("have sixteen : X = 16"));
+check("same-q-high-five-alias-and-final-eight",s.includes("L - 5 = 4")&&s.includes("physical_nongrowth q r L N 4 qr haQ nongrowing qFit")&&s.includes("change r 4 = 8 at step")&&s.includes("qLowFour, qHighFive"));
+check("reflected-fourth-contradiction-uses-bounded-high-five",[0,1].every(B=>Math.floor((8+B)/10)!==1)&&s.includes("local_facts r N 4 haR rFit")&&s.includes("carry_bounded r N haR.2.2.1 (N - 5) (Nat.sub_le _ _)")&&s.includes("have high : 1 = (8 + carry r (N - 5)) / 10"));
+check("same-u-complete-profile-no-new-clock-or-choice",norm(s).includes("u v LU LV haU uv (Nat.le_trans (by decide : 4 ≤ 9) widthV) head second third")&&!/\bClassical\.choose\b/.test(s)&&!/\b(?:t|time|orbit|Canonical)\b/.test(parsed.map(e=>e.complete_type).join("\n")));
+const donor=a.finite_donor,block=a.conservation.finite_adapter_reuse.complete_block;
+check("finite-adapter-donor-whole-pin-and-literal-reuse",identity(donor.raw,donor.pin)&&donor.raw.includes(block)&&w.includes(block)&&u.bytes(block)===694&&u.sha256(block)===a.conservation.finite_adapter_reuse.block_sha256);
+const parsedWords={};for(const name of ["u","v","q","r"]){const body=w.match(new RegExp("def "+name+" : Nat → Nat\\n([\\s\\S]*?)\\n\\n"))[1];const cells=[...body.matchAll(/\| (\d+) => (\d+)/g)].map(m=>[Number(m[1]),Number(m[2])]);if(!cells.every(([i],j)=>i===j)||!body.endsWith("| _ => 0"))throw Error("word parse "+name);parsedWords[name]=cells.map(x=>x[1]);}
+check("all-four-exact-total-words",eq(parsedWords,a.words)&&eq(parsedWords,{u:[5,12,15,3,4,3,15,12,5],v:[11,5,11,7,8,7,11,5,11],q:[2,7,7,9,15,15,9,7,7,2],r:[4,14,15,9,11,11,9,15,14,4]}));
+function carries(x){const v=[0];for(const q of x)v.push(Math.floor((q+v[v.length-1])/10));return v;}
+function next(x){const cs=carries(x),digits=x.map((q,i)=>(q+cs[i])%10);if(cs[x.length]!==0)digits.push(cs[x.length]);return digits.map((q,i)=>q+digits[digits.length-1-i]);}
+function admissible(x){return x.length>0&&x[0]>0&&x.every((q,i)=>q<=18&&q===x[x.length-1-i]&&(i!==x.length-1-i||q%2===0));}
+check("all-four-explicit-words-admissible",Object.values(parsedWords).every(admissible));
+const maps=[["u","v"],["v","q"],["q","r"]].map(([x,y])=>({from:x,to:y,result:next(parsedWords[x]),expected:parsedWords[y],pass:eq(next(parsedWords[x]),parsedWords[y])}));
+check("independently-evaluated-three-complete-physical-maps",maps.every(x=>x.pass));
+const cr=carries(parsedWords.r);
+check("closed-prefix-and-reflected-third-one",eq(parsedWords.r.slice(0,3),[4,14,15])&&cr[parsedWords.r.length-3]===1);
+check("all-four-width-bounds-attained",eq(Object.values(parsedWords).map(x=>x.length),[9,9,10,10]));
+check("closed-witness-complete-call-and-ordinary-decide",norm(w).includes("u v q r 9 9 10 10 u_admissible uv_physical vq_physical qr_physical (by decide) (by decide)")&&norm(w).includes("physical_of_finite v q 9 10 (by decide) (by decide)"));
+check("closed-negated-universal-same-full14",norm(w).includes("¬ (∀ (u v q r : Nat → Nat) (LU LV L N : Nat), Admissible LU u → PhysicalStep u v LU LV → PhysicalStep v q LV L → PhysicalStep q r L N → Prefix r N 4 14 15 → carry r (N - 3) = 1 → False)")&&norm(w).includes("exact exclusion u v q r 9 9 10 10 haU uv vq qr prefixData reflectedThird"));
+for(const [k,obj]of Object.entries(a.construction.complete_artifact_slices)){const raw=a.artifacts[k].raw;check("complete-slice-conservation:"+k,obj.unit==="UTF16_CODE_UNITS"&&obj.parts.map(x=>x.text).join("")===raw&&obj.parts.every((x,i)=>x.start===(i?obj.parts[i-1].end:0)&&x.end-x.start===x.text.length&&raw.slice(x.start,x.end)===x.text)&&obj.parts.at(-1).end===raw.length);}
+const strip=x=>x.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,""),combined=[s,w,sa,wa].map(strip).join("\n");
+check("no-sorry-admit-axiom-native-decide-or-resource-relaxation",!/\b(?:sorry|admit|axiom|native_decide)\b/.test(combined)&&!/\b(?:maxHeartbeats|maxRecDepth|warningAsError)\b/.test(combined));
+check("only-required-source-options",Object.values(a.artifacts).every(x=>eq([...strip(x.raw).matchAll(/^set_option ([^\n]+)$/gm)].map(m=>m[1]),["autoImplicit false","Elab.async false"])));
+check("source-only-status-not-native-admission",c.status==="SOURCE_ONLY_NOT_RUN"&&c.native==="NOT_RUN"&&c.p196==="UNDECIDED");
+return {checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),endpoint_records:parsed,independent_chain_evaluation:{words:parsedWords,carries:Object.fromEntries(Object.entries(parsedWords).map(([k,x])=>[k,carries(x)])),maps},new_acceptances:0,native:"NOT_RUN"};
+}

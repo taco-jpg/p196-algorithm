@@ -1,0 +1,62 @@
+(function(I,U){
+"use strict";
+const checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);},eq=U.eq;
+const id=(s,p)=>typeof s==="string"&&U.git(s)===(p.blob??p.blob_sha)&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+const pe=(a,b)=>a&&b&&(a.blob??a.blob_sha)===(b.blob??b.blob_sha)&&a.bytes===b.bytes&&a.sha256===b.sha256;
+const pin=(path,raw)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+const once=(s,a,b)=>{if(!a||s.split(a).length!==2)throw Error("Nonunique source span");return s.replace(a,b);};
+const names=s=>s.split(",").map(x=>x.trim()).filter(Boolean);
+const wrap=(a,n)=>{const r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n).join(", "));return r.join(",\n");};
+const imports=s=>[...s.matchAll(/^\s*import ([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ck("three complete ordinary inputs authenticate",["parent","supplier","supplierPeer"].every(k=>id(I[k].raw,I[k].pin)));
+const P=JSON.parse(I.parent.raw),F=JSON.parse(I.supplier.raw),R=JSON.parse(I.supplierPeer.raw),D=I.plan,C=P.new_module.components;
+ck("whole actual90 source and audit authenticate",id(P.new_module.complete_source,P.new_module.source)&&id(P.new_module.complete_audit,P.new_module.audit));
+ck("whole root full7+10 source and audit authenticate",id(F.complete_source,F.source)&&id(F.complete_audit,F.audit));
+ck("genuine PI44 for root supplier exact and separately bound",R.genuine_independent===true&&R.reviewer==="proof_inventory"&&R.all_checks_pass===true&&R.check_count===44&&R.findings.length===0&&pe(R.subject,I.supplier.pin)&&pe(R.source,F.source)&&pe(R.audit,F.audit));
+ck("parent frozen independent metadata remains literal",P.independent_review===null);
+const at=P.new_module.complete_source.lastIndexOf("  exact ⟨parent,");if(at<0)throw Error("Final parent tuple missing");
+const oldNames=names(P.new_module.complete_source.slice(at+"  exact ⟨".length,P.new_module.complete_source.indexOf("⟩",at)));
+const m=C.body.match(/exact ⟨(widthData,[\s\S]*?)⟩/);if(!m)throw Error("Guarded tuple missing");
+const oldInner=names(m[1]),newNames=[...oldNames,D.guard_name],newInner=[...oldInner,...D.new_inner_names];
+ck("old90 outer and63 inner names match whole parent",oldNames.length===90&&oldInner.length===63&&eq(oldNames,C.selected_names)&&eq(oldInner,C.selected_inner_names));
+const guard=C.guard+D.guard_suffix,append=" ∧\n        ("+guard+")";
+const defOps=[{before:"def "+C.defName,after:"def "+D.definition},{before:"\n  "+D.old_base_definition+" k d L ∧",after:"\n  "+C.defName+" k d L ∧"}];
+let def=C.newDef;for(const o of defOps)def=once(def,o.before,o.after);def+=append;
+const header=C.header.replace(C.thm,D.theorem).replace(C.defName,D.definition);
+const body=" := by\n  have parent := "+C.thm+"\n    k d L hcan prefixData fourth\n  obtain ⟨"+wrap(oldNames.slice(1),8).replace(/\n/g,"\n    ")+"⟩ := parent.2\n  have "+D.guard_name+" : "+guard+" := by\n    intro highTwoOne\n    have incomingKeep := "+D.parent_guard_name+" highTwoOne\n    obtain ⟨"+wrap(oldInner,7).replace(/\n/g,"\n      ")+"⟩ := incomingKeep\n"+D.new_proof+"    exact ⟨"+wrap(newInner,7).replace(/\n/g,"\n      ")+"⟩\n  exact ⟨"+wrap(newNames,8).replace(/\n/g,"\n    ")+"⟩\n";
+const source=D.prelude+D.helper+def+"\n\n"+header+body+"\nend "+D.namespace+"\n";
+const auditOps=[{before:C.ns,after:D.namespace,count:3},{before:C.defName,after:D.definition,count:1},{before:C.thm,after:D.theorem,count:2}];
+let audit=P.new_module.complete_audit;for(const o of auditOps){ck("audit forward count "+o.before,audit.split(o.before).length-1===o.count);audit=audit.split(o.before).join(o.after);}
+const sourcePin=pin(D.source_path,source),auditPin=pin(D.audit_path,audit);
+const sourceOps=[{before:C.prelude+C.helper,after:D.prelude+D.helper},{before:C.newDef,after:def},{before:C.header+C.body+"\nend "+C.ns+"\n",after:header+body+"\nend "+D.namespace+"\n"}];
+let fw=P.new_module.complete_source,inv=source;for(const o of sourceOps)fw=once(fw,o.before,o.after);for(const o of [...sourceOps].reverse())inv=once(inv,o.after,o.before);
+ck("three full source forward/inverse operations exact",fw===source&&inv===P.new_module.complete_source);
+let di=def.slice(0,-append.length);for(const o of [...defOps].reverse())di=once(di,o.after,o.before);
+ck("two predicate names plus one suffix recover whole parent",def.endsWith(append)&&di===C.newDef);
+let ai=audit;for(const o of [...auditOps].reverse()){ck("audit inverse count "+o.after,ai.split(o.after).length-1===o.count);ai=ai.split(o.after).join(o.before);}
+ck("whole parent audit recovered",ai===P.new_module.complete_audit);
+ck("all90 outer and63 inner entries literal in order",newNames.length===91&&newInner.length===64&&eq(newNames.slice(0,90),oldNames)&&eq(newInner.slice(0,63),oldInner));
+const context=P.complete_source_context.map(r=>JSON.parse(JSON.stringify(r))),by=new Map(context.map(r=>[r.module,r])),overlaps=[],added=[];
+for(const r of F.complete_source_context){if(by.has(r.module)){const p=by.get(r.module);ck("literal source overlap "+r.module,pe(p.pin,r.pin)&&p.complete_text===r.complete_text&&eq(p.direct_imports,r.direct_imports));overlaps.push({module:r.module,parent_pin:p.pin,donor_pin:r.pin,complete_parent_record_retained:true});}else{const x=JSON.parse(JSON.stringify(r));context.push(x);by.set(r.module,x);added.push({module:r.module,pin:r.pin});}}
+ck("four overlaps and only root new source appends",overlaps.length===4&&added.length===1&&added[0].module===F.module);
+ck("actual91 module distinct",!by.has(D.module));
+context.push({module:D.module,status:"SOURCE_ONLY_AUTHOR_VALIDATED_INDEPENDENT_PENDING",pin:sourcePin,complete_text:source,audit:auditPin,direct_imports:imports(source)});
+const nodes=context.map(r=>r.module),edges=context.flatMap(r=>r.direct_imports.filter(x=>x.startsWith("P196.")).map(to=>({from:r.module,to}))),external=context.flatMap(r=>r.direct_imports.filter(x=>!x.startsWith("P196.")).map(to=>({from:r.module,to}))),graph={nodes,edges,external_edges:external};
+ck("all110 parent records literal",U.canonical(context.slice(0,110))===U.canonical(P.complete_source_context));
+ck("all189 parent project edges literal",U.canonical(edges.slice(0,189))===U.canonical(P.literal_import_graph.edges));
+ck("exact closed112-node192-edge graph",nodes.length===112&&new Set(nodes).size===112&&edges.length===192&&edges.every(e=>nodes.includes(e.to)));
+ck("source identities imports and topology exact",context.every(r=>id(r.complete_text,r.pin)&&eq(imports(r.complete_text),r.direct_imports))&&edges.every(e=>nodes.indexOf(e.to)<nodes.indexOf(e.from)));
+ck("only actual90 and root full7+10 directly imported",eq(imports(source),[P.new_module.module,F.module]));
+ck("entire prior guarded package is literal prefix",guard.startsWith(C.guard)&&guard.slice(C.guard.length)===D.guard_suffix);
+ck("no canonical map or clock construction",D.helper===""&&!/\bcanonical_exists\b|\bphysical_step_of_orbit\b|\bomega\b/.test(body));
+ck("same inner bit and fourteen row guard",body.includes("intro bitOne rowFourteen")&&body.includes("have incoming := twoSevenIncoming bitOne rowFourteen"));
+ck("prefix comes from exact same incoming record third field",body.includes("have targetPrefix : Prefix (columnSum ellPrev LEll) LEll 2 7 8 :=\n        incoming.2.2.1"));
+ck("one full10 call on nPrev mPrev ellPrev",body.split("physical_two_step_two_seven_eight_growing").length-1===1&&body.includes("(columnSum nPrev LN) (columnSum mPrev LM)\n        (columnSum ellPrev LEll) LN LM LEll\n        haN nm mell targetPrefix"));
+ck("whole full10 data is appended",D.guard_suffix.includes("TwoSevenEightOlderGrowthData")&&body.includes("twoSevenGrowing⟩"));
+ck("B0 package and both prior supplier records retained",newInner.includes("fourteenFifteen")&&newInner.includes("twoFourIncoming")&&newInner.includes("twoSevenIncoming")&&!/\brcases\b|\bby_cases\b|\bFalse\.elim\b/.test(body));
+ck("public caller and strict options unchanged",header.replace(D.theorem,C.thm).replace(D.definition,C.defName)===C.header&&eq(source.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false"]));
+ck("no new supplier namespace shadowing or proof escape",!/^open Direct196Nongrowth\.OneThreeFourteenAndTwoSevenEightOlderGrowth/m.test(D.prelude)&&!/\bsorry\b|\badmit\b|\bunsafe\b|native_decide|set_option max/.test(source));
+const conservation={schema:"p196-actual91-whole-parent-conservation-v1",parent:I.parent.pin,supplier:I.supplier.pin,supplier_genuine_review:I.supplierPeer.pin,old_source:P.new_module.source,new_source:sourcePin,old_audit:P.new_module.audit,new_audit:auditPin,source_operations:sourceOps,source_operation_count:3,definition_changes:defOps,definition_append:append,definition_old:C.newDef,definition_new:def,audit_operations:auditOps,whole_forward_exact:true,whole_inverse_exact:true,old_parent_entries:oldNames,new_entries:newNames,old_inner_entries:oldInner,new_inner_entries:newInner,context:{old_nodes:110,new_nodes:112,old_edges:189,new_edges:192,parent_records_literal:true,appended_supplier_records:added,append_actual:D.module,overlaps},same_history:{old_guard:C.guard,new_guard:guard,added_payload:D.guard_suffix,words:["same nPrev","same mPrev","same ellPrev"],widths:["LN","LM","LEll"],maps:["nm","mell"],source_admissibility:"haN",prefix_projection:"twoSevenIncoming bitOne rowFourteen, then .2.2.1",new_canonical_choices:0,new_maps:0,new_clock_obligations:0,new_public_premises:0,B0:"Complete prior fourteenFifteen package retained"},review_attribution:{actual90:"IMMUTABLE_PARENT_WITH_GENUINE_VR_REVIEW_PENDING_AT_CONSTRUCTION",root_supplier:I.supplierPeer.pin,current_actual:"AUTHOR_ONLY_INDEPENDENT_PENDING"},qualification:"The complete actual90 source/audit invert exactly. All previous words, clocks, modes and B0 data remain. Only a reviewed full10 SAME-chain growth record appends. No native/ref/controller/original/opaque action or new admission."};
+const cr=U.canonical(conservation);
+return{source:{pin:sourcePin,raw:source},audit:{pin:auditPin,raw:audit},conservation:{pin:pin(D.conservation_path,cr),raw:cr},components:{module:D.module,ns:D.namespace,defName:D.definition,thm:D.theorem,prelude:D.prelude,helper:D.helper,oldDef:C.newDef,newDef:def,header,guard,appended:append,incoming_suffix:D.guard_suffix,body,parent_names:oldNames,selected_names:newNames,parent_inner_names:oldInner,selected_inner_names:newInner},complete_source_context:context,literal_import_graph:graph,overlap_conservation:overlaps,checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),scope:{new_modules:1,new_endpoints:1,full_explicit_inputs:6,old_outer_entries:90,new_outer_entries:91,old_guarded_entries:63,new_guarded_entries:64,project_nodes:112,project_edges:192,new_canonical_choices:0,new_physical_maps:0,new_clock_hypotheses:0,new_caller_premises:0,new_originals:0}};
+})

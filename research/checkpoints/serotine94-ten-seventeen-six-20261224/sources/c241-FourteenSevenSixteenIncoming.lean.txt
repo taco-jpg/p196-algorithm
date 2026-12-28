@@ -1,0 +1,136 @@
+import P196.Direct196Nongrowth.FiveTwelveElevenSeventeenOneOlderGrowth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Resolve the SAME immediate predecessor of the surviving B0 growing word:
+[14, 7 + 9*C, 4 + 9*D], for two explicit carry bits C,D.
+All three low and reflected carry ports are retained. The public consumer
+extends the whole existing three-edge B0 packet without selecting a word.
+This is a conditional incoming profile, not an orbit exclusion.
+-/
+
+namespace Direct196Nongrowth.FourteenSevenSixteenIncoming
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FiveTwelveElevenSeventeenOneOlderGrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem fourteen_second_ports
+    (X C H : Nat) (_bound : X ≤ 18) (_bitC : C ≤ 1) (_bitH : H ≤ 1)
+    (_high : 0 = (X + H) / 10)
+    (_emitted : 7 + 9 * C = X % 10 + (X + H) % 10) :
+    X = 3 + 5 * C ∧ H = 1 - C ∧ X / 10 = 0 := by
+  have casesC : C = 0 ∨ C = 1 := by omega
+  rcases casesC with rfl | rfl <;> refine ⟨?_, ?_, ?_⟩ <;> omega
+
+private theorem fourteen_third_ports
+    (X C D H : Nat) (_bound : X ≤ 18)
+    (_bitC : C ≤ 1) (_bitD : D ≤ 1) (_bitH : H ≤ 1)
+    (_high : 1 - C = (X + H) / 10)
+    (_emitted : 4 + 9 * D = X % 10 + (X + H) % 10) :
+    X = 12 - 10 * C + 4 * D ∧ H = D ∧ X / 10 = 1 - C := by
+  have casesC : C = 0 ∨ C = 1 := by omega
+  have casesD : D = 0 ∨ D = 1 := by omega
+  rcases casesC with rfl | rfl <;> rcases casesD with rfl | rfl <;>
+    refine ⟨?_, ?_, ?_⟩ <;> omega
+
+def FourteenSevenSixteenIncomingData
+    (r q : Nat → Nat) (LR LQ C D : Nat) : Prop :=
+  Admissible LR r ∧ PhysicalStep r q LR LQ ∧ C ≤ 1 ∧ D ≤ 1 ∧
+  Prefix q LQ 14 (7 + 9 * C) (4 + 9 * D) ∧ Admissible LQ q ∧
+  LQ = LR ∧ carry r LR = 0 ∧
+  Prefix r LR 7 (3 + 5 * C) (12 - 10 * C + 4 * D) ∧
+  carry r 1 = 0 ∧ carry r 2 = 0 ∧ carry r 3 = 1 - C ∧
+  carry r (LR - 1) = 0 ∧ carry r (LR - 2) = 1 - C ∧
+  carry r (LR - 3) = D
+
+theorem physical_fourteen_seven_sixteen_incoming
+    (r q : Nat → Nat) (LR LQ C D : Nat)
+    (haR : Admissible LR r) (rq : PhysicalStep r q LR LQ)
+    (bitC : C ≤ 1) (bitD : D ≤ 1)
+    (prefixQ : Prefix q LQ 14 (7 + 9 * C) (4 + 9 * D)) :
+    FourteenSevenSixteenIncomingData r q LR LQ C D := by
+  have haQ := physical_step_admissible r q LR LQ haR rq
+  have targetFit : 3 ≤ LQ := prefixQ.1
+  have head : nextColumns r LR 0 = 14 :=
+    (rq.2 0 (by omega)).symm.trans prefixQ.2.1
+  have zeroCarry : carry r 0 = 0 := rfl
+  have firstFacts := local_facts r LR 0 haR haR.1
+  have firstLow : carry r 1 = r 0 / 10 := by
+    simpa only [Nat.zero_add, zeroCarry, Nat.add_zero] using firstFacts.low_eq
+  have totalBit := carry_bounded r LR haR.2.2.1 LR (Nat.le_refl LR)
+  have nongrowing : carry r LR = 0 := by
+    by_cases zero : carry r LR = 0
+    · exact zero
+    · have growth : carry r LR = 1 := by omega
+      have outer := next_column_overflow_outer r LR haR.1 growth
+      rw [head] at outer
+      have coefficient := firstFacts.coefficient_le
+      omega
+  have sameWidth : LQ = LR := by
+    simpa only [nextWidth, nongrowing, if_pos] using rq.1
+  have sourceFit : 3 ≤ LR := by omega
+  have first := even_no_overflow_inverse r LR 0 7 haR haR.1 nongrowing
+    zeroCarry (by simpa only [Nat.sub_zero] using nongrowing)
+    (by simpa only [Nat.reduceMul] using head)
+  have lowOne : carry r 1 = 0 := by
+    simpa only [Nat.zero_add] using first.2.1
+  have highOne : carry r (LR - 1) = 0 := by
+    simpa only [Nat.sub_zero] using first.2.2
+  have secondFacts := local_facts r LR 1 haR (by omega)
+  have highTwoBit := carry_bounded r LR haR.2.2.1 (LR - 2) (by omega)
+  have secondHigh : 0 = (r 1 + carry r (LR - 2)) / 10 := by
+    simpa only [Nat.sub_sub, highOne] using secondFacts.high_eq
+  have secondEmission :
+      7 + 9 * C = r 1 % 10 + (r 1 + carry r (LR - 2)) % 10 := by
+    have step := physical_nongrowth r q LR LQ 1 rq haR nongrowing (by omega)
+    simpa only [prefixQ.2.2.1, lowOne, Nat.add_zero, Nat.sub_sub] using step
+  have second := fourteen_second_ports (r 1) C (carry r (LR - 2))
+    secondFacts.coefficient_le bitC highTwoBit secondHigh secondEmission
+  have lowTwo : carry r 2 = 0 := by
+    simpa only [Nat.reduceAdd, lowOne, Nat.add_zero, second.2.2]
+      using secondFacts.low_eq
+  have thirdFacts := local_facts r LR 2 haR (by omega)
+  have highThreeBit := carry_bounded r LR haR.2.2.1 (LR - 3) (by omega)
+  have thirdHigh : 1 - C = (r 2 + carry r (LR - 3)) / 10 := by
+    simpa only [Nat.sub_sub, second.2.1] using thirdFacts.high_eq
+  have thirdEmission :
+      4 + 9 * D = r 2 % 10 + (r 2 + carry r (LR - 3)) % 10 := by
+    have step := physical_nongrowth r q LR LQ 2 rq haR nongrowing (by omega)
+    simpa only [prefixQ.2.2.2, lowTwo, Nat.add_zero, Nat.sub_sub] using step
+  have third := fourteen_third_ports (r 2) C D (carry r (LR - 3))
+    thirdFacts.coefficient_le bitC bitD highThreeBit thirdHigh thirdEmission
+  have lowThree : carry r 3 = 1 - C := by
+    simpa only [Nat.reduceAdd, lowTwo, Nat.add_zero, third.2.2]
+      using thirdFacts.low_eq
+  have prefixR : Prefix r LR 7 (3 + 5 * C) (12 - 10 * C + 4 * D) :=
+    ⟨sourceFit, first.1, second.1, third.1⟩
+  exact ⟨haR, rq, bitC, bitD, prefixQ, haQ, sameWidth, nongrowing, prefixR,
+    lowOne, lowTwo, lowThree, highOne, second.2.1, third.2.1⟩
+
+def BZeroFiveOlderIncomingData
+    (s r q p : Nat → Nat) (LS LR LQ LP A : Nat) : Prop :=
+  BZeroFiveOlderGrowthData s r q p LS LR LQ LP A ∧
+  FourteenSevenSixteenIncomingData r q LR LQ
+    (carry q (LQ - 1)) (carry q (LQ - 2))
+
+theorem bzero_five_older_incoming
+    (s r q p : Nat → Nat) (LS LR LQ LP A : Nat)
+    (data : BZeroFiveOlderGrowthData s r q p LS LR LQ LP A) :
+    BZeroFiveOlderIncomingData s r q p LS LR LQ LP A := by
+  have keepData := data
+  rcases data with ⟨_haS, _sr, rq, _qp, _bitA, _prefixP, haR, _haQ, _haP,
+    _zeroA, _target, profile⟩
+  rcases profile with ⟨_growth, _width, fitQ, headQ, secondQ, thirdQ,
+    _lowOne, _lowTwo, _lowThree, bitC, bitD, _bitE⟩
+  have prefixQ : Prefix q LQ 14 (7 + 9 * carry q (LQ - 1))
+      (4 + 9 * carry q (LQ - 2)) :=
+    ⟨by omega, headQ, secondQ, thirdQ⟩
+  have incoming := physical_fourteen_seven_sixteen_incoming r q LR LQ
+    (carry q (LQ - 1)) (carry q (LQ - 2)) haR rq bitC bitD prefixQ
+  exact ⟨keepData, incoming⟩
+
+end Direct196Nongrowth.FourteenSevenSixteenIncoming

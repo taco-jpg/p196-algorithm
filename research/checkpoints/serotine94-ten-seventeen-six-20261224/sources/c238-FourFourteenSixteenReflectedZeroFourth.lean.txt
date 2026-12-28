@@ -1,0 +1,197 @@
+import P196.Direct196Nongrowth.FourNineAndFourteenSixteenIncoming
+import P196.Direct196Nongrowth.OneThreeFourteenAndTwoSevenEightOlderGrowth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Retain the SAME p -> u -> v -> w chain into [4,14,16] with reflected-third
+carry zero. The complete existing [2,7,8] growing cover is reused. The
+fourth equations force v3 <= 4 and reduce u3 to 0,1,9,10 with correlated
+carry rows. Widths are consequently LU >= 7 and LV=LW=LU+1 >= 8.
+No canonical predecessor, clock, occurrence, or global exclusion is claimed.
+-/
+
+namespace Direct196Nongrowth.FourFourteenSixteenReflectedZeroFourth
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FourNineAndFourteenSixteenIncoming
+  Direct196Nongrowth.OneThreeFourteenAndTwoSevenEightOlderGrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- B and C are the SAME reflected-second and reflected-third carries.
+H is the next reflected carry. Unspecified H remains a free bounded bit. -/
+def GrowingFourthRows (X B C H Y : Nat) : Prop :=
+  (B = 0 ∧ C = 0 ∧ X ≤ 1 ∧ Y = X + 3) ∨
+  (B = 0 ∧ C = 1 ∧ X = 10 ∧ Y = 4) ∨
+  (B = 1 ∧ C = 0 ∧ X ≤ 1 ∧ Y = X + 3) ∨
+  (B = 1 ∧ X = 9 ∧ H = C ∧ Y = 2 + C) ∨
+  (B = 1 ∧ C = 1 ∧ X = 10 ∧ Y = 4)
+
+private theorem small_growing_fourth
+    (X B C H Y : Nat) (_bound : X ≤ 18)
+    (_bitB : B ≤ 1) (_bitC : C ≤ 1) (_bitH : H ≤ 1)
+    (_high : C = (X + H) / 10)
+    (_emission : Y = (X + B) % 10 + (3 + 9 * B + C) % 10)
+    (_small : Y ≤ 4) :
+    GrowingFourthRows X B C H Y := by
+  have bCases : B = 0 ∨ B = 1 := by omega
+  have cCases : C = 0 ∨ C = 1 := by omega
+  rcases bCases with rfl | rfl
+  · rcases cCases with rfl | rfl
+    · have xSmall : X < 10 := by omega
+      have exactEmission : Y = X + 3 := by
+        simpa only [Nat.add_zero, Nat.reduceMul, Nat.reduceAdd,
+          Nat.reduceMod, Nat.mod_eq_of_lt xSmall] using _emission
+      exact Or.inl ⟨rfl, rfl, by omega, exactEmission⟩
+    · have exactEmission : Y = X % 10 + 4 := by
+        simpa only [Nat.add_zero, Nat.reduceMul, Nat.reduceAdd,
+          Nat.reduceMod] using _emission
+      have xTen : X = 10 := by omega
+      exact Or.inr (Or.inl ⟨rfl, rfl, xTen, by omega⟩)
+  · rcases cCases with rfl | rfl
+    · have exactEmission : Y = (X + 1) % 10 + 2 := by
+        simpa only [Nat.reduceMul, Nat.reduceAdd, Nat.reduceMod] using _emission
+      by_cases xNine : X = 9
+      · have hZero : H = 0 := by omega
+        exact Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨rfl, xNine, hZero, by omega⟩)))
+      · have xSmall : X + 1 < 10 := by omega
+        have exactSmall : Y = X + 3 := by
+          rw [Nat.mod_eq_of_lt xSmall] at exactEmission
+          omega
+        exact Or.inr (Or.inr (Or.inl
+          ⟨rfl, rfl, by omega, exactSmall⟩))
+    · have exactEmission : Y = (X + 1) % 10 + 3 := by
+        simpa only [Nat.reduceMul, Nat.reduceAdd, Nat.reduceMod] using _emission
+      have xCases : X = 9 ∨ X = 10 := by omega
+      rcases xCases with xNine | xTen
+      · have hOne : H = 1 := by omega
+        exact Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨rfl, xNine, hOne, by omega⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr
+          ⟨rfl, rfl, xTen, by omega⟩)))
+
+private theorem fourth_row_values
+    (X B C H Y : Nat) (_rows : GrowingFourthRows X B C H Y) :
+    X = 0 ∨ X = 1 ∨ X = 9 ∨ X = 10 := by
+  rcases _rows with first | second | third | fourth | fifth
+  · have small := first.2.2.1
+    omega
+  · exact Or.inr (Or.inr (Or.inr second.2.2.1))
+  · have small := third.2.2.1
+    omega
+  · exact Or.inr (Or.inr (Or.inl fourth.2.1))
+  · exact Or.inr (Or.inr (Or.inr fifth.2.2.1))
+
+private theorem middle_prefix_distinct
+    (A X : Nat) (_bit : A ≤ 1)
+    (_rows : X = 0 ∨ X = 1 ∨ X = 9 ∨ X = 10) :
+    5 + 9 * A ≠ X ∧ 3 + 9 * A ≠ X := by
+  have cases : A = 0 ∨ A = 1 := by omega
+  rcases cases with rfl | rfl <;>
+    rcases _rows with rfl | rfl | rfl | rfl <;> decide
+
+/-- Complete caller, both reused covers, exact widths and all new rows. -/
+def FourFourteenSixteenReflectedZeroData
+    (p u v w : Nat → Nat) (LP LU LV LW : Nat) : Prop :=
+  Admissible LP p ∧ PhysicalStep p u LP LU ∧
+  PhysicalStep u v LU LV ∧ PhysicalStep v w LV LW ∧
+  Prefix w LW 4 14 16 ∧ carry w (LW - 3) = 0 ∧
+  Admissible LU u ∧ Admissible LV v ∧ Admissible LW w ∧
+  FourFourteenSixteenIncomingData v w LV LW ∧
+  TwoSevenEightOlderGrowthData p u v LP LU LV ∧
+  LW = LV ∧ LV = LU + 1 ∧
+  w 3 ≤ 9 ∧ v 3 ≤ 4 ∧
+  GrowingFourthRows (u 3) (carry u (LU - 2)) (carry u (LU - 3))
+    (carry u (LU - 4)) (v 3) ∧
+  (u 3 = 0 ∨ u 3 = 1 ∨ u 3 = 9 ∨ u 3 = 10) ∧
+  7 ≤ LU ∧ 8 ≤ LV ∧ 8 ≤ LW
+
+theorem physical_four_fourteen_sixteen_reflected_zero_fourth
+    (p u v w : Nat → Nat) (LP LU LV LW : Nat)
+    (haP : Admissible LP p)
+    (pu : PhysicalStep p u LP LU) (uv : PhysicalStep u v LU LV)
+    (vw : PhysicalStep v w LV LW) (prefixW : Prefix w LW 4 14 16)
+    (reflectedZero : carry w (LW - 3) = 0) :
+    FourFourteenSixteenReflectedZeroData p u v w LP LU LV LW := by
+  have haU := physical_step_admissible p u LP LU haP pu
+  have haV := physical_step_admissible u v LU LV haU uv
+  have haW := physical_step_admissible v w LV LW haV vw
+  have incomingV := physical_four_fourteen_sixteen_incoming
+    v w LV LW haV vw prefixW
+  have keepV := incomingV
+  obtain ⟨_haVKeep, _vwKeep, _prefixWKeep, wFit, vFit,
+    sameWV, vNoOverflow, vRow⟩ := keepV
+  have vPrefix : Prefix v LV 2 7 8 := vRow.1
+  have vLowThree : carry v 3 = 0 := vRow.2.2.2.1
+  have vHighThree : carry v (LV - 3) = 0 := vRow.2.2.2.2.2.2
+  have incomingU := physical_two_step_two_seven_eight_growing
+    p u v LP LU LV haP pu uv vPrefix
+  have keepU := incomingU
+  obtain ⟨_haPKeep, _puKeep, _uvKeep, _vPrefixKeep, uIncoming, uRows⟩ := keepU
+  have uFit : 5 ≤ LU := uIncoming.2.2.2.2.1
+  have keepRows := uRows
+  obtain ⟨uGrowth, sameVU, _uHead, uSecond, uThird,
+    _uLowOne, _uLowTwo, uLowThree, bitA, bitB, bitC⟩ := keepRows
+  have iW : 3 < LW := by omega
+  have iV : 3 < LV := by omega
+  have iU : 3 < LU := by omega
+  have wFacts := local_facts w LW 3 haW iW
+  have vFacts := local_facts v LV 3 haV iV
+  have uFacts := local_facts u LU 3 haU iU
+  have wIndex : LW - 1 - 3 = LW - 4 := by omega
+  have vIndex : LV - 1 - 3 = LV - 4 := by omega
+  have uIndex : LU - 1 - 3 = LU - 4 := by omega
+  have wQuotient : (w 3 + carry w (LW - 4)) / 10 = 0 := by
+    simpa only [wIndex, reflectedZero] using wFacts.high_eq.symm
+  have vQuotient : (v 3 + carry v (LV - 4)) / 10 = 0 := by
+    simpa only [vIndex, vHighThree] using vFacts.high_eq.symm
+  have wUpper : w 3 ≤ 9 := by omega
+  have vSmall : v 3 + carry v (LV - 4) < 10 := by omega
+  have vSmallAlone : v 3 < 10 := by omega
+  have vwFourth : w 3 = v 3 + (v 3 + carry v (LV - 4)) := by
+    simpa only [vLowThree, Nat.add_zero, Nat.mod_eq_of_lt vSmallAlone,
+      Nat.mod_eq_of_lt vSmall] using
+      physical_fourth_nongrowth v w LV LW vw haV vNoOverflow iV
+  have vUpper : v 3 ≤ 4 := by omega
+  have uHigh : carry u (LU - 3) =
+      (u 3 + carry u (LU - 4)) / 10 := by
+    simpa only [uIndex] using uFacts.high_eq
+  have bitH : carry u (LU - 4) ≤ 1 :=
+    carry_bounded u LU haU.2.2.1 (LU - 4) (Nat.sub_le LU 4)
+  have uvFourth : v 3 =
+      (u 3 + carry u (LU - 2)) % 10 +
+      (3 + 9 * carry u (LU - 2) + carry u (LU - 3)) % 10 := by
+    simpa only [uLowThree, uThird] using
+      physical_fourth_growth u v LU LV uv haU uGrowth iU
+  have fourthRows := small_growing_fourth
+    (u 3) (carry u (LU - 2)) (carry u (LU - 3))
+    (carry u (LU - 4)) (v 3) uFacts.coefficient_le
+    bitB bitC bitH uHigh uvFourth vUpper
+  have fourthValues := fourth_row_values
+    (u 3) (carry u (LU - 2)) (carry u (LU - 3))
+    (carry u (LU - 4)) (v 3) fourthRows
+  have uWide : 7 ≤ LU := by
+    by_cases large : 7 ≤ LU
+    · exact large
+    · have widths : LU = 5 ∨ LU = 6 := by omega
+      rcases widths with five | six
+      · have symmetric := haU.2.2.2.1 1 (by omega)
+        have mirror : LU - 1 - 1 = 3 := by omega
+        rw [mirror, uSecond] at symmetric
+        exact False.elim ((middle_prefix_distinct
+          (carry u (LU - 1)) (u 3) bitA fourthValues).1 symmetric)
+      · have symmetric := haU.2.2.2.1 2 (by omega)
+        have mirror : LU - 1 - 2 = 3 := by omega
+        rw [mirror, uThird] at symmetric
+        exact False.elim ((middle_prefix_distinct
+          (carry u (LU - 2)) (u 3) bitB fourthValues).2 symmetric)
+  have vWide : 8 ≤ LV := by omega
+  have wWide : 8 ≤ LW := by omega
+  exact ⟨haP, pu, uv, vw, prefixW, reflectedZero, haU, haV, haW,
+    incomingV, incomingU, sameWV, sameVU, wUpper, vUpper,
+    fourthRows, fourthValues, uWide, vWide, wWide⟩
+
+end Direct196Nongrowth.FourFourteenSixteenReflectedZeroFourth
