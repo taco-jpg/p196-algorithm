@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **252 compressed files** with **50,262 entries**, of which **50,148 are regular file members**, including **36,806 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **261 compressed files** with **50,271 entries**, of which **50,157 are regular file members**, including **36,806 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -249,6 +249,15 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/folded-dfa-196-fusion/prefix-covers/edges/proofs/edge-71.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/prefix-covers/edges/proofs/edge-71.lrat.xz>) | 1 | 0 | 7,162,999 |
 | [research/checkpoints/folded-dfa-196-fusion/round3/runs/long192.raw.xz](<../research/checkpoints/folded-dfa-196-fusion/round3/runs/long192.raw.xz>) | 1 | 0 | 715,707 |
 | [research/checkpoints/folded-dfa-196-fusion/round3/runs/long289.raw.xz](<../research/checkpoints/folded-dfa-196-fusion/round3/runs/long289.raw.xz>) | 1 | 0 | 6,668,872 |
+| [research/checkpoints/folded-dfa-196-fusion/sixth-state/expanded/proofs/bound-144.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/sixth-state/expanded/proofs/bound-144.lrat.xz>) | 1 | 0 | 169,161 |
+| [research/checkpoints/folded-dfa-196-fusion/sixth-state/expanded/proofs/bound-148.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/sixth-state/expanded/proofs/bound-148.lrat.xz>) | 1 | 0 | 1,078,834 |
+| [research/checkpoints/folded-dfa-196-fusion/sixth-state/expanded/proofs/bound-151.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/sixth-state/expanded/proofs/bound-151.lrat.xz>) | 1 | 0 | 3,823,462 |
+| [research/checkpoints/folded-dfa-196-fusion/sixth-state/proofs/anchor-73.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/sixth-state/proofs/anchor-73.lrat.xz>) | 1 | 0 | 5,647,865 |
+| [research/checkpoints/folded-dfa-196-fusion/sixth-state/sparse-49/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/sixth-state/sparse-49/models.jsonl.xz>) | 1 | 0 | 147,555 |
+| [research/checkpoints/folded-dfa-196-fusion/sixth-state/trie-58/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/sixth-state/trie-58/models.jsonl.xz>) | 1 | 0 | 258,348 |
+| [research/checkpoints/folded-dfa-196-fusion/sixth-state/trie-pair/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/sixth-state/trie-pair/models.jsonl.xz>) | 1 | 0 | 1,218,175 |
+| [research/checkpoints/folded-dfa-196-fusion/sixth-state/trie-two/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/sixth-state/trie-two/models.jsonl.xz>) | 1 | 0 | 1,016,301 |
+| [research/checkpoints/folded-dfa-196-fusion/sixth-state/trie-typed/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/sixth-state/trie-typed/models.jsonl.xz>) | 1 | 0 | 590,382 |
 | [research/checkpoints/serotine1-nongrowth/continuation2_objects.zip](<../research/checkpoints/serotine1-nongrowth/continuation2_objects.zip>) | 2 | 0 | 261,384 |
 | [research/checkpoints/serotine1-nongrowth/verified_objects.zip](<../research/checkpoints/serotine1-nongrowth/verified_objects.zip>) | 4 | 0 | 1,949,680 |
 | [research/checkpoints/serotine1-nongrowth/verified_sources.zip](<../research/checkpoints/serotine1-nongrowth/verified_sources.zip>) | 6 | 6 | 11,365 |

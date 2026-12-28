@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-657 registered groups; 7,380 distinct active Lean modules; 13,148 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+658 registered groups; 7,422 distinct active Lean modules; 13,150 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -145,6 +145,16 @@ Collision traces for the folded-word DFA with full closure, safety and the actua
 **Endpoint registry:** [lean/registry.d/Actual196FortyFourStateLowerBound.json](<../lean/registry.d/Actual196FortyFourStateLowerBound.json>). **Modules:** 49. **Endpoint registrations:** 6.
 
 **Root modules:** [P196.FoldedDFAMonitor.FortyFourStateLowerBound.BooleanBound](<../lean/P196/FoldedDFAMonitor/FortyFourStateLowerBound/BooleanBound.lean>), [P196.FoldedDFAMonitor.FortyFourStateLowerBound.Boolean44](<../lean/P196/FoldedDFAMonitor/FortyFourStateLowerBound/Boolean44.lean>).
+
+## Actual196FortySixStateLowerBound
+
+**registered-result** — At least forty-six states for any passing decimal 196 certificate
+
+Covers every 45-state assignment in six prefix cases, with fourteen extensions, twenty separation rows and fifty-seven joint contradiction traces. A necessary bound only.
+
+**Endpoint registry:** [lean/registry.d/Actual196FortySixStateLowerBound.json](<../lean/registry.d/Actual196FortySixStateLowerBound.json>). **Modules:** 42. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.FoldedDFAMonitor.FortySixStateLowerBound.All](<../lean/P196/FoldedDFAMonitor/FortySixStateLowerBound/All.lean>).
 
 ## Actual196NativeSamples
 
