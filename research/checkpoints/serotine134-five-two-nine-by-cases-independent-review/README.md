@@ -1,5 +1,7 @@
-# Task26 current independent repair review
+# Current standard admission-field completion
 
-The report binds actual source2e8 and original audit6a45. All four full/raw maps and the11 explicit callers are complete. Fresh recovered source/API/custody checks137 and report-contract checks35 are reproducible. The lost unpublished145-check bundle is historical only.
+The mathematical/source review remains unchanged and source-only. This documentary successor corrects four report fields: each declared origin alias is a commit string, and each source/audit entry carries its complete commit, path, byte count, SHA256, and Git blob identity. All public/imported types, caller vectors, source/audit bytes, and mathematical findings remain exact.
 
-Run `node reproduce.mjs <this-directory>` in an authorized local Git checkout containing the declared ordinary inputs. This program only reads its own review texts and exact declared `git show commit:path` ordinary UTF-8 inputs. The supplied `run_returned_runner.js` supports the same complete MJS with a read-only in-memory adapter. No original log, archive, opaque object, compiler, parser or native proof is an input.
+The prior report and prior report checker are preserved under `admission-format/`. `ADMISSION_FORMAT_CORRECTION.json` records complete reversible frames and the exact standard adapter authority. The current `reproduce.mjs` runs only the report contract and admission-delta checks. It authenticates the unchanged mathematical CHECKS.json and checker file without executing that mathematical checker or any arithmetic suite.
+
+Preserved independent mathematical/source checks: 137. Fresh current report-contract checks: 50. Fresh exact admission-delta checks: 41. No source/audit/native change. The previous top-level PUBLICATION_READBACK.json remains historical; the new receipt is `admission-format/PUBLICATION_READBACK.json`.
