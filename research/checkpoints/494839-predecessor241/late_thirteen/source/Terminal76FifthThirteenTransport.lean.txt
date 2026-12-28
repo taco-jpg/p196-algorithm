@@ -1,0 +1,101 @@
+import P196.W20ScalarT240.Terminal76FifthThirteenAlgebra
+import P196.W20ScalarT240.LatePrefixBoundary
+import P196.W20ScalarT240.LatePrefixTransport
+import P196.W20ScalarT240.ColumnNormalization
+
+/-! Actual candidate-sixth transport after prefix120413.
+The zero cuts are explicit premises; no seed or independent carry is substituted. -/
+namespace W20ScalarT240.Terminal76FifthThirteen
+open ColumnNormalization ExceptionalPrefix ActualPrefixForward LatePrefixTransport
+open Terminal76Boundary
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i<n) :
+    (q.take n).getD i 0=q.getD i 0 := by
+  induction q generalizing n i with
+  | nil => simp
+  | cons x q ih =>
+      cases n with
+      | zero => omega
+      | succ n =>
+          cases i with
+          | zero => rfl
+          | succ i =>
+              change (q.take n).getD i 0=q.getD i 0
+              exact ih n i (by omega)
+
+theorem caps_phase76_120413_candidate_profile_of_cuts
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 6≤width)
+    (w : Nat) (hcandidate : w=9 ∨ w=15 ∨ w=16 ∨ w=17 ∨ w=18)
+    (hentry : (rows.getD (base+76) []).take 6=[1,2,0,4,13,w])
+    (hcut77 : highCarryAt (rows.getD (base+77) []) (scalarCarry (base+77)) 4=0)
+    (hcut79 : highCarryAt (rows.getD (base+79) []) (scalarCarry (base+79)) 4=0) :
+    w=9 ∧
+    highCarryAt (rows.getD (base+76) []) (scalarCarry (base+76)) 6=1 ∧
+    highCarryAt (rows.getD (base+77) []) (scalarCarry (base+77)) 5=1 := by
+  let c76 := highCarryAt (rows.getD (base+76) []) (scalarCarry (base+76)) 6
+  let c77 := highCarryAt (rows.getD (base+77) []) (scalarCarry (base+77)) 5
+  let c78 := highCarryAt (rows.getD (base+78) []) (scalarCarry (base+78)) 5
+  let c79 := highCarryAt (rows.getD (base+79) []) (scalarCarry (base+79)) 5
+  have e76 := caps_late_partial_edge width rows hc base hb
+    76 (by decide) (by decide) 6 (by decide) hw
+  have e77 := caps_late_partial_edge width rows hc base hb
+    77 (by decide) (by decide) 5 (by decide) (by omega)
+  have e78 := caps_late_partial_edge width rows hc base hb
+    78 (by decide) (by decide) 5 (by decide) (by omega)
+  have f76 := partial_edge_forward 76 _ _ c76 e76
+  have f77 := partial_edge_forward 77 _ _ c77 e77
+  have f78 := partial_edge_forward 78 _ _ c78 e78
+  have q77raw : (rows.getD (base+77) []).take 5=
+      step 76 ((rows.getD (base+76) []).take 6) c76 := f76.2
+  have q78raw : (rows.getD (base+78) []).take 5=
+      step 77 ((rows.getD (base+77) []).take 5) c77 := f77.2
+  have q77 : (rows.getD (base+77) []).take 5=
+      [3,2,4,8,(w+1)%10+3+(w+c76)/10] := by
+    have h := q77raw
+    rw [hentry,thirteen_step76 w c76 hcandidate f76.1] at h
+    exact h
+  have fifth77 : ((rows.getD (base+77) []).take 5).getD 4 0=
+      (w+1)%10+3+(w+c76)/10 :=
+    congrArg (fun q : List Nat => q.getD 4 0) q77
+  rw [take_getD _ 5 4 (by decide)] at fifth77
+  have len77 := (caps_head_data width rows hc (base+77) (by omega)).source_length
+  have rec77 : 0=((w+1)%10+3+(w+c76)/10+c77)/10 := by
+    have h : highCarryAt (rows.getD (base+77) []) (scalarCarry (base+77)) 4=
+        ((rows.getD (base+77) []).getD 4 0+c77)/10 :=
+      highCarryAt_eq (rows.getD (base+77) []) (scalarCarry (base+77)) 4 (by omega)
+    rw [fifth77,hcut77] at h
+    exact h
+  have w9 : w=9 := thirteen_source_gate w c76 c77 hcandidate f76.1 f77.1 rec77
+  have entry9 : (rows.getD (base+76) []).take 6=[1,2,0,4,13,9] := by
+    simpa only [w9] using hentry
+  have q79 : (rows.getD (base+79) []).take 5=
+      [8,11,12,15,(6+2*c76+c77+1)%10+6+(6+2*c76+c77+c78)/10] := by
+    have h := f78.2
+    change (rows.getD (base+79) []).take 5=
+      step 78 ((rows.getD (base+78) []).take 5) c78 at h
+    rw [q78raw,q77raw,entry9,nine_return_steps c76 c77 c78 f76.1 f77.1 f78.1] at h
+    exact h
+  have fifth79 : ((rows.getD (base+79) []).take 5).getD 4 0=
+      (6+2*c76+c77+1)%10+6+(6+2*c76+c77+c78)/10 :=
+    congrArg (fun q : List Nat => q.getD 4 0) q79
+  rw [take_getD _ 5 4 (by decide)] at fifth79
+  have e79 := LatePrefixBoundary.caps_phase79_partial_edge
+    width rows hc base hb 5 (by decide) (by omega)
+  have cb79 : c79≤1 := (partial_edge_forward 79 _ _ c79 e79).1
+  have len79 := (caps_head_data width rows hc (base+79) (by omega)).source_length
+  have rec79 : 0=((6+2*c76+c77+1)%10+6+(6+2*c76+c77+c78)/10+c79)/10 := by
+    have h : highCarryAt (rows.getD (base+79) []) (scalarCarry (base+79)) 4=
+        ((rows.getD (base+79) []).getD 4 0+c79)/10 :=
+      highCarryAt_eq (rows.getD (base+79) []) (scalarCarry (base+79)) 4 (by omega)
+    rw [fifth79,hcut79] at h
+    exact h
+  have both := nine_return_gate c76 c77 c78 c79 f76.1 f77.1 f78.1 cb79 rec79
+  exact ⟨w9,both.1,both.2⟩
+
+#print axioms caps_phase76_120413_candidate_profile_of_cuts
+end W20ScalarT240.Terminal76FifthThirteen
