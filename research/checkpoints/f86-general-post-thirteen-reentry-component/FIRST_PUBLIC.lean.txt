@@ -1,0 +1,79 @@
+theorem same_post_thirteen_next_rows
+    (P U : Nat → Nat) (W L i : Nat)
+    (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hQ : Admissible L (Q U L))
+    (hB : Admissible (L + 1) (nextColumns (Q U L) L))
+    (hLW : L = W + 1) (hi : i + 1 < W) (hGrowP : carry P W = 1)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hU0 : carry U L = 0) (hT0 : carry (T U L) L = 0)
+    (hR0 : carry (R U L) L = 0) (hQ1 : carry (Q U L) L = 1)
+    (hB0 : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) j ≤ 9)
+    (hPi : P i = 9) (hPl : carry P i = 0) (hPh : carry P (W - i) = 1)
+    (hRun : StateFrame U L i 13 7 14 1 0 1 0 0 0) :
+    PostThirteenRows (U (i + 1)) (T U L (i + 1)) (R U L (i + 1)) (Q U L (i + 1))
+      (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2))) ∧
+    P (i + 1) = U (i + 1) + 10 ∧ carry P (i + 1) = 0 ∧ carry P (W - (i + 1)) = 1 ∧
+    (Q U L (i + 1) = 9 → Frame (Q U L) L (i + 1)) := by
+  have pl0 : carry P (i + 1) = 0 := by rw [row_low P i, hPi, hPl]
+  have pk1 : carry P (W - (i + 1)) = 1 := by
+    have eq := row_high P W i hP (by omega)
+    have bit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+    rw [hPi, hPh] at eq
+    omega
+  have emission : U (i + 1) = P (i + 1) % 10 := by
+    have he := row_grow P W i hP hi hGrowP
+    rw [hPU (i + 1) (by omega), hPi, pl0, pk1] at he
+    simpa only [Nat.add_zero, Nat.reduceAdd, Nat.reduceMod] using he
+  obtain ⟨ui, ti, ri, uli, tli, rli, uhNext, thNext, rhNext, qFrame⟩ := hRun
+  have future := frame_next_support_and_nine_preservation (Q U L) L i
+    hQ hB (by omega) hQ1 hB0 hC0 hsmall qFrame
+  have ulNext : carry U (i + 1) = 1 := by rw [row_low U i, ui, uli]
+  have tlNext : carry (T U L) (i + 1) = 0 := by rw [row_low (T U L) i, ti, tli]
+  have rlNext : carry (R U L) (i + 1) = 1 := by rw [row_low (R U L) i, ri, rli]
+  have eu : (U (i + 1) + carry U (L - (i + 2))) / 10 = 0 := by
+    have he : carry U (L - (i + 1)) =
+        (U (i + 1) + carry U (L - (i + 2))) / 10 :=
+      row_high U L (i + 1) hU (by omega)
+    rw [uhNext] at he
+    exact he.symm
+  have et : (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 = 0 := by
+    have he : carry (T U L) (L - (i + 1)) =
+        (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 :=
+      row_high (T U L) L (i + 1) hT (by omega)
+    rw [thNext] at he
+    exact he.symm
+  have er : (R U L (i + 1) + carry (R U L) (L - (i + 2))) / 10 = 0 := by
+    have he : carry (R U L) (L - (i + 1)) =
+        (R U L (i + 1) + carry (R U L) (L - (i + 2))) / 10 :=
+      row_high (R U L) L (i + 1) hR (by omega)
+    rw [rhNext] at he
+    exact he.symm
+  have emitT : T U L (i + 1) = (U (i + 1) + 1) % 10 +
+      (U (i + 1) + carry U (L - (i + 2))) % 10 := by
+    simpa only [T, ulNext] using row_ng U L (i + 1) hU (by omega) hU0
+  have emitR : R U L (i + 1) = T U L (i + 1) % 10 +
+      (T U L (i + 1) + carry (T U L) (L - (i + 2))) % 10 := by
+    simpa only [R, tlNext, Nat.add_zero] using row_ng (T U L) L (i + 1) hT (by omega) hT0
+  have emitQ : Q U L (i + 1) = (R U L (i + 1) + 1) % 10 +
+      (R U L (i + 1) + carry (R U L) (L - (i + 2))) % 10 := by
+    simpa only [Q, rlNext] using row_ng (R U L) L (i + 1) hR (by omega) hR0
+  have rows := post_thirteen_rows_scalar (U (i + 1)) (T U L (i + 1))
+    (R U L (i + 1)) (Q U L (i + 1))
+    (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2)))
+    (row_bit U L (L - (i + 2)) hU (Nat.sub_le _ _))
+    (row_bit (T U L) L (L - (i + 2)) hT (Nat.sub_le _ _))
+    (row_bit (R U L) L (L - (i + 2)) hR (Nat.sub_le _ _))
+    eu et er emitT emitR emitQ future.1
+  have small : U (i + 1) ≤ 1 := by
+    rcases rows with h | h | h | h | h <;> have bound := h.1 <;> omega
+  have back := row_high P W (i + 1) hP hi
+  rw [pk1] at back
+  change 1 = (P (i + 1) + carry P (W - (i + 2))) / 10 at back
+  have pEq := high_predecessor_small_output (P (i + 1)) (carry P (W - (i + 2))) (U (i + 1))
+    (hP.2.2.1 (i + 1) hi) (row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)) back emission small
+  exact ⟨rows, pEq, pl0, pk1, future.2⟩
+
