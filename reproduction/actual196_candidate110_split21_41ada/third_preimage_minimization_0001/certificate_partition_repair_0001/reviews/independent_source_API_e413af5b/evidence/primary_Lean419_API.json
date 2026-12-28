@@ -1,0 +1,84 @@
+[
+  {
+    "repository": "leanprover/lean4",
+    "ref": "v4.19.0",
+    "path": "src/Lean/Elab/Tactic/ElabTerm.lean",
+    "pin": {
+      "bytes": 26654,
+      "sha256": "2666434f7afc6ce686672a36f7c1068882d7f6a0978854a41d5e4c82d2a5d436",
+      "git_blob": "a599dfc05b00e42c63ecd7398eb9a39140a891c0"
+    },
+    "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/Elab/Tactic/ElabTerm.lean",
+    "excerpts": [
+      {
+        "first_line": 435,
+        "last_line": 451,
+        "raw_utf8": "def evalDecideCore (tacticName : Name) (cfg : Parser.Tactic.DecideConfig) : TacticM Unit := do\n  if cfg.revert then\n    -- In revert mode: clean up the local context and then revert everything that is left.\n    liftMetaTactic1 fun g => do\n      let g ← g.cleanup\n      let (_, g) ← g.revert (clearAuxDeclsInsteadOfRevert := true) (← g.getDecl).lctx.getFVarIds\n      return g\n  closeMainGoalUsing tacticName fun expectedType _ => do\n    if cfg.kernel && cfg.native then\n      throwError \"tactic '{tacticName}' failed, cannot simultaneously set both '+kernel' and '+native'\"\n    let expectedType ← preprocessPropToDecide expectedType\n    if cfg.native then\n      elabNativeDecideCore tacticName expectedType\n    else if cfg.kernel then\n      doKernel expectedType\n    else\n      doElab expectedType\n"
+      },
+      {
+        "first_line": 467,
+        "last_line": 480,
+        "raw_utf8": "    let pf ← mkDecideProof expectedType\n    -- Get instance from `pf`\n    let s := pf.appFn!.appArg!\n    -- Reduce the decidable instance to (hopefully!) `isTrue` by passing `pf` to the kernel.\n    -- The `mkAuxLemma` function caches the result in two ways:\n    -- 1. First, the function makes use of a `type`-indexed cache per module.\n    -- 2. Second, once the proof is added to the environment, the kernel doesn't need to check the proof again.\n    let levelsInType := (collectLevelParams {} expectedType).params\n    -- Level variables occurring in `expectedType`, in ambient order\n    let lemmaLevels := (← Term.getLevelNames).reverse.filter levelsInType.contains\n    try\n      let lemmaName ← withOptions (Elab.async.set · false) do\n        mkAuxLemma lemmaLevels expectedType pf\n      return mkConst lemmaName (lemmaLevels.map .param)\n"
+      }
+    ]
+  },
+  {
+    "repository": "leanprover/lean4",
+    "ref": "v4.19.0",
+    "path": "src/Lean/Meta/AppBuilder.lean",
+    "pin": {
+      "bytes": 27125,
+      "sha256": "ab19a71f548e37b76210e132943466c4879485a9ed5feef30c9d5a1065d11e07",
+      "git_blob": "bb88990bfe36bba78cb709812c1af7a37b942777"
+    },
+    "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/Meta/AppBuilder.lean",
+    "excerpts": [
+      {
+        "first_line": 278,
+        "last_line": 282,
+        "raw_utf8": "private def mkAppMFinal (methodName : Name) (f : Expr) (args : Array Expr) (instMVars : Array MVarId) : MetaM Expr := do\n  instMVars.forM fun mvarId => do\n    let mvarDecl ← mvarId.getDecl\n    let mvarVal  ← synthInstance mvarDecl.type\n    mvarId.assign mvarVal\n"
+      },
+      {
+        "first_line": 526,
+        "last_line": 536,
+        "raw_utf8": "/-- Returns `Decidable.decide p` -/\ndef mkDecide (p : Expr) : MetaM Expr :=\n  mkAppOptM ``Decidable.decide #[p, none]\n\n/-- Returns a proof for `p : Prop` using `decide p` -/\ndef mkDecideProof (p : Expr) : MetaM Expr := do\n  let decP      ← mkDecide p\n  let decEqTrue ← mkEq decP (mkConst ``Bool.true)\n  let h         ← mkEqRefl (mkConst ``Bool.true)\n  let h         ← mkExpectedTypeHint h decEqTrue\n  mkAppM ``of_decide_eq_true #[h]\n"
+      }
+    ]
+  },
+  {
+    "repository": "leanprover/lean4",
+    "ref": "v4.19.0",
+    "path": "src/Lean/Meta/SynthInstance.lean",
+    "pin": {
+      "bytes": 37911,
+      "sha256": "ef6c0b12d6d344abfbfba8e6018902dcb4f4fd24bdcd22d914931304cc6db18e",
+      "git_blob": "409685809bdbb5927f2f0bb3f45e2ea050ab8d81"
+    },
+    "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/Meta/SynthInstance.lean",
+    "excerpts": [
+      {
+        "first_line": 778,
+        "last_line": 799,
+        "raw_utf8": "def synthInstance? (type : Expr) (maxResultSize? : Option Nat := none) : MetaM (Option Expr) := do profileitM Exception \"typeclass inference\" (← getOptions) (decl := type.getAppFn.constName?.getD .anonymous) do\n  let opts ← getOptions\n  let maxResultSize := maxResultSize?.getD (synthInstance.maxSize.get opts)\n  withTraceNode `Meta.synthInstance\n    (return m!\"{exceptOptionEmoji ·} {← instantiateMVars type}\") do\n  withConfig (fun config => { config with isDefEqStuckEx := true, transparency := TransparencyMode.instances,\n                                          foApprox := true, ctxApprox := true, constApprox := false, univApprox := false }) do\n  withInTypeClassResolution do\n    let localInsts ← getLocalInstances\n    let type ← instantiateMVars type\n    let type ← preprocess type\n    let cacheKey := { localInsts, type, synthPendingDepth := (← read).synthPendingDepth }\n    match (← get).cache.synthInstance.find? cacheKey with\n    | some abstResult? =>\n      let result? ← applyCachedAbstractResult? type abstResult?\n      trace[Meta.synthInstance] \"result {result?} (cached)\"\n      return result?\n    | none =>\n      let abstResult? ← withNewMCtxDepth (allowLevelAssignments := true) do\n        let normType ← preprocessOutParam type\n        SynthInstance.main normType maxResultSize\n      let result? ← applyAbstractResult? type abstResult?\n"
+      }
+    ]
+  },
+  {
+    "repository": "leanprover/lean4",
+    "ref": "v4.19.0",
+    "path": "src/Lean/Meta/Basic.lean",
+    "pin": {
+      "bytes": 101438,
+      "sha256": "284aeb6db1dd668b08f804ca0bfc0b8f27c093e6960824d7b0de41bdb6bbd2e4",
+      "git_blob": "ddd8f0c7a47f075449764dbf30fbc0dee88a6fa0"
+    },
+    "url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/Meta/Basic.lean",
+    "excerpts": [
+      {
+        "first_line": 1161,
+        "last_line": 1170,
+        "raw_utf8": "/-- `withReducible x` executes `x` using the reducible transparency setting. In this setting only definitions tagged as `[reducible]` are unfolded. -/\n@[inline] def withReducible (x : n α) : n α :=\n  withTransparency TransparencyMode.reducible x\n\n/--\n`withReducibleAndInstances x` executes `x` using the `.instances` transparency setting. In this setting only definitions tagged as `[reducible]`\nor type class instances are unfolded.\n-/\n@[inline] def withReducibleAndInstances (x : n α) : n α :=\n  withTransparency TransparencyMode.instances x\n"
+      }
+    ]
+  }
+]
