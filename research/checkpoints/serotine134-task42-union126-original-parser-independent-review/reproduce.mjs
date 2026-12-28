@@ -1,0 +1,12 @@
+import { readFileSync } from "node:fs";
+const read = name => readFileSync(name,"utf8");
+const H = Function(read("hash_runtime.js")+"\nreturn hashText;")();
+const I = JSON.parse(read("INPUTS.json"));
+const R = JSON.parse(read("CONTROL_REVIEW.json"));
+const checkSource = Function(read("check_source.js")+"\nreturn checkParserReview;")();
+const checkReport = Function(read("check_report.js")+"\nreturn checkReport;")();
+const source = checkSource(I,H), report = checkReport(I,R,H);
+if(JSON.stringify(source)!==read("CHECKS.json").trim())throw Error("Whole source-check result differs");
+if(JSON.stringify(report)!==read("REPORT_CHECKS.json").trim())throw Error("Whole report-check result differs");
+if(source.checks_failed||report.checks_failed)throw Error("Review failed");
+console.log(JSON.stringify({schema:"p196-task42-parser-independent-returned-review-v1",reviewed_commit:I.reviewed_commit,author_final:I.author_final,source,report,source_checks:source.checks_passed,report_checks:report.checks_passed,failures:0,actual_parser_invocations:0,synthetic_parser_invocations:0,original_actions:0,native_actions:0}));
