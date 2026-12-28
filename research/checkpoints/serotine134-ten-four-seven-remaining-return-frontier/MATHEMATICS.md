@@ -10,7 +10,7 @@ For binary b,c 和 actual widthW>=5, the hypothetical prefix [10,13,6+9*b,6+9*c]
 [1,6,13+b,2*b+c].
 The new scalar cells preserve the reflected final carries1-c,c,b, respectively. Their final fourth is at most3. For b=0 the existing actual[1,6,13] lower bound is7; for b=1 the actual[1,6,14] lower bound is8. Each bound is applied to that exact retained final row. This contradicts both possibilities.
 
-The cut is distinct from Root's fourth4/13 theorem 和 Task38's fourth8/17 theorem. Thirty-eight whole helper declarations are literal. The three new scalar cells 和 three adapted profiles are disclosed as new obligations; no independent or native credit is inherited for them.
+The cut is distinct from Root's fourth4/13 theorem 和 Task38's fourth8/17 theorem. Thirty-seven whole helper declarations are literal. The shared private two_eleven_growing_second_scalar has one separately recorded binary-case repair after Root reported its measured Task19 proof failure. The three new scalar cells 和 three adapted profiles are disclosed as new obligations; no independent or native credit is inherited for them.
 
 ## Small fourth, delta=c+e*c
 
@@ -36,3 +36,7 @@ This is a conditional history theorem, not proof that any listed row occurs. The
 ## Dependency 和 verification boundary
 
 Foundation 和 PrefixObstruction are accepted imports. The directly consumed Task52c module remains a source-only dependency; Task52b whole genuine is also pending. Task52 itself now has the separately sealed Native117 whole genuine, but this does not upgrade Task52b/c. Current source proof checking is an author/static/API reproduction, not Lean acceptance. The author previously wrote Task49/52/52b/52c 和 independently reviewed Root's low-fourth donor; no claim of independent review of this new source is made.
+
+## Measured shared private-proof successor
+
+The previous complete Task52d coree0c557 contains the same private scalar body that failed in Task19 run52279933600. The current immutable successor changes only that proof body in each Task52b, Task52c 和 Task52d source. An explicit a=0 or a=1 split is inserted before the unchanged conjunction/omega proof. Every public declaration, imported type, audit byte, import, strict option 和 axiom-print command is literal. The two repaired parent source copies remain source-only 和 do not gain whole-module independent or native credit. No original log, parser, arithmetic census or prior suite was replayed.
