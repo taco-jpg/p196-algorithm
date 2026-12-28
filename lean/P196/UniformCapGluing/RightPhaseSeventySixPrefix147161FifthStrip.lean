@@ -87,7 +87,7 @@ private theorem fifth_strip_cases
   rcases cf with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
     rcases cg with rfl|rfl <;> rcases cj with rfl|rfl <;>
     simp_all only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
-      Nat.add_zero,Nat.zero_add] <;> omega
+      Nat.add_zero,Nat.zero_add] <;> simp_all
 
 /-- The original76 branch forces a fifth-cell strip, with exact physical
 drop5 carry correlations at76 and77. No independent width5 premise is used. -/

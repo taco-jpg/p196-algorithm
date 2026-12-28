@@ -92,8 +92,15 @@ private theorem fifth_choices
   rcases hd with hdval|hdval <;>
     rcases fs with hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval|hfval <;>
     rcases gs with hgval|hgval <;> rcases gs' with hgprime|hgprime <;>
-    subst d <;> subst f <;> subst g <;> subst g' <;>
-    simp_all [highPairValue]
+    subst d <;> subst f <;> subst g <;> subst g'
+  all_goals
+    simp only [highPairValue,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
+      Nat.add_zero,Nat.zero_add] at hv
+    subst f'
+    simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
+      Nat.add_zero,Nat.zero_add] at he
+    subst e
+    simp_all
 
 theorem right228_phase76_prefix1459_fourth1011_fifth_options
     (R : Nat → List Nat) (h : Right228 R 0)

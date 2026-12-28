@@ -319,16 +319,23 @@ private theorem fifth_strip_cases
     (small77 : d77≤9) :
     f73=13 ∨
       (f73=14 ∧ g73=0 ∧ f74=9 ∧ g74=0 ∧ f75=11 ∧ g75=0 ∧ d76=2) := by
+  subst f74
+  subst e74
+  subst f75
+  subst d76
+  subst d77
   have cases73 : f73=9 ∨ f73=10 ∨ f73=11 ∨ f73=12 ∨ f73=13 ∨ f73=14 := by omega
   have casesG73 : g73=0 ∨ g73=1 := by omega
   have casesG74 : g74=0 ∨ g74=1 := by omega
   have casesG75 : g75=0 ∨ g75=1 := by omega
+  have casesK76 : k76=0 ∨ k76=1 := by omega
   rcases cases73 with rfl|rfl|rfl|rfl|rfl|rfl <;>
     rcases casesG73 with rfl|rfl <;>
     rcases casesG74 with rfl|rfl <;>
     rcases casesG75 with rfl|rfl <;>
+    rcases casesK76 with rfl|rfl <;>
     simp_all only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
-      Nat.add_zero,Nat.zero_add] <;> omega
+      Nat.add_zero,Nat.zero_add] <;> simp_all
 
 private theorem fifth_thirteen_pullback (f g e : Nat)
     (bf : f≤18) (bg : g≤1) (be : e≤1)
