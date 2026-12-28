@@ -1,0 +1,38 @@
+export function checkAuthor(T,H){
+ const C=[],c=(name,ok)=>C.push({name,ok:!!ok}),eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),A=JSON.parse(T.api),M=JSON.parse(T.metadata),S=T.source,U=T.audit,e=A.endpoints[0],n=e.split(".").pop();
+ const get=(s,n)=>{const tag="theorem "+n,i=s.indexOf(tag);if(i<0)throw Error("Missing "+n);const a=i+tag.length,b=s.indexOf(":=",a);if(b<0)throw Error("Missing proof "+n);return s.slice(a,b);};
+ const raw=get(S,n),m=U.match(/^example([\s\S]*?):= by\s+exact ([A-Za-z0-9_.]+)\s+([\s\S]*?)(?=^#print)/m),p=get(T.evenSource,A.supplier_endpoints[0].split(".").pop()),f=get(T.fourthSource,A.supplier_endpoints[1].split(".").pop());
+ const conclusion=f.slice(f.indexOf(":\n    (k-1)")+6).trim().replace(/\bp\b/g,"s").replace(/\bd\b/g,"r").replace(/\(k-1\)/g,"(k-4)").replace(/< k\b/g,"< (k-3)");
+ c("one-endpoint-no-private-reproof",A.endpoints.length===1&&(S.match(/^theorem /gm)||[]).length===1&&!/^private (?:theorem|def)/m.test(S));
+ c("no-proof-holes-or-unverified-axioms",!/\b(?:sorry|admit|native_decide|unsafe)\b|^\s*(?:axiom|opaque)\b/m.test(S));
+ c("source-origin-exact",A.source_origin_commit==="96e77dc668947819f93ffb23cbe67da690139597"&&A.audit_origin_commit===A.source_origin_commit);
+ c("whole-source-pin",eq(H(S),A.source_pin)&&H(S).bytes===5816);
+ c("whole-audit-pin",eq(H(U),A.audit_pin)&&H(U).bytes===3962);
+ c("complete-source-raw-map",raw===A.raw_public_types[e]&&eq(H(raw),A.public_type_pins[e])&&H(raw).bytes===3467);
+ c("complete-source-trimmed-map",raw.trim()===A.full_public_types[e]&&H(raw.trim()).bytes===3461);
+ c("complete-imported-raw-map",m&&m[1]===raw&&m[1]===A.raw_expanded_types[e]&&eq(H(m[1]),A.expanded_type_pins[e]));
+ c("complete-imported-trimmed-map",m&&m[1].trim()===A.full_expanded_types[e]);
+ c("imported-endpoint-is-current",m&&m[2]===e);
+ c("eleven-explicit-callers",m&&eq(m[3].trim().split(/\s+/),A.argument_order[e])&&eq(A.argument_order[e],["k","W","j","d","hcanon","hW","hj","h0","h1","h2","h3"])&&A.explicit_argument_counts[e]===11);
+ c("source-audit-axiom-print",S.includes("#print axioms "+e)&&U.includes("#print axioms "+e));
+ c("parent-whole-type-literal-prefix",p===A.inherited_parent_raw_type&&raw.startsWith(p)&&H(p).bytes===2392);
+ c("whole-fourth-conclusion-preserved",conclusion===A.appended_conclusion&&raw===p+"∧\n    "+conclusion+" "&&H(raw.slice(p.length)).bytes===1075);
+ c("unchanged-eleven-caller-hypotheses",raw.slice(0,raw.indexOf(":\n    (k-3)"))===p.slice(0,p.indexOf(":\n    (k-3)")));
+ c("same-r-fourteen-position-call",S.includes("(k-3) W j u r hcanR hW hj hu hju\n      hr.1 hr.2.1 hr.2.2.1 hr.2.2.2"));
+ c("parent-eleven-position-call",S.includes("k W j d hcanon hW hj h0 h1 h2 h3\n  have hr := hpreR"));
+ c("only-two-supplier-calls",A.supplier_endpoints.every(x=>(S.split(x.replace("P196.Actual196NongrowthAdjacency.","")).length-1)===1));
+ c("same-r-prefix-projected",S.includes("have hr := hpreR\n  simp only [List.cons.injEq,and_true] at hr"));
+ c("two-clock-normalizations",(S.match(/simpa only \[Nat.sub_sub,Nat.reduceAdd\]/g)||[]).length===2&&S.includes("using hstrictSRaw")&&S.includes("using hcanSRaw"));
+ c("all-four-strict-clocks",["(k-3) < (k-2)","(k-2) < (k-1)","(k-1) < k","(k-4) < (k-3)"].every(x=>raw.includes(x)));
+ c("all-four-full-column-joins",(raw.match(/∀ i : Nat, i < W →/g)||[]).length===4&&["columnSum d W i","columnSum p W i","columnSum q W i","columnSum r W i"].every(x=>raw.includes("= "+x)));
+ c("all-four-canonical-rows",["Canonical (orbit 196 (k-1)) p W","Canonical (orbit 196 (k-2)) q W","Canonical (orbit 196 (k-3)) r W","Canonical (orbit 196 (k-4)) s (W-1)"].every(x=>raw.includes(x)));
+ c("new-growing-width-and-low-carries",raw.includes("nextWidth (columnSum s (W-1)) (W-1) = W")&&raw.includes("[0,1,a,b,v]"));
+ c("correlated-prefix-and-reflected-carries",raw.includes("[10,5+9*a,7+9*b,7+2*u+9*v]")&&raw.includes("[1,a,b,v+j,t]"));
+ c("both-conditional-guards",raw.includes("(j = 1 → b = 0 ∧ v = 0 ∧ t = 1)")&&raw.includes("(u = 1 → j = 0 → b ≤ v ∧ t ≤ v)"));
+ c("complete-old-witness-tuple-retained",S.includes("hcanR,haR,hngR,hnextR,hjoinR,hpreR,hlowR,hhighR,\n    hstrictS,s,a,b,v,t"));
+ c("no-witness-existence-substitution",!/\b(?:Classical\.choose|choose|aesop)\b/.test(S));
+ c("two-source-imports-one-audit-import",eq(S.match(/^import .+$/gm),["import P196.Actual196NongrowthAdjacency.TenThirteenFiveEvenIncoming","import P196.Actual196NongrowthAdjacency.OneSixTwelveCorrelatedGrowingIncoming"])&&eq(U.match(/^import .+$/gm),["import "+A.module]));
+ c("metadata-pin-current",eq(M.source,H(S))&&eq(M.audit,H(U))&&eq(M.raw_type,H(raw))&&eq(M.full_type,H(raw.trim())));
+ c("source-only-qualified",M.status==="SOURCE_ONLY_UNCOMPILED"&&A.status===M.status&&A.native_acceptance===false&&M.original196_status==="UNDECIDED");
+ return {schema:"p196-four-step-frontier-author-checks-v1",checks:C,checks_passed:C.filter(x=>x.ok).length,checks_failed:C.filter(x=>!x.ok).length,native_acceptance:false,qualification:"Complete source/API and composition checks only. Genuine review and native compilation remain pending."};
+}
