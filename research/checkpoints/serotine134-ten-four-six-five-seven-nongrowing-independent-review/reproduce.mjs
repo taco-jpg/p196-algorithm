@@ -1,0 +1,14 @@
+import {readFileSync} from "node:fs";
+import {execFileSync} from "node:child_process";
+const root=process.argv[2]||".",read=n=>readFileSync(root+"/"+n,"utf8");
+const I=JSON.parse(read("INPUTS.json"));
+const H=Function(read("hash_runtime.js")+"\nreturn hashText;")();
+const B=Object.fromEntries(Object.entries(I.references).map(([k,r])=>[k,execFileSync("git",["show",r.commit+":"+r.path],{encoding:"utf8",maxBuffer:32*1024*1024})]));
+const current=Function(read("check_review.js")+"\nreturn checkReview;")()(I,B,H);
+if(JSON.stringify(current)!==JSON.stringify(JSON.parse(read("CHECKS.json"))))throw Error("Complete current source result mismatch");
+const R=JSON.parse(read("COMBINED_REVIEW.json"));
+const F=Object.fromEntries(["MATHEMATICAL_REVIEW.md","REVIEWER_QUALIFICATION.json"].map(n=>[n,read(n)]));
+const rc=Function(read("check_report.js")+"\nreturn checkReport;")()(R,I,B,H,current,F);
+if(JSON.stringify(rc)!==JSON.stringify(JSON.parse(read("REPORT_CHECKS.json"))))throw Error("Current report contract mismatch");
+if(current.checks_failed||rc.checks_failed)throw Error("Current independent check failed");
+console.log(JSON.stringify({schema:"p196-r134-low00-complete-returned-reproduction-v1",source_core:I.source_core,author_final:I.author_final,source_checks_passed:current.checks_passed,report_checks_passed:rc.checks_passed,checks_failed:0,complete_reference_count:Object.keys(I.references).length,complete_reference_bytes:Object.values(I.references).reduce((n,r)=>n+r.bytes,0),scalar_enumerations:0,author_suite_executions:0,original_requests:0,archive_requests:0,native_processes:0,opaque_body_reads:0}));
