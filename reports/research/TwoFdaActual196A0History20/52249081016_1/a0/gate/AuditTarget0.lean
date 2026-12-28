@@ -1,0 +1,3 @@
+import P196.Actual196AZeroTagTwoSmallReturnActual
+#print axioms Actual196AZeroTagTwoSmallReturnActual.joined_tag_two_no_second_or_third
+#print axioms Actual196AZeroTagTwoSmallReturnActual.actual_A0_tag_two_gap_one
