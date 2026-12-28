@@ -1,0 +1,3 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),{pathToFileURL}=require("node:url");
+(async()=>{const d=__dirname,m=JSON.parse(fs.readFileSync(path.join(d,"INPUTS.json"),"utf8")),files={};for(const name of ["INPUTS.json","check_interfaces.cjs","hash_runtime.cjs",...m.parts.map(x=>x.path),...Object.keys(m.artifact_pins)])files[name]=fs.readFileSync(path.join(d,name),"utf8");const {reproduce}=await import(pathToFileURL(path.join(d,"reproduce.mjs")).href);const r=reproduce(files);process.stdout.write(JSON.stringify(r,null,2)+"\n");if(r.failed)process.exitCode=1;})().catch(e=>{process.stderr.write(String(e.stack||e)+"\n");process.exitCode=1;});
