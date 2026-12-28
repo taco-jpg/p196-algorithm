@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""9-module/12-endpoint gate; restore166 legacy,106 RAW and two whole canonical-report originals without proof reruns."""
+"""6-module/9-endpoint gate; restore166 legacy,109 RAW and two whole canonical-report originals without proof reruns."""
 import argparse, hashlib, importlib.util, io, json, os, pathlib, re, resource, shutil, signal, stat, subprocess, tarfile, time, zipfile
 ROOT=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 HERE=pathlib.Path(__file__).resolve().parent
@@ -11,7 +11,7 @@ AUDITS=WORK/"audits"
 OUT.mkdir(parents=True,exist_ok=True)
 MANIFEST=json.loads((HERE/"gate_manifest.json").read_text())
 DEPS=json.loads((HERE/"dependency-carriers.json").read_text())
-TARGETS=["P196.Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps","P196.Direct196Nongrowth.SixteenTenFiveFourteenFiveOlderSteps","P196.Direct196Nongrowth.CanonicalTenNineThreeCOneDOneReturn","P196.Direct196Nongrowth.ThreeElevenSeventeenIncoming","P196.Direct196Nongrowth.FourFourteenSixteenCZeroOlderIncoming","P196.Direct196Nongrowth.TwelveEightNineEighteenIncoming","P196.Direct196Nongrowth.FourFourteenSixteenCZeroTwelveIncoming","P196.Direct196Nongrowth.SixFourFourNineThreeOlderSteps","P196.Direct196Nongrowth.CanonicalTenNineThreeBZeroEarlierReturn"]
+TARGETS=["P196.Direct196Nongrowth.ThreeElevenSeventeenIncoming","P196.Direct196Nongrowth.FourFourteenSixteenCZeroOlderIncoming","P196.Direct196Nongrowth.TwelveEightNineEighteenIncoming","P196.Direct196Nongrowth.FourFourteenSixteenCZeroTwelveIncoming","P196.Direct196Nongrowth.SixFourFourNineThreeOlderSteps","P196.Direct196Nongrowth.CanonicalTenNineThreeBZeroEarlierReturn"]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 TOOLCHAIN="leanprover/lean4:v4.19.0"
 CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
@@ -2712,6 +2712,531 @@ def canonical274_historical_original_view():
     })
     return legacy, historical
 
+# Mandatory current277 validation; historical274 remains an authenticated past view.
+CANONICAL277_HISTORICAL274_PIN = {"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c267-remaining9-current274-READY-PREPARATION_ONLY.json","blob":"214bcfceb9a2ed429f07694b3f0e19391838c9cf","bytes":10164280,"sha256":"3001c7f3dfd9eb455349e29423502acfb68b17c795798a4d0dc3e965d426e924"}
+CANONICAL277_HISTORICAL274_READY = canonical239_exact_json(CANONICAL277_HISTORICAL274_PIN, "whole authenticated historical274 READY")
+
+def canonical277_original_binding():
+    expected = {"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c273-remaining6-current277-original-success-overlay.json","blob":"ccfc87844dbea1e5fa446546b577d5ee13ea0146","bytes":603756,"sha256":"ec27d3c4c6737602546919f9db4e039c9401dc5bd031db3c0679a849a82c2a1b"}
+    overlay = canonical239_exact_json(expected, "mandatory current277 original-success and remaining6 overlay")
+    assert overlay["schema"] == "P196_REMAINING6_CURRENT277_ORIGINAL_SUCCESS_V1"
+    assert DEPS["current277_original_restoration"]["overlay"] == expected
+    assert MANIFEST["provenance"]["current277_original_restoration"] == DEPS["current277_original_restoration"]
+    pins = overlay["input_pins"]
+    basis = CANONICAL277_HISTORICAL274_READY
+    assert pins["READY"] == CANONICAL277_HISTORICAL274_PIN
+    old_manifest = canonical239_exact_json(pins["manifest"], "whole executed9 R1 manifest")
+    old_runner = canonical239_exact_bytes(pins["runner"], "whole executed9 R1 runner")
+    old_inventory = canonical239_exact_json(pins["inventory"], "whole executed9 source inventory")
+    old_controls = canonical239_exact_json(pins["controls"], "whole executed9 R1 controls")
+    canonical239_exact_json(basis["current274_original_restoration"]["overlay"], "whole historical274 restoration overlay")
+    assert old_controls["complete_sources"]["runner"].encode("utf-8") == old_runner
+    assert basis["current_source_control_fragments"] == pins["historical_controls"]
+    assert old_controls["transport_basis"]["previous_controls"] == pins["historical_controls"]
+    transport = overlay["transport_preservation"]
+    assert transport["complete_overlay"] == old_controls["transport_overlay"]
+    assert transport["helper"] == pins["transport_helper"] == old_controls["selected"]["legacy_r1_transport"]
+    assert transport["fixture"] == pins["transport_fixture"] and transport["adapter"] == pins["legacy_adapter"]
+    for name in ["transport_helper","transport_fixture","legacy_adapter"]:
+        canonical239_exact_bytes(pins[name], "literal successful R1 "+name)
+    assert transport["historical_READY_control_pointer_literal"] == basis["current_source_control_fragments"]
+    assert MANIFEST["provenance"]["previous_executed_provenance"] == old_manifest["provenance"]
+    for key in ["legacy_r1_git_blob_transport","legacy_r1_transport_preparation","independent_transport","immediate_previous_attempt","offline_transport_fixture","transport_retry_assembly"]:
+        assert MANIFEST["provenance"][key] == old_manifest["provenance"][key]
+    assert MANIFEST["provenance"]["legacy_r1_git_blob_transport"] == transport["complete_overlay"]
+    assert MANIFEST["provenance"]["offline_transport_fixture"]["source"] == pins["transport_fixture"]
+    assert MANIFEST["provenance"]["offline_transport_fixture"]["helper"] == pins["transport_helper"]
+
+
+
+
+
+    assert old_inventory["targets"] == old_manifest["targets"] == overlay["complete_historical_targets"]
+    assert old_inventory["complete_public_interfaces"] == overlay["complete_historical_interfaces"]
+    assert len(basis["modules"]) == basis["selected_module_count"] == 274
+    assert len(basis["archives"]) == 39 and len(basis["raw_intakes"]) == 28 and len(basis["reports"]) == 2
+    assert basis["original_current_accepted_total"] == 331
+    assert len(old_manifest["targets"]) == 9 and old_manifest["execution"]["full_explicit_audit_arguments"] == 166
+    assert old_manifest["runtime"] == MANIFEST["runtime"]
+    assert old_manifest["policy"] == MANIFEST["policy"] and old_manifest["source_parser"] == MANIFEST["source_parser"]
+    assert old_manifest["pending_later_targets"] == MANIFEST["pending_later_targets"]
+    old_files = {p["path"]:p for p in old_manifest["files"]}
+    for label, filename in [("READY","dependency-carriers.json"),("runner","run_gate.py"),("registry","target-registry.json")]:
+        assert all(old_files[overlay["gate_directory"]+filename][k] == pins[label][k] for k in ["blob","bytes","sha256"])
+    prior_binding = canonical239_exact_json(pins["current274_binding"], "saved original current274 validation")
+    prior_scope = canonical239_exact_json(pins["historical253_scope"], "saved original historical253 routing")
+    preflight_receipt = canonical239_exact_json(pins["preflight"], "saved original9 preflight")
+    assert prior_binding["status"] == "CURRENT274_EXACT_ORIGINAL_RESTORATION_AND_REMAINING9_BOUND"
+    assert prior_binding["registry_pool"] == 331 and prior_binding["restored_originals"] == 274
+    assert prior_binding["endpoints"] == 12 and prior_binding["full_explicit_inputs"] == 166
+    assert prior_binding["targets"] == basis["selected_target_order"] == [t["module"] for t in old_manifest["targets"]]
+    assert prior_binding["current_overlay"] == basis["current274_original_restoration"]["overlay"]
+    assert prior_binding["historical_execution_claimed_current"] is False
+    assert prior_scope["status"] == "EXACT_HISTORICAL253_ROUTING_EXECUTED_ON_ITS_AUTHENTICATED_VIEW"
+    assert prior_scope["historical_current_state"] is False and prior_scope["current_originals"] == 274
+    assert prior_scope["historical_READY"] == basis["historical253_validation_interface"]["historical_READY"]
+    assert preflight_receipt["status"] == "passed" and preflight_receipt["endpoint_count"] == 12
+    assert preflight_receipt["targets"] == basis["selected_target_order"]
+    assert preflight_receipt["source_commit"] == overlay["executed_candidate"]
+    publication = canonical239_exact_json(pins["publication"], "whole failed original9 publication")
+    sums = canonical239_exact_json(pins["SHA256SUMS"], "whole original archive member metadata")
+    parts = canonical239_exact_json(pins["parts_manifest"], "whole original16-part archive metadata")
+    closure = canonical239_exact_json(pins["closure"], "permanently closed original9 custody")
+    intake_authority = canonical239_exact_json(pins["intake_authority"], "exact three-original restoration descriptor provider")
+    intake_peer = canonical239_exact_json(pins["intake_peer"], "genuine independent original-success review")
+    assert intake_authority == overlay["complete_intake_authority"]
+    measured_remaining = canonical239_exact_json(pins["remaining_inventory"], "whole measured six-module unaccepted suffix")
+    assert intake_authority["remaining_inventory_pin"] == pins["remaining_inventory"]
+    assert intake_authority["remaining_inventory"] == measured_remaining
+    assert measured_remaining["source_candidate"] == overlay["executed_candidate"] and measured_remaining["evidence_commit"] == overlay["evidence_commit"]
+    assert measured_remaining["scope"] == {"modules":6,"endpoints":9,"explicit_inputs":113,"restored_originals_after_review":277,"registered_pool":331}
+    assert measured_remaining["whole9_acceptance"] is False and len(measured_remaining["rows"]) == 6
+    for index, row in enumerate(measured_remaining["rows"]):
+        target = old_manifest["targets"][index+3]
+        selected_interfaces = [p for p in old_inventory["complete_public_interfaces"] if p["module"] == target["module"]]
+        assert row["module"] == target["module"] and row["name"] == target["name"]
+        assert row["source"] == target["source"] and row["audit"] == target["audit"]
+        assert row["direct_imports"] == target["imports"] and row["endpoints"] == target["endpoints"]
+        assert row["full_explicit_inputs"] == [p["explicit_inputs"] for p in selected_interfaces]
+        assert row["total_explicit_inputs"] == sum(p["explicit_inputs"] for p in selected_interfaces)
+        assert row["current_run_acceptance"] == ("COMPILE_FAILED_NO_OBJECT" if index == 0 else "UNSTARTED_NO_OBJECT")
+    assert intake_authority["independent_intake"] == pins["intake_peer"] == DEPS["current277_original_restoration"]["independent_review"]
+    assert intake_peer["genuine_independent_review"] is True and intake_peer["reviewer"] == "proof_inventory"
+    assert intake_peer["check_count"] == 352 and intake_peer["all_checks_pass"] is True
+    assert intake_peer["blocking_findings"] == [] and intake_peer["subject_corrections"] == []
+    result = intake_peer["complete_execution"]
+    assert result["check_count"] == 352 and result["all_checks_pass"] is True
+    assert len(result["checks"]) == 352 and all(row["pass"] is True for row in result["checks"])
+    assert result["measured_partial_result"] == intake_authority["measured_partial_result"]
+    original = intake_peer["subject"]
+    assert all(result[k] == original[k] for k in ["candidate","run_id","job_id","attempt","evidence_commit","evidence_tree"])
+    assert original["candidate"] == overlay["executed_candidate"] and original["evidence_commit"] == overlay["evidence_commit"] and original["evidence_tree"] == overlay["evidence_tree"]
+    assert original["run_id"] == 52349143778 and original["job_id"] == 161911944279 and original["attempt"] == 1
+    assert intake_peer["scope"] == {"requested_modules":9,"requested_endpoints":12,"requested_explicit_inputs":166,"accepted_modules":3,"accepted_endpoints":3,"accepted_explicit_inputs":53,"failed_modules":1,"unstarted_modules":5,"remaining_modules":6,"remaining_endpoints":9,"remaining_explicit_inputs":113,"originals_before":274,"available_restore_only_originals":277,"registered_pool":331,"whole_scope_accepted":False,"canonical_registry_admission":False}
+    assert result["measured_partial_result"]["global_acceptance"] is None and intake_peer["prior_genuine_actual_FINAL"] == pins["previous_FINAL"]
+    custody = intake_authority["original_custody"]
+    assert custody["state"] == "PERMANENTLY_CLOSED1" and custody["root_invocations"] == 1 and custody["reviewer_invocations"] == 0
+    assert custody["original"] == original["original"] and custody["closed1"] == original["original_closure"] == pins["closure"]
+    assert len(intake_authority["accepted_details"]) == 3
+    assert intake_authority["accepted_details"] == result["accepted_details"]
+    assert intake_authority["complete_stage_receipts"] == result["complete_stage_receipts"]
+    assert intake_authority["complete_audit_logs"] == result["complete_audit_logs"]
+    assert intake_peer["accepted_modules"] == [d["module"] for d in intake_authority["accepted_details"]]
+    assert sum(len(d["endpoints"]) for d in intake_authority["accepted_details"]) == 3
+    assert sum(sum(d["full_explicit_inputs"]) for d in intake_authority["accepted_details"]) == 53
+    assert closure == overlay["complete_original_closure"]
+    assert closure["state"] == "CLOSED1_FULL_ORIGINAL_SAVED" and closure["invocations"] == 1
+    assert closure["reacquisition_permitted"] is False
+    assert closure["candidate"] == overlay["executed_candidate"] and closure["run_id"] == 52349143778
+    assert closure["job_id"] == 161911944279
+    saved_original = dict(closure["original"])
+    assert saved_original["path"].startswith("six/")
+    saved_original["path"] = "research/checkpoints/serotine94-ten-seventeen-six-20261224/" + saved_original["path"][4:]
+    assert saved_original == original["original"]
+    terminal = canonical239_exact_json(pins["terminal"], "saved terminal identity and root single-acquisition reservation")
+    assert terminal["candidate"] == overlay["executed_candidate"]
+    assert terminal["run_id"] == 52349143778 and terminal["job_id"] == 161911944279
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    assert publication == overlay["complete_original_publication"]
+    assert publication["status"] == "EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH"
+    assert publication["mathematical_status"] == "incomplete_or_failed" and publication["mathematical_acceptance"] is None
+    assert publication["source_commit"] == overlay["executed_candidate"]
+    for name, member in [("READY","controls/dependency-carriers.json"),("manifest","controls/gate_manifest.json"),("runner","controls/run_gate.py")]:
+        meta = publication["readable_files"][member]
+        complete = canonical239_exact_bytes(pins[name], "complete exact original "+name+" control")
+        assert all(meta[k] == pins[name][k] for k in ["bytes","sha256"])
+        if meta["storage"] == "single_blob":
+            assert meta["blob_sha"] == pins[name]["blob"]
+        else:
+            assert name == "READY" and meta["storage"] == "concatenated_chunks" and meta["blob_sha"] is None
+            parts_index = canonical239_exact_json(pins["READY_parts_metadata"], "whole ordinary READY text partition metadata")
+            assert parts_index["parts"] == meta["parts"]
+            text_parts = meta["parts"]
+            assert len(text_parts) == 3
+            offset = 0
+            for index, part in enumerate(text_parts):
+                assert part["index"] == index and part["offset"] == offset
+                piece = complete[offset:offset+part["bytes"]]
+                assert len(piece) == part["bytes"] and sha(piece) == part["sha256"]
+                assert hashlib.sha1(b"blob "+str(len(piece)).encode("ascii")+b"\0"+piece).hexdigest() == part["blob_sha"]
+                offset += len(piece)
+            assert offset == len(complete) == meta["bytes"]
+
+
+
+
+
+
+
+
+
+
+
+
+
+    assert int(publication["run_id"]) == 52349143778 and int(publication["attempt"]) == 1
+    assert overlay["original_custody"]["original_acquisitions"] == 1
+    assert overlay["original_custody"]["reacquisition"] == "PERMANENTLY_PROHIBITED"
+    assert overlay["original_custody"]["opaque_acquisitions"] == 0
+    assert overlay["evidence_commit"] == "a5cf7aa27f9447796ddb6ae9861cc430dc9bf139"
+    assert overlay["evidence_tree"] == "7bdf18137b8ee56a25a0e84a9f774bbad612e8b7"
+    assert overlay["executed_candidate"] == "b97a6cd9a878115b7635ffd30abbd089bc885c25"
+
+
+    postcheck = canonical239_exact_json(pins["postcheck"], "original imports unchanged after partial failure")
+    outcomes = canonical239_exact_json(pins["outcomes"], "whole original9 terminal outcomes")
+    assert postcheck["status"] == "passed" and postcheck["canonical_active_tree_changed"] is False
+    assert sorted(postcheck["selected_modules"]) == sorted(r["module"] for r in basis["modules"])
+    assert outcomes["source_commit"] == overlay["executed_candidate"] and outcomes["mathematical_acceptance_present"] is False
+    assert outcomes == overlay["complete_original_outcomes"]
+    assert outcomes["outcomes"]["GATE_OUTCOME"] == "failure"
+    assert all(outcomes["outcomes"][name] == "success" for name in ["BINDING_OUTCOME","PREFLIGHT_OUTCOME","INTAKE_OUTCOME","TOOLCHAIN_OUTCOME","CHECKER_OUTCOME","COLLECT_OUTCOME"])
+    accepted_targets = old_manifest["targets"][:3]
+    assert sorted(outcomes["module_acceptances"]) == sorted("acceptance-"+t["name"]+".json" for t in accepted_targets)
+    checker = canonical239_exact_json(pins["checker"], "original pinned official checker")
+    compiler = canonical239_exact_json(pins["compiler"], "original pinned compiler")
+    assert checker["toolchain"] == TOOLCHAIN and checker["source_commit"] == CHECKER_COMMIT
+    assert checker["executable_sha256"] == "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+    assert compiler["files"]["bin/lean"] == MANIFEST["runtime"]["compiler_sha256"]
+    assert compiler["files"]["lib/lean/libleanshared.so"] == MANIFEST["runtime"]["libleanshared_sha256"]
+    rows = overlay["new_original_descriptors"]
+    assert len(rows) == 3 and [r["module"] for r in rows] == [t["module"] for t in accepted_targets]
+    assert rows == intake_authority["restoration_descriptors"]
+    unbound_rows = [{k:v for k,v in row.items() if k != "restoration_authority"} for row in rows]
+    assert unbound_rows == result["restoration_descriptors_unbound"]
+    unbound_raw = (json.dumps(unbound_rows, ensure_ascii=False, indent=2)+"\n").encode("utf-8")
+    assert sha(unbound_raw) == intake_authority["inverse"]["expected_unbound_array_sha256"]
+
+
+    assert overlay["new_archive"] == intake_authority["archive"] and overlay["new_raw_intake"] == intake_authority["raw_intake"]
+    assert intake_authority["raw_intake"]["raw"] == publication
+    assert intake_authority["complete_current274_binding"] == prior_binding and intake_authority["complete_preflight"] == preflight_receipt and intake_authority["complete_historical253_scope"] == prior_scope
+    for index, target in enumerate(accepted_targets):
+        row = rows[index]
+        assert row["restoration_authority"] == pins["intake_peer"]
+        assert {k:v for k,v in row.items() if k != "restoration_authority"} == result["restoration_descriptors_unbound"][index]
+        detail = intake_authority["accepted_details"][index]
+        assert detail["module"] == target["module"] and detail["name"] == target["name"]
+        assert detail["source"] == target["source"] and detail["audit"] == target["audit"] and detail["endpoints"] == target["endpoints"]
+        assert detail["acceptance_pin"] == pins["acceptance:"+target["name"]]
+
+
+        short = target["name"]
+        accepted = canonical239_exact_json(pins["acceptance:"+short], "whole original individual target acceptance")
+        assert accepted == overlay["complete_original_acceptances"][index] == detail["original_acceptance"]
+        assert accepted["status"] == "passed" and accepted["verification_scope"] == "TARGET_ONLY"
+        assert accepted["source_commit"] == overlay["executed_candidate"] and int(accepted["run_id"]) == 52349143778 and int(accepted["attempt"]) == 1
+        assert accepted["module"] == target["module"] and accepted["same_object_preserved"] is True
+        assert accepted["source"] == target["source"] and accepted["imported_audit_source"] == target["audit"]
+        assert accepted["endpoints"] == target["endpoints"] and accepted["official_checker"] == checker
+        assert accepted["accepted_dependency_rebuilds"] == accepted["accepted_dependency_replays"] == 0
+        assert accepted["target_lake_trace"] is None and accepted["canonical_accepted_module_key"] is None
+        canonical239_exact_bytes(target["source"], "accepted source now restoration-only")
+        canonical239_exact_bytes(target["audit"], "unchanged original full-input audit")
+        assert row["acceptance_kind"] == "RAW_OFFICIAL_CHECKER_RECEIPTS" and row["raw_provenance"]["kind"] == "partial94"
+        assert row["source"]["bytes"] == target["source"]["bytes"] and row["source"]["sha256"] == target["source"]["sha256"]
+        assert accepted["object"] == {k:row["object"][k] for k in ["bytes","sha256"]}
+        assert row["trace"] is None and row["replay_key"] is None and row["report_id"] is None
+        assert row["direct_imports"] == target["imports"]
+        assert row["raw_provenance"]["endpoints"] == target["endpoints"]
+        assert row["raw_provenance"]["observed_axioms"] == accepted["observed_axioms"]
+        assert row["raw_provenance"]["source_commit"] == overlay["executed_candidate"]
+        assert int(row["raw_provenance"]["run_id"]) == 52349143778 and int(row["raw_provenance"]["attempt"]) == 1
+        assert row["raw_provenance"]["intake_id"] == overlay["new_raw_intake"]["id"]
+        for label in ["source","object"]:
+            member = row[label]
+            assert member["archive_id"] == overlay["new_archive"]["id"]
+            assert sums[member["member"]] == {k:member[k] for k in ["bytes","sha256"]}
+        for stage_name, prefix in [("compile","compile-"),("replay","official-replay-"),("audit","imported-type-audit-")]:
+            name = prefix+short
+            stage = canonical239_exact_json(pins[name+".json"], "original strict stage")
+            log = canonical239_exact_bytes(pins[name+".log"], "original complete stage log")
+            assert stage["status"] == "passed" and stage["returncode"] == 0
+            assert stage["wall_seconds_limit"] == 1200 and stage["address_space_bytes"] == 8589934592 and stage["stack_bytes"] == 67108864
+            assert len(stage["cpu_affinity"]) == 1
+            if stage_name == "replay":
+                assert stage["command"][0].endswith("/lean4checker") and stage["command"][-1] == target["module"]
+            else:
+                assert all(arg in stage["command"] for arg in ["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"])
+            assert len(log) == stage["log_bytes"] and sha(log) == stage["log_sha256"]
+            for suffix in [".json",".log"]:
+                key = name+suffix
+                assert accepted["actual_stage_receipts"][key] == sums[key]
+                assert all(publication["readable_files"][key][k] == sums[key][k] == pins[key][k] for k in ["bytes","sha256"])
+                assert row["raw_provenance"]["stages"][stage_name]["receipt" if suffix == ".json" else "log"] == {"archive_id":overlay["new_archive"]["id"],"member":key,**sums[key]}
+        assert row["raw_provenance"]["summary"] == {"archive_id":overlay["new_archive"]["id"],"member":"acceptance-"+short+".json",**sums["acceptance-"+short+".json"]}
+        for key, filename in [("runtime","official-checker-identity.json"),("compiler_runtime","runtime-identity.json"),("postcheck","import-postcheck.json")]:
+            assert row["raw_provenance"][key] == {"archive_id":overlay["new_archive"]["id"],"member":filename,**sums[filename]}
+        audit_member = row["raw_provenance"]["audit_source"]
+        assert audit_member["archive_id"] == overlay["new_archive"]["id"]
+        assert sums[audit_member["member"]] == {k:audit_member[k] for k in ["bytes","sha256"]}
+        assert all(audit_member[k] == target["audit"][k] for k in ["bytes","sha256"])
+        assert row["raw_provenance"]["audit_kind"] == "IMPORTED_EXPECTED_TYPES_AND_AXIOMS"
+        audit_log = canonical239_exact_bytes(pins["imported-type-audit-"+short+".log"], "whole original full-input axiom output").decode("utf-8")
+        assert audit_axioms(audit_log, target["endpoints"]) == accepted["observed_axioms"]
+        assert target["module"] not in TARGETS
+    archive = overlay["new_archive"]
+    intake = overlay["new_raw_intake"]
+    assert intake["path"] == pins["publication"]["path"] and all(intake[k] == pins["publication"][k] for k in ["blob","bytes","sha256"])
+    assert archive["bytes"] == publication["archive"]["bytes"] == parts["bytes"] == 62930957
+    assert archive["sha256"] == publication["archive"]["sha256"] == parts["sha256"] == "c39042433e12b56ec2f3dfccd2963cde55d2891cfee2aa6715485ea0d3bddb97"
+    assert len(archive["parts"]) == 16 and sum(p["bytes"] for p in archive["parts"]) == archive["bytes"]
+
+
+    assert all(all(a[k] == p[k] for k in ["path","bytes","sha256","index","offset"]) and a["blob"] == p["blob_sha"] for a,p in zip(archive["parts"],publication["archive"]["parts"]))
+    assert DEPS["modules"] == basis["modules"] + rows
+    assert DEPS["archives"] == basis["archives"] + [archive]
+    assert DEPS["raw_intakes"] == basis["raw_intakes"] + [intake]
+    assert DEPS["reports"] == basis["reports"]
+    assert DEPS["selected_module_count"] == len(DEPS["modules"]) == 277
+    assert len(DEPS["archives"]) == 40 and len(DEPS["raw_intakes"]) == 29 and len(DEPS["reports"]) == 2
+    for key in ["original_schema_adapter","legacy_original_view","canonical_report_routing","original_closure_extension","current_original_extension","pending_source_queue","global_original_availability","current_global_original_admission","next9_pending_source_preservation","comparison_base_commit","comparison_base_tree","current239_original_restoration","historical232_validation_interface","canonical239_report_routing","external_original_canonical_extension","current241_original_restoration","historical239_validation_interface","current242_original_restoration","historical241_validation_interface","current253_original_restoration","historical242_validation_interface","current274_original_restoration","historical253_validation_interface","remaining9_measured_source_repair"]:
+        assert DEPS[key] == basis[key], key
+
+    assert DEPS["original_current_accepted_total"] == 331
+    registered = dict(basis["registered_pool_unchanged"])
+    registered["additional_native_originals_for_restoration"] += 3
+    assert DEPS["registered_pool_unchanged"] == registered
+    global_overlay = json.loads(json.dumps(basis["global_native_success_overlay"]))
+    global_overlay["additional_available_rows"] += rows
+    global_overlay["additional_whole_contexts"] += [intake]
+    global_overlay["additional_archives"] += [archive]
+    global_overlay["combined_available_rows"] += 3
+    global_overlay["combined_whole_contexts"] += 1
+    assert DEPS["global_native_success_overlay"] == global_overlay
+    targets = overlay["complete_current_targets"]
+    interfaces = overlay["complete_current_interfaces"]
+    historical_targets = json.loads(json.dumps(old_manifest["targets"][3:]))
+    assert historical_targets[0]["source"] == overlay["measured_repair"]["before_source"]
+    historical_targets[0]["source"] = overlay["measured_repair"]["after_source"]
+    assert targets == historical_targets and len(targets) == 6
+    assert interfaces == old_inventory["complete_public_interfaces"][3:] and len(interfaces) == 9
+    assert sum(p["explicit_inputs"] for p in interfaces) == 113
+    repair_record = canonical239_exact_json(overlay["measured_repair"]["contract"], "complete measured Prefix-decider repair")
+    repair_peer = canonical239_exact_json(overlay["measured_repair"]["independent_review"], "genuine BP54 source review")
+    old_source = old_inventory["complete_fresh_source_records"][3]["complete_source"]
+    new_source = canonical239_exact_bytes(targets[0]["source"], "exact selected Prefix-decider repair").decode("utf-8")
+    assert repair_record["complete_old_source"] == old_source and repair_record["complete_new_source"] == new_source
+    patch = repair_record["patch"]
+    assert patch["kind"] == "single_literal_replacement" and patch["offset"] == 12107
+    assert patch["before"] == "  exact ⟨admissible, edge, targetAdmissible, by decide, by decide,\n"
+    assert patch["after"] == "  exact ⟨admissible, edge, targetAdmissible, (by unfold Prefix; decide), by decide,\n"
+    assert old_source.count(patch["before"]) == new_source.count(patch["after"]) == 1
+    assert old_source.index(patch["before"]) == patch["offset"]
+    assert old_source.replace(patch["before"],patch["after"],1) == new_source
+    assert new_source.replace(patch["after"],patch["before"],1) == old_source
+    assert len(new_source.encode("utf-8")) == len(old_source.encode("utf-8"))+17
+    assert all(repair_record["new_source"][k] == targets[0]["source"][k] for k in ["blob","bytes","sha256"])
+    assert repair_record["old_source"] == old_manifest["targets"][3]["source"]
+    assert repair_record["audit"] == targets[0]["audit"]
+    assert repair_record["complete_audit"] == old_inventory["complete_fresh_source_records"][3]["complete_audit"]
+    assert repair_record["whole_public_headers_unchanged"] is True and repair_record["all_other_bytes_literal"] is True
+    assert repair_record["statement_weakened"] is False and repair_record["new_axioms"] is False
+    assert [p["explicit_inputs"] for p in repair_record["public_endpoints"]] == [7,10,0]
+    assert repair_peer["genuine_independent_review"] is True and repair_peer["reviewer"] == "/root/boundary_physical"
+    assert repair_peer["result"]["independent_checks"] == 54 and repair_peer["result"]["all_pass"] is True
+    assert repair_peer["result"]["blocking_findings"] == [] and repair_peer["result"]["subject_corrections"] == []
+    assert repair_peer["subject"] == overlay["measured_repair"]["contract"]
+    assert repair_peer["source"] == targets[0]["source"] and repair_peer["audit"] == targets[0]["audit"]
+    repair_execution = repair_peer["complete_independent_execution"]
+    assert repair_execution["check_count"] == 54 and repair_execution["all_checks_pass"] is True
+    assert len(repair_execution["checks"]) == 54 and all(c["pass"] is True for c in repair_execution["checks"])
+    transport_execution = {name:canonical239_exact_json(pins["transport_"+name+"_execution"],"original successful R1 "+name) for name in ["fixture","selection","diagnostic"]}
+    assert transport_execution == intake_authority["complete_transport_execution"] == result["complete_transport"] == transport["complete_transport_execution"]
+    assert transport_execution["fixture"]["count"] == 28 and transport_execution["fixture"]["all_pass"] is True
+    assert all(c["pass"] is True for c in transport_execution["fixture"]["checks"])
+    assert transport_execution["fixture"]["network_calls"] == transport_execution["fixture"]["native_actions"] == 0
+    assert transport_execution["fixture"]["source"] == pins["transport_helper"]
+    assert transport_execution["selection"]["selection"] == transport["complete_overlay"]
+    assert transport_execution["diagnostic"]["status"] == "EXACT_ORIGINAL_ARCHIVE_BYTES_READY"
+    assert transport_execution["diagnostic"]["decoded_git_blob"] == transport["complete_overlay"]["immutable_git_blob"]
+    assert transport_execution["diagnostic"]["decoded_bytes"] == transport["complete_overlay"]["provider"]["bytes"]
+    assert transport_execution["diagnostic"]["decoded_sha256"] == transport["complete_overlay"]["provider"]["sha256"]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    assert MANIFEST["targets"] == targets
+    assert TARGETS == DEPS["selected_target_order"] == [r["module"] for r in targets]
+    assert len(TARGETS) == len(set(TARGETS)) == 6
+    assert sum(len(r["endpoints"]) for r in targets) == 9
+    assert not set(TARGETS) & {r["module"] for r in DEPS["modules"]}
+    assert MANIFEST["execution"]["full_explicit_audit_arguments"] == 113
+    current_inventory = canonical239_exact_json(DEPS["source_inventory"], "complete current6 source inventory")
+    assert current_inventory["targets"] == targets and current_inventory["complete_public_interfaces"] == interfaces
+    assert current_inventory["source_authorities"] == overlay["complete_source_authorities"]
+    assert len(current_inventory["complete_fresh_source_records"]) == 6
+    for index, target in enumerate(targets):
+        source = canonical239_exact_bytes(target["source"], target["module"]+" exact selected source")
+        audit = canonical239_exact_bytes(target["audit"], target["module"]+" exact selected audit")
+        record = current_inventory["complete_fresh_source_records"][index]
+        assert record["module"] == target["module"] and record["source"] == target["source"] and record["audit"] == target["audit"]
+        assert record["complete_source"].encode("utf-8") == source and record["complete_audit"].encode("utf-8") == audit
+        assert record["direct_imports"] == target["imports"]
+        selected_interfaces = [p for p in interfaces if p["module"] == target["module"]]
+        assert [p["name"] for p in selected_interfaces] == target["endpoints"]
+        assert record["public_interfaces"] == [{k:v for k,v in p.items() if k != "module"} for p in selected_interfaces]
+        assert all(p["ordered_application_verified"] and p["source_audit_type_equal_after_exact_owning_qualification"] for p in selected_interfaces)
+    assert DEPS["fresh_scope"] == {"modules":6,"endpoints":9,"explicit_inputs":113,"full_argument_counts":basis["fresh_scope"]["full_argument_counts"][3:],"imported_audit_processes":6,"visibility_only_helpers":0}
+    limits = dict(basis["resource_limits"])
+    limits.update(native_targets=6,official_target_replays=6,explicit_imported_type_examples=9,accepted_dependency_modules=277,selected_dependency_modules=277,full_explicit_audit_arguments=113,fresh_target_imported_audit_processes=6)
+    assert DEPS["resource_limits"] == limits
+    assert DEPS["retained_original_restore_roots"] == basis["retained_original_restore_roots"]
+    assert DEPS["conserved_original_restore_roots"] == overlay["conserved_original_restore_roots"] == sorted(set(basis["requested_roots"]) | {r["module"] for r in rows})
+    roots = sorted({m for t in targets for m in t["imports"] if m not in TARGETS and m not in {"Std","Lean"}})
+    assert DEPS["fresh_import_roots"] == overlay["fresh_import_roots"] == roots
+    assert DEPS["requested_roots"] == overlay["requested_roots"] == sorted(set(roots) | set(DEPS["retained_original_restore_roots"]) | set(DEPS["conserved_original_restore_roots"]))
+    assert DEPS["dependency_graph"] == overlay["original_graph"]
+    names = {r["module"] for r in DEPS["modules"]}
+    assert len(names) == 277
+    module_rows = {r["module"]:r for r in DEPS["modules"]}
+    reached = set()
+    pending = list(DEPS["requested_roots"])
+    while pending:
+        n = pending.pop()
+        if n in reached:
+            continue
+        assert n in module_rows
+        reached.add(n)
+        pending += [m for m in module_rows[n]["direct_imports"] if m.startswith("P196.")]
+    assert reached == names
+    edges = [(r["module"],m) for r in DEPS["modules"] for m in r["direct_imports"]]
+    edges += [(r["module"],m) for r in targets for m in r["imports"]]
+    graph = DEPS["dependency_graph"]
+    assert sorted(edges) == sorted(tuple(e) for e in graph["edges"])
+    order = graph["topological_order"]
+    assert len(order) == len(set(order)) == 283 and set(order) == names | set(TARGETS)
+    positions = {n:i for i,n in enumerate(order)}
+    assert all(positions[d] < positions[n] for n,d in edges if d.startswith("P196."))
+    assert graph["project_node_count"] == 283 and graph["project_edge_count"] == sum(d.startswith("P196.") for n,d in edges)
+    assert graph["explicit_graph_node_count"] == 285 and graph["explicit_graph_edge_count"] == len(edges)
+    assert graph["runtime_only_edge"] == basis["dependency_graph"]["runtime_only_edge"] == ["Std","Lean"]
+    assert graph["runtime_augmented_edge_count"] == len(edges)+1
+    counts = dict(basis["actual_current_kind_counts"])
+    counts["RAW_OFFICIAL_CHECKER_RECEIPTS"] += 3
+    assert DEPS["actual_current_kind_counts"] == counts
+    available = DEPS["available_R94_originals"]
+    assert available["available_rows"] == basis["available_R94_originals"]["available_rows"] + rows
+    assert available["available_raw_intakes"] == basis["available_R94_originals"]["available_raw_intakes"] + [intake]
+    assert available["available_archives"] == basis["available_R94_originals"]["available_archives"] + [archive]
+    assert available["active_R94_rows"] == 109
+    assert available["active_R94_module_names"] == sorted(r["module"] for r in DEPS["modules"] if r["acceptance_kind"] == "RAW_OFFICIAL_CHECKER_RECEIPTS")
+    assert available["available_row_count"] == 154 and available["available_whole_context_count"] == 49
+    assert available["archival_only_R94_module_names"] == basis["available_R94_originals"]["archival_only_R94_module_names"]
+    assert available["archival_only_R94_rows"] == 45
+    historical = DEPS["historical274_validation_interface"]
+    assert historical["current_global_state"] is False and historical["historical_READY"] == CANONICAL277_HISTORICAL274_PIN
+    assert historical["historical_originals"] == 274 and historical["current_originals"] == 277
+    save("canonical277-original-restoration-binding.json",{
+        "status":"CURRENT277_EXACT_ORIGINAL_RESTORATION_AND_REMAINING6_BOUND",
+        "registry_pool":331,"registry_mutation":False,"new_registry_admission":False,
+        "restored_originals":277,"new_original_successes":[r["module"] for r in rows],
+        "new_original_objects":[r["object"] for r in rows],
+        "complete_report_ids":[r["id"] for r in DEPS["reports"]],
+        "targets":TARGETS,"endpoints":9,"full_explicit_inputs":113,
+        "current_overlay":expected,"historical_validation":overlay["historical_validation"],
+        "historical_execution_claimed_current":False,
+        "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,
+        "original_endpoint_calls":0,"canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED",
+        "new_cohort_native_status":"PENDING"
+    })
+
+def canonical277_historical_original_view():
+    global DEPS
+    current = DEPS
+    assert current["modules"][:274] == CANONICAL277_HISTORICAL274_READY["modules"]
+    assert len(current["modules"]) == 277
+    try:
+        DEPS = CANONICAL277_HISTORICAL274_READY
+        legacy, historical = canonical274_historical_original_view()
+    finally:
+        DEPS = current
+    save("canonical277-historical274-validation-scope.json",{
+        "status":"EXACT_HISTORICAL274_ROUTING_EXECUTED_ON_ITS_AUTHENTICATED_VIEW",
+        "historical_current_state":False,"historical_originals":274,"current_originals":277,
+        "current_mandatory_binding":"canonical277-original-restoration-binding.json",
+        "historical_READY":CANONICAL277_HISTORICAL274_PIN,
+        "nested_historical253_scope":"canonical274-historical253-validation-scope.json",
+        "original_schema_adapter_changed":False
+    })
+    return legacy, historical
+
 # Current remaining6 validation binds232 originals and the measured suffix.
 # The literal remaining8 validator retains its saved historical230 execution scope.
 def remaining6_load_historical_ready():
@@ -3408,7 +3933,7 @@ def preflight():
     assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()==os.environ["GITHUB_SHA"]
     assert MANIFEST["verification_scope"]=="TARGET_ONLY"
     assert [r["module"] for r in MANIFEST["targets"]]==TARGETS
-    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==12
+    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==9
     registry=json.loads((HERE/"target-registry.json").read_text())
     assert registry["verification_scope"]=="TARGET_ONLY" and registry["active_registry_modified"] is False
     assert registry["modules"]==TARGETS and registry["roots"]==TARGETS
@@ -3421,11 +3946,11 @@ def preflight():
     match((ROOT/"AGENTS.md").read_bytes(),MANIFEST["policy"],"live policy snapshot")
     active_tree_unchanged()
     assert DEPS["status"]=="READY_EXACT_ORIGINAL_INPUTS" and DEPS["modules"] and DEPS["archives"],"LAUNCH_BLOCKED: accepted import bindings are incomplete"
-    assert DEPS["reports"]==[{"id":"original-full","path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/original-accepted-report.json","blob_sha":"fe957dc781a172e73ced728f21e2f10a62d5a337","bytes":4009636,"sha256":"8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d","source_commit":"92af573a93dc23479019fd189ca711318fb086a1"},{"id":"incoming-original-full","path":"research/checkpoints/serotine92-incoming-predecessor-prefix/evidence/run-51660194844-1/verification.json","blob_sha":"7f33fe11d46cd313a2d3db0544a3ea6e7d415af7","bytes":802761,"sha256":"d955fae78445b6a54525ed43aa79c74b77d17720dd9cb7d6fb110d3ca8cef2ea","source_commit":"a082a2560803c28970e9e931f28af6fbc3590ba7"}] and len(DEPS["raw_intakes"])==28,"Both whole canonical reports and all28 exact raw contexts are required"
+    assert DEPS["reports"]==[{"id":"original-full","path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/original-accepted-report.json","blob_sha":"fe957dc781a172e73ced728f21e2f10a62d5a337","bytes":4009636,"sha256":"8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d","source_commit":"92af573a93dc23479019fd189ca711318fb086a1"},{"id":"incoming-original-full","path":"research/checkpoints/serotine92-incoming-predecessor-prefix/evidence/run-51660194844-1/verification.json","blob_sha":"7f33fe11d46cd313a2d3db0544a3ea6e7d415af7","bytes":802761,"sha256":"d955fae78445b6a54525ed43aa79c74b77d17720dd9cb7d6fb110d3ca8cef2ea","source_commit":"a082a2560803c28970e9e931f28af6fbc3590ba7"}] and len(DEPS["raw_intakes"])==29,"Both whole canonical reports and all29 exact raw contexts are required"
     assert DEPS["original_schema_adapter"]["native_proof_execution"] is False
     assert DEPS["original_schema_adapter"]["metadata_files"],"LAUNCH_BLOCKED: original legacy receipt metadata is missing"
     modules={r["module"]:r for r in DEPS["modules"]}
-    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==274 and not set(TARGETS)&set(modules)
+    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==277 and not set(TARGETS)&set(modules)
     target_toolchain_imports=sorted({m for r in MANIFEST["targets"] for m in r["imports"] if not m.startswith("P196.")})
     assert target_toolchain_imports==DEPS["target_source_toolchain_imports"]==[]
     fresh_roots=sorted({m for r in MANIFEST["targets"] for m in r["imports"] if m not in TARGETS and m not in {"Std","Lean"}})
@@ -3433,15 +3958,15 @@ def preflight():
     assert DEPS["fresh_import_roots"]==fresh_roots
     assert DEPS["retained_original_restore_roots"]==retained_roots
     assert set(retained_roots)<=set(modules) and not set(retained_roots)&set(TARGETS)
-    assert DEPS["conserved_original_restore_roots"]==["P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix","P196.Agent104P620Witness.PalindromeBridge","P196.Agent124ForwardInvariant.A124W3Tree","P196.Agent124ForwardInvariant.Agent124Forward","P196.Direct196Nongrowth.BZeroSevenEightTwoSixIncoming","P196.Direct196Nongrowth.COneLowThreeZeroFourthBound","P196.Direct196Nongrowth.COneSevenEightTwoSixDZeroWidth","P196.Direct196Nongrowth.COneSevenEightTwoSixFourth","P196.Direct196Nongrowth.CanonicalTenNineThreeBZeroWidthReturn","P196.Direct196Nongrowth.CanonicalTenNineThreeCOneFiveOlderReturn","P196.Direct196Nongrowth.CanonicalTenNineThreeCOneOlderReturn","P196.Direct196Nongrowth.CanonicalTenNineThreeFourteenReturn","P196.Direct196Nongrowth.CanonicalTenNineThreeSixOlderReturn","P196.Direct196Nongrowth.CanonicalTenNineTwoOlderGrowth","P196.Direct196Nongrowth.FiveEightSixIncoming","P196.Direct196Nongrowth.FiveFourElevenActualClockBoundary","P196.Direct196Nongrowth.FiveFourElevenFiveOlderSteps","P196.Direct196Nongrowth.FiveGrowingTerminalProduct","P196.Direct196Nongrowth.FiveRemainingFourthIncoming","P196.Direct196Nongrowth.FiveRemainingThreeStepGrowth","P196.Direct196Nongrowth.FiveSixTwoOneEightActualHistory","P196.Direct196Nongrowth.FiveSixTwoOneTenActualHistory","P196.Direct196Nongrowth.FiveSixTwoSeventeenActualHistory","P196.Direct196Nongrowth.FiveTwelveElevenSeventeenOneOlderGrowth","P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming","P196.Direct196Nongrowth.FourFourteenSixteenCZeroIncoming","P196.Direct196Nongrowth.FourFourteenSixteenReflectedZeroFourth","P196.Direct196Nongrowth.FourFourteenSixteenSixOlderGrowth","P196.Direct196Nongrowth.FourNineAndFourteenSixteenIncoming","P196.Direct196Nongrowth.FourNineSixteenThreeOlderObstruction","P196.Direct196Nongrowth.FourteenSevenSixteenFourthConstraint","P196.Direct196Nongrowth.FourteenSevenSixteenFourthWidth","P196.Direct196Nongrowth.FourteenSevenSixteenIncoming","P196.Direct196Nongrowth.FourteenSixteenSeventeenFourOlderGrowth","P196.Direct196Nongrowth.FourteenThreeIncoming","P196.Direct196Nongrowth.NineNineElevenEarlierFiveFourth","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleNine","P196.Direct196Nongrowth.NineNineElevenOldestFiveIncomingActual","P196.Direct196Nongrowth.NineNineTwelveThirteenIncoming","P196.Direct196Nongrowth.OneEightTenElevenIncoming","P196.Direct196Nongrowth.OneThreeFourteenAndTwoSevenEightOlderGrowth","P196.Direct196Nongrowth.OneThreeSevenTerminalCounterexample","P196.Direct196Nongrowth.OneThreeTenTerminalCounterexamples","P196.Direct196Nongrowth.OneTwoNineIncoming","P196.Direct196Nongrowth.OneZeroElevenTwoIncoming","P196.Direct196Nongrowth.OneZeroThirdLower","P196.Direct196Nongrowth.SevenEightTwoSixIncoming","P196.Direct196Nongrowth.SevenEightTwoSixOlderGrowing","P196.Direct196Nongrowth.SevenOneElevenSixteenIncoming","P196.Direct196Nongrowth.SevenThreeSixteenIncoming","P196.Direct196Nongrowth.SixFiveFourEightSixOlderSteps","P196.Direct196Nongrowth.SixZeroFourteenThreeOlderSteps","P196.Direct196Nongrowth.SixteenOneFiveOlderExclusion","P196.Direct196Nongrowth.SixteenOneZeroFiveOlderSteps","P196.Direct196Nongrowth.SixteenTenZeroFiveOlderSteps","P196.Direct196Nongrowth.StrongFourNineTerminalProduct","P196.Direct196Nongrowth.TenNineTwoThreeIncoming","P196.Direct196Nongrowth.TenSevenSixteenIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineElevenFirstThreeIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineInitialSixEarlierHistory","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineNineElevenIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSevenSevenFourthBound","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSixteenSevenObstruction","P196.Direct196Nongrowth.ThirdElevenTerminalCarry","P196.Direct196Nongrowth.ThirdFourteenTerminalObstruction","P196.Direct196Nongrowth.ThirdThirteenTerminalCarry","P196.Direct196Nongrowth.ThirdTwelveTerminalCarry","P196.Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming","P196.Direct196Nongrowth.TwelveEightSixteenFourOlderSteps","P196.Direct196Nongrowth.TwelveSeventeenFourOlderExclusion","P196.Direct196Nongrowth.TwelveSeventeenOlderRows","P196.Direct196Nongrowth.TwoFourEighteenIncoming","P196.Direct196Nongrowth.TwoOneTwoSixIncoming","P196.Direct196Nongrowth.TwoSevenEightIncoming","P196.Direct196Nongrowth.TwoSeventeenSmallIncoming","P196.Direct196Overflow.ForwardPrefix","P196.Direct196Overflow.ZeroGapASecondActual","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Foundations.LychrelDigitSums","P196.Prefix10171.Branch1279.PhysicalTransport"]
+    assert DEPS["conserved_original_restore_roots"]==["P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix","P196.Agent104P620Witness.PalindromeBridge","P196.Agent124ForwardInvariant.A124W3Tree","P196.Agent124ForwardInvariant.Agent124Forward","P196.Direct196Nongrowth.BZeroSevenEightTwoSixIncoming","P196.Direct196Nongrowth.COneLowThreeZeroFourthBound","P196.Direct196Nongrowth.COneSevenEightTwoSixDZeroWidth","P196.Direct196Nongrowth.COneSevenEightTwoSixFourth","P196.Direct196Nongrowth.CanonicalTenNineThreeBZeroWidthReturn","P196.Direct196Nongrowth.CanonicalTenNineThreeCOneDOneReturn","P196.Direct196Nongrowth.CanonicalTenNineThreeCOneFiveOlderReturn","P196.Direct196Nongrowth.CanonicalTenNineThreeCOneOlderReturn","P196.Direct196Nongrowth.CanonicalTenNineThreeFourteenReturn","P196.Direct196Nongrowth.CanonicalTenNineThreeSixOlderReturn","P196.Direct196Nongrowth.CanonicalTenNineTwoOlderGrowth","P196.Direct196Nongrowth.FiveEightSixIncoming","P196.Direct196Nongrowth.FiveFourElevenActualClockBoundary","P196.Direct196Nongrowth.FiveFourElevenFiveOlderSteps","P196.Direct196Nongrowth.FiveGrowingTerminalProduct","P196.Direct196Nongrowth.FiveRemainingFourthIncoming","P196.Direct196Nongrowth.FiveRemainingThreeStepGrowth","P196.Direct196Nongrowth.FiveSixTwoOneEightActualHistory","P196.Direct196Nongrowth.FiveSixTwoOneTenActualHistory","P196.Direct196Nongrowth.FiveSixTwoSeventeenActualHistory","P196.Direct196Nongrowth.FiveTwelveElevenSeventeenOneOlderGrowth","P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming","P196.Direct196Nongrowth.FourFourteenSixteenCZeroIncoming","P196.Direct196Nongrowth.FourFourteenSixteenReflectedZeroFourth","P196.Direct196Nongrowth.FourFourteenSixteenSixOlderGrowth","P196.Direct196Nongrowth.FourNineAndFourteenSixteenIncoming","P196.Direct196Nongrowth.FourNineSixteenThreeOlderObstruction","P196.Direct196Nongrowth.FourteenSevenSixteenFourthConstraint","P196.Direct196Nongrowth.FourteenSevenSixteenFourthWidth","P196.Direct196Nongrowth.FourteenSevenSixteenIncoming","P196.Direct196Nongrowth.FourteenSixteenSeventeenFourOlderGrowth","P196.Direct196Nongrowth.FourteenThreeIncoming","P196.Direct196Nongrowth.NineNineElevenEarlierFiveFourth","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleNine","P196.Direct196Nongrowth.NineNineElevenOldestFiveIncomingActual","P196.Direct196Nongrowth.NineNineTwelveThirteenIncoming","P196.Direct196Nongrowth.OneEightTenElevenIncoming","P196.Direct196Nongrowth.OneThreeFourteenAndTwoSevenEightOlderGrowth","P196.Direct196Nongrowth.OneThreeSevenTerminalCounterexample","P196.Direct196Nongrowth.OneThreeTenTerminalCounterexamples","P196.Direct196Nongrowth.OneTwoNineIncoming","P196.Direct196Nongrowth.OneZeroElevenTwoIncoming","P196.Direct196Nongrowth.OneZeroThirdLower","P196.Direct196Nongrowth.SevenEightTwoSixIncoming","P196.Direct196Nongrowth.SevenEightTwoSixOlderGrowing","P196.Direct196Nongrowth.SevenOneElevenSixteenIncoming","P196.Direct196Nongrowth.SevenThreeSixteenIncoming","P196.Direct196Nongrowth.SixFiveFourEightSixOlderSteps","P196.Direct196Nongrowth.SixZeroFourteenThreeOlderSteps","P196.Direct196Nongrowth.SixteenOneFiveOlderExclusion","P196.Direct196Nongrowth.SixteenOneZeroFiveOlderSteps","P196.Direct196Nongrowth.SixteenTenFiveFourteenFiveOlderSteps","P196.Direct196Nongrowth.SixteenTenTenNineFiveOlderSteps","P196.Direct196Nongrowth.SixteenTenZeroFiveOlderSteps","P196.Direct196Nongrowth.StrongFourNineTerminalProduct","P196.Direct196Nongrowth.TenNineTwoThreeIncoming","P196.Direct196Nongrowth.TenSevenSixteenIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineElevenFirstThreeIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineInitialSixEarlierHistory","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineNineElevenIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSevenSevenFourthBound","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSixteenSevenObstruction","P196.Direct196Nongrowth.ThirdElevenTerminalCarry","P196.Direct196Nongrowth.ThirdFourteenTerminalObstruction","P196.Direct196Nongrowth.ThirdThirteenTerminalCarry","P196.Direct196Nongrowth.ThirdTwelveTerminalCarry","P196.Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming","P196.Direct196Nongrowth.TwelveEightSixteenFourOlderSteps","P196.Direct196Nongrowth.TwelveSeventeenFourOlderExclusion","P196.Direct196Nongrowth.TwelveSeventeenOlderRows","P196.Direct196Nongrowth.TwoFourEighteenIncoming","P196.Direct196Nongrowth.TwoOneTwoSixIncoming","P196.Direct196Nongrowth.TwoSevenEightIncoming","P196.Direct196Nongrowth.TwoSeventeenSmallIncoming","P196.Direct196Overflow.ForwardPrefix","P196.Direct196Overflow.ZeroGapASecondActual","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Foundations.LychrelDigitSums","P196.Prefix10171.Branch1279.PhysicalTransport"]
     assert DEPS["requested_roots"]==sorted(set(fresh_roots)|set(retained_roots)|set(DEPS["conserved_original_restore_roots"]))
     assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==2
-    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==106
+    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==109
     assert sum(r["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="original_history_native_ledger" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="ISOLATED_ACCEPTANCE" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED" for r in modules.values())==166
-    canonical274_historical_original_view()
+    canonical277_historical_original_view()
     for row in modules.values():
         assert row["source"] and row["object"],"LAUNCH_BLOCKED: missing accepted source/object"
         if row["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT":
@@ -3490,7 +4015,7 @@ def preflight():
     assert not WORK.exists(),"Fresh isolated object overlay required"
     assert "LEAN4CHECKER" not in os.environ
     save("preflight.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":12,"canonical_active_tree_changed":False,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":9,"canonical_active_tree_changed":False,
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def archive_index(ident):
     if ident in ARCHIVES: return ARCHIVES[ident]
@@ -4789,7 +5314,7 @@ def restore():
     match(adapter_path.read_bytes(),adapter_pin,"original provider schema adapter")
     adapter_spec=importlib.util.spec_from_file_location("r94_original_provider_schema_adapter",adapter_path)
     adapter=importlib.util.module_from_spec(adapter_spec);adapter_spec.loader.exec_module(adapter)
-    legacy,historical=canonical274_historical_original_view()
+    legacy,historical=canonical277_historical_original_view()
     legacy_reports=canonical239_report_legacy_view(DEPS,legacy,reports,MANIFEST)
     schema_context=adapter.prepare(legacy,historical,legacy_reports,original_bytes,audit_axioms,ROOT,relative,match,save)
     legacy_r1_exact_git_blob_transport(schema_context)
@@ -5040,11 +5565,11 @@ def verify():
           "canonical_accepted_module_key":None,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0}
         save("acceptance-"+name+".json",result);accepted.append(result)
     active_tree_unchanged();check_dependencies()
-    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==12
+    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==9
     save("acceptance.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":12,
-      "fresh_target_compilations":9,"fresh_target_official_replays":9,"explicit_imported_type_audits":12,
-      "fresh_target_imported_audit_processes":9,"explicit_imported_type_examples":12,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":9,
+      "fresh_target_compilations":6,"fresh_target_official_replays":6,"explicit_imported_type_audits":9,
+      "fresh_target_imported_audit_processes":6,"explicit_imported_type_examples":9,
       "canonical_verifier_invoked":False,"canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED",
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def collect():
@@ -5087,7 +5612,7 @@ if __name__=="__main__":
     parser.add_argument("stage",choices=["preflight","restore","official_checker","verify","collect"])
     args=parser.parse_args()
     try:
-        canonical274_original_binding()
+        canonical277_original_binding()
         globals()[args.stage]()
     except Exception as exc:
         save(args.stage+"-failure.json",{"status":"blocked" if str(exc).startswith("LAUNCH_BLOCKED:") else "failed",

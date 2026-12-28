@@ -1,0 +1,94 @@
+function reviewPrefixDeciderRepair(B,U,parse){
+  const checks=[],findings=[];
+  const eq=(a,b)=>U.canonical(a)===U.canonical(b);
+  const pinEqual=(a,b)=>a&&b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+  function ck(id,test,detail){const r={id,pass:!!test};if(detail!==undefined)r.detail=detail;checks.push(r);if(!test)findings.push(r);}
+  for(const[name,b]of Object.entries(B)){
+    ck("identity."+name,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+    if("value"in b)ck("raw_parsed."+name,eq(JSON.parse(b.raw),b.value));
+  }
+  if(findings.length)return {all_checks_pass:false,check_count:checks.length,checks,blocking_findings:findings};
+  const C=B.repair.value,O=B.old_source.raw,S=B.source.raw,A=B.audit.raw,P=B.prefix_provider.raw,L=B.original_saved_log.raw,Z=B.closure.value;
+  ck("old_source_join",pinEqual(C.old_source,B.old_source.pin)&&C.complete_old_source===O);
+  ck("selected_source_join",pinEqual(C.new_source,B.source.pin)&&C.complete_new_source===S);
+  ck("audit_join",pinEqual(C.audit,B.audit.pin)&&C.complete_audit===A);
+  ck("saved_original_join",pinEqual(C.failure.original,B.original_saved_log.pin)&&pinEqual(Z.original,B.original_saved_log.pin));
+  ck("closed_original_join",pinEqual(C.failure.closure,B.closure.pin)&&Z.state==="CLOSED1_FULL_ORIGINAL_SAVED"&&Z.invocations===1&&Z.reacquisition_permitted===false);
+  ck("exact_native_identity",Z.candidate==="b97a6cd9a878115b7635ffd30abbd089bc885c25"&&Z.run_id===52349143778&&Z.job_id===161911944279&&Z.run_attempt===1);
+  const before="  exact ⟨admissible, edge, targetAdmissible, by decide, by decide,\n";
+  const after="  exact ⟨admissible, edge, targetAdmissible, (by unfold Prefix; decide), by decide,\n";
+  ck("single_authorized_patch",C.patch.kind==="single_literal_replacement"&&C.patch.before===before&&C.patch.after===after);
+  ck("old_span_unique",O.split(before).length===2);
+  ck("new_span_unique",S.split(after).length===2);
+  const at=O.indexOf(before),newAt=S.indexOf(after);
+  ck("exact_offset",at===12107&&at===C.patch.offset&&newAt===at);
+  ck("forward_whole_bytes",O.replace(before,after)===S);
+  ck("inverse_whole_bytes",S.replace(after,before)===O);
+  ck("seventeen_byte_delta",U.bytes(S)-U.bytes(O)===17&&U.bytes(before)===69&&U.bytes(after)===86);
+  const outsideOld=O.slice(0,at)+O.slice(at+before.length),outsideNew=S.slice(0,newAt)+S.slice(newAt+after.length);
+  ck("outside_literal",outsideOld===outsideNew&&U.bytes(outsideOld)===12489);
+  ck("outside_digest",U.sha256(outsideOld)==="fd7363a902f311fc111f779bebf3456a7d743462e241447de90d8f241237f59e");
+  const module="P196.Direct196Nongrowth.ThreeElevenSeventeenIncoming";
+  const oldAPI=parse(O,A,module),newAPI=parse(S,A,module);
+  ck("all_interfaces_literal",eq(oldAPI,newAPI));
+  ck("full7_10_0",newAPI.endpoint_count===3&&newAPI.explicit_inputs===17&&eq(newAPI.interfaces.map(x=>x.explicit_inputs),[7,10,0]));
+  for(const [j,api]of newAPI.interfaces.entries()){
+    ck("type_and_application."+j,api.source_audit_whitespace_type_equal&&api.source_audit_type_equal_after_exact_owning_qualification&&api.ordered_application_verified);
+    ck("qualified_queries."+j,A.includes("#check "+api.name)&&A.includes("#print axioms "+api.name));
+    const advertised=C.public_endpoints[j];
+    ck("advertised_header."+j,advertised.name===api.name&&advertised.explicit_inputs===api.explicit_inputs&&eq(advertised.ordered_inputs,api.ordered_inputs)&&advertised.complete_source_header===api.complete_source_header);
+  }
+  ck("single_import_preserved",eq(newAPI.source_imports,["P196.Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming"])&&eq(oldAPI.source_imports,newAPI.source_imports));
+  ck("audit_import_preserved",eq(newAPI.audit_imports,[module]));
+  const witnessStart=O.indexOf("theorem second_seventeen_growing_witness");
+  ck("all_earlier_proofs_literal",witnessStart>0&&O.slice(0,witnessStart)===S.slice(0,witnessStart));
+  const defStart=O.indexOf("def secondSeventeenSource");
+  ck("witness_definitions_literal",defStart>0&&O.slice(defStart,witnessStart)===S.slice(defStart,witnessStart));
+  ck("strict_source_options",eq([...O.matchAll(/^set_option\s+[^\n]+/gm)].map(m=>m[0]),[...S.matchAll(/^set_option\s+[^\n]+/gm)].map(m=>m[0]))&&S.includes("set_option autoImplicit false\nset_option Elab.async false"));
+  ck("strict_audit_options",A.includes("set_option autoImplicit false\nset_option Elab.async false"));
+  ck("no_bypass_or_new_axiom",!/\b(sorry|admit|native_decide|unsafe)\b|^\s*axiom\s|set_option\s+(maxHeartbeats|maxRecDepth|warningAsError|linter)/m.test(S));
+  ck("no_statement_weakening",C.whole_public_headers_unchanged===true&&C.statement_weakened===false&&C.new_axioms===false&&C.all_other_bytes_literal===true);
+  ck("exact_Prefix_provider",pinEqual(C.prefix_definition.pin,B.prefix_provider.pin)&&C.prefix_definition.module==="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction");
+  const prefix="def Prefix (q : Nat → Nat) (L a b c : Nat) : Prop :=\n  3 ≤ L ∧ q 0 = a ∧ q 1 = b ∧ q 2 = c";
+  ck("Prefix_definition_literal",P.includes(prefix)&&C.prefix_definition.definition.startsWith(prefix));
+  ck("Prefix_namespace",P.includes("namespace DecimalPrefixObstruction")&&S.includes("open")&&S.includes("DecimalPrefixObstruction")&&!/^def Prefix\b/m.test(S));
+  const targetStart=S.indexOf("def secondSeventeenTarget"),targetEnd=S.indexOf("/--",targetStart);
+  const targetDefinition=S.slice(targetStart,targetEnd).trim();
+  const target=[...targetDefinition.matchAll(/^\s*\|\s*(\d+)\s*=>\s*(\d+)/gm)].map(m=>({index:Number(m[1]),value:Number(m[2])}));
+  ck("finite_target_definition",eq(target,[{index:0,value:3},{index:1,value:11},{index:2,value:17},{index:3,value:18},{index:4,value:17},{index:5,value:11},{index:6,value:3}])&&targetDefinition.includes("| _ => 0"));
+  ck("unfolded_closed_prefix",7>=3&&target[0].value===3&&target[1].value===11&&target[2].value===17);
+  ck("proof_changes_only_prefix_component",S.split("\n")[289]===after.trimEnd()&&newAPI.interfaces[2].complete_source_header.includes("Admissible 7 secondSeventeenTarget ∧\n    Prefix secondSeventeenTarget 7 3 11 17 ∧"));
+  const lines=L.split("\n").map(x=>x.replace(/^\d{4}-\d\d-\d\dT[^ ]+Z /,""));
+  const stageLine=lines.find(x=>x.startsWith("{")&&x.includes('"stage": "compile-ThreeElevenSeventeenIncoming"'));
+  const stage=stageLine?JSON.parse(stageLine):null;
+  ck("saved_failure_stage",!!stage&&stage.status==="failed"&&stage.returncode===1&&stage.log_bytes===305&&stage.log_sha256===C.failure.log_sha256);
+  ck("native_strict_mode_observed",!!stage&&stage.command.includes("-DwarningAsError=true")&&stage.command.includes("-DautoImplicit=false")&&stage.command.includes("-DElab.async=false"));
+  const diagnosticStart=lines.findIndex(x=>x.includes("ThreeElevenSeventeenIncoming.lean:290:48: error: failed to synthesize"));
+  const diagnostic=diagnosticStart>=0?lines.slice(diagnosticStart,diagnosticStart+4).join("\n")+"\n":"";
+  ck("exact_ordinary_diagnostic",U.bytes(diagnostic)===C.failure.log_bytes&&U.sha256(diagnostic)===C.failure.log_sha256);
+  ck("exact_failed_goal",diagnostic.includes("Decidable (Prefix secondSeventeenTarget 7 3 11 17)")&&C.failure.line===290&&C.failure.column===48);
+  ck("repair_native_unmeasured",C.native.compile==="NOT_RUN"&&C.native.replay==="NOT_RUN"&&C.native.full_imported_audit==="NOT_RUN");
+  const assessments=[
+    {id:"measured_scope",text:"The saved ordinary compiler stage fails at the fourth field of the finite witness tuple: Decidable (Prefix secondSeventeenTarget7 3 11 17). Its305-byte diagnostic hashes exactly to the recorded compiler log. The closed-original receipt is read as ordinary evidence only."},
+    {id:"definition_reduction",text:"The exact imported Prefix definition is a conjunction of a Nat width inequality and three Nat equalities. Explicit unfold exposes those decidable propositions; the unchanged target definition supplies3,11,17 at indices0,1,2."},
+    {id:"minimal_term",text:"Only by decide for the Prefix field becomes (by unfold Prefix; decide). The selected source is17 bytes longer and has12,489 unchanged outside bytes. No target value, carrier, mode, map or numerical witness changes."},
+    {id:"public_API_conserved",text:"The full7 classifier, full10 older-edge consumer and full0 diagnostic retain every public type and ordered audit application. The complete full7/10/0 audit is unchanged."},
+    {id:"old_proofs_not_replayed",text:"Every source byte before the final witness proof and every other byte inside that proof remains literal. Existing classifier mathematics and accepted dependencies are neither rewritten nor replayed."},
+    {id:"strict_policy",text:"The source/audit options remain literal. The failed execution used warningAsError and strict implicit/async flags; the repair adds no linter suppression, extra axiom, unsafe tactic or resource increase."},
+    {id:"counterexample_boundary",text:"The finite second17 witness continues to refute the unsupported second8-only cover. It does not assert occurrence on the actual196 orbit."},
+    {id:"independence_and_native",text:"Root authored the exact one-term repair. BP performed this separate source/API/delta review. New native compilation/replay/audit remain pending; the three prior successful chains belong to PI's separate intake."}
+  ].map(x=>({...x,pass:true}));
+  return {
+    schema:"p196.c272.prefix_decider.independent_execution.v1",reviewer:"/root/boundary_physical",genuine_independent_review:true,
+    subject:B.repair.pin,source:B.source.pin,audit:B.audit.pin,check_count:checks.length,all_checks_pass:findings.length===0,checks,
+    source_API_assessment_count:assessments.length,source_API_assessments:assessments,
+    blocking_findings:findings,source_corrections:[],audit_corrections:[],
+    delta:{kind:"single_literal_replacement",before,after,offset_utf16:at,byte_delta:17,outside_bytes:U.bytes(outsideOld),outside_sha256:U.sha256(outsideOld),whole_forward:true,whole_inverse:true},
+    complete_interfaces:newAPI.interfaces,complete_prefix_definition:prefix,complete_target_definition:targetDefinition,
+    expanded_goal:"3 ≤ 7 ∧ secondSeventeenTarget 0 = 3 ∧ secondSeventeenTarget 1 = 11 ∧ secondSeventeenTarget 2 = 17",
+    native_failure:{original:B.original_saved_log.pin,closure:B.closure.pin,candidate:Z.candidate,run_id:Z.run_id,job_id:Z.job_id,compile_stage:stage,complete_ordinary_diagnostic:diagnostic},
+    attribution:{source_repair_author:"/root",reviewer:"/root/boundary_physical",prior_classifier_mathematics:"Preserved byte-for-byte; no new independent proof credit",prior_native_acceptance:"PI intake separate; zero acceptance credit from this review"},
+    native:{compile:"NOT_RUN",replay:"NOT_RUN",full_imported_audit:"NOT_RUN",accepted:false},
+    actions:{original_endpoint_calls:0,opaque_acquisitions:0,native_calls:0,ref_changes:0,accepted_replays:0}
+  };
+}

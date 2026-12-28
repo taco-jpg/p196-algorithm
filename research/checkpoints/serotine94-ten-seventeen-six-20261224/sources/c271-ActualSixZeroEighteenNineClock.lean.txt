@@ -1,0 +1,124 @@
+import P196.Direct196Nongrowth.ActualHeadSixSevenClock
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The existing public time-six outer projection and head-six clock are reused.
+A folded head18 emits head9. A folded head9 emits head18 or head10.
+Thus the SAME canonical actual196 head6 at width at least five occurs only
+at time at least nine. No new finite orbit evaluation is performed.
+The prefix6018 consumer retains its complete canonical, width and prefix
+inputs. No later restart ancestor or caller clock is used.
+-/
+
+namespace Direct196Nongrowth.ActualSixZeroEighteenNineClock
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.ActualHeadSixSevenClock
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem physical_head_eighteen_to_nine
+    (p target : Nat → Nat) (L N : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (targetFit : 0 < N) (head : p 0 = 18) :
+    target 0 = 9 := by
+  have lowOne : carry p 1 = 1 := by
+    change (p 0 + 0) / 10 = 1
+    rw [head]
+  have transition := folded_carry_transition p L 0 ha.1 ha.2.2.2.1
+  have highLaw : carry p L = (18 + carry p (L - 1)) / 10 := by
+    simpa only [Nat.sub_zero, head] using transition.2
+  have highBound := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+  have growing : carry p L = 1 := by omega
+  have outer := next_column_overflow_outer p L ha.1 growing
+  have atZero := edge.2 0 targetFit
+  omega
+
+private theorem physical_head_nine_cases
+    (p target : Nat → Nat) (L N : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (targetFit : 0 < N) (head : p 0 = 9) :
+    target 0 = 18 ∨ target 0 = 10 := by
+  have zero : carry p 0 = 0 := rfl
+  have lowOne : carry p 1 = 0 := by
+    change (p 0 + 0) / 10 = 0
+    rw [head]
+  have atZero := edge.2 0 targetFit
+  by_cases nongrowing : carry p L = 0
+  · have transition := folded_carry_transition p L 0 ha.1 ha.2.2.2.1
+    have highLaw : 0 = (9 + carry p (L - 1)) / 10 := by
+      simpa only [Nat.sub_zero, head, nongrowing] using transition.2
+    have reflectedZero : carry p (L - 1) = 0 := by omega
+    have outer :
+        nextColumns p L 0 + 10 * (carry p 1 + carry p L) =
+          2 * p 0 + carry p 0 + carry p (L - 1) := by
+      simpa only [Nat.zero_add, Nat.sub_zero] using
+        (next_column_no_overflow p L 0 ha.1 ha.2.2.2.1 nongrowing)
+    left
+    omega
+  · have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+    have growing : carry p L = 1 := by omega
+    have outer := next_column_overflow_outer p L ha.1 growing
+    right
+    omega
+
+theorem actual196_seven_outer
+    (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 7) d L) :
+    columnSum d L 0 = 9 := by
+  obtain ⟨e, W, canE⟩ := canonical_exists
+    (orbit 196 6) (orbit_positive 196 (by decide) 6)
+  have haE := NormalizationBridge.canonical_admissible (orbit 196 6) e W canE
+  have head := actual196_six_outer e W canE
+  have edge := physical_step_of_orbit 196 6 e d W L canE hcan
+  exact physical_head_eighteen_to_nine
+    (columnSum e W) (columnSum d L) W L haE edge hcan.1 head
+
+theorem actual196_eight_outer_cases
+    (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 8) d L) :
+    columnSum d L 0 = 18 ∨ columnSum d L 0 = 10 := by
+  obtain ⟨e, W, canE⟩ := canonical_exists
+    (orbit 196 7) (orbit_positive 196 (by decide) 7)
+  have haE := NormalizationBridge.canonical_admissible (orbit 196 7) e W canE
+  have head := actual196_seven_outer e W canE
+  have edge := physical_step_of_orbit 196 7 e d W L canE hcan
+  exact physical_head_nine_cases
+    (columnSum e W) (columnSum d L) W L haE edge hcan.1 head
+
+theorem actual196_head_six_width_five_nine_clock
+    (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 n) d L) (fitFive : 5 ≤ L)
+    (headSix : columnSum d L 0 = 6) :
+    9 ≤ n := by
+  have oldClock := actual196_head_six_width_five_clock n d L hcan fitFive headSix
+  by_cases later : 9 ≤ n
+  · exact later
+  · have times : n = 7 ∨ n = 8 := by omega
+    rcases times with atSeven | atEight
+    · have canSeven : Canonical (orbit 196 7) d L := by
+        simpa only [atSeven] using hcan
+      have outer := actual196_seven_outer d L canSeven
+      omega
+    · have canEight : Canonical (orbit 196 8) d L := by
+        simpa only [atEight] using hcan
+      have outer := actual196_eight_outer_cases d L canEight
+      rcases outer with eighteen | ten <;> omega
+
+def ActualSixZeroEighteenNineClockData
+    (n : Nat) (d : Nat → Nat) (L : Nat) : Prop :=
+  Canonical (orbit 196 n) d L ∧ 6 ≤ L ∧
+  Prefix (columnSum d L) L 6 0 18 ∧ 9 ≤ n
+
+theorem actual196_six_zero_eighteen_nine_clock
+    (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hcan : Canonical (orbit 196 n) d L) (fitSix : 6 ≤ L)
+    (prefixData : Prefix (columnSum d L) L 6 0 18) :
+    ActualSixZeroEighteenNineClockData n d L := by
+  have late := actual196_head_six_width_five_nine_clock
+    n d L hcan (by omega) prefixData.2.1
+  exact ⟨hcan, fitSix, prefixData, late⟩
+
+end Direct196Nongrowth.ActualSixZeroEighteenNineClock

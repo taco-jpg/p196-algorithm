@@ -1,0 +1,92 @@
+function reviewHeadSixSevenClock(D,U){
+const checks=[],ck=(name,pass,detail=null)=>{checks.push({name,pass:!!pass,detail});if(!pass){const e=new Error(name);e.partial_checks=checks;throw e;}};
+const id=(raw,p)=>!!p&&U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+const pinEq=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+const digest=raw=>({blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+for(const [n,d]of Object.entries(D))ck("complete input identity "+n,id(d.raw,d.pin));
+const C=JSON.parse(D.subject.raw),H=JSON.parse(D.handoff.raw),P=JSON.parse(D.checkpoint.raw),R=JSON.parse(D.author_recipe.raw),A=JSON.parse(D.parent.raw),N=JSON.parse(D.no9.raw),BP=JSON.parse(D.parent_peer.raw),OP=JSON.parse(D.old_clock_peer.raw),B108=JSON.parse(D.old_actual108_peer.raw),source=D.source.raw,audit=D.audit.raw;
+ck("selected contract exact",D.subject.pin.blob==="618f21532d09721a33d15ab34326ceec3c5e4236");
+ck("selected source and audit exact",D.source.pin.blob==="d8baae90adb048b1fb1ac8eba3d51fe4663067db"&&D.audit.pin.blob==="2a59563bbda9985001db99a9194d1a2e15756c8e");
+ck("subject handoff whole artifact identities",pinEq(H.artifacts.contract,D.subject.pin)&&pinEq(H.artifacts.source,D.source.pin)&&pinEq(H.artifacts.audit,D.audit.pin)&&pinEq(H.artifacts.checkpoint,D.checkpoint.pin)&&pinEq(H.artifacts.recipe,D.author_recipe.pin));
+ck("whole selected source/audit shared literally",C.complete_source===source&&P.complete_source===source&&C.complete_audit===audit&&P.complete_audit===audit&&pinEq(C.source,D.source.pin)&&pinEq(C.audit,D.audit.pin));
+ck("source checkpoint pin exact",pinEq(C.source_checkpoint,D.checkpoint.pin));
+ck("builder and recipe binding exact",pinEq(C.construction.builder,R.builder)&&pinEq(H.artifacts.builder,R.builder)&&id(R.complete_builder,R.builder)&&R.complete_builder===C.construction.complete_builder&&pinEq(C.construction.recipe,D.author_recipe.pin));
+ck("complete author helper and parser literal",R.integrity_helper===D.integrity.raw&&R.endpoint_parser===D.parser.raw);
+ck("all three author input pins exact",pinEq(R.inputs.checkpoint,D.checkpoint.pin)&&pinEq(R.inputs.parent,D.parent.pin)&&pinEq(R.inputs.no9,D.no9.pin));
+const parse=eval("("+D.parser.raw+")"),parsed=parse(source,audit,C.module);
+ck("whole public interface metadata exact",U.eq(C.public_interfaces,parsed.interfaces)&&U.eq(P.public_interfaces,parsed));
+ck("full3/full6 explicit inputs",parsed.endpoint_count===2&&parsed.explicit_inputs===9&&U.eq(parsed.interfaces.map(x=>x.explicit_inputs),[3,6])&&C.full_endpoint_count===2&&U.eq(C.full_explicit_inputs,[3,6])&&C.total_explicit_inputs===9);
+ck("full3 same target canonical inputs",U.eq(parsed.interfaces[0].ordered_inputs,["d","L","hcan"]));
+ck("full6 caller contains no hidden clock or edge",U.eq(parsed.interfaces[1].ordered_inputs,["n","d","L","hcan","fitFive","headSix"]));
+for(const [i,p]of parsed.interfaces.entries()){ck("complete imported type "+i,p.source_audit_whitespace_type_equal&&p.source_audit_type_equal_after_exact_owning_qualification);ck("qualified ordered application and query "+i,p.ordered_application_verified&&audit.includes("#check "+p.name)&&audit.includes(p.qualified_axiom_query));}
+ck("sole source import and audit import exact",U.eq(parsed.source_imports,["P196.Direct196Nongrowth.ActualHeadSixEarlyClock"])&&U.eq(parsed.audit_imports,[C.module]));
+ck("no new canonical choice or deeper classifier",!source.includes("canonical_exists")&&!source.includes("ThreeFourNine")&&!source.includes("SixZeroEighteen")&&!source.includes("full35"));
+ck("strict source options retained",U.eq(source.match(/^set_option.*$/gm),["set_option autoImplicit false","set_option Elab.async false"]));
+ck("no proof escape command",!/\b(sorry|admit|axiom|unsafe|native_decide|run_cmd|run_meta|modifyEnv|setEnv)\b/.test(source));
+const context=C.complete_source_context,edges=[],external=[],bindings=[],seen=new Set();
+ck("whole checkpoint context exact",context.length===6&&U.eq(context,P.complete_source_context)&&new Set(context.map(x=>x.module)).size===6);
+for(const [i,r]of context.entries()){
+ ck("context body identity "+i,id(r.complete_text,r.pin));
+ const imports=[...r.complete_text.matchAll(/^import\s+([^\n]+)/gm)].flatMap(x=>x[1].trim().split(/\s+/));
+ ck("context literal imports "+i,U.eq(imports,r.direct_imports));
+ ck("context topological dependency "+i,imports.filter(x=>x.startsWith("P196.")).every(x=>seen.has(x)));
+ for(const dep of imports){if(dep.startsWith("P196."))edges.push({from:r.module,to:dep});else external.push({from:r.module,to:dep});}
+ if(i<5)ck("whole inherited parent record "+i,U.eq(r,A.complete_source_context[P.parent_context_subset_indices[i]]));
+ seen.add(r.module);bindings.push({module:r.module,pin:r.pin,status:r.status,whole_record_sha256:U.sha256(U.canonical(r))});
+}
+ck("exact context6/6 and soleStd",edges.length===6&&U.eq(edges,C.literal_import_graph)&&U.eq(external,C.external_imports)&&external.length===1&&external[0].to==="Std");
+ck("single new context append",context[5].module===C.module&&context[5].complete_text===source&&pinEq(context[5].pin,C.source));
+const reachable=new Set(),walk=m=>{if(reachable.has(m))return;reachable.add(m);for(const e of edges.filter(x=>x.from===m))walk(e.to);};walk(C.module);
+ck("whole context reachable from new module",reachable.size===6);
+ck("parent context independent76 exact",BP.genuine_independent_review===true&&BP.check_count===76&&BP.all_checks_pass===true&&pinEq(BP.subject,D.parent.pin)&&pinEq(C.prior_parent_actual_review,D.parent_peer.pin)&&C.prior_authority_scope==="Parent actual-context authority only; no new source/native credit.");
+ck("old clock peer locator recovered from exact108 authority",pinEq(B108.donor_authority.clock_current_independent49,D.old_clock_peer.pin));
+ck("old public clock genuine49 reused",OP.status==="GENUINE_SOURCE_API_CONTEXT_REVIEW_PASS"&&OP.execution.independent_checks===49&&OP.execution.passed===49&&OP.execution.failed===0&&pinEq(OP.source,context[4].pin)&&OP.complete_source===context[4].complete_text);
+ck("old clock remains source-only",context[4].status==="SOURCE_ONLY_NOT_RUN"&&OP.native.status==="NOT_RUN");
+const provider=C.complete_original_clock_provider;
+ck("whole existing original provider exact",id(U.canonical(provider),C.original_clock_provider)&&pinEq(C.original_clock_provider,P.original_clock_provider)&&U.eq(provider,P.complete_original_clock_provider));
+ck("three accepted basis records literal",U.eq(C.accepted_original_imports.slice(0,3),N.accepted_original_imports.slice(0,3)));
+ck("whole four checkpoint originals literal",C.accepted_original_imports.length===4&&U.eq(C.accepted_original_imports,P.accepted_original_imports));
+for(const [i,row]of C.accepted_original_imports.entries()){const cr=context.find(r=>r.module===row.module);ck("original source/object/import tuple "+i,!!cr&&row.source.bytes===cr.pin.bytes&&row.source.sha256===cr.pin.sha256&&row.object.bytes>0&&/^[0-9a-f]{64}$/.test(row.object.sha256)&&U.eq(row.direct_imports,cr.direct_imports));}
+const clockRows=provider.restoration_descriptors.filter(x=>x.module===context[3].module),clock=C.accepted_original_imports[3];
+ck("whole accepted clock descriptor copied once",clockRows.length===1&&U.eq(clockRows[0],clock));
+ck("accepted clock original native authority distinct",clock.acceptance_kind==="RAW_OFFICIAL_CHECKER_RECEIPTS"&&clock.status==="ORIGINAL_NATIVE_PASS_RESTORE_ONLY_NO_CANONICAL_KEY"&&clock.registry_admission_claim===false&&clock.restoration_authority.blob==="589b3f5eb822d78bc08dd0f6d60c36ec4405e9c1"&&pinEq(clock.restoration_authority,provider.independent_intake)&&pinEq(clock.selected_source,context[3].pin));
+ck("historical clock source label preserved under original overlay",context[3].status==="SOURCE_ONLY_NOT_RUN"&&clock.source.sha256===context[3].pin.sha256);
+for(const [i,h]of C.complete_called_public_interfaces.entries()){const r=context.find(x=>x.module===h.module);ck("called whole public header "+i,!!r&&r.complete_text.includes(h.text));}
+ck("five exact public suppliers retained",C.complete_called_public_interfaces.length===5&&U.eq(C.complete_called_public_interfaces,P.complete_called_public_interfaces));
+const oldHeader=C.complete_called_public_interfaces.find(x=>x.name.endsWith(".actual196_head_six_twenty_seven_clock")).text;
+ck("old endpoint visible full7 assumptions",oldHeader.includes("(t : Nat) (d : Nat → Nat) (L : Nat)")&&oldHeader.includes("(hcan : Canonical (orbit 196 (t - 21)) d L)")&&oldHeader.includes("(lateClock : 24 ≤ t) (fitFive : 5 ≤ L)")&&oldHeader.includes("(headSix : columnSum d L 0 = 6)")&&oldHeader.endsWith("27 ≤ t"));
+ck("time3 accepted public projection reused",source.includes("change step (step (orbit 196 3)) = 52514")&&source.includes("rw [Lychrel196.first_steps.2.2]"));
+ck("only two fixed decimal value steps",source.includes("have fourth : step 7436 = 13783 := by decide")&&source.includes("have fifth : step 13783 = 52514 := by decide"));
+const reverseNat=n=>{let r=0;while(n>0){r=r*10+n%10;n=Math.floor(n/10);}return r;},step=n=>n+reverseNat(n);
+ck("independent fixed numeric equations",step(7436)===13783&&step(13783)===52514);
+const digits=[4,1,5,2,5],value=digits.reduce((v,d,i)=>v+d*10**i,0);
+ck("fixed fifth canonical digits",digits.every(x=>Number.isInteger(x)&&0<=x&&x<=9)&&digits[4]>0&&value===52514);
+ck("canonical proof exhausts only in-width indices",source.includes("Canonical (orbit 196 5) fifthDigits 5")&&source.includes("i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4")&&source.includes("rcases cases with rfl | rfl | rfl | rfl | rfl <;> decide"));
+const fold=digits.map((d,i)=>d+digits[4-i]),carry=[0],output=[];
+for(const q of fold){const c=carry.at(-1);output.push((q+c)%10);carry.push(Math.floor((q+c)/10));}
+const next=output.map((d,i)=>d+output[4-i]);
+ck("independent folded carry computation",U.eq(fold,[9,3,10,3,9])&&U.eq(carry,[0,0,0,1,0,0])&&U.eq(output,[9,3,0,4,9])&&U.eq(next,[18,7,0,7,18]));
+ck("time6 numeric consistency",step(52514)===94039&&output.reduce((v,d,i)=>v+d*10**i,0)===94039);
+ck("same supplied time6 canonical transport",source.includes("physical_step_of_orbit 196 5 fifthDigits d 5 L\n    fifth_canonical hcan")&&source.includes("have atZero := physical.2 0 hcan.1")&&source.includes("exact atZero.trans fixedOuter"));
+ck("full3 does not assume target width",!parsed.interfaces[0].ordered_inputs.includes("fitFive")&&source.includes("nextColumns (columnSum fifthDigits 5) 5 0 = 18"));
+ck("same numeric and supplied widths identified",source.includes("DecimalWidthGrowth.numeric196_width_bounds n")&&source.includes("decimalLength_of_canonical (orbit 196 n) d L hcan")&&source.includes("decimalLength_of_canonical (orbit 196 n) e W canE")&&source.includes("have sameWidth : W = L := widthE.symm.trans widthD\n  subst W"));
+ck("shifted clock canonical equality exact",source.includes("have firstClock : 24 ≤ n + 21 := by omega")&&source.includes("Canonical (orbit 196 ((n + 21) - 21)) d L")&&source.includes("simpa only [Nat.add_sub_cancel] using hcan"));
+ck("old full7 applied to same word at nplus21",source.includes("actual196_head_six_twenty_seven_clock\n    (n + 21) d L shifted firstClock fitFive headSix"));
+ck("only remaining6 boundary excluded on same word",source.includes("by_cases later : 7 ≤ n")&&source.includes("have atSix : n = 6 := by omega")&&source.includes("simpa only [atSix] using hcan")&&source.includes("have outer := actual196_six_outer d L canSix"));
+const draft=P.draft_audit_format_correction,G=C.complete_conservation;
+ck("uncreated audit draft preserved exactly",draft.status==="UNCREATED_DRAFT"&&id(draft.complete_text,draft.computed_identity)&&U.eq(draft,G.uncreated_audit_draft));
+const headers=parsed.interfaces.map(x=>x.complete_audit_header.slice("example".length).trim());
+for(let i=0;i<headers.length;i++){const label="theorem full"+[3,6][i],at=draft.complete_text.indexOf(label),start=at+label.length,end=draft.complete_text.indexOf(":=",start);ck("old named audit public type retained "+i,at>=0&&draft.complete_text.slice(start,end).trim()===headers[i]);ck("old named audit call and axiom retained "+i,draft.complete_text.includes(parsed.interfaces[i].name)&&draft.complete_text.includes(parsed.interfaces[i].qualified_axiom_query));}
+ck("complete conservation identity",id(U.canonical(G),C.conservation)&&pinEq(C.conservation,H.artifacts.conservation));
+ck("whole context inverse and original provider conservation",U.eq(G.complete_parent_subset,context.slice(0,5))&&U.eq(G.complete_new_context,context)&&G.parent_records_literal===5&&U.eq(G.parent_context_subset_indices,P.parent_context_subset_indices)&&U.eq(G.original_records,C.accepted_original_imports)&&U.eq(G.complete_clock_provider,provider)&&G.complete_source===source&&G.complete_audit===audit&&G.selected_audit===audit&&G.source_unchanged_during_audit_format_correction===true);
+const I={checkpoint:P,parent:A,no9:N,checkpoint_pin:R.inputs.checkpoint,builder_pin:R.builder,builder_text:R.complete_builder,recipe_pin:C.construction.recipe};
+const built=eval("("+R.complete_builder+")")(I,U,parse);
+ck("AUTHOR72 fully reexecuted",built.result.check_count===72&&built.result.all_checks_pass===true&&built.result.failed.length===0&&U.eq(built.result,C.construction.complete_execution));
+ck("AUTHOR conservation entire output exact",U.canonical(built.conservation)===U.canonical(G)&&pinEq(built.output_pins.conservation,C.conservation));
+ck("AUTHOR complete contract exact",U.canonical(built.contract)===D.subject.raw&&pinEq(built.output_pins.contract,D.subject.pin));
+ck("AUTHOR complete result identity exact",id(U.canonical(built.result),C.construction.execution)&&pinEq(built.output_pins.author_result,H.artifacts.author_result));
+ck("historical native boundary explicit",C.native.compile==="NOT_RUN"&&C.native.replay==="NOT_RUN"&&C.native.full_imported_audit==="NOT_RUN"&&C.native.accepted===false&&C.independent_review==="PENDING");
+ck("no new deeper caller premise or cohort change",C.boundary.extra_canonical_assumptions===0&&C.boundary.extra_physical_edges===0&&C.boundary.extra_caller_clock_assumptions===0&&C.boundary.full35_used===false&&C.boundary.current_native_cohort_changed===false);
+ck("authorship separated",C.author==="verification_route"&&C.proposal_author==="root"&&C.construction.credit==="AUTHOR_ONLY");
+return {schema:"P196_C270_HEAD_SIX_SEVEN_CLOCK_INDEPENDENT_RESULT_V1",reviewer:"proof_inventory",genuine_independent_review:true,status:"PASS_SOURCE_API_CONTEXT_CONSERVATION_ONLY",check_count:checks.length,checks,all_checks_pass:true,subject:D.subject.pin,source:D.source.pin,audit:D.audit.pin,public_interfaces:parsed.interfaces,called_public_interfaces:C.complete_called_public_interfaces,independent_numeric_diagnostic:{accepted_time3:7436,time4:13783,time5:52514,diagnostic_time6:94039,fifth_digits:digits,fifth_folded:fold,carry,output,next_columns:next},clock_arithmetic:{width_transfer:"W=L from the same canonical decimal length",initial:"5<=L and 2L<=n+7 imply 3<=n",old_clock:"At t=n+21, t>=24 and exact Nat.add_sub_cancel allow the old full7 theorem, yielding n>=6",remaining_boundary:"If not7<=n then n=6; the same supplied word has outer18, contradicting outer6",actual_application:"n=t-37 then7<=n implies44<=t, with no extra older edge"},context:{nodes:6,edges:6,originals:4,new_source_only_modules:1,inherited_source_only_modules:1,historical_accepted_label_overlay:context[3].module,source_bindings:bindings,literal_graph:edges,external_imports:external,parent_records_preserved:5},reused_authorities:{old_clock_genuine49:D.old_clock_peer.pin,old_clock_locator_authority:D.old_actual108_peer.pin,parent_actual120_genuine76:D.parent_peer.pin,clock_original_provider:C.original_clock_provider,clock_native_intake77:provider.independent_intake},conservation:{pin:C.conservation,whole_parent_context_inverse:true,original_provider_whole:true,uncreated_audit_draft:draft,source_changed:false},author_reproduction:{builder:R.builder,recipe:D.author_recipe.pin,checks:72,all_checks_pass:true,complete_outputs_exact:3,outputs:built.output_pins,independent_credit:false},blocking_findings:[],source_corrections:[],audit_corrections:[],native:{compile:0,replay:0,original:0,opaque:0,refs:0,current_cohort_unchanged:true,status:"NOT_RUN"}};
+}

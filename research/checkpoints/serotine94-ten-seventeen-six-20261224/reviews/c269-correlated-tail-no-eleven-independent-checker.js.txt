@@ -1,0 +1,82 @@
+function reviewNoEleven(B,U) {
+ const checks=[],test=(name,p)=>checks.push({name,pass:!!p}),eq=(a,b)=>U.eq(a,b),norm=s=>s.replace(/\s+/g," ").trim();
+ const C=JSON.parse(B.contract.raw),P=JSON.parse(B.profile.raw),N=JSON.parse(B.no9.raw),S=B.source.raw,A=B.audit.raw;
+ for(const name of ["contract","source","audit","profile","no9","profile_peer","no9_peer","parser"]){const x=B[name];test(name+" complete authenticated raw",U.git(x.raw)===x.pin.blob&&U.bytes(x.raw)===x.pin.bytes&&U.sha256(x.raw)===x.pin.sha256);}
+ test("standalone source/audit exactly embedded",S===C.complete_source&&A===C.complete_audit);
+ test("selected contract and handoff identities",eq(C.source,B.source.pin)&&eq(C.audit,B.audit.pin));
+ const parse=(new Function("return ("+B.parser.raw+")"))(),api=parse(S,A,C.module);
+ test("both public interfaces complete and exact",eq(api.interfaces,C.public_interfaces)&&api.endpoint_count===2&&api.explicit_inputs===56);
+ test("full27 and full29 ordered explicit counts",eq(api.interfaces.map(x=>x.explicit_inputs),[27,29]));
+ const names0=["t","u","v","w","z","y","a","b","c","LT","LU","LV","LW","LZ","LY","LA","LB","LC","U","V","haA","haB","haC","ay","ba","cb","data"];
+ const names1=["r","s","t","u","v","w","z","y","a","b","c","LR","LS","LT","LU","LV","LW","LZ","LY","LA","LB","LC","haA","haB","haC","ay","ba","cb","data"];
+ test("independently specified full27 names",eq(api.interfaces[0].ordered_inputs,names0));
+ test("independently specified full29 names",eq(api.interfaces[1].ordered_inputs,names1));
+ test("complete audit applications and qualified queries",api.interfaces.every(x=>x.ordered_application_verified&&A.includes(x.qualified_axiom_query)&&A.includes("#check "+x.name)));
+ test("exact two direct source imports",eq(api.source_imports,[P.module,N.module])&&eq(api.audit_imports,[C.module]));
+ const body=S.replace(/\/-[\s\S]*?-\//g,"");
+ test("strict options and no resource override",body.includes("set_option autoImplicit false")&&body.includes("set_option Elab.async false")&&!/set_option (maxHeartbeats|maxRecDepth)/.test(body));
+ test("exact two theorem declarations and two result definitions",(body.match(/^theorem /gm)||[]).length===2&&(body.match(/^def /gm)||[]).length===2);
+ test("no holes, axioms or decision shortcut",!(/\bsorry\b|\badmit\b|^axiom |native_decide/m.test(body)));
+ test("no choices, clocks, added scalar proofs or occurrence assertion",!(/canonical_exists|Classical\.choose|orbit196|^private theorem /m.test(body)));
+ const rows=C.complete_source_context;
+ test("fifteen unique source records",rows.length===15&&new Set(rows.map(x=>x.module)).size===15);
+ for(const r of rows)test("complete source and direct imports: "+r.module,U.git(r.complete_text)===r.pin.blob&&U.bytes(r.complete_text)===r.pin.bytes&&U.sha256(r.complete_text)===r.pin.sha256&&eq(r.direct_imports,[...r.complete_text.matchAll(/^import\s+([^\n]+)/gm)].flatMap(x=>x[1].trim().split(/\s+/))));
+ const union=[],overlap=[];for(const r of [...P.complete_source_context,...N.complete_source_context]){const old=union.find(x=>x.module===r.module);if(old){if(!eq(old,r))throw Error("nonliteral overlap");overlap.push(r.module);}else union.push(r);}
+ test("11 plus6 parents with3 complete overlaps",P.complete_source_context.length===11&&N.complete_source_context.length===6&&overlap.length===3&&union.length===14);
+ test("every parent record literal in union order",eq(union,rows.slice(0,-1)));
+ test("new final record exact",rows.at(-1).module===C.module&&rows.at(-1).complete_text===S&&eq(rows.at(-1).pin,C.source));
+ const nodes=rows.map(x=>x.module),edges=[],external=new Set();
+ for(const r of rows)for(const to of r.direct_imports){if(nodes.includes(to))edges.push({from:r.module,to});else external.add(to);}
+ test("exact19 import edges and15 nodes",edges.length===19&&eq(edges,C.literal_import_graph.project_edges)&&eq(nodes,C.literal_import_graph.nodes));
+ test("external imports only Lean and Std",eq([...external].sort(),["Lean","Std"]));
+ const V=C.complete_conservation;
+ test("whole profile context inverse",eq(V.profile_context_inverse.indices.map(i=>rows[i]),P.complete_source_context)&&eq(V.profile_context_inverse.complete_original_records,P.complete_source_context));
+ test("whole no9 context inverse",eq(V.no9_context_inverse.indices.map(i=>rows[i]),N.complete_source_context)&&eq(V.no9_context_inverse.complete_original_records,N.complete_source_context));
+ test("both whole graph inverses",eq(V.profile_graph_inverse,P.literal_import_graph)&&eq(V.no9_graph_inverse,N.literal_import_graph));
+ test("two new exact import edges",eq(V.two_new_import_edges,edges.filter(e=>e.from===C.module))&&V.two_new_import_edges.length===2);
+ const originals=[];for(const d of [...P.accepted_original_imports,...N.accepted_original_imports]){const old=originals.find(x=>x.module===d.module);if(old){if(!eq(old,d))throw Error("original descriptor mismatch");}else originals.push(d);}
+ test("all five accepted original descriptors conserved",originals.length===5&&eq(originals,C.accepted_original_imports)&&eq(originals,V.complete_original_descriptors));
+ function extract(text,name){const re=new RegExp("^def "+name+"\\b","m"),i=text.search(re);if(i<0)throw Error(name+" absent");const m=/^(?:def |private theorem |theorem |end )/m.exec(text.slice(i+1));return text.slice(i,m?i+1+m.index:undefined).trim();}
+ function fields(def){const match=/:\s*Prop\s*:=/.exec(def);if(!match)throw Error("Prop definition");const body=def.slice(match.index+match[0].length),out=[];let depth=0,start=0;for(let i=0;i<body.length;i++){if(body[i]==="(")depth++;else if(body[i]===")")depth--;else if(body[i]==="∧"&&depth===0){out.push(body.slice(start,i).trim());start=i+1;}}out.push(body.slice(start).trim());return out;}
+ const certs=C.complete_owning_definition_certificates;
+ for(const d of certs){const owner=rows.filter(r=>new RegExp("^def "+d.name+"\\b","m").test(r.complete_text));test("exact unique owning definition: "+d.name,owner.length===1&&owner[0].module===d.module&&extract(owner[0].complete_text,d.name)===d.complete_definition&&eq(fields(d.complete_definition),d.top_level_fields));}
+ const def=n=>certs.find(d=>d.name===n);
+ test("actual owning field counts",eq(certs.map(d=>d.top_level_fields.length),[2,7,8,6,25,24,8,2]));
+ const chain=["CorrelatedTailElevenBranchData","CorrelatedTailTwoMoreOlderData","CorrelatedTailOneOlderData","CorrelatedTailPredecessorPortsData","CorrelatedTailIncomingData"];
+ test("five first projections reach original haU",chain.slice(0,-1).every((n,i)=>def(n).top_level_fields[0].startsWith(chain[i+1]+" "))&&def(chain.at(-1)).top_level_fields[0]==="Admissible LU u"&&S.includes("have haU : Admissible LU u := data.1.1.1.1.1"));
+ test("new generic first field retains whole old profile",def("CorrelatedTailNoElevenData").top_level_fields[0]==="CorrelatedTailElevenBranchData t u v w z y LT LU LV LW LZ LY U V");
+ test("all three admissibilities and oriented maps retained",eq(def("CorrelatedTailNoElevenData").top_level_fields.slice(1,7),["Admissible LA a","Admissible LB b","Admissible LC c","PhysicalStep a y LA LY","PhysicalStep b a LB LA","PhysicalStep c b LC LB"]));
+ test("whole carrier constructed before guarded proof",S.includes("refine ⟨data, haA, haB, haC, ay, ba, cb, ?_⟩"));
+ test("only old conclusion-side branch guards",S.includes("intro nongrowing oneA oneU")&&def("CorrelatedTailNoElevenData").top_level_fields[7].startsWith("(carry w LW = 0 → carry u (LU - 1) = 1 → U = 1 →"));
+ test("H0 temporary contradiction selects exact parent",S.includes("have notZero : carry u (LU - 2) ≠ 0 := by\n    intro zeroH\n    have branch := data.2 nongrowing oneA oneU zeroH"));
+ test("parent H0 branch has whole SAME 3-4-11 data",def("CorrelatedTailElevenBranchData").top_level_fields[1].includes("V = 0 ∧ ThreeFourElevenTwoOlderData w z y LW LZ LY"));
+ const field24=def("ThreeFourElevenTwoOlderData").top_level_fields;
+ test("prefix field18 has SAME y and width",field24[17]==="Prefix y LY 6 0 (y 2)");
+ test("field24 retains both9 and14 choices",field24[23]==="((y 2 = 9 ∧ carry y 3 = 0) ∨ (y 2 = 14 ∧ carry y 3 = 1))");
+ test("both choices are projected without dropping a branch",S.includes("rcases rowsY with nine | fourteen")&&S.includes("exact Or.inl nine.1")&&S.includes("exact Or.inr fourteen.1"));
+ const no9Call="physical_three_older_steps_no_six_zero_nine_or_fourteen\n      y a b c LY LA LB LC (y 2) haA haB haC ay ba cb prefixY choices";
+ test("full17 uses exact SAME y,a,b,c and all three supplied edges",S.includes(no9Call));
+ const api17=N.public_interfaces.find(x=>x.explicit_inputs===17);
+ test("exact full17 supplier input order",api17.ordered_inputs.join(",")==="i,j,k,l,LI,LJ,LK,LL,T,haJ,haK,haL,ji,kj,lk,prefixData,thirdChoices"&&api17.complete_source_header.includes("False"));
+ test("supplier full17 header literally matches source",N.complete_source.includes(api17.complete_source_header+" := by"));
+ test("coefficient bound uses correct Admissible projection",S.includes("carry_bounded u LU haU.2.2.1 (LU - 2) (Nat.sub_le LU 2)"));
+ const foundation=rows.find(x=>x.module==="P196.Foundations.LychrelDigitSums").complete_text;
+ test("accepted carry bound exact owning public type",foundation.includes("theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1"));
+ test("Nat nonzero plus <=1 suffices for exactly1",[0,1].filter(h=>h!==0&&h<=1).join(",")==="1"&&S.includes("have oneH : carry u (LU - 2) = 1 := by omega"));
+ test("six right projections select seventh parent field",def("CorrelatedTailTwoMoreOlderData").top_level_fields.length===7&&def("CorrelatedTailTwoMoreOlderData").top_level_fields[6].includes("V = 1 ∧ w 2 = 9 ∧ carry w 3 = 0 ∧ carry w (LW - 3) = 1"));
+ test("same newly proved H1 applied to retained result",S.includes("exact ⟨oneH, data.1.2.2.2.2.2.2 nongrowing oneA oneU oneH⟩"));
+ const oldWrapper=extract(P.complete_source,"FourteenCorrelatedTailElevenBranchData");
+ test("original-r wrapper keeps old parent and exact r bits",oldWrapper.includes("CorrelatedTailElevenBranchData t u v w z y LT LU LV LW LZ LY\n    (carry r (LR - 1)) (carry r (LR - 2))")&&def("FourteenCorrelatedTailNoElevenData").top_level_fields[0]==="FourteenCorrelatedTailElevenBranchData r s t u v w z y LR LS LT LU LV LW LZ LY");
+ test("full29 passes identical words widths maps and old data.2",S.includes("t u v w z y a b c LT LU LV LW LZ LY LA LB LC\n    (carry r (LR - 1)) (carry r (LR - 2)) haA haB haC ay ba cb data.2"));
+ test("new wrapper whole parent returned first",S.includes("exact ⟨data, physical_correlated_tail_no_eleven"));
+ test("complete source and audit added-file inverses",V.source_operations.length===2&&V.source_operations.every(o=>o.operation==="ADD_COMPLETE_FILE"&&o.before===null&&o.after===o.inverse.expected_complete_text&&U.git(o.after)===o.inverse.expected_pin.blob));
+ const gen=V.complete_source_generation,generated=(new Function("return ("+gen.complete_builder+")"))()(gen.complete_arguments);
+ test("whole source generation exactly reconstructed",generated.source===S&&generated.audit===A&&gen.complete_arguments.source_parts.length===2);
+ test("conservation canonical bytes match immutable pin",U.git(U.canonical(V))===C.conservation.blob&&U.bytes(U.canonical(V))===C.conservation.bytes&&U.sha256(U.canonical(V))===C.conservation.sha256);
+ for(const [key,parent,count] of [["profile_peer",P,141],["no9_peer",N,164]]){
+  const p=JSON.parse(B[key].raw);test(key+" genuine whole-source authority bound externally",p.genuine_independent_review===true&&p.reviewer==="proof_inventory"&&p.all_checks_pass===true&&p.check_count===count&&eq(p.subject,B[key==="profile_peer"?"profile":"no9"].pin)&&eq(p.source,parent.source)&&eq(p.audit,parent.audit)&&p.blocking_findings.length===0&&p.source_corrections.length===0);
+ }
+ test("historical pending metadata left literal",C.profile_and_no9_new_source_peers==="PENDING_EXTERNAL_AT_FREEZE");
+ test("native and current cohort unchanged",C.native.status==="NOT_RUN"&&C.current_native9_changed===false&&!C.p196.global_closure_claim&&!C.p196.actual_occurrence_claim);
+ return{schema:"P196_C269_NO_ELEVEN_INDEPENDENT_EXECUTION_V1",reviewer:"boundary_physical",genuine_independent_review:true,count:checks.length,all_pass:checks.every(x=>x.pass),failed:checks.filter(x=>!x.pass),checks,source_corrections:[],native:"NOT_RUN",compiler:0,replay:0,original:0,opaque:0,refs:0};
+}

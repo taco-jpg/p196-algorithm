@@ -1,0 +1,47 @@
+return function recoverExistingAudits(I,U) {
+ const checks=[],check=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};
+ const parse=Function(I.endpoint_parser+";return endpointRecords;")();
+ const records=new Map(I.contract.complete_source_context.map(r=>[r.module,r]));
+ const old=new Map(I.old_inventory.entries.map(e=>[e.module,e]));
+ const operative=new Set(I.contract.operative_scope.modules);
+ const wanted=I.contract.complete_source_context.filter(r=>operative.has(r.module)&&(!old.has(r.module)||old.get(r.module).classification==="FRESH_SOURCE_NOT_IN_CURRENT274_OR_CURRENT9")).map(r=>r.module).sort();
+ check("exact 58 fresh modules, accepted and current9 excluded",wanted.length===58&&JSON.stringify(I.candidates.map(r=>r.module).sort())===JSON.stringify(wanted));
+ const audits=new Map();
+ for(const a of I.audits){check("whole audit identity "+a.pin.blob,U.git(a.raw)===a.pin.blob&&U.bytes(a.raw)===a.pin.bytes&&U.sha256(a.raw)===a.pin.sha256);audits.set(a.pin.blob,a);}
+ check("59 distinct existing whole audits",audits.size===59);
+ const selections=[],rejections=[],qualification=[];
+ for(const row of I.candidates){
+  const r=records.get(row.module),raw=r.complete_text;
+  check("whole source identity "+row.module,U.git(raw)===row.source.blob&&U.bytes(raw)===row.source.bytes&&U.sha256(raw)===row.source.sha256&&r.pin.blob===row.source.blob);
+  const possible=row.existing_audit?[row.existing_audit]:row.candidates,passed=[];
+  for(const p of possible){
+   const a=audits.get(p.blob);if(!a)throw Error("missing audit "+p.blob);
+   let virtual=a.raw,changes=[],endpoints,normalization=false;
+   try{
+    try{endpoints=parse(row.module,raw,virtual);}catch(first){
+     const ns=[...raw.matchAll(/^namespace ([A-Za-z0-9_.]+)\s*$/gm)][0]?.[1];
+     const defs=[...raw.matchAll(/^(?:def|structure) ([A-Za-z0-9_']+)/gm)].map(m=>m[1]);
+     for(const name of defs){const q=ns+"."+name;if(virtual.includes(q)){if(virtual.split(q).length!==2)throw Error("nonunique qualification");const offset=virtual.indexOf(q);virtual=virtual.slice(0,offset)+name+virtual.slice(offset+q.length);changes.push({qualified:q,unqualified:name,offset,owner_namespace:ns,source_definition_exists:true});}}
+     if(changes.length!==1)throw first;
+     const op=changes[0];if(virtual.slice(0,op.offset)+op.qualified+virtual.slice(op.offset+op.unqualified.length)!==a.raw)throw Error("whole audit inverse");
+     endpoints=parse(row.module,raw,virtual);normalization=true;
+    }
+    const declarations=[...raw.matchAll(/^theorem /gm)].length,examples=[...a.raw.matchAll(/^example\b/gm)].length,queries=[...a.raw.matchAll(/^#print axioms /gm)].length;
+    if(declarations!==endpoints.length||examples!==endpoints.length||queries!==endpoints.length)throw Error("public endpoint/example/axiom cardinality mismatch");
+    if(!a.raw.includes("import "+row.module+"\n"))throw Error("wrong module import");
+    if(normalization){
+     if(endpoints.length!==1)throw Error("qualification scope");
+     const actualHeader=[...a.raw.matchAll(/^example\b([\s\S]*?) :=/gm)].map(m=>"example"+m[1])[0];
+     endpoints=[{...endpoints[0],complete_audit_header:actualHeader,normalized_audit_header_for_comparison:endpoints[0].complete_audit_header,source_audit_type_literal_after_trim:false,source_audit_type_whitespace_normalized_equal:false,source_audit_type_equal_after_explicit_own_namespace_qualification:true,qualification_certificate:changes}];
+    }
+    passed.push({module:row.module,source:row.source,audit:p,complete_audit:a.raw,endpoints,endpoint_count:endpoints.length,explicit_inputs:endpoints.reduce((n,e)=>n+e.explicit_inputs,0),source_native_status:"NOT_RUN",qualification_normalization:normalization?{actual_source_and_audit_unchanged:true,exact_changes:changes,whole_audit_inverse:true}:null});
+   }catch(error){rejections.push({module:row.module,audit:p,error:String(error)});}
+  }
+  check("exactly one full audit "+row.module,passed.length===1);selections.push(passed[0]);if(passed[0].qualification_normalization)qualification.push({module:row.module,...passed[0].qualification_normalization});
+ }
+ const endpoints=selections.reduce((n,e)=>n+e.endpoint_count,0),inputs=selections.reduce((n,e)=>n+e.explicit_inputs,0);
+ check("all 58 modules /88 endpoints /993 explicit inputs",selections.length===58&&endpoints===88&&inputs===993);
+ check("only four explicit owner-qualification cases",qualification.length===4);
+ check("only the obsolete ThreeHead audit rejected",rejections.length===1&&rejections[0].audit.blob==="b370be8e95956957104135dd0d20abc5f78956d9");
+ return {schema:"P196_ACTUAL121_EXISTING_FRESH_AUDIT_RECOVERY_V1",status:"SOURCE_INTERFACE_PREPARATION_ONLY_NATIVE_NOT_RUN",p196:"UNDECIDED",subject:I.contract_pin,prior_inventory:I.old_inventory_pin,source_context_locator:"/complete_source_context",selections,rejected_alternatives:rejections,qualification_certificates:qualification,counts:{fresh_modules:58,endpoints,explicit_inputs:inputs,read_existing_audits:59,accepted_modules_audited:0,current9_modules_audited:0,source_mutations:0,audit_mutations:0},checks,check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),boundary:"Existing audits were recovered and exactly matched to complete public theorem inputs/results; four fully qualified local result names are normalized only for comparison with exact inverse records. Native audits retain original bytes. The selected ThreeHead R1 audit retains the exact nongrowing rows; the older weaker audit is preserved and not selected.",native:{compile:"NOT_RUN",replay:"NOT_RUN",imported_audit:"NOT_RUN",accepted:false},actions:{native:0,original:0,ref:0}};
+};

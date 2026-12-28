@@ -1,0 +1,41 @@
+
+return function reproduce(I,u) {
+ const checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};
+ const c=I.conservation;
+ ck("donor full identity",u.git(I.donor_text)===c.donor.blob&&u.bytes(I.donor_text)===c.donor.bytes&&u.sha256(I.donor_text)===c.donor.sha256);
+ ck("literal helpers",I.donor_text.slice(c.spans.helpers.start,c.spans.helpers.end)===c.literal_helpers);
+ const original=I.donor_text.slice(c.spans.first_two_coordinates.start,c.spans.first_two_coordinates.end);
+ ck("whole original proof span",original===c.original_first_two_coordinate_block);
+ const selected=original.replaceAll("4 11","4 9").replace("have thirdOut : 11 =","have thirdOut : 9 =");
+ ck("exact changed span",selected===c.selected_first_two_coordinate_block);
+ ck("complete inverse",selected.replaceAll("4 9","4 11").replace("have thirdOut : 9 =","have thirdOut : 11 =")===original);
+ const source=c.complete_new_head+c.literal_helpers+c.complete_new_scalar_lemmas+selected+c.complete_new_physical_tail+c.complete_new_consumer;
+ ck("source exact",u.git(source)===c.source.blob&&u.bytes(source)===c.source.bytes&&u.sha256(source)===c.source.sha256);
+ const ns="Direct196Nongrowth.ThreeFourNineTwoOlderIncoming";
+ const interfaces=["physical_two_older_three_four_nine_incoming","physical_eight_older_three_four_nine_incoming"].map(name=>{
+  const a=source.indexOf("theorem "+name+"\n"),b=source.indexOf(" := by",a),header=source.slice(a,b);
+  const args=[...header.matchAll(/\(([^():]+?)\s*:[\s\S]*?\)/g)].flatMap(m=>m[1].trim().split(/\s+/));
+  return {name:ns+"."+name,short_name:name,explicit_inputs:args.length,ordered_inputs:args,complete_source_header:header,complete_audit_header:header.replace("theorem "+name,"example"),qualified_axiom_query:"#print axioms "+ns+"."+name};
+ });
+ ck("full11 and full35",interfaces[0].explicit_inputs===11&&interfaces[1].explicit_inputs===35);
+ const audit="import P196.Direct196Nongrowth.ThreeFourNineTwoOlderIncoming\n\nopen DecimalDigits FoldedDecimal DecimalPrefixObstruction\n  P196.Prefix10171.Branch1279Transport\n  "+ns+"\n\nset_option autoImplicit false\nset_option Elab.async false\n\n"+interfaces.map(x=>x.complete_audit_header+" := by\n  exact "+x.name+"\n    "+x.ordered_inputs.join(" ")+"\n\n"+x.qualified_axiom_query+"\n").join("\n");
+ ck("audit exact",u.git(audit)===c.audit.blob&&u.bytes(audit)===c.audit.bytes&&u.sha256(audit)===c.audit.sha256);
+ const map=new Map(),context_overlaps=[];
+ for(const group of I.parent_contexts)for(const r of group){if(map.has(r.module)){const same=u.eq(map.get(r.module),r);ck("literal context overlap "+r.module,same);context_overlaps.push({module:r.module,literal_equal:same});}else map.set(r.module,r);}
+ const module="P196."+ns;
+ map.set(module,{module,status:"NEW_SOURCE_ONLY_NOT_RUN",pin:c.source,complete_text:source,audit:c.audit,direct_imports:source.split("\n").filter(l=>l.startsWith("import ")).map(l=>l.slice(7).trim())});
+ const context=[...map.values()],edges=[],externals=new Set();
+ for(const r of context){ck("source identity "+r.module,u.git(r.complete_text)===r.pin.blob&&u.bytes(r.complete_text)===r.pin.bytes&&u.sha256(r.complete_text)===r.pin.sha256);
+ const imports=r.complete_text.split("\n").filter(l=>l.startsWith("import ")).map(l=>l.slice(7).trim());ck("literal imports "+r.module,u.eq(imports,r.direct_imports));
+ for(const dep of imports){if(dep.startsWith("P196.")){ck("closed "+r.module+" -> "+dep,map.has(dep));edges.push({from:r.module,to:dep});}else externals.add(dep);}}
+ ck("15/23 with only Std",context.length===15&&edges.length===23&&u.eq([...externals],["Std"]));
+ const originals=new Map(),original_overlaps=[];
+ for(const group of I.original_groups)for(const r of group){if(originals.has(r.module)){const same=u.eq(originals.get(r.module),r);ck("literal original overlap "+r.module,same);original_overlaps.push({module:r.module,literal_equal:same});}else originals.set(r.module,r);}
+ ck("seven originals",originals.size===7);
+ const rows=[],incoming=[];
+ for(let G=0;G<2;G++)for(let J=0;J<2;J++)for(let C=0;C<2;C++)for(let X=0;X<=18;X++){const K=Math.floor((X+G)/10);if(J===Math.floor((X+C)/10)&&9===(X+G)%10+(1+9*G+J)%10){ck("z scalar "+[G,J,C,X],X===8+9*J&&K===J);rows.push({G,J,C,X,K,z:[12,1+9*G,X]});}}
+ for(const r of rows)for(let Y1=0;Y1<=18;Y1++)for(let H2=0;H2<2;H2++){const k2=Math.floor(Y1/10);if(Math.floor((Y1+H2)/10)!==0||Y1%10+(Y1+H2)%10!==r.z[1])continue;for(let Y2=0;Y2<=18;Y2++)for(let H3=0;H3<2;H3++){const k3=Math.floor((Y2+k2)/10);if(Math.floor((Y2+H3)/10)!==H2||(Y2+k2)%10+(Y2+H3)%10!==r.X)continue;ck("y scalar "+[r.G,r.J,r.C,Y1,Y2],Y1===5*r.G&&Y2+10*r.G===14+4*r.J&&k2===0&&k3+r.G===1&&H2+r.G===1&&H3===r.J);incoming.push({...r,y:[6,Y1,Y2],yLow:[0,k2,k3],yHigh:[0,H2,H3]});}}
+ ck("all eight scalar rows retained",rows.length===8&&incoming.length===8&&u.eq(rows,I.scalar_reference.rows)&&u.eq(incoming,I.scalar_reference.incoming));
+ ck("no proof escape command",!/\b(sorry|admit|axiom|native_decide|run_cmd|run_meta|unsafe|modifyEnv|setEnv)\b/.test(source));
+ return {source,audit,interfaces,complete_source_context:context,literal_import_graph:{nodes:context.map(r=>r.module),project_edges:edges,node_count:context.length,edge_count:edges.length,external_imports:[...externals]},accepted_original_imports:[...originals.values()],context_overlaps,original_overlaps,scalar_rows:rows,scalar_incoming:incoming,checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass)};
+};
