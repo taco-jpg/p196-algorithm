@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { verify } = require("./check_source.cjs");
+const { H } = require("./hash_runtime.cjs");
+const root = path.dirname(fileURLToPath(import.meta.url));
+const input = JSON.parse(fs.readFileSync(path.join(root,"INPUTS.json"),"utf8"));
+const result = verify(input.texts,input.references,H);
+console.log(JSON.stringify(result,null,2));
+if(result.checks_failed) process.exitCode=1;
