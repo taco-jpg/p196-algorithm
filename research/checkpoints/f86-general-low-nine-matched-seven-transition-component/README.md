@@ -1,0 +1,5 @@
+# Matched P7 transition from the low-carry nine state
+
+Uniform SAME-history transition from StateFrame9-9-9 with low carries100/reflected011, P_i=7 and matched ancestor base4. The existing six-row classifier is exposed through explicit actual-carry premises, with its exact scalar and actual proof suffix reused. The actual incoming lower bound removes U-next4/6; the remaining U-next8/9 values force P-next10/matched6 or P-next11/matched7, both with low P carry0 and reflected P carry1. The prior actual tail lemma excludes Q-next15. Three correlated rows remain: (8,17,14,9,0,0,1),(8,18,17,14,1,1,0),(9,9,9,9,0,1,1). A Q-next9 branch retains the SAME future Frame and exact next StateFrame. All room is derived from the original head bound and matched ancestor; no added successor-membership or realizability premise in the final transition. The Q14 exit remains open.
+
+Strict compile, official replay and fully expanded literal audit passed; all28 dependency objects remain unchanged. Six exact private copies and the full prior actual row proof suffix are recorded. No historical suite or native pipeline was rerun.

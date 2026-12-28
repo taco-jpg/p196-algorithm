@@ -1,0 +1,82 @@
+
+private theorem seven_eight_nine_incoming (p k n u : Nat)
+    (hp : p ≤ 18) (hk : k ≤ 1) (hn : n ≤ 1)
+    (hBack : k = (p + n) / 10) (he : u = p % 10 + 7 + k)
+    (hu : u = 8 ∨ u = 9) :
+    (u = 8 ∧ (p = 1 ∨ p = 10)) ∨ (u = 9 ∧ (p = 2 ∨ p = 11)) := by
+  have hd := Nat.mod_add_div p 10
+  by_cases hs : p < 10
+  · rw [Nat.mod_eq_of_lt hs] at he
+    rcases hu with h | h
+    · exact Or.inl ⟨h, Or.inl (by omega)⟩
+    · exact Or.inr ⟨h, Or.inl (by omega)⟩
+  · have hdiv : p / 10 = 1 := by omega
+    rw [hdiv] at hd
+    rcases hu with h | h
+    · exact Or.inl ⟨h, Or.inr (by omega)⟩
+    · exact Or.inr ⟨h, Or.inr (by omega)⟩
+
+private theorem base_four_predecessor_lower (a low alpha beta delta p : Nat)
+    (ha : a ≤ 18) (hd : delta ≤ 1) (hBack : beta = (a + delta) / 10)
+    (hTransfer : CarryTransfer 4 a low alpha beta delta p) : 3 ≤ p := by
+  rcases hTransfer with normal | lowerMismatch | upperMismatch
+  · have hb : beta ≤ 1 := by omega
+    have balance := normal.1
+    omega
+  · have balance := lowerMismatch.2.2.2.2.2
+    omega
+  · have balance := upperMismatch.2.2.2.2.2
+    omega
+
+def LowNineSevenRows (u t r q a b c : Nat) : Prop :=
+  (u = 8 ∧ t = 17 ∧ r = 14 ∧ q = 9 ∧ a = 0 ∧ b = 0 ∧ c = 1) ∨
+  (u = 8 ∧ t = 18 ∧ r = 17 ∧ q = 14 ∧ a = 1 ∧ b = 1 ∧ c = 0) ∨
+  (u = 9 ∧ t = 9 ∧ r = 9 ∧ q = 9 ∧ a = 0 ∧ b = 1 ∧ c = 1)
+
+theorem same_seven_base_four_eight_nine_ports
+    (A P U : Nat → Nat) (V W i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hWV : W = V + 1) (hi : i + 1 < V)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hPi : P i = 7) (hMatch : Matched A V i 4)
+    (hUValues : U (i + 1) = 8 ∨ U (i + 1) = 9) :
+    carry P (i + 1) = 0 ∧ carry P (W - (i + 1)) = 1 ∧
+    ((U (i + 1) = 8 ∧ P (i + 1) = 10 ∧ Matched A V (i + 1) 6) ∨
+     (U (i + 1) = 9 ∧ P (i + 1) = 11 ∧ Matched A V (i + 1) 7)) := by
+  have pl0 : carry P (i + 1) = 0 := by
+    have bit := row_bit P W i hP (by omega)
+    rw [row_low P i, hPi]
+    omega
+  have pbit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+  have backP : carry P (W - (i + 1)) =
+      (P (i + 1) + carry P (W - (i + 2))) / 10 := row_high P W (i + 1) hP (by omega)
+  have ep := row_grow P W i hP (by omega) hGrowP
+  rw [hPU (i + 1) (by omega), hPi, pl0] at ep
+  have pSmall : 7 + carry P (W - (i + 1)) < 10 := by omega
+  simp only [Nat.add_zero, Nat.mod_eq_of_lt pSmall] at ep
+  have pPorts := seven_eight_nine_incoming (P (i + 1)) (carry P (W - (i + 1)))
+    (carry P (W - (i + 2))) (U (i + 1)) (hP.2.2.1 (i + 1) (by omega)) pbit
+    (row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)) backP (by omega) hUValues
+  have transfer := same_matched_ancestor_transfer A P V i 4 hA hi hGrowA hAP (by decide) hMatch
+  have backA : carry A (V - (i + 1)) =
+      (A (i + 1) + carry A (V - (i + 2))) / 10 := row_high A V (i + 1) hA hi
+  have lower := base_four_predecessor_lower (A (i + 1)) (carry A (i + 2))
+    (carry A (V - i)) (carry A (V - (i + 1))) (carry A (V - (i + 2))) (P (i + 1))
+    (hA.2.2.1 (i + 1) hi) (row_bit A V (V - (i + 2)) hA (Nat.sub_le _ _)) backA transfer
+  have pValues : P (i + 1) = 10 ∨ P (i + 1) = 11 := by
+    rcases pPorts with h | h <;> omega
+  have ph1 : carry P (W - (i + 1)) = 1 := by
+    rcases pValues with h | h <;> omega
+  refine ⟨pl0, ph1, ?_⟩
+  rcases transfer with normal | lowerMismatch | upperMismatch
+  · rcases pPorts with ⟨u8, p⟩ | ⟨u9, p⟩
+    · have p10 : P (i + 1) = 10 := by omega
+      exact Or.inl ⟨u8, p10, by have balance := normal.1; omega, normal.2⟩
+    · have p11 : P (i + 1) = 11 := by omega
+      exact Or.inr ⟨u9, p11, by have balance := normal.1; omega, normal.2⟩
+  · have balance := lowerMismatch.2.2.2.2.2
+    omega
+  · have balance := upperMismatch.2.2.2.2.2
+    omega
