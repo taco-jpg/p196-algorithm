@@ -1,0 +1,490 @@
+{
+  "schema": "P196_HISTORY20_FULL_MANIFEST_ASSEMBLY_CONTRACT_V1",
+  "author": "/root/orbit_route",
+  "source": {
+    "blob": "b8343e625205c912515c709846dbac7a61701d9d",
+    "sha256": "6f13f7c5b1f6e0b0ff678b5b4ff69e94caee301f1a401790cba41bb4c77ebbd9",
+    "bytes": 17459
+  },
+  "original_reviewed_bootstrap": {
+    "blob": "6bbc04370bfbaa6c0622fbb0a14a96b383251963",
+    "sha256": "093520e0f05e82894edc38a302600e6798966236f5135b834905fa5645b9b367",
+    "bytes": 17204
+  },
+  "original_independent_Root311_review": {
+    "blob": "39db0eff3613e3dcf7015fe6039d6f7e80ef2859",
+    "sha256": "8c63eab13361ef2d163fa916812fb8c5969311dea45bf47836f4d8fdbfc2184d",
+    "bytes": 3743
+  },
+  "original_runtime_author_intake": {
+    "blob": "2d18859ab6c38cf00a6caaa4e8269b97945bfc85",
+    "sha256": "f8c90e9052a13054b1aed48d14b21d3899bda74651e850043f7a8a9161f124c3",
+    "bytes": 25785
+  },
+  "complete_original_function": {
+    "pin": {
+      "blob": "cf0007ab06122d3bf206e88834baf3cb5c19457a",
+      "sha256": "b1d4e841652e5c2b9069be01b96e12a2870da3a4c9362aa69f5f244e3bd808dd",
+      "bytes": 4124
+    },
+    "text": "def assemble_restoration_manifest(pins,controls,plan):\n    \"\"\"Assemble the exact readonly UTF8 manifest from its two physical controls.\"\"\"\n    manifest_name=\"actual196_history187_manifest.json\"\n    transport_name=\"actual196_history187_manifest_transport.json\"\n    wanted=pins[\"restoration_manifest\"]\n    transport_pin=pins[\"restoration_manifest_transport\"]\n    assert manifest_name not in pins[\"controls\"]\n    assert wanted[\"bytes\"]==2263545 and len(wanted[\"sha256\"])==64\n    assert transport_pin=={k:pins[\"controls\"][transport_name][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n    def checked_control(name,pin):\n        path=controls/safe(name)\n        assert name in pins[\"controls\"]\n        assert pin=={k:pins[\"controls\"][name][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n        before=path.lstat()\n        assert stat.S_ISREG(before.st_mode) and not path.is_symlink()\n        assert stat.S_IMODE(before.st_mode)==0o444 and before.st_nlink==1\n        data=path.read_bytes();after=path.lstat()\n        assert (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_mode)==(\n            after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_mode)\n        assert len(data)==pin[\"bytes\"] and hashlib.sha256(data).hexdigest()==pin[\"sha256\"]\n        assert hashlib.sha1(b\"blob \"+str(len(data)).encode()+b\"\\0\"+data).hexdigest()==pin[\"blob\"]\n        assert plan[\"control_hashes\"][name]==pin[\"sha256\"]\n        return data\n    transport_raw=checked_control(transport_name,transport_pin)\n    transport=json.loads(transport_raw)\n    assert transport[\"schema\"]==\"p196.fixed187.bounded-complete-UTF8-control-transport.v1\"\n    assert transport[\"role\"]==manifest_name and transport[\"logical\"]==wanted\n    assert transport[\"storage\"]==\"TRANSPORT_ONLY_DO_NOT_FETCH_LOGICAL_BLOB\"\n    assert transport[\"encoding\"]==\"UTF8_LITERAL_TEXT\" and transport[\"no_member_decodes\"] is True\n    assert type(transport[\"parts\"]) is list and len(transport[\"parts\"])==2\n    chunks=[];source_controls=[transport_name];end_utf16=0\n    for index,item in enumerate(transport[\"parts\"]):\n        assert type(item[\"index\"]) is int and item[\"index\"]==index\n        assert item[\"start_utf16\"]==end_utf16 and item[\"end_utf16\"]>end_utf16\n        name=\"actual196_history187_manifest_part\"+str(index).zfill(2)+\".utf8.txt\"\n        data=checked_control(name,item[\"pin\"])\n        assert 0<len(data)<=transport[\"maximum_part_bytes\"]==1200000\n        assert len(data.decode(\"utf-8\").encode(\"utf-16-le\"))//2==item[\"end_utf16\"]-end_utf16\n        end_utf16=item[\"end_utf16\"];chunks.append(data);source_controls.append(name)\n    raw=b\"\".join(chunks)\n    assert len(raw)==wanted[\"bytes\"] and hashlib.sha256(raw).hexdigest()==wanted[\"sha256\"]\n    assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==wanted[\"blob\"]\n    manifest=json.loads(raw)\n    assert type(manifest) is dict\n    assert manifest[\"schema\"]==\"p196.actual196-eleven-core187.restoration-manifest.v1\"\n    assert manifest[\"input_pairs\"]==187 and manifest[\"input_members\"]==374\n    assert manifest[\"input_raw_bytes\"]==141053080\n    assert plan[\"control_hashes\"][manifest_name]==wanted[\"sha256\"]\n    target=controls/manifest_name\n    assert not target.exists() and not target.is_symlink()\n    with target.open(\"xb\") as stream:stream.write(raw)\n    target.chmod(0o444);current=target.lstat()\n    assert stat.S_ISREG(current.st_mode) and not target.is_symlink()\n    assert stat.S_IMODE(current.st_mode)==0o444 and current.st_nlink==1\n    assert target.read_bytes()==raw and sha(target)==wanted[\"sha256\"]\n    assert checked_control(transport_name,transport_pin)==transport_raw\n    for index,item in enumerate(transport[\"parts\"]):\n        assert checked_control(source_controls[index+1],item[\"pin\"])==chunks[index]\n    actual={p.relative_to(controls).as_posix() for p in controls.rglob(\"*\") if p.is_file()}\n    assert actual==set(pins[\"controls\"])|{manifest_name}\n    return {\"status\":\"EXACT_READONLY_MANIFEST_ASSEMBLED_FROM_PHYSICAL_UTF8_CONTROLS\",\n            \"manifest\":wanted,\"source_controls\":source_controls,\"parts\":2,\n            \"member_decodes\":0,\"proof_invocations\":0}\n\n"
+  },
+  "complete_current_function": {
+    "pin": {
+      "blob": "ffc61862d50b5a22879ea62c13718f6374e8cf3f",
+      "sha256": "37ac2c9bedaba1061aa139c4ad64453e844f44f75bfb77924b39f05a33bcfc69",
+      "bytes": 4372
+    },
+    "text": "def assemble_restoration_manifest(pins,controls,plan):\n    \"\"\"Assemble the exact readonly UTF8 manifest from its two physical controls.\"\"\"\n    manifest_name=\"actual196_history204_manifest.json\"\n    transport_name=\"actual196_history204_manifest_transport.json\"\n    wanted=pins[\"restoration_manifest\"]\n    transport_pin=pins[\"restoration_manifest_transport\"]\n    assert manifest_name not in pins[\"controls\"]\n    assert wanted[\"bytes\"]==2239447 and len(wanted[\"sha256\"])==64\n    assert transport_pin=={k:pins[\"controls\"][transport_name][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n    def checked_control(name,pin):\n        path=controls/safe(name)\n        assert name in pins[\"controls\"]\n        assert pin=={k:pins[\"controls\"][name][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n        before=path.lstat()\n        assert stat.S_ISREG(before.st_mode) and not path.is_symlink()\n        assert stat.S_IMODE(before.st_mode)==0o444 and before.st_nlink==1\n        data=path.read_bytes();after=path.lstat()\n        assert (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_mode)==(\n            after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_mode)\n        assert len(data)==pin[\"bytes\"] and hashlib.sha256(data).hexdigest()==pin[\"sha256\"]\n        assert hashlib.sha1(b\"blob \"+str(len(data)).encode()+b\"\\0\"+data).hexdigest()==pin[\"blob\"]\n        assert plan[\"control_hashes\"][name]==pin[\"sha256\"]\n        return data\n    transport_raw=checked_control(transport_name,transport_pin)\n    transport=json.loads(transport_raw)\n    assert transport[\"schema\"]==\"P196_HISTORY20_FIXED204_RESTORATION_MANIFEST_TEXT_TRANSPORT_V1\"\n    assert transport[\"logical_manifest\"]==wanted\n    assert transport[\"logical_manifest_standalone_git_publication_claimed\"] is False\n    assert transport[\"logical_manifest_not_a_fetch_target\"] is True\n    assert transport[\"original_runtime_fetch_bound_unchanged\"]==2097152\n    assert transport[\"Python_invocations\"]==transport[\"hydration_invocations\"]==transport[\"raw_member_decodes\"]==0\n    assert type(transport[\"parts\"]) is list and len(transport[\"parts\"])==2\n    chunks=[];source_controls=[transport_name];end_utf16=0\n    for index,item in enumerate(transport[\"parts\"]):\n        assert type(item[\"ordinal\"]) is int and item[\"ordinal\"]==index\n        assert item[\"start_utf16\"]==end_utf16 and item[\"end_utf16_exclusive\"]>end_utf16\n        name=\"actual196_history204_manifest_part\"+str(index).zfill(2)+\".utf8.txt\"\n        data=checked_control(name,{k:item[k] for k in (\"blob\",\"sha256\",\"bytes\")})\n        assert 0<len(data)<=transport[\"maximum_part_bytes\"]==1200000\n        assert len(data.decode(\"utf-8\").encode(\"utf-16-le\"))//2==item[\"end_utf16_exclusive\"]-end_utf16\n        end_utf16=item[\"end_utf16_exclusive\"];chunks.append(data);source_controls.append(name)\n    raw=b\"\".join(chunks)\n    assert len(raw)==wanted[\"bytes\"] and hashlib.sha256(raw).hexdigest()==wanted[\"sha256\"]\n    assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==wanted[\"blob\"]\n    manifest=json.loads(raw)\n    assert type(manifest) is dict\n    assert manifest[\"schema\"]==\"p196.actual196-a0-history204.restoration-manifest.v1\"\n    assert manifest[\"input_pairs\"]==204 and manifest[\"input_members\"]==408\n    assert manifest[\"input_raw_bytes\"]==166121468\n    assert plan[\"control_hashes\"][manifest_name]==wanted[\"sha256\"]\n    target=controls/manifest_name\n    assert not target.exists() and not target.is_symlink()\n    with target.open(\"xb\") as stream:stream.write(raw)\n    target.chmod(0o444);current=target.lstat()\n    assert stat.S_ISREG(current.st_mode) and not target.is_symlink()\n    assert stat.S_IMODE(current.st_mode)==0o444 and current.st_nlink==1\n    assert target.read_bytes()==raw and sha(target)==wanted[\"sha256\"]\n    assert checked_control(transport_name,transport_pin)==transport_raw\n    for index,item in enumerate(transport[\"parts\"]):\n        assert checked_control(source_controls[index+1],{k:item[k] for k in (\"blob\",\"sha256\",\"bytes\")})==chunks[index]\n    actual={p.relative_to(controls).as_posix() for p in controls.rglob(\"*\") if p.is_file()}\n    assert actual==set(pins[\"controls\"])|{manifest_name}\n    return {\"status\":\"EXACT_READONLY_MANIFEST_ASSEMBLED_FROM_PHYSICAL_UTF8_CONTROLS\",\n            \"manifest\":wanted,\"source_controls\":source_controls,\"parts\":2,\n            \"member_decodes\":0,\"proof_invocations\":0}\n\n"
+  },
+  "exact_adaptation": [
+    {
+      "file": "assembly",
+      "label": "current full manifest and physical filenames",
+      "before": "history187",
+      "after": "history204",
+      "occurrences": 3,
+      "positions": [
+        {
+          "before_offset_utf16": 168,
+          "after_offset_utf16": 168,
+          "before_line": 3,
+          "after_line": 3,
+          "before_context": "y UTF8 manifest from its two physical controls.\"\"\"\n    manifest_name=\"actual196_history187_manifest.json\"\n    transport_name=\"actual196_history187_manifest_transport.json",
+          "after_context": "y UTF8 manifest from its two physical controls.\"\"\"\n    manifest_name=\"actual196_history204_manifest.json\"\n    transport_name=\"actual196_history204_manifest_transport.json"
+        },
+        {
+          "before_offset_utf16": 224,
+          "after_offset_utf16": 224,
+          "before_line": 4,
+          "after_line": 4,
+          "before_context": "anifest_name=\"actual196_history187_manifest.json\"\n    transport_name=\"actual196_history187_manifest_transport.json\"\n    wanted=pins[\"restoration_manifest\"]\n    transport_",
+          "after_context": "anifest_name=\"actual196_history204_manifest.json\"\n    transport_name=\"actual196_history204_manifest_transport.json\"\n    wanted=pins[\"restoration_manifest\"]\n    transport_"
+        },
+        {
+          "before_offset_utf16": 2239,
+          "after_offset_utf16": 2239,
+          "before_line": 35,
+          "after_line": 35,
+          "before_context": "tart_utf16\"]==end_utf16 and item[\"end_utf16\"]>end_utf16\n        name=\"actual196_history187_manifest_part\"+str(index).zfill(2)+\".utf8.txt\"\n        data=checked_control(nam",
+          "after_context": "tart_utf16\"]==end_utf16 and item[\"end_utf16\"]>end_utf16\n        name=\"actual196_history204_manifest_part\"+str(index).zfill(2)+\".utf8.txt\"\n        data=checked_control(nam"
+        }
+      ],
+      "before_source": {
+        "blob": "cf0007ab06122d3bf206e88834baf3cb5c19457a",
+        "sha256": "b1d4e841652e5c2b9069be01b96e12a2870da3a4c9362aa69f5f244e3bd808dd",
+        "bytes": 4124
+      },
+      "after_source": {
+        "blob": "61fa6a64688d0537b44207e753f10c8b006e194b",
+        "sha256": "71c5a103539bea598e262421ce42fd8f82ca3c4b37dd9504b484e21e7e2af470",
+        "bytes": 4124
+      }
+    },
+    {
+      "file": "assembly",
+      "label": "current exact full logical length",
+      "before": "wanted[\"bytes\"]==2263545",
+      "after": "wanted[\"bytes\"]==2239447",
+      "occurrences": 1,
+      "positions": [
+        {
+          "before_offset_utf16": 417,
+          "after_offset_utf16": 417,
+          "before_line": 8,
+          "after_line": 8,
+          "before_context": "anifest_transport\"]\n    assert manifest_name not in pins[\"controls\"]\n    assert wanted[\"bytes\"]==2263545 and len(wanted[\"sha256\"])==64\n    assert transport_pin=={k:pins[\"controls\"][tra",
+          "after_context": "anifest_transport\"]\n    assert manifest_name not in pins[\"controls\"]\n    assert wanted[\"bytes\"]==2239447 and len(wanted[\"sha256\"])==64\n    assert transport_pin=={k:pins[\"controls\"][tra"
+        }
+      ],
+      "before_source": {
+        "blob": "61fa6a64688d0537b44207e753f10c8b006e194b",
+        "sha256": "71c5a103539bea598e262421ce42fd8f82ca3c4b37dd9504b484e21e7e2af470",
+        "bytes": 4124
+      },
+      "after_source": {
+        "blob": "ca9777971e0f8e8bbe4bb6fb3c861ade98b061f1",
+        "sha256": "af524eb8f647833acb141d937e4d382b54741f48db703b2740a721da434b63ad",
+        "bytes": 4124
+      }
+    },
+    {
+      "file": "assembly",
+      "label": "current transport schema",
+      "before": "transport[\"schema\"]==\"p196.fixed187.bounded-complete-UTF8-control-transport.v1\"",
+      "after": "transport[\"schema\"]==\"P196_HISTORY20_FIXED204_RESTORATION_MANIFEST_TEXT_TRANSPORT_V1\"",
+      "occurrences": 1,
+      "positions": [
+        {
+          "before_offset_utf16": 1553,
+          "after_offset_utf16": 1553,
+          "before_line": 26,
+          "after_line": 26,
+          "before_context": "ransport_name,transport_pin)\n    transport=json.loads(transport_raw)\n    assert transport[\"schema\"]==\"p196.fixed187.bounded-complete-UTF8-control-transport.v1\"\n    assert transport[\"role\"]==manifest_name and transport[\"logical\"]==wanted\n  ",
+          "after_context": "ransport_name,transport_pin)\n    transport=json.loads(transport_raw)\n    assert transport[\"schema\"]==\"P196_HISTORY20_FIXED204_RESTORATION_MANIFEST_TEXT_TRANSPORT_V1\"\n    assert transport[\"role\"]==manifest_name and transport[\"logical\"]==wanted\n  "
+        }
+      ],
+      "before_source": {
+        "blob": "ca9777971e0f8e8bbe4bb6fb3c861ade98b061f1",
+        "sha256": "af524eb8f647833acb141d937e4d382b54741f48db703b2740a721da434b63ad",
+        "bytes": 4124
+      },
+      "after_source": {
+        "blob": "a9c9acc5b9b46785280e9cd3b5eb7179f25fd993",
+        "sha256": "7b84dc26258fda8f7f0d8f23621acf4ee8f2f236a1c1b9bcbcf54941d5546e34",
+        "bytes": 4130
+      }
+    },
+    {
+      "file": "assembly",
+      "label": "current complete logical pin field",
+      "before": "transport[\"role\"]==manifest_name and transport[\"logical\"]==wanted",
+      "after": "transport[\"logical_manifest\"]==wanted",
+      "occurrences": 1,
+      "positions": [
+        {
+          "before_offset_utf16": 1650,
+          "after_offset_utf16": 1650,
+          "before_line": 27,
+          "after_line": 27,
+          "before_context": "\"]==\"P196_HISTORY20_FIXED204_RESTORATION_MANIFEST_TEXT_TRANSPORT_V1\"\n    assert transport[\"role\"]==manifest_name and transport[\"logical\"]==wanted\n    assert transport[\"storage\"]==\"TRANSPORT_ONLY_DO_NOT_FETCH_LOGICAL_BLOB\"\n   ",
+          "after_context": "\"]==\"P196_HISTORY20_FIXED204_RESTORATION_MANIFEST_TEXT_TRANSPORT_V1\"\n    assert transport[\"logical_manifest\"]==wanted\n    assert transport[\"storage\"]==\"TRANSPORT_ONLY_DO_NOT_FETCH_LOGICAL_BLOB\"\n   "
+        }
+      ],
+      "before_source": {
+        "blob": "a9c9acc5b9b46785280e9cd3b5eb7179f25fd993",
+        "sha256": "7b84dc26258fda8f7f0d8f23621acf4ee8f2f236a1c1b9bcbcf54941d5546e34",
+        "bytes": 4130
+      },
+      "after_source": {
+        "blob": "ddab6b1b742f2f6df5c6b4ac0fadd18c908bf4dc",
+        "sha256": "bc25a6d57166dfc5f0395970a73a175fd4c42e117ca7fc04890b03fc54861fc3",
+        "bytes": 4102
+      }
+    },
+    {
+      "file": "assembly",
+      "label": "current transport-only publication boundary",
+      "before": "assert transport[\"storage\"]==\"TRANSPORT_ONLY_DO_NOT_FETCH_LOGICAL_BLOB\"\n    assert transport[\"encoding\"]==\"UTF8_LITERAL_TEXT\" and transport[\"no_member_decodes\"] is True",
+      "after": "assert transport[\"logical_manifest_standalone_git_publication_claimed\"] is False\n    assert transport[\"logical_manifest_not_a_fetch_target\"] is True\n    assert transport[\"original_runtime_fetch_bound_unchanged\"]==2097152\n    assert transport[\"Python_invocations\"]==transport[\"hydration_invocations\"]==transport[\"raw_member_decodes\"]==0",
+      "occurrences": 1,
+      "positions": [
+        {
+          "before_offset_utf16": 1692,
+          "after_offset_utf16": 1692,
+          "before_line": 28,
+          "after_line": 28,
+          "before_context": "ANIFEST_TEXT_TRANSPORT_V1\"\n    assert transport[\"logical_manifest\"]==wanted\n    assert transport[\"storage\"]==\"TRANSPORT_ONLY_DO_NOT_FETCH_LOGICAL_BLOB\"\n    assert transport[\"encoding\"]==\"UTF8_LITERAL_TEXT\" and transport[\"no_member_decodes\"] is True\n    assert type(transport[\"parts\"]) is list and len(transport[\"parts\"])==2\n    ",
+          "after_context": "ANIFEST_TEXT_TRANSPORT_V1\"\n    assert transport[\"logical_manifest\"]==wanted\n    assert transport[\"logical_manifest_standalone_git_publication_claimed\"] is False\n    assert transport[\"logical_manifest_not_a_fetch_target\"] is True\n    assert transport[\"original_runtime_fetch_bound_unchanged\"]==2097152\n    assert transport[\"Python_invocations\"]==transport[\"hydration_invocations\"]==transport[\"raw_member_decodes\"]==0\n    assert type(transport[\"parts\"]) is list and len(transport[\"parts\"])==2\n    "
+        }
+      ],
+      "before_source": {
+        "blob": "ddab6b1b742f2f6df5c6b4ac0fadd18c908bf4dc",
+        "sha256": "bc25a6d57166dfc5f0395970a73a175fd4c42e117ca7fc04890b03fc54861fc3",
+        "bytes": 4102
+      },
+      "after_source": {
+        "blob": "04b8bf19a1e3931e3e05a429ed3d35f14d9ca20e",
+        "sha256": "4093476daa616fc96b3cf06c4fe4916251ec0c60de128709bc51a48ea8dcdd26",
+        "bytes": 4269
+      }
+    },
+    {
+      "file": "assembly",
+      "label": "current exact part ordinal field",
+      "before": "item[\"index\"]",
+      "after": "item[\"ordinal\"]",
+      "occurrences": 2,
+      "positions": [
+        {
+          "before_offset_utf16": 2235,
+          "after_offset_utf16": 2235,
+          "before_line": 35,
+          "after_line": 35,
+          "before_context": "tf16=0\n    for index,item in enumerate(transport[\"parts\"]):\n        assert type(item[\"index\"]) is int and item[\"index\"]==index\n        assert item[\"start_utf16\"]==end_utf16 ",
+          "after_context": "tf16=0\n    for index,item in enumerate(transport[\"parts\"]):\n        assert type(item[\"ordinal\"]) is int and item[\"ordinal\"]==index\n        assert item[\"start_utf16\"]==end_utf1"
+        },
+        {
+          "before_offset_utf16": 2261,
+          "after_offset_utf16": 2263,
+          "before_line": 35,
+          "after_line": 35,
+          "before_context": "in enumerate(transport[\"parts\"]):\n        assert type(item[\"index\"]) is int and item[\"index\"]==index\n        assert item[\"start_utf16\"]==end_utf16 and item[\"end_utf16\"]>end_",
+          "after_context": " enumerate(transport[\"parts\"]):\n        assert type(item[\"ordinal\"]) is int and item[\"ordinal\"]==index\n        assert item[\"start_utf16\"]==end_utf16 and item[\"end_utf16\"]>end_"
+        }
+      ],
+      "before_source": {
+        "blob": "04b8bf19a1e3931e3e05a429ed3d35f14d9ca20e",
+        "sha256": "4093476daa616fc96b3cf06c4fe4916251ec0c60de128709bc51a48ea8dcdd26",
+        "bytes": 4269
+      },
+      "after_source": {
+        "blob": "aad31ca99190608598ddcc26e3b23af62ae41130",
+        "sha256": "4dd84cf97acb087f841cdb814d9299c9b3e0ee678d9e81131426260a0dd312c1",
+        "bytes": 4273
+      }
+    },
+    {
+      "file": "assembly",
+      "label": "current exact part exclusive end field",
+      "before": "item[\"end_utf16\"]",
+      "after": "item[\"end_utf16_exclusive\"]",
+      "occurrences": 3,
+      "positions": [
+        {
+          "before_offset_utf16": 2336,
+          "after_offset_utf16": 2336,
+          "before_line": 36,
+          "after_line": 36,
+          "before_context": "nt and item[\"ordinal\"]==index\n        assert item[\"start_utf16\"]==end_utf16 and item[\"end_utf16\"]>end_utf16\n        name=\"actual196_history204_manifest_part\"+str(index).zfill(2)",
+          "after_context": "nt and item[\"ordinal\"]==index\n        assert item[\"start_utf16\"]==end_utf16 and item[\"end_utf16_exclusive\"]>end_utf16\n        name=\"actual196_history204_manifest_part\"+str(index).zfill(2)"
+        },
+        {
+          "before_offset_utf16": 2627,
+          "after_offset_utf16": 2637,
+          "before_line": 40,
+          "after_line": 40,
+          "before_context": "tes\"]==1200000\n        assert len(data.decode(\"utf-8\").encode(\"utf-16-le\"))//2==item[\"end_utf16\"]-end_utf16\n        end_utf16=item[\"end_utf16\"];chunks.append(data);source_contro",
+          "after_context": "tes\"]==1200000\n        assert len(data.decode(\"utf-8\").encode(\"utf-16-le\"))//2==item[\"end_utf16_exclusive\"]-end_utf16\n        end_utf16=item[\"end_utf16_exclusive\"];chunks.append(data);sou"
+        },
+        {
+          "before_offset_utf16": 2673,
+          "after_offset_utf16": 2693,
+          "before_line": 41,
+          "after_line": 41,
+          "before_context": "\"utf-8\").encode(\"utf-16-le\"))//2==item[\"end_utf16\"]-end_utf16\n        end_utf16=item[\"end_utf16\"];chunks.append(data);source_controls.append(name)\n    raw=b\"\".join(chunks)\n    a",
+          "after_context": "ncode(\"utf-16-le\"))//2==item[\"end_utf16_exclusive\"]-end_utf16\n        end_utf16=item[\"end_utf16_exclusive\"];chunks.append(data);source_controls.append(name)\n    raw=b\"\".join(chunks)\n    a"
+        }
+      ],
+      "before_source": {
+        "blob": "aad31ca99190608598ddcc26e3b23af62ae41130",
+        "sha256": "4dd84cf97acb087f841cdb814d9299c9b3e0ee678d9e81131426260a0dd312c1",
+        "bytes": 4273
+      },
+      "after_source": {
+        "blob": "b1c4fbc03d526884b7d3eda1f21e0cbe18059a6c",
+        "sha256": "a8c25688e8348c9e04a7bb4227185adc4d69d1dc7f2b1e41c73d1539ba5d8e21",
+        "bytes": 4303
+      }
+    },
+    {
+      "file": "assembly",
+      "label": "current flat complete part pin",
+      "before": "item[\"pin\"]",
+      "after": "{k:item[k] for k in (\"blob\",\"sha256\",\"bytes\")}",
+      "occurrences": 2,
+      "positions": [
+        {
+          "before_offset_utf16": 2490,
+          "after_offset_utf16": 2490,
+          "before_line": 38,
+          "after_line": 38,
+          "before_context": "anifest_part\"+str(index).zfill(2)+\".utf8.txt\"\n        data=checked_control(name,item[\"pin\"])\n        assert 0<len(data)<=transport[\"maximum_part_bytes\"]==1200000\n        a",
+          "after_context": "anifest_part\"+str(index).zfill(2)+\".utf8.txt\"\n        data=checked_control(name,{k:item[k] for k in (\"blob\",\"sha256\",\"bytes\")})\n        assert 0<len(data)<=transport[\"maximum_part_bytes\"]==1200000\n        a"
+        },
+        {
+          "before_offset_utf16": 3910,
+          "after_offset_utf16": 3945,
+          "before_line": 60,
+          "after_line": 60,
+          "before_context": "te(transport[\"parts\"]):\n        assert checked_control(source_controls[index+1],item[\"pin\"])==chunks[index]\n    actual={p.relative_to(controls).as_posix() for p in control",
+          "after_context": "te(transport[\"parts\"]):\n        assert checked_control(source_controls[index+1],{k:item[k] for k in (\"blob\",\"sha256\",\"bytes\")})==chunks[index]\n    actual={p.relative_to(controls).as_posix() for p in control"
+        }
+      ],
+      "before_source": {
+        "blob": "b1c4fbc03d526884b7d3eda1f21e0cbe18059a6c",
+        "sha256": "a8c25688e8348c9e04a7bb4227185adc4d69d1dc7f2b1e41c73d1539ba5d8e21",
+        "bytes": 4303
+      },
+      "after_source": {
+        "blob": "3a5ce3b36940083e07138fa56a48dd1904a16e5c",
+        "sha256": "0f29d452b2ea910fc9e4e93c86bc8999921e68b123ca31cb69c907e9a2bb795e",
+        "bytes": 4373
+      }
+    },
+    {
+      "file": "assembly",
+      "label": "current logical manifest schema",
+      "before": "p196.actual196-eleven-core187.restoration-manifest.v1",
+      "after": "p196.actual196-a0-history204.restoration-manifest.v1",
+      "occurrences": 1,
+      "positions": [
+        {
+          "before_offset_utf16": 3111,
+          "after_offset_utf16": 3111,
+          "before_line": 47,
+          "after_line": 47,
+          "before_context": "on.loads(raw)\n    assert type(manifest) is dict\n    assert manifest[\"schema\"]==\"p196.actual196-eleven-core187.restoration-manifest.v1\"\n    assert manifest[\"input_pairs\"]==187 and manifest[\"input_members\"]==374\n   ",
+          "after_context": "on.loads(raw)\n    assert type(manifest) is dict\n    assert manifest[\"schema\"]==\"p196.actual196-a0-history204.restoration-manifest.v1\"\n    assert manifest[\"input_pairs\"]==187 and manifest[\"input_members\"]==374\n   "
+        }
+      ],
+      "before_source": {
+        "blob": "3a5ce3b36940083e07138fa56a48dd1904a16e5c",
+        "sha256": "0f29d452b2ea910fc9e4e93c86bc8999921e68b123ca31cb69c907e9a2bb795e",
+        "bytes": 4373
+      },
+      "after_source": {
+        "blob": "d3222fda1dc492abcaccad4a0b9f0cd01e860f45",
+        "sha256": "fb9c72b410aba5d67931a055bb98b0b2c9889dab21d4d5d5251a56ae23a9518d",
+        "bytes": 4372
+      }
+    },
+    {
+      "file": "assembly",
+      "label": "current complete logical manifest counts",
+      "before": "manifest[\"input_pairs\"]==187 and manifest[\"input_members\"]==374",
+      "after": "manifest[\"input_pairs\"]==204 and manifest[\"input_members\"]==408",
+      "occurrences": 1,
+      "positions": [
+        {
+          "before_offset_utf16": 3176,
+          "after_offset_utf16": 3176,
+          "before_line": 48,
+          "after_line": 48,
+          "before_context": "st[\"schema\"]==\"p196.actual196-a0-history204.restoration-manifest.v1\"\n    assert manifest[\"input_pairs\"]==187 and manifest[\"input_members\"]==374\n    assert manifest[\"input_raw_bytes\"]==141053080\n    assert plan[\"control_hash",
+          "after_context": "st[\"schema\"]==\"p196.actual196-a0-history204.restoration-manifest.v1\"\n    assert manifest[\"input_pairs\"]==204 and manifest[\"input_members\"]==408\n    assert manifest[\"input_raw_bytes\"]==141053080\n    assert plan[\"control_hash"
+        }
+      ],
+      "before_source": {
+        "blob": "d3222fda1dc492abcaccad4a0b9f0cd01e860f45",
+        "sha256": "fb9c72b410aba5d67931a055bb98b0b2c9889dab21d4d5d5251a56ae23a9518d",
+        "bytes": 4372
+      },
+      "after_source": {
+        "blob": "12e9a2df6be4386e7d2ae41471e9d654c4627f31",
+        "sha256": "9ec405097affed7244b81917f6e97adc73a83461109cc077a9550d9f5230a2c5",
+        "bytes": 4372
+      }
+    },
+    {
+      "file": "assembly",
+      "label": "current exact logical raw bytes",
+      "before": "manifest[\"input_raw_bytes\"]==141053080",
+      "after": "manifest[\"input_raw_bytes\"]==166121468",
+      "occurrences": 1,
+      "positions": [
+        {
+          "before_offset_utf16": 3251,
+          "after_offset_utf16": 3251,
+          "before_line": 49,
+          "after_line": 49,
+          "before_context": "sert manifest[\"input_pairs\"]==204 and manifest[\"input_members\"]==408\n    assert manifest[\"input_raw_bytes\"]==141053080\n    assert plan[\"control_hashes\"][manifest_name]==wanted[\"sha256\"]\n    target=c",
+          "after_context": "sert manifest[\"input_pairs\"]==204 and manifest[\"input_members\"]==408\n    assert manifest[\"input_raw_bytes\"]==166121468\n    assert plan[\"control_hashes\"][manifest_name]==wanted[\"sha256\"]\n    target=c"
+        }
+      ],
+      "before_source": {
+        "blob": "12e9a2df6be4386e7d2ae41471e9d654c4627f31",
+        "sha256": "9ec405097affed7244b81917f6e97adc73a83461109cc077a9550d9f5230a2c5",
+        "bytes": 4372
+      },
+      "after_source": {
+        "blob": "ffc61862d50b5a22879ea62c13718f6374e8cf3f",
+        "sha256": "37ac2c9bedaba1061aa139c4ad64453e844f44f75bfb77924b39f05a33bcfc69",
+        "bytes": 4372
+      }
+    }
+  ],
+  "whole_delta": {
+    "blob": "d8567a36ca120310864ccc72191806d101b04231",
+    "sha256": "1fd5f3190452e07663a44cf1e99c18ce4f32b9364e3f53e9a5ec0f77f150fbe1",
+    "bytes": 218709
+  },
+  "full_transport": {
+    "schema": "P196_HISTORY20_FIXED204_RESTORATION_MANIFEST_TEXT_TRANSPORT_V1",
+    "author": "/root/orbit_route",
+    "status": "EXACT_BOUNDED_UTF8_LITERAL_CONCATENATION_FOR_LOCAL_MANIFEST",
+    "logical_manifest": {
+      "blob": "267f773112c5866a9a1ebd58ae859fc80fb0fda0",
+      "sha256": "ff544cec3810537be521d77b66c1b31af404fa5ba9d83958036dac10f9c5f274",
+      "bytes": 2239447
+    },
+    "logical_manifest_standalone_git_publication_claimed": false,
+    "logical_manifest_not_a_fetch_target": true,
+    "parts": [
+      {
+        "ordinal": 0,
+        "start_utf16": 0,
+        "end_utf16_exclusive": 1199986,
+        "blob": "f8c6ed8030e2017dc7e56ff23250ea55c5efe2c6",
+        "sha256": "7fae26f032711dd6f04eb3d1c4cba5e9a57fd551313717aa45b310ce593665ab",
+        "bytes": 1200000
+      },
+      {
+        "ordinal": 1,
+        "start_utf16": 1199986,
+        "end_utf16_exclusive": 2239421,
+        "blob": "5bc0b1d7a0acb60c4328785b37af79a32c9441fd",
+        "sha256": "db99798e0705eee97380ae1f58bc92a98a01f0275910bed96e46f3f68c3ac651",
+        "bytes": 1039447
+      }
+    ],
+    "maximum_part_bytes": 1200000,
+    "original_runtime_fetch_bound_unchanged": 2097152,
+    "reconstruction": "Fetch only the ordered part pins; concatenate their exact UTF8 bytes; check the full logical length, SHA256 and Git blob identity; parse the complete JSON dictionary and create the local readonly manifest file before calling the four-argument hydrate API. The descriptor is never the manifest dictionary.",
+    "Python_invocations": 0,
+    "hydration_invocations": 0,
+    "raw_member_decodes": 0
+  },
+  "physical_controls": [
+    {
+      "path": "actual196_history204_manifest_transport.json",
+      "blob": "f251608b7c70ce990602a52971e4fe664b400755",
+      "sha256": "8ccf66e05a4303a41528da157c2f7ae628bf9ca0b8fdf4dc8f8213b5b1fb61a9",
+      "bytes": 1529,
+      "mode": 292
+    },
+    {
+      "path": "actual196_history204_manifest_part00.utf8.txt",
+      "blob": "f8c6ed8030e2017dc7e56ff23250ea55c5efe2c6",
+      "sha256": "7fae26f032711dd6f04eb3d1c4cba5e9a57fd551313717aa45b310ce593665ab",
+      "bytes": 1200000,
+      "mode": 292
+    },
+    {
+      "path": "actual196_history204_manifest_part01.utf8.txt",
+      "blob": "5bc0b1d7a0acb60c4328785b37af79a32c9441fd",
+      "sha256": "db99798e0705eee97380ae1f58bc92a98a01f0275910bed96e46f3f68c3ac651",
+      "bytes": 1039447,
+      "mode": 292
+    }
+  ],
+  "derived_control": {
+    "path": "actual196_history204_manifest.json",
+    "blob": "267f773112c5866a9a1ebd58ae859fc80fb0fda0",
+    "sha256": "ff544cec3810537be521d77b66c1b31af404fa5ba9d83958036dac10f9c5f274",
+    "bytes": 2239447,
+    "mode": 292,
+    "physical_control_leaf": false,
+    "created_only_by_bootstrap_after_full_hash_checks": true
+  },
+  "input_dictionary_semantics": "Physical controls contain the transport and both literal parts but not the logical manifest. Both complete group plans include the SHA256 of the logical derived file in control_hashes; the bootstrap verifies all three physical inputs and creates exactly that one readonly file before the four-argument hydrate call.",
+  "wrapper_transport_pin": {
+    "blob": "f251608b7c70ce990602a52971e4fe664b400755",
+    "sha256": "8ccf66e05a4303a41528da157c2f7ae628bf9ca0b8fdf4dc8f8213b5b1fb61a9",
+    "bytes": 1529
+  },
+  "wrapper_manifest_pin": {
+    "blob": "267f773112c5866a9a1ebd58ae859fc80fb0fda0",
+    "sha256": "ff544cec3810537be521d77b66c1b31af404fa5ba9d83958036dac10f9c5f274",
+    "bytes": 2239447
+  },
+  "required_wrapper_transport_field": "restoration_manifest_transport",
+  "proof_invocations": 0,
+  "member_decodes": 0,
+  "source_algorithm_execution": 0,
+  "guards": {
+    "original_checked_control_whole_text_unchanged": true,
+    "all_three_identity_forms_verified": true,
+    "contiguous_UTF16_offsets_verified": true,
+    "maximum_part_bytes": 1200000,
+    "original_fetch_bound": 2097152,
+    "exclusive_creation": true,
+    "readonly_mode": 292,
+    "one_link": true,
+    "no_symlink": true,
+    "all_controls_after_exact_physical_plus_one_derived": true,
+    "parts_and_transport_rechecked_after": true,
+    "full_dictionary_required": true,
+    "transport_descriptor_never_substituted_for_manifest": true
+  }
+}
