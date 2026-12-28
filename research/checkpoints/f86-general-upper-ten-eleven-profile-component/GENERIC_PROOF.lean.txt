@@ -1,0 +1,162 @@
+theorem two_nongrowth_seven_two_successor_bound
+    (B : Nat → Nat) (N i : Nat) (hB : Admissible N B) (hi : i + 2 < N)
+    (hB0 : carry B N = 0) (hC0 : carry (nextColumns B N) N = 0)
+    (hsmall : ∀ j, j < N → nextColumns (nextColumns B N) N j ≤ 9)
+    (h7 : B i = 7) (h2 : B (i + 1) = 2) :
+    B (i + 2) ≤ 2 ∧ carry B (i + 2) = 0 ∧ carry (nextColumns B N) (i + 2) = 0 ∧
+    carry B (N - (i + 2)) = 0 ∧ carry (nextColumns B N) (N - (i + 2)) = 0 := by
+  let C := nextColumns B N
+  change carry C N = 0 at hC0
+  change ∀ j, j < N → nextColumns C N j ≤ 9 at hsmall
+  have hC : Admissible N C := by
+    simpa only [C,nextWidth,hB0,if_true] using NormalizationBridge.admissible_next B N hB
+  have lowBbit := row_bit B N i hB (by omega)
+  have lowCbit := row_bit C N i hC (by omega)
+  have backBbit := row_bit B N (N - (i + 2)) hB (Nat.sub_le _ _)
+  have backCbit := row_bit C N (N - (i + 2)) hC (Nat.sub_le _ _)
+  have lowB1 : carry B (i + 1) = 0 := by
+    rw [row_low B i,h7]
+    omega
+  have backB1 : carry B (N - (i + 1)) = 0 := by
+    have he := row_high B N (i + 1) hB (by omega)
+    simp only [h2,Nat.add_assoc,Nat.reduceAdd] at he
+    omega
+  have cCurrent : C i = 14 + carry B i := by
+    have he := row_ng B N i hB (by omega) hB0
+    change C i = (B i + carry B i) % 10 + (B i + carry B (N - (i + 1))) % 10 at he
+    rw [h7,backB1] at he
+    omega
+  have lowC1 : carry C (i + 1) = 1 := by
+    rw [row_low C i,cCurrent]
+    omega
+  have cNext : C (i + 1) = 4 + carry B (N - (i + 2)) := by
+    have he := row_ng B N (i + 1) hB (by omega) hB0
+    change C (i + 1) = (B (i + 1) + carry B (i + 1)) % 10 +
+      (B (i + 1) + carry B (N - (i + 2))) % 10 at he
+    rw [h2,lowB1] at he
+    omega
+  have smallNext : (4 + carry B (N - (i + 2)) + 1) % 10 +
+      (4 + carry B (N - (i + 2)) + carry C (N - (i + 2))) % 10 ≤ 9 := by
+    have hs := hsmall (i + 1) (by omega)
+    rw [row_ng C N (i + 1) hC (by omega) hC0] at hs
+    simpa only [cNext,lowC1,Nat.add_assoc,Nat.reduceAdd] using hs
+  obtain ⟨backB2,backC2⟩ := four_small_bits (carry B (N - (i + 2)))
+    (carry C (N - (i + 2))) backBbit backCbit smallNext
+  have cFour : C (i + 1) = 4 := by omega
+  have lowB2 : carry B (i + 2) = 0 := by
+    have he := row_low B (i + 1)
+    simpa only [Nat.add_assoc,Nat.reduceAdd,h2,lowB1,Nat.add_zero,Nat.reduceDiv] using he
+  have lowC2 : carry C (i + 2) = 0 := by
+    have he := row_low C (i + 1)
+    simpa only [Nat.add_assoc,Nat.reduceAdd,cFour,lowC1,Nat.reduceDiv] using he
+  have bEq : 0 = (B (i + 2) + carry B (N - (i + 3))) / 10 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,backB2] using row_high B N (i + 2) hB hi
+  have bSmall : B (i + 2) < 10 := by omega
+  have bAddSmall : B (i + 2) + carry B (N - (i + 3)) < 10 := by omega
+  have cAfter : C (i + 2) = 2 * B (i + 2) + carry B (N - (i + 3)) := by
+    have he := row_ng B N (i + 2) hB hi hB0
+    change C (i + 2) = (B (i + 2) + carry B (i + 2)) % 10 +
+      (B (i + 2) + carry B (N - (i + 3))) % 10 at he
+    simp only [lowB2,Nat.add_zero,Nat.mod_eq_of_lt bSmall,Nat.mod_eq_of_lt bAddSmall] at he
+    omega
+  have cEq : 0 = (C (i + 2) + carry C (N - (i + 3))) / 10 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,backC2] using row_high C N (i + 2) hC hi
+  have cSmall : C (i + 2) < 10 := by omega
+  have cAddSmall : C (i + 2) + carry C (N - (i + 3)) < 10 := by omega
+  have lastSmall : 2 * C (i + 2) + carry C (N - (i + 3)) ≤ 9 := by
+    have hs := hsmall (i + 2) hi
+    rw [row_ng C N (i + 2) hC hi hC0] at hs
+    change (C (i + 2) + carry C (i + 2)) % 10 +
+      (C (i + 2) + carry C (N - (i + 3))) % 10 ≤ 9 at hs
+    simp only [lowC2,Nat.add_zero,Nat.mod_eq_of_lt cSmall,Nat.mod_eq_of_lt cAddSmall] at hs
+    omega
+  exact ⟨by omega,lowB2,lowC2,backB2,backC2⟩
+
+private theorem same_fourteen_eleven_zero_future_bound
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hB : Admissible (L + 1) (nextColumns q L)) (hi : i + 3 < L)
+    (hg : carry q L = 1) (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) j ≤ 9)
+    (h14 : q i = 14) (h11 : q (i + 1) = 11) (h0 : q (i + 2) = 0) :
+    nextColumns q L (i + 3) ≤ 2 ∧
+    carry (nextColumns q L) (i + 3) = 0 ∧
+    carry (nextColumns (nextColumns q L) (L + 1)) (i + 3) = 0 ∧
+    carry (nextColumns q L) ((L + 1) - (i + 3)) = 0 ∧
+    carry (nextColumns (nextColumns q L) (L + 1)) ((L + 1) - (i + 3)) = 0 ∧
+    (q (i + 3) = 0 ∨ q (i + 3) = 1 ∨ q (i + 3) = 2 ∨ q (i + 3) = 10 ∨ q (i + 3) = 11) := by
+  let B := nextColumns q L
+  have low1 : carry q (i + 1) = 1 := by
+    have bit := row_bit q L i hq (by omega)
+    rw [row_low q i,h14]
+    omega
+  have low2 : carry q (i + 2) = 1 := by
+    have he := row_low q (i + 1)
+    simpa only [Nat.add_assoc,Nat.reduceAdd,h11,low1,Nat.reduceDiv] using he
+  have back1 : carry q (L - (i + 1)) = 1 := by
+    have he := row_high q L (i + 1) hq (by omega)
+    simp only [Nat.add_assoc,Nat.reduceAdd,h11] at he
+    have bit := row_bit q L (L - (i + 2)) hq (Nat.sub_le _ _)
+    omega
+  have back2 : carry q (L - (i + 2)) = 0 := by
+    have he := row_high q L (i + 2) hq (by omega)
+    simp only [Nat.add_assoc,Nat.reduceAdd,h0,Nat.zero_add] at he
+    have bit := row_bit q L (L - (i + 3)) hq (Nat.sub_le _ _)
+    omega
+  have b7 : B (i + 1) = 7 := by
+    simpa only [B,h14,h11,low1,back1,Nat.reduceAdd,Nat.reduceMod] using row_grow q L i hq (by omega) hg
+  have b2 : B (i + 2) = 2 := by
+    have he := row_grow q L (i + 1) hq (by omega) hg
+    change B (i + 2) = (q (i + 2) + carry q (i + 2)) % 10 +
+      (q (i + 1) + carry q (L - (i + 2))) % 10 at he
+    simpa only [h0,h11,low2,back2,Nat.zero_add,Nat.add_zero,Nat.reduceMod,Nat.reduceAdd] using he
+  have future := two_nongrowth_seven_two_successor_bound B (L + 1) (i + 1) hB (by omega) hB0 hC0 hsmall b7 b2
+  simp only [Nat.add_assoc,Nat.reduceAdd] at future
+  have low3 : carry q (i + 3) = 0 := by
+    have he := row_low q (i + 2)
+    simpa only [Nat.add_assoc,Nat.reduceAdd,h0,low2,Nat.zero_add,Nat.reduceDiv] using he
+  have kBit := row_bit q L (L - (i + 3)) hq (Nat.sub_le _ _)
+  have kSmall : carry q (L - (i + 3)) < 10 := by omega
+  have back3 : carry q (L - (i + 3)) =
+      (q (i + 3) + carry q (L - (i + 4))) / 10 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd] using row_high q L (i + 3) hq hi
+  have emit : B (i + 3) = q (i + 3) % 10 + (q (i + 3) + carry q (L - (i + 4))) / 10 := by
+    have he := row_grow q L (i + 2) hq (by omega) hg
+    change B (i + 3) = (q (i + 3) + carry q (i + 3)) % 10 +
+      (q (i + 2) + carry q (L - (i + 3))) % 10 at he
+    simp only [h0,low3,Nat.add_zero,Nat.zero_add] at he
+    rw [Nat.mod_eq_of_lt kSmall,back3] at he
+    exact he
+  have values := small_after_zero_growth (q (i + 3)) (carry q (L - (i + 4))) (B (i + 3))
+    (hq.2.2.1 (i + 3) hi) (row_bit q L (L - (i + 4)) hq (Nat.sub_le _ _)) future.1 emit
+  exact ⟨future.1,future.2.1,future.2.2.1,future.2.2.2.1,future.2.2.2.2,values⟩
+
+private theorem same_eleven_zero_profile
+    (U : Nat → Nat) (L i : Nat) (hU : Admissible L U)
+    (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hi : i < L) (hcU : carry U L = 0) (hcT : carry (T U L) L = 0) (hcR : carry (R U L) L = 0)
+    (values : U i = 9 ∨ U i = 14 ∨ U i = 15 ∨ U i = 16)
+    (qValues : Q U L i = 0 ∨ Q U L i = 1 ∨ Q U L i = 2 ∨ Q U L i = 10 ∨ Q U L i = 11)
+    (lowU : carry U i = 0) (lowT : carry (T U L) i = 1) (lowR : carry (R U L) i = 0)
+    (highU : carry U (L - i) = 1) (highT : carry (T U L) (L - i) = 1) (highR : carry (R U L) (L - i) = 0) :
+    ElevenZeroProfiles (U i) (T U L i) (R U L i) (Q U L i)
+      (carry U (L - (i + 1))) (carry (T U L) (L - (i + 1))) (carry (R U L) (L - (i + 1))) := by
+  have backU : 1 = (U i + carry U (L - (i + 1))) / 10 := by
+    simpa only [highU] using row_high U L i hU hi
+  have backT : 1 = (T U L i + carry (T U L) (L - (i + 1))) / 10 := by
+    simpa only [highT] using row_high (T U L) L i hT hi
+  have backR : 0 = (R U L i + carry (R U L) (L - (i + 1))) / 10 := by
+    simpa only [highR] using row_high (R U L) L i hR hi
+  have emitT : T U L i = U i % 10 + (U i + carry U (L - (i + 1))) % 10 := by
+    simpa only [T,lowU,Nat.add_zero] using row_ng U L i hU hi hcU
+  have emitR : R U L i = (T U L i + 1) % 10 + (T U L i + carry (T U L) (L - (i + 1))) % 10 := by
+    simpa only [R,lowT] using row_ng (T U L) L i hT hi hcT
+  have emitQ : Q U L i = R U L i % 10 + (R U L i + carry (R U L) (L - (i + 1))) % 10 := by
+    simpa only [Q,lowR,Nat.add_zero] using row_ng (R U L) L i hR hi hcR
+  exact eleven_zero_profile_scalar (U i) (T U L i) (R U L i) (Q U L i)
+    (carry U (L - (i + 1))) (carry (T U L) (L - (i + 1))) (carry (R U L) (L - (i + 1)))
+    values qValues (row_bit U L (L - (i + 1)) hU (Nat.sub_le _ _))
+    (row_bit (T U L) L (L - (i + 1)) hT (Nat.sub_le _ _))
+    (row_bit (R U L) L (L - (i + 1)) hR (Nat.sub_le _ _)) backU backT backR emitT emitR emitQ
+
