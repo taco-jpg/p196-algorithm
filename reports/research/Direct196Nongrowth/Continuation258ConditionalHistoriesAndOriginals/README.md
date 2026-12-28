@@ -1,29 +1,29 @@
-# P196 checkpoint66: previous-nine obstructions 和 actual four
+# P196 checkpoint 67 — ray output obstructions 和 native suppliers
 
-**P196 UNDECIDED; seven original universal obligations OPEN; zero global closures.**
+P196 remains **UNDECIDED**. All seven original universal-false obligations remain open. Actual sources, complete producer/reviewer inputs, failure histories, full outputs, 和 inactive native preparations are preserved here. New source candidates stay outside the verified build until native admission.
 
-All new proof sources in this checkpoint remain **SOURCE_ONLY_UNCOMPILED**. The existing zero-back 和 one-back ray theorems have native admissions; their new callers await compilation.
+## Newly adopted native results
 
-## Stronger mathematical result
+`SevenThreeForwardObstruction` full10/23/21, `TenTenFutureGuardObstruction` full32, 和 `MatchedEightCurrentPorts` full32 now have exact owner365 admissions. Each selected source passed Lean compilation, official kernel replay, 和 the complete imported audit. Native receipts retain independent reviews 和 standard Lean axioms only. `nativeAdmissions/` contains originals 和 Root's identity/type/stage reconciliation. No accepted proof was rerun.
 
-GrowingPreviousNineOneBackInlet retains its original full14 endpoint 和 adds another full14 endpoint with the identical telescope. The SAME growing map q→s, admissibilities,0<i<N, previousq9,previousqback1,currentqlow0, 和 currentsback1 imply False. No currentq9 assumption is added.
+## New raw carry contradictions
 
-The current reflected bound gives s≥9. The coefficient bound q≤18 和 growing equation force the next lower carry to0; the resulting equation forces q=9. The original reviewed endpoint excludes q=9 through the already admitted one-back ray. The complete old source 和 audit recover by exact inverse.
+`PreviousNineOutputObstructions` full18/17 supplies two raw SAME-map inlets. A current2→5 nongrowing output with lower1 forces next reflected0, enabling the existing shifted zero-ray obstruction. A current16→14 output forces lower1 和 next reflected1, enabling the previous-nine one-back obstruction at the next index. Complete original maps, admissibilities, widths, 和 room remain explicit. Author278/16 和 independent242/12 cover all11 applications/97 arguments 和 two universal Nat arguments. These new endpoints remain **SOURCE_ONLY_UNCOMPILED**.
 
-The added proof passed51 author checks 和 an incremental258/16 independent review. The first175/14 review was reused. One new five-Nat scalar contract is certified through two composed implications: original seven premises imply nextlow0; those same premises 和 the derived equality imply q9. The first one-step certificate search failed; its exact input/error remain preserved. It produced no mathematical counterexample or Lean-source correction.
+## Actual F18four continuation
 
-## Existing supplier reuse
+Late ec8→33e review849/26 和 one-eleven review207/14 are physically included. Full24 actual source446138 retains its whole parent 和 constrains K20 to9/10/11; its11 arm forces next reflectedK0. Independent443/22 is closed. Foundation-only older-profile22 has author330/14 和 independent568/18. Its conditional K11 arm retains nextKback0 as a conclusion-side condition and leaves the J/C/B successor reflected bits free.
 
-The earlier shifted-zero full13 supplier already subsumes the ElevenFiveNine full45 contradiction at predecessor indexi−1. Its E/D hypotheses suffice; the F2-or11 disjunction 和 F/A transport are unnecessary for that application. Both reviewers confirmed the exact argument mapping. The full45 source 和 its565/16 review remain preserved as history; future actual attachments reuse the existing13 supplier. No duplicate mirror theorem was authored.
+The newest full24 actual source d559c3 retains whole446, applies those three older profiles, 和 derives F20≤9. It discharges the K11 nextback condition using its parent. K20nine additionally gives M20=8+9*backM20 和 lowerM21=backM20 through the admitted offset14. Author245/14 is complete; independent review remains pending. These actual candidates are not claimed compiled.
 
-The shifted full13/full30 pair has independent430/20 review. The actual original24 successor33e973 removes the K19=2/J19=4 arm 和 retains K19=4/J19=9 with both matched phases. Its full parent 和 free reflectedM20 remain intact; independent387 review is active.
+## Native preparation 和 nonduplication
 
-The separate Foundation-only full9 source GrowingMatchedOneEleven supplies the matched output11 inlet. Direct386 uses it with the stronger previous-nine theorem at the next index; independent388 review is active. A duplicate shifted proof was identified before source creation 和 was avoided.
+`native50/` is the exact inactive13+28+9 package: three modules, four public theorems,50 arguments, nine proposed stages. Accepted Foundation 和 two ray modules are copied as context. Execution/claim/plan/ACT/cost bindings are null. Owner365 must reconcile its existing registry. Researcher387 prepares downstream raw35 separately; researcher388 prepares Foundation-only22 separately. Neither preparation grants execution authority. Existing zero13 subsumes historical Root45, whose complete history remains in earlier checkpoints.
 
-## Saved evidence 和 native preparation
+## Saved F19two residual
 
-One read-only scan of existing results found96 conditional one-back matches at column20, all Q→S with F18=12/F19=10. It found zero matches in the saved2910-row F19=2 column21 subset. No transition or old proof was repeated. The scan code, complete input bindings, exact matches 和 detailed preceding states are included.
+Exactly one new column22 extension used the saved2910 column21 rows. It leaves28644 local rows after normalization to1940 parent states. All4,328,144 output bytes are preserved in15 ordered parts with a whole-readback receipt. This is computational evidence only; it does not close the branch or establish an actual196 occurrence. No earlier transition was reexecuted. `REASSEMBLE.mjs` reconstructs the exact output; the optional reproduction script was supplied without rerunning the transition.
 
-Owner365 selected the existing Foundation-only Root54/239/current32 packets for preparation after the active native work. The exact D12 source, current full audit, corrected reproduction 和 peer locators were supplied. The new ray request prioritizes the existing shifted13 和 stronger one-back28; this checkpoint claims no native activation or fresh admission.
+## Continuity
 
-The failed host remains unprobed. Main stays under301. Exact source artifacts, incomplete actual attachments, old failures, source reviews, 和 active scope records are retained so the next execution can resume without reconstruction.
+Previous checkpoint: `0dbe1b06cdf21ca16736336f08cb362737f00afa`. Branch: `research/serotine91-continuation-1105-20261224`. Organizer301 retains main. `STATUS.json` distinguishes source-only claims, native admissions, 和 open obligations; `MANIFEST.json` lists each exact payload. The global `Continuation258ConditionalHistoriesAndOriginals/CURRENT_PROGRESS.json` preserves earlier history 和 current precedence. Saving this checkpoint does not end research.
