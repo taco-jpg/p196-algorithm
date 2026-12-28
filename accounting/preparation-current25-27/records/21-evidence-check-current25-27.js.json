@@ -1,0 +1,75 @@
+return function checkFence25_27(H,input){
+ const checks=[],canonical=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canonical).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";
+ const same=(a,b)=>canonical(a)===canonical(b),pinEq=(a,b)=>["git_blob","bytes","sha256"].every(k=>a[k]===b[k]);
+ function check(name,ok,detail){checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(name);}
+ const oldRecords=Object.fromEntries(input.predecessor.value.records.map(r=>[r.path,r]));
+ for(const r of input.predecessor.value.records)check("complete accepted record "+r.path,pinEq(H.pin(r.complete_utf8),r.identity));
+ const old=oldRecords["controls/account-and-render.bootstrap.fixed.py"].complete_utf8,now=input.bootstrap.raw;
+ check("exact two replacements only",old.replace("ASSEMBLY_FENCE = 24\n","ASSEMBLY_FENCE = 25\n").replace("TRANSPORT_FENCE = 26\n","TRANSPORT_FENCE = 27\n")===now);
+ check("exact same byte length",H.utf8(old).length===H.utf8(now).length&&H.utf8(now).length===62695);
+ check("current whole bootstrap",pinEq(H.pin(now),input.bootstrap.identity));
+ const oldDefs=[...old.matchAll(/^(def|class) (\w+)/gm)],newDefs=[...now.matchAll(/^(def|class) (\w+)/gm)];
+ check("46 functions and one class",newDefs.filter(x=>x[1]==="def").length===46&&newDefs.filter(x=>x[1]==="class").length===1);
+ for(let i=0;i<oldDefs.length;i++){
+  const a=old.slice(oldDefs[i].index,i+1<oldDefs.length?oldDefs[i+1].index:old.length),b=now.slice(newDefs[i].index,i+1<newDefs.length?newDefs[i+1].index:now.length);
+  check("literal declaration "+oldDefs[i][2],a===b);
+ }
+ const current=Object.fromEntries(input.metadata.after_records.map(r=>[r.path,r]));
+ const manifest=current["source-manifest.json"].value,contract=current["runtime-contract.json"].value,recipe=current["templates/instantiation.recipe.json"].value;
+ const bodyByPath={...Object.fromEntries(Object.values(oldRecords).map(r=>[r.path,{raw:r.complete_utf8,identity:r.identity}])),...current,"controls/account-and-render.bootstrap.fixed.py":input.bootstrap};
+ for(const[path,pin]of Object.entries(manifest.files)){check("active file pin "+path,pinEq(pin,bodyByPath[path].identity));check("whole active file "+path,pinEq(H.pin(bodyByPath[path].raw),pin));}
+ for(const r of input.metadata.after_records){
+  const inverse=JSON.parse(r.raw);
+  for(const op of [...r.operations].reverse()){let q=inverse;for(const k of op.path.slice(0,-1))q=q[k];if(op.existed)q[op.path.at(-1)]=op.before;else delete q[op.path.at(-1)];}
+  check("complete JSON inverse "+r.path,JSON.stringify(inverse,null,2)+"\n"===r.before.raw);
+  check("full current metadata identity "+r.path,pinEq(H.pin(r.raw),r.identity));
+  check("current assembly selector "+r.path,r.value.focused_capture_retention_successor.fixed.assembly_fence===25);
+  check("current transport selector "+r.path,r.value.focused_capture_retention_successor.fixed.transport_fence===27);
+  check("current bootstrap selector "+r.path,pinEq(r.value.focused_capture_retention_successor.current_bootstrap,input.bootstrap.identity));
+  check("explicit accepted fixed fit "+r.path,pinEq(r.value.preparation_action.fit,input.fit.identity)&&pinEq(r.value.focused_capture_retention_successor.fixed.fit,input.fit.identity));
+  check("whole old ownership retained "+r.path,same(r.value.preserved_ownership_24_26.fields.current_ownership_successor,JSON.parse(r.before.raw).current_ownership_successor));
+  const n=r.value.current_ownership_successor;
+  check("fresh controls all null "+r.path,["actual_SOURCE","actual_INPUT","actual_authority","actual_controller","actual_runtime","final_action569_or_capacity8a_propagation"].every(k=>n[k]===null));
+  check("historical source fixture subject exact "+r.path,n.historical_fixture_subject.subject_bootstrap.git_blob==="de70407b4c93143f295955de7a8eb20b7e80c448"&&n.historical_fixture_subject.identity.git_blob==="4a3f0deedfcea2525278e1089727c7aeb81ba598");
+ }
+ check("secondary hosted bootstrap tuple",pinEq(contract.hosted_controls.exactly_three_files[1].template,input.bootstrap.identity));
+ check("recipe current contract",pinEq(recipe.contract,current["runtime-contract.json"].identity));
+ check("manifest current metadata tuples",pinEq(manifest.preparation_action.contract,current["runtime-contract.json"].identity)&&pinEq(manifest.preparation_action.recipe,current["templates/instantiation.recipe.json"].identity));
+ check("three inactive templates unchanged",input.metadata.unchanged_control_template_paths.every(p=>pinEq(manifest.files[p],oldRecords[p].identity)));
+ const activation=JSON.parse(oldRecords["controls/activation.template.json"].complete_utf8);
+ check("template remains inactive and owner unbound",activation.enabled===false&&activation.owner.fence===null&&activation.owner.transport_fence===null&&activation.execution_authority===null);
+ const workerRec=oldRecords["reused/worker.complete-packet.json"],worker=JSON.parse(workerRec.complete_utf8);
+ check("whole worker packet literal",pinEq(H.pin(workerRec.complete_utf8),workerRec.identity)&&workerRec.identity.git_blob==="07a11e0123764aef29825d40dd16209f5f8a5297");
+ check("worker14 plus manifest15",worker.records.length===15&&worker.records.filter(r=>r.path!=="source-manifest.json").length===14);
+ for(const r of worker.records)check("complete unchanged worker record "+r.path,pinEq(H.pin(r.complete_utf8),r));
+ function methods(raw){return [...raw.matchAll(/^    def (test_\w+)\(/gm)].map(m=>m[1]);}
+ const focused=worker.records.find(r=>r.path==="test_union_accounting.py"),checkpoint=worker.records.find(r=>r.path==="test_checkpoint_output_accounting.py");
+ check("mandatory focused20 names retained",methods(focused.complete_utf8).length===20);
+ check("mandatory checkpoint16 names retained",methods(checkpoint.complete_utf8).length===16);
+ check("corrected checkpoint fixture exact383453",checkpoint.git_blob==="3834535028c8208ed889ede1014f1b062cbf3c20");
+ const historical=oldRecords["tests/test_preparation_mode.py"];
+ check("historical20 source methods retained",methods(historical.complete_utf8).length===20&&historical.identity.git_blob==="4a3f0deedfcea2525278e1089727c7aeb81ba598");
+ check("workflow exactac9",manifest.files[".github/workflows/union-accounting.template.yml"].git_blob==="ac9fbfd7d95a0721eb1e198be757b8b50b6f3b23");
+ const sameWithoutData=x=>{const y=JSON.parse(x);delete y.data;return y;};
+ check("selected fit only historical DATA pointer differs",same(sameWithoutData(input.fitNote.value.complete_historical_utf8),sameWithoutData(input.fitNote.value.complete_selected_utf8)));
+ check("selected fit exact whole",pinEq(H.pin(input.fitNote.value.complete_selected_utf8),input.fit.identity));
+ check("unchanged fixed DATA fit",input.fit.value.aliases===126&&input.fit.value.components===30&&input.fit.value.aggregate_bytes===139928215&&input.fit.value.plan.git_blob==="d57306f783ec5f2c69c0ed42408572ca008af525"&&input.fit.value.data.git_blob==="7909f91c9bc80753743d0baa1297df4b03de2728");
+ const activationDecl=now.slice(newDefs.find(x=>x[2]==="activation").index,newDefs.find(x=>x[2]==="source_binding").index);
+ const guard='need(isinstance(owner,dict) and owner.get("executor")=="301" and type(owner.get("fence")) is int\n         and owner["fence"]==ASSEMBLY_FENCE and type(owner.get("transport_fence")) is int\n         and owner["transport_fence"]==TRANSPORT_FENCE and isinstance(owner.get("publication_owner"),str)\n         and owner["publication_owner"],"Current genuine owner/fences unbound")';
+ check("actual strict owner predicate exact",activationDecl.includes(guard));
+ function ownerModel(o){return o!==null&&typeof o==="object"&&!Array.isArray(o)&&o.executor==="301"&&typeof o.fence==="number"&&Number.isInteger(o.fence)&&o.fence===25&&typeof o.transport_fence==="number"&&Number.isInteger(o.transport_fence)&&o.transport_fence===27&&typeof o.publication_owner==="string"&&o.publication_owner.length>0;}
+ const base={executor:"301",fence:25,transport_fence:27,publication_owner:"fixture-only"};
+ const cases=[
+ ["current",base,true],["previous24/26",{...base,fence:24,transport_fence:26},false],["older23/25",{...base,fence:23,transport_fence:25},false],
+ ["future26/28",{...base,fence:26,transport_fence:28},false],["stale assembly",{...base,fence:24},false],["stale transport",{...base,transport_fence:26},false],
+ ["future assembly",{...base,fence:26},false],["future transport",{...base,transport_fence:28},false],["assembly string",{...base,fence:"25"},false],["transport string",{...base,transport_fence:"27"},false],
+ ["assembly boolean",{...base,fence:true},false],["transport boolean",{...base,transport_fence:true},false],["wrong executor",{...base,executor:"302"},false],["numeric executor",{...base,executor:301},false],
+ ["empty publisher",{...base,publication_owner:""},false],["null publisher",{...base,publication_owner:null},false],["missing publisher",{executor:"301",fence:25,transport_fence:27},false],
+ ["missing owner",null,false],["zero assembly",{...base,fence:0},false],["zero transport",{...base,transport_fence:0},false]
+ ];
+ const models=cases.map(([label,owner,expected])=>({label,input:owner,expected,actual:ownerModel(owner),qualification:"JavaScript semantic model of the exact extracted typed owner predicate; not Python execution."}));
+ for(const m of models)check("qualified owner model "+m.label,m.actual===m.expected);
+ return {checks,check_count:checks.length,models,complete_extracted_owner_predicate:guard,
+ declaration_names:newDefs.map(x=>({kind:x[1],name:x[2]})),mandatory_focused_methods:methods(focused.complete_utf8),mandatory_checkpoint_methods:methods(checkpoint.complete_utf8),historical_source_methods:methods(historical.complete_utf8),
+ qualification:"Finite source-preservation and qualified static models only. All historical fixture bodies remain unchanged, and no execution of the new whole25/27 bootstrap is claimed."};
+};

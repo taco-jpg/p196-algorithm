@@ -1,0 +1,28 @@
+return function verifyC36Envelope(H,input){
+ const checks=[],samePin=(a,b)=>["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+ function check(name,ok,detail){checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(name);}
+ const entries=input.component.value.components[0].entries,old=input.oldData.value,now=input.data.value;
+ const origins=new Set(entries.filter(e=>e.origin).map(e=>[e.origin.commit,e.origin.path,e.origin.identity.git_blob].join("\0")));
+ check("347 distinct origin tuples",origins.size===347);
+ check("zero selected implicit fallback tuples",entries.filter(e=>e.origin&&e.origin.identity.git_blob!==e.after.git_blob&&e.source_to_current==null).length===0);
+ check("one canonical predecessor provenance",entries.filter(e=>e.origin?.commit==="c07bf68a3203125c57a72f1bbcf2fe0fbb97bedb").length===1);
+ check("346 original publication provenance",entries.filter(e=>e.origin?.commit==="878dd88358259c1b8ca63d2f5f4238ee9aed1af8").length===346);
+ const added=Object.keys(now.request_template.inputs).filter(k=>!Object.hasOwn(old.request_template.inputs,k));
+ check("only current plan and two append aliases introduced",added.length===3&&[input.plan.identity,input.component.identity,input.manifest.identity].every(p=>added.includes(p.git_blob)));
+ check("former plan only removed alias",Object.keys(old.request_template.inputs).filter(k=>!Object.hasOwn(now.request_template.inputs,k)).join()==="1f8b2f5916eba84b8f4c3dfd9277c923a1f53837");
+ const names=Object.values(now.request_template.inputs).map(x=>x.file);
+ check("all alias file paths distinct",new Set(names).size===names.length);
+ function region(text,prefix){const ls=text.split("\n"),a=ls.findIndex(l=>l.startsWith(prefix));if(a<0)throw Error(prefix);let b=a+1;while(b<ls.length&&!/^(def |class )/.test(ls[b]))b++;return {first_line:a+1,last_line:b,complete_utf8:ls.slice(a,b).join("\n")};}
+ const w=input.worker,b=input.bootstrap;
+ const snippets={source_parts:region(w.text,"def source_parts("),compose_inventory:region(w.text,"def compose_inventory("),source_origin:region(w.text,"def source_origin("),Inputs:region(w.text,"class Inputs:"),bootstrap_materialization:region(b.text,"def materialize(")};
+ check("worker current whole pin",samePin(H.pin(w.text),w.identity));
+ check("reference bootstrap whole pin",samePin(H.pin(b.text),b.identity));
+ check("operative input aggregate is sum of declared sizes",snippets.Inputs.complete_utf8.includes('sizes = [entry["identity"]["bytes"] for entry in descriptors.values()]')&&snippets.Inputs.complete_utf8.includes("sum(sizes) <= MAX_INPUT_TOTAL"));
+ check("original fallback conditional retained",snippets.bootstrap_materialization.complete_utf8.includes('entry.get("source_to_current") is None'));
+ check("strict32 fetched contexts retained",/len\(fetched\)\s*<\s*32/.test(snippets.bootstrap_materialization.complete_utf8));
+ check("strict512 needed tuples retained",/len\(needed\)\s*<=\s*512/.test(snippets.bootstrap_materialization.complete_utf8));
+ check("prior canonical language rows live and mutable",input.priorFold.value.historical_operations.every(x=>x.complete_original_entry.policy==="live"&&x.complete_original_entry.immutable===false));
+ const serializations={};
+ for(const key of ["plan","data","component","fit"]){const v=input[key];serializations[key]={body:v.identity,utf8_create_argument_bytes:H.utf8(JSON.stringify({repository_full_name:"taco-jpg/p196-algorithm",content:v.text,encoding:"utf-8"})).length};check("finite new object serialization "+key,serializations[key].utf8_create_argument_bytes<4194304);}
+ return {checks,snippets,serializations,new_aliases:added,qualification:"Read-only JavaScript SOURCE checks. No Python, original endpoint, native run or final runtime fit is claimed."};
+};
