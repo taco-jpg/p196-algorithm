@@ -1,0 +1,3 @@
+Checked U39 ten exclusion
+
+The new generic18 SAME-growing-history contradiction and full actual51 consumer passed compilation, same-object official replay, and the complete expanded literal audit. The whole parent conclusion remains exact. Under its seven existing guards the new result excludes U39=10, P39=0 and Q39=10, retaining seven correlated rows. The first failed Decidable attempt and one-group repair are preserved with all costs. The original raw report is unchanged; its inherited prior_failure_cause field is qualified explicitly. No original17 consumer compilation or full5145 runtime equivalence is claimed here.

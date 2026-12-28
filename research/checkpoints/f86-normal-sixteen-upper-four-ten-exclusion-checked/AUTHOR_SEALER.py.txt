@@ -1,0 +1,83 @@
+from pathlib import Path
+import json,hashlib,base64,gzip,shutil,zlib,re
+root=Path(__file__).resolve().parent;attempt=root/'attempt_01';old=root.parent/'cap-normal-sixteen-upper-four-ten-exclusion-0001';packet=root/'checked_packet';assert not packet.exists();packet.mkdir()
+module='NormalSixteenUpperFourTenExclusion'
+def bpin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+def pin(p):
+ p=Path(p);n=p.stat().st_size;s=hashlib.sha256();g=hashlib.sha1(b'blob '+str(n).encode()+b'\0');seen=0
+ with p.open('rb') as f:
+  for b in iter(lambda:f.read(1048576),b''):seen+=len(b);s.update(b);g.update(b)
+ assert seen==n
+ return {'bytes':n,'sha256':s.hexdigest(),'git_blob_sha1':g.hexdigest(),'mode':'100644'}
+def copy(src,name):
+ p=packet/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,p);assert pin(src)==pin(p)
+def write(n,x):(packet/n).write_text(json.dumps(x,indent=2)+'\n')
+r=json.loads((attempt/'LEAN_VERIFICATION.json').read_text());first=json.loads((old/'attempt_01/LEAN_VERIFICATION.json').read_text());ov=json.loads((root/'EXACT_OBJECT_OVERLAY.json').read_text());assert r['status']=='PASS_COMPILE_OFFICIAL_REPLAY_EXPANDED_LITERAL_AUDIT'
+for n in [module+'.lean',module+'Audit.lean','EXACT_PREDICATE_REPAIR.json','EXACT_PRIVATE_COPIES.json','SUPPLIER_LOOKUP.json','ROOT_PRECISE_CLAIM_MESSAGE.json','EXACT_OBJECT_OVERLAY.json','GIT_FAILURE_REPAIR_PUBLICATION_COMPLETE.json']:copy(root/n,n)
+for n in ['LEAN_VERIFICATION.json','verify_three_stages.py','WRAPPER_DELTA.json','PRIOR_FIRST_ATTEMPT_WRAPPER.py.txt','NATIVE_SLOT_AUTHORITY.json','compile.log','compile.resource.json','official_replay.log','official_replay.resource.json','imported_audit.log','imported_audit.resource.json']:copy(attempt/n,n)
+for n in ['LEAN_VERIFICATION.json','compile.log','compile.resource.json','verify_three_stages.py','NATIVE_SLOT_AUTHORITY.json']:copy(old/'attempt_01'/n,'first_attempt/'+n)
+copy(old/(module+'.lean'),'first_attempt/'+module+'.lean')
+for n in ['PARENT_AND_INTERFACE_BINDINGS.json','CURRENT_SAVED_BINDINGS.json']:copy(root/'failure_and_repair_packet'/n,'source_repair/'+n)
+copy(Path('/workspace/scratch/cap-build-upper-four-ten-exclusion.py'),'history/INITIAL_SOURCE_BUILDER.py')
+source=(root/(module+'.lean')).read_text();audit=(root/(module+'Audit.lean')).read_text();interfaces=[]
+for name,count,args in [('same_zero_predecessor_double_high_impossible',18,'P U W L i hP hU hT hLW hi hGrowP hPU hcU hPi hPl hUl hUh hTh'),('same_u26_nine_one_nine_upper_four_excludes_ten',51,'A P U V W L hA hP hU hT hR hQ hB hV hWV hLW hGrowA hGrowP hAP hPU hA0 hA24 hAl25 hP25 hPl25 hcU hcT hcR hcQ hcB hcC hsmall hQ20 hQ21 hQ22 hQ23 hQ24 hQ25 hU24 hT24 hR23 hR24 hU25 hT25 hR25 hUh26 hTh26 hRh26 hU26 hOne hNine')]:
+ a=source.index('theorem '+name);b=source.index(':= by',a);h=source[a:b];c=audit.index('theorem literal_'+name);d=audit.index(' :=\n',c);ah=audit[c:d];assert len(args.split())==count
+ interfaces.append({'endpoint':'P196.Research.'+module+'.'+name,'arguments':args.split(),'argument_count':count,'complete_source_header':h,'complete_expanded_literal_header':ah,'source_header':bpin(h.encode()),'expanded_literal_header':bpin(ah.encode())})
+write('PUBLIC_INTERFACES.json',{'schema':1,'interfaces':interfaces,'new_actual_public_premises':0,'whole_actual51_parent_retained':True,'full_original17_endpoint_compiled_here':False})
+obj=root/'objects'/(module+'.olean');gz=root/'DERIVED_OBJECT.gz'
+with obj.open('rb') as f,gz.open('xb') as out:
+ with gzip.GzipFile(fileobj=out,mode='wb',mtime=0,filename='') as z:shutil.copyfileobj(f,z,1048576)
+def crc(p):
+ x=0
+ with Path(p).open('rb') as f:
+  for b in iter(lambda:f.read(1048576),b''):x=zlib.crc32(b,x)
+ return f'{x:08x}'
+parts=[]
+with gz.open('rb') as f:
+ offset=0
+ while True:
+  b=f.read(300000)
+  if not b:break
+  e=base64.b64encode(b)+b'\n';n=f'object_segments/part-{len(parts):04d}.txt';p=packet/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(e);parts.append({'index':len(parts),'offset':offset,'path':n,'encoded':bpin(e),'decoded':bpin(b)});offset+=len(b)
+write('OBJECT_ENCODING.json',{'schema':1,'encoding':'ordered-gzip-base64-parts','object':pin(obj),'raw_crc32':crc(obj),'gzip':pin(gz),'gzip_crc32':crc(gz),'parts':parts,'parts_count':len(parts),'complete_gzip_members':1})
+qualification={'schema':1,'raw_report_unchanged':True,'field':'LEAN_VERIFICATION.json.prior_failure_cause','raw_value':'UNESTABLISHED','origin':'Retained exact overlay-wrapper field from the earlier row39 timeout history.','current_first_attempt_cause':'Seven Decidable synthesis errors for the unexpanded UpperFourSevenRows predicate, precisely preserved in first_attempt/compile.log.','current_resolution':'Only unfolding before the same ordinary decide was changed; the corrected source completed all three stages.','earlier_row39_timeout_causes':'UNESTABLISHED','no_stage_repeated_for_metadata':True}
+write('RAW_REPORT_FIELD_QUALIFICATION.json',qualification)
+result={'schema':1,'status':r['status'],'module':module,'source':r['source'],'audit':r['audit'],'object':r['object'],'interfaces':{'generic':18,'actual':51,'new_actual_premises':0},'whole_checked_parent':{'commit':'379b79a466697d45aa1c802cdaf6daf07e935d08','readback':'b224ccb6275abeeff368dacbdd9eedd6f3b5cb75'},'source_repair':{'commit':'a99c57a705b9c0305fa1d4d1e8b4c12a228d098d','readback':'3404c25d5fe5d16844e3b0e82cf4226d25d18cca'},'native_limits':r['limits'],'selected_cpu':2,'stages':[{'stage':x['stage'],'seconds':x['seconds'],'wait_seconds':x['wait_seconds'],'returncode':x['returncode'],'timed_out':x['timed_out'],'child_cpu_delta':x['child_cpu_delta'],'log':x['log_binding'],'object':x['object']} for x in r['stages']],'axioms':r['axioms'],'import_objects':51,'project_inputs':50,'separate_foundation':1,'result_object_in_addition_to_inputs':1,'whole5145_runtime_equivalence_established':False,'first_failed_compile':{'returncode':1,'timed_out':False,'combined_seconds':12.354833355,'object':None,'replay':0,'audit':0,'errors':7},'prior_component_seconds':12.354833355,'current_component_seconds':sum(x['seconds'] for x in r['stages']),'component_cumulative_seconds':12.354833355+sum(x['seconds'] for x in r['stages']),'accepted_parent_stage_reruns':0,'provider_calls':0,'result':'Under the same seven original guards, U39!=10, P39!=0 and Q39!=10; seven correlated rows remain.','strict_room':'Generic i+1<W; actual40<W derives from inherited41<=V and W=V+1.','report_qualification':'RAW_REPORT_FIELD_QUALIFICATION.json','P196':'UNDECIDED'}
+write('COMPONENT_REPORT.json',result)
+checks=[]
+def need(p,n):checks.append({'label':n,'pass':bool(p)});assert p,n
+need(r['status']=='PASS_COMPILE_OFFICIAL_REPLAY_EXPANDED_LITERAL_AUDIT','all three current stages pass')
+need([x['stage'] for x in r['stages']]==['compile','official_replay','imported_audit'],'ordered compile/replay/audit')
+need(r['native_processes_started']==3,'exact current three processes')
+need(r['prior_native_processes']==1 and r['prior_combined_seconds']==12.354833355,'first failure and cost retained')
+need(pin(obj)==r['object'],'same saved object binding')
+need(r['source']==pin(root/(module+'.lean')),'exact repaired source')
+need(r['audit']==pin(root/(module+'Audit.lean')),'unchanged expanded audit')
+for x in r['stages']:
+ need(x['returncode']==0 and not x['timed_out'],x['stage']+' actual successful terminal')
+ need(x['object']==r['object'],x['stage']+' same raw object')
+ need(x['log_binding']==pin(attempt/x['log']),x['stage']+' complete original log')
+ rr=json.loads((attempt/x['resource_receipt_file']).read_text());need(rr=={'schema':'P196_ISOLATED_COMPONENT_LIMITS_V1','memory':[8589934592]*2,'cpu':[60]*2,'stack':[67108864]*2,'affinity':[2]},x['stage']+' measured resource limits')
+ need(x['resource_receipt']==pin(attempt/x['resource_receipt_file']),x['stage']+' exact resource receipt')
+ need(x['dependency_objects_unchanged'] and x['foundation_unchanged'] and x['runtime_unchanged'],x['stage']+' all input/runtime postchecks')
+need((attempt/'official_replay.log').read_bytes()==b'','empty official replay payload')
+need(set(r['axioms'])<={'propext','Classical.choice','Quot.sound'},'standard axioms only')
+need('sorryAx' not in (attempt/'compile.log').read_text()+(attempt/'imported_audit.log').read_text(),'no rejected axiom in current success')
+for item in ov['module_path_and_whole_byte_bindings']:need(pin(item['overlay_path'])==item['expected_binding']==pin(item['original_path']),'exact transitive input '+item['module'])
+need(len(interfaces[0]['arguments'])==18 and len(interfaces[1]['arguments'])==51,'complete public interfaces')
+parent=json.loads((root/'failure_and_repair_packet/PARENT_AND_INTERFACE_BINDINGS.json').read_text());need(parent['parent_source_result_verbatim'] in source,'whole actual parent source result');need(parent['parent_expanded_literal_result_verbatim'] in audit,'whole actual parent expanded literal')
+need('UpperFourSevenRows' not in audit,'seven-row predicate fully expanded in literal audit')
+repair=json.loads((root/'EXACT_PREDICATE_REPAIR.json').read_text());op=repair['operation'];need(source.replace(op['after'],op['before'],1)==(old/(module+'.lean')).read_text(),'exact sole proof-repair inverse')
+need(first['status']=='FAILED' and first['stages'][0]['returncode']==1 and 'object' not in first['stages'][0],'first failure not reclassified')
+need((old/'attempt_01/compile.log').read_text().count('error: failed to synthesize')==7,'all seven original errors retained')
+# Decode saved carrier once as data; do not execute it.
+e=json.loads((packet/'OBJECT_ENCODING.json').read_text());z=zlib.decompressobj(31);h=hashlib.sha256();g=hashlib.sha1(b'blob '+str(e['object']['bytes']).encode()+b'\0');total=0;rawcrc=0
+for item in parts:
+ encoded=(packet/item['path']).read_bytes();need(bpin(encoded)==item['encoded'],'whole encoded object part'+str(item['index']));decoded=base64.b64decode(encoded);need(bpin(decoded)==item['decoded'],'whole decoded object part'+str(item['index']));raw=z.decompress(decoded);h.update(raw);g.update(raw);rawcrc=zlib.crc32(raw,rawcrc);total+=len(raw)
+raw=z.flush();h.update(raw);g.update(raw);rawcrc=zlib.crc32(raw,rawcrc);total+=len(raw)
+need(z.eof and not z.unused_data and total==e['object']['bytes'] and h.hexdigest()==e['object']['sha256'] and g.hexdigest()==e['object']['git_blob_sha1'] and f'{rawcrc:08x}'==e['raw_crc32'],'complete same-object carrier reconstruction')
+write('AUTHOR_SAVED_DATA_REPORT.json',{'schema':1,'status':'PASS_CURRENT_SAVED_DATA','checks':checks,'passed':len(checks),'failed':0,'native_or_finite_reruns':0})
+copy(Path(__file__),'AUTHOR_SEALER.py.txt')
+(packet/'README.md').write_text('Checked U39 ten exclusion\n\nThe new generic18 SAME-growing-history contradiction and full actual51 consumer passed compilation, same-object official replay, and the complete expanded literal audit. The whole parent conclusion remains exact. Under its seven existing guards the new result excludes U39=10, P39=0 and Q39=10, retaining seven correlated rows. The first failed Decidable attempt and one-group repair are preserved with all costs. The original raw report is unchanged; its inherited prior_failure_cause field is qualified explicitly. No original17 consumer compilation or full5145 runtime equivalence is claimed here.\n')
+rows=[{'path':str(p.relative_to(packet)),**pin(p)} for p in sorted(packet.rglob('*')) if p.is_file()];(root/'CHECKED_PACKET_ROWS.json').write_text(json.dumps(rows,indent=2)+'\n')
+print(json.dumps({'packet':str(packet),'files':len(rows),'bytes':sum(x['bytes'] for x in rows),'checks':len(checks),'object':pin(obj),'parts':len(parts),'current_seconds':result['current_component_seconds'],'cumulative_seconds':result['component_cumulative_seconds']}))
