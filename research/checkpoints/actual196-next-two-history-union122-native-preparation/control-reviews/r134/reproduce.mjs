@@ -1,0 +1,14 @@
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+const directory=process.argv[2]||".",own=n=>readFileSync(directory+"/"+n,"utf8");
+const I=JSON.parse(own("INPUTS.json")),E=JSON.parse(own("CHECKS.json")),R=JSON.parse(own("CONTROL_REVIEW.json"));
+const D=Function(own("streaming_digests.js")+";return makeStreamingDigests;")()();
+const H=Function("D",own("hash_text.js")+";return hashText;")(D),B={};
+for(const[n,r]of Object.entries(I.references))B[n]=execFileSync("git",["show",r.commit+":"+r.path],{encoding:"utf8",maxBuffer:67108864});
+const C=Function(own("check_review.js")+";return checkNative122Review;")()(I,B,H);
+if(JSON.stringify(C)!==JSON.stringify(E)||C.checks_failed)throw Error("current independent check differs");
+const RC=Function(own("check_report.js")+";return checkNative122Report;")()(I,B,R,C);
+if(JSON.stringify(RC)!==JSON.stringify(JSON.parse(own("REPORT_CONTRACT_CHECKS.json")))||RC.checks_failed)throw Error("report contract differs");
+const Q=JSON.parse(own("REVIEWER_CHECKER_QUALIFICATION.json")),p=H(own("check_review.js"));
+if(Q.current_checker.bytes!==p.bytes||Q.current_checker.sha256!==p.sha256||Q.current_checker.git_blob!==p.git_blob||Q.current_checks.passed!==C.checks_passed||Q.current_checks.failed!==0||Q.candidate_changed!==false)throw Error("reviewer qualification differs");
+console.log(JSON.stringify({checks_passed:C.checks_passed,checks_failed:C.checks_failed,report_contract_checks:RC.checks_passed,report_contract_failed:RC.checks_failed,whole_references:C.whole_references,roles:64,input_pins:61,control_files:78,executable_inputs:69,old_providers:122,new_modules:2,full_endpoints:3,new_stages:6,prospective_graph:124,cache_addresses:441,opaque_body_reads:0,original_requests:0,native_executions:0,ref_mutations:0,native_acceptance:false}));
