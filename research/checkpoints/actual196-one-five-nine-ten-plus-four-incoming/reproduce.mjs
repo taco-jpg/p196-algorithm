@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+const I=JSON.parse(readFileSync("AUTHOR_INPUTS.json","utf8"));
+const H=new Function(readFileSync("hash_runtime.js","utf8")+";return H;")();
+const check=new Function(readFileSync("check_source.js","utf8")+";return checkTenPlusFour;")();
+I.source=readFileSync("sources/OneFiveNineTenPlusFourIncoming.lean.txt","utf8");
+I.audit=readFileSync("sources/ImportedAudit.lean.txt","utf8");
+I.api_file=readFileSync("API_BINDINGS.json","utf8");
+I.type_extension_file=readFileSync("TYPE_EXTENSION.json","utf8");
+const result=check(I,H);
+console.log(JSON.stringify(result));
+process.exitCode=result.checks_failed?1:0;
