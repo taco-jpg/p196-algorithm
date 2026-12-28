@@ -98,7 +98,7 @@ class Restorer:
             need(row.get('repository') == REPOSITORY and
                  re.fullmatch('[0-9a-f]{40}', row['blob']) is not None and
                  re.fullmatch('[0-9a-f]{64}', row['sha256']) is not None and
-                 type(row['bytes']) is int and 0 <= row['bytes'] <= 800836,
+                 type(row['bytes']) is int and 0 <= row['bytes'] <= 1442482,
                  'Original repository payload descriptor')
             item = {'sha256': row['sha256'], 'git_blob': row['blob'], 'bytes': row['bytes']}
             need(row['sha256'] not in expected or expected[row['sha256']] == item,
@@ -115,13 +115,13 @@ class Restorer:
             need(type(row) is dict and set(row) == {'sha256', 'git_blob', 'bytes'} and
                  re.fullmatch('[0-9a-f]{64}', row['sha256']) is not None and
                  re.fullmatch('[0-9a-f]{40}', row['git_blob']) is not None and
-                 type(row['bytes']) is int and 0 <= row['bytes'] <= 800836 and
+                 type(row['bytes']) is int and 0 <= row['bytes'] <= 1442482 and
                  row['sha256'] not in actual,
                  'Unique canonical checkout payload descriptor')
             actual[row['sha256']] = row
         need(actual == expected and len(actual) == index['entry_count'] == 20 and
              sum(row['bytes'] for row in actual.values()) == index['total_payload_bytes'] == 2685619 and
-             max(row['bytes'] for row in actual.values()) == index['maximum_payload_bytes'] == 800836,
+             max(row['bytes'] for row in actual.values()) == index['maximum_payload_bytes'] == 1442482,
              'Checkout bundle equals every original Git payload and nested carrier')
         self.checkout_payloads = actual
         self.checkout_root = self.package / 'checkout_payloads'
@@ -132,7 +132,7 @@ class Restorer:
         need(row.get('repository') == REPOSITORY, 'Exact repository')
         need(re.fullmatch('[0-9a-f]{40}', row['blob']) is not None and
              re.fullmatch('[0-9a-f]{64}', row['sha256']) is not None and
-             type(row['bytes']) is int and 0 <= row['bytes'] <= 800836,
+             type(row['bytes']) is int and 0 <= row['bytes'] <= 1442482,
              'Exact bounded original Git payload identity')
         expected = {'sha256': row['sha256'], 'git_blob': row['blob'], 'bytes': row['bytes']}
         need(self.checkout_payloads.get(row['sha256']) == expected,

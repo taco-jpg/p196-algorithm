@@ -13,3 +13,7 @@ The 37-role diagnostic producer and decoder retain their accepted byte helpers a
 The packet retains 1131 initial successful static comparisons, one preserved missing-field finding, and 2 narrow resolution comparisons. One earlier inherited docstring count and one metadata display selector incident are also retained with their resolutions. The 1,598 donor operations checks, 109 source/API checks, 44 source-packet bindings and 40 Root bindings are adopted without replay.
 
 All executable derivatives are supplied with exact positional inverse records. No subject, compiler, kernel, original, archive, decoder, producer, fixture, search or ref action occurs here. The workflow remains a draft; Root alone consumes independent review and activates any later candidate.
+
+## Exact checkout maximum correction
+
+The first inert draft b28bb8340d74f9de42a367e9d09f75d6c8596594 retained four 800,836-byte checkout maximum literals. That static blocker is preserved as THIRD-AUTHOR-C03; no target was activated. The current child changes only those four strict maxima to the exact 1,442,482-byte maximum, with the resulting plan/coordinator/dispatch/manifest/request pins rebound. All other programs, source bytes and inputs remain unchanged. The earlier 1,133 source/data and 647 outer successes are retained as partial coverage and were not replayed; 34 narrow current delta checks resolve the specific guard and dependent pins. Actual compilation and resource use remain unmeasured.
