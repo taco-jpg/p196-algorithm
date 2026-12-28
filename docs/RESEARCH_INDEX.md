@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-652 registered groups; 7,280 distinct active Lean modules; 13,127 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+653 registered groups; 7,301 distinct active Lean modules; 13,130 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -83,6 +83,16 @@ For N≤K preserve the full accepted Word language, start state and original Clo
 **Endpoint registry:** [lean/registry.d/Actual196DFAStatePadding.json](<../lean/registry.d/Actual196DFAStatePadding.json>). **Modules:** 1. **Endpoint registrations:** 10.
 
 **Root modules:** [P196.FoldedDFAMonitor.DFAStatePadding](<../lean/P196/FoldedDFAMonitor/DFAStatePadding.lean>).
+
+## Actual196DistinctNonidempotentLetterActions
+
+**registered-result** — Distinct and non-idempotent letter actions for a passing decimal 196 checker
+
+Proves all 19 letter transition functions are pairwise distinct and none is idempotent. All comparisons act on the original Boolean folded DFA. Uses 189 direct word substitutions and a two-exchange obstruction for letters 0 and 5. No state-count or existence conclusion.
+
+**Endpoint registry:** [lean/registry.d/Actual196DistinctNonidempotentLetterActions.json](<../lean/registry.d/Actual196DistinctNonidempotentLetterActions.json>). **Modules:** 21. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.FoldedDFAMonitor.TransitionActions.All](<../lean/P196/FoldedDFAMonitor/TransitionActions/All.lean>).
 
 ## Actual196FoldedDFAMinimumStates
 
