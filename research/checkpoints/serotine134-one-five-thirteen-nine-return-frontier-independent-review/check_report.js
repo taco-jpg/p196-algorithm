@@ -1,0 +1,38 @@
+function checkTask42Report(I,B,R,C,H,Q){
+ const checks=[],ok=(name,pass)=>checks.push({name,pass:!!pass}),can=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(can).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+can(x[k])).join(",")+"}",eq=(a,b)=>can(a)===can(b),A=JSON.parse(B.api);
+ ok("standard schema/status",R.schema==="p196-independent-source-api-review-v1"&&R.status==="SOURCE_API_PASS_NATIVE_PENDING");
+ ok("independent reviewer",R.reviewer==="R134 /root/verification_access"&&R.source_author==="V1 /root/v1_minimal_review");
+ ok("actual current source",R.reviewed_commit===I.reviewed_commit&&R.source_origin_commit===I.source_origin.commit&&R.source_origin_path===I.source_origin.path&&eq(R.source,I.source_origin));
+ ok("original audit authority",R.audit_origin_commit===I.audit_origin.commit&&R.audit_origin_path===I.audit_origin.path&&eq(R.audit,I.audit_origin));
+ ok("actual source tree and author final",R.source_core_tree===I.source_tree&&R.author_packet_final===I.author_final);
+ for(const k of ["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types","argument_order","explicit_argument_counts"])ok("complete map/"+k,eq(R[k],A[k]));
+ ok("numeric eight full APIs",R.explicit_imported_types===8&&typeof R.explicit_imported_types==="number"&&R.full_type_count===8&&R.full_endpoint_count===8&&R.endpoints.length===8);
+ ok("exact endpoint order",eq(R.endpoints,Object.keys(A.raw_public_types)));
+ ok("trimmed representation",R.source_review_representation==="standard-endpoint-maps-trimmed"&&R.full_expanded_audit_matches_public_type_byte_for_byte===true);
+ ok("raw type byte counts",eq(R.complete_raw_type_bytes,[198,212,181,197,222,223,1073,3981]));
+ ok("trimmed type byte counts",eq(R.complete_trimmed_type_bytes,Object.values(A.full_public_types).map(x=>H(x).bytes)));
+ ok("raw source pins",eq(R.raw_public_type_pins,Object.fromEntries(Object.entries(A.raw_public_types).map(([k,v])=>[k,H(v)]))));
+ ok("raw audit pins",eq(R.raw_expanded_type_pins,Object.fromEntries(Object.entries(A.raw_expanded_types).map(([k,v])=>[k,H(v)]))));
+ ok("both diagnostics literal",eq(R.source_axiom_commands,R.endpoints)&&eq(R.audit_axiom_commands,R.endpoints)&&eq(R.source_axiom_resolved_endpoints,R.endpoints));
+ ok("current independent checks",C.checks_failed===0&&R.checks_passed===C.checks_passed&&C.checks_passed===367&&R.checks_failed===0);
+ ok("whole fifty declarations",R.declaration_count===50&&R.private_declaration_count===42&&R.public_declaration_count===8&&R.whole_source_and_audit_read&&R.private_theorem_bodies_read&&R.complete_public_proof_read);
+ ok("sixteen mathematical findings",R.findings_count===16&&R.findings.length===16&&R.blockers.length===0);
+ ok("exact repair attribution",R.repair.frames===12&&R.repair.explicit_decidable_cases===11&&R.repair.redundant_decide_deletions===1&&R.repair.bytes_delta===812);
+ ok("exact invariance attribution",R.repair.headers_literal===50&&R.repair.whole_declarations_literal===42&&R.repair.public_proofs_literal===7&&R.repair.original_audit_literal&&R.repair.imports_options_literal);
+ ok("donor qualification",R.donor_compatibility.historical_declarations===28&&R.donor_compatibility.current_literal===25&&R.donor_compatibility.current_modified===3&&R.donor_compatibility.old_suites_replayed===false);
+ ok("three direct imports",eq(R.dependencies.direct_imports,[...B.source.matchAll(/^import (.+)$/gm)].map(x=>x[1]))&&R.dependencies.direct_imports.length===3);
+ ok("Task26 full conclusion and inverse retained",eq(R.full_history_composition,A.full_history_composition));
+ ok("Task26 source genuine explicit",R.dependencies.Task26_source.commit==="6a45e6791ab74083a49796523cf9e9dec8ee854a"&&R.dependencies.Task26_genuine.status==="SOURCE_API_PASS_NATIVE_PENDING"&&R.dependencies.Task26_genuine.native_acceptance===false&&R.dependencies.Task26_genuine.executed_by_reviewer===false);
+ ok("Task26 two pending compatibility sites",eq(R.dependency_preflight_obligations,I.dependency_preflight_obligations)&&eq(R.dependency_preflight_obligations.task26_by_contra_lines,[156,181])&&R.dependency_native_readiness===false);
+ ok("whole dependency genuine distinct from native",R.immediate_dependency_genuine_scopes_complete===true&&R.dependencies.unreviewed_direct_imports.length===0&&R.dependencies.native_pending_direct_imports.length===1);
+ ok("original incomplete progress not credited",Q.historical_progress.status==="INCOMPLETE_BLOCKED_SOURCE_REVIEW"&&Q.historical_progress.genuine_credit===false);
+ ok("author suites not independent",R.author_checks_attributed.original_source_author_checks===198&&R.author_checks_attributed.current_compatibility_author_checks===204&&R.author_checks_attributed.executed_by_reviewer===false);
+ ok("reviewer corrections disclosed",Q.initial_checker.checks_failed===57&&Q.reviewer_only_corrections.length===2&&eq(R.reviewer_corrections,Q.reviewer_only_corrections));
+ ok("qualification pin",eq(R.reviewer_qualification_pin,H(JSON.stringify(Q,null,2)+"\n")));
+ ok("ordinary reference boundary",R.whole_ordinary_reference_count===Object.keys(I.references).length&&R.whole_ordinary_reference_bytes===Object.values(I.references).reduce((n,r)=>n+r.bytes,0));
+ ok("actual metadata evidence",R.complete_git_metadata_records===5&&R.actual_source_and_audit_leaves_verified===true);
+ ok("no native promotion",R.native_acceptance===false&&R.lean_parse_verified===false&&R.observed_axioms===null&&R.original196_status==="UNDECIDED");
+ ok("no forbidden operations",Object.entries(I.operations).every(([k,v])=>v===0&&R[k]===0)&&eq(Q.operations,I.operations));
+ ok("source changes are author repair only",R.source_changed===false&&Q.source_changed_by_reviewer===false&&R.reviewer_requested_correction_resolved_by_current_source===true);
+ return {schema:"p196-independent-source-api-report-contract-checks-v1",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks};
+}
