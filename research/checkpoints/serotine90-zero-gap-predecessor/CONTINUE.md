@@ -1,31 +1,38 @@
-# P196 Root179 — checkpoint431
+# P196 Root179 — checkpoint432
 
-P196 UNDECIDED. All seven original first-hit obligations OPEN. Root accepted349, unchanged; last accepted Allowed34 f614bfba/958c1436 with Root60605cda and native615c3763. No checkpoint431 source is newly admitted. Continue substantive research after saving; read fresh505 and Serotine.
+P196 UNDECIDED. All seven original first-hit obligations OPEN. Root accepted350 after Inverse47 genuine native+independent admission. Continue research immediately after publication.
 
-## Exact current mathematical work
+## Established new result
 
-Priority minimal actual B17 source908861ab/audit6352cdbf proves original13 ⇒ q11=11 → d13≠17. Author13b5903e, independent635bb720/4bdf40b5 closed246; direct carryS12 and internal guards13/14/15 unchanged. Raw original61 False8d38e76c/4de79517 peer93bb6e5e is closed. Existing actual9dd2 and remaining35ac peers stay closed; no replay.
+ThreeGrowingZeroFollowingSuccessorInverse.three_growing_zero_following_successor_inverse_ports, full47 source341ec3ea/auditaabb65d1; native3c19e7aa, actual5e383195, independent receipte13431ac (420 checks/18 groups), Rootadoption4efff695. Three actual stages rc0; allowed axioms propext/Classical.choice/Quot.sound. No parent replay or original-first-hit closure. F947 actual504bab41 passed; independent closure pending.
 
-D16 current source5020a349/auditcbc7a201, narrow successor47b8923c. Sole change: hLarge.2.2.1.symm at small_six_from_ten. Original7c08/fc08 and old peer8c252 remain historical; don't dispatch7c08. Author13 narrow comparisons passed once;437 reviews only delta. Full59 keeps all original58 plus dT16, excludes qT9/sT9, retains four T/H rows and all SAME E/A/F ports, derives H<L without guardH.
+## Current repair/native route
 
-D16 Q_T15 raw60 source22163293/audit752655c1 is unchanged; author74bb9627, whole62-body input0a4d78d7, inverse888c50c8, author108. It derives E_K=D_K9, lowE_K0 and backE_K=backD_K1 at K=i+5, then directly applies accepted GrowingMatchedNineFiniteRay source1e52b86f, full14 audit92b19e01, admission013d2e9b. No new induction. Current parent metadata must bind5020a349;437 is closing the raw60 peer after that binding. Existing-ray reuse f074e8d73da67dcd80695e23d58c4b17d205e64f records the abandoned duplicate before construction.
+Continuation35 correctedsource60e5be3e3730e4fcc119a7bcbc61e294924adc90, unchanged full35audit7bd255afa73cba819c021b7c7c1c54d95acf9d71. Exactly three unused private binder underscore insertions. Inverseb8729cc2/input24cccc1e/authorindexd411db16/peer4a5b769e closed. Native365/preparer390 received13185. SAME scope/prior_attempts1/full4.515915556999971 active +0.0007980899972608313 cleanup; no new allowance or parent replay. Plan0ca59 retained verbatim; override4b329344 replaces only a272→60e5.
 
-Root actual original13 B16/Q15 source d594a13d/audit81e38a86, firstcomplete72d3c960 is physically preserved. It proves q11=11→d13=16→q13≠15 with only internal guard13, five copied helpers and no new scalar solver. Root assembles complete inverse/input/author review;433 reviews attachment independently, not raw60 again.
+Priority actual B17direct908861ab/6352cdbf author13b5903e peer635bb720 closed246: original13⇒q11=11→d13≠17, direct carryS12, internalguards13/14/15. Raw61False8d38/4de7 peer93bb closed. Native route:10raw modules,2 original-frame exports a676/21356,final908861. Accepted Composed47 is4f3ba161; Full165 is not that dependency.
 
-D15 full59 source6ddfcc2d/audit65e5b62b author9bcceac0/input777d35b0/inverseec29e383 closed142 author checks. Peer436 active. Keeps free reflected Q_H, excludes Q_T7/S_T16, derives H<L including F18 and D_H∈{6,9,11,12,13,14,15}. Conditional H guard is explicit, never silently promoted.
+## Closed source reviews; native pending
 
-V9-H upstream59 48aa330a/fff76550 has Root peer39d47d6a/b845f3d6 closed77/manual12. Raw exceptional-K61 source33792b76/audit86f99602 author d0b47b34/inputab2b05c8/inversebade323d retains entire upstream result, derives i+6<L and D_K≤1,E_K=D_K+10,A_K=D_K+5 with five/eight correlated rows. Root full raw peer is pending. Source physical location is reports/research/Direct196Nongrowth/ThreeGrowingZeroFollowingA9VNineExceptionalNextRoot179; path mapping aa7843bc corrects a prepublication doubled separator without source edits.
+D16current5020a349/cbc7a201 correction47b8923c peer3b89c566 closed22. Only .symm at small_six_from_ten; old7c08/fc08/171-peer historical.
+D16Q15raw22163293/752655c1 unchanged; currentparentauthorb53333f9 peer546e5a67 closed155. Original59+Q_T15⇒False via accepted one-back-nine ray1e52b86f/full14audit92b19e01/admission013d2e9b at E,D,K. No added guardH or new induction.
+ActualB16Q15original13 d594a13d/81e38a86 authord0e02295/inputec7a2918 (139bodies)/inverse540bbb43; peer9ce859da closed265. q11=11→d13=16→q13≠15, internally suppliedguard13.
+D15full59 6ddfcc2d/65e5b62b author9bcceac0 peer018c5910 closed77; freebackQ_H retained,qT7excluded,H<L includingF18.
+V9-H59 48aa330a/fff76550 Rootpeer39d47d6a closed77/manual12.
+RawV9 exceptionalK61 33792b76/86f99602 authord0b47b34 Rootpeerec875f71 closed111/manual12. Entire upstream59 retained,i+6<L,D_K≤1,E_K=D_K+10,A_K=D_K+5,all5/8 K rows retained.
+ActualV9K13 a60d728e/1fff2a34 authorccb30871 peerfa8605a1 remains closed228. Original13⇒v11=9→q14=9→raw61 with SAME internalguards13/14/15.
+Source reviews do not constitute native admission.
 
-Exceptional-K existing-ray comparison437 is sealed2f797a00/45336b14/dc9e5976: growing Q→S has mixed reflected backs0/1; R→Q and S→V can meet numerical inlets only on nongrowing same-width edges. No direct accepted-ray closure yet, no new induction/native claim.
+## Original-frame source recovery
 
-Actual exceptional-K original13 a60d728e/1fff2a34 authorccb30871/input4d471cb7/inverse0cc0f846/map4d5be180; peerfa8605a1/8f886361 closed228 unchanged. Original13 ⇒ v11=9→q14=9→entire raw61 conclusion at ff/W/10, with SAME internal guards13/14/15. Raw mathematical peer remains separate.
+Custody433 indexdf428b72/reporte5b06d38/inputa411e912 preserves five whole bodies, trees/search returns,27local declarations. Required GroupThree19147a96/audit53229593 is physical in prefix-nine-complete-closure-native-component. Its indexa64873d3/scope435deef4 explicitly SOURCE_ONLY. 460 owns object/admission search.
+HighSeventeenOneFourFollowing remains unlocated in checked pools. It lies outside four-export closure but unchanged wholea676 still requires it. 433 prepares an exact23+4 declaration extraction fallback preserving all proof bytes. Original source pair remains selected until independent review.
 
-## Native path
+## Active research
 
-Sole owner365/preparer390. Composed47 4f3ba161 is the exact accepted parent of Inverse47 and F947; Full165 is not that import. Their source/context packets are complete;365 checkpoint157 reports exact authority-only fence2 rebinding pending, no native started. Root request13152 asks390 for precise required replacement fields, preserving source/runner. Manager460 receipt25adc3e9 verifies the existing23 support records; no accepted parent recompile.
-
-Direct plan0ca59 has10raw modules then2 physical original-frame exports a6769d02/21356ae4 then final908861. Actual exports are explicitly UNADMITTED and external support receipts must be joined by native owner. Leading237a/c2cd full8/full12 Foundation-only request13104 also remains pending. No parallel native launch, no acceptance from source comparisons.
+436 D16/Q_T11 full60 authorindex01fbaecc/source67a62b0c/audit287d3848 is sealed; Root read/peer pending. Original59 retained,Q_H9/17 excluded,all correlated H ranges retained,conditionalguardH explicit.
+437 continues V9-K S_H0/S_K9: Krow(0,2,4,9,9) local contradiction; surviving(1,4,9,9,9) yields all six next9,E_J7/16. Root suggestion E_J7⇒A_J1 was invalid; A_J10 survives with nextlow1/back1. Retain all F/A phases.
 
 ## Recovery
 
-Parent430 commit73fabdfff527d696bb26005da26a95826a80e57d treee3ddba6cf1208cdca30d67cbcc19d070f373bdf8. Branch research/serotine90-zero-gap-predecessor-20261224. Exact rows publication/Checkpoint431.json. STATE current_work/current_active_execution/current431_sources/current_lease_receipts are authoritative; old fields preserve history. Current leases foundation9/corridor5/zero-future4/actualB17=2/actualV9K=1/actualB16Q15=1. Same179 stable join recovery is already saved without private session. Git/Serotine available; local exec unavailable. Update owned505 comment8070813629 after physical publication and immediately resume math.
+Parent431commit88e2165a01d17bf146345e965e6830ebf63aeb18/tree865fdba91837c0475064afb780721303e36f59b5. Branch research/serotine90-zero-gap-predecessor-20261224. STATE current_work/current_active_execution/current432_sources authoritative; older fields historical. Exact rows publication/Checkpoint432.json. Same179 recovery saved without private session. Git/Serotine available,localexec unavailable. Owned505comment8070813629 receives current physical commit after publication. Native365/390 only; no parallel launch. Renew active leases.
