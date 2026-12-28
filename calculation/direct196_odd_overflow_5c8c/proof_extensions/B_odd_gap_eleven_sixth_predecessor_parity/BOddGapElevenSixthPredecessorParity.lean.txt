@@ -1,0 +1,114 @@
+import P196.Direct196Overflow.BOddGapElevenGrowingFiveRowWitness
+import P196.Direct196Overflow.BOddGapElevenPreimageCertificates
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Exact parity of the finite inverse-word walk for the complete fifth row.
+This extends the existing r=0 rejection without recomputing that certificate.
+The growing first-three rejection is reused. The neutral [6,3] block toggles
+two states; one induction covers every r. The public finite-walk result alone
+does not assert an ordinary or actual196 predecessor. A general physical
+attachment is a separate obligation, using the retained actual-walk bridge.
+-/
+namespace Direct196Overflow.BOddGapElevenSixthPredecessorParity
+
+open Direct196Overflow.BOddGapElevenGrowingFiveRowWitness
+open Direct196Overflow.BOddGapElevenPreimageCertificates
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private def consume (word : List Nat) (ss : List NeutralPort) : List NeutralPort :=
+  word.foldl (fun states target => states.flatMap (neutralAdvance target)) ss
+
+private theorem consume_append (a b : List Nat) (ss : List NeutralPort) :
+    consume (a++b) ss=consume b (consume a ss) := by
+  simp only [consume,List.foldl_append]
+
+private theorem loop_switch :
+    consume [6,3] [(0,0)]=[(0,1)] ∧
+    consume [6,3] [(0,1)]=[(0,0)] := by
+  decide +kernel
+
+private theorem alternating_ports (r : Nat) :
+    consume (alternatingSixThree r) [(0,0)]=
+      (if r%2=0 then [(0,0)] else [(0,1)]) ∧
+    consume (alternatingSixThree r) [(0,1)]=
+      (if r%2=0 then [(0,1)] else [(0,0)]) := by
+  induction r with
+  | zero => decide
+  | succ r ih =>
+      have hexpand : alternatingSixThree (r+1)=[6,3]++alternatingSixThree r := rfl
+      rw [hexpand,consume_append,consume_append,loop_switch.1,loop_switch.2,
+        ih.1,ih.2]
+      by_cases hr : r%2=0
+      · have hs : (r+1)%2≠0 := by omega
+        simp [hr,hs]
+      · have hs : (r+1)%2=0 := by omega
+        simp [hr,hs]
+
+private theorem prefix_ports :
+    consume [9,17,1,8,6,3] [(0,0)]=[(0,0)] := by
+  decide +kernel
+
+private theorem suffix_ports :
+    consume [6,12,9,0,5] [(0,0)]=[(0,0)] ∧
+    consume [6,12,9,0,5] [(0,1)]=[(0,0),(1,0)] := by
+  decide +kernel
+
+private theorem centre_values :
+    neutralCentreAccepts 14 (0,0)=false ∧
+    neutralCentreAccepts 14 (1,0)=true := by
+  decide +kernel
+
+/-- Exact complete-half endpoint states, including both odd-r branches. -/
+theorem neutral_fifth_half_ports (r : Nat) :
+    neutralWalk (fifthHalf r)=
+      (if r%2=0 then [(0,0)] else [(0,0),(1,0)]) := by
+  change consume (fifthHalf r) [(0,0)]=_
+  rw [fifthHalf,consume_append,consume_append,prefix_ports,(alternating_ports r).1]
+  by_cases hr : r%2=0
+  · simp only [hr,if_pos]
+    exact suffix_ports.1
+  · simp only [hr,if_neg]
+    exact suffix_ports.2
+
+/-- The finite neutral centre test accepts exactly odd r. This is not yet
+the ordinary-predecessor iff: its physical interpretation is kept separate. -/
+theorem neutral_fifth_centre_parity (r : Nat) :
+    neutralAccepted (fifthHalf r) 14=decide (r%2=1) := by
+  unfold neutralAccepted
+  rw [neutral_fifth_half_ports]
+  by_cases hr : r%2=0
+  · have hodd : r%2≠1 := by omega
+    simp [hr,hodd,centre_values.1]
+  · have hodd : r%2=1 := by omega
+    simp [hr,hodd,centre_values.1,centre_values.2]
+
+private theorem growing_empty (word : List Nat) :
+    word.foldl (fun states target => states.flatMap (growingAdvance target)) []=[] := by
+  induction word with
+  | nil => rfl
+  | cons a rest ih =>
+      exact ih
+
+/-- The retained first-three growing rejection propagates through the
+entire arbitrary-r half. No growing finite walk survives. -/
+theorem growing_fifth_half_empty (r : Nat) :
+    growingWalk (fifthHalf r)=[] := by
+  have hexpand : fifthHalf r=[9,17,1]++
+      ([8,6,3]++(alternatingSixThree r++[6,12,9,0,5])) := rfl
+  rw [hexpand]
+  change (([9,17,1]++([8,6,3]++(alternatingSixThree r++[6,12,9,0,5]))).foldl
+    (fun states target => states.flatMap (growingAdvance target)) [(0,1,1)])=[]
+  rw [List.foldl_append]
+  change ([8,6,3]++(alternatingSixThree r++[6,12,9,0,5])).foldl
+    (fun states target => states.flatMap (growingAdvance target))
+    (growingWalk [9,17,1])=[]
+  rw [growing_outer_prefix_rejected]
+  exact growing_empty _
+
+#print axioms Direct196Overflow.BOddGapElevenSixthPredecessorParity.neutral_fifth_half_ports
+#print axioms Direct196Overflow.BOddGapElevenSixthPredecessorParity.neutral_fifth_centre_parity
+#print axioms Direct196Overflow.BOddGapElevenSixthPredecessorParity.growing_fifth_half_empty
+end Direct196Overflow.BOddGapElevenSixthPredecessorParity

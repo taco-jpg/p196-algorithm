@@ -1,0 +1,288 @@
+import P196.Direct196Overflow.BOddGapElevenThirdNinePrefixWitness
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Two complete growing maps extend the retained nongrowing three-row chain.
+The even source works for every block length. The odd source uses a repeated
+[6,3] block and specializes that length to 2*r+2. All maps use the original
+scan, normalize and Agent8.stepWord definitions, including the final carry.
+The resulting parameter is m=2*r+7. The r=0 coefficient word extends the
+already recorded m7 ordinary control; no novelty is assigned to that sample.
+No actual196 occurrence, first-palindrome assertion or older row is claimed.
+-/
+namespace Direct196Overflow.BOddGapElevenGrowingFiveRowWitness
+
+open P196.Agent9.InverseFibers P196.Agent7.OddFibers
+open Direct196Overflow.BOddGapElevenFirstInverse
+open Direct196Overflow.BOddGapElevenThirdNinePrefixWitness
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def alternatingSixThree : Nat → List Nat
+  | 0 => []
+  | r+1 => 6 :: 3 :: alternatingSixThree r
+
+def thirdHalf (k : Nat) : List Nat :=
+  [1,8,17,9,4,4] ++ (List.replicate k 9 ++ [12,3,6,6])
+
+def fourthHalf (k : Nat) : List Nat :=
+  [10,7,9,9,14,9] ++ (List.replicate k 9 ++ [2,10,5,10])
+
+def fifthHalf (r : Nat) : List Nat :=
+  [9,17,1,8,6,3] ++ (alternatingSixThree r ++ [6,12,9,0,5])
+
+def thirdWord (k : Nat) : List Nat := oddMirror (thirdHalf k) 2
+def fourthWord (k : Nat) : List Nat := mirror (fourthHalf k)
+def fifthWord (r : Nat) : List Nat := oddMirror (fifthHalf r) 14
+
+def secondWord (r : Nat) : List Nat :=
+  oddMirror ([2,17,14] ++ List.replicate (2*r+5) 9 ++ [4,7,12,12]) 4
+
+def currentWord (r : Nat) : List Nat :=
+  oddMirror ((currentHalf (2*r+7)).map Fin.val) 0
+
+private theorem scan_nines_zero (k : Nat) :
+    scan (List.replicate k 9) 0=(List.replicate k 9,0) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      change (9 :: (scan (List.replicate k 9) 0).1,
+        (scan (List.replicate k 9) 0).2)=(9 :: List.replicate k 9,0)
+      rw [ih]
+
+private theorem scan_nines_one (k : Nat) :
+    scan (List.replicate k 9) 1=(List.replicate k 0,1) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      change (0 :: (scan (List.replicate k 9) 1).1,
+        (scan (List.replicate k 9) 1).2)=(0 :: List.replicate k 0,1)
+      rw [ih]
+
+private theorem alternating_length (r : Nat) :
+    (alternatingSixThree r).length=2*r := by
+  induction r with
+  | zero => rfl
+  | succ r ih => simp [alternatingSixThree,ih] <;> omega
+
+private theorem scan_alternating (r : Nat) :
+    scan (alternatingSixThree r) 0=(alternatingSixThree r,0) := by
+  induction r with
+  | zero => rfl
+  | succ r ih =>
+      change (6 :: 3 :: (scan (alternatingSixThree r) 0).1,
+        (scan (alternatingSixThree r) 0).2)=
+        (6 :: 3 :: alternatingSixThree r,0)
+      rw [ih]
+
+private theorem scan_alternating_reverse (r : Nat) :
+    scan (alternatingSixThree r).reverse 0=
+      ((alternatingSixThree r).reverse,0) := by
+  induction r with
+  | zero => rfl
+  | succ r ih =>
+      simp [alternatingSixThree,List.reverse_cons,scan_append,ih,scan,
+        List.append_assoc]
+
+private def fourthLeft (k : Nat) : List Nat :=
+  [0,8,9,9,4,0] ++ (List.replicate k 0 ++ [3,0,6,0])
+
+private def fourthRight (k : Nat) : List Nat :=
+  [1,0,8,0,0,4,9] ++ (List.replicate k 9 ++ [3,0,6])
+
+private theorem scan_fourth (k : Nat) :
+    scan (fourthWord k) 0=
+      (fourthLeft k ++ [1,6,0,3] ++ List.replicate k 9 ++ [9,4,0,0,8,0],1) := by
+  simp [fourthWord,mirror,fourthHalf,fourthLeft,List.reverse_append,
+    List.reverse_replicate,scan_append,scan_nines_zero,scan_nines_one,scan,
+    List.append_assoc]
+
+private theorem normalize_fourth (k : Nat) :
+    Agent8.normalize (fourthWord k) 0=
+      fourthLeft k ++ [1] ++ (fourthRight k).reverse := by
+  rw [normalize_scan,scan_fourth]
+  simp [fourthLeft,fourthRight,List.reverse_append,List.reverse_replicate,
+    List.append_assoc]
+
+private theorem zip_fourth_tail (k : Nat) :
+    zipAdd (List.replicate k 0 ++ [3,0,6,0])
+      (9 :: (List.replicate k 9 ++ [3,0,6]))=
+      List.replicate k 9 ++ [12,3,6,6] := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      change 9 :: zipAdd (List.replicate k 0 ++ [3,0,6,0])
+        (9 :: (List.replicate k 9 ++ [3,0,6]))=
+        9 :: (List.replicate k 9 ++ [12,3,6,6])
+      exact congrArg (List.cons 9) ih
+
+private theorem zip_fourth (k : Nat) :
+    zipAdd (fourthLeft k) (fourthRight k)=thirdHalf k := by
+  change [1,8,17,9,4,4] ++
+    zipAdd (List.replicate k 0 ++ [3,0,6,0])
+      (9 :: (List.replicate k 9 ++ [3,0,6]))=
+    [1,8,17,9,4,4] ++ (List.replicate k 9 ++ [12,3,6,6])
+  rw [zip_fourth_tail]
+
+private theorem fourth_half_bound (k x : Nat) (hx : x∈fourthHalf k) : x<19 := by
+  simp only [fourthHalf,List.mem_append,List.mem_cons,List.mem_singleton,
+    List.mem_replicate] at hx
+  omega
+
+/-- A complete even source, including its actual final carry and whole image. -/
+theorem growing_even_full_word (k : Nat) :
+    (fourthWord k).length=2*k+20 ∧
+    (thirdWord k).length=2*k+21 ∧
+    (fourthWord k).reverse=fourthWord k ∧
+    (∀ x∈fourthWord k, x<19) ∧
+    0<(fourthWord k).headD 0 ∧
+    (scan (fourthWord k) 0).2=1 ∧
+    Agent8.stepWord (fourthWord k)=thirdWord k := by
+  refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
+  · simp [fourthWord,mirror,fourthHalf] <;> omega
+  · simp [thirdWord,oddMirror,thirdHalf] <;> omega
+  · simp [fourthWord,mirror,List.reverse_append]
+  · intro x hx
+    apply fourth_half_bound k x
+    simpa [fourthWord,mirror] using hx
+  · decide
+  · rw [scan_fourth]
+  · have he : (fourthLeft k).length=(fourthRight k).length := by
+      simp [fourthLeft,fourthRight] <;> omega
+    unfold Agent8.stepWord
+    rw [normalize_fourth,pair_odd_halves (fourthLeft k) (fourthRight k) 1 he,
+      zip_fourth]
+
+private def fifthLeft (r : Nat) : List Nat :=
+  [9,7,2,8,6,3] ++ (alternatingSixThree r ++ [6,2,0,1,5,4])
+
+private def fifthRight (r : Nat) : List Nat :=
+  [1,0,7,1,8,6,3] ++ (alternatingSixThree r ++ [7,2,9,0,6])
+
+private theorem scan_fifth (r : Nat) :
+    scan (fifthWord r) 0=
+      ([9,7,2,8,6,3] ++ alternatingSixThree r ++
+        [6,2,0,1,5,4,6,0,9,2,7] ++ (alternatingSixThree r).reverse ++
+        [3,6,8,1,7,0],1) := by
+  simp [fifthWord,oddMirror,fifthHalf,List.reverse_append,scan_append,
+    scan_alternating,scan_alternating_reverse,scan,List.append_assoc]
+
+private theorem normalize_fifth (r : Nat) :
+    Agent8.normalize (fifthWord r) 0=fifthLeft r ++ (fifthRight r).reverse := by
+  rw [normalize_scan,scan_fifth]
+  simp [fifthLeft,fifthRight,List.reverse_append,List.append_assoc]
+
+private theorem zip_fifth_tail (r : Nat) :
+    zipAdd (alternatingSixThree r ++ [6,2,0,1,5,4])
+      (3 :: (alternatingSixThree r ++ [7,2,9,0,6]))=
+      List.replicate (2*r+2) 9 ++ [2,10,5,10] := by
+  induction r with
+  | zero => rfl
+  | succ r ih =>
+      have he : 2*(r+1)+2=(2*r+2)+2 := by omega
+      rw [he]
+      change 9 :: 9 :: zipAdd (alternatingSixThree r ++ [6,2,0,1,5,4])
+        (3 :: (alternatingSixThree r ++ [7,2,9,0,6]))=
+        9 :: 9 :: (List.replicate (2*r+2) 9 ++ [2,10,5,10])
+      exact congrArg (fun xs => 9 :: 9 :: xs) ih
+
+private theorem zip_fifth (r : Nat) :
+    zipAdd (fifthLeft r) (fifthRight r)=fourthHalf (2*r+2) := by
+  change [10,7,9,9,14,9] ++
+    zipAdd (alternatingSixThree r ++ [6,2,0,1,5,4])
+      (3 :: (alternatingSixThree r ++ [7,2,9,0,6]))=
+    [10,7,9,9,14,9] ++ (List.replicate (2*r+2) 9 ++ [2,10,5,10])
+  rw [zip_fifth_tail]
+
+private theorem alternating_bound (r : Nat) :
+    ∀ x∈alternatingSixThree r, x<19 := by
+  induction r with
+  | zero => simp [alternatingSixThree]
+  | succ r ih =>
+      intro x hx
+      simp only [alternatingSixThree,List.mem_cons] at hx
+      rcases hx with rfl | rfl | hx
+      · decide
+      · decide
+      · exact ih x hx
+
+private theorem fifth_half_bound (r x : Nat) (hx : x∈fifthHalf r) : x<19 := by
+  change x∈[9,17,1,8,6,3] ++ (alternatingSixThree r ++ [6,12,9,0,5]) at hx
+  rcases List.mem_append.mp hx with hp | ht
+  · simp only [List.mem_cons,List.mem_singleton] at hp
+    omega
+  · rcases List.mem_append.mp ht with ha | hs
+    · exact alternating_bound r x ha
+    · simp only [List.mem_cons,List.mem_singleton] at hs
+      omega
+
+/-- The complete odd source has true centre14 and maps to the same even word. -/
+theorem growing_odd_full_word (r : Nat) :
+    (fifthWord r).length=4*r+23 ∧
+    (fourthWord (2*r+2)).length=4*r+24 ∧
+    (fifthWord r).reverse=fifthWord r ∧
+    (∀ x∈fifthWord r, x<19) ∧
+    0<(fifthWord r).headD 0 ∧
+    ((fifthWord r)[2*r+11]?).getD 0=14 ∧
+    (scan (fifthWord r) 0).2=1 ∧
+    Agent8.stepWord (fifthWord r)=fourthWord (2*r+2) := by
+  have hlen : (fifthHalf r).length=2*r+11 := by
+    simp [fifthHalf,alternating_length] <;> omega
+  refine ⟨?_,?_,?_,?_,?_,?_,?_,?_⟩
+  · simp [fifthWord,oddMirror,hlen] <;> omega
+  · have h := (growing_even_full_word (2*r+2)).1
+    omega
+  · exact oddMirror_reverse (fifthHalf r) 14
+  · intro x hx
+    change x∈oddMirror (fifthHalf r) 14 at hx
+    simp only [oddMirror,List.mem_append,List.mem_reverse,List.mem_singleton] at hx
+    rcases hx with (hh | rfl) | hh
+    · exact fifth_half_bound r x hh
+    · decide
+    · exact fifth_half_bound r x hh
+  · decide
+  · rw [← hlen]
+    change ((fifthHalf r ++ [14] ++ (fifthHalf r).reverse)[(fifthHalf r).length]?).getD 0=14
+    rw [odd_word_center]
+  · rw [scan_fifth]
+  · have he : (fifthLeft r).length=(fifthRight r).length := by
+      simp [fifthLeft,fifthRight,alternating_length] <;> omega
+    unfold Agent8.stepWord
+    rw [normalize_fifth,pair_halves (fifthLeft r) (fifthRight r) he,zip_fifth]
+
+/-- Five exact original coefficient maps at every m=2*r+7.
+All three nongrowing maps are reused from the existing full OddPath fibers. -/
+theorem five_row_coefficient_chain (r : Nat) :
+    (scan (fifthWord r) 0).2=1 ∧
+    (scan (fourthWord (2*r+2)) 0).2=1 ∧
+    (scan (thirdWord (2*r+2)) 0).2=0 ∧
+    (scan (secondWord r) 0).2=0 ∧
+    (scan (firstInverseWord (2*r+7)) 0).2=0 ∧
+    Agent8.stepWord (fifthWord r)=fourthWord (2*r+2) ∧
+    Agent8.stepWord (fourthWord (2*r+2))=thirdWord (2*r+2) ∧
+    Agent8.stepWord (thirdWord (2*r+2))=secondWord r ∧
+    Agent8.stepWord (secondWord r)=firstInverseWord (2*r+7) ∧
+    Agent8.stepWord (firstInverseWord (2*r+7))=currentWord r := by
+  obtain ⟨_,_,_,_,_,_,hcV,hmV⟩ := growing_odd_full_word r
+  obtain ⟨_,_,_,_,_,hcU,hmU⟩ := growing_even_full_word (2*r+2)
+  have old := centre_four_has_third_nine_prefix 0 (2*r+2)
+  have hf : CanonicalOddFiber (firstInverseHalf (2*r+7)) 5 (secondWord r) := by
+    simpa [secondWord,Nat.add_assoc] using old.1
+  have hg : CanonicalOddFiber
+      ([2,17,14] ++ List.replicate (2*r+5) 9 ++ [4,7,12,12]) 2
+      (thirdWord (2*r+2)) := by
+    simpa [thirdWord,thirdHalf,Nat.add_assoc,List.append_assoc] using old.2.1
+  obtain ⟨_,_,_,_,_,hcF,hmF⟩ := hf
+  obtain ⟨_,_,_,_,_,hcG,hmG⟩ := hg
+  obtain ⟨_,_,_,_,_,hcE,hmE⟩ := first_inverse_fiber (2*r+7)
+  refine ⟨hcV,hcU,hcG,hcF,hcE,hmV,hmU,?_,?_,?_⟩
+  · simpa only [secondWord,List.map_append,List.map_cons,List.map_nil,
+      List.map_replicate] using hmG
+  · simpa only [firstInverseWord] using hmF
+  · simpa only [currentWord] using hmE
+
+#print axioms Direct196Overflow.BOddGapElevenGrowingFiveRowWitness.growing_even_full_word
+#print axioms Direct196Overflow.BOddGapElevenGrowingFiveRowWitness.growing_odd_full_word
+#print axioms Direct196Overflow.BOddGapElevenGrowingFiveRowWitness.five_row_coefficient_chain
+end Direct196Overflow.BOddGapElevenGrowingFiveRowWitness

@@ -1,0 +1,175 @@
+import P196.Direct196Overflow.BOddGapElevenFirstInverse
+import P196.Drafts.Agent7OddNooverflowFibers.OddCounts
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Formalization of the exact-count proposal already preserved in the8e7
+FirstInverse packet. The complete canonical fiber cardinality has a
+Fibonacci term plus a signed correction of period6. Existing exact
+count transfer and enumeration contracts are reused, without a new census.
+No actual196 occurrence or exclusion is asserted.
+-/
+namespace Direct196Overflow.BOddGapElevenInverseExactCount
+
+open P196.Agent9.InverseFibers P196.Agent7.OddFibers
+open Direct196Overflow.BOddGapElevenFirstInverse
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private def phaseA : Nat → Int
+  | 0 => -1
+  | 1 => 0
+  | 2 => 1
+  | 3 => 1
+  | 4 => 0
+  | _ => -1
+
+private def phaseB : Nat → Int
+  | 0 => 0
+  | 1 => -1
+  | 2 => -1
+  | 3 => 0
+  | 4 => 1
+  | _ => 1
+
+/-- The signed correction uses residues0,1,2,3,4,5 in that order. -/
+def phaseCorrection (m : Nat) : Int :=
+  match m%6 with
+  | 0 => -1
+  | 1 => 1
+  | 2 => 2
+  | 3 => 1
+  | 4 => -1
+  | _ => -2
+
+private def lastRun (m : Nat) : Counts :=
+  run (List.replicate m 9) ⟨0,0,0,1⟩
+
+private theorem lastRun_succ (m : Nat) :
+    lastRun (m+1) = advance 9 (lastRun m) := by
+  unfold lastRun
+  rw [replicate_snoc m (9 : Symbol),run_append]
+  rfl
+
+private theorem phase_succ (r : Nat) (hr : r<6) :
+    phaseA ((r+1)%6) = -phaseB r ∧
+    phaseB ((r+1)%6) = phaseA r + phaseB r := by
+  have hc : r=0 ∨ r=1 ∨ r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega
+  rcases hc with h | h | h | h | h | h <;> subst r <;> decide
+
+private theorem lastRun_imbalance (m : Nat) :
+    ((lastRun m).a : Int) - (lastRun m).d = phaseA (m%6) ∧
+    ((lastRun m).b : Int) - (lastRun m).c = phaseB (m%6) := by
+  induction m with
+  | zero => decide
+  | succ m ih =>
+      have hp := phase_succ (m%6) (Nat.mod_lt m (by decide))
+      have hm : (m+1)%6 = (m%6+1)%6 := by omega
+      simp only [lastRun_succ,advance_nine_counts]
+      dsimp only
+      simp only [hm,hp.1,hp.2]
+      omega
+
+private theorem phase_difference (m : Nat) :
+    phaseA (m%6) - phaseB (m%6) = phaseCorrection m := by
+  unfold phaseCorrection
+  have hb : m%6<6 := Nat.mod_lt m (by decide)
+  have hc : m%6=0 ∨ m%6=1 ∨ m%6=2 ∨ m%6=3 ∨ m%6=4 ∨ m%6=5 := by omega
+  rcases hc with h | h | h | h | h | h <;>
+    simp only [h,phaseA,phaseB] <;> decide
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Insert after the existing private lastRun definition in
+Direct196Overflow.BOddGapElevenInverseExactCount.
+This transports the existing nineRun_total identity; it evaluates no
+finite path or fiber enumeration.
+-/
+
+private def flipCounts (v : Counts) : Counts :=
+  ⟨v.d, v.c, v.b, v.a⟩
+
+private theorem flipCounts_advance_nine (v : Counts) :
+    flipCounts (advance 9 v) = advance 9 (flipCounts v) := by
+  cases v
+  simp [flipCounts, advance_nine_counts, Nat.add_comm]
+
+private theorem flipCounts_nines (m : Nat) (v : Counts) :
+    flipCounts (run (List.replicate m 9) v) =
+      run (List.replicate m 9) (flipCounts v) := by
+  induction m generalizing v with
+  | zero => rfl
+  | succ m ih =>
+      simp only [List.replicate_succ, run]
+      exact (ih (advance 9 v)).trans
+        (congrArg (run (List.replicate m 9)) (flipCounts_advance_nine v))
+
+private theorem lastRun_eq_flip_nineRun (m : Nat) :
+    lastRun m = flipCounts (nineRun m) := by
+  have h := flipCounts_nines m initial
+  change flipCounts (nineRun m) = lastRun m at h
+  exact h.symm
+
+private theorem lastRun_total (m : Nat) :
+    (lastRun m).a + (lastRun m).b + (lastRun m).c + (lastRun m).d =
+      fib (m+1) := by
+  rw [lastRun_eq_flip_nineRun]
+  change (nineRun m).d + (nineRun m).c + (nineRun m).b +
+      (nineRun m).a = fib (m+1)
+  have h := nineRun_total m
+  omega
+
+-- The fixed prefix/suffix and positivity argument are retained from the
+-- source-only ambiguity packet38b5; only the exact periodic formula is new.
+private theorem prefix_counts :
+    run [5,15] initial = ⟨0,0,0,1⟩ := by
+  simp [run,advance_formula,initial]
+
+private theorem suffix_endpoint (c : Counts) :
+    oddEndpoint (5 : Fin 10) (run [15,5,5] c) = c.a+c.c := by
+  simp [run,advance_formula,oddEndpoint]
+
+private theorem leading_five_positive
+    (ss : List Symbol) (v : Fin 10) (xs : List Nat) (z : Nat)
+    (h : (xs,z) ∈ oddPreimages (5::ss) v 0) :
+    0<xs.headD z := by
+  rw [mem_oddPreimages] at h
+  cases xs with
+  | nil => exact False.elim h
+  | cons x xs =>
+      obtain ⟨q,hlocal,_⟩ := h
+      have hout := hlocal.2.2.2
+      change (x+0)%10+(x+high q)%10=5 at hout
+      have hhigh := high_bound q
+      change 0<x
+      omega
+
+private theorem fiber_length (m : Nat) :
+    (fullOddPreimages (firstInverseHalf m) 5).length =
+      (lastRun m).a + (lastRun m).c := by
+  have filterEq :
+      canonicalOddPreimages (firstInverseHalf m) 5 =
+        oddPreimages (firstInverseHalf m) 5 0 := by
+    apply List.filter_eq_self.mpr
+    rintro ⟨xs,z⟩ h
+    exact decide_eq_true (leading_five_positive
+      (15 :: (List.replicate m 9 ++ [15,5,5])) 5 xs z h)
+  rw [fullOddPreimages,List.length_map,filterEq,odd_preimages_length]
+  simp only [oddInverseCount,firstInverseHalf,run_append,
+    prefix_counts,suffix_endpoint,lastRun]
+
+/-- Exact cardinality of the complete canonical nongrowing fiber over
+the unique first predecessor. The signed formula includes m=0.
+The sequence correction is[-1,1,2,1,-1,-2] with period6. -/
+theorem first_inverse_exact_count (m : Nat) :
+    2*((fullOddPreimages (firstInverseHalf m) 5).length : Int) =
+      (fib (m+1) : Int) + phaseCorrection m := by
+  have hl := fiber_length m
+  have ht := lastRun_total m
+  have hp := lastRun_imbalance m
+  have hd := phase_difference m
+  omega
+
+#print axioms first_inverse_exact_count
+end Direct196Overflow.BOddGapElevenInverseExactCount

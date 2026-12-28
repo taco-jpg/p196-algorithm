@@ -1,0 +1,80 @@
+import P196.Direct196Overflow.NongrowingOddNineCount
+
+/-! SOURCE_ONLY_UNCOMPILED. Complete first inverse through the existing OddPath. -/
+namespace Direct196Overflow.BOddGapElevenFirstInverse
+open P196.Agent9.InverseFibers P196.Agent7.OddFibers
+open Direct196Overflow.NongrowingOddNineCount
+set_option autoImplicit false
+set_option Elab.async false
+
+def currentHalf (m : Nat) : List Symbol :=
+  [11,11] ++ (List.replicate m 0 ++ [11,11,11])
+def firstInverseHalf (m : Nat) : List Symbol :=
+  [5,15] ++ List.replicate m 9 ++ [15,5,5]
+def firstInverseWord (m : Nat) : List Nat :=
+  oddMirror ((firstInverseHalf m).map Fin.val) 10
+
+private theorem first_half_values (m : Nat) :
+    (firstInverseHalf m).map Fin.val =
+      [5,15] ++ (List.replicate m 9 ++ [15,5,5]) := by
+  simp [firstInverseHalf,List.append_assoc]
+
+private theorem zero_block_path (m : Nat) :
+    OddPath (List.replicate m 0 ++ [11,11,11]) 0 3
+      (List.replicate m 9 ++ [15,5,5]) 10 := by
+  induction m with
+  | zero =>
+      change OddPath [11,11,11] 0 3 [15,5,5] 10
+      refine ⟨2,by decide,?_⟩
+      refine ⟨0,by decide,?_⟩
+      refine ⟨1,by decide,?_⟩
+      decide
+  | succ m ih =>
+      change ∃ p : State, Local 0 3 p 9 ∧
+        OddPath (List.replicate m 0 ++ [11,11,11]) 0 p
+          (List.replicate m 9 ++ [15,5,5]) 10
+      exact ⟨3,by decide,ih⟩
+
+theorem first_inverse_path (m : Nat) :
+    OddPath (currentHalf m) 0 0
+      ((firstInverseHalf m).map Fin.val) 10 := by
+  rw [first_half_values]
+  change OddPath (11 :: 11 :: (List.replicate m 0 ++ [11,11,11])) 0 0
+    (5 :: 15 :: (List.replicate m 9 ++ [15,5,5])) 10
+  refine ⟨1,by decide,?_⟩
+  exact ⟨3,by decide,zero_block_path m⟩
+
+theorem first_inverse_fiber (m : Nat) :
+    CanonicalOddFiber (currentHalf m) 0 (firstInverseWord m) := by
+  change CanonicalOddFiber (currentHalf m) 0
+    (oddMirror ((firstInverseHalf m).map Fin.val) 10)
+  apply canonicalOdd_of_encoding
+  · exact (oddPath_iff_actual (currentHalf m) 0
+      ((firstInverseHalf m).map Fin.val) 10).mp (first_inverse_path m)
+  · rw [first_half_values]
+    decide
+
+private theorem current_half_binary (m : Nat) :
+    ∀ s∈currentHalf m, s.val=0 ∨ s.val=11 := by
+  intro s hs
+  change s∈[11,11] ++ (List.replicate m 0 ++ [11,11,11]) at hs
+  rcases List.mem_append.mp hs with h | h
+  · simp only [List.mem_cons,List.mem_singleton] at h
+    rcases h with rfl | rfl <;> exact Or.inr rfl
+  · rcases List.mem_append.mp h with h | h
+    · have he : s=(0 : Symbol) := (List.mem_replicate.mp h).2
+      subst s
+      exact Or.inl rfl
+    · simp only [List.mem_cons,List.mem_singleton] at h
+      rcases h with rfl | rfl | rfl <;> exact Or.inr rfl
+
+theorem first_inverse_unique (m : Nat) (q : List Nat)
+    (hq : CanonicalOddFiber (currentHalf m) 0 q) :
+    q=firstInverseWord m := by
+  exact binary_zero_eleven_odd_unique (currentHalf m) q
+    (firstInverseWord m) (current_half_binary m) hq (first_inverse_fiber m)
+
+#print axioms first_inverse_path
+#print axioms first_inverse_fiber
+#print axioms first_inverse_unique
+end Direct196Overflow.BOddGapElevenFirstInverse

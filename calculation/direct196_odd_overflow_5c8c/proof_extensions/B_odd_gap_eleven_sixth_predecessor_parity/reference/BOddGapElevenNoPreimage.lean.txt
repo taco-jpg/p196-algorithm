@@ -1,0 +1,249 @@
+import P196.Agent107FoldedTransducer.Agent107TransducerOutput
+import P196.Agent104P620Witness.PalindromeBridge
+import P196.Direct196Overflow.BOddGapElevenOrdinaryWitness
+import P196.Direct196Overflow.BOddGapElevenPreimageCertificates
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Transport of supplied finite certificates to the SAME complete oldest words.
+No predecessor search or finite enumeration is repeated. Both growth flags
+remain present until the exact physical contradiction. No exclusion of other
+gap-eleven words or of the original196 orbit is claimed.
+-/
+namespace Direct196Overflow.BOddGapElevenNoPreimage
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Direct196Overflow.BOddGapElevenOrdinaryWitness
+open Direct196Overflow.BOddGapElevenPreimageCertificates
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 5000000
+
+private def neutralPort (s : State) : NeutralPort := (s.low,s.high)
+private def growingPort (s : State) : GrowingPort := (s.low,s.high,s.delay.toNat)
+
+private theorem foldl_member
+    (α : Type) (advance : Nat → α → List α) (p : Nat → α)
+    (word : List Nat) (i : Nat) (ss : List α)
+    (hi : p i∈ss)
+    (hs : ∀ j, j<word.length →
+      p (i+j+1)∈advance (word.getD j 0) (p (i+j))) :
+    p (i+word.length)∈
+      word.foldl (fun states y => states.flatMap (advance y)) ss := by
+  induction word generalizing i ss with
+  | nil => simpa using hi
+  | cons a rest ih =>
+      have h0 : p (i+1)∈advance a (p i) := by
+        simpa using hs 0 (by simp)
+      have hn : p (i+1)∈ss.flatMap (advance a) :=
+        List.mem_flatMap.mpr ⟨p i,hi,h0⟩
+      have ht : ∀ j, j<rest.length →
+          p ((i+1)+j+1)∈advance (rest.getD j 0) (p ((i+1)+j)) := by
+        intro j hj
+        have h := hs (j+1) (by simp; omega)
+        simpa [Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using h
+      have h := ih (i+1) (ss.flatMap (advance a)) hn ht
+      simpa [Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using h
+
+private theorem neutral_actual_step
+    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)
+    (hc : carry q L=0) (i : Nat) (hi : i<L/2) :
+    neutralPort (actualState L q (i+1))∈
+      neutralAdvance (nextColumns q L i) (neutralPort (actualState L q i)) := by
+  have ht := actual_transition L q ha i hi
+  have he : (q i+(actualState L q i).low)%10+
+      (q i+(actualState L q (i+1)).high)%10=nextColumns q L i := by
+    simpa [emit,actualState,hc] using actual_emit L q ha i hi
+  have hl : (actualState L q (i+1)).low=
+      (q i+(actualState L q i).low)/10 := by
+    simpa only [nextState] using congrArg State.low ht.2.2.2.2
+  unfold neutralAdvance neutralPort
+  refine List.mem_flatMap.mpr ⟨q i,List.mem_range.mpr (by have := ht.1; omega),?_⟩
+  refine List.mem_filterMap.mpr
+    ⟨(actualState L q (i+1)).high,
+      List.mem_range.mpr (by have := ht.2.2.1; omega),?_⟩
+  rw [if_pos ⟨ht.2.2.2.1,he⟩]
+  exact congrArg some (Prod.ext hl.symm rfl)
+
+private theorem growing_actual_step
+    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)
+    (hc : carry q L=1) (i : Nat) (hi : i<L/2) :
+    growingPort (actualState L q (i+1))∈
+      growingAdvance (nextColumns q L i) (growingPort (actualState L q i)) := by
+  have ht := actual_transition L q ha i hi
+  have he : (q i+(actualState L q i).low)%10+
+      (actualState L q i).delay.toNat=nextColumns q L i := by
+    simpa [emit,actualState,hc] using actual_emit L q ha i hi
+  have hl : (actualState L q (i+1)).low=
+      (q i+(actualState L q i).low)/10 := by
+    simpa only [nextState] using congrArg State.low ht.2.2.2.2
+  have hd : (actualState L q (i+1)).delay.toNat=
+      (q i+(actualState L q (i+1)).high)%10 := by
+    simpa [nextState,actualState,hc] using
+      congrArg (fun s : State => s.delay.toNat) ht.2.2.2.2
+  unfold growingAdvance growingPort
+  refine List.mem_flatMap.mpr ⟨q i,List.mem_range.mpr (by have := ht.1; omega),?_⟩
+  refine List.mem_filterMap.mpr
+    ⟨(actualState L q (i+1)).high,
+      List.mem_range.mpr (by have := ht.2.2.1; omega),?_⟩
+  rw [if_pos ⟨ht.2.2.2.1,he⟩]
+  exact congrArg some (Prod.ext hl.symm (Prod.ext rfl hd.symm))
+
+private theorem neutral_actual_walk
+    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)
+    (hc : carry q L=0) (word : List Nat) (hfit : word.length≤L/2)
+    (hword : ∀ i, i<word.length → nextColumns q L i=word.getD i 0) :
+    neutralPort (actualState L q word.length)∈neutralWalk word := by
+  have hinit : neutralPort (actualState L q 0)∈([(0,0)] : List NeutralPort) := by
+    simp [neutralPort,actualState,carry,hc]
+  have hstep : ∀ i, i<word.length →
+      neutralPort (actualState L q (0+i+1))∈
+        neutralAdvance (word.getD i 0) (neutralPort (actualState L q (0+i))) := by
+    intro i hi
+    have h := neutral_actual_step L q ha hc i (by omega)
+    rw [hword i hi] at h
+    simpa only [Nat.zero_add] using h
+  simpa only [neutralWalk,Nat.zero_add] using
+    foldl_member NeutralPort neutralAdvance
+      (fun i => neutralPort (actualState L q i)) word 0 [(0,0)] hinit hstep
+
+private theorem growing_actual_walk
+    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)
+    (hc : carry q L=1) (word : List Nat) (hfit : word.length≤L/2)
+    (hword : ∀ i, i<word.length → nextColumns q L i=word.getD i 0) :
+    growingPort (actualState L q word.length)∈growingWalk word := by
+  have hinit : growingPort (actualState L q 0)∈
+      ([(0,1,1)] : List GrowingPort) := by
+    simp [growingPort,actualState,carry,extended,hc]
+  have hstep : ∀ i, i<word.length →
+      growingPort (actualState L q (0+i+1))∈
+        growingAdvance (word.getD i 0) (growingPort (actualState L q (0+i))) := by
+    intro i hi
+    have h := growing_actual_step L q ha hc i (by omega)
+    rw [hword i hi] at h
+    simpa only [Nat.zero_add] using h
+  simpa only [growingWalk,Nat.zero_add] using
+    foldl_member GrowingPort growingAdvance
+      (fun i => growingPort (actualState L q i)) word 0 [(0,1,1)] hinit hstep
+
+private def halfWord (b : Nat) : List Nat :=
+  commonOuterWord++[if b=0 then 5 else 14]
+
+private theorem half_length (b : Nat) : (halfWord b).length=11 := by
+  simp [halfWord,commonOuterWord]
+
+private theorem checked_word_coordinates :
+    ∀ b : Fin 2,
+      (∀ i : Fin 11, columns b.val 5 i.val=(halfWord b.val).getD i.val 0) ∧
+      columns b.val 5 11=14 ∧
+      (∀ i : Fin 3, columns b.val 5 i.val=([9,17,1] : List Nat).getD i.val 0) := by
+  decide +kernel
+
+private theorem half_rejected (b : Nat) :
+    neutralAccepted (halfWord b) 14=false := by
+  by_cases hb : b=0
+  · simpa [halfWord,hb] using neutral_branch_five_rejected
+  · simpa [halfWord,hb] using neutral_branch_fourteen_rejected
+
+/-- The two exact oldest words have no admissible nongrowing predecessor. -/
+theorem no_neutral_admissible_predecessor
+    (b : Nat) (hb : b<2) (q : Nat → Nat) (ha : Admissible 23 q)
+    (hc : carry q 23=0)
+    (hmap : ∀ i, i<23 → nextColumns q 23 i=columns b 5 i) :
+    False := by
+  have coords := checked_word_coordinates ⟨b,hb⟩
+  have hp := neutral_actual_walk 23 q ha hc (halfWord b)
+    (by rw [half_length]; decide) (by
+      intro i hi
+      have hi11 : i<11 := by simpa only [half_length] using hi
+      exact (hmap i (by omega)).trans (coords.1 ⟨i,hi11⟩))
+  rw [half_length] at hp
+  have ht := (actual_terminal 23 q ha).2
+  change q 11≤18 ∧ q 11%2=0 ∧
+    (q 11+carry q 11)/10=carry q 12 at ht
+  have hvalue : 2*((q 11+carry q 11)%10)=14 := by
+    have h := odd_center_no_overflow q 11 hc
+    exact h.symm.trans ((hmap 11 (by decide)).trans coords.2.1)
+  have hbound := ht.1
+  have heven := ht.2.1
+  let d := q 11/2
+  have hd : d<10 := by dsimp [d]; omega
+  have hq : q 11=2*d := by
+    have h := Nat.mod_add_div (q 11) 2
+    dsimp [d]
+    omega
+  have hcentre : neutralCentreAccepts 14 (neutralPort (actualState 23 q 11))=true := by
+    unfold neutralCentreAccepts
+    refine List.any_eq_true.mpr ⟨d,List.mem_range.mpr hd,?_⟩
+    have hlow : (actualState 23 q 11).low=carry q 11 := rfl
+    have hhigh : (actualState 23 q 11).high=carry q 12 := rfl
+    have hpair : 2*((2*d+(neutralPort (actualState 23 q 11)).1)%10)=14 ∧
+        (2*d+(neutralPort (actualState 23 q 11)).1)/10=
+          (neutralPort (actualState 23 q 11)).2 := by
+      simpa only [neutralPort,hlow,hhigh,← hq] using And.intro hvalue ht.2.2
+    simp only [hpair]
+  have hyes : neutralAccepted (halfWord b) 14=true :=
+    List.any_eq_true.mpr ⟨neutralPort (actualState 23 q 11),hp,hcentre⟩
+  rw [half_rejected] at hyes
+  cases hyes
+
+/-- The growing flag is rejected by the same first three output columns. -/
+theorem no_growing_admissible_predecessor
+    (b : Nat) (hb : b<2) (q : Nat → Nat) (ha : Admissible 22 q)
+    (hc : carry q 22=1)
+    (hmap : ∀ i, i<23 → nextColumns q 22 i=columns b 5 i) :
+    False := by
+  have coords := checked_word_coordinates ⟨b,hb⟩
+  have hp := growing_actual_walk 22 q ha hc [9,17,1] (by decide) (by
+    intro i hi
+    have hi3 : i<3 := hi
+    exact (hmap i (by omega)).trans (coords.2.2 ⟨i,hi3⟩))
+  rw [growing_outer_prefix_rejected] at hp
+  cases hp
+
+/-- Entire same-word obstruction; the supplied growth flag is not fixed. -/
+theorem no_admissible_predecessor
+    (b : Nat) (hb : b<2) (W : Nat) (q : Nat → Nat)
+    (ha : Admissible W q) (hwidth : nextWidth q W=23)
+    (hmap : ∀ i, i<23 → nextColumns q W i=columns b 5 i) :
+    False := by
+  have hcbit := carry_bounded q W ha.2.2.1 W (Nat.le_refl W)
+  have hcases : carry q W=0 ∨ carry q W=1 := by omega
+  rcases hcases with hc | hc
+  · have hW : W=23 := by simpa [nextWidth,hc] using hwidth
+    subst W
+    exact no_neutral_admissible_predecessor b hb q ha hc hmap
+  · have hW : W=22 := by
+      have h : W+1=23 := by simpa [nextWidth,hc] using hwidth
+      omega
+    subst W
+    exact no_growing_admissible_predecessor b hb q ha hc hmap
+
+/-- Every canonical digit representative of either exact oldest column word
+has no positive ordinary reverse-add predecessor. The supplied target digit
+function is retained; no new representative is selected. -/
+theorem no_ordinary_preimage_of_oldest_columns
+    (b : Nat) (hb : b<2) (n W : Nat) (d e : Nat → Nat)
+    (hd : Canonical n d W) (he : Canonical (Lychrel196.step n) e 23)
+    (hword : ∀ i, i<23 → columnSum e 23 i=columns b 5 i) :
+    False := by
+  obtain ⟨f,hnext,hrep⟩ :=
+    representation_next n d (columnSum d W) W hd (fun _ _ => rfl)
+  obtain ⟨hwidth,hdigits⟩ :=
+    SevenColumnKernel.PalindromeBridge.canonical_unique hnext he
+  have ha := NormalizationBridge.canonical_admissible n d W hd
+  apply no_admissible_predecessor b hb W (columnSum d W) ha hwidth
+  rw [hwidth] at hrep hdigits
+  intro i hi
+  rw [← hrep i hi]
+  have hcols : columnSum f 23 i=columnSum e 23 i := by
+    simp only [columnSum,reflected]
+    rw [hdigits i hi,hdigits (23-1-i) (by omega)]
+  exact hcols.trans (hword i hi)
+
+#print axioms Direct196Overflow.BOddGapElevenNoPreimage.no_neutral_admissible_predecessor
+#print axioms Direct196Overflow.BOddGapElevenNoPreimage.no_growing_admissible_predecessor
+#print axioms Direct196Overflow.BOddGapElevenNoPreimage.no_admissible_predecessor
+#print axioms Direct196Overflow.BOddGapElevenNoPreimage.no_ordinary_preimage_of_oldest_columns
+end Direct196Overflow.BOddGapElevenNoPreimage
