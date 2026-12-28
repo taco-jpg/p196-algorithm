@@ -1,0 +1,191 @@
+private theorem adjacent_actual_eighteen_impossible
+    (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q)
+    (hB : Admissible (L + 1) (nextColumns q L))
+    (hqGrow : carry q L = 1)
+    (hBFlat : carry (nextColumns q L) (L + 1) = 0)
+    (hCFlat : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ k, k < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) k ≤ 9)
+    (room : i + 1 < L) (first : q i = 18) (second : q (i + 1) = 18) : False := by
+  have lowBit := row_bit q L i hq (by omega)
+  have backBit := row_bit q L (L - ((i + 1) + 1)) hq (Nat.sub_le _ _)
+  have lowEquation := row_low q i
+  have highEquation := row_high q L (i + 1) hq room
+  rw [first] at lowEquation
+  rw [second] at highEquation
+  have low : carry q (i + 1) = 1 := by omega
+  have high : carry q (L - (i + 1)) = 1 := by omega
+  have emission := row_grow q L i hq room hqGrow
+  have bEighteen : nextColumns q L (i + 1) = 18 := by
+    simpa only [first,second,low,high,Nat.reduceMod] using emission
+  have compatible := two_nongrowth_profile_adjacent (nextColumns q L) (L + 1)
+    hB.2.2.1 hB.2.2.2.1 hBFlat hCFlat hsmall i (by omega)
+  rw [bEighteen] at compatible
+  exact compatible.2.2.2.1 (by decide)
+
+private theorem long_exit_scalar
+    (base e f g t r q : Nat)
+    (baseBound : base ≤ 8) (eb : e ≤ 1) (fb : f ≤ 1) (gb : g ≤ 1)
+    (tv : t = 2 * base + 1 + e)
+    (th : 1 = (t + f) / 10)
+    (rv : r = t % 10 + (t + f) % 10)
+    (rh : 1 = (r + g) / 10)
+    (qv : q = r % 10 + (r + g) % 10) :
+    (base = 4 ∧ e = 0 ∧ f = 1 ∧ g = 1 ∧ t = 9 ∧ r = 9 ∧ q = 9) ∨
+    (base = 6 ∧ e = 1 ∧ f = 1 ∧ g = 1 ∧ t = 14 ∧ r = 9 ∧ q = 9) ∨
+    (base = 7 ∧ t = 15 + e ∧ r = 10 + 2 * e + f ∧ q = 4 * e + 2 * f + g) ∨
+    (base = 8 ∧ t = 17 + e ∧ r = 14 + 2 * e + f ∧ q = 8 + 4 * e + 2 * f + g) := by
+  have hCases : base = 4 ∨ base = 6 ∨ base = 7 ∨ base = 8 := by omega
+  rcases hCases with four | six | seven | eight
+  · exact Or.inl ⟨four,by omega,by omega,by omega,by omega,by omega,by omega⟩
+  · exact Or.inr (Or.inl ⟨six,by omega,by omega,by omega,by omega,by omega,by omega⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨seven,by omega,by omega,by omega⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨eight,by omega,by omega,by omega⟩))
+
+theorem same_lower_long_exit_carry_ports
+    (U : Nat → Nat) (L s j base : Nat)
+    (hU : Admissible L U) (hT : Admissible L (T U L))
+    (hR : Admissible L (R U L)) (hQ : Admissible L (Q U L))
+    (hB : Admissible (L + 1) (nextColumns (Q U L) L))
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hcR : carry (R U L) L = 0) (hcQ : carry (Q U L) L = 1)
+    (hcB : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (hcC : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ k, k < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) k ≤ 9)
+    (long : s + 4 < j) (room : j < L)
+    (atStart : U s = 10 ∨ U s = 11)
+    (atExit : U j = base) (baseBound : base ≤ 8)
+    (runU : ∀ k, s < k → k < j → U k = 9) :
+    carry U j = 1 ∧ carry (T U L) j = 0 ∧ carry (R U L) j = 0 ∧
+    carry U (j + 1) = 0 ∧
+    carry U (L - j) = 0 ∧ carry (T U L) (L - j) = 1 ∧
+    carry (R U L) (L - j) = 1 ∧
+    (∀ k, s < k → k < j → T U L k = 9) ∧
+    (∀ k, s < k → k < j → R U L k = 9) ∧
+    (∀ k, s < k → k < j → Q U L k = 9) ∧
+    ((base = 4 ∧ carry U (L - (j + 1)) = 0 ∧
+        carry (T U L) (L - (j + 1)) = 1 ∧ carry (R U L) (L - (j + 1)) = 1 ∧
+        T U L j = 9 ∧ R U L j = 9 ∧ Q U L j = 9) ∨
+     (base = 6 ∧ carry U (L - (j + 1)) = 1 ∧
+        carry (T U L) (L - (j + 1)) = 1 ∧ carry (R U L) (L - (j + 1)) = 1 ∧
+        T U L j = 14 ∧ R U L j = 9 ∧ Q U L j = 9) ∨
+     (base = 7 ∧ T U L j = 15 + carry U (L - (j + 1)) ∧
+        R U L j = 10 + 2 * carry U (L - (j + 1)) + carry (T U L) (L - (j + 1)) ∧
+        Q U L j = 4 * carry U (L - (j + 1)) +
+          2 * carry (T U L) (L - (j + 1)) + carry (R U L) (L - (j + 1))) ∨
+     (base = 8 ∧ T U L j = 17 + carry U (L - (j + 1)) ∧
+        R U L j = 14 + 2 * carry U (L - (j + 1)) + carry (T U L) (L - (j + 1)) ∧
+        Q U L j = 8 + 4 * carry U (L - (j + 1)) +
+          2 * carry (T U L) (L - (j + 1)) + carry (R U L) (L - (j + 1)))) := by
+  obtain ⟨ul,ulAfter,uh,tl,tValue,tSmall,tlStart,tRun⟩ :=
+    same_lower_neutral_exit_carries U L s j base hU hT hcU (by omega) room
+      atStart atExit baseBound runU
+  have bandT : PaperBandBudgets.Band (T U L) (s + 1) j 9 := by
+    intro k lo hi
+    exact tRun k (by omega) hi
+  have thBit := row_bit (T U L) L (L - j) hT (Nat.sub_le _ _)
+  have th : carry (T U L) (L - j) = 1 := by
+    by_cases zero : carry (T U L) (L - j) = 0
+    · have bandR : PaperBandBudgets.Band (R U L) (s + 1) j 18 := by
+        have emitted := PaperBandBudgets.nine_run_no_overflow (T U L) L (s + 1) j hT
+          (by omega) (by omega) bandT hcT
+        change PaperBandBudgets.Band (R U L) (s + 1) j
+          (9 * (2 - carry (T U L) (s + 1) - carry (T U L) (L - j))) at emitted
+        simpa only [tlStart,zero,Nat.reduceSub,Nat.reduceMul] using emitted
+      have rOne : R U L (s + 1) = 18 := bandR (s + 1) (by omega) (by omega)
+      have rTwo : R U L (s + 2) = 18 := bandR (s + 2) (by omega) (by omega)
+      have rThree : R U L (s + 3) = 18 := bandR (s + 3) (by omega) (by omega)
+      have rFour : R U L (s + 4) = 18 := bandR (s + 4) (by omega) (by omega)
+      have lowBitOne := row_bit (R U L) L (s + 1) hR (by omega)
+      have lowBitTwo := row_bit (R U L) L (s + 2) hR (by omega)
+      have lowTwoEquation := row_low (R U L) (s + 1)
+      have lowThreeEquation := row_low (R U L) (s + 2)
+      simp only [Nat.add_assoc,Nat.reduceAdd,rOne] at lowTwoEquation
+      simp only [Nat.add_assoc,Nat.reduceAdd,rTwo] at lowThreeEquation
+      have lowTwo : carry (R U L) (s + 2) = 1 := by omega
+      have lowThree : carry (R U L) (s + 3) = 1 := by omega
+      have afterThree := row_bit (R U L) L (L - (s + 4)) hR (Nat.sub_le _ _)
+      have afterFour := row_bit (R U L) L (L - (s + 5)) hR (Nat.sub_le _ _)
+      have highThreeEquation := row_high (R U L) L (s + 3) hR (by omega)
+      have highFourEquation := row_high (R U L) L (s + 4) hR (by omega)
+      simp only [Nat.add_assoc,Nat.reduceAdd,rThree] at highThreeEquation
+      simp only [Nat.add_assoc,Nat.reduceAdd,rFour] at highFourEquation
+      have highThree : carry (R U L) (L - (s + 3)) = 1 := by omega
+      have highFour : carry (R U L) (L - (s + 4)) = 1 := by omega
+      have emitTwo := row_ng (R U L) L (s + 2) hR (by omega) hcR
+      have emitThree := row_ng (R U L) L (s + 3) hR (by omega) hcR
+      change Q U L (s + 2) = _ at emitTwo
+      change Q U L (s + 3) = _ at emitThree
+      have qTwo : Q U L (s + 2) = 18 := by
+        simpa only [Nat.add_assoc,Nat.reduceAdd,rTwo,lowTwo,highThree,Nat.reduceMod] using emitTwo
+      have qThree : Q U L (s + 3) = 18 := by
+        simpa only [Nat.add_assoc,Nat.reduceAdd,rThree,lowThree,highFour,Nat.reduceMod] using emitThree
+      exact False.elim (adjacent_actual_eighteen_impossible (Q U L) L (s + 2)
+        hQ hB hcQ hcB hcC hsmall (by omega) qTwo
+        (by simpa only [Nat.add_assoc,Nat.reduceAdd] using qThree))
+    · omega
+  have bandR : PaperBandBudgets.Band (R U L) (s + 1) j 9 := by
+    have emitted := PaperBandBudgets.nine_run_no_overflow (T U L) L (s + 1) j hT
+      (by omega) (by omega) bandT hcT
+    change PaperBandBudgets.Band (R U L) (s + 1) j
+      (9 * (2 - carry (T U L) (s + 1) - carry (T U L) (L - j))) at emitted
+    simpa only [tlStart,th,Nat.reduceSub,Nat.reduceMul] using emitted
+  have mirrorT := PaperBandBudgets.band_mirror (T U L) L (s + 1) j 9 hT (by omega) bandT
+  have equalBack := existing_nine_band_carry (T U L) L (L - j) (L - (s + 1)) hT
+    (by omega) (Nat.sub_le _ _) mirrorT
+  have thStart : carry (T U L) (L - (s + 1)) = 1 := by omega
+  have tlBit := row_bit (T U L) L s hT (by omega)
+  have startR := row_ng (T U L) L s hT (by omega) hcT
+  change R U L s = _ at startR
+  rw [thStart] at startR
+  have rSmall : R U L s ≤ 8 := by omega
+  have rlBit := row_bit (R U L) L s hR (by omega)
+  have rlStartEquation := row_low (R U L) s
+  have rlStart : carry (R U L) (s + 1) = 0 := by omega
+  have rlEqual := existing_nine_band_carry (R U L) L (s + 1) j hR
+    (by omega) (by omega) bandR
+  have rl : carry (R U L) j = 0 := by omega
+  have rhBit := row_bit (R U L) L (L - j) hR (Nat.sub_le _ _)
+  have rh : carry (R U L) (L - j) = 1 := by
+    by_cases zero : carry (R U L) (L - j) = 0
+    · have bandQ : PaperBandBudgets.Band (Q U L) (s + 1) j 18 := by
+        have emitted := PaperBandBudgets.nine_run_no_overflow (R U L) L (s + 1) j hR
+          (by omega) (by omega) bandR hcR
+        change PaperBandBudgets.Band (Q U L) (s + 1) j
+          (9 * (2 - carry (R U L) (s + 1) - carry (R U L) (L - j))) at emitted
+        simpa only [rlStart,zero,Nat.reduceSub,Nat.reduceMul] using emitted
+      have qOne : Q U L (s + 1) = 18 := bandQ (s + 1) (by omega) (by omega)
+      have qTwo : Q U L (s + 2) = 18 := bandQ (s + 2) (by omega) (by omega)
+      exact False.elim (adjacent_actual_eighteen_impossible (Q U L) L (s + 1)
+        hQ hB hcQ hcB hcC hsmall (by omega) qOne
+        (by simpa only [Nat.add_assoc,Nat.reduceAdd] using qTwo))
+    · omega
+  have bandQ : PaperBandBudgets.Band (Q U L) (s + 1) j 9 := by
+    have emitted := PaperBandBudgets.nine_run_no_overflow (R U L) L (s + 1) j hR
+      (by omega) (by omega) bandR hcR
+    change PaperBandBudgets.Band (Q U L) (s + 1) j
+      (9 * (2 - carry (R U L) (s + 1) - carry (R U L) (L - j))) at emitted
+    simpa only [rlStart,rh,Nat.reduceSub,Nat.reduceMul] using emitted
+  have ue := row_bit U L (L - (j + 1)) hU (Nat.sub_le _ _)
+  have te := row_bit (T U L) L (L - (j + 1)) hT (Nat.sub_le _ _)
+  have re := row_bit (R U L) L (L - (j + 1)) hR (Nat.sub_le _ _)
+  have tHigh := row_high (T U L) L j hT room
+  have rHigh := row_high (R U L) L j hR room
+  rw [th] at tHigh
+  rw [rh] at rHigh
+  have emitR := row_ng (T U L) L j hT room hcT
+  have emitQ := row_ng (R U L) L j hR room hcR
+  change R U L j = _ at emitR
+  change Q U L j = _ at emitQ
+  simp only [tl,Nat.add_zero] at emitR
+  simp only [rl,Nat.add_zero] at emitQ
+  have rows := long_exit_scalar base (carry U (L - (j + 1)))
+    (carry (T U L) (L - (j + 1))) (carry (R U L) (L - (j + 1)))
+    (T U L j) (R U L j) (Q U L j) baseBound ue te re tValue tHigh emitR rHigh emitQ
+  refine ⟨ul,tl,rl,ulAfter,uh,th,rh,tRun,?_,?_,rows⟩
+  · intro k lo hi
+    exact bandR k (by omega) hi
+  · intro k lo hi
+    exact bandQ k (by omega) hi
