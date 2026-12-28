@@ -1,0 +1,110 @@
+def HighExitBad (m n : Nat) : Prop :=
+  (m = 14 ∧ (n = 3 ∨ n = 8 ∨ n = 12 ∨ n = 17)) ∨
+  (m = 15 ∧ (n = 2 ∨ n = 7 ∨ n = 11 ∨ n = 16)) ∨
+  (m = 16 ∧ (n = 1 ∨ n = 6 ∨ n = 10 ∨ n = 15))
+
+private theorem bad_high_exit_to_B (m n a y : Nat)
+    (hbad : HighExitBad m n) (ha : a ≤ 1)
+    (hy : y = (n + 1) % 10 + (m + (n + a) / 10) % 10) :
+    y = 8 ∨ y = 13 := by
+  have aa : a = 0 ∨ a = 1 := by clear hbad hy; omega
+  rcases hbad with ⟨rfl,hn⟩ | ⟨rfl,hn⟩ | ⟨rfl,hn⟩ <;>
+    rcases hn with rfl | rfl | rfl | rfl <;>
+    rcases aa with rfl | rfl <;> subst y <;> simp
+
+private theorem bad_B_zero_lower_contradiction (b x low y z d : Nat)
+    (hb : b = 8 ∨ b = 13) (hx : x ≤ 1) (hlow : low ≤ 1) (hy : y ≤ 1)
+    (hz : z = b % 10 + (b + x) % 10)
+    (hd : d = (z + low) % 10 + (z + y) % 10) (hs : d ≤ 9) : False := by
+  have xx : x = 0 ∨ x = 1 := by clear hb hlow hy hz hd hs; omega
+  have ll : low = 0 ∨ low = 1 := by clear hb hx hy hz hd hs xx; omega
+  have yy : y = 0 ∨ y = 1 := by clear hb hx hlow hz hd hs xx ll; omega
+  rcases hb with rfl | rfl <;> rcases xx with rfl | rfl <;>
+    rcases ll with rfl | rfl <;> rcases yy with rfl | rfl <;>
+    subst z d <;> simp at hs
+
+theorem frame_high_exit_next_restrictions
+    (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hB : Admissible (L + 1) (nextColumns q L))
+    (hi : i + 2 < L) (hg : carry q L = 1)
+    (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) j ≤ 9)
+    (hFrame : Frame q L i) :
+    ¬ HighExitBad (q (i + 1)) (q (i + 2)) := by
+  intro bad
+  have mc : q (i + 1) = 14 ∨ q (i + 1) = 15 ∨ q (i + 1) = 16 := by
+    rcases bad with ⟨h,_⟩ | ⟨h,_⟩ | ⟨h,_⟩
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr h)
+  let B := nextColumns q L
+  let C := nextColumns B (L + 1)
+  change Admissible (L + 1) B at hB
+  change carry B (L + 1) = 0 at hB0
+  change carry C (L + 1) = 0 at hC0
+  change (∀ j, j < L + 1 → nextColumns C (L + 1) j ≤ 9) at hsmall
+  change q i = 9 ∧ carry q i = 0 ∧ carry q (L - i) = 1 ∧
+    B i = 9 ∧ carry B i = 1 ∧ carry C i = 0 at hFrame
+  obtain ⟨qi,qli,_qhi,bi,bli,_cli⟩ := hFrame
+  have qlNext : carry q (i + 1) = 0 := by rw [row_low q i,qi,qli]
+  have qlAfter : carry q (i + 2) = 1 := by
+    have e : carry q (i + 2) = (q (i + 1) + 0) / 10 := by
+      simpa only [Nat.add_assoc,qlNext] using row_low q (i + 1)
+    rcases mc with h | h | h
+    · rw [h] at e; exact e
+    · rw [h] at e; exact e
+    · rw [h] at e; exact e
+  have mid : ∀ m a : Nat, (m = 14 ∨ m = 15 ∨ m = 16) → a ≤ 1 →
+      (m + a) / 10 = 1 := by intro m a hm ha; omega
+  have qhNext : carry q (L - (i + 1)) = 1 := by
+    have e := row_high q L (i + 1) hq (by omega)
+    have mb := row_bit q L (L - ((i + 1) + 1)) hq (Nat.sub_le _ _)
+    rw [mid _ _ mc mb] at e
+    exact e
+  have bNext : B (i + 1) = q (i + 1) % 10 := by
+    have e := row_grow q L i hq (by omega) hg
+    simpa only [B,qlNext,qi,qhNext,Nat.add_zero] using e
+  have blNext : carry B (i + 1) = 1 := by rw [row_low B i,bi,bli]
+  have bSmall : B (i + 1) + 1 < 10 := by
+    rcases mc with h | h | h
+    · rw [h] at bNext; omega
+    · rw [h] at bNext; omega
+    · rw [h] at bNext; omega
+  have blAfter : carry B (i + 2) = 0 := by
+    have e : carry B (i + 2) = (B (i + 1) + 1) / 10 := by
+      simpa only [Nat.add_assoc,blNext] using row_low B (i + 1)
+    exact e.trans (Nat.div_eq_of_lt bSmall)
+  have qhAfter : carry q (L - (i + 2)) =
+      (q (i + 2) + carry q (L - (i + 3))) / 10 := by
+    simpa only [Nat.add_assoc] using row_high q L (i + 2) hq hi
+  have bAfter : B (i + 2) = (q (i + 2) + 1) % 10 +
+      (q (i + 1) + (q (i + 2) + carry q (L - (i + 3))) / 10) % 10 := by
+    have e : B (i + 2) = (q (i + 2) + carry q (i + 2)) % 10 +
+        (q (i + 1) + carry q (L - (i + 2))) % 10 := by
+      simpa only [B,Nat.add_assoc] using row_grow q L (i + 1) hq (by omega) hg
+    rw [qlAfter,qhAfter] at e
+    exact e
+  have badB := bad_high_exit_to_B (q (i + 1)) (q (i + 2))
+    (carry q (L - (i + 3))) (B (i + 2)) bad
+    (row_bit q L (L - (i + 3)) hq (Nat.sub_le _ _)) bAfter
+  have hC : Admissible (L + 1) C := by
+    simpa only [C,nextWidth,hB0,if_true] using
+      NormalizationBridge.admissible_next B (L + 1) hB
+  have cAfter : C (i + 2) = B (i + 2) % 10 +
+      (B (i + 2) + carry B ((L + 1) - (i + 3))) % 10 := by
+    simpa only [C,Nat.add_assoc,blAfter,Nat.add_zero] using
+      row_ng B (L + 1) (i + 2) hB (by omega) hB0
+  have dAfter : nextColumns C (L + 1) (i + 2) =
+      (C (i + 2) + carry C (i + 2)) % 10 +
+      (C (i + 2) + carry C ((L + 1) - (i + 3))) % 10 := by
+    simpa only [Nat.add_assoc] using row_ng C (L + 1) (i + 2) hC (by omega) hC0
+  exact bad_B_zero_lower_contradiction (B (i + 2))
+    (carry B ((L + 1) - (i + 3))) (carry C (i + 2))
+    (carry C ((L + 1) - (i + 3))) (C (i + 2))
+    (nextColumns C (L + 1) (i + 2)) badB
+    (row_bit B (L + 1) ((L + 1) - (i + 3)) hB (Nat.sub_le _ _))
+    (row_bit C (L + 1) (i + 2) hC (by omega))
+    (row_bit C (L + 1) ((L + 1) - (i + 3)) hC (Nat.sub_le _ _))
+    cAfter dAfter (hsmall (i + 2) (by omega))
