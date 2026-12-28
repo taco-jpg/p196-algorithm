@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-654 registered groups; 7,330 distinct active Lean modules; 13,132 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+655 registered groups; 7,352 distinct active Lean modules; 13,135 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -113,6 +113,16 @@ Uniform insertion of repeated symbols in an accepted folded word. For every x fr
 **Endpoint registry:** [lean/registry.d/Actual196ForcedTransitionCollisions.json](<../lean/registry.d/Actual196ForcedTransitionCollisions.json>). **Modules:** 4. **Endpoint registrations:** 6.
 
 **Root modules:** [P196.FoldedDFAMonitor.ForcedTransitionCollisions.Letters](<../lean/P196/FoldedDFAMonitor/ForcedTransitionCollisions/Letters.lean>), [P196.FoldedDFAMonitor.ForcedTransitionCollisions.Separation](<../lean/P196/FoldedDFAMonitor/ForcedTransitionCollisions/Separation.lean>).
+
+## Actual196FortyFiveStateLowerBound
+
+**registered-result** — At least forty-five states for any passing decimal 196 certificate
+
+Reuses the forty-three-prefix basis. Exhausts six cases for one extra prefix state using fourteen separation rows and exact joint substitutions. No existence claim for any size.
+
+**Endpoint registry:** [lean/registry.d/Actual196FortyFiveStateLowerBound.json](<../lean/registry.d/Actual196FortyFiveStateLowerBound.json>). **Modules:** 22. **Endpoint registrations:** 3.
+
+**Root modules:** [P196.FoldedDFAMonitor.FortyFiveStateLowerBound.All](<../lean/P196/FoldedDFAMonitor/FortyFiveStateLowerBound/All.lean>).
 
 ## Actual196FortyFourStateLowerBound
 

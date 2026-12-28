@@ -4,6 +4,8 @@
 
 ## Further searches
 
+* [45-state lower bound](fifth-state/README.md) exhausts the remaining cases for a 44-state machine in Lean and records 365 reusable synthesis inequalities.
+
 * [Power refinement](power-refinement/README.md) gives 119 additional Lean inequalities and preserves 13 new fixed-size synthesis failures.
 
 * [Distinct letter actions](actions/README.md) prove that all 19 transition functions differ and none is idempotent. The companion bounded-stack search refuted 442 configurations.
