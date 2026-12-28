@@ -1,0 +1,4 @@
+import fs from "node:fs/promises";import path from "node:path";import{fileURLToPath}from"node:url";import{createRequire}from"node:module";
+const dir=path.dirname(fileURLToPath(import.meta.url)),req=createRequire(import.meta.url),{H}=req("./hash_runtime.cjs"),{check}=req("./check_source.cjs"),{checkReport}=req("./check_report.cjs"),E=JSON.parse(await fs.readFile(path.join(dir,"INPUT_REFERENCES.json"),"utf8")),V=JSON.parse(await fs.readFile(path.join(dir,"EVIDENCE.json"),"utf8")),T={};
+for(const r of E){const response=await fetch("https://raw.githubusercontent.com/taco-jpg/p196-algorithm/"+r.commit+"/"+r.path);if(!response.ok)throw Error("HTTP "+response.status+" for "+r.id);T[r.id]=await response.text();}
+const source=check(T,E,V,H),report=checkReport(JSON.parse(await fs.readFile(path.join(dir,"COMBINED_REVIEW.json"),"utf8")),T,E,H);process.stdout.write(JSON.stringify({source,report},null,2)+"\n");if(source.checks_failed||report.checks_failed)process.exitCode=1;
