@@ -33,7 +33,7 @@ def controls():
         "source": {"schema": D.SCHEMA + ".source-approval.v1", "status": "APPROVED_SOURCE_ONLY",
                    "issuer_agent": 301, "actual_complete_source_read": True,
                    "subject": {"source_manifest": manifest, "scope": D.FIXED["scope"]}},
-        "input": {"schema": D.SCHEMA + ".input-approval.v1", "status": "APPROVED_EXACT_ONE_TARGET_DIAGNOSTIC_INPUT",
+        "input": {"schema": D.SCHEMA + ".input-approval.v1", "status": "APPROVED_EXACT_17_TARGET_DIAGNOSTIC_INPUT",
                   "issuer_agent": 301, "subject": subject,
                   "safe_to_publish_complete_diagnostic_data": True},
         "authority": {"schema": D.SCHEMA + ".authority.v1", "status": "AUTHORIZED_SINGLE_DIAGNOSTIC_ATTEMPT",
@@ -61,13 +61,41 @@ class DiagnosticTests(unittest.TestCase):
         raw = (HERE / "diagnostic-target.json").read_bytes()
         self.assertEqual(D.identity(raw), D.TARGET_PIN)
         self.assertEqual(json.loads(raw), D.FIXED)
-        self.assertEqual(D.FIXED["argv"], ["lake", "build", "+P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary"])
+        expected_modules = [
+            "P196.Automata.FoldedTransducer.ExactGraph.TransducerTablesChecks",
+            "P196.Prefixes.Decimal196.ThirtyThreePrefixes.Columns6.Rank.Branch",
+            "P196.Prefixes.Decimal196.Prefix620.FiniteListCertificate.Rows.Branch",
+            "P196.Prefixes.Decimal196.Prefix620.Walk.ShortClosure",
+            "P196.Prefixes.Decimal196.Prefix620.Rank.Branch",
+            "P196.Prefixes.Decimal196.Prefixes9149And6676.WidthEightCertificate.Branch",
+            "P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Proof.Branch",
+            "P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Rows.Rows016",
+            "P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Rows.Rows007",
+            "P196.Prefixes.Decimal196.FourDigitRefinements.Columns5.Rank.Branch",
+            "P196.Obstructions.PrefixMethods.WidthSevenCycle.PrefixesK7",
+            "P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part04",
+            "P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part03",
+            "P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part02",
+            "P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part01",
+            "P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part00",
+            "P196.Periodic.PeriodFour.GraphModels.OuterCatalog",
+        ]
+        self.assertEqual([row["module"] for row in D.FIXED["targets"]], expected_modules)
+        self.assertEqual(D.FIXED["argv"], ["lake", "build"] + ["+" + name for name in expected_modules])
+        self.assertEqual(D.FIXED["target_count"], 17)
+        self.assertEqual(D.FIXED["target_source_bytes"], 811717)
+        self.assertEqual(D.FIXED["candidate_commit"], "f95450b07570f17b3acc3fef4af68c32878292cb")
+        self.assertEqual(D.FIXED["candidate_tree"], "8325a26a39a3c391b63cbeaad30782d0fd147006")
+        for row in D.FIXED["targets"]:
+            self.assertEqual(row["path"], "lean/" + row["module"].replace(".", "/") + ".lean")
+            self.assertEqual(row["mode"], "100644")
+            self.assertEqual(row["identity"]["sha256"], row["failed_full_sha256"])
         self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
-        self.assertEqual(D.FIXED["expected_parent"], "c982351e3b05ac9dc816f6eff924b9eb3bb11219")
+        self.assertEqual(D.FIXED["expected_parent"], "f7eb535621f2043d484839da0a2fe2e85ae4cb71")
         self.assertEqual(D.FIXED["build_mode"], "FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE")
         self.assertFalse(D.FIXED["full_native_acceptance"])
         self.assertFalse(D.FIXED["git_source_read"]["preload_index"])
-        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-shortboundary-diagnostic-data301-f20-f22-r7")
+        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-remaining17-diagnostic-data301-f20-f22-r1")
 
         # Actual controller files, not a pin copied from the helper under test.
         manifest_raw = (HERE / "source-manifest.json").read_bytes()
@@ -95,6 +123,32 @@ class DiagnosticTests(unittest.TestCase):
             (copied / "diagnostic-target.json").write_bytes(raw + b"\n")
             with self.assertRaises(D.C.Stop):
                 D.target_binding(copied, manifest)
+
+        # Exercise the actual tuple/argv guards with whole owned synthetic target files.
+        for mutation in ("missing", "duplicate", "argv-extra", "source-bytes", "mode", "old-digest"):
+            value = clone(D.FIXED)
+            if mutation == "missing":
+                value["targets"] = value["targets"][:-1]
+            elif mutation == "duplicate":
+                value["targets"][-1] = clone(value["targets"][0])
+            elif mutation == "argv-extra":
+                value["argv"].append("+P196.Unselected")
+            elif mutation == "source-bytes":
+                value["target_source_bytes"] += 1
+            elif mutation == "mode":
+                value["targets"][0]["mode"] = "100755"
+            else:
+                value["targets"][0]["failed_full_sha256"] = "0" * 64
+            with self.subTest(target_tuple=mutation), tempfile.TemporaryDirectory() as name:
+                copied = Path(name)
+                body = D.canonical(value)
+                pin = D.identity(body)
+                (copied / "diagnostic-target.json").write_bytes(body)
+                altered_manifest = clone(manifest)
+                altered_manifest["files"]["diagnostic-target.json"] = pin
+                with mock.patch.object(D, "FIXED", value), mock.patch.object(D, "TARGET_PIN", pin):
+                    with self.assertRaises(D.C.Stop):
+                        D.target_binding(copied, altered_manifest)
 
     def test_02_actual_empty_fresh_admission_and_prerequisite(self):
         # Only immutable Git source checking is stubbed; actual file census and admission run.
@@ -247,7 +301,8 @@ class DiagnosticTests(unittest.TestCase):
                      "full_runtime_or_replay_credit"):
             self.assertFalse(policy[name])
         for key, value in (("cache_key", "old-cache"), ("expected_parent", "e198e3687e0afad47b595145356e8d732c9b95c6"),
-                           ("build_mode", "RESTORED_PROGRESS"), ("official_replays", 1)):
+                           ("build_mode", "RESTORED_PROGRESS"), ("official_replays", 1),
+                           ("target_count", 1), ("target_count", 18), ("argv", ["lake", "build"])):
             docs, pins, manifest = controls()
             docs["input"]["subject"] = {**docs["input"]["subject"], key: value}
             with self.assertRaises(D.C.Stop):
@@ -266,7 +321,8 @@ class DiagnosticTests(unittest.TestCase):
         with self.assertRaises(D.C.Stop):
             D.context({**env, "GITHUB_RUN_ATTEMPT": "2"}, event, D.FIXED["expected_parent"])
 
-        for wrong in ("e198e3687e0afad47b595145356e8d732c9b95c6",
+        for wrong in ("c982351e3b05ac9dc816f6eff924b9eb3bb11219",
+                      "e198e3687e0afad47b595145356e8d732c9b95c6",
                       "2993b2191631d1441f06b840ccbdddd5ec7cfbe7",
                       "eba65adf85954991639e9c32663fa94085bc5bc4",
                       "8bb5e801e3015b9b642e61f429f04084681c60e0",
@@ -280,7 +336,7 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(actual, D.fixed_subject(manifest, pins["source"]))
 
     def test_08_stale_fences_and_multiple_commands_rejected(self):
-        for key, value in (("assembly_fence", 17), ("transport_fence", 19), ("assembly_fence", 18), ("transport_fence", 20), ("max_project_commands", 18), ("max_attempt", 2)):
+        for key, value in (("assembly_fence", 17), ("transport_fence", 19), ("assembly_fence", 18), ("transport_fence", 20), ("max_project_commands", 18), ("max_project_commands", 17), ("max_attempt", 2)):
             docs, pins, manifest = controls()
             docs["authority"][key] = value
             with self.assertRaises(D.C.Stop):
@@ -473,11 +529,55 @@ class DiagnosticTests(unittest.TestCase):
                     exact.assert_not_called()
                 else:
                     self.assertEqual(D.source_state(Path("/synthetic"))["git_status"], "clean")
-                    expected_identities = [mock.call(b"synthetic target", D.FIXED["source_identity"])]
+                    expected_identities = [mock.call(b"synthetic target", row["identity"])
+                                           for row in D.FIXED["targets"]]
                     expected_identities.extend(mock.call(b"synthetic target", pin)
                                                for pin in D.FIXED["project_configuration"].values())
                     self.assertEqual(exact.call_args_list, expected_identities)
             self.assertEqual(checked.call_args_list, expected_calls)
+
+        # Real file reads and identity checks cover every selected target independently.
+        # Only the read-only Git responses and owned fixture selectors are substituted.
+        with tempfile.TemporaryDirectory() as name:
+            repo = Path(name)
+            fixture = clone(D.FIXED)
+            source_bytes = {}
+            for row in fixture["targets"]:
+                body = ("owned source fixture " + row["module"] + "\n").encode()
+                path = repo / row["path"]
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(body)
+                row["identity"] = D.identity(body)
+                row["failed_full_sha256"] = row["identity"]["sha256"]
+                source_bytes[row["path"]] = body
+            for path in fixture["project_configuration"]:
+                body = ("owned configuration fixture " + path + "\n").encode()
+                full = repo / path
+                full.parent.mkdir(parents=True, exist_ok=True)
+                full.write_bytes(body)
+                fixture["project_configuration"][path] = D.identity(body)
+            fixture["target_source_bytes"] = sum(len(body) for body in source_bytes.values())
+            def fake_git(actual_repo, argv):
+                self.assertEqual(actual_repo, repo)
+                if argv == ["rev-parse", "HEAD"]:
+                    return (fixture["candidate_commit"] + "\n").encode()
+                if argv == ["rev-parse", "HEAD^{tree}"]:
+                    return (fixture["candidate_tree"] + "\n").encode()
+                self.assertEqual(argv, ["status", "--porcelain=v1", "--untracked-files=all"])
+                return b""
+            with mock.patch.object(D, "FIXED", fixture), mock.patch.object(D, "git", side_effect=fake_git):
+                observed = D.source_state(repo)
+                self.assertEqual(observed["target_count"], 17)
+                self.assertEqual(observed["target_source_bytes"], fixture["target_source_bytes"])
+                self.assertEqual([row["identity"] for row in observed["targets"]],
+                                 [row["identity"] for row in fixture["targets"]])
+                for path, body in source_bytes.items():
+                    with self.subTest(changed_target=path):
+                        (repo / path).write_bytes(body + b"changed")
+                        with self.assertRaises(D.C.Stop):
+                            D.source_state(repo)
+                        (repo / path).write_bytes(body)
+                self.assertEqual(D.source_state(repo), observed)
 
     def test_12_publisher_routes_and_identity_bounds(self):
         self.assertFalse(D.valid_pin(None))
@@ -535,7 +635,7 @@ class DiagnosticTests(unittest.TestCase):
         indented = workflow.split(begin, 1)[1].split(end, 1)[0]
         self.assertTrue(all(not line or line.startswith("          ") for line in indented.splitlines()))
         script = "\n".join(line[10:] if line else "" for line in indented.splitlines()) + "\n"
-        prefix = "P196_SINGLE_TARGET_AUTH_FAILURE_V1 "
+        prefix = "P196_REMAINING17_AUTH_FAILURE_V1 "
         optional = {"authorization.stdout", "authorization.stderr", "authorize-control-failure.json"}
         for variant, expected_exit in (("complete", 0), ("preflight-only", 0), ("missing-required", 1),
                                        ("symlink", 1), ("oversize", 1), ("credential", 1), ("invalid-token", 1)):
