@@ -1,0 +1,74 @@
+theorem same_ancestor_phase_successor
+    (A P : Nat → Nat) (V i : Nat)
+    (hA : Admissible V A) (hi : i + 1 < V) (hGrowA : carry A V = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPhase : AncestorPhase A V i) : AncestorPhase A V (i + 1) := by
+  rcases hPhase with ⟨base, bounded, matched⟩ | lower | upper
+  · have step := same_matched_ancestor_phase_step A P V i base hA hi hGrowA hAP bounded matched
+    rcases step.2 with ⟨nextBase, bound, nextMatch, _sum⟩ | ⟨nextLower, _pbase⟩ | ⟨nextUpper, _pbase⟩
+    · exact Or.inl ⟨nextBase, bound, nextMatch⟩
+    · exact Or.inr (Or.inl nextLower)
+    · exact Or.inr (Or.inr nextUpper)
+  · have step := same_lower_ancestor_phase_step A P V i hA hi hGrowA hAP lower
+    rcases step.2 with ⟨nextBase, bound, matched, _sum⟩ | ⟨nextLower, _p9, _back⟩
+    · exact Or.inl ⟨nextBase, by omega, matched⟩
+    · exact Or.inr (Or.inl nextLower)
+  · have step := same_upper_ancestor_phase_step A P V i hA hi hGrowA hAP upper
+    rcases step.2 with ⟨nextBase, _positive, bound, matched, _sum⟩ | ⟨nextUpper, _p9, _back⟩
+    · exact Or.inl ⟨nextBase, bound, matched⟩
+    · exact Or.inr (Or.inr nextUpper)
+
+theorem same_ancestor_phase_propagates
+    (A P : Nat → Nat) (V i : Nat)
+    (hA : Admissible V A) (hGrowA : carry A V = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPhase : AncestorPhase A V i) :
+    ∀ j, i ≤ j → j < V → AncestorPhase A V j := by
+  have steps : ∀ n, i + n < V → AncestorPhase A V (i + n) := by
+    intro n
+    induction n with
+    | zero =>
+      intro _
+      exact hPhase
+    | succ n ih =>
+      intro hn
+      have previous := ih (by omega)
+      exact same_ancestor_phase_successor A P V (i + n) hA (by omega) hGrowA hAP previous
+  intro j hij hj
+  have eq : i + (j - i) = j := by omega
+  have result := steps (j - i) (by omega)
+  rw [eq] at result
+  exact result
+
+theorem same_terminal_ancestor_phase
+    (A : Nat → Nat) (V : Nat)
+    (hA : Admissible V A) (hGrowA : carry A V = 1) (hHead : A 0 ≤ 9)
+    (hPhase : AncestorPhase A V (V - 1)) :
+    LowerMismatch A V (V - 1) ∧ A 0 = 9 ∧ carry A (V - 1) = 1 := by
+  have positive := hA.1
+  have lastLt : V - 1 < V := by omega
+  have lastSucc : V - 1 + 1 = V := by omega
+  have lower : LowerMismatch A V (V - 1) := by
+    rcases hPhase with ⟨base, _bound, matched⟩ | lower | upper
+    · have room := matched_terminal_room A V (V - 1) base lastLt hHead hGrowA matched
+      omega
+    · exact lower
+    · have lastLow := upper.2.1
+      rw [lastSucc, hGrowA] at lastLow
+      omega
+  have symmetry := hA.2.2.2.1 (V - 1) lastLt
+  have reflected : V - 1 - (V - 1) = 0 := Nat.sub_self _
+  rw [reflected] at symmetry
+  have head9 : A 0 = 9 := by have a9 := lower.1; omega
+  have bit := row_bit A V (V - 1) hA (Nat.sub_le _ _)
+  have lastLow := row_low A (V - 1)
+  rw [lastSucc, hGrowA, lower.1] at lastLow
+  exact ⟨lower, head9, by omega⟩
+
+#print axioms same_matched_ancestor_phase_step
+#print axioms same_lower_ancestor_phase_step
+#print axioms same_upper_ancestor_phase_step
+#print axioms same_ancestor_phase_successor
+#print axioms same_ancestor_phase_propagates
+#print axioms same_terminal_ancestor_phase
+end P196.Research.ActualAncestorPhaseClosure

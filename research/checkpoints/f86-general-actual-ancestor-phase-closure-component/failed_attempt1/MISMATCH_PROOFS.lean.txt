@@ -1,0 +1,74 @@
+theorem same_lower_ancestor_phase_step
+    (A P : Nat → Nat) (V i : Nat)
+    (hA : Admissible V A) (hi : i + 1 < V) (hGrowA : carry A V = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hLower : LowerMismatch A V i) :
+    carry A (V - (i + 1)) = 0 ∧
+    ((∃ nextBase, nextBase ≤ 8 ∧ Matched A V (i + 1) nextBase ∧ P (i + 1) = nextBase + 10) ∨
+     (LowerMismatch A V (i + 1) ∧ P (i + 1) = 9 ∧ carry A (V - (i + 2)) = 0)) := by
+  obtain ⟨ai, al, ah⟩ := hLower
+  have current := row_high A V i hA (by omega)
+  rw [ai, ah] at current
+  have beta := row_bit A V (V - (i + 1)) hA (Nat.sub_le _ _)
+  have beta0 : carry A (V - (i + 1)) = 0 := by omega
+  have back : carry A (V - (i + 1)) =
+      (A (i + 1) + carry A (V - (i + 2))) / 10 := row_high A V (i + 1) hA hi
+  rw [beta0] at back
+  have aBound : A (i + 1) ≤ 9 := by omega
+  have low : carry A (i + 2) = (A (i + 1) + 1) / 10 := by
+    have he := row_low A (i + 1)
+    rw [al] at he
+    exact he
+  have emit : P (i + 1) = (A (i + 1) + 1) % 10 + 9 := by
+    have he := row_grow A V i hA hi hGrowA
+    rw [hAP (i + 1) (by omega), ai, al, beta0] at he
+    exact he
+  refine ⟨beta0, ?_⟩
+  by_cases a9 : A (i + 1) = 9
+  · have nextLow : carry A (i + 2) = 1 := by rw [a9] at low; exact low
+    have p9 : P (i + 1) = 9 := by rw [a9] at emit; exact emit
+    exact Or.inr ⟨⟨a9, nextLow, beta0⟩, p9, by omega⟩
+  · have small : A (i + 1) + 1 < 10 := by omega
+    have nextLow : carry A (i + 2) = 0 := by omega
+    have pSum : P (i + 1) = A (i + 1) + 10 := by
+      rw [Nat.mod_eq_of_lt small] at emit
+      omega
+    exact Or.inl ⟨A (i + 1), by omega,
+      ⟨by simp only [beta0, Nat.mul_zero, Nat.add_zero], by omega⟩, pSum⟩
+
+theorem same_upper_ancestor_phase_step
+    (A P : Nat → Nat) (V i : Nat)
+    (hA : Admissible V A) (hi : i + 1 < V) (hGrowA : carry A V = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hUpper : UpperMismatch A V i) :
+    carry A (V - (i + 1)) = 1 ∧
+    ((∃ nextBase, 1 ≤ nextBase ∧ nextBase ≤ 9 ∧ Matched A V (i + 1) nextBase ∧ P (i + 1) + 1 = nextBase) ∨
+     (UpperMismatch A V (i + 1) ∧ P (i + 1) = 9 ∧ carry A (V - (i + 2)) = 1)) := by
+  obtain ⟨ai, al, ah⟩ := hUpper
+  have current := row_high A V i hA (by omega)
+  rw [ai, ah] at current
+  have beta := row_bit A V (V - (i + 1)) hA (Nat.sub_le _ _)
+  have beta1 : carry A (V - (i + 1)) = 1 := by omega
+  have back : carry A (V - (i + 1)) =
+      (A (i + 1) + carry A (V - (i + 2))) / 10 := row_high A V (i + 1) hA hi
+  rw [beta1] at back
+  have digit := hA.2.2.1 (i + 1) hi
+  have after := row_bit A V (V - (i + 2)) hA (Nat.sub_le _ _)
+  have aLower : 9 ≤ A (i + 1) := by omega
+  have low : carry A (i + 2) = A (i + 1) / 10 := by
+    have he := row_low A (i + 1)
+    simpa only [al, Nat.add_zero] using he
+  have emit : P (i + 1) = A (i + 1) % 10 := by
+    have he := row_grow A V i hA hi hGrowA
+    rw [hAP (i + 1) (by omega), ai, al, beta1] at he
+    simpa only [Nat.add_zero, Nat.reduceAdd, Nat.reduceMod] using he
+  refine ⟨beta1, ?_⟩
+  by_cases a9 : A (i + 1) = 9
+  · have nextLow : carry A (i + 2) = 0 := by rw [a9] at low; exact low
+    have p9 : P (i + 1) = 9 := by rw [a9] at emit; exact emit
+    exact Or.inr ⟨⟨a9, nextLow, beta1⟩, p9, by omega⟩
+  · have div : A (i + 1) / 10 = 1 := by omega
+    have division := Nat.mod_add_div (A (i + 1)) 10
+    rw [div] at division
+    exact Or.inl ⟨A (i + 1) - 9, by omega, by omega,
+      ⟨by omega, by omega⟩, by omega⟩

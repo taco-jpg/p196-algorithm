@@ -1,0 +1,29 @@
+theorem same_matched_ancestor_phase_step
+    (A P : Nat → Nat) (V i base : Nat)
+    (hA : Admissible V A) (hi : i + 1 < V) (hGrowA : carry A V = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hBase : base ≤ 9) (hMatch : Matched A V i base) :
+    CarryTransfer base (A (i + 1)) (carry A (i + 2)) (carry A (V - i))
+      (carry A (V - (i + 1))) (carry A (V - (i + 2))) (P (i + 1)) ∧
+    ((∃ nextBase, nextBase ≤ 9 ∧ Matched A V (i + 1) nextBase ∧ P (i + 1) = base + nextBase) ∨
+     (LowerMismatch A V (i + 1) ∧ P (i + 1) + 1 = base) ∨
+     (UpperMismatch A V (i + 1) ∧ P (i + 1) = base + 10)) := by
+  have transfer := same_matched_ancestor_transfer_through_nine A P V i base hA hi hGrowA hAP hBase hMatch
+  have back : carry A (V - (i + 1)) =
+      (A (i + 1) + carry A (V - (i + 2))) / 10 := row_high A V (i + 1) hA hi
+  have digit := hA.2.2.1 (i + 1) hi
+  have after := row_bit A V (V - (i + 2)) hA (Nat.sub_le _ _)
+  have beta := row_bit A V (V - (i + 1)) hA (Nat.sub_le _ _)
+  refine ⟨transfer, ?_⟩
+  rcases transfer with normal | lower | upper
+  · have balance := normal.1
+    have cases : carry A (V - (i + 1)) = 0 ∨ carry A (V - (i + 1)) = 1 := by omega
+    rcases cases with b0 | b1
+    · refine Or.inl ⟨A (i + 1), by omega, ?_, by omega⟩
+      exact ⟨by simp only [b0, Nat.mul_zero, Nat.add_zero], normal.2⟩
+    · refine Or.inl ⟨A (i + 1) - 9, by omega, ?_, by omega⟩
+      exact ⟨by omega, normal.2⟩
+  · obtain ⟨a9, _alpha1, beta0, _delta0, low1, pbase⟩ := lower
+    exact Or.inr (Or.inl ⟨⟨a9, low1, beta0⟩, pbase⟩)
+  · obtain ⟨a9, _alpha0, beta1, _delta1, low0, pbase⟩ := upper
+    exact Or.inr (Or.inr ⟨⟨a9, low0, beta1⟩, pbase⟩)
