@@ -1,0 +1,1 @@
+function pythonFunctions(source){const starts=[...source.matchAll(/^def ([A-Za-z0-9_]+)\(/gm)];return starts.map((m,i)=>{let end=i+1<starts.length?starts[i+1].index:source.indexOf('\nif __name__',m.index);if(end<0)end=source.length;return{name:m[1],complete_definition:source.slice(m.index,end).trimEnd()+"\n"};});}

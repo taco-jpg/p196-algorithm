@@ -1,0 +1,1 @@
+function funcs(s){const starts=[...s.matchAll(/^def ([a-zA-Z_]\w*)\(/gm)],out=[];for(let i=0;i<starts.length;i++){const a=starts[i].index,b=i+1<starts.length?starts[i+1].index:(s.indexOf('\nif __name__',a)>=0?s.indexOf('\nif __name__',a)+1:s.length);out.push({name:starts[i][1],text:s.slice(a,b)});}return out;}
