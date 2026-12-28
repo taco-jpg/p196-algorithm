@@ -1,0 +1,5 @@
+# Checked conditional column37 row refinement
+
+The same original A/P/U witnesses and all prior selected-history hypotheses are retained. In the zero-return case Q35=0 followed by Q36=1, the checked column37 component first derives U37=17 or18 and twelve correlated rows. A pure actual-future theorem excludes the q sequence1,6,9. Combined with the same matched-base8 ancestor, two rows are impossible, leaving ten exact correlated rows. The original width and ancestor frame remain: V>=39, L>=41, P37=7 or8, P37+10=U37, and matched A37.
+
+All three current components passed compilation, official replay and complete imported literal audit under60 CPU/60 wall seconds, one CPU,8GiB memory and64MiB stack. Four failed compile attempts and exact normalization-only corrections remain preserved. Successful/imported stages were not repeated. No realizability, unconditional propagation, full selected-branch exclusion, full-original compilation or global admission is asserted. Git publication is pending the shared quota recovery.
