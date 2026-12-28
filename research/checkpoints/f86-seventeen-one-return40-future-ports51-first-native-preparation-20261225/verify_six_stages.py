@@ -64,7 +64,7 @@ assert inputs['explicit_project_imports']==inputs['explicit_imports']
 for fresh_module in ['NineZeroLowFutureTransition', 'SeventeenOneU26OneReturn40FuturePorts51']:
     assert not (objects/(fresh_module+'.olean')).exists()
 prior=Decimal(history['prior_consumed_seconds'])
-assert prior==Decimal('873.2538104379926') and history['cost_reset'] is False
+assert prior==Decimal('902.0285251309926') and history['cost_reset'] is False
 precheck=check_static()
 report={'schema':1,'status':'RUNNING','source_commit':inputs['source_commit'],'source_readback':inputs['source_readback'],
     'input_bindings':pin(root/'INPUT_BINDINGS.json'),'sources':inputs['sources'],'prelaunch_publication':publication,
