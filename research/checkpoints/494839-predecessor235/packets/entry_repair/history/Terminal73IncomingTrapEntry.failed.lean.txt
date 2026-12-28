@@ -1,0 +1,96 @@
+import P196.W20ScalarT240.Terminal73IncomingTrap
+
+/-!
+Prefix entry into the incoming carry traps. These proofs use only the complete
+ordinary-order Run relation and integer carry equations. No finite graph or
+query outcome is a premise.
+-/
+namespace W20ScalarT240.Terminal73IncomingTrapEntry
+open Terminal73WholeIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i < n) :
+    (q.take n).getD i 0 = q.getD i 0 := by
+  induction q generalizing n i with
+  | nil => simp
+  | cons x q ih =>
+      cases n with
+      | zero => omega
+      | succ n =>
+          cases i with
+          | zero => rfl
+          | succ i =>
+              change (q.take n).getD i 0 = q.getD i 0
+              exact ih n i (by omega)
+
+theorem prefix_B_third
+    (A B C : List Nat) (trace : Nat → State)
+    (hp : Prefixes A B C trace) :
+    B.getD 2 0 = 8 ∨ B.getD 2 0 = 17 := by
+  rcases hp.1 with hp | hp
+  · have h := congrArg (fun q : List Nat => q.getD 2 0) hp.2
+    rw [take_getD B 3 2 (by decide)] at h
+    exact Or.inl h
+  · have h := congrArg (fun q : List Nat => q.getD 2 0) hp.2
+    rw [take_getD B 3 2 (by decide)] at h
+    exact Or.inr h
+
+/-- Third18 fixes the phase72 fourth coefficient and the next incoming B cuts. -/
+theorem run_eighteen_entry
+    (base width : Nat) (A B C : List Nat) (trace : Nat → State)
+    (hrun : Run base width A B C trace) (hw : 4 ≤ width)
+    (hthird : C.getD 2 0 = 18) :
+    B.getD 2 0 = 8 ∧ B.getD 3 0 = 9 ∧
+    (trace 4).loB = 0 ∧ (trace 4).hiB = 1 ∧ (trace 4).prevB = 0 := by
+  rcases hrun with ⟨_hw, _lenA, _lenB, _lenC, hp, _initial,
+    _terminal, _bounded, _first, columns⟩
+  have h2 := columns 2 (by decide) (by omega)
+  have h3 := columns 3 (by decide) (by omega)
+  rcases h2 with ⟨bound2, bound3, _x2, _y2, _z2,
+    _la2, _ha2, _ab2, lo3, _hi2, _bc2, _lc2, _hc2, prev3⟩
+  rcases h3 with ⟨_bound3, bound4, _x3, y3bound, _z3,
+    _la3, _ha3, _ab3, lo4, hi3, emit2, _lc3, _hc3, prev4⟩
+  have lb2 := bound2.2.2.1
+  have hb3 := bound3.2.2.2.1
+  have hb4 := bound4.2.2.2.1
+  change C.getD 2 0 =
+    (B.getD 3 0 + (trace 3).loB) % 10 + (trace 3).prevB at emit2
+  rcases prefix_B_third A B C trace hp with b8 | b17
+  · have lo30 : (trace 3).loB = 0 := by omega
+    have hi31 : (trace 3).hiB = 1 := by omega
+    have prev39 : (trace 3).prevB = 9 := by omega
+    have b39 : B.getD 3 0 = 9 := by omega
+    have lo40 : (trace 4).loB = 0 := by omega
+    have hi41 : (trace 4).hiB = 1 := by omega
+    have prev40 : (trace 4).prevB = 0 := by omega
+    exact ⟨b8, b39, lo40, hi41, prev40⟩
+  · omega
+
+/-- The high carry at C cut3 cannot enter the persistent incoming trap. -/
+theorem run_eighteen_hiC_zero
+    (base width : Nat) (A B C : List Nat) (trace : Nat → State)
+    (hrun : Run base width A B C trace) (hw : 4 ≤ width)
+    (hthird : C.getD 2 0 = 18) :
+    (trace 4).hiC = 0 := by
+  have entry := run_eighteen_entry base width A B C trace hrun hw hthird
+  have bound4 : Bounded (trace 4) := by
+    rcases hrun with ⟨_, _, _, _, _, _, _, bounded, _, _⟩
+    exact bounded 4 hw
+  have hhi := bound4.2.2.2.2.2.1
+  by_cases hz : (trace 4).hiC = 0
+  · exact hz
+  · have ho : (trace 4).hiC = 1 := by omega
+    have ht : Terminal73IncomingTrap.Trap (trace 4) :=
+      ⟨entry.2.2.1, entry.2.2.2.1, ho, entry.2.2.2.2⟩
+    exact False.elim
+      (Terminal73IncomingTrap.run_no_trap base width A B C trace hrun 4
+        (by decide) hw ht)
+
+#print axioms prefix_B_third
+#print axioms run_eighteen_entry
+#print axioms run_eighteen_hiC_zero
+end W20ScalarT240.Terminal73IncomingTrapEntry
