@@ -1,0 +1,10 @@
+(function planUpperSuccessCollector(I,G){
+ const parent=I.parent,writes=I.writes,nodes=I.parent_nodes,changed=[],seen=new Set();
+ for(const w of writes){if(seen.has(w.path)||w.mode!=="100644"||w.type!=="blob"||!w.sha||!Number.isInteger(w.bytes)||w.bytes<0||w.path.startsWith("/")||w.path.split("/").some(p=>!p||p==="."||p===".."))throw Error("Invalid ordinary additive leaf "+w.path);seen.add(w.path);}
+ function entry(e){return{path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})};}
+ function build(path,beforeSha){const old=beforeSha?nodes[beforeSha]:null;if(beforeSha&&(!old||old.truncated||G.treeHash(old.tree)!==beforeSha))throw Error("Incomplete parent "+path);const prefix=path?path+"/":"",map=new Map((old?.tree||[]).map(e=>[e.path,entry(e)])),groups=new Map();for(const w of writes){if(!w.path.startsWith(prefix))continue;const name=w.path.slice(prefix.length).split("/")[0];if(!groups.has(name))groups.set(name,[]);groups.get(name).push(w);}
+  for(const [name,ws]of groups){const p=prefix+name,previous=map.get(name),leaf=ws.find(w=>w.path===p);if(leaf){if(previous||ws.length!==1)throw Error("Existing leaf or overlap "+p);map.set(name,{path:name,mode:"100644",type:"blob",sha:leaf.sha,size:leaf.bytes});}else{if(previous&&previous.type!=="tree")throw Error("Non-tree ancestor "+p);map.set(name,{path:name,mode:"040000",type:"tree",sha:build(p,previous?.sha)});}}
+  const entries=[...map.values()].sort((a,b)=>(a.path+(a.type==="tree"?"/":""))<(b.path+(b.type==="tree"?"/":""))?-1:1),sha=G.treeHash(entries);changed.push({path,before_sha:beforeSha||null,after_sha:sha,entries,before_entries:old?old.tree.map(entry):[]});return sha;
+ }
+ const tree=build("",parent.tree);return{schema:"p196.upper-tail-native03-first-success-collector01-complete-additive-plan.v1",parent,tree,writes,ordinary_additions:writes.length,opaque_aliases:0,grafts:[],changed_nodes:changed,node_count:changed.length,parent_nodes:nodes,no_overwrites:true,no_deletions:true,no_reports_changes:writes.every(w=>!w.path.startsWith("reports/")),original_requests:0,ref_mutations:0,runtime_actions:0};
+})
