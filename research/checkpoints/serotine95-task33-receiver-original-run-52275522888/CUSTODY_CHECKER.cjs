@@ -1,0 +1,75 @@
+function run(input,H){
+ const checks=[];const add=(name,pass)=>checks.push({name,pass:!!pass});
+ const norm=x=>Array.isArray(x)?x.map(norm):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x;
+ const eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+ const pin=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob}),obj=x=>({bytes:x.bytes,sha256:x.sha256});
+ const d=JSON.parse(input.descriptor_text),batch=JSON.parse(input.batch_text),c=input.case,p=c.providers[0],ex=input.extraction;
+ const S=n=>JSON.parse(input.support[n]),v=S("VALIDATION.json"),state=S("CUSTODY_AT_VERIFICATION.json"),meta=S("ORIGINAL_METADATA.json"),ctx=JSON.parse(input.members.dependency_context),identity=JSON.parse(input.members.run_identity),bindings=JSON.parse(input.members.artifact_bindings);
+ add("receiver_identity",input.run.id===52275522888&&input.run.head_sha===input.activation.sha&&input.activation.sha==="f23d9e610e68629aabcd372c35e2e2063a90f414"&&input.run.run_attempt===1);
+ add("receiver_job_success",input.job.id===161662678710&&input.job.run_id===input.run.id&&input.job.status==="completed"&&input.job.conclusion==="success"&&input.run.conclusion==="success");
+ add("sole_receiver_original_saved",input.saved_terminal.commit===input.commits.terminal.sha&&input.commits.terminal.parents.length===1&&input.commits.terminal.parents[0].sha===input.activation.sha&&input.saved_terminal.git_blob==="43b4c1e83bc867e386f0fa1f8769977211356655");
+ add("closed_receiver_channels",input.latches.receiver_terminal_requests===1&&input.latches.receiver_marker_extractions===1&&input.latches.receiver_terminal_closed===true&&input.latches.receiver_marker_extraction_closed===true);
+ add("closed_native_originals",input.latches.native_original_requests===1&&input.latches.native_parser_invocations===1&&input.latches.native_original_closed&&input.latches.native_parser_closed);
+ add("single_archive",input.latches.archive_requests_last_confirmed===1&&input.latches.archive_closed&&ex.result.original_requests===1&&state.original_download_requests===1);
+ add("marker_final_success",ex.result.status==="CLOSED_VERIFIED_PUBLISHED"&&ex.result.native_processes===0&&ex.result.ref_mutations===0);
+ add("case_identity",ex.case_id===c.case_id&&ex.data.case===c.case_id&&ex.group.case_id===c.case_id&&d.case_id===c.case_id);
+ add("descriptor_exact_pin",eq(H(input.descriptor_text),pin(ex.group.descriptor_origin)));
+ add("batch_exact_pin",eq(H(input.batch_text),pin(ex.result.batch_origin)));
+ add("carrier_chain",input.commits.carrier.sha===ex.data.commit&&input.commits.carrier.tree.sha===ex.data.tree&&input.commits.carrier.parents.length===1&&input.commits.carrier.parents[0].sha===input.activation.sha);
+ add("descriptor_chain",input.commits.descriptor.sha===ex.group.descriptor_origin.commit&&input.commits.descriptor.parents.length===1&&input.commits.descriptor.parents[0].sha===input.commits.carrier.sha);
+ add("batch_chain",input.commits.batch.sha===ex.result.final_commit&&input.commits.batch.tree.sha===ex.result.tree&&input.commits.batch.parents.length===1&&input.commits.batch.parents[0].sha===input.commits.descriptor.sha);
+ add("carrier_exact16_additions",input.diffs.carrier.length===16&&input.diffs.carrier.every(x=>x.before===null&&x.path.startsWith(c.output_prefix+"/")));
+ add("descriptor_exact_one_addition",input.diffs.descriptor.length===1&&input.diffs.descriptor[0].before===null&&input.diffs.descriptor[0].path===ex.group.descriptor_origin.path);
+ add("batch_exact_one_addition",input.diffs.batch.length===1&&input.diffs.batch[0].before===null&&input.diffs.batch[0].path===ex.result.batch_origin.path);
+ add("descriptor_verified",d.schema==="p196-verified-original-modules-receiving-v2"&&d.status==="VERIFIED");
+ add("batch_verified",batch.schema==="p196-verified-one-original-task33-bundle-batch-v1"&&batch.status==="VERIFIED");
+ add("descriptor_case_exact",eq(H(input.support["CASE.json"]),pin(d.case_origin))&&eq(S("CASE.json"),c));
+ add("receiver_descriptor_identity",d.receiver.head===input.activation.sha&&d.receiver.run_id===input.run.id&&d.receiver.run_attempt===1&&d.receiver.reviewed_source_commit==="ad540eef1ea5bcb46e234195f0e766388e5df70d");
+ add("same_original",eq(d.original,c.original)&&eq(state.original,c.original));
+ add("full_types_kept",eq(d.full_public_types[p.module],p.full_type));
+ add("accepted_records_kept",eq(d.accepted_records,c.original_accepted_records));
+ add("canonical_key_not_invented",d.canonical_keys[p.module]===null&&d.providers[p.module].accepted_key===null);
+ add("accepted_provider_kept",eq(v.providers,d.providers)&&eq(d.providers[p.module],{acceptance_kind:p.acceptance_kind,accepted_key:null,imports:p.imports,source:obj(p.source),object:obj(p.object)}));
+ add("full_original_partition",eq(d.original_partition,c.original_partition)&&eq(v.original_partition,c.original_partition));
+ add("zero_proof_or_ref_actions",[d,batch].every(x=>x.native_processes===0&&x.accepted_proof_processes===0&&x.ref_mutations===0)&&v.native_processes===0&&v.accepted_proof_processes===0);
+ add("one_archive_three_receipts",[d,batch].every(x=>x.received_original_requests===1&&x.original_stage_receipts===3)&&v.original_stage_receipts===3);
+ add("exact_scope_counts",d.selected_member_count===10&&batch.selected_member_count===10&&v.selected_member_count===10&&batch.group_count===1&&batch.selected_module_count===1&&batch.full_endpoint_count===4);
+ add("module_order_kept",[d,batch,v,state].every(x=>eq(x.module_order,[p.module])));
+ add("metadata_native_run",meta.run.id===c.original.run_id&&meta.run.head_sha===c.original.head&&meta.run.run_attempt===1&&meta.run.status==="completed"&&meta.run.conclusion==="success");
+ add("metadata_native_job",meta.job.id===c.original.job_id&&meta.job.run_id===c.original.run_id&&meta.job.status==="completed"&&meta.job.conclusion==="success");
+ add("metadata_original_artifact",meta.artifact.id===c.original.artifact_id&&meta.artifact.size_in_bytes===c.original.zip_bytes&&meta.artifact.digest==="sha256:"+c.original.zip_sha256&&meta.artifact.workflow_run.head_sha===c.original.head&&!meta.artifact.expired);
+ add("zip_actual",state.actual_zip.bytes===c.original.zip_bytes&&state.actual_zip.sha256===c.original.zip_sha256);
+ add("tar_actual",state.actual_tar_gzip.bytes===c.original.tar_bytes&&state.actual_tar_gzip.sha256===c.original.tar_sha256);
+ add("validated_before_publish",state.status==="VERIFIED_UNPUBLISHED"&&state.original_bytes_verified&&state.selected_members_verified);
+ const zip=S("ZIP_INVENTORY.json"),tar=S("TAR_INVENTORY.json");
+ add("single_zip_member",zip.length===1&&zip[0].path===c.original.tar_member&&zip[0].bytes===c.original.tar_bytes);
+ add("tar_safe_bounded_inventory",tar.length<=c.limits.max_tar_members&&tar.every(x=>x.type==="regular"&&x.bytes>=0&&!x.path.startsWith("/")&&!x.path.split("/").includes("..")));
+ add("exact_ten_member_origins",Object.keys(d.carrier.members).length===10&&Object.keys(v.selected_members).length===10);
+ for(const [role,origin]of Object.entries(d.carrier.members)){
+  const leaf=input.leaves[role],selected=v.selected_members[origin.original_member],item=tar.find(x=>x.path===origin.original_member);
+  add("actual_carrier_leaf:"+role,leaf?.sha===origin.git_blob&&leaf?.size===origin.bytes&&leaf?.type==="blob");
+  add("selected_role_pin:"+role,!!selected&&eq(pin(origin),selected));
+  add("selected_role_origin:"+role,origin.commit===input.commits.carrier.sha&&origin.path===c.output_prefix+"/members/"+origin.original_member);
+  add("tar_member:"+role,!!item&&item.bytes===origin.bytes&&item.type==="regular");
+  if(role!=="artifact_bindings")add("original_artifact_binding:"+role,eq(bindings.files[origin.original_member],obj(origin)));
+ }
+ for(const role of ["artifact_bindings","dependency_context","run_identity"])add("whole_current_shared_member:"+role,eq(H(input.members[role]),pin(d.carrier.members[role])));
+ add("exact_native_source_carried",eq(pin(d.carrier.members[p.module+"/source"]),p.source));
+ add("exact_native_audit_carried",eq(pin(d.carrier.members[p.module+"/audit"]),p.audit));
+ add("exact_native_object_carried",eq(obj(d.carrier.members[p.module+"/object"]),p.object)&&d.carrier.members[p.module+"/object"].git_blob==="3ec39b83fd123003081aef14e43bc88fa96d2dc9");
+ const python=x=>JSON.stringify(norm(x),null,2).replace(/[^\x00-\x7f]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"))+"\n";
+ add("accepted_record_serialized_exact",eq(H(python(p.accepted_record)),pin(d.carrier.members[p.module+"/accepted_record"])));
+ for(const role of ["compile","replay","audit"]){const index=["compile","replay","audit"].indexOf(role);add("native_receipt_carried:"+role,eq(H(python(p.saved_stage_records[index])),pin(d.carrier.members[p.module+"/"+role+"_receipt"])));}
+ add("native_identity_exact",identity.github_run_id===String(c.original.run_id)&&identity.github_run_attempt==="1"&&identity.source_commit===c.original.head&&identity.full_cohort_acceptance_present===true&&identity.canonical_ledger_written===false&&identity.canonical_verifier_invoked===false);
+ add("original124_context",ctx.old_module_count===124&&ctx.provider_union_count===124&&ctx.source_object_files===248&&Object.keys(ctx.dependencies).length===124);
+ add("context_no_old_proof_work",ctx.old_builds===0&&ctx.old_replays===0&&ctx.ledger_written===false&&ctx.lake_trace_synthesized===false);
+ add("context_native_hash",H(input.members.dependency_context).sha256===c.dependency_context_sha256&&d.dependency_context_sha256===c.dependency_context_sha256);
+ add("descriptor_old_objects",eq(d.expected_old_objects,c.expected_old_objects)&&d.historical_context_provider_count===124);
+ for(const [name,pins]of Object.entries(input.union_provider_pins)){const row=ctx.dependencies[name];add("context_source_object:"+name,!!row&&eq({source:row.source,object:row.object},pins)&&eq(row.object,c.expected_old_objects[name]));}
+ for(const [name,pins]of Object.entries(p.direct_dependency_pins))add("direct_pair:"+name,eq({source:ctx.dependencies[name]?.source,object:ctx.dependencies[name]?.object},pins));
+ add("batch_module_count",eq(batch.task33_accepted_provider_modules,[p.module])&&eq(batch.groups,[ex.group]));
+ add("descriptor_carrier_origin",d.carrier.commit===input.commits.carrier.sha&&d.carrier.tree===input.commits.carrier.tree.sha);
+ add("control_authorities_current",input.prepared_control.root.source_commit===d.receiver.reviewed_source_commit&&input.prepared_control.peer.source_commit===d.receiver.reviewed_source_commit&&input.prepared_control.root.status==="PASS"&&input.prepared_control.peer.status==="PASS"&&input.prepared_control.root.reviewer!==input.prepared_control.peer.reviewer);
+ return {schema:"p196-current-task33-custody-verification-v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks,total:checks.length,failed:checks.filter(x=>!x.pass).length,retained_provider_count_if_pass:125,original196_status:"UNDECIDED",original_native_replays:0,opaque_body_requests:0,qualification:"Custody of the already accepted original object; no new proof process."};
+}
+module.exports={run};
