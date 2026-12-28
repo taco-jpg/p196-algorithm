@@ -37,14 +37,14 @@ def controls():
                   "issuer_agent": 301, "subject": subject,
                   "safe_to_publish_complete_diagnostic_data": True},
         "authority": {"schema": D.SCHEMA + ".authority.v1", "status": "AUTHORIZED_SINGLE_DIAGNOSTIC_ATTEMPT",
-                      "issuer_agent": 301, "assembly_fence": 19, "transport_fence": 21, "subject": subject,
+                      "issuer_agent": 301, "assembly_fence": 20, "transport_fence": 22, "subject": subject,
                       "max_runs": 1, "max_attempt": 1, "max_project_commands": 1,
                       "source_approval": pins["source"], "input_approval": pins["input"],
                       "assembly_task": "synthetic-assembly", "transport_task": "synthetic-transport",
                       "issued_at": "2026-01-01T00:00:00Z", "expires_at": "2026-01-01T01:00:00Z"}}
     for name, original, fence, schema, task in (
-            ("lease", "lease_original", 19, "p196.root.assembly-lease-evidence.v1", "assembly_task"),
-            ("transport_lease", "transport_lease_original", 21, "p196.root.transport-lease-evidence.v1", "transport_task")):
+            ("lease", "lease_original", 20, "p196.root.assembly-lease-evidence.v1", "assembly_task"),
+            ("transport_lease", "transport_lease_original", 22, "p196.root.transport-lease-evidence.v1", "transport_task")):
         docs[name] = {"schema": schema, "agent_id": 301, "fence": fence, "task": docs["authority"][task],
                       "observed_at": "2025-12-31T23:59:00Z", "expires_at": "2026-01-01T00:14:00Z",
                       "original_evidence": pins[original]}
@@ -63,11 +63,11 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(json.loads(raw), D.FIXED)
         self.assertEqual(D.FIXED["argv"], ["lake", "build", "+P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary"])
         self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
-        self.assertEqual(D.FIXED["expected_parent"], "696821d87fffe3ea61f2e27a9a8d1258f34856a6")
+        self.assertEqual(D.FIXED["expected_parent"], "c94f7210ac782d3f221a1d7b8e8f0a1b3ef07a99")
         self.assertEqual(D.FIXED["build_mode"], "FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE")
         self.assertFalse(D.FIXED["full_native_acceptance"])
         self.assertFalse(D.FIXED["git_source_read"]["preload_index"])
-        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-shortboundary-diagnostic-data301-f19-f21-r5")
+        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-shortboundary-diagnostic-data301-f20-f22-r6")
 
         # Actual controller files, not a pin copied from the helper under test.
         manifest_raw = (HERE / "source-manifest.json").read_bytes()
