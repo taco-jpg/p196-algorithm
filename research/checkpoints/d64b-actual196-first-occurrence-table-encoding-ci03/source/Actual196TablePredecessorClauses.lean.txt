@@ -1,0 +1,297 @@
+import P196.FoldedDFAMonitor.Actual196TableFirstOccurrence
+import P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry
+
+/-!
+Full-table predecessor clauses for component-seed normalization.
+
+The immediate-predecessor clauses are equivalent to the complete
+component-first-occurrence property, without a reachability assumption.
+Under the existing root bounds, clauses for already-forbidden root
+destinations can be omitted. All clauses use existing transition atoms.
+
+The Catalog lifts keep every native row, both directions of endpoint
+acceptance, every Catalog flag, the full accepted language, and the exact
+seed word and center. No concrete model or actual-196 entry is asserted.
+-/
+
+namespace Actual196StateRenaming.CatalogSymmetry.TablePredecessor
+
+open Actual196StateRenaming.TableFirstOccurrence
+
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 16384
+
+universe u v
+variable {N nodes words : Nat} {S : Type u} {Z : Type v}
+
+def FullTablePredecessorClauses (D : NativeTables N S Z) : Prop :=
+  ∀ q : Fin N, ∀ a : Fin 19, ∀ p : Fin N, q.val + 2 ≤ p.val →
+    D.d q a p = false ∨
+      ∃ u : Fin N, ∃ b : Fin 19, ∃ z : Fin N,
+        19 * u.val + b.val < 19 * q.val + a.val ∧
+        z.val + 1 = p.val ∧ D.d u b z = true
+
+theorem component_implies_table_clauses
+    (D : NativeTables N S Z) (hOrder : NativeComponentFirstOccurrence D) :
+    FullTablePredecessorClauses D := by
+  intro q a p hlarge
+  cases hp : D.d q a p with
+  | false => exact Or.inl rfl
+  | true =>
+      exact Or.inr (component_predecessor_seen D hOrder q a p hp hlarge)
+
+/-- Recursing on the destination label recovers every smaller label above
+the source row. An earlier transition has source row at most the current
+row, so its component-seed alternative cannot hide such a label. -/
+theorem table_clauses_iff_component
+    (D : NativeTables N S Z) :
+    FullTablePredecessorClauses D ↔ NativeComponentFirstOccurrence D := by
+  constructor
+  · intro hPred
+    have H : ∀ n : Nat, ∀ p : Fin N, p.val = n →
+        ∀ q : Fin N, ∀ a : Fin 19, D.d q a p = true →
+          ∀ z : Fin N, z.val < p.val →
+            z.val ≤ q.val ∨
+              ∃ u : Fin N, ∃ b : Fin 19,
+                19 * u.val + b.val < 19 * q.val + a.val ∧
+                D.d u b z = true := by
+      intro n
+      induction n using Nat.strong_induction_on with
+      | h n ih =>
+          intro p hpn q a hp z hzp
+          by_cases hzq : z.val ≤ q.val
+          · exact Or.inl hzq
+          · have hlarge : q.val + 2 ≤ p.val := by omega
+            rcases hPred q a p hlarge with hf | ⟨u, b, r, hearly, hrp, hr⟩
+            · rw [hp] at hf
+              cases hf
+            · have huq : u.val ≤ q.val := by
+                have ha := a.isLt
+                have hb := b.isLt
+                omega
+              by_cases hzr : z = r
+              · subst z
+                exact Or.inr ⟨u, b, hearly, hr⟩
+              · have hneq : z.val ≠ r.val := by
+                  intro he
+                  exact hzr (Fin.ext he)
+                have hzrlt : z.val < r.val := by omega
+                have hrn : r.val < n := by omega
+                rcases ih r.val hrn r rfl u b hr z hzrlt with
+                  hsmall | ⟨w, c, hprior, hc⟩
+                · exact False.elim (hzq (Nat.le_trans hsmall huq))
+                · exact Or.inr ⟨w, c, by omega, hc⟩
+    intro q a p hp z hz
+    exact H p.val p rfl q a hp z hz
+  · exact component_implies_table_clauses D
+
+/-- The root-bound-compatible clauses omit precisely the root destinations
+already forbidden by RootBounded. Every nonroot row is still covered. -/
+def RootCompatiblePredecessorClauses (D : NativeTables N S Z) : Prop :=
+  ∀ q : Fin N, ∀ a : Fin 19, ∀ p : Fin N, q.val + 2 ≤ p.val →
+    (q.val ≠ 0 ∨ p.val ≤ a.val + 1) →
+    D.d q a p = false ∨
+      ∃ u : Fin N, ∃ b : Fin 19, ∃ z : Fin N,
+        19 * u.val + b.val < 19 * q.val + a.val ∧
+        z.val + 1 = p.val ∧ D.d u b z = true
+
+theorem root_compatible_clauses_iff_table
+    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)
+    (hBound : RootBounded D root) :
+    RootCompatiblePredecessorClauses D ↔ FullTablePredecessorClauses D := by
+  constructor
+  · intro hPred q a p hlarge
+    cases hp : D.d q a p with
+    | false => exact Or.inl rfl
+    | true =>
+        have hCompatible : q.val ≠ 0 ∨ p.val ≤ a.val + 1 := by
+          by_cases hq : q.val = 0
+          · right
+            have hqroot : q = root := by
+              apply Fin.ext
+              omega
+            have hpRoot : D.d root a p = true := by
+              simpa only [hqroot] using hp
+            exact hBound a p hpRoot
+          · exact Or.inl hq
+        simpa only [hp] using hPred q a p hlarge hCompatible
+  · intro hPred q a p hlarge _
+    exact hPred q a p hlarge
+
+theorem root_compatible_clauses_iff_component
+    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)
+    (hBound : RootBounded D root) :
+    RootCompatiblePredecessorClauses D ↔ NativeComponentFirstOccurrence D :=
+  (root_compatible_clauses_iff_table D root hroot hBound).trans
+    (table_clauses_iff_component D)
+
+def tablePredecessorClauseIndices (N : Nat) : List (Nat × (Nat × Nat)) :=
+  (List.range N).flatMap fun q =>
+    (List.range 19).flatMap fun a =>
+      (List.range (N - (q + 2))).map fun i => (q, (a, q + i + 2))
+
+theorem tablePredecessorClauseIndices_mem (N q a p : Nat) :
+    (q, (a, p)) ∈ tablePredecessorClauseIndices N ↔
+      q < N ∧ a < 19 ∧ q + 2 ≤ p ∧ p < N := by
+  constructor
+  · intro h
+    obtain ⟨r, hr, hrest⟩ := List.mem_flatMap.mp h
+    obtain ⟨b, hb, hmap⟩ := List.mem_flatMap.mp hrest
+    obtain ⟨i, hi, he⟩ := List.mem_map.mp hmap
+    have hrN : r < N := List.mem_range.mp hr
+    have hb19 : b < 19 := List.mem_range.mp hb
+    have hiN : i < N - (r + 2) := List.mem_range.mp hi
+    have hrq : r = q := congrArg Prod.fst he
+    have hba : b = a := congrArg (fun t : Nat × (Nat × Nat) => t.2.1) he
+    have hip : r + i + 2 = p :=
+      congrArg (fun t : Nat × (Nat × Nat) => t.2.2) he
+    subst r
+    subst b
+    omega
+  · rintro ⟨hq, ha, hlo, hhi⟩
+    apply List.mem_flatMap.mpr
+    refine ⟨q, List.mem_range.mpr hq, ?_⟩
+    apply List.mem_flatMap.mpr
+    refine ⟨a, List.mem_range.mpr ha, ?_⟩
+    apply List.mem_map.mpr
+    refine ⟨p - (q + 2), List.mem_range.mpr (by omega), ?_⟩
+    apply Prod.ext
+    · rfl
+    · apply Prod.ext
+      · rfl
+      · change q + (p - (q + 2)) + 2 = p
+        omega
+
+def rootCompatibleTableClauseIndices (N : Nat) : List (Nat × (Nat × Nat)) :=
+  (tablePredecessorClauseIndices N).filter fun t =>
+    decide (t.1 ≠ 0 ∨ t.2.2 ≤ t.2.1 + 1)
+
+theorem rootCompatibleTableClauseIndices_mem (N q a p : Nat) :
+    (q, (a, p)) ∈ rootCompatibleTableClauseIndices N ↔
+      q < N ∧ a < 19 ∧ q + 2 ≤ p ∧ p < N ∧
+        (q ≠ 0 ∨ p ≤ a + 1) := by
+  simp [rootCompatibleTableClauseIndices, tablePredecessorClauseIndices_mem,
+    and_assoc]
+
+theorem tablePredecessorClauseIndices_twenty_count :
+    (tablePredecessorClauseIndices 20).length = 3249 := by
+  decide
+
+theorem rootCompatibleTableClauseIndices_twenty_count :
+    (rootCompatibleTableClauseIndices 20).length = 3078 := by
+  decide
+
+theorem exists_catalog_component_predecessor
+    (D : NativeTables N S Z) (C : CatalogAux N nodes words)
+    (root : Fin N) (hroot : root.val = 0) (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (rootNode : Fin nodes)
+    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)
+    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)
+    (negative : Fin words → Prop)
+    (implication : Fin words → Fin words → Prop) (seed : Fin words)
+    (hD : NativeRows D root initial step finishOne finishTwo)
+    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) :
+    ∃ r : Renaming root,
+      NativeRows (rename D r) root initial step finishOne finishTwo ∧
+      CatalogRows (rename D r) (renameCatalog C r) root rootNode
+        edge nodeOf endOf negative implication seed ∧
+      RootBounded (rename D r) root ∧
+      RootCompatiblePredecessorClauses (rename D r) ∧
+      FullTablePredecessorClauses (rename D r) ∧
+      (∀ w z, Accepts (rename D r) root w z ↔ Accepts D root w z) ∧
+      (∀ w, (renameCatalog C r).flag w = C.flag w) := by
+  obtain ⟨r, hRows, hOrder, hBound, hLang⟩ :=
+    exists_native_component_first_occurrence D root hroot initial
+      step finishOne finishTwo hD
+  have hFull : FullTablePredecessorClauses (rename D r) :=
+    component_implies_table_clauses (rename D r) hOrder
+  have hCompatible : RootCompatiblePredecessorClauses (rename D r) :=
+    (root_compatible_clauses_iff_table (rename D r) root hroot hBound).mpr hFull
+  refine ⟨r, hRows,
+    catalogRows_rename D C root rootNode edge nodeOf endOf
+      negative implication seed r hC, hBound, hCompatible, hFull, hLang, ?_⟩
+  intro w
+  rfl
+
+theorem catalog_component_predecessor_equivalence
+    (root : Fin N) (hroot : root.val = 0) (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (rootNode : Fin nodes)
+    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)
+    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)
+    (negative : Fin words → Prop)
+    (implication : Fin words → Fin words → Prop) (seed : Fin words) :
+    (∃ D : NativeTables N S Z, ∃ C : CatalogAux N nodes words,
+      NativeRows D root initial step finishOne finishTwo ∧
+      CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) ↔
+    (∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,
+      NativeRows E root initial step finishOne finishTwo ∧
+      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧
+      RootBounded E root ∧ RootCompatiblePredecessorClauses E) := by
+  constructor
+  · rintro ⟨D, C, hD, hC⟩
+    obtain ⟨r, hE, hA, hBound, hPred, _, _, _⟩ :=
+      exists_catalog_component_predecessor D C root hroot initial
+        step finishOne finishTwo rootNode edge nodeOf endOf
+        negative implication seed hD hC
+    exact ⟨rename D r, renameCatalog C r, hE, hA, hBound, hPred⟩
+  · rintro ⟨E, A, hE, hA, _, _⟩
+    exact ⟨E, A, hE, hA⟩
+
+theorem catalog_closed_safe_seed_component_predecessor
+    (D : NativeTables N S Z) (C : CatalogAux N nodes words)
+    (root : Fin N) (hroot : root.val = 0) (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (rootNode : Fin nodes)
+    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)
+    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)
+    (negative : Fin words → Prop)
+    (implication : Fin words → Fin words → Prop) (seed : Fin words)
+    (valid bad : List (Fin 19) → Z → Prop)
+    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)
+    (seedWord : List (Fin 19)) (seedEnd : Z)
+    (hD : NativeRows D root initial step finishOne finishTwo)
+    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed)
+    (hClosed : LanguageClosed D root valid next)
+    (hSafe : LanguageSafe D root valid bad)
+    (hSeed : Accepts D root seedWord seedEnd) :
+    ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,
+      NativeRows E root initial step finishOne finishTwo ∧
+      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧
+      LanguageClosed E root valid next ∧ LanguageSafe E root valid bad ∧
+      Accepts E root seedWord seedEnd ∧
+      (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧
+      (∀ w, A.flag w = C.flag w) ∧
+      RootBounded E root ∧ RootCompatiblePredecessorClauses E := by
+  obtain ⟨r, hE, hA, hBound, hPred, _, hLang, hFlags⟩ :=
+    exists_catalog_component_predecessor D C root hroot initial
+      step finishOne finishTwo rootNode edge nodeOf endOf
+      negative implication seed hD hC
+  refine ⟨rename D r, renameCatalog C r, hE, hA, ?_, ?_,
+    (hLang seedWord seedEnd).mpr hSeed, hLang, hFlags, hBound, hPred⟩
+  · exact (languageClosed_congr D (rename D r) root valid next hLang).mpr hClosed
+  · exact (languageSafe_congr D (rename D r) root valid bad hLang).mpr hSafe
+
+end Actual196StateRenaming.CatalogSymmetry.TablePredecessor
+
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.component_implies_table_clauses
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.table_clauses_iff_component
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.root_compatible_clauses_iff_table
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.root_compatible_clauses_iff_component
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.tablePredecessorClauseIndices_mem
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.rootCompatibleTableClauseIndices_mem
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.tablePredecessorClauseIndices_twenty_count
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.rootCompatibleTableClauseIndices_twenty_count
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.exists_catalog_component_predecessor
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.catalog_component_predecessor_equivalence
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.catalog_closed_safe_seed_component_predecessor
+
+#eval IO.println "D64B_ACTUAL196_TABLE_PREDECESSOR01_COMPLETE"
