@@ -1,0 +1,59 @@
+function verifyQ13Source(i,H,G){
+ const checks=[],ck=(label,ok)=>checks.push({label,pass:!!ok}),eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),s=i.source,a=i.api;
+ ck("source.exact",eq(G.textPin(s),a.source)&&a.source.git_blob==="f84478d6059ed3ed558d7e45ee272e70c807604a");
+ ck("API.24_own",a.own_declarations.length===24);
+ ck("API.94_supplier_spans",a.supplier_declarations.length===94);
+ ck("API.26_private_aliases",a.private_aliases.length===26);
+ for(const d of a.own_declarations){
+  ck("own."+d.name+".body_span",s.slice(d.start_utf16,d.end_utf16)===d.text);
+  ck("own."+d.name+".body_pin",eq(G.textPin(d.text),d.complete_body_computed_pin));
+  ck("own."+d.name+".header_span",s.slice(d.header_start_utf16,d.header_end_utf16)===d.header);
+  ck("own."+d.name+".header_pin",eq(G.textPin(d.header),d.complete_header_computed_pin));
+ }
+ for(const f of a.complete_supplier_files){
+  const t=i.suppliers[f.role],r=i.parent_map[f.module];
+  ck("supplier."+f.role+".source_pin",eq(G.textPin(t),f.pin));
+  ck("supplier."+f.role+".accepted_hash",r?.source_sha256===f.pin.sha256);
+  ck("supplier."+f.role+".accepted_imports",eq(r?.imports,f.imports));
+ }
+ for(const d of a.supplier_declarations){
+  const t=i.suppliers[d.role];
+  ck("decl."+d.role+"."+d.name+".fullspan",t.slice(d.start_utf16,d.end_utf16)===d.text&&eq(G.textPin(d.text),d.complete_body_computed_pin));
+  ck("decl."+d.role+"."+d.name+".header",t.slice(d.header_start_utf16,d.header_end_utf16)===d.header&&eq(G.textPin(d.header),d.complete_header_computed_pin));
+ }
+ for(const x of a.private_aliases){
+  const target=a.supplier_declarations.find(d=>d.module===x.supplier_module&&d.name===x.supplier_declaration);
+  ck("alias."+x.alias+".accepted_supplier",!!i.parent_map[x.supplier_module]&&i.parent_map[x.supplier_module].source_sha256===x.supplier_source.sha256);
+  ck("alias."+x.alias+".private_name",x.private_name.endsWith("."+x.supplier_declaration)&&target?.private===true);
+  ck("alias."+x.alias+".body",target&&eq(target.complete_body_computed_pin,x.supplier_body_computed_pin));
+ }
+ ck("closure.only_accepted",i.interface.accepted_dependency_count===105&&i.interface.missing.length===0);
+ ck("closure.only_Sixth_import",eq([...s.matchAll(/^import (.+)$/gm)].map(x=>x[1]),["P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"]));
+ const set=new Set(i.interface.accepted_dependency_topological_order);
+ ck("closure.unique105",set.size===105);
+ for(let k=0;k<i.interface.accepted_dependency_topological_order.length;k++){
+  const n=i.interface.accepted_dependency_topological_order[k],prior=new Set(i.interface.accepted_dependency_topological_order.slice(0,k));
+  ck("dependency."+n,!!i.parent_map[n]&&i.parent_map[n].imports.every(x=>!x.startsWith("P196.")||prior.has(x)));
+ }
+ ck("source.no_trusted_shortcuts",!/\b(?:sorry|admit|native_decide|unsafe)\b/.test(s)&&!/^\s*(?:axiom|opaque)\b/m.test(s));
+ ck("source.options",["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 4000000","set_option maxRecDepth 1000"].every(x=>s.includes(x)));
+ const pub=a.own_declarations.filter(x=>x.kind==="theorem"&&!x.private);
+ ck("public.two_exact",eq(pub.map(x=>x.name),["returning_phase_eleven_nine_fifth_low_twelve_zero","returning_phase_nine_ten_thirteen_seventh_restrictions"]));
+ for(const d of pub){ck(d.name+".positive_same_return",d.header.includes("(hk : 0<k)")&&d.header.includes("(h : EightBulkMass.ReturningRightCaps (304*k) R)"));ck(d.name+".no_extra_occurrence",!/\b(?:Occurrence|ActualMatch|First228|Realiz)/.test(d.header));}
+ ck("public.low12_assumptions",["(hw : 5≤(R 0).length)","(hx : capCell k R 11 5=9)","(ha : capCell k R 11 4=6)","(hb : capCell k R 11 3=6)","(hc : capCell k R 11 2=2)","(hd : capCell k R 11 1=5)","(he : fifthLastLowAtEleven k R=1)"].every(x=>pub[0].header.includes(x)));
+ ck("public.q13_assumptions",["(hw7 : 7≤(R 0).length)","(ha : capCell k R 9 4=6)","(hb : capCell k R 9 3=10)","(hc : capCell k R 9 2=10)","(hd : capCell k R 9 1=6)","(hy : capCell k R 9 5=10)","(hq : capCell k R 9 6=13)"].every(x=>pub[1].header.includes(x)));
+ ck("public.low12_conclusion",pub[0].header.includes("fifthLastLowAtTwelve k R=0"));
+ ck("public.q13_conclusions",["fifthLastLowAtTwelve k R=0","(9≤capCell k R 11 6 ∧ capCell k R 11 6≤14)","capCell k R 9 7≠13 ∧ capCell k R 9 7≠18","capCell k R 9 7=14 → seventhLastLowAtNineQ13 k R=1","capCell k R 9 7=17 → seventhLastLowAtNineQ13 k R=0"].every(x=>pub[1].header.includes(x)));
+ ck("actual.low12_definition",s.includes("lowAt (fullRow k R 12) (rightFrameAt 12).lowIn (3+(R 0).length)"));
+ ck("actual.seventh_definition",s.includes("lowAt (fullRow k R 9) (rightFrameAt 9).lowIn (1+(R 0).length)"));
+ ck("actual.frame_anchor5",s.includes("let j := 3+(R 0).length")&&s.includes("(Q u).length=j+5"));
+ ck("actual.frame_anchor6",s.includes("let j := 2+(R 0).length")&&s.includes("(Q u).length=j+6"));
+ ck("actual.crop15",s.includes("(rightFrameAt 15).targetLeft.length=1")&&s.includes("j+(i+1)-1=j+i"));
+ ck("actual.terminal20",s.includes("have term20 : 5=L 20 5+(A 20 4+1)%10"));
+ ck("actual.exit21",s.includes("have exit21 : L 21 5=0"));
+ ck("finite.32",i.scalar.terminal_count===32&&i.scalar.terminal_failures.length===0);
+ ck("finite.76",i.scalar.pullback_count===76&&i.scalar.pullback_failures.length===0);
+ ck("finite.no_two_value_cover",eq(i.scalar.surviving_seventh_with_external_ge10,[10,11,12,14,15,16,17])&&a.result_limits.no_complete_two_value_cover);
+ ck("pending.none",a.accepted_provider_route.pending_imports.length===0&&!a.compile_executed&&a.new_accepted_theorems===0);
+ const failed=checks.filter(x=>!x.pass);return{schema:"p196.q13.independent-static-source-review.v1",status:failed.length?"FAIL":"SOURCE_ONLY_PASS_NOT_COMPILED",checks,summary:{passed:checks.length-failed.length,failed:failed.length,total:checks.length},accepted_supplier_proofs_repeated:false,compiler_invocations:0,new_kernel_credit:0};
+}

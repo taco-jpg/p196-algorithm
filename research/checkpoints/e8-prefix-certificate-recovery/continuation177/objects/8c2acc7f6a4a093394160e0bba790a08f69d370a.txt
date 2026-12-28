@@ -1,0 +1,10 @@
+(async function reproduceHeadsSource03Peer(index,readOrdinary,G){
+ const cache=new Map();async function read(pin){if(cache.has(pin.git_blob))return cache.get(pin.git_blob);const t=await readOrdinary(pin);const got=G.textPin(t);if(["git_blob","sha256","bytes"].some(k=>got[k]!==pin[k]))throw Error("Complete ordinary identity "+pin.git_blob);cache.set(pin.git_blob,t);return t;}
+ const summaries=[];
+ for(const [role,s]of Object.entries(index.sections)){
+  const verifier=eval(await read(s.verifier));let result;
+  if(s.input_inventory){const inv=JSON.parse(await read(s.input_inventory)),I={};for(const row of inv.entries)I[row.name]={pin:row.pin,text:await read(row.pin)};result=verifier(I,G);}
+  else{const I=JSON.parse(await read(s.input));if(role==="canonical")result=verifier(I,G);else{const bodies={};for(const pin of [...Object.values(I.meta_pins),...I.manifest.records.map(r=>r.pin),...I.handoff.closure_payloads.map(r=>r.pin)])bodies[pin.git_blob]=await read(pin);result=verifier(I,bodies,G);}}
+  const exact=JSON.stringify(result,null,2)+"\n";if(exact!==await read(s.checks)||result.failed!==0||result.passed!==s.passed)throw Error("Independent reproduction "+role);summaries.push({section:role,passed:result.passed,checks:s.checks});
+ }return {schema:"p196.e8.heads-source03-preparation.full-independent-reproduction-result.v1",status:"PASS",sections:summaries,total:summaries.reduce((n,x)=>n+x.passed,0),source_mathematics_reproved:false,compiler_calls:0,checker_calls:0,original_requests:0,runtime_actions:0,ref_actions:0};
+})
