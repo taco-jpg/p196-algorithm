@@ -45,7 +45,7 @@ module.exports = function(I,H){
   c(label+" numeric imported2 and endpoint2",typeof x.explicit_imported_types==="number"&&x.explicit_imported_types===2&&x.full_endpoint_count===2);
  }
  const prints=endpoints.map(x=>"#print axioms "+x);
- c("both complete source print commands",eq(S.split("\n").filter(x=>x.startsWith("#print ")),prints));c("both complete audit print commands",eq(A.split("\n").filter(x=>x.startsWith("#print ")),prints));c("API print inventory",eq(API.source_axiom_commands,prints)&&eq(API.audit_axiom_commands,prints));
+ c("both complete source print commands",eq(S.split("\n").filter(x=>x.startsWith("#print ")),prints));c("both complete audit print commands",eq(A.split("\n").filter(x=>x.startsWith("#print ")),prints));c("API print inventory",eq(API.source_axiom_commands,endpoints)&&eq(API.audit_axiom_commands,endpoints));
  const by=new Map(I.refs.filter(x=>x.commit&&x.path).map(x=>[x.commit+":"+x.path,x]));
  c("nineteen literal donor records",D.literal.length===19);
  for(const d of D.literal){const r=by.get(d.origin.commit+":"+d.origin.path),own=ds.get(d.name),old=r?decls(r.text).get(d.name):null;c("complete donor origin "+d.name,!!r&&pins(r,d.origin));c("literal donor full body "+d.name,typeof own==="string"&&own===old);c("donor declaration pin "+d.name,typeof own==="string"&&pins(H(own),d.declaration_pin));}
@@ -99,9 +99,9 @@ module.exports = function(I,H){
  c("lower-bound genuine audit identity",pins(bg.audit,DEP.research_import.audit)&&bg.audit.path===DEP.research_import.audit.path);
  c("lower-bound genuine complete consumed raw/trimmed maps",bg.raw_public_types[bn]===br&&bg.full_public_types[bn]===br.trim());
  c("lower-bound genuine/native-pending boundary",bg.status==="SOURCE_API_PASS_NATIVE_PENDING"&&bg.checks_failed===0&&bg.native_acceptance===false&&DEP.research_import.native_acceptance===false);
- c("Task40 not imported or called",!imports(S).some(x=>x.endsWith("OneSixFourteenNineReturnFrontier"))&&!S.includes("OneSixFourteenNineReturnFrontier.")&&DEP.not_imported_destination.qualification.includes("not imported or used"));
+ c("Task40 not imported or called",!imports(S).some(x=>x.endsWith("OneSixFourteenNineReturnFrontier"))&&!S.includes("OneSixFourteenNineReturnFrontier.")&&DEP.not_imported_destination.qualification.includes("documented only; no Task40 theorem is imported or used."));
  for(const symbol of ["folded_carry_transition","next_column_no_overflow","next_column_overflow_outer","folded_delay_update","folded_emission_overflow","representation_next","value_injective","canonical_exists","orbit_positive","decimalLength_of_canonical"])c("complete Foundation provides "+symbol,t("foundation").includes(symbol));
- c("complete Prefix provides exact196 width theorem",t("prefix").includes("numeric196_width_bounds"));
+ c("complete Foundation provides exact196 width theorem",t("foundation").includes("numeric196_width_bounds"));
  const arpt=j("current_author_report"),status=j("core:SOURCE_STATUS.json");
  c("author119+35 separately attributed",arpt.source_checks===119&&arpt.input_checks===35&&arpt.independent_review===false&&arpt.native_acceptance===false);
  c("uncompleted consultation receives no credit",arpt.consultations.some(x=>x.agent==="Native117"&&x.scope.includes("no reply")));
