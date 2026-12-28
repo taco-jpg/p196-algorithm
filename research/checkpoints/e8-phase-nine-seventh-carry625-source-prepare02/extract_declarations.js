@@ -1,0 +1,6 @@
+(function ExtractPythonDeclarations(text,G){
+ const defs=[...text.matchAll(/^([ \t]*)def ([A-Za-z_][A-Za-z0-9_]*)\(/gm)].map(m=>({name:m[2],indent:m[1].length,start_utf16:m.index,header_start_utf16:m.index+m[1].length}));
+ return defs.map(d=>{let quote=null,esc=false,depth=0,stop=-1;for(let i=d.header_start_utf16;i<text.length;i++){const x=text[i];if(quote){if(esc)esc=false;else if(x==="\\")esc=true;else if(x===quote)quote=null;continue;}if(x==='"'||x==="'"){quote=x;continue;}if(x==="("||x==="["||x==="{")depth++;else if(x===")"||x==="]"||x==="}")depth--;else if(x===":"&&depth===0){stop=i+1;break;}}if(stop<0)throw Error("Python header "+d.name);let end=text.length;const lineStart=text.indexOf("\n",stop)+1;if(lineStart>0){let p=lineStart;while(p<text.length){const q=text.indexOf("\n",p),next=q<0?text.length:q+1,line=text.slice(p,q<0?text.length:q);if(line.trim()&&!line.trimStart().startsWith("#")){const ind=/^[ \t]*/.exec(line)[0].length;if(ind<=d.indent){end=p;break;}}p=next;}}
+ const header=text.slice(d.header_start_utf16,stop),body=text.slice(d.start_utf16,end);return{...d,header_end_utf16:stop,end_utf16:end,header,text:body,header_pin:G.textPin(header),pin:G.textPin(body)};
+ });
+})
