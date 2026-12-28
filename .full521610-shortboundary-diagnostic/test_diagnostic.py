@@ -25,26 +25,16 @@ sys.addaudithook(fixture_audit)
 def clone(value):
     return json.loads(json.dumps(value))
 
-def inspector():
-    pin = D.identity(b"synthetic")
-    marker = {"bytes": D.FIXED["cache_marker"]["bytes"],
-              "sha256": D.FIXED["cache_marker"]["sha256"], "git_blob": "a" * 40}
-    return {"source_manifest": D.INSPECTOR_MANIFEST_PIN, "controller_commit": D.FIXED["inspector_controller"],
-            "data_commit": "c" * 40, "data_tree": "d" * 40, "root_acceptance": pin,
-            "independent_acceptance": pin, "marker": marker, "census": pin,
-            "runtime_binding": D.FIXED["runtime_binding_identity"], "ledger": None}
-
 def controls():
     manifest = D.identity(b"synthetic source manifest")
     pins = {name: D.identity(name.encode()) for name in D.PIN_FIELDS}
-    admitted = inspector()
-    subject = D.fixed_subject(manifest, pins["source"], admitted)
+    subject = D.fixed_subject(manifest, pins["source"])
     docs = {
         "source": {"schema": D.SCHEMA + ".source-approval.v1", "status": "APPROVED_SOURCE_ONLY",
                    "issuer_agent": 301, "actual_complete_source_read": True,
                    "subject": {"source_manifest": manifest, "scope": D.FIXED["scope"]}},
         "input": {"schema": D.SCHEMA + ".input-approval.v1", "status": "APPROVED_EXACT_ONE_TARGET_DIAGNOSTIC_INPUT",
-                  "issuer_agent": 301, "subject": subject, "accepted_current_inspector": admitted,
+                  "issuer_agent": 301, "subject": subject,
                   "safe_to_publish_complete_diagnostic_data": True},
         "authority": {"schema": D.SCHEMA + ".authority.v1", "status": "AUTHORIZED_SINGLE_DIAGNOSTIC_ATTEMPT",
                       "issuer_agent": 301, "assembly_fence": 19, "transport_fence": 21, "subject": subject,
@@ -73,11 +63,11 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(json.loads(raw), D.FIXED)
         self.assertEqual(D.FIXED["argv"], ["lake", "build", "+P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary"])
         self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
-        self.assertEqual(D.FIXED["expected_parent"], "2993b2191631d1441f06b840ccbdddd5ec7cfbe7")
-        self.assertEqual(D.FIXED["inspector_controller"], "e198e3687e0afad47b595145356e8d732c9b95c6")
+        self.assertEqual(D.FIXED["expected_parent"], "696821d87fffe3ea61f2e27a9a8d1258f34856a6")
+        self.assertEqual(D.FIXED["build_mode"], "FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE")
         self.assertFalse(D.FIXED["full_native_acceptance"])
         self.assertFalse(D.FIXED["git_source_read"]["preload_index"])
-        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-shortboundary-diagnostic-data301-f19-f21-r4")
+        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-shortboundary-diagnostic-data301-f19-f21-r5")
 
         # Actual controller files, not a pin copied from the helper under test.
         manifest_raw = (HERE / "source-manifest.json").read_bytes()
@@ -106,34 +96,162 @@ class DiagnosticTests(unittest.TestCase):
             with self.assertRaises(D.C.Stop):
                 D.target_binding(copied, manifest)
 
-    def test_02_complete_current_inspector(self):
-        value = inspector()
-        self.assertEqual(D.accepted_inspector(value), value)
-        value["ledger"] = D.identity(b"synthetic ledger")
-        self.assertEqual(D.accepted_inspector(value), value)
-
-    def test_03_null_or_incomplete_inspector_rejected(self):
-        for value in (None, {}, {**inspector(), "census": None}, {**inspector(), "extra": True}):
+    def test_02_actual_empty_fresh_admission_and_prerequisite(self):
+        # Only immutable Git source checking is stubbed; actual file census and admission run.
+        with tempfile.TemporaryDirectory() as name:
+            temp = Path(name)
+            repo, root = temp / "repository", temp / "evidence"
+            (repo / "lean").mkdir(parents=True)
+            root.mkdir()
+            with mock.patch.dict(os.environ, {}, clear=True), \
+                    mock.patch.object(D, "source_state", return_value={"owned_fixture": True}):
+                self.assertEqual(D.fresh_admission(HERE, root, repo, {}), 0)
+            receipt = json.loads((root / "fresh-admission.json").read_bytes())
+            before_raw = (root / "fresh-build-before.json").read_bytes()
+            before = json.loads(before_raw)
+            self.assertEqual(receipt["status"], "FRESH_EMPTY_PROJECT_OUTPUT_ADMITTED")
+            self.assertIsNone(receipt["error"])
+            self.assertEqual(receipt["inherited_project_artifacts"], 0)
+            self.assertEqual(receipt["created_directories"], ["lean/.lake", "lean/.lake/build"])
+            self.assertEqual(receipt["fresh_before"], D.identity(before_raw))
+            self.assertEqual(before["files"], {})
+            self.assertEqual(before["directories"], [".", "build"])
+            self.assertEqual(before["total_bytes"], 0)
+            self.assertEqual(before, D.fresh_build_census(repo, require_empty=True))
+            self.assertEqual(D.fresh_prerequisite(root, repo), D.identity(before_raw))
+            (repo / "lean/.lake/build/late.olean").write_bytes(b"owned late fixture")
             with self.assertRaises(D.C.Stop):
-                D.accepted_inspector(value)
+                D.fresh_prerequisite(root, repo)
 
-    def test_04_wrong_marker_runtime_or_source_rejected(self):
-        for name in ("marker", "runtime_binding", "source_manifest"):
-            value = inspector()
-            value[name] = D.identity(b"wrong")
-            with self.assertRaises(D.C.Stop):
-                D.accepted_inspector(value)
+    def test_03_existing_project_outputs_are_rejected_without_deletion(self):
+        variants = ("old-olean", "old-ilean", "saved-marker", "old-runtime", "old-ledger",
+                    "outside-olean", "outside-ilean", "packages", "output-symlink",
+                    "build-symlink", "source-symlink", "output-file", "cache-env")
+        for variant in variants:
+            with self.subTest(fresh_rejection=variant), tempfile.TemporaryDirectory() as name:
+                temp = Path(name)
+                repo, root = temp / "repository", temp / "evidence"
+                lean = repo / "lean"
+                lean.mkdir(parents=True); root.mkdir()
+                output, build = lean / ".lake", lean / ".lake/build"
+                retained = None
+                if variant == "output-symlink":
+                    (temp / "outside").mkdir()
+                    output.symlink_to(temp / "outside", target_is_directory=True)
+                elif variant == "output-file":
+                    output.write_bytes(b"owned non-directory fixture")
+                    retained = output
+                else:
+                    output.mkdir()
+                    if variant == "build-symlink":
+                        (temp / "outside").mkdir()
+                        build.symlink_to(temp / "outside", target_is_directory=True)
+                    else:
+                        build.mkdir()
+                    if variant in ("old-olean", "old-ilean"):
+                        retained = build / ("old." + variant.removeprefix("old-"))
+                    elif variant in ("saved-marker", "old-runtime", "old-ledger"):
+                        retained = output / {"saved-marker": "p196-final-source-cache.json",
+                                             "old-runtime": "p196-runtime-binding.json",
+                                             "old-ledger": "kernel-replay-ok.json"}[variant]
+                    elif variant in ("outside-olean", "outside-ilean"):
+                        retained = lean / ("old." + variant.removeprefix("outside-"))
+                    elif variant == "packages":
+                        (output / "packages").mkdir()
+                        retained = output / "packages/old-package.txt"
+                    elif variant == "source-symlink":
+                        (temp / "outside").mkdir()
+                        (lean / "P196").symlink_to(temp / "outside", target_is_directory=True)
+                    if retained is not None:
+                        retained.write_bytes(b"owned old bytes must remain exact")
+                original = None if retained is None else retained.read_bytes()
+                environment = {"P196_CACHE_HIT": "true"} if variant == "cache-env" else {}
+                with mock.patch.dict(os.environ, environment, clear=True), \
+                        mock.patch.object(D, "source_state", return_value={"owned_fixture": True}):
+                    self.assertEqual(D.fresh_admission(HERE, root, repo, {}), 1)
+                receipt = json.loads((root / "fresh-admission.json").read_bytes())
+                self.assertEqual(receipt["status"], "FAILED")
+                self.assertIsNotNone(receipt["error"])
+                self.assertIsNone(receipt["inherited_project_artifacts"])
+                self.assertIsNone(receipt["fresh_before"])
+                self.assertFalse((root / "fresh-build-before.json").exists())
+                if retained is not None:
+                    self.assertEqual(retained.read_bytes(), original)
 
-    def test_05_old_donor_is_not_current_parent(self):
-        self.assertNotEqual(D.FIXED["expected_parent"], D.FIXED["inspector_controller"])
-        for wrong in ("5a3d55c3edcbc1206d1c7baba533fd046d1df6b3",
-                      "8bb5e801e3015b9b642e61f429f04084681c60e0",
-                      "eba65adf85954991639e9c32663fa94085bc5bc4",
-                      D.FIXED["expected_parent"], "b" * 40):
-            value = inspector()
-            value["controller_commit"] = wrong
+    def test_04_complete_fresh_output_census_and_existing_bounds(self):
+        with tempfile.TemporaryDirectory() as name:
+            repo = Path(name) / "repository"
+            output = repo / "lean/.lake"
+            (output / "build/lib/lean/P196").mkdir(parents=True)
+            (output / "packages").mkdir()
+            source = repo / "lean/P196"
+            source.mkdir()
+            (source / "Owned.lean").write_bytes(b"-- owned source fixture\n")
+            records = {"build/lib/lean/P196/Owned.olean": b"owned synthetic olean",
+                       "build/lib/lean/P196/Owned.trace": b"owned synthetic trace",
+                       "lakefile.olean": b"owned local Lake configuration output"}
+            for relative, body in records.items():
+                (output / relative).write_bytes(body)
+            census = D.fresh_build_census(repo)
+            self.assertEqual(set(census["files"]), set(records))
+            self.assertEqual(census["total_bytes"], sum(map(len, records.values())))
+            self.assertEqual(census["external_packages"], 0)
+            self.assertFalse(census["inherited_runtime_or_replay_metadata"])
+            for relative, body in records.items():
+                self.assertEqual(census["files"][relative],
+                                 {**D.identity(body), "mode": oct((output / relative).stat().st_mode & 0o7777)})
             with self.assertRaises(D.C.Stop):
-                D.accepted_inspector(value)
+                D.fresh_build_census(repo, require_empty=True)
+            (output / "build/redirect").symlink_to(output / "lakefile.olean")
+            with self.assertRaises((D.C.Stop, ValueError)):
+                D.fresh_build_census(repo)
+            (output / "build/redirect").unlink()
+            for field in ("max_files", "max_total_bytes", "max_path_bytes"):
+                changed = clone(D.FIXED)
+                changed["fresh_build_policy"][field] = 0
+                with mock.patch.object(D, "FIXED", changed), self.assertRaises(D.C.Stop):
+                    D.fresh_build_census(repo)
+            self.assertEqual(D.FIXED["fresh_build_policy"]["max_files"], D.L.MAX_CACHE_FILES)
+            self.assertEqual(D.FIXED["fresh_build_policy"]["max_file_bytes"], D.L.MAX_CACHE_FILE_BYTES)
+            self.assertEqual(D.FIXED["fresh_build_policy"]["max_total_bytes"], D.L.MAX_CACHE_TOTAL_BYTES)
+
+        # Exercise the actual walker against owned regular directories; only one
+        # directory enumeration is made to fail. Both complete-census modes fail closed.
+        for site in ("source", "output"):
+            for require_empty in (True, False):
+                with self.subTest(enumeration_site=site, require_empty=require_empty), \
+                     tempfile.TemporaryDirectory() as name:
+                    repo = Path(name) / "repository"
+                    source = repo / "lean/P196"
+                    output = repo / "lean/.lake"
+                    source.mkdir(parents=True)
+                    (output / "build").mkdir(parents=True)
+                    unreadable = (source if site == "source" else output / "build") / "Unreadable"
+                    unreadable.mkdir()
+                    (unreadable / "owned.txt").write_bytes(b"owned enumeration fixture")
+                    real_scandir = os.scandir
+                    def failing_scandir(path):
+                        if os.fspath(path) == os.fspath(unreadable):
+                            raise PermissionError("owned enumeration failure")
+                        return real_scandir(path)
+                    with mock.patch.object(D.os, "scandir", side_effect=failing_scandir), \
+                         self.assertRaisesRegex(PermissionError, "owned enumeration failure"):
+                        D.fresh_build_census(repo, require_empty=require_empty)
+
+    def test_05_fresh_subject_excludes_all_old_cache_admission(self):
+        absent = {"cache_key", "cache_target", "cache_marker", "accepted_current_inspector",
+                  "inspector_controller", "restore_paths", "runtime_binding_identity", "source_binding"}
+        self.assertTrue(absent.isdisjoint(D.FIXED))
+        policy = D.FIXED["fresh_build_policy"]
+        for name in ("old_project_artifacts_allowed", "restore", "fallback", "save",
+                     "full_runtime_or_replay_credit"):
+            self.assertFalse(policy[name])
+        for key, value in (("cache_key", "old-cache"), ("expected_parent", "e198e3687e0afad47b595145356e8d732c9b95c6"),
+                           ("build_mode", "RESTORED_PROGRESS"), ("official_replays", 1)):
+            docs, pins, manifest = controls()
+            docs["input"]["subject"] = {**docs["input"]["subject"], key: value}
+            with self.assertRaises(D.C.Stop):
+                D.approvals(docs, pins, manifest, D.C.instant("2026-01-01T00:01:00Z"))
 
     def test_06_exact_context_and_rejected_transitions(self):
         env = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push", "GITHUB_REPOSITORY": D.FIXED["repository"],
@@ -148,7 +266,8 @@ class DiagnosticTests(unittest.TestCase):
         with self.assertRaises(D.C.Stop):
             D.context({**env, "GITHUB_RUN_ATTEMPT": "2"}, event, D.FIXED["expected_parent"])
 
-        for wrong in (D.FIXED["inspector_controller"],
+        for wrong in ("e198e3687e0afad47b595145356e8d732c9b95c6",
+                      "2993b2191631d1441f06b840ccbdddd5ec7cfbe7",
                       "eba65adf85954991639e9c32663fa94085bc5bc4",
                       "8bb5e801e3015b9b642e61f429f04084681c60e0",
                       "5a3d55c3edcbc1206d1c7baba533fd046d1df6b3", "b" * 40):
@@ -158,7 +277,7 @@ class DiagnosticTests(unittest.TestCase):
     def test_07_complete_approval_fixture(self):
         docs, pins, manifest = controls()
         actual, _ = D.approvals(docs, pins, manifest, D.C.instant("2026-01-01T00:01:00Z"))
-        self.assertEqual(actual, inspector())
+        self.assertEqual(actual, D.fixed_subject(manifest, pins["source"]))
 
     def test_08_stale_fences_and_multiple_commands_rejected(self):
         for key, value in (("assembly_fence", 17), ("transport_fence", 19), ("assembly_fence", 18), ("transport_fence", 20), ("max_project_commands", 18), ("max_attempt", 2)):
@@ -198,8 +317,6 @@ class DiagnosticTests(unittest.TestCase):
                 selected.write_bytes(b"owned inert compiler fixture")
                 lake = selected.with_name("lake")
                 lake.write_bytes(b"owned inert Lake fixture"); lake.chmod(0o755)
-                (evidence / "cache-admission.json").write_bytes(
-                    D.canonical({"status": "EXACT_ACCEPTED_CACHE_RETAINED"}))
                 exports = {key: temp / key.lower() for key in ("GITHUB_PATH", "GITHUB_ENV")}
                 for key, path in exports.items():
                     path.mkdir() if key == failure else path.write_bytes(b"")
@@ -229,8 +346,10 @@ class DiagnosticTests(unittest.TestCase):
                      mock.patch.object(D.subprocess, "run", side_effect=fake_run), \
                      mock.patch.object(D.P, "identity", side_effect=fake_identity), \
                      mock.patch.object(D.P, "install_lean_wrapper", return_value=compiler), \
-                     mock.patch.object(D, "prepared_compiler_matches", return_value=compiler):
+                     mock.patch.object(D, "prepared_compiler_matches", return_value=compiler), \
+                     mock.patch.object(D, "fresh_prerequisite", return_value=D.identity(b"owned fixture")) as fresh:
                     returncode = D.compiler_setup(evidence, repo)
+                fresh.assert_called_once_with(evidence, repo)
                 receipt = json.loads((evidence / "compiler-setup.json").read_bytes())
                 if failure is None:
                     self.assertEqual(returncode, 0)
@@ -354,7 +473,10 @@ class DiagnosticTests(unittest.TestCase):
                     exact.assert_not_called()
                 else:
                     self.assertEqual(D.source_state(Path("/synthetic"))["git_status"], "clean")
-                    exact.assert_called_once_with(b"synthetic target", D.FIXED["source_identity"])
+                    expected_identities = [mock.call(b"synthetic target", D.FIXED["source_identity"])]
+                    expected_identities.extend(mock.call(b"synthetic target", pin)
+                                               for pin in D.FIXED["project_configuration"].values())
+                    self.assertEqual(exact.call_args_list, expected_identities)
             self.assertEqual(checked.call_args_list, expected_calls)
 
     def test_12_publisher_routes_and_identity_bounds(self):
@@ -367,11 +489,11 @@ class DiagnosticTests(unittest.TestCase):
                 with self.assertRaises(D.C.Stop):
                     api.request("forbidden", method, suffix)
         self.assertIsNone(D.C.NoRedirect().redirect_request(None, None, 302, "redirect", {}, "https://example.invalid"))
-        git_logs = {"cache-guard.log", "diagnostic-admit.log", "diagnostic-after.log"}
+        git_logs = {"fresh-guard.log", "diagnostic-admit.log", "diagnostic-after.log"}
         self.assertTrue(git_logs.issubset(set(D.LARGE_ROLES)))
         self.assertTrue(git_logs.isdisjoint(set(D.SMALL_ROLES)))
         self.assertTrue(set(D.LARGE_ROLES).isdisjoint(set(D.SMALL_ROLES)))
-        self.assertEqual(len(D.LARGE_ROLES), 12)
+        self.assertEqual(len(D.LARGE_ROLES), 15)
         self.assertEqual(D.FILE_LIMIT, 16 * 1024 * 1024)
         self.assertEqual(D.C.EVIDENCE_LIMIT, 128 * 1024 * 1024)
         # Three bounded raw Git streams become larger complete base64 phase records.
@@ -395,12 +517,12 @@ class DiagnosticTests(unittest.TestCase):
             for role in sorted(git_logs):
                 self.assertEqual(bodies[role], phase_log)
                 self.assertEqual(D.identity(bodies[role]), D.identity(phase_log))
-            with (root / "cache-guard.log").open("wb") as handle:
+            with (root / "fresh-guard.log").open("wb") as handle:
                 handle.truncate(D.FILE_LIMIT + 1)
             with self.assertRaises(D.C.Stop):
                 D.publication_large_bodies(root)
         # Two whole POST/GET calls per body plus the six tree/commit/ref calls.
-        self.assertEqual(2 * (len(D.LARGE_ROLES) + 2) + 6, 34)
+        self.assertEqual(2 * (len(D.LARGE_ROLES) + 2) + 6, 40)
         self.assertLessEqual(2 * (len(D.LARGE_ROLES) + 2) + 6, 48)
 
         # Execute only the fixed workflow's local frame emitter on owned files.

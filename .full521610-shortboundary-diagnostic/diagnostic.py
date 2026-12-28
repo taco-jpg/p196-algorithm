@@ -32,8 +32,8 @@ L = module("cache_census")
 R = module("run_phase")
 POLICY_IMPORT_DEPENDENCY = module("compiler_policy_transition")
 P = module("prepare_runtime")
-FIXED = json.loads(r'''{"schema":"p196.full521610.shortboundary-diagnostic.target.v1","scope":"ONE_FIXED_TARGET_DIAGNOSTIC_COMPILE_ONLY","repository":"taco-jpg/p196-algorithm","ref":"refs/heads/maintenance/subject-migration-final-b1e-j1-f16-20261226-r1","candidate_commit":"b1e3256cd05f573762fefa5334cecea0c20a0251","candidate_tree":"b1699d43d2900b2fa13f8a2cc5aea71da4fae7a6","module":"P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary","argv":["lake","build","+P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary"],"phase":"diagnostic-failed-target-01","phase_timeout_seconds":1230,"source_path":"lean/P196/Prefixes/Decimal196/Prefix739/SevenColumnReview/ShortBoundary.lean","source_identity":{"bytes":8656,"sha256":"ca0af11baab2631ac19eb6c1242f788560d40df81f455fb6e575534fd5f3350e","git_blob":"8cc72f66499153df268e4b554feea2a1ad992ffc"},"cache_target":{"bytes":5788,"sha256":"7ea831f249d147fd137bed3dac51ce056d1874adc5cc183a067eec9edd4a44fa","git_blob":"cb6393731343f587f726d494f6e0c2088981966c"},"cache_key":"p196-final-j1-progress-cfdb04fd46faf58dae9817969962168e790346b629579e178c5d8f112a27b376-52161068173-1","restore_paths":["repository/lean/.lake/build","repository/lean/.lake/kernel-replay-ok.json","repository/lean/.lake/p196-runtime-binding.json","repository/lean/.lake/p196-final-source-cache.json"],"cache_marker":{"bytes":11582873,"sha256":"6dd8541f93e6b6285fa08cb2cdbb87b821b626444c89b9962a93a8bd44934402"},"runtime_binding_identity":{"bytes":986,"sha256":"f77f61514c3c13e75bf61df890513254ebb391c6f046553221f7ff27831849d8","git_blob":"da56d21cf5055d216f4e370a5bfd60b118579c23"},"source_binding":{"bytes":10619398,"git_blob":"cb325866c7745569c4b0fb77c677d68b76205de9","sha256":"cfdb04fd46faf58dae9817969962168e790346b629579e178c5d8f112a27b376"},"compiler_policy":{"checker_argv_prefix":[],"competing_thread_options":"rejected-before-native","compiler_argv_prefix":["-j1"],"policy_id":"lean419-compiler-explicit-j1-v1","runtime_preparer_sha256":"9f222bf375eba60a203dafec1dcf8ae27b117c89d60783e952eaa5303b9c2087","schema_version":1,"wrapper_template_sha256":"318e6a103bbbd71907e7fd4078fc8c719248b119312f6a020b82d7e4570a4554"},"native_lean":{"bytes":8880,"sha256":"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"},"lean_commit":"6caaee842e9495688c1567e78c0e68dbb96942aa","toolchain":"leanprover/lean4:v4.19.0","preparer":{"bytes":22094,"sha256":"9f222bf375eba60a203dafec1dcf8ae27b117c89d60783e952eaa5303b9c2087","git_blob":"2e73a5e2d6cdee3783c27d627eae41cb9ade67d7"},"phase_runner":{"bytes":15646,"sha256":"f15a65ac32846a44d4f92473b71b5e45df252990376da00ab9462e08ffebe429","git_blob":"97178672b32b88ac5ccc8b5c1aa600fdd5b7b4a4"},"saved_runtime_receipt":{"bytes":15574,"sha256":"c184a3f2b50d9e8428c63717d958e1a09398473680ff03d1026a3320819aff2a","git_blob":"dfef39d427f23a65db495944cd4d593421b8b89e"},"pinned_diagnostic_analysis":{"bytes":50071,"sha256":"78df8d5c77c2eb99f68d9e1afe84df6a90925a44570d73025526acdd8702b95f","git_blob":"00bc47ab0f5b3418cc1b3b6d7f12d0c52caa3259"},"custody_branch":"maintenance/full521610-shortboundary-diagnostic-data301-f19-f21-r4","assembly_fence":19,"transport_fence":21,"root_agent":301,"actor_id":"128518157","expected_parent":"2993b2191631d1441f06b840ccbdddd5ec7cfbe7","accepted_current_inspector":null,"max_project_commands":1,"max_attempt":1,"no_clean":true,"no_force_rebuild":true,"no_cache_save":true,"official_replays":0,"inherited_replay_credit":0,"full_native_acceptance":false,"runtime_scope":"Byte-exact prepare_runtime.py supplies only compiler_policy() and install_lean_wrapper(). Full prepare(), full-attempt policy preflight, checker setup, bind_replay_cache() and official replay are not invoked. Installed Lean and wrapper identities must be checked before the sole project command.","retained_compiler_native":{"bytes":8880,"mode":"0o755","path":"/home/runner/work/_temp/p196-final-elan/toolchains/leanprover--lean4---v4.19.0/bin/lean.p196-native-v419","sha256":"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"},"retained_compiler_wrapper":{"bytes":2066,"mode":"0o755","path":"/home/runner/work/_temp/p196-final-elan/toolchains/leanprover--lean4---v4.19.0/bin/lean","sha256":"433d77a406ac94efe0b0f69709ab4cdc9b0f3878783947abc45b80cd3b8643c2"},"inspector_controller":"e198e3687e0afad47b595145356e8d732c9b95c6","git_source_read":{"packed_window_bytes":16777216,"packed_limit_bytes":67108864,"per_command_seconds":30,"kill_wait_seconds":5,"combined_complete_stream_bytes":262144,"phase_stream_prefix":"P196_DIAGNOSTIC_GIT_V1 ","cause_of_predecessor_failure":"OBSERVED_R2_STATUS_RC128_THREADED_LSTAT_ERROR; UNDERLYING_OS_CAUSE_UNDETERMINED","preload_index":false}}''')
-TARGET_PIN = {"bytes":5251,"sha256":"58d5342058f6c37c09d5b08920a08c77ef68f364ef5e926345ff7efb23cbc422","git_blob":"217fb39b1530dd2f2cc8927e764236f7f3efcdd6"}
+FIXED = json.loads(r'''{"schema":"p196.full521610.shortboundary-diagnostic.target.v1","scope":"ONE_FIXED_TARGET_FRESH_BUILD_DIAGNOSTIC_COMPILE_ONLY","repository":"taco-jpg/p196-algorithm","ref":"refs/heads/maintenance/subject-migration-final-b1e-j1-f16-20261226-r1","candidate_commit":"b1e3256cd05f573762fefa5334cecea0c20a0251","candidate_tree":"b1699d43d2900b2fa13f8a2cc5aea71da4fae7a6","module":"P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary","argv":["lake","build","+P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary"],"phase":"diagnostic-failed-target-01","phase_timeout_seconds":1230,"source_path":"lean/P196/Prefixes/Decimal196/Prefix739/SevenColumnReview/ShortBoundary.lean","source_identity":{"bytes":8656,"sha256":"ca0af11baab2631ac19eb6c1242f788560d40df81f455fb6e575534fd5f3350e","git_blob":"8cc72f66499153df268e4b554feea2a1ad992ffc"},"compiler_policy":{"checker_argv_prefix":[],"competing_thread_options":"rejected-before-native","compiler_argv_prefix":["-j1"],"policy_id":"lean419-compiler-explicit-j1-v1","runtime_preparer_sha256":"9f222bf375eba60a203dafec1dcf8ae27b117c89d60783e952eaa5303b9c2087","schema_version":1,"wrapper_template_sha256":"318e6a103bbbd71907e7fd4078fc8c719248b119312f6a020b82d7e4570a4554"},"native_lean":{"bytes":8880,"sha256":"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"},"lean_commit":"6caaee842e9495688c1567e78c0e68dbb96942aa","toolchain":"leanprover/lean4:v4.19.0","preparer":{"bytes":22094,"sha256":"9f222bf375eba60a203dafec1dcf8ae27b117c89d60783e952eaa5303b9c2087","git_blob":"2e73a5e2d6cdee3783c27d627eae41cb9ade67d7"},"phase_runner":{"bytes":15646,"sha256":"f15a65ac32846a44d4f92473b71b5e45df252990376da00ab9462e08ffebe429","git_blob":"97178672b32b88ac5ccc8b5c1aa600fdd5b7b4a4"},"pinned_diagnostic_analysis":{"bytes":50071,"sha256":"78df8d5c77c2eb99f68d9e1afe84df6a90925a44570d73025526acdd8702b95f","git_blob":"00bc47ab0f5b3418cc1b3b6d7f12d0c52caa3259"},"custody_branch":"maintenance/full521610-shortboundary-diagnostic-data301-f19-f21-r5","assembly_fence":19,"transport_fence":21,"root_agent":301,"actor_id":"128518157","expected_parent":"696821d87fffe3ea61f2e27a9a8d1258f34856a6","max_project_commands":1,"max_attempt":1,"no_clean":true,"no_force_rebuild":true,"no_cache_save":true,"official_replays":0,"inherited_replay_credit":0,"full_native_acceptance":false,"runtime_scope":"Byte-exact prepare_runtime.py supplies only compiler_policy() and install_lean_wrapper(). Full prepare(), full-attempt policy preflight, checker setup, bind_replay_cache() and official replay are not invoked. Installed Lean and wrapper identities must be checked before the sole project command.","retained_compiler_native":{"bytes":8880,"mode":"0o755","path":"/home/runner/work/_temp/p196-final-elan/toolchains/leanprover--lean4---v4.19.0/bin/lean.p196-native-v419","sha256":"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"},"retained_compiler_wrapper":{"bytes":2066,"mode":"0o755","path":"/home/runner/work/_temp/p196-final-elan/toolchains/leanprover--lean4---v4.19.0/bin/lean","sha256":"433d77a406ac94efe0b0f69709ab4cdc9b0f3878783947abc45b80cd3b8643c2"},"git_source_read":{"packed_window_bytes":16777216,"packed_limit_bytes":67108864,"per_command_seconds":30,"kill_wait_seconds":5,"combined_complete_stream_bytes":262144,"phase_stream_prefix":"P196_DIAGNOSTIC_GIT_V1 ","cause_of_predecessor_failure":"OBSERVED_R2_STATUS_RC128_THREADED_LSTAT_ERROR; UNDERLYING_OS_CAUSE_UNDETERMINED","preload_index":false},"build_mode":"FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE","project_configuration":{"lean/lakefile.toml":{"bytes":105,"sha256":"e9ea9a8bac505b92328460ea6d2c7dd9faf7266aeeef5768f5afb087c0db1647","git_blob":"c042d94099d3a864983ba27e588b25363f244414"},"lean/lake-manifest.json":{"bytes":110,"sha256":"93f51e0e533f935c6b2cace71b8de50ba507f5b8608b8373b84c226067ad3331","git_blob":"19485dc48aa0645b1ff30ed261b6d5c4eafdd19e"},"lean/lean-toolchain":{"bytes":25,"sha256":"55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea","git_blob":"7aca1d8a939cc24c413eddd793671cdce7070b74"}},"fresh_build_policy":{"output_root":"lean/.lake","build_directory":"build","initial_directories":[".","build"],"initial_files":0,"external_packages":0,"forbidden_metadata":["kernel-replay-ok.json","p196-runtime-binding.json","p196-final-source-cache.json"],"project_compiled_suffixes":[".olean",".ilean"],"max_files":65536,"max_directories":65536,"max_file_bytes":2147483648,"max_total_bytes":68719476736,"max_path_bytes":4096,"old_project_artifacts_allowed":false,"restore":false,"fallback":false,"save":false,"full_runtime_or_replay_credit":false}}''')
+TARGET_PIN = {"bytes":4614,"sha256":"13e97219902fc982aee16c058a1f722bba6f1a771333218d9f052f170630d70b","git_blob":"d08318c56bde130052fb649b636f88b2da679f5b"}
 
 SCHEMA = "p196.full521610.shortboundary-diagnostic"
 CONTROL_NAME = ".full521610-shortboundary-diagnostic"
@@ -45,7 +45,7 @@ TEST_COUNT = 12
 API_BASE = "https://api.github.com/repos/" + FIXED["repository"]
 SOURCE_FILES = {"diagnostic.py", "test_diagnostic.py", "cache_reader.py", "cache_census.py",
                 "run_phase.py", "prepare_runtime.py", "compiler_policy_transition.py",
-                "diagnostic-target.json", "fixed-cache-target.json"}
+                "diagnostic-target.json"}
 PIN_FIELDS = ("source", "input", "authority", "lease", "lease_original",
               "transport_lease", "transport_lease_original")
 ALIASES = {"require": C.require, "identity": C.identity, "canonical": C.canonical,
@@ -60,33 +60,17 @@ def valid_pin(value):
             and isinstance(value["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", value["sha256"])
             and isinstance(value["git_blob"], str) and re.fullmatch(r"[0-9a-f]{40}", value["git_blob"]))
 
-def fixed_subject(manifest, source, inspector):
+def fixed_subject(manifest, source):
     return {"source_manifest": manifest, "source_approval": source, "target": TARGET_PIN,
             "scope": FIXED["scope"], "repository": FIXED["repository"], "ref": FIXED["ref"],
             "candidate_commit": FIXED["candidate_commit"], "candidate_tree": FIXED["candidate_tree"],
-            "cache_key": FIXED["cache_key"], "marker": FIXED["cache_marker"],
+            "build_mode": FIXED["build_mode"], "fresh_build_policy": FIXED["fresh_build_policy"],
+            "project_configuration": FIXED["project_configuration"],
             "argv": FIXED["argv"], "phase_timeout_seconds": 1230,
-            "accepted_current_inspector": inspector, "custody_branch": FIXED["custody_branch"],
-            "expected_parent": FIXED["expected_parent"],
+            "custody_branch": FIXED["custody_branch"], "expected_parent": FIXED["expected_parent"],
             "official_replays": 0, "full_native_acceptance": False}
 
-def accepted_inspector(value):
-    required = {"source_manifest", "controller_commit", "data_commit", "data_tree",
-                "root_acceptance", "independent_acceptance", "marker", "census",
-                "runtime_binding", "ledger"}
-    require(type(value) is dict and set(value) == required, "complete actual inspector bindings required")
-    for name in ("controller_commit", "data_commit", "data_tree"):
-        require(isinstance(value[name], str) and re.fullmatch(r"[0-9a-f]{40}", value[name]), "actual inspector Git identity")
-    require(value["controller_commit"] == FIXED["inspector_controller"],
-            "exact accepted inspector remains distinct from the diagnostic predecessor")
-    for name in required - {"controller_commit", "data_commit", "data_tree", "ledger"}:
-        require(valid_pin(value[name]), "actual inspector identity: " + name)
-    require(value["source_manifest"] == INSPECTOR_MANIFEST_PIN, "exact current inspector source")
-    require({k: value["marker"][k] for k in ("bytes", "sha256")} == FIXED["cache_marker"],
-            "actual current marker identity")
-    require(value["runtime_binding"] == FIXED["runtime_binding_identity"], "same runtime binding")
-    require(value["ledger"] is None or valid_pin(value["ledger"]), "actual conditional ledger identity")
-    return value
+
 
 def context(env, event, parent):
     require(parent == FIXED["expected_parent"], "exact failed diagnostic predecessor")
@@ -107,8 +91,7 @@ def approvals(docs, pins, manifest, timestamp):
             and source.get("status") == "APPROVED_SOURCE_ONLY" and source.get("issuer_agent") == 301
             and source.get("actual_complete_source_read") is True
             and source.get("subject") == {"source_manifest": manifest, "scope": FIXED["scope"]}, "genuine current SOURCE")
-    inspector = accepted_inspector(approved.get("accepted_current_inspector"))
-    subject = fixed_subject(manifest, pins["source"], inspector)
+    subject = fixed_subject(manifest, pins["source"])
     require(approved.get("schema") == SCHEMA + ".input-approval.v1"
             and approved.get("status") == "APPROVED_EXACT_ONE_TARGET_DIAGNOSTIC_INPUT"
             and approved.get("issuer_agent") == 301 and approved.get("subject") == subject
@@ -132,7 +115,7 @@ def approvals(docs, pins, manifest, timestamp):
                 "genuine current lease " + name)
         require(authority.get(name) == pins[name] and authority.get(original) == pins[original], "authority lease pins")
         require(C.instant(lease["observed_at"]) <= issued < C.instant(lease["expires_at"]), "lease valid when authority issued")
-    return inspector, authority
+    return subject, authority
 
 def paths():
     workspace = C.no_symlink_path(Path(os.environ["GITHUB_WORKSPACE"]))
@@ -159,7 +142,6 @@ def controls(control, evidence):
     for name, pin in manifest["files"].items():
         C.exact_identity(C.read_file(control / name, SMALL_LIMIT), pin)
     target_binding(control, manifest)
-    C.exact_identity(C.read_file(control / "fixed-cache-target.json", SMALL_LIMIT), FIXED["cache_target"])
     require(binding.get("schema") == SCHEMA + ".binding.v1" and binding.get("source_manifest") == mp
             and set(binding) == {"schema", "source_manifest", *PIN_FIELDS}, "exact control binding")
     pins = {n: binding[n] for n in PIN_FIELDS}
@@ -168,11 +150,11 @@ def controls(control, evidence):
         require(valid_pin(pin) and pin["bytes"] <= SMALL_LIMIT, "bounded genuine control pin")
         raw = C.read_file(control / (name + ".json"), SMALL_LIMIT)
         C.exact_identity(raw, pin); docs[name] = parse_json(raw)
-    inspector, authority = approvals(docs, pins, mp, time.time())
+    fresh_subject, authority = approvals(docs, pins, mp, time.time())
     event = parse_json(C.read_file(Path(os.environ["GITHUB_EVENT_PATH"]), 1048576))
     actual_context = context(os.environ, event, FIXED["expected_parent"])
     return {"schema": SCHEMA + ".controls.v1", "source_manifest": mp, "binding": bp,
-            "context": actual_context, "inspector": inspector, "authority": pins["authority"],
+            "context": actual_context, "build_mode": FIXED["build_mode"], "authority": pins["authority"],
             "authority_expires_at": authority["expires_at"], "subject": docs["input"]["subject"],
             "official_replays": 0, "full_native_acceptance": False}
 
@@ -257,29 +239,127 @@ def source_state(repo):
     require(not git(repo, ["status", "--porcelain=v1", "--untracked-files=all"]), "unchanged tracked checkout")
     raw = C.read_file(repo / FIXED["source_path"], SMALL_LIMIT)
     C.exact_identity(raw, FIXED["source_identity"])
+    configuration = {}
+    for name, pin in FIXED["project_configuration"].items():
+        body = C.read_file(repo / name, SMALL_LIMIT)
+        C.exact_identity(body, pin)
+        configuration[name] = identity(body)
     return {"commit": FIXED["candidate_commit"], "tree": FIXED["candidate_tree"],
             "target_path": FIXED["source_path"], "target_identity": identity(raw),
-            "git_status": "clean", "cache_is_ignored_working_data": True}
+            "project_configuration": configuration, "git_status": "clean",
+            "fresh_build_is_ignored_working_data": True}
 
-def cache_admission(control, root, repo, bound):
-    result = {"schema": SCHEMA + ".cache-admission.v1", "status": "FAILED", "error": None,
-              "source": None, "retained": None, "inspector": bound["inspector"], "full_native_acceptance": False}
+def fresh_build_census(repo, require_empty=False):
+    policy = FIXED["fresh_build_policy"]
+    lean = C.no_symlink_path(repo / "lean")
+    output = lean / ".lake"
+    require(output.is_dir() and not output.is_symlink(), "regular fresh output root required")
+    build = output / "build"
+    require(build.is_dir() and not build.is_symlink(), "regular fresh build directory required")
+    for name in policy["forbidden_metadata"]:
+        require(not (output / name).exists() and not (output / name).is_symlink(),
+                "no inherited runtime, replay or saved-cache metadata")
+    root_children = list(output.iterdir())
+    for path in root_children:
+        if path.is_dir():
+            require(not path.is_symlink() and path.name in ("build", "packages"),
+                    "unlisted project output directory")
+    packages = output / "packages"
+    if packages.exists() or packages.is_symlink():
+        require(packages.is_dir() and not packages.is_symlink() and not any(packages.iterdir()),
+                "fixed project declares no external packages")
+    # Scan only the fixed active Lean checkout, excluding its separately censused output root.
+    source_files, source_directories = 0, 0
+    def fail_enumeration(exc):
+        raise exc
+    for directory, children, names in os.walk(lean, followlinks=False, onerror=fail_enumeration):
+        directory = Path(directory)
+        require(stat.S_ISDIR(directory.lstat().st_mode) and not directory.is_symlink(),
+                "active source directory must be regular")
+        source_directories += 1
+        require(source_directories <= policy["max_directories"], "active source directory count bound")
+        if directory == lean and ".lake" in children:
+            children.remove(".lake")
+        for child in children:
+            path = directory / child
+            require(stat.S_ISDIR(path.lstat().st_mode) and not path.is_symlink(),
+                    "active source directory cannot redirect imports")
+        for name in names:
+            path = directory / name
+            require(stat.S_ISREG(path.lstat().st_mode) and not path.is_symlink(),
+                    "active source file must be regular")
+            require(not name.endswith(tuple(policy["project_compiled_suffixes"])),
+                    "no project compiled artifact outside the fresh output root")
+            source_files += 1
+            require(source_files <= policy["max_files"], "active source file count bound")
+    files, directories, total = {}, [], 0
+    for directory, children, names in os.walk(output, followlinks=False, onerror=fail_enumeration):
+        directory = Path(directory)
+        require(stat.S_ISDIR(directory.lstat().st_mode) and not directory.is_symlink(),
+                "fresh output directory is not regular")
+        relative = directory.relative_to(output).as_posix()
+        require(len(relative.encode()) <= policy["max_path_bytes"], "fresh output directory path bound")
+        directories.append(relative)
+        require(len(directories) <= policy["max_directories"], "fresh output directory count bound")
+        for child in children:
+            path = directory / child
+            require(stat.S_ISDIR(path.lstat().st_mode) and not path.is_symlink(),
+                    "fresh output contains a nonregular directory")
+        for name in names:
+            path = directory / name
+            before = path.lstat()
+            info, _ = L.read_file(path, policy["max_file_bytes"])
+            require(L.stable(before) == L.stable(path.lstat()), "fresh output changed during census")
+            relative = path.relative_to(output).as_posix()
+            require(len(relative.encode()) <= policy["max_path_bytes"], "fresh output file path bound")
+            files[relative] = {**info, "mode": oct(stat.S_IMODE(before.st_mode))}
+            total += info["bytes"]
+            require(len(files) <= policy["max_files"] and total <= policy["max_total_bytes"],
+                    "complete fresh output census bound")
+    value = {"schema": SCHEMA + ".fresh-build-state.v1", "build_mode": FIXED["build_mode"],
+             "files": dict(sorted(files.items())), "directories": sorted(directories),
+             "total_bytes": total, "active_source_files": source_files,
+             "active_source_directories": source_directories, "external_packages": 0,
+             "inherited_runtime_or_replay_metadata": False}
+    if require_empty:
+        require(not value["files"] and value["directories"] == policy["initial_directories"]
+                and value["total_bytes"] == 0, "checked-empty project output required")
+    return value
+
+def fresh_admission(control, root, repo, bound):
+    result = {"schema": SCHEMA + ".fresh-admission.v1", "status": "FAILED", "error": None,
+              "source": None, "fresh_before": None, "created_directories": [],
+              "build_mode": FIXED["build_mode"], "inherited_project_artifacts": None,
+              "official_replays": 0, "full_native_acceptance": False}
     try:
-        require(os.environ.get("P196_CACHE_HIT") == "true" and os.environ.get("P196_MATCHED_KEY") == FIXED["cache_key"],
-                "exact cache hit, no fallback")
+        require(not any(name in os.environ for name in ("P196_CACHE_HIT", "P196_MATCHED_KEY")),
+                "fresh diagnostic has no cache restore input")
         result["source"] = source_state(repo)
-        expected = parse_json(C.read_file(control / "fixed-cache-target.json", SMALL_LIMIT))
-        retained, diagnostics = C.inspect_cache(repo / "lean/.lake", root, expected, L)
-        inspector = bound["inspector"]
-        require(retained["marker"] == inspector["marker"] and retained["census"] == inspector["census"]
-                and retained[L.RUNTIME_BINDING] == inspector["runtime_binding"], "complete accepted inspector equality")
-        require(retained.get(L.LEDGER) == inspector["ledger"], "exact conditional original ledger")
-        result.update(status="EXACT_ACCEPTED_CACHE_RETAINED", retained=retained, diagnostics=diagnostics)
+        for path in (repo / "lean/.lake", repo / "lean/.lake/build"):
+            if path.exists() or path.is_symlink():
+                require(path.is_dir() and not path.is_symlink(), "existing output path must be a regular directory")
+            else:
+                path.mkdir(mode=0o700)
+                result["created_directories"].append(path.relative_to(repo).as_posix())
+        before = fresh_build_census(repo, require_empty=True)
+        result["fresh_before"] = write_new(root, "fresh-build-before.json", canonical(before), FILE_LIMIT)
+        result.update(status="FRESH_EMPTY_PROJECT_OUTPUT_ADMITTED", inherited_project_artifacts=0)
     except BaseException as exc:
         result["error"] = C.receipt_error(exc)
     finally:
-        write_new(root, "cache-admission.json", canonical(result))
-    return 0 if result["status"] == "EXACT_ACCEPTED_CACHE_RETAINED" else 1
+        write_new(root, "fresh-admission.json", canonical(result))
+    return 0 if result["status"] == "FRESH_EMPTY_PROJECT_OUTPUT_ADMITTED" else 1
+
+def fresh_prerequisite(root, repo):
+    admission = parse_json(C.read_file(root / "fresh-admission.json", SMALL_LIMIT))
+    require(admission.get("status") == "FRESH_EMPTY_PROJECT_OUTPUT_ADMITTED"
+            and admission.get("build_mode") == FIXED["build_mode"], "actual fresh admission required")
+    before = C.read_file(root / "fresh-build-before.json", FILE_LIMIT)
+    C.exact_identity(before, admission["fresh_before"])
+    require(parse_json(before) == fresh_build_census(repo, require_empty=True),
+            "fresh output remains exactly empty before compiler and project command")
+    return identity(before)
+
 
 def prepared_compiler_matches(value):
     require(value.get("compiler_policy") == FIXED["compiler_policy"], "same exact compiler policy")
@@ -324,8 +404,7 @@ def compiler_setup(root, repo):
         require(observed is not None and observed.returncode == 0, "compiler setup command failed")
         return body
     try:
-        cache_record = parse_json(C.read_file(root / "cache-admission.json", SMALL_LIMIT))
-        require(cache_record.get("status") == "EXACT_ACCEPTED_CACHE_RETAINED", "cache admission before runtime")
+        fresh_prerequisite(root, repo)
         require(P.compiler_policy() == FIXED["compiler_policy"], "byte-exact runtime preparer policy")
         require(Path(os.environ["ELAN_HOME"]).resolve() == Path(os.environ["RUNNER_TEMP"]).resolve() / "p196-final-elan",
                 "fixed job-local toolchain root")
@@ -377,13 +456,13 @@ def runtime_admission(root):
 def admit_command(root, repo, bound):
     require(C.instant(bound["authority_expires_at"]) - time.time() >= 1260, "authority must cover1230-second diagnostic")
     source = source_state(repo); runtime = runtime_admission(root)
-    require(parse_json(C.read_file(root / "cache-admission.json", SMALL_LIMIT)).get("status") == "EXACT_ACCEPTED_CACHE_RETAINED",
-            "exact current cache admission")
+    fresh_before = fresh_prerequisite(root, repo)
     for name in (FIXED["phase"] + ".json", FIXED["phase"] + ".log", "diagnostic-admission.json"):
         require(not (root / name).exists(), "one diagnostic command; no retry")
     value = {"schema": SCHEMA + ".command-admission.v1", "status": "ADMITTED_ONE_FIXED_DIAGNOSTIC",
              "source": source, "compiler_setup": identity(C.read_file(root / "compiler-setup.json", SMALL_LIMIT)),
              "argv": FIXED["argv"], "cwd": str(repo / "lean"), "timeout_seconds": 1230,
+             "build_mode": FIXED["build_mode"], "fresh_before": fresh_before, "empty_at_command_admission": True,
              "binding": bound["binding"], "official_replays": 0, "full_native_acceptance": False}
     write_new(root, "diagnostic-admission.json", canonical(value))
     return 0
@@ -403,11 +482,16 @@ def diagnostic_phase_exact(phase, log, cwd):
 
 def after(root, repo, bound):
     result = {"schema": SCHEMA + ".result.v1", "status": "INCOMPLETE_DIAGNOSTIC_DATA",
-              "diagnostic_exit": None, "phase": None, "log": None, "cache_after": None,
-              "source_after": None, "error": None, "official_replays": 0, "full_native_acceptance": False}
+              "diagnostic_exit": None, "phase": None, "log": None, "fresh_after": None,
+              "source_after": None, "error": None, "build_mode": FIXED["build_mode"],
+              "official_replays": 0, "full_native_acceptance": False}
     try:
         admission = parse_json(C.read_file(root / "diagnostic-admission.json", SMALL_LIMIT))
-        require(admission.get("binding") == bound["binding"] and admission.get("argv") == FIXED["argv"], "actual command admission")
+        require(admission.get("binding") == bound["binding"] and admission.get("argv") == FIXED["argv"]
+                and admission.get("build_mode") == FIXED["build_mode"]
+                and admission.get("empty_at_command_admission") is True, "actual fresh command admission")
+        before = C.read_file(root / "fresh-build-before.json", FILE_LIMIT)
+        C.exact_identity(before, admission["fresh_before"])
         phase_raw = C.read_file(root / (FIXED["phase"] + ".json"), SMALL_LIMIT)
         phase = parse_json(phase_raw)
         log = C.read_file(root / (FIXED["phase"] + ".log"), FILE_LIMIT)
@@ -421,15 +505,8 @@ def after(root, repo, bound):
                 and outer["returncode"] == phase["runner_exit_code"], "actual outer diagnostic exit equality")
         result["phase"] = identity(phase_raw); result["diagnostic_exit"] = phase["runner_exit_code"]
         result["source_after"] = source_state(repo); runtime_admission(root)
-        cache = repo / "lean/.lake"
-        before = parse_json(C.read_file(root / "cache-census.json", FILE_LIMIT))
-        after_value = L.cache_census(cache)
-        for name in (L.RUNTIME_BINDING, L.LEDGER):
-            require(before["files"].get(name) == after_value["files"].get(name), "no ledger/runtime metadata mutation")
-        marker, _ = L.read_file(cache / L.CACHE_MARKER, L.MAX_BINDING)
-        require(marker == bound["inspector"]["marker"], "saved marker bytes unchanged; no cache save")
-        raw = (json.dumps(after_value, indent=2, sort_keys=True) + "\n").encode()
-        result["cache_after"] = write_new(root, "cache-after.json", raw, FILE_LIMIT)
+        value = fresh_build_census(repo, require_empty=False)
+        result["fresh_after"] = write_new(root, "fresh-build-after.json", canonical(value), FILE_LIMIT)
         result["status"] = "COMPLETE_DIAGNOSTIC_DATA"
     except BaseException as exc:
         result["error"] = C.receipt_error(exc)
@@ -437,7 +514,7 @@ def after(root, repo, bound):
         write_new(root, "diagnostic-result.json", canonical(result))
     return 0 if result["status"] == "COMPLETE_DIAGNOSTIC_DATA" else 1
 
-INSPECTOR_MANIFEST_PIN = {"bytes":5048,"sha256":"124d66a464ccb38078d951fdddd8ca5aabdc3ec4354665a1cbf5c8672ece4dd4","git_blob":"101287aef8c49e492224c868855ef1181031325e"}
+
 
 class API:
     def __init__(self, root, token, authorize, opener=None):
@@ -511,17 +588,20 @@ class API:
 
 SMALL_ROLES = ("source-validation.json", "authorization-preflight.stdout", "authorization-preflight.stderr",
                "authorization-exit.json", "test-exit.json", "tests.json", "tests.stdout", "tests.stderr",
-               "syntax.stdout", "syntax.stderr", "cache-admission.json", "cache-guard.json",
+               "syntax.stdout", "syntax.stderr", "fresh-admission.json", "fresh-guard.json",
                "compiler-setup.json", "compiler-setup-phase.json", "elan-install.json",
                "diagnostic-admission.json", "diagnostic-admit.json", "diagnostic-result.json", "diagnostic-after.json",
-               "job-outcomes.json", "cache-diagnostics.json", "diagnostic-outer-exit.json",
+               "job-outcomes.json", "diagnostic-outer-exit.json",
                "authorization.stdout", "authorization.stderr",
-               "authorize-control-failure.json", "cache-control-failure.json", "setup-control-failure.json",
+               "authorize-control-failure.json", "fresh-control-failure.json", "setup-control-failure.json",
                "admit-control-failure.json", "after-control-failure.json", "publish-control-failure.json")
-LARGE_ROLES = ("cache-marker.json", "cache-census.json", "cache-runtime-binding.json", "cache-ledger.json",
-               "cache-after.json", "diagnostic-failed-target-01.json", "diagnostic-failed-target-01.log",
+LARGE_ROLES = ("fresh-build-before.json", "fresh-build-after.json",
+               "diagnostic-failed-target-01.json", "diagnostic-failed-target-01.log",
                "compiler-setup-phase.log", "elan-install.log",
-               "cache-guard.log", "diagnostic-admit.log", "diagnostic-after.log")
+               "fresh-guard.log", "diagnostic-admit.log", "diagnostic-after.log",
+               "compiler-command-01.log", "compiler-command-02.log", "compiler-command-03.log",
+               "compiler-command-04.log", "compiler-command-05.log", "compiler-command-06.log")
+
 
 def publication_large_bodies(root):
     return {name: C.read_file(root / name, FILE_LIMIT) for name in LARGE_ROLES if (root / name).exists()}
@@ -538,14 +618,10 @@ def publish(control, root, bound):
         complete = result is not None and result.get("status") == "COMPLETE_DIAGNOSTIC_DATA"
         bodies = publication_large_bodies(root)
         if complete:
-            needed = {"cache-marker.json", "cache-census.json", "cache-runtime-binding.json", "cache-after.json",
-                      FIXED["phase"] + ".json", FIXED["phase"] + ".log", "compiler-setup-phase.log", "elan-install.log",
-                      "cache-guard.log", "diagnostic-admit.log", "diagnostic-after.log"}
-            if bound["inspector"]["ledger"] is not None:
-                needed.add("cache-ledger.json")
+            needed = set(LARGE_ROLES)
             require(set(bodies) == needed, "complete diagnostic DATA roles")
             for name, pin in ((FIXED["phase"] + ".log", result["log"]), (FIXED["phase"] + ".json", result["phase"]),
-                              ("cache-after.json", result["cache_after"])):
+                              ("fresh-build-after.json", result["fresh_after"])):
                 C.exact_identity(bodies[name], pin)
         capsule = {"schema": SCHEMA + ".capsule.v1", "source": bound, "records": {}, "absent": [],
                    "full_native_acceptance": False}
@@ -615,9 +691,9 @@ def publish(control, root, bound):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("authorize", "cache", "setup", "admit", "after", "publish"))
+    parser.add_argument("command", choices=("authorize", "fresh", "setup", "admit", "after", "publish"))
     args = parser.parse_args()
-    seconds = 180 if args.command == "publish" else 200 if args.command in ("cache", "after") else 525 if args.command == "setup" else 45
+    seconds = 180 if args.command == "publish" else 200 if args.command in ("fresh", "after") else 525 if args.command == "setup" else 45
     if args.command == "setup":
         # DATA publication file limits do not apply to runtime installation.
         C.DEADLINE = time.monotonic() + seconds
@@ -632,8 +708,8 @@ def main():
         if args.command == "authorize":
             write_new(root, "source-validation.json", canonical(bound)); return 0
         tests_passed(root)
-        if args.command == "cache":
-            return cache_admission(control, root, repo, bound)
+        if args.command == "fresh":
+            return fresh_admission(control, root, repo, bound)
         if args.command == "setup":
             return compiler_setup(root, repo)
         if args.command == "admit":
