@@ -1,0 +1,1 @@
+Focused source-only review of the exact head-guard discharge. All 51 inputs and the whole parent source/literal result remain unchanged. The new consequence applies the existing outer_small_no_overflow theorem and returns exactly previous.2 headNotEight. Parent and current wrapper remain uncompiled. No author generator, Lean, native controller or earlier suite was run.
