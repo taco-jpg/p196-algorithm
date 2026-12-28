@@ -2,7 +2,7 @@
 
 # Complete file inventory
 
-Every current source file is listed in [files.csv](catalog/files.csv): **22,782 source files** plus **14 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
+Every current source file is listed in [files.csv](catalog/files.csv): **22,820 source files** plus **14 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
 
 Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).
 
@@ -10,20 +10,20 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 
 | Material | Files |
 | --- | ---: |
-| archive | 250 |
+| archive | 251 |
 | checkpoint-or-ledger | 22 |
-| computation-source | 2,993 |
-| data-or-support | 7,304 |
+| computation-source | 2,996 |
+| data-or-support | 7,336 |
 | endpoint-registry | 356 |
 | engine-or-web-document | 1 |
 | figure-export | 2 |
 | generated-index | 14 |
-| lean-source | 7,379 |
+| lean-source | 7,380 |
 | lean-source-template | 3 |
 | paper-export | 1 |
 | plain-text-record | 2,149 |
 | project-configuration | 102 |
-| project-guide | 248 |
+| project-guide | 249 |
 | report | 588 |
 | research-document | 614 |
 | result-note | 696 |
@@ -33,7 +33,7 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 
 Evidence roles distinguish registered Lean inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.
 
-The nongenerated source-tree fingerprint is 002a542c6b550875ebbaf568712e9d54f50dd1b178e0d99561edecd035af02b9. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
+The nongenerated source-tree fingerprint is 21ff30204f74e9868c30c94f3f6f6255c9d94b802c0a11fe1699e5ec45d7681e. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
 
 
 ## Directory responsibilities
