@@ -1,5 +1,5 @@
-# Four-module source checkpoint
+# Inactive clock-retry source checkpoint
 
-The executable selects exactly four connected modules, nine full endpoints and twelve compile/replay/audit stages over the unchanged126-provider subset. Its source and genuine authorities are fully pinned in CURRENT_SOURCE_AUTHORITY.json and scope.json. Task33 and separately accepted Task42 remain outside this cohort.
+Actual parent: e206b293211f20a8ad2e9e5ba21e6e60a4c1beaa. DATA: e20a1b95f6c028b7ab74840a2c5ade2bccef4a82. Current first source: be89362881b0613466e69c7a8fcd9a1273486fc3. Genuine: 862b29ca292714e7b088613dc2a802100e9ce648. Original audit: 7d8b315610f7596e33f38e2b1ee310898c86faf5.
 
-DATA1014d9f8d757f274fb706aaae4f21809332104d9 is immutable. The current source core identity is bound only after this source commit exists. Two distinct current control reviews and Root's five-field freeze remain necessary; this checkpoint does not activate a workflow. The complete prepare() body, every restoration module and5290-byte native stage are literal d06. No old proof, original transcript/parser, archive or opaque body was accessed.
+Scope remains4 modules /9 endpoints /12 stages /126 retained providers. All111 physical grafts,126 provider rows and strict runtime callable bodies remain intact. Actual source identity binding and two current controls are pending; this checkpoint is not activation-ready. Root owns the fresh parser derivative.
