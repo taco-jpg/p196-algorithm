@@ -1,0 +1,17 @@
+function checkZeroTenStdLeastRepair433(I,U){
+ const rows=[],eq=(x,y)=>x.bytes===y.bytes&&x.computed_git_blob===y.computed_git_blob&&x.sha256===y.sha256;
+ const identity=b=>U.rawIdentity(U.utf8Encode(b,33554432));
+ const check=(name,f)=>{try{const ok=f();rows.push({name,pass:ok===true});}catch(e){rows.push({name,pass:false,error:String(e)});}};
+ const old=I.source_before.body,fresh=I.source_after.body,C=I.adaptation,inv=JSON.parse(I.inverse.body);
+ check("complete direct raw identities",()=>Object.values(I).filter(x=>x&&typeof x==="object"&&typeof x.body==="string"&&x.record).every(x=>eq(identity(x.body),x.record)));
+ check("fixed old new and unchanged audit pins",()=>I.source_before.record.computed_git_blob==="b7dfa8a347d28419d4df3119cf348f3fb163b0df"&&I.source_after.record.computed_git_blob==="f6e1f8df319bcca21a4b3a08dbb14e5dee53357f"&&I.audit.record.computed_git_blob==="ecbb00e41ce6053d9831e7ac492f7e0532026fa4");
+ check("one complete source pair stage position",()=>inv.counts.pairs===1&&inv.counts.stages===1&&inv.counts.positions===1&&inv.counts.complete_bodies===2&&Object.values(inv.body_pool).every(x=>eq(identity(x.body),x.record)));
+ check("exact forward source reconstruction",()=>old.slice(C.position,C.position+C.before_span.length)===C.before_span&&old.slice(0,C.position)+C.after_span+old.slice(C.position+C.before_span.length)===fresh);
+ check("exact reverse source reconstruction",()=>fresh.slice(C.position,C.position+C.after_span.length)===C.after_span&&fresh.slice(0,C.position)+C.before_span+fresh.slice(C.position+C.after_span.length)===old);
+ check("all outside bytes remain literal",()=>old.slice(0,C.position)===fresh.slice(0,C.position)&&old.slice(C.position+C.before_span.length)===fresh.slice(C.position+C.after_span.length));
+ check("exact reviewed370 block and three bound substitutions",()=>I.shared_source.body.slice(C.donor_start,C.donor_end)===C.donor_span&&C.after_span===C.donor_span.replaceAll("b < N","b ≤ L - 2").replaceAll("j < N","j ≤ L - 2").replaceAll("k < N","k ≤ L - 2")+C.application);
+ check("private header and original finite witness stay literal",()=>{const a=old.indexOf("private theorem first_nine_departure");const b=fresh.indexOf("private theorem first_nine_departure");return a===b&&old.slice(a,C.position)===fresh.slice(b,C.position)&&old.slice(a,C.position).includes("⟨L-2,by omega,Nat.le_refl _,by omega⟩");});
+ check("three unresolved uses removed by shared induction",()=>old.split("\n").filter(x=>x.includes("Nat.find")).length===3&&!fresh.includes("Nat.find")&&C.after_span.includes("induction b using Nat.strongRecOn")&&C.after_span.includes("exact ih k hkb hk")&&C.after_span.endsWith("exact ⟨j,hj.1,hj.2.1,hj.2.2,hPrefix⟩"));
+ check("original audit and author evidence retained",()=>{const first=JSON.parse(I.first_complete.body),prior=JSON.parse(I.original_review.body);return first.audit.body===I.audit.body&&eq(first.audit.record,I.audit.record)&&eq(prior.selected.source,I.source_before.record)&&eq(prior.selected.audit,I.audit.record);});
+ const failures=rows.filter(x=>!x.pass);return {schema:"p196-zero-ten-std-least-focused-checks433-v1",status:failures.length?"FAIL_NARROW_SOURCE_DELTA":"PASS_NARROW_SOURCE_DELTA_UNCOMPILED",counts:{total:rows.length,passed:rows.length-failures.length,failed:failures.length},observations:rows,failures,scope:"Only the new one-span shared least-witness replacement; no ancestor comparison or native execution.",execution:{narrow_invocations:1,old_whole_replays:0,ancestor_replays:0,native:0,finite_search:0}};
+}
