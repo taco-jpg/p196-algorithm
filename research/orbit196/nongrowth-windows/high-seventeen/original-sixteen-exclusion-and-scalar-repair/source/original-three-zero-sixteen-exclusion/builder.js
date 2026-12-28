@@ -1,0 +1,1 @@
+function build(I){if(I.schema!=="root370-global-u16-exclusion-build-input-v1")throw Error("schema");if(I.endpoints.length!==2||I.endpoints.some(e=>e.arguments.length!==8))throw Error("full8/8");return{source:I.source,audit:I.audit};}
