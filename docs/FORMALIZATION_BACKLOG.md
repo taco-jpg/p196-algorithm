@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,162 research/guide documents and 2,181 plain-text records; 3,968 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,163 research/guide documents and 2,181 plain-text records; 3,969 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 36,806 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **3,968 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **3,969 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **3,968 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 140 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 144 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 145 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 2,129 |
-| **[Total](#source-queue)** | **3,968** |
+| **[Total](#source-queue)** | **3,969** |
 
 ## Status meanings
 
@@ -1761,7 +1761,7 @@ Each of the **3,968 source records** appears in exactly one section below. These
 | [reports/RenewalContinuation20261221.md](<../reports/RenewalContinuation20261221.md>) | Scope/open passages at source lines 4, 42, 72, 74. | No candidate located |
 | [reports/UniformBandLeftEndsT24.md](<../reports/UniformBandLeftEndsT24.md>) | Scope/open passages at source lines 3, 41, 55. | No candidate located |
 | [reports/synthesis_2026-10-31/README.md](<../reports/synthesis_2026-10-31/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 8. | No candidate located |
-| [research/checkpoints/folded-dfa-196-fusion/README.md](<../research/checkpoints/folded-dfa-196-fusion/README.md>) | Scope/open passages at source lines 3, 7, 38. Failure/correction mentions at source lines 11, 34, 36, 38, 53. | No candidate located |
+| [research/checkpoints/folded-dfa-196-fusion/README.md](<../research/checkpoints/folded-dfa-196-fusion/README.md>) | Scope/open passages at source lines 3, 9, 40. Failure/correction mentions at source lines 13, 36, 38, 40, 55. | No candidate located |
 | [research/checkpoints/folded-dfa-196-fusion/actions/README.md](<../research/checkpoints/folded-dfa-196-fusion/actions/README.md>) | Scope/open passages at source lines 3, 11, 13. Failure/correction mentions at source lines 19. | No candidate located |
 | [research/checkpoints/folded-dfa-196-fusion/adjacent/README.md](<../research/checkpoints/folded-dfa-196-fusion/adjacent/README.md>) | Scope/open passages at source lines 3, 28. | No candidate located |
 | [research/checkpoints/folded-dfa-196-fusion/fifth-state/README.md](<../research/checkpoints/folded-dfa-196-fusion/fifth-state/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 32. | No candidate located |
@@ -1825,7 +1825,7 @@ Each of the **3,968 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 144.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 145.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1941,6 +1941,7 @@ Each of the **3,968 source records** appears in exactly one section below. These
 | [research/checkpoints/d64b-source17-success-intake-source01/README.md](<../research/checkpoints/d64b-source17-success-intake-source01/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/d64b-source40-quotient-failure01/README.md](<../research/checkpoints/d64b-source40-quotient-failure01/README.md>) | Failure/correction mentions at source lines 5. | No candidate located |
 | [research/checkpoints/folded-dfa-196-fusion/power-refinement/README.md](<../research/checkpoints/folded-dfa-196-fusion/power-refinement/README.md>) | Scope/open passages at source lines 3, 7. Failure/correction mentions at source lines 25. | No candidate located |
+| [research/checkpoints/folded-dfa-196-fusion/transition-images/README.md](<../research/checkpoints/folded-dfa-196-fusion/transition-images/README.md>) | Failure/correction mentions at source lines 20, 30, 32. | No candidate located |
 | [research/checkpoints/serotine1-nongrowth/CHECKPOINT.md](<../research/checkpoints/serotine1-nongrowth/CHECKPOINT.md>) | Scope/open passages at source lines 3, 65. Failure/correction mentions at source lines 3, 63. | No candidate located |
 | [research/checkpoints/serotine1-nongrowth/CONTINUATION2.md](<../research/checkpoints/serotine1-nongrowth/CONTINUATION2.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 27. | [Drafts.Agent12FirstHitFour](DRAFT_INDEX.md#draftsagent12firsthitfour) |
 | [research/checkpoints/serotine1-nongrowth/review/four_step_control_review.md](<../research/checkpoints/serotine1-nongrowth/review/four_step_control_review.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |

@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-655 registered groups; 7,352 distinct active Lean modules; 13,135 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+656 registered groups; 7,373 distinct active Lean modules; 13,137 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -183,6 +183,16 @@ Distinct finite repeated-word actions forced by exact decimal paths from literal
 **Endpoint registry:** [lean/registry.d/Actual196PowerRefinement.json](<../lean/registry.d/Actual196PowerRefinement.json>). **Modules:** 29. **Endpoint registrations:** 2.
 
 **Root modules:** [P196.FoldedDFAMonitor.PowerRefinement.All](<../lean/P196/FoldedDFAMonitor/PowerRefinement/All.lean>).
+
+## Actual196TransitionImageBounds
+
+**registered-result** — Lower bounds on the images of all 19 decimal 196 letter transitions
+
+For each letter the listed number of distinct states must occur in the image of its transition. Proves these necessary bounds by 329 exact prefix collision refutations from the literal 196 trajectory. No certificate existence or stronger total state lower bound is claimed.
+
+**Endpoint registry:** [lean/registry.d/Actual196TransitionImageBounds.json](<../lean/registry.d/Actual196TransitionImageBounds.json>). **Modules:** 21. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.FoldedDFAMonitor.TransitionImages.All](<../lean/P196/FoldedDFAMonitor/TransitionImages/All.lean>).
 
 ## Actual196TwentyOneQueryAssignments
 

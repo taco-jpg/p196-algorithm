@@ -4,6 +4,8 @@
 
 ## Further searches
 
+* [Transition image bounds](transition-images/README.md) verify a lower bound for each of the 19 letter transitions, with new exact synthesis at the 45-state frontier.
+
 * [45-state lower bound](fifth-state/README.md) exhausts the remaining cases for a 44-state machine in Lean and records 365 reusable synthesis inequalities.
 
 * [Power refinement](power-refinement/README.md) gives 119 additional Lean inequalities and preserves 13 new fixed-size synthesis failures.
