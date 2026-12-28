@@ -68,3 +68,5 @@ const _U = makeEvidenceUtilities();
 function H(text){const b=_U.utf8encode(text);return {bytes:b.length,sha256:_U.sha256(b),git_blob:defsGitBlob(b,_U)};}
 
 module.exports={H};
+
+module.exports.U=_U;
