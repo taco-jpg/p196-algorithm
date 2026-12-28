@@ -1,0 +1,25 @@
+from pathlib import Path
+import json,hashlib
+R=Path(__file__).resolve().parent;P=R/"inputs/final-local";J=lambda p:json.loads(p.read_text())
+m=J(R/"INDEPENDENT_CONTROL_REVIEW.json");p=J(P/"gate_pins.json");q=J(P/"CONTROL_REVIEW_REQUIREMENTS.json");b=J(R/"IMMUTABLE_CURRENT_BINDING.json");checks=[]
+def ck(n,x):checks.append({"name":n,"passed":bool(x)})
+ck("schema and required status",m["schema"]==1 and m["status"]==q["required_status"])
+ck("exact actual candidate",m["candidate"]==b["candidate"])
+ck("approved scope",m["approved_scope"]==p["new_scope"])
+ck("approved limits",m["approved_limits"]==p["limits"])
+ck("four exact code approvals",m["approved_code_sha256"]=={n:p["files"][n] for n in p["code_paths"]} and len(m["approved_code_sha256"])==4)
+ck("89 exact immutable approvals",m["approved_immutable_input_sha256"]=={n:h for n,h in p["files"].items() if n!="INDEPENDENT_CONTROL_REVIEW.json"} and len(m["approved_immutable_input_sha256"])==89)
+ck("workflow approval",m["approved_workflow_sha256"]==p["files"]["WORKFLOW.yml"])
+ck("handoff approval",m["approved_input_handoff_sha256"]==p["files"]["ACCEPTED63_HANDOFF.json"])
+ck("six exact targets",m["approved_targets"]==p["targets"] and len(m["approved_targets"])==6)
+ck("six exact genuine source authorities",m["approved_source_authorities"]==J(P/"SOURCE_CURRENT_BINDINGS.json")["source_authorities"])
+ck("six full original types",m["approved_complete_endpoints"]==J(P/"ENDPOINTS.json")["endpoints"] and all(e["original_binders"]==17 and e["original_premises"]==14 and e["original_conclusion_implications"]==5 for e in m["approved_complete_endpoints"]))
+ck("exact original verifier",m["approved_original_verifier"]==J(P/"ORIGINAL_INPUT_API_CONTRACT.json")["verifier"])
+ck("actual bound context",m["approved_original_context"]==b["context"])
+ck("actual frozen claim",m["native_claim"]==J(P/"ACTUAL_NATIVE_CLAIM.json"))
+ck("no execution or admission",m["native_acceptance"] is False and m["compiled_by_this_review"] is False and m["actual_run"] is None and m["new_objects"] is None and all(x==0 for x in m["execution"].values()))
+ck("truthful current counts",m["static_verification"]=={"independent_current_checks":428,"early_current":250,"final_current":178,"failed":0,"author_current_exact_reproduction":218,"author_previous138_reexecuted":False})
+ck("all required consumer fields",set(q["approval_fields"]).issubset(m))
+ck("same four activation fields",m["original_context_followup_contract"]["activation_exact_four_fields"]==["enabled","activation_blockers","control_review","files.INDEPENDENT_CONTROL_REVIEW.json"])
+report={"schema":1,"status":"PASS_CURRENT_RECEIPT_SCHEMA" if all(x["passed"] for x in checks) else "FAIL_CURRENT_RECEIPT_SCHEMA","check_count":len(checks),"failed":[x for x in checks if not x["passed"]],"checks":checks,"native_or_original_executions":0}
+(R/"INPUT_SCHEMA_CHECKS.json").write_text(json.dumps(report,indent=2)+"\n");print(json.dumps({"schema_checks":len(checks),"failed":report["failed"]}))
