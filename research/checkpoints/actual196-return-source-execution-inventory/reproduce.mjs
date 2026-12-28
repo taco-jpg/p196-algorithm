@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+const H = new Function(readFileSync("hash_runtime.js","utf8")+";return H;")();
+const check = new Function(readFileSync("check_inventory.js","utf8")+";return checkInventory;")();
+const files = {};
+for (const p of ["INVENTORY.json","PROVIDER_UNION122.json","EXECUTION_SLICES.json","EXCLUDED_RESEARCH.json","ACTUAL_BINDINGS.json","ACCEPTED_INTERFACE_BOUNDARY.json","READER_CORRECTIONS.json"]) files[p]=readFileSync(p,"utf8");
+const manifest=JSON.parse(files["INVENTORY.json"]);
+for (const e of [...manifest.modules,manifest.additional_candidate]) files[e.path]=readFileSync(e.path,"utf8");
+const result=check({files},H);
+console.log(JSON.stringify(result,null,2));
+process.exitCode=result.checks_failed?1:0;
