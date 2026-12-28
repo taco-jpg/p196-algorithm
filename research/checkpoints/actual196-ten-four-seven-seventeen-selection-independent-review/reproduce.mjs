@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const {check}=require("./check_source.cjs");
+const {checkReport}=require("./check_report.cjs");
+const read=n=>JSON.parse(fs.readFileSync(new URL(n,import.meta.url),"utf8"));
+const I=read("INPUTS.json"),R=read("COMBINED_REVIEW.json");
+const c=check(I),r=checkReport(R,I,c);
+if(JSON.stringify(c)!==JSON.stringify(read("CHECKS.json"))||JSON.stringify(r)!==JSON.stringify(read("REPORT_CHECKS.json")))throw new Error("Returned checks differ");
+if(c.checks_failed||r.checks_failed)throw new Error("Independent review checks failed");
+console.log(JSON.stringify({source:c.checks_passed,report:r.checks_passed,failed:0,native_acceptance:false}));
