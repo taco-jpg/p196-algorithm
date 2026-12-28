@@ -78,9 +78,10 @@ example
     carry U 4=(U 3+1)/10 ∧ carry (T U L) 4=T U L 3/10 ∧
     carry (R U L) 4=(R U L 3+1)/10 ∧
     (U 3=5 → h=1) ∧
-    ((U 3=5 ∧ T U L 3=12 ∧ R U L 3=4+k ∧ G 3=9+2*k+j ∧ h=1) ∨
+    (G 3≠12 ∧ G 3≠17) ∧
+    ((U 3=5 ∧ T U L 3=12 ∧ R U L 3=4+k ∧ G 3=9+2*k+j ∧ h=1 ∧ k+j≤1) ∨
     (U 3=6 ∧ T U L 3=13 ∧ R U L 3=6+k ∧ G 3=13+2*k+j ∧ h=0) ∨
-    (U 3=6 ∧ T U L 3=14 ∧ R U L 3=8 ∧ G 3=17+j ∧ h=1 ∧ k=0) ∨
+    (U 3=6 ∧ T U L 3=14 ∧ R U L 3=8 ∧ G 3=18 ∧ h=1 ∧ k=0 ∧ j=1) ∨
     (U 3=6 ∧ T U L 3=14 ∧ R U L 3=9 ∧ G 3=9 ∧ h=1 ∧ k=1 ∧ j=0) ∨
     (U 3=9 ∧ T U L 3=9 ∧ R U L 3=9 ∧ G 3=9 ∧ h=0 ∧ k=1 ∧ j=0)) ∧
     (G 3=9 →
@@ -124,9 +125,10 @@ example
     carry U 4=(U 3+1)/10 ∧ carry (T U L) 4=T U L 3/10 ∧
     carry (R U L) 4=(R U L 3+1)/10 ∧
     (U 3=5 → h=1) ∧
-    ((U 3=5 ∧ T U L 3=12 ∧ R U L 3=4+k ∧ G 3=9+2*k+j ∧ h=1) ∨
+    (G 3≠12 ∧ G 3≠17) ∧
+    ((U 3=5 ∧ T U L 3=12 ∧ R U L 3=4+k ∧ G 3=9+2*k+j ∧ h=1 ∧ k+j≤1) ∨
     (U 3=6 ∧ T U L 3=13 ∧ R U L 3=6+k ∧ G 3=13+2*k+j ∧ h=0) ∨
-    (U 3=6 ∧ T U L 3=14 ∧ R U L 3=8 ∧ G 3=17+j ∧ h=1 ∧ k=0) ∨
+    (U 3=6 ∧ T U L 3=14 ∧ R U L 3=8 ∧ G 3=18 ∧ h=1 ∧ k=0 ∧ j=1) ∨
     (U 3=6 ∧ T U L 3=14 ∧ R U L 3=9 ∧ G 3=9 ∧ h=1 ∧ k=1 ∧ j=0) ∨
     (U 3=9 ∧ T U L 3=9 ∧ R U L 3=9 ∧ G 3=9 ∧ h=0 ∧ k=1 ∧ j=0)) ∧
     (G 3=9 →

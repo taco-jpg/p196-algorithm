@@ -8,8 +8,9 @@ The complete canonical t-7 incoming row is reused from the parent witness.
 The admitted zero-back growing-nine obstruction is applied once at index4,
 including the whole SAME map through its outer column. No ray is reproved.
 U3five and U3six use direct scalar equations, never a zero/negative offset.
-U3nine uses the admitted positive offset3. Five pre-guard row groups retain
-all physical reflected bits, including the possible G3eighteen value.
+U3nine uses the admitted positive offset3. The original E3 exclusions remove G3twelve/seventeen, yielding five
+trimmed row groups with all physical reflected bits. G3eighteen remains
+permitted by this profile; the column2-only exclusion is not extended.
 G3nine has THREE rows. Both actual incoming A phases and the zero phase's
 free adjacent reflected bits remain. No extra original caller premise,
 following guard, finite search, native execution, or global exclusion.
@@ -69,6 +70,21 @@ private theorem reflected_window (q : Nat → Nat) (L i : Nat)
     (q i+backCarry q L (i+1))
     (output_bounded q (L-1-i))
     (back_column_equation q L i ha.2.2.2.1 hi)
+
+private theorem scalar_nine_bit (b : Nat) (hb : b≤1) :
+    (9+b)/10=b := by
+  omega
+
+private theorem scalar_nine_second_split (g e c b n : Nat)
+    (hg : g≤18) (hb : b≤1) (hn : n≤1)
+    (hLow : c=(g+1)/10) (hBack : b=(g+n)/10)
+    (hBalance : e+10*(c+b)=g+10+b) :
+    g=9 ∨ (g≤8 ∧ e=g+10) ∨ (10≤g ∧ b=1 ∧ e+9=g) := by
+  by_cases hSmall : g≤8
+  · exact Or.inr (Or.inl ⟨hSmall,by omega⟩)
+  · by_cases hNine : g=9
+    · exact Or.inl hNine
+    · exact Or.inr (Or.inr ⟨by omega,by omega,by omega⟩)
 
 private theorem scalar_cancel_matched_six (x c a h b : Nat)
     (he : x+10*(c+h)=a+(6+9*h)+h+b) :
@@ -172,6 +188,22 @@ private theorem scalar_seventeen_not_nine (j : Nat)
     (he : 17+j=9) : False := by
   omega
 
+private theorem scalar_third_exclusions (g e b : Nat)
+    (hSplit : g=9 ∨ (g≤8 ∧ e=g+10) ∨ (10≤g ∧ b=1 ∧ e+9=g))
+    (hThree : e≠3) (hEight : e≠8) :
+    g≠12 ∧ g≠17 := by
+  omega
+
+private theorem scalar_twelve_filter (z k j : Nat)
+    (hk : k≤1) (hj : j≤1) (he : z=9+2*k+j) (hn : z≠12) :
+    k+j≤1 := by
+  omega
+
+private theorem scalar_seventeen_filter (z j : Nat)
+    (hj : j≤1) (he : z=17+j) (hn : z≠17) :
+    z=18 ∧ j=1 := by
+  omega
+
 private theorem incoming_third_phases
     (A : Nat → Nat) (N x : Nat) (hA : Admissible N A) (hN : 5≤N)
     (hGrow : carry A N=1)
@@ -257,6 +289,49 @@ private theorem incoming_five_reflected_one
         hLow4 hBack4 hZero)
   · exact scalar_nonzero_bit (backCarry U (N+1) 4) hBit hZero
 
+private theorem third_nine_guard_filter
+    (G E : Nat → Nat) (W : Nat)
+    (hG : Admissible W G) (hW : 4≤W)
+    (hGrow : carry G W=1)
+    (hGE : ∀ m, m<W+1 → nextColumns G W m=E m)
+    (hG0 : G 0=11) (hG1 : G 1=9) (hG2 : G 2=9)
+    (hExcluded : E 3≠3 ∧ E 3≠8) :
+    G 3≠12 ∧ G 3≠17 := by
+  have hLow1 : carry G 1=1 := by
+    change (G 0+carry G 0)/10=1
+    rw [hG0]
+    rfl
+  have hLow2 : carry G 2=1 := by
+    change (G 1+carry G 1)/10=1
+    rw [hG1,hLow1]
+    rfl
+  have hLow3 : carry G 3=1 := by
+    change (G 2+carry G 2)/10=1
+    rw [hG2,hLow2]
+    rfl
+  have hBack3Bit := backCarry_bounded G W 3 hG.2.2.1
+  have hBack4Bit := backCarry_bounded G W 4 hG.2.2.1
+  have hBack2Eq := reflected_eq G W 2 hG (by omega)
+  rw [hG2] at hBack2Eq
+  have hBackJoin : backCarry G W 2=backCarry G W 3 :=
+    hBack2Eq.trans (scalar_nine_bit (backCarry G W 3) hBack3Bit)
+  have hLow4 : carry G 4=(G 3+1)/10 := by
+    change (G 3+carry G 3)/10=(G 3+1)/10
+    rw [hLow3]
+  have hBack3Eq := reflected_eq G W 3 hG (by omega)
+  have hRaw := growing_balance G W 3 hG (by decide) (by omega) hGrow
+  change nextColumns G W 3+10*(carry G 4+backCarry G W 2)=
+    G 3+G 2+carry G 3+backCarry G W 3 at hRaw
+  rw [hGE 3 (by omega),hG2,hLow3,hBackJoin] at hRaw
+  have hBalance : E 3+10*(carry G 4+backCarry G W 3)=
+      G 3+10+backCarry G W 3 := by
+    exact hRaw
+  have hSplit := scalar_nine_second_split (G 3) (E 3) (carry G 4)
+    (backCarry G W 3) (backCarry G W 4) (hG.2.2.1 3 (by omega))
+    hBack3Bit hBack4Bit hLow4 hBack3Eq hBalance
+  exact scalar_third_exclusions (G 3) (E 3) (backCarry G W 3)
+    hSplit hExcluded.1 hExcluded.2
+
 private theorem third_scalar_rows
     (x y r z h k j : Nat)
     (hh : h≤1) (hk : k≤1) (hj : j≤1)
@@ -320,12 +395,38 @@ private theorem third_nine_rows
   · exact Or.inr (Or.inl ⟨hX,hY,hR,hH,hK,hJ⟩)
   · exact Or.inr (Or.inr ⟨hX,hY,hR,hH,hK,hJ⟩)
 
+private theorem third_filtered_rows
+    (x y r z h k j : Nat) (hk : k≤1) (hj : j≤1)
+    (hNo : z≠12 ∧ z≠17)
+    (hRows : (x=5 ∧ y=12 ∧ r=4+k ∧ z=9+2*k+j ∧ h=1) ∨
+    (x=6 ∧ y=13 ∧ r=6+k ∧ z=13+2*k+j ∧ h=0) ∨
+    (x=6 ∧ y=14 ∧ r=8 ∧ z=17+j ∧ h=1 ∧ k=0) ∨
+    (x=6 ∧ y=14 ∧ r=9 ∧ z=9 ∧ h=1 ∧ k=1 ∧ j=0) ∨
+    (x=9 ∧ y=9 ∧ r=9 ∧ z=9 ∧ h=0 ∧ k=1 ∧ j=0)) :
+    (x=5 ∧ y=12 ∧ r=4+k ∧ z=9+2*k+j ∧ h=1 ∧ k+j≤1) ∨
+    (x=6 ∧ y=13 ∧ r=6+k ∧ z=13+2*k+j ∧ h=0) ∨
+    (x=6 ∧ y=14 ∧ r=8 ∧ z=18 ∧ h=1 ∧ k=0 ∧ j=1) ∨
+    (x=6 ∧ y=14 ∧ r=9 ∧ z=9 ∧ h=1 ∧ k=1 ∧ j=0) ∨
+    (x=9 ∧ y=9 ∧ r=9 ∧ z=9 ∧ h=0 ∧ k=1 ∧ j=0) := by
+  rcases hRows with ⟨hX,hY,hR,hZ,hH⟩ | ⟨hX,hY,hR,hZ,hH⟩ |
+    ⟨hX,hY,hR,hZ,hH,hK⟩ | ⟨hX,hY,hR,hZ,hH,hK,hJ⟩ |
+    ⟨hX,hY,hR,hZ,hH,hK,hJ⟩
+  · have hTail := scalar_twelve_filter z k j hk hj hZ hNo.1
+    exact Or.inl ⟨hX,hY,hR,hZ,hH,hTail⟩
+  · exact Or.inr (Or.inl ⟨hX,hY,hR,hZ,hH⟩)
+  · obtain ⟨hZ18,hJ⟩ := scalar_seventeen_filter z j hj hZ hNo.2
+    exact Or.inr (Or.inr (Or.inl ⟨hX,hY,hR,hZ18,hH,hK,hJ⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hX,hY,hR,hZ,hH,hK,hJ⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hX,hY,hR,hZ,hH,hK,hJ⟩)))
+
 private theorem actual_third_profile
-    (t W : Nat) (g p : Nat → Nat) (L : Nat)
+    (t ell W : Nat) (d e g p : Nat → Nat) (L : Nat)
+    (hK3 : K3NotNine t ell W d e g)
     (hHistory : EarlierHistory t W g p L)
     (hcU : carry (columnSum p L) L=0)
     (hcT : carry (T (columnSum p L) L) L=0)
     (hcR : carry (R (columnSum p L) L) L=0)
+    (hEleven : columnSum g W 0=11) (hGNine : columnSum g W 1=9)
     (hGTwo : columnSum g W 2=9)
     (hData : let u := columnSum p L
     let G := columnSum g W
@@ -372,9 +473,10 @@ private theorem actual_third_profile
     carry U 4=(U 3+1)/10 ∧ carry (T U L) 4=T U L 3/10 ∧
     carry (R U L) 4=(R U L 3+1)/10 ∧
     (U 3=5 → h=1) ∧
-    ((U 3=5 ∧ T U L 3=12 ∧ R U L 3=4+k ∧ G 3=9+2*k+j ∧ h=1) ∨
+    (G 3≠12 ∧ G 3≠17) ∧
+    ((U 3=5 ∧ T U L 3=12 ∧ R U L 3=4+k ∧ G 3=9+2*k+j ∧ h=1 ∧ k+j≤1) ∨
     (U 3=6 ∧ T U L 3=13 ∧ R U L 3=6+k ∧ G 3=13+2*k+j ∧ h=0) ∨
-    (U 3=6 ∧ T U L 3=14 ∧ R U L 3=8 ∧ G 3=17+j ∧ h=1 ∧ k=0) ∨
+    (U 3=6 ∧ T U L 3=14 ∧ R U L 3=8 ∧ G 3=18 ∧ h=1 ∧ k=0 ∧ j=1) ∨
     (U 3=6 ∧ T U L 3=14 ∧ R U L 3=9 ∧ G 3=9 ∧ h=1 ∧ k=1 ∧ j=0) ∨
     (U 3=9 ∧ T U L 3=9 ∧ R U L 3=9 ∧ G 3=9 ∧ h=0 ∧ k=1 ∧ j=0)) ∧
     (G 3=9 →
@@ -477,9 +579,28 @@ private theorem actual_third_profile
     have hReflected := incoming_five_reflected_one A U N hA hUNext hN
       hGrow hWholeMap hA3 hLow4 hBack3 hBack4
     simpa only [hWidthGrow] using hReflected
-  have hRows := third_scalar_rows (U 3) (T U L 3) (R U L 3) (G 3)
+  have hRawRows := third_scalar_rows (U 3) (T U L 3) (R U L 3) (G 3)
     (backCarry U L 4) (backCarry (T U L) L 4) (backCarry (R U L) L 4)
     hh hk hj hValues hFive hFirst hRefT hEmitR hRefR hEmitG
+  let E := columnSum e ell
+  have hGCanonical := hK3.2.2.1
+  have hGrowG := hK3.2.2.2.1
+  have hFull := hK3.2.2.2.2.2.1
+  have hProfile := hFull.previous.original.entry.full.profiled
+  have hWidthE := hFull.previous.original.entry.incoming_width
+  have hG : Admissible W G :=
+    NormalizationBridge.canonical_admissible (orbit 196 (t-3)) g W hGCanonical
+  have hGE : ∀ m, m<W+1 → nextColumns G W m=E m := by
+    intro m hm
+    exact hFull.previous.original.entry.incoming_columns m (by omega)
+  have hExcluded : E 3≠3 ∧ E 3≠8 := by
+    have hx := hProfile.three (by rfl) 3 (by omega)
+    exact ⟨hx.2.2.1,hx.2.2.2.1⟩
+  have hNo := third_nine_guard_filter G E W hG (by omega) hGrowG hGE
+    hEleven hGNine hGTwo hExcluded
+  have hRows := third_filtered_rows (U 3) (T U L 3) (R U L 3) (G 3)
+    (backCarry U L 4) (backCarry (T U L) L 4) (backCarry (R U L) L 4)
+    hk hj hNo hRawRows
   have hULow4 : carry U 4=(U 3+1)/10 := by
     change (U 3+carry U 3)/10=(U 3+1)/10
     rw [hULow3]
@@ -496,7 +617,7 @@ private theorem actual_third_profile
     intro hGNine
     have hCases := third_nine_rows (U 3) (T U L 3) (R U L 3) (G 3)
       (backCarry U L 4) (backCarry (T U L) L 4) (backCarry (R U L) L 4)
-      hRows hGNine
+      hRawRows hGNine
     rcases hCases with ⟨hX,hY,hR3,hH,hK,hJ⟩ |
       ⟨hX,hY,hR3,hH,hK,hJ⟩ | ⟨hX,hY,hR3,hH,hK,hJ⟩
     · exact Or.inl ⟨hX,hY,hR3,
@@ -511,7 +632,7 @@ private theorem actual_third_profile
         by simpa only [hX] using hULow4,
         by simpa only [hY] using hTLow4,
         by simpa only [hR3] using hRLow4,hH,hK,hJ⟩)
-  exact ⟨hValues,hh,hk,hj,hULow4,hTLow4,hRLow4,hFive,hRows,hNine,
+  exact ⟨hValues,hh,hk,hj,hULow4,hTLow4,hRLow4,hFive,hNo,hRows,hNine,
     a,N,ha,hWidthGrow,hGrow,hActualMap,hA1,hALow2,hPrevious,hALow3,
     hPhases.2.1,hPhases.2.2.1,hPhases.2.2.2.1,hPhases.2.2.2.2⟩
 
@@ -584,9 +705,10 @@ theorem global_not_nine_three_nongrowing_nine_eight_nine_third_profile
     carry U 4=(U 3+1)/10 ∧ carry (T U L) 4=T U L 3/10 ∧
     carry (R U L) 4=(R U L 3+1)/10 ∧
     (U 3=5 → h=1) ∧
-    ((U 3=5 ∧ T U L 3=12 ∧ R U L 3=4+k ∧ G 3=9+2*k+j ∧ h=1) ∨
+    (G 3≠12 ∧ G 3≠17) ∧
+    ((U 3=5 ∧ T U L 3=12 ∧ R U L 3=4+k ∧ G 3=9+2*k+j ∧ h=1 ∧ k+j≤1) ∨
     (U 3=6 ∧ T U L 3=13 ∧ R U L 3=6+k ∧ G 3=13+2*k+j ∧ h=0) ∨
-    (U 3=6 ∧ T U L 3=14 ∧ R U L 3=8 ∧ G 3=17+j ∧ h=1 ∧ k=0) ∨
+    (U 3=6 ∧ T U L 3=14 ∧ R U L 3=8 ∧ G 3=18 ∧ h=1 ∧ k=0 ∧ j=1) ∨
     (U 3=6 ∧ T U L 3=14 ∧ R U L 3=9 ∧ G 3=9 ∧ h=1 ∧ k=1 ∧ j=0) ∨
     (U 3=9 ∧ T U L 3=9 ∧ R U L 3=9 ∧ G 3=9 ∧ h=0 ∧ k=1 ∧ j=0)) ∧
     (G 3=9 →
@@ -612,7 +734,8 @@ theorem global_not_nine_three_nongrowing_nine_eight_nine_third_profile
     t ell W d e g hCommon hK3
   refine ⟨hParent,?_⟩
   intro p L hHistory hEleven hcU hcT hcR hGNine hUEight hGTwo
-  exact actual_third_profile t W g p L hHistory hcU hcT hcR hGTwo
+  exact actual_third_profile t ell W d e g p L hK3 hHistory hcU hcT hcR
+    hEleven hGNine hGTwo
     (hParent.2 p L hHistory hEleven hcU hcT hcR hGNine hUEight)
 
 #print axioms global_not_nine_three_nongrowing_nine_eight_nine_third_profile
