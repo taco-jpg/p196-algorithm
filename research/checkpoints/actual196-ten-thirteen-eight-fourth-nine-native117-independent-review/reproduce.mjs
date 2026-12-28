@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+const dir=path.dirname(fileURLToPath(import.meta.url)),require=createRequire(import.meta.url);
+const hm=require("./hash_runtime.cjs"),memo=new Map(),H=s=>{if(!memo.has(s))memo.set(s,hm.H(s));return memo.get(s);};
+const read=n=>fs.readFileSync(path.join(dir,n),"utf8"),json=n=>JSON.parse(read(n));
+const assert=(p,m)=>{if(!p)throw new Error(m);},pin=(s,p,l)=>{const x=H(s);assert(x.bytes===p.bytes&&x.sha256===p.sha256&&x.git_blob===p.git_blob,l+" pin");};
+const report=json("COMBINED_REVIEW.json"),inputText=read("INPUTS.json");
+pin(inputText,report.evidence.inputs,"complete review inputs");pin(read("check_source.cjs"),report.evidence.checker,"independent source checker");
+const input=JSON.parse(inputText),source=require("./check_source.cjs")(input,H),contract=require("./check_report.cjs")(report,input,source,H);
+assert(source.checks_failed===0&&contract.checks_failed===0,"current review failure");
+const expected=json("CHECK_RESULTS.json");assert(JSON.stringify(source)===JSON.stringify(expected.source),"source reproduction");assert(JSON.stringify(contract)===JSON.stringify(expected.report_contract),"report reproduction");
+console.log(JSON.stringify({schema:"p196-native117-general-eight-returned-reproduction-v1",source,report_contract:contract,checks_passed:source.checks_passed+contract.checks_passed,checks_failed:0,complete_input_pin_verified:true,whole_reference_count:input.references.length,author_checker_invocations:0,scalar_suite_invocations:0,native_invocations:0,original_parser_invocations:0}));
