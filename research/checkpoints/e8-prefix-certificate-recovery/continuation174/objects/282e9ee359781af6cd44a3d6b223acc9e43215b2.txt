@@ -1,0 +1,32 @@
+async function reproduceSharedCarryDraft02(fetchPinnedText) {
+ const pins = {"H":"bf64ce3b3d936f120ef6fde3438353dfa885faa4","G":"22b22ee560f7e90636b8544186ff42af8ea762bd","parser":"43babd9da2c997850e9799f974532e934c1aaea2","verifier":"507a5e00d54f9569f5bcdafad899328d978f24f7","inputs":"e7e522239e5dbe59ab0c4bf92a4ff4abafbf1b61","checks":"5e0f6a9b02d517d774067fee779cc8a035e12334"};
+ const hs = await fetchPinnedText(pins.H);
+ const load = key => key === "RootRecoveryUtilitiesSource" ? hs : undefined;
+ const gs = await fetchPinnedText(pins.G);
+ const G = eval(gs);
+ const ps = await fetchPinnedText(pins.parser);
+ const vs = await fetchPinnedText(pins.verifier);
+ const ins = await fetchPinnedText(pins.inputs);
+ const expected = await fetchPinnedText(pins.checks);
+ for (const [name, text] of [["H",hs],["G",gs],["parser",ps],["verifier",vs],["inputs",ins],["checks",expected]]) {
+  if (typeof text !== "string" || G.textPin(text).git_blob !== pins[name]) throw new Error("Full ordinary text identity: " + name);
+ }
+ const input = JSON.parse(ins), bodies = {};
+ const fetched = await Promise.allSettled(Object.entries(input.roles).map(async ([role,pin]) => {
+  const text = await fetchPinnedText(pin.git_blob), actual = G.textPin(text);
+  for (const f of ["git_blob","sha256","bytes"]) if (actual[f] !== pin[f]) throw new Error(role + " " + f);
+  return [pin.git_blob,text];
+ }));
+ for (const result of fetched) {
+  if (result.status !== "fulfilled") throw result.reason;
+  bodies[result.value[0]] = result.value[1];
+ }
+ const checks = eval("(" + vs + ")")(input,bodies,G,eval("(" + ps + ")"));
+ const exact = JSON.stringify(checks,null,2) + "\n";
+ if (exact !== expected || checks.failed !== 0) throw new Error("Independent check output mismatch");
+ return {schema:"p196.e8-fifth-shared-carry-draft02-genuine-reproduction.v1",
+  status:"PASS_EXACT_COMPLETE_CHECK_OUTPUT",source:input.roles.current_appender,
+  verifier:G.textPin(vs),inputs:G.textPin(ins),checks:G.textPin(exact),
+  passed:checks.passed,failed:checks.failed,budget:"UNESTABLISHED",actual626:null,
+  source_or_native_execution:false,new_kernel_credit:0};
+}

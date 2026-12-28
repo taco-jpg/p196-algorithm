@@ -1,0 +1,12 @@
+(function reproduceSeventhOriginalAdmission(roles,readText,G){
+ const pinEq=(a,b)=>["git_blob","sha256","bytes"].every(k=>a[k]===b[k]);
+ function checked(pin){const s=readText(pin.git_blob);if(typeof s!=="string"||!pinEq(G.textPin(s),pin))throw Error("ordinary input identity "+pin.git_blob);return s;}
+ function assemble(mp){const m=JSON.parse(checked(mp));const s=m.parts.slice().sort((a,b)=>a.index-b.index).map(x=>checked(x.pin)).join("");if(!pinEq(G.textPin(s),m.whole))throw Error("whole parts identity");return JSON.parse(s);}
+ const input=JSON.parse(checked(roles.semantic_input)),texts=Object.fromEntries(Object.entries(input.bodies).map(([k,p])=>[k,checked(p)]));
+ const semantic=eval(checked(roles.semantic_verifier))(input,texts,G);
+ if(!pinEq(G.textPin(JSON.stringify(semantic,null,2)+"\n"),roles.semantic_checks))throw Error("semantic reproduction mismatch");
+ const gi=assemble(roles.graft_input_parts),expected=assemble(roles.graft_checks_parts),pub=JSON.parse(texts.publication);
+ const graft=eval(checked(roles.graft_verifier))(gi,pub,{"18058317775":JSON.parse(texts.parts_18058317775),"18059406111":JSON.parse(texts.parts_18059406111)},G);
+ if(JSON.stringify(graft)!==JSON.stringify(expected))throw Error("graft reproduction mismatch");
+ return {schema:"p196.e8.seventh-native02-admission-pure-reproduction.v1",status:"PASS_EXACT_REPRODUCTION",semantic_checks:semantic.counts,graft_checks:graft.counts,semantic_output:roles.semantic_checks,graft_output_parts:roles.graft_checks_parts,compiler_calls:0,checker_calls:0,original_calls:0,opaque_body_reads:0,ref_writes:0};
+})
