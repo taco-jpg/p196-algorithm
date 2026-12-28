@@ -1,0 +1,48 @@
+theorem same_offset_two_low_zero_successor
+    (A P U : Nat → Nat) (V W L i base : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hWV : W = V + 1) (hLW : L = W + 1) (hi : i + 1 < V)
+    (hA0 : A 0 ≤ 9) (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hBase : base ≤ 2) (hCurrent : P i = base + 2)
+    (hLow : carry P (i + 1) = 0) (hMatch : Matched A V i base) :
+    base ≤ P (i + 1) + 1 ∧ P (i + 1) ≤ base + 10 ∧
+    base + 2 ≤ U (i + 1) ∧ U (i + 1) ≤ base + 12 ∧
+    ((base ≤ P (i + 1) ∧ P (i + 1) ≤ base + 9 ∧
+      Matched A V (i + 1) (P (i + 1) - base) ∧ i + 2 < V ∧ i + 4 < L ∧
+      ((P (i + 1) ≤ 8 ∧ U (i + 1) = P (i + 1) + base + 2 ∧ carry P (W - (i + 1)) = 0) ∨
+       (P (i + 1) = 9 ∧ U (i + 1) = base + 11 + carry P (W - (i + 1))) ∨
+       (10 ≤ P (i + 1) ∧ U (i + 1) + 7 = P (i + 1) + base ∧ carry P (W - (i + 1)) = 1))) ∨
+     (0 < base ∧ P (i + 1) + 1 = base ∧ U (i + 1) = 2 * base + 1 ∧
+      LowerMismatch A V (i + 1) ∧ carry P (W - (i + 1)) = 0) ∨
+     (P (i + 1) = base + 10 ∧ U (i + 1) = 2 * base + 3 ∧
+      UpperMismatch A V (i + 1) ∧ carry P (W - (i + 1)) = 1 ∧ i + 4 ≤ V ∧ i + 6 ≤ L)) := by
+  have phase := (same_matched_ancestor_phase_step A P V i base hA hi hGrowA hAP (by omega) hMatch).2
+  have kBit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+  have eBit := row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)
+  have backP : carry P (W - (i + 1)) = (P (i + 1) + carry P (W - (i + 2))) / 10 := by
+    simpa only [Nat.add_assoc] using row_high P W (i + 1) hP (by omega)
+  have emitU : U (i + 1) = P (i + 1) % 10 + (base + 2 + carry P (W - (i + 1))) % 10 := by
+    have he := row_grow P W i hP (by omega) hGrowP
+    rw [hPU (i + 1) (by omega),hLow,Nat.add_zero,hCurrent] at he
+    exact he
+  obtain ⟨uLo,uHi⟩ := offset_two_output_bounds base (P (i + 1)) (carry P (W - (i + 1))) (U (i + 1)) hBase kBit emitU
+  rcases phase with ⟨nextBase,nextBound,nextMatch,sum⟩ | ⟨lower,sum⟩ | ⟨upper,sum⟩
+  · have baseValue : nextBase = P (i + 1) - base := by omega
+    rw [baseValue] at nextMatch
+    have room := matched_terminal_room A V (i + 1) (P (i + 1) - base) hi hA0 hGrowA nextMatch
+    have output := offset_two_normal_output base (P (i + 1)) (carry P (W - (i + 1)))
+      (carry P (W - (i + 2))) (U (i + 1)) hBase (by omega) kBit eBit backP emitU
+    exact ⟨by omega,by omega,uLo,uHi,Or.inl ⟨by omega,by omega,nextMatch,by omega,by omega,output⟩⟩
+  · obtain ⟨k0,uValue⟩ := offset_two_lower_output base (P (i + 1)) (carry P (W - (i + 1)))
+      (carry P (W - (i + 2))) (U (i + 1)) hBase eBit sum backP emitU
+    exact ⟨by omega,by omega,uLo,uHi,Or.inr (Or.inl ⟨by omega,sum,uValue,lower,k0⟩)⟩
+  · obtain ⟨k1,uValue⟩ := offset_two_upper_output base (P (i + 1)) (carry P (W - (i + 1)))
+      (carry P (W - (i + 2))) (U (i + 1)) hBase eBit sum backP emitU
+    have delta := row_bit A V (V - (i + 2)) hA (Nat.sub_le _ _)
+    have nextHigh : carry A (V - (i + 1)) = (A (i + 1) + carry A (V - (i + 2))) / 10 := row_high A V (i + 1) hA hi
+    rw [upper.1,upper.2.2] at nextHigh
+    have deltaOne : carry A (V - (i + 2)) = 1 := by omega
+    have room := upper_room A V i hA0 deltaOne
+    exact ⟨by omega,by omega,uLo,uHi,Or.inr (Or.inr ⟨sum,uValue,upper,k1,room,by omega⟩)⟩
