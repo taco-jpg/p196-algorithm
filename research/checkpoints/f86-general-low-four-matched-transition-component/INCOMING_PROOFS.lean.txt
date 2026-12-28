@@ -1,0 +1,78 @@
+private theorem eleven_four_digits (p k n u : Nat)
+    (hp : p ≤ 14) (hn : n ≤ 1)
+    (hBack : k = (p + n) / 10) (he : u = (p + 1) % 10 + 1 + k)
+    (hValues : u = 4 ∨ u = 7 ∨ u = 8 ∨ u = 9) :
+    (u = 4 ∧ ((p = 2 ∧ k = 0) ∨ (p = 11 ∧ k = 1))) ∨
+    (u = 7 ∧ ((p = 5 ∧ k = 0) ∨ (p = 14 ∧ k = 1))) ∨
+    (u = 8 ∧ p = 6 ∧ k = 0) ∨ (u = 9 ∧ p = 7 ∧ k = 0) := by
+  have pc : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3 ∨ p = 4 ∨ p = 5 ∨ p = 6 ∨ p = 7 ∨ p = 8 ∨ p = 9 ∨ p = 10 ∨ p = 11 ∨ p = 12 ∨ p = 13 ∨ p = 14 := by omega
+  have nc : n = 0 ∨ n = 1 := by omega
+  rcases pc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases nc with rfl | rfl <;> subst k u <;> simp_all
+
+def LowFourAncestorPorts (A P U : Nat → Nat) (V W i : Nat) : Prop :=
+  (U (i + 1) = 4 ∧ P (i + 1) = 11 ∧ carry P (W - (i + 1)) = 1 ∧ Matched A V (i + 1) 7) ∨
+  (U (i + 1) = 7 ∧
+    ((P (i + 1) = 5 ∧ carry P (W - (i + 1)) = 0 ∧ Matched A V (i + 1) 1) ∨
+     (P (i + 1) = 14 ∧ carry P (W - (i + 1)) = 1 ∧ UpperMismatch A V (i + 1)))) ∨
+  (U (i + 1) = 8 ∧ P (i + 1) = 6 ∧ carry P (W - (i + 1)) = 0 ∧ Matched A V (i + 1) 2) ∨
+  (U (i + 1) = 9 ∧ P (i + 1) = 7 ∧ carry P (W - (i + 1)) = 0 ∧ Matched A V (i + 1) 3)
+
+theorem same_eleven_base_four_ports
+    (A P U : Nat → Nat) (V W i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hWV : W = V + 1) (hi : i + 1 < V)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hPi : P i = 11) (hMatch : Matched A V i 4)
+    (hUValues : U (i + 1) = 4 ∨ U (i + 1) = 7 ∨ U (i + 1) = 8 ∨ U (i + 1) = 9) :
+    carry P (i + 1) = 1 ∧ LowFourAncestorPorts A P U V W i := by
+  have plNext : carry P (i + 1) = 1 := by
+    have bit := row_bit P W i hP (by omega)
+    rw [row_low P i, hPi]
+    omega
+  have step := same_matched_ancestor_phase_step A P V i 4 hA hi hGrowA hAP (by decide) hMatch
+  have pBound : P (i + 1) ≤ 14 := by
+    rcases step.2 with ⟨nextBase, bound, _matched, sum⟩ | ⟨_lower, sum⟩ | ⟨_upper, sum⟩ <;> omega
+  have pbit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+  have backP : carry P (W - (i + 1)) =
+      (P (i + 1) + carry P (W - (i + 2))) / 10 := row_high P W (i + 1) hP (by omega)
+  have ep := row_grow P W i hP (by omega) hGrowP
+  rw [hPU (i + 1) (by omega), hPi, plNext] at ep
+  have pmod : (11 + carry P (W - (i + 1))) % 10 = 1 + carry P (W - (i + 1)) := by omega
+  rw [pmod] at ep
+  have pPorts := eleven_four_digits (P (i + 1)) (carry P (W - (i + 1)))
+    (carry P (W - (i + 2))) (U (i + 1)) pBound
+    (row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)) backP (by omega) hUValues
+  refine ⟨plNext, ?_⟩
+  rcases step.2 with ⟨nextBase, bound, matched, sum⟩ | ⟨_lower, sum⟩ | ⟨upper, sum⟩
+  · rcases pPorts with ⟨u4, pk⟩ | ⟨u7, pk⟩ | ⟨u8, p6, k0⟩ | ⟨u9, p7, k0⟩
+    · rcases pk with ⟨p2, _k0⟩ | ⟨p11, k1⟩
+      · omega
+      · have eq : nextBase = 7 := by omega
+        rw [eq] at matched
+        exact Or.inl ⟨u4, p11, k1, matched⟩
+    · rcases pk with ⟨p5, k0⟩ | ⟨p14, _k1⟩
+      · have eq : nextBase = 1 := by omega
+        rw [eq] at matched
+        exact Or.inr (Or.inl ⟨u7, Or.inl ⟨p5, k0, matched⟩⟩)
+      · omega
+    · have eq : nextBase = 2 := by omega
+      rw [eq] at matched
+      exact Or.inr (Or.inr (Or.inl ⟨u8, p6, k0, matched⟩))
+    · have eq : nextBase = 3 := by omega
+      rw [eq] at matched
+      exact Or.inr (Or.inr (Or.inr ⟨u9, p7, k0, matched⟩))
+  · rcases pPorts with h4 | h7 | h8 | h9
+    · rcases h4.2 with h2 | h11 <;> omega
+    · rcases h7.2 with h5 | h14 <;> omega
+    · omega
+    · omega
+  · rcases pPorts with h4 | ⟨u7, pk⟩ | h8 | h9
+    · rcases h4.2 with h2 | h11 <;> omega
+    · rcases pk with ⟨p5, _k0⟩ | ⟨p14, k1⟩
+      · omega
+      · exact Or.inr (Or.inl ⟨u7, Or.inr ⟨p14, k1, upper⟩⟩)
+    · omega
+    · omega
