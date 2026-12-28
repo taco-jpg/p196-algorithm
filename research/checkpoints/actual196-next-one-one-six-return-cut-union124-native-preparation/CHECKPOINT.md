@@ -1,7 +1,9 @@
 # Current project-edge repair
 
-SOURCE_ONLY: actual source binding, fresh controls, 和 fresh parser binding remain pending. The failed run attempted zero native stages. Root owns the closed/future original channels.
+Executable source: `61ca8711436764f3a547111ef92cff96b2f1cb18`.
 
-Only three project adjacency lists change from [Std] to[]. All124 complete provider rows/imports remain literal, as do the preflight filter/equality 和 strict5290-byte native stage. Current project/controller pins are updated. Five frozen scope fields are normalized for a future Root-only activation.
+Exactly three project adjacency arrays now match the unchanged executed P196-only import predicate. All 124 provider rows, their literal imports, the single Task33 proof/audit/genuine, 72 roles and the 5,290-byte native stage remain unchanged outside the recorded project pin update. The actual source binding has 221 passing checks, zero failures. Current independent control and author publication are pending; no activation is authorized by this checkpoint.
 
-Current evidence is under project-edge-retry/. Earlier549d author checks, builder, controls 和 parser are historical, with no current activation authority. Mathematical source/audit/genuine 和 accepted124 providers are unchanged. No accepted proof is rerun.
+The prior author and both prior controls missed this predicate and are superseded for future activation. The closed run 52263498556 had zero native stages and zero accepted modules. No original was acquired or reparsed by this repair.
+
+The new parser has 77 passing synthetic checks, with publication still pending. The partial mathematical source for the distinct two-six-fifteen-ten frontier remains at `01979b08d81fed10c5127f7cb31e495ed74a4f64`, excluded from every native target.
