@@ -1,0 +1,356 @@
+import P196.Direct196Nongrowth.KFourUnitFourEvenOddASevenPortsCore
+
+/-!
+A global symmetric row with opposite low/reflected ports must leave its
+nine interval at an index r with2*r<L. For the retained E/F/H tail, the first
+exit has source4/5/6/7 with its correlated physical ports. The reflected
+H port is not fixed: its value separates source4/5 from source6/7.
+This constrains the A7/Q7 local strip; it does not close the whole branch,
+prove a uniform m-j bound, or construct an original196 orbit.
+SOURCE_ONLY_UNCOMPILED.
+-/
+namespace Direct196Nongrowth.KFourUnitFourEvenOddASevenGlobalResetCore
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap
+open Direct196Nongrowth.KFourPositiveSecondCore
+open Direct196Nongrowth.KFourPositiveExitResetCore
+open Direct196Nongrowth.KFourUnitFourEvenOddASevenPortsCore
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem quotient_bounds (a b : Nat) (h : b = a / 10) :
+    10 * b ≤ a ∧ a ≤ 10 * b + 9 := by
+  have hm := Nat.mod_lt a (by decide : 0 < 10)
+  have he := Nat.mod_add_div a 10
+  rw [← h] at he
+  omega
+
+private theorem backward_at (q : Nat → Nat) (L i : Nat)
+    (hA : Admissible L q) (hi : i < L) :
+    backCarry q L i = (q i + backCarry q L (i + 1)) / 10 := by
+  have h := (folded_carry_transition q L i hi hA.2.2.2.1).2
+  have hIndex : L - (i + 1) = L - 1 - i := by omega
+  simpa only [backCarry, hIndex] using h
+
+private theorem first_small (q : Nat → Nat) (a n : Nat)
+    (hStop : q (a + n) ≤ 8) :
+    ∃ r, a ≤ r ∧ r ≤ a + n ∧ q r ≤ 8 ∧
+      (∀ i, a ≤ i → i < r → 9 ≤ q i) := by
+  induction n generalizing a with
+  | zero =>
+      refine ⟨a, by omega, by omega, ?_, ?_⟩
+      · simpa only [Nat.add_zero] using hStop
+      · intro i hi hi'; omega
+  | succ n ih =>
+      by_cases hSmall : q a ≤ 8
+      · exact ⟨a, by omega, by omega, hSmall, by intro i hi hi'; omega⟩
+      · have hIndex : a + Nat.succ n = (a + 1) + n := by omega
+        have hLast : q ((a + 1) + n) ≤ 8 := by
+          simpa only [hIndex] using hStop
+        obtain ⟨r, hr, hrEnd, hR, hBefore⟩ := ih (a + 1) hLast
+        refine ⟨r, by omega, by omega, hR, ?_⟩
+        intro i hi hi'
+        by_cases hEq : i = a
+        · subst i; omega
+        · exact hBefore i (by omega) hi'
+
+private theorem opposite_nine_walk (q : Nat → Nat) (L a n : Nat)
+    (hA : Admissible L q) (hRoom : a + n ≤ L)
+    (hLow : carry q a = 1) (hBack : backCarry q L a = 0)
+    (hBand : ∀ i, a ≤ i → i < a + n → 9 ≤ q i) :
+    carry q (a + n) = 1 ∧ backCarry q L (a + n) = 0 ∧
+      (∀ i, a ≤ i → i < a + n → q i = 9) := by
+  revert hRoom hBand
+  induction n with
+  | zero =>
+      intro hRoom hBand
+      refine ⟨?_, ?_, ?_⟩
+      · simpa only [Nat.add_zero] using hLow
+      · simpa only [Nat.add_zero] using hBack
+      · intro i hi hi'; omega
+  | succ n ih =>
+      intro hRoom hBand
+      obtain ⟨hL, hB, hPrior⟩ := ih (by omega)
+        (by intro i hi hi'; exact hBand i hi (by omega))
+      have hStep := backward_at q L (a + n) hA (by omega)
+      rw [hB] at hStep
+      have hQB := quotient_bounds (q (a + n) + backCarry q L (a + n + 1)) 0 hStep
+      have hLarge := hBand (a + n) (by omega) (by omega)
+      have hNine : q (a + n) = 9 := by omega
+      have hBN : backCarry q L (a + n + 1) = 0 := by omega
+      have hLN : carry q (a + n + 1) = 1 := by
+        change (q (a + n) + carry q (a + n)) / 10 = 1
+        rw [hNine, hL]
+      have hIndex : a + Nat.succ n = a + n + 1 := by omega
+      refine ⟨?_, ?_, ?_⟩
+      · simpa only [hIndex] using hLN
+      · simpa only [hIndex] using hBN
+      · intro i hi hi'
+        by_cases hEarlier : i < a + n
+        · exact hPrior i hi hEarlier
+        · have hEq : i = a + n := by omega
+          simpa only [hEq] using hNine
+
+/-- Both ports are values of the SAME actual carry function. Symmetry
+places the first small coefficient in the exact range2*r<L. -/
+theorem opposite_ports_first_small
+    (q : Nat → Nat) (L a : Nat)
+    (hA : Admissible L q) (hHalf : 2 * a < L)
+    (hLow : carry q a = 1) (hBack : backCarry q L a = 0) :
+    ∃ r, a ≤ r ∧ 2 * r < L ∧ q r ≤ 8 ∧
+      carry q r = 1 ∧ backCarry q L r = 0 ∧
+      (∀ i, a ≤ i → i < r → q i = 9) := by
+  have hEnd : carry q (L - a) = 0 := by
+    simpa only [backCarry] using hBack
+  obtain ⟨s, hs, hsEnd, hSmall⟩ := nongrowing_requires_later_small
+    q (L - a) a (by omega) (by omega) hEnd
+  have hIndex : a + (s - a) = s := by omega
+  obtain ⟨r, hr, hrEnd, hR, hBefore⟩ := first_small q a (s - a)
+    (by simpa only [hIndex] using hSmall)
+  have hrL : r < L := by omega
+  have hLeft : 2 * r < L := by
+    by_cases hDone : 2 * r < L
+    · exact hDone
+    · have hMirrorLo : a ≤ L - 1 - r := by omega
+      have hMirrorLt : L - 1 - r < r := by omega
+      have hSym := hA.2.2.2.1 r hrL
+      have hMirrorLarge := hBefore (L - 1 - r) hMirrorLo hMirrorLt
+      omega
+  have hRIndex : a + (r - a) = r := by omega
+  have hWalk := opposite_nine_walk q L a (r - a) hA (by omega) hLow hBack
+    (by intro i hi hi'; exact hBefore i hi (by omega))
+  rw [hRIndex] at hWalk
+  exact ⟨r, hr, hLeft, hR, hWalk.1, hWalk.2.1, hWalk.2.2⟩
+
+/-- The five ports of the late A7/Q7 E/F/H strip. The reflected H bit
+is deliberately absent from the input. -/
+def OppositeTailCut (q : Nat → Nat) (L i : Nat) : Prop :=
+  carry q i = 1 ∧ backCarry q L i = 0 ∧
+  carry (row1 q L) i = 1 ∧ backCarry (row1 q L) L i = 1 ∧
+  carry (row2 q L) i = 0
+
+/-- Complete correlated necessary first-reset alternatives. All three inner
+reflected bits remain physical values of the supplied rows. -/
+def OppositeResetCell (q : Nat → Nat) (L i : Nat) : Prop :=
+  carry q (i + 1) = 0 ∧ carry (row1 q L) (i + 1) = 1 ∧
+  backCarry q L (i + 1) ≤ 1 ∧
+  backCarry (row1 q L) L (i + 1) ≤ 1 ∧
+  backCarry (row2 q L) L (i + 1) ≤ 1 ∧
+  ((q i = 4 ∧ row1 q L i = 9 + backCarry q L (i + 1) ∧
+    row2 q L i + 1 = 2 * backCarry q L (i + 1) +
+      backCarry (row1 q L) L (i + 1) ∧
+    backCarry (row2 q L) L i = 0 ∧ carry (row2 q L) (i + 1) = 0 ∧
+    row3 q L i = 2 * row2 q L i + backCarry (row2 q L) L (i + 1) ∧
+    (backCarry q L (i + 1) = 0 → backCarry (row1 q L) L (i + 1) = 1)) ∨
+  (q i = 5 ∧ backCarry q L (i + 1) = 0 ∧ row1 q L i = 11 ∧
+    row2 q L i = 3 + backCarry (row1 q L) L (i + 1) ∧
+    backCarry (row2 q L) L i = 0 ∧ carry (row2 q L) (i + 1) = 0 ∧
+    row3 q L i = 6 + 2 * backCarry (row1 q L) L (i + 1) +
+      backCarry (row2 q L) L (i + 1)) ∨
+  (q i = 6 ∧ backCarry q L (i + 1) = 1 ∧ row1 q L i = 14 ∧
+    row2 q L i = 9 + backCarry (row1 q L) L (i + 1) ∧
+    backCarry (row2 q L) L i = 1 ∧
+    ((backCarry (row1 q L) L (i + 1) = 0 ∧
+      carry (row2 q L) (i + 1) = 0 ∧
+      backCarry (row2 q L) L (i + 1) = 1 ∧ row3 q L i = 9) ∨
+     (backCarry (row1 q L) L (i + 1) = 1 ∧
+      carry (row2 q L) (i + 1) = 1 ∧
+      row3 q L i = backCarry (row2 q L) L (i + 1)))) ∨
+  (q i = 7 ∧ row1 q L i = 15 + backCarry q L (i + 1) ∧
+    row2 q L i = 11 + 2 * backCarry q L (i + 1) +
+      backCarry (row1 q L) L (i + 1) ∧
+    backCarry (row2 q L) L i = 1 ∧ carry (row2 q L) (i + 1) = 1 ∧
+    row3 q L i = 2 + 4 * backCarry q L (i + 1) +
+      2 * backCarry (row1 q L) L (i + 1) +
+      backCarry (row2 q L) L (i + 1)))
+
+private structure Cell (x y l b ln bn : Nat) : Prop where
+  bound : x ≤ 18
+  low_bit : l ≤ 1
+  back_bit : b ≤ 1
+  next_low_bit : ln ≤ 1
+  next_back_bit : bn ≤ 1
+  low : ln = (x + l) / 10
+  back : b = (x + bn) / 10
+  balance : y + 10 * (ln + b) = 2 * x + l + bn
+
+private theorem cell_at (q : Nat → Nat) (L i : Nat)
+    (hA : Admissible L q) (hi : i < L) (hNG : carry q L = 0) :
+    Cell (q i) (nextColumns q L i) (carry q i) (backCarry q L i)
+      (carry q (i + 1)) (backCarry q L (i + 1)) := by
+  have ht := folded_carry_transition q L i hi hA.2.2.2.1
+  have he := next_column_no_overflow q L i hi hA.2.2.2.1 hNG
+  have hIndex : L - (i + 1) = L - 1 - i := by omega
+  refine ⟨hA.2.2.1 i hi, carry_bounded q L hA.2.2.1 i (by omega),
+    backCarry_bounded q L i hA.2.2.1,
+    carry_bounded q L hA.2.2.1 (i + 1) (by omega),
+    backCarry_bounded q L (i + 1) hA.2.2.1, ht.1, ?_, ?_⟩
+  · simpa only [backCarry, hIndex] using ht.2
+  · simpa only [backCarry, hIndex] using he
+
+private theorem three_cells (q : Nat → Nat) (L i : Nat)
+    (hC : LowWordContext q L) (hi : i < L) :
+    Cell (q i) (row1 q L i) (carry q i) (backCarry q L i)
+      (carry q (i + 1)) (backCarry q L (i + 1)) ∧
+    Cell (row1 q L i) (row2 q L i) (carry (row1 q L) i)
+      (backCarry (row1 q L) L i) (carry (row1 q L) (i + 1))
+      (backCarry (row1 q L) L (i + 1)) ∧
+    Cell (row2 q L i) (row3 q L i) (carry (row2 q L) i)
+      (backCarry (row2 q L) L i) (carry (row2 q L) (i + 1))
+      (backCarry (row2 q L) L (i + 1)) := by
+  have hF : Admissible L (row1 q L) := by
+    simpa only [nextWidth, hC.source_nongrowing, if_true, row1] using
+      NormalizationBridge.admissible_next q L hC.admissible
+  have hH : Admissible L (row2 q L) := by
+    simpa only [nextWidth, hC.first_nongrowing, if_true, row2] using
+      NormalizationBridge.admissible_next (row1 q L) L hF
+  exact ⟨cell_at q L i hC.admissible hi hC.source_nongrowing,
+    cell_at (row1 q L) L i hF hi hC.first_nongrowing,
+    cell_at (row2 q L) L i hH hi hC.second_nongrowing⟩
+
+/-- The source-nine transition preserves exactly the five retained ports.
+The next reflected H port is free; the current row3 coefficient equals it. -/
+theorem opposite_tail_nine
+    (q : Nat → Nat) (L i : Nat)
+    (hC : LowWordContext q L) (hi : i < L)
+    (hs : OppositeTailCut q L i) (hNine : q i = 9) :
+    OppositeTailCut q L (i + 1) ∧ row1 q L i = 9 ∧ row2 q L i = 0 ∧
+      backCarry (row2 q L) L i = 0 ∧
+      row3 q L i = backCarry (row2 q L) L (i + 1) := by
+  obtain ⟨cq, cf, ch⟩ := three_cells q L i hC hi
+  rcases hs with ⟨hQL, hQB, hFL, hFB, hHL⟩
+  rw [hQL, hQB, hNine] at cq
+  rw [hFL, hFB] at cf
+  rw [hHL] at ch
+  rcases cq with ⟨_, _, _, hQLN, hQBN, qL, qB, qE⟩
+  rcases cf with ⟨hFBound, _, _, hFLN, hFBN, fL, fB, fE⟩
+  rcases ch with ⟨hHBound, _, hHB, hHLN, hHBN, hL, hB, hE⟩
+  have qLB := quotient_bounds (9 + 1) _ qL
+  have qBB := quotient_bounds (9 + backCarry q L (i + 1)) 0 qB
+  have fLB := quotient_bounds (row1 q L i + 1) _ fL
+  have fBB := quotient_bounds (row1 q L i + backCarry (row1 q L) L (i + 1)) 1 fB
+  have hLB := quotient_bounds (row2 q L i + 0) _ hL
+  have hBB := quotient_bounds (row2 q L i + backCarry (row2 q L) L (i + 1)) _ hB
+  unfold OppositeTailCut
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · exact ⟨by omega, by omega, by omega, by omega, by omega⟩
+  · omega
+  · omega
+  · omega
+  · omega
+
+/-- At the first small source, whole_low leaves four correlated source
+values. Source6/7 require the genuine reflected H bit1, not a chosen bit. -/
+theorem opposite_tail_small
+    (q : Nat → Nat) (L i : Nat)
+    (hC : LowWordContext q L) (hi : i < L)
+    (hs : OppositeTailCut q L i) (hSmall : q i ≤ 8) :
+    OppositeResetCell q L i := by
+  obtain ⟨cq, cf, ch⟩ := three_cells q L i hC hi
+  rcases hs with ⟨hQL, hQB, hFL, hFB, hHL⟩
+  rw [hQL, hQB] at cq
+  rw [hFL, hFB] at cf
+  rw [hHL] at ch
+  rcases cq with ⟨hQBound, _, _, hQLN, hQBN, qL, qB, qE⟩
+  rcases cf with ⟨hFBound, _, _, hFLN, hFBN, fL, fB, fE⟩
+  rcases ch with ⟨hHBound, _, hHB, hHLN, hHBN, hL, hB, hE⟩
+  have qLB := quotient_bounds (q i + 1) _ qL
+  have qBB := quotient_bounds (q i + backCarry q L (i + 1)) 0 qB
+  have fLB := quotient_bounds (row1 q L i + 1) _ fL
+  have fBB := quotient_bounds (row1 q L i + backCarry (row1 q L) L (i + 1)) 1 fB
+  have hLB := quotient_bounds (row2 q L i + 0) _ hL
+  have hBB := quotient_bounds (row2 q L i + backCarry (row2 q L) L (i + 1)) _ hB
+  have hD := hC.whole_low i hi
+  have hRange : q i = 4 ∨ q i = 5 ∨ q i = 6 ∨ q i = 7 := by omega
+  unfold OppositeResetCell
+  refine ⟨by omega, by omega, hQBN, hFBN, hHBN, ?_⟩
+  rcases hRange with h4 | h5 | h6 | h7
+  · exact Or.inl ⟨h4, by omega, by omega, by omega, by omega,
+      by omega, by intro hZero; omega⟩
+  · exact Or.inr (Or.inl ⟨h5, by omega, by omega, by omega,
+      by omega, by omega, by omega⟩)
+  · refine Or.inr (Or.inr (Or.inl ⟨h6, by omega, by omega, by omega,
+      by omega, ?_⟩))
+    by_cases hZero : backCarry (row1 q L) L (i + 1) = 0
+    · exact Or.inl ⟨hZero, by omega, by omega, by omega⟩
+    · exact Or.inr ⟨by omega, by omega, by omega⟩
+  · exact Or.inr (Or.inr (Or.inr ⟨h7, by omega, by omega,
+      by omega, by omega, by omega⟩))
+
+private theorem tail_walk (q : Nat → Nat) (L a n : Nat)
+    (hC : LowWordContext q L) (hs : OppositeTailCut q L a)
+    (hRoom : a + n ≤ L) (hBand : ∀ i, a ≤ i → i < a + n → q i = 9) :
+    OppositeTailCut q L (a + n) ∧
+      (∀ i, a ≤ i → i < a + n →
+        q i = 9 ∧ row1 q L i = 9 ∧ row2 q L i = 0 ∧
+        backCarry (row2 q L) L i = 0 ∧
+        row3 q L i = backCarry (row2 q L) L (i + 1)) := by
+  revert hRoom hBand
+  induction n with
+  | zero =>
+      intro hRoom hBand
+      refine ⟨?_, ?_⟩
+      · simpa only [Nat.add_zero] using hs
+      · intro i hi hi'; omega
+  | succ n ih =>
+      intro hRoom hBand
+      obtain ⟨hCut, hPrior⟩ := ih (by omega)
+        (by intro i hi hi'; exact hBand i hi (by omega))
+      have hNine := hBand (a + n) (by omega) (by omega)
+      obtain ⟨hNext, hF, hH, hHB, hD⟩ := opposite_tail_nine q L (a + n)
+        hC (by omega) hCut hNine
+      have hIndex : a + Nat.succ n = a + n + 1 := by omega
+      refine ⟨?_, ?_⟩
+      · simpa only [hIndex] using hNext
+      · intro i hi hi'
+        by_cases hEarlier : i < a + n
+        · exact hPrior i hi hEarlier
+        · have hEq : i = a + n := by omega
+          subst i
+          exact ⟨hNine, hF, hH, hHB, hD⟩
+
+/-- A global finite-word consequence for the exact late-strip ports.
+No width, centre, future row or opposite port is supplied as an extra
+choice. The whole LowWordContext is consumed on the SAME supplied row. -/
+theorem opposite_tail_first_reset
+    (q : Nat → Nat) (L a : Nat)
+    (hC : LowWordContext q L) (hHalf : 2 * a < L)
+    (hs : OppositeTailCut q L a) :
+    ∃ r, a ≤ r ∧ 2 * r < L ∧ OppositeTailCut q L r ∧
+      OppositeResetCell q L r ∧
+      (∀ i, a ≤ i → i < r →
+        q i = 9 ∧ row1 q L i = 9 ∧ row2 q L i = 0 ∧
+        backCarry (row2 q L) L i = 0 ∧
+        row3 q L i = backCarry (row2 q L) L (i + 1)) ∧
+      (a < r →
+        (((q r = 4 ∨ q r = 5) ∧ row3 q L (r - 1) = 0) ∨
+         ((q r = 6 ∨ q r = 7) ∧ row3 q L (r - 1) = 1))) := by
+  obtain ⟨r, hr, hLeft, hSmall, _hLow, _hBack, hBand⟩ :=
+    opposite_ports_first_small q L a hC.admissible hHalf hs.1 hs.2.1
+  have hIndex : a + (r - a) = r := by omega
+  have hWalk := tail_walk q L a (r - a) hC hs (by omega)
+    (by intro i hi hi'; exact hBand i hi (by omega))
+  rw [hIndex] at hWalk
+  have hReset := opposite_tail_small q L r hC (by omega) hWalk.1 hSmall
+  refine ⟨r, hr, hLeft, hWalk.1, hReset, hWalk.2, ?_⟩
+  intro hAfter
+  have hPrevious := hWalk.2 (r - 1) (by omega) (by omega)
+  have hD := hPrevious.2.2.2.2
+  have hPreviousIndex : r - 1 + 1 = r := by omega
+  rw [hPreviousIndex] at hD
+  rcases hReset with ⟨_hQL, _hFL, _hQB, _hFB, _hHB, hCases⟩
+  rcases hCases with h4 | h5 | h6 | h7
+  · exact Or.inl ⟨Or.inl h4.1, by have hBack := h4.2.2.2.1; omega⟩
+  · exact Or.inl ⟨Or.inr h5.1, by have hBack := h5.2.2.2.2.1; omega⟩
+  · exact Or.inr ⟨Or.inl h6.1, by have hBack := h6.2.2.2.2.1; omega⟩
+  · exact Or.inr ⟨Or.inr h7.1, by have hBack := h7.2.2.2.1; omega⟩
+
+#print axioms opposite_ports_first_small
+#print axioms OppositeTailCut
+#print axioms OppositeResetCell
+#print axioms opposite_tail_nine
+#print axioms opposite_tail_small
+#print axioms opposite_tail_first_reset
+
+end Direct196Nongrowth.KFourUnitFourEvenOddASevenGlobalResetCore
