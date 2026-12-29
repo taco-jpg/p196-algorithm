@@ -1,0 +1,90 @@
+import InputGuardHorn
+
+/-!
+Finite certificate for an input-only guard. The safety rows still refer
+to the full intersection. A proved guard may be reused independently,
+or its two closure starts and every transition can be checked once.
+-/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+open Agent104.DFASafety.NativeEncodingCompleteness
+variable {K N : Nat}
+
+def seedBit (M : DFA N) : Bool := M.final (M.step M.start 7) (some 18)
+
+theorem seed_bit_iff (M : DFA N) : seedBit M = true ↔ M.accepts seed := Iff.rfl
+
+def checkRelative (G : DFA K) (M : DFA N)
+    (raw : Fin (K*N) → MonitorState → Bool)
+    (rb : State → Fin K → Fin N → Fin N → Bool) : Bool :=
+  seedBit M && checkSafetyRows (booleanOfDFA (cross G M)) raw && checkInputHorn G M rb
+
+theorem safety_iff_checked (M : DFA N) :
+    Safe M ↔ ∃ raw, checkSafetyRows (booleanOfDFA M) raw = true := by
+  constructor
+  · exact safe_exists_boolean_safety M
+  · rintro ⟨raw,h⟩ L q ha hm
+    exact safety_rows_sound (booleanOfDFA M) raw h (booleanOfDFA_oneHot M) L q ha
+      ((booleanOfDFA_admissible_accepts M _ _ ha).mpr hm)
+
+/-- Existence of reduced rows is equivalent to passing the original checker
+on the exact product. Both sides use the same learner mask. -/
+theorem reduced_iff_canonical (G : DFA K) (M : DFA N) (hg : Closed G) (h0 : G.accepts seed) :
+    (∃ raw rb, checkRelative G M raw rb = true) ↔ CanonicalPass (cross G M) := by
+  rw [product_pass_iff G M hg h0, preserves_iff_checked G M hg,
+    ← cross_safe_iff G M, safety_iff_checked]
+  simp only [checkRelative,Bool.and_eq_true,seed_bit_iff]
+  constructor
+  · rintro ⟨raw,rb,⟨hs,ht⟩,hr⟩
+    exact ⟨⟨rb,hr⟩,⟨raw,ht⟩,hs⟩
+  · rintro ⟨⟨rb,hr⟩,⟨raw,ht⟩,hs⟩
+    exact ⟨raw,rb,⟨hs,ht⟩,hr⟩
+
+theorem reduced_completion_iff (G : DFA K) (M : DFA N) (hg : Closed G) (h0 : G.accepts seed) :
+    (∃ mask raw rb, checkRelative G (setFinal M mask) raw rb = true) ↔
+      Separated G.accepts M := by
+  simp only [reduced_iff_canonical G _ hg h0]
+  exact product_completion_iff G M hg h0
+
+theorem decimal_of_reduced (G : DFA K) (M : DFA N) (hg : Closed G) (h0 : G.accepts seed)
+    (raw : Fin (K*N) → MonitorState → Bool)
+    (rb : State → Fin K → Fin N → Fin N → Bool)
+    (h : checkRelative G M raw rb = true) : Lychrel196.Decimal196Conjecture := by
+  obtain ⟨raw',rb',pass⟩ := (reduced_iff_canonical G M hg h0).mp ⟨raw,rb,h⟩
+  exact checkBooleanCertificate196_sound _ raw' rb' pass
+
+/-- Fully finite variant when no separate guard proof is imported. -/
+def checkBoth (G : DFA K) (M : DFA N)
+    (guardRows : State → Fin K → Fin K → Bool)
+    (raw : Fin (K*N) → MonitorState → Bool)
+    (rb : State → Fin K → Fin N → Fin N → Bool) : Bool :=
+  seedBit G && checkHorn G guardRows && checkRelative G M raw rb
+
+theorem both_iff (G : DFA K) (M : DFA N) :
+    (∃ guardRows raw rb, checkBoth G M guardRows raw rb = true) ↔
+      Closed G ∧ G.accepts seed ∧ CanonicalPass (cross G M) := by
+  simp only [checkBoth,Bool.and_eq_true,seed_bit_iff]
+  constructor
+  · rintro ⟨g,raw,rb,⟨h0,hg⟩,h⟩
+    have hc := (closed_iff_exists_boolean_horn G).mpr ⟨g,hg⟩
+    exact ⟨hc,h0,(reduced_iff_canonical G M hc h0).mp ⟨raw,rb,h⟩⟩
+  · rintro ⟨hc,h0,hpass⟩
+    obtain ⟨g,hg⟩ := (closed_iff_exists_boolean_horn G).mp hc
+    obtain ⟨raw,rb,h⟩ := (reduced_iff_canonical G M hc h0).mpr hpass
+    exact ⟨g,raw,rb,⟨h0,hg⟩,h⟩
+
+theorem checkBoth_sound (G : DFA K) (M : DFA N)
+    (guardRows : State → Fin K → Fin K → Bool)
+    (raw : Fin (K*N) → MonitorState → Bool)
+    (rb : State → Fin K → Fin N → Fin N → Bool)
+    (h : checkBoth G M guardRows raw rb = true) : Lychrel196.Decimal196Conjecture := by
+  obtain ⟨_,_,raw',rb',pass⟩ := (both_iff G M).mp ⟨guardRows,raw,rb,h⟩
+  exact checkBooleanCertificate196_sound _ raw' rb' pass
+
+end Fusion196.Relative
