@@ -1,0 +1,61 @@
+name: P196 failed native234 artifact DATA only
+on:
+  push:
+    branches:
+      - p196-custody/f86-v163-recovery
+    paths:
+      - research/checkpoints/existing-artifact-data234/ACTIVATION.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-root797-existing-artifact-data234
+  cancel-in-progress: false
+jobs:
+  preserve:
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: ["234"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      P196_DATA_SCOPE: ${{ matrix.scope }}
+      P196_DATA_TOKEN: ${{ github.token }}
+      P196_PACKET: research/checkpoints/existing-artifact-data234
+    steps:
+      - name: Read the fixed completed artifact and emit reviewed public evidence
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import hashlib,json,os,re,urllib.request
+          repo="taco-jpg/p196-algorithm"
+          commit=os.environ["GITHUB_SHA"]
+          assert re.fullmatch("[0-9a-f]{40}",commit)
+          assert os.environ["GITHUB_REPOSITORY"]==repo
+          assert os.environ["GITHUB_REF_NAME"]=="p196-custody/f86-v163-recovery"
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          packet=os.environ["P196_PACKET"]
+          def fetch(path,limit):
+              url="https://raw.githubusercontent.com/"+repo+"/"+commit+"/"+path
+              with urllib.request.urlopen(url,timeout=30) as response:
+                  data=response.read(limit+1)
+              assert len(data)<=limit
+              return data
+          source=fetch(packet+"/DATA_EXPORTER.py",100000)
+          assert hashlib.sha256(source).hexdigest()=="6c2a6348906f1aaa2c847033a3ae06858aa251247c29219396ae1e7f0fb349e2"
+          helper=fetch(packet+"/PUBLIC_EVIDENCE_EXPORT.py",50000)
+          assert hashlib.sha256(helper).hexdigest()=="8ad6dd0ebf3f35571492f8942f0e88b3ff19e8020734906d6b05fec3f53487ac"
+          activation=json.loads(fetch(packet+"/ACTIVATION.json",262144))
+          assert activation["enabled"] is True
+          assert activation["approved_controller_sha256"]=="6c2a6348906f1aaa2c847033a3ae06858aa251247c29219396ae1e7f0fb349e2"
+          assert activation["approved_helper_sha256"]=="8ad6dd0ebf3f35571492f8942f0e88b3ff19e8020734906d6b05fec3f53487ac"
+          workflow=fetch(".github/workflows/p196-existing-artifact-data234.yml",50000)
+          assert hashlib.sha256(workflow).hexdigest()==activation["approved_workflow_sha256"]
+          review=fetch(packet+"/CURRENT_DATA_REVIEW.json",100000)
+          assert [len(review),hashlib.sha256(review).hexdigest()]==activation["current_data_review_pin"]
+          namespace={"__name__":"__main__","ACTIVATION":activation,"HELPER_SOURCE":helper}
+          exec(compile(source,"DATA_EXPORTER.py","exec"),namespace)
+          PY

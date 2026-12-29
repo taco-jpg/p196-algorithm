@@ -1,0 +1,102 @@
+def Matched (A : Nat → Nat) (V i base : Nat) : Prop :=
+  A i = base + 9 * carry A (V - i) ∧
+  carry A (i + 1) = carry A (V - i)
+
+def SmallLow110Survivor (base q : Nat) : Prop :=
+  (base=1 ∧ (q=3 ∨ q=4 ∨ q=5 ∨ q=8)) ∨
+  (base=2 ∧ (q=12 ∨ q=13 ∨ q=14))
+
+def SmallLow110SurvivingAt
+    (P U : Nat → Nat) (W L i base : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  i<W ∧ (base=1 ∨ base=2) ∧ Matched P W i base ∧ U i=6+base ∧
+    carry U i=1 ∧ carry T i=1 ∧ carry R i=0 ∧
+    SmallLow110Survivor base (Q i)
+
+def SmallLow110SurvivingEntry
+    (P U : Nat → Nat) (W L i : Nat) : Prop :=
+  ∃ base,SmallLow110SurvivingAt P U W L i base
+
+def SmallMatchedNextRange
+    (P U : Nat → Nat) (W j base lower upper : Nat) : Prop :=
+  ∃ returnedBase,lower≤returnedBase ∧ returnedBase≤upper ∧
+    Matched P W j returnedBase ∧ U j=base+returnedBase
+
+def SmallLow011SelectedRows (U : Nat → Nat) (L j : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let a := carry U (L-(j+1))
+  let b := carry T (L-(j+1))
+  let c := carry R (L-(j+1))
+  carry U j=0 ∧ carry T j=1 ∧ carry R j=1 ∧
+    a≤1 ∧ b≤1 ∧ c≤1 ∧
+    T j=U j%10+(U j+a)%10 ∧
+    R j=(T j+1)%10+(T j+b)%10 ∧
+    Q j=(R j+1)%10+(R j+c)%10 ∧
+    carry U (L-j)=(U j+a)/10 ∧
+    carry T (L-j)=(T j+b)/10 ∧
+    carry R (L-j)=(R j+c)/10
+
+def SmallLow110NextSupport
+    (P U : Nat → Nat) (W L i : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let j := i+1
+  ∃ base,SmallLow110SurvivingAt P U W L i base ∧ j<W ∧
+    SmallLow011SelectedRows U L j ∧
+    (Q i=3 → SmallMatchedNextRange P U W j base 1 3) ∧
+    (Q i=4 → SmallMatchedNextRange P U W j base 3 6) ∧
+    (Q i=5 → SmallMatchedNextRange P U W j base 6 8) ∧
+    (Q i=8 → Matched P W j 8 ∧ U j=9 ∧ T j=9 ∧ R j=0 ∧
+      (Q j=1 ∨ Q j=2)) ∧
+    (Q i=12 → SmallMatchedNextRange P U W j base 2 5) ∧
+    (Q i=13 → SmallMatchedNextRange P U W j base 5 7) ∧
+    (Q i=14 →
+      ((∃ returnedBase,7≤returnedBase ∧ returnedBase≤9 ∧
+        Matched P W j returnedBase ∧ U j=2+returnedBase) ∨
+       (UpperMismatch P W j ∧ U j=12)))
+
+def FiveSevenMatchedNextCase (q base : Nat) : Prop :=
+  (q=1 ∧ base≤2) ∨
+  (q=2 ∧ 2≤base ∧ base≤4) ∨
+  (q=3 ∧ (base=4 ∨ base=5 ∨ base=6 ∨ base=7 ∨ base=9)) ∨
+  (q=4 ∧ (base=4 ∨ base=7 ∨ base=8 ∨ base=9)) ∨
+  (q=5 ∧ (base=4 ∨ base=9))
+
+def FiveSevenHighR1Entry
+    (P U : Nat → Nat) (W L i : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  i<W ∧ Matched P W i 5 ∧ U i=7 ∧
+    carry U i=0 ∧ carry T i=1 ∧ carry R i=1 ∧ carry R (L-i)=1
+
+def FiveSevenNextPhase
+    (P U : Nat → Nat) (W L i : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let j := i+1
+  (∃ nextBase,nextBase≤9 ∧ Matched P W j nextBase ∧
+    U j=5+nextBase ∧ FiveSevenMatchedNextCase (Q i) nextBase) ∨
+  ((Q i=0 ∨ Q i=1) ∧ LowerMismatch P W j ∧ U j=4) ∨
+  (Q i=5 ∧ UpperMismatch P W j ∧ U j=15)
+
+def FiveSevenContractionSupport
+    (P U : Nat → Nat) (W L i : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let j := i+1
+  let a := carry U (L-j)
+  let b := carry T (L-j)
+  let c := carry R (L-j)
+  FiveSevenHighR1Entry P U W L i ∧ j<W ∧
+    SmallLow011SelectedRows U L i ∧
+    carry U (L-i)=0 ∧ carry T (L-i)=1 ∧ carry R (L-i)=1 ∧
+    T i=14+a ∧ R i=9+2*a+b ∧ Q i+1=4*a+2*b+c ∧
+    Q i≤5 ∧ SmallLow011SelectedRows U L j ∧
+    4≤U j ∧ U j≤15 ∧ FiveSevenNextPhase P U W L i
