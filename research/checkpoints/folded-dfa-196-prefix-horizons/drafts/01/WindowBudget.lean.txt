@@ -1,0 +1,143 @@
+import PhysicalWindow
+import ExactTails
+
+/-! Transfer of simultaneous transition observations through any prescribed
+number of arithmetic steps with an explicit input state allowance. -/
+namespace Fusion196.PhysicalWindow
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.DFAStatePadding
+open Fusion196.UniversalProfiles Fusion196.PrefixHorizon
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 6000
+set_option maxHeartbeats 2000000
+
+variable {A : Type} {k K h n : Nat}
+
+def atState (t : Table19 k) (a : Fin k) : Reader (Fin k) where
+  root := a
+  step := fun i x => t i ⟨x % 19, Nat.mod_lt _ (by decide)⟩
+  pool := List.finRange k
+  startIn := range_mem _
+  stay := fun _ _ _ => range_mem _
+
+theorem table_scan (t : Table19 k) (a : Fin k) (xs : List Nat) :
+    profile k xs t a = (atState t a).scan xs := by
+  have ev : ∀ xs : List Nat, ∀ f : Profile k,
+      xs.foldl update f t a = xs.foldl (atState t a).step (f t a) := by
+    intro ys
+    induction ys with
+    | nil => intro f; rfl
+    | cons y ys ih =>
+      intro f
+      exact ih (update f y)
+  exact ev xs (emptyProfile k)
+
+theorem reader_transfer (r : Reader A) (bound : (nodes r).length ≤ K)
+    (x y : Row) (hs : Same K x.word y.word) :
+    observe r x.word = observe r y.word := by
+  let out : A → Option Nat → Bool := fun _ _ => false
+  let M := machine r out
+  let P := pad M bound
+  let start := liftState bound M.start
+  have a : profile K x.word.pairs (row P) start =
+      profile K y.word.pairs (row P) start := congrFun (congrFun hs.1 (row P)) start
+  rw [eval_run P _ (fold_bounded x.ok), eval_run P _ (fold_bounded y.ok)] at a
+  unfold P start at a
+  rw [run_pad,run_pad] at a
+  have same : M.run M.start x.word.pairs = M.run M.start y.word.pairs :=
+    Fin.ext (congrArg Fin.val a)
+  have hd := congrArg (decode r) same
+  unfold M at hd
+  rw [run_decode,run_decode] at hd
+  exact Prod.ext hd hs.2
+
+theorem smaller_same (le : k ≤ K) (x y : Row) (hs : Same K x.word y.word) :
+    Same k x.word y.word := by
+  by_cases e : k = K
+  · subst k
+    exact hs
+  refine ⟨?_,hs.2⟩
+  funext t a
+  have bound : (nodes (atState t a)).length ≤ K := by
+    change (a :: List.finRange k).length ≤ K
+    rw [List.length_cons, List.length_finRange]
+    omega
+  rw [table_scan,table_scan]
+  exact congrArg Prod.fst (reader_transfer _ bound x y hs)
+
+def allowance (k : Nat) := 4 * (2 * ((46 * k) * (46 * k))) + 1
+
+theorem next_table (t : Table19 k) (a : Fin k) (bound : allowance k ≤ K)
+    (x y : Row) (hs : Same K x.word y.word) :
+    observe (atState t a) x.next.word = observe (atState t a) y.next.word := by
+  let r := atState t a
+  have count : (nodes (higher r)).length ≤ K := by
+    have len : r.pool.length = k := by
+      change (List.finRange k).length = k
+      rw [List.length_finRange]
+    rw [nodes,List.length_cons,higher_count,len]
+    exact bound
+  have h := reader_transfer (higher r) count x y hs
+  have done (v : Row) : finish r (observe (higher r) v.word).1
+      (observe (higher r) v.word).2 = observe r v.next.word :=
+    finish_actual r _ _ v.ok
+  change observe r _ = observe r _
+  rw [← done x,← done y,h]
+
+theorem next_same (hk : 0 < k) (bound : allowance k ≤ K)
+    (x y : Row) (hs : Same K x.word y.word) :
+    Same k x.next.word y.next.word := by
+  constructor
+  · funext t a
+    rw [table_scan,table_scan]
+    exact congrArg Prod.fst (next_table t a bound x y hs)
+  · exact congrArg Prod.snd
+      (next_table (fun i _ => i) ⟨0,hk⟩ bound x y hs)
+
+def budget (k : Nat) : Nat → Nat
+  | 0 => k
+  | j+1 => allowance (budget k j)
+
+theorem budget_ge (k h : Nat) (hk : 0 < k) : k ≤ budget k h := by
+  induction h with
+  | zero => exact Nat.le_refl _
+  | succ h ih =>
+    have hm := Nat.mul_le_mul_left (46 * budget k h)
+      (show 1 ≤ 46 * budget k h by omega)
+    rw [Nat.mul_one] at hm
+    rw [budget,allowance]
+    omega
+
+theorem explicit_window (k h : Nat) (hk : 0 < k) (x y : Row)
+    (hs : Same (budget k h) x.word y.word) : Aligned k h x y := by
+  induction h generalizing x y with
+  | zero =>
+    intro i hi
+    have : i = 0 := by omega
+    subst i
+    exact hs
+  | succ h ih =>
+    intro i hi
+    cases i with
+    | zero => exact smaller_same (budget_ge k (h+1) hk) x y hs
+    | succ i =>
+      have hb : 0 < budget k h := Nat.lt_of_lt_of_le hk (budget_ge k h hk)
+      have ht := next_same hb (Nat.le_refl _) x y hs
+      exact ih x.next y.next ht i (by omega)
+
+theorem upgrade_route (hk : 0 < k) {x y : Row}
+    (p : Route (budget k h) 0 x y n) : Route k h x y n := by
+  induction p with
+  | start => exact .start
+  | @switch u v _ _ he ih =>
+    exact .switch ih (explicit_window k h hk u v (he 0 (Nat.le_refl _)))
+  | update _ ih => exact .update ih
+
+#print axioms reader_transfer
+#print axioms smaller_same
+#print axioms next_same
+#print axioms explicit_window
+#print axioms upgrade_route
+end Fusion196.PhysicalWindow
