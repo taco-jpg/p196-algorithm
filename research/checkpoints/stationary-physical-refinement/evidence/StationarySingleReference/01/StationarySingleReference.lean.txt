@@ -1,0 +1,296 @@
+import P196.UniformSixRelaxationProbe.StationaryJumpPhysical
+
+/-! Single-column reference extraction. Adapted with attribution from
+FinitePhysicalTripleProjection (source d43b11fd, originally research/checkpoints/
+d13-finite-physical-triple). Only the interior of the prescribed column
+and one genuine next output are used. The private coordinate arithmetic
+is retained from that source. The new argument forces both incident bits
+at the odd boundary and needs no observation of the column on its right. -/
+namespace UniformSixRelaxationProbe.StationarySingleReference
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge N76UniformCapGluing
+open SpatialFourRigidity.PeriodFree
+open FinitePhysicalTripleProjection (phase6 actualRow)
+open StationaryTripleCycle (uniform)
+open StationaryJumpPhysical (code)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 6000000
+
+/-- At a stationary update of the reference column each incoming bit
+is forced by the two observed values, for any rotation. -/
+theorem reference_bits (r t l h : Nat) (hl : l ≤ 1) (hh : h ≤ 1)
+    (he : sixValue r (t+1) =
+      (sixValue r t+l)%10 + (sixValue r t+h)%10) :
+    l = sixCarry r t ∧ h = sixCarry r t := by
+  have hm : ((t+1)%228+r)%6 = (t+1+r)%6 := by omega
+  have hnext : sixValue r (t+1) = sixDigit r t + sixDigit r t := by
+    have hn := six_next228 r t
+    simpa only [sixValue,hm] using hn
+  have hc : sixCarry r t ≤ 1 := by
+    have := six_bound r t
+    unfold sixCarry
+    omega
+  have a := six_reset r t l hl
+  have b := six_reset r t h hh
+  have c := six_reset r t (sixCarry r t) hc
+  unfold sixDigit at hnext
+  omega
+
+private theorem phase6_parity (t : Nat) : (phase6 t).val%2=t%2 := by
+  change (t%6)%2=t%2
+  exact Nat.mod_mod_of_dvd t (by decide : 2∣6)
+
+private theorem phase6_next (t : Nat) : StationaryTripleCycle.next (phase6 t)=phase6 (t+1) := by
+  apply Fin.ext
+  change (t%6+1)%6=(t+1)%6
+  omega
+
+private theorem uniform_phase6 (t : Nat) : StationaryTripleCycle.uniform (phase6 t).val=StationaryTripleCycle.uniform t := by
+  simp only [StationaryTripleCycle.uniform,phase6,Nat.mod_mod]
+
+private theorem uniform_phase6_next (t : Nat) :
+    StationaryTripleCycle.uniform ((phase6 t).val+1)=StationaryTripleCycle.uniform (t+1) := by
+  have hi : ((phase6 t).val+1)%6=(t+1)%6 := by
+    change (t%6+1)%6=(t+1)%6
+    omega
+  simp only [StationaryTripleCycle.uniform,hi]
+
+/-- The accepted absolute-column transition, split by its actual growth. -/
+private theorem stationary_step {M T : Nat}
+    (E : Nat → MWEdge) (h : Fields.Laws E M T) (t c : Nat)
+    (ht : t<T) (hc : c<M) (ho : origin t+1≤c)
+    (hn : origin (t+1)≤c) :
+    Fields.column E (t+1) c =
+      (Fields.column E t c+Fields.inlet E t c)%10+
+      (if t%2=0 then
+        (Fields.column E t (c-1)+Fields.high E t c)%10
+       else (Fields.column E t c+Fields.high E t (c+1))%10) := by
+  have hs := Physical.column_step E h t c ht hc ho hn
+  by_cases he : t%2=0
+  · have hg : growth t=1 := by unfold growth; omega
+    have hi : c-1+1=c := by omega
+    simpa only [hg,hi,if_pos he] using hs
+  · have hg : growth t=0 := by unfold growth; omega
+    simpa only [hg,Nat.sub_zero,if_neg he] using hs
+
+/-- Every symbolic carry is the corresponding carry of this same source.
+The reference output forces the extra right carry only in the odd case. -/
+private theorem row_ports {M T : Nat}
+    (E : Nat → MWEdge) (h : Fields.Laws E M T) (t K : Nat)
+    (ht : t<T) (hK : K+3<M) (ho : origin t+1≤K)
+    (hu0 : Fields.column E t (K+3)=StationaryTripleCycle.uniform t)
+    (hn : origin (t+1)≤K+3)
+    (huN : Fields.column E (t+1) (K+3)=StationaryTripleCycle.uniform (t+1)) :
+    Fields.inlet E t K=StationaryTripleCycle.lowWCarry (actualRow E t K) ∧
+    Fields.inlet E t (K+1)=StationaryTripleCycle.lowZCarry (actualRow E t K) ∧
+    Fields.inlet E t (K+2)=StationaryTripleCycle.lowXCarry (actualRow E t K) ∧
+    Fields.inlet E t (K+3)=
+      ((actualRow E t K).x+StationaryTripleCycle.lowXCarry (actualRow E t K))/10 ∧
+    Fields.high E t K=StationaryTripleCycle.highWCarry (phase6 t) (actualRow E t K) ∧
+    Fields.high E t (K+1)=StationaryTripleCycle.highZCarry (phase6 t) (actualRow E t K) ∧
+    Fields.high E t (K+2)=StationaryTripleCycle.highXCarry (phase6 t) (actualRow E t K) ∧
+    Fields.high E t (K+3)=StationaryTripleCycle.uniform t/10 ∧
+    (t%2≠0 → Fields.high E t (K+4)=StationaryTripleCycle.uniform t/10) := by
+  have hi : K-1+1=K := by omega
+  have hlw0 : Fields.inlet E t (K-1+1)=
+      (Fields.column E t (K-1)+Fields.inlet E t (K-1))/10 :=
+    Physical.inlet_step E h t (K-1) ht (by omega) (by omega)
+  rw [hi] at hlw0
+  have hlw : Fields.inlet E t K=StationaryTripleCycle.lowWCarry (actualRow E t K) := hlw0
+  have hlz0 : Fields.inlet E t (K+1)=
+      (Fields.column E t K+Fields.inlet E t K)/10 :=
+    Physical.inlet_step E h t K ht (by omega) (by omega)
+  rw [hlw] at hlz0
+  have hlz : Fields.inlet E t (K+1)=StationaryTripleCycle.lowZCarry (actualRow E t K) := hlz0
+  have hlx0 : Fields.inlet E t (K+2)=
+      (Fields.column E t (K+1)+Fields.inlet E t (K+1))/10 :=
+    Physical.inlet_step E h t (K+1) ht (by omega) (by omega)
+  rw [hlz] at hlx0
+  have hlx : Fields.inlet E t (K+2)=StationaryTripleCycle.lowXCarry (actualRow E t K) := hlx0
+  have hlu : Fields.inlet E t (K+3)=
+      (Fields.column E t (K+2)+Fields.inlet E t (K+2))/10 :=
+    Physical.inlet_step E h t (K+2) ht (by omega) (by omega)
+  rw [hlx] at hlu
+  have hhu : Fields.high E t (K+3)=StationaryTripleCycle.uniform t/10 := by
+    have hs : Fields.high E t (K+3)=
+        (Fields.column E t (K+3)+Fields.high E t (K+4))/10 :=
+      Physical.high_step E h t (K+3) ht (by omega) (by omega)
+    rw [hu0] at hs
+    exact hs.trans (six_reset 0 t _ (Physical.high_bound E h t (K+4) ht))
+  have hhr : t%2≠0 → Fields.high E t (K+4)=StationaryTripleCycle.uniform t/10 := by
+    intro hodd
+    have hu := stationary_step E h t (K+3) ht (by omega) (by omega) hn
+    rw [huN,hu0,if_neg hodd] at hu
+    exact (reference_bits 0 t _ _ (Physical.inlet_bound E h t (K+3) ht)
+      (Physical.high_bound E h t (K+4) ht) hu).2
+  have hhx0 : Fields.high E t (K+2)=
+      (Fields.column E t (K+2)+Fields.high E t (K+3))/10 :=
+    Physical.high_step E h t (K+2) ht (by omega) (by omega)
+  rw [hhu] at hhx0
+  have hhx : Fields.high E t (K+2)=StationaryTripleCycle.highXCarry (phase6 t) (actualRow E t K) := by
+    change Fields.high E t (K+2)=
+      (Fields.column E t (K+2)+StationaryTripleCycle.uniform (phase6 t).val/10)/10
+    rw [uniform_phase6]
+    exact hhx0
+  have hhz0 : Fields.high E t (K+1)=
+      (Fields.column E t (K+1)+Fields.high E t (K+2))/10 :=
+    Physical.high_step E h t (K+1) ht (by omega) (by omega)
+  rw [hhx] at hhz0
+  have hhz : Fields.high E t (K+1)=StationaryTripleCycle.highZCarry (phase6 t) (actualRow E t K) := hhz0
+  have hhw0 : Fields.high E t K=
+      (Fields.column E t K+Fields.high E t (K+1))/10 :=
+    Physical.high_step E h t K ht (by omega) (by omega)
+  rw [hhz] at hhw0
+  have hhw : Fields.high E t K=StationaryTripleCycle.highWCarry (phase6 t) (actualRow E t K) := hhw0
+  exact ⟨hlw,hlz,hlx,hlu,hhw,hhz,hhx,hhu,hhr⟩
+
+/-- Valid is read from the actual next value of the known right column.
+Only the source row supplies bounds; its next boundary row may equal T. -/
+theorem single_valid {M T : Nat}
+    (E : Nat → MWEdge) (h : Fields.Laws E M T) (t K : Nat)
+    (ht : t+1≤T) (hK : K+3<M)
+    (ho : origin t+1≤K) (hn : origin (t+1)≤K+3)
+    (hu0 : Fields.column E t (K+3)=StationaryTripleCycle.uniform t)
+    (huN : Fields.column E (t+1) (K+3)=StationaryTripleCycle.uniform (t+1)) :
+    StationaryTripleCycle.Valid (phase6 t) (actualRow E t K) := by
+  have ht0 : t<T := by omega
+  rcases row_ports E h t K ht0 hK ho hu0 hn huN with
+    ⟨_hlw,_hlz,_hlx,hlu,_hhw,_hhz,_hhx,hhu,hhr⟩
+  have hi : K+3-1=K+2 := by omega
+  have eu : Fields.column E (t+1) (K+3)=
+      (Fields.column E t (K+3)+Fields.inlet E t (K+3))%10+
+      (if t%2=0 then
+        (Fields.column E t (K+2)+Fields.high E t (K+3))%10
+       else (Fields.column E t (K+3)+Fields.high E t (K+4))%10) := by
+    simpa only [hi] using
+      stationary_step E h t (K+3) ht0 (by omega) (by omega) hn
+  rw [huN,hu0,hlu,hhu] at eu
+  unfold StationaryTripleCycle.Valid
+  refine ⟨Physical.column_bound E h t K ht0,
+    Physical.column_bound E h t (K+1) ht0,
+    Physical.column_bound E h t (K+2) ht0,
+    Physical.column_bound E h t (K-1) ht0,
+    Physical.inlet_bound E h t (K-1) ht0,?_⟩
+  by_cases he : t%2=0
+  · simpa only [phase6_parity,uniform_phase6,uniform_phase6_next,actualRow,if_pos he]
+      using eu.symm
+  · rw [if_neg he,hhr he] at eu
+    simpa only [phase6_parity,uniform_phase6,uniform_phase6_next,actualRow,if_neg he]
+      using eu.symm
+
+/-- The same actual row at t+1 is both the target of this edge and the
+source of target Valid. Its boundary update uses the edge t+1 to t+2. -/
+theorem single_step {M T : Nat}
+    (E : Nat → MWEdge) (h : Fields.Laws E M T) (t K : Nat)
+    (ht : t+2≤T) (hK : K+3<M)
+    (ho : origin t+1≤K) (hn : origin (t+1)+1≤K)
+    (hN : origin (t+2)≤K+3)
+    (hu0 : Fields.column E t (K+3)=StationaryTripleCycle.uniform t)
+    (hv0 : Fields.column E (t+1) (K+3)=StationaryTripleCycle.uniform (t+1))
+    (hvN : Fields.column E (t+2) (K+3)=StationaryTripleCycle.uniform (t+2)) :
+    StationaryTripleCycle.Step (phase6 t) (actualRow E t K) (actualRow E (t+1) K) := by
+  have ht0 : t<T := by omega
+  have hs := single_valid E h t K (by omega) hK ho (by omega) hu0 hv0
+  have hd := single_valid E h (t+1) K (by omega) hK hn hN hv0 hvN
+  rcases row_ports E h t K ht0 hK ho hu0 (by omega) hv0 with
+    ⟨hlw,hlz,hlx,_hlu,hhw,hhz,hhx,_hhu,_hhr⟩
+  have ew : Fields.column E (t+1) K=
+      (Fields.column E t K+Fields.inlet E t K)%10+
+      (if t%2=0 then
+        (Fields.column E t (K-1)+Fields.high E t K)%10
+       else (Fields.column E t K+Fields.high E t (K+1))%10) :=
+    stationary_step E h t K ht0 (by omega) ho (by omega)
+  rw [hlw,hhw,hhz] at ew
+  have hi1 : K+1-1=K := by omega
+  have ez : Fields.column E (t+1) (K+1)=
+      (Fields.column E t (K+1)+Fields.inlet E t (K+1))%10+
+      (if t%2=0 then
+        (Fields.column E t K+Fields.high E t (K+1))%10
+       else (Fields.column E t (K+1)+Fields.high E t (K+2))%10) := by
+    simpa only [hi1] using
+      stationary_step E h t (K+1) ht0 (by omega) (by omega) (by omega)
+  rw [hlz,hhz,hhx] at ez
+  have hi2 : K+2-1=K+1 := by omega
+  have ex : Fields.column E (t+1) (K+2)=
+      (Fields.column E t (K+2)+Fields.inlet E t (K+2))%10+
+      (if t%2=0 then
+        (Fields.column E t (K+1)+Fields.high E t (K+2))%10
+       else (Fields.column E t (K+2)+Fields.high E t (K+3))%10) := by
+    simpa only [hi2] using
+      stationary_step E h t (K+2) ht0 (by omega) (by omega) (by omega)
+  have hhu : Fields.high E t (K+3)=StationaryTripleCycle.uniform (phase6 t).val/10 := by
+    rw [uniform_phase6]
+    exact _hhu
+  rw [hlx,hhx,hhu] at ex
+  unfold StationaryTripleCycle.Step
+  refine ⟨hs,?_,?_,?_,?_⟩
+  · rw [phase6_next]
+    exact hd
+  · simpa only [StationaryTripleCycle.nextW,phase6_parity,actualRow] using ew
+  · simpa only [StationaryTripleCycle.nextZ,phase6_parity,actualRow] using ez
+  · simpa only [StationaryTripleCycle.nextX,phase6_parity,actualRow] using ex
+
+/-- Only a single physical column is read on the reference side.
+At the last time s+n+1 the value is the output for source s+n. -/
+theorem single_projection {M T : Nat}
+    (E : Nat → MWEdge) (h : Fields.Laws E M T) (s n K : Nat)
+    (ht : s+n+1 ≤ T) (hK : K+3 < M)
+    (ho : ∀ j, j ≤ n+1 → origin (s+j)+1 ≤ K)
+    (hu : ∀ j, j ≤ n+1 → Fields.column E (s+j) (K+3) = uniform (s+j)) :
+    ∀ j, j < n → StationaryTripleCycle.Step (phase6 (s+j))
+      (actualRow E (s+j) K) (actualRow E (s+j+1) K) := by
+  intro j hj
+  have h2 : origin (s+j+2)+1 ≤ K := ho (j+2) (by omega)
+  exact single_step E h (s+j) K (by omega) hK (ho j (by omega))
+    (ho (j+1) (by omega)) (by omega)
+    (hu j (by omega)) (hu (j+1) (by omega)) (hu (j+2) (by omega))
+
+/-- The same 137-ID conclusion under a single prescribed reference
+column and one less unit of right margin. -/
+theorem first228_single_in_137 (Q : Nat → List Nat) (h : First228 Q) (s n K : Nat)
+    (hK : K+4 < (Q 0).length)
+    (ho : ∀ j, j ≤ n+1 → origin (s+j)+2 ≤ K)
+    (hu : ∀ j, j ≤ n+1 →
+      Fields.column (edge228 Q) (s+j) (K+3) = uniform (s+j))
+    (t : Nat) (hl : 4 ≤ t) (hr : t+10 ≤ n) :
+    code (s+t) (actualRow (edge228 Q) (s+t) K) ∈ StationaryJumpRanks.reduced := by
+  have hs := single_projection (edge228 Q)
+    (First228Fields.first228_column_laws Q h (s+n+1)) s n K (Nat.le_refl _)
+    (by omega) (fun j hj => by have := ho j hj; omega) hu
+  apply StationaryJumpPhysical.finite s n (fun j => actualRow (edge228 Q) (s+j) K)
+    hs _ t hl hr
+  intro j hj
+  rintro ⟨ht,hjump⟩
+  have he : (s+j) % 2 = 0 := by
+    change (s+j) % 6 % 2 = 0 at ht
+    omega
+  have hodd : (StationaryTripleCycle.next (StationaryTripleCycle.phase (s+j))).val % 2 ≠ 0 := by
+    rw [← StationaryTripleTailBridge.reference_phase_successor]
+    change (s+j+1) % 6 % 2 ≠ 0
+    omega
+  have he2 : StationaryTripleCycle.Step (StationaryTripleCycle.phase (s+j+1))
+      (actualRow (edge228 Q) (s+j+1) K) (actualRow (edge228 Q) (s+j+2) K) :=
+    hs (j+1) (by omega)
+  rw [StationaryTripleTailBridge.reference_phase_successor] at he2
+  have hedge := StationaryTripleProjection.step_project _ _ _ he2
+  have h0 := ho j (by omega)
+  have h1 : origin (s+j+1) + 2 ≤ K := ho (j+1) (by omega)
+  have h2 : origin (s+j+2) + 2 ≤ K := ho (j+2) (by omega)
+  rcases hjump with ⟨hnext,hright,hout⟩ | ⟨hnext,hright,hout⟩
+  · have hw := hedge.2.2.2.2
+    rw [if_neg hodd] at hw
+    exact EvenSmallJumpSeed.first228_no_even_small_jump Q h (s+j) (K+1)
+      (Fields.column (edge228 Q) (s+j) K) (by omega) he (by omega) (by omega) (by omega)
+      rfl hnext (hw.trans hout) hright
+  · exact EvenSmallJumpSeed.first228_no_even_small_jump Q h (s+j) (K+2)
+      (Fields.column (edge228 Q) (s+j) (K+1)) (by omega) he (by omega) (by omega) (by omega)
+      rfl hnext (hedge.2.2.1.trans hout) hright
+
+#print axioms reference_bits
+#print axioms single_valid
+#print axioms single_step
+#print axioms single_projection
+#print axioms first228_single_in_137
+end UniformSixRelaxationProbe.StationarySingleReference
