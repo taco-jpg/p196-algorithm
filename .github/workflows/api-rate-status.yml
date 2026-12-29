@@ -1,0 +1,61 @@
+name: Read-only publication claim API access diagnosis
+on:
+  push:
+    branches: ["maintenance/subject-layout-api-access-diagnostic830"]
+    paths: [".github/workflows/api-rate-status.yml"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  read:
+    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.event.created == false && github.event.before == '682d49d01b369983335b0ed353319161e884b9f0' && github.event.deleted == false && github.event.forced == false && github.event.after == github.sha && github.ref == 'refs/heads/maintenance/subject-layout-api-access-diagnostic830' && github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Retain one complete read-only response
+        env:
+          READ_DIAGNOSTIC_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, re, resource, signal, ssl, urllib.error, urllib.request
+          resource.setrlimit(resource.RLIMIT_CPU, (10, 10))
+          resource.setrlimit(resource.RLIMIT_AS, (268435456, 268435456))
+          signal.alarm(35)
+          token = os.environ.pop("READ_DIAGNOSTIC_TOKEN")
+          endpoint = "https://api.github.com/repos/taco-jpg/p196-algorithm/git/ref/heads/p196-custody/assembly-diagnostic-52559601687-18160058218-once"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl.create_default_context()), NoRedirect())
+          request = urllib.request.Request(endpoint, headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "Accept-Encoding": "identity", "X-GitHub-Api-Version": "2026-03-10", "User-Agent": "p196-read-only-api-diagnostic"}, method="GET")
+          result = {"schema": "p196.read-only-api-diagnostic.v1", "endpoint": endpoint, "method": "GET", "attempts": 1, "original_requests": 0, "ref_changes": 0, "redirects_followed": 0, "complete": False}
+          try:
+              try:
+                  response = opener.open(request, timeout=20)
+              except urllib.error.HTTPError as failure:
+                  response = failure
+              with response:
+                  result["http_status"] = response.code
+                  result["request_id"] = response.headers.get("X-GitHub-Request-Id")
+                  rate_headers = {key: response.headers.get(key) for key in ("x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-used", "x-ratelimit-reset", "x-ratelimit-resource", "retry-after", "date")}
+                  if any(value is not None and (len(value) > 256 or re.fullmatch(r"[A-Za-z0-9 ,:-]*", value) is None) for value in rate_headers.values()):
+                      raise RuntimeError("HEADER_FORMAT")
+                  result["rate_headers"] = rate_headers
+                  raw = response.read(65537)
+                  if len(raw) > 65536:
+                      raise RuntimeError("RESPONSE_LIMIT")
+                  text = raw.decode("utf-8", "strict")
+                  if token.encode() in raw or re.search(r"(?i)https://\S+[?&](sig|token|signature)=", text):
+                      raise RuntimeError("RESPONSE_PRIVACY")
+                  result["body_utf8"] = text
+                  result["identity"] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+                  result["complete"] = True
+          except BaseException as failure:
+              result["error_type"] = type(failure).__name__
+          finally:
+              token = ""
+              signal.alarm(0)
+          print("read_only_diagnostic=" + json.dumps(result, ensure_ascii=True, separators=(",", ":")), flush=True)
+          PY
