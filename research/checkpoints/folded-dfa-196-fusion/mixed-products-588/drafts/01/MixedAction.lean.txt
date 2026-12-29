@@ -1,0 +1,92 @@
+import MixedTrace
+import MixedTimed
+import FirstDivergence
+
+/-!
+# One shared obstruction tail for every mixed edit
+
+On selected rows all actual images of all edits give the same full
+transition action, on every table of the requested size. A single
+obstruction at an actual image gives all the edited images the very same
+first legal switched input and remaining proof to a bad word.
+-/
+namespace Fusion196.MixedRay
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.UniversalProfiles (profile Same Future)
+open Fusion196.OrbitCuts (row)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+
+variable {P : Nat → Block} {k m n d : Nat}
+
+theorem extend_right {x y : Block} (e : profile k x = profile k y) (z : Block) :
+    profile k (x ++ z) = profile k (y ++ z) := by
+  unfold profile at e ⊢
+  rw [List.foldl_append,List.foldl_append,e]
+
+theorem take_more (w : Block) (i j : Nat) :
+    w.take (i+j) = w.take i ++ (w.drop i).take j := by
+  induction i generalizing w with
+  | zero => simp
+  | succ i ih =>
+    cases w with
+    | nil => simp
+    | cons a w => simp [Nat.succ_add,ih]
+
+theorem join_piece (h : Ray P) (w : Block) (x : Index) (hx : Fits k m x) :
+    w.take (P x.1).length ++ piece P w x = w.take (P x.2).length := by
+  unfold piece
+  rw [← take_more,Nat.add_sub_of_le (Nat.le_of_lt (h.grows _ _ hx.2.1))]
+
+theorem preserves (h : Ray P) (ha : Timed P m n) (hk : 0 < k) (hd : d ≤ k)
+    {r t : Nat} (hr : k ≤ r) (hr' : r ≤ m) (ht : k ≤ t) (ht' : t ≤ m)
+    {xs : List Index} (hx : ∀ x ∈ xs, Fits k m x) :
+    Same k (edit P r t xs (row (n+d))) (row (n+d)) := by
+  let w := (row (n+d)).pairs
+  let p := fun i => w.take (P i).length
+  have act (i : Nat) (hi : k ≤ i) (hu : i ≤ m) : profile k (p i) = profile k (p m) := by
+    by_cases he : i = m
+    · rw [he]
+    exact ha.2 k i m d hk hi (by omega) (Nat.le_refl _) hd
+  have one (x : Index) (hg : Fits k m x) : profile k (p m ++ piece P w x) = profile k (p m) := by
+    have h1 := act x.1 hg.1 (Nat.le_trans (Nat.le_of_lt hg.2.1) hg.2.2)
+    have h2 := act x.2 (Nat.le_trans hg.1 (Nat.le_of_lt hg.2.1)) hg.2.2
+    have h3 : p x.1 ++ piece P w x = p x.2 := join_piece h w x hg
+    rw [← extend_right h1, h3,h2]
+  have all : profile k (p m ++ material P xs w) = profile k (p m) := by
+    induction xs with
+    | nil => simp [material]
+    | cons x xs ih =>
+      change profile k (p m ++ (piece P w x ++ material P xs w)) = _
+      rw [← List.append_assoc,extend_right (one x (hx x List.mem_cons_self))]
+      exact ih (fun y hy => hx y (List.mem_cons_of_mem _ hy))
+  refine ⟨?_,rfl⟩
+  let z := w.drop (P t).length
+  have hl : p t ++ z = w := List.take_append_drop _ _
+  change profile k (p r ++ (material P xs w ++ z)) = profile k w
+  rw [extend_right (act r hr hr'),← List.append_assoc,extend_right all,
+    ← extend_right (act t ht ht'),hl]
+
+theorem shared (h : Ray P) (ha : Timed P m n) (hk : 0 < k) (hd : d ≤ k)
+    (hf : Future k (row (n+d))) :
+    ∃ L q, Admissible L q ∧
+      (BadWord L q ∨ Future k (foldPrefix (nextWidth q L) (nextColumns q L))) ∧
+      ∀ r t, k ≤ r → r ≤ m → k ≤ t → t ≤ m →
+      ∀ xs : List Index, (∀ x ∈ xs, Fits k m x) →
+        Same k (edit P r t xs (row (n+d))) (foldPrefix L q) := by
+  have pick : ∃ L q, Admissible L q ∧ Same k (row (n+d)) (foldPrefix L q) ∧
+      (BadWord L q ∨ Future k (foldPrefix (nextWidth q L) (nextColumns q L))) := by
+    cases hf with
+    | halt L q had hb he => exact ⟨L,q,had,he,Or.inl hb⟩
+    | edge L q had he tail => exact ⟨L,q,had,he,Or.inr tail⟩
+  obtain ⟨L,q,had,he,tail⟩ := pick
+  refine ⟨L,q,had,tail,?_⟩
+  intro r t hr hr' ht ht' xs hx
+  have hw := preserves h ha hk hd hr hr' ht ht' hx
+  exact ⟨hw.1.trans he.1,hw.2.trans he.2⟩
+
+#print axioms join_piece
+#print axioms preserves
+#print axioms shared
+end Fusion196.MixedRay
