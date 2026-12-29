@@ -1,5 +1,11 @@
 # Twelve–eighteen–eighteen source branches and one-low carry history
 
+
+## Later same-source predecessors and low-growth words
+
+The [same-source predecessor and low-growth-word archive](same-source-predecessors-and-low-growth-words/README.md) preserves the fixed checkpoint153 ten-pair, 94-print publication and its exact historical source contexts. Conditional zero-parameter branches, attributed one-zero ancestry, failed attempts and first-hit word restrictions remain qualified. The original registry261 is unchanged; no active Lean admission is added.
+
+
 ## Later conditional Fourteen descent and growing continuations
 
 The [Fourteen descent and growing-continuation archive](fourteen-descent-and-growing-continuations/README.md) preserves the fixed checkpoint152 publication at `daf7e978acd3142234f6650160f1d428c6cbeaf5` and its six-commit source history. Its 21 source/object pairs and 229 endpoints are historical execution scope; original registry261 remains unchanged. Conditional residual arms, failed attempts, attributed arguments and separate review/adoption boundaries remain explicit. No active Lean or legacy publication CI is added.
