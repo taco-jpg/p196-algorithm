@@ -1,0 +1,165 @@
+import LiteralAnchoredCapStep
+import CompactLinearSafe
+namespace Fusion196.LiteralDeterministicLimit
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralImageExact Fusion196.LiteralFixedDepthImage
+open Fusion196.LiteralAnchoredCapStep Fusion196.LiteralLinearSafe
+open Fusion196.CompactLinearSafe Fusion196.CompactBandCaps
+open Native610.SixUniformAlternative
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A finite literal cap representation with one marked symbolic
+uniform core. This does not represent a finite natural number
+until a finite exponent is supplied. -/
+structure LimitCap where
+  left : List Nat
+  symbol : Nat
+  right : Word
+
+def LimitCap.word (C : LimitCap) (k : Nat) : Word :=
+  bandFamily C.left C.symbol C.right k
+
+def StableSix (C : LimitCap) : Prop := C.symbol=6∨C.symbol=12
+
+def toggleSix (x : Nat) : Nat := if x=6 then 12 else 6
+
+/-- Deterministic next cap: use the true original sample image
+at THREE copies, keep the output prefix of length left+1, the
+single indicated middle coefficient, and full remaining output
+suffix through the original terminal extra/center. No arbitrary
+existential segmentation or incompatible per-depth witnesses. -/
+def advance (C : LimitCap) : LimitCap :=
+  let w := stepWord (C.word 3)
+  let i := C.left.length+1
+  ⟨w.pairs.take i,w.pairs.getD i 0,⟨w.pairs.drop (i+1),w.center⟩⟩
+
+theorem advance_eq_anchor (C : LimitCap) (u : List Nat) (y : Nat) (v : Word)
+    (hu : u.length=C.left.length+1)
+    (hw : stepWord (C.word 3)=bandFamily u y v 1) :
+    advance C=⟨u,y,v⟩ := by
+  have htake : (u++y::v.pairs).take u.length=u := List.take_left
+  have hget : (u++y::v.pairs).getD u.length 0=y := by
+    rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (by omega)]
+    simp
+  have hdrop : (u++y::v.pairs).drop (u.length+1)=v.pairs := by
+    rw [show u++y::v.pairs=(u++[y])++v.pairs by simp [List.append_assoc]]
+    exact List.drop_left' (by simp)
+  unfold advance
+  rw [hw]
+  have hband : bandFamily u y v 1=⟨u++y::v.pairs,v.center⟩ := by simp [bandFamily,List.append_assoc]
+  rw [hband]
+  change (⟨(u++y::v.pairs).take (C.left.length+1),
+      (u++y::v.pairs).getD (C.left.length+1) 0,
+      ⟨(u++y::v.pairs).drop (C.left.length+1+1),v.center⟩⟩ : LimitCap)=⟨u,y,v⟩
+  rw [←hu,htake,hget,hdrop]
+
+/-- Exact law for the deterministic limit-cap update. The two cap
+length changes and complete original Step are fixed, including the
+unmodified output center and actual optional extra. -/
+structure AdvanceCert (C C' : LimitCap) : Prop where
+  physical : Physical (C'.word 1)
+  stable : StableSix C'
+  toggle : C'.symbol=toggleSix C.symbol
+  left_inc : C'.left.length=C.left.length+1
+  right_inc : ∃ e≤1,C'.right.pairs.length=C.right.pairs.length+1+e
+  lift : ∀ k, Step (C.word (k+2)) (C'.word k)
+
+theorem advance_cert (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C) :
+    AdvanceCert C (advance C) := by
+  obtain ⟨u,y,v,e,hu,hv,he,hy,hstep⟩ := literal_anchored_step C.left C.symbol C.right hp
+  have himage : stepWord (C.word 3)=bandFamily u y v 1 := (step_eq_stepWord (hstep 1)).symm
+  have hEq := advance_eq_anchor C u y v hu himage
+  rw [hEq]
+  refine ⟨step_target_physical (hstep 1),?_,hy hs,hu,⟨e,he,hv⟩,hstep⟩
+  change y=6∨y=12
+  have h := hy hs
+  rcases hs with h6|h12
+  · rw [h6] at h
+    exact Or.inr (by simpa using h)
+  · rw [h12] at h
+    exact Or.inl (by simpa using h)
+
+/-- A single deterministic sequence of symbolic cap profiles for
+all finite depths. It is NOT one infinite actual orbit of a finite
+word: finite physical realizations consume two middle copies
+at every step. -/
+def capAt (C : LimitCap) : Nat→LimitCap
+  | 0 => C
+  | d+1 => advance (capAt C d)
+
+theorem capAt_physical_stable (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) : Physical ((capAt C d).word 1) ∧ StableSix (capAt C d) := by
+  induction d with
+  | zero => exact ⟨hp,hs⟩
+  | succ d ih => exact ⟨(advance_cert _ ih.1 ih.2).physical,(advance_cert _ ih.1 ih.2).stable⟩
+
+theorem capAt_advance_cert (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) : AdvanceCert (capAt C d) (capAt C (d+1)) :=
+  advance_cert _ (capAt_physical_stable C hp hs d).1 (capAt_physical_stable C hp hs d).2
+
+theorem capAt_exact_lift (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d k : Nat) :
+    wordAt d (C.word (k+2*d))=(capAt C d).word k := by
+  induction d generalizing k with
+  | zero => simp [wordAt,capAt]
+  | succ d ih =>
+    change stepWord (wordAt d (C.word (k+2*(d+1))))=(capAt C (d+1)).word k
+    rw [show k+2*(d+1)=k+2+2*d by omega,ih (k+2)]
+    exact (step_eq_stepWord ((capAt_advance_cert C hp hs d).lift k)).symm
+
+theorem capAt_lengths (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) :
+    (capAt C d).left.length=C.left.length+d ∧
+    C.right.pairs.length+d≤(capAt C d).right.pairs.length ∧
+    (capAt C d).right.pairs.length≤C.right.pairs.length+2*d := by
+  induction d with
+  | zero => simp [capAt]
+  | succ d ih =>
+    have h := capAt_advance_cert C hp hs d
+    obtain ⟨e,he,hlen⟩ := h.right_inc
+    rw [h.left_inc,hlen]
+    omega
+
+/-- LinearBadFree at ONE fixed initial profile yields a deterministic
+infinite symbolic cap evolution with no original BadWord at every
+one-copy profile. Each depth d has a DIFFERENT finite physical
+realization with starting exponent 1+2d. No finite input is
+claimed to follow the entire limit evolution. -/
+theorem capAt_never_bad (C : LimitCap) (hs : StableSix C)
+    (h : LinearBadFree C.left C.symbol C.right) (d : Nat) :
+    ¬FiniteBad ((capAt C d).word 1) := by
+  have hword := capAt_exact_lift C h.1 hs d 1
+  intro hb
+  rw [←hword] at hb
+  exact h.2.2 (1+2*d) (by omega) d (by omega) hb
+
+/-- Actual LongSix and original hypothetical Closed+Safe seed DFA
+force one fixed compact initial cap and hence the explicitly
+deterministic, stable-six symbolic limit evolution. Original
+physical lifts exist at EVERY specified finite depth and k;
+never does this identify one infinite actual word. -/
+theorem cofinal_compact_deterministic_limit {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ P∈capProfiles N, (∀ B L, ∃ t m, B≤t ∧ L≤m ∧ CompactBandOccurs M P t m) ∧
+      let C : LimitCap := ⟨P.left,6,P.right⟩
+      (∀ d, AdvanceCert (capAt C d) (capAt C (d+1))) ∧
+      (∀ d, ¬FiniteBad ((capAt C d).word 1)) ∧
+      (∀ d k, wordAt d (C.word (k+2*d))=(capAt C d).word k) := by
+  obtain ⟨P,hP,hl,hco⟩ := cofinal_compact_linear_safe M hc hs hseed hL
+  exact ⟨P,hP,hco,
+    fun d=>capAt_advance_cert ⟨P.left,6,P.right⟩ hl.1 (Or.inl rfl) d,
+    fun d=>capAt_never_bad ⟨P.left,6,P.right⟩ (Or.inl rfl) hl d,
+    fun d k=>capAt_exact_lift ⟨P.left,6,P.right⟩ hl.1 (Or.inl rfl) d k⟩
+
+#print axioms advance_eq_anchor
+#print axioms advance_cert
+#print axioms capAt_physical_stable
+#print axioms capAt_advance_cert
+#print axioms capAt_exact_lift
+#print axioms capAt_lengths
+#print axioms capAt_never_bad
+#print axioms cofinal_compact_deterministic_limit
+end Fusion196.LiteralDeterministicLimit

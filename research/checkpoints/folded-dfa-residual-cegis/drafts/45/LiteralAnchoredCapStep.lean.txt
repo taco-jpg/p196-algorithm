@@ -1,0 +1,135 @@
+import LiteralBandSegment
+namespace Fusion196.LiteralAnchoredCapStep
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralGrowthReject
+open Fusion196.LiteralMiddleSelfloop Fusion196.LiteralBandSegment Fusion196.OrbitCuts
+open Fusion196.PhysicalLanguage
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The exact transition equations alone determine the alternating
+stable emitted coefficient of a physical selfloop (6 or12). -/
+theorem selfloop_emit_six_toggle (s : State) (x : Nat) (hlo : s.low≤1)
+    (ht : Transition s x s) (hx : x=6∨x=12) :
+    emit s x s.high=if x=6 then 12 else 6 := by
+  have hhigh := ht.2.2.1
+  have hh := ht.2.2.2.1
+  have hlowEq := congrArg State.low ht.2.2.2.2
+  change s.low=(x+s.low)/10 at hlowEq
+  have hd := congrArg State.delay ht.2.2.2.2
+  change s.delay=(if s.overflow=0 then -1 else Int.ofNat ((x+s.high)%10)) at hd
+  have hres : emit s x s.high=(x+s.low)%10+(x+s.high)%10 := by
+    by_cases hg : s.overflow=0
+    · simp [emit,hg]
+    · rw [if_neg hg] at hd
+      rw [emit,if_neg hg,hd]
+      rfl
+  rcases hx with rfl|rfl
+  · have ha : s.low=0 := by omega
+    have hb : s.high=0 := by omega
+    rw [hres,ha,hb]
+    decide
+  · have ha : s.low=1 := by omega
+    have hb : s.high=1 := by omega
+    rw [hres,ha,hb]
+    decide
+
+/-- Strengthened earlier literal_band_exact_step, with the exact
+anchor retained: left output length p.len+1 and right output
+length s.len+1 plus actual terminal extra unit. The constructive
+segment proof is the same original one-step provider, but these
+anchor/phase equations are NEW and permit deterministic splitting. -/
+theorem literal_anchored_step (p : List Nat) (x : Nat) (s : Word)
+    (h : Physical (bandFamily p x s 1)) :
+    ∃ u : List Nat, ∃ y : Nat, ∃ v : Word, ∃ e : Nat,
+      u.length=p.length+1 ∧ v.pairs.length=s.pairs.length+1+e ∧ e≤1 ∧
+      ((x=6∨x=12) → y=if x=6 then 12 else 6) ∧
+      ∀ k : Nat, Step (bandFamily p x s (k+2)) (bandFamily u y v k) := by
+  have hp := (band_legal_one p x s 3 (by omega) h).1
+  obtain ⟨L,q,hAd,hfold⟩ := (physical_iff_foldable _).mp hp
+  have hplen := congrArg (fun w : Word => w.pairs.length) hfold
+  simp [foldPrefix,bandFamily] at hplen
+  let i := p.length+1
+  have hi : 0<i := by simp [i]
+  have hb : i+1<L/2 := by dsimp [i]; omega
+  have hidx : ∀ j<3, q (p.length+j)=x := by
+    intro j hj
+    have he := congrArg (fun w : Word => w.pairs.getD (p.length+j) 0) hfold
+    change (List.ofFn (fun a : Fin (L/2) => q a.val)).getD (p.length+j) 0 =
+      (p++List.replicate 3 x++s.pairs).getD (p.length+j) 0 at he
+    have hlt : p.length+j < L/2 := by omega
+    rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by simp; omega),Option.getD_some,
+      List.getElem_ofFn] at he
+    rw [List.getD_eq_getElem?_getD,List.getElem?_append_left (by simp; omega),
+      List.getElem?_append_right (by omega),show p.length+j-p.length=j by omega,
+      List.getElem?_replicate,if_pos hj,Option.getD_some] at he
+    exact he
+  have hloop := triple_middle_selfloop L q hAd i x hi hb
+    (by simpa [i] using hidx 0 (by omega))
+    (by simpa [i] using hidx 1 (by omega))
+    (by simpa [i,Nat.add_assoc] using hidx 2 (by omega))
+  have htr := actual_transition L q hAd i (by omega)
+  rw [←hloop,show q i=x by exact hidx 1 (by omega)] at htr
+  let a := actualState L q i
+  let b := actualState L q (L/2)
+  let u := outputSlice L q 0 i
+  let y := emit a x a.high
+  let v : Word := ⟨outputSlice L q (i+1) (L/2-(i+1))++
+    (terminalExtra b s.center).toList,terminalCenter b s.center⟩
+  have hpre := segment_of_actual L q hAd 0 i (by omega)
+  have hpost := segment_of_actual L q hAd (i+1) (L/2-(i+1)) (by omega)
+  have hfirst : inputSlice q 0 i=p++[x] := by
+    rw [input_slice_eq L q 0 i (by omega),hfold]
+    change (p++List.replicate 3 x++s.pairs).take i=p++[x]
+    have hh : p++List.replicate 3 x++s.pairs=(p++[x])++(x::x::s.pairs) := by simp [List.append_assoc]
+    rw [hh,List.take_append_of_le_length (by simp [i])]
+    apply List.take_of_length_le
+    simp [i]
+  have hlast : inputSlice q (i+1) (L/2-(i+1))=x::s.pairs := by
+    rw [input_slice_eq L q (i+1) (L/2-(i+1)) (by omega),hfold]
+    change ((p++List.replicate 3 x++s.pairs).drop (i+1)).take (L/2-(i+1))=x::s.pairs
+    have hh : p++List.replicate 3 x++s.pairs=(p++[x,x])++(x::s.pairs) := by simp [List.append_assoc]
+    have he : i+1=(p++[x,x]).length := by simp [i,Nat.add_assoc]
+    rw [hh,he,List.drop_left]
+    apply List.take_of_length_le
+    simp [hplen]
+    omega
+  rw [hfirst,Nat.zero_add] at hpre
+  rw [hlast,←hloop,show i+1+(L/2-(i+1))=L/2 by omega] at hpost
+  have hcent := congrArg Word.center hfold
+  change inputCenter L q=s.center at hcent
+  have ht := actual_terminal L q hAd
+  rw [hcent] at ht
+  have hinit : ∃ g : Nat, g≤1 ∧ actualState L q 0=initial g :=
+    ⟨carry q L,carry_bounded q L hAd.2.2.1 L (by omega),actual_initial L q hAd⟩
+  let e := (terminalExtra b s.center).toList.length
+  have hu : u.length=p.length+1 := by simp [u,outputSlice,i]
+  have hv : v.pairs.length=s.pairs.length+1+e := by
+    simp only [v,List.length_append,e,outputSlice,List.length_ofFn]
+    dsimp [i] at *
+    omega
+  have he : e≤1 := by
+    dsimp [e]
+    cases (terminalExtra b s.center) <;> simp
+  have hy (hx : x=6∨x=12) : y=if x=6 then 12 else 6 := by
+    have hlow : a.low≤1 := carry_bounded q L hAd.2.2.1 i (by omega)
+    exact selfloop_emit_six_toggle a x hlow htr hx
+  refine ⟨u,y,v,e,hu,hv,he,hy,?_⟩
+  intro k
+  have hmid := segment_repeat htr k
+  have hseg := segment_append (segment_append hpre hmid) hpost
+  have hs := hseg.finish hinit s.center ht
+  have hin : (p++[x]++List.replicate k x)++x::s.pairs =
+    (p++List.replicate (k+2) x)++s.pairs := by
+    have hh : List.replicate 1 x++List.replicate k x++List.replicate 1 x=List.replicate (k+2) x := by
+      rw [List.replicate_append_replicate,List.replicate_append_replicate]
+      congr 1
+      omega
+    simpa [List.append_assoc] using congrArg (fun z => p++z++s.pairs) hh
+  rw [hin] at hs
+  simpa [bandFamily,u,y,v,a,b,List.append_assoc] using hs
+
+#print axioms selfloop_emit_six_toggle
+#print axioms literal_anchored_step
+end Fusion196.LiteralAnchoredCapStep

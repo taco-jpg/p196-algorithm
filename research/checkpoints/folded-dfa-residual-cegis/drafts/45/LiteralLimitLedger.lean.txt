@@ -1,0 +1,117 @@
+import LiteralDeterministicLimit
+import LiteralCapOffset
+namespace Fusion196.LiteralLimitLedger
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralGrowthReject Fusion196.LiteralGrowthCheck
+open Fusion196.LiteralImageExact Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralCapOffset
+set_option autoImplicit false
+set_option Elab.async false
+
+def capMeasure (C : LimitCap) : Nat := capWidth C.left C.right
+
+/-- Original physical overflow at the exact source three-copy
+sample. The same bit applies to all positive finite source lifts. -/
+def sampleOverflow (C : LimitCap) : Nat :=
+  carry (columns (C.word 3)) (width (C.word 3))
+
+theorem sample_overflow_bit (C : LimitCap) (hp : Physical (C.word 1)) :
+    sampleOverflow C≤1 := by
+  have hr := ready_of_physical _ (band_legal_one C.left C.symbol C.right 3 (by omega) hp).1
+  have ha := ready_admissible hr
+  exact carry_bounded _ _ ha.2.2.1 _ (Nat.le_refl _)
+
+theorem sample_overflow_all_positive (C : LimitCap) (hp : Physical (C.word 1))
+    (m : Nat) (hm : 0<m) :
+    carry (columns (C.word m)) (width (C.word m))=sampleOverflow C := by
+  obtain ⟨_,hx,hp',hs,hc⟩ := band_legal_one C.left C.symbol C.right 3 (by omega) hp
+  exact (band_carry_one C.left C.symbol C.right m hm hx hp' hs hc).trans
+    (band_carry_one C.left C.symbol C.right 3 (by omega) hx hp' hs hc).symm
+
+theorem word_width_formula (C : LimitCap) (m : Nat) :
+    width (C.word m)=2*m+capMeasure C := literal_band_width C.left C.symbol C.right m
+
+/-- Exact cap-width ledger: losing two symbolic coefficient pairs
+adds four literal positions into the two exterior caps, PLUS the
+original physical overflow bit. Total physical width changes only
+by that original bit, not by an assumed fixed growth schedule. -/
+theorem advance_cap_width (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C) :
+    capMeasure (advance C)=capMeasure C+4+sampleOverflow C := by
+  have hstep := (advance_cert C hp hs).lift 1
+  have he := (step_eq_stepWord hstep).symm
+  have he' := congrArg width he
+  change width (stepWord (C.word 3))=width ((advance C).word 1) at he'
+  have hNW : width (stepWord (C.word 3))=width (C.word 3)+sampleOverflow C := by
+    unfold stepWord
+    rw [full_fold_width]
+    have hb := sample_overflow_bit C hp
+    unfold nextWidth sampleOverflow at *
+    split <;> omega
+  rw [hNW,word_width_formula,word_width_formula] at he'
+  omega
+
+theorem advance_full_width (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (k : Nat) :
+    width ((advance C).word k)=width (C.word (k+2))+sampleOverflow C := by
+  rw [word_width_formula,word_width_formula,advance_cap_width C hp hs]
+  omega
+
+def overflowStock (C : LimitCap) : Nat→Nat
+  | 0 => 0
+  | d+1 => overflowStock C d+sampleOverflow (capAt C d)
+
+theorem overflow_stock_bound (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (d : Nat) : overflowStock C d≤d := by
+  induction d with
+  | zero => simp [overflowStock]
+  | succ d ih =>
+    have hb := sample_overflow_bit _ (capAt_physical_stable C hp hs d).1
+    change overflowStock C d+sampleOverflow (capAt C d)≤d+1
+    omega
+
+theorem capAt_width_ledger (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (d : Nat) : capMeasure (capAt C d)=capMeasure C+4*d+overflowStock C d := by
+  induction d with
+  | zero => simp [capAt,overflowStock]
+  | succ d ih =>
+    have hx := capAt_physical_stable C hp hs d
+    change capMeasure (advance (capAt C d))=capMeasure C+4*(d+1)+
+      (overflowStock C d+sampleOverflow (capAt C d))
+    rw [advance_cap_width _ hx.1 hx.2,ih]
+    omega
+
+theorem capAt_full_width_ledger (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (d k : Nat) :
+    width ((capAt C d).word k)=width (C.word (k+2*d))+overflowStock C d := by
+  rw [word_width_formula,word_width_formula,capAt_width_ledger C hp hs]
+  omega
+
+theorem toggleSix_involution (x : Nat) (h : x=6∨x=12) : toggleSix (toggleSix x)=x := by
+  rcases h with rfl|rfl <;> decide +kernel
+
+theorem capAt_symbol_parity (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (d : Nat) :
+    (capAt C d).symbol=if d%2=0 then C.symbol else toggleSix C.symbol := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    rw [(capAt_advance_cert C hp hs d).toggle,ih]
+    by_cases he : d%2=0
+    · have he' : (d+1)%2≠0 := by omega
+      simp [he,he']
+    · have he' : (d+1)%2=0 := by omega
+      simp [he,he',toggleSix_involution _ hs]
+
+#print axioms sample_overflow_bit
+#print axioms sample_overflow_all_positive
+#print axioms word_width_formula
+#print axioms advance_cap_width
+#print axioms advance_full_width
+#print axioms overflow_stock_bound
+#print axioms capAt_width_ledger
+#print axioms capAt_full_width_ledger
+#print axioms toggleSix_involution
+#print axioms capAt_symbol_parity
+end Fusion196.LiteralLimitLedger
