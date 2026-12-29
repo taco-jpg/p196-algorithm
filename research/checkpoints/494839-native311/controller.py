@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Native24 preparation after native23 original outcomes; Root must freeze target identities and count."""
+"""Native25 preparation after native24 zero-entry transport failure; Root must freeze target identities and count."""
 import base64, gzip, hashlib, json, os, re, resource, shutil, signal
 import subprocess, sys, tarfile, time, traceback, urllib.error, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 REPO="taco-jpg/p196-algorithm"
 BRANCH="research/494839-cp126-source-progress"
 WORKFLOW="research-494839-native311-once.yml"
-TARGETS=["7a68452991de6dd637567a7c34b682f6d84a90a6","4b22a2f744632cc407d0491242b667b5b721b371","86c84da31ca713720e3579e8bf31853739855f13","42ac60111de7ec310882c84814b47ffbfc2323a9","31f00d32112666da6280fe0a0c817ae71035bc3b","8d2615774ec5d1683fce0fa78420ace1ae3fb9bf","2bc40bdd4e84a0f6e85381a6f8be816780126c26","26d4f7360d22ce9b9dd01a549f16bcbf64bbf468","f942803db4d9277d92c1b09086a7c74d7d884841","8f881357d3e9902fb099ca793b3bf45cd6611ced","20f0dad7809bbffd66efbf88c62bea0e74beda4f"]
-FROZEN_TARGET_COUNT=11
+TARGETS=["7a68452991de6dd637567a7c34b682f6d84a90a6","4b22a2f744632cc407d0491242b667b5b721b371","86c84da31ca713720e3579e8bf31853739855f13","42ac60111de7ec310882c84814b47ffbfc2323a9","31f00d32112666da6280fe0a0c817ae71035bc3b","8d2615774ec5d1683fce0fa78420ace1ae3fb9bf","2bc40bdd4e84a0f6e85381a6f8be816780126c26","26d4f7360d22ce9b9dd01a549f16bcbf64bbf468","f942803db4d9277d92c1b09086a7c74d7d884841","8f881357d3e9902fb099ca793b3bf45cd6611ced","20f0dad7809bbffd66efbf88c62bea0e74beda4f","ebef5b2e376a83c64a347a8b3ca7d4d57221202b","4c666bb094204c49c2517faec60ba44d04152d65","59edb2c92d325ebafd8a6930efba65fc8925e418","7c324963cee11b18b6639dd596a8f562aa679036","797dc722c19f833c39cec7b48e21c03b88889b8d"]
+FROZEN_TARGET_COUNT=16
+NATIVE24_LOG_PIN={"git_blob":"449ffecd3945ae72d4b2f7c3a2aedb7ea2e3046e","bytes":22284,"sha256":"2c953b6b2efbdb27df74a82e57146edeacec34d042d7b2d15b0e4d56693bd01c"}
+NATIVE24_UNINVOKED=["7a68452991de6dd637567a7c34b682f6d84a90a6","4b22a2f744632cc407d0491242b667b5b721b371","86c84da31ca713720e3579e8bf31853739855f13","42ac60111de7ec310882c84814b47ffbfc2323a9","31f00d32112666da6280fe0a0c817ae71035bc3b","8d2615774ec5d1683fce0fa78420ace1ae3fb9bf","2bc40bdd4e84a0f6e85381a6f8be816780126c26","26d4f7360d22ce9b9dd01a549f16bcbf64bbf468","f942803db4d9277d92c1b09086a7c74d7d884841","8f881357d3e9902fb099ca793b3bf45cd6611ced","20f0dad7809bbffd66efbf88c62bea0e74beda4f"]
 NATIVE23_LOG_PIN={"git_blob":"02b989fc85e53ce4cb7274dfbada5eb673fbb114","bytes":7843501,"sha256":"057108cf7815718f4a545670aa561051d10de8f5ca65c0a7b43eba91caf7bdcc"}
 NATIVE23_CONSUMED=["ccac1060ad1ba180965dbfcddb005d93d84c3349","7122a526af3e7d115e0ad6632245ed5caf7c7f1f","d6c08ea093de9363463cf0b0877be6e933550c42","668a14e106aa456195168e288119035c1509c0a5","701c1d526cd4d58856047fb00d622f6cd85d4d52","5c8dd02ef0d89981b4cd964550101c1e7a79dbdd","2dc81be51ed986e12013df4bcf1dd62cb8d3241e","b5e4f2afa8c76d6aac9db78db080a810bc0839cb","1bf8831e55e0375e4a8d5fb7e88abb362706292c","b5135df5b2205852fe722ff0be07878de0d6c13c","23fda78f022dc1441e2e90410583da5526f47fef"]
 NATIVE23_STATUSES=["PASS","PASS","REJECTED","PASS","PASS","PASS","PASS","PASS","PASS","PASS","PASS"]
@@ -172,7 +174,7 @@ def guard(raw,activation):
     require(activation.get("target_git_blobs")==TARGETS,"Activation targets")
     require(activation.get("manifest_sha256")==sha(raw),"Activation manifest")
     require(activation.get("root_authorized_original") is True,"Root activation")
-    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE24_CONTINUATION","Inactive")
+    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE25_CONTINUATION","Inactive")
     head=git("rev-parse","HEAD")
     require(head==os.environ["GITHUB_SHA"],"Checkout identity")
     require(git("show","-s","--format=%P",head).split()==[activation["expected_plan_parent"]],"Parent")
@@ -180,13 +182,46 @@ def guard(raw,activation):
     changed=git("diff-tree","--no-commit-id","--name-only","-r",head).splitlines()
     require(changed==[str((HERE/"ACTIVATE.json").relative_to(root))],"Only activation may change")
     runs=api(API+"/actions/workflows/"+WORKFLOW+"/runs?branch="+urllib.parse.quote(BRANCH,safe="")+"&per_page=100")
-    previous_id=52494890566
-    require(activation.get("previous_original_run")==previous_id,"Frozen native23 original outcome")
-    require(runs.get("total_count")==24,"Unexpected prior/concurrent run")
-    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,52466842427,52469849803,52471788093,52473992723,52475480902,52477368336,52479801166,52484520640,52488167979,52489589763,52491845197,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
+    previous_id=52498090387
+    require(activation.get("previous_original_run")==previous_id,"Frozen native24 zero-entry original outcome")
+    require(runs.get("total_count")==25,"Unexpected prior/concurrent run")
+    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,52466842427,52469849803,52471788093,52473992723,52475480902,52477368336,52479801166,52484520640,52488167979,52489589763,52491845197,52494890566,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
     previous=api(API+"/actions/runs/"+str(previous_id))
     require(previous["status"]=="completed" and previous["conclusion"]=="failure" and previous["run_attempt"]==1,"Previous terminal outcome")
-    require(previous["head_sha"]=="1d595bdfd7652f98b5b6edbcc5463a4070007084","Previous source identity")
+    require(previous["head_sha"]=="ff91750921fb6917dcabcc14942092affd5c7e11","Previous source identity")
+    native24_log=get_blob(NATIVE24_LOG_PIN)
+    native24_lines=native24_log.decode("utf-8").splitlines()
+    native24_metadata=[json.loads(line.split("P196_CLOUD_FILE ",1)[1]) for line in native24_lines if "P196_CLOUD_FILE " in line]
+    native24_chunks=[json.loads(line.split("P196_CLOUD_CHUNK ",1)[1]) for line in native24_lines if "P196_CLOUD_CHUNK " in line]
+    require(sorted(x["path"] for x in native24_metadata)==["CONTROLLER_FAILURE.json","transport/event_000001.json"],"Exact native24 two-file pre-entry outcome")
+    require(not any(x["path"].endswith("SOURCE_CONSUMED.json") for x in native24_metadata) and
+            not any(x["path"]=="BATCH_RECEIPT.json" for x in native24_metadata),"Native24 consumed no source and entered no batch")
+    import zlib
+    native24_failure_chunks=[x for x in native24_chunks if x["path"]=="CONTROLLER_FAILURE.json"]
+    require(len(native24_failure_chunks)==1 and native24_failure_chunks[0]["index"]==0,"Unique native24 original failure chunk")
+    native24_failure_raw=zlib.decompress(base64.b64decode(native24_failure_chunks[0]["data"],validate=True))
+    native24_failure_meta=[x for x in native24_metadata if x["path"]=="CONTROLLER_FAILURE.json"][0]
+    check(native24_failure_raw,native24_failure_meta,"Native24 original failure")
+    require(blobsha(native24_failure_raw)=="06bd2443d90c1452197d2e95ecce2d5a7b3d42c2","Native24 failure Git identity")
+    native24_failure=json.loads(native24_failure_raw)
+    require(native24_failure.get("error_type")=="HTTPError" and native24_failure.get("consumed_sources")==[] and
+            native24_failure.get("automatic_retry_allowed") is False,"Exact native24 zero-consumption HTTP outcome")
+    require(any(x.get("function")=="guard" for x in native24_failure["frames"]) and
+            not any(x.get("function") in ("restore","invoke") for x in native24_failure["frames"]),"Native24 failed in guard before restoration")
+    native24_event_chunks=[x for x in native24_chunks if x["path"]=="transport/event_000001.json"]
+    require(len(native24_event_chunks)==1 and native24_event_chunks[0]["index"]==0,"Unique native24 original transport chunk")
+    native24_event_raw=zlib.decompress(base64.b64decode(native24_event_chunks[0]["data"],validate=True))
+    native24_event_meta=[x for x in native24_metadata if x["path"]=="transport/event_000001.json"][0]
+    check(native24_event_raw,native24_event_meta,"Native24 original transport")
+    require(blobsha(native24_event_raw)=="8506c756d67f502d413361c6de1295b6da468561","Native24 transport Git identity")
+    native24_event=json.loads(native24_event_raw)
+    require(native24_event.get("kind")=="HTTP_ERROR" and native24_event.get("http_status")==403 and
+            native24_event.get("rate_limit_remaining")=="0" and native24_event.get("rate_limit_resource")=="core" and
+            native24_event.get("rate_limit_reset")=="1798539387" and native24_event.get("automatic_retry") is False and
+            native24_event.get("host")=="api.github.com" and
+            native24_event.get("path")=="/repos/"+REPO+"/actions/workflows/"+WORKFLOW+"/runs","Exact native24 observed core-limit outcome")
+    (OUT/"PREVIOUS_NATIVE24_PREENTRY_FAILURE.json").write_bytes(native24_failure_raw)
+    (OUT/"PREVIOUS_NATIVE24_TRANSPORT_EVENT.json").write_bytes(native24_event_raw)
     require(isinstance(NATIVE21_LOG_PIN,dict) and
             all(isinstance(x,list) for x in (NATIVE21_CONSUMED,NATIVE21_STATUSES,
                 NATIVE21_UNINVOKED,NATIVE21_CONSUMPTION_PATHS)),
@@ -729,10 +764,10 @@ def emit_cloud_files(folder):
 
 def main():
     raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)
-    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the Root-frozen native24 subjects")
+    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the Root-frozen native25 subjects")
     require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},"Unchanged limits")
     require(m["provider_count"]==624,"Frozen accepted cone")
-    require(type(FROZEN_TARGET_COUNT) is int and FROZEN_TARGET_COUNT>0,"Root must freeze the native24 target count")
+    require(type(FROZEN_TARGET_COUNT) is int and FROZEN_TARGET_COUNT>0,"Root must freeze the native25 target count")
     require(len(TARGETS)==FROZEN_TARGET_COUNT and len(set(TARGETS))==FROZEN_TARGET_COUNT,"Unique source identities")
     planned={r["module"] for r in m["providers"]}
     require(not set(TARGETS)&{r["source"]["git_blob"] for r in m["providers"]},"No accepted source reentry")
