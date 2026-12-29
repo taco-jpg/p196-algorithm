@@ -1,21 +1,21 @@
-# Checkpoint515 — Main74; epsilon/upper20; P196 OPEN
+# Checkpoint516 — Main81; original nine-run obstruction checked
 
-The seven remaining Main modules passed Lean4.19.0 compilation, official same-object lean4checker replay, 和 imported complete-statement/axiom audits. Main acceptance is74. The epsilon/upper chain contains20 accepted modules with36 endpoints. Seven modules with9 endpoints were added here; all three gates passed.
+Seven new merged20 modules,12 endpoints, 和21 gates passed. Main acceptance is81; epsilon/upper acceptance remains20 modules/36 endpoints. The original actual S12 fifth-column10 和12 exclusions are checked. The exact ef967 growing nine-run recurrence is accepted by ba4dac16a8938dff63e93e2e566814c12c5ab56a. Accepted providers were not rebuilt or replayed.
 
-## Mathematical scope
+The selected B10 repair changes one private arithmetic proof: split the bounded carry into0/1 before omega. Original public contracts 和 full audit stay unchanged. Original failure32351c1f is preserved; repaired receipt55221bdb passed all three gates. The continuation composer rejects completed ordinals1–3, consumes their exact receipts, 和 retains all later selections. Ordinals1–7 are complete; ordinal8 was still running at this cut. Collect its original outcome before any continuation.
 
-The SAME epsilon-one history extends through Q 和 R, preserving the whole original result, all original witnesses, 和 correlated alternatives. R prefix [4,3,9,3] forces its SAME predecessor to be nongrowing. The generic439 growing branch remains available without that fourth-column hypothesis.
+## Direct mathematical continuation
 
-The epsilon-zero full actual history combines all four retained H alternatives with the existing SAME growing P ancestry. It preserves the original six inputs 和 derives required age/width facts.
+Root's source1257fc79/full22auditbee3da92 proves the proposed original22 implication G3≠15 using SAME actual B/S/Q/U/V ancestors, the lower B5=17 bridge, 和 the checked physical upper contradiction. It derives D2=1 internally. Independent peer3fb9aa90 passes25/25 SOURCE/API checks. The accepted private refined-fifteen theorem is referenced through its exact official name; its proof is reused. This composition is **not yet compiled**.
 
-The physical theorem physical_sixteen_seventeen_upper_impossible excludes B→S→Q→U→V with modes G/NG/G/NG, B4=16, B5=17, S4=6, Q4=14, lowU5=1, 和 backV5=0. Its actual application requires G3=15. G3=16 instead has backV5=1 和 remains open. The original22-input attachment has an independent input audit but is not compiled. No global B16 exclusion is claimed.
+Compact original6 epsilon-one obstruction277ea382 and full12 B15 exclusiona39a39a8 have independent source/API peer4394bdc3,31/31. They retain the original hypotheses 和 SAME witnesses. Their generalized-nine supplier remains pending. The original generalized proof hit210s with an empty log; selected offset-induction repair847f1901 retains both public contracts 和 the full audit. No internal cause or successful compilation is inferred.
 
-Source-only packets preserve the original12 B16 epsilon0 reduction, fixed-sixth constraints, E18 chain, 和 B5=17 consequence. The compact original6 epsilon-one neutral-tail obstruction is source-only. Its original ef967 recurrence dependency is pending merged20 target6. These are excluded from accepted counts.
+The G16 sixth residual has no accepted gates. Original source was killed with signal9 after143.883s; its normalization repair hit210s. Both exact attempts, sources, logs 和 outcomes are preserved. A focused scalar/physical split is being prepared without raising limits or rechecking accepted proofs.
 
-## Verification 和 recovery
+The global first-hit nongrowth record supplies every active final-column bound. The original22 local API alone supplies only D2/D3 bounds. The D4 adapter keeps the global next-palindrome premise 和 T/T+1 timing explicit; it is source-only. No missing premise is silently added.
 
-The native archive has148 exact members,2905528 bytes, SHA25632ac42b8000819c340fd8511f0e55805b4943a179fa5e477c2795fcb5ab2bca8. Ordered base64 parts, original receipts, raw new objects, complete logs, 和 selected sources are attached. Accepted dependencies were neither rebuilt nor replayed.
+## Durable evidence
 
-The first Main activation stopped before any Lean stage because owned symlinks failed the regular-file rule. Exact repair replaced563 owned links with regular hardlinks, retained80 regular files, 和 checked643 pins. No source/controller/proof gate changed. Fresh activation passed21 gates. Original failure 和 repair are retained.
+Carrier126members/1561661B, SHA256 db273880a7fd13cb8235c4bc57cb6e08aa80a8712aec8d62e9c64992010ed31f. It contains seven accepted modules 和 four completed failed attempts, raw new objects, exact source/audit/plan/receipt/log files. Later running jobs are excluded. All accepted audits use only propext, Classical.choice, Quot.sound.
 
-Merged20 uses the unchanged existing driver, a data-only plan composer, the owned195-provider context, 和20 reviewed selections. Every prior ordinal requires exact PASS receipts. Main 和 workflow are unchanged. Only propext, Classical.choice, 和 Quot.sound occur. STATE.json 和 RECOVERY.json identify original acceptance, pending statuses, owner781 leases, 和 continuation. P196 is OPEN.
+The incoming admission graph still has four genuinely pending earlier suppliers 和21 accepted return-context additions. Its exact preparation continues; no source-only supplier is presumed accepted. STATE.json/RECOVERY.json preserve the actual work, original receipts, source-only repairs, live job, current leases, 和 continuation. Main/workflow unchanged. P196 OPEN.
