@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Native11 fresh sources; exact accepted providers restored without replay."""
 import base64, gzip, hashlib, json, os, re, resource, shutil, signal
-import subprocess, sys, tarfile, time, traceback, urllib.parse, urllib.request, zipfile
+import subprocess, sys, tarfile, time, traceback, urllib.error, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 REPO="taco-jpg/p196-algorithm"
 BRANCH="research/494839-cp126-source-progress"
 WORKFLOW="research-494839-native311-once.yml"
-TARGETS=["10caac69378faf42a25d5a71b788ecd0259f0246","6a58b277b8249a46848c84d29a76b27c4b56a218","d48f058c819cfa1d3e1686eb9f9a00ec4f408c83","aa7029e7c432e6a60ab098bacdd189ad00266a7e","d3c496104071e293f6507dbb5e8fe9a7f60751f1","f9cebfe1e0952169297f178220f3ce8073e4ad6d","128817532e613956ef439cf537da81a374d91716","5cdc6a02e4038badab9a94451be2aca10a75884c","0ec7021c8e536ce039b6b061fab9dc3aacf30b15","9e90419edadb0521195195057cfd9af12ede9a65","4a667458a3c9ba7ba8077672fdb5eaf63a5d3893","1cd27727e5262c5febde08b63f1884ab02f63355","4b8688840ae126599860f38511b2625802ff9c24","313a6df332563ad7a3a2eb38cd328c4dc353a535","9e1cf1bf6a4c71c4f06f8abe9590c01aaa4bb894","afbb4772f0dc761430e1cb172f6a5e0113e92c69","9004027f1b8ad78be75fc46b6a38f4ac13f04397","617764b29d17a64fd11dcae11f87a9cae45af7ac","e4eb622e03a3dd30e4ac896fff268567e5810b3e","18ac2d7c64a770e6f7a2e97e020c68881a1aea2c","8d7bbd4ec21ba47435ae28c8c67a8eac86f4022a","3cc1504ddd27f6c6d02bc6ff8ba150fa976900d1"]
+TARGETS=["10caac69378faf42a25d5a71b788ecd0259f0246","6a58b277b8249a46848c84d29a76b27c4b56a218","d48f058c819cfa1d3e1686eb9f9a00ec4f408c83","aa7029e7c432e6a60ab098bacdd189ad00266a7e","d3c496104071e293f6507dbb5e8fe9a7f60751f1","f9cebfe1e0952169297f178220f3ce8073e4ad6d","128817532e613956ef439cf537da81a374d91716","5cdc6a02e4038badab9a94451be2aca10a75884c","0ec7021c8e536ce039b6b061fab9dc3aacf30b15","9e90419edadb0521195195057cfd9af12ede9a65","4a667458a3c9ba7ba8077672fdb5eaf63a5d3893","1cd27727e5262c5febde08b63f1884ab02f63355","4b8688840ae126599860f38511b2625802ff9c24","313a6df332563ad7a3a2eb38cd328c4dc353a535","9e1cf1bf6a4c71c4f06f8abe9590c01aaa4bb894","afbb4772f0dc761430e1cb172f6a5e0113e92c69","9004027f1b8ad78be75fc46b6a38f4ac13f04397","617764b29d17a64fd11dcae11f87a9cae45af7ac","e4eb622e03a3dd30e4ac896fff268567e5810b3e","18ac2d7c64a770e6f7a2e97e020c68881a1aea2c","8d7bbd4ec21ba47435ae28c8c67a8eac86f4022a","3cc1504ddd27f6c6d02bc6ff8ba150fa976900d1","e766d0971255a234413fdb5f81155f44ac625be9","af6b33b69ae1a7210d94ab27b6be3042ea233e78","4aaf49eca50883e59b34827950865495081b7af9","01cb7534ce901ef4b6a93b51f0225d657a89432a","9f614601198304a94a40640b8d97d49111906322","509fa8126bf0bb2f9c8de6d9c34ee961de347b13","178174638ec2db50a95bd6bcb9489af88bc70788"]
 HERE=Path(__file__).resolve().parent
 OUT=Path(os.environ["RUNNER_TEMP"])/"p196-native311-originals"
 OUT.mkdir(parents=True,exist_ok=False)
@@ -30,19 +30,88 @@ def check(data,pin,label):
 def save(path,obj):
     with path.open("x",encoding="utf-8") as f:
         json.dump(obj,f,indent=2,sort_keys=True);f.write("\n");f.flush();os.fsync(f.fileno())
+TRANSPORT_EVENT_COUNT=0
+def transport_event(kind,fields):
+    global TRANSPORT_EVENT_COUNT
+    TRANSPORT_EVENT_COUNT+=1
+    record={"schema":"P196_TRANSPORT_EVENT_V1","kind":kind,
+            "automatic_retry":False,**fields}
+    print("P196_TRANSPORT_EVENT "+json.dumps(record,sort_keys=True),flush=True)
+    try:
+        folder=OUT/"transport"
+        folder.mkdir(exist_ok=True)
+        save(folder/("event_%06d.json"%TRANSPORT_EVENT_COUNT),record)
+    except OSError:
+        print("P196_TRANSPORT_EVENT_FILE_UNAVAILABLE",flush=True)
 def request(url,auth=False):
     require(url.startswith("https://"),"HTTPS required")
     headers={"User-Agent":"p196-native311-reviewed","Accept":"application/vnd.github+json"}
     if auth:
         require(urllib.parse.urlsplit(url).hostname=="api.github.com" and bool(TOKEN),"Token host")
         headers["Authorization"]="Bearer "+TOKEN
-    return OPENER.open(urllib.request.Request(url,headers=headers),timeout=60)
+    try:
+        return OPENER.open(urllib.request.Request(url,headers=headers),timeout=60)
+    except urllib.error.HTTPError as exc:
+        parsed=urllib.parse.urlsplit(url)
+        response_headers=exc.headers or {}
+        def safe_header(name):
+            value=response_headers.get(name)
+            return None if value is None else str(value)[:128]
+        transport_event("HTTP_ERROR",{
+            "host":parsed.hostname,"path":parsed.path[:512],
+            "http_status":int(exc.code),
+            "rate_limit_remaining":safe_header("X-RateLimit-Remaining"),
+            "rate_limit_reset":safe_header("X-RateLimit-Reset"),
+            "rate_limit_resource":safe_header("X-RateLimit-Resource"),
+            "retry_after":safe_header("Retry-After"),
+            "request_id":safe_header("X-GitHub-Request-Id")})
+        raise
 def api(url):
     with request(url,True) as f: return json.load(f)
+BLOB_CACHE={}
+BLOB_CACHE_BYTES=0
+BLOB_CACHE_LIMIT=64*1024*1024
+def remember_blob(key,data):
+    global BLOB_CACHE_BYTES
+    if len(data)<=BLOB_CACHE_LIMIT:
+        previous=BLOB_CACHE.pop(key,None)
+        if previous is not None: BLOB_CACHE_BYTES-=len(previous)
+        while BLOB_CACHE and BLOB_CACHE_BYTES+len(data)>BLOB_CACHE_LIMIT:
+            first=next(iter(BLOB_CACHE))
+            BLOB_CACHE_BYTES-=len(BLOB_CACHE.pop(first))
+        BLOB_CACHE[key]=data
+        BLOB_CACHE_BYTES+=len(data)
+    return data
+def checkout_blob(pin):
+    key=pin["git_blob"]
+    require(re.fullmatch(r"[0-9a-f]{40}",key) is not None,"Pinned Git blob name")
+    env=dict(os.environ)
+    for name in ("GITHUB_TOKEN","GH_TOKEN"): env.pop(name,None)
+    env["GIT_NO_LAZY_FETCH"]="1"
+    env["GIT_NO_REPLACE_OBJECTS"]="1"
+    env["GIT_TERMINAL_PROMPT"]="0"
+    env["GIT_OPTIONAL_LOCKS"]="0"
+    try:
+        result=subprocess.run(["git","--no-replace-objects","cat-file","blob",key],
+            cwd=HERE,env=env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+            timeout=20,check=False)
+    except (OSError,subprocess.TimeoutExpired) as exc:
+        transport_event("CHECKOUT_BLOB_UNAVAILABLE",{
+            "git_blob":key,"error_type":type(exc).__name__})
+        return None
+    if result.returncode!=0: return None
+    return check(result.stdout,pin,"Checkout Git payload")
 def get_blob(pin):
-    p=api(API+"/git/blobs/"+pin["git_blob"])
-    require(p.get("sha")==pin["git_blob"] and p.get("encoding")=="base64","API blob identity")
-    return check(base64.b64decode("".join(p["content"].split()),validate=True),pin,"Git payload")
+    key=pin["git_blob"]
+    if key in BLOB_CACHE:
+        return check(BLOB_CACHE[key],pin,"Cached Git payload")
+    data=checkout_blob(pin)
+    if data is not None:
+        return remember_blob(key,data)
+    p=api(API+"/git/blobs/"+key)
+    require(p.get("sha")==key and p.get("encoding")=="base64","API blob identity")
+    data=check(base64.b64decode("".join(p["content"].split()),validate=True),pin,"Git payload")
+    return remember_blob(key,data)
 def download(url,path,pin,auth=False):
     total=0;h=hashlib.sha256()
     with request(url,auth) as src,path.open("xb") as dst:
@@ -61,7 +130,7 @@ def guard(raw,activation):
     require(activation.get("target_git_blobs")==TARGETS,"Activation targets")
     require(activation.get("manifest_sha256")==sha(raw),"Activation manifest")
     require(activation.get("root_authorized_original") is True,"Root activation")
-    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE12_CONTINUATION","Inactive")
+    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE13_CONTINUATION","Inactive")
     head=git("rev-parse","HEAD")
     require(head==os.environ["GITHUB_SHA"],"Checkout identity")
     require(git("show","-s","--format=%P",head).split()==[activation["expected_plan_parent"]],"Parent")
@@ -69,18 +138,29 @@ def guard(raw,activation):
     changed=git("diff-tree","--no-commit-id","--name-only","-r",head).splitlines()
     require(changed==[str((HERE/"ACTIVATE.json").relative_to(root))],"Only activation may change")
     runs=api(API+"/actions/workflows/"+WORKFLOW+"/runs?branch="+urllib.parse.quote(BRANCH,safe="")+"&per_page=100")
-    previous_id=52462276985
-    require(activation.get("previous_original_run")==previous_id,"Frozen native11")
-    require(runs.get("total_count")==12,"Unexpected prior/concurrent run")
-    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
+    previous_id=52466842427
+    require(activation.get("previous_original_run")==previous_id,"Frozen native12 pre-entry outcome")
+    require(runs.get("total_count")==13,"Unexpected prior/concurrent run")
+    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
     previous=api(API+"/actions/runs/"+str(previous_id))
     require(previous["status"]=="completed" and previous["conclusion"]=="failure" and previous["run_attempt"]==1,"Previous terminal outcome")
-    require(previous["head_sha"]=="3423562b65c8cb511f17e0966ff39d18b83b02bf","Previous source identity")
-    with request(API+"/actions/jobs/162293776112/logs",True) as stream: previous_log=stream.read(8000000)
-    require(blobsha(previous_log)=="cee521953146b664821618082e765d7417f24252","Previous original log identity")
+    require(previous["head_sha"]=="fb92cb0125ae11bb7bcc813c0415274e2abfabe3","Previous source identity")
+    with request(API+"/actions/jobs/162308800288/logs",True) as stream: previous_log=stream.read(8000000)
+    require(blobsha(previous_log)=="fc54e3802481347b9186f4550118e803f8392fb0","Previous original log identity")
     import zlib
     records=[json.loads(line.split("P196_CLOUD_CHUNK ",1)[1]) for line in previous_log.decode("utf-8").splitlines() if "P196_CLOUD_CHUNK " in line]
-    chunks=[r for r in records if r["path"]=="BATCH_RECEIPT.json"]
+    metadata=[json.loads(line.split("P196_CLOUD_FILE ",1)[1]) for line in previous_log.decode("utf-8").splitlines() if "P196_CLOUD_FILE " in line]
+    require(not any(x["path"].endswith("SOURCE_CONSUMED.json") for x in metadata),"No prior target consumption")
+    require(not any(x["path"]=="BATCH_RECEIPT.json" for x in metadata),"Prior batch never entered")
+    failure_chunks=[r for r in records if r["path"]=="CONTROLLER_FAILURE.json"]
+    require(len(failure_chunks)==1 and failure_chunks[0]["index"]==0,"Original pre-entry failure record")
+    failure_raw=zlib.decompress(base64.b64decode(failure_chunks[0]["data"],validate=True))
+    require(blobsha(failure_raw)=="47fb8b941e4b2ccefe082b16afea0407a6de425d","Pre-entry failure identity")
+    failure=json.loads(failure_raw)
+    require(failure.get("error_type")=="HTTPError" and failure.get("consumed_sources")==[],"Exact zero-consumption transport outcome")
+    require(any(x.get("function")=="restore" for x in failure["frames"]),"Failure before target loop")
+    (OUT/"PREVIOUS_PREENTRY_FAILURE.json").write_bytes(failure_raw)
+    chunks=[r for r in records if r["path"]=="PREVIOUS_ORIGINAL_BATCH.json"]
     require(len(chunks)==1 and chunks[0]["index"]==0,"Native11 original batch record")
     batch_raw=zlib.decompress(base64.b64decode(chunks[0]["data"],validate=True))
     require(blobsha(batch_raw)=="527612aaace998e37864a4300673a0f06a3b6a15","Native11 receipt identity")
@@ -364,10 +444,10 @@ def emit_cloud_files(folder):
 
 def main():
     raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)
-    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the twenty-two frozen subjects")
+    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the twenty-nine frozen subjects")
     require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},"Unchanged limits")
-    require(m["provider_count"]==508,"Frozen accepted cone")
-    require(len(TARGETS)==22 and len(set(TARGETS))==22,"Unique source identities")
+    require(m["provider_count"]==547,"Frozen accepted cone")
+    require(len(TARGETS)==29 and len(set(TARGETS))==29,"Unique source identities")
     planned={r["module"] for r in m["providers"]}
     require(not set(TARGETS)&{r["source"]["git_blob"] for r in m["providers"]},"No accepted source reentry")
     for target in m["subjects"]:
@@ -412,7 +492,7 @@ def main():
         "installed_new_suppliers":installed,
         "accepted_provider_invocations":0,"automatic_reentry_allowed":False})
     emit_cloud_files(OUT)
-    return 0 if len(results)==5 and not blocked and all(x["status"]=="PASS" for x in results) else 1
+    return 0 if len(results)==len(TARGETS) and not blocked and all(x["status"]=="PASS" for x in results) else 1
 if __name__=="__main__":
     try: sys.exit(main())
     except Exception as exc:
