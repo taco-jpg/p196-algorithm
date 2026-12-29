@@ -1,0 +1,1 @@
+function parseLosslessJson(text){return JSON.parse(text,(key,value,context)=>{if(typeof value==="number"&&Number.isInteger(value)&&!Number.isSafeInteger(value)){if(!context||typeof context.source!=="string"||!(/^-?(?:0|[1-9][0-9]*)$/).test(context.source))throw Error("Unsafe numeric token without exact integer source");return context.source;}return value;});}
