@@ -1,0 +1,119 @@
+import LiteralGapHierarchySize
+import LiteralCoherentCutPath
+namespace Fusion196.LiteralHierarchyPhysicalWindow
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralUniqueOpposedCut Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedFrameCut
+open Fusion196.LiteralReanchorPhysical Fusion196.LiteralReanchorBounds Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam
+open Fusion196.LiteralSimultaneousSeamLink Fusion196.LiteralCoherentPlace Fusion196.LiteralChainInterval Fusion196.LiteralOpposedChain
+open Fusion196.PrefixHorizon Fusion196.LiteralGapHierarchy Fusion196.LiteralGapHierarchySize Fusion196.LiteralCoherentCutPath
+open Fusion196.LiteralSixStockTransfer Fusion196.LiteralRightDomainBound Native610.StableStockResize Native610.OppositeVirtual
+open Fusion196.LiteralOpposedLossMajority
+open Native610.SixTemporalInterior (A toggle)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- One original finite physical row with a single deterministic outer
+placement and compatible canonical cuts at every required threshold.
+No infinite row, independent clock or artificial per-level carry. -/
+structure PhysicalHierarchy (row : Row) (X : Seam) (p : Place) (D B K U R : Nat) where
+  positive : 0<B
+  hx : A X.left
+  hy : A X.right
+  opposed : X.left≠X.right
+  placed : ∀ t≤D,Placed row t (seamAt X (rowOver row) t) (placeAt X (rowOver row) p t)
+  margins : ∀ t≤D,B+2*K≤(placeAt X (rowOver row) p t).leftMargin ∧ B+2*K≤(placeAt X (rowOver row) p t).rightMargin
+  canonical : ∀ t≤D,Canonical (frameRuns (seamAt X (rowOver row) t) (placeAt X (rowOver row) p t).leftMargin (placeAt X (rowOver row) p t).rightMargin)
+  stock : ∀ t≤D,
+    sixOutsideCount (renderRuns (frameRuns (seamAt X (rowOver row) t) (placeAt X (rowOver row) p t).leftMargin (placeAt X (rowOver row) p t).rightMargin))≤U ∧
+    adjacentCount (renderRuns (frameRuns (seamAt X (rowOver row) t) (placeAt X (rowOver row) p t).leftMargin (placeAt X (rowOver row) p t).rightMargin))≤R
+  saturated : ∀ t≤D,∀ b,B≤b→b≤B+2*K→
+    let S:=seamAt X (rowOver row) t
+    gapSwitch b S.left S.right (chosenRLE S.body)=jump S.left S.right
+  cut : ∀ t≤D,∀ b,B≤b→b≤B+2*K→StableCutAt X (rowOver row) p b t
+
+noncomputable def window {row : Row} {X : Seam} {p : Place} {D B K U R : Nat}
+    (h : PhysicalHierarchy row X p D B K U R) (a : Nat) (ha : a+K≤D) (k : Nat) : Seam :=
+  if hk : k≤K then
+    let t:=a+k
+    let b:=B+2*(K-k)
+    let S:=seamAt X (rowOver row) t
+    let c:=h.cut t (by dsimp [t];omega) b (by dsimp [b];omega)
+      (by dsimp [b];exact Nat.add_le_add_left (Nat.mul_le_mul_left 2 (Nat.sub_le K k)) B)
+    ⟨S.left,S.right,renderRuns c.gap⟩
+  else X
+
+theorem cut_gap_congr {row : Row} {X : Seam} {p : Place} {D B K U R : Nat}
+    (h : PhysicalHierarchy row X p D B K U R) (a a' b b' : Nat)
+    (ha : a≤D) (ha' : a'≤D) (hb : B≤b) (hb' : B≤b') (hu : b≤B+2*K) (hu' : b'≤B+2*K)
+    (he : a=a') (he' : b=b') :
+    renderRuns (h.cut a ha b hb hu).gap=renderRuns (h.cut a' ha' b' hb' hu').gap := by
+  subst a'
+  subst b'
+  rfl
+
+/-- All compared levels are actual cuts on the SAME deterministic original
+placement. The physical hierarchy edge is supplied by `level_step_of_cuts`. -/
+theorem window_step {row : Row} {X : Seam} {p : Place} {D B K U R : Nat}
+    (h : PhysicalHierarchy row X p D B K U R) (a : Nat) (ha : a+K≤D) (k : Nat) (hk : k<K) :
+    LevelStep (B+2*(K-(k+1))) (rowOver row (a+k)) (window h a ha k) (window h a ha (k+1)) := by
+  have h1 : k≤K := by omega
+  have h2 : k+1≤K := by omega
+  unfold window
+  rw [dif_pos h1,dif_pos h2]
+  let t:=a+k
+  let b:=B+2*(K-(k+1))
+  let S:=seamAt X (rowOver row) t
+  let q:=placeAt X (rowOver row) p t
+  have hbe : B+2*(K-k)=b+2 := by dsimp [b];omega
+  have hble : b+2≤B+2*K := by dsimp [b];omega
+  have htp : t≤D := by dsimp [t];omega
+  have htn : t+1≤D := by dsimp [t];omega
+  have hst:=seamAt_stable X (rowOver row) h.hx h.hy t
+  have hne:=opposed_seam_never_same X (rowOver row) h.hx h.hy h.opposed t
+  have hsat:=h.saturated (t+1) htn b (by dsimp [b];omega) (by omega)
+  let c : StableCutAt X (rowOver row) p (b+2) t := h.cut t htp (b+2) (by dsimp [b];omega) hble
+  let d : StableCutAt X (rowOver row) p b (t+1) := h.cut (t+1) htn b (by dsimp [b];omega) (by omega)
+  have he:=level_step_of_cuts row t b S q (by have :=h.positive;dsimp [b];omega) hst.1 hst.2 hne
+    (h.placed t htp) (by have :=(h.margins t htp).1;dsimp [q];omega)
+    (by have :=(h.margins t htp).2;dsimp [q];omega) c hsat d
+  have he1 : a+(k+1)=t+1 := by dsimp [t];omega
+  -- Proof irrelevance identifies the original canonical cut selections.
+  have hgc:=cut_gap_congr h (a+k) t (B+2*(K-k)) (b+2) (by omega) htp (by omega) (by dsimp [b];omega) (by omega) hble rfl hbe
+  have hgd:=cut_gap_congr h (a+(k+1)) (t+1) (B+2*(K-(k+1))) b (by omega) htn (by omega) (by dsimp [b];omega) (by omega) (by omega) he1 rfl
+  dsimp only at ⊢
+  rw [hgc,hgd,he1]
+  exact he
+
+noncomputable def clockWindow (row : Row) (a K : Nat) : List Nat :=
+  List.ofFn (fun i : Fin K=>rowOver row (a+i.val))
+
+theorem clock_window_bits (row : Row) (a K : Nat) : ∀ b∈clockWindow row a K,b≤1 := by
+  intro b hb
+  obtain ⟨i,hi,he⟩:=List.mem_iff_getElem.mp hb
+  unfold clockWindow at he
+  rw [List.getElem_ofFn] at he
+  rw [←he]
+  change rowOver row (a+i)≤1
+  rcases row_over_bit row (a+i) with h0|h1
+  · rw [h0];omega
+  · rw [h1]
+    omega
+
+theorem clock_window_read (row : Row) (a K k : Nat) (hk : k<K) :
+    (clockWindow row a K)[k]?=some (rowOver row (a+k)) := by
+  have hlen : (clockWindow row a K).length=K := by simp [clockWindow]
+  rw [List.getElem?_eq_getElem (by omega : k<(clockWindow row a K).length)]
+  simp [clockWindow]
+
+theorem physical_window_input_mem {row : Row} {X : Seam} {p : Place} {D B K U R : Nat}
+    (h : PhysicalHierarchy row X p D B K U R) (a : Nat) (ha : a+K≤D) :
+    (window h a ha 0,clockWindow row a K)∈hierarchyCatalogue B K U R := by
+  have hta : a≤D := by omega
+  have hst:=seamAt_stable X (rowOver row) h.hx h.hy a
+  have hne:=opposed_seam_never_same X (rowOver row) h.hx h.hy h.opposed a
+  let hc:=h.cut a hta (B+2*K) (by omega) (by omega)
+  have hh:=physical_hierarchy_input_mem row a B K U R (seamAt X (rowOver row) a) (placeAt X (rowOver row) p a)
+    (h.placed a hta) hst.1 hst.2 hne (h.canonical a hta) (h.stock a hta).1 (h.stock a hta).2 hc
+    (clockWindow row a K) (by simp [clockWindow]) (clock_window_bits row a K)
+  simpa [window,hc] using hh
+
+end Fusion196.LiteralHierarchyPhysicalWindow
