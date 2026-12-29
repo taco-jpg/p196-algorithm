@@ -1,0 +1,127 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-! Residual tests for a particular failed terminal completion.
+The trace lists substituted words in order, including its final bad word.
+All arithmetic predicates and transitions use the original folded definitions.
+No passing table or universal obstruction is asserted. -/
+
+namespace Fusion196.ResidualSplit
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+variable {N : Nat} (M : DFA N) (r : Fin N → List Nat)
+
+/-- At most h tested rows, counting the input row. Illegal rows fail the test. -/
+def Hit : Nat → Word → Prop
+  | 0, _ => False
+  | h+1, w => Ready w ∧ (FiniteBad w ∨ Hit h (stepWord w))
+
+/-- One step switches within a terminal cell and uses the actual update.
+The last switch must end at an admissible forbidden word. -/
+def Failure : Word → List Word → Prop
+  | _, [] => False
+  | w, v :: vs =>
+    Ready w ∧ Ready v ∧ M.run M.start w.pairs = M.run M.start v.pairs ∧
+    w.center = v.center ∧
+    ((vs = [] ∧ FiniteBad v) ∨ Failure (stepWord v) vs)
+
+theorem failure_rejects (hc : Closed M) (hs : Safe M)
+    (w : Word) (vs : List Word) (hf : Failure M w vs) : ¬ M.accepts w := by
+  induction vs generalizing w with
+  | nil => rw [Failure] at hf; exact False.elim hf
+  | cons v vs ih =>
+    rw [Failure] at hf
+    obtain ⟨_, hv, he, hc', ht⟩ := hf
+    intro ha
+    have hav : M.accepts v := by
+      unfold DFA.accepts at ha ⊢
+      rwa [he, hc'] at ha
+    rcases ht with hb | hr
+    · exact ready_bad_rejected M hs hv hb.2 hav
+    · exact ih (stepWord v) hr (ready_step_accepted M hc hv hav)
+
+/-- The two residuals at an actual letter position compare the extended
+access word with the representative of its target, on the same continuation. -/
+def AtLetter (h : Nat) (w : Word) : Prop :=
+  ∃ (p : List Nat) (x : Nat) (s : List Nat), w.pairs = p ++ x :: s ∧
+    ¬ (Hit h ⟨r (M.run M.start p) ++ x :: s, w.center⟩ ↔
+       Hit h ⟨r (M.step (M.run M.start p) x) ++ s, w.center⟩)
+
+/-- A changed test at a switch must be realized at a letter on one side of
+that switch. The horizon is exactly the remaining nonempty trace length. -/
+def OnTrace : Word → List Word → Prop
+  | _, [] => False
+  | w, v :: vs =>
+    ((¬ (Hit (vs.length+1) w ↔ Hit (vs.length+1) v)) ∧
+      (AtLetter M r (vs.length+1) w ∨ AtLetter M r (vs.length+1) v)) ∨
+    OnTrace (stepWord v) vs
+
+private theorem telescope (h : Nat) (w : Word) (hn : ¬ AtLetter M r h w)
+    (p xs : List Nat) (hw : w.pairs = p ++ xs) :
+    Hit h ⟨r (M.run M.start p) ++ xs, w.center⟩ ↔
+    Hit h ⟨r (M.run M.start w.pairs), w.center⟩ := by
+  induction xs generalizing p with
+  | nil =>
+    simp only [List.append_nil] at hw ⊢
+    rw [hw]
+  | cons x xs ih =>
+    have he : Hit h ⟨r (M.run M.start p) ++ x :: xs, w.center⟩ ↔
+        Hit h ⟨r (M.step (M.run M.start p) x) ++ xs, w.center⟩ := by
+      apply Classical.byContradiction
+      exact fun hne => hn ⟨p, x, xs, hw, hne⟩
+    have hp : w.pairs = (p ++ [x]) ++ xs := by
+      rw [List.append_assoc]
+      exact hw
+    have ht := ih (p ++ [x]) hp
+    rw [M.run_append, M.run_singleton] at ht
+    exact he.trans ht
+
+theorem representative (hr : r M.start = []) (h : Nat) (w : Word)
+    (hn : ¬ AtLetter M r h w) :
+    Hit h w ↔ Hit h ⟨r (M.run M.start w.pairs), w.center⟩ := by
+  have ht := telescope M r h w hn [] w.pairs rfl
+  rw [M.run_nil, hr, List.nil_append] at ht
+  exact ht
+
+/-- Every concrete failure trace either starts at a bounded bad hit or
+supplies a residual split on one of its own switches. No completeness of
+the learner, minimality or reachability of the entire DFA is required. -/
+theorem refine_or_hit (hr : r M.start = [])
+    (w : Word) (vs : List Word) (hf : Failure M w vs) :
+    Hit vs.length w ∨ OnTrace M r w vs := by
+  induction vs generalizing w with
+  | nil => rw [Failure] at hf; exact False.elim hf
+  | cons v vs ih =>
+    rw [Failure] at hf
+    obtain ⟨_, hv, he, hc, ht⟩ := hf
+    rw [List.length_cons, OnTrace]
+    have hnext : Hit (vs.length+1) v ∨ OnTrace M r (stepWord v) vs := by
+      rcases ht with hb | hf'
+      · left
+        rw [Hit]
+        exact ⟨hv, Or.inl hb.2⟩
+      · rcases ih (stepWord v) hf' with hh | hs
+        · left
+          rw [Hit]
+          exact ⟨hv, Or.inr hh⟩
+        · exact Or.inr hs
+    rcases hnext with hh | hs
+    · by_cases hw : Hit (vs.length+1) w
+      · exact Or.inl hw
+      · right
+        left
+        refine ⟨fun h => hw (h.mpr hh), ?_⟩
+        apply Classical.byContradiction
+        intro hn
+        have hw' := representative M r hr (vs.length+1) w (fun h => hn (Or.inl h))
+        have hv' := representative M r hr (vs.length+1) v (fun h => hn (Or.inr h))
+        rw [he, hc] at hw'
+        exact hw (hw'.mpr (hv'.mp hh))
+    · exact Or.inr (Or.inr hs)
+
+#print axioms failure_rejects
+#print axioms representative
+#print axioms refine_or_hit
+end Fusion196.ResidualSplit
