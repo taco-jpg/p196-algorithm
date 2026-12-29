@@ -1,0 +1,145 @@
+import OrbitCuts
+
+/-! Universal deletion on an actual row. Coarser tests using only one letter
+still see all periods up to k and the count up to k−1. -/
+namespace Fusion196.OrbitCuts.Periods
+open DecimalDigits FoldedDecimal CarryHistory DecimalWidthGrowth
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2500000
+
+def agree (k : Nat) (u v : List Nat) : Prop :=
+  ∀ M : DFA k, M.run M.start u = M.run M.start v
+
+def total (w : Nat → Nat) : List Nat → Nat
+  | [] => 0
+  | x::xs => w x + total w xs
+
+def cyclic (k m : Nat) (hm : 0 < m) (hk : m ≤ k) (w : Nat → Nat) : DFA k where
+  positive := Nat.lt_of_lt_of_le hm hk
+  step := fun q x => ⟨(q.val+w x)%m,Nat.lt_of_lt_of_le (Nat.mod_lt _ hm) hk⟩
+  final := fun _ _ => false
+
+def capped (k : Nat) (hk : 0 < k) (w : Nat → Nat) : DFA k where
+  positive := hk
+  step := fun q x => ⟨min (k-1) (q.val+w x),Nat.lt_of_le_of_lt (Nat.min_le_left _ _) (by omega)⟩
+  final := fun _ _ => false
+
+variable {k m : Nat} {u v : List Nat}
+
+theorem cyclic_run (hm : 0 < m) (hk : m ≤ k) (w : Nat → Nat)
+    (s : Fin k) (hs : s.val < m) (xs : List Nat) :
+    ((cyclic k m hm hk w).run s xs).val = (s.val + total w xs)%m := by
+  induction xs generalizing s with
+  | nil => simp only [DFA.run_nil,total,Nat.add_zero,Nat.mod_eq_of_lt hs]
+  | cons x xs ih =>
+    rw [DFA.run_cons,ih _ (Nat.mod_lt _ hm)]
+    change ((s.val+w x)%m + total w xs)%m = _
+    rw [Nat.mod_add_mod,total,Nat.add_assoc]
+
+theorem capped_run (hk : 0 < k) (w : Nat → Nat) (s : Fin k) (xs : List Nat) :
+    ((capped k hk w).run s xs).val = min (k-1) (s.val + total w xs) := by
+  induction xs generalizing s with
+  | nil =>
+    have := s.isLt
+    simp only [DFA.run_nil,total,Nat.add_zero]
+    omega
+  | cons x xs ih =>
+    rw [DFA.run_cons,ih,total]
+    change min (k-1) (min (k-1) (s.val+w x) + total w xs) = _
+    omega
+
+def period : Nat → Nat
+  | 0 => 1
+  | j+1 => Nat.lcm (period j) (j+1)
+
+theorem period_dvd (k n : Nat) (h : ∀ m, 0 < m → m ≤ k → m ∣ n) : period k ∣ n := by
+  induction k with
+  | zero => simp [period]
+  | succ k ih =>
+    exact Nat.lcm_dvd (ih (fun m hm hk => h m hm (by omega))) (h (k+1) (by omega) (by omega))
+
+theorem congruent (he : agree k u v) (w : Nat → Nat) :
+    period k ∣ total w v - total w u := by
+  apply period_dvd
+  intro m hm hk
+  have hh := congrArg Fin.val (he (cyclic k m hm hk w))
+  rw [cyclic_run hm hk w (cyclic k m hm hk w).start hm,cyclic_run hm hk w (cyclic k m hm hk w).start hm] at hh
+  change (0 + total w u)%m = (0 + total w v)%m at hh
+  simp only [Nat.zero_add] at hh
+  refine ⟨total w v / m - total w u / m,?_⟩
+  rw [Nat.mul_sub]
+  have h1 := Nat.mod_add_div (total w u) m
+  have h2 := Nat.mod_add_div (total w v) m
+  omega
+
+theorem strictly_more (hk : 0 < k) (he : agree k u v) (w : Nat → Nat)
+    (hlt : total w u < total w v) :
+    k-1 ≤ total w u ∧ total w u + period k ≤ total w v := by
+  have hh := congrArg Fin.val (he (capped k hk w))
+  rw [capped_run,capped_run] at hh
+  change min (k-1) (0 + total w u) = min (k-1) (0 + total w v) at hh
+  have hle := Nat.le_of_dvd (Nat.sub_pos_of_lt hlt) (congruent he w)
+  omega
+
+def letter (x y : Nat) : Nat := if x = y then 1 else 0
+
+theorem total_le_length (x : Nat) (v : List Nat) : total (letter x) v ≤ v.length := by
+  induction v with
+  | nil => exact Nat.le_refl _
+  | cons a v ih =>
+    simp only [List.length_cons,total,letter] at ih ⊢
+    split <;> omega
+
+theorem monotone (h : u.Sublist v) (w : Nat → Nat) : total w u ≤ total w v := by
+  induction h with
+  | slnil => exact Nat.le_refl _
+  | cons _ _ ih => rw [total]; omega
+  | cons₂ _ _ ih => simp only [total]; omega
+
+theorem lost_letter (h : u.Sublist v) (hne : u ≠ v) :
+    ∃ x, total (letter x) u < total (letter x) v := by
+  induction h with
+  | slnil => exact False.elim (hne rfl)
+  | cons a h _ =>
+    have hh := monotone h (letter a)
+    exact ⟨a,by rw [total,show letter a a = 1 by simp [letter]]; omega⟩
+  | cons₂ a _ ih =>
+    obtain ⟨x,hx⟩ := ih (fun e => hne (congrArg (List.cons a) e))
+    exact ⟨x,by simp only [total]; omega⟩
+
+theorem proper_deletion (hk : 0 < k) (he : agree k u v)
+    (h : u.Sublist v) (hne : u ≠ v) :
+    ∃ x, k-1 ≤ total (letter x) u ∧
+      total (letter x) u + period k ≤ total (letter x) v ∧
+      period k ∣ total (letter x) v - total (letter x) u := by
+  obtain ⟨x,hx⟩ := lost_letter h hne
+  have hh := strictly_more hk he (letter x) hx
+  exact ⟨x,hh.1,hh.2,congruent he _⟩
+
+theorem upper (n : Nat) : 2 * W n ≤ n+7 := by
+  have hh : 2 * W n ≤ 2*3+n+outerPotential (seedColumns 0) :=
+    width_upper_potential seedColumns 3 n
+      (NormalizationBridge.canonical_admissible 196 digits196 3 digits_ok)
+  have : outerPotential (seedColumns 0) = 1 := by decide +kernel
+  omega
+
+theorem first_actual_deletion (n : Nat) (hk : 0 < k)
+    (he : agree k u (row n).pairs)
+    (h : u.Sublist (row n).pairs) (hne : u ≠ (row n).pairs) :
+    4 * (k-1+period k) ≤ n+7 ∧
+      ∃ x, k-1 ≤ total (letter x) u ∧
+        total (letter x) u + period k ≤ total (letter x) (row n).pairs := by
+  obtain ⟨x,hu,hv,_⟩ := proper_deletion hk he h hne
+  have hs := total_le_length x (row n).pairs
+  have hlen : (row n).pairs.length = W n / 2 := part_length (Q n) 0 (W n/2)
+  have hw := upper n
+  exact ⟨by omega,x,hu,hv⟩
+
+#print axioms congruent
+#print axioms strictly_more
+#print axioms proper_deletion
+#print axioms first_actual_deletion
+end Fusion196.OrbitCuts.Periods
