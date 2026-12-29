@@ -8,11 +8,30 @@ Time zero is the last guarded input. Time one is the exit sum, including its fac
 
 The question is whether any of the first 24 positive ordinary iterates can equal `(10^m−1)q` for any `m>k` and any positive natural `q`. This includes unguarded multipliers and every larger exponent. The earlier full-family exclusions addressed input words of specified bridges.
 
-## Partial checkpoint
+## Checked 24-step result
 
-Strict Lean compilation and same-object kernel replay have passed for ExitSlabs, ExitFinite, ExitF4, ExitF9, ExitF14 and ExitF33. In particular `exclude4` through `exclude18` and `exclude33` cover each indicated input for every time from one through 24. The executable predicate verifies every ordinary step, tests every possible larger exponent through 83 and proves the strict numerical bound that discards all remaining exponents. The checked reusable `Slab.transition` proves a single physical step uniformly in the gap length.
+[ExitMain.lean.in](check/ExitMain.lean.in) proves `X07SharedExit.no_larger_repunit`. Given any `k ≥ 4`, `1 ≤ t ≤ 24`, `m > k` and `q > 0`,
 
-ExitF19, ExitF24, ExitF29 and ExitQuadratic remain pending at this snapshot. The intended large-width proof certifies a quadratic with parameter `10^(k−2)` from two variable decimal runs. It would then consume the archived leading-residue theorem at `k ≥ 34`. No all-width conclusion or completed endpoint axiom audit is claimed in this snapshot. Review the finite-group staging and the symbolic hypotheses independently of the still-running checks.
+`Lychrel196.orbit ((10^k−1) * (88*10^(k−2)+22)) t ≠ (10^m−1)*q`.
+
+The companion `after_entry` works at any actual time `s+t` given the literal integer equality at time `s`. Any larger guarded return after this input needs at least 25 additions. No positivity-time upper bound is placed on a subsequent unknown return.
+
+* [ExitSlabs](check/ExitSlabs.lean.in) certifies ordinary decimal reversal on a least-significant-first word with two equal-length runs independently filled by zeroes or nines. It derives integer quadratic coefficients for the literal word and its reversal.
+* [ExitQuadratic](check/ExitQuadratic.lean.in) checks 24 transitions on these words. It proves the orbit formulas for `k ≥ 18`. For example the fourth sum is `729300 X² + 691097 X − 6974`, with `X = 10^(k−2)`. For `k ≥ 34`, the 24 triples satisfy the hypotheses of the archived leading-residue exclusion with bound `1,100,000,000,000,000` and cutoff 2. This covers every larger exponent, including width-dependent choices.
+* [ExitFinite](check/ExitFinite.lean.in) proves the finite test sound. Modules ExitF4, ExitF9, ExitF14, ExitF19, ExitF24, ExitF29 and ExitF33 cover widths 4–33, disjointly. For each of 24 positive clocks they check the actual step, every exponent from `k+1` through 83, and the strict inequality `x < 10^84−1` covering all larger exponents. All closed tests use Lean kernel reduction.
+
+All eleven fresh modules compiled with warnings fatal and passed same-object kernel replay. The [separate imported audit](log/ExitAudit/audit.log) checked 45 declarations, using only `propext`, `Classical.choice` and `Quot.sound`. Both public conclusions use exactly these three axioms. The [main compile](log/ExitMain-04cdd7c849df/compile.log) and [main replay](log/ExitMain-04cdd7c849df/replay.log) exited 0. The original object for ExitMain has SHA-256 `a8ed83723daeb3fca98004317548ba3167be2e6f84ba27fb7177ba43d69f545f`.
+
+To reproduce the completed module order after input preparation, run
+
+```sh
+bash .work/run.sh ExitSlabs ExitFinite ExitQuadratic ExitF4 ExitF9 ExitF14 ExitF19 ExitF24 ExitF29 ExitF33 ExitMain
+LEAN_PATH="$PWD/.work/objects:$PWD/.work/cache" lean -j1 -DElab.async=false -DwarningAsError=true -R .work/check .work/check/ExitAudit.lean
+```
+
+The first partial snapshot was [9efdfd7](https://github.com/taco-jpg/p196-algorithm/commit/9efdfd7e97a9db0053a9f07463e92a1e5d943586). This completion supersedes its pending checks.
+
+The [new objects](objects/exit24.zip) are stored in a 1,710,415-byte ZIP, SHA-256 `6f5bb84ea748f63f6e17a86d3abaacbffadb1f7789faa63e87ffca9b7d11e566`. For reuse, unpack them in `.work/objects/` with the immutable inputs served separately.
 
 ## Verification and reproduction
 
