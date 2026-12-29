@@ -1,0 +1,159 @@
+import LiteralPhase12MarkerSharp
+namespace Fusion196.LiteralMarkerTruncatedRows
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralGrowthCarry Fusion196.LiteralCapDecoupling
+open Fusion196.LiteralPhaseSwapPhysical Fusion196.LiteralPhaseSwapClock
+open Fusion196.LiteralNormalizedBadAlias Fusion196.LiteralPhaseAliasImmediate
+open Fusion196.LiteralOffsetBodyTrace Fusion196.LiteralOffsetBodyAlias Fusion196.LiteralTwoPhaseTailAlias
+open Fusion196.LiteralOffsetBodyLengthClasses Fusion196.LiteralPhase12MarkerReject
+open Fusion196.LiteralPhase12RejectedClass Fusion196.LiteralPhase12MarkerSharp
+set_option autoImplicit false
+set_option Elab.async false
+
+def MarkerGate (a n : Nat) : Prop := a≤6 ∧ (n=0∨a≤4)
+
+/-- Immediate original BadWord is impossible for a stable
+profile with head10 marker prefix, independently of supplied
+phase or right cap. This includes both full forbidden patterns. -/
+theorem head10_marker_zero_not_bad (C : LimitCap) (hs : StableSix C)
+    (q : Nat) (r : List Nat) (he : C.left=[10]++q::r) :
+    ¬FiniteBad (C.word 1) := by
+  intro h
+  have hl := ((stable_immediate_bad_iff C hs).mp h).2.1
+  have hmem : 10∈C.left := by rw [he]; simp
+  have h10 := hl 10 hmem
+  omega
+
+/-- A phase6 source has original untrimmed one-copy next
+profile with stable symbol12. That retained symbol itself
+excludes BOTH original BadWord patterns, irrespective of the
+right continuation. -/
+theorem supplied_six_first_not_bad (C : LimitCap) (hp : Physical (C.word 1))
+    (hx : C.symbol=6) : ¬FiniteBad ((capAt C 1).word 1) := by
+  have hs : StableSix C := Or.inl hx
+  have hsym : (capAt C 1).symbol=12 := by
+    change (advance C).symbol=12
+    rw [(advance_cert C hp hs).toggle,hx]
+    rfl
+  have hst := (capAt_physical_stable C hp hs 1).2
+  intro h
+  have hbad := ((stable_immediate_bad_iff _ hst).mp h).1
+  rw [hsym] at hbad
+  omega
+
+theorem supplied_twelve_marker_first_iff (C : LimitCap) (hp : Physical (C.word 1))
+    (hx : C.symbol=12) (a q : Nat) (r : List Nat)
+    (he : C.left=[10]++q::r) (ha : 1≤a) (ha' : a≤8)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r) :
+    FiniteBad ((capAt C 1).word 1) ↔
+      MarkerGate a r.length ∧ RightLow (rightUpdate C.right 12 1) := by
+  have hs : StableSix C := Or.inr hx
+  rw [←capAt_exact_lift C hp hs 1 1]
+  change FiniteBad (stepWord (C.word (1+2))) ↔ _
+  rw [phase12_marker_next_bad_sharp C hp hx a q r he ha ha' hq hr 1,MarkerGate,and_assoc]
+
+/-- Complete outgoing DEPTH 0 or 1 predicate at either supplied
+stable phase. Positive first-step witnesses require supplied
+phase12 and exact marker gate plus actual all-low right image.
+No implication for depths ≥2. -/
+theorem marker_truncated_bad_iff (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (a q : Nat) (r : List Nat)
+    (he : C.left=[10]++q::r) (ha : 1≤a) (ha' : a≤8)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r) (j : Nat) (hj : j≤1) :
+    FiniteBad ((capAt C j).word 1) ↔
+      j=1 ∧ C.symbol=12 ∧ MarkerGate a r.length ∧ RightLow (rightUpdate C.right 12 1) := by
+  have hj' : j=0∨j=1 := by omega
+  rcases hj' with rfl|rfl
+  · change FiniteBad (C.word 1) ↔ _
+    have h := head10_marker_zero_not_bad C hs q r he
+    simp [h]
+  · change C.symbol=6∨C.symbol=12 at hs
+    rcases hs with h6|h12
+    · have h := supplied_six_first_not_bad C hp h6
+      simp [h,h6]
+    · have h := supplied_twelve_marker_first_iff C hp h12 a q r he ha ha' hq hr
+      simp [h,h12]
+
+/-- All-right consumer: at every legal stable right continuation
+and each depth0 or1 the outgoing row is controlled by MarkerGate.
+The supplied phase belongs to the RIGHT profile, not A's own phase. -/
+theorem swapped_marker_truncated_bad_iff (A R : LimitCap)
+    (hA : Physical (A.word 1)) (hR : Physical (R.word 1)) (hsR : StableSix R)
+    (a q : Nat) (r : List Nat) (he : A.left=[10]++q::r)
+    (ha : 1≤a) (ha' : a≤8) (hq : OffsetLetter a q) (hr : OffsetBody a r)
+    (j : Nat) (hj : j≤1) :
+    FiniteBad ((capAt (swapRight A R) j).word 1) ↔
+      j=1 ∧ R.symbol=12 ∧ MarkerGate a r.length ∧ RightLow (rightUpdate R.right 12 1) := by
+  have hpos : 0<R.symbol := by
+    change R.symbol=6∨R.symbol=12 at hsR
+    omega
+  have hp := (swap_right_physical_iff A R hA hR).mpr (Or.inr hpos)
+  exact marker_truncated_bad_iff (swapRight A R) hp hsR a q r he ha ha' hq hr j hj
+
+def probeTwelve : LimitCap := ⟨[],12,⟨[],none⟩⟩
+
+theorem probe_twelve_physical : Physical (probeTwelve.word 1) := by
+  simp [probeTwelve,LimitCap.word,bandFamily,Physical,PrefixValid,Agent107.FoldedDFA.Encoding.CenterValid]
+
+/-- EXACT TWO-CLASS characterization of all-right outgoing
+depth≤1 predicate equality for head10 offset-marker caps:
+precisely equality of MarkerGate truth values. Necessity uses
+one valid supplied-phase12 even-empty-right probe whose true
+right image is low. This is NOT full future (or incoming)
+row equality on any actual subset of graph times. -/
+theorem marker_truncated_row_iff_gate (A D : LimitCap)
+    (hA : Physical (A.word 1)) (hD : Physical (D.word 1))
+    (a a' q q' : Nat) (r r' : List Nat)
+    (heA : A.left=[10]++q::r) (heD : D.left=[10]++q'::r')
+    (ha : 1≤a) (hax : a≤8) (ha' : 1≤a') (hax' : a'≤8)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r)
+    (hq' : OffsetLetter a' q') (hr' : OffsetBody a' r') :
+    (∀ R : LimitCap, Physical (R.word 1) → StableSix R → ∀ j≤1,
+      FiniteBad ((capAt (swapRight A R) j).word 1) ↔
+        FiniteBad ((capAt (swapRight D R) j).word 1)) ↔
+      (MarkerGate a r.length ↔ MarkerGate a' r'.length) := by
+  constructor
+  · intro h
+    have hs : StableSix probeTwelve := Or.inr rfl
+    have hp := h probeTwelve probe_twelve_physical hs 1 (by omega)
+    rw [swapped_marker_truncated_bad_iff A probeTwelve hA probe_twelve_physical hs a q r heA ha hax hq hr 1 (by omega),
+      swapped_marker_truncated_bad_iff D probeTwelve hD probe_twelve_physical hs a' q' r' heD ha' hax' hq' hr' 1 (by omega)] at hp
+    have hR : RightLow (rightUpdate probeTwelve.right 12 1) := phase12_empty_right_low
+    simpa [probeTwelve,phase12_empty_right_low] using hp
+  · intro h R hR hsR j hj
+    rw [swapped_marker_truncated_bad_iff A R hA hR hsR a q r heA ha hax hq hr j hj,
+      swapped_marker_truncated_bad_iff D R hD hR hsR a' q' r' heD ha' hax' hq' hr' j hj,h]
+
+/-- Conditional adapter to the graph's actual finite-depth
+phaseFuture indices; no actual source incidence is claimed.
+Gate equality suffices for the restricted outgoing rows even
+when the two normalized states do not structurally merge. -/
+theorem phase_marker_truncated_outgoing_rows (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (d d' : Nat) (a a' q q' : Nat) (r r' : List Nat)
+    (he : (capAt C d).left=[10]++q::r)
+    (he' : (capAt C d').left=[10]++q'::r')
+    (ha : 1≤a) (hax : a≤8) (ha' : 1≤a') (hax' : a'≤8)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r)
+    (hq' : OffsetLetter a' q') (hr' : OffsetBody a' r')
+    (hgate : MarkerGate a r.length ↔ MarkerGate a' r'.length) :
+    ∀ e j, j≤1 →
+    (FiniteBad ((phaseFuture C d e j).word 1) ↔ FiniteBad ((phaseFuture C d' e j).word 1)) := by
+  intro e j hj
+  have hA := capAt_physical_stable C hp hs d
+  have hD := capAt_physical_stable C hp hs d'
+  have hR := capAt_physical_stable C hp hs e
+  rw [←phase_future_eq C hp hs d e j,←phase_future_eq C hp hs d' e j]
+  exact ((marker_truncated_row_iff_gate _ _ hA.1 hD.1 a a' q q' r r' he he' ha hax ha' hax' hq hr hq' hr').mpr hgate) _ hR.1 hR.2 j hj
+
+#print axioms head10_marker_zero_not_bad
+#print axioms supplied_six_first_not_bad
+#print axioms supplied_twelve_marker_first_iff
+#print axioms marker_truncated_bad_iff
+#print axioms swapped_marker_truncated_bad_iff
+#print axioms probe_twelve_physical
+#print axioms marker_truncated_row_iff_gate
+#print axioms phase_marker_truncated_outgoing_rows
+end Fusion196.LiteralMarkerTruncatedRows
