@@ -2,13 +2,6 @@
 
 Research checkpoint against main `24312e308a8bac32b6d3105f1531c98e688690c3`. These source copies are outside the active build. P196 remains open.
 
-## Pending source checkpoint
-
-The four modules through FirstClock below have passed their recorded three checks. Two later drafts remain unverified and outside the active build.
-
-* `logs/BinaryClock-01` retains the original source, proposed imported audit and actual 260-second host timeout. The proposed endpoint uses [BinaryFrontier](https://github.com/taco-jpg/p196-algorithm/tree/1b1ab0a81b18da773300dfebfc8fc62e134833f5/research/checkpoints/direct196-overflow-binary-code) to locate the first hit using the actual row two clocks before a first doubling. The failed run produced no accepted object. One retry through the shared serial queue is pending. `gateQueued.py` extends only the wall-clock limit to 900 seconds and checks the import inventory. The CPU limit stays 240 seconds.
-* `logs/PostHit-00` is a separate **uncompiled** proposal on the exact adjacent-eleven criterion for three versus four palindromic outputs. Its planned dependency is the unchanged main module P196.PalindromeRuns.Basic. No temporal result from this draft is credited.
-
 ## Strongest global criterion
 
 In `P196/MassRecords/Arithmetic.lean.txt`, `conjecture_iff_mass_gap` proves exactly
@@ -30,6 +23,19 @@ If an exceptional hit occurs at t+1 before the next strict record u, `exceptiona
 Suppose t is the first source of a digit-sum doubling. `locate_first` proves that the first palindrome occurs at t if the last exceptional-ratio boundary test fails, and at t+1 exactly if that test passes. `massFirst_iff` characterizes a first palindrome at time t+1 by the arithmetic prefix, previous boundary and the exact current doubling or exceptional pattern with two forced later doublings. Its input d,L is the actual canonical row at t.
 
 `transport_frontier` consumes an existing first-hit iff with the quantifier order and conjunctions of [FullProfiledFrontier](https://github.com/taco-jpg/p196-algorithm/blob/24312e308a8bac32b6d3105f1531c98e688690c3/research/checkpoints/serotine11-first-hit/P196/Direct196Nongrowth/FullProfiledFrontier.lean.txt). It replaces both the no-earlier-hit and terminal palindrome hypotheses by `MassFirst`, preserving the supplied predicate F on the identical t,L,d and preserving its original cutoff b. The imported audit instantiates b=110 with F and the provider as explicit parameters. The historic binary dependency closure is unavailable in this checkout, so no direct native application of the historic 110 provider is claimed. The unconditional all-time and finite-window results above do not depend on that application.
+
+## Exact binary locator for the first hit
+
+`P196/MassRecords/BinaryClock.lean.txt` imports [BinaryFrontier](https://github.com/taco-jpg/p196-algorithm/tree/1b1ab0a81b18da773300dfebfc8fc62e134833f5/research/checkpoints/direct196-overflow-binary-code) and FirstClock. It proves an unconditional alternative to the historical provider adapter. No application of that adapter is required.
+
+Theorem `original_first_frontier` says the original conjecture fails iff there is a time s ≥ 98 with the literal canonical p,W, the original bounds s+11 ≤ 4W and 2W ≤ s+7, the scalar inequality at all sources 100 ≤ t < s+2, and one of these disjoint alternatives.
+
+* The row at s passes the earlier binary code test `Matches`. Then the first palindrome is at s+2 and the doubling at s+2 is automatic.
+* The same row fails that test and S(s+3) = 2S(s+2). Then the first palindrome is at s+3.
+
+`earliest_iff_alternatives`, `earliest_unique` and `binary_locator` certify that s+2 is the unique earliest source of a digit-sum doubling, with the two precise output clocks above. More generally `prefix_iff_no_code` proves that no palindrome through s+2 is equivalent to the scalar prefix through source s+1, restricted to t ≥ 100, and failure of the binary test at s. These are exact logical equivalences. Existence of the displayed witness is open.
+
+The separately preserved `logs/PostHit-00` adjacency draft is unverified. It is outside the active build.
 
 ## Exact test at one ordinary step
 
@@ -65,6 +71,8 @@ The first two modules use only `P196.Foundations.LychrelDigitSums`, unchanged so
 * Arithmetic passed all stages in `logs/Arithmetic-02` after the retained field-notation failure in 01. It adds the unchanged [LowSafety provider at 2ad0ace6](https://github.com/taco-jpg/p196-algorithm/tree/2ad0ace66bc236a9481a8fe637a59337a1771cf8/research/checkpoints/incoming-alias-196), source 1ffce7048c35be67a2fce4bb7e70b3f1f87042accc0bf77b0d23f7d811612952, object fbc687fdef9f85406f59805f71f8d81295aecd6abbc41ed396b91f2dbcf1e9d9, with its original TerminalSaturation.Least closure. Use that checkpoint's object and dependency receipts before importing Arithmetic. The accepted Ratio and Windows objects were unchanged. Six additional theorems use the standard axiom union. The local two-doubling theorem uses only propext and Quot.sound.
 
 * FirstClock passed all stages in `logs/FirstClock-02`. Attempt 01 retained an unfolded-definition mismatch and two syntactically different clock expressions in arithmetic automation. The final proof uses the same mathematical statements. Each theorem uses only propext, Classical.choice and Quot.sound.
+
+* BinaryClock passed all stages in `logs/BinaryClock-02`. `logs/BinaryClock-01` contains the earlier 260-second timeout under shared host load. The successful retry used the same source under the shared serial lock, `gateQueued.py` and `providers.json`, which binds 34 read-only inputs by SHA256. Only the wall-time timeout changed to 900 seconds, with the same CPU limit. The BinaryFrontier dependencies are BinaryOrbit and BinaryCode in PR521 plus CanonicalGap, StrideCounts and CarryPartition in PR511. No dependency replay was run. The seven theorems have the standard axiom union.
 
 Run from a scratch directory with the accepted Foundation object in `P196/Foundations`, the pinned compiler and official lean4checker on PATH and LEAN_PATH set to the scratch directory. Restore the .lean.txt files as .lean with the same relative paths. For each module NAME in order, the commands are
 
