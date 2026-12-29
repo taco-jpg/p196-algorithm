@@ -1,0 +1,19 @@
+from pathlib import Path
+import os,subprocess,hashlib,re,sys,json
+mods=['SparseFiberRank','ProfileSpecialNodes','ProfileSpecialPaths','ProfileFiberData']+[f'ProfileFiberChecks{i}' for i in range(1,7)]+['ProfileFiberExact','ProfilePersistent','Profile226Result']
+wd=os.environ['VERIFYWD'];lock=wd+'/.p196-lean-queue.lock';lean=wd+'/lean-4.19.0-linux/bin/lean';checker=wd+'/decimal-relative/.work/lean4checker/.lake/build/bin/lean4checker'
+sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
+records={};audit=''.join('import '+m+'\n' for m in mods)
+for m in mods:
+ src=Path(m+'.lean');obj=Path(m+'.olean');s=src.read_text();ss=sha(src);oo=sha(obj);log=Path(m+'.compile.log').read_text();assert not any(x in log for x in ['error:','warning:','sorryAx','Lean.ofReduceBool'])
+ ns=re.search(r'^namespace (\S+)',s,re.M).group(1)+'.'; names=re.findall(r'^#print axioms (\S+)',s,re.M);assert names
+ print(m,'SOURCE',ss,'OBJECT',oo,'ENDPOINTS',len(names),flush=True)
+ cmd=['flock','-w240',lock,'timeout','90s','nice','-n5',checker,'-v',m];print('COMMAND',' '.join(cmd),flush=True)
+ q=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);Path(m+'.replay.log').write_text(q.stdout);print(q.stdout,'EXIT',q.returncode,flush=True);assert q.returncode==0 and sha(obj)==oo
+ for n in names:audit+='#check '+ns+n+'\n#print axioms '+ns+n+'\n'
+ records[m]={'sourceSHA256':ss,'objectSHA256':oo,'sourceCompileExit':0,'sameObjectReplayExit':q.returncode,'endpoints':len(names)}
+Path('AuditProfileSpecial.lean').write_text(audit)
+cmd=['flock','-w240',lock,'timeout','90s','nice','-n5',lean,'-DwarningAsError=true','AuditProfileSpecial.lean'];print('COMMAND',' '.join(cmd),flush=True);q=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);Path('AuditProfileSpecial.log').write_text(q.stdout);print('FRESH IMPORT EXIT',q.returncode,flush=True);assert q.returncode==0 and 'sorryAx' not in q.stdout and 'Lean.ofReduceBool' not in q.stdout
+assert len(re.findall('depends on axioms:|does not depend on any axioms',q.stdout))==sum(x['endpoints'] for x in records.values())
+for m,r in records.items(): assert sha(m+'.lean')==r['sourceSHA256'] and sha(m+'.olean')==r['objectSHA256'];r['freshImportAuditExit']=0
+Path('profile-special-receipt.json').write_text(json.dumps(records,indent=2)+'\n');print('ALL VERIFIED',len(mods),'MODULES',sum(x['endpoints'] for x in records.values()),'ENDPOINTS',flush=True)
