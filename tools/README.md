@@ -25,3 +25,59 @@ The current file inventory and the immutable preservation baseline serve differe
 | [universal_edge_verifier.py](universal_edge_verifier.py) | Q50's exact one-parameter folded-pairword edge checker with affine normalization and physical guard conditions. Python execution and the underlying paper argument must not be relabeled as a registered Lean theorem. |
 
 Run each helper with its documented input schema and preserve the associated source predicate, parameters and outcome. An abstract, bounded or conditional check cannot fill an unrelated physical-return hypothesis.
+
+## Small Lean worker checkouts
+
+Start with [small checkouts and durable evidence](AGENT_STORAGE.md) for
+a first clone, an offline object cache or [evidence recovery](EVIDENCE_PACK.md).
+Run [lean_worker.py](lean_worker.py) with Python 3 and Git with sparse checkout
+support. Keep [worker_cache.py](worker_cache.py) beside it for offline use.
+Give each worker a new directory outside the source checkout. Offline
+`--cache` workers require a read-only mount by default. See the storage
+guide for the explicit owner agreement needed on writable storage.
+
+```sh
+python3 tools/lean_worker.py ../p196-seed
+python3 tools/lean_worker.py --seed ../p196-seed ../p196-worker
+cd ../p196-worker
+git switch -c my-local-proof
+python3 tools/verify.py --rules-only
+```
+
+The first command fetches one tip of `main` with a blob filter, then checks
+out root files, all of `lean/` and `tools/`, and the U44 regression test and
+its lattice data. The profile covers both the main layout at `24312e30` and
+the proposed U44 paths at `519f1ffb`. Recheck these paths after any moves.
+Use `--branch NAME` for another branch and `--expect SHA` to reject a moving
+tip before checkout. A failed tip check leaves the metadata-only clone at
+the new destination. Both workers start detached. Create a local branch
+before committing.
+
+On the same computer, choose a destination outside all linked worktrees.
+The `--seed` option creates a linked worktree at the seed's
+original commit, even if the seed has since advanced. Git stores each fetched
+blob once. Workers have separate source files, indexes and build directories,
+but share branches, Git configuration and objects. Keep the seed directory
+in place while linked workers exist. Use independent seeds across trust
+boundaries. To retire a clean linked worker after saving its work, run
+`git worktree remove` with its path from the seed.
+
+### Restore omitted files
+
+The local ref `refs/p196/worker-base` pins the entire original tree. At any
+time, `git ls-tree -r refs/p196/worker-base` lists the original mode, object
+ID and path for every file, including duplicate paths. To read a particular
+original file use `git show refs/p196/worker-base:path/to/file`. Restoring
+uncached blobs needs access to the remote. Git verifies their object IDs.
+
+To add one directory at the **current** commit, run
+`git sparse-checkout add '/research/orbit196/nongrowth-windows/source-history/actual-ancestry-and-growing-word-restrictions/'`, substituting the
+needed subdirectory to limit the download. To restore all tracked paths at
+the current commit, run `git sparse-checkout disable`. These commands affect
+only the current worktree. Save local edits before changing the selection.
+
+Run catalog generation, documentation checks, checkpoint audits and publication
+from a complete checkout. A sparse checkout omits evidence, and the catalog
+generator treats absent paths as deletions. Fetch any required historical
+commits separately. Filtering reduces worker transfers and leaves repository
+history intact.
