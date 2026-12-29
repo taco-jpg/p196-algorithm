@@ -1,0 +1,63 @@
+import LiteralLimitPorts
+namespace Fusion196.LiteralSegmentFunctional
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.OrbitCuts Fusion196.PortTailFunction
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Original Segment analog of previously checked table-Walk low
+trace, needed for anchored physical literal segments. -/
+theorem segment_low {s t : State} {xs ys : List Nat} (h : Segment s xs ys t) :
+    t.low=lowTrace s.low xs := by
+  induction h with
+  | nil => rfl
+  | @cons s t u x xs ys he ht ih =>
+    have hh := congrArg State.low he.2.2.2.2
+    change t.low=(x+s.low)/10 at hh
+    rw [lowTrace,←hh]
+    exact ih
+
+theorem segment_high {s t : State} {xs ys : List Nat} (h : Segment s xs ys t) :
+    s.high=highTrace xs t.high := by
+  induction h with
+  | nil => rfl
+  | @cons s t u x xs ys he ht ih =>
+    have hh := he.2.2.2.1
+    change (x+t.high)/10=s.high at hh
+    rw [highTrace,←ih]
+    exact hh.symm
+
+/-- Fixed original start state/input and ending high carry forces
+unique output pair list and state, directly for literal Segment. -/
+theorem segment_unique_with_high {s t u : State} {xs ys zs : List Nat}
+    (h : Segment s xs ys t) (h' : Segment s xs zs u) (hh : t.high=u.high) :
+    ys=zs ∧ t=u := by
+  induction h generalizing u zs with
+  | nil s =>
+    cases h'
+    exact ⟨rfl,rfl⟩
+  | @cons s t v x xs ys he htail ih =>
+    cases h' with
+    | @cons _ t' _ _ _ zs he' htail' =>
+      have hhigh : t.high=t'.high := (segment_high htail).trans
+        ((congrArg (highTrace xs) hh).trans (segment_high htail').symm)
+      have ht : t=t' := he.2.2.2.2.trans ((congrArg (nextState s x) hhigh).trans he'.2.2.2.2.symm)
+      subst t'
+      obtain ⟨hy,hu⟩ := ih htail' hh
+      exact ⟨by rw [hy],hu⟩
+
+/-- Fixed original start state/input and literal terminal center
+also forces ending high carry by exact terminal compatibility,
+hence the full output and terminal record are unique. -/
+theorem segment_terminal_unique {s t u : State} {xs ys zs : List Nat} {c : Option Nat}
+    (h : Segment s xs ys t) (h' : Segment s xs zs u)
+    (ht : Terminal t c) (hu : Terminal u c) :
+    ys=zs ∧ t=u := by
+  have hl := (segment_low h).trans (segment_low h').symm
+  exact segment_unique_with_high h h' (terminal_high_eq hl ht hu)
+
+#print axioms segment_low
+#print axioms segment_high
+#print axioms segment_unique_with_high
+#print axioms segment_terminal_unique
+end Fusion196.LiteralSegmentFunctional

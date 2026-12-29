@@ -1,0 +1,190 @@
+import LiteralSegmentFunctional
+namespace Fusion196.LiteralCapDecoupling
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage
+open Fusion196.LiteralGrowthReject Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralLimitPorts Fusion196.LiteralSegmentFunctional
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Same stable core and left prefix forces the same original
+overflow and next anchored left prefix, irrespective of right cap. -/
+theorem left_independent (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hp : C.left=D.left) (hx : C.symbol=D.symbol) :
+    sampleOverflow C=sampleOverflow D ∧ (advance C).left=(advance D).left := by
+  have hg : sampleOverflow C=sampleOverflow D := by
+    rw [sample_overflow_left_clock C hc hsc,sample_overflow_left_clock D hd hsd,hp,hx]
+  have hC := (advance_port_segments C hc hsc).1
+  have hD := (advance_port_segments D hd hsd).1
+  rw [hp,hx,hg] at hC
+  exact ⟨hg,(segment_unique_with_high hC hD rfl).1⟩
+
+/-- Same stable core, right cap INCLUDING center, and actual growth
+bit forces exactly the same next right cap including terminal extra
+and center. No left-prefix compatibility beyond that bit is needed. -/
+theorem right_independent (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hr : C.right=D.right) (hx : C.symbol=D.symbol)
+    (hg : sampleOverflow C=sampleOverflow D) :
+    (advance C).right=(advance D).right := by
+  obtain ⟨t,ys,hC,hct,hcv⟩ := (advance_port_segments C hc hsc).2
+  obtain ⟨u,zs,hD,hdt,hdv⟩ := (advance_port_segments D hd hsd).2
+  rw [hr,hx,hg] at hC
+  rw [hr] at hct hcv
+  obtain ⟨he,het⟩ := segment_terminal_unique hC hD hct hdt
+  rw [hcv,hdv,he,het]
+
+/-- A harmless empty right cap is legal whenever the original
+one-copy physical profile is legal. -/
+theorem empty_right_physical (C : LimitCap) (h : Physical (C.word 1)) :
+    Physical ((⟨C.left,C.symbol,⟨[],none⟩⟩ : LimitCap).word 1) := by
+  have hpre := h.1
+  change PrefixValid (C.left++[C.symbol]++C.right.pairs) at hpre
+  refine ⟨?_,by simp [LimitCap.word,bandFamily,Agent107.FoldedDFA.Encoding.CenterValid],?_⟩
+  · simp only [LimitCap.word,bandFamily,List.replicate_succ,List.replicate_zero,List.append_nil]
+    change PrefixValid (C.left++[C.symbol])
+    cases hh : C.left with
+    | nil =>
+      rw [hh] at hpre
+      change 0<C.symbol ∧ C.symbol≤18 ∧ ∀ a∈C.right.pairs,a≤18 at hpre
+      change 0<C.symbol ∧ C.symbol≤18 ∧ ∀ a∈([] : List Nat),a≤18
+      exact ⟨hpre.1,hpre.2.1,by simp⟩
+    | cons a as =>
+      rw [hh] at hpre
+      change 0<a ∧ a≤18 ∧ ∀ b∈as++[C.symbol]++C.right.pairs,b≤18 at hpre
+      change 0<a ∧ a≤18 ∧ ∀ b∈as++[C.symbol],b≤18
+      exact ⟨hpre.1,hpre.2.1,fun b hb=>hpre.2.2 b (List.mem_append.mpr (Or.inl hb))⟩
+  · intro hnil
+    have hlen := congrArg List.length hnil
+    simp [LimitCap.word,bandFamily] at hlen
+
+/-- A one-letter positive left prefix realizes exactly the desired
+bit for either stable core. This is only a virtual physical sample
+used to evaluate the right function, not a proposed actual word. -/
+def dummyLeft (g : Nat) : List Nat := [if g=0 then 1 else 10]
+
+theorem dummy_left_physical (C : LimitCap) (hp : Physical (C.word 1)) (g : Nat) :
+    Physical ((⟨dummyLeft g,C.symbol,C.right⟩ : LimitCap).word 1) := by
+  obtain ⟨_,hx,_,hs,hc⟩ := band_legal_one C.left C.symbol C.right 1 (by omega) hp
+  have hhead : 0<(if g=0 then 1 else 10 : Nat) ∧ (if g=0 then 1 else 10 : Nat)≤18 := by
+    split <;> decide
+  refine ⟨?_,hp.2.1,?_⟩
+  · change 0<(if g=0 then 1 else 10 : Nat) ∧ (if g=0 then 1 else 10 : Nat)≤18 ∧
+      ∀ a∈C.symbol::C.right.pairs,a≤18
+    refine ⟨hhead.1,hhead.2,?_⟩
+    intro a ha
+    rcases List.mem_cons.mp ha with rfl|ha
+    · exact hx
+    · exact hs a ha
+  · intro hnil
+    simp [LimitCap.word,bandFamily,dummyLeft] at hnil
+
+theorem dummy_left_clock (g x : Nat) (hg : g≤1) (hx : x=6∨x=12) :
+    leftClock (dummyLeft g) x=g := by
+  have hg' : g=0∨g=1 := by omega
+  rcases hx with rfl|rfl <;> rcases hg' with rfl|rfl <;> decide +kernel
+
+/-- Executable autonomous left-limit cap update using empty right.
+Exact equality to the full physical sample is proved, not guessed. -/
+def leftUpdate (p : List Nat) (x : Nat) : List Nat :=
+  (advance ⟨p,x,⟨[],none⟩⟩).left
+
+/-- Executable right-limit cap update driven solely by prescribed
+actual growth bit, stable core, and literal right cap. -/
+def rightUpdate (s : Word) (x g : Nat) : Word :=
+  (advance ⟨dummyLeft g,x,s⟩).right
+
+theorem advance_left_update (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) : (advance C).left=leftUpdate C.left C.symbol :=
+  (left_independent C ⟨C.left,C.symbol,⟨[],none⟩⟩ hp
+    (empty_right_physical C hp) hs hs rfl rfl).2
+
+theorem advance_right_update (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) :
+    (advance C).right=rightUpdate C.right C.symbol (leftClock C.left C.symbol) := by
+  let g := sampleOverflow C
+  let D : LimitCap := ⟨dummyLeft g,C.symbol,C.right⟩
+  have hD := dummy_left_physical C hp g
+  have hg : sampleOverflow D=g := by
+    rw [sample_overflow_left_clock D hD hs,show D.left=dummyLeft g by rfl,
+      show D.symbol=C.symbol by rfl,dummy_left_clock g C.symbol (sample_overflow_bit C hp) hs]
+  have he := right_independent C D hp hD hs hs rfl rfl hg.symm
+  change (advance C).right=rightUpdate C.right C.symbol g at he
+  unfold g at he
+  rw [sample_overflow_left_clock C hp hs] at he
+  exact he
+
+def decoupledAdvance (C : LimitCap) : LimitCap :=
+  ⟨leftUpdate C.left C.symbol,toggleSix C.symbol,
+    rightUpdate C.right C.symbol (leftClock C.left C.symbol)⟩
+
+/-- Exact one-sided deterministic update, equal to the original
+canonical sample computation on every legal stable limit profile. -/
+theorem advance_eq_decoupled (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) : advance C=decoupledAdvance C := by
+  unfold decoupledAdvance
+  rw [←advance_left_update C hp hs,←advance_right_update C hp hs,
+    ←(advance_cert C hp hs).toggle]
+
+theorem capAt_decoupled_step (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) :
+    capAt C (d+1)=decoupledAdvance (capAt C d) :=
+  advance_eq_decoupled _ (capAt_physical_stable C hp hs d).1 (capAt_physical_stable C hp hs d).2
+
+/-- Actual entire left-limit trajectory and overflow clock are
+autonomous across ALL symbolic depths, if the two initial legal
+profiles have same left cap and stable symbol. The right caps are
+unrestricted and need not agree at any depth. -/
+theorem capAt_left_autonomous (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hp : C.left=D.left) (hx : C.symbol=D.symbol) (d : Nat) :
+    (capAt C d).left=(capAt D d).left ∧ (capAt C d).symbol=(capAt D d).symbol ∧
+    sampleOverflow (capAt C d)=sampleOverflow (capAt D d) := by
+  induction d with
+  | zero => exact ⟨hp,hx,(left_independent C D hc hd hsc hsd hp hx).1⟩
+  | succ d ih =>
+    have hC := capAt_physical_stable C hc hsc d
+    have hD := capAt_physical_stable D hd hsd d
+    have hnext := left_independent (capAt C d) (capAt D d) hC.1 hD.1 hC.2 hD.2 ih.1 ih.2.1
+    have hleft : (capAt C (d+1)).left=(capAt D (d+1)).left := hnext.2
+    have hsym : (capAt C (d+1)).symbol=(capAt D (d+1)).symbol := by
+      rw [(capAt_advance_cert C hc hsc d).toggle,(capAt_advance_cert D hd hsd d).toggle,ih.2.1]
+    have hC' := capAt_physical_stable C hc hsc (d+1)
+    have hD' := capAt_physical_stable D hd hsd (d+1)
+    exact ⟨hleft,hsym,(left_independent _ _ hC'.1 hD'.1 hC'.2 hD'.2 hleft hsym).1⟩
+
+/-- Right-limit trajectory is forced by the stable phase and the
+autonomous left overflow clock; identical inputs give identical
+rights at every finite symbolic depth. -/
+theorem capAt_right_forced (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hr : C.right=D.right) (hx : C.symbol=D.symbol)
+    (hg : ∀ d, sampleOverflow (capAt C d)=sampleOverflow (capAt D d)) (d : Nat) :
+    (capAt C d).right=(capAt D d).right := by
+  induction d with
+  | zero => exact hr
+  | succ d ih =>
+    have hC := capAt_physical_stable C hc hsc d
+    have hD := capAt_physical_stable D hd hsd d
+    have hsym : (capAt C d).symbol=(capAt D d).symbol := by
+      rw [capAt_symbol_parity C hc hsc d,capAt_symbol_parity D hd hsd d,hx]
+    exact right_independent _ _ hC.1 hD.1 hC.2 hD.2 ih hsym (hg d)
+
+#print axioms left_independent
+#print axioms right_independent
+#print axioms empty_right_physical
+#print axioms dummy_left_physical
+#print axioms dummy_left_clock
+#print axioms advance_left_update
+#print axioms advance_right_update
+#print axioms advance_eq_decoupled
+#print axioms capAt_decoupled_step
+#print axioms capAt_left_autonomous
+#print axioms capAt_right_forced
+end Fusion196.LiteralCapDecoupling

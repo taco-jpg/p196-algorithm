@@ -1,0 +1,165 @@
+import LiteralLimitLedger
+namespace Fusion196.LiteralLimitPorts
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralGrowthReject Fusion196.LiteralOneCopyEnvelope
+open Fusion196.LiteralBandSegment Fusion196.LiteralMiddleSelfloop Fusion196.LiteralImageExact
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem stable_carry_reset (x b : Nat) (hx : x=6∨x=12) (hb : b≤1) :
+    carryStep b x=x/10 := by
+  rcases hx with rfl|rfl <;> unfold carryStep <;> omega
+
+/-- The exact original stable two-sided carry port at an inner cut.
+Its phase depends only on overflow and stable six/twelve label. -/
+def stablePort (g x : Nat) : State :=
+  ⟨g,x/10,x/10,if g=0 then -1 else Int.ofNat ((x+x/10)%10),true⟩
+
+theorem actual_stable_cut (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)
+    (i x : Nat) (hi : 0<i) (hj : i<L)
+    (hx : x=6∨x=12) (hl : q (i-1)=x) (hm : q i=x) :
+    actualState L q i=stablePort (carry q L) x := by
+  have hb := carry_bounded q L hAd.2.2.1 (i-1) (by omega)
+  have hlow : carry q i=x/10 := by
+    rw [show i=i-1+1 by omega] at ⊢
+    change (q (i-1)+carry q (i-1))/10=x/10
+    rw [hl]
+    exact stable_carry_reset x _ hx hb
+  have hmirror : q (L-1-i)=x := (hAd.2.2.2.1 i hj).symm.trans hm
+  have hb' := carry_bounded q L hAd.2.2.1 (L-1-i) (by omega)
+  have hhigh : carry q (L-i)=x/10 := by
+    rw [show L-i=L-1-i+1 by omega]
+    change (q (L-1-i)+carry q (L-1-i))/10=x/10
+    rw [hmirror]
+    exact stable_carry_reset x _ hx hb'
+  have hprev : q (L-i)=x := by
+    have hh := hAd.2.2.2.1 (i-1) (by omega)
+    rw [show L-1-(i-1)=L-i by omega] at hh
+    exact hh.symm.trans hl
+  have hdelay : extended q L (L-i)=(x+x/10)%10 := by
+    rw [extended,if_pos (by omega),output,hprev,hhigh]
+  simp [actualState,stablePort,hlow,hhigh,hdelay,hi]
+
+/-- Exact original growth clock depends on left cap and stable
+core label alone. The LAST mirrored core copy resets all previous
+history before the reversed left cap is read. -/
+def leftClock (p : List Nat) (x : Nat) : Nat := p.reverse.foldl carryStep (x/10)
+
+theorem sample_overflow_left_clock (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) : sampleOverflow C=leftClock C.left C.symbol := by
+  obtain ⟨_,hx,hp',hs',hc⟩ := band_legal_one C.left C.symbol C.right 3 (by omega) hp
+  let v := C.right.pairs++C.right.center.toList++C.right.pairs.reverse
+  let a := C.left++List.replicate 3 C.symbol++v
+  have hv : ∀ z∈v,z≤18 := by
+    intro z hz
+    simp only [v,List.mem_append,List.mem_reverse] at hz
+    rcases hz with (hz|hz)|hz
+    · exact hs' z hz
+    · exact hc z hz
+    · exact hs' z hz
+  have ha : ∀ z∈a,z≤18 := by
+    intro z hz
+    simp only [a,List.mem_append] at hz
+    rcases hz with (hz|hz)|hz
+    · exact hp' z hz
+    · have he := (List.mem_replicate.mp hz).2
+      omega
+    · exact hv z hz
+  have hb := carry_foldl_bit a 0 (by omega) ha
+  unfold sampleOverflow LimitCap.word
+  rw [carry_eq_foldl,full_band]
+  change (a++List.replicate 3 C.symbol++C.left.reverse).foldl carryStep 0=leftClock C.left C.symbol
+  rw [List.foldl_append,List.foldl_append,carry_replicate C.symbol 3 _ hx (by omega) hb,
+    stable_carry_reset C.symbol _ hs hb]
+  rfl
+
+/-- Exact original sample segments at both fixed stable middle cuts.
+This strengthens the deterministic anchor by exposing the original
+left root and right terminal ports; the right suffix output includes
+the actual terminal extra and center verbatim. -/
+theorem advance_port_segments (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) :
+    Segment (initial (sampleOverflow C)) (C.left++[C.symbol]) (advance C).left
+      (stablePort (sampleOverflow C) C.symbol) ∧
+    ∃ t ys, Segment (stablePort (sampleOverflow C) C.symbol) (C.symbol::C.right.pairs) ys t ∧
+      Terminal t C.right.center ∧
+      (advance C).right=⟨ys++(terminalExtra t C.right.center).toList,terminalCenter t C.right.center⟩ := by
+  let p := C.left
+  let x := C.symbol
+  let s := C.right
+  have hp3 := (band_legal_one p x s 3 (by omega) hp).1
+  obtain ⟨L,q,hAd,hfold⟩ := (physical_iff_foldable _).mp hp3
+  have hplen := congrArg (fun w : Word=>w.pairs.length) hfold
+  simp [foldPrefix,bandFamily] at hplen
+  let i := p.length+1
+  have hidx : ∀ j<3, q (p.length+j)=x := by
+    intro j hj
+    have he := congrArg (fun w : Word => w.pairs.getD (p.length+j) 0) hfold
+    change (List.ofFn (fun a : Fin (L/2) => q a.val)).getD (p.length+j) 0 =
+      (p++List.replicate 3 x++s.pairs).getD (p.length+j) 0 at he
+    have hlt : p.length+j < L/2 := by omega
+    rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by simp; omega),Option.getD_some,
+      List.getElem_ofFn] at he
+    rw [List.getD_eq_getElem?_getD,List.getElem?_append_left (by simp; omega),
+      List.getElem?_append_right (by omega),show p.length+j-p.length=j by omega,
+      List.getElem?_replicate,if_pos hj,Option.getD_some] at he
+    exact he
+  have hg := actual_carry_eq_stored L q hAd
+  rw [hfold] at hg
+  change carry q L=sampleOverflow C at hg
+  have hs1 := actual_stable_cut L q hAd i x (by simp [i]) (by dsimp [i]; omega)
+    hs (by simpa [i] using hidx 0 (by omega)) (by simpa [i] using hidx 1 (by omega))
+  have hs2 := actual_stable_cut L q hAd (i+1) x (by omega) (by dsimp [i]; omega)
+    hs (by simpa [i] using hidx 1 (by omega)) (by simpa [i,Nat.add_assoc] using hidx 2 (by omega))
+  rw [hg] at hs1 hs2
+  let b := actualState L q (L/2)
+  let u := outputSlice L q 0 i
+  let ys := outputSlice L q (i+1) (L/2-(i+1))
+  let a := stablePort (sampleOverflow C) x
+  let y := emit a x a.high
+  let v : Word := ⟨ys++(terminalExtra b s.center).toList,terminalCenter b s.center⟩
+  have hpre := segment_of_actual L q hAd 0 i (by dsimp [i]; omega)
+  have hpost := segment_of_actual L q hAd (i+1) (L/2-(i+1)) (by omega)
+  have hfirst : inputSlice q 0 i=p++[x] := by
+    rw [input_slice_eq L q 0 i (by dsimp [i]; omega),hfold]
+    change (p++List.replicate 3 x++s.pairs).take i=p++[x]
+    have hh : p++List.replicate 3 x++s.pairs=(p++[x])++(x::x::s.pairs) := by simp [List.append_assoc]
+    rw [hh,List.take_append_of_le_length (by simp [i])]
+    apply List.take_of_length_le
+    simp [i]
+  have hlast : inputSlice q (i+1) (L/2-(i+1))=x::s.pairs := by
+    rw [input_slice_eq L q (i+1) (L/2-(i+1)) (by omega),hfold]
+    change ((p++List.replicate 3 x++s.pairs).drop (i+1)).take (L/2-(i+1))=x::s.pairs
+    have hh : p++List.replicate 3 x++s.pairs=(p++[x,x])++(x::s.pairs) := by simp [List.append_assoc]
+    have he : i+1=(p++[x,x]).length := by simp [i,Nat.add_assoc]
+    rw [hh,he,List.drop_left]
+    apply List.take_of_length_le
+    simp [hplen]
+    omega
+  have hinit := actual_initial L q hAd
+  rw [hg] at hinit
+  rw [hfirst,Nat.zero_add,hs1,hinit] at hpre
+  rw [hlast,hs2,show i+1+(L/2-(i+1))=L/2 by omega] at hpost
+  have hcent := congrArg Word.center hfold
+  change inputCenter L q=s.center at hcent
+  have ht := actual_terminal L q hAd
+  rw [hcent] at ht
+  have htr := actual_transition L q hAd i (by dsimp [i]; omega)
+  rw [hs1,hs2,show q i=x by exact hidx 1 (by omega)] at htr
+  have hseg := segment_append (segment_append hpre (Segment.cons htr (Segment.nil a))) hpost
+  have hstep := hseg.finish ⟨sampleOverflow C,sample_overflow_bit C hp,rfl⟩ s.center ht
+  have hstep' : Step (C.word 3) (bandFamily u y v 1) := by
+    simpa [LimitCap.word,bandFamily,p,x,s,u,y,v,ys,a,b,List.append_assoc] using hstep
+  have hEq := advance_eq_anchor C u y v (by simp [u,outputSlice,i,p])
+    (step_eq_stepWord hstep').symm
+  rw [hEq]
+  exact ⟨hpre,b,ys,hpost,ht,rfl⟩
+
+#print axioms stable_carry_reset
+#print axioms actual_stable_cut
+#print axioms sample_overflow_left_clock
+#print axioms advance_port_segments
+end Fusion196.LiteralLimitPorts
