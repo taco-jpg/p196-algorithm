@@ -1,0 +1,44 @@
+function inspect(input) {
+ const parts=eval("("+input.extractor+")"),B=input.bodies;
+ const norm=s=>s.replace(/\s+/g,"");
+ const checks=[];
+ const check=(id,pass,evidence)=>checks.push({id,pass:!!pass,evidence});
+ const newName="actual196000_terminal100_seven_palindrome_excluded",oldName="actual196000_terminal100_seven_global_excluded";
+ const newModule="Earlier000Terminal100SevenPalindromeExcluded",oldModule="Earlier000Terminal100SevenGlobalExcluded";
+ const s=parts(B.source,"theorem "+newName),p=parts(B.parent,"theorem "+oldName),a=parts(B.audit,"example"),pa=parts(B.parentAudit,"example");
+ function count(h){let d=0,n=0;for(let j=0;j<h.length;j++){if(h[j]==="("){if(d===0){const k=h.indexOf(":",j);n+=h.slice(j+1,k).trim().split(/\s+/).length;}d++;}else if(h[j]===")")d--;}return n;}
+ const removed="    (hD2 : columnSum d Z 2 ≤ 9)\n";
+ check("exact_source_audit_pins",input.identities.source.computed_git_blob==="2b108f9704b2a9b5ada4655df47622e16f9fbdbb"&&input.identities.audit.computed_git_blob==="934a14221fd131ceec48c0f70fd01e00ab34472e",input.identities.source.computed_git_blob+"/"+input.identities.audit.computed_git_blob);
+ check("exact_parent_pins",input.identities.parent.computed_git_blob==="931d2e005a7c36a2a705f63bd23c879a2731c3d0"&&input.identities.parentAudit.computed_git_blob==="f006f6c8a5aeaa1a300e9b8362a6efa29683bc93","Previously independent-reviewed parent source/audit");
+ check("public_input_count21_parent22",count(s.header)===21&&count(p.header)===22,[count(s.header),count(p.header)]);
+ check("sole_removed_hD2_header",p.header.replace(removed,"")===s.header,"Literal all remaining binder names/types/order preserved");
+ check("whole_named_result_literal",s.result===p.result,{characters:s.result.trim().length});
+ check("same_expanded_header21",s.header===a.header&&p.header===pa.header,"Complete imported audit header exactly matches selected public header");
+ check("whole_expanded_result_literal",a.result===pa.result,{characters:a.result.trim().length});
+ const changedAudit=B.parentAudit.split(oldModule).join(newModule).split(oldName).join(newName).replace(removed,"").replace("hlater hD2 hpal","hlater hpal");
+ check("whole_audit_exact_forward_delta",changedAudit===B.audit,"Only module/endpoint rename, removed D2 binder and its call argument");
+ const restoredAudit=B.audit.split(newModule).join(oldModule).split(newName).join(oldName).replace("    (hpal : Palindrome",removed+"    (hpal : Palindrome").replace("hlater hpal","hlater hD2 hpal");
+ check("whole_audit_exact_inverse_delta",restoredAudit===B.parentAudit,"Every original expanded atom and proof character recovered");
+ check("only_one_public_endpoint",JSON.stringify([...B.source.matchAll(/^theorem (\S+)/gm)].map(m=>m[1]))===JSON.stringify([newName]),newName);
+ check("complete_axiom_endpoints",B.source.includes("#print axioms "+newName)&&B.audit.includes("#print axioms P196.Direct196Nongrowth."+newModule+"."+newName),"Both source and fresh imported audit print the whole public endpoint");
+ check("unchanged_proof_limits",["set_option autoImplicit false","set_option Elab.async false","set_option maxRecDepth 10000","set_option maxHeartbeats 400000"].every(x=>B.source.includes(x)&&B.parent.includes(x)&&B.audit.includes(x)&&B.parentAudit.includes(x)),"No limit or linter suppression introduced");
+ const width=parts(B.foundation,"theorem numeric196_width_bounds");
+ check("numeric_width_full_statement",norm(width.header)==="(K:Nat)"&&norm(width.result)==="∃eW,Canonical(Lychrel196.orbit196K)eW∧K+11≤4*W∧2*W≤K+7","Original Foundation numeric196_width_bounds supplies same-time Canonical and lower width bound");
+ const canon=parts(B.foundation,"theorem decimalLength_of_canonical");
+ check("canonical_width_API",norm(canon.header)==="(n:Nat)(d:Nat→Nat)(L:Nat)(hc:CanonicalndL)"&&norm(canon.result)==="decimalLengthn=L","Original API gives exact decimal width, no additional premise");
+ const pal=parts(B.foundation,"theorem step_palindrome_iff_no_overflow");
+ check("same_row_palindrome_API",norm(pal.header)==="(d:Nat→Nat)(L:Nat)(hL:0<L)(hd:∀i,i<L→di≤9)(hlead:0<d(L-1))(hc:carry(columnSumdL)L=0)"&&norm(pal.result)==="Lychrel196.Palindrome(Lychrel196.step(valuedL))↔∀i,i<L→columnSumdLi≤9","Original equivalence for the SAME supplied d/Z");
+ check("original_orbit_recursion",B.foundation.includes("def orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)"),"After canonical value rewrite, literal hpal T+1 is definitionally the required next step");
+ check("final_flat_mode_on_same_D",B.source.includes("hlater T (Nat.sub_lt (Nat.lt_of_lt_of_le (by decide : 0 < 8) hT)\n      (by decide : 0 < 3)) (Nat.le_refl T) d Z hd"),"T−3<T follows from T≥8; exact final Canonical d/Z passed");
+ check("all_low_on_same_D",B.source.includes("(step_palindrome_iff_no_overflow d Z hd.1 hd.2.1 hd.2.2.1 hFlat).mp")&&B.source.includes("rw [hd.2.2.2]\n    exact hpal"),"Digit boundedness/leading positivity/value all project from original hd");
+ check("numeric_and_canonical_same_T",B.source.includes("DecimalWidthGrowth.numeric196_width_bounds T")&&B.source.includes("decimalLength_of_canonical (orbit 196 T) e M he").toString()==="true"&&B.source.includes("decimalLength_of_canonical (orbit 196 T) d Z hd"),"Both widths concern orbit196 at the SAME T");
+ check("width_equality_orientation",B.source.includes("(DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 T) e M he).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 T) d Z hd)")&&B.source.includes("have hWidthZ : T + 11 ≤ 4 * Z := hMZ ▸ hWidth"),"M=decimalLength=Z; rewrites exact bound T+11≤4M to T+11≤4Z");
+ const helper=parts(B.source,"private theorem clock_second_active");
+ check("private_width_helper_narrow_context",norm(helper.header)==="(TZ:Nat)(hT:8≤T)(hWidth:T+11≤4*Z)"&&norm(helper.result)==="2<Z","Only T,Z and the two linear bounds enter omega");
+ check("D2_derived_at_active_index2",B.source.includes("have hD2Derived : columnSum d Z 2 ≤ 9 :=\n    hLow 2 (clock_second_active T Z hT hWidthZ)"),"No D2 or active2 assumption is added to the public header");
+ check("parent_called_with_derived_bound_only",B.source.includes(oldModule+"."+oldName+"\n    T L W Z p g d hT hp hg hd hL hu0 hcU hcV hcR hG hG1 hcG hlater hD2Derived hpal"),"All original rows and arguments preserved; no new canonical witness replaces d");
+ check("no_public_omega_or_admission",!/\bomega\b/.test(B.source.slice(B.source.indexOf("theorem "+newName)))&&!/\b(sorry|admit|unsafe|native_decide)\b|^\s*axiom\b/m.test(B.source+B.audit),"Only the small private width implication uses omega");
+ check("no_new_global_avoidance_premise",!/\bhD2\b|\bhD3\b|\bhD4\b|\bearliest\b/.test(s.header)&&s.header.includes("(hpal : Palindrome (orbit 196 (T + 1)))"),"Original20+hpal21 is explicitly distinguished from original21+D2");
+ check("scope_source_only",input.native_calls===0&&input.lean_parser_calls===0&&input.accepted_provider_rebuilds===0&&input.accepted_provider_replays===0&&input.candidate_edits===0,"No native, parser, accepted replay, or source edit");
+ return {schema:"p196.g7-original20-plus-hit21-independent-first.v1",checks,passed:checks.filter(x=>x.pass).length,total:checks.length,status:checks.every(x=>x.pass)?"PASS_SOURCE_API":"REVIEW_CONCERN",result_characters:{named:s.result.trim().length,expanded:a.result.trim().length},native_calls:0,lean_parser_calls:0};
+}

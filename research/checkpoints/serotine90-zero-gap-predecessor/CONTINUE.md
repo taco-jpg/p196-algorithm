@@ -1,13 +1,11 @@
-# CP530 continuation
+# CP531 recovery
 
-P196 OPEN. Current cut has no running native process. Latest accepted Compact6319 receiptbf05281d, exact objecta03d93f5, source67.080s/checker11.940s/audit5.956s PASS. Never repeat it or activate its suppressed hosted fallback.
+P196 OPEN. Executor6a8fa1ba9ed88191a9618fef411957a1 is OFFLINE. Original native42088/plan18821bf4 remains receipt-unrecovered; do not launch an identical stage or count an acceptance. When access returns, read the existing .root-epsilon-native/g7-global-file-phases-streamed-identity-v7/RESULT.json, exact original object/logs and .g7-phase-* files. Preserve completed stages and continue only genuinely missing gates.
 
-GlobalActual02ce/full7d49 is still unaccepted. native_route is performing the focused full-source-import closure peer of context6ae860ef/selection0463a457/builderf42c5e00. After complete control review, select exact43 original provider rows+9 accepted overlay rows for unchanged pure source. Driver4d3d5a3e, observer3cf9e3ea, 180CPU/210wall/8GiB retained. No automatic timeout retry; each failed source/diagnostic is separately preserved.
+No accepted Compact6319 repetition or hosted Compact activation. Additional37/69distinct/70reported remains fixed. Original pure02ce reachable attempt064af8f3 failed210.167s. Earlier file diagnostic preflight67c07164 had0 recorded native stages. Streamed pinfc6315a8 peerb41f9cd4 preserves every gate/cap and avoids full-checker transient allocations; no source-timeout cure is claimed.
 
-Once GlobalActual passes its own unchanged three gates, continue original23 SevenExcluded90cc, then Root original21+hpal22 wrapper931d/fullf006, independent peer0776ee5e. Maintain whole conclusions, SAME ancestry/witnesses and active widths. Original21+D3-low22 is a different interface.
+Recover original37 compact and batch bytes from .incoming-original37-custody530. Incoming owns custody under Root781 taskfence1 and833 event19244; original archive and computed compact identities are in STATE. No signed URL/private session publication and no duplicate proof/extraction.
 
-RECOVERY contains exact accepted overlay78, original216 context, singleton foundation, closure selection, all original carriers 和 source packets. G9 two-ancestor and G10 four-value independent peers are underway. G11 original23 seven-row source peer is complete. No source-only candidate is accepted.
+Native_route evaluates existing hosted route; canonical continues surviving G9 arm; incoming handles original37 transport and reserved G9 peer. New original20+hpal21 G7 consumer2b108f97 is peer-reviewed source-only. All G9/G10/G11 packets remain source-only until own exact gates pass.
 
-Incoming completed original797 custody and has asked633/833 about single-owner original37 recovery. Do not duplicate extraction or rebuild a provider. Leases at this cut20/17/6; reacquire after expiration, never use stale fences. Private Serotine session must never be published.
-
-Continue after publication; do not terminate at a result.
+Use the exact current Git branch and CP531 recovery pins. No new branch, main/workflow change or accepted-provider replay. Continue mathematical work during transport recovery; checkpoint is not an endpoint.
