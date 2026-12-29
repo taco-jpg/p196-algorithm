@@ -1,0 +1,79 @@
+import LiteralCenterOverlapBudget
+import LiteralCenterDisjointBudget
+namespace Fusion196.LiteralCenterThresholdBudget
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralTerminalGapBudget Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterOverlap Fusion196.LiteralCenterOverlapBudget Fusion196.LiteralCenterDisjointBudget Native610.OppositeVirtual
+open Agent104.DFASafety.FinitePrefixCertificate Fusion196.LiteralMirrorStock Fusion196.LiteralSixStockTransfer Fusion196.LiteralReversalSignature Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Count a true physical time at which full original outside stock is
+at least three. This threshold is necessary for simultaneous head and
+outside-center charge, not a sufficient charge criterion. -/
+def outsideHigh (row : Row) (t : Nat) : Nat :=
+  if 3≤sixOutsideCount (fullCoefficients (rowOrbit row t).word) then 1 else 0
+
+/-- Count a true physical time when the stable maximal-run signature
+falls below the saturated half-adjacency allocation floor(R/2). -/
+noncomputable def qualifierDeficit (row : Row) (t B R : Nat) : Nat :=
+  if (rowSignature row t B).length<R/2 then 1 else 0
+
+theorem coincidence_outside_high (row : Row) (t : Nat)
+    (hw : 0<(rowOrbit row t).size/2) : coincidence true row t≤outsideHigh row t := by
+  unfold outsideHigh
+  split
+  · have h:=coincidence_le_charge true row t
+    have hc:=charge_le_parity true row t
+    omega
+  · rename_i hstock
+    have hc:=charge_le_parity true row t
+    by_cases h : charge true row t=0
+    · simp [coincidence,h]
+    · have hd:=low_outside_disjoint row t hw (by omega) (by omega)
+      simp [coincidence,hd]
+
+theorem coincidence_qualifier_deficit (row : Row) (t B R : Nat)
+    (hw : 0<(rowOrbit row t).size/2)
+    (hr : adjacentCount (fullCoefficients (rowOrbit row t).word)≤R) :
+    coincidence false row t≤qualifierDeficit row t B R := by
+  unfold qualifierDeficit
+  split
+  · have h:=coincidence_le_charge false row t
+    have hc:=charge_le_parity false row t
+    omega
+  · rename_i hqual
+    have hc:=charge_le_parity false row t
+    by_cases h : charge false row t=0
+    · simp [coincidence,h]
+    · have hd:=saturated_mismatch_disjoint row t B R hw (by omega) hr (by omega)
+      simp [coincidence,hd]
+
+/-- Closed finite observation window: excess outside-center charges over
+actual bad terminal links necessitate at least that many high-stock
+physical phases. No assumption of uniform low stock. -/
+theorem outside_threshold_closed (row : Row) (t K : Nat)
+    (hw : ∀ d≤K,0<(rowOrbit row (t+d)).size/2)
+    (hstart : charge true row t=0) (hend : charge true row (t+K)=0) :
+    timeSum (fun d=>charge true row (t+d)) (K+1)≤timeSum (fun d=>terminalLoss row (t+d)) K+
+      timeSum (fun d=>outsideHigh row (t+d)) (K+1) := by
+  have hc:=overlap_closed_charge_budget true row t K hstart hend
+  have hs:=time_sum_le
+    (fun d=>coincidence true row (t+d)) (fun d=>outsideHigh row (t+d)) (K+1)
+    (fun d hd=>coincidence_outside_high row (t+d) (hw d (by omega)))
+  omega
+
+/-- Closed finite observation window under genuine full adjacency R:
+excess mismatch charges over terminal losses require at least as many
+actual times below the saturated long-run signature count. -/
+theorem mismatch_threshold_closed (row : Row) (t B K R : Nat)
+    (hw : ∀ d≤K,0<(rowOrbit row (t+d)).size/2)
+    (hr : ∀ d≤K,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤R)
+    (hstart : charge false row t=0) (hend : charge false row (t+K)=0) :
+    timeSum (fun d=>charge false row (t+d)) (K+1)≤timeSum (fun d=>terminalLoss row (t+d)) K+
+      timeSum (fun d=>qualifierDeficit row (t+d) B R) (K+1) := by
+  have hc:=overlap_closed_charge_budget false row t K hstart hend
+  have hs:=time_sum_le
+    (fun d=>coincidence false row (t+d)) (fun d=>qualifierDeficit row (t+d) B R) (K+1)
+    (fun d hd=>coincidence_qualifier_deficit row (t+d) B R (hw d (by omega)) (hr d (by omega)))
+  omega
+
+end Fusion196.LiteralCenterThresholdBudget

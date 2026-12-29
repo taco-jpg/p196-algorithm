@@ -1,0 +1,72 @@
+import LiteralCenterDisjointOpen
+namespace Fusion196.LiteralCenterOverlap
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralCenterOpenBudget Fusion196.LiteralCenterFiveLoss Fusion196.LiteralTerminalGapBudget Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralSuffixCenterHorizon Native610.OppositeVirtual
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Simultaneous actual head exception and selected positive center
+charge, counted once per observed phase. -/
+def coincidence (outside : Bool) (row : Row) (t : Nat) : Nat :=
+  charge outside row t * headException row t
+
+theorem coincidence_le_charge (outside : Bool) (row : Row) (t : Nat) : coincidence outside row t≤charge outside row t := by
+  unfold coincidence
+  have h:=head_exception_bound row t
+  have hc:=charge_le_parity outside row t
+  have he : headException row t=0∨headException row t=1 := by omega
+  rcases he with h0|h1
+  · simp [h0]
+  · simp [h1]
+
+/-- A positive length-three block has at least one physical coincidence
+by actual outer head escape. -/
+theorem triple_positive_overlap (outside : Bool) (row : Row) (t : Nat)
+    (h : ∀ d<3,charge outside row (t+d)=1) :
+    1≤timeSum (fun d=>coincidence outside row (t+d)) 3 := by
+  have hh:=head_exception_three row t
+  have h0:=h 0 (by omega)
+  have h1:=h 1 (by omega)
+  have h2:=h 2 (by omega)
+  simp [timeSum,coincidence,h0,h1,h2] at *
+  omega
+
+/-- In any complete charged episode the excess of center charge over
+actual terminal losses is at most one, and this excess can only occur
+when at least one positive phase coincides with a head exception. -/
+theorem episode_overlap_cost (outside : Bool) (row : Row) (t L : Nat) (hL : 0<L)
+    (hpre : charge outside row t=0) (hpost : charge outside row (t+L+1)=0)
+    (hpos : ∀ d<L,charge outside row (t+d+1)=1) :
+    L≤timeSum (fun d=>terminalLoss row (t+d)) (L+1)+
+      timeSum (fun d=>coincidence outside row (t+d)) (L+1) := by
+  obtain ⟨hlen,hstart,hend,hint⟩:=complete_charge_episode outside row t L hL hpre hpost hpos
+  let f (d : Nat):=terminalLoss row (t+d)
+  let c (d : Nat):=coincidence outside row (t+d)
+  have hs : timeSum f 1=1 := by simp [timeSum,f,hstart]
+  have hl : f L=1 := hend
+  have ht:=time_sum_prefix f 1 L (by omega)
+  change L≤timeSum f (L+1)+timeSum c (L+1)
+  have hsf : timeSum f (L+1)=timeSum f L+1 := by rw [timeSum,hl]
+  rw [hsf]
+  by_cases h2 : L≤2
+  · omega
+  · have hc:=triple_positive_overlap outside row (t+1) (fun d hd=>by rw [show t+1+d=t+d+1 by omega];exact hpos d (by omega))
+    have hc4 : 1≤timeSum c 4 := by
+      simp only [timeSum,c,Nat.zero_add,Nat.add_zero] at hc ⊢
+      rw [show t+1+1=t+2 by omega,show t+1+2=t+3 by omega] at hc
+      omega
+    have hct:=time_sum_prefix c 4 (L+1) (by omega)
+    by_cases h3 : L≤3
+    · omega
+    · have he:=hint (by omega)
+      have hfour : 2≤timeSum f 4 := by simp only [timeSum,f,Nat.zero_add,Nat.add_zero];omega
+      have hft:=time_sum_prefix f 4 L (by omega)
+      by_cases h4 : L≤4
+      · omega
+      · have h5 : L=5 := by omega
+        have hi:=five_charged_two_internal_losses outside row (t+1) (fun d hd=>by rw [show t+1+d=t+d+1 by omega];exact hpos d (by omega))
+        rw [show t+1+1=t+2 by omega,show t+1+2=t+3 by omega,show t+1+3=t+4 by omega] at hi
+        subst L
+        simp only [timeSum,f,Nat.zero_add,Nat.add_zero] at *
+        omega
+
+end Fusion196.LiteralCenterOverlap

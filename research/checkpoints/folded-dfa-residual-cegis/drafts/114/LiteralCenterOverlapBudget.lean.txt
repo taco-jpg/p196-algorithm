@@ -1,0 +1,92 @@
+import LiteralCenterOverlap
+namespace Fusion196.LiteralCenterOverlapBudget
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralTerminalGapBudget Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterOverlap Native610.OppositeVirtual
+set_option autoImplicit false
+set_option Elab.async false
+/-- Sum episode costs over an arbitrary finite actual observation window
+whose two endpoint phases are uncharged (no lost boundary accounting).
+There is no assumption on protected cores or terminal stability. All
+maximal positive episodes are complete in this window, so C<=loss+coincidence
+for mismatch or outside charge separately. No indefinite time statement. -/
+theorem overlap_closed_charge_budget (outside : Bool) (row : Row) (t K : Nat)
+    (hstart : charge outside row t=0) (hend : charge outside row (t+K)=0) :
+    timeSum (fun d=>charge outside row (t+d)) (K+1)≤timeSum (fun d=>terminalLoss row (t+d)) K+timeSum (fun d=>coincidence outside row (t+d)) (K+1) := by
+  induction K using Nat.strongRecOn generalizing t with
+  | ind K ih =>
+    by_cases hK : K=0
+    · subst K
+      simp [timeSum,hstart,coincidence]
+    let e (d : Nat) := charge outside row (t+d)
+    let f (d : Nat) := terminalLoss row (t+d)
+    let c (d : Nat) := coincidence outside row (t+d)
+    have h0 : e 0=0 := by simpa [e] using hstart
+    have hc0 : c 0=0 := by simp [c,coincidence,hstart]
+    have hend' : e K=0 := hend
+    by_cases he1 : e 1=0
+    · have hK' : K-1<K := by omega
+      have htail : charge outside row (t+1+(K-1))=0 := by
+        rw [show t+1+(K-1)=t+K by omega]
+        exact hend
+      have hh:=ih (K-1) hK' (t+1) he1 htail
+      have hs : timeSum (fun j=>e (1+j)) K≤timeSum (fun j=>f (1+j)) (K-1)+timeSum (fun j=>c (1+j)) K := by
+        simpa [e,f,c,Nat.add_assoc,show K-1+1=K by omega] using hh
+      change timeSum e (K+1)≤timeSum f K+timeSum c (K+1)
+      have se : timeSum e (K+1)=timeSum (fun j=>e (1+j)) K := by
+        rw [show K+1=1+K by omega,time_sum_split]
+        simp [timeSum,h0]
+      have sf : timeSum f K=f 0+timeSum (fun j=>f (1+j)) (K-1) := by
+        calc
+          timeSum f K = timeSum f (1+(K-1)) := congrArg (timeSum f) (by omega)
+          _ = _ := by rw [time_sum_split];simp [timeSum]
+      have sc : timeSum c (K+1)=timeSum (fun j=>c (1+j)) K := by
+        rw [show K+1=1+K by omega,time_sum_split]
+        simp [timeSum,hc0]
+      rw [se,sf,sc]
+      omega
+    · have hh : e (K-1+1)=0 := by rwa [show K-1+1=K by omega]
+      obtain ⟨L,hL,hpost,hpos⟩:=first_zero_exists (fun d=>e (d+1)) (K-1) hh
+      have hLpos : 0<L := by
+        by_cases he : L=0
+        · subst L;exact False.elim (he1 hpost)
+        · omega
+      have hcharged (d : Nat) (hd : d<L) : charge outside row (t+d+1)=1 := by
+        have hne:=hpos d hd
+        have hb:=charge_le_parity outside row (t+d+1)
+        change e (d+1)≠0 at hne
+        change charge outside row (t+d+1)≠0 at hne
+        omega
+      have hpost' : charge outside row (t+L+1)=0 := by simpa [e,Nat.add_assoc] using hpost
+      have hepisode:=episode_overlap_cost outside row t L hLpos hstart hpost' hcharged
+      have htail : charge outside row (t+L+1+(K-(L+1)))=0 := by
+        rw [show t+L+1+(K-(L+1))=t+K by omega]
+        exact hend
+      have hrem:=ih (K-(L+1)) (by omega) (t+L+1) hpost' htail
+      have hsum : timeSum e (L+1)=L := by
+        rw [show L+1=1+L by omega,time_sum_split]
+        have h1 : timeSum (fun j=>e (1+j)) L=L := by
+          apply Nat.le_antisymm
+          · have hh:=time_sum_le (fun j=>e (1+j)) (fun _=>1) L (fun j hj=>by simpa [e,Nat.add_assoc,Nat.add_comm] using Nat.le_of_eq (hcharged j hj))
+            simpa [time_sum_constant] using hh
+          · have hh:=time_sum_le (fun _=>1) (fun j=>e (1+j)) L (fun j hj=>by simpa [e,Nat.add_assoc,Nat.add_comm] using Nat.le_of_eq (hcharged j hj).symm)
+            simpa [time_sum_constant] using hh
+        simp [timeSum,h0,h1]
+      have hepisode' : timeSum e (L+1)≤timeSum f (L+1)+timeSum c (L+1) := by rw [hsum];exact hepisode
+      have hrem' : timeSum (fun j=>e (L+1+j)) (K-(L+1)+1)≤timeSum (fun j=>f (L+1+j)) (K-(L+1))+timeSum (fun j=>c (L+1+j)) (K-(L+1)+1) := by
+        simpa [e,f,c,Nat.add_assoc] using hrem
+      change timeSum e (K+1)≤timeSum f K+timeSum c (K+1)
+      have se : timeSum e (K+1)=timeSum e (L+1)+timeSum (fun j=>e (L+1+j)) (K-(L+1)+1) := by
+        calc
+          timeSum e (K+1)=timeSum e ((L+1)+(K-(L+1)+1)) := congrArg (timeSum e) (by omega)
+          _ = _ := time_sum_split _ _ _
+      have sf : timeSum f K=timeSum f (L+1)+timeSum (fun j=>f (L+1+j)) (K-(L+1)) := by
+        calc
+          timeSum f K=timeSum f ((L+1)+(K-(L+1))) := congrArg (timeSum f) (by omega)
+          _ = _ := time_sum_split _ _ _
+      have sc : timeSum c (K+1)=timeSum c (L+1)+timeSum (fun j=>c (L+1+j)) (K-(L+1)+1) := by
+        calc
+          timeSum c (K+1)=timeSum c ((L+1)+(K-(L+1)+1)) := congrArg (timeSum c) (by omega)
+          _ = _ := time_sum_split _ _ _
+      rw [se,sf,sc]
+      omega
+
+end Fusion196.LiteralCenterOverlapBudget
