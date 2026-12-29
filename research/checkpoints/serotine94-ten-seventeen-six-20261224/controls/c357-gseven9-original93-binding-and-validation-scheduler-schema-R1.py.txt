@@ -1,0 +1,308 @@
+def g9_whole_parent(selected, descriptor, label):
+    value=json.loads(json.dumps(selected,ensure_ascii=False))
+    for edit in reversed(descriptor["edits"]):
+        current=value
+        for key in edit["path"][:-1]:current=current[key]
+        key=edit["path"][-1]
+        if edit["kind"]=="append":
+            row=current[key]
+            assert isinstance(row,list) and len(row)==edit["before_length"]+len(edit["values"]),label
+            assert row[edit["before_length"]:]==edit["values"],label
+            del row[edit["before_length"]:]
+        else:
+            present=(isinstance(current,list) and isinstance(key,int) and 0<=key<len(current)) or (isinstance(current,dict) and key in current)
+            assert present==edit["after_exists"],label
+            if edit["after_exists"]:assert current[key]==edit["after"],label
+            if edit["before_exists"]:current[key]=edit["before"]
+            else:del current[key]
+    raw=(json.dumps(value,ensure_ascii=False,indent=2)+"\n").encode("utf-8")
+    identity(raw,descriptor["before"],label+" whole parent inverse")
+    assert raw==local_bytes(descriptor["before"],label+" exact saved parent",FILES)
+    return value
+
+def g9_binding():
+    global MANIFEST,FILES,CONTRACT_PIN,CONTRACT,BINDING,SELECTION,CONTEXT,TARGETS,EXPECTED_SCOPE
+    saved=(MANIFEST,FILES,CONTRACT_PIN,CONTRACT,BINDING,SELECTION,CONTEXT,TARGETS,EXPECTED_SCOPE)
+    historical_pin=CONTRACT["historical_gseven10_controls"]["manifest"]
+    historical_manifest=local_json(historical_pin,"exact historical G10 manifest",FILES)
+    assert MANIFEST["files"][:len(historical_manifest["files"])]==historical_manifest["files"]
+    historical_contract=local_json(historical_manifest["contract"],"exact historical G10 contract",FILES)
+    historical_binding=local_json(historical_manifest["recovery_binding"],"exact historical G10 binding",FILES)
+    historical_selection=local_json(historical_manifest["source_selection"],"exact historical G10 selection",FILES)
+    historical_context=local_json(historical_contract["source_context"],"exact historical G10 context",FILES)
+    try:
+        MANIFEST=historical_manifest
+        FILES={row["path"]:row for row in MANIFEST["files"]}
+        assert len(FILES)==len(MANIFEST["files"])
+        CONTRACT_PIN=MANIFEST["contract"];CONTRACT=historical_contract
+        BINDING=historical_binding;SELECTION=historical_selection;CONTEXT=historical_context
+        TARGETS=[row["module"] for row in MANIFEST["targets"]];EXPECTED_SCOPE=CONTRACT["scope"]
+        gseven_binding()
+    finally:
+        (MANIFEST,FILES,CONTRACT_PIN,CONTRACT,BINDING,SELECTION,CONTEXT,TARGETS,EXPECTED_SCOPE)=saved
+    assert MANIFEST["schema"]==CONTRACT["actual_schema"]=="P196_C357_GSEVEN9_ORIGINAL93_ACTUAL_V1"
+    assert CONTRACT["schema"]=="P196_C357_GSEVEN9_ORIGINAL93_CONTRACT_V1"
+    assert MANIFEST["verification_scope"]=="TARGET_ONLY"
+    assert MANIFEST["canonical_active_integration"]=="BLOCKED_SEPARATE_GATE_REQUIRED"
+    assert MANIFEST["external_activation_gate"]=="GENUINE_ACTUAL_FINAL_REQUIRED_NO_SELF_REFERENTIAL_RECEIPT"
+    assert MANIFEST["evidence_prefix"]==CONTRACT["evidence_prefix"]
+    assert MANIFEST["targets"]==CONTRACT["targets"]==SELECTION["targets"]
+    assert MANIFEST["execution"]==CONTRACT["execution"]
+    assert MANIFEST["source_selection"]==CONTRACT["source_selection"]
+    assert MANIFEST["recovery_binding"]==CONTRACT["restoration_binding"]
+    assert CONTRACT["source_context"]==BINDING["complete_source_context"]
+    assert MANIFEST["scope"]==CONTRACT["scope"]==BINDING["scope"]==SELECTION["scope"]==EXPECTED_SCOPE
+    assert len(TARGETS)==len(set(TARGETS))==9
+    assert sum(len(row["endpoints"]) for row in MANIFEST["targets"])==17
+    assert sum(row["full_explicit_inputs"] for row in MANIFEST["targets"])==133
+    for key in ("runtime","policy","source_parser","base_commit","finite_branch"):
+        assert MANIFEST[key]==historical_manifest[key]
+    assert CONTRACT["previous_controls"]==PREVIOUS_PINS
+    previous_DATA=authority(BINDING["prior_control_DATA"],"historical G10 genuine whole DATA")
+    assert previous_DATA["genuine_independent_DATA"] is True and previous_DATA["whole_DATA"] is True
+    prior_bytes=local_bytes(BINDING["historical92_provider"],"exact historical92 provider",FILES)
+    prior=json.loads(prior_bytes)
+    assert prior==authority(historical_manifest["selected_original_provider"],"historical92 provider authority")
+    authority(historical_manifest["selected_original_provider_review"],"historical92 independent authority")
+    provider=authority(MANIFEST["selected_original_provider"],"selected93 provider")
+    peer=authority(MANIFEST["selected_original_provider_review"],"original93 genuine independent intake/provider")
+    assert peer["genuine_independent_intake"] is True and peer["genuine_independent_provider_review"] is True
+    assert peer["all_checks_pass"] is True and peer["blocking_findings"]==[] and peer["subject_corrections"]==[]
+    assert MANIFEST["selected_original_provider"]==BINDING["selected_provider"]
+    assert MANIFEST["selected_original_provider_review"]==BINDING["selected_provider_review"]
+    assert MANIFEST["selected_provider_original_count"]==93
+    assert provider["historical92_projection"]==BINDING["historical92_provider"]
+    assert provider["historical92_module_members"]==prior["module_members"]
+    assert provider["selected_original_order"][:-1]==prior["selected_original_order"]
+    assert provider["module_members"]==BINDING["module_members"]
+    assert provider["selected_original_order"]==BINDING["selected_original_order"]==CONTRACT["selected_original_order"]
+    assert provider["archives"]==BINDING["archives"]
+    assert BINDING["raw_intakes"]==[] and BINDING["provider_raw_intakes"]==provider["raw_intakes"]
+    assert BINDING["raw_intake_normalization"]=="Archive restoration uses no external RAW payload groups; the complete provider raw-intake evidence is retained separately."
+    assert len(BINDING["module_members"])==len(set(BINDING["selected_original_order"]))==93
+    assert [r["module"] for r in BINDING["module_members"]]==BINDING["selected_original_order"]
+    assert len(BINDING["archives"])==1 and len(BINDING["archives"][0]["parts"])==5
+    assert BINDING["archives"][0]["bytes"]==20420090
+    for old,row in zip(prior["module_members"],BINDING["module_members"][:-1]):
+        expected={**old}
+        for kind in ("source","object","trace"):
+            if old[kind] is not None:expected[kind]={**old[kind],"archive_id":BINDING["archives"][0]["id"]}
+        assert row==expected
+    record=provider["new_original1"]
+    assert record["module"]==BINDING["selected_original_order"][-1] and record["module"] not in TARGETS
+    assert record["historical_target_descriptor"]==historical_manifest["targets"][0]
+    assert [item["module"] for item in peer["newly_accepted"]]==[record["module"]]
+    for key in ("source","audit","object","audit_object","endpoints","full_explicit_inputs"):
+        assert peer["newly_accepted"][0][key]==record[key]
+    assert peer["subjects"]["provider93"]==BINDING["selected_provider"]["pin"]
+    assert peer["subjects"]["new_original_record"]==BINDING["new_original1_record"]
+    assert record==local_json(BINDING["new_original1_record"],"complete original COneFourth record",FILES)
+    root_intake=authority(BINDING["new_original1_authorities"]["root_intake"],"saved original COneFourth Root intake")
+    authority(BINDING["new_original1_authorities"]["independent_intake"],"original COneFourth independent intake")
+    assert root_intake["accepted_modules"]==[record]
+    assert set(TARGETS).isdisjoint(BINDING["selected_original_order"])
+    assert set(BINDING["requested_roots"])=={d for row in MANIFEST["targets"] for d in row["imports"] if d in set(BINDING["selected_original_order"])}
+    assert BINDING["requested_roots"]==CONTRACT["requested_original_roots"]
+    expected_targets=json.loads(json.dumps(historical_manifest["targets"][1:]))
+    expected_targets[0]["source"]=CONTRACT["current_pending_source_repair"]["after"]
+    assert MANIFEST["targets"]==expected_targets
+    assert SELECTION["current_pending_source_repair"]==CONTRACT["current_pending_source_repair"]
+    assert {r["module"] for r in SELECTION["source_review_authorities"]}==set(TARGETS)
+    for spec in SELECTION["source_review_authorities"]:
+        authority(spec,"selected G9 source authority "+spec["module"])
+        if "prior_source_review" in spec:authority(spec["prior_source_review"],"retained source authority "+spec["module"])
+    assert SELECTION["source_review_authorities"]==CONTRACT["source_review_authorities"]
+    repair=authority(SELECTION["source_review_authorities"][0],"selected COneIncoming PI96 repair")
+    assert repair["genuine_independent_source_delta_review"] is True and repair["genuine_independent_API_review"] is True
+    assert repair["all_checks_pass"] is True and repair["blocking_findings"]==[] and repair["subject_corrections"]==[]
+    for key in ("blob","bytes","sha256"):
+        assert repair["subjects"]["selected_source"][key]==MANIFEST["targets"][0]["source"][key]
+        assert repair["subjects"]["audit"][key]==MANIFEST["targets"][0]["audit"][key]
+    inverse=local_json(BINDING["selection_context_inverse"],"whole G10-to-G9 metadata inverse",FILES)
+    assert inverse["context"]["after"]==CONTRACT["source_context"]
+    assert inverse["selection"]["after"]==MANIFEST["source_selection"]
+    assert g9_whole_parent(CONTEXT,inverse["context"],"G9 complete context")==historical_context
+    assert g9_whole_parent(SELECTION,inverse["selection"],"G9 selection")==historical_selection
+    assert CONTEXT["pending_topological_order"]==TARGETS
+    assert len(CONTEXT["nodes"])==102 and len(CONTEXT["project_edges"])==174
+    assert len(CONTEXT["external_import_edges"])==3 and len(CONTEXT["accepted_original_records"])==93
+    assert CONTEXT["accepted_original_records"][:-1]==historical_context["accepted_original_records"]
+    nodes={n["module"]:n for n in CONTEXT["nodes"]}
+    assert len(nodes)==102 and set(nodes)==set(TARGETS)|set(BINDING["selected_original_order"])
+    top={m:i for i,m in enumerate(CONTEXT["topological_order"])}
+    assert len(top)==102 and set(top)==set(nodes)
+    for edge in CONTEXT["project_edges"]:
+        assert top[edge["to"]]<top[edge["from"]] and edge["to"] in nodes[edge["from"]]["direct_imports"]
+    assert sorted((e["from"],e["to"]) for e in CONTEXT["project_edges"])==sorted((n["module"],d) for n in nodes.values() for d in n["direct_imports"] if d.startswith("P196."))
+    for row in MANIFEST["targets"]:
+        node=nodes[row["module"]]
+        assert node["direct_imports"]==row["imports"]
+        same_tuple(row["source"],node["source"]);same_tuple(row["audit"],node["pending_audit"].get("source") or node["pending_audit"]["pin"])
+        identity(node["complete_source"].encode("utf-8"),row["source"],"complete pending source")
+        assert row["full_explicit_inputs"]==sum(i["full_explicit_input_count"] for i in row["interfaces"])
+        assert row["endpoints"]==[i["public_endpoint"] for i in row["interfaces"]]
+        assert all(i["ordered_application"].strip() for i in row["interfaces"])
+    assert nodes[record["module"]]["original"]==record and nodes[record["module"]]["pending_audit"] is None
+    authority(MANIFEST["final_source_context_review"],"existing ActualOlder source/context authority")
+    scheduler=authority(BINDING["scheduler_review"],"genuine future scheduler source review")
+    assert scheduler["all_checks_pass"] is True and scheduler["status"]=="INDEPENDENT_SOURCE_CONTROL_REVIEW_PASS_NOT_NATIVE"
+    scheduler_contract=local_json(BINDING["scheduler_contract"],"exact future scheduler contract",FILES)
+    assert scheduler_contract["eligibility"]["object_existence_is_insufficient"] is True
+    assert scheduler_contract["target_block"]["original_for_header_plus_body_bytes"]==3310
+    assert CONTRACT["scheduler"]["handoff"]==BINDING["scheduler_handoff"]
+    assert CONTRACT["scheduler"]["contract"]==BINDING["scheduler_contract"]
+    assert CONTRACT["scheduler"]["independent_review"]==BINDING["scheduler_review"]
+    data=authority(MANIFEST["independent_DATA"],"genuine current G9 whole control DATA")
+    assert data["genuine_independent_DATA"] is True and data["whole_DATA"] is True and data["all_checks_pass"] is True
+    assert data["blocking_findings"]==[] and data["scope"]==EXPECTED_SCOPE
+    assert data["reviewed_wrapper"]==CONTRACT["control_inputs"]["wrapper"]
+    assert data["reviewed_contract"]==MANIFEST["contract"] and data["reviewed_recovery_binding"]==MANIFEST["recovery_binding"]
+    publisher=local_bytes(MANIFEST["publisher_source"],"current G9 publisher",FILES).decode("utf-8")
+    assert 'PREFIX='+json.dumps(MANIFEST["evidence_prefix"]) in publisher
+    assert 'manifest["schema"]=="'+MANIFEST["schema"]+'"' in publisher
+
+def validate_original93_subset():
+    archive=BINDING["archives"][0]
+    descriptor=local_json(archive["parts_manifest"],"current five-part archive descriptor",FILES)
+    assert descriptor["schema"]=="p196-exact-file-chunks-v1"
+    assert descriptor["bytes"]==archive["bytes"] and descriptor["sha256"]==archive["sha256"]
+    assert len(descriptor["parts"])==len(archive["parts"])==5
+    offset=0
+    for i,(declared,pin) in enumerate(zip(descriptor["parts"],archive["parts"])):
+        assert declared["index"]==pin["index"]==i and declared["offset"]==pin["offset"]==offset
+        assert declared["path"]==pin["path"] and declared["blob_sha"]==pin["blob"]
+        same_tuple(declared,pin);local_bytes(pin,"selected archive part",FILES);offset+=pin["bytes"]
+    assert offset==archive["bytes"]
+    material=OLD.archive_index(archive["id"])
+    assert material["row"]==archive
+    index_bytes=local_bytes(archive["member_index"],"complete current archive member index",FILES)
+    member_index=json.loads(index_bytes)
+    assert archive_bytes({**archive["member_index"],"archive_id":archive["id"],"member":"SHA256SUMS.json"},"archived member index")==index_bytes
+    historical=local_json(BINDING["historical92_binding"],"whole old92 binding",FILES)
+    historical_provider=local_json(BINDING["historical92_provider"],"whole old92 provider",FILES)
+    provider=authority(BINDING["selected_provider"],"original93 projection")
+    transport=BINDING["original92_transport"]
+    saved_bytes=local_bytes(transport["intake"],"complete actual old92 intake",FILES)
+    assert archive_bytes(transport["intake_member"],"archived old92 intake")==saved_bytes
+    saved=json.loads(saved_bytes)
+    pre=local_json(transport["preflight"],"actual old92 preflight",FILES)
+    post=local_json(transport["postcheck"],"actual old92 postcheck",FILES)
+    assert archive_json(transport["preflight_member"],"archived old92 preflight")==pre
+    assert archive_json(transport["postcheck_member"],"archived old92 postcheck")==post
+    import_bytes=local_bytes(transport["import_intake"],"original import-intake",FILES)
+    assert archive_bytes(transport["import_intake_member"],"archived original import-intake")==import_bytes
+    import_record=json.loads(import_bytes)
+    assert provider["raw_intakes"]["import"]["pin"]==transport["import_intake"]
+    assert provider["raw_intakes"]["import"]["raw"].encode("utf-8")==import_bytes
+    assert import_record["status"]=="passed" and import_record["selected_bindings_sha256"]==transport["intake"]["sha256"]
+    assert import_record["selected_original_count"]==92 and set(import_record["selected_modules"])==set(saved["selected_modules"])
+    assert import_record["accepted_dependency_rebuilds"]==import_record["accepted_dependency_replays"]==0
+    assert provider["raw_intakes"]["postcheck"]["pin"]==transport["postcheck"]
+    assert provider["raw_intakes"]["postcheck"]["raw"].encode("utf-8")==local_bytes(transport["postcheck"],"complete original postcheck",FILES)
+    assert saved["status"]=="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE"
+    assert saved["accepted_dependency_rebuilds"]==saved["accepted_dependency_replays"]==0
+    assert saved["accepted_original_sources_recompiled"] is False and saved["accepted_original_objects_replayed"] is False
+    assert saved["replay_ledger_written"] is False
+    assert len(saved["module_bindings"])==len(saved["selected_modules"])==92
+    assert set(saved["module_bindings"])==set(saved["selected_modules"])==set(historical["selected_original_order"])
+    assert saved["module_members"]==historical["module_members"]==historical_provider["module_members"]
+    assert saved["full_selected_provider"]==historical["selected_provider"]["pin"]
+    assert saved["full_selected_provider_review"]==historical["selected_provider_review"]["pin"]
+    assert saved["full_selected_provider_original_count"]==saved["selected_original_count"]==92
+    assert saved["historical91_binding"]==historical["historical91_binding"]
+    assert saved["historical91_provider"]==historical["historical91_provider"]
+    assert saved["historical91_intake"]==historical["original91_transport"]["intake"]
+    assert saved["new_original1_authorities"]==historical["new_original1_authorities"]
+    assert saved["new_original_modules"]==[historical_provider["new_original1"]["module"]]
+    assert saved["new_original_count"]==1
+    assert pre["status"]==post["status"]=="passed" and pre["restore_only_originals"]==92
+    assert pre["source_commit"]==archive["original_source_commit"]
+    assert pre["canonical_active_tree_changed"] is False and post["canonical_active_tree_changed"] is False
+    assert set(post["selected_modules"])==set(saved["selected_modules"])
+    selected={}
+    for row in BINDING["module_members"][:-1]:
+        module=row["module"];original=saved["module_bindings"][module]
+        assert original["source_recompiled"] is False and original["object_replayed"] is False
+        for kind in ("source","object","trace"):
+            member=row[kind]
+            if member is not None:
+                assert member["archive_id"]==archive["id"]
+                same_tuple(member_index[member["member"]],member)
+                same_tuple(member,original["original_trace" if kind=="trace" else kind])
+            elif kind=="trace":assert original["original_trace"] is None
+        selected[module]=original
+    assert selected==saved["module_bindings"]
+    record=provider["new_original1"];module=record["module"];row=BINDING["module_members"][-1]
+    assert module==row["module"] and module not in selected
+    accepted_bytes=local_bytes(record["acceptance_pin"],"new COneFourth original acceptance",FILES)
+    assert archive_bytes({**record["acceptance_pin"],"archive_id":archive["id"],"member":record["members"]["acceptance"]},"archived new acceptance")==accepted_bytes
+    assert isinstance(record["original_raw_receipt"],str)
+    assert record["original_raw_receipt"].encode("utf-8")==accepted_bytes
+    raw=json.loads(accepted_bytes)
+    assert raw["status"]=="passed" and raw["verification_scope"]=="TARGET_ONLY"
+    assert raw["source_commit"]==archive["original_source_commit"]
+    assert str(raw["run_id"])==str(archive["original_run_id"]) and str(raw["attempt"])==str(archive["original_attempt"])
+    assert raw["module"]==module and raw["same_object_preserved"] is True
+    assert raw["source"]==record["source"] and raw["imported_audit_source"]==record["audit"]
+    assert raw["object"]==record["object"] and raw["audit_object"]==record["audit_object"]
+    assert raw["endpoints"]==record["endpoints"] and len(raw["endpoints"])==3 and record["full_explicit_inputs"]==36
+    assert raw["original_dependency_intake_sha256"]==transport["intake"]["sha256"]
+    assert raw["accepted_dependency_rebuilds"]==raw["accepted_dependency_replays"]==0
+    assert raw["target_lake_trace"] is None and raw["canonical_accepted_module_key"] is None
+    assert raw["canonical_active_integration"]=="BLOCKED_SEPARATE_GATE_REQUIRED"
+    assert set(raw["observed_axioms"])==set(raw["endpoints"])
+    assert all(set(v)<={"propext","Classical.choice","Quot.sound"} for v in raw["observed_axioms"].values())
+    for label,kind in (("source","source"),("object","object"),("audit_source","audit"),("audit_object","audit_object")):
+        member=record["members"][label];pin=record[kind]
+        same_tuple(member_index[member],pin)
+        if label in ("source","audit_source"):
+            data=archive_bytes({**pin,"archive_id":archive["id"],"member":member},"new original "+label)
+            assert data==record["complete_source" if label=="source" else "complete_audit"].encode("utf-8")
+        elif label=="audit_object":
+            archive_bytes({**pin,"archive_id":archive["id"],"member":member},"new original audit object")
+    same_tuple(row["source"],record["source"]);same_tuple(row["object"],record["object"])
+    assert row["source"]["member"]==record["members"]["source"] and row["object"]["member"]==record["members"]["object"] and row["trace"] is None
+    expected_stage_names=set()
+    for stage in ("compile","replay","audit"):
+        item=record["actual_stage_records"][stage];receipt=item["value"]
+        evidence=BINDING["original1_stage_evidence"][stage]
+        assert evidence["record_pin"]==item["pin"]
+        record_bytes=local_bytes(item["pin"],"new original "+stage+" record",FILES)
+        assert record_bytes==item["raw"].encode("utf-8") and json.loads(record_bytes)==receipt
+        for key in ("record_pin","log_pin"):
+            pin=evidence[key];member=pin["path"].rsplit("/",1)[-1]
+            expected_stage_names.add(member)
+            data=local_bytes(pin,"new original "+stage+" "+key,FILES)
+            assert archive_bytes({**pin,"archive_id":archive["id"],"member":member},"archived original stage")==data
+            same_tuple(member_index[member],pin);same_tuple(raw["actual_stage_receipts"][member],pin)
+            if key=="record_pin":assert data==record_bytes
+        assert receipt["status"]=="passed" and receipt["returncode"]==0
+        assert receipt["address_space_bytes"]==8589934592 and receipt["stack_bytes"]==67108864
+        assert receipt["wall_seconds_limit"]==1200 and len(receipt["cpu_affinity"])==1
+        assert receipt["log_bytes"]==evidence["log_pin"]["bytes"] and receipt["log_sha256"]==evidence["log_pin"]["sha256"]
+        assert "target-work/objects" in receipt["lean_path"]
+        if stage=="replay":
+            assert receipt["command"][-1]==module and receipt["log_bytes"]==0
+        else:
+            assert all(flag in receipt["command"] for flag in ("-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"))
+            if stage=="compile":assert receipt["log_bytes"]==0
+    assert expected_stage_names==set(raw["actual_stage_receipts"]) and len(expected_stage_names)==6
+    assert raw["official_checker"]["source_commit"]==CHECKER_COMMIT and raw["official_checker"]["toolchain"]==TOOLCHAIN
+    log_pin=BINDING["original1_stage_evidence"]["audit"]["log_pin"]
+    assert audit_axioms(local_bytes(log_pin,"original full audit log",FILES).decode("utf-8"),record["endpoints"])==raw["observed_axioms"]
+    receipt={"status":"passed","module":module,"acceptance_kind":"RAW_OFFICIAL_CHECKER_RECEIPTS",
+      "acceptance":record["acceptance_pin"],"provider":BINDING["selected_provider"]["pin"],
+      "source":record["source"],"object":record["object"],"imported_audit_source":record["audit"],
+      "full_theorem_endpoints":3,"full_explicit_inputs":36,
+      "genuine_original_intake":BINDING["new_original1_authorities"]["independent_intake"],
+      "source_recompiled":False,"object_replayed":False,"new_native_acceptance":False,
+      "trace_restored":False,"complete_original_intake_record":record}
+    selected[module]={"source":record["source"],"object":record["object"],"original_trace":None,
+      "direct_imports":record["direct_imports"],"original_report_id":None,"original_accepted_key":None,
+      "acceptance_kind":"RAW_OFFICIAL_CHECKER_RECEIPTS","original_raw_receipt":receipt,
+      "original_compiled_cache_provenance":None,"original_schema_binding":receipt,
+      "source_recompiled":False,"object_replayed":False}
+    assert len(selected)==93
+    assert {m:row for m,row in selected.items() if m!=module}==saved["module_bindings"]
+    return saved_bytes,selected
+

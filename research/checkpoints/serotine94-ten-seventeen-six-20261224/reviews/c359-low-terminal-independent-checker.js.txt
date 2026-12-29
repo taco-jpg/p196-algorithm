@@ -1,0 +1,144 @@
+function reviewC359Compositions(input,U,assessments){
+ const checks=[];const ck=(id,pass,detail=null)=>{checks.push({id,pass:!!pass,detail});if(!pass)throw new Error(id)};
+ const sig=p=>({blob:p.blob||p.git_blob,bytes:p.bytes,sha256:p.sha256}),same=(a,b)=>U.eq(sig(a),sig(b));
+ const norm=s=>s.trim().replace(/\s+/g," ");
+ const im=s=>[...s.matchAll(/^import ([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ const declaration=(s,name)=>{const i=s.indexOf(name),j=s.indexOf("\n\n",i);if(i<0)throw new Error(name);return s.slice(i,j<0?s.length:j)};
+ const theorem=(s,name)=>{const i=s.indexOf("theorem "+name),j=s.indexOf(" := by",i);if(i<0||j<0)throw new Error(name);return s.slice(i,j)};
+ for(const[k,b]of Object.entries(input)){
+  ck("input."+k+".bytes",U.bytes(b.raw)===b.pin.bytes);
+  ck("input."+k+".git",U.git(b.raw)===sig(b.pin).blob);
+  ck("input."+k+".sha256",U.sha256(b.raw)===b.pin.sha256);
+ }
+ const H=JSON.parse(input.handoff.raw),P=JSON.parse(input.packet.raw),O=JSON.parse(input.old_packet.raw),I=JSON.parse(input.inverse.raw);
+ const lower=JSON.parse(input.lower_peer.raw),own=JSON.parse(input.high4_author.raw),selected=JSON.parse(input.selection_peer.raw),physical=JSON.parse(input.physical_delta_peer.raw);
+ ck("handoff.packet",same(H.packet,input.packet.pin));
+ ck("handoff.scope",U.eq(H.scope,{new_modules:2,new_endpoints:4,full_explicit_inputs:31})&&U.eq(P.scope,H.scope));
+ ck("handoff.pending",H.native==="NOT_RUN"&&P.native==="NOT_RUN");
+ ck("handoff.union_pending",H.whole_dependency_union==="PENDING; do not claim executable isolated context");
+ ck("packet.parents_literal",U.eq(P.complete_parent_sources,O.complete_parent_sources));
+ ck("packet.other_candidate_literal",U.eq(P.candidates[1],O.candidates[1]));
+ ck("packet.contract_literal",U.eq(P.same_history_contract,O.same_history_contract));
+ for(const[k,b]of Object.entries(P.complete_parent_sources)){
+  ck("parent."+k+".bytes",U.bytes(b.raw)===b.pin.bytes);ck("parent."+k+".git",U.git(b.raw)===b.pin.blob);ck("parent."+k+".sha256",U.sha256(b.raw)===b.pin.sha256);
+  ck("parent."+k+".handoff",U.eq(b.pin,H.parent_pins[k]));
+ }
+ const a=P.candidates[0],b=P.candidates[1],oa=O.candidates[0],e=I.edit;
+ ck("R1.old_source",same(I.old_source,oa.source)&&I.whole_old_source===oa.complete_source);
+ ck("R1.selected_source",same(I.selected_source,a.source)&&I.whole_selected_source===a.complete_source);
+ ck("R1.unique_offset",oa.complete_source.slice(e.offset,e.offset+e.before.length)===e.before&&oa.complete_source.split(e.before).length===2);
+ ck("R1.forward",oa.complete_source.slice(0,e.offset)+e.after+oa.complete_source.slice(e.offset+e.before.length)===a.complete_source);
+ ck("R1.inverse",a.complete_source.slice(0,e.offset)+e.before+a.complete_source.slice(e.offset+e.after.length)===oa.complete_source);
+ const beforePrefix="    by_contra nonzero\n",afterPrefix="    by_cases zero : a = 0\n    · exact zero\n    · exfalso\n";
+ ck("R1.core_split",e.before.startsWith(beforePrefix)&&e.after.startsWith(afterPrefix));
+ ck("R1.old_forbidden_proof_literal",e.after.slice(afterPrefix.length).split("\n").map(l=>l?l.slice(2):l).join("\n")===e.before.slice(beforePrefix.length));
+ ck("R1.audits_unchanged",U.eq(a.audit,oa.audit)&&a.complete_audit===oa.complete_audit);
+ ck("R1.types_imports_unchanged",U.eq(a.endpoints,oa.endpoints)&&U.eq(a.imports,oa.imports));
+ ck("R1.options_unchanged",U.eq(a.complete_source.match(/^set_option .+$/gm),oa.complete_source.match(/^set_option .+$/gm)));
+ ck("R1.observed_in_distinct_module",I.existing_original_diagnostic.path.includes("ThreeTwelveNineOneGrowingIncoming.log"));
+ const interfaces=[];
+ for(let ci=0;ci<P.candidates.length;ci++){
+  const c=P.candidates[ci],s=c.complete_source,au=c.complete_audit;
+  ck("candidate."+ci+".source_pin",U.bytes(s)===c.source.bytes&&U.git(s)===c.source.blob&&U.sha256(s)===c.source.sha256);
+  ck("candidate."+ci+".audit_pin",U.bytes(au)===c.audit.bytes&&U.git(au)===c.audit.blob&&U.sha256(au)===c.audit.sha256);
+  ck("candidate."+ci+".imports",U.eq(im(s),c.imports));
+  ck("candidate."+ci+".audit_import",U.eq(im(au),[c.module]));
+  ck("candidate."+ci+".namespace",s.includes("namespace "+c.namespace+"\n")&&s.trimEnd().endsWith("end "+c.namespace));
+  const clean=s.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+  ck("candidate."+ci+".no_shortcuts",!/\b(?:sorry|admit|axiom|native_decide|by_contra)\b/.test(clean));
+  ck("candidate."+ci+".no_new_choice",!/\b(?:previous_columns|Classical\.choose|choose|existsi)\b/.test(clean));
+  const examples=[...au.matchAll(/^example\b/gm)].map(m=>m.index);
+  ck("candidate."+ci+".two_endpoints",c.endpoints.length===2&&examples.length===2&&(s.match(/^theorem /gm)||[]).length===2);
+  for(let j=0;j<c.endpoints.length;j++){
+   const f=c.endpoints[j],head=theorem(s,f.name),t=head.slice(("theorem "+f.name).length);
+   ck("endpoint."+ci+"."+j+".full_header",head===f.complete_header);
+   ck("endpoint."+ci+"."+j+".audit_type",norm(au.slice(examples[j]+7,au.indexOf(" := by",examples[j])))===norm(t));
+   const args=[...t.matchAll(/\(([^():]+)\s*:/g)].flatMap(m=>m[1].trim().split(/\s+/));
+   ck("endpoint."+ci+"."+j+".full_order",U.eq(args,f.inputs));
+   ck("endpoint."+ci+"."+j+".application",au.includes("  exact "+f.ordered_application));
+   ck("endpoint."+ci+"."+j+".axiom_query",au.includes("#print axioms "+f.full_name));
+   interfaces.push({...f,module:c.module,arity:args.length});
+  }
+ }
+ ck("scope.full4_7_10_10",U.eq(interfaces.map(x=>x.arity),[4,7,10,10])&&interfaces.reduce((n,x)=>n+x.arity,0)===31);
+ const parents=P.complete_parent_sources,s=a.complete_source,cs=b.complete_source;
+ ck("authority.lower_source",same(lower.selected_source,parents.terminal_lower.pin));
+ ck("authority.lower_audit",same(lower.selected_audit,parents.terminal_lower_audit.pin));
+ ck("authority.lower_positive",lower.all_checks_pass===true&&lower.independent_checks===369&&lower.native==="NOT_RUN");
+ ck("authority.high4_author_only",same(own.source,parents.high4.pin)&&own.author==="proof_inventory"&&own.independent_source_review===null);
+ ck("authority.selection_source",same(selected.subjects.source,parents.CZero_selected.pin)&&selected.all_checks_pass===true&&selected.check_count===91);
+ ck("authority.physical_source",same(physical.selected_source,parents.CZero_physical.pin)&&physical.all_checks_pass===true&&physical.check_count===69);
+ ck("authority.M193_peer_join",same(H.prior_authorities.M193_lower_bound_peer,input.lower_peer.pin));
+ const highHistory=declaration(parents.high4.raw,"def TwoSixteenEighteenThreeHighFourthHistory");
+ const fifthData=declaration(parents.high4.raw,"def HighFourthFifthData");
+ const sameGrowing=declaration(input.M234_owner.raw,"def SameGrowingFourStep");
+ const nongrowing=declaration(parents.CZero_physical.raw,"def TwoOlderNongrowingData");
+ const oldC0=declaration(parents.CZero_selected.raw,"def ActualCZeroNongrowingSelectedData");
+ const newC0=declaration(cs,"def ActualCZeroLowTerminalData");
+ const newGeneric=declaration(s,"def TwoSixteenEighteenThreeLowTerminalHistory");
+ ck("generic.whole_parent_first",newGeneric.includes("  TwoSixteenEighteenThreeHighFourthHistory t W d ∧"));
+ ck("generic.data_projection",s.includes("rcases data.2.2 with\n    ⟨p,K,stepP,portsP,r,R,a,bitA,roomR,stepR,portsR,drop,upperR,fifth⟩"));
+ ck("generic.original_bit_and_width",highHistory.includes("(R a : Nat), a < 2 ∧ 8 ≤ R"));
+ ck("generic.original_upper",highHistory.includes("(columnSum r R) 4 + carry (columnSum r R) (R - 5) ≤ 9"));
+ ck("generic.stepR_canonical_clock",sameGrowing.includes("Canonical (orbit 196 (k-1)) p L"));
+ ck("generic.stepR_ten_fields",s.includes("⟨canR,_adR,_fourR,_growR,_nextR,_joinR,_modeR,_currentR,wordR,_tailR⟩"));
+ const m239Head=theorem(parents.M239.raw,"actual196_ten_sixteen_eleven_nine_impossible");
+ ck("M239.full6",norm(m239Head).includes("(hW : 6≤W)")&&norm(m239Head).includes("[10,16,11,9]) : False"));
+ ck("generic.M239_same_call",s.includes("((t - 1) - 1) R r (by omega) canR forbidden"));
+ ck("generic.selected_step",s.includes("simpa only [aZero,Nat.mul_zero,Nat.add_zero] using stepR"));
+ ck("generic.selected_ports",s.includes("simpa only [aZero] using portsR"));
+ ck("generic.lower_same_call",s.includes("((t - 1) - 1) R r (by omega) canR selectedWord (by omega)"));
+ const lowerHead=theorem(parents.terminal_lower.raw,"actual196_ten_seven_eleven_nine_fifth_ge_six");
+ ck("lower.full7_width_upper",lowerHead.includes("(hW : 7≤W)")&&lowerHead.includes("(upper : columnSum d W 4≤9)"));
+ ck("generic.fifth_iff_field",fifthData.includes("4 ≤ r 4 ∧ r 4 ≤ 9 ∧ 9 ≤ q 4 ∧ q 4 ≤ 17 ∧\n    (q 4 = 9 ↔ r 4 = 4 ∨ r 4 = 9)"));
+ ck("generic.ninth_projection",s.includes("have choices := fifth.2.2.2.2.1.mp currentNine"));
+ ck("generic.ninth_conditional",newGeneric.includes("((columnSum d W) 4 = 9 →")&&!interfaces[0].complete_header.includes("currentNine"));
+ ck("generic.complete_return",s.includes("exact ⟨whole,p,K,stepP,portsP,r,R,roomR,selectedStep,selectedPorts,\n    drop,upperR,fifth,lower,ninth⟩"));
+ ck("generic.full7_original_calls",s.includes("(actual_two_sixteen_eighteen_three_history t W d width can word) high"));
+ const appended=" ∧\n      TwoSixteenEighteenThreeLowTerminalHistory (t - 2) LY y";
+ let restored=newC0.replace("def ActualCZeroLowTerminalData","def ActualCZeroNongrowingSelectedData").replace("  ActualCZeroNongrowingSelectedData t w v u s LW LV LU LS ∧","  ActualCZeroFourthSeventeenData t w v u s LW LV LU LS ∧");
+ ck("C0.exact_append",restored.endsWith(appended));restored=restored.slice(0,-appended.length);
+ ck("C0.full_old_witness_declaration_inverse",restored===oldC0);
+ ck("C0.whole_saved_before_destructure",cs.indexOf("have whole := data")<cs.indexOf("rcases data with"));
+ ck("C0.same_x_y_tuple",cs.includes("⟨_base,x,LX,canX,profileX,eightX,y,LY,canY,profileY,nongrowing,wordY,highY⟩"));
+ ck("C0.width_field",nongrowing.includes("carry y LY = 0 ∧ LX = LY ∧ 8 ≤ LY")&&cs.includes("have roomY : 8 ≤ LY := nongrowing.2.2.1"));
+ ck("C0.same_terminal_call",cs.includes("(t - 2) LY y (by omega) canY wordY highY"));
+ ck("C0.complete_return",cs.includes("exact ⟨whole,x,LX,canX,profileX,eightX,y,LY,canY,profileY,\n    nongrowing,wordY,highY,terminal⟩"));
+ ck("C0.old_actual_same10",cs.includes("(actual_c_zero_nongrowing_selected t w v u s LW LV LU LS data)"));
+ const oldActualHead=theorem(parents.CZero_selected.raw,"actual_c_zero_nongrowing_selected");
+ ck("C0.full_actual_input_preserved",norm(oldActualHead.slice(oldActualHead.indexOf("\n"),oldActualHead.lastIndexOf(":\n")))===norm(interfaces[3].complete_header.slice(interfaces[3].complete_header.indexOf("\n"),interfaces[3].complete_header.lastIndexOf(":\n"))));
+ const api={
+  schema:"R94_C359_LOW_TERMINAL_REVIEWED_COMPLETE_SOURCE_API_V1",
+  selected_candidates:P.candidates,
+  complete_owning_sources:P.complete_parent_sources,
+  additional_owning_sources:{M234:input.M234_owner,actual_two_older:input.older_caller_owner},
+  full_interfaces:interfaces,
+  complete_definitions:{highHistory,fifthData,sameGrowing,nongrowing,oldC0,newC0,newGeneric},
+  complete_supplier_headers:{M239:m239Head,lower:lowerHead,C0_actual:oldActualHead},
+  whole_old_C0_declaration_inverse:{original:oldC0,restored,exact:true},
+  full_context_union:"PENDING_SEPARATE_ASSEMBLY",
+  native:"NOT_RUN"
+ };
+ const apiRaw=U.canonical(api),apiPin={path:"research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c359-low-terminal-independent-complete-source-API.json",blob:U.git(apiRaw),bytes:U.bytes(apiRaw),sha256:U.sha256(apiRaw)};
+ const receipt={
+  schema:"R94_C359_LOW_TERMINAL_GENUINE_SOURCE_API_REVIEW_V1",
+  reviewer:"proof_inventory",source_author:"root",status:"SELECTED_R1_SOURCE_API_PASS_NATIVE_PENDING",
+  genuine_independent_whole_new_source_review:true,whole_dependency_union_review:false,
+  all_checks_pass:checks.every(c=>c.pass),check_count:checks.length,complete_checks:checks,
+  mathematical_assessments:assessments,assessment_count:assessments.length,
+  reviewed_handoff:input.handoff.pin,reviewed_packet:input.packet.pin,
+  reviewed_sources:P.candidates.map(c=>c.source),reviewed_audits:P.candidates.map(c=>c.audit),
+  reviewed_inverse:input.inverse.pin,complete_reviewed_API:apiPin,
+  scope:{new_modules:2,endpoints:4,arities:[4,7,10,10],explicit_inputs:31,new_primitive_predecessor_choices:0},
+  resolved_findings:[{finding:"Unavailable by_contra spelling in uncompiled generic R0",owner_correction:input.inverse.pin,selected_source:a.source,public_types_changed:false,audits_changed:false,first_reporter:"proof_inventory",native_failure_of_this_source:false}],
+  subject_corrections:[{kind:"owner_authored_proof_syntax_R1",conservation:input.inverse.pin}],
+  blocking_findings:[],
+  attribution:{high4_source_authored_by_reviewer:true,high4_proof_independently_reviewed_here:false,high4_independent_source_authority:"PENDING_SEPARATE_ROOT_OR_BP_REVIEW",M239_source_API_consumed_without_whole_proof_review:true,prior_source_peers_not_reexecuted:true},
+  reused_authorities:{lower369:input.lower_peer.pin,selection91:input.selection_peer.pin,physical_delta69:input.physical_delta_peer.pin,high4_author_only:input.high4_author.pin},
+  input_pins:Object.fromEntries(Object.entries(input).map(([k,v])=>[k,v.pin])),
+  dependency_union:"PENDING_SEPARATE_ASSEMBLY",
+  native:"NOT_RUN",original_endpoint_calls:0,opaque_acquisitions:0,accepted_proof_reexecutions:0,previous_checker_reexecutions:0,
+  result_qualification:"The SAME terminal has fifth>=6. Current fifth9 remains conditional; only then the same terminal fifth9 and reflected fifth carry0 follow. No occurrence, unconditional fifth9, entire residual exclusion or closed descent is established."
+ };
+ return {api,receipt};
+}

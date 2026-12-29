@@ -1,0 +1,152 @@
+function constructVRRestorationSuccessors(boxes,self,U) {
+  const C=x=>JSON.parse(JSON.stringify(x)), J=x=>U.canonical(x), checks=[];
+  function ck(name,ok,detail){const r={name,pass:!!ok};if(detail!==undefined)r.detail=detail;checks.push(r);if(!ok)throw Error(name);}
+  function auth(name,b){ck(name+"_bytes",U.bytes(b.raw)===b.pin.bytes);ck(name+"_sha256",U.sha256(b.raw)===b.pin.sha256);ck(name+"_git",U.git(b.raw)===b.pin.blob);}
+  for(const [k,b] of Object.entries(boxes))auth("input_"+k,b);
+  const P=JSON.parse(boxes.prior160.raw), L=JSON.parse(boxes.prior121.raw),
+    R=JSON.parse(boxes.originalVR.raw), I=JSON.parse(boxes.prior121_intake.raw),
+    S=JSON.parse(boxes.member_index.raw), D=JSON.parse(boxes.prior_local_DATA.raw);
+  const T=R.target,A=R.acceptance,O=R.original,AP=R.archive_parts_descriptor,
+    pub=R.publication, prefix="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+  const getpub=n=>{const z=pub.readable_files[n];ck("publication_has_"+n,!!z);return {path:z.path,blob:z.blob_sha||z.blob,bytes:z.bytes,sha256:z.sha256};};
+  const ident=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&(!a.blob||!b.blob||a.blob===b.blob);
+  const pinText=(raw,p,n)=>{ck(n+"_bytes",U.bytes(raw)===p.bytes);ck(n+"_sha256",U.sha256(raw)===p.sha256);ck(n+"_blob",U.git(raw)===p.blob);};
+  function member(name,identity,label){ck(label+"_member_exists",!!S[name]);ck(label+"_identity",ident(S[name],identity));return {member:name,bytes:identity.bytes,sha256:identity.sha256,...(identity.blob?{blob:identity.blob}:{})};}
+  ck("prior160_schema",P.schema==="R94_C358_ORIGINAL160_SINGLE_ARCHIVE_RESTORATION_PROJECTION_V1");
+  ck("prior160_counts",P.selected_original_count===160&&P.module_members.length===160&&P.archives.length===1);
+  ck("prior121_schema",L.schema==="R94_C355_LOCAL148189_ORIGINAL121_MIXED_TRANSPORT_PROJECTION_V1");
+  ck("prior121_counts",L.scope.selected_originals===121&&L.selected_original_rows.length===121);
+  ck("prior_local_DATA",D.schema==="R94_C355_LOCAL148189_ORIGINAL121_GENUINE_DATA_V1"&&D.genuine_independent_DATA===true&&D.all_checks_pass===true&&D.check_count===2628&&D.blocking_findings.length===0&&D.subject_corrections.length===0);
+  ck("prior_local_DATA_exact_subject",U.eq(D.reviewed_restoration_projection,boxes.prior121.pin));
+  ck("root_original_schema",R.schema==="R94_C359_VR148189_ORIGINAL_ACCEPTANCE_RECORD_V1"&&R.status==="ORIGINAL_STRICT_COMPILE_OFFICIAL_REPLAY_FULL_TYPE_AUDIT_ACCEPTED");
+  ck("root_original_checks_saved",R.validation.all_checks_pass===true&&R.validation.check_count===36&&R.validation.checks.every(x=>x.pass===true));
+  ck("original_endpoint_closed",O.original_log_endpoint_closed===true&&O.original_log_acquisitions===1);
+  ck("exact_VR_module",T.module==="P196.Direct196Nongrowth.FourteenEightEighteenNineTwoOlderIncoming");
+  ck("exact_original_run",O.run_id===52626691255&&O.job_id===162854486554&&O.attempt===1);
+  ck("original_acceptance",A.status==="passed"&&A.module===T.module&&A.source_commit===O.source_commit&&String(A.run_id)===String(O.run_id)&&String(A.attempt)===String(O.attempt));
+  ck("source_audit_exact",U.eq(A.source,T.source)&&U.eq(A.imported_audit_source,T.audit));
+  ck("full_three_endpoints22",T.endpoints.length===3&&T.full_explicit_inputs===22&&T.interfaces.length===3&&T.interfaces.reduce((n,x)=>n+x.full_explicit_input_count,0)===22&&U.eq(A.endpoints,T.endpoints));
+  ck("same_object_zero_old_proofs",A.same_object_preserved===true&&A.accepted_dependency_rebuilds===0&&A.accepted_dependency_replays===0);
+  ck("axioms_all_endpoints",U.eq(Object.keys(A.observed_axioms).sort(),T.endpoints.slice().sort()));
+  for(const ep of T.endpoints)ck("standard_axioms_"+ep,A.observed_axioms[ep].every(x=>["propext","Classical.choice","Quot.sound"].includes(x)));
+  ck("official_checker_identity",A.official_checker.source_commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f"&&A.official_checker.toolchain==="leanprover/lean4:v4.19.0"&&A.official_checker.executable_sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9");
+  ck("whole_source_audit_box_pins",U.eq(R.whole_source_and_audit.source.pin,T.source)&&U.eq(R.whole_source_and_audit.audit.pin,T.audit));
+  pinText(R.whole_source_and_audit.source.raw,T.source,"whole_source");
+  pinText(R.whole_source_and_audit.audit.raw,T.audit,"whole_audit");
+  pinText(J(A),R.readable_input_pins["acceptance-"+T.name+".json"],"whole_acceptance");
+  pinText(J(pub),R.readable_input_pins["PUBLICATION.json"],"whole_publication");
+  pinText(J(AP),R.readable_input_pins["actual-evidence.tar.gz.parts.json"],"whole_parts_manifest");
+  ck("member_index_root_record",U.eq(R.readable_input_pins["SHA256SUMS.json"],boxes.member_index.pin));
+  ck("original121_intake_hash",A.original_dependency_intake_sha256===boxes.prior121_intake.pin.sha256);
+  ck("original121_intake_scope",I.selected_original_count===121&&Object.keys(I.module_bindings).length===121&&I.status==="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE");
+  ck("original121_zero_reexecution",I.accepted_dependency_rebuilds===0&&I.accepted_dependency_replays===0&&I.accepted_original_objects_replayed===0&&I.accepted_original_sources_recompiled===0);
+  ck("original121_selected_set",U.eq(I.selected_modules.slice().sort(),L.selected_original_order.slice().sort()));
+  ck("archive_exact",AP.bytes===33264474&&AP.sha256==="2c746b50e9979bd4ed75b4cabc6b1d033c0b5381f2486140e1fce9e297199ada"&&AP.parts.length===8);
+  let offset=0;const parts=AP.parts.map((z,i)=>{ck("part_"+i+"_index_offset",z.index===i&&z.offset===offset);offset+=z.bytes;ck("part_"+i+"_pin",!!z.path&&/^[a-f0-9]{40}$/.test(z.blob_sha)&&/^[a-f0-9]{64}$/.test(z.sha256)&&z.bytes>0);return {path:z.path,blob:z.blob_sha,bytes:z.bytes,sha256:z.sha256,index:i,offset:z.offset};});
+  ck("archive_complete_length",offset===AP.bytes);
+  const archiveID="c359-local148189-original122";
+  const archive={id:archiveID,format:"tar.gz",bytes:AP.bytes,sha256:AP.sha256,parts,parts_manifest:R.readable_input_pins["actual-evidence.tar.gz.parts.json"],member_index:boxes.member_index.pin,publication:R.readable_input_pins["PUBLICATION.json"],member_root:"",member_name_policy:"Exact relative tar member names; no strip or prefix.",source_root:"target-work/sources",object_root:"target-work/objects",audit_root:"target-work/audits",trace_root:"original-trace-evidence",original_source_commit:O.source_commit,original_evidence_commit:O.evidence_commit,original_evidence_tree:O.evidence_tree,original_run_id:O.run_id,original_attempt:O.attempt,original_archive_descriptor:AP,archive_payload_acquired_during_preparation:false,accepted_proof_processes:0};
+  const sm=member(R.source_member,T.source,"VR_source"),om=member(R.object_member,A.object,"VR_object"),
+    am=member("target-work/audits/Audit_"+T.name+".lean",T.audit,"VR_audit"),
+    ao=member("target-work/audits/Audit_"+T.name+".olean",A.audit_object,"VR_audit_object");
+  const stagePins={}, stages=C(R.complete_stage_records);
+  ck("three_complete_stage_records",Object.keys(stages).length===3);
+  for(const kind of ["compile","official-replay","imported-type-audit"]){
+    const n=kind+"-"+T.name+".json",z=stages[n],log=n.replace(/\.json$/,".log"),pin=R.readable_input_pins[n],lp=R.readable_input_pins[log];
+    ck(kind+"_passed",z&&z.status==="passed"&&z.returncode===0);
+    ck(kind+"_resource_caps",z.address_space_bytes===8589934592&&z.stack_bytes===67108864&&z.wall_seconds_limit===1200&&z.cpu_affinity.length===1);
+    pinText(J(z),pin,kind+"_complete_receipt");
+    member(n,pin,kind+"_receipt");member(log,lp,kind+"_log");
+    ck(kind+"_log_identity",z.log_bytes===lp.bytes&&z.log_sha256===lp.sha256);
+    ck(kind+"_acceptance_receipt_identity",ident(A.actual_stage_receipts[n],pin)&&ident(A.actual_stage_receipts[log],lp));
+    stagePins[n]=pin;stagePins[log]=lp;
+  }
+  const runtime={},post={};
+  for(const [name,z] of Object.entries(pub.readable_files)){
+    if(name.includes("/")||name.startsWith("acceptance-")||name.startsWith("compile-")||name.startsWith("official-replay-")||name.startsWith("imported-type-audit-"))continue;
+    const pin={path:z.path,blob:z.blob_sha||z.blob,bytes:z.bytes,sha256:z.sha256};
+    if(S[name]){member(name,pin,"runtime_"+name);runtime[name]={pin,member:name,bytes:pin.bytes,sha256:pin.sha256};}
+    else post[name]={pin,archive_member:null,scope:"Publication metadata created after archive collection."};
+  }
+  post.PUBLICATION={pin:R.readable_input_pins["PUBLICATION.json"],archive_member:null,scope:"Publication catalog created after archive collection."};
+  post.SHA256SUMS={pin:boxes.member_index.pin,archive_member:null,scope:"Complete member index; not required to contain its own bytes."};
+  post.parts_manifest={pin:R.readable_input_pins["actual-evidence.tar.gz.parts.json"],archive_member:null,scope:"Archive transport descriptor; not an archive member."};
+  ck("current_runtime_required",["runtime-download.json","runtime-identity.json","official-checker-identity.json","selected-dependency-intake.json","import-intake.json","import-postcheck.json","preflight.json"].every(n=>!!runtime[n]));
+  ck("runtime_original121_intake",U.eq(runtime["selected-dependency-intake.json"].pin,boxes.prior121_intake.pin));
+  const record={module:T.module,status:"C359_VR148189_ORIGINAL_STRICT_TARGET",source:T.source,audit:T.audit,complete_source:R.whole_source_and_audit.source.raw,complete_audit:R.whole_source_and_audit.audit.raw,object:A.object,audit_object:A.audit_object,direct_imports:T.imports,endpoints:T.endpoints,full_explicit_inputs:22,interfaces:T.interfaces,historical_target_descriptor:T,acceptance:R.readable_input_pins["acceptance-"+T.name+".json"],original_acceptance:A,source_commit:O.source_commit,evidence_commit:O.evidence_commit,evidence_tree:O.evidence_tree,run_id:O.run_id,attempt:O.attempt,stage_pins:stagePins,actual_stage_records:stages,source_member:R.source_member,object_member:R.object_member,audit_member:am.member,audit_object_member:ao.member,observed_axioms:A.observed_axioms,archive_publication:R.readable_input_pins["PUBLICATION.json"],archive_parts_manifest:R.readable_input_pins["actual-evidence.tar.gz.parts.json"],archive_index:boxes.member_index.pin,archive_sha256:AP.sha256,archive_bytes:AP.bytes,complete_root_original_record:R,source_peer:null,original_object_bytes_acquired:false,canonical_active_integration:"BLOCKED_SEPARATE_GATE_REQUIRED",target_lake_trace:null,canonical_accepted_module_key:null};
+  const vrMember={module:T.module,source:{archive_id:archiveID,...sm},object:{archive_id:archiveID,...om},trace:null};
+  const globalSet=new Set(P.selected_original_order),localSet=new Set(L.selected_original_order);
+  ck("new_VR_absent_from_both",!globalSet.has(T.module)&&!localSet.has(T.module));
+  ck("VR_imports_already_original",T.imports.every(x=>globalSet.has(x)&&localSet.has(x)));
+  ck("old160_order_matches_rows",U.eq(P.module_members.map(x=>x.module),P.selected_original_order));
+  ck("old121_order_matches_rows",U.eq(L.selected_original_rows.map(x=>x.module),L.selected_original_order));
+  const globalMap=new Map(P.module_members.map(x=>[x.module,x])),localRows=[];
+  let overlap=0;
+  for(let idx=0;idx<L.selected_original_rows.length;idx++){
+    const row=L.selected_original_rows[idx],b=I.module_bindings[row.module],base=row.module.replace(/\./g,"/");
+    ck("local_"+idx+"_intake",!!b&&ident(b.source,row.source)&&ident(b.object,row.object)&&U.eq(b.direct_imports,row.direct_imports));
+    ck("local_"+idx+"_zero_reproof",b.source_recompiled===false&&b.object_replayed===false&&b.original_trace===null&&row.trace===null);
+    const source=member("target-work/sources/"+base+".lean",row.source,"local_"+idx+"_source"),object=member("target-work/objects/"+base+".olean",row.object,"local_"+idx+"_object");
+    localRows.push({module:row.module,source:{archive_id:archiveID,...source},object:{archive_id:archiveID,...object},trace:null});
+    const g=globalMap.get(row.module);if(g){overlap++;ck("overlap_"+idx+"_identity",ident(g.source,row.source)&&ident(g.object,row.object));}
+  }
+  ck("exact96_overlap25_local_only",overlap===96&&L.selected_original_rows.length-overlap===25);
+  ck("local_topological_order",L.selected_original_rows.every((x,i)=>x.direct_imports.every(m=>!m.startsWith("P196.")||L.selected_original_order.indexOf(m)>=0&&L.selected_original_order.indexOf(m)<i)));
+  const authority={root_original_record:{pin:boxes.originalVR.pin,assertions:[{pointer:"/schema",equals:R.schema},{pointer:"/status",equals:R.status},{pointer:"/original/original_log_endpoint_closed",equals:true},{pointer:"/acceptance/status",equals:"passed"},{pointer:"/acceptance/module",equals:T.module},{pointer:"/validation/all_checks_pass",equals:true}]},genuine_independent_intake:null,genuine_independent_provider_review:null};
+  const priorLocalAuthority={pin:boxes.prior_local_DATA.pin,assertions:[{pointer:"/schema",equals:D.schema},{pointer:"/genuine_independent_DATA",equals:true},{pointer:"/all_checks_pass",equals:true},{pointer:"/check_count",equals:2628},{pointer:"/blocking_findings",equals:[]},{pointer:"/subject_corrections",equals:[]},{pointer:"/reviewed_restoration_projection",equals:boxes.prior121.pin}]};
+  const global=C(P);
+  Object.assign(global,{schema:"R94_C359_ORIGINAL161_APPEND_ONLY_RESTORATION_PROJECTION_V1",author:"verification_route",status:"AUTHOR_ORIGINAL161_PROJECTION_PENDING_EXTERNAL_GENUINE_REVIEW",selected_original_count:161,original_objects:161,source_object_members:322,trace_count:2,module_members:[...C(P.module_members),C(vrMember)],selected_original_order:[...P.selected_original_order,T.module],requested_roots:[...P.requested_roots,T.module],archives:[...C(P.archives),C(archive)],transport_counts:{archives:2,parts:P.archives.reduce((n,x)=>n+x.parts.length,0)+8,encoded_archive_bytes:P.archives.reduce((n,x)=>n+x.bytes,0)+AP.bytes,selected_originals:161,source_object_members:322,historical_trace_members:2}});
+  global.historical160_binding=boxes.prior160.pin;
+  global.current161_original_count=161;
+  global.appended_VR148189_count=1;
+  global.appended_VR148189_records=[C(record)];
+  global.appended_VR148189_members=[C(vrMember)];
+  global.appended_VR148189_runtime_bindings=C(runtime);
+  global.appended_VR148189_publication_post_archive_bindings=C(post);
+  global.appended_VR148189_authorities=C(authority);
+  global.current161_custody={original:O,publication:archive.publication,member_index:archive.member_index,parts_manifest:archive.parts_manifest,original_record:boxes.originalVR.pin,original121_intake:boxes.prior121_intake.pin};
+  global.current161_admission={status:"AUTHOR_PROVIDER_PENDING_GENUINE_EXTERNAL_REVIEW",prior160:boxes.prior160.pin,prior159_genuine_authority:C(P.historical159_external_authority),prior160_genuine_provider_review:null,new_VR_root_original:boxes.originalVR.pin,new_VR_independent_intake:null,new_native_acceptance_claim:false,accepted_original_recompilations:0,accepted_original_replays:0};
+  global.current161_remaining_native_scope={modules:10,endpoints:14,explicit_inputs:107,shared_VR_status:"ACCEPTED_RESTORE_ONLY_NO_RECOMPILE",selection_status:"SOURCE_SELECTION_PREPARATION_ONLY"};
+  global.current161_historical_field_semantics={literal_prior160_fields:"Every prior160 top-level field not listed in the whole160 inverse remains literal. Prior new_originals/new_original_records/new_original_count6 describe the older original6; appended_original1_* describes216181 only; current160_* and its old11-target/shared-VR-pending snapshot are historical.",current_provider:"Current operative restoration is selected_original_count/module_members/selected_original_order/archives/transport_counts/current161_* and appended_VR148189_*.",no_CP152_union:"Only96 local121 originals overlap existing160. The25 local-only CP152 originals are not appended to global161.",new_archive_scope:"The newly appended archive supplies only the accepted VR pair for global161. Every prior160 route and archive is unchanged."};
+  global.current161_constructor=self;
+  const local=C(L);
+  Object.assign(local,{schema:"R94_C359_LOCAL148189_ORIGINAL122_SINGLE_ARCHIVE_RESTORATION_PROJECTION_V1",author:"verification_route",status:"AUTHOR_LOCAL122_PROJECTION_PENDING_EXTERNAL_GENUINE_REVIEW",scope:{selected_originals:122,historical_local121:121,current159_historical_subset:96,historical_CP152:25,new_VR_originals:1,source_object_members:244,retained_traces:0,current_archives:1,current_archive_parts:8,current_archive_bytes:AP.bytes,current_legacy_decoders_invoked:0,current_legacy_wire_reads:0},selected_original_order:[...L.selected_original_order,T.module],requested_roots:[...L.requested_roots,T.module],selected_original_rows:[...C(L.selected_original_rows),{module:T.module,direct_imports:T.imports,source:T.source,object:A.object,trace:null,transport_kind:"C359_ACCEPTED_VR_CURRENT_ARCHIVE",member_row:C(vrMember),original_record_reference:{pin:boxes.originalVR.pin,pointer:"/acceptance"},original_record_digest:U.sha256(J(R)),historical_record_literal:true}],selected_archives:[C(archive)]});
+  local.historical121_binding=boxes.prior121.pin;
+  local.historical121_scope=C(L.scope);
+  local.historical121_selected_original_order=C(L.selected_original_order);
+  local.historical121_selected_archives=C(L.selected_archives);
+  local.historical121_runtime_intake={pin:boxes.prior121_intake.pin,selected_modules:C(I.selected_modules),module_bindings:C(I.module_bindings),status:I.status};
+  local.historical121_genuine_controls_authority=priorLocalAuthority;
+  local.selected_original_count=122;local.original_objects=122;local.source_object_members=244;local.trace_count=0;
+  local.module_members=[...localRows,C(vrMember)];local.archives=[C(archive)];
+  local.transport_counts={archives:1,parts:8,encoded_archive_bytes:AP.bytes,selected_originals:122,source_object_members:244,historical_trace_members:0};
+  local.appended_VR148189_count=1;local.appended_VR148189_records=[C(record)];local.appended_VR148189_members=[C(vrMember)];
+  local.current122_runtime_bindings=C(runtime);local.current122_publication_post_archive_bindings=C(post);local.appended_VR148189_authorities=C(authority);
+  local.current122_custody=C(global.current161_custody);
+  local.current122_admission={status:"AUTHOR_PROVIDER_PENDING_GENUINE_EXTERNAL_REVIEW",prior121_genuine_controls_authority:priorLocalAuthority,new_VR_root_original:boxes.originalVR.pin,new_VR_independent_intake:null,genuine_provider_review:null,new_native_acceptance_claim:false,accepted_original_recompilations:0,accepted_original_replays:0};
+  local.current122_remaining_native_scope={modules:4,endpoints:11,explicit_inputs:63,shared_VR_status:"ACCEPTED_RESTORE_ONLY_NO_RECOMPILE",selection_status:"PREPARATION_ONLY"};
+  local.current122_historical_field_semantics={literal_originals:"All121 prior selected_original_rows remain literal and in order; their old route/encoding metadata is historical. Complete runtime module_bindings121 are retained literally.",current_transport:"All122 operative module_members use one exact saved archive, with tar-relative member names and no prefix stripping. Historical selected96_module_members/selected25_legacy_descriptors/legacy_wire_pins/legacy_decoder remain literal provenance and are not current transport.",legacy_decoding:"No prior CP152 wire bytes are acquired or decoded. Current archive source/object member bytes must be authenticated before restore.",old_pending_labels:"Any historical native/peer pending fields remain literal. Completed external authorities are bound separately."};
+  local.current122_constructor=self;
+  ck("global160_rows_literal",U.eq(global.module_members.slice(0,160),P.module_members));
+  ck("global160_archive_literal",U.eq(global.archives.slice(0,1),P.archives));
+  ck("global160_order_literal",U.eq(global.selected_original_order.slice(0,160),P.selected_original_order));
+  ck("global161_counts",global.module_members.length===161&&new Set(global.selected_original_order).size===161&&global.transport_counts.parts===19&&global.transport_counts.encoded_archive_bytes===76747435);
+  ck("local121_rows_literal",U.eq(local.selected_original_rows.slice(0,121),L.selected_original_rows));
+  ck("local122_counts",local.module_members.length===122&&new Set(local.selected_original_order).size===122&&local.module_members.every(x=>x.source.archive_id===archiveID&&x.object.archive_id===archiveID&&x.trace===null));
+  function inverse(before,after,bpin,label){
+    const changed=[],added=[];
+    for(const k of Object.keys(before))if(!U.eq(before[k],after[k]))changed.push({key:k,before:C(before[k]),after_sha256:U.sha256(J(after[k]))});
+    for(const k of Object.keys(after))if(!Object.prototype.hasOwnProperty.call(before,k))added.push(k);
+    const x=C(after);for(const k of added)delete x[k];for(const row of changed)x[row.key]=C(row.before);
+    const ordered={};for(const k of Object.keys(before))ordered[k]=x[k];
+    ck(label+"_whole_inverse_bytes",J(ordered)===boxes[label==="whole160"?"prior160":"prior121"].raw);
+    return {schema:"R94_C359_EXACT_WHOLE_PROVIDER_INVERSE_V1",author:"verification_route",prior:bpin,prior_top_level_key_order:Object.keys(before),changed_fields:changed,added_fields:added,reconstruction:"Delete added_fields; assign changed_fields[].before; emit prior_top_level_key_order with JSON.stringify(value,null,2)+LF.",reconstructed_bytes:U.bytes(J(ordered)),reconstructed_sha256:U.sha256(J(ordered)),reconstructed_blob:U.git(J(ordered)),whole_byte_inverse:true};
+  }
+  const gi=inverse(P,global,boxes.prior160.pin,"whole160"),li=inverse(L,local,boxes.prior121.pin,"whole121");
+  const outputPaths={provider161:"intake/c359-original161-append-only-restoration-projection.json",inverse160:"intake/c359-original161-whole160-inverse.json",provider122:"intake/c359-local148189-original122-single-archive-restoration-projection.json",inverse121:"intake/c359-local122-whole121-inverse.json",members:"intake/c359-VR148189-successor-member-tables.json",original_record:"intake/c359-VR148189-complete-normalized-original-record.json"};
+  const vals={provider161:global,inverse160:gi,provider122:local,inverse121:li,members:{schema:"R94_C359_VR_SUCCESSOR_MEMBER_TABLES_V1",global161:global.module_members,local122:local.module_members,shared_new_original:vrMember,global_old160_literal:true,local_old121_identity_preserved:true,global_old160_local121_overlap:overlap},original_record:record},outputs={},pins={};
+  for(const [k,v] of Object.entries(vals)){outputs[k]=J(v);pins[k]={path:prefix+outputPaths[k],blob:U.git(outputs[k]),bytes:U.bytes(outputs[k]),sha256:U.sha256(outputs[k])};}
+  const author={schema:"R94_C359_VR_SUCCESSOR_AUTHOR_CONSTRUCTION_V1",author:"verification_route",genuine_independent_review:false,status:"AUTHOR_METADATA_PASS_EXTERNAL_INTAKE_AND_PROVIDER_REVIEW_PENDING",constructor:self,inputs:Object.fromEntries(Object.entries(boxes).map(([k,v])=>[k,v.pin])),counts:{global161:161,global_archives:2,global_parts:19,global_archive_bytes:76747435,local122:122,local_archives:1,local_parts:8,local_archive_bytes:33264474,prior_overlap96:96,local_only_CP15225:25,new_originals:1,new_endpoints:3,new_explicit_inputs:22},checks,check_count:checks.length,all_checks_pass:true,output_pins:pins,subject_corrections:[],opaque_payload_reads:0,original_endpoint_calls:0,old_intake_programs_reexecuted:0,accepted_proof_processes:0,Python:"NOT_RUN",Lean:"NOT_RUN",native:"NOT_RUN"};
+  outputs.author=J(author);pins.author={path:prefix+"intake/c359-VR148189-successor-author.json",blob:U.git(outputs.author),bytes:U.bytes(outputs.author),sha256:U.sha256(outputs.author)};
+  return {outputs,pins,checks:checks.length};
+}

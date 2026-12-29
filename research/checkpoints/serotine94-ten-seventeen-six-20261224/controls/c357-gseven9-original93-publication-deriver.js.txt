@@ -1,0 +1,32 @@
+function deriveG9Publication({publisher,workflow,oldTargets,targets,oldManifestSha,scope,prefix},U){
+ const checks=[],ck=(label,c)=>{checks.push({label,pass:!!c});if(!c)throw Error(label);};
+ for(const[k,b]of Object.entries({publisher,workflow}))ck(k+" identity",U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ function apply(raw,pairs){const edits=[];for(const[label,before,after]of pairs){ck(label+" unique",raw.split(before).length===2);const offset=raw.indexOf(before);edits.push({label,offset,before,after});raw=raw.slice(0,offset)+after+raw.slice(offset+before.length);}return {raw,edits};}
+ const pp=[
+ ["description","Publish current GSeven10 evidence","Publish current GSeven9 evidence"],
+ ["prefix",'PREFIX='+JSON.stringify(prefix+"evidence/c353-gseven10"),'PREFIX='+JSON.stringify(prefix+"evidence/c357-gseven9")],
+ ["schema",'manifest["schema"]=="P196_C353_GSEVEN10_ORIGINAL92_ACTUAL_V1","Exact c353 manifest"','manifest["schema"]=="P196_C357_GSEVEN9_ORIGINAL93_ACTUAL_V1","Exact c357 manifest"'],
+ ["commit","Preserve C353 GSeven10 actual evidence without proof reruns [skip ci]","Preserve C357 GSeven9 actual evidence without proof reruns [skip ci]"]];
+ const watch=ts=>ts.flatMap(t=>["source","audit"].map(k=>"      - '"+t[k].path+"'\n")).join("");
+ const wp=[
+ ["title","name: P196 R94 GSeven10 modules 20 endpoints original92 restoration","name: P196 R94 GSeven9 modules 17 endpoints original93 restoration"],
+ ["watches",watch(oldTargets),watch(targets)],
+ ["gate","      - '"+prefix+"gate-c353-gseven10/**'","      - '"+prefix+"gate-c357-gseven9/**'"],
+ ["workflow","      - '.github/workflows/serotine94-c353-gseven10.yml'","      - '.github/workflows/serotine94-c357-gseven9.yml'"],
+ ["packet","P196_PACKET: "+prefix+"gate-c353-gseven10","P196_PACKET: "+prefix+"gate-c357-gseven9"],
+ ["digest","P196_EXPECTED_MANIFEST_SHA256: "+oldManifestSha,"P196_EXPECTED_MANIFEST_SHA256: __G9_MANIFEST_SHA256__"],
+ ["preflight","Validate 10 targets and unchanged active source tree","Validate 9 targets and unchanged active source tree"],
+ ["restore","Restore exact92 originals from one pinned archive without proof processes","Restore exact93 originals from one pinned archive without proof processes"],
+ ["proof","Compile replay and audit 20 endpoints from 10 modules","Compile replay and audit 17 endpoints from 9 modules"],
+ ["artifact","p196-serotine94-c353-gseven10-targets-","p196-serotine94-c357-gseven9-targets-"],
+ ["terminal",'acceptance["endpoint_count"]==20','acceptance["endpoint_count"]==17']];
+ const p=apply(publisher.raw,pp),w=apply(workflow.raw,wp);
+ function inverse(r){let s=r.raw;for(const e of [...r.edits].reverse()){ck(e.label+" inverse",s.slice(e.offset,e.offset+e.after.length)===e.after);s=s.slice(0,e.offset)+e.before+s.slice(e.offset+e.after.length);}return s;}
+ ck("whole publisher inverse",inverse(p)===publisher.raw);ck("whole workflow inverse",inverse(w)===workflow.raw);
+ ck("scope9/17/133/93",scope.target_modules===9&&scope.theorem_endpoints===17&&scope.full_explicit_inputs===133&&scope.selected_restore_only_originals===93);
+ ck("18 unique ordered watches",targets.length===9&&new Set(targets.flatMap(t=>[t.source.path,t.audit.path])).size===18&&w.raw.includes(watch(targets)));
+ ck("one digest placeholder",w.raw.split("__G9_MANIFEST_SHA256__").length===2);
+ ck("fixture before restore",w.raw.indexOf("legacy-r1-transport-synthetic-tests.py.txt")<w.raw.indexOf('run_gate.py" restore'));
+ ck("failed batch preserved",w.raw.includes('test "$GATE_OUTCOME" = success')&&w.raw.includes('acceptance["endpoint_count"]==17'));
+ return {publisher:p.raw,workflow:w.raw,conservation:{schema:"R94_C357_G9_PUBLICATION_WHOLE_INVERSE_V1",author:"boundary_physical",scope,inputs:{publisher:publisher.pin,workflow:workflow.pin},publisher_edits:p.edits,workflow_edits:w.edits,whole_old_publisher:publisher.raw,whole_old_workflow:workflow.raw,whole_new_publisher:p.raw,whole_new_workflow:w.raw,all_checks_pass:true,check_count:checks.length,checks,unchanged_caps_guards_permissions_and_fixture:true,scheduler_change:false,Python:"NOT_RUN",native:null,ref_actions:0}};
+}

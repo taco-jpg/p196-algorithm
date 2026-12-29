@@ -1,0 +1,95 @@
+import P196.Direct196Nongrowth.TwoSixteenEighteenThreeLowTerminal
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The SAME terminal fifth bound6..9 strengthens the current fifth interval:
+the surviving values are9 or12..17. No fifth9 premise is introduced.
+The original low-terminal carrier is retained whole.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection
+  P196.Actual196NongrowthAdjacency.FiveEightFiveFourEightIncoming
+  Direct196Nongrowth.TwoSixteenEighteenThreeLowTerminal
+
+namespace Direct196Nongrowth.TwoSixteenEighteenThreeFifthGap
+
+private theorem fifth_gap_scalar
+    (X Y N Z : Nat) (lower : 6 ≤ X) (upper : X ≤ 9) (bitN : N ≤ 1)
+    (firstEmission : Y = (X + 1) % 10 + 9)
+    (middleReverse : 1 = (Y + N) / 10)
+    (secondEmission : Z = Y % 10 + (Y + N) % 10) :
+    Z = 9 ∨ (12 ≤ Z ∧ Z ≤ 17) := by
+  by_cases nine : X = 9
+  · have yNine : Y = 9 := by omega
+    have nOne : N = 1 := by omega
+    have zNine : Z = 9 := by omega
+    exact Or.inl zNine
+  · have upperEight : X ≤ 8 := by omega
+    have yEq : Y = X + 10 := by omega
+    have zEq : Z = 2 * X + N := by omega
+    exact Or.inr ⟨by omega,by omega⟩
+
+def TwoSixteenEighteenThreeFifthGapHistory
+    (t W : Nat) (d : Nat → Nat) : Prop :=
+  TwoSixteenEighteenThreeLowTerminalHistory t W d ∧
+  ((columnSum d W) 4 = 9 ∨
+    (12 ≤ (columnSum d W) 4 ∧ (columnSum d W) 4 ≤ 17))
+
+theorem supplied_two_sixteen_eighteen_three_fifth_gap
+    (t W : Nat) (d : Nat → Nat)
+    (data : TwoSixteenEighteenThreeLowTerminalHistory t W d) :
+    TwoSixteenEighteenThreeFifthGapHistory t W d := by
+  have whole := data
+  rcases data.2 with
+    ⟨p,K,stepP,portsP,r,R,roomR,stepR,portsR,drop,upperR,_fifth,lowerR,_ninth⟩
+  rcases stepP with
+    ⟨canP,sameP,_nextP,joinP,modeP,_currentP,_wordP,_relationP⟩
+  rcases stepR with
+    ⟨_canR,adR,_fourR,_growR,_nextR,joinR,modeR,_currentR,wordR,_tailR⟩
+  have adP := canonical_admissible _ _ _ canP
+  have fourthR := (previous585[four_entries] (columnSum r R) 10 7 11 9 wordR).2.2.2
+  have lowP := congrArg (fun xs : List Nat => xs.getD 4 0) portsP.1
+  have highP := congrArg (fun xs : List Nat => xs.getD 4 0) portsP.2
+  have lowR := congrArg (fun xs : List Nat => xs.getD 4 0) portsR.1
+  have highR := congrArg (fun xs : List Nat => xs.getD 4 0) portsR.2
+  change carry (columnSum p K) 4 = 0 at lowP
+  change carry (columnSum p K) (K - 4) = 1 at highP
+  change carry (columnSum r R) 4 = 1 at lowR
+  change carry (columnSum r R) (R - 4) = 0 at highR
+  have middleReverse := fiveEightAccepted[high_transition]
+    (columnSum p K) K 4 adP (by omega)
+  change carry (columnSum p K) (K - 4) =
+    ((columnSum p K) 4 + carry (columnSum p K) (K - 5)) / 10 at middleReverse
+  rw [highP] at middleReverse
+  have firstEmission := fiveEightAccepted[growing_emission]
+    (columnSum r R) R 4 adR (by decide) (by omega) modeR
+  rw [joinR 4 (by omega),lowR,highR] at firstEmission
+  have firstFixed : (columnSum p K) 4 = ((columnSum r R) 4 + 1) % 10 + 9 := by
+    simpa only [Nat.reduceSub,fourthR,Nat.add_zero,Nat.reduceMod] using firstEmission
+  have secondEmission := folded_emission_no_overflow (columnSum p K) K 4
+    (by omega) adP.2.2.2.1 modeP
+  rw [joinP 4 (by omega),lowP] at secondEmission
+  have highIndex : K - 1 - 4 = K - 5 := by omega
+  have secondFixed : (columnSum d W) 4 = (columnSum p K) 4 % 10 +
+      ((columnSum p K) 4 + carry (columnSum p K) (K - 5)) % 10 := by
+    simpa only [highIndex,Nat.add_zero] using secondEmission
+  have bitN := carry_bounded (columnSum p K) K adP.2.2.1 (K - 5) (Nat.sub_le K 5)
+  have alternatives := fifth_gap_scalar
+    ((columnSum r R) 4) ((columnSum p K) 4)
+    (carry (columnSum p K) (K - 5)) ((columnSum d W) 4)
+    lowerR (by omega) bitN firstFixed middleReverse secondFixed
+  exact ⟨whole,alternatives⟩
+
+theorem actual_two_sixteen_eighteen_three_fifth_gap
+    (t W : Nat) (d : Nat → Nat) (width : 5 ≤ W)
+    (can : Canonical (orbit 196 t) d W)
+    (word : wordPrefix (columnSum d W) 4 = [2,16,18,3])
+    (high : carry (columnSum d W) (W - 4) = 1) :
+    TwoSixteenEighteenThreeFifthGapHistory t W d := by
+  exact supplied_two_sixteen_eighteen_three_fifth_gap t W d
+    (actual_two_sixteen_eighteen_three_low_terminal t W d width can word high)
+
+end Direct196Nongrowth.TwoSixteenEighteenThreeFifthGap
