@@ -1,0 +1,43 @@
+import LiteralUniformCycleNumeric
+namespace Fusion196.LiteralNormalizedLeft
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralCapDecoupling Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle
+set_option autoImplicit false
+set_option Elab.async false
+
+def leftState (C : LimitCap) : List Nat × Nat := (C.left,C.symbol)
+
+def normLeftUpdate (q : List Nat × Nat) : List Nat × Nat :=
+  let y := toggleSix q.2
+  ((stripHead y (leftUpdate q.1 q.2).reverse).2.reverse,y)
+
+theorem normAdvance_left_project (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) : leftState (normAdvance C)=normLeftUpdate (leftState C) := by
+  unfold leftState normAdvance normalize normLeftUpdate
+  rw [advance_left_update C hp hs,(advance_cert C hp hs).toggle]
+
+def leftAt (q : List Nat × Nat) : Nat → List Nat × Nat
+  | 0 => q
+  | d+1 => normLeftUpdate (leftAt q d)
+
+theorem normAt_left_project (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) : leftState (normAt C d)=leftAt (leftState C) d := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    have h := normAt_physical_stable C hp hs d
+    change leftState (normAdvance (normAt C d))=normLeftUpdate (leftAt (leftState C) d)
+    rw [normAdvance_left_project _ h.1 h.2,ih]
+
+/-- Exact necessary test for a full normalized return: the autonomous
+left-only state must return at the same period, irrespective of right cap. -/
+theorem uniform_cycle_left_return (C : LimitCap) (T : Nat) (h : UniformCycle C T) :
+    leftAt (leftState C) T=leftState C := by
+  rw [←normAt_left_project C h.1 h.2.1,h.2.2.2.1]
+
+#print axioms normAdvance_left_project
+#print axioms normAt_left_project
+#print axioms uniform_cycle_left_return
+end Fusion196.LiteralNormalizedLeft
