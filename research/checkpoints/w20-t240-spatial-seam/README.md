@@ -103,3 +103,28 @@ done
 ```
 
 Successful compile, official replay and imported audits were m04/m05/[m06](evidence/attempts/m06/output.log) and n01/n02/[n03](evidence/attempts/n03/output.log). Failed m01 is preserved. The ten new audits bring the total to 61, with the same three standard axioms.
+
+## A necessary condition on a single profile
+
+[Single](W20Spatial/Single.lean.in) proves `two_link_bound`, `trace_single` and `walk_single`. For any profile q admitting a terminating suffix, take its four consecutive ports a,b,c,e starting at time 2 modulo 4. If a.lo = 0, a.delay = d + a.hi, b.lo = b.hi = 1, and 0 ≤ d ≤ 3, then
+
+```text
+c.hi = 0
+c.delay + e.hi ≤ 2d + 2 + c.lo
+```
+
+No incoming edge or global width is needed. In the extremal case on the two tracked coefficients, the second coefficient vanishes. Its high carry and its low digit into the following time both vanish, so equality forces the last high bit to be zero. This is where the original two-column theorem from #545 is stronger than a bound on just the first coefficient. The scalar self-loop supplies missing links on both short terminal suffixes.
+
+Continue with the merged imports used by Filter.
+
+```sh
+lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/Single.olean" W20Spatial/Single.lean &&
+"$LEAN4CHECKER" W20Spatial.Single &&
+lean -j1 -DwarningAsError=true AuditSingle.lean || exit 1
+```
+
+The three endpoints passed o01/o02/[o03](evidence/attempts/o03/output.log), for 64 audited endpoints and the same three standard axioms.
+
+## Candidate application awaiting verification
+
+Rank, Compact and Reduced are unverified snapshots. Their proposed bound uses 24704 choices per four-time block in place of 25600, with a proposed budget of 24704^60. The first Rank elaboration r01 failed and is retained. No reduction of the 160^120 bound is claimed here.
