@@ -67,6 +67,8 @@ The hosted publication workflow must check every full file against its manifest,
 
 The first hosted publication attempt passed catalog generation and catalog checking, then found one unresolved literal path in this paragraph's earlier notation for the catalog output declaration. The corrected file link is above. [The complete failed publication record](publication_failure001/publication.json), [reference diagnostics](publication_failure001/references.log), and [the exact documentation correction](publication_failure001/correction.json) preserve that attempt. The native sources, objects, peers, and mathematical claims are unchanged.
 
+The second attempt passed the repaired reference check, then identified the archived original snapshot as an active relative manifest because of its filename. [The placement correction](publication_failure002/correction.json) retains the identical historical bytes under `original-snapshot.json`; the current active manifest continues to verify that archive and every current payload. [The complete second attempt](publication_failure002/publication.json) and its original diagnostics are retained.
+
 ## Continuation
 
 Checkpoint156 contains the later TwelveZero and TenSixOne work and the growing source-nine whole-word profiles. Their creation-time labels are preserved; they receive no mathematical credit in this frozen checkpoint. The LIVE76 resume record and its verified owned continuation pointers are included, together with the complete checkpoint154 publication receipt and original gate logs. The separately saved Library runtime checkpoint preserves the expensive accepted raw objects for exact recovery; it does not include later checkpoint156 objects.
