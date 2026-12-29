@@ -122,3 +122,16 @@ For each whole growing image r→q, `full_scan_eq` proves T(i)=s(i)+a(i)+1−c(i
 For U(i)=0, (a(i+1),c(i))=(1,0). For U(i)=11 the pair is (0,1). Otherwise a(i+1)=c(i). The identity `growing_carry_difference` proves that two parents agree at position i exactly when their outgoing low carries agree. This includes arbitrarily long runs of residual 10. The span of candidate coefficients is now given by a single deterministic word D. Existence of a physically realizable bit choice still requires a converse.
 
 [All three endpoints](logs/SignedDelay-01) passed in 43.270, 9.994 and 1.657 seconds on the first attempt. Only propext, Classical.choice and Quot.sound occur. The object was staged directly on the checked GrowingAmbiguity import.
+
+## Extension 11. Exact inverse, including sufficiency
+
+[GrowingChoice](P196/Direct196Overflow/GrowingChoice.lean.txt) proves the converse left open in Extension 10. Given a target q of width W+1, form T,U,D as above. For a candidate bit word b(0),…,b(W), put r(i)=D(i)+9 b(i+1). Check the following finite conditions.
+
+1. The active row r is admissible. It has positive width and head, coefficients ≤18, mirror symmetry and an even coefficient at a single center.
+2. b(0)=0, b(W)=1, each b(i)≤1 and q(W)=q(0).
+3. At every i<W, b(i+1) ≤ D(i)+b(i) ≤ 9+b(i+1).
+4. At every i<W, T(i) ≤ q(i)+2 and U(i)≤11. The pair (b(i+1),b(W−i)) is (1,0) for U=0, (0,1) for U=11, and equal otherwise.
+
+None of these tests computes the prior row's carries or assumes the desired image. The theorem `growing_iff_choice` proves that a completely admissible growing parent exists exactly when such a word exists. The full characterization is constructive at a given word. The theorem `choice_carries` identifies the actual carries, `growing_of_choice` proves every physical output coefficient including q(W), and `choice_of_growing` recovers each original parent at every active position. Infinite unused tails are unconstrained. This is a one-step inverse criterion, without a claim of reachability from 196. It complements the separate nongrowing work in [PR 528](https://github.com/taco-jpg/p196-algorithm/pull/528).
+
+[The four new endpoints](logs/GrowingChoice-01) passed on the first attempt in 1.503, 0.927 and 0.642 seconds. The carry proof uses only propext and Quot.sound. The three remaining endpoints additionally use Classical.choice.
