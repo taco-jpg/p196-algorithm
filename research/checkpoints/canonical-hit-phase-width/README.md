@@ -1,12 +1,12 @@
 # Canonical hit phase and width
 
-## Source checkpoint for the strict plateau restriction
+## Checkpoint 6
 
-**Unverified** `Plateau` and `Actual` drafts, held outside the active build while the shared Lean host drains existing jobs. The proposed all-time consequence is conditional on a hit. Its sole new external input is `SharpWidth` from [PR 513, commit 3f4a5ba](https://github.com/taco-jpg/p196-algorithm/tree/3f4a5ba4bc9c1614977b7582579cc9a6197d5062/research/checkpoints/actual196-exact-cell-joins). Only `plateau116` at offsets zero and four and the width bridge are consumed. No recalculation of the 196 prefix is requested. The four accepted local modules remain pinned at [f274d16f](https://github.com/taco-jpg/p196-algorithm/commit/f274d16ff416faf9e4a4321d49eddcf917abe8d1).
+`P196.HitPhaseWidth.terminal_return` is checked. Assume an ordinary positive input, k > 0, return of the first pair sum, 2·ΔW ≥ k, and a palindrome at the endpoint. Then k = 2, the width gain is exactly one, the initial head is 18, and the second pair sum is 0 or 9. Both canonical rows may be supplied by the caller. No minimality of the hit is assumed.
 
-## Pending sharpness and supplied-row checkpoint
+Both duration bounds are sharp. In `sharp_two`, 9099 → 19008 → 99099 has its first hit at time 2. In `sharp_four`, the positive seed 900 has palindromic outputs at times 1 and 3 inside a four-addition return ending at 19998. Each has exactly half as much width gain as elapsed time and equal initial and final outer pair sums.
 
-The original strict compile command `python3 gate.py Sharp` is pending under substantial shared host contention. Its input and audit are preserved here, with `HeadBudget` as the **unverified** immediate consumer. Neither module adds a checked assertion at this cut. The proposed endpoint asks if a positive-duration return to the first pair sum at maximal growth can have a palindromic final output only at duration two. Separate inputs 9099 and 900 target sharpness for final and interior hits. All four previously verified modules and their original logs remain intact.
+Five modules, 25 imported endpoints. Run `python3 gate.py Sharp` after the earlier commands. The original failed rewrite and the corrected full digits-and-carries transfer are preserved in the logs. `HeadBudget`, `Plateau` and `Actual` in this cut are pending consumers with no verified claims attributed to them. The intended application reuses [SharpWidth from PR 513](https://github.com/taco-jpg/p196-algorithm/tree/3f4a5ba4bc9c1614977b7582579cc9a6197d5062/research/checkpoints/actual196-exact-cell-joins). **P196 is unresolved.**
 
 ## Checkpoint 3
 
