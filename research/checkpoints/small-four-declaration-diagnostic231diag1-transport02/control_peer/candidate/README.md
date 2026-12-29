@@ -1,0 +1,11 @@
+# 231diag1 internal HTTP opening retry
+
+This disabled overlay retains the exact marked source, original source, full audit reference, 36 accepted providers, 52 historical identities, 72 encoded parts, diagnostic policy, and original stage engine. It changes two runner spans: imports and the HTTP response-opening block. The workflow changes only its two runner hash occurrences. The complete previous controller and changed metadata preimages are included.
+
+The first diagnostic attempt reported HTTP 429 while restoring provider bytes, before its leaf. Its complete artifact remains preserved by Root. This author has not retrieved or parsed that artifact; its whole wrapper cost is unknown. The separate original unmarked 231 failure is now reported closed at 625.078345715 seconds, already included in Root's known lower bound 6733.5973949069926. Exact totals remain null because the historical 70705 remainder is unknown.
+
+Each download may open its unchanged request at most four times, only retrying HTTP 429, 502, 503, or 504. A valid Retry-After delay is honored in full, with fallback delays of 10, 20, and 40 seconds. The full wait must fit the minimum of the existing runner budget, actual lease, and a 120-second opening eligibility window while retaining the existing 30-second final reserve. Oversize, invalid, or unaffordable Retry-After values fail closed. No body-streaming, size, hash, credential, provider-stage, or Lean-stage retry is added. The opening window is not a separate hard process kill.
+
+The unchanged optional public evidence helper requires runtime_inputs_unchanged to be exactly True. The actual reported restore phase precedes runtime_records population, and finalize uses None when that list is empty. This source-order implication explains a sufficient preleaf export blocker; the optional failure marker alone is not a direct inspection of the raw receipt. No helper admission or integrity gate is relaxed.
+
+AUTHOR_DATA_RECIPE.js is a pure text/metadata verifier. Its observations do not execute Python, HTTP, the controller, Lean, providers, or the optional helper. All new current-control approval and activation fields remain unset. Root owns publication, a fresh current review, task/lease/activation, and actual terminal accounting. The diagnostic can never admit a component or reuse a marked object.

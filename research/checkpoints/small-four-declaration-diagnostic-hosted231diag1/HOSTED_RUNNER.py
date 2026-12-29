@@ -16,7 +16,10 @@ import sys
 import tarfile
 import time
 import traceback
+import urllib.error
 import urllib.request
+import email.utils
+import math
 from decimal import Decimal
 from pathlib import Path, PurePosixPath
 
@@ -329,10 +332,88 @@ class Run:
                "started_unix_ns": wall, "status": "INCOMPLETE"}
         self.report["downloads"].append(row)
         try:
-            timeout = max(1, min(60, int((self.remaining() - FINAL_RESERVE_NS) / 10**9)))
             request = urllib.request.Request(url, headers={"User-Agent": "P196-pinned-public-verification"})
             h, count = hashlib.sha256(), 0
-            with urllib.request.urlopen(request, timeout=timeout) as response, destination.open("xb") as out:
+            opening_deadline = begin + 120 * 10**9
+            row["opening_retry_policy"] = {
+                "maximum_opening_attempts": 4, "retryable_http_statuses": [429, 502, 503, 504],
+                "opening_retry_window_seconds": 120, "fallback_seconds": [10, 20, 40],
+                "body_streaming_retries": 0, "lease_and_final_reserve_required": True}
+            row["opening_attempts"] = []
+            def opening_available_ns():
+                return min(self.remaining() - FINAL_RESERVE_NS,
+                           opening_deadline - time.monotonic_ns(),
+                           self.activation["task"]["expiresAt"] * 10**6 -
+                           time.time_ns() - FINAL_RESERVE_NS)
+            response = None
+            for attempt in range(1, 5):
+                self.check_lease()
+                available = opening_available_ns()
+                require(available > 5 * 10**9, "No bounded HTTP opening budget remains")
+                attempt_row = {"attempt": attempt, "status": "OPENING",
+                               "started_monotonic_ns": time.monotonic_ns(),
+                               "available_ns": available}
+                row["opening_attempts"].append(attempt_row)
+                try:
+                    response = urllib.request.urlopen(
+                        request, timeout=min(60, available / 10**9))
+                except urllib.error.HTTPError as error:
+                    attempt_row.update({"status": "HTTP_ERROR", "http_status": error.code,
+                                        "ended_monotonic_ns": time.monotonic_ns()})
+                    try:
+                        if error.code not in (429, 502, 503, 504) or attempt == 4:
+                            raise
+                        delay = 10 * 2**(attempt - 1)
+                        retry_after = error.headers.get("Retry-After")
+                        attempt_row["retry_after_present"] = retry_after is not None
+                        if retry_after is not None:
+                            retry_after = retry_after.strip()
+                            require(len(retry_after) <= 256, "Retry-After header exceeds bound")
+                            if re.fullmatch(r"[0-9]+", retry_after):
+                                requested = int(retry_after)
+                                attempt_row["retry_after_kind"] = "delta_seconds"
+                            else:
+                                try:
+                                    parsed = email.utils.parsedate_to_datetime(retry_after)
+                                    require(parsed.tzinfo is not None,
+                                            "Retry-After date lacks timezone")
+                                    requested = max(0, math.ceil(parsed.timestamp() - time.time()))
+                                except (ValueError, TypeError, OverflowError):
+                                    raise VerificationError("Invalid Retry-After header") from None
+                                attempt_row["retry_after_kind"] = "http_date_rounded_up"
+                            delay = max(delay, requested)
+                        attempt_row["planned_retry_wait_seconds"] = delay
+                        if delay * 10**9 + 5 * 10**9 >= opening_available_ns():
+                            attempt_row["retry_refused"] = "OPENING_WINDOW_RUNNER_LEASE_OR_RESERVE"
+                            raise
+                    finally:
+                        error.close()
+                    self.save()
+                    self.check_lease()
+                    if delay * 10**9 + 5 * 10**9 >= opening_available_ns():
+                        attempt_row["retry_refused"] = "BUDGET_CHANGED_BEFORE_WAIT"
+                        raise
+                    wait_begin = time.monotonic_ns()
+                    wait_end = wait_begin + delay * 10**9
+                    attempt_row["wait_started_monotonic_ns"] = wait_begin
+                    try:
+                        while time.monotonic_ns() < wait_end:
+                            self.check_lease()
+                            available = opening_available_ns()
+                            require(available > 0, "HTTP retry wait reached bounded deadline")
+                            left = wait_end - time.monotonic_ns()
+                            if left <= 0:
+                                break
+                            time.sleep(min(1, left / 10**9, available / 10**9))
+                    finally:
+                        attempt_row["wait_elapsed_ns"] = time.monotonic_ns() - wait_begin
+                    attempt_row["status"] = "HTTP_ERROR_RETRY_WAIT_COMPLETED"
+                else:
+                    attempt_row.update({"status": "OPENED",
+                                        "ended_monotonic_ns": time.monotonic_ns()})
+                    break
+            require(response is not None, "HTTP opening did not return a response")
+            with response, destination.open("xb") as out:
                 row["resolved_url"] = response.geturl()
                 while True:
                     require(self.remaining() > FINAL_RESERVE_NS, "Setup cumulative deadline reached")
