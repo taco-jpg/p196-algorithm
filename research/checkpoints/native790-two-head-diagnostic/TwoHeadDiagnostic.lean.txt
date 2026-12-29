@@ -1,0 +1,381 @@
+import UniformCycleSearch
+import LiteralNormalizedTrimCriterion
+namespace Native790.TwoHeadDiagnostic
+open Fusion196.LiteralNormalizedLeft Fusion196.LiteralDeterministicLimit
+open Native790.UniformCycleSearch
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev LState := List Nat×Nat
+
+def starts : List LState :=
+  (List.range 18).flatMap (fun a=>
+    (List.range 19).flatMap (fun b=>
+      ([6,12].filter (fun x=>decide (b≠x))).map (fun x=>([a+1,b],x))))
+
+inductive Stop where
+  | width (d : Nat) (q : LState)
+  | returned (d : Nat) (q : LState)
+  | horizon (d : Nat) (q : LState)
+  deriving Repr, DecidableEq
+
+/-- Bounded exact traversal, stops at first out-of-width state or
+first repeated full literal left state (phase included). -/
+def probe (W : Nat) : Nat→Nat→LState→List LState→Stop
+  | 0,d,q,_ => .horizon d q
+  | n+1,d,q,seen =>
+    let r := normLeftUpdate q
+    if W<r.1.length then .width (d+1) r
+    else if r∈seen then .returned (d+1) r
+    else probe W n (d+1) r (r::seen)
+
+def run (W D : Nat) (q : LState) : Stop := probe W D 0 q [q]
+
+def isWidth : Stop→Bool
+  | .width _ _ => true
+  | _ => false
+
+def isRepeat : Stop→Bool
+  | .returned _ _ => true
+  | _ => false
+
+def isHorizon : Stop→Bool
+  | .horizon _ _ => true
+  | _ => false
+
+def records (W D : Nat) : List (LState×Stop) := starts.map (fun q=>(q,run W D q))
+
+def summary (W D : Nat) : Nat×Nat×Nat :=
+  let xs := records W D
+  ((xs.filter (fun z=>isWidth z.2)).length,
+    (xs.filter (fun z=>isRepeat z.2)).length,
+    (xs.filter (fun z=>isHorizon z.2)).length)
+
+
+/-- The scan includes exactly physically valid canonical two-symbol
+left prefixes, all 18 positive heads, all 18 allowed second
+symbols for each respective phase. -/
+theorem starts_exact (q : LState) :
+    q∈starts ↔ ∃ a b,1≤a ∧ a≤18 ∧ b≤18 ∧ b≠q.2 ∧
+      (q.2=6∨q.2=12) ∧ q.1=[a,b] := by
+  constructor
+  · intro h
+    obtain ⟨a,ha,h⟩ := List.mem_flatMap.mp h
+    obtain ⟨b,hb,h⟩ := List.mem_flatMap.mp h
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp h
+    have hl := List.mem_range.mp ha
+    have hm := List.mem_range.mp hb
+    obtain ⟨hx,hbneq⟩ := List.mem_filter.mp hx
+    exact ⟨a+1,b,by omega,by omega,by omega,of_decide_eq_true hbneq,by simpa using hx,rfl⟩
+  · rintro ⟨a,b,ha,hA,hb,hneq,hx,hq⟩
+    refine List.mem_flatMap.mpr ⟨a-1,List.mem_range.mpr (by omega),?_⟩
+    refine List.mem_flatMap.mpr ⟨b,List.mem_range.mpr (by omega),?_⟩
+    refine List.mem_map.mpr ⟨q.2,List.mem_filter.mpr ⟨by simpa using hx,decide_eq_true hneq⟩,?_⟩
+    apply Prod.ext
+    · rw [hq,show a-1+1=a by omega]
+    · rfl
+
+set_option maxRecDepth 4096 in
+theorem starts_count : starts.length=648 := by decide
+
+def InBoundRepeat (W D : Nat) (q : LState) : Prop :=
+  ∃ i j,i<j∧j≤D∧leftAt q i=leftAt q j∧
+    ∀ k≤j,(leftAt q k).1.length≤W
+
+/-- Exact completeness of bounded repeat detection: an existing
+repeat of two full phase+left states within the allowed trajectory
+prefix cannot be missed. The visited history contains all earlier
+states; a repeat can trigger even before the prescribed witness. -/
+theorem probe_complete (W n d : Nat) (q : LState) (seen : List LState)
+    (hseen : ∀ i≤d,leftAt q i∈seen)
+    (hrep : ∃ i j,i<j∧d<j∧j≤d+n∧leftAt q i=leftAt q j∧
+      ∀ k≤j,(leftAt q k).1.length≤W) :
+    isRepeat (probe W n d (leftAt q d) seen)=true := by
+  induction n generalizing d seen with
+  | zero =>
+    obtain ⟨i,j,hi,hj,hbound,_,_⟩ := hrep
+    omega
+  | succ n ih =>
+    obtain ⟨i,j,hij,hdj,hjn,he,hw⟩ := hrep
+    have hnext : normLeftUpdate (leftAt q d)=leftAt q (d+1) := rfl
+    have hlen := hw (d+1) (by omega)
+    unfold probe
+    rw [hnext,if_neg (by omega)]
+    by_cases hm : leftAt q (d+1)∈seen
+    · rw [if_pos hm];rfl
+    · rw [if_neg hm]
+      have hj : d+1<j := by
+        by_cases heq : j=d+1
+        · exfalso
+          apply hm
+          rw [←heq,←he]
+          exact hseen i (by omega)
+        · omega
+      apply ih
+      · intro k hk
+        by_cases hk' : k=d+1
+        · subst k;exact List.mem_cons_self
+        · exact List.mem_cons_of_mem _ (hseen k (by omega))
+      · exact ⟨i,j,hij,hj,by omega,he,hw⟩
+
+/-- Exact soundness of a repeat flag: earlier states in the
+visited list are actual prefix states, and every visited length
+has obeyed the bound. -/
+theorem probe_sound (W n d : Nat) (q : LState) (seen : List LState)
+    (hseen : ∀ s∈seen,∃ i,i≤d∧s=leftAt q i)
+    (hw : ∀ k≤d,(leftAt q k).1.length≤W)
+    (h : isRepeat (probe W n d (leftAt q d) seen)=true) :
+    InBoundRepeat W (d+n) q := by
+  induction n generalizing d seen with
+  | zero =>
+    simp [probe,isRepeat] at h
+  | succ n ih =>
+    have hnext : normLeftUpdate (leftAt q d)=leftAt q (d+1) := rfl
+    unfold probe at h
+    rw [hnext] at h
+    by_cases hlen : (leftAt q (d+1)).1.length≤W
+    · rw [if_neg (by omega)] at h
+      have hw' : ∀ k≤d+1,(leftAt q k).1.length≤W := by
+        intro k hk
+        by_cases heq:k=d+1
+        · rwa [heq]
+        · exact hw k (by omega)
+      by_cases hm : leftAt q (d+1)∈seen
+      · obtain ⟨i,hi,he⟩ := hseen _ hm
+        exact ⟨i,d+1,by omega,by omega,he.symm,hw'⟩
+      · rw [if_neg hm] at h
+        have hh := ih (d+1) (leftAt q (d+1)::seen) (by
+          intro s hs
+          rcases List.mem_cons.mp hs with rfl|hs
+          · exact ⟨d+1,by omega,rfl⟩
+          · obtain ⟨i,hi,he⟩ := hseen s hs
+            exact ⟨i,by omega,he⟩) hw' h
+        rwa [show d+1+n=d+(n+1) by omega] at hh
+    · rw [if_pos (by omega)] at h
+      simp [isRepeat] at h
+
+theorem run_repeat_iff (W D : Nat) (q : LState) (hq : q.1.length≤W) :
+    isRepeat (run W D q)=true ↔ InBoundRepeat W D q := by
+  constructor
+  · intro h
+    have hh := probe_sound W D 0 q [q] (by
+      intro s hs
+      exact ⟨0,by omega,by simpa using hs⟩) (by
+      intro k hk
+      have he : k=0 := by omega
+      subst k
+      exact hq) h
+    simpa using hh
+  · rintro ⟨i,j,hij,hj,he,hw⟩
+    exact probe_complete W D 0 q [q] (fun i hi=>by
+      have heq : i=0 := by omega
+      subst i
+      exact List.mem_cons_self) ⟨i,j,hij,by omega,by omega,he,hw⟩
+
+/-- If the computed repeat count is zero then NONE of the scanned
+starts can have an exact return inside the chosen width/horizon.
+The proposition is conditional on the numerical diagnostic result;
+a larger width or horizon remains a separate question. -/
+theorem no_repeat_count_excludes (W D : Nat)
+    (h : ((records W D).filter (fun z=>isRepeat z.2)).length=0)
+    (q : LState) (hq : q∈starts) (hb : q.1.length≤W) :
+    ¬InBoundRepeat W D q := by
+  intro hr
+  have hm : (q,run W D q)∈records W D :=
+    List.mem_map.mpr ⟨q,hq,rfl⟩
+  have he : (q,run W D q)∈(records W D).filter (fun z=>isRepeat z.2) :=
+    List.mem_filter.mpr ⟨hm,(run_repeat_iff W D q hb).mpr hr⟩
+  have hp := List.length_pos_of_mem he
+  omega
+
+
+open Fusion196.PhysicalLanguage Fusion196.LiteralNormalizedCycle
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedTrimLedger
+open Fusion196.LiteralNormalizedTrimCriterion Fusion196.LiteralLimitLedger
+open Fusion196.LiteralLimitPorts
+open Fusion196.OrbitCuts
+open Agent107.FoldedTransducer
+
+/-- Exact exclusion consumer for the finite search: after a zero
+repeat-count result, no full original cycle satisfying the same
+left phase-wise width/horizon limits and initial two-head class
+can exist. This does not assert the numerical zero count in Lean. -/
+theorem bounded_repeat_exclusion_consumer (W D : Nat)
+    (h : ((records W D).filter (fun z=>isRepeat z.2)).length=0)
+    (C : LimitCap) (d : Nat) (hstart : leftState C∈starts) (hd : d≤D)
+    (hwidth : ∀ j≤d,(normAt C j).left.length≤W) : ¬UniformCycle C d := by
+  intro hcy
+  apply no_repeat_count_excludes W D h (leftState C) hstart (hwidth 0 (by omega))
+  refine ⟨0,d,hcy.2.2.1,hd,(uniform_cycle_left_return C d hcy).symm,?_⟩
+  intro k hk
+  have he := congrArg Prod.fst (normAt_left_project C hcy.1 hcy.2.1 k)
+  change (normAt C k).left=(leftAt (leftState C) k).1 at he
+  rw [←he]
+  exact hwidth k hk
+
+/-- The exact local analytic bottleneck for first return to a
+two-head state from a longer one: the return must be on a growth
+step, with multi-trim count at least current length-1. This
+consumes the existing flat/trim law rather than reproving it. -/
+theorem descent_to_two_needs_growth (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hc : CanonicalCore C)
+    (hl : 2<C.left.length) (hn : (normAdvance C).left.length≤2) :
+    sampleOverflow C=1 ∧ C.left.length-1≤leftTrim C := by
+  have hbit := sample_overflow_bit C hp
+  have hbal := left_trim_balance C hp hs
+  constructor
+  · by_cases hg : sampleOverflow C=0
+    · have hh := canonical_flat_never_shrinks C hp hs hc hg
+      omega
+    · omega
+  · omega
+
+/-- In particular the already checked final endpoint gate must
+be crossed: last 15 in phase6, or last 3 in phase12, with the
+specified actual low+delay. If length≥4, at least THREE trim
+letters are required. No assertion such pads cannot be reached. -/
+theorem descent_to_two_endpoint_gate (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hc : CanonicalCore C)
+    (hl : 2<C.left.length) (hn : (normAdvance C).left.length≤2)
+    (p : List Nat) (a : Nat) (he : C.left=p++[a]) :
+    ∃ u zs, Segment (initial (sampleOverflow C)) p zs u ∧ u.low≤1∧
+      u.overflow=1∧
+      ((C.symbol=6∧a=15∧u.delay.toNat+u.low=7)∨
+       (C.symbol=12∧a=3∧u.delay.toNat+u.low=3)) ∧
+      (4≤C.left.length→3≤leftTrim C) := by
+  have h := descent_to_two_needs_growth C hp hs hc hl hn
+  obtain ⟨u,zs,hseg,hlo,hg,_,ht⟩ := canonical_endpoint_trim C hp hs hc p a he
+  have hgate := (ht h.1).2.mp (by omega)
+  exact ⟨u,zs,hseg,hlo,hg.trans h.1,hgate,by omega⟩
+
+
+/-- A small disjoint strict kernel shard for period TWO. These
+18 independent head shards avoid a huge single reduction and do
+not purport to certify the 100-step VM/Python diagnostic. -/
+def headStarts (a : Nat) : List LState :=
+  (List.range 19).flatMap (fun b=>
+    ([6,12].filter (fun x=>decide (b≠x))).map (fun x=>([a,b],x)))
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head1_period2 : (headStarts 1).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head2_period2 : (headStarts 2).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head3_period2 : (headStarts 3).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head4_period2 : (headStarts 4).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head5_period2 : (headStarts 5).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head6_period2 : (headStarts 6).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head7_period2 : (headStarts 7).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head8_period2 : (headStarts 8).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head9_period2 : (headStarts 9).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head10_period2 : (headStarts 10).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head11_period2 : (headStarts 11).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head12_period2 : (headStarts 12).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head13_period2 : (headStarts 13).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head14_period2 : (headStarts 14).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head15_period2 : (headStarts 15).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head16_period2 : (headStarts 16).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head17_period2 : (headStarts 17).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 3000000 in
+theorem head18_period2 : (headStarts 18).all (fun q=>decide (leftAt q 2≠q))=true := by decide
+
+theorem head_period2 (a : Nat) (ha : 1≤a) (hb : a≤18) :
+    (headStarts a).all (fun q=>decide (leftAt q 2≠q))=true := by
+  have he : a=1∨a=2∨a=3∨a=4∨a=5∨a=6∨a=7∨a=8∨a=9∨a=10∨a=11∨a=12∨a=13∨a=14∨a=15∨a=16∨a=17∨a=18 := by omega
+  rcases he with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · exact head1_period2
+  · exact head2_period2
+  · exact head3_period2
+  · exact head4_period2
+  · exact head5_period2
+  · exact head6_period2
+  · exact head7_period2
+  · exact head8_period2
+  · exact head9_period2
+  · exact head10_period2
+  · exact head11_period2
+  · exact head12_period2
+  · exact head13_period2
+  · exact head14_period2
+  · exact head15_period2
+  · exact head16_period2
+  · exact head17_period2
+  · exact head18_period2
+
+theorem starts_period2_no_return (q : LState) (hq : q∈starts) : leftAt q 2≠q := by
+  obtain ⟨a,b,ha,hA,hb,hneq,hx,hp⟩ := (starts_exact q).mp hq
+  have hm : q∈headStarts a := by
+    refine List.mem_flatMap.mpr ⟨b,List.mem_range.mpr (by omega),?_⟩
+    refine List.mem_map.mpr ⟨q.2,List.mem_filter.mpr ⟨by simpa using hx,decide_eq_true hneq⟩,?_⟩
+    apply Prod.ext
+    · exact hp.symm
+    · rfl
+  exact of_decide_eq_true (List.all_eq_true.mp (head_period2 a ha hA) q hm)
+
+theorem two_head_period_two_impossible (C : LimitCap) (h : leftState C∈starts) :
+    ¬UniformCycle C 2 :=
+  fun hc=>starts_period2_no_return _ h (uniform_cycle_left_return C 2 hc)
+
+#print axioms starts_exact
+#print axioms starts_count
+#print axioms probe_complete
+#print axioms probe_sound
+#print axioms run_repeat_iff
+#print axioms no_repeat_count_excludes
+#print axioms bounded_repeat_exclusion_consumer
+#print axioms descent_to_two_needs_growth
+#print axioms descent_to_two_endpoint_gate
+#print axioms head1_period2
+#print axioms head2_period2
+#print axioms head3_period2
+#print axioms head4_period2
+#print axioms head5_period2
+#print axioms head6_period2
+#print axioms head7_period2
+#print axioms head8_period2
+#print axioms head9_period2
+#print axioms head10_period2
+#print axioms head11_period2
+#print axioms head12_period2
+#print axioms head13_period2
+#print axioms head14_period2
+#print axioms head15_period2
+#print axioms head16_period2
+#print axioms head17_period2
+#print axioms head18_period2
+#print axioms head_period2
+#print axioms starts_period2_no_return
+#print axioms two_head_period_two_impossible
+end Native790.TwoHeadDiagnostic
