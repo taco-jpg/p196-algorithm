@@ -1,0 +1,86 @@
+import RLEFlowLedger
+
+namespace Fusion196.RLEFlowLedgerWindow
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.UnaryExponentPeriod Fusion196.CofinalCounterModes
+open Fusion196.WholeRLECofinal Fusion196.RLEFlowPath Fusion196.RLEFlowPumpMatch
+open Fusion196.RLEFlowPumpWeights Fusion196.RLEFlowWindow Fusion196.RLEActualAlignmentAdapter Fusion196.RLEFlowLedger
+open Native610.RunLengthStrip
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Matching exact finite path slots have equal intermediate
+coefficient labels. Derive it from the already verified full
+literal bumped seam and full coefficient ledger for one positive
+period, including the unchanged original terminal records.
+No numeral mass or charge escape inference. -/
+theorem linked_coefficient_equal (N : Nat) (hN : 0<N) (A B : Layer) (t : Nat)
+    (n m : Nat→Nat) (hA : WholeOccurs N A.code t n) (hB : WholeOccurs N B.code (t+1) m)
+    (hrA : Realizes A.modes n (max N 2)) (hrB : Realizes B.modes m (max N 2))
+    (i j : Nat) (hi : Vary A i) (hj : Vary B j) (hl : SlotLink A B i j) :
+    ∃ c d : Cell, A.code.cells[i]?=some c ∧ B.code.cells[j]?=some d ∧
+      c.edge.output=d.edge.input := by
+  have halign := actual_alignment_of_occurrences A B t n m hA hB
+    (realizes_mono _ _ _ _ (by omega) hrA) (realizes_mono _ _ _ _ (by omega) hrB)
+  have hs := pumped_seam_equal N hN A B t n m hA hB hrA hrB halign i j 1 hi hj hl
+  obtain ⟨c,hc,_,_,_,_,_,_,hcout⟩ := physical_layer_ledger N A t n hA hrA i 1 hi
+  obtain ⟨d,hd,_,_,_,_,_,hdin,_⟩ := physical_layer_ledger N B (t+1) m hB hrB j 1 hj
+  rw [hs,hdin] at hcout
+  simp only [Nat.mul_one] at hcout
+  have he : commonPeriod N*d.edge.input=commonPeriod N*c.edge.output := by omega
+  have hpos : 0<commonPeriod N := common_period_pos N
+  exact ⟨c,d,hc,hd,(Nat.eq_of_mul_eq_mul_left hpos he).symm⟩
+
+/-- A ledger for every row step of the finite path: same offset
+in width, per-cell label-weighted full coefficient increment,
+literal terminal centers preserved. -/
+inductive LedgerWindow (N k : Nat) : Nat→List Layer→List (Nat→Nat)→List Nat→Prop where
+  | nil (t : Nat) : LedgerWindow N k t [] [] []
+  | one {A : Layer} {t : Nat} {n : Nat→Nat} {i : Nat}
+      (h : LayerLedger N A t n i k) : LedgerWindow N k t [A] [n] [i]
+  | cons {A B : Layer} {ls : List Layer} {t : Nat} {n m : Nat→Nat} {ns : List (Nat→Nat)}
+      {i j : Nat} {is : List Nat}
+      (h : LayerLedger N A t n i k)
+      (rest : LedgerWindow N k (t+1) (B::ls) (m::ns) (j::is)) :
+      LedgerWindow N k t (A::B::ls) (n::m::ns) (i::j::is)
+
+theorem raw_window_ledger N k {t : Nat} {ls : List Layer}
+    {ns : List (Nat→Nat)} {is : List Nat}
+    (h : RawActualWindow N (max N 2) t ls ns)
+    (hp : SlotPath ls is) : LedgerWindow N k t ls ns is := by
+  induction h generalizing is with
+  | nil t =>
+    cases hp
+    exact .nil t
+  | @one A t n h hr =>
+    cases hp with
+    | @one _ i hv => exact .one (physical_layer_ledger N A t n h hr i k hv)
+  | @cons A B ls t n m ns hA hrA rest ih =>
+    cases hp with
+    | @cons _ _ _ i j is hv hl hp' =>
+      exact .cons (physical_layer_ledger N A t n hA hrA i k hv) (ih hp')
+
+/-- Combined exact cofinal finite flow theorem. The SAME resized
+accepted physical Step witnesses carry the exact width/charge
+ledger at every time. Same original width plus 2*N!*k throughout
+the supplied finite time window; coefficient sum increments vary
+with the selected original cell label only. No actual orbit
+identity, infinite trajectory, or escape claim. -/
+theorem cofinal_flow_with_ledger {N : Nat} (M : DFA N) (hc : Closed M)
+    (hs : M.accepts ⟨[7],some 18⟩) (A : Layer) (ls : List Layer)
+    (hco : ∀ B, ∃ t ns, B≤t ∧ RawActualWindow N B t (A::ls) ns) :
+    ∃ i is, Vary A i ∧ SlotPath (A::ls) (i::is) ∧
+      ∀ B k, ∃ t ns, B≤t ∧ RawActualWindow N B t (A::ls) ns ∧
+        PumpedChain M k (A::ls) ns (i::is) ∧ LedgerWindow N k t (A::ls) ns (i::is) := by
+  obtain ⟨i,is,hv,hpath,hpump⟩ := cofinal_flow_from_raw_window M hc hs A ls hco
+  refine ⟨i,is,hv,hpath,?_⟩
+  intro B k
+  obtain ⟨t,ns,ht,hw,hp⟩ := hpump (max B (max N 2)) k
+  have hl := raw_window_ledger N k (raw_actual_mono hw (U:=max N 2) (by omega)) hpath
+  exact ⟨t,ns,by omega,raw_actual_mono hw (U:=B) (by omega),hp,hl⟩
+
+#print axioms linked_coefficient_equal
+#print axioms raw_window_ledger
+#print axioms cofinal_flow_with_ledger
+end Fusion196.RLEFlowLedgerWindow

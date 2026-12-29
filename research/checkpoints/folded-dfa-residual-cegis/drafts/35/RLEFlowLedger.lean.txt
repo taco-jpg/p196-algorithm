@@ -1,0 +1,202 @@
+import RLEActualAlignmentAdapter
+
+namespace Fusion196.RLEFlowLedger
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.UnaryExponentPeriod Fusion196.WholeRLECofinal Fusion196.WholeRLEGrid
+open Fusion196.CofinalCounterModes Fusion196.WholeRLEGroups Fusion196.RLEFlowConservation
+open Fusion196.RLEFlowPath Fusion196.RLEFlowPumpWeights Fusion196.RLEFlowWindow
+open Fusion196.RLEActualAlignmentAdapter
+open Native610.RunLengthStrip Native610.RunLengthControl
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Bump at one varying physical slot changes that natural count
+by exactly P*m. Every other counter is unchanged, including fixed
+literal edges. This is an identity relative to the supplied exact
+actual occurrence, not an assertion about a later actual orbit. -/
+theorem bumped_count_delta (N : Nat) (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2))
+    (j m : Nat) (hv : Vary A j) (i : Nat) (hi : i<A.code.cells.length) :
+    bumpedCounts N A n j m i=n i+(if i=j then commonPeriod N*m else 0) := by
+  have hbase := recover_actual_counts N A t n h hr i
+  have hbase' : familyCounts N A.code A.modes (originalMultipliers N n) i=n i := by
+    simpa [actualWeights,hi] using hbase
+  have hv' : A.modes[j]?=some .varying := hv
+  by_cases he : i=j
+  · subst i
+    have hb := family_count_affine N A.code A.modes (addMultiplier (originalMultipliers N n) j m) j
+    have h0 := family_count_affine N A.code A.modes (originalMultipliers N n) j
+    rw [hbase'] at h0
+    change familyCounts N A.code A.modes (addMultiplier (originalMultipliers N n) j m) j=
+      n j+(if j=j then commonPeriod N*m else 0)
+    simp only [modeMultiplier,hv',addMultiplier,if_pos rfl,Nat.add_mul,Nat.mul_add,if_true] at hb h0 ⊢
+    omega
+  · unfold bumpedCounts
+    cases hm : A.modes[i]? with
+    | none => simpa [familyCounts,hm,he] using hbase'
+    | some c =>
+      cases c with
+      | fixed v => simpa [familyCounts,hm,he] using hbase'
+      | varying => simpa [familyCounts,hm,he,addMultiplier] using hbase'
+
+theorem bumped_effective_delta (N : Nat) (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2))
+    (j m : Nat) (hv : Vary A j) (i : Nat) (hi : i<A.code.cells.length) :
+    count A.code.cells[i] (bumpedCounts N A n j m i)=count A.code.cells[i] (n i)+
+      (if i=j then commonPeriod N*m else 0) := by
+  have he := effective_at A.code.cells n i hi
+  rw [h.effectiveEq] at he
+  have hnew := family_counts_effective N A.code A.modes t n
+    (addMultiplier (originalMultipliers N n) j m) A.lengthEq h hr i hi
+  change bumpedCounts N A n j m i=count A.code.cells[i] (bumpedCounts N A n j m i) at hnew
+  rw [←hnew,bumped_count_delta N A t n h hr j m hv i hi]
+  exact congrArg (fun x=>x+(if i=j then commonPeriod N*m else 0)) he
+
+private theorem costs_congr_eff (f : Table.Edge→Nat) (cs : List Cell) (n m : Nat→Nat)
+    (h : ∀ i (hi : i<cs.length), count cs[i] (n i)=count cs[i] (m i)) :
+    costs f cs n=costs f cs m := by
+  induction cs generalizing n m with
+  | nil => rfl
+  | cons c cs ih =>
+    have h0 : count c (n 0)=count c (m 0) := h 0 (by simp)
+    have ht := ih (fun i=>n (i+1)) (fun i=>m (i+1))
+      (by intro i hi; exact h (i+1) (by simp; omega))
+    simp only [costs,h0,ht]
+
+/-- A generic weighted sum over original finite physical cells
+changes by exactly delta times the weight of the one selected
+cell. This is valid for any nonnegative label weight. -/
+theorem costs_one_slot_delta (f : Table.Edge→Nat) (cs : List Cell) (n m : Nat→Nat)
+    (j d : Nat) (hj : j<cs.length)
+    (h : ∀ i (hi : i<cs.length), count cs[i] (m i)=count cs[i] (n i)+(if i=j then d else 0)) :
+    costs f cs m=costs f cs n+d*f cs[j].edge := by
+  induction cs generalizing n m j with
+  | nil => simp at hj
+  | cons c cs ih =>
+    cases j with
+    | zero =>
+      have h0 : count c (m 0)=count c (n 0)+d := by simpa using h 0 (by simp)
+      have ht := costs_congr_eff f cs (fun i=>m (i+1)) (fun i=>n (i+1))
+        (by intro i hi; simpa using h (i+1) (by simp; omega))
+      simp only [costs,List.getElem_cons_zero,h0,ht,Nat.add_mul]
+      omega
+    | succ j =>
+      have h0 : count c (m 0)=count c (n 0) := by simpa using h 0 (by simp)
+      have ht := ih (fun i=>n (i+1)) (fun i=>m (i+1)) j (by simp at hj; omega)
+        (by intro i hi; simpa using h (i+1) (by simp; omega))
+      simp only [costs,List.getElem_cons_succ,h0,ht]
+      omega
+
+/-- Literal emitted pair count and sum change by the exact selected
+original cell's coefficient, with no guess from the phase label. -/
+theorem expanded_slot_delta (N : Nat) (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2))
+    (j m : Nat) (hv : Vary A j) (hj : j<A.code.cells.length)
+    (label : Table.Edge→Nat) :
+    (expand label A.code.cells (bumpedCounts N A n j m)).length=
+      (expand label A.code.cells n).length+commonPeriod N*m ∧
+    (expand label A.code.cells (bumpedCounts N A n j m)).sum=
+      (expand label A.code.cells n).sum+commonPeriod N*m*label A.code.cells[j].edge := by
+  have hc := bumped_effective_delta N A t n h hr j m hv
+  constructor
+  · rw [expansion_length,expansion_length,
+      costs_one_slot_delta (fun _=>1) A.code.cells n (bumpedCounts N A n j m) j
+        (commonPeriod N*m) hj hc,Nat.mul_one]
+  · rw [expansion_charge,expansion_charge]
+    exact costs_one_slot_delta label A.code.cells n (bumpedCounts N A n j m) j
+      (commonPeriod N*m) hj hc
+
+/-- Actual full symmetric folded coefficient charge (NOT the
+ordinary decimal digit sum of an arbitrary interpreted value). -/
+def fullCharge (w : Word) : Nat := (fullCoefficients w).sum
+
+private theorem sum_reverse_nat (xs : List Nat) : xs.reverse.sum=xs.sum := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    simp [List.reverse_cons,sum_append_nat,ih,Nat.add_comm]
+
+theorem full_charge_pair_formula (w : Word) :
+    fullCharge w=2*w.pairs.sum+w.center.toList.sum := by
+  unfold fullCharge fullCoefficients
+  rw [sum_append_nat,sum_append_nat,sum_reverse_nat]
+  omega
+
+theorem physical_width_pair_formula (w : Word) :
+    width w=2*w.pairs.length+w.center.toList.length := by
+  unfold width fullCoefficients
+  simp only [List.length_append,List.length_reverse]
+  omega
+
+/-- Full original width and coefficient mass ledger for one
+selected varying physical slot. Both source and target gain
+exactly 2*N!*m width; their coefficient sums gain 2*N!*m times
+the ORIGINAL distinct input/output coefficient of the selected
+physical edge. Both centers and terminal extra are unchanged. -/
+def LayerLedger (N : Nat) (A : Layer) (t : Nat) (n : Nat→Nat) (j m : Nat) : Prop :=
+  ∃ c : Cell, A.code.cells[j]?=some c ∧ c.pump=true ∧
+    (bumpedSource N A n j m).center=(orbit t).word.center ∧
+    (bumpedTarget N A n j m).center=(orbit (t+1)).word.center ∧
+    width (bumpedSource N A n j m)=width (orbit t).word+2*(commonPeriod N*m) ∧
+    width (bumpedTarget N A n j m)=width (orbit (t+1)).word+2*(commonPeriod N*m) ∧
+    fullCharge (bumpedSource N A n j m)=fullCharge (orbit t).word+2*(commonPeriod N*m*c.edge.input) ∧
+    fullCharge (bumpedTarget N A n j m)=fullCharge (orbit (t+1)).word+2*(commonPeriod N*m*c.edge.output)
+
+theorem physical_layer_ledger (N : Nat) (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2))
+    (j m : Nat) (hv : Vary A j) : LayerLedger N A t n j m := by
+  have hj := varying_bound A j hv
+  let c := A.code.cells[j]
+  have hcv : c.pump=true := varying_is_pump N A.code A.modes t n h
+    (realizes_mono _ _ _ _ (by omega) hr) j hj hv
+  have hI := expanded_slot_delta N A t n h hr j m hv hj Table.Edge.input
+  have hO := expanded_slot_delta N A t n h hr j m hv hj Table.Edge.output
+  have heI := occurrence_source_exact A t n h
+  have heO := occurrence_target_exact A t n h
+  have hcI : (bumpedSource N A n j m).center=(orbit t).word.center := h.sourceCenter
+  have hcO : (bumpedTarget N A n j m).center=(orbit (t+1)).word.center := by
+    change A.code.terminal.outputCenter=_
+    rw [←heO]; rfl
+  have hlI : (bumpedSource N A n j m).pairs.length=
+      (orbit t).word.pairs.length+commonPeriod N*m := by
+    rw [←heI]
+    exact hI.1
+  have hlO : (bumpedTarget N A n j m).pairs.length=
+      (orbit (t+1)).word.pairs.length+commonPeriod N*m := by
+    rw [←heO]
+    change (expand Table.Edge.output A.code.cells (bumpedCounts N A n j m)++A.code.terminal.extra.toList).length=
+      (expand Table.Edge.output A.code.cells n++A.code.terminal.extra.toList).length+commonPeriod N*m
+    simp only [List.length_append,hO.1]
+    omega
+  have hsI : (bumpedSource N A n j m).pairs.sum=(orbit t).word.pairs.sum+
+      commonPeriod N*m*c.edge.input := by
+    rw [←heI]
+    exact hI.2
+  have hsO : (bumpedTarget N A n j m).pairs.sum=(orbit (t+1)).word.pairs.sum+
+      commonPeriod N*m*c.edge.output := by
+    rw [←heO]
+    change (expand Table.Edge.output A.code.cells (bumpedCounts N A n j m)++A.code.terminal.extra.toList).sum=
+      (expand Table.Edge.output A.code.cells n++A.code.terminal.extra.toList).sum+
+        commonPeriod N*m*c.edge.output
+    simp only [sum_append_nat,hO.2]
+    dsimp [c]
+    omega
+  refine ⟨c,List.getElem?_eq_getElem hj,hcv,hcI,hcO,?_,?_,?_,?_⟩
+  · rw [physical_width_pair_formula,physical_width_pair_formula,hlI,hcI]
+    omega
+  · rw [physical_width_pair_formula,physical_width_pair_formula,hlO,hcO]
+    omega
+  · rw [full_charge_pair_formula,full_charge_pair_formula,hsI,hcI]
+    omega
+  · rw [full_charge_pair_formula,full_charge_pair_formula,hsO,hcO]
+    omega
+
+#print axioms bumped_count_delta
+#print axioms bumped_effective_delta
+#print axioms costs_one_slot_delta
+#print axioms expanded_slot_delta
+#print axioms full_charge_pair_formula
+#print axioms physical_width_pair_formula
+#print axioms physical_layer_ledger
+end Fusion196.RLEFlowLedger
