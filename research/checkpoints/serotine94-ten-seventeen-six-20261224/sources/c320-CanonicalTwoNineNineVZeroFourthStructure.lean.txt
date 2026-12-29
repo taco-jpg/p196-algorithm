@@ -1,0 +1,213 @@
+import P196.Direct196Nongrowth.CanonicalTailZeroZeroForwardFourth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Refine the original-tail V=0 arm on SAME b,c,d and the retained d->c->b->a
+maps. The c reflected-fourth transition and b3 in15/16 force c3 in9/18.
+Under low3c=1, c3=18; the retained dNG row with low2c=1 cannot emit18.
+The surviving SAME d is nongrowing [5,1,17,18], with both fourth ports1.
+The full7 result retains the whole prior tail-bit carrier. V=0 stays a
+conclusion guard. No new word, edge, clock, or caller premise is added.
+The separate low3c=0/b3=16 branch is not further investigated here.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.TwoNineNineGrowingIncoming
+  Direct196Nongrowth.TwoNineNineNongrowingIncoming
+  Direct196Nongrowth.OneFourNineIncoming
+  Direct196Nongrowth.TenThreeTwelveSixFifteenIncoming
+  Direct196Nongrowth.CanonicalTwoNineNineNongrowingForwardFourth
+  Direct196Nongrowth.CanonicalTailZeroZeroForwardFourth
+
+namespace Direct196Nongrowth.CanonicalTwoNineNineVZeroFourthStructure
+
+def TwoNineNineLargeForwardFourthData
+    (a b c d : Nat → Nat) (LA LB LC LD : Nat) : Prop :=
+  TwoNineNineNongrowingForwardFourthData a b c LA LB LC ∧
+  OneFourNineTwoOlderProfileData c b d LC LB LD ∧
+  (b 3 = 15 ∨ b 3 = 16) ∧
+  (c 3 = 9 ∨ c 3 = 18) ∧
+  (carry c 3 = 1 →
+    c 3 = 18 ∧ carry c (LC - 3) = 1 ∧ carry c 2 = 0 ∧
+    carry d LD = 0 ∧ Prefix d LD 5 1 17 ∧ d 3 = 18 ∧
+    carry d (LD - 4) = 1 ∧ carry d 4 = 1)
+
+private theorem large_fourth_scalar
+    (X B R Q Y : Nat)
+    (boundX : X ≤ 18) (bitB : B ≤ 1) (bitR : R ≤ 1) (bitQ : Q ≤ 1)
+    (back : R = (X + Q) / 10)
+    (emission : Y = (X + B) % 10 + (6 + 9 * B + R) % 10)
+    (largeY : Y = 15 ∨ Y = 16) :
+    (X = 9 ∨ X = 18) ∧ (B = 1 → X = 18 ∧ R = 1) := by
+  have casesB : B = 0 ∨ B = 1 := by omega
+  have casesR : R = 0 ∨ R = 1 := by omega
+  have casesQ : Q = 0 ∨ Q = 1 := by omega
+  rcases casesB with zeroB | oneB <;>
+    rcases casesR with zeroR | oneR <;>
+    rcases casesQ with zeroQ | oneQ <;>
+    rcases largeY with fifteen | sixteen <;>
+    refine ⟨by omega, ?_⟩ <;>
+    intro one <;> exact ⟨by omega, by omega⟩
+
+private theorem eighteen_nongrowing_scalar
+    (X A Q : Nat) (boundX : X ≤ 18) (bitA : A ≤ 1) (bitQ : Q ≤ 1)
+    (back : 1 = (X + Q) / 10)
+    (emission : 18 = (X + (1 - A)) % 10 + (X + Q) % 10) :
+    A = 0 ∧ X = 18 ∧ Q = 1 := by
+  have casesA : A = 0 ∨ A = 1 := by omega
+  have casesQ : Q = 0 ∨ Q = 1 := by omega
+  rcases casesA with zeroA | oneA <;>
+    rcases casesQ with zeroQ | oneQ <;>
+    exact ⟨by omega, by omega, by omega⟩
+
+theorem physical_two_nine_nine_large_forward_fourth
+    (a b c d : Nat → Nat) (LA LB LC LD : Nat)
+    (forward : TwoNineNineNongrowingForwardFourthData a b c LA LB LC)
+    (older : OneFourNineTwoOlderProfileData c b d LC LB LD)
+    (largeB : b 3 = 15 ∨ b 3 = 16) :
+    TwoNineNineLargeForwardFourthData a b c d LA LB LC LD := by
+  have keepForward := forward
+  have keepOlder := older
+  have keepLarge := largeB
+  rcases forward with ⟨_, _, _, _, _, _, _, emissionB, _⟩
+  rcases older with ⟨incomingC, haD, edgeD, incomingD⟩
+  rcases incomingC with
+    ⟨haC, _, _, _, _, _, fitC, _, _, _, bitThirdC, _, _, bitHighThirdC, _⟩
+  have indexC : LC - 1 - 3 = LC - 4 := by omega
+  have bitFourthC := carry_bounded c LC haC.2.2.1 (LC - 4) (by omega)
+  have backC : carry c (LC - 3) =
+      (c 3 + carry c (LC - 4)) / 10 := by
+    simpa only [indexC] using
+      (folded_carry_transition c LC 3 (by omega) haC.2.2.2.1).2
+  have fourth := large_fourth_scalar (c 3) (carry c 3)
+    (carry c (LC - 3)) (carry c (LC - 4)) (b 3)
+    (haC.2.2.1 3 (by omega)) bitThirdC bitHighThirdC bitFourthC
+    backC emissionB largeB
+  refine ⟨keepForward, keepOlder, keepLarge, fourth.1, ?_⟩
+  intro oneThirdC
+  have eighteenC := (fourth.2 oneThirdC).1
+  have oneHighThirdC := (fourth.2 oneThirdC).2
+  rcases incomingD with ⟨_, _, _, _, bitSecondC, _, _, modes⟩
+  rcases modes with nongrowing | growing
+  · rcases nongrowing with
+      ⟨nongrowingD, _, fitD, prefixD, _, _, lowThirdD, _, _, highThirdD⟩
+    have indexD : LD - 1 - 3 = LD - 4 := by omega
+    have bitFourthD := carry_bounded d LD haD.2.2.1 (LD - 4) (by omega)
+    have backD : 1 = (d 3 + carry d (LD - 4)) / 10 := by
+      have equation := highThirdD.symm.trans
+        (folded_carry_transition d LD 3 (by omega) haD.2.2.2.1).2
+      simpa only [oneThirdC, indexD] using equation
+    have emissionC : 18 =
+        (d 3 + (1 - carry c 2)) % 10 +
+          (d 3 + carry d (LD - 4)) % 10 := by
+      calc
+        18 = c 3 := eighteenC.symm
+        _ = nextColumns d LD 3 := edgeD.2 3 (by omega)
+        _ = (d 3 + (1 - carry c 2)) % 10 +
+            (d 3 + carry d (LD - 4)) % 10 := by
+          simpa only [lowThirdD, indexD] using
+            (folded_emission_no_overflow d LD 3 (by omega)
+              haD.2.2.2.1 nongrowingD)
+    have source := eighteen_nongrowing_scalar (d 3) (carry c 2)
+      (carry d (LD - 4)) (haD.2.2.1 3 (by omega))
+      bitSecondC bitFourthD backD emissionC
+    have zeroSecondC := source.1
+    have eighteenD := source.2.1
+    have oneHighFourthD := source.2.2
+    have prefixDExact : Prefix d LD 5 1 17 := by
+      simpa only [zeroSecondC, oneThirdC, Nat.mul_zero, Nat.add_zero,
+        Nat.sub_zero, Nat.reduceMul, Nat.reduceAdd] using prefixD
+    have oneLowFourthD : carry d 4 = 1 := by
+      have low := (folded_carry_transition d LD 3 (by omega) haD.2.2.2.1).1
+      simpa only [Nat.reduceAdd, lowThirdD, zeroSecondC, eighteenD,
+        Nat.sub_zero, Nat.reduceDiv] using low
+    exact ⟨eighteenC, oneHighThirdC, zeroSecondC, nongrowingD,
+      prefixDExact, eighteenD, oneHighFourthD, oneLowFourthD⟩
+  · have zeroThirdC := growing.2.2.2.2.1
+    have impossible : False := by omega
+    exact impossible.elim
+
+def CanonicalTwoNineNineVZeroFourthStructureData
+    (time : Nat) (a : Nat → Nat) (LA H J V : Nat) : Prop :=
+  CanonicalTwoNineNineNongrowingTailBitData time a LA H J V ∧
+  ∃ (b c : Nat → Nat) (LB LC : Nat),
+  Canonical (orbit 196 (time - 40)) b LB ∧
+  Canonical (orbit 196 (time - 41)) c LC ∧
+  (time - 40) + 1 = time - 39 ∧
+  (time - 41) + 1 = time - 40 ∧
+  PhysicalStep (columnSum b LB) (columnSum a LA) LB LA ∧
+  PhysicalStep (columnSum c LC) (columnSum b LB) LC LB ∧
+  Admissible LB (columnSum b LB) ∧
+  Admissible LC (columnSum c LC) ∧
+  4 ≤ time - 40 ∧ 3 ≤ time - 41 ∧
+  (carry (columnSum b LB) LB = 1 →
+    TwoNineNineGrowingIncomingData
+      (columnSum b LB) (columnSum a LA) LB LA ∧
+    carry (columnSum b LB) 2 = 0 ∧
+    Prefix (columnSum b LB) LB 11 7 (2 + 9 * carry (columnSum b LB) 3)) ∧
+  (carry (columnSum b LB) LB = 0 →
+    TwoNineNineNongrowingOlderProfileData
+      (columnSum b LB) (columnSum a LA) (columnSum c LC) LB LA LC ∧
+    ∃ (d : Nat → Nat) (LD : Nat),
+    Canonical (orbit 196 (time - 42)) d LD ∧
+    2 ≤ time - 42 ∧
+    (time - 42) + 1 = time - 41 ∧
+    time - 42 < time - 41 ∧
+    PhysicalStep (columnSum d LD) (columnSum c LC) LD LC ∧
+    Admissible LD (columnSum d LD) ∧
+    OneFourNineTwoOlderProfileData
+      (columnSum c LC) (columnSum b LB) (columnSum d LD) LC LB LD ∧
+    ∃ (e f g : Nat → Nat) (LE LF LG : Nat),
+    Canonical (orbit 196 (time - 43)) e LE ∧
+    Canonical (orbit 196 (time - 44)) f LF ∧
+    Canonical (orbit 196 (time - 45)) g LG ∧
+    (time - 43) + 1 = time - 42 ∧
+    (time - 44) + 1 = time - 43 ∧
+    (time - 45) + 1 = time - 44 ∧
+    PhysicalStep (columnSum e LE) (columnSum d LD) LE LD ∧
+    PhysicalStep (columnSum f LF) (columnSum e LE) LF LE ∧
+    PhysicalStep (columnSum g LG) (columnSum f LF) LG LF ∧
+    Admissible LE (columnSum e LE) ∧
+    Admissible LF (columnSum f LF) ∧
+    Admissible LG (columnSum g LG) ∧
+    9 ≤ LC ∧ 10 ≤ LB ∧ 10 ≤ LA ∧ 53 ≤ time ∧
+    TwoNineNineNongrowingForwardFourthData
+      (columnSum a LA) (columnSum b LB) (columnSum c LC) LA LB LC ∧
+    ((columnSum b LB) 3 ≤ 14 → V = 1) ∧
+    (V = 0 → (columnSum b LB) 3 = 15 ∨ (columnSum b LB) 3 = 16) ∧
+    (V = 0 → carry (columnSum c LC) 3 = 1 → (columnSum b LB) 3 = 15) ∧
+    (V = 0 →
+      TwoNineNineLargeForwardFourthData
+        (columnSum a LA) (columnSum b LB) (columnSum c LC) (columnSum d LD)
+        LA LB LC LD))
+
+theorem actual_two_nine_nine_vzero_fourth_structure
+    (time : Nat) (a : Nat → Nat) (LA H J V : Nat)
+    (data : CanonicalTwoNineNineNongrowingTailBitData time a LA H J V) :
+    CanonicalTwoNineNineVZeroFourthStructureData time a LA H J V := by
+  have wholeData := data
+  rcases data with
+    ⟨older, b, c, LB, LC, canB, canC, clockB, clockC, edgeB, edgeC,
+      haB, haC, ageB, ageC, growingBranch, nongrowingBranch⟩
+  refine ⟨wholeData, b, c, LB, LC, canB, canC, clockB, clockC,
+    edgeB, edgeC, haB, haC, ageB, ageC, growingBranch, ?_⟩
+  intro nongrowingB
+  rcases nongrowingBranch nongrowingB with
+    ⟨dataB, d, LD, canD, ageD, clockD, earlierD, edgeD, haD, dataD,
+      e, f, g, LE, LF, LG, canE, canF, canG, clockE, clockF, clockG,
+      edgeE, edgeF, edgeG, haE, haF, haG, nineC, tenB, tenA, clockFiftyThree,
+      forward, smallForces, zeroRows, zeroOne⟩
+  refine ⟨dataB, d, LD, canD, ageD, clockD, earlierD, edgeD, haD, dataD,
+    e, f, g, LE, LF, LG, canE, canF, canG, clockE, clockF, clockG,
+    edgeE, edgeF, edgeG, haE, haF, haG, nineC, tenB, tenA, clockFiftyThree,
+    forward, smallForces, zeroRows, zeroOne, ?_⟩
+  intro zeroV
+  exact physical_two_nine_nine_large_forward_fourth
+    (columnSum a LA) (columnSum b LB) (columnSum c LC) (columnSum d LD)
+    LA LB LC LD forward dataD (zeroRows zeroV)
+
+end Direct196Nongrowth.CanonicalTwoNineNineVZeroFourthStructure

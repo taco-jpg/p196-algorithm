@@ -1,0 +1,40 @@
+function amendRemaining15Terminal18(boxes,U,prefix){
+"use strict";
+const checks=[];function ck(label,p){checks.push({label,pass:!!p});if(!p)throw Error(label);}
+function read(name,json=true){const b=boxes[name];ck(name+" exact input",typeof b.raw==="string"&&U.bytes(b.raw)===b.pin.bytes&&U.git(b.raw)===b.pin.blob&&U.sha256(b.raw)===b.pin.sha256);return json?JSON.parse(b.raw):b.raw;}
+function pin(raw,path){return {path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}
+const oldW=read("workflow_R0",false),oldP=read("proposal_R0"),oldC=read("controls_R0"),wrapper=read("wrapper",false);
+const before='          assert acceptance["endpoint_count"]==25 and acceptance["canonical_verifier_invoked"] is False';
+const after='          assert acceptance["endpoint_count"]==18 and acceptance["canonical_verifier_invoked"] is False';
+ck("unique measured terminal defect",oldW.split(before).length===2&&oldW.split(after).length===1);
+const workflow=oldW.replace(before,after);
+ck("exact single-span whole workflow inverse",workflow.replace(after,before)===oldW&&U.bytes(workflow)===U.bytes(oldW));
+ck("wrapper actual terminal18",wrapper.includes('"endpoint_count":18')||wrapper.includes('"endpoint_count": 18'));
+ck("fixed15/18/146 unchanged",oldP.scope.fresh_modules===15&&oldP.scope.theorem_endpoints===18&&oldP.scope.full_explicit_inputs===146);
+const workflowPin=pin(workflow,prefix+"controls/c321-remaining15-recovered123-terminal18-R1-workflow-PREPARATION_ONLY.yml.txt");
+const workflowConservation=U.canonical({schema:"P196_C321_REMAINING15_TERMINAL18_WORKFLOW_CONSERVATION_V1",author:"/root/verification_route",finding_origin:"Genuine BP source review message: final endpoint_count25 mismatched actual wrapper18.",before:boxes.workflow_R0.pin,selected:workflowPin,unique_edit:{before,after},whole_inverse_matches:true,outside_bytes:U.bytes(oldW.replace(before,"")),outside_sha256:U.sha256(oldW.replace(before,"")),changed_assertion_only:true,wrapper_literal:boxes.wrapper.pin,old_SOURCE40_scope:"Saved textual checks did not inspect this terminal value; this measured finding supersedes no other source result.",Python:"NOT_RUN",native:"NOT_RUN"});
+const conservationPin=pin(workflowConservation,prefix+"controls/c321-remaining15-terminal18-R1-workflow-conservation.json");
+const newP=JSON.parse(JSON.stringify(oldP)),newC=JSON.parse(JSON.stringify(oldC)),pEdits=[],cEdits=[];
+function replace(o,path,after,ledger){let x=o;for(const k of path.slice(0,-1))x=x[k];const k=path[path.length-1],before=x[k];ledger.push({path,before,after});x[k]=after;}
+replace(newP,["selected","workflow_template"],workflowPin,pEdits);
+const required=oldP.required_input_pins.slice();
+ck("old workflow pin retained once",required.filter(p=>p.blob===boxes.workflow_R0.pin.blob&&p.path===boxes.workflow_R0.pin.path).length===1);
+ck("R1 workflow/conservation are new paths",!required.some(p=>p.path===workflowPin.path||p.path===conservationPin.path));
+required.push(workflowPin,conservationPin);
+replace(newP,["required_input_pins"],required,pEdits);
+const proposal=U.canonical(newP),proposalPin=pin(proposal,prefix+"controls/c321-remaining15-terminal18-R1-actual-construction-PREPARATION_ONLY.json");
+replace(newC,["selected","workflow_template"],workflowPin,cEdits);
+replace(newC,["proposal"],proposalPin,cEdits);
+replace(newC,["complete_sources","workflow_template"],workflow,cEdits);
+replace(newC,["required_input_pins"],required,cEdits);
+const controls=U.canonical(newC),controlsPin=pin(controls,prefix+"controls/c321-remaining15-terminal18-R1-controls-PREPARATION_ONLY.json");
+function inverse(o,edits,raw,label){const x=JSON.parse(JSON.stringify(o));for(const e of [...edits].reverse()){let p=x;for(const k of e.path.slice(0,-1))p=p[k];const k=e.path[e.path.length-1];ck(label+" inverse "+e.path.join("."),U.eq(p[k],e.after));p[k]=e.before;}ck(label+" whole byte inverse",U.canonical(x)===raw);}
+inverse(newP,pEdits,boxes.proposal_R0.raw,"proposal");inverse(newC,cEdits,boxes.controls_R0.raw,"controls");
+const oldWatches=oldW.split("\n").filter(l=>l.startsWith("      - '")),newWatches=workflow.split("\n").filter(l=>l.startsWith("      - '"));
+ck("all32 ordered watches literal",oldWatches.length===32&&U.eq(oldWatches,newWatches));
+ck("one actual digest placeholder",workflow.split("__P196_MANIFEST_SHA256__").length===2);
+ck("18 endpoint terminal selected",workflow.includes(after)&&!workflow.includes(before));
+const propagation=U.canonical({schema:"P196_C321_REMAINING15_TERMINAL18_R1_PROPAGATION_INVERSE_V1",input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),workflow_conservation:conservationPin,proposal:{selected:proposalPin,edits:pEdits,whole_inverse:true},controls:{selected:controlsPin,edits:cEdits,whole_inverse:true},unchanged_wrapper:boxes.wrapper.pin,all_old16_files_literal:true,provider123_rows_unchanged:true,new_theorem_source_changes:0,new_audit_changes:0,Python:"NOT_RUN",native:"NOT_RUN"});
+const result=U.canonical({schema:"P196_C321_REMAINING15_TERMINAL18_R1_AUTHOR_V1",check_count:checks.length,all_checks_pass:checks.every(r=>r.pass),checks,source_correction_count:1,source_correction:"One existing final endpoint assertion25 becomes18; exact source and complete control metadata inverses preserved.",scope:oldP.scope,output_pins:{workflow:workflowPin,workflow_conservation:conservationPin,proposal:proposalPin,controls:controlsPin,propagation:pin(propagation,prefix+"controls/c321-remaining15-terminal18-R1-propagation-inverse.json")},Python:"NOT_RUN",native:"NOT_RUN",original_endpoint_calls:0,opaque_body_reads:0,ref_actions:0});
+return {workflow,workflowConservation,proposal,controls,propagation,result};
+}
