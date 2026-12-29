@@ -34,8 +34,8 @@ STATE = {
     "branch": BRANCH,
     "original_base": ORIGINAL_BASE,
     "frozen_preparation": FROZEN_PREPARATION,
-    "native_pairs": 196,
-    "native_public_endpoints": 837,
+    "native_pairs": 215,
+    "native_public_endpoints": 936,
     "finite_checkpoint_blocks": 12,
     "finite_certified_through": 6144,
     "endpoint_scope": "Counts are checked artifact interfaces, including attributed historical compatibility interfaces, arithmetic helpers, history projections and finite checkpoints; they are not counts of new mathematical results.",
@@ -43,7 +43,9 @@ STATE = {
     "additional_historical_interfaces_zero_novelty": 11,
     "legacy_duplicate011_disclosed": True,
     "legacy_duplicate011_new_credit": 0,
-    "new_public_endpoints": 833,
+    "new_public_endpoints": 932,
+    "computation_support_modules_zero_novelty": 3,
+    "computation_support_interfaces_zero_novelty": 26,
     "historical_cache_pairs": 1,
     "historical_cache_endpoints": 4,
     "new_canonical_admissions": 0,
@@ -256,7 +258,7 @@ def main():
     message = OUT / "commit-message.txt"
     message.write_text(
         "Archive checkpoint162 native evidence and regenerate the canonical research catalog\n\n"
-        "Preserve 196 checked pairs including one historical cache, 833 newly checked export entries, and exact failed variants.\n"
+        "Preserve 215 checked pairs including one historical cache, 932 newly checked export entries, and exact failed variants.\n"
         "Scope: actual-orbit restrictions, exact history maps, generic arithmetic support and 12 finite checkpoint blocks.\n"
         "Owned registry count remains 261; Decimal196 is open.\n"
         "The unexpected legacy duplicate011 is disclosed with zero additional mathematical credit.\n"
