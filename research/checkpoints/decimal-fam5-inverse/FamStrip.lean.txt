@@ -1,0 +1,124 @@
+import FamGap
+
+/-! Carry sums across a reflected odd segment. -/
+set_option autoImplicit false
+namespace DecimalFam5
+open Agent107.FoldedTransducer FoldedDecimal DecimalDigits Canonical121
+
+/-- Outgoing carry at the end of an odd segment of half-length k. -/
+def exitBit (q : Nat → Nat) (i k : Nat) : Nat := carry q (i + (2*k+1))
+
+/-- Signed outgoing carry sum on exactly the same odd segment. -/
+def band (q : Nat → Nat) (i k : Nat) : Int :=
+  alt (fun j => carry q (i+j+1)) (2*k+1)
+
+def gate (a : Nat) : Nat := if a = 14 then 1 else 0
+
+theorem strip_end {q : Nat → Nat} {L i k : Nat} (had : Admissible L q)
+    (hlen : L = 2*(i+(k+1))+1) :
+    exitBit q i (k+1) = (q i + exitBit q (i+1) k) / 10 := by
+  have hw : i+(2*(k+1)+1) = (i+1+(2*k+1))+1 := by omega
+  have hm := had.2.2.2.1 i (by omega)
+  rw [show L-1-i = i+1+(2*k+1) by omega] at hm
+  unfold exitBit
+  rw [hw,carry,← hm]
+
+theorem strip_band (q : Nat → Nat) (i k : Nat) :
+    band q i (k+1) =
+      (carry q (i+1) : Int) + (exitBit q i (k+1) : Int) - band q (i+1) k := by
+  let f := fun j => carry q (i+j+1)
+  have hs : alt (fun j => f (j+1)) (2*k+1) = band q (i+1) k := by
+    apply alt_congr
+    intro j _
+    unfold f
+    congr 1
+    omega
+  have he : f (2*k+1+1) = exitBit q i (k+1) := by
+    unfold f exitBit
+    congr 1
+  change alt f (2*(k+1)+1) = _
+  rw [show 2*(k+1)+1 = 2*k+1+1+1 by omega, alt_snoc,alt_shift f,
+      PaperMod11.paritySign_mod,if_pos (show (2*k+1+1)%2 = 0 by omega),hs,he,Int.one_mul]
+  have : f 0 = carry q (i+1) := rfl
+  omega
+
+theorem strip_letters {q : Nat → Nat} {i a : Nat} {xs : List Nat}
+    (h : letters (a::xs).length (fun j => q (i+j)) = a::xs) :
+    q i = a ∧ letters xs.length (fun j => q (i+1+j)) = xs := by
+  unfold letters at h ⊢
+  rw [List.length_cons,List.ofFn_succ] at h
+  obtain ⟨h0,ht⟩ := List.cons.inj h
+  refine ⟨h0,?_⟩
+  apply Eq.trans _ ht
+  congr 1
+  funext j
+  simp only [Fin.val_succ]
+  congr 1
+  omega
+
+theorem marker_low {L i a : Nat} {q : Nat → Nat} (had : Admissible L q)
+    (hi : i < L) (hx : q i = a) (ha : a = 4 ∨ a = 14) :
+    carry q (i+1) = gate a := by
+  have hb := carry_bounded q L had.2.2.1 i (by omega)
+  rw [carry,hx]
+  have hv : carry q i = 0 ∨ carry q i = 1 := by omega
+  rcases ha with rfl|rfl <;> rcases hv with h|h <;> rw [h] <;> decide
+
+/-- The incoming bit matters only when an interior begins with a nine.
+The marker at the center supplies the base case even on an empty half. -/
+theorem Spaced.signed_segment {a : Nat} {b : Bool} {xs : List Nat} {c : Option Nat}
+    (h : Spaced a b xs c) (ha : a = 4 ∨ a = 14) {q : Nat → Nat} {L : Nat}
+    (had : Admissible L q) (i : Nat) (hlen : L = 2*(i+xs.length)+1)
+    (hp : letters xs.length (fun j => q (i+j)) = xs)
+    (hc : c = some (q (i+xs.length)))
+    (hi : xs.head? = some 9 → carry q i = 1 - gate a) :
+    exitBit q i xs.length = gate a ∧
+    2 * band q i xs.length = 1 + (if a = 14 then phase xs else -phase xs) := by
+  induction h generalizing i with
+  | center a =>
+      have hm : q i = a := (Option.some.inj hc).symm
+      have hg := marker_low had (i := i) (by simp at hlen; omega) hm ha
+      refine ⟨hg,?_⟩
+      have hb : band q i 0 = (carry q (i+1) : Int) := by
+        change alt (fun j => carry q (i+j+1)) (0+1) = _
+        rw [alt_shift]
+        exact Int.sub_zero _
+      rw [List.length_nil,hb,hg]
+      rcases ha with rfl|rfl <;> decide
+  | @nine a b xs c h ih =>
+      obtain ⟨hq,ht⟩ := strip_letters (i:=i) (q:=q) hp
+      have hs := hi rfl
+      have hl : carry q (i+1) = 1-gate a := by
+        rw [carry,hq,hs]
+        rcases ha with rfl|rfl <;> decide
+      rw [List.length_cons] at hlen hc ⊢
+      have hi' : c = some (q (i+1+xs.length)) := by
+        rw [show i+1+xs.length = i+(xs.length+1) by omega]
+        exact hc
+      obtain ⟨hf,hv⟩ := ih ha (i+1) (by omega) ht hi' (fun _ => hl)
+      have he : exitBit q i (xs.length+1) = gate a := by
+        rw [strip_end had hlen,hq,hf]
+        rcases ha with rfl|rfl <;> decide
+      refine ⟨he,?_⟩
+      rw [strip_band,hl,he,phase,if_pos rfl]
+      rcases ha with rfl|rfl <;> simp [gate] at hv ⊢ <;> omega
+  | @marker a xs c h ih =>
+      obtain ⟨hq,ht⟩ := strip_letters (i:=i) (q:=q) hp
+      rw [List.length_cons] at hlen hc ⊢
+      have hl := marker_low had (i := i) (by omega) hq ha
+      have hi' : c = some (q (i+1+xs.length)) := by
+        rw [show i+1+xs.length = i+(xs.length+1) by omega]
+        exact hc
+      have hg : gate a = 1-gate (18-a) := by rcases ha with rfl|rfl <;> decide
+      obtain ⟨hf,hv⟩ := ih (by omega) (i+1) (by omega) ht hi' (fun _ => hl.trans hg)
+      have he : exitBit q i (xs.length+1) = gate a := by
+        rw [strip_end had hlen,hq,hf]
+        rcases ha with rfl|rfl <;> decide
+      refine ⟨he,?_⟩
+      rw [strip_band,hl,he,phase,if_neg (show a ≠ 9 by omega)]
+      rcases ha with rfl|rfl <;> simp [gate] at hv ⊢ <;> omega
+
+#print axioms strip_end
+#print axioms strip_band
+#print axioms Spaced.signed_segment
+end DecimalFam5

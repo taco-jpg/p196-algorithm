@@ -90,3 +90,11 @@ do
   lean4checker "$m"
 done
 lean "${flags[@]}" FamAuditGap.lean
+
+for m in FamStrip FamResidue
+do
+  lean "${flags[@]}" -o "$obj/$m.olean" "$m.lean"
+  sha256sum "$m.lean" "$obj/$m.olean"
+  lean4checker "$m"
+done
+lean "${flags[@]}" FamAuditResidue.lean

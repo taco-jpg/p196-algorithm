@@ -35,3 +35,17 @@ The alternating digit sum O starts with a plus sign at the units digit. [Decimal
 The signed arithmetic imports [Alternating121 and CarryMemory](https://github.com/taco-jpg/p196-algorithm/tree/bb4bb170ed3594390646eb7fd36839dc8b67f94e/research/checkpoints/canonical-alternating-121) from PR #527. See the exact [provider checksums](evidence/third/provider.json) and pinned source fetch in [reproduce.sh](reproduce.sh). The signed branch imports FamSpacing and uses a separate object directory for the matched provider dependencies. The earlier count branch is unchanged.
 
 [Third verification](evidence/third/verification.log) covers FamGap attempt 2, FamOdd attempt 1 and [the imported endpoints](FamAuditGap.lean.txt). The [attempt archive](evidence/third/attempts.tar.xz) preserves the failed first elaboration and both successes. The first FamOdd replay was [interrupted](evidence/third/interrupted.log) before a verdict. The unchanged object then passed replay. The [provisional status](evidence/third/PROVISIONAL.md) describes the earlier snapshot at [9e2c2999](https://github.com/taco-jpg/p196-algorithm/commit/9e2c29997373f45fa3bdfe90d394ce166f016a5d). These conditions leave the residual family open.
+
+## The ordinary integer two steps before a hit
+
+[DecimalFam5.orbit_residue](FamResidue.lean.txt) proves the following implication at every time and every parameter r.
+
+```
+orbit 196 t = 55 * (10^(2*r+2)+1)  →  orbit 196 (t-2) % 121 = 33
+```
+
+For an actual hit let O₄ and O₃ denote the alternating digit sums at t−4 and t−3. Let K₄ be the alternating sum of all outgoing carries in the addition at t−4, including the top carry. In each case the units sign is positive. [orbit_coupling](FamResidue.lean.txt) gives **O₄ = 5 K₄ − 2**, **O₄ + 5 O₃ = −22** and **K₄ ≡ 7 modulo 11**.
+
+[Spaced.signed_segment](FamStrip.lean.txt) strips one reflected pair at a time. The inner segment with first expected marker 14 has final carry one. Its signed sum B satisfies `2 B = 1 + phase xs`. The two outer tens give `2 K₄ = 3 − phase xs`. The signed deviation identity from the previous checkpoint then fixes O₄. Applying the two parity branches of [Canonical121.step121](https://github.com/taco-jpg/p196-algorithm/blob/bb4bb170ed3594390646eb7fd36839dc8b67f94e/research/checkpoints/canonical-alternating-121/Alternating121.lean.in) gives the numerical residue. All digit witnesses are canonical for the original decimal orbit.
+
+[Fourth verification](evidence/fourth/verification.log) records both kernel replays and [eight imported endpoints](FamAuditResidue.lean.txt). The accepted sources are FamStrip attempt 2 and FamResidue attempt 3. The [attempt archive](evidence/fourth/attempts.tar.xz) preserves all diagnostics and source variants. [Object archive](evidence/fourth/objects.tar.xz) and [hashes](evidence/fourth/verified.sha256) cover the two newly checked modules. The general decimal question and exclusion of this family both remain open.
