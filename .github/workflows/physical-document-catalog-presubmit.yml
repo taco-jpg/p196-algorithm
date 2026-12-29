@@ -38,13 +38,25 @@ jobs:
               return subprocess.check_output(['git', *args], text=True).strip()
           head = git('rev-parse', 'HEAD')
           parents = [line.split()[1] for line in git('cat-file', '-p', head).splitlines() if line.startswith('parent ')]
-          assert head == os.environ['GITHUB_SHA']
-          assert parents == [pr['base']['sha'], pr['head']['sha']], (head, parents)
-          receipt = {'pr': pr['number'], 'base': parents[0], 'head': parents[1],
+          # GitHub's event base.sha can lag main even when the synthetic merge
+          # commit already contains a newer base. The immutable merge object
+          # and its actual parents are authoritative, never the event base alone.
+          receipt = {'pr': pr['number'], 'event_base': pr['base']['sha'],
+                     'event_head': pr['head']['sha'], 'actual_parents': parents,
                      'merge_commit': head, 'input_tree': git('rev-parse', 'HEAD^{tree}'),
                      'run_id': os.environ['GITHUB_RUN_ID'], 'run_attempt': os.environ['GITHUB_RUN_ATTEMPT']}
           (out/'input.json').write_text(json.dumps(receipt, indent=2)+'\n')
+          assert head == os.environ['GITHUB_SHA']
+          assert len(parents) == 2 and parents[1] == pr['head']['sha'], (head, parents)
+          refs = dict((line.split()[1],line.split()[0]) for line in git('ls-remote','origin',
+                      'refs/heads/main','refs/heads/'+pr['head']['ref']).splitlines())
+          assert refs['refs/heads/'+pr['head']['ref']] == parents[1], 'PR head advanced before checkout validation'
+          receipt.update({'base':parents[0], 'head':parents[1], 'live_main_at_start':refs['refs/heads/main'],
+                          'base_current_at_start':parents[0] == refs['refs/heads/main']})
+          (out/'input.json').write_text(json.dumps(receipt, indent=2)+'\n')
           print(json.dumps(receipt, sort_keys=True), flush=True)
+          # No publication here; a later publisher must compare the actual base
+          # and head against live refs and the exact checked tree.
           commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
                      'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
                      '39e7ef50f24e0034472ea72c41fae81991c9eba7',
@@ -133,7 +145,9 @@ jobs:
               if not row.get('deleted'):
                   row['git_blob'] = git('rev-parse', ':'+row['path']).decode().strip()
           receipt = json.loads((out/'input.json').read_text())
-          receipt.update({'checked_tree':tree,'generated_changes':records,'all_organization_gates_passed':True})
+          live_main = git('ls-remote','origin','refs/heads/main').decode().split()[0]
+          receipt.update({'checked_tree':tree,'generated_changes':records,'all_organization_gates_passed':True,
+                          'live_main_at_finish':live_main,'base_current_at_finish':receipt['base']==live_main})
           (out/'checked-tree.json').write_text(json.dumps(receipt,indent=2)+'\n')
           print('CHECKED_TREE',tree,'GENERATED_CHANGES',len(records),flush=True)
           PY
