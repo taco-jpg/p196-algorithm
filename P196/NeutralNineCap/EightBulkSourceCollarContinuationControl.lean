@@ -55,7 +55,12 @@ private theorem fixed_clock :
       phase 23%2=1 ∧ shift 23=3 ∧ shift (next 23)=3 ∧
       lowIn 23=1 ∧ (word (next 23)).getD 0 0=8 := by
     decide +kernel
-  have hs := existingContinuationSchedule (⟨23,by decide⟩ : Fin 304)
+  have hs :
+      phase (next 23)%2=1-phase 23%2 ∧
+      shift (next 23)=(shift 23+(tableFrame (23%76)).targetLeft.length)%8 ∧
+      (tableFrame (23%76)).highLeft0.length=1-phase 23%2 ∧
+      (tableFrame (23%76)).targetLeft.length<2 :=
+    existingContinuationSchedule (⟨23,by decide⟩ : Fin 304)
   have hg := hs.2.2.1
   simp only [hp,Nat.sub_self] at hg
   have hcropStep := hs.2.1
