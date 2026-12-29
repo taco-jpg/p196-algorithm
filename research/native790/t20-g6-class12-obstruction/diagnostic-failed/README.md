@@ -1,0 +1,1 @@
+First combined consumer exited137 (Killed), no accepted object. First split aggregate hit deterministic heartbeat timeout in generic contradiction at final indexed branch, not accepted. Explicit List.not_mem_nil and separate aggregate/final modules compiled and replayed successfully. All38 finite gate objects were already compiled before these failures.

@@ -1,0 +1,22 @@
+# T20/G6 class12 original arbitrary-width left-return obstruction
+Native #790. Class12 00010001001000100101, exact census. Short scalar prefix original head1; exact correlated original head path, two distinct width2 paths (initial [1,5], [1,7]), all38 initial next-symbol branches empty via exact terminal-aware replay iff original replay (prior c7141c5dd94472b7cb297027bd0762d8c3f4b5f0). Exact counts1,2,0. Six small independent gate modules, major branches individually; all finite gates axiom-free. Staged aggregate uses explicit List.not_mem_nil to avoid generic contradiction normalization of reducible terminal replays. Original physical shared carry prefix lift and exact reanchor prove TwentyG6Class12Obstruction.no_class12 for arbitrary stored left width and all rotations. First combined logical consumer exit137 and intermediate aggregate heartbeat timeout retained unaccepted; gate proofs did not require rerun. Nine strict original Lean4.19.0 modules compile exit0 (-j1 -DwarningAsError=true), individual official same-object lean4checker replay exit0, 48 principal printed endpoints permitted axioms only. Other remaining indices3,5,6 untouched; no full T20/G6, actual196, passing physical candidate or all-N claim.
+
+Checksums:
+e0ec134905792f7efa16eebc4121af1cdc5e23c580fd2444c063f01430b1f555  TwentyG6Class12Tables.lean
+0ea5e04e1a9c7cd289ec7d8be1f8c05d4273ad15f6c453a1d7feeffc2288a4d6  TwentyG6Class12Tables.olean.gz
+4ceabfe22c2ee1fa80b9ec714bd8eba42c7d6a7e6bd13b36204d90f3eea93376  TwentyG6Class12Gate0.lean
+45d57dca245e3cb8a555ab8f7d28a0dc3b80fec3dd719177f30571b4ce59f234  TwentyG6Class12Gate0.olean.gz
+bc4e4835ca8f1c51957486f90084c464578fd3993c7b0f660e70d8ae87aae5ec  TwentyG6Class12Gate1.lean
+dbd87164548fae1e4061fbf7bdcb31a01646ba3bf0a2f12617859c83dd61e1a7  TwentyG6Class12Gate1.olean.gz
+bf1fa9c18462c5e9216b04858c779d3a7b871976e1ea20be1b7fda5d5514d511  TwentyG6Class12Gate2.lean
+486993e5400119a827fffaa31d9126684bfdd6cc8108e97bc923a79175851989  TwentyG6Class12Gate2.olean.gz
+b264ee706df7fcaab10be84376edf8305007186a9d458020514139f5176e4267  TwentyG6Class12Gate3.lean
+1f435d8edb09d558ee9850d39b1d27c918501d5a8af5ab594b0c8c90338ebd73  TwentyG6Class12Gate3.olean.gz
+85f07bbdd51d594e50273e9800fae82c260e8363f4d99901796b49be9129a7e1  TwentyG6Class12Gate4.lean
+c88b274ce874bd390bf268a7b892e6738a848de806be9b4f01a93e0a4c8c210c  TwentyG6Class12Gate4.olean.gz
+ab00da780aa5b7860c68a876a559827c389d32f2945b438ff587d60e70755f9b  TwentyG6Class12Gate5.lean
+aa7ea02cfc0774d0610b3f2d5494aa9a85f62053d6c46c48c1511601c800b1b0  TwentyG6Class12Gate5.olean.gz
+f2ab97c98fe4d17f992ac734ebcfd9500eef4f7d8860a8e025a2c15e60586947  TwentyG6Class12Aggregate.lean
+f43305a23d9966eef9edc78c97ee34a3b5d4a67aabeb54c210bdca75039d3817  TwentyG6Class12Aggregate.olean.gz
+97fbef03e0812823d3f979da9f4f1012e2a0db7ace07e34dc30d814ef2f8e7f7  TwentyG6Class12Obstruction.lean
+956201ab611d71849fa9207e1b7104ae078152baf5bf102cee112c4dd07174cc  TwentyG6Class12Obstruction.olean.gz
