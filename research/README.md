@@ -7,6 +7,7 @@ Research notes, saved source packages, computations, and original verification r
 | Subject | Research and evidence |
 | --- | --- |
 | Stationary automata | [Stationary triple graphs](automata/stationary-triple/) |
+| Actual-196 folded automata | [Searches, finite obstructions, and reproduction evidence](automata/actual196-folded-dfa/README.md) |
 | W20/T240 boundaries | [Column constraints, charges, and assembly](boundaries/w20-t240/) |
 | Uniform caps | [Cap interfaces and recovery records](boundaries/uniform-caps/) |
 | Uniform left boundaries | [Left228 constructions and reviews](boundaries/uniform-left228/) |
@@ -18,6 +19,7 @@ Research notes, saved source packages, computations, and original verification r
 | Finite returns | [T72/J24 numerical bridge](dynamics/finite-return/t72-j24-numerical-bridge/) |
 | Obstructions | [Eight-bulk records](obstructions/eight-bulk/) |
 | The orbit of 196 | [First-hit records](orbit196/first-hit/) and [overflow-B records](orbit196/overflow-b/) |
+| Nongrowth windows | [Source histories and verification boundaries](orbit196/nongrowth-windows/source-history/README.md) |
 | Periodic returns | [Cap-return construction](periodic/cap-returns/) |
 | Prefix dynamics | [Forward invariants, cycle structure, and delay witnesses](prefixes/), with the [research overview](prefixes/sprint-overview.md) |
 
