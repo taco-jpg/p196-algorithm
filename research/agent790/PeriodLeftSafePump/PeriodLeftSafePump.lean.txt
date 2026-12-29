@@ -1,0 +1,261 @@
+import PeriodLeftPump
+import LiteralNormalizedBadAlias
+namespace Fusion196.PeriodLeftSafePump
+open Agent104.DFASafety.FinitePrefixCertificate Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralLimitLedger Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralNormalizedTrimLedger Fusion196.PeriodLeftAlignment Fusion196.PeriodLeftPump
+open Fusion196.LiteralNormalizedBadAlias Fusion196.PrefixHorizon
+open Native790.DepthResidualColor
+set_option autoImplicit false
+set_option Elab.async false
+
+def highBit (xs : List Nat) : Nat := if xs.any (fun a=>decide (9<a)) then 1 else 0
+
+theorem highBit_le (xs : List Nat) : highBit xs≤1 := by
+  unfold highBit
+  split <;> decide
+
+theorem highBit_iff (xs : List Nat) :
+    highBit xs=1 ↔ ∃ x∈xs,9<x := by
+  simp [highBit,List.any_eq_true]
+
+theorem take_mem_subset (xs : List Nat) (a b : Nat) (h : a≤b) (x : Nat)
+    (hx : x∈xs.take a) : x∈xs.take b := by
+  have hh : (xs.take b).take a=xs.take a := by rw [List.take_take,Nat.min_eq_left h]
+  rw [←hh] at hx
+  have h' : x∈(xs.take b).take a++(xs.take b).drop a := List.mem_append_left _ hx
+  rwa [List.take_append_drop] at h'
+
+theorem highBit_prefix_mono (xs : List Nat) (a b : Nat) (h : a≤b) :
+    highBit (xs.take a)≤highBit (xs.take b) := by
+  have h1 := highBit_le (xs.take a)
+  by_cases he : highBit (xs.take a)=1
+  · obtain ⟨x,hx,h9⟩ := (highBit_iff _).mp he
+    rw [he,(highBit_iff _).mpr ⟨x,take_mem_subset _ _ _ h _ hx,h9⟩]
+    decide
+  · omega
+
+/-- The aggregate high-prefix count is monotonic across physical
+column cuts. It stores T bits in a monotonic chain of at most T+1
+levels, not an unconstrained 2^T abstract bit vector. -/
+def highStock (C : LimitCap) (k : Nat) : Nat→Nat
+  | 0=>0
+  | t+1=>highStock C k t+highBit ((normAt C t).left.take k)
+
+theorem highStock_le (C : LimitCap) (k T : Nat) : highStock C k T≤T := by
+  induction T with
+  | zero => simp [highStock]
+  | succ t ih =>
+    have h := highBit_le ((normAt C t).left.take k)
+    simp only [highStock]
+    omega
+
+theorem highStock_mono (C : LimitCap) (a b T : Nat) (h : a≤b) :
+    highStock C a T≤highStock C b T := by
+  induction T with
+  | zero => simp [highStock]
+  | succ t ih =>
+    have hh := highBit_prefix_mono (normAt C t).left a b h
+    simp only [highStock]
+    omega
+
+theorem highStock_equal_each (C : LimitCap) (a b T : Nat) (h : a≤b)
+    (he : highStock C a T=highStock C b T) (i : Nat) (hi : i<T) :
+    highBit ((normAt C i).left.take a)=highBit ((normAt C i).left.take b) := by
+  induction T with
+  | zero => omega
+  | succ t ih =>
+    have hstock := highStock_mono C a b t h
+    have hbit := highBit_prefix_mono (normAt C t).left a b h
+    simp only [highStock] at he
+    by_cases hi' : i=t
+    · subst i; omega
+    · exact ih (by omega) (by omega)
+
+theorem cutOut_high_iff (xs : List Nat) (a b : Nat)
+    (he : highBit (xs.take a)=highBit (xs.take b)) :
+    (∃ x∈cutOut a b xs,9<x) ↔ ∃ x∈xs,9<x := by
+  constructor
+  · rintro ⟨x,hx,h9⟩
+    exact ⟨x,cutOut_mem _ _ _ _ hx,h9⟩
+  · rintro ⟨x,hx,h9⟩
+    have hh : x∈xs.take b++xs.drop b := by rwa [List.take_append_drop]
+    rcases List.mem_append.mp hh with hh|hh
+    · have hbit := (highBit_iff _).mpr ⟨x,hh,h9⟩
+      obtain ⟨y,hy,h9'⟩ := (highBit_iff _).mp (he.trans hbit)
+      exact ⟨y,List.mem_append_left _ hy,h9'⟩
+    · exact ⟨x,List.mem_append_right _ hh,h9⟩
+
+theorem cropped_bad_iff (C : LimitCap) (hs : StableSix C) (a b : Nat)
+    (he : highBit (C.left.take a)=highBit (C.left.take b)) :
+    FiniteBad ((cropped C a b).word 1) ↔ FiniteBad (C.word 1) := by
+  rw [stable_immediate_bad_iff (cropped C a b) hs,stable_immediate_bad_iff C hs]
+  have hhigh := cutOut_high_iff C.left a b he
+  have hlow : (∀ x∈cutOut a b C.left,x≤9) ↔ ∀ x∈C.left,x≤9 := by
+    constructor
+    · intro h x hx
+      by_cases hh : x≤9
+      · exact hh
+      · obtain ⟨y,hy,h9⟩ := hhigh.mpr ⟨x,hx,by omega⟩
+        have h' := h y hy
+        omega
+    · intro h x hx
+      exact h x (cutOut_mem _ _ _ _ hx)
+  simp only [cropped,hlow]
+
+def safeWidth (T : Nat) : Nat := 46^T*(T+1)+T+1
+
+theorem safe_cut_exists (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (T : Nat)
+    (hwide : ∀ i≤T,46^T*(T+1)+1<(normAt C i).left.length) :
+    ∃ a b,0<a ∧ a<b ∧ b≤46^T*(T+1)+1 ∧
+      highStock C a T=highStock C b T ∧
+      ∀ i<T,∃ u,CutWitness (normAt C i) a u ∧ CutWitness (normAt C i) b u := by
+  classical
+  let K := 46^T*(T+1)+1
+  have ex (k : Fin K) (i : Fin T) :
+      ∃ u∈Table.states,CutWitness (normAt C i.val) (k.val+1) u := by
+    have hs' := normAt_physical_stable C hp hs i.val
+    have h1 := hwide i.val (by omega)
+    have h2 := hwide (i.val+1) (by omega)
+    change 46^T*(T+1)+1<(normAdvance (normAt C i.val)).left.length at h2
+    have hk := k.isLt
+    dsimp [K] at hk
+    exact cutWitness_exists _ hs'.1 hs'.2 _ (by omega) (by omega)
+  let q (k : Fin K) (i : Fin T) := Classical.choose (ex k i)
+  let f (k : Fin K) := (List.ofFn (q k),highStock C (k.val+1) T)
+  let pool := poolProd (vectorPool T) (List.range (T+1))
+  have hf (k : Fin K) : f k∈pool := by
+    apply poolProd_mem
+    · have h := vectorPool_mem (List.ofFn (q k)) (by
+        intro x hx
+        obtain ⟨i,he⟩ := List.mem_ofFn.mp hx
+        rw [←he]
+        exact (Classical.choose_spec (ex k i)).1)
+      simpa using h
+    · exact List.mem_range.mpr (by have h:=highStock_le C (k.val+1) T; omega)
+  have hlen : pool.length<K := by
+    dsimp [pool,K]
+    rw [poolProd_length,vectorPool_length,List.length_range]
+    omega
+  obtain ⟨a,b,hab,he⟩ := finite_collision f pool hf hlen
+  have he1 := congrArg Prod.fst he
+  have he2 := congrArg Prod.snd he
+  refine ⟨a.val+1,b.val+1,by omega,by omega,by have := b.isLt; dsimp [K] at this; omega,he2,?_⟩
+  intro i hi
+  let j : Fin T := ⟨i,hi⟩
+  have hq : q a j=q b j := by
+    have h := congrArg (fun z : List State => z[i]?) he1
+    simpa [f,List.getElem?_ofFn,hi,j] using h
+  exact ⟨q a j,(Classical.choose_spec (ex a j)).2,hq.symm ▸ (Classical.choose_spec (ex b j)).2⟩
+
+theorem gainStock_eq_of_phase (C D : LimitCap) (T : Nat)
+    (h : ∀ i<T,normGain (normAt C i)=normGain (normAt D i)) :
+    gainStock C T=gainStock D T := by
+  induction T with
+  | zero => rfl
+  | succ t ih =>
+    simp only [gainStock,ih (fun i hi=>h i (by omega)),h t (by omega)]
+
+/-- A single common cut preserves the actual cycle, width-gain
+clock, and all original one-copy BadWord values at phases j<T. -/
+theorem safe_pump_wide (C : LimitCap) (T : Nat) (h : UniformCycle C T)
+    (i : Nat) (hi : i≤T) (hw : safeWidth T<(normAt C i).left.length) :
+    ∃ D : LimitCap, UniformCycle D T ∧ D.left.length<C.left.length ∧
+      (∀ j≤T,(normAt D j).right=(normAt C j).right ∧ (normAt D j).symbol=(normAt C j).symbol) ∧
+      (∀ j<T,sampleOverflow (normAt D j)=sampleOverflow (normAt C j) ∧
+        normGain (normAt D j)=normGain (normAt C j) ∧
+        (FiniteBad ((normAt D j).word 1) ↔ FiniteBad ((normAt C j).word 1))) := by
+  obtain ⟨hp,hs,hT,hr,hg,hbad⟩ := h
+  have hret := congrArg LimitCap.left hr
+  have hwide (j : Nat) (hj : j≤T) : 46^T*(T+1)+1<(normAt C j).left.length := by
+    have hh := period_width_spread C hp hs T i j hret hi hj
+    unfold safeWidth at hw
+    omega
+  obtain ⟨a,b,ha,hab,hb,hstock,hcuts⟩ := safe_cut_exists C hp hs T hwide
+  have hwide' (j : Nat) (hj : j≤T) : b<(normAt C j).left.length := by
+    have hh := hwide j hj
+    omega
+  let D := cropped C a b
+  have hd := cropped_physical C hp a b ha (by omega) (hwide' 0 (by omega))
+  have htrace := synchronized_crop_full C hp hs T a b ha hab hwide' hcuts
+  have hretD : normAt D T=D := by rw [htrace T (by omega),hr]
+  have hb0 : b<C.left.length := hwide' 0 (by omega)
+  have hlen := cutOut_length a b C.left (by omega) (by omega)
+  have hphase (j : Nat) (hj : j<T) :
+      sampleOverflow (normAt D j)=sampleOverflow (normAt C j) ∧
+      normGain (normAt D j)=normGain (normAt C j) ∧
+      (FiniteBad ((normAt D j).word 1) ↔ FiniteBad ((normAt C j).word 1)) := by
+    have hp' := normAt_physical_stable C hp hs j
+    obtain ⟨u,hA,hB⟩ := hcuts j hj
+    have he := cropped_row_full _ hp'.1 hp'.2 a b ha hab (hwide' j (by omega))
+      (hwide' (j+1) (by omega)) u hA hB
+    rw [htrace j (by omega)]
+    exact ⟨he.1,he.2.1,cropped_bad_iff _ hp'.2 _ _
+      (highStock_equal_each C a b T (by omega) hstock j hj)⟩
+  have hg' := gainStock_eq_of_phase D C T (fun j hj=>(hphase j hj).2.1)
+  have hcycle : UniformCycle D T := ⟨hd,hs,hT,hretD,by omega,
+    fun j hj hb=>hbad j hj ((hphase j hj).2.2.mp hb)⟩
+  refine ⟨D,hcycle,?_,?_,hphase⟩
+  · change (cutOut a b C.left).length<C.left.length
+    omega
+  · intro j hj
+    rw [htrace j hj]
+    exact ⟨rfl,rfl⟩
+
+/-- Safe original conditional fixed-period width bound. The T+1
+factor, rather than 2^T, comes from monotonicity of the prefix-stock
+count. A passing uniform cycle has a passing one with this bound
+and exactly the same right/center trace, phase and drift clock. -/
+theorem bounded_safe_cycle (T : Nat) (C : LimitCap) (h : UniformCycle C T) :
+    ∃ D : LimitCap,UniformCycle D T ∧
+      (∀ j≤T,(normAt D j).left.length≤safeWidth T) ∧
+      (∀ j≤T,(normAt D j).right=(normAt C j).right ∧ (normAt D j).symbol=(normAt C j).symbol) ∧
+      (∀ j<T,sampleOverflow (normAt D j)=sampleOverflow (normAt C j) ∧
+        normGain (normAt D j)=normGain (normAt C j) ∧
+        (FiniteBad ((normAt D j).word 1) ↔ FiniteBad ((normAt C j).word 1))) := by
+  generalize hlen : C.left.length=n
+  induction n using Nat.strongRecOn generalizing C with
+  | ind n ih =>
+    classical
+    by_cases hbound : ∀ j≤T,(normAt C j).left.length≤safeWidth T
+    · exact ⟨C,h,hbound,fun _ _=>⟨rfl,rfl⟩,fun _ _=>⟨rfl,rfl,Iff.rfl⟩⟩
+    · have hbad : ∃ j≤T,safeWidth T<(normAt C j).left.length := by
+        apply Classical.byContradiction
+        intro hh
+        apply hbound
+        intro j hj
+        by_cases he : (normAt C j).left.length≤safeWidth T
+        · exact he
+        · exact False.elim (hh ⟨j,hj,by omega⟩)
+      obtain ⟨j,hj,hwide⟩ := hbad
+      obtain ⟨E,hE,hEl,hEc,hEg⟩ := safe_pump_wide C T h j hj hwide
+      obtain ⟨D,hD,hDb,hDc,hDg⟩ := ih E.left.length (by omega) E hE rfl
+      refine ⟨D,hD,hDb,?_,?_⟩
+      · intro j hj
+        exact ⟨(hDc j hj).1.trans (hEc j hj).1,(hDc j hj).2.trans (hEc j hj).2⟩
+      · intro j hj
+        exact ⟨(hDg j hj).1.trans (hEg j hj).1,
+          (hDg j hj).2.1.trans (hEg j hj).2.1,(hDg j hj).2.2.trans (hEg j hj).2.2⟩
+
+theorem bounded_checked_cycle (T : Nat) (C : LimitCap) (h : checkUniformCycle C T=true) :
+    ∃ D : LimitCap,checkUniformCycle D T=true ∧
+      ∀ j≤T,(normAt D j).left.length≤safeWidth T := by
+  obtain ⟨D,hD,hbound,_,_⟩ := bounded_safe_cycle T C ((checkUniformCycle_iff C T).mp h)
+  exact ⟨D,(checkUniformCycle_iff D T).mpr hD,hbound⟩
+
+#print axioms gainStock_eq_of_phase
+#print axioms safe_pump_wide
+#print axioms bounded_safe_cycle
+#print axioms bounded_checked_cycle
+#print axioms highBit_iff
+#print axioms highBit_prefix_mono
+#print axioms highStock_le
+#print axioms highStock_mono
+#print axioms highStock_equal_each
+#print axioms cutOut_high_iff
+#print axioms cropped_bad_iff
+#print axioms safe_cut_exists
+end Fusion196.PeriodLeftSafePump
