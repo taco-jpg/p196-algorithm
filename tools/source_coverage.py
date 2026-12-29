@@ -94,10 +94,31 @@ def is_registry_count_row(cells):
     return registry_link and all(re.fullmatch(r"[0-9]+", plain(cell).replace(",", ""))
                                  for cell in cells[1:])
 
+def document_moves(root):
+    """Reuse the preservation gate's exact document mappings for old citations."""
+    receipt = Path(root) / "docs/audit/preservation_changes.json"
+    if not receipt.is_file():
+        return {}
+    moves = {}
+    destinations = set()
+    for row in json.loads(receipt.read_text()).get("path_mappings", []):
+        old, new = row["original_prefix"], row["current_prefix"]
+        if not old.endswith(".md"):
+            continue  # Directory moves are accounted for separately by preservation.
+        if old in moves or new in destinations or old in destinations or new in moves or old == new:
+            raise ValueError(f"Ambiguous document move: {old} -> {new}")
+        moves[old] = new
+        destinations.add(new)
+    return moves
+
+
 def import_assessments(root, paths, annotation, package_pattern, source_bytes=None):
     by_stem = defaultdict(list)
+    former = {new: old for old, new in document_moves(root).items()}
     for p in paths:
-        by_stem[p.stem].append(p.relative_to(root).as_posix())
+        current = p.relative_to(root).as_posix()
+        # Earlier audits identify papers by the original citation key.
+        by_stem[Path(former.get(current, current)).stem].append(current)
     stem_pattern = KeyMatcher(by_stem)
     output = defaultdict(list)
     path_set = set(paths)
@@ -246,6 +267,7 @@ def enrich_sources(root, sources, texts, projects):
     source_bytes = {root / path: text.encode("utf-8") for path, text in texts.items()}
     assessments = import_assessments(root, paths, annotation, matcher, source_bytes)
     navigation = set(annotation.get("navigation_only", []))
+    former = {new: old for old, new in document_moves(root).items()}
     for source in sources:
         path = source["path"]
         original = BANNER.sub("", texts[path])
@@ -261,7 +283,8 @@ def enrich_sources(root, sources, texts, projects):
         source["declared_labels"] = labels
         source["label_evidence"] = evidence
         source["explicit_registry_references"] = direct
-        own = Path(path).stem if Path(path).stem in projects else None
+        citation_key = Path(former.get(path, path)).stem
+        own = citation_key if citation_key in projects else None
         source["name_match_candidate_only"] = own
         source["existing_coverage_assessments"] = rows
         source["curated_review"] = review

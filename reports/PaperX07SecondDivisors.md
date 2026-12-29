@@ -2,7 +2,7 @@
 
 ## Exact public claims
 
-This package formalizes the complete divisor census in Sections 1–4 of the repaired [AgentY13FirstExitRepunitRigidity](AgentY13FirstExitRepunitRigidity.md). The public statements use ordinary decimal reverse-and-add `S`, the actual X07 source guard `0<q<10^h`, `q%9=2`, and the condition that the next quotient exits its old guard. The larger repunit exponent satisfies `k>h`.
+This package formalizes the complete divisor census in Sections 1–4 of the repaired [AgentY13FirstExitRepunitRigidity](dynamics/repunit-quotients/repunit-quotient-three-step-return.md). The public statements use ordinary decimal reverse-and-add `S`, the actual X07 source guard `0<q<10^h`, `q%9=2`, and the condition that the next quotient exits its old guard. The larger repunit exponent satisfies `k>h`.
 
 | Actual sum | Complete larger-repunit divisor classification |
 |---|---|

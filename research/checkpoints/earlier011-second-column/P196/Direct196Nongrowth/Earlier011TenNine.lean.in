@@ -1,0 +1,213 @@
+import P196.Direct196Nongrowth.Earlier011Actual196
+
+/-! The shared third column removes the second raw way to reach [10,9].
+The remaining cases keep all three inward reflected carries. -/
+namespace P196.Direct196Nongrowth.Earlier011TenNine
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge OverflowCarryNormalization
+open P196.Direct196Nongrowth.Earlier011SecondColumn
+open P196.Direct196Nongrowth.Earlier011Actual196
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 500000
+set_option maxRecDepth 10000
+
+/-- U2=d, V2=y, R2=x, G2=z. The bits i,w,l come from U(L−3), V(L−3),
+R(L−2) respectively. The bit k is the preceding reflected carry V(L−2). -/
+def ThirdProfiles (d i y w k x l z : Nat) : Prop :=
+  w ≤ 1 ∧ l ≤ 1 ∧
+  ((d = 4 ∧ i = 1 ∧ y = 9 ∧ k = w ∧
+      ((k = 0 ∧ x = 9 ∧ l = 1 ∧ z = 9) ∨ (k = 1 ∧ x = 10 ∧ z = 0))) ∨
+   (d = 9 ∧ i = 0 ∧ y = 18 ∧ k = 1 ∧ x = 9 ∧ l = 1 ∧ z = 9))
+
+/-- The x≥9 threshold forces y=18 in the b=9 arm. Reflected carry
+one on U and ordinary carry zero at index two prevent that value. -/
+private theorem impossible_nine (d i y w x l : Nat)
+    (hd : d ≤ 18) (hi : i ≤ 1) (hw : w ≤ 1) (hl : l ≤ 1)
+    (hs : 1 = (d + i) / 10) (hk : 1 = (y + w) / 10)
+    (hj : 1 = (x + l) / 10)
+    (hy : y + 10 * (d / 10 + 1) = 2*d + i)
+    (hx : x + 10 * ((y + 1) / 10 + 1) = y + 9 + 1 + 1) : False := by
+  have hy17 : y ≤ 17 := by
+    by_cases h : d ≤ 9
+    · have hd0 : d / 10 = 0 := by omega
+      rw [hd0] at hy
+      omega
+    · have hd1 : d / 10 = 1 := by omega
+      rw [hd1] at hy
+      omega
+  have ht : (y + 1) / 10 = 1 := by omega
+  rw [ht] at hx
+  omega
+
+private theorem solve_zero (d i y w k x l z : Nat)
+    (hi : i ≤ 1) (hw : w ≤ 1) (hl : l ≤ 1)
+    (hs : 0 = (d + i) / 10) (hk : k = (y + w) / 10)
+    (hj : 1 = (x + l) / 10)
+    (hy : y + 10 * (d / 10 + 0) = 2*d + i)
+    (hx : x + 10 * (y / 10) = y + k)
+    (hz : z + 10 * (x / 10 + 1) = x + 9 + 0 + 1) :
+    ThirdProfiles d i y w k x l z := by
+  have hd : d / 10 = 0 := by omega
+  rw [hd] at hy
+  have hy18 : y ≤ 18 := by omega
+  refine ⟨hw, hl, ?_⟩
+  by_cases h : y ≤ 9
+  · left
+    have hlow : y / 10 = 0 := by omega
+    rw [hlow] at hx
+    have hy9 : y = 9 := by omega
+    have hkw : k = w := by omega
+    refine ⟨by omega, by omega, hy9, hkw, ?_⟩
+    by_cases hk0 : k = 0
+    · left
+      have hx9 : x = 9 := by omega
+      rw [hx9] at hz
+      exact ⟨hk0, hx9, by omega, by omega⟩
+    · right
+      have hx10 : x = 10 := by omega
+      rw [hx10] at hz
+      exact ⟨by omega, hx10, by omega⟩
+  · right
+    have hlow : y / 10 = 1 := by omega
+    rw [hlow] at hx
+    have hk1 : k = 1 := by omega
+    have hx9 : x = 9 := by omega
+    rw [hx9] at hz
+    exact ⟨by omega, by omega, by omega, hk1, hx9, by omega, by omega⟩
+
+private theorem combine (a s b k h c j d i y w x l z : Nat)
+    (p : SecondProfiles a s b k h c j 9)
+    (hd : d ≤ 18) (hi : i ≤ 1) (hw : w ≤ 1) (hl : l ≤ 1)
+    (hs : s = (d + i) / 10) (hk : k = (y + w) / 10)
+    (hj : j = (x + l) / 10)
+    (hy : y + 10 * (d / 10 + s) = 2*d + i)
+    (hx : x + 10 * ((y + (b+1)/10) / 10 + h) = y + b + (b+1)/10 + k)
+    (hz : z + 10 * ((x + c/10) / 10 + 1) = x + c + c/10 + j) :
+    a = 0 ∧ s = 0 ∧ b = 0 ∧ h = 0 ∧ c = 9 ∧ j = 1 ∧
+      ThirdProfiles d i y w k x l z := by
+  rcases inverse011 _ _ _ _ _ _ _ _ p with hsmall | he | ⟨_,rfl,rfl,arms⟩
+  · have := hsmall.1
+    omega
+  · have := he.1
+    omega
+  rcases arms with ⟨rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl,rfl⟩
+  · exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,solve_zero d i y w k x l z hi hw hl hs hk hj hy hx hz⟩
+  · exact False.elim (impossible_nine d i y w x l hd hi hw hl hs hk hj hy hx)
+
+/-- The final second sum 9 selects a single second-column history, and
+leaves just three third-column sum triples with five reflected bit choices. -/
+theorem physical011_ten_nine (u : Nat → Nat) (L : Nat)
+    (hu : Admissible L u) (hL : 3 ≤ L) (hu0 : u 0 = 9)
+    (hcU : carry u L = 0)
+    (hcR : carry (nextColumns (nextColumns u L) L) (L+1) = 1)
+    (hz1 : nextColumns (nextColumns (nextColumns u L) L) (L+1) 1 = 9) :
+    let v := nextColumns u L
+    let r := nextColumns v L
+    let g := nextColumns r (L+1)
+    v 0 = 18 ∧ carry v L = 1 ∧ r 0 = 9 ∧ g 0 = 10 ∧
+    u 1 = 0 ∧ carry u (L-2) = 0 ∧ v 1 = 0 ∧ carry v (L-1) = 0 ∧
+    r 1 = 9 ∧ carry r (L-1) = 1 ∧
+    ThirdProfiles (u 2) (carry u (L-3)) (v 2) (carry v (L-3)) (carry v (L-2))
+      (r 2) (carry r (L-2)) (g 2) := by
+  let v := nextColumns u L
+  let r := nextColumns v L
+  let g := nextColumns r (L+1)
+  obtain ⟨hv0,hcV,hr0,hg0,_,hu2,hrBack,hp⟩ :=
+    physical011_second_profiles u L hu (by omega) hu0 hcU hcR
+  change carry r (L+1) = 1 at hcR
+  change carry v L = 1 at hcV
+  change v 0 = 18 at hv0
+  change r 0 = 9 at hr0
+  change carry r L = 1 at hrBack
+  rw [hz1] at hp
+  have hv : Admissible L v := by
+    simpa only [nextWidth, hcU, if_true] using admissible_next u L hu
+  have hr : Admissible (L+1) r := by
+    simpa only [nextWidth, hcV, Nat.one_ne_zero, if_false] using admissible_next v L hv
+  have hv1 : carry v 1 = 1 := by simp only [carry, hv0]
+  have hr1 : carry r 1 = 0 := by simp only [carry, hr0]
+  have hv2 : carry v 2 = (v 1 + 1) / 10 := by rw [carry, hv1]
+  have hr2 : carry r 2 = r 1 / 10 := by rw [carry, hr1, Nat.add_zero]
+  have hu3 : carry u 3 = u 2 / 10 := by rw [carry, hu2, Nat.add_zero]
+  have hv3 : carry v 3 = (v 2 + (v 1 + 1) / 10) / 10 := by rw [carry, hv2]
+  have hr3 : carry r 3 = (r 2 + r 1 / 10) / 10 := by rw [carry, hr2]
+  have hs := (folded_carry_transition u L 2 (by omega) hu.2.2.2.1).2
+  have hk := (folded_carry_transition v L 2 (by omega) hv.2.2.2.1).2
+  have hj := (folded_carry_transition r (L+1) 2 (by omega) hr.2.2.2.1).2
+  rw [show L-1-2 = L-3 by omega] at hs hk
+  rw [show L+1-2 = L-1 by omega, Nat.add_sub_cancel] at hj
+  have hy := next_column_no_overflow u L 2 (by omega) hu.2.2.2.1 hcU
+  change v 2 + 10 * (carry u 3 + carry u (L-2)) =
+    2 * u 2 + carry u 2 + carry u (L-1-2) at hy
+  rw [hu3, hu2, Nat.add_zero, show L-1-2 = L-3 by omega] at hy
+  have hx := next_column_overflow_interior v L 2 (by decide) (by omega) hv.2.2.2.1 hcV
+  change r 2 + 10 * (carry v 3 + carry v (L-2+1)) =
+    v 2 + v 1 + carry v 2 + carry v (L-2) at hx
+  rw [hv3, hv2, show L-2+1 = L-1 by omega] at hx
+  have hz := next_column_overflow_interior r (L+1) 2 (by decide) (by omega) hr.2.2.2.1 hcR
+  change g 2 + 10 * (carry r 3 + carry r (L+1-2+1)) =
+    r 2 + r 1 + carry r 2 + carry r (L+1-2) at hz
+  rw [hr3, hr2, show L+1-2+1 = L by omega, hrBack, show L+1-2 = L-1 by omega] at hz
+  exact ⟨hv0,hcV,hr0,hg0,combine (u 1) (carry u (L-2)) (v 1) (carry v (L-2))
+    (carry v (L-1)) (r 1) (carry r (L-1)) (u 2) (carry u (L-3)) (v 2)
+    (carry v (L-3)) (r 2) (carry r (L-2)) (g 2) hp (hu.2.2.1 2 (by omega))
+    (carry_bounded u L hu.2.2.1 _ (Nat.sub_le _ _))
+    (carry_bounded v L hv.2.2.1 _ (Nat.sub_le _ _))
+    (carry_bounded r (L+1) hr.2.2.1 (L-2) (by omega)) hs hk hj hy hx hz⟩
+
+/-- A direct projection for consumers who need only the two output values. -/
+theorem third_range (d i y w k x l z : Nat) (p : ThirdProfiles d i y w k x l z) :
+    (d = 4 ∨ d = 9) ∧ (z = 0 ∨ z = 9) ∧ (z = 0 → d = 4 ∧ x = 10) ∧
+    (z = 9 → x = 9 ∧ l = 1) := by
+  unfold ThirdProfiles at p
+  omega
+
+/-- The two remaining values of the supplied G[2] hold for the same 196
+orbit at T−3, with the full active map and the constrained U,V,R rows. -/
+theorem actual196011_ten_nine (T L W : Nat) (p g : Nat → Nat)
+    (hT : 6 ≤ T) (hp : Canonical (orbit 196 (T-6)) p L)
+    (hg : Canonical (orbit 196 (T-3)) g W)
+    (hL : 3 ≤ L) (hu0 : columnSum p L 0 = 9)
+    (hcU : carry (columnSum p L) L = 0)
+    (hcR : carry (nextColumns (nextColumns (columnSum p L) L) L) (L+1) = 1)
+    (hz1 : columnSum g W 1 = 9) :
+    let u := columnSum p L
+    let v := nextColumns u L
+    let r := nextColumns v L
+    W = L+2 ∧ iterPairs u L 1 = (L,v) ∧ iterPairs u L 2 = (L+1,r) ∧
+    (iterPairs u L 3).1 = W ∧
+    (∀ i, i < W → (iterPairs u L 3).2 i = columnSum g W i) ∧
+    v 0 = 18 ∧ carry v L = 1 ∧ r 0 = 9 ∧ columnSum g W 0 = 10 ∧
+    u 1 = 0 ∧ carry u (L-2) = 0 ∧ v 1 = 0 ∧ carry v (L-1) = 0 ∧
+    r 1 = 9 ∧ carry r (L-1) = 1 ∧
+    (columnSum g W 2 = 0 ∨ columnSum g W 2 = 9) ∧
+    ThirdProfiles (u 2) (carry u (L-3)) (v 2) (carry v (L-3)) (carry v (L-2))
+      (r 2) (carry r (L-2)) (columnSum g W 2) := by
+  let u := columnSum p L
+  let v := nextColumns u L
+  let r := nextColumns v L
+  obtain ⟨hw,h1,h2,h3,hm,hv0,hcV,hr0,hg0,_⟩ :=
+    actual196011_second_profiles T L W p g hT hp hg (by omega) hu0 hcU hcR
+  change iterPairs u L 2 = (L+1,r) at h2
+  change ∀ i, i < W → (iterPairs u L 3).2 i = columnSum g W i at hm
+  have hraw : ∀ i, i < W → nextColumns r (L+1) i = columnSum g W i := by
+    intro i hi
+    have eq := hm i hi
+    rw [iterPairs, h2] at eq
+    exact eq
+  have hu : Admissible L u := canonical_admissible _ _ _ hp
+  obtain ⟨_,_,_,_,ha,hs,hb,hh,hc,hj,hprof⟩ :=
+    physical011_ten_nine u L hu hL hu0 hcU hcR ((hraw 1 (by omega)).trans hz1)
+  change ThirdProfiles (u 2) (carry u (L-3)) (v 2) (carry v (L-3)) (carry v (L-2))
+    (r 2) (carry r (L-2)) (nextColumns r (L+1) 2) at hprof
+  rw [hraw 2 (by omega)] at hprof
+  exact ⟨hw,h1,h2,h3,hm,hv0,hcV,hr0,hg0,ha,hs,hb,hh,hc,hj,
+    (third_range _ _ _ _ _ _ _ _ hprof).2.1,hprof⟩
+
+#print axioms physical011_ten_nine
+#print axioms third_range
+#print axioms actual196011_ten_nine
+
+end P196.Direct196Nongrowth.Earlier011TenNine

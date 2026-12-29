@@ -1,0 +1,131 @@
+import TypedGenerator
+
+/-! An explicit zero-based numeric label for all original typed atoms.
+No archived solver numbering is inferred. -/
+
+namespace Agent104.DFASafety.NativeCNF.Reverse
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open NativeVendor NativeEncodingCompleteness FinitePrefixCertificate
+open Std.Sat
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+def pack {k : Nat} (a : Nat) (i : Fin k) : Nat := a * k + i.val
+
+private theorem packed_before {k a b : Nat} (i j : Fin k) (h : a < b) :
+    pack a i < pack b j := by
+  have ht := Nat.mul_le_mul_right k (show a+1 ≤ b from h)
+  rw [Nat.succ_mul] at ht
+  unfold pack
+  omega
+
+theorem pack_eq {k a b : Nat} {i j : Fin k} : pack a i = pack b j ↔ a = b ∧ i = j := by
+  constructor
+  · intro he
+    have h1 := mt (packed_before i j (a:=a) (b:=b)) (Nat.not_lt.mpr (Nat.le_of_eq he.symm))
+    have h2 := mt (packed_before j i (a:=b) (b:=a)) (Nat.not_lt.mpr (Nat.le_of_eq he))
+    have hab : a = b := by omega
+    subst b
+    exact ⟨rfl,Fin.ext (Nat.add_left_cancel he)⟩
+  · rintro ⟨rfl,rfl⟩
+    rfl
+
+def pair (a b : Nat) := (a+b)*(a+b)+a
+
+private theorem pair_before {a b c d : Nat} (h : a+b < c+d) :
+    pair a b < pair c d := by
+  have hp : a+b+1 ≤ c+d := h
+  have hs := Nat.mul_le_mul hp hp
+  simp only [Nat.succ_mul,Nat.mul_succ] at hs
+  unfold pair
+  omega
+
+theorem pair_eq {a b c d : Nat} : pair a b = pair c d ↔ a = c ∧ b = d := by
+  constructor
+  · intro he
+    have h1 := mt (@pair_before a b c d) (Nat.not_lt.mpr (Nat.le_of_eq he.symm))
+    have h2 := mt (@pair_before c d a b) (Nat.not_lt.mpr (Nat.le_of_eq he))
+    have ht : a+b = c+d := by omega
+    unfold pair at he
+    rw [ht] at he
+    omega
+  · rintro ⟨rfl,rfl⟩
+    rfl
+
+def letters : List Nat → Nat
+  | [] => 0
+  | a :: as => pair a (letters as) + 1
+
+theorem letters_eq {u v : List Nat} : letters u = letters v ↔ u = v := by
+  induction u generalizing v with
+  | nil => cases v <;> simp [letters]
+  | cons a as ih => cases v <;> simp [letters,pair_eq,ih]
+
+def sampleId (w : Sample) := pack (letters w.letters) w.slot
+
+theorem sample_eq {u v : Sample} : sampleId u = sampleId v ↔ u = v := by
+  cases u
+  cases v
+  simp [sampleId,pack_eq,letters_eq]
+
+def monitorId : MonitorState → Fin 4
+  | .m0 => 0
+  | .m1 => 1
+  | .m2 => 2
+  | .m3 => 3
+
+theorem monitor_eq {u v : MonitorState} : monitorId u = monitorId v ↔ u = v := by
+  cases u <;> cases v <;> decide +kernel
+
+variable {N K : Nat}
+
+def number : Atom N → Nat
+  | .d a q b => pack (pack (pack a.val q) b) (0 : Fin 7)
+  | .e a z => pack (pack a.val z) (1 : Fin 7)
+  | .s xs a => pack (pack (letters xs) a) (2 : Fin 7)
+  | .accept w => pack (sampleId w) (3 : Fin 7)
+  | .monitor a m => pack (pack a.val (monitorId m)) (4 : Fin 7)
+  | .rc i a b => pack (pack (pack i.val a) b) (5 : Fin 7)
+  | .x i q a b => pack (pack (pack (pack i.val q) a) b) (6 : Fin 7)
+
+theorem number_eq (u v : Atom N) : number u = number v ↔ u = v := by
+  cases u <;> cases v <;> simp +decide [number,pack_eq,letters_eq,sample_eq,monitor_eq,Fin.val_inj,and_assoc]
+
+def numeric (hn : 0 < N) : CNF Nat := (formula hn).relabel number
+
+theorem eval_numeric (hn : 0 < N) (g : Nat → Bool) :
+    (numeric hn).eval g = (formula hn).eval (g ∘ number) :=
+  CNF.eval_relabel _ _ _
+
+theorem numeric_certificate (hn : 0 < N) (g : Nat → Bool) (h : CNF.Sat g (numeric hn)) :
+    checkBooleanCertificate196 (decoded hn (g ∘ number)) (monitor (g ∘ number))
+      (cells (g ∘ number)) = true := by
+  apply model_certificate
+  exact (eval_numeric hn g).symm.trans h
+
+theorem numeric_model_decimal (hn : 0 < N) (g : Nat → Bool) (h : CNF.Sat g (numeric hn)) :
+    Lychrel196.Decimal196Conjecture :=
+  checkBooleanCertificate196_sound _ _ _ (numeric_certificate hn g h)
+
+theorem number_unsat_iff (f : CNF (Atom N)) : CNF.Unsat (f.relabel number) ↔ CNF.Unsat f :=
+  CNF.unsat_relabel_iff fun _ _ he => (number_eq _ _).mp he
+
+theorem numeric_refutation_iff (hn : 0 < N) :
+    CNF.Unsat (numeric hn) ↔ ¬ HasCertificate N :=
+  (number_unsat_iff (formula hn)).trans (refutation_iff hn)
+
+end Agent104.DFASafety.NativeCNF.Reverse
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.pack_eq
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.pair_eq
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.letters_eq
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.sample_eq
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.monitor_eq
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.number_eq
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.eval_numeric
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.numeric_certificate
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.numeric_model_decimal
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.number_unsat_iff
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.numeric_refutation_iff
+

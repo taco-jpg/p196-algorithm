@@ -2,7 +2,7 @@
 
 ## Exact original claim covered
 
-The headline doubling claim in [AgentY13X07Renewal](AgentY13X07Renewal.md), Sections 2–3, is now formalized: for every even exponent `h >= 42`, there is a guarded input `N=(10^h-1)*q` with `0<q<10^h` and `q%9=2`, its very first addition exits the old guard, and eleven ordinary decimal reverse-and-add steps reach `17039*(10^(2*h)-1)`. Every term from the initial input through the final endpoint is nonpalindromic. The final quotient 17039 satisfies the guard at exponent `2*h`.
+The headline doubling claim in [AgentY13X07Renewal](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), Sections 2–3, is now formalized: for every even exponent `h >= 42`, there is a guarded input `N=(10^h-1)*q` with `0<q<10^h` and `q%9=2`, its very first addition exits the old guard, and eleven ordinary decimal reverse-and-add steps reach `17039*(10^(2*h)-1)`. Every term from the initial input through the final endpoint is nonpalindromic. The final quotient 17039 satisfies the guard at exponent `2*h`.
 
 The theorem uses the repository's actual canonical `Agent120.Neutral.digits`, `step`, `orbit` and `IsPal`. Neither source realization nor a desired orbit equality is a hypothesis. Its only hypotheses are the stated lower bound and evenness of `h`.
 

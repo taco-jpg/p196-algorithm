@@ -1,0 +1,82 @@
+import WidthTime
+import SwitchControl
+import P196.Agent119EightFamilies.TemporalResidues
+
+/-! Exact width is not an orbit-membership oracle. This negative control
+also preserves the complete future modulo-99 trajectory. -/
+namespace Fusion196.ExactJoin
+open DecimalDigits FoldedDecimal Lychrel196 LychrelCertificates
+open Agent107.FoldedTransducer Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation Agent423.TemporalResidues
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 20000
+
+def fakeWord : Word := ⟨[6,4],none⟩
+def fake : Row := ⟨width fakeWord,columns fakeWord,ready_admissible (by decide +kernel)⟩
+def spliced := [root,root.advance,fake]
+
+theorem fake_fits : fake.Fits 5041 := by
+  let d (i : Nat) := if i = 0 then 1 else if i = 1 then 4 else if i = 2 then 0 else 5
+  refine ⟨d,⟨by decide,?_,by decide +kernel,by decide +kernel⟩,?_⟩
+  · intro i hi
+    unfold d
+    by_cases h : i = 0
+    · simp [h]
+    · by_cases g : i = 1
+      · simp [g]
+      · by_cases f : i = 2 <;> simp [h,g,f]
+  · intro i hi
+    change i < 4 at hi
+    have h : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+    rcases h with rfl|rfl|rfl|rfl <;> decide +kernel
+
+theorem same_mod99_forever (k : Nat) :
+    orbit 5041 k % 99 = orbit 196 (2+k) % 99 := by
+  rw [orbit_add]
+  cases k with
+  | zero => decide +kernel
+  | succ k =>
+    rw [← orbit_from_step, ← orbit_from_step]
+    have l : step 5041 = 6446 := by decide +kernel
+    have r : step (orbit 196 2) = 7436 := by decide +kernel
+    rw [l,r,orbit_mod99_pow_of_dvd11 _ _ (by decide),orbit_mod99_pow_of_dvd11 _ _ (by decide)]
+    have eq : 6446 % 99 = 7436 % 99 := by decide
+    rw [Nat.mul_mod, Nat.mul_mod (2^k) 7436,eq]
+
+theorem spliced_matches :
+    Selected atLeastThree firstLetter root spliced ∧
+    BadEnd spliced ∧
+    Compare outerTag root spliced ∧ Compare (fun r => r.amount % 99) root spliced ∧
+    Compare (fun r => r.amount % 9) root spliced ∧
+    ¬ Physical 196 spliced ∧ ¬ Known spliced := by
+  have ho : Compare outerTag root spliced :=
+    ⟨rfl,rfl,rfl,rfl,by decide +kernel,by decide +kernel,trivial⟩
+  have h9 : Compare (fun r => r.amount % 9) root spliced :=
+    ⟨rfl,rfl,rfl,rfl,by decide +kernel,by decide +kernel,trivial⟩
+  have h99 : Compare (fun r => r.amount % 99) root spliced :=
+    ⟨rfl,rfl,rfl,rfl,by decide +kernel,by decide +kernel,trivial⟩
+  have s0 : atLeastThree root.word := by rw [root_word]; exact width_stable.1
+  have s1 : atLeastThree root.advance.word := width_stable.2 _ _ root.valid s0
+  have s2 : atLeastThree fake.word := Or.inl (by decide +kernel)
+  have hs : Selected atLeastThree firstLetter root spliced :=
+    ⟨rfl,s0,rfl,s1,by decide +kernel,s2,trivial⟩
+  have hn : ¬ Physical 196 spliced := by
+    rw [← selected_scan_iff root_fits hs]
+    decide +kernel
+  exact ⟨hs,(bad_iff fake_fits).mpr (by decide +kernel),ho,h99,h9,hn,
+    fun h => hn ((five_tag_scan spliced h).mp ho)⟩
+
+theorem fake_never_actual (t : Nat) : ¬ fake.Fits (orbit 196 t) := by
+  intro h
+  have ha := actual_fits t
+  have hm : (actual t).amount = fake.amount := (amount_eq ha).trans (amount_eq h).symm
+  obtain ⟨d,hc,_⟩ := h
+  have hw := (actual_width t).trans (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hc)
+  have e : t = 2 := width_mod9_time t 2 (hw.trans (by decide +kernel))
+    (by rw [hm]; decide +kernel)
+  subst t
+  exact (by decide +kernel : (actual 2).amount ≠ fake.amount) hm
+
+end Fusion196.ExactJoin

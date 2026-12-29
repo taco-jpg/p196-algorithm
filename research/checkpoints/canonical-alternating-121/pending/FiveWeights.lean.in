@@ -1,0 +1,112 @@
+import CarryMemory
+
+/-!
+Truncate the signed alternating register calculation at the most recent
+change of width. The ordinary residue uses five sums, not the sixth.
+-/
+namespace Canonical121
+open DecimalDigits Lychrel196 Agent2Exterior
+
+/-- Read one sum per row, keep the old weight only across a stable width.
+The first step receives zero so no test is needed at the oldest boundary. -/
+def weight (W : Nat → Nat) (K : Nat → Int) : Nat → Int
+  | 0 => 0
+  | i+1 => K i + if W i % 2 = W (i+1) % 2 then 2 * weight W K i else 0
+
+theorem width_change {n : Nat} {W : Nat → Nat} {K : Nat → Int}
+    (hw : Window n W K) (i : Nat) (hi : i < 5) :
+    (W (i+1) = W i ∨ W (i+1) = W i + 1) ∧
+    (W i % 2 = W (i+1) % 2 ↔ W (i+1) = W i) := by
+  obtain ⟨d,hd,_⟩ := hw i (by omega)
+  obtain ⟨e,he,_⟩ := hw (i+1) (by omega)
+  have hh := (canonical_update hd he).1
+  exact ⟨hh, by omega⟩
+
+theorem selected_cell (W : Nat → Nat) (K : Nat → Int) (i : Nat) :
+    (if W i % 2 = 0 then evenCell W K i else oddCell W K i) = -11 * weight W K i := by
+  induction i with
+  | zero => simp [weight, oddCell, evenCell]
+  | succ i ih =>
+    rw [weight, evenCell, oddCell]
+    rcases (show W i % 2 = 0 ∨ W i % 2 = 1 by omega) with h|h <;>
+      rcases (show W (i+1) % 2 = 0 ∨ W (i+1) % 2 = 1 by omega) with g|g <;>
+      simp [h,g] at ih ⊢ <;> omega
+
+theorem cell_difference (W : Nat → Nat) (K : Nat → Int) (i : Nat) :
+    oddCell W K (i+1) - evenCell W K (i+1) =
+      paritySign (W i) * (22 * weight W K i) := by
+  have h := selected_cell W K i
+  rw [oddCell, evenCell, PaperMod11.paritySign_mod]
+  by_cases hp : W i % 2 = 0 <;>
+    simp only [hp,if_true,if_false,Int.neg_mul,Int.one_mul] at h ⊢ <;> omega
+
+/-- The output residue needs five scalar entries K(0)..K(4) only.
+For divisibility the sign of the last input width also drops out. -/
+theorem five_weights {n : Nat} {W : Nat → Nat} {K : Nat → Int}
+    (hw : Window n W K) (hn : 11 ∣ n) :
+    (orbit n 6 : Int) % 121 = paritySign (W 5) * (22 * weight W K 5) % 121 ∧
+    (121 ∣ orbit n 6 ↔ weight W K 5 % 11 = 0) := by
+  obtain ⟨d,hd,_⟩ := hw 0 (by decide)
+  have hp : 0 < n := by
+    change Canonical n d _ at hd
+    rw [← hd.2.2.2]
+    exact value_positive _ _ hd.1 hd.2.2.1
+  obtain ⟨e,M,he⟩ := canonical_exists _ (orbit_positive n hp 6)
+  have hv := (six_row_memory hw hn e M he).2
+  rw [cell_difference W K 5] at hv
+  refine ⟨hv, ?_⟩
+  rw [Nat.dvd_iff_mod_eq_zero]
+  rcases paritySign_cases (W 5) with h|h <;>
+    simp only [h,Int.neg_mul,Int.one_mul] at hv <;> omega
+
+theorem actual196_five (s : Nat) (hs : 3 ≤ s) (W : Nat → Nat) (K : Nat → Int)
+    (hw : Window (orbit 196 s) W K) :
+    (orbit 196 (s+6) : Int) % 121 = paritySign (W 5) * (22 * weight W K 5) % 121 ∧
+    (121 ∣ orbit 196 (s+6) ↔ weight W K 5 % 11 = 0) := by
+  have ht := AstraModular.orbit_preserves_dvd11 (orbit 196 3) (s-3) (by decide)
+  rw [← LychrelCertificates.orbit_add, show 3+(s-3)=s by omega] at ht
+  rw [LychrelCertificates.orbit_add]
+  exact five_weights hw ht
+
+/-- Omitting the oldest term, with all later inputs held fixed. -/
+def shortWeight (W : Nat → Nat) (K : Nat → Int) : Int :=
+  weight (fun i => W (i+1)) (fun i => K (i+1)) 4
+
+theorem oldest_contribution (W : Nat → Nat) (K : Nat → Int) :
+    weight W K 5 = shortWeight W K +
+      if W 1 % 2 = W 2 % 2 ∧ W 2 % 2 = W 3 % 2 ∧
+        W 3 % 2 = W 4 % 2 ∧ W 4 % 2 = W 5 % 2 then 16 * K 0 else 0 := by
+  have first : ∀ A B, weight A B 1 = B 0 := by
+    intro A B
+    simp [weight]
+  have hh : ∀ A B, weight A B 5 =
+      B 4 + if A 4 % 2 = A 5 % 2 then 2 * weight A B 4 else 0 := by
+    intro A B; rfl
+  rw [hh, shortWeight]
+  simp only [show ∀ A B, weight A B 4 =
+      B 3 + if A 3 % 2 = A 4 % 2 then 2 * weight A B 3 else 0 from fun _ _ => rfl,
+    show ∀ A B, weight A B 3 =
+      B 2 + if A 2 % 2 = A 3 % 2 then 2 * weight A B 2 else 0 from fun _ _ => rfl,
+    show ∀ A B, weight A B 2 =
+      B 1 + if A 1 % 2 = A 2 % 2 then 2 * weight A B 1 else 0 from fun _ _ => rfl,
+    first, Nat.reduceAdd]
+  by_cases h4 : W 4 % 2 = W 5 % 2
+  · simp only [if_pos h4]
+    by_cases h3 : W 3 % 2 = W 4 % 2
+    · simp only [if_pos h3]
+      by_cases h2 : W 2 % 2 = W 3 % 2
+      · simp only [if_pos h2]
+        by_cases h1 : W 1 % 2 = W 2 % 2
+        · rw [if_pos h1]
+          split <;> omega
+        · rw [if_neg h1]
+          split <;> omega
+      · simp only [if_neg h2]
+        split <;> omega
+    · simp only [if_neg h3]
+      split <;> omega
+  · simp only [if_neg h4]
+    split <;> omega
+
+end Canonical121
+

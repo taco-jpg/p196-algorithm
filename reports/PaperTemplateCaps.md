@@ -1,6 +1,6 @@
 # REPORT_201 empty templates and independent maximal-run caps
 
-Source: [REPORT_201.md](REPORT_201.md), Theorems 201.5a and 201.8. The package converts both complete mathematical statements; it does not repeat the finite validation program as evidence for an unbounded claim.
+Source: [REPORT_201.md](certificates/bounded-templates/decidability-paper.md), Theorems 201.5a and 201.8. The package converts both complete mathematical statements; it does not repeat the finite validation program as evidence for an unbounded claim.
 
 ## The original empty-block class
 

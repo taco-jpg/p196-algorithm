@@ -1,0 +1,128 @@
+import P196.Direct196Overflow.EvenGrowingCenter
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+open DecimalMass
+
+/-- Decimal weighting of the two carry directions, including the delayed
+high digit at the same physical cut. -/
+def flux (r : Nat → Nat) (W i : Nat) : Nat :=
+  delay r W i + carry r i + 10 * backCarry r W i
+
+theorem flux_balance (r q d : Nat → Nat) (W : Nat) (g : Growing r q d W)
+    (i : Nat) (hi : i<W) :
+    flux r W i + flux r W (i+1) =
+    q i + 11*(carry r (i+1) + backCarry r W (i+1)) := by
+  have h := local_law r q d W g i hi
+  have a := h.lowEq
+  have b := h.highEq
+  unfold flux
+  omega
+
+/-- A full run of nines alternates complementary residues modulo eleven. -/
+theorem flux_nines (r q d : Nat → Nat) (W : Nat) (g : Growing r q d W)
+    (i n : Nat) (hi : i+n≤W) (hn : ∀ j, j<n → q (i+j)=9) :
+    (n%2=0 ∧ flux r W (i+n)%11 = flux r W i%11) ∨
+    (n%2=1 ∧ (flux r W (i+n) + flux r W i)%11 = 9) := by
+  induction n with
+  | zero => exact Or.inl ⟨rfl,rfl⟩
+  | succ n ih =>
+    have hh := ih (by omega) (fun j hj => hn j (by omega))
+    have ht := flux_balance r q d W g (i+n) hi
+    rw [hn n (by omega)] at ht
+    rw [show i+n.succ=i+n+1 by omega]
+    rcases hh with ⟨_,_⟩|⟨_,_⟩
+    · right; omega
+    · left; omega
+
+private theorem opening (x a b c e s t : Nat) (h : Law x 5 a b c e s t)
+    (ht : 6 ≤ t) :
+    (a=0 ∧ c=b ∧ s=0 ∧ t=6) ∨
+    (a=1 ∧ c=0 ∧ s=5 ∧ t=9 ∧ x=9 ∧ b=1 ∧ e=0) := by
+  rcases h with ⟨_,_,_,_,_,_,_,_,_,_,_⟩
+  by_cases hb : b=0 <;> by_cases hc : c=0 <;> omega
+
+/-- The opening 5,15 has only two possible starting fluxes. In the
+second case the earlier source and both carry directions are fixed. -/
+theorem five_fifteen_flux (r q d : Nat → Nat) (W : Nat) (g : Growing r q d W)
+    (i : Nat) (hi : i+1<W)
+    (h0 : port q (W+1) i=0) (h1 : port q (W+1) (i+1)=0)
+    (h5 : q i=5) (h15 : q (i+1)=15) :
+    flux r W i=0 ∨
+    (flux r W i=6 ∧ r i=9 ∧ carry r i=1 ∧ backCarry r W i=0 ∧ delay r W i=5 ∧
+      carry r (i+1)=1 ∧ backCarry r W (i+1)=0 ∧ delay r W (i+1)=9) := by
+  have h := local_law r q d W g i (by omega)
+  rw [h5] at h
+  have hhi := (local_law r q d W g (i+1) hi).hi
+  rcases opening _ _ _ _ _ _ _ h (by omega) with ⟨ha,hc,hs,_⟩|⟨ha,hc,hs,ht,hx,hb,he⟩
+  · have hcb := h.high
+    have hc0 : backCarry r W i = 0 := by
+      by_cases hz : backCarry r W i=1
+      · exact False.elim (no_lower_zero_state _ _ _ _ g i (by omega) ha hz hs h0 h1)
+      · omega
+    left
+    simp [flux,ha,hc0,hs]
+  · exact Or.inr ⟨by simp [flux,ha,hc,hs],hx,ha,hc,hs,hb,he,ht⟩
+
+/-- An opening and a complete run that stops just before the middle
+coefficient. The final coefficient itself is handled at the center. -/
+structure NineRun (q : Nat → Nat) (W i k : Nat) : Prop where
+  room : i+2≤k
+  zero : port q (W+1) i=0
+  nextZero : port q (W+1) (i+1)=0
+  five : q i=5
+  fifteen : q (i+1)=15
+  nines : ∀ j, i+2 ≤ j → j<k → q j=9
+
+/-- Two upper ports force this precise left boundary, regardless of their
+distance from the outer edge. -/
+theorem run_from_ones (q d : Nat → Nat) (W : Nat) (h : Profile q d (W+1))
+    (k : Nat) (hk : k ≤ W)
+    (ha : port q (W+1) k=1) (hb : port q (W+1) (k+1)=1) :
+    ∃ i, NineRun q W i k := by
+  induction k with
+  | zero =>
+    have hz := (edges q d _ h).1
+    omega
+  | succ k ih =>
+    have hu := bit q d _ h k
+    have he := (column q d _ h k (by omega)).2.1
+    have ho := orientation q d _ h k (by omega)
+    change port q (W+1) (k+2) = 1 at hb
+    by_cases hprev : port q (W+1) k=1
+    · obtain ⟨i,hc⟩ := ih (by omega) hprev ha
+      have hk9 : q k=9 := by omega
+      refine ⟨i,⟨Nat.le.step hc.room,hc.zero,hc.nextZero,hc.five,hc.fifteen,?_⟩⟩
+      intro j hj hjk
+      by_cases hj' : j=k
+      · rw [hj']; exact hk9
+      · exact hc.nines j hj (by omega)
+    have hk0 : port q (W+1) k=0 := by omega
+    have hk15 : q k=15 := by omega
+    cases k with
+    | zero =>
+      have hz := (edges q d _ h).2.1
+      omega
+    | succ i =>
+      have hn := (column q d _ h i (by omega)).2.2.2.2
+      have hh := bit q d _ h i
+      change port q (W+1) (i+2) = 1 at ha
+      have hi0 : port q (W+1) i=0 := by
+        by_cases hz : port q (W+1) i=1
+        · have := hn hz ha
+          omega
+        · omega
+      have hi5 : q i=5 := by
+        have hi := orientation q d _ h i (by omega)
+        have hi' := (column q d _ h i (by omega)).2.1
+        omega
+      exact ⟨i,⟨Nat.le_refl _,hi0,hk0,hi5,hk15,fun j hj hj' => False.elim (by omega)⟩⟩
+
+end P196.Direct196Overflow.CarryPartition

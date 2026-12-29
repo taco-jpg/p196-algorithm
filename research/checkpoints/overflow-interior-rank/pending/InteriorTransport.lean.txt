@@ -1,0 +1,130 @@
+import P196.Direct196Overflow.ActualInterior
+import P196.Direct196Inverse.NineCode
+
+namespace P196.Direct196Overflow.Interior
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+open P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+
+open P196.Direct196Inverse
+
+variable {r q d : Nat → Nat} {L : Nat}
+
+/-- Low and high carries agree with their corresponding consecutive ports. -/
+def LowOK (r q : Nat → Nat) (L i : Nat) : Prop := carry r i = port q L i
+def HighOK (r q : Nat → Nat) (L i : Nat) : Prop := backCarry r L i = port q L (i+1)
+
+def Track (r q : Nat → Nat) (L b i : Nat) : Prop :=
+  if i%2 = b then LowOK r q L i else HighOK r q L i
+
+theorem parent_of_image (e : Image r q L L) (g : carry r L = 0) : Parent L r q :=
+  ⟨e.valid,g,fun i hi => (e.agrees i hi).symm⟩
+
+/-- Exact corrected-bit update. Only the marked nines reverse one comparison.
+Every nine, marked or not, reverses the other. -/
+theorem corrected (p : Profile q d L) (h : Parent L r q) (i : Nat) (hi : i < L) :
+    (LowOK r q L (i+1) ↔ (HighOK r q L i ↔ mark r q i = 0)) ∧
+    (HighOK r q L (i+1) ↔ (LowOK r q L i ↔ q i ≠ 9)) := by
+  obtain ⟨ha,hb⟩ := two_carries h i hi
+  have hx := carry_bounded r L h.valid.2.2.1 i (by omega)
+  have hy := backCarry_bounded r L i h.valid.2.2.1
+  have a := bit q d L p i
+  have b := bit q d L p (i+1)
+  have c := bit q d L p (i+2)
+  constructor
+  · unfold LowOK HighOK
+    have hz : mark r q i = 0 ∨ mark r q i = 1 := by
+      unfold mark
+      split <;> simp
+    omega
+  · change backCarry r L (i+1) = port q L (i+2) ↔ (carry r i = port q L i ↔ q i ≠ 9)
+    rcases symbol p i hi with z|z|z|z|z <;> omega
+
+theorem track_between (p : Profile q d L) (h : Parent L r q) (b a z : Nat)
+    (hb : b ≤ 1) (ha : a ≤ z) (hz : z ≤ L)
+    (clear : ∀ i, a ≤ i → i < z → q i ≠ 9) :
+    Track r q L b a ↔ Track r q L b z := by
+  induction z with
+  | zero => rw [show a=0 by omega]
+  | succ z ih =>
+    by_cases he : a=z+1
+    · rw [he]
+    have ha' : a ≤ z := by omega
+    have hn := clear z ha' (by omega)
+    have hm : mark r q z = 0 := by simp [mark,hn]
+    obtain ⟨hl,hh⟩ := corrected p h z hz
+    simp only [hm,iff_true] at hl
+    refine (ih ha' (by omega) (fun i hi hj => clear i hi (by omega))).trans ?_
+    unfold Track
+    by_cases hd : z%2 = b
+    · rw [if_pos hd,if_neg (show (z+1)%2 ≠ b by omega)]
+      exact ⟨fun ok => hh.mpr ⟨fun _ => hn,fun _ => ok⟩,fun ok => (hh.mp ok).mpr hn⟩
+    · rw [if_neg hd,if_pos (show (z+1)%2 = b by omega)]
+      exact hl.symm
+
+/-- Opposite-parity cuts exchange the two corrected components. -/
+theorem opposite_exchange (p : Profile q d L) (h : Parent L r q) (a z : Nat)
+    (ha : a ≤ z) (hz : z ≤ L) (par : a%2 ≠ z%2)
+    (clear : ∀ i, a ≤ i → i < z → q i ≠ 9) :
+    (LowOK r q L a ↔ HighOK r q L z) ∧ (HighOK r q L a ↔ LowOK r q L z) := by
+  have f := track_between p h (a%2) a z (by omega) ha hz clear
+  have g := track_between p h (z%2) a z (by omega) ha hz clear
+  simp only [Track,if_pos rfl,if_neg par,if_neg (Ne.symm par)] at f g
+  exact ⟨f,g⟩
+
+theorem zero_direction (p : Profile q d L) (h : Parent L r q) (i : Nat)
+    (hi : i < L) (z : q i = 0) : HighOK r q L i → LowOK r q L i := by
+  have s := symbol p i hi
+  have u : port q L i = 0 := by omega
+  have v : port q L (i+1) = 0 := by omega
+  intro hh
+  unfold HighOK at hh
+  unfold LowOK
+  have hn := (two_carries h i hi).1
+  have hm : mark r q i = 0 := by simp [mark,z]
+  have he := h.image i hi
+  simp only [nextColumns,h.finalZero,if_true,columnSum,reflected] at he
+  have hf := column_equation r i
+  omega
+
+/-- Two zeros of opposite parity in one nine-free interval synchronize
+the comparisons, even if they have arbitrarily many intervening symbols. -/
+theorem aligned_opposite_zeros (p : Profile q d L) (h : Parent L r q)
+    (a z : Nat) (ha : a ≤ z) (hz : z < L) (par : a%2 ≠ z%2)
+    (qa : q a = 0) (qz : q z = 0)
+    (clear : ∀ i, a ≤ i → i < z → q i ≠ 9) : Aligned r q L a := by
+  obtain ⟨fl,fh⟩ := opposite_exchange p h a z ha (by omega) par clear
+  have equiv : LowOK r q L a ↔ HighOK r q L a :=
+    ⟨fun x => fh.mpr (zero_direction p h z hz qz (fl.mp x)),
+      zero_direction p h a (by omega) qa⟩
+  have s := symbol p a (by omega)
+  have u : port q L a = 0 := by omega
+  have v : port q L (a+1) = 0 := by omega
+  have lo := carry_bounded r L h.valid.2.2.1 a (by omega)
+  have hi := backCarry_bounded r L a h.valid.2.2.1
+  unfold LowOK HighOK at equiv
+  unfold Aligned
+  omega
+
+/-- An initial interval with no 9 fixes both coordinates individually. -/
+theorem clean_prefix (p : Profile q d L) (h : Parent L r q) (j : Nat) (hj : j ≤ L)
+    (clear : ∀ i, i < j → q i ≠ 9) : LowOK r q L j ∧ HighOK r q L j := by
+  have z : ∀ b, b ≤ 1 → Track r q L b j := by
+    intro b hb
+    have h0 := (edges q d L p).1
+    have h1 := (edges q d L p).2.1
+    apply (track_between p h b 0 j hb (Nat.zero_le _) hj (fun i _ => clear i)).mp
+    unfold Track
+    split <;> simp [LowOK,HighOK,h0,h1,backCarry,h.finalZero,carry]
+  have a := z (j%2) (by omega)
+  have b := z ((j+1)%2) (by omega)
+  rw [Track,if_pos rfl] at a
+  rw [Track,if_neg (show j%2 ≠ (j+1)%2 by omega)] at b
+  exact ⟨a,b⟩
+
+end P196.Direct196Overflow.Interior

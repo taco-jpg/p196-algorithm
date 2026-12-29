@@ -1,5 +1,5 @@
 # Exact all-base integer-interval backward feasibility
-**LEAN-VERIFIED.** Converts the complete algorithm theorem of [Agent16F2ExactIntervalPreimage](../reports/Agent16F2ExactIntervalPreimage.md).
+**LEAN-VERIFIED.** Converts the complete algorithm theorem of [Agent16F2ExactIntervalPreimage](../reports/automata/exterior-position/integer-interval-backward-feasibility.md).
 For every base `b>=2`, arbitrary finite binary overflow word and valid supplied cut, six exact affine/carry pieces compute the integer preimage.
 The three coefficient regimes and two binary carries are exhaustive; their formulas equal the original modular transition.
 Inverse bounds use the exact ceiling and floor, including negative intercepts, without relaxing the carry or coefficient domain.
