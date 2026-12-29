@@ -64,12 +64,26 @@ Y ← (2Y if the width stays fixed else 11Y) − 99 · ((−1)^M K − 11U).
 
 Both modules passed on the first attempt. See the [first moment log](evidence/FirstMoment.log) and [two-depth log](evidence/TwoDepths.log). These are sufficient observation lengths. Minimality remains open.
 
+## A rejection test from eight previous rows
+
+[OddMoment](OddMoment.lean.in) proves a new restriction on the value after overflow to a palindrome. Let x have odd width L and alternating digit sum A. When every mirrored sum is zero or eleven, **step(x) ≡ (2 − 11(L−1)) A modulo 1331**. Twice the signed first moment of a symmetric word of odd width equals L−1 times its alternating sum. Scaling the modulo 121 expansion by eleven gives the claimed extra digit of precision. No orbit or minimum width is assumed in this identity. [Compiler, replay and axiom log](evidence/OddMoment.log).
+
+[EightFilter](EightFilter.lean.in) applies this identity to the actual 196 orbit. At time t=s+8, s≥2, count rows from s. The predicate `EightTest W K U` reads nine widths W(0)…W(8), eight signed sums K(0)…K(7) and only four first moments U(4)…U(7) modulo 11. It reads **no digit or carry from row 8**.
+
+1. Require W(7)=W(8), W(0)+1 < W(7) and W(4) < W(7).
+2. For even W(7), require K(7)=0 and the seven-row signed residue at t to be zero modulo 121.
+3. For odd W(7), use the last six signed sums and their width parities to compute A at t. Require the eight-row residue at t+1 to agree with (2 − 11(W(7)−1)) A modulo 1331.
+
+The theorem `actual196_exceptional_eight` proves necessity for the 0/11 alternative. The checked [previous_zero](https://github.com/taco-jpg/p196-algorithm/blob/1b1ab0a81b18da773300dfebfc8fc62e134833f5/research/checkpoints/direct196-overflow-binary-code/P196/Direct196Overflow/BinaryFrontier.lean.txt) recovers the preceding width and absence of growth from the outer sum 11. The existing profile forces outer sum 5 at t−1. This permits a shorter window even though the filter has no assumption of growth or of a profile.
+
+By `actual196_reject_eight`, if the predicate fails then **palindrome at t+1 is equivalent to every pair sum at t being at most nine**. The test can also pass without giving any conclusion. This leaves both the times passing the test and the no-carry case unresolved. [First-attempt verification](evidence/EightFilter.log). The extra imports are the original [StrideCounts](https://github.com/taco-jpg/p196-algorithm/tree/6f1f09910515d74116577088beb8ae2c4bbd231b/research/checkpoints/direct196-global-overflow-carry) and [BinaryCode, BinaryOrbit, BinaryFrontier](https://github.com/taco-jpg/p196-algorithm/tree/1b1ab0a81b18da773300dfebfc8fc62e134833f5/research/checkpoints/direct196-overflow-binary-code) objects. All four source and object hashes matched the listed providers before use.
+
 ## Verification
 
 Base commit `24312e308a8bac32b6d3105f1531c98e688690c3`. Shared matching objects for the two imports and their dependencies were read only. With Lean 4.19.0, prepare the pinned imports in the base tree via `cd lean && lake build P196.Foundations.LychrelDigitSums P196.PaperMod11.Words` if they are unavailable. In a separate directory put each `.lean.in` file under its name without the final `.in`. Place the checker pinned in the manifest on PATH. Use the current directory and that base build directory as LEAN_PATH. Run the following with LEAN_NUM_THREADS=1.
 
 ```sh
-for module in Alternating121 CarryMemory EvenHit FiveWeights AdaptiveWidth ThreeTerms SharpWindow CriticalMemory FirstMoment TwoDepths
+for module in Alternating121 CarryMemory EvenHit FiveWeights AdaptiveWidth ThreeTerms SharpWindow CriticalMemory FirstMoment TwoDepths OddMoment EightFilter
 do
   lean -DwarningAsError=true -DElab.async=false -j1 -o "$module.olean" "$module.lean"
   lean4checker "$module"
@@ -77,5 +91,5 @@ do
 done
 ```
 
-The [first log](evidence/Alternating121.log) and [second log](evidence/CarryMemory.log) record actual commands, timings, identities, exits and all imported axiom outputs. Both checked on the first proof attempt. All 59 public theorems in the ten modules have only standard axioms, individually listed in the manifest. The manifest includes object hashes for every module. The first six modules also have compressed objects under evidence for use by other proofs. Decode with `base64 -d < file.olean.gz.b64 | gzip -dc > file.olean` and verify the resulting hash before reuse.
+The [first log](evidence/Alternating121.log) and [second log](evidence/CarryMemory.log) record actual commands, timings, identities, exits and all imported axiom outputs. Both checked on the first proof attempt. All 67 public theorems in the twelve modules have only standard axioms, individually listed in the manifest. The manifest includes object hashes for every module. The first six modules also have compressed objects under evidence for use by other proofs. Decode with `base64 -d < file.olean.gz.b64 | gzip -dc > file.olean` and verify the resulting hash before reuse.
 
