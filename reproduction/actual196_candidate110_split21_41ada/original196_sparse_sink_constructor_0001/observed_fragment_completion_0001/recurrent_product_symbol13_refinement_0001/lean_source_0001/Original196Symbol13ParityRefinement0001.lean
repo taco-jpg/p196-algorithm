@@ -53,7 +53,7 @@ private theorem first_alias_separated {α : Type u}
 with the unchanged letter partition. The symbol13 bit preserves the entire
 old transition system by projection and separates the earliest witness pair.
 No closure, safety or P196 conclusion is inferred. -/
-theorem refinement_facts {α : Type u}
+theorem symbol13_facts {α : Type u}
     (A B : α → α) (step : α → Nat → α) (q : α) :
     partitionAliases A B q ∧
     (∀ (x : α × Bool) (word : List Nat),
@@ -63,6 +63,71 @@ theorem refinement_facts {α : Type u}
   exact ⟨same_partition_aliases A B q,
     fun x word => lift_projection step x word,
     first_alias_separated step q⟩
+
+
+def dualStep {α : Type u} (step : α → Nat → α)
+    (x : α × Bool) (letter : Nat) : α × Bool :=
+  (step x.1 letter,
+    if letter = 13 ∨ letter = 14 then !x.2 else x.2)
+
+def dualRun {α : Type u} (step : α → Nat → α)
+    (x : α × Bool) (word : List Nat) : α × Bool :=
+  word.foldl (dualStep step) x
+
+private theorem dual_projection {α : Type u} (step : α → Nat → α)
+    (x : α × Bool) (word : List Nat) :
+    (dualRun step x word).1 = word.foldl step x.1 := by
+  induction word generalizing x with
+  | nil => rfl
+  | cons letter tail ih =>
+      change (dualRun step (dualStep step x letter) tail).1 =
+        tail.foldl step (step x.1 letter)
+      exact ih (dualStep step x letter)
+
+private theorem dual_separations {α : Type u}
+    (step : α → Nat → α) (q : α) :
+    dualRun step (q, false) [5, 10, 7, 4] ≠
+      dualRun step (q, false) [7, 1, 13] ∧
+    dualRun step (q, false) [14, 3, 7] ≠
+      dualRun step (q, false) [5, 17, 5] ∧
+    dualRun step (q, false) [11, 14, 11] ≠
+      dualRun step (q, false) [11, 11, 0, 11] := by
+  constructor
+  · intro h
+    have bitEquality := congrArg Prod.snd h
+    change false = true at bitEquality
+    cases bitEquality
+  · constructor
+    · intro h
+      have bitEquality := congrArg Prod.snd h
+      change true = false at bitEquality
+      cases bitEquality
+    · intro h
+      have bitEquality := congrArg Prod.snd h
+      change true = false at bitEquality
+      cases bitEquality
+
+/-- The two-letter bit costs the same factor of two and separates all three
+actual witness pairs, while retaining the old system as a projection.
+The earlier single-letter result is included in the same audited endpoint. -/
+theorem refinement_facts {α : Type u}
+    (A B : α → α) (step : α → Nat → α) (q : α) :
+    (partitionAliases A B q ∧
+      (∀ (x : α × Bool) (word : List Nat),
+        (liftRun step x word).1 = word.foldl step x.1) ∧
+      liftRun step (q, false) [5, 10, 7, 4] ≠
+        liftRun step (q, false) [7, 1, 13]) ∧
+    (∀ (x : α × Bool) (word : List Nat),
+      (dualRun step x word).1 = word.foldl step x.1) ∧
+    (dualRun step (q, false) [5, 10, 7, 4] ≠
+       dualRun step (q, false) [7, 1, 13] ∧
+     dualRun step (q, false) [14, 3, 7] ≠
+       dualRun step (q, false) [5, 17, 5] ∧
+     dualRun step (q, false) [11, 14, 11] ≠
+       dualRun step (q, false) [11, 11, 0, 11]) := by
+  exact ⟨symbol13_facts A B step q,
+    fun x word => dual_projection step x word,
+    dual_separations step q⟩
 
 #print axioms refinement_facts
 end Agent104.DFASafety.Original196Symbol13ParityRefinement0001
