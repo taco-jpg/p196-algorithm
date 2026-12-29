@@ -1,0 +1,135 @@
+import FamUnique
+
+/-! An explicit additional nongrowing path for every long enough
+fourth-ancestor word. The distinguished empty-middle exception is kept. -/
+set_option autoImplicit false
+set_option maxHeartbeats 2000000
+namespace DecimalFam5
+open Agent107.FoldedTransducer FoldedDecimal DecimalDigits Lychrel196
+
+/-- Emit the indicated pairs and specified center with an odd input. -/
+def CopyPath (s : State) (w : List Nat) (c : Option Nat) : Prop :=
+  ∃ (k : Nat) (q : Nat → Nat) (p : Nat → State), p 0 = s ∧
+    (∀ i, i < k → Transition (p i) (q i) (p (i+1))) ∧
+    Terminal (p k) (some (q k)) ∧
+    produced k p q (some (q k)) = w ∧
+    terminalCenter (p k) (some (q k)) = c
+
+private def front {α : Type} (x : α) (f : Nat → α) : Nat → α
+  | 0 => x
+  | j+1 => f j
+
+theorem CopyPath.add {s t : State} {x a : Nat} {xs : List Nat} {c : Option Nat}
+    (ht : Transition s a t) (he : emit s a t.high = x) (hr : CopyPath t xs c) :
+    CopyPath s (x::xs) c := by
+  obtain ⟨k,q,p,h0,hp,hf,hw,hc⟩ := hr
+  refine ⟨k+1,front a q,front s p,rfl,?_,hf,?_,hc⟩
+  · intro i hi
+    cases i with
+    | zero =>
+        change Transition s a (p 0)
+        rwa [h0]
+    | succ j => exact hp j (by omega)
+  · unfold produced letters at hw ⊢
+    rw [List.ofFn_succ,List.cons_append]
+    simp only [Fin.val_zero,Fin.val_succ,front,h0,he]
+    exact congrArg (x :: ·) hw
+
+private def flat : State := ⟨0,0,0,-1,true⟩
+private def cross (i : Nat) : State :=
+  if i ≤ 4 then ⟨0,0,1,-1,true⟩ else ⟨0,1,0,-1,true⟩
+private def source (x : Nat) : Nat :=
+  if x = 4 then 12 else if x = 14 then 6 else 9
+
+private theorem crossed_edge : ∀ i : Fin 7, ∀ x : Fin 19, 3 ≤ i.val →
+    m4.edge i.val x.val ≠ 0 →
+    let j := m4.edge i.val x.val
+    3 ≤ j ∧ j ≤ 6 ∧ Transition (cross i.val) (source x.val) (cross j) ∧
+      emit (cross i.val) (source x.val) (cross j).high = x.val := by
+  decide +kernel
+
+private theorem crossed_tail (i : Nat) (xs : List Nat) (c : Option Nat)
+    (hi : 3 ≤ i) (hi' : i ≤ 6) (hb : ∀ a ∈ xs, a ≤ 18)
+    (h : m4.read i xs c = true) : CopyPath (cross i) xs c := by
+  induction xs generalizing i with
+  | nil =>
+      let f : Nat → Option Nat → Bool := fun j d => match j,d with
+        | 2,some 14 => true | 4,some 4 => true | 6,some 14 => true | _,_ => false
+      change f i c = true at h
+      unfold f at h
+      split at h
+      · omega
+      · exact ⟨0,fun _ => 12,fun _ => cross 4,rfl,fun _ h => by omega,
+          by decide,rfl,rfl⟩
+      · exact ⟨0,fun _ => 6,fun _ => cross 6,rfl,fun _ h => by omega,
+          by decide,rfl,rfl⟩
+      · contradiction
+  | cons x xs ih =>
+      rw [Machine.read] at h
+      obtain ⟨he,hr⟩ := Bool.and_eq_true_iff.mp h
+      have hx := hb x (by simp)
+      obtain ⟨hj,hk,ht,hem⟩ :=
+        crossed_edge ⟨i,by omega⟩ ⟨x,by omega⟩ hi (bne_iff_ne.mp he)
+      have hh := ih (m4.edge i x) hj hk (fun a ha => hb a (List.mem_cons_of_mem _ ha)) hr
+      exact CopyPath.add ht hem hh
+
+private theorem first_pair (i x : Nat) (hs : (i,x) = (1,10) ∨ (i,x) = (2,14) ∨ (i,x) = (3,9))
+    (w : List Nat) (c : Option Nat) (hne : w ≠ []) (hb : ∀ a ∈ w, a ≤ 18)
+    (h : m4.read i w c = true) :
+    ∃ xs, w = x::xs ∧ (∀ a ∈ xs, a ≤ 18) ∧ m4.read (i+1) xs c = true := by
+  have he : ∀ z : Fin 19, m4.edge i z.val ≠ 0 →
+      z.val = x ∧ m4.edge i z.val = i+1 := by
+    rcases hs with h|h|h <;> rw [(Prod.mk.inj h).1,(Prod.mk.inj h).2] <;> decide +kernel
+  cases w with
+  | nil => contradiction
+  | cons a xs =>
+      rw [Machine.read] at h
+      obtain ⟨ha,hr⟩ := Bool.and_eq_true_iff.mp h
+      have hba := hb a (by simp)
+      obtain ⟨hx,hj⟩ := he ⟨a,by omega⟩ (bne_iff_ne.mp ha)
+      change a = x at hx
+      change m4.edge i a = i+1 at hj
+      rw [hj] at hr
+      exact ⟨xs,by rw [hx],fun b h => hb b (List.mem_cons_of_mem _ h),hr⟩
+
+theorem copy_path {w : Word} (h : m4.accepts w) (hl : 2 ≤ w.pairs.length)
+    (hb : ∀ a ∈ w.pairs, a ≤ 18) : CopyPath (initial 0) w.pairs w.center := by
+  obtain ⟨xs,hx,bx,rx⟩ := first_pair 1 10 (by decide) w.pairs w.center
+    (by intro he; rw [he] at hl; simp at hl) hb h
+  rw [hx,List.length_cons] at hl
+  obtain ⟨ys,hy,by',ry⟩ := first_pair 2 14 (by decide) xs w.center
+    (by intro he; rw [he] at hl; simp at hl) bx rx
+  have hn : ys ≠ [] := by
+    intro he
+    rw [he] at ry
+    change false = true at ry
+    contradiction
+  obtain ⟨zs,hz,bz,rz⟩ := first_pair 3 9 (by decide) ys w.center hn by' ry
+  have ht := crossed_tail 4 zs w.center (by decide) (by decide) bz rz
+  rw [hx,hy,hz]
+  apply CopyPath.add (a:=5) (t:=flat) (by decide) (by decide)
+  apply CopyPath.add (a:=7) (t:=flat) (by decide) (by decide)
+  exact CopyPath.add (a:=4) (t:=cross 4) (by decide) (by decide) ht
+
+theorem realize_fourth {w : Word} (h : m4.accepts w) (hl : 2 ≤ w.pairs.length)
+    (hb : ∀ a ∈ w.pairs, a ≤ 18) :
+    ∃ n, 0 < n ∧ ∃ e L, Canonical (step n) e L ∧
+      foldPrefix L (columnSum e L) = w := by
+  obtain ⟨k,q,p,h0,hp,hf,hw,hc⟩ := copy_path h hl hb
+  have hd : (2*k+1)/2 = k := by omega
+  have ha : inputCenter (2*k+1) q = some (q k) := by
+    rw [inputCenter,if_neg (by omega),hd]
+  have hpath : Accepts (2*k+1) q p := by
+    unfold Accepts
+    rw [hd,ha]
+    exact ⟨⟨0,by decide,h0⟩,hp,hf⟩
+  have hword : pathOutput (2*k+1) q p = w := by
+    unfold pathOutput
+    rw [hd,ha,hc]
+    exact congrArg (fun l => Word.mk l w.center) hw
+  obtain ⟨n,_,e,hpos,_,he,_,hrep⟩ := accepting_numeric_realizable _ _ _ hpath
+  exact ⟨n,hpos,e,_,he,hrep.2.trans hword⟩
+
+#print axioms copy_path
+#print axioms realize_fourth
+end DecimalFam5
