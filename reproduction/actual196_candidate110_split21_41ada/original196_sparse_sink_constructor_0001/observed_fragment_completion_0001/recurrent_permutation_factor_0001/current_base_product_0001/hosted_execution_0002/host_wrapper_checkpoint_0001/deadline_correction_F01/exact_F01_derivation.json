@@ -1,0 +1,166 @@
+{
+  "schema": "p196.original196.recurrent_product_hosted0002.deadline_F01_derivation.v1",
+  "status": "SOURCE_CORRECTION_PREPARED_PENDING_PEER",
+  "finding": {
+    "schema": "p196.original196.recurrent_product_hosted0002.source_finding.v1",
+    "id": "F01",
+    "reviewer": "/root/frontier_audit",
+    "source_commit": "95fbb27ca15e99bd11a4c02eeb88ff3f390bd844",
+    "source_git": "d812a6fce10e3e66152cbc6e28acbf298366dfc5",
+    "status": "AUTHOR_CORRECTION_IN_PROGRESS",
+    "finding": "Completion was checked before deadline, and timeout metadata write preceded SIGKILL. Startup and trial acceptance lacked an explicit completion-within-deadline predicate.",
+    "scope": "SOURCE_ONLY",
+    "subject_calls": 0
+  },
+  "controller": {
+    "before": {
+      "bytes": 24664,
+      "sha256": "2ab365feec0bbaa260a17cabc33b6453d0bcc0ae86ed03574dbab9a912995f5a",
+      "git_blob": "d812a6fce10e3e66152cbc6e28acbf298366dfc5"
+    },
+    "after": {
+      "bytes": 26623,
+      "sha256": "351736bf82d1ee4468d13e002f3863bdafd7b60e169e2001f145a9369e86a20f",
+      "git_blob": "9e0de2d499292e0fd5a8228d58d94a55fefb0cc3"
+    },
+    "edits": [
+      {
+        "label": "child limits signature",
+        "before": "def limits(cpu):",
+        "after": "def limits(cpu,child_wall):",
+        "occurrences": 1,
+        "before_source": {
+          "bytes": 24664,
+          "sha256": "2ab365feec0bbaa260a17cabc33b6453d0bcc0ae86ed03574dbab9a912995f5a",
+          "git_blob": "d812a6fce10e3e66152cbc6e28acbf298366dfc5"
+        },
+        "after_source": {
+          "bytes": 24675,
+          "sha256": "cd07e15d1a0bcd6d96a73597dfa4f3b4bfdb7d9d53bf2cbc142b296eb63b9f07",
+          "git_blob": "5d44fadd07b82e101f018cf5b330efbae134ea12"
+        }
+      },
+      {
+        "label": "independent child real timer",
+        "before": "    resource.setrlimit(resource.RLIMIT_CPU,(cpu,cpu))",
+        "after": "    resource.setrlimit(resource.RLIMIT_CPU,(cpu,cpu))\n    signal.signal(signal.SIGALRM,signal.SIG_DFL)\n    signal.setitimer(signal.ITIMER_REAL,child_wall)",
+        "occurrences": 1,
+        "before_source": {
+          "bytes": 24675,
+          "sha256": "cd07e15d1a0bcd6d96a73597dfa4f3b4bfdb7d9d53bf2cbc142b296eb63b9f07",
+          "git_blob": "5d44fadd07b82e101f018cf5b330efbae134ea12"
+        },
+        "after_source": {
+          "bytes": 24776,
+          "sha256": "cd49e9fcba498acf8b77f24a8d6403e3b0084d821cf779bfc4c1dac523618951",
+          "git_blob": "d643e21a75aea889e1245e78f4d76f15fc4b19ba"
+        }
+      },
+      {
+        "label": "independent parent deadline, kill before I/O, explicit completion bound",
+        "before": "def run_process(kind,command,environment,wall,cpu,absolute_deadline=None):\n    global ACTIVE_PID\n    need(kind in (\"startup\",\"trial\") and STATE[kind+\"_attempts\"]==0,\"ONE_DISTINCT_PROCESS_SCOPE\")\n    STATE[kind+\"_attempts\"]=1\n    write_once(kind+\"_process_claim.json\",{\n      \"status\":\"ATTEMPTED_CLOSED_NO_RETRY\",\"kind\":kind,\"command\":command,\n      \"environment_keys\":sorted(environment),\"wall_seconds\":wall,\"CPU_seconds\":cpu,\n      \"address_space_bytes\":8589934592,\"stack_bytes\":268435456,\"file_size_bytes\":33554432,\n      \"core_bytes\":0,\"automatic_retry\":False,\"actual\":ACTUAL,\n      \"absolute_deadline_epoch_ms\":absolute_deadline})\n    started=time.monotonic();epoch=int(time.time()*1000)\n    deadline=started+wall\n    if absolute_deadline is not None:\n        remaining=(absolute_deadline-epoch)/1000\n        need(0<remaining<=wall,\"PREARMED_TRIAL_DEADLINE\")\n        deadline=min(deadline,started+remaining)\n    out=OUTPUT/(kind+\"_stdout.log\");err=OUTPUT/(kind+\"_stderr.log\")\n    child=None;collected=False;usage=None;rc=None;raw_status=None;kill_reason=None;error=None\n    try:\n        with out.open(\"xb\") as stdout,err.open(\"xb\") as stderr:\n            child=subprocess.Popen(command,cwd=PACKAGE,stdout=stdout,stderr=stderr,\n                stdin=subprocess.DEVNULL,env=environment,start_new_session=True,\n                preexec_fn=lambda:limits(cpu))\n            STATE[kind+\"_processes\"]=1;ACTIVE_PID=child.pid\n            while True:\n                pid,status,rusage=os.wait4(child.pid,os.WNOHANG)\n                if pid:\n                    collected=True;usage=rusage;raw_status=status\n                    rc=os.waitstatus_to_exitcode(status);child.returncode=rc;break\n                now=time.monotonic()\n                if kill_reason is None:\n                    if now>=deadline:kill_reason=\"EXTERNAL_WALL_LIMIT\"\n                    elif out.stat().st_size>MiB or err.stat().st_size>MiB:\n                        kill_reason=\"STDOUT_OR_STDERR_SOFT_BOUND\"\n                    if kill_reason is not None:\n                        write_once(kind+\"_kill_claim.json\",{\n                          \"reason\":kill_reason,\"pid\":child.pid,\"process_group\":child.pid,\n                          \"signal\":\"SIGKILL\",\"epoch_ms\":int(time.time()*1000),\n                          \"elapsed_seconds\":now-started,\"retry_authorized\":False})\n                        try:os.killpg(child.pid,signal.SIGKILL)\n                        except ProcessLookupError:pass\n                        kill_deadline=time.monotonic()+5\n                if kill_reason is not None and now>=kill_deadline:\n                    raise RuntimeError(\"KILLED_PROCESS_REAP_UNKNOWN\")\n                time.sleep(0.01)\n            stdout.flush();stderr.flush();os.fsync(stdout.fileno());os.fsync(stderr.fileno())\n    except BaseException as caught:\n        error={\"error_class\":type(caught).__name__,\"message_retained\":False}\n        if child is not None and not collected:\n            try:os.killpg(child.pid,signal.SIGKILL)\n            except ProcessLookupError:pass\n            stop=time.monotonic()+5\n            while time.monotonic()<stop and not collected:\n                pid,status,rusage=os.wait4(child.pid,os.WNOHANG)\n                if pid:\n                    collected=True;usage=rusage;raw_status=status\n                    rc=os.waitstatus_to_exitcode(status);child.returncode=rc;break\n                time.sleep(0.01)\n    finally:\n        ACTIVE_PID=None\n    receipt={\"schema\":\"p196.original196.recurrent_product_hosted0002.process_receipt.v1\",\n      \"kind\":kind,\"actual\":ACTUAL,\"command\":command,\"attempts\":1,\n      \"child_process_started\":child is not None,\"child_reaped\":collected,\n      \"returncode\":rc,\"wait_status\":raw_status,\"signal\":-rc if type(rc) is int and rc<0 else None,\n      \"hard_timeout\":kill_reason==\"EXTERNAL_WALL_LIMIT\",\"kill_reason\":kill_reason,\n      \"external_wall_seconds\":wall,\"elapsed_seconds\":time.monotonic()-started,\n      \"peak_RSS_KiB\":None if usage is None else usage.ru_maxrss,\n      \"user_CPU_seconds\":None if usage is None else usage.ru_utime,\n      \"system_CPU_seconds\":None if usage is None else usage.ru_stime,\n      \"resource_limits\":{\"address_space_bytes\":8589934592,\"stack_bytes\":268435456,\n        \"file_size_bytes\":33554432,\"core_bytes\":0,\"CPU_seconds\":cpu},\n      \"stdout\":file_pin(out) if out.exists() else None,\n      \"stderr\":file_pin(err) if err.exists() else None,\n      \"stdout_stderr_bounds_pass\":out.exists() and err.exists() and\n        out.stat().st_size<=MiB and err.stat().st_size<=MiB,\n      \"error\":error,\"automatic_retry\":False,\"old_scope_reentered\":False}\n    rp=write_once(kind+\"_process_receipt.json\",receipt)\n    return receipt,rp\n\n",
+        "after": "def run_process(kind,command,environment,wall,cpu,absolute_deadline=None):\n    global ACTIVE_PID\n    need(kind in (\"startup\",\"trial\") and STATE[kind+\"_attempts\"]==0,\"ONE_DISTINCT_PROCESS_SCOPE\")\n    STATE[kind+\"_attempts\"]=1\n    write_once(kind+\"_process_claim.json\",{\n      \"status\":\"ATTEMPTED_CLOSED_NO_RETRY\",\"kind\":kind,\"command\":command,\n      \"environment_keys\":sorted(environment),\"wall_seconds\":wall,\"CPU_seconds\":cpu,\n      \"address_space_bytes\":8589934592,\"stack_bytes\":268435456,\"file_size_bytes\":33554432,\n      \"core_bytes\":0,\"automatic_retry\":False,\"actual\":ACTUAL,\n      \"absolute_deadline_epoch_ms\":absolute_deadline,\"parent_real_timer\":True,\"child_real_timer\":True})\n    started=time.monotonic();epoch=int(time.time()*1000);deadline=started+wall\n    if absolute_deadline is not None:\n        remaining=(absolute_deadline-epoch)/1000\n        need(0<remaining<=wall,\"PREARMED_TRIAL_DEADLINE\")\n        deadline=min(deadline,started+remaining)\n    out=OUTPUT/(kind+\"_stdout.log\");err=OUTPUT/(kind+\"_stderr.log\")\n    child=None;collected=False;usage=None;rc=None;raw_status=None;error=None\n    kill_reason=None;kill_sent=False;kill_started=None;deadline_fired=False\n    observed_completion=None;within_deadline=False\n    previous_handler=signal.getsignal(signal.SIGALRM)\n    previous_timer=signal.getitimer(signal.ITIMER_REAL)\n    def terminate(reason):\n        nonlocal kill_reason,kill_sent,kill_started,deadline_fired\n        if reason==\"EXTERNAL_WALL_LIMIT\":deadline_fired=True\n        if kill_reason is None:kill_reason=reason\n        if child is not None and not collected and not kill_sent:\n            kill_sent=True;kill_started=time.monotonic()\n            try:os.killpg(child.pid,signal.SIGKILL)\n            except ProcessLookupError:pass\n    def deadline_alarm(_signal,_frame):\n        terminate(\"EXTERNAL_WALL_LIMIT\")\n    signal.signal(signal.SIGALRM,deadline_alarm)\n    signal.setitimer(signal.ITIMER_REAL,max(0.001,deadline-time.monotonic()))\n    try:\n        with out.open(\"xb\") as stdout,err.open(\"xb\") as stderr:\n            need(time.monotonic()<deadline and not deadline_fired,\"DEADLINE_BEFORE_PROCESS_ENTRY\")\n            child=subprocess.Popen(command,cwd=PACKAGE,stdout=stdout,stderr=stderr,\n                stdin=subprocess.DEVNULL,env=environment,start_new_session=True,\n                preexec_fn=lambda:limits(cpu,max(0.001,deadline-time.monotonic())))\n            STATE[kind+\"_processes\"]=1;ACTIVE_PID=child.pid\n            if deadline_fired or time.monotonic()>=deadline:terminate(\"EXTERNAL_WALL_LIMIT\")\n            while True:\n                now=time.monotonic()\n                if now>=deadline:terminate(\"EXTERNAL_WALL_LIMIT\")\n                pid,status,rusage=os.wait4(child.pid,os.WNOHANG)\n                if pid:\n                    observed_completion=time.monotonic()\n                    within_deadline=(observed_completion<deadline and not deadline_fired and kill_reason is None)\n                    collected=True;usage=rusage;raw_status=status\n                    rc=os.waitstatus_to_exitcode(status);child.returncode=rc\n                    signal.setitimer(signal.ITIMER_REAL,0)\n                    break\n                if out.stat().st_size>MiB or err.stat().st_size>MiB:\n                    terminate(\"STDOUT_OR_STDERR_SOFT_BOUND\")\n                if kill_started is not None and time.monotonic()>=kill_started+5:\n                    raise RuntimeError(\"KILLED_PROCESS_REAP_UNKNOWN\")\n                time.sleep(0.01)\n            stdout.flush();stderr.flush();os.fsync(stdout.fileno());os.fsync(stderr.fileno())\n    except BaseException as caught:\n        error={\"error_class\":type(caught).__name__,\"message_retained\":False}\n        terminate(\"SUPERVISOR_EXCEPTION\")\n        if child is not None and not collected:\n            stop=time.monotonic()+5\n            while time.monotonic()<stop and not collected:\n                pid,status,rusage=os.wait4(child.pid,os.WNOHANG)\n                if pid:\n                    observed_completion=time.monotonic();collected=True;usage=rusage;raw_status=status\n                    rc=os.waitstatus_to_exitcode(status);child.returncode=rc;break\n                time.sleep(0.01)\n    finally:\n        signal.setitimer(signal.ITIMER_REAL,0)\n        signal.signal(signal.SIGALRM,previous_handler)\n        if previous_timer[0]>0:\n            signal.setitimer(signal.ITIMER_REAL,\n                max(0.001,previous_timer[0]-(time.monotonic()-started)),previous_timer[1])\n        ACTIVE_PID=None\n    if kill_reason is not None:\n        write_once(kind+\"_kill_receipt.json\",{\n          \"reason\":kill_reason,\"pid\":None if child is None else child.pid,\n          \"signal\":\"SIGKILL\",\"signal_attempted\":kill_sent,\n          \"termination_preceded_metadata_IO\":True,\"deadline_timer_fired\":deadline_fired,\n          \"retry_authorized\":False})\n    receipt={\"schema\":\"p196.original196.recurrent_product_hosted0002.process_receipt.v1\",\n      \"kind\":kind,\"actual\":ACTUAL,\"command\":command,\"attempts\":1,\n      \"child_process_started\":child is not None,\"child_reaped\":collected,\n      \"returncode\":rc,\"wait_status\":raw_status,\"signal\":-rc if type(rc) is int and rc<0 else None,\n      \"hard_timeout\":deadline_fired,\"kill_reason\":kill_reason,\n      \"completion_within_deadline\":within_deadline,\n      \"completion_observed_elapsed\":None if observed_completion is None else observed_completion-started,\n      \"external_wall_seconds\":wall,\"elapsed_seconds\":time.monotonic()-started,\n      \"parent_real_timer_armed\":True,\"child_real_timer_armed\":child is not None,\n      \"peak_RSS_KiB\":None if usage is None else usage.ru_maxrss,\n      \"user_CPU_seconds\":None if usage is None else usage.ru_utime,\n      \"system_CPU_seconds\":None if usage is None else usage.ru_stime,\n      \"resource_limits\":{\"address_space_bytes\":8589934592,\"stack_bytes\":268435456,\n        \"file_size_bytes\":33554432,\"core_bytes\":0,\"CPU_seconds\":cpu},\n      \"stdout\":file_pin(out) if out.exists() else None,\n      \"stderr\":file_pin(err) if err.exists() else None,\n      \"stdout_stderr_bounds_pass\":out.exists() and err.exists() and\n        out.stat().st_size<=MiB and err.stat().st_size<=MiB,\n      \"error\":error,\"automatic_retry\":False,\"old_scope_reentered\":False}\n    rp=write_once(kind+\"_process_receipt.json\",receipt)\n    return receipt,rp\n\n",
+        "occurrences": 1,
+        "before_source": {
+          "bytes": 24776,
+          "sha256": "cd49e9fcba498acf8b77f24a8d6403e3b0084d821cf779bfc4c1dac523618951",
+          "git_blob": "d643e21a75aea889e1245e78f4d76f15fc4b19ba"
+        },
+        "after_source": {
+          "bytes": 26389,
+          "sha256": "2776be71fa48ab86dbe2bc6a84f9f03094938b81a717b8da31a2286784905816",
+          "git_blob": "fe17b785c6605c923009da088b694fa6e64f06a7"
+        }
+      },
+      {
+        "label": "startup completion bound",
+        "before": "success=(sp[\"returncode\"]==0 and not sp[\"hard_timeout\"] and",
+        "after": "success=(sp[\"returncode\"]==0 and sp[\"completion_within_deadline\"] is True and not sp[\"hard_timeout\"] and",
+        "occurrences": 1,
+        "before_source": {
+          "bytes": 26389,
+          "sha256": "2776be71fa48ab86dbe2bc6a84f9f03094938b81a717b8da31a2286784905816",
+          "git_blob": "fe17b785c6605c923009da088b694fa6e64f06a7"
+        },
+        "after_source": {
+          "bytes": 26434,
+          "sha256": "f2765ccaf589a9b3b77dc080e2142f66c407c6a939307af11a9c0d0b85a73a88",
+          "git_blob": "8c4029ee6d47cc8f8f2417ee6a1fad81a91c93ef"
+        }
+      },
+      {
+        "label": "startup receipt completion evidence",
+        "before": "\"actual\":ACTUAL,\"returncode\":sp[\"returncode\"],\"hard_timeout\":sp[\"hard_timeout\"],",
+        "after": "\"actual\":ACTUAL,\"returncode\":sp[\"returncode\"],\"hard_timeout\":sp[\"hard_timeout\"],\n      \"completion_within_deadline\":sp[\"completion_within_deadline\"],",
+        "occurrences": 1,
+        "before_source": {
+          "bytes": 26434,
+          "sha256": "f2765ccaf589a9b3b77dc080e2142f66c407c6a939307af11a9c0d0b85a73a88",
+          "git_blob": "8c4029ee6d47cc8f8f2417ee6a1fad81a91c93ef"
+        },
+        "after_source": {
+          "bytes": 26503,
+          "sha256": "dfea0e281452de26e3c5acf5aa9e257078ad18550bd34394089cab248fe0d487",
+          "git_blob": "3e9bb684700ddf3940c2d03ee559c6572766486d"
+        }
+      },
+      {
+        "label": "trial completion bound",
+        "before": "complete=bool(tp[\"returncode\"]==0 and not tp[\"hard_timeout\"] and tp[\"kill_reason\"] is None and",
+        "after": "complete=bool(tp[\"returncode\"]==0 and tp[\"completion_within_deadline\"] is True and\n      not tp[\"hard_timeout\"] and tp[\"kill_reason\"] is None and",
+        "occurrences": 1,
+        "before_source": {
+          "bytes": 26503,
+          "sha256": "dfea0e281452de26e3c5acf5aa9e257078ad18550bd34394089cab248fe0d487",
+          "git_blob": "3e9bb684700ddf3940c2d03ee559c6572766486d"
+        },
+        "after_source": {
+          "bytes": 26554,
+          "sha256": "65b88b0d3a5977e547b514fbbacca06a42a283c63b6337e4ce7e76a4c70ed967",
+          "git_blob": "db6d86a0c81f968528174d2b0ad4b21cd6e9ddcb"
+        }
+      },
+      {
+        "label": "execution receipt completion evidence",
+        "before": "\"hard_timeout\":tp[\"hard_timeout\"],\"kill_reason\":tp[\"kill_reason\"],",
+        "after": "\"hard_timeout\":tp[\"hard_timeout\"],\"kill_reason\":tp[\"kill_reason\"],\n      \"completion_within_deadline\":tp[\"completion_within_deadline\"],",
+        "occurrences": 1,
+        "before_source": {
+          "bytes": 26554,
+          "sha256": "65b88b0d3a5977e547b514fbbacca06a42a283c63b6337e4ce7e76a4c70ed967",
+          "git_blob": "db6d86a0c81f968528174d2b0ad4b21cd6e9ddcb"
+        },
+        "after_source": {
+          "bytes": 26623,
+          "sha256": "351736bf82d1ee4468d13e002f3863bdafd7b60e169e2001f145a9369e86a20f",
+          "git_blob": "9e0de2d499292e0fd5a8228d58d94a55fefb0cc3"
+        }
+      }
+    ],
+    "exact_inverse": true
+  },
+  "driver": {
+    "before": {
+      "bytes": 15111,
+      "sha256": "4981aa095f626a5edc304cae33b5e6b7ca9a9f0b224bd1fe2ee881b5f4e8b001",
+      "git_blob": "dc5fed8291040d2539a1c84569601ca6b7b8ac89"
+    },
+    "after": {
+      "bytes": 15154,
+      "sha256": "a56ac40c1a49afcedb2a35cfc3ff3bfd6a54b98a65f431dbb842ee0bbc6c07fa",
+      "git_blob": "b1f99dab97a429d85ce7f65b63e297a6d13bc222"
+    },
+    "edits": [
+      {
+        "before": "startup.status===\"PASS_INERT_NODE_STARTUP\"&&startup.returncode===0&&startup.hard_timeout===false&&",
+        "after": "startup.status===\"PASS_INERT_NODE_STARTUP\"&&startup.returncode===0&&startup.completion_within_deadline===true&&startup.hard_timeout===false&&",
+        "occurrences": 1
+      }
+    ],
+    "exact_inverse": true
+  },
+  "mathematical_adapter_changed": false,
+  "subject_calls": 0,
+  "fixtures": 0,
+  "source_parser_calls": 0
+}
