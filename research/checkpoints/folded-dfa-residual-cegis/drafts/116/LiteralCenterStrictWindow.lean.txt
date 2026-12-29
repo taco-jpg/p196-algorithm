@@ -1,0 +1,124 @@
+import LiteralCenterEqualityBoundary
+import LiteralCenterOverlapBudget
+namespace Fusion196.LiteralCenterStrictWindow
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralSuffixCenterHorizon Fusion196.LiteralCenterOverlap Fusion196.LiteralCenterOverlapBudget Fusion196.LiteralCenterEqualityBoundary Fusion196.LiteralTerminalGapBudget Native610.OppositeVirtual
+set_option autoImplicit false
+set_option Elab.async false
+
+def chargeTotal (o : Bool) (row : Row) (t K : Nat) : Nat := timeSum (fun d=>charge o row (t+d)) (K+1)
+def lossTotal (row : Row) (t K : Nat) : Nat := timeSum (fun d=>terminalLoss row (t+d)) K
+def overlapTotal (o : Bool) (row : Row) (t K : Nat) : Nat := timeSum (fun d=>coincidence o row (t+d)) (K+1)
+
+theorem zero_split_totals (o : Bool) (row : Row) (t m n : Nat)
+    (hz : charge o row (t+m)=0) :
+    chargeTotal o row t (m+n)=chargeTotal o row t m+chargeTotal o row (t+m) n∧
+    lossTotal row t (m+n)=lossTotal row t m+lossTotal row (t+m) n∧
+    overlapTotal o row t (m+n)=overlapTotal o row t m+overlapTotal o row (t+m) n := by
+  unfold chargeTotal lossTotal overlapTotal
+  rw [show m+n+1=m+(n+1) by omega]
+  rw [time_sum_split (fun d=>charge o row (t+d)) m (n+1)]
+  rw [time_sum_split (fun d=>terminalLoss row (t+d)) m n]
+  rw [time_sum_split (fun d=>coincidence o row (t+d)) m (n+1)]
+  simp [timeSum,hz,coincidence,Nat.add_assoc]
+
+/-- Strict local closed subwindow implies strict inequality in the
+surrounding closed physical window. Zero-charge split points mean
+no double counting overlap or charge; edge sets are disjoint. -/
+theorem strict_slice_to_whole (o : Bool) (row : Row) (t a n b : Nat)
+    (h0 : charge o row t=0) (ha : charge o row (t+a)=0)
+    (han : charge o row (t+a+n)=0) (he : charge o row (t+a+n+b)=0)
+    (hs : chargeTotal o row (t+a) n<lossTotal row (t+a) n+overlapTotal o row (t+a) n) :
+    chargeTotal o row t (a+n+b)<lossTotal row t (a+n+b)+overlapTotal o row t (a+n+b) := by
+  have hleft:=overlap_closed_charge_budget o row t a h0 ha
+  have hright:=overlap_closed_charge_budget o row (t+a+n) b han he
+  change chargeTotal o row t a≤lossTotal row t a+overlapTotal o row t a at hleft
+  change chargeTotal o row (t+a+n) b≤lossTotal row (t+a+n) b+overlapTotal o row (t+a+n) b at hright
+  have hh:=zero_split_totals o row t a (n+b) ha
+  have hh2:=zero_split_totals o row (t+a) n b han
+  rw [show a+n+b=a+(n+b) by omega,hh.1,hh.2.1,hh.2.2,hh2.1,hh2.2.1,hh2.2.2]
+  omega
+
+/-- A complete positive charge episode pays at least its charge count;
+if equality, a distinct extra bad zero→zero edge follows. Therefore
+the window through one observation AFTER its closing zero is strictly
+below the overlap ledger, provided that observation remains zero. The
+equality case forces this zero automatically. -/
+theorem episode_strict_or_extended (o : Bool) (row : Row) (t L : Nat)
+    (hL : 0<L) (hpre : charge o row t=0) (hpost : charge o row (t+L+1)=0)
+    (hpos : ∀ d<L,charge o row (t+d+1)=1) :
+    (chargeTotal o row t (L+1)<lossTotal row t (L+1)+overlapTotal o row t (L+1))∨
+    (charge o row (t+L+2)=0∧
+      chargeTotal o row t (L+2)<lossTotal row t (L+2)+overlapTotal o row t (L+2)) := by
+  let e (d : Nat):=charge o row (t+d)
+  let f (d : Nat):=terminalLoss row (t+d)
+  let c (d : Nat):=coincidence o row (t+d)
+  have h0 : e 0=0 := by simpa [e] using hpre
+  have hc0 : c (L+1)=0 := by
+    change charge o row (t+(L+1))*headException row (t+(L+1))=0
+    rw [show t+(L+1)=t+L+1 by omega,hpost,Nat.zero_mul]
+  have h1 : timeSum (fun d=>e (1+d)) L=L := by
+    simpa using time_sum_eq_constant (fun d=>e (1+d)) L 1 (fun d hd=>by simpa [e,Nat.add_assoc,Nat.add_comm] using hpos d hd)
+  have hz : e (L+1)=0 := by simpa [e,Nat.add_assoc] using hpost
+  have he0 : timeSum e (L+1)=L := by
+    rw [show L+1=1+L by omega,time_sum_split]
+    simp [timeSum,h0,h1]
+  have he : chargeTotal o row t (L+1)=L := by
+    change timeSum e (L+1+1)=L
+    rw [timeSum,hz,he0]
+    omega
+  have hc : overlapTotal o row t (L+1)=timeSum c (L+1) := by
+    change timeSum c (L+1+1)=timeSum c (L+1)
+    rw [timeSum,hc0];omega
+  have hb:=episode_overlap_cost o row t L hL hpre hpost hpos
+  change L≤timeSum f (L+1)+timeSum c (L+1) at hb
+  by_cases hh : L<timeSum f (L+1)+timeSum c (L+1)
+  · left
+    rw [he,hc]
+    exact hh
+  · right
+    have heq : L=timeSum f (L+1)+timeSum c (L+1) := by omega
+    have hx:=equality_episode_extra_loss o row t L hL hpre hpost hpos heq
+    have hn:=hx.2 1 (by omega)
+    rw [show t+L+1+1=t+L+2 by omega] at hn
+    refine ⟨hn,?_⟩
+    have hz2 : e (L+2)=0 := by simpa [e,Nat.add_assoc] using hn
+    have hc2 : c (L+2)=0 := by
+      change charge o row (t+(L+2))*headException row (t+(L+2))=0
+      rw [show t+(L+2)=t+L+2 by omega,hn,Nat.zero_mul]
+    have hf : f (L+1)=1 := by simpa [f,Nat.add_assoc] using hx.1
+    change timeSum e (L+2+1)<timeSum f (L+2)+timeSum c (L+2+1)
+    have ee1 : timeSum e (L+1+1)=L := by rw [timeSum,hz,he0];omega
+    have ee2 : timeSum e (L+2+1)=L := by
+      rw [timeSum,hz2]
+      simpa [show L+2=L+1+1 by omega] using ee1
+    have ce1 : timeSum c (L+1+1)=timeSum c (L+1) := by rw [timeSum,hc0];omega
+    have ce2 : timeSum c (L+2+1)=timeSum c (L+1) := by
+      rw [timeSum,hc2]
+      simpa [show L+2=L+1+1 by omega] using ce1
+    have fe : timeSum f (L+2)=timeSum f (L+1)+1 := by rw [show L+2=L+1+1 by omega,timeSum,hf]
+    rw [ee2,fe,ce2]
+    omega
+
+/-- Any closed physical observation window containing a complete
+positive episode whose closing zero strictly precedes the window's
+last observation must have strict overlap-ledger slack. -/
+theorem earlier_episode_forces_strict (o : Bool) (row : Row) (t K a L : Nat)
+    (h0 : charge o row t=0) (hK : charge o row (t+K)=0)
+    (hL : 0<L) (hroom : a+L+1<K)
+    (ha : charge o row (t+a)=0) (han : charge o row (t+a+L+1)=0)
+    (hpos : ∀ d<L,charge o row (t+a+d+1)=1) :
+    chargeTotal o row t K<lossTotal row t K+overlapTotal o row t K := by
+  have h:=episode_strict_or_extended o row (t+a) L hL ha han hpos
+  rcases h with hs|⟨hz,hs⟩
+  · have htail : charge o row (t+a+(L+1)+(K-(a+L+1)))=0 := by
+      rw [show t+a+(L+1)+(K-(a+L+1))=t+K by omega];exact hK
+    have hmid : charge o row (t+a+(L+1))=0 := by simpa [Nat.add_assoc] using han
+    have hf:=strict_slice_to_whole o row t a (L+1) (K-(a+L+1)) h0 ha hmid htail hs
+    simpa [show a+(L+1)+(K-(a+L+1))=K by omega] using hf
+  · have htail : charge o row (t+a+(L+2)+(K-(a+L+2)))=0 := by
+      rw [show t+a+(L+2)+(K-(a+L+2))=t+K by omega];exact hK
+    have hmid : charge o row (t+a+(L+2))=0 := by simpa [Nat.add_assoc] using hz
+    have hf:=strict_slice_to_whole o row t a (L+2) (K-(a+L+2)) h0 ha hmid htail hs
+    simpa [show a+(L+2)+(K-(a+L+2))=K by omega] using hf
+
+end Fusion196.LiteralCenterStrictWindow
