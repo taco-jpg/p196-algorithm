@@ -144,3 +144,41 @@ done
 ```
 
 The original failed r01 is preserved. Successful compile, replay and complete imported type and axiom audit receipts are r04/r05/[r06](evidence/attempts/r06/output.log), u01/u02/[u03](evidence/attempts/u03/output.log) and v01/v02/[v03](evidence/attempts/v03/output.log). The twelve additional endpoints bring the total to 76 with no axioms outside the standard three.
+
+## Physical transfer to arbitrary complete rec0 returns
+
+The next three modules use the [verified rec0 modules at 7b073b4c](https://github.com/taco-jpg/p196-algorithm/tree/7b073b4c50c5c49f497c19990aba178fddeae24c/research/checkpoints/rec0-rotation) without modifying them. No scalar tail, terminating profile, input symmetry assumption or conjectural shield is needed. Assume the original `Rec0Rotation.InnerCycle F` and q ≥ 1.
+
+1. [Physical](W20Spatial/Physical.lean.in) identifies both carries and both reflected digits in the adjacent `record` functions with the exact local Step. This uses a bounded symmetric source word and an interior position p with 0 < p and p+1 < length.
+2. [OrbitLink](W20Spatial/OrbitLink.lean.in) discharges those premises for every u < length(F 1). The arc from profile F u to profile F (u+1) reads the actual coefficient at `place j i + u` in `run (F j) i`. The next target moves by `moveAt i`. At each eighth step, removing the full tiles on both sides gives the literal next centre. The last edge uses F 30 = F 0. Consequently `orbit_rebuild` recovers all 240 coefficients exactly. For u+1 < length(F 1), `orbit_single` gives the one-profile constraint even though these centres have no scalar right boundary.
+3. [OrbitRead](W20Spatial/OrbitRead.lean.in) proves `W20Spatial.Realization.one_seed_all_columns`. Set N = val 10 (template 0 q (F 0)). For every n ≥ 0, take the canonical decimal digits of the nth ordinary reverse-and-add iterate of N and add them to their reflection pointwise. For every u < length(F 1), the zero-based entry with index
+
+   ```text
+   39 + 20q + 18 + floor((n+4)/4) + u
+   ```
+
+   is exactly the reconstruction from the two adjacent profiles at time (n+1) mod 240. The equality is to `some`, so no default is permitted. One seed works for all n and all u. Its positivity and all-time safety use the existing `cycle_seed` theorem. The affine index comes from cancelling the whole-tile gains against the residual offset. This proves physical correspondence for a supplied cycle. It neither constructs F nor equates N to 196.
+
+### Reproduction for this transfer
+
+Build the earlier new modules as above. Use the existing verified object roots in [the rec0 proof record](https://github.com/taco-jpg/p196-algorithm/blob/7b073b4c50c5c49f497c19990aba178fddeae24c/research/checkpoints/rec0-rotation/Result6b.md). REC_SRC contains the rec0 modules, REC_LIB its P196 import root, and PREFIX_LIB is as above. All 14 source blobs in [the input hash log](evidence/rec-provider.log) matched the specified immutable commit. The carry foundation object shared by the two providers was compared byte for byte. No earlier accepted proof was recompiled.
+
+```sh
+mkdir -p "$work/rec/P196"
+for d in "$REC_LIB/P196"/*; do ln -s "$d" "$work/rec/P196/" || exit 1; done
+for d in "$PREFIX_LIB/P196"/*; do
+  if [ "$(basename "$d")" = Foundations ]; then
+    cmp "$d/LychrelDigitSums.olean" "$REC_LIB/P196/Foundations/LychrelDigitSums.olean" || exit 1
+  else
+    ln -s "$d" "$work/rec/P196/" || exit 1
+  fi
+done
+export LEAN_PATH="$work/build:$work/rec:$REC_SRC:$PREFIX_LIB"
+for name in Physical OrbitLink OrbitRead; do
+  lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/$name.olean" "W20Spatial/$name.lean" &&
+  "$LEAN4CHECKER" "W20Spatial.$name" &&
+  lean -j1 -DwarningAsError=true "Audit$name.lean" || exit 1
+done
+```
+
+The nine new results bring the total to 85 audited endpoints. Successful receipts are z04/z05/[z06](evidence/attempts/z06/output.log), y01/y02/[y03](evidence/attempts/y03/output.log) and x04/x05/[x06](evidence/attempts/x06/output.log). Earlier z01 and x01 versions are preserved. The only axioms are propext, Classical.choice and Quot.sound.
