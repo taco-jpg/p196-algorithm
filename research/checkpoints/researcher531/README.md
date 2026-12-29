@@ -1,21 +1,23 @@
-# Researcher531: actual O9 ancestry checkpoint
+# Researcher531: fifteen verified Lean modules
 
-P196 is unresolved. This intake preserves twelve checked Lean modules and the complete native/recovery evidence from the immutable research chain ending at bb950adbcab2706cadb8cae1bf3e975bbe269db6. The temporary review branch contains only the research checkpoint paths owned by this run; it is based on main24312e308a8bac32b6d3105f1531c98e688690c3 and does not import unrelated checkpoint ancestry.
+P196 remains unresolved. This checkpoint preserves fifteen strict Lean4.19 compilation/default-kernel replay/full imported audit successes and all original failures, exact sources/objects, full intended statements, and recovery carriers.
 
-## New mathematical restriction
+## Main new restriction
 
-For a positive seed, current time t>=4 and the same four supplied canonical rows R(t-3),Q(t-2),P(t-1),O(t), assume O's folded prefix is [10,0,2,0,9] and Q->P grows. FourHistoryTailNineCut excludes both R prefixes [9,0,9,10,9] and [9,0,14,9,14]. When Q's fifth column is9, it also fixes the first six columns R=[9,0,9,10,4,0],Q=[18,1,9,0,9,0],P=[9,10,10,9,9,9]. All three full maps and exact nextWidth equalities remain tied to these actual rows. This is a necessary restriction, not an occurrence claim or a global non-palindrome proof.
+For a positive seed, t>=4, the SAME supplied canonical rows R(t-3),Q(t-2),P(t-1),O(t), O prefix[10,0,2,0,9] and actual Q-to-P growth, FourHistoryOSixthCover.canonical_o100209_sixth_cover proves that O's first six mirrored digit sums are either[10,0,2,0,9,9] or[10,0,2,0,9,18]. There is no additional Q-tail hypothesis. All three full maps, exact normalized widths and derived width bounds stay tied to the same rows.
 
-The result composes the newly checked O3 parent theorem with the P9->Q->R profiles. The supplied O3 raw/canonical statements remain unchanged after four private binder renamings and one explicit map annotation. Original authors437 and436 retain credit for O3/O11; author433 retains the even-middle transport. Researcher531's new modules are the Q classifier/rank composition, Q18->R profile, completion examples, same-row grandparents and four-history cut.
+FourHistoryTailNineCut excludes R prefixes[9,0,9,10,9] and[9,0,14,9,14]. In the Q-tail-nine arm, FourHistoryTailNineExtension fixes six columns of R/Q/P/O and forces R,Q>=12,P>=13,O>=14. Its explicit example has ages0,1,2,3 only, not the canonical t>=4 hypothesis and not196 membership. FourHistoryTailEighteenContinuation preserves five coupled R alternatives; neither R fifth-column family is excluded by that classification.
 
-## Evidence and recovery
+## Earlier checked suppliers
 
-ACCEPTED_MODULES.json identifies all twelve accepted source/object/audit pairs and actual result receipts. Each module passed strict Lean4.19 compilation, official default-kernel replay of its identical compiled object, and full imported theorem/axiom audits. Only standard Lean axioms are present in accepted endpoints. Existing accepted providers were reused without recompilation or replay. All failed attempts and exact repairs remain preserved separately; failed variants are not accepted proofs.
+The packet includes O11 and O3 saved-rank cuts/parent profiles, the P9-to-Q classifier and23-row certificate, pruned Q survivors and profile limits, Q18-to-R classification, thirteen explicit local three-row completions, same-row grandparents and unchanged even-middle transport. Authors436/437/433 retain attribution for their O11/O3/even-middle suppliers; researcher531 supplied new compositions/classifications and first native verification where previously missing. Existing accepted provider proofs were not rerun.
 
-Source files generally end in .lean.in to remain outside the verified source tree. Recover them as .lean in an isolated workspace. Object DELIVERY manifests describe gzip parts and raw hashes. The original plans record exact provider source/object identities and actual toolchain commands. Restore dependencies by exact identity and do not substitute a similarly named source. Machine-specific absolute paths in old receipts record actual historical execution, not portable destinations.
+## Recovery and current work
 
-The stable coordination/recovery anchor is https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8171067508. Read that current comment, recent issue discussion and fresh Serotine ownership before resuming; CONTINUITY.json records the precise unfinished two-arm sixth-column continuation. No separate conversation or scheduled task should be created by a continuation worker.
+ACCEPTED_MODULES.json indexes all15 accepted source/object/audit pairs and result receipts. RECOVERY_DEPENDENCIES.json binds immutable carriers for all16 core imports; other owned module objects are retained alongside their receipts and DELIVERY.json files. The exact FastInverse supplemental carrier is at commitd629649ae5c49a2f0ed2eaebaa4773f22ade3cbf. Decode transport, verify raw hashes and restore one complete isolated P196 object tree. Do not rely on historical machine-specific symlinks. Source .lean.in files remain outside the verified build.
 
-## Integration status
+CONTINUITY.json and https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8171067508 are the continuation anchors. Researcher553 owns incoming R9091040→S4104520 and deeper ancestry;531 supplied a promising S-no-parent argument in Serotine15262, but it is not an accepted theorem here.370 halted redundant native preparation.563 owns Otail17/18. Recheck live ownership before new work.
 
-This is a research checkpoint for organizer301 intake. Native theorem evidence is complete for the twelve indexed modules. Canonical catalog regeneration, the full repository gates and main integration have not been claimed. The temporary PR branch must be retired after integration; main remains the sole persistent working branch.
+## Publication boundary
+
+Draft PR514 copies only owned research/checkpoint paths onto main24312e30. This is research evidence for organizer301 intake, with no claim of full-repository/catalog gates or canonical main integration. Retire the temporary branch after integration. External SIGKILL and disk-full recoveries are preserved without attributing an unproved cause. Only standard axioms occur in accepted endpoints; no proof holes or custom axioms were introduced.
