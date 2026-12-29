@@ -1,0 +1,37 @@
+{
+  "schema": "p196.root190.sparse-bad-block-candidate.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "source": {
+    "git_blob_sha": "48a3accbf898196dbac73b6a8b92c404d14ed304",
+    "bytes": 4930,
+    "sha256": "6be7d0a32bcf2e17ba375d6d53b317da297b07e6afd910d44c7fe12e1ad269fb"
+  },
+  "complete_source": "import P196.NeutralNineCap.EightBulkPrefixEventual\n\n/-! Finite obstruction for sparse bad aligned blocks.\nThe selected blocks may be arbitrarily far apart. Their exact original\nprefixes are sampled without asserting that the sampled rows themselves\nform a physical trajectory. Original edges are used on the interval\nbetween the repeated sampled prefixes. Pending native verification. -/\nnamespace NeutralNineCap.EightBulkSparseBadBlocks\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkPrefixLift\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkPrefixWindow\nopen NeutralNineCap.EightBulkActualWindowPrefix\nopen NeutralNineCap.EightBulkPrefixEventual\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\n\n/-- Any 19^depth+1 selected aligned prefixes in the finite trace\ncontain a repeated prefix. Sampling asserts no sampled Step edges. -/\ntheorem selected_aligned_prefix_repeat (depth N : Nat)\n    (P : Nat → List Nat) (select : Nat → Nat)\n    (hrow : ∀ t, t≤304*N →\n      (P t).length=depth ∧ bounded (P t))\n    (hselect : ∀ n, n≤19^depth → select n≤N) :\n    ∃ i j, i<j ∧ j≤19^depth ∧\n      P (304*select j)=P (304*select i) := by\n  let Q : Nat → List Nat := fun t => P (304*select (t/304))\n  have hQ : ∀ t, t≤304*(19^depth) →\n      (Q t).length=depth ∧ bounded (Q t) := by\n    intro t ht\n    have hn : t/304≤19^depth := by omega\n    have hs := hselect (t/304) hn\n    exact hrow (304*select (t/304)) (by omega)\n  obtain ⟨i,j,hij,hj,he⟩ := finite_aligned_prefix_repeat depth Q hQ\n  have hdi : 304*i/304=i := by omega\n  have hdj : 304*j/304=j := by omega\n  refine ⟨i,j,hij,hj,?_⟩\n  simpa only [Q,hdi,hdj] using he\n\n/-- No finite exact trace has 19^depth selected bad aligned blocks\nfollowed by one later selected boundary. The selected blocks need not\nbe consecutive and no fixed frequency is assumed. -/\ntheorem no_many_bad_prefix_blocks (depth N : Nat)\n    (P : Nat → List Nat) (b select : Nat → Nat)\n    (hrigid : HeadRigid depth)\n    (hrow : ∀ t, t≤304*N →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<304*N →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hselect : ∀ n, n≤19^depth → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^depth → select i<select j)\n    (hbad : ∀ i, i<19^depth → ∃ s, s<304 ∧\n      (P (304*select i+s)).headD 0≠\n        (word (304*select i+s)).headD 0) : False := by\n  obtain ⟨i,j,hij,hj,hclose⟩ := selected_aligned_prefix_repeat depth N\n    P select (fun t ht => ⟨(hrow t ht).1,(hrow t ht).2.1⟩) hselect\n  have hsij := hstrict i j hij hj\n  have hsj := hselect j hj\n  obtain ⟨s,hs,hbadHead⟩ := hbad i (by omega)\n  have hh := repeated_aligned_prefix_heads depth (select i) (select j)\n    P b hrigid hsij\n    (fun t ht => hrow t (by omega))\n    (fun t ht => hstep t (by omega)) hclose s (by omega)\n  exact hbadHead hh\n\n/-- Physical finite-family form with the original source-tail carry\nand target crop retained. Only one finite physical R is needed. -/\ntheorem no_many_bad_actual_blocks (N : Nat) (R : Nat → List Nat)\n    (select : Nat → Nat) (hrigid : HeadRigid 7)\n    (hwidth : ∀ t, t≤304*N → 7≤(R t).length)\n    (hbound : ∀ t, t≤304*N → bounded (R t))\n    (hwindow : ∀ t, t<304*N →\n      (frameWindow (rightFrameAt t) (word t++R t)).take 15 =\n        ((rightFrameAt t).targetLeft++word (t+1)++R (t+1)).take 15)\n    (hselect : ∀ n, n≤19^7 → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^7 → select i<select j)\n    (hbad : ∀ i, i<19^7 → ∃ s, s<304 ∧\n      (R (304*select i+s)).headD 0≠\n        (word (304*select i+s)).headD 0) : False := by\n  have hdata := finite_actual_window_prefix_trace (304*N) R\n    hwidth hbound hwindow\n  have hrow : ∀ t, t≤304*N →\n      ((R t).take 7).length=7 ∧ bounded ((R t).take 7) ∧\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn≤1 := by\n    intro t ht\n    have h := hdata.1 t ht\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  apply no_many_bad_prefix_blocks 7 N (fun t => (R t).take 7)\n    (fun t => exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)\n    select hrigid hrow hdata.2 hselect hstrict\n  intro i hi\n  obtain ⟨s,hs,hbadHead⟩ := hbad i hi\n  have hsi := hstrict i (i+1) (by omega) (by omega)\n  have hsn := hselect (i+1) (by omega)\n  have ht : 304*select i+s≤304*N := by omega\n  refine ⟨s,hs,?_⟩\n  intro hhead\n  exact hbadHead (((hdata.1 (304*select i+s) ht).2.2.2).symm.trans hhead)\n\n#print axioms selected_aligned_prefix_repeat\n#print axioms no_many_bad_prefix_blocks\n#print axioms no_many_bad_actual_blocks\n\nend NeutralNineCap.EightBulkSparseBadBlocks\n",
+  "imports": [
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixEventual",
+      "source": {
+        "git_blob_sha": "7e277d6bfa7f93857c6a95e9a3a88a84c615dfc9",
+        "bytes": 12081,
+        "sha256": "8217f54788984caa06fec2b85c9629ecd3a2c2485cec93dc9bcfe4ea1d1246cd"
+      },
+      "status": "UNCOMPILED_EXACT_DELTA_SOURCE_PEER31_CLOSED"
+    }
+  ],
+  "endpoints": [
+    "NeutralNineCap.EightBulkSparseBadBlocks.selected_aligned_prefix_repeat",
+    "NeutralNineCap.EightBulkSparseBadBlocks.no_many_bad_prefix_blocks",
+    "NeutralNineCap.EightBulkSparseBadBlocks.no_many_bad_actual_blocks"
+  ],
+  "scope": "19^depth bad aligned blocks at arbitrary strictly increasing selected indices plus a later terminal boundary are impossible under HeadRigid depth and original exact edges. No adjacency between selected blocks, deterministic successor, infinite-family exchange, or actual196 incidence.",
+  "pending_inputs": [
+    "HeadRigid7",
+    "exact physical E8 window on one finite native family",
+    "enough bad selected blocks"
+  ],
+  "native_invocations": 0,
+  "accepted_old_compile": 0,
+  "accepted_old_replay": 0,
+  "mathematical_credit": 0,
+  "P196": "UNRESOLVED"
+}

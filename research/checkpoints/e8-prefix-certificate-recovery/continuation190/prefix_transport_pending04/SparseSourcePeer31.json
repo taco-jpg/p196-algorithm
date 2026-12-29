@@ -1,0 +1,530 @@
+{
+  "schema": "p196.root190.sparse-bad-block-independent-source-review.v1",
+  "status": "SOURCE_REVIEW_CLOSED_NO_CORRECTION_NATIVE_PENDING",
+  "review_scope": "Exact sparse selected-block companion only; prior finite-delta/base suppliers reused without reproving.",
+  "subject": {
+    "source": {
+      "git_blob": "48a3accbf898196dbac73b6a8b92c404d14ed304",
+      "bytes": 4930,
+      "sha256": "6be7d0a32bcf2e17ba375d6d53b317da297b07e6afd910d44c7fe12e1ad269fb"
+    },
+    "candidate": {
+      "git_blob": "6736669b816307864f91cbe2b584b4295cea72d1",
+      "bytes": 6526,
+      "sha256": "07b8e5645997d337d946d790030aabd1ead80458613a0fe9f2d5644a7cca3498"
+    },
+    "complete_source": "import P196.NeutralNineCap.EightBulkPrefixEventual\n\n/-! Finite obstruction for sparse bad aligned blocks.\nThe selected blocks may be arbitrarily far apart. Their exact original\nprefixes are sampled without asserting that the sampled rows themselves\nform a physical trajectory. Original edges are used on the interval\nbetween the repeated sampled prefixes. Pending native verification. -/\nnamespace NeutralNineCap.EightBulkSparseBadBlocks\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkPrefixLift\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkPrefixWindow\nopen NeutralNineCap.EightBulkActualWindowPrefix\nopen NeutralNineCap.EightBulkPrefixEventual\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\n\n/-- Any 19^depth+1 selected aligned prefixes in the finite trace\ncontain a repeated prefix. Sampling asserts no sampled Step edges. -/\ntheorem selected_aligned_prefix_repeat (depth N : Nat)\n    (P : Nat → List Nat) (select : Nat → Nat)\n    (hrow : ∀ t, t≤304*N →\n      (P t).length=depth ∧ bounded (P t))\n    (hselect : ∀ n, n≤19^depth → select n≤N) :\n    ∃ i j, i<j ∧ j≤19^depth ∧\n      P (304*select j)=P (304*select i) := by\n  let Q : Nat → List Nat := fun t => P (304*select (t/304))\n  have hQ : ∀ t, t≤304*(19^depth) →\n      (Q t).length=depth ∧ bounded (Q t) := by\n    intro t ht\n    have hn : t/304≤19^depth := by omega\n    have hs := hselect (t/304) hn\n    exact hrow (304*select (t/304)) (by omega)\n  obtain ⟨i,j,hij,hj,he⟩ := finite_aligned_prefix_repeat depth Q hQ\n  have hdi : 304*i/304=i := by omega\n  have hdj : 304*j/304=j := by omega\n  refine ⟨i,j,hij,hj,?_⟩\n  simpa only [Q,hdi,hdj] using he\n\n/-- No finite exact trace has 19^depth selected bad aligned blocks\nfollowed by one later selected boundary. The selected blocks need not\nbe consecutive and no fixed frequency is assumed. -/\ntheorem no_many_bad_prefix_blocks (depth N : Nat)\n    (P : Nat → List Nat) (b select : Nat → Nat)\n    (hrigid : HeadRigid depth)\n    (hrow : ∀ t, t≤304*N →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<304*N →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hselect : ∀ n, n≤19^depth → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^depth → select i<select j)\n    (hbad : ∀ i, i<19^depth → ∃ s, s<304 ∧\n      (P (304*select i+s)).headD 0≠\n        (word (304*select i+s)).headD 0) : False := by\n  obtain ⟨i,j,hij,hj,hclose⟩ := selected_aligned_prefix_repeat depth N\n    P select (fun t ht => ⟨(hrow t ht).1,(hrow t ht).2.1⟩) hselect\n  have hsij := hstrict i j hij hj\n  have hsj := hselect j hj\n  obtain ⟨s,hs,hbadHead⟩ := hbad i (by omega)\n  have hh := repeated_aligned_prefix_heads depth (select i) (select j)\n    P b hrigid hsij\n    (fun t ht => hrow t (by omega))\n    (fun t ht => hstep t (by omega)) hclose s (by omega)\n  exact hbadHead hh\n\n/-- Physical finite-family form with the original source-tail carry\nand target crop retained. Only one finite physical R is needed. -/\ntheorem no_many_bad_actual_blocks (N : Nat) (R : Nat → List Nat)\n    (select : Nat → Nat) (hrigid : HeadRigid 7)\n    (hwidth : ∀ t, t≤304*N → 7≤(R t).length)\n    (hbound : ∀ t, t≤304*N → bounded (R t))\n    (hwindow : ∀ t, t<304*N →\n      (frameWindow (rightFrameAt t) (word t++R t)).take 15 =\n        ((rightFrameAt t).targetLeft++word (t+1)++R (t+1)).take 15)\n    (hselect : ∀ n, n≤19^7 → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^7 → select i<select j)\n    (hbad : ∀ i, i<19^7 → ∃ s, s<304 ∧\n      (R (304*select i+s)).headD 0≠\n        (word (304*select i+s)).headD 0) : False := by\n  have hdata := finite_actual_window_prefix_trace (304*N) R\n    hwidth hbound hwindow\n  have hrow : ∀ t, t≤304*N →\n      ((R t).take 7).length=7 ∧ bounded ((R t).take 7) ∧\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn≤1 := by\n    intro t ht\n    have h := hdata.1 t ht\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  apply no_many_bad_prefix_blocks 7 N (fun t => (R t).take 7)\n    (fun t => exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)\n    select hrigid hrow hdata.2 hselect hstrict\n  intro i hi\n  obtain ⟨s,hs,hbadHead⟩ := hbad i hi\n  have hsi := hstrict i (i+1) (by omega) (by omega)\n  have hsn := hselect (i+1) (by omega)\n  have ht : 304*select i+s≤304*N := by omega\n  refine ⟨s,hs,?_⟩\n  intro hhead\n  exact hbadHead (((hdata.1 (304*select i+s) ht).2.2.2).symm.trans hhead)\n\n#print axioms selected_aligned_prefix_repeat\n#print axioms no_many_bad_prefix_blocks\n#print axioms no_many_bad_actual_blocks\n\nend NeutralNineCap.EightBulkSparseBadBlocks\n",
+    "complete_candidate": {
+      "schema": "p196.root190.sparse-bad-block-candidate.v1",
+      "status": "SOURCE_ONLY_UNCOMPILED",
+      "source": {
+        "git_blob_sha": "48a3accbf898196dbac73b6a8b92c404d14ed304",
+        "bytes": 4930,
+        "sha256": "6be7d0a32bcf2e17ba375d6d53b317da297b07e6afd910d44c7fe12e1ad269fb"
+      },
+      "complete_source": "import P196.NeutralNineCap.EightBulkPrefixEventual\n\n/-! Finite obstruction for sparse bad aligned blocks.\nThe selected blocks may be arbitrarily far apart. Their exact original\nprefixes are sampled without asserting that the sampled rows themselves\nform a physical trajectory. Original edges are used on the interval\nbetween the repeated sampled prefixes. Pending native verification. -/\nnamespace NeutralNineCap.EightBulkSparseBadBlocks\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkPrefixLift\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkPrefixWindow\nopen NeutralNineCap.EightBulkActualWindowPrefix\nopen NeutralNineCap.EightBulkPrefixEventual\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\n\n/-- Any 19^depth+1 selected aligned prefixes in the finite trace\ncontain a repeated prefix. Sampling asserts no sampled Step edges. -/\ntheorem selected_aligned_prefix_repeat (depth N : Nat)\n    (P : Nat → List Nat) (select : Nat → Nat)\n    (hrow : ∀ t, t≤304*N →\n      (P t).length=depth ∧ bounded (P t))\n    (hselect : ∀ n, n≤19^depth → select n≤N) :\n    ∃ i j, i<j ∧ j≤19^depth ∧\n      P (304*select j)=P (304*select i) := by\n  let Q : Nat → List Nat := fun t => P (304*select (t/304))\n  have hQ : ∀ t, t≤304*(19^depth) →\n      (Q t).length=depth ∧ bounded (Q t) := by\n    intro t ht\n    have hn : t/304≤19^depth := by omega\n    have hs := hselect (t/304) hn\n    exact hrow (304*select (t/304)) (by omega)\n  obtain ⟨i,j,hij,hj,he⟩ := finite_aligned_prefix_repeat depth Q hQ\n  have hdi : 304*i/304=i := by omega\n  have hdj : 304*j/304=j := by omega\n  refine ⟨i,j,hij,hj,?_⟩\n  simpa only [Q,hdi,hdj] using he\n\n/-- No finite exact trace has 19^depth selected bad aligned blocks\nfollowed by one later selected boundary. The selected blocks need not\nbe consecutive and no fixed frequency is assumed. -/\ntheorem no_many_bad_prefix_blocks (depth N : Nat)\n    (P : Nat → List Nat) (b select : Nat → Nat)\n    (hrigid : HeadRigid depth)\n    (hrow : ∀ t, t≤304*N →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<304*N →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hselect : ∀ n, n≤19^depth → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^depth → select i<select j)\n    (hbad : ∀ i, i<19^depth → ∃ s, s<304 ∧\n      (P (304*select i+s)).headD 0≠\n        (word (304*select i+s)).headD 0) : False := by\n  obtain ⟨i,j,hij,hj,hclose⟩ := selected_aligned_prefix_repeat depth N\n    P select (fun t ht => ⟨(hrow t ht).1,(hrow t ht).2.1⟩) hselect\n  have hsij := hstrict i j hij hj\n  have hsj := hselect j hj\n  obtain ⟨s,hs,hbadHead⟩ := hbad i (by omega)\n  have hh := repeated_aligned_prefix_heads depth (select i) (select j)\n    P b hrigid hsij\n    (fun t ht => hrow t (by omega))\n    (fun t ht => hstep t (by omega)) hclose s (by omega)\n  exact hbadHead hh\n\n/-- Physical finite-family form with the original source-tail carry\nand target crop retained. Only one finite physical R is needed. -/\ntheorem no_many_bad_actual_blocks (N : Nat) (R : Nat → List Nat)\n    (select : Nat → Nat) (hrigid : HeadRigid 7)\n    (hwidth : ∀ t, t≤304*N → 7≤(R t).length)\n    (hbound : ∀ t, t≤304*N → bounded (R t))\n    (hwindow : ∀ t, t<304*N →\n      (frameWindow (rightFrameAt t) (word t++R t)).take 15 =\n        ((rightFrameAt t).targetLeft++word (t+1)++R (t+1)).take 15)\n    (hselect : ∀ n, n≤19^7 → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^7 → select i<select j)\n    (hbad : ∀ i, i<19^7 → ∃ s, s<304 ∧\n      (R (304*select i+s)).headD 0≠\n        (word (304*select i+s)).headD 0) : False := by\n  have hdata := finite_actual_window_prefix_trace (304*N) R\n    hwidth hbound hwindow\n  have hrow : ∀ t, t≤304*N →\n      ((R t).take 7).length=7 ∧ bounded ((R t).take 7) ∧\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn≤1 := by\n    intro t ht\n    have h := hdata.1 t ht\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  apply no_many_bad_prefix_blocks 7 N (fun t => (R t).take 7)\n    (fun t => exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)\n    select hrigid hrow hdata.2 hselect hstrict\n  intro i hi\n  obtain ⟨s,hs,hbadHead⟩ := hbad i hi\n  have hsi := hstrict i (i+1) (by omega) (by omega)\n  have hsn := hselect (i+1) (by omega)\n  have ht : 304*select i+s≤304*N := by omega\n  refine ⟨s,hs,?_⟩\n  intro hhead\n  exact hbadHead (((hdata.1 (304*select i+s) ht).2.2.2).symm.trans hhead)\n\n#print axioms selected_aligned_prefix_repeat\n#print axioms no_many_bad_prefix_blocks\n#print axioms no_many_bad_actual_blocks\n\nend NeutralNineCap.EightBulkSparseBadBlocks\n",
+      "imports": [
+        {
+          "module": "P196.NeutralNineCap.EightBulkPrefixEventual",
+          "source": {
+            "git_blob_sha": "7e277d6bfa7f93857c6a95e9a3a88a84c615dfc9",
+            "bytes": 12081,
+            "sha256": "8217f54788984caa06fec2b85c9629ecd3a2c2485cec93dc9bcfe4ea1d1246cd"
+          },
+          "status": "UNCOMPILED_EXACT_DELTA_SOURCE_PEER31_CLOSED"
+        }
+      ],
+      "endpoints": [
+        "NeutralNineCap.EightBulkSparseBadBlocks.selected_aligned_prefix_repeat",
+        "NeutralNineCap.EightBulkSparseBadBlocks.no_many_bad_prefix_blocks",
+        "NeutralNineCap.EightBulkSparseBadBlocks.no_many_bad_actual_blocks"
+      ],
+      "scope": "19^depth bad aligned blocks at arbitrary strictly increasing selected indices plus a later terminal boundary are impossible under HeadRigid depth and original exact edges. No adjacency between selected blocks, deterministic successor, infinite-family exchange, or actual196 incidence.",
+      "pending_inputs": [
+        "HeadRigid7",
+        "exact physical E8 window on one finite native family",
+        "enough bad selected blocks"
+      ],
+      "native_invocations": 0,
+      "accepted_old_compile": 0,
+      "accepted_old_replay": 0,
+      "mathematical_credit": 0,
+      "P196": "UNRESOLVED"
+    }
+  },
+  "complete_interfaces": {
+    "own": [
+      {
+        "name": "NeutralNineCap.EightBulkSparseBadBlocks.selected_aligned_prefix_repeat",
+        "source": "theorem selected_aligned_prefix_repeat (depth N : Nat)\n    (P : Nat → List Nat) (select : Nat → Nat)\n    (hrow : ∀ t, t≤304*N →\n      (P t).length=depth ∧ bounded (P t))\n    (hselect : ∀ n, n≤19^depth → select n≤N) :\n    ∃ i j, i<j ∧ j≤19^depth ∧\n      P (304*select j)=P (304*select i) := by\n  let Q : Nat → List Nat := fun t => P (304*select (t/304))\n  have hQ : ∀ t, t≤304*(19^depth) →\n      (Q t).length=depth ∧ bounded (Q t) := by\n    intro t ht\n    have hn : t/304≤19^depth := by omega\n    have hs := hselect (t/304) hn\n    exact hrow (304*select (t/304)) (by omega)\n  obtain ⟨i,j,hij,hj,he⟩ := finite_aligned_prefix_repeat depth Q hQ\n  have hdi : 304*i/304=i := by omega\n  have hdj : 304*j/304=j := by omega\n  refine ⟨i,j,hij,hj,?_⟩\n  simpa only [Q,hdi,hdj] using he\n",
+        "header": "theorem selected_aligned_prefix_repeat (depth N : Nat)\n    (P : Nat → List Nat) (select : Nat → Nat)\n    (hrow : ∀ t, t≤304*N →\n      (P t).length=depth ∧ bounded (P t))\n    (hselect : ∀ n, n≤19^depth → select n≤N) :\n    ∃ i j, i<j ∧ j≤19^depth ∧\n      P (304*select j)=P (304*select i)",
+        "body_pin": {
+          "git_blob": "3fe93cb559e3efa69cf11db1fb3167cf7c17d3ec",
+          "bytes": 822,
+          "sha256": "4759fa6d2a18e4d36d634f5d8997fe0dcba314ac78a9db55301ac37aad432196"
+        }
+      },
+      {
+        "name": "NeutralNineCap.EightBulkSparseBadBlocks.no_many_bad_prefix_blocks",
+        "source": "theorem no_many_bad_prefix_blocks (depth N : Nat)\n    (P : Nat → List Nat) (b select : Nat → Nat)\n    (hrigid : HeadRigid depth)\n    (hrow : ∀ t, t≤304*N →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<304*N →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hselect : ∀ n, n≤19^depth → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^depth → select i<select j)\n    (hbad : ∀ i, i<19^depth → ∃ s, s<304 ∧\n      (P (304*select i+s)).headD 0≠\n        (word (304*select i+s)).headD 0) : False := by\n  obtain ⟨i,j,hij,hj,hclose⟩ := selected_aligned_prefix_repeat depth N\n    P select (fun t ht => ⟨(hrow t ht).1,(hrow t ht).2.1⟩) hselect\n  have hsij := hstrict i j hij hj\n  have hsj := hselect j hj\n  obtain ⟨s,hs,hbadHead⟩ := hbad i (by omega)\n  have hh := repeated_aligned_prefix_heads depth (select i) (select j)\n    P b hrigid hsij\n    (fun t ht => hrow t (by omega))\n    (fun t ht => hstep t (by omega)) hclose s (by omega)\n  exact hbadHead hh\n",
+        "header": "theorem no_many_bad_prefix_blocks (depth N : Nat)\n    (P : Nat → List Nat) (b select : Nat → Nat)\n    (hrigid : HeadRigid depth)\n    (hrow : ∀ t, t≤304*N →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<304*N →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hselect : ∀ n, n≤19^depth → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^depth → select i<select j)\n    (hbad : ∀ i, i<19^depth → ∃ s, s<304 ∧\n      (P (304*select i+s)).headD 0≠\n        (word (304*select i+s)).headD 0) : False",
+        "body_pin": {
+          "git_blob": "99a3af423ea4c73615b3b75c8ac456adf7d44d59",
+          "bytes": 1048,
+          "sha256": "df0eeca0b70706f8b956362e62912b3e2f18730610a655bf1d657d062e021ab5"
+        }
+      },
+      {
+        "name": "NeutralNineCap.EightBulkSparseBadBlocks.no_many_bad_actual_blocks",
+        "source": "theorem no_many_bad_actual_blocks (N : Nat) (R : Nat → List Nat)\n    (select : Nat → Nat) (hrigid : HeadRigid 7)\n    (hwidth : ∀ t, t≤304*N → 7≤(R t).length)\n    (hbound : ∀ t, t≤304*N → bounded (R t))\n    (hwindow : ∀ t, t<304*N →\n      (frameWindow (rightFrameAt t) (word t++R t)).take 15 =\n        ((rightFrameAt t).targetLeft++word (t+1)++R (t+1)).take 15)\n    (hselect : ∀ n, n≤19^7 → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^7 → select i<select j)\n    (hbad : ∀ i, i<19^7 → ∃ s, s<304 ∧\n      (R (304*select i+s)).headD 0≠\n        (word (304*select i+s)).headD 0) : False := by\n  have hdata := finite_actual_window_prefix_trace (304*N) R\n    hwidth hbound hwindow\n  have hrow : ∀ t, t≤304*N →\n      ((R t).take 7).length=7 ∧ bounded ((R t).take 7) ∧\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn≤1 := by\n    intro t ht\n    have h := hdata.1 t ht\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  apply no_many_bad_prefix_blocks 7 N (fun t => (R t).take 7)\n    (fun t => exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)\n    select hrigid hrow hdata.2 hselect hstrict\n  intro i hi\n  obtain ⟨s,hs,hbadHead⟩ := hbad i hi\n  have hsi := hstrict i (i+1) (by omega) (by omega)\n  have hsn := hselect (i+1) (by omega)\n  have ht : 304*select i+s≤304*N := by omega\n  refine ⟨s,hs,?_⟩\n  intro hhead\n  exact hbadHead (((hdata.1 (304*select i+s) ht).2.2.2).symm.trans hhead)\n",
+        "header": "theorem no_many_bad_actual_blocks (N : Nat) (R : Nat → List Nat)\n    (select : Nat → Nat) (hrigid : HeadRigid 7)\n    (hwidth : ∀ t, t≤304*N → 7≤(R t).length)\n    (hbound : ∀ t, t≤304*N → bounded (R t))\n    (hwindow : ∀ t, t<304*N →\n      (frameWindow (rightFrameAt t) (word t++R t)).take 15 =\n        ((rightFrameAt t).targetLeft++word (t+1)++R (t+1)).take 15)\n    (hselect : ∀ n, n≤19^7 → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^7 → select i<select j)\n    (hbad : ∀ i, i<19^7 → ∃ s, s<304 ∧\n      (R (304*select i+s)).headD 0≠\n        (word (304*select i+s)).headD 0) : False",
+        "body_pin": {
+          "git_blob": "ebb168be8b6cef2e4263948e912ba99bf437d9b4",
+          "bytes": 1452,
+          "sha256": "7d97d9e5ea845c353d1ab3f76b6da93cf24cd56904cc014c06e7ab90fdd5f66b"
+        }
+      }
+    ],
+    "suppliers": [
+      {
+        "module": "P196.NeutralNineCap.EightBulkPrefixEventual",
+        "source_pin": {
+          "git_blob": "7e277d6bfa7f93857c6a95e9a3a88a84c615dfc9",
+          "bytes": 12081,
+          "sha256": "8217f54788984caa06fec2b85c9629ecd3a2c2485cec93dc9bcfe4ea1d1246cd"
+        },
+        "name": "finite_aligned_prefix_repeat",
+        "complete": "theorem finite_aligned_prefix_repeat (depth : Nat) (P : Nat → List Nat)\n    (hrow : ∀ t, t≤304*(19^depth) →\n      (P t).length=depth ∧ bounded (P t)) :\n    ∃ i j, i<j ∧ j≤19^depth ∧ P (304*j)=P (304*i) := by\n  have hcode : ∀ n, n≤19^depth →\n      prefixCode (P (304*n))<19^depth := by\n    intro n hn\n    have hr := hrow (304*n) (by omega)\n    have hb := prefixCode_lt (P (304*n)) hr.2\n    simpa only [hr.1] using hb\n  obtain ⟨i,j,hij,hj,he⟩ := bounded_nat_repeat (19^depth)\n    (fun n => prefixCode (P (304*n))) hcode\n  have hi : i≤19^depth := by omega\n  have hri := hrow (304*i) (by omega)\n  have hrj := hrow (304*j) (by omega)\n  refine ⟨i,j,hij,hj,?_⟩\n  exact prefixCode_injective (P (304*j)) (P (304*i))\n    hrj.2 hri.2 (hrj.1.trans hri.1.symm) he.symm\n"
+      },
+      {
+        "module": "P196.NeutralNineCap.EightBulkPrefixWindow",
+        "source_pin": {
+          "git_blob": "844082527968b23c681ce52f64f3e96ef26496b2",
+          "bytes": 6271,
+          "sha256": "a52fec4a8adb63f999136af800bf3cce6133ac7053142c928976b286c8a5d42e"
+        },
+        "name": "repeated_aligned_prefix_heads",
+        "complete": "theorem repeated_aligned_prefix_heads (depth i j : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hij : i<j)\n    (hrow : ∀ t, t<304*j →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<304*j →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hclose : P (304*j)=P (304*i)) :\n    ∀ t, t<304*(j-i) →\n      (P (304*i+t)).headD 0=(word (304*i+t)).headD 0 := by\n  refine aligned_closed_window_heads depth (304*i) (j-i) P b\n    hrigid ?_ (by omega) ?_ ?_ ?_\n  · simp only [Nat.mul_mod,Nat.mod_self,Nat.zero_mul,Nat.zero_mod]\n  · intro t ht\n    exact hrow (304*i+t) (by omega)\n  · intro t ht\n    exact hstep (304*i+t) (by omega)\n  · have hb : 304*i+304*(j-i)=304*j := by omega\n    simpa only [hb] using hclose\n"
+      },
+      {
+        "module": "P196.NeutralNineCap.EightBulkActualWindowPrefix",
+        "source_pin": {
+          "git_blob": "67af7bebe5e506a77072d5bcb3ee39541a48d87f",
+          "bytes": 4607,
+          "sha256": "33117326dca04bb4d961acdc40a2a755f714029fb4f3b483c8b64455fa640561"
+        },
+        "name": "finite_actual_window_prefix_trace",
+        "complete": "theorem finite_actual_window_prefix_trace (n : Nat) (R : Nat -> List Nat)\n    (hwidth : forall t, t <= n -> 7 <= (R t).length)\n    (hbound : forall t, t <= n -> bounded (R t))\n    (hwindow : forall t, t < n ->\n      (frameWindow (rightFrameAt t) (word t ++ R t)).take 15 =\n        ((rightFrameAt t).targetLeft ++ word (t+1) ++ R (t+1)).take 15) :\n    (forall t, t <= n ->\n      ((R t).take 7).length = 7 /\\\n      bounded ((R t).take 7) /\\\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn <= 1 /\\\n      ((R t).take 7).headD 0 = (R t).headD 0) /\\\n    (forall t, t < n ->\n      Step (EightBulkTwoColumnGraph.clock t) ((R t).take 7)\n        ((R (t+1)).take 7)\n        (exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)) := by\n  constructor\n  · intro t ht\n    refine ⟨?_, ?_, ?_, ?_⟩\n    · simp only [List.length_take, Nat.min_eq_left (hwidth t ht)]\n    · intro x hx\n      exact hbound t ht x (List.mem_of_mem_take hx)\n    · exact exit_bound _ _\n        (table_shape (t%76) (Nat.mod_lt _ (by decide))).highIn\n        (fun x hx => hbound t ht x\n          (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n    · cases (R t) <;> rfl\n  · intro t ht\n    exact (actual_window_seven_step_iff t (R t) (R (t+1))\n      (hwidth t (by omega)) (hwidth (t+1) (by omega))).mpr (hwindow t ht)\n"
+      }
+    ]
+  },
+  "reused_authorities": {
+    "finite_delta_peer31": {
+      "name": "PrefixEventualFiniteDeltaIndependentReview01.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/prefixtransport/PrefixEventualFiniteDeltaIndependentReview01.json",
+      "pin": {
+        "git_blob": "3ea479356f684a3b59fc16a8c0279cfbf6c3a75a",
+        "bytes": 107560,
+        "sha256": "f8276ef88bb8568caefd76f28a102e16132b28fc271fa2121ec42bda23256202"
+      },
+      "full_readback_verified": true
+    },
+    "base_actual_adapter_peer67": {
+      "name": "ActualWindowPrefixIndependentReview01.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/actual-window-prefix/ActualWindowPrefixIndependentReview01.json",
+      "pin": {
+        "git_blob": "16874379dbd31239e11e799b9d9aa87ea6ceabda",
+        "bytes": 135734,
+        "sha256": "e81be7e5f8b6358e15e50750aef2fc6e902669de806054c9179e2c5c00e85b7c"
+      },
+      "full_readback_verified": true
+    },
+    "frozen_three_source_packet": {
+      "git_blob": "877192851e5da47fb39d7c658455411936300ed9",
+      "bytes": 19027,
+      "sha256": "a9b547053aa3662c8e3fd3bc7f7d86e473f485b302cd9dbaadf3f63eb9d88e04"
+    }
+  },
+  "checks": [
+    {
+      "name": "source_complete_identity",
+      "pass": true,
+      "evidence": {
+        "git_blob": "48a3accbf898196dbac73b6a8b92c404d14ed304",
+        "bytes": 4930,
+        "sha256": "6be7d0a32bcf2e17ba375d6d53b317da297b07e6afd910d44c7fe12e1ad269fb"
+      }
+    },
+    {
+      "name": "candidate_complete_identity",
+      "pass": true,
+      "evidence": {
+        "git_blob": "6736669b816307864f91cbe2b584b4295cea72d1",
+        "bytes": 6526,
+        "sha256": "07b8e5645997d337d946d790030aabd1ead80458613a0fe9f2d5644a7cca3498"
+      }
+    },
+    {
+      "name": "candidate_embedded_source_exact",
+      "pass": true,
+      "evidence": {
+        "git_blob": "48a3accbf898196dbac73b6a8b92c404d14ed304",
+        "bytes": 4930,
+        "sha256": "6be7d0a32bcf2e17ba375d6d53b317da297b07e6afd910d44c7fe12e1ad269fb"
+      }
+    },
+    {
+      "name": "candidate_source_descriptor_exact",
+      "pass": true,
+      "evidence": {
+        "git_blob": "48a3accbf898196dbac73b6a8b92c404d14ed304",
+        "bytes": 4930,
+        "sha256": "6be7d0a32bcf2e17ba375d6d53b317da297b07e6afd910d44c7fe12e1ad269fb"
+      }
+    },
+    {
+      "name": "candidate_status_uncompiled",
+      "pass": true,
+      "evidence": "SOURCE_ONLY_UNCOMPILED"
+    },
+    {
+      "name": "sole_import_exact",
+      "pass": true,
+      "evidence": [
+        {
+          "module": "P196.NeutralNineCap.EightBulkPrefixEventual",
+          "source": {
+            "git_blob_sha": "7e277d6bfa7f93857c6a95e9a3a88a84c615dfc9",
+            "bytes": 12081,
+            "sha256": "8217f54788984caa06fec2b85c9629ecd3a2c2485cec93dc9bcfe4ea1d1246cd"
+          },
+          "status": "UNCOMPILED_EXACT_DELTA_SOURCE_PEER31_CLOSED"
+        }
+      ]
+    },
+    {
+      "name": "import_current_source_exact",
+      "pass": true,
+      "evidence": {
+        "git_blob": "7e277d6bfa7f93857c6a95e9a3a88a84c615dfc9",
+        "bytes": 12081,
+        "sha256": "8217f54788984caa06fec2b85c9629ecd3a2c2485cec93dc9bcfe4ea1d1246cd"
+      }
+    },
+    {
+      "name": "three_public_theorems_only",
+      "pass": true,
+      "evidence": [
+        "NeutralNineCap.EightBulkSparseBadBlocks.selected_aligned_prefix_repeat",
+        "NeutralNineCap.EightBulkSparseBadBlocks.no_many_bad_prefix_blocks",
+        "NeutralNineCap.EightBulkSparseBadBlocks.no_many_bad_actual_blocks"
+      ]
+    },
+    {
+      "name": "three_exact_print_axioms_targets",
+      "pass": true,
+      "evidence": [
+        "NeutralNineCap.EightBulkSparseBadBlocks.selected_aligned_prefix_repeat",
+        "NeutralNineCap.EightBulkSparseBadBlocks.no_many_bad_prefix_blocks",
+        "NeutralNineCap.EightBulkSparseBadBlocks.no_many_bad_actual_blocks"
+      ]
+    },
+    {
+      "name": "no_holes_or_unjustified_axiom",
+      "pass": true,
+      "evidence": {
+        "strict_source_scan": true
+      }
+    },
+    {
+      "name": "source_options_retained",
+      "pass": true,
+      "evidence": {
+        "options": 4
+      }
+    },
+    {
+      "name": "candidate_no_native_or_acceptance_credit",
+      "pass": true,
+      "evidence": {
+        "native_invocations": 0,
+        "accepted_old_compile": 0,
+        "accepted_old_replay": 0,
+        "mathematical_credit": 0
+      }
+    },
+    {
+      "name": "finite_supplier_exact_in_current_source",
+      "pass": true,
+      "evidence": {
+        "module": "P196.NeutralNineCap.EightBulkPrefixEventual",
+        "source": {
+          "git_blob": "7e277d6bfa7f93857c6a95e9a3a88a84c615dfc9",
+          "bytes": 12081,
+          "sha256": "8217f54788984caa06fec2b85c9629ecd3a2c2485cec93dc9bcfe4ea1d1246cd"
+        },
+        "body": {
+          "git_blob": "3d81dee128c39307ac2236d81c1990d79fbe2e8d",
+          "bytes": 790,
+          "sha256": "e2e442bc1826e86e72d9155be78ceb0c3a8957d172e81ac0d9b570833ff6f7d7"
+        }
+      }
+    },
+    {
+      "name": "repeated_supplier_exact_in_frozen_source",
+      "pass": true,
+      "evidence": {
+        "module": "P196.NeutralNineCap.EightBulkPrefixWindow",
+        "source": {
+          "git_blob_sha": "844082527968b23c681ce52f64f3e96ef26496b2",
+          "bytes": 6271,
+          "sha256": "a52fec4a8adb63f999136af800bf3cce6133ac7053142c928976b286c8a5d42e"
+        },
+        "body": {
+          "git_blob": "da23a585a625f5b66934c40bf30eb080b0850dbe",
+          "bytes": 804,
+          "sha256": "abeac48b4539f85459560d55fd9491439d19d4b4e40d8107bbdfd985d2cd97b3"
+        }
+      }
+    },
+    {
+      "name": "actual_supplier_exact_in_frozen_source",
+      "pass": true,
+      "evidence": {
+        "module": "P196.NeutralNineCap.EightBulkActualWindowPrefix",
+        "source": {
+          "git_blob_sha": "67af7bebe5e506a77072d5bcb3ee39541a48d87f",
+          "bytes": 4607,
+          "sha256": "33117326dca04bb4d961acdc40a2a755f714029fb4f3b483c8b64455fa640561"
+        },
+        "body": {
+          "git_blob": "6f4be33cbc5a6d9bfedbb118bf60a078e88ebbea",
+          "bytes": 1303,
+          "sha256": "68cf4d1c7c1f551dd2019cff96463cbaa56e91dbf31023bc5e819648787ff6cd"
+        }
+      }
+    },
+    {
+      "name": "frozen_source_packet_complete_identity",
+      "pass": true,
+      "evidence": {
+        "git_blob": "877192851e5da47fb39d7c658455411936300ed9",
+        "bytes": 19027,
+        "sha256": "a9b547053aa3662c8e3fd3bc7f7d86e473f485b302cd9dbaadf3f63eb9d88e04"
+      }
+    },
+    {
+      "name": "frozen_supplier_source_identities",
+      "pass": true,
+      "evidence": [
+        {
+          "module": "P196.NeutralNineCap.EightBulkPrefixWindow",
+          "pin": {
+            "git_blob_sha": "844082527968b23c681ce52f64f3e96ef26496b2",
+            "bytes": 6271,
+            "sha256": "a52fec4a8adb63f999136af800bf3cce6133ac7053142c928976b286c8a5d42e"
+          }
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkActualWindowPrefix",
+          "pin": {
+            "git_blob_sha": "67af7bebe5e506a77072d5bcb3ee39541a48d87f",
+            "bytes": 4607,
+            "sha256": "33117326dca04bb4d961acdc40a2a755f714029fb4f3b483c8b64455fa640561"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sampling_only_in_first_theorem",
+      "pass": true,
+      "evidence": {
+        "sample": "Q(t)=P(304*select(t/304))"
+      }
+    },
+    {
+      "name": "sampling_does_not_assert_edges",
+      "pass": true,
+      "evidence": {
+        "first_theorem_uses_only_rows_and_selection_bounds": true
+      }
+    },
+    {
+      "name": "selected_bounds_include_last_boundary",
+      "pass": true,
+      "evidence": {
+        "sample_count": "19^depth+1",
+        "last_selected_index": "19^depth"
+      }
+    },
+    {
+      "name": "selected_repeat_orientation_matches_original_supplier",
+      "pass": true,
+      "evidence": {
+        "later_equals_earlier": true
+      }
+    },
+    {
+      "name": "original_step_relation_retained",
+      "pass": true,
+      "evidence": {
+        "sampled_edges_used": false
+      }
+    },
+    {
+      "name": "strict_selected_indices_retained",
+      "pass": true,
+      "evidence": {
+        "strict_selection": true
+      }
+    },
+    {
+      "name": "bad_head_keeps_original_aligned_time",
+      "pass": true,
+      "evidence": {
+        "phase": "304*select i+s"
+      }
+    },
+    {
+      "name": "same_finite_actual_R_retained",
+      "pass": true,
+      "evidence": {
+        "single_R": true
+      }
+    },
+    {
+      "name": "actual_target_crop_exact",
+      "pass": true,
+      "evidence": {
+        "targetLeft_retained": true,
+        "window": 15
+      }
+    },
+    {
+      "name": "actual_omitted_tail_carry_exact",
+      "pass": true,
+      "evidence": {
+        "depth": 7,
+        "source_tail": "(R t).drop 7",
+        "reverse": true
+      }
+    },
+    {
+      "name": "actual_head_transfer_uses_later_boundary",
+      "pass": true,
+      "evidence": {
+        "endpoint_guard_explicit": true
+      }
+    },
+    {
+      "name": "actual_head_transfer_orientation_exact",
+      "pass": true,
+      "evidence": {
+        "supplier_head_identity": "((R t).take 7).headD 0 = (R t).headD 0"
+      }
+    },
+    {
+      "name": "HeadRigid_remains_explicit",
+      "pass": true,
+      "evidence": {
+        "not_discharged": true
+      }
+    },
+    {
+      "name": "no_return_or_native625_substitution",
+      "pass": true,
+      "evidence": {
+        "no_added_return_or_quantifier_exchange": true
+      }
+    }
+  ],
+  "summary": {
+    "checks": 31,
+    "pass": 31,
+    "failed": 0,
+    "source_math_findings": 12,
+    "source_changes": 0,
+    "independent_findings": [
+      {
+        "id": "S01",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "The first endpoint applies the existing finite aligned-prefix repetition theorem to Q(t)=P(304*select(t/304)). Q is used only as a finite list-valued sample; no Step statement about Q is introduced."
+      },
+      {
+        "id": "S02",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "For every sampled t≤304*(19^depth), the quotient t/304 lies in the inclusive selected-index range. The original row bound follows from select(t/304)≤N. The inclusive upper endpoint supplies 19^depth+1 sampled prefixes."
+      },
+      {
+        "id": "S03",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "The two identities 304*i/304=i and 304*j/304=j specialize the repeated sample to the exact original aligned rows. The returned equality has the same later-equals-earlier orientation required by repeated_aligned_prefix_heads."
+      },
+      {
+        "id": "S04",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "The second endpoint obtains select i<select j from the explicit bounded strict-selection premise. It applies repeated_aligned_prefix_heads to the original P,b on the entire intervening physical Step interval, including all unselected blocks."
+      },
+      {
+        "id": "S05",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "The bound select j≤N preserves every required original row and edge below 304*select j. The repeated endpoints are within the original inclusive row horizon; no row beyond 304*N is used."
+      },
+      {
+        "id": "S06",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "Since select j-select i≥1, every local offset s<304 lies inside the nonempty repeated interval. The earlier selected block has a bad head because i<j≤19^depth. Its exact original-time head contradicts the supplier's head equality."
+      },
+      {
+        "id": "S07",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "The last selected boundary is required to lie after all 19^depth selected bad blocks. The theorem does not require that boundary itself to be bad, consecutive selected blocks, or a fixed density bound."
+      },
+      {
+        "id": "S08",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "The physical endpoint uses one finite R, the unchanged displayed frameWindow.take15 equality, the original targetLeft crop, and the exact reverse carry of the same omitted source tail (R t).drop7."
+      },
+      {
+        "id": "S09",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "The original finite adapter's length/boundedness/binary-carry conjunction is projected in the correct order. The original adapter's Step relation supplies the second endpoint without introducing a freely chosen inlet."
+      },
+      {
+        "id": "S10",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "For each actual bad block i<19^7, the successor selected boundary i+1 is admissible. Its strict separation bounds 304*select i+s by the finite horizon. The actual-head identity is reversed and composed with the proposed prefix-head equality in the required direction."
+      },
+      {
+        "id": "S11",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "HeadRigid depth, respectively HeadRigid7, remains an explicit premise. The companion does not assert that native finite families exhibit the required number of bad selected blocks, establish the physical E8 window, or resolve P196."
+      },
+      {
+        "id": "S12",
+        "status": "SOURCE_REVIEW_PASS",
+        "statement": "All three declarations are new source-level consumers of previously reviewed suppliers. Their suppliers and the companion remain uncompiled here; no finite-state predicate, accepted proof, native gate, or original endpoint was executed during this review."
+      }
+    ]
+  },
+  "verification": {
+    "source_review": true,
+    "Lean_compilation": false,
+    "kernel_acceptance": false,
+    "native_invocations": 0,
+    "predicate_evaluations": 0,
+    "accepted_proof_replays": 0,
+    "original_endpoint_requests": 0,
+    "refs_mutated": 0
+  },
+  "qualification": {
+    "prior_finite_delta": "UNCOMPILED_EXACT_SOURCE_PEER31_CLOSED",
+    "fixed_three": "SEPARATE_ROOT_NATIVE_COHORT_NO_RESULT_INFERRED",
+    "new_companion": "SOURCE_ONLY_UNCOMPILED",
+    "P196": "UNRESOLVED"
+  },
+  "publication_guards": {
+    "declaration_slice_hashes": "Computed embedded slice identities only; not separate blob-fetch authorities.",
+    "old_authorities": "Reused closed reviews; no repeated native verification."
+  }
+}

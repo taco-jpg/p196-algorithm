@@ -1,0 +1,66 @@
+{
+  "schema": "p196.root190.physical-collar-native-handoff.v1",
+  "status": "NEVER_ENTERED_SOURCE_NATIVE_REQUEST_READY",
+  "module": "P196.NeutralNineCap.EightBulkPhysicalCollarClock",
+  "relative": "P196/NeutralNineCap/EightBulkPhysicalCollarClock.lean",
+  "source": {
+    "git_blob_sha": "e5c195760f7b617b075fdd676a8288b175b4a1a0",
+    "bytes": 8491,
+    "sha256": "61d055514cec84eb8a3773202bc7b8cfd3a78a93f1e0797c8d20c7642357e07c"
+  },
+  "complete_source": "import P196.NeutralNineCap.EightBulkPrefixReturn\nimport P196.Foundations.LychrelDigitSums\n\n/-! Exact physical clock forced by the original E8 collar.\nThree consecutive original source coefficients and two original output\ncoefficients suffice, with both actual directional boundary carries\narbitrary bits. The prescribed target crop remains explicit.\nNo FamilyWitness-to-collar extraction or physical return is assumed. -/\nnamespace NeutralNineCap.EightBulkPhysicalCollarClock\n\nopen DecimalDigits FoldedDecimal\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen NeutralNineCap.FrontierZeroCycle NeutralNineCap.EightBulkRotation\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\n/-- The literal original E8 word at a parity and spatial rotation. -/\ndef collar (p r : Nat) : List Nat :=\n  (if p=0 then eightEven else eightOdd).rotateLeft r\n\nprivate def firstOut (a b c lo hi g : Nat) : Nat :=\n  (b+(a+lo)/10)%10+\n    (if g=0 then (b+(c+hi)/10)%10\n     else (a+(b+(c+hi)/10)/10)%10)\n\nprivate def secondOut (a b c lo hi g : Nat) : Nat :=\n  (c+(b+(a+lo)/10)/10)%10+\n    (if g=0 then (c+hi)%10 else (b+(c+hi)/10)%10)\n\n/-- This is the new opposite-clock test, not the existing E8 port or\nschedule table. Both original boundary carries remain arbitrary bits. -/\nprivate theorem opposite_clock_table :\n    ∀ p : Fin 2, ∀ r : Fin 8, ∀ m : Fin 2,\n      ∀ lo : Fin 2, ∀ hi : Fin 2,\n      let A := collar p.val r.val\n      let Z := collar (1-p.val) ((r.val+m.val)%8)\n      firstOut (A.getD 0 0) (A.getD 1 0) (A.getD 2 0)\n          lo.val hi.val p.val ≠ Z.getD (1-m.val) 0 ∨\n      secondOut (A.getD 0 0) (A.getD 1 0) (A.getD 2 0)\n          lo.val hi.val p.val ≠ Z.getD (2-m.val) 0 := by\n  decide +kernel\n\n/-- These are outputs of the original complete admissible row.\nThe reverse boundary carry is at L-(a+3), not an independently\nchosen source trace. The source index a may be any interior cut. -/\nprivate theorem actual_three_outputs (L : Nat) (q : Nat → Nat) (a : Nat)\n    (hAd : Admissible L q) (ha : a+2<L) :\n    nextColumns q L (a+1)=\n      firstOut (q a) (q (a+1)) (q (a+2))\n        (carry q a) (carry q (L-(a+3))) (carry q L) ∧\n    nextColumns q L (a+2)=\n      secondOut (q a) (q (a+1)) (q (a+2))\n        (carry q a) (carry q (L-(a+3))) (carry q L) := by\n  have hsym := hAd.2.2.2.1\n  have back (i : Nat) (hi : i<L) :\n      carry q (L-i)=(q i+carry q (L-(i+1)))/10 := by\n    have hidx : L-i=(L-(i+1))+1 := by omega\n    have hm : L-1-i=L-(i+1) := by omega\n    have hs := hsym i hi\n    rw [hm] at hs\n    calc\n      carry q (L-i)=carry q ((L-(i+1))+1) := by rw [hidx]\n      _=(q (L-(i+1))+carry q (L-(i+1)))/10 := rfl\n      _=(q i+carry q (L-(i+1)))/10 := by rw [←hs]\n  have bh1 := back (a+1) (by omega)\n  have bh2 := back (a+2) ha\n  simp only [Nat.add_assoc,Nat.reduceAdd] at bh1 bh2\n  have bl1 : carry q (a+1)=(q a+carry q a)/10 := rfl\n  have bl2 : carry q (a+2)=(q (a+1)+(q a+carry q a)/10)/10 := rfl\n  have hm0 : L-1-a=L-(a+1) := by omega\n  have hm1 : L-1-(a+1)=L-(a+2) := by omega\n  have hm2 : L-1-(a+2)=L-(a+3) := by omega\n  have hg := carry_bounded q L hAd.2.2.1 L (by omega)\n  have hbits : carry q L=0 ∨ carry q L=1 := by omega\n  rcases hbits with hg0|hg1\n  · constructor\n    · rw [folded_emission_no_overflow q L (a+1) (by omega) hsym hg0]\n      rw [hm1,bl1,bh2]\n      simp only [firstOut,hg0,ite_true]\n    · rw [folded_emission_no_overflow q L (a+2) ha hsym hg0]\n      rw [hm2,bl2]\n      simp only [secondOut,hg0,ite_true]\n  · have hd1 := folded_delay_update q L a (by omega) hsym\n    have hd2 := folded_delay_update q L (a+1) (by omega) hsym\n    simp only [Nat.add_assoc,Nat.reduceAdd] at hd2\n    constructor\n    · rw [folded_emission_overflow q L (a+1) (by omega) hg1]\n      rw [hd1,hm0,bl1,bh1,bh2]\n      simp only [firstOut,hg1,Nat.one_ne_zero,ite_false]\n    · rw [folded_emission_overflow q L (a+2) ha hg1]\n      rw [hd2,hm1,bl2,bh2]\n      simp only [secondOut,hg1,Nat.one_ne_zero,ite_false]\n\n/-- Source and target entries are actual coefficients of one original\nadmissible full row and its exact nextColumns output. The target's\nrotation and 0/1 crop are retained; no abstract free trace is used. -/\ntheorem actual_eight_collar_clock (L : Nat) (q : Nat → Nat) (a : Nat)\n    (p : Fin 2) (r : Fin 8) (m : Fin 2)\n    (hAd : Admissible L q) (ha : a+2<L)\n    (hsource : ∀ i, i<3 → q (a+i)=(collar p.val r.val).getD i 0)\n    (htarget1 : nextColumns q L (a+1)=\n      (collar (1-p.val) ((r.val+m.val)%8)).getD (1-m.val) 0)\n    (htarget2 : nextColumns q L (a+2)=\n      (collar (1-p.val) ((r.val+m.val)%8)).getD (2-m.val) 0) :\n    carry q L=1-p.val := by\n  let lo : Fin 2 := ⟨carry q a,by\n    have h := carry_bounded q L hAd.2.2.1 a (by omega)\n    omega⟩\n  let hi : Fin 2 := ⟨carry q (L-(a+3)),by\n    have h := carry_bounded q L hAd.2.2.1 (L-(a+3)) (by omega)\n    omega⟩\n  obtain ⟨hfirst,hsecond⟩ := actual_three_outputs L q a hAd ha\n  have hs0 := hsource 0 (by decide)\n  have hs1 := hsource 1 (by decide)\n  have hs2 := hsource 2 (by decide)\n  simp only [Nat.add_zero] at hs0\n  rw [hs0,hs1,hs2] at hfirst hsecond\n  have htable :\n      firstOut ((collar p.val r.val).getD 0 0)\n        ((collar p.val r.val).getD 1 0) ((collar p.val r.val).getD 2 0)\n        (carry q a) (carry q (L-(a+3))) p.val ≠\n          (collar (1-p.val) ((r.val+m.val)%8)).getD (1-m.val) 0 ∨\n      secondOut ((collar p.val r.val).getD 0 0)\n        ((collar p.val r.val).getD 1 0) ((collar p.val r.val).getD 2 0)\n        (carry q a) (carry q (L-(a+3))) p.val ≠\n          (collar (1-p.val) ((r.val+m.val)%8)).getD (2-m.val) 0 := by\n    simpa only [lo,hi] using opposite_clock_table p r m lo hi\n  by_cases he : carry q L=p.val\n  · rw [he] at hfirst hsecond\n    have hf := hfirst.symm.trans htarget1\n    have hs := hsecond.symm.trans htarget2\n    rcases htable with h|h\n    · exact False.elim (h hf)\n    · exact False.elim (h hs)\n  · have hg := carry_bounded q L hAd.2.2.1 L (by omega)\n    have hp := p.isLt\n    omega\n\nmacro \"existingPhysicalCollarSchedule\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkRotation\n    `NeutralNineCap.EightBulkRotation.schedule_table))\nmacro \"existingPhysicalCollarNextWord\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkRotation\n    `NeutralNineCap.EightBulkRotation.next_word))\n\n/-- Exact Fin304 specialization. The physical source cut a and the\nnext two target positions are identified with the E8 collar using\nthe SAME prescribed targetLeft crop. This supplies the missing\nphysical clock equality only when those actual placements hold. -/\ntheorem actual_e8_frame_clock (L : Nat) (q : Nat → Nat) (a : Nat)\n    (t : Fin 304) (hAd : Admissible L q) (ha : a+2<L)\n    (hsource : ∀ i, i<3 → q (a+i)=(word t.val).getD i 0)\n    (htarget1 : nextColumns q L (a+1)=\n      (word (next t.val)).getD (1-(rightFrameAt t.val).targetLeft.length) 0)\n    (htarget2 : nextColumns q L (a+2)=\n      (word (next t.val)).getD (2-(rightFrameAt t.val).targetLeft.length) 0) :\n    carry q L=(rightFrameAt t.val).highLeft0.length := by\n  have hs := existingPhysicalCollarSchedule t\n  have hm : (rightFrameAt t.val).targetLeft.length<2 := by\n    simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,List.length_replicate]\n      using hs.2.2.2\n  let p : Fin 2 := ⟨phase t.val%2,Nat.mod_lt _ (by decide)⟩\n  let r : Fin 8 := ⟨shift t.val,Nat.mod_lt _ (by decide)⟩\n  let m : Fin 2 := ⟨(rightFrameAt t.val).targetLeft.length,hm⟩\n  have hnext : word (next t.val)=\n      collar (1-p.val) ((r.val+m.val)%8) := by\n    simpa only [collar,p,r,m,rightFrameAt,PeriodicCapGluing.rightFrame,\n      List.length_replicate] using existingPhysicalCollarNextWord t\n  have hsrc : ∀ i, i<3 → q (a+i)=(collar p.val r.val).getD i 0 := by\n    simpa only [collar,p,r,word] using hsource\n  have ht1 : nextColumns q L (a+1)=\n      (collar (1-p.val) ((r.val+m.val)%8)).getD (1-m.val) 0 := by\n    simpa only [hnext,m] using htarget1\n  have ht2 : nextColumns q L (a+2)=\n      (collar (1-p.val) ((r.val+m.val)%8)).getD (2-m.val) 0 := by\n    simpa only [hnext,m] using htarget2\n  have hclock := actual_eight_collar_clock L q a p r m hAd ha hsrc ht1 ht2\n  have hlen : (rightFrameAt t.val).highLeft0.length=1-phase t.val%2 := by\n    simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,List.length_replicate]\n      using hs.2.2.1\n  exact hclock.trans hlen.symm\n\nend NeutralNineCap.EightBulkPhysicalCollarClock\n",
+  "endpoints": [
+    "NeutralNineCap.EightBulkPhysicalCollarClock.actual_eight_collar_clock",
+    "NeutralNineCap.EightBulkPhysicalCollarClock.actual_e8_frame_clock"
+  ],
+  "source_peer": {
+    "git_blob_sha": "1dd046fe1516c7ca801f11cd681e999621ae09ef",
+    "bytes": 773501,
+    "sha256": "b3c96200e847a74687d4f86e2f9d93cf4ffd521dcfc3b7930cc655bb79139660"
+  },
+  "accepted_restore": {
+    "git_blob_sha": "3cfef0efee3335924d9f58729e99d4bc1c7fc51a",
+    "bytes": 71020,
+    "sha256": "f98cdde764c1b83d2b57ffe3b600ffc9424345771c177e55f3776626f6b59cfd"
+  },
+  "foundation_authority": {
+    "git_blob_sha": "1200466bbf91c3933cbff25627691d6e7da60569",
+    "bytes": 246384,
+    "sha256": "4ab90401171dd887a944b873e353e6bd0648ee3acab8340fecd782b4c6a29404"
+  },
+  "proof_limits": {
+    "threads": 1,
+    "cpus": 1,
+    "address_space_bytes": 8589934592,
+    "cpu_seconds": 1200,
+    "wall_seconds": 1260
+  },
+  "runtime": {
+    "lean_release_tag": "v4.19.0",
+    "lean_archive_url": "https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst",
+    "lean_archive_asset_id": 250981932,
+    "lean_archive_bytes": 343842845,
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_repository": "https://github.com/leanprover/lean4checker.git",
+    "checker_source_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+    "checker_source_tree": "2153faeae5e2e0fd2a8bc04bde47f0c81174dc20",
+    "historical_checker_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+    "checker_build_policy": "Build exact official source with exact Lean4.19 compiler; record new binary and historical-byte comparison. No P196 source is built during tool bootstrap."
+  },
+  "required_gates": [
+    "strict original Lean4.19 build",
+    "official unchanged-object kernel replay",
+    "fresh imported fully qualified full-type and permitted-axiom audit"
+  ],
+  "allowed_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "prior_native_calls": 0,
+  "not_in_fixed3_run": 52585709960,
+  "not_in_D6_run": 52593336571,
+  "accepted_dependency_rebuild_forbidden": true,
+  "original_artifact_or_joblog_requests_forbidden": true,
+  "P196": "UNRESOLVED"
+}
