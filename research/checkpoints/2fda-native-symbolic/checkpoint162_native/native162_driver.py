@@ -72,8 +72,22 @@ def restore(locator,expected):
   assert r["encoding"]=="zlib+base64" and r["sha256"]==expected["sha256"] and r["bytes"]==expected["bytes"]
   return exact(inflate(encoded(r["data"]),"zlib",expected["bytes"]),expected)
  if kind=="existing_original_encoded_record":
-  text=get_blob(locator["packet"]).decode("utf-8");b=locator["complete_binding"];sl=b["original_character_slice"]
-  record=text[sl["start"]:sl["end_exclusive"]].encode();exact(record,b["record_text"]);r=json.loads(record)
+  b=locator["complete_binding"]
+  if isinstance(locator["packet"],dict):
+   text=get_blob(locator["packet"]).decode("utf-8")
+  else:
+   resolved=locator["resolved_packet"];pieces=[];offset=0
+   for part in resolved["literal_parts"]:
+    assert part["start"]==offset
+    data=get_blob(part["pin"]);pieces.append(data);offset+=len(data);assert part["end_exclusive"]==offset
+   text=exact(b"".join(pieces),resolved["logical"]).decode("utf-8")
+  if "original_character_slice" in b:
+   sl=b["original_character_slice"];record=text[sl["start"]:sl["end_exclusive"]].encode()
+   exact(record,b["record_text"]);r=json.loads(record)
+  else:
+   packet=json.loads(text);r=packet["files"][b["original_path"]]
+   record=json.dumps(r,separators=(",",":"),ensure_ascii=False).encode();exact(record,b["compact_record"])
+   exact(r["data"].encode("ascii"),b["encoded_data_identity"])
   assert r["encoding"]=="zlib+base64" and r["sha256"]==expected["sha256"] and r["bytes"]==expected["bytes"]
   return exact(inflate(encoded(r["data"]),"zlib",expected["bytes"]),expected)
  if kind=="existing_gzip_base64_literal_parts":
@@ -83,6 +97,14 @@ def restore(locator,expected):
    data=get_blob(part["pin"]);pieces.append(data);offset+=len(data);assert part["end_exclusive"]==offset
   wire=b"".join(pieces);exact(wire,locator["opaque"])
   return exact(inflate(encoded(wire.decode("ascii")),"gzip",expected["bytes"]),expected)
+ if kind=="existing_raw_base64_literal_parts":
+  pieces=[];offset=0
+  for part in locator["literal_parts"]:
+   assert part["start"]==offset
+   data=get_blob(part["pin"]);pieces.append(data);offset+=len(data);assert part["end_exclusive"]==offset
+  wire=b"".join(pieces);exact(wire,locator["opaque"])
+  assert re.fullmatch(rb"[A-Za-z0-9+/]*={0,2}",wire) is not None
+  return exact(base64.b64decode(wire,validate=True),expected)
  if kind=="existing_native_zlib_json_packet":
   packet=json.loads(get_blob(locator["packet"]))
   for k,v in locator["required_packet_fields"].items():assert packet[k]==v,(k,packet[k],v)
@@ -101,15 +123,30 @@ def materialize(cfg):
  state={"schema":"p196.native162.hosted-materialization.v1","status":"RUNNING","configuration":pin(CONFIG.read_bytes()),"rows":[],"provider_compilations":0,"provider_replays":0,"new_object_encodings":0,"source_decodes":0,"object_decodes":0,"completed_modules":[]}
  save(report,state)
  try:
+  donor_rows={};donor_root=None
+  if cfg.get("parent_reuse"):
+   reuse=cfg["parent_reuse"];donor_root=Path(os.environ["P196_PARENT_REUSE"])
+   donor_bytes=(donor_root/"evidence/materialization.json").read_bytes();exact(donor_bytes,reuse["materialization"])
+   donor=json.loads(donor_bytes);assert donor["status"]==reuse["original_materialization_status"] and donor["configuration"]==reuse["configuration"]
+   donor_rows={r["module"]:r for r in donor["rows"]}
+   assert len(donor_rows)==reuse["accepted_parent_pairs"]
+   state["parent_reuse"]=reuse;state["reused_source_files"]=0;state["reused_object_files"]=0
   seen=set()
   for row in cfg["parents"]:
    assert all(n in seen or n in ("Std","Lean") or n.startswith("Init.") for n in row["imports"]),row["module"]
    rel=row["module"].replace(".","/")
    for kind,directory,suffix in (("source",SOURCES,".lean"),("object",LIB,".olean")):
     state["current"]={"module":row["module"],"kind":kind,"expected":row[kind],"locator":row["locators"][kind]["kind"],"status":"RESTORING"};save(report,state)
-    raw=restore(row["locators"][kind],row[kind]);write_exact(directory/(rel+suffix),raw,row[kind])
+    if row["module"] in donor_rows:
+     donor=donor_rows[row["module"]]
+     assert all(donor[k]==row[k] for k in ("source","object","imports"))
+     donor_path=donor_root/"parents"/("sources" if kind=="source" else "lib")/(rel+suffix)
+     raw=exact(donor_path.read_bytes(),row[kind]);state["reused_"+kind+"_files"]+=1
+    else:
+     raw=restore(row["locators"][kind],row[kind])
+     if row["locators"][kind]["kind"] not in ("public_git_utf8_source_blob","literal_utf8"):state[kind+"_decodes"]+=1
+    write_exact(directory/(rel+suffix),raw,row[kind])
     if kind=="source":assert imports(raw.decode("utf-8"))==row["imports"]
-    if row["locators"][kind]["kind"] not in ("public_git_utf8_source_blob","literal_utf8"):state[kind+"_decodes"]+=1
    seen.add(row["module"]);state["rows"].append({k:row[k] for k in ("module","source","object","imports")});state["completed_modules"].append(row["module"]);save(report,state)
   state["status"]="PASSED";state.pop("current",None)
  except BaseException as error:

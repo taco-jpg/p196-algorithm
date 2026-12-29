@@ -32,7 +32,7 @@ jobs:
           root=pathlib.Path(os.environ["P196_PACKET"])
           out=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-2fda-native162"/"evidence"/"controls"
           out.mkdir(parents=True)
-          pins={"driver":{"blob":"e2b1fe10bd483107df5819e95066940180b5ee5e","sha256":"001eaf9a7f9316730ff60bd440946ce2e77b25df1546170e8d3ff9971ec8d0e9","bytes":15895},"bootstrap":{"blob":"a68b0543c4ab5930fe340af1bb3f8cf0fe85d1cb","sha256":"9882d095da07f2890bd6909cfd3d9aed1def19fbba409769a45e399ec3eef194","bytes":6570},"inputs":{"blob":"f343bcd4259b66bf2e048c7d1768f14ca7d37d1c","sha256":"c967fe2b113683d64f3e94973f2dce8570cf610655390623cf82c0f289131627","bytes":1078211}}
+          pins={"driver":{"blob":"26cba655829a0c4b45ae26cd4f9b99f78fc19b7a","sha256":"2f9220f983f1939d794334ceb92cad3da5606ed7c759bf344f9ebe535ab56454","bytes":17912},"bootstrap":{"blob":"a68b0543c4ab5930fe340af1bb3f8cf0fe85d1cb","sha256":"9882d095da07f2890bd6909cfd3d9aed1def19fbba409769a45e399ec3eef194","bytes":6570},"inputs":{"blob":"11ad0977cf947471d0a8edb9e6943faab3759cf8","sha256":"79fc6ac7c3f643ed30d572a03ada25fea32ec241590fecf87ab9f02547c647a1","bytes":1154728}}
           for key,name in [("driver","native162_driver.py"),("bootstrap","runtime_bootstrap.py"),("inputs","native162-inputs.json")]:
               raw=(root/name).read_bytes();pin=pins[key]
               assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"]
@@ -56,11 +56,20 @@ jobs:
         env:
           P196_RUNTIME_DOWNLOAD: ${{ runner.temp }}/p196-runtime-download
         run: python3 "$P196_PACKET/runtime_bootstrap.py"
+      - name: Download 84 exact completed dependency pairs from original failed attempt
+        uses: actions/download-artifact@v4
+        with:
+          name: p196-2fda-native162-parents-52460963394-1
+          repository: taco-jpg/p196-algorithm
+          run-id: 52460963394
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/p196-parent-reuse
       - name: Restore accepted provider pairs without proof execution
         id: materialize
         timeout-minutes: 35
         env:
           GH_TOKEN: ${{ github.token }}
+          P196_PARENT_REUSE: ${{ runner.temp }}/p196-parent-reuse
         run: python3 "$P196_PACKET/native162_driver.py" materialize
       - name: Preserve original provider materialization
         if: always()
@@ -72,6 +81,36 @@ jobs:
             ${{ runner.temp }}/p196-2fda-native162/evidence/materialization.json
             ${{ runner.temp }}/p196-2fda-native162/evidence/runtime.json
             ${{ runner.temp }}/p196-2fda-native162/evidence/runtime-originals
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates construction-ports-recovery
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target construction-ports-recovery
+      - name: Preserve original construction-ports-recovery outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-construction-ports-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/construction-ports-recovery
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates construction-stable-actual
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target construction-stable-actual
+      - name: Preserve original construction-stable-actual outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-construction-stable-actual-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/construction-stable-actual
           if-no-files-found: warn
           compression-level: 0
           retention-days: 90
