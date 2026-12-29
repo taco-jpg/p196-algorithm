@@ -1,0 +1,1 @@
+function apply(raw,ops,reverse=false){let s=raw;for(const o of reverse?[...ops].reverse():ops){const a=reverse?o.after:o.before,b=reverse?o.before:o.after;const count=s.split(a).length-1;if(count!==o.count)throw Error("Count "+o.label+" "+count+" expected "+o.count);s=s.split(a).join(b);}return s;}
