@@ -1,0 +1,263 @@
+import P196.Actual196NongrowthAdjacency.ElevenThreeFiveNineSelected
+
+/-! SOURCE_ONLY_UNCOMPILED. The SAME14-family ancestor from actual11359
+has two exact nongrowing predecessors. The high second branch is removed
+with accepted OuterOne after the exact [3,13] inverse; the low c0,z0 case
+has no original four-column predecessor. Whole original histories remain. -/
+namespace P196.Actual196NongrowthAdjacency.FourteenSixFifteenSelected
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn Agent124.FastPred
+open Actual196FourteenSourceEighteenZeroReturn
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem actual_unique_nongrowing_step
+    (k W a b c x A B C X : Nat) (d : Nat → Nat)
+    (hW : 5≤W) (hcanon : Canonical (orbit 196 k) d W)
+    (hprefix : wordPrefix (columnSum d W) 4=[a,b,c,x])
+    (ha : 1≤a) (ha9 : a≤9) (different : A≠a+9)
+    (inverse : prefixPredecessors [a,b,c,x]=[[A,B,C,X]]) :
+    ∃ e K, SameNongrowingFourStep k W d e K [a,b,c,x] [A,B,C,X] := by
+  have selected (q : Nat → Nat) (K : Nat) (ad : Admissible K q)
+      (wide : 4≤K) (image : wordPrefix (nextColumns q K) 4=[a,b,c,x]) :
+      wordPrefix q 4=[A,B,C,X] := by
+    have mem := actual_mem_prefixPredecessors q K 4 ad (by decide) wide
+    rw [image,inverse] at mem
+    simpa only [List.mem_singleton] using mem
+  have mode : ∀ q K, Admissible K q → 4≤K →
+      wordPrefix (nextColumns q K) 4=[a,b,c,x] →
+      DecimalDigits.carry q K=0 := by
+    intro q K ad wide image
+    by_cases zero : DecimalDigits.carry q K=0
+    · exact zero
+    · have bound := DecimalDigits.carry_bounded q K ad.2.2.1 K (Nat.le_refl K)
+      have one : DecimalDigits.carry q K=1 := by omega
+      have word := selected q K ad wide image
+      have head := congrArg (fun xs : List Nat => xs.getD 0 0) word
+      change q 0=A at head
+      obtain ⟨growthHead,_tail⟩ := growing_four_frame a b c x
+        ha ha9 q K ad wide one image
+      exact False.elim (different (head.symm.trans growthHead))
+  obtain ⟨e,K,can,width,next,join,zero,rel⟩ :=
+    actual_nongrowing_four_relation k W a b c x d hW hcanon hprefix mode
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ can
+  have sourceRoom : 4≤K := by omega
+  have image := (image_four q K W d (by omega) join).trans hprefix
+  have word := selected q K ad sourceRoom image
+  exact ⟨e,K,⟨can,width,next,join,zero,hprefix,word,rel⟩⟩
+
+private theorem same_ng_singleton
+    (k W u v w x : Nat) (d : Nat → Nat) (s : List Nat) (hW : 5≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[u,v,w,x])
+    (mode : ∀ q K, Admissible K q → 4≤K →
+      wordPrefix (nextColumns q K) 4=[u,v,w,x] →
+      DecimalDigits.carry q K=0)
+    (computed : noOverflowPred [u,v,w,x] 0 0=[s]) :
+    ∃ e K, SameNongrowingFourStep k W d e K [u,v,w,x] s := by
+  obtain ⟨e,K,he,width,next,join,zero,rel⟩ :=
+    actual_nongrowing_four_relation k W u v w x d hW can word mode
+  have mem := rel.mem_noOverflowPred
+  have source : wordPrefix (columnSum e K) 4=s := by
+    simpa only [computed,List.mem_singleton] using mem
+  exact ⟨e,K,he,width,next,join,zero,word,source,rel⟩
+
+private theorem previous_four_candidates
+    (k W a b c z : Nat) (d : Nat → Nat) (hW : 5≤W)
+    (hcanon : Canonical (orbit 196 k) d W)
+    (hprefix : wordPrefix (columnSum d W) 4=[a,b,c,z]) :
+    ∃ e K, Canonical (orbit 196 (k-1)) e K ∧ 4≤K ∧
+      wordPrefix (columnSum e K) 4 ∈ prefixPredecessors [a,b,c,z] := by
+  have clock := actual_width_four_positive k W d (by omega) hcanon
+  obtain ⟨e,K,can,next,join⟩ := ZeroGapASecondActual.previous_columns k W d clock hcanon
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ can
+  change nextWidth q K=W at next
+  have maxWidth : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have image := (image_four q K W d (by omega) join).trans hprefix
+  have mem := actual_mem_prefixPredecessors q K 4 ad (by decide) (by omega)
+  rw [image] at mem
+  exact ⟨e,K,can,by omega,mem⟩
+
+private theorem fourteen_inverse
+    (b c z : Nat) (hb : b<2) (hc : c<2) (hz : z<2) :
+    noOverflowPred [14,6+9*b,6+9*c,3+9*z] 0 0=
+      [[7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z]] := by
+  have casesB : b=0 ∨ b=1 := by omega
+  have casesC : c=0 ∨ c=1 := by omega
+  have casesZ : z=0 ∨ z=1 := by omega
+  rcases casesB with rfl | rfl <;>
+    rcases casesC with rfl | rfl <;>
+    rcases casesZ with rfl | rfl <;> decide
+
+private theorem seven_inverse
+    (b c z : Nat) (hb : b<2) (hc : c<2) (hz : z<2) :
+    prefixPredecessors [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z]=
+      [[3,11+2*b,11+5*b+2*c,5*c+2*z]] := by
+  have casesB : b=0 ∨ b=1 := by omega
+  have casesC : c=0 ∨ c=1 := by omega
+  have casesZ : z=0 ∨ z=1 := by omega
+  rcases casesB with rfl | rfl <;>
+    rcases casesC with rfl | rfl <;>
+    rcases casesZ with rfl | rfl <;> decide
+
+private theorem actual_three_thirteen_impossible
+    (k W : Nat) (d : Nat → Nat) (hW : 5≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 2=[3,13]) : False := by
+  have clock := actual_width_four_positive k W d (by omega) can
+  obtain ⟨e,K,he,next,join⟩ := ZeroGapASecondActual.previous_columns k W d clock can
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K=W at next
+  have maxWidth : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have image := (image_two q K W d (by omega) join).trans word
+  have mem := actual_mem_prefixPredecessors q K 2 ad (by decide) (by omega)
+  rw [image] at mem
+  have computed : prefixPredecessors [3,13]=[[1,16]] := by decide
+  have source : wordPrefix q 2=[1,16] := by
+    simpa only [computed,List.mem_singleton] using mem
+  have h0 := congrArg (fun xs : List Nat => xs.getD 0 0) source
+  have h1 := congrArg (fun xs : List Nat => xs.getD 1 0) source
+  change q 0=1 at h0
+  change q 1=16 at h1
+  have tail := P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.actual196_outer_one_tail
+    (k-1) e K he h0
+  have bound : q 1≤10 := tail.1
+  omega
+
+private theorem actual_three_eleven_eleven_zero_impossible
+    (k W : Nat) (d : Nat → Nat) (hW : 5≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[3,11,11,0]) : False := by
+  obtain ⟨_e,_K,_can,_wide,mem⟩ :=
+    previous_four_candidates k W 3 11 11 0 d hW can word
+  have computed : prefixPredecessors [3,11,11,0]=[] := by decide
+  rw [computed] at mem
+  cases mem
+
+
+theorem actual_fourteen_six_fifteen_selected_history
+    (k W b c z : Nat) (d : Nat → Nat) (hW : 5≤W)
+    (hb : b<2) (hc : c<2) (hz : z<2)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[14,6+9*b,6+9*c,3+9*z]) :
+    ∃ (e : Nat → Nat) (K : Nat) (f : Nat → Nat) (L : Nat),
+      SameNongrowingFourStep k W d e K
+        [14,6+9*b,6+9*c,3+9*z] [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z] ∧
+      SameNongrowingFourStep (k-1) K e f L
+        [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z]
+        [3,11+2*b,11+5*b+2*c,5*c+2*z] ∧
+      K=W ∧ L=W ∧ b=0 ∧ (c=0 → z=1) := by
+  have mode : ∀ q K, Admissible K q → 4≤K →
+      wordPrefix (nextColumns q K) 4=[14,6+9*b,6+9*c,3+9*z] →
+      DecimalDigits.carry q K=0 := by
+    intro q K ad _hK image
+    have head := congrArg (fun xs : List Nat => xs.getD 0 0) image
+    change nextColumns q K 0=14 at head
+    exact forward_head_gt_ten_nongrowing q K ad (by omega)
+  obtain ⟨e,K,rel1⟩ := same_ng_singleton
+    k W 14 (6+9*b) (6+9*c) (3+9*z) d
+    [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z] hW can word mode
+    (fourteen_inverse b c z hb hc hz)
+  have width1 : K=W := rel1.2.1
+  have eWord : wordPrefix (columnSum e K) 4=
+      [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z] :=
+    rel1.2.2.2.2.2.2.1
+  obtain ⟨f,L,rel2⟩ := actual_unique_nongrowing_step
+    (k-1) K 7 (3+4*b) (3+4*c+10*b) (1+10*c+(5-b)*z)
+    3 (11+2*b) (11+5*b+2*c) (5*c+2*z)
+    e (by omega) rel1.1 eWord (by decide) (by decide) (by decide)
+    (seven_inverse b c z hb hc hz)
+  have width2 : L=W := by
+    have same := rel2.2.1
+    omega
+  have fWord : wordPrefix (columnSum f L) 4=
+      [3,11+2*b,11+5*b+2*c,5*c+2*z] :=
+    rel2.2.2.2.2.2.2.1
+  have bzero : b=0 := by
+    by_cases zero : b=0
+    · exact zero
+    · have one : b=1 := by omega
+      have h0 := congrArg (fun xs : List Nat => xs.getD 0 0) fWord
+      have h1 := congrArg (fun xs : List Nat => xs.getD 1 0) fWord
+      change columnSum f L 0=3 at h0
+      change columnSum f L 1=11+2*b at h1
+      have pair : wordPrefix (columnSum f L) 2=[3,13] := by
+        rw [prefix_two,h0,h1,one]
+      exact False.elim (actual_three_thirteen_impossible
+        ((k-1)-1) L f (by omega) rel2.1 pair)
+  have czero : c=0 → z=1 := by
+    intro zero
+    by_cases one : z=1
+    · exact one
+    · have zzero : z=0 := by omega
+      have deadWord : wordPrefix (columnSum f L) 4=[3,11,11,0] := by
+        simpa only [bzero,zero,zzero,Nat.mul_zero,Nat.add_zero] using fWord
+      exact False.elim (actual_three_eleven_eleven_zero_impossible
+        ((k-1)-1) L f (by omega) rel2.1 deadWord)
+  exact ⟨e,K,f,L,rel1,rel2,width1,width2,bzero,czero⟩
+
+
+theorem actual_eleven_three_five_nine_four_step_history
+    (k W : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[11,3,5,9]) :
+    ∃ (e : Nat → Nat) (K : Nat) (f : Nat → Nat) (J b c z : Nat),
+      SameNongrowingFourStep k W d e K [11,3,5,9] [5,11,12,9] ∧
+      (Canonical (orbit 196 ((k-1)-1)) f J ∧ Admissible J (columnSum f J) ∧
+      J+1=K ∧ 7≤J ∧ b<2 ∧ c<2 ∧ z<2 ∧ nextWidth (columnSum f J) J=K ∧
+      (∀ i, i<K → nextColumns (columnSum f J) J i=columnSum e K i) ∧
+      DecimalDigits.carry (columnSum f J) J=1 ∧
+      wordPrefix (columnSum f J) 4=[14,6+9*b,6+9*c,3+9*z] ∧
+      DecimalDigits.carry (columnSum f J) 1=1 ∧
+      DecimalDigits.carry (columnSum f J) 2=b ∧
+      DecimalDigits.carry (columnSum f J) 3=c ∧
+      DecimalDigits.carry (columnSum f J) 4=z ∧
+      DecimalDigits.carry (columnSum f J) (J-1)=b ∧
+      DecimalDigits.carry (columnSum f J) (J-2)=c ∧
+      DecimalDigits.carry (columnSum f J) (J-3)=z ∧
+      OverflowTail [11,12,9] (segment (columnSum f J) 1 3) 14 1 1 ∧
+      (J=7 → z=1)) ∧
+      (∃ (g : Nat → Nat) (L : Nat) (h : Nat → Nat) (M : Nat),
+      SameNongrowingFourStep ((k-1)-1) J f g L
+        [14,6+9*b,6+9*c,3+9*z] [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z] ∧
+      SameNongrowingFourStep (((k-1)-1)-1) L g h M
+        [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z]
+        [3,11+2*b,11+5*b+2*c,5*c+2*z] ∧
+      L=J ∧ M=J ∧ b=0 ∧ (c=0 → z=1)) ∧
+      K=W ∧ 8≤W ∧ 3≤k ∧ 5≤k := by
+  obtain ⟨e,K,rel,growth,sameWidth,currentRoom,currentClock⟩ :=
+    ElevenThreeFiveNineSelected.actual_eleven_three_five_nine_two_step_history
+      k W d can word
+  obtain ⟨f,J,b,c,z,history⟩ := growth
+  have room : 7≤J := history.2.2.2.1
+  have deeper : ∃ (g : Nat → Nat) (L : Nat) (h : Nat → Nat) (M : Nat),
+      SameNongrowingFourStep ((k-1)-1) J f g L
+        [14,6+9*b,6+9*c,3+9*z] [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z] ∧
+      SameNongrowingFourStep (((k-1)-1)-1) L g h M
+        [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z]
+        [3,11+2*b,11+5*b+2*c,5*c+2*z] ∧
+      L=J ∧ M=J ∧ b=0 ∧ (c=0 → z=1) := by
+    obtain ⟨hf,_ad,_width,_room,hb,hc,hz,_next,_join,_one,hword,_rest⟩ := history
+    exact actual_fourteen_six_fifteen_selected_history
+      ((k-1)-1) J b c z f (by omega) hb hc hz hf hword
+  have clock : 5≤k := by
+    obtain ⟨_g,_L,h,M,_first,second,_Lwidth,Mwidth,_bzero,_czero⟩ := deeper
+    have oldestClock := actual_width_four_positive
+      ((((k-1)-1)-1)-1) M h (by omega) second.1
+    omega
+  exact ⟨e,K,f,J,b,c,z,rel,history,deeper,sameWidth,currentRoom,currentClock,clock⟩
+
+end P196.Actual196NongrowthAdjacency.FourteenSixFifteenSelected
+
+#print axioms P196.Actual196NongrowthAdjacency.FourteenSixFifteenSelected.actual_fourteen_six_fifteen_selected_history
+#print axioms P196.Actual196NongrowthAdjacency.FourteenSixFifteenSelected.actual_eleven_three_five_nine_four_step_history
