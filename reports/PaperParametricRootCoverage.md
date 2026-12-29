@@ -1,6 +1,6 @@
 # Agent16 parametric first-column proof: exact Lean coverage
 
-Source: [Agent16F2ParametricRootFamily.md](Agent16F2ParametricRootFamily.md), the complete mathematical theorem and its multiplicity/rotation argument.
+Source: [Agent16F2ParametricRootFamily.md](nondecimal/rooted-exterior-schedules/power-of-two-overflow-root-family.md), the complete mathematical theorem and its multiplicity/rotation argument.
 
 ## Quantifiers and source semantics
 

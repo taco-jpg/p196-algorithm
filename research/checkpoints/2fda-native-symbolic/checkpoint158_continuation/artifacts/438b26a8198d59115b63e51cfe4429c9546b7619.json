@@ -1,0 +1,190 @@
+{
+  "schema": "AOneFiveNineEleven.NewGate003DriverDelta.v1",
+  "old_driver": {
+    "blob": "43a72f443fae8e39ee52a306353d3dfe68c5418b",
+    "sha256": "d965db434dbd0f8d7bbb7471a744f5bbaaa4840eb8a3786c4bf91fc6a44948a0",
+    "bytes": 8830
+  },
+  "current_driver": {
+    "blob": "73a0101643b5bd5b2690fd96bc3a2bb56946dc98",
+    "sha256": "e60ae845557aa44e9874317a8c700c730bbca855105ec966b7580c8362240469",
+    "bytes": 8881
+  },
+  "old_plan": {
+    "blob": "f4b19385bba083a2e9c178bad13b3d7d37765f38",
+    "sha256": "d0a6163b953f955a3292a94dd7a9ade8374a6605f87397f87bbf70fa0503cf72",
+    "bytes": 1970
+  },
+  "current_plan": {
+    "blob": "babfc074f6eb0aac3f44cf1b936b1e8377f51f51",
+    "sha256": "74b50be11f62e7b94fcdfdea4d3a971ebd43a786d80048f3d9ffdda06caab1bb",
+    "bytes": 3354
+  },
+  "groups": [
+    {
+      "old": "ROOT/\"recovery/gate-plan002.json\"",
+      "new": "ROOT/\"recovery/gate-plan003.json\"",
+      "occurrences": 2
+    },
+    {
+      "old": "RUN=WORK/\"gate002\";LIB=WORK/\"lib\";SOURCES=WORK/\"sources002\"",
+      "new": "RUN=WORK/\"gate003\";LIB=WORK/\"lib003\";SOURCES=WORK/\"sources003\"",
+      "occurrences": 1
+    },
+    {
+      "old": "\"independent_source_peer_status\":\"PENDING\",\"new_admission_claimed\":False",
+      "new": "\"independent_source_peer_status\":\"PENDING\",\"prior_unknown_gate\":PLAN[\"prior_unknown_gate\"],\"new_admission_claimed\":False",
+      "occurrences": 1
+    }
+  ],
+  "complete_old_driver": "#!/usr/bin/env python3\n\"\"\"Strict checking of the same five-nine-eleven incoming refinement candidate, followed by official replay and imported axiom audit. No parent proof invocation.\"\"\"\nfrom pathlib import Path\nimport hashlib,json,os,re,resource,signal,stat,subprocess,time,traceback\nROOT=Path(\"/workspace/scratch/p196-manager365-native-recovery/recovered157-cap-five-nine-eleven\")\nWORK=Path(\"/workspace/scratch/p196-manager365-native-recovery/recovered157-cap-five-nine-eleven/native\")\nPLAN=json.loads((ROOT/\"recovery/gate-plan002.json\").read_text())\nCLOSURE=json.loads((ROOT/\"recovery/minimal-closure002.json\").read_text())\nRUN=WORK/\"gate002\";LIB=WORK/\"lib\";SOURCES=WORK/\"sources002\"\nCPU=min(os.sched_getaffinity(0));LIMIT=PLAN[\"strict_limits\"]\nENV=dict(os.environ,LEAN_PATH=str(LIB),LEAN_NUM_THREADS=\"1\")\nENV.pop(\"LEAN_SYSROOT\",None)\nENV[\"PATH\"]=str(Path(PLAN[\"compiler\"][\"path\"]).parent)+os.pathsep+os.environ[\"PATH\"]\n\ndef pin(b):\n    return {'blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}\n\ndef checked_file(path,expected,readonly=True):\n    assert path.is_file() and not path.is_symlink()\n    info=path.stat();assert info.st_nlink==1\n    if readonly:assert stat.S_IMODE(info.st_mode)==0o444\n    actual=pin(path.read_bytes());assert actual==expected\n    return actual\n\ndef save(name,value):\n    dest=RUN/name;temp=dest.with_suffix(dest.suffix+'.tmp')\n    temp.write_text(json.dumps(value,indent=2)+'\\n');temp.replace(dest)\n\ndef child_limits():\n    resource.setrlimit(resource.RLIMIT_AS,(LIMIT['address_space_bytes'],LIMIT['address_space_bytes']))\n    resource.setrlimit(resource.RLIMIT_CPU,(LIMIT['cpu_seconds'],LIMIT['cpu_seconds']))\n    os.sched_setaffinity(0,{CPU})\n\ndef stage(label,command):\n    path=RUN/(label+'.log');started=time.monotonic();timed_out=False\n    save(label+'.started.json',{'command':command,'limits':LIMIT,'started_monotonic':started,'purpose':'NEW_FIVE_NINE_ELEVEN_ONLY'})\n    with path.open('xb') as log:\n        proc=subprocess.Popen(command,cwd=SOURCES,env=ENV,stdout=log,stderr=subprocess.STDOUT,\n                              preexec_fn=child_limits,start_new_session=True)\n        save(label+'.pid.json',{'pid':proc.pid,'command':command,'purpose':'NEW_FIVE_NINE_ELEVEN_ONLY'})\n        try:code=proc.wait(timeout=LIMIT['wall_seconds'])\n        except subprocess.TimeoutExpired:\n            timed_out=True;os.killpg(proc.pid,signal.SIGKILL);code=proc.wait()\n    result={'name':label,'command':command,'cwd':str(SOURCES),'LEAN_PATH':str(LIB),\n            'LEAN_NUM_THREADS':'1','cpu_affinity':[CPU],'limits':LIMIT,'exit_code':code,\n            'wall_timeout':timed_out,'elapsed_seconds':time.monotonic()-started,\n            'status':'passed' if code==0 and not timed_out else 'failed',\n            'log':str(path),'log_pin':pin(path.read_bytes())}\n    save(label+'.json',result);return result\n\ndef ordered_axiom_map(path,endpoints):\n    observed={}\n    pattern=r\"'([^']+)' (?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)\"\n    for match in re.finditer(pattern,path.read_text(),re.S):\n        name=match.group(1);assert name not in observed\n        observed[name]=[x.strip() for x in (match.group(2) or '').split(',') if x.strip()]\n    assert list(observed)==endpoints,(list(observed),endpoints)\n    for value in observed.values():\n        assert len(value)==len(set(value)) and set(value)<=set(PLAN['allowed_axioms'])\n    return observed\n\ndef main():\n    assert __debug__ and not RUN.exists()\n    assert pin((ROOT/\"recovery/minimal-closure002.json\").read_bytes())==PLAN[\"expected_parent_closure\"]\n    for key in (\"compiler\",\"checker\"):\n        assert hashlib.sha256(Path(PLAN[key][\"path\"]).read_bytes()).hexdigest()==PLAN[key][\"sha256\"]\n    assert PLAN[\"required_parent_count\"]==129 and len(CLOSURE[\"rows\"])==130\n    parents=[r for r in CLOSURE[\"rows\"] if r[\"module\"]!=PLAN[\"module\"]]\n    assert len(parents)==129\n    snapshot={}\n    source_snapshot={}\n    for r in CLOSURE[\"rows\"]:\n        path=SOURCES/(r[\"module\"].replace(\".\",\"/\")+\".lean\")\n        checked_file(path,r[\"source\"]);source_snapshot[str(path)]=r[\"source\"]\n    for r in parents:\n        path=LIB/(r[\"module\"].replace(\".\",\"/\")+\".olean\")\n        checked_file(path,r[\"object\"]);snapshot[str(path)]=r[\"object\"]\n    assert set(str(p) for p in LIB.rglob(\"*.olean\"))==set(snapshot)\n    module=PLAN[\"module\"];source=SOURCES/(module.replace(\".\",\"/\")+\".lean\")\n    checked_file(source,PLAN[\"source\"]);text=source.read_text()\n    assert not re.search(r\"\\b(?:sorry|admit|native_decide)\\b|^\\s*(?:axiom|unsafe\\s+(?:def|theorem))\\b\",text,re.M)\n    namespaces=re.findall(r\"^namespace\\s+(\\S+)\\s*$\",text,re.M);assert len(namespaces)==1\n    public=re.findall(r\"^theorem\\s+([A-Za-z0-9_]+)\\b\",text,re.M)\n    endpoints=[namespaces[0]+\".\"+n for n in public]\n    selected=re.findall(r\"^#print axioms\\s+(\\S+)\\s*$\",text,re.M)\n    selected=[n if \".\" in n else namespaces[0]+\".\"+n for n in selected]\n    assert selected==endpoints and len(endpoints)==15\n    imports=re.findall(r\"^import\\s+(\\S+)\\s*$\",text,re.M)\n    assert imports==next(r[\"imports\"] for r in CLOSURE[\"rows\"] if r[\"module\"]==module)\n    assert all(m in {r[\"module\"] for r in parents} for m in imports)\n    RUN.mkdir()\n    state={\"schema\":\"AOneFiveNineEleven.NativeGate.v1\",\"status\":\"RUNNING\",\"purpose\":PLAN[\"purpose\"],\"parent_native_gate\":PLAN[\"parent_native_gate\"],\"source_only_intake\":PLAN[\"source_only_intake\"],\"source_only_index\":PLAN[\"source_only_index\"],\"driver\":pin(Path(__file__).read_bytes()),\"plan\":pin((ROOT/\"recovery/gate-plan002.json\").read_bytes()),\"compiler\":PLAN[\"compiler\"],\"checker\":PLAN[\"checker\"],\"limits\":LIMIT,\"allowed_axioms\":PLAN[\"allowed_axioms\"],\"module\":module,\"source\":PLAN[\"source\"],\"imports\":imports,\"public_endpoints\":endpoints,\"parent_object_count\":129,\"parent_objects\":dict(snapshot),\"sources\":source_snapshot,\"stages\":[],\"new_strict_invocations\":0,\"target_replay_invocations\":0,\"target_imported_audit_invocations\":0,\"parent_proof_invocations\":0,\"new_candidate_endpoints\":15,\"independent_source_peer_status\":\"PENDING\",\"new_admission_claimed\":False,\"actual196_resolved\":False}\n    save(\"result.json\",state)\n    try:\n        obj=RUN/(module.rsplit(\".\",1)[1]+\".olean\")\n        state[\"new_strict_invocations\"]=1;save(\"result.json\",state)\n        strict=stage(\"strict-build\",[PLAN[\"compiler\"][\"path\"],\"-j1\",\"-DwarningAsError=true\",\"-o\",str(obj),str(source)])\n        state[\"stages\"].append(strict);save(\"result.json\",state)\n        if strict[\"status\"]!=\"passed\":state[\"status\"]=\"FAILED_FIVE_NINE_ELEVEN_STRICT\";save(\"result.json\",state);return\n        obj.chmod(0o444);op=pin(obj.read_bytes());checked_file(obj,op)\n        state[\"object\"]=op\n        strict_axioms=ordered_axiom_map(Path(strict[\"log\"]),endpoints);state[\"strict_axioms\"]=strict_axioms\n        libobj=LIB/(module.replace(\".\",\"/\")+\".olean\");assert not libobj.exists();libobj.parent.mkdir(parents=True,exist_ok=True)\n        with libobj.open(\"xb\") as f:f.write(obj.read_bytes());f.flush();os.fsync(f.fileno())\n        libobj.chmod(0o444);checked_file(libobj,op);snapshot[str(libobj)]=op\n        state[\"recovered_object_path\"]=str(libobj)\n        state[\"target_replay_invocations\"]=1;save(\"result.json\",state)\n        replay=stage(\"official-replay\",[PLAN[\"checker\"][\"path\"],module]);state[\"stages\"].append(replay);save(\"result.json\",state)\n        if replay[\"status\"]!=\"passed\":state[\"status\"]=\"FAILED_FIVE_NINE_ELEVEN_REPLAY\";save(\"result.json\",state);return\n        audit=RUN/\"ImportedAudit.lean\";audit.write_text(\"import \"+module+\"\\n\"+\"\".join(\"#print axioms \"+n+\"\\n\" for n in endpoints));audit.chmod(0o444)\n        state[\"target_imported_audit_invocations\"]=1;save(\"result.json\",state)\n        check=stage(\"imported-audit\",[PLAN[\"compiler\"][\"path\"],\"-j1\",\"-DwarningAsError=true\",str(audit)]);state[\"stages\"].append(check);save(\"result.json\",state)\n        if check[\"status\"]!=\"passed\":state[\"status\"]=\"FAILED_FIVE_NINE_ELEVEN_IMPORTED_AUDIT\";save(\"result.json\",state);return\n        imported=ordered_axiom_map(Path(check[\"log\"]),endpoints);assert imported==strict_axioms\n        for p,h in snapshot.items():checked_file(Path(p),h)\n        for p,h in source_snapshot.items():checked_file(Path(p),h)\n        checked_file(obj,op)\n        state.update(status=\"PASSED_STRICT_REPLAY_IMPORTED15\",imported_axioms=imported,all_parent_objects_unchanged=True,all_source_texts_unchanged=True,same_object_replay_and_audit=True,recovered_object_readonly_independent=True)\n        save(\"result.json\",state)\n        print(json.dumps({\"status\":state[\"status\"],\"module\":module,\"object\":op,\"result\":str(RUN/\"result.json\")}),flush=True)\n    except BaseException:\n        state[\"status\"]=\"FAILED_FIVE_NINE_ELEVEN_DRIVER\";state[\"exception\"]=traceback.format_exc();save(\"result.json\",state);raise\nif __name__==\"__main__\":main()\n",
+  "complete_current_driver": "#!/usr/bin/env python3\n\"\"\"Strict checking of the same five-nine-eleven incoming refinement candidate, followed by official replay and imported axiom audit. No parent proof invocation.\"\"\"\nfrom pathlib import Path\nimport hashlib,json,os,re,resource,signal,stat,subprocess,time,traceback\nROOT=Path(\"/workspace/scratch/p196-manager365-native-recovery/recovered157-cap-five-nine-eleven\")\nWORK=Path(\"/workspace/scratch/p196-manager365-native-recovery/recovered157-cap-five-nine-eleven/native\")\nPLAN=json.loads((ROOT/\"recovery/gate-plan003.json\").read_text())\nCLOSURE=json.loads((ROOT/\"recovery/minimal-closure002.json\").read_text())\nRUN=WORK/\"gate003\";LIB=WORK/\"lib003\";SOURCES=WORK/\"sources003\"\nCPU=min(os.sched_getaffinity(0));LIMIT=PLAN[\"strict_limits\"]\nENV=dict(os.environ,LEAN_PATH=str(LIB),LEAN_NUM_THREADS=\"1\")\nENV.pop(\"LEAN_SYSROOT\",None)\nENV[\"PATH\"]=str(Path(PLAN[\"compiler\"][\"path\"]).parent)+os.pathsep+os.environ[\"PATH\"]\n\ndef pin(b):\n    return {'blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}\n\ndef checked_file(path,expected,readonly=True):\n    assert path.is_file() and not path.is_symlink()\n    info=path.stat();assert info.st_nlink==1\n    if readonly:assert stat.S_IMODE(info.st_mode)==0o444\n    actual=pin(path.read_bytes());assert actual==expected\n    return actual\n\ndef save(name,value):\n    dest=RUN/name;temp=dest.with_suffix(dest.suffix+'.tmp')\n    temp.write_text(json.dumps(value,indent=2)+'\\n');temp.replace(dest)\n\ndef child_limits():\n    resource.setrlimit(resource.RLIMIT_AS,(LIMIT['address_space_bytes'],LIMIT['address_space_bytes']))\n    resource.setrlimit(resource.RLIMIT_CPU,(LIMIT['cpu_seconds'],LIMIT['cpu_seconds']))\n    os.sched_setaffinity(0,{CPU})\n\ndef stage(label,command):\n    path=RUN/(label+'.log');started=time.monotonic();timed_out=False\n    save(label+'.started.json',{'command':command,'limits':LIMIT,'started_monotonic':started,'purpose':'NEW_FIVE_NINE_ELEVEN_ONLY'})\n    with path.open('xb') as log:\n        proc=subprocess.Popen(command,cwd=SOURCES,env=ENV,stdout=log,stderr=subprocess.STDOUT,\n                              preexec_fn=child_limits,start_new_session=True)\n        save(label+'.pid.json',{'pid':proc.pid,'command':command,'purpose':'NEW_FIVE_NINE_ELEVEN_ONLY'})\n        try:code=proc.wait(timeout=LIMIT['wall_seconds'])\n        except subprocess.TimeoutExpired:\n            timed_out=True;os.killpg(proc.pid,signal.SIGKILL);code=proc.wait()\n    result={'name':label,'command':command,'cwd':str(SOURCES),'LEAN_PATH':str(LIB),\n            'LEAN_NUM_THREADS':'1','cpu_affinity':[CPU],'limits':LIMIT,'exit_code':code,\n            'wall_timeout':timed_out,'elapsed_seconds':time.monotonic()-started,\n            'status':'passed' if code==0 and not timed_out else 'failed',\n            'log':str(path),'log_pin':pin(path.read_bytes())}\n    save(label+'.json',result);return result\n\ndef ordered_axiom_map(path,endpoints):\n    observed={}\n    pattern=r\"'([^']+)' (?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)\"\n    for match in re.finditer(pattern,path.read_text(),re.S):\n        name=match.group(1);assert name not in observed\n        observed[name]=[x.strip() for x in (match.group(2) or '').split(',') if x.strip()]\n    assert list(observed)==endpoints,(list(observed),endpoints)\n    for value in observed.values():\n        assert len(value)==len(set(value)) and set(value)<=set(PLAN['allowed_axioms'])\n    return observed\n\ndef main():\n    assert __debug__ and not RUN.exists()\n    assert pin((ROOT/\"recovery/minimal-closure002.json\").read_bytes())==PLAN[\"expected_parent_closure\"]\n    for key in (\"compiler\",\"checker\"):\n        assert hashlib.sha256(Path(PLAN[key][\"path\"]).read_bytes()).hexdigest()==PLAN[key][\"sha256\"]\n    assert PLAN[\"required_parent_count\"]==129 and len(CLOSURE[\"rows\"])==130\n    parents=[r for r in CLOSURE[\"rows\"] if r[\"module\"]!=PLAN[\"module\"]]\n    assert len(parents)==129\n    snapshot={}\n    source_snapshot={}\n    for r in CLOSURE[\"rows\"]:\n        path=SOURCES/(r[\"module\"].replace(\".\",\"/\")+\".lean\")\n        checked_file(path,r[\"source\"]);source_snapshot[str(path)]=r[\"source\"]\n    for r in parents:\n        path=LIB/(r[\"module\"].replace(\".\",\"/\")+\".olean\")\n        checked_file(path,r[\"object\"]);snapshot[str(path)]=r[\"object\"]\n    assert set(str(p) for p in LIB.rglob(\"*.olean\"))==set(snapshot)\n    module=PLAN[\"module\"];source=SOURCES/(module.replace(\".\",\"/\")+\".lean\")\n    checked_file(source,PLAN[\"source\"]);text=source.read_text()\n    assert not re.search(r\"\\b(?:sorry|admit|native_decide)\\b|^\\s*(?:axiom|unsafe\\s+(?:def|theorem))\\b\",text,re.M)\n    namespaces=re.findall(r\"^namespace\\s+(\\S+)\\s*$\",text,re.M);assert len(namespaces)==1\n    public=re.findall(r\"^theorem\\s+([A-Za-z0-9_]+)\\b\",text,re.M)\n    endpoints=[namespaces[0]+\".\"+n for n in public]\n    selected=re.findall(r\"^#print axioms\\s+(\\S+)\\s*$\",text,re.M)\n    selected=[n if \".\" in n else namespaces[0]+\".\"+n for n in selected]\n    assert selected==endpoints and len(endpoints)==15\n    imports=re.findall(r\"^import\\s+(\\S+)\\s*$\",text,re.M)\n    assert imports==next(r[\"imports\"] for r in CLOSURE[\"rows\"] if r[\"module\"]==module)\n    assert all(m in {r[\"module\"] for r in parents} for m in imports)\n    RUN.mkdir()\n    state={\"schema\":\"AOneFiveNineEleven.NativeGate.v1\",\"status\":\"RUNNING\",\"purpose\":PLAN[\"purpose\"],\"parent_native_gate\":PLAN[\"parent_native_gate\"],\"source_only_intake\":PLAN[\"source_only_intake\"],\"source_only_index\":PLAN[\"source_only_index\"],\"driver\":pin(Path(__file__).read_bytes()),\"plan\":pin((ROOT/\"recovery/gate-plan003.json\").read_bytes()),\"compiler\":PLAN[\"compiler\"],\"checker\":PLAN[\"checker\"],\"limits\":LIMIT,\"allowed_axioms\":PLAN[\"allowed_axioms\"],\"module\":module,\"source\":PLAN[\"source\"],\"imports\":imports,\"public_endpoints\":endpoints,\"parent_object_count\":129,\"parent_objects\":dict(snapshot),\"sources\":source_snapshot,\"stages\":[],\"new_strict_invocations\":0,\"target_replay_invocations\":0,\"target_imported_audit_invocations\":0,\"parent_proof_invocations\":0,\"new_candidate_endpoints\":15,\"independent_source_peer_status\":\"PENDING\",\"prior_unknown_gate\":PLAN[\"prior_unknown_gate\"],\"new_admission_claimed\":False,\"actual196_resolved\":False}\n    save(\"result.json\",state)\n    try:\n        obj=RUN/(module.rsplit(\".\",1)[1]+\".olean\")\n        state[\"new_strict_invocations\"]=1;save(\"result.json\",state)\n        strict=stage(\"strict-build\",[PLAN[\"compiler\"][\"path\"],\"-j1\",\"-DwarningAsError=true\",\"-o\",str(obj),str(source)])\n        state[\"stages\"].append(strict);save(\"result.json\",state)\n        if strict[\"status\"]!=\"passed\":state[\"status\"]=\"FAILED_FIVE_NINE_ELEVEN_STRICT\";save(\"result.json\",state);return\n        obj.chmod(0o444);op=pin(obj.read_bytes());checked_file(obj,op)\n        state[\"object\"]=op\n        strict_axioms=ordered_axiom_map(Path(strict[\"log\"]),endpoints);state[\"strict_axioms\"]=strict_axioms\n        libobj=LIB/(module.replace(\".\",\"/\")+\".olean\");assert not libobj.exists();libobj.parent.mkdir(parents=True,exist_ok=True)\n        with libobj.open(\"xb\") as f:f.write(obj.read_bytes());f.flush();os.fsync(f.fileno())\n        libobj.chmod(0o444);checked_file(libobj,op);snapshot[str(libobj)]=op\n        state[\"recovered_object_path\"]=str(libobj)\n        state[\"target_replay_invocations\"]=1;save(\"result.json\",state)\n        replay=stage(\"official-replay\",[PLAN[\"checker\"][\"path\"],module]);state[\"stages\"].append(replay);save(\"result.json\",state)\n        if replay[\"status\"]!=\"passed\":state[\"status\"]=\"FAILED_FIVE_NINE_ELEVEN_REPLAY\";save(\"result.json\",state);return\n        audit=RUN/\"ImportedAudit.lean\";audit.write_text(\"import \"+module+\"\\n\"+\"\".join(\"#print axioms \"+n+\"\\n\" for n in endpoints));audit.chmod(0o444)\n        state[\"target_imported_audit_invocations\"]=1;save(\"result.json\",state)\n        check=stage(\"imported-audit\",[PLAN[\"compiler\"][\"path\"],\"-j1\",\"-DwarningAsError=true\",str(audit)]);state[\"stages\"].append(check);save(\"result.json\",state)\n        if check[\"status\"]!=\"passed\":state[\"status\"]=\"FAILED_FIVE_NINE_ELEVEN_IMPORTED_AUDIT\";save(\"result.json\",state);return\n        imported=ordered_axiom_map(Path(check[\"log\"]),endpoints);assert imported==strict_axioms\n        for p,h in snapshot.items():checked_file(Path(p),h)\n        for p,h in source_snapshot.items():checked_file(Path(p),h)\n        checked_file(obj,op)\n        state.update(status=\"PASSED_STRICT_REPLAY_IMPORTED15\",imported_axioms=imported,all_parent_objects_unchanged=True,all_source_texts_unchanged=True,same_object_replay_and_audit=True,recovered_object_readonly_independent=True)\n        save(\"result.json\",state)\n        print(json.dumps({\"status\":state[\"status\"],\"module\":module,\"object\":op,\"result\":str(RUN/\"result.json\")}),flush=True)\n    except BaseException:\n        state[\"status\"]=\"FAILED_FIVE_NINE_ELEVEN_DRIVER\";state[\"exception\"]=traceback.format_exc();save(\"result.json\",state);raise\nif __name__==\"__main__\":main()\n",
+  "complete_old_plan": {
+    "schema": "AOneElevenNineTwo.NativePlan.v1",
+    "module": "P196.Actual196TwoFourteenPZeroAOneFiveNineEleven",
+    "source": {
+      "blob": "4d2cf9fec8bed7c7b0a01954189545fd78619643",
+      "sha256": "b368210013c6d976dbb7930e20274da5fbbdc98527d04217582deb1ebb2d70ec",
+      "bytes": 25568
+    },
+    "compiler": {
+      "path": "/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin/lean",
+      "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+    },
+    "checker": {
+      "path": "/workspace/scratch/p196-manager365-native-recovery/runtime36/checker/.lake/build/bin/lean4checker",
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+    },
+    "strict_limits": {
+      "cpu_seconds": 1200,
+      "wall_seconds": 1210,
+      "address_space_bytes": 8589934592,
+      "threads": 1
+    },
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "required_parent_count": 129,
+    "expected_parent_closure": {
+      "blob": "b214af8e36db938096e6a7b891a436714af3888c",
+      "sha256": "bb1ea975cc9059343675d610fb9a46c33caae757f3a6295dc7b943ebf94c0c1b",
+      "bytes": 117538
+    },
+    "parent_native_gate": {
+      "blob": "7ce047aa6a636878a7f5906ef94579b1e944ad38",
+      "sha256": "34c5a0ddbff6caff4722791fb15ad41311695d72e5957bf273a4fb824415525c",
+      "bytes": 94907
+    },
+    "source_only_intake": {
+      "blob": "8351781f3cd81068f186204693823c31351bf5c1",
+      "sha256": "c1cb7c09144c344a2ba6b59d8e78ad7d1955e2564e09db26f478c115c0573ff8",
+      "bytes": 3360
+    },
+    "source_only_index": {
+      "blob": "8f1fd8eb1cea6e8fc0228eb44dd286c69b2c2c12",
+      "sha256": "25ecbe6e3ac9ef2616785a92614958780606590f4c49c00c55cc0dc2f23b5de4",
+      "bytes": 2386
+    },
+    "purpose": "NEW_SAME_HISTORY_FIVE_NINE_ELEVEN_RESTRICTION_ONLY",
+    "invocations": {
+      "target_strict": 1,
+      "target_same_object_replay": 1,
+      "target_imported_axiom_audit": 1,
+      "parent_proofs": 0
+    }
+  },
+  "complete_current_plan": {
+    "schema": "AOneElevenNineTwo.NativePlan.v1",
+    "module": "P196.Actual196TwoFourteenPZeroAOneFiveNineEleven",
+    "source": {
+      "blob": "4d2cf9fec8bed7c7b0a01954189545fd78619643",
+      "sha256": "b368210013c6d976dbb7930e20274da5fbbdc98527d04217582deb1ebb2d70ec",
+      "bytes": 25568
+    },
+    "compiler": {
+      "path": "/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin/lean",
+      "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+    },
+    "checker": {
+      "path": "/workspace/scratch/p196-manager365-native-recovery/runtime36/checker/.lake/build/bin/lean4checker",
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+    },
+    "strict_limits": {
+      "cpu_seconds": 1200,
+      "wall_seconds": 1210,
+      "address_space_bytes": 8589934592,
+      "threads": 1
+    },
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "required_parent_count": 129,
+    "expected_parent_closure": {
+      "blob": "b214af8e36db938096e6a7b891a436714af3888c",
+      "sha256": "bb1ea975cc9059343675d610fb9a46c33caae757f3a6295dc7b943ebf94c0c1b",
+      "bytes": 117538
+    },
+    "parent_native_gate": {
+      "blob": "7ce047aa6a636878a7f5906ef94579b1e944ad38",
+      "sha256": "34c5a0ddbff6caff4722791fb15ad41311695d72e5957bf273a4fb824415525c",
+      "bytes": 94907
+    },
+    "source_only_intake": {
+      "blob": "8351781f3cd81068f186204693823c31351bf5c1",
+      "sha256": "c1cb7c09144c344a2ba6b59d8e78ad7d1955e2564e09db26f478c115c0573ff8",
+      "bytes": 3360
+    },
+    "source_only_index": {
+      "blob": "8f1fd8eb1cea6e8fc0228eb44dd286c69b2c2c12",
+      "sha256": "25ecbe6e3ac9ef2616785a92614958780606590f4c49c00c55cc0dc2f23b5de4",
+      "bytes": 2386
+    },
+    "purpose": "NEW_GATE003_CONTINUATION_OF_UNVERIFIED_SOURCE002_AFTER_LOST_GATE002_OUTCOME",
+    "invocations": {
+      "target_strict": 1,
+      "target_same_object_replay": 1,
+      "target_imported_axiom_audit": 1,
+      "parent_proofs": 0
+    },
+    "prior_unknown_gate": {
+      "result": {
+        "blob": "dfd4ecc864749f4fc61a51a8c7dc220cbd5cd410",
+        "sha256": "05ac7548fecdfec237a0bdb439e98f0b19d0ef59ad8e9cfae2d69bbf44356fe3",
+        "bytes": 88870
+      },
+      "original_offline_boundary": {
+        "blob": "0f7ec3d41c1627bf00bbd4fe72a2275bdee88ab3",
+        "sha256": "d4ae2af5448df981d608000f9d2801cfe333614c9d5117bc82e8a2e13068b606",
+        "bytes": 10200
+      },
+      "first_reconnect_observation": {
+        "blob": "a515fdd70223db484b4313970f4db7d29cc46d45",
+        "sha256": "7dd7aa457aea253a7c2a19d8da6d4499c360e027695400788949c11083466530",
+        "bytes": 3969
+      },
+      "exact_prefixed_process_correction": {
+        "blob": "b24596307caf356076e735e50345ddf06974e0ef",
+        "sha256": "6767dc3c6fed57e906b99251d13e15edaa72e114e520823d961ce44ab2390c79",
+        "bytes": 5218
+      },
+      "outcome": "UNKNOWN",
+      "restart": false,
+      "original_files_preserved": true
+    },
+    "restored_parent_root": "/dev/shm/p196_2fda_native149/restored-live77/cap",
+    "physical_copy_requirement": "Regular independent readonly 0444 copies; original modes and all exact source/object identities recorded. No parent codecs or proof invocations.",
+    "authorization": "Root assigned a fresh gate003 after observing absent recorded PID 6, no terminal receipt and no target object; preserve gate002 without outcome inference."
+  },
+  "forward_exact": true,
+  "reverse_exact": true,
+  "source_changes": 0,
+  "limits_changes": 0,
+  "parent_proof_invocations": 0,
+  "qualification": "Only a new continuation directory, independent physical parents, and explicit prior-UNKNOWN provenance are added. The original gate002 is never reused or overwritten."
+}

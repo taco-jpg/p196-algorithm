@@ -1,0 +1,136 @@
+import P196.Direct196Overflow.GrowingPaths
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+open DecimalMass
+
+open DecimalQuantitativeMass DecimalWidthGrowth
+
+/-- Use the exact given digit rows and the exact active target word.
+Neither unused tail is restricted. -/
+theorem canonical_target_image (n W L : Nat) (u p q : Nat → Nat)
+    (hu : Canonical n u W) (hp : Canonical (step n) p L)
+    (hq : ∀ i, i<L → columnSum p L i=q i) :
+    P196.Direct196Overflow.Interior.Image (columnSum u W) q W L := by
+  obtain ⟨d,hd,e⟩ := representation_next n u (columnSum u W) W hu (fun _ _ => rfl)
+  have hw := (decimalLength_of_canonical _ _ _ hp).symm.trans
+    (decimalLength_of_canonical _ _ _ hd)
+  rw [← hw] at hd e
+  have eq := value_injective _ _ _ hp.2.1 hd.2.1 (hp.2.2.2.trans hd.2.2.2.symm)
+  refine ⟨canonical_admissible _ _ _ hu,hw,?_⟩
+  intro i hi
+  rw [← hq i hi,← e i hi]
+  unfold columnSum reflected
+  rw [eq i hi,eq (L-1-i) (by omega)]
+
+/-- Exact ordinary one-step counterpart of the directed-path test.
+The target consists of mirrored digit sums, not a fixed digit splitting. -/
+theorem ordinary_growth_iff (q : Nat → Nat) (W : Nat) :
+    (∃ n u p, 0<n ∧ Canonical n u W ∧ Canonical (step n) p (W+1) ∧
+      ∀ i, i<W+1 → columnSum p (W+1) i=q i) ↔ Ready q W ∧ Consistent q W := by
+  rw [← growing_iff_no_conflict]
+  constructor
+  · rintro ⟨n,u,p,_,hu,hp,hq⟩
+    have im := canonical_target_image n W (W+1) u p q hu hp hq
+    refine ⟨_,im,?_⟩
+    rcases actual_overflow_cases u W hu.2.1 with hz|hg
+    · have h := im.width
+      simp [nextWidth,hz] at h
+    · exact hg
+  · rintro ⟨r,im,g⟩
+    obtain ⟨hw,h0,hb,hs,hc⟩ := im.valid
+    obtain ⟨n,u,hn,hu,he⟩ := valid_word_realizable r W hw h0 hb hs hc
+    obtain ⟨p,hp,hd⟩ := representation_next n u r W hu he
+    rw [← im.width] at hp hd
+    exact ⟨n,u,p,hn,hu,hp,fun i hi => (hd i hi).trans (im.agrees i hi).symm⟩
+
+/-- Entered a width by actual growth, keeping the ordinary predecessor
+and its bit assignment to the target graph. -/
+def Entry196 (s L : Nat) (p : Nat → Nat) : Prop :=
+  Canonical (orbit 196 s) p L ∧ 0<s ∧
+  Ready (columnSum p L) (L-1) ∧ Consistent (columnSum p L) (L-1) ∧
+  ∃ u, Canonical (orbit 196 (s-1)) u (L-1) ∧
+    Label (columnSum p L) (L-1) (carry (columnSum u (L-1))) ∧
+    ∀ i, i<L-1 → columnSum u (L-1) i=
+      reduced (columnSum p L) i + 9*carry (columnSum u (L-1)) (i+1)
+
+private theorem at_entry (t W : Nat) (u p : Nat → Nat)
+    (hu : Canonical (orbit 196 t) u W)
+    (hp : Canonical (orbit 196 (t+1)) p (W+1))
+    (im : P196.Direct196Overflow.Interior.Image
+      (columnSum u W) (columnSum p (W+1)) W (W+1))
+    (g : carry (columnSum u W) W=1) : Entry196 (t+1) (W+1) p := by
+  obtain ⟨z,h⟩ := choice_of_growing _ _ _ im g
+  have c := choice_label _ _ _ z
+  unfold Entry196
+  rw [Nat.add_sub_cancel,Nat.add_sub_cancel]
+  exact ⟨hp,by omega,choice_ready _ _ _ z,label_consistent _ _ _ c,u,hu,c,h⟩
+
+/-- The actual interval since the last growth. Starting from the seed
+itself is retained as a separate alternative at small ages. -/
+theorem last_growth_196 (t L : Nat) (p : Nat → Nat)
+    (hp : Canonical (orbit 196 t) p L) :
+    ∃ s, s≤t ∧ t-s+DecimalWidthGrowth.lowerPotential (columnSum p L 0)≤4 ∧
+      (s=0 ∨ ∃ d, Entry196 s L d) ∧
+      ∀ j, s≤j → j≤t → ∃ x, Canonical (orbit 196 j) x L := by
+  induction t generalizing L p with
+  | zero =>
+    refine ⟨0,by omega,?_,Or.inl rfl,?_⟩
+    · simpa using lowerPotential_bounded (columnSum p L 0)
+    · intro j _ hj
+      rw [show j=0 by omega]
+      exact ⟨p,hp⟩
+  | succ t ih =>
+    obtain ⟨u,W,hu⟩ := canonical_exists _ (orbit_positive 196 (by decide) t)
+    have im := canonical_target_image _ W L u p (columnSum p L) hu hp (fun _ _ => rfl)
+    rcases actual_overflow_cases u W hu.2.1 with hz|hg
+    · have eq : L=W := by simpa [nextWidth,hz] using im.width
+      subst W
+      obtain ⟨s,hs,hb,he,hseg⟩ := ih L u hu
+      have hstep := lower_potential_step _ _ im.valid
+      rw [← im.agrees 0 hp.1,← im.width] at hstep
+      refine ⟨s,by omega,by omega,he,?_⟩
+      intro j hj hj'
+      by_cases h : j=t+1
+      · rw [h]; exact ⟨p,hp⟩
+      · exact hseg j hj (by omega)
+    · have eq : L=W+1 := by simpa [nextWidth,hg] using im.width
+      subst L
+      refine ⟨t+1,by omega,?_,Or.inr ⟨p,at_entry t W u p hu hp im hg⟩,?_⟩
+      · simpa using lowerPotential_bounded (columnSum p (W+1) 0)
+      · intro j hj hj'
+        rw [show j=t+1 by omega]
+        exact ⟨p,hp⟩
+
+/-- Every actual overflow-after-nongrowth hit of sufficient age must
+have a graph-compatible growth entry in the indicated three clocks.
+All supplied rows belong to the same ordinary decimal orbit. -/
+theorem actual196_recent_entry (t L : Nat) (p d : Nat → Nat)
+    (ht : 4≤t) (hp : Canonical (orbit 196 (t-1)) p L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hn : carry (columnSum p L) L=0)
+    (ho : carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1))) :
+    ∃ s x, t-3≤s ∧ s≤t-1 ∧ Entry196 s L x ∧
+      ∀ j, s≤j → j≤t → ∃ y, Canonical (orbit 196 j) y L := by
+  have prof := actual196_profile t L p d (by omega) hp hd hn ho hpal
+  have head := (head_boundary _ _ _ prof).2.2.2.2
+  obtain ⟨s,hs,hb,hentry,hseg⟩ := last_growth_196 (t-1) L p hp
+  rw [head,show lowerPotential 5=2 by decide] at hb
+  rcases hentry with h0|⟨x,hx⟩
+  · omega
+  refine ⟨s,x,by omega,hs,hx,?_⟩
+  intro j hj hj'
+  by_cases h : j=t
+  · rw [h]; exact ⟨d,hd⟩
+  · exact hseg j hj (by omega)
+
+end P196.Direct196Overflow.CarryPartition

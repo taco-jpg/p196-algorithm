@@ -1,0 +1,154 @@
+import P196.Direct196Overflow.BinaryOrbit
+
+/-!
+All binary factors free of 101 occur in the actual carry sequence of a
+positive integer that has clock 01 and reaches a palindrome in two steps.
+This is a sharpness result at this depth. It does not impose older ancestry.
+-/
+
+namespace P196.Direct196Overflow.BinaryCore
+
+open Lychrel196 DecimalDigits FoldedDecimal
+open P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+def Factor (k : Nat) (u : Nat → Nat) : Prop :=
+  (∀ i, i < k → u i ≤ 1) ∧
+  ∀ i, i+2 < k → u i = 1 → u (i+2) = 1 → u (i+1) = 1
+
+private def side (k : Nat) (u : Nat → Nat) (j : Nat) : Nat :=
+  if j = 2 then 1 else if 5 ≤ j ∧ j < 5+k then u (j-5) else 0
+
+/-- The padded word is 00 1 00 u 00 reverse(u) 00 1 00. -/
+def embed (k : Nat) (u : Nat → Nat) (j : Nat) : Nat :=
+  side k u (min j (2*k+11-j))
+
+private theorem side_one (k : Nat) (u : Nat → Nat) (i : Nat) (hi : side k u i = 1) :
+    i = 2 ∨ (5 ≤ i ∧ i < 5+k ∧ u (i-5) = 1) := by
+  unfold side at hi
+  split at hi
+  · exact Or.inl (by assumption)
+  · split at hi
+    · right
+      exact ⟨by omega,by omega,hi⟩
+    · omega
+
+private theorem side_clear (k : Nat) (u : Nat → Nat) (h : Factor k u) (i : Nat)
+    (ha : side k u i = 1) (hz : side k u (i+2) = 1) : side k u (i+1) = 1 := by
+  have hc := side_one k u i ha
+  have hd := side_one k u (i+2) hz
+  have hi : 5 ≤ i := by omega
+  have hj : i+2 < 5+k := by omega
+  have he := h.2 (i-5) (by omega) (by omega) (by
+    rw [show i-5+2=i+2-5 by omega]
+    omega)
+  unfold side
+  rw [if_neg (by omega),if_pos (by omega),show i+1-5=i-5+1 by omega]
+  exact he
+
+private theorem right_reflect (k : Nat) (u : Nat → Nat) (j : Nat) (hj : j ≤ 2*k+11) :
+    embed k u j = embed k u (2*k+11-j) := by
+  unfold embed
+  rw [show 2*k+11-(2*k+11-j) = j by omega,Nat.min_comm]
+
+private theorem left_half (k : Nat) (u : Nat → Nat) (i : Nat) (hi : i ≤ k+5) :
+    embed k u i = side k u i := by
+  unfold embed
+  rw [Nat.min_eq_left (by omega)]
+
+private theorem half_clear (k : Nat) (u : Nat → Nat) (h : Factor k u) (i : Nat)
+    (hi : i ≤ k+4) (ha : embed k u i = 1) (hz : embed k u (i+2) = 1) :
+    embed k u (i+1) = 1 := by
+  by_cases hs : i ≤ k+3
+  · rw [left_half k u i (by omega)] at ha
+    rw [left_half k u (i+2) (by omega)] at hz
+    rw [left_half k u (i+1) (by omega)]
+    exact side_clear k u h i ha hz
+  · rw [right_reflect k u (i+2) (by omega),left_half k u _ (by omega)] at hz
+    have := side_one k u _ hz
+    omega
+
+/-- A fixed five-port margin before u and a two-bit central gap allow
+arbitrary length, including zero. -/
+theorem embed_code (k : Nat) (u : Nat → Nat) (h : Factor k u) :
+    Code (2*k+10) (embed k u) := by
+  refine ⟨by omega,?_,?_,?_,right_reflect k u,?_,?_⟩
+  · intro j _
+    unfold embed side
+    split
+    · decide
+    · split
+      · exact h.1 _ (by omega)
+      · decide
+  · rw [left_half k u 0 (by omega),left_half k u 1 (by omega)]
+    simp [side]
+  · rw [left_half k u 2 (by omega)]
+    simp [side]
+  · intro i hi ha hz
+    by_cases hs : i ≤ k+4
+    · exact half_clear k u h i hs ha hz
+    · rw [right_reflect k u i (by omega)] at ha
+      rw [right_reflect k u (i+2) (by omega)] at hz
+      rw [right_reflect k u (i+1) (by omega)]
+      have hf := half_clear k u h (2*k+11-(i+2)) (by omega) hz (by
+        rw [show 2*k+11-(i+2)+2=2*k+11-i by omega]
+        exact ha)
+      rw [show 2*k+11-(i+2)+1=2*k+11-(i+1) by omega] at hf
+      exact hf
+  · intro i hi
+    omega
+
+theorem embed_factor (k : Nat) (u : Nat → Nat) (i : Nat) (hi : i < k) :
+    embed k u (5+i) = u i := by
+  rw [left_half k u _ (by omega)]
+  unfold side
+  rw [if_neg (by omega),if_pos (by omega),show 5+i-5=i by omega]
+
+/-- Every allowed factor occurs on a real positive source. -/
+theorem factor_realization (k : Nat) (u : Nat → Nat) (h : Factor k u) :
+    ∃ (n : Nat) (p : Nat → Nat), 0 < n ∧ Canonical n p (2*k+10) ∧
+      Clock01 (columnSum p (2*k+10)) (2*k+10) ∧
+      Palindrome (step (step n)) ∧
+      (∀ i, i < k → carry (columnSum p (2*k+10)) (5+i) = u i) ∧
+      (∀ i, i+2 < k → columnSum p (2*k+10) (5+i) = decode u i) := by
+  obtain ⟨n,p,hn,hp,he,hc,_,ha,hpal⟩ := realize _ _ (embed_code k u h)
+  refine ⟨n,p,hn,hp,ha,hpal,?_,?_⟩
+  · intro i hi
+    have hm := hc (5+i) (by omega)
+    rw [port,if_pos (by omega),embed_factor k u i hi] at hm
+    exact hm
+  · intro i hi
+    rw [he (5+i) (by omega)]
+    unfold decode
+    rw [show 5+i+1=5+(i+1) by omega,show 5+i+2=5+(i+2) by omega,
+      embed_factor k u i (by omega),embed_factor k u (i+1) (by omega),
+      embed_factor k u (i+2) hi]
+
+/-- This isolated 9 with two zero pairs on either side cannot be removed
+from the clock-01 language without a stronger hypothesis. -/
+theorem isolated_nine_witness :
+    ∃ (n : Nat) (p : Nat → Nat), 0 < n ∧ Canonical n p 32 ∧
+      Clock01 (columnSum p 32) 32 ∧ Palindrome (step (step n)) ∧
+      ∀ i : Fin 9, columnSum p 32 (5+i.val) =
+        [0,0,5,15,9,15,5,0,0][i.val]?.getD 0 := by
+  let u := fun i : Nat => if 4 ≤ i ∧ i ≤ 6 then 1 else 0
+  have hf : Factor 11 u := by
+    constructor
+    · intro i _
+      unfold u
+      split <;> decide
+    · intro i _ ha hz
+      unfold u at ha hz ⊢
+      split at ha <;> split at hz <;> split <;> omega
+  obtain ⟨n,p,hn,hp,hc,hh,_,hq⟩ := factor_realization 11 u hf
+  have hl : ∀ i : Fin 9, decode u i.val = [0,0,5,15,9,15,5,0,0][i.val]?.getD 0 := by
+    unfold u
+    decide
+  exact ⟨n,p,hn,hp,hc,hh,fun i => (hq i.val (by omega)).trans (hl i)⟩
+
+end P196.Direct196Overflow.BinaryCore

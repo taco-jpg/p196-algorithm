@@ -2,7 +2,7 @@
 
 ## Source and definitions
 
-This package completes the new paper claims in [REPORT_216](REPORT_216.md), Theorems 4–6. Its preceding center abstraction is covered separately by `PaperCentreAbstraction`. Existing extreme-symbol ancestry, ordinary canonical semantics, the complete next-palindrome criterion, and the ordinary digit-width lower bound are reused.
+This package completes the new paper claims in [REPORT_216](obstructions/finite-centres/centre-abstraction-and-run-renewal-paper.md), Theorems 4–6. Its preceding center abstraction is covered separately by `PaperCentreAbstraction`. Existing extreme-symbol ancestry, ordinary canonical semantics, the complete next-palindrome criterion, and the ordinary digit-width lower bound are reused.
 
 All coefficients are the actual reflected decimal digit sums, indexed from the units end. `MaxBlock q L P a` says the centered interval `[a,L-a)` is nonempty, every coefficient there satisfies P, and either a is zero or the preceding coefficient does not satisfy P. On an actual symmetric folded word this is full maximality at both ends. `run_iff_maximal` proves equivalence with the repository's existing `RunAncestry.MaximalRun` for the constant-symbol case.
 

@@ -2,7 +2,7 @@
 
 ## Source and complete scope
 
-This package formalizes the complete mathematical proof of [REPORT_201](REPORT_201.md), Theorem201.6. It extends the previously verified original two-counter certificate theorem to the precisely stated general bounded uniform-translation class. The parameters are arbitrary
+This package formalizes the complete mathematical proof of [REPORT_201](certificates/bounded-templates/decidability-paper.md), Theorem201.6. It extends the previously verified original two-counter certificate theorem to the precisely stated general bounded uniform-translation class. The parameters are arbitrary
 
 \[
 r\ge1,\qquad B\ge0,\qquad H\ge1,\qquad D\ge0.

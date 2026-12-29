@@ -1,0 +1,202 @@
+import P196.Direct196Nongrowth.P9GrowingQGrandparents
+import P196.Direct196Nongrowth.OThreeRemainingPParents
+
+/-! A fourth actual row supplies the reflected carry that distinguishes
+locally compatible three-row histories. No predecessor search is used. -/
+namespace P196.Direct196Nongrowth.FourHistoryTailNineCut
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization DecimalZeroGap
+open SevenColumnProjection P9GrowingQGrandparents PNineTenTenNineQSurvivors
+open QEighteenOneNineZeroRParents OThreeRemainingPParents
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+
+/-- Actual R-to-Q and Q-to-P maps with the fourth-row reflected constraint
+force the sixth columns and the formerly free R carries to be zero. -/
+theorem raw_tail_nine_forces_sixth_columns
+    (r q p : Nat → Nat) (R Q P : Nat)
+    (hr : Admissible R r) (hq : Admissible Q q) (hp : Admissible P p)
+    (hR : 6 ≤ R) (hQ : 6 ≤ Q) (hP : 6 ≤ P)
+    (hrMode : carry r R=0) (hrBack : backCarry r R 5=0)
+    (hqMode : carry q Q=1) (hqFour : q 4=9)
+    (hqLow : carry q 5=0) (hqBackFour : backCarry q Q 4=0)
+    (hqBackFive : backCarry q Q 5=0) (hpBackFive : backCarry p P 5=0)
+    (hMapRQ : ∀ i, i<Q → nextColumns r R i=q i)
+    (hMapQP : ∀ i, i<P → nextColumns q Q i=p i) :
+    q 5=0 ∧ p 5=9 ∧ r 5=0 ∧ carry r 5=0 ∧ carry r 6=0 ∧
+      backCarry r R 6=0 ∧ carry q 6=0 := by
+  have hQBackEq := back_column_equation q Q 5 hq.2.2.2.1 (by omega)
+  have hQOutBound : backOutput q Q 5 ≤ 9 := output_bounded q _
+  have hQFiveBound : q 5 ≤ 9 := by omega
+  have hQLowEq := column_equation q 5
+  change output q 5 + 10*carry q 6 = q 5 + carry q 5 at hQLowEq
+  have hQLowSix : carry q 6=0 := by omega
+  have hPBackEq := back_column_equation p P 5 hp.2.2.2.1 (by omega)
+  have hPOutBound : backOutput p P 5 ≤ 9 := output_bounded p _
+  have hPFiveBound : p 5 ≤ 9 := by omega
+  have hIndex : Q-5+1=Q-4 := by omega
+  have hGrowingEq : nextColumns q Q 5 + 10*(carry q 6 + backCarry q Q 4) =
+      q 5 + q 4 + carry q 5 + backCarry q Q 5 := by
+    simpa only [backCarry,hIndex] using
+      next_column_overflow_interior q Q 5 (by decide) (by omega) hq.2.2.2.1 hqMode
+  have hMapFive := hMapQP 5 (by omega)
+  have hQFive : q 5=0 := by omega
+  have hPFive : p 5=9 := by omega
+  have hRNextZero : nextColumns r R 5=0 := (hMapRQ 5 (by omega)).trans hQFive
+  obtain ⟨hROut,hRBackOut⟩ := next_zero_no_overflow r R 5 hrMode hRNextZero
+  obtain ⟨hRLowSwap,hRBackSwap⟩ :=
+    simultaneous_zero_carries r R 5 hr (by omega) hROut hRBackOut
+  change carry r 6=backCarry r R 5 at hRLowSwap
+  change carry r 5=backCarry r R 6 at hRBackSwap
+  have hRColumn := column_equation r 5
+  change output r 5 + 10*carry r 6 = r 5 + carry r 5 at hRColumn
+  exact ⟨hQFive,hPFive,by omega,by omega,by omega,by omega,hQLowSix⟩
+
+private theorem r_nine_reflected_zero (r : Nat → Nat) (R : Nat)
+    (h : RProfile r R 9) : backCarry r R 5=0 := by
+  rcases h with ⟨_,_,_,_,_,_,_,_,h⟩
+  rcases h with ⟨_,_,_,_,_,h⟩ | ⟨_,_,_,_,_,_,h⟩ <;> omega
+
+private theorem r_nine_low_zero_prefix (r : Nat → Nat) (R : Nat)
+    (h : RProfile r R 9) (hc : carry r 5=0) :
+    r 0=9 ∧ r 1=0 ∧ r 2=9 ∧ r 3=10 ∧ r 4=4 := by
+  rcases h with ⟨_,h0,h1,_,_,_,_,_,h⟩
+  rcases h with ⟨h2,_,h3,_,_,h⟩ | ⟨_,_,_,_,_,hBad,_⟩
+  · exact ⟨h0,h1,h2,h3,by omega⟩
+  · omega
+
+private theorem r_bad_tail_forces_nine (r : Nat → Nat) (R w : Nat)
+    (h : RProfile r R w)
+    (hBad : (r 2=9 ∧ r 4=9) ∨ (r 2=14 ∧ r 4=14)) : w=9 := by
+  rcases h with ⟨_,_,_,_,_,_,_,_,h⟩
+  rcases h with ⟨h2,_,_,_,_,h⟩ | ⟨h2,_,_,_,_,_,h⟩ <;> omega
+
+private theorem q_nine_tail_carries (q : Nat → Nat) (Q : Nat)
+    (h : GrowingSurvivorProfile q Q 9) (h4 : q 4=9) :
+    carry q 5=0 ∧ backCarry q Q 4=0 ∧ backCarry q Q 5=0 := by
+  rcases h with ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,h⟩
+  rcases h with ⟨_,hc,hb,hCond⟩ | ⟨hBad,_⟩
+  · exact ⟨hc,hb,hCond rfl⟩
+  · omega
+
+private theorem r_bad_word_forces_nine (r : Nat → Nat) (R w : Nat)
+    (h : RProfile r R w)
+    (hBad : wordPrefix r 5=[9,0,9,10,9] ∨ wordPrefix r 5=[9,0,14,9,14]) : w=9 := by
+  apply r_bad_tail_forces_nine r R w h
+  rcases hBad with hBad | hBad
+  · have h2 := congrArg (fun a : List Nat => a.getD 2 0) hBad
+    have h4 := congrArg (fun a : List Nat => a.getD 4 0) hBad
+    change r 2=9 at h2
+    change r 4=9 at h4
+    exact Or.inl ⟨h2,h4⟩
+  · have h2 := congrArg (fun a : List Nat => a.getD 2 0) hBad
+    have h4 := congrArg (fun a : List Nat => a.getD 4 0) hBad
+    change r 2=14 at h2
+    change r 4=14 at h4
+    exact Or.inr ⟨h2,h4⟩
+
+/-- Four supplied canonical rows exclude both locally compatible bad R
+tails. In the actual Q-tail-nine arm, the first six columns are fixed. All
+three full maps and exact widths remain bound to these same four rows. -/
+theorem canonical_o100209_four_history_tail_cut
+    (n t : Nat) (hn : 0 < n) (ht : 4 ≤ t)
+    (r q p o : Nat → Nat) (R Q P O : Nat)
+    (hr : Canonical (orbit n (t-3)) r R)
+    (hq : Canonical (orbit n (t-2)) q Q)
+    (hp : Canonical (orbit n (t-1)) p P)
+    (ho : Canonical (orbit n t) o O) (hO : 5 ≤ O)
+    (hWord : columnSum o O 0=10 ∧ columnSum o O 1=0 ∧
+      columnSum o O 2=2 ∧ columnSum o O 3=0 ∧ columnSum o O 4=9)
+    (hQGrowth : carry (columnSum q Q) Q=1) :
+    R=Q ∧ Q+1=P ∧ P+1=O ∧
+    nextWidth (columnSum r R) R=Q ∧ nextWidth (columnSum q Q) Q=P ∧
+    nextWidth (columnSum p P) P=O ∧
+    (∀ i, i<Q → nextColumns (columnSum r R) R i=columnSum q Q i) ∧
+    (∀ i, i<P → nextColumns (columnSum q Q) Q i=columnSum p P i) ∧
+    (∀ i, i<O → nextColumns (columnSum p P) P i=columnSum o O i) ∧
+    ¬ (wordPrefix (columnSum r R) 5=[9,0,9,10,9] ∨
+      wordPrefix (columnSum r R) 5=[9,0,14,9,14]) ∧
+    (columnSum q Q 4=9 →
+      wordPrefix (columnSum r R) 6=[9,0,9,10,4,0] ∧
+      wordPrefix (columnSum q Q) 6=[18,1,9,0,9,0] ∧
+      wordPrefix (columnSum p P) 6=[9,10,10,9,9,9] ∧
+      carry (columnSum r R) 5=0 ∧ carry (columnSum r R) 6=0 ∧
+      backCarry (columnSum r R) R 6=0 ∧ carry (columnSum q Q) 6=0) := by
+  obtain ⟨o0,o1,o2,o3,o4⟩ := hWord
+  have hOData := o_three_remaining_p_parents n t hn ht p o P O hp ho hO
+    ⟨o0,o1,o2,o3,Or.inl o4⟩
+  dsimp only at hOData
+  rcases hOData with ⟨_,hP8,_,hOP,hWidthPO,hMapPO,p0,p1,p2,p3,
+    _,_,_,_,_,_,_,_,_,hPTail⟩
+  have hPNine : columnSum p P 4=9 ∧ carry (columnSum p P) 5=1 ∧
+      backCarry (columnSum p P) P 5=0 := by
+    rcases hPTail with ⟨_,h4,hc,hb⟩ | ⟨h17,_,_⟩ | ⟨h18,_,_⟩
+    · exact ⟨h4,hc,hb⟩
+    · omega
+    · omega
+  have hClockR : (t-1)-2=t-3 := by omega
+  have hClockQ : (t-1)-1=t-2 := by omega
+  have hrShifted : Canonical (orbit n ((t-1)-2)) r R := by
+    simpa only [hClockR] using hr
+  have hqShifted : Canonical (orbit n ((t-1)-1)) q Q := by
+    simpa only [hClockQ] using hq
+  obtain ⟨_,hQ7,hR7,hRQ,hQP,hWidthRQ,hWidthQP,hMapRQ,hMapQP,
+      hQProfile,_,hRProfile⟩ :=
+    canonical_p9_growing_q_grandparents n (t-1) hn (by omega)
+      r q p R Q P 9 hrShifted hqShifted hp (by omega)
+      (Or.inr (Or.inr rfl)) ⟨p0,p1,p2,p3,hPNine.1⟩ hQGrowth
+  have hra := NormalizationBridge.canonical_admissible (orbit n (t-3)) r R hr
+  have hqa := NormalizationBridge.canonical_admissible (orbit n (t-2)) q Q hq
+  have hpa := NormalizationBridge.canonical_admissible (orbit n (t-1)) p P hp
+  have hPositive : columnSum q Q 4=9 →
+      wordPrefix (columnSum r R) 6=[9,0,9,10,4,0] ∧
+      wordPrefix (columnSum q Q) 6=[18,1,9,0,9,0] ∧
+      wordPrefix (columnSum p P) 6=[9,10,10,9,9,9] ∧
+      carry (columnSum r R) 5=0 ∧ carry (columnSum r R) 6=0 ∧
+      backCarry (columnSum r R) R 6=0 ∧ carry (columnSum q Q) 6=0 := by
+    intro hQFour
+    have hRNine : RProfile (columnSum r R) R 9 := by
+      simpa only [hQFour] using hRProfile
+    have hRBack := r_nine_reflected_zero (columnSum r R) R hRNine
+    obtain ⟨hQLow,hQBackFour,hQBackFive⟩ :=
+      q_nine_tail_carries (columnSum q Q) Q hQProfile hQFour
+    obtain ⟨q5,p5,r5,rc5,rc6,rb6,qc6⟩ :=
+      raw_tail_nine_forces_sixth_columns (columnSum r R) (columnSum q Q)
+        (columnSum p P) R Q P hra hqa hpa (by omega) (by omega) (by omega)
+        hRProfile.1 hRBack hQGrowth hQFour hQLow hQBackFour hQBackFive
+        hPNine.2.2 hMapRQ hMapQP
+    obtain ⟨r0,r1,r2,r3,r4⟩ :=
+      r_nine_low_zero_prefix (columnSum r R) R hRNine rc5
+    have hQData := hQProfile
+    rcases hQData with ⟨_,q0,q1,q2,q3,_⟩
+    refine ⟨?_,?_,?_,rc5,rc6,rb6,qc6⟩
+    · change [columnSum r R 0,columnSum r R 1,columnSum r R 2,
+        columnSum r R 3,columnSum r R 4,columnSum r R 5]=[9,0,9,10,4,0]
+      rw [r0,r1,r2,r3,r4,r5]
+    · change [columnSum q Q 0,columnSum q Q 1,columnSum q Q 2,
+        columnSum q Q 3,columnSum q Q 4,columnSum q Q 5]=[18,1,9,0,9,0]
+      rw [q0,q1,q2,q3,hQFour,q5]
+    · change [columnSum p P 0,columnSum p P 1,columnSum p P 2,
+        columnSum p P 3,columnSum p P 4,columnSum p P 5]=[9,10,10,9,9,9]
+      rw [p0,p1,p2,p3,hPNine.1,p5]
+  have hNoBad : ¬ (wordPrefix (columnSum r R) 5=[9,0,9,10,9] ∨
+      wordPrefix (columnSum r R) 5=[9,0,14,9,14]) := by
+    intro hBad
+    have hNine := r_bad_word_forces_nine (columnSum r R) R (columnSum q Q 4)
+      hRProfile hBad
+    have hSix := (hPositive hNine).1
+    have hFour := congrArg (fun a : List Nat => a.getD 4 0) hSix
+    change columnSum r R 4=4 at hFour
+    rcases hBad with hBad | hBad
+    · have hBadFour := congrArg (fun a : List Nat => a.getD 4 0) hBad
+      change columnSum r R 4=9 at hBadFour
+      omega
+    · have hBadFour := congrArg (fun a : List Nat => a.getD 4 0) hBad
+      change columnSum r R 4=14 at hBadFour
+      omega
+  exact ⟨hRQ,hQP,hOP.symm,hWidthRQ,hWidthQP,hWidthPO,
+    hMapRQ,hMapQP,hMapPO,hNoBad,hPositive⟩
+
+#print axioms raw_tail_nine_forces_sixth_columns
+#print axioms canonical_o100209_four_history_tail_cut
+end P196.Direct196Nongrowth.FourHistoryTailNineCut

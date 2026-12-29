@@ -1,0 +1,68 @@
+import P196.Direct196Overflow.MaskPopulation
+
+/-! Physical counts on the direct parent of the 0/11 row.
+The counts in this file use all columns, including both mirrors. -/
+
+namespace P196.Direct196Overflow.ParentMass
+
+open Lychrel196 DecimalDigits DecimalMass
+open P196.Direct196Overflow.CarryPartition P196.Direct196Overflow.Population
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1200000
+
+/-- An incoming one is either consumed at a six or carried across a nine.
+The zero-output positions have coefficients exactly zero, nine or ten. -/
+theorem column_cost (q d : Nat → Nat) (L : Nat) (h : Profile q d L)
+    (i : Nat) (hi : i < L) :
+    carry q i = (if d i = 6 then 1 else 0) + (if q i = 9 then 1 else 0) ∧
+    (if columnSum d L i = 11 then 1 else 0) + (if q i = 9 then 1 else 0) +
+      (if q i = 0 then 1 else 0) + (if q i = 10 then 1 else 0) = 1 := by
+  have hu := bit q d L h i
+  have hv := bit q d L h (i+1)
+  have hc := (column q d L h i hi).2.1
+  have he : port q L i = carry q i := if_pos (by omega)
+  rcases orientation q d L h i hi with ⟨hz,ha,_⟩ | ⟨hz,ha,_,_⟩ | ⟨hz,ha,_,_⟩ <;>
+    simp only [hz,ha] at hc ⊢ <;> omega
+
+/-- The carry budget and width budget use the same nine positions. -/
+theorem physical_counts (q d : Nat → Nat) (L : Nat) (h : Profile q d L) :
+    carryCount q L = occurrences d 5 L + occurrences q 9 L ∧
+    2 * occurrences d 5 L + occurrences q 9 L +
+      occurrences q 0 L + occurrences q 10 L = L := by
+  have hw := wordSum_shift (carry q) L
+  rw [wordSum,h.nongrowing,show carry q 0 = 0 by rfl,Nat.zero_add,Nat.add_zero] at hw
+  have he : wordSum (carry q) L = occurrences d 6 L + occurrences q 9 L := by
+    unfold occurrences
+    rw [← wordSum_add]
+    exact wordSum_congr _ _ L (fun i hi => (column_cost q d L h i hi).1)
+  have hg : occurrences (columnSum d L) 11 L + occurrences q 9 L +
+      occurrences q 0 L + occurrences q 10 L = L := by
+    unfold occurrences
+    rw [← wordSum_add, ← wordSum_add, ← wordSum_add]
+    refine (wordSum_congr _ (fun _ => 1) L (fun i hi => (column_cost q d L h i hi).2)).trans ?_
+    clear hw he h
+    induction L with
+    | zero => rfl
+    | succ k ih => rw [wordSum,ih]
+  have pop := profile_population q d L h
+  rw [pop.1] at hg
+  rw [pop.2.1] at he
+  exact ⟨hw.symm.trans he,hg⟩
+
+/-- Both bounds have exact nonnegative deficits at physical columns.
+In particular the number of nines is even at every width. -/
+theorem parent_laws (n L : Nat) (p d : Nat → Nat) (hp : Canonical n p L)
+    (hd : Canonical (step n) d L) (h : Profile (columnSum p L) d L) :
+    2 * digitSum n = 20 * occurrences d 5 L + 9 * occurrences (columnSum p L) 9 L ∧
+    2 * digitSum n +
+      9 * (occurrences (columnSum p L) 0 L + occurrences (columnSum p L) 10 L) =
+      9 * L + 2 * occurrences d 5 L ∧
+    occurrences (columnSum p L) 9 L % 2 = 0 := by
+  obtain ⟨hc,hw⟩ := physical_counts _ _ _ h
+  have he := digitSum_step_balance p L hp.2.1 (Or.inr hp.2.2.1)
+  rw [hp.2.2.2,profile_mass _ _ _ _ hd h,hc] at he
+  omega
+
+end P196.Direct196Overflow.ParentMass

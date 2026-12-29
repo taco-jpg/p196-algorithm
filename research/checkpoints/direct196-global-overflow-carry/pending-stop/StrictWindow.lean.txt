@@ -1,0 +1,107 @@
+import P196.Direct196Overflow.EntrySplit
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+open DecimalMass
+
+
+open DecimalWidthGrowth
+
+open DecimalQuantitativeMass
+
+/-- The first palindrome is at t+1. The observation at t must be
+the specified integer and there is no earlier hit, even at the seed. -/
+def FirstAt (k v t : Nat) : Prop :=
+  ∃ m, 0<m ∧ m%10=k ∧ orbit m t=v ∧
+    (∀ i, i≤t → ¬Palindrome (orbit m i)) ∧ Palindrome (orbit m (t+1))
+
+/-- Rechoose only the source of a growth entry. Every subsequent
+number is retained forever, in addition to the entire displayed band. -/
+theorem retarget_entry (q d : Nat → Nat) (L : Nat) (h : Profile q d L)
+    (n j : Nat) (u p : Nat → Nat) (hu : Canonical n u (L-1)) (hj : j≤2)
+    (hp : Canonical (orbit (step n) j) p L)
+    (eq : ∀ i, i<L → columnSum p L i=q i)
+    (seg : ∀ i, i≤j → ∃ z, Canonical (orbit (step n) i) z L)
+    (k : Nat) (hk : 5≤k) (ha : k≤9)
+    (wide : 5≤L ∨ (k≠5 ∧ k≠7)) :
+    (j=0 ∨ j=2) ∧
+    ∃ m z, 0<m ∧ Canonical m z (L-1) ∧ m%10=k ∧
+      (∀ i, orbit m (i+1)=orbit (step n) i) ∧
+      orbit m (j+2)=value d L ∧
+      (∀ i, i≤j+2 → ¬Palindrome (orbit m i)) ∧ Palindrome (orbit m (j+3)) := by
+  obtain ⟨x,hx⟩ := seg 0 (Nat.zero_le _)
+  change Canonical (step n) x L at hx
+  obtain ⟨clean,heads⟩ := clear_band q d L h (step n) j x p hx hj hp eq seg
+  obtain ⟨cut,m,z,hm,hz,he,es,np⟩ :=
+    entry_split n L u x (head_boundary q d L h).1 hu hx k hk ha wide (by omega)
+  have all : ∀ i, orbit m (i+1)=orbit (step n) i := by
+    intro i
+    rw [← orbit_from_step,es]
+  obtain ⟨_,hv,neg,pos⟩ := profile_number q d L h
+  have v : orbit m (j+2)=value d L :=
+    (congrArg step (all j)).trans ((step_eq_word_value _ _ _ _ hp eq).trans hv)
+  refine ⟨by omega,m,z,hm,hz,he,all,v,?_,?_⟩
+  · intro i hi
+    by_cases a : i=j+2
+    · rw [a,v]; exact neg
+    cases i with
+    | zero => exact np
+    | succ i =>
+      rw [all i]
+      exact clean i (by omega)
+  · change Palindrome (step (orbit m (j+2)))
+    rw [v]; exact pos
+
+theorem window_first_iff (q d : Nat → Nat) (L : Nat) (h : Profile q d L)
+    (k : Nat) (hk : 5≤k) (ha : k≤9) (wide : 5≤L ∨ (k≠5 ∧ k≠7)) :
+    Window L 2 q ↔ FirstAt k (value d L) 2 ∨ FirstAt k (value d L) 4 := by
+  constructor
+  · intro w
+    obtain ⟨n,u,j,p,_,hu,hj,hp,e,seg⟩ := window_to_band q L 2 h.valid.1 w
+    obtain ⟨times,m,_,hm,_,he,_,v,neg,pos⟩ :=
+      retarget_entry q d L h n j u p hu hj hp e seg k hk ha wide
+    have f : FirstAt k (value d L) (j+2) := ⟨m,hm,he,v,neg,pos⟩
+    rcases times with h0|h2
+    · rw [h0] at f; exact Or.inl f
+    · rw [h2] at f; exact Or.inr f
+  · rintro (⟨m,hm,e,v,_⟩|⟨m,hm,e,v,_⟩)
+    · exact high_required q d L h m 2 hm (by omega) (by decide) v
+    · exact high_required q d L h m 4 hm (by omega) (by decide) v
+
+/-- With fixed units digit and target, the earlier history can be
+taken palindrome-free at every step and shortened to one, two or four. -/
+theorem unrestricted_iff_first (q d : Nat → Nat) (L : Nat) (h : Profile q d L)
+    (k : Nat) (ha : k≤9) (wide : 5≤L ∨ (k≠5 ∧ k≠7)) :
+    (∃ m t, 0<m ∧ m%10=k ∧ 0<t ∧ orbit m t=value d L) ↔
+    FirstAt k (value d L) 1 ∨ FirstAt k (value d L) 2 ∨ FirstAt k (value d L) 4 := by
+  constructor
+  · intro hit
+    by_cases a : k≤4
+    · obtain ⟨m,_,hm,_,he,neg,v⟩ := low_seed q d L h k a
+      obtain ⟨_,_,np,pos⟩ := profile_number q d L h
+      refine Or.inl ⟨m,hm,he,v,?_,?_⟩
+      · intro i hi
+        by_cases u : i=0
+        · rw [u]; exact neg
+        rw [show i=1 by omega]
+        change ¬Palindrome (step m)
+        rw [v]; exact np
+      · change Palindrome (step (step m))
+        rw [v]; exact pos
+    have w := ((seed_units_iff q d L h k ha).mp hit).resolve_left a
+    exact Or.inr ((window_first_iff q d L h k (by omega) ha wide).mp w)
+  · rintro (⟨m,hm,e,v,_⟩|⟨m,hm,e,v,_⟩|⟨m,hm,e,v,_⟩)
+    · exact ⟨m,1,hm,e,by decide,v⟩
+    · exact ⟨m,2,hm,e,by decide,v⟩
+    · exact ⟨m,4,hm,e,by decide,v⟩
+
+end P196.Direct196Overflow.CarryPartition
+

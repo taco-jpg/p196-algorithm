@@ -1,0 +1,130 @@
+import W20Spatial.Rank
+
+/-!
+Compress the 120 even/odd pairs in a profile into 60 four-time ranks.
+Block 59 uses times 238, 239, 0 and 1. Every original pair is covered.
+Injectivity is required only on profiles admitting a terminating suffix.
+-/
+namespace W20Spatial
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2400000
+
+abbrev BlockIndex := Fin 60
+
+private def first (j : BlockIndex) : Fin 120 := ⟨2*j.val+1,by omega⟩
+private def second (j : BlockIndex) : Fin 120 :=
+  ⟨(2*j.val+2)%120, Nat.mod_lt _ (by decide)⟩
+
+private theorem times (q : Profile) (h : SingleOK q) (j : BlockIndex) :
+    Compatible (q (even (first j))) (q (odd (first j)))
+               (q (even (second j))) (q (odd (second j))) := by
+  have he (k : Fin 120) : tick (even k) = odd k := by
+    apply Fin.ext
+    dsimp only [tick,even,odd]
+    omega
+  have ho : tick (odd (first j)) = even (second j) := by
+    apply Fin.ext
+    dsimp only [tick,even,odd,first,second]
+    omega
+  have ht := h (even (first j)) (by dsimp only [even,first]; omega)
+  rwa [he,ho,he] at ht
+
+private theorem fields_pair (p : Profile) (hp : Good p) (j : Fin 120) :
+    Fields (p (even j)) (p (odd j)) :=
+  ⟨(hp _).1,(hp _).2.1,(hp _).2.2.1,(hp _).1,(hp _).2.1⟩
+
+def digit4 (p : Profile) (j : BlockIndex) : Nat :=
+  rank (p (even (first j))) (p (odd (first j))) (p (even (second j))) (p (odd (second j)))
+
+theorem digit4_lt (p : Profile) (hp : Good p) (h : SingleOK p) (j : BlockIndex) :
+    digit4 p j < 24704 :=
+  rank_lt _ _ _ _ (fields_pair p hp _) (fields_pair p hp _) (times p h j)
+
+private theorem covers_pairs (k : Fin 120) : ∃ j : BlockIndex, k = first j ∨ k = second j := by
+  by_cases hk : k.val%2 = 1
+  · refine ⟨⟨k.val/2,by omega⟩,Or.inl ?_⟩
+    apply Fin.ext
+    dsimp only [first]
+    omega
+  · by_cases hz : k.val = 0
+    · refine ⟨59,Or.inr ?_⟩
+      apply Fin.ext
+      exact hz.trans (by decide)
+    · refine ⟨⟨k.val/2 - 1,by omega⟩,Or.inr ?_⟩
+      apply Fin.ext
+      dsimp only [second]
+      omega
+
+theorem digit4_inj (p q : Profile) (hp : Good p) (hq : Good q)
+    (sp : SingleOK p) (sq : SingleOK q) (h : ∀ j, digit4 p j = digit4 q j) : p = q := by
+  have he : packet p = packet q := by
+    funext k
+    obtain ⟨j,hk⟩ := covers_pairs k
+    have ht := rank_inj _ _ _ _ _ _ _ _ (fields_pair _ hp _) (fields_pair _ hp _)
+      (times p sp j) (fields_pair _ hq _) (fields_pair _ hq _) (times q sq j) (h j)
+    apply Fin.ext
+    dsimp only [packet]
+    rcases hk with rfl|rfl
+    · rw [ht.1]
+    · rw [ht.2]
+  rw [← unpack_packet p hp,he,unpack_packet q hq]
+
+private def slot (p : Profile) (n : Nat) : Nat :=
+  if hn : n < 60 then digit4 p ⟨n,hn⟩ else 0
+
+private theorem slot_lt (p : Profile) (hp : Good p) (hs : SingleOK p) (n : Nat) :
+    slot p n < 24704 := by
+  unfold slot
+  split
+  · exact digit4_lt _ hp hs _
+  · decide
+
+private def encode (p : Profile) : Nat → Nat
+  | 0 => 0
+  | n+1 => slot p n + 24704 * encode p n
+
+def compact (p : Profile) : Nat := encode p 60
+def reducedCapacity : Nat := 24704^60
+
+private theorem encode_lt (p : Profile) (hp : Good p) (hs : SingleOK p) (n : Nat) :
+    encode p n < 24704^n := by
+  induction n with
+  | zero => simp [encode]
+  | succ n ih =>
+    rw [encode,Nat.pow_succ]
+    have := slot_lt p hp hs n
+    omega
+
+private theorem encode_eq (p q : Profile) (hp : Good p) (hq : Good q)
+    (sp : SingleOK p) (sq : SingleOK q) (n : Nat) (he : encode p n = encode q n) :
+    ∀ i, i < n → slot p i = slot q i := by
+  induction n with
+  | zero => intro i hi; omega
+  | succ n ih =>
+    rw [encode,encode] at he
+    have h₁ := slot_lt p hp sp n
+    have h₂ := slot_lt q hq sq n
+    intro i hi
+    by_cases h : i = n
+    · subst i; omega
+    exact ih (by omega) i (by omega)
+
+theorem compact_lt (xs : List Column) (p : Profile) (h : Trace xs p) :
+    compact p < reducedCapacity :=
+  encode_lt p (good_of_trace _ _ h) (trace_single _ _ h) 60
+
+theorem compact_inj (xs ys : List Column) (p q : Profile) (hp : Trace xs p) (hq : Trace ys q)
+    (h : compact p = compact q) : p = q := by
+  have gp := good_of_trace _ _ hp
+  have gq := good_of_trace _ _ hq
+  have sp := trace_single _ _ hp
+  have sq := trace_single _ _ hq
+  apply digit4_inj p q gp gq sp sq
+  intro j
+  have hi := encode_eq p q gp gq sp sq 60 h j.val j.isLt
+  simpa only [slot,j.isLt,↓reduceDIte] using hi
+
+theorem capacity_gain : 8 * reducedCapacity < capacity := by decide
+
+end W20Spatial

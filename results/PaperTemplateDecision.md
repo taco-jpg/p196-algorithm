@@ -1,6 +1,6 @@
 # Explicit finite decision for bounded original templates
 
-**LEAN-VERIFIED.** Converts [REPORT_201](../reports/REPORT_201.md) Theorem201.5 and its conditional ordinary-integer consequence.
+**LEAN-VERIFIED.** Converts [REPORT_201](../reports/certificates/bounded-templates/decidability-paper.md) Theorem201.5 and its conditional ordinary-integer consequence.
 For every cap b>=0, an original accepted bounded-block certificate exists iff the actual finite graph has a nonempty closed walk with nonnegative total gains and period at most L_b.
 The exact bound is L_b=((E_b+1)*(2b+2))^(E_b+1), with the original E_b=N_b*(b+3)^4 and N_b=16*S_b^3.
 The original checker accepts reconstructed thresholds starting at 2+(2b+2)*L_b in both coordinates and staying in [2,2+2*(2b+2)*L_b].

@@ -1,0 +1,106 @@
+import P196.Agent105InverseBoundaries.Agent105CrossWidth9df76b
+import P196.FoldedDFAMonitor.TerminalSaturation.Least
+
+/-! Exact numerical joins for sequences of concrete folded decimal rows.
+The cell includes the optional center. Equality of the numerical values is
+tested on the entire active columns, independently of any final masks. -/
+namespace Fusion196.ExactJoin
+open DecimalDigits FoldedDecimal Lychrel196 NormalizationBridge
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+structure Row where
+  L : Nat
+  q : Nat → Nat
+  valid : Admissible L q
+
+def Row.word (r : Row) : Word := foldPrefix r.L r.q
+def Row.amount (r : Row) : Nat := value r.q r.L
+def Row.advance (r : Row) : Row :=
+  ⟨nextWidth r.q r.L, nextColumns r.q r.L, admissible_next _ _ r.valid⟩
+def Row.Fits (r : Row) (n : Nat) : Prop :=
+  ∃ d, Canonical n d r.L ∧ ∀ i, i < r.L → columnSum d r.L i = r.q i
+
+theorem represented (r : Row) : ∃ n, 0 < n ∧ r.Fits n := by
+  obtain ⟨n,d,hp,hc,hq⟩ := valid_word_realizable r.q r.L r.valid.1 r.valid.2.1
+    r.valid.2.2.1 r.valid.2.2.2.1 r.valid.2.2.2.2
+  exact ⟨n,hp,d,hc,hq⟩
+
+theorem amount_eq {a : Row} {n : Nat} (h : a.Fits n) : a.amount = step n := by
+  obtain ⟨d,hc,hq⟩ := h
+  exact (step_eq_word_value _ _ _ _ hc hq).symm
+
+theorem fits_next {a : Row} {n : Nat} (h : a.Fits n) : a.advance.Fits (step n) := by
+  obtain ⟨d,hc,hq⟩ := h
+  exact representation_next _ _ _ _ hc hq
+
+theorem parity_iff {a b : Row} :
+    a.word.center.isSome = b.word.center.isSome ↔ a.L % 2 = b.L % 2 := by
+  simp only [Row.word, foldPrefix, inputCenter]
+  split <;> split <;> simp_all <;> omega
+
+/-- At most one of two adjacent possible widths has the prescribed parity.
+Use the existing equal-step and fixed-width inverse results on actual integers. -/
+theorem join_iff {a b : Row} {n : Nat} (h : a.Fits n)
+    (hp : a.word.center.isSome = b.word.center.isSome) :
+    a.amount = b.amount ↔ b.Fits n := by
+  refine ⟨?_, fun hb => (amount_eq h).trans (amount_eq hb).symm⟩
+  intro he
+  have hpar := parity_iff.mp hp
+  obtain ⟨m,_,hb⟩ := represented b
+  have hstep := (amount_eq h).symm.trans (he.trans (amount_eq hb))
+  obtain ⟨d,hd,_⟩ := h
+  obtain ⟨e,he',heq⟩ := hb
+  have close := Agent105CrossWidth9df76b.equal_step_widths_close hd he' hstep
+  have hw : a.L = b.L := by omega
+  rw [hw] at hd
+  have hcols := (ReverseAddInverse.same_width_step_eq_iff_pair_sums _ _ _ _ _ hd he').mp hstep
+  exact ⟨d,hd,fun i hi => (hcols i hi).trans (heq i hi)⟩
+
+theorem cell_join_iff {N : Nat} {M : DFA N} {a b : Row} {n : Nat} (h : a.Fits n)
+    (hc : cell M a.word = cell M b.word) :
+    a.amount = b.amount ↔ b.Fits n :=
+  join_iff h (congrArg (fun u : Cell N => u.2.isSome) hc)
+
+theorem bad_iff {a : Row} {n : Nat} (h : a.Fits n) :
+    BadWord a.L a.q ↔ Palindrome (step n) := by
+  obtain ⟨d,hc,hq⟩ := h
+  have eq := step_palindrome_iff d a.L hc.1 hc.2.1 hc.2.2.1
+  rw [hc.2.2.2] at eq
+  rw [eq]
+  constructor
+  · rintro (hl | ⟨ho,he⟩)
+    · exact Or.inl (fun i hi => by rw [hq i hi]; exact hl i hi)
+    · refine Or.inr ⟨(hq 0 hc.1).trans ho, ?_⟩
+      intro i hi
+      rw [hq i hi]
+      exact he i hi
+  · rintro (hl | ⟨ho,he⟩)
+    · exact Or.inl (fun i hi => by rw [← hq i hi]; exact hl i hi)
+    · refine Or.inr ⟨(hq 0 hc.1).symm.trans ho, ?_⟩
+      intro i hi
+      rw [← hq i hi]
+      exact he i hi
+
+/-- The initial row describes 196. Its column value is already 887. -/
+def root : Row := ⟨width seed, columns seed, ready_admissible (by decide +kernel)⟩
+
+theorem root_word : root.word = seed := ready_fold (by decide +kernel)
+
+theorem root_fits : root.Fits 196 := by
+  refine ⟨DecimalWidthGrowth.digits196, ?_, ?_⟩
+  · change Canonical 196 _ 3
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    intro i hi
+    unfold DecimalWidthGrowth.digits196
+    split <;> try split <;> omega
+  · intro i hi
+    change i < 3 at hi
+    have h : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+    rcases h with rfl|rfl|rfl <;> decide +kernel
+
+end Fusion196.ExactJoin

@@ -1,0 +1,103 @@
+import Seed18Path
+import P196.Agent1PeriodicEighteenReturn.RunAncestry
+
+/-! A scan for maximal full runs. It records the preceding open run and
+    checks all lengths modulo the edit period, including both end runs. -/
+namespace Fusion196.Seed18Image
+open RunAncestry
+set_option autoImplicit false
+set_option Elab.async false
+
+def Scan (p b : Nat) : Nat → List Nat → Prop
+  | k, [] => k % p ≤ b
+  | k, x :: xs => if x = 18 then Scan p b (k+1) xs
+    else k % p ≤ b ∧ Scan p b 0 xs
+
+def Cap (p b L : Nat) (q : Nat → Nat) : Prop :=
+  ∀ a z, MaximalRun q L 18 a z → (z-a) % p ≤ b
+
+/-- Before reading i, the currently open 18-run starts at a.
+    Its length may be zero. -/
+def OpenAt (q : Nat → Nat) (a i : Nat) : Prop :=
+  a ≤ i ∧ (∀ j, a ≤ j → j < i → q j = 18) ∧ (a = 0 ∨ q (a-1) ≠ 18)
+
+private theorem same_left {q : Nat → Nat} {a i u : Nat}
+    (h : OpenAt q a i) (g : OpenAt q u i) : a = u := by
+  obtain ⟨ha,he,hl⟩ := h
+  obtain ⟨hu,ge,gl⟩ := g
+  rcases Nat.lt_trichotomy a u with l | e | l
+  · exact (gl.resolve_left (by omega) (he (u-1) (by omega) (by omega))).elim
+  · exact e
+  · exact (hl.resolve_left (by omega) (ge (a-1) (by omega) (by omega))).elim
+
+private theorem at_break (q : Nat → Nat) (p b L i a : Nat)
+    (hi : i ≤ L) (h : OpenAt q a i) (he : i = L ∨ q i ≠ 18) :
+    (i-a) % p ≤ b ↔ ∀ u, MaximalRun q L 18 u i → (i-u) % p ≤ b := by
+  constructor
+  · intro hb u r
+    have eq : a = u := same_left h ⟨Nat.le_of_lt r.1,r.2.2.1,r.2.2.2.1⟩
+    exact eq ▸ hb
+  · intro hb
+    rcases Nat.eq_or_lt_of_le h.1 with rfl | hl
+    · simp
+    · exact hb a ⟨hl,hi,h.2.1,h.2.2,he⟩
+
+private theorem suffix_iff (q : Nat → Nat) (p b L m i a : Nat)
+    (hw : i+m = L) (h : OpenAt q a i) :
+    Scan p b (i-a) (List.ofFn fun j : Fin m => q (i+j.val)) ↔
+    ∀ u z, i ≤ z → MaximalRun q L 18 u z → (z-u) % p ≤ b := by
+  induction m generalizing i a with
+  | zero =>
+    have he : i = L := by omega
+    rw [List.ofFn_zero, Scan, at_break q p b L i a (by omega) h (Or.inl he)]
+    constructor
+    · intro g u z hz r
+      have : z = i := by have := r.2.1; omega
+      subst z
+      exact g u r
+    · exact fun g u r => g u i (by omega) r
+  | succ m ih =>
+    have hx : (List.ofFn fun j : Fin (m+1) => q (i+j.val)) =
+        q i :: (List.ofFn fun j : Fin m => q (i+1+j.val)) := by
+      rw [List.ofFn_succ]
+      simp only [Fin.val_zero, Nat.add_zero, Fin.val_succ]
+      congr 1
+      funext j
+      rw [show i+(j.val+1) = i+1+j.val by omega]
+    rw [hx, Scan]
+    by_cases hj : q i = 18
+    · have h' : OpenAt q a (i+1) := by
+        refine ⟨Nat.le_succ_of_le h.1,?_,h.2.2⟩
+        intro j ha hb
+        rcases Nat.eq_or_lt_of_le (show j ≤ i by omega) with rfl | lt
+        · exact hj
+        · exact h.2.1 j ha lt
+      have hk : i-a+1 = i+1-a := by have := h.1; omega
+      rw [if_pos hj, hk, ih (i+1) a (by omega) h']
+      constructor
+      · intro g u z hz r
+        have ne : i ≠ z := by
+          intro he
+          subst z
+          exact (r.2.2.2.2.resolve_left (by omega)) hj
+        exact g u z (by omega) r
+      · exact fun g u z hz r => g u z (by omega) r
+    · have h' : OpenAt q (i+1) (i+1) :=
+        ⟨Nat.le_refl _,fun _ ha hb => by omega,Or.inr (by simpa using hj)⟩
+      have eq := ih (i+1) (i+1) (by omega) h'
+      rw [Nat.sub_self] at eq
+      rw [if_neg hj, eq, at_break q p b L i a (by omega) h (Or.inr hj)]
+      constructor
+      · rintro ⟨g,g'⟩ u z hz r
+        rcases Nat.eq_or_lt_of_le hz with rfl | lt
+        · exact g u r
+        · exact g' u z lt r
+      · exact fun g => ⟨fun u r => g u i (Nat.le_refl _) r,fun u z hz r => g u z (by omega) r⟩
+
+theorem scan_iff_cap (p b L : Nat) (q : Nat → Nat) :
+    Scan p b 0 (List.ofFn fun i : Fin L => q i.val) ↔ Cap p b L q := by
+  have h := suffix_iff q p b L L 0 0 (Nat.zero_add L)
+    ⟨Nat.le_refl _,fun _ _ hx => by omega,Or.inl rfl⟩
+  simpa [Cap] using h
+
+end Fusion196.Seed18Image

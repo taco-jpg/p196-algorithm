@@ -1,0 +1,106 @@
+import WidthFiveEntry
+
+/-! Exact late initialization of a guard in the relative terminal-mask relation.
+The prefix is independent of the learner and of its proposed tail predicate. -/
+namespace Fusion196.Entry
+open DecimalDigits FoldedDecimal Lychrel196
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.TerminalSaturation Fusion196.Relative Fusion196.ExactJoin
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 12000
+
+variable {N : Nat} {P : Word → Prop}
+
+/-- The only short exceptions are four exact folds. -/
+def installed (P : Word → Prop) (w : Word) : Prop :=
+  w ∈ early ∨ (wide w ∧ P w)
+
+def tailStep (P : Word → Prop) : Prop :=
+  ∀ L q, Admissible L q → 5 ≤ L → P (foldPrefix L q) →
+    P (foldPrefix (nextWidth q L) (nextColumns q L))
+
+theorem short_exact (L : Nat) (q : Nat → Nat) (ha : Admissible L q) (hl : L < 5) :
+    installed P (foldPrefix L q) ↔
+      ∃ t, t < 4 ∧ (Row.mk L q ha).Fits (orbit 196 t) := by
+  simpa only [installed,wide_fold, Nat.not_le.mpr hl,false_and,or_false,Row.word]
+    using early_iff (Row.mk L q ha)
+
+theorem not_wide_of_early {w : Word} (hm : w ∈ early) : ¬ wide w := by
+  simp only [early,List.mem_cons,List.not_mem_nil,or_false] at hm
+  rcases hm with rfl|rfl|rfl|rfl <;> simp [wide,seed]
+
+theorem wide_exact {w : Word} (hw : wide w) : installed P w ↔ P w := by
+  exact ⟨fun h => h.elim (fun h' => False.elim (not_wide_of_early h' hw)) And.right,
+    fun h => .inr ⟨hw,h⟩⟩
+
+theorem stable_iff (P : Word → Prop) :
+    Stable (installed P) ↔ P cut ∧ tailStep P := by
+  constructor
+  · intro hs
+    constructor
+    · have h3 : root.advance.advance.advance.word ∈ early :=
+        (early_iff _).mpr ⟨3,by decide,fits_next (fits_next (fits_next root_fits))⟩
+      have h4 : installed P entry.word :=
+        hs.2 _ _ root.advance.advance.advance.valid (.inl h3)
+      rw [entry_literal.2.2.1] at h4
+      exact (wide_exact (by simp [wide,cut])).mp h4
+    · intro L q ha hl hp
+      have hw := (wide_fold L q).mpr hl
+      have hw' := (wide_fold (nextWidth q L) (nextColumns q L)).mpr
+        (show 5 ≤ nextWidth q L by unfold nextWidth; split <;> omega)
+      exact (wide_exact hw').mp (hs.2 _ _ ha (.inr ⟨hw,hp⟩))
+  · rintro ⟨hc,ht⟩
+    refine ⟨.inl (by simp [early]), ?_⟩
+    intro L q ha hp
+    rcases hp with hm | ⟨hw,hp⟩
+    · rcases early_successor ⟨L,q,ha⟩ hm with h|h
+      · exact .inl h
+      · change foldPrefix (nextWidth q L) (nextColumns q L) = cut at h
+        rw [h]
+        exact .inr ⟨by simp [wide,cut], hc⟩
+    · have hl := (wide_fold _ _).mp hw
+      exact .inr ⟨(wide_fold _ _).mpr (by unfold nextWidth; split <;> omega),
+        ht L q ha hl hp⟩
+
+/-- Only wide witnesses can incur a safety obligation. Learner cells reached
+through the four early transitions are still required by the old interface. -/
+theorem bad_only_tail (M : DFA N) (u : Cell N) :
+    OnBad (installed P) M u ↔ OnBad (fun w => wide w ∧ P w) M u := by
+  constructor
+  · rintro ⟨L,q,ha,hg,hb,hc⟩
+    rcases hg with he|hw
+    · exact False.elim (early_safe ⟨L,q,ha⟩ he hb)
+    · exact ⟨L,q,ha,hw,hb,hc⟩
+  · rintro ⟨L,q,ha,hg,hb,hc⟩
+    exact ⟨L,q,ha,.inr hg,hb,hc⟩
+
+theorem decimal_of_tail {M : DFA N} (hc : P cut) (ht : tailStep P)
+    (hs : ∀ u, Required (installed P) M u → ¬ OnBad (fun w => wide w ∧ P w) M u) :
+    Decimal196Conjecture :=
+  decimal_of_separated ((stable_iff P).mpr ⟨hc,ht⟩)
+    (M := M) (fun u hu h => hs u hu ((bad_only_tail M u).mp h))
+
+def exactShort := installed (fun _ => True)
+
+theorem exactShort_stable : Stable exactShort :=
+  (stable_iff _).mpr ⟨trivial,fun _ _ _ _ _ => trivial⟩
+
+theorem stronger_than_width_three (w : Word) (h : installed P w) : atLeastThree w := by
+  rcases h with hm|⟨hw,_⟩
+  · simp only [early,List.mem_cons,List.not_mem_nil,or_false] at hm
+    rcases hm with rfl|rfl|rfl|rfl <;> simp [atLeastThree,seed]
+  · left
+    rcases hw with h|h <;> omega
+
+theorem switch_removed (P : Word → Prop) :
+    Selected atLeastThree firstLetter root selectedThree ∧
+    BadEnd selectedThree ∧ ¬ Selected (installed P) firstLetter root selectedThree := by
+  refine ⟨guarded_switch.1,guarded_switch.2.1,?_⟩
+  intro hs
+  have hm : installed P substitute.word := hs.2.2.2.2.2.1
+  rw [same_observations.2.1] at hm
+  simp [installed,early,seed,wide,altWord] at hm
+
+end Fusion196.Entry

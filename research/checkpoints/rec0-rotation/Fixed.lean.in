@@ -1,0 +1,61 @@
+import LapOrbit
+
+/-! The fixed branch is exactly the T80 existence problem. The
+alternative for complete T240 uses a bounded three-cycle of actual
+physical 80-step edges, without importing any T80 exclusion. -/
+namespace Rec0Rotation
+open Agent120.Neutral LatticeBand P8UniversalPump P8ReturnReachability
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4000
+set_option maxHeartbeats 350000
+
+theorem fixed_lap_of_chain {F : Nat → List Nat} (hf : Chain 8 10 F) :
+    Lap (F 1) (F 1) := by
+  have he (j : Nat) (hj : j < 10) :
+      run (F j) 8 = frame (1+gain j) (F (j+1)) :=
+    (bare_edge_iff (hf.2.1 j (by omega)) 7 _ _).mp (hf.2.2 j hj)
+  have hs (k : Nat) (hk : k < 10) : sweep (F 1) k = (F (k+1),true) := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [sweep,ih (by omega)]
+      simp only [he (k+1) hk,strip_frame,decide_true,Bool.and_self]
+  unfold Lap
+  rw [show (10:Nat) = 9+1 by decide,sweep,hs 9 (by decide)]
+  simp only [show (9:Nat)+1=10 by decide,show gain 10 = gain 0 by decide,hf.1,
+    he 0 (by decide),strip_frame,decide_true,Bool.and_self]
+
+theorem t80_fixed_iff :
+    (∃ D, wordIter 80 (template 0 80 D) = template 0 81 D) ↔
+    ∃ C, Lap C C := by
+  constructor
+  · rintro ⟨D,hd⟩
+    obtain ⟨_,_,E,_,_,hb,_,hr,hp,_⟩ :=
+      complete_return_rotation (C:=D) (N:=10) (q:=80) (e:=1)
+        (by decide) (by decide) hd
+    have hc : cut 10 E = frame (count 10) E :=
+      reference_core_return 0 80 80 1 E hb (phaseIter_period 0 _ (by decide))
+        (by decide) hr
+    obtain ⟨F,_,hf,_⟩ := extract_schedule hb hp hc
+    exact ⟨F 1,fixed_lap_of_chain hf⟩
+  · rintro ⟨C,hc⟩
+    exact ⟨C,lap_actual hc (lap_target hc).1 80 (by decide)⟩
+
+theorem t240_fixed_or_three :
+    (∃ D, wordIter 240 (template 0 240 D) = template 0 243 D) ↔
+    (∃ D, wordIter 80 (template 0 80 D) = template 0 81 D) ∨
+    ∃ C D E, Three C D E ∧ C.length ≤ limit ∧ D.length = C.length ∧ E.length = C.length := by
+  rw [t80_fixed_iff]
+  constructor
+  · intro h
+    obtain ⟨C,hl,ht⟩ := t240_bounded_iff.mp h
+    rcases (trial_split C).mp ht with h | ⟨D,E,he⟩
+    · exact Or.inl ⟨C,h⟩
+    · exact Or.inr ⟨C,D,E,he,hl,lap_length he.1,(lap_length he.2.1).trans (lap_length he.1)⟩
+  · rintro (⟨C,hc⟩ | ⟨C,D,E,he,_⟩)
+    · exact t240_trial_iff.mpr ⟨C,(trial_split C).mpr (Or.inl hc)⟩
+    · exact t240_trial_iff.mpr ⟨C,(trial_split C).mpr (Or.inr ⟨D,E,he⟩)⟩
+
+end Rec0Rotation

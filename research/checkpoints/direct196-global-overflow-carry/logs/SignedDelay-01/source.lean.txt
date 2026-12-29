@@ -1,0 +1,87 @@
+import P196.Direct196Overflow.GrowingAmbiguity
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+open DecimalMass
+
+/-- Delay plus one plus the signed difference of the carries. The offset
+keeps the complete interval, including the two different lifts of ten. -/
+def signedDelay (r : Nat → Nat) (W i : Nat) : Nat :=
+  delay r W i + carry r i + 1 - backCarry r W i
+
+def exchange (j : Nat) : Nat :=
+  if j=0 then 11 else if j=11 then 0 else j
+
+/-- Twelve possible values. The scan is read from the units end of the
+target q. Its endpoints are kept distinct even through a run of nines. -/
+def fullScan (q : Nat → Nat) : Nat → Nat
+  | 0 => 1
+  | i+1 => exchange (q i + 2 - fullScan q i)
+
+def incoming (q : Nat → Nat) (i : Nat) : Nat :=
+  q i + 2 - fullScan q i
+
+def reduced (q : Nat → Nat) (i : Nat) : Nat :=
+  min 9 (incoming q i - 1)
+
+private theorem edge_exact (x y a b c e s t : Nat) (h : Law x y a b c e s t) :
+    let z := s+a+1-c
+    let u := y+2-z
+    z≤y+2 ∧ u≤11 ∧ exchange u=t+b+1-e ∧ x=min 9 (u-1)+9*b ∧
+    ((u=0 ∧ b=1 ∧ c=0) ∨ (u=11 ∧ b=0 ∧ c=1) ∨ (1≤u ∧ u≤10 ∧ b=c)) := by
+  dsimp only
+  rcases h with ⟨_,_,_,_,_,_,_,_,_,_,_⟩
+  unfold exchange
+  by_cases hb : b=0 <;> by_cases hc : c=0 <;> split <;> try split
+  all_goals omega
+
+/-- Exact weighted carry difference determined by the target prefix
+at every physical cut, including the terminal cut. -/
+theorem full_scan_eq (r q : Nat → Nat) (W : Nat)
+    (im : P196.Direct196Overflow.Interior.Image r q W (W+1))
+    (g : carry r W=1) (i : Nat) (hi : i≤W) :
+    fullScan q i = signedDelay r W i := by
+  induction i with
+  | zero =>
+    have hz : carry r 0=0 := rfl
+    simp [fullScan,signedDelay,delay,backCarry,extended,hz,g]
+  | succ i ih =>
+    rw [fullScan, ih (by omega)]
+    exact (edge_exact _ _ _ _ _ _ _ _ (image_law r q W im g i hi)).2.2.1
+
+/-- The same reduced word works for all complete growing inverses.
+The two boundary tests also give the carry values in both directions. -/
+theorem reduced_decode (r q : Nat → Nat) (W : Nat)
+    (im : P196.Direct196Overflow.Interior.Image r q W (W+1))
+    (g : carry r W=1) (i : Nat) (hi : i<W) :
+    fullScan q i≤q i+2 ∧ incoming q i≤11 ∧
+    r i=reduced q i+9*carry r (i+1) ∧
+    ((incoming q i=0 ∧ carry r (i+1)=1 ∧ backCarry r W i=0) ∨
+     (incoming q i=11 ∧ carry r (i+1)=0 ∧ backCarry r W i=1) ∨
+     (1≤incoming q i ∧ incoming q i≤10 ∧ carry r (i+1)=backCarry r W i)) := by
+  unfold reduced incoming
+  rw [full_scan_eq r q W im g i (by omega)]
+  obtain ⟨h₁,h₂,_,h₃,h₄⟩ := edge_exact _ _ _ _ _ _ _ _ (image_law r q W im g i hi)
+  exact ⟨h₁,h₂,h₃,h₄⟩
+
+/-- Equal targets force the exact difference, including through any
+length of consecutive exceptional residues. -/
+theorem growing_carry_difference (r p q : Nat → Nat) (W : Nat)
+    (im : P196.Direct196Overflow.Interior.Image r q W (W+1))
+    (ip : P196.Direct196Overflow.Interior.Image p q W (W+1))
+    (g : carry r W=1) (gp : carry p W=1) (i : Nat) (hi : i<W) :
+    r i+9*carry p (i+1)=p i+9*carry r (i+1) ∧
+    (r i=p i ↔ carry r (i+1)=carry p (i+1)) := by
+  have hr := (reduced_decode r q W im g i hi).2.2.1
+  have hp := (reduced_decode p q W ip gp i hi).2.2.1
+  omega
+
+end P196.Direct196Overflow.CarryPartition

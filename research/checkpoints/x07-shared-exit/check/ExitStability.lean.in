@@ -1,0 +1,381 @@
+import ExitQuadratic
+import P196.X07GuardBridge.Guard
+
+/-! A width-independent guarded-return predicate for quadratic decimal rows.
+Both exponent shifts are relative to the variable power, not to the guard itself. -/
+namespace X07SharedExit
+open X07EndpointFactorRigidity
+
+def AffineGuard (p : Quad) (s : Nat) : Prop :=
+  ∃ (j : Nat) (t : Int), s < j ∧ 1 ≤ t ∧
+    p.a = 10^j*t ∧ p.b = -(10^j*p.c+t) ∧ (t-p.c)%9 = 2 ∧
+      (t < 10^j ∨ (t = 10^j ∧ 0 < p.c))
+
+def Ratio (a q : Int) : Prop :=
+  (∃ i : Nat, a = q*10^i) ∨ (∃ i : Nat, q = a*10^i)
+
+def DoubleGuard (p : Quad) : Prop :=
+  p.b = 0 ∧ 0 < -p.c ∧ (-p.c)%9 = 2 ∧ Ratio p.a (-p.c)
+
+def Predicted (p : Quad) (s : Nat) : Prop := AffineGuard p s ∨ DoubleGuard p
+
+def HasFactor (p : Quad) (r s : Nat) : Prop :=
+  ∃ (j : Nat) (q : Int), s < j ∧ 0 < q ∧ q < 10^j*10^r ∧ q%9 = 2 ∧
+     p.eval (10^r) = (10^j*10^r-1)*q
+
+def Sized (p : Quad) (B : Int) : Prop :=
+  1 ≤ B ∧ (1 ≤ p.a ∧ p.a ≤ B) ∧ (-B ≤ p.b ∧ p.b ≤ B) ∧
+    (-B ≤ p.c ∧ p.c ≤ B)
+
+def Apart (B : Int) (r s : Nat) : Prop :=
+  64*(B*B) < (10:Int)^r ∧ B*10^s < (10:Int)^r
+
+theorem int_pow_mono (i j : Nat) (h : i ≤ j) : (10:Int)^i ≤ (10:Int)^j := by
+  have hn := Nat.pow_le_pow_right (by decide : 0 < 10) h
+  simpa only [Int.natCast_pow, show ((10:Nat):Int) = 10 by rfl] using Int.ofNat_le.mpr hn
+
+theorem above_bound (B : Int) (r s : Nat) (hB : 1 ≤ B) (h : Apart B r s) :
+    B < (10:Int)^r := by
+  have hg : 1 ≤ (10:Int)^s := Int.pow_pos (by decide)
+  have hm := Int.mul_le_mul_of_nonneg_left hg (show 0 ≤ B by omega)
+  rw [Int.mul_one] at hm
+  exact Int.lt_of_le_of_lt hm h.2
+
+theorem affine_charge (r : Nat) (t c : Int) :
+    (t*10^r-c)%9 = (t-c)%9 := by
+  have h9 : (10:Int)^r%9 = 1 := by
+    have h := X07GuardBridge.ten_pow_mod9 r
+    rw [show (10:Int)^r = ((10^r:Nat):Int) by rw [Int.natCast_pow]; rfl]
+    omega
+  have he : (10:Int)^r = 1 + 9*((10:Int)^r/9) := by omega
+  rw [he, Int.mul_add, Int.mul_one, Int.mul_left_comm t 9]
+  omega
+
+theorem affine_cap (X d c t : Int) (hlo : -X < c) (hhi : c < X) :
+    t*X-c < d*X ↔ t < d ∨ t=d ∧ 0<c := by
+  have hx : 0 ≤ X := by omega
+  constructor
+  · intro h
+    by_cases he : t ≤ d
+    · by_cases ht : t = d
+      · subst t
+        exact Or.inr ⟨rfl,by omega⟩
+      · exact Or.inl (by omega)
+    · have hl := Int.mul_le_mul_of_nonneg_right (show d+1 ≤ t by omega) hx
+      rw [Int.add_mul,Int.one_mul] at hl
+      omega
+  · rintro (h | ⟨rfl,h⟩)
+    · have hl := Int.mul_le_mul_of_nonneg_right (show t+1 ≤ d by omega) hx
+      rw [Int.add_mul,Int.one_mul] at hl
+      omega
+    · omega
+
+theorem ratio_of_powers (a q : Int) (r j : Nat)
+    (he : a*(10:Int)^r = q*(10:Int)^j) : Ratio a q := by
+  by_cases hr : r ≤ j
+  · left
+    refine ⟨j-r, ?_⟩
+    have hp : (10:Int)^j = 10^(j-r)*10^r := by
+      rw [← X07EndpointFactorRigidity.pow_add,show j-r+r=j by omega]
+    rw [hp,← Int.mul_assoc] at he
+    exact Int.eq_of_mul_eq_mul_right (Int.ne_of_gt (Int.pow_pos (by decide))) he
+  · right
+    refine ⟨r-j, ?_⟩
+    have hp : (10:Int)^r = 10^(r-j)*10^j := by
+      rw [← X07EndpointFactorRigidity.pow_add,show r-j+j=r by omega]
+    rw [hp,← Int.mul_assoc] at he
+    exact Int.eq_of_mul_eq_mul_right (Int.ne_of_gt (Int.pow_pos (by decide))) he.symm
+
+theorem powers_of_ratio (B a q : Int) (r s : Nat) (ha : 1 ≤ a)
+    (hq : 0 < q) (hu : q ≤ B) (hs : Apart B r s) (h : Ratio a q) :
+    ∃ j : Nat, s < j ∧ a*(10:Int)^r = q*(10:Int)^j := by
+  have hB : 1 ≤ B := by omega
+  have hX := above_bound B r s hB hs
+  have exist : ∃ j : Nat, a*(10:Int)^r = q*(10:Int)^j := by
+    rcases h with ⟨i,e⟩ | ⟨i,e⟩
+    · exact ⟨i+r, by rw [e, X07EndpointFactorRigidity.pow_add, Int.mul_assoc]⟩
+    · have hpow : 0 < (10:Int)^i := Int.pow_pos (by decide)
+      have hmul := Int.mul_le_mul_of_nonneg_right ha (show 0 ≤ (10:Int)^i by omega)
+      rw [Int.one_mul,← e] at hmul
+      have hir : i ≤ r := by
+        apply Classical.byContradiction
+        intro hnot
+        have hh := int_pow_mono r i (by omega)
+        omega
+      exact ⟨r-i, by rw [e, Int.mul_assoc,← X07EndpointFactorRigidity.pow_add,
+        show i+(r-i)=r by omega]⟩
+  obtain ⟨j,he⟩ := exist
+  refine ⟨j,?_,he⟩
+  apply Classical.byContradiction
+  intro hn
+  have hm := int_pow_mono j s (by omega)
+  have hh := Int.mul_le_mul_of_nonneg_left hm (show 0 ≤ q by omega)
+  have hl := Int.mul_le_mul_of_nonneg_right ha (show 0 ≤ (10:Int)^r by omega)
+  have hb := Int.mul_le_mul_of_nonneg_right hu (show 0 ≤ (10:Int)^s from
+    Int.le_of_lt (Int.pow_pos (by decide)))
+  rw [Int.one_mul] at hl
+  have hsep := hs.2
+  omega
+
+end X07SharedExit
+
+namespace X07SharedExit
+
+theorem affine_identity (X d t c : Int) :
+    d*t*X*X + (-(d*c+t))*X + c = (d*X-1)*(t*X-c) := by
+  simp only [Int.sub_mul, Int.mul_sub, Int.one_mul, Int.neg_mul, Int.add_mul]
+  simp only [Int.mul_comm, Int.mul_left_comm, Int.mul_assoc]
+  omega
+
+theorem quadratic_identity (a X d q : Int) (he : a*X = q*d) :
+    a*X*X + 0*X + (-q) = (d*X-1)*q := by
+  rw [he, Int.sub_mul, Int.one_mul,Int.zero_mul,Int.add_zero]
+  rw [show q*d*X = d*X*q by ac_rfl]
+  omega
+
+/-- Exact criterion, including all width-dependent choices of target exponent. -/
+theorem factor_iff (p : Quad) (B : Int) (r s : Nat) (hp : Sized p B) (hs : Apart B r s) :
+    HasFactor p r s ↔ Predicted p s := by
+  obtain ⟨hB,ha,hb,hc⟩ := hp
+  have hX := above_bound B r s hB hs
+  have hcap := affine_cap ((10:Int)^r)
+  constructor
+  · rintro ⟨j,q,hj,hq,hu,hm,he⟩
+    rcases X07EndpointFactorRigidity.numerical_factor_rigidity B p.a p.b p.c q r j
+      hB hs.1 ha hb hc hq he with h | h
+    · obtain ⟨t,ht,hai,hbi,hqi⟩ := h
+      rw [hqi] at hu hm
+      rw [affine_charge] at hm
+      exact Or.inl ⟨j,t,hj,ht,hai,hbi,hm,(hcap (10^j) p.c t (by omega) (by omega)).mp hu⟩
+    · obtain ⟨hzero,rfl,heq⟩ := h
+      exact Or.inr ⟨hzero,hq,hm,ratio_of_powers _ _ r j heq⟩
+  · rintro (⟨j,t,hj,ht,hai,hbi,hm,hu⟩ | ⟨hzero,hq,hm,hra⟩)
+    · have hmul := Int.mul_le_mul_of_nonneg_right ht (show 0 ≤ (10:Int)^r by omega)
+      rw [Int.one_mul] at hmul
+      refine ⟨j,t*10^r-p.c,hj,by omega,
+        (hcap (10^j) p.c t (by omega) (by omega)).mpr hu,?_,?_⟩
+      · rw [affine_charge]
+        exact hm
+      · rw [Quad.eval,hai,hbi]
+        exact affine_identity _ _ _ _
+    · obtain ⟨j,hj,heq⟩ := powers_of_ratio B p.a (-p.c) r s ha.1 hq (by omega) hs hra
+      have hd : 1 ≤ (10:Int)^j := Int.pow_pos (by decide)
+      have hmul := Int.mul_le_mul_of_nonneg_right hd (show 0 ≤ (10:Int)^r by omega)
+      rw [Int.one_mul] at hmul
+      refine ⟨j,-p.c,hj,hq,by omega,hm,?_⟩
+      rw [Quad.eval,hzero]
+      simpa only [Int.neg_neg] using quadratic_identity p.a _ _ (-p.c) heq
+
+def Larger (k x : Nat) : Prop :=
+  ∃ m q : Nat, k < m ∧ X07GuardBridge.Guarded m q ∧ x = (10^m-1)*q
+
+theorem pow_cast (r j : Nat) :
+    ((10^(r+j):Nat):Int) = 10^j * 10^r := by
+  rw [Nat.add_comm, Nat.pow_add, Int.natCast_mul, Int.natCast_pow, Int.natCast_pow]
+  rfl
+
+theorem ordinary_factor_iff (p : Quad) (r s x : Nat)
+    (hx : (x : Int) = p.eval (10^r)) :
+    Larger (r+s) x ↔ HasFactor p r s := by
+  constructor
+  · rintro ⟨m,q,hm,⟨hq,hu,h9⟩,he⟩
+    obtain ⟨j,rfl⟩ : ∃ j, m = r+j := ⟨m-r,by omega⟩
+    refine ⟨j,q,by omega,by omega,?_,by omega,?_⟩
+    · rw [← pow_cast]
+      omega
+    · rw [← hx,he,Int.natCast_mul,Int.ofNat_sub (show 1 ≤ 10^(r+j) from Nat.pow_pos (by decide)),
+        Int.natCast_one, pow_cast]
+  · rintro ⟨j,q,hj,hq,hu,h9,he⟩
+    rw [← pow_cast] at hu he
+    refine ⟨r+j,q.toNat,by omega,⟨by omega,by omega,by omega⟩,?_⟩
+    apply Int.ofNat_inj.mp
+    rw [hx,he, Int.natCast_mul, Int.ofNat_sub (show 1 ≤ 10^(r+j) from Nat.pow_pos (by decide)),
+      Int.natCast_one, Int.toNat_of_nonneg (by omega)]
+
+/-- One digit certificate gives the same yes/no outcome at every separated width. -/
+theorem larger_guard_iff (p : Quad) (B : Int) (r s x : Nat)
+    (hx : (x : Int) = p.eval (10^r)) (hp : Sized p B) (hs : Apart B r s) :
+    Larger (r+s) x ↔ Predicted p s :=
+  (ordinary_factor_iff p r s x hx).trans (factor_iff p B r s hp hs)
+
+end X07SharedExit
+
+namespace X07SharedExit
+open Agent120.Neutral (val val_cons val_nil getLast?_cons_of_ne_nil)
+open Lychrel196
+
+theorem padded_list (j x : Nat) (hx : x < 10^j) :
+    ∃ ds : List Nat, ds.all (· < 10) = true ∧ ds.length = j ∧ val 10 ds = x := by
+  induction j generalizing x with
+  | zero =>
+    simp only [Nat.pow_zero] at hx
+    exact ⟨[],rfl,rfl,by rw [val_nil]; omega⟩
+  | succ j ih =>
+    rw [Nat.pow_succ] at hx
+    obtain ⟨ds,hd,hl,hv⟩ := ih (x/10) ((Nat.div_lt_iff_lt_mul (by decide)).mpr hx)
+    refine ⟨x%10 :: ds, ?_, by rw [List.length_cons,hl], ?_⟩
+    · simp [hd, Nat.mod_lt x (by decide : 0 < 10)]
+    · rw [val_cons,hv,Nat.mod_add_div]
+
+theorem leading_list (x : Nat) (hx : 0 < x) :
+    ∃ ds : List Nat, ds.all (· < 10) = true ∧ ds ≠ [] ∧
+      ds.getLast? ≠ some 0 ∧ val 10 ds = x := by
+  induction x using Nat.strongRecOn with
+  | ind x ih =>
+    by_cases h : x < 10
+    · exact ⟨[x],by simp [h],by simp,by simp [Nat.ne_of_gt hx],by simp⟩
+    obtain ⟨ds,hd,hn,hg,hv⟩ := ih (x/10) (by omega) (by omega)
+    refine ⟨x%10 :: ds, ?_,by simp, ?_, ?_⟩
+    · simp [hd, Nat.mod_lt x (by decide : 0 < 10)]
+    · rw [getLast?_cons_of_ne_nil hn]
+      exact hg
+    · rw [val_cons,hv,Nat.mod_add_div]
+
+theorem big_power (B : Int) : ∃ j : Nat, B < (10:Int)^j := by
+  refine ⟨B.toNat,?_⟩
+  have h : B.toNat < 10^B.toNat := Nat.lt_pow_self (by decide)
+  rw [show (10:Int)^B.toNat = ((10^B.toNat:Nat):Int) by rw [Int.natCast_pow]; rfl]
+  omega
+
+theorem block_int (j : Nat) (x : Int) (hx : 0 ≤ x) (hu : x < 10^j) :
+    ∃ ds : List Nat, ds.all (· < 10) = true ∧ ds.length = j ∧ (val 10 ds : Int) = x := by
+  rw [show (10:Int)^j = ((10^j:Nat):Int) by rw [Int.natCast_pow]; rfl] at hu
+  obtain ⟨ds,h,l,v⟩ := padded_list j x.toNat (by omega)
+  exact ⟨ds,h,l,by omega⟩
+
+theorem choose_fill (X x : Int) (hlo : -X < x) (hhi : x < X) :
+    ∃ b : Bool, 0 ≤ x+X*flag b ∧ x+X*flag b < X := by
+  by_cases hx : x < 0
+  · exact ⟨true, by simp [flag] <;> omega⟩
+  · exact ⟨false, by simp [flag] <;> omega⟩
+
+theorem flag_range (b : Bool) : 0 ≤ flag b ∧ flag b ≤ 1 := by
+  cases b <;> decide
+
+/-- Shift the parameter once to normalize all signed borrows. The resulting
+literal decimal word works for every remaining variable width simultaneously. -/
+theorem realize_quad (p : Quad) (h : 2 ≤ p.a) :
+    ∃ (j : Nat) (d : Slab), d.valid ∧ d.poly = p.scale (10^j) := by
+  obtain ⟨j,hj⟩ := big_power (max (max p.b (-p.b)) (max p.c (-p.c)) + 2)
+  let X := (10:Int)^j
+  change max (max p.b (-p.b)) (max p.c (-p.c)) + 2 < X at hj
+  obtain ⟨e,he,he'⟩ := choose_fill X p.c (by omega) (by omega)
+  have eh := flag_range e
+  obtain ⟨f,hf,hf'⟩ := choose_fill X (p.b - flag e) (by omega) (by omega)
+  have fh := flag_range f
+  obtain ⟨lo,lv,ll,le⟩ := block_int j _ he he'
+  obtain ⟨mi,mv,ml,me⟩ := block_int j _ hf hf'
+  obtain ⟨hi,hv,hn,hg,hw⟩ := leading_list (p.a - flag f).toNat (by omega)
+  have hh : (val 10 hi : Int) = p.a - flag f := by omega
+  refine ⟨j,⟨lo,e,mi,f,hi⟩,⟨lv,mv,hv,hn,hg⟩,?_⟩
+  simp only [Slab.poly, Quad.scale, ll, ml, le, me, hh]
+  have hA : flag f + (p.a-flag f) = p.a := by omega
+  have hB : flag e + (p.b-flag e+X*flag f)-X*flag f = p.b := by omega
+  have hC : p.c+X*flag e-X*flag e = p.c := by omega
+  change Quad.mk (X*X*(flag f+(p.a-flag f))) (X*(flag e+(p.b-flag e+X*flag f)-X*flag f))
+      (p.c+X*flag e-X*flag e) = Quad.mk (p.a*X*X) (p.b*X) p.c
+  rw [hA,hB,hC]
+  congr 1 <;> ac_rfl
+
+theorem leading_nonneg (d : Slab) : 0 ≤ d.poly.a := by
+  unfold Slab.poly
+  exact Int.mul_nonneg (Int.mul_nonneg (Int.le_of_lt (Int.pow_pos (by decide)))
+    (Int.le_of_lt (Int.pow_pos (by decide))))
+    (Int.add_nonneg (flag_range d.upper).1 (Int.ofNat_nonneg _))
+
+theorem leading_persists (d : Slab) (p : Quad) (j : Nat)
+    (he : d.poly = p.scale (10^j)) (hp : 2 ≤ p.a) :
+    2 ≤ (d.poly.plus d.flip.poly).a := by
+  have hz : 1 ≤ (10:Int)^j := Int.pow_pos (by decide)
+  have h1 := Int.mul_le_mul_of_nonneg_left hz (show 0 ≤ p.a by omega)
+  rw [Int.mul_one] at h1
+  have h2 := Int.mul_le_mul_of_nonneg_left hz (show 0 ≤ p.a*10^j by omega)
+  rw [Int.mul_one] at h2
+  have h3 := leading_nonneg d.flip
+  rw [he]
+  simp only [Quad.plus,Quad.scale]
+  omega
+
+/-- Every fixed ordinary clock has a single exact quadratic on an entire
+tail of widths. No trajectory, bridge class or certificate is assumed. -/
+theorem fixed_clock_form (t : Nat) :
+    ∃ (s : Nat) (p : Quad), 4 ≤ s ∧ 2 ≤ p.a ∧
+      ∀ r : Nat, (orbit (input (r+s)) t : Int) = p.eval (10^r) := by
+  induction t with
+  | zero =>
+    refine ⟨4,(coeff 0).scale (10^2),by decide,by decide,?_⟩
+    intro r
+    rw [Quad.scale_eval,← X07EndpointFactorRigidity.pow_add,show r+4=2+r+2 by omega]
+    exact formula_zero _
+  | succ t ih =>
+    obtain ⟨s,p,hs,hp,he⟩ := ih
+    obtain ⟨j,d,hd,hp'⟩ := realize_quad p hp
+    refine ⟨s+j,d.poly.plus d.flip.poly,by omega,leading_persists d p j hp' hp,?_⟩
+    intro r
+    rw [show r+(s+j)=j+r+s by omega,orbit]
+    apply d.run hd r
+    rw [he,hp',Quad.scale_eval,X07EndpointFactorRigidity.pow_add]
+
+end X07SharedExit
+
+namespace X07SharedExit
+open Lychrel196
+
+theorem choose_bounds (p : Quad) (s : Nat) (ha : 2 ≤ p.a) :
+    ∃ (B : Int) (n : Nat), Sized p B ∧ ∀ r : Nat, n ≤ r → Apart B r s := by
+  let B := max p.a (max (max p.b (-p.b)) (max p.c (-p.c)))
+  have hs : Sized p B := by
+    unfold Sized B
+    omega
+  obtain ⟨n,hn⟩ := big_power (max (64*(B*B)) (B*10^s))
+  refine ⟨B,n,hs,?_⟩
+  intro r hr
+  have ho := int_pow_mono n r hr
+  unfold Apart
+  omega
+
+/-- Each fixed ordinary clock admits one guard predicate for the entire width tail.
+The lower threshold and polynomial may depend on the clock. -/
+theorem fixed_clock_criterion (t : Nat) :
+    ∃ (K s : Nat) (p : Quad), 4 ≤ s ∧ s ≤ K ∧
+      ∀ k : Nat, K ≤ k →
+        (orbit (input k) t : Int) = p.eval (10^(k-s)) ∧
+        (Larger k (orbit (input k) t) ↔ Predicted p s) := by
+  obtain ⟨s,p,hs,ha,hform⟩ := fixed_clock_form t
+  obtain ⟨B,n,hp,hapart⟩ := choose_bounds p s ha
+  refine ⟨n+s,s,p,hs,by omega,?_⟩
+  intro k hk
+  obtain ⟨r,rfl⟩ : ∃ r, k = r+s := ⟨k-s,by omega⟩
+  rw [Nat.add_sub_cancel]
+  exact ⟨hform r,larger_guard_iff p B r s _ (hform r) hp (hapart r (by omega))⟩
+
+theorem fixed_clock_stability (t : Nat) :
+    ∃ K : Nat, 4 ≤ K ∧ ∀ k l : Nat, K ≤ k → K ≤ l →
+      (Larger k (orbit (input k) t) ↔ Larger l (orbit (input l) t)) := by
+  obtain ⟨K,s,p,hs,hK,h⟩ := fixed_clock_criterion t
+  exact ⟨K,by omega,fun k l hk hl => (h k hk).2.trans (h l hl).2.symm⟩
+
+/-- The whole set of return clocks through T stabilizes. No single width
+threshold independent of T is asserted. -/
+theorem finite_history_stability (T : Nat) :
+    ∃ K : Nat, 4 ≤ K ∧ ∀ k l : Nat, K ≤ k → K ≤ l →
+      ∀ t : Nat, t ≤ T →
+        (Larger k (orbit (input k) t) ↔ Larger l (orbit (input l) t)) := by
+  induction T with
+  | zero =>
+    obtain ⟨K,hK,h⟩ := fixed_clock_stability 0
+    refine ⟨K,hK,?_⟩
+    intro k l hk hl t ht
+    rw [show t = 0 by omega]
+    exact h k l hk hl
+  | succ T ih =>
+    obtain ⟨K,hK,h⟩ := ih
+    obtain ⟨J,_,hj⟩ := fixed_clock_stability (T+1)
+    refine ⟨max K J,by omega,?_⟩
+    intro k l hk hl t ht
+    by_cases he : t = T+1
+    · rw [he]
+      exact hj k l (by omega) (by omega)
+    · exact h k l (by omega) (by omega) t (by omega)
+
+end X07SharedExit

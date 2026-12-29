@@ -1,0 +1,69 @@
+import Seed18Cuts
+import P196.FoldedDFAMonitor.ForcedTransitionCollisions.Letters
+
+/-! On any injective 18 action two arithmetic progressions of impossible
+    incoming words are nevertheless accepted. The converse obstruction
+    needs an extra cut hypothesis and is not a bare Horn consequence. -/
+namespace Fusion196.Seed18Image
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety
+open Fusion196.TerminalSaturation Fusion196.Loops
+set_option autoImplicit false
+set_option Elab.async false
+
+variable {N : Nat}
+
+private theorem repeated_return (M : DFA N) (a : Fin N) (p : Nat)
+    (hp : M.run a (List.replicate p 18) = a) (i : Nat) :
+    M.run a (List.replicate (i*p) 18) = a := by
+  induction i with
+  | zero => rw [Nat.zero_mul]; rfl
+  | succ i ih =>
+    rw [Nat.succ_mul, reps, DFA.run_append, ih, hp]
+
+/-- For an arbitrary seeded DFA, injectivity of 18 entails an entire
+    product of positive-period progressions of accepted substitutes.
+    Neither period is bounded in advance. -/
+theorem unreachable_grid (M : DFA N) (ha : M.accepts seed)
+    (hi : injectiveLetter M 18) (R S : Nat) :
+    ∃ p q, R < p ∧ S < q ∧ ∀ i j : Nat,
+      M.accepts (insertedSeed (i*p) (j*q)) ∧
+      (∀ L x, Admissible L x →
+        foldPrefix (nextWidth x L) (nextColumns x L) ≠ insertedSeed (i*p) (j*q)) ∧
+      (∀ t d W, Canonical (Lychrel196.orbit 196 t) d W →
+        foldPrefix W (columnSum d W) = insertedSeed (i*p) (j*q) →
+        t = 0 ∧ i = 0 ∧ j = 0) := by
+  obtain ⟨a, hp⟩ := long_return hi M.start (R+1)
+  obtain ⟨b, hq⟩ := long_return hi (M.step M.start 7) (S+1)
+  refine ⟨R+1+a, S+1+b, by omega, by omega, ?_⟩
+  intro i j
+  refine ⟨?_, fun L x hx => no_folded_parent x L _ _ hx, ?_⟩
+  · rw [accepts_iff_mask, repeated_return M _ _ hp i, repeated_return M _ _ hq j]
+    exact ha
+  · intro t d W hd he
+    obtain ⟨ht,hr,hs⟩ := actual196_only_initial _ _ _ _ _ hd he
+    have hi0 : i = 0 := (Nat.mul_eq_zero.mp hr).resolve_right (by omega)
+    have hj0 : j = 0 := (Nat.mul_eq_zero.mp hs).resolve_right (by omega)
+    exact ⟨ht,hi0,hj0⟩
+
+theorem noninjective_eighteen (M : DFA N) (ha : M.accepts seed)
+    (h : RespectsCuts M) : ¬ injectiveLetter M 18 := by
+  intro hi
+  obtain ⟨k,hk⟩ := long_return hi M.start 1
+  exact (neither_returns M h ha (1+k) (by omega)).1 hk
+
+/-- The prior 0..17 result is used unchanged. Only the 18 case requires
+    that the accepted language respect both seed cuts. -/
+theorem all_letters_under_guard (B : BooleanDFA N)
+    (raw : Fin N → MonitorState → Bool) (rb : State → Fin N → Fin N → Bool)
+    (pass : checkBooleanCertificate196 B raw rb = true)
+    (h : RespectsCuts B.toDFA) (x : Nat) (hx : x ≤ 18) :
+    ¬ injectiveLetter B.toDFA x := by
+  by_cases hl : x < 18
+  · exact forced_collisions B raw rb pass x hl
+  · have he : x = 18 := by omega
+    subst x
+    simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass
+    exact noninjective_eighteen _ ((checkActual196Seed_iff B).mp pass.2.2.2) h
+
+end Fusion196.Seed18Image

@@ -1,0 +1,105 @@
+import P196.Direct196Overflow.SignedPopulation
+import P196.Direct196Overflow.BinaryFrontier
+
+namespace P196.Direct196Overflow.Population
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+open DecimalMass P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1500000
+
+/-- Scan possible totals once. The signed observation determines the two
+shares linearly. The extra checks preserve positivity at the units end. -/
+def compatible (s N R L : Nat) (O : Int) (H : Nat) : Bool :=
+  accepts s N R L H &&
+    decide (22 ≤ 11*(H : Int)+O ∧ 0 ≤ 11*(H : Int)-O ∧
+      (11*(H : Int)+O)%22 = 0 ∧
+      11*(H : Int)+O ≤ 11*(((L+1)/2 : Nat) : Int) ∧
+      11*(H : Int)-O ≤ 11*((L/2 : Nat) : Int))
+
+def possible (s N R L : Nat) (O : Int) : Bool :=
+  (List.range (L/2+1)).any (compatible s N R L O)
+
+/-- The scan checks exactly the existence of a pair of integer
+populations that passes both scalar tests. -/
+theorem compatible_iff (s N R L : Nat) (O : Int) (H : Nat) :
+    compatible s N R L O H = true ↔
+      ∃ E F, E+F = H ∧ splitAccepts s N R L O E F = true := by
+  simp only [compatible, splitAccepts, Bool.and_eq_true, decide_eq_true_eq]
+  constructor
+  · intro h
+    let E := (11*(H : Int)+O).toNat / 22
+    let F := (11*(H : Int)-O).toNat / 22
+    have he : E+F = H := by unfold E F; omega
+    refine ⟨E,F,he,he.symm ▸ h.1,?_⟩
+    unfold E F
+    omega
+  · rintro ⟨E,F,rfl,ha,hb⟩
+    exact ⟨ha, by omega⟩
+
+theorem possible_iff (s N R L : Nat) (O : Int) :
+    possible s N R L O = true ↔ ∃ E F, splitAccepts s N R L O E F = true := by
+  rw [possible, List.any_eq_true]
+  constructor
+  · rintro ⟨H,_,h⟩
+    obtain ⟨E,F,_,ha⟩ := (compatible_iff _ _ _ _ _ _).mp h
+    exact ⟨E,F,ha⟩
+  · rintro ⟨E,F,h⟩
+    refine ⟨E+F, List.mem_range.mpr ?_, (compatible_iff _ _ _ _ _ _).mpr ⟨E,F,rfl,h⟩⟩
+    simp only [splitAccepts, Bool.and_eq_true, accepts, decide_eq_true_eq] at h
+    omega
+
+/-- Scalar example only. A total passes, but placing its only pair on
+the odd positions contradicts the mandatory head at an even position. -/
+theorem strict_scalar_example :
+    accepts 8 1 1 5 1 = true ∧ possible 8 1 1 5 (-11) = false ∧
+      possible 8 1 1 5 11 = true := by
+  decide
+
+/-- No supplied parent or growth bit is needed to reject a complete
+exceptional mask. The two windows can have unrelated lengths. -/
+theorem actual_exceptional_possible (s N r L : Nat)
+    (c d W : Nat → Nat) (K : Nat → Int)
+    (hc : Window s N c) (hr : 3 ≤ r) (ht : s+N = r+6)
+    (hw : Canonical121.Window (orbit 196 r) W K)
+    (hd : Canonical (orbit 196 (s+N)) d L)
+    (hex : columnSum d L 0 = 11 ∧
+      ∀ i, i < L → columnSum d L i = 0 ∨ columnSum d L i = 11) :
+    possible s N (signature c N) L (Canonical121.oddCell W K 6) = true := by
+  have hpos : 1 ≤ s+N := by omega
+  obtain ⟨p,M,hp⟩ := canonical_exists _ (orbit_positive 196 (by decide) (s+N-1))
+  have hd' : Canonical (step (orbit 196 (s+N-1))) d L := by
+    change Canonical (orbit 196 (s+N-1+1)) d L
+    rwa [Nat.sub_add_cancel hpos]
+  obtain ⟨hn,hm⟩ := BinaryCore.previous_zero _ M L p d hp hd' hex.1
+  subst M
+  have ho := ((overflow_palindrome_iff d L hd.1 hd.2.1).mpr hex).1
+  have hs := step_palindrome_iff_overflow d L hd.1 hd.2.1 hd.2.2.1 ho
+  rw [hd.2.2.2] at hs
+  have prof := actual196_profile _ _ p d hpos hp hd hn ho (hs.mpr hex)
+  have he := split_sound s N L c _ d hc hd prof
+  have hcan : Canonical (orbit 196 (r+6)) d L := ht ▸ hd
+  rw [(Canonical121.actual196_memory r hr W K hw d L hcan).1] at he
+  exact (possible_iff _ _ _ _ _).mpr ⟨_,_,he⟩
+
+/-- An arithmetic rejection removes the overflow alternative. The
+all-low alternative remains exact. There is no width bound here. -/
+theorem rejected_iff_low (s N r L : Nat) (c d W : Nat → Nat) (K : Nat → Int)
+    (hc : Window s N c) (hr : 3 ≤ r) (ht : s+N = r+6)
+    (hw : Canonical121.Window (orbit 196 r) W K)
+    (hd : Canonical (orbit 196 (s+N)) d L)
+    (hno : possible s N (signature c N) L (Canonical121.oddCell W K 6) = false) :
+    Palindrome (orbit 196 (s+N+1)) ↔ ∀ i, i < L → columnSum d L i ≤ 9 := by
+  change Palindrome (step (orbit 196 (s+N))) ↔ _
+  have hs := step_palindrome_iff d L hd.1 hd.2.1 hd.2.2.1
+  rw [hd.2.2.2] at hs
+  rw [hs]
+  refine or_iff_left ?_
+  intro hex
+  have hy := actual_exceptional_possible s N r L c d W K hc hr ht hw hd hex
+  simp [hno] at hy
+
+end P196.Direct196Overflow.Population
