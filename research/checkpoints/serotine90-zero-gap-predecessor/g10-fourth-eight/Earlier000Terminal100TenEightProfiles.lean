@@ -244,8 +244,7 @@ theorem actual196000_terminal100_ten_eight_profiles
   have h4W : 4 < W := Nat.lt_of_lt_of_le (by decide : 4 < 6) hW6
   have h5W : 5 < W := Nat.lt_of_lt_of_le (by decide : 5 < 6) hW6
   have hIterU : iterPairs u L 3 = (L, nextColumns r L) := by
-    simp only [iterPairs, nextWidth, hcU0, hcV0, hcR0, if_true]
-    rfl
+    simp only [iterPairs, nextWidth, hcU0, hcV0, hcR0, if_true] <;> rfl
   have hMapG5 : nextColumns r L 5 = columnSum g W 5 := by
     have hm := hPrevious.1.1.1.2.1 5 h5W
     change (iterPairs u L 3).2 5 = columnSum g W 5 at hm
@@ -266,8 +265,7 @@ theorem actual196000_terminal100_ten_eight_profiles
     hFlags.2.1
   have hIterD : iterPairs rawG W 3 = (W + 1, rawD) := by
     simp only [iterPairs, nextWidth, hGMode, Nat.one_ne_zero,
-      if_false, hERaw, hBRaw, if_true]
-    rfl
+      if_false, hERaw, hBRaw, if_true] <;> rfl
   have hZW : Z = W + 1 := hPrevious.2.1.2.1
   have h4Z : 4 < Z := by
     rw [hZW]

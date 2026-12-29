@@ -1,0 +1,88 @@
+# NOT_EXECUTED_NOT_DEPLOYED template. Root owns activation after independent review.
+# Future active path: .github/workflows/serotine90-incoming-continuation.yml
+name: P196 Two measured Std scalar proof repairs
+on:
+  push:
+    branches:
+      - research/serotine90-zero-gap-predecessor-20261224
+    paths:
+      - .github/workflows/serotine90-incoming-continuation.yml
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: serotine90-incoming-continuation
+  cancel-in-progress: false
+jobs:
+  std_scalar_repairs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      LEAN_NUM_THREADS: "1"
+      LC_ALL: C
+    steps:
+      - name: Checkout the exact research branch commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: research/checkpoints/serotine90-zero-gap-predecessor/std-scalar-measured-repair-hosted
+          persist-credentials: false
+      - name: Authenticate reviewed runner and frozen inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/std-scalar-measured-repair-hosted/StdScalarMeasuredRepair.py)" = "64b617096a6986dbbf557e7a5c4c6c392159be7b"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/std-scalar-measured-repair-hosted/Manifest.json)" = "f7980f9f4543c81247e9d9dc981ae214d4a806bb"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/std-scalar-measured-repair-hosted/BlobCacheIndex.json)" = "c291eecc78f976823b88e1b1c110161379615b58"
+      - name: Restore the exact original checker donor artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "18135378743"
+          run-id: "52501904599"
+          repository: taco-jpg/p196-algorithm
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/p196-accepted-resume-prefix
+      - name: Install the observed elan bootstrap
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/p196-std-scalar-measured-repair-elan-init.sh"
+          printf '%s  %s\n' '4e745b036b1b79a11c88efd607032cf10bf81ed51eada7a8428078975cb26727' "$RUNNER_TEMP/p196-std-scalar-measured-repair-elan-init.sh" | sha256sum -c -
+          sh "$RUNNER_TEMP/p196-std-scalar-measured-repair-elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify two measured scalar proof repairs with the original three-gate driver
+        shell: bash
+        env:
+          P196_BLOB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/serotine90-zero-gap-predecessor/std-scalar-measured-repair-hosted/StdScalarMeasuredRepair.py \
+            --manifest research/checkpoints/serotine90-zero-gap-predecessor/std-scalar-measured-repair-hosted/Manifest.json \
+            --blob-cache research/checkpoints/serotine90-zero-gap-predecessor/std-scalar-measured-repair-hosted/blob-cache \
+            --cache-index research/checkpoints/serotine90-zero-gap-predecessor/std-scalar-measured-repair-hosted/BlobCacheIndex.json \
+            --donor "$RUNNER_TEMP/p196-accepted-resume-prefix" \
+            --evidence "$RUNNER_TEMP/p196-std-scalar-measured-repair-evidence" \
+            --execute
+      - name: Copy original native receipts logs and accepted object
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/std-scalar-measured-repair-hosted/ExportNativeEvidence.py)" = "504e92d4be17cc2ec26d10fe358d12a8416e7c8b"
+          python3 research/checkpoints/serotine90-zero-gap-predecessor/std-scalar-measured-repair-hosted/ExportNativeEvidence.py \
+            "$RUNNER_TEMP/p196-std-scalar-measured-repair-evidence" \
+            research/checkpoints/serotine90-zero-gap-predecessor/std-scalar-measured-repair-hosted/Manifest.json
+      - name: Preserve completed stages and historical failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-std-scalar-measured-repair-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-std-scalar-measured-repair-evidence
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: warn
+          retention-days: 90
