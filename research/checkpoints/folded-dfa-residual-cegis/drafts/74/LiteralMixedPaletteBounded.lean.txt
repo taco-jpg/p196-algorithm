@@ -1,0 +1,85 @@
+import LiteralMixedPaletteReverse
+namespace Fusion196.LiteralMixedPaletteBounded
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralGrowthTrimPalette Fusion196.LiteralGrowthTrimSuffix
+open Fusion196.LiteralNormalizedLeft Fusion196.LiteralTwoPhaseLengthReflect
+open Fusion196.LiteralGrowthPrefixRewrite Fusion196.LiteralMixedPaletteReverse
+open Fusion196.LiteralFlatMarkerAncestry
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The full maximal mixed palette absorbed by the next actual
+growth admits exact four-port inverse ancestry through the
+preceding actual flat step. The residual original prefix is
+short (length+1 = resulting normalized left length), but the
+mixed word can have arbitrarily many alternations. -/
+theorem flat_then_growth_bounded_residual (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hg0 : sampleOverflow C=0) (hg1 : sampleOverflow (advance C)=1)
+    (B : Nat)
+    (hB : (normLeftUpdate ((advance C).left,(advance C).symbol)).1.length≤B)
+    (hshort : B<(advance C).left.length+1) :
+    ∃ u p q tail,
+      (advance C).left.reverse=toggleSix C.symbol::q++tail ∧
+      (∀ a∈q,Palette (toggleSix C.symbol) a) ∧
+      Segment (initial 0) p tail.reverse u ∧
+      C.left.reverse=mixedBackWord C.symbol q (C.symbol/10,C.symbol/10)++p.reverse ∧
+      (u.low,u.high)=mixedBackPorts C.symbol q (C.symbol/10,C.symbol/10) ∧
+      p.length+1=(normLeftUpdate ((advance C).left,(advance C).symbol)).1.length ∧
+      p.length+1≤B ∧
+      q.length+1=paletteCount (advance C).symbol (advance C).left.reverse := by
+  let D := advance C
+  change (normLeftUpdate (D.left,D.symbol)).1.length≤B at hB
+  change B<D.left.length+1 at hshort
+  let K := paletteCount D.symbol D.left.reverse
+  have hc := advance_cert C hp hs
+  have hd : D.symbol=toggleSix C.symbol := hc.toggle
+  have hlen := norm_left_length_growth_formula D hc.physical hc.stable hg1
+  change (normLeftUpdate (D.left,D.symbol)).1.length+K=D.left.length+1 at hlen
+  have hK : K≤D.left.length := by simpa [K] using paletteCount_bound D.symbol D.left.reverse
+  have hpos : 0<K := by omega
+  let q0 := D.left.reverse.take K
+  let tail := D.left.reverse.drop K
+  have hsplit : D.left.reverse=q0++tail := by
+    exact (List.take_append_drop K D.left.reverse).symm
+  have hqlen : q0.length=K := by simp [q0,List.length_take,Nat.min_eq_left (by simpa using hK)]
+  have htailLen : tail.length=D.left.length-K := by simp [tail]
+  have hpal : ∀ a∈q0,Palette (toggleSix C.symbol) a := by
+    have h := (paletteCount_ge_iff D.symbol K D.left.reverse).mp (by change K≤K; omega)
+    simpa [q0,hd] using h.2
+  have hseg := (advance_port_segments C hp hs).1
+  rw [hg0] at hseg
+  obtain ⟨u,p,hu,hword,hport⟩ := reverse_mixed_palette_suffix C.symbol hs hseg rfl (by decide) q0 tail hpal hsplit
+  have hplen := segment_pair_length hu
+  rw [List.length_reverse] at hplen
+  cases hq0 : q0 with
+  | nil => rw [hq0] at hqlen; simp at hqlen; omega
+  | cons b q =>
+    rw [hq0] at hword hport hsplit hqlen
+    have hb := hpal b (by rw [hq0]; simp)
+    rw [List.reverse_append] at hword
+    simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,
+      mixedBackWord,List.cons_append] at hword
+    have hhead := (List.cons.inj hword).1
+    have htail := (List.cons.inj hword).2
+    have hb' : b=toggleSix C.symbol := by
+      rcases hb with h|h
+      · exact h
+      · rw [h] at hhead
+        rcases hs with h6|h12
+        · rw [h6] at hhead
+          simp [stablePort,mixedBackLetter,marker,toggleSix,markerBase] at hhead
+        · rw [h12] at hhead
+          simp [stablePort,mixedBackLetter,marker,toggleSix,markerBase] at hhead
+    rw [hb'] at hsplit htail hport
+    simp only [mixedBackPort,stablePort,mixedBackPorts,if_pos rfl] at htail hport
+    refine ⟨u,p,q,tail,hsplit,?_,hu,htail,hport,?_,?_,?_⟩
+    · intro a ha; apply hpal a; rw [hq0]; simp [ha]
+    · change p.length+1=(normLeftUpdate (D.left,D.symbol)).1.length; omega
+    · omega
+    · simpa using hqlen
+
+#print axioms flat_then_growth_bounded_residual
+end Fusion196.LiteralMixedPaletteBounded

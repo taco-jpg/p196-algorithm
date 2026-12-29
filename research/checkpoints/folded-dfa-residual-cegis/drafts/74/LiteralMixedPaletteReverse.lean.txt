@@ -1,0 +1,114 @@
+import LiteralAnchorMarkerSuffix
+namespace Fusion196.LiteralMixedPaletteReverse
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.OrbitCuts Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralNormalizedTrimEndpoints Fusion196.LiteralGrowthTrimPalette
+open Fusion196.LiteralFlatMarkerAncestry Fusion196.LiteralMarkerRunReverse
+set_option autoImplicit false
+set_option Elab.async false
+
+def stableBase (x : Nat) : Nat := if x=6 then 6 else 3
+
+/-- Flat stable emission at an arbitrary genuine incoming/outgoing
+carry, not only at the stable homogeneous port. -/
+theorem flat_stable_label_backstep (x a : Nat) {u v : State}
+    (hx : x=6∨x=12) (h : Transition u a v)
+    (hg : u.overflow=0) (hl : u.low≤1) :
+    emit u a v.high=toggleSix x ↔
+      (a=stableBase x+10*v.low-v.high ∧ u.low=v.high ∧ u.high=v.low) := by
+  have ha := h.1
+  have hb := h.2.2.1
+  have hlo := congrArg State.low h.2.2.2.2
+  change v.low=(a+u.low)/10 at hlo
+  have hhi := h.2.2.2.1
+  change (a+v.high)/10=u.high at hhi
+  have hv : v.low≤1 := by omega
+  have hv0 : v.low=0∨v.low=1 := by omega
+  have hh0 : v.high=0∨v.high=1 := by omega
+  have hl0 : u.low=0∨u.low=1 := by omega
+  rcases hx with rfl|rfl <;> rcases hv0 with hv'|hv' <;>
+    rcases hh0 with hh'|hh' <;> rcases hl0 with hl'|hl' <;>
+    simp [emit,hg,toggleSix,stableBase,hv',hh',hl'] at hlo hhi ⊢ <;> omega
+
+/-- Reverse step on the exact two output alphabet symbols.
+Only use when the output belongs to the next-phase palette. -/
+def mixedBackLetter (x a : Nat) (p : Nat×Nat) : Nat :=
+  if a=toggleSix x then stableBase x+10*p.1-p.2 else markerBase x+10*p.1
+
+def mixedBackPort (x a : Nat) (p : Nat×Nat) : Nat×Nat :=
+  if a=toggleSix x then (p.2,p.1) else backMarkerPort p
+
+def mixedBackWord (x : Nat) : List Nat→(Nat×Nat)→List Nat
+  | [],_=>[]
+  | a::as,p=>mixedBackLetter x a p::mixedBackWord x as (mixedBackPort x a p)
+
+def mixedBackPorts (x : Nat) : List Nat→(Nat×Nat)→Nat×Nat
+  | [],p=>p
+  | a::as,p=>mixedBackPorts x as (mixedBackPort x a p)
+
+theorem mixed_backstep (x a : Nat) {u v : State}
+    (hx : x=6∨x=12) (h : Transition u a v)
+    (hg : u.overflow=0) (hl : u.low≤1)
+    (hpal : Palette (toggleSix x) (emit u a v.high)) :
+    a=mixedBackLetter x (emit u a v.high) (v.low,v.high) ∧
+      (u.low,u.high)=mixedBackPort x (emit u a v.high) (v.low,v.high) := by
+  rcases hpal with he|he
+  · obtain ⟨ha,hlo,hhi⟩ := (flat_stable_label_backstep x a hx h hg hl).mp he
+    rw [he]; simp [mixedBackLetter,mixedBackPort,ha,hlo,hhi]
+  · obtain ⟨ha,hlo,hhi⟩ := (flat_marker_backstep x a hx h hg hl).mp he
+    have hn : marker (toggleSix x)≠toggleSix x := by
+      rcases hx with rfl|rfl <;> decide
+    rw [he]; simp [mixedBackLetter,mixedBackPort,ha,hlo,hhi,hn,backMarkerPort]
+
+theorem mixed_back_length (x : Nat) (q : List Nat) (p : Nat×Nat) :
+    (mixedBackWord x q p).length=q.length := by
+  induction q generalizing p with
+  | nil => rfl
+  | cons a q ih => simp [mixedBackWord,ih]
+
+/-- Exact inverse of ANY mixed stable/marker flat suffix. Each
+literal output selects one of the two deterministic carry maps,
+with exact original residual prefix and residual carry. -/
+theorem reverse_mixed_palette_suffix (x : Nat) (hx : x=6∨x=12)
+    {s t : State} {xs ys : List Nat} (h : Segment s xs ys t)
+    (hg : s.overflow=0) (hl : s.low≤1) (q r : List Nat)
+    (hq : ∀ a∈q,Palette (toggleSix x) a)
+    (he : ys.reverse=q++r) :
+    ∃ u p, Segment s p r.reverse u ∧
+      xs.reverse=mixedBackWord x q (t.low,t.high)++p.reverse ∧
+      (u.low,u.high)=mixedBackPorts x q (t.low,t.high) := by
+  induction q generalizing t xs ys with
+  | nil =>
+    have hr : ys=r.reverse := by simpa using congrArg List.reverse he
+    exact ⟨t,xs,hr ▸ h,rfl,rfl⟩
+  | cons b q ih =>
+    cases hx' : xs.reverse with
+    | nil =>
+      have hnil : xs=[] := by simpa using congrArg List.reverse hx'
+      rw [hnil] at h
+      cases h
+      simp at he
+    | cons a as =>
+      have hsrc : xs=as.reverse++[a] := by simpa using congrArg List.reverse hx'
+      rw [hsrc] at h
+      obtain ⟨v,zs,hpre,htr,hout⟩ := segment_snoc h
+      have hv := segment_end_low_bit hpre hl
+      have hvg := segment_overflow_same hpre
+      rw [hg] at hvg
+      rw [hout,List.reverse_append] at he
+      simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,List.cons_append] at he
+      have e := (List.cons.inj he).1
+      have et := (List.cons.inj he).2
+      have hb : Palette (toggleSix x) b := hq b (by simp)
+      obtain ⟨ha,hport⟩ := mixed_backstep x a hx htr hvg hv (e.symm ▸ hb)
+      rw [e] at ha hport
+      obtain ⟨u,p,hu,hword,hp⟩ := ih hpre (fun z hz=>hq z (by simp [hz])) et
+      rw [hport] at hword hp
+      simp only [List.reverse_reverse] at hword
+      exact ⟨u,p,hu,by simp [mixedBackWord,ha,hword],hp⟩
+
+#print axioms flat_stable_label_backstep
+#print axioms mixed_backstep
+#print axioms mixed_back_length
+#print axioms reverse_mixed_palette_suffix
+end Fusion196.LiteralMixedPaletteReverse

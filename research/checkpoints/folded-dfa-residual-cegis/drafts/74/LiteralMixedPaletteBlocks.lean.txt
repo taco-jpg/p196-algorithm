@@ -1,0 +1,69 @@
+import LiteralMixedPaletteReverse
+namespace Fusion196.LiteralMixedPaletteBlocks
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralGrowthTrimPalette
+open Fusion196.LiteralFlatMarkerAncestry Fusion196.LiteralMarkerRunReverse
+open Fusion196.LiteralMixedPaletteReverse
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact composition through one SHARED intermediate port. -/
+theorem mixed_back_ports_append (x : Nat) (a b : List Nat) (p : Nat×Nat) :
+    mixedBackPorts x (a++b) p=mixedBackPorts x b (mixedBackPorts x a p) := by
+  induction a generalizing p with
+  | nil => rfl
+  | cons a as ih => simp [mixedBackPorts,ih]
+
+theorem mixed_back_word_append (x : Nat) (a b : List Nat) (p : Nat×Nat) :
+    mixedBackWord x (a++b) p=mixedBackWord x a p++
+      mixedBackWord x b (mixedBackPorts x a p) := by
+  induction a generalizing p with
+  | nil => rfl
+  | cons a as ih => simp [mixedBackWord,mixedBackPorts,ih]
+
+theorem mixed_back_marker_block (x k : Nat) (hx : x=6∨x=12) (p : Nat×Nat) :
+    mixedBackWord x (List.replicate k (marker (toggleSix x))) p=
+      reverseMarkerWord x k p ∧
+      mixedBackPorts x (List.replicate k (marker (toggleSix x))) p=markerPortBack k p := by
+  have hn : marker (toggleSix x)≠toggleSix x := by rcases hx with rfl|rfl <;> decide
+  induction k generalizing p with
+  | zero => exact ⟨rfl,rfl⟩
+  | succ k ih =>
+    simp [List.replicate_succ,mixedBackWord,mixedBackPorts,mixedBackLetter,mixedBackPort,
+      reverseMarkerWord,markerPortBack,hn,ih]
+
+/-- Two copies of stable output restore *any* carry pair. The
+two exact input letters depend on the orientation of that port. -/
+theorem mixed_back_stable_pair (x l h : Nat) :
+    mixedBackWord x [toggleSix x,toggleSix x] (l,h)=
+      [stableBase x+10*l-h,stableBase x+10*h-l] ∧
+    mixedBackPorts x [toggleSix x,toggleSix x] (l,h)=(l,h) := by
+  simp [mixedBackWord,mixedBackPorts,mixedBackLetter,mixedBackPort]
+
+theorem mixed_back_stable_block (x n j l h : Nat) :
+    mixedBackWord x (List.replicate (2*n+j) (toggleSix x)) (l,h)=
+      (List.replicate n [stableBase x+10*l-h,stableBase x+10*h-l]).flatten++
+        mixedBackWord x (List.replicate j (toggleSix x)) (l,h) ∧
+    mixedBackPorts x (List.replicate (2*n+j) (toggleSix x)) (l,h)=
+      mixedBackPorts x (List.replicate j (toggleSix x)) (l,h) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show 2*(n+1)+j=2+(2*n+j) by omega,←List.replicate_append_replicate,
+      mixed_back_word_append,mixed_back_ports_append]
+    have hpair := mixed_back_stable_pair x l h
+    change mixedBackWord x [toggleSix x,toggleSix x] (l,h)=_ ∧ _ at hpair
+    simp [hpair.1,hpair.2,ih.1,ih.2,List.replicate_succ,List.append_assoc]
+
+theorem mixed_back_stable_port_mod (x k l h : Nat) :
+    mixedBackPorts x (List.replicate k (toggleSix x)) (l,h)=
+      mixedBackPorts x (List.replicate (k%2) (toggleSix x)) (l,h) := by
+  have h := (mixed_back_stable_block x (k/2) (k%2) l h).2
+  rwa [show 2*(k/2)+k%2=k by omega] at h
+
+#print axioms mixed_back_ports_append
+#print axioms mixed_back_word_append
+#print axioms mixed_back_marker_block
+#print axioms mixed_back_stable_pair
+#print axioms mixed_back_stable_block
+#print axioms mixed_back_stable_port_mod
+end Fusion196.LiteralMixedPaletteBlocks
