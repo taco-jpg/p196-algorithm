@@ -1,0 +1,11 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),{H}=require("./hash_runtime.cjs"),{admit}=require("./admit_current.cjs");
+const root=cp.execFileSync("git",["rev-parse","--show-toplevel"],{cwd:__dirname,encoding:"utf8"}).trim(),read=p=>fs.readFileSync(path.join(__dirname,p),"utf8"),L=JSON.parse(read("INPUT_REFERENCE.json"));
+const fetch=o=>{const t=cp.execFileSync("git",["show",o.commit+":"+o.path],{cwd:root,encoding:"utf8",maxBuffer:8*1024*1024}),h=H(t);if(h.bytes!==o.bytes||h.sha256!==o.sha256||h.git_blob!==o.git_blob)throw Error("ordinary input pin");return t;};
+const am=fetch({commit:L.author_input.commit,path:L.author_input.manifest_path,...L.author_input.manifest_pin}),m=JSON.parse(am),base=L.author_input.manifest_path.slice(0,L.author_input.manifest_path.lastIndexOf("/")+1);
+const parts=m.parts.map(p=>JSON.parse(fetch({...p,commit:L.author_input.commit,path:base+p.path}))).sort((a,b)=>a.index-b.index),joined=parts.map(p=>p.content).join("");
+if(H(joined).sha256!==L.author_input.assembled_input_pin.sha256)throw Error("assembled input pin");
+const I=JSON.parse(joined),Z={...JSON.parse(read("ACTUAL_EVIDENCE.json")),ordinary:{}};
+for(const[k,o]of Object.entries(L.received))Z[k]=fetch(o);
+for(const[k,o]of Object.entries(L.ordinary_members))Z.ordinary[k]=fetch(o);
+const result=admit(I,Z,H);process.stdout.write(JSON.stringify(result,null,2)+"\n");if(result.failed)process.exitCode=1;
