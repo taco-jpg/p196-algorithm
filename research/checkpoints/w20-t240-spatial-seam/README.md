@@ -24,7 +24,7 @@ for src in W20Spatial/*.lean.in Audit*.lean.in; do
   cp "$src" "$work/src/${src%.in}"
 done
 cd "$work/src"
-for name in Port Edge Trace; do
+for name in Port Edge Trace Code Shorten Width; do
   lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/$name.olean" "W20Spatial/$name.lean" &&
   "$LEAN4CHECKER" "W20Spatial.$name" &&
   lean -j1 -DwarningAsError=true "Audit$name.lean" || exit 1
@@ -32,3 +32,11 @@ done
 ```
 
 The provider hashes are in `evidence/provider.log`. The exact invocations, elapsed times, source, log and object hashes are in `evidence/attempts/*/receipt.json`. Compiler, checker and imported audits succeeded for p02/p03/p04, e02/e03/e04, t04/t05/t06. The audit logs give the individual axiom lists. Their union is propext, Classical.choice and Quot.sound. Earlier elaboration failures p01, e01, t01 and t02 retain their exact source and output. No failed source is imported.
+
+## Checked width reduction
+
+For every actual accepted cap of width w, choose nonnegative margins m and n with 0 < m+n ≤ w. `W20Spatial.compress_caps` in `W20Spatial/Width.lean.in` produces another original accepted cap of width v with m+n ≤ v ≤ w and v < m+n+160^120. Both margins of every row are literally unchanged. The new table is built by deleting the same columns from all 240 rows. Taking m=23 and n=0 gives `bounded_construction_iff`, a finite upper bound for the original existence problem. This bound is far beyond direct enumeration.
+
+At a legal cut an even row has four carry pairs and ten possible delays. The following odd row has four pairs and zero delay. `W20Spatial/Code.lean.in` proves that the 120 consecutive even/odd pairs have an injective encoding below 160^120. `W20Spatial/Shorten.lean.in` chooses a shortest accepted sublist of an interior interval before a fixed suffix. Each step of this minimal interval consumes a fresh code, including a distinct final cut. The smaller `shorten_with_cover` theorem can use a supplied list covering just the profiles of sublists feeding that suffix.
+
+Successful compile, checker and imported audits are c04/c05/c06, s02/s03/s04 and w07/w08/w09. The nine additional audited endpoints use only propext, Classical.choice and Quot.sound. Original elaboration failures c01, s01, w01 and w04 are preserved with their source bytes. The physical result is existential. It makes no assertion that a particular local edge or path occurs in an actual orbit starting at 196.
