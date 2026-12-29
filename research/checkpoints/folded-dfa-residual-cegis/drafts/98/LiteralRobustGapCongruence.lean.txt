@@ -1,0 +1,101 @@
+import LiteralCoherentGlobalStep
+namespace Fusion196.LiteralRobustGapCongruence
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralUniqueOpposedCut Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedFrameCut
+open Fusion196.LiteralOpposedChain
+open Fusion196.LiteralChainInterval
+open Fusion196.LiteralReanchorPhysical Fusion196.LiteralNestedReanchor Fusion196.LiteralGlobalCutEmbedding Fusion196.LiteralExtendCutContext
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam Fusion196.LiteralCoherentPlace Fusion196.LiteralCoherentGlobalStep Fusion196.LiteralSimultaneousSeamLink
+open Fusion196.PrefixHorizon Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The B-cut of a normalized saturated frame has a literal gap independent
+of the lengths of its two exterior margins, provided both are ≥ B. -/
+theorem cut_gap_margin_independent (S : Seam) (B m n u v : Nat)
+    (hB : 0<B) (hx : A S.left) (hy : A S.right) (hne : S.left≠S.right)
+    (hm : B≤m) (hn : B≤n) (hu : B≤u) (hv : B≤v)
+    (hhead : S.body.head?≠some S.left) (htail : S.body.getLast?≠some S.right)
+    (hsat : gapSwitch B S.left S.right (chosenRLE S.body)=jump S.left S.right)
+    (c : OpposedCut (frameRuns S m n) B S.left S.right)
+    (d : OpposedCut (frameRuns S u v) B S.left S.right) : c.gap=d.gap := by
+  obtain ⟨e⟩:=frame_cut_exists S B B B hx hy hne (by omega) (by omega) hsat
+  have hc0:=frame_runs_canonical S B B hB hB hne hhead htail
+  have eq (a b : Nat) (ha : B≤a) (hb : B≤b)
+      (z : OpposedCut (frameRuns S a b) B S.left S.right) : z.gap=e.gap := by
+    have hcan:=frame_runs_canonical S a b (by omega) (by omega) hne hhead htail
+    have hbig:=frame_opposed_eq_gap S B a b hx hy ha hb
+    rw [hsat,show jump S.left S.right=1 by simp [jump,hne]] at hbig
+    have he : renderRuns (frameRuns S a b)=List.replicate (a-B) S.left++renderRuns (frameRuns S B B)++List.replicate (b-B) S.right := by
+      rw [frame_runs_render,frame_runs_render]
+      have hl : List.replicate (a-B) S.left++List.replicate B S.left=List.replicate a S.left := by
+        rw [List.replicate_append_replicate,show a-B+B=a by omega]
+      have hr : List.replicate B S.right++List.replicate (b-B) S.right=List.replicate b S.right := by
+        rw [List.replicate_append_replicate,show B+(b-B)=b by omega]
+      rw [←hl,←hr]
+      simp only [List.append_assoc]
+    obtain ⟨z',hz',_⟩:=extend_selected_cut _ _ B _ _ e hc0 hcan hne hB _ _ he hbig
+    exact (cut_components_unique _ B _ _ hne z z').2.2.1.trans hz'
+  exact (eq m n hm hn c).trans (eq u v hu hv d).symm
+
+/-- Original physical one-step refinement: a nested robust frame with
+same endpoint labels and margins B+2 determines the global target B-cut
+from its normalized next body, irrespective of the full outer cap. -/
+theorem nested_next_gap (row : Row) (t B : Nat) (S Y : Seam) (p q : Place)
+    (hB : 0<B) (hx : A S.left) (hy : A S.right) (hne : S.left≠S.right)
+    (hSL : S.left=Y.left) (hSR : S.right=Y.right)
+    (hp : Placed row t S p) (hq : Placed row t Y q)
+    (hL : p.cut-p.leftMargin≤q.cut-q.leftMargin)
+    (hR : q.cut+Y.body.length+q.rightMargin≤p.cut+S.body.length+p.rightMargin)
+    (hm : B+2≤p.leftMargin) (hn : B+2≤p.rightMargin)
+    (hu : B+2≤q.leftMargin) (hv : B+2≤q.rightMargin)
+    (hsat : let T:=seamNext S (rowOver row t); gapSwitch B T.left T.right (chosenRLE T.body)=jump T.left T.right)
+    (d : OpposedCut (frameRuns (seamNext S (rowOver row t)) (placeNext S (rowOver row t) p).leftMargin (placeNext S (rowOver row t) p).rightMargin)
+      B (seamNext S (rowOver row t)).left (seamNext S (rowOver row t)).right) :
+    ∃ c : OpposedCut (frameRuns (seamNext Y (rowOver row t)) B B) B (seamNext Y (rowOver row t)).left (seamNext Y (rowOver row t)).right,
+      d.gap=c.gap := by
+  let g:=rowOver row t
+  let T:=seamNext S g
+  let Z:=seamNext Y g
+  let P:=placeNext S g p
+  let Q:=placeNext Y g q
+  have hx' : A Y.left := hSL ▸ hx
+  have hy' : A Y.right := hSR ▸ hy
+  obtain ⟨hP,hPL,hPR,hPm,hPn⟩:=place_next_exact row t S p hp hx hy (by omega) (by omega)
+  obtain ⟨hQ,hQL,hQR,hQm,hQn⟩:=place_next_exact row t Y q hq hx' hy' (by omega) (by omega)
+  change Placed row (t+1) T P at hP
+  change Placed row (t+1) Z Q at hQ
+  change P.cut-P.leftMargin=p.cut-p.leftMargin+1 at hPL
+  change Q.cut-Q.leftMargin=q.cut-q.leftMargin+1 at hQL
+  change P.cut+T.body.length+P.rightMargin=p.cut+S.body.length+p.rightMargin+g-1 at hPR
+  change Q.cut+Z.body.length+Q.rightMargin=q.cut+Y.body.length+q.rightMargin+g-1 at hQR
+  change p.leftMargin≤P.leftMargin+2 at hPm
+  change p.rightMargin≤P.rightMargin+2 at hPn
+  change q.leftMargin≤Q.leftMargin+2 at hQm
+  change q.rightMargin≤Q.rightMargin+2 at hQn
+  have hTL : A T.left:=Native610.SixTemporalInterior.toggle_A _ hx
+  have hTR : A T.right:=Native610.SixTemporalInterior.toggle_A _ hy
+  have hZL : T.left=Z.left:=congrArg toggle hSL
+  have hZR : T.right=Z.right:=congrArg toggle hSR
+  have htne : T.left≠T.right := by
+    change toggle S.left≠toggle S.right
+    rcases hx with h|h <;> rcases hy with h'|h' <;> rw [h,h'] at hne ⊢ <;> first | exact False.elim (hne rfl) | decide
+  have hzne : Z.left≠Z.right := by rw [←hZL,←hZR];exact htne
+  have hzL : A Z.left:=hZL ▸ hTL
+  have hzR : A Z.right:=hZR ▸ hTR
+  have htNorm := (trimNext S g).property.2
+  have hzNorm := (trimNext Y g).property.2
+  have hct:=frame_runs_canonical T P.leftMargin P.rightMargin (by omega) (by omega) htne htNorm.1 htNorm.2
+  have hcz:=frame_runs_canonical Z Q.leftMargin Q.rightMargin (by omega) (by omega) hzne hzNorm.1 hzNorm.2
+  have hbig:=frame_opposed_eq_gap T B P.leftMargin P.rightMargin hTL hTR (by omega) (by omega)
+  change gapSwitch B T.left T.right (chosenRLE T.body)=jump T.left T.right at hsat
+  rw [hsat,show jump T.left T.right=1 by simp [jump,htne]] at hbig
+  have hzs:=nested_saturation row (t+1) P.cut P.leftMargin P.rightMargin Q.cut Q.leftMargin Q.rightMargin B T Z
+    hP hQ (by omega) (by omega) hct hcz (by omega) hzL hzR hzne (by omega) (by omega)
+  obtain ⟨z⟩:=frame_cut_exists Z B Q.leftMargin Q.rightMargin hzL hzR hzne (by omega) (by omega) hzs
+  obtain ⟨c⟩:=frame_cut_exists Z B B B hzL hzR hzne (by omega) (by omega) hzs
+  have he:=nested_global_cut_eq row (t+1) P.cut P.leftMargin P.rightMargin Q.cut Q.leftMargin Q.rightMargin B T Z hP hQ
+    (by omega) (by omega) hct hcz hbig hZL hZR htne hB z d
+  exact ⟨c,he.2.1.trans (cut_gap_margin_independent Z B _ _ B B hB hzL hzR hzne (by omega) (by omega) (by omega) (by omega) hzNorm.1 hzNorm.2 hzs z c)⟩
+
+end Fusion196.LiteralRobustGapCongruence
