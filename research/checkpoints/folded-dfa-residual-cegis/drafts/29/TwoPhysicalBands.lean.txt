@@ -1,0 +1,169 @@
+import TwoBandAlternative
+import SynchronizedCapProgression
+
+namespace Fusion196.TwoPhysicalBands
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PrefixHorizon Native610.CarryCycle Native610.SixTemporalInterior Native610.SixSpacetime
+open Native610.SixUniformAlternative Native610.TwoBandAlternative Native610.SeparatedStableBands
+open Native610.AlternatingHead
+open Native610.PulseAlphabetAncestry (bit)
+open Fusion196.ActualTailTrack Fusion196.ClosedProductivePrefix
+set_option autoImplicit false
+set_option Elab.async false
+
+def Stable (x : Nat) : Prop := A x ∨ x=18
+
+def stableEmit (x : Nat) : Nat := if x=18 then 18 else toggle x
+def stableEdge (g x : Nat) : Table.Edge :=
+  ⟨uniformState g x,x,stableEmit x,uniformState g x⟩
+
+theorem carry_after_18 (n : Nat) (q : Nat→Nat) (hq : Admissible n q)
+    (i : Nat) (hi : i<n) (hx : q i=18) : carry q (i+1)=1 := by
+  have hb := carry_bounded q n hq.2.2.1 i (by omega)
+  unfold carry
+  rw [hx]
+  omega
+
+/-- Exact original port for a homogeneous 18 band: both carry bits
+are one; growth delay is nine, flat sentinel unchanged. -/
+theorem state_at_18 (t i : Nat) (hi : 0<i) (hj : i<(orbit t).size)
+    (hl : (orbit t).col (i-1)=18) (hm : (orbit t).col i=18) :
+    stateAt t i=uniformState (over t) 18 := by
+  let n := (orbit t).size
+  let q := (orbit t).col
+  have hq : Admissible n q := (orbit t).ok
+  have hia : i<n := hj
+  have hl' : q (i-1)=18 := hl
+  have hm' : q i=18 := hm
+  have hlow := carry_after_18 n q hq (i-1) (by omega) hl'
+  rw [show i-1+1=i by omega] at hlow
+  have hm0 : q (n-1-i)=18 := by
+    rw [←hq.2.2.2.1 i hia,hm']
+  have hhigh := carry_after_18 n q hq (n-1-i) (by omega) hm0
+  rw [show n-1-i+1=n-i by omega] at hhigh
+  have hprev : q (n-i)=18 := by
+    have he := hq.2.2.2.1 (i-1) (by omega)
+    rw [show n-1-(i-1)=n-i by omega] at he
+    rw [←he,hl']
+  have hdelay : extended q n (n-i)=9 := by
+    rw [extended,if_pos (by omega),output,hprev,hhigh]
+  change (⟨carry q n,carry q i,carry q (n-i),
+    if carry q n=0 then -1 else Int.ofNat (extended q n (n-i)),decide (0<i)⟩ : State)=
+      uniformState (over t) 18
+  rw [hlow,hhigh,hdelay]
+  simp [uniformState,over,bit,hi,q,n]
+
+theorem emit_18 (g : Nat) (hg : g=0∨g=1) :
+    emit (uniformState g 18) 18 (uniformState g 18).high=18 := by
+  rcases hg with rfl|rfl <;> decide
+
+theorem stable_edge_mem (g x : Nat) (hg : g=0∨g=1) (hx : Stable x) :
+    stableEdge g x∈Table.edges := by
+  rcases hx with hx|rfl
+  · have h18 : x≠18 := by rcases hx with rfl|rfl <;> decide
+    simpa [stableEdge,stableEmit,h18,uniformEdge] using uniform_edge_mem g x hg hx
+  · rcases hg with rfl|rfl <;> decide +kernel
+
+theorem state_at_stable (t i x : Nat) (hi : 0<i) (hj : i<(orbit t).size)
+    (hx : Stable x) (hl : (orbit t).col (i-1)=x) (hm : (orbit t).col i=x) :
+    stateAt t i=uniformState (over t) x := by
+  rcases hx with hx|rfl
+  · exact state_at_uniform t i x hi hj hx hl hm
+  · exact state_at_18 t i hi hj hl hm
+
+theorem actual_stable_edge (t i x : Nat) (hi : 0<i)
+    (hj : i+1<(orbit t).size) (hx : Stable x)
+    (hl : (orbit t).col (i-1)=x) (hm : (orbit t).col i=x)
+    (hr : (orbit t).col (i+1)=x) :
+    actualEdge t i=stableEdge (over t) x := by
+  rcases hx with hx|rfl
+  · have h18 : x≠18 := by rcases hx with rfl|rfl <;> decide
+    simpa [stableEdge,stableEmit,h18,uniformEdge] using
+      actual_uniform_edge t i x hi hj hx hl hm hr
+  · have hs := state_at_18 t i hi (by omega) hl hm
+    have hs' := state_at_18 t (i+1) (by omega) hj (by simpa using hm) hr
+    unfold actualEdge edgeAt
+    rw [hs,hs',hm,emit_18 _ (over_bit t)]
+    rfl
+
+/-- Literal actual band with both exact carry endpoints and every
+individual original edge fixed. No assumption its global maximal
+run is distinct from the other selected band. -/
+structure PhysicalBand (t a m x : Nat) : Prop where
+  positiveCut : 0<a
+  bound : a+m≤half t
+  stable : Stable x
+  firstPort : stateAt t a=uniformState (over t) x
+  lastPort : stateAt t (a+m)=uniformState (over t) x
+  edge : ∀ j, a≤j → j<a+m → actualEdge t j=stableEdge (over t) x
+
+/-- Retain the interior, shrinking precisely one cell on each side
+of the actual homogeneous band so original low/high/delay is fixed. -/
+theorem uniform_to_physical (t a m x : Nat)
+    (h : UniformBand t a (m+1) x) (hx : Stable x) :
+    PhysicalBand t (a+1) m x := by
+  obtain ⟨ha,hb,hall⟩ := h
+  have hsize : a+(m+1)<(orbit t).size := by omega
+  refine ⟨by omega,by unfold half; omega,hx,?_,?_,?_⟩
+  · exact state_at_stable t (a+1) x (by omega) (by omega) hx
+      (hall (a+1-1) (by omega) (by omega)) (hall (a+1) (by omega) (by omega))
+  · exact state_at_stable t (a+1+m) x (by omega) (by omega) hx
+      (hall (a+1+m-1) (by omega) (by omega)) (hall (a+1+m) (by omega) (by omega))
+  · intro j hj hJ
+    exact actual_stable_edge t j x (by omega) (by omega) hx
+      (hall (j-1) (by omega) (by omega)) (hall j (by omega) (by omega))
+      (hall (j+1) (by omega) (by omega))
+
+theorem physical_band_input {t a m x : Nat} (h : PhysicalBand t a m x) :
+    inputSlice t a m=List.replicate m x := by
+  apply List.ext_getElem
+  · simp [inputSlice]
+  · intro i hi hj
+    have hi' : i<m := by simpa using hj
+    have he := h.edge (a+i) (by omega) (by omega)
+    have hx := congrArg Table.Edge.input he
+    simp only [inputSlice,List.getElem_ofFn,List.getElem_replicate]
+    exact hx
+
+theorem physical_band_output {t a m x : Nat} (h : PhysicalBand t a m x) :
+    emitSlice t a m=List.replicate m (stableEmit x) := by
+  apply List.ext_getElem
+  · simp [emitSlice]
+  · intro i hi hj
+    have hi' : i<m := by simpa using hj
+    have he := h.edge (a+i) (by omega) (by omega)
+    have hx := congrArg Table.Edge.output he
+    simp only [emitSlice,List.getElem_ofFn,List.getElem_replicate]
+    exact hx
+
+/-- The exact two-band supply, with actual left/right ordering
+explicitly resolved. At least one input label is six or twelve and
+the other is six/twelve/eighteen. Arbitrary gap retained. -/
+theorem ordered_two_physical_supply
+    (hS : TwoBandSupply A ∨ TwoBandSupply (fun x => x=18)) (B m G : Nat) :
+    ∃ t a b x y, B≤t ∧ a+m+G≤b ∧ PhysicalBand t a m x ∧ PhysicalBand t b m y ∧
+      (A x∨A y) := by
+  have h : SupplyPoint Stable B (m+1) G := by
+    rcases hS with h|h
+    · obtain ⟨t,a,b,x,y,ht,hx,hy,ha,hb,hsep⟩ := h B (m+1) G
+      exact ⟨t,a,b,x,y,ht,hx,Or.inl hy,ha,hb,hsep⟩
+    · obtain ⟨t,a,b,x,y,ht,hx,hy,ha,hb,hsep⟩ := h B (m+1) G
+      exact ⟨t,a,b,x,y,ht,hx,Or.inr hy,ha,hb,hsep⟩
+  obtain ⟨t,a,b,x,y,ht,hx,hy,ha,hb,hsep⟩ := h
+  have hA := uniform_to_physical t a m x ha (Or.inl hx)
+  have hB := uniform_to_physical t b m y hb hy
+  rcases hsep with hsep | hsep
+  · exact ⟨t,a+1,b+1,x,y,ht,by omega,hA,hB,Or.inl hx⟩
+  · exact ⟨t,b+1,a+1,y,x,ht,by omega,hB,hA,Or.inr hx⟩
+
+#print axioms carry_after_18
+#print axioms state_at_18
+#print axioms emit_18
+#print axioms stable_edge_mem
+#print axioms state_at_stable
+#print axioms actual_stable_edge
+#print axioms uniform_to_physical
+#print axioms physical_band_input
+#print axioms physical_band_output
+#print axioms ordered_two_physical_supply
+end Fusion196.TwoPhysicalBands

@@ -1,0 +1,107 @@
+import TwoBandIndependent
+import PeriodicProgressionConflict
+import NumericBridge
+
+namespace Fusion196.TwoBandSafeGrid
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PeriodicProgressionConflict
+open Fusion196.TwoPhysicalBands Fusion196.TwoBandCompact Fusion196.TwoBandIndependent
+open Native610.TwoBandAlternative Native610.SixTemporalInterior Native610.NumericBridge
+open Periodic677
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Original Closed+Safe forces a single compact two-band profile
+with an entire Cartesian grid of virtual words having NO canonical
+numeric palindrome witness at any finite positive time. This is a
+necessary Safe criterion, not a proof that such a grid cannot exist. -/
+theorem cofinal_two_safe_grid {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (hS : TwoBandSupply A ∨ TwoBandSupply (fun x=>x=18)) :
+    ∃ P∈twoProfiles N, ∃ r<commonPeriod N,
+      (∀ B L G, ∃ t a b m g, B≤t ∧ L≤m ∧ G≤g ∧ N≤m ∧ offsetResidue N m=r ∧
+        TwoOccurs M P t a b m g) ∧
+      ∀ i j, ¬NumericBad (twoFamily P (N+r+commonPeriod N*i) (N+r+commonPeriod N*j)) := by
+  obtain ⟨P,hP,r,hr,hco,hacc⟩ := cofinal_two_independent_progressions M hc hseed hS
+  exact ⟨P,hP,r,hr,hco,fun i j hbad => numeric_bad_rejected M hc hs hbad (hacc i j)⟩
+
+/-- A bivariate rejected rectangular arithmetic grid intersects
+the two independent accepted progressions iff each coordinate
+intersects. Matching residues suffice independently; no need to
+require the same exponent multiplier in both bands. -/
+theorem two_grid_rejection_conflict {N : Nat} (M : DFA N) (P : TwoProfile N)
+    (r a b d e : Nat) (hd : 0<d) (he : 0<e)
+    (hacc : ∀ i j, M.accepts (twoFamily P (N+r+commonPeriod N*i) (N+r+commonPeriod N*j)))
+    (hbad : ∀ i j, ¬M.accepts (twoFamily P (a+d*i) (b+e*j)))
+    (hres1 : ∃ j<commonPeriod N, (a+d*j)%commonPeriod N=(N+r)%commonPeriod N)
+    (hres2 : ∃ j<commonPeriod N, (b+e*j)%commonPeriod N=(N+r)%commonPeriod N) : False := by
+  obtain ⟨i,p,hip⟩ := (progression_intersection_iff a d (N+r) (commonPeriod N) hd
+    (common_period_pos N)).mpr hres1
+  obtain ⟨j,q,hjq⟩ := (progression_intersection_iff b e (N+r) (commonPeriod N) he
+    (common_period_pos N)).mpr hres2
+  have ha := hacc i j
+  rw [hip,hjq] at ha
+  exact hbad p q ha
+
+/-- Original PeriodicCriterion can reject ONE coordinate progression
+while the other coordinate is fixed at ANY accepted grid exponent.
+Literal middle and other band are included in the fixed right cap.
+An arithmetic certificate with matching first-coordinate residue
+therefore rules out the entire accepted grid. -/
+theorem left_slice_certificate_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (P : TwoProfile N) (r j0 a d : Nat) (hd : 0<d)
+    (hacc : ∀ i j, M.accepts (twoFamily P (N+r+commonPeriod N*i) (N+r+commonPeriod N*j)))
+    (ports : Ports) (v : Pattern) (rs : List (Ports×Pattern))
+    (hcheck : chainCheck (progressionPattern P.left (stableEmit P.x)
+      ⟨P.middle++List.replicate (N+r+commonPeriod N*j0) (stableEmit P.y)++P.right.pairs,
+        P.right.center⟩ a d) ((ports,v)::rs)=true)
+    (hres : ∃ j<commonPeriod N, (a+d*j)%commonPeriod N=(N+r)%commonPeriod N) : False := by
+  apply progression_certificate_conflict M hc hs P.left (stableEmit P.x)
+    ⟨P.middle++List.replicate (N+r+commonPeriod N*j0) (stableEmit P.y)++P.right.pairs,
+        P.right.center⟩ r a d hd _ ports v rs hcheck hres
+  intro i
+  simpa [twoFamily,bandFamily,List.append_assoc] using hacc i j0
+
+/-- Symmetric certificate on the right coordinate with the left
+band fixed anywhere on its accepted progression. This is not a
+symmetry of physical carries; it is simply exact fixed literal
+prefix of an original PeriodicCriterion pattern. -/
+theorem right_slice_certificate_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (P : TwoProfile N) (r i0 a d : Nat) (hd : 0<d)
+    (hacc : ∀ i j, M.accepts (twoFamily P (N+r+commonPeriod N*i) (N+r+commonPeriod N*j)))
+    (ports : Ports) (v : Pattern) (rs : List (Ports×Pattern))
+    (hcheck : chainCheck (progressionPattern
+      (P.left++List.replicate (N+r+commonPeriod N*i0) (stableEmit P.x)++P.middle)
+      (stableEmit P.y) P.right a d) ((ports,v)::rs)=true)
+    (hres : ∃ j<commonPeriod N, (a+d*j)%commonPeriod N=(N+r)%commonPeriod N) : False := by
+  apply progression_certificate_conflict M hc hs
+    (P.left++List.replicate (N+r+commonPeriod N*i0) (stableEmit P.x)++P.middle)
+    (stableEmit P.y) P.right r a d hd _ ports v rs hcheck hres
+  intro j
+  exact hacc i0 j
+
+/-- Combine the genuine #610 unconditional arithmetic alternative
+with the necessary original Safe grid. Thus a Safe+Closed seed
+machine must either face cofinal original target/defect incidence,
+or permit a fixed compact safe bivariate virtual family at
+independent unbounded exponents. -/
+theorem actual_alternative_safe_grid {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) :
+    Native610.TargetLocalization.Cofinal Native610.TargetEmitted.emittedTargetList ∨
+    Native610.TargetLocalization.Cofinal Native610.TargetLocalization.defectSites ∨
+    ∃ P∈twoProfiles N, ∃ r<commonPeriod N,
+      (∀ B L G, ∃ t a b m g, B≤t ∧ L≤m ∧ G≤g ∧ N≤m ∧ offsetResidue N m=r ∧
+        TwoOccurs M P t a b m g) ∧
+      ∀ i j, ¬NumericBad (twoFamily P (N+r+commonPeriod N*i) (N+r+commonPeriod N*j)) := by
+  rcases actual_target_or_defect_or_two_bands with ht|hd|hS
+  · exact Or.inl ht
+  · exact Or.inr (Or.inl hd)
+  · exact Or.inr (Or.inr (cofinal_two_safe_grid M hc hs hseed hS))
+
+#print axioms actual_alternative_safe_grid
+#print axioms cofinal_two_safe_grid
+#print axioms two_grid_rejection_conflict
+#print axioms left_slice_certificate_conflict
+#print axioms right_slice_certificate_conflict
+end Fusion196.TwoBandSafeGrid

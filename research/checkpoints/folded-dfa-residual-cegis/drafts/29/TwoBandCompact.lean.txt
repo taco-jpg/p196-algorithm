@@ -1,0 +1,163 @@
+import TwoPhysicalBands
+
+namespace Fusion196.TwoBandCompact
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle Native610.AlternatingHead
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack Fusion196.NearCenterTrack Fusion196.SixExactGap
+open Fusion196.ExactKeyShortening Fusion196.CompactBandCaps Fusion196.RecurrentNearProfile Fusion196.UniformCapImage
+open Fusion196.TwoPhysicalBands
+open Native610.SixTemporalInterior Native610.SixSpacetime
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Compact THREE exteriors with exact carry×source DFA keys at each
+of the four original band cuts. Symbols are ORIGINAL input pair
+coefficients; stableEmit gives their actual emitted labels. -/
+structure TwoProfile (N : Nat) where
+  first : Key N
+  firstEnd : Key N
+  second : Key N
+  secondEnd : Key N
+  x : Nat
+  y : Nat
+  left : List Nat
+  middle : List Nat
+  right : Word
+
+def twoFamily {N : Nat} (P : TwoProfile N) (m n : Nat) : Word :=
+  ⟨P.left++List.replicate m (stableEmit P.x)++P.middle++
+      List.replicate n (stableEmit P.y)++P.right.pairs,P.right.center⟩
+
+/-- Exact actual two-band profile plus independent compact
+three-exterior paths. Literal original terminal extra and center
+retained; middle includes exact carry and source state semantics
+even if its chronological compressed output is empty. -/
+structure TwoOccurs {N : Nat} (M : DFA N) (P : TwoProfile N)
+    (t a b L G : Nat) : Prop where
+  firstBand : PhysicalBand t a L P.x
+  secondBand : PhysicalBand t b L P.y
+  gap : a+L+G≤b
+  oneSixTwelve : A P.x∨A P.y
+  firstKey : keyAt M t a=P.first
+  firstEndKey : keyAt M t (a+L)=P.firstEnd
+  secondKey : keyAt M t b=P.second
+  secondEndKey : keyAt M t (b+L)=P.secondEnd
+  leftHead : P.left.head?=some (actualEdge t 0).output
+  leftBound : P.left.length≤(keys N).length
+  middleBound : P.middle.length+1≤(keys N).length
+  rightBound : P.right.pairs.length≤(keys N).length
+  leftSub : P.left.Sublist (emitSlice t 0 a)
+  middleSub : P.middle.Sublist (emitSlice t (a+L) (b-(a+L)))
+  rightRecords : ∃ r, r.Sublist (emitSlice t (b+L) (half t-(b+L))) ∧
+    P.right=⟨r++(terminalOut t).pairs,(terminalOut t).center⟩
+  leftPath : PrefixWitness M P.first.1 P.first.2 P.left
+  middlePath : ∃ ks, KeyTrace M P.firstEnd P.second P.middle ks
+  rightPositive : OutputResidual M P.secondEnd P.right
+
+def stableLabels : List Nat := [6,12,18]
+
+theorem stable_label_mem (x : Nat) (h : Stable x) : x∈stableLabels := by
+  rcases h with h|rfl
+  · rcases h with rfl|rfl <;> simp [stableLabels]
+  · simp [stableLabels]
+
+def twoProfiles (N : Nat) : List (TwoProfile N) :=
+  (keys N).flatMap (fun a => (keys N).flatMap (fun b =>
+  (keys N).flatMap (fun c => (keys N).flatMap (fun d =>
+  stableLabels.flatMap (fun x => stableLabels.flatMap (fun y =>
+  (listsUpTo (keys N).length).flatMap (fun p =>
+  (listsUpTo (keys N).length).flatMap (fun q =>
+  (wordsUpTo (keys N).length).map (fun s => ⟨a,b,c,d,x,y,p,q,s⟩)))))))))
+
+private theorem word_mem_bound (n : Nat) (w : Word) (hl : w.pairs.length≤n)
+    (hb : ∀ x∈w.pairs, x≤18) (hc : ∀ x, w.center=some x → x≤18) :
+    w∈wordsUpTo n := by
+  apply List.mem_flatMap.mpr
+  refine ⟨w.pairs,listsUpTo_mem _ _ hl hb,?_⟩
+  apply List.mem_map.mpr
+  refine ⟨w.center,?_,?_⟩
+  · cases he : w.center with
+    | none => simp [centers]
+    | some x => exact List.mem_cons_of_mem _ (List.mem_map.mpr
+        ⟨x,List.mem_range.mpr (by have := hc x he; omega),rfl⟩)
+  · cases w
+    rfl
+
+/-- Keep both physical bands whole, shorten left, middle, right
+independently through exact original source/carry keys. Middle starts
+at end of first band and ends at start of second, so neither
+carry/delay nor input DFA state is changed by the compressed gap.
+Left retains literal actual first edge; right retains actual terminal
+extra and center. -/
+theorem compact_two_at {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a b L G x y : Nat)
+    (hA : PhysicalBand t a L x) (hB : PhysicalBand t b L y)
+    (hgap : a+L+G≤b) (hxy : A x∨A y) :
+    ∃ P∈twoProfiles N, TwoOccurs M P t a b L G := by
+  obtain ⟨p,ps,hp,hps,hpl,hhead⟩ := actual_head_short_trace M t a hA.positiveCut
+    (by have := hA.bound; omega)
+  obtain ⟨q,qs,hq,hqs,hql⟩ := actual_short_trace M t (a+L) (b-(a+L))
+    (by have := hB.bound; omega)
+  rw [show a+L+(b-(a+L))=b by omega] at hq
+  obtain ⟨r,rs,hr,hrs,hrl⟩ := actual_short_trace M t (b+L) (half t-(b+L))
+    (by have := hB.bound; omega)
+  rw [show b+L+(half t-(b+L))=half t by have := hB.bound; omega] at hr
+  let s : Word := ⟨r++(terminalOut t).pairs,(terminalOut t).center⟩
+  let P : TwoProfile N := ⟨keyAt M t a,keyAt M t (a+L),keyAt M t b,keyAt M t (b+L),x,y,p,q,s⟩
+  have hterminal := actual_terminal_residual M hc hseed t
+  have hv : OutputResidual M (keyAt M t (b+L)) s := trace_prepend hr (terminalOut t) hterminal
+  have hpre := extend_prefix hp [] (actual_initial_prefix M t)
+  simp only [List.nil_append,Nat.zero_add] at hpre
+  have hkey : ∀ j, j≤half t → keyAt M t j∈keys N := fun j hj =>
+    (keys_mem _).mpr (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok hj)
+  have ha := hkey a (by have := hA.bound; omega)
+  have hb := hkey (a+L) hA.bound
+  have hc' := hkey b (by have := hB.bound; omega)
+  have hd := hkey (b+L) hB.bound
+  have hpm := listsUpTo_mem (keys N).length p hpl
+    (fun z hz => emitted_label_bound t 0 a (by have := hA.bound; omega) z (hps.subset hz))
+  have hqm := listsUpTo_mem (keys N).length q (by omega)
+    (fun z hz => emitted_label_bound t (a+L) (b-(a+L)) (by have := hB.bound; omega) z (hqs.subset hz))
+  have hsl : s.pairs.length≤(keys N).length := by
+    have htc := terminal_cap_bound t
+    simp only [s,List.length_append]
+    omega
+  have hlegal := residual_legal M (keyAt M t (b+L)) s hv
+  have hsc : ∀ z, s.center=some z → z≤18 := by
+    intro z hz
+    have hcv := hlegal.2
+    rw [hz] at hcv
+    have hh : z<19 := hcv.1
+    omega
+  have hsm := word_mem_bound _ s hsl hlegal.1 hsc
+  have hxm := stable_label_mem x hA.stable
+  have hym := stable_label_mem y hB.stable
+  refine ⟨P,?_,?_⟩
+  · exact List.mem_flatMap.mpr ⟨_,ha,List.mem_flatMap.mpr ⟨_,hb,List.mem_flatMap.mpr ⟨_,hc',
+      List.mem_flatMap.mpr ⟨_,hd,List.mem_flatMap.mpr ⟨_,hxm,List.mem_flatMap.mpr ⟨_,hym,
+      List.mem_flatMap.mpr ⟨p,hpm,List.mem_flatMap.mpr ⟨q,hqm,List.mem_map.mpr ⟨s,hsm,rfl⟩⟩⟩⟩⟩⟩⟩⟩⟩
+  · exact ⟨hA,hB,hgap,hxy,rfl,rfl,rfl,rfl,hhead,hpl,hql,hsl,hps,hqs,⟨r,hrs,rfl⟩,hpre,⟨qs,hq⟩,hv⟩
+
+/-- Without changing either original physical band at all, the
+three compact exteriors already yield the accepted same-length
+two-band virtual word. -/
+theorem compact_two_accepted {N : Nat} (M : DFA N) (hc : Closed M)
+    (P : TwoProfile N) (t a b L G : Nat) (h : TwoOccurs M P t a b L G) :
+    M.accepts (twoFamily P L L) := by
+  obtain ⟨ks,hA⟩ := actual_trace M t a L h.firstBand.bound
+  obtain ⟨ls,hB⟩ := actual_trace M t b L h.secondBand.bound
+  obtain ⟨ms,hmid⟩ := h.middlePath
+  rw [h.firstKey,h.firstEndKey,physical_band_output h.firstBand] at hA
+  rw [h.secondKey,h.secondEndKey,physical_band_output h.secondBand] at hB
+  have hb := trace_prepend hB P.right h.rightPositive
+  have hm := trace_prepend hmid _ hb
+  have ha := trace_prepend hA _ hm
+  have hacc := closed_output_residual_order M hc _ _ P.left (outLE_refl M _) h.leftPath _ ha
+  simpa only [twoFamily,List.append_assoc] using hacc
+
+#print axioms stable_label_mem
+#print axioms compact_two_at
+#print axioms compact_two_accepted
+end Fusion196.TwoBandCompact

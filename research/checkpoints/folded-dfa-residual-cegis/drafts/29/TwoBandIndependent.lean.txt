@@ -1,0 +1,197 @@
+import TwoBandCompact
+
+namespace Fusion196.TwoBandIndependent
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Native610.AlternatingHead Native610.SixSpacetime
+open Native610.TwoBandAlternative Native610.SixTemporalInterior
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack
+open Fusion196.ExactKeyShortening Fusion196.UnaryExponentPeriod
+open Fusion196.TwoPhysicalBands Fusion196.TwoBandCompact
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- An actual physical carry selfloop can be repeated with independent
+length n. The source DFA endpoint is the original unary run, NOT the
+DFA state on the emitted label. -/
+theorem selfloop_trace {N : Nat} (M : DFA N) (s : State) (x y : Nat)
+    (he : (⟨s,x,y,s⟩ : Table.Edge)∈Table.edges) (q : Fin N) (n : Nat) :
+    ∃ ks, KeyTrace M (s,q) (s,unaryRun M x q n) (List.replicate n y) ks := by
+  induction n generalizing q with
+  | zero => exact ⟨[(s,q)],.nil _⟩
+  | succ n ih =>
+    obtain ⟨ks,ht⟩ := ih (M.step q x)
+    have hE : EdgeBetween M (s,q) (s,M.step q x) y := ⟨x,he,rfl⟩
+    refine ⟨(s,q)::ks,?_⟩
+    simp only [unaryRun,List.replicate_succ,DFA.run_cons] at *
+    exact .cons hE ht
+
+/-- A new length in the same unary progression preserves the actual
+source automaton state in each original physical band. -/
+theorem unary_at_common_class {N : Nat} (M : DFA N) (x : Nat) (q : Fin N)
+    (m r n : Nat) (hm : N≤m) (hr : offsetResidue N m=r) :
+    unaryRun M x q (N+r+commonPeriod N*n)=unaryRun M x q m := by
+  have he := exponent_decompose N m hm
+  rw [hr] at he
+  have h1 := unary_period_repeat M x q (N+r) ((m-N)/commonPeriod N) (by omega)
+  rw [←he] at h1
+  exact (unary_period_repeat M x q (N+r) n (by omega)).trans h1.symm
+
+/-- Retiming one original band on independent exponent n of the
+common class gives an EXACT physical key trace with identical
+actual carry and source-DFA endpoints. Both original input/output
+symbols are preserved via the physical selfloop. -/
+theorem retime_physical_band {N : Nat} (M : DFA N) {t a m x : Nat}
+    (h : PhysicalBand t a m x) (r n : Nat) (hm : N≤m) (hr : offsetResidue N m=r) :
+    ∃ ks, KeyTrace M (keyAt M t a) (keyAt M t (a+m))
+      (List.replicate (N+r+commonPeriod N*n) (stableEmit x)) ks := by
+  let s := uniformState (over t) x
+  have he : (⟨s,x,stableEmit x,s⟩ : Table.Edge)∈Table.edges :=
+    stable_edge_mem (over t) x (over_bit t) h.stable
+  obtain ⟨ks,ht⟩ := selfloop_trace M s x (stableEmit x) he (keyAt M t a).2
+    (N+r+commonPeriod N*n)
+  have hrun := segment_dfa_run M t a m
+  rw [physical_band_input h] at hrun
+  change unaryRun M x (keyAt M t a).2 m=(keyAt M t (a+m)).2 at hrun
+  have hs : (s,(keyAt M t a).2)=keyAt M t a := Prod.ext h.firstPort.symm rfl
+  have ht' : (s,unaryRun M x (keyAt M t a).2 (N+r+commonPeriod N*n))=
+      keyAt M t (a+m) := Prod.ext h.lastPort.symm
+        ((unary_at_common_class M x (keyAt M t a).2 m r n hm hr).trans hrun)
+  rw [hs,ht'] at ht
+  exact ⟨ks,ht⟩
+
+/-- Both bands may be retimed independently, even when their actual
+original witnesses had the SAME length. Original source carry/DFA
+interfaces across the entire compact middle, left and right are
+preserved. This is a physical certificate of acceptance, in
+addition to periodicity of the output word. -/
+theorem two_independent_physical_accepted {N : Nat} (M : DFA N) (hc : Closed M)
+    (P : TwoProfile N) (t a b L G r i j : Nat) (h : TwoOccurs M P t a b L G)
+    (hm : N≤L) (hr : offsetResidue N L=r) :
+    ∃ ks ls, KeyTrace M P.first P.firstEnd
+      (List.replicate (N+r+commonPeriod N*i) (stableEmit P.x)) ks ∧
+      KeyTrace M P.second P.secondEnd
+      (List.replicate (N+r+commonPeriod N*j) (stableEmit P.y)) ls ∧
+      M.accepts (twoFamily P (N+r+commonPeriod N*i) (N+r+commonPeriod N*j)) := by
+  obtain ⟨ks,hA⟩ := retime_physical_band M h.firstBand r i hm hr
+  obtain ⟨ls,hB⟩ := retime_physical_band M h.secondBand r j hm hr
+  rw [h.firstKey,h.firstEndKey] at hA
+  rw [h.secondKey,h.secondEndKey] at hB
+  obtain ⟨ms,hmid⟩ := h.middlePath
+  have hb := trace_prepend hB P.right h.rightPositive
+  have hm' := trace_prepend hmid _ hb
+  have ha := trace_prepend hA _ hm'
+  have hacc := closed_output_residual_order M hc _ _ P.left (outLE_refl M _) h.leftPath _ ha
+  exact ⟨ks,ls,hA,hB,by simpa only [twoFamily,List.append_assoc] using hacc⟩
+
+private theorem finite_unbounded {α : Type} (xs : List α) (P : α→Nat→Prop)
+    (h : ∀ B, ∃ x∈xs, ∃ t, B≤t ∧ P x t) :
+    ∃ x∈xs, ∀ B, ∃ t, B≤t ∧ P x t := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨x,hx,_,_,_⟩ := h 0
+    simp at hx
+  | cons x xs ih =>
+    by_cases hx : ∀ B : Nat, ∃ t, B≤t ∧ P x t
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hA : ∃ A : Nat, ∀ t, A≤t → ¬P x t := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun t ht hp => hb ⟨t,ht,hp⟩⟩
+      obtain ⟨A,hA⟩ := hA
+      have ht : ∀ B, ∃ y∈xs, ∃ t, B≤t ∧ P y t := by
+        intro B
+        obtain ⟨y,hy,t,ht,hp⟩ := h (max A B)
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact False.elim (hA t (by omega) hp)
+        · exact ⟨y,hy,t,by omega,hp⟩
+      obtain ⟨y,hy,hco⟩ := ih ht
+      exact ⟨y,List.mem_cons_of_mem _ hy,hco⟩
+
+def profileResidues (N : Nat) : List (TwoProfile N×Nat) :=
+  (twoProfiles N).flatMap (fun P => (List.range (commonPeriod N)).map (fun r => (P,r)))
+
+/-- One fixed compact three-exterior profile and ONE common unary
+offset residue cofinally realized by actual original two-band
+snapshots with arbitrarily large length AND gap. The order, physical
+input labels, four exact keys and both terminal records are retained.
+No need to assume actual distinct maximal runs. -/
+theorem cofinal_two_profile_residue {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (hS : TwoBandSupply A ∨ TwoBandSupply (fun x => x=18)) :
+    ∃ P∈twoProfiles N, ∃ r<commonPeriod N, ∀ B L G,
+      ∃ t a b m g, B≤t ∧ L≤m ∧ G≤g ∧ N≤m ∧ offsetResidue N m=r ∧
+        TwoOccurs M P t a b m g := by
+  let W : (TwoProfile N×Nat)→Nat→Prop := fun pr D =>
+    ∃ t a b m, D≤t ∧ D≤m ∧ N≤m ∧ offsetResidue N m=pr.2 ∧
+      TwoOccurs M pr.1 t a b m D
+  have h : ∀ B, ∃ pr∈profileResidues N, ∃ D, B≤D ∧ W pr D := by
+    intro B
+    obtain ⟨t,a,b,x,y,ht,hgap,hA,hB,hxy⟩ :=
+      ordered_two_physical_supply hS B (max B N) B
+    obtain ⟨P,hP,hocc⟩ := compact_two_at M hc hseed t a b (max B N) B x y hA hB hgap hxy
+    let r := offsetResidue N (max B N)
+    have hr := offset_residue_bound N (max B N)
+    refine ⟨(P,r),List.mem_flatMap.mpr ⟨P,hP,List.mem_map.mpr
+      ⟨r,List.mem_range.mpr hr,rfl⟩⟩,B,Nat.le_refl _,t,a,b,max B N,ht,by omega,by omega,rfl,hocc⟩
+  obtain ⟨⟨P,r⟩,hPr,hco⟩ := finite_unbounded _ W h
+  obtain ⟨P',hP',hPr'⟩ := List.mem_flatMap.mp hPr
+  obtain ⟨r',hr',he⟩ := List.mem_map.mp hPr'
+  have ep := congrArg Prod.fst he
+  have er := congrArg Prod.snd he
+  change P'=P at ep
+  change r'=r at er
+  have hP : P∈twoProfiles N := by rw [←ep]; exact hP'
+  have hr : r<commonPeriod N := by rw [←er]; exact List.mem_range.mp hr'
+  refine ⟨P,hP,r,hr,?_⟩
+  intro B L G
+  obtain ⟨g,hg,t,a,b,m,ht,hm,hN,hres,hocc⟩ := hco (max B (max L G))
+  exact ⟨t,a,b,m,g,by omega,by omega,by omega,hN,hres,hocc⟩
+
+/-- A Cartesian product of independent unary progressions is forced
+accepted for a fixed compact physical two-band family. Each new
+choice uses exact original physical selfloops and both independent
+source-DFA endpoint runs. Same residue and period, but the exponent
+multipliers i,j are independent. All progression members are virtual
+accepted words unless separately actual. -/
+theorem cofinal_two_independent_progressions {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (hS : TwoBandSupply A ∨ TwoBandSupply (fun x => x=18)) :
+    ∃ P∈twoProfiles N, ∃ r<commonPeriod N,
+      (∀ B L G, ∃ t a b m g, B≤t ∧ L≤m ∧ G≤g ∧ N≤m ∧ offsetResidue N m=r ∧
+        TwoOccurs M P t a b m g) ∧
+      ∀ i j, M.accepts (twoFamily P (N+r+commonPeriod N*i) (N+r+commonPeriod N*j)) := by
+  obtain ⟨P,hP,r,hr,hco⟩ := cofinal_two_profile_residue M hc hseed hS
+  refine ⟨P,hP,r,hr,hco,?_⟩
+  intro i j
+  obtain ⟨t,a,b,m,g,_,_,_,hm,hr',hocc⟩ := hco 0 N 0
+  obtain ⟨_,_,_,_,ha⟩ := two_independent_physical_accepted M hc P t a b m g r i j hocc hm hr'
+  exact ha
+
+/-- Same-label merging control: if the actual compressed middle
+itself consists solely of the shared emitted label, the literal
+two-parameter family collapses to one combined exponent. The
+independent acceptance theorem does NOT claim pairwise distinct
+words or different maximal runs. -/
+theorem two_same_label_collapse {N : Nat} (P : TwoProfile N) (m n c : Nat)
+    (hxy : stableEmit P.x=stableEmit P.y)
+    (hq : P.middle=List.replicate c (stableEmit P.x)) :
+    twoFamily P m n=bandFamily P.left (stableEmit P.x) P.right (m+c+n) := by
+  unfold twoFamily bandFamily
+  rw [hq,←hxy,Native610.SixCapTable.replicate_add',Native610.SixCapTable.replicate_add']
+  simp only [List.append_assoc]
+
+#print axioms selfloop_trace
+#print axioms unary_at_common_class
+#print axioms retime_physical_band
+#print axioms two_independent_physical_accepted
+#print axioms cofinal_two_profile_residue
+#print axioms cofinal_two_independent_progressions
+#print axioms two_same_label_collapse
+end Fusion196.TwoBandIndependent
