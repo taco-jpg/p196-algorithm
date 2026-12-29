@@ -1,0 +1,161 @@
+import PaddedAliases
+
+/-! A complete finite guard for the two previously checked zero-padding
+families. No new reverse-and-add computation is used: all family rejections
+are imported from PaddedAliases. The finite cutoff is the candidate DFA's
+actual number of states, not a chosen arithmetic search horizon. -/
+namespace Fusion196.ZeroOrbitGuard
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.Loops Fusion196.Padded
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 8000000
+
+/-- Iteration in a finite transition system. -/
+def iterate {α : Type} (f : α → α) (q : α) : Nat → α
+  | 0 => q
+  | n + 1 => f (iterate f q n)
+
+theorem iterate_add {α : Type} (f : α → α) (q : α) (m n : Nat) :
+    iterate f q (m + n) = iterate f (iterate f q m) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [Nat.add_succ, iterate, ih]
+
+theorem iterate_step {α : Type} (f : α → α) (q : α) (n : Nat) :
+    iterate f (f q) n = f (iterate f q n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [iterate, ih]
+
+private theorem repeated {N : Nat} (f : Fin N → Fin N) (q : Fin N) :
+    ∃ i j : Fin (N + 1), i.val < j.val ∧
+      iterate f q i.val = iterate f q j.val := by
+  classical
+  by_contra h
+  have hinj : ∀ i j : Fin (N + 1),
+      iterate f q i.val = iterate f q j.val → i = j := by
+    intro i j he
+    apply Fin.ext
+    by_contra hn
+    by_cases hij : i.val < j.val
+    · exact h ⟨i, j, hij, he⟩
+    · have hji : j.val < i.val := by omega
+      exact h ⟨j, i, hji, he.symm⟩
+  have hbound := fin_injective_le (N + 1) N
+    (fun i => iterate f q i.val) hinj
+  omega
+
+/-- Every iterate occurs among the first N iterates, for the actual finite
+state count N. The statement also covers a starting point in a transient. -/
+theorem iterate_short {N : Nat} (f : Fin N → Fin N) (q : Fin N) (n : Nat) :
+    ∃ j : Nat, j < N ∧ iterate f q n = iterate f q j := by
+  obtain ⟨i, k, hik, he⟩ := repeated f q
+  refine Nat.strongRecOn n ?_
+  intro n ih
+  by_cases hn : n < N
+  · exact ⟨n, hn, rfl⟩
+  · have hkn : k.val ≤ n := by omega
+    have hsum : k.val + (n - k.val) = n := by omega
+    have hsmaller : i.val + (n - k.val) < n := by omega
+    obtain ⟨j, hj, hresult⟩ := ih (i.val + (n - k.val)) hsmaller
+    refine ⟨j, hj, ?_⟩
+    apply Eq.trans ?_ hresult
+    calc
+      iterate f q n = iterate f q (k.val + (n - k.val)) := by rw [hsum]
+      _ = iterate f (iterate f q k.val) (n - k.val) := iterate_add f q _ _
+      _ = iterate f (iterate f q i.val) (n - k.val) := by rw [he]
+      _ = iterate f q (i.val + (n - k.val)) := (iterate_add f q _ _).symm
+
+theorem run_replicate {N : Nat} (M : DFA N) (q : Fin N) (x n : Nat) :
+    M.run q (List.replicate n x) = iterate (fun r => M.step r x) q n := by
+  induction n generalizing q with
+  | zero => rfl
+  | succ n ih =>
+    simp only [List.replicate_succ, DFA.run_cons, ih, iterate]
+    exact iterate_step (fun r => M.step r x) q n
+
+/-- Complete finite coverage of a constant-letter transition orbit. -/
+theorem run_replicate_short {N : Nat} (M : DFA N) (q : Fin N) (x n : Nat) :
+    ∃ j : Nat, j < N ∧
+      M.run q (List.replicate n x) = M.run q (List.replicate j x) := by
+  obtain ⟨j, hj, he⟩ := iterate_short (fun r => M.step r x) q n
+  refine ⟨j, hj, ?_⟩
+  simpa only [run_replicate] using he
+
+/-- Both original strips share prefix [1,0,0,0] and the repeated letter 0.
+Their two fixed trailing zeros make the complete zero run have length 5+n.
+One representative j<N therefore preserves both acceptance tests at once. -/
+theorem padded_acceptance_short {N : Nat} (M : DFA N) (n : Nat) :
+    ∃ j : Fin N,
+      (M.accepts (fsnE.word n) ↔ M.accepts (fsnE.word j.val)) ∧
+      (M.accepts (efoC.word n) ↔ M.accepts (efoC.word j.val)) := by
+  obtain ⟨j, hj, he⟩ :=
+    run_replicate_short M (M.run M.start [1,0,0,0]) 0 n
+  refine ⟨⟨j, hj⟩, ?_, ?_⟩
+  · simp only [fsnE, Strip.word, DFA.accepts, DFA.run_append]
+    rw [he]
+  · simp only [efoC, Strip.word, DFA.accepts, DFA.run_append]
+    rw [he]
+
+/-- The two previously established rejection requirements at one padding. -/
+def rejectsAt {N : Nat} (M : DFA N) (n : Nat) : Bool :=
+  decide (¬ M.accepts (fsnE.word n)) && decide (¬ M.accepts (efoC.word n))
+
+/-- Exhaustive finite rejection check. N is the actual candidate state count.
+This checks padding lengths 0,...,N-1, hence complete zero lengths 5,...,N+4. -/
+def zeroGuard {N : Nat} (M : DFA N) : Bool :=
+  (List.finRange N).all fun j => rejectsAt M j.val
+
+theorem zeroGuard_iff_bounded {N : Nat} (M : DFA N) :
+    zeroGuard M = true ↔ ∀ j : Fin N,
+      ¬ M.accepts (fsnE.word j.val) ∧ ¬ M.accepts (efoC.word j.val) := by
+  simp only [zeroGuard, List.all_eq_true, rejectsAt, Bool.and_eq_true,
+    decide_eq_true_eq]
+  constructor
+  · intro h j
+    exact h j (List.mem_ofFn.mpr ⟨j, rfl⟩)
+  · intro h j _
+    exact h j
+
+/-- Exact equivalence to rejection at every natural padding length. -/
+theorem zeroGuard_iff_all {N : Nat} (M : DFA N) :
+    zeroGuard M = true ↔ ∀ n : Nat,
+      ¬ M.accepts (fsnE.word n) ∧ ¬ M.accepts (efoC.word n) := by
+  constructor
+  · intro hg n
+    obtain ⟨j, hf, he⟩ := padded_acceptance_short M n
+    have hb := (zeroGuard_iff_bounded M).mp hg j
+    exact ⟨fun ha => hb.1 (hf.mp ha), fun ha => hb.2 (he.mp ha)⟩
+  · intro h
+    exact (zeroGuard_iff_bounded M).mpr (fun j => h j.val)
+
+variable {N : Nat} {B : BooleanDFA N} {raw : Fin N → MonitorState → Bool}
+    {rb : State → Fin N → Fin N → Bool}
+
+/-- Reuse the accepted infinite-family theorems; no arithmetic is rerun. -/
+theorem checker_requires_zeroGuard
+    (pass : checkBooleanCertificate196 B raw rb = true) :
+    zeroGuard B.toDFA = true := by
+  apply (zeroGuard_iff_all B.toDFA).mpr
+  intro n
+  exact ⟨fsnE_rejected pass n, efoC_rejected pass n⟩
+
+/-- A failed guard soundly prunes a candidate without any large product run. -/
+theorem false_zeroGuard_excludes (hg : zeroGuard B.toDFA = false) :
+    checkBooleanCertificate196 B raw rb ≠ true := by
+  intro pass
+  have hp := checker_requires_zeroGuard pass
+  rw [hg] at hp
+  contradiction
+
+#print axioms iterate_short
+#print axioms run_replicate_short
+#print axioms padded_acceptance_short
+#print axioms zeroGuard_iff_all
+#print axioms checker_requires_zeroGuard
+#print axioms false_zeroGuard_excludes
+end Fusion196.ZeroOrbitGuard

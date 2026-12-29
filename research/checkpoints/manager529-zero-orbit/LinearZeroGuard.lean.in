@@ -1,0 +1,113 @@
+import ZeroOrbitGuard
+
+/-! Linear incremental evaluation of the exact finite zero-orbit guard.
+Each visited state uses two fixed suffixes and one transition on zero.
+The recursion has no growing prefix, reconstructed replicate, or state list.
+Its cutoff remains the candidate's actual state count N. -/
+namespace Fusion196.LinearZeroGuard
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Fusion196.Loops Fusion196.Padded
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 8000000
+
+/-- Reject both fixed suffix/center pairs from the current zero-orbit state. -/
+def rejectsState {N : Nat} (M : DFA N) (q : Fin N) : Bool :=
+  !(M.final (M.run q [0,0,5,18,13]) (some 6)) &&
+  !(M.final (M.run q [0,0,4,5,14]) (some 2))
+
+/-- Tail-recursive incremental scan. The first rejected test stops evaluation. -/
+def scan {N : Nat} (M : DFA N) (q : Fin N) : Nat → Bool
+  | 0 => true
+  | fuel + 1 =>
+    if rejectsState M q then scan M (M.step q 0) fuel else false
+
+theorem scan_succ {N : Nat} (M : DFA N) (q : Fin N) (fuel : Nat) :
+    scan M q (fuel + 1) =
+      (rejectsState M q && scan M (M.step q 0) fuel) := by
+  cases he : rejectsState M q <;> simp only [scan, he] <;> rfl
+
+/-- The scan examines precisely the first fuel states, including the start. -/
+theorem scan_iff {N : Nat} (M : DFA N) (q : Fin N) (fuel : Nat) :
+    scan M q fuel = true ↔ ∀ j : Nat, j < fuel →
+      rejectsState M (M.run q (List.replicate j 0)) = true := by
+  induction fuel generalizing q with
+  | zero => simp only [scan, Nat.not_lt_zero, false_implies, implies_true]
+  | succ fuel ih =>
+    rw [scan_succ, Bool.and_eq_true]
+    constructor
+    · intro h j hj
+      cases j with
+      | zero => exact h.1
+      | succ j =>
+        have hj' : j < fuel := by omega
+        have hh := (ih (M.step q 0)).mp h.2 j hj'
+        simpa only [List.replicate_succ, DFA.run_cons] using hh
+    · intro h
+      constructor
+      · exact h 0 (by omega)
+      · apply (ih (M.step q 0)).mpr
+        intro j hj
+        have hh := h (j + 1) (by omega)
+        simpa only [List.replicate_succ, DFA.run_cons] using hh
+
+theorem rejectsAt_eq_state {N : Nat} (M : DFA N) (n : Nat) :
+    ZeroOrbitGuard.rejectsAt M n =
+      rejectsState M (M.run (M.run M.start [1,0,0,0]) (List.replicate n 0)) := by
+  simp only [ZeroOrbitGuard.rejectsAt, fsnE, efoC, Strip.word,
+    DFA.run_append, rejectsState]
+
+/-- The practical guard makes at most N constant-size state tests. -/
+def linearZeroGuard {N : Nat} (M : DFA N) : Bool :=
+  scan M (M.run M.start [1,0,0,0]) N
+
+theorem linear_iff_bounded {N : Nat} (M : DFA N) :
+    linearZeroGuard M = true ↔
+      ∀ j : Nat, j < N → ZeroOrbitGuard.rejectsAt M j = true := by
+  rw [linearZeroGuard, scan_iff]
+  simp only [rejectsAt_eq_state]
+
+private theorem original_iff_bounded {N : Nat} (M : DFA N) :
+    ZeroOrbitGuard.zeroGuard M = true ↔
+      ∀ j : Nat, j < N → ZeroOrbitGuard.rejectsAt M j = true := by
+  simp only [ZeroOrbitGuard.zeroGuard, List.all_eq_true]
+  constructor
+  · intro h j hj
+    exact h ⟨j, hj⟩ (List.mem_ofFn.mpr ⟨⟨j, hj⟩, rfl⟩)
+  · intro h j _
+    exact h j.val j.isLt
+
+/-- Equality to the already checked exhaustive guard, for every DFA. -/
+theorem linear_eq_zeroGuard {N : Nat} (M : DFA N) :
+    linearZeroGuard M = ZeroOrbitGuard.zeroGuard M := by
+  apply Bool.eq_iff_iff.mpr
+  exact (linear_iff_bounded M).trans (original_iff_bounded M).symm
+
+/-- Linear evaluation still covers every natural padding length. -/
+theorem linear_iff_all {N : Nat} (M : DFA N) :
+    linearZeroGuard M = true ↔ ∀ n : Nat,
+      ¬ M.accepts (fsnE.word n) ∧ ¬ M.accepts (efoC.word n) := by
+  rw [linear_eq_zeroGuard]
+  exact ZeroOrbitGuard.zeroGuard_iff_all M
+
+variable {N : Nat} {B : BooleanDFA N} {raw : Fin N → MonitorState → Bool}
+    {rb : State → Fin N → Fin N → Bool}
+
+theorem checker_requires_linear
+    (pass : checkBooleanCertificate196 B raw rb = true) :
+    linearZeroGuard B.toDFA = true := by
+  rw [linear_eq_zeroGuard]
+  exact ZeroOrbitGuard.checker_requires_zeroGuard pass
+
+theorem false_linear_excludes (hg : linearZeroGuard B.toDFA = false) :
+    checkBooleanCertificate196 B raw rb ≠ true := by
+  apply ZeroOrbitGuard.false_zeroGuard_excludes
+  rwa [linear_eq_zeroGuard] at hg
+
+#print axioms scan_iff
+#print axioms linear_eq_zeroGuard
+#print axioms linear_iff_all
+#print axioms checker_requires_linear
+#print axioms false_linear_excludes
+end Fusion196.LinearZeroGuard
