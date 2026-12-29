@@ -1,0 +1,130 @@
+import EqualLengthPaths
+import WindowBudget
+
+/-! A single preselected list of physical replacements suffices even when
+an adaptive adversary may refuse up to h consecutive offers at any time.
+All branches have the same duration. Each performed substitution preserves
+the exact length, center, and all k-state transition profiles. -/
+namespace Fusion196.Scheduled
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UniversalProfiles Fusion196.PrefixHorizon Fusion196.PhysicalWindow
+open Fusion196.CountLayers Fusion196.EqualLengthPaths
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 6000
+set_option maxHeartbeats 2000000
+
+variable {k h d : Nat} {x y z : Row}
+
+/-- At each tick the next proposal is fixed in advance. Taking it resets
+the refusal budget. Refusing it uses one credit and leaves the physical
+row unchanged before the actual successor is computed. -/
+def Works (k h : Nat) : List Row → Nat → Row → Prop
+  | [], _, x => BadWord x.size x.col
+  | y :: ys, d, x =>
+    Agree k x.word y.word ∧ Works k h ys h y.next ∧
+    (∀ r, d = r + 1 → Works k h ys r x.next)
+
+def Match (k d : Nat) (x z : Row) : Prop :=
+  x.size/2 = z.size/2 ∧ Aligned k d x z
+
+theorem Match.refl (k d : Nat) (x : Row) : Match k d x x :=
+  ⟨rfl, fun _ _ => ⟨rfl,rfl⟩⟩
+
+theorem Match.agree (hx : Match k d x z) {m : Nat} (hm : m ≤ k) :
+    Agree m x.word z.word := by
+  refine ⟨smaller_same hm x z (hx.2 0 (Nat.zero_le d)),?_⟩
+  simpa only [Row.word,foldPrefix,List.length_ofFn] using hx.1
+
+theorem Match.advance (hx : Match k (d+1) x z) : Match k d x.next z.next := by
+  have ha : Aligned k d x.next z.next := fun i hi => hx.2 (i+1) (by omega)
+  have h0 : inputCenter x.size x.col = inputCenter z.size z.col :=
+    (hx.2 0 (Nat.zero_le _)).2
+  have h1 : (outputRow x.size x.col).center = (outputRow z.size z.col).center :=
+    (ha 0 (Nat.zero_le _)).2
+  refine ⟨?_,ha⟩
+  change nextWidth x.col x.size / 2 = nextWidth z.col z.size / 2
+  rw [output_count,output_count,hx.1,h0,h1]
+
+theorem Match.join (hk : 0 < k) (hx : Match k d x z) (hd : d ≤ h)
+    (hy : Agree (budget k h) z.word y.word) : Match k d x y := by
+  have ha := explicit_window k h hk z y hy.1
+  have hw : z.size/2 = y.size/2 := by
+    simpa only [Row.word,foldPrefix,List.length_ofFn] using hy.2
+  refine ⟨hx.1.trans hw, ?_⟩
+  intro i hi
+  have a := hx.2 i hi
+  have b := ha i (Nat.le_trans hi hd)
+  exact ⟨a.1.trans b.1,a.2.trans b.2⟩
+
+def reserve (k : Nat) := k + (nodes PrefixHorizon.base).length
+
+theorem Match.bad (hx : Match (reserve k) d x y) (hb : BadWord y.size y.col) :
+    BadWord x.size x.col := by
+  have hm : (nodes PrefixHorizon.base).length ≤ reserve k := Nat.le_add_left _ _
+  have he := reader_transfer PrefixHorizon.base hm x y (hx.2 0 (Nat.zero_le _))
+  have test (z : Row) : badTerminal (observe PrefixHorizon.base z.word).1
+        (observe PrefixHorizon.base z.word).2 = true ↔ BadWord z.size z.col :=
+    monitor_badWord_correspondence _ _ z.ok
+  apply (test x).mp
+  rw [he]
+  exact (test y).mpr hb
+
+/-- A single list works simultaneously from every compatible state of
+the execution, independent of which of its earlier offers were taken. -/
+theorem plan (hk : 0 < k) {w : Word} (ht : Tail (budget (reserve k) h) w) :
+    ∃ ys, ∀ (z x : Row) (d : Nat), z.word = w → d ≤ h →
+      Match (reserve k) d x z → Works k h ys d x := by
+  have hr : k ≤ reserve k := Nat.le_add_right _ _
+  have hp := Nat.lt_of_lt_of_le hk hr
+  induction ht with
+  | halt L q ha he hb =>
+    refine ⟨[],?_⟩
+    intro z x d hz hd hx
+    let y : Row := ⟨L,q,ha⟩
+    have hy : Agree (budget (reserve k) h) z.word y.word := hz.symm ▸ he
+    exact (hx.join hp hd hy).bad hb
+  | step L q ha he _ ih =>
+    obtain ⟨ys,hs⟩ := ih
+    let y : Row := ⟨L,q,ha⟩
+    refine ⟨y::ys,?_⟩
+    intro z x d hz hd hx
+    have hy : Agree (budget (reserve k) h) z.word y.word := hz.symm ▸ he
+    have hm := hx.join hp hd hy
+    refine ⟨hm.agree hr,hs y.next y.next h rfl (Nat.le_refl h) (.refl _ _ _),?_⟩
+    intro r e
+    subst d
+    exact hs y.next x.next r rfl (by omega) hm.advance
+
+theorem Works.tail {ys : List Row} (hw : Works k h ys d x) : Tail k x.word := by
+  induction ys generalizing x d with
+  | nil => exact .halt _ _ x.ok (.refl _ _) hw
+  | cons y ys ih =>
+    rw [Works] at hw
+    exact .step _ _ y.ok hw.1 (ih hw.2.1)
+
+theorem no_finite_dfa_196_iff_plans (h : Nat) :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M →
+      ¬ M.accepts ⟨[7],some 18⟩) ↔
+    ∀ k : Nat, 0 < k → ∃ ys, Works k h ys h (orbit 0) := by
+  have start : (orbit 0).word = TerminalSaturation.seed := ready_fold seed_ready
+  rw [no_finite_dfa_196_iff_equal_lengths]
+  constructor
+  · intro hn k hk
+    have hr : 0 < reserve k := Nat.lt_of_lt_of_le hk (Nat.le_add_right _ _)
+    obtain ⟨ys,hp⟩ := plan (h:=h) hk
+      (hn _ (Nat.lt_of_lt_of_le hr (budget_ge _ h hr)))
+    exact ⟨ys,hp _ _ h start (Nat.le_refl _) (.refl _ _ _)⟩
+  · intro hp k hk
+    obtain ⟨ys,hw⟩ := hp k hk
+    rw [← start]
+    exact hw.tail
+
+#print axioms Match.advance
+#print axioms Match.join
+#print axioms Match.bad
+#print axioms plan
+#print axioms Works.tail
+#print axioms no_finite_dfa_196_iff_plans
+end Fusion196.Scheduled
