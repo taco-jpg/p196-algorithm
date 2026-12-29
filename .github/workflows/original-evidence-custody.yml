@@ -1,0 +1,172 @@
+name: Collect one current terminal native archive under new initial authority (DATA only)
+on:
+  push:
+    branches:
+      - maintenance/subject-migration-evidence-custody-52508374659-18160794506-full-originals-control1
+    paths:
+      - .github/workflows/original-evidence-custody.yml
+      - controls/collect_native_zip.py
+      - controls/request.json
+      - controls/source-manifest.json
+      - controls/independent-source-review.json
+      - controls/test_original_custody.py
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-original-evidence-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.event.created == false && github.event.before == '682d49d01b369983335b0ed353319161e884b9f0' && github.event.deleted == false && github.event.forced == false && github.event.after == github.sha && github.run_attempt == 1 && github.ref == 'refs/heads/maintenance/subject-migration-evidence-custody-52508374659-18160794506-full-originals-control1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out only the isolated control commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Check exact source, request and Python syntax before acquisition
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import ast, hashlib, importlib.util, json
+          from pathlib import Path
+          base = Path.cwd()
+          manifest = json.loads((base / "controls/source-manifest.json").read_bytes())
+          assert manifest["activation"] == "ROOT_BOUND_AFTER_INDEPENDENT_REVIEW"
+          expected = {".github/workflows/original-evidence-custody.yml", "controls/collect_native_zip.py", "controls/request.json", "controls/independent-source-review.json", "controls/test_original_custody.py"}
+          assert set(manifest["files"]) == expected
+          for name, pin in manifest["files"].items():
+              path = base / name
+              assert path.is_file() and not path.is_symlink()
+              data = path.read_bytes()
+              actual = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()}
+              assert actual == pin
+          request = json.loads((base / "controls/request.json").read_bytes())
+          assert request["enabled"] is True
+          assert request["authorization"]["current_executor"] == "830"
+          assert request["authorization"]["current_fence"] == 35
+          assert request["authorization"]["assembly_fence"] == 33
+          assert request["authorization"]["action"] == "COLLECT_SINGLE_ORIGINAL_ZIP_DATA_ONLY"
+          assert type(request["authorization"]["original_zip_prior_acquisitions"]) is int and request["authorization"]["original_zip_prior_acquisitions"] == 0
+          assert type(request["authorization"]["maximum_original_zip_acquisitions"]) is int and request["authorization"]["maximum_original_zip_acquisitions"] == 1
+          assert json.dumps(request["authorization"]["initial_transfer"], sort_keys=True) == json.dumps(json.loads("{\"schema\":\"p196.native-terminal-archive.initial-transfer-scope.v1\",\"repository\":\"taco-jpg/p196-algorithm\",\"run_id\":52508374659,\"attempt\":1,\"job_id\":162447547240,\"controller\":\"64c1a1cfe4d1f3160d1c56e0db625f1741944f05\",\"controller_tree\":\"4261fec7a09325e54ac3a85afab31123eb082439\",\"source_candidate\":\"00e9c97a41d83ffadd6df6d20d6f8a0c3079adf1\",\"source_tree\":\"cf93856c95ce7cdbc468fee77003b0610adbdadd\",\"predecessor_SOURCE\":{\"bytes\":1581034,\"sha256\":\"cddd0541e53eeaf48323e2678d3ad0ceb15df888365a667a03c7932dc96f7c45\",\"git_blob\":\"d426ba2d7db3e9ef1c70bca0e782fdf5ee8854bf\"},\"old_target_budgets_remain_closed\":true,\"original_ZIP_prior_acquisitions\":0,\"original_LOG_prior_acquisitions\":0,\"maximum_initial_ZIP_acquisitions\":1,\"maximum_initial_LOG_acquisitions\":0,\"cumulative_maximum_original_ZIP_acquisitions\":1,\"cumulative_maximum_original_LOG_acquisitions\":0,\"exact_Root_reviewed_INPUT_artifact_required\":true,\"reuse_of_prior_authority\":false,\"reset_of_prior_budget\":false,\"automatic_retry\":false,\"native_acceptance\":false}"), sort_keys=True)
+          assert request["branch"] == "maintenance/subject-migration-evidence-custody-52508374659-18160794506-full-originals-control1"
+          assert request["control_parent"] == "682d49d01b369983335b0ed353319161e884b9f0"
+          assert request["limits"] == {"expanded_bytes":67108864,"member_bytes":16777216,"entries":128,"regular_members":None,"work_seconds":480,"total_seconds":660}
+          subject = request["input"]
+          assert subject["evidence_kind"] == "native-full"
+          assert (subject["run_id"], subject["attempt"], subject["job_id"], subject["job_name"]) == (52508374659, 1, 162447547240, "native")
+          assert subject["controller"] == "64c1a1cfe4d1f3160d1c56e0db625f1741944f05"
+          assert subject["source_candidate"] == "00e9c97a41d83ffadd6df6d20d6f8a0c3079adf1"
+          assert subject["source_tree"] == "cf93856c95ce7cdbc468fee77003b0610adbdadd"
+          assert subject["head_branch"] == "maintenance/subject-migration-final-full301-f23-f25-r1"
+          assert (subject["run_conclusion"], subject["job_conclusion"]) == ("failure", "failure")
+          assert subject["artifact"] == json.loads("{\"id\":18160794506,\"name\":\"final-integrated-migration-52508374659-1\",\"bytes\":4972531,\"sha256\":\"0df0192b0d5473498710cfa1e4e3c6db4cac4ac7acfc03eb1731b7e227f3f925\",\"created_at\":\"2026-12-29T16:25:23Z\"}")
+          assert subject["artifact"]["name"] == "final-integrated-migration-52508374659-1"
+          assert subject["expected_steps"] == json.loads("[{\"name\":\"Set up job\",\"conclusion\":\"success\"},{\"name\":\"Initialize original evidence and job-local runtime\",\"conclusion\":\"success\"},{\"name\":\"Check out immutable control source\",\"conclusion\":\"success\"},{\"name\":\"Authenticate controller before execution\",\"conclusion\":\"success\"},{\"name\":\"Run finite synthetic compiler-policy boundary tests\",\"conclusion\":\"success\"},{\"name\":\"Check out the exact final integrated candidate\",\"conclusion\":\"success\"},{\"name\":\"Restore only the exact original same-policy build cache\",\"conclusion\":\"success\"},{\"name\":\"Authenticate complete source and restored build progress\",\"conclusion\":\"success\"},{\"name\":\"Install elan for the job-local pinned toolchain\",\"conclusion\":\"success\"},{\"name\":\"Prepare official compiler and bounded kernel checker\",\"conclusion\":\"success\"},{\"name\":\"Recheck exact source and runtime before the full phase\",\"conclusion\":\"success\"},{\"name\":\"Run the actual complete final verifier\",\"conclusion\":\"failure\"},{\"name\":\"Check all five complete literal type and axiom audits freshly\",\"conclusion\":\"skipped\"},{\"name\":\"Bind original full report to unchanged final source\",\"conclusion\":\"skipped\"},{\"name\":\"Guard progress preservation after success or failure\",\"conclusion\":\"success\"},{\"name\":\"Save exact current source-bound progress after the attempted FULL\",\"conclusion\":\"success\"},{\"name\":\"Preserve actual step outcomes\",\"conclusion\":\"success\"},{\"name\":\"Preserve original report, receipts and raw logs\",\"conclusion\":\"success\"},{\"name\":\"Post Check out the exact final integrated candidate\",\"conclusion\":\"success\"},{\"name\":\"Post Check out immutable control source\",\"conclusion\":\"success\"},{\"name\":\"Complete job\",\"conclusion\":\"success\"}]")
+          assert subject["prior_evidence"] == json.loads("[{\"role\":\"current-native-producer-root-source\",\"bytes\":11595,\"sha256\":\"388216ac98bf46ecd0c79a746696ecd48c28a667404f681dcbdb9e00dad30583\",\"git_blob\":\"b764834c129477105f60b0b914e398d6c94139e8\"},{\"role\":\"current-native-producer-independent-source\",\"bytes\":15566,\"sha256\":\"6153226931ecb1feeabb00e502bfdf4efe16d4ad1baff420313bb181c59649b0\",\"git_blob\":\"77e524a91b4b35807a9fab799edbcf7e0c4f473c\"},{\"role\":\"current-native-controller-root-actual\",\"bytes\":97581,\"sha256\":\"5db42a62f2b0cea49c16de06e998ff5423d8f12cd8f7a3a4bc967482d3f2e976\",\"git_blob\":\"ae2ca5d38e593d823d83538a1c1ddf614878ab9b\"}]")
+          opaque = subject["opaque_original_backup"]
+          assert isinstance(opaque, dict) and opaque["enabled"] is True
+          assert opaque["original_expires_at"] == "2027-01-28T16:25:20Z" and opaque["retention_days"] == 1
+          ast.parse((base / "controls/collect_native_zip.py").read_text("utf-8"))
+          ast.parse((base / "controls/test_original_custody.py").read_text("utf-8"))
+          # Validate the real enabled request before fixtures, claim construction or network access.
+          spec = importlib.util.spec_from_file_location("p196_custody_input_preflight", base / "controls/collect_native_zip.py")
+          assert spec is not None and spec.loader is not None
+          preflight = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(preflight)
+          preflight.bind_input(request)
+          assert preflight.INPUT == subject
+          assert preflight.BRANCH == request["branch"] and preflight.PARENT == request["control_parent"]
+          review = json.loads((base / "controls/independent-source-review.json").read_bytes())
+          assert preflight.identity(preflight.encode(preflight.INPUT)) == review["subject"]["input"]
+          print("source/hash/AST/request/bind_input preflight passed; current-target ZIP/LOG calls still zero; all predecessor target budgets and grants remain closed")
+          PY
+      - name: Check synthetic custody regressions before original acquisition
+        shell: bash
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 45s \
+            python3 -I -B controls/test_original_custody.py
+      - name: Reserve and collect the single current-target original ZIP
+        shell: bash
+        timeout-minutes: 12
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -m 0700 "$RUNNER_TEMP/p196-native-custody-streams"
+          set +e
+          timeout --signal=TERM --kill-after=10s 690s \
+            python3 -u controls/collect_native_zip.py \
+            --request "$GITHUB_WORKSPACE/controls/request.json" \
+            --manifest "$GITHUB_WORKSPACE/controls/source-manifest.json" \
+            --output "$RUNNER_TEMP/p196-original-evidence-custody" \
+            >"$RUNNER_TEMP/p196-native-custody-streams/collector.stdout" \
+            2>"$RUNNER_TEMP/p196-native-custody-streams/collector.stderr"
+          code=$?
+          set -e
+          printf '%s\n' "$code" >"$RUNNER_TEMP/p196-native-custody-streams/outer-exit.txt"
+          cat "$RUNNER_TEMP/p196-native-custody-streams/collector.stdout"
+          exit "$code"
+      - name: Identify the complete same-access original backup
+        id: opaque_original
+        if: ${{ always() }}
+        shell: bash
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 45s \
+            python3 -u controls/collect_native_zip.py --describe-opaque-backup
+      - name: Retain the exact original ZIP without asserting member validation
+        id: opaque_original_upload
+        if: ${{ always() && steps.opaque_original.outputs.ready == 'true' }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ steps.opaque_original.outputs.artifact_name }}
+          path: |
+            ${{ runner.temp }}/p196-opaque-original-artifact-backup/original.zip
+            ${{ runner.temp }}/p196-opaque-original-artifact-backup/custody.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ steps.opaque_original.outputs.retention_days }}
+          include-hidden-files: false
+      - name: Prepare bounded backup of every local original and status
+        if: ${{ always() }}
+        shell: bash
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-native-custody-streams"
+          set +e
+          timeout --signal=TERM --kill-after=10s 170s \
+            python3 -u controls/collect_native_zip.py --backup-only \
+            >"$RUNNER_TEMP/p196-native-custody-streams/backup.stdout" \
+            2>"$RUNNER_TEMP/p196-native-custody-streams/backup.stderr"
+          code=$?
+          set -e
+          printf '%s\n' "$code" >"$RUNNER_TEMP/p196-native-custody-streams/backup-exit.txt"
+          exit "$code"
+      - name: Preserve original bytes and real outcomes even on failure
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-evidence-custody-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-native-custody-backup
+            ${{ runner.temp }}/p196-native-custody-streams
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+          include-hidden-files: false
