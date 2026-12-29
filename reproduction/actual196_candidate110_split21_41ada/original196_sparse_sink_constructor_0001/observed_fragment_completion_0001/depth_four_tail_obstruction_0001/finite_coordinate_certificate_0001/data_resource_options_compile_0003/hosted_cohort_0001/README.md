@@ -1,11 +1,13 @@
-# Finite DATA resource-options runtime0003
+# Bounded DATA option-repair runtime
 
-SOURCE_ONLY, CURRENT ROOT SOURCE PENDING. No executable activation is authorized.
+Status: current Root SOURCE is bound; current operations review 和 distinct Root reservations remain required. This packet is inert.
 
-Direct operative donor: ae1ac427399e02e2e099def5dabc16ec226ee275. The exact genuine Root/independent accepted operations records are retained from candidate9f4987a2ffbb18210d1b66ea49661f5273eb8af7 custody, with that custody role explicit. The failed async-only scope stays closed.
+The target remains `P196.FoldedDFAMonitor.Original196SavedTrial3FiniteData0001`, 727,180 bytes, with `Elab.async=false`, `maxHeartbeats=4000000`, 和 `maxRecDepth=200000`. The five arrays 和 all mathematical proof bytes remain exact. No current target object or FULL acceptance is claimed.
 
-This preparation binds source727180 with maxHeartbeats4000000 和 maxRecDepth200000, preserving Elab.async=false, five exact arrays, proof bodies,27 accepted imports 和 three audit endpoints. Eleven programs retain donor algorithms through35 literal edits/78 substitutions; the scope/protocol/helper identities change. Publisher snapshot bridge bytes/SHA/Git 和 three workflow helper guards are current.
+Genuine Root SOURCE: `173d7d3b61ec59012ac30b888c744e708f8c19f7`. The earlier 727,117-byte Root record remains historical before-image evidence. The current Root record supplies all 66 exact typed selectors through `source_authority_contract.json`.
 
-The source-authority contract is deliberately PENDING_CURRENT_ROOT_SOURCE_API, with no fabricated current Root record. The existing gate rejects this state. Both workflow jobs remain disabled. metadata/pending_source_binding.json identifies the exact later authority/hash propagation; no additional helper or execution gate is introduced.
+The 11 runtime programs 和 inert workflow are unchanged from pending runtime `623b80fd392a26ee6f3bcdbba862a6f81c30555d`. The accepted 27 external modules, 28-module closure, three ordered audit endpoints, compiler/kernel/audit limits 600/600/60 seconds, 8 GiB memory limit, `-j1`, 和 `-s262144` remain unchanged.
 
-Limits stay600/600/60 seconds,8GiB,-j1,-s262144. The seven-file materialization contract and existing DATA branch are retained for a separately reserved forward activation after genuine current authority/operations review.
+`metadata/exact_Root_source_binding_derivation.json` records the narrow metadata propagation. The prior pending packet 和 its historical derivation remain immutable. `metadata/current_Root_source_binding.json` records the current acceptance boundary. The exact seven-file materialization contract remains the only transformation contract; no new helper gate is introduced.
+
+The prior failed run remains closed. Source, compiler, kernel, audit, original, observer, reader, artifact, finalizer, candidate, 和 ref entry counts for this preparation remain zero. Root owns the separately reserved forward update of the existing branch.
