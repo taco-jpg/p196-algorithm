@@ -1,21 +1,23 @@
-# P196 CP534 — measured spatial repair; matched G4=1 terminal restriction
+# P196 CP535 — spatial acceptance 和 direct terminal continuation
 
-P196 remains OPEN. Root838 continues logical179 / predecessor781. This checkpoint preserves new actual source work, full imported audits, independent reviews 和 original failed-run evidence. Additional accepted census remains37 modules /69 distinct endpoints /70 reported entries. No new acceptance is claimed at this cut.
+P196 OPEN. Additional accepted census:38 modules /73 distinct endpoints /74 reported entries. Local accepted overlay78 is unchanged; the one new hosted provider has exact remotely saved custody.
 
-## Active single native invocation
+## Lean-verified spatial result
 
-The original Spatial run52595860582 failed strict compilation: rc1 in0.9677467539999967s. Its exact receipt03f7d0e8c93a15cfd1e97dfd602431f788f426e5 和 compiler log075aa946b421aea9cf4627ea6b35c91b4a7f5e38 are preserved under spatial534/original. DATA-only run52598808438 recovered four exact original records; no Lean invocation occurred during that copy.
+Earlier000NeutralFlatSpatial sourcee743a002334414ab895840ce6c51bb923dcdc785/full audit41df0c0c518f3b76250bd18acec5bc10c38c4d38 passed original run52601942854/job162769828701 at00b720229f0de0c889f417858f1c754df34193a4. Strict compile1.117959331s, official SAME-object replay0.516497768s 和 complete imported audit0.516486240s all exit0. Four full9/10/11/10 endpoints use permitted axioms only. Accepted providers were not rebuilt or replayed.
 
-Measured repair sourcee743a002334414ab895840ce6c51bb923dcdc785 changes exactly two proof steps: explicit SAME carry-state typing 和 exposure of the let-bound induction target. All four full9/10/11/10 theorem statements 和 audit41df0c0c518f3b76250bd18acec5bc10c38c4d38 remain literal. Independent source peer5e1082d369136eac3a6a67c050340c54e9302c83 passes18/18. The existing research workflow activates this repaired source on this commit; observe its original result before any further invocation. Three accepted providers, official checker, existing driverfc6315a812dd8905164073197ae289cf51a753ba, limits 和 all three acceptance gates are unchanged. A bounded read-only final exporter preserves original logs, receipts 和 the accepted object transport if present.
+For the original neutral state with ordinary carries010/reverse carries101, every finite9-run propagates through the same three nongrowing decimal rows. Under u0≠9, the first non9 exit exists before the width boundary 和 is12,13,or14. These exact conditional arithmetic statements do not resolve P196.
 
-## New mathematics, explicitly source-only
+Acceptance88aaaf89ae62c4d121d1020aa65efe436f010e0a contains all statements/commands. Original receipt4f5456bf546f8dd0fa57461daca9245d06ac4945; object69e93739d009df131ee8840f6f5320c316d072bd/518392B; original gzip+base64a6666a18eac236f2909e613a13df4b1ba0372da9; complete original logs/custody under spatial535/accepted. Prior rejectedbcea/075aa failure is retained.
 
-For G3=10,G4=1, the terminal scalar source354b5cda7c65e6af203b589ad45e316e9da1b09c shows that the original terminal equations with D4,D5≤9 restrict G5 to0,1,3,4,5,6,10,12,13,14,15. Each value retains its SAME U5,V5,R5 和 inward carry tuple. Full9/16/17 audit60c5324db3a861e8e08eeeac679b7f63b88a1387 has five examples; peer cfc87f7987ba688b709432dc7016dcbee9cd999e passes20/20. Physical/original23 attachment is actively assigned to native_route. This is not a whole G4=1 exclusion.
+## Source-only continuation
 
-The G10/G4=14 original23 exclusion trio has complete independent source/API review5ec9273f435f94aaf8a96eaa24e19f6da929e0f1. Its terminal audit needed one missing namespace line; all three theorem sources remain unchanged. Corrected packet a6d73d01fae82ab2ca16e38b72f432952c09c432 preserves the original failed observer/audit history.
+G4=1 terminal physical/original23 packet0b7941c352c95ea6625292069853212c1a66c915 retains both entire previous23 和 original21 SAME-witness contracts. D4/D5 bounds are derived; no premise was added. Full12/12/23, author45/45; independent peer active; native0.
 
-The G9 global matched cut packet c9fd97cb56298d59f5e50e9e44e4eca3e0dc92b7 has independent peer74c2ba9a4365934d3d5c69aaa738201761cf800a: full10/10/9/22, exact D6 transport, four surviving matched arms 和 both neutral9 cases. Earlier choices/correlations peers are also preserved. The corrected G11 seventh-column packet c71b941917b9b8e7c2b8b0d60f2efb88f6755d7a has independent peer70a222aad322ba28db9b263d6c0a788794e0ed07: all full16/16/14/23/0 contracts, original parent 和 old false-statement counterexample are retained. These packets remain native-pending.
+Older-twelve source42ff938051ec8b322db4e44a6646061ae73eed57/full9/11 auditb867e1c01ecf6c99870b9bd4f89c9e0e9f5f4a04 has independent peerbba4bfa3e06a658a90a0036e05d4d346acd9f5de,14/14. SAME older B→S with S4=S5=12 forcesS6≥8; the intervening Q5=5 equations conflict with U6≤9. This targets four matched U5=11 arms. Physical/original23 attachment is in progress; no actual branch exclusion or native acceptance is claimed.
 
-## Recovery boundaries
+G9 Q/S packet75564b51d52fe0e8d810a2215d9b206dc8edc39a preserves the original21 parent 和 same six witnesses, with six correlated U6/Q6/S6 cases using an existing accepted inverse. Full12/17/21, author29/29; independent peer active; native0.
 
-STATE.json 和 RECOVERY.json preserve actual work, source pins, full audits, accepted overlay 和 all prior failure qualifications. The original G7 session42088 is still UNKNOWN after executor disconnect; do not repeat it. Original37 reported receipts/objects remain unadopted until exact original custody arrives. The earlier Std-only aa502/7f8c first-native request19278/19303 to633 has no observed acknowledgement, so parallel invocation is forbidden until ownership is resolved. Main is unchanged. Continue mathematical work immediately after this checkpoint.
+## Recovery 和 ownership
+
+STATE.json/RECOVERY.json preserve all work, proofs, failed attempts 和 dependencies. Root838 now owns the aa502/7f8c first-native task at fence1; the unacknowledged633 request was withdrawn at19328. The next exact batch must reuse acceptedSpatial's original object. G7/42088 remains UNKNOWN, original37 remains unadopted. CP535 changes no workflow or main. Continue immediately.

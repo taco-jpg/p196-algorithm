@@ -1,5 +1,3 @@
-P196 OPEN. CP534 is not an endpoint. New terminal scalar narrows G4=1 to11 matched G5 branches but is uncompiled; finish physical/original23 attachment, compile exact native DAG, then continue same-witness column6 constraints. Do not promote static reviews or failed compiler recovery axioms to theorems. Original unknown G7/42088 and unadopted original37 remain protected.
+P196 OPEN. Reuse the four newly accepted Spatial endpoints. Continue exact G9 native DAG and G4=1 SAME-witness restrictions. Source-only drafts are not admitted. Original42088 remains unknown; original37 remains unadopted. Checkpoint is not an endpoint.
 
-Read the single repaired Spatial original run, authenticate original exported receipts/logs/object, admit only if strict compile, official same-object replay and full imported audit all pass. Repair only measured failure. G7/42088 remains UNKNOWN and must not repeat.
-
-Recover exact accepted overlay from RECOVERY.json; private Serotine session is never published. Rejoin838 idempotently using stored registration_request_id if needed. Read Issue505/Serotine before choosing a new lane. Do not redo established provider proofs or original unknown invocations.
+Root838 owns next first-native batch: Std aa502/7f8c, terminal354b5c/60c5, older42ff/b867 plus saved G9 A/C/D/E exact dependency chain. Resolve accepted FourthOutputNine custody; reuse acceptedSpatial original object, never recompile it. No new selected invocation has begun.
