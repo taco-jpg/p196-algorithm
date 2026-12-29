@@ -1,0 +1,2 @@
+const inverse = (out,lc0=0,bc0=0)=>{let rows=[{q:[],c:lc0,b:bc0,ports:[]}];for(const v of out){const next=[];for(const r of rows)for(let a=0;a<=18;a++)for(let z=0;z<=1;z++){if(Math.floor((a+z)/10)!==r.b)continue;if((a+r.c)%10+(a+z)%10!==v)continue;next.push({q:r.q.concat(a),c:Math.floor((a+r.c)/10),b:z,ports:r.ports.concat([[r.c,r.b,z]])});}rows=next;}return rows;};
+const result = [9,11,12,14].map(t => ({t, first: inverse([5,7,4,t]), second: inverse([5,7,4,t]).flatMap(x => inverse(x.q).map(y => ({first:x.q,second:y.q,ports:y.ports})))}));

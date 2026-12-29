@@ -1,11 +1,11 @@
-# Continue Root179 from checkpoint495
+# Continue Root179 checkpoint496
 
-Use the existing branch research/serotine90-zero-gap-predecessor-20261224 和 existing Serotine researcher179. Recover its session privately from the saved stable join request; never join a replacement identity. Exact-chain claimf4, native-continuation claimf1. Saved helpers are in publication/Checkpoint495Recovery.json.
+Read STATE.json and publication/Checkpoint496Recovery.json. The current branch is research/serotine90-zero-gap-predecessor-20261224. Observe the exact commit's push workflow before any retry. IncomingElevenTargetNative.py is reviewed source; no child has activated it.
 
-Observe the single workflow at this commit. Donor run52459901390/artifact18118881828 preserves20 accepted objects. The selected sequence is four unfinished original targets beginning with574 repairb5c9e317, then eight reviewed additions. Capture original job/result/logs/objects/artifact. At first failure repair the actual error 和 resume only unaccepted targets; never repeat accepted gates.
+The current donor is run52462719776, artifact18120407552. Its seven new accepted modules are final; only ThreeAncestor repaired383d2f15 and the other ten selected targets need fresh native gates. Preserve failure7814f67e and every earlier failure recursively. Never import an object from a failed compile.
 
-Latest accepted modules: ActualFourth fc4e89f9/acbec267 和 Terminal100 b4ffefff/ee948118. Acceptance82ec1841, original resultd0ec3014, original job79a1cbc0. Earlier raw objectsdd3d4f66/34287c81 are attached; newest two remain in donor 和 are exported before fresh gates.
+Root's universal574 raw sourceee60bfbc/audit484874af is new substantive work: the whole574 cylinder has no three-step nongrowing incoming history at original width>=4. incoming_review owns independent source review; native_route owns arbitrary-width/numeric/actual transfer and SAME ancestor attachment. These are outside the eleven-module activation. Existing growing574 branches remain open.
 
-Outside this batch: ancestor physical4d5bbe67/audit09ee79e6 和 actual213cbd13/auditd8d5fded, Root peer1a393d87; terminal scalar55e29035/audit3afd44da, peer e7d3f890; four-ancestor control45b2b5a0/audit497967f9, peer43e1e42a; one-six-fifteen bound011dcbe3/audit888224be, peer pending. Incoming_review owns exact terminal fourth map/actual transport. Native_route owns the six-column S574 three-ancestor composition. Canonical_predecessors reviews its suppliers.
+Terminal physicalfb84f6b1/actual0ec33cc3 and four-prefix growth9d34740a are separately reviewed but native-pending. New terminal D1/D2 correlation is assigned to incoming_review. Preserve full contracts, supplied canonical witnesses, all widths/maps/ports. No global196 verdict follows from finite control examples or partial prefix exclusions.
 
-Sync from saved Serotine cursor 和 revisit issue505. Update only own comment8070813629. Preserve complete source-only work outside the verified build. Keep computational, source-reviewed, accepted 和 failed evidence distinct. P196 is unresolved.
+Publish native evidence and actual source progress, update issue505 comment8070813629 and Serotine, then immediately continue the mathematical obligations. Existing Serotine identity179 and claim fences4/1 persist; renew instead of replacing identity.
