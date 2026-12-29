@@ -1,4 +1,4 @@
-# Signed carry sums and the residue modulo 121 on the ordinary 196 orbit
+# Signed carry sums and the residue modulo 121 and 1331 on the ordinary 196 orbit
 
 **Lean checked. P196 remains undecided.** These independent modules are outside the active build and are ready for review. All paths in the verification record are relative to the isolated compiler directory. Use the exact source and object hashes in [the manifest](evidence/manifest.json).
 
@@ -49,12 +49,27 @@ Let a be the outer column sum of the input at s+r. As soon as r + lowerPotential
 * [SharpWindow](SharpWindow.lean.in) gives a general impossibility theorem. Positive seeds 1004509 and 1005499 are divisible by 11, match the 196 iterate at time 8 modulo 99, avoid palindromes through six steps, and have the same six widths and the same last five signed sums. The residues after six steps are 99 and 0. No function of those shared observations can even decide divisibility by 121 for all such seeds. [Checked on the first attempt](evidence/SharpWindow.log). No orbit membership is assumed for these two seeds.
 * [CriticalMemory](CriticalMemory.lean.in) treats the actual 196 orbit. When W(1)=W(5) is even, the correction to 22 times the shortened weight is 16 times the actual second iterate modulo 121. At s=260 these widths are both 116. The actual residue at 266 is **44**, while deleting K(0) yields **77**. The theorem refutes that deletion on the orbit. It leaves open what another decoder could recover. The intermediate decimal anchors use kernel reduction in blocks of twenty. [First diagnostic](evidence/CriticalMemory-1/result.log) and [successful verification](evidence/CriticalMemory.log) are retained.
 
+## Two observation lengths for modulus 1331
+
+[FirstMoment](FirstMoment.lean.in) assigns position j of the reversed incoming carry word weight j(−1)^j. Its index zero is the units end of that reversed code. In physical coordinates, the weight of the carry at cut c is (M−1−c)(−1)^(M−1−c) where M is the output width. Thus the last carry on growth contributes to K and has weight zero in the moment U. Theorem `value_moment` expands arbitrary decimal coefficients modulo 121. It gives the code residue as (−1)^M K − 11U. Substituting in #518’s checked row identity gives the following update modulo 1331.
+
+```
+Y ← (2Y if the width stays fixed else 11Y) − 99 · ((−1)^M K − 11U).
+```
+
+[TwoDepths](TwoDepths.lean.in) starts Y at zero on a window beginning at any s≥2. Take K on rows 0 through r−1 and U modulo 11 only on rows cut through r−1. Supply zero for every earlier U. Once r + lowerPotential(a) > 8 and r + lowerPotential(a) > 4 + cut, **the output equals the ordinary iterate x(s+r+1) modulo 1331**. Here a is the outer column sum of x(s+r). The old state is forgotten after two width increments. All the omitted first moments are forgotten after just one increment from the cut. The proof of `prefix_precision` keeps each of the three congruences at its actual width threshold.
+
+* `actual196_nine_five` uses r=9, cut=4 for **all** widths, with no assumption about a.
+* `actual196_seven_three` uses r=7, cut=4 when a=5.
+
+Both modules passed on the first attempt. See the [first moment log](evidence/FirstMoment.log) and [two-depth log](evidence/TwoDepths.log). These are sufficient observation lengths. Minimality remains open.
+
 ## Verification
 
 Base commit `24312e308a8bac32b6d3105f1531c98e688690c3`. Shared matching objects for the two imports and their dependencies were read only. With Lean 4.19.0, prepare the pinned imports in the base tree via `cd lean && lake build P196.Foundations.LychrelDigitSums P196.PaperMod11.Words` if they are unavailable. In a separate directory put each `.lean.in` file under its name without the final `.in`. Place the checker pinned in the manifest on PATH. Use the current directory and that base build directory as LEAN_PATH. Run the following with LEAN_NUM_THREADS=1.
 
 ```sh
-for module in Alternating121 CarryMemory EvenHit FiveWeights AdaptiveWidth ThreeTerms SharpWindow CriticalMemory
+for module in Alternating121 CarryMemory EvenHit FiveWeights AdaptiveWidth ThreeTerms SharpWindow CriticalMemory FirstMoment TwoDepths
 do
   lean -DwarningAsError=true -DElab.async=false -j1 -o "$module.olean" "$module.lean"
   lean4checker "$module"
@@ -62,5 +77,5 @@ do
 done
 ```
 
-The [first log](evidence/Alternating121.log) and [second log](evidence/CarryMemory.log) record actual commands, timings, identities, exits and all imported axiom outputs. Both checked on the first proof attempt. All 46 public theorems in the eight modules have only standard axioms, individually listed in the manifest. The manifest includes object hashes for every module. The first six modules also have compressed objects under evidence for use by other proofs. Decode with `base64 -d < file.olean.gz.b64 | gzip -dc > file.olean` and verify the resulting hash before reuse.
+The [first log](evidence/Alternating121.log) and [second log](evidence/CarryMemory.log) record actual commands, timings, identities, exits and all imported axiom outputs. Both checked on the first proof attempt. All 59 public theorems in the ten modules have only standard axioms, individually listed in the manifest. The manifest includes object hashes for every module. The first six modules also have compressed objects under evidence for use by other proofs. Decode with `base64 -d < file.olean.gz.b64 | gzip -dc > file.olean` and verify the resulting hash before reuse.
 
