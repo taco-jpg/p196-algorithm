@@ -233,3 +233,27 @@ done
 ```
 
 The successful receipts ac01/ac02/[ac03](evidence/attempts/ac03/output.log) and ad01/ad02/[ad03](evidence/attempts/ad03/output.log) add six imported audits, for 97 in total under the three standard axioms.
+
+## Finite comparison of two complete residue streams
+
+[Scale](W20Spatial/Scale.lean.in) cancels the common lower word in the congruence and proves that the repeated high tail stops affecting it once the cut lies inside the available word. [Window](W20Spatial/Window.lean.in) proves the following exact test on two supplied complete cycles F and G.
+
+For Q ≥ 1 and m ≤ min(length(F 1),length(G 1)) + 20Q, equality at all times and all positive reserves with the modulus 10^P(q,n,m) is equivalent to equality at times 0 through 239 for q = 1 through Q. Any later 240-step block increases the reserve by three. At sufficiently large reserves the equality test is independent of additional tiles. Thus Q = max(1,ceil(m/20)) always suffices, even for empty centres. Q = 1 suffices if m is at most 20 plus the length of the shorter centre.
+
+This compares the two growing sequences of low residues. It assumes both cycles are complete. It does not turn a finite comparison to a general external sequence into an all-time comparison.
+
+Use the same rec0 environment after Representative.
+
+```sh
+for name in Scale Window; do
+  lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/$name.olean" "W20Spatial/$name.lean" &&
+  "$LEAN4CHECKER" "W20Spatial.$name" &&
+  lean -j1 -DwarningAsError=true "Audit$name.lean" || exit 1
+done
+```
+
+Successful receipts ae01/ae02/[ae03](evidence/attempts/ae03/output.log) and af01/af02/[af03](evidence/attempts/af03/output.log) add eight complete endpoint audits, for 105 with the same three standard axioms.
+
+## Pending comparison with a finite segment of 196
+
+Probe is an unverified candidate. It asks for a single complete cycle meeting prescribed congruences at every sampled time. The first ag01 command ended with signal 9 after 192 seconds. An attempt ag04 to limit memory via the advertised Lean -M option failed on the unsupported max_memory setting. The current source and the unsuccessful versions are preserved. The evidence consistency script is pending the last receipts. No 196 comparison or exclusion is claimed at this checkpoint.
