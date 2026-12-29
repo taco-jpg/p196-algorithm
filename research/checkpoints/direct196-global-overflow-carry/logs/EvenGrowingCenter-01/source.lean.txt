@@ -1,0 +1,99 @@
+import P196.Direct196Overflow.GrowingProfilePorts
+import P196.Direct196Overflow.CanonicalGap
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+open DecimalMass
+
+/-- At even target width there are two equal middle carry ports. -/
+theorem even_ports (q d : Nat → Nat) (j L : Nat) (hL : L=2*j+4)
+    (h : Profile q d L) :
+    port q L (j+2) = port q L (j+3) := by
+  have hs := (binary_quotient q d L h).2.2.2 j (by omega)
+  rw [show L-2-1-j=j+1 by omega] at hs
+  exact hs
+
+/-- Two columns suffice to read the two central possibilities with nonzero
+digit. The remaining case has zero digits and equal old middle ports. -/
+theorem even_cases (q d : Nat → Nat) (j L : Nat) (hL : L=2*j+4)
+    (h : Profile q d L) :
+    (d (j+1)=0 ∧ d (j+2)=0 ∧ (q (j+1)=0 ∨ q (j+1)=9)) ∨
+    (d (j+1)=5 ∧ d (j+2)=6 ∧ q (j+1)=15 ∧ q j=5 ∧
+      port q L j=0 ∧ port q L (j+1)=0) ∨
+    (d (j+1)=6 ∧ d (j+2)=5 ∧ q (j+1)=5 ∧
+      (q j=10 ∨ (q j=15 ∧ port q L j=1 ∧ port q L (j+1)=1))) := by
+  have hs := even_ports q d j L hL h
+  have h0 := bit q d L h j
+  have h1 := bit q d L h (j+1)
+  have h2 := bit q d L h (j+2)
+  have ho := orientation q d L h (j+1) (by omega)
+  have hn := orientation q d L h j (by omega)
+  have ⟨hc, hx, _⟩ := column q d L h (j+1) (by omega)
+  have ⟨_, hy, _, _, nz⟩ := column q d L h j (by omega)
+  rw [show L-1-(j+1)=j+2 by omega, show j+1+2=j+3 by omega] at hc
+  rw [show j+1+1=j+2 by omega] at hx
+  rw [show j+1+2=j+3 by omega] at ho
+  omega
+
+private theorem high_tail (x a b c e s t z : Nat)
+    (h : Law x 5 a b c e s t) (hp : z%2=0)
+    (hc : 15+10*e=z+b+t) : a=0 ∧ c=1 ∧ s=0 := by
+  rcases h with ⟨_,_,_,_,_,_,_,_,_,_,_⟩
+  omega
+
+private theorem low_tail (x a b c e s t z : Nat)
+    (h : Law x 15 a b c e s t) (hp : z%2=0)
+    (hc : 5+10*e=z+b+t) : a=1 ∧ c=0 ∧ s=9 := by
+  rcases h with ⟨_,_,_,_,_,_,_,_,_,_,_⟩
+  omega
+
+/-- The odd older center uses the same two carries and delayed digit as
+the adjacent pair, and has even input. -/
+theorem odd_older_link (r q d : Nat → Nat) (j W : Nat) (hw : W=2*j+3)
+    (g : Growing r q d W) :
+    r (j+1)%2=0 ∧
+    q (j+1) + 10 * backCarry r W (j+1) =
+      r (j+1) + carry r (j+1) + delay r W (j+1) := by
+  have he := (local_law r q d W g (j+1) (by omega)).lowEq
+  have hp := g.valid.2.2.2.2 (j+1) (by omega) (by omega)
+  unfold backCarry
+  rw [show W-(j+1)=j+1+1 by omega]
+  exact ⟨hp,he⟩
+
+/-- Both counterfactual orientations are ruled out on the SAME full
+physical history. The only nonzero low middle digit is six, and this
+forces the final two low parent coefficients to be ten and five. -/
+theorem even_growing_center (r q d : Nat → Nat) (k : Nat)
+    (g : Growing r q d (2*k+1)) :
+    (d k=0 ∧ d (k+1)=0 ∧ (q k=0 ∨ q k=9)) ∨
+    (d k=6 ∧ d (k+1)=5 ∧ q k=5 ∧ q (k-1)=10) := by
+  have hL := (head_boundary _ _ _ g.profile).1
+  cases k with
+  | zero => omega
+  | succ j =>
+    have hj : j < 2*(j+1)+1 := by omega
+    have h := local_law r q d _ g j hj
+    obtain ⟨hz,he⟩ := odd_older_link r q d j _ (by omega) g
+    rcases even_cases q d j _ (by omega) g.profile with hm | hm | hm
+    · exact Or.inl hm
+    · obtain ⟨_,_,hi,hy,hu,hv⟩ := hm
+      rw [hi] at he
+      rw [hy] at h
+      obtain ⟨ha,hc,hs⟩ := high_tail _ _ _ _ _ _ _ _ h hz he
+      exact False.elim (no_lower_zero_state _ _ _ _ g j (by omega) ha hc hs hu hv)
+    · obtain ⟨h1,h2,hi,hy⟩ := hm
+      rcases hy with hy|⟨hy,hu,hv⟩
+      · exact Or.inr ⟨h1,h2,hi,hy⟩
+      rw [hi] at he
+      rw [hy] at h
+      obtain ⟨ha,hc,hs⟩ := low_tail _ _ _ _ _ _ _ _ h hz he
+      exact False.elim (no_upper_nine_state _ _ _ _ g j (by omega) ha hc hs hu hv)
+
+end P196.Direct196Overflow.CarryPartition

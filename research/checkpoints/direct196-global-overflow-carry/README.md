@@ -33,3 +33,12 @@ In `exact_gap`, for n = value d L, summing that identity against powers of ten y
 Indeed the two port sums have values 100 C and C because the two extreme ports on both ends vanish. At even L, C has even width, hence 11 divides C. The Foundation result `AstraModular.even_width_palindromic_overflow_dvd121` already gives 121 dividing **step n**. Combining sum and difference gives `actual196_even_obstruction` directly on the preceding **n = orbit 196 t**. Both n and its reversal must be divisible by 121, while their difference is divisible by 1089. This applies to the same p,d hypotheses as before plus even L. No divisibility by 121 for all actual orbit values is asserted.
 
 [Original compile, replay, imported audit, all logs and hashes](logs/CanonicalGap-01) passed in 7.735, 3.311 and 1.190 seconds respectively on the first attempt. All three endpoints use only the standard three axioms. No prior target was rebuilt or replayed.
+
+## Extension 3. Two forbidden carry states in a still earlier growing row
+
+[GrowingProfilePorts](P196/Direct196Overflow/GrowingProfilePorts.lean.txt) works on an arbitrary admissible r of width W growing to the same q of width W+1 in Profile q d (W+1). At any physical cut j, take a = carry r j, c = carry r (W−j), s = extended r W (W−j), and the two ports u,v of q at j and j+1.
+
+* `no_upper_nine_state` excludes (a,c,s,u,v) = (1,0,9,1,1) at all cuts. The local law forces the identical state immediately to the left. Finite induction reaches a contradictory initial carry.
+* `no_lower_zero_state` excludes (0,1,0,0,0). The left adjacent column would emit a low 9, incompatible with the allowed parent coefficients implied by the two zero ports. The first cut has a nonzero initial delay.
+
+All three new endpoints passed [compile, default replay, full imported audit](logs/GrowingProfilePorts-01) in 6.686, 4.681 and 1.782 seconds. The initial [EvenGrowingCenter application](logs/EvenGrowingCenter-01) returned −9 at 176.149 seconds with empty stdout and no object. Its first attempt is included solely as a failed revision. No cause for the termination is inferred.
