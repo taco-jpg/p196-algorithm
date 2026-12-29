@@ -1,0 +1,110 @@
+import LiteralCofinalOpposedRightWindow
+import CanonicalRLEUnique
+namespace Fusion196.LiteralRightRunSkeleton
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralStableNormalize
+open Fusion196.LiteralRightDomainBound Fusion196.LiteralSixStockTransfer Fusion196.LiteralSixRightRun
+open Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Literal canonical run decomposition. Number of true runs
+is exactly adjacent changes+1 when nonempty. -/
+theorem literal_canonical_runs (xs : List Nat) :
+    ∃ rs : List Run,Canonical rs ∧ renderRuns rs=xs ∧
+      rs.length=(if xs=[] then 0 else adjacentCount xs+1) := by
+  induction hlen : xs.length using Nat.strongRecOn generalizing xs with
+  | ind len ih =>
+    cases xs with
+    | nil => exact ⟨[],⟨trivial,by simp⟩,rfl,rfl⟩
+    | cons x p =>
+      let xs := x::p
+      let k := (stripHead x xs).1
+      let r := (stripHead x xs).2
+      have he : xs=List.replicate k x++r := stripHead_decomp x xs
+      have hk : 0<k := by simp [k,xs,stripHead]
+      have hlen' : xs.length=k+r.length := by rw [he]; simp
+      have hrhead : r.head?≠some x := stripHead_remainder x xs
+      have hadj : adjacentCount xs=if r=[] then 0 else 1+adjacentCount r := by
+        rw [he,show k=(k-1)+1 by omega]
+        exact adjacent_replicate_prefix x (k-1) r hrhead
+      have hrl : r.length<len := by change xs.length=len at hlen; omega
+      obtain ⟨rs,hcan,hr,hcnt⟩ := ih r.length hrl r rfl
+      have hc : Canonical ((x,k)::rs) := by
+        refine ⟨?_,?_⟩
+        · cases rs with
+          | nil => trivial
+          | cons a as =>
+            refine ⟨?_,hcan.1⟩
+            have hhead := render_head a as (hcan.2 a (by simp))
+            rw [hr] at hhead
+            intro h
+            exact hrhead (hhead.trans (congrArg some h.symm))
+        · intro a ha
+          rcases List.mem_cons.mp ha with h|h
+          · rw [h]; exact hk
+          · exact hcan.2 a h
+      refine ⟨(x,k)::rs,hc,?_,?_⟩
+      · change List.replicate k x++renderRuns rs=xs
+        rw [hr,←he]
+      · change rs.length+1=(if xs=[] then 0 else adjacentCount xs+1)
+        have hx : xs≠[] := by simp [xs]
+        rw [if_neg hx,hcnt,hadj]
+        by_cases h : r=[] <;> simp [h] <;> omega
+
+theorem run_label_occurs (rs : List Run) (hc : Canonical rs) (r : Run) (hr : r∈rs) :
+    r.1∈renderRuns rs := by
+  induction rs with
+  | nil => simp at hr
+  | cons a rs ih =>
+    rcases List.mem_cons.mp hr with h|h
+    · subst r
+      have hpos := hc.2 a (by simp)
+      cases a with
+      | mk x n =>
+        simp [renderRuns,List.mem_replicate]; omega
+    · have hm := ih (canonical_tail hc) h
+      cases a with
+      | mk x n => simp [renderRuns,hm]
+
+def labelCount (x : Nat) (xs : List Nat) : Nat :=
+  (xs.filter fun z=>decide (z=x)).length
+
+theorem label_count_append (x : Nat) (a b : List Nat) :
+    labelCount x (a++b)=labelCount x a+labelCount x b := by
+  simp [labelCount,List.filter_append]
+
+theorem label_count_replicate (x y n : Nat) :
+    labelCount x (List.replicate n y)=(if y=x then n else 0) := by
+  induction n with
+  | zero => simp [labelCount]
+  | succ n ih =>
+    by_cases h : y=x <;> simp [labelCount,List.replicate_succ,h] at ih ⊢ <;> omega
+
+theorem label_count_render (x : Nat) (rs : List Run) :
+    labelCount x (renderRuns rs)=(rs.map fun r=>if r.1=x then r.2 else 0).sum := by
+  induction rs with
+  | nil => rfl
+  | cons a rs ih =>
+    cases a with
+    | mk y n =>
+      simp only [renderRuns,label_count_append,label_count_replicate,List.map_cons,List.sum_cons,ih]
+
+theorem outside_six_render (rs : List Run) :
+    sixOutsideCount (renderRuns rs)=(rs.map fun r=>if r.1=6∨r.1=12 then 0 else r.2).sum := by
+  induction rs with
+  | nil => rfl
+  | cons a rs ih =>
+    cases a with
+    | mk x n =>
+      simp only [renderRuns,six_outside_append,List.map_cons,List.sum_cons,ih]
+      by_cases h : x=6∨x=12
+      · rw [six_outside_replicate x n h]; simp [h]
+      · rw [six_outside_replicate_other x n h]; simp [h]
+
+#print axioms literal_canonical_runs
+#print axioms run_label_occurs
+#print axioms label_count_append
+#print axioms label_count_replicate
+#print axioms label_count_render
+#print axioms outside_six_render
+end Fusion196.LiteralRightRunSkeleton

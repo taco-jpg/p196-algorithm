@@ -1,0 +1,218 @@
+import LiteralRightRunSkeleton
+namespace Fusion196.LiteralRunModeGeometry
+open Fusion196.CanonicalRLEUnique Fusion196.CofinalCounterModes
+open Fusion196.LiteralRightRunSkeleton Fusion196.LiteralSixStockTransfer Fusion196.LiteralSixRightRun
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev Slot := Nat×Mode
+
+def ModeFits (m : Mode) (n B : Nat) : Prop :=
+  match m with
+  | .fixed v=>n=v
+  | .varying=>B≤n
+
+def RunsFit : List Slot→List Run→Nat→Prop
+  | [],[],_=>True
+  | (x,m)::ss,(y,n)::rs,B=>x=y∧ModeFits m n B∧RunsFit ss rs B
+  | _,_,_=>False
+
+theorem fit_from_counter_modes (rs : List Run) (cs : List Mode) (B : Nat)
+    (hlen : rs.length=cs.length)
+    (h : Realizes cs (fun i=>(rs[i]?.getD (0,0)).2) B) :
+    RunsFit ((rs.map Prod.fst).zip cs) rs B := by
+  induction cs generalizing rs with
+  | nil =>
+    cases rs with
+    | nil => trivial
+    | cons a rs => simp at hlen
+  | cons c cs ih =>
+    cases rs with
+    | nil => simp at hlen
+    | cons a rs =>
+      cases a with
+      | mk x n =>
+        have hl : rs.length=cs.length := by simpa using hlen
+        have htail : Realizes cs (fun i=>(rs[i]?.getD (0,0)).2) B := by
+          cases c <;> exact h.2
+        have hhead : ModeFits c n B := by cases c <;> exact h.1
+        exact ⟨rfl,hhead,ih rs hl htail⟩
+
+theorem fit_append (a b : List Slot) (rs : List Run) (B : Nat)
+    (h : RunsFit (a++b) rs B) :
+    ∃ u v,rs=u++v∧RunsFit a u B∧RunsFit b v B := by
+  induction a generalizing rs with
+  | nil => exact ⟨[],rs,rfl,trivial,h⟩
+  | cons s ss ih =>
+    cases rs with
+    | nil => exact False.elim h
+    | cons r rs =>
+      obtain ⟨u,v,he,hu,hv⟩ := ih rs h.2.2
+      exact ⟨r::u,v,by simp [he],⟨h.1,h.2.1,hu⟩,hv⟩
+
+theorem fit_single_vary (x : Nat) (rs : List Run) (B : Nat)
+    (h : RunsFit [(x,.varying)] rs B) :
+    ∃ n≥B,rs=[(x,n)] := by
+  cases rs with
+  | nil => exact False.elim h
+  | cons r rs =>
+    cases rs with
+    | nil => exact ⟨r.2,h.2.1,by have := h.1; cases r; simp_all⟩
+    | cons b rs => exact False.elim h.2.2
+
+def AllFixed (ss : List Slot) : Prop :=
+  ∀ s∈ss,∃ n,s.2=.fixed n
+
+def fixedWord : List Slot→List Nat
+  | []=>[]
+  | (x,.fixed n)::ss=>List.replicate n x++fixedWord ss
+  | (_,.varying)::ss=>fixedWord ss
+
+theorem fixed_word_render (ss : List Slot) (rs : List Run) (B : Nat)
+    (hf : AllFixed ss) (h : RunsFit ss rs B) : renderRuns rs=fixedWord ss := by
+  induction ss generalizing rs with
+  | nil =>
+    cases rs with
+    | nil => rfl
+    | cons a rs => exact False.elim h
+  | cons s ss ih =>
+    obtain ⟨n,hn⟩ := hf s (by simp)
+    cases rs with
+    | nil => exact False.elim h
+    | cons r rs =>
+      have hr : r.1=s.1 := h.1.symm
+      have hlen : r.2=n := by
+        have h' := h.2.1
+        change ModeFits s.2 r.2 B at h'
+        rw [hn] at h'
+        exact h'
+      have htail := ih rs (fun z hz=>hf z (by simp [hz])) h.2.2
+      have he : r=(s.1,n) := Prod.ext hr hlen
+      rw [he,renderRuns,htail]
+      rcases s with ⟨x,m⟩
+      change m=.fixed n at hn
+      rw [hn]
+      rfl
+
+theorem varying_mem_witness (ss : List Slot) (rs : List Run) (B x : Nat)
+    (h : RunsFit ss rs B) (hm : (x,.varying)∈ss) :
+    ∃ r∈rs,r.1=x∧B≤r.2 := by
+  induction ss generalizing rs with
+  | nil => simp at hm
+  | cons s ss ih =>
+    cases rs with
+    | nil => exact False.elim h
+    | cons r rs =>
+      rcases List.mem_cons.mp hm with he|he
+      · subst s
+        exact ⟨r,by simp,h.1.symm,h.2.1⟩
+      · obtain ⟨u,hu,hl,hb⟩ := ih rs h.2.2 he
+        exact ⟨u,by simp [hu],hl,hb⟩
+
+theorem outside_run_mem_bound (rs : List Run) (r : Run) (hm : r∈rs)
+    (hx : ¬(r.1=6∨r.1=12)) : r.2≤sixOutsideCount (renderRuns rs) := by
+  induction rs with
+  | nil => simp at hm
+  | cons a rs ih =>
+    rcases List.mem_cons.mp hm with he|he
+    · subst r
+      cases a with
+      | mk x n => simp only [renderRuns,six_outside_append,six_outside_replicate_other x n hx]; omega
+    · have hi := ih he
+      cases a with
+      | mk x n => simp only [renderRuns,six_outside_append]; omega
+
+def fixedTotal (ss : List Slot) : Nat :=
+  match ss with
+  | []=>0
+  | (_,.fixed n)::ss=>n+fixedTotal ss
+  | (_,.varying)::ss=>fixedTotal ss
+
+theorem count_label_no_vary_bound (ss : List Slot) (rs : List Run) (B x : Nat)
+    (h : RunsFit ss rs B) (hn : (x,.varying)∉ss) :
+    labelCount x (renderRuns rs)≤fixedTotal ss := by
+  induction ss generalizing rs with
+  | nil =>
+    cases rs with
+    | nil => exact Nat.zero_le _
+    | cons a rs => exact False.elim h
+  | cons s ss ih =>
+    cases rs with
+    | nil => exact False.elim h
+    | cons r rs =>
+      have htail := ih rs h.2.2 (fun he=>hn (by simp [he]))
+      rcases s with ⟨y,m⟩
+      rcases r with ⟨z,n⟩
+      have hzy : y=z := h.1
+      subst z
+      cases m with
+      | fixed v =>
+        have he : n=v := h.2.1
+        simp only [renderRuns,label_count_append,label_count_replicate,fixedTotal,he]
+        split <;> omega
+      | varying =>
+        have hne : y≠x := by intro he; exact hn (by simp [he])
+        simp [renderRuns,label_count_append,label_count_replicate,fixedTotal,hne,htail]
+
+theorem split_first_named (ss : List Slot) (s : Slot) (hm : s∈ss) :
+    ∃ a b,ss=a++s::b∧s∉a := by
+  classical
+  induction ss with
+  | nil => simp at hm
+  | cons a ss ih =>
+    by_cases he : a=s
+    · exact ⟨[],ss,by simp [he],by simp⟩
+    · have htail : s∈ss := by rcases List.mem_cons.mp hm with h|h; exact False.elim (he h.symm); exact h
+      obtain ⟨u,v,hu,hnot⟩ := ih htail
+      exact ⟨a::u,v,by simp [hu],by simp [he,Ne.symm he,hnot]⟩
+
+theorem split_last_named (ss : List Slot) (s : Slot) (hm : s∈ss) :
+    ∃ a b,ss=a++s::b∧s∉b := by
+  obtain ⟨a,b,he,hn⟩ := split_first_named ss.reverse s (List.mem_reverse.mpr hm)
+  refine ⟨b.reverse,a.reverse,?_,by simpa using hn⟩
+  have h := congrArg List.reverse he
+  simpa [List.reverse_append,List.reverse_cons,List.append_assoc] using h
+
+/-- With marked varying x at the head, any varying opposite y
+and all varying labels in {x,y}, there are two adjacent among
+varying slots of opposite labels, with a gap of ONLY fixed
+slots. The gap may be empty. -/
+theorem adjacent_varying_opposed (x y : Nat) (hxy : x≠y)
+    (ss : List Slot) (hy : (y,.varying)∈ss)
+    (hlabels : ∀ z,(z,.varying)∈ss→z=x∨z=y) :
+    ∃ pre gap post,
+      (x,.varying)::ss=pre++[(x,.varying)]++gap++[(y,.varying)]++post ∧ AllFixed gap := by
+  obtain ⟨a,b,he,hn⟩ := split_first_named ss (y,.varying) hy
+  let start := (x,.varying)::a
+  obtain ⟨pre,gap,hstart,hnot⟩ := split_last_named start (x,.varying) (by simp [start])
+  have hfixed : AllFixed gap := by
+    intro s hm
+    rcases s with ⟨z,mode⟩
+    cases mode with
+    | fixed n => exact ⟨n,rfl⟩
+    | varying =>
+      have hs : (z,.varying)∈start := by rw [hstart]; simp [hm]
+      change (z,.varying)∈(x,.varying)::a at hs
+      rcases List.mem_cons.mp hs with h|h
+      · have hz : z=x := congrArg Prod.fst h
+        exact False.elim (hnot (by simpa [hz] using hm))
+      · have hss : (z,.varying)∈ss := by rw [he]; simp [h]
+        rcases hlabels z hss with hz|hz
+        · exact False.elim (hnot (by simpa [hz] using hm))
+        · exact False.elim (hn (by simpa [hz] using h))
+  refine ⟨pre,gap,b,?_,hfixed⟩
+  have h1 : (x,.varying)::ss=start++(y,.varying)::b := by rw [he]; rfl
+  rw [h1,hstart]
+  simp [List.append_assoc]
+
+#print axioms fit_from_counter_modes
+#print axioms fit_append
+#print axioms fit_single_vary
+#print axioms fixed_word_render
+#print axioms varying_mem_witness
+#print axioms outside_run_mem_bound
+#print axioms count_label_no_vary_bound
+#print axioms split_first_named
+#print axioms split_last_named
+#print axioms adjacent_varying_opposed
+end Fusion196.LiteralRunModeGeometry
