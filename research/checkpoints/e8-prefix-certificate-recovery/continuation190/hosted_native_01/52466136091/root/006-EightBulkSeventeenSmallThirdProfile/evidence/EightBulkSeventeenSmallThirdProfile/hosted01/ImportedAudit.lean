@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkSeventeenSmallThirdProfile
+#check NeutralNineCap.EightBulkSeventeenSmallThirdProfile.returning_phase_seventeen_small_third_profile
+#print axioms NeutralNineCap.EightBulkSeventeenSmallThirdProfile.returning_phase_seventeen_small_third_profile
