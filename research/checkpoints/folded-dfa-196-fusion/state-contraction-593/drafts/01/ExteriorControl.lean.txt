@@ -1,0 +1,177 @@
+import OrbitCuts
+
+/-!
+Arbitrary length realizations of every bounded carry and delay at an interior
+cut. Transfer paths to the original arithmetic relation. A sequence of such
+steps ending at bad extensions forces a distinction between equal-length
+exteriors of a common long suffix.
+-/
+namespace Fusion196.Exterior
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+def Access (s : State) (n : Nat) : Prop :=
+  ∃ (g : Nat) (x y : List Nat), g ≤ 1 ∧ x.length = n ∧ y.length = n ∧ Segment (initial g) x y s
+
+private theorem snoc {s t : State} {n a : Nat} (hs : Access s n)
+    (he : Transition s a t) : Access t (n+1) := by
+  obtain ⟨g,x,y,hg,hx,hy,hw⟩ := hs
+  exact ⟨g,x ++ [a],y ++ [emit s a t.high],hg,by simp [hx],by simp [hy],
+    hw.join (.cons he (.nil _))⟩
+
+private theorem first (g x : Nat) (s : State) (hg : g ≤ 1)
+    (he : Transition (initial g) x s) : Access s 1 :=
+  ⟨g,[x],[emit (initial g) x s.high],hg,rfl,rfl,.cons he (.nil _)⟩
+
+private theorem flat_prefix (n h : Nat) (hh : h ≤ 1) :
+    Access ⟨0,0,h,-1,true⟩ (n+1) := by
+  induction n generalizing h with
+  | zero =>
+    apply first 0 1 _ (by decide)
+    simp [Transition, initial, nextState, hh]
+    omega
+  | succ n ih =>
+    apply snoc (ih 0 (by decide)) (a := 1)
+    simp [Transition, nextState, hh]
+    omega
+
+theorem flat_access (n a h : Nat) (ha : a ≤ 1) (hh : h ≤ 1) :
+    Access ⟨0,a,h,-1,true⟩ (n+2) := by
+  apply snoc (flat_prefix n a ha) (a := 18*a)
+  have hx : (18*a+h)/10 = a := by omega
+  have hy : (18*a)/10 = a := by omega
+  simp [Transition,nextState,hx,hy,hh]
+  omega
+
+private theorem growing_prefix (n h : Nat) (hh : h ≤ 1) :
+    Access ⟨1,1,h,Int.ofNat ((18+h)%10),true⟩ (n+1) := by
+  have hx : (18+h)/10 = 1 := by omega
+  induction n generalizing h with
+  | zero =>
+    apply first 1 18 _ (by decide)
+    simp [Transition,initial,nextState,hh,hx]
+  | succ n ih =>
+    have hp : Access ⟨1,1,1,Int.ofNat ((18+1)%10),true⟩ (n+1) := by
+      apply ih <;> decide
+    apply snoc hp (a := 18)
+    simp [Transition,nextState,hh,hx]
+
+/-- The entering low carry, reflected carry and pending high digit are
+independent. Three exterior pairs suffice, with arbitrary extra padding. -/
+theorem growing_access (n a h v : Nat) (ha : a ≤ 1) (hh : h ≤ 1) (hv : v ≤ 9) :
+    Access ⟨1,a,h,Int.ofNat v,true⟩ (n+3) := by
+  let x := 9*a + (v+10-(9*a+h)%10)%10
+  let b := (x+h)/10
+  have hx : x ≤ 18 := by dsimp [x]; omega
+  have hb : b ≤ 1 := by dsimp [b]; omega
+  have hy : (18*a+b)/10 = a := by omega
+  have hz : (18*a+1)/10 = a := by omega
+  have hxa : (x+a)/10 = a := by dsimp [x]; omega
+  have hxv : (x+h)%10 = v := by
+    have he : a = 0 ∨ a = 1 := by omega
+    have hf : h = 0 ∨ h = 1 := by omega
+    dsimp [x]
+    rcases he with rfl | rfl <;> rcases hf with rfl | rfl <;> omega
+  have hp : Access ⟨1,a,b,Int.ofNat ((18*a+b)%10),true⟩ (n+2) := by
+    apply snoc (growing_prefix n a ha) (a := 18*a)
+    simp [Transition,nextState,hy,hz,hb]
+    omega
+  apply snoc hp (a := x)
+  simp [Transition,nextState,hx,hh,hxa,hxv,b]
+
+def Port (s : State) : Prop :=
+  ∃ a h : Nat, a ≤ 1 ∧ h ≤ 1 ∧
+    (s = ⟨0,a,h,-1,true⟩ ∨ ∃ v : Nat, v ≤ 9 ∧ s = ⟨1,a,h,Int.ofNat v,true⟩)
+
+theorem all_ports {s : State} (hs : Port s) (m : Nat) (hm : 3 ≤ m) : Access s m := by
+  obtain ⟨a,h,ha,hh,hp⟩ := hs
+  rcases hp with rfl | ⟨v,hv,rfl⟩
+  · have e : m = m-2+2 := by omega
+    rw [e]
+    exact flat_access _ _ _ ha hh
+  · have e : m = m-3+3 := by omega
+    rw [e]
+    exact growing_access _ _ _ _ ha hh hv
+
+def attach (p : List Nat) (w : Word) : Word := ⟨p ++ w.pairs,w.center⟩
+
+def Physical (w : Word) : Prop :=
+  ∃ L q, Admissible L q ∧ foldPrefix L q = w
+
+/-- Retain a suffix of the emitted pairs. Any discarded output is part
+of the exterior at the next step. The odd-growth extra pair is included. -/
+def Hop (w z : Word) : Prop :=
+  ∃ (s t : State) (y r : List Nat), Port s ∧ Segment s w.pairs y t ∧
+    Terminal t w.center ∧ y ++ (terminalExtra t w.center).toList = r ++ z.pairs ∧
+    terminalCenter t w.center = z.center
+
+theorem realize {w z : Word} (e : Hop w z) (m : Nat) (hm : 3 ≤ m) :
+    ∃ p q : List Nat, p.length = m ∧ m ≤ q.length ∧ Step (attach p w) (attach q z) := by
+  obtain ⟨s,t,y,r,hs,hseg,ht,hy,hc⟩ := e
+  obtain ⟨g,x,b,hg,hx,hb,he⟩ := all_ports hs m hm
+  have hp := (he.join hseg).finish ⟨g,hg,rfl⟩ w.center ht
+  rw [List.append_assoc b,hy,hc,← List.append_assoc b] at hp
+  exact ⟨x,b ++ r,hx,by rw [List.length_append,hb]; omega,hp⟩
+
+/-- A genuine forbidden ending at each permitted exterior length. -/
+def Sink (w : Word) : Prop :=
+  ∀ m, 3 ≤ m → ∃ (p : List Nat) L q, p.length = m ∧ Admissible L q ∧
+    foldPrefix L q = attach p w ∧ BadWord L q
+
+inductive Trap (k : Nat) : Word → Prop where
+  | stop {w : Word} : k ≤ w.pairs.length → Sink w → Trap k w
+  | step {w z : Word} : k ≤ w.pairs.length → Hop w z → Trap k z → Trap k w
+
+variable {N : Nat} {M : DFA N} {k : Nat}
+
+/-- An original-machine distinction. No assumption that M can ignore its
+prefix is made. Both full words are physically admissible. -/
+def Split (M : DFA N) (k : Nat) : Prop :=
+  ∃ (p q : List Nat) (u : Word),
+    p.length = q.length ∧ 3 ≤ p.length ∧ k ≤ u.pairs.length ∧
+    Physical (attach p u) ∧ Physical (attach q u) ∧
+    M.accepts (attach p u) ∧ ¬ M.accepts (attach q u)
+
+theorem trap_splits (hc : Closed M) (hs : Safe M) {w : Word} (h : Trap k w)
+    (p : List Nat) (hp : 3 ≤ p.length) (hw : Physical (attach p w))
+    (ha : M.accepts (attach p w)) : Split M k := by
+  induction h generalizing p with
+  | @stop w hk hb =>
+    obtain ⟨q,L,r,hq,hr,he,hbad⟩ := hb p.length hp
+    refine ⟨p,q,w,hq.symm,hp,hk,hw,⟨L,r,hr,he⟩,ha,?_⟩
+    intro ht
+    rw [← he] at ht
+    exact hs L r hr ht hbad
+  | @step w z hk e _ ih =>
+    obtain ⟨x,y,hx,hy,L,r,hr,he,hout⟩ := realize e p.length hp
+    by_cases hacc : M.accepts (attach x w)
+    · rw [← he] at hacc
+      have hy' := hc L r hr hacc
+      rw [hout] at hy'
+      exact ih y (Nat.le_trans hp hy)
+        ⟨_,_,NormalizationBridge.admissible_next r L hr,hout⟩ hy'
+    · exact ⟨p,x,w,hx.symm,hp,hk,hw,⟨L,r,hr,he⟩,ha,hacc⟩
+
+/-- Thus any common suffix produced by this argument induces distinct
+state *actions* on the two exteriors, even at equal lengths. -/
+theorem split_action (h : Split M k) :
+    ∃ (p q u : List Nat), p.length = q.length ∧ k ≤ u.length ∧
+      M.run (M.run M.start p) u ≠ M.run (M.run M.start q) u := by
+  obtain ⟨p,q,w,hpq,_,hu,_,_,ha,hn⟩ := h
+  refine ⟨p,q,w.pairs,hpq,hu,?_⟩
+  intro he
+  apply hn
+  simp only [DFA.accepts,attach,DFA.run_append] at ha ⊢
+  rwa [he] at ha
+
+#print axioms flat_access
+#print axioms growing_access
+#print axioms all_ports
+#print axioms realize
+#print axioms trap_splits
+#print axioms split_action
+end Fusion196.Exterior
