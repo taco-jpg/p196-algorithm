@@ -1,0 +1,93 @@
+import LiteralHierarchySaturation
+import LiteralMaximalCofinalRuns
+namespace Fusion196.LiteralReversalSignature
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralOpposedAlternations Fusion196.LiteralChainInterval
+open Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralGapObservationSpacing Fusion196.PrefixHorizon Native610.OppositeVirtual Native610.StableStockResize
+open Native610.SixTemporalInterior (A toggle)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Full ordered sequence of long stable maximal-run labels. Repeated
+same labels separated by short or nonstable runs are retained; switches
+of this list are exactly the observed long-label reversals. -/
+noncomputable def rowSignature (row : Row) (t B : Nat) : List Nat :=
+  longLabels B (chosenRLE (rowOrbit row t).word.pairs)
+
+def stableCatalogue : Nat→List (List Nat)
+  | 0=>[[]]
+  | k+1=>[]::((stableCatalogue k).map (List.cons 6)++(stableCatalogue k).map (List.cons 12))
+
+def stableCount : Nat→Nat
+  | 0=>1
+  | k+1=>1+2*stableCount k
+
+theorem stable_catalogue_count (k : Nat) : (stableCatalogue k).length=stableCount k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [stableCatalogue,stableCount,ih,Nat.two_mul,Nat.add_assoc] <;> omega
+
+theorem stable_catalogue_mem (xs : List Nat) (K : Nat) (h : xs.length≤K) (ha : ∀ x∈xs,A x) : xs∈stableCatalogue K := by
+  induction K generalizing xs with
+  | zero => have he : xs=[] := List.length_eq_zero_iff.mp (by omega);simp [he,stableCatalogue]
+  | succ K ih =>
+    cases xs with
+    | nil => simp [stableCatalogue]
+    | cons x xs =>
+      have ht:=ih xs (by simp at h;omega) (fun y hy=>ha y (by simp [hy]))
+      rcases ha x (by simp) with h0|h1
+      · subst x
+        exact List.mem_cons_of_mem _ (List.mem_append_left _ (List.mem_map.mpr ⟨xs,ht,rfl⟩))
+      · subst x
+        exact List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_map.mpr ⟨xs,ht,rfl⟩))
+
+theorem long_label_stable (rs : List Run) (B : Nat) : ∀ x∈longLabels B rs,A x := by
+  intro x hx
+  unfold longLabels at hx
+  obtain ⟨r,hr,he⟩:=List.mem_map.mp hx
+  have hh := (List.mem_filter.mp hr).2
+  have q : qualifies B r := of_decide_eq_true hh
+  rw [←he]
+  exact q.1
+
+/-- Actual adjacent-change stock bounds the full signature, not just its
+number of switches. This accommodates any number of long-label reversals. -/
+theorem physical_signature_mem (row : Row) (t B R : Nat)
+    (hr : adjacentCount (rowOrbit row t).word.pairs≤R) : rowSignature row t B∈stableCatalogue (R+1) := by
+  let rs:=chosenRLE (rowOrbit row t).word.pairs
+  have hs:=(chosen_rle_spec (rowOrbit row t).word.pairs)
+  have hc:=canonical_count_bound _ rs R hs.1 hs.2 hr
+  have hlen : (longLabels B rs).length≤rs.length := by
+    unfold longLabels
+    rw [List.length_map]
+    exact List.length_filter_le _ _
+  change longLabels B rs∈stableCatalogue (R+1)
+  exact stable_catalogue_mem _ (R+1) (by omega) (long_label_stable rs B)
+
+private theorem switches_pred_bound (xs : List Nat) : switches xs≤xs.length-1 := by
+  have h (y : Nat) (ys : List Nat) : switchesFrom y ys≤ys.length := by
+    induction ys generalizing y with
+    | nil => simp [switchesFrom]
+    | cons z zs ih =>
+      have hh:=ih z
+      have hj : jump y z≤1 := by unfold jump;split <;> omega
+      simp only [switchesFrom,List.length_cons]
+      omega
+  cases xs with
+  | nil => simp [switches]
+  | cons y ys => simpa [switches] using h y ys
+
+theorem physical_signature_switch_bound (row : Row) (t B R : Nat)
+    (hr : adjacentCount (rowOrbit row t).word.pairs≤R) : switches (rowSignature row t B)≤R := by
+  let rs:=chosenRLE (rowOrbit row t).word.pairs
+  have hs:=(chosen_rle_spec (rowOrbit row t).word.pairs)
+  have hc:=canonical_count_bound _ rs R hs.1 hs.2 hr
+  have hw : (longLabels B rs).length≤rs.length := by unfold longLabels;rw [List.length_map];exact List.length_filter_le _ _
+  change switches (longLabels B rs)≤R
+  exact Nat.le_trans (switches_pred_bound _) (by omega)
+
+/-- Threshold monotonicity on one original row is exact. It is not
+monotonicity across physical time at fixed B. -/
+theorem signature_threshold_sublist (row : Row) (t B C : Nat) (h : B≤C) :
+    (rowSignature row t C).Sublist (rowSignature row t B) := switches_long_mono _ B C h
+
+end Fusion196.LiteralReversalSignature
