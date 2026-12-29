@@ -1,0 +1,291 @@
+import U18WidthProof
+import CnIncomingLanguage607
+import P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness
+import P196.Agent117P2641.Agent124FastPred
+
+/-! SOURCE DRAFT. A necessary whole-word restriction on the complete
+3/12-tail parent language of C_n. No assertion of sufficient realizability
+or actual196 occurrence is made. No new inverse tree is enumerated. -/
+namespace P196.Direct196Nongrowth.VIncomingParity607
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts Fusion196.ArithmeticConflict622
+open SevenColumnProjection
+open P196.Direct196Nongrowth.CnIncoming607
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1200000
+
+def countThree : List Nat → Nat
+  | [] => 0
+  | v::p => if v=3 then countThree p+1 else countThree p
+
+def flatHigh (v x : Nat) : Nat := if v=3 then 1-x else x
+def flatCoefficient (v x y : Nat) : Nat :=
+  if v=3 then 1+10*y else 6-x+10*y
+def flatSource : List Nat → Nat → Nat → List Nat
+  | [],_,_ => []
+  | v::p,x,y => flatCoefficient v x y :: flatSource p y (flatHigh v x)
+def flatPorts : List Nat → Nat → Nat → Nat × Nat
+  | [],x,y => (x,y)
+  | v::p,x,y => flatPorts p y (flatHigh v x)
+
+private theorem no_cons {v x y : Nat} {p s : List Nat}
+    (h : SevenColumn.NoOverflow (v::p) s x y) :
+    ∃ a r z, s=a::r ∧ a<19 ∧ z<2 ∧ SevenColumn.carry a z=y ∧
+      v=SevenColumn.lowDigit a x+SevenColumn.lowDigit a z ∧
+      SevenColumn.NoOverflow p r (SevenColumn.carry a x) z := by
+  cases h with
+  | cons ha hz hy hv ht => exact ⟨_,_,_,rfl,ha,hz,hy,hv,ht⟩
+
+private theorem flat_symbol (v a x y z : Nat) (hv : v=3 ∨ v=12)
+    (ha : a<19) (hx : x<2) (_hy : y<2) (hz : z<2)
+    (hout : SevenColumn.carry a z=y)
+    (he : v=SevenColumn.lowDigit a x+SevenColumn.lowDigit a z) :
+    a=flatCoefficient v x y ∧ SevenColumn.carry a x=y ∧ z=flatHigh v x := by
+  have hpos : 1≤v := by rcases hv with rfl | rfl <;> decide
+  have hbound : v≤17 := by rcases hv with rfl | rfl <;> decide
+  have hnine : v≠9 := by rcases hv with rfl | rfl <;> decide
+  have hs :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      v a x y z hpos hbound hnine ha hx hz hout he
+  have hxc : x=0 ∨ x=1 := by omega
+  refine ⟨?_,hs.2.2,?_⟩
+  · rw [hs.1]
+    rcases hv with rfl | rfl <;> rcases hxc with rfl | rfl <;>
+      simp [flatCoefficient] <;> omega
+  · rw [hs.2.1]
+    rcases hv with rfl | rfl <;> rcases hxc with rfl | rfl <;>
+      simp [flatHigh]
+
+private theorem flat_inverse (p s : List Nat) (x y : Nat)
+    (hp : ThreeTwelveTail p) (hx : x<2) (hy : y<2)
+    (h : SevenColumn.NoOverflow p s x y) : s=flatSource p x y := by
+  induction p generalizing s x y with
+  | nil => cases h; rfl
+  | cons v p ih =>
+    rcases no_cons h with ⟨a,r,z,rfl,ha,hz,hout,he,ht⟩
+    have hv := hp v (by simp)
+    have hp' : ThreeTwelveTail p := by
+      intro b hb
+      exact hp b (List.mem_cons_of_mem v hb)
+    have hs := flat_symbol v a x y z hv ha hx hy hz hout he
+    have hr := ih r (SevenColumn.carry a x) z hp' (by rw [hs.2.1]; exact hy) hz ht
+    rw [hr,hs.2.1,hs.2.2,hs.1]
+    rfl
+
+theorem flat_V_inverse (p s : List Nat) (hp : ThreeTwelveTail p)
+    (h : SevenColumn.NoOverflow ([9,17]++p) s 0 0) :
+    s=[4,18]++flatSource p 1 1 := by
+  rcases no_cons h with ⟨a,r,z,rfl,ha,hz,hout,he,ht⟩
+  have hs : a=4 ∧ z=1 := by
+    simp only [SevenColumn.carry,SevenColumn.lowDigit] at hout he
+    omega
+  rcases hs with ⟨rfl,rfl⟩
+  rcases no_cons ht with ⟨a,r,z,rfl,ha,hz,hout,he,ht⟩
+  have hs : a=18 ∧ z=1 := by
+    simp only [SevenColumn.carry,SevenColumn.lowDigit] at hout he
+    omega
+  rcases hs with ⟨rfl,rfl⟩
+  have hr := flat_inverse p r 1 1 hp (by decide) (by decide)
+    (by simpa [SevenColumn.carry] using ht)
+  rw [hr]
+  rfl
+
+private theorem flat_port_invariant (p : List Nat) (x y : Nat)
+    (hp : ThreeTwelveTail p) (hx : x<2) (hy : y<2) :
+    (flatPorts p x y).1<2 ∧ (flatPorts p x y).2<2 ∧
+      ((flatPorts p x y).1+(flatPorts p x y).2)%2=(countThree p+x+y)%2 := by
+  induction p generalizing x y with
+  | nil =>
+    simp only [flatPorts,countThree,Nat.zero_add]
+    exact ⟨hx,hy,rfl⟩
+  | cons v p ih =>
+    have hv := hp v (by simp)
+    have hp' : ThreeTwelveTail p := by
+      intro b hb
+      exact hp b (List.mem_cons_of_mem v hb)
+    have hz : flatHigh v x<2 := by
+      rcases hv with rfl | rfl <;> simp [flatHigh] <;> omega
+    have hi := ih y (flatHigh v x) hp' hy hz
+    refine ⟨hi.1,hi.2.1,?_⟩
+    change ((flatPorts p y (flatHigh v x)).1+
+      (flatPorts p y (flatHigh v x)).2)%2=(countThree (v::p)+x+y)%2
+    rw [hi.2.2]
+    have hxc : x=0 ∨ x=1 := by omega
+    have hyc : y=0 ∨ y=1 := by omega
+    rcases hv with rfl | rfl <;> rcases hxc with rfl | rfl <;>
+      rcases hyc with rfl | rfl <;> simp [flatHigh,countThree] <;> omega
+
+/-- The terminal ports are the actual SAME midpoint carries, not free
+values permitted by NoOverflow.nil. This is the physical parity join. -/
+private theorem physical_flat_ports (q : Nat → Nat) (N : Nat)
+    (ha : Admissible N q) (hflat : DecimalDigits.carry q N=0) :
+    ∀ a m, a+m≤N → ThreeTwelveTail (segment (nextColumns q N) a m) →
+      flatPorts (segment (nextColumns q N) a m)
+        (DecimalDigits.carry q a) (DecimalDigits.carry q (N-a))=
+      (DecimalDigits.carry q (a+m),DecimalDigits.carry q (N-(a+m))) := by
+  intro a m
+  induction m generalizing a with
+  | zero => intro hw hp; simp [segment,flatPorts]
+  | succ m ih =>
+    intro hw hp
+    have hi : a<N := by omega
+    have hv : nextColumns q N a=3 ∨ nextColumns q N a=12 := hp _ (by simp [segment])
+    have hp' : ThreeTwelveTail (segment (nextColumns q N) (a+1) m) := by
+      intro b hb
+      exact hp b (by simpa only [segment] using List.mem_cons_of_mem (nextColumns q N a) hb)
+    have hc := folded_carry_transition q N a hi ha.2.2.2.1
+    have he := folded_emission_no_overflow q N a hi ha.2.2.2.1 hflat
+    have hx := carry_bounded q N ha.2.2.1 a (by omega)
+    have hy := carry_bounded q N ha.2.2.1 (N-a) (Nat.sub_le _ _)
+    have hz := carry_bounded q N ha.2.2.1 (N-1-a) (by omega)
+    have hs := flat_symbol (nextColumns q N a) (q a)
+      (DecimalDigits.carry q a) (DecimalDigits.carry q (N-a))
+      (DecimalDigits.carry q (N-1-a)) hv (by have h:=ha.2.2.1 a hi; omega)
+      (by omega) (by omega) (by omega) hc.2.symm he
+    have hlow : DecimalDigits.carry q (a+1)=DecimalDigits.carry q (N-a) :=
+      hc.1.trans hs.2.1
+    have hidx : N-1-a=N-(a+1) := by omega
+    have hhigh : DecimalDigits.carry q (N-(a+1))=
+        flatHigh (nextColumns q N a) (DecimalDigits.carry q a) := by
+      simpa only [hidx] using hs.2.2
+    have ht := ih (a+1) (by omega) hp'
+    simp only [segment,flatPorts]
+    rw [← hlow,← hhigh]
+    convert ht using 1 <;> congr 1 <;> omega
+
+private theorem segment_part (q : Nat → Nat) (a m : Nat) :
+    segment q a m=part q a m := by
+  induction m generalizing a with
+  | zero => rfl
+  | succ m ih => rw [segment,part_cons,ih]
+private theorem fold_pairs (L : Nat) (q : Nat → Nat) :
+    (foldPrefix L q).pairs=wordPrefix q (L/2) := by
+  rw [wordPrefix,segment_part]
+  simp [foldPrefix,part]
+private theorem segment_append (q : Nat → Nat) (a m r : Nat) :
+    segment q a (m+r)=segment q a m ++ segment q (a+m) r := by
+  simpa only [segment_part] using part_add q a m r
+private theorem fold_column {L : Nat} {q : Nat → Nat}
+    {p : List Nat} {c : Option Nat} (he : foldPrefix L q=⟨p,c⟩)
+    (i : Nat) (hi : i<p.length) : q i=p.getD i 0 := by
+  have hpairs := congrArg Word.pairs he
+  have hlength := congrArg List.length hpairs
+  simp [foldPrefix] at hlength
+  have hi' : i<L/2 := by omega
+  have hget := congrArg (fun ys : List Nat => ys.getD i 0) hpairs
+  simpa [foldPrefix,List.getD_eq_getElem?_getD,hi'] using hget
+
+theorem nongrowing_V_inverse (xs : List Nat) (q : Nat → Nat) (N : Nat)
+    (hxs : ThreeTwelveTail xs) (ha : Admissible N q)
+    (hflat : DecimalDigits.carry q N=0)
+    (hout : foldPrefix (nextWidth q N) (nextColumns q N)=⟨[9,17]++xs,none⟩) :
+    foldPrefix N q=⟨[4,18]++flatSource xs 1 1,none⟩ ∧ countThree xs%2=0 := by
+  have hwidth : N=2*(xs.length+2) := by
+    have h := congrArg width hout
+    rw [fold_width] at h
+    simp [nextWidth,hflat,width,fullCoefficients] at h
+    omega
+  have hhalf : N/2=xs.length+2 := by omega
+  have hpref : wordPrefix (nextColumns q N) (xs.length+2)=[9,17]++xs := by
+    have h := congrArg Word.pairs hout
+    simp only [nextWidth,hflat,if_pos rfl] at h
+    rw [fold_pairs,hhalf] at h
+    exact h
+  have hr := actual_noOverflow q N 0 (xs.length+2) ha (by omega) hflat
+  change SevenColumn.NoOverflow (wordPrefix (nextColumns q N) (xs.length+2))
+    (wordPrefix q (xs.length+2)) (DecimalDigits.carry q 0)
+    (DecimalDigits.carry q (N-0)) at hr
+  have hno : SevenColumn.NoOverflow ([9,17]++xs) (wordPrefix q (xs.length+2)) 0 0 := by
+    simpa only [Nat.sub_zero,DecimalDigits.carry,hflat,hpref] using hr
+  have hsource := flat_V_inverse xs (wordPrefix q (xs.length+2)) hxs hno
+  have hq0 : q 0=4 := by
+    simpa [wordPrefix,segment] using congrArg (fun ys : List Nat => ys.headD 0) hsource
+  have hq1 : q 1=18 := by
+    simpa [wordPrefix,segment] using congrArg (fun ys : List Nat => ys.getD 1 0) hsource
+  have hl1 : DecimalDigits.carry q 1=0 := by simp only [DecimalDigits.carry,hq0]
+  have hl2 : DecimalDigits.carry q 2=1 := by simp only [DecimalDigits.carry,hq0,hq1]
+  have ho1 : nextColumns q N 1=17 := by simpa using fold_column hout 1 (by simp)
+  have hh2 : DecimalDigits.carry q (N-2)=1 := by
+    have he := folded_emission_no_overflow q N 1 (by omega) ha.2.2.2.1 hflat
+    have hb := carry_bounded q N ha.2.2.1 (N-2) (Nat.sub_le _ _)
+    have hidx : N-1-1=N-2 := by omega
+    rw [ho1,hq1,hl1,hidx] at he
+    omega
+  have hp2 : wordPrefix (nextColumns q N) 2=[9,17] := by
+    have h := congrArg (List.take 2) hpref
+    simpa [wordPrefix,segment] using h
+  have hd : wordPrefix (nextColumns q N) (xs.length+2)=
+      wordPrefix (nextColumns q N) 2 ++ segment (nextColumns q N) 2 xs.length := by
+    simpa only [wordPrefix,Nat.zero_add,Nat.add_comm] using
+      segment_append (nextColumns q N) 0 2 xs.length
+  have htail : segment (nextColumns q N) 2 xs.length=xs := by
+    have h := hd.symm.trans hpref
+    rw [hp2] at h
+    simpa using congrArg (List.drop 2) h
+  have hports := physical_flat_ports q N ha hflat 2 xs.length (by omega)
+    (by simpa only [htail] using hxs)
+  rw [htail,hl2,hh2] at hports
+  have hidx : N-(2+xs.length)=2+xs.length := by omega
+  rw [hidx] at hports
+  have hpar := (flat_port_invariant xs 1 1 hxs (by decide) (by decide)).2.2
+  rw [hports] at hpar
+  have heven : countThree xs%2=0 := by
+    simp only [Prod.fst,Prod.snd] at hpar
+    omega
+  refine ⟨?_,heven⟩
+  have hpairs : (foldPrefix N q).pairs=[4,18]++flatSource xs 1 1 := by
+    rw [fold_pairs,hhalf,hsource]
+  have hN : N%2=0 := by omega
+  have hcenter : (foldPrefix N q).center=none := by simp [foldPrefix,inputCenter,hN]
+  change (⟨(foldPrefix N q).pairs,(foldPrefix N q).center⟩ : Word)=_
+  rw [hpairs,hcenter]
+
+private theorem head_three_leaf :
+    Agent124.FastPred.pred2 [9,17,3]=[[4,18,11]] := by decide +kernel
+
+/-- This excludes an entire arbitrary-length sublanguage of immediate
+C_n parents; it makes no assumption about which original history is chosen. -/
+theorem no_parent_V_odd_three (xs : List Nat) (w : Word)
+    (hxs : ThreeTwelveTail xs) (hodd : countThree (3::xs)%2=1) :
+    ¬ Step w ⟨[9,17,3]++xs,none⟩ := by
+  rintro ⟨N,q,ha,hw,hout⟩
+  have hwidth : nextWidth q N=2*(xs.length+3) := by
+    have h := congrArg width hout
+    rw [fold_width] at h
+    simp [width,fullCoefficients] at h
+    omega
+  have hlim : nextWidth q N≤N+1 := by unfold nextWidth; split <;> omega
+  have h0 : nextColumns q N 0=9 := by simpa using fold_column hout 0 (by simp)
+  have h1 : nextColumns q N 1=17 := by simpa using fold_column hout 1 (by simp)
+  have h2 : nextColumns q N 2=3 := by simpa using fold_column hout 2 (by simp)
+  have hp : wordPrefix (nextColumns q N) 3=[9,17,3] := by
+    simp [wordPrefix,segment,h0,h1,h2]
+  have hrel := actual_longCompatible q N 3 ha (by decide) (by omega)
+  rw [hp] at hrel
+  have hm := Agent124.FastPred.longCompatible_mem_pred2 hrel
+  rw [head_three_leaf] at hm
+  have hsource : wordPrefix q 3=[4,18,11] := by simpa using hm
+  have hq0 : q 0=4 := by
+    simpa [wordPrefix,segment] using congrArg (fun ys : List Nat => ys.headD 0) hsource
+  have hflat : DecimalDigits.carry q N=0 := by
+    have hc := (folded_carry_transition q N 0 ha.1 ha.2.2.2.1).2
+    have hb := carry_bounded q N ha.2.2.1 (N-1) (Nat.sub_le _ _)
+    simp only [Nat.sub_zero,hq0] at hc
+    omega
+  have hp' : ThreeTwelveTail (3::xs) := by
+    intro a h
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Or.inl rfl
+    · exact hxs a h
+  have h := nongrowing_V_inverse (3::xs) q N hp' ha hflat hout
+  omega
+
+#print axioms flat_V_inverse
+#print axioms nongrowing_V_inverse
+#print axioms no_parent_V_odd_three
+end P196.Direct196Nongrowth.VIncomingParity607
+
