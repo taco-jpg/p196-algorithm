@@ -1,0 +1,43 @@
+"use strict";
+const {H}=require("./hash_runtime.cjs");
+const {equal}=require("./review_utils.cjs");
+function checkReport(R,B,C){
+  const out=[],ck=(name,p)=>out.push({name,pass:p===true}),eq=(n,a,b)=>ck(n,equal(a,b));
+  const K=JSON.parse(B.binding_files["binding/REVIEW_CONTRACT.json"]),P=JSON.parse(B.files["RECEIVE_PLAN.json"]);
+  for(const k of K.required_report_fields)ck("required field "+k,Object.prototype.hasOwnProperty.call(R,k));
+  eq("exact report schema",R.schema,K.report_schema);eq("status PASS",R.status,"PASS");
+  eq("exact current source",R.source_commit,K.reviewed_source_commit);
+  eq("source tree",R.source_tree,JSON.parse(B.metadata.core_commit.text).tree.sha);
+  eq("actual binding",R.binding_commit,B.identity.binding);eq("actual author-final",R.author_final,B.identity.author_final);
+  eq("reviewer identity",R.reviewer,B.identity.reviewer);
+  ck("reviewer excludes current author",R.reviewer!==K.author&&R.source_author===K.author);
+  eq("actual source check count",R.checks_passed,C.checks_passed);eq("actual zero failures",R.checks_failed,C.checks_failed);
+  ck("positive nonboolean check count",Number.isInteger(R.checks_passed)&&R.checks_passed>0&&R.checks_failed===0);
+  for(const [field,path]of [["receiver_sha256","receive_originals.py"],["validator_sha256","validate_originals.py"],["workflow_sha256","workflow_candidate.yml.txt"],["prepared_plan_sha256","RECEIVE_PLAN.json"]])
+    eq("report frozen pin "+field,R[field],H(B.files[path]).sha256);
+  eq("exact current modules",R.module_order,P.module_order);
+  eq("exact current counts",R.scope,{groups:1,providers:2,endpoints:3,selected_members:17,original_stage_receipts:6,historical_providers:138});
+  eq("six exact receipt pins",R.receipt_reconstruction,C.derived.receipts);
+  eq("complete interface evidence",R.interfaces,C.derived.interfaces);
+  eq("full four type maps",R.full_type_inventory,JSON.parse(B.files["FULL_TYPE_INVENTORY.json"]));
+  eq("five direct dependency pairs",R.dependency_pairs,5);
+  ck("findings complete",R.findings.length===15&&R.findings.every(f=>f.status==="PASS"&&f.finding.length>100));
+  eq("no candidate correction",R.candidate_changes_requested,0);eq("no blocker",R.blockers,[]);
+  ck("prior participation disclosed",R.prior_participation.disclosed===true&&R.prior_participation.current_receiver_author===K.author);
+  eq("author counts not credited",R.author_evidence.author_count_credited_to_current_review,0);
+  eq("author MJS accuracy",R.author_evidence.node_mjs,"SUPPLIED_NOT_EXECUTED");
+  for(const [key,value]of Object.entries(R.operations))eq("zero reviewed-lane operation "+key,value,0);
+  eq("archive still unrequested",R.original_accounting.archive_state,"UNREQUESTED0");
+  eq("original already closed",R.original_accounting.original_state,"CLOSED_SPENT1");
+  eq("parser already closed",R.original_accounting.parser_state,"CLOSED_SPENT1");
+  eq("receiving custody not claimed",R.portable_custody_claimed,false);
+  eq("standalone activation not authorized",R.activation_authorized_by_this_report_alone,false);
+  eq("no mathematical promotion",R.new_mathematical_acceptance,false);
+  eq("global status",R.original196_status,"UNDECIDED");
+  eq("complete external references",R.evidence.ordinary_external_references,Object.keys(B.refs).length);
+  eq("complete ordinary bytes",R.evidence.ordinary_external_reference_bytes,Object.values(B.refs).reduce((n,r)=>n+r.pin.bytes,0));
+  eq("complete input text count",R.evidence.complete_input_texts,Object.keys(B.refs).length+Object.keys(B.files).length+Object.keys(B.binding_files).length+Object.keys(B.metadata).length);
+  ck("report fits runtime JSON cap",H(JSON.stringify(R,null,2)+"\n").bytes<2*1024*1024);
+  const failed=out.filter(x=>!x.pass);return {schema:"serotine134-current-next2-receiver-report-contract-checks-v1",checks_passed:out.length-failed.length,checks_failed:failed.length,checks:out,failed};
+}
+module.exports={checkReport};
