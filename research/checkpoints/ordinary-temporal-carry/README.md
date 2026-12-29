@@ -1,6 +1,6 @@
 # Reversed carries of the ordinary decimal orbit
 
-This isolated checkpoint is outside the active Lean build. It has no entry in the registry and makes no claim of a P196 solution.
+The archived sources and audits use .lean.txt to stay outside the catalog. Restore each .lean suffix in a private verification directory first. This isolated checkpoint is outside the active Lean build. It has no entry in the registry and makes no claim of a P196 solution.
 
 ## Row identity
 
@@ -8,8 +8,8 @@ For a positive integer x, write y = step x and z = step y. Form the ordinary pai
 
 The identity z + 99 R = (2 + 9 g)y holds without parity, width, hit, or history restrictions. Evaluate the first normalization in reverse order. Each carry contributes two neighboring powers of ten, which cancel down to 99 times its reversed place value. The growth case requires the extra units digit c_L after reversal.
 
-* [Row.lean](P196/TemporalCarry/Row.lean) gives `two_step`, `two_step_of_representation` and `orbit_row` in namespace `P196.TemporalCarry`.
-* [RowAudit.lean](RowAudit.lean) type-checks the exported statements and prints the axioms of the imported object. The three dependency lists contain only `propext` and `Quot.sound`.
+* [Row.lean](P196/TemporalCarry/Row.lean.txt) gives `two_step`, `two_step_of_representation` and `orbit_row` in namespace `P196.TemporalCarry`.
+* [RowAudit.lean](RowAudit.lean.txt) type-checks the exported statements and prints the axioms of the imported object. The three dependency lists contain only `propext` and `Quot.sound`.
 * Exact build and replay receipts are in [logs/Row-01](logs/Row-01), with the imported audit in [logs/Row-02](logs/Row-02). All three commands exited 0. The source hash is `9a03793c43ffd526a7305cb34e9f34a317fcf13e890a191434fa3abbc781eaac` and the original object hash is `c2ec29c861c01ab0bbcb0681bfeb9d1762cf5cf97cadcda3b3a901f3dae6c3b9` (SHA-256). The xz transport preserves the checked bytes.
 
 ## Inputs and commands
@@ -26,26 +26,26 @@ This checks only the new modules and their imported endpoints. Repository-wide p
 
 ## Arbitrary windows
 
-[Window.lean](P196/TemporalCarry/Window.lean) uses the ordinary row lemma and the existing unbounded width bounds. Write u for the number of stable widths in the N observed steps and v for the number of growths. Set T₀ = 0 and Tᵢ₊₁ = (2+9gᵢ)Tᵢ + Rᵢ. Then
+[Window.lean](P196/TemporalCarry/Window.lean.txt) uses the ordinary row lemma and the existing unbounded width bounds. Write u for the number of stable widths in the N observed steps and v for the number of growths. Set T₀ = 0 and Tᵢ₊₁ = (2+9gᵢ)Tᵢ + Rᵢ. Then
 
     x(N+1) + 99 T_N = 2^u 11^v x(1).
 
 Consequently a streaming calculation from the single pair (2+9gᵢ, Rᵢ mod M) at each clock recovers x(N+1) mod M whenever M divides 2^u 11^v. No initial value enters the calculation. For M = 2^a 11^b the uniform bounds are N ≥ 2a + 2 when a is positive and N ≥ 4b + 1 when b is positive. The bounds follow directly from the established width potentials and integrality. In particular `decode196` uses the N rows beginning at any clock s to recover the residue at s+N+1 modulo 22^k when N ≥ 4k+1. Neither the width nor the growth pattern is fixed in advance.
 
-The [eight imported endpoint checks](WindowAudit.lean) passed. See [original compile and replay](logs/Window-01) and [original axiom audit](logs/Window-02). The only dependencies are subsets of `propext`, `Classical.choice`, `Quot.sound`. The source SHA-256 is `fbc076c11ceccc34b988fa3a34872cdf221c8e4fcf6f4afb06db8e784f3a4443`, with object SHA-256 `07e3b74bdc924e3cd334ed989258ab6b8465ffaa24bef1bdaeee4ddbf70e25ea`. Compile in the order Row, Window. The original Row checkpoint is `19408900cdc248b5138bd97c76dac102623e3109`.
+The [eight imported endpoint checks](WindowAudit.lean.txt) passed. See [original compile and replay](logs/Window-01) and [original axiom audit](logs/Window-02). The only dependencies are subsets of `propext`, `Classical.choice`, `Quot.sound`. The source SHA-256 is `fbc076c11ceccc34b988fa3a34872cdf221c8e4fcf6f4afb06db8e784f3a4443`, with object SHA-256 `07e3b74bdc924e3cd334ed989258ab6b8465ffaa24bef1bdaeee4ddbf70e25ea`. Compile in the order Row, Window. The original Row checkpoint is `19408900cdc248b5138bd97c76dac102623e3109`.
 
 ## Uniqueness of the entire growing-hit mask
 
-[Mask.lean](P196/TemporalCarry/Mask.lean) proves that for width L and 2k ≥ L, one k-bit observation from the preceding N ≥ 2k+2 steps fixes every pair sum at a growing palindrome hit. Use the rolling state T reduced modulo 2^k. For a proposed symmetric word f of width L with coefficients 0 or 11, the test `Fits` checks whether its ordinary positional value agrees with −99 T modulo 2^k. The observation ends before the terminal source is added to its reversal.
+[Mask.lean](P196/TemporalCarry/Mask.lean.txt) proves that for width L and 2k ≥ L, one k-bit observation from the preceding N ≥ 2k+2 steps fixes every pair sum at a growing palindrome hit. Use the rolling state T reduced modulo 2^k. For a proposed symmetric word f of width L with coefficients 0 or 11, the test `Fits` checks whether its ordinary positional value agrees with −99 T modulo 2^k. The observation ends before the terminal source is added to its reversal.
 
 * `prefix_injective` recovers the first k active coefficients without symmetry. After removing each matching place, division by two leaves an odd multiplier, which preserves the parity distinction between 0 and 11.
 * `mask_injective` and `fits_unique` extend uniqueness to the full width by reflection.
 * `growing_fits` imposes the test on any positive canonical trajectory using the accepted growing-palindrome equivalence. `growing_unique` compares any two such hits, possibly with different seeds, starting widths and lengths of observed history. Equal final input widths and equal k-bit keys force equal entire pair-sum words and equal hit integers. This does not assert equality of the digits inside each source pair, or existence of a hit.
 
-[Imported types](MaskAudit.lean), [compile and replay receipts](logs/Mask-01), and [axiom audit](logs/Mask-02) cover all five endpoints. Only the standard three permitted axioms occur. Mask imports Window from `ab4ae7ce315fe2ef7b4a8052447310b5dd7c2a98`. The SHA-256 values are `1bbeaef7824b1c1dca7e00aa55339d6a747a09f6eceee185feb31779e342271b` (source) and `466c92a5911bae513cbe15f5eb33f466c9dfaf4db211b5d4d3e33a81d732d98f` (object).
+[Imported types](MaskAudit.lean.txt), [compile and replay receipts](logs/Mask-01), and [axiom audit](logs/Mask-02) cover all five endpoints. Only the standard three permitted axioms occur. Mask imports Window from `ab4ae7ce315fe2ef7b4a8052447310b5dd7c2a98`. The SHA-256 values are `1bbeaef7824b1c1dca7e00aa55339d6a747a09f6eceee185feb31779e342271b` (source) and `466c92a5911bae513cbe15f5eb33f466c9dfaf4db211b5d4d3e33a81d732d98f` (object).
 
 ## Direct recovery
 
-[Recover.lean](P196/TemporalCarry/Recover.lean) implements deterministic recovery from the k-bit key r. Starting with p = 0, choose coefficient 0 if p + 99r is divisible by 2^(i+1) and 11 otherwise. Append the chosen coefficient at place 10^i, update p, and continue for the first half. Reflect those coefficients for the second half. The implementation is total on arbitrary keys. Its soundness assertion applies to masks that pass `Fits`. No candidate search is used.
+[Recover.lean](P196/TemporalCarry/Recover.lean.txt) implements deterministic recovery from the k-bit key r. Starting with p = 0, choose coefficient 0 if p + 99r is divisible by 2^(i+1) and 11 otherwise. Append the chosen coefficient at place 10^i, update p, and continue for the first half. Reflect those coefficients for the second half. The implementation is total on arbitrary keys. Its soundness assertion applies to masks that pass `Fits`. No candidate search is used.
 
-The original failed divisibility rewrites and their source are preserved in [Recover-01](logs/Recover-01). The fixed [compile and kernel replay](logs/Recover-02) and [imported audit](logs/Recover-03) all returned 0. [Four endpoint contracts](RecoverAudit.lean) include `growing_recover`, which recovers the entire pair-sum word and the ordinary hit integer from the previous carry observations. The largest axiom set is the three permitted axioms. Recover imports Mask from `4a0c4668071219fd9c39c1c44c284bdc12c6b2ad`. SHA-256 values are `92e2ad26e2e52bdad8cea7581ff4674608f59ae2c0e491f880c1ad6655b2fd25` (source) and `f5500b1cff7926cee0d3ddb25177cfaec99e32014c6f8e1366a16d46774a1088` (object).
+The original failed divisibility rewrites and their source are preserved in [Recover-01](logs/Recover-01). The fixed [compile and kernel replay](logs/Recover-02) and [imported audit](logs/Recover-03) all returned 0. [Four endpoint contracts](RecoverAudit.lean.txt) include `growing_recover`, which recovers the entire pair-sum word and the ordinary hit integer from the previous carry observations. The largest axiom set is the three permitted axioms. Recover imports Mask from `4a0c4668071219fd9c39c1c44c284bdc12c6b2ad`. SHA-256 values are `92e2ad26e2e52bdad8cea7581ff4674608f59ae2c0e491f880c1ad6655b2fd25` (source) and `f5500b1cff7926cee0d3ddb25177cfaec99e32014c6f8e1366a16d46774a1088` (object).
