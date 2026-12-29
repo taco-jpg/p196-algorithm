@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.BThirteenZeroTwoExclusion
+#print axioms Direct196Overflow.BThirteenZeroTwoExclusion.actual_three_five_zero_impossible
+#print axioms Direct196Overflow.BThirteenZeroTwoExclusion.actual_six_ten_zero_impossible
+#print axioms Direct196Overflow.BThirteenZeroTwoExclusion.actual_thirteen_zero_two_impossible
