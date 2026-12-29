@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Two specifically authorized measured repairs; accepted providers are restored only."""
+"""Seven specifically authorized new sources; accepted providers are restored only."""
 import base64, gzip, hashlib, json, os, re, resource, shutil, signal
 import subprocess, sys, tarfile, time, traceback, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 REPO="taco-jpg/p196-algorithm"
 BRANCH="research/494839-cp126-source-progress"
 WORKFLOW="research-494839-native311-once.yml"
-TARGETS=["5db55feef291c4846fed0ca48b136efb480231c0","502b7246f904ec7735734fb74dfb3fbf8c4ddfcc"]
+TARGETS=["7ddd4fc929ed7309262ac079d2c7dfea7b0dfe22","2046322b7bf61fea942c3eb1708ad9fb1a2b6f66","11b33849fe87250e48bdef1d055078a501912faf","e174bb8262c53113f4a19c503fa04a664c6701c4","36742512c3140648e445731f8b1928743496cb69","b895fde785093b85c887f9c5193980dc5787609f","e148ef71efac8c41b2fc9f6a63445cbaef64fb88"]
 HERE=Path(__file__).resolve().parent
 OUT=Path(os.environ["RUNNER_TEMP"])/"p196-native311-originals"
 OUT.mkdir(parents=True,exist_ok=False)
@@ -61,7 +61,7 @@ def guard(raw,activation):
     require(activation.get("target_git_blobs")==TARGETS,"Activation targets")
     require(activation.get("manifest_sha256")==sha(raw),"Activation manifest")
     require(activation.get("root_authorized_original") is True,"Root activation")
-    require(activation.get("status")=="ROOT_ACTIVATE_TWO_MEASURED_REPAIRS","Inactive")
+    require(activation.get("status")=="ROOT_ACTIVATE_ORDERED_ACTUAL_CHAIN","Inactive")
     head=git("rev-parse","HEAD")
     require(head==os.environ["GITHUB_SHA"],"Checkout identity")
     require(git("show","-s","--format=%P",head).split()==[activation["expected_plan_parent"]],"Parent")
@@ -69,25 +69,25 @@ def guard(raw,activation):
     changed=git("diff-tree","--no-commit-id","--name-only","-r",head).splitlines()
     require(changed==[str((HERE/"ACTIVATE.json").relative_to(root))],"Only activation may change")
     runs=api(API+"/actions/workflows/"+WORKFLOW+"/runs?branch="+urllib.parse.quote(BRANCH,safe="")+"&per_page=100")
-    previous_id=52450382738
+    previous_id=52451662678
     require(activation.get("previous_original_run")==previous_id,"Frozen previous original")
-    require(runs.get("total_count")==4,"Unexpected prior/concurrent run")
-    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
+    require(runs.get("total_count")==5,"Unexpected prior/concurrent run")
+    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
     previous=api(API+"/actions/runs/"+str(previous_id))
-    require(previous["status"]=="completed" and previous["conclusion"]=="failure" and previous["run_attempt"]==1,"Previous run terminal outcome")
-    require(previous["head_sha"]=="b36d0a82d58fc3f3a8e20dd2edff39a6af21ec01","Previous source identity")
-    with request(API+"/actions/jobs/162254796792/logs",True) as stream: previous_log=stream.read(8000000)
-    require(blobsha(previous_log)=="bea223c64d4eeef5cc9ca02d26eeeaf06dc9d4a4","Previous original log identity")
+    require(previous["status"]=="completed" and previous["conclusion"]=="success" and previous["run_attempt"]==1,"Previous run terminal outcome")
+    require(previous["head_sha"]=="133a15a8f00c242d9a90ac45c13f46f5ab2a72e9","Previous source identity")
+    with request(API+"/actions/jobs/162259013259/logs",True) as stream: previous_log=stream.read(8000000)
+    require(blobsha(previous_log)=="eea7e3de2393868e1d63bcb94c3b4fa9ba1440b5","Previous original log identity")
     import zlib
     records=[json.loads(line.split("P196_CLOUD_CHUNK ",1)[1]) for line in previous_log.decode("utf-8").splitlines() if "P196_CLOUD_CHUNK " in line]
     chunks=[r for r in records if r["path"]=="BATCH_RECEIPT.json"]
     require(len(chunks)==1 and chunks[0]["index"]==0,"Original batch record")
     batch_raw=zlib.decompress(base64.b64decode(chunks[0]["data"],validate=True))
-    require(blobsha(batch_raw)=="3fde32405921b687dba86742f3b5f2fe978803ae","Previous original receipt identity")
+    require(blobsha(batch_raw)=="764a0e389d2a5ceaa0b7cb1105c8f95ef39e17b4","Previous original receipt identity")
     batch=json.loads(batch_raw)
     require(batch["uninvoked"]==[],"Previous batch complete")
-    require([x["source"]["git_blob"] for x in batch["results"]]==["764db3529a6b1a400e04d1976fa44234df9b57b7","eb33de0b90e8e78af90ee5450f76d1064080c17d","c5b4a5ada44ac338514591646e90fb1f61d10cab","10f7a533f658765ff1433c43c7b752c58783f7bb","bdb615499dc9ccfcc5eb265288f3c3f0f2ebc348","bb1b2bf3e552d82c8452b069baa76f74b007079c"],"Complete consumed source identities")
-    require([x["status"] for x in batch["results"]]==["REJECTED","REJECTED","PASS","PASS","PASS","PASS"],"Exact prior outcomes")
+    require([x["source"]["git_blob"] for x in batch["results"]]==["5db55feef291c4846fed0ca48b136efb480231c0","502b7246f904ec7735734fb74dfb3fbf8c4ddfcc"],"Complete consumed source identities")
+    require([x["status"] for x in batch["results"]]==["PASS","PASS"],"Exact prior outcomes")
     require(all(x["source"]["git_blob"] not in TARGETS for x in batch["results"]),"No consumed source repeated")
     (OUT/"PREVIOUS_ORIGINAL_BATCH.json").write_bytes(batch_raw)
     save(OUT/"AUTHORIZATION.json",{"owner":"/root","targets":TARGETS,"head":head,
@@ -147,19 +147,38 @@ def strings(x):
     elif isinstance(x,dict):
         for v in x.values(): yield from strings(v)
 def gzip_object(row):
-    p=row["provider"];pieces=[];offset=0
+    p = row["provider"]
+    pieces = []
+    offset = 0
     for item in p["parts"]:
-        require(item["index"]==len(pieces) and item["offset"]==offset,"Gzip part order")
-        carrier=json.loads(get_blob(item["carrier"]));matches=[]
-        for s in strings(carrier):
-            if len(s)<item["part"]["bytes"]: continue
-            try: b=base64.b64decode("".join(s.split()),validate=True)
-            except ValueError: continue
-            if len(b)==item["part"]["bytes"] and sha(b)==item["part"]["sha256"]: matches.append(b)
-        require(len(matches)==1,"Unique authenticated gzip payload")
-        pieces.append(check(matches[0],item["part"],"Gzip part"));offset+=len(matches[0])
-    compressed=check(b"".join(pieces),p["compressed"],"Gzip object")
-    return check(gzip.decompress(compressed),row["object"],row["module"])
+        require(item["index"] == len(pieces) and item["offset"] == offset,
+                "Gzip part order")
+        carrier = json.loads(get_blob(item["carrier"]))
+        if "payload_key" in item:
+            key = item["payload_key"]
+            require(key in ("content", "data", "canonical_content"),
+                    "Pinned gzip payload key")
+            require(isinstance(carrier.get(key), str), "Gzip payload type")
+            candidates = [carrier[key]]
+        else:
+            candidates = strings(carrier)
+        matches = []
+        for value in candidates:
+            if len(value) < item["part"]["bytes"]:
+                continue
+            try:
+                data = base64.b64decode("".join(value.split()), validate=True)
+            except ValueError:
+                continue
+            if len(data) == item["part"]["bytes"] and sha(data) == item["part"]["sha256"]:
+                matches.append(data)
+        require(len(matches) == 1, "Unique authenticated gzip payload")
+        pieces.append(check(matches[0], item["part"], "Gzip part"))
+        offset += len(matches[0])
+    compressed = check(b"".join(pieces), p["compressed"], "Gzip object")
+    return check(gzip.decompress(compressed), row["object"], row["module"])
+
+
 def zlib_object(row):
     import zlib
     p=row["provider"]
@@ -168,32 +187,110 @@ def zlib_object(row):
     return check(zlib.decompress(compressed),row["object"],row["module"])
 def imports_of(source):
     return [w for line in source.decode("utf-8").splitlines() if line.startswith("import ") for w in line[7:].split()]
+def accepted_receipt_record(row, document):
+    p = row["provider"]
+    mode = p.get("receipt_mode", "native")
+    record = document
+    if mode == "hosted_subject":
+        subjects = document.get("subjects")
+        require(isinstance(subjects, list), "Hosted subject list")
+        matches = [x for x in subjects
+                   if isinstance(x, dict) and x.get("module") == row["module"]]
+        require(len(matches) == 1, "Unique original hosted subject")
+        record = matches[0]
+        require(record.get("status") == "OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS",
+                "Hosted subject rejected")
+        execution = record.get("execution")
+        require(isinstance(execution, dict) and execution.get("returncode") == 0,
+                "Hosted subject process")
+    elif mode == "hosted_envelope":
+        execution = record.get("execution")
+        require(isinstance(execution, dict) and execution.get("returncode") == 0,
+                "Hosted envelope process")
+        require(record.get("encoding") == "gzip+base64", "Hosted envelope schema")
+        require(record.get("module") == row["module"], "Hosted envelope module")
+    else:
+        require(mode == "native", "Known original receipt mode")
+        require(record.get("status") == "PASS", "Provider original rejected")
+    require(record.get("module") == row["module"], "Provider receipt module")
+    if "source_git_blob" in record:
+        source_blob = record["source_git_blob"]
+    else:
+        source_record = record.get("source")
+        require(isinstance(source_record, dict), "Original source metadata type")
+        source_blob = source_record.get("git_blob")
+    require(source_blob == row["source"]["git_blob"], "Provider original source")
+    if "candidate_object" in record:
+        require(record.get("adoptable_object") is True, "Candidate object not adopted")
+        object_record = record["candidate_object"]
+        require(isinstance(object_record, dict), "Candidate object metadata type")
+        object_sha = object_record.get("sha256")
+        object_bytes = object_record.get("bytes")
+    elif "object_sha256" in record:
+        object_sha = record["object_sha256"]
+        object_bytes = record.get("object_bytes")
+    else:
+        object_record = record.get("original_object") if mode == "hosted_envelope" else record.get("object")
+        require(isinstance(object_record, dict), "Original object metadata type")
+        object_sha = object_record.get("sha256")
+        object_bytes = object_record.get("bytes")
+    if p.get("adoptable_object_required"):
+        require(record.get("adoptable_object") is True, "Explicit original adoption")
+    require(object_sha == row["object"]["sha256"] and
+            object_bytes == row["object"]["bytes"], "Provider raw object identity")
+    return record
+
+
 def restore(m):
-    dest=OUT.parent/("native311-imports-"+os.environ["GITHUB_RUN_ID"]);dest.mkdir(exist_ok=False)
-    old=legacy_objects(m);rows=[]
-    names={r["module"] for r in m["providers"]}
-    require(len(names)==len(m["providers"])==12,"Exact twelve-object cone")
+    dest = OUT.parent / ("actual-provider-imports-" + os.environ["GITHUB_RUN_ID"])
+    dest.mkdir(exist_ok=False)
+    old = legacy_objects(m)
+    names = {r["module"] for r in m["providers"]}
+    require(len(names) == len(m["providers"]) == m["provider_count"],
+            "Exact pinned provider count")
+    rows = []
     for row in m["providers"]:
-        require(imports_of(get_blob(row["source"]))==row["imports"],"Accepted import graph")
-        require(all(n=="Std" or n in names for n in row["imports"]),"Incomplete import cone")
-        p=row["provider"];kind=p["kind"]
-        if kind=="original_partial_archive_member": data=old[row["module"]]
-        elif kind=="retained_gzip_carriers": data=gzip_object(row)
-        elif kind=="retained_zlib_base64_chunks": data=zlib_object(row)
-        else: raise RuntimeError("Unknown transport")
+        require(imports_of(get_blob(row["source"])) == row["imports"],
+                "Accepted source import graph")
+        require(all(n == "Std" or n in names for n in row["imports"]),
+                "Complete accepted import cone")
+        require(row["destination"] == row["module"].replace(".", "/") + ".olean",
+                "Canonical module destination")
+        p = row["provider"]
+        kind = p["kind"]
+        if kind == "original_partial_archive_member":
+            data = old[row["module"]]
+        elif kind == "retained_gzip_carriers":
+            data = gzip_object(row)
+        elif kind == "retained_zlib_base64_chunks":
+            data = zlib_object(row)
+        elif kind == "direct_authenticated_git_blob":
+            data = check(get_blob(p["object_blob"]), row["object"], row["module"])
+        else:
+            raise RuntimeError("Unknown exact object transport")
         if p.get("receipt"):
-            raw=get_blob(p["receipt"]);receipt=json.loads(raw)
-            require(receipt["status"]=="PASS","Provider original rejected")
-            require((receipt["source_git_blob"] if "source_git_blob" in receipt else receipt["source"]["git_blob"])==row["source"]["git_blob"],"Provider source")
-            require((receipt["object_sha256"] if "object_sha256" in receipt else receipt["object"]["sha256"])==row["object"]["sha256"],"Provider raw object")
-            (OUT/(row["module"].split(".")[-1]+".original.json")).write_bytes(raw)
-        path=dest/row["destination"]
-        require(path.resolve().is_relative_to(dest.resolve()),"Destination escape")
-        path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data);path.chmod(0o444)
-        rows.append({"module":row["module"],"source":row["source"],"object":row["object"],"mode":"0444","provider":kind})
-    save(OUT/"RESTORE_RECEIPT.json",{"status":"EXACT_ACCEPTED_COPIES","objects":rows,
-        "accepted_compiler_invocations":0,"accepted_kernel_replays":0})
+            receipt_raw = get_blob(p["receipt"])
+            accepted_receipt_record(row, json.loads(receipt_raw))
+            (OUT / (row["module"].replace(".", "__") + ".original.json")).write_bytes(receipt_raw)
+        else:
+            require(kind == "original_partial_archive_member",
+                    "Non-legacy original receipt required")
+            require(p["original143"]["source_sha256"] == row["source"]["sha256"] and
+                    p["original143"][".olean"]["sha256"] == row["object"]["sha256"] and
+                    p["original143"][".olean"]["bytes"] == row["object"]["bytes"],
+                    "Legacy accepted source/object binding")
+        path = dest / row["destination"]
+        require(path.resolve().is_relative_to(dest.resolve()), "Destination escape")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        path.chmod(0o444)
+        rows.append({"module": row["module"], "source": row["source"],
+                     "object": row["object"], "mode": "0444", "provider": kind})
+    save(OUT / "RESTORE_RECEIPT.json",
+         {"status": "EXACT_ACCEPTED_COPIES", "objects": rows,
+          "accepted_compiler_invocations": 0, "accepted_kernel_replays": 0})
     return dest
+
 
 def audits(text,expected):
     pattern=re.compile(r"'([^']+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",re.S)
@@ -221,6 +318,7 @@ def invoke(target,limit,lean,imports,index):
         resource.setrlimit(resource.RLIMIT_AS,(limit["address_space_bytes"],limit["address_space_bytes"]))
     save(folder/"SOURCE_CONSUMED.json",{"status":"CONSUMED_BEFORE_PROCESS_ENTRY","target":target,
         "command":command,"limits":limit,"reentry_allowed":False,"unknown_outcome_requires_preservation":True})
+    emit_cloud_files(folder)
     started=time.monotonic();timed_out=False
     with (folder/"STDOUT.txt").open("xb") as out,(folder/"STDERR.txt").open("xb") as err:
         process=subprocess.Popen(command,cwd=work,env=env,stdout=out,stderr=err,preexec_fn=constrain,start_new_session=True)
@@ -266,20 +364,55 @@ def emit_cloud_files(folder):
 
 def main():
     raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)
-    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the two frozen subjects")
+    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the seven frozen subjects")
     require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},"Unchanged limits")
+    require(m["provider_count"]==54,"Frozen accepted cone")
+    require(len(TARGETS)==7 and len(set(TARGETS))==7,"Unique source identities")
+    planned={r["module"] for r in m["providers"]}
+    require(not set(TARGETS)&{r["source"]["git_blob"] for r in m["providers"]},"No accepted source reentry")
+    for target in m["subjects"]:
+        require(target["module"] not in planned,"New module only")
+        require(all(n in planned for n in target["imports"]),"Closed topological import graph")
+        planned.add(target["module"])
     guard(raw,json.loads((HERE/"ACTIVATE.json").read_bytes()))
     (OUT/"RESTORE_MANIFEST.json").write_bytes(raw)
-    lean=install_runtime(m);imports=restore(m);results=[]
+    lean=install_runtime(m);imports=restore(m);results=[];blocked=[];installed=[]
+    available={r["module"] for r in m["providers"]}
+    emit_cloud_files(OUT)
     for index,target in enumerate(m["subjects"]):
-        require(all(n in {r["module"] for r in m["providers"]} for n in target["imports"]),"Selected sources independent")
+        missing=[n for n in target["imports"] if n not in available]
+        if missing:
+            record={"status":"UNINVOKED_MISSING_ACCEPTED_SUPPLIER","module":target["module"],
+                    "source":target["source"],"missing_modules":missing,"original_invocations":0}
+            blocked.append(record)
+            folder=OUT/("source_"+str(index));folder.mkdir(exist_ok=False)
+            save(folder/"UNINVOKED.json",record);emit_cloud_files(folder)
+            continue
         result=invoke(target,m["limits"],lean,imports,index);results.append(result)
+        if result["status"]=="PASS":
+            require(result["adoptable_object"] is True,"New supplier adoption")
+            obj=OUT/("source_"+str(index))/(target["module"].split(".")[-1]+".olean")
+            data=check(obj.read_bytes(),result["candidate_object"],"New audited supplier")
+            destination=imports/(target["module"].replace(".","/")+".olean")
+            require(destination.resolve().is_relative_to(imports.resolve()),"New destination escape")
+            require(not destination.exists(),"Never replace accepted provider")
+            destination.parent.mkdir(parents=True,exist_ok=True)
+            with destination.open("xb") as f:
+                f.write(data);f.flush();os.fsync(f.fileno())
+            destination.chmod(0o444)
+            available.add(target["module"])
+            record={"module":target["module"],"source":target["source"],
+                    "object":result["candidate_object"],"audits":result["printed_axioms"],
+                    "mode":"0444","accepted_provider_invocations":0}
+            installed.append(record)
+            save(OUT/("source_"+str(index))/"INSTALLED_SUPPLIER.json",record)
         emit_cloud_files(OUT/("source_"+str(index)))
-    save(OUT/"BATCH_RECEIPT.json",{"results":results,"selected_source_count":2,
-        "uninvoked":[x["source"]["git_blob"] for x in m["subjects"][len(results):]],
+    save(OUT/"BATCH_RECEIPT.json",{"results":results,"selected_source_count":7,
+        "uninvoked":[x["source"]["git_blob"] for x in blocked],"blocked":blocked,
+        "installed_new_suppliers":installed,
         "accepted_provider_invocations":0,"automatic_reentry_allowed":False})
     emit_cloud_files(OUT)
-    return 0 if len(results)==2 and all(x["status"]=="PASS" for x in results) else 1
+    return 0 if len(results)==7 and not blocked and all(x["status"]=="PASS" for x in results) else 1
 if __name__=="__main__":
     try: sys.exit(main())
     except Exception as exc:
