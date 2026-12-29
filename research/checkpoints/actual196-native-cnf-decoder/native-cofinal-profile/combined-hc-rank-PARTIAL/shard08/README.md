@@ -1,0 +1,1 @@
+Partial only: shard08 verifies C graph gates21–32, 12 modules/48 endpoints. Cumulative104/175 modules and302 endpoints exact. No final combined eventual rank theorem yet. Original source custody a41b8f0f9798e7a8ad258d332b2ccea7b6997f2f.
