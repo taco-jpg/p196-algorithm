@@ -1,0 +1,153 @@
+{
+  "schema": "p196.spatial.buffered-margin-complete-source-handoff.v1",
+  "status": "SOURCE_AND_INDEPENDENT_PEER_CLOSED_NATIVE_PENDING",
+  "module": "P196.NeutralNineCap.EightBulkBufferedMarginPorts",
+  "canonical_path": "P196/NeutralNineCap/EightBulkBufferedMarginPorts.lean",
+  "source": {
+    "git_blob_sha": "85511aaf7c8b2fd7bac9e48a1f2ccf51efa42951",
+    "bytes": 7536,
+    "sha256": "72f382195587d722e4ef7cd4c0b1304e8141da666ca740e1ed4c72343c767d31"
+  },
+  "complete_source": "import Lean.PrivateName\nimport P196.NeutralNineCap.EightBulkOuterMarginCompatibility\n\n/-! Actual source guard cells supply the four boundary ports needed by\nwidth-tracking margins. The protected-core adapter consumes the exact\nfinite surviving intervals of an existing physical history; it neither\nconstructs a new carry schedule nor assumes a target collar. No infinite\nreserve, global-clock identification, or E8 collar incidence is asserted. -/\nnamespace NeutralNineCap.EightBulkBufferedMarginPorts\n\nopen DecimalDigits FoldedDecimal\nopen NeutralNineCap.EightBulkObservedPhysicalTransition\nopen NeutralNineCap.EightBulkOriginalPortContinuation\nopen NeutralNineCap.EightBulkObservedNextCarries\nopen NeutralNineCap.EightBulkOuterMarginCompatibility\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nmacro \"existingBufferedMarginReverseReset\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkOuterMarginCompatibility\n    `NeutralNineCap.EightBulkOuterMarginCompatibility.actual_reverse_label_reset))\n\nprivate theorem forward_guard_reset\n    (L : Nat) (q : Nat→Nat) (i x : Nat)\n    (hAd : Admissible L q) (hpos : 0<i) (hi : i≤L)\n    (hx : x=6 ∨ x=12) (hcell : q (i-1)=x) :\n    carry q i=x/10 := by\n  have hidx : i=(i-1)+1 := by omega\n  rw [hidx]\n  change (q (i-1)+carry q (i-1))/10=x/10\n  rw [hcell]\n  exact existingNextObservedStableReset x _ hx\n    (carry_bounded q L hAd.2.2.1 _ (by omega))\n\n/-- One actual matching cell beyond each end of the two chosen margins\nfixes all four original scans. The two inner guards are the first and\nlast gap cells; no terminal scan value is assumed. -/\ntheorem four_guard_cells_force_original_outer_ports\n    (L : Nat) (q : Nat→Nat) (a m n w x y : Nat)\n    (hAd : Admissible L q) (hpos : 0<a-m) (hend : a+w+n<L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hguard : q (a-m-1)=x ∧ q a=x ∧\n      q (a+w-1)=y ∧ q (a+w+n)=y) :\n    carry q (a-m)=x/10 ∧ carry q (L-a)=x/10 ∧\n    carry q (a+w)=y/10 ∧ carry q (L-(a+w+n))=y/10 := by\n  refine ⟨forward_guard_reset L q (a-m) x hAd hpos (by omega) hx\n    hguard.1,?_,?_,?_⟩\n  · exact existingBufferedMarginReverseReset L q a x hAd\n      (by omega) hx hguard.2.1\n  · exact forward_guard_reset L q (a+w) y hAd\n      (by omega) (by omega) hy hguard.2.2.1\n  · exact existingBufferedMarginReverseReset L q (a+w+n) y hAd\n      hend hy hguard.2.2.2\n\n/-- The same four actual guard cells supply both nongrowth ports and\nthe two original growth-boundary tests. Thus the entire chosen margins\nkeep their widths while the actual gap gains exactly the old overflow.\nNo target observation or next-time guard is a premise. -/\ntheorem buffered_cells_preserve_width_tracking_observation\n    (L : Nat) (q : Nat→Nat) (a m n x y : Nat) (gap : List Nat)\n    (hAd : Admissible L q) (hm : 8≤m) (hn : 9≤n)\n    (hpos : 0<a-m) (hend : a+gap.length+n<L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hleft : ∀ i,a-m≤i→i<a→q i=x)\n    (hgap : ∀ i,i<gap.length→q (a+i)=gap.getD i 0)\n    (hright : ∀ i,a+gap.length≤i→i<a+gap.length+n→q i=y)\n    (hguard : q (a-m-1)=x ∧ q a=x ∧\n      q (a+gap.length-1)=y ∧ q (a+gap.length+n)=y) :\n    let g := carry q L\n    let G := widthTrackingGap x y gap g\n    G.length=gap.length+g ∧\n    m≤a ∧ a+G.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<G.length→nextColumns q L (a+i)=G.getD i 0) ∧\n    (∀ i,a+G.length≤i→i<a+G.length+n→nextColumns q L i=18-y) := by\n  have hp := four_guard_cells_force_original_outer_ports L q a m n\n    gap.length x y hAd hpos hend hx hy hguard\n  exact outer_compatibility_preserves_margin_widths_and_tracks_growth\n    L q a m n x y gap hAd hm hn (by omega) (by omega) hx hy\n    hleft hgap hright (fun _ => hp)\n    (fun _ => ⟨hpos,hend,Or.inl hguard.1,Or.inl hguard.2.2.2⟩)\n\n/-- A per-time adapter for existing protected physical cores. At any\nd≤K, a left core starting s+d with width m+2+2K-2d+G and a right core\nstarting r+d with width n+2+2K-2d+G contain the SAME fixed left cut\na=s+K+1+m and right cut r+K+1+G, including all four guard cells.\nFor an actual protected history, G is its accumulated actual growth;\nthe history and its core-survival theorem are not redefined here. -/\ntheorem protected_cores_supply_width_tracking_observation\n    (L : Nat) (q : Nat→Nat) (s r m n K d G x y : Nat)\n    (hAd : Admissible L q) (hm : 8≤m) (hn : 9≤n) (hd : d≤K)\n    (horder : s+(m+2+2*K)≤r)\n    (hfit : r+d+(n+2+2*K-2*d+G)≤L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hleftCore : ∀ i,s+d≤i→i<s+d+(m+2+2*K-2*d+G)→q i=x)\n    (hrightCore : ∀ i,r+d≤i→i<r+d+(n+2+2*K-2*d+G)→q i=y) :\n    let a := s+K+1+m\n    let w := (r+K+1+G)-a\n    let gap := cells q a w\n    let g := carry q L\n    let nextGap := widthTrackingGap x y gap g\n    gap.length=w ∧ nextGap.length=w+g ∧\n    m≤a ∧ a+nextGap.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<nextGap.length→nextColumns q L (a+i)=nextGap.getD i 0) ∧\n    (∀ i,a+nextGap.length≤i→i<a+nextGap.length+n→\n      nextColumns q L i=18-y) := by\n  let a := s+K+1+m\n  let b := r+K+1+G\n  let w := b-a\n  let gap := cells q a w\n  let g := carry q L\n  let nextGap := widthTrackingGap x y gap g\n  change gap.length=w ∧ nextGap.length=w+g ∧\n    m≤a ∧ a+nextGap.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<nextGap.length→nextColumns q L (a+i)=nextGap.getD i 0) ∧\n    (∀ i,a+nextGap.length≤i→i<a+nextGap.length+n→\n      nextColumns q L i=18-y)\n  have hleftWidth : 2*d≤m+2+2*K := by omega\n  have hrightWidth : 2*d≤n+2+2*K := by omega\n  have hleftLo : s+d≤a-m-1 := by dsimp only [a]; omega\n  have hleftHi : a<s+d+(m+2+2*K-2*d+G) := by\n    dsimp only [a]\n    omega\n  have hrightLo : r+d≤b-1 := by dsimp only [b]; omega\n  have hrightHi : b+n<r+d+(n+2+2*K-2*d+G) := by\n    dsimp only [b]\n    omega\n  have hpos : 0<a-m := by dsimp only [a]; omega\n  have hab : a≤b := by dsimp only [a,b]; omega\n  have hsum : a+w=b := by dsimp only [w]; omega\n  have hlen : gap.length=w := existingNextObservedCellsLength q a w\n  have hend : a+gap.length+n<L := by rw [hlen,hsum]; omega\n  have hleft : ∀ i,a-m≤i→i<a→q i=x := by\n    intro i hi hj\n    exact hleftCore i (by omega) (by omega)\n  have hright : ∀ i,a+gap.length≤i→i<a+gap.length+n→q i=y := by\n    intro i hi hj\n    rw [hlen,hsum] at hi hj\n    exact hrightCore i (by omega) (by omega)\n  have hgap : ∀ i,i<gap.length→q (a+i)=gap.getD i 0 := by\n    intro i hi\n    have hi' : i<w := by simpa only [hlen] using hi\n    exact (existingNextObservedCellsGetD q a w i hi').symm\n  have hguard : q (a-m-1)=x ∧ q a=x ∧\n      q (a+gap.length-1)=y ∧ q (a+gap.length+n)=y := by\n    refine ⟨hleftCore _ hleftLo (by omega),\n      hleftCore _ (by omega) hleftHi,?_,?_⟩\n    · rw [hlen,hsum]\n      exact hrightCore _ hrightLo (by omega)\n    · rw [hlen,hsum]\n      exact hrightCore _ (by omega) hrightHi\n  have hout := buffered_cells_preserve_width_tracking_observation\n    L q a m n x y gap hAd hm hn hpos hend hx hy hleft hgap hright hguard\n  refine ⟨hlen,?_⟩\n  simpa only [hlen] using hout\n\n#print axioms four_guard_cells_force_original_outer_ports\n#print axioms buffered_cells_preserve_width_tracking_observation\n#print axioms protected_cores_supply_width_tracking_observation\nend NeutralNineCap.EightBulkBufferedMarginPorts\n",
+  "author": {
+    "git_blob_sha": "162c888f5b6ac32e6e471865f02b0a3b1238a0ca",
+    "bytes": 359311,
+    "sha256": "432d03d558e4b9f4e2f3c0a74382360e3cecfbd48c2c35917f95333c0ab5d735"
+  },
+  "independent_peer": {
+    "git_blob_sha": "9072b75a4fc65e26aac62d609e1d5de07c3ae3a2",
+    "bytes": 405014,
+    "sha256": "b9367f085c6026cf79aeb62405a80a4e462a2752989dcc5899a86507660e1dc5"
+  },
+  "checks": {
+    "author": 44,
+    "peer": 59,
+    "peer_findings": 14,
+    "source_corrections": 0
+  },
+  "public_endpoints": [
+    {
+      "name": "four_guard_cells_force_original_outer_ports",
+      "full_header": "theorem four_guard_cells_force_original_outer_ports\n    (L : Nat) (q : Nat→Nat) (a m n w x y : Nat)\n    (hAd : Admissible L q) (hpos : 0<a-m) (hend : a+w+n<L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hguard : q (a-m-1)=x ∧ q a=x ∧\n      q (a+w-1)=y ∧ q (a+w+n)=y) :\n    carry q (a-m)=x/10 ∧ carry q (L-a)=x/10 ∧\n    carry q (a+w)=y/10 ∧ carry q (L-(a+w+n))=y/10",
+      "complete_body": "theorem four_guard_cells_force_original_outer_ports\n    (L : Nat) (q : Nat→Nat) (a m n w x y : Nat)\n    (hAd : Admissible L q) (hpos : 0<a-m) (hend : a+w+n<L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hguard : q (a-m-1)=x ∧ q a=x ∧\n      q (a+w-1)=y ∧ q (a+w+n)=y) :\n    carry q (a-m)=x/10 ∧ carry q (L-a)=x/10 ∧\n    carry q (a+w)=y/10 ∧ carry q (L-(a+w+n))=y/10 := by\n  refine ⟨forward_guard_reset L q (a-m) x hAd hpos (by omega) hx\n    hguard.1,?_,?_,?_⟩\n  · exact existingBufferedMarginReverseReset L q a x hAd\n      (by omega) hx hguard.2.1\n  · exact forward_guard_reset L q (a+w) y hAd\n      (by omega) (by omega) hy hguard.2.2.1\n  · exact existingBufferedMarginReverseReset L q (a+w+n) y hAd\n      hend hy hguard.2.2.2\n\n/-- The same four actual guard cells supply both nongrowth ports and\nthe two original growth-boundary tests. Thus the entire chosen margins\nkeep their widths while the actual gap gains exactly the old overflow.\nNo target observation or next-time guard is a premise. -/\n",
+      "body_pin": {
+        "git_blob": "db1c0284170fbdfa6b87aab67c060609b65e1632",
+        "bytes": 1023,
+        "sha256": "df12da2ca2f342ecdf7ca034095e7e1420445366f567098d25166122552d306d"
+      }
+    },
+    {
+      "name": "buffered_cells_preserve_width_tracking_observation",
+      "full_header": "theorem buffered_cells_preserve_width_tracking_observation\n    (L : Nat) (q : Nat→Nat) (a m n x y : Nat) (gap : List Nat)\n    (hAd : Admissible L q) (hm : 8≤m) (hn : 9≤n)\n    (hpos : 0<a-m) (hend : a+gap.length+n<L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hleft : ∀ i,a-m≤i→i<a→q i=x)\n    (hgap : ∀ i,i<gap.length→q (a+i)=gap.getD i 0)\n    (hright : ∀ i,a+gap.length≤i→i<a+gap.length+n→q i=y)\n    (hguard : q (a-m-1)=x ∧ q a=x ∧\n      q (a+gap.length-1)=y ∧ q (a+gap.length+n)=y) :\n    let g := carry q L\n    let G := widthTrackingGap x y gap g\n    G.length=gap.length+g ∧\n    m≤a ∧ a+G.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<G.length→nextColumns q L (a+i)=G.getD i 0) ∧\n    (∀ i,a+G.length≤i→i<a+G.length+n→nextColumns q L i=18-y)",
+      "complete_body": "theorem buffered_cells_preserve_width_tracking_observation\n    (L : Nat) (q : Nat→Nat) (a m n x y : Nat) (gap : List Nat)\n    (hAd : Admissible L q) (hm : 8≤m) (hn : 9≤n)\n    (hpos : 0<a-m) (hend : a+gap.length+n<L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hleft : ∀ i,a-m≤i→i<a→q i=x)\n    (hgap : ∀ i,i<gap.length→q (a+i)=gap.getD i 0)\n    (hright : ∀ i,a+gap.length≤i→i<a+gap.length+n→q i=y)\n    (hguard : q (a-m-1)=x ∧ q a=x ∧\n      q (a+gap.length-1)=y ∧ q (a+gap.length+n)=y) :\n    let g := carry q L\n    let G := widthTrackingGap x y gap g\n    G.length=gap.length+g ∧\n    m≤a ∧ a+G.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<G.length→nextColumns q L (a+i)=G.getD i 0) ∧\n    (∀ i,a+G.length≤i→i<a+G.length+n→nextColumns q L i=18-y) := by\n  have hp := four_guard_cells_force_original_outer_ports L q a m n\n    gap.length x y hAd hpos hend hx hy hguard\n  exact outer_compatibility_preserves_margin_widths_and_tracks_growth\n    L q a m n x y gap hAd hm hn (by omega) (by omega) hx hy\n    hleft hgap hright (fun _ => hp)\n    (fun _ => ⟨hpos,hend,Or.inl hguard.1,Or.inl hguard.2.2.2⟩)\n\n/-- A per-time adapter for existing protected physical cores. At any\nd≤K, a left core starting s+d with width m+2+2K-2d+G and a right core\nstarting r+d with width n+2+2K-2d+G contain the SAME fixed left cut\na=s+K+1+m and right cut r+K+1+G, including all four guard cells.\nFor an actual protected history, G is its accumulated actual growth;\nthe history and its core-survival theorem are not redefined here. -/\n",
+      "body_pin": {
+        "git_blob": "21a91df90612144ccdcd6e41fabe7e3d96a57f42",
+        "bytes": 1614,
+        "sha256": "a70de7a36f3e6d54a6a41d31da8ed563e6fb48628581f86165439ab834780a5a"
+      }
+    },
+    {
+      "name": "protected_cores_supply_width_tracking_observation",
+      "full_header": "theorem protected_cores_supply_width_tracking_observation\n    (L : Nat) (q : Nat→Nat) (s r m n K d G x y : Nat)\n    (hAd : Admissible L q) (hm : 8≤m) (hn : 9≤n) (hd : d≤K)\n    (horder : s+(m+2+2*K)≤r)\n    (hfit : r+d+(n+2+2*K-2*d+G)≤L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hleftCore : ∀ i,s+d≤i→i<s+d+(m+2+2*K-2*d+G)→q i=x)\n    (hrightCore : ∀ i,r+d≤i→i<r+d+(n+2+2*K-2*d+G)→q i=y) :\n    let a := s+K+1+m\n    let w := (r+K+1+G)-a\n    let gap := cells q a w\n    let g := carry q L\n    let nextGap := widthTrackingGap x y gap g\n    gap.length=w ∧ nextGap.length=w+g ∧\n    m≤a ∧ a+nextGap.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<nextGap.length→nextColumns q L (a+i)=nextGap.getD i 0) ∧\n    (∀ i,a+nextGap.length≤i→i<a+nextGap.length+n→\n      nextColumns q L i=18-y)",
+      "complete_body": "theorem protected_cores_supply_width_tracking_observation\n    (L : Nat) (q : Nat→Nat) (s r m n K d G x y : Nat)\n    (hAd : Admissible L q) (hm : 8≤m) (hn : 9≤n) (hd : d≤K)\n    (horder : s+(m+2+2*K)≤r)\n    (hfit : r+d+(n+2+2*K-2*d+G)≤L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hleftCore : ∀ i,s+d≤i→i<s+d+(m+2+2*K-2*d+G)→q i=x)\n    (hrightCore : ∀ i,r+d≤i→i<r+d+(n+2+2*K-2*d+G)→q i=y) :\n    let a := s+K+1+m\n    let w := (r+K+1+G)-a\n    let gap := cells q a w\n    let g := carry q L\n    let nextGap := widthTrackingGap x y gap g\n    gap.length=w ∧ nextGap.length=w+g ∧\n    m≤a ∧ a+nextGap.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<nextGap.length→nextColumns q L (a+i)=nextGap.getD i 0) ∧\n    (∀ i,a+nextGap.length≤i→i<a+nextGap.length+n→\n      nextColumns q L i=18-y) := by\n  let a := s+K+1+m\n  let b := r+K+1+G\n  let w := b-a\n  let gap := cells q a w\n  let g := carry q L\n  let nextGap := widthTrackingGap x y gap g\n  change gap.length=w ∧ nextGap.length=w+g ∧\n    m≤a ∧ a+nextGap.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<nextGap.length→nextColumns q L (a+i)=nextGap.getD i 0) ∧\n    (∀ i,a+nextGap.length≤i→i<a+nextGap.length+n→\n      nextColumns q L i=18-y)\n  have hleftWidth : 2*d≤m+2+2*K := by omega\n  have hrightWidth : 2*d≤n+2+2*K := by omega\n  have hleftLo : s+d≤a-m-1 := by dsimp only [a]; omega\n  have hleftHi : a<s+d+(m+2+2*K-2*d+G) := by\n    dsimp only [a]\n    omega\n  have hrightLo : r+d≤b-1 := by dsimp only [b]; omega\n  have hrightHi : b+n<r+d+(n+2+2*K-2*d+G) := by\n    dsimp only [b]\n    omega\n  have hpos : 0<a-m := by dsimp only [a]; omega\n  have hab : a≤b := by dsimp only [a,b]; omega\n  have hsum : a+w=b := by dsimp only [w]; omega\n  have hlen : gap.length=w := existingNextObservedCellsLength q a w\n  have hend : a+gap.length+n<L := by rw [hlen,hsum]; omega\n  have hleft : ∀ i,a-m≤i→i<a→q i=x := by\n    intro i hi hj\n    exact hleftCore i (by omega) (by omega)\n  have hright : ∀ i,a+gap.length≤i→i<a+gap.length+n→q i=y := by\n    intro i hi hj\n    rw [hlen,hsum] at hi hj\n    exact hrightCore i (by omega) (by omega)\n  have hgap : ∀ i,i<gap.length→q (a+i)=gap.getD i 0 := by\n    intro i hi\n    have hi' : i<w := by simpa only [hlen] using hi\n    exact (existingNextObservedCellsGetD q a w i hi').symm\n  have hguard : q (a-m-1)=x ∧ q a=x ∧\n      q (a+gap.length-1)=y ∧ q (a+gap.length+n)=y := by\n    refine ⟨hleftCore _ hleftLo (by omega),\n      hleftCore _ (by omega) hleftHi,?_,?_⟩\n    · rw [hlen,hsum]\n      exact hrightCore _ hrightLo (by omega)\n    · rw [hlen,hsum]\n      exact hrightCore _ (by omega) hrightHi\n  have hout := buffered_cells_preserve_width_tracking_observation\n    L q a m n x y gap hAd hm hn hpos hend hx hy hleft hgap hright hguard\n  refine ⟨hlen,?_⟩\n  simpa only [hlen] using hout\n\n",
+      "body_pin": {
+        "git_blob": "8e5a0f676cb3fc3b60a00a20889ef366c87318f9",
+        "bytes": 2958,
+        "sha256": "96a896e48e72102d01a71c33503790b232d84e557a7d56b9022ee57fa27251d6"
+      }
+    }
+  ],
+  "direct_imports": [
+    "Lean.PrivateName",
+    "P196.NeutralNineCap.EightBulkOuterMarginCompatibility"
+  ],
+  "direct_project_supplier": {
+    "source": {
+      "git_blob_sha": "9e18660e12856bae194f18f093d3176bc243a104",
+      "bytes": 12828,
+      "sha256": "9a4321923b765257a383d3d6685dbfaeda8b258305e75401d1a77922dd44aeb5"
+    },
+    "source_peer": "873b4c9c66c61cc8b6b9b7002b2440341ecefcbe",
+    "native_status": "Root owns current original attempt; no acceptance inferred here"
+  },
+  "result": "Four actual stable guard cells derive the four original exterior scan values and both growth boundary alternatives. Existing width tracking then preserves both chosen margin widths while the gap grows by the actual old overflow.",
+  "finite_existing_supplier_composition": {
+    "original103": {
+      "source": {
+        "git_blob_sha": "245634e75b6c3a3ee1d3f4e21cd8e3244d435398",
+        "bytes": 4433,
+        "sha256": "258da5c3b8878d6367a29ce35881469f7b97c3b65121292d4f4b06eabbc734da"
+      },
+      "receipt": {
+        "git_blob_sha": "321e73028b91be3713e922eb7e24c9ecef7bb8b5",
+        "bytes": 2885,
+        "sha256": "788a6514a5ff92ceb353859f45082a2df6c60723e013d516315106fd20bf8f59"
+      },
+      "theorem": "Fusion196.LiteralPhysicalStableCone.band_finite_horizon"
+    },
+    "original104": {
+      "source": {
+        "git_blob_sha": "a63be26f80bdb72f7edb99364da661e51c73d9dd",
+        "bytes": 5489,
+        "sha256": "872f1b92725d71004fbec4d00b1697dd4c1d3599d2918215da4921af2a32dac2"
+      },
+      "receipt": {
+        "git_blob_sha": "182435f94eb4b6d3544cb26e2491044fbb4f86c1",
+        "bytes": 2414,
+        "sha256": "5fa9e8b3739122e7c1a008d24aaa157e9aaa28c548c6e684371389a8593b4985"
+      },
+      "theorem": "Fusion196.LiteralProtectedPhysicalEvolution.variable_band_survival"
+    },
+    "exact_calls": [
+      "band_finite_horizon row t s (m+2) K x0 hx leftBand",
+      "band_finite_horizon row t r (n+2) K y0 hy rightBand"
+    ],
+    "at_d": "L=(rowOrbit row (t+d)).size; q=(rowOrbit row (t+d)).col; G=growthStock row t d; x=iter x0 d; y=iter y0 d",
+    "initial_widths": [
+      "m+2+2*K",
+      "n+2+2*K"
+    ],
+    "order": "s+(m+2+2*K)<=r",
+    "cuts": {
+      "a": "s+K+1+m",
+      "b_d": "r+K+1+growthStock row t d"
+    },
+    "next_time_identity": "growthStock row t (d+1)=growthStock row t d+rowOver row (t+d), so the next constructed right cut is the old right cut plus the actual overflow.",
+    "formal_status": "The new source proves the exact pointwise core adapter. The external Native625 orbit application above is an interface composition, not a newly compiled cross-module theorem or an assumed object-name compatibility."
+  },
+  "qualifications": {
+    "finite_reserve": "Reserve depends on K; no fixed finite reserve works for all K by this argument.",
+    "E8": "Actual collar incidence, original collar inlet/overflow/wrap/delayed conditions and temporal word/crop/clock placement remain separate.",
+    "Root_control56": "Root's distinct width56 leading7 control is outside the new guard hypothesis q(a-m-1)=6. No duplicate control or computation was performed."
+  },
+  "coordination": {
+    "thread": "https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8196000843",
+    "public_receipt": {
+      "git_blob_sha": "b30a216dc8bae0a0dd04c8ab7195ca463df7744c",
+      "bytes": 31342,
+      "sha256": "36236afa71de0868520f0628bb953451cb48114ed4b7e4bf093c65cace4f2202"
+    },
+    "same_thread_update": "Continuation11",
+    "new_reply_from625_claimed": false
+  },
+  "current_native": {
+    "owner": "/root",
+    "run": 52631176815,
+    "new_source_selected": false,
+    "source_gate_request_from_this_lane": false
+  },
+  "operations": {
+    "new_Lean_sources": 1,
+    "source_only_endpoints": 3,
+    "native_calls": 0,
+    "Lean_calls": 0,
+    "accepted_replays": 0,
+    "original_Actions_or_archive_requests": 0,
+    "binary_reads": 0,
+    "cap_census_runs": 0,
+    "predicate_evaluations": 0,
+    "ref_mutations": 0,
+    "Root_ledger_mutations": 0
+  },
+  "P196": "UNDECIDED"
+}
