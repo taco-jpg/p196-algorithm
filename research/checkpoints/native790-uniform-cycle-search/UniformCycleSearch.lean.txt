@@ -1,0 +1,545 @@
+import LiteralNormalizedLeft
+import LiteralNormalizedCycleLedger
+import SingletonHorizon
+
+namespace Native790.UniformCycleSearch
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedCycle
+open Fusion196.LiteralNormalizedCycleLedger Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralCapDecoupling Fusion196.LiteralLimitPorts
+open Fusion196.LiteralUniformCycleNumeric Fusion196.RecurrentNearProfile
+open Native790.SingletonHorizon
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The original normalized RIGHT transition driven by the exact
+autonomous left clock. The original terminal center is taken
+from rightUpdate, not independently selected or trimmed. -/
+def rightNormUpdate (s : Word) (q : List Nat×Nat) : Word :=
+  let r := rightUpdate s q.2 (leftClock q.1 q.2)
+  ⟨(stripHead (toggleSix q.2) r.pairs).2,r.center⟩
+
+theorem normAdvance_right_project (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) :
+    (normAdvance C).right=rightNormUpdate C.right (leftState C) := by
+  unfold normAdvance normalize rightNormUpdate leftState
+  rw [advance_right_update C hp hs,(advance_cert C hp hs).toggle]
+
+/-- One exact right trajectory for one initial right cap and
+one already computed autonomous left state trajectory. -/
+def rightNormAt (q : List Nat×Nat) (s : Word) : Nat→Word
+  | 0 => s
+  | d+1 => rightNormUpdate (rightNormAt q s d) (leftAt q d)
+
+theorem normAt_right_project (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) :
+    (normAt C d).right=rightNormAt (leftState C) C.right d := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    have h := normAt_physical_stable C hp hs d
+    change (normAdvance (normAt C d)).right=rightNormUpdate (rightNormAt (leftState C) C.right d) (leftAt (leftState C) d)
+    rw [normAdvance_right_project _ h.1 h.2,ih,normAt_left_project C hp hs d]
+
+/-- Recombined exactly, including both caps, symbol and center. -/
+def splitAt (C : LimitCap) (d : Nat) : LimitCap :=
+  let q := leftAt (leftState C) d
+  ⟨q.1,q.2,rightNormAt (leftState C) C.right d⟩
+
+theorem splitAt_exact (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) : splitAt C d=normAt C d := by
+  unfold splitAt
+  rw [←normAt_left_project C hp hs d,←normAt_right_project C hp hs d]
+  cases normAt C d
+  rfl
+
+theorem split_return_iff (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C) (q : Nat) :
+    (leftAt (leftState C) q=leftState C ∧ rightNormAt (leftState C) C.right q=C.right)
+      ↔ normAt C q=C := by
+  constructor
+  · rintro ⟨hl,hr⟩
+    rw [←splitAt_exact C hp hs q]
+    unfold splitAt
+    rw [hl,hr]
+    cases C
+    rfl
+  · intro h
+    exact ⟨by rw [←normAt_left_project C hp hs q,h],by rw [←normAt_right_project C hp hs q,h]⟩
+
+/-- No full cap materialization is needed to reject an impossible
+left return. Ready on the empty-right evaluator and the stable
+symbol are decidable original checks. A real cycle is necessarily
+canonical and has positive even period. -/
+def leftCap (q : List Nat×Nat) : LimitCap := ⟨q.1,q.2,⟨[],none⟩⟩
+
+def leftPass (q : List Nat×Nat) (d : Nat) : Bool :=
+  decide (Ready ((leftCap q).word 1)) &&
+  (decide (q.2=6∨q.2=12) &&
+  (decide (q.1.reverse.head?≠some q.2) &&
+  (decide (0<d ∧ d%2=0) && decide (leftAt q d=q))))
+
+theorem cycle_canonical (C : LimitCap) (q : Nat) (h : UniformCycle C q) :
+    CanonicalCore C := by
+  have hq := h.2.2.1
+  have hret := h.2.2.2.1
+  cases q with
+  | zero => omega
+  | succ q =>
+    rw [←hret]
+    exact normalize_canonical (advance (normAt C q))
+
+theorem physical_of_ready (w : Word) (h : Ready w) : Physical w := by
+  have hh := physical_of_fold (ready_admissible h)
+  rwa [ready_fold h] at hh
+
+theorem uniform_cycle_left_pass (C : LimitCap) (d : Nat) (h : UniformCycle C d) :
+    leftPass (leftState C) d=true := by
+  have hp := empty_right_physical C h.1
+  have hcan := cycle_canonical C d h
+  have hpar := normalized_return_period_even C h.1 h.2.1 d h.2.2.2.1
+  simp only [leftPass,Bool.and_eq_true,decide_eq_true_eq]
+  exact ⟨Fusion196.LiteralGrowthCheck.ready_of_physical _ hp,h.2.1,hcan.1,
+    ⟨h.2.2.1,hpar⟩,uniform_cycle_left_return C d h⟩
+
+/-- The full split checker uses exact original physical Ready,
+stable symbol, period and both returns, and checks both original
+bad patterns on every recombined phase. The gain inequality
+follows from the existing exact return ledger; no separate
+sample-length or carry assumption is inserted. -/
+def splitCheck (C : LimitCap) (d : Nat) : Bool :=
+  leftPass (leftState C) d &&
+  (decide (Ready (C.word 1)) &&
+  (decide ((stripHead C.symbol C.right.pairs).1=0) &&
+  (decide (rightNormAt (leftState C) C.right d=C.right) &&
+    (List.range d).all (fun j=>decide (¬FiniteBad ((splitAt C j).word 1))))))
+
+theorem strip_zero_of_canonical_right (C : LimitCap) (hc : CanonicalCore C) :
+    (stripHead C.symbol C.right.pairs).1=0 := by
+  rw [stripHead_unchanged _ _ hc.2]
+
+theorem splitCheck_iff (C : LimitCap) (d : Nat) :
+    splitCheck C d=true ↔ UniformCycle C d := by
+  constructor
+  · intro h
+    simp only [splitCheck,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,List.mem_range] at h
+    obtain ⟨hl,hr,_,hRight,hbad⟩ := h
+    have hp := physical_of_ready _ hr
+    simp only [leftPass,Bool.and_eq_true,decide_eq_true_eq] at hl
+    have hs : StableSix C := hl.2.1
+    have hret := (split_return_iff C hp hs d).mp ⟨hl.2.2.2.2,hRight⟩
+    refine ⟨hp,hs,hl.2.2.2.1.1,hret,(normalized_return_stock C hp hs d hret).2.1,?_⟩
+    intro j hj
+    have hh := hbad j hj
+    rwa [splitAt_exact C hp hs j] at hh
+  · intro h
+    have hcan := cycle_canonical C d h
+    simp only [splitCheck,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,List.mem_range]
+    refine ⟨uniform_cycle_left_pass C d h,Fusion196.LiteralGrowthCheck.ready_of_physical _ h.1,
+      strip_zero_of_canonical_right C hcan,((split_return_iff C h.1 h.2.1 d).mpr h.2.2.2.1).2,?_⟩
+    intro j hj
+    rw [splitAt_exact C h.1 h.2.1 j]
+    exact h.2.2.2.2.2 j hj
+
+theorem splitCheck_original_iff (C : LimitCap) (d : Nat) :
+    splitCheck C d=true ↔ checkUniformCycle C d=true :=
+  (splitCheck_iff C d).trans (checkUniformCycle_iff C d).symm
+
+
+/-- Bounded list and right-word enumeration is executable,
+and both directions of its literal length/label contract are exact. -/
+theorem listsUpTo_exact (U : Nat) (p : List Nat) :
+    p∈listsUpTo U ↔ p.length≤U∧∀ x∈p,x≤18 := by
+  constructor
+  · intro hp
+    induction U generalizing p with
+    | zero =>
+      have he : p=[] := by simpa [listsUpTo] using hp
+      subst p;simp
+    | succ U ih =>
+      rcases List.mem_cons.mp hp with he|he
+      · subst p;simp
+      · obtain ⟨x,hx,he⟩ := List.mem_flatMap.mp he
+        obtain ⟨s,hs,rfl⟩ := List.mem_map.mp he
+        obtain ⟨hlen,hbound⟩ := ih s hs
+        exact ⟨by simp;omega,fun y hy=>by
+          rcases List.mem_cons.mp hy with rfl|hy
+          · have hh := List.mem_range.mp hx;omega
+          · exact hbound y hy⟩
+  · rintro ⟨hp,hx⟩
+    exact listsUpTo_mem U p hp hx
+
+theorem wordsUpTo_exact (U : Nat) (s : Word) :
+    s∈wordsUpTo U ↔ s.pairs.length≤U∧(∀ x∈s.pairs,x≤18)∧s.center∈centers := by
+  constructor
+  · rintro h
+    obtain ⟨p,hp,h⟩ := List.mem_flatMap.mp h
+    obtain ⟨c,hc,rfl⟩ := List.mem_map.mp h
+    obtain ⟨hlen,hx⟩ := (listsUpTo_exact U p).mp hp
+    exact ⟨hlen,hx,hc⟩
+  · rintro ⟨hlen,hx,hc⟩
+    exact List.mem_flatMap.mpr ⟨s.pairs,listsUpTo_mem U _ hlen hx,List.mem_map.mpr ⟨s.center,hc,by cases s;rfl⟩⟩
+
+abbrev LeftCandidate := (List Nat×Nat)×Nat
+abbrev Candidate := LimitCap×Nat
+
+/-- Search left caps, their stable initial phase, and positive
+periods up to the supplied bound. Zero is generated harmlessly
+and rejected by leftPass; no candidate is silently skipped. -/
+def rawLeft (U T : Nat) : List LeftCandidate :=
+  (listsUpTo U).flatMap (fun p =>
+    [6,12].flatMap (fun x=>(List.range (T+1)).map (fun d=>((p,x),d))))
+
+def goodLeft (U T : Nat) : List LeftCandidate :=
+  (rawLeft U T).filter (fun a=>leftPass a.1 a.2)
+
+theorem rawLeft_exact (U T : Nat) (a : LeftCandidate) :
+    a∈rawLeft U T ↔ a.1.1.length≤U ∧ (∀ x∈a.1.1,x≤18) ∧
+      (a.1.2=6∨a.1.2=12) ∧ a.2≤T := by
+  constructor
+  · intro h
+    obtain ⟨p,hp,h⟩ := List.mem_flatMap.mp h
+    obtain ⟨x,hx,h⟩ := List.mem_flatMap.mp h
+    obtain ⟨d,hd,rfl⟩ := List.mem_map.mp h
+    obtain ⟨hlen,hb⟩ := (listsUpTo_exact U p).mp hp
+    exact ⟨hlen,hb,by simpa using hx,by have := List.mem_range.mp hd;omega⟩
+  · rintro ⟨hlen,hb,hx,hd⟩
+    refine List.mem_flatMap.mpr ⟨a.1.1,listsUpTo_mem U _ hlen hb,?_⟩
+    refine List.mem_flatMap.mpr ⟨a.1.2,by simpa using hx,?_⟩
+    exact List.mem_map.mpr ⟨a.2,List.mem_range.mpr (by omega),by rcases a with ⟨⟨p,x⟩,d⟩;rfl⟩
+
+/-- The exact bounded total length is enforced when the right
+candidates are generated, not as an expensive late filter. -/
+def extend (a : LeftCandidate) (r : Word) : Option Candidate :=
+  let C : LimitCap := ⟨a.1.1,a.1.2,r⟩
+  if splitCheck C a.2 then some (C,a.2) else none
+
+def search (U T : Nat) : List Candidate :=
+  (goodLeft U T).flatMap (fun a=>
+    (wordsUpTo (U-a.1.1.length)).filterMap (extend a))
+
+def BoundedCycle (U T : Nat) (C : LimitCap) (d : Nat) : Prop :=
+  C.left.length+C.right.pairs.length≤U ∧ d≤T ∧ UniformCycle C d
+
+/-- Exact original checker certificate returned by any bounded
+search member, with no assumption on the order of the search. -/
+theorem search_sound (U T : Nat) (C : LimitCap) (d : Nat)
+    (h : (C,d)∈search U T) : BoundedCycle U T C d := by
+  obtain ⟨a,ha,h⟩ := List.mem_flatMap.mp h
+  obtain ⟨r,hr,h⟩ := List.mem_filterMap.mp h
+  have ha' := (rawLeft_exact U T a).mp (List.mem_filter.mp ha).1
+  have hr' := (wordsUpTo_exact _ r).mp hr
+  dsimp [extend] at h
+  split at h
+  · rename_i hc
+    have he := Option.some.inj h
+    have hh := Prod.mk.inj he
+    obtain ⟨rfl,rfl⟩ := hh
+    exact ⟨by change a.1.1.length+r.pairs.length≤U;have h1:=ha'.1;have h2:=hr'.1;omega,ha'.2.2.2,
+      (splitCheck_iff _ _).mp hc⟩
+  · contradiction
+
+theorem search_complete (U T : Nat) (C : LimitCap) (d : Nat)
+    (h : BoundedCycle U T C d) : (C,d)∈search U T := by
+  let a : LeftCandidate := (leftState C,d)
+  have hcy := h.2.2
+  have hlen := h.1
+  obtain ⟨_,_,hp,hs,hcenter⟩ := Fusion196.LiteralGrowthReject.band_legal_one C.left C.symbol C.right 1
+    (by omega) hcy.1
+  have ha : a∈rawLeft U T := (rawLeft_exact U T a).mpr
+    ⟨by change C.left.length≤U;omega,hp,hcy.2.1,h.2.1⟩
+  have hag : a∈goodLeft U T :=
+    List.mem_filter.mpr ⟨ha,uniform_cycle_left_pass C d hcy⟩
+  have hc : C.right.center∈centers := by
+    cases he : C.right.center with
+    | none => simp [centers]
+    | some c =>
+      have hh := hcenter c (by simp [he])
+      exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨c,List.mem_range.mpr (by omega),rfl⟩)
+  have hr : C.right∈wordsUpTo (U-a.1.1.length) :=
+    (wordsUpTo_exact _ _).mpr ⟨by change C.right.pairs.length≤U-C.left.length;omega,hs,hc⟩
+  refine List.mem_flatMap.mpr ⟨a,hag,List.mem_filterMap.mpr ⟨C.right,hr,?_⟩⟩
+  unfold extend
+  change (if splitCheck C d then some (C,d) else none)=some (C,d)
+  rw [if_pos ((splitCheck_iff C d).mpr hcy)]
+
+theorem search_exact (U T : Nat) (C : LimitCap) (d : Nat) :
+    (C,d)∈search U T ↔ BoundedCycle U T C d :=
+  ⟨search_sound U T C d,search_complete U T C d⟩
+
+/-- If "cap bound" means EVERY phase (rather than just initial
+cap), provide the exact stronger bounded search separately.
+Returning caps need not remain within their initial length. -/
+def allPhaseBound (U : Nat) (C : LimitCap) (d : Nat) : Bool :=
+  (List.range (d+1)).all (fun j=>decide ((splitAt C j).left.length+(splitAt C j).right.pairs.length≤U))
+
+def searchAllPhases (U T : Nat) : List Candidate :=
+  (search U T).filter (fun a=>allPhaseBound U a.1 a.2)
+
+theorem searchAllPhases_exact (U T : Nat) (C : LimitCap) (d : Nat) :
+    (C,d)∈searchAllPhases U T ↔ BoundedCycle U T C d ∧
+      ∀ j≤d,(normAt C j).left.length+(normAt C j).right.pairs.length≤U := by
+  constructor
+  · intro h
+    obtain ⟨hs,hb⟩ := List.mem_filter.mp h
+    have hcy := search_sound U T C d hs
+    refine ⟨hcy,?_⟩
+    intro j hj
+    have he := List.all_eq_true.mp hb j (List.mem_range.mpr (by omega))
+    have hh := of_decide_eq_true he
+    rwa [splitAt_exact C hcy.2.2.1 hcy.2.2.2.1 j] at hh
+  · rintro ⟨hcy,hb⟩
+    refine List.mem_filter.mpr ⟨search_complete U T C d hcy,List.all_eq_true.mpr (fun j hj=>?_ )⟩
+    apply decide_eq_true
+    rw [splitAt_exact C hcy.2.2.1 hcy.2.2.2.1 j]
+    exact hb j (by have := List.mem_range.mp hj;omega)
+
+
+/-- The prefilter workload is itself finite. This bound counts
+candidate records, not expensive arithmetic operations or bytes.
+Actual right work is only for passing left candidates. -/
+theorem rawLeft_length (U T : Nat) :
+    (rawLeft U T).length=(listsUpTo U).length*(2*(T+1)) := by
+  unfold rawLeft
+  apply flatMap_constant_length
+  intro p hp
+  apply flatMap_constant_length
+  intro x hx
+  simp
+
+theorem flatMap_bounded_length {α β : Type} (xs : List α) (f : α→List β) (n : Nat)
+    (h : ∀ a∈xs,(f a).length≤n) : (xs.flatMap f).length≤xs.length*n := by
+  induction xs with
+  | nil => simp
+  | cons a as ih =>
+    have h1:=h a (by simp)
+    have h2:=ih (fun b hb=>h b (by simp [hb]))
+    rw [List.flatMap_cons,List.length_append,List.length_cons,Nat.add_mul,Nat.one_mul]
+    omega
+
+def rightTests (U T : Nat) : List (LeftCandidate×Word) :=
+  (goodLeft U T).flatMap (fun a=>(wordsUpTo (U-a.1.1.length)).map (fun s=>(a,s)))
+
+theorem rightTests_bound (U T : Nat) :
+    (rightTests U T).length≤(T+1)*K U := by
+  have hb (a : LeftCandidate) :
+      ((wordsUpTo (U-a.1.1.length)).map (fun s=>(a,s))).length≤20*(20^(U+1)) := by
+    rw [List.length_map,wordsUpTo_length,Nat.mul_comm]
+    have hh := listsUpTo_bound (U-a.1.1.length)
+    have hpow : 20^(U-a.1.1.length+1)≤20^(U+1) := Nat.pow_le_pow_right (by decide) (by omega)
+    exact Nat.mul_le_mul_left 20 (Nat.le_trans hh hpow)
+  have hg : (goodLeft U T).length≤20^(U+1)*(2*(T+1)) := by
+    unfold goodLeft
+    have hh:=List.length_filter_le (fun a:LeftCandidate=>leftPass a.1 a.2) (rawLeft U T)
+    rw [rawLeft_length] at hh
+    exact Nat.le_trans hh (Nat.mul_le_mul_right _ (listsUpTo_bound U))
+  have htest := flatMap_bounded_length (goodLeft U T) _ (20*(20^(U+1))) (fun a _=>hb a)
+  unfold rightTests
+  apply Nat.le_trans htest
+  apply Nat.le_trans (Nat.mul_le_mul_right _ hg)
+  unfold K
+  -- rearrange constant factors into 40
+  calc
+    20^(U+1)*(2*(T+1))*(20*20^(U+1)) =
+        (T+1)*(2*20)*(20^(U+1))*(20^(U+1)) := by ac_rfl
+    _ ≤ _ := by simp only [show 2*20=40 by decide];apply Nat.le_of_eq;ac_rfl
+
+def first (U T : Nat) : Option Candidate := (search U T).head?
+
+theorem first_sound (U T : Nat) (C : LimitCap) (d : Nat) (h : first U T=some (C,d)) :
+    BoundedCycle U T C d := by
+  obtain ⟨xs,hxs⟩ := List.head?_eq_some_iff.mp h
+  apply search_sound U T C d
+  rw [hxs]
+  exact List.mem_cons_self
+
+theorem search_empty_iff (U T : Nat) :
+    search U T=[] ↔ ¬∃ C d,BoundedCycle U T C d := by
+  constructor
+  · intro h
+    rintro ⟨C,d,hd⟩
+    have hm:=search_complete U T C d hd
+    rw [h] at hm
+    contradiction
+  · intro h
+    apply List.eq_nil_iff_forall_not_mem.mpr
+    rintro ⟨C,d⟩ hm
+    exact h ⟨C,d,search_sound U T C d hm⟩
+
+theorem first_none_iff (U T : Nat) :
+    first U T=none ↔ ¬∃ C d,BoundedCycle U T C d := by
+  rw [←search_empty_iff]
+  unfold first
+  cases search U T <;> simp
+
+theorem first_complete (U T : Nat) (h : ∃ C d,BoundedCycle U T C d) :
+    ∃ C d,first U T=some (C,d) ∧ BoundedCycle U T C d := by
+  cases hf : first U T with
+  | none => exact ((first_none_iff U T).mp hf h).elim
+  | some a =>
+    exact ⟨a.1,a.2,rfl,first_sound U T a.1 a.2 hf⟩
+
+/-- A tiny fully general negative control: no period at most one
+passes at ANY initial cap bound. This is a parity theorem, not
+an executed or extrapolated numerical scan. -/
+theorem period_one_empty (U : Nat) : search U 1=[] := by
+  apply (search_empty_iff U 1).mpr
+  rintro ⟨C,d,h⟩
+  have hd := h.2.1
+  have hpos := h.2.2.2.2.1
+  have he := normalized_return_period_even C h.2.2.1 h.2.2.2.1 d h.2.2.2.2.2.1
+  omega
+
+/-- Fair bounded dovetail: stage n checks all cap bounds and
+periods ≤n through one finite search, so no infinite unverified
+loop has to be admitted in Lean. -/
+def stage (n : Nat) : Option Candidate := first n n
+
+theorem stage_complete_iff :
+    (∃ n C d,stage n=some (C,d)) ↔ ∃ C d,UniformCycle C d := by
+  constructor
+  · rintro ⟨n,C,d,h⟩
+    exact ⟨C,d,(first_sound n n C d h).2.2⟩
+  · rintro ⟨C,d,h⟩
+    let n := max (C.left.length+C.right.pairs.length) d
+    obtain ⟨D,e,he,_⟩ := first_complete n n ⟨C,d,Nat.le_max_left _ _,Nat.le_max_right _ _,h⟩
+    exact ⟨n,D,e,he⟩
+
+theorem successful_stage_monotone (n m : Nat) (h : n≤m)
+    (hfound : ∃ C d,stage n=some (C,d)) : ∃ C d,stage m=some (C,d) := by
+  obtain ⟨C,d,he⟩ := hfound
+  have hc := first_sound n n C d he
+  obtain ⟨D,e,hf,_⟩ := first_complete m m ⟨C,d,Nat.le_trans hc.1 h,Nat.le_trans hc.2.1 h,hc.2.2⟩
+  exact ⟨D,e,hf⟩
+
+theorem all_stages_empty_iff :
+    (∀ n,stage n=none) ↔ ¬∃ C d,UniformCycle C d := by
+  constructor
+  · intro h hex
+    obtain ⟨n,C,d,he⟩ := stage_complete_iff.mpr hex
+    rw [h n] at he
+    contradiction
+  · intro h n
+    apply (first_none_iff n n).mpr
+    rintro ⟨C,d,hc⟩
+    exact h ⟨C,d,hc.2.2⟩
+
+/-- Every successful stage would certify existence of a positive
+decimal Lychrel by the existing numeric bridge. Completeness is
+ONLY for this uniform normalized cycle certificate class, NOT
+for arbitrary positive Lychrel existence or seed196. -/
+theorem stage_numeric_witness (n : Nat) (C : LimitCap) (d : Nat)
+    (h : stage n=some (C,d)) : ∃ k:Nat,0<k∧Lychrel196.IsLychrel k :=
+  checked_uniform_cycle_positive_lychrel C d ((checkUniformCycle_iff _ _).mpr (first_sound n n C d h).2.2)
+
+
+/-- An early-exit search avoids materializing the list of passing
+right candidates. It implements the very same first result. -/
+theorem findSome_head_filterMap {α β : Type} (xs : List α) (f : α→Option β) :
+    xs.findSome? f=(xs.filterMap f).head? := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [List.filterMap_cons]
+    change (match f x with | some b=>some b | none=>xs.findSome? f) = _
+    cases h : f x
+    · exact ih
+    · rfl
+
+def firstRight (U : Nat) (a : LeftCandidate) : Option Candidate :=
+  (wordsUpTo (U-a.1.1.length)).findSome? (extend a)
+
+def firstFast (U T : Nat) : Option Candidate := (goodLeft U T).findSome? (firstRight U)
+
+theorem firstFast_aux (U : Nat) (ls : List LeftCandidate) :
+    ls.findSome? (firstRight U)=
+      (ls.flatMap (fun a=>(wordsUpTo (U-a.1.1.length)).filterMap (extend a))).head? := by
+  induction ls with
+  | nil => rfl
+  | cons a ls ih =>
+    rw [List.flatMap_cons,List.head?_append,←ih,←findSome_head_filterMap]
+    change (a::ls).findSome? (firstRight U)=(firstRight U a).or (ls.findSome? (firstRight U))
+    rw [List.findSome?]
+    cases firstRight U a <;> rfl
+
+theorem firstFast_exact (U T : Nat) : firstFast U T=first U T :=
+  firstFast_aux U (goodLeft U T)
+
+def fastStage (n : Nat) : Option Candidate := firstFast n n
+
+theorem fastStage_exact (n : Nat) : fastStage n=stage n := firstFast_exact n n
+
+theorem fastStage_complete_iff :
+    (∃ n C d,fastStage n=some (C,d)) ↔ ∃ C d,UniformCycle C d := by
+  simp only [fastStage_exact]
+  exact stage_complete_iff
+
+/-- Every finite original recurrent cap trajectory has a finite
+all-phase length bound, so the stronger class is also exhaustively
+covered by a two-dimensional dovetail. -/
+def phaseLengthBound (C : LimitCap) : Nat→Nat
+  | 0 => C.left.length+C.right.pairs.length
+  | d+1 => max (phaseLengthBound C d) ((normAt C (d+1)).left.length+(normAt C (d+1)).right.pairs.length)
+
+theorem phaseLengthBound_sound (C : LimitCap) (d j : Nat) (hj : j≤d) :
+    (normAt C j).left.length+(normAt C j).right.pairs.length≤phaseLengthBound C d := by
+  induction d with
+  | zero =>
+    have he : j=0 := by omega
+    subst j
+    exact Nat.le_refl _
+  | succ d ih =>
+    by_cases h : j=d+1
+    · subst j
+      exact Nat.le_max_right _ _
+    · exact Nat.le_trans (ih (by omega)) (Nat.le_max_left _ _)
+
+theorem all_phase_stage_complete :
+    (∃ n C d,(C,d)∈searchAllPhases n n) ↔ ∃ C d,UniformCycle C d := by
+  constructor
+  · rintro ⟨n,C,d,h⟩
+    exact ⟨C,d,((searchAllPhases_exact n n C d).mp h).1.2.2⟩
+  · rintro ⟨C,d,h⟩
+    let n := max d (phaseLengthBound C d)
+    have hb : ∀ j≤d,(normAt C j).left.length+(normAt C j).right.pairs.length≤n :=
+      fun j hj=>Nat.le_trans (phaseLengthBound_sound C d j hj) (Nat.le_max_right _ _)
+    exact ⟨n,C,d,(searchAllPhases_exact n n C d).mpr ⟨⟨hb 0 (by omega),Nat.le_max_left _ _,h⟩,hb⟩⟩
+
+#print axioms normAdvance_right_project
+#print axioms normAt_right_project
+#print axioms splitAt_exact
+#print axioms split_return_iff
+#print axioms cycle_canonical
+#print axioms physical_of_ready
+#print axioms uniform_cycle_left_pass
+#print axioms strip_zero_of_canonical_right
+#print axioms splitCheck_iff
+#print axioms splitCheck_original_iff
+#print axioms listsUpTo_exact
+#print axioms wordsUpTo_exact
+#print axioms rawLeft_exact
+#print axioms search_sound
+#print axioms search_complete
+#print axioms search_exact
+#print axioms searchAllPhases_exact
+#print axioms rawLeft_length
+#print axioms flatMap_bounded_length
+#print axioms rightTests_bound
+#print axioms first_sound
+#print axioms search_empty_iff
+#print axioms first_none_iff
+#print axioms first_complete
+#print axioms period_one_empty
+#print axioms stage_complete_iff
+#print axioms successful_stage_monotone
+#print axioms all_stages_empty_iff
+#print axioms stage_numeric_witness
+#print axioms findSome_head_filterMap
+#print axioms firstFast_aux
+#print axioms firstFast_exact
+#print axioms fastStage_exact
+#print axioms fastStage_complete_iff
+#print axioms phaseLengthBound_sound
+#print axioms all_phase_stage_complete
+end Native790.UniformCycleSearch
