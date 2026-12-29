@@ -1,0 +1,124 @@
+import LiteralNormalizeCommute
+import StableStockCycleEntry
+namespace Fusion196.LiteralCofinalLeftControl
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralNormalizeCommute Fusion196.LiteralCofinalSplitDichotomy
+open Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.RecurrentNearProfile Fusion196.CofinalCounterModes
+open Fusion196.LiteralGrowthReject
+open Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+def leftCatalogue (K : Nat) : List (List Nat×Nat) :=
+  (listsUpTo K).flatMap (fun p=>[6,12].map (fun x=>(p,x)))
+
+theorem left_catalogue_mem (K : Nat) (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hl : C.left.length≤K) :
+    leftState C∈leftCatalogue K := by
+  obtain ⟨_,_,hleft,_,_⟩ := band_legal_one C.left C.symbol C.right 1 (by omega) hp
+  apply List.mem_flatMap.mpr
+  refine ⟨C.left,listsUpTo_mem K C.left hl hleft,?_⟩
+  apply List.mem_map.mpr
+  exact ⟨C.symbol,by rcases hs with h|h <;> simp [h],rfl⟩
+
+/-- Bounded canonical literal left prefixes at merely cofinal
+short events give one exact repeated left+phase control at
+cofinally many of those events. Right/center is NOT included. -/
+theorem cofinal_normalized_left_control (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (B K : Nat)
+    (hco : ∀ H,∃ d≥H,ShortEvent C B d ∧ (normalize (capAt C d)).left.length≤K) :
+    ∃ q∈leftCatalogue K,∀ H,∃ d≥H,ShortEvent C B d ∧ leftState (normalize (capAt C d))=q := by
+  let P : (List Nat×Nat)→Nat→Prop := fun q H=>∃ d≥H,ShortEvent C B d ∧ leftState (normalize (capAt C d))=q
+  apply finite_cofinal (leftCatalogue K) P
+  · intro q A D hAD h
+    obtain ⟨d,hd,he,hq⟩ := h
+    exact ⟨d,by omega,he,hq⟩
+  · intro H
+    obtain ⟨d,hd,he,hbound⟩ := hco H
+    let E := normalize (capAt C d)
+    have hD := capAt_physical_stable C hp hs d
+    have hE : Physical (E.word 1) := normalize_physical _ hD.1
+    have hsE : StableSix E := hD.2
+    exact ⟨leftState E,left_catalogue_mem K E hE hsE hbound,d,hd,he,rfl⟩
+
+theorem leftAt_add (q : List Nat×Nat) (i j : Nat) :
+    leftAt q (i+j)=leftAt (leftAt q i) j := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    change normLeftUpdate (leftAt q (i+j))=normLeftUpdate (leftAt (leftAt q i) j)
+    rw [ih]
+
+/-- Two repeated exact normalized left controls are already
+sufficient for a true autonomous normalized-left return;
+their shared original clock is equal at EVERY later offset,
+not merely at the sparse observation times. -/
+theorem repeated_left_control_return_clock (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (i j : Nat) (hij : i<j)
+    (he : leftState (normalize (capAt C i))=leftState (normalize (capAt C j))) :
+    leftAt (leftState (normalize (capAt C i))) (j-i)=leftState (normalize (capAt C i)) ∧
+    (∀ t,leftState (normalize (capAt C (i+t)))=leftState (normalize (capAt C (j+t)))) ∧
+    ∀ t,sampleOverflow (capAt C (i+t))=sampleOverflow (capAt C (j+t)) := by
+  let D := normalize C
+  have hpD : Physical (D.word 1) := normalize_physical C hp
+  have hsD : StableSix D := hs
+  have hproj (d : Nat) : leftState (normalize (capAt C d))=leftAt (leftState D) d := by
+    rw [normalize_capAt_eq_normAt C hp hs d]
+    exact normAt_left_project D hpD hsD d
+  have h' : leftAt (leftState D) i=leftAt (leftState D) j := by
+    rw [←hproj i,←hproj j]; exact he
+  have hfuture : ∀ t,leftState (normalize (capAt C (i+t)))=leftState (normalize (capAt C (j+t))) := by
+    intro t
+    rw [hproj,hproj,leftAt_add,leftAt_add,h']
+  refine ⟨?_,hfuture,?_⟩
+  · rw [hproj,←leftAt_add,show i+(j-i)=j by omega]
+    exact h'.symm
+  · intro t
+    have hi := capAt_physical_stable C hp hs (i+t)
+    have hj := capAt_physical_stable C hp hs (j+t)
+    have hni : Physical ((normalize (capAt C (i+t))).word 1) := normalize_physical _ hi.1
+    have hnj : Physical ((normalize (capAt C (j+t))).word 1) := normalize_physical _ hj.1
+    rw [←normalize_overflow_same _ hi.1 hi.2,←normalize_overflow_same _ hj.1 hj.2,
+      sample_overflow_left_clock _ hni hi.2,sample_overflow_left_clock _ hnj hj.2]
+    exact congrArg (fun q : List Nat×Nat=>leftClock q.1 q.2) (hfuture t)
+
+/-- The quantitative bounded-left-prefix branch of the previous
+conditional dichotomy yields a cofinal repeated canonical left
+control and a genuine finite-period autonomous left/clock return.
+The extra right cap and center are deliberately not equated. -/
+theorem cofinal_joined_left_period (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (B K H0 : Nat)
+    (hco : ∀ H,∃ d≥H,ShortEvent C B d)
+    (hbound : ∀ d≥H0,ShortEvent C B d→∃ (p : List Nat) (n : Nat),
+      (capAt C d).left=p++List.replicate n (capAt C d).symbol ∧ p.length≤K) :
+    ∃ q i T, 0<T ∧ ShortEvent C B i ∧
+      leftState (normalize (capAt C i))=q ∧ leftAt q T=q ∧
+      (∀ H,∃ d≥H,ShortEvent C B d∧leftState (normalize (capAt C d))=q) ∧
+      ∀ t,sampleOverflow (capAt C (i+t))=sampleOverflow (capAt C (i+T+t)) := by
+  have hco' : ∀ H,∃ d≥H,ShortEvent C B d∧(normalize (capAt C d)).left.length≤K := by
+    intro H
+    obtain ⟨d,hd,he⟩ := hco (max H H0)
+    obtain ⟨p,n,hp',hk⟩ := hbound d (by have := Nat.le_max_right H H0; omega) he
+    exact ⟨d,by have := Nat.le_max_left H H0; omega,he,
+      Nat.le_trans (normalize_left_bound_of_join _ p n hp') hk⟩
+  obtain ⟨q,_,hfreq⟩ := cofinal_normalized_left_control C hp hs B K hco'
+  obtain ⟨i,_,hei,hi⟩ := hfreq 0
+  obtain ⟨j,hj,_,hj'⟩ := hfreq (i+1)
+  have h := repeated_left_control_return_clock C hp hs i j (by omega) (hi.trans hj'.symm)
+  refine ⟨q,i,j-i,by omega,hei,hi,?_,hfreq,?_⟩
+  · rw [←hi]; exact h.1
+  · intro t
+    rw [show i+(j-i)+t=j+t by omega]
+    exact h.2.2 t
+
+#print axioms left_catalogue_mem
+#print axioms cofinal_normalized_left_control
+#print axioms leftAt_add
+#print axioms repeated_left_control_return_clock
+#print axioms cofinal_joined_left_period
+end Fusion196.LiteralCofinalLeftControl

@@ -1,0 +1,112 @@
+import LiteralCofinalSplitDichotomy
+namespace Fusion196.LiteralNormalizeCommute
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedLeft Fusion196.LiteralImageExact
+open Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger Fusion196.LiteralGrowthCarry
+open Fusion196.UnaryExponentPeriod
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem strip_head_extra (x n : Nat) (p : List Nat) :
+    stripHead x (List.replicate n x++p)=(n+(stripHead x p).1,(stripHead x p).2) := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [List.replicate_succ,stripHead,ih,Nat.add_comm,Nat.add_left_comm,Nat.add_assoc]
+
+theorem normalize_left_decomp (C : LimitCap) :
+    C.left=(normalize C).left++List.replicate (stripHead C.symbol C.left.reverse).1 C.symbol := by
+  have h := congrArg List.reverse (stripHead_decomp C.symbol C.left.reverse)
+  simpa [normalize,List.reverse_append,List.reverse_replicate] using h
+
+theorem normalize_right_decomp (C : LimitCap) :
+    C.right.pairs=List.replicate (stripHead C.symbol C.right.pairs).1 C.symbol++(normalize C).right.pairs :=
+  stripHead_decomp C.symbol C.right.pairs
+
+/-- Exact normalized advance commutes with stripping already
+homogeneous adjacent copies. We compare the same original
+physical word at the sample exponent3, and preserve the two
+literal amounts of extra stable copies independently. -/
+theorem norm_advance_normalize_commute (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) :
+    normAdvance (normalize C)=normAdvance C := by
+  let D := normalize C
+  let l := (stripHead C.symbol C.left.reverse).1
+  let r := (stripHead C.symbol C.right.pairs).1
+  have hpD : Physical (D.word 1) := normalize_physical C hp
+  have hsD : StableSix D := hs
+  have hD := advance_cert D hpD hsD
+  let y := (advance D).symbol
+  let P := (advance D).left++List.replicate l y
+  let Q : Word := ⟨List.replicate r y++(advance D).right.pairs,(advance D).right.center⟩
+  have hleft : C.left=D.left++List.replicate l C.symbol := normalize_left_decomp C
+  have hlen : P.length=C.left.length+1 := by
+    simp [P,hleft,hD.left_inc]; omega
+  have he := normalize_word C 3
+  have hstep := step_eq_stepWord (hD.lift (1+l+r))
+  have hsum : absorbed C=l+r := rfl
+  have hStep : stepWord (C.word 3)=bandFamily P y Q 1 := by
+    rw [he,hsum,show 3+(l+r)=1+l+r+2 by omega,←hstep]
+    rw [show 1+l+r=l+1+r by omega]
+    simp only [LimitCap.word,bandFamily,P,Q,y,←List.replicate_append_replicate,List.append_assoc]
+  have hAdv := advance_eq_anchor C P y Q hlen hStep
+  change normalize (advance D)=normalize (advance C)
+  rw [hAdv]
+  simp [normalize,P,Q,y,List.reverse_append,List.reverse_replicate,strip_head_extra,D]
+
+theorem normalize_capAt_eq_normAt (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) :
+    normalize (capAt C d)=normAt (normalize C) d := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    have h := capAt_physical_stable C hp hs d
+    change normAdvance (capAt C d)=normAdvance (normAt (normalize C) d)
+    rw [←ih,norm_advance_normalize_commute (capAt C d) h.1 h.2]
+
+/-- Removing homogeneous core copies leaves the actual original
+overflow clock fixed: each stripped copy resets to the same
+stable incoming high carry. The right center is irrelevant to
+this exact one-step clock, not to literal whole-state return. -/
+theorem normalize_overflow_same (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) :
+    sampleOverflow (normalize C)=sampleOverflow C := by
+  have hpD := normalize_physical C hp
+  have hleft := normalize_left_decomp C
+  have hsD : StableSix (normalize C) := hs
+  rw [sample_overflow_left_clock C hp hs,sample_overflow_left_clock (normalize C) hpD hsD]
+  change leftClock (normalize C).left C.symbol=leftClock C.left C.symbol
+  unfold leftClock
+  conv => rhs; rw [hleft,List.reverse_append,List.reverse_replicate,List.foldl_append]
+  have hreset (n : Nat) : (List.replicate n C.symbol).foldl carryStep (C.symbol/10)=C.symbol/10 := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [List.replicate_succ,List.foldl_cons]
+      have he : carryStep (C.symbol/10) C.symbol=C.symbol/10 := by rcases hs with h|h <;> rw [h] <;> decide
+      rw [he,ih]
+  rw [hreset]
+
+/-- A joined literal suffix leaves at most the displayed finite
+prefix after canonical normalization; no assumption that prefix
+is already maximal/canonical. -/
+theorem normalize_left_bound_of_join (C : LimitCap) (p : List Nat) (n : Nat)
+    (he : C.left=p++List.replicate n C.symbol) :
+    (normalize C).left.length≤p.length := by
+  have h := congrArg List.length (stripHead_decomp C.symbol p.reverse)
+  simp only [List.length_reverse,List.length_append,List.length_replicate] at h
+  unfold normalize
+  rw [he,List.reverse_append,List.reverse_replicate,strip_head_extra,List.length_reverse]
+  change (stripHead C.symbol p.reverse).2.length≤p.length
+  omega
+
+#print axioms strip_head_extra
+#print axioms normalize_left_decomp
+#print axioms normalize_right_decomp
+#print axioms norm_advance_normalize_commute
+#print axioms normalize_capAt_eq_normAt
+#print axioms normalize_overflow_same
+#print axioms normalize_left_bound_of_join
+end Fusion196.LiteralNormalizeCommute
