@@ -1,0 +1,86 @@
+import LiteralCenterStableHeadFee
+import LiteralCenterRefinedBudget
+import LiteralCenterThresholdBudget
+namespace Fusion196.LiteralCenterWeightedStock
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterOverlap Fusion196.LiteralCenterStrictWindow Fusion196.LiteralCenterEpisodeCounts Fusion196.LiteralCenterEpisodeFee Fusion196.LiteralCenterStableHeadFee Fusion196.LiteralCenterThresholdBudget Fusion196.LiteralCenterRefinedBudget Fusion196.LiteralTwoEndedSharedBudget Fusion196.LiteralCenterParity Fusion196.LiteralMirrorStock Fusion196.LiteralSixStockTransfer Fusion196.LiteralReversalSignature Native610.OppositeVirtual Native610.StableStockResize
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+def outsideStockTotal (row : Row) (t K : Nat) : Nat :=
+  timeSum (fun d=>sixOutsideCount (fullCoefficients (rowOrbit row (t+d)).word)) (K+1)
+
+def outsideHighTotal (row : Row) (t K : Nat) : Nat :=
+  timeSum (fun d=>outsideHigh row (t+d)) (K+1)
+
+noncomputable def qualifierDeficitTotal (row : Row) (t B K R : Nat) : Nat :=
+  timeSum (fun d=>qualifierDeficit row (t+d) B R) (K+1)
+
+theorem overlap_le_head (o : Bool) (row : Row) (t : Nat) :
+    coincidence o row t≤headException row t := by
+  have hc:=charge_le_parity o row t
+  have h : charge o row t=0∨charge o row t=1 := by omega
+  rcases h with h0|h1
+  · simp [coincidence,h0]
+  · simp [coincidence,h1]
+
+/-- Actual full outside stock pays both mirrored exceptional heads
+and optional nonstable center. Hence 2*overlap+C is a genuine
+pointwise lower bound (no independent copies of same charge). -/
+theorem weighted_outside_point (row : Row) (t : Nat) (hw : 0<(rowOrbit row t).size/2) :
+    2*coincidence true row t+charge true row t≤sixOutsideCount (fullCoefficients (rowOrbit row t).word) := by
+  have hh:=overlap_le_head true row t
+  have hs:=full_center_outside_cost row t hw
+  simp [charge]
+  omega
+
+/-- Aggregate exact original physical outside stock with the episode
+fee and stable-head rate. No uniform outside threshold assumed. -/
+theorem weighted_outside_closed (row : Row) (t K : Nat)
+    (hw : ∀ d≤K,0<(rowOrbit row (t+d)).size/2)
+    (hstart : charge true row t=0) (hend : charge true row (t+K)=0) :
+    3*chargeTotal true row t K+2*startsTotal true row t K≤2*lossTotal row t K+outsideStockTotal row t K+2∧
+    9*chargeTotal true row t K≤4*lossTotal row t K+3*outsideStockTotal row t K+4 := by
+  have hs:=time_sum_le (fun d=>2*coincidence true row (t+d)+charge true row (t+d))
+    (fun d=>sixOutsideCount (fullCoefficients (rowOrbit row (t+d)).word)) (K+1)
+    (fun d hd=>weighted_outside_point row (t+d) (hw d (by omega)))
+  rw [time_sum_add] at hs
+  have he : timeSum (fun d=>2*coincidence true row (t+d)) (K+1)=2*overlapTotal true row t K := by
+    exact time_sum_double (fun d=>coincidence true row (t+d)) (K+1)
+  rw [he] at hs
+  change 2*overlapTotal true row t K+chargeTotal true row t K≤outsideStockTotal row t K at hs
+  have hf:=closed_episode_fee true row t K hstart hend
+  have hr:=closed_stable_head_rate true row t K hstart hend
+  omega
+
+/-- Intermittent threshold failures, not uniform stock: actual count
+of high-stock phases compensates for charge+episode count and for
+stable-head rate loss. -/
+theorem outside_threshold_fee (row : Row) (t K : Nat)
+    (hw : ∀ d≤K,0<(rowOrbit row (t+d)).size/2)
+    (hstart : charge true row t=0) (hend : charge true row (t+K)=0) :
+    chargeTotal true row t K+startsTotal true row t K≤lossTotal row t K+outsideHighTotal row t K+1∧
+    3*chargeTotal true row t K≤2*lossTotal row t K+3*outsideHighTotal row t K+2 := by
+  have hs:=time_sum_le (fun d=>coincidence true row (t+d)) (fun d=>outsideHigh row (t+d)) (K+1)
+    (fun d hd=>coincidence_outside_high row (t+d) (hw d (by omega)))
+  change overlapTotal true row t K≤outsideHighTotal row t K at hs
+  have hf:=closed_episode_fee true row t K hstart hend
+  have hr:=closed_stable_head_rate true row t K hstart hend
+  omega
+
+/-- The mismatch analogue uses exact actual qualifier deficit under
+true full adjacency R, allowing arbitrary intermittent failures. -/
+theorem mismatch_threshold_fee (row : Row) (t B K R : Nat)
+    (hw : ∀ d≤K,0<(rowOrbit row (t+d)).size/2)
+    (hr : ∀ d≤K,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤R)
+    (hstart : charge false row t=0) (hend : charge false row (t+K)=0) :
+    chargeTotal false row t K+startsTotal false row t K≤lossTotal row t K+qualifierDeficitTotal row t B K R+1∧
+    3*chargeTotal false row t K≤2*lossTotal row t K+3*qualifierDeficitTotal row t B K R+2 := by
+  have hs:=time_sum_le (fun d=>coincidence false row (t+d)) (fun d=>qualifierDeficit row (t+d) B R) (K+1)
+    (fun d hd=>coincidence_qualifier_deficit row (t+d) B R (hw d (by omega)) (hr d (by omega)))
+  change overlapTotal false row t K≤qualifierDeficitTotal row t B K R at hs
+  have hf:=closed_episode_fee false row t K hstart hend
+  have hrate:=closed_stable_head_rate false row t K hstart hend
+  omega
+
+end Fusion196.LiteralCenterWeightedStock

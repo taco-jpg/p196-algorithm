@@ -1,0 +1,116 @@
+import LiteralCenterEpisodeFee
+import LiteralCenterThresholdBudget
+import LiteralCenterHeadCoupling
+import LiteralCenterOverlapEquality
+namespace Fusion196.LiteralCenterStableHeadFee
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralCenterOpenBudget Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralSuffixCenterHorizon Fusion196.LiteralCenterOverlap Fusion196.LiteralCenterStrictWindow Fusion196.LiteralCenterEpisodeCounts Fusion196.LiteralCenterEpisodeFee Fusion196.LiteralCenterHeadCoupling Fusion196.LiteralCenterOverlapEquality Native610.OppositeVirtual
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A complete charged center episode contains at most two positively
+charged phases with stable heads. Three charged observations force an
+overlap; four force the first two overlaps; five force all five. -/
+theorem episode_stable_head_cap (o : Bool) (row : Row) (t L : Nat)
+    (hL : 0<L) (hpre : charge o row t=0) (hpost : charge o row (t+L+1)=0)
+    (hpos : ∀ d<L,charge o row (t+d+1)=1) :
+    chargeTotal o row t (L+1)≤2*startsTotal o row t (L+1)+overlapTotal o row t (L+1) := by
+  have hs:=complete_starts_one o row t L hL hpre hpos
+  have hlen:=(complete_charge_episode o row t L hL hpre hpost hpos).1
+  let e (d : Nat):=charge o row (t+d)
+  let c (d : Nat):=coincidence o row (t+d)
+  have h0 : e 0=0 := by simpa [e] using hpre
+  have hz : e (L+1)=0 := by simpa [e,Nat.add_assoc] using hpost
+  have h1 : timeSum (fun d=>e (1+d)) L=L := by
+    simpa using time_sum_eq_constant (fun d=>e (1+d)) L 1 (fun d hd=>by simpa [e,Nat.add_assoc,Nat.add_comm] using hpos d hd)
+  have he0 : timeSum e (L+1)=L := by
+    rw [show L+1=1+L by omega,time_sum_split];simp [timeSum,h0,h1]
+  have he : chargeTotal o row t (L+1)=L := by
+    change timeSum e (L+1+1)=L
+    rw [timeSum,hz,he0];omega
+  rw [hs,he]
+  change L≤2*1+timeSum c (L+1+1)
+  by_cases h2 : L≤2
+  · omega
+  · have ht:=triple_positive_overlap o row (t+1) (fun d hd=>by rw [show t+1+d=t+d+1 by omega];exact hpos d (by omega))
+    have hc4 : 1≤timeSum c 4 := by
+      simp only [timeSum,c,Nat.zero_add,Nat.add_zero] at ht ⊢
+      rw [show t+1+1=t+2 by omega,show t+1+2=t+3 by omega] at ht
+      omega
+    have hp:=time_sum_prefix c 4 (L+1+1) (by omega)
+    by_cases h3 : L≤3
+    · omega
+    · have h4:=four_charge_first_two_overlap o row (t+1) (fun d hd=>by rw [show t+1+d=t+d+1 by omega];exact hpos d (by omega))
+      have hc3 : 2≤timeSum c 3 := by
+        simp only [timeSum,c,Nat.zero_add,Nat.add_zero]
+        rw [show t+1+1=t+2 by omega] at h4
+        omega
+      have hp2:=time_sum_prefix c 3 (L+1+1) (by omega)
+      by_cases h4' : L≤4
+      · omega
+      · have hf:=five_charge_all_heads_exceptional o row (t+1) (fun d hd=>by rw [show t+1+d=t+d+1 by omega];exact hpos d (by omega))
+        have hco (d : Nat) (hd : d<5) : c (1+d)=1 := by
+          have hc:=hpos d (by omega)
+          have hh:=hf d hd
+          change coincidence o row (t+(1+d))=1
+          rw [show t+(1+d)=t+1+d by omega]
+          unfold coincidence
+          rw [show t+1+d=t+d+1 by omega] at hh ⊢
+          rw [hc,hh]
+        have hsum : timeSum (fun d=>c (1+d)) 5=5 := by simpa using time_sum_eq_constant (fun d=>c (1+d)) 5 1 hco
+        have hc6 : 5≤timeSum c 6 := by
+          rw [show 6=1+5 by omega,time_sum_split,hsum];omega
+        have hp3:=time_sum_prefix c 6 (L+1+1) (by omega)
+        omega
+
+/-- Closed original finite interval: positively charged stable-head
+observations number at most twice the number of actual starts. Other
+charged observations are exactly the genuine head-center overlap. -/
+theorem closed_stable_head_cap (o : Bool) (row : Row) (t K : Nat)
+    (hstart : charge o row t=0) (hend : charge o row (t+K)=0) :
+    chargeTotal o row t K≤2*startsTotal o row t K+overlapTotal o row t K := by
+  induction K using Nat.strongRecOn generalizing t with
+  | ind K ih =>
+    by_cases hK : K=0
+    · subst K
+      simp [chargeTotal,startsTotal,overlapTotal,timeSum,coincidence,hstart]
+    let e (d : Nat):=charge o row (t+d)
+    by_cases hz : e 1=0
+    · have hz' : charge o row (t+1)=0 := hz
+      have htail : charge o row (t+1+(K-1))=0 := by rw [show t+1+(K-1)=t+K by omega];exact hend
+      have hrem:=ih (K-1) (by omega) (t+1) hz' htail
+      have hct : chargeTotal o row t 1=0 := by simp [chargeTotal,timeSum,hstart,hz']
+      have hst:=zero_edge_starts_zero o row t hstart hz'
+      have hh:=zero_split_totals o row t 1 (K-1) hz'
+      have he : K=1+(K-1) := by omega
+      rw [he,hh.1,hh.2.2,start_split,hct,hst]
+      omega
+    · have hh : e (K-1+1)=0 := by rwa [show K-1+1=K by omega]
+      obtain ⟨L,hL,hpost,hpos⟩:=first_zero_exists (fun d=>e (d+1)) (K-1) hh
+      have hLpos : 0<L := by
+        by_cases he : L=0
+        · subst L;exact False.elim (hz hpost)
+        · omega
+      have hcharged (d : Nat) (hd : d<L) : charge o row (t+d+1)=1 := by
+        apply charge_nonzero_one
+        simpa [e,Nat.add_assoc] using hpos d hd
+      have hp : charge o row (t+L+1)=0 := by simpa [e,Nat.add_assoc] using hpost
+      have hm : charge o row (t+(L+1))=0 := by simpa [Nat.add_assoc] using hp
+      have hlocal:=episode_stable_head_cap o row t L hLpos hstart hp hcharged
+      have htail : charge o row (t+(L+1)+(K-(L+1)))=0 := by rw [show t+(L+1)+(K-(L+1))=t+K by omega];exact hend
+      have hrem:=ih (K-(L+1)) (by omega) (t+(L+1)) hm htail
+      have hs:=zero_split_totals o row t (L+1) (K-(L+1)) hm
+      rw [show K=L+1+(K-(L+1)) by omega,hs.1,hs.2.2,start_split]
+      omega
+
+/-- Eliminate episode starts from their exact additive fee and the
+stable-head cap. The stable-head charge count now costs at least 3/2
+actual bad terminal links up to one terminal-window allowance:
+3(C−O)≤2*loss+2, stated without truncated subtraction. -/
+theorem closed_stable_head_rate (o : Bool) (row : Row) (t K : Nat)
+    (hstart : charge o row t=0) (hend : charge o row (t+K)=0) :
+    3*chargeTotal o row t K≤2*lossTotal row t K+3*overlapTotal o row t K+2 := by
+  have hf:=closed_episode_fee o row t K hstart hend
+  have hc:=closed_stable_head_cap o row t K hstart hend
+  omega
+
+end Fusion196.LiteralCenterStableHeadFee
