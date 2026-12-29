@@ -63,7 +63,9 @@ The accepted native gates use Lean4.19, the pinned official checker, warnings as
 
 The object transports retain their original bytes and ordering. Raw object hashes are logical identities; transport manifests specify the published physical packets or bounded parts. Publication does not decode, re-encode, recompile, or replay these objects.
 
-The hosted publication workflow must check every full file against its manifest, regenerate the canonical catalog using `tools/research_catalog.py:OUTPUTS`, and pass catalog write, catalog check, references, checkpoints, preservation, documentation language, and changed-file verification. Its immutable preparation state is distinct from the subsequently saved publication receipt. Only the owned temporary branch may be retired, under an exact-SHA lease after reachability from main is verified.
+The hosted publication workflow must check every full file against its manifest, regenerate the canonical catalog using the `OUTPUTS` declaration in [research_catalog.py](../../../../tools/research_catalog.py), and pass catalog write, catalog check, references, checkpoints, preservation, documentation language, and changed-file verification. Its immutable preparation state is distinct from the subsequently saved publication receipt. Only the owned temporary branch may be retired, under an exact-SHA lease after reachability from main is verified.
+
+The first hosted publication attempt passed catalog generation and catalog checking, then found one unresolved literal path in this paragraph's earlier notation for the catalog output declaration. The corrected file link is above. [The complete failed publication record](publication_failure001/publication.json), [reference diagnostics](publication_failure001/references.log), and [the exact documentation correction](publication_failure001/correction.json) preserve that attempt. The native sources, objects, peers, and mathematical claims are unchanged.
 
 ## Continuation
 
