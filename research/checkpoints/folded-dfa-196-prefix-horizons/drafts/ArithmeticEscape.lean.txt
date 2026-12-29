@@ -1,0 +1,144 @@
+import LongCommonSuffix
+
+/-!
+An explicit guard and an ordinary arithmetic consequence of the no-DFA
+target. The conditional implication does not assert that target, nor the
+existence of any integer that never reaches a palindrome.
+-/
+namespace Fusion196.PrefixHorizon
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open DecimalMass DecimalUnboundedMass DecimalWidthGrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1500000
+
+def residue : DFA 3 where
+  positive := by decide
+  step := fun a x => ⟨(a.val+2*x)%3, Nat.mod_lt _ (by decide)⟩
+  final := fun a c => decide ((a.val+c.getD 0)%3 ≠ 0)
+
+theorem residue_run (q : Nat → Nat) (k : Nat) :
+    (residue.run residue.start (takeQ q k)).val = 2*wordSum q k % 3 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    unfold takeQ at *
+    rw [DFA.run_ofFn_succ, wordSum]
+    change ((residue.run _ _).val + 2*q k) % 3 = _
+    rw [ih]
+    omega
+
+theorem folded_mass (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :
+    wordSum q L = 2*wordSum q (L/2) + (inputCenter L q).getD 0 := by
+  have hr : wordSum (fun i => q (L/2 + L%2 + i)) (L/2) = wordSum q (L/2) := by
+    refine Eq.trans (wordSum_congr _ (reflected q (L/2)) _ ?_) (wordSum_reflected _ _)
+    intro i hi
+    change q (L/2 + L%2 + i) = q (L/2 - 1 - i)
+    rw [ha.2.2.2.1 _ (show L/2 + L%2 + i < L by omega)]
+    congr 1
+    omega
+  have hs := wordSum_split q (L/2 + L%2) (L/2)
+  rw [show L/2 + L%2 + L/2 = L by omega, hr, wordSum_split] at hs
+  rcases (show L%2=0 ∨ L%2=1 by omega) with hm | hm <;>
+    simp [hm, wordSum, inputCenter] at hs ⊢ <;> omega
+
+theorem residue_accepts (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :
+    residue.accepts (foldPrefix L q) ↔ wordSum q L % 3 ≠ 0 := by
+  change decide (((residue.run residue.start (takeQ q (L/2))).val +
+    (inputCenter L q).getD 0)%3 ≠ 0) = true ↔ _
+  rw [decide_eq_true_eq, residue_run, folded_mass L q ha]
+  omega
+
+theorem mass_balance (L : Nat) (q : Nat → Nat) :
+    wordSum (nextColumns q L) (nextWidth q L) + 18*carryCount q L =
+    2*wordSum q L := by
+  have h := wordSum_output q L
+  by_cases hh : carry q L = 0
+  · simp only [nextColumns, nextWidth, hh, if_true, wordSum_columns]
+    omega
+  · simp only [nextColumns, nextWidth, if_neg hh, wordSum_columns, wordSum_extended]
+    omega
+
+theorem residue_closed : Closed residue := by
+  intro L q hq ha
+  have h := (residue_accepts L q hq).mp ha
+  apply (residue_accepts _ _ (NormalizationBridge.admissible_next q L hq)).mpr
+  have := mass_balance L q
+  omega
+
+theorem residue_seed : residue.accepts seed := by rfl
+
+theorem value_mod_three (d : Nat → Nat) (L : Nat) :
+    value d L % 3 = wordSum d L % 3 := by
+  have hp : ∀ k : Nat, 10^k % 3 = 1 := by
+    intro k
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [Nat.pow_succ, Nat.mul_mod, ih]
+  induction L with
+  | zero => rfl
+  | succ L ih =>
+    have h : d L * 10^L % 3 = d L % 3 := by
+      rw [Nat.mul_mod, hp, Nat.mul_one, Nat.mod_mod]
+    rw [value, wordSum, Nat.add_mod, ih, h, ← Nat.add_mod]
+
+theorem ordinary_hit (i n : Nat) (d q : Nat → Nat) (L : Nat)
+    (hc : Canonical n d L) (hr : ∀ j, j < L → columnSum d L j = q j) :
+    Hit i L q ↔ Lychrel196.Palindrome (Lychrel196.orbit n (i+1)) := by
+  induction i generalizing n d q L with
+  | zero =>
+    have ha := NormalizationBridge.canonical_admissible _ _ _ hc
+    have hq := NormalizationBridge.admissible_congr L _ _ ha hr
+    have eq := foldPrefix_congr L _ _ hr
+    have test : BadWord L q ↔ BadWord L (columnSum d L) := by
+      rw [← monitor_badWord_correspondence L _ hq, ← monitor_badWord_correspondence L _ ha]
+      exact iff_of_eq (congrArg (fun w : Word =>
+        badTerminal (runMonitor w.pairs) w.center = true) eq.symm)
+    change BadWord L q ↔ Lychrel196.Palindrome (Lychrel196.step n)
+    rw [test, ← hc.2.2.2]
+    exact (step_palindrome_iff d L hc.1 hc.2.1 hc.2.2.1).symm
+  | succ i ih =>
+    obtain ⟨e,he,hs⟩ := representation_next n d q L hc hr
+    rw [Hit, ih _ _ _ _ he hs, Lychrel196.orbit_from_step]
+
+theorem literal_hit (i : Nat) : Hit i (width seed) (columns seed) ↔
+    Lychrel196.Palindrome (Lychrel196.orbit 196 (i+1)) := by
+  have hc : Canonical 196 digits196 3 := by
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    intro j hj
+    rcases (show j=0 ∨ j=1 ∨ j=2 by omega) with rfl | rfl | rfl <;> decide
+  apply ordinary_hit i 196 digits196 (columns seed) 3 hc
+  intro j hj
+  rcases (show j=0 ∨ j=1 ∨ j=2 by omega) with rfl | rfl | rfl <;> decide
+
+/-- If the no-DFA conclusion holds, then for every h either the ordinary
+    196 trajectory hits on steps 1..h+1, or some positive integer prime
+    to three reaches its first positive-time palindrome at step h+2. -/
+theorem every_delay_or_real_hit
+    (hno : ∀ (n : Nat) (B : DFA n), Closed B → Safe B → ¬ B.accepts ⟨[7],some 18⟩)
+    (h : Nat) :
+    (∃ i, i ≤ h ∧ Lychrel196.Palindrome (Lychrel196.orbit 196 (i+1))) ∨
+    (∃ n, 0 < n ∧ n % 3 ≠ 0 ∧ Lychrel196.Palindrome (Lychrel196.orbit n (h+2)) ∧
+      ∀ i, i ≤ h → ¬ Lychrel196.Palindrome (Lychrel196.orbit n (i+1))) := by
+  by_cases early : ∃ i, i ≤ h ∧ Lychrel196.Palindrome (Lychrel196.orbit 196 (i+1))
+  · exact Or.inl early
+  have clean : Clear h (width seed) (columns seed) :=
+    fun i hi hb => early ⟨i,hi,(literal_hit i).mp hb⟩
+  obtain ⟨L,q,ha,hm,hs,hb⟩ :=
+    guarded_escape hno residue residue_closed residue_seed h clean
+  obtain ⟨n,d,hn,hc,hr⟩ := valid_word_realizable q L
+    ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2
+  have hmod := (residue_accepts _ _ ha).mp hm
+  rw [← wordSum_congr _ _ _ hr, wordSum_columns] at hmod
+  have hz : n % 3 ≠ 0 := by
+    rw [← hc.2.2.2, value_mod_three]
+    omega
+  exact Or.inr ⟨n,hn,hz,(ordinary_hit _ _ _ _ _ hc hr).mp hb,
+    fun i hi hp => hs i hi ((ordinary_hit i _ _ _ _ hc hr).mpr hp)⟩
+
+#print axioms residue_closed
+#print axioms ordinary_hit
+#print axioms every_delay_or_real_hit
+end Fusion196.PrefixHorizon
