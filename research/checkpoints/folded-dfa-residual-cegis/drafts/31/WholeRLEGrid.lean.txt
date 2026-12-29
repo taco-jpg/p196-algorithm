@@ -1,0 +1,199 @@
+import WholeRLECofinal
+import NumericBridge
+
+namespace Fusion196.WholeRLEGrid
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle Native610.RunLengthStrip
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack
+open Fusion196.UnaryExponentPeriod Fusion196.WholeRLERetime Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal
+open Native610.StableDomainBound Native610.TargetLocalization Native610.NumericBridge Native610.TemporalSplice Native610.RunLengthControl
+open Fusion196.OrbitCuts
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem realizes_at_fixed (ms : List Mode) (n : Nat→Nat) (B i v : Nat)
+    (h : Realizes ms n B) (hm : ms[i]?=some (.fixed v)) : n i=v := by
+  induction ms generalizing n i with
+  | nil => simp at hm
+  | cons m ms ih =>
+    cases m with
+    | fixed w =>
+      cases i with
+      | zero =>
+        simp at hm
+        exact h.1.trans hm
+      | succ i =>
+        exact ih (fun j=>n (j+1)) i h.2 (by simpa using hm)
+    | varying =>
+      cases i with
+      | zero => simp at hm
+      | succ i => exact ih (fun j=>n (j+1)) i h.2 (by simpa using hm)
+
+theorem realizes_at_varying (ms : List Mode) (n : Nat→Nat) (B i : Nat)
+    (h : Realizes ms n B) (hm : ms[i]?=some .varying) : B≤n i := by
+  induction ms generalizing n i with
+  | nil => simp at hm
+  | cons m ms ih =>
+    cases m with
+    | fixed w =>
+      cases i with
+      | zero => simp at hm
+      | succ i => exact ih (fun j=>n (j+1)) i h.2 (by simpa using hm)
+    | varying =>
+      cases i with
+      | zero => exact h.1
+      | succ i => exact ih (fun j=>n (j+1)) i h.2 (by simpa using hm)
+
+theorem norm_recount (N n m : Nat) : normCount N (reCount N n m)=normCount N n := by
+  by_cases hn : n<N
+  · simp [reCount,hn]
+  · have hr := offset_residue_bound N n
+    have he : ¬N+offsetResidue N n+commonPeriod N*m<N := by omega
+    simp only [reCount,normCount,hn,if_false,he]
+    congr 1
+    unfold offsetResidue
+    rw [show N+(n-N)%commonPeriod N+commonPeriod N*m-N=
+        (n-N)%commonPeriod N+commonPeriod N*m by omega]
+    rw [Nat.add_mod,Nat.mul_mod_right,Nat.add_zero,Nat.mod_mod,Nat.mod_mod]
+
+def familyCounts (N : Nat) (P : StripCode) (ms : List Mode) (k : Nat→Nat) (i : Nat) : Nat :=
+  match ms[i]? with
+  | none => 0
+  | some (.fixed v) => v
+  | some .varying => (P.norms[i]?).getD 0 + commonPeriod N*(k i)
+
+theorem normVector_at (N : Nat) (cs : List Cell) (n : Nat→Nat) (i : Nat)
+    (hi : i<cs.length) :
+    (normVector N cs n)[i]?=some (normCount N (n i)) := by
+  simp [normVector,List.getElem?_ofFn,hi]
+
+/-- Varying coordinates are selected from genuinely pumpable cells
+and exceed the preperiod simultaneously; all other coordinates are
+literal fixed counts. Arbitrary choices of multipliers preserve the
+whole original profile and original source DFA endpoint action. -/
+theorem selected_norms (N : Nat) (P : StripCode) (ms : List Mode) (t : Nat)
+    (n k : Nat→Nat) (hlen : ms.length=P.cells.length)
+    (h : WholeOccurs N P t n) (hr : Realizes ms n (max N 2)) :
+    ∀ i, i<P.cells.length → normCount N (familyCounts N P ms k i)=normCount N (n i) := by
+  intro i hi
+  have hi' : i<ms.length := by omega
+  have hmode : ms[i]?=some ms[i] := List.getElem?_eq_getElem hi'
+  cases hm : ms[i] with
+  | fixed v =>
+    rw [hm] at hmode
+    have he := realizes_at_fixed ms n (max N 2) i v hr hmode
+    simp [familyCounts,hmode,he]
+  | varying =>
+    rw [hm] at hmode
+    have hge := realizes_at_varying ms n (max N 2) i hr hmode
+    have hN : ¬n i<N := by omega
+    have hc := normVector_at N P.cells n i hi
+    rw [h.normEq] at hc
+    have hcount : familyCounts N P ms k i=reCount N (n i) (k i) := by
+      simp [familyCounts,hmode,hc,normCount,reCount,hN]
+    rw [hcount,norm_recount]
+
+theorem varying_is_pump (N : Nat) (P : StripCode) (ms : List Mode) (t : Nat)
+    (n : Nat→Nat) (h : WholeOccurs N P t n) (hr : Realizes ms n 2)
+    (i : Nat) (hi : i<P.cells.length) (hm : ms[i]?=some .varying) :
+    P.cells[i].pump=true := by
+  have hv := realizes_at_varying ms n 2 i hr hm
+  cases hp : P.cells[i].pump
+  · have hl := effective_literal P.cells n i hi hp
+    rw [h.effectiveEq] at hl
+    omega
+  · rfl
+
+/-- The entire original strip cannot have exclusively bounded
+coordinates along a cofinal witness profile: actual width grows
+without bound. This proves at least one varying cell, but not two. -/
+theorem cofinal_has_varying (N : Nat) (P : StripCode) (ms : List Mode)
+    (hlen : ms.length=P.cells.length)
+    (hco : ∀ B, ∃ t n, B≤t ∧ WholeOccurs N P t n ∧ Realizes ms n B) :
+    hasVary ms := by
+  classical
+  apply Classical.byContradiction
+  intro hn
+  obtain ⟨B,hB⟩ := orbit_width_unbounded (2*fixedVolume ms+2)
+  obtain ⟨t,n,ht,hocc,hr⟩ := hco B
+  have hmon := orbit_width_mono B (t-B)
+  rw [show B+(t-B)=t by omega] at hmon
+  have hsum := no_vary_freezes_sum ms n B hn hr
+  have hw := expand_length_counts Table.Edge.input P.cells n
+  rw [hocc.inputEq,actual_pair_length,hocc.effectiveEq,←hlen,hsum] at hw
+  unfold half at hw
+  omega
+
+/-- Exact dimension-adaptive grid: all nonuniform literal original
+edges remain, cofinally bounded counters are FIXED, and every
+simultaneously unbounded coordinate is independently retimed.
+Safe excludes every NumericBad member. Width forces at least one
+varying pumpable cell but does not force two distinct maximal runs. -/
+theorem cofinal_whole_safe_grid {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (C B0 : Nat)
+    (hb : ∀ t, B0≤t → 3*((adjacentSites t).length+1)≤C) :
+    ∃ P∈stripCodes N C, ∃ ms : List Mode, ms.length=P.cells.length ∧
+      hasVary ms ∧
+      (∀ B, ∃ t n, B≤t ∧ WholeOccurs N P t n ∧ Realizes ms n B) ∧
+      (∀ i (hi : i<P.cells.length), ms[i]?=some .varying → P.cells[i].pump=true) ∧
+      ∀ k : Nat→Nat,
+        M.accepts (sourceWord P.cells (familyCounts N P ms k) P.terminal) ∧
+        Step (sourceWord P.cells (familyCounts N P ms k) P.terminal)
+          (targetWord P.cells (familyCounts N P ms k) P.terminal) ∧
+        M.accepts (targetWord P.cells (familyCounts N P ms k) P.terminal) ∧
+        ¬NumericBad (targetWord P.cells (familyCounts N P ms k) P.terminal) := by
+  obtain ⟨P,hP,ms,hlen,hco⟩ := cofinal_whole_modes N C B0 hb
+  have hv := cofinal_has_varying N P ms hlen hco
+  obtain ⟨t,n,ht,hocc,hr⟩ := hco (max N 2)
+  refine ⟨P,hP,ms,hlen,hv,hco,?_,?_⟩
+  · intro i hi hm
+    exact varying_is_pump N P ms t n hocc (realizes_mono ms n 2 (max N 2) (by omega) hr) i hi hm
+  · intro k
+    have hn := selected_norms N P ms t n k hlen hocc hr
+    have ha := actual_profile_retime M hc hseed t P.cells n (familyCounts N P ms k)
+      hocc.physical hocc.inputEq (fun i hi=>(hn i hi).symm)
+    rw [←hocc.rightEq] at ha
+    have hin : M.accepts (sourceWord P.cells (familyCounts N P ms k) P.terminal) := by
+      have he := profile_input_run_equal M P.cells n (familyCounts N P ms k)
+        (fun i hi=>(hn i hi).symm) M.start
+      have hactual := orbit_accepted M hc hseed t
+      change M.final (M.run M.start (expand Table.Edge.input P.cells (familyCounts N P ms k)))
+        P.terminal.center=true
+      rw [←he,hocc.inputEq,hocc.sourceCenter]
+      exact hactual
+    have hp := hocc.physical
+    rw [hocc.root,←hocc.terminalSource] at hp
+    have hstep := profile_step hocc.rootBit hp hocc.terminalMember (familyCounts N P ms k)
+    have ha' : M.accepts (targetWord P.cells (familyCounts N P ms k) P.terminal) := ha
+    exact ⟨hin,hstep,ha',fun hb=>numeric_bad_rejected M hc hs hb ha'⟩
+
+theorem bounded_branch_whole_safe_grid {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (B C : Nat)
+    (ht : ∀ t, B≤t → (targetSites t).length≤C)
+    (hd : ∀ t, B≤t → (defectSites t).length≤C) :
+    ∃ P∈stripCodes N (3*(24*(13*C+1)+26)), ∃ ms : List Mode, ms.length=P.cells.length ∧
+      hasVary ms ∧
+      (∀ b, ∃ t n, b≤t ∧ WholeOccurs N P t n ∧ Realizes ms n b) ∧
+      (∀ i (hi : i<P.cells.length), ms[i]?=some .varying → P.cells[i].pump=true) ∧
+      ∀ k : Nat→Nat,
+        M.accepts (sourceWord P.cells (familyCounts N P ms k) P.terminal) ∧
+        Step (sourceWord P.cells (familyCounts N P ms k) P.terminal)
+          (targetWord P.cells (familyCounts N P ms k) P.terminal) ∧
+        M.accepts (targetWord P.cells (familyCounts N P ms k) P.terminal) ∧
+        ¬NumericBad (targetWord P.cells (familyCounts N P ms k) P.terminal) := by
+  apply cofinal_whole_safe_grid M hc hs hseed _ (B+6)
+  intro t h
+  have ha := bounded_targets_defects_force_adjacent_bound B C ht hd t h
+  omega
+
+#print axioms bounded_branch_whole_safe_grid
+#print axioms realizes_at_fixed
+#print axioms realizes_at_varying
+#print axioms norm_recount
+#print axioms normVector_at
+#print axioms selected_norms
+#print axioms varying_is_pump
+#print axioms cofinal_has_varying
+#print axioms cofinal_whole_safe_grid
+end Fusion196.WholeRLEGrid

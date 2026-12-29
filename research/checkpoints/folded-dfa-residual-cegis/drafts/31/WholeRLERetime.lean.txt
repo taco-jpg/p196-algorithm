@@ -1,0 +1,140 @@
+import RunLengthStrip
+import ManyBandAlternative
+
+namespace Fusion196.WholeRLERetime
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle Native610.RunLengthStrip
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack
+open Fusion196.UnaryExponentPeriod Fusion196.TwoBandIndependent
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact finite unary normalization: transient values below N are
+literal; all later values use their common residue modulo N!. -/
+def normCount (N n : Nat) : Nat :=
+  if n<N then n else N+offsetResidue N n
+
+def reCount (N n m : Nat) : Nat :=
+  if n<N then n else N+offsetResidue N n+commonPeriod N*m
+
+theorem norm_bound (N n : Nat) : normCount N n<N+commonPeriod N := by
+  unfold normCount
+  split
+  · have := common_period_pos N
+    omega
+  · have := offset_residue_bound N n
+    omega
+
+theorem norm_transient_iff (N n : Nat) : normCount N n<N ↔ n<N := by
+  unfold normCount
+  split <;> omega
+
+theorem unary_norm {N : Nat} (M : DFA N) (x : Nat) (q : Fin N) (n : Nat) :
+    unaryRun M x q (normCount N n)=unaryRun M x q n := by
+  by_cases hn : n<N
+  · simp [normCount,hn]
+  · have h := unary_at_common_class M x q n (offsetResidue N n) 0 (by omega) rfl
+    simpa [normCount,hn] using h
+
+theorem unary_recount {N : Nat} (M : DFA N) (x : Nat) (q : Fin N) (n m : Nat) :
+    unaryRun M x q (reCount N n m)=unaryRun M x q n := by
+  by_cases hn : n<N
+  · simp [reCount,hn]
+  · simpa [reCount,hn] using
+      unary_at_common_class M x q n (offsetResidue N n) m (by omega) rfl
+
+/-- For every original starting DFA state (not just one observed
+state), equal normalized counts give equal input transition action. -/
+theorem unary_equal_norm {N : Nat} (M : DFA N) (x : Nat) (q : Fin N)
+    (n m : Nat) (h : normCount N n=normCount N m) :
+    unaryRun M x q n=unaryRun M x q m := by
+  rw [←unary_norm M x q n,h,unary_norm]
+
+/-- Whole original strip retiming: every literal edge is still
+exactly one, with no deletion of physical boundaries or marker
+edges. Only pumpable cells may change, and their normalized count
+must agree. The complete SOURCE DFA action is preserved. -/
+theorem profile_input_run_equal {N : Nat} (M : DFA N) (cs : List Cell)
+    (n m : Nat→Nat)
+    (h : ∀ i, i<cs.length → normCount N (n i)=normCount N (m i))
+    (q : Fin N) :
+    M.run q (expand Table.Edge.input cs n)=M.run q (expand Table.Edge.input cs m) := by
+  induction cs generalizing n m q with
+  | nil => rfl
+  | cons c cs ih =>
+    simp only [expand,DFA.run_append]
+    have he : M.run q (List.replicate (count c (n 0)) c.edge.input)=
+        M.run q (List.replicate (count c (m 0)) c.edge.input) := by
+      cases hp : c.pump with
+      | false => simp [count,hp]
+      | true =>
+        change unaryRun M c.edge.input q (count c (n 0))=
+          unaryRun M c.edge.input q (count c (m 0))
+        simp only [count,hp,if_true]
+        exact unary_equal_norm M _ _ _ _ (h 0 (by simp))
+    rw [he]
+    apply ih
+    intro i hi
+    exact h (i+1) (by simp; omega)
+
+/-- Exact input/output carry walk survives every independent counter
+choice by original #610 Profile. This augments it with simultaneous
+source-DFA endpoint equality, keeping all literal edge records. -/
+theorem profile_retime_walk {N : Nat} (M : DFA N) {s u : State} {cs : List Cell}
+    (hp : Profile s cs u) (n m : Nat→Nat)
+    (h : ∀ i, i<cs.length → normCount N (n i)=normCount N (m i))
+    (q : Fin N) :
+    Walk s (expand Table.Edge.input cs m) (expand Table.Edge.output cs m) u ∧
+    M.run q (expand Table.Edge.input cs m)=M.run q (expand Table.Edge.input cs n) :=
+  ⟨profile_walk hp m,(profile_input_run_equal M cs n m h q).symm⟩
+
+theorem walk_residual_prepend {N : Nat} (M : DFA N) {s t : State} {xs ys : List Nat}
+    (hw : Walk s xs ys t) (q : Fin N) (v : Word)
+    (hv : OutputResidual M (t,M.run q xs) v) :
+    OutputResidual M (s,q) ⟨ys++v.pairs,v.center⟩ := by
+  obtain ⟨u,⟨z,zs,r,ht,hr,hrs,hrc,hy,hcenter⟩,ha⟩ := hv
+  refine ⟨⟨xs++u.pairs,u.center⟩,⟨z,ys++zs,r,walk_append hw ht,hr,hrs,hrc,?_,hcenter⟩,?_⟩
+  · simp [hy,List.append_assoc]
+  · unfold AcceptFrom at *
+    simpa only [DFA.run_append] using ha
+
+def profileWord (cs : List Cell) (n : Nat→Nat) (s : Word) : Word :=
+  ⟨expand Table.Edge.output cs n++s.pairs,s.center⟩
+
+/-- A complete actual original strip, including every literal first
+and last edge of each maximal input run, can be retimed independently
+without changing original physical source acceptance. The output
+therefore remains accepted by Closed. The actual terminal extra and
+center are retained and no nonuniform gap is shortened. -/
+theorem actual_profile_retime {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t : Nat) (cs : List Cell)
+    (n m : Nat→Nat)
+    (hp : Profile (stateAt t 0) cs (stateAt t (half t)))
+    (hi : expand Table.Edge.input cs n=(orbit t).word.pairs)
+    (h : ∀ i, i<cs.length → normCount N (n i)=normCount N (m i)) :
+    M.accepts (profileWord cs m (terminalOut t)) := by
+  have hk := profile_retime_walk M hp n m h M.start
+  have hq : M.run M.start (expand Table.Edge.input cs m)=(keyAt M t (half t)).2 := by
+    rw [hk.2,hi,actual_prefix_state_take M t (half t) (by omega)]
+    rw [List.take_of_length_le (by rw [actual_pair_length]; exact Nat.le_refl _)]
+  have ht := actual_terminal_residual M hc hseed t
+  change OutputResidual M (stateAt t (half t),(keyAt M t (half t)).2) (terminalOut t) at ht
+  rw [←hq] at ht
+  have hv := walk_residual_prepend M hk.1 M.start (terminalOut t) ht
+  have hprefix := actual_initial_prefix M t
+  change PrefixWitness M (stateAt t 0) M.start [] at hprefix
+  have ha := closed_output_residual_order M hc _ _ [] (outLE_refl M _) hprefix _ hv
+  simpa [profileWord] using ha
+
+#print axioms norm_bound
+#print axioms norm_transient_iff
+#print axioms unary_norm
+#print axioms unary_recount
+#print axioms unary_equal_norm
+#print axioms profile_input_run_equal
+#print axioms profile_retime_walk
+#print axioms walk_residual_prepend
+#print axioms actual_profile_retime
+end Fusion196.WholeRLERetime

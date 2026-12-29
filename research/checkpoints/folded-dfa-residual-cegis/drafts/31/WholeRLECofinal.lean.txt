@@ -1,0 +1,200 @@
+import WholeRLERetime
+import CofinalCounterModes
+import RunLengthControl
+
+namespace Fusion196.WholeRLECofinal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle Native610.RunLengthStrip Native610.RunLengthPartition
+open Fusion196.ClosedProductivePrefix Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack
+open Fusion196.UnaryExponentPeriod Fusion196.WholeRLERetime Fusion196.CofinalCounterModes
+open Fusion196.JointTemporalCaps Native610.StableDomainBound Native610.TargetLocalization
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Literal cell counters are exactly one by normalization. Values
+outside the finite profile are irrelevant. This excludes artificial
+unbounded raw counters on nonpumpable cells. -/
+def effective : List Cell→(Nat→Nat)→Nat→Nat
+  | [],_,_ => 0
+  | c::_,n,0 => count c (n 0)
+  | _::cs,n,i+1 => effective cs (fun j=>n (j+1)) i
+
+theorem effective_idem (cs : List Cell) (n : Nat→Nat) (i : Nat) :
+    effective cs (effective cs n) i=effective cs n i := by
+  induction cs generalizing n i with
+  | nil => rfl
+  | cons c cs ih =>
+    cases i with
+    | zero => simp only [effective]; cases h : c.pump <;> simp [count,h]
+    | succ i => exact ih (fun j=>n (j+1)) i
+
+theorem expand_effective (label : Table.Edge→Nat) (cs : List Cell) (n : Nat→Nat) :
+    expand label cs (effective cs n)=expand label cs n := by
+  induction cs generalizing n with
+  | nil => rfl
+  | cons c cs ih =>
+    simp only [expand,effective]
+    have h : count c (count c (n 0))=count c (n 0) := by
+      cases he : c.pump <;> simp [count,he]
+    rw [h]
+    congr 1
+    exact ih (fun i=>n (i+1))
+
+theorem effective_literal (cs : List Cell) (n : Nat→Nat) (i : Nat)
+    (hi : i<cs.length) (hp : cs[i].pump=false) :
+    effective cs n i=1 := by
+  induction cs generalizing n i with
+  | nil => simp at hi
+  | cons c cs ih =>
+    cases i with
+    | zero =>
+      change c.pump=false at hp
+      simp [effective,count,hp]
+    | succ i =>
+      exact ih (fun j=>n (j+1)) i (by simp at hi; omega) (by simpa using hp)
+
+theorem expand_length_counts (label : Table.Edge→Nat) (cs : List Cell) (n : Nat→Nat) :
+    (expand label cs n).length=
+      (List.ofFn (fun i : Fin cs.length=>effective cs n i.val)).sum := by
+  induction cs generalizing n with
+  | nil => rfl
+  | cons c cs ih =>
+    rw [List.ofFn_succ]
+    simp only [expand,List.length_append,List.length_replicate,List.sum_cons,
+      Fin.val_zero,Fin.val_succ,effective,ih]
+
+def allCells : List Cell :=
+  Table.edges.flatMap (fun e=>[⟨e,false⟩,⟨e,true⟩])
+
+def allCellLists (C : Nat) : List (List Cell) :=
+  (List.range (C+1)).flatMap (tuples allCells)
+
+theorem profile_mem_cells {s t : State} {cs : List Cell} (hp : Profile s cs t) :
+    ∀ c∈cs, c∈allCells := by
+  intro c hc
+  have he := profile_cells hp c hc
+  apply List.mem_flatMap.mpr
+  refine ⟨c.edge,he,?_⟩
+  cases c with
+  | mk e b => cases b <;> simp
+
+theorem profile_list_mem {s t : State} {cs : List Cell} (hp : Profile s cs t)
+    (C : Nat) (h : cs.length≤C) : cs∈allCellLists C := by
+  apply List.mem_flatMap.mpr
+  exact ⟨cs.length,List.mem_range.mpr (by omega),
+    tuple_mem allCells cs.length cs rfl (profile_mem_cells hp)⟩
+
+def normVector (N : Nat) (cs : List Cell) (n : Nat→Nat) : List Nat :=
+  List.ofFn (fun i : Fin cs.length => normCount N (n i.val))
+
+theorem normVector_mem (N : Nat) (cs : List Cell) (n : Nat→Nat) :
+    normVector N cs n∈tuples (List.range (N+commonPeriod N)) cs.length := by
+  apply tuple_mem
+  · simp [normVector]
+  · intro v hv
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hv
+    exact List.mem_range.mpr (norm_bound N (n i.val))
+
+theorem normVector_get (N : Nat) (cs : List Cell) (n m : Nat→Nat)
+    (h : normVector N cs n=normVector N cs m) (i : Nat) (hi : i<cs.length) :
+    normCount N (n i)=normCount N (m i) := by
+  have he := congrArg (fun xs : List Nat=>xs[i]?) h
+  simpa [normVector,List.getElem?_ofFn,hi] using he
+
+structure StripCode where
+  cells : List Cell
+  norms : List Nat
+  g : Nat
+  terminal : Table.TerminalRow
+
+def StripCode.right (P : StripCode) : Word :=
+  ⟨P.terminal.extra.toList,P.terminal.outputCenter⟩
+
+def stripCodes (N C : Nat) : List StripCode :=
+  (allCellLists C).flatMap (fun cs=>
+    (tuples (List.range (N+commonPeriod N)) cs.length).flatMap (fun ns=>
+      (List.range 2).flatMap (fun g=>Table.terminals.map (fun r=>⟨cs,ns,g,r⟩))))
+
+structure WholeOccurs (N : Nat) (P : StripCode) (t : Nat) (n : Nat→Nat) : Prop where
+  physical : Profile (stateAt t 0) P.cells (stateAt t (half t))
+  inputEq : expand Table.Edge.input P.cells n=(orbit t).word.pairs
+  outputEq : expand Table.Edge.output P.cells n=emitSlice t 0 (half t)
+  rightEq : P.right=terminalOut t
+  normEq : normVector N P.cells n=P.norms
+  effectiveEq : effective P.cells n=n
+  root : stateAt t 0=initial P.g
+  rootBit : P.g≤1
+  terminalMember : P.terminal∈Table.terminals
+  terminalSource : P.terminal.source=stateAt t (half t)
+  sourceCenter : P.terminal.center=(orbit t).word.center
+
+theorem actual_whole_occurs (N C t : Nat) (hb : 3*((adjacentSites t).length+1)≤C) :
+    ∃ P∈stripCodes N C, ∃ n, WholeOccurs N P t n := by
+  obtain ⟨cs,n,hp,hl,hi,ho⟩ := actual_bounded_profile t
+  let m := effective cs n
+  let g := Native610.AlternatingHead.over t
+  let r := terminalAt (orbit t).size (orbit t).col (stateAt t)
+  let P : StripCode := ⟨cs,normVector N cs m,g,r⟩
+  have hg : g≤1 := by rcases Native610.AlternatingHead.over_bit t with h|h <;> simp [g,h]
+  have hr : r∈Table.terminals :=
+    ((graphAccepts_iff_accepts _ _ _).2 (actual_accepts _ _ (orbit t).ok)).2.2
+  have hp' : P∈stripCodes N C := List.mem_flatMap.mpr ⟨cs,
+    profile_list_mem hp C (by omega),List.mem_flatMap.mpr ⟨_,normVector_mem N cs m,
+       List.mem_flatMap.mpr ⟨g,List.mem_range.mpr (by omega),List.mem_map.mpr ⟨r,hr,rfl⟩⟩⟩⟩
+  refine ⟨P,hp',m,⟨hp,?_,?_,rfl,rfl,?_,?_,hg,hr,rfl,rfl⟩⟩
+  · rw [expand_effective]; exact hi
+  · rw [expand_effective]; exact ho
+  · funext i
+    exact effective_idem cs n i
+  · exact actual_initial _ _ (orbit t).ok
+
+/-- Choose one complete carry profile with all original literal
+boundary edges, exact terminal, and normalized unary count vector.
+Unlike compact-gap profiles, this does not erase any literal
+nonuniform transition. -/
+theorem cofinal_whole_code (N C B0 : Nat)
+    (hb : ∀ t, B0≤t → 3*((adjacentSites t).length+1)≤C) :
+    ∃ P∈stripCodes N C, ∀ B, ∃ t n, B≤t ∧ WholeOccurs N P t n := by
+  let Q : StripCode→Nat→Prop := fun P B => ∃ t n, B≤t ∧ WholeOccurs N P t n
+  have hm : ∀ P B C, B≤C → Q P C → Q P B := by
+    intro P B C hBC h
+    obtain ⟨t,n,ht,ho⟩ := h
+    exact ⟨t,n,by omega,ho⟩
+  have h : ∀ B, ∃ P∈stripCodes N C, Q P B := by
+    intro B
+    let t := max B B0
+    obtain ⟨P,hP,n,hn⟩ := actual_whole_occurs N C t (hb t (by dsimp [t]; omega))
+    exact ⟨P,hP,t,n,by dsimp [t]; omega,hn⟩
+  exact finite_cofinal _ Q hm h
+
+theorem cofinal_whole_modes (N C B0 : Nat)
+    (hb : ∀ t, B0≤t → 3*((adjacentSites t).length+1)≤C) :
+    ∃ P∈stripCodes N C, ∃ ms : List Mode, ms.length=P.cells.length ∧
+      ∀ B, ∃ t n, B≤t ∧ WholeOccurs N P t n ∧ Realizes ms n B := by
+  obtain ⟨P,hP,hco⟩ := cofinal_whole_code N C B0 hb
+  let Q : Nat→(Nat×(Nat→Nat))→Prop := fun B x => B≤x.1 ∧ WholeOccurs N P x.1 x.2
+  have hm : ∀ B C x, B≤C → Q C x → Q B x := fun B C x hBC hx =>
+    ⟨by have := hx.1; omega,hx.2⟩
+  have h : ∀ B, ∃ x, Q B x := by
+    intro B
+    obtain ⟨t,n,ht,hn⟩ := hco B
+    exact ⟨(t,n),ht,hn⟩
+  obtain ⟨ms,hlen,hmodes⟩ := cofinal_counter_modes P.cells.length Q Prod.snd hm h
+  refine ⟨P,hP,ms,hlen,?_⟩
+  intro B
+  obtain ⟨⟨t,n⟩,hQ,hr⟩ := hmodes B
+  exact ⟨t,n,hQ.1,hQ.2,hr⟩
+
+#print axioms effective_idem
+#print axioms expand_effective
+#print axioms effective_literal
+#print axioms expand_length_counts
+#print axioms profile_mem_cells
+#print axioms profile_list_mem
+#print axioms normVector_mem
+#print axioms normVector_get
+#print axioms actual_whole_occurs
+#print axioms cofinal_whole_code
+#print axioms cofinal_whole_modes
+end Fusion196.WholeRLECofinal

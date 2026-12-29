@@ -1,0 +1,148 @@
+import ManyBandAlternative
+
+namespace Fusion196.CofinalCounterModes
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Any finite collection of monotone cofinal tests has a single
+cofinal member. Monotone means that a witness at a stronger/larger
+threshold remains a witness at a weaker/smaller one. -/
+theorem finite_cofinal {α : Type} (xs : List α) (P : α→Nat→Prop)
+    (hm : ∀ x B C, B≤C → P x C → P x B)
+    (h : ∀ B, ∃ x∈xs, P x B) :
+    ∃ x∈xs, ∀ B, P x B := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨x,hx,_⟩ := h 0
+    simp at hx
+  | cons x xs ih =>
+    by_cases hx : ∀ B, P x B
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hA : ∃ A, ¬P x A := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,hb⟩
+      obtain ⟨A,hA⟩ := hA
+      have ht : ∀ B, ∃ y∈xs, P y B := by
+        intro B
+        obtain ⟨y,hy,hp⟩ := h (max A B)
+        rcases List.mem_cons.mp hy with rfl|hy
+        · exact False.elim (hA (hm _ A (max A B) (by omega) hp))
+        · exact ⟨y,hy,hm y B (max A B) (by omega) hp⟩
+      obtain ⟨y,hy,hp⟩ := ih ht
+      exact ⟨y,List.mem_cons_of_mem _ hy,hp⟩
+
+inductive Mode where
+  | fixed (v : Nat)
+  | varying
+
+/-- A varying coordinate exceeds the SAME threshold as every other
+varying coordinate; a fixed coordinate is literally fixed, not
+merely bounded or selected from a finite set. -/
+def Realizes : List Mode→(Nat→Nat)→Nat→Prop
+  | [],_,_ => True
+  | .fixed v::cs,f,B => f 0=v ∧ Realizes cs (fun i=>f (i+1)) B
+  | .varying::cs,f,B => B≤f 0 ∧ Realizes cs (fun i=>f (i+1)) B
+
+theorem realizes_mono (cs : List Mode) (f : Nat→Nat) (B C : Nat)
+    (hBC : B≤C) (h : Realizes cs f C) : Realizes cs f B := by
+  induction cs generalizing f with
+  | nil => trivial
+  | cons c cs ih =>
+    cases c with
+    | fixed v => exact ⟨h.1,ih _ h.2⟩
+    | varying => exact ⟨by have := h.1; omega,ih _ h.2⟩
+
+/-- Finite-dimensional diagonal cofinal selection. For all finite k
+and any monotone cofinal original witness predicate, there is a
+single status vector whose bounded coordinates are fixed exactly,
+and whose varying coordinates are simultaneously arbitrarily
+large on the SAME witnesses. No infinite sequence/choice limit
+or individual independent recurrence assumption is required. -/
+theorem cofinal_counter_modes {α : Type} (k : Nat) (P : Nat→α→Prop)
+    (f : α→Nat→Nat) (hm : ∀ B C x, B≤C → P C x → P B x)
+    (h : ∀ B, ∃ x, P B x) :
+    ∃ cs : List Mode, cs.length=k ∧ ∀ B, ∃ x, P B x ∧ Realizes cs (f x) B := by
+  classical
+  induction k generalizing P f with
+  | zero => exact ⟨[],rfl,fun B => by obtain ⟨x,hx⟩ := h B; exact ⟨x,hx,trivial⟩⟩
+  | succ k ih =>
+    by_cases hu : ∀ B, ∃ x, P B x ∧ B≤f x 0
+    · let Q : Nat→α→Prop := fun B x => P B x ∧ B≤f x 0
+      have hQ : ∀ B C x, B≤C → Q C x → Q B x := fun B C x hBC hx =>
+        ⟨hm B C x hBC hx.1,by have := hx.2; omega⟩
+      obtain ⟨cs,hcs,hco⟩ := ih Q (fun x i=>f x (i+1)) hQ hu
+      refine ⟨.varying::cs,by simp [hcs],?_⟩
+      intro B
+      obtain ⟨x,hx,hr⟩ := hco B
+      exact ⟨x,hx.1,hx.2,hr⟩
+    · have hA : ∃ A, ∀ x, P A x → f x 0<A := by
+        apply Classical.byContradiction
+        intro hn
+        apply hu
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun x hp => by
+          apply Classical.byContradiction
+          intro h'
+          exact hb ⟨x,hp,by omega⟩⟩
+      obtain ⟨A,hA⟩ := hA
+      let R : Nat→Nat→Prop := fun v B => ∃ x, P B x ∧ f x 0=v
+      have hR : ∀ v B C, B≤C → R v C → R v B := by
+        intro v B C hBC hx
+        obtain ⟨x,hp,he⟩ := hx
+        exact ⟨x,hm B C x hBC hp,he⟩
+      have hr : ∀ B, ∃ v∈List.range A, R v B := by
+        intro B
+        obtain ⟨x,hx⟩ := h (max A B)
+        have hv := hA x (hm A (max A B) x (by omega) hx)
+        exact ⟨f x 0,List.mem_range.mpr hv,x,hm B (max A B) x (by omega) hx,rfl⟩
+      obtain ⟨v,hv,hco⟩ := finite_cofinal _ R hR hr
+      let Q : Nat→α→Prop := fun B x => P B x ∧ f x 0=v
+      have hQ : ∀ B C x, B≤C → Q C x → Q B x :=
+        fun B C x hBC hx => ⟨hm B C x hBC hx.1,hx.2⟩
+      obtain ⟨cs,hcs,hco'⟩ := ih Q (fun x i=>f x (i+1)) hQ hco
+      refine ⟨.fixed v::cs,by simp [hcs],?_⟩
+      intro B
+      obtain ⟨x,hx,hrest⟩ := hco' B
+      exact ⟨x,hx.1,hx.2,hrest⟩
+
+/-- If the witness's total finite coordinate volume is cofinally
+unbounded, a vector with all coordinates fixed cannot realize it.
+This is only an existence of one varying coordinate, not two. -/
+def hasVary : List Mode→Prop
+  | [] => False
+  | .fixed _::cs => hasVary cs
+  | .varying::_ => True
+
+def fixedVolume : List Mode→Nat
+  | [] => 0
+  | .fixed v::cs => v+fixedVolume cs
+  | .varying::cs => fixedVolume cs
+
+theorem no_vary_freezes_sum (cs : List Mode) (f : Nat→Nat) (B : Nat)
+    (hn : ¬hasVary cs) (h : Realizes cs f B) :
+    (List.ofFn (fun i : Fin cs.length => f i.val)).sum=fixedVolume cs := by
+  induction cs generalizing f with
+  | nil => simp [fixedVolume]
+  | cons c cs ih =>
+    cases c with
+    | varying => exact False.elim (hn trivial)
+    | fixed v =>
+      rw [List.ofFn_succ]
+      simp only [List.sum_cons,Fin.val_zero,Fin.val_succ,fixedVolume]
+      rw [h.1]
+      congr 1
+      exact ih (fun i=>f (i+1)) hn h.2
+
+#print axioms finite_cofinal
+#print axioms realizes_mono
+#print axioms cofinal_counter_modes
+#print axioms no_vary_freezes_sum
+end Fusion196.CofinalCounterModes
