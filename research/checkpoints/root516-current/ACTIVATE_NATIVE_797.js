@@ -1,0 +1,30 @@
+async function activateNative(scope,activationId){
+ const H=eval("(()=>{"+load("root198_hash_helpers_code")+";return {fingerprint};})()");
+ if(load("root"+scope+"_activation_publication_published"))throw Error("Already activated; inspect original run");
+ const desc=load("root"+scope+"_control_descriptor"),cf=load("root"+scope+"_controller_files"),prefix=desc.proposed_root||desc.scope.root,workflow=desc.proposed_workflow||desc.scope.workflow;
+ const peerRaw=load("root"+scope+"_current_control_review_raw"),reviewed=load("root"+scope+"_reviewed_preparation_published"),checks=load("root"+scope+"_current_peer_binding_checks");
+ if(!reviewed||!checks?.every(x=>x.pass)||typeof peerRaw!=="string")throw Error("Current peer custody missing");
+ const task=load("root"+scope+"_native_claim").task;
+ if(task.owner!=="bowen"||task.agentNumber!==797||task.status!=="active"||task.resultEventId!==null)throw Error("Wrong actual claim");
+ const a=JSON.parse(cf["ACTIVATION.TEMPLATE.json"]);
+ const status=cf["HOSTED_RUNNER.py"].match(/activation\["status"\] ==\s*\n?\s*"([^"]+)"/)?.[1];
+ if(!status||!status.startsWith("ROOT_APPROVED_"))throw Error("Exact authority guard missing");
+ const p=H.fingerprint(peerRaw),prior=JSON.parse(JSON.stringify(load("root516_current_prior_accounting")));
+ a.enabled=true;a.status=status;a.activation_id=activationId;a.approved_preparation_commit=reviewed.commit;
+ a.current_control_review_pin=[p.bytes,p.sha256];a.approved_task_id=task.taskId;a.task=task;a.prior_accounting=prior;
+ a.deduplication={no_other_selected_target_launch_active:true,no_observed_selected_target_acceptance:true,old70705_unknown_not_reinterpreted:true,selected_target_scope_checked:true,serotine_cursor:load("root198_serotine_cursor"),ownership_announcement_event:load("root"+scope+"_native_ownership_event").event.seq,scope:"Sole"+scope+" exact reviewed native target; accepted providers restored only."};
+ a.current_root_ledger_observation={known_lower_bound_seconds:load("root198_current_known_lower_bound"),exact_total_seconds:null,old70705:"INTERRUPTED_UNKNOWN",unknown_remainder:"UNQUANTIFIED",closed223_charge_counted_once:true,unclosed_other_native_scopes:prior.current_other_in_flight_runs||[],actual_actor:load("root_recovery_identity"),historical516_claims_reused:false};
+ if(a.required_actual_actor)a.required_actual_actor={owner:"bowen",agentNumber:797,task:task.taskId,fence:task.fence,expiresAt:task.expiresAt};
+ store("root"+scope+"_native_activation",a);store("root"+scope+"_activation",a);
+ const cp=JSON.parse(JSON.stringify(load("root516_current_checkpoint")));
+ cp.previous_head=load("root198_latest_ref").object.sha;cp.coordination_cursor=load("root198_serotine_cursor");
+ const pending={scope,module:a.target_order[0],status:"REVIEWED_CURRENT797_ACTIVATION_PREPARED_NO_RESULT_YET",activation_id:activationId,task,reviewed_preparation_commit:reviewed.commit,control_review:p,run_id:null};
+ cp.pending_actual_runs=(cp.pending_actual_runs||[]).filter(x=>x.scope!==scope);cp.pending_actual_runs.push(pending);cp.current_task_claims["native"+scope]=task;
+ cp.next_active_work=(cp.next_active_work||[]).map(x=>x.scope==="native"+scope?{...x,status:"CURRENT797_ACTIVATION_NATIVE_OUTCOME_PENDING"}:x);
+ const ledger=JSON.parse(JSON.stringify(prior));ledger.current_other_in_flight_runs=(ledger.current_other_in_flight_runs||[]).filter(x=>x.scope!==scope);ledger.current_other_in_flight_runs.push(pending);
+ store("root516_current_checkpoint",cp);store("root516_current_prior_accounting",ledger);
+ const files={[prefix+"/ACTIVATION.json"]:JSON.stringify(a,null,2)+"\n",[workflow]:cf["HOSTED_WORKFLOW.yml.txt"],"research/checkpoints/root516-current/CHECKPOINT.json":JSON.stringify(cp,null,2)+"\n","research/checkpoints/root516-current/ACCOUNTING.json":JSON.stringify(ledger,null,2)+"\n"};
+ const pub=await eval("("+load("root516_publish_text_files_code")+")")("root"+scope+"_activation_publication",files,"P196: activate sole"+scope+" with actual current797 task and genuine control peer");
+ store("root"+scope+"_native_activation_head",pub.commit);
+ return {scope,activation_head:pub.commit,task_id:task.taskId,fence:task.fence,current_known_lower_bound:load("root198_current_known_lower_bound")};
+}
