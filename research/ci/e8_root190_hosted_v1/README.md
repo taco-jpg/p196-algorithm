@@ -32,10 +32,14 @@ The controller 和 gate pass Python syntax checks. The workflow passes YAML pars
 
 ## Closed execution-control defects
 
-The final controls are controller03 `1f340f339821297de04a7336e902c800ec392d75`, gate02 `3bdff07b64b33662da2bb5067215b6c1129c69ce`, plan03 `3815bcdb7b1d881b45438ea722efe89b109712e8`, 和 workflow04 `6164c860c56b5254f8b1c0c5063ded16446a9cb5`.
+The final controls are controller03 `1f340f339821297de04a7336e902c800ec392d75`, gate02 `3bdff07b64b33662da2bb5067215b6c1129c69ce`, plan03 `3815bcdb7b1d881b45438ea722efe89b109712e8`, 和 workflow05 `51a13253ee97a32e0450f7a43da7a5d2b544c04a`.
 
 R01 preserves original objects from failed replay/import attempts as explicitly unaccepted diagnostic objects. R02 contains driver/parser failures, preserves current receipts, continues independent modules, retains failed-publication paths, 和 terminates only owned process groups with PID/start-tick checks. The gate itself reaps its child when receipt writing fails. No diagnostic object enters the accepted provider set.
 
 Independent derivative closure `ad7e86541690ff959fbff39f40dce88b8177d6a4` reports38 passing control checks, including synthetic failure fixtures 和 actual owned Python-process cleanup tests. The earlier100 source/provider/workflow binding checks remain separate. Root's own three failure fixtures passed; exact code 和 output are retained. No fixture ran Lean, called the Git API, or produced mathematical acceptance.
 
 The final frozen workflow's YAML, inline Python bootstrap, control identities, diagnostic backup path, 和116-minute step budget within the120-minute job budget were checked. A local staging extra newline caused the first byte check to fail; removal restored the exact already published workflow bytes. Both observations are retained. The old native root remains currently unavailable; no original receipt or object was recovered by this preflight.
+
+## GitHub expression-context repair
+
+The first activation run52463579487 failed workflow validation before creating any job. The visible annotation identified `runner.temp` as unavailable in the job-level environment expression. Workflow05 changes exactly that one line to the per-job path `/tmp/p196-root190-${{ matrix.cohort }}`. The root-must-not-exist assertion remains. Controller03, gate02, plan03, all proof sources, limits, control identities, steps, 和 evidence publication remain byte-identical. Exact rejection metadata, the visible annotation, 和 the one-line inverse check are preserved under hosted_controls_01/context_repair_01. No native result is inferred from the rejected run.
