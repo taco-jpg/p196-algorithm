@@ -1,0 +1,1 @@
+PARTIAL exact metadata provider and indexed deep benchmarks. Six endpoints: generic phaseReachOfRaw/phaseDenseOfRaw and H/C last16 reach+dense records (64 checks). Sixteen source/object modules compiled, same-object official replay passed, fresh imported allowed axioms audit passed; no complete metadata or parity cover asserted. Old arc checks 832/1762 separate.
