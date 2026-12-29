@@ -1,9 +1,9 @@
 import P196.Actual196NongrowthAdjacency.NineSeventeenElevenIncoming
-import P196.Actual196NongrowthAdjacency.EighteenEightSmallExclusion
+import P196.Actual196OneGrowthFirstHitSeventeenHighFirstPort
 
-/-! SOURCE_ONLY_UNCOMPILED. Both original parent sources remain native pending.
+/-! SOURCE_ONLY_UNCOMPILED. The91711 parent remains pending; the CP162 low-source exclusion is accepted.
 Every field of the917116 SAME growing predecessor is retained literally.
-Only its existing high first bit is selected using the new all-time18,8 exclusion.
+Only its existing high first bit is selected using the already accepted CP16218,8 low exclusion.
 No actual occurrence, whole91711 exclusion, or closed return is asserted. -/
 namespace P196.Actual196NongrowthAdjacency.NineSeventeenElevenHighSelection
 open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge SevenColumnProjection
@@ -48,10 +48,8 @@ theorem actual196_nine_seventeen_eleven_six_high_selection
     change columnSum e K 2=3+9*b at third
     rw [zero] at second
     change columnSum e K 1=8 at second
-    have forbidden : wordPrefix (columnSum e K) 3=[18,8,3+9*b] := by
-      rw [prefix_three,head,second,third]
-    exact EighteenEightSmallExclusion.actual_eighteen_eight_small_impossible
-      (k-1) K b e hb can forbidden
+    exact Actual196OneGrowthFirstHitSeventeenHighFirstPort.actual_eighteen_eight_low_impossible
+      (k-1) K (3+9*b) e (by omega) (by omega) can head second third
   have highWord : wordPrefix (columnSum e K) 4=[18,17,3+9*b,3+9*c] := by
     simpa only [selected,Nat.reduceMul,Nat.reduceAdd] using word
   exact ⟨e,K,p,b,c,can,ad,width,room,hp,hb,hc,nwidth,join,grows,word,
