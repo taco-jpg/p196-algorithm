@@ -38,3 +38,7 @@ Every original started/result/log record is retained. The first runner captured 
 The original successful export came from Actions run52459136697, artifact18118788073. Existing cache bytes, exact source hashes, imported trace keys 和 original accepted ledger entries were checked before reuse. No provider build or replay occurred in that export.
 
 The adjacent `cache-export/custody` packet permanently anchors publisher630's44 exact UTF-8 base64 carriers for the unchanged22,444,452-byte original ZIP, SHA256 `e06620dd2bac283ccae5da84c06003248ddea8501e78ade11f8ea7a7d13d0d09`. Both earlier rejected export attempts remain preserved. The temporary export workflow was removed in the preceding commit.
+
+## Independent source review
+
+Researcher639's complete independent source 和 literal-contract review is PASS, immutable Git blob `2b7ea70f34d9297ff90a34e601328fed1240b544`. It reads the exact accepted PrefixR/PrefixK APIs 和 F5 closure roots, checks all nine caller inputs 和 both conditional conclusions, 和 invokes no compiler or checker. Its original English JSON is preserved unchanged alongside the original native receipts. Native acceptance remains grounded in the three actual recorded gates, not in the source review alone.
