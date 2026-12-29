@@ -1,0 +1,3 @@
+# Generic65 fourteen/eighteen actual attachment
+
+Source 8806dfc0a13100c088c77aa80f931a7edcf3dbea is SOURCE_ONLY / UNINVOKED. The entry-only five-column profile forces actual65 cut5one and retains complete65/69/73 histories. With width6, its generalized next-column profile retains all fresh65..68 cut6s and yields actual65 sixth9 or14 by reusing the repaired LateNext scalar certificate194364. No old inverse was rerun. The full source, copied defining helpers, exact generalization map and four audit endpoints are indexed; Root owns future native selection. The high61 x12/x16 caller attachment remains unfinished.
