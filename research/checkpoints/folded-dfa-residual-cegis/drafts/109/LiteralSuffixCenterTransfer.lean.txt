@@ -1,0 +1,123 @@
+import LiteralCenterStableStep
+namespace Fusion196.LiteralSuffixCenterTransfer
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon RunAncestry
+open Fusion196.LiteralCenterParity Fusion196.LiteralCenterStableStep Fusion196.LiteralMirrorStock Fusion196.LiteralSixStockTransfer Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle carry_after_A growth_local growth_uniform)
+open Native610.PeriodTwoTargetRenewal (carry_after_non9)
+open Native610.PulseAlphabetAncestry (bit)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The actual last TWO folded pair positions carry the same stable label.
+No assumption about the optional center or elsewhere in the word. -/
+def TerminalTwo (row : Row) (t x : Nat) : Prop :=
+  A x∧2≤(rowOrbit row t).size/2∧
+  (rowOrbit row t).col ((rowOrbit row t).size/2-2)=x∧
+  (rowOrbit row t).col ((rowOrbit row t).size/2-1)=x
+
+def centerAt (row : Row) (t : Nat) : Nat := (rowOrbit row t).col ((rowOrbit row t).size/2)
+
+/-- Odd width actual growth: the old center and reflected adjacent x form
+the new last pair, while the old equal terminal pair immediately before
+it emits toggle x. No next center exists on this even row. -/
+theorem odd_growth_terminal_formula (row : Row) (t x c : Nat) (h : TerminalTwo row t x)
+    (hp : (rowOrbit row t).size%2=1) (hg : rowOver row t=1) (hc : centerAt row t=c) :
+    (rowOrbit row (t+1)).col ((rowOrbit row (t+1)).size/2-2)=toggle x∧
+    (rowOrbit row (t+1)).word.pairs.getLast?=some ((c+x/10)%10+(x+c/10)%10) := by
+  let v:=rowOrbit row t
+  let k:=v.size/2
+  have hlen : v.size=2*k+1 := by dsimp [k,v];omega
+  obtain ⟨hx,hw,h1,h2⟩:=h
+  have hv : 2≤k := hw
+  have hg' : carry v.col v.size=1 := hg
+  change v.col k=c at hc
+  have hce:=v.ok.2.2.2.2 k (by omega) (by omega)
+  have hcb:=v.ok.2.2.1 k (by omega)
+  rw [hc] at hce hcb
+  have hca:=carry_after_A v.size v.col v.ok (k-1) (by omega) (h2.symm ▸ hx)
+  have hbitx : bit x=x/10 := by rcases hx with h|h <;> rw [h] <;> decide
+  rw [show k-1+1=k by omega,h2,hbitx] at hca
+  have hcc:=carry_after_non9 v.size v.col v.ok k (by omega) (by rw [hc];omega)
+  have hbitc : bit c=c/10 := by unfold bit;split <;> omega
+  rw [hc,hbitc] at hcc
+  have hlast:=next_overflow_pos v.col v.size k v.ok hg' (by omega) (by omega)
+  rw [show v.size-k=k+1 by omega,hc,h2,hca,hcc] at hlast
+  have hprev:=growth_local v.size v.col v.ok (k-1) (by omega) (by omega) hg'
+    (by rw [show k-1-1=k-2 by omega,h1];exact hx) (h2.symm ▸ hx)
+  rw [show k-1-1=k-2 by omega,h1,h2,growth_uniform x hx] at hprev
+  have hnew:=row_width_step row t
+  rw [hg] at hnew
+  change (rowOrbit row (t+1)).size=v.size+1 at hnew
+  have hhalf : (rowOrbit row (t+1)).size/2=k+1 := by omega
+  constructor
+  · rw [hhalf,show k+1-2=k-1 by omega]
+    exact hprev
+  · rw [row_last_pair_read _ (by omega),hhalf,show k+1-1=k by omega]
+    exact congrArg some hlast
+
+/-- Actual odd center is even and <=18. -/
+theorem odd_center_legal (row : Row) (t : Nat) (hp : (rowOrbit row t).size%2=1) :
+    centerAt row t≤18∧centerAt row t%2=0 := by
+  let v:=rowOrbit row t
+  let k:=v.size/2
+  have hlen : v.size=2*k+1 := by dsimp [k,v];omega
+  exact ⟨v.ok.2.2.1 k (by omega),v.ok.2.2.2.2 k (by omega) (by omega)⟩
+
+/-- An odd-growth step with equal stable terminal-two in BOTH original
+rows forces the old center to match the old terminal label. The claim is
+false if only the source suffix is stable. -/
+theorem odd_growth_stable_transfer (row : Row) (t x y : Nat)
+    (h : TerminalTwo row t x) (h' : TerminalTwo row (t+1) y)
+    (hp : (rowOrbit row t).size%2=1) (hg : rowOver row t=1) :
+    y=toggle x∧centerAt row t=x := by
+  let c:=centerAt row t
+  obtain ⟨hprev,hlast⟩:=odd_growth_terminal_formula row t x c h hp hg rfl
+  have hy : y=toggle x := h'.2.2.1.symm.trans hprev
+  rw [row_last_pair_read _ (by have :=h'.2.1;omega),h'.2.2.2] at hlast
+  have he:=Option.some.inj hlast
+  have hc:=odd_center_legal row t hp
+  change c≤18∧c%2=0 at hc
+  have hx:=h.1
+  refine ⟨hy,?_⟩
+  rw [hy] at he
+  rcases hx with h0|h1
+  · rw [h0,toggle] at he
+    simp at he
+    rw [h0]
+    change c=6
+    omega
+  · rw [h1,toggle] at he
+    simp at he
+    rw [h1]
+    change c=12
+    have vals : c=0∨c=2∨c=4∨c=6∨c=8∨c=10∨c=12∨c=14∨c=16∨c=18 := by omega
+    rcases vals with h|h|h|h|h|h|h|h|h|h <;> rw [h] at he ⊢ <;> omega
+
+/-- Odd-flat step with both terminal-two suffixes equal stable: the new
+label is toggle x and old even center must be in the SAME tens block as x.
+Consequently a different old center is necessarily nonstable. Exact center
+update is retained. -/
+theorem odd_flat_stable_transfer (row : Row) (t x y : Nat)
+    (h : TerminalTwo row t x) (h' : TerminalTwo row (t+1) y)
+    (hp : (rowOrbit row t).size%2=1) (hg : rowOver row t=0) :
+    y=toggle x∧centerAt row t/10=x/10∧
+    centerAt row (t+1)=2*((centerAt row t+x/10)%10) := by
+  let c:=centerAt row t
+  obtain ⟨hcnew,hlast⟩:=odd_flat_terminal_formula row t x c h.1 h.2.1 hp hg h.2.2.1 h.2.2.2 rfl
+  have hnewpar:=center_clock_parity row t
+  rw [hp,hg] at hnewpar
+  have hp' : (rowOrbit row (t+1)).size%2=1 := by simpa using hnewpar
+  rw [row_center_read,hp'] at hcnew
+  simp only [Nat.one_ne_zero,if_false,Option.some.injEq] at hcnew
+  rw [row_last_pair_read _ (by have :=h'.2.1;omega),h'.2.2.2] at hlast
+  have he:=Option.some.inj hlast
+  have hc:=odd_center_legal row t hp
+  change c≤18∧c%2=0 at hc
+  have hx:=h.1
+  have hy:=h'.1
+  refine ⟨?_,?_,hcnew⟩
+  · rcases hx with h0|h0 <;> rcases hy with h1|h1 <;> rw [h0,h1] at he ⊢ <;> simp [toggle] at he ⊢ <;> omega
+  · change c/10=x/10
+    rcases hx with h0|h0 <;> rcases hy with h1|h1 <;> rw [h0,h1] at he <;> rw [h0] <;> simp at he ⊢ <;> omega
+
+end Fusion196.LiteralSuffixCenterTransfer

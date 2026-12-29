@@ -1,0 +1,88 @@
+import LiteralSuffixCenterTransfer
+namespace Fusion196.LiteralSuffixCenterCharge
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterParity Fusion196.LiteralCenterStableStep Fusion196.LiteralMirrorStock Fusion196.LiteralSuffixCenterTransfer Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle toggle_twice)
+set_option autoImplicit false
+set_option Elab.async false
+
+def CenterNext (x c : Nat) : Nat := 2*((c+x/10)%10)
+
+/-- Only the original ten even center values, with the actual same-tens
+constraint from the original odd-flat stable-terminal-two transfer.
+Matched versus unmatched is preserved exactly; outside charge is the
+same as mismatch here, not on arbitrary physical centers. -/
+theorem same_tens_charge (x c : Nat) (hx : A x) (hc : c≤18) (he : c%2=0) (ht : c/10=x/10) :
+    (if A c then 0 else 1)=(if x≠c then 1 else 0)∧
+    (if toggle x≠CenterNext x c then 1 else 0)=(if x≠c then 1 else 0)∧
+    (if A (CenterNext x c) then 0 else 1)=(if x≠c then 1 else 0) := by
+  have vals : c=0∨c=2∨c=4∨c=6∨c=8∨c=10∨c=12∨c=14∨c=16∨c=18 := by omega
+  rcases hx with h|h <;> rcases vals with a|a|a|a|a|a|a|a|a|a <;> subst x <;> subst c <;> simp [A,toggle,CenterNext] at ht ⊢
+
+/-- If a mismatched stable-end center obeys three consecutive exact
+same-tens odd-flat constraints, its center arithmetic is impossible.
+This is a finite 10-even-value arithmetic obstruction, no search over
+physical words and no unconstrained center recurrence assumed. -/
+theorem mismatch_three_tens_impossible (x c : Nat) (hx : A x) (hc : c≤18) (he : c%2=0) (hne : c≠x)
+    (h0 : c/10=x/10) (h1 : CenterNext x c/10=(toggle x)/10)
+    (h2 : CenterNext (toggle x) (CenterNext x c)/10=x/10) : False := by
+  have vals : c=0∨c=2∨c=4∨c=6∨c=8∨c=10∨c=12∨c=14∨c=16∨c=18 := by omega
+  rcases hx with h|h <;> rcases vals with a|a|a|a|a|a|a|a|a|a <;> subst x <;> subst c <;> simp [toggle,CenterNext] at h0 h1 h2 hne
+
+/-- Actual consecutive stable equal terminal-two suffixes imply that the
+center mismatch charge is conserved. At both ends the center outside
+charge equals mismatch. A mismatched center requires actual odd-flat;
+no growth allowed until the suffix condition fails. -/
+theorem center_charge_transfer (row : Row) (t x y : Nat) (h : TerminalTwo row t x) (h' : TerminalTwo row (t+1) y) :
+    centerChange (rowOrbit row (t+1)).word=centerChange (rowOrbit row t).word∧
+    centerOutside (rowOrbit row t).word=centerChange (rowOrbit row t).word∧
+    centerOutside (rowOrbit row (t+1)).word=centerChange (rowOrbit row (t+1)).word∧
+    (centerChange (rowOrbit row t).word=1→(rowOrbit row t).size%2=1∧rowOver row t=0) := by
+  have hw : 0<(rowOrbit row t).size/2 := by have :=h.2.1;omega
+  have hw' : 0<(rowOrbit row (t+1)).size/2 := by have :=h'.2.1;omega
+  by_cases hp : (rowOrbit row t).size%2=0
+  · have hc : centerChange (rowOrbit row t).word=0 := by rw [center_change_read _ hw,hp];rfl
+    have ho : centerOutside (rowOrbit row t).word=0 := by rw [center_outside_read,hp];rfl
+    have hnext : centerChange (rowOrbit row (t+1)).word=0∧centerOutside (rowOrbit row (t+1)).word=0 := by
+      rcases row_over_bit row t with hg|hg
+      · exact (absent_next_center row t (Or.inl ⟨hp,hg⟩)).2
+      · exact (even_growth_stable_end row t x h.1 h.2.1 hp hg h.2.2.1 h.2.2.2).2.2
+    rw [hc,ho,hnext.1,hnext.2]
+    simp
+  · have hpo : (rowOrbit row t).size%2=1 := by omega
+    rcases row_over_bit row t with hg|hg
+    · have htr:=odd_flat_stable_transfer row t x y h h' hpo hg
+      have hclegal:=odd_center_legal row t hpo
+      have hnextpar:=center_clock_parity row t
+      rw [hpo,hg] at hnextpar
+      have hpn : (rowOrbit row (t+1)).size%2=1 := by simpa using hnextpar
+      have hs:=same_tens_charge x (centerAt row t) h.1 hclegal.1 hclegal.2 htr.2.1
+      have hC : centerChange (rowOrbit row t).word=(if x≠centerAt row t then 1 else 0) := by
+        rw [center_change_read _ hw,hpo,h.2.2.2];rfl
+      have hO : centerOutside (rowOrbit row t).word=(if x≠centerAt row t then 1 else 0) := by
+        rw [center_outside_read,hpo]
+        exact hs.1
+      have hC' : centerChange (rowOrbit row (t+1)).word=(if x≠centerAt row t then 1 else 0) := by
+        rw [center_change_read _ hw',hpn,h'.2.2.2,htr.1]
+        change (if toggle x≠centerAt row (t+1) then 1 else 0)=_
+        rw [htr.2.2]
+        exact hs.2.1
+      have hO' : centerOutside (rowOrbit row (t+1)).word=(if x≠centerAt row t then 1 else 0) := by
+        rw [center_outside_read,hpn]
+        change (if A (centerAt row (t+1)) then 0 else 1)=_
+        rw [htr.2.2]
+        exact hs.2.2
+      rw [hC,hO,hC',hO']
+      exact ⟨rfl,rfl,rfl,fun _=>⟨hpo,hg⟩⟩
+    · have htr:=odd_growth_stable_transfer row t x y h h' hpo hg
+      have hC : centerChange (rowOrbit row t).word=0 := by
+        rw [center_change_read _ hw,hpo,h.2.2.2]
+        change (if x≠centerAt row t then 1 else 0)=0
+        rw [htr.2];simp
+      have hO : centerOutside (rowOrbit row t).word=0 := by
+        rw [center_outside_read,hpo]
+        change (if A (centerAt row t) then 0 else 1)=0
+        rw [htr.2];simp [h.1]
+      have hn:=(absent_next_center row t (Or.inr ⟨hpo,hg⟩)).2
+      rw [hC,hO,hn.1,hn.2];simp
+
+end Fusion196.LiteralSuffixCenterCharge

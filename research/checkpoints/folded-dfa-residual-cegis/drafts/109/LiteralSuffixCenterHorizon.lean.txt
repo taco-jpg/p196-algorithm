@@ -1,0 +1,120 @@
+import LiteralSuffixCenterCharge
+import LiteralHeadExceptionDensity
+namespace Fusion196.LiteralSuffixCenterHorizon
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterParity Fusion196.LiteralCenterStableStep Fusion196.LiteralMirrorStock
+open Fusion196.LiteralSuffixCenterTransfer Fusion196.LiteralSuffixCenterCharge Fusion196.LiteralHeadExceptionDensity Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle toggle_twice)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- On one finite original trajectory with equal stable terminal-two at
+ALL K+1 phases (K>0), both center charges are identical to the initial
+mismatch indicator at every phase. No parity/clock sequence is chosen
+independently; every adjacent step is the actual original rowOver. -/
+theorem center_charge_constant (row : Row) (t K : Nat) (hK : 0<K) (x : Nat→Nat)
+    (hterm : ∀ d≤K,TerminalTwo row (t+d) (x d)) :
+    ∀ d≤K,centerChange (rowOrbit row (t+d)).word=centerChange (rowOrbit row t).word∧
+      centerOutside (rowOrbit row (t+d)).word=centerChange (rowOrbit row t).word := by
+  have step (d : Nat) (hd : d<K) := center_charge_transfer row (t+d) (x d) (x (d+1))
+    (hterm d (by omega)) (by simpa [Nat.add_assoc] using hterm (d+1) (by omega))
+  intro d hd
+  induction d with
+  | zero =>
+    have h0:=(step 0 hK).2.1
+    simp only [Nat.add_zero] at h0 ⊢
+    exact ⟨True.intro,h0⟩
+  | succ d ih =>
+    have hd' : d<K := by omega
+    have hh:=ih (by omega)
+    have hstep:=step d hd'
+    rw [Nat.add_assoc] at hstep
+    exact ⟨hstep.1.trans hh.1,hstep.2.2.1.trans (hstep.1.trans hh.1)⟩
+
+theorem time_sum_eq_constant (f : Nat→Nat) (H c : Nat) (h : ∀ d<H,f d=c) : timeSum f H=H*c := by
+  induction H with
+  | zero => simp [timeSum]
+  | succ H ih =>
+    rw [timeSum,ih (fun d hd=>h d (by omega)),h H (by omega),Nat.succ_mul]
+
+/-- Exact finite time-sum relation. There is no positive unconditional
+center-density floor analogous to the head-exception floor: sums are
+all-zero or all-one over a terminal-two stable finite horizon. -/
+theorem center_charge_time_sum (row : Row) (t K : Nat) (hK : 0<K) (x : Nat→Nat)
+    (hterm : ∀ d≤K,TerminalTwo row (t+d) (x d)) :
+    timeSum (fun d=>centerChange (rowOrbit row (t+d)).word) (K+1)=(K+1)*centerChange (rowOrbit row t).word∧
+    timeSum (fun d=>centerOutside (rowOrbit row (t+d)).word) (K+1)=(K+1)*centerChange (rowOrbit row t).word :=
+  ⟨time_sum_eq_constant _ _ _ (fun d hd=>(center_charge_constant row t K hK x hterm d (by omega)).1),
+    time_sum_eq_constant _ _ _ (fun d hd=>(center_charge_constant row t K hK x hterm d (by omega)).2)⟩
+
+/-- At least THREE actual transitions preserving equal stable terminal-two
+forbid an initial mismatch. If it were present it would conserve the
+charge and force three consecutive actual odd-flat transfers, impossible
+by their exact same-tens center equations. -/
+theorem center_zero_three_steps (row : Row) (t K : Nat) (hK : 3≤K) (x : Nat→Nat)
+    (hterm : ∀ d≤K,TerminalTwo row (t+d) (x d)) : centerChange (rowOrbit row t).word=0 := by
+  have hb:=(center_charge_bounds (rowOrbit row t)).1
+  by_cases hz : centerChange (rowOrbit row t).word=0
+  · exact hz
+  · have hinit : centerChange (rowOrbit row t).word=1 := by omega
+    have hstep (d : Nat) (hd : d<K) : (rowOrbit row (t+d)).size%2=1∧rowOver row (t+d)=0 := by
+      have hcur:=(center_charge_constant row t K (by omega) x hterm d (by omega)).1
+      have hh : centerChange (rowOrbit row (t+d)).word=1 := hcur.trans hinit
+      exact (center_charge_transfer row (t+d) (x d) (x (d+1)) (hterm d (by omega))
+        (by simpa [Nat.add_assoc] using hterm (d+1) (by omega))).2.2.2 hh
+    have htr (d : Nat) (hd : d<K) := odd_flat_stable_transfer row (t+d) (x d) (x (d+1))
+      (hterm d (by omega)) (by simpa [Nat.add_assoc] using hterm (d+1) (by omega)) (hstep d hd).1 (hstep d hd).2
+    let c:=centerAt row t
+    have h0:=hterm 0 (by omega)
+    have hlegal:=odd_center_legal row t (by simpa using (hstep 0 (by omega)).1)
+    have hn : c≠x 0 := by
+      intro he
+      have hread:=center_change_read (rowOrbit row t) (by have :=h0.2.1;simp only [Nat.add_zero] at this;omega)
+      have hp : (rowOrbit row t).size%2=1 := by simpa using (hstep 0 (by omega)).1
+      have hl : (rowOrbit row t).col ((rowOrbit row t).size/2-1)=x 0 := by simpa using h0.2.2.2
+      rw [hp,hl] at hread
+      change centerChange (rowOrbit row t).word=(if x 0≠c then 1 else 0) at hread
+      simp [he] at hread
+      omega
+    have htr0:=htr 0 (by omega)
+    have htr1:=htr 1 (by omega)
+    have htr2:=htr 2 (by omega)
+    have ht0 : c/10=x 0/10 := by simpa [c] using htr0.2.1
+    have hx1 : x 1=toggle (x 0) := htr0.1
+    have hx2 : x 2=x 0 := by
+      have he:=htr1.1
+      change x 2=toggle (x 1) at he
+      rw [hx1,toggle_twice _ h0.1] at he
+      exact he
+    have hc1 : centerAt row (t+1)=CenterNext (x 0) c := by simpa [CenterNext,c] using htr0.2.2
+    have hc2 : centerAt row (t+2)=CenterNext (toggle (x 0)) (CenterNext (x 0) c) := by
+      have hh:=htr1.2.2
+      rw [show t+1+1=t+2 by omega,hx1,hc1] at hh
+      exact hh
+    have ht1 : CenterNext (x 0) c/10=toggle (x 0)/10 := by
+      have hh:=htr1.2.1
+      rw [hc1,hx1] at hh
+      exact hh
+    have ht2 : CenterNext (toggle (x 0)) (CenterNext (x 0) c)/10=x 0/10 := by
+      have hh:=htr2.2.1
+      rw [hc2,hx2] at hh
+      exact hh
+    exact False.elim (mismatch_three_tens_impossible (x 0) c h0.1 hlegal.1 hlegal.2 hn ht0 ht1 ht2)
+
+/-- The complete finite center time ledger vanishes under three or more
+actual stable-terminal-two steps. No claim that original196 has those
+suffix windows, that arbitrary suffixes remain stable, or that center
+mismatch has an unconditional asymptotic density. -/
+theorem center_zero_horizon (row : Row) (t K : Nat) (hK : 3≤K) (x : Nat→Nat)
+    (hterm : ∀ d≤K,TerminalTwo row (t+d) (x d)) :
+    (∀ d≤K,centerChange (rowOrbit row (t+d)).word=0∧centerOutside (rowOrbit row (t+d)).word=0)∧
+    timeSum (fun d=>centerChange (rowOrbit row (t+d)).word) (K+1)=0∧
+    timeSum (fun d=>centerOutside (rowOrbit row (t+d)).word) (K+1)=0 := by
+  have hz:=center_zero_three_steps row t K hK x hterm
+  have hh:=center_charge_time_sum row t K (by omega) x hterm
+  rw [hz] at hh
+  refine ⟨?_,by simpa using hh⟩
+  intro d hd
+  have he:=center_charge_constant row t K (by omega) x hterm d hd
+  rwa [hz] at he
+
+end Fusion196.LiteralSuffixCenterHorizon
