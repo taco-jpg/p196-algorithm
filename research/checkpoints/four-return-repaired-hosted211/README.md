@@ -35,3 +35,7 @@ The last Root known-lower-bound observation is4332.5624020889926 seconds: prior3
 `ACTIVATION.TEMPLATE.json` contains no actual activation, task, grant, current control peer, or current ledger. Root must bind the genuine current211 review plus fresh ownership/accounting before publishing any activation. This packet creates no ref or workflow activation. Native, controller, helper, provider recovery, source-proof suites, plus old control suites were not executed.
 
 The file carrier preserves all current operative bodies, exact source/audit, current narrow source peer, baseline controller preimages, approved helper authority, original48 custody/closure, selected44 closure, plus failure history. Immutable blob/readback publication is DATA custody only.
+
+## Narrow Python-literal correction
+
+The prior complete49-body preparation is preserved by descriptor6be984a8930a1962866dd89144cdc340b3006078. Two unavailable metadata values in TARGETS used JSON null; this successor spells them Python None. The complete runner inverse recovers the rejected source exactly. Only dependent runner/workflow/template/input pins change. Root's earlier299-check review is explicitly superseded for this finding; no211 activation or native began. Current narrow independent review remains required.

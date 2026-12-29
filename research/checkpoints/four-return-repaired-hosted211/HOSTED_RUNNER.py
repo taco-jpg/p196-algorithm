@@ -75,9 +75,9 @@ TARGETS = [
   {
     "module": "OneEightLow111FourReturn",
     "source_origin_commit": "8597cd2a75ca2b6407027cd474e5aa0f52c9cd9b",
-    "source_origin_readback": null,
+    "source_origin_readback": None,
     "peer_commit": "316eb03ed6cccbfbe8a8eaf9bc4fe2cef71f3e74",
-    "peer_readback": null,
+    "peer_readback": None,
     "source_pin": [
       39027,
       "c4a0665f7ef06cce7b0e64084e205ec4347c09fc81a79eef6bd86871a71aa213"
