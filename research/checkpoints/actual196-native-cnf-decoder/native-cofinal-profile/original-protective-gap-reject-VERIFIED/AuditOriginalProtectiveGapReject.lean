@@ -1,0 +1,20 @@
+import OriginalProtectiveGapReject
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check originalEvenPrefixColumns
+#print axioms originalEvenPrefixColumns
+#check originalEvenPrefixColumns_mem
+#print axioms originalEvenPrefixColumns_mem
+#check originalEvenPrefixColumns_zero
+#print axioms originalEvenPrefixColumns_zero
+#check originalEvenPrefix_admissible
+#print axioms originalEvenPrefix_admissible
+#check originalEvenPrefix_fold
+#print axioms originalEvenPrefix_fold
+#check originalEvenPrefix_gap_bad
+#print axioms originalEvenPrefix_gap_bad
+#check original_protective_gap_rejected
+#print axioms original_protective_gap_rejected
+#check original_actual_protective_gap_rejected
+#print axioms original_actual_protective_gap_rejected
+#check original_bad_cut_reject_or_nines
+#print axioms original_bad_cut_reject_or_nines
