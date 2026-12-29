@@ -1,0 +1,1 @@
+Partial only: shard13 verifies ordinary coverage gates8–19, 12 modules/24 endpoints. Cumulative164/175 modules and442 endpoints exact. Final11 modules (coverage20–28, coverage exact, rank result) pending. Source custody a41b8f0f9798e7a8ad258d332b2ccea7b6997f2f.
