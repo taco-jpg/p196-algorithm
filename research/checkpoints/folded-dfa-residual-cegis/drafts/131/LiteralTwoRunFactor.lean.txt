@@ -1,0 +1,77 @@
+import LiteralCapSixTripleShape
+namespace Fusion196.LiteralTwoRunFactor
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralChainInterval Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralProtectedRunIndex Fusion196.LiteralCofinalRightSkeleton Fusion196.LiteralQualifiedPairCount Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralSuffixCenterHorizon
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Three strictly ordered qualifying canonical slots imply count≥3. -/
+theorem three_qualifying_indices (rs : List Run) (B i j k : Nat)
+    (hij : i<j) (hjk : j<k) (hk : k<rs.length)
+    (hi : qualifies B rs[i]) (hj : qualifies B rs[j]) (hqk : qualifies B rs[k]) :
+    3≤longStableCount rs B := by
+  let f:=qualAt B rs
+  have hsum:=qual_at_sum B rs
+  change timeSum f rs.length=longStableCount rs B at hsum
+  have h1 : f i=1 := (qual_at_one_iff B rs i (by omega)).mpr hi
+  have h2 : f j=1 := (qual_at_one_iff B rs j (by omega)).mpr hj
+  have h3 : f k=1 := (qual_at_one_iff B rs k hk).mpr hqk
+  have hp:=time_sum_prefix f (i+1) j (by omega)
+  have hq:=time_sum_prefix f (j+1) k (by omega)
+  have hr:=time_sum_prefix f (k+1) rs.length (by omega)
+  rw [timeSum,h1] at hp
+  rw [timeSum,h2] at hq
+  rw [timeSum,h3] at hr
+  omega
+
+/-- Literal factor at one exact run index; its prefix length is the
+canonical offset. Does not assume source maximality or nonempty runs. -/
+theorem render_one_index (rs : List Run) (i : Nat) (hi : i<rs.length) :
+    ∃ p s : List Nat,p.length=runOffset rs i∧
+      renderRuns rs=p++List.replicate rs[i].2 rs[i].1++s := by
+  let p:=renderRuns (rs.take i)
+  let s:=renderRuns (rs.drop (i+1))
+  refine ⟨p,s,rfl,?_⟩
+  have he : rs=rs.take (i+1)++rs.drop (i+1) := (List.take_append_drop (i+1) rs).symm
+  calc
+    renderRuns rs=renderRuns (rs.take (i+1)++rs.drop (i+1)) := congrArg renderRuns he
+    _=p++List.replicate rs[i].2 rs[i].1++s := by
+      rw [List.take_succ_eq_append_getElem hi,render_append_runs,render_append_runs]
+      simp [p,s,renderRuns,List.append_assoc]
+
+/-- Factor at two ordered exact run indices and keep both absolute
+start offsets, allowing us to bound the literal intervening gap. -/
+theorem render_two_indices (rs : List Run) (i j : Nat) (hij : i<j) (hj : j<rs.length) :
+    ∃ p g s : List Nat,p.length=runOffset rs i∧
+      p.length+rs[i].2+g.length=runOffset rs j∧
+      renderRuns rs=p++List.replicate rs[i].2 rs[i].1++g++List.replicate rs[j].2 rs[j].1++s := by
+  induction rs generalizing i j with
+  | nil => simp at hj
+  | cons a rs ih =>
+    cases a with
+    | mk x n =>
+      cases i with
+      | zero =>
+        cases j with
+        | zero => omega
+        | succ j =>
+          have hj' : j<rs.length := by simpa using hj
+          obtain ⟨g,s,hg,he⟩:=render_one_index rs j hj'
+          refine ⟨[],g,s,by simp [runOffset,renderRuns],?_,?_⟩
+          · simp [runOffset,renderRuns,hg]
+          · simp [renderRuns,he,List.append_assoc]
+      | succ i =>
+        cases j with
+        | zero => omega
+        | succ j =>
+          have hi' : i<j := by omega
+          have hj' : j<rs.length := by simpa using hj
+          obtain ⟨p,g,s,hp,hg,he⟩:=ih i j hi' hj'
+          refine ⟨List.replicate n x++p,g,s,?_,?_,?_⟩
+          · simp [runOffset,renderRuns,hp]
+          · simp only [List.length_append,List.length_replicate,List.getElem_cons_succ]
+            have hOff : runOffset ((x,n)::rs) (j+1)=n+runOffset rs j := by simp [runOffset,renderRuns]
+            rw [hOff]
+            omega
+          · simp [renderRuns,he,List.append_assoc]
+
+end Fusion196.LiteralTwoRunFactor

@@ -1,0 +1,88 @@
+import LiteralCapSixActualTwoCaps
+import LiteralMaximalWholeSkeleton
+namespace Fusion196.LiteralCapSixFixedTwoCaps
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA Fusion196.PrefixHorizon
+open Fusion196.PhysicalLanguage Fusion196.CofinalCounterModes Fusion196.RecurrentNearProfile Fusion196.LiteralMaximalWholeSkeleton Fusion196.LiteralCapSixActualTwoCaps Native610.OppositeVirtual Native610.StableStockResize
+open Native610.SixTemporalInterior (A)
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Two literal stable cores and three fixed controls, with the original
+optional center stored in the right word. No independent clocks. -/
+structure TwoCapControl where
+  left : List Nat
+  first : Nat
+  gap : List Nat
+  second : Nat
+  right : Word
+
+def TwoCapControl.word (C : TwoCapControl) (m n : Nat) : Word :=
+  ⟨C.left++List.replicate m C.first++C.gap++List.replicate n C.second++C.right.pairs,C.right.center⟩
+
+def TwoCapCofinal (C : TwoCapControl) : Prop :=
+  ∀ H,∃ t m n,H≤t∧H≤m∧H≤n∧(orbit t).word=C.word m n
+
+def twoCapCatalogue : List TwoCapControl :=
+  (listsUpTo 5).flatMap (fun p=>(listsUpTo 10).flatMap (fun g=>
+    (wordsUpTo 10).flatMap (fun s=>[6,12].flatMap (fun x=>[6,12].map (fun z=>⟨p,x,g,z,s⟩)))))
+
+/-- Exact finite catalogue membership from one actually legal word;
+all three literal cap coefficients and original center are checked by
+physicality, not synthesized independently. -/
+theorem two_cap_catalogue_mem (C : TwoCapControl) (m n : Nat)
+    (hp : Physical (C.word m n)) (hx : A C.first) (hz : A C.second)
+    (hl : C.left.length≤5) (hg : C.gap.length≤10) (hr : C.right.pairs.length≤10) :
+    C∈twoCapCatalogue := by
+  have hall:=physical_pairs_bound (C.word m n) hp
+  have hp' : C.left∈listsUpTo 5:=listsUpTo_mem 5 _ hl (fun a ha=>hall a (by simp [TwoCapControl.word,ha]))
+  have hg' : C.gap∈listsUpTo 10:=listsUpTo_mem 10 _ hg (fun a ha=>hall a (by simp [TwoCapControl.word,ha]))
+  have hs' : C.right.pairs∈listsUpTo 10:=listsUpTo_mem 10 _ hr (fun a ha=>hall a (by simp [TwoCapControl.word,ha]))
+  have hc : C.right.center∈centers := by
+    have h:=hp.2.1
+    change CenterValid C.right.center at h
+    cases he : C.right.center with
+    | none => simp [centers]
+    | some a =>
+      rw [he] at h
+      exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨a,List.mem_range.mpr h.1,rfl⟩)
+  have hright : C.right∈wordsUpTo 10 := by
+    apply List.mem_flatMap.mpr
+    refine ⟨C.right.pairs,hs',List.mem_map.mpr ⟨C.right.center,hc,?_⟩⟩
+    cases C.right
+    rfl
+  have hx' : C.first∈[6,12] := by rcases hx with h|h <;> simp [h]
+  have hz' : C.second∈[6,12] := by rcases hz with h|h <;> simp [h]
+  unfold twoCapCatalogue
+  refine List.mem_flatMap.mpr ⟨C.left,hp',List.mem_flatMap.mpr ⟨C.gap,hg',List.mem_flatMap.mpr
+    ⟨C.right,hright,List.mem_flatMap.mpr ⟨C.first,hx',List.mem_map.mpr ⟨C.second,hz',?_⟩⟩⟩⟩⟩
+  cases C
+  rfl
+
+/-- Fixed two-block literal controls from cap6 and cofinal three actual
+qualifiers. Both exponents are jointly cofinal in the SAME actual rows;
+no independence of exponent variation, periodicity, or cycle asserted. -/
+theorem cap_six_fixed_two_caps (T : Nat)
+    (hcap : ∀ t≥T,adjacentCount (fullCoefficients (orbit t).word)≤6)
+    (hq : ThreeQualifiersCofinal) :
+    ∃ C, A C.first∧A C.second∧C.first≠C.second∧
+      C.left.length≤5∧C.gap.length≤10∧C.right.pairs.length≤10∧TwoCapCofinal C := by
+  let P : TwoCapControl→Nat→Prop:=fun C H=>A C.first∧A C.second∧C.first≠C.second∧
+    C.left.length≤5∧C.gap.length≤10∧C.right.pairs.length≤10∧∃ t m n,H≤t∧H≤m∧H≤n∧(orbit t).word=C.word m n
+  have hmain (H : Nat) : ∃ C∈twoCapCatalogue,P C H := by
+    obtain ⟨t,ht,p,g,s,X,Z,m,n,hX,hZ,hne,hm,hn,hp,hg,hs,he⟩:=cap_six_actual_two_short_caps_cofinal T hcap hq H
+    let C : TwoCapControl:=⟨p,X,g,Z,⟨s,(orbit t).word.center⟩⟩
+    have hword : (orbit t).word=C.word m n := by
+      unfold C TwoCapControl.word
+      cases hh : (orbit t).word with
+      | mk ps ctr => simp [hh] at he ⊢;exact he
+    have hphys : Physical (C.word m n) := hword ▸ physical_of_fold (orbit t).ok
+    exact ⟨C,two_cap_catalogue_mem C m n hphys hX hZ hp hg hs,hX,hZ,hne,hp,hg,hs,t,m,n,ht,hm,hn,hword⟩
+  have hmono (C : TwoCapControl) (B D : Nat) (h : B≤D) (hd : P C D) : P C B := by
+    obtain ⟨hx,hz,hne,hp,hg,hs,t,m,n,ht,hm,hn,he⟩:=hd
+    exact ⟨hx,hz,hne,hp,hg,hs,t,m,n,by omega,by omega,by omega,he⟩
+  obtain ⟨C,hmem,hco⟩:=finite_cofinal twoCapCatalogue P hmono hmain
+  obtain ⟨hx,hz,hne,hp,hg,hs,_⟩:=hco 0
+  exact ⟨C,hx,hz,hne,hp,hg,hs,fun H=>(hco H).2.2.2.2.2.2⟩
+
+end Fusion196.LiteralCapSixFixedTwoCaps
