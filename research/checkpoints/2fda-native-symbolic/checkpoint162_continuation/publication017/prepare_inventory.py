@@ -77,6 +77,11 @@ gb=(json.dumps(g,indent=2)+'\n').encode()
 if gp.exists():assert gp.read_bytes()==gb
 else:gp.write_bytes(gb)
 local('publication016/generated-output-custody.json',gp)
+old_runtime_name='post-reset/runtime/original-export-manifest.json'
+new_runtime_name='post-reset/runtime/original-export-index.json'
+if old_runtime_name in files:files[new_runtime_name]=files.pop(old_runtime_name)
+for row in rows:
+ if row['relative_destination']==old_runtime_name:row['relative_destination']=new_runtime_name
 out={'schema':'p196.publication017.preparation-inventory.v1','files':files,'local_text_rows':rows,'freeze':'196 accepted pairs/837 artifact export entries through044;042 and043 zero acceptance;all044 failures and blocked sources retained;later candidates outside this acceptance boundary','new_native_invocations':0}
 op=R/'publication017-inventory.json';op.write_text(json.dumps(out,indent=2)+'\n')
 print(json.dumps({'file_count':len(files),'total_bytes':sum(p['bytes'] for p in files.values()),'local_text_rows':len(rows),'inventory':pin(op.read_bytes()),'generated_original_outputs_retained_without_recursion':len(generated)}))
