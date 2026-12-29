@@ -1,11 +1,11 @@
-# CP528 recovery
+# CP529 recovery
 
-P196 remains OPEN. Frozen acceptance is35 additional modules/65 distinct endpoints, with66 reported entries; overlay76. Four new G7 modules 和11 endpoints are fully checked. Main94 modules 和 epsilon21/39 remain unchanged.
+P196 remains OPEN. Frozen additional36 modules/67 distinct endpoints,68 reported entries; overlay77. Main94 modules 和 epsilon21/39 unchanged. GlobalLow receiptc1c56264 is fully accepted through original object98746 和 earlier CP528 carrier422e8098.
 
-Recover the existing GlobalLow audit-only attempt global-low-namespace-full-audit-only-v2 from its RESULT.json. The source compile 和 official checker already passed against source4042864b/object98746c99. Never repeat them. Selected audit e8a9bba9 adds only the required namespace. Plan0d579d94 和 independently reviewed driver68faf60f bind the original successful stages. Accept only a completed full audit. A later continuation may supersede the frozen RUNNING status.
+Collect existing g7-global-actual-explicit-age-v2, plana0d0acd4e86ad11bf6aff07f690d927b54c88b72, session30004 at the cut. Source02ce08f1 changes only the age proof; full audit7d491 is unchanged, peer1246e45f10/10. Original22ffb7af timed out with empty log. Later outcomes supersede only active status, preserving failures.
 
-The next actual G7 chain is GlobalActual→compact sixth candidates→SevenExcluded, using the existing source packets 和 accepted original22 providers. Preserve original23, whole parent conclusions, SAME rows/maps/widths/witnesses 和 the literal next-palindrome hypothesis. No D4/D5/D6 or earliest-hit assumption may be introduced.
+Compact7aba3d61 compiled successfully, object00151694/329056B is preserved in carrier8cadd709. Official replay timed out; audit was never invoked. It remains unaccepted. Preserve successful stages 和 object; do not recompile identical source. Incoming owns a smaller proof candidate with unchanged public types/audit. Admit all dependencies before original23 SevenExcluded.
 
-Use the three exact native528 carriers 和 RECOVERY.json. Do not replay accepted providers, activate suppressed hosted fallbacks, or infer a Lean result from the storage-interrupted STARTED receipt. Preserve both that UNKNOWN 和 the subsequent observed source error. Native stages retain180CPU/210wall/8GiB limits 和 only propext/Classical.choice/Quot.sound.
+Root original21+hpal22 wrapper931d2e00/fullf006 derives D3-low on SAME D 和 retains the whole original23 result. Native_route owns peer; parent is pending. G9 global/four, G10 three 和 G11 conditional/ancestor drafts are frozen with exact statuses. Incorporate subsequent peer corrections before native selection.
 
-G9/G10/G11 source-only packets 和 focused peers are preserved in ARTIFACTS528.json. Root797 donor custody still requires exact identities; the located FutureEntry is source-only. Original queue row82f2552a is authenticated public custody. Continue substantive mathematics 和 native admission after checkpoint publication.
+Use actual source/object/audit carriers. Retain180CPU/210wall/8GiB caps, permitted axioms, every original provider qualification, SAME maps/widths/witnesses 和 complete parents. The Root797 precise donor question remains open. Continue research immediately after recovery.
