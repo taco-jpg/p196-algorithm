@@ -1,0 +1,684 @@
+{
+  "schema": "p196-native209-approved-helper-current-integration-delta-v1",
+  "status": "DISABLED_CURRENT_CONTROL_PEER_REQUIRED",
+  "baseline_resolved209": {
+    "descriptor": {
+      "bytes": 21002,
+      "sha256": "e4d32da0b0fbf6b92f19f1c533c6aa9a6775aa30f8c96331fe4682b8cc5dd9a5",
+      "git_blob_sha1": "746cd0f163e081dbaba630b292b2daddb5dab5a0",
+      "mode": "100644"
+    },
+    "carrier": {
+      "bytes": 1977270,
+      "sha256": "f3a74bfbd4f666b612d7345d189eb0f2a09e222b73040a5124071837320f9848",
+      "git_blob_sha1": "f9ae0c9fb648e40ff4819a109216f5cda34f9051",
+      "mode": "100644"
+    },
+    "readback": {
+      "bytes": 23333,
+      "sha256": "c5141fa7095dcf729bb6622fa2fdf322a68f7b1a70499134551f4924464342fd",
+      "git_blob_sha1": "b7e7fa94d213fc10343c8e2625578dad9f919fe6",
+      "mode": "100644"
+    },
+    "runner": {
+      "bytes": 57311,
+      "sha256": "1bd1d92d03897435629cceb0ae7d7263cf31f98ca3ea6d7eb552511cb3ea32fd",
+      "git_blob_sha1": "115369352440eb80eb6afb0dd97a1294820fafe7",
+      "mode": "100644"
+    }
+  },
+  "approved_helper_source": {
+    "bytes": 16807,
+    "sha256": "bb5273209469b8e408225d4610775b7ef85ca478383b5b022bef16ab65c4b3b6",
+    "git_blob_sha1": "13b175237f43a0599a6207560144fa0b198273df",
+    "mode": "100644"
+  },
+  "root_source_approval": {
+    "commit": "48e0bb1fe3b5b59b956050f567983f675620dc8d",
+    "bytes": 8024,
+    "sha256": "3479265fa21af427b97695b6792aa60b84b1cc913330cd89e18ff19c59827793",
+    "git_blob_sha1": "3950d6e2c5d6e283339845d57682da3aa82a0a9b",
+    "mode": "100644"
+  },
+  "approved_original_recipe": {
+    "bytes": 20067,
+    "sha256": "5132619b92174cd8e1ebadca2c8b3d735d2fc34b5edd8e7d07a79e7365782844",
+    "git_blob_sha1": "c819515eb38c7e7f06fa54daf3079a1b31ec65a2",
+    "mode": "100644"
+  },
+  "original_recipe_baseline": "b3ae611115d5253140ba8993c0323b77df99c422",
+  "current_recipe_baseline": "115369352440eb80eb6afb0dd97a1294820fafe7",
+  "runner": {
+    "before": {
+      "bytes": 57311,
+      "sha256": "1bd1d92d03897435629cceb0ae7d7263cf31f98ca3ea6d7eb552511cb3ea32fd",
+      "git_blob_sha1": "115369352440eb80eb6afb0dd97a1294820fafe7",
+      "mode": "100644"
+    },
+    "after": {
+      "bytes": 74433,
+      "sha256": "55fafd1f18ad724b29e134549fa67bbb822c06b20de0a5370ead486603c250a2",
+      "git_blob_sha1": "080c705bec6d4bc2351698f05706cb6410a6b558",
+      "mode": "100644"
+    },
+    "operations": [
+      {
+        "id": "define-readonly-post-finalization-exporter",
+        "before": "def main():\n",
+        "after": "def emit_public_admitted_evidence(evidence, targets, provider_modules):\n    \"\"\"Read-only, optional transport after finalization; no gate or receipt edits.\"\"\"\n    import base64 as b64\n    import hashlib as hh\n    import json as jj\n    import os as oo\n    import re as rr\n    import select as ss\n    import stat as st\n    import time as tt\n    from urllib.parse import parse_qsl, urlsplit, urlunsplit\n\n    PREFIX = b\"P196_PUBLIC_EVIDENCE_V1 \"\n    MAX_BUNDLE, MAX_RECORD, RAW_CHUNK = 16 * 1024 * 1024, 600000, 32768\n    deadline = tt.monotonic() + 10.0\n    root_fd = output_fd = old_blocking = bundle_id = None\n    secret_pattern = rr.compile(\n        rb\"(?i)(?:-----BEGIN [A-Z ]*PRIVATE KEY-----|github_pat_[A-Za-z0-9_]{12,}|\"\n        rb\"gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|\"\n        rb\"(?:authorization|proxy-authorization)\\s*[:=]\\s*(?:bearer|basic)\\s+\\S+|\"\n        rb\"(?:password|passwd|client_secret|access_token|private_key)\"\n        rb\"\\s*[:=]\\s*[\\\"']?[A-Za-z0-9_+/=-]{8,})\")\n    secret_keys = {\"authorization\", \"proxy-authorization\", \"password\", \"passwd\",\n                   \"secret\", \"token\", \"cookie\", \"access_token\", \"client_secret\",\n                   \"private_key\", \"credentials\"}\n\n    def need(ok):\n        if not ok:\n            raise ValueError(\"PUBLIC_EXPORT_REJECTED\")\n\n    def remaining():\n        seconds_left = deadline - tt.monotonic()\n        need(seconds_left > 0)\n        return seconds_left\n\n    def pin(raw, mode=None):\n        value = {\"bytes\": len(raw), \"sha256\": hh.sha256(raw).hexdigest(),\n                 \"git_blob_sha1\": hh.sha1(\n                     b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest()}\n        if mode is not None:\n            value[\"permissions\"] = mode\n        return value\n\n    def unique(pairs):\n        result = {}\n        for key, value in pairs:\n            need(key not in result)\n            result[key] = value\n        return result\n\n    def line(value):\n        raw = PREFIX + jj.dumps(value, ensure_ascii=True, sort_keys=True,\n                                separators=(\",\", \":\")).encode(\"ascii\") + b\"\\n\"\n        need(len(raw) <= MAX_RECORD)\n        return raw\n\n    def open_root():\n        path = oo.fspath(evidence)\n        need(isinstance(path, str) and path.startswith(\"/\") and len(path) <= 4096)\n        parts = path.split(\"/\")\n        need(all(part not in (\".\", \"..\") for part in parts))\n        flags = oo.O_RDONLY | oo.O_DIRECTORY | oo.O_NOFOLLOW | oo.O_CLOEXEC\n        fd = oo.open(\"/\", flags)\n        try:\n            for part in parts:\n                if part:\n                    nxt = oo.open(part, flags, dir_fd=fd)\n                    oo.close(fd)\n                    fd = nxt\n            return fd\n        except BaseException:\n            oo.close(fd)\n            raise\n\n    def read_fixed(parts):\n        need(parts and all(isinstance(p, str) and p not in (\"\", \".\", \"..\") and\n                           \"/\" not in p and \"\\0\" not in p for p in parts))\n        fd = oo.dup(root_fd)\n        try:\n            for part in parts[:-1]:\n                nxt = oo.open(part, oo.O_RDONLY | oo.O_DIRECTORY |\n                              oo.O_NOFOLLOW | oo.O_CLOEXEC, dir_fd=fd)\n                oo.close(fd)\n                fd = nxt\n            leaf = oo.open(parts[-1], oo.O_RDONLY | oo.O_NOFOLLOW |\n                           oo.O_CLOEXEC | oo.O_NONBLOCK, dir_fd=fd)\n            try:\n                before = oo.fstat(leaf)\n                need(st.S_ISREG(before.st_mode) and 0 <= before.st_size <= MAX_BUNDLE)\n                chunks, size = [], 0\n                while True:\n                    remaining()\n                    chunk = oo.read(leaf, min(1024 * 1024, MAX_BUNDLE + 1 - size))\n                    if not chunk:\n                        break\n                    chunks.append(chunk)\n                    size += len(chunk)\n                    need(size <= MAX_BUNDLE)\n                after = oo.fstat(leaf)\n                fields = (\"st_dev\", \"st_ino\", \"st_size\", \"st_mtime_ns\", \"st_mode\")\n                need(all(getattr(before, k) == getattr(after, k) for k in fields)\n                     and size == before.st_size)\n                return b\"\".join(chunks), st.S_IMODE(before.st_mode)\n            finally:\n                oo.close(leaf)\n        finally:\n            oo.close(fd)\n\n    def is_signed(value):\n        need(len(value) <= 32768)\n        parsed = urlsplit(value)\n        if parsed.scheme.lower() not in (\"http\", \"https\"):\n            return False\n        need(parsed.username is None and parsed.password is None)\n        keys = [key.casefold() for key, _ in parse_qsl(parsed.query, keep_blank_values=True)]\n        keys += [key.casefold() for key, _ in parse_qsl(parsed.fragment, keep_blank_values=True)]\n        return any(key in {\"sig\", \"signature\", \"token\", \"access_token\", \"jwt\"} or\n                   key.startswith((\"x-amz-\", \"x-goog-\")) for key in keys)\n\n    def reject_credentials(raw):\n        need(secret_pattern.search(raw) is None)\n        for match in rr.finditer(rb\"https?://[^\\s\\\"'<>\\\\\\x00-\\x20]+\", raw):\n            need(not is_signed(match.group().decode(\"ascii\", errors=\"strict\")))\n\n    def sanitize_receipt(original):\n        text = original.decode(\"utf-8\", errors=\"strict\")\n        receipt = jj.loads(text, object_pairs_hook=unique)\n        replacements, changes = [], []\n        for token in rr.finditer(r'\"(?:[^\"\\\\]|\\\\.)*\"', text):\n            value = jj.loads(token.group())\n            if value.startswith((\"http://\", \"https://\")) and is_signed(value):\n                parsed = urlsplit(value)\n                public = urlunsplit((parsed.scheme, parsed.netloc, parsed.path, \"\", \"\"))\n                changes.append({\n                    \"original_url_sha256\": hh.sha256(value.encode(\"utf-8\")).hexdigest(),\n                    \"original_url_bytes\": len(value.encode(\"utf-8\")),\n                    \"public_url\": public,\n                    \"public_url_sha256\": hh.sha256(public.encode(\"utf-8\")).hexdigest(),\n                    \"removed_components\": [key for key, present in\n                                           ((\"query\", parsed.query), (\"fragment\", parsed.fragment))\n                                           if present],\n                    \"original_json_character_span\": [token.start(), token.end()]})\n                replacements.append((token.start(), token.end(), jj.dumps(public, ensure_ascii=True)))\n        public_text = text\n        for start, end, replacement in reversed(replacements):\n            public_text = public_text[:start] + replacement + public_text[end:]\n        raw = public_text.encode(\"utf-8\")\n        stack = [jj.loads(public_text, object_pairs_hook=unique)]\n        while stack:\n            value = stack.pop()\n            if isinstance(value, dict):\n                for key, item in value.items():\n                    if key.casefold() in secret_keys:\n                        need(item in (None, False, \"\", \"[REDACTED]\"))\n                    stack.append(item)\n            elif isinstance(value, list):\n                stack.extend(value)\n            elif isinstance(value, str):\n                reject_credentials(value.encode(\"utf-8\"))\n        reject_credentials(raw)\n        return receipt, raw, changes\n\n    def check_pin(raw, mode, expected):\n        actual = pin(raw, mode)\n        need(all(actual[key] == expected[key] for key in (\"bytes\", \"sha256\", \"permissions\")))\n        return actual\n\n    def write_all(raw):\n        view = memoryview(raw)\n        while view:\n            _, ready, _ = ss.select([], [output_fd], [], remaining())\n            need(bool(ready))\n            try:\n                count = oo.write(output_fd, view)\n            except BlockingIOError:\n                continue\n            need(count > 0)\n            view = view[count:]\n\n    try:\n        need(isinstance(targets, list) and 1 <= len(targets) <= 8)\n        names = [spec[\"module\"] for spec in targets]\n        need(len(set(names)) == len(names) and all(\n            isinstance(name, str) and len(name) <= 200 and\n            rr.fullmatch(r\"[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*\", name)\n            for name in names))\n        need(not (set(names) & set(provider_modules)))\n        root_fd = open_root()\n        original, receipt_mode = read_fixed((\"LEAN_VERIFICATION.json\",))\n        receipt, public, redactions = sanitize_receipt(original)\n        need(receipt[\"target_order\"] == names and\n             receipt[\"final_input_integrity_errors\"] == [] and\n             receipt[\"runtime_inputs_unchanged\"] is True and\n             type(receipt[\"terminal_observed_unix_ns\"]) is int and\n             receipt[\"terminal_observed_unix_ns\"] > 0 and\n             receipt[\"provider_reconstruction_attempts\"] == 0 and\n             receipt[\"accepted_provider_stage_reruns_started\"] == 0 and\n             receipt[\"accepted_provider_replays_started\"] == 0 and\n             receipt[\"accepted_source_recompilations_started\"] == 0 and\n             receipt[\"provider_verification_is_repeated\"] is False)\n        admitted = receipt[\"accepted_modules\"]\n        need(isinstance(admitted, list) and\n             admitted == receipt[\"component_verified_prefix\"] and\n             admitted == names[:len(admitted)])\n        if not admitted:\n            return\n        components = receipt[\"modules\"]\n        need([row[\"module\"] for row in components] == names)\n        files = [{\"path\": \"public/LEAN_VERIFICATION.redacted.json\",\n                  \"role\": \"complete_public_receipt\", \"module\": None,\n                  \"data\": public, \"identity\": pin(public, receipt_mode)}]\n        total_raw = len(public)\n        for index, spec in enumerate(targets):\n            module = spec[\"module\"]\n            if module not in admitted:\n                continue\n            component = components[index]\n            need(component[\"accepted\"] is True and\n                 component[\"status\"] == \"PASS_COMPILE_DEFAULT_REPLAY_FULL_LITERAL_AUDIT\" and\n                 component[\"source_query_count\"] == len(spec[\"source_queries\"]) and\n                 component[\"full_audit_query_count\"] == len(spec[\"audit_queries\"]) and\n                 component[\"source_query_outputs\"] == len(spec[\"source_queries\"]) and\n                 component[\"audit_query_outputs\"] == len(spec[\"audit_queries\"]) and\n                 component[\"full_literal_declarations\"] == spec[\"literal_declarations\"])\n            base = str(index + 1).zfill(2) + \"_\" + module\n            for suffix, kind, query_status in (\n                (\"compile\", \"compile\", \"PASS_ALL_ORDERED_QUERIES\"),\n                (\"default_same_object_replay\", \"default_replay\", \"NOT_EVALUATED\"),\n                (\"full_literal_audit\", \"full_literal_audit\", \"PASS_ALL_ORDERED_QUERIES\")\n            ):\n                label = base + \"_\" + suffix\n                stages = [row for row in receipt[\"stages\"] if row[\"label\"] == label]\n                need(len(stages) == 1)\n                stage = stages[0]\n                need(stage[\"role\"] == \"leaf\" and stage[\"kind\"] == kind and\n                     stage[\"status\"] == \"PASS\" and type(stage[\"returncode\"]) is int and\n                     stage[\"returncode\"] == 0 and stage[\"query_status\"] == query_status and\n                     stage[\"timed_out\"] is False and stage[\"measured_cpu_overrun\"] is False and\n                     stage[\"measured_wall_overrun\"] is False and\n                     stage[\"output_limit_exceeded\"] is False and\n                     stage[\"protected_unchanged\"] is True)\n                path = \"logs/\" + label + \".log\"\n                need(stage[\"log\"][\"path\"] == path)\n                raw, mode = read_fixed((\"logs\", label + \".log\"))\n                got = check_pin(raw, mode, stage[\"log\"])\n                reject_credentials(raw)\n                files.append({\"path\": path, \"role\": kind + \"_log\", \"module\": module,\n                              \"data\": raw, \"identity\": got})\n                total_raw += len(raw)\n                need(total_raw <= MAX_BUNDLE)\n            parts = module.split(\".\")\n            path = \"objects/\" + \"/\".join(parts) + \".olean\"\n            objects = [row for row in receipt[\"generated_objects_preserved\"]\n                       if row[\"module\"] == module]\n            need(len(objects) == 1 and objects[0][\"component_accepted\"] is True and\n                 objects[0][\"path\"] == path)\n            raw, mode = read_fixed(tuple([\"objects\"] + parts[:-1] + [parts[-1] + \".olean\"]))\n            got = check_pin(raw, mode, objects[0])\n            check_pin(raw, mode, component[\"compiled_object\"])\n            reject_credentials(raw)\n            files.append({\"path\": path, \"role\": \"admitted_leaf_object\", \"module\": module,\n                          \"data\": raw, \"identity\": got})\n            total_raw += len(raw)\n            need(total_raw <= MAX_BUNDLE)\n        inventory = []\n        for index, item in enumerate(files):\n            count = max(1, (len(item[\"data\"]) + RAW_CHUNK - 1) // RAW_CHUNK)\n            inventory.append({\"file_index\": index, \"path\": item[\"path\"],\n                              \"role\": item[\"role\"], \"module\": item[\"module\"],\n                              \"chunk_count\": count, **item[\"identity\"]})\n        manifest = {\n            \"schema\": \"p196-public-admitted-evidence-v1\",\n            \"admitted_modules\": admitted, \"target_order\": names,\n            \"original_receipt\": pin(original, receipt_mode),\n            \"public_receipt\": pin(public, receipt_mode),\n            \"receipt_redactions\": redactions, \"files\": inventory,\n            \"file_count\": len(files), \"total_raw_bytes\": total_raw,\n            \"total_chunks\": sum(row[\"chunk_count\"] for row in inventory),\n            \"maximum_wire_bundle_bytes\": MAX_BUNDLE,\n            \"maximum_record_bytes\": MAX_RECORD, \"raw_chunk_bytes\": RAW_CHUNK,\n            \"charge_scope\": \"Optional post-finalization transport; original receipt and charge scope unchanged.\",\n            \"provider_file_exports\": 0}\n        manifest_raw = jj.dumps(manifest, ensure_ascii=True, sort_keys=True,\n                                separators=(\",\", \":\")).encode(\"ascii\")\n        bundle_id = hh.sha256(manifest_raw).hexdigest()\n        lines = [line({\"event\": \"BEGIN\", \"bundle_id\": bundle_id, \"manifest\": manifest})]\n        for index, item in enumerate(files):\n            raw = item[\"data\"]\n            for chunk_index in range(inventory[index][\"chunk_count\"]):\n                chunk = raw[chunk_index * RAW_CHUNK:(chunk_index + 1) * RAW_CHUNK]\n                lines.append(line({\n                    \"event\": \"CHUNK\", \"bundle_id\": bundle_id, \"file_index\": index,\n                    \"chunk_index\": chunk_index, \"chunk_count\": inventory[index][\"chunk_count\"],\n                    \"file_bytes\": len(raw), \"file_sha256\": item[\"identity\"][\"sha256\"],\n                    \"file_git_blob_sha1\": item[\"identity\"][\"git_blob_sha1\"],\n                    \"raw_bytes\": len(chunk), \"raw_sha256\": hh.sha256(chunk).hexdigest(),\n                    \"base64\": b64.b64encode(chunk).decode(\"ascii\")}))\n        wire_before_end = sum(map(len, lines))\n        stream_hash = hh.sha256()\n        for record in lines:\n            stream_hash.update(record)\n        lines.append(line({\n            \"event\": \"END\", \"bundle_id\": bundle_id, \"manifest_sha256\": bundle_id,\n            \"files\": len(files), \"chunks\": manifest[\"total_chunks\"],\n            \"wire_bytes_before_end\": wire_before_end,\n            \"stream_sha256_before_end\": stream_hash.hexdigest()}))\n        need(sum(map(len, lines)) <= MAX_BUNDLE)\n        remaining()\n        output_fd = oo.dup(1)\n        old_blocking = oo.get_blocking(output_fd)\n        oo.set_blocking(output_fd, False)\n        for record in lines:\n            write_all(record)\n    except Exception as error:\n        # Preserve the runner's existing external cancellation signal semantics.\n        if type(error).__name__ == \"StoppedBySignal\":\n            raise\n        # No exception text, private URL, receipt fragment or source bytes are printed.\n        try:\n            if output_fd is None:\n                output_fd = oo.dup(1)\n                old_blocking = oo.get_blocking(output_fd)\n                oo.set_blocking(output_fd, False)\n            write_all(line({\"event\": \"FAILED\", \"bundle_id\": bundle_id,\n                            \"reason\": \"OPTIONAL_EXPORT_NOT_COMPLETED\"}))\n        except Exception as fallback_error:\n            if type(fallback_error).__name__ == \"StoppedBySignal\":\n                raise\n    finally:\n        if output_fd is not None:\n            try:\n                try:\n                    if old_blocking is not None:\n                        oo.set_blocking(output_fd, old_blocking)\n                finally:\n                    oo.close(output_fd)\n            except OSError:\n                pass\n        if root_fd is not None:\n            try:\n                oo.close(root_fd)\n            except OSError:\n                pass\n\ndef main():\n",
+        "occurrences": 1
+      },
+      {
+        "id": "invoke-only-after-existing-finalization",
+        "before": "            complete = run.finalize()\n",
+        "after": "            complete = run.finalize()\n            try:\n                emit_public_admitted_evidence(\n                    evidence, TARGETS,\n                    [row[\"module\"] for row in run.closure[\"objects\"]])\n            except Exception as export_error:\n                if type(export_error).__name__ == \"StoppedBySignal\":\n                    raise\n",
+        "occurrences": 1
+      }
+    ],
+    "whole_forward_and_inverse": true
+  },
+  "workflow": {
+    "before": {
+      "bytes": 4972,
+      "sha256": "2aa1ecace56a546e9a347986256fdcf9d3378bc984fb5dfd706346047efcb1ed",
+      "git_blob_sha1": "56a4695d9d04814587f4ebd8dae56f8ec1a7d353",
+      "mode": "100644"
+    },
+    "after": {
+      "bytes": 4972,
+      "sha256": "3d734158e970325976d326a41f1bb7a3573036bf0fb06197e384e9a73083d452",
+      "git_blob_sha1": "31381c66e2d5cdca490e78532c1c4daed60c0909",
+      "mode": "100644"
+    },
+    "operations": [
+      {
+        "id": "bind-two-current-runner-hash-checks",
+        "before": "1bd1d92d03897435629cceb0ae7d7263cf31f98ca3ea6d7eb552511cb3ea32fd",
+        "after": "55fafd1f18ad724b29e134549fa67bbb822c06b20de0a5370ead486603c250a2",
+        "occurrences": 2
+      }
+    ],
+    "whole_forward_and_inverse": true
+  },
+  "activation_template": {
+    "before": {
+      "bytes": 10185,
+      "sha256": "e93e455e30e726cd7a8846929beb1d3c8ae60150f533f384b86d59a4c3956cfc",
+      "git_blob_sha1": "7955fea05b950041d1890438cdc9b7fe8e246f87",
+      "mode": "100644"
+    },
+    "after": {
+      "bytes": 13293,
+      "sha256": "cbf4deaaeceda7a05f2c19f8d4fb05f71df518ef58896fffcf8c7b6e4ebec898",
+      "git_blob_sha1": "a6471dede8b005cc2052fd6ac51f8c1e0a9f0da3",
+      "mode": "100644"
+    },
+    "operations": [
+      {
+        "op": "replace",
+        "path": "/approved_runner_sha256",
+        "before": "1bd1d92d03897435629cceb0ae7d7263cf31f98ca3ea6d7eb552511cb3ea32fd",
+        "after": "55fafd1f18ad724b29e134549fa67bbb822c06b20de0a5370ead486603c250a2"
+      },
+      {
+        "op": "replace",
+        "path": "/approved_workflow_sha256",
+        "before": "2aa1ecace56a546e9a347986256fdcf9d3378bc984fb5dfd706346047efcb1ed",
+        "after": "3d734158e970325976d326a41f1bb7a3573036bf0fb06197e384e9a73083d452"
+      },
+      {
+        "op": "replace",
+        "path": "/activation_instructions",
+        "before": "Disabled209 binding successor for only the generic OneEightLow111FifteenSevenExclusion core. The original26 wrapper is excluded. All44 original carrier rows and original48 identity rows are retained exactly; the extra205 row is separately Root-admitted by34927c97922e0d73d1bba3561d5ad12e31806d90 and bound to the actual454264-byte generated object plus two exact raw-base64 carriers. This is not a new original48 physical snapshot. Provider rebuilding/replay remains prohibited. Current closure is complete, but activation, fresh task/grant, independent current control review, deduplication and current accounting remain unset. Root must bind its latest known lower bound including any later207 charge without resetting costs or converting70705 UNKNOWN into an exact total. The205 charge19.839194693 is already counted once in Root's3856.2997828839926 observation; do not add it again. The proposed public stdout evidence helper remains excluded pending separate Root review. Source/query/stage/runtime/resource/finalization controls remain unchanged.",
+        "after": "Disabled209 binding successor for only the generic OneEightLow111FifteenSevenExclusion core. The original26 wrapper is excluded. All44 original carrier rows and original48 identity rows are retained exactly; the extra205 row is separately Root-admitted by34927c97922e0d73d1bba3561d5ad12e31806d90 and bound to the actual454264-byte generated object plus two exact raw-base64 carriers. This is not a new original48 physical snapshot. Provider rebuilding/replay remains prohibited. Current closure is complete, but activation, fresh task/grant, independent current control review, deduplication and current accounting remain unset. Root must bind its latest known lower bound including any later207 charge without resetting costs or converting70705 UNKNOWN into an exact total. The205 charge19.839194693 is already counted once in Root's3856.2997828839926 observation; do not add it again. The exact corrected public-evidence helper13b175237f43a0599a6207560144fa0b198273df is integrated only after existing finalization under Root source approval48e0bb1fe3b5b59b956050f567983f675620dc8d /3950d6e2c5d6e283339845d57682da3aa82a0a9b. The optional16MiB wire stream uses a cooperative10-second deadline; it does not change the mandatory artifact, original gates or recorded native-charge scope, and its additional elapsed cost is not claimed to be zero. Current integrated209 controls still require genuine peer review and fresh authority. Source/query/stage/runtime/resource/finalization controls remain unchanged."
+      },
+      {
+        "op": "add",
+        "path": "/approved_public_evidence_helper",
+        "before": null,
+        "after": {
+          "source": {
+            "bytes": 16807,
+            "sha256": "bb5273209469b8e408225d4610775b7ef85ca478383b5b022bef16ab65c4b3b6",
+            "git_blob_sha1": "13b175237f43a0599a6207560144fa0b198273df",
+            "mode": "100644"
+          },
+          "source_review": {
+            "commit": "48e0bb1fe3b5b59b956050f567983f675620dc8d",
+            "path": "research/checkpoints/public-evidence-helper-reviewed209/ROOT_INDEPENDENT_HELPER_REVIEW.json",
+            "bytes": 8024,
+            "sha256": "3479265fa21af427b97695b6792aa60b84b1cc913330cd89e18ff19c59827793",
+            "git_blob_sha1": "3950d6e2c5d6e283339845d57682da3aa82a0a9b",
+            "mode": "100644",
+            "status": "PASS_CORRECTED_SOURCE_FOR_EXACT_OPTIONAL_INTEGRATION_CURRENT_CONTROLLER_PEER_REQUIRED"
+          },
+          "approved_recipe": {
+            "bytes": 20067,
+            "sha256": "5132619b92174cd8e1ebadca2c8b3d735d2fc34b5edd8e7d07a79e7365782844",
+            "git_blob_sha1": "c819515eb38c7e7f06fa54daf3079a1b31ec65a2",
+            "mode": "100644"
+          },
+          "actual_rebound_baseline": {
+            "bytes": 57311,
+            "sha256": "1bd1d92d03897435629cceb0ae7d7263cf31f98ca3ea6d7eb552511cb3ea32fd",
+            "git_blob_sha1": "115369352440eb80eb6afb0dd97a1294820fafe7",
+            "mode": "100644"
+          },
+          "definition_and_post_finalize_call_insertions": 2,
+          "source_correction": {
+            "bytes": 1897,
+            "sha256": "0cb880a85c96d7bdc32de13d5328fc75b02fe498fe703cf0f6b5c4b922a281e8",
+            "git_blob_sha1": "ff75856cfe88bc094ab23df9298cdb69e22b5b86",
+            "mode": "100644"
+          },
+          "phase": "OPTIONAL_POST_FINALIZATION",
+          "maximum_wire_bytes": 16777216,
+          "maximum_record_bytes": 600000,
+          "raw_chunk_bytes": 32768,
+          "cooperative_deadline_seconds": 10,
+          "deadline_measured": false,
+          "hard_kernel_IO_deadline_claimed": false,
+          "only_admitted_new_leaf_logs_objects_and_public_receipt": true,
+          "provider_file_exports": 0,
+          "mandatory_full_artifact_unchanged": true,
+          "original_gate_decisions_unchanged": true,
+          "original_recorded_native_charge_scope_unchanged": true,
+          "additional_elapsed_cost_zero_claimed": false,
+          "helper_execution": 0
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/latest_root_accounting_observation",
+        "before": {
+          "known_lower_bound_seconds": "3856.2997828839926",
+          "native205_counted_once": true,
+          "native207_status": "Root reported successful; actual receipt and cost pending at this freeze",
+          "actual207_charge_seconds": null,
+          "fresh_activation_known_lower_bound_seconds": null,
+          "exact_total_seconds": null,
+          "old70705": "INTERRUPTED_UNKNOWN",
+          "unknown_remainder": "UNQUANTIFIED"
+        },
+        "after": {
+          "known_lower_bound_seconds": "3856.2997828839926",
+          "native205_counted_once": true,
+          "native207_status": "Root reported successful; actual receipt and cost pending at this freeze",
+          "actual207_charge_seconds": null,
+          "fresh_activation_known_lower_bound_seconds": null,
+          "exact_total_seconds": null,
+          "old70705": "INTERRUPTED_UNKNOWN",
+          "unknown_remainder": "UNQUANTIFIED",
+          "native206_status": "Root reports partial: Positive compile/default replay/full audit passed, then Four compile failed; whole receipt and charge pending",
+          "actual206_charge_seconds": null,
+          "native208_status": "Root reports success; whole receipt and charge pending",
+          "actual208_charge_seconds": null,
+          "all_three_206_207_208_charges_pending": true,
+          "qualification": "This is the latest Root-reported observation only. Fresh activation accounting must bind all recovered actual charges; no unknown charge is treated as zero."
+        }
+      }
+    ],
+    "whole_forward_and_inverse": true
+  },
+  "input_bindings": {
+    "before": {
+      "bytes": 24157,
+      "sha256": "a544ded07b9087a3ae6e7fd449389d4c3ce40bc6f44c1bcc99937d5ddc822bcc",
+      "git_blob_sha1": "4db4a9ef94a0f25dc2ebdf6e823f8dd46e119f80",
+      "mode": "100644"
+    },
+    "after": {
+      "bytes": 28692,
+      "sha256": "81f547b4cf7de678d543e17866607a2d08b057009c6c5e0d93415e96888b0bf4",
+      "git_blob_sha1": "37bb45b3f03c6de728e1e8f10d141b3c8c4b0074",
+      "mode": "100644"
+    },
+    "operations": [
+      {
+        "op": "replace",
+        "path": "/schema",
+        "before": "p196-fifteen-seven-core209-disabled-resolved-input-bindings-v1",
+        "after": "p196-fifteen-seven-core209-disabled-approved-helper-input-bindings-v1"
+      },
+      {
+        "op": "replace",
+        "path": "/status",
+        "before": "DISABLED_PROVIDER_COMPLETE_CURRENT_CONTROL_REVIEW_REQUIRED",
+        "after": "DISABLED_PROVIDER_COMPLETE_APPROVED_HELPER_INTEGRATED_CURRENT_CONTROL_REVIEW_REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/pins",
+        "before": {
+          "runner": {
+            "bytes": 57311,
+            "sha256": "1bd1d92d03897435629cceb0ae7d7263cf31f98ca3ea6d7eb552511cb3ea32fd",
+            "git_blob_sha1": "115369352440eb80eb6afb0dd97a1294820fafe7",
+            "mode": "100644"
+          },
+          "workflow": {
+            "bytes": 4972,
+            "sha256": "2aa1ecace56a546e9a347986256fdcf9d3378bc984fb5dfd706346047efcb1ed",
+            "git_blob_sha1": "56a4695d9d04814587f4ebd8dae56f8ec1a7d353",
+            "mode": "100644"
+          },
+          "activation_template": {
+            "bytes": 10185,
+            "sha256": "e93e455e30e726cd7a8846929beb1d3c8ae60150f533f384b86d59a4c3956cfc",
+            "git_blob_sha1": "7955fea05b950041d1890438cdc9b7fe8e246f87",
+            "mode": "100644"
+          },
+          "source": {
+            "bytes": 14349,
+            "sha256": "196dddeac57ceefc813b8f77295c6fbf09ef46042d779ec3f317622b14509ec9",
+            "git_blob_sha1": "136515340eaf7025f1b630ce972ff197c12475b5",
+            "mode": "100644"
+          },
+          "literal_audit": {
+            "bytes": 4561,
+            "sha256": "3e14e3c9ae8801a3d1943c7f6951d2bb0263c935c1cf5d296b91a81084219052",
+            "git_blob_sha1": "b58de55342bf5196801dd8d49b1d40e03248ff42",
+            "mode": "100644"
+          },
+          "root_source_review": {
+            "bytes": 5632,
+            "sha256": "7613bd974fa5e4fe2d2f65d38ec0b4dfa2dac8e2a05fd02f78466c9bbbfbd39c",
+            "git_blob_sha1": "9c7114bdaeae2ec6b2bd2516a92ed06417507f87",
+            "mode": "100644"
+          },
+          "original48_custody": {
+            "bytes": 71925,
+            "sha256": "7f42fe1c9682aa1ddd6a4090d28d0a9d8a52b991a20a4b8c65f65393ba0207a7",
+            "git_blob_sha1": "c5b8579150306ca4d547b25301b6bd55f4cfa9dd",
+            "mode": "100644"
+          },
+          "baseline44_closed_manifest": {
+            "bytes": 95044,
+            "sha256": "4533fc81964b0192115a53499548c8e44973ae80d6bb051b6bdf78a3a0735d9d",
+            "git_blob_sha1": "aa2f1f52668df2bd71a6fef59b359a0d1cf36807",
+            "mode": "100644"
+          },
+          "standard_library_pins": {
+            "bytes": 298950,
+            "sha256": "3ed3dbdaa60c313d25c44331f1cb4bb492d0053ae7ec79406fa106b2e7bae124",
+            "git_blob_sha1": "126f9d68aa9f8272cb7c16646e0fdd74ff7ca6e6",
+            "mode": "100644"
+          },
+          "accepted_identity_map": {
+            "bytes": 48196,
+            "sha256": "63ec55b2229617267c8754308b621465f51fe95e879c10ae3f7a66ebe50d8fe5",
+            "git_blob_sha1": "b756f737752a670ab0f827b2d770d790570b2d0d",
+            "mode": "100644"
+          },
+          "closed_carrier_manifest": {
+            "bytes": 97338,
+            "sha256": "c0b8646c68b820f8be7b770b5aa6c97d7c521311bc0ea105155cdda848f330ee",
+            "git_blob_sha1": "bce11595ab2d751eb9da741a1ac3ca02f2e17e7f",
+            "mode": "100644"
+          },
+          "root205_admission": {
+            "bytes": 11055,
+            "sha256": "a2ebb11e656ba8905a1b902a8bf2f55c25bc6473dae98f93cfbec8286d75356d",
+            "git_blob_sha1": "7a286369db1f246cfeda16fc4b65c5816f68fdd5",
+            "mode": "100644"
+          },
+          "root205_actual_receipt": {
+            "bytes": 56694,
+            "sha256": "baf327edc4f9a8df6fd86d24e4b11fd59df09aa4bc38e8be0a333bd9cbfba54f",
+            "git_blob_sha1": "efd5ba10a5ea95b5281734801a2fefe949ab61bd",
+            "mode": "100644"
+          },
+          "provider205_data_binding": {
+            "bytes": 2398,
+            "sha256": "519c20b6a2376a0c04a46f0bcb301ac0de9855d80a12b8337fe2e4a4b67f8300",
+            "git_blob_sha1": "c6a035b887dfbc9938cfbbeab1c5d72438e572f5",
+            "mode": "100644"
+          }
+        },
+        "after": {
+          "runner": {
+            "bytes": 74433,
+            "sha256": "55fafd1f18ad724b29e134549fa67bbb822c06b20de0a5370ead486603c250a2",
+            "git_blob_sha1": "080c705bec6d4bc2351698f05706cb6410a6b558",
+            "mode": "100644"
+          },
+          "workflow": {
+            "bytes": 4972,
+            "sha256": "3d734158e970325976d326a41f1bb7a3573036bf0fb06197e384e9a73083d452",
+            "git_blob_sha1": "31381c66e2d5cdca490e78532c1c4daed60c0909",
+            "mode": "100644"
+          },
+          "activation_template": {
+            "bytes": 13293,
+            "sha256": "cbf4deaaeceda7a05f2c19f8d4fb05f71df518ef58896fffcf8c7b6e4ebec898",
+            "git_blob_sha1": "a6471dede8b005cc2052fd6ac51f8c1e0a9f0da3",
+            "mode": "100644"
+          },
+          "source": {
+            "bytes": 14349,
+            "sha256": "196dddeac57ceefc813b8f77295c6fbf09ef46042d779ec3f317622b14509ec9",
+            "git_blob_sha1": "136515340eaf7025f1b630ce972ff197c12475b5",
+            "mode": "100644"
+          },
+          "literal_audit": {
+            "bytes": 4561,
+            "sha256": "3e14e3c9ae8801a3d1943c7f6951d2bb0263c935c1cf5d296b91a81084219052",
+            "git_blob_sha1": "b58de55342bf5196801dd8d49b1d40e03248ff42",
+            "mode": "100644"
+          },
+          "root_source_review": {
+            "bytes": 5632,
+            "sha256": "7613bd974fa5e4fe2d2f65d38ec0b4dfa2dac8e2a05fd02f78466c9bbbfbd39c",
+            "git_blob_sha1": "9c7114bdaeae2ec6b2bd2516a92ed06417507f87",
+            "mode": "100644"
+          },
+          "original48_custody": {
+            "bytes": 71925,
+            "sha256": "7f42fe1c9682aa1ddd6a4090d28d0a9d8a52b991a20a4b8c65f65393ba0207a7",
+            "git_blob_sha1": "c5b8579150306ca4d547b25301b6bd55f4cfa9dd",
+            "mode": "100644"
+          },
+          "baseline44_closed_manifest": {
+            "bytes": 95044,
+            "sha256": "4533fc81964b0192115a53499548c8e44973ae80d6bb051b6bdf78a3a0735d9d",
+            "git_blob_sha1": "aa2f1f52668df2bd71a6fef59b359a0d1cf36807",
+            "mode": "100644"
+          },
+          "standard_library_pins": {
+            "bytes": 298950,
+            "sha256": "3ed3dbdaa60c313d25c44331f1cb4bb492d0053ae7ec79406fa106b2e7bae124",
+            "git_blob_sha1": "126f9d68aa9f8272cb7c16646e0fdd74ff7ca6e6",
+            "mode": "100644"
+          },
+          "accepted_identity_map": {
+            "bytes": 48196,
+            "sha256": "63ec55b2229617267c8754308b621465f51fe95e879c10ae3f7a66ebe50d8fe5",
+            "git_blob_sha1": "b756f737752a670ab0f827b2d770d790570b2d0d",
+            "mode": "100644"
+          },
+          "closed_carrier_manifest": {
+            "bytes": 97338,
+            "sha256": "c0b8646c68b820f8be7b770b5aa6c97d7c521311bc0ea105155cdda848f330ee",
+            "git_blob_sha1": "bce11595ab2d751eb9da741a1ac3ca02f2e17e7f",
+            "mode": "100644"
+          },
+          "root205_admission": {
+            "bytes": 11055,
+            "sha256": "a2ebb11e656ba8905a1b902a8bf2f55c25bc6473dae98f93cfbec8286d75356d",
+            "git_blob_sha1": "7a286369db1f246cfeda16fc4b65c5816f68fdd5",
+            "mode": "100644"
+          },
+          "root205_actual_receipt": {
+            "bytes": 56694,
+            "sha256": "baf327edc4f9a8df6fd86d24e4b11fd59df09aa4bc38e8be0a333bd9cbfba54f",
+            "git_blob_sha1": "efd5ba10a5ea95b5281734801a2fefe949ab61bd",
+            "mode": "100644"
+          },
+          "provider205_data_binding": {
+            "bytes": 2398,
+            "sha256": "519c20b6a2376a0c04a46f0bcb301ac0de9855d80a12b8337fe2e4a4b67f8300",
+            "git_blob_sha1": "c6a035b887dfbc9938cfbbeab1c5d72438e572f5",
+            "mode": "100644"
+          },
+          "approved_public_evidence_helper": {
+            "bytes": 16807,
+            "sha256": "bb5273209469b8e408225d4610775b7ef85ca478383b5b022bef16ab65c4b3b6",
+            "git_blob_sha1": "13b175237f43a0599a6207560144fa0b198273df",
+            "mode": "100644"
+          },
+          "root_helper_source_review": {
+            "bytes": 8024,
+            "sha256": "3479265fa21af427b97695b6792aa60b84b1cc913330cd89e18ff19c59827793",
+            "git_blob_sha1": "3950d6e2c5d6e283339845d57682da3aa82a0a9b",
+            "mode": "100644"
+          }
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/accounting",
+        "before": {
+          "current_known_lower_bound_seconds": null,
+          "exact_total": null,
+          "old70705": "INTERRUPTED_UNKNOWN",
+          "unknown_historical_remainder": "UNQUANTIFIED",
+          "historical_events_retained_from_disabled206_template": true,
+          "all_subsequent_actual_costs_require_fresh_root_binding": true,
+          "allowance_reset": false,
+          "last_root_known_lower_bound_observation": "3856.2997828839926",
+          "native205_charge_seconds": "19.839194693",
+          "native205_charge_already_counted_once": true,
+          "native205_unique_cost": {
+            "bytes": 554,
+            "sha256": "559528996c6362f7a7f2f88ca27fbb74119f4ba29e13bc27c80e9363dc213b4b",
+            "git_blob_sha1": "86ebdbc28b444fddd1f27fbb74509489784ca146",
+            "mode": "100644"
+          },
+          "native207_status": "Successful per Root; receipt and charge pending at freeze",
+          "native207_charge_seconds": null,
+          "activation_known_lower_bound_seconds": null,
+          "raw205_receipt_preserved_without_JS_reserialization": true
+        },
+        "after": {
+          "current_known_lower_bound_seconds": null,
+          "exact_total": null,
+          "old70705": "INTERRUPTED_UNKNOWN",
+          "unknown_historical_remainder": "UNQUANTIFIED",
+          "historical_events_retained_from_disabled206_template": true,
+          "all_subsequent_actual_costs_require_fresh_root_binding": true,
+          "allowance_reset": false,
+          "last_root_known_lower_bound_observation": "3856.2997828839926",
+          "native205_charge_seconds": "19.839194693",
+          "native205_charge_already_counted_once": true,
+          "native205_unique_cost": {
+            "bytes": 554,
+            "sha256": "559528996c6362f7a7f2f88ca27fbb74119f4ba29e13bc27c80e9363dc213b4b",
+            "git_blob_sha1": "86ebdbc28b444fddd1f27fbb74509489784ca146",
+            "mode": "100644"
+          },
+          "native207_status": "Successful per Root; receipt and charge pending at freeze",
+          "native207_charge_seconds": null,
+          "activation_known_lower_bound_seconds": null,
+          "raw205_receipt_preserved_without_JS_reserialization": true,
+          "newer_native206_status": "Root reports Positive three gates passed then Four compile failure; actual whole receipt and charge pending",
+          "native206_charge_seconds": null,
+          "newer_native208_status": "Root reports success; actual whole receipt and charge pending",
+          "native208_charge_seconds": null,
+          "all_newer206_207_208_charges_pending": true,
+          "optional_helper_elapsed_cost_zero_claimed": false,
+          "original_recorded_native_charge_scope_unchanged": true
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/current_work",
+        "before": {
+          "controller_execution": 0,
+          "native": 0,
+          "source_suite_rerun": 0,
+          "executor_probe": 0,
+          "ref_mutation": 0,
+          "provider_carrier_data_binding": 1,
+          "current_physical_provider_restore": 0,
+          "accepted_native_stages_repeated": 0
+        },
+        "after": {
+          "controller_execution": 0,
+          "native": 0,
+          "source_suite_rerun": 0,
+          "executor_probe": 0,
+          "ref_mutation": 0,
+          "provider_carrier_data_binding": 1,
+          "current_physical_provider_restore": 0,
+          "accepted_native_stages_repeated": 0,
+          "approved_helper_definition_and_post_finalize_call_insertions": 2,
+          "helper_execution": 0,
+          "old57_100_35_suites_rerun": false,
+          "provider205_binding_repeated": false
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/qualification",
+        "before": "All44 original accepted carrier rows and48 original identity rows remain unchanged. The extra205 identity is separately admitted by Root34927c9 and verified against the exact raw-base64 carrier; no claim of current executor presence is made. Its actual receipt remains raw. This is a disabled binding successor awaiting independent control review and fresh Root authority/ledger. Provider compilation/replay and unreviewed stdout helper integration remain prohibited.",
+        "after": "The45-provider bindings and generic209 source/audit remain exactly the resolved predecessor. The only executable additions are the exact Root-approved corrected helper definition and its guarded call after existing finalization. The helper source approval is not a current integrated-controller peer or native authority. Optional public transport is bounded to16MiB wire with a cooperative10-second deadline; original artifacts/gates/recorded charge scope remain unchanged, and no zero-cost or hard I/O deadline claim is made. Every old pending and resolved metadata preimage is retained. Fresh Root authority, complete current accounting and genuine current control review remain required."
+      },
+      {
+        "op": "add",
+        "path": "/helper_integration_baseline209",
+        "before": null,
+        "after": {
+          "descriptor": {
+            "bytes": 21002,
+            "sha256": "e4d32da0b0fbf6b92f19f1c533c6aa9a6775aa30f8c96331fe4682b8cc5dd9a5",
+            "git_blob_sha1": "746cd0f163e081dbaba630b292b2daddb5dab5a0",
+            "mode": "100644"
+          },
+          "carrier": {
+            "bytes": 1977270,
+            "sha256": "f3a74bfbd4f666b612d7345d189eb0f2a09e222b73040a5124071837320f9848",
+            "git_blob_sha1": "f9ae0c9fb648e40ff4819a109216f5cda34f9051",
+            "mode": "100644"
+          },
+          "readback": {
+            "bytes": 23333,
+            "sha256": "c5141fa7095dcf729bb6622fa2fdf322a68f7b1a70499134551f4924464342fd",
+            "git_blob_sha1": "b7e7fa94d213fc10343c8e2625578dad9f919fe6",
+            "mode": "100644"
+          },
+          "runner": {
+            "bytes": 57311,
+            "sha256": "1bd1d92d03897435629cceb0ae7d7263cf31f98ca3ea6d7eb552511cb3ea32fd",
+            "git_blob_sha1": "115369352440eb80eb6afb0dd97a1294820fafe7",
+            "mode": "100644"
+          },
+          "whole_inverse_after_removing_two_insertions": true
+        }
+      },
+      {
+        "op": "add",
+        "path": "/approved_public_evidence_helper_integrated",
+        "before": null,
+        "after": true
+      },
+      {
+        "op": "add",
+        "path": "/public_evidence_transport",
+        "before": null,
+        "after": {
+          "source": {
+            "bytes": 16807,
+            "sha256": "bb5273209469b8e408225d4610775b7ef85ca478383b5b022bef16ab65c4b3b6",
+            "git_blob_sha1": "13b175237f43a0599a6207560144fa0b198273df",
+            "mode": "100644"
+          },
+          "source_review": {
+            "commit": "48e0bb1fe3b5b59b956050f567983f675620dc8d",
+            "path": "research/checkpoints/public-evidence-helper-reviewed209/ROOT_INDEPENDENT_HELPER_REVIEW.json",
+            "bytes": 8024,
+            "sha256": "3479265fa21af427b97695b6792aa60b84b1cc913330cd89e18ff19c59827793",
+            "git_blob_sha1": "3950d6e2c5d6e283339845d57682da3aa82a0a9b",
+            "mode": "100644",
+            "status": "PASS_CORRECTED_SOURCE_FOR_EXACT_OPTIONAL_INTEGRATION_CURRENT_CONTROLLER_PEER_REQUIRED"
+          },
+          "approved_recipe": {
+            "bytes": 20067,
+            "sha256": "5132619b92174cd8e1ebadca2c8b3d735d2fc34b5edd8e7d07a79e7365782844",
+            "git_blob_sha1": "c819515eb38c7e7f06fa54daf3079a1b31ec65a2",
+            "mode": "100644"
+          },
+          "actual_rebound_baseline": {
+            "bytes": 57311,
+            "sha256": "1bd1d92d03897435629cceb0ae7d7263cf31f98ca3ea6d7eb552511cb3ea32fd",
+            "git_blob_sha1": "115369352440eb80eb6afb0dd97a1294820fafe7",
+            "mode": "100644"
+          },
+          "definition_and_post_finalize_call_insertions": 2,
+          "source_correction": {
+            "bytes": 1897,
+            "sha256": "0cb880a85c96d7bdc32de13d5328fc75b02fe498fe703cf0f6b5c4b922a281e8",
+            "git_blob_sha1": "ff75856cfe88bc094ab23df9298cdb69e22b5b86",
+            "mode": "100644"
+          },
+          "phase": "OPTIONAL_POST_FINALIZATION",
+          "maximum_wire_bytes": 16777216,
+          "maximum_record_bytes": 600000,
+          "raw_chunk_bytes": 32768,
+          "cooperative_deadline_seconds": 10,
+          "deadline_measured": false,
+          "hard_kernel_IO_deadline_claimed": false,
+          "only_admitted_new_leaf_logs_objects_and_public_receipt": true,
+          "provider_file_exports": 0,
+          "mandatory_full_artifact_unchanged": true,
+          "original_gate_decisions_unchanged": true,
+          "original_recorded_native_charge_scope_unchanged": true,
+          "additional_elapsed_cost_zero_claimed": false,
+          "helper_execution": 0
+        }
+      }
+    ],
+    "whole_forward_and_inverse": true
+  },
+  "readme": {
+    "before": {
+      "bytes": 3257,
+      "sha256": "b1d3e81a4cb95bd12edb54725371f27ba34d9ffaaf34df5a8efbf5c001898900",
+      "git_blob_sha1": "b31d23d9d265bdaa4f6c4c683255938ce0f447ba",
+      "mode": "100644"
+    },
+    "after": {
+      "bytes": 3352,
+      "sha256": "b41c8b7e3bf0817866881aa0228cf83749dee6e18b05eae1929e5d4f77a1854d",
+      "git_blob_sha1": "11edc15016a4b461aa0948fa604c18cbf3ed818a",
+      "mode": "100644"
+    },
+    "before_full_text": "# Disabled generic Q7 core209: admitted205 provider binding\n\nOnly OneEightLow111FifteenSevenExclusion is selected. Source136515340eaf7025f1b630ce972ff197c12475b5 and full literal auditb58de55342bf5196801dd8d49b1d40e03248ff42 remain exact. Root's genuine source review9c7114bdaeae2ec6b2bd2516a92ed06417507f87 is reused. The original26 wrapper is excluded. The two generic interfaces and their complete literal counterparts have18/26 arguments; native verification must produce four checks and four axiom reports.\n\nThe45-provider closure is the same44 original providers plus NineSevenNineFutureExclusion. All44 original carrier rows and all48 original physical-identity rows remain byte-for-byte recoverable from the frozen predecessor. The added205 identity is separately labeled as the actual generated native205 artifact, not an original48 physical observation or a current host-presence claim.\n\nRoot admission34927c97922e0d73d1bba3561d5ad12e31806d90 accepts the exact454264-byte object, SHA2569d4861d8b29fa82acb98bf01a58c6fafbfe3e21f3b52eeacb8f847a1ddcd2731, Git ece3afe26cf5cfca654bbc9ed69df326753dcd0a, mode420. Both exact raw-base64 parts were whole-read and decoded; the full bytes match these pins. The first part has no padding, so the existing runner's concatenated-text decode yields exactly the same bytes as independently decoding the two parts and concatenating them. No provider was compiled or replayed.\n\nThis narrow successor changes only three runner text groups (description and identity pins), two workflow pin groups, and ten activation-template operations. The whole source, query parser, provider-restoration implementation, stage engine, cleanup, resource limits and finalization are unchanged. The previously approved bounded failure-log hook remains exact. No proposed post-finalization stdout evidence helper is included.\n\nThe closed manifest is now complete, but the activation template stays disabled. Fresh task/grant, independent current control review, deduplication and current activation ledger remain unset. Root must supply those before any run. The original frozen pending209 descriptor d1db1273a09248e2740aebd05816d36a6cd50981 and its complete22-body carrier remain preserved; the changed preimages are included in this packet.\n\nNative205 charge19.839194693 is already counted once in Root's latest supplied known lower bound3856.2997828839926. The old report's historical cumulative number is not added. Successful207 receipt/charge is pending at this freeze; Root must update the fresh activation ledger. Exact totals remain null and70705 remains INTERRUPTED_UNKNOWN with UNQUANTIFIED remainder. Every prior failure/history body is retained unchanged.\n\nLimits remain8GiB, CPU600/wall600 per subprocess, one CPU,64MiB stack/output,750-second runner total with30-second final reserve,14-minute hosted job. Current work is DATA-only binding and text comparison. No Lean/controller execution, provider replay, executor probe, ref mutation or source proof-suite rerun occurred. The complete original native205 receipt is carried as raw text without JS parse/reserialization.\n\nProposed packet root: research/checkpoints/fifteen-seven-core-hosted209\nProposed workflow: .github/workflows/p196-fifteen-seven-core-accepted.yml\n",
+    "after_full_text": "# Disabled generic Q7 core209 with approved optional public evidence\n\nOnly OneEightLow111FifteenSevenExclusion is selected. Its exact generic source136515340eaf7025f1b630ce972ff197c12475b5 and full literal auditb58de55342bf5196801dd8d49b1d40e03248ff42 remain unchanged. Both18/26-argument interfaces and all eight ordered check/axiom outputs are preserved. The original26 wrapper is excluded.\n\nThe resolved45-provider closure is unchanged:44 original providers plus separately Root-admitted NineSevenNineFutureExclusion. All original48 physical-identity rows, original44 carrier rows, admitted205 object454264/9d4861d8 and its two exact raw-base64 parts remain pinned. No provider is rebuilt or replayed.\n\nRoot's published independent helper review48e0bb1fe3b5b59b956050f567983f675620dc8d /3950d6e2c5d6e283339845d57682da3aa82a0a9b approves corrected helper13b175237f43a0599a6207560144fa0b198273df. The exact90-byte nested-signal correction is retained; no earlier a31e helper is operative. This successor copies the approved definition and guarded post-finalization call without changes. Removing those two insertions recovers the whole resolved115369 runner byte-for-byte. The workflow changes only its two runner-hash checks. All source/query/stage/resource/restoration/cleanup/finalization paths otherwise remain exact.\n\nThe helper may transport a complete public receipt and three saved logs plus the object for each admitted new target. It exports no provider files, performs no network or evidence-file writes, and never changes admission or stage outcomes. Detected signed URL query/fragment strings are redacted with original/public hashes. Its finite credential detector is scoped to controlled verification evidence, not arbitrary unknown-secret formats.\n\nThe optional ASCII stream is bounded to16MiB including framing,600000 bytes per record and32768-byte raw chunks. Its10-second deadline is cooperative and unmeasured; it is not a hard guarantee against arbitrary kernel-I/O delays. Both primary and nested fallback handlers preserve the existing StoppedBySignal cancellation. Missing, incomplete or rejected optional output leaves the original complete hosted artifact authoritative and mandatory. The existing native charge scope is unchanged; extra post-finalization elapsed cost is not claimed to be zero.\n\nThe activation template remains disabled. Fresh task/grant, genuine integrated-control review, deduplication and activation accounting remain unset. Root's last supplied known lower bound is3856.2997828839926, including205 charge19.839194693 exactly once. Root reports206 partial after Positive's three gates and Four's failed compile,207 success and208 success; all three whole receipts/charges are pending at this freeze. Exact totals remain null and70705 remains INTERRUPTED_UNKNOWN with UNQUANTIFIED remainder.\n\nThe frozen pending209 and resolved209 bodies, metadata and current corrected-helper source authority are retained in full. Prior57/100/35 suites are not rerun. Current preparation uses only narrow text/pin/inverse observations; no helper, controller, Lean, provider stage, executor probe or ref mutation occurs. Cap's genuine current control peer remains required.\n\nProposed packet root: research/checkpoints/fifteen-seven-core-hosted209\nProposed workflow: .github/workflows/p196-fifteen-seven-core-accepted.yml\n"
+  },
+  "source_identity_correction": {
+    "prior_unintegrated_helper": "a31e0a2cc33d50d6c71b6f4f382fa828c4fa1f10",
+    "current_helper": "13b175237f43a0599a6207560144fa0b198273df",
+    "exact90_byte_correction": {
+      "bytes": 1897,
+      "sha256": "0cb880a85c96d7bdc32de13d5328fc75b02fe498fe703cf0f6b5c4b922a281e8",
+      "git_blob_sha1": "ff75856cfe88bc094ab23df9298cdb69e22b5b86",
+      "mode": "100644"
+    },
+    "newly_applied_source_repair": false
+  },
+  "preserved": {
+    "resolved45_provider_closure": true,
+    "all48_original_physical_identity_rows": true,
+    "all44_original_carrier_rows": true,
+    "root_admitted205_exact_object": true,
+    "generic209_source_full_literal_and8outputs": true,
+    "query_stage_runtime_resource_cleanup_finalization_logic_after_stripping": true,
+    "mandatory_complete_artifact": true,
+    "original_recorded_native_charge_scope": true,
+    "all_prior_metadata_and_history": true
+  },
+  "optional_stream": {
+    "maximum_wire_bytes": 16777216,
+    "cooperative_seconds": 10,
+    "measured": false,
+    "zero_additional_elapsed_cost_claimed": false,
+    "hard_kernel_IO_deadline_claimed": false
+  },
+  "authority": {
+    "enabled": false,
+    "grant": null,
+    "task": null,
+    "activation_id": null,
+    "current_integrated_control_peer": null,
+    "current_activation_ledger": null
+  },
+  "execution": {
+    "helper": 0,
+    "controller": 0,
+    "native": 0,
+    "provider_compile_replay": 0,
+    "source_suite_rerun": 0,
+    "executor_probe": 0,
+    "ref_mutation": 0
+  }
+}
