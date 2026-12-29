@@ -1,0 +1,183 @@
+import LiteralCapFourCompactWindow
+namespace Fusion196.LiteralCapFourStockCatalogue
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA Fusion196.PrefixHorizon
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize Fusion196.CanonicalRLEUnique Fusion196.LiteralSixStockTransfer Fusion196.LiteralMirrorStock Fusion196.LiteralCapFourRunShape Fusion196.LiteralCapFourCatalogueBound Fusion196.RecurrentNearProfile Native610.StableStockResize
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety.FinitePrefixCertificate
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Any non6/12 run contributes all its copies to the literal stock. -/
+theorem render_outside_run_bound (rs : List Run) (r : Run)
+    (hr : r∈rs) (hx : ¬A r.1) : r.2≤sixOutsideCount (renderRuns rs) := by
+  induction rs with
+  | nil => simp at hr
+  | cons a rs ih =>
+    cases a with
+    | mk x n =>
+      rw [renderRuns,six_outside_append]
+      rcases List.mem_cons.mp hr with he|he
+      · subst r
+        have h6 : x≠6 := by unfold A at hx;omega
+        have h12 : x≠12 := by unfold A at hx;omega
+        have hrep : sixOutsideCount (List.replicate n x)=n := by simp [sixOutsideCount,h6,h12]
+        rw [hrep]
+        omega
+      · have hh:=ih he
+        omega
+
+/-- Actual shared outside stock sharpens each nonstable exterior run
+length to ≤U, while stable exterior runs retain the pair-cap bound W.
+Both refer to a single genuine physical snapshot. -/
+theorem actual_cap_four_stock_runs (C : LimitCap) (t m W U : Nat)
+    (hm : 0<m) (hc : CanonicalCore C) (he : (orbit t).word=C.word m)
+    (ha : adjacentCount (fullCoefficients (orbit t).word)≤4)
+    (hu : sixOutsideCount (fullCoefficients (orbit t).word)≤2*U)
+    (hW : C.left.length+C.right.pairs.length≤W) :
+    ∃ a b : List Run,Canonical a∧Canonical b∧renderRuns a=C.left∧renderRuns b=C.right.pairs∧
+      a.length+b.length≤2∧(∀ r∈a++b,r.1≤18∧0<r.2∧r.2≤W∧(¬A r.1→r.2≤U)) := by
+  obtain ⟨a,b,ha',hb,hA,hB,hlen,hdata⟩:=actual_cap_four_exterior_runs C t m W hm hc he ha hW
+  rw [he,full_outside_exact] at hu
+  simp only [LimitCap.word,Fusion196.UnaryExponentPeriod.bandFamily,six_outside_append] at hu
+  have hlU : sixOutsideCount C.left≤U := by omega
+  have hrU : sixOutsideCount C.right.pairs≤U := by omega
+  refine ⟨a,b,ha',hb,hA,hB,hlen,?_⟩
+  intro r hr
+  have hh:=hdata r hr
+  refine ⟨hh.1,?_,hh.2,?_⟩
+  · rcases List.mem_append.mp hr with h|h
+    · exact ha'.2 r h
+    · exact hb.2 r h
+  · intro hnon
+    rcases List.mem_append.mp hr with h|h
+    · have h0:=render_outside_run_bound a r h hnon
+      rw [hA] at h0
+      omega
+    · have h0:=render_outside_run_bound b r h hnon
+      rw [hB] at h0
+      omega
+
+/-- Exactly the seventeen labels outside the two toggling labels. -/
+def nonSixLabels : List Nat := (List.range 19).filter (fun x=>decide (x≠6∧x≠12))
+
+/-- Only physically possible positive run lengths: 2*W stable
+choices and 17*U nonstable choices. -/
+def stockRunOptions (W U : Nat) : List Run :=
+  [6,12].flatMap (fun x=>(List.range' 1 W).map (fun n=>(x,n)))++
+  nonSixLabels.flatMap (fun x=>(List.range' 1 U).map (fun n=>(x,n)))
+
+def stockExteriorLists (W U : Nat) : List (List Run) :=
+  []::((stockRunOptions W U).map (fun r=>[r])++(stockRunOptions W U).flatMap (fun r=>(stockRunOptions W U).map (fun s=>[r,s])))
+
+/-- Actual optional center is none or one even value in 0..18. -/
+def actualCenterSlots : List (Option Nat) := none::(List.range 10).map (fun n=>some (2*n))
+
+/-- Exactly k+1 splits of k exterior runs, two stable labels, eleven
+true center slots. This is a smaller reachable superset than draft134. -/
+def stockCapCatalogue (W U : Nat) : List LimitCap :=
+  (stockExteriorLists W U).flatMap (fun rs=>(List.range (rs.length+1)).flatMap (fun i=>
+    actualCenterSlots.flatMap (fun c=>[6,12].map (fun x=>
+      (⟨renderRuns (rs.take i),x,⟨renderRuns (rs.drop i),c⟩⟩ : LimitCap)))))
+
+theorem stock_run_option_mem (W U : Nat) (r : Run)
+    (hx : r.1≤18) (hpos : 0<r.2) (hw : r.2≤W) (hu : ¬A r.1→r.2≤U) : r∈stockRunOptions W U := by
+  by_cases h : A r.1
+  · have hmem : r.1∈[6,12] := by rcases h with h|h <;> simp [h]
+    exact List.mem_append.mpr (Or.inl (List.mem_flatMap.mpr ⟨r.1,hmem,List.mem_map.mpr
+      ⟨r.2,List.mem_range'_1.mpr (by omega),by cases r;rfl⟩⟩))
+  · have hmem : r.1∈nonSixLabels := by
+      have h6 : r.1≠6 := by unfold A at h;omega
+      have h12 : r.1≠12 := by unfold A at h;omega
+      simp [nonSixLabels,h6,h12,show r.1<19 by omega]
+    have hU:=hu h
+    exact List.mem_append.mpr (Or.inr (List.mem_flatMap.mpr ⟨r.1,hmem,List.mem_map.mpr
+      ⟨r.2,List.mem_range'_1.mpr (by omega),by cases r;rfl⟩⟩))
+
+theorem stock_exterior_mem (W U : Nat) (rs : List Run) (hn : rs.length≤2)
+    (h : ∀ r∈rs,r∈stockRunOptions W U) : rs∈stockExteriorLists W U := by
+  cases rs with
+  | nil => exact List.mem_cons_self
+  | cons r rs =>
+    have hR:=h r List.mem_cons_self
+    cases rs with
+    | nil => exact List.mem_cons_of_mem _ (List.mem_append.mpr (Or.inl (List.mem_map.mpr ⟨r,hR,rfl⟩)))
+    | cons s rs =>
+      have he : rs=[] := by apply List.length_eq_zero_iff.mp;simp only [List.length_cons] at hn;omega
+      subst rs
+      have hS:=h s (by simp)
+      exact List.mem_cons_of_mem _ (List.mem_append.mpr (Or.inr (List.mem_flatMap.mpr ⟨r,hR,List.mem_map.mpr ⟨s,hS,rfl⟩⟩)))
+
+theorem actual_center_slots_mem (c : Option Nat) (h : CenterValid c) : c∈actualCenterSlots := by
+  cases c with
+  | none => simp [actualCenterSlots]
+  | some a =>
+    change a<19∧a%2=0 at h
+    exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨a/2,List.mem_range.mpr (by omega),by congr 1;omega⟩)
+
+/-- Exact reachable stock-aware catalogue membership at a genuine
+actual normalized cap occurrence. -/
+theorem actual_stock_cap_catalogue_mem (C : LimitCap) (t m W U : Nat)
+    (hm : 0<m) (hs : StableSix C) (hc : CanonicalCore C)
+    (he : (orbit t).word=C.word m)
+    (ha : adjacentCount (fullCoefficients (orbit t).word)≤4)
+    (hu : sixOutsideCount (fullCoefficients (orbit t).word)≤2*U)
+    (hW : C.left.length+C.right.pairs.length≤W) : C∈stockCapCatalogue W U := by
+  obtain ⟨a,b,ha',hb',hA,hB,hlen,hdata⟩:=actual_cap_four_stock_runs C t m W U hm hc he ha hu hW
+  have hExt : a++b∈stockExteriorLists W U := stock_exterior_mem W U (a++b) (by simpa using hlen)
+    (fun r hr=>let hh:=hdata r hr;stock_run_option_mem W U r hh.1 hh.2.1 hh.2.2.1 hh.2.2.2)
+  have hk : a.length∈List.range ((a++b).length+1) := List.mem_range.mpr (by simp;omega)
+  have hp : Physical (C.word m) := he ▸ physical_of_fold (orbit t).ok
+  have hcenter : C.right.center∈actualCenterSlots := actual_center_slots_mem _ hp.2.1
+  have hx : C.symbol∈[6,12] := by rcases hs with h|h <;> simp [h]
+  have htake : (a++b).take a.length=a := by simp
+  have hdrop : (a++b).drop a.length=b := by simp
+  unfold stockCapCatalogue
+  refine List.mem_flatMap.mpr ⟨a++b,hExt,List.mem_flatMap.mpr ⟨a.length,hk,List.mem_flatMap.mpr ⟨C.right.center,hcenter,List.mem_map.mpr ⟨C.symbol,hx,?_⟩⟩⟩⟩
+  rw [htake,hdrop,hA,hB]
+
+/-- Explicit descriptor count; only tiny fixed label lists are reduced,
+no large parameter-specific catalogue is enumerated. -/
+theorem stock_run_options_length (W U : Nat) : (stockRunOptions W U).length=2*W+17*U := by
+  unfold stockRunOptions
+  rw [List.length_append]
+  have h0:=flatmap_const_length [6,12] (fun x=>(List.range' 1 W).map (fun n=>(x,n))) W (fun _ _=>by simp)
+  have h1:=flatmap_const_length nonSixLabels (fun x=>(List.range' 1 U).map (fun n=>(x,n))) U (fun _ _=>by simp)
+  have hlen : nonSixLabels.length=17 := by decide
+  rw [h0,h1,hlen]
+  rfl
+
+/-- Exact polynomial count: zero runs has one split, one has two,
+two has three. Multiply by 2 stable labels and 11 true center slots. -/
+theorem stock_cap_catalogue_length (W U : Nat) :
+    (stockCapCatalogue W U).length=22*(1+2*(2*W+17*U)+3*(2*W+17*U)*(2*W+17*U)) := by
+  let R:=stockRunOptions W U
+  let f : List Run→List LimitCap:=fun rs=>(List.range (rs.length+1)).flatMap (fun i=>actualCenterSlots.flatMap
+    (fun c=>[6,12].map (fun x=>(⟨renderRuns (rs.take i),x,⟨renderRuns (rs.drop i),c⟩⟩ : LimitCap))))
+  have hf (rs : List Run) : (f rs).length=(rs.length+1)*22 := by
+    have hinner (i : Nat) : (actualCenterSlots.flatMap (fun c=>[6,12].map (fun x=>(⟨renderRuns (rs.take i),x,⟨renderRuns (rs.drop i),c⟩⟩ : LimitCap)))).length=22 := by
+      have hh:=flatmap_const_length actualCenterSlots (fun c=>[6,12].map (fun x=>(⟨renderRuns (rs.take i),x,⟨renderRuns (rs.drop i),c⟩⟩ : LimitCap))) 2 (fun _ _=>by simp)
+      simpa [actualCenterSlots] using hh
+    exact (flatmap_const_length (List.range (rs.length+1)) _ 22 (fun i _=>hinner i)).trans (by simp)
+  have hsingle : ((R.map (fun r=>[r])).flatMap f).length=R.length*44 := by
+    have hh:=flatmap_const_length (R.map (fun r=>[r])) f 44 (fun rs hr=>by
+      obtain ⟨r,_,he⟩:=List.mem_map.mp hr;subst rs;rw [hf];rfl)
+    simpa using hh
+  let P:=R.flatMap (fun r=>R.map (fun s=>[r,s]))
+  have hp : P.length=R.length*R.length := flatmap_const_length R _ R.length (fun _ _=>by simp)
+  have hpair : (P.flatMap f).length=P.length*66 := by
+    apply flatmap_const_length P f 66
+    intro rs hr
+    obtain ⟨r,_,hr⟩:=List.mem_flatMap.mp hr
+    obtain ⟨s,_,he⟩:=List.mem_map.mp hr
+    subst rs
+    rw [hf]
+    rfl
+  change (([]::(R.map (fun r=>[r])++P)).flatMap f).length=_
+  rw [List.flatMap_cons,List.length_append,List.flatMap_append,List.length_append,hf,hsingle,hpair,hp]
+  have hR : R.length=2*W+17*U := stock_run_options_length W U
+  rw [←hR]
+  simp only [List.length_nil,Nat.zero_add,Nat.one_mul]
+  simp [Nat.mul_add,Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm]
+  rw [←Nat.mul_assoc 2 22 R.length,←Nat.mul_assoc 3 22 (R.length*R.length)]
+
+end Fusion196.LiteralCapFourStockCatalogue
