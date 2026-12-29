@@ -1,0 +1,23 @@
+return function review242ActualDonor(input,H){
+  const a=JSON.parse(input.donor_admission),t=JSON.parse(input.donor_transport),s=JSON.parse(input.donor_source_peer),p=JSON.parse(input.source242_peer);
+  const receiptPin=H.fingerprint(input.donor_public_receipt);
+  const rows=[];const add=(id,pass,evidence={})=>rows.push({id,pass,...evidence});
+  const eq=(x,y)=>["bytes","sha256","git_blob_sha1","permissions"].every(k=>x?.[k]===y?.[k]);
+  add("actual240_selected_component",a.module==="OneEightLow111FourMiddleSuccessor"&&a.scope==="240r1"&&a.component_status==="ROOT_ADMITTED_ACTUAL_COMPILE_DEFAULT_SAME_OBJECT_REPLAY_FULL_LITERAL_AUDIT");
+  add("actual240_run_job_head",a.native.run_id===52629998433&&a.native.job_id===162865611920&&a.native.head==="33c3f3e50ea0dbf1853f762e2564df1f003cdbf0"&&a.native.job_conclusion==="success");
+  add("exact_current_donor_source_and_audit",a.exact_source==="cf4a3a98d520cb357f31ffef2784287d8bb98839"&&a.exact_audit==="fc750bfe4e75a970124aa9688e42231a51908825"&&s.source.git_blob_sha1===a.exact_source&&s.full_audit.git_blob_sha1===a.exact_audit);
+  add("retained_genuine_proof_only_interface_bridge",s.current_focused_comparisons===59&&s.current_failed===0&&s.current_math_assessments===16&&s.original_headers_unchanged===19&&s.other_original_bodies_unchanged===18&&s.original_definitions_changed===0&&s.caller_hypotheses_changed===false&&s.full_audit_changed===false);
+  add("genuine_donor_source_review_independence",s.reviewer==="/root"&&s.author==="/root/cap_continuation");
+  add("exact_actual_donor_object",a.actual_generated_object.bytes===3597392&&a.actual_generated_object.git_blob_sha1==="2b51f9b345f36dd335e88409aeb85e2bd060849f"&&a.actual_generated_object.sha256==="d6351a407c6864cf5c8c6457cf92fa81561a0e9fba0d04f316dc06492a67888e"&&a.actual_generated_object.permissions===420);
+  add("transport_same_actual_object",eq(a.actual_generated_object,t.original_object)&&t.module===a.module&&t.original_native_run_id===a.native.run_id&&t.no_native_rerun===true);
+  const exported=a.transport.manifest.files.filter(x=>x.role==="admitted_leaf_object");
+  add("sole_exported_object_same",exported.length===1&&eq(exported[0],a.actual_generated_object));
+  add("whole_opaque_public_receipt_binding",["bytes","sha256","git_blob_sha1"].every(k=>receiptPin[k]===a.transport.manifest.public_receipt[k])&&receiptPin.git_blob_sha1==="09b8e84a5616a484eff38b2d071988e440a0f2a1");
+  add("ten_ordered_actual_part_metadata",t.parts.length===10&&t.parts.every((x,i)=>x.order===i+1)&&new Set(t.parts.map(x=>x.path)).size===10&&t.parts.every(x=>x.path.startsWith("research/checkpoints/four-middle-successor-native240repair01-admitted/objects_encoded/OneEightLow111FourMiddleSuccessor.part")&&/^[0-9a-f]{40}$/.test(x.git_blob_sha1)&&/^[0-9a-f]{64}$/.test(x.sha256)));
+  add("encoded_metadata_length",t.parts.reduce((n,x)=>n+x.bytes,0)===4*Math.ceil(t.original_object.bytes/3));
+  add("actual_component_not_global_pool_claim",a.original_receipt_canonical_pool_admission===false&&a.p196_status==="UNRESOLVED"&&a.transport.manifest.provider_file_exports===0);
+  add("actual_whole_cost_observation_only",a.cost.actual_whole_wrapper_seconds==="47.243227617"&&a.current_root_unique_cost.new_known_lower_bound_seconds==="10399.4826583509926"&&a.current_root_unique_cost.exact_total_seconds===null&&a.cost.old70705==="INTERRUPTED_UNKNOWN"&&a.cost.unknown_remainder==="UNQUANTIFIED");
+  add("retained242_source_authority_exact",p.source.git_blob_sha1==="ce794a52349bf91d520929232bfeb675c551c8cc"&&p.full_literal_audit.git_blob_sha1==="9863d0448f8d9a08f93f9981ccc2a5afb8ff3365"&&p.actual_current_comparisons===132&&p.actual_current_passed===132&&p.manual_assessments===20);
+  add("old_pending_dependency_is_historical",p.current_dependency_status.source===s.failed_source&&p.current_dependency_status.admission===false&&p.current_dependency_status.native_status==="FAILED_FIRST_SOURCE_COMPILE");
+  return {schema:"p196-native242-current-actual240-donor-joins-v1",status:rows.every(x=>x.pass)?"PASS_DONOR_BINDINGS_CURRENT_CONTROL_REVIEW_PENDING":"FINDING",rows,passed:rows.filter(x=>x.pass).length,total:rows.length,failures:rows.filter(x=>!x.pass),qualification:"Metadata/source-authority joins only. Root46 actual gate checks 和 historical59/132 source suites are retained, not executed. The full public native receipt remains an opaque raw string.",donor_part_downloads:0,donor_decodes:0,native:0,provider_execution:0};
+};
