@@ -1,0 +1,146 @@
+{
+  "schema": "p196-native240repair01-exact-executable-delta-v1",
+  "actual_baseline": {
+    "head": "2bec76c0e7030b94501304e7bf4685fec26eedad",
+    "runner": {
+      "bytes": 74384,
+      "sha256": "e3e79cec7aeed91cfe06ceb04e6145a76e87768b3b857cb89b0db089ca274c70",
+      "git_blob_sha1": "79cd276282549115f363d1ab6e943eb2f70b85d5",
+      "mode": "100644"
+    },
+    "workflow": {
+      "bytes": 6839,
+      "sha256": "178f867b6efbd92dba5c066069d8d4031194d2970199b10f5de9c62df4660a07",
+      "git_blob_sha1": "fe11981d042f69d52dda29c53507e3228e3fe696",
+      "mode": "100644"
+    }
+  },
+  "current": {
+    "runner": {
+      "bytes": 79454,
+      "sha256": "3af1456276a766ab977fb1fcc4cb05ac842ae956064c8f05cb61ea62c1d06b73",
+      "git_blob_sha1": "d076e43f1931ba0827f372e49644dc356dfb996b",
+      "mode": "100644"
+    },
+    "workflow": {
+      "bytes": 6915,
+      "sha256": "f5665dcb4a211c19a14414446d30d9353771d0f6e6d614240b384e4976200ea6",
+      "git_blob_sha1": "fb3a08fee7247ce08a6f79cc9c880e39a2b4ddb5",
+      "mode": "100644"
+    }
+  },
+  "runner_groups": [
+    {
+      "id": "transport_0",
+      "before": "import urllib.request\n",
+      "after": "import email.utils\nimport urllib.error\nimport urllib.request\n",
+      "count": 1
+    },
+    {
+      "id": "transport_1",
+      "before": "    def download(self, url, destination, max_bytes):\n        require(url.startswith((\"https://raw.githubusercontent.com/\",\n                                \"https://github.com/leanprover/\",\n                                \"https://codeload.github.com/leanprover/\")),\n                \"Unexpected download origin\")\n        require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9, \"No setup time remains\")\n        destination.parent.mkdir(parents=True, exist_ok=True)\n        begin, wall = time.monotonic_ns(), time.time_ns()\n        row = {\"url\": url, \"destination\": str(destination),\n               \"started_unix_ns\": wall, \"status\": \"INCOMPLETE\"}\n        self.report[\"downloads\"].append(row)\n        try:\n            timeout = max(1, min(60, int((self.remaining() - FINAL_RESERVE_NS) / 10**9)))\n            request = urllib.request.Request(url, headers={\"User-Agent\": \"P196-pinned-public-verification\"})\n            h, count = hashlib.sha256(), 0\n            with urllib.request.urlopen(request, timeout=timeout) as response, destination.open(\"xb\") as out:\n                row[\"resolved_url\"] = response.geturl()\n                while True:\n                    require(self.remaining() > FINAL_RESERVE_NS, \"Setup cumulative deadline reached\")\n                    chunk = response.read(CHUNK)\n                    if not chunk:\n                        break\n                    count += len(chunk)\n                    require(count <= max_bytes, \"Download exceeds declared size envelope\")\n                    out.write(chunk)\n                    h.update(chunk)\n                out.flush()\n                os.fsync(out.fileno())\n            row.update({\"status\": \"COMPLETE\", \"bytes\": count, \"sha256\": h.hexdigest()})\n        finally:\n            row[\"ended_unix_ns\"] = time.time_ns()\n            row[\"elapsed_ns\"] = time.monotonic_ns() - begin\n            self.save()\n        return destination.read_bytes() if max_bytes <= 2 * CHUNK else None\n\n",
+      "after": "    def download(self, url, destination, max_bytes):\n        require(url.startswith((\"https://raw.githubusercontent.com/\",\n                                \"https://github.com/leanprover/\",\n                                \"https://codeload.github.com/leanprover/\")),\n                \"Unexpected download origin\")\n        require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9, \"No setup time remains\")\n        destination.parent.mkdir(parents=True, exist_ok=True)\n        begin, wall = time.monotonic_ns(), time.time_ns()\n        row = {\"url\": url, \"destination\": str(destination),\n               \"started_unix_ns\": wall, \"status\": \"INCOMPLETE\",\n               \"open_attempts\": []}\n        self.report[\"downloads\"].append(row)\n        budget = self.report.setdefault(\"transport_rate_limit\", {\n            \"policy\": \"HTTP429_RETRY_AFTER_BOUNDED_SAME_ORIGIN_V1\",\n            \"maximum_retries\": 2, \"maximum_reserved_wait_ns\": 90 * 10**9,\n            \"retries_started\": 0, \"reserved_wait_ns\": 0, \"actual_wait_ns\": 0})\n        try:\n            while True:\n                self.check_lease()\n                require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9,\n                        \"No setup time remains before download\")\n                timeout = max(1, min(60, int((self.remaining() - FINAL_RESERVE_NS) / 10**9)))\n                request = urllib.request.Request(url, headers={\"User-Agent\": \"P196-pinned-public-verification\"})\n                attempt = {\"ordinal\": len(row[\"open_attempts\"]) + 1,\n                           \"started_unix_ns\": time.time_ns(), \"status\": \"OPENING\"}\n                row[\"open_attempts\"].append(attempt)\n                self.save()\n                try:\n                    response = urllib.request.urlopen(request, timeout=timeout)\n                except urllib.error.HTTPError as error:\n                    attempt.update({\"status\": \"HTTP_ERROR\", \"http_status\": error.code,\n                                    \"ended_unix_ns\": time.time_ns()})\n                    retry_after = error.headers.get(\"Retry-After\") if error.headers is not None else None\n                    attempt[\"retry_after\"] = retry_after\n                    error.close()\n                    if error.code != 429 or budget[\"retries_started\"] >= budget[\"maximum_retries\"]:\n                        raise\n                    delay_seconds = 30 * (2 ** budget[\"retries_started\"])\n                    if retry_after is not None:\n                        if re.fullmatch(r\"[0-9]+\", retry_after.strip()):\n                            delay_seconds = max(delay_seconds, int(retry_after.strip()))\n                            attempt[\"retry_after_parse\"] = \"DELTA_SECONDS\"\n                        else:\n                            try:\n                                date = email.utils.parsedate_to_datetime(retry_after)\n                                if date.tzinfo is None:\n                                    raise ValueError(\"Retry-After HTTP date lacks a timezone\")\n                                delay_seconds = max(delay_seconds, int(max(0.0, date.timestamp() - time.time())) + 1)\n                                attempt[\"retry_after_parse\"] = \"HTTP_DATE_ROUNDED_UP\"\n                            except (TypeError, ValueError, OverflowError):\n                                attempt[\"retry_after_parse\"] = \"INVALID_HEADER_FALLBACK_BACKOFF\"\n                    delay_ns = delay_seconds * 10**9\n                    if (budget[\"reserved_wait_ns\"] + delay_ns > budget[\"maximum_reserved_wait_ns\"] or\n                            self.remaining() <= FINAL_RESERVE_NS + delay_ns + 5 * 10**9):\n                        attempt[\"retry_disposition\"] = \"NO_RETRY_INSUFFICIENT_CUMULATIVE_BUDGET\"\n                        raise\n                    budget[\"retries_started\"] += 1\n                    budget[\"reserved_wait_ns\"] += delay_ns\n                    attempt[\"retry_disposition\"] = \"WAIT_THEN_SAME_URL_SAME_HEADERS\"\n                    attempt[\"reserved_delay_ns\"] = delay_ns\n                    wait_begin = time.monotonic_ns()\n                    self.save()\n                    try:\n                        while time.monotonic_ns() - wait_begin < delay_ns:\n                            self.check_lease()\n                            require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9,\n                                    \"Setup deadline reached while respecting Retry-After\")\n                            remaining_wait = delay_ns - (time.monotonic_ns() - wait_begin)\n                            if remaining_wait > 0:\n                                time.sleep(min(1.0, remaining_wait / 10**9))\n                    finally:\n                        actual_wait = time.monotonic_ns() - wait_begin\n                        attempt[\"actual_wait_ns\"] = actual_wait\n                        budget[\"actual_wait_ns\"] += actual_wait\n                        self.save()\n                    continue\n                attempt.update({\"status\": \"OPENED\", \"ended_unix_ns\": time.time_ns()})\n                break\n            h, count = hashlib.sha256(), 0\n            with response, destination.open(\"xb\") as out:\n                row[\"resolved_url\"] = response.geturl()\n                while True:\n                    require(self.remaining() > FINAL_RESERVE_NS, \"Setup cumulative deadline reached\")\n                    chunk = response.read(CHUNK)\n                    if not chunk:\n                        break\n                    count += len(chunk)\n                    require(count <= max_bytes, \"Download exceeds declared size envelope\")\n                    out.write(chunk)\n                    h.update(chunk)\n                out.flush()\n                os.fsync(out.fileno())\n            row.update({\"status\": \"COMPLETE\", \"bytes\": count, \"sha256\": h.hexdigest()})\n        finally:\n            row[\"ended_unix_ns\"] = time.time_ns()\n            row[\"elapsed_ns\"] = time.monotonic_ns() - begin\n            self.save()\n        return destination.read_bytes() if max_bytes <= 2 * CHUNK else None\n\n",
+      "count": 1
+    },
+    {
+      "id": "repair_docstring",
+      "before": "\"\"\"Sole240 four-middle successor with36 exact accepted providers; no provider replay, repository build, ref write, or credential use.\"\"\"",
+      "after": "\"\"\"Sole240repair01 four-middle successor;36 exact accepted providers; full native3 gates; no provider replay or ref writes.\"\"\"",
+      "count": 1
+    },
+    {
+      "id": "packet_scope",
+      "before": "PACKET = \"research/checkpoints/four-middle-successor-core-hosted240\"",
+      "after": "PACKET = \"research/checkpoints/four-middle-successor-core-hosted240-repair01\"",
+      "count": 1
+    },
+    {
+      "id": "current_source_and_source_peer",
+      "before": "TARGETS = [{\"module\":\"OneEightLow111FourMiddleSuccessor\",\"source_origin_handoff\":\"c9571bd7ecb35984ddc23f6466858fcb0405e431\",\"source_review_blob\":\"6eb4e6c46dbf84e751d435c76a669febc3b8774e\",\"source_peer_descriptor\":\"89e0cf22e86526ce064f69b3308a3cea162e6354\",\"source_peer_readback\":\"a943b42fa5570e2ae5a43e3d6a96783068ccf388\",\"source_peer_carrier\":\"4f65ebbd84dab09dbe1558489ed0d03031d78a72\",\"source_review_scope\":\"Root wrapper refinement independently reviewed by Cap69/9, retaining genuine Audit205/18 without rerun. Cap related238 helper and current240 control authorship disclosed. Full18/17 audit and4+4 unchanged; genuine Uniform current-control completion and fresh Root797 authority remain required.\",\"source_pin\":[23220,\"db75232069b1a788df248d2c34f3ff4871f9205c103e47e272598c0d02cd5af6\"],\"source_git_sha1\":\"8bc1ea9df234dd34f460f7bfb9fd663ff0742e15\",\"source_imports\":[\"OneEightLow111SmallSurvivorSuccessor\"],\"source_commands\":[\"#check same_four_middle_low011_support\",\"#print axioms same_four_middle_low011_support\",\"#check same_small_low110_four_middle_reduction\",\"#print axioms same_small_low110_four_middle_reduction\"],\"source_queries\":[[\"check\",\"P196.Research.OneEightLow111FourMiddleSuccessor.same_four_middle_low011_support\"],[\"axioms\",\"P196.Research.OneEightLow111FourMiddleSuccessor.same_four_middle_low011_support\"],[\"check\",\"P196.Research.OneEightLow111FourMiddleSuccessor.same_small_low110_four_middle_reduction\"],[\"axioms\",\"P196.Research.OneEightLow111FourMiddleSuccessor.same_small_low110_four_middle_reduction\"]],\"audit_pin\":[21624,\"1bf15ef703cacdfb0ef136e63a259d2e54b1cea85e0b46b32dab80380fddcf2e\"],\"audit_git_sha1\":\"fc750bfe4e75a970124aa9688e42231a51908825\",\"audit_imports\":[\"OneEightLow111FourMiddleSuccessor\"],\"audit_commands\":[\"#check literal_same_four_middle_low011_support\",\"#print axioms literal_same_four_middle_low011_support\",\"#check literal_same_small_low110_four_middle_reduction\",\"#print axioms literal_same_small_low110_four_middle_reduction\"],\"audit_queries\":[[\"check\",\"P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_four_middle_low011_support\"],[\"axioms\",\"P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_four_middle_low011_support\"],[\"check\",\"P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_small_low110_four_middle_reduction\"],[\"axioms\",\"P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_small_low110_four_middle_reduction\"]],\"literal_declarations\":2,\"source_review_publication_status\":\"GENUINE_CAP69_9_CURRENT_PLUS_AUDIT205_18_PRIOR_SOURCE_ONLY\",\"source_origin_publication\":\"7432f3b45a9fda12e365e3b91af988f2204732ee\",\"source_review_publication\":\"670472c0534d1acc66d73303c8906b24af65a6eb\",\"source_origin_handoff_kind\":\"Root exact two-span wrapper-refinement delta\",\"prior_source_review_blob\":\"223b4ca84ff0630f10cc5031952c532fe0f76d2e\",\"prior_source_review_publication\":\"a387c04dc6701bd358304748fd6d324dedb8f6bf\"}]",
+      "after": "TARGETS = [{\"module\":\"OneEightLow111FourMiddleSuccessor\",\"source_origin_handoff\":\"cd604b3d79e8420f1280a5a8e8ee693cdba6bb23\",\"source_review_blob\":\"bb8a6b30048c5a333e92b2edf8656323091d0a00\",\"source_peer_descriptor\":None,\"source_peer_readback\":None,\"source_peer_carrier\":None,\"source_review_scope\":\"Genuine Root59 focused comparisons/16 assessments of Cap's measured scalar-helper repair; prior Cap69/9 and Audit205/18 retained without rerun. Full18/17 public/literal interfaces and4+4 ordered outputs unchanged; current source uncompiled/unadmitted.\",\"source_pin\":[27274,\"edc4ae81c23f42044989e976213863e7c8ebeb57933ad9d5fe276d7a1852e059\"],\"source_git_sha1\":\"cf4a3a98d520cb357f31ffef2784287d8bb98839\",\"source_imports\":[\"OneEightLow111SmallSurvivorSuccessor\"],\"source_commands\":[\"#check same_four_middle_low011_support\",\"#print axioms same_four_middle_low011_support\",\"#check same_small_low110_four_middle_reduction\",\"#print axioms same_small_low110_four_middle_reduction\"],\"source_queries\":[[\"check\",\"P196.Research.OneEightLow111FourMiddleSuccessor.same_four_middle_low011_support\"],[\"axioms\",\"P196.Research.OneEightLow111FourMiddleSuccessor.same_four_middle_low011_support\"],[\"check\",\"P196.Research.OneEightLow111FourMiddleSuccessor.same_small_low110_four_middle_reduction\"],[\"axioms\",\"P196.Research.OneEightLow111FourMiddleSuccessor.same_small_low110_four_middle_reduction\"]],\"audit_pin\":[21624,\"1bf15ef703cacdfb0ef136e63a259d2e54b1cea85e0b46b32dab80380fddcf2e\"],\"audit_git_sha1\":\"fc750bfe4e75a970124aa9688e42231a51908825\",\"audit_imports\":[\"OneEightLow111FourMiddleSuccessor\"],\"audit_commands\":[\"#check literal_same_four_middle_low011_support\",\"#print axioms literal_same_four_middle_low011_support\",\"#check literal_same_small_low110_four_middle_reduction\",\"#print axioms literal_same_small_low110_four_middle_reduction\"],\"audit_queries\":[[\"check\",\"P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_four_middle_low011_support\"],[\"axioms\",\"P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_four_middle_low011_support\"],[\"check\",\"P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_small_low110_four_middle_reduction\"],[\"axioms\",\"P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_small_low110_four_middle_reduction\"]],\"literal_declarations\":2,\"source_review_publication_status\":\"GENUINE_ROOT59_16_CURRENT_PLUS_CAP69_9_AND_AUDIT205_18_PRIOR_SOURCE_ONLY\",\"source_origin_publication\":None,\"source_review_publication\":\"18ce358c567c7937fc6cfa7ca3941f265968e7ad\",\"source_origin_handoff_kind\":\"Cap complete29-body scalar-helper repair packet with exact source delta and independent Root59/16 review\",\"prior_source_review_blob\":\"223b4ca84ff0630f10cc5031952c532fe0f76d2e\",\"prior_source_review_publication\":\"a387c04dc6701bd358304748fd6d324dedb8f6bf\",\"prior_refinement_source_review_blob\":\"6eb4e6c46dbf84e751d435c76a669febc3b8774e\",\"prior_refinement_source_review_publication\":\"670472c0534d1acc66d73303c8906b24af65a6eb\",\"prior_refinement_peer_metadata\":{\"descriptor\":\"89e0cf22e86526ce064f69b3308a3cea162e6354\",\"readback\":\"a943b42fa5570e2ae5a43e3d6a96783068ccf388\",\"carrier\":\"4f65ebbd84dab09dbe1558489ed0d03031d78a72\",\"origin_handoff\":\"c9571bd7ecb35984ddc23f6466858fcb0405e431\",\"origin_publication\":\"7432f3b45a9fda12e365e3b91af988f2204732ee\"},\"source_origin_status\":\"Exact current Cap29-body immutable source packet; Root genuine source review published; native performance and acceptance remain pending.\",\"source_review_path\":None,\"source_review_local_path\":\"source_peer/CURRENT_SOURCE_REVIEW.json\",\"source_review_origin\":{\"kind\":\"immutable_git_blob\",\"repository\":\"taco-jpg/p196-algorithm\",\"blob_sha\":\"bb8a6b30048c5a333e92b2edf8656323091d0a00\"},\"source_author_carrier\":\"6cc6f86e1835511cc9fecfdb8a2430ab0bf6551c\",\"source_author_index\":\"9140630dc394536321786f120e2eef94b44492bb\",\"source_author_readback\":\"c453e0b89d2669fec0b522790098634ec394899e\"}]",
+      "count": 1
+    },
+    {
+      "id": "result_schema",
+      "before": "\"p196-four-middle-successor-native240-result-v1\"",
+      "after": "\"p196-four-middle-successor-native240repair01-result-v1\"",
+      "count": 1
+    },
+    {
+      "id": "success_label",
+      "before": "\"PASS_FOUR_MIDDLE_SUCCESSOR_CORE\"",
+      "after": "\"PASS_FOUR_MIDDLE_SUCCESSOR_REPAIR01_CORE\"",
+      "count": 1
+    }
+  ],
+  "runner_group_count": 7,
+  "workflow_groups": [
+    {
+      "id": "workflow_name",
+      "before": "name: P196 sole four middle successor with admitted228 reuse",
+      "after": "name: P196 sole four middle successor repair01 with admitted228 reuse",
+      "count": 1
+    },
+    {
+      "id": "packet_push_and_environment",
+      "before": "research/checkpoints/four-middle-successor-core-hosted240",
+      "after": "research/checkpoints/four-middle-successor-core-hosted240-repair01",
+      "count": 2
+    },
+    {
+      "id": "concurrency_scope",
+      "before": "p196-four-middle-successor-core-single-root-custody",
+      "after": "p196-four-middle-successor-core-repair01-single-root-custody",
+      "count": 1
+    },
+    {
+      "id": "step_name",
+      "before": "Verify the exact activated runner and the sole four middle successor core",
+      "after": "Verify the exact activated runner and the repaired four middle successor core",
+      "count": 1
+    },
+    {
+      "id": "runtime_and_artifact_directory",
+      "before": "p196-four-middle-successor-core-hosted",
+      "after": "p196-four-middle-successor-core-repair01-hosted",
+      "count": 2
+    },
+    {
+      "id": "operative_workflow_path",
+      "before": ".github/workflows/p196-four-middle-successor-core.yml",
+      "after": ".github/workflows/p196-four-middle-successor-core-repair01.yml",
+      "count": 1
+    },
+    {
+      "id": "current_runner_hash",
+      "before": "e3e79cec7aeed91cfe06ceb04e6145a76e87768b3b857cb89b0db089ca274c70",
+      "after": "3af1456276a766ab977fb1fcc4cb05ac842ae956064c8f05cb61ea62c1d06b73",
+      "count": 2
+    },
+    {
+      "id": "artifact_name",
+      "before": "p196-four-middle-successor-core-native-${{ github.run_id }}-${{ github.run_attempt }}",
+      "after": "p196-four-middle-successor-core-repair01-native-${{ github.run_id }}-${{ github.run_attempt }}",
+      "count": 1
+    }
+  ],
+  "workflow_group_count": 8,
+  "whole_runner_forward": true,
+  "whole_runner_inverse": true,
+  "whole_workflow_forward": true,
+  "whole_workflow_inverse": true,
+  "staged_transport_preimage": {
+    "bytes": 78463,
+    "sha256": "95f913d5d8c21579708c5d8a47d9f3b22605f96aef877dc3d8b5aec2cb268401",
+    "git_blob_sha1": "d4af51aff15f69349464a24049b467098c4a3527",
+    "mode": "100644"
+  },
+  "retained_transport_scaffold_delta": {
+    "bytes": 10251,
+    "sha256": "343efdd7dd773cb748efcc43911b9530d1475cbb6580abe62a48cdc09945568a",
+    "git_blob_sha1": "0bc4afadaa21a271e66b05a148d5c4c71dc60ff6",
+    "mode": "100644"
+  },
+  "new_diagnostic_engine_imported": false,
+  "source_native_engine_unchanged_outside_listed_groups": true
+}

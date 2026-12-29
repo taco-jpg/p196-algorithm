@@ -1,0 +1,61 @@
+{
+  "schema": "p196-native240repair01-transport-only-scaffold-delta-v1",
+  "status": "DISABLED_SCAFFOLD_NOT_CURRENT_OPERATIVE_PREPARATION",
+  "base": {
+    "head": "2bec76c0e7030b94501304e7bf4685fec26eedad",
+    "runner": {
+      "bytes": 74384,
+      "sha256": "e3e79cec7aeed91cfe06ceb04e6145a76e87768b3b857cb89b0db089ca274c70",
+      "git_blob_sha1": "79cd276282549115f363d1ab6e943eb2f70b85d5",
+      "mode": "100644"
+    },
+    "current_control_peer": {
+      "bytes": 13975,
+      "sha256": "4f6752401e0aa71e39800009b273fedd466ec1ce0466b4b5935069f6b5283130",
+      "git_blob_sha1": "7e43d8a3e69537fac5d06097433627a74a4f07fd",
+      "mode": "100644"
+    }
+  },
+  "after": {
+    "bytes": 78463,
+    "sha256": "95f913d5d8c21579708c5d8a47d9f3b22605f96aef877dc3d8b5aec2cb268401",
+    "git_blob_sha1": "d4af51aff15f69349464a24049b467098c4a3527",
+    "mode": "100644"
+  },
+  "runner_groups": [
+    {
+      "name": "approved_standard_imports",
+      "occurrences": 1,
+      "before": "import urllib.request\n",
+      "after": "import email.utils\nimport urllib.error\nimport urllib.request\n"
+    },
+    {
+      "name": "approved_same_url_bounded_download",
+      "occurrences": 1,
+      "before": "    def download(self, url, destination, max_bytes):\n        require(url.startswith((\"https://raw.githubusercontent.com/\",\n                                \"https://github.com/leanprover/\",\n                                \"https://codeload.github.com/leanprover/\")),\n                \"Unexpected download origin\")\n        require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9, \"No setup time remains\")\n        destination.parent.mkdir(parents=True, exist_ok=True)\n        begin, wall = time.monotonic_ns(), time.time_ns()\n        row = {\"url\": url, \"destination\": str(destination),\n               \"started_unix_ns\": wall, \"status\": \"INCOMPLETE\"}\n        self.report[\"downloads\"].append(row)\n        try:\n            timeout = max(1, min(60, int((self.remaining() - FINAL_RESERVE_NS) / 10**9)))\n            request = urllib.request.Request(url, headers={\"User-Agent\": \"P196-pinned-public-verification\"})\n            h, count = hashlib.sha256(), 0\n            with urllib.request.urlopen(request, timeout=timeout) as response, destination.open(\"xb\") as out:\n                row[\"resolved_url\"] = response.geturl()\n                while True:\n                    require(self.remaining() > FINAL_RESERVE_NS, \"Setup cumulative deadline reached\")\n                    chunk = response.read(CHUNK)\n                    if not chunk:\n                        break\n                    count += len(chunk)\n                    require(count <= max_bytes, \"Download exceeds declared size envelope\")\n                    out.write(chunk)\n                    h.update(chunk)\n                out.flush()\n                os.fsync(out.fileno())\n            row.update({\"status\": \"COMPLETE\", \"bytes\": count, \"sha256\": h.hexdigest()})\n        finally:\n            row[\"ended_unix_ns\"] = time.time_ns()\n            row[\"elapsed_ns\"] = time.monotonic_ns() - begin\n            self.save()\n        return destination.read_bytes() if max_bytes <= 2 * CHUNK else None\n\n",
+      "after": "    def download(self, url, destination, max_bytes):\n        require(url.startswith((\"https://raw.githubusercontent.com/\",\n                                \"https://github.com/leanprover/\",\n                                \"https://codeload.github.com/leanprover/\")),\n                \"Unexpected download origin\")\n        require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9, \"No setup time remains\")\n        destination.parent.mkdir(parents=True, exist_ok=True)\n        begin, wall = time.monotonic_ns(), time.time_ns()\n        row = {\"url\": url, \"destination\": str(destination),\n               \"started_unix_ns\": wall, \"status\": \"INCOMPLETE\",\n               \"open_attempts\": []}\n        self.report[\"downloads\"].append(row)\n        budget = self.report.setdefault(\"transport_rate_limit\", {\n            \"policy\": \"HTTP429_RETRY_AFTER_BOUNDED_SAME_ORIGIN_V1\",\n            \"maximum_retries\": 2, \"maximum_reserved_wait_ns\": 90 * 10**9,\n            \"retries_started\": 0, \"reserved_wait_ns\": 0, \"actual_wait_ns\": 0})\n        try:\n            while True:\n                self.check_lease()\n                require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9,\n                        \"No setup time remains before download\")\n                timeout = max(1, min(60, int((self.remaining() - FINAL_RESERVE_NS) / 10**9)))\n                request = urllib.request.Request(url, headers={\"User-Agent\": \"P196-pinned-public-verification\"})\n                attempt = {\"ordinal\": len(row[\"open_attempts\"]) + 1,\n                           \"started_unix_ns\": time.time_ns(), \"status\": \"OPENING\"}\n                row[\"open_attempts\"].append(attempt)\n                self.save()\n                try:\n                    response = urllib.request.urlopen(request, timeout=timeout)\n                except urllib.error.HTTPError as error:\n                    attempt.update({\"status\": \"HTTP_ERROR\", \"http_status\": error.code,\n                                    \"ended_unix_ns\": time.time_ns()})\n                    retry_after = error.headers.get(\"Retry-After\") if error.headers is not None else None\n                    attempt[\"retry_after\"] = retry_after\n                    error.close()\n                    if error.code != 429 or budget[\"retries_started\"] >= budget[\"maximum_retries\"]:\n                        raise\n                    delay_seconds = 30 * (2 ** budget[\"retries_started\"])\n                    if retry_after is not None:\n                        if re.fullmatch(r\"[0-9]+\", retry_after.strip()):\n                            delay_seconds = max(delay_seconds, int(retry_after.strip()))\n                            attempt[\"retry_after_parse\"] = \"DELTA_SECONDS\"\n                        else:\n                            try:\n                                date = email.utils.parsedate_to_datetime(retry_after)\n                                if date.tzinfo is None:\n                                    raise ValueError(\"Retry-After HTTP date lacks a timezone\")\n                                delay_seconds = max(delay_seconds, int(max(0.0, date.timestamp() - time.time())) + 1)\n                                attempt[\"retry_after_parse\"] = \"HTTP_DATE_ROUNDED_UP\"\n                            except (TypeError, ValueError, OverflowError):\n                                attempt[\"retry_after_parse\"] = \"INVALID_HEADER_FALLBACK_BACKOFF\"\n                    delay_ns = delay_seconds * 10**9\n                    if (budget[\"reserved_wait_ns\"] + delay_ns > budget[\"maximum_reserved_wait_ns\"] or\n                            self.remaining() <= FINAL_RESERVE_NS + delay_ns + 5 * 10**9):\n                        attempt[\"retry_disposition\"] = \"NO_RETRY_INSUFFICIENT_CUMULATIVE_BUDGET\"\n                        raise\n                    budget[\"retries_started\"] += 1\n                    budget[\"reserved_wait_ns\"] += delay_ns\n                    attempt[\"retry_disposition\"] = \"WAIT_THEN_SAME_URL_SAME_HEADERS\"\n                    attempt[\"reserved_delay_ns\"] = delay_ns\n                    wait_begin = time.monotonic_ns()\n                    self.save()\n                    try:\n                        while time.monotonic_ns() - wait_begin < delay_ns:\n                            self.check_lease()\n                            require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9,\n                                    \"Setup deadline reached while respecting Retry-After\")\n                            remaining_wait = delay_ns - (time.monotonic_ns() - wait_begin)\n                            if remaining_wait > 0:\n                                time.sleep(min(1.0, remaining_wait / 10**9))\n                    finally:\n                        actual_wait = time.monotonic_ns() - wait_begin\n                        attempt[\"actual_wait_ns\"] = actual_wait\n                        budget[\"actual_wait_ns\"] += actual_wait\n                        self.save()\n                    continue\n                attempt.update({\"status\": \"OPENED\", \"ended_unix_ns\": time.time_ns()})\n                break\n            h, count = hashlib.sha256(), 0\n            with response, destination.open(\"xb\") as out:\n                row[\"resolved_url\"] = response.geturl()\n                while True:\n                    require(self.remaining() > FINAL_RESERVE_NS, \"Setup cumulative deadline reached\")\n                    chunk = response.read(CHUNK)\n                    if not chunk:\n                        break\n                    count += len(chunk)\n                    require(count <= max_bytes, \"Download exceeds declared size envelope\")\n                    out.write(chunk)\n                    h.update(chunk)\n                out.flush()\n                os.fsync(out.fileno())\n            row.update({\"status\": \"COMPLETE\", \"bytes\": count, \"sha256\": h.hexdigest()})\n        finally:\n            row[\"ended_unix_ns\"] = time.time_ns()\n            row[\"elapsed_ns\"] = time.monotonic_ns() - begin\n            self.save()\n        return destination.read_bytes() if max_bytes <= 2 * CHUNK else None\n\n"
+    }
+  ],
+  "whole_inverse": true,
+  "approved_transport_review": {
+    "path": "CURRENT_CONTROL_REVIEW.json",
+    "bytes": 10742,
+    "sha256": "d5f37d2b881137f707fbd07f5f330fcbeda01b4429bf238cdeb76fe58742914c",
+    "git_blob_sha1": "c63e93c17042e5190df08888fa60e3b37658ff37",
+    "mode": "100644",
+    "whole_readback": true
+  },
+  "approved_transport_publications": [
+    "041cc90e205907e2ad4ead5899d22d7cbb7c0fc3",
+    "c93daf17efa855271e86b63bf321e87ea98d0dfd",
+    "e343755e69233ad1803e087aac376a701ca7c347"
+  ],
+  "retained_target_source_is_failed_historical_preimage": true,
+  "repaired_source_selected": false,
+  "new_source_pin": null,
+  "new_source_review": null,
+  "provider_changes": 0,
+  "mathematical_source_changes": 0,
+  "audit_changes": 0,
+  "other_runner_changes": 0
+}
