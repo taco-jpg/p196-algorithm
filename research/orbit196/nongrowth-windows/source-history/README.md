@@ -12,5 +12,6 @@ These archives preserve original mathematical work, exact source variants and th
 | Same-row predecessor continuations and the generic fourth-entry counterexample | [Predecessor continuation history](predecessor-continuations-and-generic-counterexample/README.md) |
 | Predecessor profiles and four-row carry restrictions | [Exact source and verification history](predecessor-and-four-row-profiles/README.md) |
 | First-hit predecessors, correlated windows and growing carries | [Exact source, failure and recovery history](first-hit-and-growing-carries/README.md) |
+| Orbit-band restrictions, exact carry histories and finite occurrences | [Original source, failure and continuation history](orbit-bands-and-carry-histories/README.md) |
 
 The sole global obligation ledger is [docs/OPEN_PROBLEMS.md](../../../../docs/OPEN_PROBLEMS.md#authoritative-obligation-table). Each archive retains its historical labels and local provenance without introducing a separate current backlog.

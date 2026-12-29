@@ -1,0 +1,66 @@
+import P196.Agent104P620Witness.ActualPrefix
+
+/-! Unexecuted exact-occurrence certificate support. Every concrete block must be
+checked by Lean's kernel; generated decimal literals are not proof evidence.
+No external evaluation shortcuts are used. -/
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 12000000
+
+namespace Actual196BandOccurrence
+open Lychrel196 DecimalDigits SevenColumnProjection
+
+def boundary000000 : Nat := 196
+
+theorem at000000 : orbit 196 0 = boundary000000 := rfl
+
+theorem join_orbit (a b x y : Nat)
+    (ha : orbit 196 a = x) (hb : orbit x b = y) :
+    orbit 196 (a+b) = y := by
+  rw [LychrelCertificates.orbit_add,ha]
+  exact hb
+
+/-- Structural decimal lookup; only the required final positions are evaluated. -/
+def decimalDigit (n : Nat) : Nat → Nat
+  | 0 => n % 10
+  | i+1 => decimalDigit (n/10) i
+
+theorem decimalDigit_bounded (n i : Nat) : decimalDigit n i ≤ 9 := by
+  induction i generalizing n with
+  | zero =>
+      change n % 10 ≤ 9
+      omega
+  | succ i ih =>
+      exact ih (n/10)
+
+theorem value_decimalDigit (n L : Nat) (hupper : n < 10^L) :
+    DecimalDigits.value (decimalDigit n) L = n := by
+  induction L generalizing n with
+  | zero =>
+      have hsmall : n < 1 := by simpa only [Nat.pow_zero] using hupper
+      have hn : n = 0 := by omega
+      simpa only [DecimalDigits.value] using hn.symm
+  | succ L ih =>
+      rw [DecimalDigits.value_shift]
+      change n % 10 + 10 * DecimalDigits.value (decimalDigit (n/10)) L = n
+      have hquot : n/10 < 10^L := by
+        apply (Nat.div_lt_iff_lt_mul (by decide : 0 < 10)).2
+        simpa only [Nat.pow_succ] using hupper
+      rw [ih (n/10) hquot]
+      exact Nat.mod_add_div n 10
+
+theorem canonical_decimalDigit (n L : Nat)
+    (hL : 0 < L) (hupper : n < 10^L)
+    (hlead : 0 < decimalDigit n (L-1)) :
+    Canonical n (decimalDigit n) L := by
+  exact ⟨hL,(fun i _hi => decimalDigit_bounded n i),hlead,
+    value_decimalDigit n L hupper⟩
+
+#print axioms at000000
+#print axioms join_orbit
+#print axioms decimalDigit_bounded
+#print axioms value_decimalDigit
+#print axioms canonical_decimalDigit
+end Actual196BandOccurrence
