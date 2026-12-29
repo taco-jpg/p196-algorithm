@@ -21,7 +21,7 @@ OUT = Path(os.environ["RUNNER_TEMP"]) / "p196-2fda-checkpoint162"
 OUT.mkdir(parents=True, exist_ok=True)
 BRANCH = "research/2fda-checkpoint162-native"
 ORIGINAL_BASE = "9b8209e865bf78c5108dc6fa548de3c27adde983"
-FROZEN_PREPARATION = "d44f14cf813db0b19fb8e804833cd2a647446d71"
+FROZEN_PREPARATION = "b5db5674e1232154f822c03916b6d48629002a81"
 PREFIX = "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation"
 WORKFLOW = ".github/workflows/research-2fda-checkpoint162-publication.yml"
 DRIVER = ".github/scripts/publish-2fda-checkpoint162.py"
@@ -34,11 +34,16 @@ STATE = {
     "branch": BRANCH,
     "original_base": ORIGINAL_BASE,
     "frozen_preparation": FROZEN_PREPARATION,
-    "native_pairs": 17,
-    "native_public_endpoints": 79,
-    "finite_diagnostic_endpoints": 4,
-    "endpoint_scope": "Public export counts include actual-orbit restrictions, history maps, generic arithmetic support and finite checkpoints; they do not count independent exclusions.",
-    "new_public_endpoints": 75,
+    "native_pairs": 63,
+    "native_public_endpoints": 317,
+    "finite_checkpoint_blocks": 12,
+    "finite_certified_through": 6144,
+    "endpoint_scope": "Counts are checked artifact interfaces, including attributed historical compatibility interfaces, arithmetic helpers, history projections and finite checkpoints; they are not counts of new mathematical results.",
+    "historical_compatibility_modules_zero_novelty": 1,
+    "additional_historical_interfaces_zero_novelty": 5,
+    "legacy_duplicate011_disclosed": True,
+    "legacy_duplicate011_new_credit": 0,
+    "new_public_endpoints": 313,
     "historical_cache_pairs": 1,
     "historical_cache_endpoints": 4,
     "new_canonical_admissions": 0,
@@ -251,9 +256,10 @@ def main():
     message = OUT / "commit-message.txt"
     message.write_text(
         "Archive checkpoint162 native evidence and regenerate the canonical research catalog\n\n"
-        "Preserve17 checked pairs including one historical cache,75 new exports, and exact failed variants.\n"
-        "Scope: actual-orbit restrictions, exact history maps, generic arithmetic support and4 finite checkpoints.\n"
+        "Preserve 63 checked pairs including one historical cache, 313 newly checked export entries, and exact failed variants.\n"
+        "Scope: actual-orbit restrictions, exact history maps, generic arithmetic support and 12 finite checkpoint blocks.\n"
         "Owned registry count remains 261; Decimal196 is open.\n"
+        "The unexpected legacy duplicate011 is disclosed with zero additional mathematical credit.\n"
         "All seven repository publication gates passed on the hosted runner. No native proof or\n"
         "opaque object decoding was repeated. All source and transport identities preserve original bytes.\n\n"
         + json.dumps({"run_id": STATE["run_id"], "checked_tree": STATE["checked_tree"],

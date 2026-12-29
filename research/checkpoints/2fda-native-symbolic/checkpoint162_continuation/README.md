@@ -1,45 +1,51 @@
-# Checkpoint162: exact actual-orbit restrictions and retained continuation
+# Checkpoint162: checked actual-orbit exclusions and continuation
 
-This publication freezes native evidence through attempt007. Decimal196 and the complete actual first-palindrome k1 obligation remain open. The accepted result table contains sixteen newly checked modules with75 public exports, plus one exact historical cache recovery with4 exports. Export counts include arithmetic helpers and history projections; they do not count independent exclusions.
+Decimal196 and the complete actual first-hit k1 statement remain open. This snapshot accepts original native results through attempt013. Guarded attempt014 contains source candidates until their own strict build, unchanged-object official kernel replay and imported type/axiom audit all pass.
 
-## Main mathematical result
+## Verified mathematical changes
 
-For every actual decimal196 orbit position, take a canonical digit map of width at least5. If the first four column sums are
+The original b0 branch is excluded. Under the unchanged original history hypotheses for the actual prefix `[9,9,11,5+9*z]`, the remaining case has `z=0` and source bit `b=1`, with the same predecessor `[4,14,15,2]`. This restricts that original history, not all possible first-hit histories. See the [original result](attempt010/full-originals/cap-four-nine-twelve-exclusion/result.json).
 
-`[10,13,6+j+9*u,8-j+9*r]`, with `j,u,r<2`,
+The complete supplied original r1 history is excluded. The same canonical E row with prefix `[14,16,17,9]` grows to A with prefix `[5,12,15,8]`, and that same A nongrows to B with prefix `[11,5,11,18]`. The fifth-column equations force A's fifth coefficient to equal 9 and E's to equal 18. Both possible fourth coefficients of E's same nongrowing predecessor conflict with its forced-growing fifth bound. The theorem preserves the original width-at-least-five hypothesis, exact clocks, widths, full maps and carry ports. It derives the stronger width bound. The original b1-to-E entrance, r0 exclusion and their exact composition are still candidates in this snapshot. See the [r1 original result](attempt013/full-originals/cap-eone-original-history/result.json) and [complete source](attempt013/full-originals/cap-eone-original-history/source.lean.txt).
 
-then Lean proves `j=0`, `u=1`, and `r=1`. Seven of the eight parameter choices are excluded. The sole surviving column-sum prefix is `[10,13,15,17]`. These are column sums, not the decimal digits of the integer.
+The repaired general fifth-column theorem excludes the actual prefix `[9,9,13,2+9*a,7+9*k]` under its explicit width and bit hypotheses. Two inherited interfaces in that module receive zero new mathematical credit. Its [original result](attempt013/full-originals/cap-nine-nine-thirteen-fifth-obstruction/result.json) and complete source are retained.
 
-The proof retains the exact canonical digit maps, widths, times, complete column maps, transition modes and carry values along its earlier non-growing chain:
+The construction lane has checked the repaired SAME-Q and third-zero histories, including the actual `[10,0,11]` obstruction at widths at least 4. The original row witnesses and all reverse projections are retained. Explicit growing residuals remain open. A downstream missing import was rejected by strict compilation; its exact failed source, log and blocked descendants remain preserved.
 
-`[10,13,15,17] <- [5,6,17,18] <- [2,13,8,9] <- [1,6,14,9]`.
+The finite certificate reaches step6144 through twelve accepted checkpoint blocks. Later prepared blocks and any infinite-orbit conclusion are unaccepted.
 
-This does not exclude the entire band. It is a uniform necessary condition at every actual orbit position satisfying the displayed hypotheses. The accepted source is [Actual196BandP1EscapeRestriction](../checkpoint162_native/attempt007/candidates/P196/Actual196BandP1EscapeRestriction.lean.txt); its full original result is [orbit-band-pone/result.json](native-originals/attempt007/orbit-band-pone/result.json).
+## Acceptance and attribution
 
-## Other accepted progress
+The [acceptance table](native-acceptance.json) records 63 accepted source/object pairs and 317 public export entries: 62 newly checked module artifacts with 313 export entries, plus one historical cache recovery with four. Counts include arithmetic helpers, history projections and attributed compatibility interfaces. They are not counts of independent exclusions or new mathematical results.
 
-The cap continuation preserves the earlier actual chain from `[10,5,0,9]` through `[5,2,10,9]`, `[2,11,4,9]`, and `[1,5,12,9]`, then a genuine growing predecessor in the family `[10,4+9*a,8+9*b,1+9*c]`. The remaining alternatives are retained.
+Attempt013 accepted seven modules and 32 exports. Five exported interfaces receive zero new mathematical credit: three historical R5 compatibility endpoints and two inherited fifth-obstruction interfaces. Static R5/R6/R7/R8 fragments and structural copies remain attributed; compiling compatibility code does not establish novelty.
 
-The construction continuation refines the original SAME history with prefix `[10,14,6+9*b,9+9*c]`: the supplied complete carry record forces `b=0`. It retains the original `c` and the exact earlier non-growing row `[5,7,3,4+5*c]`, followed by a genuine growing predecessor `[14,2+9*u,1+9*v,3+5*c+9*r]`. The smaller predecessor width, full maps and carry values remain part of the returned history.
+Only `propext`, `Classical.choice` and `Quot.sound` are allowed in accepted results. Failed compilations, recovery `sorryAx` in error output, blocked descendants, source reviews and finite experiments are never promoted to accepted theorems. Each accepted object's exact bytes remain unchanged through official replay and imported audit.
 
-The earlier E-family result forces `p=z=1` for its actual family `[14,7+9*p,8+9*z,9*r]` under the original hypotheses, retaining the remaining `r` choice. The exact original construction histories are lifted through the checked restrictions rather than replaced with unconstrained local rows.
+| Primary attempt | Passed modules | Passed exports | Strict failures | Blocked |
+|---|---:|---:|---:|---:|
+| 009 | 8 | 23 | 5 | 8 |
+| 010 | 10 | 63 | 3 | 3 |
+| 011 | 10 | 63 | 1 | 1 |
+| 012 | 3 | 11 | 2 | 1 |
+| 013 | 7 | 32 | 3 | 6 |
 
-The finite certificate has a checked kernel bridge and three checked blocks, reaching orbit step1536. The supplied later band occurrences at steps17228/17229 and18586/18587 are diagnostic data. Their full finite certificate is still outside this acceptance table. In particular, the observed later band has a different reverse carry from the narrower original entry, so it is not a counterexample to that stronger history-qualified obligation.
+## Unexpected duplicate execution
 
-All accepted modules, exact source/object identities, actual commands, public theorem names and stage timings appear in [native-acceptance.json](native-acceptance.json).
+A second run of the unchanged native011 commit repeated 31 native stages: three for each of ten accepted targets and one failed strict compilation. All ten repeated raw objects are byte-for-byte identical to the primary objects. The cause is not established. The primary run remains the acceptance authority; the duplicate earns zero credit.
 
-## Exact verification boundary
+The complete duplicate ZIP is retained in Library. The [incident report](../checkpoint162_native/unexpected-duplicate011/incident.json) and all changed original UTF8 members are retained publicly. Earlier immutable records remain intact. Any blanket claim that no source was subsequently rerun is superseded by this correction.
 
-Each accepted pair passed strict Lean4.19.0 compilation with warnings treated as errors, official kernel replay of the unchanged compiled object, and an imported type/axiom audit of every declared public theorem. Only `propext`, `Classical.choice`, and `Quot.sound` are permitted. Inputs and output identities were checked before and after. Accepted provider proofs were not rebuilt or replayed in later batches.
+Starting with native013, a fail-closed guard checks the exact workflow and commit before runtime restoration or proof execution. It skips repeated run attempts and any commit with an earlier run of the same workflow. Native013's [original guard record](attempt013/full-originals/deduplication.json) shows one original run and no prior matching run. This does not disable historical workflow revisions.
 
-The historical Ports cache recovery is explicitly separate from new mathematics. Failed sources, original compiler messages, blocked target receipts and failed metadata preparations are retained byte-for-byte. A failed compiler run can print error-recovery axioms; no such run is accepted as a proof.
+## Preservation and reproduction
 
-## Archived material and live continuation
+Current and failed sources, original strict/replay/imported-audit outputs, exact repairs, accepted object transports and peer reviews are preserved. The [original ZIP custody index](original-artifacts.json) records complete archive hashes and Library identifiers. Full original text members for attempts009 through013 are in their attempt directories. Archived Lean files use `.lean.txt` to keep preservation separate from canonical module registration; complete executable sources are also saved in Library archives.
 
-The archive includes all289 original UTF-8 members from attempts001 through007,107 unique author artifacts with complete input/output contracts and reproductions, and the exact frozen native tree. Accepted binary objects have public gzip/base64 transports with full original binary identities. Original workflow ZIPs are also retained in the user's Library; their IDs and digests are recorded in [original-artifacts.json](original-artifacts.json).
+Accepted dependencies are restored from exact existing transports. They are not rebuilt for publication. Temporary-file recovery after a host reconnect restores saved originals without rerunning proofs.
 
-[author-artifacts/INDEX.json](author-artifacts/INDEX.json) maps every author snapshot to its original labels and full byte identities. Historical source-only labels are preserved. Native acceptance is established only by the separate original checked results.
+Canonical publication retains all seven repository gates: catalog generation and checking, references, checkpoint auditing, preservation auditing, documentation language and changed-file verification against fresh main. The owned registry count remains 261 with zero new canonical admissions. The existing continuation branch is retained.
 
-Attempt008 was activated at commit `7c2359301f8ffa83581be6d8cdee315c022340a9` with seventeen candidate modules and102 public exports, reusing183 accepted provider pairs. It covers the repaired cap restriction, narrower fifth-column correlations, p1 terminal histories, construction SAME-U restrictions, and finite blocks004 through008. Its results are deliberately outside this frozen through007 acceptance table and will be recorded by the continuing run.
+## Current continuation
 
-The single existing owned branch is retained for continuous research. Publication uses the seven unchanged whole-repository gates; it neither changes the mathematical definitions nor adds a canonical registry admission. The paused scheduler remains paused.
+Guarded native014 checks the exact original b1-to-E bridge, repaired r0 interfaces and fifth equations, the supplied r0 exclusion and original `[9,9,11,5+9*z]` composition. It also checks the blocked SAME `[4,4,10,D]` continuation and the new actual `[10,9,11]` obstruction. These candidates have no native acceptance until all original gates pass. The automation remains paused; research continues from the exact saved checkpoint.
