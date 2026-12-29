@@ -1,0 +1,122 @@
+import LiteralNormalizedTrimEndpoints
+namespace Fusion196.LiteralNormalizedTrimCriterion
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralCapDecoupling Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedTrimLedger
+open Fusion196.LiteralNormalizedTrimEndpoints
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Complete trim≥1 and trim≥2 criterion at a nonempty canonical
+left cap. Flat steps never shrink this cap; growth steps can
+shrink it only at the two explicit endpoint signatures. -/
+theorem canonical_endpoint_trim (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hc : CanonicalCore C) (p : List Nat) (a : Nat) (he : C.left=p++[a]) :
+    ∃ u zs, Segment (initial (sampleOverflow C)) p zs u ∧
+      u.low≤1 ∧ u.overflow=sampleOverflow C ∧
+      (sampleOverflow C=0 →
+        (1≤leftTrim C ↔ (a+u.low)/10=C.symbol/10) ∧ leftTrim C≤1) ∧
+      (sampleOverflow C=1 →
+        (1≤leftTrim C ↔ (C.symbol=6∧a=15)∨(C.symbol=12∧a=3)) ∧
+        (2≤leftTrim C ↔
+          (C.symbol=6∧a=15∧u.delay.toNat+u.low=7)∨
+          (C.symbol=12∧a=3∧u.delay.toNat+u.low=3))) := by
+  obtain ⟨u,zs,hseg,hl,hg,ha,hy⟩ := last_two_original C hp hs p a he
+  have hne : a≠C.symbol := by
+    have hh := hc.1
+    rw [he,List.reverse_append] at hh
+    simpa using hh
+  have h1 := trim_one_iff_of_last_two C u zs a hy hp hs
+  have h2 := trim_two_iff_of_last_two C u zs a hy hp hs
+  refine ⟨u,zs,hseg,hl,hg,?_,?_⟩
+  · intro h
+    have h0 : u.overflow=0 := hg.trans h
+    rw [h0] at h1 h2
+    exact ⟨h1.trans (flat_trim_one _ _ _ hs ha hl),by
+      have hn := flat_trim_two_excluded a C.symbol u.low u.delay.toNat hs ha hl hne
+      have hn' := fun hh=>hn (h2.mp hh)
+      omega⟩
+  · intro h
+    have h0 : u.overflow=1 := hg.trans h
+    rw [h0] at h1 h2
+    exact ⟨h1.trans (growth_trim_one _ _ _ hs ha hl hne),
+      h2.trans (growth_trim_two _ _ _ _ hs ha hl hne)⟩
+
+theorem empty_left_trim (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (he : C.left=[]) :
+    leftTrim C=(if C.symbol=6 then 1 else 0) := by
+  unfold leftTrim
+  rw [advance_left_update C hp hs,(advance_cert C hp hs).toggle,he]
+  rcases hs with h6|h12
+  · rw [h6]
+    decide +kernel
+  · rw [h12]
+    decide +kernel
+
+theorem canonical_flat_never_shrinks (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hc : CanonicalCore C) (hg : sampleOverflow C=0) :
+    C.left.length≤(normAdvance C).left.length := by
+  have hb := left_trim_balance C hp hs
+  have ht : leftTrim C≤1 := by
+    cases he : C.left.reverse with
+    | nil =>
+      have hh : C.left=[] := by
+        have h := congrArg List.reverse he
+        simpa using h
+      rw [empty_left_trim C hp hs hh]
+      split <;> omega
+    | cons a ps =>
+      have hh : C.left=ps.reverse++[a] := by
+        have h := congrArg List.reverse he
+        simpa using h
+      obtain ⟨u,zs,hseg,hl,hg',hf,hg''⟩ := canonical_endpoint_trim C hp hs hc _ _ hh
+      exact (hf hg).2
+  omega
+
+theorem left_trim_stock_le (C : LimitCap) (t : Nat)
+    (h : ∀ j<t, leftTrim (normAt C j)≤1) : leftTrimStock C t≤t := by
+  induction t with
+  | zero => simp [leftTrimStock]
+  | succ t ih =>
+    have h1 := ih (fun j hj=>h j (by omega))
+    have h2 := h t (by omega)
+    change leftTrimStock C t + leftTrim (normAt C t)≤t+1
+    omega
+
+theorem left_trim_stock_strict (C : LimitCap) (t : Nat)
+    (h : ∀ j<t, leftTrim (normAt C j)≤1)
+    (hz : ∃ j<t, leftTrim (normAt C j)=0) : leftTrimStock C t<t := by
+  induction t with
+  | zero => obtain ⟨j,hj,_⟩ := hz; omega
+  | succ t ih =>
+    obtain ⟨j,hj,hzero⟩ := hz
+    have hbound := fun i (hi : i<t)=>h i (by omega)
+    change leftTrimStock C t+leftTrim (normAt C t)<t+1
+    by_cases hEq : j=t
+    · subst j
+      rw [hzero]
+      have hle := left_trim_stock_le C t hbound
+      omega
+    · have hlt := ih hbound ⟨j,by omega,hzero⟩
+      have ht := h t (by omega)
+      omega
+
+/-- Bounded-prefix sufficient growth criterion only. A return
+could still have some multi-trim steps compensating zero trims;
+the previous endpoint theorem locates those exactly. -/
+theorem bounded_trim_prefix_growth (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (t : Nat)
+    (h : ∀ j<t, leftTrim (normAt C j)≤1)
+    (hz : ∃ j<t, leftTrim (normAt C j)=0) :
+    C.left.length<(normAt C t).left.length :=
+  (left_trim_strict_growth C hp hs t).mpr (left_trim_stock_strict C t h hz)
+
+#print axioms canonical_endpoint_trim
+#print axioms empty_left_trim
+#print axioms canonical_flat_never_shrinks
+#print axioms left_trim_stock_le
+#print axioms left_trim_stock_strict
+#print axioms bounded_trim_prefix_growth
+end Fusion196.LiteralNormalizedTrimCriterion

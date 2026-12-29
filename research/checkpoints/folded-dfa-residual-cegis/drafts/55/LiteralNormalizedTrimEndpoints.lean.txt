@@ -1,0 +1,149 @@
+import LiteralNormalizedTrimLedger
+namespace Fusion196.LiteralNormalizedTrimEndpoints
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedTrimLedger
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem segment_snoc {s t : State} {p ys : List Nat} {x : Nat}
+    (h : Segment s (p++[x]) ys t) :
+    ∃ u zs, Segment s p zs u ∧ Transition u x t ∧ ys=zs++[emit u x t.high] := by
+  induction p generalizing s ys with
+  | nil =>
+    cases h with
+    | cons e htail =>
+      cases htail
+      exact ⟨s,[],.nil s,e,rfl⟩
+  | cons a p ih =>
+    cases h with
+    | cons e htail =>
+      obtain ⟨u,zs,hpre,hx,he⟩ := ih htail
+      exact ⟨u,_,.cons e hpre,hx,by rw [he]; rfl⟩
+
+theorem segment_end_low_bit {s t : State} {p ys : List Nat}
+    (h : Segment s p ys t) (hl : s.low≤1) : t.low≤1 := by
+  induction h with
+  | nil => exact hl
+  | @cons s u t a p ys he htail ih =>
+    apply ih
+    have he' := congrArg State.low he.2.2.2.2
+    change u.low=(a+s.low)/10 at he'
+    have ha := he.1
+    omega
+
+theorem segment_overflow_same {s t : State} {p ys : List Nat}
+    (h : Segment s p ys t) : t.overflow=s.overflow := by
+  induction h with
+  | nil => rfl
+  | @cons s u t a p ys he htail ih =>
+    have he' := congrArg State.overflow he.2.2.2.2
+    rw [ih,he']
+    rfl
+
+def endLast (g a x l : Nat) : Nat :=
+  (x+(a+l)/10)%10 + if g=0 then (x+x/10)%10 else (a+x/10)%10
+
+def endPrevious (g a x l d : Nat) : Nat :=
+  (a+l)%10 + if g=0 then (a+x/10)%10 else d
+
+/-- The two boundary output digits are the original outgoing digits,
+not an independent choice of right-side carry. The low flag is the
+one before the last literal cap letter, the delay is the original
+state at that cut. The terminal-side carry is exactly x/10. -/
+theorem last_two_original (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (p : List Nat) (a : Nat) (he : C.left=p++[a]) :
+    ∃ u zs, Segment (initial (sampleOverflow C)) p zs u ∧
+      u.low≤1 ∧ u.overflow=sampleOverflow C ∧ a≤18 ∧
+      (advance C).left=zs++[
+        endPrevious u.overflow a C.symbol u.low u.delay.toNat,
+        endLast u.overflow a C.symbol u.low] := by
+  have h := (advance_port_segments C hp hs).1
+  rw [he] at h
+  obtain ⟨v,ws,hpre,hx,hout⟩ := segment_snoc h
+  obtain ⟨u,zs,hu,ha,hws⟩ := segment_snoc hpre
+  have hl := segment_end_low_bit hu (by simp [initial])
+  have hg := segment_overflow_same hu
+  change u.overflow=sampleOverflow C at hg
+  have hvhi := hx.2.2.2.1
+  change (C.symbol+C.symbol/10)/10=v.high at hvhi
+  have hvhigh : v.high=C.symbol/10 := by
+    rcases hs with h6|h12
+    · rw [h6] at hvhi ⊢
+      omega
+    · rw [h12] at hvhi ⊢
+      omega
+  have hv : v=nextState u a (C.symbol/10) := by
+    rw [←hvhigh]
+    exact ha.2.2.2.2
+  refine ⟨u,zs,hu,hl,hg,ha.1,?_⟩
+  rw [hout,hws,hv]
+  simp [emit,nextState,stablePort,endLast,endPrevious,List.append_assoc]
+  split <;> simp_all
+  rw [←Int.natCast_add]
+  rfl
+
+theorem trim_one_iff_of_last_two (C : LimitCap) (u : State) (zs : List Nat) (a : Nat)
+    (h : (advance C).left=zs++[endPrevious u.overflow a C.symbol u.low u.delay.toNat,
+      endLast u.overflow a C.symbol u.low]) (hp : Physical (C.word 1))
+    (hs : StableSix C) :
+    1≤leftTrim C ↔ endLast u.overflow a C.symbol u.low=toggleSix C.symbol := by
+  unfold leftTrim
+  rw [h,(advance_cert C hp hs).toggle,List.reverse_append]
+  simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,List.cons_append]
+  change 1≤(stripHead (toggleSix C.symbol)
+    (endLast u.overflow a C.symbol u.low::endPrevious u.overflow a C.symbol u.low u.delay.toNat::zs.reverse)).1 ↔ _
+  by_cases h : endLast u.overflow a C.symbol u.low=toggleSix C.symbol <;>
+    simp [stripHead,h]
+
+theorem trim_two_iff_of_last_two (C : LimitCap) (u : State) (zs : List Nat) (a : Nat)
+    (h : (advance C).left=zs++[endPrevious u.overflow a C.symbol u.low u.delay.toNat,
+      endLast u.overflow a C.symbol u.low]) (hp : Physical (C.word 1))
+    (hs : StableSix C) :
+    2≤leftTrim C ↔ endLast u.overflow a C.symbol u.low=toggleSix C.symbol ∧
+      endPrevious u.overflow a C.symbol u.low u.delay.toNat=toggleSix C.symbol := by
+  unfold leftTrim
+  rw [h,(advance_cert C hp hs).toggle,List.reverse_append]
+  simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,List.cons_append]
+  change 2≤(stripHead (toggleSix C.symbol)
+    (endLast u.overflow a C.symbol u.low::endPrevious u.overflow a C.symbol u.low u.delay.toNat::zs.reverse)).1 ↔ _
+  by_cases h1 : endLast u.overflow a C.symbol u.low=toggleSix C.symbol <;>
+    by_cases h2 : endPrevious u.overflow a C.symbol u.low u.delay.toNat=toggleSix C.symbol <;>
+    simp [stripHead,h1,h2]
+
+theorem flat_trim_one (a x l : Nat) (hx : x=6∨x=12) (ha : a≤18) (hl : l≤1) :
+    endLast 0 a x l=toggleSix x ↔ (a+l)/10=x/10 := by
+  rcases hx with rfl|rfl <;> simp [endLast,toggleSix] <;> omega
+
+theorem flat_trim_two_excluded (a x l d : Nat) (hx : x=6∨x=12) (ha : a≤18)
+    (hl : l≤1) (hne : a≠x) :
+    ¬(endLast 0 a x l=toggleSix x ∧ endPrevious 0 a x l d=toggleSix x) := by
+  rcases hx with rfl|rfl <;> simp [endLast,endPrevious,toggleSix] <;> omega
+
+theorem growth_trim_one (a x l : Nat) (hx : x=6∨x=12) (ha : a≤18)
+    (hl : l≤1) (hne : a≠x) :
+    endLast 1 a x l=toggleSix x ↔ (x=6∧a=15)∨(x=12∧a=3) := by
+  have hb : (a+l)/10≤1 := by omega
+  have hr : (a+l)/10=0∨(a+l)/10=1 := by omega
+  rcases hx with rfl|rfl <;> rcases hr with hc|hc <;>
+    simp [endLast,toggleSix,hc] <;> omega
+
+theorem growth_trim_two (a x l d : Nat) (hx : x=6∨x=12) (ha : a≤18)
+    (hl : l≤1) (hne : a≠x) :
+    (endLast 1 a x l=toggleSix x ∧ endPrevious 1 a x l d=toggleSix x) ↔
+      (x=6∧a=15∧d+l=7)∨(x=12∧a=3∧d+l=3) := by
+  rw [growth_trim_one a x l hx ha hl hne]
+  rcases hx with rfl|rfl <;> simp [endPrevious,toggleSix] <;> omega
+
+#print axioms segment_snoc
+#print axioms segment_end_low_bit
+#print axioms segment_overflow_same
+#print axioms last_two_original
+#print axioms trim_one_iff_of_last_two
+#print axioms trim_two_iff_of_last_two
+#print axioms flat_trim_one
+#print axioms flat_trim_two_excluded
+#print axioms growth_trim_one
+#print axioms growth_trim_two
+end Fusion196.LiteralNormalizedTrimEndpoints

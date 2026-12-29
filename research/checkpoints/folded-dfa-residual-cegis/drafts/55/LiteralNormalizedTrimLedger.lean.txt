@@ -1,0 +1,60 @@
+import LiteralNormalizedLeft
+namespace Fusion196.LiteralNormalizedTrimLedger
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedCycle
+set_option autoImplicit false
+set_option Elab.async false
+
+def leftTrim (C : LimitCap) : Nat :=
+  (stripHead (advance C).symbol (advance C).left.reverse).1
+
+theorem left_trim_balance (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) :
+    (normAdvance C).left.length+leftTrim C=C.left.length+1 := by
+  have hh := congrArg List.length (stripHead_decomp (advance C).symbol (advance C).left.reverse)
+  simp only [List.length_reverse,List.length_append,List.length_replicate] at hh
+  have hi := (advance_cert C hp hs).left_inc
+  change ((stripHead (advance C).symbol (advance C).left.reverse).2.reverse).length+
+    (stripHead (advance C).symbol (advance C).left.reverse).1=C.left.length+1
+  rw [List.length_reverse]
+  omega
+
+def leftTrimStock (C : LimitCap) : Nat→Nat
+  | 0 => 0
+  | t+1 => leftTrimStock C t+leftTrim (normAt C t)
+
+theorem left_trim_stock_balance (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (t : Nat) :
+    (normAt C t).left.length+leftTrimStock C t=C.left.length+t := by
+  induction t with
+  | zero => simp [normAt,leftTrimStock]
+  | succ t ih =>
+    have h := normAt_physical_stable C hp hs t
+    have hs := left_trim_balance _ h.1 h.2
+    change (normAdvance (normAt C t)).left.length+
+      (leftTrimStock C t+leftTrim (normAt C t))=C.left.length+(t+1)
+    omega
+
+theorem left_trim_return_stock (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (t : Nat) (hr : (normAt C t).left=C.left) :
+    leftTrimStock C t=t := by
+  have h := left_trim_stock_balance C hp hs t
+  rw [hr] at h
+  omega
+
+theorem uniform_cycle_trim_stock (C : LimitCap) (t : Nat) (h : UniformCycle C t) :
+    leftTrimStock C t=t := left_trim_return_stock C h.1 h.2.1 t
+      (congrArg LimitCap.left h.2.2.2.1)
+
+theorem left_trim_strict_growth (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (t : Nat) :
+    C.left.length<(normAt C t).left.length ↔ leftTrimStock C t<t := by
+  have h := left_trim_stock_balance C hp hs t
+  omega
+
+#print axioms left_trim_balance
+#print axioms left_trim_stock_balance
+#print axioms left_trim_return_stock
+#print axioms uniform_cycle_trim_stock
+#print axioms left_trim_strict_growth
+end Fusion196.LiteralNormalizedTrimLedger
