@@ -1,0 +1,118 @@
+{
+  "schema": "p196.installed_elaborator_exact_excerpt.v1",
+  "root": "/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/src/lean",
+  "native_execution": 0,
+  "files": [
+    {
+      "path": "Lean/Elab/Tactic/ElabTerm.lean",
+      "whole_file": {
+        "bytes": 26654,
+        "sha256": "2666434f7afc6ce686672a36f7c1068882d7f6a0978854a41d5e4c82d2a5d436",
+        "git_blob_sha1": "a599dfc05b00e42c63ecd7398eb9a39140a891c0",
+        "mode": "100644"
+      },
+      "excerpts": [
+        {
+          "first_line": 44,
+          "last_line": 64,
+          "text": "    Term.elabTerm stx expectedType?\n\n/-- Elaborate `stx` in the current `MVarContext`. If given, the `expectedType` will be used to help\nelaboration and then a `TypeMismatchError` will be thrown if the elaborated type doesn't match.  -/\ndef elabTermEnsuringType (stx : Syntax) (expectedType? : Option Expr) (mayPostpone := false) : TacticM Expr := do\n  let e ← elabTerm stx expectedType? mayPostpone\n  -- We do use `Term.ensureExpectedType` because we don't want coercions being inserted here.\n  match expectedType? with\n  | none => return e\n  | some expectedType =>\n    let eType ← inferType e\n    -- We allow synthetic opaque metavars to be assigned in the following step since the `isDefEq` is not really\n    -- part of the elaboration, but part of the tactic. See issue #492\n    unless (← withAssignableSyntheticOpaque <| isDefEq eType expectedType) do\n      Term.throwTypeMismatchError none expectedType eType e\n    return e\n\ndef logUnassignedAndAbort (mvarIds : Array MVarId) : TacticM Unit := do\n   if (← Term.logUnassignedUsingErrorInfos mvarIds) then\n     throwAbortTactic\n\n"
+        },
+        {
+          "first_line": 94,
+          "last_line": 101,
+          "text": "      pushGoal mvarId\n      throw ex)\n\n@[builtin_tactic «exact»] def evalExact : Tactic := fun stx => do\n  match stx with\n  | `(tactic| exact $e) => closeMainGoalUsing `exact fun type _ => elabTermEnsuringType e type\n  | _ => throwUnsupportedSyntax\n\n"
+        }
+      ]
+    },
+    {
+      "path": "Lean/Elab/App.lean",
+      "whole_file": {
+        "bytes": 84206,
+        "sha256": "e9ac64903de01397afd42f843bb2909d26c863c323e24c51ad26c8a5ae515289",
+        "git_blob_sha1": "33ae8ec5e3f1400ae28d18eab7714668242f42dd",
+        "mode": "100644"
+      },
+      "excerpts": [
+        {
+          "first_line": 321,
+          "last_line": 372,
+          "text": "  These two conditions would restrict the method to simple functions that are \"morally\" in\n  the Hindley&Milner fragment.\n  If users need to disable expected type propagation, we can add an attribute `[elab_without_expected_type]`.\n-/\nprivate def propagateExpectedType (arg : Arg) : M Unit := do\n  if shouldPropagateExpectedTypeFor arg then\n    let s ← get\n    -- TODO: handle s.etaArgs.size > 0\n    unless !s.etaArgs.isEmpty || !s.propagateExpected do\n      match s.expectedType? with\n      | none              => pure ()\n      | some expectedType =>\n        /- We don't propagate `Prop` because we often use `Prop` as a more general \"Bool\" (e.g., `if-then-else`).\n           If we propagate `expectedType == Prop` in the following examples, the elaborator would fail\n           ```\n           def f1 (s : Nat × Bool) : Bool := if s.2 then false else true\n\n           def f2 (s : List Bool) : Bool := if s.head! then false else true\n\n           def f3 (s : List Bool) : Bool := if List.head! (s.map not) then false else true\n           ```\n           They would all fail for the same reason. So, let's focus on the first one.\n           We would elaborate `s.2` with `expectedType == Prop`.\n           Before we elaborate `s`, this method would be invoked, and `s.fType` is `?α × ?β → ?β` and after\n           propagation we would have `?α × Prop → Prop`. Then, when we would try to elaborate `s`, and\n           get a type error because `?α × Prop` cannot be unified with `Nat × Bool`.\n           Most users would have a hard time trying to understand why these examples failed.\n\n           Here is a possible alternative workaround. We give up the idea of using `Prop` at `if-then-else`.\n           Drawback: users use `if-then-else` with conditions that are not Decidable.\n           So, users would have to embrace `propDecidable` and `choice`.\n           This may not be that bad since the developers and users don't seem to care about constructivism.\n\n           We currently use a different workaround, we just don't propagate the expected type when it is `Prop`. -/\n        if expectedType.isProp then\n          modify fun s => { s with propagateExpected := false }\n        else\n          let numRemainingArgs := s.args.length\n          trace[Elab.app.propagateExpectedType] \"etaArgs.size: {s.etaArgs.size}, numRemainingArgs: {numRemainingArgs}, fType: {s.fType}\"\n          match getForallBody (← read).explicit numRemainingArgs s.namedArgs s.fType with\n          | none           => pure ()\n          | some fTypeBody =>\n            unless fTypeBody.hasLooseBVars do\n              unless (← hasOptAutoParams fTypeBody) do\n                trySynthesizeAppInstMVars\n                trace[Elab.app.propagateExpectedType] \"{expectedType} =?= {fTypeBody}\"\n                if (← isDefEq expectedType fTypeBody) then\n                  /- Note that we only set `propagateExpected := false` when propagation has succeeded. -/\n                  modify fun s => { s with propagateExpected := false }\n\n/-- This method executes after all application arguments have been processed. -/\nprivate def finalize : M Expr := do\n"
+        },
+        {
+          "first_line": 372,
+          "last_line": 413,
+          "text": "private def finalize : M Expr := do\n  let s ← get\n  let mut e := s.f\n  -- all user explicit arguments have been consumed\n  trace[Elab.app.finalize] e\n  let ref ← getRef\n  -- Register the error context of implicits\n  for mvarId in s.toSetErrorCtx do\n    registerMVarErrorImplicitArgInfo mvarId ref e\n  if !s.etaArgs.isEmpty then\n    e ← mkLambdaFVars s.etaArgs e\n  /-\n    Remark: we should not use `s.fType` as `eType` even when\n    `s.etaArgs.isEmpty`. Reason: it may have been unfolded.\n  -/\n  let eType ← inferType e\n  trace[Elab.app.finalize] \"after etaArgs, {e} : {eType}\"\n  /- Recall that `resultTypeOutParam? = some mvarId` if the function result type is the output parameter\n     of a local instance. The value of this parameter may be inferable using other arguments. For example,\n     suppose we have\n     ```lean\n     def add_one {X} [Trait X] [One (Trait.R X)] [HAdd X (Trait.R X) X] (x : X) : X := x + (One.one : (Trait.R X))\n     ```\n     from test `948.lean`. There are multiple ways to infer `X`, and we don't want to mark it as `syntheticOpaque`.\n  -/\n  if let some outParamMVarId := s.resultTypeOutParam? then\n    synthesizeAppInstMVars\n    /- If `eType != mkMVar outParamMVarId`, then the\n       function is partially applied, and we do not apply default instances. -/\n    if !(← outParamMVarId.isAssigned) && eType.isMVar && eType.mvarId! == outParamMVarId then\n      synthesizeSyntheticMVarsUsingDefault\n      return e\n    else\n      return e\n  if let some expectedType := s.expectedType? then\n    trySynthesizeAppInstMVars\n    -- Try to propagate expected type. Ignore if types are not definitionally equal, caller must handle it.\n    trace[Elab.app.finalize] \"expected type: {expectedType}\"\n    discard <| isDefEq expectedType eType\n  synthesizeAppInstMVars\n  return e\n\n"
+        }
+      ]
+    },
+    {
+      "path": "Lean/Elab/Binders.lean",
+      "whole_file": {
+        "bytes": 35047,
+        "sha256": "6b71c87bf84ac314a2868e9a00496da988e44e251128b2e83075d0e83a4bb8ef",
+        "git_blob_sha1": "182dfb16efd65e2a6cedc27aa3545120837281d7",
+        "mode": "100644"
+      },
+      "excerpts": [
+        {
+          "first_line": 646,
+          "last_line": 713,
+          "text": "\n/-- If `useLetExpr` is true, then a kernel let-expression `let x : type := val; body` is created.\n   Otherwise, we create a term of the form `letFun val (fun (x : type) => body)`\n\n   The default elaboration order is `binders`, `typeStx`, `valStx`, and `body`.\n   If `elabBodyFirst == true`, then we use the order `binders`, `typeStx`, `body`, and `valStx`. -/\ndef elabLetDeclAux (id : Syntax) (binders : Array Syntax) (typeStx : Syntax) (valStx : Syntax) (body : Syntax)\n    (expectedType? : Option Expr) (useLetExpr : Bool) (elabBodyFirst : Bool) (usedLetOnly : Bool) : TermElabM Expr := do\n  let (type, val, binders) ← elabBindersEx binders fun xs => do\n    let (binders, fvars) := xs.unzip\n    /-\n    We use `withSynthesize` to ensure that any postponed elaboration problem\n    and nested tactics in `type` are resolved before elaborating `val`.\n    Resolved: we want to avoid synthetic opaque metavariables in `type`.\n    Recall that this kind of metavariable is non-assignable, and `isDefEq`\n    may waste a lot of time unfolding declarations before failing.\n    See issue #4051 for an example.\n\n    Here is the analysis for issue #4051.\n    - Given `have x : type := value; body`, we were previously elaborating `value` even\n      if `type` contained postponed elaboration problems.\n    - Moreover, the metavariables in `type` corresponding to postponed elaboration\n      problems cannot be assigned by `isDefEq` since the elaborator is supposed to assign them.\n    - Then, when checking whether type of `value` is definitionally equal to `type`,\n      a very long-time was spent unfolding a bunch of declarations before it failed.\n      In #4051, it was unfolding `Array.swaps` which is defined by well-founded recursion.\n      After the failure, the elaborator inserted a postponed coercion\n      that would be resolved later as soon as the types don't have unassigned metavariables.\n\n    We use `postpone := .partial` to allow type class (TC) resolution problems to be postponed\n    Recall that TC resolution does **not** produce synthetic opaque metavariables.\n    -/\n    let type ← withSynthesize (postpone := .partial) <| elabType typeStx\n    let letMsg := if useLetExpr then \"let\" else \"have\"\n    registerCustomErrorIfMVar type typeStx m!\"failed to infer '{letMsg}' declaration type\"\n    registerLevelMVarErrorExprInfo type typeStx m!\"failed to infer universe levels in '{letMsg}' declaration type\"\n    if elabBodyFirst then\n      let type ← mkForallFVars fvars type\n      let val  ← mkFreshExprMVar type\n      pure (type, val, binders)\n    else\n      let val  ← elabTermEnsuringType valStx type\n      let type ← mkForallFVars fvars type\n      /- By default `mkLambdaFVars` and `mkLetFVars` create binders only for let-declarations that are actually used\n         in the body. This generates counterintuitive behavior in the elaborator since users will not be notified\n         about holes such as\n         ```\n          def ex : Nat :=\n            let x := _\n            42\n         ```\n       -/\n      let val  ← mkLambdaFVars fvars val (usedLetOnly := false)\n      pure (type, val, binders)\n  let kind := kindOfBinderName id.getId\n  trace[Elab.let.decl] \"{id.getId} : {type} := {val}\"\n  let result ← if useLetExpr then\n    withLetDecl id.getId (kind := kind) type val fun x => do\n      addLocalVarInfo id x\n      let body ← elabTermEnsuringType body expectedType?\n      let body ← instantiateMVars body\n      mkLetFVars #[x] body (usedLetOnly := usedLetOnly)\n  else\n    withLocalDecl id.getId (kind := kind) .default type fun x => do\n      addLocalVarInfo id x\n      let body ← elabTermEnsuringType body expectedType?\n      let body ← instantiateMVars body\n      mkLetFun x val body\n"
+        },
+        {
+          "first_line": 746,
+          "last_line": 758,
+          "text": "def elabLetDeclCore (stx : Syntax) (expectedType? : Option Expr) (useLetExpr : Bool) (elabBodyFirst : Bool) (usedLetOnly : Bool) : TermElabM Expr := do\n  let letDecl := stx[1][0]\n  let body    := stx[3]\n  if letDecl.getKind == ``Lean.Parser.Term.letIdDecl then\n    let { id, binders, type, value } := mkLetIdDeclView letDecl\n    let id ← if id.isIdent then pure id else mkFreshIdent id (canonical := true)\n    elabLetDeclAux id binders type value body expectedType? useLetExpr elabBodyFirst usedLetOnly\n  else if letDecl.getKind == ``Lean.Parser.Term.letPatDecl then\n    -- node `Lean.Parser.Term.letPatDecl  $ try (termParser >> pushNone >> optType >> \" := \") >> termParser\n    if elabBodyFirst then\n      throwError \"'let_delayed' with patterns is not allowed\"\n    let pat     := letDecl[0]\n    let optType := letDecl[2]\n"
+        }
+      ]
+    },
+    {
+      "path": "Lean/Elab/BuiltinCommand.lean",
+      "whole_file": {
+        "bytes": 25146,
+        "sha256": "535aebb867bad39c69aa6fe9d8e20fc410715cea1ba63c4df3bacf3ea20e88ab",
+        "git_blob_sha1": "5e6a940a2aaea6f10a2bb5fd0009f411b9b1a857",
+        "mode": "100644"
+      },
+      "excerpts": [
+        {
+          "first_line": 265,
+          "last_line": 283,
+          "text": "def elabCheckCore (ignoreStuckTC : Bool) : CommandElab\n  | `(#check%$tk $term) => withoutModifyingEnv <| runTermElabM fun _ => Term.withDeclName `_check do\n    -- show signature for `#check id`/`#check @id`\n    if let `($id:ident) := term then\n      try\n        for c in (← realizeGlobalConstWithInfos term) do\n          addCompletionInfo <| .id term id.getId (danglingDot := false) {} none\n          logInfoAt tk <| .signature c\n          return\n      catch _ => pure ()  -- identifier might not be a constant but constant + projection\n    let e ← Term.elabTerm term none\n    Term.synthesizeSyntheticMVarsNoPostponing (ignoreStuckTC := ignoreStuckTC)\n    -- Users might be testing out buggy elaborators. Let's typecheck before proceeding:\n    withRef tk <| Meta.check e\n    let e ← Term.levelMVarToParam (← instantiateMVars e)\n    if e.isSyntheticSorry then\n      return\n    let type ← inferType e\n    logInfoAt tk m!\"{e} : {type}\"\n"
+        }
+      ]
+    },
+    {
+      "path": "Lean/Elab/Print.lean",
+      "whole_file": {
+        "bytes": 10418,
+        "sha256": "5d24f7dc6a706c3ff6a18e1ff347bda3c758f20061eb623e1f265901f7b578bd",
+        "git_blob_sha1": "0705cbfc7135074943c017c492ed5a4d023426ea",
+        "mode": "100644"
+      },
+      "excerpts": [
+        {
+          "first_line": 183,
+          "last_line": 196,
+          "text": "\nprivate def printAxiomsOf (constName : Name) : CommandElabM Unit := do\n  let axioms ← collectAxioms constName\n  if axioms.isEmpty then\n    logInfo m!\"'{constName}' does not depend on any axioms\"\n  else\n    logInfo m!\"'{constName}' depends on axioms: {axioms.qsort Name.lt |>.toList}\"\n\n@[builtin_command_elab «printAxioms»] def elabPrintAxioms : CommandElab\n  | `(#print%$tk axioms $id) => withRef tk do\n    let cs ← liftCoreM <| realizeGlobalConstWithInfos id\n    cs.forM printAxiomsOf\n  | _ => throwUnsupportedSyntax\n\n"
+        }
+      ]
+    },
+    {
+      "path": "Lean/Elab/Frontend.lean",
+      "whole_file": {
+        "bytes": 7578,
+        "sha256": "dc10f8d9b4c39e241dbac1d6cc5ac128c8df61c9d49dd0235e3ae088ea1f6ccf",
+        "git_blob_sha1": "4e0447c1b1765c1886d7301a72b51e4f1eb88e41",
+        "mode": "100644"
+      },
+      "excerpts": [
+        {
+          "first_line": 149,
+          "last_line": 170,
+          "text": "  let opts := Lean.internal.cmdlineSnapshots.setIfNotSet opts true\n  -- default to async elaboration; see also `Elab.async` docs\n  let opts := Elab.async.setIfNotSet opts true\n  let ctx := { inputCtx with }\n  let processor := Language.Lean.process\n  let snap ← processor (fun _ => pure <| .ok { mainModuleName, opts, trustLevel, plugins }) none ctx\n  let snaps := Language.toSnapshotTree snap\n  let severityOverrides := errorOnKinds.foldl (·.insert · .error) {}\n  let hasErrors ← snaps.runAndReport opts jsonOutput severityOverrides\n\n  if let some ileanFileName := ileanFileName? then\n    let trees := snaps.getAll.flatMap (match ·.infoTree? with | some t => #[t] | _ => #[])\n    let references := Lean.Server.findModuleRefs inputCtx.fileMap trees (localVars := false)\n    let ilean := { module := mainModuleName, references := ← references.toLspModuleRefs : Lean.Server.Ilean }\n    IO.FS.writeFile ileanFileName $ Json.compress $ toJson ilean\n\n  -- TODO: remove default when reworking cmdline interface in Lean; currently the only case\n  -- where we use the environment despite errors in the file is `--stats`\n  let some cmdState := Language.Lean.waitForFinalCmdState? snap\n    | return (← mkEmptyEnvironment, false)\n\n  if let some out := trace.profiler.output.get? opts then\n"
+        }
+      ]
+    }
+  ]
+}
