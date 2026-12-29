@@ -182,3 +182,28 @@ done
 ```
 
 The nine new results bring the total to 85 audited endpoints. Successful receipts are z04/z05/[z06](evidence/attempts/z06/output.log), y01/y02/[y03](evidence/attempts/y03/output.log) and x04/x05/[x06](evidence/attempts/x06/output.log). Earlier z01 and x01 versions are preserved. The only axioms are propext, Classical.choice and Quot.sound.
+
+## Reduced search for arbitrary complete rec0 returns
+
+[Interior](W20Spatial/Interior.lean.in) uses the exact #546 profiles and the new single-profile bound only at cuts with two following physical links. For B = 24704^60, cuts m through m+B collide whenever length(F 1) exceeds m+B+1. At length greater than 2(m+B)+1, both matched cuts meet the paired-excision margin. The existing `Rec0Rotation.shorten_cycle` then supplies a strictly shorter complete cycle.
+
+[RecLimit](W20Spatial/RecLimit.lean.in) proves `trial_margin`. For each passing C and m ≥ 0 there is a passing sublist D with the same length parity, the same first and last m entries and length at most 2(m+B)+1. In particular, `rec0_reduced_iff` proves the exact equivalence
+
+```text
+(∃ D, wordIter 240 (template 0 240 D) = template 0 243 D)
+   ↔ Rec0Rotation.seek (24704^60) Rec0Rotation.halfTest = true.
+```
+
+The test is unchanged from #546. This reduces the upper cutoff on the half-centre by more than eightfold. The bound remains beyond practical exhaustive evaluation. `reduced_seed` applies the all-time readback to the cycle recovered from the reduced D at reserve one. The new seed may differ from the original. Neither a passing input, a Boolean verdict at the bound nor a result for 196 is asserted.
+
+Use the same rec0 verification environment immediately after OrbitRead.
+
+```sh
+for name in Interior RecLimit; do
+  lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/$name.olean" "W20Spatial/$name.lean" &&
+  "$LEAN4CHECKER" "W20Spatial.$name" &&
+  lean -j1 -DwarningAsError=true "Audit$name.lean" || exit 1
+done
+```
+
+Successful receipts are aa01/aa02/[aa03](evidence/attempts/aa03/output.log) and ab04/ab05/[ab06](evidence/attempts/ab06/output.log). The first ab01 elaboration is preserved. There are now 91 imported endpoint audits, all within the three standard axioms.
