@@ -85,3 +85,9 @@ Read any target q from the units end. Start f(0)=0, then set f(i+1)=(q(i)+11−f
     carry r (k+1) = 1 if q(k)<H and 0 otherwise.
 
 Thus all admissible growing parents of the same target have the same central coefficient and outgoing carry. In particular f(k)=10 with q(k) odd excludes **every** such parent by `forbidden_center_residue`. The test is necessary only. No claim of full inverse existence is made. [All four public endpoints](logs/CenterDecoder-01) passed on the first attempt in 6.977, 3.108 and 1.042 seconds. A voluntary workspace flock serialized the new module gate. The seven audited endpoints of Extensions 6 and 7 use only propext, Classical.choice and Quot.sound.
+
+## Pending extension. Interior coefficients of a growing image
+
+[ScalarLift](P196/Direct196Overflow/ScalarLift.lean.txt) and the [literal import audit](ScalarLiftAudit.lean.txt) are unverified source drafts. The preceding 32 checked endpoints through Extension 7 at [4825fdfc](https://github.com/taco-jpg/p196-algorithm/tree/4825fdfcb1f46e73646eb2803ef3c54b444d1b4b/research/checkpoints/direct196-global-overflow-carry) remain the accepted scope of this packet. No extension is active in the main build.
+
+The proposed test uses only digit bounds, one target coefficient v and the target prefix residue f from Extension 7. For f<10 it seeks to classify the cases admitting scalar values f and f+11 separately. The case f=10 has its own exceptional behavior, since delay zero with only the high carry and delay nine with only the low carry give the same weighted value. Scalar compatibility alone would not give a physical growing inverse.
