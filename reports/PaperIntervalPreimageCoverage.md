@@ -1,6 +1,6 @@
 # Agent16 exact interval preimages: Lean coverage
 
-Source: [Agent16F2ExactIntervalPreimage.md](Agent16F2ExactIntervalPreimage.md), the complete mathematical preimage and backward-feasibility theorem. The source executable is `calculation/decimal_frontier/lattice_formats/code/agent16_interval_preimage.py` in the committed repository tree.
+Source: [Agent16F2ExactIntervalPreimage.md](automata/exterior-position/integer-interval-backward-feasibility.md), the complete mathematical preimage and backward-feasibility theorem. The source executable is `calculation/decimal_frontier/lattice_formats/code/agent16_interval_preimage.py` in the committed repository tree.
 
 ## Exact public scope
 

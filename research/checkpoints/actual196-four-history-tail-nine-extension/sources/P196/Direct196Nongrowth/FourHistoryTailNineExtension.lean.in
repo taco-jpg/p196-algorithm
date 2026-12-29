@@ -1,0 +1,170 @@
+import P196.Direct196Nongrowth.FourHistoryTailNineCut
+import P196.Direct196Nongrowth.QPrefixLocalCompletions
+
+namespace P196.Direct196Nongrowth.FourHistoryTailNineExtension
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization DecimalZeroGap
+open SevenColumnProjection FourHistoryTailNineCut OThreeRemainingPParents
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+/-- The actual P-to-O map extends a fifth P column of nine to a fifth O
+column of nine and fixes the two P carries at the next boundary. -/
+theorem raw_p_nine_forces_o_nine
+    (p o : Nat → Nat) (P O : Nat) (hp : Admissible P p)
+    (hP : 6 ≤ P) (hO : 6 ≤ O) (hGrow : carry p P=1)
+    (h4 : p 4=9) (h5 : p 5=9) (hc5 : carry p 5=1)
+    (hb4 : backCarry p P 4=0) (hb5 : backCarry p P 5=0)
+    (hMap : ∀ i, i<O → nextColumns p P i=o i) :
+    carry p 6=1 ∧ backCarry p P 6=0 ∧ o 5=9 := by
+  have hLow := column_equation p 5
+  change output p 5 + 10*carry p 6 = p 5 + carry p 5 at hLow
+  have hOutBound := output_bounded p 5
+  have hc6 : carry p 6=1 := by omega
+  have hBack := back_column_equation p P 5 hp.2.2.2.1 (by omega)
+  change backOutput p P 5 + 10*backCarry p P 5 = p 5 + backCarry p P 6 at hBack
+  have hBackBound : backOutput p P 5 ≤ 9 := output_bounded p _
+  have hb6 : backCarry p P 6=0 := by omega
+  have hIndex : P-5+1=P-4 := by omega
+  have hEquation : nextColumns p P 5 + 10*(carry p 6+backCarry p P 4) =
+      p 5+p 4+carry p 5+backCarry p P 5 := by
+    simpa only [backCarry,hIndex] using
+      next_column_overflow_interior p P 5 (by decide) (by omega) hp.2.2.2.1 hGrow
+  have hMapFive := hMap 5 (by omega)
+  exact ⟨hc6,hb6,by omega⟩
+
+private theorem r_six_width_eleven (r : Nat → Nat) (R : Nat)
+    (hr : Admissible R r) (hR : 7 ≤ R)
+    (h2 : r 2=9) (h3 : r 3=10) (h4 : r 4=4) (h5 : r 5=0) : 11 ≤ R := by
+  by_cases h7 : R=7
+  · have hs := hr.2.2.2.1 2 (by omega)
+    have he : r 2=r 4 := by simpa only [h7] using hs
+    omega
+  · by_cases h8 : R=8
+    · have hs := hr.2.2.2.1 2 (by omega)
+      have he : r 2=r 5 := by simpa only [h8] using hs
+      omega
+    · by_cases h9 : R=9
+      · have hs := hr.2.2.2.1 3 (by omega)
+        have he : r 3=r 5 := by simpa only [h9] using hs
+        omega
+      · by_cases h10 : R=10
+        · have hs := hr.2.2.2.1 4 (by omega)
+          have he : r 4=r 5 := by simpa only [h10] using hs
+          omega
+        · omega
+
+/-- In the actual Q-tail-nine arm, the fourth row also has sixth column
+nine. The opposing carries at P's center rule out Q width eleven. -/
+theorem canonical_tail_nine_o_six_and_width_twelve
+    (n t : Nat) (hn : 0 < n) (ht : 4 ≤ t)
+    (r q p o : Nat → Nat) (R Q P O : Nat)
+    (hr : Canonical (orbit n (t-3)) r R)
+    (hq : Canonical (orbit n (t-2)) q Q)
+    (hp : Canonical (orbit n (t-1)) p P)
+    (ho : Canonical (orbit n t) o O) (hO : 5 ≤ O)
+    (hWord : columnSum o O 0=10 ∧ columnSum o O 1=0 ∧
+      columnSum o O 2=2 ∧ columnSum o O 3=0 ∧ columnSum o O 4=9)
+    (hQGrowth : carry (columnSum q Q) Q=1) (hQTail : columnSum q Q 4=9) :
+    12 ≤ R ∧ 12 ≤ Q ∧ 13 ≤ P ∧ 14 ≤ O ∧ R=Q ∧ Q+1=P ∧ P+1=O ∧
+    carry (columnSum p P) 6=1 ∧ backCarry (columnSum p P) P 6=0 ∧
+    wordPrefix (columnSum r R) 6=[9,0,9,10,4,0] ∧
+    wordPrefix (columnSum q Q) 6=[18,1,9,0,9,0] ∧
+    wordPrefix (columnSum p P) 6=[9,10,10,9,9,9] ∧
+    wordPrefix (columnSum o O) 6=[10,0,2,0,9,9] := by
+  obtain ⟨hRQ,hQP,hPO,_,_,_,_,_,hMapPO,_,hPositive⟩ :=
+    canonical_o100209_four_history_tail_cut n t hn ht r q p o R Q P O
+      hr hq hp ho hO hWord hQGrowth
+  obtain ⟨hR6,hQ6,hP6,_,_,_,_⟩ := hPositive hQTail
+  obtain ⟨o0,o1,o2,o3,o4⟩ := hWord
+  have hData := o_three_remaining_p_parents n t hn ht p o P O hp ho hO
+    ⟨o0,o1,o2,o3,Or.inl o4⟩
+  dsimp only at hData
+  rcases hData with ⟨hO9,hP8,hPGrow,_,_,_,_,_,_,_,_,_,_,_,_,_,_,hb4,_,hTail⟩
+  have hPNine : columnSum p P 4=9 ∧ carry (columnSum p P) 5=1 ∧
+      backCarry (columnSum p P) P 5=0 := by
+    rcases hTail with ⟨_,h4,hc,hb⟩ | ⟨h17,_,_⟩ | ⟨h18,_,_⟩
+    · exact ⟨h4,hc,hb⟩
+    · omega
+    · omega
+  have hP5 := congrArg (fun a : List Nat => a.getD 5 0) hP6
+  change columnSum p P 5=9 at hP5
+  have hpa := NormalizationBridge.canonical_admissible (orbit n (t-1)) p P hp
+  obtain ⟨hc6,hb6,hO5⟩ := raw_p_nine_forces_o_nine (columnSum p P) (columnSum o O)
+    P O hpa (by omega) (by omega) hPGrow hPNine.1 hP5 hPNine.2.1 hb4
+    hPNine.2.2 hMapPO
+  have hra := NormalizationBridge.canonical_admissible (orbit n (t-3)) r R hr
+  have r2 := congrArg (fun a : List Nat => a.getD 2 0) hR6
+  have r3 := congrArg (fun a : List Nat => a.getD 3 0) hR6
+  have r4 := congrArg (fun a : List Nat => a.getD 4 0) hR6
+  have r5 := congrArg (fun a : List Nat => a.getD 5 0) hR6
+  change columnSum r R 2=9 at r2
+  change columnSum r R 3=10 at r3
+  change columnSum r R 4=4 at r4
+  change columnSum r R 5=0 at r5
+  have hR11 := r_six_width_eleven (columnSum r R) R hra (by omega) r2 r3 r4 r5
+  have hQNotEleven : Q ≠ 11 := by
+    intro hQ11
+    have hCenter : P-6=6 := by omega
+    have hSame : backCarry (columnSum p P) P 6=carry (columnSum p P) 6 := by
+      change carry (columnSum p P) (P-6)=carry (columnSum p P) 6
+      rw [hCenter]
+    omega
+  have hQ12 : 12 ≤ Q := by omega
+  refine ⟨by omega,hQ12,by omega,by omega,hRQ,hQP,hPO,hc6,hb6,hR6,hQ6,hP6,?_⟩
+  change [columnSum o O 0,columnSum o O 1,columnSum o O 2,
+    columnSum o O 3,columnSum o O 4,columnSum o O 5]=[10,0,2,0,9,9]
+  rw [o0,o1,o2,o3,o4,hO5]
+
+/-- Existing sample index four; its first three rows are reused unchanged. -/
+def localCase : Fin 13 := ⟨4,by decide⟩
+
+def localODigits (i : Nat) : Nat :=
+  ([9,0,1,0,0,0,1,9,9,9,0,1,0,1] : List Nat).getD i 0
+
+/-- A new fourth step extending the accepted sample at ages 0,1,2.
+This example ends at age three, so it does not assert the age-four
+antecedent of the canonical exclusion theorem or any 196 membership. -/
+theorem local_width_twelve_four_rows :
+    orbit 900100049900 0=900100049900 ∧
+    orbit 900100049900 1=910040050909 ∧
+    orbit 900100049900 2=1819090090928 ∧
+    orbit 900100049900 3=10109991000109 ∧
+    Canonical 900100049900 (QPrefixLocalCompletions.rDigits localCase) 12 ∧
+    Canonical 910040050909 (QPrefixLocalCompletions.qDigits localCase) 12 ∧
+    Canonical 1819090090928 (QPrefixLocalCompletions.pDigits localCase) 13 ∧
+    Canonical 10109991000109 localODigits 14 ∧
+    wordPrefix (columnSum localODigits 14) 6=[10,0,2,0,9,9] ∧
+    carry (columnSum (QPrefixLocalCompletions.pDigits localCase) 13) 6=1 ∧
+    backCarry (columnSum (QPrefixLocalCompletions.pDigits localCase) 13) 13 6=0 := by
+  have hAges := QPrefixLocalCompletions.orbit_ages localCase
+  change orbit 900100049900 0=900100049900 ∧
+    orbit 900100049900 1=910040050909 ∧ orbit 900100049900 2=1819090090928 at hAges
+  have hOld := QPrefixLocalCompletions.local_completions localCase
+  obtain ⟨hr,hq,hp,_⟩ := hOld
+  change Canonical 900100049900 (QPrefixLocalCompletions.rDigits localCase) 12 at hr
+  change Canonical 910040050909 (QPrefixLocalCompletions.qDigits localCase) 12 at hq
+  change Canonical 1819090090928 (QPrefixLocalCompletions.pDigits localCase) 13 at hp
+  have hStep : step 1819090090928=10109991000109 := by decide +kernel
+  have hAgeThree : orbit 900100049900 3=10109991000109 := by
+    change step (orbit 900100049900 2)=10109991000109
+    rw [hAges.2.2]
+    exact hStep
+  have hNew : (∀ j : Fin 14, localODigits j.val ≤ 9) ∧
+      0 < localODigits 13 ∧ value localODigits 14=10109991000109 ∧
+      wordPrefix (columnSum localODigits 14) 6=[10,0,2,0,9,9] ∧
+      carry (columnSum (QPrefixLocalCompletions.pDigits localCase) 13) 6=1 ∧
+      backCarry (columnSum (QPrefixLocalCompletions.pDigits localCase) 13) 13 6=0 := by
+    decide +kernel
+  have ho : Canonical 10109991000109 localODigits 14 := by
+    refine ⟨by decide,?_,hNew.2.1,hNew.2.2.1⟩
+    intro j hj
+    exact hNew.1 ⟨j,hj⟩
+  exact ⟨hAges.1,hAges.2.1,hAges.2.2,hAgeThree,hr,hq,hp,ho,
+    hNew.2.2.2.1,hNew.2.2.2.2.1,hNew.2.2.2.2.2⟩
+
+#print axioms raw_p_nine_forces_o_nine
+#print axioms canonical_tail_nine_o_six_and_width_twelve
+#print axioms local_width_twelve_four_rows
+end P196.Direct196Nongrowth.FourHistoryTailNineExtension

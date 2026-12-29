@@ -1,0 +1,182 @@
+{
+  "schema": "p196.GenericFourth159.CompleteStandaloneHelpers.v1",
+  "author": "/root/orbit_route",
+  "status": "AUTHOR_OUTPUTS_FROZEN",
+  "language": "Python3",
+  "entrypoint": "execute python_builder as a module then build(full_input_dictionary.inputs); returns every whole output text and all six complete JSON objects",
+  "python_builder": "from pathlib import Path\nimport json,hashlib,re,argparse\ndef encode(x): return json.dumps(x,indent=2)+'\\n'\ndef pin(s):\n    b=s.encode('utf-8') if isinstance(s,str) else s\n    return {'blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}\ndef declarations(source):\n    matches=list(re.finditer(r'^(def|theorem) (\\w+)\\b',source,re.M));out=[]\n    for m in matches:\n        start=m.start();rest=source[start:]\n        end=re.search(r'\\n(?=/--|#print|end |(?:def|theorem) )',rest)\n        span=rest[:end.start() if end else len(rest)]\n        sep=':= by' if m[1]=='theorem' else ':='\n        header=span.split(sep,1)[0]+sep\n        out.append({'kind':m[1],'name':m[2],'start_byte':len(source[:start].encode()),'end_byte':len(source[:start+len(span)].encode()),'complete_header':header,'complete_span':span,'header_pin':pin(header),'span_pin':pin(span)})\n    return out\ndef build(raw):\n    checks=[]\n    def check(name,condition):\n        checks.append({'name':name,'pass':bool(condition)})\n        assert condition,name\n    source=raw['source'];closure=json.loads(raw['executed_closure']);plan=json.loads(raw['plan']);result=json.loads(raw['result']);endpoints=json.loads(raw['endpoints']);trans=json.loads(raw['object_transport']);driverhist=json.loads(raw['driver_history'])\n    check('complete input role count',len(raw)==25)\n    check('exact candidate source',pin(source)=={'blob':'efd0210e308f6046b29628c12bd837f6a899cfba','sha256':'ac441a09969265022f3f4f901fb3bba0b6f0698852463c48090069896635f34e','bytes':4261})\n    check('frozen whole source',raw['frozen_source']==source)\n    check('closure whole source',closure['candidate_source']==pin(source))\n    check('plan whole source',plan['source']==pin(source))\n    check('result whole source',result['source']==pin(source))\n    check('candidate import',re.findall(r'^import (\\S+)$',source,re.M)==closure['candidate_imports']==['P196.Actual196OneGrowthFirstHitWord'])\n    check('native complete PASS',result['status']=='PASS_STRICT_SAME_OBJECT_REPLAY_IMPORTED_AUDIT')\n    check('same object unchanged',result['same_object_unchanged'] is True)\n    check('all four accepted pairs unchanged',result['inputs_unchanged'] is True and result['input_modules']==4)\n    check('zero parent rebuild',result['accepted_rebuilds']==0 and plan['accepted_rebuilds']==0)\n    check('zero historical replay',plan['historical_proof_replays']==0)\n    check('actual196 open',result['actual196_resolved'] is False)\n    check('original fixture-free computation source',not re.search(r'\\b(?:sorry|admit|native_decide)\\b|^\\s*(?:axiom|unsafe\\s+(?:def|theorem))\\b',source,re.M))\n    check('fixed limits',closure['limits']=={'cpu_seconds':1200,'wall_seconds':1210,'address_space_bytes':8589934592,'threads':1})\n    check('compiler hash',closure['compiler']['sha256']=='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023')\n    check('checker hash',closure['checker']['sha256']=='4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9')\n    check('checker revision',closure['checker']['commit']=='e11f65c651edd58d68ba260015d2bfde5102cd7f')\n    check('plan exact closure',plan['input_closure']==pin(raw['executed_closure']))\n    check('result exact plan',result['plan']==pin(raw['plan']))\n    check('result driver',result['driver']==pin(raw['driver']))\n    check('closure driver',closure['driver']==pin(raw['driver']))\n    check('full derivative current driver',driverhist['full_current']==raw['driver'])\n    reverse=raw['driver']\n    for i,e in enumerate(reversed(driverhist['edits'])):\n        check('driver reverse unique '+str(i),reverse.count(e['new'])==1)\n        reverse=reverse.replace(e['new'],e['old'])\n    check('whole reversed driver',reverse==driverhist['full_prior'])\n    check('prior driver identity',pin(reverse)==driverhist['prior_driver']==closure['prior_driver'])\n    forward=reverse\n    for i,e in enumerate(driverhist['edits']):\n        check('driver forward unique '+str(i),forward.count(e['old'])==1)\n        forward=forward.replace(e['old'],e['new'])\n    check('whole forward driver',forward==raw['driver'])\n    check('all exact endpoints',plan['endpoints']==result['endpoints']==closure['endpoints']==endpoints)\n    ds=declarations(source);theorems=[x for x in ds if x['kind']=='theorem']\n    check('all complete declarations',len(ds)==10 and len(theorems)==7)\n    names=['GenericLowGrowthFourthCounterexample.'+x['name'] for x in theorems]\n    check('source endpoint inventory',names==endpoints)\n    check('print endpoint inventory',['GenericLowGrowthFourthCounterexample.'+x for x in re.findall(r'^#print axioms (\\w+)$',source,re.M)]==endpoints)\n    for d in ds:\n        check('declaration span '+d['name'],source.encode()[d['start_byte']:d['end_byte']].decode()==d['complete_span'])\n        check('complete header '+d['name'],d['complete_span'].startswith(d['complete_header']))\n    docs=[]\n    for i,row in enumerate(closure['rows']):\n        text=raw['parent_source_'+str(i)]\n        check('parent complete source '+str(i),pin(text)==row['source'])\n        check('parent direct imports '+str(i),re.findall(r'^import (\\S+)$',text,re.M)==row['imports'])\n        docs.append({'module':row['module'],'source':row['source'],'object':row['object'],'imports':row['imports'],'full_text':text})\n    expected_edges=[[row['module'],d] for row in closure['rows'] for d in row['imports'] if d.startswith('P196.')]+[[closure['module'],'P196.Actual196OneGrowthFirstHitWord']]\n    check('complete project edges',closure['project_edges']==expected_edges and len(expected_edges)==4)\n    check('complete standard edges',closure['standard_edges']==[['P196.Foundations.LychrelDigitSums','Std']])\n    check('parent source sum',closure['source_bytes']==sum(x['source']['bytes'] for x in closure['rows']))\n    check('parent object sum',closure['object_bytes']==sum(x['object']['bytes'] for x in closure['rows']))\n    check('full input count',closure['expected_input_pairs']==4 and closure['expected_input_members']==8 and closure['nodes_with_candidate']==5)\n    for stage in ['strict','official-replay','imported-axioms']:\n        s=json.loads(raw[stage+'.json'])\n        check(stage+' complete stage record',s==next(x for x in result['stages'] if x['name']==stage))\n        check(stage+' status',s['status']=='PASS' and s['exit_code']==0 and s['wall_timeout'] is False)\n        check(stage+' whole log',s['log_pin']==pin(raw[stage+'.log']))\n        check(stage+' unchanged limits',s['limits']==closure['limits'])\n        check(stage+' one assigned CPU',len(s['cpu_affinity'])==1)\n    check('ordered three stages',[x['name'] for x in result['stages']]==['strict','official-replay','imported-axioms'])\n    check('strict warning flags','-j1' in result['stages'][0]['command'] and '-DwarningAsError=true' in result['stages'][0]['command'])\n    check('replay exact official checker',result['stages'][1]['command']==[closure['checker']['path'],closure['module']])\n    check('imported warning flags','-j1' in result['stages'][2]['command'] and '-DwarningAsError=true' in result['stages'][2]['command'])\n    axiom_pattern=r\"'([^']+)' (?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)\"\n    for stage in ['strict','imported-axioms']:\n        observed={}\n        for m in re.finditer(axiom_pattern,raw[stage+'.log'],re.S):\n            vals=[] if m[2] is None else [x.strip() for x in m[2].split(',') if x.strip()]\n            check(stage+' unique endpoint '+m[1],m[1] not in observed)\n            check(stage+' allowed axioms '+m[1],len(vals)==len(set(vals)) and set(vals)<={'propext','Classical.choice','Quot.sound'})\n            observed[m[1]]=vals\n        check(stage+' exact axiom order',list(observed)==endpoints)\n        key='strict_axioms' if stage=='strict' else 'imported_axioms'\n        check(stage+' exact axiom map',observed==result[key])\n    check('same strict/imported axioms',result['strict_axioms']==result['imported_axioms'])\n    check('five axiom-free endpoints',sum(not x for x in result['strict_axioms'].values())==5)\n    check('exact imported audit source',raw['imported_audit_source']=='import '+closure['module']+'\\n'+''.join('#print axioms '+x+'\\n' for x in endpoints))\n    check('object manifest raw identity',trans['raw_object']==result['object'])\n    check('opaque complete text identity',pin(raw['opaque'])==trans['opaque_transport'])\n    check('one new encode zero decode',trans['encoding_count']==1 and trans['decoding_count']==0)\n    check('encoding reservation exact',trans['reservation']==pin(raw['encoding_reservation']))\n    check('transport native identity',trans['native_result']==pin(raw['result']) and trans['source']==pin(source))\n    arithmetic=json.loads(raw['arithmetic_report'])\n    check('supplied original seed',arithmetic['decimal_seed']==99300070)\n    check('original complete source word',arithmetic['supplied_single_word']==[9,16,3,0,0,3,16,9])\n    check('original chain',arithmetic['decimal_values']==[99300070,106300469,1070304070,1774334771])\n    check('preparation remains arithmetic-only',arithmetic['status']=='COMPUTED_ARITHMETIC_ONLY_NOT_LEAN_VERIFIED')\n    check('native source has no actual196 theorem',all('orbit 196' not in x['complete_header'] for x in theorems))\n    check('kernel decide source credit',source.count('by decide')>=9 and '  decide\\n' in source)\n    dispositions=[\n      {'endpoint':names[0],'claim':'The displayed eight digits are the complete canonical representation of 99300070.','proof':'Kernel-checked finite digit bound, leading digit and positional value.'},\n      {'endpoint':names[1],'claim':'Every source coefficient equals the complete symmetric word [9,16,3,0,0,3,16,9].','proof':'Kernel-checked Fin8 equality, then exact bounded-index conversion.'},\n      {'endpoint':names[2],'claim':'Calculated final carry is1, actual width is9, and every output coefficient equals [10,6,10,3,0,3,10,6,10].','proof':'Kernel-checked finite calculated-carry and complete Fin9 output equalities.'},\n      {'endpoint':names[3],'claim':'The exact existing LowGrowthWord holds on the computed image and actual nextWidth.','proof':'All eight adjacent digitWeight inequalities are checked, and all nine positions are proved unequal to9.'},\n      {'endpoint':names[4],'claim':'The same source has prefix[9,16,3] and fourth coefficient0, hence not14.','proof':'Kernel decision on those exact five finite equalities/inequality.'},\n      {'endpoint':names[5],'claim':'Three exact decimal steps reach1774334771; the preceding three values are not palindromes and the final value is.','proof':'Kernel evaluation of the existing reverseFuel-based step and Palindrome definitions.'},\n      {'endpoint':names[6],'claim':'The unqualified universally quantified fourth-fourteen implication is false.','proof':'Apply the proposed universal statement to this same complete canonical witness and contradict its proved fourth coefficient.'}\n    ]\n    scope=[\n      'This is one supplied generic counterexample, not a new actual196 orbit occurrence or exclusion.',\n      'The original first-hit predicate hardcodes orbit196. No FirstHitSegment is instantiated or generalized.',\n      'The original arithmetic report remains immutable. Its false actual196 flags mean no claimed actual196 membership, not a theorem of nonmembership.',\n      'All finite computations are kernel checked; no native_decide or oracle is used.',\n      'Four closed parent source/object pairs are reused byte exactly. Their full inherited mathematical review is not repeated.',\n      'Strict warnings, pinned compiler/checker, one thread,8GiB,1200CPU and1210wall are unchanged.',\n      'This new candidate alone has one strict stage, one same-object replay and one imported seven-endpoint audit.',\n      'Only its new object is encoded once; no parent object, historical raw window or historical log is reopened.',\n      'The exact original source and every full native stage/log/plan/result are retained.',\n      'Current source has no repair or rejected Lean attempt. Driver has exactly three recorded literal substitutions.',\n      'This result rejects the generic q3=14 route. Any stronger actual196 implication remains an independent obligation.',\n      'Canonical adoption and independent source review are separate and pending.'\n    ]\n    current_closure={'schema':'p196.GenericFourth159.CurrentClosure.v1','status':'NATIVE_PASS7_PEER_AND_ADOPTION_PENDING','module':closure['module'],'source':pin(source),'object':result['object'],'imports':closure['candidate_imports'],'rows':closure['rows'],'project_edges':closure['project_edges'],'standard_edges':closure['standard_edges'],'counts':{'parents':4,'members':8,'nodes':5,'project_edges':4,'standard_edges':1,'endpoints':7},'complete_executed_closure':closure,'native_result':pin(raw['result']),'object_transport':pin(raw['object_transport']),'accepted_rebuilds':0,'parent_proof_replays':0,'historical_codecs':0}\n    contract={'schema':'p196.GenericFourth159.CompleteCurrentContract.v1','author':'/root/orbit_route','status':'NATIVE_PASS7_PEER_AND_ADOPTION_PENDING','module':closure['module'],'source':pin(source),'complete_source':source,'object':result['object'],'complete_declarations':ds,'endpoints':endpoints,'endpoint_dispositions':dispositions,'complete_defining_documents':docs,'complete_current_closure':current_closure,'complete_plan':plan,'complete_native_result':result,'complete_opaque_transport_manifest':trans,'scope':scope,'actual196_credit':0,'candidate_findings':[],'candidate_changes':[]}\n    history={'schema':'p196.GenericFourth159.CompleteHistory.v1','arithmetic_only_preparation':arithmetic,'arithmetic_script':raw['arithmetic_script'],'complete_driver_derivative':driverhist,'complete_preparation_script':raw['preparer'],'complete_encoding_reservation':json.loads(raw['encoding_reservation']),'complete_executed_closure':closure,'source_repairs':[],'failed_native_attempts':[],'qualification':scope[2]}\n    bindings={'schema':'p196.GenericFourth159.CompleteBindings.v1','source':pin(source),'object':result['object'],'complete_source':source,'endpoints':endpoints,'native_result':pin(raw['result']),'parent_pairs':closure['rows'],'complete_plan':plan,'complete_stage_records':result['stages'],'complete_stage_logs':{n:raw[n+'.log'] for n in ['strict','official-replay','imported-axioms']},'full_input_pins':{k:pin(v) for k,v in raw.items()},'current_closure':current_closure,'math_dispositions':dispositions,'scope':scope}\n    audit={'schema':'p196.GenericFourth159.AuthorDataAudit.v1','checks':checks,'counts':{'DATA':len(checks),'math_dispositions':len(dispositions),'scope':len(scope),'failed':sum(not x['pass'] for x in checks)},'status':'PASS','candidate_findings':[],'candidate_changes':[]}\n    outputs={'complete-contract.json':contract,'current-closure.json':current_closure,'complete-bindings.json':bindings,'complete-history.json':history,'scope.json':{'schema':'p196.GenericFourth159.Scope.v1','scope':scope,'actual196_credit':0},'author-audit.json':audit}\n    return {k:encode(v) for k,v in outputs.items()}\ndef main():\n    ap=argparse.ArgumentParser();ap.add_argument('--inputs',required=True);ap.add_argument('--outdir',required=True);a=ap.parse_args()\n    raw=json.loads(Path(a.inputs).read_text())['inputs'];out=Path(a.outdir);assert not out.exists();out.mkdir()\n    outputs=build(raw)\n    for name,text in outputs.items():(out/name).write_text(text)\n    (out/'output-map.json').write_text(encode({k:pin(v) for k,v in outputs.items()}))\n    print(encode({'outputs':len(outputs),'counts':json.loads(outputs['author-audit.json'])['counts']}))\nif __name__=='__main__':main()\n",
+  "builder_pin": {
+    "blob": "4a0c4a223a70f5731fc9fc6b5667ca3ddd2266d6",
+    "sha256": "24ac55999c9d118f9fd65ea1d2d5b79b011f4c010fc36e9a06fe4de4b6cfdb09",
+    "bytes": 15621
+  },
+  "input_pins": {
+    "source": {
+      "blob": "efd0210e308f6046b29628c12bd837f6a899cfba",
+      "sha256": "ac441a09969265022f3f4f901fb3bba0b6f0698852463c48090069896635f34e",
+      "bytes": 4261
+    },
+    "executed_closure": {
+      "blob": "46fc8d30204549aef1d98e9fccdf8b092ba982a2",
+      "sha256": "4d82edd2684e0ac5be8d23b6a076af9d838b8b71050e56aab26da6fdf3063ea9",
+      "bytes": 8430
+    },
+    "endpoints": {
+      "blob": "98b52b062542df7f10060c04d5e344457f3b7fbf",
+      "sha256": "bfaa75a0ae2d6b9b3e9c3fd592641f0a08af4b3ec044255b0140097fd8335cb6",
+      "bytes": 458
+    },
+    "driver": {
+      "blob": "5ac471577107593b970ca75fe5fdf468b1d7f61f",
+      "sha256": "1f0ac7651dcfdc029773c602729e8addba65c5a087d1db7b44f175c1b14ef3f2",
+      "bytes": 7058
+    },
+    "driver_history": {
+      "blob": "a6e90cba232ae30b4be2a1dbd86f0f53855e7b81",
+      "sha256": "22f09ddce109afb5224305cd9af2bf0036c3d0b3f302b55fdf83f4ba25387b0f",
+      "bytes": 15295
+    },
+    "preparer": {
+      "blob": "a740ef63cb75306301dc26e276b6ac5fe42eb605",
+      "sha256": "0b356faaa9b83368382ae8aad1acd248593500d55155f43c7142da2ab58394b8",
+      "bytes": 5481
+    },
+    "arithmetic_report": {
+      "blob": "6526ae51f313f56f768c4577c043b38d6e03e1d3",
+      "sha256": "f0f2ac9e1504b1514b681d94758b1f87027d59b1afcc9d0dc4f2d98bb708823a",
+      "bytes": 3626
+    },
+    "arithmetic_script": {
+      "blob": "06fcad76f5b03f74324123a39e674a579d8b97fd",
+      "sha256": "0a001592ee9571e85b6b192e45c58a57ac03512dd1e9ae48e0f8e966e7acbe33",
+      "bytes": 2657
+    },
+    "plan": {
+      "blob": "875921c96bc18c2e462de4cd95255cd817ed7df3",
+      "sha256": "4a4b95edc5309424a44f467be2482641539016c36dedb26e7cdd668873b1d567",
+      "bytes": 1922
+    },
+    "result": {
+      "blob": "fb5e8ba6cfbb4b61c9a69e3da9306bcce0dabdf1",
+      "sha256": "04b2319bb9162dfc97c31a29964ff3af3a47c907344f568d42ec46843d8b3fd6",
+      "bytes": 6519
+    },
+    "frozen_source": {
+      "blob": "efd0210e308f6046b29628c12bd837f6a899cfba",
+      "sha256": "ac441a09969265022f3f4f901fb3bba0b6f0698852463c48090069896635f34e",
+      "bytes": 4261
+    },
+    "imported_audit_source": {
+      "blob": "c9dadbced59ed5900411ac04fe378e45ce430f3e",
+      "sha256": "8124f6d0cf1b1c609e5b65b2da82f87d6ea6d35bce8cc624cddf9fb8e6c7664a",
+      "bytes": 567
+    },
+    "object_transport": {
+      "blob": "e3ddbe9aaf7da246f16c4b2b43ad37c5dda1d1ce",
+      "sha256": "aaff07f02c7f462f34dd94e66042936960adff0e9025b4b26d13b15adbb8df32",
+      "bytes": 1371
+    },
+    "encoding_reservation": {
+      "blob": "f147d247653e5874f1669b797b93af8551e3e5bd",
+      "sha256": "7c6c8e4a0820b770a5f921ab8f6f5706d543156181a2a98c5435e69d55c19b3d",
+      "bytes": 391
+    },
+    "opaque": {
+      "blob": "59820504dece34dd09df2a5ede11a392a862da0c",
+      "sha256": "a2b1c74c1611a9d3134837c16e259d6a340263344071d3348e2705ccf1c642fd",
+      "bytes": 36265
+    },
+    "strict.json": {
+      "blob": "cfe5c3e32e29b01512db0635634a3cc3477bace7",
+      "sha256": "4e081477fe241ea4bc9513d001d240c41ef817675013cf1afd3c1a025863e683",
+      "bytes": 1232
+    },
+    "strict.log": {
+      "blob": "832500bd25e6c314b05789e951a51e5c4e20400e",
+      "sha256": "d2e67d664328f6ba7bf3f5fe802fd8b1f410036a374c104849b191552bebfc94",
+      "bytes": 666
+    },
+    "official-replay.json": {
+      "blob": "333c6a1f09e30ea826bb1665fb50753cd552d12b",
+      "sha256": "e26a25f2b7e46e6104c34e5b9ea59d052a58fd2160bff0a9f4668fb0ebb86e1c",
+      "bytes": 1034
+    },
+    "official-replay.log": {
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "imported-axioms.json": {
+      "blob": "85183363cb8c30cd4eaa1c349ab7d28acb13df5b",
+      "sha256": "3742b79f90eb14ae7825f9389d0e7066004c229b276550a757148b3c6204d1a8",
+      "bytes": 1111
+    },
+    "imported-axioms.log": {
+      "blob": "832500bd25e6c314b05789e951a51e5c4e20400e",
+      "sha256": "d2e67d664328f6ba7bf3f5fe802fd8b1f410036a374c104849b191552bebfc94",
+      "bytes": 666
+    },
+    "parent_source_0": {
+      "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "bytes": 218799
+    },
+    "parent_source_1": {
+      "blob": "0d9ed78cb9e12252b4e6564e61e362d4a36b5f81",
+      "sha256": "67810ebba4444aaa82bfe4824fe761ab39bcbecc2586c7f31cfe045c99810ea8",
+      "bytes": 7688
+    },
+    "parent_source_2": {
+      "blob": "e19dc8675e28f68f949b77cd3c78b36b91dda3e8",
+      "sha256": "d8372ea3978fff0104f4e0bc9edae73ed943d482123548c166204cd2093f4d38",
+      "bytes": 12114
+    },
+    "parent_source_3": {
+      "blob": "d742cadc435b303da426166a4d9acf1fcaecc779",
+      "sha256": "f5315bd3ca6866cbe44b4a240475c8b38b62b99078308e01f6ffca4119ce23de",
+      "bytes": 11639
+    }
+  },
+  "output_pins": {
+    "complete-contract.json": {
+      "blob": "7e24ea9ddb514e44e9a2d17ebf28a8e25a92bd1d",
+      "sha256": "ec0c4460e185fea4c148a128d5042034bc8ab5d00653990557e50e11f11e262a",
+      "bytes": 314357
+    },
+    "current-closure.json": {
+      "blob": "5ce52797e5315ce747b80ad8ebcba7ad057b85c9",
+      "sha256": "a5bcada607e1bc5205b12a0cd419cc2e11aba8532580fc2a1ee2ff8ee5238331",
+      "bytes": 15076
+    },
+    "complete-bindings.json": {
+      "blob": "03f54b4d2450c7c9526cd9e569093801551f48cb",
+      "sha256": "de04851df25f3f9af1586ab5eed39613298747c1447d16b85081a5c11f1541df",
+      "bytes": 41536
+    },
+    "complete-history.json": {
+      "blob": "992136ffe404e70f4d14067cb0c88a3a7ebfcba4",
+      "sha256": "f01885fa5ea03f0707824527caf8e703b4d3f3870caefc67b7e7877909c63ecd",
+      "bytes": 37511
+    },
+    "scope.json": {
+      "blob": "2ab44bba3bfd21f1a82337dd673a64ecc48e9923",
+      "sha256": "3202d6eb2320f99089349eda8592d2bca621650ed549f42d6e1d62b7e39bae94",
+      "bytes": 1419
+    },
+    "author-audit.json": {
+      "blob": "70ab07a01892cabc4ab6e051fa06e1ab9f6f9468",
+      "sha256": "acbe57efc0cbc05af782d0eff966eebb2918c23a60fdf8b510b4ef9f22f15f52",
+      "bytes": 12067
+    }
+  },
+  "counts": {
+    "inputs": 25,
+    "outputs": 6,
+    "returned_complete_objects": 6,
+    "author_DATA": 134,
+    "math_dispositions": 7,
+    "scope": 12
+  },
+  "native_replays_performed_by_helper": 0,
+  "codec_operations_performed_by_helper": 0
+}

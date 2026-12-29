@@ -12,8 +12,8 @@ nonexistence theorem is claimed.
 The research started from live main
 `9959500fc224934d808725feff52f5175b6bdf1d`, the latest 82 comments of issue #476,
 and earlier local checkpoints. The existing
-[three-addition return theorem](AgentY13FirstExitRepunitRigidity.md),
-[eleven-addition exponent-doubling family](AgentY13X07Renewal.md), and their
+[three-addition return theorem](dynamics/repunit-quotients/repunit-quotient-three-step-return.md),
+[eleven-addition exponent-doubling family](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), and their
 nonrestart results were treated as completed work. Earlier insertion searches,
 the quotient-17039 walks, and the targeted four-pair predecessor queries were
 excluded from the new scope.
@@ -61,7 +61,7 @@ templates remain outside that status. No independently checked UNSAT proof
 artifact or Lean proof is supplied.
 
 Both bit-vector engines passed the existing binary four-step family
-$x_m=11\,0^m10$, a phase of [REPORT_202, Section 5](REPORT_202.md).
+$x_m=11\,0^m10$, a phase of [REPORT_202, Section 5](bands/complementary/arithmetic-conditions-paper.md).
 Separate ordinary base-2 integer arithmetic checked every control transition.
 The control is reused validation, not a new research result.
 

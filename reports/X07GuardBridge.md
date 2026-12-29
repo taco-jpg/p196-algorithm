@@ -1,6 +1,6 @@
 # Exact X07 guarded arithmetic in Lean
 
-**LEAN-VERIFIED.** The package connects the X07 scalar recurrence to ordinary canonical decimal reversal for arbitrary parameters. It formalizes mathematics already established in [AgentX07RepunitQuotient](AgentX07RepunitQuotient.md) and the first-exit analysis in [AgentY13FirstExitRepunitRigidity](AgentY13FirstExitRepunitRigidity.md). These statements were previously paper proofs; this report makes no new discovery claim for their mathematical content.
+**LEAN-VERIFIED.** The package connects the X07 scalar recurrence to ordinary canonical decimal reversal for arbitrary parameters. It formalizes mathematics already established in [AgentX07RepunitQuotient](dynamics/repunit-quotients/scalar-repunit-quotient-renewal.md) and the first-exit analysis in [AgentY13FirstExitRepunitRigidity](dynamics/repunit-quotients/repunit-quotient-three-step-return.md). These statements were previously paper proofs; this report makes no new discovery claim for their mathematical content.
 
 The remaining conjecture is **UNDECIDED**. This package supplies the exact integer semantics needed by a future return certificate. It supplies neither an indefinitely repeatable return nor a decimal Lychrel witness.
 

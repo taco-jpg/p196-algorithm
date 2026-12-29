@@ -1,0 +1,145 @@
+import EvenHit
+
+/-!
+Variable memory controlled by the outer column sum of the last INPUT.
+An observation at time i consists of the actual signed sum of the c_{j+1}.
+The residue at k+1 uses only rows strictly before k and the observed widths.
+-/
+namespace Canonical121
+open Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth
+open Agent2Exterior P196.TemporalCarry P196.Direct196Overflow.CarryPartition
+
+def applyRow (L M : Nat) (k x : Int) : Int :=
+  paritySign M * (22 * k) + if M = L then 2 * x else 0
+
+def decode (W : Nat → Nat) (K : Nat → Int) (initial : Int) : Nat → Int
+  | 0 => initial
+  | i+1 => applyRow (W i) (W (i+1)) (K i) (decode W K initial i)
+
+def Track (n r : Nat) (D : Nat → Nat → Nat) (W : Nat → Nat) (K : Nat → Int) : Prop :=
+  (∀ i ≤ r, Canonical (orbit n i) (D i) (W i)) ∧
+  (∀ i < r, signedCarries (columnSum (D i) (W i)) (W i) = K i)
+
+theorem track_exists (n r : Nat) (hn : 0 < n) : ∃ D W K, Track n r D W K := by
+  have h : ∀ i, ∃ d L, Canonical (orbit n i) d L :=
+    fun i => canonical_exists _ (orbit_positive n hn i)
+  let D := fun i => Classical.choose (h i)
+  let W := fun i => Classical.choose (Classical.choose_spec (h i))
+  exact ⟨D,W,fun i => signedCarries (columnSum (D i) (W i)) (W i),
+    fun i _ => Classical.choose_spec (Classical.choose_spec (h i)),fun _ _ => rfl⟩
+
+/-- The potential bound keeps the terminal outer column from the SAME pair word. -/
+theorem canonical_budget {n L M : Nat} {d e : Nat → Nat}
+    (hd : Canonical n d L) (he : Canonical (step n) e M) :
+    lowerPotential (columnSum e M 0) + 1 + 4 * L ≤
+    lowerPotential (columnSum d L 0) + 4 * M ∧
+    nextWidth (columnSum d L) L = M := by
+  obtain ⟨f,hf,hr⟩ := representation_next _ d (columnSum d L) L hd (fun _ _ => rfl)
+  have hm := (same_alt he hf).1
+  rw [hm] at hf hr
+  have h := value_injective e f M he.2.1 hf.2.1 (he.2.2.2.trans hf.2.2.2.symm)
+  have hh : columnSum e M 0 = columnSum f M 0 := by
+    have hp := he.1
+    simp only [columnSum, reflected, h 0 hp, h (M-1-0) (by omega)]
+  have hb := lower_potential_step _ _ (NormalizationBridge.canonical_admissible _ _ _ hd)
+  rw [hm] at hb
+  rw [hh,hr 0 he.1]
+  exact ⟨hb,hm⟩
+
+/-- One signed scalar suffices in the temporal carry identity modulo 121. -/
+theorem signed_row {n L M : Nat} {d e : Nat → Nat} (hd : Canonical n d L)
+    (he : Canonical (step n) e M) (h11 : 11 ∣ step n) :
+    (step (step n) : Int) % 121 =
+      applyRow L M (signedCarries (columnSum d L) L) (step n : Int) % 121 := by
+  have hm := (canonical_budget hd he).2
+  have hr := two_step _ d L hd
+  have hc := code_sign (columnSum d L) L
+  rw [hm] at hc
+  have hz := Nat.mod_eq_zero_of_dvd h11
+  unfold applyRow
+  unfold factor at hr
+  unfold nextWidth at hm
+  by_cases h : carry (columnSum d L) L = 0
+  · rw [if_pos h] at hr hm
+    rw [if_pos hm.symm]
+    rcases paritySign_cases M with hp|hp <;>
+      simp only [hp,Int.neg_mul,Int.one_mul] at hc ⊢ <;> omega
+  · rw [if_neg h] at hr hm
+    rw [if_neg (by omega : M ≠ L)]
+    rcases paritySign_cases M with hp|hp <;>
+      simp only [hp,Int.neg_mul,Int.one_mul] at hc ⊢ <;> omega
+
+theorem erase_initial (W : Nat → Nat) (K : Nat → Int) (x : Int) (r : Nat)
+    (h : W 0 ≠ W r) : decode W K x r = decode W K 0 r := by
+  induction r with
+  | zero => exact (h rfl).elim
+  | succ r ih =>
+    by_cases hg : W (r+1) = W r
+    · have he := ih (by rw [←hg]; exact h)
+      rw [decode, decode W K 0, he]
+    · simp only [decode, applyRow, if_neg hg]
+
+theorem prefix_laws {n r : Nat} {D : Nat → Nat → Nat} {W : Nat → Nat} {K : Nat → Int}
+    (ht : Track n r D W K) (hn : 11 ∣ step n) (i : Nat) (hi : i ≤ r) :
+    lowerPotential (columnSum (D i) (W i) 0) + i + 4 * W 0 ≤
+      lowerPotential (columnSum (D 0) (W 0) 0) + 4 * W i ∧
+    (orbit n (i+1) : Int) % 121 = decode W K (step n : Int) i % 121 := by
+  induction i with
+  | zero => exact ⟨by omega,rfl⟩
+  | succ i ih =>
+    obtain ⟨hb,hh⟩ := ih (by omega)
+    have hd := ht.1 i (by omega)
+    have he := ht.1 (i+1) hi
+    have hm := (canonical_budget hd he).1
+    have hu : 11 ∣ step (orbit n i) := by
+      have hs := AstraModular.orbit_preserves_dvd11 (step n) i hn
+      rw [orbit_from_step] at hs
+      exact hs
+    have hs := signed_row hd he hu
+    rw [ht.2 i (by omega)] at hs
+    refine ⟨by omega,?_⟩
+    change (step (step (orbit n i)) : Int) % 121 = _
+    change (step (orbit n i) : Int) % 121 = _ at hh
+    rw [decode]
+    unfold applyRow at hs ⊢
+    by_cases h : W (i+1) = W i
+    · rw [if_pos h] at hs ⊢
+      omega
+    · rw [if_neg h] at hs ⊢
+      exact hs
+
+theorem adaptive_memory {n r : Nat} {D : Nat → Nat → Nat} {W : Nat → Nat} {K : Nat → Int}
+    (ht : Track n r D W K) (hn : 11 ∣ step n)
+    (hdepth : 4 < lowerPotential (columnSum (D r) (W r) 0) + r) :
+    W 0 < W r ∧ (orbit n (r+1) : Int) % 121 = decode W K 0 r % 121 := by
+  obtain ⟨hb,hh⟩ := prefix_laws ht hn r (Nat.le_refl _)
+  have h0 := lowerPotential_bounded (columnSum (D 0) (W 0) 0)
+  have hg : W 0 < W r := by omega
+  rw [erase_initial W K _ r (Nat.ne_of_lt hg)] at hh
+  exact ⟨hg,hh⟩
+
+theorem actual196_adaptive (s r : Nat) (hs : 2 ≤ s)
+    (D : Nat → Nat → Nat) (W : Nat → Nat) (K : Nat → Int)
+    (ht : Track (orbit 196 s) r D W K)
+    (hdepth : 4 < lowerPotential (columnSum (D r) (W r) 0) + r) :
+    W 0 < W r ∧ (orbit 196 (s+(r+1)) : Int) % 121 = decode W K 0 r % 121 := by
+  have hn : 11 ∣ step (orbit 196 s) := by
+    have hh := AstraModular.orbit_preserves_dvd11 (orbit 196 3) (s-2) (by decide)
+    rw [← LychrelCertificates.orbit_add, show 3+(s-2) = s+1 by omega] at hh
+    exact hh
+  rw [LychrelCertificates.orbit_add]
+  exact adaptive_memory ht hn hdepth
+
+/-- Only K0, K1, K2 before the terminal outer 5 enter this formula.
+The full intermediate profile is retained, with arbitrary width and mask. -/
+theorem actual196_profile_three (s : Nat) (hs : 2 ≤ s)
+    (D : Nat → Nat → Nat) (W : Nat → Nat) (K : Nat → Int)
+    (ht : Track (orbit 196 s) 3 D W K) (d : Nat → Nat)
+    (hp : Profile (columnSum (D 3) (W 3)) d (W 3)) :
+    W 0 < W 3 ∧ (orbit 196 (s+4) : Int) % 121 = decode W K 0 3 % 121 := by
+  apply actual196_adaptive s 3 hs D W K ht
+  rw [(head_boundary _ _ _ hp).2.2.2.2]
+  decide
+
+end Canonical121
+

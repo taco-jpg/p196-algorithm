@@ -1,0 +1,65 @@
+import AdaptiveWidth
+
+namespace Canonical121
+open Lychrel196 DecimalDigits FoldedDecimal Agent2Exterior
+open P196.Direct196Overflow.CarryPartition
+
+def threeSum (W : Nat → Nat) (K : Nat → Int) : Int :=
+  K 2 + if W 3 = W 2 then 2 * (K 1 + if W 2 = W 1 then 2 * K 0 else 0) else 0
+
+theorem decode_three (W : Nat → Nat) (K : Nat → Int) :
+    decode W K 0 3 = paritySign (W 3) * (22 * threeSum W K) := by
+  have h1 : decode W K 0 1 = paritySign (W 1) * (22 * K 0) := by
+    simp [decode,applyRow]
+  rw [decode,decode,h1]
+  unfold applyRow threeSum
+  by_cases h3 : W 3 = W 2
+  · simp only [if_pos h3]
+    rw [h3]
+    by_cases h2 : W 2 = W 1
+    · simp only [if_pos h2]
+      rw [h2]
+      rcases paritySign_cases (W 1) with h|h <;>
+        simp only [h,Int.neg_mul,Int.one_mul] <;> omega
+    · simp only [if_neg h2]
+      rcases paritySign_cases (W 2) with h|h <;>
+        simp only [h,Int.neg_mul,Int.one_mul] <;> omega
+  · simp only [if_neg h3, Int.add_zero]
+
+theorem head_five_iff (s : Nat) (hs : 2 ≤ s) (D : Nat → Nat → Nat)
+    (W : Nat → Nat) (K : Nat → Int) (ht : Track (orbit 196 s) 3 D W K)
+    (hh : columnSum (D 3) (W 3) 0 = 5) :
+    (orbit 196 (s+4) : Int) % 121 = paritySign (W 3) * (22 * threeSum W K) % 121 ∧
+    (121 ∣ orbit 196 (s+4) ↔ threeSum W K % 11 = 0) := by
+  have h := (actual196_adaptive s 3 hs D W K ht (by rw [hh]; decide)).2
+  rw [decode_three] at h
+  refine ⟨h,?_⟩
+  rw [Nat.dvd_iff_mod_eq_zero]
+  rcases paritySign_cases (W 3) with hp|hp <;>
+    simp only [hp,Int.neg_mul,Int.one_mul] at h <;> omega
+
+theorem actual196_even_three (s : Nat) (D : Nat → Nat → Nat)
+    (W : Nat → Nat) (K : Nat → Int) (ht : Track (orbit 196 s) 3 D W K)
+    (d : Nat → Nat) (hd : Canonical (orbit 196 (s+4)) d (W 3))
+    (he : W 3 % 2 = 0) (ho : carry (columnSum d (W 3)) (W 3) = 1)
+    (hit : Palindrome (orbit 196 (s+4+1))) :
+    W 0 < W 3 ∧ threeSum W K % 11 = 0 := by
+  have hs : 2 ≤ s := by
+    apply Classical.byContradiction
+    intro h
+    exact no_palindrome_through_100 _ (by omega : s+4+1 ≤ 100) hit
+  have hp := ht.1 3 (by decide)
+  rw [← LychrelCertificates.orbit_add] at hp
+  have hn : carry (columnSum (D 3) (W 3)) (W 3) = 0 := by
+    rcases actual_overflow_cases _ _ hp.2.1 with h|h
+    · exact h
+    have hm := (same_alt (canonical_next_overflow _ _ _ hp h) hd).1
+    omega
+  have hpr := actual196_profile (s+4) (W 3) (D 3) d (by omega) hp hd hn ho hit
+  have hdiv := (actual196_even_obstruction (s+4) (W 3) (D 3) d
+    (by omega) hp hd hn ho hit he).1
+  have hhead := (head_boundary _ _ _ hpr).2.2.2.2
+  exact ⟨(actual196_profile_three s hs D W K ht d hpr).1,
+    (head_five_iff s hs D W K ht hhead).2.mp hdiv⟩
+
+end Canonical121

@@ -1,6 +1,6 @@
 # Agent16 two-column family: exact Lean coverage
 
-Source: [Agent16F2TwoColumnFamily.md](Agent16F2TwoColumnFamily.md), the complete all-parameter construction and distinctness theorem.
+Source: [Agent16F2TwoColumnFamily.md](nondecimal/rooted-exterior-schedules/power-of-two-overflow-two-column-paths.md), the complete all-parameter construction and distinctness theorem.
 
 ## Public statement
 

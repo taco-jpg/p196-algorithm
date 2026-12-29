@@ -1,0 +1,74 @@
+import P196.Direct196Inverse.Reachability
+
+namespace P196.Direct196Inverse
+open DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge Lychrel196
+open Agent119.EightFamilies
+set_option autoImplicit false
+set_option maxHeartbeats 1500000
+
+variable {L : Nat} {q r : Row}
+
+theorem badWord_iff_of_wordEq (hL : 0<L) (e : WordEq L q r) :
+    BadWord L q ↔ BadWord L r := by
+  unfold BadWord
+  constructor
+  · rintro (low | ⟨head,cols⟩)
+    · exact Or.inl (fun i hi => by rw [←e i hi]; exact low i hi)
+    · exact Or.inr ⟨by rw [←e 0 hL]; exact head,
+        fun i hi => by rw [←e i hi]; exact cols i hi⟩
+  · rintro (low | ⟨head,cols⟩)
+    · exact Or.inl (fun i hi => by rw [e i hi]; exact low i hi)
+    · exact Or.inr ⟨by rw [e 0 hL]; exact head,
+        fun i hi => by rw [e i hi]; exact cols i hi⟩
+
+theorem actual_bad_iff_next_palindrome (t : Nat) :
+    BadWord (V t).1 (V t).2 ↔ Palindrome (orbit 196 (t+1)) := by
+  obtain ⟨digits,can,rep⟩ := V_rep t
+  have eq := badWord_iff_of_wordEq can.1 rep
+  rw [←eq]
+  change BadWord (V t).1 (columnSum digits (V t).1) ↔
+    Palindrome (step (orbit 196 t))
+  rw [←can.2.2.2]
+  exact (step_palindrome_iff digits (V t).1 can.1 can.2.1 can.2.2.1).symm
+
+def ScheduleSafe (depth : Nat → Nat) : Prop :=
+  ∀ L q, Keep (depth L) L q → ¬ BadWord L q
+
+/-- This is a certificate interface. Its safety premise is not discharged. -/
+theorem schedule_safety_implies_lychrel (depth : Nat → Nat)
+    (safe : ScheduleSafe depth) : IsLychrel 196 := by
+  intro t
+  cases t with
+  | zero => decide
+  | succ t =>
+    intro pal
+    have bad := (actual_bad_iff_next_palindrome t).mpr pal
+    exact safe _ _ (actual_arbitrary_depth depth t) bad
+
+/-- At saturated depth, safety is exactly the original all-time question. -/
+theorem full_history_safe_iff :
+    ScheduleSafe (fun W => W-3) ↔ IsLychrel 196 := by
+  constructor
+  · exact schedule_safety_implies_lychrel _
+  · intro h L q keep bad
+    obtain ⟨t,width,e⟩ := full_history_exact.mp keep
+    have pos := (keep_residues keep).2.1.1
+    have actualBad : BadWord L (V t).2 :=
+      (badWord_iff_of_wordEq pos e).mpr bad
+    rw [←width] at actualBad
+    exact h (t+1) ((actual_bad_iff_next_palindrome t).mp actualBad)
+
+/-- The width/depth induction does not supply its own safety premise. -/
+theorem zero_depth_not_safe : ¬ ScheduleSafe (fun _ => 0) := by
+  intro safe
+  let ones : Row := fun _ => 1
+  have valid : Admissible 4 ones := by
+    refine ⟨by decide,by decide,fun _ _ => by decide,fun _ _ => rfl,?_⟩
+    intro i hi center
+    omega
+  have arithmetic : Residues 4 ones :=
+    ⟨by decide,valid,by decide,fun _ => by decide⟩
+  have kept : Keep 0 4 ones := Front.base (Or.inr ⟨by decide,arithmetic⟩)
+  exact safe 4 ones kept (Or.inl (fun _ _ => by decide))
+
+end P196.Direct196Inverse
