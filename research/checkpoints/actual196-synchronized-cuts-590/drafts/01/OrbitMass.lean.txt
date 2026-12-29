@@ -1,0 +1,225 @@
+import OrbitBands
+
+/-! Arbitrarily large pair mass on one synchronized block at every time
+of a prescribed finite interval in the actual 196 orbit. -/
+namespace Fusion196.OrbitCuts
+open DecimalDigits FoldedDecimal DecimalMass DecimalUnboundedMass
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 3500000
+
+theorem part_sum (q : Nat → Nat) (a k : Nat) :
+    (part q a k).sum = wordSum (fun i => q (a+i)) k := by
+  induction k generalizing a with
+  | zero => rfl
+  | succ k ih =>
+    rw [part_cons, List.sum_cons, ih, wordSum_shift]
+    simp only [Nat.add_zero]
+    have he : (fun i : Nat => q (a+1+i)) = (fun i => q (a+(i+1))) := by
+      funext i
+      rw [show a+1+i=a+(i+1) by omega]
+    rw [he]
+
+theorem mirror_bound {L : Nat} {q : Nat → Nat} (ha : Admissible L q) :
+    wordSum q L ≤ 2 * wordSum q (L/2) + 18 := by
+  let r := L/2
+  have he : wordSum (fun i => q (L-r+i)) r = wordSum q r := by
+    apply Eq.trans _ (wordSum_reflected q r)
+    apply wordSum_congr
+    intro i hi
+    have ht : L-r+i < L := by dsimp [r] at *; omega
+    change q (L-r+i) = q (r-1-i)
+    rw [ha.2.2.2.1 _ ht]
+    congr 1
+    dsimp [r] at *
+    omega
+  have h := wordSum_split q (L-r) r
+  rw [he,Nat.sub_add_cancel (show r ≤ L by dsimp [r]; omega)] at h
+  have hv : L-r=r ∨ L-r=r+1 := by dsimp [r]; omega
+  change wordSum q L ≤ 2 * wordSum q r + 18
+  rcases hv with h1|h1
+  · rw [h1] at h
+    omega
+  · have hq := ha.2.2.1 r (by omega)
+    rw [h1] at h
+    have hi : wordSum q (r+1) = wordSum q r + q r := rfl
+    omega
+
+theorem sum_tail {L : Nat} {q : Nat → Nat} (ha : Admissible L q)
+    (a k : Nat) (hk : a+k ≤ L) :
+    wordSum q (a+k) ≤ wordSum q a + 18*k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hu := ih (by omega)
+    have he := ha.2.2.1 (a+k) (by omega)
+    rw [Nat.add_succ,wordSum]
+    omega
+
+theorem large_last (start h bound : Nat) :
+    ∃ n, start ≤ n ∧ bound < wordSum (Q (n+h)) (W n/2) := by
+  obtain ⟨t,ht,hm⟩ := digitSum_196_unbounded_after (bound + 18*h + 9) (start+h)
+  let n := t-h
+  have ht' : t = n+h := by dsimp [n]; omega
+  rw [ht'] at hm
+  have hfull : wordSum (Q (n+h)) (W (n+h)) =
+      2 * digitSum (Lychrel196.orbit 196 (n+h)) :=
+    iterPairs_wordSum 196 DecimalWidthGrowth.digits196 seedColumns 3 (n+h) digits_ok
+      (fun _ _ => rfl)
+  have hm' := mirror_bound (legal (n+h))
+  have hw (j : Nat) : W (n+j) ≤ W n + j := by
+    induction j with
+    | zero => exact Nat.le_refl _
+    | succ j ih =>
+      change nextWidth (Q (n+j)) (W (n+j)) ≤ W n + (j+1)
+      unfold nextWidth
+      split <;> omega
+  have hs := grows_add n h
+  have hu := hw h
+  have hh := sum_tail (legal (n+h)) (W n/2) (W (n+h)/2-W n/2) (by omega)
+  rw [Nat.add_sub_of_le (show W n/2 ≤ W (n+h)/2 by omega)] at hh
+  exact ⟨n,by omega,by omega⟩
+
+theorem cross_mass (q : Nat → Nat) (r b : Nat) (hb : b < wordSum q r)
+    (hc : ∀ i, i < r → q i ≤ 18) :
+    ∃ i, 0 < i ∧ i ≤ r ∧ b < wordSum q i ∧ wordSum q i ≤ b+18 := by
+  induction r with
+  | zero => simp [wordSum] at hb
+  | succ r ih =>
+    by_cases h : b < wordSum q r
+    · obtain ⟨i,hi,hr,hl,hu⟩ := ih h (fun i hi => hc i (by omega))
+      exact ⟨i,hi,by omega,hl,hu⟩
+    · have hq := hc r (by omega)
+      refine ⟨r+1,by omega,by omega,hb,?_⟩
+      rw [wordSum]
+      omega
+
+theorem large_collision {R r : Nat} (q : Nat → Nat) (k : Nat)
+    (hm : (k+18)*R < wordSum q r) (hq : ∀ i, i < r → q i ≤ 18)
+    (g : Nat → Nat) (hg : ∀ i, 0 < i → i ≤ r → g i < R) :
+    ∃ i j, 0 < i ∧ i < j ∧ j ≤ r ∧ g i = g j ∧ k < (part q i (j-i)).sum := by
+  have pick (x : Fin (R+1)) :=
+    cross_mass q r ((k+18)*x.val)
+      (Nat.lt_of_le_of_lt (Nat.mul_le_mul_left _ (show x.val ≤ R by omega)) hm) hq
+  let pos (x : Fin (R+1)) := Classical.choose (pick x)
+  have spec (x : Fin (R+1)) : 0 < pos x ∧ pos x ≤ r ∧
+      (k+18)*x.val < wordSum q (pos x) ∧ wordSum q (pos x) ≤ (k+18)*x.val+18 :=
+    Classical.choose_spec (pick x)
+  let f : Fin (R+1) → Fin R := fun x => ⟨g (pos x),hg _ (spec x).1 (spec x).2.1⟩
+  apply Classical.byContradiction
+  intro hn
+  have forbid (x y : Fin (R+1)) (h : f x = f y) (hlt : x.val < y.val) : False := by
+    have hx := spec x
+    have hy := spec y
+    have hm' := Nat.mul_le_mul_left (k+18) hlt
+    rw [Nat.mul_succ] at hm'
+    have hs : wordSum q (pos x) + k < wordSum q (pos y) := by omega
+    have hp : pos x < pos y := by
+      apply Nat.lt_of_not_ge
+      intro he
+      have hu := DecimalZeroGap.wordSum_mono_length q _ _ he
+      omega
+    have ht := wordSum_split q (pos x) (pos y-pos x)
+    rw [Nat.add_sub_of_le (Nat.le_of_lt hp)] at ht
+    refine hn ⟨pos x,pos y,hx.1,hp,hy.2.1,congrArg Fin.val h,?_⟩
+    rw [part_sum]
+    omega
+  have hh := fin_injective_le (R+1) R f (by
+    intro x y h
+    have h1 := forbid x y h
+    have h2 := forbid y x h.symm
+    exact Fin.ext (by omega))
+  omega
+
+theorem row_balance (n i j : Nat) (hij : i ≤ j) (hj : j ≤ W n/2)
+    (he : port n i = port n j) :
+    ∃ c : Nat, (part (Q (n+1)) i (j-i)).sum + 9*c = 2*(part (Q n) i (j-i)).sum := by
+  have hp : Accepts (W n) (Q n) (port n) := actual_accepts _ _ (legal n)
+  have seg := segment_at hp i (j-i) (by omega)
+  have hout : part (emissions (Q n) (port n)) i (j-i) = part (Q (n+1)) i (j-i) := by
+    unfold part
+    congr 1
+    funext r
+    exact actual_emit _ _ (legal n) (r.val+i) (by have := r.isLt; omega)
+  rw [Nat.add_sub_of_le hij,← he,hout] at seg
+  obtain ⟨c,hc⟩ := seg.balance
+  exact ⟨c,by omega⟩
+
+theorem later (f : Nat → Nat) (h : Nat) (hstep : ∀ d, d < h → f (d+1) ≤ 2*f d) :
+    ∀ d, d ≤ h → f h ≤ 2^h * f d := by
+  induction h with
+  | zero =>
+    intro d hd
+    have : d = 0 := by omega
+    subst d
+    simp
+  | succ h ih =>
+    intro d hd
+    by_cases he : d = h+1
+    · subst d
+      exact Nat.le_mul_of_pos_left _ (Nat.pow_pos (by decide))
+    · have h1 := ih (fun j hj => hstep j (by omega)) d (by omega)
+      have h2 := hstep h (by omega)
+      rw [Nat.pow_succ,Nat.mul_comm (2^h) 2,Nat.mul_assoc]
+      omega
+
+/-- The repeated block can have arbitrarily large coefficient sum at
+every single time in the chosen finite horizon, on an arbitrarily late
+actual 196 row. No safety hypothesis or alternative starting value. -/
+theorem large_synchronized {N : Nat} (M : DFA N) (start h K : Nat) :
+    ∃ n i j, start ≤ n ∧ 0 < i ∧ i < j ∧ j ≤ W n/2 ∧
+      before M n i = before M n j ∧
+      (∀ d, d < h → port (n+d) i = port (n+d) j) ∧
+      (∀ d, d ≤ h → K < (part (Q (n+d)) i (j-i)).sum) ∧
+      ∀ k d, d < h →
+        Step (splice i j k (row (n+d))) (splice i j k (row (n+d+1))) := by
+  obtain ⟨n,hn,hm⟩ := large_last start h ((2^h*K+18)*(N*40^h))
+  have hw := grows_add n h
+  obtain ⟨i,j,hi,hij,hj,he,hk⟩ :=
+    large_collision (Q (n+h)) (2^h*K) hm
+      (fun i hi => (legal (n+h)).2.2.1 i (by omega))
+      (fun i => profile M n i h) (fun i hi hw' => profile_bound M n i h hi hw')
+  obtain ⟨hb,hp⟩ := profile_eq M n i j h hi hij hj he
+  refine ⟨n,i,j,hn,hi,hij,hj,hb,hp,?_,?_⟩
+  · let f (d : Nat) := (part (Q (n+d)) i (j-i)).sum
+    have ht (d : Nat) (hd : d < h) : f (d+1) ≤ 2*f d := by
+      have hw' := grows_add n d
+      obtain ⟨c,hc⟩ := row_balance (n+d) i j (by omega) (by omega) (hp d hd)
+      change (part (Q (n+d+1)) i (j-i)).sum ≤ 2 * (part (Q (n+d)) i (j-i)).sum
+      omega
+    intro d hd
+    change K < f d
+    apply Nat.lt_of_not_ge
+    intro he
+    have hu := Nat.le_trans (later f h ht d hd) (Nat.mul_le_mul_left (2^h) he)
+    exact (Nat.not_le_of_lt hk) hu
+  · intro k d hd
+    have hw' := grows_add n d
+    exact splice_step (W (n+d)) (Q (n+d)) (legal _) i j k (by omega) (by omega)
+      (hp d hd)
+
+theorem large_accepted {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (start h K : Nat) :
+    ∃ n i j, start ≤ n ∧ 0 < i ∧ i < j ∧ j ≤ W n/2 ∧
+      (∀ d, d ≤ h → K < (part (Q (n+d)) i (j-i)).sum) ∧
+      (∀ k d, d < h →
+        Step (splice i j k (row (n+d))) (splice i j k (row (n+d+1)))) ∧
+      ∀ k d, d ≤ h → M.accepts (splice i j k (row (n+d))) := by
+  obtain ⟨n,i,j,hn,hi,hij,hj,hb,_,hm,hstep⟩ := large_synchronized M start h K
+  refine ⟨n,i,j,hn,hi,hij,hj,hm,hstep,?_⟩
+  intro k d hd
+  induction d with
+  | zero =>
+    exact splice_accept M (W n) (Q n) i j k (by omega) hj hb (accepted M hc hseed n)
+  | succ d ih => exact (hstep k d (by omega)).accept M hc (ih (by omega))
+
+#print axioms large_accepted
+#print axioms mirror_bound
+#print axioms large_last
+#print axioms large_collision
+#print axioms row_balance
+#print axioms large_synchronized
+end Fusion196.OrbitCuts
