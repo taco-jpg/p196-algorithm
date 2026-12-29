@@ -1,0 +1,14 @@
+import HC28ActualEvenCofinal
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check actual_pair_growth_after
+#print axioms actual_pair_growth_after
+#check actual_growth_target_none
+#print axioms actual_growth_target_none
+#check actual_even_center_cofinal
+#print axioms actual_even_center_cofinal
+#check gc28Actual_even_outside
+#print axioms gc28Actual_even_outside
+#check gc28Actual_even_outside_cofinal
+#print axioms gc28Actual_even_outside_cofinal
+#check gc28_cofinal_actual_fixed_outside_state
+#print axioms gc28_cofinal_actual_fixed_outside_state
