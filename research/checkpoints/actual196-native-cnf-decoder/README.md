@@ -45,3 +45,9 @@ The source base is [24312e308a8bac32b6d3105f1531c98e688690c3](https://github.com
 Use the pinned Lean 4.19.0, the listed P196 objects under a single import root, and official lean4checker at e11f65c651ed. In a fresh directory, restore each source with the final .in removed. Use `LEAN_PATH=.:/path/to/imports`, `LEAN_NUM_THREADS=1`, and `CHECKER=/path/to/lean4checker`. Run `python3 check.py NativeReverse`, `python3 check.py TypedRows`, then `python3 check.py TypedDecoder` and `python3 check.py TypedGenerator`. Continue with `python3 check.py Numeric` and `python3 check.py NumericRefutation`. The runner records the exact compile command, same-object replay and imported type/axiom audit. Each successful compressed object is also supplied as Base64 of XZ data, with its uncompressed digest in the corresponding result record.
 
 This is draft research outside the active build. No canonical registry integration, catalog refresh, repository-wide verification, external DIMACS correspondence or historical solver verdict is asserted. 
+
+## Pending mixed-cut extension
+
+The [first row source](pending/MixedRows.lean.in) and [projection source](pending/MixedProjection.lean.in) are unverified development snapshots. The shared host is under heavy load. A single-threaded Lean run for the first source is pending. The second depends on that result.
+
+They aim to encode [the five-letter cut](https://github.com/taco-jpg/p196-algorithm/blob/0f32e7e4323f4103666ddb2500efed7c20fd0eae/research/checkpoints/folded-mixed-guard/README.md) using one fresh ID per state and the unchanged old numeric labels. The intended theorem would extend each model, preserve every original atom, and justify selected-clause LRAT refutations. The first six modules above remain the checked boundary.
