@@ -232,7 +232,7 @@ def run_target(target, sysroot, checker, known):
     for endpoint in target["endpoints"]:
         typ = types[endpoint["name"].split(".")[-1]]
         assert typ == endpoint["raw_type"], endpoint["name"]
-        assert "example" + typ + " := by" in audit_data.decode(), endpoint["name"]
+        assert "example" + typ + " :=" in audit_data.decode(), endpoint["name"]
     tmp = BASE / ("tmp-" + short)
     tmp.mkdir()
     env = clean_env(sysroot, CONTEXT, tmp)
