@@ -1,0 +1,69 @@
+(function assembleNext12ProofR2(A,U){
+const checks=[],ck=(label,ok)=>{checks.push({label,pass:!!ok});if(!ok)throw Error(label);};
+const B=A.boxes,P=A.prefix,clone=x=>JSON.parse(JSON.stringify(x));
+const make=(raw,path)=>({pin:{path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)},raw});
+function validPin(p){return p&&typeof p.path==="string"&&!p.path.startsWith("/")&&!p.path.includes("\\")&&p.path.split("/").every(s=>s&&s!=="."&&s!=="..")&&/^[0-9a-f]{40}$/.test(p.blob)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256);}
+for(const [name,b]of Object.entries(B))ck("complete actual ordinary input "+name,validPin(b.pin)&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ck("ten fixed actual boxes",U.eq(Object.keys(B).sort(),["old_manifest","handoff","proposal","contract","wrapper","publisher","workflow","conservation","constructor","DATA"].sort()));
+const M=JSON.parse(B.old_manifest.raw),H=JSON.parse(B.handoff.raw),Q=JSON.parse(B.proposal.raw),C=JSON.parse(B.contract.raw),D=JSON.parse(B.DATA.raw),V=JSON.parse(B.conservation.raw);
+ck("preparation schema",H.schema==="R94_C356_NEXT12_PROOF_R2_COMPLETE_PREPARATION_HANDOFF_V1"&&Q.schema==="R94_C356_NEXT12_PROOF_R2_PREPARATION_ONLY_V1");
+ck("old manifest exact preparation binding",U.eq(Q.old_manifest,B.old_manifest.pin)&&U.eq(H.prior_authorities.old_actual_manifest,B.old_manifest.pin));
+ck("constructor exact preparation binding",U.eq(H.constructor,B.constructor.pin)&&U.eq(Q.constructor,B.constructor.pin));
+ck("proposal exact handoff binding",U.eq(H.selected_output_pins.proposal,B.proposal.pin));
+for(const name of ["contract","wrapper","publisher","workflow","conservation"])ck("selected actual output "+name,U.eq(H.selected_output_pins[name],B[name].pin)&&U.eq(Q.selected_outputs[name],B[name].pin));
+ck("literal binding159 pin",U.eq(H.selected_output_pins.binding,M.recovery_binding));
+ck("literal original registry pin",M.files.some(r=>U.eq(r,H.selected_output_pins.registry)));
+ck("source targets and authority exact",U.eq(C.targets,Q.targets)&&U.eq(C.source_authorities,Q.source_authorities));
+ck("scope unchanged complete",U.eq(H.scope,Q.scope)&&U.eq(C.scope,Q.scope)&&Q.scope.pending_modules===12&&Q.scope.theorem_endpoints===18&&Q.scope.full_explicit_inputs===135&&Q.scope.accepted_originals===159);
+ck("genuine independent delta schema",D.schema==="R94_C356_NEXT12_PROOF_R2_GENUINE_DELTA_DATA_V1"&&D.reviewer==="proof_inventory"&&D.genuine_independent_DATA===true&&D.incremental_DELTA===true);
+ck("positive independent delta",D.all_checks_pass===true&&Number.isSafeInteger(D.check_count)&&D.check_count>0&&U.eq(D.blocking_findings,[])&&U.eq(D.subject_corrections,[]));
+const exact={reviewed_handoff:B.handoff.pin,reviewed_constructor:B.constructor.pin,reviewed_proposal:B.proposal.pin,reviewed_wrapper:B.wrapper.pin,reviewed_contract:B.contract.pin,reviewed_recovery_binding:M.recovery_binding,reviewed_previous_manifest:B.old_manifest.pin,reviewed_source:C.targets[0].source,reviewed_source_authority:C.source_authorities[0].pin,reviewed_output_pins:H.selected_output_pins,scope:Q.scope};
+for(const [field,value]of Object.entries(exact))ck("genuine delta exact "+field,U.eq(D[field],value));
+ck("old target complete inverse",U.eq([{...C.targets[0],source:M.targets[0].source},...C.targets.slice(1)],M.targets));
+ck("all audits unchanged",U.eq(C.targets.map(r=>r.audit),M.targets.map(r=>r.audit)));
+ck("old metadata validator and proof loop conservation",V.whole_wrapper_inverse===true&&V.whole_contract_byte_inverse===true&&V.whole_workflow_inverse===true&&V.whole_publisher_inverse===true&&V.strict_proof_loop.bytes===3310&&V.protected_functions.length===35);
+ck("old manifest canonical serialization",U.canonical(M)===B.old_manifest.raw);
+ck("complete old930 file array",M.files.length===930);
+for(const [name,p]of Object.entries({parent:A.parent,source_checkpoint:A.source_checkpoint}))ck("fixed "+name+" metadata",p&&/^[0-9a-f]{40}$/.test(p.commit)&&/^[0-9a-f]{40}$/.test(p.tree));
+ck("assembler pin",validPin(A.assembler_pin));
+const fileMap=new Map();for(const row of M.files){ck("old manifest file identity shape "+row.path,validPin(row)&&!fileMap.has(row.path));fileMap.set(row.path,clone(row));}
+function add(p,label){ck("required file pin "+label,validPin(p));if(fileMap.has(p.path))ck("exact existing path "+p.path,U.eq(fileMap.get(p.path),p));else fileMap.set(p.path,clone(p));}
+for(const p of Q.required_file_pins)add(p,"preparation");
+function collect(value){if(!value||typeof value!=="object")return;if(validPin(value)){add({path:value.path,blob:value.blob,bytes:value.bytes,sha256:value.sha256},"handoff");return;}for(const v of Object.values(value))collect(v);}
+collect(H);
+for(const b of Object.values(B))add(b.pin,"actual input");
+add(A.assembler_pin,"assembler");
+for(const p of A.extra_pins||[])add(p,"explicit root extra");
+for(const row of Q.aliases)add(row.pin,"operative alias "+row.name);
+const manifestPath=Q.operative_gate+"/gate_manifest.json";
+ck("acyclic manifest absent from input map",!fileMap.has(manifestPath));
+ck("acyclic new workflow absent from input map",!fileMap.has(Q.operative_workflow));
+const oldPaths=new Set(M.files.map(r=>r.path)),additions=[...fileMap.values()].filter(r=>!oldPaths.has(r.path)).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+const planValue={schema:"R94_C356_NEXT12_PROOF_R2_ACTUAL_ASSEMBLY_V1",executor:"root",preparation:B.handoff.pin,proposal:B.proposal.pin,constructor:B.constructor.pin,assembler:A.assembler_pin,independent_DELTA:B.DATA.pin,old_manifest:B.old_manifest.pin,parent:clone(A.parent),source_checkpoint:clone(A.source_checkpoint),scope:Q.scope,whole930_old_file_rows_literal:true,old_file_count:M.files.length,new_file_pins_before_assembly:additions,operative_aliases:Q.aliases,operative_manifest:manifestPath,operative_workflow:Q.operative_workflow,proof_repair:C.proof_repair,source_authority:C.source_authorities[0],reference_order:"plan -> manifest -> rendered workflow",native:"NOT_RUN",original_endpoint_calls:0,accepted_proof_reexecutions:0,ref_actions:0,p196:"UNRESOLVED"};
+const plan=make(U.canonical(planValue),P+"construction/c356-next12-proof-R2-actual-assembly.json");
+ck("assembly path fresh",!fileMap.has(plan.pin.path));add(plan.pin,"acyclic assembly");
+const current=clone(M);
+const assertions=[{pointer:"/schema",equals:D.schema},{pointer:"/reviewer",equals:D.reviewer},{pointer:"/genuine_independent_DATA",equals:true},{pointer:"/incremental_DELTA",equals:true},{pointer:"/all_checks_pass",equals:true},{pointer:"/check_count",equals:D.check_count},{pointer:"/blocking_findings",equals:[]},{pointer:"/subject_corrections",equals:[]},...Object.entries(exact).map(([field,value])=>({pointer:"/"+field,equals:value}))];
+current.schema=Q.manifest_schema;current.contract=B.contract.pin;current.targets=clone(C.targets);
+current.evidence_prefix=Q.evidence_prefix;current.independent_DATA={pin:B.DATA.pin,assertions};
+current.files=[...M.files.map(clone),...[...fileMap.values()].filter(r=>!oldPaths.has(r.path)).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)];
+current.parent=clone(A.parent);current.source_checkpoint=clone(A.source_checkpoint);
+current.source_authorities=clone(C.source_authorities);current.actual_assembly=plan.pin;
+current.proof_repair_preparation=B.proposal.pin;current.proof_repair_constructor=B.constructor.pin;current.proof_repair_handoff=B.handoff.pin;
+current.provenance={historical_previous12:clone(M.provenance),previous_actual_manifest:B.old_manifest.pin,current_proof_delta:B.handoff.pin,current_independent_delta:B.DATA.pin,exact_runtime_scope:"Same12/18/135 with159 literal restore-only originals; no accepted proof process."};
+for(const field of Q.activation.manifest_literal_fields)ck("whole literal actual field "+field,U.eq(current[field],M[field]));
+ck("literal old file array prefix",U.eq(current.files.slice(0,M.files.length),M.files));
+ck("all actual file paths unique",new Set(current.files.map(r=>r.path)).size===current.files.length);
+ck("runtime target source equals selected R2",U.eq(current.targets[0].source,H.source_repair.source));
+const changed=["schema","contract","targets","evidence_prefix","independent_DATA","files","parent","source_checkpoint","source_authorities","actual_assembly","proof_repair_preparation","proof_repair_constructor","proof_repair_handoff","provenance"];
+const inverse=clone(current);for(const key of changed){if(Object.prototype.hasOwnProperty.call(M,key))inverse[key]=clone(M[key]);else delete inverse[key];}
+ck("complete old manifest byte inverse",U.canonical(inverse)===B.old_manifest.raw);
+const manifest=make(U.canonical(current),manifestPath),marker="__P196_ACTUAL_MANIFEST_SHA256__";
+ck("one exact workflow digest marker",B.workflow.raw.split(marker).length===2);
+const workflow=make(B.workflow.raw.replace(marker,manifest.pin.sha256),Q.operative_workflow);
+ck("whole rendered workflow inverse",workflow.raw.replace(manifest.pin.sha256,marker)===B.workflow.raw);
+ck("publisher schema and evidence prefix exact",B.publisher.raw.includes('PREFIX="'+current.evidence_prefix+'"')&&B.publisher.raw.includes('require(manifest["schema"]=="'+current.schema+'"'));
+ck("actual assembly manifest reference exact",U.eq(current.actual_assembly,plan.pin));
+const reportValue={schema:"R94_C356_NEXT12_PROOF_R2_ACTUAL_AUTHOR_CHECKS_V1",executor:"root",all_checks_pass:true,check_count:checks.length,checks,input_pins:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),assembler:A.assembler_pin,parent:A.parent,source_checkpoint:A.source_checkpoint,scope:Q.scope,outputs:{assembly:plan.pin,manifest:manifest.pin,workflow:workflow.pin},old_manifest_inverse:{input:B.old_manifest.pin,restore_fields_from_input:changed,remove_new_fields:changed.filter(k=>!Object.prototype.hasOwnProperty.call(M,k)),complete_byte_inverse:true},old_file_count:M.files.length,actual_file_count:current.files.length,metadata_added_file_count:current.files.length-M.files.length,source_fields_changed:1,accepted_originals:159,reference_order:"plan -> manifest -> workflow",actual_Git_candidate:"NOT_CREATED_BY_THIS_PURE_FUNCTION",native:"NOT_RUN",original_endpoint_calls:0,accepted_proof_reexecutions:0,ref_actions:0};
+return {assembly:plan,manifest,workflow,report:make(U.canonical(reportValue),P+"construction/c356-next12-proof-R2-actual-author.json")};
+})
