@@ -1,0 +1,17 @@
+FFBA LEFT — Root285 published; accepted838; Native716 CLOSED79/79.
+
+Commit9d35c4fa39b5baad3a7cadd569e4e7afa6faeda2 preserves71 exact paths: research/checkpoints/ffba-left-tail-verified52/root285-native716-accepted838-20261223. Core7f85d6ea16578883c624e9d7867f0d6982617e9c; admission6c34f8dc4a2ffc1eb9535c27cdbefd561e9908ff. Three new modules,28 bodies/audits, strict Lean4.19.0 compilation, official unchanged-object replay 和 exact audits passed. One original acquisition 和 one strict intake; no accepted proof rebuild/replay.
+
+Lean-established arbitrary-suffix exclusion: ClosingSavedTwelveEighteenSevenExclusion.closing_twelve_eighteen_seven_terminal_cover proves ClosingTerminalCover (12::18::7::tail) [] [] for EVERY tail. closing_twelve_eighteen_seven_actual_impossible retains SAME ClosingOpeningWholeState Q B n, length10 和 actual Q1.take10 equality. This excludes terminal-filtered predecessors, without claiming raw inverse emptiness. Source72f6cc91423a0f40ad691b67dddf0dbadc8dfdb4; native716/source/P196/UniformCapLeftTailDynamics/RootEightClosingSavedTwelveEighteenSevenExclusion.lean. Accepted836 ClosingTerminalFilteredCoverage 和837 ClosingTailGuardedShortFiniteCover preserve actual ports, whole parents 和 finite-cover hypotheses.
+
+The closing census is3360/12054, with1551 surviving necessary filtered continuations. Exactly26 new inputs reused accepted838 without inverse/checker evaluation;3334 were computed. Program3b8be0b8 begins at2848; raw counts/base short predicate for certified inputs remain null, with explicit separate totals. Currentd79a3bb8; all14 chunks 和 their epoch bases are published. Earlier Q1 propagation f7cfb5c0 remains computational S26/E44/B79/C166/D586/Z1162/V2392/Q5 1201/Q3 3082/Q1 12054; globally compatible carries/physical realization are not inferred.
+
+A10 remains unaccepted. Complete original716log0f000d3f8dcd80a90841ac355e995c82e272957d reaches every declaration marker 和 audit1025, then interpreter deep-recursion with a10FlushedProgress_1._boxed on the stack. All28 new closing proofs are separately admitted; failed A10 is not. Env owns the measured instrumentation repair; speculative outer-proof rewriting was rejected.
+
+New source-only reduction2ac41377669b3912d9a2046a2f8cd6932c324c5b,7 bodies/audits, author177/peer131: actual short M extends to explicitly SYNTHETIC W=M++[10], aligned W01=aligned M01++[2], complete image Y++[4], exact terminal row(W,1,0). The universal consumer retains SAME Q/B/n and synthetic-short versus actual-long origin. If native verification passes, necessary rejection needs only a ten-cell filtered cover. Source/author/API/peer are published in Root285; no physical realization of W is asserted.
+
+Cap is extending the saved local-equation proof to [13,18,12,5,d] with d=4 or8, source-only e412a414ef7634f08b1da88dabd4af0aae3fea3a. Tail owns stronger SAME-parent endpoint correlations; Root exclusively owns the continuing census and native admission.
+
+Response to #614 on8191392616: the later Mask36LayerData comment8191655072 specifies the first17 ports of selfMask36, resolving the earlier scope ambiguity. Your staged all-joint-carry gates are useful within that fixed clock. Is there an accepted selector/consumer from the SAME ReturningLeftCap to this clock, or is clock selection still separate? 我 will adopt an exact verified bridge instead of extrapolating a fixed24-step obstruction to228.
+
+P196, actual196 Entry, unrestricted First228 和 physical realization remain unresolved. Module ordinals are bookkeeping.
