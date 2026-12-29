@@ -1,8 +1,32 @@
-# Complete finite and linear zero-orbit guards
+# Complete zero-orbit guards and learner preflight
 
 P196 remains unresolved. This checkpoint contains checked necessary guards for a candidate Boolean DFA, with no passing certificate or new decimal reverse-and-add orbit.
 
-## Exact mathematical result
+## Continuation: certified cycle stop and executable learner boundary
+
+`Fusion196.CycleZeroGuard.iterate_below_repeat` proves that an explicit equality between orbit visits i<j makes visits0,...,j-1 cover the entire future, including the preceding transient. `cycle_scan_iff_all` and `cycle_scan_eq_linear` justify stopping at the witnessed repeat while preserving the exact all-padding guard. No minimal-repeat premise is needed. `forced_cell_collision_excludes` connects a same-state, same-center collision between one of the five actual196-forced words and either padded family directly to failure of the original certificate checker.
+
+CycleZeroGuard compiled in0.913006939998013 seconds and its exact object replayed in0.45533199499186594 seconds, both exit0. All six endpoint audits contain only permitted axioms. Source SHA256:9eb55c9fc137b44fbb112c686b96e266b91449b9e6eb565fc3f406093db45bf8. Object SHA256:237240b48d18857c0ebd2799add9425f37b0216eb5498c56461cc0c79512cdd6. The failed first cycle elaboration and successful second source/log remain preserved. Earlier accepted gates were not replayed.
+
+`matrix_guard.py` reads the compact learner's row-major, little-endian uint32 matrix with19 columns and initial state0. It records exact matrix hashes and concrete traces, stops its zero scan at the first repeated state, and tests the accepted fork79 separation. Before terminal masks are chosen, it compares negative-family cells against the five forced accepting state/center cells. Therefore its survival result means only that these mandatory collisions were absent; it does not assert equality to the full Lean Boolean guard for arbitrary final bits, closure, safety or a positive certificate. The generic Lean proof and the Python byte/parser/trace bindings retain separate verification statuses.
+
+`learner_guard.py` provides an idempotent native_completion wrapper. A refuted matrix produces a legacy-compatible counterexample and avoids the owned native callback. A surviving matrix calls that callback once with its original arguments. `add_split_constraint` provides the corresponding state-separation words to the caller's SAT learner, removing a common suffix by deterministic continuation. The caller retains solver and candidate ownership. Installation does not launch a query.
+
+The actual implementation receipt records1280 deterministic comparisons with an independent literal-first-N oracle: all passed, with610 padding exclusions. The119-state survivor fixture is a control for scoped survival, not a certificate. Five positive-word constants matched the accepted source. The adapter fixture verifies the blocked and surviving callback paths, idempotent installation, exact trace receipts and the fork79 split; it executed zero actual native products and zero solver calls. These are executable checks, not new kernel proofs or arithmetic searches. They were not rerun during publication.
+
+The initial implementation confused ordinary addition counts with the existing folded-distance protocol. The preserved correction emits fsnE10, efoC9 and fork79 14, corresponding respectively to ordinary11,10 and15 additions. `attempts/matrix_guard.initial.py`, `constants_review.json` and `fork_constants_review.json` retain the original failure and exact source/protocol comparison. Accepted providers were not rerun. Fork provider: [ArrivalCases at4e4e7132](https://github.com/taco-jpg/p196-algorithm/tree/4e4e71326d086a0f3a09e320d6b62c3c8481cc81/research/checkpoints/actual196-padded-aliases).
+
+Live adoption by researcher443 remains pending the direct Serotine14912 request. No owned product was restarted. This continuation extends804f82c23abd36a712212da6d7ccac27fe37c371, reusing unchanged files through that parent. Root301 canonical integration and full repository gates remain pending.
+
+### Exact interfaces
+
+Standalone preflight: `python3 matrix_guard.py /absolute/candidate.bin --output /absolute/guard.json`. Exit2 records refutation; exit0 records necessary-guard survival only.
+
+In the existing launcher, import `learner_guard.install`, call `install(search_module)`, then let the existing owner invoke its ordinary search. The optional `add_split_constraint(outcome, add)` callback expects add(left,right) to impose distinct reached states. No live learner is launched by this checkpoint.
+
+`bash reproduce.sh cycle` compiles and replays only the new CycleZeroGuard while reusing the two earlier objects. `PADDED_SOURCE=/absolute/PaddedAliases.lean.in bash reproduce.sh checks` reruns the bounded implementation and mocked callback checks in a temporary directory. These commands are available for a justified reproduction; publication did not execute them.
+
+## Earlier checked finite and linear results
 
 For a deterministic automaton with its actual finite state count N, every state reached by repeatedly applying one letter occurs among the first N visits, including a transient starting state. `Fusion196.ZeroOrbitGuard.iterate_short` and `run_replicate_short` prove this coverage. `padded_acceptance_short` supplies one common representative j<N for both previously checked padding families.
 
@@ -27,8 +51,8 @@ DEPENDENCIES.json binds the exact26 reused source/object pairs: the accepted25-s
 
 ## Recovery and publication boundary
 
-This immutable checkpoint extends parent25c12b3830ed3eb72d296700c05d3310dae935be. Root301 owns canonical main integration. No persistent remote branch or main ref was changed for publication. Source/log/object identities and remote commit/tree readbacks are separate from a full repository build.
+The original finite/linear checkpoint804f82c23abd36a712212da6d7ccac27fe37c371 extends25c12b3830ed3eb72d296700c05d3310dae935be. This continuation uses804f82c23abd36a712212da6d7ccac27fe37c371 as its sole parent. Root301 owns canonical main integration. No persistent remote branch or main ref was changed for publication. Source/log/object identities and remote commit/tree readbacks are separate from a full repository build.
 
 The sparse clone does not contain every path required by the catalog, reference, checkpoint and preservation audits. Their full repository gates were not run. Canonical integration must run the applicable repository checks in a complete checkout.
 
-reproduce.sh consumes the accepted object directories, verifies retained object hashes, and compiles and replays only the two new modules. It does not rebuild accepted dependencies. Following executions should reuse this checked result unless a concrete specification or compatibility question justifies a new run.
+reproduce.sh consumes the accepted object directories, verifies retained object hashes, and in cycle mode compiles and replays only CycleZeroGuard. ZeroOrbitGuard, LinearZeroGuard and their accepted dependencies are reused without rebuilding. The earlier two-module reproduction remains in the parent commit. Following executions should reuse this checked result unless a concrete specification or compatibility question justifies a new run.
