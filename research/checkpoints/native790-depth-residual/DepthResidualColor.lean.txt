@@ -1,0 +1,929 @@
+import LiteralGrowthReject
+import NumericBridge
+
+namespace Native790.DepthResidualColor
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Agent107.FoldedDFA.Encoding
+open Fusion196.OrbitCuts Fusion196.ClosedProductivePrefix
+open Fusion196.PhysicalLanguage Fusion196.LiteralCapResidueEnvelope
+open Native610.RunLengthControl Native610.NumericBridge
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Finite enumerated nondeterministic right-language machine. Pair
+symbols are Nat (the original table restricts them to 0..18);
+termination keeps the exact original Option Nat center. -/
+structure Machine (Q : Type) where
+  pool : List Q
+  start : Q → Prop
+  edge : Q → Nat → Q → Prop
+  final : Q → Option Nat → Prop
+  start_mem : ∀ q, start q → q∈pool
+  target_mem : ∀ a x b, edge a x b → b∈pool
+
+inductive Path {Q : Type} (A : Machine Q) : Q → List Nat → Q → Prop where
+  | nil (q : Q) : Path A q [] q
+  | cons {q r t : Q} {x : Nat} {xs : List Nat} :
+      A.edge q x r → Path A r xs t → Path A q (x::xs) t
+
+def reach {Q : Type} (A : Machine Q) (p : List Nat) (q : Q) : Prop :=
+  ∃ a, A.start a ∧ Path A a p q
+
+def accepts {Q : Type} (A : Machine Q) (w : Word) : Prop :=
+  ∃ q, reach A w.pairs q ∧ A.final q w.center
+
+theorem path_append {Q : Type} {A : Machine Q} {a b c : Q}
+    {u v : List Nat} (h : Path A a u b) (h' : Path A b v c) :
+    Path A a (u++v) c := by
+  induction h with
+  | nil => exact h'
+  | cons he ht ih => exact .cons he (ih h')
+
+theorem path_split {Q : Type} {A : Machine Q} {a c : Q} {u v : List Nat}
+    (h : Path A a (u++v) c) : ∃ b, Path A a u b ∧ Path A b v c := by
+  induction u generalizing a with
+  | nil => exact ⟨a,.nil a,h⟩
+  | cons x u ih =>
+    cases h with
+    | cons he ht =>
+      obtain ⟨b,hu,hv⟩ := ih ht
+      exact ⟨b,.cons he hu,hv⟩
+
+theorem reachable_mem {Q : Type} {A : Machine Q} {p : List Nat} {q : Q}
+    (h : reach A p q) : q∈A.pool := by
+  obtain ⟨a,ha,hw⟩ := h
+  have ham := A.start_mem a ha
+  clear ha
+  induction hw with
+  | nil => exact ham
+  | @cons q r t x xs he htail ih => exact ih (A.target_mem _ _ _ he)
+
+/-- The residual is exactly the reachable-state subset (not an
+observer guessed from one continuation). -/
+noncomputable def code {Q : Type} (A : Machine Q) (u : List Nat) : List Bool := by
+  classical
+  exact A.pool.map (fun q=>decide (reach A u q))
+
+theorem code_length {Q : Type} (A : Machine Q) (u : List Nat) :
+    (code A u).length=A.pool.length := by simp [code]
+
+theorem code_same_reach {Q : Type} (A : Machine Q) (u v : List Nat)
+    (h : code A u=code A v) (q : Q) : reach A u q ↔ reach A v q := by
+  classical
+  have hh (hmem : q∈A.pool) : decide (reach A u q)=decide (reach A v q) := by
+    obtain ⟨i,hi,he⟩ := List.getElem_of_mem hmem
+    have hr := congrArg (fun w=>w[i]?) h
+    simp only [code,List.getElem?_map,List.getElem?_eq_getElem hi,Option.map_some,
+      Option.some.injEq] at hr
+    simpa [he] using hr
+  constructor
+  · intro hu
+    have he := hh (reachable_mem hu)
+    rw [show decide (reach A u q)=true from decide_eq_true hu] at he
+    exact of_decide_eq_true he.symm
+  · intro hv
+    have he := hh (reachable_mem hv)
+    rw [show decide (reach A v q)=true from decide_eq_true hv] at he
+    exact of_decide_eq_true he
+
+theorem code_same_accept {Q : Type} (A : Machine Q) (u v : List Nat) (s : Word)
+    (h : code A u=code A v) :
+    accepts A ⟨u++s.pairs,s.center⟩ ↔ accepts A ⟨v++s.pairs,s.center⟩ := by
+  constructor <;> intro ha
+  · obtain ⟨q,⟨a,hs,hw⟩,hf⟩ := ha
+    obtain ⟨b,hu,hv⟩ := path_split hw
+    obtain ⟨c,hc,hc'⟩ := (code_same_reach A u v h b).mp ⟨a,hs,hu⟩
+    exact ⟨q,⟨c,hc,path_append hc' hv⟩,hf⟩
+  · obtain ⟨q,⟨a,hs,hw⟩,hf⟩ := ha
+    obtain ⟨b,hu,hv⟩ := path_split hw
+    obtain ⟨c,hc,hc'⟩ := (code_same_reach A u v h b).mpr ⟨a,hs,hu⟩
+    exact ⟨q,⟨c,hc,path_append hc' hv⟩,hf⟩
+
+/-- Generic fixed rejected-language proper coloring. The diagonals
+avoid the recognized rejection predicate; every crossed rejection edge
+forces distinct reachable subsets. -/
+theorem conflict_coloring {Q : Type} (A : Machine Q) (u v : List Nat) (s t : Word)
+    (ha : ¬ accepts A ⟨u++s.pairs,s.center⟩) (hb : ¬ accepts A ⟨v++t.pairs,t.center⟩)
+    (he : accepts A ⟨u++t.pairs,t.center⟩ ∨ accepts A ⟨v++s.pairs,s.center⟩) :
+    code A u≠code A v := by
+  intro h
+  rcases he with he|he
+  · exact hb ((code_same_accept A u v t h).mp he)
+  · exact ha ((code_same_accept A u v s h).mpr he)
+
+/-- Product pool cardinality; no distinctness assumption needed for
+a valid upper bound. -/
+def poolProd {Q R : Type} (xs : List Q) (ys : List R) : List (Q×R) :=
+  xs.flatMap (fun x=>ys.map (fun y=>(x,y)))
+
+theorem poolProd_mem {Q R : Type} (xs : List Q) (ys : List R) (x : Q) (y : R)
+    (hx : x∈xs) (hy : y∈ys) : (x,y)∈poolProd xs ys := by
+  exact List.mem_flatMap.mpr ⟨x,hx,List.mem_map.mpr ⟨y,hy,rfl⟩⟩
+
+theorem poolProd_length {Q R : Type} (xs : List Q) (ys : List R) :
+    (poolProd xs ys).length=xs.length*ys.length := by
+  induction xs with
+  | nil => simp [poolProd]
+  | cons x xs ih => simp [poolProd,Nat.add_mul,Nat.add_comm] at ih ⊢; exact ih
+
+theorem table_state_count : Table.states.length=46 := by rfl
+
+theorem table_initial_mem (g : Nat) (hg : g≤1) : initial g∈Table.states := by
+  have h : g=0 ∨ g=1 := by omega
+  rcases h with rfl|rfl <;> decide
+
+/-- An original transducer edge emits exactly one pair letter. The
+product updates the right machine on that letter. A terminal row
+feeds its literal optional extra pair before the output center. -/
+def preimage {Q : Type} (A : Machine Q) : Machine (State×Q) where
+  pool := poolProd Table.states A.pool
+  start p := (∃ g, g≤1 ∧ p.1=initial g) ∧ A.start p.2
+  edge p x r := ∃ y, (⟨p.1,x,y,r.1⟩ : Table.Edge)∈Table.edges ∧ A.edge p.2 y r.2
+  final p c := ∃ row : Table.TerminalRow, row∈Table.terminals ∧ row.source=p.1 ∧ row.center=c ∧
+    ∃ b, Path A p.2 row.extra.toList b ∧ A.final b row.outputCenter
+  start_mem := by
+    intro p h
+    obtain ⟨⟨g,hg,he⟩,ha⟩ := h
+    exact poolProd_mem _ _ _ _ (he ▸ table_initial_mem g hg) (A.start_mem _ ha)
+  target_mem := by
+    intro p x r h
+    obtain ⟨y,he,ha⟩ := h
+    exact poolProd_mem _ _ _ _ (Table.edge_sound _ he).2.1 (A.target_mem _ _ _ ha)
+
+theorem preimage_count {Q : Type} (A : Machine Q) :
+    (preimage A).pool.length=46*A.pool.length := by
+  change (poolProd Table.states A.pool).length=_
+  rw [poolProd_length,table_state_count]
+
+theorem preimage_path_iff {Q : Type} (A : Machine Q) (s t : State)
+    (a b : Q) (xs : List Nat) :
+    Path (preimage A) (s,a) xs (t,b) ↔ ∃ ys, Walk s xs ys t ∧ Path A a ys b := by
+  constructor
+  · intro h
+    generalize hp : (s,a)=p at h
+    generalize hq : (t,b)=q at h
+    -- Both components are retained; induct over the synchronized path.
+    have hmain : ∀ {p q : State×Q} {xs : List Nat}, Path (preimage A) p xs q →
+        ∃ ys, Walk p.1 xs ys q.1 ∧ Path A p.2 ys q.2 := by
+      intro p q xs h
+      induction h with
+      | nil p => exact ⟨[],.nil p.1,.nil p.2⟩
+      | cons he ht ih =>
+        obtain ⟨y,hey,hay⟩ := he
+        obtain ⟨ys,hw,ha⟩ := ih
+        exact ⟨y::ys,.cons hey hw,.cons hay ha⟩
+    have hh := hmain h
+    simpa [←hp,←hq] using hh
+  · rintro ⟨ys,hw,ha⟩
+    induction hw generalizing a b with
+    | nil s =>
+      cases ha
+      exact .nil _
+    | @cons s t u x y xs ys he htail ih =>
+      cases ha with
+      | cons hey ht =>
+        exact .cons ⟨y,he,hey⟩ (ih _ _ ht)
+
+/-- Exact original table relation implies original physical Step,
+with literal optional terminal emission retained. -/
+theorem tail_step (g : Nat) (hg : g≤1) (u v : Word)
+    (h : TailLink (initial g) u v) : Step u v := by
+  obtain ⟨t,ys,r,hw,hr,hrs,hrc,hy,hc⟩ := h
+  have hh := (walk_to_segment hw).finish ⟨g,hg,rfl⟩ u.center
+    (by rw [←hrc,←hrs];exact (Table.terminal_sound _ hr).2.1)
+  have hrout := (Table.terminal_sound _ hr).2.2
+  have he : v=⟨ys++(terminalExtra t u.center).toList,terminalCenter t u.center⟩ := by
+    cases v with
+    | mk pairs center =>
+      change pairs=ys++r.extra.toList at hy
+      change center=r.outputCenter at hc
+      subst pairs; subst center
+      rw [hrout.1,hrout.2,hrs,hrc]
+  have hu : u=⟨u.pairs,u.center⟩ := by cases u <;> rfl
+  rw [←hu,←he] at hh
+  exact hh
+
+theorem table_walk_index (L : Nat) (q : Nat→Nat) (p : Nat→State)
+    (hg : GraphAccepts L q p) (a n : Nat) (hn : a+n≤L/2) :
+    Walk (p a) (List.ofFn (fun i : Fin n=>q (a+i.val)))
+      (List.ofFn (fun i : Fin n=>emit (p (a+i.val)) (q (a+i.val)) (p (a+i.val+1)).high))
+      (p (a+n)) := by
+  induction n generalizing a with
+  | zero => simpa using Walk.nil (p a)
+  | succ n ih =>
+    have he := hg.2.1 a (by omega)
+    have ht := ih (a+1) (by omega)
+    rw [List.ofFn_succ,List.ofFn_succ]
+    have er : a+1+n=a+(n+1) := by omega
+    rw [er] at ht
+    have h1 : (fun i : Fin n=>q (a+1+i.val))=(fun i : Fin n=>q (a+i.succ.val)) := by
+      funext i;congr 1; simp;omega
+    have h2 : (fun i : Fin n=>emit (p (a+1+i.val)) (q (a+1+i.val)) (p (a+1+i.val+1)).high)=
+        (fun i : Fin n=>emit (p (a+i.succ.val)) (q (a+i.succ.val)) (p (a+i.succ.val+1)).high) := by
+      funext i
+      have e : a+1+i.val=a+i.succ.val := by simp;omega
+      rw [e]
+    rw [h1,h2] at ht
+    simpa [edgeAt] using Walk.cons he ht
+
+theorem step_tail (u v : Word) (h : Step u v) :
+    ∃ g, g≤1 ∧ TailLink (initial g) u v := by
+  obtain ⟨L,q,had,rfl,rfl⟩ := h
+  let p := actualState L q
+  have ha := actual_accepts L q had
+  have hg := (graphAccepts_iff_accepts L q p).mpr ha
+  have hstart := actual_initial L q had
+  have hcarry := carry_bounded q L had.2.2.1 L (by omega)
+  refine ⟨carry q L,hcarry,p (L/2),List.ofFn (fun i : Fin (L/2)=>emit (p i.val) (q i.val) (p (i.val+1)).high),
+    terminalAt L q p,?_,hg.2.2,rfl,rfl,?_,?_⟩
+  · have hw := table_walk_index L q p hg 0 (L/2) (by omega)
+    simpa [p,foldPrefix,hstart] using hw
+  · have he := congrArg Word.pairs (actual_output L q had)
+    exact he.symm
+  · have he := congrArg Word.center (actual_output L q had)
+    exact he.symm
+
+theorem preimage_accepts_iff {Q : Type} (A : Machine Q) (u : Word) :
+    accepts (preimage A) u ↔ ∃ v, Step u v ∧ accepts A v := by
+  constructor
+  · rintro ⟨⟨t,b⟩,⟨⟨s,a⟩,⟨⟨g,hg,hs⟩,ha⟩,hw⟩,r,hr,hrs,hrc,c,he,hf⟩
+    obtain ⟨ys,hy,hpath⟩ := (preimage_path_iff A s t a b u.pairs).mp hw
+    have htail : TailLink (initial g) u ⟨ys++r.extra.toList,r.outputCenter⟩ := by
+      refine ⟨t,ys,r,?_,hr,hrs,hrc,rfl,rfl⟩
+      rwa [←hs]
+    exact ⟨_,tail_step g hg _ _ htail,c,⟨a,ha,path_append hpath he⟩,hf⟩
+  · rintro ⟨v,hstep,c,⟨a,ha,hpath⟩,hf⟩
+    obtain ⟨g,hg,t,ys,r,hw,hr,hrs,hrc,hy,hcenter⟩ := step_tail u v hstep
+    rw [hy] at hpath
+    obtain ⟨b,hpre,htail⟩ := path_split hpath
+    refine ⟨(t,b),⟨(initial g,a),⟨⟨g,hg,rfl⟩,ha⟩,?_⟩,r,hr,hrs,hrc,c,htail,?_⟩
+    · exact (preimage_path_iff A _ _ _ _ _).mpr ⟨ys,hw,hpre⟩
+    · rwa [←hcenter]
+
+/-- Direct original BadWord predecessor language, including the
+physical head, center, and both carry-characterized alternatives. -/
+def badMachine : Machine Nat where
+  pool := [0,1,2]
+  start q := q=0
+  edge a x b :=
+    (a=0 ∧ 0<x ∧ x≤9 ∧ b=1) ∨ (a=1 ∧ x≤9 ∧ b=1) ∨
+    (a=0 ∧ x=11 ∧ b=2) ∨ (a=2 ∧ (x=0 ∨ x=11) ∧ b=2)
+  final q c := CenterValid c ∧
+    ((q=0 ∧ 0<c.getD 0 ∧ c.getD 0≤9) ∨
+     (q=1 ∧ c.getD 0≤9) ∨
+     (q=2 ∧ c.getD 0=0))
+  start_mem := by intro q h; simp [h]
+  target_mem := by
+    intro a x b h
+    rcases h with h|h|h|h
+    · simp [h.2.2.2]
+    · simp [h.2.2]
+    · simp [h.2.2]
+    · simp [h.2.2]
+
+def LowList (xs : List Nat) : Prop := ∀ x∈xs,x≤9
+def ElevenList (xs : List Nat) : Prop := ∀ x∈xs,x=0 ∨ x=11
+
+theorem bad_path_low (xs : List Nat) (t : Nat) :
+    Path badMachine 1 xs t ↔ t=1 ∧ LowList xs := by
+  induction xs generalizing t with
+  | nil =>
+    constructor
+    · intro h;cases h;exact ⟨rfl,by simp [LowList]⟩
+    · intro h;rw [h.1];exact .nil _
+  | cons x xs ih =>
+    constructor
+    · intro h;cases h with
+      | cons he ht =>
+        simp [badMachine] at he
+        obtain ⟨hx,rfl⟩ := he
+        obtain ⟨ht,hlo⟩ := (ih t).mp ht
+        exact ⟨ht,by simpa [LowList] using And.intro hx hlo⟩
+    · intro h
+      have hlow : x≤9 ∧ LowList xs := by simpa [LowList] using h.2
+      exact .cons (by simp [badMachine,hlow.1]) ((ih t).mpr ⟨h.1,hlow.2⟩)
+
+theorem bad_path_eleven (xs : List Nat) (t : Nat) :
+    Path badMachine 2 xs t ↔ t=2 ∧ ElevenList xs := by
+  induction xs generalizing t with
+  | nil =>
+    constructor
+    · intro h;cases h;exact ⟨rfl,by simp [ElevenList]⟩
+    · intro h;rw [h.1];exact .nil _
+  | cons x xs ih =>
+    constructor
+    · intro h;cases h with
+      | cons he ht =>
+        simp [badMachine] at he
+        obtain ⟨hx,rfl⟩ := he
+        obtain ⟨ht,hlo⟩ := (ih t).mp ht
+        exact ⟨ht,by simpa [ElevenList] using And.intro hx hlo⟩
+    · intro h
+      have hlow : (x=0 ∨ x=11) ∧ ElevenList xs := by simpa [ElevenList] using h.2
+      exact .cons (by simp [badMachine,hlow.1]) ((ih t).mpr ⟨h.1,hlow.2⟩)
+
+theorem bad_path_start (x : Nat) (xs : List Nat) (t : Nat) :
+    Path badMachine 0 (x::xs) t ↔
+      (0<x ∧ x≤9 ∧ t=1 ∧ LowList xs) ∨ (x=11 ∧ t=2 ∧ ElevenList xs) := by
+  constructor
+  · intro h
+    cases h with
+    | cons he ht =>
+      simp [badMachine] at he
+      rcases he with ⟨hx,h9,rfl⟩|⟨h11,rfl⟩
+      · exact Or.inl ⟨hx,h9,(bad_path_low _ _).mp ht⟩
+      · exact Or.inr ⟨h11,(bad_path_eleven _ _).mp ht⟩
+  · rintro (⟨hx,h9,ht,hlo⟩|⟨h11,ht,hlo⟩)
+    · exact .cons (by simp [badMachine,hx,h9]) ((bad_path_low _ _).mpr ⟨ht,hlo⟩)
+    · exact .cons (by simp [badMachine,h11]) ((bad_path_eleven _ _).mpr ⟨ht,hlo⟩)
+
+def BadWitness (w : Word) : Prop := ∃ L q, Admissible L q ∧ foldPrefix L q=w ∧ BadWord L q
+
+theorem head_columns_empty (s : Option Nat) :
+    columns ⟨[],s⟩ 0=s.getD 0 := by cases s <;> rfl
+
+theorem head_columns_cons (a : Nat) (p : List Nat) (s : Option Nat) :
+    columns ⟨a::p,s⟩ 0=a := rfl
+
+theorem center_getD_low (c : Option Nat) :
+    (∀ x,c=some x→x≤9) ↔ c.getD 0≤9 := by cases c <;> simp
+
+theorem center_getD_eleven (c : Option Nat) (hc : CenterValid c) :
+    (∀ x,c=some x→x=0 ∨ x=11) ↔ c.getD 0=0 := by
+  cases c with
+  | none => simp
+  | some x =>
+    change x<19 ∧ x%2=0 at hc
+    constructor
+    · intro h; have hh:=h x rfl; change x=0; omega
+    · intro h y he
+      have hy:=Option.some.inj he
+      change x=0 at h
+      omega
+
+/-- Physical folded BadWord equals the literal three-state language.
+The second alternative uses original head 11 and an even lawful
+terminal, forcing that terminal to be zero or absent. -/
+theorem badWitness_cases (w : Word) :
+    BadWitness w ↔ Physical w ∧
+      (AllCoefficientLow w ∨
+       (columns w 0=11 ∧ ElevenList w.pairs ∧ w.center.getD 0=0)) := by
+  constructor
+  · rintro ⟨L,q,had,rfl,hbad⟩
+    refine ⟨physical_of_fold had,?_⟩
+    rcases hbad with hlo|⟨hhead,heleven⟩
+    · left
+      constructor
+      · intro x hx
+        obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hx
+        exact hlo i.val (by have h:=i.isLt;omega)
+      · intro x hx
+        change inputCenter L q=some x at hx
+        unfold inputCenter at hx
+        split at hx
+        · contradiction
+        · have he := Option.some.inj hx
+          rw [←he]
+          exact hlo _ (by have h:=had.1;omega)
+    · right
+      refine ⟨?_,?_,?_⟩
+      · rwa [Fusion196.LiteralGrowthCarry.full_fold_columns L q had 0 had.1]
+      · intro x hx
+        obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hx
+        exact heleven i.val (by have h:=i.isLt;omega)
+      · apply (center_getD_eleven _ (physical_of_fold had).2.1).mp
+        intro x hx
+        change inputCenter L q=some x at hx
+        unfold inputCenter at hx
+        split at hx
+        · contradiction
+        · have he := Option.some.inj hx
+          rw [←he]
+          exact heleven _ (by have h:=had.1;omega)
+  · rintro ⟨hp,hbad⟩
+    obtain ⟨L,q,had,hfold⟩ := (physical_iff_foldable _).mp hp
+    refine ⟨L,q,had,hfold,?_⟩
+    rcases hbad with hlo|⟨hhead,heleven,hc⟩
+    · apply Or.inl
+      apply fold_property L q had (fun x=>x≤9)
+      · rw [hfold];exact hlo.1
+      · rw [hfold];exact hlo.2
+    · apply Or.inr
+      constructor
+      · rw [←Fusion196.LiteralGrowthCarry.full_fold_columns L q had 0 had.1,hfold]
+        exact hhead
+      · apply fold_property L q had (fun x=>x=0 ∨ x=11)
+        · rw [hfold];exact heleven
+        · rw [hfold]
+          exact (center_getD_eleven _ hp.2.1).mpr hc
+
+theorem bad_machine_exact (w : Word) : accepts badMachine w ↔ BadWitness w := by
+  rw [badWitness_cases]
+  cases w with
+  | mk p c =>
+    cases p with
+    | nil =>
+      constructor
+      · rintro ⟨q,⟨a,ha,hw⟩,hf⟩
+        change a=0 at ha
+        subst a;cases hw
+        change CenterValid c ∧ _ at hf
+        have h := hf.2
+        simp at h
+        refine ⟨⟨trivial,hf.1,fun _=>h.1⟩,Or.inl ⟨by simp,?_⟩⟩
+        exact (center_getD_low c).mpr h.2
+      · rintro ⟨hp,hlo|⟨hhead,_,hc⟩⟩
+        · have hc := (center_getD_low c).mp hlo.2
+          exact ⟨0,⟨0,rfl,.nil 0⟩,hp.2.1,Or.inl ⟨rfl,hp.2.2 rfl,hc⟩⟩
+        · rw [head_columns_empty] at hhead
+          change c.getD 0=0 at hc
+          omega
+    | cons a p =>
+      constructor
+      · rintro ⟨t,⟨q,hq,hw⟩,hf⟩
+        change q=0 at hq
+        subst q
+        rcases (bad_path_start a p t).mp hw with ⟨ha,h9,rfl,hlo⟩|⟨rfl,rfl,heleven⟩
+        · have hc : c.getD 0≤9 := by simpa [badMachine] using hf.2
+          refine ⟨⟨⟨ha,by omega,fun x hx=>by have h:=hlo x hx;omega⟩,hf.1,by simp⟩,Or.inl ⟨?_,(center_getD_low c).mpr hc⟩⟩
+          intro x hx
+          rcases List.mem_cons.mp hx with rfl|hx
+          · exact h9
+          · exact hlo x hx
+        · have hc : c.getD 0=0 := by simpa [badMachine] using hf.2
+          refine ⟨⟨⟨by decide,by decide,fun x hx=>by rcases heleven x hx with rfl|rfl <;> decide⟩,hf.1,by simp⟩,
+            Or.inr ⟨rfl,?_,hc⟩⟩
+          intro x hx
+          rcases List.mem_cons.mp hx with rfl|hx
+          · exact Or.inr rfl
+          · exact heleven x hx
+      · rintro ⟨hp,hlo|⟨hhead,heleven,hc⟩⟩
+        · have h9 := hlo.1 a (by simp)
+          have ha : 0<a := hp.1.1
+          have htail : LowList p := fun x hx=>hlo.1 x (List.mem_cons_of_mem _ hx)
+          exact ⟨1,⟨0,rfl,(bad_path_start _ _ _).mpr (Or.inl ⟨ha,h9,rfl,htail⟩)⟩,hp.2.1,
+            Or.inr (Or.inl ⟨rfl,(center_getD_low c).mp hlo.2⟩)⟩
+        · change a=11 at hhead
+          have htail : ElevenList p := fun x hx=>heleven x (List.mem_cons_of_mem _ hx)
+          exact ⟨2,⟨0,rfl,(bad_path_start _ _ _).mpr (Or.inr ⟨hhead,rfl,htail⟩)⟩,hp.2.1,
+            Or.inr (Or.inr ⟨rfl,hc⟩)⟩
+
+/-- Disjoint-union machine. No determinization during composition. -/
+def sumMachine {Q R : Type} (A : Machine Q) (B : Machine R) : Machine (Sum Q R) where
+  pool := A.pool.map Sum.inl ++ B.pool.map Sum.inr
+  start q := match q with | .inl a => A.start a | .inr b => B.start b
+  edge q x r := match q,r with
+    | .inl a,.inl b => A.edge a x b
+    | .inr a,.inr b => B.edge a x b
+    | _,_ => False
+  final q c := match q with | .inl a => A.final a c | .inr b => B.final b c
+  start_mem := by
+    intro q h
+    cases q with
+    | inl a => exact List.mem_append_left _ (List.mem_map.mpr ⟨a,A.start_mem _ h,rfl⟩)
+    | inr b => exact List.mem_append_right _ (List.mem_map.mpr ⟨b,B.start_mem _ h,rfl⟩)
+  target_mem := by
+    intro q x r h
+    cases q <;> cases r
+    · exact List.mem_append_left _ (List.mem_map.mpr ⟨_,A.target_mem _ _ _ h,rfl⟩)
+    · contradiction
+    · contradiction
+    · exact List.mem_append_right _ (List.mem_map.mpr ⟨_,B.target_mem _ _ _ h,rfl⟩)
+
+theorem sum_path_inl {Q R : Type} (A : Machine Q) (B : Machine R)
+    (a : Q) (xs : List Nat) (b : Sum Q R) :
+    Path (sumMachine A B) (.inl a) xs b ↔ ∃ c, b=.inl c ∧ Path A a xs c := by
+  induction xs generalizing a b with
+  | nil =>
+    constructor
+    · intro h; cases h; exact ⟨a,rfl,.nil a⟩
+    · rintro ⟨c,rfl,h⟩; cases h;exact .nil _
+  | cons x xs ih =>
+    constructor
+    · intro h
+      cases h with
+      | cons he ht =>
+        rename_i r
+        cases r with
+        | inl c =>
+          obtain ⟨d,hb,hc⟩ := (ih c b).mp ht
+          exact ⟨d,hb,.cons he hc⟩
+        | inr c => contradiction
+    · rintro ⟨c,rfl,h⟩
+      cases h with
+      | @cons q r t y ys he ht =>
+        exact @Path.cons (Sum Q R) (sumMachine A B) (.inl a) (.inl r) (.inl c) x xs he ((ih r _).mpr ⟨c,rfl,ht⟩)
+
+theorem sum_path_inr {Q R : Type} (A : Machine Q) (B : Machine R)
+    (a : R) (xs : List Nat) (b : Sum Q R) :
+    Path (sumMachine A B) (.inr a) xs b ↔ ∃ c, b=.inr c ∧ Path B a xs c := by
+  induction xs generalizing a b with
+  | nil =>
+    constructor
+    · intro h; cases h; exact ⟨a,rfl,.nil a⟩
+    · rintro ⟨c,rfl,h⟩; cases h;exact .nil _
+  | cons x xs ih =>
+    constructor
+    · intro h
+      cases h with
+      | cons he ht =>
+        rename_i r
+        cases r with
+        | inl c => contradiction
+        | inr c =>
+          obtain ⟨d,hb,hc⟩ := (ih c b).mp ht
+          exact ⟨d,hb,.cons he hc⟩
+    · rintro ⟨c,rfl,h⟩
+      cases h with
+      | @cons q r t y ys he ht =>
+        exact @Path.cons (Sum Q R) (sumMachine A B) (.inr a) (.inr r) (.inr c) x xs he ((ih r _).mpr ⟨c,rfl,ht⟩)
+
+theorem sum_accepts {Q R : Type} (A : Machine Q) (B : Machine R) (w : Word) :
+    accepts (sumMachine A B) w ↔ accepts A w ∨ accepts B w := by
+  constructor
+  · rintro ⟨q,⟨a,ha,hw⟩,hf⟩
+    cases a with
+    | inl a =>
+      obtain ⟨b,rfl,h⟩ := (sum_path_inl A B a w.pairs q).mp hw
+      exact Or.inl ⟨b,⟨a,ha,h⟩,hf⟩
+    | inr a =>
+      obtain ⟨b,rfl,h⟩ := (sum_path_inr A B a w.pairs q).mp hw
+      exact Or.inr ⟨b,⟨a,ha,h⟩,hf⟩
+  · rintro (⟨q,⟨a,ha,hw⟩,hf⟩|⟨q,⟨a,ha,hw⟩,hf⟩)
+    · exact ⟨.inl q,⟨.inl a,ha,(sum_path_inl A B a w.pairs _).mpr ⟨q,rfl,hw⟩⟩,hf⟩
+    · exact ⟨.inr q,⟨.inr a,ha,(sum_path_inr A B a w.pairs _).mpr ⟨q,rfl,hw⟩⟩,hf⟩
+
+def DepthQ : Nat→Type
+  | 0 => Nat
+  | d+1 => Sum Nat (State×DepthQ d)
+
+def depthMachine : (d : Nat)→Machine (DepthQ d)
+  | 0 => badMachine
+  | d+1 => sumMachine badMachine (preimage (depthMachine d))
+
+/-- d+1 positive reverse-add steps, including the final palindrome
+step tested by BadWord; exact physical folded previous steps. -/
+def BadBy : Nat→Word→Prop
+  | 0,w => BadWitness w
+  | d+1,w => BadWitness w ∨ ∃ v, Step w v ∧ BadBy d v
+
+theorem depth_exact (d : Nat) (w : Word) :
+    accepts (depthMachine d) w ↔ BadBy d w := by
+  induction d generalizing w with
+  | zero => exact bad_machine_exact w
+  | succ d ih =>
+    change accepts (sumMachine badMachine (preimage (depthMachine d))) w ↔ _
+    rw [sum_accepts,bad_machine_exact,preimage_accepts_iff]
+    change (BadWitness w ∨ ∃ v, Step w v ∧ accepts (depthMachine d) v) ↔ _
+    simp only [ih,BadBy]
+
+def countStates : Nat→Nat
+  | 0 => 3
+  | d+1 => 3+46*countStates d
+
+theorem depth_count (d : Nat) : (depthMachine d).pool.length=countStates d := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    change (badMachine.pool.map Sum.inl ++ (preimage (depthMachine d)).pool.map Sum.inr).length=_
+    rw [List.length_append,List.length_map,List.length_map,preimage_count,ih]
+    rfl
+
+theorem count_closed_form (d : Nat) : 45*countStates d+3=3*46^(d+1) := by
+  induction d with
+  | zero => decide
+  | succ d ih =>
+    rw [countStates,show d+1+1=(d+1)+1 by omega,Nat.pow_succ]
+    omega
+
+/-- Folded badness within any fixed horizon is rejected by Closed+Safe. -/
+theorem badBy_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (d : Nat) (w : Word) (h : BadBy d w) : ¬ M.accepts w := by
+  induction d generalizing w with
+  | zero =>
+    obtain ⟨L,q,had,he,hbad⟩ := h
+    intro ha
+    rw [←he] at ha
+    exact hs L q had ha hbad
+  | succ d ih =>
+    rcases h with ⟨L,q,had,he,hbad⟩|⟨v,hstep,hbad⟩
+    · intro ha
+      rw [←he] at ha
+      exact hs L q had ha hbad
+    · intro ha
+      exact ih v hbad (hstep.accept M hc ha)
+
+theorem depth_conflict_coloring {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (d : Nat) (u v : List Nat) (s t : Word)
+    (ha : M.accepts ⟨u++s.pairs,s.center⟩) (hb : M.accepts ⟨v++t.pairs,t.center⟩)
+    (he : BadBy d ⟨u++t.pairs,t.center⟩ ∨ BadBy d ⟨v++s.pairs,s.center⟩) :
+    code (depthMachine d) u≠code (depthMachine d) v := by
+  apply conflict_coloring (depthMachine d) u v s t
+  · intro h; exact badBy_rejected M hc hs _ _ ((depth_exact _ _).mp h) ha
+  · intro h; exact badBy_rejected M hc hs _ _ ((depth_exact _ _).mp h) hb
+  · rcases he with he|he
+    · exact Or.inl ((depth_exact _ _).mpr he)
+    · exact Or.inr ((depth_exact _ _).mpr he)
+
+/-- Explicit upper bound on the number of colors as fixed-length
+Boolean signatures; countStates d is 3*(46^(d+1)-1)/45. -/
+theorem depth_code_length (d : Nat) (u : List Nat) :
+    (code (depthMachine d) u).length=countStates d := by
+  rw [code_length,depth_count]
+
+/-- No ambiguity of the original full coefficient row is introduced
+by folding. Digit preimages may differ, but their folded transition
+and next-palindrome predicate are identical. -/
+theorem folded_unique (L K : Nat) (q r : Nat→Nat)
+    (hq : Admissible L q) (hr : Admissible K r)
+    (h : foldPrefix L q=foldPrefix K r) :
+    L=K ∧ ∀ i, i<L → q i=r i := by
+  have he := congrArg width h
+  rw [Fusion196.LiteralGrowthCarry.full_fold_width L q,Fusion196.LiteralGrowthCarry.full_fold_width K r] at he
+  subst K
+  refine ⟨rfl,fun i hi=>?_⟩
+  rw [←Fusion196.LiteralGrowthCarry.full_fold_columns L q hq i hi,h,
+    Fusion196.LiteralGrowthCarry.full_fold_columns L r hr i hi]
+
+theorem fold_congr (L : Nat) (q r : Nat→Nat) (h : ∀ i, i<L → q i=r i) :
+    foldPrefix L q=foldPrefix L r := by
+  have hp : (foldPrefix L q).pairs=(foldPrefix L r).pairs := by
+    apply List.ext_getElem
+    · simp [foldPrefix]
+    · intro i hi hj
+      simp only [foldPrefix,List.getElem_ofFn]
+      have hb : i<L/2 := by simpa [foldPrefix] using hi
+      exact h i (by omega)
+  have hc : (foldPrefix L q).center=(foldPrefix L r).center := by
+    unfold foldPrefix inputCenter
+    simp only
+    split
+    · rfl
+    · rw [h (L/2) (by omega)]
+  cases hq : foldPrefix L q with
+  | mk p c =>
+    cases hr : foldPrefix L r with
+    | mk p' c' =>
+      rw [hq,hr] at hp hc
+      change p=p' at hp
+      change c=c' at hc
+      subst p'; subst c';rfl
+
+theorem next_fold_congr (L : Nat) (q r : Nat→Nat) (h : ∀ i, i<L → q i=r i) :
+    foldPrefix (nextWidth q L) (nextColumns q L)=foldPrefix (nextWidth r L) (nextColumns r L) := by
+  have hc:=carry_congr_upto q r L h L (by omega)
+  have hw : nextWidth q L=nextWidth r L := by unfold nextWidth;rw [hc]
+  rw [←hw]
+  apply fold_congr
+  intro i hi
+  unfold nextWidth at hi
+  unfold nextColumns
+  rw [hc]
+  by_cases hflat : carry r L=0
+  · rw [if_pos hflat,if_pos hflat]
+    rw [hc,if_pos hflat] at hi
+    unfold columnSum reflected
+    rw [output_congr_upto q r L h i hi,output_congr_upto q r L h (L-1-i) (by omega)]
+  · rw [if_neg hflat,if_neg hflat]
+    unfold columnSum reflected
+    rw [extended_congr_upto q r L h i,extended_congr_upto q r L h (L+1-1-i)]
+
+theorem step_unique {u v v' : Word} (h : Step u v) (h' : Step u v') : v=v' := by
+  obtain ⟨L,q,hq,hu,hv⟩ := h
+  obtain ⟨K,r,hr,hu',hv'⟩ := h'
+  obtain ⟨he,h⟩ := folded_unique L K q r hq hr (hu.trans hu'.symm)
+  subst K
+  rw [←hv,←hv']
+  exact next_fold_congr L q r h
+
+theorem canonical_bad_exact (n L : Nat) (d : Nat→Nat) (hcan : Canonical n d L) :
+    BadWitness (foldPrefix L (columnSum d L)) ↔ Lychrel196.Palindrome (Lychrel196.step n) := by
+  have had := NormalizationBridge.canonical_admissible n d L hcan
+  have hb : BadWord L (columnSum d L) ↔ Lychrel196.Palindrome (Lychrel196.step n) := by
+    rw [←hcan.2.2.2]
+    exact (step_palindrome_iff d L hcan.1 hcan.2.1 hcan.2.2.1).symm
+  rw [←hb]
+  constructor
+  · rintro ⟨K,q,hq,he,hbad⟩
+    obtain ⟨hk,h⟩ := folded_unique K L q (columnSum d L) hq had he
+    subst K
+    rcases hbad with hlo|⟨hhead,heleven⟩
+    · exact Or.inl (fun i hi=>h i hi ▸ hlo i hi)
+    · exact Or.inr ⟨h 0 had.1 ▸ hhead,fun i hi=>h i hi ▸ heleven i hi⟩
+  · intro hbad
+    exact ⟨L,columnSum d L,had,rfl,hbad⟩
+
+/-- The exact original finite rejection language is not a proxy:
+for any supplied canonical digit preimage it means a numerical
+palindrome at one of the next d+1 reverse-add steps. -/
+def NumericHit (d n : Nat) : Prop :=
+  ∃ k, k≤d ∧ Lychrel196.Palindrome (Lychrel196.orbit n (k+1))
+
+theorem canonical_depth_exact (D n L : Nat) (d : Nat→Nat) (hcan : Canonical n d L) :
+    BadBy D (foldPrefix L (columnSum d L)) ↔ NumericHit D n := by
+  induction D generalizing n L d with
+  | zero =>
+    change BadWitness (foldPrefix L (columnSum d L)) ↔ _
+    rw [canonical_bad_exact n L d hcan]
+    constructor
+    · intro h
+      refine ⟨0,by omega,?_⟩
+      change Lychrel196.Palindrome (Lychrel196.orbit n 1)
+      simpa [Lychrel196.orbit] using h
+    · rintro ⟨k,hk,h⟩
+      have he : k=0 := by omega
+      subst k
+      simpa [Lychrel196.orbit] using h
+  | succ D ih =>
+    let q := columnSum d L
+    let v := foldPrefix (nextWidth q L) (nextColumns q L)
+    have had := NormalizationBridge.canonical_admissible n d L hcan
+    have hs : Step (foldPrefix L q) v := ⟨L,q,had,rfl,rfl⟩
+    obtain ⟨e,he,hrep⟩ := representation_next n d q L hcan (fun _ _=>rfl)
+    have hfold : foldPrefix (nextWidth q L) (columnSum e (nextWidth q L))=v := fold_congr _ _ _ hrep
+    have hind := ih (Lychrel196.step n) (nextWidth q L) e he
+    rw [hfold] at hind
+    constructor
+    · intro hb
+      rcases hb with hb|⟨v',hs',hb⟩
+      · have hp := (canonical_bad_exact n L d hcan).mp hb
+        exact ⟨0,by omega,by simpa [Lychrel196.orbit] using hp⟩
+      · have hv := step_unique hs hs'
+        rw [←hv] at hb
+        obtain ⟨k,hk,hpal⟩ := hind.mp hb
+        refine ⟨k+1,by omega,?_⟩
+        rw [Lychrel196.orbit_from_step] at hpal
+        exact hpal
+    · rintro ⟨k,hk,hpal⟩
+      cases k with
+      | zero =>
+        apply Or.inl
+        exact (canonical_bad_exact n L d hcan).mpr (by simpa [Lychrel196.orbit] using hpal)
+      | succ k =>
+        apply Or.inr
+        refine ⟨v,hs,hind.mpr ⟨k,by omega,?_⟩⟩
+        rwa [Lychrel196.orbit_from_step]
+
+/-- Every admitted physical folded bad-by word has a genuine canonical
+positive numerical preimage; conversely each canonical preimage
+satisfies exactly the same finite hit predicate. -/
+theorem physical_badBy_numeric (D : Nat) (w : Word) :
+    BadBy D w ↔ ∃ n L d, Canonical n d L ∧ foldPrefix L (columnSum d L)=w ∧ NumericHit D n := by
+  constructor
+  · intro hb
+    have hp : Physical w := by
+      cases D with
+      | zero => exact ((badWitness_cases w).mp hb).1
+      | succ D =>
+        rcases hb with hb|⟨v,⟨L,q,hq,he,_⟩,_⟩
+        · exact ((badWitness_cases w).mp hb).1
+        · rw [←he];exact physical_of_fold hq
+    obtain ⟨L,q,had,hfold⟩ := (physical_iff_foldable _).mp hp
+    obtain ⟨n,d,_,hcan,he⟩ := valid_word_realizable q L had.1 had.2.1 had.2.2.1 had.2.2.2.1 had.2.2.2.2
+    have hw := (fold_congr L (columnSum d L) q he).trans hfold
+    exact ⟨n,L,d,hcan,hw,(canonical_depth_exact D n L d hcan).mp (hw.symm ▸ hb)⟩
+  · rintro ⟨n,L,d,hcan,rfl,hh⟩
+    exact (canonical_depth_exact D n L d hcan).mpr hh
+
+/-- Fixed-depth rejected languages exhaust NumericBad only after
+existentially quantifying over *all* horizons. No finite uniform
+bound on the necessary depth is inferred. -/
+theorem all_depth_numeric_bad (w : Word) :
+    (∃ D, BadBy D w) ↔ NumericBad w := by
+  constructor
+  · rintro ⟨D,h⟩
+    obtain ⟨n,L,d,hcan,he,k,_,hp⟩ := (physical_badBy_numeric D w).mp h
+    exact ⟨n,L,d,hcan,he,k,hp⟩
+  · rintro ⟨n,L,d,hcan,he,k,hp⟩
+    exact ⟨k,(physical_badBy_numeric k w).mpr ⟨n,L,d,hcan,he,k,by omega,hp⟩⟩
+
+def bits : List Bool→Nat
+  | [] => 0
+  | b::bs => (if b then 1 else 0)+2*bits bs
+
+theorem bits_bound (xs : List Bool) : bits xs<2^xs.length := by
+  induction xs with
+  | nil => decide
+  | cons b bs ih =>
+    rw [bits,List.length_cons,Nat.pow_succ]
+    cases b <;> simp <;> omega
+
+theorem bits_injective_length (xs ys : List Bool)
+    (hl : xs.length=ys.length) (hb : bits xs=bits ys) : xs=ys := by
+  induction xs generalizing ys with
+  | nil => exact (List.length_eq_zero_iff.mp hl.symm).symm
+  | cons a xs ih =>
+    cases ys with
+    | nil => simp at hl
+    | cons b ys =>
+      have hlen : xs.length=ys.length := by simpa using hl
+      cases a <;> cases b <;> simp [bits] at hb
+      · have hh:=ih ys hlen (by omega)
+        rw [hh]
+      · omega
+      · omega
+      · have hh:=ih ys hlen (by omega)
+        rw [hh]
+
+/-- Actual finite color type, with quantifiable cardinality. -/
+noncomputable def depthColor (D : Nat) (u : List Nat) : Fin (2^countStates D) :=
+  ⟨bits (code (depthMachine D) u),by
+    rw [←depth_code_length D u]
+    exact bits_bound _⟩
+
+theorem depth_same_color (D : Nat) (u v : List Nat) (s : Word)
+    (h : depthColor D u=depthColor D v) :
+    BadBy D ⟨u++s.pairs,s.center⟩ ↔ BadBy D ⟨v++s.pairs,s.center⟩ := by
+  have hb := congrArg Fin.val h
+  have hcode := bits_injective_length _ _ ((depth_code_length D u).trans (depth_code_length D v).symm) hb
+  rw [←depth_exact D _,←depth_exact D _]
+  exact code_same_accept _ _ _ _ hcode
+
+theorem finite_color_bound {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (D : Nat) (u v : List Nat) (s t : Word)
+    (ha : M.accepts ⟨u++s.pairs,s.center⟩) (hb : M.accepts ⟨v++t.pairs,t.center⟩)
+    (he : BadBy D ⟨u++t.pairs,t.center⟩ ∨ BadBy D ⟨v++s.pairs,s.center⟩) :
+    depthColor D u≠depthColor D v := by
+  intro h
+  rcases he with he|he
+  · exact badBy_rejected M hc hs _ _ ((depth_same_color D u v t h).mp he) hb
+  · exact badBy_rejected M hc hs _ _ ((depth_same_color D u v s h).mpr he) ha
+
+/-- The original one- and two-step bounds count 3 and 141 NFA
+states, before subset coloring. -/
+theorem small_depth_counts : countStates 0=3 ∧ countStates 1=141 ∧ countStates 2=6489 := by decide
+
+/-- Original arithmetic instance 19 -> 110 -> 121. This physical
+folded word is not a one-step hit, but is a two-step hit, so the
+depth hierarchy is not already constant at the first depth. -/
+def digits19 (i : Nat) : Nat := if i=0 then 9 else 1
+
+theorem canonical19 : Canonical 19 digits19 2 := by
+  refine ⟨by decide,?_,by decide,by decide⟩
+  intro i hi
+  unfold digits19
+  split <;> decide
+
+theorem original_two_step_strict :
+    ¬BadBy 0 ⟨[10],none⟩ ∧ BadBy 1 ⟨[10],none⟩ := by
+  have hfold : foldPrefix 2 (columnSum digits19 2)=⟨[10],none⟩ := by decide
+  have h0 : ¬NumericHit 0 19 := by
+    rintro ⟨k,hk,hp⟩
+    have hk' : k=0 := by omega
+    subst k
+    exact (by decide : ¬Lychrel196.Palindrome (Lychrel196.orbit 19 (0+1))) hp
+  have h1 : NumericHit 1 19 := ⟨1,by decide,by decide⟩
+  rw [←hfold]
+  exact ⟨fun h=>h0 ((canonical_depth_exact 0 19 2 digits19 canonical19).mp h),
+    (canonical_depth_exact 1 19 2 digits19 canonical19).mpr h1⟩
+
+#print axioms canonical19
+#print axioms original_two_step_strict
+#print axioms physical_badBy_numeric
+#print axioms all_depth_numeric_bad
+#print axioms bits_bound
+#print axioms bits_injective_length
+#print axioms depth_same_color
+#print axioms finite_color_bound
+#print axioms small_depth_counts
+#print axioms folded_unique
+#print axioms fold_congr
+#print axioms next_fold_congr
+#print axioms step_unique
+#print axioms canonical_bad_exact
+#print axioms canonical_depth_exact
+#print axioms sum_path_inl
+#print axioms sum_path_inr
+#print axioms sum_accepts
+#print axioms depth_exact
+#print axioms depth_count
+#print axioms count_closed_form
+#print axioms badBy_rejected
+#print axioms depth_conflict_coloring
+#print axioms depth_code_length
+#print axioms bad_path_low
+#print axioms bad_path_eleven
+#print axioms bad_path_start
+#print axioms center_getD_low
+#print axioms center_getD_eleven
+#print axioms badWitness_cases
+#print axioms bad_machine_exact
+#print axioms poolProd_mem
+#print axioms poolProd_length
+#print axioms table_state_count
+#print axioms table_initial_mem
+#print axioms preimage_count
+#print axioms preimage_path_iff
+#print axioms tail_step
+#print axioms table_walk_index
+#print axioms step_tail
+#print axioms preimage_accepts_iff
+#print axioms path_append
+#print axioms path_split
+#print axioms reachable_mem
+#print axioms code_length
+#print axioms code_same_reach
+#print axioms code_same_accept
+#print axioms conflict_coloring
+end Native790.DepthResidualColor
