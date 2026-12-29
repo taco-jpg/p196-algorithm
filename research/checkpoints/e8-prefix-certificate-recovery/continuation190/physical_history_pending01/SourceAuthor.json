@@ -1,0 +1,890 @@
+{
+  "schema": "p196.frontier.finite-physical-history.author.v1",
+  "status": "SOURCE_ONLY_AUTHOR_89_CHECKS_CLOSED_INDEPENDENT_REVIEW_REQUESTED_NATIVE_PENDING",
+  "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+  "source": {
+    "name": "FrontierEightBulkFinitePhysicalHistorySource01.lean",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/finite_physical_history01/FrontierEightBulkFinitePhysicalHistorySource01.lean",
+    "pin": {
+      "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+      "bytes": 9419,
+      "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+    },
+    "full_readback_verified": true
+  },
+  "complete_api": {
+    "name": "FrontierFinitePhysicalHistoryCompleteAPI01.json",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/finite_physical_history01/FrontierFinitePhysicalHistoryCompleteAPI01.json",
+    "pin": {
+      "git_blob": "e6f10a56b1643c551535ae7929522f2e19ca2020",
+      "bytes": 452394,
+      "sha256": "c9053216c0741004858c6d102d59ec8871c932c4330aa7481fbe4fc37c4fd700"
+    },
+    "full_readback_verified": true
+  },
+  "checker": {
+    "name": "FrontierFinitePhysicalHistoryAuthorChecker01.js",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/finite_physical_history01/FrontierFinitePhysicalHistoryAuthorChecker01.js",
+    "pin": {
+      "git_blob": "f5be336caf7a140151f0e09380441803a67afa4d",
+      "bytes": 5729,
+      "sha256": "d1796d4694ada6d8c3a451f450a3087cec7e797f045aa3055b482a67d1bc9915"
+    },
+    "full_readback_verified": true
+  },
+  "complete_source": "import P196.NeutralNineCap.EightBulkPhysicalPrefixEdge\nimport P196.NeutralNineCap.EightBulkSparseBadBlocks\n\n/-! One coherent finite physical collar history.\nThe full admissible rows, their widths, and their cuts are fixed together.\nThe next physical width, the fifteen required successor coordinates,\nthe literal304-phase collars, and the original target-crop displacement\nare explicit fields. The seven-prefix inlet is the original reverse\ncarry of that same source row. HeadRigid7 remains a premise.\nNo existence of this history, actual196 incidence, or P196 verdict is\nasserted. Source-only, pending native verification. -/\nnamespace NeutralNineCap.EightBulkFinitePhysicalHistory\n\nopen DecimalDigits FoldedDecimal\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation\nopen NeutralNineCap.EightBulkPrefixLift\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkPhysicalPrefixEdge\nopen NeutralNineCap.EightBulkPrefixEventual\nopen NeutralNineCap.EightBulkSparseBadBlocks\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nmacro \"existingHistoryCellsLength\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkPhysicalPrefixEdge\n    `NeutralNineCap.EightBulkPhysicalPrefixEdge.cells_length))\nmacro \"existingHistoryCellsCongr\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkPhysicalPrefixEdge\n    `NeutralNineCap.EightBulkPhysicalPrefixEdge.cells_congr))\n\n/-- A single finite sequence of full admissible rows with coherent\nphysical windows. Only the fifteen target coordinates required below\nare used by column_step; width_step retains the exact full next width.\nAll conditions include the terminal row when that row is inspected. -/\nstructure PhysicalHistory (T : Nat) where\n  width : Nat → Nat\n  columns : Nat → Nat → Nat\n  cut : Nat → Nat\n  admissible : ∀ s, s≤T → Admissible (width s) (columns s)\n  positive_cut : ∀ s, s≤T → 0<cut s\n  fits : ∀ s, s≤T → cut s+15≤width s\n  literal_collar : ∀ s, s≤T → ∀ i, i<8 →\n    columns s (cut s+i)=(word (s%304)).getD i 0\n  width_step : ∀ s, s<T →\n    width (s+1)=nextWidth (columns s) (width s)\n  column_step : ∀ s, s<T → ∀ i, i<15 →\n    columns (s+1) (cut (s+1)+i)=\n      nextColumns (columns s) (width s) (cut (s+1)+i)\n  crop_step : ∀ s, s<T →\n    cut (s+1)=cut s+(rightFrameAt s).targetLeft.length\n\n/-- The same seven original coefficients following the actual collar. -/\ndef historyPrefix {T : Nat} (H : PhysicalHistory T) (s : Nat) : List Nat :=\n  cells (H.columns s) (H.cut s+8) 7\n\n/-- The original source-row reverse inlet at the end of its15-cell\ncollar-plus-prefix window. No independently chosen inlet is introduced. -/\ndef historyInlet {T : Nat} (H : PhysicalHistory T) (s : Nat) : Nat :=\n  carry (H.columns s) (H.width s-(H.cut s+15))\n\nprivate theorem cells_bounded (q : Nat → Nat) (a n : Nat)\n    (hb : ∀ i, i<n → q (a+i)≤18) : bounded (cells q a n) := by\n  induction n generalizing a with\n  | zero =>\n    intro x hx\n    cases hx\n  | succ n ih =>\n    have ha : q a≤18 := by\n      simpa only [Nat.add_zero] using hb 0 (by omega)\n    have ht : bounded (cells q (a+1) n) := by\n      apply ih (a+1)\n      intro i hi\n      have he : a+1+i=a+(i+1) := by omega\n      rw [he]\n      exact hb (i+1) (by omega)\n    intro x hx\n    change x∈q a::cells q (a+1) n at hx\n    rcases List.mem_cons.mp hx with rfl|hx\n    · exact ha\n    · exact ht x hx\n\nprivate theorem history_row (T : Nat) (H : PhysicalHistory T)\n    (s : Nat) (hs : s≤T) :\n    (historyPrefix H s).length=7 ∧ bounded (historyPrefix H s) ∧\n      historyInlet H s≤1 ∧\n      (historyPrefix H s).headD 0=H.columns s (H.cut s+8) := by\n  have hAd := H.admissible s hs\n  have hfit := H.fits s hs\n  have hlen : (historyPrefix H s).length=7 := by\n    exact existingHistoryCellsLength (H.columns s) (H.cut s+8) 7\n  have hbound : bounded (historyPrefix H s) := by\n    apply cells_bounded\n    intro i hi\n    exact hAd.2.2.1 (H.cut s+8+i) (by omega)\n  have hin : historyInlet H s≤1 := by\n    exact carry_bounded (H.columns s) (H.width s) hAd.2.2.1\n      (H.width s-(H.cut s+15)) (by omega)\n  exact ⟨hlen,hbound,hin,rfl⟩\n\nprivate theorem history_step (T : Nat) (H : PhysicalHistory T)\n    (s : Nat) (hs : s<T) :\n    Step (EightBulkTwoColumnGraph.clock s)\n      (historyPrefix H s) (historyPrefix H (s+1)) (historyInlet H s) := by\n  have hs0 : s≤T := by omega\n  have hs1 : s+1≤T := by omega\n  have hcrop :\n      H.cut (s+1)=H.cut s+(rightFrameAt (s%304)).targetLeft.length := by\n    simpa only [existingPrefixFrameClock s] using H.crop_step s hs\n  have hword :\n      word (EightBulkRotation.next (s%304))=word ((s+1)%304) :=\n    (existingPrefixNextWordClock s).trans (existingPrefixWordClock (s+1)).symm\n  have htarget : ∀ i, i<8 →\n      nextColumns (H.columns s) (H.width s)\n        (H.cut s+(rightFrameAt (s%304)).targetLeft.length+i)=\n        (word (EightBulkRotation.next (s%304))).getD i 0 := by\n    intro i hi\n    rw [←hcrop]\n    calc\n      nextColumns (H.columns s) (H.width s) (H.cut (s+1)+i)=\n          H.columns (s+1) (H.cut (s+1)+i) :=\n        (H.column_step s hs i (by omega)).symm\n      _=(word ((s+1)%304)).getD i 0 := H.literal_collar (s+1) hs1 i hi\n      _=(word (EightBulkRotation.next (s%304))).getD i 0 :=\n        congrArg (fun A : List Nat => A.getD i 0) hword.symm\n  have edge := actual_collar_prefix_step (H.width s) (H.columns s)\n    (H.cut s) (EightBulkTwoColumnGraph.clock s) (H.admissible s hs0)\n    (H.positive_cut s hs0) (H.fits s hs0)\n    (H.literal_collar s hs0) htarget\n  have hprefix :\n      cells (nextColumns (H.columns s) (H.width s))\n        (H.cut s+(rightFrameAt (s%304)).targetLeft.length+8) 7=\n        historyPrefix H (s+1) := by\n    rw [←hcrop]\n    unfold historyPrefix\n    apply existingHistoryCellsCongr\n    intro i hi\n    have he : H.cut (s+1)+8+i=H.cut (s+1)+(8+i) := by omega\n    simpa only [he] using (H.column_step s hs (8+i) (by omega)).symm\n  rw [hprefix] at edge\n  exact edge\n\n/-- Every edge of the ONE finite physical history gives the original\nseven-prefix Step, with the same actual source reverse inlet. The\nterminal prefix, its bound, and its actual first coefficient are retained. -/\ntheorem finite_physical_prefix_trace (T : Nat) (H : PhysicalHistory T) :\n    (∀ s, s≤T →\n      (historyPrefix H s).length=7 ∧ bounded (historyPrefix H s) ∧\n        historyInlet H s≤1 ∧\n        (historyPrefix H s).headD 0=H.columns s (H.cut s+8)) ∧\n    (∀ s, s<T →\n      Step (EightBulkTwoColumnGraph.clock s)\n        (historyPrefix H s) (historyPrefix H (s+1)) (historyInlet H s)) := by\n  exact ⟨fun s hs => history_row T H s hs,fun s hs => history_step T H s hs⟩\n\n/-- Conditional finite quiet-block bound on the original physical\ncoefficients. The full history premises and HeadRigid7 are explicit;\nno physical history or actual196 collar occurrence is constructed. -/\ntheorem finite_physical_quiet_block\n    (H : PhysicalHistory (304*(19^7))) (hrigid : HeadRigid 7) :\n    ∃ i, i<19^7 ∧ ∀ s, s<304 →\n      H.columns (304*i+s) (H.cut (304*i+s)+8)=\n        (word (304*i+s)).headD 0 := by\n  have trace := finite_physical_prefix_trace (304*(19^7)) H\n  have hrow : ∀ s, s≤304*(19^7) →\n      (historyPrefix H s).length=7 ∧ bounded (historyPrefix H s) ∧\n        historyInlet H s≤1 := by\n    intro s hs\n    have h := trace.1 s hs\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  obtain ⟨i,hi,hheads⟩ := finite_prefix_quiet_block 7\n    (historyPrefix H) (historyInlet H) hrigid hrow trace.2\n  refine ⟨i,hi,?_⟩\n  intro s hs\n  have ht : 304*i+s≤304*(19^7) := by omega\n  exact (trace.1 (304*i+s) ht).2.2.2.symm.trans (hheads s hs)\n\n/-- Sparse selected bad blocks are impossible in the same coherent\nfinite physical history under HeadRigid7. The selected boundaries are\nordered inside the one finite horizon; they are not treated as new\nsuccessive physical rows. -/\ntheorem no_many_bad_physical_blocks (N : Nat)\n    (H : PhysicalHistory (304*N)) (select : Nat → Nat)\n    (hrigid : HeadRigid 7)\n    (hselect : ∀ n, n≤19^7 → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^7 → select i<select j)\n    (hbad : ∀ i, i<19^7 → ∃ s, s<304 ∧\n      H.columns (304*select i+s) (H.cut (304*select i+s)+8)≠\n        (word (304*select i+s)).headD 0) : False := by\n  have trace := finite_physical_prefix_trace (304*N) H\n  have hrow : ∀ s, s≤304*N →\n      (historyPrefix H s).length=7 ∧ bounded (historyPrefix H s) ∧\n        historyInlet H s≤1 := by\n    intro s hs\n    have h := trace.1 s hs\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  apply no_many_bad_prefix_blocks 7 N (historyPrefix H) (historyInlet H)\n    select hrigid hrow trace.2 hselect hstrict\n  intro i hi\n  obtain ⟨s,hs,hbadHead⟩ := hbad i hi\n  have hsi := hstrict i (i+1) (by omega) (by omega)\n  have hsn := hselect (i+1) (by omega)\n  have ht : 304*select i+s≤304*N := by omega\n  refine ⟨s,hs,?_⟩\n  intro hhead\n  exact hbadHead ((trace.1 (304*select i+s) ht).2.2.2.symm.trans hhead)\n\n#print axioms finite_physical_prefix_trace\n#print axioms finite_physical_quiet_block\n#print axioms no_many_bad_physical_blocks\n\nend NeutralNineCap.EightBulkFinitePhysicalHistory\n",
+  "complete_own_declarations": [
+    {
+      "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+      "source_pin": {
+        "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+        "bytes": 9419,
+        "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+      },
+      "kind": "macro",
+      "visibility": "public",
+      "name": "existingHistoryCellsLength",
+      "char_start": 1262,
+      "char_end": 1468,
+      "byte_start": 1262,
+      "byte_end": 1468,
+      "header": "macro \"existingHistoryCellsLength\" : term =>",
+      "body": "macro \"existingHistoryCellsLength\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkPhysicalPrefixEdge\n    `NeutralNineCap.EightBulkPhysicalPrefixEdge.cells_length))\n"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+      "source_pin": {
+        "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+        "bytes": 9419,
+        "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+      },
+      "kind": "macro",
+      "visibility": "public",
+      "name": "existingHistoryCellsCongr",
+      "char_start": 1468,
+      "char_end": 1951,
+      "byte_start": 1468,
+      "byte_end": 1951,
+      "header": "macro \"existingHistoryCellsCongr\" : term =>",
+      "body": "macro \"existingHistoryCellsCongr\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkPhysicalPrefixEdge\n    `NeutralNineCap.EightBulkPhysicalPrefixEdge.cells_congr))\n\n/-- A single finite sequence of full admissible rows with coherent\nphysical windows. Only the fifteen target coordinates required below\nare used by column_step; width_step retains the exact full next width.\nAll conditions include the terminal row when that row is inspected. -/\n"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+      "source_pin": {
+        "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+        "bytes": 9419,
+        "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+      },
+      "kind": "structure",
+      "visibility": "public",
+      "name": "PhysicalHistory",
+      "char_start": 1951,
+      "char_end": 2634,
+      "byte_start": 1951,
+      "byte_end": 2688,
+      "header": "structure PhysicalHistory (T : Nat) where",
+      "body": "structure PhysicalHistory (T : Nat) where\n  width : Nat → Nat\n  columns : Nat → Nat → Nat\n  cut : Nat → Nat\n  admissible : ∀ s, s≤T → Admissible (width s) (columns s)\n  positive_cut : ∀ s, s≤T → 0<cut s\n  fits : ∀ s, s≤T → cut s+15≤width s\n  literal_collar : ∀ s, s≤T → ∀ i, i<8 →\n    columns s (cut s+i)=(word (s%304)).getD i 0\n  width_step : ∀ s, s<T →\n    width (s+1)=nextWidth (columns s) (width s)\n  column_step : ∀ s, s<T → ∀ i, i<15 →\n    columns (s+1) (cut (s+1)+i)=\n      nextColumns (columns s) (width s) (cut (s+1)+i)\n  crop_step : ∀ s, s<T →\n    cut (s+1)=cut s+(rightFrameAt s).targetLeft.length\n\n/-- The same seven original coefficients following the actual collar. -/\n"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+      "source_pin": {
+        "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+        "bytes": 9419,
+        "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+      },
+      "kind": "def",
+      "visibility": "public",
+      "name": "historyPrefix",
+      "char_start": 2634,
+      "char_end": 2889,
+      "byte_start": 2688,
+      "byte_end": 2943,
+      "header": "def historyPrefix {T : Nat} (H : PhysicalHistory T) (s : Nat) : List Nat",
+      "body": "def historyPrefix {T : Nat} (H : PhysicalHistory T) (s : Nat) : List Nat :=\n  cells (H.columns s) (H.cut s+8) 7\n\n/-- The original source-row reverse inlet at the end of its15-cell\ncollar-plus-prefix window. No independently chosen inlet is introduced. -/\n"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+      "source_pin": {
+        "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+        "bytes": 9419,
+        "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+      },
+      "kind": "def",
+      "visibility": "public",
+      "name": "historyInlet",
+      "char_start": 2889,
+      "char_end": 3007,
+      "byte_start": 2943,
+      "byte_end": 3061,
+      "header": "def historyInlet {T : Nat} (H : PhysicalHistory T) (s : Nat) : Nat",
+      "body": "def historyInlet {T : Nat} (H : PhysicalHistory T) (s : Nat) : Nat :=\n  carry (H.columns s) (H.width s-(H.cut s+15))\n\n"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+      "source_pin": {
+        "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+        "bytes": 9419,
+        "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+      },
+      "kind": "theorem",
+      "visibility": "private",
+      "name": "cells_bounded",
+      "char_start": 3007,
+      "char_end": 3606,
+      "byte_start": 3061,
+      "byte_end": 3674,
+      "header": "private theorem cells_bounded (q : Nat → Nat) (a n : Nat)\n    (hb : ∀ i, i<n → q (a+i)≤18) : bounded (cells q a n)",
+      "body": "private theorem cells_bounded (q : Nat → Nat) (a n : Nat)\n    (hb : ∀ i, i<n → q (a+i)≤18) : bounded (cells q a n) := by\n  induction n generalizing a with\n  | zero =>\n    intro x hx\n    cases hx\n  | succ n ih =>\n    have ha : q a≤18 := by\n      simpa only [Nat.add_zero] using hb 0 (by omega)\n    have ht : bounded (cells q (a+1) n) := by\n      apply ih (a+1)\n      intro i hi\n      have he : a+1+i=a+(i+1) := by omega\n      rw [he]\n      exact hb (i+1) (by omega)\n    intro x hx\n    change x∈q a::cells q (a+1) n at hx\n    rcases List.mem_cons.mp hx with rfl|hx\n    · exact ha\n    · exact ht x hx\n\n"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+      "source_pin": {
+        "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+        "bytes": 9419,
+        "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+      },
+      "kind": "theorem",
+      "visibility": "private",
+      "name": "history_row",
+      "char_start": 3606,
+      "char_end": 4329,
+      "byte_start": 3674,
+      "byte_end": 4413,
+      "header": "private theorem history_row (T : Nat) (H : PhysicalHistory T)\n    (s : Nat) (hs : s≤T) :\n    (historyPrefix H s).length=7 ∧ bounded (historyPrefix H s) ∧\n      historyInlet H s≤1 ∧\n      (historyPrefix H s).headD 0=H.columns s (H.cut s+8)",
+      "body": "private theorem history_row (T : Nat) (H : PhysicalHistory T)\n    (s : Nat) (hs : s≤T) :\n    (historyPrefix H s).length=7 ∧ bounded (historyPrefix H s) ∧\n      historyInlet H s≤1 ∧\n      (historyPrefix H s).headD 0=H.columns s (H.cut s+8) := by\n  have hAd := H.admissible s hs\n  have hfit := H.fits s hs\n  have hlen : (historyPrefix H s).length=7 := by\n    exact existingHistoryCellsLength (H.columns s) (H.cut s+8) 7\n  have hbound : bounded (historyPrefix H s) := by\n    apply cells_bounded\n    intro i hi\n    exact hAd.2.2.1 (H.cut s+8+i) (by omega)\n  have hin : historyInlet H s≤1 := by\n    exact carry_bounded (H.columns s) (H.width s) hAd.2.2.1\n      (H.width s-(H.cut s+15)) (by omega)\n  exact ⟨hlen,hbound,hin,rfl⟩\n\n"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+      "source_pin": {
+        "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+        "bytes": 9419,
+        "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+      },
+      "kind": "theorem",
+      "visibility": "private",
+      "name": "history_step",
+      "char_start": 4329,
+      "char_end": 6347,
+      "byte_start": 4413,
+      "byte_end": 6443,
+      "header": "private theorem history_step (T : Nat) (H : PhysicalHistory T)\n    (s : Nat) (hs : s<T) :\n    Step (EightBulkTwoColumnGraph.clock s)\n      (historyPrefix H s) (historyPrefix H (s+1)) (historyInlet H s)",
+      "body": "private theorem history_step (T : Nat) (H : PhysicalHistory T)\n    (s : Nat) (hs : s<T) :\n    Step (EightBulkTwoColumnGraph.clock s)\n      (historyPrefix H s) (historyPrefix H (s+1)) (historyInlet H s) := by\n  have hs0 : s≤T := by omega\n  have hs1 : s+1≤T := by omega\n  have hcrop :\n      H.cut (s+1)=H.cut s+(rightFrameAt (s%304)).targetLeft.length := by\n    simpa only [existingPrefixFrameClock s] using H.crop_step s hs\n  have hword :\n      word (EightBulkRotation.next (s%304))=word ((s+1)%304) :=\n    (existingPrefixNextWordClock s).trans (existingPrefixWordClock (s+1)).symm\n  have htarget : ∀ i, i<8 →\n      nextColumns (H.columns s) (H.width s)\n        (H.cut s+(rightFrameAt (s%304)).targetLeft.length+i)=\n        (word (EightBulkRotation.next (s%304))).getD i 0 := by\n    intro i hi\n    rw [←hcrop]\n    calc\n      nextColumns (H.columns s) (H.width s) (H.cut (s+1)+i)=\n          H.columns (s+1) (H.cut (s+1)+i) :=\n        (H.column_step s hs i (by omega)).symm\n      _=(word ((s+1)%304)).getD i 0 := H.literal_collar (s+1) hs1 i hi\n      _=(word (EightBulkRotation.next (s%304))).getD i 0 :=\n        congrArg (fun A : List Nat => A.getD i 0) hword.symm\n  have edge := actual_collar_prefix_step (H.width s) (H.columns s)\n    (H.cut s) (EightBulkTwoColumnGraph.clock s) (H.admissible s hs0)\n    (H.positive_cut s hs0) (H.fits s hs0)\n    (H.literal_collar s hs0) htarget\n  have hprefix :\n      cells (nextColumns (H.columns s) (H.width s))\n        (H.cut s+(rightFrameAt (s%304)).targetLeft.length+8) 7=\n        historyPrefix H (s+1) := by\n    rw [←hcrop]\n    unfold historyPrefix\n    apply existingHistoryCellsCongr\n    intro i hi\n    have he : H.cut (s+1)+8+i=H.cut (s+1)+(8+i) := by omega\n    simpa only [he] using (H.column_step s hs (8+i) (by omega)).symm\n  rw [hprefix] at edge\n  exact edge\n\n/-- Every edge of the ONE finite physical history gives the original\nseven-prefix Step, with the same actual source reverse inlet. The\nterminal prefix, its bound, and its actual first coefficient are retained. -/\n"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+      "source_pin": {
+        "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+        "bytes": 9419,
+        "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+      },
+      "kind": "theorem",
+      "visibility": "public",
+      "name": "finite_physical_prefix_trace",
+      "char_start": 6347,
+      "char_end": 7017,
+      "byte_start": 6443,
+      "byte_end": 7137,
+      "header": "theorem finite_physical_prefix_trace (T : Nat) (H : PhysicalHistory T) :\n    (∀ s, s≤T →\n      (historyPrefix H s).length=7 ∧ bounded (historyPrefix H s) ∧\n        historyInlet H s≤1 ∧\n        (historyPrefix H s).headD 0=H.columns s (H.cut s+8)) ∧\n    (∀ s, s<T →\n      Step (EightBulkTwoColumnGraph.clock s)\n        (historyPrefix H s) (historyPrefix H (s+1)) (historyInlet H s))",
+      "body": "theorem finite_physical_prefix_trace (T : Nat) (H : PhysicalHistory T) :\n    (∀ s, s≤T →\n      (historyPrefix H s).length=7 ∧ bounded (historyPrefix H s) ∧\n        historyInlet H s≤1 ∧\n        (historyPrefix H s).headD 0=H.columns s (H.cut s+8)) ∧\n    (∀ s, s<T →\n      Step (EightBulkTwoColumnGraph.clock s)\n        (historyPrefix H s) (historyPrefix H (s+1)) (historyInlet H s)) := by\n  exact ⟨fun s hs => history_row T H s hs,fun s hs => history_step T H s hs⟩\n\n/-- Conditional finite quiet-block bound on the original physical\ncoefficients. The full history premises and HeadRigid7 are explicit;\nno physical history or actual196 collar occurrence is constructed. -/\n"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+      "source_pin": {
+        "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+        "bytes": 9419,
+        "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+      },
+      "kind": "theorem",
+      "visibility": "public",
+      "name": "finite_physical_quiet_block",
+      "char_start": 7017,
+      "char_end": 7984,
+      "byte_start": 7137,
+      "byte_end": 8138,
+      "header": "theorem finite_physical_quiet_block\n    (H : PhysicalHistory (304*(19^7))) (hrigid : HeadRigid 7) :\n    ∃ i, i<19^7 ∧ ∀ s, s<304 →\n      H.columns (304*i+s) (H.cut (304*i+s)+8)=\n        (word (304*i+s)).headD 0",
+      "body": "theorem finite_physical_quiet_block\n    (H : PhysicalHistory (304*(19^7))) (hrigid : HeadRigid 7) :\n    ∃ i, i<19^7 ∧ ∀ s, s<304 →\n      H.columns (304*i+s) (H.cut (304*i+s)+8)=\n        (word (304*i+s)).headD 0 := by\n  have trace := finite_physical_prefix_trace (304*(19^7)) H\n  have hrow : ∀ s, s≤304*(19^7) →\n      (historyPrefix H s).length=7 ∧ bounded (historyPrefix H s) ∧\n        historyInlet H s≤1 := by\n    intro s hs\n    have h := trace.1 s hs\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  obtain ⟨i,hi,hheads⟩ := finite_prefix_quiet_block 7\n    (historyPrefix H) (historyInlet H) hrigid hrow trace.2\n  refine ⟨i,hi,?_⟩\n  intro s hs\n  have ht : 304*i+s≤304*(19^7) := by omega\n  exact (trace.1 (304*i+s) ht).2.2.2.symm.trans (hheads s hs)\n\n/-- Sparse selected bad blocks are impossible in the same coherent\nfinite physical history under HeadRigid7. The selected boundaries are\nordered inside the one finite horizon; they are not treated as new\nsuccessive physical rows. -/\n"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+      "source_pin": {
+        "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+        "bytes": 9419,
+        "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+      },
+      "kind": "theorem",
+      "visibility": "public",
+      "name": "no_many_bad_physical_blocks",
+      "char_start": 7984,
+      "char_end": 9033,
+      "byte_start": 8138,
+      "byte_end": 9241,
+      "header": "theorem no_many_bad_physical_blocks (N : Nat)\n    (H : PhysicalHistory (304*N)) (select : Nat → Nat)\n    (hrigid : HeadRigid 7)\n    (hselect : ∀ n, n≤19^7 → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^7 → select i<select j)\n    (hbad : ∀ i, i<19^7 → ∃ s, s<304 ∧\n      H.columns (304*select i+s) (H.cut (304*select i+s)+8)≠\n        (word (304*select i+s)).headD 0) : False",
+      "body": "theorem no_many_bad_physical_blocks (N : Nat)\n    (H : PhysicalHistory (304*N)) (select : Nat → Nat)\n    (hrigid : HeadRigid 7)\n    (hselect : ∀ n, n≤19^7 → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^7 → select i<select j)\n    (hbad : ∀ i, i<19^7 → ∃ s, s<304 ∧\n      H.columns (304*select i+s) (H.cut (304*select i+s)+8)≠\n        (word (304*select i+s)).headD 0) : False := by\n  have trace := finite_physical_prefix_trace (304*N) H\n  have hrow : ∀ s, s≤304*N →\n      (historyPrefix H s).length=7 ∧ bounded (historyPrefix H s) ∧\n        historyInlet H s≤1 := by\n    intro s hs\n    have h := trace.1 s hs\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  apply no_many_bad_prefix_blocks 7 N (historyPrefix H) (historyInlet H)\n    select hrigid hrow trace.2 hselect hstrict\n  intro i hi\n  obtain ⟨s,hs,hbadHead⟩ := hbad i hi\n  have hsi := hstrict i (i+1) (by omega) (by omega)\n  have hsn := hselect (i+1) (by omega)\n  have ht : 304*select i+s≤304*N := by omega\n  refine ⟨s,hs,?_⟩\n  intro hhead\n  exact hbadHead ((trace.1 (304*select i+s) ht).2.2.2.symm.trans hhead)\n\n"
+    }
+  ],
+  "public_endpoints": [
+    {
+      "qualified_name": "NeutralNineCap.EightBulkFinitePhysicalHistory.finite_physical_prefix_trace",
+      "header": "theorem finite_physical_prefix_trace (T : Nat) (H : PhysicalHistory T) :\n    (∀ s, s≤T →\n      (historyPrefix H s).length=7 ∧ bounded (historyPrefix H s) ∧\n        historyInlet H s≤1 ∧\n        (historyPrefix H s).headD 0=H.columns s (H.cut s+8)) ∧\n    (∀ s, s<T →\n      Step (EightBulkTwoColumnGraph.clock s)\n        (historyPrefix H s) (historyPrefix H (s+1)) (historyInlet H s))"
+    },
+    {
+      "qualified_name": "NeutralNineCap.EightBulkFinitePhysicalHistory.finite_physical_quiet_block",
+      "header": "theorem finite_physical_quiet_block\n    (H : PhysicalHistory (304*(19^7))) (hrigid : HeadRigid 7) :\n    ∃ i, i<19^7 ∧ ∀ s, s<304 →\n      H.columns (304*i+s) (H.cut (304*i+s)+8)=\n        (word (304*i+s)).headD 0"
+    },
+    {
+      "qualified_name": "NeutralNineCap.EightBulkFinitePhysicalHistory.no_many_bad_physical_blocks",
+      "header": "theorem no_many_bad_physical_blocks (N : Nat)\n    (H : PhysicalHistory (304*N)) (select : Nat → Nat)\n    (hrigid : HeadRigid 7)\n    (hselect : ∀ n, n≤19^7 → select n≤N)\n    (hstrict : ∀ i j, i<j → j≤19^7 → select i<select j)\n    (hbad : ∀ i, i<19^7 → ∃ s, s<304 ∧\n      H.columns (304*select i+s) (H.cut (304*select i+s)+8)≠\n        (word (304*select i+s)).headD 0) : False"
+    }
+  ],
+  "direct_imports": [
+    "P196.NeutralNineCap.EightBulkPhysicalPrefixEdge",
+    "P196.NeutralNineCap.EightBulkSparseBadBlocks"
+  ],
+  "current_supplier_sources": [
+    {
+      "module": "P196.NeutralNineCap.EightBulkObservedPhysicalTransition",
+      "pin": {
+        "git_blob": "cdd0392d792972a36e6b75d4f6129f3f9ccd5c0b",
+        "bytes": 9518,
+        "sha256": "c8e749a2f88e744e6bdd0c39fdf34d110d6406489e5f9bb90ca165355657c4e4"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkGapCollarCandidates",
+      "pin": {
+        "git_blob": "32f8781deb1d6084b229956c60163c5ac612a6fb",
+        "bytes": 8450,
+        "sha256": "85cca8ecf60c2832cc8dff1b3a4a88a4f54a7474749ed4a828934fe68f590231"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixLift",
+      "pin": {
+        "git_blob": "b2488d310e0272f36b6c6b79cdc6d5fa9030d902",
+        "bytes": 6053,
+        "sha256": "0bdf7547747c10fc9feca1832bc7f44d1f185aef148cfa147942117b113d777d"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkRotation",
+      "pin": {
+        "git_blob": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+        "bytes": 11974,
+        "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce"
+      }
+    },
+    {
+      "module": "P196.PeriodicCapGluing.Core",
+      "pin": {
+        "git_blob": "6d98d400b032fb35d2cf2cd1eb2710d2a8fce4a7",
+        "bytes": 15104,
+        "sha256": "bb347441cc0cb0b1da3cd1eb2bb14dafc20d2b03a726da10f7c73c51eccaf890"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPhysicalPrefixEdge",
+      "pin": {
+        "git_blob": "7397e1e7e54cc9570ce7b00f86c9818cf62c54d2",
+        "bytes": 23636,
+        "sha256": "c834f5a2a91591a07949d371dca4bc8530cf4e5ee9a503db285d5d50634e3d8a"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPhysicalCollarClock",
+      "pin": {
+        "git_blob": "e5c195760f7b617b075fdd676a8288b175b4a1a0",
+        "bytes": 8491,
+        "sha256": "61d055514cec84eb8a3773202bc7b8cfd3a78a93f1e0797c8d20c7642357e07c"
+      }
+    },
+    {
+      "module": "P196.N152CarrySeparation.CarrySeparation",
+      "pin": {
+        "git_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5",
+        "bytes": 13552,
+        "sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876"
+      }
+    },
+    {
+      "module": "P196.N152CarrySeparation.TraceExit",
+      "pin": {
+        "git_blob": "59bff92fbd41545875811495f210beed7c947815",
+        "bytes": 568,
+        "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+      }
+    },
+    {
+      "module": "P196.N152CarrySeparation.NeutralRunInverse",
+      "pin": {
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "bytes": 17784,
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      }
+    },
+    {
+      "module": "P196.N152CarrySeparation.RenewalPrefixBarrier",
+      "pin": {
+        "git_blob": "fcd3f312241693da16bf4105dc51d588b16e35e2",
+        "bytes": 10318,
+        "sha256": "30d155a1c090b854de3da1407878a23ad64e5252abcf6d00e508cc7bb0e75ccc"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkTwoColumnGraph",
+      "pin": {
+        "git_blob": "313a6804361ade3997ef4b06e9e03fb0581b3b4c",
+        "bytes": 4828,
+        "sha256": "f6f108681056af31b9ff084caa42a74c454aa6b7dcef959b14a3100995ab6ab4"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixReturn",
+      "pin": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "bytes": 6514,
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixEventual",
+      "pin": {
+        "git_blob": "7e277d6bfa7f93857c6a95e9a3a88a84c615dfc9",
+        "bytes": 12081,
+        "sha256": "8217f54788984caa06fec2b85c9629ecd3a2c2485cec93dc9bcfe4ea1d1246cd"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkSparseBadBlocks",
+      "pin": {
+        "git_blob": "48a3accbf898196dbac73b6a8b92c404d14ed304",
+        "bytes": 4930,
+        "sha256": "6be7d0a32bcf2e17ba375d6d53b317da297b07e6afd910d44c7fe12e1ad269fb"
+      }
+    },
+    {
+      "module": "P196.N152CarrySeparation.SevenFrameLiteralBridge",
+      "pin": {
+        "git_blob": "bd32404beed25976500a4b4fcd7bed7db8927071",
+        "bytes": 8184,
+        "sha256": "29cf012f33293eeb02c8d2daab434c06f0626d4899158d44b391636c8efce869"
+      }
+    }
+  ],
+  "complete_supplier_bodies_location": {
+    "name": "FrontierFinitePhysicalHistoryCompleteAPI01.json",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/finite_physical_history01/FrontierFinitePhysicalHistoryCompleteAPI01.json",
+    "pin": {
+      "git_blob": "e6f10a56b1643c551535ae7929522f2e19ca2020",
+      "bytes": 452394,
+      "sha256": "c9053216c0741004858c6d102d59ec8871c932c4330aa7481fbe4fc37c4fd700"
+    },
+    "full_readback_verified": true
+  },
+  "reused_reviews": {
+    "single_edge": {
+      "git_blob": "4ac099c261eab7e1d2fcb9e6e300b216461fd15b",
+      "bytes": 549910,
+      "sha256": "85921514115a8388bbf5ed943d6129a1cce138bf6948be594fad667c161b5ff6"
+    },
+    "physical_output": {
+      "git_blob": "b571ab562a197ec43e0749f4523d18f282f462ee",
+      "bytes": 358903,
+      "sha256": "0feaa9dd2d7efc4a8c2f9b0cfa86fc83d9418a288bd7688ca045ccc718775d2b"
+    },
+    "spatial_full_api": {
+      "git_blob": "923bc4515659ae5defa4efa3714b9be8c5d776f6",
+      "bytes": 458793,
+      "sha256": "98b3bf296d8d740360ca1d98231b0cc3cfb927bd7e91f2d7281dc1fdcb8c56c3"
+    },
+    "spatial_current_derivative": {
+      "git_blob": "ef13e248e85bc04771905c5757186ec0619e1f20",
+      "bytes": 87980,
+      "sha256": "e3dd8c79436c7443e3f8a92f31d30f6151cf30b5f8d39254659603696ba9e359"
+    },
+    "finite_prefix": {
+      "git_blob": "3ea479356f684a3b59fc16a8c0279cfbf6c3a75a",
+      "bytes": 107560,
+      "sha256": "f8276ef88bb8568caefd76f28a102e16132b28fc271fa2121ec42bda23256202"
+    },
+    "sparse_prefix": {
+      "git_blob": "daf0214cfa1beb98b415c51ece0eef3505423b1b",
+      "bytes": 36914,
+      "sha256": "1ef4640fbb62740152e219d0fea321337fcd88c36d176463061d89e5dea5f2a3"
+    }
+  },
+  "author_check_source": "(function authorChecks(input,U){\n const checks=[];\n function c(name,ok,detail){checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});}\n const src=input.source.text;\n c(\"own source exact Git, UTF8 bytes and SHA256\",JSON.stringify(U.textPin(src))===JSON.stringify(input.source.pin));\n c(\"own module identity\",input.module===\"P196.NeutralNineCap.EightBulkFinitePhysicalHistory\");\n c(\"exact two direct imports\",JSON.stringify(src.split(\"\\n\").filter(s=>s.startsWith(\"import \")))===JSON.stringify([\"import P196.NeutralNineCap.EightBulkPhysicalPrefixEdge\",\"import P196.NeutralNineCap.EightBulkSparseBadBlocks\"]));\n c(\"exact own declaration count\",input.own.length===11);\n const pub=input.own.filter(d=>d.kind===\"theorem\"&&d.visibility===\"public\");\n c(\"exact three public theorem names\",JSON.stringify(pub.map(d=>d.name))===JSON.stringify([\"finite_physical_prefix_trace\",\"finite_physical_quiet_block\",\"no_many_bad_physical_blocks\"]));\n c(\"three imported axiom-display requests\",src.split(\"\\n\").filter(s=>s.startsWith(\"#print axioms \")).length===3);\n c(\"no sorry, admit, axiom declaration, unsafe or native_decide\",!/\\b(?:sorry|admit|native_decide|unsafe)\\b|^\\s*axiom\\s/m.test(src));\n c(\"strict explicit binders\",src.includes(\"set_option autoImplicit false\"));\n c(\"asynchronous elaboration disabled\",src.includes(\"set_option Elab.async false\"));\n for(const d of input.own)c(\"own exact declaration span \"+d.name,src.slice(d.char_start,d.char_end)===d.body&&U.utf8(src.slice(0,d.char_start)).length===d.byte_start&&U.utf8(src.slice(0,d.char_end)).length===d.byte_end);\n const byModule=new Map(input.originals.map(r=>[r.module,r]));\n c(\"complete sources have unique module identities\",byModule.size===input.originals.length);\n for(const r of input.originals)c(\"exact complete supplier source \"+r.module,JSON.stringify(U.textPin(r.body))===JSON.stringify(r.pin));\n for(const d of input.suppliers){const r=byModule.get(d.module);c(\"full consumed body belongs to exact supplier \"+d.module+\".\"+d.name,!!r&&JSON.stringify(d.source_pin)===JSON.stringify(r.pin)&&r.body.includes(d.body));}\n const hist=input.own.find(d=>d.name===\"PhysicalHistory\").body;\n const fields=[\"width\",\"columns\",\"cut\",\"admissible\",\"positive_cut\",\"fits\",\"literal_collar\",\"width_step\",\"column_step\",\"crop_step\"];\n c(\"all ten history fields explicitly retained\",fields.every(n=>new RegExp(\"^  \"+n+\" :\",\"m\").test(hist)));\n c(\"all inspected row premises include terminal row\",[\"admissible\",\"positive_cut\",\"fits\",\"literal_collar\"].every(n=>new RegExp(\"^  \"+n+\" : ∀ s, s≤T\",\"m\").test(hist)));\n c(\"three coherence fields require precisely existing edges\",[\"width_step\",\"column_step\",\"crop_step\"].every(n=>new RegExp(\"^  \"+n+\" : ∀ s, s<T\",\"m\").test(hist)));\n c(\"literal source phase is s mod304\",hist.includes(\"(word (s%304)).getD i 0\"));\n c(\"positive physical cut retained\",hist.includes(\"0<cut s\"));\n c(\"actual15-cell width fit retained\",hist.includes(\"cut s+15≤width s\"));\n c(\"successor width is exact nextWidth\",hist.includes(\"width (s+1)=nextWidth (columns s) (width s)\"));\n c(\"successor coherence covers exactly required15 coordinates\",hist.includes(\"column_step : ∀ s, s<T → ∀ i, i<15 →\")&&hist.includes(\"nextColumns (columns s) (width s) (cut (s+1)+i)\"));\n c(\"crop displacement uses original targetLeft length\",hist.includes(\"cut (s+1)=cut s+(rightFrameAt s).targetLeft.length\"));\n c(\"prefix uses actual seven original coefficients\",src.includes(\"cells (H.columns s) (H.cut s+8) 7\"));\n c(\"inlet uses original same-row reverse carry\",src.includes(\"carry (H.columns s) (H.width s-(H.cut s+15))\"));\n c(\"actual edge supplier consumed directly\",src.includes(\"have edge := actual_collar_prefix_step (H.width s) (H.columns s)\"));\n c(\"phase closing seam uses existing frame identity\",src.includes(\"existingPrefixFrameClock s\"));\n c(\"phase closing seam uses both existing word identities\",src.includes(\"(existingPrefixNextWordClock s).trans (existingPrefixWordClock (s+1)).symm\"));\n c(\"source bound uses actual Admissible coefficient bound\",src.includes(\"hAd.2.2.1 (H.cut s+8+i)\"));\n c(\"inlet bound uses existing original carry_bounded\",src.includes(\"carry_bounded (H.columns s) (H.width s) hAd.2.2.1\"));\n c(\"quiet block reuses exact original finite supplier\",src.includes(\"finite_prefix_quiet_block 7\\n    (historyPrefix H) (historyInlet H) hrigid hrow trace.2\"));\n c(\"sparse block reuses exact original sparse supplier\",src.includes(\"no_many_bad_prefix_blocks 7 N (historyPrefix H) (historyInlet H)\\n    select hrigid hrow trace.2 hselect hstrict\"));\n c(\"HeadRigid7 is explicit in both conditional endpoints\",pub.filter(d=>d.name!==\"finite_physical_prefix_trace\").every(d=>d.header.includes(\"hrigid : HeadRigid 7\")));\n c(\"quiet finite horizon is exactly304 times19^7\",pub.find(d=>d.name===\"finite_physical_quiet_block\").header.includes(\"PhysicalHistory (304*(19^7))\"));\n c(\"sparse sequence retains endpoint selection and strict order\",pub.find(d=>d.name===\"no_many_bad_physical_blocks\").header.includes(\"(hselect : ∀ n, n≤19^7 → select n≤N)\")&&pub.find(d=>d.name===\"no_many_bad_physical_blocks\").header.includes(\"(hstrict : ∀ i j, i<j → j≤19^7 → select i<select j)\"));\n const edge=byModule.get(\"P196.NeutralNineCap.EightBulkPhysicalPrefixEdge\").body;\n for(const name of [\"cells_length\",\"cells_congr\"])c(\"private alias exact current Edge target \"+name,src.includes(\"`NeutralNineCap.EightBulkPhysicalPrefixEdge.\"+name+\")\")&&edge.includes(\"private theorem \"+name+\" \"));\n c(\"bounded definition is literal coefficient<=18\",input.suppliers.some(d=>d.name===\"bounded\"&&d.body.includes(\"def bounded (Q : List Nat) : Prop := ∀ x∈Q,x≤18\")));\n return{checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length};\n})\n",
+  "author_checks": {
+    "checks": [
+      {
+        "name": "own source exact Git, UTF8 bytes and SHA256",
+        "pass": true
+      },
+      {
+        "name": "own module identity",
+        "pass": true
+      },
+      {
+        "name": "exact two direct imports",
+        "pass": true
+      },
+      {
+        "name": "exact own declaration count",
+        "pass": true
+      },
+      {
+        "name": "exact three public theorem names",
+        "pass": true
+      },
+      {
+        "name": "three imported axiom-display requests",
+        "pass": true
+      },
+      {
+        "name": "no sorry, admit, axiom declaration, unsafe or native_decide",
+        "pass": true
+      },
+      {
+        "name": "strict explicit binders",
+        "pass": true
+      },
+      {
+        "name": "asynchronous elaboration disabled",
+        "pass": true
+      },
+      {
+        "name": "own exact declaration span existingHistoryCellsLength",
+        "pass": true
+      },
+      {
+        "name": "own exact declaration span existingHistoryCellsCongr",
+        "pass": true
+      },
+      {
+        "name": "own exact declaration span PhysicalHistory",
+        "pass": true
+      },
+      {
+        "name": "own exact declaration span historyPrefix",
+        "pass": true
+      },
+      {
+        "name": "own exact declaration span historyInlet",
+        "pass": true
+      },
+      {
+        "name": "own exact declaration span cells_bounded",
+        "pass": true
+      },
+      {
+        "name": "own exact declaration span history_row",
+        "pass": true
+      },
+      {
+        "name": "own exact declaration span history_step",
+        "pass": true
+      },
+      {
+        "name": "own exact declaration span finite_physical_prefix_trace",
+        "pass": true
+      },
+      {
+        "name": "own exact declaration span finite_physical_quiet_block",
+        "pass": true
+      },
+      {
+        "name": "own exact declaration span no_many_bad_physical_blocks",
+        "pass": true
+      },
+      {
+        "name": "complete sources have unique module identities",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.NeutralNineCap.EightBulkObservedPhysicalTransition",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.NeutralNineCap.EightBulkGapCollarCandidates",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.NeutralNineCap.EightBulkPrefixLift",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.NeutralNineCap.EightBulkRotation",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.PeriodicCapGluing.Core",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.NeutralNineCap.EightBulkPhysicalPrefixEdge",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.NeutralNineCap.EightBulkPhysicalCollarClock",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.N152CarrySeparation.CarrySeparation",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.N152CarrySeparation.TraceExit",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.N152CarrySeparation.NeutralRunInverse",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.N152CarrySeparation.RenewalPrefixBarrier",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.NeutralNineCap.EightBulkTwoColumnGraph",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.NeutralNineCap.EightBulkPrefixReturn",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.NeutralNineCap.EightBulkPrefixEventual",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.NeutralNineCap.EightBulkSparseBadBlocks",
+        "pass": true
+      },
+      {
+        "name": "exact complete supplier source P196.N152CarrySeparation.SevenFrameLiteralBridge",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkPhysicalPrefixEdge.cells",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkPhysicalPrefixEdge.cells_length",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkPhysicalPrefixEdge.cells_congr",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkPhysicalPrefixEdge.actual_collar_prefix_step",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkPrefixLift.Step",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkPrefixLift.existingPrefixWordClock",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkPrefixLift.existingPrefixFrameClock",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkPrefixLift.existingPrefixNextWordClock",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkTwoColumnGraph.clock",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkTwoColumnGraph.word_clock",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkTwoColumnGraph.frame_clock",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkTwoColumnGraph.next_word_clock",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkRotation.phase",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkRotation.shift",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkRotation.next",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkRotation.word",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkRotation.rightFrameAt",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.N152CarrySeparation.SevenFrameLiteralBridge.bounded",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkPrefixReturn.PeriodicPrefixWalk",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkPrefixReturn.HeadRigid",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkPrefixEventual.finite_prefix_quiet_block",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.NeutralNineCap.EightBulkSparseBadBlocks.no_many_bad_prefix_blocks",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.Foundations.LychrelDigitSums.Admissible",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.Foundations.LychrelDigitSums.carry",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.Foundations.LychrelDigitSums.carry_bounded",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.Foundations.LychrelDigitSums.nextColumns",
+        "pass": true
+      },
+      {
+        "name": "full consumed body belongs to exact supplier P196.Foundations.LychrelDigitSums.nextWidth",
+        "pass": true
+      },
+      {
+        "name": "all ten history fields explicitly retained",
+        "pass": true
+      },
+      {
+        "name": "all inspected row premises include terminal row",
+        "pass": true
+      },
+      {
+        "name": "three coherence fields require precisely existing edges",
+        "pass": true
+      },
+      {
+        "name": "literal source phase is s mod304",
+        "pass": true
+      },
+      {
+        "name": "positive physical cut retained",
+        "pass": true
+      },
+      {
+        "name": "actual15-cell width fit retained",
+        "pass": true
+      },
+      {
+        "name": "successor width is exact nextWidth",
+        "pass": true
+      },
+      {
+        "name": "successor coherence covers exactly required15 coordinates",
+        "pass": true
+      },
+      {
+        "name": "crop displacement uses original targetLeft length",
+        "pass": true
+      },
+      {
+        "name": "prefix uses actual seven original coefficients",
+        "pass": true
+      },
+      {
+        "name": "inlet uses original same-row reverse carry",
+        "pass": true
+      },
+      {
+        "name": "actual edge supplier consumed directly",
+        "pass": true
+      },
+      {
+        "name": "phase closing seam uses existing frame identity",
+        "pass": true
+      },
+      {
+        "name": "phase closing seam uses both existing word identities",
+        "pass": true
+      },
+      {
+        "name": "source bound uses actual Admissible coefficient bound",
+        "pass": true
+      },
+      {
+        "name": "inlet bound uses existing original carry_bounded",
+        "pass": true
+      },
+      {
+        "name": "quiet block reuses exact original finite supplier",
+        "pass": true
+      },
+      {
+        "name": "sparse block reuses exact original sparse supplier",
+        "pass": true
+      },
+      {
+        "name": "HeadRigid7 is explicit in both conditional endpoints",
+        "pass": true
+      },
+      {
+        "name": "quiet finite horizon is exactly304 times19^7",
+        "pass": true
+      },
+      {
+        "name": "sparse sequence retains endpoint selection and strict order",
+        "pass": true
+      },
+      {
+        "name": "private alias exact current Edge target cells_length",
+        "pass": true
+      },
+      {
+        "name": "private alias exact current Edge target cells_congr",
+        "pass": true
+      },
+      {
+        "name": "bounded definition is literal coefficient<=18",
+        "pass": true
+      }
+    ],
+    "passed": 89,
+    "failed": 0
+  },
+  "declaration_extractor_source": "(function(text,module,pin){\n const U=eval(load(\"RecoveryHashUtilitiesSource\"));\n const commands=[...text.matchAll(/^(?:(?:private|protected|noncomputable)\\s+)*(?:theorem|def|abbrev|structure|macro)\\b|^(?:namespace|end|#print|set_option|open|import)\\b/gm)].map(m=>m.index);\n const decls=[...text.matchAll(/^((?:(?:private|protected|noncomputable)\\s+)*)(theorem|def|abbrev|structure|macro)\\s+(?:\"([^\"]+)\"|([A-Za-z0-9_'.]+))/gm)];\n return decls.map(m=>{\n  const start=m.index;const end=commands.find(i=>i>start)??text.length;const body=text.slice(start,end);\n  let header=body;\n  if(m[2]===\"macro\")header=body.slice(0,body.indexOf(\"=>\")+2);\n  else if(m[2]===\"structure\")header=body.slice(0,body.indexOf(\"where\")+5);\n  else{const k=body.indexOf(\":=\");if(k>=0)header=body.slice(0,k).trimEnd();}\n  return{module,source_pin:pin,kind:m[2],visibility:m[1].trim()||\"public\",name:m[3]||m[4],char_start:start,char_end:end,byte_start:U.utf8(text.slice(0,start)).length,byte_end:U.utf8(text.slice(0,end)).length,header,body};\n });\n})",
+  "findings": [
+    {
+      "id": "H01",
+      "statement": "A single PhysicalHistory fixes the whole functions width, columns and cut before any Step is derived. No independently selected per-time cap or inlet is introduced."
+    },
+    {
+      "id": "H02",
+      "statement": "Admissibility, positive cut,15-cell fit and the literal s%304 collar are required through the terminal time T. Successor width, coordinate coherence and crop displacement are required only at s<T."
+    },
+    {
+      "id": "H03",
+      "statement": "The successor relation is explicitly local to the15 required target coordinates. width_step additionally retains the exact full nextWidth. Equality of uninspected target coordinates and actual196 occurrence are not claimed."
+    },
+    {
+      "id": "H04",
+      "statement": "The first8 target coordinates provide the next literal collar for actual_collar_prefix_step. The last7 are transported to the actual next history row using existing cells_congr. The8+7=15 fit is the original physical fit, not a free suffix width."
+    },
+    {
+      "id": "H05",
+      "statement": "The edge is called at clock s. Existing frame_clock, next_word_clock and word_clock bind raw time s, canonical phase s%304 and phase(s+1), including the303-to0 seam. No shorter physical period is inferred."
+    },
+    {
+      "id": "H06",
+      "statement": "historyInlet is exactly carry(columns s)(width s-(cut s+15)). Its bound comes from the original full-row carry_bounded theorem and the same Admissible coefficient bound. It is not a new existential inlet."
+    },
+    {
+      "id": "H07",
+      "statement": "The row bound is the literal bounded predicate from SevenFrameLiteralBridge, namely every retained coefficient<=18. The elementary cells_bounded induction only transports this existing coefficient bound through a finite list."
+    },
+    {
+      "id": "H08",
+      "statement": "finite_physical_prefix_trace exposes both every original row's prefix/head identity and every original adjacent Step. It needs no HeadRigid premise."
+    },
+    {
+      "id": "H09",
+      "statement": "finite_physical_quiet_block specializes the existing finite_prefix_quiet_block to depth7 and horizon304*(19^7). The returned equalities are on the original physical coefficients at cut+8; HeadRigid7 remains explicit."
+    },
+    {
+      "id": "H10",
+      "statement": "no_many_bad_physical_blocks specializes the existing sparse result to the same original history of horizon304*N. select is only an ordered set of block boundaries; no fictitious edge between selected blocks is asserted."
+    },
+    {
+      "id": "H11",
+      "statement": "For every selected bad block i<19^7, strict select i<select(i+1) and select(i+1)<=N place all its304 inspected phases inside the original finite horizon. The source keeps both ordering and endpoint-selection premises."
+    },
+    {
+      "id": "H12",
+      "statement": "This is a source-only composition of the already reviewed single-edge transport and finite/sparse bounds. It proves neither HeadRigid7, existence of a coherent physical collar history, actual196 incidence, nor the P196 conjecture."
+    }
+  ],
+  "terminal_and_coherence_premises": {
+    "fixed_history": "PhysicalHistory T, one width/columns/cut tuple of functions",
+    "all_inspected_times": "0<=s<=T",
+    "source_edge_times": "0<=s<T",
+    "actual_source_window": "cut s+15<=width s; 0<cut s",
+    "literal_collar": "columns s(cut s+i)=word(s%304)[i] for i<8",
+    "successor_width": "width(s+1)=nextWidth(columns s)(width s)",
+    "successor_coordinates": "same nextColumns values at cut(s+1)+i for every i<15",
+    "original_crop": "cut(s+1)=cut s+(rightFrameAt s).targetLeft.length",
+    "original_reverse_inlet": "carry(columns s)(width s-(cut s+15))",
+    "conditional_rigidity": "HeadRigid7 is not discharged",
+    "quiet_horizon": "304*(19^7)",
+    "sparse_horizon": "304*N with exact hselect/hstrict/hbad premises"
+  },
+  "current_native_context": {
+    "own_source": "Never entered native compile/replay/import audit",
+    "current_edge": "Independent source review4ac099 closed; native acceptance not asserted",
+    "finite_sparse": "Root reported actual3-gate PASS for7e277/48a3 in run52604385498; Root owns original receipt admission",
+    "unrelated_phase": "The phase9dead failure/correction is owned by Root and is not imported by this new source",
+    "physical_clock": "Retained only as the exact current Edge dependency; no substitute clock or new acceptance"
+  },
+  "prepublication_metadata_corrections": [
+    {
+      "kind": "lookup",
+      "observed": "PeriodicPrefixWalk was not found in PrefixLift",
+      "correction": "Extracted its exact original declaration from PrefixReturn",
+      "source_changes": 0,
+      "artifact_mutations_from_failed_lookup": 0
+    },
+    {
+      "kind": "javascript_parse",
+      "observed": "An unescaped Lean backtick inside a JavaScript template string rejected the author-check harness before execution",
+      "correction": "Used a normal function value and its exact toString representation",
+      "source_changes": 0,
+      "native_calls": 0,
+      "artifact_mutations_from_failed_call": 0
+    }
+  ],
+  "operations": {
+    "new_lean_source": 1,
+    "new_public_endpoints": 3,
+    "new_predicate_evaluations": 0,
+    "new_scalar_censuses": 0,
+    "accepted_compile": 0,
+    "accepted_replay": 0,
+    "new_native_calls": 0,
+    "original_actions_requests": 0,
+    "raw_object_requests": 0,
+    "ref_mutations": 0,
+    "source_changes_after3571": 0
+  },
+  "requested_independent_review": "Bound only the new coherent-history adapter, actual coordinate/carry and modulo bindings, terminal horizon bounds, and direct finite/sparse applications. Reuse the closed single-edge and finite/sparse proofs; do not rerun them.",
+  "no_p196_solution_claim": true
+}
