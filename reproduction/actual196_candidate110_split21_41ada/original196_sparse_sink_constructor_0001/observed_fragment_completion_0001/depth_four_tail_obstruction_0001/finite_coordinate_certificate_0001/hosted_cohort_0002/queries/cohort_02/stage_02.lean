@@ -1,0 +1,5 @@
+import P196.FoldedDFAMonitor.Original196SavedTrial3FiniteData0001
+
+#print axioms Agent104.DFASafety.Original196SavedTrial3FiniteCertificate0001.data_array_lengths
+#print axioms Agent104.DFASafety.Original196SavedTrial3FiniteCertificate0001.rank_certificate
+#print axioms Agent104.DFASafety.Original196SavedTrial3FiniteCertificate0001.start_certificate
