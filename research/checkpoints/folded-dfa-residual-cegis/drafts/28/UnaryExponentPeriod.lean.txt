@@ -1,0 +1,169 @@
+import SigCapForcedCross
+
+namespace Fusion196.UnaryExponentPeriod
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Positive uniform common multiple of all possible cycle lengths in
+an N-state unary transformation. No enumeration of the N! value is
+performed; the following proofs are parameter-uniform. -/
+def commonPeriod : Nat→Nat
+  | 0 => 1
+  | n+1 => (n+1)*commonPeriod n
+
+theorem common_period_pos (N : Nat) : 0<commonPeriod N := by
+  induction N with
+  | zero => decide
+  | succ N ih => exact Nat.mul_pos (by omega) ih
+
+theorem common_period_dvd (N d : Nat) (hd : 0<d) (hN : d≤N) :
+    d∣commonPeriod N := by
+  induction N with
+  | zero => omega
+  | succ N ih =>
+    by_cases he : d=N+1
+    · subst d
+      exact Nat.dvd_mul_right _ _
+    · exact Nat.dvd_mul_left_of_dvd (ih (by omega)) (N+1)
+
+def unaryRun {N : Nat} (M : DFA N) (x : Nat) (q : Fin N) (n : Nat) : Fin N :=
+  M.run q (List.replicate n x)
+
+private theorem rep_add (x a b : Nat) :
+    List.replicate (a+b) x=List.replicate a x++List.replicate b x := by
+  induction a with
+  | zero => simp
+  | succ a ih => rw [Nat.succ_add,List.replicate_succ,List.replicate_succ,ih,List.cons_append]
+
+theorem unary_add {N : Nat} (M : DFA N) (x : Nat) (q : Fin N) (a b : Nat) :
+    unaryRun M x q (a+b)=unaryRun M x (unaryRun M x q a) b := by
+  unfold unaryRun
+  rw [rep_add,M.run_append]
+
+/-- Any unary orbit meets a repeated state among the first N+1
+positions, regardless of the letter or start state. -/
+theorem unary_repeat {N : Nat} (M : DFA N) (x : Nat) (q : Fin N) :
+    ∃ i j : Nat, i<j ∧ j≤N ∧ unaryRun M x q i=unaryRun M x q j := by
+  classical
+  let f : Fin (N+1)→Fin N := fun i => unaryRun M x q i.val
+  by_cases h : ∃ i j : Fin (N+1), i<j ∧ f i=f j
+  · obtain ⟨i,j,hij,he⟩ := h
+    exact ⟨i.val,j.val,hij,by have := j.isLt; omega,he⟩
+  · have hinj : ∀ i j, f i=f j → i=j := by
+      intro i j he
+      by_cases hij : i=j
+      · exact hij
+      · have hne : i.val≠j.val := fun h => hij (Fin.ext h)
+        by_cases hn : i.val<j.val
+        · exact False.elim (h ⟨i,j,hn,he⟩)
+        · exact False.elim (h ⟨j,i,by change j.val<i.val; omega,he.symm⟩)
+    have he := fin_injective_le (N+1) N f hinj
+    omega
+
+/-- A repeat at i,j supplies a period d=j-i for EVERY later
+position, not only for one checked exponent. -/
+theorem unary_small_period {N : Nat} (M : DFA N) (x : Nat) (q : Fin N) :
+    ∃ d, 0<d ∧ d≤N ∧ ∀ m, N≤m →
+      unaryRun M x q (m+d)=unaryRun M x q m := by
+  obtain ⟨i,j,hij,hj,he⟩ := unary_repeat M x q
+  let d := j-i
+  have hd : 0<d := by unfold d; omega
+  have hdN : d≤N := by unfold d; omega
+  refine ⟨d,hd,hdN,?_⟩
+  intro m hm
+  have h1 : m+d=j+(m-i) := by unfold d; omega
+  have h2 : m=i+(m-i) := by omega
+  rw [h1,unary_add,←he,←unary_add]
+  exact congrArg (unaryRun M x q) h2.symm
+
+/-- N is a universal preperiod threshold and P_N=commonPeriod N
+is a universal period for every original DFA unary letter function,
+including six AND twelve, every starting state, without dependence
+on the number of cap profiles or temporal depth. -/
+theorem unary_common_period {N : Nat} (M : DFA N) (x : Nat) (q : Fin N)
+    (m : Nat) (hm : N≤m) :
+    unaryRun M x q (m+commonPeriod N)=unaryRun M x q m := by
+  obtain ⟨d,hd,hN,hp⟩ := unary_small_period M x q
+  obtain ⟨k,hk⟩ := common_period_dvd N d hd hN
+  rw [hk]
+  clear hk
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.mul_succ,←Nat.add_assoc,hp _ (by omega),ih]
+
+theorem unary_period_repeat {N : Nat} (M : DFA N) (x : Nat) (q : Fin N)
+    (m l : Nat) (hm : N≤m) :
+    unaryRun M x q (m+commonPeriod N*l)=unaryRun M x q m := by
+  induction l with
+  | zero => simp
+  | succ l ih =>
+    rw [Nat.mul_succ,←Nat.add_assoc,unary_common_period _ _ _ _ (by omega),ih]
+
+/-- The original folded family with explicit fixed left cap, unary
+body of x, and literal right cap/center. -/
+def bandFamily (p : List Nat) (x : Nat) (s : Word) (m : Nat) : Word :=
+  ⟨p++List.replicate m x++s.pairs,s.center⟩
+
+theorem band_accept_period {N : Nat} (M : DFA N) (p : List Nat) (x : Nat)
+    (s : Word) (m l : Nat) (hm : N≤m) :
+    M.accepts (bandFamily p x s (m+commonPeriod N*l)) ↔ M.accepts (bandFamily p x s m) := by
+  unfold DFA.accepts bandFamily
+  simp only [DFA.run_append]
+  change M.final (M.run (unaryRun M x (M.run M.start p) (m+commonPeriod N*l)) s.pairs) s.center=true ↔
+    M.final (M.run (unaryRun M x (M.run M.start p) m) s.pairs) s.center=true
+  rw [unary_period_repeat M x (M.run M.start p) m l hm]
+
+/-- Use offset residues beyond the universal preperiod. The
+canonical representative N+r is the least exponent in this class
+at or after N. -/
+def offsetResidue (N m : Nat) : Nat := (m-N)%commonPeriod N
+
+theorem offset_residue_bound (N m : Nat) : offsetResidue N m<commonPeriod N :=
+  Nat.mod_lt _ (common_period_pos N)
+
+theorem exponent_decompose (N m : Nat) (hm : N≤m) :
+    m=N+offsetResidue N m+commonPeriod N*((m-N)/commonPeriod N) := by
+  have he := Nat.mod_add_div (m-N) (commonPeriod N)
+  unfold offsetResidue
+  omega
+
+theorem canonical_minimum (N m : Nat) (hm : N≤m) :
+    N≤N+offsetResidue N m ∧ N+offsetResidue N m<N+commonPeriod N ∧
+      N+offsetResidue N m≤m := by
+  have h := exponent_decompose N m hm
+  have hr := offset_residue_bound N m
+  omega
+
+theorem band_accept_canonical {N : Nat} (M : DFA N) (p : List Nat) (x : Nat)
+    (s : Word) (m : Nat) (hm : N≤m) :
+    M.accepts (bandFamily p x s m) ↔
+      M.accepts (bandFamily p x s (N+offsetResidue N m)) := by
+  have h := band_accept_period M p x s (N+offsetResidue N m)
+    ((m-N)/commonPeriod N) (by omega)
+  have he := exponent_decompose N m hm
+  rw [←he] at h
+  exact h
+
+theorem band_accept_same_residue {N : Nat} (M : DFA N) (p : List Nat) (x : Nat)
+    (s : Word) (m n : Nat) (hm : N≤m) (hn : N≤n)
+    (hr : offsetResidue N m=offsetResidue N n) :
+    M.accepts (bandFamily p x s m) ↔ M.accepts (bandFamily p x s n) := by
+  rw [band_accept_canonical M p x s m hm,band_accept_canonical M p x s n hn,hr]
+
+#print axioms common_period_pos
+#print axioms common_period_dvd
+#print axioms unary_add
+#print axioms unary_repeat
+#print axioms unary_small_period
+#print axioms unary_common_period
+#print axioms unary_period_repeat
+#print axioms band_accept_period
+#print axioms offset_residue_bound
+#print axioms exponent_decompose
+#print axioms canonical_minimum
+#print axioms band_accept_canonical
+#print axioms band_accept_same_residue
+end Fusion196.UnaryExponentPeriod

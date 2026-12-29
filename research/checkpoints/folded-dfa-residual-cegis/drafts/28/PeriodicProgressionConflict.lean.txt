@@ -1,0 +1,130 @@
+import SynchronizedCapProgression
+import PeriodicCriterion
+
+namespace Fusion196.PeriodicProgressionConflict
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.CompactBandCaps Fusion196.SigCoherentCaps Fusion196.UniformCapImage
+open Fusion196.UnaryExponentPeriod Fusion196.SynchronizedCapProgression
+open Native610.SixUniformAlternative Native610.SixSpacetime
+open Periodic677 DecimalDigits FoldedDecimal Fusion196.OrbitCuts Fusion196.ArithmeticConflict622
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact finite residue intersection certificate for two infinite
+arithmetic progressions, accepted b+P*i and rejected a+d*j.
+Search only j<P, no trial to any unbounded exponent. A matching
+residue gives an explicit nonnegative intersection even when the
+first residue witness is below the accepted threshold. -/
+theorem progression_intersection_iff (a d b P : Nat) (hd : 0<d) (hP : 0<P) :
+    (∃ i j, b+P*i=a+d*j) ↔ ∃ j<P, (a+d*j)%P=b%P := by
+  constructor
+  · rintro ⟨i,j,h⟩
+    refine ⟨j%P,Nat.mod_lt _ hP,?_⟩
+    have he : (a+d*(j%P))%P=(a+d*j)%P := by
+      rw [Nat.add_mod,Nat.mul_mod_mod,←Nat.add_mod]
+    rw [he,←h,Nat.add_mul_mod_self_left]
+  · rintro ⟨j,hj,hr⟩
+    let A := a+d*j
+    let qa := A/P
+    let qb := b/P
+    let i := qa+(d-1)*qb
+    let j' := j+P*qb
+    have ha : A%P+P*qa=A := Nat.mod_add_div A P
+    have hb : b%P+P*qb=b := Nat.mod_add_div b P
+    have hr' : A%P=b%P := hr
+    have hd1 : d-1+1=d := by omega
+    have hmul : d*(P*qb)=P*((d-1)*qb)+P*qb := by
+      calc
+        d*(P*qb)=P*(d*qb) := by ac_rfl
+        _=P*((d-1+1)*qb) := by rw [hd1]
+        _=P*((d-1)*qb)+P*qb := by rw [Nat.add_mul,Nat.one_mul,Nat.mul_add]
+    refine ⟨i,j',?_⟩
+    unfold i j'
+    rw [Nat.mul_add,Nat.mul_add,hmul]
+    have hA : A=a+d*j := rfl
+    omega
+
+/-- Original PeriodicCriterion pattern for the arithmetic progression
+of unary-body exponents. Its finite repeating block is exactly d
+copies of x; prefix contributes base a copies, full right cap/center
+unchanged. -/
+def progressionPattern (p : List Nat) (x : Nat) (s : Word) (a d : Nat) : Pattern :=
+  ⟨p++List.replicate a x,List.replicate d x,s.pairs,s.center⟩
+
+private theorem copies_replicate (x d n : Nat) :
+    copies (List.replicate d x) n=List.replicate (d*n) x := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [copies,ih,Nat.mul_succ,←Native610.SixCapTable.replicate_add',Nat.add_comm]
+
+theorem progression_pattern_exact (p : List Nat) (x : Nat) (s : Word) (a d n : Nat) :
+    (progressionPattern p x s a d).word n=bandFamily p x s (a+d*n) := by
+  unfold progressionPattern Pattern.word bandFamily
+  rw [copies_replicate,Native610.SixCapTable.replicate_add']
+  simp only [List.append_assoc]
+
+/-- Exact use of ORIGINAL positive-step PeriodicCriterion checker:
+one checked bad arithmetic progression implies rejection of every
+literal exponent a+d*n, rather than an extrapolation from samples. -/
+theorem certified_progression_rejects {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p : List Nat) (x : Nat) (s : Word) (a d : Nat)
+    (ports : Ports) (v : Pattern) (rs : List (Ports×Pattern))
+    (hcheck : chainCheck (progressionPattern p x s a d) ((ports,v)::rs)=true) (n : Nat) :
+    ¬ M.accepts (bandFamily p x s (a+d*n)) := by
+  have h := positive_checked_rejected M hc hs (progressionPattern p x s a d) v ports rs hcheck n
+  rwa [progression_pattern_exact] at h
+
+/-- If the finite bad-progression residue certificate intersects
+the universally synchronized accepted progression, contradiction
+under the original Closed and Safe. All left/right caps and literal
+center must match; no blanket rejection of compact caps. -/
+theorem progression_certificate_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p : List Nat) (x : Nat) (s : Word) (r a d : Nat) (hd : 0<d)
+    (hacc : ∀ n, M.accepts (bandFamily p x s (N+r+commonPeriod N*n)))
+    (ports : Ports) (v : Pattern) (rs : List (Ports×Pattern))
+    (hcheck : chainCheck (progressionPattern p x s a d) ((ports,v)::rs)=true)
+    (hres : ∃ j<commonPeriod N, (a+d*j)%commonPeriod N=(N+r)%commonPeriod N) : False := by
+  obtain ⟨i,j,he⟩ := (progression_intersection_iff a d (N+r) (commonPeriod N) hd
+    (common_period_pos N)).mpr hres
+  have ha := hacc i
+  rw [he] at ha
+  exact certified_progression_rejects M hc hs p x s a d ports v rs hcheck j ha
+
+/-- Direct actual selected/crossed profile specialization: a checked
+arithmetic bad progression for ANY one crossed family in the prefix
+suffices, provided its residue certificate intersects the accepted
+progression. -/
+theorem synchronized_cross_certificate_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (ps : List (CapProfile N)) (r k : Nat) (hk : k+1<ps.length)
+    (P Q : CapProfile N) (hp : ps[k]?=some P) (hq : ps[k+1]?=some Q)
+    (hsync : ∀ n, SynchronizedAt M ps (N+r+commonPeriod N*n))
+    (a d : Nat) (hd : 0<d)
+    (ports : Ports) (v : Pattern) (rs : List (Ports×Pattern))
+    (hcheck : chainCheck (progressionPattern Q.left (phase (k+2))
+        (capEval Q.last.1 P.right.pairs P.right.center) a d) ((ports,v)::rs)=true)
+    (hres : ∃ j<commonPeriod N, (a+d*j)%commonPeriod N=(N+r)%commonPeriod N) : False := by
+  apply progression_certificate_conflict M hc hs Q.left (phase (k+2))
+    (capEval Q.last.1 P.right.pairs P.right.center) r a d hd _ ports v rs hcheck hres
+  intro n
+  exact ((hsync n).crossed k hk P Q hp hq).2
+
+/-- A single rejected exponent in the same canonical offset residue
+above N suffices, even without a whole arithmetic progression
+certificate. This is a direct consequence of DFA periodicity. -/
+theorem same_residue_rejection_conflict {N : Nat} (M : DFA N)
+    (p : List Nat) (x : Nat) (s : Word) (r m : Nat) (hm : N≤m)
+    (hr : offsetResidue N m=r) (ha : M.accepts (bandFamily p x s (N+r)))
+    (hn : ¬ M.accepts (bandFamily p x s m)) : False := by
+  apply hn
+  apply (band_accept_canonical M p x s m hm).mpr
+  rwa [hr]
+
+#print axioms progression_intersection_iff
+#print axioms progression_pattern_exact
+#print axioms certified_progression_rejects
+#print axioms progression_certificate_conflict
+#print axioms synchronized_cross_certificate_conflict
+#print axioms same_residue_rejection_conflict
+end Fusion196.PeriodicProgressionConflict

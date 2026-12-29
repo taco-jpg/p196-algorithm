@@ -1,0 +1,217 @@
+import UnaryExponentPeriod
+
+namespace Fusion196.SynchronizedCapProgression
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.CompactBandCaps Fusion196.SigCompactCaps Fusion196.SigCoherentCaps
+open Fusion196.SigCapForcedCross Fusion196.UniformCapImage Fusion196.UnaryExponentPeriod
+open Native610.SixUniformAlternative Native610.SixSpacetime
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- All selected cap words AND every adjacent deterministic crossed
+cap word of one finite coherent prefix are accepted at a single
+uniform-band exponent m. The exact physical cross relation is also
+retained, but need not be an actual trajectory of capped words. -/
+structure SynchronizedAt {N : Nat} (M : DFA N) (ps : List (CapProfile N)) (m : Nat) : Prop where
+  selected : ∀ k, k<ps.length → ∀ P : CapProfile N, ps[k]?=some P →
+    M.accepts (bandFamily P.left (phase (k+1)) P.right m)
+  crossed : ∀ k, k+1<ps.length → ∀ P Q : CapProfile N,
+    ps[k]?=some P → ps[k+1]?=some Q →
+    let v := capEval Q.last.1 P.right.pairs P.right.center
+    TailLink Q.last.1 P.right v ∧ M.accepts (bandFamily Q.left (phase (k+2)) v m)
+
+/-- In the actual occurrence, both acceptance assertions hold on
+the SAME exponent, not on independent cofinal subsequences. -/
+theorem synchronized_actual {N : Nat} (M : DFA N) (hc : Closed M)
+    (ps : List (CapProfile N)) (t b m : Nat) (h : SigAligned M ps t b m) :
+    SynchronizedAt M ps m := by
+  constructor
+  · intro k hk P hp
+    obtain ⟨P',g,hp',hg,hf,hl,hocc⟩ := h.2 k hk
+    rw [hp] at hp'
+    have he := Option.some.inj hp'
+    subst P'
+    exact hocc.accepted
+  · intro k hk P Q hp hq
+    exact sig_aligned_eval_cross M hc ps t b m k h hk P Q hp hq
+
+/-- One universal period preserves acceptance of the ENTIRE finite
+cap profile, not just a particular family. The bound N/P_N is
+independent of temporal depth or numbers of cap families. -/
+theorem synchronized_period {N : Nat} (M : DFA N) (ps : List (CapProfile N))
+    (m l : Nat) (hm : N≤m) :
+    SynchronizedAt M ps (m+commonPeriod N*l) ↔ SynchronizedAt M ps m := by
+  constructor
+  · intro h
+    constructor
+    · intro k hk P hp
+      exact (band_accept_period M P.left _ P.right m l hm).mp (h.selected k hk P hp)
+    · intro k hk P Q hp hq
+      obtain ⟨hv,ha⟩ := h.crossed k hk P Q hp hq
+      exact ⟨hv,(band_accept_period M Q.left _ _ m l hm).mp ha⟩
+  · intro h
+    constructor
+    · intro k hk P hp
+      exact (band_accept_period M P.left _ P.right m l hm).mpr (h.selected k hk P hp)
+    · intro k hk P Q hp hq
+      obtain ⟨hv,ha⟩ := h.crossed k hk P Q hp hq
+      exact ⟨hv,(band_accept_period M Q.left _ _ m l hm).mpr ha⟩
+
+theorem synchronized_canonical {N : Nat} (M : DFA N) (ps : List (CapProfile N))
+    (m : Nat) (hm : N≤m) :
+    SynchronizedAt M ps m ↔ SynchronizedAt M ps (N+offsetResidue N m) := by
+  have h := synchronized_period M ps (N+offsetResidue N m)
+    ((m-N)/commonPeriod N) (by omega)
+  have he := exponent_decompose N m hm
+  rw [←he] at h
+  exact h
+
+/-- Coherent append chain is prefix-monotonic for all lengths,
+not merely between adjacent finite prefixes. -/
+theorem sig_chain_prefix {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix)
+    (d e : Nat) (hde : d≤e) :
+    List.IsPrefix (sigChain M hc hseed hL d) (sigChain M hc hseed hL e) := by
+  induction e with
+  | zero =>
+    have he : d=0 := by omega
+    subst d
+    exact List.prefix_refl _
+  | succ e ih =>
+    by_cases he : d=e+1
+    · subst d
+      exact List.prefix_refl _
+    · have h := ih (by omega)
+      obtain ⟨P,_,he'⟩ := (coherent_sig_caps M hc hseed hL e).2.2
+      rw [he']
+      exact h.trans (List.prefix_append _ _)
+
+/-- One offset residue supplies all finite prefix depths, original
+time bounds, and original width lower bounds. This does not assert
+that all members of the arithmetic progression actually occur. -/
+def CofinalResidue {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (r : Nat) : Prop :=
+  ∀ D B L, ∃ t b m, B≤t ∧ L≤m ∧ N≤m ∧ offsetResidue N m=r ∧
+    SigAligned M (sigChain M hc hseed hL D) t b m
+
+private theorem finite_unbounded {α : Type} (xs : List α) (P : α→Nat→Prop)
+    (h : ∀ B, ∃ x∈xs, ∃ t, B≤t ∧ P x t) :
+    ∃ x∈xs, ∀ B, ∃ t, B≤t ∧ P x t := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨x,hx,_,_,_⟩ := h 0
+    simp at hx
+  | cons x xs ih =>
+    by_cases hx : ∀ B : Nat, ∃ t, B≤t ∧ P x t
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hA : ∃ A : Nat, ∀ t, A≤t → ¬P x t := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun t ht hp => hb ⟨t,ht,hp⟩⟩
+      obtain ⟨A,hA⟩ := hA
+      have ht : ∀ B, ∃ y∈xs, ∃ t, B≤t ∧ P y t := by
+        intro B
+        obtain ⟨y,hy,t,ht,hp⟩ := h (max A B)
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact False.elim (hA t (by omega) hp)
+        · exact ⟨y,hy,t,by omega,hp⟩
+      obtain ⟨y,hy,hco⟩ := ih ht
+      exact ⟨y,List.mem_cons_of_mem _ hy,hco⟩
+
+/-- A SINGLE residue works uniformly for all finite depths. Select
+arbitrarily deep coherent prefix witnesses with simultaneous late
+time and large width, then finite residue extraction, then exact
+time-prefix restriction. This is stronger than selecting an
+unrelated residue for each depth. -/
+theorem one_cofinal_residue {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ r<commonPeriod N, CofinalResidue M hc hseed hL r := by
+  let W : Nat→Nat→Prop := fun r D =>
+    ∃ t b m, D≤t ∧ D≤m ∧ N≤m ∧ offsetResidue N m=r ∧
+      SigAligned M (sigChain M hc hseed hL D) t b m
+  have h : ∀ B, ∃ r∈List.range (commonPeriod N), ∃ D, B≤D ∧ W r D := by
+    intro B
+    have hg := (coherent_sig_caps M hc hseed hL B).2.1
+    obtain ⟨t,b,m,ht,hm,hA⟩ := hg B (max B N)
+    refine ⟨offsetResidue N m,List.mem_range.mpr (offset_residue_bound N m),
+      B,Nat.le_refl _,t,b,m,ht,by omega,by omega,rfl,hA⟩
+  obtain ⟨r,hr,hco⟩ := finite_unbounded _ W h
+  refine ⟨r,List.mem_range.mp hr,?_⟩
+  intro D B L
+  obtain ⟨e,he,t,b,m,ht,hm,hN,hres,hA⟩ := hco (max D (max B L))
+  have hpre := sig_chain_prefix M hc hseed hL D e (by omega)
+  exact ⟨t,b,m,by omega,by omega,hN,hres,sig_aligned_prefix hpre hA⟩
+
+/-- THE synchronized progression. One residue r, canonical least
+periodic representative N+r, and period P_N independent of D,
+works for every finite prefix of the same coherent limiting vector
+and EVERY exponent of the progression. Original actual occurrence
+is needed only at an arbitrarily late anchor in the same residue. -/
+theorem coherent_common_progression {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ r<commonPeriod N, CofinalResidue M hc hseed hL r ∧
+      ∀ D n, SynchronizedAt M (sigChain M hc hseed hL D) (N+r+commonPeriod N*n) := by
+  obtain ⟨r,hr,hco⟩ := one_cofinal_residue M hc hseed hL
+  refine ⟨r,hr,hco,?_⟩
+  intro D n
+  obtain ⟨t,b,m,_,_,hm,hres,hA⟩ := hco D 0 N
+  have ha := synchronized_actual M hc _ t b m hA
+  have hcan := (synchronized_canonical M _ m hm).mp ha
+  rw [hres] at hcan
+  exact (synchronized_period M _ (N+r) n (by omega)).mpr hcan
+
+/-- Actual cofinal anchors themselves lie on the chosen progression.
+Every other progression member is an accepted virtual family word;
+no actual occurrence at all arithmetic progression members inferred. -/
+theorem cofinal_progression_anchors {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (r : Nat)
+    (h : CofinalResidue M hc hseed hL r) :
+    ∀ D B L, ∃ t b n, B≤t ∧ L≤N+r+commonPeriod N*n ∧
+      SigAligned M (sigChain M hc hseed hL D) t b (N+r+commonPeriod N*n) := by
+  intro D B L
+  obtain ⟨t,b,m,ht,hm,hN,hres,hA⟩ := h D B L
+  have he := exponent_decompose N m hN
+  rw [hres] at he
+  exact ⟨t,b,(m-N)/commonPeriod N,ht,by omega,by rw [←he]; exact hA⟩
+
+/-- At any index interval of the previous forced-cap mismatch bound,
+a definitely different physical crossed variant is accepted on
+THIS SAME SINGLE progression, shared with all selected/other
+crossed families of every finite depth. -/
+theorem forced_cross_common_progression {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ r<commonPeriod N, CofinalResidue M hc hseed hL r ∧
+      (∀ D n, SynchronizedAt M (sigChain M hc hseed hL D) (N+r+commonPeriod N*n)) ∧
+      ∀ s, ∃ k, s≤k ∧ k<s+sigHorizon N ∧ ∃ P Q : CapProfile N,
+        (sigChain M hc hseed hL (s+sigHorizon N+1))[k]?=some P ∧
+        (sigChain M hc hseed hL (s+sigHorizon N+1))[k+1]?=some Q ∧
+        let v := capEval Q.last.1 P.right.pairs P.right.center
+        TailLink Q.last.1 P.right v ∧ v≠Q.right ∧ v.pairs.length≤2*(keys N).length+1 ∧
+          ∀ n, M.accepts (bandFamily Q.left (phase (k+2)) v (N+r+commonPeriod N*n)) := by
+  obtain ⟨r,hr,hco,hsync⟩ := coherent_common_progression M hc hseed hL
+  refine ⟨r,hr,hco,hsync,?_⟩
+  intro s
+  obtain ⟨k,hks,hk,P,Q,hp,hq,hv,hne,hvl,_⟩ := sig_coherent_forced_cross M hc hseed hL s
+  refine ⟨k,hks,hk,P,Q,hp,hq,hv,hne,hvl,?_⟩
+  intro n
+  have hk' : k+1<(sigChain M hc hseed hL (s+sigHorizon N+1)).length := by
+    rw [(coherent_sig_caps M hc hseed hL _).1]
+    omega
+  exact ((hsync (s+sigHorizon N+1) n).crossed k hk' P Q hp hq).2
+
+#print axioms synchronized_actual
+#print axioms synchronized_period
+#print axioms synchronized_canonical
+#print axioms sig_chain_prefix
+#print axioms one_cofinal_residue
+#print axioms coherent_common_progression
+#print axioms cofinal_progression_anchors
+#print axioms forced_cross_common_progression
+end Fusion196.SynchronizedCapProgression
