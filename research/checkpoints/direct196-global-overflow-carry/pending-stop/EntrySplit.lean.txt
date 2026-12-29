@@ -1,0 +1,90 @@
+import P196.Direct196Overflow.ClearBand
+import P196.Direct196Overflow.InnerChoice
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+open DecimalMass
+
+
+open DecimalWidthGrowth
+
+open DecimalQuantitativeMass
+
+private theorem entry_data (n W : Nat) (u x : Nat → Nat)
+    (hw : 2≤W) (hu : Canonical n u W) (hx : Canonical (step n) x (W+1))
+    (top : columnSum x (W+1) 0≤5) :
+    columnSum u W 0=columnSum x (W+1) 0+9 ∧
+    columnSum x (W+1) 1=(columnSum u W 1+1)%10 +
+      ((columnSum u W 0+carry (columnSum u W) (W-1))%10) ∧
+    carry (columnSum u W) (W-1)≤1 := by
+  let r := columnSum u W
+  have im := canonical_target_image n W (W+1) u x (columnSum x (W+1)) hu hx (fun _ _ => rfl)
+  have hg : carry r W=1 := by
+    rcases actual_overflow_cases u W hu.2.1 with hz|h
+    · have hh := im.width
+      rw [nextWidth,if_pos hz] at hh
+      omega
+    · exact h
+  have ho := next_column_overflow_outer r W hu.1 hg
+  rw [← im.agrees 0 hx.1] at ho
+  have big : 9≤r 0 := by
+    by_cases h : r 0≤8
+    · have e := outer_small_no_overflow r W im.valid h
+      omega
+    · omega
+  have hc := carry_bounded r W im.valid.2.2.1 1 hu.1
+  have hc1 : carry r 1=1 := by omega
+  have ht := im.valid.2.2.2.1 0 hu.1
+  rw [Nat.sub_zero] at ht
+  refine ⟨?_,?_,carry_bounded r W im.valid.2.2.1 _ (by omega)⟩
+  · change r 0=_
+    omega
+  · have h := (im.agrees 1 (by omega)).trans (folded_emission_overflow r W 1 (by omega) hg)
+    rw [extended,if_pos (show W-1<W by omega),output,← ht,hc1] at h
+    exact h
+
+/-- The middle route is impossible. The remaining heads allow a nonpalindromic
+source with an arbitrary high units digit, at widths at least five.
+For smaller widths the same holds away from units five and seven. -/
+theorem entry_split (n L : Nat) (u x : Nat → Nat) (hl : 3≤L)
+    (hu : Canonical n u (L-1)) (hx : Canonical (step n) x L)
+    (k : Nat) (hk : 5≤k) (ha : k≤9)
+    (wide : 5≤L ∨ (k≠5 ∧ k≠7))
+    (head : (columnSum x L 0=5 ∧ (columnSum x L 1=10 ∨ columnSum x L 1=15)) ∨
+      (columnSum x L 0=2 ∧ (columnSum x L 1=15 ∨ columnSum x L 1=17)) ∨
+      (columnSum x L 0=1 ∧ (columnSum x L 1=7 ∨ columnSum x L 1=8))) :
+    columnSum x L 0≠2 ∧ ∃ m p, 0<m ∧ Canonical m p (L-1) ∧ m%10=k ∧ step m=step n ∧ ¬Palindrome m := by
+  have hx' : Canonical (step n) x (L-1+1) := by rw [show L-1+1=L by omega]; exact hx
+  have h := entry_data n (L-1) u x (by omega) hu hx' (by rw [show L-1+1=L by omega]; omega)
+  rw [show L-1+1=L by omega] at h
+  refine ⟨?_,?_⟩
+  · have hm := Nat.mod_lt (columnSum u (L-1) 1+1) (by decide : 0<10)
+    omega
+  obtain ⟨a,z,pa,hz,ea,es⟩ :=
+    choose_units n (L-1) u hu (by omega) k ha (by omega) (by omega)
+  have ea0 : z 0=k := (initial_units _ _ _ hz).symm.trans ea
+  have f := (ReverseAddInverse.same_width_step_eq_iff_pair_sums _ _ _ _ _ hz hu).mp es
+  have h0 := f 0 hu.1
+  by_cases diff : columnSum z (L-1) 0≠2*z 0
+  · refine ⟨a,z,pa,hz,ea,es,?_⟩
+    intro pal
+    rw [← hz.2.2.2] at pal
+    have e := (palindrome_value_iff z _ hz.2.1 (Or.inr hz.2.2.1)).mp pal 0 hu.1
+    unfold columnSum reflected at diff
+    omega
+  have h1 := f 1 (by omega)
+  have hb := (canonical_admissible _ _ _ hu).2.2.1 1 (by omega)
+  have ok : 0<columnSum z (L-1) 1 ∧ columnSum z (L-1) 1<18 := by omega
+  obtain ⟨m,p,pm,hp,em,st,np⟩ := vary_second _ _ _ hz (by omega) (Or.inr ok)
+  exact ⟨m,p,pm,hp,em.trans ea,st.trans es,np⟩
+
+end P196.Direct196Overflow.CarryPartition
+

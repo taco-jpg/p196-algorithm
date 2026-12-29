@@ -1,0 +1,110 @@
+import GuardedSwitch
+import P196.Agent315Orbit196Residues.Orbit196Mod3
+
+/-! Exact width together with the ordinary residue of the column value
+identifies genuine 196 rows. The honesty premise is kept explicit. -/
+namespace Fusion196.ExactJoin
+open DecimalDigits FoldedDecimal Lychrel196 LychrelCertificates
+open DecimalWidthGrowth DecimalQuantitativeMass DecimalFiniteAncestry
+open Agent315.TemporalColumn99
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1500000
+
+theorem actual_width (i : Nat) : (actual i).L = decimalLength (orbit 196 i) := by
+  obtain ⟨d,hc,_⟩ := actual_fits i
+  exact (decimalLength_of_canonical _ _ _ hc).symm
+
+theorem widths_close {i j : Nat} (le : i ≤ j) (hw : (actual i).L = (actual j).L) :
+    j ≤ i+4 := by
+  have g := numeric_width_clock (orbit 196 i) (j-i) (orbit_positive 196 (by decide) i)
+  rw [← orbit_add,Nat.add_sub_of_le le,← actual_width,← actual_width,hw] at g
+  omega
+
+private theorem mod9_changes (n : Nat) (hp : n%3 ≠ 0) (k : Nat)
+    (lo : 1 ≤ k) (hi : k ≤ 4) : orbit n k % 9 ≠ n % 9 := by
+  have h : k=1 ∨ k=2 ∨ k=3 ∨ k=4 := by omega
+  have s1 : orbit n 1 % 9 = (2*n)%9 := step_mod9 _
+  have s2 : orbit n 2 % 9 = (2*orbit n 1)%9 := step_mod9 _
+  have s3 : orbit n 3 % 9 = (2*orbit n 2)%9 := step_mod9 _
+  have s4 : orbit n 4 % 9 = (2*orbit n 3)%9 := step_mod9 _
+  rcases h with rfl|rfl|rfl|rfl <;> omega
+
+/-- A readily observable key, conditional on both rows being genuine.
+The amount here is the step value, so it uses index i+1. -/
+theorem width_mod9_time (i j : Nat) (hw : (actual i).L = (actual j).L)
+    (hm : (actual i).amount % 9 = (actual j).amount % 9) : i = j := by
+  rw [actual_amount,actual_amount] at hm
+  have hlt (s t : Nat) (hlt : s < t) (he : (actual s).L = (actual t).L) :
+      orbit 196 (s+1) % 9 ≠ orbit 196 (t+1) % 9 := by
+    have b := widths_close (Nat.le_of_lt hlt) he
+    have r := mod9_changes _ (orbit196_mod3_ne_zero (s+1)) (t-s) (by omega) (by omega)
+    rw [← orbit_add,show s+1+(t-s) = t+1 by omega] at r
+    exact Ne.symm r
+  rcases Nat.lt_trichotomy i j with h|h|h
+  · exact False.elim (hlt i j h hw hm)
+  · exact h
+  · exact False.elim (hlt j i h hw.symm hm.symm)
+
+def Known (xs : List Row) : Prop := ∀ r ∈ xs, ∃ t, r = actual t
+
+def Compare (f : Row → Nat) : Row → List Row → Prop
+  | _, [] => True
+  | a, b :: bs => a.L = b.L ∧ f a = f b ∧ Compare f b.advance bs
+
+def Identifies (f : Row → Nat) : Prop :=
+  ∀ i j, (actual i).L = (actual j).L → f (actual i) = f (actual j) → i = j
+
+theorem compare_iff {f : Row → Nat} (key : Identifies f)
+    (i : Nat) (xs : List Row) (known : Known xs) :
+    Compare f (actual i) xs ↔ Physical (orbit 196 i) xs := by
+  induction xs generalizing i with
+  | nil => simp [Compare,Physical]
+  | cons a xs ih =>
+    obtain ⟨j,rfl⟩ := known a List.mem_cons_self
+    have tail : Known xs := fun r hr => known _ (List.mem_cons_of_mem _ hr)
+    constructor
+    · rintro ⟨hw,hm,ht⟩
+      have e := key i j hw hm
+      subst j
+      exact ⟨actual_fits i,(ih (i+1) tail).mp ht⟩
+    · rintro ⟨ha,ht⟩
+      have e : i = j := by
+        rcases Nat.lt_trichotomy i j with lt|e|gt
+        · exact False.elim ((time_separation lt).2 ha)
+        · exact e
+        · have eq := (amount_eq ha).trans (actual_amount i).symm
+          exact False.elim ((Nat.ne_of_lt (time_separation gt).1) eq)
+      subst j
+      exact ⟨rfl,rfl,(ih (i+1) tail).mpr ht⟩
+
+theorem width_residue_scan (xs : List Row) (h : Known xs) :
+    Compare (fun a => a.amount % 9) root xs ↔ Physical 196 xs :=
+  compare_iff (f := fun a => a.amount % 9) width_mod9_time 0 xs h
+
+/-- The original five-valued outer potential is another key. -/
+def outerTag (r : Row) := lowerPotential (r.q 0)
+
+theorem outer_identifies : Identifies outerTag := by
+  have bound (i j : Nat) (le : i ≤ j) :
+      outerTag (actual j) + j + 4*(actual i).L ≤
+        outerTag (actual i) + i + 4*(actual j).L := by
+    induction le with
+    | refl => omega
+    | @step j _ ih =>
+      have step : outerTag (actual (j+1)) + 1 + 4*(actual j).L ≤
+          outerTag (actual j) + 4*(actual (j+1)).L :=
+        lower_potential_step _ _ (actual j).valid
+      omega
+  intro i j hw ht
+  rcases Nat.le_total i j with h|h
+  · have := bound i j h
+    omega
+  · have := bound j i h
+    omega
+
+theorem five_tag_scan (xs : List Row) (h : Known xs) :
+    Compare outerTag root xs ↔ Physical 196 xs :=
+  compare_iff outer_identifies 0 xs h
+
+end Fusion196.ExactJoin

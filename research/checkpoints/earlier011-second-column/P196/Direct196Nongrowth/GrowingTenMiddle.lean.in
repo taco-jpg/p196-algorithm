@@ -1,0 +1,98 @@
+import P196.Direct196Nongrowth.GrowingTenExitGuard
+
+/-! The single middle index cannot be the first high of R. -/
+namespace P196.Direct196Nongrowth.GrowingTenMiddle
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge DecimalZeroGap
+open P196.Direct196Nongrowth.GrowingTenExitGuard
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 450000
+set_option maxRecDepth 10000
+
+private theorem no_growth_center (u v : Nat → Nat) (M k : Nat)
+    (hw : M = 2*k+1) (hc : carry u M = 0)
+    (hm : ∀ t, t < M → nextColumns u M t = v t) :
+    v k = 2 * ((u k + carry u k) % 10) := by
+  subst M
+  rw [← hm k (by omega)]
+  exact odd_center_no_overflow u k hc
+
+private theorem growth_center (u v : Nat → Nat) (M k : Nat)
+    (hk : 1 ≤ k) (hw : M = 2*k) (hc : carry u M = 1)
+    (hm : ∀ t, t < M+1 → nextColumns u M t = v t) :
+    v k = 2 * ((u k + carry u k) % 10) := by
+  subst M
+  rw [← hm k (by omega), even_center_overflow u k hc, extended, if_pos (by omega), output]
+
+/-- The odd case only needs the low bound on the final middle coefficient.
+Its two alternatives for the R center force a high output on D. -/
+theorem single_center_impossible (r g e q d : Nat → Nat) (N j : Nat)
+    (hr : Admissible N r) (hg : Admissible (N+1) g)
+    (he : Admissible (N+2) e) (hq : Admissible (N+2) q)
+    (hG : carry g (N+1) = 1)
+    (hGE : ∀ i, i < N+2 → nextColumns g (N+1) i = e i)
+    (hEQ : ∀ i, i < N+2 → nextColumns e (N+2) i = q i)
+    (hQD : ∀ i, i < N+2 → nextColumns q (N+2) i = d i)
+    (hce : carry e (N+2) = 0) (hcq : carry q (N+2) = 0)
+    (hd : d (j+1) ≤ 9) (hw : N = 2*j+1) (hlo : 14 ≤ r j) (hhi : r j ≤ 17)
+    (hgj : g j + 10 = r j) (hej : e j = r j) : False := by
+  have even := hr.2.2.2.2 j (by omega) (by omega)
+  have sym := hg.2.2.2.1 (j+1) (by omega)
+  rw [show N+1-1-(j+1)=j by omega] at sym
+  have gl : carry g (j+1) = 0 := by
+    have := carry_bounded g (N+1) hg.2.2.1 j (by omega)
+    rw [carry]
+    omega
+  have el : carry e (j+1) = 1 := by
+    have := carry_bounded e (N+2) he.2.2.1 j (by omega)
+    rw [carry]
+    omega
+  have ql := carry_bounded q (N+2) hq.2.2.1 (j+1) (by omega)
+  have e0 := growth_center g e (N+1) (j+1) (by omega) (by omega) hG hGE
+  have q0 := no_growth_center e q (N+2) (j+1) (by omega) hce hEQ
+  have d0 := no_growth_center q d (N+2) (j+1) (by omega) hcq hQD
+  rw [gl,sym] at e0
+  rw [el] at q0
+  have alternatives : r j = 14 ∨ r j = 16 := by omega
+  rcases alternatives with h | h
+  · have h8 : e (j+1) = 8 := by omega
+    have h18 : q (j+1) = 18 := by omega
+    omega
+  · have h12 : e (j+1) = 12 := by omega
+    have h6 : q (j+1) = 6 := by omega
+    omega
+
+/-- Preserve the same physical witness, every prefix and the exit correlations.
+The first high cannot be the only index at the midpoint. -/
+theorem before_middle (r g e q d : Nat → Nat) (N : Nat)
+    (hr : Admissible N r) (hg : Admissible (N+1) g)
+    (he : Admissible (N+2) e) (hq : Admissible (N+2) q)
+    (hGrow : carry r N = 1)
+    (hRG : ∀ i, i < N+1 → nextColumns r N i = g i)
+    (hGE : ∀ i, i < N+2 → nextColumns g (N+1) i = e i)
+    (hEQ : ∀ i, i < N+2 → nextColumns e (N+2) i = q i)
+    (hQD : ∀ i, i < N+2 → nextColumns q (N+2) i = d i)
+    (hce : carry e (N+2) = 0) (hcq : carry q (N+2) = 0)
+    (hd : ∀ i, i < N+2 → d i ≤ 9)
+    (hg0 : g 0 = 10) (hg1 : g 1 = 9) (hg2 : g 2 = 9) :
+    ∃ j, 3 ≤ j ∧ 2*j+2 ≤ N ∧
+      (∀ i, i < j → r i = 9) ∧ (∀ i, 1 ≤ i → i < j → g i = 9) ∧
+      (∀ i, 2 ≤ i → i < j → e i = 9) ∧
+      14 ≤ r j ∧ r j ≤ 17 ∧ 4 ≤ g j ∧ g j ≤ 7 ∧
+      g j + 10 = r j ∧ e j = r j ∧ q (j-1) = 9 ∧ d (j-1) = 9 ∧
+      carry e j = 0 ∧ carry q j = 0 ∧
+      backCarry e (N+2) j = 1 ∧ backCarry q (N+2) j = 1 ∧
+      ExitCases (e j) (q j) (d j) (backCarry e (N+2) (j+1)) (backCarry q (N+2) (j+1)) := by
+  obtain ⟨j,h3,hw,hp,hgp,hep,hlo,hhi,hgl,hgu,hgj,hej,hqn,hdn,hel,hql,heb,hqb,hcases⟩ :=
+    guarded_common_exit r g e q d N hr hg he hq hGrow hRG hGE hEQ hQD hce hcq hd hg0 hg1 hg2
+  have hG := OverflowNormalizationNine.outer_large_overflow g (N+1) hg (by omega)
+  have hneq : N ≠ 2*j+1 := fun h => single_center_impossible r g e q d N j
+    hr hg he hq hG hGE hEQ hQD hce hcq (hd (j+1) (by omega)) h hlo hhi hgj hej
+  exact ⟨j,h3,by omega,hp,hgp,hep,hlo,hhi,hgl,hgu,hgj,hej,hqn,hdn,hel,hql,heb,hqb,hcases⟩
+
+#print axioms single_center_impossible
+#print axioms before_middle
+
+end P196.Direct196Nongrowth.GrowingTenMiddle

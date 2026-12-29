@@ -1,0 +1,100 @@
+import FamLift
+
+/-! Existence and uniqueness of a middle integer with a positive parent. -/
+set_option autoImplicit false
+namespace DecimalFam5
+open Agent107.FoldedTransducer FoldedDecimal DecimalDigits Lychrel196 Canonical121
+
+/-- Equality of the complete folded words includes the parity of the
+width. It fixes the numeric next iterate even when the numbers differ. -/
+theorem folded_step_eq {x z L M : Nat} {u v : Nat → Nat}
+    (hx : Canonical x u L) (hz : Canonical z v M)
+    (hw : foldPrefix L (columnSum u L) = foldPrefix M (columnSum v M)) :
+    step x = step z := by
+  have hl := congrArg (fun w => w.pairs.length) hw
+  simp only [foldPrefix,List.length_ofFn] at hl
+  have hc := congrArg Word.center hw
+  change inputCenter L (columnSum u L) = inputCenter M (columnSum v M) at hc
+  have he : L = M := by
+    unfold inputCenter at hc
+    split at hc <;> split at hc <;> first | contradiction | omega
+  subst M
+  have hs : ∀ i, i < L/2 → columnSum u L i = columnSum v L i := by
+    intro i hi
+    have hg := congrArg (fun w => w.pairs[i]?) hw
+    simp only [foldPrefix,List.getElem?_ofFn,hi,↓reduceDIte,Option.some.injEq] at hg
+    exact hg
+  rw [step_eq_word_value x u (columnSum u L) L hx (fun _ _ => rfl),
+      step_eq_word_value z v (columnSum v L) L hz (fun _ _ => rfl)]
+  apply value_congr
+  intro i hi
+  by_cases hlow : i < L/2
+  · exact hs i hlow
+  by_cases hhigh : L-1-i < L/2
+  · rw [columnSum_symmetric _ L i hi,columnSum_symmetric v L i hi]
+    exact hs _ hhigh
+  have ho : L%2 ≠ 0 := by omega
+  rw [inputCenter,inputCenter,if_neg ho,if_neg ho,Option.some.injEq] at hc
+  rw [show i = L/2 by omega]
+  exact hc
+
+def HasParent (y : Nat) : Prop := ∃ x, 0 < x ∧ step x = y
+
+/-- Every positive one-step survivor of the original target word has a
+positive two-step ancestor. The newly constructed parent is allowed to
+differ from the original one-step witness. -/
+theorem target_lift {y M r : Nat} {d : Nat → Nat} (hd : Canonical y d M)
+    (ht : target d M r) (hp : HasParent y) :
+    ∃ x, 0 < x ∧ step (step x) = y := by
+  obtain ⟨a,hpos,ha⟩ := hp
+  obtain ⟨u,L,hu⟩ := canonical_exists _ hpos
+  have hd' : Canonical (step a) d M := ha.symm ▸ hd
+  have hm := pull_digits check3 hu hd' ht.accepted
+  have hb : ∀ k ∈ (foldPrefix L (columnSum u L)).pairs, k ≤ 18 := by
+    intro k hk
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hk
+    exact columnSum_bounded _ _ hu.2.1 _ (by have := i.isLt; omega)
+  obtain ⟨x,hx,v,N,hv,hfold⟩ := realize_third hm hb
+  exact ⟨x,hx,(folded_step_eq hv hu hfold).trans ha⟩
+
+/-- The recovered integer is the unique parent that itself has a positive
+parent. This is an equivalence for every r, including the empty middle. -/
+theorem target_unique_parent {y M r : Nat} {d : Nat → Nat}
+    (hd : Canonical y d M) (ht : target d M r) :
+    HasParent y ↔
+      0 < middle d M ∧ step (middle d M) = y ∧ HasParent (middle d M) ∧
+      ∀ z, step z = y → HasParent z → z = middle d M := by
+  constructor
+  · intro hp
+    obtain ⟨x,hx,hxy⟩ := target_lift hd ht hp
+    obtain ⟨u,L,hu⟩ := canonical_exists _ hx
+    have hmid := (target_recovery hu (hxy.symm ▸ hd) ht).2.2
+    rw [hmid]
+    refine ⟨by unfold step; omega,hxy,⟨x,hx,rfl⟩,?_⟩
+    intro z hzy hz
+    obtain ⟨a,ha,rfl⟩ := hz
+    exact unique_middle hd ht ha hx hzy hxy
+  · exact fun h => ⟨middle d M,h.1,h.2.1⟩
+
+/-- With just a one-step witness, every actual two-step source is
+described by independently splitting a single recovered coefficient row,
+subject to the original canonical digit convention. -/
+theorem target_sources_iff {y M r : Nat} {d : Nat → Nat}
+    (hd : Canonical y d M) (ht : target d M r) (hp : HasParent y)
+    {x L : Nat} {u : Nat → Nat} (hu : Canonical x u L) :
+    step (step x) = y ↔
+      M = L+1 ∧ ∀ i, i < L → columnSum u L i = recover d i := by
+  constructor
+  · intro h
+    obtain ⟨hw,hr,_⟩ := target_recovery hu (h.symm ▸ hd) ht
+    exact ⟨hw,fun i hi => (hr i hi).symm⟩
+  · rintro ⟨hw,hr⟩
+    have hz := ((target_unique_parent hd ht).mp hp).2.1
+    rw [middle,hw,Nat.add_sub_cancel,← step_eq_word_value _ _ _ _ hu hr] at hz
+    exact hz
+
+#print axioms folded_step_eq
+#print axioms target_lift
+#print axioms target_unique_parent
+#print axioms target_sources_iff
+end DecimalFam5

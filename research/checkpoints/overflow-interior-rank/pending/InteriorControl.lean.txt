@@ -1,0 +1,68 @@
+import P196.Direct196Overflow.ActualInterior
+
+namespace P196.Direct196Overflow.Interior
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+open P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+
+open P196.Direct196Overflow.BinaryCore
+
+/-- A finite witness retains all the original carry and centre conditions. -/
+private theorem certify (L : Nat) (r c : Nat → Nat)
+    (test :
+      3 ≤ L ∧ (∀ i : Fin (L+2), c i.val ≤ 1) ∧ c 0 = 0 ∧ c 1 = 0 ∧ c 2 = 1 ∧
+      (∀ i : Fin (L+2), c i.val = c (L+1-i.val)) ∧
+      (∀ i : Fin L, c i.val = 1 → c (i.val+2) = 1 → c (i.val+1) = 1) ∧
+      (∀ i : Fin L, L = 2*i.val+1 → c i.val = 0) ∧
+      0 < r 0 ∧ (∀ i : Fin L, r i.val ≤ 18) ∧
+      (∀ i : Fin L, r i.val = r (L-1-i.val)) ∧
+      (∀ i : Fin L, i.val = L-1-i.val → r i.val % 2 = 0) ∧
+      carry r L = 0 ∧ (∀ i : Fin L, decode c i.val = nextColumns r L i.val)) :
+    Profile (decode c) (digit c) L ∧ Image r (decode c) L L ∧ carry r L = 0 := by
+  obtain ⟨hL,bit,b0,b1,b2,rev,avoid,mid,r0,rb,rs,rm,g,emit⟩ := test
+  have hc : Code L c :=
+    ⟨hL,fun i hi => bit ⟨i,by omega⟩,⟨b0,b1⟩,b2,fun i hi => rev ⟨i,by omega⟩,
+      fun i hi => avoid ⟨i,hi⟩,fun i hi => mid ⟨i,by omega⟩ hi⟩
+  have hr : Admissible L r := ⟨by omega,r0,fun i hi => rb ⟨i,hi⟩,
+      fun i hi => rs ⟨i,hi⟩,fun i hi => rm ⟨i,hi⟩⟩
+  exact ⟨decode_profile c L hc,⟨hr,by simp [nextWidth,g],fun i hi => emit ⟨i,hi⟩⟩,g⟩
+
+private def carry19 (i : Nat) : Nat :=
+  if i = 2 ∨ (6 ≤ i ∧ i ≤ 8) ∨ (12 ≤ i ∧ i ≤ 14) ∨ i = 18 then 1 else 0
+
+private def row19 (i : Nat) : Nat := ([2,15,2,0,2,17,14,7,2,10,2,7,14,17,2,0,2,15,2] : List Nat)[i]?.getD 0
+
+/-- A single zero on each side, both odd-indexed, does allow one 9. -/
+theorem two_same_parity :
+    ∃ r q d, Profile q d 19 ∧ Image r q 19 19 ∧ carry r 19 = 0 ∧
+      q 3 = 0 ∧ q 9 = 0 ∧ q 6 = 9 ∧
+      ∀ i, 3 < i → i < 9 → q i = 9 → i = 6 := by
+  obtain ⟨h,e,g⟩ := certify 19 row19 carry19 (by decide)
+  refine ⟨_,_,_,h,e,g,by decide,by decide,by decide,?_⟩
+  have test : ∀ i : Fin 9, 3 < i.val → decode carry19 i.val = 9 → i.val = 6 := by decide
+  exact fun i hi hz => test ⟨i,hz⟩ hi
+
+private def carry35 (i : Nat) : Nat :=
+  if i = 2 ∨ i = 6 ∨ (10 ≤ i ∧ i ≤ 12) ∨ i = 16 ∨ i = 20 ∨
+    (24 ≤ i ∧ i ≤ 26) ∨ i = 30 ∨ i = 34 then 1 else 0
+
+private def row35 (i : Nat) : Nat :=
+  ([2,15,2,0,2,15,2,0,2,17,14,7,2,10,2,5,2,10,2,5,2,10,2,7,14,17,2,0,2,15,2,0,2,15,2] : List Nat)[i]?.getD 0
+
+/-- Four odd-indexed zeros, two on each side, still allow a single 9
+in the entire interval. Both rows are complete valid decimal words. -/
+theorem four_same_parity :
+    ∃ r q d, Profile q d 35 ∧ Image r q 35 35 ∧ carry r 35 = 0 ∧
+      q 3 = 0 ∧ q 7 = 0 ∧ q 13 = 0 ∧ q 17 = 0 ∧ q 10 = 9 ∧
+      ∀ i, 3 < i → i < 17 → q i = 9 → i = 10 := by
+  obtain ⟨h,e,g⟩ := certify 35 row35 carry35 (by decide)
+  refine ⟨_,_,_,h,e,g,by decide,by decide,by decide,by decide,by decide,?_⟩
+  have test : ∀ i : Fin 17, 3 < i.val → decode carry35 i.val = 9 → i.val = 10 := by decide
+  exact fun i hi hz => test ⟨i,hz⟩ hi
+
+end P196.Direct196Overflow.Interior

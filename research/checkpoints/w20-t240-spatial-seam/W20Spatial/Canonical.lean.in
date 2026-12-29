@@ -1,0 +1,87 @@
+import W20Spatial.Graph
+
+/-!
+The high carry of the following profile comes from normalizing the
+remaining physical suffix, not from an independent predecessor choice.
+That suffix and the current labeled link therefore fix the next cut.
+-/
+namespace W20Spatial
+open W20ScalarT240
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1600000
+
+private theorem bind_unique (t h d b c : Nat)
+    (hb : Bind t h d b) (hc : Bind t h d c) : b = c := by
+  unfold Bind at hb hc
+  by_cases ha : advance t = 1 <;> by_cases hg : clock t = 0 <;>
+    simp only [ha,hg,↓reduceIte] at hb hc <;> omega
+
+private theorem port_unique (t : Nat) (p q r : Port) (x y : Nat) (X Y : List Nat)
+    (hq : Step t p x y q) (hr : Step t p x y r) (hw : Word t q X Y) (hw' : Word t r X Y) :
+    q = r := by
+  have hlo : q.lo = r.lo := hq.2.2.2.1.symm.trans hr.2.2.2.1
+  have hhi : q.hi = r.hi := hw.2.2.2.2.2.1.symm.trans hw'.2.2.2.2.2.1
+  have hb := hq.2.2.2.2.2.2
+  rw [hhi] at hb
+  have hd : q.delay = r.delay := bind_unique _ _ _ _ _ hb hr.2.2.2.2.2.2
+  cases q; cases r
+  exact Port.mk.injEq .. |>.mpr ⟨hlo,hhi,hd⟩
+
+theorem successor_unique (p q r : Profile) (x : Column) (xs : List Column)
+    (hq : Link p x q) (hr : Link p x r) (ht : Trace xs q) (hu : Trace xs r) : q = r := by
+  funext i
+  exact port_unique _ _ _ _ _ _ _ _ (hq i) (hr i)
+    ((trace_iff _ _).mp ht i) ((trace_iff _ _).mp hu i)
+
+theorem walk_unique (p : Profile) (qs rs : List Profile)
+    (hq : walkB p qs = true) (hr : walkB p rs = true)
+    (he : output p qs = output p rs) : qs = rs := by
+  induction qs generalizing p rs with
+  | nil =>
+    cases rs with
+    | nil => rfl
+    | cons r rs => simp [output] at he
+  | cons q qs ih =>
+    cases rs with
+    | nil => simp only [output,List.cons_ne_nil] at he
+    | cons r rs =>
+      rw [walkB,Bool.and_eq_true] at hq hr
+      rw [output,output,List.cons.injEq] at he
+      have hl : Link p (rebuild p q) q := of_decide_eq_true hq.1
+      have hl' : Link p (rebuild p r) r := of_decide_eq_true hr.1
+      have ht := walk_sound _ _ hq.2
+      have ht' := walk_sound _ _ hr.2
+      rw [← he.1] at hl'
+      rw [← he.2] at ht'
+      have hqr := successor_unique _ _ _ _ _ hl hl' ht ht'
+      subst r
+      exact congrArg (List.cons q) (ih q rs hq.2 hr.2 he.2)
+
+theorem table_injective (cs ds : List Column) (h : table cs = table ds) : cs = ds := by
+  have hr (i : Time) : row cs i = row ds i := by rw [← table_at,h,table_at]
+  have hl := congrArg List.length (hr 0)
+  simp only [row,List.length_map] at hl
+  apply List.ext_getElem hl
+  intro j hj hk
+  funext i
+  have e := congrArg (fun a : List Nat => a.getD j 0) (hr i)
+  simp only [row,List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_eq_getElem hj,
+    List.getElem?_eq_getElem hk,Option.map_some,Option.getD_some] at e
+  exact e
+
+theorem check_unique (qs rs : List Profile) (hq : checkB qs = true) (hr : checkB rs = true)
+    (he : rowsOf qs = rowsOf rs) : qs = rs := by
+  rw [checkB,Bool.and_eq_true] at hq hr
+  exact walk_unique initial qs rs hq.2 hr.2 (table_injective _ _ he)
+
+theorem good_list (p : Profile) (qs : List Profile) (h : walkB p qs = true) :
+    ∀ q ∈ qs, Good q := by
+  induction qs generalizing p with
+  | nil => simp
+  | cons q qs ih =>
+    rw [walkB,Bool.and_eq_true] at h
+    rw [List.forall_mem_cons]
+    exact ⟨good_of_trace _ _ (walk_sound _ _ h.2),ih q h.2⟩
+
+end W20Spatial
