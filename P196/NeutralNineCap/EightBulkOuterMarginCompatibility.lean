@@ -37,7 +37,10 @@ private theorem growth_boundary_arithmetic (x z b : Nat)
     (hx : x=6 ∨ x=12) (hz : z≤18) (hb : b≤1) :
     ((x+(z+b)/10)%10+(z+x/10)%10=18-x) ↔
       (z=x ∨ z=27-2*x) := by
-  rcases hx with rfl|rfl <;> omega
+  have hcarry : (z+b)/10=0 ∨ (z+b)/10=1 := by omega
+  rcases hx with rfl|rfl <;> rcases hcarry with hcarry|hcarry <;>
+    simp only [hcarry,Nat.reduceDiv,Nat.reduceMul,Nat.reduceSub,
+      Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] <;> omega
 
 /-- At a positive physical position, the growth boundary equality is
 an exact condition on the preceding ORIGINAL coefficient. For label6
@@ -242,7 +245,7 @@ theorem outer_compatibility_preserves_margin_widths_and_tracks_growth
     by_cases hg0 : carry q L=0
     · simp only [nextWidth,hg0,ite_true,g,Nat.add_zero]
     · have hg1 : carry q L=1 := by omega
-      simp only [nextWidth,hg0,ite_false,g,hg1]
+      simp only [nextWidth,g,hg1,Nat.one_ne_zero,ite_false]
   have hlen : G.length=gap.length+g :=
     existingNextObservedCellsLength (observedOutput x y gap g) 1 (gap.length+g)
   have hleftQ : ∀ i,a-m≤i→i<a→nextColumns q L i=18-x := by

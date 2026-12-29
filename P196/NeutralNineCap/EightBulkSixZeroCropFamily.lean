@@ -116,18 +116,27 @@ theorem zero_crop_small_scalar_no_successors {depth k : Nat}
 def parent290 : Fin RetainedTreeRecovered.Depth5.retainedCount :=
   ⟨290,by decide⟩
 
+/-- The production count casts are reflexive. Rewrite the functions before
+the closed coordinate decisions so no D2Inverse proof remains in tree casts.
+These equalities do not evaluate any retained entry. -/
+private theorem kept3_literal (hI : D2Inverse) :
+    kept3 hI=RetainedTreeRecovered.Depth3.kept := by
+  rfl
+
+private theorem kept4_literal (hI : D2Inverse) :
+    kept4 hI=RetainedTreeRecovered.Depth4.kept := by
+  rfl
+
+private theorem kept5_literal (hI : D2Inverse) :
+    kept5 hI=RetainedTreeRecovered.Depth5.kept := by
+  rfl
+
 private theorem parent290_vertex (hI : D2Inverse) :
     (domain5 hI).vertex (kept5 hI parent290)=
       ⟨⟨0,by decide⟩,[0,11,18,14,1],0⟩ := by
   simp only [parent290,
     domain5,domain4,domain3,liftDomain,liftVertex,bitFin,
-    fiberCell,fiberBit,kept5,kept4,kept3,
-    RetainedTreeRecovered.Depth5.keptFor,
-    RetainedTreeRecovered.Depth5.treeFor,
-    RetainedTreeRecovered.Depth4.keptFor,
-    RetainedTreeRecovered.Depth4.treeFor,
-    RetainedTreeRecovered.Depth3.keptFor,
-    RetainedTreeRecovered.Depth3.treeFor] <;>
+    fiberCell,fiberBit,kept5_literal,kept4_literal,kept3_literal] <;>
     decide +kernel
 
 /-- The source is not rejected during generation: its exact retained inverse
@@ -170,13 +179,7 @@ private theorem target_parent_lookup_split (hI : D2Inverse) :
         ⟨clock 1,[10,2,11,14,6],1⟩ := by
     simp only [
     domain5,domain4,domain3,liftDomain,liftVertex,bitFin,
-    fiberCell,fiberBit,kept5,kept4,kept3,
-    RetainedTreeRecovered.Depth5.keptFor,
-    RetainedTreeRecovered.Depth5.treeFor,
-    RetainedTreeRecovered.Depth4.keptFor,
-    RetainedTreeRecovered.Depth4.treeFor,
-    RetainedTreeRecovered.Depth3.keptFor,
-    RetainedTreeRecovered.Depth3.treeFor] <;>
+    fiberCell,fiberBit,kept5_literal,kept4_literal,kept3_literal] <;>
       decide +kernel
   constructor
   · simpa only [hv.1] using

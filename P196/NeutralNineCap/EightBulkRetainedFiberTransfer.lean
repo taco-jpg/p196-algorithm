@@ -266,18 +266,30 @@ theorem one_crop_no_strict_fiber_descent {depth k : Nat}
 def parent450 : Fin RetainedTreeRecovered.Depth5.retainedCount :=
   ⟨450,by decide⟩
 
+/-- Reuse the exact literal-kept equalities from the corrected family.
+This removes only reflexive count casts before the existing coordinate proof. -/
+macro "existingResidualKept3Literal" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkSixZeroCropFamily
+    `NeutralNineCap.EightBulkSixZeroCropFamily.kept3_literal))
+
+macro "existingResidualKept4Literal" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkSixZeroCropFamily
+    `NeutralNineCap.EightBulkSixZeroCropFamily.kept4_literal))
+
+macro "existingResidualKept5Literal" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkSixZeroCropFamily
+    `NeutralNineCap.EightBulkSixZeroCropFamily.kept5_literal))
+
 private theorem parent450_vertex (hI : D2Inverse) :
     (domain5 hI).vertex (kept5 hI parent450)=
       ⟨clock 1,[10,2,11,14,6],1⟩ := by
   simp only [parent450,
     domain5,domain4,domain3,liftDomain,liftVertex,bitFin,
-    fiberCell,fiberBit,kept5,kept4,kept3,
-    RetainedTreeRecovered.Depth5.keptFor,
-    RetainedTreeRecovered.Depth5.treeFor,
-    RetainedTreeRecovered.Depth4.keptFor,
-    RetainedTreeRecovered.Depth4.treeFor,
-    RetainedTreeRecovered.Depth3.keptFor,
-    RetainedTreeRecovered.Depth3.treeFor] <;>
+    fiberCell,fiberBit,existingResidualKept5Literal,
+    existingResidualKept4Literal,existingResidualKept3Literal] <;>
     decide +kernel
 
 /-- Every surviving original child of parent290 enters fibers0..2 over
