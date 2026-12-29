@@ -1,0 +1,5 @@
+# Exact equality case T=4G of original scalar head potential
+Native #790. Every edge in an original legal normalized returning left trace whose T=4*growthStock is tight, including all times and cyclic seam. Exact tight scalar graph has18 edges: all17 flats and sole growth10→1. Three-step survival already confines any indefinitely tight path to heads1,2,5,10; exact recurrent transition cycle 1→2→5→10→1, clock0001, up to four rotations. Actual recurrence and exact phase formulas for every j. Scalar T16/G4 four-lap control is genuinely admitted, so this scalar result alone cannot exclude original physical T16; no physical converse or original witness. No seed/actual196/all-N claim.
+Dependencies immutable 872052fdf0e6f1b4c1bd04c33b1b2959782b5b77. Strict Lean4.19.0 source -j1 -DwarningAsError=true and official same-object lean4checker replay exit0; eleven printed principal endpoints only permitted axioms.
+Source SHA256 80cea922b7f55033785d8933657e16d1d511f09c8d7511e3c2c5360d5e4b5cb6.
+Compressed object SHA256 e3f1c79d0752bf692bf9a52f46a7f7e4dc1eac407f1294c840ac536681bb6d15.
