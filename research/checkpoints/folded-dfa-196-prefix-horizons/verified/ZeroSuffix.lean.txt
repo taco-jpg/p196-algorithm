@@ -1,0 +1,215 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-!
+Arithmetic pullback of the all-zero suffix of a folded input.
+Band q a b x is a constant half-open interval in full coefficients.
+When L = a+b this means exactly a central block, with a exterior pairs.
+Both possible boundary carries are included, with arbitrary exterior.
+-/
+namespace Fusion196.ZeroSuffix
+open DecimalDigits FoldedDecimal
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1500000
+
+def Band (q : Nat → Nat) (a b x : Nat) : Prop := ∀ i, a ≤ i → i < b → q i = x
+
+variable {q : Nat → Nat} {L a b : Nat}
+
+theorem reflected_zero (d : Nat → Nat) (hs : L = a+b) :
+    Band (columnSum d L) a b 0 ↔ Band d a b 0 := by
+  constructor
+  · intro h i hi hj
+    have hv := h i hi hj
+    unfold columnSum at hv
+    omega
+  · intro h i hi hj
+    unfold columnSum reflected
+    rw [h i hi hj,h (L-1-i) (by omega) (by omega)]
+
+theorem stable (h : Band q a b (9 * carry q a)) :
+    ∀ j, a ≤ j → j ≤ b → carry q j = carry q a := by
+  intro j
+  induction j with
+  | zero =>
+    intro hj _
+    have : a = 0 := by omega
+    rw [this]
+  | succ j ih =>
+    intro hj hk
+    by_cases e : j+1 = a
+    · rw [e]
+    have pre := ih (by omega) (by omega)
+    have eqn := column_equation q j
+    have cap := output_bounded q j
+    have val := h j (by omega) (by omega)
+    omega
+
+theorem all_digits_zero (h : Band q a b (9 * carry q a)) :
+    Band (output q) a b 0 := by
+  intro j hj hk
+  have pre := stable h j hj (by omega)
+  have post := stable h (j+1) (by omega) hk
+  have val := h j hj hk
+  have eqn := column_equation q j
+  omega
+
+theorem zero_mono (ha : Admissible L q) (hs : L = a+b)
+    (h : Band (output q) a b 0) :
+    ∀ i j, a ≤ i → i ≤ j → j ≤ b → carry q i ≤ carry q j := by
+  intro i j hi
+  induction j with
+  | zero =>
+    intro hij _
+    have : i = 0 := by omega
+    simpa only [this] using Nat.le_refl (carry q 0)
+  | succ j ih =>
+    intro hij hj
+    by_cases e : i = j+1
+    · simpa only [e] using Nat.le_refl (carry q (j+1))
+    have pre := ih (by omega) (by omega)
+    have cap := carry_bounded q L ha.2.2.1 j (by omega)
+    have eqn := column_equation q j
+    have val := h j (by omega) (by omega)
+    omega
+
+/-- Symmetry and two zero edge digits force the same carry at each end.
+    Monotonicity then rules out any internal change of carry. -/
+theorem zero_digits_iff (ha : Admissible L q) (hs : L = a+b) (hlen : a+2 ≤ b) :
+    Band (output q) a b 0 ↔ Band q a b (9 * carry q a) := by
+  refine ⟨?_,all_digits_zero⟩
+  intro h
+  have mono := zero_mono ha hs h
+  have he : q a = q (b-1) := by
+    rw [ha.2.2.2.1 a (by omega), show L-1-a = b-1 by omega]
+  have start := column_equation q a
+  have last := column_equation q (b-1)
+  rw [show b-1+1 = b by omega] at last
+  have za := h a (Nat.le_refl _) (by omega)
+  have zb := h (b-1) (by omega) (by omega)
+  have sa := carry_bounded q L ha.2.2.1 a (by omega)
+  have sb := carry_bounded q L ha.2.2.1 (b-1) (by omega)
+  have hout := mono (a+1) (b-1) (by omega) (by omega) (by omega)
+  have hbound := mono a b (by omega) (by omega) (by omega)
+  have edge : carry q a = carry q b := by omega
+  intro i hi hj
+  have left := mono a i (by omega) hi (by omega)
+  have mid := mono i (i+1) hi (by omega) hj
+  have right := mono (i+1) b (by omega) hj (by omega)
+  have eqn := column_equation q i
+  have zi := h i hi hj
+  omega
+
+theorem flat_zero_iff (ha : Admissible L q) (hs : L = a+b)
+    (hlen : a+2 ≤ b) (hg : carry q L = 0) :
+    Band (nextColumns q L) a b 0 ↔ Band q a b (9 * carry q a) := by
+  have he : nextColumns q L = columnSum (output q) L := by
+    funext i
+    simp only [nextColumns, if_pos hg]
+  rw [he, reflected_zero _ hs, zero_digits_iff ha hs hlen]
+
+/-- A growing input of even protected width retains the extra odd middle
+    coefficient. The displaced high digit at b is an essential extra test. -/
+theorem growing_full_iff (ha : Admissible L q) (hs : L = a+b)
+    (hlen : a+2 ≤ b) (hg : carry q L ≠ 0) :
+    Band (nextColumns q L) a (b+1) 0 ↔
+      Band q a b (9 * carry q a) ∧ extended q L b = 0 := by
+  have he : nextColumns q L = columnSum (extended q L) (L+1) := by
+    funext i
+    simp only [nextColumns, if_neg hg]
+  rw [he, reflected_zero _ (show L+1 = a+(b+1) by omega), ← zero_digits_iff ha hs hlen]
+  constructor
+  · intro h
+    refine ⟨?_,h b (by omega) (by omega)⟩
+    intro i hi hj
+    simpa only [extended, if_pos (show i < L by omega)] using h i hi (by omega)
+  · rintro ⟨h,hb⟩ i hi hj
+    by_cases e : i = b
+    · rw [e]
+      exact hb
+    · simp only [extended, if_pos (show i < L by omega)]
+      exact h i hi (by omega)
+
+theorem cropped_digits_iff (ha : Admissible L q) (hs : L = a+b) (hlen : a+4 ≤ b) :
+    Band (output q) (a+1) b 0 ↔
+      Band q a b 0 ∨ (carry q a = 1 ∧ Band q a b 9) := by
+  constructor
+  · intro h
+    have core := (zero_digits_iff ha (show L = a+1+(b-1) by omega) (by omega)).mp
+      (fun i hi hj => h i hi (by omega))
+    have same := stable core (b-1) (by omega) (by omega)
+    have he : q a = q (b-1) := by
+      rw [ha.2.2.2.1 a (by omega), show L-1-a = b-1 by omega]
+    have start := column_equation q a
+    have last := column_equation q (b-1)
+    rw [show b-1+1 = b by omega] at last
+    have zb := h (b-1) (by omega) (by omega)
+    have sa := carry_bounded q L ha.2.2.1 a (by omega)
+    have sm := carry_bounded q L ha.2.2.1 (a+1) (by omega)
+    have sb := carry_bounded q L ha.2.2.1 b (by omega)
+    have bound := output_bounded q a
+    have eq : q a = 9 * carry q (a+1) := by omega
+    have full : Band q a b (9 * carry q (a+1)) := by
+      intro i hi hj
+      by_cases hl : i = a
+      · rw [hl]
+        exact eq
+      by_cases hr : i = b-1
+      · rw [hr, ← he]
+        exact eq
+      exact core i (by omega) (by omega)
+    rcases (show carry q (a+1) = 0 ∨ carry q (a+1) = 1 by omega) with hc | hc
+    · left
+      simpa only [hc, Nat.mul_zero] using full
+    · right
+      exact ⟨by omega, by simpa only [hc, Nat.mul_one] using full⟩
+  · rintro (h | ⟨hc,h⟩)
+    · have h0 : carry q (a+1) = 0 := by
+        have ca := carry_bounded q L ha.2.2.1 a (by omega)
+        have eqn := column_equation q a
+        have val := h a (by omega) (by omega)
+        omega
+      apply all_digits_zero
+      rw [h0,Nat.mul_zero]
+      exact fun i hi hj => h i (by omega) hj
+    · have hm : Band q a b (9 * carry q a) := by simpa only [hc,Nat.mul_one] using h
+      exact fun i hi hj => all_digits_zero hm i (by omega) hj
+
+theorem growing_crop_iff (ha : Admissible L q) (hs : L = a+b)
+    (hlen : a+4 ≤ b) (hg : carry q L ≠ 0) :
+    Band (nextColumns q L) (a+1) b 0 ↔
+      Band q a b 0 ∨ (carry q a = 1 ∧ Band q a b 9) := by
+  have he : nextColumns q L = columnSum (extended q L) (L+1) := by
+    funext i
+    simp only [nextColumns, if_neg hg]
+  rw [he,reflected_zero _ (show L+1 = a+1+b by omega),← cropped_digits_iff ha hs hlen]
+  have same (i : Nat) (hi : i < b) : extended q L i = output q i := by
+    simp only [extended, if_pos (show i < L by omega)]
+  constructor
+  · intro h i hi hj
+    rw [← same i hj]
+    exact h i hi hj
+  · intro h i hi hj
+    rw [same i hj]
+    exact h i hi hj
+
+/-- At odd width, an all-nine central block violates the even centre
+    requirement. This endpoint is independent of the exterior controls. -/
+theorem odd_crop (ha : Admissible L q) (hs : L = a+b)
+    (hlen : a+4 ≤ b) (hg : carry q L ≠ 0) (odd : L % 2 = 1) :
+    Band (nextColumns q L) (a+1) b 0 ↔ Band q a b 0 := by
+  rw [growing_crop_iff ha hs hlen hg]
+  constructor
+  · rintro (h | ⟨_,h⟩)
+    · exact h
+    · have val := h (L/2) (by omega) (by omega)
+      have ev := ha.2.2.2.2 (L/2) (by omega) (by omega)
+      omega
+  · exact Or.inl
+
+#print axioms flat_zero_iff
+#print axioms growing_full_iff
+#print axioms growing_crop_iff
+#print axioms odd_crop
+end Fusion196.ZeroSuffix
