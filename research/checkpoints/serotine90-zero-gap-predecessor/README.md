@@ -1,21 +1,19 @@
-# P196 checkpoint504
+# P196 checkpoint505
 
 P196 remains unresolved. Main source tree unchanged.
 
-## Accepted evidence
+## Established
 
-The main donor retains48 accepted modules. Its latest2 modules passed compilation, official same-object replay, 和 imported full-type/axiom audits in run52482988415.
+Main run52486671640 at16fe79a accepted6 modules/12 endpoints/18 proof gates, restoring48 providers without recompilation/replay. The verified main cache is54 modules. Original RESULT, whole job,19 exact proof logs, observations, 和 acceptance are under native-ten/. The next source failed on four unqualified iterPairs uses; four-branches-namespace-repair/ preserves that failure, the sole namespace-open repair, 和 its independent peer.
 
-The separate legacy cohort restored151 providers with zero accepted-provider compilation/replay, authenticated the original110 raw pairs, 和 accepted2 new modules/3 endpoints in run52484166835. Its153-module closure overlaps the main donor; these counts must not be added. Original RESULT, whole job, seven exact proof logs, failure, observations, 和 acceptance are under native-legacy-seven/.
+The separate legacy cache remains153 accepted providers, overlapping main54. The reviewed five-target continuation is activated here:5 modules/9 endpoints/15 gates, independent28/28 和 root8/8, exact donor18127514825. Its restoration retains the authenticated original110/109 legacy custody without running the old restorer again.
 
-## Native continuation
+## Preserved research
 
-The reviewed main10 continuation selects10 modules/17 endpoints/30 proof stages against the original48 donor. Preparation6f69ff85, author30/30, independent22/22, root entry12/12. Four selected audit proof bodies repair an inherited conjunction association; full expected statements 和 source proofs remain unchanged. Actual activation owns Serotine fence2; the immutable manifest's fence1 is historical metadata only.
+The20-target main54 continuation is fully prepared under incoming-twenty-exclusion-resume-cache-ci/ but awaits its independent controller peer. It contains the four remaining ancestors, the reviewed G13/G14 exclusions 和 G15/G16 fifth profiles, then the six-profile actual attachment. No legacy merge or accepted-provider replay is selected.
 
-The separate legacy5 continuation is being prepared from artifact18127514825. Its first unaccepted source now qualifies DecimalPrefixObstruction.canonical_columns_agree; the exact sole edit 和 focused peer are in incoming14-namespace-repair/.
+S12 strengthening 和 the full12 B4=10 exclusion received combined independent source review28/28. The six-profile packet received32/32. They remain source-only until native gates pass.
 
-## Mathematical frontier
+The selected full22 four-profile draft in twelve-fifth-four/ now uses the original D2=1 branch. Existing G13/G14 exclusions give G3=15 or16; the SAME actual B row has B1=11 和 B4!=10, leaving (U4,Q4,S4,B4)=(5,10,4,14),(6,11,5,15),(9,5,2,12),(9,14,6,16). Complete prior theorem 和 whole original witness are retained. The earlier G15/G16-conditional draft remains under history-g15-g16/. This stronger draft still awaits peer/native verification.
 
-The complete source-only six-profile packet retains both G15/G16 parent results 和 the SAME actual ancestor witnesses. The new full12 S12 attachment excludes B4=10 by B4=10 => R4=4 => C4=1, while the SAME growing E row forces C4>=2. Neither packet is credited as established before native verification. Sources, audits, intermediate arguments, 和 independent review records are preserved in twelve-fifth-six/ 和 s12-fifth-ten/.
-
-Read STATE.json 和 RECOVERY.json for exact immutable bindings, provider distinctions, pending reviews, 和 continuation ownership. Previous checkpoint:3b6a97883289a2f276a279573fb33412c6582498.
+STATE.json 和 RECOVERY.json contain exact bindings, failed stages, dependency distinctions, 和 continuation ownership. Previous checkpoint:16fe79a987695fa8b2a55c05e0a2705050003362.
