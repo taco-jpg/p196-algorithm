@@ -1,0 +1,5 @@
+# Odd departure coverage: source-only draft
+
+The old global m<=j goal remains open. The new raw source consumes the existing64-state PrefixInvariant without rerunning its closure. Odd Q(j-1) with j<m gives Q(j)=9 by the retained odd-lock theorem. The certificate and exact P-to-Q equation force the source/inner pair9/1. The new DepartureEdge keeps actual row equalities, all carry bounds and both current/following growing-nine exclusions, with A in4..8. A closed512-case projection of the existing certificate leaves entries59 and61; JavaScript evidence is not a Lean proof. The source uses decide +kernel for the finite projection and derives its relation from the SAME physical rows.
+
+The even-previous subcase is not excluded. Neither selected cut is asserted realizable. Independent source/API review and original29 attachment are pending. The attachment must retain the complete parent result and put oddness inside a conditional conclusion. Raw audit arities7/2/1/11/16 total37. No compiler, parser, checker, PREPARE or native call; original29UNBOUND, original196UNDECIDED.
