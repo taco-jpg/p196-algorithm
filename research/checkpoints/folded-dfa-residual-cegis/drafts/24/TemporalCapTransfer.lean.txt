@@ -1,0 +1,122 @@
+import JointTemporalCaps
+
+namespace Fusion196.TemporalCapTransfer
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.PortResidualTransport
+open Fusion196.PortPeriodicLength Fusion196.PortWidthFiber
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack
+open Fusion196.ExactKeyShortening Fusion196.CompactBandCaps Fusion196.JointTemporalCaps
+open Native610.SixSpacetime
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact adjacent transport at the FIXED RIGHT cut. Independently
+shortened caps need not match. For any feasible image of the previous
+compact right cap, original Closed transfers the residual to the
+next actual key, then prepends the entire next actual band and its
+independently shortened left cap. Thus the new compact mixed-cap
+word is forced accepted. No shared deletion is used, and the right
+cap grows by at most one pair. -/
+theorem adjacent_cross_caps {N : Nat} (M : DFA N) (hc : Closed M)
+    (P Q : CapProfile N) (t a m x y : Nat)
+    (hP : CapAt M P t a m x) (hQ : CapAt M Q (t+1) a m y)
+    (v : Word) (hv : TailLink Q.last.1 P.right v) :
+    InputResidual M Q.last P.right ∧
+    OutputResidual M Q.last v ∧
+    OutputResidual M Q.first ⟨List.replicate m y++v.pairs,v.center⟩ ∧
+    M.accepts ⟨Q.left++List.replicate m y++v.pairs,v.center⟩ ∧
+    v.pairs.length≤(keys N).length+1 := by
+  obtain ⟨ha,hb,hband,hfirst,hlast,hhead,hpl,hrl,hpre,hpos,hfull,hacc⟩ := hP
+  obtain ⟨ha',hb',hband',hf',hl',hhead',hpl',hrl',hpre',hpos',hfull',hacc'⟩ := hQ
+  let p := (orbit (t+1)).word.pairs.take (a+m)
+  let q := (orbit (t+2)).word.pairs.take (a+m)
+  have hst : Stage M P.last Q.last p q := by
+    rw [←hlast,←hl']
+    exact actual_stage M t (a+m) hb
+  have hvs : VirtualStage M P.last Q.last p q :=
+    ⟨P.last,outLE_refl M _,hst⟩
+  have hin := stage_input_transfer M hc P.last Q.last p q hvs P.right hpos ⟨v,hv⟩
+  have hright : OutputResidual M Q.last v := ⟨P.right,hv,hin.1⟩
+  obtain ⟨ks,htrace⟩ := actual_trace M (t+1) a m hb'
+  rw [hf',hl',hband'] at htrace
+  have hfulln := trace_prepend htrace v hright
+  have haccn := closed_output_residual_order M hc _ _ Q.left (outLE_refl M _) hpre' _ hfulln
+  have hlen := (tail_length_band hv).2
+  exact ⟨hin,hright,hfulln,by simpa only [List.append_assoc] using haccn,by omega⟩
+
+/-- A finite actual fixed-cut tail-image route; every arrow is a
+literal original physical tail link conditioned on the next row's
+genuine carry key, NOT an arbitrary replacement cap. -/
+inductive RightRoute {N : Nat} (M : DFA N) (b : Nat) : Nat→Nat→Word→Word→Prop where
+  | nil (t : Nat) (v : Word) : RightRoute M b t 0 v v
+  | cons {t d : Nat} {u v w : Word}
+      (he : TailLink (keyAt M (t+1) b).1 u v)
+      (hr : RightRoute M b (t+1) d v w) : RightRoute M b t (d+1) u w
+
+/-- Any feasible temporal route from a compact residual retains
+original positive membership and has an explicit finite width budget.
+It may terminate early by infeasibility; neither existence nor
+compression to unrelated next-row caps is assumed. -/
+theorem right_route_transfer {N : Nat} (M : DFA N) (hc : Closed M) (b : Nat)
+    {t d : Nat} {u v : Word} (h : RightRoute M b t d u v)
+    (hb : b≤half t) (hu : OutputResidual M (keyAt M t b) u) :
+    OutputResidual M (keyAt M (t+d) b) v ∧
+    u.pairs.length≤v.pairs.length ∧ v.pairs.length≤u.pairs.length+d := by
+  induction h with
+  | nil t v => exact ⟨by simpa using hu,Nat.le_refl _,by simp⟩
+  | @cons t d u v w he hr ih =>
+    have hn : b≤half (t+1) := Nat.le_trans hb (half_mono t 1)
+    have hs := actual_stage M t b hb
+    have hvs : VirtualStage M (keyAt M t b) (keyAt M (t+1) b) _ _ :=
+      ⟨_,outLE_refl M _,hs⟩
+    have hp := stage_output_transfer M hc _ _ _ _ hvs v ⟨u,hu,he⟩
+    obtain ⟨hw,hwl,hwu⟩ := ih hn hp
+    have he' := tail_length_band he
+    rw [show t+(d+1)=t+1+d by omega]
+    exact ⟨hw,by omega,by omega⟩
+
+/-- The preceding mixed-cap implication holds within every joint
+actual D-window and retains the next row's literal phase. -/
+theorem joint_adjacent_cross {N : Nat} (M : DFA N) (hc : Closed M)
+    (ps : List (CapProfile N)) (t a D m k : Nat)
+    (hj : JointOccurs M ps t a D m) (hk : k<D)
+    (P Q : CapProfile N) (hp : ps[k]?=some P) (hq : ps[k+1]?=some Q)
+    (v : Word) (hv : TailLink Q.last.1 P.right v) :
+    OutputResidual M Q.last v ∧
+    M.accepts ⟨Q.left++List.replicate m (phase (k+2))++v.pairs,v.center⟩ ∧
+    v.pairs.length≤(keys N).length+1 := by
+  obtain ⟨P',hp',hP⟩ := hj.2.2 k (by omega)
+  obtain ⟨Q',hq',hQ⟩ := hj.2.2 (k+1) (by omega)
+  rw [hp] at hp'
+  rw [hq] at hq'
+  have eP := Option.some.inj hp'
+  have eQ := Option.some.inj hq'
+  subst P'
+  subst Q'
+  have he : t+(k+1)=t+k+1 := by omega
+  rw [he] at hQ
+  have hh := adjacent_cross_caps M hc P Q (t+k) (rectCut a D) m
+    (phase (k+1)) (phase (k+1+1)) hP hQ v hv
+  exact ⟨hh.2.1,by simpa using hh.2.2.2.1,hh.2.2.2.2⟩
+
+/-- A single feasible cross-cap image and a uniformly rejected
+resulting band family excludes a cofinally recurring joint profile.
+This is a precise additional criterion even when neither independent
+compact cap family has itself been proved bad. -/
+theorem recurrent_cross_cap_conflict {N : Nat} (M : DFA N) (hc : Closed M)
+    (ps : List (CapProfile N)) (D k : Nat) (hk : k<D)
+    (hco : ∀ B L, ∃ t a m, B≤t ∧ L≤m ∧ JointOccurs M ps t a D m)
+    (P Q : CapProfile N) (hp : ps[k]?=some P) (hq : ps[k+1]?=some Q)
+    (v : Word) (hv : TailLink Q.last.1 P.right v)
+    (L : Nat) (hbad : ∀ m, L≤m →
+      ¬M.accepts ⟨Q.left++List.replicate m (phase (k+2))++v.pairs,v.center⟩) : False := by
+  obtain ⟨t,a,m,_,hm,hj⟩ := hco 0 L
+  exact hbad m hm (joint_adjacent_cross M hc ps t a D m k hj hk P Q hp hq v hv).2.1
+
+#print axioms adjacent_cross_caps
+#print axioms right_route_transfer
+#print axioms joint_adjacent_cross
+#print axioms recurrent_cross_cap_conflict
+end Fusion196.TemporalCapTransfer

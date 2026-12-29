@@ -1,0 +1,121 @@
+import JointTemporalCaps
+
+namespace Fusion196.TemporalCapControl
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.ClosedMixedCountercontrol
+open Fusion196.ChargedMinImagePower Fusion196.PortResidualOrder Fusion196.PhysicalRank
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem edge_one {s t : State} {x y : Nat} (hs : s∈Table.states)
+    (ht : Transition s x t) (hy : emit s x t.high=y) : Walk s [x] [y] t := by
+  have he := Table.transition_complete s t x hs ht
+  rw [hy] at he
+  exact .cons he (.nil _)
+
+private theorem wp_singleton (x n : Nat) : wp [x] n=List.replicate n x := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [wp_succ,ih,←List.replicate_succ']
+
+def row0 (n : Nat) : Word := ⟨[3,13,6]++List.replicate n 6++[6],some 2⟩
+def row1 (n : Nat) : Word := ⟨[7,6,13]++List.replicate n 12++[12],some 4⟩
+def row2 (n : Nat) : Word := ⟨[14,13,7]++List.replicate n 6++[5],some 10⟩
+
+/-- Same absolute cut after three cells enters the uniform six port D
+and the uniform twelve port C in two successive fully capped,
+high-containing physical rows. -/
+theorem first_prefix : Walk (initial 0) [3,13,6] [7,6,13] D := by
+  have h1 : Walk (initial 0) [3] [7] A :=
+    edge_one (Table.starts_mem 0 (by decide)) (by decide +kernel) (by decide +kernel)
+  have h2 : Walk A [13] [6] B := edge_one A_mem (by decide +kernel) (by decide +kernel)
+  have h3 : Walk B [6] [13] D := edge_one B_mem (by decide +kernel) (by decide +kernel)
+  exact walk_append (walk_append h1 h2) h3
+
+theorem second_prefix : Walk (initial 0) [7,6,13] [14,13,7] C := by
+  have h1 : Walk (initial 0) [7] [14] D :=
+    edge_one (Table.starts_mem 0 (by decide)) (by decide +kernel) (by decide +kernel)
+  have h2 : Walk D [6] [13] A := edge_one D_mem (by decide +kernel) (by decide +kernel)
+  have h3 : Walk A [13] [7] C := edge_one A_mem (by decide +kernel) (by decide +kernel)
+  exact walk_append (walk_append h1 h2) h3
+
+theorem first_uniform (n : Nat) : Walk D (List.replicate n 6) (List.replicate n 12) D := by
+  have he : Walk D [6] [12] D := edge_one D_mem (by decide +kernel) (by decide +kernel)
+  simpa only [wp_singleton] using walk_power he n
+
+theorem second_uniform (n : Nat) : Walk C (List.replicate n 12) (List.replicate n 6) C := by
+  have he : Walk C [12] [6] C := edge_one C_mem (by decide +kernel) (by decide +kernel)
+  simpa only [wp_singleton] using walk_power he n
+
+theorem first_tail : TailLink D ⟨[6],some 2⟩ ⟨[12],some 4⟩ := by
+  have he : Walk D [6] [12] D := edge_one D_mem (by decide +kernel) (by decide +kernel)
+  exact ⟨D,[12],⟨D,some 2,none,some 4⟩,he,
+    Table.terminal_complete D (some 2) D_mem (by decide +kernel),rfl,rfl,rfl,rfl⟩
+
+theorem second_tail : TailLink C ⟨[12],some 4⟩ ⟨[5],some 10⟩ := by
+  have he : Walk C [12] [5] B := edge_one C_mem (by decide +kernel) (by decide +kernel)
+  exact ⟨B,[5],⟨B,some 4,none,some 10⟩,he,
+    Table.terminal_complete B (some 4) B_mem (by decide +kernel),rfl,rfl,rfl,rfl⟩
+
+/-- An exact synthetic two-time capped rectangle with independent
+arbitrary uniform band length n and a single-cell terminal cap. All
+three rows contain high coefficients, so not simply an all-low control.
+They are not asserted to occur on the actual196 orbit or be Safe. -/
+theorem physical_pair (n : Nat) :
+    TailLink (initial 0) (row0 n) (row1 n) ∧ TailLink (initial 0) (row1 n) (row2 n) := by
+  have h0 : Walk D [6] [12] D := edge_one D_mem (by decide +kernel) (by decide +kernel)
+  have h1 : Walk C [12] [5] B := edge_one C_mem (by decide +kernel) (by decide +kernel)
+  have hw0 := walk_append (walk_append first_prefix (first_uniform n)) h0
+  have hw1 := walk_append (walk_append second_prefix (second_uniform n)) h1
+  constructor
+  · refine ⟨D,(row1 n).pairs,⟨D,some 2,none,some 4⟩,hw0,
+      Table.terminal_complete D (some 2) D_mem (by decide +kernel),rfl,rfl,?_,rfl⟩
+    simp
+  · refine ⟨B,(row2 n).pairs,⟨B,some 4,none,some 10⟩,hw1,
+      Table.terminal_complete B (some 4) B_mem (by decide +kernel),rfl,rfl,?_,rfl⟩
+    simp
+
+/-- The final 6 input letter is a genuine D selfloop. If its source
+DFA effect is neutral, removing it is an exact legal virtual cap
+shortening in the first time layer. -/
+theorem shortened_cap : TailLink D ⟨[],some 2⟩ ⟨[],some 4⟩ := by
+  exact ⟨D,[],⟨D,some 2,none,some 4⟩,.nil _,
+    Table.terminal_complete D (some 2) D_mem (by decide +kernel),rfl,rfl,rfl,rfl⟩
+
+/-- Yet the identical shortened output cannot complete the next
+uniform C port. The unshortened cap [12],center4 can complete it.
+Therefore independent cap shortening does not imply NEXT-port
+feasibility, even in exact full two-time physical capped rectangles. -/
+theorem shortened_infeasible : ¬Feasible C ⟨[],some 4⟩ := by
+  rintro ⟨v,t,ys,r,hw,hr,hrs,hrc,_,_⟩
+  change Walk C [] ys t at hw
+  cases hw
+  have hterm := (Table.terminal_sound r hr).2.1
+  rw [hrs,hrc] at hterm
+  exact (by decide +kernel : ¬Terminal C (some 4)) hterm
+
+/-- The original one-state all-accepting machine is Closed and has
+a neutral source state on every letter. Thus the shortened cap is
+even a positive carry-conditioned residual in this exact model,
+but still infeasible at the next C port. Safe is NOT asserted. -/
+theorem closed_neutral_infeasible :
+    Closed acceptAll ∧
+      acceptAll.run acceptAll.start [6]=acceptAll.start ∧
+      OutputResidual acceptAll (D,acceptAll.start) ⟨[],some 4⟩ ∧
+      ¬Feasible C ⟨[],some 4⟩ := by
+  refine ⟨?_,rfl,⟨⟨[],some 2⟩,shortened_cap,rfl⟩,shortened_infeasible⟩
+  intro L q had ha
+  rfl
+
+#print axioms first_prefix
+#print axioms second_prefix
+#print axioms first_uniform
+#print axioms second_uniform
+#print axioms first_tail
+#print axioms second_tail
+#print axioms physical_pair
+#print axioms shortened_cap
+#print axioms shortened_infeasible
+#print axioms closed_neutral_infeasible
+end Fusion196.TemporalCapControl

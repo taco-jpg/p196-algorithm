@@ -1,0 +1,239 @@
+import CompactBandCaps
+import SixSpacetime
+
+namespace Fusion196.JointTemporalCaps
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack Fusion196.NearCenterTrack
+open Fusion196.SixExactGap Fusion196.RecurrentNearProfile Fusion196.ExactKeyShortening Fusion196.CompactBandCaps
+open Native610.SixUniformAlternative Native610.SixSpacetime Native610.SixTemporalInterior Native610.AlternatingHead
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A compact cap occurrence at the literal, specified band cut (not
+just some cut in the same row), with arbitrary uniform emission x.
+The cap lengths are bounded by the actual carry×source DFA key count. -/
+def CapAt {N : Nat} (M : DFA N) (P : CapProfile N) (t a m x : Nat) : Prop :=
+  0<a ∧ a+m≤half t ∧ emitSlice t a m=List.replicate m x ∧
+    keyAt M t a=P.first ∧ keyAt M t (a+m)=P.last ∧
+    P.left.head?=some (actualEdge t 0).output ∧
+    P.left.length≤(keys N).length ∧ P.right.pairs.length≤(keys N).length ∧
+    PrefixWitness M P.first.1 P.first.2 P.left ∧
+    OutputResidual M P.last P.right ∧
+    OutputResidual M P.first ⟨List.replicate m x++P.right.pairs,P.right.center⟩ ∧
+    M.accepts ⟨P.left++List.replicate m x++P.right.pairs,P.right.center⟩
+
+private theorem word_mem_bound (n : Nat) (w : Word) (hl : w.pairs.length≤n)
+    (hb : ∀ x∈w.pairs, x≤18) (hc : ∀ x, w.center=some x → x≤18) :
+    w∈wordsUpTo n := by
+  apply List.mem_flatMap.mpr
+  refine ⟨w.pairs,listsUpTo_mem _ _ hl hb,?_⟩
+  apply List.mem_map.mpr
+  refine ⟨w.center,?_,?_⟩
+  · cases he : w.center with
+    | none => simp [centers]
+    | some x => exact List.mem_cons_of_mem _ (List.mem_map.mpr
+        ⟨x,List.mem_range.mpr (by have := hc x he; omega),rfl⟩)
+  · cases w
+    rfl
+
+/-- Both exteriors are shortened independently through exact
+carry×DFA paths, preserving the actual first edge, full selected
+uniform band, original terminal extra and center, and endpoint keys.
+The resulting actual row is NOT asserted to be the virtual word. -/
+theorem compact_symbol_at {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a m x : Nat)
+    (ha : 0<a) (hb : a+m≤half t) (hband : emitSlice t a m=List.replicate m x) :
+    ∃ P∈capProfiles N, CapAt M P t a m x := by
+  obtain ⟨p,ps,hp,hps,hpl,hhead⟩ := actual_head_short_trace M t a ha (by omega)
+  obtain ⟨r,rs,hr,hrs,hrl⟩ := actual_short_trace M t (a+m) (half t-(a+m)) (by omega)
+  have hsum : a+m+(half t-(a+m))=half t := by omega
+  rw [hsum] at hr
+  obtain ⟨bs,hbpath⟩ := actual_trace M t a m hb
+  rw [hband] at hbpath
+  let s : Word := ⟨r++(terminalOut t).pairs,(terminalOut t).center⟩
+  let P : CapProfile N := ⟨keyAt M t a,keyAt M t (a+m),p,s⟩
+  have hterminal := actual_terminal_residual M hc hseed t
+  have hv : OutputResidual M (keyAt M t (a+m)) s := trace_prepend hr (terminalOut t) hterminal
+  have hv' := trace_prepend hbpath s hv
+  have hpre := extend_prefix hp [] (actual_initial_prefix M t)
+  simp only [List.nil_append,Nat.zero_add] at hpre
+  have hacc := closed_output_residual_order M hc _ _ p (outLE_refl M _) hpre _ hv'
+  have hpk : keyAt M t a∈keys N := (keys_mem _).mpr
+    (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok (by unfold half at hb; omega))
+  have hbk : keyAt M t (a+m)∈keys N := (keys_mem _).mpr
+    (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok hb)
+  have hpm : p∈listsUpTo (keys N).length := listsUpTo_mem _ _ hpl
+    (fun y hy => emitted_label_bound t 0 a (by omega) y (hps.subset hy))
+  have ht : nearWitness 0 t=terminalOut t := by
+    unfold nearWitness nearCut
+    simpa using terminal_tail_eq t
+  have hsl : s.pairs.length≤(keys N).length := by
+    have htc := terminal_cap_bound t
+    simp only [s,List.length_append]
+    omega
+  have hsb : ∀ y∈s.pairs, y≤18 := by
+    intro y hy
+    change y∈r++(terminalOut t).pairs at hy
+    rcases List.mem_append.mp hy with hr' | ht'
+    · exact emitted_label_bound t (a+m) (half t-(a+m)) (by omega) y (hrs.subset hr')
+    · rw [←ht] at ht'
+      exact near_pair_bound 0 t y ht'
+  have hsc : ∀ y, s.center=some y → y≤18 := by
+    intro y hy
+    change (terminalOut t).center=some y at hy
+    rw [←ht] at hy
+    exact near_center_bound 0 t y hy
+  have hs := word_mem_bound _ s hsl hsb hsc
+  exact ⟨P,List.mem_flatMap.mpr ⟨_,hpk,List.mem_flatMap.mpr ⟨_,hbk,
+      List.mem_flatMap.mpr ⟨p,hpm,List.mem_map.mpr ⟨s,hs,rfl⟩⟩⟩⟩,
+    ha,hb,hband,rfl,rfl,hhead,hpl,hsl,hpre,hv,hv',by simpa only [List.append_assoc] using hacc⟩
+
+def rectCut (a D : Nat) : Nat := a+D+1
+
+theorem rect_cut_bounds (t a D m k : Nat) (h : ConeRect t a D m) (hk : k≤D) :
+    0<rectCut a D ∧ rectCut a D+m≤half (t+k) := by
+  have h' := (h.2.2 k hk (rectCut a D+m) (by unfold rectCut; omega) (by unfold rectCut; omega)).1
+  unfold half rectCut at *
+  omega
+
+theorem rect_uniform_emitted (t a D m k : Nat) (h : ConeRect t a D m) (hk : k≤D) :
+    emitSlice (t+k) (rectCut a D) m=List.replicate m (phase (k+1)) := by
+  apply List.ext_getElem
+  · simp [emitSlice]
+  · intro i hi hj
+    simp only [emitSlice,List.getElem_ofFn,List.getElem_replicate]
+    have hi' : i<m := by simpa using hj
+    have he := (h.2.2 k hk (rectCut a D+i)
+      (by unfold rectCut; omega) (by unfold rectCut; omega)).2.2
+    rw [he,phase_succ]
+    rfl
+
+/-- Both cuts are in the same actual uniform carry port. This includes
+the rightmost cut after the selected band because ConeRect has a
+spare actual interior site. -/
+theorem rect_uniform_ports (t a D m k : Nat) (h : ConeRect t a D m) (hk : k≤D) :
+    stateAt (t+k) (rectCut a D)=uniformState (over (t+k)) (phase k) ∧
+    stateAt (t+k) (rectCut a D+m)=uniformState (over (t+k)) (phase k) := by
+  have h1 := (h.2.2 k hk (rectCut a D) (by unfold rectCut; omega) (by unfold rectCut; omega)).2.2
+  have h2 := (h.2.2 k hk (rectCut a D+m) (by unfold rectCut; omega) (by unfold rectCut; omega)).2.2
+  exact ⟨congrArg Table.Edge.source h1,congrArg Table.Edge.source h2⟩
+
+def tuples {α : Type} (xs : List α) : Nat→List (List α)
+  | 0 => [[]]
+  | n+1 => xs.flatMap (fun x => (tuples xs n).map (List.cons x))
+
+theorem tuple_mem {α : Type} (xs : List α) (n : Nat) (p : List α)
+    (hl : p.length=n) (hm : ∀ x∈p, x∈xs) : p∈tuples xs n := by
+  induction n generalizing p with
+  | zero =>
+    have he : p=[] := List.length_eq_zero_iff.mp hl
+    subst p
+    simp [tuples]
+  | succ n ih =>
+    cases p with
+    | nil => simp at hl
+    | cons x p =>
+      apply List.mem_flatMap.mpr
+      exact ⟨x,hm x List.mem_cons_self,List.mem_map.mpr
+        ⟨p,ih p (by simp at hl; omega) (fun y hy => hm y (List.mem_cons_of_mem _ hy)),rfl⟩⟩
+
+def JointOccurs {N : Nat} (M : DFA N) (ps : List (CapProfile N))
+    (t a D m : Nat) : Prop :=
+  ConeRect t a D m ∧ ps.length=D+1 ∧
+  ∀ k, k≤D → ∃ P, ps[k]?=some P ∧
+    CapAt M P (t+k) (rectCut a D) m (phase (k+1))
+
+/-- Independently compressed but jointly selected caps at EVERY time
+in one actual fixed-space cone rectangle. No shared deletion across
+rows, no claim the independently shortened words are a trajectory. -/
+theorem joint_caps_at {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a D m : Nat) (h : ConeRect t a D m) :
+    ∃ ps∈tuples (capProfiles N) (D+1), JointOccurs M ps t a D m := by
+  classical
+  have H : ∀ k : Fin (D+1), ∃ P∈capProfiles N,
+      CapAt M P (t+k.val) (rectCut a D) m (phase (k.val+1)) := by
+    intro k
+    have hk : k.val≤D := by have := k.isLt; omega
+    have hb := rect_cut_bounds t a D m k.val h hk
+    exact compact_symbol_at M hc hseed _ _ _ _ hb.1 hb.2
+      (rect_uniform_emitted t a D m k.val h hk)
+  let f : Fin (D+1)→CapProfile N := fun k => Classical.choose (H k)
+  let ps := List.ofFn f
+  have hf : ∀ k, f k∈capProfiles N ∧
+      CapAt M (f k) (t+k.val) (rectCut a D) m (phase (k.val+1)) :=
+    fun k => Classical.choose_spec (H k)
+  have hlen : ps.length=D+1 := by simp [ps]
+  have hm : ∀ P∈ps, P∈capProfiles N := by
+    intro P hP
+    obtain ⟨k,rfl⟩ := List.mem_ofFn.mp hP
+    exact (hf k).1
+  refine ⟨ps,tuple_mem _ _ _ hlen hm,h,hlen,?_⟩
+  intro k hk
+  let i : Fin (D+1) := ⟨k,by omega⟩
+  refine ⟨f i,?_,(hf i).2⟩
+  apply List.getElem?_eq_some_iff.mpr
+  refine ⟨by rw [hlen]; omega,?_⟩
+  simp only [ps,List.getElem_ofFn,i]
+
+private theorem cofinal_finite {α : Type} (xs : List α) (P : α→Nat→Prop)
+    (h : ∀ B : Nat, ∃ x∈xs, ∃ t, B≤t ∧ P x t) :
+    ∃ x∈xs, ∀ B : Nat, ∃ t, B≤t ∧ P x t := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨x,hx,_,_,_⟩ := h 0
+    simp at hx
+  | cons x xs ih =>
+    by_cases hx : ∀ B : Nat, ∃ t, B≤t ∧ P x t
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hA : ∃ A : Nat, ∀ t, A≤t → ¬P x t := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun t ht hp => hb ⟨t,ht,hp⟩⟩
+      obtain ⟨A,hA⟩ := hA
+      have ht : ∀ B : Nat, ∃ y∈xs, ∃ t, B≤t ∧ P y t := by
+        intro B
+        obtain ⟨y,hy,t,ht,hp⟩ := h (max A B)
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact False.elim (hA t (by omega) hp)
+        · exact ⟨y,hy,t,by omega,hp⟩
+      obtain ⟨y,hy,hco⟩ := ih ht
+      exact ⟨y,List.mem_cons_of_mem _ hy,hco⟩
+
+/-- For every prescribed D, a SINGLE finite vector of compact cap and
+carry×DFA endpoint profiles recurs jointly along actual consecutive
+D+1 time rows with arbitrarily wide shared space and arbitrarily late
+starting time, alternating symbols. Unlike arbitrary-row recurrence,
+the same actual a,m is used for all profiles in each occurrence. -/
+theorem cofinal_joint_caps {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (D : Nat) :
+    ∃ ps∈tuples (capProfiles N) (D+1), ∀ B L, ∃ t a m,
+      B≤t ∧ L≤m ∧ JointOccurs M ps t a D m := by
+  let Q : List (CapProfile N)→Nat→Prop := fun ps B =>
+    ∃ t a, B≤t ∧ JointOccurs M ps t a D B
+  have h : ∀ B : Nat, ∃ ps∈tuples (capProfiles N) (D+1), ∃ m, B≤m ∧ Q ps m := by
+    intro B
+    obtain ⟨t,a,ht,hrect⟩ := long_six_rectangle hL B D B
+    obtain ⟨ps,hps,hocc⟩ := joint_caps_at M hc hseed t a D B hrect
+    exact ⟨ps,hps,B,Nat.le_refl _,t,a,ht,hocc⟩
+  obtain ⟨ps,hps,hco⟩ := cofinal_finite _ Q h
+  refine ⟨ps,hps,?_⟩
+  intro B L
+  obtain ⟨m,hm,t,a,ht,hocc⟩ := hco (max B L)
+  exact ⟨t,a,m,by omega,by omega,hocc⟩
+
+#print axioms compact_symbol_at
+#print axioms rect_cut_bounds
+#print axioms rect_uniform_emitted
+#print axioms rect_uniform_ports
+#print axioms tuple_mem
+#print axioms joint_caps_at
+#print axioms cofinal_joint_caps
+end Fusion196.JointTemporalCaps
