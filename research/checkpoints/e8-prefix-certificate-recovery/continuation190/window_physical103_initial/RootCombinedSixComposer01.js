@@ -1,0 +1,70 @@
+function composeSixCurrentControls(){
+ const H=eval(load("RootRecoveryUtilitiesSource"));
+ const A=load("RootSixAuthor"),P=load("RootSixPeer"),S=load("RootSixSelection"),C=load("RootSixControlCheckpoint"),F=load("RootSixFinalHandoff"),N=load("RootSixPlan"),O=load("RootSixPreviousActivePlan"),R=load("RootSixRestore");
+ const same=(x,y)=>JSON.stringify(H.canon(x))===JSON.stringify(H.canon(y));
+ const pin=x=>({git_blob:x.git_blob??x.git_blob_sha,bytes:x.bytes,sha256:x.sha256});
+ const checks=[],ck=(name,value)=>{checks.push({name,pass:!!value});};
+ const expected={author:{git_blob:"09800d807aaa6d87fb0963c0adfcdb1ccbedc147",bytes:673297,sha256:"f9ea85a028a3669ad2da92b87d3fa4cb030a75a15b3f93ecde5dedb3547b493a"},peer:{git_blob:"b8f3cac5647a3d2e135384b4162ce1e86d7b0b9f",bytes:1100100,sha256:"e6451ecc1dd6a116d4ae1bab4ca3caa7262cce0050a422c88f88d628991603a0"}};
+ ck("complete author identity",same(H.textPin(load("RootSixAuthorText")),expected.author));
+ ck("complete independent peer identity",same(H.textPin(load("RootSixPeerText")),expected.peer));
+ ck("all85 author checks",A.checks.length===85&&A.checks.every(x=>x.pass===true));
+ ck("all109 independent checks",P.independent_checks.length===109&&P.independent_checks.every(x=>x.pass===true));
+ ck("prior83 closed basis reused",P.closed_basis83.body.counts.pass===83&&P.closed_basis83.body.counts.fail===0);
+ ck("all47 selection checks",S.checks.length===47&&S.checks.every(x=>x.pass===true));
+ for(const [kind,key]of [["plan","RootSixPlan"],["workflow","RootSixWorkflow"],["bootstrap","RootSixBootstrap"]]){
+   ck(kind+" exact author complete body",load(key+"Text")===A.current[kind].complete);
+   ck(kind+" exact peer complete body",load(key+"Text")===P.reviewed_current_controls[kind].text);
+   ck(kind+" complete pin",same(H.textPin(load(key+"Text")),pin(C.current_controls[kind])));
+ }
+ ck("controller08 unchanged full body",load("RootSixControllerText")===A.current.controller.text);
+ ck("gate02 unchanged full body",load("RootSixGateText")===A.current.gate.complete);
+ ck("controller exact plan pin",same(pin(N.controller),pin(load("RootSixControllerPin"))));
+ ck("gate exact plan pin",same(pin(N.gate),pin(load("RootSixGatePin"))));
+ ck("restore exact complete author body",load("RootSixRestoreText")===A.accepted_restore103.complete);
+ ck("restore exact plan pin",same(pin(N.restore_plan),pin(load("RootSixRestorePin"))));
+ ck("accepted103 exact counts",R.module_count===103&&R.file_count===206&&R.total_bytes===61690799);
+ ck("no partial99 or alternate raw packing",R.raw_part_objects===0&&R.packed_transport_objects===0);
+ ck("all204 accepted102 descriptors retained",A.accepted_restore103.old204_descriptors_literal===true);
+ ck("selected whole packet exact peer",A.selection.complete===P.complete_source_selection.text);
+ ck("whole inverse exact peer",A.whole_inverses.complete===P.complete_current_inverse.text);
+ ck("source selection rows exact plan",same(S.rows,N.groups.prefixphysical01));
+ ck("single independent cohort",same(Object.keys(N.groups),["prefixphysical01"]));
+ ck("exact six sources",S.rows.length===6&&S.sources.length===6);
+ ck("exact18 endpoints",S.rows.reduce((n,x)=>n+x.endpoints.length,0)===18);
+ ck("exact38076 source bytes",S.rows.reduce((n,x)=>n+x.source_pin.bytes,0)===38076);
+ const modules=new Set(S.rows.map(x=>x.module)),restored=new Set(R.dependency_order),seen=new Set(restored);
+ for(const item of S.sources){
+   const r=item.row;
+   ck(r.short+" complete source identity",same(H.textPin(item.complete_source),pin(r.source_pin)));
+   ck(r.short+" exact ordered selected row",same(r,S.rows[S.sources.indexOf(item)]));
+   ck(r.short+" no accepted module execution",!restored.has(r.module));
+   ck(r.short+" topological import closure",item.imports.every(x=>seen.has(x)));
+   seen.add(r.module);
+ }
+ ck("eight exact imported edges",S.source_import_edges.length===8);
+ ck("two pending edges only",S.source_import_edges.filter(x=>modules.has(x.provider)).length===2);
+ ck("physical clock excluded",!S.rows.some(x=>x.module.includes("PhysicalCollarClock")));
+ ck("fixed3 excluded",!S.rows.some(x=>["EightBulkPrefixWindow","EightBulkActualWindowPrefix","EightBulkActualWindowClosure"].includes(x.short)));
+ ck("original pinned runtime unchanged",same(N.runtime,O.runtime));
+ ck("original resource caps unchanged",same(N.limits,O.limits));
+ ck("allowed axioms unchanged",same(N.allowed_axioms,["propext","Classical.choice","Quot.sound"]));
+ ck("no accepted compile replay or original artifacts",N.accepted_old_compile===0&&N.accepted_old_replay===0&&N.original_artifact_requests===0);
+ ck("exact frozen provenance checkpoint",N.source_checkpoint==="a96e3f284a3f9f5ab2c2d4af08965f59eec132ab");
+ ck("current active plan exact old pin",same(H.textPin(load("RootSixPreviousActivePlanText")),pin(A.current_activation_baseline.plan)));
+ ck("current active workflow exact old pin",same(H.textPin(load("RootSixPreviousActiveWorkflowText")),pin(A.current_activation_baseline.workflow)));
+ ck("current active bootstrap exact old pin",same(H.textPin(load("RootSixPreviousActiveBootstrapText")),pin(A.current_activation_baseline.bootstrap)));
+ const W=load("RootSixWorkflowText");
+ ck("exclusive noncancelling cohort",W.includes("group: e8-root190-prefix-physical01-exclusive\n  cancel-in-progress: false"));
+ ck("max parallel one",W.includes("max-parallel: 1"));
+ ck("exact cohort only",W.includes("cohort: [prefixphysical01]"));
+ ck("pinned plan digest in workflow",W.includes(load("RootSixPlanPin").sha256));
+ ck("pinned plan controller gate identities",["RootSixPlanPin","RootSixControllerPin","RootSixGatePin"].every(k=>W.includes(load(k).git_blob_sha)&&W.includes(load(k).sha256)));
+ ck("exact ten activation entries",C.activation_entries.length===10&&same(C.activation_entries,F.activation_entries)&&same(C.activation_entries,P.activation_entries)&&same(C.activation_entries,A.activation_entries));
+ ck("current head exact lease",load("Root190LiveRef").object.sha==="1843eb1d080dd3331438de7a3f9e6dff2dd78773");
+ ck("current head exact base tree",load("Root190LiveCommit").tree.sha==="c18be06aeab2026d2f1564721e99829639fb08b8");
+ const T=load("RootSixActivationOnlyPrediction");
+ ck("exact live control graft prediction",T.base_tree==="c18be06aeab2026d2f1564721e99829639fb08b8"&&T.predicted_tree==="8ab8ccc7f5f20cdc16a7c000b434a897ac995674");
+ ck("only three explicit control replacements",Object.keys(T.declared_replacements).length===3);
+ const report={schema:"p196.root190.combined-six-controls-adoption.v1",status:checks.every(x=>x.pass)?"ROOT_ADOPTED_COMBINED6_CONTROL_ACTIVATION_PENDING":"ROOT_REJECTED_COMPOSITION",author:expected.author,independent_peer:expected.peer,handoff:load("RootSixFinalHandoffPin"),current_controls:C.current_controls,accepted_restore:load("RootSixRestorePin"),selected_rows:S.rows,original_import_edges:S.source_import_edges,current_head:"1843eb1d080dd3331438de7a3f9e6dff2dd78773",current_tree:"c18be06aeab2026d2f1564721e99829639fb08b8",activation_entries:C.activation_entries,exact_replacements:load("RootSixExactReplacements"),activation_only_prediction:T.predicted_tree,checks,counts:{pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length,source_modules:6,endpoints:18,accepted_provider_modules:103},scope:"Current-control composition only. Reuses closed source and control reviews; no predicate, native, replay, accepted binary acquisition or theorem admission.",active_jobs_preserved:{D5:52598866327,D6:52593336571},accepted_fixed3:"925003c391330ab984c07c75d9555310c71c0608",custody_guard:"8bdc7702e4b984e4ad611c30b24a7530e3e96953",physical_clock633:"EXCLUDED_PENDING_SOLE_NATIVE_OWNER",HeadRigid7:"UNPROVED",P196:"UNRESOLVED"};
+ store("RootSixComposition",report);return report;
+}
