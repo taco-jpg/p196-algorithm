@@ -16,6 +16,14 @@ The accepted exceptional-pair bound `Fusion196.Incoming.exceptional_next_four` i
 
 If an exceptional hit occurs at t+1 before the next strict record u, `exceptional_record_delay` forces u ≥ t+3 and identifies equality exactly by 16S(t) > 11B. Here t < u and B is the record before u.
 
+## Exact boundary and first-hit semantics
+
+`P196/MassRecords/FirstClock.lean.txt` proves six public theorems. Its `prefix_iff` handles every finite N, including zero. Absence of a hit through N is equivalent to the scalar gap at sources 100 ≤ t < N and one possible exceptional-ratio defect test at N−1. `prefix_lookahead` shows that checking the same scalar inequality through source N suffices. `window_arithmetic_iff` removes even the last defect test for a **single** complete strict-record window since the exceptional step cannot be its closing edge and the forced doubling is inside the same window.
+
+Suppose t is the first source of a digit-sum doubling. `locate_first` proves that the first palindrome occurs at t if the last exceptional-ratio boundary test fails, and at t+1 exactly if that test passes. `massFirst_iff` characterizes a first palindrome at time t+1 by the arithmetic prefix, previous boundary and the exact current doubling or exceptional pattern with two forced later doublings. Its input d,L is the actual canonical row at t.
+
+`transport_frontier` consumes an existing first-hit iff with the quantifier order and conjunctions of [FullProfiledFrontier](https://github.com/taco-jpg/p196-algorithm/blob/24312e308a8bac32b6d3105f1531c98e688690c3/research/checkpoints/serotine11-first-hit/P196/Direct196Nongrowth/FullProfiledFrontier.lean.txt). It replaces both the no-earlier-hit and terminal palindrome hypotheses by `MassFirst`, preserving the supplied predicate F on the identical t,L,d and preserving its original cutoff b. The imported audit instantiates b=110 with F and the provider as explicit parameters. The historic binary dependency closure is unavailable in this checkout, so no direct native application of the historic 110 provider is claimed. The unconditional all-time and finite-window results above do not depend on that application.
+
 ## Exact test at one ordinary step
 
 In `P196/MassRecords/Ratio.lean.txt`, `palindrome_iff_mass_clear` takes any canonical positive n, width L and actual digit row d. Let S be its digit sum, T the digit sum after one reverse-and-add, and q the full row of mirrored sums. A palindrome is reached in that step exactly if either
@@ -47,7 +55,9 @@ The first two modules use only `P196.Foundations.LychrelDigitSums`, unchanged so
 
 * Windows passed all stages in `logs/Windows-01`. The imported Ratio object was reused unchanged. Its source and object hashes are in the preceding receipt. The global theorem and jump criterion use propext, Classical.choice and Quot.sound.
 
-* Arithmetic passed all stages in `logs/Arithmetic-02` after the retained field-notation failure in 01. It adds the unchanged [LowSafety provider at 2ad0ace6](https://github.com/taco-jpg/p196-algorithm/tree/2ad0ace66bc236a9481a8fe637a59337a1771cf8/research/checkpoints/incoming-alias-196), source 1ffce7048c35be67a2fce4bb7e70b3f1f87042accc0bf77b0d23f7d811612952, object fbc687fdef9f85406f59805f71f8d81295aecd6abbc41ed396b91f2dbcf1e9d9, with its original TerminalSaturation.Least closure. Use that checkpoint's object and dependency receipts before importing Arithmetic. The accepted Ratio and Windows objects were unchanged. Six global theorems use the standard axiom union. The local two-doubling theorem uses only propext and Quot.sound.
+* Arithmetic passed all stages in `logs/Arithmetic-02` after the retained field-notation failure in 01. It adds the unchanged [LowSafety provider at 2ad0ace6](https://github.com/taco-jpg/p196-algorithm/tree/2ad0ace66bc236a9481a8fe637a59337a1771cf8/research/checkpoints/incoming-alias-196), source 1ffce7048c35be67a2fce4bb7e70b3f1f87042accc0bf77b0d23f7d811612952, object fbc687fdef9f85406f59805f71f8d81295aecd6abbc41ed396b91f2dbcf1e9d9, with its original TerminalSaturation.Least closure. Use that checkpoint's object and dependency receipts before importing Arithmetic. The accepted Ratio and Windows objects were unchanged. Six additional theorems use the standard axiom union. The local two-doubling theorem uses only propext and Quot.sound.
+
+* FirstClock passed all stages in `logs/FirstClock-02`. Attempt 01 retained an unfolded-definition mismatch and two syntactically different clock expressions in arithmetic automation. The final proof uses the same mathematical statements. Each theorem uses only propext, Classical.choice and Quot.sound.
 
 Run from a scratch directory with the accepted Foundation object in `P196/Foundations`, the pinned compiler and official lean4checker on PATH and LEAN_PATH set to the scratch directory. Restore the .lean.txt files as .lean with the same relative paths. For each module NAME in order, the commands are
 
