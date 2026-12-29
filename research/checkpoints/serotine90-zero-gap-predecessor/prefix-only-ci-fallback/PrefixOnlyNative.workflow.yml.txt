@@ -1,0 +1,61 @@
+# NOT_EXECUTED_NOT_DEPLOYED.
+# Stored as a .yml.txt research artifact, outside .github/workflows.
+# Root may adopt this only after the native owners release the two-module scope.
+name: Root179 two Prefix-only incoming inverses
+on:
+  push:
+    branches:
+      - research/serotine90-zero-gap-predecessor-20261224
+    paths:
+      - .github/workflows/serotine90-prefix-only-incoming.yml
+permissions:
+  contents: read
+concurrency:
+  group: serotine90-prefix-only-incoming
+  cancel-in-progress: false
+jobs:
+  two_new_modules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      LEAN_NUM_THREADS: "1"
+      LC_ALL: C
+    steps:
+      - name: Checkout the exact existing research-branch commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check reviewed template identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/prefix-only-ci-fallback/PrefixOnlyNative.py)" = "9d46ecd125a1f277ea85da0ce0f2ff7293d78c64"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/prefix-only-ci-fallback/Manifest.json)" = "a8106383c1efe29da80e3d3ab23395dc2f258522"
+      - name: Install elan using the existing repository CI setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/p196-prefix-elan-init.sh"
+          sha256sum "$RUNNER_TEMP/p196-prefix-elan-init.sh"
+          sh "$RUNNER_TEMP/p196-prefix-elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Authenticate archived providers and check only the two new modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/serotine90-zero-gap-predecessor/prefix-only-ci-fallback/PrefixOnlyNative.py \
+            --manifest research/checkpoints/serotine90-zero-gap-predecessor/prefix-only-ci-fallback/Manifest.json \
+            --evidence "$RUNNER_TEMP/p196-prefix-only-evidence" \
+            --execute
+      - name: Preserve every completed and failed stage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-prefix-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-prefix-only-evidence
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: warn
+          retention-days: 30
