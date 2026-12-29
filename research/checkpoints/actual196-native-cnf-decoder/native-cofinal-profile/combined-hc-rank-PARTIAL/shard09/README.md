@@ -1,0 +1,1 @@
+Partial only: shard09 verifies C graph checks33–39,41–45, 12 modules/48 endpoints. Cumulative116/175 modules/350 endpoints checked. Final C certificate/coverage/combined theorem pending. Original source-only custody a41b8f0f9798e7a8ad258d332b2ccea7b6997f2f.
