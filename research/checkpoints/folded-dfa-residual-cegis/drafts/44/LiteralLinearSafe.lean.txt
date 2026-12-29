@@ -1,0 +1,72 @@
+import LiteralFixedDepthCheck
+namespace Fusion196.LiteralLinearSafe
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralFixedDepthCheck
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A SINGLE fixed literal physical cap profile accepted at
+unbounded exponents forces EVERY fixed-depth test to fail.
+The same p,x,s is outside the quantifier over D. -/
+theorem unbounded_accepted_all_checks_false {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (p : List Nat) (x : Nat) (s : Word)
+    (hacc : ∀ L : Nat, ∃ m, L≤m ∧ M.accepts (bandFamily p x s m)) :
+    ∀ D, checkFixedDepth p x s D=false := by
+  intro D
+  cases hh : checkFixedDepth p x s D with
+  | false => rfl
+  | true =>
+    obtain ⟨m,hm,hmacc⟩ := hacc (2*D+1)
+    exact False.elim (checked_fixed_depth_rejects M hc hs p x s D m hm hh hmacc)
+
+/-- Pure arithmetic consequence of every fixed-depth test failing.
+Even exponents NOT accepted by M are original BadWord-free through
+floor((m-1)/2), uniformly for each positive exponent independently.
+No assertion for later time or eventual numerical palindrome. -/
+theorem all_checks_false_linear_no_bad (p : List Nat) (x : Nat) (s : Word)
+    (hphys : Physical (bandFamily p x s 1))
+    (hcheck : ∀ D, checkFixedDepth p x s D=false)
+    (m : Nat) (hm : 0<m) (d : Nat) (hd : d≤(m-1)/2) :
+    ¬FiniteBad (wordAt d (bandFamily p x s m)) := by
+  intro hb
+  have htrue := (checkFixedDepth_iff p x s d m (by omega)).mpr
+    ⟨hphys,⟨d,by omega,hb⟩⟩
+  rw [hcheck d] at htrue
+  contradiction
+
+/-- Stronger exact first-hit lower bound for every (possibly
+unaccepted) positive exponent of the same literal cap profile. -/
+theorem unbounded_accepted_first_bad_later {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (p : List Nat) (x : Nat) (s : Word)
+    (hphys : Physical (bandFamily p x s 1))
+    (hacc : ∀ L : Nat, ∃ m, L≤m ∧ M.accepts (bandFamily p x s m))
+    (m : Nat) (hm : 0<m) (d : Nat)
+    (hbad : FirstBadAt (bandFamily p x s m) d) :
+    (m-1)/2<d := by
+  have hcheck := unbounded_accepted_all_checks_false M hc hs p x s hacc
+  apply Classical.byContradiction
+  intro h
+  exact all_checks_false_linear_no_bad p x s hphys hcheck m hm d (by omega) hbad.1
+
+/-- The same physical fixed profile, required at EVERY finite depth,
+and explicit linearly growing forbidden-pattern-free horizon for
+ALL m>0. Not an actual infinite path or individual infinite orbit. -/
+def LinearBadFree (p : List Nat) (x : Nat) (s : Word) : Prop :=
+  Physical (bandFamily p x s 1) ∧ (∀ D, checkFixedDepth p x s D=false) ∧
+    ∀ m, 0<m → ∀ d≤(m-1)/2, ¬FiniteBad (wordAt d (bandFamily p x s m))
+
+theorem unbounded_accepted_linear_badfree {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (p : List Nat) (x : Nat) (s : Word)
+    (hphys : Physical (bandFamily p x s 1))
+    (hacc : ∀ L : Nat, ∃ m, L≤m ∧ M.accepts (bandFamily p x s m)) :
+    LinearBadFree p x s := by
+  have hcheck := unbounded_accepted_all_checks_false M hc hs p x s hacc
+  exact ⟨hphys,hcheck,all_checks_false_linear_no_bad p x s hphys hcheck⟩
+
+#print axioms unbounded_accepted_all_checks_false
+#print axioms all_checks_false_linear_no_bad
+#print axioms unbounded_accepted_first_bad_later
+#print axioms unbounded_accepted_linear_badfree
+end Fusion196.LiteralLinearSafe

@@ -1,0 +1,109 @@
+import LiteralLinearSafe
+import CompactBandCaps
+namespace Fusion196.CompactLinearSafe
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralLinearSafe
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.CompactBandCaps
+open Native610.RunLengthControl Native610.SixUniformAlternative
+open Native610.CarryCycle Native610.PulseAlphabetAncestry Native610.TargetLocalization Native610.TargetEmitted
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Physical concatenation of existing exact prefix and output
+residual witnesses. Produce an ORIGINAL completed Step, preserving
+literal terminal extra and center, independently of DFA acceptance. -/
+theorem residual_concat_step {N : Nat} (M : DFA N) (k : Key N)
+    (p : List Nat) (v : Word) (hp : PrefixWitness M k.1 k.2 p)
+    (hv : OutputResidual M k v) :
+    ∃ w : Word, Step w ⟨p++v.pairs,v.center⟩ := by
+  obtain ⟨g,inp,hg,hw,_⟩ := hp
+  obtain ⟨u,⟨t,ys,r,hwt,hr,hrs,hrc,hvp,hvc⟩,_⟩ := hv
+  have hseg := walk_to_segment (walk_append hw hwt)
+  have hter := (Table.terminal_sound _ hr).2
+  have hTerminal : Terminal t u.center := by rw [←hrs,←hrc]; exact hter.1
+  have hstep := hseg.finish ⟨g,hg,rfl⟩ u.center hTerminal
+  refine ⟨⟨inp++u.pairs,u.center⟩,?_⟩
+  rw [hvp,hvc]
+  simpa only [←hrs,←hrc,hter.2.1,hter.2.2,List.append_assoc] using hstep
+
+/-- Contraction to a single copy preserves exact physical word
+legality from ANY positive exponent, with same head and center. -/
+theorem physical_one_of_positive_band (p : List Nat) (x : Nat) (s : Word)
+    (m : Nat) (hm : 0<m) (h : Physical (bandFamily p x s m)) :
+    Physical (bandFamily p x s 1) := by
+  have hpre := h.1
+  refine ⟨?_,h.2.1,?_⟩
+  · cases m with
+    | zero => omega
+    | succ m =>
+      cases p with
+      | nil =>
+        change 0<x ∧ x≤18 ∧ ∀ a∈List.replicate m x++s.pairs,a≤18 at hpre
+        change 0<x ∧ x≤18 ∧ ∀ a∈s.pairs,a≤18
+        exact ⟨hpre.1,hpre.2.1,fun a ha=>hpre.2.2 a (by simp [ha])⟩
+      | cons b bs =>
+        change 0<b ∧ b≤18 ∧ ∀ a∈bs++List.replicate (m+1) x++s.pairs,a≤18 at hpre
+        change 0<b ∧ b≤18 ∧ ∀ a∈bs++[x]++s.pairs,a≤18
+        refine ⟨hpre.1,hpre.2.1,?_⟩
+        intro a ha
+        simp only [List.mem_append,List.mem_singleton] at ha
+        apply hpre.2.2
+        rcases ha with (ha|ha)|ha
+        · simp [ha]
+        · simp [ha]
+        · simp [ha]
+  · intro hh
+    have hl := congrArg List.length hh
+    simp [bandFamily] at hl
+
+theorem compact_occurrence_physical {N : Nat} (M : DFA N) (P : CapProfile N)
+    (t m : Nat) (h : CompactBandOccurs M P t m) :
+    Physical (bandFamily P.left 6 P.right m) := by
+  obtain ⟨a,_,_,_,_,_,_,hp,_,hv,_⟩ := h
+  obtain ⟨w,hw⟩ := residual_concat_step M P.first P.left _ hp hv
+  have hphys := step_target_physical hw
+  simpa [bandFamily,List.append_assoc] using hphys
+
+/-- Under precisely original LongSix and hypothetical original
+Closed/Safe seed DFA, there is a SINGLE cofinal compact profile P,
+independent of every later depth D. Its virtual caps are actual-
+derived but not assumed to be actual complete orbit words.
+Every positive exponent in that fixed profile is linearly bad-free. -/
+theorem cofinal_compact_linear_safe {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ P∈capProfiles N, LinearBadFree P.left 6 P.right ∧
+      ∀ B L, ∃ t m, B≤t ∧ L≤m ∧ CompactBandOccurs M P t m := by
+  obtain ⟨P,hP,hco⟩ := cofinal_compact_profile M hc hseed hL
+  obtain ⟨t,m,_,hm,hocc⟩ := hco 0 1
+  have hp := physical_one_of_positive_band P.left 6 P.right m (by omega)
+    (compact_occurrence_physical M P t m hocc)
+  have hacc : ∀ L : Nat, ∃ m, L≤m ∧ M.accepts (bandFamily P.left 6 P.right m) := by
+    intro L
+    obtain ⟨t,m,_,hm,hocc⟩ := hco 0 L
+    obtain ⟨a,_,_,_,_,_,_,_,_,_,ha⟩ := hocc
+    exact ⟨m,hm,ha⟩
+  exact ⟨P,hP,unbounded_accepted_linear_badfree M hc hs P.left 6 P.right hp hacc,hco⟩
+
+/-- Exact original trichotomy from #610: cofinal emitted target4/9,
+cofinal spatial defects, or ONE compact six profile independent of
+depth, with the stated linear virtual no-BadWord lower bound.
+The first two branches are not excluded by this theorem. -/
+theorem actual_alternative_compact_linear_safe {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) :
+    Cofinal emittedTargetList ∨ Cofinal defectSites ∨
+      ∃ P∈capProfiles N, LinearBadFree P.left 6 P.right ∧
+        ∀ B L, ∃ t m, B≤t ∧ L≤m ∧ CompactBandOccurs M P t m := by
+  rcases actual_target_or_defect_or_long_six with h|h|h
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr (cofinal_compact_linear_safe M hc hs hseed h))
+
+#print axioms residual_concat_step
+#print axioms physical_one_of_positive_band
+#print axioms compact_occurrence_physical
+#print axioms cofinal_compact_linear_safe
+#print axioms actual_alternative_compact_linear_safe
+end Fusion196.CompactLinearSafe
