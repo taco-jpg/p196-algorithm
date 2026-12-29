@@ -1,0 +1,338 @@
+import StreamEntryScan
+import SingletonDFAConverse
+namespace Fusion196.TaggedEntryScan
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralThreeCopyBadWord
+open Fusion196.PeriodClockEntry Fusion196.CompactEntryScan Fusion196.StreamEntryScan
+open Native790.UniformCycleDFA Native790.BasinSeparator Native790.SingletonDFAConverse
+set_option autoImplicit false
+set_option Elab.async false
+
+inductive Outcome where
+  | badRow (d : Nat)
+  | entryRow (e : Nat) (C : LimitCap) (m : Nat)
+  | noEvent
+
+def Outcome.numericIndex : Outcome→Option Nat
+  | .badRow d=>some (d+1)
+  | _=>none
+
+def EntryEvent (T : Nat) (s : Option ClockTrace) (e : Nat) : Prop :=
+  ∃ C m,UniformCycle C T ∧ Entry C T e m ∧ traceMatches T s C
+
+def NoEventAt (T : Nat) (s : Option ClockTrace) (e : Nat) : Prop :=
+  ¬FiniteBad (orbit e).word ∧ ¬EntryEvent T s e
+
+/-- A passing actual entry cannot share a row with original bad.
+We still give bad the explicit priority in the executable tagger. -/
+theorem entry_event_nonbad (T e m : Nat) (C : LimitCap)
+    (hc : UniformCycle C T) (he : Entry C T e m) :
+    ¬FiniteBad (orbit e).word := by
+  rw [he.2.1]
+  intro hb
+  have h0 := hc.2.2.2.2.2 0 hc.2.2.1
+  change ¬FiniteBad (C.word 1) at h0
+  exact h0 ((finiteBad_positive_band_iff C.left C.symbol C.right m
+    (by have := he.1;omega)).mp hb)
+
+theorem no_simultaneous (T : Nat) (s : Option ClockTrace) (e : Nat) :
+    ¬(FiniteBad (orbit e).word ∧ EntryEvent T s e) := by
+  rintro ⟨hb,C,m,hc,he,_⟩
+  exact entry_event_nonbad T e m C hc he hb
+
+theorem rowEntries_members (T e : Nat) (s : Option ClockTrace) (C : LimitCap) (m : Nat)
+    (hp : prefixSafe e=true) :
+    (C,m)∈rowEntries T s (orbit e).word true ↔
+      UniformCycle C T ∧ Entry C T e m ∧ traceMatches T s C := by
+  rw [←hp,rowEntries_actual]
+  simp only [List.mem_filter,compactEntrySearch_exact,traceOK_iff,and_assoc]
+
+theorem rowEntries_head_none (T e : Nat) (s : Option ClockTrace) (hp : prefixSafe e=true) :
+    (rowEntries T s (orbit e).word true).head?=none ↔ ¬EntryEvent T s e := by
+  rw [List.head?_eq_none_iff,List.eq_nil_iff_forall_not_mem]
+  constructor
+  · intro h
+    rintro ⟨C,m,hC,he,ht⟩
+    exact h (C,m) ((rowEntries_members T e s C m hp).mpr ⟨hC,he,ht⟩)
+  · intro h a ha
+    exact h ⟨a.1,a.2,(rowEntries_members T e s a.1 a.2 hp).mp ha⟩
+
+/-- Explicit bad-first priority, no checker invocation on a bad
+row. When continuing, all earlier rows have been checked nonbad. -/
+def tagAt (T : Nat) (s : Option ClockTrace) (e : Nat) (w : Word) : Option Outcome :=
+  if decide (FiniteBad w) then some (.badRow e)
+  else (rowEntries T s w true).head?.map (fun a=>.entryRow e a.1 a.2)
+
+theorem tagAt_bad_priority (T : Nat) (s : Option ClockTrace) (e : Nat) (w : Word)
+    (h : FiniteBad w) : tagAt T s e w=some (.badRow e) := by
+  simp [tagAt,h]
+
+theorem tagAt_none_iff (T e : Nat) (s : Option ClockTrace) (hp : prefixSafe e=true) :
+    tagAt T s e (orbit e).word=none ↔ NoEventAt T s e := by
+  unfold tagAt NoEventAt
+  by_cases hb : FiniteBad (orbit e).word
+  · simp [hb]
+  · simp only [decide_eq_false_iff_not.mpr hb,Bool.false_eq_true,if_false,hb,not_false_eq_true,true_and]
+    cases he : (rowEntries T s (orbit e).word true).head? with
+    | none => simp [((rowEntries_head_none T e s hp).mp he)]
+    | some a =>
+      obtain ⟨xs,hxs⟩ := List.head?_eq_some_iff.mp he
+      have hm : a∈rowEntries T s (orbit e).word true := by rw [hxs];exact List.mem_cons_self
+      have hh : EntryEvent T s e := ⟨a.1,a.2,(rowEntries_members T e s a.1 a.2 hp).mp hm⟩
+      simp [hh]
+
+/-- Specification in source-row coordinates. A bad source row d
+will be converted to numerical index d+1 independently. -/
+def ScanSpec (T : Nat) (s : Option ClockTrace) (e n : Nat) : Outcome→Prop
+  | .badRow d=>e≤d ∧ d≤e+n ∧ FirstFoldHit d ∧
+    (∀ j,e≤j→j<d→NoEventAt T s j)
+  | .entryRow d C m=>e≤d ∧ d≤e+n ∧ UniformCycle C T ∧ Entry C T d m ∧ traceMatches T s C ∧
+    (∀ j,e≤j→j<d→NoEventAt T s j)
+  | .noEvent=>∀ j,e≤j→j≤e+n→NoEventAt T s j
+
+theorem tagAt_some_spec (T e n : Nat) (s : Option ClockTrace) (hp : prefixSafe e=true)
+    (r : Outcome) (h : tagAt T s e (orbit e).word=some r) :
+    ScanSpec T s e n r := by
+  unfold tagAt at h
+  by_cases hb : FiniteBad (orbit e).word
+  · simp [hb] at h
+    subst r
+    exact ⟨by omega,by omega,⟨hb,(prefixSafe_iff e).mp hp⟩,by intro j h1 h2;omega⟩
+  · simp [hb] at h
+    cases he : (rowEntries T s (orbit e).word true).head? with
+    | none => simp [he] at h
+    | some a =>
+      simp [he] at h
+      obtain ⟨C,m,rfl,rfl⟩ := h
+      obtain ⟨xs,hxs⟩ := List.head?_eq_some_iff.mp he
+      have hm : (C,m)∈rowEntries T s (orbit e).word true := by rw [hxs];exact List.mem_cons_self
+      obtain ⟨hC,hentry,ht⟩ := (rowEntries_members T e s C m hp).mp hm
+      exact ⟨by omega,by omega,hC,hentry,ht,by intro j h1 h2;omega⟩
+
+theorem extend_spec (T e n : Nat) (s : Option ClockTrace) (r : Outcome)
+    (he : NoEventAt T s e) (h : ScanSpec T s (e+1) n r) :
+    ScanSpec T s e (n+1) r := by
+  cases r with
+  | badRow d =>
+    obtain ⟨hlo,hhi,hbad,hpre⟩ := h
+    refine ⟨by omega,by omega,hbad,?_⟩
+    intro j hj hj'
+    by_cases hEq : j=e
+    · exact hEq ▸ he
+    · exact hpre j (by omega) hj'
+  | entryRow d C m =>
+    obtain ⟨hlo,hhi,hC,hentry,ht,hpre⟩ := h
+    refine ⟨by omega,by omega,hC,hentry,ht,?_⟩
+    intro j hj hj'
+    by_cases hEq : j=e
+    · exact hEq ▸ he
+    · exact hpre j (by omega) hj'
+  | noEvent =>
+    intro j hj hj'
+    by_cases hEq : j=e
+    · exact hEq ▸ he
+    · exact h j (by omega) (by omega)
+
+/-- The tagged runner stops at first bad or first certificate
+entry, whichever row is earlier; none means this bounded horizon
+has neither event. Inclusive row horizon, original updates counted. -/
+def taggedFrom (T : Nat) (s : Option ClockTrace) (e : Nat) (w : Word) :
+    Nat→Outcome×Nat
+  | 0=>((tagAt T s e w).getD .noEvent,0)
+  | n+1=>
+    match tagAt T s e w with
+    | some r=>(r,0)
+    | none=>
+      let r:=taggedFrom T s (e+1) (stepWord w) n
+      (r.1,r.2+1)
+
+theorem taggedFrom_count (T e n : Nat) (s : Option ClockTrace) (w : Word) :
+    (taggedFrom T s e w n).2≤n := by
+  induction n generalizing e w with
+  | zero => simp [taggedFrom]
+  | succ n ih =>
+    simp only [taggedFrom]
+    split
+    · omega
+    · have h := ih (e+1) (stepWord w)
+      omega
+
+theorem taggedFrom_spec (T e n : Nat) (s : Option ClockTrace) (hp : prefixSafe e=true) :
+    ScanSpec T s e n (taggedFrom T s e (orbit e).word n).1 := by
+  induction n generalizing e with
+  | zero =>
+    simp only [taggedFrom]
+    cases h : tagAt T s e (orbit e).word with
+    | none =>
+      intro j hj hj'
+      have he : j=e := by omega
+      subst j
+      exact (tagAt_none_iff T e s hp).mp h
+    | some r => exact tagAt_some_spec T e 0 s hp r h
+  | succ n ih =>
+    simp only [taggedFrom]
+    cases h : tagAt T s e (orbit e).word with
+    | some r => exact tagAt_some_spec T e (n+1) s hp r h
+    | none =>
+      have he := (tagAt_none_iff T e s hp).mp h
+      have hnext : prefixSafe (e+1)=true := by rw [prefixSafe_succ,hp];simp [he.1]
+      rw [←orbit_word_next]
+      exact extend_spec T e n s _ he (ih (e+1) hnext)
+
+def taggedScan (T H : Nat) (s : Option ClockTrace := none) : Outcome×Nat :=
+  taggedFrom T s 0 seed H
+
+theorem taggedScan_spec (T H : Nat) (s : Option ClockTrace) :
+    ScanSpec T s 0 H (taggedScan T H s).1 :=
+  taggedFrom_spec T 0 H s rfl
+
+theorem taggedScan_count (T H : Nat) (s : Option ClockTrace) : (taggedScan T H s).2≤H :=
+  taggedFrom_count T 0 H s seed
+
+theorem bad_outcome_numeric (T H d : Nat) (s : Option ClockTrace)
+    (h : (taggedScan T H s).1=.badRow d) :
+    d≤H ∧ FirstPositiveHit (d+1) ∧ ∀ j<d,¬EntryEvent T s j := by
+  have hs := taggedScan_spec T H s
+  rw [h] at hs
+  obtain ⟨_,hb,hfirst,he⟩ := hs
+  exact ⟨by omega,(first_hit_index d).mp hfirst,fun j hj=>(he j (by omega) hj).2⟩
+
+theorem entry_outcome_checker (T H e : Nat) (s : Option ClockTrace) (C : LimitCap) (m : Nat)
+    (h : (taggedScan T H s).1=.entryRow e C m) :
+    e≤H ∧ Checker (cycleDFA C T e) ∧ traceMatches T s C ∧ ∀ j<e,NoEventAt T s j := by
+  have hs := taggedScan_spec T H s
+  rw [h] at hs
+  obtain ⟨_,hb,hC,hm,ht,he⟩ := hs
+  exact ⟨by omega,cycleDFA_checker C T e m hC hm,ht,fun j hj=>he j (by omega) hj⟩
+
+theorem entry_outcome_lychrel (T H e : Nat) (s : Option ClockTrace) (C : LimitCap) (m : Nat)
+    (h : (taggedScan T H s).1=.entryRow e C m) : Lychrel196.IsLychrel 196 :=
+  seed_outside_iff_lychrel.mp (checker_seed_outside _ (entry_outcome_checker T H e s C m h).2.1)
+
+theorem no_outcome_bounded_iff (T H : Nat) (s : Option ClockTrace) :
+    (taggedScan T H s).1=.noEvent ↔
+      (∀ k,0<k→k≤H+1→¬Lychrel196.Palindrome (Lychrel196.orbit 196 k)) ∧
+        (∀ j≤H,¬EntryEvent T s j) := by
+  constructor
+  · intro he
+    have hs := taggedScan_spec T H s
+    rw [he] at hs
+    exact ⟨(prefix_nonbad_iff_no_positive_palindrome (H+1)).mp
+      (fun d hd=>(hs d (by omega) (by omega)).1),fun j hj=>(hs j (by omega) (by omega)).2⟩
+  · rintro ⟨hbad,hentry⟩
+    have hs := taggedScan_spec T H s
+    cases he : (taggedScan T H s).1 with
+    | noEvent => rfl
+    | badRow d =>
+      rw [he] at hs
+      obtain ⟨_,hhi,hfirst,_⟩ := hs
+      exact False.elim (hbad (d+1) (by omega) (by omega) ((first_hit_index d).mp hfirst).2.1)
+    | entryRow e C m =>
+      rw [he] at hs
+      obtain ⟨_,hhi,hC,he',ht,_⟩ := hs
+      exact False.elim (hentry e (by omega) ⟨C,m,hC,he',ht⟩)
+
+theorem bad_outcome_iff (T H d : Nat) (s : Option ClockTrace) :
+    (taggedScan T H s).1=.badRow d ↔
+      d≤H ∧ FirstFoldHit d ∧ ∀ j<d,¬EntryEvent T s j := by
+  constructor
+  · intro h
+    obtain ⟨hb,hfirst,hpre⟩ := bad_outcome_numeric T H d s h
+    exact ⟨hb,(first_hit_index d).mpr hfirst,hpre⟩
+  · rintro ⟨hd,hfirst,hpre⟩
+    have hs := taggedScan_spec T H s
+    cases he : (taggedScan T H s).1 with
+    | noEvent =>
+      rw [he] at hs
+      exact False.elim ((hs d (by omega) (by omega)).1 hfirst.1)
+    | badRow j =>
+      rw [he] at hs
+      obtain ⟨_,hHi,hj,hbefore⟩ := hs
+      have hEq : j=d := by
+        by_cases hlt : j<d
+        · exact False.elim (hfirst.2 j hlt hj.1)
+        · by_cases hlt' : d<j
+          · exact False.elim (hj.2 d hlt' hfirst.1)
+          · omega
+      subst j
+      rfl
+    | entryRow j C m =>
+      rw [he] at hs
+      obtain ⟨_,_,hC,he',ht,hbefore⟩ := hs
+      by_cases hj : j<d
+      · exact False.elim (hpre j hj ⟨C,m,hC,he',ht⟩)
+      · by_cases hd' : d<j
+        · exact False.elim ((hbefore d (by omega) hd').1 hfirst.1)
+        · have hEq : j=d := by omega
+          subst j
+          exact False.elim (entry_event_nonbad T d m C hC he' hfirst.1)
+
+def Outcome.eventRow : Outcome→Option Nat
+  | .badRow d=>some d
+  | .entryRow e _ _=>some e
+  | .noEvent=>none
+
+theorem tagAt_eventRow (T e : Nat) (s : Option ClockTrace) (w : Word) (r : Outcome)
+    (h : tagAt T s e w=some r) : r.eventRow=some e := by
+  unfold tagAt at h
+  split at h
+  · have he := Option.some.inj h
+    subst r
+    rfl
+  · cases he : (rowEntries T s w true).head? with
+    | none => simp [he] at h
+    | some a =>
+      simp [he] at h
+      obtain ⟨C,m,rfl,rfl⟩ := h
+      rfl
+
+theorem taggedFrom_updates_to_event (T e n d : Nat) (s : Option ClockTrace) (w : Word)
+    (h : (taggedFrom T s e w n).1.eventRow=some d) :
+    d=e+(taggedFrom T s e w n).2 := by
+  induction n generalizing e w with
+  | zero =>
+    simp only [taggedFrom] at h ⊢
+    cases he : tagAt T s e w with
+    | none => simp [he,Outcome.eventRow] at h
+    | some r =>
+      simp only [he,Option.getD_some] at h
+      have hr := tagAt_eventRow T e s w r he
+      have hd : d=e := Option.some.inj (h.symm.trans hr)
+      omega
+  | succ n ih =>
+    simp only [taggedFrom] at h ⊢
+    split at h
+    · rename_i r hr
+      have hh := tagAt_eventRow T e s w r hr
+      have hd : d=e := Option.some.inj (h.symm.trans hh)
+      omega
+    · have hh := ih (e+1) (stepWord w) h
+      omega
+
+theorem taggedScan_updates_to_event (T H d : Nat) (s : Option ClockTrace)
+    (h : (taggedScan T H s).1.eventRow=some d) : (taggedScan T H s).2=d := by
+  simpa [taggedScan] using (taggedFrom_updates_to_event T 0 H d s seed h).symm
+
+#print axioms bad_outcome_iff
+#print axioms tagAt_eventRow
+#print axioms taggedFrom_updates_to_event
+#print axioms taggedScan_updates_to_event
+#print axioms entry_event_nonbad
+#print axioms no_simultaneous
+#print axioms rowEntries_members
+#print axioms rowEntries_head_none
+#print axioms tagAt_bad_priority
+#print axioms tagAt_none_iff
+#print axioms tagAt_some_spec
+#print axioms extend_spec
+#print axioms taggedFrom_count
+#print axioms taggedFrom_spec
+#print axioms taggedScan_spec
+#print axioms taggedScan_count
+#print axioms bad_outcome_numeric
+#print axioms entry_outcome_checker
+#print axioms entry_outcome_lychrel
+#print axioms no_outcome_bounded_iff
+end Fusion196.TaggedEntryScan
