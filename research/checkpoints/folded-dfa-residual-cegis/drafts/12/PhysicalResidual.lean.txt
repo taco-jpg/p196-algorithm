@@ -1,0 +1,163 @@
+import PhysicalSafeRankControl
+
+namespace Fusion196.PhysicalResidual
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ChargedSynchronizer (Foldable)
+open Fusion196.PhysicalLanguage Fusion196.PhysicalRank
+open Fusion196.ChargedMinImagePower Fusion196.GlobalRank
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The actual physical residual language of a prefix, with original
+terminal-dependent admissibility checked on the COMPLETE word.
+Not the same as discarding nonphysical suffixes individually. -/
+def Residual {N : Nat} (M : DFA N) (p : List Nat) (s : List Nat) (c : Option Nat) : Prop :=
+  Foldable ⟨p++s,c⟩ ∧ M.accepts ⟨p++s,c⟩
+
+theorem residual_eq_physicalEq {N K : Nat} (M : DFA N) (B : DFA K) :
+    PhysicalEq M B ↔ ∀ p s c, (Residual M p s c ↔ Residual B p s c) := by
+  constructor
+  · intro h p s c
+    exact ⟨fun ha => ⟨ha.1,(h _ ha.1).mp ha.2⟩,
+      fun ha => ⟨ha.1,(h _ ha.1).mpr ha.2⟩⟩
+  · intro h w hw
+    have ha := h [] w.pairs w.center
+    change (Foldable w ∧ M.accepts w) ↔ (Foldable w ∧ B.accepts w) at ha
+    exact ⟨fun h' => (ha.mp ⟨hw,h'⟩).2,fun h' => (ha.mpr ⟨hw,h'⟩).2⟩
+
+theorem restrict_residual_iff {N : Nat} (M : DFA N) (p s : List Nat) (c : Option Nat) :
+    (restrictPhysical M).final ((restrictPhysical M).run ((restrictPhysical M).run (restrictPhysical M).start p) s) c=true
+      ↔ Residual M p s c := by
+  rw [← DFA.run_append]
+  change (restrictPhysical M).accepts ⟨p++s,c⟩ ↔ _
+  rw [restrict_accepts]
+  exact and_comm
+
+/-- Exact physical residual equality is identical to full right-language
+equality in the intersected original DFA. This is the precise interface
+for a generic reachable Myhill-Nerode quotient. -/
+theorem physical_residual_rightEq {N : Nat} (M : DFA N) (p q : List Nat) :
+    (∀ s c, Residual M p s c ↔ Residual M q s c) ↔
+    (∀ s c, (restrictPhysical M).final ((restrictPhysical M).run ((restrictPhysical M).run (restrictPhysical M).start p) s) c =
+      (restrictPhysical M).final ((restrictPhysical M).run ((restrictPhysical M).run (restrictPhysical M).start q) s) c) := by
+  constructor
+  · intro h s c
+    have h' := ((restrict_residual_iff M p s c).trans (h s c)).trans
+      (restrict_residual_iff M q s c).symm
+    cases hp : (restrictPhysical M).final ((restrictPhysical M).run ((restrictPhysical M).run (restrictPhysical M).start p) s) c <;>
+      cases hq : (restrictPhysical M).final ((restrictPhysical M).run ((restrictPhysical M).run (restrictPhysical M).start q) s) c <;>
+      simp_all
+  · intro h s c
+    have hp := restrict_residual_iff M p s c
+    rw [h s c] at hp
+    exact hp.symm.trans (restrict_residual_iff M q s c)
+
+def ExactRepresentative {N K : Nat} (M : DFA N) (B : DFA K) : Prop :=
+  PhysicalOnly B ∧ PhysicalEq M B
+
+theorem exactRep_iff_fullRestriction {N K : Nat} (M : DFA N) (B : DFA K) :
+    ExactRepresentative M B ↔ ∀ w : Word, B.accepts w ↔ (restrictPhysical M).accepts w := by
+  constructor
+  · intro h w
+    have hp : PhysicalEq (restrictPhysical M) B := fun w hw =>
+      (restrict_on_foldable M w hw).trans (h.2 w hw)
+    exact ((exact_physicalEq_full _ _ (restrict_physicalOnly M) h.1).mp hp w).symm
+  · intro h
+    refine ⟨fun w hw => ((restrict_accepts M w).mp ((h w).mp hw)).2,?_⟩
+    intro w hw
+    exact (restrict_on_foldable M w hw).symm.trans (h w).symm
+
+/-- State-count minimum for EXACT physical-language representatives.
+This independent well-order argument does not claim a constructive
+quotient or canonical enumerated states; generic minimization supplies
+that stronger result. It also does not minimize arbitrary don't-cares. -/
+theorem exists_exact_physical_minimum {N : Nat} (M : DFA N) :
+    ∃ K : Nat, ∃ B : DFA K, K≤N*3 ∧ ExactRepresentative M B ∧
+      ∀ L : Nat, ∀ C : DFA L, ExactRepresentative M C → K≤L := by
+  classical
+  have hx : ∀ n : Nat, (∃ B : DFA n, ExactRepresentative M B) →
+      ∃ K : Nat, ∃ B : DFA K, K≤n ∧ ExactRepresentative M B ∧
+        ∀ L : Nat, ∀ C : DFA L, ExactRepresentative M C → K≤L := by
+    intro n
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
+      intro hB
+      by_cases h : ∃ k : Nat, k<n ∧ ∃ C : DFA k, ExactRepresentative M C
+      · obtain ⟨k,hk,hC⟩ := h
+        obtain ⟨K,B,hK,hB',hm⟩ := ih k hk hC
+        exact ⟨K,B,by omega,hB',hm⟩
+      · obtain ⟨B,hB⟩ := hB
+        refine ⟨n,B,by omega,hB,?_⟩
+        intro L C hC
+        by_cases hle : n≤L
+        · exact hle
+        · exact False.elim (h ⟨L,by omega,C,hC⟩)
+  exact hx (N*3) ⟨restrictPhysical M,restrict_physicalOnly M,
+    fun w hw => (restrict_on_foldable M w hw).symm⟩
+
+/-- Exact restriction erases both language-preserving product decorations,
+and any other variation confined to nonphysical words. -/
+theorem decorated_restriction_eq {N : Nat} (M : DFA N) (f : Fin 2 → Nat → Fin 2) :
+    ∀ w : Word, (restrictPhysical (Fusion196.RankDecoration.augment M f)).accepts w ↔
+      (restrictPhysical M).accepts w :=
+  (physicalEq_restrictEq _ _).mp (fun w _ => Fusion196.RankDecoration.accepts_iff M f w)
+
+theorem exact_minimum_certificate {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (ha : M.accepts ⟨[7],some 18⟩) :
+    ∃ K : Nat, ∃ B : DFA K, K≤N*3 ∧ ExactRepresentative M B ∧
+      Closed B ∧ Safe B ∧ B.accepts ⟨[7],some 18⟩ ∧
+      ∀ L : Nat, ∀ C : DFA L, ExactRepresentative M C → K≤L := by
+  obtain ⟨K,B,hk,hB,hm⟩ := exists_exact_physical_minimum M
+  exact ⟨K,B,hk,hB,(physicalEq_closed M B hB.2).mp hc,
+    (physicalEq_safe M B hB.2).mp hs,(physicalEq_seed M B hB.2).mp ha,hm⟩
+
+/-- Unique dead right-language class means every OTHER state of an exact
+right-separated physical observer is coaccessible to acceptance. -/
+theorem nondead_coaccessible {N : Nat} (M : DFA N) (hm : PhysicalOnly M)
+    (hs : RightSeparated M) (q : Fin N) (hq : q≠dead M) :
+    ∃ p : List Nat, ∃ c : Option Nat, M.final (M.run q p) c=true := by
+  classical
+  by_cases h : ∃ p : List Nat, ∃ c : Option Nat, M.final (M.run q p) c=true
+  · exact h
+  · exfalso
+    apply hq
+    apply separated_dead_unique M hm hs q
+    intro p c
+    cases he : M.final (M.run q p) c with
+    | false => rfl
+    | true => exact False.elim (h ⟨p,c,he⟩)
+
+theorem rank_one_constant {N : Nat} (M : DFA N) (v : List Nat)
+    (h : Rank M v≤1) : ∀ a b : Fin N, M.run a v=M.run b v := by
+  classical
+  intro a b
+  by_cases he : M.run a v=M.run b v
+  · exact he
+  · exfalso
+    have hw : ImageAtLeast M v 2 := by
+      refine ⟨[a,b],rfl,?_⟩
+      simp [he]
+    have hh := (rank_atLeast M v 2).mp hw
+    omega
+
+/-- A synchronizing valid word in any exact physical observer provides a
+literal forbidden factor for its accepted language. No assertion that
+such a word exists: global minimum may be >=2. -/
+theorem accepted_excludes_rank_one {N : Nat} (M : DFA N) (hm : PhysicalOnly M)
+    (a v b : List Nat) (c : Option Nat) (ha : M.accepts ⟨(a++v)++b,c⟩) :
+    2≤Rank M v := by
+  by_cases h : 2≤Rank M v
+  · exact h
+  · exact False.elim (accepted_factor_nonconstant M hm a v b c ha
+      (rank_one_constant M v (by omega)))
+
+#print axioms residual_eq_physicalEq
+#print axioms physical_residual_rightEq
+#print axioms exactRep_iff_fullRestriction
+#print axioms exists_exact_physical_minimum
+#print axioms decorated_restriction_eq
+#print axioms exact_minimum_certificate
+#print axioms nondead_coaccessible
+#print axioms accepted_excludes_rank_one
+end Fusion196.PhysicalResidual
