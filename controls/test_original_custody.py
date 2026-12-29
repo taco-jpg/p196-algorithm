@@ -79,6 +79,92 @@ C.__file__ = str(ROOT / SOURCE)
 exec(compile(SOURCE_RAW, str(ROOT / SOURCE), "exec"), C.__dict__)
 
 
+# Exact production guards are extracted from the authenticated source. No copied
+# predicate is substituted for validate_inputs; the owned locals below have no I/O.
+REAL_PUBLISH_COMMIT = C.Collector.publish_commit
+
+
+def actual_activation_guard(label, **local_values):
+    tree = C.ast.parse(SOURCE_RAW.decode("utf-8"), filename=SOURCE)
+    collector = next(node for node in tree.body
+                     if isinstance(node, C.ast.ClassDef) and node.name == "Collector")
+    method = next(node for node in collector.body
+                  if isinstance(node, C.ast.FunctionDef) and node.name == "validate_inputs")
+    selected = [node for node in method.body
+                if isinstance(node, C.ast.Expr) and isinstance(node.value, C.ast.Call)
+                and isinstance(node.value.func, C.ast.Name) and node.value.func.id == "require"
+                and len(node.value.args) == 2
+                and isinstance(node.value.args[1], C.ast.Constant)
+                and node.value.args[1].value == label]
+    need(len(selected) == 1, "Exact activation guard is missing or ambiguous")
+    code = compile(C.ast.Module(body=selected, type_ignores=[]), SOURCE, "exec")
+    exec(code, C.__dict__, local_values)
+
+
+@contextlib.contextmanager
+def owned_claim_race(race):
+    """Execute the unchanged publication body with owned files and fake Git only."""
+    with tempfile.TemporaryDirectory(prefix="p196-owned-claim-race-") as temporary:
+        root = Path(temporary).resolve()
+        workspace, output = root / "workspace", root / "output"
+        workspace.mkdir(mode=0o700)
+        output.mkdir(mode=0o700)
+        old, new, claim, tree = C.PARENT, "a" * 40, "b" * 40, "c" * 40
+        paths = sorted(C.CONTROL_PATHS | {"retained/request-1/intent.json"})
+        bodies = {path: ("OWNED_SYNTHETIC_RACE:" + path + "\n").encode() for path in paths}
+        for path, body in bodies.items():
+            put(workspace / path, body)
+        state = {"head": old, "old": old, "new": new, "claim": claim,
+                 "calls": [], "checkpoints": [], "original_requests": 0,
+                 "parents": {new: old, claim: old}}
+        collector = types.SimpleNamespace(
+            workspace=workspace, output=output, token="", git_push_attempts=0)
+
+        def fake_git(argv, **options):
+            state["calls"].append(list(argv))
+            command = argv[0]
+            if command == "read-tree":
+                need(argv == ["read-tree", old], "Race fixture read-tree changed")
+                return b""
+            if command == "add":
+                need(argv == ["add", "--", "retained/request-1/intent.json"],
+                     "Race fixture claim path changed")
+                return b""
+            if command == "write-tree":
+                return (tree + "\n").encode()
+            if command == "commit-tree":
+                need(argv == ["commit-tree", tree, "-p", old], "Race fixture parent changed")
+                return (claim + "\n").encode()
+            if command == "cat-file":
+                need(argv == ["cat-file", "commit", claim], "Race fixture commit read changed")
+                return ("tree " + tree + "\nparent " + old + "\n\nowned claim\n").encode()
+            if command == "diff-tree":
+                return b"retained/request-1/intent.json\0"
+            if command == "ls-tree":
+                return b"".join(("100644 blob " + C.identity(bodies[path])["git_blob"]
+                                 + "\t" + path).encode() + b"\0" for path in paths)
+            if command == "push":
+                need(argv == ["push", "--porcelain", "--atomic", "origin",
+                              claim + ":refs/heads/" + C.BRANCH],
+                     "Race fixture requires the actual nonforce atomic push")
+                if race == "update_between_last_check_and_push":
+                    state["head"] = new
+                C.require(state["head"] == old, "SYNTHETIC_NONFASTFORWARD")
+                state["head"] = claim
+                return b"owned synthetic push accepted\n"
+            raise AssertionError("Unexpected fake Git command: " + command)
+
+        def root_update():
+            C.require(state["head"] == old, "SYNTHETIC_ROOT_EXPECTED_HEAD")
+            state["head"] = new
+
+        collector.git = fake_git
+        collector.remote_head = lambda final=False: state["head"]
+        collector.checkpoint = lambda name, value: state["checkpoints"].append((name, value))
+        yield collector, state, root_update
+
+
+
 def fixture_zip(sizes):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
@@ -300,6 +386,82 @@ class SyntheticCustodyTests(unittest.TestCase):
                 value["opaque_original_backup"][key] = replacement
                 with self.assertRaisesRegex(C.Stop, "OPAQUE_BACKUP_BINDING_"):
                     C.bind_input({"input": value})
+
+        self.assertEqual(C.PARENT, "967017e7d603d287f13bd6fe2b1be6b1aba20c4b")
+        branch = "maintenance/subject-migration-evidence-custody-52378968694-18103984997-full-originals-control1"
+        head = "a" * 40
+        event = {"created": False, "deleted": False, "forced": False,
+                 "before": C.PARENT, "after": head, "ref": "refs/heads/" + branch,
+                 "repository": {"full_name": C.REPOSITORY}}
+        with mock.patch.object(C, "BRANCH", branch):
+            actual_activation_guard("EXPECTED_HEAD_UPDATE_CONTEXT",
+                                    self=types.SimpleNamespace(head=head), event=event)
+            for field, wrong in (
+                    ("created", True), ("created", 0), ("deleted", True),
+                    ("forced", True), ("before", None), ("before", "d" * 40),
+                    ("after", "e" * 40), ("ref", "refs/heads/other"),
+                    ("repository", {"full_name": "someone/else"})):
+                with self.subTest(update_field=field, wrong=wrong):
+                    changed = copy.deepcopy(event)
+                    changed[field] = wrong
+                    with self.assertRaisesRegex(C.Stop, "^EXPECTED_HEAD_UPDATE_CONTEXT$"):
+                        actual_activation_guard("EXPECTED_HEAD_UPDATE_CONTEXT",
+                                                self=types.SimpleNamespace(head=head), event=changed)
+            missing = copy.deepcopy(event)
+            del missing["before"]
+            with self.assertRaisesRegex(C.Stop, "^EXPECTED_HEAD_UPDATE_CONTEXT$"):
+                actual_activation_guard("EXPECTED_HEAD_UPDATE_CONTEXT",
+                                        self=types.SimpleNamespace(head=head), event=missing)
+            for wrong_head in ("", "a" * 39, "A" * 40):
+                changed = copy.deepcopy(event)
+                changed["after"] = wrong_head
+                with self.assertRaisesRegex(C.Stop, "^EXPECTED_HEAD_UPDATE_CONTEXT$"):
+                    actual_activation_guard("EXPECTED_HEAD_UPDATE_CONTEXT",
+                                            self=types.SimpleNamespace(head=wrong_head), event=changed)
+            actual_activation_guard("ISOLATED_CONTROL_PARENT", parents=[C.PARENT])
+            for parents in ([], ["682d49d01b369983335b0ed353319161e884b9f0"],
+                            [C.PARENT, "f" * 40]):
+                with self.subTest(parents=parents):
+                    with self.assertRaisesRegex(C.Stop, "^ISOLATED_CONTROL_PARENT$"):
+                        actual_activation_guard("ISOLATED_CONTROL_PARENT", parents=parents)
+            with owned_claim_race("old_claim_wins") as (collector, state, root_update):
+                self.assertEqual(REAL_PUBLISH_COMMIT(
+                    collector, C.PARENT, "owned claim", claim_only=True), state["claim"])
+                with self.assertRaisesRegex(C.Stop, "^SYNTHETIC_ROOT_EXPECTED_HEAD$"):
+                    root_update()
+                self.assertEqual(state["head"], state["claim"])
+                self.assertEqual(state["parents"][state["new"]], C.PARENT)
+                self.assertEqual(state["original_requests"], 0)
+            with owned_claim_race("update_wins_before_claim") as (collector, state, root_update):
+                root_update()
+                with self.assertRaisesRegex(C.Stop, "^REMOTE_EXPECTED_HEAD_CHANGED$"):
+                    REAL_PUBLISH_COMMIT(collector, C.PARENT, "owned claim", claim_only=True)
+                self.assertEqual(collector.git_push_attempts, 0)
+                self.assertEqual(state["head"], state["new"])
+                self.assertEqual(state["original_requests"], 0)
+            with owned_claim_race("update_between_last_check_and_push") as (collector, state, root_update):
+                with self.assertRaisesRegex(C.Stop, "^SYNTHETIC_NONFASTFORWARD$"):
+                    REAL_PUBLISH_COMMIT(collector, C.PARENT, "owned claim", claim_only=True)
+                self.assertEqual(collector.git_push_attempts, 1)
+                self.assertEqual(state["head"], state["new"])
+                self.assertEqual(state["original_requests"], 0)
+        tree = C.ast.parse(SOURCE_RAW.decode("utf-8"), filename=SOURCE)
+        main_node = next(node for node in tree.body
+                         if isinstance(node, C.ast.FunctionDef) and node.name == "main")
+        ordered = {}
+        for node in C.ast.walk(main_node):
+            if (isinstance(node, C.ast.Call) and isinstance(node.func, C.ast.Attribute)
+                    and isinstance(node.func.value, C.ast.Name)
+                    and node.func.value.id == "collector"
+                    and node.func.attr in {"validate_inputs", "durable_claim",
+                                           "fresh_metadata", "download_original"}):
+                need(node.func.attr not in ordered, "Acquisition ordering is ambiguous")
+                ordered[node.func.attr] = node.lineno
+        self.assertEqual(set(ordered),
+                         {"validate_inputs", "durable_claim", "fresh_metadata", "download_original"})
+        self.assertLess(ordered["validate_inputs"], ordered["durable_claim"])
+        self.assertLess(ordered["durable_claim"], ordered["fresh_metadata"])
+        self.assertLess(ordered["fresh_metadata"], ordered["download_original"])
 
     def test_09_retention_expiry_reserves_job_delay_and_rounding(self):
         value = fixture_input(fixture_zip([32]))

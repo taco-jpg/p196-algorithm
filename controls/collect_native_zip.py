@@ -25,7 +25,7 @@ import zlib
 
 REPOSITORY = "taco-jpg/p196-algorithm"
 REPOSITORY_ID = 1417407400
-PARENT = "682d49d01b369983335b0ed353319161e884b9f0"
+PARENT = "967017e7d603d287f13bd6fe2b1be6b1aba20c4b"
 CURRENT_EXECUTOR, CURRENT_FENCE = "301", 28
 BRANCH = RUN_ID = ATTEMPT = JOB_ID = CONTROLLER = SOURCE_CANDIDATE = None
 NATIVE_BRANCH = ARTIFACT_ID = ARTIFACT_NAME = ZIP_BYTES = ZIP_SHA256 = ARTIFACT_CREATED = None
@@ -478,12 +478,13 @@ class Collector:
         event = json.loads(read_regular(Path(os.environ["GITHUB_EVENT_PATH"]), MAX_JSON))
         self.head = os.environ.get("GITHUB_SHA", "")
         require(re.fullmatch("[0-9a-f]{40}", self.head)
-                and event.get("created") is True
+                and event.get("created") is False
+                and event.get("before") == PARENT
                 and event.get("deleted") is False
                 and event.get("forced") is False
                 and event.get("after") == self.head
                 and event.get("ref") == "refs/heads/" + BRANCH
-                and event.get("repository", {}).get("full_name") == REPOSITORY, "FIRST_PUSH_CONTEXT")
+                and event.get("repository", {}).get("full_name") == REPOSITORY, "EXPECTED_HEAD_UPDATE_CONTEXT")
         require(self.git(["rev-parse", "HEAD"]).decode().strip() == self.head, "CHECKOUT_HEAD")
         commit = self.git(["cat-file", "commit", self.head])
         parents = [x[7:].decode() for x in commit.split(b"\n\n", 1)[0].splitlines() if x.startswith(b"parent ")]
