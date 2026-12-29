@@ -1,0 +1,3 @@
+# Uncompiled earlier101 third-column draft
+
+Status: UNCOMPILED. This excluded source preserves the complete11-row scalar target and proposed arithmetic proof, not an established result. No compiler or checker has run on it. The actual-row and literal196 bindings remain outstanding. Manager529 owns p196-original-earlier101-third-column-correlated-cover/f1, Serotine15140. The checked second-column supplier is in the earlier101 parent checkpoint. Resume in an isolated module, bind every scalar carry to the SAME normalized U→V→R→G, then compile, replay the exact new object and audit the full contract before claiming verification. Do not infer realizability or a196 verdict.
