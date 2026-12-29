@@ -1,0 +1,84 @@
+{
+  "source": "import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED.\nThe growing neutral-nine orientation low0/reverse1/output-reverse1\ncannot reach the finite reverse-carry boundary. This is distinct from\nthe retained GeneralGrowingNineTail low1/reverse0/output-reverse0 API.\nAll rows, widths, indices and the growing map stay supplied and fixed. -/\nnamespace P196.Direct196Nongrowth.GrowingZeroLowNineTail\n\nopen DecimalDigits FoldedDecimal NormalizationBridge OverflowCarryNormalization\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 300000\n\ntheorem zero_low_nine_step_core\n    (a b x y : Nat) (ha : a ≤ 18) (hx : x ≤ 1) (hy : y ≤ 1)\n    (hBackA : 1 = (a + x) / 10)\n    (hEmit : b = a % 10) (hBackB : 1 = (b + y) / 10) :\n    a = 9 ∧ a / 10 = 0 ∧ x = 1 ∧ y = 1 := by\n  have hMod := Nat.mod_lt a (by decide : 0 < 10)\n  have hB : b = 9 := by omega\n  have hA : a = 9 := by omega\n  refine ⟨hA, ?_, ?_, ?_⟩\n  · rw [hA]\n    decide\n  · omega\n  · omega\n\nprivate def ZeroLowNineState (q f : Nat → Nat) (K L n : Nat) : Prop :=\n  q n = 9 ∧ carry q (n + 1) = 0 ∧\n  carry q (K - (n + 1)) = 1 ∧ carry f (L - (n + 1)) = 1\n\nprivate theorem back_index (K n : Nat) : K - 1 - n = K - (n + 1) := by omega\n\nprivate theorem zero_low_nine_step\n    (q f : Nat → Nat) (K L n : Nat)\n    (hq : Admissible K q) (hf : Admissible L f)\n    (hLK : L = K + 1) (hGrow : carry q K = 1)\n    (hMap : ∀ i, i < L → nextColumns q K i = f i)\n    (hNext : n + 1 < K) (hState : ZeroLowNineState q f K L n) :\n    ZeroLowNineState q f K L (n + 1) := by\n  obtain ⟨hNine, hLow, hBackQ, hBackF⟩ := hState\n  have hCurrent : n < K := Nat.lt_trans (Nat.lt_succ_self n) hNext\n  have hKLe : K ≤ L := by simpa only [hLK] using Nat.le_succ K\n  have hOutputActive : n + 1 < L := Nat.lt_of_lt_of_le hNext hKLe\n  have hDelay : extended q K (K - (n + 1)) = 0 := by\n    simpa only [back_index, hNine, hBackQ, Nat.reduceAdd, Nat.reduceMod] using\n      folded_delay_update q K n hCurrent hq.2.2.2.1\n  have hEmit : f (n + 1) = q (n + 1) % 10 := by\n    simpa only [hLow, Nat.add_zero, hDelay] using\n      (hMap (n + 1) hOutputActive).symm.trans\n        (folded_emission_overflow q K (n + 1) hNext hGrow)\n  have hQReverse : 1 =\n      (q (n + 1) + carry q (K - ((n + 1) + 1))) / 10 := by\n    simpa only [back_index, hBackQ] using\n      (folded_carry_transition q K (n + 1) hNext hq.2.2.2.1).2\n  have hFReverse : 1 =\n      (f (n + 1) + carry f (L - ((n + 1) + 1))) / 10 := by\n    simpa only [back_index, hBackF] using\n      (folded_carry_transition f L (n + 1) hOutputActive hf.2.2.2.1).2\n  have hStep := zero_low_nine_step_core (q (n + 1)) (f (n + 1))\n    (carry q (K - ((n + 1) + 1))) (carry f (L - ((n + 1) + 1)))\n    (hq.2.2.1 (n + 1) hNext)\n    (carry_bounded q K hq.2.2.1 (K - ((n + 1) + 1))\n      (Nat.sub_le K ((n + 1) + 1)))\n    (carry_bounded f L hf.2.2.1 (L - ((n + 1) + 1))\n      (Nat.sub_le L ((n + 1) + 1)))\n    hQReverse hEmit hFReverse\n  refine ⟨hStep.1, ?_, hStep.2.2.1, hStep.2.2.2⟩\n  change (q (n + 1) + carry q (n + 1)) / 10 = 0\n  rw [hLow, Nat.add_zero]\n  exact hStep.2.1\n\nprivate theorem last_index (start K : Nat) (hStart : start < K) :\n    start + (K - 1 - start) = K - 1 ∧ K - 1 < K ∧ (K - 1) + 1 = K := by\n  omega\n\ntheorem growing_zero_low_nine_tail_impossible\n    (q f : Nat → Nat) (K L start : Nat)\n    (hq : Admissible K q) (hf : Admissible L f)\n    (hLK : L = K + 1) (hStart : start < K)\n    (hGrow : carry q K = 1)\n    (hMap : ∀ i, i < L → nextColumns q K i = f i)\n    (hNine : q start = 9)\n    (hLow : carry q (start + 1) = 0)\n    (hBackQ : carry q (K - (start + 1)) = 1)\n    (hBackF : carry f (L - (start + 1)) = 1) : False := by\n  have hBase : ZeroLowNineState q f K L start := ⟨hNine, hLow, hBackQ, hBackF⟩\n  have hOffsets : ∀ k, start + k < K →\n      ZeroLowNineState q f K L (start + k) := by\n    intro k\n    induction k with\n    | zero =>\n      intro _hUpper\n      exact hBase\n    | succ k ih =>\n      intro hUpper\n      have hNext : start + k + 1 < K := hUpper\n      have hCurrent : start + k < K :=\n        Nat.lt_trans (Nat.lt_succ_self (start + k)) hNext\n      exact zero_low_nine_step q f K L (start + k) hq hf hLK hGrow hMap\n        hNext (ih hCurrent)\n  obtain ⟨hLastIndex, hLastUpper, hLastSuccessor⟩ := last_index start K hStart\n  have hLastActive : start + (K - 1 - start) < K := by\n    rw [hLastIndex]\n    exact hLastUpper\n  have hLast : ZeroLowNineState q f K L (K - 1) := by\n    have hState := hOffsets (K - 1 - start) hLastActive\n    rw [hLastIndex] at hState\n    exact hState\n  have hImpossible := hLast.2.2.1\n  rw [hLastSuccessor, Nat.sub_self] at hImpossible\n  change (0 : Nat) = 1 at hImpossible\n  cases hImpossible\n\nprivate theorem bit_zero_of_not_one (a : Nat) (ha : a ≤ 1) (hNot : a ≠ 1) :\n    a = 0 := by omega\n\ntheorem growing_zero_low_nine_output_reverse_zero\n    (q f : Nat → Nat) (K L start : Nat)\n    (hq : Admissible K q) (hf : Admissible L f)\n    (hLK : L = K + 1) (hStart : start < K)\n    (hGrow : carry q K = 1)\n    (hMap : ∀ i, i < L → nextColumns q K i = f i)\n    (hNine : q start = 9)\n    (hLow : carry q (start + 1) = 0)\n    (hBackQ : carry q (K - (start + 1)) = 1) :\n    carry f (L - (start + 1)) = 0 := by\n  have hBound := carry_bounded f L hf.2.2.1 (L - (start + 1))\n    (Nat.sub_le L (start + 1))\n  have hNot : carry f (L - (start + 1)) ≠ 1 := by\n    intro hOne\n    exact growing_zero_low_nine_tail_impossible q f K L start\n      hq hf hLK hStart hGrow hMap hNine hLow hBackQ hOne\n  exact bit_zero_of_not_one (carry f (L - (start + 1))) hBound hNot\n\n#print axioms zero_low_nine_step_core\n#print axioms growing_zero_low_nine_tail_impossible\n#print axioms growing_zero_low_nine_output_reverse_zero\nend P196.Direct196Nongrowth.GrowingZeroLowNineTail\n",
+  "audit": "import P196.Direct196Nongrowth.GrowingZeroLowNineTail\nopen DecimalDigits FoldedDecimal NormalizationBridge OverflowCarryNormalization\nopen P196.Direct196Nongrowth.GrowingZeroLowNineTail\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 300000\n\nexample\n    (a b x y : Nat) (ha : a ≤ 18) (hx : x ≤ 1) (hy : y ≤ 1)\n    (hBackA : 1 = (a + x) / 10)\n    (hEmit : b = a % 10) (hBackB : 1 = (b + y) / 10) :\n    a = 9 ∧ a / 10 = 0 ∧ x = 1 ∧ y = 1 := by\n  exact zero_low_nine_step_core a b x y ha hx hy hBackA hEmit hBackB\n\nexample\n    (q f : Nat → Nat) (K L start : Nat)\n    (hq : Admissible K q) (hf : Admissible L f)\n    (hLK : L = K + 1) (hStart : start < K)\n    (hGrow : carry q K = 1)\n    (hMap : ∀ i, i < L → nextColumns q K i = f i)\n    (hNine : q start = 9)\n    (hLow : carry q (start + 1) = 0)\n    (hBackQ : carry q (K - (start + 1)) = 1)\n    (hBackF : carry f (L - (start + 1)) = 1) : False := by\n  exact growing_zero_low_nine_tail_impossible q f K L start hq hf hLK hStart hGrow hMap hNine hLow hBackQ hBackF\n\nexample\n    (q f : Nat → Nat) (K L start : Nat)\n    (hq : Admissible K q) (hf : Admissible L f)\n    (hLK : L = K + 1) (hStart : start < K)\n    (hGrow : carry q K = 1)\n    (hMap : ∀ i, i < L → nextColumns q K i = f i)\n    (hNine : q start = 9)\n    (hLow : carry q (start + 1) = 0)\n    (hBackQ : carry q (K - (start + 1)) = 1) :\n    carry f (L - (start + 1)) = 0 := by\n  exact growing_zero_low_nine_output_reverse_zero q f K L start hq hf hLK hStart hGrow hMap hNine hLow hBackQ\n\n#print axioms P196.Direct196Nongrowth.GrowingZeroLowNineTail.zero_low_nine_step_core\n#print axioms P196.Direct196Nongrowth.GrowingZeroLowNineTail.growing_zero_low_nine_tail_impossible\n#print axioms P196.Direct196Nongrowth.GrowingZeroLowNineTail.growing_zero_low_nine_output_reverse_zero\n",
+  "source_identity": {
+    "bytes": 5801,
+    "computed_git_blob": "6211bb68c1ce4ef7f1cf33c92aa7c2d0c1a5b94e",
+    "sha256": "7a9a7a588fa3b33926b3f8bdda46140afbc11b74989f685a4dea2b47f02c4253",
+    "git_blob": "6211bb68c1ce4ef7f1cf33c92aa7c2d0c1a5b94e",
+    "readback": "EXACT",
+    "hash_method": "PURE_JS_FINITE_TESTED"
+  },
+  "audit_identity": {
+    "bytes": 1863,
+    "computed_git_blob": "52b60ee25f238017476e953d75ccc6d92edcca69",
+    "sha256": "2a1ed98f1d5a6ef5db8d2c2274b8dad461fa05ec00b384de02b59a4badfe9033",
+    "git_blob": "52b60ee25f238017476e953d75ccc6d92edcca69",
+    "readback": "EXACT",
+    "hash_method": "PURE_JS_FINITE_TESTED"
+  },
+  "prior_orientation_source": "import Lean\nimport P196.Direct196Nongrowth.Earlier000S12FifthTwelveObstruction\n\n/-! SOURCE_ONLY_UNCOMPILED.\nGeneralize the existing B12 obstruction to an arbitrary active seed and head !=9.\nThe prior provider remains source-reviewed/native-pending until its own admission.\nExact private state/step constants are referenced through official mkPrivateNameCore;\ntheir definitions and proofs are neither copied nor rebuilt in this module. -/\nnamespace P196.Direct196Nongrowth.Earlier000GeneralGrowingNineTail\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge OverflowCarryNormalization\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 300000\n\nlocal macro \"B12NineRunState\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.Direct196Nongrowth.Earlier000S12FifthTwelveObstruction\n    `P196.Direct196Nongrowth.Earlier000S12FifthTwelveObstruction.NineRunState))\n\nlocal macro \"B12NineRunStep\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.Direct196Nongrowth.Earlier000S12FifthTwelveObstruction\n    `P196.Direct196Nongrowth.Earlier000S12FifthTwelveObstruction.nine_run_step))\n\nprivate theorem tail_last_index (start K : Nat) (hStart : start < K) :\n    start + (K - 1 - start) = K - 1 ∧ K - 1 < K := by\n  omega\n\n/-- A neutral-nine seed cannot propagate to a different symmetric leading column. -/\ntheorem growing_nine_tail_from_index\n    (e c : Nat → Nat) (K L start : Nat)\n    (he : Admissible K e) (hc : Admissible L c)\n    (hLK : L = K + 1) (hStart : start < K)\n    (hGrow : carry e K = 1)\n    (hMap : ∀ i, i < L → nextColumns e K i = c i)\n    (hHead : e 0 ≠ 9) (hNine : e start = 9)\n    (hLow : carry e (start + 1) = 1)\n    (hBackE : carry e (K - (start + 1)) = 0)\n    (hBackC : carry c (L - (start + 1)) = 0) : False := by\n  have hBase : B12NineRunState e c K L start :=\n    ⟨hNine, hLow, hBackE, hBackC⟩\n  have hOffsets : ∀ k, start + k < K →\n      B12NineRunState e c K L (start + k) := by\n    intro k\n    induction k with\n    | zero =>\n      intro _hUpper\n      exact hBase\n    | succ k ih =>\n      intro hUpper\n      have hNext : start + k + 1 < K := hUpper\n      have hCurrent : start + k < K :=\n        Nat.lt_trans (Nat.lt_succ_self (start + k)) hNext\n      exact B12NineRunStep e c K L (start + k) he hc hLK hGrow hMap\n        hNext (ih hCurrent)\n  obtain ⟨hLastIndex, hLastUpper⟩ := tail_last_index start K hStart\n  have hLastActive : start + (K - 1 - start) < K := by\n    rw [hLastIndex]\n    exact hLastUpper\n  have hLast : B12NineRunState e c K L (K - 1) := by\n    have hState := hOffsets (K - 1 - start) hLastActive\n    rw [hLastIndex] at hState\n    exact hState\n  have hSym : e 0 = e (K - 1) := by\n    simpa only [Nat.sub_zero] using he.2.2.2.1 0 he.1\n  exact hHead (hSym.trans hLast.1)\n\n/-- The SAME G5=9 seed forces the next reflected output carry to be one. -/\ntheorem growing_sixth_nine_output_reverse_one\n    (g f : Nat → Nat) (J M : Nat)\n    (hg : Admissible J g) (hf : Admissible M f)\n    (hJ : 6 ≤ J) (hMJ : M = J + 1)\n    (hGrow : carry g J = 1)\n    (hMap : ∀ i, i < M → nextColumns g J i = f i)\n    (hHead : g 0 ≠ 9) (hG5 : g 5 = 9)\n    (hLow6 : carry g 6 = 1) (hBack6 : carry g (J - 6) = 0) :\n    carry f (M - 6) = 1 := by\n  have hBound := carry_bounded f M hf.2.2.1 (M - 6) (Nat.sub_le M 6)\n  have hNonzero : carry f (M - 6) ≠ 0 := by\n    intro hZero\n    exact growing_nine_tail_from_index g f J M 5 hg hf hMJ\n      (by omega) hGrow hMap hHead hG5 hLow6 hBack6 hZero\n  omega\n\n#print axioms growing_nine_tail_from_index\n#print axioms growing_sixth_nine_output_reverse_one\nend P196.Direct196Nongrowth.Earlier000GeneralGrowingNineTail\n",
+  "prior_identity": {
+    "bytes": 3696,
+    "computed_git_blob": "847f19018329d81de8ee7a996c21f66bb92c7077",
+    "sha256": "fc449ff7b6036914e8c227ab52542f6ecd152b849d6b2682782d7a3188cec5d6",
+    "git_blob": "847f19018329d81de8ee7a996c21f66bb92c7077",
+    "readback": "EXACT"
+  },
+  "bindings": [
+    [
+      "zero_low_nine_step_core",
+      [
+        "a",
+        "b",
+        "x",
+        "y",
+        "ha",
+        "hx",
+        "hy",
+        "hBackA",
+        "hEmit",
+        "hBackB"
+      ]
+    ],
+    [
+      "growing_zero_low_nine_tail_impossible",
+      [
+        "q",
+        "f",
+        "K",
+        "L",
+        "start",
+        "hq",
+        "hf",
+        "hLK",
+        "hStart",
+        "hGrow",
+        "hMap",
+        "hNine",
+        "hLow",
+        "hBackQ",
+        "hBackF"
+      ]
+    ],
+    [
+      "growing_zero_low_nine_output_reverse_zero",
+      [
+        "q",
+        "f",
+        "K",
+        "L",
+        "start",
+        "hq",
+        "hf",
+        "hLK",
+        "hStart",
+        "hGrow",
+        "hMap",
+        "hNine",
+        "hLow",
+        "hBackQ"
+      ]
+    ]
+  ]
+}

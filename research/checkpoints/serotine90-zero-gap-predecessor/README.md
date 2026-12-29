@@ -1,25 +1,37 @@
-# P196 checkpoint523 — actual G3=6 exclusion accepted
+# P196 checkpoint524 — matched incoming history 和 G7 boundary accepted
 
-P196 remains OPEN. Main94 accepted modules 和 epsilon21 modules/39 endpoints remain unchanged. Additional24 modules/42 distinct endpoints are accepted. Four newly admitted modules are preserved by native523/Carrier.json with original source, objects, strict compilation, official same-object replay, complete imported audits, 和 permitted axiom inventories.
+P196 remains OPEN. Main94 accepted modules 和 epsilon21 modules/39 endpoints are unchanged. Additional29 modules/50 distinct endpoints are accepted at the frozen native cut. The51 reported endpoint entries include one historical duplicate; distinct endpoints are counted separately.
 
 ## Accepted mathematical work
 
-Earlier000Terminal100LowSixExcluded.actual196000_terminal100_low_six_excluded retains the entire original21 predecessor conclusion 和 excludes G3=6. Combined with the retained previous result, this excludes G3=4/5/6 in that actual-history regime. Its raw supplier Earlier000LowSixFifthObstruction also passed all three gates. The original Q3=3 growing bound forces the fourth source column into3..9; the exact three flat transitions with zero reflected carries rule out that range. No D3/D4 premise is added.
+The complete original12-input S12 history now forces B4=16→epsilon0, then the SAME fixed sixth profile, its eighteen refinement, 和 B5=17. The four accepted modules are Earlier000S12SixteenZeroEpsilon, Earlier000S12ZeroEpsilonFixedSixth, Earlier000S12ZeroEpsilonEighteen, 和 Earlier000S12SixteenSixthSeventeen. Their respective original receipts are8418e2b3,ca82bbe7,659be461,6d091aa6. Each source compiled under strict Lean4.19.0; the original object passed official lean4checker; the complete imported type/axiom audit passed. Only permitted axioms were observed.
 
-Earlier000FourthOutputNine now passes its complete7/12 interfaces. The only repair makes the public let-bound implication explicit before intro; the original scalar arithmetic 和 public contracts are unchanged. Its four conditional G3=9 profiles are available to existing spatial consumers. This does not exclude G3=9.
+Earlier000SevenBoundaryAncestor supplies four checked raw boundary endpoints on the SAME B→S→Q→U history, receiptf28372bb. This is the arithmetic boundary needed by the already reviewed direct G3=7 global23 exclusion. Its actual consumer remains pending. No complete G7 exclusion is credited here.
 
-Earlier000S12ZeroEpsilonSixth.actual196_s12_zero_epsilon_sixth passed all three gates with source6d4e54b2. It retains the complete12-input actual history, B15→epsilon1, 和 the matched zero-epsilon sixth alternatives. The exact diagnostic insertions reverse to selected068fe byte-for-byte; the original public contract/full audit is unchanged. The accepted object must be reused directly.
+The native524 carrier preserves91 original members in a4,035,608-byte ZIP, SHA256e3fbf176b354d15098737f800dfbeae71016f1932342ee4d567aa8c23146692d. Fourteen ordered base64 parts are bound by Carrier.json. This includes exact accepted sources, original objects, full audits, all three gate logs, controller plans, 和 original failed variants. No accepted provider was compiled or replayed again.
 
-## Preserved measured failures
+## Exact repairs 和 failures
 
-The original S12 source exited with signal9 after167.274 seconds with empty log; the width-only candidate timed out210.341 seconds with empty log. Neither result locates a failed declaration or establishes a resource cause. The marked proof reached every phase 和 passed33.746/4.712/28.476 seconds.
+The original node5 deterministic width-omega failure, its later empty-log timeout, 和 the diagnostic unknown wordPrefix name remain rejected history. The accepted source qualifies only that local annotation as SevenColumnProjection.wordPrefix, using the existing accepted definition. Diagnostic insertions reverse exactly to the prior width-only selection; public type, complete audit, options, 和 resource caps are unchanged.
 
-The next S12SixteenZeroEpsilon source39518682 failed at line630, the width-only hM6 omega call, with a deterministic heartbeat timeout. Selected1d0d9f78 replaces four width-only calls by direct retained equalities. Only hM6 was observed failing; the other three replacements are explicitly documented. Full12 contract, audit, heartbeat setting, 和 native caps remain unchanged. Independent peer19/19 passed; its first selected native attempt is running at this frozen cut.
+Incoming8/11/13 use seven documented width-only substitutions from retained equalities. Their original variants were never run; no failure is attributed to those sites. Both whole-source forward/reverse comparison 和 full public type preservation are recorded.
 
-## Source-only mathematical continuation
+The first G7 raw source failed strict unnecessarySimpa checks. Exactly three standalone simpa tokens became simp; the focused peer retains its existing full mathematical review.
 
-The complete original23 G3=7 exclusion is frozen in pending523/G7Direct: source1760cd1c with full10/7/13/20 audit, actual90cc7b4d with full23 audit. Independent peer226c92be passes32/32. The SAME B→S→Q→U maps imply S5≤10, Q5≤2, U5≤2; the compact original flat supplier gives U5∈{4,5,6,7}. Its actual consumer retains the entire earliest global23 parent. The only global addition remains the original next-palindrome hypothesis, without an earliest-hit assumption. Native admission is pending.
+After the frozen cut, G15 original1257fc79 ended compile -9 after187.497241671 seconds with an empty log. B15 originala39a39a8 ended compile -9 at the210.126973761-second wall limit, also with an empty log. Neither empty log identifies a failing declaration. No theorem acceptance is inferred. G15 insertion-only diagnosticb753b9d4 is running; all15 insertions reverse exactly and retain the original full audit. The failed receipts, actual sources, plans, 和 logs are included outside the frozen carrier.
 
-Earlier source-only G7 U5=7 和 residual5/6 packets are preserved, although the shorter direct exclusion does not import those later actual consumers. New G11 original22 terminal work 和 incomplete explicit-global23 sources are preserved separately. S/Q, B/S, 和 complete G9 terminal-control independent peers are indexed. Peer review alone receives no theorem admission.
+## New source-only mathematical work
 
-RECOVERY.json binds actual objects, full failures, current selected attempt, exact pending sources, ownership, 和 the accepted provider overlay. CP522 remains the parent. No accepted provider recompilation or replay, new branch, main-source mutation, or workflow mutation occurred. Research continues through the existing S12/G15/G16/D2 obligations 和 the shortest G7 dependency chain.
+G9/U3=12 packetc2a1cbbd has independent33/33 source/API review. The SAME original history gives reverseU4=1, contrary to the G3=9 profile's reverseU4=0. Stronger packet0ca14e13 retains that whole original21 parent and removes the entire U3=12 arm: existing output profiles restrict G3 to2/3/4/5, accepted exclusions remove4/5, and the original terminal map at2/3 forces D2=18 contrary to the retained D2≤9. Native acceptance is still pending; no later spatial Uj=12 claim is made.
+
+G11 original22 和 explicit-global23 peers are preserved. New original21 packetfb5b6805 reuses the shared dual-nine supplier to derive U4=13→reverseU5=0 and G4≤12 while retaining the entire prior B/S history. No D3/D4/global premise is added to that original21 consumer. The explicit-global23 packet retains the actual next-palindrome input separately.
+
+The generic GrowingZeroLowNineTail source6211bb68 supplies the opposite carry orientation to the already accepted nine-tail lemma. It has an independent22/22 source/API review, native pending. G10 incomplete work preserves its actual Lean specification, scripts, all stage summaries, and181563 losslessly packed final computational states. These are research evidence, without a Lean completeness or actual-incidence claim.
+
+## Custody 和 recovery
+
+Root797's requested missing original SixExclusion audit and two independent current DATA reports are recovered from the authorized195 source. The actual bodies determine corrected40-character IDs b8bdf4f82bb9d2f01788fcc3213b2d9731956ead and14782f366c2902d57341ab29949b2f0188a95643; no guessed string correction was used. Only mathematical files are published. Private archive/transfer material is excluded; custody adds no theorem credit.
+
+A measured storage problem was resolved by reclaiming677 root-owned exact remotely backed-up cache/transport copies,47,218,385 bytes. Native source/object/receipt directories, shared providers, child files, 和 toolchain are untouched. The complete verified reclamation plan/result is retained.
+
+STATE.json 和 RECOVERY.json bind the exact accepted overlay, current diagnostic, failures, pending D2/G7 queues, source-only research, and continued ownership. Existing branch only; main/workflow unchanged. Research continues immediately.
