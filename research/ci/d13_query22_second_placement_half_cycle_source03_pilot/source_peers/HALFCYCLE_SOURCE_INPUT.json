@@ -1,0 +1,696 @@
+{
+  "schema": "p196-halfcycle-source03-repair-input-v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.UniformSixRelaxationProbe.Query22C0SecondPlacementHalfCycleExclusion",
+  "source": {
+    "blob": "26b743e31ec6e9956dab0e64880f04978170c996",
+    "sha256": "3b0877a58023b08d094d9705108dc96f033cc46ea883f891e4f278d50db9f74c",
+    "bytes": 7622
+  },
+  "source_text": "import P196.UniformSixRelaxationProbe.First228Fields\nimport P196.UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts\nimport P196.SpatialFourRigidity.PeriodFree.Physical\n\n/-! The offset-two border is impossible throughout the first half-cycle.\nOnly two actual prefix rows, the supplied two normalized coefficients,\nand the same physical predecessor update are used.\nSource verification and native acceptance remain distinct. -/\nnamespace UniformSixRelaxationProbe.Query22C0SecondPlacementHalfCycleExclusion\nopen Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift\nopen N228Construction N76UniformTwoCap N76PhysicalBridge\nopen SpatialFourRigidity.PeriodFree FiniteNormalizedFieldReadouts\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 8000000\n\n/-- Exact residue of the unbounded displacement at the 152-clock phase. -/\ntheorem displacement_clock_remainder (s : Nat) :\n    displacement s%20=(s%152)*10/76 := by\n  have split : s*10=(s%152)*10+76*(20*(s/152)) := by\n    have hs := Nat.mod_add_div s 152\n    omega\n  have small : (s%152)*10/76<20 := by\n    apply (Nat.div_lt_iff_lt_mul (by decide : 0<76)).2\n    have hs := Nat.mod_lt s (by decide : 0<152)\n    omega\n  change (s*10/76)%20=(s%152)*10/76\n  rw [split,Nat.add_mul_div_left _ _ (by decide : 0<76),\n    Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt small]\n\n/-- The exact clock residue is the part beyond the current whole-copy origin. -/\ntheorem displacement_clock_decomposition (s : Nat) :\n    displacement s=origin s+(s%152)*10/76 := by\n  have h := origin_left s\n  rw [left_length,displacement_clock_remainder] at h\n  exact h.symm\n\nprivate theorem prefix_readout (Q : Nat → List Nat) (s k : Nat)\n    (hk : k<displacement s%20) :\n    Fields.column (edge228 Q) s (origin s+k)=\n      ((outerBands.getD (s%8) []).take (displacement s%20)).getD k 0 := by\n  have hlen : (pieces s).left.length=displacement s%20 := left_length s\n  have hindex : origin s+k-origin s=k := by omega\n  change (((pieces s).left ++ Q (s%228) ++ (pieces s).right).getD\n    (origin s+k-origin s) 0)=_\n  rw [hindex]\n  simp only [List.append_assoc,List.getD_eq_getElem?_getD]\n  rw [List.getElem?_append_left (by omega)] <;> rfl\n\nprivate theorem second_prefix_update_literal :\n    ∀ k : Fin 76, ∀ p l h : Fin 2,\n      k.val%2=1 → 2≤k.val*10/76 →\n      let n := k.val*10/76\n      let m := (k.val-1)*10/76\n      let w := ((outerBands.getD (k.val%8) []).take n).getD (n-1) 0\n      let a := ((outerBands.getD ((k.val-1)%8) []).take m).getD (n-2) 0\n      let z := if p.val=0 then 0 else 18\n      (if p.val=0 then w else 18-w)=8 →\n      w=(z+(a+l.val)/10)%10+(a+(z+h.val)/10)%10 →\n      False := by\n  decide +kernel\n\n/-- The normalized transition 0 to8 cannot occur at offset two in an\nodd first-half clock of the genuine First228 family. Both predecessor\ncarry bits remain the actual fields from the same Q. -/\ntheorem first228_second_placement_half_cycle_excluded\n    (Q : Nat → List Nat) (hQ : First228 Q) (rotation s c : Nat)\n    (hc : c+2<(Q 0).length) (ho : origin s+4≤c)\n    (half : s%152<76) (odd : (s%152)%2=1)\n    (position : c=displacement s+2)\n    (current : normalizeCoefficient rotation\n      (Fields.column (edge228 Q) s (c-3))=8)\n    (previous : normalizeCoefficient rotation\n      (Fields.column (edge228 Q) (s-1) (c-3))=0) : False := by\n  let E := edge228 Q\n  have laws : Fields.Laws E (Q 0).length (s+1) :=\n    First228Fields.first228_column_laws Q hQ (s+1)\n  have positive : 1≤s%152 := by omega\n  have decomposition : displacement s=origin s+(s%152)*10/76 :=\n    displacement_clock_decomposition s\n  have room : 2≤(s%152)*10/76 := by omega\n  have currentLength : displacement s%20=(s%152)*10/76 :=\n    displacement_clock_remainder s\n  have previousLength : displacement (s-1)%20=(s%152-1)*10/76 := by\n    have previousPhase : (s-1)%152=s%152-1 := by omega\n    simpa only [previousPhase] using displacement_clock_remainder (s-1)\n  have sameOrigin : origin (s-1)=origin s := by\n    unfold origin displacement\n    omega\n  have currentBand : s%8=(s%152)%8 := by omega\n  have previousBand : (s-1)%8=(s%152-1)%8 := by omega\n  have currentColumn : c-3=origin s+((s%152)*10/76-1) := by omega\n  have previousColumn : c-4=origin (s-1)+((s%152)*10/76-2) := by omega\n  have currentTime : s-1+1=s := by omega\n  have growthOne : growth (s-1)=1 := by unfold growth; omega\n  have shift : c-3-1=c-4 := by omega\n  have shiftBack : c-4+1=c-3 := by omega\n  have nextColumn : c-3+1=c-2 := by omega\n  have rawCurrent := prefix_readout Q s ((s%152)*10/76-1) (by omega)\n  have rawPrevious := prefix_readout Q (s-1) ((s%152)*10/76-2) (by omega)\n  have currentRead : Fields.column E s (c-3)=\n      ((outerBands.getD ((s%152)%8) []).take ((s%152)*10/76)).getD\n        ((s%152)*10/76-1) 0 := by\n    simpa only [E,currentColumn,currentBand,currentLength] using rawCurrent\n  have previousRead : Fields.column E (s-1) (c-4)=\n      ((outerBands.getD ((s%152-1)%8) []).take ((s%152-1)*10/76)).getD\n        ((s%152)*10/76-2) 0 := by\n    simpa only [E,previousColumn,previousBand,previousLength] using rawPrevious\n  have previousBound : Fields.column E (s-1) (c-3)≤18 :=\n    Physical.column_bound E laws (s-1) (c-3) (by omega)\n  have previousValue : Fields.column E (s-1) (c-3)=\n      (if rotation%2=0 then 0 else 18) := by\n    by_cases parity : rotation%2=0\n    · simpa only [normalizeCoefficient,if_pos parity] using previous\n    · have complemented : 18-Fields.column E (s-1) (c-3)=0 := by\n        simpa only [normalizeCoefficient,if_neg parity] using previous\n      rw [if_neg parity]\n      clear laws hQ\n      omega\n  have lowBit : Fields.inlet E (s-1) (c-4)≤1 :=\n    Physical.inlet_bound E laws (s-1) (c-4) (by omega)\n  have highBit : Fields.high E (s-1) (c-2)≤1 :=\n    Physical.high_bound E laws (s-1) (c-2) (by omega)\n  have lowLaw : Fields.inlet E (s-1) (c-3)=\n      (Fields.column E (s-1) (c-4)+Fields.inlet E (s-1) (c-4))/10 := by\n    have eq := Physical.inlet_step E laws (s-1) (c-4)\n      (by omega) (by omega) (by omega)\n    simpa only [shiftBack] using eq\n  have highLaw : Fields.high E (s-1) (c-3)=\n      (Fields.column E (s-1) (c-3)+Fields.high E (s-1) (c-2))/10 := by\n    have eq := Physical.high_step E laws (s-1) (c-3)\n      (by omega) (by omega) (by omega)\n    simpa only [nextColumn] using eq\n  have update : Fields.column E s (c-3)=\n      (Fields.column E (s-1) (c-3)+Fields.inlet E (s-1) (c-3))%10+\n      (Fields.column E (s-1) (c-4)+Fields.high E (s-1) (c-3))%10 := by\n    have eq := Physical.column_step E laws (s-1) (c-3)\n      (by omega) (by omega) (by omega)\n      (by simpa only [currentTime] using (show origin s ≤ c-3 by omega))\n    simpa only [currentTime,growthOne,shift,shiftBack] using eq\n  have normalized :\n      (if rotation%2=0 then\n        ((outerBands.getD ((s%152)%8) []).take ((s%152)*10/76)).getD\n          ((s%152)*10/76-1) 0\n       else 18-((outerBands.getD ((s%152)%8) []).take ((s%152)*10/76)).getD\n          ((s%152)*10/76-1) 0)=8 := by\n    change normalizeCoefficient rotation (Fields.column E s (c-3))=8 at current\n    simpa only [normalizeCoefficient,currentRead] using current\n  rw [lowLaw,highLaw] at update\n  rw [currentRead,previousValue,previousRead] at update\n  exact second_prefix_update_literal ⟨s%152,half⟩\n    ⟨rotation%2,Nat.mod_lt _ (by decide)⟩\n    ⟨Fields.inlet E (s-1) (c-4),Nat.lt_succ_of_le lowBit⟩\n    ⟨Fields.high E (s-1) (c-2),Nat.lt_succ_of_le highBit⟩ odd room normalized update\n\n#print axioms first228_second_placement_half_cycle_excluded\nend UniformSixRelaxationProbe.Query22C0SecondPlacementHalfCycleExclusion\n",
+  "baseline": {
+    "blob": "748ab183210b81810f61b5d5c320dbf53f028610",
+    "sha256": "b7bea4ec4d59eb4800ff512e0a2b64a07ac4863fc417cd55727648f5eb4f222e",
+    "bytes": 6694
+  },
+  "baseline_text": "import P196.UniformSixRelaxationProbe.First228Fields\nimport P196.UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts\nimport P196.SpatialFourRigidity.PeriodFree.Physical\n\n/-! The offset-two border is impossible throughout the first half-cycle.\nOnly two actual prefix rows, the supplied two normalized coefficients,\nand the same physical predecessor update are used.\nSource verification and native acceptance remain distinct. -/\nnamespace UniformSixRelaxationProbe.Query22C0SecondPlacementHalfCycleExclusion\nopen Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift\nopen N228Construction N76UniformTwoCap N76PhysicalBridge\nopen SpatialFourRigidity.PeriodFree FiniteNormalizedFieldReadouts\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 8000000\n\nprivate theorem prefix_readout (Q : Nat → List Nat) (s k : Nat)\n    (hk : k<displacement s%20) :\n    Fields.column (edge228 Q) s (origin s+k)=\n      ((outerBands.getD (s%8) []).take (displacement s%20)).getD k 0 := by\n  have hlen : (pieces s).left.length=displacement s%20 := left_length s\n  have hindex : origin s+k-origin s=k := by omega\n  change (((pieces s).left ++ Q (s%228) ++ (pieces s).right).getD\n    (origin s+k-origin s) 0)=_\n  rw [hindex]\n  simp only [List.append_assoc,List.getD_eq_getElem?_getD]\n  rw [List.getElem?_append_left (by omega)] <;> rfl\n\nprivate theorem second_prefix_update_literal :\n    ∀ k : Fin 76, ∀ p l h : Fin 2,\n      k.val%2=1 → 2≤k.val*10/76 →\n      let n := k.val*10/76\n      let m := (k.val-1)*10/76\n      let w := ((outerBands.getD (k.val%8) []).take n).getD (n-1) 0\n      let a := ((outerBands.getD ((k.val-1)%8) []).take m).getD (n-2) 0\n      let z := if p.val=0 then 0 else 18\n      (if p.val=0 then w else 18-w)=8 →\n      w=(z+(a+l.val)/10)%10+(a+(z+h.val)/10)%10 →\n      False := by\n  decide +kernel\n\n/-- The normalized transition 0 to8 cannot occur at offset two in an\nodd first-half clock of the genuine First228 family. Both predecessor\ncarry bits remain the actual fields from the same Q. -/\ntheorem first228_second_placement_half_cycle_excluded\n    (Q : Nat → List Nat) (hQ : First228 Q) (rotation s c : Nat)\n    (hc : c+2<(Q 0).length) (ho : origin s+4≤c)\n    (half : s%152<76) (odd : (s%152)%2=1)\n    (position : c=displacement s+2)\n    (current : normalizeCoefficient rotation\n      (Fields.column (edge228 Q) s (c-3))=8)\n    (previous : normalizeCoefficient rotation\n      (Fields.column (edge228 Q) (s-1) (c-3))=0) : False := by\n  let E := edge228 Q\n  have laws : Fields.Laws E (Q 0).length (s+1) :=\n    First228Fields.first228_column_laws Q hQ (s+1)\n  have positive : 1≤s%152 := by omega\n  have decomposition : displacement s=origin s+(s%152)*10/76 := by\n    unfold origin displacement\n    omega\n  have room : 2≤(s%152)*10/76 := by omega\n  have currentLength : displacement s%20=(s%152)*10/76 := by\n    unfold displacement\n    omega\n  have previousLength : displacement (s-1)%20=(s%152-1)*10/76 := by\n    unfold displacement\n    omega\n  have sameOrigin : origin (s-1)=origin s := by\n    unfold origin displacement\n    omega\n  have currentBand : s%8=(s%152)%8 := by omega\n  have previousBand : (s-1)%8=(s%152-1)%8 := by omega\n  have currentColumn : c-3=origin s+((s%152)*10/76-1) := by omega\n  have previousColumn : c-4=origin (s-1)+((s%152)*10/76-2) := by omega\n  have currentTime : s-1+1=s := by omega\n  have growthOne : growth (s-1)=1 := by unfold growth; omega\n  have shift : c-3-1=c-4 := by omega\n  have shiftBack : c-4+1=c-3 := by omega\n  have nextColumn : c-3+1=c-2 := by omega\n  have rawCurrent := prefix_readout Q s ((s%152)*10/76-1) (by omega)\n  have rawPrevious := prefix_readout Q (s-1) ((s%152)*10/76-2) (by omega)\n  have currentRead : Fields.column E s (c-3)=\n      ((outerBands.getD ((s%152)%8) []).take ((s%152)*10/76)).getD\n        ((s%152)*10/76-1) 0 := by\n    simpa only [E,currentColumn,currentBand,currentLength] using rawCurrent\n  have previousRead : Fields.column E (s-1) (c-4)=\n      ((outerBands.getD ((s%152-1)%8) []).take ((s%152-1)*10/76)).getD\n        ((s%152)*10/76-2) 0 := by\n    simpa only [E,previousColumn,previousBand,previousLength] using rawPrevious\n  have previousBound : Fields.column E (s-1) (c-3)≤18 :=\n    Physical.column_bound E laws (s-1) (c-3) (by omega)\n  have previousValue : Fields.column E (s-1) (c-3)=\n      (if rotation%2=0 then 0 else 18) := by\n    by_cases parity : rotation%2=0\n    · simpa only [normalizeCoefficient,if_pos parity] using previous\n    · have complemented : 18-Fields.column E (s-1) (c-3)=0 := by\n        simpa only [normalizeCoefficient,if_neg parity] using previous\n      rw [if_neg parity]\n      clear laws hQ\n      omega\n  have lowBit : Fields.inlet E (s-1) (c-4)≤1 :=\n    Physical.inlet_bound E laws (s-1) (c-4) (by omega)\n  have highBit : Fields.high E (s-1) (c-2)≤1 :=\n    Physical.high_bound E laws (s-1) (c-2) (by omega)\n  have lowLaw : Fields.inlet E (s-1) (c-3)=\n      (Fields.column E (s-1) (c-4)+Fields.inlet E (s-1) (c-4))/10 := by\n    have eq := Physical.inlet_step E laws (s-1) (c-4)\n      (by omega) (by omega) (by omega)\n    simpa only [shiftBack] using eq\n  have highLaw : Fields.high E (s-1) (c-3)=\n      (Fields.column E (s-1) (c-3)+Fields.high E (s-1) (c-2))/10 := by\n    have eq := Physical.high_step E laws (s-1) (c-3)\n      (by omega) (by omega) (by omega)\n    simpa only [nextColumn] using eq\n  have update : Fields.column E s (c-3)=\n      (Fields.column E (s-1) (c-3)+Fields.inlet E (s-1) (c-3))%10+\n      (Fields.column E (s-1) (c-4)+Fields.high E (s-1) (c-3))%10 := by\n    have eq := Physical.column_step E laws (s-1) (c-3)\n      (by omega) (by omega) (by omega)\n      (by simpa only [currentTime] using (show origin s ≤ c-3 by omega))\n    simpa only [currentTime,growthOne,shift,shiftBack] using eq\n  have normalized :\n      (if rotation%2=0 then\n        ((outerBands.getD ((s%152)%8) []).take ((s%152)*10/76)).getD\n          ((s%152)*10/76-1) 0\n       else 18-((outerBands.getD ((s%152)%8) []).take ((s%152)*10/76)).getD\n          ((s%152)*10/76-1) 0)=8 := by\n    change normalizeCoefficient rotation (Fields.column E s (c-3))=8 at current\n    simpa only [normalizeCoefficient,currentRead] using current\n  rw [lowLaw,highLaw] at update\n  rw [currentRead,previousValue,previousRead] at update\n  exact second_prefix_update_literal ⟨s%152,half⟩\n    ⟨rotation%2,Nat.mod_lt _ (by decide)⟩\n    ⟨Fields.inlet E (s-1) (c-4),Nat.lt_succ_of_le lowBit⟩\n    ⟨Fields.high E (s-1) (c-2),Nat.lt_succ_of_le highBit⟩ odd room normalized update\n\n#print axioms first228_second_placement_half_cycle_excluded\nend UniformSixRelaxationProbe.Query22C0SecondPlacementHalfCycleExclusion\n",
+  "delta": {
+    "schema": "p196-exact-source-repair-v1",
+    "baseline": {
+      "blob": "748ab183210b81810f61b5d5c320dbf53f028610",
+      "sha256": "b7bea4ec4d59eb4800ff512e0a2b64a07ac4863fc417cd55727648f5eb4f222e",
+      "bytes": 6694
+    },
+    "regions": [
+      {
+        "index": 0,
+        "old": "private theorem prefix_readout",
+        "new": "/-- Exact residue of the unbounded displacement at the 152-clock phase. -/\ntheorem displacement_clock_remainder (s : Nat) :\n    displacement s%20=(s%152)*10/76 := by\n  have split : s*10=(s%152)*10+76*(20*(s/152)) := by\n    have hs := Nat.mod_add_div s 152\n    omega\n  have small : (s%152)*10/76<20 := by\n    apply (Nat.div_lt_iff_lt_mul (by decide : 0<76)).2\n    have hs := Nat.mod_lt s (by decide : 0<152)\n    omega\n  change (s*10/76)%20=(s%152)*10/76\n  rw [split,Nat.add_mul_div_left _ _ (by decide : 0<76),\n    Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt small]\n\n/-- The exact clock residue is the part beyond the current whole-copy origin. -/\ntheorem displacement_clock_decomposition (s : Nat) :\n    displacement s=origin s+(s%152)*10/76 := by\n  have h := origin_left s\n  rw [left_length,displacement_clock_remainder] at h\n  exact h.symm\n\nprivate theorem prefix_readout"
+      },
+      {
+        "index": 1,
+        "old": "  have decomposition : displacement s=origin s+(s%152)*10/76 := by\n    unfold origin displacement\n    omega\n  have room : 2≤(s%152)*10/76 := by omega\n  have currentLength : displacement s%20=(s%152)*10/76 := by\n    unfold displacement\n    omega\n  have previousLength : displacement (s-1)%20=(s%152-1)*10/76 := by\n    unfold displacement\n    omega\n",
+        "new": "  have decomposition : displacement s=origin s+(s%152)*10/76 :=\n    displacement_clock_decomposition s\n  have room : 2≤(s%152)*10/76 := by omega\n  have currentLength : displacement s%20=(s%152)*10/76 :=\n    displacement_clock_remainder s\n  have previousLength : displacement (s-1)%20=(s%152-1)*10/76 := by\n    have previousPhase : (s-1)%152=s%152-1 := by omega\n    simpa only [previousPhase] using displacement_clock_remainder (s-1)\n"
+      }
+    ],
+    "same_imports": true,
+    "same_endpoint_statement": true,
+    "same_finite_lemma": true,
+    "same_remaining_proof": true,
+    "audit_unchanged": true,
+    "reason": "Actual SOURCE02 native omega failures at lines62,66,69; quotient decomposition now explicit.",
+    "verification": "SOURCE_ONLY_UNCOMPILED",
+    "failure_input": {
+      "blob": "80e807adc2bfcfd8708d6db9639d34c63e126549",
+      "sha256": "fb1aece3acffadd0cb16e9881a5c4a68dec6b4c41538dc8baa0ed90c97c421d3",
+      "bytes": 65705
+    },
+    "strict_log": {
+      "blob": "fc5d43ebffb8c7147a9f79d81d2a5882abfdfa84",
+      "sha256": "6bd8d599a06e1ac1c8a3f4fc169fcc73745a312476085c60ef7a025edbdb68e3",
+      "bytes": 2288
+    },
+    "current": {
+      "blob": "26b743e31ec6e9956dab0e64880f04978170c996",
+      "sha256": "3b0877a58023b08d094d9705108dc96f033cc46ea883f891e4f278d50db9f74c",
+      "bytes": 7622
+    }
+  },
+  "delta_pin": {
+    "blob": "c6a21caab05addb4811b75be7f8f01964cb55474",
+    "sha256": "99f6908c5930f34597c3c6513aa8a0a2f20c24351227b84d7f285b6a4d606eec",
+    "bytes": 2932
+  },
+  "audit_text": "import P196.UniformSixRelaxationProbe.Query22C0SecondPlacementHalfCycleExclusion\n#print axioms UniformSixRelaxationProbe.Query22C0SecondPlacementHalfCycleExclusion.first228_second_placement_half_cycle_excluded\n",
+  "endpoint": "UniformSixRelaxationProbe.Query22C0SecondPlacementHalfCycleExclusion.first228_second_placement_half_cycle_excluded",
+  "public_helpers": [
+    "displacement_clock_remainder",
+    "displacement_clock_decomposition"
+  ],
+  "failure_input": {
+    "blob": "80e807adc2bfcfd8708d6db9639d34c63e126549",
+    "sha256": "fb1aece3acffadd0cb16e9881a5c4a68dec6b4c41538dc8baa0ed90c97c421d3",
+    "bytes": 65705
+  },
+  "failure_strict_log": {
+    "blob": "fc5d43ebffb8c7147a9f79d81d2a5882abfdfa84",
+    "sha256": "6bd8d599a06e1ac1c8a3f4fc169fcc73745a312476085c60ef7a025edbdb68e3",
+    "bytes": 2288
+  },
+  "native_status": "PREDECESSOR_FAILED_ZERO_ACCEPTED_TARGETS; SOURCE03_NOT_RUN",
+  "suppliers": [
+    {
+      "module": "P196.N228CycleLift.Target",
+      "pin": {
+        "blob": "9c5414b2dcc136bc569278d265063c2b9526f5e2",
+        "sha256": "6eb18af0c984aecbb7fe40eb34d1814a7fbf0855bcbda82a7fd547df1b13b821",
+        "bytes": 2524
+      },
+      "text": "import P196.N228CycleLift.PhaseReduction\n\n/-! The original rec0/U20/V3 fixture with three independent seam laps.\nAbsolute pieces and trims are unchanged; only the seam index is modulo228. -/\nnamespace N228Construction\n\nopen MovingWall N76AssemblyMod11 N76CycleLift\n\nset_option Elab.async false\n\ndef edge228 (Q : Nat → List Nat) (t : Nat) : MWEdge :=\n  localEdge t (Q (t % 228)) (Q ((t + 1) % 228))\n\ndef First228 (Q : Nat → List Nat) : Prop :=\n  ∀ t, t < 228 → mwedgeOK 10 (edge228 Q t) = true\n\ndef Target (Q : Nat → List Nat) : Prop :=\n  ∀ t, t < 456 → mwedgeOK 10 (edge228 Q t) = true\n\ntheorem displacement_rate (t : Nat) : t * 30 / 228 = displacement t := by\n  unfold displacement\n  omega\n\ntheorem three_lap_targets (Q : Nat → List Nat) :\n    (edge228 Q 75).J2 = junction (pieces 76) (Q 76) ∧\n    (edge228 Q 151).J2 = junction (pieces 152) (Q 152) ∧\n    (edge228 Q 227).J2 = junction (pieces 228) (Q 0) ∧\n    (edge228 Q 455).J2 = junction (pieces 456) (Q 0) := by\n  exact ⟨rfl, rfl, rfl, rfl⟩\n\ntheorem first228_seams_bounded (Q : Nat → List Nat) (hE : First228 Q) :\n    ∀ t, t < 228 → ∀ v ∈ Q t, v ≤ 18 := by\n  intro t ht v hv\n  have hb := (mwedgeOK_sound (hE t ht)).1.boundJ\n  apply hb v\n  change v ∈ junction (pieces t) (Q (t % 228))\n  rw [Nat.mod_eq_of_lt ht]\n  simp only [junction, List.mem_append]\n  exact Or.inl (Or.inr hv)\n\n/-- Reduce absolute phases using the shared original76-phase equivalence,\nwhile retaining modulo228 source and target words. -/\ntheorem all456_from_first228 (Q : Nat → List Nat) (hE : First228 Q) : Target Q := by\n  intro t ht\n  let u := t % 228\n  have hu : u < 228 := Nat.mod_lt _ (by decide)\n  have hQ := first228_seams_bounded Q hE u hu\n  have he : mwedgeOK 10\n      (localEdge u (Q u) (Q ((u + 1) % 228))) = true := by\n    simpa only [edge228, Nat.mod_eq_of_lt hu] using hE u hu\n  have hc := (N76Fixture.localEdge_mod76 _ _ hQ u (by omega)).mp he\n  have hm : u % 76 = t % 76 := by dsimp [u]; omega\n  have hn : (u + 1) % 228 = (t + 1) % 228 := by dsimp [u]; omega\n  rw [hm] at hc\n  have ha := (N76Fixture.localEdge_mod76 _ _ hQ t ht).mpr hc\n  simpa only [edge228, u, hn] using ha\n\ntheorem first228_iff_target (Q : Nat → List Nat) : First228 Q ↔ Target Q := by\n  constructor\n  · exact all456_from_first228 Q\n  · intro h t ht\n    exact h t (by omega)\n\n#print axioms displacement_rate\n#print axioms three_lap_targets\n#print axioms first228_seams_bounded\n#print axioms all456_from_first228\n#print axioms first228_iff_target\nend N228Construction\n",
+      "native_dependency_status": {
+        "status": "CURRENT439_NATIVE_RECORD_REUSED",
+        "record": {
+          "source": "sources/P196/N228CycleLift/Target.lean",
+          "source_sha256": "6eb18af0c984aecbb7fe40eb34d1814a7fbf0855bcbda82a7fd547df1b13b821",
+          "object": "lib/P196/N228CycleLift/Target.olean",
+          "object_sha256": "20999304be0ac0e67e9525c7eb85cbd5ca8d5d23a05a7561fcc73fe0d5861e96",
+          "imports": [
+            "P196.N228CycleLift.PhaseReduction"
+          ],
+          "status": "EXISTING_VERIFIED_EXACT_PAIR_REUSED",
+          "new_compilation": false,
+          "provenance_manifest": "ddff48b797ba3371053adc40633e1a395824a99a131ba82237956993d50938cc"
+        }
+      }
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Fields",
+      "pin": {
+        "blob": "3aaeb4301e38e880d6bfbc9c8038d3b33f3e36aa",
+        "sha256": "6fb60195c69948e456badd9bfccea137f2ed391caa892888e7471d5a4612c3f2",
+        "bytes": 1566
+      },
+      "text": "import P196.SpatialFourRigidity.Coordinates\n\n/-! Direct-time, finite-horizon physical data for the spatial-four argument.\nE contains arbitrary actual source/target moving-frame edges. No modulo-228\nindexing or return premise is imposed. Source bounds and transitions are\nrequired only before T; the final target row does not need a further edge.\nThis module defines the contract only and does not construct an inhabitant. -/\nnamespace SpatialFourRigidity.PeriodFree.Fields\nopen Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift\nopen N228Construction N76UniformTwoCap N76PhysicalBridge\n\nset_option Elab.async false\n\ndef column (E : Nat → MWEdge) (t c : Nat) : Nat :=\n  coeff (E t) (c-origin t)\n\ndef inlet (E : Nat → MWEdge) (t c : Nat) : Nat :=\n  lowCarry (E t) (c-origin t)\n\ndef high (E : Nat → MWEdge) (t c : Nat) : Nat :=\n  highCarry (E t) (c-origin t)\n\nstructure Laws (E : Nat → MWEdge) (M T : Nat) : Prop where\n  width : ∀ t, t<T → M≤(E t).J.length\n  coefficient_bound : ∀ t, t<T → ∀ i, coeff (E t) i≤18\n  low_bound : ∀ t, t<T → ∀ i, lowCarry (E t) i≤1\n  high_bound : ∀ t, t<T → ∀ i, highCarry (E t) i≤1\n  transition : ∀ t, t<T → ∀ c, c<M →\n    origin t+1≤c → origin (t+1)≤c →\n    coeff (E (t+1)) (c-origin (t+1)) =\n      (coeff (E t) (c-origin t)+lowCarry (E t) (c-origin t))%10+\n      (coeff (E t) (c-growth t-origin t)+\n        highCarry (E t) (c-growth t+1-origin t))%10\n\n#print axioms column\n#print axioms Laws\n#print axioms Laws.transition\nend SpatialFourRigidity.PeriodFree.Fields\n",
+      "native_dependency_status": {
+        "status": "CURRENT439_NATIVE_RECORD_REUSED",
+        "record": {
+          "source": "sources/P196/SpatialFourRigidity/PeriodFree/Fields.lean",
+          "source_sha256": "6fb60195c69948e456badd9bfccea137f2ed391caa892888e7471d5a4612c3f2",
+          "object": "lib/P196/SpatialFourRigidity/PeriodFree/Fields.olean",
+          "object_sha256": "93fb610e6e0faaceac528cf118580880dec1903618c56d57176ff646f4f614c6",
+          "imports": [
+            "P196.SpatialFourRigidity.Coordinates"
+          ],
+          "status": "EXISTING_VERIFIED_EXACT_PAIR_REUSED",
+          "new_compilation": false,
+          "verified_record": "evidence/periodfree/34c38f59df027f28d96e9a4527edf3a5884967aba29701abba089a5d9b6f5b63_target-1.json",
+          "paired_receipt": "evidence/periodfree/67756b9d17c1505d35dfe366058e3faaf362f3b7c93f7c51fb2d01d1a3e20261_strict-object-verification.json",
+          "intake": "evidence/periodfree/d0a6334f3fb2283e010f1f6cf37f3948a6793ea5d88c2868c3770766cf341ed3_INTAKE.json"
+        }
+      }
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Physical",
+      "pin": {
+        "blob": "4852dac073fb665b235a689ee121d59dd221ea70",
+        "sha256": "bcfd9e8c2946c2ccf3c074b00f5e1aed730765a814c9da14e943fa8030f27324",
+        "bytes": 10026
+      },
+      "text": "import P196.SpatialFourRigidity.PhysicalCore\nimport P196.SpatialFourRigidity.PeriodFree.Fields\n\n/-! Finite direct-time consumer of the already checked seven-state certificate.\nThe moving-frame edges are arbitrary. Every source bound and transition is\nused strictly before T; the last row in the eight-time window is only read.\nPublic wave arithmetic and the finite rank certificates are reused unchanged. -/\nnamespace SpatialFourRigidity.PeriodFree.Physical\nopen Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift\nopen N228Construction N76UniformTwoCap N76PhysicalBridge\nopen SpatialFourRigidity.PhysicalCore (phase wave_reset phase_next phase_parity)\n\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 8000000\n\ntheorem column_bound {M T : Nat} (E : Nat → MWEdge)\n    (h : Fields.Laws E M T) (t c : Nat) (htime : t<T) : Fields.column E t c≤18 :=\n  h.coefficient_bound t htime (c-origin t)\ntheorem inlet_bound {M T : Nat} (E : Nat → MWEdge)\n    (h : Fields.Laws E M T) (t c : Nat) (htime : t<T) : Fields.inlet E t c≤1 :=\n  h.low_bound t htime (c-origin t)\ntheorem high_bound {M T : Nat} (E : Nat → MWEdge)\n    (h : Fields.Laws E M T) (t c : Nat) (htime : t<T) : Fields.high E t c≤1 :=\n  h.high_bound t htime (c-origin t)\n\ntheorem inlet_step {M T : Nat} (E : Nat → MWEdge) (h : Fields.Laws E M T)\n    (t c : Nat) (htime : t<T) (hc : c<M) (ho : origin t≤c) :\n    Fields.inlet E t (c+1)=(Fields.column E t c+Fields.inlet E t c)/10 := by\n  have hj : c-origin t<(E t).J.length := by\n    have hw := h.width t htime\n    omega\n  have he := lowCarry_step (E t) (c-origin t) hj\n  have hi : c+1-origin t=c-origin t+1 := by omega\n  simpa only [Fields.inlet,Fields.column,hi] using he\n\ntheorem high_step {M T : Nat} (E : Nat → MWEdge) (h : Fields.Laws E M T)\n    (t c : Nat) (htime : t<T) (hc : c<M) (ho : origin t≤c) :\n    Fields.high E t c=(Fields.column E t c+Fields.high E t (c+1))/10 := by\n  have hj : c-origin t<(E t).J.length := by\n    have hw := h.width t htime\n    omega\n  have he := highCarry_step (E t) (c-origin t) hj\n  have hi : c+1-origin t=c-origin t+1 := by omega\n  simpa only [Fields.high,Fields.column,hi] using he\n\ntheorem column_step {M T : Nat} (E : Nat → MWEdge)\n    (h : Fields.Laws E M T) (t c : Nat) (htime : t<T) (hc : c<M)\n    (ho : origin t+1≤c) (hn : origin (t+1)≤c) :\n    Fields.column E (t+1) c =\n      (Fields.column E t c+Fields.inlet E t c)%10+\n      (Fields.column E t (c-growth t)+Fields.high E t (c-growth t+1))%10 := by\n  simpa only [Fields.column,Fields.inlet,Fields.high] using h.transition t htime c hc ho hn\n\ndef actualState (E : Nat → MWEdge) (t c : Nat) : State :=\n  ⟨Fields.column E t (c-1),Fields.column E t c,Fields.inlet E t (c-1)⟩\n\nprivate theorem reference_here (r t c : Nat) :\n    wave (phase r t c).val=reference r t c := by\n  apply wave_congr\n  dsimp only [phase,reference]\n  omega\n\nprivate theorem reference_next (r t c : Nat) :\n    wave ((phase r t c).val+1)=reference r (t+1) c := by\n  apply wave_congr\n  dsimp only [phase,reference]\n  omega\n\nprivate theorem reference_right (r t c : Nat) :\n    wave ((phase r t c).val+2)=reference r t (c+1) := by\n  apply wave_congr\n  dsimp only [phase,reference]\n  omega\n\nprivate theorem ports {M T : Nat} (E : Nat → MWEdge) (h : Fields.Laws E M T) (r t c : Nat)\n    (htime : t<T) (hc : c+2<M) (ho : origin t+2≤c)\n    (hq : Fields.column E t (c+1)=reference r t (c+1))\n    (hr : Fields.column E t (c+2)=reference r t (c+2)) :\n    Fields.inlet E t c=(Fields.column E t (c-1)+Fields.inlet E t (c-1))/10 ∧\n    Fields.inlet E t (c+1)=(Fields.column E t c+\n      (Fields.column E t (c-1)+Fields.inlet E t (c-1))/10)/10 ∧\n    Fields.high E t (c+1)=wave (phase r t (c+1)).val/10 ∧\n    Fields.high E t c=(Fields.column E t c+wave (phase r t (c+1)).val/10)/10 ∧\n    Fields.high E t (c+2)=wave ((phase r t (c+1)).val+2)/10 := by\n  have hc0 : c-1+1=c := by omega\n  have hl0 := inlet_step E h t (c-1) htime (by omega) (by omega)\n  rw [hc0] at hl0\n  have hl1 := inlet_step E h t c htime (by omega) (by omega)\n  rw [hl0] at hl1\n  have hh0 := high_step E h t (c+1) htime (by omega) (by omega)\n  rw [hq,← reference_here] at hh0\n  rw [wave_reset _ _ (high_bound E h t (c+1+1) htime)] at hh0\n  have hh1 := high_step E h t c htime (by omega) (by omega)\n  rw [hh0] at hh1\n  have hh2 := high_step E h t (c+2) htime hc (by omega)\n  rw [hr,show reference r t (c+2)=wave ((phase r t (c+1)).val+2) from\n    (by simpa only [Nat.add_assoc] using (reference_right r t (c+1)).symm)] at hh2\n  rw [wave_reset _ _ (high_bound E h t (c+2+1) htime)] at hh2\n  exact ⟨hl0,hl1,hh0,hh1,hh2⟩\n\n/-- The graph's source equation is read from the actual next value of the\nknown right column. Both high carries are forced by the real nonneutral\nbulk coefficients, rather than supplied independently. -/\ntheorem actual_valid {M T : Nat} (E : Nat → MWEdge) (h : Fields.Laws E M T) (r t c : Nat)\n    (htime : t<T) (hc : c+2<M)\n    (ho : origin t+2≤c) (hn : origin (t+1)+2≤c)\n    (hq : Fields.column E t (c+1)=reference r t (c+1))\n    (hr : Fields.column E t (c+2)=reference r t (c+2))\n    (hq' : Fields.column E (t+1) (c+1)=reference r (t+1) (c+1)) :\n    Valid (phase r t (c+1)) (actualState E t c) := by\n  obtain ⟨hl0,hl1,hh0,hh1,hh2⟩ := ports E h r t c htime hc ho hq hr\n  refine ⟨column_bound E h t (c-1) htime,column_bound E h t c htime,inlet_bound E h t (c-1) htime,?_⟩\n  have he := column_step E h t (c+1) htime (by omega) (by omega) (by omega)\n  rw [hq',← reference_next] at he\n  rw [hq,← reference_here,hl1] at he\n  have hp := phase_parity r t (c+1)\n  by_cases hparity : t%2=0\n  · have hg : growth t=1 := by unfold growth; omega\n    have heven : (phase r t (c+1)).val%2=0 := by omega\n    rw [hg,show c+1-1=c by omega,hh0] at he\n    simpa only [actualState,highX,heven,ite_true] using he.symm\n  · have hg : growth t=0 := by unfold growth; omega\n    have hodd : ¬(phase r t (c+1)).val%2=0 := by omega\n    rw [hg,Nat.sub_zero,show c+1+1=c+2 by omega,hh2,hq,← reference_here] at he\n    simpa only [actualState,hodd,ite_false] using he.symm\n\n/-- The two unknown columns evolve coherently. The only relaxed value is\nthe actual high digit of the next earlier column, which lies in0..9. -/\ntheorem actual_edge {M T : Nat} (E : Nat → MWEdge) (h : Fields.Laws E M T) (r t c : Nat)\n    (htime : t<T) (hc : c+2<M)\n    (ho : origin t+2≤c) (hn : origin (t+1)+2≤c)\n    (hq : Fields.column E t (c+1)=reference r t (c+1))\n    (hr : Fields.column E t (c+2)=reference r t (c+2))\n    (hv : Valid (phase r t (c+1)) (actualState E t c))\n    (hv' : Valid (phase r (t+1) (c+1)) (actualState E (t+1) c)) :\n    Edge (phase r t (c+1)) (actualState E t c) (actualState E (t+1) c) := by\n  refine ⟨hv,by simpa only [phase_next] using hv',?_⟩\n  obtain ⟨hl0,hl1,hh0,hh1,hh2⟩ := ports E h r t c htime hc ho hq hr\n  let d := (Fields.column E t (c-2)+Fields.high E t (c-1))%10\n  refine ⟨d,Nat.mod_lt _ (by decide),?_,?_⟩\n  · have he := column_step E h t c htime (by omega) (by omega) (by omega)\n    rw [hl0] at he\n    have hp := phase_parity r t (c+1)\n    by_cases hparity : t%2=0\n    · have hg : growth t=1 := by unfold growth; omega\n      have hpar : (phase r t (c+1)).val%2=0 := by omega\n      rw [hg,show c-1+1=c by omega,hh1] at he\n      simpa only [actualState,nextX,lowX,highZ,hpar,ite_true] using he\n    · have hg : growth t=0 := by unfold growth; omega\n      have hpar : ¬(phase r t (c+1)).val%2=0 := by omega\n      rw [hg,Nat.sub_zero,hh0] at he\n      simpa only [actualState,nextX,lowX,highX,hpar,ite_false] using he\n  · have he := column_step E h t (c-1) htime (by omega) (by omega) (by omega)\n    have hp := phase_parity r t (c+1)\n    by_cases hparity : t%2=0\n    · have hg : growth t=1 := by unfold growth; omega\n      have hpar : (phase r t (c+1)).val%2=0 := by omega\n      rw [hg,show c-1-1=c-2 by omega,show c-2+1=c-1 by omega] at he\n      simpa only [actualState,nextZ,lowZ,hpar,ite_true,d] using he\n    · have hg : growth t=0 := by unfold growth; omega\n      have hpar : ¬(phase r t (c+1)).val%2=0 := by omega\n      rw [hg,Nat.sub_zero,show c-1+1=c by omega,hh1] at he\n      simpa only [actualState,nextZ,lowZ,highZ,hpar,ite_false] using he\n\n/-- Finite phase-tracked backward propagation on arbitrary actual edge data.\nOnly the seven source times are bounded; the eighth time is a target read.\nThe known interval has eight times and the conclusion is three steps in. -/\ntheorem physical_predecessor {M T : Nat} (E : Nat → MWEdge) (h : Fields.Laws E M T)\n    (r t c : Nat) (hT : t+7≤T) (hc : c+2<M)\n    (ho : ∀ u, t≤u → u≤t+7 → origin u+2≤c)\n    (hb : ∀ u, t≤u → u≤t+7 →\n      Fields.column E u (c+1)=reference r u (c+1) ∧\n      Fields.column E u (c+2)=reference r u (c+2)) :\n    Fields.column E (t+3) c=reference r (t+3) c := by\n  let P := fun i => phase r (t+i) (c+1)\n  let S := fun i => actualState E (t+i) c\n  have hv : ∀ i, i≤6 → Valid (P i) (S i) := by\n    intro i hi\n    have h0 := hb (t+i) (by omega) (by omega)\n    have h1 := hb (t+i+1) (by omega) (by omega)\n    exact actual_valid E h r (t+i) c (by omega) hc\n      (ho _ (by omega) (by omega)) (ho _ (by omega) (by omega))\n      h0.1 h0.2 h1.1\n  have he : ∀ i, i<6 → Edge (P i) (S i) (S (i+1)) := by\n    intro i hi\n    have h0 := hb (t+i) (by omega) (by omega)\n    have hstep := actual_edge E h r (t+i) c (by omega) hc\n      (ho _ (by omega) (by omega)) (ho _ (by omega) (by omega))\n      h0.1 h0.2 (hv i (by omega)) (by\n        simpa only [P,S,Nat.add_assoc] using hv (i+1) (by omega))\n    simpa only [P,S,Nat.add_assoc] using hstep\n  have hf := center_forced P S\n    (by intro i hi; simpa only [P,Nat.add_assoc] using phase_next r (t+i) (c+1))\n    hv he\n  change Fields.column E (t+3) c=wave ((phase r (t+3) (c+1)).val+6) at hf\n  rw [hf]\n  apply wave_congr\n  dsimp only [phase,reference]\n  omega\n\n#print axioms column_step\n#print axioms actual_valid\n#print axioms actual_edge\n#print axioms physical_predecessor\nend SpatialFourRigidity.PeriodFree.Physical\n",
+      "native_dependency_status": {
+        "status": "CURRENT439_NATIVE_RECORD_REUSED",
+        "record": {
+          "source": "sources/P196/SpatialFourRigidity/PeriodFree/Physical.lean",
+          "source_sha256": "bcfd9e8c2946c2ccf3c074b00f5e1aed730765a814c9da14e943fa8030f27324",
+          "object": "lib/P196/SpatialFourRigidity/PeriodFree/Physical.olean",
+          "object_sha256": "6c97f0d3c828b61ed17ac47c8a4ab8030aec869bd674a51cdf849cbbce500430",
+          "imports": [
+            "P196.SpatialFourRigidity.PhysicalCore",
+            "P196.SpatialFourRigidity.PeriodFree.Fields"
+          ],
+          "new_compilation": false,
+          "status": "EXISTING_TARGET_EXACT_BYTES_RECOVERED_FROM_ACCEPTED_ARTIFACT",
+          "accepted_artifact_id": 17758566087,
+          "accepted_receipt_commit": "33a8a5804de464b94c2faee5b55ecaa372ef8a9c"
+        }
+      }
+    },
+    {
+      "module": "P196.UniformTwoCap.Geometry",
+      "pin": {
+        "blob": "ae6293d9a5c8f6a283b1f3b548d55b9da5a82a4a",
+        "sha256": "bf02bbfbd61411c184679ee0ab1a3f5c43041a300427b4609dcae89f554cab5c",
+        "bytes": 4348
+      },
+      "text": "import P196.N228CycleLift.Target\n\n/-! Exact unbounded-time geometry for the original moving fixture.\nThis supplies the physical coordinate bridge needed for the 6/12 cap test;\nit does not replace the original acceptance predicate by a projected model. -/\nnamespace N76UniformTwoCap\nopen Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift\nopen N228Construction\n\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\ntheorem displacement_period456 (t : Nat) :\n    displacement (t+456)=displacement t+60 := by\n  unfold displacement\n  omega\n\ntheorem pieces_period456 (t : Nat) : pieces (t+456)=pieces t := by\n  have h8 : (t+456)%8=t%8 := by omega\n  have h6 : (t+456)%6=t%6 := by omega\n  have h20 : displacement (t+456)%20=displacement t%20 := by\n    rw [displacement_period456]; omega\n  have h3 : displacement (t+456)%3=displacement t%3 := by\n    rw [displacement_period456]; omega\n  have hc : (2+(t+456+1)/2)%6=(2+(t+1)/2)%6 := by omega\n  have hj : ∀ j, (displacement (t+456)+j)%3=(displacement t+j)%3 := by\n    intro j\n    rw [displacement_period456]\n    omega\n  simp only [pieces,h8,h6,h20,h3,hc,hj]\n\ntheorem trims_period456 (t : Nat) : trims (t+456)=trims t := by\n  have hg : growth (t+456)=growth t := by unfold growth; omega\n  have hd : displacement (t+456)=displacement t+60 := displacement_period456 t\n  have hn : displacement (t+456+1)=displacement (t+1)+60 := by\n    simpa only [show t+456+1=(t+1)+456 by omega] using displacement_period456 (t+1)\n  have hL : 1+displacement (t+456+1)/20-displacement (t+456)/20 =\n      1+displacement (t+1)/20-displacement t/20 := by rw [hd,hn]; omega\n  have hR : 1-((displacement (t+456+1)+2)/3-(displacement (t+456)+2)/3) =\n      1-((displacement (t+1)+2)/3-(displacement t+2)/3) := by rw [hd,hn]; omega\n  simp only [trims,pieces_period456,hg,hL,hR]\n\ntheorem edge_period456 (Q : Nat → List Nat) (t : Nat) :\n    edge228 Q (t+456)=edge228 Q t := by\n  have hn : t+456+1=(t+1)+456 := by omega\n  have h0 : (t+456)%228=t%228 := by omega\n  have h1 : (t+456+1)%228=(t+1)%228 := by omega\n  simp only [edge228,localEdge,h0,h1,hn,pieces_period456,trims_period456]\n\n/-- The exact original acceptance extends to every natural time by the\nliteral 456-periodic background and the genuine 228-periodic seam. -/\ntheorem all_time_original (Q : Nat → List Nat) (h : First228 Q) :\n    ∀ t, mwedgeOK 10 (edge228 Q t)=true := by\n  intro t\n  induction t using Nat.strongRecOn with\n  | ind t ih =>\n    by_cases ht : t<456\n    · exact all456_from_first228 Q h t ht\n    · have he := edge_period456 Q (t-456)\n      rw [show t-456+456=t by omega] at he\n      rw [he]\n      exact ih (t-456) (by omega)\n\n/-- Whole outer copies removed from the local junction origin. -/\ndef origin (t : Nat) : Nat := 20*(displacement t/20)\n\ntheorem outer_length (t : Nat) : (pieces t).U.length=20 := by\n  have h := (border_geometry (t%8) (by omega)).outer_length\n  simpa only [pieces,Nat.mod_mod] using h\n\ntheorem left_length (t : Nat) : (pieces t).left.length=displacement t%20 := by\n  change ((pieces t).U.take (displacement t%20)).length=displacement t%20\n  rw [List.length_take,outer_length]\n  exact Nat.min_eq_left (by omega)\n\ntheorem origin_left (t : Nat) : origin t+(pieces t).left.length=displacement t := by\n  rw [left_length]\n  unfold origin\n  omega\n\ntheorem origin_step (t : Nat) :\n    origin t+20*(trims t).pJL=20+origin (t+1) := by\n  have hm : displacement t ≤ displacement (t+1) := by unfold displacement; omega\n  simp only [origin,trims]\n  omega\n\n/-- The cone used below stays inside the actual junction even across every\n20-cell origin jump. The root phase is always the literal phase24. -/\ntheorem cone_origin_bound (m j : Nat) :\n    origin (456*m+24+2*j+3) ≤ 60*m+j := by\n  by_cases hj : j<5\n  · have hq : displacement (456*m+24+2*j+3)/20≤3*m := by\n      unfold displacement\n      omega\n    unfold origin\n    omega\n  · have hd : displacement (456*m+24+2*j+3)≤60*m+j := by\n      unfold displacement\n      omega\n    unfold origin\n    omega\n\ntheorem origin_mono {s t : Nat} (h : s≤t) : origin s≤origin t := by\n  unfold origin displacement\n  omega\n\ntheorem origin_root (m : Nat) : origin (456*m+24)=60*m := by\n  unfold origin displacement\n  omega\n\n#print axioms all_time_original\n#print axioms origin_step\n#print axioms cone_origin_bound\nend N76UniformTwoCap\n",
+      "native_dependency_status": {
+        "status": "CURRENT439_NATIVE_RECORD_REUSED",
+        "record": {
+          "source": "sources/P196/UniformTwoCap/Geometry.lean",
+          "source_sha256": "bf02bbfbd61411c184679ee0ab1a3f5c43041a300427b4609dcae89f554cab5c",
+          "object": "lib/P196/UniformTwoCap/Geometry.olean",
+          "object_sha256": "9e15bd862c991e17cdf257513af5c8cf56947a202b84aba8d2de678411f8a2b8",
+          "imports": [
+            "P196.N228CycleLift.Target"
+          ],
+          "status": "EXISTING_VERIFIED_EXACT_PAIR_REUSED",
+          "new_compilation": false,
+          "provenance_manifest": "ddff48b797ba3371053adc40633e1a395824a99a131ba82237956993d50938cc"
+        }
+      }
+    },
+    {
+      "module": "P196.N76AssemblyMod11.Data",
+      "pin": {
+        "blob": "c887783d9b123447551d98269b24513e74f18bb8",
+        "sha256": "29400393b6a90517f252774ceb299fe3d5ef3fbfff2627df86bcd4585761de09",
+        "bytes": 10221
+      },
+      "text": "import P196.N76AssemblyMod11.Core\n\n/-! Exact rec0 / N76 / V3 fixture data. The unknown seam has length 18.\nThe finite proofs check the literal geometry, predecessor stocks, charge\nresidues, coverage, 和 six-copy agreement; they do not assert existence of an accepted edge. -/\nnamespace N76AssemblyMod11\n\nopen Agent120.Neutral Agent2Exterior LatticeBand MovingWall\n\ndef rootHeads : List (List Nat) := [\n  [17, 5, 0, 1, 13, 4, 14, 12, 9, 8, 15, 16, 17, 13, 17, 9, 1, 4, 4, 11, 8, 16, 0, 9, 14, 11, 9, 11, 6, 13, 18, 9, 4, 7, 17, 15, 9, 7, 13],\n  [8, 13, 5, 1, 5, 8, 9, 8, 2, 18, 14, 13, 15, 12, 12, 7, 11, 5, 8, 6, 10, 15, 7, 10, 4, 7, 2, 2, 8, 10, 13, 8, 14, 11, 15, 14, 5, 17, 11],\n  [17, 6, 11, 2, 10, 16, 18, 16, 5, 17, 10, 8, 12, 6, 5, 16, 2, 11, 16, 13, 1, 11, 16, 0, 9, 14, 4, 4, 17, 1, 7, 18, 9, 4, 12, 9, 12, 15, 4],\n  [8, 14, 8, 4, 3, 8, 16, 16, 12, 13, 9, 9, 11, 9, 11, 12, 9, 4, 9, 11, 5, 3, 9, 7, 10, 4, 9, 8, 12, 9, 8, 16, 8, 14, 7, 3, 3, 9, 10],\n  [17, 8, 17, 8, 6, 17, 13, 14, 6, 8, 0, 0, 4, 0, 4, 5, 9, 10, 9, 2, 11, 6, 18, 15, 0, 9, 18, 17, 4, 9, 18, 12, 18, 8, 15, 6, 7, 9, 1],\n  [8, 16, 16, 16, 14, 14, 12, 9, 11, 14, 8, 0, 4, 4, 4, 9, 15, 0, 0, 12, 4, 8, 15, 15, 6, 10, 8, 17, 12, 14, 8, 12, 12, 17, 14, 12, 13, 16, 10],\n  [17, 13, 14, 14, 10, 10, 6, 0, 4, 9, 17, 0, 8, 8, 9, 9, 10, 1, 1, 4, 9, 17, 11, 11, 14, 0, 18, 15, 6, 9, 18, 5, 6, 16, 10, 6, 8, 14, 1],\n  [8, 12, 9, 10, 6, 2, 7, 6, 4, 14, 7, 8, 8, 16, 18, 9, 0, 2, 2, 5, 14, 7, 10, 4, 7, 5, 9, 15, 12, 16, 8, 14, 11, 13, 8, 7, 14, 13, 6]]\n\ndef outerBands : List (List Nat) := [\n  [17, 3, 1, 13, 17, 11, 14, 3, 18, 1, 2, 0, 7, 3, 14, 12, 15, 9, 7, 13],\n  [12, 11, 4, 5, 12, 10, 7, 8, 12, 10, 3, 2, 7, 10, 8, 8, 9, 5, 17, 11],\n  [6, 3, 9, 11, 5, 1, 15, 17, 5, 1, 7, 4, 15, 0, 17, 16, 18, 11, 15, 4],\n  [10, 9, 13, 1, 7, 6, 7, 14, 13, 6, 8, 11, 10, 6, 8, 15, 16, 11, 8, 10],\n  [2, 0, 7, 3, 14, 12, 15, 9, 7, 13, 17, 3, 1, 13, 17, 11, 14, 3, 18, 1],\n  [3, 2, 7, 10, 8, 8, 9, 5, 17, 11, 12, 11, 4, 5, 12, 10, 7, 8, 12, 10],\n  [7, 4, 15, 0, 17, 16, 18, 11, 15, 4, 6, 3, 9, 11, 5, 1, 15, 17, 5, 1],\n  [8, 11, 10, 6, 8, 15, 16, 11, 8, 10, 10, 9, 13, 1, 7, 6, 7, 14, 13, 6]]\n\ndef innerBands : List (List Nat) := [\n  [10, 10, 4],\n  [5, 2, 5],\n  [10, 4, 10],\n  [2, 5, 5],\n  [4, 10, 10],\n  [5, 5, 2]]\n\ndef displacement (t : Nat) : Nat := t * 10 / 76\ndef growth (t : Nat) : Nat := 1 - t % 2\n\ndef pieces (t : Nat) : Pieces :=\n  let U := outerBands.getD (t % 8) []\n  let V := innerBands.getD (t % 6) []\n  let s := displacement t\n  { B := rootHeads.getD (t % 8) []\n    U := U\n    left := U.take (s % 20)\n    right := (List.range ((3 - s % 3) % 3)).map (fun j => V.getD ((s + j) % 3) 0)\n    V := V\n    C := (List.range ((2 + (t + 1) / 2) % 6)).map (fun j => V.getD (j % 3) 0) }\n\ndef trims (t : Nat) : Trims :=\n  let s := displacement t\n  let sn := displacement (t + 1)\n  { pB := 1\n    pJL := 1 + sn / 20 - s / 20\n    pJR := 1 - ((sn + 2) / 3 - (s + 2) / 3)\n    pC := 1 + ((pieces t).C.length + growth t) / 6 }\n\ndef edge (Q : Nat → List Nat) (t : Nat) : MWEdge :=\n  makeEdge (pieces t) (pieces (t + 1)) (Q (t % 76)) (Q ((t + 1) % 76)) (trims t)\n\nstructure ChargeCase where\n  start : Nat\n  target : Nat\n  steps : Nat\n  residue : Nat\n  deriving Repr\n\ndef firstA (c : ChargeCase) : Nat := advanceA (trims c.start) 4\ndef firstK (c : ChargeCase) : Nat := advanceK (trims c.start) 4\ndef targetA (c : ChargeCase) : Nat :=\n  if c.steps = 1 then firstA c else advanceA (trims (c.start + 1)) (firstA c)\ndef targetK (c : ChargeCase) : Nat :=\n  if c.steps = 1 then firstK c else advanceK (trims (c.start + 1)) (firstK c)\n\ndef CaseValid (limit : Nat) (c : ChargeCase) : Prop :=\n  c.start < limit ∧ c.start + 1 < limit ∧ c.target < limit ∧\n  c.start + c.steps = c.target ∧ (c.steps = 1 ∨ c.steps = 2) ∧\n  (pieces c.start).C.reverse = (pieces c.start).C ∧\n  (pieces c.start).C.length % 2 = 0 ∧\n  2 ≤ firstA c ∧ 2 ≤ firstK c ∧\n  (pieces c.target).C.length % 2 = 1 ∧ c.residue < 11 ∧\n  (chargeOffset (pieces c.target) (targetA c) (targetK c) +\n    chargeSlope (pieces c.target) (targetA c) * (c.residue : Int)) % 11 = 0\n\ninstance (limit : Nat) (c : ChargeCase) : Decidable (CaseValid limit c) := by\n  unfold CaseValid\n  infer_instance\n\ndef casesChecked (limit : Nat) (cs : List ChargeCase) : Bool :=\n  cs.all (fun c => decide (CaseValid limit c))\n\ntheorem case_valid_of_checked {limit : Nat} {cs : List ChargeCase}\n    (h : casesChecked limit cs = true) {c : ChargeCase} (hc : c ∈ cs) :\n    CaseValid limit c := by\n  exact of_decide_eq_true (List.all_eq_true.mp h c hc)\n\ndef firstCases : List ChargeCase := [\n  ⟨0, 1, 1, 0⟩,\n  ⟨0, 2, 2, 2⟩,\n  ⟨4, 5, 1, 0⟩,\n  ⟨4, 6, 2, 1⟩,\n  ⟨8, 9, 1, 7⟩,\n  ⟨8, 10, 2, 5⟩,\n  ⟨12, 13, 1, 1⟩,\n  ⟨12, 14, 2, 2⟩,\n  ⟨16, 17, 1, 2⟩,\n  ⟨16, 18, 2, 5⟩,\n  ⟨20, 21, 1, 7⟩,\n  ⟨20, 22, 2, 3⟩,\n  ⟨24, 25, 1, 8⟩,\n  ⟨24, 26, 2, 5⟩,\n  ⟨28, 29, 1, 6⟩,\n  ⟨28, 30, 2, 2⟩,\n  ⟨32, 33, 1, 3⟩,\n  ⟨32, 34, 2, 7⟩,\n  ⟨36, 37, 1, 2⟩,\n  ⟨36, 38, 2, 8⟩,\n  ⟨40, 41, 1, 7⟩,\n  ⟨40, 42, 2, 5⟩,\n  ⟨44, 45, 1, 1⟩,\n  ⟨44, 46, 2, 4⟩,\n  ⟨48, 49, 1, 9⟩,\n  ⟨48, 50, 2, 8⟩,\n  ⟨52, 53, 1, 2⟩,\n  ⟨52, 54, 2, 4⟩,\n  ⟨56, 57, 1, 4⟩,\n  ⟨56, 58, 2, 8⟩,\n  ⟨60, 61, 1, 9⟩,\n  ⟨60, 62, 2, 8⟩,\n  ⟨64, 65, 1, 2⟩,\n  ⟨64, 66, 2, 5⟩,\n  ⟨68, 69, 1, 6⟩,\n  ⟨68, 70, 2, 3⟩,\n  ⟨72, 73, 1, 5⟩,\n  ⟨72, 74, 2, 1⟩]\n\ndef seamTable : List (Nat × Nat) := [\n  (1, 0),\n  (2, 2),\n  (5, 0),\n  (6, 1),\n  (9, 7),\n  (10, 5),\n  (13, 1),\n  (14, 2),\n  (17, 2),\n  (18, 5),\n  (21, 7),\n  (22, 3),\n  (25, 8),\n  (26, 5),\n  (29, 6),\n  (30, 2),\n  (33, 3),\n  (34, 7),\n  (37, 2),\n  (38, 8),\n  (41, 7),\n  (42, 5),\n  (45, 1),\n  (46, 4),\n  (49, 9),\n  (50, 8),\n  (53, 2),\n  (54, 4),\n  (57, 4),\n  (58, 8),\n  (61, 9),\n  (62, 8),\n  (65, 2),\n  (66, 5),\n  (69, 6),\n  (70, 3),\n  (73, 5),\n  (74, 1)]\n\ntheorem first_cases_checked : casesChecked 76 firstCases = true := by decide +kernel\n\ntheorem first_cases_table : firstCases.map (fun c => (c.target, c.residue)) = seamTable := by\n  decide +kernel\n\ntheorem seam_table_length : seamTable.length = 38 := by decide +kernel\n\ntheorem seam_table_coverage : seamTable.map Prod.fst =\n    (List.range 76).filter (fun t => t % 4 == 1 || t % 4 == 2) := by\n  decide +kernel\n\ndef copyCases (j : Nat) : List ChargeCase :=\n  firstCases.map (fun c => ⟨c.start + 76 * j, c.target + 76 * j, c.steps, c.residue⟩)\n\ndef allCases : List ChargeCase := (List.range 6).flatMap copyCases\n\ntheorem copy_0_checked : casesChecked 456 (copyCases 0) = true := by decide +kernel\n\ntheorem copy_1_checked : casesChecked 456 (copyCases 1) = true := by decide +kernel\n\ntheorem copy_2_checked : casesChecked 456 (copyCases 2) = true := by decide +kernel\n\ntheorem copy_3_checked : casesChecked 456 (copyCases 3) = true := by decide +kernel\n\ntheorem copy_4_checked : casesChecked 456 (copyCases 4) = true := by decide +kernel\n\ntheorem copy_5_checked : casesChecked 456 (copyCases 5) = true := by decide +kernel\n\ndef observedTable : List (Nat × Nat) := [\n  (1, 0),\n  (2, 2),\n  (5, 0),\n  (6, 1),\n  (9, 7),\n  (10, 5),\n  (13, 1),\n  (14, 2),\n  (17, 2),\n  (18, 5),\n  (21, 7),\n  (22, 3),\n  (25, 8),\n  (26, 5),\n  (29, 6),\n  (30, 2),\n  (33, 3),\n  (34, 7),\n  (37, 2),\n  (38, 8),\n  (41, 7),\n  (42, 5),\n  (45, 1),\n  (46, 4),\n  (49, 9),\n  (50, 8),\n  (53, 2),\n  (54, 4),\n  (57, 4),\n  (58, 8),\n  (61, 9),\n  (62, 8),\n  (65, 2),\n  (66, 5),\n  (69, 6),\n  (70, 3),\n  (73, 5),\n  (74, 1),\n  (77, 0),\n  (78, 2),\n  (81, 0),\n  (82, 1),\n  (85, 7),\n  (86, 5),\n  (89, 1),\n  (90, 2),\n  (93, 2),\n  (94, 5),\n  (97, 7),\n  (98, 3),\n  (101, 8),\n  (102, 5),\n  (105, 6),\n  (106, 2),\n  (109, 3),\n  (110, 7),\n  (113, 2),\n  (114, 8),\n  (117, 7),\n  (118, 5),\n  (121, 1),\n  (122, 4),\n  (125, 9),\n  (126, 8),\n  (129, 2),\n  (130, 4),\n  (133, 4),\n  (134, 8),\n  (137, 9),\n  (138, 8),\n  (141, 2),\n  (142, 5),\n  (145, 6),\n  (146, 3),\n  (149, 5),\n  (150, 1),\n  (153, 0),\n  (154, 2),\n  (157, 0),\n  (158, 1),\n  (161, 7),\n  (162, 5),\n  (165, 1),\n  (166, 2),\n  (169, 2),\n  (170, 5),\n  (173, 7),\n  (174, 3),\n  (177, 8),\n  (178, 5),\n  (181, 6),\n  (182, 2),\n  (185, 3),\n  (186, 7),\n  (189, 2),\n  (190, 8),\n  (193, 7),\n  (194, 5),\n  (197, 1),\n  (198, 4),\n  (201, 9),\n  (202, 8),\n  (205, 2),\n  (206, 4),\n  (209, 4),\n  (210, 8),\n  (213, 9),\n  (214, 8),\n  (217, 2),\n  (218, 5),\n  (221, 6),\n  (222, 3),\n  (225, 5),\n  (226, 1),\n  (229, 0),\n  (230, 2),\n  (233, 0),\n  (234, 1),\n  (237, 7),\n  (238, 5),\n  (241, 1),\n  (242, 2),\n  (245, 2),\n  (246, 5),\n  (249, 7),\n  (250, 3),\n  (253, 8),\n  (254, 5),\n  (257, 6),\n  (258, 2),\n  (261, 3),\n  (262, 7),\n  (265, 2),\n  (266, 8),\n  (269, 7),\n  (270, 5),\n  (273, 1),\n  (274, 4),\n  (277, 9),\n  (278, 8),\n  (281, 2),\n  (282, 4),\n  (285, 4),\n  (286, 8),\n  (289, 9),\n  (290, 8),\n  (293, 2),\n  (294, 5),\n  (297, 6),\n  (298, 3),\n  (301, 5),\n  (302, 1),\n  (305, 0),\n  (306, 2),\n  (309, 0),\n  (310, 1),\n  (313, 7),\n  (314, 5),\n  (317, 1),\n  (318, 2),\n  (321, 2),\n  (322, 5),\n  (325, 7),\n  (326, 3),\n  (329, 8),\n  (330, 5),\n  (333, 6),\n  (334, 2),\n  (337, 3),\n  (338, 7),\n  (341, 2),\n  (342, 8),\n  (345, 7),\n  (346, 5),\n  (349, 1),\n  (350, 4),\n  (353, 9),\n  (354, 8),\n  (357, 2),\n  (358, 4),\n  (361, 4),\n  (362, 8),\n  (365, 9),\n  (366, 8),\n  (369, 2),\n  (370, 5),\n  (373, 6),\n  (374, 3),\n  (377, 5),\n  (378, 1),\n  (381, 0),\n  (382, 2),\n  (385, 0),\n  (386, 1),\n  (389, 7),\n  (390, 5),\n  (393, 1),\n  (394, 2),\n  (397, 2),\n  (398, 5),\n  (401, 7),\n  (402, 3),\n  (405, 8),\n  (406, 5),\n  (409, 6),\n  (410, 2),\n  (413, 3),\n  (414, 7),\n  (417, 2),\n  (418, 8),\n  (421, 7),\n  (422, 5),\n  (425, 1),\n  (426, 4),\n  (429, 9),\n  (430, 8),\n  (433, 2),\n  (434, 4),\n  (437, 4),\n  (438, 8),\n  (441, 9),\n  (442, 8),\n  (445, 2),\n  (446, 5),\n  (449, 6),\n  (450, 3),\n  (453, 5),\n  (454, 1)]\n\ntheorem all_cases_table : allCases.map (fun c => (c.target, c.residue)) = observedTable := by\n  decide +kernel\n\ntheorem observed_table_length : observedTable.length = 228 := by decide +kernel\n\ntheorem observed_table_coverage : observedTable.map Prod.fst =\n    (List.range 456).filter (fun t => t % 4 == 1 || t % 4 == 2) := by\n  decide +kernel\n\ntheorem six_copy_consistency : observedTable.map (fun p => (p.1 % 76, p.2)) =\n    (List.replicate 6 seamTable).flatten := by\n  decide +kernel\n\nend N76AssemblyMod11\n",
+      "native_dependency_status": {
+        "status": "CURRENT439_NATIVE_RECORD_REUSED",
+        "record": {
+          "source": "sources/P196/N76AssemblyMod11/Data.lean",
+          "source_sha256": "29400393b6a90517f252774ceb299fe3d5ef3fbfff2627df86bcd4585761de09",
+          "object": "lib/P196/N76AssemblyMod11/Data.olean",
+          "object_sha256": "c4165e1254f22587d5b64e9206817fcba633a609ae102e687b13659447c42943",
+          "imports": [
+            "P196.N76AssemblyMod11.Core"
+          ],
+          "status": "EXISTING_VERIFIED_EXACT_PAIR_REUSED",
+          "new_compilation": false,
+          "provenance_manifest": "ddff48b797ba3371053adc40633e1a395824a99a131ba82237956993d50938cc"
+        }
+      }
+    },
+    {
+      "module": "P196.UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts",
+      "pin": {
+        "blob": "02b6603b824d40e33c10b898294e9cdd0e17b6d8",
+        "sha256": "2d503cba68a8f7e26f6683df37bb4ce089c0a1a747b9b1cb23de569d3261375c",
+        "bytes": 10891
+      },
+      "text": "import P196.UniformSixRelaxationProbe.StationaryClockComplement\nimport P196.UniformSixRelaxationProbe.FiniteEncodedEightWordMonitors\n\n/-! Exact observable transport for the accepted clock normalization.\nOdd rotations complement coefficients and every visible low carry.\nThe absolute update parity is unchanged. Inverse readouts recover the\noriginal physical observations without constructing a complemented field.\nNo saved-core membership, entry, edge closure, or return hypothesis is\ncreated or removed by this readout interface. -/\nnamespace UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts\n\nopen Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift\nopen N228Construction N76UniformTwoCap N76PhysicalBridge\nopen SpatialFourRigidity.PeriodFree\nopen StationaryTripleCycle StationaryTripleProjection\nopen StationaryGraphCertificate StationaryClockComplement\nopen FiniteEncodedEightWordMonitors\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef normalizeCoefficient (rotation q : Nat) : Nat :=\n  if rotation%2=0 then q else 18-q\n\ndef normalizeInlet (rotation b : Nat) : Nat :=\n  if rotation%2=0 then b else 1-b\n\ndef normalizeCode (rotation t code : Nat) : Nat :=\n  encode (normalizedPhase rotation t)\n    (normalizeVertex rotation (vertexOf code))\n\ndef normalizedEncodedRow (E : Nat → MWEdge) (rotation t K : Nat) : Nat :=\n  normalizeCode rotation t (FinitePhysicalGraph.encodedRow E t K)\n\ndef denormalizedReadColumn (rotation code : Nat) (d : Fin 3) : Nat :=\n  normalizeCoefficient rotation (readColumn code d)\n\ndef denormalizedReadLow (rotation code : Nat) (d : Fin 3) : Nat :=\n  normalizeInlet rotation (readLow code d)\n\nprivate theorem normalized_phase_parity (rotation t : Nat) :\n    (normalizedPhase rotation t).val%2=t%2 := by\n  have ho : clockOffset rotation%2=0 := by\n    by_cases he : rotation%2=0\n    · simpa only [clockOffset,if_pos he,Nat.add_zero] using he\n    · simp only [clockOffset,if_neg he]\n      omega\n  change ((t+clockOffset rotation)%6)%2=t%2\n  calc\n    ((t+clockOffset rotation)%6)%2=(t+clockOffset rotation)%2 :=\n      Nat.mod_mod_of_dvd _ (by decide : 2∣6)\n    _=t%2 := by rw [Nat.add_mod,ho,Nat.add_zero,Nat.mod_mod]\n\nprivate theorem normalized_bounded (rotation : Nat) (v : Vertex)\n    (hv : Bounded v) : Bounded (normalizeVertex rotation v) := by\n  by_cases he : rotation%2=0\n  · simpa only [normalizeVertex,if_pos he] using hv\n  · unfold Bounded\n    simp only [normalizeVertex,if_neg he,complementVertex]\n    exact ⟨Nat.sub_le 18 v.w,Nat.sub_le 18 v.z,\n      Nat.sub_le 18 v.x,Nat.sub_le 1 v.b⟩\n\nprivate theorem lowZ_complement (v : Vertex) (hv : Bounded v) :\n    lowZ (complementVertex v)=1-lowZ v := by\n  simpa [lowZ,complementVertex] using congrArg Prod.snd\n    (P196.PaperCarryCentralizer.complement_column\n      (b := 10) (p := v.w) (c := v.b) (by decide) hv.1 hv.2.2.2)\n\nprivate theorem lowX_complement (v : Vertex) (hv : Bounded v) :\n    lowX (complementVertex v)=1-lowX v := by\n  have hz : lowZ v≤1 := by\n    have hw := hv.1\n    have hb := hv.2.2.2\n    unfold lowZ\n    omega\n  have hc := congrArg Prod.snd\n    (P196.PaperCarryCentralizer.complement_column\n      (b := 10) (p := v.z) (c := lowZ v) (by decide) hv.2.1 hz)\n  change ((18-v.z)+lowZ (complementVertex v))/10=1-lowX v\n  rw [lowZ_complement v hv]\n  simpa [lowX] using hc\n\nprivate theorem coefficient_involution (rotation q : Nat) (hq : q≤18) :\n    normalizeCoefficient rotation (normalizeCoefficient rotation q)=q := by\n  by_cases he : rotation%2=0\n  · simp only [normalizeCoefficient,if_pos he]\n  · simp only [normalizeCoefficient,if_neg he]\n    omega\n\nprivate theorem inlet_involution (rotation b : Nat) (hb : b≤1) :\n    normalizeInlet rotation (normalizeInlet rotation b)=b := by\n  by_cases he : rotation%2=0\n  · simp only [normalizeInlet,if_pos he]\n  · simp only [normalizeInlet,if_neg he]\n    omega\n\n/-- Reuse the accepted decoder and column-complement identities on one\nbounded decoded vertex. No validity, edge, or core-membership premise occurs. -/\ntheorem normalized_code_ports (rotation t code : Nat) :\n    readPhase (normalizeCode rotation t code)%2=t%2 ∧\n      ∀ d : Fin 3,\n        readColumn (normalizeCode rotation t code) d=\n          normalizeCoefficient rotation (readColumn code d) ∧\n        readLow (normalizeCode rotation t code) d=\n          normalizeInlet rotation (readLow code d) := by\n  have hb := vertexOf_bounded code\n  have hn := normalized_bounded rotation (vertexOf code) hb\n  have hp : phaseOf (normalizeCode rotation t code)=\n      normalizedPhase rotation t :=\n    phaseOf_encode (normalizedPhase rotation t)\n      (normalizeVertex rotation (vertexOf code)) hn\n  have hv : vertexOf (normalizeCode rotation t code)=\n      normalizeVertex rotation (vertexOf code) :=\n    vertexOf_encode (normalizedPhase rotation t)\n      (normalizeVertex rotation (vertexOf code)) hn\n  constructor\n  · change (phaseOf (normalizeCode rotation t code)).val%2=t%2\n    rw [hp]\n    exact normalized_phase_parity rotation t\n  · intro d\n    by_cases he : rotation%2=0\n    · constructor\n      · simp only [readColumn,hv,normalizeVertex,if_pos he,normalizeCoefficient]\n      · simp only [readLow,hv,normalizeVertex,if_pos he,normalizeInlet]\n    · have hd : d.val=0 ∨ d.val=1 ∨ d.val=2 := by\n        have hlt := d.isLt\n        omega\n      rcases hd with hd | hd | hd\n      · constructor\n        · simp only [readColumn,hv,normalizeVertex,if_neg he,\n            complementVertex,normalizeCoefficient,hd]\n        · simp only [readLow,hv,normalizeVertex,if_neg he,\n            complementVertex,normalizeInlet,hd]\n      · constructor\n        · simp only [readColumn,hv,normalizeVertex,if_neg he,\n            complementVertex,normalizeCoefficient,hd]\n        · simpa only [readLow,hv,normalizeVertex,if_neg he,\n            normalizeInlet,hd] using lowZ_complement (vertexOf code) hb\n      · constructor\n        · simp only [readColumn,hv,normalizeVertex,if_neg he,\n            complementVertex,normalizeCoefficient,hd]\n        · simpa only [readLow,hv,normalizeVertex,if_neg he,\n            normalizeInlet,hd] using lowX_complement (vertexOf code) hb\n\n/-- The code is exactly the normalized observed tuple in the accepted\nFourVisibleReturn conclusion. This identity creates no core index. -/\ntheorem fields_normalized_code_eq {M T : Nat}\n    (E : Nat → MWEdge) (h : Fields.Laws E M T) (rotation t K : Nat)\n    (ht : t<T) (hK : K+5<M) (ho : origin t+1≤K) :\n    normalizedEncodedRow E rotation t K=\n      encode (normalizedPhase rotation t)\n        (normalizeVertex rotation\n          ⟨Fields.column E t K,Fields.column E t (K+1),\n           Fields.column E t (K+2),Fields.inlet E t K⟩) := by\n  let v := vertexOf (FinitePhysicalGraph.encodedRow E t K)\n  have hp := fields_encoded_ports E h t K ht hK ho\n  have hw : v.w=Fields.column E t K := by\n    simpa only [v,readColumn,Nat.add_zero] using (hp.2 (0 : Fin 3)).1\n  have hz : v.z=Fields.column E t (K+1) := by\n    simpa only [v,readColumn] using (hp.2 (1 : Fin 3)).1\n  have hx : v.x=Fields.column E t (K+2) := by\n    simpa only [v,readColumn] using (hp.2 (2 : Fin 3)).1\n  have hb : v.b=Fields.inlet E t K := by\n    simpa only [v,readLow,Nat.add_zero] using (hp.2 (0 : Fin 3)).2\n  have hv : v=⟨Fields.column E t K,Fields.column E t (K+1),\n      Fields.column E t (K+2),Fields.inlet E t K⟩ := by\n    calc\n      v=⟨v.w,v.z,v.x,v.b⟩ := by cases v <;> rfl\n      _=⟨Fields.column E t K,Fields.column E t (K+1),\n          Fields.column E t (K+2),Fields.inlet E t K⟩ := by rw [hw,hz,hx,hb]\n  exact congrArg\n    (fun q => encode (normalizedPhase rotation t) (normalizeVertex rotation q)) hv\n\n/-- Normalized low readouts equal the SAME actual inlet for even rotations,\nand one minus that inlet for odd rotations, on each of the three columns. -/\ntheorem fields_normalized_ports {M T : Nat}\n    (E : Nat → MWEdge) (h : Fields.Laws E M T) (rotation t K : Nat)\n    (ht : t<T) (hK : K+5<M) (ho : origin t+1≤K) :\n    readPhase (normalizedEncodedRow E rotation t K)%2=t%2 ∧\n      ∀ d : Fin 3,\n        readColumn (normalizedEncodedRow E rotation t K) d=\n          normalizeCoefficient rotation (Fields.column E t (K+d.val)) ∧\n        readLow (normalizedEncodedRow E rotation t K) d=\n          normalizeInlet rotation (Fields.inlet E t (K+d.val)) := by\n  have hp := fields_encoded_ports E h t K ht hK ho\n  have hn := normalized_code_ports rotation t (FinitePhysicalGraph.encodedRow E t K)\n  refine ⟨hn.1,?_⟩\n  intro d\n  simpa only [(hp.2 d).1,(hp.2 d).2] using hn.2 d\n\n/-- Inverse readouts retain raw physical mask semantics under every rotation.\nOnly source-row laws are used; a closing target with no outgoing source law\nmust keep its separate terminal premises. -/\ntheorem fields_denormalized_ports {M T : Nat}\n    (E : Nat → MWEdge) (h : Fields.Laws E M T) (rotation t K : Nat)\n    (ht : t<T) (hK : K+5<M) (ho : origin t+1≤K) :\n    readPhase (normalizedEncodedRow E rotation t K)%2=t%2 ∧\n      ∀ d : Fin 3,\n        denormalizedReadColumn rotation\n          (normalizedEncodedRow E rotation t K) d=\n            Fields.column E t (K+d.val) ∧\n        denormalizedReadLow rotation\n          (normalizedEncodedRow E rotation t K) d=\n            Fields.inlet E t (K+d.val) := by\n  have hp := fields_normalized_ports E h rotation t K ht hK ho\n  refine ⟨hp.1,?_⟩\n  intro d\n  constructor\n  · change normalizeCoefficient rotation\n      (readColumn (normalizedEncodedRow E rotation t K) d)=\n        Fields.column E t (K+d.val)\n    rw [(hp.2 d).1]\n    exact coefficient_involution rotation _ (Physical.column_bound E h t (K+d.val) ht)\n  · change normalizeInlet rotation\n      (readLow (normalizedEncodedRow E rotation t K) d)=\n        Fields.inlet E t (K+d.val)\n    rw [(hp.2 d).2]\n    exact inlet_involution rotation _ (Physical.inlet_bound E h t (K+d.val) ht)\n\n/-- First228 specialization with a genuine source horizon t+1. -/\ntheorem first228_denormalized_ports\n    (Q : Nat → List Nat) (hQ : First228 Q) (rotation t K : Nat)\n    (hK : K+5<(Q 0).length) (ho : origin t+1≤K) :\n    readPhase (normalizedEncodedRow (edge228 Q) rotation t K)%2=t%2 ∧\n      ∀ d : Fin 3,\n        denormalizedReadColumn rotation\n          (normalizedEncodedRow (edge228 Q) rotation t K) d=\n            Fields.column (edge228 Q) t (K+d.val) ∧\n        denormalizedReadLow rotation\n          (normalizedEncodedRow (edge228 Q) rotation t K) d=\n            Fields.inlet (edge228 Q) t (K+d.val) := by\n  exact fields_denormalized_ports (edge228 Q)\n    (First228Fields.first228_column_laws Q hQ (t+1)) rotation t K\n    (by omega) hK ho\n\n#print axioms normalized_code_ports\n#print axioms fields_normalized_code_eq\n#print axioms fields_normalized_ports\n#print axioms fields_denormalized_ports\n#print axioms first228_denormalized_ports\n\nend UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts\n",
+      "native_dependency_status": {
+        "status": "CURRENT439_NATIVE_RECORD_REUSED",
+        "record": {
+          "source": "sources/P196/UniformSixRelaxationProbe/FiniteNormalizedFieldReadouts.lean",
+          "source_sha256": "2d503cba68a8f7e26f6683df37bb4ce089c0a1a747b9b1cb23de569d3261375c",
+          "source_bytes": 10891,
+          "object": "lib/P196/UniformSixRelaxationProbe/FiniteNormalizedFieldReadouts.olean",
+          "object_sha256": "9045e57c500d16458af8de523fb34af44d675e66b2a789c6ca678758b496a36c",
+          "object_bytes": 366984,
+          "imports": [
+            "P196.UniformSixRelaxationProbe.StationaryClockComplement",
+            "P196.UniformSixRelaxationProbe.FiniteEncodedEightWordMonitors"
+          ],
+          "status": "ACTUAL_STRICT_SAME_OBJECT_REPLAY_IMPORTED_AUDIT_PASS_REUSABLE",
+          "new_compilation": false,
+          "provenance": {
+            "run_id": 51731684030,
+            "run_attempt": 1,
+            "job_id": 159921950217,
+            "source_commit": "e6875044b74865886028d00f4830f42ea34c0439",
+            "receipt_commit": "11118de3def3e228dae19e1197249a15c11a36e2",
+            "master_status": "failed",
+            "selector": [
+              "targets",
+              "P196.UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts"
+            ],
+            "source_blob": "02b6603b824d40e33c10b898294e9cdd0e17b6d8",
+            "completed_predecessors": [],
+            "predecessor_objects": {},
+            "strict_object_and_replayed_object_identical": true,
+            "build_exit_code": 0,
+            "replay_exit_code": 0,
+            "endpoint_audit_exit_code": 0,
+            "build_seconds": 1.6719612969999957,
+            "replay_seconds": 1.2197239690000004,
+            "audit_seconds": 0.4182450929999959,
+            "axioms": {
+              "UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts.normalized_code_ports": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts.fields_normalized_code_eq": [
+                "propext",
+                "Quot.sound"
+              ],
+              "UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts.fields_normalized_ports": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts.fields_denormalized_ports": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts.first228_denormalized_ports": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            "object_bytes_locally_rehashed": true,
+            "local_byte_intake": {
+              "blob": "096627bd85a0876de75b8bb8ff1cf30df5880edc",
+              "sha256": "0419c96fb18765677c751ee000f8c86775ba701d5998883d5ad13f7eae841e2c",
+              "bytes": 5902
+            },
+            "gzip_sha256": "755b56f4a9933f4015009f72c2445d076d40932fb3cae3829b70c1e3a2ff0794",
+            "gzip_bytes": 121114,
+            "encoded_object_sha256": "8cc14d8e36ad51ec02d2c004ad55835ca816e209f2b89642362e5f069be6f773",
+            "encoded_object_bytes": 161491,
+            "encoded_object_file": "reports/research/NormalizedSavedCoreChain/51731684030_1_chain/accepted-objects/objects/P196.UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts.olean.gz.b64",
+            "encoded_object_blob": "2344aed748e9e2691b08e8e83492e3cbfecca3cf",
+            "sidecar_file": "reports/research/NormalizedSavedCoreChain/51731684030_1_chain/accepted-objects/objects/P196.UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts.json",
+            "sidecar_blob": "027cff01fa9990bc9972e6322f36cf59ad390509",
+            "sidecar_sha256": "c29d7b724cdb9b068400fe6508968ea526104978ca4e22550a92b594deb40e55",
+            "master_file": "reports/research/NormalizedSavedCoreChain/51731684030_1_chain/strict-object-verification.json",
+            "master_blob": "98574ac09fce8bdc6a8007dcd9c3ed2da2902ed4",
+            "master_sha256": "7f462e865796faefa058250551b488eb9d9934b7e4ae6b8c6941db0680824ab1",
+            "target_file": "reports/research/NormalizedSavedCoreChain/51731684030_1_chain/target-0.json",
+            "target_blob": "3c8371d115211a9c4c6e04b0f7bbf948aaf9e207",
+            "target_sha256": "f3c0ca46659a66ee648ff322fe65dc3563f21582f37951a25f8a0bbdd1ef8ddb",
+            "source_pins_file": "reports/research/NormalizedSavedCoreChain/51731684030_1_chain/source_pins.json",
+            "source_pins_blob": "746843cb8bd2d40f039f0944765027118d833a0b",
+            "source_pins_sha256": "bca532941754190946ea76c923ced134d0d4311a0dda406d1fb5f14e013baf11",
+            "publication_manifest_file": "reports/research/NormalizedSavedCoreChain/51731684030_1_chain/accepted-objects/manifest.json",
+            "publication_manifest_blob": "0d9a2cfb6b7f2659b01f545e9dd1c6a45e40a945",
+            "publication_manifest_sha256": "dc4066464fda14d26aa1085881357018e86805416372b26bb428092b4fadea0e",
+            "full_intake": {
+              "blob": "e346e812dce8e73de78a9c0350d43a31defbe12d",
+              "sha256": "f0828ce2a29236d7cbf5742bd9d1ebee535091db5f2d345300838fac15d3591a",
+              "bytes": 232181
+            }
+          }
+        }
+      }
+    },
+    {
+      "module": "P196.UniformSixRelaxationProbe.First228Fields",
+      "pin": {
+        "blob": "6c614322307a9ea55f88ac542594b992bdf594c3",
+        "sha256": "2c5185a7fa5f16ffdaedd8af4a43ccf35f200714eb63cfb8616d47ac7c7b88c6",
+        "bytes": 3652
+      },
+      "text": "import P196.UniformTwoCap.Physical\nimport P196.UniformCapAccounting.AutomaticWidth\nimport P196.UniformCapGluing.First228\nimport P196.SpatialFourRigidity.PeriodFree.Fields\n\n/-! The original First228 predicate supplies the finite physical field contract.\nExisting full-frame width accounting and the all-time physical transition\nare reused. No particular interior bulk or aligned cap decomposition occurs. -/\nnamespace UniformSixRelaxationProbe.First228Fields\nopen Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift\nopen N228Construction N76UniformTwoCap N76PhysicalBridge\nopen N76LiteralBridge N76UniformCapGluing N76UniformCapAccounting\nopen SpatialFourRigidity.PeriodFree\n\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Width is derived from each original accepted window. -/\ntheorem first228_constant_width (Q : Nat → List Nat) (h : First228 Q) :\n    ∀ t, t<228 → (Q t).length=(Q 0).length := by\n  have ha := (literal_first228_iff_original Q).mpr h\n  intro t\n  induction t with\n  | zero => intro _; rfl\n  | succ t ih =>\n    intro ht\n    have hp : t<228 := by omega\n    have he := accepted_shape_width (tableFrame (t%76))\n      (Q (t%228)) (Q ((t+1)%228))\n      (table_shape _ (Nat.mod_lt _ (by decide))) (ha t hp)\n    rw [Nat.mod_eq_of_lt hp,Nat.mod_eq_of_lt ht] at he\n    exact he.symm.trans (ih hp)\n\n/-- The original seam automatically satisfies the existing width interface. -/\ntheorem first228_width_at_least (Q : Nat → List Nat) (h : First228 Q) :\n    WidthAtLeast Q (Q 0).length := by\n  intro t\n  rw [first228_constant_width Q h (t%228) (Nat.mod_lt _ (by decide))]\n  exact Nat.le_refl _\n\n/-- Every finite portion of the genuine original stream supplies the same\nmoving-origin coefficient and carry laws used by the local obstruction\ntheorems. T is arbitrary; no extra accepted edge is needed from a consumer's\nlast row. Full original acceptance is the sole mathematical premise. -/\ntheorem first228_column_laws (Q : Nat → List Nat) (h : First228 Q) (T : Nat) :\n    Fields.Laws (edge228 Q) (Q 0).length T := by\n  have hw := first228_width_at_least Q h\n  refine ⟨?_,?_,?_,?_,?_⟩\n  · intro t ht\n    have hn := hw t\n    change (Q 0).length ≤\n      ((pieces t).left++Q (t%228)++(pieces t).right).length\n    simp only [List.length_append]\n    omega\n  · intro t ht i\n    exact coeff_le (all_time_original Q h t) i\n  · intro t ht i\n    exact lowCarry_le (all_time_original Q h t) i\n  · intro t ht i\n    exact highCarry_le (all_time_original Q h t) i\n  · intro t ht c hc ho hn\n    have hi := physical_index Q (Q 0).length t c hw hc\n    have hg : growth t≤1 := by unfold growth; omega\n    have hik : c-origin t-growth t < (edge228 Q t).J.length := by omega\n    have hlow := lowCarry_step (edge228 Q t) (c-origin t) hi\n    have hhigh := highCarry_step (edge228 Q t) (c-origin t-growth t) hik\n    have hlmod := Nat.mod_add_div\n      (coeff (edge228 Q t) (c-origin t)+lowCarry (edge228 Q t) (c-origin t)) 10\n    have hhmod := Nat.mod_add_div\n      (coeff (edge228 Q t) (c-origin t-growth t)+\n        highCarry (edge228 Q t) (c-origin t-growth t+1)) 10\n    have hp := physical_transition Q h (Q 0).length t c hw hc ho hn\n    have hi1 : c+1-origin t=c-origin t+1 := by omega\n    have hi2 : c-growth t-origin t=c-origin t-growth t := by omega\n    have hi3 : c-growth t+1-origin t=c-origin t-growth t+1 := by omega\n    simp only [physicalP,physicalA,physicalB,hi1,hi2,hi3] at hp\n    simp only [hi2,hi3]\n    omega\n\n#print axioms first228_constant_width\n#print axioms first228_width_at_least\n#print axioms first228_column_laws\nend UniformSixRelaxationProbe.First228Fields\n\n",
+      "native_dependency_status": {
+        "status": "CURRENT439_NATIVE_RECORD_REUSED",
+        "record": {
+          "source": "sources/P196/UniformSixRelaxationProbe/First228Fields.lean",
+          "source_sha256": "2c5185a7fa5f16ffdaedd8af4a43ccf35f200714eb63cfb8616d47ac7c7b88c6",
+          "object": "lib/P196/UniformSixRelaxationProbe/First228Fields.olean",
+          "object_sha256": "2a3170aeb4204a99fefd73b469ff37d2eae0b4f0f33da2b51a0fa5fbb4b24272",
+          "imports": [
+            "P196.UniformTwoCap.Physical",
+            "P196.UniformCapAccounting.AutomaticWidth",
+            "P196.UniformCapGluing.First228",
+            "P196.SpatialFourRigidity.PeriodFree.Fields"
+          ],
+          "new_compilation": false,
+          "status": "EXISTING_TARGET_EXACT_BYTES_RECOVERED_FROM_ACCEPTED_ARTIFACT",
+          "accepted_artifact_id": 17762538196,
+          "accepted_receipt_commit": "338cef0a8b02878359ccee612c9767b19551f184"
+        }
+      }
+    }
+  ],
+  "full_apis": [
+    {
+      "module": "P196.N228CycleLift.Target",
+      "source": {
+        "blob": "9c5414b2dcc136bc569278d265063c2b9526f5e2",
+        "sha256": "6eb18af0c984aecbb7fe40eb34d1814a7fbf0855bcbda82a7fd547df1b13b821",
+        "bytes": 2524
+      },
+      "name": "First228",
+      "kind": "def",
+      "private": false,
+      "start": 399,
+      "end": 492,
+      "text": "def First228 (Q : Nat → List Nat) : Prop :=\n  ∀ t, t < 228 → mwedgeOK 10 (edge228 Q t) = true",
+      "sha256": "74311b2420c7adf103f73909cb08cdab16843fcb87566de9eee49b88426ad8ce",
+      "bytes": 99,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.N228CycleLift.Target",
+      "source": {
+        "blob": "9c5414b2dcc136bc569278d265063c2b9526f5e2",
+        "sha256": "6eb18af0c984aecbb7fe40eb34d1814a7fbf0855bcbda82a7fd547df1b13b821",
+        "bytes": 2524
+      },
+      "name": "edge228",
+      "kind": "def",
+      "private": false,
+      "start": 295,
+      "end": 397,
+      "text": "def edge228 (Q : Nat → List Nat) (t : Nat) : MWEdge :=\n  localEdge t (Q (t % 228)) (Q ((t + 1) % 228))",
+      "sha256": "15f1e11b00ad95cd44bcc2e77b1b852267d3b8ef2457d81a2f27de6ddad01160",
+      "bytes": 104,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Fields",
+      "source": {
+        "blob": "3aaeb4301e38e880d6bfbc9c8038d3b33f3e36aa",
+        "sha256": "6fb60195c69948e456badd9bfccea137f2ed391caa892888e7471d5a4612c3f2",
+        "bytes": 1566
+      },
+      "name": "column",
+      "kind": "def",
+      "private": false,
+      "start": 635,
+      "end": 712,
+      "text": "def column (E : Nat → MWEdge) (t c : Nat) : Nat :=\n  coeff (E t) (c-origin t)",
+      "sha256": "a5f1b34fab9a5d696dbee3bb131626a4af134c725895dd7d434a5543a8e821ce",
+      "bytes": 79,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Fields",
+      "source": {
+        "blob": "3aaeb4301e38e880d6bfbc9c8038d3b33f3e36aa",
+        "sha256": "6fb60195c69948e456badd9bfccea137f2ed391caa892888e7471d5a4612c3f2",
+        "bytes": 1566
+      },
+      "name": "inlet",
+      "kind": "def",
+      "private": false,
+      "start": 714,
+      "end": 793,
+      "text": "def inlet (E : Nat → MWEdge) (t c : Nat) : Nat :=\n  lowCarry (E t) (c-origin t)",
+      "sha256": "6920623985b80baa69da2c21ac6467235575f7537e7bad317e4bd1a8ddc32ed4",
+      "bytes": 81,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Fields",
+      "source": {
+        "blob": "3aaeb4301e38e880d6bfbc9c8038d3b33f3e36aa",
+        "sha256": "6fb60195c69948e456badd9bfccea137f2ed391caa892888e7471d5a4612c3f2",
+        "bytes": 1566
+      },
+      "name": "high",
+      "kind": "def",
+      "private": false,
+      "start": 795,
+      "end": 874,
+      "text": "def high (E : Nat → MWEdge) (t c : Nat) : Nat :=\n  highCarry (E t) (c-origin t)",
+      "sha256": "4f0793da52aef32642c78c6546783d6c33040dff23c5ba6eccc8031da91bba23",
+      "bytes": 81,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Fields",
+      "source": {
+        "blob": "3aaeb4301e38e880d6bfbc9c8038d3b33f3e36aa",
+        "sha256": "6fb60195c69948e456badd9bfccea137f2ed391caa892888e7471d5a4612c3f2",
+        "bytes": 1566
+      },
+      "name": "Laws",
+      "kind": "structure",
+      "private": false,
+      "start": 876,
+      "end": 1398,
+      "text": "structure Laws (E : Nat → MWEdge) (M T : Nat) : Prop where\n  width : ∀ t, t<T → M≤(E t).J.length\n  coefficient_bound : ∀ t, t<T → ∀ i, coeff (E t) i≤18\n  low_bound : ∀ t, t<T → ∀ i, lowCarry (E t) i≤1\n  high_bound : ∀ t, t<T → ∀ i, highCarry (E t) i≤1\n  transition : ∀ t, t<T → ∀ c, c<M →\n    origin t+1≤c → origin (t+1)≤c →\n    coeff (E (t+1)) (c-origin (t+1)) =\n      (coeff (E t) (c-origin t)+lowCarry (E t) (c-origin t))%10+\n      (coeff (E t) (c-growth t-origin t)+\n        highCarry (E t) (c-growth t+1-origin t))%10",
+      "sha256": "37eba39ddc053a7de67b2d3cf8d10ab99deba393c28757b2296cdc7c00119a6a",
+      "bytes": 570,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Physical",
+      "source": {
+        "blob": "4852dac073fb665b235a689ee121d59dd221ea70",
+        "sha256": "bcfd9e8c2946c2ccf3c074b00f5e1aed730765a814c9da14e943fa8030f27324",
+        "bytes": 10026
+      },
+      "name": "column_bound",
+      "kind": "theorem",
+      "private": false,
+      "start": 764,
+      "end": 940,
+      "text": "theorem column_bound {M T : Nat} (E : Nat → MWEdge)\n    (h : Fields.Laws E M T) (t c : Nat) (htime : t<T) : Fields.column E t c≤18 :=\n  h.coefficient_bound t htime (c-origin t)",
+      "sha256": "f383f89ccab84410ba8fa3c77402a124bf3d11c6e548252fbf5c050bfe3bbe65",
+      "bytes": 180,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Physical",
+      "source": {
+        "blob": "4852dac073fb665b235a689ee121d59dd221ea70",
+        "sha256": "bcfd9e8c2946c2ccf3c074b00f5e1aed730765a814c9da14e943fa8030f27324",
+        "bytes": 10026
+      },
+      "name": "inlet_bound",
+      "kind": "theorem",
+      "private": false,
+      "start": 941,
+      "end": 1106,
+      "text": "theorem inlet_bound {M T : Nat} (E : Nat → MWEdge)\n    (h : Fields.Laws E M T) (t c : Nat) (htime : t<T) : Fields.inlet E t c≤1 :=\n  h.low_bound t htime (c-origin t)",
+      "sha256": "a54f8a76edea9740a5058370f903139fef47efce90c51ed3bb5764eb4015f496",
+      "bytes": 169,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Physical",
+      "source": {
+        "blob": "4852dac073fb665b235a689ee121d59dd221ea70",
+        "sha256": "bcfd9e8c2946c2ccf3c074b00f5e1aed730765a814c9da14e943fa8030f27324",
+        "bytes": 10026
+      },
+      "name": "high_bound",
+      "kind": "theorem",
+      "private": false,
+      "start": 1107,
+      "end": 1271,
+      "text": "theorem high_bound {M T : Nat} (E : Nat → MWEdge)\n    (h : Fields.Laws E M T) (t c : Nat) (htime : t<T) : Fields.high E t c≤1 :=\n  h.high_bound t htime (c-origin t)",
+      "sha256": "9b4e7a2e3b97c404da7f3acefe6c9c6b79a9ce5b4336f6b609c40e891238c129",
+      "bytes": 168,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Physical",
+      "source": {
+        "blob": "4852dac073fb665b235a689ee121d59dd221ea70",
+        "sha256": "bcfd9e8c2946c2ccf3c074b00f5e1aed730765a814c9da14e943fa8030f27324",
+        "bytes": 10026
+      },
+      "name": "inlet_step",
+      "kind": "theorem",
+      "private": false,
+      "start": 1273,
+      "end": 1722,
+      "text": "theorem inlet_step {M T : Nat} (E : Nat → MWEdge) (h : Fields.Laws E M T)\n    (t c : Nat) (htime : t<T) (hc : c<M) (ho : origin t≤c) :\n    Fields.inlet E t (c+1)=(Fields.column E t c+Fields.inlet E t c)/10 := by\n  have hj : c-origin t<(E t).J.length := by\n    have hw := h.width t htime\n    omega\n  have he := lowCarry_step (E t) (c-origin t) hj\n  have hi : c+1-origin t=c-origin t+1 := by omega\n  simpa only [Fields.inlet,Fields.column,hi] using he",
+      "sha256": "224c5a82479339f0f8f94e91263cc50e5b102b3e72fb45455f2209c3f6adedab",
+      "bytes": 453,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Physical",
+      "source": {
+        "blob": "4852dac073fb665b235a689ee121d59dd221ea70",
+        "sha256": "bcfd9e8c2946c2ccf3c074b00f5e1aed730765a814c9da14e943fa8030f27324",
+        "bytes": 10026
+      },
+      "name": "high_step",
+      "kind": "theorem",
+      "private": false,
+      "start": 1724,
+      "end": 2170,
+      "text": "theorem high_step {M T : Nat} (E : Nat → MWEdge) (h : Fields.Laws E M T)\n    (t c : Nat) (htime : t<T) (hc : c<M) (ho : origin t≤c) :\n    Fields.high E t c=(Fields.column E t c+Fields.high E t (c+1))/10 := by\n  have hj : c-origin t<(E t).J.length := by\n    have hw := h.width t htime\n    omega\n  have he := highCarry_step (E t) (c-origin t) hj\n  have hi : c+1-origin t=c-origin t+1 := by omega\n  simpa only [Fields.high,Fields.column,hi] using he",
+      "sha256": "31b8b5183496b781846ba72a5e728509937621d92a172c4883e466cce1f35dc8",
+      "bytes": 450,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.SpatialFourRigidity.PeriodFree.Physical",
+      "source": {
+        "blob": "4852dac073fb665b235a689ee121d59dd221ea70",
+        "sha256": "bcfd9e8c2946c2ccf3c074b00f5e1aed730765a814c9da14e943fa8030f27324",
+        "bytes": 10026
+      },
+      "name": "column_step",
+      "kind": "theorem",
+      "private": false,
+      "start": 2172,
+      "end": 2587,
+      "text": "theorem column_step {M T : Nat} (E : Nat → MWEdge)\n    (h : Fields.Laws E M T) (t c : Nat) (htime : t<T) (hc : c<M)\n    (ho : origin t+1≤c) (hn : origin (t+1)≤c) :\n    Fields.column E (t+1) c =\n      (Fields.column E t c+Fields.inlet E t c)%10+\n      (Fields.column E t (c-growth t)+Fields.high E t (c-growth t+1))%10 := by\n  simpa only [Fields.column,Fields.inlet,Fields.high] using h.transition t htime c hc ho hn",
+      "sha256": "57767b4d950efedbfe078fd4f6ebe02c22f3f68d53c90a7eda16318521407a76",
+      "bytes": 421,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.UniformTwoCap.Geometry",
+      "source": {
+        "blob": "ae6293d9a5c8f6a283b1f3b548d55b9da5a82a4a",
+        "sha256": "bf02bbfbd61411c184679ee0ab1a3f5c43041a300427b4609dcae89f554cab5c",
+        "bytes": 4348
+      },
+      "name": "origin",
+      "kind": "def",
+      "private": false,
+      "start": 2738,
+      "end": 2790,
+      "text": "def origin (t : Nat) : Nat := 20*(displacement t/20)",
+      "sha256": "48d53bfc49a21257e4b424f913c030f5f2b60df0c7763d0c3a778fe93beab88f",
+      "bytes": 52,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.UniformTwoCap.Geometry",
+      "source": {
+        "blob": "ae6293d9a5c8f6a283b1f3b548d55b9da5a82a4a",
+        "sha256": "bf02bbfbd61411c184679ee0ab1a3f5c43041a300427b4609dcae89f554cab5c",
+        "bytes": 4348
+      },
+      "name": "left_length",
+      "kind": "theorem",
+      "private": false,
+      "start": 2957,
+      "end": 3181,
+      "text": "theorem left_length (t : Nat) : (pieces t).left.length=displacement t%20 := by\n  change ((pieces t).U.take (displacement t%20)).length=displacement t%20\n  rw [List.length_take,outer_length]\n  exact Nat.min_eq_left (by omega)",
+      "sha256": "abc2294c8322b2137a60969c2e95ed3de749d4aad0c4e5bd0abb0bedb1ce6a1e",
+      "bytes": 224,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.N76AssemblyMod11.Data",
+      "source": {
+        "blob": "c887783d9b123447551d98269b24513e74f18bb8",
+        "sha256": "29400393b6a90517f252774ceb299fe3d5ef3fbfff2627df86bcd4585761de09",
+        "bytes": 10221
+      },
+      "name": "displacement",
+      "kind": "def",
+      "private": false,
+      "start": 2265,
+      "end": 2312,
+      "text": "def displacement (t : Nat) : Nat := t * 10 / 76",
+      "sha256": "b44387badd73b987d5b806b57d6f5f5019e15a5fbd7f8d54891a482bf9f6ce25",
+      "bytes": 47,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.N76AssemblyMod11.Data",
+      "source": {
+        "blob": "c887783d9b123447551d98269b24513e74f18bb8",
+        "sha256": "29400393b6a90517f252774ceb299fe3d5ef3fbfff2627df86bcd4585761de09",
+        "bytes": 10221
+      },
+      "name": "growth",
+      "kind": "def",
+      "private": false,
+      "start": 2313,
+      "end": 2352,
+      "text": "def growth (t : Nat) : Nat := 1 - t % 2",
+      "sha256": "aeab666dfcb2196c220ffe314fc309e3e79a63f38593531bd6d3da857c262eae",
+      "bytes": 39,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.N76AssemblyMod11.Data",
+      "source": {
+        "blob": "c887783d9b123447551d98269b24513e74f18bb8",
+        "sha256": "29400393b6a90517f252774ceb299fe3d5ef3fbfff2627df86bcd4585761de09",
+        "bytes": 10221
+      },
+      "name": "outerBands",
+      "kind": "def",
+      "private": false,
+      "start": 1515,
+      "end": 2140,
+      "text": "def outerBands : List (List Nat) := [\n  [17, 3, 1, 13, 17, 11, 14, 3, 18, 1, 2, 0, 7, 3, 14, 12, 15, 9, 7, 13],\n  [12, 11, 4, 5, 12, 10, 7, 8, 12, 10, 3, 2, 7, 10, 8, 8, 9, 5, 17, 11],\n  [6, 3, 9, 11, 5, 1, 15, 17, 5, 1, 7, 4, 15, 0, 17, 16, 18, 11, 15, 4],\n  [10, 9, 13, 1, 7, 6, 7, 14, 13, 6, 8, 11, 10, 6, 8, 15, 16, 11, 8, 10],\n  [2, 0, 7, 3, 14, 12, 15, 9, 7, 13, 17, 3, 1, 13, 17, 11, 14, 3, 18, 1],\n  [3, 2, 7, 10, 8, 8, 9, 5, 17, 11, 12, 11, 4, 5, 12, 10, 7, 8, 12, 10],\n  [7, 4, 15, 0, 17, 16, 18, 11, 15, 4, 6, 3, 9, 11, 5, 1, 15, 17, 5, 1],\n  [8, 11, 10, 6, 8, 15, 16, 11, 8, 10, 10, 9, 13, 1, 7, 6, 7, 14, 13, 6]]",
+      "sha256": "6e4ab58c70d214a738c59c36754fcff68363bdebdb9628ba620712ece1161554",
+      "bytes": 625,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.N76AssemblyMod11.Data",
+      "source": {
+        "blob": "c887783d9b123447551d98269b24513e74f18bb8",
+        "sha256": "29400393b6a90517f252774ceb299fe3d5ef3fbfff2627df86bcd4585761de09",
+        "bytes": 10221
+      },
+      "name": "pieces",
+      "kind": "def",
+      "private": false,
+      "start": 2354,
+      "end": 2735,
+      "text": "def pieces (t : Nat) : Pieces :=\n  let U := outerBands.getD (t % 8) []\n  let V := innerBands.getD (t % 6) []\n  let s := displacement t\n  { B := rootHeads.getD (t % 8) []\n    U := U\n    left := U.take (s % 20)\n    right := (List.range ((3 - s % 3) % 3)).map (fun j => V.getD ((s + j) % 3) 0)\n    V := V\n    C := (List.range ((2 + (t + 1) / 2) % 6)).map (fun j => V.getD (j % 3) 0) }",
+      "sha256": "cddd144eefe7c6398ff88351bdb5e3de47dbb68315f214640d945d4856266396",
+      "bytes": 381,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.UniformSixRelaxationProbe.FiniteNormalizedFieldReadouts",
+      "source": {
+        "blob": "02b6603b824d40e33c10b898294e9cdd0e17b6d8",
+        "sha256": "2d503cba68a8f7e26f6683df37bb4ce089c0a1a747b9b1cb23de569d3261375c",
+        "bytes": 10891
+      },
+      "name": "normalizeCoefficient",
+      "kind": "def",
+      "private": false,
+      "start": 1039,
+      "end": 1126,
+      "text": "def normalizeCoefficient (rotation q : Nat) : Nat :=\n  if rotation%2=0 then q else 18-q",
+      "sha256": "7ebb5d5940fa78cedf84a30e869b473ab2846d90b1f5a58cb7a013907ea81943",
+      "bytes": 87,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    },
+    {
+      "module": "P196.UniformSixRelaxationProbe.First228Fields",
+      "source": {
+        "blob": "6c614322307a9ea55f88ac542594b992bdf594c3",
+        "sha256": "2c5185a7fa5f16ffdaedd8af4a43ccf35f200714eb63cfb8616d47ac7c7b88c6",
+        "bytes": 3652
+      },
+      "name": "first228_column_laws",
+      "kind": "theorem",
+      "private": false,
+      "start": 1957,
+      "end": 3470,
+      "text": "theorem first228_column_laws (Q : Nat → List Nat) (h : First228 Q) (T : Nat) :\n    Fields.Laws (edge228 Q) (Q 0).length T := by\n  have hw := first228_width_at_least Q h\n  refine ⟨?_,?_,?_,?_,?_⟩\n  · intro t ht\n    have hn := hw t\n    change (Q 0).length ≤\n      ((pieces t).left++Q (t%228)++(pieces t).right).length\n    simp only [List.length_append]\n    omega\n  · intro t ht i\n    exact coeff_le (all_time_original Q h t) i\n  · intro t ht i\n    exact lowCarry_le (all_time_original Q h t) i\n  · intro t ht i\n    exact highCarry_le (all_time_original Q h t) i\n  · intro t ht c hc ho hn\n    have hi := physical_index Q (Q 0).length t c hw hc\n    have hg : growth t≤1 := by unfold growth; omega\n    have hik : c-origin t-growth t < (edge228 Q t).J.length := by omega\n    have hlow := lowCarry_step (edge228 Q t) (c-origin t) hi\n    have hhigh := highCarry_step (edge228 Q t) (c-origin t-growth t) hik\n    have hlmod := Nat.mod_add_div\n      (coeff (edge228 Q t) (c-origin t)+lowCarry (edge228 Q t) (c-origin t)) 10\n    have hhmod := Nat.mod_add_div\n      (coeff (edge228 Q t) (c-origin t-growth t)+\n        highCarry (edge228 Q t) (c-origin t-growth t+1)) 10\n    have hp := physical_transition Q h (Q 0).length t c hw hc ho hn\n    have hi1 : c+1-origin t=c-origin t+1 := by omega\n    have hi2 : c-growth t-origin t=c-origin t-growth t := by omega\n    have hi3 : c-growth t+1-origin t=c-origin t-growth t+1 := by omega\n    simp only [physicalP,physicalA,physicalB,hi1,hi2,hi3] at hp\n    simp only [hi2,hi3]\n    omega",
+      "sha256": "19c450062751300666e94ddf9283bafc573a9beb59881968da01d065e4e13062",
+      "bytes": 1528,
+      "role": "WHOLE_SOURCE_DECLARATION"
+    }
+  ],
+  "official_nat_api_source": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Nat/Div/Basic.lean",
+  "official_nat_api_text": "/-\nCopyright (c) 2016 Microsoft Corporation. All rights reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthors: Leonardo de Moura\n-/\nprelude\nimport Init.WF\nimport Init.WFTactics\nimport Init.Data.Nat.Basic\n\nnamespace Nat\n\n/--\nDivisibility of natural numbers. `a ∣ b` (typed as `\\|`) says that\nthere is some `c` such that `b = a * c`.\n-/\ninstance : Dvd Nat where\n  dvd a b := Exists (fun c => b = a * c)\n\ntheorem div_rec_lemma {x y : Nat} : 0 < y ∧ y ≤ x → x - y < x :=\n  fun ⟨ypos, ylex⟩ => sub_lt (Nat.lt_of_lt_of_le ypos ylex) ypos\n\ntheorem div_rec_fuel_lemma {x y fuel : Nat} (hy : 0 < y) (hle : y ≤ x) (hfuel : x < fuel + 1) :\n    x - y < fuel :=\n  Nat.lt_of_lt_of_le (div_rec_lemma ⟨hy, hle⟩) (Nat.le_of_lt_succ hfuel)\n\n/--\nDivision of natural numbers, discarding the remainder. Division by `0` returns `0`. Usually accessed\nvia the `/` operator.\n\nThis operation is sometimes called “floor division.”\n\nThis function is overridden at runtime with an efficient implementation. This definition is\nthe logical model.\n\nExamples:\n * `21 / 3 = 7`\n * `21 / 5 = 4`\n * `0 / 22 = 0`\n * `5 / 0 = 0`\n-/\n@[extern \"lean_nat_div\", irreducible]\nprotected def div (x y : @& Nat) : Nat :=\n  if hy : 0 < y then\n    let rec\n      go (fuel : Nat) (x : Nat) (hfuel : x < fuel) : Nat :=\n      match fuel with\n      | 0 => by contradiction\n      | succ fuel =>\n        if h : y ≤ x then\n          go fuel (x - y) (div_rec_fuel_lemma hy h hfuel) + 1\n        else\n          0\n      termination_by structural fuel\n    go (x + 1) x (Nat.lt_succ_self _)\n  else\n    0\n\ninstance instDiv : Div Nat := ⟨Nat.div⟩\n\nprivate theorem div.go.fuel_congr (x y fuel1 fuel2 : Nat) (hy : 0 < y) (h1 : x < fuel1) (h2 : x < fuel2) :\n    Nat.div.go y hy fuel1 x h1 = Nat.div.go y hy fuel2 x h2 := by\n  match fuel1, fuel2 with\n  | 0, _ => contradiction\n  | _, 0 => contradiction\n  | succ fuel1, succ fuel2  =>\n    simp only [Nat.div.go]\n    split\n    next => rw [Nat.div.go.fuel_congr]\n    next => rfl\ntermination_by structural fuel1\n\ntheorem div_eq (x y : Nat) : x / y = if 0 < y ∧ y ≤ x then (x - y) / y + 1 else 0 := by\n  show Nat.div _ _ = ite _ (Nat.div _ _ + 1) _\n  unfold Nat.div\n  split\n  next =>\n    rw [Nat.div.go]\n    split\n    next =>\n      simp only [and_self, ↓reduceIte, *]\n      congr 1\n      apply div.go.fuel_congr\n    next =>\n      simp only [and_false, ↓reduceIte, *]\n  next =>\n    simp only [false_and, ↓reduceIte, *]\n\n/--\nAn induction principle customized for reasoning about the recursion pattern of natural number\ndivision by iterated subtraction.\n-/\ndef div.inductionOn.{u}\n      {motive : Nat → Nat → Sort u}\n      (x y : Nat)\n      (ind  : ∀ x y, 0 < y ∧ y ≤ x → motive (x - y) y → motive x y)\n      (base : ∀ x y, ¬(0 < y ∧ y ≤ x) → motive x y)\n      : motive x y :=\n  if h : 0 < y ∧ y ≤ x then\n    ind x y h (inductionOn (x - y) y ind base)\n  else\n    base x y h\ndecreasing_by apply div_rec_lemma; assumption\n\ntheorem div_le_self (n k : Nat) : n / k ≤ n := by\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n    rw [div_eq]\n    -- Note: manual split to avoid Classical.em which is not yet defined\n    cases (inferInstance : Decidable (0 < k ∧ k ≤ n)) with\n    | isFalse h => simp [h]\n    | isTrue h =>\n      suffices (n - k) / k + 1 ≤ n by simp [h, this]\n      have ⟨hK, hKN⟩ := h\n      have hSub : n - k < n := sub_lt (Nat.lt_of_lt_of_le hK hKN) hK\n      have : (n - k) / k ≤ n - k := ih (n - k) hSub\n      exact succ_le_of_lt (Nat.lt_of_le_of_lt this hSub)\n\ntheorem div_lt_self {n k : Nat} (hLtN : 0 < n) (hLtK : 1 < k) : n / k < n := by\n  rw [div_eq]\n  cases (inferInstance : Decidable (0 < k ∧ k ≤ n)) with\n  | isFalse h => simp [hLtN, h]\n  | isTrue h =>\n    suffices (n - k) / k + 1 < n by simp [h, this]\n    have ⟨_, hKN⟩ := h\n    have : (n - k) / k ≤ n - k := div_le_self (n - k) k\n    have := Nat.add_le_of_le_sub hKN this\n    exact Nat.lt_of_lt_of_le (Nat.add_lt_add_left hLtK _) this\n\n/--\nThe modulo operator, which computes the remainder when dividing one natural number by another.\nUsually accessed via the `%` operator. When the divisor is `0`, the result is the dividend rather\nthan an error.\n\nThis is the core implementation of `Nat.mod`. It computes the correct result for any two closed\nnatural numbers, but it does not have some convenient [definitional\nreductions](lean-manual://section/type-system) when the `Nat`s contain free variables. The wrapper\n`Nat.mod` handles those cases specially and then calls `Nat.modCore`.\n\nThis function is overridden at runtime with an efficient implementation. This definition is the\nlogical model.\n-/\n@[extern \"lean_nat_mod\", irreducible]\nprotected noncomputable def modCore (x y : Nat) : Nat :=\n  if hy : 0 < y then\n    let rec\n      go (fuel : Nat) (x : Nat) (hfuel : x < fuel) : Nat :=\n      match fuel with\n      | 0 => by contradiction\n      | succ fuel =>\n        if h : y ≤ x then\n          go fuel (x - y) (div_rec_fuel_lemma hy h hfuel)\n        else\n          x\n      termination_by structural fuel\n    go (x + 1) x (Nat.lt_succ_self _)\n  else\n    x\n\nprivate theorem modCore.go.fuel_congr (x y fuel1 fuel2 : Nat) (hy : 0 < y) (h1 : x < fuel1) (h2 : x < fuel2) :\n    Nat.modCore.go y hy fuel1 x h1 = Nat.modCore.go y hy fuel2 x h2 := by\n  match fuel1, fuel2 with\n  | 0, _ => contradiction\n  | _, 0 => contradiction\n  | succ fuel1, succ fuel2  =>\n    simp only [Nat.modCore.go]\n    split\n    next => rw [Nat.modCore.go.fuel_congr]\n    next => rfl\ntermination_by structural fuel1\n\nprotected theorem modCore_eq (x y : Nat) : Nat.modCore x y =\n  if 0 < y ∧ y ≤ x then\n    Nat.modCore (x - y) y\n  else\n    x := by\n  unfold Nat.modCore\n  split\n  next =>\n    rw [Nat.modCore.go]\n    split\n    next =>\n      simp only [and_self, ↓reduceIte, *]\n      apply modCore.go.fuel_congr\n    next =>\n      simp only [and_false, ↓reduceIte, *]\n  next =>\n    simp only [false_and, ↓reduceIte, *]\n\n\n/--\nThe modulo operator, which computes the remainder when dividing one natural number by another.\nUsually accessed via the `%` operator. When the divisor is `0`, the result is the dividend rather\nthan an error.\n\n`Nat.mod` is a wrapper around `Nat.modCore` that special-cases two situations, giving better\ndefinitional reductions:\n * `Nat.mod 0 m` should reduce to `m`, for all terms `m : Nat`.\n * `Nat.mod n (m + n + 1)` should reduce to `n` for concrete `Nat` literals `n`.\n\nThese reductions help `Fin n` literals work well, because the `OfNat` instance for `Fin` uses\n`Nat.mod`. In particular, `(0 : Fin (n + 1)).val` should reduce definitionally to `0`. `Nat.modCore`\ncan handle all numbers, but its definitional reductions are not as convenient.\n\nThis function is overridden at runtime with an efficient implementation. This definition is the\nlogical model.\n\nExamples:\n * `7 % 2 = 1`\n * `9 % 3 = 0`\n * `5 % 7 = 5`\n * `5 % 0 = 5`\n * `show ∀ (n : Nat), 0 % n = 0 from fun _ => rfl`\n * `show ∀ (m : Nat), 5 % (m + 6) = 5 from fun _ => rfl`\n-/\n@[extern \"lean_nat_mod\"]\nprotected def mod : @& Nat → @& Nat → Nat\n  /-\n  Nat.modCore is defined with fuel and thus does not reduce with open terms very well.\n  Nevertheless it is desirable for trivial `Nat.mod` calculations, namely\n  * `Nat.mod 0 m` for all `m`\n  * `Nat.mod n (m + n + 1)` for concrete literals `n`,\n  to reduce definitionally.\n  This property is desirable for `Fin n` literals, as it means `(ofNat 0 : Fin n).val = 0` by\n  definition.\n   -/\n  | 0, _ => 0\n  | n@(_ + 1), m =>\n    if m ≤ n -- NB: if n < m does not reduce as well as `m ≤ n`!\n    then Nat.modCore n m\n    else n\n\ninstance instMod : Mod Nat := ⟨Nat.mod⟩\n\nprotected theorem modCore_eq_mod (n m : Nat) : Nat.modCore n m = n % m := by\n  show Nat.modCore n m = Nat.mod n m\n  match n, m with\n  | 0, _ =>\n    rw [Nat.modCore_eq]\n    exact if_neg fun ⟨hlt, hle⟩ => Nat.lt_irrefl _ (Nat.lt_of_lt_of_le hlt hle)\n  | (_ + 1), _ =>\n    rw [Nat.mod]; dsimp\n    refine iteInduction (fun _ => rfl) (fun h => ?false) -- cannot use `split` this early yet\n    rw [Nat.modCore_eq]\n    exact if_neg fun ⟨_hlt, hle⟩ => h hle\n\ntheorem mod_eq (x y : Nat) : x % y = if 0 < y ∧ y ≤ x then (x - y) % y else x := by\n  rw [←Nat.modCore_eq_mod, ←Nat.modCore_eq_mod, Nat.modCore_eq]\n\n/--\nAn induction principle customized for reasoning about the recursion pattern of `Nat.mod`.\n-/\ndef mod.inductionOn.{u}\n      {motive : Nat → Nat → Sort u}\n      (x y  : Nat)\n      (ind  : ∀ x y, 0 < y ∧ y ≤ x → motive (x - y) y → motive x y)\n      (base : ∀ x y, ¬(0 < y ∧ y ≤ x) → motive x y)\n      : motive x y :=\n  div.inductionOn x y ind base\n\n@[simp] theorem mod_zero (a : Nat) : a % 0 = a :=\n  have : (if 0 < 0 ∧ 0 ≤ a then (a - 0) % 0 else a) = a :=\n    have h : ¬ (0 < 0 ∧ 0 ≤ a) := fun ⟨h₁, _⟩ => absurd h₁ (Nat.lt_irrefl _)\n    if_neg h\n  (mod_eq a 0).symm ▸ this\n\ntheorem mod_eq_of_lt {a b : Nat} (h : a < b) : a % b = a :=\n  have : (if 0 < b ∧ b ≤ a then (a - b) % b else a) = a :=\n    have h' : ¬(0 < b ∧ b ≤ a) := fun ⟨_, h₁⟩ => absurd h₁ (Nat.not_le_of_gt h)\n    if_neg h'\n  (mod_eq a b).symm ▸ this\n\n@[simp] theorem one_mod_eq_zero_iff {n : Nat} : 1 % n = 0 ↔ n = 1 := by\n  match n with\n  | 0 => simp\n  | 1 => simp\n  | n + 2 =>\n    rw [mod_eq_of_lt (by exact Nat.lt_of_sub_eq_succ rfl)]\n    simp only [add_one_ne_zero, false_iff, ne_eq]\n    exact ne_of_beq_eq_false rfl\n\n@[simp] theorem zero_eq_one_mod_iff {n : Nat} : 0 = 1 % n ↔ n = 1 := by\n  rw [eq_comm]\n  simp\n\ntheorem mod_eq_sub_mod {a b : Nat} (h : a ≥ b) : a % b = (a - b) % b :=\n  match eq_zero_or_pos b with\n  | Or.inl h₁ => h₁.symm ▸ (Nat.sub_zero a).symm ▸ rfl\n  | Or.inr h₁ => (mod_eq a b).symm ▸ if_pos ⟨h₁, h⟩\n\ntheorem mod_lt (x : Nat) {y : Nat} : y > 0 → x % y < y := by\n  induction x, y using mod.inductionOn with\n  | base x y h₁ =>\n    intro h₂\n    have h₁ : ¬ 0 < y ∨ ¬ y ≤ x := Decidable.not_and_iff_or_not.mp h₁\n    match h₁ with\n    | Or.inl h₁ => exact absurd h₂ h₁\n    | Or.inr h₁ =>\n      have hgt : y > x := gt_of_not_le h₁\n      have heq : x % y = x := mod_eq_of_lt hgt\n      rw [← heq] at hgt\n      exact hgt\n  | ind x y h h₂ =>\n    intro h₃\n    have ⟨_, h₁⟩ := h\n    rw [mod_eq_sub_mod h₁]\n    exact h₂ h₃\n\n@[simp] protected theorem sub_mod_add_mod_cancel (a b : Nat) [NeZero a] : a - b % a + b % a = a := by\n  rw [Nat.sub_add_cancel]\n  cases a with\n  | zero => simp_all\n  | succ a =>\n    exact Nat.le_of_lt (mod_lt b (zero_lt_succ a))\n\ntheorem mod_le (x y : Nat) : x % y ≤ x := by\n  match Nat.lt_or_ge x y with\n  | Or.inl h₁ => rw [mod_eq_of_lt h₁]; apply Nat.le_refl\n  | Or.inr h₁ => match eq_zero_or_pos y with\n    | Or.inl h₂ => rw [h₂, Nat.mod_zero x]; apply Nat.le_refl\n    | Or.inr h₂ => exact Nat.le_trans (Nat.le_of_lt (mod_lt _ h₂)) h₁\n\ntheorem mod_lt_of_lt {a b c : Nat} (h : a < c) : a % b < c :=\n  Nat.lt_of_le_of_lt (Nat.mod_le _ _) h\n\n@[simp] theorem zero_mod (b : Nat) : 0 % b = 0 := by\n  rw [mod_eq]\n  have : ¬ (0 < b ∧ b = 0) := by\n    intro ⟨h₁, h₂⟩\n    simp_all\n  simp [this]\n\n@[simp] theorem mod_self (n : Nat) : n % n = 0 := by\n  rw [mod_eq_sub_mod (Nat.le_refl _), Nat.sub_self, zero_mod]\n\ntheorem mod_one (x : Nat) : x % 1 = 0 := by\n  have h : x % 1 < 1 := mod_lt x (by decide)\n  have : (y : Nat) → y < 1 → y = 0 := by\n    intro y\n    cases y with\n    | zero   => intro _; rfl\n    | succ y => intro h; apply absurd (Nat.lt_of_succ_lt_succ h) (Nat.not_lt_zero y)\n  exact this _ h\n\ntheorem div_add_mod (m n : Nat) : n * (m / n) + m % n = m := by\n  rw [div_eq, mod_eq]\n  have h : Decidable (0 < n ∧ n ≤ m) := inferInstance\n  cases h with\n  | isFalse h => simp [h]\n  | isTrue h =>\n    simp [h]\n    have ih := div_add_mod (m - n) n\n    rw [Nat.left_distrib, Nat.mul_one, Nat.add_assoc, Nat.add_left_comm, ih, Nat.add_comm, Nat.sub_add_cancel h.2]\ndecreasing_by apply div_rec_lemma; assumption\n\ntheorem div_eq_sub_div (h₁ : 0 < b) (h₂ : b ≤ a) : a / b = (a - b) / b + 1 := by\n rw [div_eq a, if_pos]; constructor <;> assumption\n\ntheorem mod_add_div (m k : Nat) : m % k + k * (m / k) = m := by\n  induction m, k using mod.inductionOn with rw [div_eq, mod_eq]\n  | base x y h => simp [h]\n  | ind x y h IH => simp [h]; rw [Nat.mul_succ, ← Nat.add_assoc, IH, Nat.sub_add_cancel h.2]\n\ntheorem mod_def (m k : Nat) : m % k = m - k * (m / k) := by\n  rw [Nat.sub_eq_of_eq_add]\n  apply (Nat.mod_add_div _ _).symm\n\ntheorem mod_eq_sub_mul_div {x k : Nat} : x % k = x - k * (x / k) := mod_def _ _\n\ntheorem mod_eq_sub_div_mul {x k : Nat} : x % k = x - (x / k) * k := by\n  rw [mod_eq_sub_mul_div, Nat.mul_comm]\n\n@[simp] protected theorem div_one (n : Nat) : n / 1 = n := by\n  have := mod_add_div n 1\n  rwa [mod_one, Nat.zero_add, Nat.one_mul] at this\n\n@[simp] protected theorem div_zero (n : Nat) : n / 0 = 0 := by\n  rw [div_eq]; simp [Nat.lt_irrefl]\n\n@[simp] protected theorem zero_div (b : Nat) : 0 / b = 0 :=\n  (div_eq 0 b).trans <| if_neg <| And.rec Nat.not_le_of_gt\n\ntheorem le_div_iff_mul_le (k0 : 0 < k) : x ≤ y / k ↔ x * k ≤ y := by\n  induction y, k using mod.inductionOn generalizing x with\n    (rw [div_eq]; simp [h]; cases x with | zero => simp [zero_le] | succ x => ?_)\n  | base y k h =>\n    simp only [add_one, succ_mul, false_iff, Nat.not_le, Nat.succ_ne_zero]\n    refine Nat.lt_of_lt_of_le ?_ (Nat.le_add_left ..)\n    exact Nat.not_le.1 fun h' => h ⟨k0, h'⟩\n  | ind y k h IH =>\n    rw [Nat.add_le_add_iff_right, IH k0, succ_mul,\n        ← Nat.add_sub_cancel (x*k) k, Nat.sub_le_sub_iff_right h.2, Nat.add_sub_cancel]\n\nprotected theorem div_div_eq_div_mul (m n k : Nat) : m / n / k = m / (n * k) := by\n  cases eq_zero_or_pos k with\n  | inl k0 => rw [k0, Nat.mul_zero, Nat.div_zero, Nat.div_zero] | inr kpos => ?_\n  cases eq_zero_or_pos n with\n  | inl n0 => rw [n0, Nat.zero_mul, Nat.div_zero, Nat.zero_div] | inr npos => ?_\n\n  apply Nat.le_antisymm\n\n  apply (le_div_iff_mul_le (Nat.mul_pos npos kpos)).2\n  rw [Nat.mul_comm n k, ← Nat.mul_assoc]\n  apply (le_div_iff_mul_le npos).1\n  apply (le_div_iff_mul_le kpos).1\n  (apply Nat.le_refl)\n\n  apply (le_div_iff_mul_le kpos).2\n  apply (le_div_iff_mul_le npos).2\n  rw [Nat.mul_assoc, Nat.mul_comm n k]\n  apply (le_div_iff_mul_le (Nat.mul_pos kpos npos)).1\n  apply Nat.le_refl\n\ntheorem div_mul_le_self : ∀ (m n : Nat), m / n * n ≤ m\n  | m, 0   => by simp\n  | _, _+1 => (le_div_iff_mul_le (Nat.succ_pos _)).1 (Nat.le_refl _)\n\ntheorem div_lt_iff_lt_mul (Hk : 0 < k) : x / k < y ↔ x < y * k := by\n  rw [← Nat.not_le, ← Nat.not_le]; exact not_congr (le_div_iff_mul_le Hk)\n\ntheorem pos_of_div_pos {a b : Nat} (h : 0 < a / b) : 0 < a := by\n  cases b with\n  | zero => simp at h\n  | succ b =>\n    match a, h with\n    | 0, h => simp at h\n    | a + 1, _ => exact zero_lt_succ a\n\n@[simp] theorem add_div_right (x : Nat) {z : Nat} (H : 0 < z) : (x + z) / z = (x / z) + 1 := by\n  rw [div_eq_sub_div H (Nat.le_add_left _ _), Nat.add_sub_cancel]\n\n@[simp] theorem add_div_left (x : Nat) {z : Nat} (H : 0 < z) : (z + x) / z = (x / z) + 1 := by\n  rw [Nat.add_comm, add_div_right x H]\n\ntheorem add_mul_div_left (x z : Nat) {y : Nat} (H : 0 < y) : (x + y * z) / y = x / y + z := by\n  induction z with\n  | zero => rw [Nat.mul_zero, Nat.add_zero, Nat.add_zero]\n  | succ z ih => rw [mul_succ, ← Nat.add_assoc, add_div_right _ H, ih]; rfl\n\ntheorem add_mul_div_right (x y : Nat) {z : Nat} (H : 0 < z) : (x + y * z) / z = x / z + y := by\n  rw [Nat.mul_comm, add_mul_div_left _ _ H]\n\n@[simp] theorem add_mod_right (x z : Nat) : (x + z) % z = x % z := by\n  rw [mod_eq_sub_mod (Nat.le_add_left ..), Nat.add_sub_cancel]\n\n@[simp] theorem add_mod_left (x z : Nat) : (x + z) % x = z % x := by\n  rw [Nat.add_comm, add_mod_right]\n\n@[simp] theorem add_mul_mod_self_left (x y z : Nat) : (x + y * z) % y = x % y := by\n  match z with\n  | 0 => rw [Nat.mul_zero, Nat.add_zero]\n  | succ z => rw [mul_succ, ← Nat.add_assoc, add_mod_right, add_mul_mod_self_left (z := z)]\n\n@[simp] theorem mul_add_mod_self_left (a b c : Nat) : (a * b + c) % a = c % a := by\n  rw [Nat.add_comm, Nat.add_mul_mod_self_left]\n\n@[simp] theorem add_mul_mod_self_right (x y z : Nat) : (x + y * z) % z = x % z := by\n  rw [Nat.mul_comm, add_mul_mod_self_left]\n\n@[simp] theorem mul_add_mod_self_right (a b c : Nat) : (a * b + c) % b = c % b := by\n  rw [Nat.add_comm, Nat.add_mul_mod_self_right]\n\n@[simp] theorem mul_mod_right (m n : Nat) : (m * n) % m = 0 := by\n  rw [← Nat.zero_add (m * n), add_mul_mod_self_left, zero_mod]\n\n@[simp] theorem mul_mod_left (m n : Nat) : (m * n) % n = 0 := by\n  rw [Nat.mul_comm, mul_mod_right]\n\nprotected theorem div_eq_of_lt_le (lo : k * n ≤ m) (hi : m < (k + 1) * n) : m / n = k :=\nhave npos : 0 < n := (eq_zero_or_pos _).resolve_left fun hn => by\n  rw [hn, Nat.mul_zero] at hi lo; exact absurd lo (Nat.not_le_of_gt hi)\nNat.le_antisymm\n  (le_of_lt_succ ((Nat.div_lt_iff_lt_mul npos).2 hi))\n  ((Nat.le_div_iff_mul_le npos).2 lo)\n\ntheorem sub_mul_div (x n p : Nat) (h₁ : n*p ≤ x) : (x - n*p) / n = x / n - p := by\n  match eq_zero_or_pos n with\n  | .inl h₀ => rw [h₀, Nat.div_zero, Nat.div_zero, Nat.zero_sub]\n  | .inr h₀ => induction p with\n    | zero => rw [Nat.mul_zero, Nat.sub_zero, Nat.sub_zero]\n    | succ p IH =>\n      have h₂ : n * p ≤ x := Nat.le_trans (Nat.mul_le_mul_left _ (le_succ _)) h₁\n      have h₃ : x - n * p ≥ n := by\n        apply Nat.le_of_add_le_add_right\n        rw [Nat.sub_add_cancel h₂, Nat.add_comm]\n        rw [mul_succ] at h₁\n        exact h₁\n      rw [sub_succ, ← IH h₂, div_eq_sub_div h₀ h₃]\n      simp [Nat.pred_succ, mul_succ, Nat.sub_sub]\n\ntheorem mul_sub_div (x n p : Nat) (h₁ : x < n*p) : (n * p - (x + 1)) / n = p - ((x / n) + 1) := by\n  have npos : 0 < n := (eq_zero_or_pos _).resolve_left fun n0 => by\n    rw [n0, Nat.zero_mul] at h₁; exact not_lt_zero _ h₁\n  apply Nat.div_eq_of_lt_le\n  focus\n    rw [Nat.mul_sub_right_distrib, Nat.mul_comm]\n    exact Nat.sub_le_sub_left ((div_lt_iff_lt_mul npos).1 (lt_succ_self _)) _\n  focus\n    show succ (pred (n * p - x)) ≤ (succ (pred (p - x / n))) * n\n    rw [succ_pred_eq_of_pos (Nat.sub_pos_of_lt h₁),\n      fun h => succ_pred_eq_of_pos (Nat.sub_pos_of_lt h)] -- TODO: why is the function needed?\n    focus\n      rw [Nat.mul_sub_right_distrib, Nat.mul_comm]\n      exact Nat.sub_le_sub_left (div_mul_le_self ..) _\n    focus\n      rwa [div_lt_iff_lt_mul npos, Nat.mul_comm]\n\ntheorem mul_mod_mul_left (z x y : Nat) : (z * x) % (z * y) = z * (x % y) :=\n  if y0 : y = 0 then by\n    rw [y0, Nat.mul_zero, mod_zero, mod_zero]\n  else if z0 : z = 0 then by\n    rw [z0, Nat.zero_mul, Nat.zero_mul, Nat.zero_mul, mod_zero]\n  else by\n    induction x using Nat.strongRecOn with\n    | _ n IH =>\n      have y0 : y > 0 := Nat.pos_of_ne_zero y0\n      have z0 : z > 0 := Nat.pos_of_ne_zero z0\n      cases Nat.lt_or_ge n y with\n      | inl yn => rw [mod_eq_of_lt yn, mod_eq_of_lt (Nat.mul_lt_mul_of_pos_left yn z0)]\n      | inr yn =>\n        rw [mod_eq_sub_mod yn, mod_eq_sub_mod (Nat.mul_le_mul_left z yn),\n          ← Nat.mul_sub_left_distrib]\n        exact IH _ (sub_lt (Nat.lt_of_lt_of_le y0 yn) y0)\n\ntheorem div_eq_of_lt (h₀ : a < b) : a / b = 0 := by\n  rw [div_eq a, if_neg]\n  intro h₁\n  apply Nat.not_le_of_gt h₀ h₁.right\n\nprotected theorem mul_div_cancel (m : Nat) {n : Nat} (H : 0 < n) : m * n / n = m := by\n  let t := add_mul_div_right 0 m H\n  rwa [Nat.zero_add, Nat.zero_div, Nat.zero_add] at t\n\nprotected theorem mul_div_cancel_left (m : Nat) {n : Nat} (H : 0 < n) : n * m / n = m := by\n  rw [Nat.mul_comm, Nat.mul_div_cancel _ H]\n\nprotected theorem div_le_of_le_mul {m n : Nat} : ∀ {k}, m ≤ k * n → m / k ≤ n\n  | 0, _ => by simp [Nat.div_zero, n.zero_le]\n  | succ k, h => by\n    suffices succ k * (m / succ k) ≤ succ k * n from\n      Nat.le_of_mul_le_mul_left this (zero_lt_succ _)\n    have h1 : succ k * (m / succ k) ≤ m % succ k + succ k * (m / succ k) := Nat.le_add_left _ _\n    have h2 : m % succ k + succ k * (m / succ k) = m := by rw [mod_add_div]\n    have h3 : m ≤ succ k * n := h\n    rw [← h2] at h3\n    exact Nat.le_trans h1 h3\n\n@[simp] theorem mul_div_right (n : Nat) {m : Nat} (H : 0 < m) : m * n / m = n := by\n  induction n <;> simp_all [mul_succ]\n\n@[simp] theorem mul_div_left (m : Nat) {n : Nat} (H : 0 < n) : m * n / n = m := by\n  rw [Nat.mul_comm, mul_div_right _ H]\n\nprotected theorem div_self (H : 0 < n) : n / n = 1 := by\n  let t := add_div_right 0 H\n  rwa [Nat.zero_add, Nat.zero_div] at t\n\nprotected theorem div_eq_of_eq_mul_left (H1 : 0 < n) (H2 : m = k * n) : m / n = k :=\nby rw [H2, Nat.mul_div_cancel _ H1]\n\nprotected theorem div_eq_of_eq_mul_right (H1 : 0 < n) (H2 : m = n * k) : m / n = k :=\nby rw [H2, Nat.mul_div_cancel_left _ H1]\n\nprotected theorem mul_div_mul_left {m : Nat} (n k : Nat) (H : 0 < m) :\n    m * n / (m * k) = n / k := by rw [← Nat.div_div_eq_div_mul, Nat.mul_div_cancel_left _ H]\n\nprotected theorem mul_div_mul_right {m : Nat} (n k : Nat) (H : 0 < m) :\n    n * m / (k * m) = n / k := by rw [Nat.mul_comm, Nat.mul_comm k, Nat.mul_div_mul_left _ _ H]\n\ntheorem mul_div_le (m n : Nat) : n * (m / n) ≤ m := by\n  match n, Nat.eq_zero_or_pos n with\n  | _, Or.inl rfl => rw [Nat.zero_mul]; exact m.zero_le\n  | n, Or.inr h => rw [Nat.mul_comm, ← Nat.le_div_iff_mul_le h]; exact Nat.le_refl _\n\n\nend Nat\n",
+  "prior_source_peer": {
+    "blob": "201fdd861e769e45ab396c2880762c03fe77bfcf",
+    "bytes": 16247
+  },
+  "reused_regions": "Imports, prefix_readout, finite literal statement/proof, endpoint contract, all proof after previousLength, and sole audit unchanged.",
+  "source_lookup": {
+    "path": "lean/P196/N76CycleLift/PhaseFacts.lean",
+    "commit": "20642b0dde3b3d90b5704ec5759492fd39f39977",
+    "conclusion": "No existing exact general remainder identity in inspected PhaseFacts or Geometry."
+  },
+  "qualification": "No P196 resolution, no First228 witness, no native acceptance, no fixture change, no consumer execution."
+}

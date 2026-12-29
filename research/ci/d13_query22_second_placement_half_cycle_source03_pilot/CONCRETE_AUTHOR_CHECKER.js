@@ -1,0 +1,37 @@
+function checkHalfCycleSource03Concrete(){
+ const I=load("hc3:PROGRAM_INPUT"),cfg=I.config,c=load("hc3:CALLER"),p=load("hc3:NATIVE_PLAN"),w=load("hc3:WORKFLOW_DERIVED"),e=load("hc3:ENVELOPE"),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),checks=[];
+ const test=(name,ok,detail)=>checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});
+ test("caller construction110 adopted",load("hc3:CALLER_CONSTRUCTION_CHECKS").status==="PASS"&&load("hc3:CALLER_CONSTRUCTION_CHECKS").total===110);
+ test("program192 adopted without invocation",load("hc3:PROGRAM_PEER_pin").blob==="cfd277f29a1de6fec5901ddb2afa00a682fa0b59");
+ test("PLAN inverse326 and14 key orders",load("hc3:NATIVE_PLAN_DERIVED").delta.whole_inverse_exact&&load("hc3:NATIVE_PLAN_DERIVED").delta.operation_count===326&&load("hc3:NATIVE_PLAN_DERIVED").delta.key_order_count===14);
+ test("COPY_PLAN inverse55 andone key order",load("hc3:COPY_PLAN_DERIVED").delta.whole_inverse_exact&&load("hc3:COPY_PLAN_DERIVED").delta.operation_count===55);
+ test("dual and adjacent inverses6 each",["DUAL_PLAN","ADJACENT_PLAN"].every(k=>load("hc3:"+k+"_DERIVED").delta.whole_inverse_exact&&load("hc3:"+k+"_DERIVED").delta.operation_count===6));
+ test("envelope inverse10",load("hc3:ENVELOPE_DERIVED").delta.whole_inverse_exact&&load("hc3:ENVELOPE_DERIVED").delta.operation_count===10);
+ test("checkout inverse16",load("hc3:CONCRETE_METADATA_DRAFT").checkoutDelta.whole_inverse_exact&&load("hc3:CONCRETE_METADATA_DRAFT").checkoutDelta.region_count===16);
+ test("workflow inverse27",w.delta.whole_inverse_exact&&w.delta.region_count===27);
+ test("complete embedded checkout literal",w.embedded_checkout_exact);
+ test("complete embedded preflight literal",w.embedded_preflight_exact);
+ test("workflow current caller hash",w.raw.includes("pins: '"+load("hc3:CALLER_pin").sha256+"'"));
+ test("workflow current envelope hash",w.raw.includes("CALLER_ENVELOPE_SHA256: '"+load("hc3:ENVELOPE_pin").sha256+"'"));
+ test("workflow current manifest hash",w.raw.includes("CHECKOUT_PATHS_SHA256: '"+load("hc3:MANIFEST_pin").sha256+"'"));
+ test("workflow current helper hashes",["report","publisher"].every(k=>w.raw.includes(I.program_pins[k].sha256)));
+ test("workflow current gate delta hash",w.raw.includes(I.delta_pins.gate.sha256));
+ test("workflow current branch only",w.raw.includes(cfg.branch)&&!w.raw.includes(load("hc1:RUNTIME").branch));
+ test("workflow always preserve and publish",w.raw.includes("Preserve completed and failed target records\n        if: always()")&&w.raw.includes("Publish actual completed and failed target outcomes\n        if: always()"));
+ test("workflow timeout and one thread literal",w.raw.includes("timeout-minutes: 165")&&w.raw.includes("timeout-minutes: 155")&&w.raw.includes('LEAN_NUM_THREADS: "1"'));
+ test("envelope current caller full identity",e.source_pins.blob===load("hc3:CALLER_pin").blob&&e.source_pins.sha256===load("hc3:CALLER_pin").sha256&&e.source_pins.bytes===load("hc3:CALLER_pin").bytes);
+ test("envelope publication helper exact",["blob","sha256","bytes"].every(k=>e.publication_helper[k]===I.program_pins.publication_helper[k]));
+ test("envelope current one target one audit",same(e.target_order,c.target_order)&&e.endpoint_audit_count===1&&e.status===I.envelope_status);
+ test("envelope current inventory guard path",e.inventory_blob===I.metadata.pins.INVENTORY.blob&&e.native_guard===cfg.guard&&e.repository_path===cfg.package+"/CALLER_ENVELOPE.json");
+ test("source03 producer emits exact1",/["']selected_count["']\s*:\s*1/.test(I.programs.report.text));
+ test("manifest12048 exact unique sorted",load("hc3:MANIFEST_PATTERNS").length===12048&&same(load("hc3:MANIFEST_PATTERNS"),[...new Set(load("hc3:MANIFEST_PATTERNS"))].sort()));
+ test("manifest within fixed2MiB",load("hc3:MANIFEST_pin").bytes<=2097152);
+ test("caller within fixed32MiB",load("hc3:CALLER_pin").bytes<=33554432);
+ test("all caller public paths in manifest",Object.keys(c.public_files).every(x=>load("hc3:MANIFEST_PATTERNS").includes("/"+x)));
+ test("all actual required manifest paths present",load("hc3:MANIFEST_RECIPE_DRAFT").required.every(x=>load("hc3:MANIFEST_PATTERNS").includes(x)));
+ test("manifest excludes other new wildcard",load("hc3:MANIFEST_PATTERNS").filter(x=>x.includes("*")).every(x=>x==="/"+cfg.report_prefix+"/**"));
+ test("checkout depth46 and exact45 ancestors",p.checkout.fetch_depth===46&&p.checkout.expected_existing_ancestors.length===45&&p.checkout.expected_existing_ancestors[0]===cfg.parent);
+ test("no candidate activation yet",p.guard_created===false&&p.ref_created===false&&p.activation_owner==="/root");
+ test("all original scopes stay closed",load("hc3:CLOSED_SOURCE02").original_authority===false);
+ return{schema:"p196.halfcycle-source03-concrete-author-checks.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",total:checks.length,passed:checks.filter(x=>x.pass).length,checks,failed:checks.filter(x=>!x.pass),reused:{caller:110,program:192,source:56},operations:{consumer:0,compiler:0,decoder:0,original:0,ref:0}};
+}

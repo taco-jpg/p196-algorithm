@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22C0SecondPlacementHalfCycleExclusion
+#print axioms UniformSixRelaxationProbe.Query22C0SecondPlacementHalfCycleExclusion.first228_second_placement_half_cycle_excluded

@@ -1,0 +1,37 @@
+function deriveHalfCycle03Metadata(b,oldRecords,oldClosure,oldStaged,sourceInput,sourcePeer,sourceHandoff,H,G){
+ const clone=x=>JSON.parse(JSON.stringify(x)),json=x=>JSON.stringify(x,null,2)+"\n",pkg="research/ci/d13_query22_second_placement_half_cycle_source03_pilot",oldPkg=b.config.package;
+ const relabel=x=>typeof x==="string"?x.split(oldPkg).join(pkg):Array.isArray(x)?x.map(relabel):x&&typeof x==="object"?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,relabel(v)])):x;
+ const withPath=(p,path)=>({blob:p.blob,sha256:p.sha256,bytes:p.bytes,path});
+ const makepin=(v,file)=>{const raw=json(v);return{blob:G(raw),...H(raw),path:pkg+"/"+file};};
+ const cfg=relabel(clone(b.config));
+ cfg.schema="p196.halfcycle-one-target-source03-pilot-config.v1";
+ cfg.branch="research/d13-query22-second-placement-half-cycle-source03-pilot-ci";
+ cfg.workflow=".github/workflows/research-d13-query22-second-placement-half-cycle-source03-pilot-ci.yml";
+ cfg.output_prefix="d13-query22-second-placement-half-cycle-source03-pilot";
+ cfg.report_prefix="reports/research/d13-query22-second-placement-half-cycle-source03-pilot";
+ cfg.guard="query22_second_placement_half_cycle_source03_pilot_native01";
+ cfg.copy_operation_id="second-placement-half-cycle-source03-pilot-dual2-copy01";
+ cfg.adjacent_copy_operation_id="second-placement-half-cycle-source03-pilot-adjacent-copy01";
+ cfg.parent="8adf0e41f8558f7b9211ece2019266964dfe1270";
+ cfg.parent_tree="d37a56075e53d8636698d5c77414cee32e838738";
+ cfg.source_peer=withPath(sourcePeer,pkg+"/source_peers/HALFCYCLE_SOURCE_PEER.json");
+ cfg.source_handoff=withPath(sourceHandoff,pkg+"/source_peers/HALFCYCLE_SOURCE_HANDOFF.json");
+ cfg.source_input=withPath(sourceInput.input_pin,pkg+"/source_peers/HALFCYCLE_SOURCE_INPUT.json");
+ cfg.materialization_basis={commit:cfg.parent,tree:cfg.parent_tree,role:"Closed SOURCE02 native receipt; literal accepted438/435 and existing public documents only. No accepted target or new copy group from the failed run."};
+ const source=withPath(sourceInput.source,pkg+"/sources/P196/UniformSixRelaxationProbe/Query22C0SecondPlacementHalfCycleExclusion.lean"),audit=relabel(clone(b.records[0].audit));
+ const record=relabel(clone(b.records[0]));record.source=source;record.audit=audit;record.source_peer=cfg.source_peer;record.source_handoff=cfg.source_handoff;
+ const records=relabel(clone(oldRecords));records.targets=[record];records.source_handoff=cfg.source_handoff;records.source_input=cfg.source_input;records.source_peer=cfg.source_peer;
+ records.qualification="Exact143 accepted project dependencies and all existing copy groups remain on the frozen438 basis. Only repaired HalfCycle SOURCE03 is a target. SOURCE02 is CLOSED1/0/0 with no accepted target; no copy group or context change. The repaired source has independent focused peer56; its native acceptance is pending.";
+ const pins={CONFIG:makepin(cfg,"CONFIG.json"),SOURCE_RECORDS:makepin(records,"SOURCE_RECORDS.json")};
+ const targets=relabel(clone(b.targets)),n=record.module;
+ targets.targets[n].source_blob=source.blob;targets.targets[n].source_sha256=source.sha256;targets.targets[n].source_bytes=source.bytes;targets.targets[n].audit=audit;targets.targets[n].public_source_path=source.path;targets.source_records=pins.SOURCE_RECORDS;
+ pins.TARGET_SPEC=makepin(targets,"TARGET_SPEC.json");
+ const inventory=relabel(clone(b.inventory));inventory.records=[record];inventory.source_records=pins.SOURCE_RECORDS;
+ inventory.scope="Only exact repaired HalfCycle SOURCE03 and its unchanged single public audit; all accepted dependencies copied without compilation. Frozen438/435 is a proof-input basis, not a rollback of global context.";
+ pins.INVENTORY=makepin(inventory,"INVENTORY.json");
+ const staged=relabel(clone(oldStaged));staged.files[b.metadata.target_source_path]={sha256:source.sha256,bytes:source.bytes};pins.STAGED_FILES=makepin(staged,"STAGED_FILES.json");
+ const closure=relabel(clone(oldClosure));closure.source_input=cfg.source_input;closure.source_peer=cfg.source_peer;
+ closure.qualification="All143 accepted project modules,244 ordered import edges,10 toolchain roots and1056 accepted file records are literal from the independently reviewed SOURCE02 HalfCycle basis. SOURCE03 retains all three imports; only its staged source bytes change. No dependency traversal, compiler or original acquisition.";
+ pins.IMPORT_CLOSURE=makepin(closure,"IMPORT_CLOSURE.json");
+ return {config:cfg,records:[record],source,audit,pins,old:{CONFIG:b.config,SOURCE_RECORDS:oldRecords,TARGET_SPEC:b.targets,INVENTORY:b.inventory,STAGED_FILES:oldStaged,IMPORT_CLOSURE:oldClosure},current:{CONFIG:cfg,SOURCE_RECORDS:records,TARGET_SPEC:targets,INVENTORY:inventory,STAGED_FILES:staged,IMPORT_CLOSURE:closure},native_calls:0,consumer_calls:0,caller_operations:0};
+}

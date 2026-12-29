@@ -1,0 +1,37 @@
+function buildHalfCycleSource03Plans(){
+ const cp=x=>JSON.parse(JSON.stringify(x)),I=load("hc3:PROGRAM_INPUT"),cfg=I.config,d=load("hc3:CONCRETE_METADATA_DRAFT"),pins=I.program_pins,md=I.metadata.pins;
+ const oldCopy=load("hc3:BASE_COPY_PLAN"),oldPlan=load("hc3:BASE_NATIVE_PLAN");
+ const selective=(old,kind)=>{const q=cp(old),dual=kind==="DUAL";q.helper=pins[dual?"selected_hosted_helper":"selected_adjacent_helper"];q.helper_delta=I.delta_pins[dual?"selected_hosted_helper":"selected_adjacent_helper"];q.plan=load("hc3:"+kind+"_PLAN_pin");q.plan_delta=load("hc3:"+kind+"_PLAN_DELTA_pin");q.outer_context=cfg.selected_context;return q;};
+ const copy=cp(oldCopy);
+ copy.schema="p196.halfcycle-source03-pilot-copy-plan.v1";
+ copy.context=cfg.selected_context;copy.actual_basis=cfg.canonical_context;copy.current_selected_modules_authority=cfg.selected_context;
+ copy.selected_hosted_dual_copy=selective(oldCopy.selected_hosted_dual_copy,"DUAL");
+ copy.selected_hosted_adjacent_copy=selective(oldCopy.selected_hosted_adjacent_copy,"ADJACENT");
+ copy.counts=d.counts;copy.native_targets=cp(I.metadata.current.TARGET_SPEC.source_order);copy.qualification=d.scope;
+ copy.historical_halfcycle_source02_copy_plan=load("hc3:BASE_COPY_PLAN_pin");
+ copy.historical_halfcycle_source02_derivative_baseline=cp(oldCopy.derivative_baseline);
+ copy.historical_halfcycle_source02_counts=cp(oldCopy.counts);copy.derivative_baseline=load("hc3:BASE_COPY_PLAN_pin");
+ copy.halfcycle_source_records=md.SOURCE_RECORDS;copy.halfcycle_staged_files=md.STAGED_FILES;copy.halfcycle_import_closure=md.IMPORT_CLOSURE;
+ copy.closed_halfcycle_source02=load("hc3:CLOSED_SOURCE02_pin");copy.new_accepted_groups=0;
+ const plan=cp(oldPlan);
+ for(const k of ["baseline","scope","counts","source_repair","staged_program_review","current_program_review_request","derivative_baseline","checkout","closed_original_outcome","publication"])plan["historical_halfcycle_source02_"+k]=cp(oldPlan[k]);
+ plan.historical_halfcycle_source02_plan=load("hc3:BASE_NATIVE_PLAN_pin");
+ plan.schema="p196.halfcycle-source03-native-plan.v1";
+ plan.package=cfg.package;plan.branch=cfg.branch;plan.workflow_path=cfg.workflow;plan.output_prefix=cfg.output_prefix;plan.report_prefix=cfg.report_prefix;plan.guard_label_only=cfg.guard;plan.copy_operation_id=cfg.copy_operation_id;plan.adjacent_copy_operation_id=cfg.adjacent_copy_operation_id;plan.parent=cfg.parent;plan.parent_tree=cfg.parent_tree;
+ plan.counts=d.counts;plan.baseline={runtime:load("hc1:RUNTIME_pin"),caller:load("hc3:BASE_CALLER_pin"),plan:load("hc3:BASE_NATIVE_PLAN_pin"),copy_plan:load("hc3:BASE_COPY_PLAN_pin"),native_candidate:"5dffe4574ffcb68bb8d895f77957c26739b7f6a0",closed_receipt:cfg.parent,closed_outcome:load("hc3:CLOSED_SOURCE02_pin"),same_accepted_context:true};
+ plan.frozen_inventory=md.INVENTORY;plan.source_recipe=load("hc3:SOURCE_RECIPE_pin");plan.source_records=md.SOURCE_RECORDS;plan.source_inventory=md.INVENTORY;plan.target_spec=md.TARGET_SPEC;plan.target_order=cp(I.metadata.current.TARGET_SPEC.source_order);plan.closure=md.IMPORT_CLOSURE;
+ plan.accepted_context=cfg.selected_context;plan.canonical_actual_context=cfg.canonical_context;plan.copy_plan=null;plan.copy_plan_delta=null;
+ plan.selected_hosted_dual_copy=selective(oldPlan.selected_hosted_dual_copy,"DUAL");plan.selected_hosted_adjacent_copy=selective(oldPlan.selected_hosted_adjacent_copy,"ADJACENT");
+ plan.controls=cp(pins);plan.controller_delta=I.delta_pins.gate;plan.dual_helper_delta=I.delta_pins.selected_hosted_helper;plan.wrapper_delta=I.delta_pins.wrapper;plan.closed_original_outcome=cp(d.closed);
+ plan.publication.helper=pins.publication_helper;plan.publication.preflight=pins.publication_preflight;plan.publication.reporter_actual_helper_sha256=pins.publication_helper.sha256;plan.publication.helper_count_assertion=1;plan.publication.report_count_assertion=1;plan.publication.emitted_selected_count=1;plan.publication.exact_frozen_target_cap=1;plan.publication.exact_endpoint_audits=1;
+ plan.scope=d.scope;plan.current_qualification=d.scope;plan.operative_counts=load("hc3:OPERATIVE_COUNTS_pin");plan.staged_file_map=md.STAGED_FILES;
+ plan.staged_program_review={input:load("hc3:PROGRAM_INPUT_pin"),handoff:load("hc3:PROGRAM_HANDOFF_pin"),author_checks:I.author_checks,source_peer:cfg.source_peer,independent_program_peer:d.peer,independent_program_handoff:d.peerHandoff,exact_regions:26,independent_effective_checks:192,concrete_review:"PENDING_EXTERNAL_FINAL_BINDING"};
+ plan.current_program_input=load("hc3:PROGRAM_INPUT_pin");plan.current_author_program_checks=I.author_checks;plan.current_independent_controls_peer=d.peer;
+ plan.current_program_review_request={input:load("hc3:PROGRAM_INPUT_pin"),handoff:load("hc3:PROGRAM_HANDOFF_pin"),peer:d.peer,scope:"Closed exact26-region eight-program SOURCE03 derivative; source56 and program192 reused without execution.",concrete_gate_pending:true,native_authority:false};
+ plan.current_baseline_runtime_binding=load("hc1:RUNTIME_pin");
+ plan.source_repair={status:"ROOT_ADOPTED_HALFCYCLE_SOURCE03_NATIVE_PENDING",source_records:md.SOURCE_RECORDS,sources:I.records.map(r=>({module:r.module,source:r.source,audit:r.audit,endpoints:r.endpoints})),input:cfg.source_input,handoff:cfg.source_handoff,independent_peer:cfg.source_peer,source_count:1,audit_count:1,accepted_source_changes:0,native_acceptance:false,closed_failed_source02:load("hc3:CLOSED_SOURCE02_pin")};
+ plan.derivative_baseline=cp(plan.baseline);
+ plan.checkout={program:load("hc3:CHECKOUT_pin"),exact_donor_delta:load("hc3:CHECKOUT_DELTA_pin"),type:"EXACT_CANDIDATE_DEPTH46_BLOB_FILTER_SPARSE_NO_TAGS",fetch_depth:46,expected_existing_ancestors:cp(d.ancestry.expected_existing_ancestors),expected_first_parent_count:46,expected_total_commit_count:46,expected_shallow_state:true,original_source_commit:d.ancestry.original_source_commit,single_exact_sha_fetch:true,no_tags:true,no_all_heads:true,no_retry:true,manifest_external_acyclic:true,manifest_to_bind_in_workflow:true,manifest_path:cfg.package+"/CHECKOUT_PATHS.txt",native_required_paths:oldPlan.checkout.native_required_paths,checkout_step_timeout_minutes:10,credential_cleanup_always:true,ancestry_binding:load("hc3:ANCESTRY_BINDING_pin"),canonical_ancestry:load("hc3:ANCESTRY_BINDING_pin"),parent_inheritance:{exact_parent:cfg.parent,exact_tree:cfg.parent_tree},qualification:"Exactly two fresh canonical links plus the literal43 inherited ancestors; full manifest and workflow bind externally after caller creation."};
+ plan.new_mathematical_source_changes={targets:1,accepted_dependencies:0,source:I.source};plan.new_audit_changes=0;
+ return {copy,plan};
+}
