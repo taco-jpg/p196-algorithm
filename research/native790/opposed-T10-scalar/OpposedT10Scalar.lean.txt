@@ -1,0 +1,221 @@
+import OpposedT10ScalarTables
+import OpposedT8ShortSeparator
+namespace Fusion196.OpposedT10Scalar
+open Fusion196.PhysicalLanguage
+open Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample FusionCondition)
+open Fusion196.OpposedFusionClockBudget (clockAt headAt clock_periodic no_five_flats no_four_growths no_clock_11001 trace_head_step)
+open Fusion196.OpposedT8Scalar (binaryWords headStarts clockPath clockPath_binary clockPath_sum actual_walk)
+open Fusion196.TenClockObstruction (no_clock_1101)
+open Fusion196.OpposedFusionCharge (growthStock netA netB chargeAt)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option maxHeartbeats 1200000
+
+private theorem clockPath_concat (q : Left) (j n m : Nat) :
+    clockPath q j (n+m)=clockPath q j n++clockPath q (j+n) m := by
+  induction n generalizing j with
+  | zero => simp [clockPath]
+  | succ n ih =>
+    rw [show n+1+m=n+m+1 by omega]
+    change clockAt q j::clockPath q (j+1) (n+m)=
+      (clockAt q j::clockPath q (j+1) n)++clockPath q (j+(n+1)) m
+    rw [ih]
+    simp [Nat.add_assoc,Nat.add_left_comm,Nat.add_comm]
+
+private theorem clockPath_periodic (q : Left) (T : Nat) (hr : leftAt q T=q) (j n : Nat) :
+    clockPath q (T+j) n=clockPath q j n := by
+  induction n generalizing j with
+  | zero => rfl
+  | succ n ih =>
+    simp only [clockPath,clock_periodic q T hr]
+    rw [show T+j+1=T+(j+1) by omega,ih (j+1)]
+
+private theorem path_window (q : Left) (h : LeftCondition q 10) (i n : Nat) (hi : i+n≤20) :
+    ((clockPath q 0 10++clockPath q 0 10).drop i).take n=clockPath q i n := by
+  have hh := clockPath_concat q 0 10 10
+  change clockPath q 0 20=clockPath q 0 10++clockPath q 10 10 at hh
+  rw [show (10:Nat)=10+0 by omega,clockPath_periodic q 10 h.2.2.2 0 10] at hh
+  -- avoid replacing unrelated numeric length arguments in the window
+  have he : clockPath q 0 20=clockPath q 0 10++clockPath q 0 10 := hh
+  rw [←he]
+  have hf := clockPath_concat q 0 i (20-i)
+  rw [show i+(20-i)=20 by omega,Nat.zero_add] at hf
+  have hd : (clockPath q 0 i++clockPath q i (20-i)).drop i=clockPath q i (20-i) := by
+    simpa only [Fusion196.OpposedT8Scalar.clockPath_length] using (List.drop_left (l₁:=clockPath q 0 i) (l₂:=clockPath q i (20-i)))
+  rw [hf,hd]
+  have hsplit := clockPath_concat q i n (20-i-n)
+  rw [show n+(20-i-n)=20-i by omega] at hsplit
+  rw [hsplit]
+  simpa only [Fusion196.OpposedT8Scalar.clockPath_length] using (List.take_left (l₁:=clockPath q i n) (l₂:=clockPath q (i+n) (20-i-n)))
+
+private theorem path_lookup (q : Left) (j n k : Nat) (hk : k<n) :
+    (clockPath q j n)[k]?=some (clockAt q (j+k)) := by
+  induction n generalizing j k with
+  | zero => omega
+  | succ n ih =>
+    cases k with
+    | zero => simp [clockPath]
+    | succ k =>
+      simp only [clockPath,List.getElem?_cons_succ]
+      rw [ih (j+1) k (by omega)]
+      congr 2
+      omega
+
+private theorem bit_from_path (q : Left) (j n : Nat) (w : List Nat)
+    (he : clockPath q j n=w) (k : Nat) (hk : k<n) :
+    w[k]?=some (clockAt q (j+k)) := by
+  rw [←he,path_lookup q j n k hk]
+
+/-- The cheap cyclic filter is sound for the original left return,
+including windows crossing its boundary. This avoids evaluating
+scalar paths for the 130 masks already excluded by short factors. -/
+theorem actual_simple10 (q : Left) (h : LeftCondition q 10) :
+    simple10 (clockPath q 0 10)=true := by
+  unfold simple10
+  rw [Fusion196.OpposedT8Scalar.clockPath_length]
+  apply List.all_eq_true.mpr
+  intro i hi
+  have hi' := List.mem_range.mp hi
+  rw [decide_eq_true_eq,path_window q h i 5 (by omega),path_window q h i 4 (by omega)]
+  have hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  refine ⟨?_,?_,?_,?_⟩
+  · intro he
+    apply no_five_flats q hp i
+    intro k hk
+    have hbit := bit_from_path q i 5 _ he k hk
+    have hc : k=0∨k=1∨k=2∨k=3∨k=4 := by omega
+    rcases hc with rfl|rfl|rfl|rfl|rfl <;> simpa using hbit.symm
+  · intro he
+    apply no_four_growths q hp i
+    intro k hk
+    have hbit := bit_from_path q i 4 _ he k hk
+    have hc : k=0∨k=1∨k=2∨k=3 := by omega
+    rcases hc with rfl|rfl|rfl|rfl <;> simpa using hbit.symm
+  · intro he
+    apply no_clock_11001 q hp i
+    · simpa using (bit_from_path q i 5 _ he 0 (by omega)).symm
+    · simpa using (bit_from_path q i 5 _ he 1 (by omega)).symm
+    · simpa using (bit_from_path q i 5 _ he 2 (by omega)).symm
+    · simpa using (bit_from_path q i 5 _ he 3 (by omega)).symm
+    · simpa using (bit_from_path q i 5 _ he 4 (by omega)).symm
+  · intro he
+    apply no_clock_1101 q hp i
+    · simpa using (bit_from_path q i 4 _ he 0 (by omega)).symm
+    · simpa using (bit_from_path q i 4 _ he 1 (by omega)).symm
+    · simpa using (bit_from_path q i 4 _ he 2 (by omega)).symm
+    · simpa using (bit_from_path q i 4 _ he 3 (by omega)).symm
+
+theorem actual_return_summary (q : Left) (h : LeftCondition q 10) (hG : growthStock q 10=4) :
+    (clockPath q 0 10,headStarts (clockPath q 0 10))∈expected00++expected01++expected10++expected11 ∧
+    headAt q 0∈headStarts (clockPath q 0 10) := by
+  have hphys : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  have htail := clockPath_binary q hphys 2 8
+  have hsum := clockPath_sum q 10
+  change (clockPath q 0 10).sum=growthStock q 10 at hsum
+  have hw := actual_walk q hphys 0 10
+  change headAt q 10∈Fusion196.OpposedT8Scalar.walkHeads (clockPath q 0 10) (headAt q 0) at hw
+  have hret : headAt q 10=headAt q 0 := by unfold headAt;rw [h.2.2.2];rfl
+  rw [hret] at hw
+  have hh := trace_head_step q hphys 0
+  have hs : headAt q 0∈headStarts (clockPath q 0 10) := by
+    unfold headStarts
+    apply List.mem_filter.mpr
+    refine ⟨List.mem_map.mpr ⟨headAt q 0-1,List.mem_range.mpr (by omega),by omega⟩,
+      decide_eq_true_eq.mpr hw⟩
+  have hcan : clockPath q 0 10∈prefixCandidates (clockAt q 0) (clockAt q 1) :=
+    List.mem_filter.mpr ⟨List.mem_map.mpr ⟨_,htail,rfl⟩,decide_eq_true_eq.mpr (hsum.trans hG)⟩
+  have hsimple : clockPath q 0 10∈prefixSimple (clockAt q 0) (clockAt q 1) :=
+    List.mem_filter.mpr ⟨hcan,actual_simple10 q h⟩
+  have hsum' : (clockPath q 0 10,headStarts (clockPath q 0 10))∈
+      prefixSummaries (clockAt q 0) (clockAt q 1) := by
+    apply List.mem_filter.mpr
+    refine ⟨List.mem_map.mpr ⟨_,hsimple,rfl⟩,?_⟩
+    cases he : headStarts (clockPath q 0 10) with
+    | nil => rw [he] at hs;contradiction
+    | cons a as => simp
+  have h0 : clockAt q 0=0∨clockAt q 0=1 := by
+    have := (trace_head_step q hphys 0).2.2.1;omega
+  have h1 : clockAt q 1=0∨clockAt q 1=1 := by
+    have := (trace_head_step q hphys 1).2.2.1;omega
+  refine ⟨?_,hs⟩
+  rcases h0 with h0|h0 <;> rcases h1 with h1|h1
+  · rw [h0,h1,exact00] at hsum'
+    exact List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl hsum')))))
+  · rw [h0,h1,exact01] at hsum'
+    exact List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inr hsum')))))
+  · rw [h0,h1,exact10] at hsum'
+    exact List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inr hsum')))
+  · rw [h0,h1,exact11] at hsum'
+    exact List.mem_append.mpr (Or.inr hsum')
+
+/-- Every original legal returning T10/G4 left must lie in one
+of the twelve phase-preserving rotation classes with unique
+possible scalar initial head. No local/global lift is asserted. -/
+theorem actual_T10_classes (q : Left) (h : LeftCondition q 10) (hG : growthStock q 10=4) :
+    (∃ w∈evenReps,∃ i<5,clockPath q 0 10=w.drop (2*i)++w.take (2*i)) ∧
+    headStarts (clockPath q 0 10)=[headAt q 0] := by
+  obtain ⟨hm,hh⟩ := actual_return_summary q h hG
+  have hmem : clockPath q 0 10∈allExpected := List.mem_map.mpr ⟨_,hm,rfl⟩
+  have he := decide_eq_true_eq.mp (List.all_eq_true.mp even_cover_exact.1 _ hmem)
+  obtain ⟨w,hw,hi⟩ := List.mem_flatMap.mp he
+  obtain ⟨i,hi,heq⟩ := List.mem_map.mp hi
+  have hlen := decide_eq_true_eq.mp (List.all_eq_true.mp unique_heads _ hm)
+  change (headStarts (clockPath q 0 10)).length=1 at hlen
+  refine ⟨⟨w,hw,i,List.mem_range.mp hi,heq.symm⟩,?_⟩
+  generalize he : headStarts (clockPath q 0 10)=l at hlen hh ⊢
+  cases l with
+  | nil => contradiction
+  | cons a as =>
+    have hnil : as=[] := by simpa using hlen
+    subst as
+    have hx : headAt q 0=a := by simpa using hh
+    rw [hx]
+
+
+open Fusion196.MixedPositiveGainBoundary (fusion_G4_gains)
+open Fusion196.OpposedFusionCharge (fusion_gain_ledger separator_stock_balance)
+open Fusion196.OuterSeparatorFusion (stock)
+open Fusion196.OpposedT8ShortSeparator (canonical_fusion_local_replay rawLeftAt rawRightAt canonical_raw_stock localIterWord)
+open Native610.SixTemporalInterior (toggle)
+
+/-- Exact conditional remaining local solver obligation, with no
+width bound: one of the 12 even-rotation classes, a unique scalar
+head, literal normalized separator return and 7/9 raw trim totals.
+Canonical endpoints are explicitly required for raw trim identity. -/
+theorem T10_both_positive_local_obligation (q : Left) (R : Agent107.FoldedTransducer.Word)
+    (S : Nat→List Nat) (b c : Nat→Nat) (h : FusionCondition q R S b c 10)
+    (ha : 0<netA q b 10) (hb : 0<netB q R c 10) (hG : growthStock q 10=4)
+    (hcanon : ∀ j≤10,(S j).head?≠some (leftAt q j).2 ∧
+      (S j).getLast?≠some (toggle (leftAt q j).2)) :
+    (∃ w∈evenReps,∃ i<5,clockPath q 0 10=w.drop (2*i)++w.take (2*i)) ∧
+    headStarts (clockPath q 0 10)=[headAt q 0] ∧
+    netA q b 10=1 ∧ netB q R c 10=1 ∧ chargeAt q S 0%3=1 ∧
+    localIterWord q.2 (S 0) (clockPath q 0 10)=S 0 ∧
+    stock (rawLeftAt q S) 10=7 ∧ stock (rawRightAt q S) 10=9 := by
+  obtain ⟨hclass,hhead⟩ := actual_T10_classes q h.1 hG
+  obtain ⟨hA,hB,hQ⟩ := fusion_G4_gains q R S b c 10 h ha hb hG
+  have hQ' : chargeAt q S 0%3=1 := by omega
+  have hreplay := canonical_fusion_local_replay q S b c 10 h.1 h.2.1 hcanon 0 10 (by omega)
+  change localIterWord q.2 (S 0) (clockPath q 0 10)=S 10 at hreplay
+  rw [h.2.1.1] at hreplay
+  have hsum := (fusion_gain_ledger q R S b c 10 h).1
+  have hsep := separator_stock_balance q S b c 10 h.2.1
+  obtain ⟨hl,hr⟩ := canonical_raw_stock q S b c 10 h.1 h.2.1 hcanon 10 (by omega)
+  exact ⟨hclass,hhead,hA,hB,hQ',hreplay,by omega,by omega⟩
+
+/-- Useful precise next target: clock has primitive five-block
+00011 repeated twice, with unique scalar initial head1; still
+must solve the original arbitrary-width charged separator and
+both actual exterior returns. This is only scalar acceptance. -/
+theorem half_clock_target :
+    ([0,0,0,1,1,0,0,0,1,1] : List Nat)∈evenReps ∧
+    headStarts [0,0,0,1,1,0,0,0,1,1]=[1] := by decide +kernel
+
+#print axioms actual_simple10
+#print axioms actual_return_summary
+#print axioms actual_T10_classes
+#print axioms T10_both_positive_local_obligation
+#print axioms half_clock_target
+end Fusion196.OpposedT10Scalar
