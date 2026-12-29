@@ -1,0 +1,77 @@
+import LiteralFlatMarkerControl
+namespace Fusion196.LiteralAnchorBackwardBound
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralNormalizedTrimEndpoints Fusion196.LiteralFlatMarkerControl
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem actual_advance_last_lower (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) :
+    ∃ a r,(advance C).left.reverse=a::r ∧ C.symbol%10≤a := by
+  have h := (advance_port_segments C hp hs).1
+  obtain ⟨u,zs,hpre,htr,hout⟩ := segment_snoc h
+  have hl := segment_end_low_bit hpre (by simp [initial])
+  have hg := segment_overflow_same hpre
+  refine ⟨emit u C.symbol (stablePort (sampleOverflow C) C.symbol).high,zs.reverse,?_,?_⟩
+  · rw [hout,List.reverse_append]; simp
+  · unfold emit
+    rcases hs with h6|h12
+    · rw [h6]; split <;> omega
+    · rw [h12]; split <;> omega
+
+theorem actual_positive_depth_last_lower (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (d : Nat) :
+    ∃ a r,(capAt C (d+1)).left.reverse=a::r ∧
+      ((capAt C (d+1)).symbol=6→2≤a) ∧
+      ((capAt C (d+1)).symbol=12→6≤a) := by
+  let D := capAt C d
+  have hD := capAt_physical_stable C hp hs d
+  obtain ⟨a,r,hr,ha⟩ := actual_advance_last_lower D hD.1 hD.2
+  have ht := (capAt_advance_cert C hp hs d).toggle
+  change (advance D).symbol=toggleSix D.symbol at ht
+  refine ⟨a,r,hr,?_,?_⟩
+  · change (advance D).symbol=6→2≤a
+    rw [ht]
+    rcases hD.2 with h6|h12
+    · rw [h6]; simp [toggleSix]
+    · rw [h12] at ha ⊢; simp [toggleSix] at *; omega
+  · change (advance D).symbol=12→6≤a
+    rw [ht]
+    rcases hD.2 with h6|h12
+    · rw [h6] at ha ⊢; simp [toggleSix] at *; omega
+    · rw [h12]; simp [toggleSix]
+
+theorem marker_blocks_last_one (n : Nat) :
+    ∃ r,(markerBlocks (n+1)).reverse=1::r := by
+  induction n with
+  | zero => exact ⟨[11,11,1],rfl⟩
+  | succ n ih =>
+    obtain ⟨r,hr⟩ := ih
+    refine ⟨r++[1,11,11,1],?_⟩
+    rw [markerBlocks,List.reverse_append,hr]
+    rfl
+
+/-- The exact displayed long-marker-creation control, for n>0,
+cannot itself be the positive-depth anchored cap of ANY physical
+stable initial profile. Other marker-producing caps may be
+reachable; this is only the explicit family ending literal1. -/
+theorem flat_marker_control_no_positive_depth (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (d n : Nat) :
+    capAt C (d+1)≠flatMarkerCap (n+1) := by
+  intro he
+  obtain ⟨a,r,hr,hlo,_⟩ := actual_positive_depth_last_lower C hp hs d
+  obtain ⟨s,hs'⟩ := marker_blocks_last_one n
+  rw [he] at hr hlo
+  have ha : a=1 := by
+    simp only [flatMarkerCap,List.reverse_cons,hs',List.cons_append] at hr
+    exact (List.cons.inj hr).1.symm
+  have h := hlo rfl
+  omega
+
+#print axioms actual_advance_last_lower
+#print axioms actual_positive_depth_last_lower
+#print axioms marker_blocks_last_one
+#print axioms flat_marker_control_no_positive_depth
+end Fusion196.LiteralAnchorBackwardBound
