@@ -1,0 +1,109 @@
+import P196.Direct196Nongrowth.Earlier000FiveSevenFourIncoming
+
+/-!
+SOURCE_ONLY_UNCOMPILED at first freeze.
+A growing incoming step into574 has fourth output at most12.
+The boundary12 retains its exact source coefficients and carries.
+The stronger proposed bound11 was rejected by an explicit width9 row.
+-/
+namespace P196.Direct196Nongrowth.Earlier000FiveSevenFourGrowingFourthBound
+
+open DecimalDigits FoldedDecimal OverflowCarryNormalization
+open P196.Direct196Nongrowth.Earlier000FiveSevenFourIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 200000
+
+private theorem active_three (L : Nat) (hL : 4 ≤ L) : 3 < L := by omega
+private theorem back_step_three (L : Nat) (hL : 4 ≤ L) :
+    L - 3 + 1 = L - 2 := by omega
+private theorem back_sub_three (L : Nat) : L - 1 - 3 = L - 4 := by omega
+
+private theorem scalar_low (a k c s : Nat)
+    (ha : a ≤ 18) (hk : k ≤ 1)
+    (hl : c = a / 10)
+    (he : s + 10 * c = a + 2 + k) :
+    s ≤ 12 ∧ (s = 12 → a = 9 ∧ k = 1 ∧ c = 0) := by
+  by_cases hSmall : a < 10
+  · have hc : c = 0 := by omega
+    refine ⟨?_, ?_⟩
+    · omega
+    · intro hs
+      exact ⟨by omega, by omega, hc⟩
+  · have hc : c = 1 := by omega
+    refine ⟨?_, ?_⟩
+    · omega
+    · intro hs
+      omega
+
+private theorem scalar_high (a k c s : Nat)
+    (ha : a ≤ 18) (hk : k ≤ 1)
+    (hl : c = (a + 1) / 10)
+    (he : s + 10 * (c + 1) = a + 11 + 1 + k) :
+    s ≤ 11 := by
+  by_cases hSmall : a < 9
+  · have hc : c = 0 := by omega
+    omega
+  · have hc : c = 1 := by omega
+    omega
+
+theorem growing_five_seven_four_fourth_bound
+    (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hL : 3 ≤ L)
+    (hc : carry q L = 1)
+    (h0 : nextColumns q L 0 = 5)
+    (h1 : nextColumns q L 1 = 7)
+    (h2 : nextColumns q L 2 = 4) :
+    nextColumns q L 3 ≤ 12 ∧
+    (nextColumns q L 3 = 12 →
+      q 2 = 2 ∧ q 3 = 9 ∧
+      carry q 3 = 0 ∧ carry q 4 = 0 ∧
+      carry q (L - 2) = 0 ∧ carry q (L - 3) = 1 ∧
+      carry q (L - 4) = 1) := by
+  obtain ⟨hL4, hBranches⟩ := five_seven_four_predecessor
+    q L ha hL h0 h1 h2
+  rcases hBranches with hFlat | hGrow
+  · have hFlatCarry := hFlat.1
+    omega
+  · rcases hGrow with ⟨_, _, _, _, _, hThird, hBack3Bound⟩
+    have h3 : 3 < L := active_three L hL4
+    have hA := ha.2.2.1 3 h3
+    have hLow : carry q 4 = (q 3 + carry q 3) / 10 := rfl
+    have hEmit := next_column_overflow_interior q L 3 (by decide)
+      h3 ha.2.2.2.1 hc
+    have hStep := back_step_three L hL4
+    rcases hThird with ⟨hQ2, hC3, hB2⟩ | ⟨hQ2, hC3, hB2⟩
+    · have hLow4 : carry q 4 = q 3 / 10 := by
+        simpa only [hC3, Nat.add_zero] using hLow
+      have hBalance : nextColumns q L 3 + 10 * carry q 4 =
+          q 3 + 2 + carry q (L - 3) := by
+        simpa only [Nat.reduceAdd, Nat.reduceSub, hStep, hQ2, hC3, hB2,
+          Nat.add_zero] using hEmit
+      have hScalar := scalar_low (q 3) (carry q (L - 3))
+        (carry q 4) (nextColumns q L 3) hA hBack3Bound hLow4 hBalance
+      refine ⟨hScalar.1, ?_⟩
+      intro hTwelve
+      obtain ⟨hQ3, hB3, hC4⟩ := hScalar.2 hTwelve
+      have hB4Bound := carry_bounded q L ha.2.2.1 (L - 4) (Nat.sub_le L 4)
+      have hFold := (folded_carry_transition q L 3 h3 ha.2.2.2.1).2
+      have hLast : 1 = (9 + carry q (L - 4)) / 10 := by
+        simpa only [hQ3, hB3, back_sub_three L] using hFold
+      have hB4 : carry q (L - 4) = 1 := by omega
+      exact ⟨hQ2, hQ3, hC3, hC4, hB2, hB3, hB4⟩
+    · have hLow4 : carry q 4 = (q 3 + 1) / 10 := by
+        simpa only [hC3] using hLow
+      have hBalance : nextColumns q L 3 + 10 * (carry q 4 + 1) =
+          q 3 + 11 + 1 + carry q (L - 3) := by
+        simpa only [Nat.reduceAdd, Nat.reduceSub, hStep, hQ2, hC3, hB2]
+          using hEmit
+      have hEleven := scalar_high (q 3) (carry q (L - 3))
+        (carry q 4) (nextColumns q L 3) hA hBack3Bound hLow4 hBalance
+      refine ⟨by omega, ?_⟩
+      intro hTwelve
+      omega
+
+#print axioms growing_five_seven_four_fourth_bound
+
+end P196.Direct196Nongrowth.Earlier000FiveSevenFourGrowingFourthBound

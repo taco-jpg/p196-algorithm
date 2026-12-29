@@ -1,0 +1,9 @@
+# SAME G1 G5=6/G6=10 seventh-column restriction
+
+Status: complete Lean source with full imported audits; native compilation/replay/audit pending. P196 OPEN. This is a necessary condition under the unchanged original23 inputs, with the entire15992-character named parent 和64987-character expanded parent retained.
+
+`actual196000_terminal100_ten_one_six_ten_seventh` states that G3=10,G4=1,G5=6,G6=10 force U7=9,V7=9,R7=0, reflected U8=V8=1, G7 in{0,1}, 和 reflected R8=G7. All letters are the original folded columns on the same canonical196 history.
+
+The parent supplies U6=5,V6=12,R6=5 和 reflected ports110. Its same selected ancestor supplies Q5=4, ordinaryQ6=0, reflectedQ5=0. Accepted `growing_source_balance` with A=4,B=1 forces Q6=1+9z 和 ordinaryQ7=z, where z is the actual reflectedQ6 bit. Accepted `growing_output_bounds` with A=1 then gives U7<=11. The original folded transition gives ordinary U/V/R ports010 at7. In those exact reflected110 ports, the scalar equations force U7=V7=9,R7=0 和 the next reflected U/V bits11. The emitted G7 is exactly the next reflected R bit. Finally the same accepted source balance with A=1,B=8 yields Q7=8+9w 和 ordinaryQ8=w whenever U7=9; w is the actual reflectedQ7 bit.
+
+Source contracts: scalar17 inputs, predecessor13 inputs, matched physical14 inputs, actual23 inputs. All5 imported examples are complete; actual examples include named 和 fully expanded parent contracts. No caller bound, fresh ancestor witness, finite scan, recurrence assumption or global conclusion is inserted. The new arithmetic preserves both carry choices z,w. The earlier G8 one-back source arithmetic is not copied. Original foundation8a865176 和 accepted source-balance/bound providerb074a509 are reused. The separate pending post33 namespace correction3d2661bc/c31b is required before that consumer enters native; it does not change this mathematical argument.
