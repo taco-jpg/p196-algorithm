@@ -20,6 +20,8 @@ deps = {
     'P196/TemporalCarry/Window.olean':'07e3b74bdc924e3cd334ed989258ab6b8465ffaa24bef1bdaeee4ddbf70e25ea'}
 if mod != 'Forward':
     deps['P196/TemporalCarry/Forward.olean']='934fa3c03833b27ee6a76c9d13a5e4ac264eb41210ddb4e893e3d0a0b667ad60'
+if mod == 'Half':
+    deps['P196/TemporalCarry/Prefix.olean']='bc9cd39e728de9991e50b0bfb44540ba54bb3ec1f920380fbd3233c567e3bf6c'
 for file,h in deps.items():
     p=P(file)
     p.parent.mkdir(parents=True,exist_ok=True)

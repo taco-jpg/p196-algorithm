@@ -43,3 +43,7 @@ Initialize A = v = 0 and W = 1. On each probe use f = 2 + 9g, then update A ← 
 * `growing_prefix_guard` gives two **necessary** integer tests for a palindrome after a growing first addition. They involve only P₀, A and W. Both 11P₀W < 99A+12W and 81A < (9P₀+1)W must hold.
 
 [First run](logs/Prefix-01) preserves the failed source, including the missing namespace qualifier, invalid rewrite arguments and arithmetic proof attempt. The [corrected run](logs/Prefix-02) passed the same compile, replay and imported [signature and axiom audit](PrefixAudit.lean), substituting Prefix for Forward in the commands above. Only `propext` and `Quot.sound` occur for the two congruence proofs. The other four lists also use `Classical.choice`. Exact SHA-256 values for the source and [original object](P196/TemporalCarry/Prefix.olean.xz) are `062a53cdd4a0ef2c1f25fe0cf80df53dbcf54c1f8506f2f6a31623e726bed688` and `bc9cd39e728de9991e50b0bfb44540ba54bb3ec1f920380fbd3233c567e3bf6c`. This module imports [Forward at 04f55626](https://github.com/taco-jpg/p196-algorithm/tree/04f5562682524bf708fb705d6e28355d45a4b9d8/research/checkpoints/ordinary-carry-rounding).
+
+## Half-width converse, source only
+
+[Half input and audit](logs/Half-01) are unverified pending a first single-threaded run via the shared queue. The draft attempts an absolute reversal-gap estimate and a converse at p = ceil(L/2)+2 at canonical width L. Eleven previous Forward and Prefix endpoints have completed their three checks. The draft adds no verified claims.
