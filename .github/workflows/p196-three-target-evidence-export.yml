@@ -1,0 +1,58 @@
+name: P196 three-target native evidence preservation
+on:
+  push:
+    branches:
+      - p196-custody/f86-v163-recovery
+    paths:
+      - research/checkpoints/three-pending-native200-export/EXPORT_ACTIVATION.json
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: p196-three-target-evidence-export-root516
+  cancel-in-progress: false
+jobs:
+  preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Preserve the completed native evidence without rerunning Lean
+        timeout-minutes: 5
+        env:
+          P196_EXPORT_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import hashlib,json,os,re,urllib.request
+          repo="taco-jpg/p196-algorithm"
+          sha=os.environ["GITHUB_SHA"]
+          assert os.environ["GITHUB_REPOSITORY"]==repo
+          assert os.environ["GITHUB_REF_NAME"]=="p196-custody/f86-v163-recovery"
+          assert os.environ["GITHUB_EVENT_NAME"]=="push"
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          assert re.fullmatch("[0-9a-f]{40}",sha)
+          prefix="https://raw.githubusercontent.com/"+repo+"/"+sha+"/research/checkpoints/three-pending-native200-export/"
+          def fetch(name,limit):
+              with urllib.request.urlopen(prefix+name,timeout=30) as r:
+                  data=r.read(limit+1)
+              assert len(data)<=limit
+              return data
+          def unique_pairs(items):
+              value={}
+              for key,item in items:
+                  assert key not in value,"Duplicate export activation key"
+                  value[key]=item
+              return value
+          activation=json.loads(fetch("EXPORT_ACTIVATION.json",10000),object_pairs_hook=unique_pairs)
+          expected="28a769397c53b7ddf0ce862d597017b4ed84a6cf3914f1651eb09f457bede264"
+          assert activation["enabled"] is True
+          assert activation["exporter_sha256"]==expected
+          assert activation["status"]=="ROOT_APPROVED_FIXED_THREE_TARGET_EVIDENCE_EXPORT"
+          assert activation["ref_mutation_authorized"] is False
+          assert activation["native_rerun_performed"] is False
+          source=fetch("EXPORT_COMPLETED_ARTIFACT.py",20000)
+          assert hashlib.sha256(source).hexdigest()==expected
+          exec(compile(source,"EXPORT_COMPLETED_ARTIFACT.py","exec"),
+               {"__name__":"__main__","EXPORT_ACTIVATION":activation,"VERIFIED_EXPORTER_SHA256":expected})
+          PY
