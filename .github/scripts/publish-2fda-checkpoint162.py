@@ -21,7 +21,7 @@ OUT = Path(os.environ["RUNNER_TEMP"]) / "p196-2fda-checkpoint162"
 OUT.mkdir(parents=True, exist_ok=True)
 BRANCH = "research/2fda-checkpoint162-native"
 ORIGINAL_BASE = "9b8209e865bf78c5108dc6fa548de3c27adde983"
-FROZEN_PREPARATION = "b5db5674e1232154f822c03916b6d48629002a81"
+FROZEN_PREPARATION = "075ff76cbea8e237050bc8650bc2a008af71dbe6"
 PREFIX = "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation"
 WORKFLOW = ".github/workflows/research-2fda-checkpoint162-publication.yml"
 DRIVER = ".github/scripts/publish-2fda-checkpoint162.py"

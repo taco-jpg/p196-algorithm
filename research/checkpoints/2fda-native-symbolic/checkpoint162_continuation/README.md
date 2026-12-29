@@ -1,6 +1,6 @@
 # Checkpoint162: checked actual-orbit exclusions and continuation
 
-Decimal196 and the complete actual first-hit k1 statement remain open. This snapshot accepts original native results through attempt013. Guarded attempt014 contains source candidates until their own strict build, unchanged-object official kernel replay and imported type/axiom audit all pass.
+Decimal196 and the complete actual first-hit k1 statement remain open. This snapshot accepts original native results through attempt013. Guarded attempt015 contains source candidates until their own strict build, unchanged-object official kernel replay and imported type/axiom audit all pass.
 
 ## Verified mathematical changes
 
@@ -48,4 +48,6 @@ Canonical publication retains all seven repository gates: catalog generation and
 
 ## Current continuation
 
-Guarded native014 checks the exact original b1-to-E bridge, repaired r0 interfaces and fifth equations, the supplied r0 exclusion and original `[9,9,11,5+9*z]` composition. It also checks the blocked SAME `[4,4,10,D]` continuation and the new actual `[10,9,11]` obstruction. These candidates have no native acceptance until all original gates pass. The automation remains paused; research continues from the exact saved checkpoint.
+Guarded native015 checks the exact original b1-to-E bridge, repaired r0 interfaces and fifth equations, the supplied r0 exclusion and original `[9,9,11,5+9*z]` composition. It also checks the blocked SAME `[4,4,10,D]` continuation and the new actual `[10,9,11]` obstruction. These candidates have no native acceptance until all original gates pass. The automation remains paused; research continues from the exact saved checkpoint.
+
+Attempt014 executed no Lean stages: its fail-closed guard retained an HTTPError before runtime restoration. The exact HTTP status was not recorded in that original artifact and is not inferred. Guard revision19969 adds status diagnostics and bounded transient/rate-limit retries while preserving the identical duplicate-execution decision. Publication007 stopped before repository gates because two expected identity records also contained a status field. Their complete original file bytes were verified unchanged; only those expected-record shapes were normalized. Both original failure ZIPs and logs remain preserved.
