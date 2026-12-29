@@ -1,0 +1,111 @@
+import LiteralSmallMixedClock
+namespace Fusion196.LiteralPhaseRectangles
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralLimitAnchor Fusion196.LiteralLimitRectangle
+open Fusion196.LiteralMixedClockTransport Fusion196.LiteralSmallColorRectangle
+open Fusion196.LiteralSmallMixedClock Fusion196.CofinalCounterModes Fusion196.CompactLinearSafe Fusion196.CompactBandCaps
+open Native610.SixUniformAlternative
+set_option autoImplicit false
+set_option Elab.async false
+
+def phaseDepth (b t : Nat) : Nat := 2*t+b
+
+def phaseState {N : Nat} (M : DFA N) (C : LimitCap) (b t : Nat) : Fin N :=
+  M.run M.start (capAt C (phaseDepth b t)).left
+
+/-- For fixed phase b (in particular b=0 or1), parity of every
+virtual depth 2t+b is fixed, hence the original stable symbol
+is independent of t. -/
+theorem phase_symbol_fixed (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (b t : Nat) :
+    (capAt C (phaseDepth b t)).symbol=if b%2=0 then C.symbol else toggleSix C.symbol := by
+  rw [capAt_symbol_parity C hp hs]
+  have he : phaseDepth b t%2=b%2 := by unfold phaseDepth; omega
+  rw [he]
+
+theorem phase_state_same_smallColor {N : Nat} (M : DFA N) (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (b t u : Nat)
+    (heq : phaseState M C b t=phaseState M C b u) :
+    smallColor M C (phaseDepth b t)=smallColor M C (phaseDepth b u) := by
+  have hsym := (phase_symbol_fixed C hp hs b t).trans (phase_symbol_fixed C hp hs b u).symm
+  unfold smallColor
+  unfold phaseState at heq
+  rw [heq,hsym]
+
+/-- Each fixed phase alone is colored by at most N original
+DFA states, for ANY future mixed-clock BadWord edge; no finite
+observation horizon required. The two phases need not have the
+same cofinal subsequence or the same DFA state. -/
+theorem phase_conflict_N_coloring {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r) (b : Nat) :
+    ∃ color : Nat→Fin N,(∀ t,color t∈List.finRange N) ∧ (List.finRange N).length=N ∧
+      ∀ t u,MixedConflict C (phaseDepth b t) (phaseDepth b u) → color t≠color u := by
+  refine ⟨phaseState M C b,fun t=>fin_mem_finRange _,by simp,?_⟩
+  intro t u hbad heq
+  exact small_color_separates_conflict M hc hsafe C hp hs r hr hA _ _ hbad
+    (phase_state_same_smallColor M C hp hs b t u heq)
+
+theorem phase_cofinal_state {N : Nat} (M : DFA N) (C : LimitCap) (b : Nat) :
+    ∃ q : Fin N,∀ B,∃ t,B≤t ∧ phaseState M C b t=q := by
+  let P : Fin N→Nat→Prop := fun q B=>∃ t,B≤t ∧ phaseState M C b t=q
+  have hm : ∀ q B D,B≤D → P q D → P q B := by
+    intro q B D hb h
+    obtain ⟨t,ht,he⟩ := h
+    exact ⟨t,by omega,he⟩
+  have h : ∀ B,∃ q∈List.finRange N,P q B := by
+    intro B
+    exact ⟨phaseState M C b B,fin_mem_finRange _,B,by omega,rfl⟩
+  obtain ⟨q,_,hq⟩ := finite_cofinal (List.finRange N) P hm h
+  exact ⟨q,hq⟩
+
+/-- BOTH phases separately have cofinal mixed rectangles. The ONE
+initial residue r works for each; each phase may select its own
+cofinal prefix state q_b. Every mixed future time and exponent
+uses the RIGHT time (2u+b)+j as its shifted anchor independently. -/
+def PhaseRectangles {N : Nat} (M : DFA N) (C : LimitCap) : Prop :=
+  ∃ r<commonPeriod N, AnchorAccept M C r ∧
+    ∀ b≤1, ∃ q : Fin N,
+      (∀ B,∃ t,B≤t ∧ phaseState M C b t=q) ∧
+      ∀ t u, phaseState M C b t=q → phaseState M C b u=q →
+        ∀ j, ¬FiniteBad ((mixedClockProfile C (phaseDepth b t) (phaseDepth b u) j).word 1) ∧
+          (∀ k, Step ((mixedClockProfile C (phaseDepth b t) (phaseDepth b u) j).word (k+2))
+            ((mixedClockProfile C (phaseDepth b t) (phaseDepth b u) (j+1)).word k)) ∧
+          (∀ m,N≤m → offsetResidue N (m+2*(phaseDepth b u+j))=r →
+            M.accepts ((mixedClockProfile C (phaseDepth b t) (phaseDepth b u) j).word m))
+
+theorem both_phase_rectangles {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hacc : ∀ L : Nat,∃ m,L≤m ∧ M.accepts (C.word m)) :
+    PhaseRectangles M C := by
+  obtain ⟨r,hr,hA⟩ := unbounded_accepted_one_anchor M hc C hp hs hacc
+  refine ⟨r,hr,hA,?_⟩
+  intro b hb
+  obtain ⟨q,hco⟩ := phase_cofinal_state M C b
+  refine ⟨q,hco,?_⟩
+  intro t u ht hu j
+  have heq := phase_state_same_smallColor M C hp hs b t u (ht.trans hu.symm)
+  exact ⟨small_mixed_never_bad M hc hsafe C hp hs r hr hA _ _ j heq,
+    mixed_clock_step C hp hs _ _ j,fun m hm he=>small_mixed_right_anchor_accept M hc C hp hs r hA _ _ j m heq hm he⟩
+
+theorem cofinal_compact_both_phase_rectangles {N : Nat} (M : DFA N)
+    (hc : Closed M) (hsafe : Safe M) (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ P∈capProfiles N,(∀ B L,∃ t m,B≤t ∧ L≤m ∧ CompactBandOccurs M P t m) ∧
+      PhaseRectangles M ⟨P.left,6,P.right⟩ := by
+  obtain ⟨P,hP,hl,hco⟩ := cofinal_compact_linear_safe M hc hsafe hseed hL
+  refine ⟨P,hP,hco,both_phase_rectangles M hc hsafe ⟨P.left,6,P.right⟩ hl.1 (Or.inl rfl) ?_⟩
+  intro L
+  obtain ⟨t,m,_,hm,hocc⟩ := hco 0 L
+  obtain ⟨a,_,_,_,_,_,_,_,_,_,ha⟩ := hocc
+  exact ⟨m,hm,ha⟩
+
+#print axioms phase_symbol_fixed
+#print axioms phase_state_same_smallColor
+#print axioms phase_conflict_N_coloring
+#print axioms phase_cofinal_state
+#print axioms both_phase_rectangles
+#print axioms cofinal_compact_both_phase_rectangles
+end Fusion196.LiteralPhaseRectangles

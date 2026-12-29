@@ -1,0 +1,157 @@
+import LiteralMixedClockTransport
+import LiteralLimitLedger
+namespace Fusion196.LiteralMixedRightLedger
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralCapOffset Fusion196.LiteralLimitRectangle Fusion196.LiteralMixedClockTransport
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The original literal right cap contributes TWO positions per
+pair, plus its genuine optional center position. -/
+def rightMeasure (w : Word) : Nat := 2*w.pairs.length+w.center.toList.length
+
+theorem cap_measure_decompose (C : LimitCap) :
+    capMeasure C=2*C.left.length+rightMeasure C.right := by
+  unfold capMeasure capWidth rightMeasure
+  omega
+
+theorem right_measure_pair_center (w : Word) :
+    w.center.toList.length=rightMeasure w%2 ∧ w.pairs.length=rightMeasure w/2 := by
+  have h : w.center.toList.length≤1 := by cases w.center <;> simp
+  unfold rightMeasure
+  omega
+
+/-- Each exact virtual cap update grows right physical measure by
+two plus the original overflow bit. This isolates right stock
+without dropping an odd-center terminal extra. -/
+theorem advance_right_measure (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) :
+    rightMeasure (advance C).right=rightMeasure C.right+2+sampleOverflow C := by
+  have h := advance_cap_width C hp hs
+  rw [cap_measure_decompose,cap_measure_decompose,(advance_cert C hp hs).left_inc] at h
+  omega
+
+theorem capAt_right_measure (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) :
+    rightMeasure (capAt C d).right=rightMeasure C.right+2*d+overflowStock C d := by
+  have h := capAt_width_ledger C hp hs d
+  rw [cap_measure_decompose,cap_measure_decompose,(capAt_lengths C hp hs d).1] at h
+  omega
+
+/-- Sum of the exact original symbolic overflow clock along the
+tail starting at virtual depth d, for j steps. -/
+def tailStock (C : LimitCap) (d : Nat) : Nat→Nat
+  | 0 => 0
+  | j+1 => tailStock C d j+sampleOverflow (capAt C (d+j))
+
+theorem overflow_stock_time_add (C : LimitCap) (d j : Nat) :
+    overflowStock C (d+j)=overflowStock C d+tailStock C d j := by
+  induction j with
+  | zero => simp [tailStock]
+  | succ j ih =>
+    change overflowStock C (d+j)+sampleOverflow (capAt C (d+j)) =
+      overflowStock C d+(tailStock C d j+sampleOverflow (capAt C (d+j)))
+    rw [ih]
+    omega
+
+theorem original_right_measure_tail (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d j : Nat) :
+    rightMeasure (capAt C (d+j)).right=
+      rightMeasure (capAt C d).right+2*j+tailStock C d j := by
+  rw [capAt_right_measure C hp hs (d+j),capAt_right_measure C hp hs d,
+    overflow_stock_time_add C d j]
+  omega
+
+/-- The mixed profile takes its entire overflow history from d's
+left tail, irrespective of its right initialization e. -/
+theorem crossed_overflow_stock (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    overflowStock (crossedCap C d e) j=tailStock C d j := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    change overflowStock (crossedCap C d e) j+sampleOverflow (capAt (crossedCap C d e) j) =
+      tailStock C d j+sampleOverflow (capAt C (d+j))
+    rw [ih,(crossed_future_left_clock C hp hs d e j).2.2]
+
+/-- Exact mixed right measure, using the ORIGINAL right cap at e
+and the original overflow stock along the different d-tail. -/
+theorem mixed_right_measure (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    rightMeasure (mixedClockProfile C d e j).right=
+      rightMeasure (capAt C e).right+2*j+tailStock C d j := by
+  have hx := crossed_cap_physical_stable C hp hs d e
+  rw [←mixed_clock_profile_eq C hp hs d e j,
+    capAt_right_measure _ hx.1 hx.2 j,crossed_overflow_stock C hp hs d e j]
+  rfl
+
+/-- Exact comparison to the ORIGINAL right cap e+j; avoid signed
+Nat subtraction by retaining both clock-stock terms. -/
+theorem mixed_right_stock_balance (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    rightMeasure (mixedClockProfile C d e j).right+tailStock C e j =
+      rightMeasure (capAt C (e+j)).right+tailStock C d j := by
+  rw [mixed_right_measure C hp hs d e j,original_right_measure_tail C hp hs e j]
+  omega
+
+/-- Mixed right center parity agrees with original e+j EXACTLY
+when the two accumulated overflow stocks have equal parity.
+This concerns presence of center, not equality of center value. -/
+theorem mixed_center_parity_iff (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    (mixedClockProfile C d e j).right.center.toList.length=
+      (capAt C (e+j)).right.center.toList.length ↔
+      tailStock C d j%2=tailStock C e j%2 := by
+  have h1 := mixed_right_measure C hp hs d e j
+  have h2 := original_right_measure_tail C hp hs e j
+  rw [(right_measure_pair_center (mixedClockProfile C d e j).right).1,
+    (right_measure_pair_center (capAt C (e+j)).right).1,h1,h2]
+  omega
+
+/-- Exact pair-count comparison once center parity is matched;
+two pair positions correspond to each unit of pair-count drift. -/
+theorem mixed_pair_count_balance_same_center_bit (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat)
+    (hb : (mixedClockProfile C d e j).right.center.toList.length=
+      (capAt C (e+j)).right.center.toList.length) :
+    2*(mixedClockProfile C d e j).right.pairs.length+tailStock C e j =
+      2*(capAt C (e+j)).right.pairs.length+tailStock C d j := by
+  have he := mixed_right_stock_balance C hp hs d e j
+  unfold rightMeasure at he
+  omega
+
+/-- Different accumulated clocks force different literal right
+caps, already at measure level. NOT a BadWord contradiction. -/
+theorem differing_tail_stock_right_neq (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) (h : tailStock C d j≠tailStock C e j) :
+    (mixedClockProfile C d e j).right≠(capAt C (e+j)).right := by
+  intro he
+  have hb := mixed_right_stock_balance C hp hs d e j
+  rw [he] at hb
+  exact h (by omega)
+
+/-- The strict direction of cap measure drift exactly tracks
+clock-stock drift, even with different terminal center presence. -/
+theorem mixed_right_stock_lt_iff (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    rightMeasure (mixedClockProfile C d e j).right < rightMeasure (capAt C (e+j)).right ↔
+      tailStock C d j<tailStock C e j := by
+  have h := mixed_right_stock_balance C hp hs d e j
+  omega
+
+#print axioms cap_measure_decompose
+#print axioms right_measure_pair_center
+#print axioms advance_right_measure
+#print axioms capAt_right_measure
+#print axioms overflow_stock_time_add
+#print axioms original_right_measure_tail
+#print axioms crossed_overflow_stock
+#print axioms mixed_right_measure
+#print axioms mixed_right_stock_balance
+#print axioms mixed_center_parity_iff
+#print axioms mixed_pair_count_balance_same_center_bit
+#print axioms differing_tail_stock_right_neq
+#print axioms mixed_right_stock_lt_iff
+end Fusion196.LiteralMixedRightLedger
