@@ -28,13 +28,15 @@ For four admissible rows Qᵢ of widths Wᵢ, let gᵢ=cᵢ(Wᵢ), lᵢ=cᵢ(j+1
 
 This has no restriction on the other prefix coefficients, no parity assumption, and no palindrome requirement. At growth/flat/growth schedules `CarryCut.lean.txt` also supplies the two-cell-only obstruction `no_rise3_rise1` without any assumption of a complete orbit. It can be used with separately verified local update equations.
 
-[PhysicalCut.lean.txt](PhysicalCut.lean.txt) is a **pending** specialized canonical-row interface at this snapshot. The first compile failed and the second log is an in-progress snapshot. The completed output belongs to a later receipt. No credit is claimed here for a pending module.
+[PhysicalCut.lean.txt](PhysicalCut.lean.txt) passed [all three checks](evidence/PhysicalCut.2.log) on the second attempt. The original canonical rows at any ordinary times t through t+3 now supply all needed equations for `actual_no_cut` when j+3 ≤ initial width. `alternating_cut` derives the missing low zeroes from the two small coefficients and concludes the reflected bit at time t+3 is zero.
+
+[ShortWidths.lean.txt](ShortWidths.lean.txt) passed [all three checks](evidence/ShortWidths.1.log). For each earlier literal trace, `allWidthsOne`, `allWidthsSix` and `allWidthsThree` rule it out at **every starting width at least k**. If the starting width is k or k+1, reflection would identify the last visible coefficient with the first or second, contradicting the stated row. Smaller widths have no full physical k-prefix. [Additional objects](objects/boundary.tar.xz) and [hashes](objects/boundary.manifest) are preserved.
+
+### Pending work at this snapshot
+
+`EndCut.lean.txt` is queued for an endpoint extension at arbitrary offset. `MultiScan.lean.txt`, `ScanHistory.lean.txt` and `ScanSlices.lean.txt` are uncompiled proposed extensions for an executable arbitrary-depth test and its connection to ordinary histories and the three witnesses. No mathematical credit is claimed for those four drafts. The checked scope here is eight modules with 55 audited declarations.
 
 [First object archive](objects/first.tar.xz) contains the original five modules, InteriorCut and the two restored unchanged dependencies. The [manifest](objects/first.manifest) records each uncompressed SHA-256, followed by compressed length, SHA-256 and Git blob hash. The other eight providers are pinned in the original provider log. The archive uses relative paths under the verification library root. The checkpoint adds no active modules.
-
-## Pending endpoints
-
-The additional `ShortWidths.lean.txt` and `EndCut.lean.txt` files are source drafts only at this checkpoint. The first targets the initial widths k and k+1 omitted by `Observed`. The second investigates the penultimate-column growth case and the terminal index of the general guard. Neither is invoked by the six checked modules. The ordinary PhysicalCut compile is still pending under host load. This status explicitly remains separate from the checked abstract port criterion.
 
 ## The missing correlation
 
