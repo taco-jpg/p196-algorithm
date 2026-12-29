@@ -1,0 +1,158 @@
+import ChargedCut
+
+/-! Three equal-length switches in the other register product. -/
+namespace Fusion196.LateChargedCut
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ProductCut (at64 reaches64 edge)
+open Fusion196.ChargedCut (stats)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 50000
+set_option maxHeartbeats 12000000
+
+def swapIn : Word := ⟨[11,11,11,11,11,11,11,11,11,11,17,2,0,18,1], some 18⟩
+def postWord : Word := ⟨[2,4,4,4,4,4,4,4,4,4,10,10,2,9,10,10], none⟩
+def nextIn : Word := ⟨[3,3,3,3,3,3,3,3,3,3,3,3,10,11,13,10], none⟩
+def nextOut : Word := ⟨[6,6,6,6,6,6,6,6,6,6,6,7,1,4,8,2], none⟩
+def lowWord : Word := ⟨[1,1,1,1,1,1,1,1,1,1,1,0,0,4,2,8], none⟩
+
+theorem same_stats : stats at64 = stats swapIn ∧ stats postWord = stats nextIn ∧
+    stats nextOut = stats lowWord := by decide +kernel
+
+def rows : List (Nat × Nat × Nat) := [
+  (0,16,733),
+  (733,16,312),
+  (312,6,307),
+  (307,11,294),
+  (294,1,271),
+  (271,3,273),
+  (273,9,273),
+  (273,4,284),
+  (284,13,307),
+  (307,3,285),
+  (285,13,297),
+  (297,9,294),
+  (294,13,276),
+  (276,9,273),
+  (0,11,179),
+  (179,11,160),
+  (160,11,179),
+  (160,17,2442),
+  (2442,2,5413),
+  (5413,0,2461),
+  (2461,18,272),
+  (272,1,284),
+  (0,2,3872),
+  (3872,4,7202),
+  (7202,4,7202),
+  (7202,10,121),
+  (121,10,91),
+  (91,2,2267),
+  (2267,9,2317),
+  (2317,10,134),
+  (134,10,102),
+  (0,3,7383),
+  (7383,3,7398),
+  (7398,3,7388),
+  (7388,3,7410),
+  (7410,3,7382),
+  (7382,3,7381),
+  (7381,3,7383),
+  (7381,10,7438),
+  (7438,11,93),
+  (93,13,134),
+  (0,6,1266),
+  (1266,6,1265),
+  (1265,6,1263),
+  (1263,6,1274),
+  (1274,6,1278),
+  (1278,6,1264),
+  (1264,6,1290),
+  (1290,6,1274),
+  (1290,7,6038),
+  (6038,1,2703),
+  (2703,4,1229),
+  (1229,8,1254),
+  (1254,2,1240),
+  (0,1,46),
+  (46,1,89),
+  (89,1,84),
+  (84,1,89),
+  (84,0,7199),
+  (7199,0,7180),
+  (7180,4,7208),
+  (7208,2,7204),
+  (7204,8,1240)]
+
+def walk : Nat → List Nat → Option Nat
+  | i, [] => some i
+  | i, x :: xs => (edge i x rows).bind (fun j => walk j xs)
+
+def Fits {N : Nat} (M : DFA N) : Prop :=
+  ∀ (q : Fin N) (x j : Nat), edge q.val x rows = some j → (M.step q x).val = j
+
+variable {N K : Nat} (M : DFA N)
+
+theorem run_val (hf : Fits M) (q : Fin N) (xs : List Nat) (t : Nat)
+    (h : walk q.val xs = some t) : (M.run q xs).val = t := by
+  induction xs generalizing q with
+  | nil =>
+    rw [walk] at h
+    exact Option.some.inj h
+  | cons x xs ih =>
+    rw [walk] at h
+    cases he : edge q.val x rows with
+    | none => simp [he] at h
+    | some j =>
+      rw [he] at h
+      rw [M.run_cons]
+      apply ih
+      rw [hf q x j he]
+      exact h
+
+theorem collisions (hf : Fits M) :
+    M.run M.start at64.pairs = M.run M.start swapIn.pairs ∧
+    M.run M.start postWord.pairs = M.run M.start nextIn.pairs ∧
+    M.run M.start nextOut.pairs = M.run M.start lowWord.pairs := by
+  have trace (w : Word) (t : Nat) (h : walk 0 w.pairs = some t) :
+      (M.run M.start w.pairs).val = t := run_val M hf M.start w.pairs t h
+  exact ⟨Fin.ext ((trace at64 284 (by decide +kernel)).trans
+      (trace swapIn 284 (by decide +kernel)).symm),
+    Fin.ext ((trace postWord 102 (by decide +kernel)).trans
+      (trace nextIn 102 (by decide +kernel)).symm),
+    Fin.ext ((trace nextOut 1240 (by decide +kernel)).trans
+      (trace lowWord 1240 (by decide +kernel)).symm)⟩
+
+theorem no_charged_mask (hf : Fits M) (B : DFA K) (hc : Closed B) (hs : Safe B)
+    (ha : B.accepts ⟨[7],some 18⟩)
+    (f : (Nat × Nat × Nat × Option Nat) → Fin N → Bool)
+    (hm : ∀ w : Word, Ready w → 15 ≤ w.pairs.length →
+      (B.accepts w ↔ f (stats w) (M.run M.start w.pairs) = true)) : False := by
+  obtain ⟨h1,h2,h3⟩ := collisions M hf
+  have hs1 : B.accepts swapIn := by
+    apply (hm swapIn (by decide +kernel) (by decide)).mpr
+    rw [← same_stats.1, ← h1]
+    exact (hm at64 (by decide +kernel) (by decide)).mp (reaches64 B hc ha)
+  have ht : B.accepts (stepWord swapIn) :=
+    ready_step_accepted B hc (by decide +kernel : Ready swapIn) hs1
+  rw [show stepWord swapIn = postWord by decide +kernel] at ht
+  have hs2 : B.accepts nextIn := by
+    apply (hm nextIn (by decide +kernel) (by decide)).mpr
+    rw [← same_stats.2.1, ← h2]
+    exact (hm postWord (by decide +kernel) (by decide)).mp ht
+  have ht2 : B.accepts (stepWord nextIn) :=
+    ready_step_accepted B hc (by decide +kernel : Ready nextIn) hs2
+  rw [show stepWord nextIn = nextOut by decide +kernel] at ht2
+  have hs3 : B.accepts lowWord := by
+    apply (hm lowWord (by decide +kernel) (by decide)).mpr
+    rw [← same_stats.2.2, ← h3]
+    exact (hm nextOut (by decide +kernel) (by decide)).mp ht2
+  exact ready_bad_rejected B hs (by decide +kernel : Ready lowWord)
+    (by decide +kernel) hs3
+
+#print axioms same_stats
+#print axioms run_val
+#print axioms collisions
+#print axioms no_charged_mask
+end Fusion196.LateChargedCut
