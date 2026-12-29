@@ -456,14 +456,14 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
             bound = source_fixture()
             bound["runtime_contract"] = {"compiler_policy": runtime.compiler_policy()}
             bound["compiler_policy_execution"] = guard.execution_contract(bound["source"], mode)
-            for fence, transport_fence in ((16, 21), (17, 21), (18, 21), (19, 20), (19, 21), (19, 22), (20, 21), (20, 22), (20, 23), (21, 22), (21, 23), (21, 24), (22, 23), (22, 24), (22, 25), (23, 24), (23, 25), (23, 26), (24, 25), (24, 26), (25, 26), (25, 27), (26, 27), (26, 28), (26, 29), (27, 28), (27, 29), (28, 30), (29, 30), (29, 31), (29, 32), (30, 31)):
+            for fence, transport_fence in ((16, 21), (17, 21), (18, 21), (19, 20), (19, 21), (19, 22), (20, 21), (20, 22), (20, 23), (21, 22), (21, 23), (21, 24), (22, 23), (22, 24), (22, 25), (23, 24), (23, 25), (23, 26), (24, 25), (24, 26), (25, 26), (25, 27), (26, 27), (26, 28), (26, 29), (27, 28), (27, 29), (28, 30), (29, 30), (29, 31), (29, 32), (30, 31), (32, 34), (32, 35), (33, 34), (33, 35), (33, 36), (34, 35)):
                 with self.subTest(mode=mode, fence=fence, transport_fence=transport_fence):
                     auth = {
                         "schema": "p196.compiler-policy.complete-current-full-authorization.v1",
                         "status": ("ROOT_AUTHORIZED_SINGLE_SAME_POLICY_FULL_CONTINUATION"
                                    if mode == guard.PROGRESS_MODE else
                                    "ROOT_AUTHORIZED_SINGLE_FRESH_POLICY_FULL_ATTEMPT"),
-                        "executor": "301",
+                        "executor": "830",
                         "assembly_task": "p196-final-physical-migration-union-assembly-20261225",
                         "assembly_fence": fence, "mode": mode, "binding": pin,
                         "transport_task": "p196-final-immutable-base-transport-closure-20261225",
@@ -496,8 +496,18 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
                          mock.patch.object(guard, "read_file", return_value=(info, body)), \
                          mock.patch.dict(os.environ, env, clear=True), \
                          mock.patch.object(progress, "require_authorized") as continuation_gate:
-                        if fence == 29 and transport_fence == 31:
+                        if fence == 33 and transport_fence == 35:
                             self.assertEqual(guard.authorize(Path("/synthetic/binding.json")), (bound, pin, info))
+                            self.assertEqual(continuation_gate.call_count, int(mode == guard.PROGRESS_MODE))
+                            stale_auth = copy.deepcopy(auth)
+                            stale_auth["executor"] = "301"
+                            stale_body = encoded(stale_auth)
+                            stale_info = {"bytes": len(stale_body), "sha256": hashlib.sha256(stale_body).hexdigest(),
+                                          "git_blob": hashlib.sha1(b"blob " + str(len(stale_body)).encode() + b"\0" + stale_body).hexdigest()}
+                            with mock.patch.object(guard, "read_file", return_value=(stale_info, stale_body)), \
+                                 mock.patch.dict(os.environ, {"P196_COMPILER_POLICY_AUTHORIZATION_SHA256": stale_info["sha256"]}):
+                                with self.assertRaisesRegex(ValueError, "Root authority does not bind"):
+                                    guard.authorize(Path("/synthetic/binding.json"))
                             self.assertEqual(continuation_gate.call_count, int(mode == guard.PROGRESS_MODE))
                         else:
                             with self.assertRaisesRegex(ValueError, "Root authority does not bind"):

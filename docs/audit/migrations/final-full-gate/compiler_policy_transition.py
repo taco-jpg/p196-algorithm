@@ -254,11 +254,11 @@ def authorize(binding_path, *, minimum_remaining_seconds=0):
     require(type(branch) is str and re.fullmatch(REF_PATTERN, branch), "Exact temporary branch remains unbound")
     require(auth.get("schema") == "p196.compiler-policy.complete-current-full-authorization.v1"
             and auth.get("status") == expected_status
-            and auth.get("executor") == "301"
+            and auth.get("executor") == "830"
             and auth.get("assembly_task") == "p196-final-physical-migration-union-assembly-20261225"
-            and auth.get("assembly_fence") == 29
+            and auth.get("assembly_fence") == 33
             and auth.get("transport_task") == "p196-final-immutable-base-transport-closure-20261225"
-            and auth.get("transport_fence") == 31 and auth.get("mode") == mode
+            and auth.get("transport_fence") == 35 and auth.get("mode") == mode
             and auth.get("binding") == binding_pin and auth.get("candidate") == candidate
             and auth.get("source_state_sha256") == fingerprint(binding["source"])
             and auth.get("expected_counts") == binding["source"]["counts"]
