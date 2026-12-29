@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),"utf8");
+const json=p=>JSON.parse(read(p));
+const bindings=json("reference_bindings.json");
+const refs=Object.fromEntries(bindings.map(r=>[r.key,read(r.path)]));
+const reference_pins=Object.fromEntries(bindings.map(r=>[r.key,r]));
+const input={source:read("source/BSixteenSevenZero.lean.txt"),audit:read("audit/BSixteenSevenZero.full5.audit.lean.txt"),names:json("public_types.json").map(x=>x.name),types:json("public_types.json"),parts:json("construction_parts.json"),helpers:json("literal_helpers.json"),profiles:json("profile_specs.json"),plan:json("dependency_plan.json"),base:json("reference/base140.json"),refs,reference_pins};
+const pin=s=>({bytes:Buffer.byteLength(s,"utf8"),sha256:crypto.createHash("sha256").update(s,"utf8").digest("hex")});
+const result=new Function(read("author_checks.js")+"return check167;")()(input,pin);
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+process.exitCode=result.counts.fail?1:0;
