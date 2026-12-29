@@ -1,0 +1,91 @@
+import FourteenG6ScalarData
+namespace Fusion196.FourteenG6Counts
+open Fusion196.FourteenG6ScalarData
+open Fusion196.TightSignatureTransfer (unique)
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+def code (w : List Nat) : Nat := w.foldl (fun a g=>2*a+g) 0
+
+theorem count : allExpected.length=245 := by decide +kernel
+def rising : List Nat→Bool
+  | a::b::xs=>decide (a<b)&&rising (b::xs)
+  | _=>true
+
+theorem rising_pairwise (xs : List Nat) (h : rising xs=true) : xs.Pairwise (· < ·) := by
+  induction xs with
+  | nil => simp
+  | cons a xs ih =>
+    cases xs with
+    | nil => simp
+    | cons b zs =>
+      simp only [rising,Bool.and_eq_true,decide_eq_true_eq] at h
+      have hp := ih h.2
+      have hb := (List.pairwise_cons.mp hp).1
+      apply List.pairwise_cons.mpr
+      refine ⟨?_,hp⟩
+      intro z hz
+      rcases List.mem_cons.mp hz with rfl|hm
+      · exact h.1
+      · exact Nat.lt_trans h.1 (hb z hm)
+
+def insertBy {α : Type} (le : α→α→Bool) (a : α) : List α→List α
+  | []=>[a]
+  | b::bs=>if le a b then a::b::bs else b::insertBy le a bs
+
+def sortBy {α : Type} (le : α→α→Bool) : List α→List α
+  | []=>[]
+  | a::as=>insertBy le a (sortBy le as)
+
+theorem insert_perm {α : Type} (le : α→α→Bool) (a : α) (xs : List α) :
+    (insertBy le a xs).Perm (a::xs) := by
+  induction xs with
+  | nil => rfl
+  | cons b bs ih =>
+    unfold insertBy
+    split
+    · rfl
+    · exact (List.Perm.cons b ih).trans (List.Perm.swap a b bs)
+
+theorem sort_perm {α : Type} (le : α→α→Bool) (xs : List α) :
+    (sortBy le xs).Perm xs := by
+  induction xs with
+  | nil => rfl
+  | cons a as ih =>
+    exact (insert_perm le a _).trans (List.Perm.cons a ih)
+
+theorem sorted_rising : rising (sortBy (fun a b=>decide (a≤b)) (allExpected.map code))=true := by decide +kernel
+
+theorem word_code_distinct : (allExpected.map code).Nodup := by
+  apply (sort_perm _ (allExpected.map code)).nodup_iff.mp
+  exact (rising_pairwise _ sorted_rising).imp (fun h=>Nat.ne_of_lt h)
+theorem distinct : allExpected.Nodup := by
+  exact List.Pairwise.of_map code (fun a b hn he=>hn (congrArg code he)) word_code_distinct
+
+theorem class_count : representatives.length=19 := by decide +kernel
+theorem orbit_counts :
+    representatives.map (fun w=>(unique ((List.range 14).map (rotate w))).length) =
+    [14,14,14,7,14,14,14,14,14,14,14,14,14,14,14,7,14,14,7] := by decide +kernel
+
+def compactOrbit : List (List Nat) :=
+  representatives.flatMap (fun w=>unique ((List.range 14).map (rotate w)))
+
+def codeLE (u v : List Nat) : Bool := decide (code u≤code v)
+
+theorem sorted_exact : sortBy codeLE allExpected=sortBy codeLE compactOrbit := by decide +kernel
+
+theorem orbit_perm : allExpected.Perm compactOrbit := by
+  have h1 := sort_perm codeLE allExpected
+  have h2 := sort_perm codeLE compactOrbit
+  rw [sorted_exact] at h1
+  exact h1.symm.trans h2
+
+theorem compact_distinct : compactOrbit.Nodup := orbit_perm.nodup_iff.mp distinct
+
+#print axioms orbit_perm
+#print axioms compact_distinct
+#print axioms count
+#print axioms distinct
+#print axioms class_count
+#print axioms orbit_counts
+end Fusion196.FourteenG6Counts

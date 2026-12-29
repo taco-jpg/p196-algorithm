@@ -1,0 +1,101 @@
+import FourteenG6ScalarData
+namespace Fusion196.FourteenG6PrefixCommon
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample)
+open Fusion196.OpposedFusionCharge (growthStock)
+open Fusion196.OpposedFusionClockBudget (head headAt clockAt)
+open Fusion196.OpposedT8Scalar (headStarts clockPath clockPath_sum)
+open Fusion196.OpposedT8Scalar (actual_walk)
+open Fusion196.OpposedFusionClockBudget (trace_head_step)
+open Fusion196.OpposedOuterFusion (FusionCondition)
+open Fusion196.OpposedFusionCharge (netA netB chargeAt)
+open Fusion196.MixedPositiveGainBoundary (fusion_G4_gains)
+open Agent107.FoldedTransducer
+open Fusion196.TenPrefixLift
+open Fusion196.TenPrefixTrajectories
+open Fusion196.FourteenPrefixObstruction (extendOne_actual_period reanchor_clock14)
+open Fusion196.FourteenG6ScalarData (rotate)
+open Fusion196.OpposedT8Scalar (clockPath_length)
+open Fusion196.OpposedFusionCharge (left_trace_physical)
+open Fusion196.OpposedFusionClockBudget (cyclic_clock_mod)
+open Fusion196.OpposedOuterFusion (clock)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+def paths (w : List Nat) (a : Nat) : List Path :=
+  (replayRows w (List.replicate 14 []) [a]).filter
+    (fun p=>decide (p.getLast?=some [a]))
+
+theorem actual_head (w : List Nat) (a : Nat) (hs : headStarts w=[a]) (q : Left) (h : LeftCondition q 14) (hclock : clockPath q 0 14=w) :
+    rows q 1 0 15∈paths w a := by
+  have hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  have hw := actual_walk q hp 0 14
+  change headAt q 14∈Fusion196.OpposedT8Scalar.walkHeads (clockPath q 0 14) (headAt q 0) at hw
+  have hret : headAt q 14=headAt q 0 := by unfold headAt;rw [h.2.2.2];rfl
+  rw [hret,hclock] at hw
+  have hb := trace_head_step q hp 0
+  have hh : headAt q 0∈headStarts w := by
+    unfold headStarts
+    exact List.mem_filter.mpr ⟨List.mem_map.mpr ⟨headAt q 0-1,List.mem_range.mpr (by omega),by omega⟩,decide_eq_true_eq.mpr hw⟩
+  rw [hs] at hh
+  have hh' : head q=a := by simpa [headAt,leftAt] using hh
+  have he : capPrefix q 1=[a] := by rw [capPrefix_one,hh']
+  have hr := replayRows_actual q hp 0 0 14
+  rw [hclock,rows_zero] at hr
+  change _∈replayRows w (List.replicate 14 []) (capPrefix q 1) at hr
+  rw [he] at hr
+  apply List.mem_filter.mpr
+  refine ⟨hr,?_⟩
+  apply decide_eq_true_eq.mpr
+  have hlast := rows_last q 1 0 14
+  change (rows q 1 0 15).getLast?=some (capPrefix (leftAt q 14) 1) at hlast
+  rw [h.2.2.2,he] at hlast
+  exact hlast
+
+theorem no_return (w : List Nat) (a : Nat) (p : Path) (hs : headStarts w=[a])
+    (hp : paths w a=[p]) (he : extendOne w p=[])
+    (q : Left) (h : LeftCondition q 14) (hc : clockPath q 0 14=w) : False := by
+  have h1 := actual_head w a hs q h hc
+  rw [hp] at h1
+  have he' : rows q 1 0 15=p := by simpa using h1
+  have h2 := extendOne_actual_period q 14 h w hc 1
+  rw [he',he] at h2
+  exact List.not_mem_nil h2
+
+private theorem clockLookup (q : Left) (j n k : Nat) (hk : k<n) :
+    (clockPath q j n)[k]?=some (clockAt q (j+k)) := by
+  induction n generalizing j k with
+  | zero => omega
+  | succ n ih =>
+    cases k with
+    | zero => simp [clockPath]
+    | succ k =>
+      simp only [clockPath,List.getElem?_cons_succ]
+      rw [ih (j+1) k (by omega)]
+      congr 2;omega
+
+theorem no_rotated (w : List Nat) (hw : w.length=14)
+    (hn : ∀ q,LeftCondition q 14→clockPath q 0 14=w→False)
+    (q : Left) (h : LeftCondition q 14) (r : Nat)
+    (hc : clockPath q 0 14=rotate w r) : False := by
+  have lookup : ∀ i : Fin 14,w[i.val]?=some (w[i.val%14]!) := by
+    intro i
+    have hi : i.val<w.length := by rw [hw];exact i.isLt
+    rw [Nat.mod_eq_of_lt i.isLt,List.getElem?_eq_getElem hi,getElem!_pos w i.val hi]
+  have clockeq : ∀ j<14,clockAt q j=w[(j+r)%14]! := by
+    intro j hj
+    have hh := clockLookup q 0 14 j hj
+    rw [hc,Nat.zero_add] at hh
+    have hj' : j<(rotate w r).length := by simp [rotate];omega
+    rw [List.getElem?_eq_getElem hj'] at hh
+    have h1 : (rotate w r)[j] = w[(j+r)%14]! := by simp [rotate]
+    exact (Option.some.inj hh).symm.trans h1
+  exact reanchor_clock14 (fun k=>w[k%14]!) w (by intro k;simp) hw lookup hn q h r clockeq
+
+
+#print axioms no_rotated
+#print axioms actual_head
+#print axioms no_return
+end Fusion196.FourteenG6PrefixCommon
