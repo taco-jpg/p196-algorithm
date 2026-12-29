@@ -270,7 +270,7 @@ prlimit --data=1400000000 -- lean -j1 -DwarningAsError=true -o "$work/build/W20S
 lean -j1 -DwarningAsError=true AuditProbe.lean || exit 1
 ```
 
-Successful receipts are ag07/ag08/[ag09](evidence/attempts/ag09/output.log). The original ag01 command ended with signal 9 after 192 seconds and no diagnostic. The revised source puts the symbolic argument last in the large sum, avoiding an unwanted reduction. An attempted command ag04 stopped on the unrecognized max_memory option. Both failed inputs and outputs are preserved. No failed source enters the accepted import graph.
+Successful receipts are ag07/ag08/[ag09](evidence/attempts/ag09/output.log). The original ag01 command ended with signal 9 after 192 seconds and no diagnostic. The revised source puts the symbolic argument last in the large sum to limit reduction during elaboration. The cause of the original kill is unknown. An attempted command ag04 stopped on the unrecognized max_memory option. Both failed inputs and outputs are preserved. No failed source enters the accepted import graph.
 
 ## Evidence consistency
 
