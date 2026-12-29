@@ -1,0 +1,6 @@
+# Original T10 left-prefix obstruction: 0010101010
+Native #790 exact original Lean 4.19.0. The scalar necessary relation admits exactly initial head 4 for this given clock. Its unique closed temporal first-column path is 4,8,17,8,16,7,14,5,11,2,4. All 19 initial second-column extensions have empty closed correlated path fiber. The actual physical prefix lift holds at arbitrary original left widths (long stable background fills short cap), so this is an all-width exclusion for legal returning period-10 left states, not a bounded cap enumeration. Generic period-10 reanchor preserves literal original left return and phase; all rotations are excluded, including even-representative partner 0001010101. No right/center or separator feasibility, no actual 196 occurrence, no other period conclusion.
+Dependencies: prior immutable 6fe5cdb4a2c85a8dcd82e76057c39047a2be3e98, exact TenOtherPrefixObstruction and original physical modules.
+Strict source compile -j1 -DwarningAsError=true exit0; same-object official lean4checker exit0. Seven principal axioms printed; exact head and second fiber axiom-free, other endpoints use only propext/Classical.choice/Quot.sound.
+Source SHA256 4c0674d9ae7a9db5d3a6effd4ca4253a1e55e52f107cf60ae141e115088c5b93.
+Compressed object SHA256 2bea52487595ab1b087cffeb5c6e821dbe643ba398a29ac5333ecd36d7ebb4db.

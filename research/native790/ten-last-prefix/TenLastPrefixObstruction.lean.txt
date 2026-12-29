@@ -1,0 +1,149 @@
+import TenOtherPrefixObstruction
+namespace Fusion196.TenLastPrefixObstruction
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample)
+open Fusion196.OpposedFusionCharge (growthStock)
+open Fusion196.OpposedFusionClockBudget (head headAt clockAt)
+open Fusion196.OpposedT8Scalar (headStarts clockPath clockPath_sum)
+open Fusion196.OpposedT10Scalar (actual_return_summary evenReps)
+open Fusion196.TenPrefixLift
+open Fusion196.TenPrefixTrajectories
+open Fusion196.TenOtherPrefixObstruction (extendOne_actual_clock)
+open Fusion196.OpposedFusionCharge (left_trace_physical)
+open Fusion196.OpposedFusionClockBudget (cyclic_clock_mod)
+open Fusion196.OpposedOuterFusion (clock)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+def lastClock : List Nat := [0,0,1,0,1,0,1,0,1,0]
+def lastClock10 (j : Nat) : Nat := if j%10=2∨j%10=4∨j%10=6∨j%10=8 then 1 else 0
+
+theorem last_scalar_head : lastClock∈evenReps ∧ headStarts lastClock=[4] := by decide +kernel
+
+def lastHeadPaths : List Path :=
+  (replayRows lastClock (List.replicate 10 []) [4]).filter
+    (fun p=>decide (p.getLast?=some [4]))
+
+def onlyHeadPath : Path := [[4],[8],[17],[8],[16],[7],[14],[5],[11],[2],[4]]
+
+theorem exact_last_head : lastHeadPaths=[onlyHeadPath] := by decide +kernel
+
+/-- Only 19 possible extensions of the unique full head trajectory.
+None has a literal closed two-column prefix path. This is NOT
+a bounded left-cap width scan; it will apply to all widths. -/
+theorem exact_last_two : extendOne lastClock onlyHeadPath=[] := by decide +kernel
+
+theorem actual_last_head (q : Left) (h : LeftCondition q 10) (hclock : clockPath q 0 10=lastClock) :
+    rows q 1 0 11∈lastHeadPaths := by
+  have hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  have hg := clockPath_sum q 10
+  rw [hclock] at hg
+  have hG : growthStock q 10=4 := hg.symm
+  have hh := (actual_return_summary q h hG).2
+  rw [hclock,last_scalar_head.2] at hh
+  have hh' : head q=4 := by simpa [headAt,leftAt] using hh
+  have he : capPrefix q 1=[4] := by rw [capPrefix_one,hh']
+  have hr := replayRows_actual q hp 0 0 10
+  rw [hclock,rows_zero] at hr
+  change _∈replayRows lastClock (List.replicate 10 []) (capPrefix q 1) at hr
+  rw [he] at hr
+  apply List.mem_filter.mpr
+  refine ⟨hr,?_⟩
+  apply decide_eq_true_eq.mpr
+  have hlast := rows_last q 1 0 10
+  change (rows q 1 0 11).getLast?=some (capPrefix (leftAt q 10) 1) at hlast
+  rw [h.2.2.2,he] at hlast
+  exact hlast
+
+/-- All-width exclusion: positive stable background supplies
+the two requested original prefix cells even if stored left cap
+is shorter than two. Any physical return would refine its unique
+scalar head path with a closed second column, which is absent. -/
+theorem no_last_left_return (q : Left) (h : LeftCondition q 10)
+    (hclock : clockPath q 0 10=lastClock) : False := by
+  have h1 := actual_last_head q h hclock
+  rw [exact_last_head] at h1
+  have he : rows q 1 0 11=onlyHeadPath := by simpa using h1
+  have h2 := extendOne_actual_clock q h lastClock hclock 1
+  rw [he,exact_last_two] at h2
+  contradiction
+
+private theorem leftAt_add (q : Left) (t n : Nat) :
+    leftAt q (t+n)=leftAt (leftAt q t) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change normLeftUpdate (leftAt q (t+n))=normLeftUpdate (leftAt (leftAt q t) n)
+    rw [ih]
+
+private theorem clockPath_lookup (q : Left) (j n k : Nat) (hk : k<n) :
+    (clockPath q j n)[k]?=some (clockAt q (j+k)) := by
+  induction n generalizing j k with
+  | zero => omega
+  | succ n ih =>
+    cases k with
+    | zero => simp [clockPath]
+    | succ k =>
+      simp only [clockPath,List.getElem?_cons_succ]
+      rw [ih (j+1) k (by omega)]
+      congr 2
+      omega
+
+/-- Generic reanchor for a ten-period clock word at a legal
+period-ten left return. This preserves the possibly changed phase
+and exact literal cap return; no head value guessed. -/
+theorem reanchor_clock10 (f : Nat→Nat) (w : List Nat)
+    (hf : ∀ k,f k=f (k%10)) (hwlen : w.length=10)
+    (hw : ∀ i : Fin 10,w[i.val]?=some (f i.val))
+    (hno : ∀ a,LeftCondition a 10→clockPath a 0 10=w→False)
+    (q : Left) (h : LeftCondition q 10) (r : Nat)
+    (hg : ∀ j<10,clockAt q j=f (j+r)) : False := by
+  let t := (10-r%10)%10
+  let a := leftAt q t
+  have htr : t<10 := by dsimp [t];omega
+  obtain ⟨hp,hx⟩ := left_trace_physical q h.2.1 h.2.2.1 t
+  have hret : leftAt a 10=a := by
+    change leftAt (leftAt q t) 10=leftAt q t
+    rw [←leftAt_add,Nat.add_comm t 10,leftAt_add,h.2.2.2]
+  have hc : LeftCondition a 10 := ⟨by omega,hp,hx,hret⟩
+  have hclock : clockPath a 0 10=w := by
+    apply List.ext_getElem
+    · rw [Fusion196.OpposedT8Scalar.clockPath_length,hwlen]
+    · intro i hi hj
+      have hi' : i<10 := by rwa [Fusion196.OpposedT8Scalar.clockPath_length] at hi
+      have hlook := clockPath_lookup a 0 10 i hi'
+      rw [List.getElem?_eq_getElem hi] at hlook
+      have hlook' := hw ⟨i,hi'⟩
+      rw [List.getElem?_eq_getElem hj] at hlook'
+      apply Option.some.inj
+      rw [hlook,hlook']
+      congr 1
+      change clockAt a (0+i)=f i
+      rw [Nat.zero_add]
+      change clock (leftAt (leftAt q t) i)=f i
+      rw [←leftAt_add]
+      change clockAt q (t+i)=f i
+      rw [cyclic_clock_mod q 10 h,hg ((t+i)%10) (by omega)]
+      rw [hf, hf i]
+      have ht : (((t+i)%10+r)%10)=i%10 := by dsimp [t];omega
+      rw [ht]
+  exact hno a hc hclock
+
+private theorem lastClock_lookup : ∀ i : Fin 10,
+    lastClock[i.val]?=some (lastClock10 i.val) := by decide +kernel
+
+theorem no_rotated_last_left_return (q : Left) (h : LeftCondition q 10) (r : Nat)
+    (hg : ∀ j<10,clockAt q j=lastClock10 (j+r)) : False :=
+  reanchor_clock10 lastClock10 lastClock (by intro k;unfold lastClock10;simp)
+    (by decide) lastClock_lookup no_last_left_return q h r hg
+
+#print axioms last_scalar_head
+#print axioms exact_last_head
+#print axioms exact_last_two
+#print axioms actual_last_head
+#print axioms no_last_left_return
+#print axioms reanchor_clock10
+#print axioms no_rotated_last_left_return
+end Fusion196.TenLastPrefixObstruction
