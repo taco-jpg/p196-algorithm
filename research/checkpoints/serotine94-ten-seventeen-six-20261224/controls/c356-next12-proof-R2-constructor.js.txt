@@ -1,0 +1,113 @@
+(function buildNext12ProofR2(B,U,P,constructorPin){
+const checks=[],ck=(label,ok)=>{checks.push({label,pass:!!ok});if(!ok)throw Error(label);};
+const clone=x=>JSON.parse(JSON.stringify(x)),pin=(raw,path)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)}),box=(raw,path)=>({pin:pin(raw,path),raw});
+const keyTuple=x=>({blob:x.blob,bytes:x.bytes,sha256:x.sha256});
+for(const [name,b]of Object.entries(B))ck("complete ordinary input "+name,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+const M=JSON.parse(B.old_manifest.raw),C=JSON.parse(B.old_contract.raw),R=JSON.parse(B.source_peer.raw),I=JSON.parse(B.source_inverse.raw);
+ck("old actual schema",M.schema==="P196_C351_NEXT12_ORIGINAL159_ACTUAL_V1");
+ck("old complete contract binding",U.eq(M.contract,B.old_contract.pin));
+ck("canonical old manifest",U.canonical(M)===B.old_manifest.raw);
+ck("canonical old contract",U.canonical(C)===B.old_contract.raw);
+ck("old targets complete join",U.eq(M.targets,C.targets)&&M.targets.length===12);
+ck("exact old scope",C.scope.pending_modules===12&&C.scope.theorem_endpoints===18&&C.scope.full_explicit_inputs===135&&C.scope.accepted_originals===159);
+ck("exact root source peer",R.schema==="R94_C356_TWO_SIXTEEN_EIGHTEEN_ONE_R2_GENUINE_SOURCE_REVIEW_V1"&&R.reviewer==="root"&&R.genuine_independent_source_review===true&&R.genuine_independent_API_review===true&&R.all_checks_pass===true&&R.check_count===25);
+ck("root review has no findings or subject corrections",U.eq(R.blocking_findings,[])&&U.eq(R.subject_corrections,[]));
+for(const [field,name]of [["reviewed_source","source_R2"],["reviewed_audit","audit"],["historical_source","source_R1"],["whole_source_inverse","source_inverse"]])ck("root reviewed tuple "+field,U.eq(keyTuple(R[field]),keyTuple(B[name].pin)));
+ck("source inverse has exact whole sources",I.complete_before_source===B.source_R1.raw&&I.complete_after_source===B.source_R2.raw&&I.complete_unchanged_audit===B.audit.raw);
+const before="  simpa only [List.not_mem_nil] using memberR\n",after="  simp only [List.not_mem_nil] at memberR\n";
+ck("unique source repair span",B.source_R1.raw.split(before).length===2&&B.source_R2.raw.split(after).length===2);
+ck("complete source forward",B.source_R1.raw.replace(before,after)===B.source_R2.raw);
+ck("complete source inverse",B.source_R2.raw.replace(after,before)===B.source_R1.raw);
+ck("old first target source and audit",U.eq(M.targets[0].source,B.source_R1.pin)&&U.eq(M.targets[0].audit,B.audit.pin));
+const oldFileMap=new Map(M.files.map(r=>[r.path,r]));ck("old file paths unique",oldFileMap.size===M.files.length);
+for(const name of ["old_wrapper","old_publisher","old_registry","old_contract","source_R1","audit"])ck("old managed input "+name,U.eq(oldFileMap.get(B[name].pin.path),B[name].pin));
+ck("old actual workflow exact render",B.old_workflow.raw===B.old_workflow_template.raw.replace("__P196_ACTUAL_MANIFEST_SHA256__",B.old_manifest.pin.sha256));
+function spans(original,specs,label){
+ let current=original;const edits=[];
+ for(const [before,after]of specs){const at=current.indexOf(before);ck(label+" unique span "+edits.length,at>=0&&current.indexOf(before,at+before.length)<0);edits.push({offset:at,before,after});current=current.slice(0,at)+after+current.slice(at+before.length);}
+ let reverse=current;for(const e of edits.slice().reverse()){ck(label+" reverse selected span "+edits.indexOf(e),reverse.slice(e.offset,e.offset+e.after.length)===e.after);reverse=reverse.slice(0,e.offset)+e.before+reverse.slice(e.offset+e.after.length);}
+ ck(label+" whole inverse",reverse===original);return {raw:current,edits};
+}
+const gate=P+"gate-c356-next12-proof-r2",workflowPath=".github/workflows/serotine94-c356-next12-proof-r2.yml",schema="P196_C356_NEXT12_PROOF_R2_ORIGINAL159_ACTUAL_V1",evidencePrefix=P+"evidence/c356-next12-proof-r2";
+const publisherDelta=spans(B.old_publisher.raw,[
+ ['PREFIX="'+M.evidence_prefix+'"','PREFIX="'+evidencePrefix+'"'],
+ ['"P196_C351_NEXT12_ORIGINAL159_ACTUAL_V1"','"'+schema+'"'],
+ ['"Exact c351 manifest"','"Exact c356 proof-R2 manifest"']
+],"publisher");
+const publisher=box(publisherDelta.raw,P+"controls/c356-next12-proof-R2-publisher-PREPARATION_ONLY.py.txt");
+const workflowDelta=spans(B.old_workflow.raw,[
+ ["name: P196 R94 next12 modules 18 endpoints original159 restoration\n","name: P196 R94 next12 proof R2 18 endpoints original159 restoration\n"],
+ ["      - '"+P+"gate-c351-next12/**'","      - '"+gate+"/**'"],
+ ["      - '"+B.source_R1.pin.path+"'","      - '"+B.source_R2.pin.path+"'"],
+ ["      - '.github/workflows/serotine94-c351-next12.yml'","      - '"+workflowPath+"'"],
+ ["      P196_PACKET: "+P+"gate-c351-next12","      P196_PACKET: "+gate],
+ ["      P196_EXPECTED_MANIFEST_SHA256: "+B.old_manifest.pin.sha256,"      P196_EXPECTED_MANIFEST_SHA256: __P196_ACTUAL_MANIFEST_SHA256__"],
+ ["p196-serotine94-c351-next12-targets-"+"$"+"{{ github.run_id }}-"+"$"+"{{ github.run_attempt }}","p196-serotine94-c356-next12-proof-r2-targets-"+"$"+"{{ github.run_id }}-"+"$"+"{{ github.run_attempt }}"]
+],"workflow");
+const workflow=box(workflowDelta.raw,P+"controls/c356-next12-proof-R2-workflow-PREPARATION_ONLY.yml.txt");
+const sourceSpec={module:M.targets[0].module,source:B.source_R2.pin,audit:B.audit.pin,pin:B.source_peer.pin,assertions:[
+ {pointer:"/schema",equals:R.schema},{pointer:"/reviewer",equals:"root"},
+ {pointer:"/genuine_independent_source_review",equals:true},{pointer:"/genuine_independent_API_review",equals:true},
+ {pointer:"/all_checks_pass",equals:true},{pointer:"/check_count",equals:25},
+ {pointer:"/blocking_findings",equals:[]},{pointer:"/subject_corrections",equals:[]},
+ ...["reviewed_source","reviewed_audit","historical_source","whole_source_inverse","original_diagnostic","scope"].map(k=>({pointer:"/"+k,equals:R[k]}))
+]};
+const current=clone(C),contractEdits=[];
+function write(path,value){const names=path.slice(1).split("/");let owner=current;for(const name of names.slice(0,-1))owner=owner[name];const name=names[names.length-1],existed=Object.prototype.hasOwnProperty.call(owner,name);contractEdits.push({pointer:path,existed_before:existed,...(existed?{before:clone(owner[name])}:{}),after:clone(value)});owner[name]=clone(value);}
+write("/schema","P196_C356_NEXT12_PROOF_R2_SEPARATE_WRAPPER_CONTRACT_V1");
+write("/author","boundary_physical");
+write("/status","PREPARATION_ONLY_PROOF_R2_DELTA_AND_ACTUAL_FINAL_REQUIRED");
+write("/targets/0/source",B.source_R2.pin);
+write("/new_three_targets/0/source",B.source_R2.pin);
+write("/source_authorities/0",sourceSpec);
+write("/publication",{manifest_schema:schema,evidence_prefix:evidencePrefix,publisher:publisher.pin,require_exact_schema_and_PREFIX_equality:true});
+write("/previous_native12_manifest",B.old_manifest.pin);
+write("/previous_native12_contract",B.old_contract.pin);
+write("/previous_native12_gate_directory",P+"gate-c351-next12");
+write("/previous_native12_runtime_DATA",M.independent_DATA);
+write("/proof_repair",{kind:"MEASURED_STRICT_LINT_SINGLE_LINE",index:0,module:M.targets[0].module,before_source:B.source_R1.pin,after_source:B.source_R2.pin,unchanged_audit:B.audit.pin,whole_source_inverse:B.source_inverse.pin,original_diagnostic:I.diagnostic.compiler_log,complete_source_handoff:B.source_handoff.pin,independent_source_review:B.source_peer.pin,historical_selection_qualification:"Old selection/inventory are literal R1 history; current targets use only this checked source overlay.",native_repair_result:null});
+const restored=clone(current);for(const e of contractEdits.slice().reverse()){let owner=restored;const names=e.pointer.slice(1).split("/");for(const name of names.slice(0,-1))owner=owner[name];if(e.existed_before)owner[names[names.length-1]]=clone(e.before);else delete owner[names[names.length-1]];}
+ck("whole contract byte inverse",U.canonical(restored)===B.old_contract.raw);
+const contract=box(U.canonical(current),P+"controls/c356-next12-proof-R2-contract-PREPARATION_ONLY.json");
+const globalsBefore='BASE153_BINDING=local_json(BINDING["prior153_binding"],"literal previous153 binding",FILES)\n';
+const globalsAfter=globalsBefore+'BASE12_MANIFEST=local_json(CONTRACT["previous_native12_manifest"],"literal previous12 actual manifest",FILES)\nBASE12_CONTRACT=local_json(CONTRACT["previous_native12_contract"],"literal previous12 contract",FILES)\nBASE159_BINDING=BINDING\n';
+const wrapperDelta=spans(B.old_wrapper.raw,[
+ [globalsBefore,globalsAfter],
+ ["def preflight():\n",B.binding_addition.raw+"def preflight():\n"],
+ ['    try:\n        c351_binding()\n        with current_context():','    try:\n        c356_binding()\n        with current_context():']
+],"wrapper");
+const wrapper=box(wrapperDelta.raw,P+"controls/c356-next12-proof-R2-wrapper-PREPARATION_ONLY.py.txt");
+function functions(raw){const lines=raw.split("\n"),out={};for(let i=0;i<lines.length;i++){const m=lines[i].match(/^def ([A-Za-z_]\w*)\(/);if(!m)continue;let j=i+1;while(j<lines.length&&(!lines[j].trim()||/^[ \t]/.test(lines[j])))j++;out[m[1]]=lines.slice(i,j).join("\n");}return out;}
+const oldFns=functions(B.old_wrapper.raw),newFns=functions(wrapper.raw);for(const [name,body]of Object.entries(oldFns))ck("literal old runtime function "+name,newFns[name]===body);
+ck("exactly two added functions",U.eq(Object.keys(newFns).filter(k=>!(k in oldFns)),["previous12_context","c356_binding"]));
+const loopStart=B.old_wrapper.raw.indexOf('    for row in MANIFEST["targets"]:',B.old_wrapper.raw.indexOf("def verify():")),loopEnd=B.old_wrapper.raw.indexOf('    active_tree_unchanged();check_dependencies()',loopStart);
+const proofLoop=B.old_wrapper.raw.slice(loopStart,loopEnd);
+ck("literal strict3310 proof loop",U.bytes(proofLoop)===3310&&wrapper.raw.includes(proofLoop));
+ck("new binder calls old binder with context",B.binding_addition.raw.includes("    with previous12_context():\n        c351_binding()\n"));
+ck("new historical context has finally restoration",B.binding_addition.raw.includes("    finally:\n        MANIFEST,CONTRACT,CONTRACT_PIN,BINDING,TARGETS,FILES,HERE,OUT=current\n"));
+ck("mandatory dispatch new binder",wrapper.raw.includes('    try:\n        c356_binding()\n        with current_context():'));
+ck("root source authority is current first",U.eq(current.source_authorities[0],sourceSpec));
+ck("all11 later targets literal",U.eq(current.targets.slice(1),M.targets.slice(1)));
+ck("all12 complete audits literal",U.eq(current.targets.map(r=>r.audit),M.targets.map(r=>r.audit)));
+const restoredTargets=clone(current.targets);restoredTargets[0].source=B.source_R1.pin;ck("whole12 target inverse",U.eq(restoredTargets,M.targets));
+ck("all later source authorities literal",U.eq(current.source_authorities.slice(1),C.source_authorities.slice(1)));
+for(const field of ["scope","graph","execution","restoration","source_selection","source_inventory","original_admission","current159_original_admission"])ck("literal contract "+field,U.eq(current[field],C[field]));
+const watches=[...workflow.raw.matchAll(/^\s+- '([^']+\.lean\.txt)'$/gm)].map(m=>m[1]);
+ck("24 exact ordered source audit watches",U.eq(watches,current.targets.flatMap(r=>[r.source.path,r.audit.path]))&&new Set(watches).size===24);
+ck("literal terminal18 no canonical verifier",workflow.raw.includes('assert acceptance["endpoint_count"]==18 and acceptance["canonical_verifier_invoked"] is False'));
+ck("separate fixture before unchanged restore",workflow.raw.indexOf("c269-legacy-r1-transport-offline-synthetic-tests.py.txt")<workflow.raw.indexOf('python3 -B "$P196_PACKET/run_gate.py" restore'));
+ck("one manifest digest placeholder",workflow.raw.split("__P196_ACTUAL_MANIFEST_SHA256__").length===2);
+ck("publisher concrete schema and prefix",publisher.raw.includes('PREFIX="'+evidencePrefix+'"')&&publisher.raw.includes('require(manifest["schema"]=="'+schema+'"')&&publisher.raw.includes('require(manifest["evidence_prefix"]==PREFIX,"Exact new evidence prefix")'));
+const conservationValue={schema:"R94_C356_NEXT12_PROOF_R2_COMPLETE_CONSERVATION_V1",author:"boundary_physical",inputs:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),constructor:constructorPin,wrapper_edits:wrapperDelta.edits,publisher_edits:publisherDelta.edits,workflow_edits:workflowDelta.edits,contract_edits:contractEdits,whole_wrapper_inverse:true,whole_publisher_inverse:true,whole_workflow_inverse:true,whole_contract_byte_inverse:true,protected_functions:Object.entries(oldFns).map(([name,body])=>({name,bytes:U.bytes(body),sha256:U.sha256(body)})),strict_proof_loop:{bytes:U.bytes(proofLoop),sha256:U.sha256(proofLoop)},outputs:{contract:contract.pin,wrapper:wrapper.pin,publisher:publisher.pin,workflow:workflow.pin,binding:M.recovery_binding,registry:B.old_registry.pin},scope:C.scope,old_DATA:M.independent_DATA,original159_binding_literal:true,all_other11_targets_and_all12_audits_literal:true,native:"NOT_RUN",Python:"NOT_RUN",accepted_proof_reexecutions:0,original_endpoint_calls:0};
+const conservation=box(U.canonical(conservationValue),P+"controls/c356-next12-proof-R2-complete-conservation.json");
+const outputPins={contract:contract.pin,wrapper:wrapper.pin,publisher:publisher.pin,workflow:workflow.pin,conservation:conservation.pin,binding:M.recovery_binding,registry:B.old_registry.pin};
+const aliases=[{name:"wrapper",pin:{...wrapper.pin,path:gate+"/run_gate.py"}},{name:"publisher",pin:{...publisher.pin,path:gate+"/persist.py"}},{name:"binding",pin:{...M.recovery_binding,path:gate+"/dependency-carriers.json"}},{name:"registry",pin:{...B.old_registry.pin,path:gate+"/target-registry.json"}}];
+const requiredPins=[...Object.values(B).map(b=>b.pin),constructorPin,...Object.values(outputPins),...aliases.map(r=>r.pin)];
+const unique=new Map();for(const p of requiredPins){ck("required path present "+p.blob,typeof p.path==="string"&&p.path.length>0);if(unique.has(p.path))ck("required path collision equality "+p.path,U.eq(unique.get(p.path),p));else unique.set(p.path,p);}
+const proposalValue={schema:"R94_C356_NEXT12_PROOF_R2_PREPARATION_ONLY_V1",author:"boundary_physical",constructor:constructorPin,input_pins:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),scope:C.scope,selected_outputs:outputPins,targets:current.targets,source_authorities:current.source_authorities,old_manifest:B.old_manifest.pin,old_contract:B.old_contract.pin,old_DATA:M.independent_DATA,source_repair_authority:B.source_peer.pin,source_repair_handoff:B.source_handoff.pin,operative_gate:gate,operative_workflow:workflowPath,manifest_schema:schema,evidence_prefix:evidencePrefix,aliases,required_file_pins:[...unique.values()],activation:{owner:"root",requires_genuine_incremental_DELTA:true,requires_fresh_physical_FINAL:true,required_DATA_schema:"R94_C356_NEXT12_PROOF_R2_GENUINE_DELTA_DATA_V1",required_DATA_fields:["genuine_independent_DATA","incremental_DELTA","all_checks_pass","check_count","blocking_findings","subject_corrections","reviewed_handoff","reviewed_constructor","reviewed_proposal","reviewed_wrapper","reviewed_contract","reviewed_recovery_binding","reviewed_previous_manifest","reviewed_source","reviewed_source_authority","reviewed_output_pins","scope"],manifest_literal_fields:["verification_scope","canonical_active_integration","external_activation_gate","execution","recovery_binding","base_commit","finite_branch","runtime","policy","source_parser","original_admission"],all_old_files_retained:true,current_physical_parent:"ROOT_SUPPLIED_AT_ACTIVATION",workflow_digest_render:"Replace the sole __P196_ACTUAL_MANIFEST_SHA256__ marker with the complete actual manifest SHA256."},native:"NOT_RUN",Python:"NOT_RUN",original_endpoint_calls:0,accepted_proof_reexecutions:0,ref_actions:0,p196:"UNRESOLVED"};
+const proposal=box(U.canonical(proposalValue),P+"controls/c356-next12-proof-R2-construction-PREPARATION_ONLY.json");
+const selectedOutputs={...outputPins,proposal:proposal.pin};
+const reportValue={schema:"R94_C356_NEXT12_PROOF_R2_AUTHOR_CHECKS_V1",author:"boundary_physical",all_checks_pass:true,check_count:checks.length,checks,input_pins:proposalValue.input_pins,constructor:constructorPin,selected_output_pins:selectedOutputs,scope:C.scope,prior_DATA_consumed_not_reexecuted:M.independent_DATA.pin,genuine_independent_DATA:false,Python:"NOT_RUN",native:"NOT_RUN",original_endpoint_calls:0,accepted_proof_reexecutions:0,ref_actions:0};
+const report=box(U.canonical(reportValue),P+"controls/c356-next12-proof-R2-author.json");
+return {contract,wrapper,publisher,workflow,conservation,proposal,report,selected_output_pins:selectedOutputs,scope:C.scope};
+})

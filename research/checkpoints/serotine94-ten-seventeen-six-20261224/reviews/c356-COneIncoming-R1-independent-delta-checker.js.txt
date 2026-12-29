@@ -1,0 +1,82 @@
+function reviewCOneRepair(boxes,U){
+const checks=[];const ck=(name,pass,detail=null)=>checks.push({name,pass:!!pass,detail});
+const norm=s=>s.replace(/\s+/g," ").trim();
+const declaration=(s,kind,name)=>{const at=s.indexOf(kind+" "+name);if(at<0)throw Error("missing "+name);const rest=s.slice(at),next=/\n(?:private )?(?:theorem|def) |\nend /.exec(rest);return rest.slice(0,next?next.index:undefined).trim();};
+const h=(s,name)=>declaration(s,"theorem",name).split(":=")[0].trim();
+for(const [key,b]of Object.entries(boxes)){ck(key+".git",U.git(b.raw)===b.pin.blob);ck(key+".bytes",U.bytes(b.raw)===b.pin.bytes);ck(key+".sha256",U.sha256(b.raw)===b.pin.sha256);}
+const inv=JSON.parse(boxes.inverse.raw),old=boxes.original.raw,s=boxes.source.raw,a=boxes.audit.raw,diag=boxes.diagnostic.raw,p=boxes.parent.raw;
+ck("inverse_complete_before_exact",inv.complete_before_source===old);ck("inverse_complete_after_exact",inv.complete_after_source===s);ck("inverse_complete_audit_exact",inv.complete_unchanged_audit===a);
+ck("inverse_old_pin_exact",U.eq(inv.original_source,boxes.original.pin));
+ck("inverse_selected_identity",inv.selected_source.blob===boxes.source.pin.blob&&inv.selected_source.bytes===boxes.source.pin.bytes&&inv.selected_source.sha256===boxes.source.pin.sha256);
+ck("inverse_audit_identity",inv.unchanged_audit.blob===boxes.audit.pin.blob&&inv.unchanged_audit.bytes===boxes.audit.pin.bytes&&inv.unchanged_audit.sha256===boxes.audit.pin.sha256);
+ck("exact_four_edits",inv.edits.length===4);
+let forward=old,back=s,oldMasked=old,newMasked=s;const spans=[];
+for(let i=0;i<inv.edits.length;i++){const e=inv.edits[i];ck("edit"+i+".old_unique",forward.split(e.before).length===2);ck("edit"+i+".new_unique",s.split(e.after).length===2);forward=forward.replace(e.before,e.after);oldMasked=oldMasked.replace(e.before,"<EDIT"+i+">");newMasked=newMasked.replace(e.after,"<EDIT"+i+">");spans.push({index:i,before:e.before,after:e.after,before_pin:{blob:U.git(e.before),bytes:U.bytes(e.before),sha256:U.sha256(e.before)},after_pin:{blob:U.git(e.after),bytes:U.bytes(e.after),sha256:U.sha256(e.after)}});}
+for(const e of [...inv.edits].reverse())back=back.replace(e.after,e.before);
+ck("whole_forward_exact",forward===s);ck("whole_inverse_exact",back===old);ck("all_unmarked_bytes_exact",oldMasked===newMasked);
+ck("imports_literal",U.eq(old.match(/^import .*$/gm),s.match(/^import .*$/gm)));
+ck("options_literal",U.eq(old.match(/^set_option .*$/gm),s.match(/^set_option .*$/gm)));
+ck("single_exact_import",U.eq(s.match(/^import .*$/gm),["import P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCOneFourth"]));
+for(const name of ["nongrowing_inverse","growing_ten_eighteen_impossible","c_one_incoming_fourth_scalar","physical_c_one_incoming"]){ck(name+".full_header_literal",h(old,name)===h(s,name));}
+ck("public_result_definition_literal",declaration(old,"def","COneIncomingData")===declaration(s,"def","COneIncomingData"));
+for(const name of ["nongrowing_inverse","growing_ten_eighteen_impossible"]){ck(name+".complete_old_proof_literal",declaration(old,"theorem",name)===declaration(s,"theorem",name));}
+ck("diagnostic_exact_four_errors",Array.from(diag.matchAll(/\.lean:(\d+):\d+: error: omega could not prove the goal:/g),x=>Number(x[1])).join(",")==="82,137,141,144");
+ck("measured_line_binding",U.eq(inv.original_failed_lines,[82,137,141,144]));
+for(const line of [82,137,141,144])ck("old_line"+line+".omega",old.split("\n")[line-1].trim()==="omega");
+ck("measured_original_run",inv.measured_original_run===52619541271);ck("measured_original_job",inv.measured_original_job===162830241243);
+const clean=s.replace(/\/\-[\s\S]*?\-\//g,"").replace(/--[^\n]*/g,"");
+for(const word of ["sorry","admit","axiom","unsafe","native_decide"]){ck("no_"+word,!new RegExp("\\b"+word+"\\b").test(clean));}
+ck("no_linter_disabled",!/set_option\s+linter/.test(clean));ck("no_new_heartbeat_budget",!inv.edits.some(x=>x.after.includes("set_option")));
+const scalar=declaration(s,"theorem","c_one_incoming_fourth_scalar");
+ck("exceptional_original_hypothesis",h(s,"c_one_incoming_fourth_scalar").includes("(exceptional : D = 0 → F = 1 → E = 1)"));
+ck("exceptional_explicit_implication_use",scalar.includes("exceptional zeroD oneF"));
+ck("selected_exact_disjunction",scalar.includes("have selected : D ≠ 0 ∨ F ≠ 1 ∨ E = 1 := by"));
+ck("selected_case_order",norm(scalar).includes("by_cases zeroD : D = 0 · by_cases oneF : F = 1"));
+for(const bit of ["E","D","F","H"]){ck("bit_"+bit+"_exhaustive_existing_bound",scalar.includes("have cases"+bit+" : "+bit+" = 0 ∨ "+bit+" = 1 := by omega"));}
+ck("all_four_bits_split",["E","D","F","H"].every(b=>scalar.includes("rcases cases"+b+" with rfl | rfl")));
+ck("selected_omega_cases",scalar.includes("rcases selected with noD | noF | yesE <;> omega"));
+ck("third_low_two_explicit_twice",(s.match(/have lowTwo : carry u 2 = 0 := second\.2\.1/g)||[]).length===2);
+ck("third_quotient_exact",s.includes("have coefficient : (7 + 9 * E) / 2 = 3 + 5 * E := by"));
+ck("third_parity_exact",s.includes("have parity : (7 + 9 * E) % 2 = 1 - E := by"));
+ck("third_quotient_and_parity_use_bitE",(s.match(/rcases \(show E = 0 ∨ E = 1 by omega\) with rfl \| rfl <;> omega/g)||[]).length===2);
+ck("third_value_exact_transport",norm(inv.edits[1].after).endsWith("simpa only [highTwo, lowTwo, Nat.mul_zero, Nat.zero_add, Nat.sub_zero, coefficient] using third.1"));
+ck("third_upper_exact_transport",norm(inv.edits[2].after).endsWith("simpa only [Nat.reduceAdd, lowTwo, Nat.sub_zero, parity] using third.2.1"));
+ck("third_lower_exact_transport",norm(inv.edits[3].after)==="have lowThree : carry u 3 = 0 := by simpa only [Nat.reduceAdd, highTwo] using third.2.2");
+const inverseHeader=h(s,"nongrowing_inverse");
+ck("inverse_value_supplier",inverseHeader.includes("p i = 10 * carry p (L - i) + (v - carry p i) / 2"));
+ck("inverse_upper_supplier",inverseHeader.includes("carry p (L - (i + 1)) = (v - carry p i) % 2"));
+ck("inverse_lower_supplier",inverseHeader.includes("carry p (i + 1) = carry p (L - i)"));
+ck("second_low_zero_supplier",norm(s).includes("have second := even_no_overflow_inverse u LU 1 9"));
+ck("second_reflected_zero_supplier",s.includes("have highTwo : carry u (LU - 2) = 0 := by"));
+ck("third_same_index_value_call",norm(s).includes("have third := nongrowing_inverse u LU 2 (7 + 9 * E) haU"));
+const pd=declaration(p,"def","COneFourthData");
+ck("parent_bits_D_E",norm(pd).includes("D ≤ 1 ∧ E ≤ 1 ∧ Prefix s LS 10 18 (7 + 9 * E)"));
+ck("parent_same_third_carry",pd.includes("carry s 3 = E"));
+ck("parent_full_F_port",norm(pd).includes("∃ F : Nat, F ≤ 1 ∧ s 3 = D + 9 * F ∧ carry s 4 = F ∧ carry s (LS - 3) = F"));
+ck("parent_exact_exceptional",pd.includes("(D = 0 → F = 1 → E = 1 ∧ carry s (LS - 4) = 1)"));
+ck("same_parent_projection_to_scalar",s.includes("(fun zeroD oneF => (exceptional zeroD oneF).1)"));
+ck("whole_original_parent_retained",s.includes("have whole := data")&&s.includes("exact ⟨whole, haU, us, fitS, fitSeven"));
+ck("same_physical_step_retained",declaration(s,"def","COneIncomingData").includes("PhysicalStep u s LU LS"));
+ck("no_new_canonical_or_age_input",!/(canonical_exists|previous_columns|Canonical \(orbit|late_prefix_mem)/.test(clean));
+const ex=Array.from(a.matchAll(/example[\s\S]*?(?=\n\nexample|\n\n#print|$)/g),m=>m[0].trim());
+ck("one_full_imported_example",ex.length===1);
+const publicHeader=h(s,"physical_c_one_incoming").replace(/^theorem physical_c_one_incoming/,"").trim();
+ck("full10_audit_type",norm(ex[0].split(":=")[0].replace(/^example/,""))===norm(publicHeader));
+const order=["u","s","LU","LS","D","E","haU","us","fitS","data"];
+ck("full10_ordered_application",norm(ex[0].split(":=").slice(1).join(":="))==="physical_c_one_incoming "+order.join(" "));
+const fq="Direct196Nongrowth.FourteenEighteenNineSeventeenCOneIncoming.physical_c_one_incoming";
+ck("single_exact_axiom_query",U.eq(Array.from(a.matchAll(/^#print axioms (\S+)$/gm),x=>x[1]),[fq]));
+const assessments=[
+{topic:"Failure attribution",result:"PASS",basis:"All four saved diagnostics identify omega failures at exactly the old proof leaves. No mathematical counterexample to the complete original hypotheses is supplied by those solver diagnostics."},
+{topic:"Scalar exceptional premise",result:"PASS",basis:"The existing D=0→F=1→E=1 premise is converted to D≠0∨F≠1∨E=1 before splitting the four already-bounded bits. The original scalar statement and every hypothesis are literal."},
+{topic:"Scalar arithmetic",result:"PASS",basis:"For E=0, the reflected quotient is1 and the exceptional D0/F1 row is excluded. For E=1, X+H≤9. In the remaining fixed-bit equations, the two decimal remainders give the stated quotient and parity; the code performs these existing-bound splits explicitly."},
+{topic:"Third coefficient transport",result:"PASS",basis:"second.2.1 has carry u2=0; highTwo has reflected carry at LU−2=0. Rewriting the original inverse's first projection reduces it to (7+9E)/2, equal to3+5E for E0/E1."},
+{topic:"Upper third carry transport",result:"PASS",basis:"The original inverse's second projection is at LU−(2+1), with RHS (7+9E−carry u2)%2. Explicit lowTwo, index reduction and the E-bit parity give1−E."},
+{topic:"Lower third carry transport",result:"PASS",basis:"The original third inverse's last projection is carry u(2+1)=carry u(LU−2); exact index reduction and highTwo yield0."},
+{topic:"Same supplier and output",result:"PASS",basis:"The unchanged COneFourthData supplies D/E/F and the exceptional implication on the same s. COneIncomingData retains the entire original parent, SAME u→s edge, all coefficient/carry fields and the old width≥7 conclusion."},
+{topic:"Full conservation and audit",result:"PASS",basis:"Exactly four spans reconstruct and invert the whole source. All other bytes, private/public headers, the public result definition, imports, options and the complete full10 audit are literal."},
+{topic:"Verification boundary",result:"PASS",basis:"This independently reviews only the measured new source delta and its exact API. No accepted COneFourth proof, old peer checker, native process, original endpoint or opaque archive was rerun or acquired."}
+];
+const failed=checks.filter(x=>!x.pass);
+return {schema:"R94_C356_CONE_INCOMING_PROOF_R1_INDEPENDENT_DELTA_V1",reviewer:"proof_inventory",genuine_independent_source_delta_review:true,genuine_independent_API_review:true,status:failed.length?"FAIL":"SOURCE_DELTA_PASS_NATIVE_PENDING",all_checks_pass:!failed.length,check_count:checks.length,assessment_count:assessments.length,blocking_findings:failed,subject_corrections:[],scope:{changed_modules:1,changed_proof_spans:4,public_endpoints:1,full_explicit_inputs:10,public_statement_changed:false,audit_changed:false},subjects:{original_source:boxes.original.pin,selected_source:boxes.source.pin,audit:boxes.audit.pin,conservation:boxes.inverse.pin,ordinary_diagnostic:boxes.diagnostic.pin},input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),public_interface:{name:fq,full_type:publicHeader,explicit_arguments:order,full_audit_example:ex[0]},public_definition:declaration(s,"def","COneIncomingData"),owning_parent_definition:pd,scalar_full_type:h(s,"c_one_incoming_fourth_scalar"),spans,unmarked_body:{bytes:U.bytes(oldMasked),sha256:U.sha256(oldMasked),whole_exact:oldMasked===newMasked},checks,mathematical_assessments:assessments,measured_original:{run:inv.measured_original_run,job:inv.measured_original_job,console:inv.original_console,closed_endpoint:true,read_scope:"saved ordinary diagnostic only"},native:"NOT_RUN",accepted_supplier_reproofs:0,accepted_supplier_intake_reviews:0,prior_peer_program_reexecutions:0,new_finite_enumerations:0,original_endpoint_calls:0,opaque_acquisitions:0,ref_actions:0};
+}
