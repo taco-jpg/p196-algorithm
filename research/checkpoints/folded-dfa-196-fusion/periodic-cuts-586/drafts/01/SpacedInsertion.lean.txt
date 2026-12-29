@@ -1,0 +1,123 @@
+import PositiveInsertion
+import UniversalDeletion
+import P196.FoldedDFAMonitor.DFAStatePadding
+
+/-! Universal insertion with a prescribed minimum source length, gap and
+period. A fresh coloring of the enlarged factor may be used at each step.
+The finite tags on factors need not respect any concatenation law. -/
+
+namespace Fusion196.Spaced
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.Positive
+open Fusion196.UniversalDeletion (Smaller smaller_wqo run_equal actual_deletion)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 3500000
+
+variable {A : Type}
+
+def Stretch (k d : Nat) (tag : Pairs → A) (u v : Pairs) : Prop :=
+  Smaller k u v ∧ tag u = tag v ∧ d ≤ u.length ∧ u.length + d < v.length ∧
+    u.length % (d+1) = v.length % (d+1)
+
+private theorem equal_or_lt {u v : Pairs} (h : Embed Eq u v) :
+    u = v ∨ u.length < v.length := by
+  induction h with
+  | nil ys =>
+    cases ys with
+    | nil => exact Or.inl rfl
+    | cons y ys => exact Or.inr (Nat.zero_lt_succ _)
+  | skip y _ ih =>
+    right
+    rw [List.length_cons]
+    rcases ih with h | h
+    · rw [h]
+      omega
+    · omega
+  | keep he _ ih =>
+    cases he
+    rcases ih with h | h
+    · rw [h]
+      exact Or.inl rfl
+    · exact Or.inr (Nat.succ_lt_succ h)
+
+private def label (d : Nat) (tag : Pairs → A) (u : Pairs) : A × Fin (d+1) × Fin (d+1) :=
+  (tag u, ⟨min d u.length, by omega⟩, ⟨u.length % (d+1), Nat.mod_lt _ (by omega)⟩)
+
+private def Compare (k d : Nat) (tag : Pairs → A) (u v : Pairs) : Prop :=
+  Smaller k u v ∧ Embed Eq u v ∧ label d tag u = label d tag v
+
+private theorem compare_wqo (h : Wqo (@Eq A)) (k d : Nat) (tag : Pairs → A) :
+    Wqo (Compare k d tag) := by
+  intro f
+  have hl := pair_eq_wqo h (pair_eq_wqo (fin_wqo (d+1)) (fin_wqo (d+1)))
+  exact product_wqo (smaller_wqo k) (product_wqo (higman (fin_wqo 19)) hl)
+    (fun i => (f i, f i, label d tag (f i)))
+
+theorem residue_gap {a b d : Nat} (hlt : a < b) (he : a % (d+1) = b % (d+1)) :
+    a + d < b := by
+  have ha := Nat.mod_add_div a (d+1)
+  have hb := Nat.mod_add_div b (d+1)
+  have hq : a / (d+1) < b / (d+1) := by
+    apply Nat.lt_of_not_ge
+    intro h
+    have := Nat.mul_le_mul_left (d+1) h
+    omega
+  have hm := Nat.mul_le_mul_left (d+1)
+    (show a / (d+1) + 1 ≤ b / (d+1) from hq)
+  rw [Nat.mul_add, Nat.mul_one] at hm
+  omega
+
+private theorem compare_lift (k d : Nat) (tag : Pairs → A) (u v : Pairs)
+    (h : Compare k d tag u v) : Grows (Stretch k d tag) u v := by
+  obtain ⟨hs,he,hlabel⟩ := h
+  rcases equal_or_lt he with rfl | hlt
+  · exact fun _ _ _ hv => hv
+  · have ht : tag u = tag v := congrArg Prod.fst hlabel
+    have hshort : min d u.length = min d v.length :=
+      congrArg (fun t => t.2.1.val) hlabel
+    have hmod : u.length % (d+1) = v.length % (d+1) :=
+      congrArg (fun t => t.2.2.val) hlabel
+    have hstep : Stretch k d tag u v :=
+      ⟨hs,ht,by omega,residue_gap hlt hmod,hmod⟩
+    exact fun l r z => Reach.edit l u v r z hstep
+
+/-- Every edit inserts symbols, with arbitrary growth and residue thresholds. -/
+theorem inserted {k d : Nat} {tag : Pairs → A} {u v : Pairs}
+    (hk : 0 < k) (h : Stretch k d tag u v) :
+    List.Sublist (unpack u) (unpack v) ∧ u.length + d < v.length :=
+  ⟨actual_deletion hk h.1,h.2.2.2.1⟩
+
+theorem necessary
+    (hn : ∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩)
+    (h : Wqo (@Eq A)) (k d : Nat) (tag : Pairs → A) :
+    Conflict (Stretch k d tag) :=
+  no_dfa_forces hn (compare_wqo h k d tag) (compare_lift k d tag)
+
+theorem exact_exclusion {k d : Nat} {tag : Pairs → A}
+    (h : Conflict (Stretch k d tag)) (M : DFA k) (hc : Closed M) (hs : Safe M)
+    (seed : M.accepts ⟨[7],some 18⟩) : False :=
+  excludes (E := Stretch k d tag) M hc hs seed (fun _ _ he i => run_equal M i he.1) h
+
+/-- Equivalently, arbitrarily large budgets suffice, even with prescribed
+spacing and arbitrary finite tags. Every substitution is directed upward. -/
+theorem no_finite_iff_spaced :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩) ↔
+    ∀ b d r : Nat, ∀ tag : Pairs → Fin r,
+      ∃ k, b ≤ k ∧ 0 < k ∧ Conflict (Stretch k d tag) := by
+  constructor
+  · intro hn b d r tag
+    exact ⟨b+1,by omega,by omega,necessary hn (fin_wqo r) (b+1) d tag⟩
+  · intro h N M hc hs seed
+    obtain ⟨k,hk,_,hbad⟩ := h N N 1 (fun _ => 0)
+    exact Agent104.DFASafety.DFAStatePadding.no_smaller_of_no_exact
+      (exact_exclusion hbad) M hk hc hs seed
+
+#print axioms residue_gap
+#print axioms inserted
+#print axioms necessary
+#print axioms exact_exclusion
+#print axioms no_finite_iff_spaced
+end Fusion196.Spaced
