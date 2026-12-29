@@ -13,7 +13,7 @@ cmd = sys.argv[2:]
 env = dict(os.environ)
 env['LEAN_PATH'] = str(root) + ':/workspace/scratch/431c7bc01f16/runtime529/accepted/lean'
 env['PATH'] = '/tmp/lean-4.19.0-linux/bin:' + env.get('PATH', '')
-source = root / 'P196/Direct196Nongrowth/Earlier100SecondColumn.lean'
+source = root / os.environ.get('P196_SOURCE', 'P196/Direct196Nongrowth/Earlier100SecondColumn.lean')
 record = {'stage': stage, 'argv': cmd, 'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
           'start_unix': time.time(), 'cpu_limit_seconds': 180, 'wall_limit_seconds': 210,
           'address_space_limit_bytes': 8*1024**3, 'lean_path': env['LEAN_PATH']}

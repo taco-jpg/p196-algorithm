@@ -20,11 +20,13 @@ Thus G0=11 forces G1=9,U1 in{7,16},V1=R1=9. G0=10 forces G1<=7 orG1=18. The exis
 
 With s=carry(U,L-2), the exact equations are h=(a+s)/10; b+10*((a+1)/10+1)=a+12+h; 1=(b+k)/10; c+10*(b/10+1)=2*b+k; g=10+(c+j)/10; z+10*(c/10+(c+j)/10)=2*c+j. Bounds a<=18 ands,k,j<=1 restrict (a,b,h) to(7,9,0),(8,10,0),(16,9,1),(17,10,1),(18,11,1). The remaining equations determine c,g,z for binary k,j. No independent predecessor or carry is substituted for an actual one.
 
-## Scope and unfinished attachment
+## Scope and literal196 attachment
 
 Researcher533 owns `p196-original-k3-notnine-earlier100-second-column-complete-cover/f1`. Root179/370 confirmed their selected Original24 scopes are distinct; manager365 checked its current365/390/392 registry and graph and found no overlap (14972). Root529 separately treats101.
 
-These are necessary rows, not realizability claims. No whole100 first-hit exclusion, universal Original24 seed supplier, or196 verdict is proved. The literal196/same-iterPairs attachment remains unfinished and is being added separately. Existing `EarlierHistory` is source blob e6f7778cfade2cd59558e5dbd9930fb26b0751e7; the original common frame is4749801f652b40fedc027afc362357cec565e5c9. Their source-only status is unchanged.
+These are necessary rows, not realizability claims. No whole100 first-hit exclusion, universal Original24 seed supplier, or196 verdict is proved. Existing `EarlierHistory` is source blob e6f7778cfade2cd59558e5dbd9930fb26b0751e7; the original common frame is4749801f652b40fedc027afc362357cec565e5c9. Their source-only status is unchanged.
+
+The separate checked theorem `Earlier100Actual196.actual196100_second_profiles` now attaches this full cover to the SAME supplied canonical p at orbit196(T-6) and g at orbit196(T-3). Its fourteen inputs retain T>=6, both canonical representatives, L>=2, U0=11, actual100 carries, and G0 in{10,11}. It derives W=L+1 and the complete bounded map from iterPairs U L3 to the supplied G, rather than assuming that map. The proof uses accepted iterPairs representation and canonical uniqueness, without a selected seed or source-only head-cover import. Compile actual02:1.393525256s; replay actual_replay02:1.160042199s; full14-input audit actual_audit02:0.420161265s, all exit0 and standard axioms only. Accepted source SHA256:261cd550c4b9af7c3feed16e1b07588569be2ba667aa7eb24fe7c5648a44a7ea; object SHA256:c37a8d7d0ba6ac33f85c416f7b85070596ccb4a0899d3e3077bf7a21de5eb176. Reviewer531 independently approved its full statement. Actual01's single let-expansion error and original source are retained.
 
 ## Verification and failures
 
@@ -33,5 +35,7 @@ Accepted source SHA256:61ac74e1b84f497fcd636738928c86bdd28971f499628c75ec5bd798d
 Failed source variants and logs are retained. Compile01 was manually interrupted. Compile02 aborted with stack overflow after114.208284437s, exit-6,512692KiB maximum RSS. Compile03 was interrupted to simplify the scalar proof. Compile04 hit200000 heartbeats after62.224209865s: invoking omega after a five-way disjunction caused unnecessary context expansion; local-let and redundant-tactic errors also appeared. Compile05 fixed these with isolated bit/linear-sum lemmas, solved closed scalar branches, and explicit carry normalization. Exact CPU of manually interrupted runs is unknown. Replay05 failed before checking because the first P196 search-path root shadowed the new module; replay06 used a cohesive local tree and the same object.
 
 The accepted Foundation source SHA256 isca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57; object SHA256 isa36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4. Both were copied unchanged from manager529's accepted runtime. Reproduction needs these under P196/Foundations. `run_stage.py` and per-stage JSON preserve exact commands, bounds, sources, objects, and outcomes.
+
+The literal196 attachment additionally reuses `P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction`, source SHA25616c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da and object SHA256d9d0de75de2312341174a403f67b2deedf7396f688b79fc5636dae7a69484e92. These match the retained accepted input key `direct-compile-kernel-audit:7bbdf87ad28a1040ac59b71a319a946d139d7ad0` in root370-K-to-L-native-v111/INPUT.json. Reviewer531 located and checked the exact reuse provenance; neither provider was recompiled or replayed.
 
 A proposed numerical first-hit witness9702 was rejected: its orbit reaches59895 at time3, already a palindrome. It cannot witness first hit at time7 despite subsequently reaching639936. No checked result relied on that failed proposal. Every future branch exclusion must retain the no-earlier-palindrome hypothesis.
