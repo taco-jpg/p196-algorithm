@@ -1,0 +1,73 @@
+import LiteralOpposedLossCountercontrol
+namespace Fusion196.LiteralOpposedLossStockControl
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.LiteralDeterministicLimit Fusion196.UnaryExponentPeriod Fusion196.LiteralSixStockTransfer
+open Fusion196.LiteralOpposedLossCountercontrol
+open Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem adjacent_append_upper (a b : List Nat) :
+    adjacentCount (a++b)≤adjacentCount a+adjacentCount b+1 := by
+  induction a with
+  | nil => simp [adjacentCount]
+  | cons x a ih =>
+    cases a with
+    | nil =>
+      cases b with
+      | nil => simp [adjacentCount]
+      | cons y b =>
+        change (if x≠y then 1 else 0)+adjacentCount (y::b)≤0+adjacentCount (y::b)+1
+        split <;> omega
+    | cons y a =>
+      change (if x≠y then 1 else 0)+adjacentCount ((y::a)++b)≤
+        ((if x≠y then 1 else 0)+adjacentCount (y::a))+adjacentCount b+1
+      omega
+
+theorem adjacent_replicate_zero (x n : Nat) : adjacentCount (List.replicate n x)=0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    cases n with
+    | zero => rfl
+    | succ n =>
+      rw [List.replicate_succ,List.replicate_succ,adjacentCount]
+      simpa [List.replicate_succ] using ih
+
+theorem adjacent_flatten_bound (bs : List (List Nat))
+    (h : ∀ b∈bs,adjacentCount b=0) : adjacentCount bs.flatten≤bs.length := by
+  induction bs with
+  | nil => simp [adjacentCount]
+  | cons b bs ih =>
+    have ht:=ih (fun x hx=>h x (by simp [hx]))
+    have hb:=h b (by simp)
+    have ha:=adjacent_append_upper b bs.flatten
+    rw [hb] at ha
+    simpa using (show adjacentCount (b++bs.flatten)≤bs.length+1 by omega)
+
+def controlBlocks (n : Nat) : List (List Nat) :=
+  [[10],List.replicate n 6,[15],List.replicate n 6,List.replicate n 12,
+    List.replicate n 12,List.replicate n 6,[15],List.replicate n 6,[10]]
+
+theorem control_full_blocks (n : Nat) :
+    fullCoefficients ((controlC n).word n)=(controlBlocks n).flatten := by
+  simp [fullCoefficients,controlC,LimitCap.word,bandFamily,controlBlocks,List.reverse_append,List.append_assoc]
+
+/-- The equal-opposed/equal-eventual-loss variable-start control
+has uniformly bounded initial original stock independent of
+the very large stable reservoir lengths. This does not prove
+synchronized stock along all future depths of one fixed cap. -/
+theorem control_uniform_initial_stock (n : Nat) :
+    sixOutsideCount (fullCoefficients ((controlC n).word n))=4 ∧
+      adjacentCount (fullCoefficients ((controlC n).word n))≤10 := by
+  rw [control_full_blocks]
+  refine ⟨?_,?_⟩
+  · simp only [controlBlocks,List.flatten_cons,List.flatten_nil]
+    repeat rw [six_outside_append]
+    simp [sixOutsideCount,six_outside_replicate 6 n (Or.inl rfl),six_outside_replicate 12 n (Or.inr rfl)]
+  · apply adjacent_flatten_bound
+    intro b hb
+    simp only [controlBlocks,List.mem_cons,List.not_mem_nil,or_false] at hb
+    rcases hb with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [adjacentCount,adjacent_replicate_zero]
+
+end Fusion196.LiteralOpposedLossStockControl

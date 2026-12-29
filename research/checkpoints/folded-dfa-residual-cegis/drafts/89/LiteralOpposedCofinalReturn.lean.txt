@@ -1,0 +1,84 @@
+import LiteralOpposedLossBudget
+import LiteralCofinalPeriodicSeam
+namespace Fusion196.LiteralOpposedCofinalReturn
+open Fusion196.CofinalCounterModes
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralSeamDichotomy
+open Fusion196.LiteralPeriodicSeamReturn Fusion196.LiteralOpposedLossBudget
+open Fusion196.LiteralFamilyBirthLoss Fusion196.LiteralBirthBudgetNoLoss
+open Fusion196.LiteralSixStockTransfer
+open Native610.StableStockResize
+open Native610.SixTemporalInterior (A toggle toggle_A)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Merely cofinal bounded-width visits, not global boundedness,
+suffice for a literal local eventual return under a genuine
+periodic clock. Keep BOTH full normalized seam state and
+clock position; the resulting period is a positive multiple
+of the clock period. -/
+theorem cofinal_bounded_opposed_return (X : Seam) (g : Nat→Nat)
+    (hx : A X.left) (hy : X.right=toggle X.left) (T W : Nat)
+    (hT : 0<T) (hg : ∀ t,g (t+T)=g t)
+    (hco : ∀ H,∃ t≥H,(seamAt X g t).body.length≤W)
+    (hc : ∀ t c,c∈(seamAt X g t).body→c≤18) :
+    ∃ a p,0<a∧0<p∧
+      (∀ t,g (a+T*p+t)=g (a+t))∧
+      ∀ t,seamAt X g (a+T*p+t)=seamAt X g (a+t) := by
+  have hR : A X.right := hy.symm ▸ toggle_A _ hx
+  let controls := (seamCatalogue W).flatMap fun Y=>(List.range T).map fun r=>(Y,r)
+  let P : Seam×Nat→Nat→Prop := fun c H=>∃ t≥H,seamAt X g t=c.1∧t%T=c.2
+  obtain ⟨c,hm,hfreq⟩:=finite_cofinal controls P
+    (by intro c A B h ⟨t,ht,he,hr⟩;exact ⟨t,by omega,he,hr⟩)
+    (by
+      intro H
+      obtain ⟨t,ht,hw⟩:=hco H
+      let Y:=seamAt X g t
+      have hY:=seam_catalogue_mem Y W (seamAt_stable X g hx hR t).1
+        (seamAt_opposed X g hx hy t) hw (hc t)
+      refine ⟨(Y,t%T),?_,t,ht,rfl,rfl⟩
+      exact List.mem_flatMap.mpr ⟨Y,hY,List.mem_map.mpr ⟨_,List.mem_range.mpr (Nat.mod_lt _ hT),rfl⟩⟩)
+  obtain ⟨a,ha,hea,hra⟩:=hfreq 1
+  obtain ⟨b,hb,heb,hrb⟩:=hfreq (a+1)
+  have hr:=hra.trans hrb.symm
+  have hmatch (t : Nat) : g (b+t)=g (a+t) := by
+    rw [periodic_value_mod g T hT hg (b+t),periodic_value_mod g T hT hg (a+t)]
+    congr 1
+    rw [Nat.add_mod b t T,Nat.add_mod a t T,hr]
+  obtain ⟨p,hp,hbp⟩:=same_residue_positive_multiple T a b hT (by omega) hr
+  refine ⟨a,p,by omega,hp,?_,?_⟩
+  · rw [←hbp];exact hmatch
+  · rw [←hbp];exact seam_future_eq X g b a (heb.trans hea.symm) hmatch
+
+/-- A positive absorbed-loss budget Q is allowed. If O>Q,
+one of the ORIGINAL opposed slots survives forever (different
+labels), revisits bounded normalized widths cofinally, and
+therefore has an exact literal eventual period under the
+shared original periodic clock. No assertion all other seams
+are bounded or that the entire family returns. -/
+theorem positive_loss_opposed_return (X : Nat→Seam) (g : Nat→Nat)
+    (B N a Q T U R : Nat) (hT : 0<T)
+    (hperiod : ∀ t,g (t+T)=g t)
+    (hstable : ∀ j,j<N→A (X j).left∧A (X j).right)
+    (hstock : ∀ j,j<N→∀ t,sixOutsideCount (seamAt (X j) g t).body≤U∧
+      adjacentCount (seamAt (X j) g t).body≤R∧∀ c∈(seamAt (X j) g t).body,c≤18)
+    (hbudget : ∀ t,0<t→birthSum B (fun j=>seamAt (X j) g t) 0 N≤
+      lossSum (fun j=>seamAt (X j) g t) 0 N)
+    (hQ : ∀ t≥a,lossSum (fun j=>seamAt (X j) g t) 0 N=Q)
+    (hO : Q<opposedSum X 0 N) :
+    ∃ j<N,(X j).right=toggle (X j).left∧
+      (∀ H,∃ t≥H,(seamAt (X j) g t).body.length≤U+(R+1)*(B-1))∧
+      ∃ start p,0<start∧0<p∧
+        (∀ t,g (start+T*p+t)=g (start+t))∧
+        ∀ t,seamAt (X j) g (start+T*p+t)=seamAt (X j) g (start+t) := by
+  obtain ⟨j,hj,hne,hfreq⟩:=opposed_zero_birth_cofinal X g B N a Q hbudget hQ hO
+  obtain ⟨hx,hy⟩:=hstable j hj
+  have hopp:=opposed_label_toggle _ _ hx hy hne
+  have hwidth (H : Nat) : ∃ t≥H,(seamAt (X j) g t).body.length≤U+(R+1)*(B-1) := by
+    obtain ⟨t,ht,hzero⟩:=hfreq H
+    obtain ⟨hu,hr,_⟩:=hstock j hj t
+    exact ⟨t,ht,no_birth_seam_width (seamAt (X j) g t) B U R hu hr hzero⟩
+  obtain ⟨start,p,hs,hp,hg,hcycle⟩:=cofinal_bounded_opposed_return (X j) g hx hopp T
+    (U+(R+1)*(B-1)) hT hperiod hwidth (fun t c hc=>(hstock j hj t).2.2 c hc)
+  exact ⟨j,hj,hopp,hwidth,start,p,hs,hp,hg,hcycle⟩
+
+end Fusion196.LiteralOpposedCofinalReturn

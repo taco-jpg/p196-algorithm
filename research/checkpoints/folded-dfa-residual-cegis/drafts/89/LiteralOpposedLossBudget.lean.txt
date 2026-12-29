@@ -1,0 +1,131 @@
+import LiteralPeriodicMaximalBirthBudget
+namespace Fusion196.LiteralOpposedLossBudget
+open Fusion196.CanonicalRLEUnique Fusion196.CofinalCounterModes
+open Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralCofinalSeamTrace
+open Fusion196.LiteralSameSeamMerger Fusion196.LiteralFamilyBirthLoss
+open Fusion196.LiteralBirthBudgetNoLoss
+open Native610.SixTemporalInterior (A toggle toggle_A)
+set_option autoImplicit false
+set_option Elab.async false
+
+def opposedSum (X : Nat→Seam) (j : Nat) : Nat→Nat
+  | 0=>0
+  | n+1=>(if (X j).left≠(X j).right then 1 else 0)+opposedSum X (j+1) n
+
+theorem loss_sum_le (s : Nat→Seam) (j N : Nat) : lossSum s j N≤N := by
+  induction N generalizing j with
+  | zero => simp [lossSum]
+  | succ N ih =>
+    simp only [lossSum]
+    have hh:=ih (j+1)
+    split <;> omega
+
+theorem same_phase_loss_persists (X : Seam) (g : Nat→Nat)
+    (hx : A X.left) (hy : A X.right) (hg : ∀ t,g t=0∨g t=1)
+    (a b : Nat) (hab : a≤b)
+    (h : (seamAt X g a).body=[]∧(seamAt X g a).left=(seamAt X g a).right) :
+    (seamAt X g b).body=[]∧(seamAt X g b).left=(seamAt X g b).right := by
+  have hh:=same_empty_absorbing X g hx hy hg a h.2.symm h.1 (b-a)
+  rw [show a+(b-a)=b by omega] at hh
+  exact ⟨hh.2,hh.1.symm⟩
+
+/-- Absorbed same-label empty seams never regenerate at the
+local level. Hence the total number of absorbed slots is a
+nondecreasing integer bounded by the finite seam count. -/
+theorem loss_sum_mono (X : Nat→Seam) (g : Nat→Nat) (N j a b : Nat)
+    (hstable : ∀ i,j≤i→i<j+N→A (X i).left∧A (X i).right)
+    (hg : ∀ t,g t=0∨g t=1) (hab : a≤b) :
+    lossSum (fun i=>seamAt (X i) g a) j N≤lossSum (fun i=>seamAt (X i) g b) j N := by
+  induction N generalizing j with
+  | zero => simp [lossSum]
+  | succ N ih =>
+    have ht:=ih (j+1) (fun i hi hj=>hstable i (by omega) (by omega))
+    obtain ⟨hx,hy⟩:=hstable j (by omega) (by omega)
+    simp only [lossSum]
+    by_cases h : (seamAt (X j) g a).body=[]∧(seamAt (X j) g a).left=(seamAt (X j) g a).right
+    · have h' := same_phase_loss_persists (X j) g hx hy hg a b hab h
+      simp only [if_pos h,if_pos h']
+      omega
+    · simp only [if_neg h,Nat.zero_add]
+      split <;> omega
+
+/-- Exact eventual stationary loss count Q. No claim Q=0,
+and no bound on which particular original same-label gaps
+were absorbed unless their exact identities are tracked. -/
+theorem eventual_loss_count (X : Nat→Seam) (g : Nat→Nat) (N : Nat)
+    (hstable : ∀ j,j<N→A (X j).left∧A (X j).right) (hg : ∀ t,g t=0∨g t=1) :
+    ∃ a Q,Q≤N∧∀ t≥a,lossSum (fun j=>seamAt (X j) g t) 0 N=Q := by
+  let P : Nat→Prop := fun Q=>∃ t,lossSum (fun j=>seamAt (X j) g t) 0 N=Q
+  have hb (Q : Nat) (h : P Q) : Q≤N := by
+    obtain ⟨t,ht⟩:=h
+    rw [←ht]
+    exact loss_sum_le _ 0 N
+  obtain ⟨Q,hQ,hmax⟩:=bounded_maximum P N ⟨_,0,rfl⟩ hb
+  obtain ⟨a,ha⟩:=hQ
+  refine ⟨a,Q,hb Q ⟨a,ha⟩,?_⟩
+  intro t ht
+  have hm:=loss_sum_mono X g N 0 a t (fun i _ hi=>hstable i (by omega)) hg ht
+  have hMt:=hmax _ ⟨t,rfl⟩
+  omega
+
+theorem opposed_label_toggle (x y : Nat) (hx : A x) (hy : A y) (hne : x≠y) :
+    y=toggle x := by
+  rcases hx with h|h <;> rcases hy with h'|h' <;> subst x <;> subst y <;> first | exact False.elim (hne rfl) | decide
+
+/-- If every initially opposed seam contributes a long internal
+canonical stable run at this depth, their number is at most the
+total birth budget. Other seams only add nonnegative counts. -/
+theorem opposed_sum_le_birth (X : Nat→Seam) (g : Nat→Nat) (B t j N : Nat)
+    (h : ∀ i,j≤i→i<j+N→(X i).left≠(X i).right→
+      0<longStableCount (familyGap (fun i=>seamAt (X i) g t) i) B) :
+    opposedSum X j N≤birthSum B (fun i=>seamAt (X i) g t) j N := by
+  induction N generalizing j with
+  | zero => simp [opposedSum,birthSum]
+  | succ N ih =>
+    have ht:=ih (j+1) (fun i hi hj=>h i (by omega) (by omega))
+    simp only [opposedSum,birthSum]
+    split
+    · rename_i hne
+      have hpos:=h j (by omega) (by omega) hne
+      omega
+    · omega
+
+/-- Positive-loss criterion: if initial opposing seam count O
+exceeds the eventual loss budget Q, one fixed initial opposing
+seam has arbitrarily late depths with ZERO long internal births.
+No counting assumption that all seams are bounded, and no
+assumption Q=0. -/
+theorem opposed_zero_birth_cofinal (X : Nat→Seam) (g : Nat→Nat) (B N a Q : Nat)
+    (hbudget : ∀ t,0<t→birthSum B (fun i=>seamAt (X i) g t) 0 N≤
+      lossSum (fun i=>seamAt (X i) g t) 0 N)
+    (hQ : ∀ t≥a,lossSum (fun i=>seamAt (X i) g t) 0 N=Q)
+    (hO : Q<opposedSum X 0 N) :
+    ∃ j<N,(X j).left≠(X j).right∧∀ H,∃ t≥H,
+      longStableCount (familyGap (fun i=>seamAt (X i) g t) j) B=0 := by
+  let P : Nat→Nat→Prop := fun j H=>(X j).left≠(X j).right∧
+    ∃ t≥H,longStableCount (familyGap (fun i=>seamAt (X i) g t) j) B=0
+  have hm : ∀ j A B,A≤B→P j B→P j A := by
+    intro j A B h ⟨hne,t,ht,hzero⟩
+    exact ⟨hne,t,by omega,hzero⟩
+  have hex : ∀ H,∃ j∈List.range N,P j H := by
+    intro H
+    let t:=max (max H a) 1
+    have ht : 0<t := by dsimp [t];omega
+    have hta : a≤t := by dsimp [t];omega
+    have htH : H≤t := by dsimp [t];omega
+    have hb:=hbudget t ht
+    rw [hQ t hta] at hb
+    apply Classical.byContradiction
+    intro hn
+    have hh : ∀ i,0≤i→i<0+N→(X i).left≠(X i).right→
+        0<longStableCount (familyGap (fun j=>seamAt (X j) g t) i) B := by
+      intro i _ hi hne
+      apply Classical.byContradiction
+      intro hzero
+      exact hn ⟨i,List.mem_range.mpr (by omega),hne,t,htH,by omega⟩
+    have ho:=opposed_sum_le_birth X g B t 0 N hh
+    omega
+  obtain ⟨j,hj,hfreq⟩:=finite_cofinal (List.range N) P hm hex
+  exact ⟨j,List.mem_range.mp hj,(hfreq 0).1,fun H=>(hfreq H).2⟩
+
+end Fusion196.LiteralOpposedLossBudget
