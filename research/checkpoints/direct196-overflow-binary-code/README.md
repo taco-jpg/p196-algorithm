@@ -26,6 +26,16 @@ The first attempt left a definitional equality after unfolding the reflected col
 
 Verify BinaryEmbedding after BinaryOrbit.
 
+## Two consecutive supplied rows, with arbitrary widths
+
+[BinaryFrontier](P196/Direct196Overflow/BinaryFrontier.lean.txt) proves `previous_zero` for any canonical n of width W and its supplied canonical successor of width L. If the successor has outer sum 11 then the preceding carry is zero and W=L. An overflow would append a leading 1 and permit outer sum at most 10. The exact `exceptional_iff_matches` now requires neither width equality nor any assumed carry or hit.
+
+For the ordinary 196 source at s and its actual successor at s+1, `actual196_hit_iff` says that a hit at s+2 is equivalent to either every sum at s+1 being at most nine or a code match on the complete earlier source at s. The two options are disjoint by `matches_not_low`. This is a local split at the specified time, independently of any later palindrome.
+
+`conjecture_iff_source_tests` says that for any chosen cutoff through 99, the original conjecture is equivalent to both tests at every subsequent actual source. Each must have a sum at least 10 and fail to match the code. The proof reuses the original check through time 100. It leaves the infinite family unresolved. A separate [all-time digit-sum reduction](https://github.com/taco-jpg/p196-algorithm/pull/517) addresses propagation past the time of a first hit.
+
+The first two Lean attempts failed at width substitution and a congruence application. Both are retained. All three Lean commands for attempt 03 returned zero. A subsequent Python check treated a line break in the last axiom list as part of its name. [The repaired parser](logs/BinaryFrontier-03/check_audit.py) validates the seven original statements and hashes without repeating any Lean command. Run BinaryFrontier after BinaryOrbit.
+
 ## Verification
 
 Lean 4.19.0 commit `6caaee842e94`, Std, lean4checker `e11f65c651edd58d68ba260015d2bfde5102cd7f`. Reuse the original Foundation object Git blob `63f80c5d3211e3835241337b7622593246519fb3` from the authorized repository and the three packed provider objects in the linked checkpoint. Place these under the corresponding P196 module names below one import root. The original commands, timings, SHA-256 identities and complete output of compilation, replay and endpoint audit are in [logs](logs). The audit files report the exact statement and axioms for every public theorem. Only propext, Classical.choice and Quot.sound occur, sometimes a subset. An empty successful compile log denotes a silent compiler.
