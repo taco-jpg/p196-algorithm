@@ -1,0 +1,1 @@
+Partial only: shard05 verifies 12 further H graph-check modules (25–34,36–37) and 48 endpoints. Cumulative 68/175 modules and 162 endpoints exact. One-module compile/replay fair lock pairing with before/after object hash equality, independent fresh shard import. No final combined eventual rank theorem yet. Original source custody a41b8f0f9798e7a8ad258d332b2ccea7b6997f2f.
