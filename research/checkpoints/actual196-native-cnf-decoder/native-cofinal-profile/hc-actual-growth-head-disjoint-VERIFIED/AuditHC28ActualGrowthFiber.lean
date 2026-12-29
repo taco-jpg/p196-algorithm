@@ -1,0 +1,18 @@
+import HC28ActualGrowthFiber
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check actual_growth_exact
+#print axioms actual_growth_exact
+#check ActualGrowthFiber
+#print axioms ActualGrowthFiber
+#check growthFiberIndices
+#print axioms growthFiberIndices
+#check growthFiberIndices_all
+#print axioms growthFiberIndices_all
+#check actualGrowthFiber_mono
+#print axioms actualGrowthFiber_mono
+#check actualGrowthFiber_exists
+#print axioms actualGrowthFiber_exists
+#check actual_growth_fiber_cofinal
+#print axioms actual_growth_fiber_cofinal
+#check original_cofinal_growth_fiber_constraints
+#print axioms original_cofinal_growth_fiber_constraints

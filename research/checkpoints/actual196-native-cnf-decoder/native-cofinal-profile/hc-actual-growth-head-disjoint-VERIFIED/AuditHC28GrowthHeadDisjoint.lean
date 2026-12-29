@@ -1,0 +1,16 @@
+import HC28GrowthHeadDisjoint
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check actual_growth_target_head_small
+#print axioms actual_growth_target_head_small
+#check singleton_growth_head_rejected
+#print axioms singleton_growth_head_rejected
+#check actual_growth_head_state_disjoint
+#print axioms actual_growth_head_state_disjoint
+#check ActualGrowthHeadFiber
+#print axioms ActualGrowthHeadFiber
+#check actualGrowthHeadFiber_mono
+#print axioms actualGrowthHeadFiber_mono
+#check original_cofinal_growth_head_distinct
+#print axioms original_cofinal_growth_head_distinct
+#check original_cofinal_growth_orbit_center_constraint
+#print axioms original_cofinal_growth_orbit_center_constraint
