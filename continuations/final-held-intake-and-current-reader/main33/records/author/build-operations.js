@@ -1,0 +1,9 @@
+return function(H,routing,metadata,base,source){
+ const pairMap=new Map(metadata.pairs.map(p=>[p.path,p]));
+ const operations=routing.rows.map(r=>({path:r.canonical_path,kind:"ADD",before:null,after:{mode:r.mode,...r.identity},origin:{...r.selected_origin,mode:r.mode,identity:r.identity},classification:r.classification,source_to_current:null}));
+ for(const r of metadata.authored){const pair=pairMap.get(r.path);operations.push({path:r.path,kind:pair?"MODIFY":"ADD",before:pair?{mode:"100644",...pair.before.identity}:null,after:{mode:"100644",...r.identity},origin:null,classification:r.role,complete_text_correspondence:pair?source.text_correspondence:null});}
+ operations.sort((a,b)=>a.path.localeCompare(b.path));
+ if(operations.length!==299||operations.filter(r=>r.kind==="ADD").length!==298||operations.filter(r=>r.kind==="MODIFY").length!==1||new Set(operations.map(x=>x.path)).size!==operations.length)throw Error("Exact Main33 domain differs");
+ if(operations.some(r=>!r.path.startsWith("research/orbit196/nongrowth-windows/source-history/")))throw Error("Unexpected active path");
+ return {schema:"p196-main33-physical-operations-v1",canonical_preparation_base:base,base_actual_adoption:source.base_actual_adoption,required_original_history_parent:"9b8209e865bf78c5108dc6fa548de3c27adde983",operations,counts:{total:299,add:298,modify:1,delete:0,literal_bodies:296,authored_additions:2,authored_modifications:1,base_files_derived:40256,candidate_files_derived:40554,after_bytes:operations.reduce((a,r)=>a+r.after.bytes,0),net_added_bytes:operations.reduce((a,r)=>a+r.after.bytes-(r.before?.bytes||0),0)},source,active_lean_changes:0,registry_changes:0,tool_changes:0,workflow_changes:0,actual_candidate:null,actual_tree:null,native_execution:0,final_accounting:null};
+}
