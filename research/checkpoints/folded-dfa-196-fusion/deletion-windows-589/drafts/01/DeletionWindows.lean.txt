@@ -1,0 +1,264 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-!
+Independent deletions at arbitrarily many windows of one actual 196 word.
+The original DFA, Closed, Safe, and finite arithmetic checker are imported.
+No auxiliary transition or safety invariant is assumed.
+-/
+namespace Fusion196.DeletionWindows
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory DecimalWidthGrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+
+variable {N : Nat}
+
+/-- A window may include any protected margin before and after its cuts. -/
+structure Window (N : Nat) where
+  xs : List Nat
+  cut : Fin (N + 1) → Nat
+  inc : ∀ i j, i.val < j.val → cut i < cut j
+  bound : ∀ i, cut i ≤ xs.length
+
+def Window.skip (w : Window N) (i j : Fin (N + 1)) : List Nat :=
+  w.xs.take (w.cut i) ++ w.xs.drop (w.cut j)
+
+theorem skip_shorter (w : Window N) (i j : Fin (N + 1)) (h : i.val < j.val) :
+    (w.skip i j).length < w.xs.length := by
+  have hi := w.inc i j h
+  have hj := w.bound j
+  rw [Window.skip, List.length_append, List.length_take, List.length_drop,
+    Nat.min_eq_left (w.bound i)]
+  omega
+
+theorem window_collision (M : DFA N) (q : Fin N) (w : Window N) :
+    ∃ i j : Fin (N + 1), i.val < j.val ∧ M.run q (w.skip i j) = M.run q w.xs := by
+  let f : Fin (N + 1) → Fin N := fun i => M.run q (w.xs.take (w.cut i))
+  have pair : ∃ i j : Fin (N + 1), i.val < j.val ∧ f i = f j := by
+    apply Classical.byContradiction
+    intro h
+    have hi : ∀ i j, f i = f j → i = j := by
+      intro i j e
+      rcases Nat.lt_trichotomy i.val j.val with hl | he | hg
+      · exact False.elim (h ⟨i,j,hl,e⟩)
+      · exact Fin.ext he
+      · exact False.elim (h ⟨j,i,hg,e.symm⟩)
+    have := fin_injective_le (N + 1) N f hi
+    omega
+  obtain ⟨i,j,hij,he⟩ := pair
+  refine ⟨i,j,hij,?_⟩
+  change M.run q (w.xs.take (w.cut i)) = M.run q (w.xs.take (w.cut j)) at he
+  rw [Window.skip, DFA.run_append, he, ← DFA.run_append, List.take_append_drop]
+
+abbrev Choices := List (List Nat × List Nat)
+
+/-- Select one proper interval in each window. -/
+inductive Plan {N : Nat} : List (Window N) → Choices → Prop
+  | nil : Plan (N := N) [] []
+  | cons {ws : List (Window N)} {cs : Choices} (w : Window N) (i j : Fin (N + 1))
+      (h : i.val < j.val) (tail : Plan ws cs) :
+      Plan (w :: ws) ((w.xs, w.skip i j) :: cs)
+
+/-- Independently keep or remove each chosen interval, preserving the tail. -/
+inductive Mix (tail : List Nat) : Choices → List Nat → Prop
+  | nil : Mix tail [] tail
+  | keep {x y z : List Nat} {cs : Choices} (h : Mix tail cs z) :
+      Mix tail ((x,y) :: cs) (x ++ z)
+  | skip {x y z : List Nat} {cs : Choices} (h : Mix tail cs z) :
+      Mix tail ((x,y) :: cs) (y ++ z)
+
+def original (tail : List Nat) : List (Window N) → List Nat
+  | [] => tail
+  | w :: ws => w.xs ++ original tail ws
+
+/-- One choice works for all subsets. The induction uses the state after the
+    original window, so later choices do not depend on any earlier deletion. -/
+theorem simultaneous (M : DFA N) (q : Fin N) (ws : List (Window N)) (tail : List Nat) :
+    ∃ cs, Plan ws cs ∧ ∀ z, Mix tail cs z → M.run q z = M.run q (original tail ws) := by
+  induction ws generalizing q with
+  | nil =>
+    refine ⟨[], .nil, ?_⟩
+    intro z hz
+    cases hz
+    rfl
+  | cons w ws ih =>
+    obtain ⟨i,j,hij,he⟩ := window_collision M q w
+    obtain ⟨cs,hcs,hm⟩ := ih (M.run q w.xs)
+    refine ⟨(w.xs,w.skip i j) :: cs, .cons w i j hij hcs, ?_⟩
+    intro z hz
+    cases hz with
+    | keep h =>
+      rw [original, DFA.run_append, DFA.run_append, hm _ h]
+    | skip h =>
+      rw [original, DFA.run_append, DFA.run_append, he, hm _ h]
+
+/-- Every observed outcome of a selected plan survives every finite bad chain. -/
+theorem safe_plan (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p tail : List Nat) (c : Option Nat) (ws : List (Window N))
+    (ha : M.accepts ⟨p ++ original tail ws, c⟩) :
+    ∃ cs, Plan ws cs ∧ ∀ z, Mix tail cs z →
+      M.accepts ⟨p ++ z, c⟩ ∧ ∀ path, checkBadChain ⟨p ++ z, c⟩ path = false := by
+  obtain ⟨cs,hp,hm⟩ := simultaneous M (M.run M.start p) ws tail
+  refine ⟨cs,hp,?_⟩
+  intro z hz
+  have hz' : M.accepts ⟨p ++ z, c⟩ := by
+    simp only [DFA.accepts, DFA.run_append] at ha ⊢
+    rwa [hm z hz]
+  refine ⟨hz',?_⟩
+  intro path
+  cases h : checkBadChain ⟨p ++ z, c⟩ path with
+  | false => rfl
+  | true => exact False.elim (badChain_rejected M hc hs _ _ h hz')
+
+/-- At least m+1 of the mixtures really differ in length. -/
+theorem length_chain {ws : List (Window N)} {cs : Choices} (hp : Plan ws cs)
+    (tail : List Nat) :
+    ∃ f : Nat → List Nat, (∀ i, i ≤ ws.length → Mix tail cs (f i)) ∧
+      (∀ i, i < ws.length → (f (i+1)).length < (f i).length) ∧
+      f 0 = original tail ws := by
+  induction hp with
+  | nil =>
+    refine ⟨fun _ => tail, fun _ _ => .nil, ?_, rfl⟩
+    simp
+  | @cons ws cs w i j h hp ih =>
+    obtain ⟨f,hf,hd,h0⟩ := ih
+    let g : Nat → List Nat
+      | 0 => w.xs ++ f 0
+      | k+1 => w.skip i j ++ f k
+    refine ⟨g, ?_, ?_, ?_⟩
+    · intro k hk
+      cases k with
+      | zero => exact .keep (hf 0 (Nat.zero_le _))
+      | succ k => exact .skip (hf k (by simp at hk; exact hk))
+    · intro k hk
+      cases k with
+      | zero =>
+        have := skip_shorter w i j h
+        simp only [g, List.length_append]
+        omega
+      | succ k =>
+        have := hd k (by simp at hk; exact hk)
+        simp only [g, List.length_append]
+        omega
+    · simp only [g, h0, original]
+
+def row (t : Nat) : Word :=
+  let a := iterPairs (columnSum digits196 3) 3 t
+  foldPrefix a.1 a.2
+
+private theorem seed_adm : Admissible 3 (columnSum digits196 3) := by
+  apply NormalizationBridge.canonical_admissible 196 digits196 3
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro i hi
+  have : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+  rcases this with rfl | rfl | rfl <;> decide
+
+theorem row_accepted (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7], some 18⟩) (t : Nat) : M.accepts (row t) := by
+  induction t with
+  | zero => exact hseed
+  | succ t ih => exact hc _ _ (iterPairs_admissible _ _ t seed_adm) ih
+
+theorem row_long (t k : Nat) (h : 8*k ≤ t+11) : k ≤ (row t).pairs.length := by
+  let q := columnSum digits196 3
+  have hw := width_lower_bound q 3 t seed_adm
+  change k ≤ (List.ofFn (fun i : Fin ((iterPairs q 3 t).1 / 2) =>
+    (iterPairs q 3 t).2 i.val)).length
+  rw [List.length_ofFn]
+  omega
+
+theorem split_windows (N m : Nat) (xs : List Nat) (h : m * N ≤ xs.length) :
+    ∃ (ws : List (Window N)) (tail : List Nat),
+      ws.length = m ∧ original tail ws = xs ∧ ∀ w ∈ ws, w.xs.length = N := by
+  induction m generalizing xs with
+  | zero => exact ⟨[], xs, rfl, rfl, by simp⟩
+  | succ m ih =>
+    rw [Nat.succ_mul] at h
+    have hlen : (xs.take N).length = N := by
+      rw [List.length_take, Nat.min_eq_left (show N ≤ xs.length by omega)]
+    let w : Window N :=
+      ⟨xs.take N, fun i => i.val, fun _ _ hi => hi,
+        fun i => by rw [hlen]; exact Nat.le_of_lt_succ i.isLt⟩
+    obtain ⟨ws,tail,hlen',he,hw⟩ := ih (xs.drop N) (by rw [List.length_drop]; omega)
+    refine ⟨w :: ws, tail, by simp only [List.length_cons, hlen'], ?_, ?_⟩
+    · rw [original, he]
+      exact List.take_append_drop N xs
+    · intro v hv
+      rcases List.mem_cons.mp hv with h | h
+      · subst v
+        exact hlen
+      · exact hw v h
+
+/-- At every sufficiently late time, protect the first pair and choose m
+    independent deletion intervals in consecutive N-pair windows. -/
+theorem actual_cubes (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7], some 18⟩) (t m : Nat) (ht : 8*(1+m*N) ≤ t+11) :
+    ∃ (p tail : List Nat) (ws : List (Window N)) (cs : Choices),
+      p.length = 1 ∧ ws.length = m ∧ (∀ w ∈ ws, w.xs.length = N) ∧
+      p ++ original tail ws = (row t).pairs ∧ Plan ws cs ∧
+      ∀ z, Mix tail cs z →
+        M.accepts ⟨p ++ z, (row t).center⟩ ∧
+        ∀ path, checkBadChain ⟨p ++ z, (row t).center⟩ path = false := by
+  have hw := row_long t (1+m*N) ht
+  obtain ⟨ws,tail,hm,he,hw'⟩ := split_windows N m ((row t).pairs.drop 1)
+    (by rw [List.length_drop]; omega)
+  let p := (row t).pairs.take 1
+  have ep : p ++ original tail ws = (row t).pairs := by
+    rw [he]
+    exact List.take_append_drop 1 _
+  have ha : M.accepts ⟨p ++ original tail ws, (row t).center⟩ := by
+    rw [ep]
+    exact row_accepted M hc hseed t
+  obtain ⟨cs,hc',h⟩ := safe_plan M hc hs p tail _ ws ha
+  refine ⟨p, tail, ws, cs, ?_, hm, hw', ep, hc', h⟩
+  dsimp only [p]
+  rw [List.length_take, Nat.min_eq_left (show 1 ≤ (row t).pairs.length by omega)]
+
+/-- An obstruction is wholly arithmetic. It does not quantify over DFAs. -/
+def Obstruction (K : Nat) : Prop :=
+  ∃ (t : Nat) (p tail : List Nat) (ws : List (Window K)),
+    p ++ original tail ws = (row t).pairs ∧
+    ∀ cs, Plan ws cs → ∃ z, Mix tail cs z ∧
+      ∃ path, checkBadChain ⟨p ++ z, (row t).center⟩ path = true
+
+theorem excludes_size (ho : Obstruction N) (M : DFA N) (hc : Closed M) (hs : Safe M) :
+    ¬ M.accepts ⟨[7], some 18⟩ := by
+  intro hseed
+  obtain ⟨t,p,tail,ws,he,h⟩ := ho
+  have ha : M.accepts ⟨p ++ original tail ws, (row t).center⟩ := by
+    rw [he]
+    exact row_accepted M hc hseed t
+  obtain ⟨cs,hcs,hm⟩ := safe_plan M hc hs p tail _ ws ha
+  obtain ⟨z,hz,path,hb⟩ := h cs hcs
+  have hf := (hm z hz).2 path
+  rw [hb] at hf
+  contradiction
+
+/-- Original one-window criterion, including nonconsecutive designated cuts. -/
+theorem one_window (t : Nat) (p tail : List Nat) (w : Window N)
+    (he : p ++ (w.xs ++ tail) = (row t).pairs)
+    (bad : ∀ i j : Fin (N + 1), i.val < j.val →
+      ∃ path, checkBadChain ⟨p ++ (w.skip i j ++ tail), (row t).center⟩ path = true) :
+    Obstruction N := by
+  refine ⟨t,p,tail,[w],he,?_⟩
+  intro cs hp
+  cases hp
+  rename_i i j h hnil
+  cases hnil
+  exact ⟨w.skip i j ++ tail, .skip .nil, bad i j h⟩
+
+#print axioms skip_shorter
+#print axioms window_collision
+#print axioms simultaneous
+#print axioms safe_plan
+#print axioms length_chain
+#print axioms row_accepted
+#print axioms row_long
+#print axioms split_windows
+#print axioms actual_cubes
+#print axioms excludes_size
+#print axioms one_window
+
+end Fusion196.DeletionWindows
