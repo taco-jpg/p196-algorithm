@@ -1,0 +1,285 @@
+name: Verify scoped checked archive intake PRs 527–532
+on:
+  push:
+    branches: [checkpoint/anchored-quotient-coverage-20261229]
+    paths: [.github/workflows/native-617-pr527-532-intake.yml]
+permissions:
+  contents: write
+concurrency:
+  group: native617-pr527-532-intake
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/checkpoint/anchored-quotient-coverage-20261229'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+      - name: Verify exact archived source and original replay receipts, then canonical maintenance gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: '1'
+          LEAN_NUM_THREADS: '1'
+        run: |
+          python3 -B - <<'PY'
+          import base64,gzip,hashlib,json,lzma,os,re,subprocess,sys,zipfile
+          from pathlib import Path
+          out=Path(os.environ["RUNNER_TEMP"])/"p196-native617-pr527-532";out.mkdir()
+          repo="repos/taco-jpg/p196-algorithm/git"
+          main="e768c5b48702faa91f19655cfb655d4b40c98bc8"
+          old="24312e308a8bac32b6d3105f1531c98e688690c3"
+          target="checkpoint/anchored-quotient-coverage-20261229"
+          prior="430b0ddc887c436fc443371724d2aa51479b6231"
+          workflow_head=os.environ["GITHUB_SHA"]
+          snapshots=[
+            (527,"2c3afee68a0f95a0908aad5f95f9918a929b41a4",old,"canonical-alternating-121",185),
+            (528,"b9d9f6e16f65d1e235770c8f36eaf5895f623dde",old,"nongrowing-nine-code",108),
+            (529,"fa7328b6a48c2e99a76c3d7e190debb0084da181",old,"x07-shared-exit",96),
+            (530,"6bbdab9cc7331988af0c2ec5802cb95482a9ce7f","78a8817c49a1b304c5fe20204c09e563c5a45d96","folded-mixed-guard",16),
+            (531,prior,old,"anchored-quotient-coverage",36),
+            (532,"f20785b47fe57e00efa2618927de9a54d5264fa9",old,"decimal-trailing-zero-profile",165)]
+          state={"main":main,"workflow_head":workflow_head,"snapshots":[],"independent_archival_receipt_checks":[],"gates":[],"refs_updated":False}
+          def save():
+              (out/"receipt.json").write_text(json.dumps(state,indent=2,sort_keys=True)+"\n")
+          def cmd(*args,input=None,check=True,cwd=None):
+              p=subprocess.run(args,input=input,stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd=cwd)
+              if check and p.returncode:
+                  print(p.stdout.decode(errors="replace"),p.stderr.decode(errors="replace"),flush=True)
+                  raise RuntimeError("command failed: "+repr(args))
+              return p
+          def git(*args):
+              return cmd("git",*args).stdout.decode().strip()
+          def remote(branch):
+              rows=git("ls-remote","origin","refs/heads/"+branch).split()
+              assert len(rows)==2 and rows[1]=="refs/heads/"+branch
+              return rows[0]
+          def sha(raw):return hashlib.sha256(raw).hexdigest()
+          def ph(path):return sha(path.read_bytes())
+          def load(path):return json.loads(path.read_text())
+          def exits(text):return len(re.findall(r"\bexit(?:_code)?(?:\s*[:=]\s*|\s+)0\b",text,re.I))
+          allowed={"propext","Classical.choice","Quot.sound"}
+          def audit(text):
+              got={}
+              for m in re.finditer(r"'([^'\n]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",text):
+                  a=set(x.strip() for x in (m.group(2) or "").split(",") if x.strip())
+                  assert a<=allowed,(m.group(1),a)
+                  assert m.group(1) not in got or got[m.group(1)]==a
+                  got[m.group(1)]=a
+              assert got,"No imported axiom reports"
+              return got
+          def record(n,**data):
+              state["independent_archival_receipt_checks"].append({"pr":n,**data});save()
+          def gate(name,argv):
+              row={"name":name,"command":argv};state["gates"].append(row);save()
+              p=out/(name+".log")
+              with p.open("wb") as f:
+                  r=subprocess.run(argv,stdout=f,stderr=subprocess.STDOUT)
+              raw=p.read_bytes()
+              row.update(exit=r.returncode,sha256=sha(raw),bytes=len(raw));save()
+              print(name,r.returncode,raw[-10000 if r.returncode else -1500:].decode(errors="replace"),flush=True)
+              if name=="catalog-write":assert r.returncode==0,name
+          save()
+          assert remote("main")==main and remote(target)==workflow_head
+          parents=[line.split()[1] for line in git("cat-file","-p",workflow_head).splitlines() if line.startswith("parent ")]
+          assert parents==[prior],parents
+          for x in sorted({main,old,*[s[1] for s in snapshots],*[s[2] for s in snapshots]}):
+              if cmd("git","cat-file","-e",x+"^{commit}",check=False).returncode:
+                  git("fetch","--no-tags","--depth=1","origin",x)
+          git("checkout","--detach",main)
+          assert not git("status","--porcelain")
+          roots={}
+          for number,source,base,rootname,count in snapshots:
+              root="research/checkpoints/"+rootname;roots[number]=Path(root)
+              paths=set(filter(None,cmd("git","diff","--name-only","--no-renames","-z",base,source).stdout.decode().split("\0")))
+              assert len(paths)==count and all(p.startswith(root+"/") for p in paths),(number,len(paths),paths)
+              if number!=530:
+                  assert not git("ls-tree","-r",main,"--",root),root
+              else:
+                  assert not git("diff","--name-only",base,main,"--",root),root
+              patch=cmd("git","diff","--binary","--no-renames",base,source).stdout
+              cmd("git","apply","--index","--binary","-",input=patch)
+              state["snapshots"].append({"pr":number,"source":source,"base":base,"source_tree":git("rev-parse",source+"^{tree}"),"changed_paths":count,"root":root,"patch_sha256":sha(patch)})
+          assert not git("diff","--name-only",main,"--","lean","tools",".github","reproduction")
+          assert not any(p.endswith(".lean") for p in git("diff","--cached","--name-only",main).splitlines())
+          # Bind all accepted #527 historical and new source hashes to recorded
+          # compiler/replay/audit logs; verify saved object carriers where retained.
+          r=roots[527];v=load(r/"evidence/manifest.json")
+          for name,f in v["files"].items():
+              p=r/"evidence"/name
+              assert p.is_file() and p.stat().st_size==f["bytes"] and ph(p)==f["sha256"],str(p)
+          counts=0;retained=0
+          for name,m in v["modules"].items():
+              assert ph(r/(name+".lean.in"))==m["source"] and ph(r/(name+"Audit.lean.in"))==m["audit"],name
+              t=(r/"evidence"/(name+".log")).read_text()
+              assert m["source"] in t and m["object"] in t and exits(t)>=3 and "lean4checker" in t,name
+              expected={k:set(a) for k,a in m["axioms"].items()}
+              assert audit(t)==expected,name
+              counts+=len(expected)
+              carrier=r/"evidence"/(name+".olean.gz.b64")
+              if carrier.is_file():
+                  assert sha(gzip.decompress(base64.b64decode(carrier.read_bytes())))==m["object"],name
+                  retained+=1
+          assert len(v["modules"])==12 and counts==67
+          r2=r/"continuation-r627";count2=0
+          for name in ["LowConstruct","LowEight","LowScalar","LowTotals","ScalarObstruction"]:
+              folder=r2/"evidence"/name;m=load(folder/"receipt.json");c=load(folder/"compile.json")
+              source=r2/(name+".lean.in");obj=r2/"objects"/(name+".olean.gz.b64")
+              assert c["exit_code"]==0 and c["source_sha256"]==m["source_sha256"]==ph(source)
+              assert c["object_sha256"]==m["object_sha256"]==sha(gzip.decompress(base64.b64decode(obj.read_bytes())))
+              assert {x["name"] for x in m["stages"]}=={"replay","audit"} and all(x["exit"]==0 and ph(folder/(x["name"]+".log"))==x["log_sha256"] for x in m["stages"])
+              count2+=len(audit((folder/"audit.log").read_text()))
+          assert count2==26
+          fresh=r2/"evidence/fresh-reproduction/verification.json"
+          assert fresh.is_file()
+          record(527,old_modules=12,old_endpoint_reports=counts,old_saved_objects=retained,new_modules=5,new_endpoint_reports=count2,new_saved_objects=5,fresh_reproduction_receipt_sha256=ph(fresh))
+          # #528 eight archived original objects and the six released native
+          # continuation compile/replay receipts; new object bytes are not
+          # claimed retained unless present.
+          r=roots[528];count=0
+          for name in ["NineCode","Deletion","OddSharp","OddOrbit","RecoverBit","Decoder","Physical","Entries"]:
+              folder=r/"logs"/name
+              source=ph(r/(name+".lean.in"));obj=sha(lzma.decompress((r/(name+".olean.xz")).read_bytes()))
+              c=(folder/"compile.log").read_text();k=(folder/"replay.log").read_text();a=(folder/"audit.log").read_text()
+              assert source in k and obj in k and all(exits(t)>=1 for t in [c,k,a]),name
+              count+=len(audit(a))
+          assert count==43
+          d=load(r/"depth-verification.json");aud=load(r/"logs/axiom_audit.json")
+          assert d["new_endpoints"]==50 and d["recovered_endpoints"]==9 and d["audit_endpoints"]==59
+          assert len(d["modules"])==6 and aud["exit"]==0 and aud["observed"]==aud["expected"]==59 and aud["missing"]==[] and aud["unexpected_axioms"]=={}
+          assert len(aud["axioms"])==59 and all(set(a)<=allowed for a in aud["axioms"].values())
+          assert audit((r/"logs/audit.log").read_text())=={k:set(a) for k,a in aud["axioms"].items()}
+          for m in d["modules"]:
+              name=m["module"].split(".")[-1];rec=load(r/"logs"/name/"receipt.json")
+              assert rec["source_sha256"]==m["source_sha256"]==ph(r/(name+".lean.in")) and rec["object_sha256"]==m["object_sha256"]
+              assert {s["name"] for s in m["stages"]}=={"compile","replay"} and all(s["exit"]==0 for s in m["stages"]) and all(s["exit"]==0 for s in rec["stages"])
+          record(528,old_modules=8,old_endpoint_reports=count,old_saved_objects=8,native_modules=6,native_endpoint_reports=59,native_compiler_replay_receipt_sha256=ph(r/"depth-verification.json"),native_object_custody="receipt identities only")
+          # #529 exact historical source and compressed object pins, with
+          # pending refinements still distinct. Do not invent missing objects.
+          r=roots[529];sources={}
+          for p in r.rglob("*.lean.in"):
+              sources.setdefault(p.name.removesuffix(".in"),[]).append(ph(p))
+          objects={}
+          for zpath in sorted((r/"objects").glob("*.zip")):
+              with zipfile.ZipFile(zpath) as z:
+                  assert z.testzip() is None
+                  for name in z.namelist():
+                      if name.endswith(".olean"):
+                          objects.setdefault(Path(name).name,[]).append(sha(z.read(name)))
+          def pin(path,expected):
+              name=Path(path).name
+              got=sources.get(name,[]) if name.endswith(".lean") else objects.get(name,[])
+              assert expected in got,(path,expected,got)
+          h=load(r/"hashes.json")
+          for path,expected in h.items():pin(path,expected)
+          for p in sorted((r/"pins").glob("*.json")):
+              for path,expected in load(p).items():pin(path,expected)
+          for name,compileid,auditid in [("ExitHistory","0f90bbe39d5a","f7185b86086a"),("ExitBlocks","5c5eacc50fc2","7e0206cb311f"),("ExitDelay","527a5ebb20e2","3d3ac7e3cf9b")]:
+              c=(r/"log"/(name+"-"+compileid+"-resume")/"compile.log").read_text()
+              k=(r/"log"/(name+"-"+compileid+"-resume")/"replay.log").read_text()
+              a=(r/"log"/(name+"Audit-"+auditid+"-resume")/"audit.log").read_text()
+              assert all(exits(t)>=1 for t in [c,k,a]),name
+              audit(a)
+          record(529,original_hash_entries=len(h),new_pin_files=len(list((r/"pins").glob("*.json"))),retained_object_names=len(objects),accepted_source_snapshot=snapshots[2][1],later_compile_only_pending_not_included=True)
+          # #530 exact independent archived review of seven successful modules.
+          r=roots[530];reports=0
+          for name in ["MixedCarry","MixedCut","MixedArray","MixedFilter","MixedTransfer","MixedShort","MixedWeight"]:
+              p=r/(name+".lean.in")
+              if not p.is_file():p=r/"draft"/(name+".lean.in")
+              source=ph(p);obj=sha(gzip.decompress((r/"objects"/(name+".olean.gz")).read_bytes()))
+              logs=[]
+              for lp in (r/"logs").glob("*.log"):
+                  t=lp.read_text()
+                  if source in t and obj in t and "lean4checker "+name in t and exits(t)>=3:
+                      logs.append(t)
+              assert logs,name
+              reports+=len(audit(max(logs,key=len)))
+          assert reports==44
+          assert (r/"draft/MixedStrict.lean.in").is_file() and not (r/"objects/MixedStrict.olean.gz").exists()
+          record(530,checked_modules=7,endpoint_reports=reports,retained_objects=7,uncompiled_MixedStrict="distinct historical draft; no proof credit")
+          # #531 all four source/object transports bound to successful receipts.
+          r=roots[531];reports=0
+          for name,attempt in [("FiberLayout","a"),("AnchoredRows","b"),("BudgetCoverage","a"),("ArrayTransport","a")]:
+              source=ph(r/"proof"/(name+".lean.in"));obj=sha(lzma.decompress(base64.b64decode((r/"objects"/(name+".olean.xz.b64")).read_bytes())))
+              texts=[(r/"receipts"/(name+"-"+attempt+"-"+kind+".txt")).read_text() for kind in ["compile","replay","audit"]]
+              assert all(exits(t)>=1 and source in t for t in texts) and all(obj in t for t in texts[1:]),name
+              reports+=len(audit(texts[2]))
+          record(531,checked_modules=4,endpoint_reports=reports,retained_objects=4)
+          # #532 accepted earlier snapshot only, not current pending continuation.
+          r=roots[532];objects=sorted((r/"objects").glob("*.olean.gz"));assert len(objects)==27
+          reports=0
+          for objfile in objects:
+              name=objfile.name.removesuffix(".olean.gz")
+              source=ph(r/(name+".lean.in"));obj=sha(gzip.decompress(objfile.read_bytes()))
+              matches=[]
+              for log in sorted((r/"log").glob(name+".*.check.log")):
+                  t=log.read_text()
+                  if source in t and obj in t and "lean4checker" in t and exits(t)>=2:
+                      matches.append(t)
+              assert matches,name
+              reports+=len(audit(max(matches,key=len)))
+          assert reports==109
+          record(532,checked_modules=27,endpoint_reports=reports,retained_objects=27,later_pending_handoff_not_included=True)
+          # Add explicit publication scope without modifying original hash-pinned
+          # source/receipt/README payloads or giving proof credit to drafts.
+          note=roots[531]/"ARCHIVAL_INTAKE_527_532.md"
+          assert not note.exists()
+          note.write_text("# Verified archival intake: PRs 527–532\n\nThese six exact checkpoint snapshots are historical inactive research evidence, not newly activated Lean modules or a new kernel replay. Original authors and every recorded dependency remain credited. The gate independently checks source bytes, saved original compile/replay/axiom receipts and retained object identities where present, plus the maintained canonical repository catalog and checks. The decimal 196 problem remains undecided.\n\n"+ "\n".join("- [PR "+str(n)+", exact source "+s[:12]+"](https://github.com/taco-jpg/p196-algorithm/tree/"+s+"/research/checkpoints/"+root+")." for n,s,_,root,_ in snapshots)+"\n\nPR 528 includes the later released verified Depth/Reachability/Safety packet. PR 529 and 532 later compile-only or uncompiled handoffs are not absorbed by this snapshot. PR 530's MixedStrict remains an explicitly uncompiled historical draft, distinct from the seven checked modules. No new proof credit is given to any draft, failed attempt, or archive transport alone. No active Lean input, registry, toolchain, verifier, or theorem statement was changed.\n")
+          git("add","--",str(note))
+          state["source_tree"]=git("write-tree");save()
+          commits={"4d4dd7f7a6b7310187c28fd19a79ecd81b584b27","ac6c154bdc8d5c9a4dafc08ffba9e34579f28476","39e7ef50f24e0034472ea72c41fae81991c9eba7","3f9c7b11fd03445bef34094afc33fdd6512778e1","8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7","9ff57c54751da220f1d2b1bac9e7774ccca7d0e6","c479ac69d22ef7313c70b64769ce94ab1021c59f","e879d8e8ca113534f8f0ad56649d1719d42c3b74","ea713112f7766907e748751b1c599da42edd0c15","f53d96cfc8711d27bf2c3088667bcd0af26a66ed"}
+          for path in Path(".").rglob("source_manifest.json"):
+              v=load(path);s=v.get("verified_source_commit") or v.get("source_commit")
+              if s:
+                  assert re.fullmatch(r"[0-9a-f]{40}",s);commits.add(s)
+          for s in sorted(commits):
+              if cmd("git","cat-file","-e",s+"^{commit}",check=False).returncode:git("fetch","--no-tags","--depth=1","origin",s)
+          sys.path.insert(0,str(Path("tools").resolve()))
+          from research_catalog import OUTPUTS
+          outputs=set(OUTPUTS)
+          gate("catalog-write",["python3","-B","tools/research_catalog.py","--write"])
+          assert set(git("diff","--name-only").splitlines())<=outputs
+          git("add","--",*sorted(outputs))
+          checked=git("write-tree");state["checked_tree"]=checked;state["checked_tree_entries_sha256"]=sha(cmd("git","ls-tree","-rz","--full-tree",checked).stdout);save()
+          for name,argv in [
+            ("maintenance",["python3","-B","-m","unittest","discover","-s","tools","-p","test_*.py"]),
+            ("u44",["python3","-B","calculation/new_structures/U44/test_alert_check.py"]),
+            ("catalog-check",["python3","-B","tools/research_catalog.py","--check"]),
+            ("references",["python3","-B","tools/check_references.py","--check"]),
+            ("checkpoints",["python3","-B","tools/audit_checkpoints.py","--check"]),
+            ("preservation",["python3","-B","tools/audit_preservation.py","--check"]),
+            ("language",["python3","-B","tools/check_documentation_language.py","--check"]),
+            ("changed-verification",["python3","-B","tools/verify.py","--changed",main])]:gate(name,argv)
+          assert all(g.get("exit")==0 for g in state["gates"]),[(g["name"],g.get("exit")) for g in state["gates"]]
+          assert not git("diff","--name-only") and not git("ls-files","--others","--exclude-standard")
+          assert git("write-tree")==checked and remote("main")==main and remote(target)==workflow_head
+          diff=cmd("git","diff","--cached","--raw","--no-abbrev","--no-renames","-z",main).stdout.split(b"\0")
+          assert diff[-1]==b"" and len(diff[:-1])%2==0
+          entries=[];uploaded=[]
+          for meta,pathbytes in zip(diff[:-1:2],diff[1:-1:2]):
+              oldmode,mode,oldsha,oid,status=meta.decode().lstrip(":").split();p=pathbytes.decode()
+              if mode=="000000":
+                  entries.append({"path":p,"mode":oldmode,"type":"blob","sha":None});continue
+              assert mode in ("100644","100755","120000"),p
+              if p in outputs or p==str(note):
+                  raw=cmd("git","cat-file","blob",oid).stdout
+                  req=json.dumps({"content":base64.b64encode(raw).decode(),"encoding":"base64"}).encode()
+                  stored=cmd("gh","api","--method","POST",repo+"/blobs","--input","-","--jq",".sha",input=req).stdout.decode().strip()
+                  assert stored==oid,(p,oid,stored);uploaded.append({"path":p,"sha":oid,"sha256":sha(raw),"bytes":len(raw)})
+              entries.append({"path":p,"mode":mode,"type":"blob","sha":oid})
+          req={"base_tree":git("rev-parse",main+"^{tree}"),"tree":entries}
+          stored=cmd("gh","api","--method","POST",repo+"/trees","--input","-","--jq",".sha",input=json.dumps(req).encode()).stdout.decode().strip()
+          assert stored==checked,(stored,checked)
+          state.update(remote_tree=stored,uploaded=uploaded,changed_paths=len(entries),all_gates_passed=True);save()
+          print("PASS checked remote six-snapshot archive intake",stored,"refs updated: false",flush=True)
+          PY
+      - name: Preserve exact verification and archive-identity receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native617-pr527-532-verification-${{ github.run_id }}
+          path: ${{ runner.temp }}/p196-native617-pr527-532
+          if-no-files-found: error
+          retention-days: 90
