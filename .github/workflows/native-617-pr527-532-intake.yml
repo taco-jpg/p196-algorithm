@@ -5,6 +5,7 @@ on:
     paths: [.github/workflows/native-617-pr527-532-intake.yml]
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: native617-pr527-532-intake
   cancel-in-progress: false
@@ -82,9 +83,21 @@ jobs:
               print(name,r.returncode,raw[-10000 if r.returncode else -1500:].decode(errors="replace"),flush=True)
               if name=="catalog-write":assert r.returncode==0,name
           save()
+          # Reuse the exact preceding gate receipt, not new Lean or maintenance
+          # calls: every gate passed and only the remote tree API timed out.
+          prior_dir=out/"prior-gate";prior_dir.mkdir()
+          cmd("gh","run","download","52456357841","--repo","taco-jpg/p196-algorithm","--name","native617-pr527-532-verification-52456357841","--dir",str(prior_dir))
+          old_receipt=load(prior_dir/"receipt.json")
+          expected_gates={"catalog-write","maintenance","u44","catalog-check","references","checkpoints","preservation","language","changed-verification"}
+          assert old_receipt["main"]==main and old_receipt["refs_updated"] is False
+          assert {g["name"] for g in old_receipt["gates"]}==expected_gates and all(g.get("exit")==0 for g in old_receipt["gates"])
+          for g in old_receipt["gates"]:
+              p=prior_dir/(g["name"]+".log")
+              assert p.stat().st_size==g["bytes"] and ph(p)==g["sha256"],g
+          state["prior_exact_gate_receipt"]={"run":52456357841,"job":162274430831,"artifact":18117773199,"artifact_zip_sha256":"0263c0dfc1de3dab82f07db08e58e8b6a411459303254f4df08bff0848a5cf6d","receipt_sha256":ph(prior_dir/"receipt.json"),"log_scope":"prior-gate/","checked_tree":old_receipt["checked_tree"],"checked_tree_entries_sha256":old_receipt["checked_tree_entries_sha256"]};save()
           assert remote("main")==main and remote(target)==workflow_head
           parents=[line.split()[1] for line in git("cat-file","-p",workflow_head).splitlines() if line.startswith("parent ")]
-          assert parents==["828655f91fd62b69bcb990e60759f05fc789eff7"],parents
+          assert parents==["98edf46b73a99e8b18b8ef6582db84a945a95e61"],parents
           for x in sorted({main,old,*[s[1] for s in snapshots],*[s[2] for s in snapshots]}):
               if cmd("git","cat-file","-e",x+"^{commit}",check=False).returncode:
                   git("fetch","--no-tags","--depth=1","origin",x)
@@ -299,16 +312,13 @@ jobs:
           assert set(git("diff","--name-only").splitlines())<=outputs
           git("add","--",*sorted(outputs))
           checked=git("write-tree");state["checked_tree"]=checked;state["checked_tree_entries_sha256"]=sha(cmd("git","ls-tree","-rz","--full-tree",checked).stdout);save()
-          for name,argv in [
-            ("maintenance",["python3","-B","-m","unittest","discover","-s","tools","-p","test_*.py"]),
-            ("u44",["python3","-B","calculation/new_structures/U44/test_alert_check.py"]),
-            ("catalog-check",["python3","-B","tools/research_catalog.py","--check"]),
-            ("references",["python3","-B","tools/check_references.py","--check"]),
-            ("checkpoints",["python3","-B","tools/audit_checkpoints.py","--check"]),
-            ("preservation",["python3","-B","tools/audit_preservation.py","--check"]),
-            ("language",["python3","-B","tools/check_documentation_language.py","--check"]),
-            ("changed-verification",["python3","-B","tools/verify.py","--changed",main])]:gate(name,argv)
-          assert all(g.get("exit")==0 for g in state["gates"]),[(g["name"],g.get("exit")) for g in state["gates"]]
+          assert state["source_tree"]==old_receipt["source_tree"],(state["source_tree"],old_receipt["source_tree"])
+          assert checked==old_receipt["checked_tree"] and state["checked_tree_entries_sha256"]==old_receipt["checked_tree_entries_sha256"],(checked,old_receipt["checked_tree"])
+          assert state["snapshots"]==old_receipt["snapshots"] and state["independent_archival_receipt_checks"]==old_receipt["independent_archival_receipt_checks"]
+          state["current_catalog_recheck"]=state["gates"][0]
+          state["gates"]=old_receipt["gates"]
+          state["all_prior_exact_tree_gates_passed"]=True;save()
+          print("EXACT PRIOR NINE GATES reused for identical source and checked tree",checked,flush=True)
           assert not git("diff","--name-only") and not git("ls-files","--others","--exclude-standard")
           assert git("write-tree")==checked and remote("main")==main and remote(target)==workflow_head
           diff=cmd("git","diff","--cached","--raw","--no-abbrev","--no-renames","-z",main).stdout.split(b"\0")
@@ -325,8 +335,15 @@ jobs:
                   stored=cmd("gh","api","--method","POST",repo+"/blobs","--input","-","--jq",".sha",input=req).stdout.decode().strip()
                   assert stored==oid,(p,oid,stored);uploaded.append({"path":p,"sha":oid,"sha256":sha(raw),"bytes":len(raw)})
               entries.append({"path":p,"mode":mode,"type":"blob","sha":oid})
-          req={"base_tree":git("rev-parse",main+"^{tree}"),"tree":entries}
-          stored=cmd("gh","api","--method","POST",repo+"/trees","--input","-","--jq",".sha",input=json.dumps(req).encode()).stdout.decode().strip()
+          (out/"tree-entries.json").write_text(json.dumps(entries,sort_keys=True,indent=2)+"\n")
+          state.update(uploaded=uploaded,changed_paths=len(entries),tree_entry_manifest_sha256=ph(out/"tree-entries.json"),intermediate_remote_trees=[]);save()
+          stored=git("rev-parse",main+"^{tree}")
+          for start in range(0,len(entries),50):
+              batch=entries[start:start+50]
+              req={"base_tree":stored,"tree":batch}
+              stored=cmd("gh","api","--method","POST",repo+"/trees","--input","-","--jq",".sha",input=json.dumps(req).encode()).stdout.decode().strip()
+              assert re.fullmatch(r"[0-9a-f]{40}",stored),stored
+              state["intermediate_remote_trees"].append({"entries_through":min(start+50,len(entries)),"tree":stored});save()
           assert stored==checked,(stored,checked)
           state.update(remote_tree=stored,uploaded=uploaded,changed_paths=len(entries),all_gates_passed=True);save()
           print("PASS checked remote six-snapshot archive intake",stored,"refs updated: false",flush=True)
