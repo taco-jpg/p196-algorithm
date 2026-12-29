@@ -1,0 +1,96 @@
+import LiteralReversalSignatureControl
+import LiteralSeamStock
+namespace Fusion196.LiteralPhysicalStableCone
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon Fusion196.LiteralSeamStock
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle iter iter_A flat_local growth_local flat_uniform growth_uniform)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A literal homogeneous subrun in the first folded half of the original
+physical row, with its absolute starting column and width. Maximality is
+not asserted: normalization may absorb a same-label neighboring run. -/
+def BandAt (row : Row) (t a n x : Nat) : Prop :=
+  a+n≤(rowOrbit row t).size/2 ∧ ∀ j<n,(rowOrbit row t).col (a+j)=x
+
+/-- True shared-clock step: flat loses one copy at each boundary; growth
+only needs predecessor/current stable inputs, so loses just one at the
+left boundary. These are guaranteed central descendants, not the full
+maximal output run; the actual boundary outputs may extend it. -/
+theorem band_step (row : Row) (t a n x : Nat) (hx : A x)
+    (h : BandAt row t a (n+2) x) : BandAt row (t+1) (a+1) (n+rowOver row t) (toggle x) := by
+  have hw:=row_width_step row t
+  have hg:=row_over_bit row t
+  have hsz:=h.1
+  constructor
+  · omega
+  · intro j hj
+    let i:=a+1+j
+    have hi : 0<i := by dsimp [i];omega
+    have hn : i<(rowOrbit row t).size := by dsimp [i];omega
+    have hl : (rowOrbit row t).col (i-1)=x := by
+      have he : i-1=a+j := by dsimp [i];omega
+      rw [he]
+      exact h.2 j (by omega)
+    have hm : (rowOrbit row t).col i=x := by
+      have he : i=a+(j+1) := by dsimp [i];omega
+      rw [he]
+      exact h.2 (j+1) (by omega)
+    change (rowOrbit row (t+1)).col i=toggle x
+    rcases hg with h0|h1
+    · have hj' : i+1<(rowOrbit row t).size := by dsimp [i];omega
+      have hr : (rowOrbit row t).col (i+1)=x := by
+        have he : i+1=a+(j+2) := by dsimp [i];omega
+        rw [he]
+        exact h.2 (j+2) (by omega)
+      exact row_uniform_step row t i x hi hj' hx hl hm hr
+    · change nextColumns (rowOrbit row t).col (rowOrbit row t).size i=toggle x
+      rw [growth_local _ _ (rowOrbit row t).ok i hi hn h1 (hl.symm ▸ hx) (hm.symm ▸ hx),hl,hm]
+      exact growth_uniform x hx
+
+def growthStock (row : Row) (t : Nat) : Nat→Nat
+  | 0=>0
+  | d+1=>growthStock row t d+rowOver row (t+d)
+
+theorem growth_stock_bound (row : Row) (t d : Nat) : growthStock row t d≤d := by
+  induction d with
+  | zero => simp [growthStock]
+  | succ d ih =>
+    have hh:=row_over_bit row (t+d)
+    simp only [growthStock]
+    omega
+
+/-- Exact finite-horizon surviving marked core, with the real accumulated
+shared overflow credit. Reserve 2D copies to guarantee m surviving every
+step, and each growth step saves one additional copy. No independent carry
+schedule or choice of unrelated occurrences. -/
+theorem band_finite_horizon (row : Row) (t a m D x : Nat) (hx : A x)
+    (h : BandAt row t a (m+2*D) x) :
+    ∀ d≤D,BandAt row (t+d) (a+d) (m+2*(D-d)+growthStock row t d) (iter x d) := by
+  intro d hd
+  induction d with
+  | zero => simpa [growthStock,iter] using h
+  | succ d ih =>
+    have hh:=ih (by omega)
+    have he : m+2*(D-d)+growthStock row t d=(m+2*(D-(d+1))+growthStock row t d)+2 := by omega
+    rw [he] at hh
+    have hs:=band_step row (t+d) (a+d) (m+2*(D-(d+1))+growthStock row t d) (iter x d) (iter_A x d hx) hh
+    simpa [growthStock,iter,Nat.add_assoc] using hs
+
+/-- Recover the literal folded-half factor from a genuine physical core. -/
+theorem band_literal_factor (row : Row) (t a n x : Nat) (h : BandAt row t a n x) :
+    ∃ p q : List Nat,p.length=a∧(rowOrbit row t).word.pairs=p++List.replicate n x++q := by
+  let xs:=(rowOrbit row t).word.pairs
+  have hx : xs.length=(rowOrbit row t).size/2 := by simp [xs,Row.word,foldPrefix]
+  have hlen:=h.1
+  have he (j : Nat) (hj : j<(List.replicate n x).length) :
+      xs[a+j]?.getD 0=(List.replicate n x)[j]?.getD 0 := by
+    have hj' : j<n := by simpa using hj
+    have hi : a+j<xs.length := by omega
+    rw [List.getElem?_eq_getElem hi,List.getElem?_replicate_of_lt hj']
+    have hcol : xs[a+j]=(rowOrbit row t).col (a+j) := by simp [xs,Row.word,foldPrefix]
+    rw [Option.getD_some,Option.getD_some,hcol,h.2 j hj']
+  refine ⟨xs.take a,xs.drop (a+n),by simp;omega,?_⟩
+  simpa using exact_local_factor xs (List.replicate n x) a (by simp;omega) he
+
+end Fusion196.LiteralPhysicalStableCone

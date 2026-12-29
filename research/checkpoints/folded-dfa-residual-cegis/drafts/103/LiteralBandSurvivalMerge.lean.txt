@@ -1,0 +1,115 @@
+import LiteralPhysicalStableCone
+import LiteralOpposedConcat
+namespace Fusion196.LiteralBandSurvivalMerge
+open Agent107.FoldedTransducer Agent107.FoldedDFA Fusion196.PhysicalLanguage Fusion196.PrefixHorizon Fusion196.LiteralCofinalSeamRealization
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralChainInterval Fusion196.LiteralOpposedAlternations
+open Fusion196.LiteralOpposedConcat Fusion196.LiteralCofinalRightSkeleton Fusion196.LiteralPhysicalStableCone Fusion196.LiteralReversalSignature Fusion196.LiteralReversalSignatureControl
+open Fusion196.LiteralRightRunSkeleton
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle iter iter_A toggle_twice)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 6000
+
+/-- Nonempty surviving subrun above threshold B lies in some actual maximal
+qualified run, hence its label occurs in the actual whole-row signature. -/
+theorem band_label_in_signature (row : Row) (t a n x B : Nat) (hB : 0<B)
+    (hx : A x) (hn : B≤n) (h : BandAt row t a n x) : x∈rowSignature row t B := by
+  obtain ⟨p,q,_,he⟩:=band_literal_factor row t a n x h
+  obtain ⟨ps,hps,hp,_⟩:=literal_canonical_runs p
+  obtain ⟨qs,hqs,hq,_⟩:=literal_canonical_runs q
+  have hc : Canonical [(x,n)] := by simp [Canonical,RunSeparated];omega
+  have hlong : longLabels B [(x,n)]=[x] := by
+    rw [long_labels_cons,if_pos (show qualifies B (x,n) from ⟨hx,hn⟩)]
+    rfl
+  obtain ⟨cs,hcs,hcword,_,hsub,_⟩:=canonical_concat_sublist ps [(x,n)] hps hc B
+  obtain ⟨rs,hrs,hrword,hsub',_,_⟩:=canonical_concat_sublist cs qs hcs hqs B
+  have hex : renderRuns rs=(rowOrbit row t).word.pairs := by
+    rw [hrword,hcword,hp,hq,he]
+    simp [renderRuns,List.append_assoc]
+  rw [signature_of_exact_runs row t B rs hrs hex]
+  exact (hsub.trans hsub').subset (by simp [hlong])
+
+theorem robust_band_visible (row : Row) (t a B D x : Nat) (hB : 0<B) (hx : A x)
+    (h : BandAt row t a (B+2*D) x) : ∀ d≤D,iter x d∈rowSignature row (t+d) B := by
+  intro d hd
+  exact band_label_in_signature _ _ _ _ _ _ hB (iter_A x d hx) (by omega) (band_finite_horizon row t a B D x hx h d hd)
+
+/-- Opposite stable labels remain opposite after every phase flip. -/
+theorem iter_opposed (x y d : Nat) (hx : A x) (hy : A y) (hne : x≠y) : iter x d≠iter y d := by
+  induction d with
+  | zero => exact hne
+  | succ d ih =>
+    intro he
+    change toggle (iter x d)=toggle (iter y d) at he
+    have h1:=congrArg toggle he
+    rw [toggle_twice _ (iter_A x d hx),toggle_twice _ (iter_A y d hy)] at h1
+    exact ih h1
+
+/-- The exact marked descendants of disjoint starting bands stay disjoint.
+This does not mean their maximal containing runs are distinct, unless
+opposite labels (or an intervening mismatch) guarantee that. -/
+theorem ordered_band_survival (row : Row) (t a b m n D x y : Nat)
+    (hx : A x) (hy : A y) (hord : a+m+2*D≤b)
+    (h1 : BandAt row t a (m+2*D) x) (h2 : BandAt row t b (n+2*D) y) :
+    ∀ d≤D,
+      BandAt row (t+d) (a+d) (m+2*(D-d)+growthStock row t d) (iter x d)∧
+      BandAt row (t+d) (b+d) (n+2*(D-d)+growthStock row t d) (iter y d)∧
+      a+d+(m+2*(D-d)+growthStock row t d)≤b+d := by
+  intro d hd
+  refine ⟨band_finite_horizon row t a m D x hx h1 d hd,band_finite_horizon row t b n D y hy h2 d hd,?_⟩
+  have hg:=growth_stock_bound row t d
+  omega
+
+/-- Two nonempty opposed descendant cores cannot be inside the same
+uniform physical interval and hence cannot merge into one maximal run. -/
+theorem opposed_bands_no_merge (row : Row) (t a b m n x y : Nat)
+    (hm : 0<m) (hn : 0<n) (hxy : x≠y)
+    (h1 : BandAt row t a m x) (h2 : BandAt row t b n y) :
+    ¬∃ c l z,c≤a∧a<c+l∧c≤b∧b<c+l∧BandAt row t c l z := by
+  rintro ⟨c,l,z,hca,ha,hcb,hb,h⟩
+  have hxa:=h1.2 0 hm
+  have hyb:=h2.2 0 hn
+  have hx' := h.2 (a-c) (by omega)
+  have hy' := h.2 (b-c) (by omega)
+  rw [show c+(a-c)=a by omega] at hx'
+  rw [show c+(b-c)=b by omega] at hy'
+  simp only [Nat.add_zero] at hxa hyb
+  exact hxy ((hxa.symm.trans hx').trans (hy'.symm.trans hyb))
+
+/-- For ordered same-label actual subruns, exact merger criterion: the
+whole connecting interval is homogeneous iff every intervening cell
+has the same label. No inference from clock or mere length. -/
+theorem equal_band_merge_iff (row : Row) (t a b m n x : Nat)
+    (hord : a+m≤b) (h1 : BandAt row t a m x) (h2 : BandAt row t b n x) :
+    BandAt row t a (b+n-a) x ↔ ∀ i,a+m≤i→i<b→(rowOrbit row t).col i=x := by
+  constructor
+  · intro h i hi hj
+    have he:=h.2 (i-a) (by omega)
+    rwa [show a+(i-a)=i by omega] at he
+  · intro h
+    refine ⟨by have :=h2.1;omega,?_⟩
+    intro j hj
+    by_cases hl : j<m
+    · exact h1.2 j hl
+    by_cases hr : a+j<b
+    · exact h (a+j) (by omega) hr
+    · have he:=h2.2 (a+j-b) (by omega)
+      rwa [show b+(a+j-b)=a+j by omega] at he
+
+/-- Concrete original growth: two distinct eight-cell 6-runs separated by15
+merge into one maximal 12-run. Both robust cores survive, but identities
+merge because the intermediate output is homogeneous. -/
+def mergeWord : Word := ⟨[10]++List.replicate 8 6++[15]++List.replicate 8 6,none⟩
+theorem merge_physical : Physical mergeWord := by
+  simp [mergeWord,Physical,PrefixValid,Agent107.FoldedDFA.Encoding.CenterValid,List.mem_replicate]
+def mergeRow : Row:=wordRow mergeWord merge_physical
+
+theorem same_label_actual_merge :
+    rowOver mergeRow 0=1∧(rowOrbit mergeRow 1).word=⟨[1,7]++List.replicate 16 12,some 12⟩∧
+    rowSignature mergeRow 0 3=[6,6]∧rowSignature mergeRow 1 3=[12] := by
+  have hs:=signature_of_exact_runs mergeRow 0 3 [(10,1),(6,8),(15,1),(6,8)] (by simp [Canonical,RunSeparated]) (by decide)
+  have ht:=signature_of_exact_runs mergeRow 1 3 [(1,1),(7,1),(12,16)] (by simp [Canonical,RunSeparated]) (by decide)
+  exact ⟨by decide,by decide,hs.trans (by decide),ht.trans (by decide)⟩
+
+end Fusion196.LiteralBandSurvivalMerge
