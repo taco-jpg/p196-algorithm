@@ -1,0 +1,421 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+import P196.FoldedDFAMonitor.SafetyRows
+
+/-!
+Original folded words and exact bad horizons. A profile records the outcomes
+of the original BadWord test after each of 0,...,h transitions. The induction
+threads both choices of the unknown incoming high carry through the prefix.
+No bound on the width is used.
+-/
+namespace Fusion196.PrefixHorizon
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1500000
+
+def Hit : Nat → Nat → (Nat → Nat) → Prop
+  | 0, L, q => BadWord L q
+  | i+1, L, q => Hit i (nextWidth q L) (nextColumns q L)
+
+def Clear (h L : Nat) (q : Nat → Nat) : Prop := ∀ i, i ≤ h → ¬ Hit i L q
+
+structure Reader (A : Type) where
+  root : A
+  step : A → Nat → A
+  pool : List A
+  startIn : root ∈ pool
+  stay : ∀ a, a ∈ pool → ∀ x, step a x ∈ pool
+
+variable {A : Type} (d : Reader A)
+
+def Reader.scan (xs : List Nat) : A := xs.foldl d.step d.root
+
+def cross {B : Type} (xs : List A) (ys : List B) : List (A × B) :=
+  xs.flatMap (fun x => ys.map (fun y => (x,y)))
+
+theorem cross_in {B : Type} {xs : List A} {ys : List B} {a : A} {b : B}
+    (ha : a ∈ xs) (hb : b ∈ ys) : (a,b) ∈ cross xs ys :=
+  List.mem_flatMap.mpr ⟨a, ha, List.mem_map.mpr ⟨b,hb,rfl⟩⟩
+
+def base : Reader MonitorState where
+  root := .m0
+  step := monitorStep
+  pool := monitorStates
+  startIn := MonitorProof.monitor_state_mem _
+  stay := fun _ _ _ => MonitorProof.monitor_state_mem _
+
+abbrev Branch (X : Type) := State × X
+abbrev Frame (X : Type) := MonitorState × Nat × Branch X × Branch X
+
+def pick (f : Frame A) (b : Nat) : Branch A :=
+  if b = 0 then f.2.2.1 else f.2.2.2
+
+def extend (z : Branch A) (x b : Nat) : Branch A :=
+  let t := nextState z.1 x b
+  if Transition z.1 x t then (t,d.step z.2 (emit z.1 x b)) else (initial 0, d.root)
+
+def advance (f : Frame A) (x : Nat) : Frame A :=
+  (monitorStep f.1 x, min 1 ((x + f.2.1) / 10),
+   extend d (pick f ((x+0)/10)) x 0,
+   extend d (pick f ((x+1)/10)) x 1)
+
+def arms : List (Branch A) := cross Table.states d.pool
+
+theorem arm_in (z : Branch A) (x b : Nat)
+    (hz : z.1 ∈ Table.states ∧ z.2 ∈ d.pool) :
+    extend d z x b ∈ arms d := by
+  unfold extend
+  dsimp only
+  split
+  · rename_i he
+    exact cross_in (Table.states_closed _ _ _ hz.1 he) (d.stay _ hz.2 _)
+  · exact cross_in (Table.starts_mem 0 (by decide)) d.startIn
+
+theorem arm_parts {z : Branch A} (hz : z ∈ arms d) :
+    z.1 ∈ Table.states ∧ z.2 ∈ d.pool := by
+  obtain ⟨s, hs, h⟩ := List.mem_flatMap.mp hz
+  obtain ⟨a, ha, rfl⟩ := List.mem_map.mp h
+  exact ⟨hs, ha⟩
+
+def higher : Reader (Frame A) where
+  root := (.m0, 0, (initial 0, d.root), (initial 1, d.root))
+  step := advance d
+  pool := cross monitorStates (cross [0,1] (cross (arms d) (arms d)))
+  startIn := cross_in (MonitorProof.monitor_state_mem _) (cross_in (by simp)
+    (cross_in (cross_in (Table.starts_mem 0 (by decide)) d.startIn)
+      (cross_in (Table.starts_mem 1 (by decide)) d.startIn)))
+  stay := by
+    intro f hf x
+    obtain ⟨m, _, hm⟩ := List.mem_flatMap.mp hf
+    obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hm
+    obtain ⟨n, _, hn⟩ := List.mem_flatMap.mp hr
+    obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hn
+    obtain ⟨a, ha, hb'⟩ := List.mem_flatMap.mp hs
+    obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hb'
+    have h : ∀ k, pick (m,n,a,b) k ∈ arms d := by
+      intro k
+      unfold pick
+      split
+      · exact ha
+      · exact hb
+    exact cross_in (MonitorProof.monitor_state_mem _) (cross_in (by simp; omega)
+      (cross_in (arm_in d _ _ _ (arm_parts d (h _)))
+        (arm_in d _ _ _ (arm_parts d (h _)))))
+
+theorem advance_pick (f : Frame A) (x b : Nat) (hb : b ≤ 1) :
+    pick (advance d f x) b = extend d (pick f ((x+b)/10)) x b := by
+  rcases (show b = 0 ∨ b = 1 by omega) with rfl | rfl <;> rfl
+
+def takeQ (q : Nat → Nat) (k : Nat) := List.ofFn (fun i : Fin k => q i.val)
+
+theorem scan_more (q : Nat → Nat) (k : Nat) :
+    d.scan (takeQ q (k+1)) = d.step (d.scan (takeQ q k)) (q k) := by
+  unfold Reader.scan takeQ
+  rw [ofFn_append_last, List.foldl_append]
+  rfl
+
+def emitted (L : Nat) (q : Nat → Nat) (i : Nat) :=
+  emit (actualState L q i) (q i) (actualState L q (i+1)).high
+
+theorem scan_actual (L : Nat) (q : Nat → Nat) (hq : Admissible L q)
+    (k : Nat) (hk : k ≤ L / 2) :
+    let f := (higher d).scan (takeQ q k)
+    f.1 = runMonitor (takeQ q k) ∧ f.2.1 = carry q k ∧
+    pick f (actualState L q k).high =
+      (actualState L q k, d.scan (takeQ (emitted L q) k)) := by
+  induction k with
+  | zero =>
+    have hc := carry_bounded q L hq.2.2.1 L (Nat.le_refl L)
+    rw [actual_initial _ _ hq]
+    rcases (show carry q L = 0 ∨ carry q L = 1 by omega) with e | e <;>
+      rw [e] <;> exact ⟨rfl, rfl, rfl⟩
+  | succ k ih =>
+    obtain ⟨hm, hl, hp⟩ := ih (by omega)
+    have ht := actual_transition L q hq k (by omega)
+    have hh := ht.2.2.2.1
+    have he := ht.2.2.2.2
+    have hv : Transition (actualState L q k) (q k)
+        (nextState (actualState L q k) (q k) (actualState L q (k+1)).high) :=
+      by rw [← he]; exact ht
+    dsimp only
+    rw [scan_more, scan_more, show runMonitor (takeQ q (k+1)) =
+        monitorStep (runMonitor (takeQ q k)) (q k) from MonitorProof.runMonitor_ofFn_succ q k]
+    change (advance d _ _).1 = _ ∧ (advance d _ _).2.1 = _ ∧
+      pick (advance d _ _) _ = _
+    refine ⟨congrArg (fun m => monitorStep m (q k)) hm, ?_, ?_⟩
+    · change min 1 ((q k + _)/10) = _
+      have hcarry : carry q (k+1) = (q k + carry q k) / 10 := by rw [carry]
+      rw [hl, ← hcarry]
+      exact Nat.min_eq_right (carry_bounded _ L hq.2.2.1 _ (by omega))
+    · rw [advance_pick d _ _ _ ht.2.2.1, hh, hp]
+      simp only [extend, if_pos hv, emitted]
+      exact congrArg (fun s => (s, d.step (d.scan (takeQ (emitted L q) k))
+        (emitted L q k))) he.symm
+
+def endHigh (lo : Nat) : Option Nat → Nat
+  | none => lo
+  | some v => (v+lo)/10
+
+theorem endHigh_actual (L : Nat) (q : Nat → Nat) (hq : Admissible L q) :
+    endHigh (carry q (L/2)) (inputCenter L q) = (actualState L q (L/2)).high := by
+  have ht := (actual_terminal L q hq).2
+  cases he : inputCenter L q with
+  | none =>
+    rw [he] at ht
+    exact ht
+  | some v =>
+    rw [he] at ht
+    exact ht.2.2
+
+def finish (f : Frame A) (c : Option Nat) : A × Option Nat :=
+  let z := pick f (endHigh f.2.1 c)
+  ((terminalExtra z.1 c).toList.foldl d.step z.2, terminalCenter z.1 c)
+
+def observe (w : Word) : A × Option Nat := (d.scan w.pairs, w.center)
+
+theorem finish_actual (L : Nat) (q : Nat → Nat) (hq : Admissible L q) :
+    finish d ((higher d).scan (takeQ q (L/2))) (inputCenter L q) =
+      observe d (foldPrefix (nextWidth q L) (nextColumns q L)) := by
+  obtain ⟨_,hl,hp⟩ := scan_actual d L q hq (L/2) (Nat.le_refl _)
+  unfold finish
+  rw [hl, endHigh_actual L q hq, hp, ← actual_output L q hq]
+  simp only [observe, pathOutput, Reader.scan, List.foldl_append]
+  rfl
+
+def ExactDepth (test : A → Option Nat → Nat → Bool) (h : Nat) : Prop :=
+  ∀ L q, Admissible L q → ∀ i, i ≤ h →
+    (test (d.scan (takeQ q (L/2))) (inputCenter L q) i = true ↔ Hit i L q)
+
+def raiseTest (test : A → Option Nat → Nat → Bool)
+    (f : Frame A) (c : Option Nat) : Nat → Bool
+  | 0 => badTerminal f.1 c
+  | i+1 => test (finish d f c).1 (finish d f c).2 i
+
+theorem all_depths (h : Nat) :
+    ∃ (X : Type) (r : Reader X) (test : X → Option Nat → Nat → Bool),
+      ExactDepth r test h := by
+  induction h with
+  | zero =>
+    refine ⟨MonitorState, base, fun m c _ => badTerminal m c, ?_⟩
+    intro L q hq i hi
+    have : i = 0 := by omega
+    subst i
+    exact monitor_badWord_correspondence L q hq
+  | succ h ih =>
+    obtain ⟨X, r, test, ht⟩ := ih
+    refine ⟨Frame X, higher r, raiseTest r test, ?_⟩
+    intro L q hq i hi
+    cases i with
+    | zero =>
+      have hm := (scan_actual r L q hq (L/2) (Nat.le_refl _)).1
+      rw [raiseTest, hm]
+      exact monitor_badWord_correspondence L q hq
+    | succ i =>
+      rw [raiseTest, finish_actual r L q hq]
+      exact ht _ _ (NormalizationBridge.admissible_next q L hq) i (by omega)
+
+/- Indexing the reachable reader states with the literal Fin-based DFA. -/
+
+def nodes := d.root :: d.pool
+def decode (s : Fin (nodes d).length) : A := (nodes d).get s
+
+theorem decode_mem (s : Fin (nodes d).length) : decode d s ∈ d.pool := by
+  have hm : decode d s ∈ d.root :: d.pool := List.get_mem _ _
+  rcases List.mem_cons.mp hm with he | he
+  · rw [he]
+    exact d.startIn
+  · exact he
+
+theorem step_index (s : Fin (nodes d).length) (x : Nat) :
+    ∃ t : Fin (nodes d).length, decode d t = d.step (decode d s) x := by
+  have hm : d.step (decode d s) x ∈ nodes d :=
+    List.mem_cons_of_mem _ (d.stay _ (decode_mem d s) x)
+  exact List.mem_iff_get.mp hm
+
+noncomputable def machine (out : A → Option Nat → Bool) :
+    DFA (nodes d).length where
+  positive := Nat.succ_pos _
+  step := fun s x => Classical.choose (step_index d s x)
+  final := fun s c => out (decode d s) c
+
+theorem run_decode (out : A → Option Nat → Bool)
+    (s : Fin (nodes d).length) (xs : List Nat) :
+    decode d ((machine d out).run s xs) = xs.foldl d.step (decode d s) := by
+  induction xs generalizing s with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [DFA.run_cons, ih, List.foldl_cons]
+    have he : decode d ((machine d out).step s x) = d.step (decode d s) x :=
+      Classical.choose_spec (step_index d s x)
+    rw [he]
+
+theorem machine_accepts (out : A → Option Nat → Bool) (w : Word) :
+    (machine d out).accepts w ↔ out (d.scan w.pairs) w.center = true := by
+  change out (decode d ((machine d out).run (machine d out).start w.pairs)) w.center =
+    true ↔ _
+  rw [run_decode]
+  rfl
+
+theorem horizon_dfa (h : Nat) :
+    ∃ (N : Nat) (M : DFA N), ∀ L q, Admissible L q →
+      (M.accepts (foldPrefix L q) ↔ Clear h L q) := by
+  classical
+  obtain ⟨X, r, test, ht⟩ := all_depths h
+  let out : X → Option Nat → Bool :=
+    fun z c => decide (∀ i, i ≤ h → ¬ test z c i = true)
+  refine ⟨_, machine r out, ?_⟩
+  intro L q hq
+  rw [machine_accepts]
+  change decide (∀ i, i ≤ h →
+    ¬ test (r.scan (takeQ q (L/2))) (inputCenter L q) i = true) = true ↔ _
+  rw [decide_eq_true_eq]
+  constructor
+  · exact fun hh i hi ei => hh i hi ((ht L q hq i hi).mpr ei)
+  · exact fun hh i hi ei => hh i hi ((ht L q hq i hi).mp ei)
+
+/-- A finite right congruence preserving every legal, same-suffix test up to h. -/
+theorem suffix_observer (h : Nat) :
+    ∃ (N : Nat) (M : DFA N), ∀ p r : List Nat,
+      M.run M.start p = M.run M.start r →
+      ∀ (s : List Nat) (c : Option Nat) L q J u,
+        Admissible L q → Admissible J u →
+        foldPrefix L q = ⟨p ++ s,c⟩ → foldPrefix J u = ⟨r ++ s,c⟩ →
+        ∀ i, i ≤ h → (Hit i L q ↔ Hit i J u) := by
+  obtain ⟨X, d, test, ht⟩ := all_depths h
+  let out : X → Option Nat → Bool := fun _ _ => false
+  let M := machine d out
+  refine ⟨_,M,?_⟩
+  intro p r he s c L q J u hq hu ep er i hi
+  have hm : M.run M.start (p ++ s) = M.run M.start (r ++ s) := by
+    rw [DFA.run_append, DFA.run_append, he]
+  have hd := congrArg (decode d) hm
+  unfold M at hd
+  rw [run_decode, run_decode] at hd
+  have hd' : d.scan (p ++ s) = d.scan (r ++ s) := hd
+  rw [← ht _ _ hq i hi, ← ht _ _ hu i hi]
+  change (test (d.scan (foldPrefix L q).pairs) (foldPrefix L q).center i = true ↔
+    test (d.scan (foldPrefix J u).pairs) (foldPrefix J u).center i = true)
+  rw [ep, er]
+  exact iff_of_eq (congrArg (fun a => test a c i = true) hd')
+
+structure Row where
+  size : Nat
+  col : Nat → Nat
+  ok : Admissible size col
+
+def Row.word (v : Row) : Word := foldPrefix v.size v.col
+
+def Row.next (v : Row) : Row :=
+  ⟨nextWidth v.col v.size, nextColumns v.col v.size,
+    NormalizationBridge.admissible_next v.col v.size v.ok⟩
+
+def seed : Word := ⟨[7], some 18⟩
+theorem seed_ready : Ready seed := by decide +kernel
+
+def orbit : Nat → Row
+  | 0 => ⟨width seed, columns seed, ready_admissible seed_ready⟩
+  | n+1 => (orbit n).next
+
+theorem orbit_accepted {N : Nat} (M : DFA N) (hc : Closed M)
+    (ha : M.accepts seed) (n : Nat) : M.accepts (orbit n).word := by
+  induction n with
+  | zero =>
+    change M.accepts (foldPrefix (width seed) (columns seed))
+    rwa [ready_fold seed_ready]
+  | succ n ih => exact hc _ _ (orbit n).ok ih
+
+theorem hit_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (i L : Nat) (q : Nat → Nat) (hq : Admissible L q) (hb : Hit i L q) :
+    ¬ M.accepts (foldPrefix L q) := by
+  induction i generalizing L q with
+  | zero => exact fun ha => hs L q hq ha hb
+  | succ i ih =>
+    exact fun ha => ih _ _ (NormalizationBridge.admissible_next _ _ hq) hb
+      (hc L q hq ha)
+
+def Witness (p r : List Nat) (v : Row) (n i : Nat) : Prop :=
+  ∃ (s : List Nat) (c : Option Nat),
+    (orbit n).word = ⟨p ++ s,c⟩ ∧ v.word = ⟨r ++ s,c⟩ ∧ Hit i v.size v.col
+
+def Separates (p r : List Nat) : Prop := ∃ v n i, Witness p r v n i
+
+def Clique (P : Nat → List Nat) : Prop :=
+  ∀ a b, a < b → Separates (P a) (P b) ∨ Separates (P b) (P a)
+
+theorem collision {N : Nat} (M : DFA N) (P : Nat → List Nat) :
+    ∃ a b, a < b ∧ M.run M.start (P a) = M.run M.start (P b) := by
+  apply Classical.byContradiction
+  intro hn
+  let f : Fin (N+1) → Fin N := fun i => M.run M.start (P i.val)
+  have hinj : ∀ i j, f i = f j → i = j := by
+    intro i j he
+    have h1 : ¬ i.val < j.val := fun h => hn ⟨_,_,h,he⟩
+    have h2 : ¬ j.val < i.val := fun h => hn ⟨_,_,h,he.symm⟩
+    exact Fin.ext (by omega)
+  have := fin_injective_le _ _ f hinj
+  omega
+
+theorem family_collision {N : Nat} (M : DFA N) (P : Nat → List Nat) (hp : Clique P) :
+    ∃ a b v n i, M.run M.start (P a) = M.run M.start (P b) ∧
+      Witness (P a) (P b) v n i := by
+  obtain ⟨a,b,hab,e⟩ := collision M P
+  rcases hp a b hab with ⟨v,n,i,h⟩ | ⟨v,n,i,h⟩
+  · exact ⟨a,b,v,n,i,e,h⟩
+  · exact ⟨b,a,v,n,i,e.symm,h⟩
+
+theorem clique_excludes (P : Nat → List Nat) (hp : Clique P) :
+    ∀ (N : Nat) (M : DFA N), Closed M → Safe M →
+      ¬ M.accepts ⟨[7], some 18⟩ := by
+  intro N M hc hs ha
+  obtain ⟨a,b,v,n,i,he,s,c,ep,er,bad⟩ := family_collision M P hp
+  have hpos := orbit_accepted M hc ha n
+  have hneg : ¬ M.accepts v.word := hit_rejected M hc hs i _ _ v.ok bad
+  rw [ep] at hpos
+  rw [er] at hneg
+  exact common_suffix_distinguishes M _ _ s c hpos hneg he
+
+/-- Every proposed family has a real orbit hit, or delayed negative examples
+    that agree with a genuine orbit completion through any prescribed horizon. -/
+theorem delayed_obstruction (P : Nat → List Nat) (hp : Clique P) (h : Nat) :
+    (∃ n i, i ≤ h ∧ Hit i (orbit n).size (orbit n).col) ∨
+    ∃ a b v n i, Witness (P a) (P b) v n i ∧ h < i ∧ Clear h v.size v.col := by
+  obtain ⟨N,M,hm⟩ := suffix_observer h
+  obtain ⟨a,b,v,n,i,he,s,c,ep,er,bad⟩ := family_collision M P hp
+  have eq := hm (P a) (P b) he s c _ _ _ _ (orbit n).ok v.ok ep er
+  by_cases ha : ∃ j, j ≤ h ∧ Hit j v.size v.col
+  · obtain ⟨j,hj,hb⟩ := ha
+    exact Or.inl ⟨n,j,hj,(eq j hj).mpr hb⟩
+  · have hi : ¬ i ≤ h := fun hi => ha ⟨i,hi,bad⟩
+    exact Or.inr ⟨a,b,v,n,i,⟨s,c,ep,er,bad⟩, by omega,
+      fun j hj hb => ha ⟨j,hj,hb⟩⟩
+
+/-- A global cutoff on first bad times would turn the finite horizon
+    observer itself into an unrestricted original DFA invariant. -/
+theorem cutoff_certificate (h : Nat)
+    (clean : Clear h (width seed) (columns seed))
+    (cut : ∀ L q, Admissible L q → Clear h L q → ¬ Hit (h+1) L q) :
+    ∃ (N : Nat) (M : DFA N), Closed M ∧ Safe M ∧ M.accepts ⟨[7], some 18⟩ := by
+  obtain ⟨N,M,hm⟩ := horizon_dfa h
+  refine ⟨N,M,?_,?_,?_⟩
+  · intro L q hq ha
+    have good := (hm L q hq).mp ha
+    apply (hm _ _ (NormalizationBridge.admissible_next q L hq)).mpr
+    intro i hi
+    by_cases he : i = h
+    · subst i
+      exact cut L q hq good
+    · exact good (i+1) (by omega)
+  · intro L q hq ha
+    exact (hm L q hq).mp ha 0 (Nat.zero_le h)
+  · have ha := (hm _ _ (ready_admissible seed_ready)).mpr clean
+    rwa [ready_fold seed_ready] at ha
+
+#print axioms suffix_observer
+#print axioms horizon_dfa
+#print axioms clique_excludes
+#print axioms delayed_obstruction
+#print axioms cutoff_certificate
+end Fusion196.PrefixHorizon
