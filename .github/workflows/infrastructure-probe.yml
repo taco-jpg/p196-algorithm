@@ -1,0 +1,116 @@
+name: Fixed owner probe and Final11 source fixtures
+on:
+  push:
+    branches: [maintenance/subject-migration-infrastructure-probe301-r1]
+permissions:
+  contents: write
+concurrency:
+  group: subject-migration-infrastructure-probe301-r1
+  cancel-in-progress: false
+jobs:
+  fixed-source-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      P196_SOURCE_PIN: '{"bytes":1428,"git_blob":"2c4e27021520f122c0e199fc9a9c4e795f394e3f","sha256":"86c6b5b5942e39daef2e0812d6010c220fd4fe20e946f72a374ae1c4362f44e7"}'
+      P196_INPUT_PIN: '{"bytes":1020,"git_blob":"07dd10a8d029cb655c0b1f68067c24dc944ff90b","sha256":"979a6f0c967669490eca236d28434fcedbbabf1e8016a93ccd879343360c077d"}'
+      P196_AUTHORITY_PIN: '{"bytes":1768,"git_blob":"ed9b1d41865a237fbde60470064d14561c2336fd","sha256":"5859ceb3d234b8f729a0762efeb934b82a2b0c58c7a889d1915b665156690839"}'
+      P196_MANIFEST_PIN: '{"bytes":14724,"git_blob":"0632e86cf86be06fe8bbacdd7e5c9c7b6e3b5bd2","sha256":"96367e8cd484571e4210e2d7c556e60658306cf80ec08a6faaee7d2dbe1b16eb"}'
+      P196_RUNNER_PIN: '{"bytes":36786,"git_blob":"e92b1b02072c0b2235441dd236796a82d0848580","sha256":"99a855e241528d277b76c5bf25f3ffa80cc68a71dfccbe07c471aefc7c1c92a3"}'
+      P196_PUBLISHER_PIN: '{"bytes":16784,"git_blob":"4defa81cca8c7aad58dc511175206ce7d2360af6","sha256":"7b5b0a72424f1827d8346df932185956381dfdd56ded3899bdc7971ad0f6bf87"}'
+    steps:
+      - name: Checkout exact minimal controller
+        id: checkout-control
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 2
+        with:
+          repository: taco-jpg/p196-algorithm
+          ref: ${{ github.sha }}
+          path: controller
+          persist-credentials: false
+          fetch-depth: 1
+          fetch-tags: false
+          submodules: false
+          lfs: false
+          show-progress: false
+      - name: Authenticate exact controls and immutable source subjects
+        id: authorize
+        timeout-minutes: 2
+        env:
+          P196_RUN_ROOT: ${{ runner.temp }}/p196-infrastructure-probe-${{ github.run_id }}-1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, stat
+          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/run.py'
+          s = p.lstat()
+          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576
+          assert not any(x.is_symlink() for x in (p, *p.parents))
+          raw = p.read_bytes()
+          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+          assert actual == json.loads(os.environ['P196_RUNNER_PIN'])
+          PY
+          python3 -I -B "$GITHUB_WORKSPACE/controller/control/run.py" authorize --controller "$GITHUB_WORKSPACE/controller" --source-cut "$GITHUB_WORKSPACE/source-cut" --run-root "$P196_RUN_ROOT"
+      - name: Materialize only the fixed original map source
+        id: source-cut
+        if: ${{ steps.authorize.outcome == 'success' }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 3
+        with:
+          repository: taco-jpg/p196-algorithm
+          ref: 0103aef8bfa7f5d153a4650076caad8e4dd0421c
+          path: source-cut
+          persist-credentials: false
+          fetch-depth: 1
+          fetch-tags: false
+          submodules: false
+          lfs: false
+          show-progress: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/history/physical_migration.json
+      - name: Run exact bounded probe and independent Final11 suites
+        id: execute
+        if: ${{ always() && !cancelled() && steps.authorize.outcome == 'success' }}
+        timeout-minutes: 9
+        env:
+          P196_RUN_ROOT: ${{ runner.temp }}/p196-infrastructure-probe-${{ github.run_id }}-1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, stat
+          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/run.py'
+          s = p.lstat()
+          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576
+          assert not any(x.is_symlink() for x in (p, *p.parents))
+          raw = p.read_bytes()
+          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+          assert actual == json.loads(os.environ['P196_RUNNER_PIN'])
+          PY
+          python3 -I -B "$GITHUB_WORKSPACE/controller/control/run.py" execute --controller "$GITHUB_WORKSPACE/controller" --source-cut "$GITHUB_WORKSPACE/source-cut" --run-root "$P196_RUN_ROOT"
+      - name: Publish complete finite evidence as immutable Git blobs
+        id: publish
+        if: ${{ always() && steps.checkout-control.outcome == 'success' }}
+        timeout-minutes: 4
+        env:
+          P196_RUN_ROOT: ${{ runner.temp }}/p196-infrastructure-probe-${{ github.run_id }}-1
+          P196_GIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, stat
+          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/publish.py'
+          s = p.lstat()
+          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576
+          assert not any(x.is_symlink() for x in (p, *p.parents))
+          raw = p.read_bytes()
+          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+          assert actual == json.loads(os.environ['P196_PUBLISHER_PIN'])
+          PY
+          python3 -I -B "$GITHUB_WORKSPACE/controller/control/publish.py" --controller "$GITHUB_WORKSPACE/controller" --run-root "$P196_RUN_ROOT"
