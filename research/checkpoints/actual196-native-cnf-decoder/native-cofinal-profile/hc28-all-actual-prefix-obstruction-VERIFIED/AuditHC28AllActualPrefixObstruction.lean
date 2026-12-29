@@ -1,0 +1,22 @@
+import HC28AllActualPrefixObstruction
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check gc28AllPred
+#print axioms gc28AllPred
+#check gc28AllBack
+#print axioms gc28AllBack
+#check gc28AllPred_complete
+#print axioms gc28AllPred_complete
+#check gc28ActualBack_complete
+#print axioms gc28ActualBack_complete
+#check gc28AllBack_eight_empty
+#print axioms gc28AllBack_eight_empty
+#check gc28_actual_nine_prefix_impossible
+#print axioms gc28_actual_nine_prefix_impossible
+#check gc28_actual_pair_width_upper
+#print axioms gc28_actual_pair_width_upper
+#check gc28_actual_large_prefix_impossible
+#print axioms gc28_actual_large_prefix_impossible
+#check gc28_actual_large_family_impossible
+#print axioms gc28_actual_large_family_impossible
+#check gc28_no_cofinal_actual_family
+#print axioms gc28_no_cofinal_actual_family
