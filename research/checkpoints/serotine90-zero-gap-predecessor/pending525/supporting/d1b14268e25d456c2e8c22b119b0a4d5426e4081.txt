@@ -1,0 +1,50 @@
+function inspectG10Seed(I,H){
+ const checks=[],ck=(n,p,d)=>checks.push({name:n,pass:!!p,detail:d});
+ const src=I.selection.source.body,audit=I.selection.audit.body;
+ const clean=s=>s.replace(/\s+/g,"");
+ function header(s,n){const p=s.indexOf("theorem "+n),a=p+("theorem "+n).length,b=s.indexOf(" := by\n",a);if(p<0||b<0)throw Error(n);return s.slice(a,b);}
+ function params(h){let d=0;for(let i=0;i<h.length;i++){if("([{".includes(h[i]))d++;if(")]}".includes(h[i]))d--;if(h[i]===":"&&d===0)return h.slice(0,i);}throw Error("type");}
+ function arity(h){const p=params(h);let d=0,st=0,n=0;for(let i=0;i<p.length;i++){if(p[i]==="("){if(d===0)st=i+1;d++;}else if(p[i]===")"){d--;if(d===0)n+=p.slice(st,i).split(":")[0].trim().split(/\s+/).length;}}return n;}
+ function def(s,n){const p=s.indexOf("def "+n+" "),a=s.indexOf(": Prop :=",p)+": Prop :=".length,b=s.indexOf("\n\n",a);if(p<0||a<9||b<0)throw Error("def "+n);return s.slice(a,b).trim();}
+ const F=I.supplier_bodies.fifth.body,A=I.supplier_bodies.ancestor.body,R=I.supplier_bodies.history.body;
+ let fifth=def(F,"TenElevenFifthResult").replace(/\bg3\b/g,"10").replace(/\bg4\b/g,"4");
+ const one=def(R,"OneSixFourContract"),ten=def(R,"TenFourteenNineContract");
+ let history=def(R,"AncestorHistory").replace("OneSixFourContract q K","("+one+")").replace("TenFourteenNineContract s J","("+ten+")");
+ const mapping={a:"(u 4)",q:"(q 4)",s:"(s 4)",x:"(carry q (K - 4))",y:"(carry q (K - 5))",z:"(carry s (J - 5))",low:"(carry q 5)"};
+ const cases=def(A,"TenElevenAncestorCases").replace(/\b(a|q|s|x|y|z|low)\b/g,k=>mapping[k]);
+ const call="TenElevenAncestorCases (u 4) (q 4) (s 4)\n    (carry q (K - 4)) (carry q (K - 5))\n    (carry s (J - 5)) (carry q 5)";
+ let ancestor=def(A,"TenElevenAncestorFifth");
+ ck("exact_case_call_unique",ancestor.split(call).length===2,"Definition expansion from the actual selected supplier.");
+ ancestor=ancestor.replace(call,"("+cases+")");
+ const fp=def(src,"TenFourFifthPorts"),sp=def(src,"TenFourSixthNinePorts");
+ const expand=h=>h.replaceAll("TenElevenFifthResult u L 10 4","("+fifth+")").replaceAll("AncestorHistory s q u J K L","("+history+")").replaceAll("TenElevenAncestorFifth s q u J K","("+ancestor+")").replaceAll("TenFourFifthPorts u L","("+fp+")").replaceAll("TenFourSixthNinePorts u L","("+sp+")");
+ const examples=[];let pos=0;
+ while(true){const st=audit.indexOf("\nexample",pos);if(st<0)break;const a=st+"\nexample".length,b=audit.indexOf(" := by\n",a);if(b<0)throw Error("example proof");examples.push(audit.slice(a,b));pos=b+8;}
+ ck("whole_selection_hashes",[...Object.values(I.selection),...Object.values(I.supplier_bodies),I.original].every(x=>{const h=H(x.body);return h.git_blob===x.identity.git_blob&&h.sha256===x.identity.sha256&&h.bytes===x.identity.bytes;}),"Complete retrieved bytes; no native object inference.");
+ ck("exact_five_examples",examples.length===5,examples.length);
+ const headers=I.expected_names.map(n=>header(src,n));
+ for(let i=0;i<5;i++){
+  ck("full_arity_"+I.expected_names[i],arity(headers[i])===I.expected_arities[i],{observed:arity(headers[i]),expected:I.expected_arities[i]});
+  ck("full_expanded_contract_"+I.expected_names[i],clean(expand(headers[i]))===clean(examples[i]),{source_header_characters:headers[i].length,expanded_characters:expand(headers[i]).length,audit_header_characters:examples[i].length});
+ }
+ ck("whole_old_fifth_retained",headers[2].includes("TenElevenFifthResult u L 10 4 ∧ TenFourFifthPorts u L")&&headers[4].includes("(TenElevenFifthResult u L 10 4 ∧ TenFourFifthPorts u L) ∧"),"Complete old result remains first component.");
+ ck("whole_history_ancestor_retained",headers[3].includes("AncestorHistory s q u J K L ∧ TenElevenAncestorFifth s q u J K ∧"),"Both supplied original contracts remain entire.");
+ ck("no_extra_low_terminal_premise",headers.every(h=>!h.includes("Palindrome")&&!h.includes("Canonical")&&!h.includes("D3")&&!h.includes("D4")),"Raw seed only; no actual196 or terminal low assertion.");
+ ck("same_flat_S_map",src.includes("(hMapS 5 h5K).symm.trans")&&src.includes("folded_emission_no_overflow s J 5 h5J hs.2.2.2.1 hS.1"),"Same S->Q width and index5.");
+ ck("same_growing_Q_map",src.includes("(hMapQ 5 h5L).symm.trans")&&src.includes("folded_emission_overflow q K 5 h5K hQ.1"),"Same Q->U index5.");
+ ck("both_nine_ancestor_cases",src.includes("rcases nine_ancestor_cases")&&src.includes("with hSix | hFifteen"),"Both Q4=6 and Q4=15 arms retained.");
+ ck("supplied_BS_upper_only",src.includes("hSUpper : s 5 ≤ s 4 + 1")&&src.includes("simpa only [hS4, Nat.reduceAdd] using hSUpper"),"Bound is explicit raw input; no new unproved B/S supplier.");
+ ck("exact_three_flat_modes",src.includes("hcV0 : carry v L = 0 := hcV")&&src.includes("hcR0 : carry r L = 0 := hcR")&&src.includes("folded_emission_no_overflow r L 5 hi hr.2.2.2.1 hcR0"),"Typed aliases, same admissible V/R and mode000.");
+ ck("active_indices",src.includes("5 < J ∧ 4 < K ∧ 5 < K ∧ 5 < L")&&src.includes("(hL : 6 ≤ L)"),"Explicit active raw guards.");
+ ck("binary_reflected_next_ports",src.includes("(carry u (L - 6)) (carry v (L - 6)) (carry r (L - 6)) hUpper")&&src.includes("Nat.sub_sub, Nat.reduceAdd, hUB5"),"Folded reverse transition uses correct L-6.");
+ ck("new_fifth_ports_count",fp.split("∧").length===9,"All9 matched fifth coefficients/carries.");
+ ck("new_sixth_ports_count",sp.split("∧").length===7,"All7 matched sixth coefficients/carries.");
+ const start=I.original.body.indexOf("private theorem six_branch_upper"),end=I.original.body.indexOf("\nprivate theorem fifteen_branch_upper",start);
+ const oldBlock=I.original.body.slice(start,end),newBlock=oldBlock.replace("(hy : y ≤ 1)","(_hy : y ≤ 1)");
+ ck("exact_private_hygiene",oldBlock.split("(hy : y ≤ 1)").length===2&&I.original.body.slice(0,start)+newBlock+I.original.body.slice(end)===src,"Exactly one private hy underscore; no observed native failure.");
+ ck("all_public_headers_original",I.expected_names.every(n=>header(I.original.body,n)===header(src,n)),"Selected public API and all complete types unchanged.");
+ ck("no_unjustified_terms",[src,audit].every(s=>!s.match(/\b(sorry|admit)\b|^\s*axiom\s/m)),"No sorry/admit/unjustified axiom declaration.");
+ ck("all_endpoint_axioms_commands",I.expected_names.every(n=>src.includes("#print axioms "+n)&&audit.includes("#print axioms "+n)),"Both source and full audit expose every endpoint.");
+ ck("no_native_or_replay",I.native_calls===0&&I.parser_calls===0&&I.accepted_rebuilds===0&&I.accepted_replays===0,"No compiler, parser, enumeration or accepted proof replay.");
+ return {schema:"p196.g10-four-seed-independent-first.v1",checks,passed:checks.filter(x=>x.pass).length,total:checks.length,pass:checks.every(x=>x.pass),independent_expansions:{fifth,history,ancestor,fp,sp},headers,full_expanded_headers:headers.map(expand),native_calls:0,parser_calls:0,enumeration_calls:0};
+}

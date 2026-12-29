@@ -1,37 +1,29 @@
-# P196 checkpoint524 — matched incoming history 和 G7 boundary accepted
+# CP525 — original arithmetic source progress 和 interrupted native custody
 
-P196 remains OPEN. Main94 accepted modules 和 epsilon21 modules/39 endpoints are unchanged. Additional29 modules/50 distinct endpoints are accepted at the frozen native cut. The51 reported endpoint entries include one historical duplicate; distinct endpoints are counted separately.
+P196 remains OPEN. This checkpoint adds no accepted theorem. Main94 modules, the established epsilon21 modules/39 endpoints, 和 additional29 modules/50 distinct endpoints remain at the CP524 accepted cut. The additional set has51 reported endpoint entries because one endpoint occurs in two historical modules.
 
-## Accepted mathematical work
+## Actual mathematical work preserved
 
-The complete original12-input S12 history now forces B4=16→epsilon0, then the SAME fixed sixth profile, its eighteen refinement, 和 B5=17. The four accepted modules are Earlier000S12SixteenZeroEpsilon, Earlier000S12ZeroEpsilonFixedSixth, Earlier000S12ZeroEpsilonEighteen, 和 Earlier000S12SixteenSixthSeventeen. Their respective original receipts are8418e2b3,ca82bbe7,659be461,6d091aa6. Each source compiled under strict Lean4.19.0; the original object passed official lean4checker; the complete imported type/axiom audit passed. Only permitted axioms were observed.
+The G9 following-fourth packet preserves the full original21 conclusion 和 gives candidate bounds G3=9 → G4≥4 和 (U3=13 → U4=7∨8). The U3=12 whole-parent exclusion has a completed independent source review. These source reviews are not native acceptance.
 
-Earlier000SevenBoundaryAncestor supplies four checked raw boundary endpoints on the SAME B→S→Q→U history, receiptf28372bb. This is the arithmetic boundary needed by the already reviewed direct G3=7 global23 exclusion. Its actual consumer remains pending. No complete G7 exclusion is credited here.
+The G10/G4=4 chain records SAME-witness arithmetic U5=14, V5=R5=G5=9, then a genuine global23 exclusion using the original later-palindrome hypothesis to obtain D5≤9 和 the shared dual-nine contradiction. Its seed 和 complete terminal/actual source packets, full literal audits, author inspections 和 independent reviews are present. The separate G10/G4=5 argument retains the original21 header: three reverse-zero positions force U5≤1, while the SAME growing predecessor forces U5≥6. No later-palindrome hypothesis is added to this original21 case.
 
-The native524 carrier preserves91 original members in a4,035,608-byte ZIP, SHA256e3fbf176b354d15098737f800dfbeae71016f1932342ee4d567aa8c23146692d. Fourteen ordered base64 parts are bound by Carrier.json. This includes exact accepted sources, original objects, full audits, all three gate logs, controller plans, 和 original failed variants. No accepted provider was compiled or replayed again.
+The G11 upper-twelve result retains the original21 parent 和 removes an audit namespace omission through an exact185-byte insertion, with unchanged proof/public-type bytes. The G11/G4=2 global23 packet uses U5≥8 to force G5=17∨18, contradicting the retained terminal reverseB5=1. The G11/G4=3 actual source extends the SAME tuple: it derives G5=9, then E5=12,B5=4 和 reverse6 zeros under the original later-palindrome bounds; the next emission is D6=18. The last packet has no author First result at this cut. All these new packets remain SOURCE_ONLY_NATIVE_PENDING.
 
-## Exact repairs 和 failures
+The selected B16 lower-bound source changes exactly two width proofs to explicit transport through the existing equalities. Its full12 audit is unchanged; no native acceptance is claimed.
 
-The original node5 deterministic width-omega failure, its later empty-log timeout, 和 the diagnostic unknown wordPrefix name remain rejected history. The accepted source qualifies only that local annotation as SevenColumnProjection.wordPrefix, using the existing accepted definition. Diagnostic insertions reverse exactly to the prior width-only selection; public type, complete audit, options, 和 resource caps are unchanged.
+## Native evidence 和 runtime correction
 
-Incoming8/11/13 use seven documented width-only substitutions from retained equalities. Their original variants were never run; no failure is attributed to those sites. Both whole-source forward/reverse comparison 和 full public type preservation are recorded.
+The completed G15 diagnostic, dual-nine original, B15 observed diagnostic 和 dual-nine import-reuse attempts all ended with210-second compile timeouts 和 empty compiler logs. The exact source/plan/receipt evidence is retained; no failing proof leaf or OOM cause is inferred.
 
-The first G7 raw source failed strict unnecessarySimpa checks. Exactly three standalone simpa tokens became simp; the focused peer retains its existing full mathematical review.
+Pinned Lean4.19 help states that trust0 type-checks imported modules. The selected driver changes exactly two source/audit trust tokens to trust1 to reuse hash-bound accepted imports. New declaration checking, warning errors, unchanged official SAME-object replay, complete literal type/axiom audit, accepted artifact hash binding, serial ordering 和180CPU/210wall/8GiB caps remain. The independent review 和 exact delta are preserved. Historical provider-replay counters counted explicitly launched provider commands; old trust0 also performed implicit imported-module checking. The import-policy correction alone did not resolve the observed timeout.
 
-After the frozen cut, G15 original1257fc79 ended compile -9 after187.497241671 seconds with an empty log. B15 originala39a39a8 ended compile -9 at the210.126973761-second wall limit, also with an empty log. Neither empty log identifies a failing declaration. No theorem acceptance is inferred. G15 insertion-only diagnosticb753b9d4 is running; all15 insertions reverse exactly and retain the original full audit. The failed receipts, actual sources, plans, 和 logs are included outside the frozen carrier.
+The exact Lean binary/shared libraries 和1471 standard objects were copied to a separate temporary runtime with source/destination identity checks. No original accepted provider was changed. The first G15 run using this runtime lost the executor transport; its result remains UNKNOWN. No performance success, compile failure, replay result, or theorem admission is inferred from the disconnect. The original run plan 和 interruption record are present.
 
-## New source-only mathematical work
+## Custody 和 execution recovery
 
-G9/U3=12 packetc2a1cbbd has independent33/33 source/API review. The SAME original history gives reverseU4=1, contrary to the G3=9 profile's reverseU4=0. Stronger packet0ca14e13 retains that whole original21 parent and removes the entire U3=12 arm: existing output profiles restrict G3 to2/3/4/5, accepted exclusions remove4/5, and the original terminal map at2/3 forces D2=18 contrary to the retained D2≤9. Native acceptance is still pending; no later spatial Uj=12 claim is made.
+Root797 receives the original UpperFour literal comparison, ten original side reports 和 a lossless transport of the original MatchedZero object. Original Git/SHA256 identities 和 archive provenance are preserved in the custody envelope. This is recovery of previously existing evidence, with no new mathematical credit. Private transfers, credentials 和 archive material are excluded.
 
-G11 original22 和 explicit-global23 peers are preserved. New original21 packetfb5b6805 reuses the shared dual-nine supplier to derive U4=13→reverseU5=0 and G4≤12 while retaining the entire prior B/S history. No D3/D4/global premise is added to that original21 consumer. The explicit-global23 packet retains the actual next-palindrome input separately.
+The established hosted continuation workflow 和 an unexpired original artifact were inspected. That artifact contains the exact Foundation source/object/trace 和 original checker sufficient for the Foundation-only dual-nine target. The old runner is hard-bound to a different60+14 context; it has not been activated unchanged. Hosted adaptation continues from the frozen receipt.
 
-The generic GrowingZeroLowNineTail source6211bb68 supplies the opposite carry orientation to the already accepted nine-tail lemma. It has an independent22/22 source/API review, native pending. G10 incomplete work preserves its actual Lean specification, scripts, all stage summaries, and181563 losslessly packed final computational states. These are research evidence, without a Lean completeness or actual-incidence claim.
-
-## Custody 和 recovery
-
-Root797's requested missing original SixExclusion audit and two independent current DATA reports are recovered from the authorized195 source. The actual bodies determine corrected40-character IDs b8bdf4f82bb9d2f01788fcc3213b2d9731956ead and14782f366c2902d57341ab29949b2f0188a95643; no guessed string correction was used. Only mathematical files are published. Private archive/transfer material is excluded; custody adds no theorem credit.
-
-A measured storage problem was resolved by reclaiming677 root-owned exact remotely backed-up cache/transport copies,47,218,385 bytes. Native source/object/receipt directories, shared providers, child files, 和 toolchain are untouched. The complete verified reclamation plan/result is retained.
-
-STATE.json 和 RECOVERY.json bind the exact accepted overlay, current diagnostic, failures, pending D2/G7 queues, source-only research, and continued ownership. Existing branch only; main/workflow unchanged. Research continues immediately.
+All new work lives in the existing research checkpoint tree. No main source or workflow is changed by CP525. Every source-only claim remains visibly separate from accepted Lean results. STATE.json, RECOVERY.json 和 ARTIFACTS525.json bind the complete actual sources, full audits, inspections, native failures 和 custody evidence.

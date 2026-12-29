@@ -1,0 +1,32 @@
+function reviewTrustOne(I,H){
+const a=I.original.body,b=I.selected.body,checks=[],c=(name,pass,detail)=>checks.push({name,pass:!!pass,detail});
+c("exact_original_identity",H(a).git_blob==="5a71515cfdbac70270d96f7bea2f2409b959f4d8","7150-byte original driver.");
+c("exact_selected_identity",H(b).git_blob==="4d3d5a3e835caa1521d575ae812e5a874f4362e7","7150-byte selected driver.");
+c("exact_help_identity",H(I.literal_help.body).git_blob==="0e58806a335de8d20aa191e97f079e92a3351eaa","Original authenticated runtime --help receipt.");
+c("two_old_tokens",(a.match(/"--trust=0"/g)||[]).length===2,"Compile and imported-full-audit only.");
+c("two_new_tokens",(b.match(/"--trust=1"/g)||[]).length===2&&!b.includes("--trust=0"),"No other trust setting changed.");
+c("whole_forward",a.replaceAll('"--trust=0"','"--trust=1"')===b,"Complete source equality after the exact two token replacement.");
+c("whole_inverse",b.replaceAll('"--trust=1"','"--trust=0"')===a,"No other byte changed.");
+c("documented_import_effect",I.literal_help.body.includes("0 means do not trust any macro,")&&I.literal_help.body.includes("and type check all imported modules"),"Positive trust is an explicit import-reuse setting, not an unchanged option.");
+const required=[
+['provider_custody','for p in context["providers"]:\n for member in p["members"].values():\n  path=member["context_path"];identity=member["identity"]\n  pin(path,identity);protected.append((path,identity))'],
+['accepted_prior_status','if receipt["status"]!="PASS": raise RuntimeError("Prior new module not accepted")'],
+['all_prior_identities','for name in ("source","object","audit"):\n  path=receipt[name]["path"];identity=receipt[name]["identity"]\n  pin(path,identity);protected.append((path,identity))'],
+['exact_import_validation','if imports!=m["imports"]: raise RuntimeError("Unexpected imports")'],
+['missing_import_rejected','if any(i not in available for i in imports): raise RuntimeError("Missing exact import")'],
+['official_same_object_replay','run("official-replay",[str(checker),"--verbose",m["module"]])'],
+['strict_warning_gate','"-DwarningAsError=true"'],
+['full_audit_stage','auditlog=run("imported-full-audit",[str(lean),"--trust=1","-j1","-DElab.async=false","-DwarningAsError=true",str(audit)])'],
+['axiom_endpoint_set','if set(entries)!=set(m["endpoints"]): raise RuntimeError("Missing/unexpected axiom endpoint")'],
+['axiom_equality','if ca!=aa: raise RuntimeError("Axioms differ after import")'],
+['final_acceptance','unchanged();result["status"]="PASS";result["observed_axioms"]=aa;obj.chmod(0o444)'],
+['limits','resource.setrlimit(resource.RLIMIT_CPU,(180,180));resource.setrlimit(resource.RLIMIT_AS,(8589934592,8589934592))'],
+['timeout','p.wait(timeout=210)'],
+['failure_stop','if p.returncode or row.get("timeout"): raise RuntimeError("Failed "+stage)'],
+['stage_preservation','result["stages"].append(row);write(out/"RESULT.json",result);write(out/(stage+".json"),row)']
+];
+for(const[n,s]of required)c(n,b.includes(s),s);
+const order=['compilelog=run("compile"','oid=ident(obj.read_bytes())','ca=axioms(compilelog)','run("official-replay"','auditlog=run("imported-full-audit"','aa=axioms(auditlog)','if ca!=aa','result["status"]="PASS"'].map(s=>b.indexOf(s));
+c("new_object_gate_order",order.every((x,i)=>x>=0&&(i===0||x>order[i-1])),order);
+return{schema:"p196.import-reuse-driver-independent-first.v1",checks,passed:checks.filter(x=>x.pass).length,total:checks.length,pass:checks.every(x=>x.pass),native_calls:0,python_parser_calls:0,checker_calls:0,accepted_provider_replays:0};
+}
