@@ -1,3 +1,15 @@
+# Complete preparation for the three pending Lean targets
+
+Current status: all48 original accepted objects have immutable, fully bound carriers. The105 transport/closure checks pass; the current controller source review retains34 checks 和18 assessments. The runner, workflow 和 all six Lean source/audit bodies are unchanged. No native activation or theorem acceptance is asserted by this preparation.
+
+The last five carriers are published at0f696c3b265c7f04ad337840f6db405b442b781e. Root read all17 encoded parts in full 和 checked all five complete compressed bodies. Their decoded original identities remain bound to the accepted custody manifest; the hosted restoration gate must check every decoded object before a new proof starts. The other43 carrier rows remain unchanged. CLOSED_ACCEPTED_OBJECT_MANIFEST.json is the operative complete transport; the incomplete43 file is historical.
+
+The fresh native claim is p196-root516-three-pending-native200/fence1. A real ACTIVATION.json is still absent. The data-only evidence exporter is separately prepared at0c2de5d529fd9c3f204a1af5a9746ddda9146e9b; its activation awaits an actual completed artifact.
+
+## Preserved original controller proposal
+
+The text below records the earlier disabled proposal 和 its then-current40-object recovery state. CURRENT_CONTROL_REVIEW.json, ROOT_CHECKPOINT.json 和 the complete48-object manifest above supersede its readiness statements.
+
 # Disabled hosted verification of three pending components
 
 This is a source-only adaptation of the genuinely reviewed and executed future17 runner (blob 46e55ec35b5bb596876959a4b7b9c0482096ac40). It has not been executed, independently approved, or activated.
