@@ -102,30 +102,27 @@ class Repo:
         return authors, labels, (count, merges, empty)
 
     def changes(self, commits, *, raw=False):
-        # The exact-rename preflight never needs text. It also avoids fetching
-        # both sides of an unchanged move. Use normal similarity for numstat.
-        args = ["log", "--no-walk=unsorted", "--stdin", "--no-merges", "--root",
+        # Even exact renames can read their blob during numstat. Inventory
+        # both paths first, then use Git similarity detection for the totals.
+        args = ["log", "--no-walk=unsorted", "--no-merges", "--root",
                 "--no-ext-diff", "--no-textconv", "--no-show-signature",
                 "--format=@%H", "--no-color", "--no-abbrev", "-l1000"]
         if raw:
-            args.extend(["--raw", "--find-renames=100%"])
+            args.extend(["--raw", "--no-renames"])
         else:
             args.extend(["--numstat", "--find-renames=50%"])
-        with tempfile.TemporaryFile() as src:
-            src.write("".join(x + "\n" for x in commits).encode())
-            src.seek(0)
-            with subprocess.Popen(self.git + args, env=ENV, stdin=src,
-                                  stdout=subprocess.PIPE) as proc:
-                sha = None
-                for line in proc.stdout:
-                    if line.startswith(b"@"):
-                        sha = line[1:].strip().decode()
-                        yield sha, None
-                    elif line.strip():
-                        require(sha is not None, "diff without a commit")
-                        yield sha, line
-                proc.stdout.close()
-                require(proc.wait() == 0, "incomplete Git diff")
+        with subprocess.Popen(self.git + args + commits + ["--"], env=ENV,
+                              stdout=subprocess.PIPE) as proc:
+            sha = None
+            for line in proc.stdout:
+                if line.startswith(b"@"):
+                    sha = line[1:].strip().decode()
+                    yield sha, None
+                elif line.strip():
+                    require(sha is not None, "diff without a commit")
+                    yield sha, line
+            proc.stdout.close()
+            require(proc.wait() == 0, "incomplete Git diff")
 
     def missing(self, commits):
         ids = defaultdict(set)
@@ -133,8 +130,6 @@ class Repo:
             if not line:
                 continue
             modes = line.split(b"\t", 1)[0].split()
-            if modes[4] == b"R100":
-                continue
             for mode, oid in zip(modes[:2], modes[2:4]):
                 if mode.lstrip(b":") not in (b"000000", b"160000"):
                     ids[sha].add(oid)
@@ -335,6 +330,17 @@ def render(repo, state, labels, counts, missing):
            if measured > api else "")
         + "Generated files, repeated edits and archived text count. "
           "Net is additions minus deletions across history, not unique or surviving lines.", "",
+        "## Updating this table", "",
+        "Copy the current report into `table.md`. Use Python 3.10+ and Git 2.43+ "
+        "with a dedicated bare cache. The first refresh obtains the main commit and "
+        "tree graph. Later refreshes fetch new history and only the file versions "
+        "needed to measure new contributions.", "",
+        "```sh",
+        "python3 tools/contributor_stats.py --refresh --repo ../p196-stats.git --report table.md",
+        "```", "",
+        "A changed mailmap, rewritten history, missing diff or large batch stops the "
+        "refresh before replacement. Check the new scope before rebuilding from a "
+        "complete repository or with `--github` and read-only metadata access.", "",
         "The last line of the Markdown source holds the resumable checkpoint. "
         "The coverage bitmap marks unmeasured commits in ascending full object-ID order "
         "among eligible commits, least significant bit first.", "",
@@ -343,11 +349,73 @@ def render(repo, state, labels, counts, missing):
     return "\n".join(out)
 
 
+
+def refresh(path, old):
+    """Update a dedicated bare cache without a checkout or a history download."""
+    require(old and not old["missing"], "refresh requires a complete baseline")
+    path = Path(path).resolve()
+    base = ["git", "-C", str(path)]
+    upstream = URL + ".git"
+    require(re.fullmatch(r"[0-9a-f]{40}", old["head"]), "invalid baseline")
+    if not path.exists():
+        subprocess.run(["git", "init", "--bare", "-q", str(path)], env=ENV, check=True)
+        for args in (["remote", "add", "-t", "main", "origin", upstream],
+                     ["config", "remote.origin.promisor", "true"],
+                     ["config", "remote.origin.partialclonefilter", "blob:none"]):
+            subprocess.run(base + args, env=ENV, check=True)
+
+    def read(*args):
+        return subprocess.check_output(base + list(args), env=ENV).decode().strip()
+
+    require(Path(read("rev-parse", "--absolute-git-dir")).resolve() == path
+            and read("rev-parse", "--is-bare-repository") == "true"
+            and read("remote", "get-url", "origin") == upstream
+            and read("config", "remote.origin.partialclonefilter") == "blob:none",
+            "expected a dedicated bare P196 metadata cache")
+    fetch = base + ["fetch", "-q", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance",
+                    "--filter=blob:none", "origin"]
+    ref = "refs/remotes/origin/main"
+    subprocess.run(fetch + ["refs/heads/main:" + ref], env=ENV, check=True)
+    head = read("rev-parse", ref)
+
+    def prefetch(ids):
+        if not ids:
+            return
+        require(len(ids) <= 4096, "large update, use per-commit metadata")
+        data = b"".join(x + b"\n" for x in sorted(ids))
+        checked = subprocess.check_output(base + ["cat-file", "--batch-check=%(objectname)"],
+                                          input=data, env=ENV)
+        missing = [line.split()[0] for line in checked.splitlines() if line.endswith(b" missing")]
+        if missing:
+            # Avoid telling the server that we have all blobs reachable from
+            # commits in a filtered pack. Only ask for the listed blob IDs.
+            git = base + ["-c", "fetch.negotiationAlgorithm=noop", "-c", "fetch.unpackLimit=1"]
+            subprocess.run(git + fetch[len(base):-1] + ["--stdin", "origin"],
+                           input=b"\n".join(missing) + b"\n", env=ENV, check=True)
+
+    inputs = read("ls-tree", head, "--", ".mailmap", ".gitattributes").splitlines()
+    prefetch({line.split()[2].encode() for line in inputs})
+    repo = Repo(path, head)
+    if head == old["head"]:
+        return repo
+    authors, _, _ = repo.graph()
+    covered, _, _ = resume(repo, old, authors)
+    new = sorted(authors.keys() - covered)
+    need = set()
+    for start in range(0, len(new), 100):
+        for ids in repo.missing(new[start:start + 100]).values():
+            need.update(ids)
+    prefetch(need)
+    return repo
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repo", default=".")
     p.add_argument("--ref", default="refs/remotes/origin/main")
     p.add_argument("--report", type=Path, required=True)
+    p.add_argument("--refresh", action="store_true",
+                   help="increment a complete report from main using a dedicated bare cache")
     p.add_argument("--github", action="store_true",
                    help="use GitHub per-commit metadata with GH_TOKEN instead of file objects")
     p.add_argument("--partial", action="store_true",
@@ -356,9 +424,13 @@ def main():
     p.add_argument("--missing-ids", type=Path,
                    help="write the missing blob IDs for the next update without changing the report")
     args = p.parse_args()
-    repo = Repo(args.repo, args.ref)
     prior = args.report.read_text(encoding="utf-8") if args.report.exists() else None
     old = decode(prior) if prior is not None else None
+    if args.refresh:
+        require(not (args.github or args.missing_ids or args.partial), "refresh uses local Git")
+        repo = refresh(args.repo, old)
+    else:
+        repo = Repo(args.repo, args.ref)
     if args.missing_ids:
         with args.missing_ids.open("xb") as f:
             calculate(repo, old, args.partial, args.retry, f)
