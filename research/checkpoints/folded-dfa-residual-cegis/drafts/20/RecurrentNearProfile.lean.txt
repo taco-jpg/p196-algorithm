@@ -1,0 +1,262 @@
+import NearCenterTrack
+import ActualNegativeChain
+
+namespace Fusion196.RecurrentNearProfile
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle Native610.TemporalSplice
+open Fusion196.PortResidualOrder Fusion196.ActualSpatialResidual
+open Fusion196.AdvancedSpatialTime Fusion196.ActualRouteClock Fusion196.ActualTailTrack
+open Fusion196.NearCenterTrack Fusion196.ActualNegativeChain
+set_option autoImplicit false
+set_option Elab.async false
+
+def listsUpTo : Nat→List (List Nat)
+  | 0 => [[]]
+  | n+1 => []::(List.range 19).flatMap (fun x => (listsUpTo n).map (List.cons x))
+
+theorem listsUpTo_mem (n : Nat) (xs : List Nat) (hl : xs.length≤n)
+    (hx : ∀ x∈xs, x≤18) : xs∈listsUpTo n := by
+  induction n generalizing xs with
+  | zero =>
+    have he : xs=[] := List.length_eq_zero_iff.mp (by omega)
+    subst xs
+    simp [listsUpTo]
+  | succ n ih =>
+    cases xs with
+    | nil => simp [listsUpTo]
+    | cons x xs =>
+      apply List.mem_cons_of_mem
+      apply List.mem_flatMap.mpr
+      refine ⟨x,List.mem_range.mpr (by have := hx x List.mem_cons_self; omega),?_⟩
+      exact List.mem_map.mpr ⟨xs,ih xs (by simp at hl; omega)
+        (fun y hy => hx y (List.mem_cons_of_mem _ hy)),rfl⟩
+
+def centers : List (Option Nat) := none::(List.range 19).map some
+def wordsUpTo (n : Nat) : List Word :=
+  (listsUpTo n).flatMap (fun xs => centers.map (fun c => (⟨xs,c⟩ : Word)))
+
+theorem near_witness_mem (d t : Nat) : nearWitness d t∈wordsUpTo (d+1) := by
+  apply List.mem_flatMap.mpr
+  refine ⟨(nearWitness d t).pairs,listsUpTo_mem _ _ (near_pair_length d t)
+    (near_pair_bound d t),?_⟩
+  apply List.mem_map.mpr
+  refine ⟨(nearWitness d t).center,?_,?_⟩
+  · cases h : (nearWitness d t).center with
+    | none => simp [centers]
+    | some x => exact List.mem_cons_of_mem _ (List.mem_map.mpr
+        ⟨x,List.mem_range.mpr (by have := near_center_bound d t x h; omega),rfl⟩)
+  · cases nearWitness d t
+    rfl
+
+def profiles (N d : Nat) : List (Key N×Word) :=
+  (keys N).flatMap (fun k => (wordsUpTo (d+1)).map (fun v => (k,v)))
+
+def actualProfile {N : Nat} (M : DFA N) (d t : Nat) : Key N×Word :=
+  (keyAt M t (nearCut d t),nearWitness d t)
+
+theorem actual_profile_mem {N : Nat} (M : DFA N) (d t : Nat) :
+    actualProfile M d t∈profiles N d := by
+  apply List.mem_flatMap.mpr
+  refine ⟨keyAt M t (nearCut d t),?_,List.mem_map.mpr ⟨nearWitness d t,near_witness_mem d t,rfl⟩⟩
+  apply (keys_mem _).mpr
+  exact Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok (nearCut_le d t)
+
+private theorem cofinal_mem {α : Type} (xs : List α) (f : Nat→α)
+    (h : ∀ B : Nat, ∃ t, B≤t ∧ f t∈xs) :
+    ∃ x∈xs, ∀ B : Nat, ∃ t, B≤t ∧ f t=x := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨t,_,ht⟩ := h 0
+    simp at ht
+  | cons x xs ih =>
+    by_cases hx : ∀ B : Nat, ∃ t, B≤t ∧ f t=x
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hl : ∃ A : Nat, ∀ t, A≤t → f t≠x := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun t ht he => hb ⟨t,ht,he⟩⟩
+      obtain ⟨A,hA⟩ := hl
+      have htail : ∀ B : Nat, ∃ t, B≤t ∧ f t∈xs := by
+        intro B
+        obtain ⟨t,ht,hmem⟩ := h (max A B)
+        rcases List.mem_cons.mp hmem with rfl | hm
+        · exact False.elim (hA t (by omega) rfl)
+        · exact ⟨t,by omega,hm⟩
+      obtain ⟨y,hy,hr⟩ := ih htail
+      exact ⟨y,List.mem_cons_of_mem _ hy,hr⟩
+
+/-- Every fixed distance from center gives a cofinal recurring
+literal (carry port, DFA source state, next-row suffix) profile.
+This is an ACTUAL recurrence, not an assumption that a chosen
+terminating or periodic suffix recurs. -/
+theorem cofinal_actual_near_profile {N : Nat} (M : DFA N) (d : Nat) :
+    ∃ k : Key N, ∃ v : Word, ValidKey k ∧
+      ∀ B : Nat, ∃ t, B≤t ∧ keyAt M t (nearCut d t)=k ∧ nearWitness d t=v := by
+  obtain ⟨⟨k,v⟩,hm,hco⟩ := cofinal_mem (profiles N d) (actualProfile M d)
+    (fun B => ⟨B,Nat.le_refl _,actual_profile_mem M d B⟩)
+  obtain ⟨k',hk,hmem⟩ := List.mem_flatMap.mp hm
+  obtain ⟨v',hv,he⟩ := List.mem_map.mp hmem
+  have he' : k'=k := congrArg Prod.fst he
+  subst k'
+  refine ⟨k,v,(keys_mem k).mp hk,?_⟩
+  intro B
+  obtain ⟨t,ht,hprofile⟩ := hco B
+  exact ⟨t,ht,congrArg Prod.fst hprofile,congrArg Prod.snd hprofile⟩
+
+private theorem near_cut_unbounded (d B : Nat) : ∃ t, B≤nearCut d t := by
+  obtain ⟨t,ht⟩ := orbit_width_unbounded (2*(B+d+1))
+  refine ⟨t,?_⟩
+  unfold nearCut half
+  omega
+
+/-- Parameter-uniform actual recurrent growth reset: for arbitrarily
+late starts and arbitrarily large cumulative spatial advancement, the
+SAME actual key and SAME literal suffix recur along an actual
+AdvancedRoute. The exact advancement count equals half the full width
+drift of the next rows, not just a rough inequality. The route is
+positive; the missing arithmetic target remains a negative-key
+containment or some other exact separator transport. -/
+theorem recurrent_near_advanced_profile {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (d : Nat) :
+    ∃ (key : Key N) (v : Word), OutputResidual M key v ∧
+      ∀ B A : Nat, ∃ t k : Nat, B≤t ∧
+        A≤nearCut d (t+k)-nearCut d t ∧
+        keyAt M t (nearCut d t)=key ∧ nearWitness d t=v ∧
+        keyAt M (t+k) (nearCut d (t+k))=key ∧ nearWitness d (t+k)=v ∧
+        AdvancedRoute M key v (actualKeys M (nearCut d) (t+1) k)
+          (nearCut d (t+k)-nearCut d t) key v ∧
+        (orbit (t+k+1)).size=(orbit (t+1)).size+
+          2*(nearCut d (t+k)-nearCut d t) := by
+  obtain ⟨key,v,_,hco⟩ := cofinal_actual_near_profile M d
+  obtain ⟨t0,_,h0,hv0⟩ := hco 0
+  have hpos := near_positive M hc hseed d t0
+  rw [h0,hv0] at hpos
+  refine ⟨key,v,hpos,?_⟩
+  intro B A
+  obtain ⟨t,ht,hk,hv⟩ := hco B
+  obtain ⟨T,hT⟩ := near_cut_unbounded d (nearCut d t+A)
+  obtain ⟨u,hu,hk',hv'⟩ := hco (max T t)
+  let k := u-t
+  have he : t+k=u := Nat.add_sub_of_le (by omega)
+  have hm := nearCut_mono d T (u-T)
+  rw [Nat.add_sub_of_le (by omega : T≤u)] at hm
+  have ha : A≤nearCut d (t+k)-nearCut d t := by rw [he]; omega
+  have hr := near_route M d t k
+  have hke : keyAt M (t+k) (nearCut d (t+k))=key := by rw [he]; exact hk'
+  have hve : nearWitness d (t+k)=v := by rw [he]; exact hv'
+  have hclock := near_return_half_drift M d t k (hv.trans hve.symm)
+  rw [hk,hv,hke,hve] at hr
+  exact ⟨t,k,ht,ha,hk,hv,hke,hve,hr,hclock⟩
+
+/-- Concrete negative-chain repair criterion using a SAME recurrent
+near-center profile. If the recurrent suffix is the actual t104
+negative separator and any occurrence of its recurrent key is
+contained in the negative start key, the verified two-time route to
+negative earlier t106 contradicts Closed and Safe. No assumption
+that that profile occurs is built into cofinal_actual_near_profile. -/
+theorem recurrent_v104_negative_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (d : Nat) (key : Key N)
+    (hco : ∀ B : Nat, ∃ t, B≤t ∧ keyAt M t (nearCut d t)=key ∧ nearWitness d t=v104)
+    (hle : OutLE M key (negative104 M)) : False := by
+  obtain ⟨t,_,hk,hv⟩ := hco 0
+  have hpos := near_positive M hc hseed d t
+  rw [hk,hv] at hpos
+  exact negative104_missing M hc hs hseed (hle v104 hpos)
+
+/-- The literal near-center suffix length determines the actual next
+cut advancement exactly, once the requested distance fits inside the
+row. Thus equal residual profiles carry equal local advance clocks. -/
+theorem advance_from_witness (d t : Nat) (hd : d≤half t) :
+    (nearWitness d t).pairs.length=d+(nearCut d (t+1)-nearCut d t) := by
+  have hm := half_mono t 1
+  unfold nearWitness tailWord nearCut
+  simp only [List.length_drop,actual_pair_length]
+  omega
+
+private def tuples {α : Type} (xs : List α) : Nat→List (List α)
+  | 0 => [[]]
+  | n+1 => xs.flatMap (fun x => (tuples xs n).map (List.cons x))
+
+private theorem tuples_mem {α : Type} (xs : List α) (n : Nat) (ys : List α)
+    (hl : ys.length=n) (hm : ∀ y∈ys, y∈xs) : ys∈tuples xs n := by
+  induction n generalizing ys with
+  | zero =>
+    have he : ys=[] := List.length_eq_zero_iff.mp hl
+    subst ys
+    simp [tuples]
+  | succ n ih =>
+    cases ys with
+    | nil => simp at hl
+    | cons y ys =>
+      apply List.mem_flatMap.mpr
+      refine ⟨y,hm y List.mem_cons_self,List.mem_map.mpr ⟨ys,?_ ,rfl⟩⟩
+      exact ih ys (by simp at hl; omega) (fun z hz => hm z (List.mem_cons_of_mem _ hz))
+
+def profileWindow {N : Nat} (M : DFA N) (d H t : Nat) : List (Key N×Word) :=
+  List.ofFn (fun i : Fin H => actualProfile M d (t+i.val))
+
+theorem profile_window_mem {N : Nat} (M : DFA N) (d H t : Nat) :
+    profileWindow M d H t∈tuples (profiles N d) H := by
+  apply tuples_mem
+  · simp [profileWindow]
+  · intro p hp
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hp
+    exact actual_profile_mem M d (t+i.val)
+
+/-- Not only a single profile but every finite-length ACTUAL
+near-center time window has a cofinal repeated exact profile.
+Matched windows give same literals, observer keys, and local cut
+advance at every time coordinate. The total forward advance between
+their starts can be chosen arbitrarily large. -/
+theorem cofinal_near_window_match {N : Nat} (M : DFA N) (d H : Nat) :
+    ∀ B A : Nat, ∃ t u : Nat, B≤t ∧ t≤u ∧
+      A≤nearCut d u-nearCut d t ∧
+      ∀ i : Nat, i<H →
+        actualProfile M d (t+i)=actualProfile M d (u+i) ∧
+        nearCut d (t+i+1)-nearCut d (t+i)=nearCut d (u+i+1)-nearCut d (u+i) := by
+  obtain ⟨W,_,hco⟩ := cofinal_mem (tuples (profiles N d) H) (profileWindow M d H)
+    (fun B => ⟨B,Nat.le_refl _,profile_window_mem M d H B⟩)
+  intro B A
+  obtain ⟨T,hT⟩ := orbit_width_unbounded (2*d)
+  obtain ⟨t,ht,hW⟩ := hco (max B T)
+  have hmt := half_mono T (t-T)
+  rw [Nat.add_sub_of_le (by omega : T≤t)] at hmt
+  have hd : d≤half t := by unfold half at *; omega
+  obtain ⟨S,hS⟩ := near_cut_unbounded d (nearCut d t+A)
+  obtain ⟨u,hu,hW'⟩ := hco (max S t)
+  have hm := nearCut_mono d S (u-S)
+  rw [Nat.add_sub_of_le (by omega : S≤u)] at hm
+  have htu : t≤u := by omega
+  have hdu := Nat.le_trans hd (by
+    have h := half_mono t (u-t)
+    rwa [Nat.add_sub_of_le htu] at h)
+  refine ⟨t,u,by omega,htu,by omega,?_⟩
+  intro i hi
+  have he := congrArg (fun w : List (Key N×Word) => w[i]?) (hW.trans hW'.symm)
+  change (profileWindow M d H t)[i]?=(profileWindow M d H u)[i]? at he
+  have hit : i<(profileWindow M d H t).length := by simpa [profileWindow] using hi
+  have hiu : i<(profileWindow M d H u).length := by simpa [profileWindow] using hi
+  rw [List.getElem?_eq_getElem hit,List.getElem?_eq_getElem hiu] at he
+  have hp : actualProfile M d (t+i)=actualProfile M d (u+i) := by
+    simpa [profileWindow] using Option.some.inj he
+  have hw : nearWitness d (t+i)=nearWitness d (u+i) := congrArg Prod.snd hp
+  refine ⟨hp,?_⟩
+  have h1 := advance_from_witness d (t+i) (Nat.le_trans hd (half_mono t i))
+  have h2 := advance_from_witness d (u+i) (Nat.le_trans hdu (half_mono u i))
+  rw [hw] at h1
+  omega
+
+#print axioms advance_from_witness
+#print axioms profile_window_mem
+#print axioms cofinal_near_window_match
+#print axioms near_witness_mem
+#print axioms actual_profile_mem
+#print axioms cofinal_actual_near_profile
+#print axioms recurrent_near_advanced_profile
+#print axioms recurrent_v104_negative_conflict
+end Fusion196.RecurrentNearProfile

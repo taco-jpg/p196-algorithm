@@ -1,0 +1,113 @@
+import ActualTailTrack
+
+namespace Fusion196.NearCenterTrack
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle Native610.TemporalSplice
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.ActualSpatialResidual Fusion196.AdvancedSpatialTime Fusion196.PortWidthFiber
+open Fusion196.ActualRouteClock Fusion196.ActualTailTrack
+set_option autoImplicit false
+set_option Elab.async false
+
+def nearCut (d t : Nat) : Nat := half t-d
+def nearWitness (d t : Nat) : Word := tailWord (t+1) (nearCut d t)
+
+theorem nearCut_le (d t : Nat) : nearCut d t≤half t := Nat.sub_le _ _
+theorem nearCut_mono (d t k : Nat) : nearCut d t≤nearCut d (t+k) :=
+  Nat.sub_le_sub_right (half_mono t k) d
+
+theorem near_positive {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (d t : Nat) :
+    OutputResidual M (keyAt M t (nearCut d t)) (nearWitness d t) :=
+  actual_cut_residual M hc hseed t _ (nearCut_le d t)
+
+/-- Actual terminal (d=0), penultimate (d=1), and all fixed distances
+from center follow literal complete physical original routes for every
+time horizon. The cumulative consumed pairs are exactly the physical
+cut drift. No color equality or residual containment premise. -/
+theorem near_route {N : Nat} (M : DFA N) (d t k : Nat) :
+    AdvancedRoute M (keyAt M t (nearCut d t)) (nearWitness d t)
+      (actualKeys M (nearCut d) (t+1) k)
+      (nearCut d (t+k)-nearCut d t)
+      (keyAt M (t+k) (nearCut d (t+k))) (nearWitness d (t+k)) := by
+  induction k generalizing t with
+  | zero => simpa [actualKeys] using
+      (AdvancedRoute.nil (M:=M) (keyAt M t (nearCut d t)) (nearWitness d t))
+  | succ k ih =>
+    have h1 := actual_advance M t (nearCut d t) (nearCut d (t+1))
+      (nearCut_le d t) (nearCut_mono d t 1) (nearCut_le d (t+1))
+    have h2 := ih (t+1)
+    have hroute := AdvancedRoute.cons h1 h2
+    have hmono := nearCut_mono d t 1
+    have hmono' := nearCut_mono d (t+1) k
+    have he : nearCut d (t+1)-nearCut d t+
+        (nearCut d (t+1+k)-nearCut d (t+1))=nearCut d (t+(k+1))-nearCut d t := by
+      rw [show t+(k+1)=t+1+k by omega]
+      omega
+    rw [he] at hroute
+    simpa [actualKeys,nearWitness,Nat.add_assoc,Nat.add_comm 1 k] using hroute
+
+theorem near_word_width (d t : Nat) :
+    PortWidthFiber.width (nearWitness d t)≤2*d+2 := by
+  have hcut := Nat.le_trans (nearCut_le d t) (half_mono t 1)
+  have hlen := actual_pair_length (t+1)
+  have hw := actual_word_width (t+1)
+  have hg := orbit_growth_clock t (nearCut d t)
+  have hg1 : growth (stateAt t (nearCut d t))≤1 := by unfold growth; split <;> omega
+  unfold nearWitness tailWord PortWidthFiber.width at ⊢
+  simp only [List.length_drop]
+  rw [hlen]
+  unfold PortWidthFiber.width at hw
+  rw [hlen] at hw
+  unfold nearCut half at *
+  omega
+
+/-- Same actual residual witness recurs ⇒ exact consumed pair count is
+HALF the whole width drift of the NEXT rows. This is independent of
+DFA state equality; a repeated key is needed for actual profile
+recurrence, not for the arithmetic identity. -/
+theorem near_return_half_drift {N : Nat} (M : DFA N) (d t k : Nat)
+    (h : nearWitness d t=nearWitness d (t+k)) :
+    (orbit (t+k+1)).size=(orbit (t+1)).size+
+      2*(nearCut d (t+k)-nearCut d t) := by
+  have ha := advanced_route_width M (near_route M d t k)
+  have hc := actual_key_clock M (nearCut d) (t+1) k
+  rw [←h] at ha
+  rw [show t+k+1=t+1+k by omega]
+  omega
+
+/-- Bounded literal coefficient language for near-center witnesses.
+The alphabet and length bound follow directly from the original
+admissible rows and the exact half-length monotonicity. -/
+theorem near_pair_length (d t : Nat) : (nearWitness d t).pairs.length≤d+1 := by
+  have hw := near_word_width d t
+  unfold PortWidthFiber.width at hw
+  omega
+
+theorem near_pair_bound (d t : Nat) (x : Nat) (hx : x∈(nearWitness d t).pairs) :
+    x≤18 := by
+  have hm := List.mem_of_mem_drop hx
+  change x∈List.ofFn (fun i : Fin (half (t+1)) => (orbit (t+1)).col i.val) at hm
+  obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hm
+  exact (orbit (t+1)).ok.2.2.1 i.val (by have := i.isLt; unfold half at this; omega)
+
+theorem near_center_bound (d t : Nat) (x : Nat) (hx : (nearWitness d t).center=some x) :
+    x≤18 := by
+  change inputCenter (orbit (t+1)).size (orbit (t+1)).col=some x at hx
+  unfold inputCenter at hx
+  split at hx
+  · contradiction
+  · have he := Option.some.inj hx
+    rw [←he]
+    have hw := (orbit (t+1)).ok.1
+    exact (orbit (t+1)).ok.2.2.1 _ (by omega)
+
+#print axioms near_positive
+#print axioms near_route
+#print axioms near_word_width
+#print axioms near_return_half_drift
+#print axioms near_pair_length
+#print axioms near_pair_bound
+#print axioms near_center_bound
+end Fusion196.NearCenterTrack

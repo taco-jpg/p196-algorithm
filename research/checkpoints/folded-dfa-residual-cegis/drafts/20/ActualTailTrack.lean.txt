@@ -1,0 +1,194 @@
+import AdvancedSpatialTime
+
+namespace Fusion196.ActualTailTrack
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle Native610.MultiSelect Native610.TemporalSplice
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.PortResidualTransport
+open Fusion196.ActualSpatialResidual Fusion196.AdvancedSpatialTime Fusion196.PortWidthFiber
+open Fusion196.ActualRouteClock
+set_option autoImplicit false
+set_option Elab.async false
+
+def half (t : Nat) : Nat := (orbit t).size/2
+def tailWord (t a : Nat) : Word :=
+  ⟨(orbit t).word.pairs.drop a,(orbit t).word.center⟩
+def inputSlice (t a d : Nat) : List Nat :=
+  List.ofFn (fun i : Fin d => (orbit t).col (a+i.val))
+def emitSlice (t a d : Nat) : List Nat :=
+  List.ofFn (fun i : Fin d => (actualEdge t (a+i.val)).output)
+
+theorem half_mono (t k : Nat) : half t≤half (t+k) := by
+  have hm := orbit_width_mono t k
+  unfold half
+  omega
+
+theorem actual_pair_length (t : Nat) : (orbit t).word.pairs.length=half t := by
+  simp [Row.word,foldPrefix,half]
+
+theorem actual_word_width (t : Nat) : PortWidthFiber.width (orbit t).word=(orbit t).size := by
+  unfold PortWidthFiber.width
+  rw [actual_pair_length]
+  simp [Row.word,foldPrefix,inputCenter,centerBit,half]
+  split <;> omega
+
+private theorem slice_ofFn (f : Nat→Nat) (a d L : Nat) (h : a+d≤L) :
+    List.ofFn (fun i : Fin d => f (a+i.val))=
+      ((List.ofFn (fun i : Fin L => f i.val)).drop a).take d := by
+  apply List.ext_getElem
+  · simp
+    omega
+  · intro i hi hj
+    simp only [List.getElem_ofFn,List.getElem_take,List.getElem_drop]
+
+theorem input_slice_eq (t a d : Nat) (h : a+d≤half t) :
+    inputSlice t a d = ((orbit t).word.pairs.drop a).take d := by
+  exact slice_ofFn (orbit t).col a d (half t) h
+
+theorem actual_output_pairs (t : Nat) :
+    (orbit (t+1)).word.pairs=
+      emitSlice t 0 (half t)++(terminalOut t).pairs := by
+  have h := congrArg Word.pairs (actual_output (orbit t).size (orbit t).col (orbit t).ok)
+  simpa [Row.word,orbit,Row.next,pathOutput,emitSlice,terminalOut,half,actualEdge,edgeAt,stateAt] using h.symm
+
+theorem actual_output_center (t : Nat) :
+    (orbit (t+1)).word.center=(terminalOut t).center := by
+  have h := congrArg Word.center (actual_output (orbit t).size (orbit t).col (orbit t).ok)
+  exact h.symm
+
+theorem emit_slice_eq (t a d : Nat) (h : a+d≤half t) :
+    emitSlice t a d=((orbit (t+1)).word.pairs.drop a).take d := by
+  rw [actual_output_pairs,List.drop_append_of_le_length (by simp [emitSlice]; omega)]
+  rw [List.take_append_of_le_length (by simp [emitSlice]; omega)]
+  simpa [emitSlice] using slice_ofFn (fun i => (actualEdge t i).output) a d (half t) h
+
+/-- Literal actual segment through the original carry table. -/
+theorem actual_segment_walk (t a d : Nat) (h : a+d≤half t) :
+    Walk (stateAt t a) (inputSlice t a d) (emitSlice t a d) (stateAt t (a+d)) := by
+  induction d with
+  | zero => simpa [inputSlice,emitSlice] using (Walk.nil (stateAt t a))
+  | succ d ih =>
+    have hw := ih (by omega)
+    have he : Walk (stateAt t (a+d)) [(orbit t).col (a+d)]
+      [(actualEdge t (a+d)).output] (stateAt t (a+d+1)) :=
+      .cons (actualEdge_mem t (a+d) (by unfold half at h; omega)) (.nil _)
+    have h' := walk_append hw he
+    unfold inputSlice emitSlice
+    rw [ofFn_append_last (fun i => (orbit t).col (a+i)) d,
+        ofFn_append_last (fun i => (actualEdge t (a+i)).output) d]
+    simpa [inputSlice,emitSlice,Nat.add_assoc] using h'
+
+theorem segment_dfa_run {N : Nat} (M : DFA N) (t a d : Nat) :
+    M.run (keyAt M t a).2 (inputSlice t a d)=(keyAt M t (a+d)).2 := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    unfold inputSlice
+    rw [ofFn_append_last (fun i => (orbit t).col (a+i)) d,DFA.run_append]
+    change M.step (M.run (keyAt M t a).2 (inputSlice t a d)) ((orbit t).col (a+d))=
+      (keyAt M t (a+(d+1))).2
+    rw [ih,show a+(d+1)=a+d+1 by omega]
+    exact (prefix_state_succ M (orbit t).col (a+d)).symm
+
+theorem actual_prefix_state_take {N : Nat} (M : DFA N) (t a : Nat) (ha : a≤half t) :
+    (keyAt M t a).2=M.run M.start ((orbit t).word.pairs.take a) := by
+  have h := input_slice_eq t 0 a (by omega)
+  simpa [keyAt,prefixState,inputSlice,takeQ] using congrArg (M.run M.start) h
+
+theorem actual_tail_link (t a : Nat) (ha : a≤half t) :
+    TailLink (stateAt t a) (tailWord t a) (tailWord (t+1) a) := by
+  let d := half t-a
+  have hd : a+d=half t := by dsimp [d]; omega
+  have hw := actual_segment_walk t a d (by omega)
+  rw [hd] at hw
+  have hinput := input_slice_eq t a d (by omega)
+  rw [List.take_of_length_le (by rw [List.length_drop,actual_pair_length]; omega)] at hinput
+  have hem := slice_ofFn (fun i => (actualEdge t i).output) a d (half t) (by omega)
+  rw [List.take_of_length_le (by simp; dsimp [d]; omega)] at hem
+  have hout : (tailWord (t+1) a).pairs=emitSlice t a d++(terminalOut t).pairs := by
+    unfold tailWord
+    rw [actual_output_pairs,List.drop_append_of_le_length (by simp [emitSlice]; omega)]
+    simpa [emitSlice] using congrArg (fun w : List Nat => w++(terminalOut t).pairs) hem.symm
+  have hterm := ((graphAccepts_iff_accepts _ _ _).2 (actual_accepts _ _ (orbit t).ok)).2.2
+  let s := stateAt t (half t)
+  let r : Table.TerminalRow := terminalAt (orbit t).size (orbit t).col (stateAt t)
+  refine ⟨s,emitSlice t a d,r,?_,hterm,rfl,rfl,hout,actual_output_center t⟩
+  rw [hinput] at hw
+  exact hw
+
+/-- Every actual cut has a positive output residual whose witness is
+literally the unread suffix of the NEXT original row. -/
+theorem actual_cut_residual {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a : Nat) (ha : a≤half t) :
+    OutputResidual M (keyAt M t a) (tailWord (t+1) a) := by
+  refine ⟨tailWord t a,actual_tail_link t a ha,?_⟩
+  have hacc := orbit_accepted M hc hseed t
+  unfold AcceptFrom tailWord
+  rw [actual_prefix_state_take M t a ha,←DFA.run_append,List.take_append_drop]
+  exact hacc
+
+theorem actual_prefix_witness {N : Nat} (M : DFA N) (t a : Nat) (ha : a≤half t) :
+    PrefixWitness M (keyAt M t a).1 (keyAt M t a).2
+      ((orbit (t+1)).word.pairs.take a) := by
+  let h := carry (orbit t).col (orbit t).size
+  have hw := actual_segment_walk t 0 a (by omega)
+  have hin := input_slice_eq t 0 a (by omega)
+  have hout := emit_slice_eq t 0 a (by omega)
+  rw [stateAt,actual_initial _ _ (orbit t).ok] at hw
+  refine ⟨h,inputSlice t 0 a,carry_bounded _ _ (orbit t).ok.2.2.1 _ (Nat.le_refl _),?_,?_⟩
+  · rw [hout] at hw
+    simpa using hw
+  · simp [keyAt,prefixState,inputSlice,takeQ]
+
+/-- Genuine actual consecutive fixed-cut original prefix stage. -/
+theorem actual_stage {N : Nat} (M : DFA N) (t a : Nat) (ha : a≤half t) :
+    Stage M (keyAt M t a) (keyAt M (t+1) a)
+      ((orbit (t+1)).word.pairs.take a) ((orbit (t+2)).word.pairs.take a) := by
+  have hnext : a≤half (t+1) := Nat.le_trans ha (half_mono t 1)
+  have hp := actual_prefix_witness M t a ha
+  obtain ⟨h,inp,hh,hw,hr⟩ := actual_prefix_witness M (t+1) a hnext
+  -- Instead of identifying the arbitrary witness input, use the
+  -- explicit actual segment at row t+1.
+  have hwalk := actual_segment_walk (t+1) 0 a (by omega)
+  have hinput := input_slice_eq (t+1) 0 a (by omega)
+  have hout := emit_slice_eq (t+1) 0 a (by omega)
+  rw [stateAt,actual_initial _ _ (orbit (t+1)).ok] at hwalk
+  rw [hinput,hout] at hwalk
+  exact ⟨hp,carry (orbit (t+1)).col (orbit (t+1)).size,
+    carry_bounded _ _ (orbit (t+1)).ok.2.2.1 _ (Nat.le_refl _),
+    by simpa [Nat.add_assoc] using hwalk,
+    (actual_prefix_state_take M (t+1) a hnext).symm⟩
+
+/-- Move the actual cut forward as desired in the next original row.
+A literal suffix is transported to the literal unread next-row suffix,
+with consumption exactly the cut advancement. No virtual color
+assumption or residual order between distinct keys is needed. -/
+theorem actual_advance {N : Nat} (M : DFA N) (t a b : Nat)
+    (ha : a≤half t) (hab : a≤b) (hb : b≤half (t+1)) :
+    AdvancedStep M (keyAt M t a) (keyAt M (t+1) b)
+      (tailWord (t+1) a) (tailWord (t+2) b) (b-a) := by
+  let d := b-a
+  have hd : a+d=b := by dsimp [d]; omega
+  have hw := actual_segment_walk (t+1) a d (by omega)
+  have hstate := segment_dfa_run M (t+1) a d
+  rw [hd] at hw hstate
+  have he : tailWord (t+1) a =
+      ⟨inputSlice (t+1) a d++(tailWord (t+1) b).pairs,(tailWord (t+1) b).center⟩ := by
+    unfold tailWord
+    rw [input_slice_eq (t+1) a d (by omega)]
+    have hsplit := List.take_append_drop d ((orbit (t+1)).word.pairs.drop a)
+    rw [List.drop_drop,hd] at hsplit
+    rw [hsplit]
+  refine ⟨keyAt M (t+1) a,(orbit (t+1)).word.pairs.take a,
+    (orbit (t+2)).word.pairs.take a,inputSlice (t+1) a d,
+    emitSlice (t+1) a d,tailWord (t+1) b,⟨keyAt M t a,outLE_refl M _,actual_stage M t a ha⟩,
+    hw,hstate,he,?_,actual_tail_link (t+1) b hb⟩
+  simp [inputSlice,d]
+
+#print axioms actual_segment_walk
+#print axioms segment_dfa_run
+#print axioms actual_tail_link
+#print axioms actual_cut_residual
+#print axioms actual_stage
+#print axioms actual_advance
+end Fusion196.ActualTailTrack
