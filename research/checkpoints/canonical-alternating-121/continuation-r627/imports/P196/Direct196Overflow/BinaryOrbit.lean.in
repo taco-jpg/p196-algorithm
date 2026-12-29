@@ -1,0 +1,154 @@
+import P196.Direct196Overflow.BinaryCode
+
+/-! Numerical semantics and literal 196 specialization of the binary code. -/
+
+namespace P196.Direct196Overflow.BinaryCore
+
+open Lychrel196 DecimalDigits FoldedDecimal
+open P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+open NormalizationBridge
+
+theorem encodes_profile (q c : Nat → Nat) (L : Nat) (h : Encodes L q c) :
+    Profile q (digit c) L := by
+  obtain ⟨hc,he⟩ := h
+  have hp := decode_profile c L hc
+  refine ⟨admissible_congr _ _ _ hp.valid (fun i hi => (he i hi).symm),
+    (carry_congr_upto _ _ L he L (Nat.le_refl L)).trans hp.nongrowing,
+    ?_,hp.head,hp.mask⟩
+  exact fun i hi => (hp.digits i hi).trans (output_congr_upto _ _ L he i hi).symm
+
+/-- Equality restricted to physical digits. Infinite tails are not compared. -/
+theorem profile_iff_code (q d : Nat → Nat) (L : Nat) :
+    Profile q d L ↔ ∃ c, Encodes L q c ∧ ∀ i, i < L → d i = digit c i := by
+  constructor
+  · intro h
+    have he := profile_encodes q d L h
+    have hp := encodes_profile q _ L he
+    exact ⟨_,he,fun i hi => (h.digits i hi).trans (hp.digits i hi).symm⟩
+  · rintro ⟨c,hc,hd⟩
+    have hp := encodes_profile q c L hc
+    have hm : ∀ i, i < L → columnSum d L i = columnSum (digit c) L i := by
+      intro i hi
+      unfold columnSum reflected
+      rw [hd i hi,hd (L-1-i) (by omega)]
+    refine ⟨hp.valid,hp.nongrowing,fun i hi => (hd i hi).trans (hp.digits i hi),
+      (hm 0 hp.valid.1).trans hp.head,?_⟩
+    intro i hi
+    rw [hm i hi]
+    exact hp.mask i hi
+
+/-- Literal growth bits 0 then 1. The second computation uses the complete
+output of the first, with no alternative digit realization. -/
+def Clock01 (q : Nat → Nat) (L : Nat) : Prop :=
+  carry q L = 0 ∧ carry (columnSum (output q) L) L = 1
+
+/-- A test using only the actual input word and its own carries. -/
+def Matches (q : Nat → Nat) (L : Nat) : Prop := Encodes L q (port q L)
+
+theorem matches_iff (q : Nat → Nat) (L : Nat) :
+    Matches q L ↔ ∃ c, Encodes L q c := by
+  constructor
+  · exact fun h => ⟨_,h⟩
+  · rintro ⟨c,h⟩
+    exact profile_encodes _ _ _ (encodes_profile q c L h)
+
+theorem matches_output (q : Nat → Nat) (L : Nat) :
+    Matches q L ↔ Profile q (output q) L := by
+  constructor
+  · intro h
+    have hp := encodes_profile q _ L h
+    exact (profile_iff_code _ _ _).mpr ⟨_,h,fun i hi => (hp.digits i hi).symm⟩
+  · exact profile_encodes _ _ _
+
+/-- The full canonical interface. The test on the right includes neither
+a palindrome assumption nor a supplied intermediate row. -/
+theorem canonical_iff (n L : Nat) (p : Nat → Nat) (hp : Canonical n p L) :
+    (Clock01 (columnSum p L) L ∧ Palindrome (step (step n))) ↔
+      Matches (columnSum p L) L := by
+  let q := columnSum p L
+  have hnext : carry q L = 0 → Canonical (step n) (output q) L :=
+    canonical_next_no_overflow n p L hp
+  rw [matches_output]
+  constructor
+  · rintro ⟨⟨hn,ho⟩,hh⟩
+    have hd := hnext hn
+    have hh' := step_palindrome_iff_overflow _ _ hd.1 hd.2.1 hd.2.2.1 ho
+    rw [hd.2.2.2] at hh'
+    exact ⟨canonical_admissible n p L hp,hn,fun _ _ => rfl,
+      (hh'.mp hh).1,(hh'.mp hh).2⟩
+  · intro h
+    have hd := hnext h.nongrowing
+    have ho := ((overflow_palindrome_iff (output q) L hd.1 hd.2.1).mpr
+      ⟨h.head,h.mask⟩).1
+    have hh := step_palindrome_iff_overflow _ _ hd.1 hd.2.1 hd.2.2.1 ho
+    rw [hd.2.2.2] at hh
+    exact ⟨⟨h.nongrowing,ho⟩,hh.mpr ⟨h.head,h.mask⟩⟩
+
+/-- Every allowed code has a genuine positive numeric realization over both
+additions, with all ports and every intermediate digit fixed. -/
+theorem realize (c : Nat → Nat) (L : Nat) (h : Code L c) :
+    ∃ (n : Nat) (p : Nat → Nat), 0 < n ∧ Canonical n p L ∧
+      (∀ i, i < L → columnSum p L i = decode c i) ∧
+      (∀ j, j ≤ L+1 → port (columnSum p L) L j = c j) ∧
+      Canonical (step n) (digit c) L ∧
+      Clock01 (columnSum p L) L ∧ Palindrome (step (step n)) := by
+  obtain ⟨hl,ha,hb,hs,hm⟩ := decode_admissible c L h
+  obtain ⟨n,p,hn,hp,he⟩ := valid_word_realizable _ _ hl ha hb hs hm
+  have hg : Encodes L (columnSum p L) c := ⟨h,he⟩
+  have hd := encodes_profile _ _ _ hg
+  have hc := canonical_next_no_overflow n p L hp hd.nongrowing
+  have hp' := decode_profile c L h
+  have hu := unique_parent _ _ _ _ _ hd hp' (fun _ _ => rfl)
+  obtain ⟨hh,hpal⟩ := (canonical_iff n L p hp).mpr ((matches_iff _ _).mpr ⟨c,hg⟩)
+  refine ⟨n,p,hn,hp,he,?_,⟨hl,?_,?_,?_⟩,hh,hpal⟩
+  · intro j hj
+    rw [hu.1 j hj]
+    by_cases hw : j ≤ L
+    · rw [port,if_pos hw,decode_carry c L h j hw]
+    · rw [port,if_neg hw,h.mirror j hj,show L+1-j=0 by omega,h.pad.1]
+  · intro i hi
+    rw [hd.digits i hi]
+    exact output_bounded _ i
+  · rw [hd.digits (L-1) (by omega)]
+    exact hc.2.2.1
+  · exact (value_congr _ _ L hd.digits).trans hc.2.2.2
+
+/-- A criterion at any literal source time, with the final hit two steps later. -/
+theorem actual196_iff (s L : Nat) (p : Nat → Nat)
+    (hp : Canonical (orbit 196 s) p L) :
+    (Clock01 (columnSum p L) L ∧ Palindrome (orbit 196 (s+2))) ↔
+      Matches (columnSum p L) L :=
+  canonical_iff _ _ _ hp
+
+/-- Supply the same intermediate canonical digits as the first-hit frontier.
+Both carries and the hit can be replaced by a check on the earlier row. -/
+theorem supplied196_iff (t L : Nat) (p d : Nat → Nat) (ht : 1 ≤ t)
+    (hp : Canonical (orbit 196 (t-1)) p L) (hd : Canonical (orbit 196 t) d L) :
+    (carry (columnSum p L) L = 0 ∧ carry (columnSum d L) L = 1 ∧
+      Palindrome (orbit 196 (t+1))) ↔ Matches (columnSum p L) L := by
+  constructor
+  · rintro ⟨hn,ho,hh⟩
+    exact profile_encodes _ _ _ (actual196_profile t L p d ht hp hd hn ho hh)
+  · intro h
+    obtain ⟨⟨hn,ho⟩,hh⟩ := (actual196_iff _ _ p hp).mpr h
+    have hd' := canonical_next_no_overflow _ p L hp hn
+    change Canonical (orbit 196 (t-1+1)) _ L at hd'
+    rw [Nat.sub_add_cancel ht] at hd'
+    have he := value_injective _ _ L hd.2.1 hd'.2.1
+      (hd.2.2.2.trans hd'.2.2.2.symm)
+    have hc : ∀ i, i < L → columnSum d L i =
+        columnSum (output (columnSum p L)) L i := by
+      intro i hi
+      unfold columnSum reflected
+      rw [he i hi,he (L-1-i) (by omega)]
+      rfl
+    rw [show t-1+2=t+1 by omega] at hh
+    exact ⟨hn,(carry_congr_upto _ _ L hc L (Nat.le_refl _)).trans ho,hh⟩
+
+end P196.Direct196Overflow.BinaryCore
