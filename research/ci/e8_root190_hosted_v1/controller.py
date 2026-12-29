@@ -104,149 +104,6 @@ def api(path,data=None,method=None):
     result=json.loads(raw)
     if cacheable: IMMUTABLE_METADATA[path]=json.dumps(result,separators=(",",":"))
     return result
-RESTORE_PHYSICAL_BLOB_CACHE = {}
-RESTORE_REQUIRED_CACHE_PINS = {}
-RESTORE_CACHE_BLOCK_BYTES = 8388608
-RESTORE_CACHE_CARRIER_BYTES = 3500000
-
-def restore_physical_pins(rows):
-    ordered = []
-    seen = {}
-    def visit(p, depth=0):
-        assert depth <= 4
-        sha = p.get("git_blob", p.get("git_blob_sha"))
-        assert isinstance(sha, str) and re.fullmatch("[0-9a-f]{40}", sha)
-        assert type(p["bytes"]) is int and 0 <= p["bytes"] <= MAX_BLOB
-        assert isinstance(p["sha256"], str) and re.fullmatch("[0-9a-f]{64}", p["sha256"])
-        if "raw_parts" in p:
-            assert "packed_transport" not in p
-            parts = p["raw_parts"]
-            assert isinstance(parts, list) and 1 <= len(parts) <= 256
-            offset = 0
-            for part in parts:
-                assert set(part) == {"offset", "git_blob", "bytes", "sha256"}
-                assert type(part["offset"]) is int and part["offset"] == offset
-                assert type(part["bytes"]) is int and 0 < part["bytes"] <= p["bytes"] - offset
-                visit(part, depth + 1)
-                offset += part["bytes"]
-            assert offset == p["bytes"]
-        elif "packed_transport" in p:
-            transport = p["packed_transport"]
-            assert "packed_transport" not in transport
-            visit(transport, depth + 1)
-        else:
-            item = {"git_blob": sha, "bytes": p["bytes"], "sha256": p["sha256"]}
-            if sha in seen:
-                assert seen[sha] == item
-            else:
-                seen[sha] = item
-                ordered.append(item)
-    for row in rows:
-        visit(row)
-    return ordered
-
-def prepare_restore_cache(restore_raw, rows):
-    global RESTORE_PHYSICAL_BLOB_CACHE, RESTORE_REQUIRED_CACHE_PINS
-    if "restore_cache" not in PLAN:
-        return
-    assert not RESTORE_PHYSICAL_BLOB_CACHE and not RESTORE_REQUIRED_CACHE_PINS
-    descriptor = PLAN["restore_cache"]
-    assert set(descriptor) in ({"git_blob", "bytes", "sha256"}, {"git_blob_sha", "bytes", "sha256"})
-    cache_raw = blob(descriptor)
-    cache = json.loads(cache_raw)
-    assert cache["schema"] == "p196.accepted-physical-blob-cache.v2"
-    assert cache["restore_plan"] == pin(restore_raw)
-    expected = restore_physical_pins(rows)
-    assert cache["physical_blobs"] == expected
-    expected_map = {p["git_blob"]: p for p in expected}
-    covered = cache["cached_physical_blobs"]
-    assert isinstance(covered, list) and 1 <= len(covered) <= len(expected)
-    covered_ids = set()
-    for p in covered:
-        assert set(p) == {"git_blob", "bytes", "sha256"}
-        assert isinstance(p["git_blob"], str) and p["git_blob"] in expected_map
-        assert type(p["bytes"]) is int and p == expected_map[p["git_blob"]]
-        assert p["git_blob"] not in covered_ids
-        covered_ids.add(p["git_blob"])
-    assert covered == [p for p in expected if p["git_blob"] in covered_ids]
-    uncovered = [p for p in expected if p["git_blob"] not in covered_ids]
-    assert cache["uncached_physical_blobs"] == uncovered
-    total = sum(p["bytes"] for p in expected)
-    covered_bytes = sum(p["bytes"] for p in covered)
-    expected_counts = {
-        "physical_blob_count": len(expected), "total_physical_bytes": total,
-        "cached_blob_count": len(covered), "cached_bytes": covered_bytes,
-        "uncached_blob_count": len(uncovered), "uncached_bytes": total-covered_bytes,
-    }
-    for field, value in expected_counts.items():
-        assert type(cache[field]) is int and cache[field] == value
-    bundles = cache["bundles"]
-    assert isinstance(bundles, list) and 1 <= len(bundles) <= 4096
-    assert cache["bundle_count"] == len(bundles)
-    offset = 0
-    for bundle in bundles:
-        assert set(bundle) == {"offset", "original", "packed_transport"}
-        assert type(bundle["offset"]) is int and bundle["offset"] == offset
-        original = bundle["original"]
-        transport = bundle["packed_transport"]
-        assert set(original) == {"git_blob", "bytes", "sha256"}
-        assert set(transport) == {"git_blob", "bytes", "sha256"}
-        assert type(original["bytes"]) is int and 0 < original["bytes"] <= RESTORE_CACHE_BLOCK_BYTES
-        assert type(transport["bytes"]) is int and 0 < transport["bytes"] <= RESTORE_CACHE_CARRIER_BYTES
-        assert re.fullmatch("[0-9a-f]{40}", original["git_blob"])
-        assert re.fullmatch("[0-9a-f]{64}", original["sha256"])
-        assert re.fullmatch("[0-9a-f]{40}", transport["git_blob"])
-        assert re.fullmatch("[0-9a-f]{64}", transport["sha256"])
-        offset += original["bytes"]
-    assert offset == covered_bytes
-    (ROOT / "RESTORE_CACHE_INDEX.json").write_bytes(cache_raw)
-    directory = ROOT / "accepted_blob_cache"
-    directory.mkdir(exist_ok=False)
-    receipt = {
-        "schema": "p196.accepted-physical-blob-cache-receipt.v1",
-        "status": "RESTORING_PINNED_CACHE_BUNDLES_NO_PROOF_ACCEPTANCE",
-        "cache_index": pin(cache_raw), "restore_plan": pin(restore_raw),
-        **expected_counts,
-        "uncached_policy": "UNCHANGED_ORIGINAL_BLOB_API_AND_HASH_VALIDATION",
-        "bundles": [], "old_compile": 0, "old_replay": 0,
-        "original_artifact_requests": 0,
-        "per_file_validation": "UNCHANGED_BLOB_GIT_SIZE_SHA256_ASSERT_REMAINS_REQUIRED",
-    }
-    save(ROOT / "RESTORE_CACHE_RECEIPT.json", receipt)
-    physical = []
-    for ordinal, bundle in enumerate(bundles):
-        original = bundle["original"]
-        data = blob({**original, "packed_transport": bundle["packed_transport"]})
-        target = directory / (str(ordinal).zfill(4) + "-" + original["git_blob"] + ".bin")
-        with target.open("xb") as output:
-            output.write(data)
-        physical.append((bundle["offset"], bundle["offset"] + len(data), target))
-        receipt["bundles"].append({
-            "ordinal": ordinal, "offset": bundle["offset"],
-            "original": original, "packed_transport": bundle["packed_transport"],
-            "local": str(target), "bytes_verified": True,
-        })
-        save(ROOT / "RESTORE_CACHE_RECEIPT.json", receipt)
-    entries = {}
-    offset = 0
-    for p in covered:
-        end = offset + p["bytes"]
-        pieces = []
-        for left, right, target in physical:
-            start = max(offset, left)
-            stop = min(end, right)
-            if start < stop:
-                pieces.append({"path": str(target), "offset": start-left, "bytes": stop-start})
-        assert sum(part["bytes"] for part in pieces) == p["bytes"]
-        entries[p["git_blob"]] = {"pin": p, "pieces": pieces}
-        offset = end
-    assert offset == covered_bytes and len(entries) == len(covered)
-    RESTORE_REQUIRED_CACHE_PINS = {p["git_blob"]: p for p in covered}
-    RESTORE_PHYSICAL_BLOB_CACHE = entries
-    receipt["status"] = "CACHE_BUNDLES_READY_ORIGINAL_FILE_VALIDATION_PENDING"
-    save(ROOT / "RESTORE_CACHE_RECEIPT.json", receipt)
-
-
 def blob(p):
     sha=p.get("git_blob",p.get("git_blob_sha"));assert re.fullmatch("[0-9a-f]{40}",sha)
     assert 0<=p["bytes"]<=MAX_BLOB
@@ -274,21 +131,8 @@ def blob(p):
         b=dec.decompress(compressed,p["bytes"]+1)
         assert dec.eof and not dec.unconsumed_tail and not dec.unused_data
     else:
-        cached=RESTORE_PHYSICAL_BLOB_CACHE.get(sha)
-        if cached is not None:
-            assert cached["pin"]=={"git_blob":sha,"bytes":p["bytes"],"sha256":p["sha256"]}
-            chunks=[]
-            for part in cached["pieces"]:
-                path=Path(part["path"]);assert path.is_file() and not path.is_symlink()
-                assert 0<=part["offset"] and 0<=part["bytes"] and part["offset"]+part["bytes"]<=path.stat().st_size
-                with path.open("rb") as source:
-                    source.seek(part["offset"]);piece=source.read(part["bytes"])
-                assert len(piece)==part["bytes"];chunks.append(piece)
-            b=b"".join(chunks)
-        else:
-            assert sha not in RESTORE_REQUIRED_CACHE_PINS,"Required immutable cache member is unavailable"
-            d=api("/git/blobs/"+sha);assert d["sha"]==sha and d["encoding"]=="base64"
-            b=base64.b64decode(d["content"],validate=False)
+        d=api("/git/blobs/"+sha);assert d["sha"]==sha and d["encoding"]=="base64"
+        b=base64.b64decode(d["content"],validate=False)
     assert len(b)<=MAX_BLOB and len(b)==p["bytes"] and digest(b)==p["sha256"] and git_hash("blob",b)==sha
     return b
 def put_blob(b):
@@ -396,7 +240,7 @@ def publish(label,paths,summary):
         api("/issues/comments/"+str(state["comment_id"]),{"body":body},method="PATCH")
     return state
 def common_paths():
-    names=["JOB.json","SCOPE.json","RUNTIME.json","RESTORE_RECEIPT.json","NATIVE_PLAN.json","SUMMARY.json","PREPARE_FAILURE.json","tool-bootstrap.log","controls/plan.json","controls/controller.py","controls/gate.py","BOOTSTRAP.json","PUBLICATION_STATE.json","PUBLICATION_PENDING.json","API_QUOTA_WAIT.jsonl","RESTORE_CACHE_INDEX.json","RESTORE_CACHE_RECEIPT.json"]
+    names=["JOB.json","SCOPE.json","RUNTIME.json","RESTORE_RECEIPT.json","NATIVE_PLAN.json","SUMMARY.json","PREPARE_FAILURE.json","tool-bootstrap.log","controls/plan.json","controls/controller.py","controls/gate.py","BOOTSTRAP.json","PUBLICATION_STATE.json","PUBLICATION_PENDING.json","API_QUOTA_WAIT.jsonl"]
     return [ROOT/n for n in names if (ROOT/n).exists()]
 
 def prepare():
@@ -432,7 +276,6 @@ def prepare():
         pairs[(f["module"],f["kind"])]=f
     assert all((m,k) in pairs for m,_ in pairs for k in ("source","object"))
     receipt={"schema":"p196.root190.hosted-restoration.v1","status":"RESTORING","plan":PLAN["restore_plan"],"files":[],"old_compile":0,"old_replay":0,"original_artifact_requests":0};save(ROOT/"RESTORE_RECEIPT.json",receipt)
-    prepare_restore_cache(restore_raw, rows)
     def restore_one(f):
         b=blob(f);p=safe_local(ROOT,f["relative"]);p.parent.mkdir(parents=True,exist_ok=True)
         assert not p.exists();p.write_bytes(b)
