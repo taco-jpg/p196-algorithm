@@ -1,0 +1,156 @@
+import ZeroOnset
+
+/-!
+The shrinking central zero corridor from Agent X04, used backwards
+together with the exact onset criterion. A later k-pair zero block
+forces a quantified earlier nine block in the actual 196 orbit.
+-/
+namespace Fusion196.ZeroSuffix
+open DecimalDigits FoldedDecimal OverflowCarryNormalization DecimalWidthGrowth
+open Fusion196.PrefixHorizon
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 2000000
+
+def Span (q : Nat → Nat) (L r : Nat) : Prop :=
+  ∃ a b, L = a+b ∧ a+r ≤ b ∧ Band q a b 0
+
+def Middle (v : Row) := v.col (v.size / 2) = 0
+
+theorem back_step (v : Row) (r : Nat) (hr : 4 ≤ r) (hm : Middle v)
+    (hy : Span v.next.col v.next.size r) :
+    v.size ≤ v.next.size ∧ Span v.col v.size (r + (v.next.size - v.size)) := by
+  obtain ⟨a,b,hs,hlen,hb⟩ := hy
+  unfold Middle at hm
+  by_cases hg : carry v.col v.size = 0
+  · have hw : v.next.size = v.size := by
+      change nextWidth v.col v.size = _
+      simp only [nextWidth, if_pos hg]
+    rw [hw] at hs ⊢
+    have h := (flat_zero_iff v.ok hs (by omega) hg).mp hb
+    have e := h (v.size/2) (by omega) (by omega)
+    refine ⟨by omega,a,b,hs,by omega,?_⟩
+    rw [hm] at e
+    rw [e]
+    exact h
+  · have hw : v.next.size = v.size+1 := by
+      change nextWidth v.col v.size = _
+      simp only [nextWidth, if_neg hg]
+    rw [hw] at hs ⊢
+    have pos : 0 < a := by
+      have hp := v.next.ok.2.1
+      by_cases hp' : a = 0
+      · have hz := hb 0 (by omega) (by omega)
+        omega
+      · omega
+    have hx : v.size = a+(b-1) := by omega
+    have hh := growing_full_iff v.ok hx (by omega) hg
+    rw [show b-1+1 = b by omega] at hh
+    obtain ⟨hcore,hz⟩ := hh.mp hb
+    have he := hcore (v.size/2) (by omega) (by omega)
+    have stop := stable hcore (b-1) (by omega) (by omega)
+    have hlow := column_equation v.col (a-1)
+    rw [show a-1+1 = a by omega] at hlow
+    have hhigh := column_equation v.col (b-1)
+    have cap := output_bounded v.col (a-1)
+    have mirror : v.col (a-1) = v.col (b-1) := by
+      rw [v.ok.2.2.2.1 _ (show a-1 < v.size by omega),
+        show v.size-1-(a-1) = b-1 by omega]
+    simp only [extended,if_pos (show b-1 < v.size by omega)] at hz
+    have edge : v.col (b-1) = 0 := by omega
+    refine ⟨by omega,a-1,b,by omega,by omega,?_⟩
+    intro i hi hj
+    by_cases e : i = a-1
+    · rw [e,mirror,edge]
+    by_cases f : i = b-1
+    · rw [f,edge]
+    have := hcore i (by omega) (by omega)
+    omega
+
+theorem back_run (n h r : Nat) (hr : 4 ≤ r)
+    (mid : ∀ j, j < h → Middle (orbit (n+j)))
+    (last : Span (orbit (n+h)).col (orbit (n+h)).size r) :
+    (orbit n).size ≤ (orbit (n+h)).size ∧
+    Span (orbit n).col (orbit n).size (r + ((orbit (n+h)).size - (orbit n).size)) := by
+  induction h generalizing r with
+  | zero =>
+    simpa only [Nat.add_zero,Nat.sub_self] using And.intro (Nat.le_refl (orbit n).size) last
+  | succ h ih =>
+    have step : (orbit (n+h)).size ≤ (orbit (n+(h+1))).size ∧
+        Span (orbit (n+h)).col (orbit (n+h)).size
+          (r+((orbit (n+(h+1))).size - (orbit (n+h)).size)) :=
+      back_step (orbit (n+h)) r hr (mid h (Nat.lt_succ_self h)) last
+    obtain ⟨hl,hh⟩ := ih _ (by omega) (fun j hj => mid j (by omega)) step.2
+    have he := step.1
+    refine ⟨Nat.le_trans hl he, ?_⟩
+    rw [show r + ((orbit (n+(h+1))).size - (orbit n).size) =
+        r + ((orbit (n+(h+1))).size - (orbit (n+h)).size) +
+          ((orbit (n+h)).size - (orbit n).size) by omega]
+    exact hh
+
+theorem time_width (n h : Nat) :
+    h + 4*(orbit n).size ≤ 4*(orbit (n+h)).size + 4 := by
+  have eq : ∀ t, iterPairs (orbit n).col (orbit n).size t =
+      ((orbit (n+t)).size,(orbit (n+t)).col) := by
+    intro t
+    induction t with
+    | zero => rfl
+    | succ t ih =>
+      rw [iterPairs, ih]
+      rfl
+  have := width_lower_bound _ _ h (orbit n).ok
+  rw [eq h] at this
+  exact this
+
+theorem span_center {q : Nat → Nat} {L r : Nat} (hs : Span q L r) :
+    Center q L (r/2) 0 := by
+  obtain ⟨a,b,he,hlen,h0⟩ := hs
+  refine ⟨L/2-r/2,L-(L/2-r/2),by omega,by omega,?_⟩
+  intro i hi hj
+  exact h0 i (by omega) (by omega)
+
+theorem earlier_trigger (n j : Nat) (hj : 2 ≤ j)
+    (hn : Center (orbit n).col (orbit n).size j 0) :
+    ∃ t, t < n ∧ Trigger (orbit t).col (orbit t).size j := by
+  induction n with
+  | zero =>
+    obtain ⟨a,b,h1,h2,_⟩ := hn
+    have : (orbit 0).size = 3 := rfl
+    omega
+  | succ n ih =>
+    by_cases h : Center (orbit n).col (orbit n).size j 0
+    · obtain ⟨t,ht,htr⟩ := ih h
+      exact ⟨t,by omega,htr⟩
+    · exact ⟨n,Nat.lt_succ_self n,(actual_onset n j hj).mp ⟨hn,h⟩⟩
+
+/-- h consecutive preceding zero centers, ending with k zero pairs.
+    The initial zero radius must already pay for the full width growth. -/
+theorem run_budget (n h k : Nat) (hk : 2 ≤ k)
+    (mid : ∀ j, j < h → Middle (orbit (n+j)))
+    (last : Center (orbit (n+h)).col (orbit (n+h)).size k 0) :
+    ∃ j, k ≤ j ∧ h+8*k ≤ 8*j+8 ∧
+      2*k + (orbit (n+h)).size ≤ 2*j+1+(orbit n).size ∧
+      Center (orbit n).col (orbit n).size j 0 ∧
+      ∃ t, t < n ∧ Trigger (orbit t).col (orbit t).size j := by
+  obtain ⟨a,b,he,hh,hb⟩ := last
+  obtain ⟨hW,hspan⟩ := back_run n h (2*k) (by omega) mid ⟨a,b,he,by omega,hb⟩
+  have ht := time_width n h
+  have hc := span_center hspan
+  refine ⟨_,?_,?_,?_,hc,earlier_trigger n _ ?_ hc⟩ <;> omega
+
+theorem first_run (t h k : Nat) (hk : 2 ≤ k) (prior : ¬ Middle (orbit t))
+    (mid : ∀ j, j < h → Middle (orbit (t+1+j)))
+    (last : Center (orbit (t+1+h)).col (orbit (t+1+h)).size k 0) :
+    ∃ j, k ≤ j ∧ h+8*k ≤ 8*j+8 ∧ Trigger (orbit t).col (orbit t).size j := by
+  obtain ⟨j,hj,hb,_,hc,_⟩ := run_budget (t+1) h k hk mid last
+  refine ⟨j,hj,hb,(actual_onset t j (by omega)).mp ⟨hc,?_⟩⟩
+  rintro ⟨a,b,hs,hl,hz⟩
+  exact prior (hz ((orbit t).size/2) (by omega) (by omega))
+
+#print axioms back_step
+#print axioms back_run
+#print axioms time_width
+#print axioms run_budget
+#print axioms first_run
+end Fusion196.ZeroSuffix
