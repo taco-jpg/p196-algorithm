@@ -1,0 +1,84 @@
+import LiteralRobustGapCongruence
+import LiteralGapObservationSpacing
+namespace Fusion196.LiteralGapHierarchy
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralUniqueOpposedCut Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedFrameCut
+open Fusion196.LiteralReanchorPhysical Fusion196.LiteralNestedReanchor Fusion196.LiteralGlobalCutEmbedding Fusion196.LiteralExtendCutContext
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam Fusion196.LiteralCoherentPlace Fusion196.LiteralCoherentGlobalStep Fusion196.LiteralSimultaneousSeamLink
+open Fusion196.PrefixHorizon Native610.OppositeVirtual Fusion196.LiteralReanchorFinal Fusion196.LiteralChainInterval Fusion196.LiteralOpposedChain
+open Fusion196.LiteralRobustGapCongruence Fusion196.LiteralSeamDichotomy Fusion196.LiteralGapObservationSpacing
+open Native610.SixTemporalInterior (A toggle)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact original physical edge lowering the selected threshold B+2 to B.
+Every edge retains one row, one actual clock, true nested placement, and the
+actual next whole outer canonical cut. No independent carry choices. -/
+def LevelStep (B g : Nat) (X Z : Seam) : Prop :=
+  ∃ (row : Row) (t : Nat) (S : Seam) (p q : Place),
+    rowOver row t=g ∧ 0<B ∧ A S.left ∧ A S.right ∧ S.left≠S.right ∧
+    S.left=X.left ∧ S.right=X.right ∧
+    Placed row t S p ∧ Placed row t X q ∧
+    p.cut-p.leftMargin≤q.cut-q.leftMargin ∧
+    q.cut+X.body.length+q.rightMargin≤p.cut+S.body.length+p.rightMargin ∧
+    B+2≤p.leftMargin ∧ B+2≤p.rightMargin ∧ B+2≤q.leftMargin ∧ B+2≤q.rightMargin ∧
+    let T:=seamNext S g
+    let P:=placeNext S g p
+    gapSwitch B T.left T.right (chosenRLE T.body)=jump T.left T.right ∧
+    ∃ d : OpposedCut (frameRuns T P.leftMargin P.rightMargin) B T.left T.right,
+      Z=⟨T.left,T.right,renderRuns d.gap⟩
+
+/-- Interpretation in terms of actual canonical selected robust source cut. -/
+theorem level_step_of_cuts (row : Row) (t B : Nat) (S : Seam) (p : Place)
+    (hB : 0<B) (hx : A S.left) (hy : A S.right) (hne : S.left≠S.right)
+    (hp : Placed row t S p) (hm : B+2≤p.leftMargin) (hn : B+2≤p.rightMargin)
+    (c : OpposedCut (frameRuns S p.leftMargin p.rightMargin) (B+2) S.left S.right)
+    (hsat : let T:=seamNext S (rowOver row t); gapSwitch B T.left T.right (chosenRLE T.body)=jump T.left T.right)
+    (d : OpposedCut (frameRuns (seamNext S (rowOver row t)) (placeNext S (rowOver row t) p).leftMargin (placeNext S (rowOver row t) p).rightMargin)
+      B (seamNext S (rowOver row t)).left (seamNext S (rowOver row t)).right) :
+    LevelStep B (rowOver row t) ⟨S.left,S.right,renderRuns c.gap⟩
+      ⟨(seamNext S (rowOver row t)).left,(seamNext S (rowOver row t)).right,renderRuns d.gap⟩ := by
+  have hp' := selected_physical row t p.cut p.leftMargin p.rightMargin (B+2) S hp c
+  have hins:=selected_inside c p.cut p.leftMargin p.rightMargin S (frame_runs_render S _ _) hp.1.1
+  exact ⟨row,t,S,p,⟨selectedPos p.cut p.leftMargin c,c.left.2,c.right.2⟩,rfl,hB,hx,hy,hne,rfl,rfl,hp,hp',hins.1,hins.2,hm,hn,c.left_qual.2,c.right_qual.2,hsat,d,rfl⟩
+
+/-- Every such original physical edge outputs a canonical B-gap determined
+by the normalized body of the robust source and the actual overflow. -/
+theorem level_step_output {B g : Nat} {X Z : Seam} (h : LevelStep B g X Z) :
+    ∃ c : OpposedCut (frameRuns (seamNext X g) B B) B (seamNext X g).left (seamNext X g).right,
+      Z=⟨(seamNext X g).left,(seamNext X g).right,renderRuns c.gap⟩ := by
+  obtain ⟨row,t,S,p,q,hg,hB,hx,hy,hne,hL,hR,hp,hq,hi,hj,hm,hn,hu,hv,hsat,d,hz⟩:=h
+  subst g
+  obtain ⟨c,he⟩:=nested_next_gap row t B S X p q hB hx hy hne hL hR hp hq hi hj hm hn hu hv hsat d
+  refine ⟨c,?_⟩
+  rw [hz,he]
+  have hleft : (seamNext S (rowOver row t)).left=(seamNext X (rowOver row t)).left := congrArg toggle hL
+  have hright : (seamNext S (rowOver row t)).right=(seamNext X (rowOver row t)).right := congrArg toggle hR
+  rw [hleft,hright]
+
+theorem level_step_unique {B g : Nat} {X Z W : Seam} (h : LevelStep B g X Z) (h' : LevelStep B g X W) : Z=W := by
+  obtain ⟨c,hc⟩:=level_step_output h
+  obtain ⟨d,hd⟩:=level_step_output h'
+  have hne : (seamNext X g).left≠(seamNext X g).right := by
+    obtain ⟨row,t,S,p,q,_,_,hx,hy,hn,hL,hR,_⟩:=h
+    change toggle X.left≠toggle X.right
+    rw [←hL,←hR]
+    rcases hx with a|a <;> rcases hy with b|b <;> rw [a,b] at hn ⊢ <;> first | exact False.elim (hn rfl) | decide
+  rw [hc,hd,(cut_components_unique _ B _ _ hne c d).2.2.1]
+
+/-- A K-step comparison uses threshold B+2(K−t) at depth t. Actual
+physical witnesses for the adjacent pair are required at each depth.
+This does not assert a fixed threshold closed transition relation. -/
+theorem hierarchy_future (B K : Nat) (g : Nat→Nat) (f h : Nat→Seam)
+    (hf : ∀ t<K,LevelStep (B+2*(K-(t+1))) (g t) (f t) (f (t+1)))
+    (hh : ∀ t<K,LevelStep (B+2*(K-(t+1))) (g t) (h t) (h (t+1)))
+    (he : f 0=h 0) : ∀ t≤K,f t=h t := by
+  intro t ht
+  induction t with
+  | zero => exact he
+  | succ t ih =>
+    have hp:=ih (by omega)
+    have hs:=hf t (by omega)
+    rw [hp] at hs
+    exact level_step_unique hs (hh t (by omega))
+
+end Fusion196.LiteralGapHierarchy

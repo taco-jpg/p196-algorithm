@@ -1,0 +1,81 @@
+import LiteralGapHierarchy
+namespace Fusion196.LiteralGapHierarchySize
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralUniqueOpposedCut Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedFrameCut
+open Fusion196.LiteralReanchorPhysical Fusion196.LiteralReanchorBounds Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam
+open Fusion196.LiteralSimultaneousSeamLink Fusion196.PrefixHorizon Fusion196.LiteralSeamDichotomy Fusion196.LiteralGapObservationSpacing
+open Fusion196.LiteralOpposedLossMajority Fusion196.LiteralRightDomainBound Fusion196.LiteralSixStockTransfer
+open Native610.SixTemporalInterior (A toggle)
+open Native610.StableStockResize Native610.OppositeVirtual Fusion196.RecurrentNearProfile Fusion196.LiteralOpposedLossBudget
+set_option autoImplicit false
+set_option Elab.async false
+
+def bitCatalogue : Nat→List (List Nat)
+  | 0=>[[]]
+  | k+1=>(bitCatalogue k).map (List.cons 0)++(bitCatalogue k).map (List.cons 1)
+
+theorem bit_catalogue_mem (xs : List Nat) (h : ∀ x∈xs,x≤1) : xs∈bitCatalogue xs.length := by
+  induction xs with
+  | nil => simp [bitCatalogue]
+  | cons x xs ih =>
+    have hx:=h x (by simp)
+    have ht:=ih (fun y hy=>h y (by simp [hy]))
+    have he : x=0∨x=1 := by omega
+    rcases he with h0|h1
+    · subst x
+      apply List.mem_append_left
+      exact List.mem_map.mpr ⟨xs,ht,rfl⟩
+    · subst x
+      apply List.mem_append_right
+      exact List.mem_map.mpr ⟨xs,ht,rfl⟩
+
+theorem bit_catalogue_count (k : Nat) : (bitCatalogue k).length=2^k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [bitCatalogue,ih,Nat.pow_succ,Nat.mul_two]
+
+def hierarchyCatalogue (B K U R : Nat) : List (Seam×List Nat) :=
+  (seamCatalogue (U+(R+1)*(B+2*K-1))).flatMap (fun s=>(bitCatalogue K).map (fun w=>(s,w)))
+
+theorem hierarchy_catalogue_count (B K U R : Nat) :
+    (hierarchyCatalogue B K U R).length=(2*gapWordCount (U+(R+1)*(B+2*K-1)))*2^K := by
+  have h:=flatmap_uniform_length (listsUpTo (U+(R+1)*(B+2*K-1)))
+    (fun s : List Nat=>([⟨6,12,s⟩,⟨12,6,s⟩] : List Seam)) 2 (by simp)
+  have hc : (seamCatalogue (U+(R+1)*(B+2*K-1))).length=2*gapWordCount (U+(R+1)*(B+2*K-1)) := by
+    unfold seamCatalogue
+    rw [h,gap_catalogue_count]
+    omega
+  unfold hierarchyCatalogue
+  rw [flatmap_uniform_length _ _ (bitCatalogue K).length (by simp),hc,bit_catalogue_count]
+
+/-- Catalogue membership for original physical robust initial gap at
+threshold B+2K, under the stated stock/adjacency bounds, together with
+K supplied original clock bits. This counts possible input observations,
+not distinct physically realizable trajectories. -/
+theorem physical_hierarchy_input_mem (row : Row) (t B K U R : Nat) (S : Seam) (p : Place)
+    (hp : Placed row t S p) (hx : A S.left) (hy : A S.right) (hne : S.left≠S.right)
+    (hc : Canonical (frameRuns S p.leftMargin p.rightMargin))
+    (hu : sixOutsideCount (renderRuns (frameRuns S p.leftMargin p.rightMargin))≤U)
+    (hr : adjacentCount (renderRuns (frameRuns S p.leftMargin p.rightMargin))≤R)
+    (c : OpposedCut (frameRuns S p.leftMargin p.rightMargin) (B+2*K) S.left S.right)
+    (clock : List Nat) (hlen : clock.length=K) (hbit : ∀ b∈clock,b≤1) :
+    (⟨S.left,S.right,renderRuns c.gap⟩,clock)∈hierarchyCatalogue B K U R := by
+  let X : Seam:=⟨S.left,S.right,renderRuns c.gap⟩
+  have hs:=selected_physical row t p.cut p.leftMargin p.rightMargin (B+2*K) S hp c
+  have hv : ∀ z∈X.body,z≤18 := by
+    intro z hz
+    obtain ⟨i,hi,he⟩:=List.mem_iff_getElem.mp hz
+    have hi' : i<(renderRuns c.gap).length := hi
+    have hval:=hs.1.2.2.2.1 i hi'
+    change (rowOrbit row t).col (selectedPos p.cut p.leftMargin c+i)=(renderRuns c.gap)[i]?.getD 0 at hval
+    change (renderRuns c.gap)[i]=z at he
+    rw [List.getElem?_eq_getElem hi',Option.getD_some,he] at hval
+    rw [←hval]
+    exact (rowOrbit row t).ok.2.2.1 _ (by have :=hs.1.2.1;omega)
+  have hmem:=seam_catalogue_mem X (U+(R+1)*(B+2*K-1)) hx (opposed_label_toggle _ _ hx hy hne)
+    (cut_gap_width c hc U R hu hr) hv
+  have hb:=bit_catalogue_mem clock hbit
+  rw [hlen] at hb
+  apply List.mem_flatMap.mpr
+  exact ⟨X,hmem,List.mem_map.mpr ⟨clock,hb,rfl⟩⟩
+
+end Fusion196.LiteralGapHierarchySize
