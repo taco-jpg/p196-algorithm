@@ -1,0 +1,271 @@
+import OpposedT8Scalar
+namespace Fusion196.OpposedT8ShortSeparator
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedOuterFusion (Left clock rightPhase SeparatorLink SeparatorCondition LeftCondition FusionCondition)
+open Fusion196.OpposedT8Scalar
+open Fusion196.OpposedFusionClockBudget (clockAt)
+open Native610.SixTemporalInterior (A toggle toggle_twice)
+open Native610.OppositeCharge (phaseCharge)
+open Native610.OppositePatch (separatorRaw Normalized normalized_unique)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option maxHeartbeats 1500000
+
+/-- Exact deterministic original endpoint normalization. Only
+prefix/suffix stable copies are absorbed; all interior literal data
+is retained. Opposed distinct endpoints force uniqueness. -/
+def normalizeRaw (x z : Nat) (w : List Nat) : Nat×Nat×List Nat :=
+  let p := stripHead x w
+  let r := stripHead z p.2.reverse
+  (p.1,r.1,r.2.reverse)
+
+theorem normalizeRaw_exact (x z : Nat) (w : List Nat) :
+    Normalized x z w (normalizeRaw x z w).1 (normalizeRaw x z w).2.1 (normalizeRaw x z w).2.2 := by
+  let p := stripHead x w
+  let r := stripHead z p.2.reverse
+  have hp := stripHead_decomp x w
+  have hr := congrArg List.reverse (stripHead_decomp z p.2.reverse)
+  have hr' : p.2=r.2.reverse++List.replicate r.1 z := by simpa [r,List.reverse_append] using hr
+  change Normalized x z w p.1 r.1 r.2.reverse
+  refine ⟨?_,?_,?_⟩
+  · change w=List.replicate p.1 x++r.2.reverse++List.replicate r.1 z
+    change w=List.replicate p.1 x++p.2 at hp
+    rw [hp,hr',List.append_assoc]
+  · intro h
+    have hh := stripHead_remainder x w
+    change p.2.head?≠some x at hh
+    rw [hr',List.head?_append,h] at hh
+    exact hh rfl
+  · simpa using stripHead_remainder z p.2.reverse
+
+def nextLocal (x g : Nat) (s : List Nat) : List Nat :=
+  (normalizeRaw (toggle x) x (separatorRaw x (toggle x) s g)).2.2
+
+/-- Eight alternating local steps. NO intermediate width cutoff:
+every exact original separator output is propagated. -/
+def localIter (x g : Nat) (s : List Nat) : Nat→List Nat
+  | 0=>s
+  | n+1=>localIter (toggle x) (1-g) (nextLocal x g s) n
+
+def shortWords : List (List Nat) :=
+  [[]]++(List.range 19).map (fun a=>[a])
+
+def shortCharged (x : Nat) : List (List Nat) :=
+  shortWords.filter (fun s=>decide (s.head?≠some x ∧ s.getLast?≠some (toggle x) ∧ phaseCharge x s%3=2))
+
+theorem shortWords_complete (s : List Nat) (h : s.length≤1) (hs : ∀ a∈s,a≤18) :
+    s∈shortWords := by
+  cases s with
+  | nil => simp [shortWords]
+  | cons a s =>
+    have ha : a<19 := by have := hs a (by simp);omega
+    cases s with
+    | nil =>
+      exact List.mem_append.mpr (Or.inr (List.mem_map.mpr ⟨a,List.mem_range.mpr ha,rfl⟩))
+    | cons b s => simp at h
+
+theorem shortCharged_complete (x : Nat) (s : List Nat) (h : s.length≤1) (hs : ∀ a∈s,a≤18)
+    (hL : s.head?≠some x) (hR : s.getLast?≠some (toggle x)) (hc : phaseCharge x s%3=2) :
+    s∈shortCharged x :=
+  List.mem_filter.mpr ⟨shortWords_complete s h hs,decide_eq_true_eq.mpr ⟨hL,hR,hc⟩⟩
+
+theorem shortCharged_count : (shortCharged 6).length=6 ∧ (shortCharged 12).length=6 := by decide +kernel
+
+/-- Four independent small exact checks, each 6 canonical
+charged initial separators. Final width >=7 after eight steps,
+even though intermediate widths are unrestricted. -/
+theorem short6_flat : (shortCharged 6).all (fun s=>decide (7≤(localIter 6 0 s 8).length))=true := by decide +kernel
+theorem short6_growth : (shortCharged 6).all (fun s=>decide (7≤(localIter 6 1 s 8).length))=true := by decide +kernel
+theorem short12_flat : (shortCharged 12).all (fun s=>decide (7≤(localIter 12 0 s 8).length))=true := by decide +kernel
+theorem short12_growth : (shortCharged 12).all (fun s=>decide (7≤(localIter 12 1 s 8).length))=true := by decide +kernel
+
+theorem short_charged_T8_exclusion (x g : Nat) (s : List Nat)
+    (hx : A x) (hg : g≤1) (h : s.length≤1) (hs : ∀ a∈s,a≤18)
+    (hL : s.head?≠some x) (hR : s.getLast?≠some (toggle x)) (hc : phaseCharge x s%3=2) :
+    7≤(localIter x g s 8).length ∧ localIter x g s 8≠s := by
+  have hmem := shortCharged_complete x s h hs hL hR hc
+  have hfin : 7≤(localIter x g s 8).length := by
+    have hh : g=0∨g=1 := by omega
+    rcases hx with rfl|rfl <;> rcases hh with rfl|rfl
+    · exact decide_eq_true_eq.mp (List.all_eq_true.mp short6_flat s hmem)
+    · exact decide_eq_true_eq.mp (List.all_eq_true.mp short6_growth s hmem)
+    · exact decide_eq_true_eq.mp (List.all_eq_true.mp short12_flat s hmem)
+    · exact decide_eq_true_eq.mp (List.all_eq_true.mp short12_growth s hmem)
+  exact ⟨hfin,fun he=>by rw [he] at hfin;omega⟩
+
+
+/-- A normalized linked separator proposal is exactly the
+deterministically normalized original raw patch. Reuses the
+checked padded original port-to-raw bridge, not just its lengths. -/
+theorem linked_next_eq (q : Left) (S V : List Nat) (b c : Nat)
+    (hx : A q.2) (hg : clock q≤1) (hs : ∀ a∈S,a≤18)
+    (hL : V.head?≠some (toggle q.2)) (hR : V.getLast?≠some q.2)
+    (hl : SeparatorLink q S V b c) : nextLocal q.2 (clock q) S=V := by
+  have ht : rightPhase q=toggle q.2 := (Fusion196.MixedPeriodTwo.toggle_agree q.2 hx).symm
+  have hz : A (rightPhase q) := by rw [ht];exact Native610.SixTemporalInterior.toggle_A _ hx
+  have hne : q.2≠rightPhase q := by rw [ht];rcases hx with h|h <;> rw [h] <;> decide
+  have htoggle : Fusion196.LiteralDeterministicLimit.toggleSix (rightPhase q)=q.2 := by
+    rw [ht,←Fusion196.MixedPeriodTwo.toggle_agree (toggle q.2) (Native610.SixTemporalInterior.toggle_A _ hx),
+      toggle_twice _ hx]
+  have hL' : V.head?≠some (Fusion196.LiteralDeterministicLimit.toggleSix q.2) := by
+    rwa [←Fusion196.MixedPeriodTwo.toggle_agree q.2 hx]
+  have hR' : V.getLast?≠some (Fusion196.LiteralDeterministicLimit.toggleSix (rightPhase q)) := by rwa [htoggle]
+  obtain ⟨l,r,he⟩ := Fusion196.MixedPeriodTwo.middle_raw_trim (clock q) q.2 (rightPhase q)
+    S V 1 b 1 c hg hx hz hne hs hL' hR' (by
+      simpa only [SeparatorLink,List.replicate_succ,List.replicate_zero,List.singleton_append,List.append_nil] using hl)
+  rw [htoggle,←Fusion196.MixedPeriodTwo.toggle_agree q.2 hx,ht] at he
+  have hv : Normalized (toggle q.2) q.2 (separatorRaw q.2 (toggle q.2) S (clock q)) l r V :=
+    ⟨he,hL,hR⟩
+  have hu := normalizeRaw_exact (toggle q.2) q.2 (separatorRaw q.2 (toggle q.2) S (clock q))
+  have hn : toggle q.2≠q.2 := by rw [←ht];exact hne.symm
+  exact (normalized_unique _ _ _ _ _ _ _ _ _ hn hu hv).2.2
+
+def localIterWord : Nat→List Nat→List Nat→List Nat
+  | _,s,[]=>s
+  | x,s,g::gs=>localIterWord (toggle x) (nextLocal x g s) gs
+
+theorem localIterWord_alt01 (x : Nat) (s : List Nat) :
+    localIterWord x s alt01=localIter x 0 s 8 := rfl
+theorem localIterWord_alt10 (x : Nat) (s : List Nat) :
+    localIterWord x s alt10=localIter x 1 s 8 := rfl
+
+/-- The exact canonical separator trajectory of a fused proposal
+is the original local normalized replay under the ACTUAL autonomous
+clock word. No independent choice of intermediate phase/trim. -/
+theorem canonical_fusion_local_replay (q : Left) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat)
+    (hL : LeftCondition q T) (hS : SeparatorCondition q S b c T)
+    (hcanon : ∀ j≤T,(S j).head?≠some (leftAt q j).2 ∧
+      (S j).getLast?≠some (toggle (leftAt q j).2)) (j n : Nat) (hj : j+n≤T) :
+    localIterWord (leftAt q j).2 (S j) (clockPath q j n)=S (j+n) := by
+  induction n generalizing j with
+  | zero => rfl
+  | succ n ih =>
+    let a := leftAt q j
+    obtain ⟨hp,hx⟩ := Fusion196.OpposedFusionCharge.left_trace_physical q hL.2.1 hL.2.2.1 j
+    have hcg := (Fusion196.OpposedFusionClockBudget.trace_head_step q ⟨hL.2.1,hL.2.2.1⟩ j).2.2.1
+    have hphase : (leftAt q (j+1)).2=toggle a.2 := (Fusion196.MixedPeriodTwo.toggle_agree a.2 hx).symm
+    have hv := hcanon (j+1) (by omega)
+    rw [hphase,toggle_twice _ hx] at hv
+    have he := linked_next_eq a (S j) (S (j+1)) (b j) (c j) hx hcg
+      (hS.2.1 j (by omega)).1 hv.1 hv.2 (hS.2.1 j (by omega)).2
+    change localIterWord (toggle a.2) (nextLocal a.2 (clock a) (S j)) (clockPath q (j+1) n)=S (j+(n+1))
+    rw [he,←hphase,ih (j+1) (by omega),show j+1+n=j+(n+1) by omega]
+
+/-- Narrow exact exclusion: any charged both-positive opposed T8/G4
+fusion with all separator endpoints canonical must start above
+width one. Intermediate widths were NOT bounded in its check. -/
+theorem fused_T8_no_short_start (q : Left) (R : Agent107.FoldedTransducer.Word) (S : Nat→List Nat)
+    (b c : Nat→Nat) (h : FusionCondition q R S b c 8)
+    (ha : 0<Fusion196.OpposedFusionCharge.netA q b 8)
+    (hb : 0<Fusion196.OpposedFusionCharge.netB q R c 8)
+    (hG : Fusion196.OpposedFusionCharge.growthStock q 8=4)
+    (hcanon : ∀ j≤8,(S j).head?≠some (leftAt q j).2 ∧
+      (S j).getLast?≠some (toggle (leftAt q j).2)) : 1<(S 0).length := by
+  by_cases hshort : (S 0).length≤1
+  · have hQ := (Fusion196.MixedPositiveGainBoundary.fusion_G4_gains q R S b c 8 h ha hb hG).2.2
+    change ((8:Int)*phaseCharge q.2 (S 0))%3=1 at hQ
+    have hcharge : phaseCharge q.2 (S 0)%3=2 := by omega
+    have he := canonical_fusion_local_replay q S b c 8 h.1 h.2.1 hcanon 0 8 (by omega)
+    change localIterWord q.2 (S 0) (clockPath q 0 8)=S 8 at he
+    rw [h.2.1.1] at he
+    have hh := hcanon 0 (by omega)
+    obtain ⟨halt,_⟩|⟨halt,_⟩ := actual_T8_G4_alternating q h.1 hG
+    · rw [halt,localIterWord_alt01] at he
+      exact False.elim ((short_charged_T8_exclusion q.2 0 (S 0) h.1.2.2.1 (by omega) hshort
+        (h.2.1.2.1 0 (by omega)).1 hh.1 hh.2 hcharge).2 he)
+    · rw [halt,localIterWord_alt10] at he
+      exact False.elim ((short_charged_T8_exclusion q.2 1 (S 0) h.1.2.2.1 (by omega) hshort
+        (h.2.1.2.1 0 (by omega)).1 hh.1 hh.2 hcharge).2 he)
+  · omega
+
+
+/-- Exact normalized padded counts: b includes the extra
+growth-leading copy, c equals the raw right trim. This pins
+the arbitrary-width alternating T8 solver obligation. -/
+theorem linked_trim_exact (q : Left) (S V : List Nat) (b c : Nat)
+    (hx : A q.2) (hg : clock q≤1) (hs : ∀ a∈S,a≤18)
+    (hL : V.head?≠some (toggle q.2)) (hR : V.getLast?≠some q.2)
+    (hl : SeparatorLink q S V b c) :
+    let p := normalizeRaw (toggle q.2) q.2 (separatorRaw q.2 (toggle q.2) S (clock q))
+    b=clock q+p.1 ∧ c=p.2.1 ∧ V=p.2.2 := by
+  let p := normalizeRaw (toggle q.2) q.2 (separatorRaw q.2 (toggle q.2) S (clock q))
+  have ht := Fusion196.MixedPeriodTwo.toggle_agree q.2 hx
+  have htz := Fusion196.LiteralLimitLedger.toggleSix_involution q.2 hx
+  have he := (Fusion196.OpposedOuterFusion.separator_link_raw q S V b c hg hx hs).mp hl
+  unfold rightPhase at he
+  rw [htz,←ht] at he
+  have hp := normalizeRaw_exact (toggle q.2) q.2 (separatorRaw q.2 (toggle q.2) S (clock q))
+  change Normalized (toggle q.2) q.2 _ p.1 p.2.1 p.2.2 at hp
+  have h1 : Normalized (toggle q.2) q.2
+      (List.replicate b (toggle q.2)++V++List.replicate c q.2) b c V := ⟨rfl,hL,hR⟩
+  have h2 : Normalized (toggle q.2) q.2
+      (List.replicate b (toggle q.2)++V++List.replicate c q.2)
+      (clock q+p.1) p.2.1 p.2.2 := by
+    refine ⟨?_,hp.2.1,hp.2.2⟩
+    rw [he,hp.1]
+    simp only [List.append_assoc,←List.replicate_append_replicate]
+  have hn : toggle q.2≠q.2 := by rcases hx with h|h <;> rw [h] <;> decide
+  exact normalized_unique _ _ _ _ _ _ _ _ _ hn h1 h2
+
+open Fusion196.OuterSeparatorFusion (stock)
+open Fusion196.OpposedFusionCharge (growthStock fusion_gain_ledger)
+
+def rawLeftAt (q : Left) (S : Nat→List Nat) (j : Nat) : Nat :=
+  (normalizeRaw (toggle (leftAt q j).2) (leftAt q j).2
+    (separatorRaw (leftAt q j).2 (toggle (leftAt q j).2) (S j) (clockAt q j))).1
+
+def rawRightAt (q : Left) (S : Nat→List Nat) (j : Nat) : Nat :=
+  (normalizeRaw (toggle (leftAt q j).2) (leftAt q j).2
+    (separatorRaw (leftAt q j).2 (toggle (leftAt q j).2) (S j) (clockAt q j))).2.1
+
+theorem canonical_raw_stock (q : Left) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat)
+    (hL : LeftCondition q T) (hS : SeparatorCondition q S b c T)
+    (hcanon : ∀ j≤T,(S j).head?≠some (leftAt q j).2 ∧
+      (S j).getLast?≠some (toggle (leftAt q j).2)) (n : Nat) (hn : n≤T) :
+    stock b n=growthStock q n+stock (rawLeftAt q S) n ∧ stock c n=stock (rawRightAt q S) n := by
+  induction n with
+  | zero => exact ⟨rfl,rfl⟩
+  | succ j ih =>
+    let a := leftAt q j
+    obtain ⟨hp,hx⟩ := Fusion196.OpposedFusionCharge.left_trace_physical q hL.2.1 hL.2.2.1 j
+    have hcg := (Fusion196.OpposedFusionClockBudget.trace_head_step q ⟨hL.2.1,hL.2.2.1⟩ j).2.2.1
+    have hphase : (leftAt q (j+1)).2=toggle a.2 := (Fusion196.MixedPeriodTwo.toggle_agree a.2 hx).symm
+    have hv := hcanon (j+1) hn
+    rw [hphase,toggle_twice _ hx] at hv
+    have he := linked_trim_exact a (S j) (S (j+1)) (b j) (c j) hx hcg
+      (hS.2.1 j (by omega)).1 hv.1 hv.2 (hS.2.1 j (by omega)).2
+    change b j=clockAt q j+rawLeftAt q S j ∧ c j=rawRightAt q S j ∧ _ at he
+    obtain ⟨hi,hj⟩ := ih (by omega)
+    unfold growthStock at *
+    change stock b j=stock (clockAt q) j+stock (rawLeftAt q S) j at hi
+    change stock b j+b j=(stock (clockAt q) j+clockAt q j)+(stock (rawLeftAt q S) j+rawLeftAt q S j) ∧
+      stock c j+c j=stock (rawRightAt q S) j+rawRightAt q S j
+    exact ⟨by omega,by omega⟩
+
+theorem T8_raw_trim_obligation (q : Left) (R : Agent107.FoldedTransducer.Word) (S : Nat→List Nat)
+    (b c : Nat→Nat) (h : FusionCondition q R S b c 8)
+    (ha : 0<Fusion196.OpposedFusionCharge.netA q b 8)
+    (hb : 0<Fusion196.OpposedFusionCharge.netB q R c 8) (hG : growthStock q 8=4)
+    (hcanon : ∀ j≤8,(S j).head?≠some (leftAt q j).2 ∧
+      (S j).getLast?≠some (toggle (leftAt q j).2)) :
+    stock (rawLeftAt q S) 8=5 ∧ stock (rawRightAt q S) 8=7 := by
+  obtain ⟨hA,hB,_⟩ := Fusion196.MixedPositiveGainBoundary.fusion_G4_gains q R S b c 8 h ha hb hG
+  have hsum := (fusion_gain_ledger q R S b c 8 h).1
+  have hsep := Fusion196.OpposedFusionCharge.separator_stock_balance q S b c 8 h.2.1
+  obtain ⟨hl,hr⟩ := canonical_raw_stock q S b c 8 h.1 h.2.1 hcanon 8 (by omega)
+  exact ⟨by omega,by omega⟩
+
+#print axioms normalizeRaw_exact
+#print axioms shortCharged_count
+#print axioms short6_flat
+#print axioms short6_growth
+#print axioms short12_flat
+#print axioms short12_growth
+#print axioms short_charged_T8_exclusion
+#print axioms linked_next_eq
+#print axioms canonical_fusion_local_replay
+#print axioms fused_T8_no_short_start
+#print axioms linked_trim_exact
+#print axioms T8_raw_trim_obligation
+end Fusion196.OpposedT8ShortSeparator
