@@ -1,0 +1,82 @@
+import Class3PairTrapSeeds
+namespace Fusion196.ColumnBoundarySupportChain
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryBackward
+open Fusion196.ColumnBoundaryBackReach
+open Fusion196.ColumnBoundaryFinite
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- One local temporal support constraint. For a fixed source
+boundary s and proposed new coefficient a at time i, the next time
+coefficient must lie in the supplied domain and produce a live
+original signature. No entire spatial column is enumerated. -/
+def support (g : Nat) (s : Sig) (D : List Nat) : List Nat :=
+  (List.range 19).filter (fun a=>D.any (fun v=>(advance g s a v).live))
+
+theorem support_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a : Col T)
+    (i : Fin T) (D : List Nat) (ha : Live (step g s a))
+    (hnext : (a (next i)).val∈D) : (a i).val∈support (g i) (s i) D := by
+  apply List.mem_filter.mpr
+  refine ⟨List.mem_range.mpr (a i).isLt,List.any_eq_true.mpr ⟨(a (next i)).val,hnext,?_⟩⟩
+  exact ha i
+
+/-- A finite chain of literal support domains along successive
+actual time indices. Terminal domain is the complete coefficient
+alphabet (0..18); each previous row is an exact local filter.
+The certificate is finite even if the path revisits temporal rows;
+no new spatial column needs to be built. -/
+def checkChain {T : Nat} (g : Fin T→Nat) (s : Boundary T) (i : Fin T) :
+    List (List Nat)→Bool
+  | []=>false
+  | [d]=>decide (d=List.range 19)
+  | d::e::ds=>decide (d=support (g i) (s i) e) && checkChain g s (next i) (e::ds)
+
+theorem chain_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a : Col T)
+    (i : Fin T) (ds : List (List Nat)) (ha : Live (step g s a))
+    (hc : checkChain g s i ds=true) :
+    ∃ d,ds.head?=some d ∧ (a i).val∈d := by
+  induction ds generalizing i with
+  | nil => simp [checkChain] at hc
+  | cons d ds ih =>
+    cases ds with
+    | nil =>
+      have hd : d=List.range 19 := decide_eq_true_eq.mp hc
+      exact ⟨d,rfl,by rw [hd];exact List.mem_range.mpr (a i).isLt⟩
+    | cons e es =>
+      obtain ⟨hd,hc'⟩ := Bool.and_eq_true_iff.mp hc
+      have hde : d=support (g i) (s i) e := decide_eq_true_eq.mp hd
+      obtain ⟨u,hu,hm⟩ := ih (next i) hc'
+      have he : e=u := Option.some.inj hu
+      exact ⟨d,rfl,by rw [hde,he];exact support_sound g s a i u ha hm⟩
+
+/-- Exact empty support certificate excludes ALL possible live first
+spatial successor columns. This is not a width-limited estimate of
+Back reachability: no path of any positive length can start here. -/
+theorem empty_chain_no_step {T : Nat} (g : Fin T→Nat) (s : Boundary T) (i : Fin T)
+    (ds : List (List Nat)) (hd : ds.head?=some [])
+    (hc : checkChain g s i ds=true) : ∀ a : Col T,¬Live (step g s a) := by
+  intro a ha
+  obtain ⟨d,he,hm⟩ := chain_sound g s a i ds ha hc
+  rw [hd] at he
+  have hz : d=[] := (Option.some.inj he).symm
+  rw [hz] at hm
+  exact List.not_mem_nil hm
+
+theorem no_step_no_back {T : Nat} (g : Fin T→Nat) (s target : Boundary T)
+    (hne : s≠target) (hn : ∀ a : Col T,¬Live (step g s a)) : ¬Back g target s := by
+  intro hb
+  cases hb with
+  | root _ => exact hne rfl
+  | more hp ht =>
+    have htfin := back_finite g _ _ ht
+    obtain ⟨_,a,ha⟩ := (pre_exact g s _ htfin).mp hp
+    apply hn a
+    rw [ha]
+    exact fun i=>((mem_liveSigs _).mp (htfin i)).2.2
+
+#print axioms chain_sound
+#print axioms empty_chain_no_step
+#print axioms no_step_no_back
+end Fusion196.ColumnBoundarySupportChain
