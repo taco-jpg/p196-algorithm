@@ -8,7 +8,7 @@ store("root"+scope+"_native_claim",renew);const task=renew.task;
 if(!task||task.status!=="active"||task.owner!=="bowen"||task.agentNumber!==797)throw Error("No current Root797 claim");
 const act=JSON.parse(cf["ACTIVATION.TEMPLATE.json"]),status=cf["HOSTED_RUNNER.py"].match(/activation\["status"\] ==\s*\n?\s*"(ROOT_APPROVED_[A-Z0-9_]+)"/)?.[1];
 if(!status||act.enabled!==false)throw Error("Template status mismatch");
-const root=d.proposed_root||d.root,workflow=d.proposed_workflow||d.operative_workflow_path;
+const root=d.proposed_root||d.root,workflow=d.proposed_workflow||d.operative_workflow_path||d.workflow_path;
 if(!root||!workflow)throw Error("Missing operative paths");
 const ownership=load("root"+scope+"_native_ownership_event")?.event;if(!ownership)throw Error("Missing actual dedup event");
 act.enabled=true;act.status=status;act.activation_id=activationId;act.approved_preparation_commit=prep.commit;
