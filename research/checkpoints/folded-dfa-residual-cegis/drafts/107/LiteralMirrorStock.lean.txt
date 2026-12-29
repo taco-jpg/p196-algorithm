@@ -1,0 +1,83 @@
+import LiteralProtectedExceptionBudget
+namespace Fusion196.LiteralMirrorStock
+open Agent107.FoldedTransducer Agent104.DFASafety.FinitePrefixCertificate Fusion196.PrefixHorizon
+open Fusion196.LiteralSixStockTransfer Native610.StableStockResize Native610.OppositeVirtual
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A literal adjacent-change charge exists only at a nonempty join. -/
+def joinChange (a b : List Nat) : Nat :=
+  match a.getLast?,b.head? with
+  | some x,some y=>if x≠y then 1 else 0
+  | _,_=>0
+
+theorem adjacent_append_exact (a b : List Nat) :
+    adjacentCount (a++b)=adjacentCount a+adjacentCount b+joinChange a b := by
+  induction a with
+  | nil => simp [adjacentCount,joinChange]
+  | cons x a ih =>
+    cases a with
+    | nil => cases b <;> simp [adjacentCount,joinChange] <;> omega
+    | cons y a =>
+      have hh : (x::y::a).getLast?=(y::a).getLast? := by simp
+      simp only [List.cons_append,adjacentCount,joinChange,hh] at ih ⊢
+      -- Only the first old edge is outside the append induction.
+      omega
+
+theorem adjacent_reverse_exact (xs : List Nat) : adjacentCount xs.reverse=adjacentCount xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [List.reverse_cons,adjacent_append_exact,ih]
+    cases xs with
+    | nil => simp [adjacentCount,joinChange]
+    | cons y ys =>
+      simp [adjacentCount,joinChange,List.getLast?_reverse]
+      by_cases h : x=y
+      · simp [h]
+      · simp [h,Ne.symm h,Nat.add_comm]
+
+/-- Extra center seam charge in a folded word: zero if no center, or if
+center equals the last half cell, otherwise one (reflected twice). -/
+def centerChange (w : Word) : Nat := joinChange w.pairs w.center.toList
+
+theorem full_outside_exact (w : Word) :
+    sixOutsideCount (fullCoefficients w)=2*sixOutsideCount w.pairs+sixOutsideCount w.center.toList := by
+  unfold fullCoefficients
+  repeat rw [six_outside_append]
+  rw [six_outside_reverse]
+  omega
+
+theorem full_adjacent_exact (w : Word) :
+    adjacentCount (fullCoefficients w)=2*adjacentCount w.pairs+2*centerChange w := by
+  obtain ⟨xs,c⟩:=w
+  cases c with
+  | none =>
+    simp only [fullCoefficients,Option.toList_none,List.append_nil,centerChange]
+    rw [adjacent_append_exact,adjacent_reverse_exact]
+    simp only [joinChange,List.head?_reverse]
+    cases xs.getLast? <;> simp <;> omega
+  | some c =>
+    simp only [fullCoefficients,Option.toList_some,centerChange]
+    rw [adjacent_append_exact,adjacent_append_exact,adjacent_reverse_exact]
+    simp only [adjacentCount,joinChange,List.head?_cons,List.head?_reverse,List.getLast?_append,List.getLast?_singleton,Option.some_or, Nat.add_zero]
+    cases xs.getLast? with
+    | none => simp;omega
+    | some y =>
+      simp
+      by_cases h : y=c
+      · simp [h];omega
+      · simp [h,Ne.symm h];omega
+
+/-- The true single folded stock bound inferred from the full symmetric
+physical word. The opposite half has identical reversed defect signal;
+there is no second independent half budget. -/
+theorem full_stock_projects (w : Word) (U R : Nat)
+    (hu : sixOutsideCount (fullCoefficients w)≤U)
+    (hr : adjacentCount (fullCoefficients w)≤R) :
+    sixOutsideCount w.pairs≤U/2∧adjacentCount w.pairs≤R/2 := by
+  rw [full_outside_exact] at hu
+  rw [full_adjacent_exact] at hr
+  omega
+
+end Fusion196.LiteralMirrorStock
