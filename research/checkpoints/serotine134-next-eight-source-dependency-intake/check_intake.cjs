@@ -10,12 +10,12 @@ function checkIntake(I,H){
  const maps=["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types"],P=I.intake,U=J("baseline:union138"),um=new Map(U.providers.map(x=>[x.module,x])),cm=new Map(P.candidates.map(x=>[x.module,x]));
  for(const r of I.references){add("whole_complete_pin:"+r.id,r.complete===true&&pin(B(r.id),r));add("immutable_origin:"+r.id,/^[a-f0-9]{40}$/.test(r.commit)&&["git_file","git_api_metadata"].includes(r.kind)&&r.path.length>0);}
  add("preparation_not_executable",P.status==="SOURCE_DEPENDENCY_PREPARATION_NOT_EXECUTABLE"&&P.proposed_native_execution===null&&!P.frozen&&!P.activation_allowed);
- add("eight_reserved_seven_held",P.candidate_slot_count===8&&P.complete_source_rows===7&&P.candidates.length===7&&P.pending_slot.source===null);
+ add("eight_current_source_slots",P.candidate_slot_count===8&&P.complete_source_rows===8&&P.candidates.length===8&&P.pending_slot===null);
  add("selected138_literal",U.provider_count===138&&U.providers.length===138&&P.existing_selected_provider_count===138);
- add("current_next2_unpromoted",P.current_next2.formal_result===null&&P.current_next2.received_descriptor===null&&P.current_next2.custody_admission===null&&!P.current_next2.provider_append_performed);
+ add("current_next2_unpromoted",P.current_next2.formal_result.commit==="f84f59ec019c4224861a5f13a8212fdd7dbcb5fc"&&P.current_next2.received_descriptor===null&&P.current_next2.custody_admission===null&&!P.current_next2.provider_append_performed);
  add("zero_execution_operations",Object.values(P.operations).every(x=>x===0));
- add("seven_distinct_candidate_modules",cm.size===P.candidates.length);
- add("candidate_endpoint_total18",P.candidates.reduce((n,r)=>n+r.endpoints.length,0)===18&&P.complete_endpoint_count===18);
+ add("eight_distinct_candidate_modules",cm.size===P.candidates.length);
+ add("candidate_endpoint_total19",P.candidates.reduce((n,r)=>n+r.endpoints.length,0)===19&&P.complete_endpoint_count===19);
  const missing=[];
  for(const r of P.candidates){
   const s=B(r.id+":source"),a=B(r.id+":audit"),api=J(r.id+":api"),meta=J(r.id+":source_commit");
@@ -38,9 +38,16 @@ function checkIntake(I,H){
    add("complete_callers:"+ep,api.argument_order[ep].length===api.explicit_argument_counts[ep]&&a.includes("exact "+ep+" "+api.argument_order[ep].join(" ")));
   }
   if(r.genuine){const g=J(r.id+":genuine");add("current_existing_genuine:"+r.id,g.status==="SOURCE_API_PASS_NATIVE_PENDING"&&g.checks_failed===0&&g.source_origin===r.core&&g.audit_origin===r.audit.commit&&pin(s,g.source)&&pin(a,g.audit));for(const map of [...maps,"argument_order","explicit_argument_counts"])add("genuine_current_map:"+r.id+":"+map,eq(api[map],g[map]));}
-  else add("review_pending_is_explicit:"+r.id,r.id==="highthird"&&r.intake_state==="CURRENT_SOURCE_BOUND_GENUINE_PENDING");
+  else add("review_pending_is_explicit:"+r.id,r.id==="twoeight"&&r.intake_state==="CURRENT_SOURCE_BOUND_GENUINE_PENDING");
  }
  add("no_unresolved_held_imports",missing.length===0);
+ add("dependency_order",P.candidates.every((r,i)=>r.imports.every(m=>!cm.has(m)||P.candidates.findIndex(x=>x.module===m)<i)));
+ add("prospective_scope_unfrozen",P.prospective_scope.modules===8&&P.prospective_scope.endpoints===19&&P.prospective_scope.native_stages===24&&!P.prospective_scope.ready&&!P.prospective_scope.scope_freeze_performed);
+ const N=J("next2:result"),NA=J("next2:authority");
+ add("next2_saved_native_acceptance",N.status==="TRANSCRIPT_VALID_FULL_NATIVE_RESULT"&&N.checks_failed===0&&N.checks_passed===252&&N.accepted_module_count===2&&N.accepted_endpoint_count===3&&N.native_stage_count===6&&NA.status==="NATIVE_ACCEPTANCE_VERIFIED_RECEIVED_CUSTODY_PENDING");
+ add("next2_exact_identity",N.identity.run_id===52415921890&&N.identity.job_id===162139352668&&N.source_core==="fb3da5520d9d97bf9b6c118e121e19a103a9b8e8");
+ add("next2_existing_retention_boundary",N.retained_provider_count===138&&!N.provider_retention_performed&&NA.retained_provider_count===138&&!NA.provider_retention_performed);
+ add("next2_not_new_compile_candidates",N.accepted.every(x=>!cm.has(x.module)));
  const T=P.additional_received_import_only[0],D=J("task33:descriptor"),A=J("task33:accepted_record"),C=J("task33:dependency_context"),G=J("task33:genuine"),L=J("task33:member_directory");
  add("task33_import_only",P.additional_received_import_only.length===1&&T.kind==="HISTORICALLY_ACCEPTED_RECEIVED_IMPORT_ONLY"&&!T.requires_new_proof&&!T.rebuild&&!T.replay&&!T.object_body_read&&!um.has(T.module));
  add("task33_exact_source",pin(B("task33:source"),T.source)&&G.source_origin===T.source.commit&&pin(B("task33:source"),G.source));
