@@ -1,0 +1,3 @@
+# Recurrent continuation conflict: first compile preparation
+
+Frozen SOURCE-only runtime for the actual42-cell obstruction. The accepted24 Sink imports are restored without recompilation or kernel replay. Exactly one new source compile, one same-object kernel check, and one fresh one-endpoint axiom audit are bounded separately. The immutable source and genuine source authorities are pinned in plan.json. Metadata finalization, candidate publication, activation, original capture, bounded observer, and owned decoder each require their distinct current Root reservation. No subject or intake entry occurred during preparation.
