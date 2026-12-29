@@ -1,0 +1,23 @@
+{
+  "schema": "p196.root190.exact-absent-subtree-graft-helper.v1",
+  "status": "BOUNDED_TOOL_ORCHESTRATION_ONLY",
+  "exact_edits": [
+    {
+      "before": "e.type!==\"blob\"||e.mode!==\"100644\"",
+      "after": "!((e.type===\"blob\"&&e.mode===\"100644\")||(e.type===\"tree\"&&e.mode===\"040000\"&&cfg.exact_grafts&&cfg.exact_grafts[e.path]===e.sha))"
+    },
+    {
+      "before": "if(item.leaf){const e=item.leaf;if(old&&old.sha!==e.sha)",
+      "after": "if(item.leaf){const e=item.leaf;if(e.type===\"tree\"){if(old)throw Error(\"graft path already exists \"+full);await fetchTree(e.sha);}if(old&&old.sha!==e.sha)"
+    }
+  ],
+  "whole_inverse": true,
+  "conditions": [
+    "Only explicitly pinned040000 tree grafts are admitted",
+    "Every graft path must be absent in the base tree",
+    "Each graft tree is fetched and checked against its canonical Git identity before inclusion",
+    "Existing blob replacement rules remain unchanged",
+    "No existing tree may be replaced or removed"
+  ],
+  "source": "async function(cfg){const H=eval(load(\"RootRecoveryUtilitiesSource\")),J=eval(\"(\"+load(\"Root188MetadataJSONFunction\")+\")\"),cache=load(\"Root190TreeMetadataCache\")||{},nodes=[],replacements=cfg.exact_replacements||{};const compare=(a,b)=>{a=H.utf8(a.path+(a.type===\"tree\"?\"/\":\"\"));b=H.utf8(b.path+(b.type===\"tree\"?\"/\":\"\"));for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])return a[i]-b[i];return a.length-b.length};function hashTree(xs){const out=[];for(const x of [...xs].sort(compare)){if(!/^[0-9a-f]{40}$/.test(x.sha)||x.path.includes(\"/\")||x.path.includes(\"\\0\"))throw Error(\"bad tree entry\");out.push(...H.utf8(x.mode.replace(/^0+/,\"\")+\" \"+x.path+\"\\0\"),...x.sha.match(/../g).map(h=>parseInt(h,16)));}return H.objectHash(\"tree\",new Uint8Array(out));}async function fetchTree(sha){if(!sha)return[];if(cache[sha])return cache[sha];const x=J(await tools.mcp__codex_apps__github_fetch({url:\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/\"+sha}));if(x.sha!==sha||x.truncated||!Array.isArray(x.tree)||hashTree(x.tree)!==sha)throw Error(\"noncanonical tree \"+sha);cache[sha]=x.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}));store(\"Root190TreeMetadataCache\",cache);return cache[sha];}const trie={};for(const e of cfg.entries){if(!e.path||e.path.startsWith(\"/\")||e.path.split(\"/\").some(x=>!x||x===\".\"||x===\"..\")||!((e.type===\"blob\"&&e.mode===\"100644\")||(e.type===\"tree\"&&e.mode===\"040000\"&&cfg.exact_grafts&&cfg.exact_grafts[e.path]===e.sha)))throw Error(\"bad addition\");let node=trie;const parts=e.path.split(\"/\");for(let i=0;i<parts.length;i++){const p=parts[i];if(i===parts.length-1){if(node[p])throw Error(\"duplicate path\");node[p]={leaf:e};}else{node[p]??={children:{}};if(!node[p].children)throw Error(\"path clash\");node=node[p].children}}}async function walk(sha,node,prefix){const xs=await fetchTree(sha),map=new Map(xs.map(e=>[e.path,{...e}]));for(const [name,item]of Object.entries(node)){const full=prefix?prefix+\"/\"+name:name,old=map.get(name);if(item.leaf){const e=item.leaf;if(e.type===\"tree\"){if(old)throw Error(\"graft path already exists \"+full);await fetchTree(e.sha);}if(old&&old.sha!==e.sha){const allow=replacements[full];if(old.type!==\"blob\"||!allow||allow!==old.sha)throw Error(\"undeclared overwrite \"+full);}map.set(name,{path:name,mode:e.mode,type:e.type,sha:e.sha});}else{if(old&&old.type!==\"tree\")throw Error(\"directory clash \"+full);const next=await walk(old?.sha,item.children,full);map.set(name,{path:name,mode:\"040000\",type:\"tree\",sha:next});}}const actual=[...map.values()],next=hashTree(actual);nodes.push({path:prefix,old:sha||null,expected:next,entries:actual});return next;}const predicted=await walk(cfg.base_tree,trie,\"\");const result={status:\"CANONICAL_ADDITIVE_TREE_PREDICTED\",base_tree:cfg.base_tree,predicted_tree:predicted,entries:cfg.entries.length,declared_replacements:replacements,nodes};store(cfg.key+\"Prediction\",result);return result;}"
+}
