@@ -1,0 +1,475 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-!
+Growth predecessors and common-suffix exclusions for the original 196 DFA.
+All arithmetic uses the original decimal normalization and legal fold.
+-/
+namespace Fusion196.GrowthInverse
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 4000000
+
+/-- Excluding 9 makes the outgoing carry independent of the incoming one. -/
+structure Growing (L : Nat) (q : Nat → Nat) : Prop where
+  legal : Admissible L q
+  head : 10 ≤ q 0
+  regular : ∀ i, i < L → q i ≠ 9
+
+def rho (x : Nat) : Nat := x - 9 * (x / 10)
+
+/-- The old row reduced digit by digit, with a zero just outside either end. -/
+def adjacent (L : Nat) (q : Nat → Nat) (i : Nat) : Nat :=
+  if i = 0 then rho (q 0)
+  else if i = L then rho (q 0)
+  else rho (q (i-1)) + rho (q i)
+
+variable {L : Nat} {q r : Nat → Nat}
+
+theorem Growing.out (g : Growing L q) (i : Nat) (hi : i < L) :
+    carry q (i+1) = q i / 10 := by
+  have hb := g.legal.2.2.1 i hi
+  have hc := carry_bounded q L g.legal.2.2.1 i (by omega)
+  have he := g.regular i hi
+  rw [carry]
+  omega
+
+theorem Growing.grows (g : Growing L q) : carry q L = 1 := by
+  have hp := g.legal.1
+  have h := g.out (L-1) (by omega)
+  have hs := g.legal.2.2.2.1 0 hp
+  have hb := g.legal.2.2.1 0 hp
+  have hx := g.head
+  rw [Nat.sub_zero] at hs
+  rw [show L-1+1 = L by omega, ← hs] at h
+  omega
+
+theorem Growing.width (g : Growing L q) : nextWidth q L = L+1 := by
+  simp [nextWidth, g.grows]
+
+theorem Growing.nextLegal (g : Growing L q) :
+    Admissible (L+1) (nextColumns q L) := by
+  have h := NormalizationBridge.admissible_next q L g.legal
+  rwa [g.width] at h
+
+theorem Growing.first (g : Growing L q) : nextColumns q L 0 = rho (q 0) := by
+  have h := next_column_overflow_outer q L g.legal.1 g.grows
+  have h0 : carry q 1 = q 0 / 10 := g.out 0 g.legal.1
+  rw [h0] at h
+  have hb := g.legal.2.2.1 0 g.legal.1
+  have hx := g.head
+  unfold rho
+  omega
+
+/-- Exact growth normalization at every column, including both boundaries. -/
+theorem Growing.formula (g : Growing L q) (i : Nat) (hi : i < L+1) :
+    nextColumns q L i = adjacent L q i := by
+  unfold adjacent
+  split
+  · rename_i hz
+    subst i
+    exact g.first
+  · rename_i hn
+    split
+    · rename_i he
+      subst i
+      have h := g.nextLegal.2.2.2.1 0 (by omega)
+      rw [show L+1-1-0 = L by omega] at h
+      exact h.symm.trans g.first
+    · rename_i he
+      have hs := g.legal.2.2.2.1
+      have h := next_column_overflow_interior q L i (by omega) (by omega) hs g.grows
+      have h1 := g.out (i-1) (by omega)
+      have h2 := g.out (L-1-i) (by omega)
+      have h3 := g.out (L-i) (by omega)
+      have h4 := g.out i (by omega)
+      have hr := hs (L-i) (by omega)
+      rw [show L-1-(L-i) = i-1 by omega] at hr
+      rw [show i-1+1=i by omega] at h1
+      rw [show L-1-i+1=L-i by omega, ← hs i (by omega)] at h2
+      rw [hr] at h3
+      have hm := g.legal.2.2.1 (i-1) (by omega)
+      have hp := g.legal.2.2.1 i (by omega)
+      unfold rho
+      omega
+
+/-- The reduced row is a complete equality test on these growth images. -/
+theorem growth_fiber (g : Growing L q) (f : Growing L r) :
+    (∀ i, i < L+1 → nextColumns q L i = nextColumns r L i) ↔
+    (∀ i, i < L → rho (q i) = rho (r i)) := by
+  constructor
+  · intro hh i
+    induction i with
+    | zero =>
+      intro _
+      rw [← g.first, ← f.first]
+      exact hh 0 (by omega)
+    | succ i ih =>
+      intro hi
+      have h := hh (i+1) (by omega)
+      rw [g.formula _ (by omega), f.formula _ (by omega)] at h
+      simp only [adjacent, Nat.succ_ne_zero, if_false, Nat.ne_of_lt hi,
+        Nat.add_sub_cancel] at h
+      rw [ih (by omega)] at h
+      exact Nat.add_left_cancel h
+  · intro hh i hi
+    rw [g.formula i hi, f.formula i hi]
+    unfold adjacent
+    by_cases hz : i = 0
+    · simp only [hz, if_true, hh 0 g.legal.1]
+    by_cases he : i = L
+    · rw [if_neg hz, if_neg hz, if_pos he, if_pos he, hh 0 g.legal.1]
+    simp only [hz, he, if_false, hh i (by omega), hh (i-1) (by omega)]
+
+variable {N : Nat} (M : DFA N)
+
+/-- The rejected target may have any finite route to a forbidden row. -/
+theorem lift_rejection (hc : Closed M) (g : Growing L q) (f : Growing L r)
+    (same : ∀ i, i < L → rho (q i) = rho (r i))
+    (reject : ¬ M.accepts (foldPrefix (L+1) (nextColumns r L))) :
+    ¬ M.accepts (foldPrefix L q) := by
+  intro ha
+  have h := hc L q g.legal ha
+  rw [g.width, foldPrefix_congr _ _ _ ((growth_fiber g f).mpr same)] at h
+  exact reject h
+
+abbrev band (x y : Nat) : Prop :=
+  10 ≤ rho x + rho y ∧ rho x + rho y ≤ 13
+
+/-- All internal adjacent reduced sums lie in 10..13. The actual next
+    row has endpoints at most 4 and every interior carry is forced. -/
+theorem two_steps_low (g : Growing L q) (small : rho (q 0) ≤ 4)
+    (bands : ∀ i, 0 < i → i < L → band (q (i-1)) (q i)) :
+    nextWidth (nextColumns q L) (L+1) = L+1 ∧
+    ∀ i, i < L+1 → nextColumns (nextColumns q L) (L+1) i ≤ 9 := by
+  let y := nextColumns q L
+  have last : y L ≤ 4 := by
+    dsimp [y]
+    rw [g.formula L (by omega)]
+    have hn : L ≠ 0 := Nat.ne_of_gt g.legal.1
+    simpa [adjacent, hn] using small
+  have hb : ∀ i, i ≤ L → carry y i ≤ 1 :=
+    fun i hi => carry_bounded y (L+1) g.nextLegal.2.2.1 i (by omega)
+  have flat : carry y (L+1) = 0 := by
+    have ht := hb L (Nat.le_refl _)
+    rw [carry]
+    omega
+  have digit : ∀ i, i < L → output y i ≤ 4 := by
+    intro i hi
+    have hci := hb i (by omega)
+    unfold output
+    by_cases hz : i = 0
+    · subst i
+      have h : y 0 = rho (q 0) := g.first
+      rw [carry]
+      omega
+    have he := Nat.ne_of_lt hi
+    have hit : 10 ≤ y i ∧ y i ≤ 13 := by
+      dsimp [y]
+      rw [g.formula i (by omega)]
+      simpa [adjacent, hz, he, band] using bands i (by omega) (by omega)
+    omega
+  change nextWidth y (L+1) = L+1 ∧ ∀ i, i < L+1 → nextColumns y (L+1) i ≤ 9
+  constructor
+  · simp [nextWidth, flat]
+  · intro i hi
+    simp only [nextColumns, flat, if_true, columnSum, reflected, Nat.add_sub_cancel]
+    have hl : output y L ≤ 5 := by
+      unfold output
+      have ht := hb L (Nat.le_refl _)
+      omega
+    have hp := g.legal.1
+    by_cases hz : i = 0
+    · subst i
+      rw [Nat.sub_zero]
+      have := digit 0 hp
+      omega
+    by_cases he : i = L
+    · subst i
+      rw [Nat.sub_self]
+      have := digit 0 hp
+      omega
+    have ha := digit i (by omega)
+    have hb' := digit (L-i) (by omega)
+    omega
+
+theorem band_rejected (hc : Closed M) (hs : Safe M) (g : Growing L q)
+    (small : rho (q 0) ≤ 4)
+    (bands : ∀ i, 0 < i → i < L → band (q (i-1)) (q i)) :
+    ¬ M.accepts (foldPrefix L q) := by
+  intro ha
+  have h1 := hc L q g.legal ha
+  rw [g.width] at h1
+  have h2 := hc _ _ g.nextLegal h1
+  have legal := NormalizationBridge.admissible_next _ _ g.nextLegal
+  obtain ⟨hw, hb⟩ := two_steps_low g small bands
+  rw [hw] at h2 legal
+  exact hs _ _ legal h2 (Or.inl hb)
+
+theorem band_separates (hc : Closed M) (hs : Safe M) (g : Growing L q)
+    (small : rho (q 0) ≤ 4)
+    (bands : ∀ i, 0 < i → i < L → band (q (i-1)) (q i))
+    (p r s : List Nat) (c : Option Nat)
+    (hp : M.accepts ⟨p ++ s,c⟩) (hr : foldPrefix L q = ⟨r ++ s,c⟩) :
+    M.run M.start p ≠ M.run M.start r := by
+  apply common_suffix_distinguishes M p r s c hp
+  rw [← hr]
+  exact band_rejected M hc hs g small bands
+
+/-- These are genuine positive decimal inputs with a palindrome in three steps. -/
+theorem band_palindrome (g : Growing L q) (small : rho (q 0) ≤ 4)
+    (bands : ∀ i, 0 < i → i < L → band (q (i-1)) (q i)) :
+    ∃ n d, 0 < n ∧ Canonical n d L ∧ (∀ i, i < L → columnSum d L i = q i) ∧
+      Lychrel196.Palindrome (Lychrel196.orbit n 3) := by
+  have a := g.legal
+  obtain ⟨n,d,hn,hcan,hrep⟩ := valid_word_realizable q L a.1 a.2.1 a.2.2.1
+    a.2.2.2.1 a.2.2.2.2
+  refine ⟨n,d,hn,hcan,hrep,?_⟩
+  apply OverflowCarryNormalization.iterPairs_low_palindrome n d q L 2 hcan hrep
+  obtain ⟨hw,hb⟩ := two_steps_low g small bands
+  simp only [OverflowCarryNormalization.iterPairs, g.width, hw]
+  exact hb
+
+#print axioms Growing.formula
+#print axioms growth_fiber
+#print axioms lift_rejection
+#print axioms two_steps_low
+#print axioms band_separates
+#print axioms band_palindrome
+
+end Fusion196.GrowthInverse
+
+/-!
+Exact folded encodings of the growth family and two orbit applications.
+No Boolean checker witness or additional state hypothesis is needed.
+-/
+namespace Fusion196.GrowthInverse
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+abbrev regular (x : Nat) : Prop := x ≤ 18 ∧ x ≠ 9
+
+/-- The final even seam doubles the innermost pair. The odd seam uses c. -/
+def Chain : Nat → List Nat → Option Nat → Prop
+  | p, [], c => regular p ∧ regular (c.getD p) ∧ band p (c.getD p)
+  | p, x :: xs, c => regular p ∧ band p x ∧ Chain x xs c
+
+def readPair : Nat → List Nat → Option Nat → Nat → Nat
+  | p, _, _, 0 => p
+  | p, [], c, _+1 => c.getD p
+  | _, x :: xs, c, i+1 => readPair x xs c i
+
+theorem read_pairs (p : Nat) (xs : List Nat) (c : Option Nat) :
+    List.ofFn (fun i : Fin (xs.length + 1) => readPair p xs c i.val) = p :: xs := by
+  induction xs generalizing p with
+  | nil => simp [List.ofFn_succ, readPair]
+  | cons x xs ih =>
+    rw [List.length_cons, List.ofFn_succ]
+    change p :: List.ofFn (fun i : Fin (xs.length+1) => readPair x xs c i.val) = p :: x :: xs
+    rw [ih]
+
+theorem read_even (p : Nat) (xs : List Nat) :
+    readPair p xs none (xs.length+1) = readPair p xs none xs.length := by
+  induction xs generalizing p with
+  | nil => rfl
+  | cons x xs ih => exact ih x
+
+theorem read_odd (p : Nat) (xs : List Nat) (v : Nat) :
+    readPair p xs (some v) (xs.length+1) = v := by
+  induction xs generalizing p with
+  | nil => rfl
+  | cons x xs ih => exact ih x
+
+theorem chain_pairs {p : Nat} {xs : List Nat} {c : Option Nat} (h : Chain p xs c) :
+    ∀ i, i ≤ xs.length →
+      regular (readPair p xs c i) ∧ regular (readPair p xs c (i+1)) ∧
+      band (readPair p xs c i) (readPair p xs c (i+1)) := by
+  induction xs generalizing p with
+  | nil =>
+    intro i hi
+    have hz : i = 0 := Nat.eq_zero_of_le_zero hi
+    subst i
+    exact h
+  | cons x xs ih =>
+    intro i hi
+    cases i with
+    | zero => exact ⟨h.1, (@ih x h.2.2 0 (Nat.zero_le _)).1, h.2.1⟩
+    | succ i => exact @ih x h.2.2 i (Nat.le_of_succ_le_succ hi)
+
+theorem band_comm (x y : Nat) : band x y → band y x := by
+  intro h
+  unfold band at *
+  simpa only [Nat.add_comm] using h
+
+/-- Both center conventions produce an admissible positive-width decimal row.
+    The even central pair is included in the adjacency proof. -/
+theorem chain_realized (p : Nat) (xs : List Nat) (c : Option Nat)
+    (hp : 10 ≤ p) (h : Chain p xs c) (hc : ∀ v, c = some v → v % 2 = 0) :
+    ∃ L q, Growing L q ∧ q 0 = p ∧ foldPrefix L q = ⟨p :: xs,c⟩ ∧
+      ∀ i, 0 < i → i < L → band (q (i-1)) (q i) := by
+  let n := xs.length+1
+  let L := 2*n + c.toList.length
+  let u := readPair p xs c
+  let q := symmetrize L u
+  have hL : L = 2*n ∨ L = 2*n+1 := by cases c <;> simp [L]
+  have hn : 0 < n := Nat.zero_lt_succ _
+  have half : L/2 = n := by omega
+  have near : ∀ i, i ≤ n → q i = u i := by
+    intro i hi
+    change symmetrize L u i = u i
+    rw [symmetrize_eq_min]
+    by_cases he : i ≤ L-1-i
+    · rw [Nat.min_eq_left he]
+    have hsize : L = 2*n := by omega
+    have hi' : i = n := by omega
+    rw [hi', show L-1-n = xs.length by have : n = xs.length+1 := rfl; omega,
+      Nat.min_eq_right (show xs.length ≤ n from Nat.le_succ _)]
+    cases c with
+    | none => exact (read_even p xs).symm
+    | some v => simp [L] at hsize
+  have symm : ∀ i, i < L → q i = q (L-1-i) := symmetrize_symmetric L u
+  have h0 : q 0 = p := near 0 (Nat.zero_le _)
+  have good : ∀ i, i < L → regular (q i) := by
+    intro i hi
+    change regular (symmetrize L u i)
+    rw [symmetrize_eq_min]
+    let j := min i (L-1-i)
+    have hj : j ≤ xs.length+1 := by dsimp [j]; dsimp [n] at hL; omega
+    by_cases hh : j ≤ xs.length
+    · exact (chain_pairs h j hh).1
+    change regular (u j)
+    rw [show j = xs.length+1 by omega]
+    exact (chain_pairs h xs.length (Nat.le_refl _)).2.1
+  have center : ∀ i, i < L → i = L-1-i → q i % 2 = 0 := by
+    intro i hi he
+    have hii : i = n := by omega
+    rw [hii, near n (Nat.le_refl _)]
+    cases c with
+    | none =>
+      have heven : L = 2*n := by simp [L]
+      omega
+    | some v =>
+      change readPair p xs (some v) (xs.length+1) % 2 = 0
+      rw [read_odd]
+      exact hc v rfl
+  have grow : Growing L q :=
+    ⟨⟨by omega, by omega, fun i hi => (good i hi).1, symm, center⟩,
+      by omega, fun i hi => (good i hi).2⟩
+  have fold : foldPrefix L q = ⟨p :: xs,c⟩ := by
+    change foldPrefix L (symmetrize L u) = _
+    rw [foldPrefix_symmetrize]
+    have cen : inputCenter L u = c := by
+      unfold inputCenter
+      rw [half]
+      cases c with
+      | none =>
+        have he : L = 2*n := by simp [L]
+        rw [if_pos (show L%2 = 0 by omega)]
+      | some v =>
+        have he : L = 2*n+1 := by simp [L]
+        rw [if_neg (show L%2 ≠ 0 by omega)]
+        exact congrArg some (read_odd p xs v)
+    unfold foldPrefix
+    rw [half, cen]
+    exact congrArg (fun w => Word.mk w c) (read_pairs p xs c)
+  refine ⟨L,q,grow,h0,fold,?_⟩
+  have lower : ∀ i, 0 < i → i ≤ n → band (q (i-1)) (q i) := by
+    intro i hi hu
+    rw [near _ (by omega), near i hu]
+    have hh := (chain_pairs h (i-1) (by dsimp [n] at hu; omega)).2.2
+    rw [show i-1+1 = i by omega] at hh
+    exact hh
+  intro i hi hu
+  by_cases hle : i ≤ n
+  · exact lower i hi hle
+  rw [symm (i-1) (by omega), symm i hu, show L-1-(i-1)=L-i by omega,
+    show L-1-i=L-i-1 by omega]
+  exact band_comm _ _ (lower (L-i) (by omega) (by omega))
+
+abbrev middle (x : Nat) : Prop := x = 5 ∨ x = 6 ∨ x = 14 ∨ x = 15
+
+theorem middle_good {x : Nat} (hx : middle x) :
+    regular x ∧ 5 ≤ rho x ∧ rho x ≤ 6 := by
+  rcases hx with rfl | rfl | rfl | rfl <;> decide
+
+theorem middle_chain {p : Nat} (hp : middle p) (xs ys : List Nat) (c : Option Nat)
+    (hx : ∀ x ∈ xs, middle x) (hy : ∀ x, middle x → Chain x ys c) :
+    Chain p (xs ++ ys) c := by
+  induction xs generalizing p with
+  | nil => exact hy p hp
+  | cons a xs ih =>
+    have ha := hx a List.mem_cons_self
+    obtain ⟨hreg,hlo,hhi⟩ := middle_good hp
+    obtain ⟨_,hlo',hhi'⟩ := middle_good ha
+    exact ⟨hreg, by unfold band; omega, @ih a ha (fun x h => hx x (List.mem_cons_of_mem a h))⟩
+
+def toEight : List Word :=
+  [⟨[15],some 16⟩, ⟨[6,13],none⟩, ⟨[13,7],none⟩, ⟨[4,11],some 14⟩,
+   ⟨[9,3],some 10⟩, ⟨[18,7],some 0⟩, ⟨[9,16,7],none⟩, ⟨[10,6,14],some 14⟩]
+
+theorem eight_check : checkForwardChain ⟨[7],some 18⟩ toEight = true := by
+  decide +kernel
+
+variable {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+  (seed : M.accepts ⟨[7],some 18⟩)
+include hc hs seed
+
+/-- The actual third word forbids a return along any nonempty mixed word.
+    The second letter can independently be lifted from 7 to 16. -/
+theorem third_separation (j a : Nat) (xs : List Nat) (hj : j = 7 ∨ j = 16)
+    (ha : middle a) (hx : ∀ x ∈ xs, middle x) :
+    M.run M.start [13,7] ≠ M.run M.start (13 :: j :: a :: xs) := by
+  have ht : Chain a xs none := by
+    rw [← List.append_nil xs]
+    refine middle_chain ha xs [] none hx ?_
+    intro x hm
+    obtain ⟨hr,hl,hu⟩ := middle_good hm
+    exact ⟨hr,hr,by change band x x; unfold band; omega⟩
+  have ch : Chain 13 (j :: a :: xs) none := by
+    obtain ⟨_,hl,hu⟩ := middle_good ha
+    have hj' : regular j ∧ rho j = 7 ∧ band 13 j := by
+      rcases hj with rfl | rfl <;> decide
+    exact ⟨by decide,hj'.2.2,hj'.1,by unfold band; rw [hj'.2.1]; omega,ht⟩
+  obtain ⟨L,q,g,h0,hfold,hb⟩ := chain_realized 13 _ _ (by decide) ch (by simp)
+  have pos := forwardChain_accepted M hc _ _ eight_check seed
+    ⟨[13,7],none⟩ (by decide +kernel)
+  exact band_separates M hc hs g (by rw [h0]; decide) hb [13,7]
+    (13 :: j :: a :: xs) [] none pos (by simpa using hfold)
+
+/-- One nonempty common suffix (6,14) followed by center 14. -/
+theorem eighth_separation (j : Nat) (xs : List Nat) (hj : j = 4 ∨ j = 13)
+    (hx : xs = [] ∨ ∃ a ys, xs = a :: ys ∧ (a = 6 ∨ a = 15) ∧ ∀ x ∈ ys, middle x) :
+    M.run M.start [10] ≠ M.run M.start (10 :: 18 :: j :: xs) := by
+  have tail : ∀ x, middle x → Chain x [6,14] (some 14) := by
+    intro x hm
+    obtain ⟨hr,hl,hu⟩ := middle_good hm
+    have h6 : rho 6 = 6 := rfl
+    exact ⟨hr, by unfold band; rw [h6]; omega, by
+      simp only [Chain]; decide⟩
+  have hj' : regular j ∧ rho j = 4 ∧ band 18 j := by
+    rcases hj with rfl | rfl <;> decide
+  have chj : Chain j (xs ++ [6,14]) (some 14) := by
+    rcases hx with rfl | ⟨a,ys,rfl,ha,hy⟩
+    · exact ⟨hj'.1,by unfold band; rw [hj'.2.1]; decide, by simp only [Chain]; decide⟩
+    · have hh : middle a ∧ rho a = 6 := by
+        rcases ha with rfl | rfl <;> unfold middle <;> decide
+      exact ⟨hj'.1,by unfold band; rw [hj'.2.1,hh.2]; decide,
+        middle_chain hh.1 ys [6,14] (some 14) hy tail⟩
+  have ch : Chain 10 (18 :: j :: (xs ++ [6,14])) (some 14) :=
+    ⟨by decide, by decide, by decide, hj'.2.2, chj⟩
+  obtain ⟨L,q,g,h0,hfold,hb⟩ := chain_realized 10 _ _ (by decide) ch (by simp)
+  have pos := forwardChain_accepted M hc _ _ eight_check seed
+    ⟨[10,6,14],some 14⟩ (by decide +kernel)
+  exact band_separates M hc hs g (by rw [h0]; decide) hb [10]
+    (10 :: 18 :: j :: xs) [6,14] (some 14) pos hfold
+
+#print axioms chain_realized
+#print axioms third_separation
+#print axioms eighth_separation
+end Fusion196.GrowthInverse
