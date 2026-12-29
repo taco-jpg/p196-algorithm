@@ -1,23 +1,21 @@
-# P196 checkpoint476
+# P196 checkpoint477 continuation
 
-P196 remains UNDECIDED; all seven original first-hit obligations are OPEN. This checkpoint freezes133 whole artifacts /18,815,291 bytes on research/serotine90-zero-gap-predecessor-20261224. Main belongs301.
+P196 remains UNDECIDED. All seven original universal-False/first-hit obligations are OPEN. Historical accepted endpoint ledger356 is unchanged; exact new native receipts are separate.
 
-## Established exact native successors
+## Exact accepted sources
 
-Local[15,2,0] obstruction f25790d3/audit6a4458a1 和 F→G9cc366d9/a89fe489 passed compilation, same-object kernel checking 和 their full audits. Root source/audit/log/result join: a4c810b3ce08eedd09b3c6c108fc7007f0b24854. Operator370 physically published both in6076c9fe6ba7fb7c4c5e585e764558dba4faf1bd. Failed2aed/deb441 versions remain separate.
+K→L649f227f1181ee920588c565416f4a23bf4111a9 / audit734b47bcb80988571719635d2fe734963150e0cf passed compile, same-object default kernel check 和 full12 imported audit unchanged. Module P196.Direct196Nongrowth.KSixPrefixesNongrowingLParents, theorem k_six_prefixes_nongrowing_l_parents retains positive seed,t≥1,SAME canonical witnesses,full map,nongrowth/equal width 和 ten L cases. RESULTbd5337bc88021143d27625b92aad06323041c909; completea6a3e932d3a68755505e6a336c871805aebb4404.
 
-370 later reported G→H8fb6bc7b/42dc THREEPASS after six private unused-binder corrections. H→I fbf314 failed a real omitted x≤18 bound; selectedcb78a946/81f241 supplies the actual bound. Full newer custody/native outcomes must be joined before adopting these variants. E/G14 existing attempts still lack final stage records or objects; no restart occurred.
+L448918457e2bcfb1e96fc71bd640372fab3cf80b3fc69e / audite2c5e2d2a8d6c87b2b6416d45521c15a964ae690 passed the same three stages unchanged. Rawfull10 no_nongrowing_l_448918 excludes terminal0; canonicalfull12 l_448918_forces_growing_predecessor retains t=1,SAME witnesses,widthsL≥9/M≥8,full map 和 head13/lowcarry1=1. RESULT23fb681d91860b6b09c7624a6eda17e7e866f6c4; completed0f44391771bb692a8d062615900656fec296fbc. Independent436 compactbc46ac46975e8103193e107fddc5402498a2c962 source-closed. All axiom outputs contain only propext, Classical.choice, Quot.sound.
 
-## Current mathematics
+## Active assignments
 
-I→J31cc77dc/c518 has independent4339/9. Compact J16 certificate662971/b62f has qualified independent436 closure. I→sixJ6430/8b0 has independent4368/8. These sources remain uncompiled here.
+433 repairs original J/K91d2/7f529 using exact donor f11e02cb72e129aba1f40d7ff9672acfab43a6b4 / ea95ee303f8c27dd65939bcccd5087b341668253. The four missing parentheses remain preserved in the original pair. Blocked input8092f69003f5d1b90989a4bc2ee00fcc8a647fd3 和 index934399c2c9c22216fc2cc65d62b1fa9c91cd3b8a have comparison0. Late repaired source1ec4b81dc1185f105e2d37171d3f4a35babe39ce / audit4bea0a21f634cb3af68eaf6aef193b6af590fadb: four one-character insertions, inverseb69c1252806921f4f3ce3aa8b63384fe3efa2f3f. Independent comparison is in progress; donor PASS does not certify this wrapper.
 
-J→K original bff69a33 had a false unbounded private helper at x19,c2,b0. Corrected5f41a9a8/cb269 adds the existing column≤18 bound only; independent4369/9, complete inversecbe0e556, Lean defect witness7bf3a8aa. The full12 caller/audit are unchanged. Six exact correlated K cases 和 nongrowth/equal width are preserved as source-only results.
+436 owns nongrowing M classification for eight L words[4,4,8,9,15/17/16/18] 和[4,4,8,14,14/17/16/18], retaining growing phase.437 owns growing classification for those words. The tentative M1=9-only shortcut is false; the manual candidate[13,0,8,6,8,8,6,8,0,13] emits[4,4,8,14,14]. Its same-module Lean regression is pending.370/387 exclusively own[4,4,8,17,2/3]; avoid duplication.
 
-Actual original8 H/I attachment9d55d654/d669 preserves full17 和 SAME140→156, both unconditional widths≥27. Author0333fbf8 is physically included; late independent433c86afe08 is queued477. Under the existing seven/minimum/F1=16 guards, complete H/I maps, profiles, widths2j−1, parity 和 reflections are retained.
+## Recovery
 
-437 continues actual J/K original8 attachment, SAME156→172. First pair91d2c8cc/7f52905d and recovery5df4d29d were reported after this freeze; their complete author/peer/native status must remain explicit.
+Parent4768e4da6d77d4fb01b8301b43f2f10d049c2b08e91; physical receipte011393ec529efc5e0c163a2aec8346424f9105c. Recovery65378a9cc51853ffaa379f5caf3b95c3e097f521 contains all71 paths, exact identities, helpers 和 live claims. All71 bodies/20,817,216 bytes read whole. Sources remain outside verified Lean build under research/checkpoints. Original host unavailable;370 owns native execution. Ordinary Git reads recovered. No accepted-proof replay or duplicate identities. Main remains301-owned.
 
-## Exact recovery
-
-Read publication/Checkpoint476RecoveryReceipt.json, then STATE.json current476 fields. The recovery preserves every selected path/hash, prior native failures, active claims, tool-helper bodies 和 original179 join recovery. Never serialize a private session. Root's original executor remains unavailable;370 owns the current minimal native routing. No inverse/rank/ancestor/native computation was repeated here.
+Continue active mathematics after publication. Check fresh issues 和 Serotine before taking a new scope.
