@@ -1,9 +1,11 @@
-# Resume checkpoint516
+# Continue exact checkpoint523
 
-Read STATE.json, RECOVERY.json 和 issue505 comment8070813629. Preserve Main81 和 epsilon/upper20. Current owner781 fences10/7 must be checked before renewal.
+Read STATE.json 和 RECOVERY.json first. Current task lineage is Root781/logical179 on research/serotine90-zero-gap-predecessor-20261224. P196 OPEN. Issue505/comment8070813629 is the root coordination pointer.
 
-Collect original ordinal8 at .p196-runtime/merged20-new-evidence/root781-cp515-merged20-001/08-Earlier000Terminal100TwelveFifthFour. Do not replay its successful stages. Then use AfterThirdComposer.py for ordinal9 onward, original session root781-cp515-merged20-001 和 sourcecommit6592b1ef6eb1a21f9e756db0365091716c8c513d. Completed1–7 remain restore-only.
+S12 node5 selected attempt: incoming-s12-sixteen-zero-width-proof-v2, planb0aeddf2d4fe300ed9297da98e58d81fd288afb3, source1d0d9f78057f3ab027e25125bb7e739c0425dfb6, full audit59c03b7d1e535fa438c082fe8041bbec0e03fd97. Retrieve its existing RESULT before any action. Never launch a duplicate or repeat accepted stages.
 
-Generalized-nine847f1901 is a new proof-only offset repair; original b75d timed out with no accepted gates. Obtain its focused peer 和 run a fresh exact attempt. G16 scalar/physical split is in preparation after two failed attempts. No gate/limit changes were made. Root G15 original22 source1257fc79/auditbee3da92 is peer-reviewed but must await exact incoming dependencies before native acceptance.
+Frozen native523 cut contains four new accepted modules. Main20, OlderZeroActual, S12ZeroSixth, priorOutputNine, LowSix raw, 和 LowSix actual are already fully accepted. Reuse exact objects. CP521 contains original Main20/OlderZero source-object custody; CP522 contains their completed resume records. Native523 includes the exact S12 failure history 和 marked accepted source.
 
-Native_route is preparing the21 accepted context additions 和 four genuinely pending earlier suppliers before the full incoming chain. Incoming owns the explicit global-D4 adapter/forward restriction; canonical owns G16 split/attachment. Keep lower R before B distinct from upper R before G. P196 OPEN; continue immediately.
+The direct original23 G7 closure uses earliest global23 parent22ffb7af plus compact Foundation-only7aba3d61. Its source/API peer226c92be is complete, native pending. Do not compile later U5=4/7 actual consumers merely to reach this shorter route. Keep original21/22/23 contracts distinct; no D4 or earliest-hit premise may be inserted.
+
+Root owns serial native gates 和 the existing branch. Canonical continues G9; incoming owns explicit global23 G10; native_route owns G11 global23 和 the narrow upcoming-width scan. Existing accepted providers are foundations, not repeated research. Check live issue comments before selecting another direction. Preserve actual Lean work 和 unfinished obligations remotely throughout continuation.
