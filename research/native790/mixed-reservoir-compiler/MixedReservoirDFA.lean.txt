@@ -1,0 +1,458 @@
+import MixedReservoirPort
+namespace Fusion196.MixedReservoirDFA
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.PrefixHorizon Fusion196.OrbitCuts
+open Fusion196.LiteralImageExact Fusion196.LiteralGrowthCheck
+open Fusion196.MixedReservoirPort Native790.BasinSeparator Native790.DepthResidualColor
+open Fusion196.TwoReservoirPort (EdgeData)
+set_option autoImplicit false
+set_option Elab.async false
+
+
+/-- Specialized two-star residual. Once the first star is left,
+reuse the original checked one-star machine's exact derivative. -/
+inductive Pattern where
+  | one (P : Native790.UniformCycleDFA.Pattern)
+  | two (p : List Nat) (x : Nat) (mid : List Nat) (z : Nat) (tail : List Nat) (c : Option Nat)
+  deriving DecidableEq
+
+def recognizes : Pattern→List Nat→Option Nat→Prop
+  | .one P,u,d=>Native790.UniformCycleDFA.recognizes P u d
+  | .two p x mid z tail c,u,d=>
+    ∃ k v,u=p++List.replicate k x++v ∧ Native790.UniformCycleDFA.recognizes (.star mid z tail c) v d
+
+theorem recognizes_two_exact (p : List Nat) (x : Nat) (mid : List Nat) (z : Nat) (tail : List Nat) (c : Option Nat)
+    (u : List Nat) (d : Option Nat) :
+    recognizes (.two p x mid z tail c) u d ↔
+      (∃ k l,u=p++List.replicate k x++mid++List.replicate l z++tail)∧d=c := by
+  constructor
+  · rintro ⟨k,v,hv,⟨l,hl⟩,hc⟩
+    exact ⟨⟨k,l,by rw [hv,hl];simp [List.append_assoc]⟩,hc⟩
+  · rintro ⟨⟨k,l,he⟩,hc⟩
+    exact ⟨k,mid++List.replicate l z++tail,by simpa [List.append_assoc] using he,⟨l,rfl⟩,hc⟩
+
+def delta (P : Pattern) (a : Nat) : List Pattern :=
+  match P with
+  | .one Q=>(Native790.UniformCycleDFA.delta Q a).map .one
+  | .two [] x mid z tail c=>
+    (if a=x then [.two [] x mid z tail c] else [])++
+      (Native790.UniformCycleDFA.delta (.star mid z tail c) a).map .one
+  | .two (b::bs) x mid z tail c=>
+    if a=b then [.two bs x mid z tail c] else []
+
+def terminal (P : Pattern) (d : Option Nat) : Bool :=
+  match P with
+  | .one Q=>Native790.UniformCycleDFA.terminal Q d
+  | .two p _ mid _ tail c=>decide (p=[] ∧ mid=[] ∧ tail=[] ∧ d=c)
+
+theorem terminal_exact (P : Pattern) (d : Option Nat) :
+    terminal P d=true ↔ recognizes P [] d := by
+  cases P with
+  | one Q => exact Native790.UniformCycleDFA.terminal_exact Q d
+  | two p x mid z tail c =>
+    rw [recognizes_two_exact]
+    simp only [terminal,decide_eq_true_eq]
+    constructor
+    · rintro ⟨rfl,rfl,rfl,rfl⟩
+      exact ⟨⟨0,0,rfl⟩,rfl⟩
+    · rintro ⟨⟨k,l,h⟩,hc⟩
+      have hl := congrArg List.length h
+      simp at hl
+      exact ⟨List.length_eq_zero_iff.mp (by omega),List.length_eq_zero_iff.mp (by omega),
+        List.length_eq_zero_iff.mp (by omega),hc⟩
+
+theorem one_delta_exact (P : Native790.UniformCycleDFA.Pattern) (a : Nat) (u : List Nat) (d : Option Nat) :
+    (∃ Q∈(Native790.UniformCycleDFA.delta P a).map Pattern.one,recognizes Q u d) ↔ Native790.UniformCycleDFA.recognizes P (a::u) d := by
+  constructor
+  · rintro ⟨Q,hQ,hR⟩
+    obtain ⟨R,hR',rfl⟩ := List.mem_map.mp hQ
+    exact (Native790.UniformCycleDFA.delta_exact _ _ _ _).mp ⟨R,hR',hR⟩
+  · intro h
+    obtain ⟨R,hR,hR'⟩ := (Native790.UniformCycleDFA.delta_exact _ _ _ _).mpr h
+    exact ⟨.one R,List.mem_map.mpr ⟨R,hR,rfl⟩,hR'⟩
+
+theorem delta_exact (P : Pattern) (a : Nat) (u : List Nat) (d : Option Nat) :
+    (∃ Q∈delta P a,recognizes Q u d) ↔ recognizes P (a::u) d := by
+  cases P with
+  | one Q=>exact one_delta_exact Q a u d
+  | two p x mid z tail c =>
+    cases p with
+    | cons b bs =>
+      by_cases h : a=b <;> simp [delta,recognizes,h]
+    | nil =>
+      constructor
+      · rintro ⟨Q,hQ,hR⟩
+        rcases List.mem_append.mp hQ with hQ|hQ
+        · by_cases h : a=x
+          · have he : Q=Pattern.two [] x mid z tail c := by simpa [h] using hQ
+            subst Q
+            obtain ⟨k,v,hv,hr⟩ := hR
+            exact ⟨k+1,v,by simp [List.replicate_succ,h,hv],hr⟩
+          · simp [h] at hQ
+        · have hr := (one_delta_exact (Native790.UniformCycleDFA.Pattern.star mid z tail c) a u d).mp ⟨Q,hQ,hR⟩
+          exact ⟨0,a::u,rfl,hr⟩
+      · rintro ⟨k,v,hv,hr⟩
+        cases k with
+        | zero =>
+          have he : v=a::u := by simpa using hv.symm
+          rw [he] at hr
+          obtain ⟨Q,hQ,hR⟩ := (one_delta_exact (Native790.UniformCycleDFA.Pattern.star mid z tail c) a u d).mpr hr
+          exact ⟨Q,List.mem_append.mpr (Or.inr hQ),hR⟩
+        | succ k =>
+          have he : a=x ∧ u=List.replicate k x++v := by
+            simpa [List.replicate_succ] using hv
+          exact ⟨.two [] x mid z tail c,List.mem_append.mpr (Or.inl (by simp [he.1])),
+            ⟨k,v,by simpa using he.2,hr⟩⟩
+
+def patternPool : Pattern→List Pattern
+  | .one Q=>(Native790.UniformCycleDFA.patternPool Q).map .one
+  | .two p x mid z tail c=>(Native790.UniformCycleDFA.tails p).map (fun q=>.two q x mid z tail c)++
+    (Native790.UniformCycleDFA.patternPool (.star mid z tail c)).map .one
+
+theorem self_mem_patternPool (P : Pattern) : P∈patternPool P := by
+  cases P with
+  | one Q => exact List.mem_map.mpr ⟨Q,Native790.UniformCycleDFA.self_mem_patternPool Q,rfl⟩
+  | two p x mid z tail c => exact List.mem_append.mpr (Or.inl (List.mem_map.mpr ⟨p,Native790.UniformCycleDFA.self_mem_tails p,rfl⟩))
+
+theorem patternPool_closed (P Q : Pattern) (h : Q∈patternPool P) :
+    ∀ R∈patternPool Q,R∈patternPool P := by
+  cases P with
+  | one A =>
+    obtain ⟨B,hB,rfl⟩ := List.mem_map.mp h
+    intro R hR
+    obtain ⟨C,hC,rfl⟩ := List.mem_map.mp hR
+    exact List.mem_map.mpr ⟨C,Native790.UniformCycleDFA.patternPool_closed A B hB C hC,rfl⟩
+  | two p x mid z tail c =>
+    rcases List.mem_append.mp h with h|h
+    · obtain ⟨q,hq,rfl⟩ := List.mem_map.mp h
+      intro R hR
+      rcases List.mem_append.mp hR with hR|hR
+      · obtain ⟨r,hr,rfl⟩ := List.mem_map.mp hR
+        exact List.mem_append.mpr (Or.inl (List.mem_map.mpr ⟨r,Native790.UniformCycleDFA.tails_closed p q hq r hr,rfl⟩))
+      · exact List.mem_append.mpr (Or.inr hR)
+    · obtain ⟨B,hB,rfl⟩ := List.mem_map.mp h
+      intro R hR
+      obtain ⟨C,hC,rfl⟩ := List.mem_map.mp hR
+      exact List.mem_append.mpr (Or.inr (List.mem_map.mpr
+        ⟨C,Native790.UniformCycleDFA.patternPool_closed (.star mid z tail c) B hB C hC,rfl⟩))
+
+theorem delta_pool (P : Pattern) (a : Nat) (Q : Pattern) (h : Q∈delta P a) :
+    Q∈patternPool P := by
+  cases P with
+  | one A =>
+    obtain ⟨B,hB,rfl⟩ := List.mem_map.mp h
+    exact List.mem_map.mpr ⟨B,Native790.UniformCycleDFA.delta_pool A a B hB B (Native790.UniformCycleDFA.self_mem_patternPool B),rfl⟩
+  | two p x mid z tail c =>
+    cases p with
+    | nil =>
+      rcases List.mem_append.mp h with h|h
+      · by_cases he : a=x
+        · have hQ : Q=Pattern.two [] x mid z tail c := by simpa [he] using h
+          subst Q
+          exact self_mem_patternPool _
+        · simp [he] at h
+      · obtain ⟨B,hB,rfl⟩ := List.mem_map.mp h
+        exact List.mem_append.mpr (Or.inr (List.mem_map.mpr
+          ⟨B,Native790.UniformCycleDFA.delta_pool _ _ _ hB B (Native790.UniformCycleDFA.self_mem_patternPool B),rfl⟩))
+    | cons b bs =>
+      by_cases he : a=b
+      · have hQ : Q=Pattern.two bs x mid z tail c := by simpa [delta,he] using h
+        subst Q
+        exact List.mem_append.mpr (Or.inl (List.mem_map.mpr
+          ⟨bs,List.mem_cons_of_mem _ (Native790.UniformCycleDFA.self_mem_tails bs),rfl⟩))
+      · simp [delta,he] at h
+
+def pool (ps : List Pattern) : List Pattern := ps.flatMap patternPool
+
+def consume (ps : List Pattern) (a : Nat) : List Pattern := ps.flatMap (fun P=>delta P a)
+
+theorem consume_closed (ps rs : List Pattern) (a : Nat)
+    (h : ∀ P∈rs,P∈pool ps) : ∀ Q∈consume rs a,Q∈pool ps := by
+  intro Q hQ
+  obtain ⟨P,hP,hQ⟩ := List.mem_flatMap.mp hQ
+  obtain ⟨A,hA,hPA⟩ := List.mem_flatMap.mp (h P hP)
+  exact List.mem_flatMap.mpr ⟨A,hA,patternPool_closed A P hPA Q (delta_pool P a Q hQ)⟩
+
+def language (ps : List Pattern) (u : List Nat) (c : Option Nat) : Prop :=
+  ∃ P∈ps,recognizes P u c
+
+theorem consume_language (ps : List Pattern) (a : Nat) (u : List Nat) (c : Option Nat) :
+    language (consume ps a) u c ↔ language ps (a::u) c := by
+  constructor
+  · rintro ⟨Q,hQ,hR⟩
+    obtain ⟨P,hP,hQ⟩ := List.mem_flatMap.mp hQ
+    exact ⟨P,hP,(delta_exact _ _ _ _).mp ⟨Q,hQ,hR⟩⟩
+  · rintro ⟨P,hP,hR⟩
+    obtain ⟨Q,hQ,hR⟩ := (delta_exact _ _ _ _).mpr hR
+    exact ⟨Q,List.mem_flatMap.mpr ⟨P,hP,hQ⟩,hR⟩
+
+/-- The original executable finite subset-mask method, now on
+this finite specialized two-star residual pool. -/
+def select : List Pattern→Nat→List Pattern
+  | [],_=>[]
+  | a::as,m=>(if m%2=1 then [a] else [])++select as (m/2)
+
+theorem select_bits (ps : List Pattern) (f : Pattern→Bool) :
+    select ps (bits (ps.map f))=ps.filter f := by
+  induction ps with
+  | nil => rfl
+  | cons a as ih =>
+    simp only [List.map_cons,bits,select,List.filter_cons]
+    by_cases h : f a=true
+    <;> simp [h,show (2*bits (as.map f))/2=bits (as.map f) by omega,
+      show (1+2*bits (as.map f))/2=bits (as.map f) by omega,
+      show (2*bits (as.map f))%2=0 by omega,
+      show (1+2*bits (as.map f))%2=1 by omega,ih]
+
+def size (ps : List Pattern) := 2^(pool ps).length+1
+
+def encode (ps rs : List Pattern) : Fin (size ps) :=
+  ⟨bits ((pool ps).map (fun q=>decide (q∈rs)))+1,by
+    have h := bits_bound ((pool ps).map (fun q=>decide (q∈rs)))
+    simp only [List.length_map] at h
+    unfold size
+    omega⟩
+
+def decode (ps : List Pattern) (a : Fin (size ps)) : List Pattern :=
+  if a.val=0 then ps else select (pool ps) (a.val-1)
+
+theorem decode_encode (ps rs : List Pattern) :
+    decode ps (encode ps rs)=(pool ps).filter (fun q=>decide (q∈rs)) := by
+  unfold decode encode
+  simp [select_bits]
+
+theorem decode_encode_mem (ps rs : List Pattern) (h : ∀ P∈rs,P∈pool ps) (P : Pattern) :
+    P∈decode ps (encode ps rs) ↔ P∈rs := by
+  rw [decode_encode]
+  simp only [List.mem_filter,decide_eq_true_eq]
+  exact ⟨And.right,fun hp=>⟨h P hp,hp⟩⟩
+
+theorem select_sound (ps : List Pattern) (m : Nat) : ∀ p∈select ps m,p∈ps := by
+  induction ps generalizing m with
+  | nil => simp [select]
+  | cons a as ih =>
+    intro p hp
+    rcases List.mem_append.mp hp with hp|hp
+    · split at hp
+      · exact List.mem_cons.mpr (Or.inl (by simpa using hp))
+      · simp at hp
+    · exact List.mem_cons.mpr (Or.inr (ih _ p hp))
+
+theorem decode_pooled (ps : List Pattern) (a : Fin (size ps)) :
+    ∀ P∈decode ps a,P∈pool ps := by
+  unfold decode
+  split
+  · exact fun P h=>List.mem_flatMap.mpr ⟨P,h,self_mem_patternPool P⟩
+  · exact select_sound (pool ps) _
+
+def machine (ps : List Pattern) : DFA (size ps) where
+  positive := Nat.succ_pos _
+  step a x := encode ps (consume (decode ps a) x)
+  final a c := (decode ps a).any (fun p=>terminal p c)
+
+theorem transition_language (ps : List Pattern) (a : Fin (size ps)) (x : Nat)
+    (u : List Nat) (c : Option Nat) :
+    language (decode ps ((machine ps).step a x)) u c ↔ language (decode ps a) (x::u) c := by
+  change language (decode ps (encode ps (consume (decode ps a) x))) u c ↔ _
+  rw [←consume_language]
+  unfold language
+  constructor <;> rintro ⟨P,hP,hm⟩
+  · exact ⟨P,(decode_encode_mem ps _ (consume_closed ps _ x (decode_pooled ps a)) P).mp hP,hm⟩
+  · exact ⟨P,(decode_encode_mem ps _ (consume_closed ps _ x (decode_pooled ps a)) P).mpr hP,hm⟩
+
+theorem run_language (ps : List Pattern) (a : Fin (size ps)) (u : List Nat) (c : Option Nat) :
+    (machine ps).final ((machine ps).run a u) c=true ↔ language (decode ps a) u c := by
+  induction u generalizing a with
+  | nil =>
+    change (decode ps a).any (fun p=>terminal p c)=true ↔ _
+    simp only [List.any_eq_true,terminal_exact,language]
+  | cons x xs ih => rw [DFA.run_cons,ih,transition_language]
+
+theorem machine_exact (ps : List Pattern) (w : Word) :
+    (machine ps).accepts w ↔ language ps w.pairs w.center := by
+  unfold DFA.accepts
+  rw [run_language]
+  rfl
+
+/-- Bake independent minimum lengths into the two literal
+prefix pieces before their respective stars. -/
+def phasePattern (P : Phase) : Pattern :=
+  .two (P.cap.left++List.replicate P.minA P.cap.symbol) P.cap.symbol
+    (P.cap.sep++List.replicate P.minB P.cap.rightSymbol) P.cap.rightSymbol P.cap.right.pairs P.cap.right.center
+
+theorem phasePattern_exact (P : Phase) (w : Word) :
+    recognizes (phasePattern P) w.pairs w.center ↔ PhaseWord P w := by
+  rw [phasePattern,recognizes_two_exact]
+  constructor
+  · rintro ⟨⟨k,l,h⟩,hc⟩
+    refine ⟨P.minA+k,P.minB+l,by omega,by omega,?_⟩
+    cases w with
+    | mk ps c =>
+      change ps=(P.cap.left++List.replicate P.minA P.cap.symbol)++List.replicate k P.cap.symbol++
+        (P.cap.sep++List.replicate P.minB P.cap.rightSymbol)++List.replicate l P.cap.rightSymbol++P.cap.right.pairs at h
+      change c=P.cap.right.center at hc
+      change (⟨ps,c⟩ : Word)=⟨P.cap.left++List.replicate (P.minA+k) P.cap.symbol++P.cap.sep++
+        List.replicate (P.minB+l) P.cap.rightSymbol++P.cap.right.pairs,P.cap.right.center⟩
+      rw [hc]
+      congr 1
+      simpa only [List.append_assoc,←List.replicate_append_replicate] using h
+  · rintro ⟨m,n,hm,hn,rfl⟩
+    refine ⟨⟨m-P.minA,n-P.minB,?_⟩,rfl⟩
+    change P.cap.left++List.replicate m P.cap.symbol++P.cap.sep++List.replicate n P.cap.rightSymbol++P.cap.right.pairs =
+      (P.cap.left++List.replicate P.minA P.cap.symbol)++List.replicate (m-P.minA) P.cap.symbol++
+      (P.cap.sep++List.replicate P.minB P.cap.rightSymbol)++List.replicate (n-P.minB) P.cap.rightSymbol++P.cap.right.pairs
+    have ha : List.replicate m P.cap.symbol=List.replicate P.minA P.cap.symbol++List.replicate (m-P.minA) P.cap.symbol := by
+      rw [List.replicate_append_replicate,show P.minA+(m-P.minA)=m by omega]
+    have hb : List.replicate n P.cap.rightSymbol=List.replicate P.minB P.cap.rightSymbol++List.replicate (n-P.minB) P.cap.rightSymbol := by
+      rw [List.replicate_append_replicate,show P.minB+(n-P.minB)=n by omega]
+    rw [ha,hb]
+    simp only [List.append_assoc]
+
+def prefixPattern (t : Nat) : Pattern := .one (.exact (orbit t).word.pairs (orbit t).word.center)
+
+def invariantPatterns (P : Nat→Phase) (T entry : Nat) : List Pattern :=
+  (List.range entry).map prefixPattern++(List.range T).map (fun j=>phasePattern (P j))
+
+def Invariant (P : Nat→Phase) (T entry : Nat) (w : Word) : Prop :=
+  (∃ t<entry,w=(orbit t).word) ∨ TwoLanguage P T w
+
+theorem invariant_exact (P : Nat→Phase) (T entry : Nat) (w : Word) :
+    language (invariantPatterns P T entry) w.pairs w.center ↔ Invariant P T entry w := by
+  constructor
+  · rintro ⟨Q,hQ,hm⟩
+    rcases List.mem_append.mp hQ with hp|hp
+    · obtain ⟨t,ht,rfl⟩ := List.mem_map.mp hp
+      have he : w=(orbit t).word := by
+        change w.pairs=(orbit t).word.pairs ∧ w.center=(orbit t).word.center at hm
+        cases w
+        generalize he : (orbit t).word = z at hm ⊢
+        cases z
+        congr 1
+        · exact hm.1
+        · exact hm.2
+      exact Or.inl ⟨t,List.mem_range.mp ht,he⟩
+    · obtain ⟨j,hj,rfl⟩ := List.mem_map.mp hp
+      exact Or.inr ⟨j,List.mem_range.mp hj,(phasePattern_exact _ _).mp hm⟩
+  · rintro (⟨t,ht,rfl⟩|⟨j,hj,hw⟩)
+    · exact ⟨prefixPattern t,List.mem_append.mpr (Or.inl (List.mem_map.mpr ⟨t,List.mem_range.mpr ht,rfl⟩)),rfl,rfl⟩
+    · exact ⟨phasePattern (P j),List.mem_append.mpr (Or.inr (List.mem_map.mpr ⟨j,List.mem_range.mpr hj,rfl⟩)),
+        (phasePattern_exact _ _).mpr hw⟩
+
+def cycleDFA (P : Nat→Phase) (T entry : Nat) : DFA (size (invariantPatterns P T entry)) :=
+  machine (invariantPatterns P T entry)
+
+theorem cycleDFA_exact (P : Nat→Phase) (T entry : Nat) (w : Word) :
+    (cycleDFA P T entry).accepts w ↔ Invariant P T entry w :=
+  (machine_exact _ w).trans (invariant_exact _ _ _ _)
+
+def Entry (P : Nat→Phase) (entry m n : Nat) : Prop :=
+  (P 0).minA≤m ∧ (P 0).minB≤n ∧ (orbit entry).word=(P 0).cap.word m n ∧
+    ∀ t<entry,¬FiniteBad (orbit t).word
+
+theorem invariant_forward (P : Nat→Phase) (E : Nat→EdgeData) (T entry m n : Nat)
+    (h : TwoCycle P E T) (he : Entry P entry m n) : Forward (Invariant P T entry) := by
+  intro u v hs hu
+  rcases hu with ⟨t,ht,rfl⟩|hh
+  · have hv : v=(orbit (t+1)).word :=
+      (step_eq_stepWord hs).trans (step_eq_stepWord (actual_step t)).symm
+    by_cases hlt : t+1<entry
+    · exact Or.inl ⟨t+1,hlt,hv⟩
+    · have hEq : t+1=entry := by omega
+      rw [hEq,he.2.2.1] at hv
+      exact Or.inr ⟨0,h.1,m,n,he.1,he.2.1,hv⟩
+  · exact Or.inr (two_language_forward P E T h u v hs hh)
+
+theorem invariant_physical (P : Nat→Phase) (E : Nat→EdgeData) (T entry : Nat)
+    (h : TwoCycle P E T) (w : Word) (hw : Invariant P T entry w) : Physical w := by
+  rcases hw with ⟨t,_,rfl⟩|hh
+  · exact physical_of_fold (orbit t).ok
+  · exact two_language_physical P E T h w hh
+
+theorem invariant_nonbad (P : Nat→Phase) (E : Nat→EdgeData) (T entry m n : Nat)
+    (h : TwoCycle P E T) (he : Entry P entry m n) (w : Word) (hw : Invariant P T entry w) :
+    ¬FiniteBad w := by
+  rcases hw with ⟨t,ht,rfl⟩|hh
+  · exact he.2.2.2 t ht
+  · exact two_language_nonbad P E T h w hh
+
+theorem invariant_seed (P : Nat→Phase) (E : Nat→EdgeData) (T entry m n : Nat)
+    (h : TwoCycle P E T) (he : Entry P entry m n) : Invariant P T entry seed := by
+  cases entry with
+  | zero => exact Or.inr ⟨0,h.1,m,n,he.1,he.2.1,he.2.2.1⟩
+  | succ e => exact Or.inl ⟨0,by omega,rfl⟩
+
+/-- Actual entry is an independent original literal equality and
+safe prefix, never inferred backwards from virtual port links. -/
+theorem cycleDFA_checker (P : Nat→Phase) (E : Nat→EdgeData) (T entry m n : Nat)
+    (h : TwoCycle P E T) (he : Entry P entry m n) : Checker (cycleDFA P T entry) := by
+  refine ⟨?_,?_,(cycleDFA_exact P T entry seed).mpr (invariant_seed P E T entry m n h he)⟩
+  · apply (forward_closed_iff _).mp
+    intro u v hs hu
+    exact (cycleDFA_exact P T entry v).mpr
+      (invariant_forward P E T entry m n h he u v hs ((cycleDFA_exact P T entry u).mp hu))
+  · intro L q ha hacc hb
+    exact invariant_nonbad P E T entry m n h he _
+      ((cycleDFA_exact P T entry _).mp hacc) (Native790.UniformCycleDFA.badword_finite ha hb)
+
+theorem cycleDFA_legal (P : Nat→Phase) (E : Nat→EdgeData) (T entry : Nat)
+    (h : TwoCycle P E T) (w : Word) (hw : (cycleDFA P T entry).accepts w) :
+    Physical w := invariant_physical P E T entry h w ((cycleDFA_exact _ _ _ _).mp hw)
+
+def checkEntry (P : Nat→Phase) (entry m n : Nat) : Bool :=
+  decide ((P 0).minA≤m ∧ (P 0).minB≤n ∧ (orbit entry).word=(P 0).cap.word m n) &&
+  (List.range entry).all (fun t=>decide (¬FiniteBad (orbit t).word))
+
+theorem checkEntry_iff (P : Nat→Phase) (entry m n : Nat) :
+    checkEntry P entry m n=true ↔ Entry P entry m n := by
+  simp only [checkEntry,Entry,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,List.mem_range,and_assoc]
+
+theorem checked_two_cycle_DFA (P : Nat→Phase) (E : Nat→EdgeData) (T entry m n : Nat)
+    (hc : checkTwoCycle P E T=true) (he : checkEntry P entry m n=true) :
+    Checker (cycleDFA P T entry) :=
+  cycleDFA_checker P E T entry m n ((checkTwoCycle_iff _ _ _).mp hc) ((checkEntry_iff _ _ _ _).mp he)
+
+theorem checked_two_cycle_lychrel (P : Nat→Phase) (E : Nat→EdgeData) (T entry m n : Nat)
+    (hc : checkTwoCycle P E T=true) (he : checkEntry P entry m n=true) :
+    Lychrel196.IsLychrel 196 :=
+  seed_outside_iff_lychrel.mp (checker_seed_outside _ (checked_two_cycle_DFA P E T entry m n hc he))
+
+/-- A virtual two-reservoir pattern control exercises independent
+exponents including overlap with the fixed separator/suffix.
+No actual source or returning arithmetic cycle asserted. -/
+theorem pattern_control :
+    recognizes (.two [3] 6 [6,7] 12 [6] (some 12)) [3,6,6,7,12,12,6] (some 12) := by
+  apply (recognizes_two_exact _ _ _ _ _ _ _ _).mpr
+  exact ⟨⟨1,2,rfl⟩,rfl⟩
+
+theorem checked_separated_two_cycle_DFA (P : Nat→Phase) (E : Nat→EdgeData) (T U entry m n : Nat)
+    (hc : checkSeparatedCycle P E T U=true) (he : checkEntry P entry m n=true) :
+    Checker (cycleDFA P T entry) :=
+  cycleDFA_checker P E T entry m n ((checkSeparatedCycle_iff _ _ _ _).mp hc).1
+    ((checkEntry_iff _ _ _ _).mp he)
+
+#print axioms checked_separated_two_cycle_DFA
+#print axioms phasePattern_exact
+#print axioms invariant_exact
+#print axioms cycleDFA_exact
+#print axioms invariant_forward
+#print axioms invariant_physical
+#print axioms invariant_nonbad
+#print axioms invariant_seed
+#print axioms cycleDFA_checker
+#print axioms cycleDFA_legal
+#print axioms checkEntry_iff
+#print axioms checked_two_cycle_DFA
+#print axioms checked_two_cycle_lychrel
+#print axioms pattern_control
+#print axioms recognizes_two_exact
+#print axioms terminal_exact
+#print axioms delta_exact
+#print axioms patternPool_closed
+#print axioms delta_pool
+#print axioms consume_closed
+#print axioms consume_language
+#print axioms decode_encode_mem
+#print axioms run_language
+#print axioms machine_exact
+end Fusion196.MixedReservoirDFA

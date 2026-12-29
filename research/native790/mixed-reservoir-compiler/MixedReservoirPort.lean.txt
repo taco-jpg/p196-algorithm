@@ -1,0 +1,310 @@
+import TwoReservoirPort
+namespace Fusion196.MixedReservoirPort
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts
+open Fusion196.LiteralBandSegment Fusion196.LiteralImageExact
+open Fusion196.LiteralGrowthReject Fusion196.CompactLinearSafe
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralThreeCopyBadWord
+open Fusion196.PrefixHorizon Native790.BasinSeparator
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Two stable reservoirs, with independent phase labels; the literal separator and original
+terminal center remain explicit. No assertion of actual incidence. -/
+structure TwoCap where
+  left : List Nat
+  symbol : Nat
+  sep : List Nat
+  rightSymbol : Nat
+  right : Word
+  deriving DecidableEq
+
+def TwoCap.word (C : TwoCap) (m n : Nat) : Word :=
+  ⟨C.left++List.replicate m C.symbol++C.sep++List.replicate n C.rightSymbol++C.right.pairs,C.right.center⟩
+
+def Stable (C : TwoCap) : Prop := (C.symbol=6∨C.symbol=12) ∧ (C.rightSymbol=6∨C.rightSymbol=12)
+
+theorem two_word_first_band (C : TwoCap) (m n : Nat) :
+    C.word m n=bandFamily C.left C.symbol ⟨C.sep++List.replicate n C.rightSymbol++C.right.pairs,C.right.center⟩ m := by
+  simp [TwoCap.word,bandFamily,List.append_assoc]
+
+theorem two_word_second_band (C : TwoCap) (m n : Nat) :
+    C.word m n=bandFamily (C.left++List.replicate m C.symbol++C.sep) C.rightSymbol C.right n := rfl
+
+theorem two_physical_positive (C : TwoCap) (hp : Physical (C.word 1 1))
+    (m n : Nat) (hm : 0<m) (hn : 0<n) : Physical (C.word m n) := by
+  have h := hp
+  rw [two_word_first_band] at h
+  have h1 := (band_legal_one _ _ _ m hm h).1
+  rw [←two_word_first_band,two_word_second_band] at h1
+  have h2 := (band_legal_one _ _ _ n hn h1).1
+  rwa [←two_word_second_band] at h2
+
+theorem two_bad_positive (C : TwoCap) (m n : Nat) (hm : 0<m) (hn : 0<n) :
+    FiniteBad (C.word m n) ↔ FiniteBad (C.word 1 1) := by
+  calc
+    FiniteBad (C.word m n) ↔ FiniteBad (C.word 1 n) := by
+      rw [two_word_first_band C m n,two_word_first_band C 1 n]
+      exact finiteBad_positive_band_iff _ _ _ m hm
+    _ ↔ _ := by
+      rw [two_word_second_band C 1 n,two_word_second_band C 1 1]
+      exact finiteBad_positive_band_iff _ _ _ n hn
+
+open Fusion196.TwoReservoirPort (stable_port_loop EdgeData checkSegment checkSegment_iff)
+
+def LinkValid (C D : TwoCap) (E : EdgeData) : Prop :=
+  E.g≤1 ∧ Stable C ∧ (D.symbol=toggleSix C.symbol ∧ D.rightSymbol=toggleSix C.rightSymbol) ∧
+  Segment (initial E.g) (C.left++List.replicate E.inA C.symbol)
+    (D.left++List.replicate E.outA D.symbol) (stablePort E.g C.symbol) ∧
+  Segment (stablePort E.g C.symbol)
+    (List.replicate E.inB C.symbol++C.sep++List.replicate E.inC C.rightSymbol)
+    (List.replicate E.outB D.symbol++D.sep++List.replicate E.outC D.rightSymbol)
+    (stablePort E.g C.rightSymbol) ∧
+  Segment (stablePort E.g C.rightSymbol)
+    (List.replicate E.inD C.rightSymbol++C.right.pairs) E.tailOut E.t ∧
+  Terminal E.t C.right.center ∧
+  E.tailOut++(terminalExtra E.t C.right.center).toList=
+    List.replicate E.outD D.rightSymbol++D.right.pairs ∧
+  terminalCenter E.t C.right.center=D.right.center
+
+/-- Exact two independent repeated stable-port insertions.
+The two exponents k,l are wholly independent; every source,
+separator and terminal linkage is still the one original Segment.
+No arithmetic assertion that a supplied linkage exists. -/
+theorem linked_rectangle_step (C D : TwoCap) (E : EdgeData) (h : LinkValid C D E)
+    (k l : Nat) :
+    Step (C.word (E.inA+k+E.inB) (E.inC+l+E.inD))
+      (D.word (E.outA+k+E.outB) (E.outC+l+E.outD)) := by
+  obtain ⟨hg,hx,hy,hA,hB,hC,ht,ho,hcenter⟩ := h
+  obtain ⟨hloop,hem⟩ := stable_port_loop E.g C.symbol hg hx.1
+  have hem' : emit (stablePort E.g C.symbol) C.symbol (stablePort E.g C.symbol).high=D.symbol :=
+    hem.trans hy.1.symm
+  have hk := segment_repeat hloop k
+  obtain ⟨hloopB,hemB⟩ := stable_port_loop E.g C.rightSymbol hg hx.2
+  have hemB' := hemB.trans hy.2.symm
+  have hl := segment_repeat hloopB l
+  rw [hem'] at hk
+  rw [hemB'] at hl
+  have hall := segment_append (segment_append (segment_append (segment_append hA hk) hB) hl) hC
+  have hs := hall.finish ⟨E.g,hg,rfl⟩ C.right.center ht
+  simpa only [TwoCap.word,List.append_assoc,ho,hcenter,←List.replicate_append_replicate] using hs
+
+structure Phase where
+  cap : TwoCap
+  minA : Nat
+  minB : Nat
+  deriving DecidableEq
+
+def PhaseSafe (P : Phase) : Prop :=
+  0<P.minA ∧ 0<P.minB ∧ Physical (P.cap.word 1 1) ∧
+    Stable P.cap ∧ ¬FiniteBad (P.cap.word 1 1)
+
+def PhaseLink (P Q : Phase) (E : EdgeData) : Prop :=
+  LinkValid P.cap Q.cap E ∧
+    P.minA=E.inA+E.inB ∧ P.minB=E.inC+E.inD ∧
+    Q.minA≤E.outA+E.outB ∧ Q.minB≤E.outC+E.outD
+
+def PhaseWord (P : Phase) (w : Word) : Prop :=
+  ∃ m n,P.minA≤m ∧ P.minB≤n ∧ w=P.cap.word m n
+
+theorem linked_phase_forward (P Q : Phase) (E : EdgeData) (h : PhaseLink P Q E) :
+    ∀ u v,Step u v→PhaseWord P u→PhaseWord Q v := by
+  intro u v hstep hu
+  obtain ⟨m,n,hm,hn,rfl⟩ := hu
+  obtain ⟨hlink,hA,hB,hA',hB'⟩ := h
+  let k := m-P.minA
+  let l := n-P.minB
+  have hs := linked_rectangle_step P.cap Q.cap E hlink k l
+  have hm' : E.inA+k+E.inB=m := by dsimp [k];omega
+  have hn' : E.inC+l+E.inD=n := by dsimp [l];omega
+  rw [hm',hn'] at hs
+  refine ⟨E.outA+k+E.outB,E.outC+l+E.outD,by omega,by omega,?_⟩
+  exact (step_eq_stepWord hstep).trans (step_eq_stepWord hs).symm
+
+theorem phase_physical (P : Phase) (h : PhaseSafe P) (w : Word) (hw : PhaseWord P w) :
+    Physical w := by
+  obtain ⟨m,n,hm,hn,rfl⟩ := hw
+  exact two_physical_positive _ h.2.2.1 _ _ (by have := h.1;omega) (by have := h.2.1;omega)
+
+theorem phase_nonbad (P : Phase) (h : PhaseSafe P) (w : Word) (hw : PhaseWord P w) :
+    ¬FiniteBad w := by
+  obtain ⟨m,n,hm,hn,rfl⟩ := hw
+  exact fun hb=>h.2.2.2.2 ((two_bad_positive _ _ _ (by have := h.1;omega)
+    (by have := h.2.1;omega)).mp hb)
+
+/-- Finite supplied trace. The two independent source minima may
+change by phase. Each output base exceeds next minimum, so
+every extra stock vector survives with nonnegative independent
+gains. Return includes separator and actual terminal center. -/
+def TwoCycle (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat) : Prop :=
+  0<T ∧ P T=P 0 ∧ (∀ j<T,PhaseSafe (P j) ∧ PhaseLink (P j) (P (j+1)) (E j))
+
+def TwoLanguage (P : Nat→Phase) (T : Nat) (w : Word) : Prop :=
+  ∃ j<T,PhaseWord (P j) w
+
+theorem two_language_forward (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat)
+    (h : TwoCycle P E T) : Forward (TwoLanguage P T) := by
+  intro u v hs hu
+  obtain ⟨j,hj,hphase⟩ := hu
+  have hh := linked_phase_forward _ _ _ (h.2.2 j hj).2 u v hs hphase
+  by_cases hlt : j+1<T
+  · exact ⟨j+1,hlt,hh⟩
+  · have he : j+1=T := by omega
+    rw [he,h.2.1] at hh
+    exact ⟨0,h.1,hh⟩
+
+theorem two_language_physical (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat)
+    (h : TwoCycle P E T) (w : Word) (hw : TwoLanguage P T w) : Physical w := by
+  obtain ⟨j,hj,hw'⟩ := hw
+  exact phase_physical _ (h.2.2 j hj).1 w hw'
+
+theorem two_language_nonbad (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat)
+    (h : TwoCycle P E T) (w : Word) (hw : TwoLanguage P T w) : ¬FiniteBad w := by
+  obtain ⟨j,hj,hw'⟩ := hw
+  exact phase_nonbad _ (h.2.2 j hj).1 w hw'
+
+def extraGainA (Q : Phase) (E : EdgeData) : Nat := E.outA+E.outB-Q.minA
+def extraGainB (Q : Phase) (E : EdgeData) : Nat := E.outC+E.outD-Q.minB
+
+theorem phase_exact_step (P Q : Phase) (E : EdgeData) (h : PhaseLink P Q E) (k l : Nat) :
+    Step (P.cap.word (P.minA+k) (P.minB+l))
+      (Q.cap.word (Q.minA+(k+extraGainA Q E)) (Q.minB+(l+extraGainB Q E))) := by
+  obtain ⟨hl,hA,hB,hA',hB'⟩ := h
+  have hs := linked_rectangle_step P.cap Q.cap E hl k l
+  have ha : E.inA+k+E.inB=P.minA+k := by omega
+  have hb : E.inC+l+E.inD=P.minB+l := by omega
+  have ha' : E.outA+k+E.outB=Q.minA+(k+extraGainA Q E) := by
+    unfold extraGainA;omega
+  have hb' : E.outC+l+E.outD=Q.minB+(l+extraGainB Q E) := by
+    unfold extraGainB;omega
+  rwa [ha,hb,ha',hb'] at hs
+
+def stockA (P : Nat→Phase) (E : Nat→EdgeData) : Nat→Nat
+  | 0=>0
+  | j+1=>stockA P E j+extraGainA (P (j+1)) (E j)
+
+def stockB (P : Nat→Phase) (E : Nat→EdgeData) : Nat→Nat
+  | 0=>0
+  | j+1=>stockB P E j+extraGainB (P (j+1)) (E j)
+
+open Fusion196.LiteralFixedDepthImage
+
+theorem two_cycle_exact_lift (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat)
+    (h : TwoCycle P E T) (a b j : Nat) (hj : j≤T) :
+    wordAt j ((P 0).cap.word ((P 0).minA+a) ((P 0).minB+b))=
+      (P j).cap.word ((P j).minA+(a+stockA P E j)) ((P j).minB+(b+stockB P E j)) := by
+  induction j with
+  | zero => simp [wordAt,stockA,stockB]
+  | succ j ih =>
+    change stepWord (wordAt j ((P 0).cap.word ((P 0).minA+a) ((P 0).minB+b)))=_
+    rw [ih (by omega)]
+    have hs := phase_exact_step _ _ _ (h.2.2 j (by omega)).2 (a+stockA P E j) (b+stockB P E j)
+    rw [←step_eq_stepWord hs]
+    simp [stockA,stockB,Nat.add_assoc]
+
+theorem two_cycle_exact_return (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat)
+    (h : TwoCycle P E T) (a b : Nat) :
+    wordAt T ((P 0).cap.word ((P 0).minA+a) ((P 0).minB+b))=
+      (P 0).cap.word ((P 0).minA+(a+stockA P E T)) ((P 0).minB+(b+stockB P E T)) := by
+  rw [two_cycle_exact_lift P E T h a b T (by omega),h.2.1]
+
+/-- Optional true maximal-slot guard. Compiler soundness did not
+need it, so even a merged separator cannot invalidate the formal
+rectangle theorem. It may be required when a caller means two
+distinct literal maximal domains rather than two marked slots. -/
+def separated (C : TwoCap) : Prop :=
+  C.sep≠[] ∧ C.sep.head?≠some C.symbol ∧ C.sep.reverse.head?≠some C.rightSymbol ∧
+  C.left.reverse.head?≠some C.symbol ∧ C.right.pairs.head?≠some C.rightSymbol
+
+#print axioms phase_exact_step
+#print axioms two_cycle_exact_lift
+#print axioms two_cycle_exact_return
+
+def checkLink (C D : TwoCap) (E : EdgeData) : Bool :=
+  decide (E.g≤1 ∧ ((C.symbol=6∨C.symbol=12) ∧ (C.rightSymbol=6∨C.rightSymbol=12)) ∧ (D.symbol=toggleSix C.symbol ∧ D.rightSymbol=toggleSix C.rightSymbol)) &&
+  (checkSegment (initial E.g) (C.left++List.replicate E.inA C.symbol)
+    (D.left++List.replicate E.outA D.symbol) (stablePort E.g C.symbol) &&
+  (checkSegment (stablePort E.g C.symbol)
+    (List.replicate E.inB C.symbol++C.sep++List.replicate E.inC C.rightSymbol)
+    (List.replicate E.outB D.symbol++D.sep++List.replicate E.outC D.rightSymbol)
+    (stablePort E.g C.rightSymbol) &&
+  (checkSegment (stablePort E.g C.rightSymbol)
+    (List.replicate E.inD C.rightSymbol++C.right.pairs) E.tailOut E.t &&
+  decide (Terminal E.t C.right.center ∧
+    E.tailOut++(terminalExtra E.t C.right.center).toList=
+      List.replicate E.outD D.rightSymbol++D.right.pairs ∧
+    terminalCenter E.t C.right.center=D.right.center))))
+
+theorem checkLink_iff (C D : TwoCap) (E : EdgeData) :
+    checkLink C D E=true ↔ LinkValid C D E := by
+  simp only [checkLink,LinkValid,Stable,Bool.and_eq_true,decide_eq_true_eq,checkSegment_iff,and_assoc]
+
+open Fusion196.LiteralGrowthCheck
+
+def checkPhaseSafe (P : Phase) : Bool :=
+  decide (0<P.minA ∧ 0<P.minB ∧ Ready (P.cap.word 1 1) ∧
+    ((P.cap.symbol=6∨P.cap.symbol=12) ∧ (P.cap.rightSymbol=6∨P.cap.rightSymbol=12)) ∧ ¬FiniteBad (P.cap.word 1 1))
+
+theorem checkPhaseSafe_iff (P : Phase) : checkPhaseSafe P=true ↔ PhaseSafe P := by
+  simp only [checkPhaseSafe,PhaseSafe,Stable,decide_eq_true_eq]
+  constructor
+  · rintro ⟨ha,hb,hp,hs,hbad⟩
+    have hh := physical_of_fold (ready_admissible hp)
+    rw [ready_fold hp] at hh
+    exact ⟨ha,hb,hh,hs,hbad⟩
+  · rintro ⟨ha,hb,hp,hs,hbad⟩
+    exact ⟨ha,hb,ready_of_physical _ hp,hs,hbad⟩
+
+def checkPhaseLink (P Q : Phase) (E : EdgeData) : Bool :=
+  checkLink P.cap Q.cap E &&
+    decide (P.minA=E.inA+E.inB ∧ P.minB=E.inC+E.inD ∧
+      Q.minA≤E.outA+E.outB ∧ Q.minB≤E.outC+E.outD)
+
+theorem checkPhaseLink_iff (P Q : Phase) (E : EdgeData) :
+    checkPhaseLink P Q E=true ↔ PhaseLink P Q E := by
+  simp only [checkPhaseLink,PhaseLink,Bool.and_eq_true,decide_eq_true_eq,checkLink_iff]
+
+def checkTwoCycle (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat) : Bool :=
+  decide (0<T ∧ P T=P 0) &&
+  (List.range T).all (fun j=>checkPhaseSafe (P j) && checkPhaseLink (P j) (P (j+1)) (E j))
+
+theorem checkTwoCycle_iff (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat) :
+    checkTwoCycle P E T=true ↔ TwoCycle P E T := by
+  simp only [checkTwoCycle,TwoCycle,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,
+    List.mem_range,checkPhaseSafe_iff,checkPhaseLink_iff,and_assoc]
+
+def checkSeparatedCycle (P : Nat→Phase) (E : Nat→EdgeData) (T U : Nat) : Bool :=
+  checkTwoCycle P E T &&
+    (List.range T).all (fun j=>decide ((P j).cap.sep.length≤U ∧
+      (P j).cap.sep≠[] ∧ (P j).cap.sep.head?≠some (P j).cap.symbol ∧
+      (P j).cap.sep.reverse.head?≠some (P j).cap.rightSymbol ∧
+      (P j).cap.left.reverse.head?≠some (P j).cap.symbol ∧
+      (P j).cap.right.pairs.head?≠some (P j).cap.rightSymbol))
+
+theorem checkSeparatedCycle_iff (P : Nat→Phase) (E : Nat→EdgeData) (T U : Nat) :
+    checkSeparatedCycle P E T U=true ↔
+      TwoCycle P E T ∧ ∀ j<T,(P j).cap.sep.length≤U ∧ separated (P j).cap := by
+  simp only [checkSeparatedCycle,checkTwoCycle_iff,Bool.and_eq_true,List.all_eq_true,
+    List.mem_range,decide_eq_true_eq,separated]
+
+#print axioms checkSeparatedCycle_iff
+#print axioms checkSegment_iff
+#print axioms checkLink_iff
+#print axioms checkPhaseSafe_iff
+#print axioms checkPhaseLink_iff
+#print axioms checkTwoCycle_iff
+#print axioms two_word_first_band
+#print axioms two_word_second_band
+#print axioms two_physical_positive
+#print axioms two_bad_positive
+#print axioms stable_port_loop
+#print axioms linked_rectangle_step
+#print axioms linked_phase_forward
+#print axioms phase_physical
+#print axioms phase_nonbad
+#print axioms two_language_forward
+#print axioms two_language_physical
+#print axioms two_language_nonbad
+end Fusion196.MixedReservoirPort
