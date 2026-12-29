@@ -1,0 +1,3 @@
+# Current two-module original transcript parser
+
+SOURCE ONLY, distinct review pending. Fixed2 modules/8 full endpoints/6 strict native stages over literal141. The first target is the measured OneSix typed-carry repair; the second is the previously unattempted TwoEight module. Generic25151 bytes, accepted-object map, checker identity, native-stage identity, parser limits 和 the five scope-freeze fields remain literal. Nine reversible wrapper frame groups specialize names, static source binding 和 counts. Old parser/transcripts were not invoked. Current parser has never consumed an actual original. Root retains the external single-request/single-invocation latch. Source publication does not constitute Lean acceptance or portable object receipt.
