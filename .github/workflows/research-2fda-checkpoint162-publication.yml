@@ -24,15 +24,27 @@ jobs:
         with:
           fetch-depth: 32
       - name: Recover exact publication commit ancestry
+        timeout-minutes: 10
         run: |
-          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
-            git fetch --no-tags --unshallow origin "$GITHUB_SHA"
-          fi
+          python3 -B - <<'PY'
+          import os,subprocess
+          required="9b8209e865bf78c5108dc6fa548de3c27adde983"
+          def contains_required():
+              exists=subprocess.run(["git","cat-file","-e",required+"^{commit}"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+              return exists and subprocess.run(["git","merge-base","--is-ancestor",required,"HEAD"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+          for extra in (64,128,256,512,1024):
+              if contains_required():
+                  break
+              print("Recover exact ancestor with bounded deepening",extra,flush=True)
+              subprocess.run(["git","fetch","--no-tags","--deepen="+str(extra),"origin",os.environ["GITHUB_SHA"]],check=True)
+          assert contains_required(),"Required original ancestor still unavailable"
+          print("EXACT_REQUIRED_ANCESTRY_READY",required,flush=True)
+          PY
       - name: Verify exact publication controls
         run: |
           python3 -B - <<'PY'
           import ast,hashlib,json,pathlib
-          controls={"driver":{"blob":"b4975e43eeec4dd3af9f5ec96877823a88ae6d6a","sha256":"6b1062e6f81febb4d057c4a2611210171785fec4ba56814d5bae1fac61a121db","bytes":15651},"manifest":{"blob":"2509a0717de924c643be1c96f901242096e49fe9","sha256":"cd050cb86d50bcffeed4e8a66d68a806f2a3acb53d40f797a8bd7440053e41a8","bytes":773413}}
+          controls={"driver":{"blob":"b4975e43eeec4dd3af9f5ec96877823a88ae6d6a","sha256":"6b1062e6f81febb4d057c4a2611210171785fec4ba56814d5bae1fac61a121db","bytes":15651},"manifest":{"blob":"b87cfd3ad2996bbc9f09071821c22e7d559f0de7","sha256":"5cd25da2238ef56db980de9fffb581888e35f5cb1eb828c6d0231c88034f1803","bytes":774880}}
           for key,name in [("driver",".github/scripts/publish-2fda-checkpoint162.py"),("manifest","research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/MANIFEST.json")]:
               data=pathlib.Path(name).read_bytes();p=controls[key]
               assert len(data)==p["bytes"] and hashlib.sha256(data).hexdigest()==p["sha256"]
