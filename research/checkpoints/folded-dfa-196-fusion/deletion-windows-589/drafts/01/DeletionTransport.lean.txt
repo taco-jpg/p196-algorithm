@@ -1,0 +1,240 @@
+import UniversalDeletion
+import OrbitBands
+
+/-! Transport every universal shortening through the actual folded update.
+One factor of 46 suffices per step, including both initial states. -/
+namespace Fusion196.UniversalDeletion.Transport
+open DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory DecimalWidthGrowth
+open Agent107.FoldedTransducer
+open Fusion196.OrbitCuts (Segment part emissions segment_at)
+open Fusion196.UniversalProfiles (fold_bounded)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 5000
+
+variable {k : Nat}
+
+theorem states_size : Table.states.length = 46 := by decide
+
+noncomputable def index (s : State) : Fin Table.states.length :=
+  if h : s ∈ Table.states then Classical.choose (List.get_of_mem h)
+  else ⟨0,by rw [states_size]; decide⟩
+
+noncomputable def joint (s : State) (p : Fin k) : Fin (k*46) :=
+  ⟨p.val*46+(index s).val,by have h : (index s).val < 46 := (index s).isLt; omega⟩
+
+def phys (p : Fin (k*46)) : State :=
+  Table.states.get ⟨p.val % 46,by rw [states_size]; omega⟩
+
+def shade (p : Fin (k*46)) : Fin k := ⟨p.val / 46,by omega⟩
+
+theorem phys_joint (s : State) (p : Fin k) (hs : s ∈ Table.states) :
+    phys (joint s p) = s := by
+  have he : ((joint s p).val % 46) = (index s).val := by
+    have h : (index s).val < 46 := (index s).isLt
+    change (p.val*46+(index s).val) % 46 = _
+    omega
+  have hread : Table.states.get (index s) = s := by
+    unfold index
+    rw [dif_pos hs]
+    exact Classical.choose_spec (List.get_of_mem hs)
+  calc
+    phys (joint s p) = Table.states.get (index s) := by
+      unfold phys
+      apply congrArg Table.states.get
+      exact Fin.ext he
+    _ = s := hread
+
+theorem shade_joint (s : State) (p : Fin k) : shade (joint s p) = p := by
+  have h : (index s).val < 46 := (index s).isLt
+  apply Fin.ext
+  change (p.val*46+(index s).val) / 46 = _
+  omega
+
+def legalArc (e : Node (k*46)) : Prop :=
+  Transition (phys e.1) e.2.1.val (phys e.2.2)
+
+def projected (e : Node (k*46)) : Node k :=
+  (shade e.1, letter (emit (phys e.1) e.2.1.val (phys e.2.2).high), shade e.2.2)
+
+theorem lift_colors {s t : State} (hs : s ∈ Table.states)
+    (xs : List Letter) {y : List Nat} (h : Segment s (raw xs) y t)
+    (p q : Fin k) (es : List (Node k)) (he : es ∈ paint p q (y.map letter)) :
+    ∃ fs ∈ paint (joint s p) (joint t q) xs,
+      (∀ e ∈ fs, legalArc e) ∧ fs.map projected = es := by
+  induction xs generalizing s y p es with
+  | nil =>
+    change Segment s [] y t at h
+    cases h
+    obtain ⟨rfl,rfl⟩ := (paint_nil _ _ _).mp he
+    exact ⟨[],(paint_nil _ _ _).mpr ⟨rfl,rfl⟩,by simp,rfl⟩
+  | cons x xs ih =>
+    change Segment s (x.val :: raw xs) y t at h
+    cases h with
+    | @cons _ u _ _ _ ys e tail =>
+      have hu := Table.states_closed s u x.val hs e
+      rw [List.map_cons] at he
+      obtain ⟨r,ds,hd,rfl⟩ := (paint_cons _ _ _ _ _).mp he
+      obtain ⟨fs,hfs,hl,hp⟩ := ih hu tail r ds hd
+      refine ⟨(joint s p,x,joint u r) :: fs,
+        (paint_cons _ _ _ _ _).mpr ⟨joint u r,fs,hfs,rfl⟩,?_,?_⟩
+      · intro a ha
+        rcases List.mem_cons.mp ha with heq | heq
+        · subst a
+          simpa only [legalArc,phys_joint s p hs,phys_joint u r hu] using e
+        · exact hl a heq
+      · rw [List.map_cons,hp]
+        simp only [projected,shade_joint,phys_joint s p hs,phys_joint u r hu] <;> rfl
+
+theorem read_colors (a b : Fin (k*46)) (xs : List Letter) (es : List (Node (k*46)))
+    (he : es ∈ paint a b xs) (hl : ∀ e ∈ es, legalArc e) :
+    ∃ y, Segment (phys a) (raw xs) y (phys b) ∧
+      es.map projected ∈ paint (shade a) (shade b) (y.map letter) := by
+  induction xs generalizing a es with
+  | nil =>
+    obtain ⟨rfl,rfl⟩ := (paint_nil _ _ _).mp he
+    exact ⟨[],.nil _,(paint_nil _ _ _).mpr ⟨rfl,rfl⟩⟩
+  | cons x xs ih =>
+    obtain ⟨u,fs,hfs,rfl⟩ := (paint_cons _ _ _ _ _).mp he
+    have e : Transition (phys a) x.val (phys u) := hl _ List.mem_cons_self
+    obtain ⟨ys,ht,hy⟩ := ih u fs hfs (fun r hr => hl _ (List.mem_cons_of_mem _ hr))
+    exact ⟨_,.cons e ht,(paint_cons _ _ _ _ _).mpr ⟨shade u,_,hy,rfl⟩⟩
+
+theorem determine {s t v : State} {x y z : List Nat}
+    (h : Segment s x y t) (g : Segment s x z v) (he : t.high = v.high) :
+    t = v ∧ y = z := by
+  induction h generalizing z with
+  | nil => cases g; exact ⟨rfl,rfl⟩
+  | @cons s u t a xs ys e h ih =>
+    cases g with
+    | @cons _ r _ _ _ zs e' g =>
+      have hr : u.high = r.high :=
+        Nat.le_antisymm ((h.compare g).2.1 (Nat.le_of_eq he))
+          ((g.compare h).2.1 (Nat.le_of_eq he.symm))
+      have huv : u = r := by
+        calc
+          u = nextState s a u.high := e.2.2.2.2
+          _ = nextState s a r.high := by rw [hr]
+          _ = r := e'.2.2.2.2.symm
+      subst r
+      obtain ⟨ht,hz⟩ := ih g he
+      exact ⟨ht,congrArg (fun l => emit s a u.high :: l) hz⟩
+
+theorem unique {s t u v : State} {x y z : List Nat} {c : Option Nat}
+    (h : Segment s x y t) (g : Segment u x z v)
+    (hs : ∃ i, i ≤ 1 ∧ s = initial i) (hu : ∃ i, i ≤ 1 ∧ u = initial i)
+    (ht : Terminal t c) (hv : Terminal v c) :
+    t = v ∧ y = z := by
+  obtain ⟨i,_,rfl⟩ := hs
+  obtain ⟨j,_,rfl⟩ := hu
+  have hl : t.low = v.low :=
+    Nat.le_antisymm ((h.compare g).1 (Nat.le_refl _)) ((g.compare h).1 (Nat.le_refl _))
+  have hh : t.high = v.high := by
+    cases c with
+    | none =>
+      have ht' : t.low = t.high := ht.2
+      have hv' : v.low = v.high := hv.2
+      exact ht'.symm.trans (hl.trans hv')
+    | some x =>
+      have h₁ : (x+t.low)/10 = t.high := ht.2.2.2
+      have h₂ : (x+v.low)/10 = v.high := hv.2.2.2
+      rw [← h₁,hl,h₂]
+  have hij : i = j :=
+    Nat.le_antisymm ((h.compare g).2.1 (Nat.le_of_eq hh))
+      ((g.compare h).2.1 (Nat.le_of_eq hh.symm))
+  subst j
+  exact determine h g hh
+
+theorem through_segment {s t u v : State} {x z : List Letter} {y w : List Nat}
+    {c : Option Nat} (hk : 0 < k)
+    (h : Segment s (raw x) y t) (g : Segment u (raw z) w v)
+    (hs : ∃ i, i ≤ 1 ∧ s = initial i) (hu : ∃ i, i ≤ 1 ∧ u = initial i)
+    (ht : Terminal t c) (hv : Terminal v c) (sm : Smaller (k*46) x z) :
+    t = v ∧ Smaller k (y.map letter) (w.map letter) := by
+  have hu' : u ∈ Table.states := by
+    obtain ⟨i,hi,rfl⟩ := hu
+    exact Table.starts_mem i hi
+  have hv' : v ∈ Table.states := by
+    have aux : ∀ {a b : State} {l r : List Nat},
+        Segment a l r b → a ∈ Table.states → b ∈ Table.states := by
+      intro a b l r h'
+      induction h' with
+      | nil => exact id
+      | cons e _ ih => exact fun ha => ih (Table.states_closed _ _ _ ha e)
+    exact aux g hu'
+  have all (p q : Fin k) (es : List (Node k)) (he : es ∈ paint p q (w.map letter)) :
+      t = v ∧ ∃ ds ∈ paint p q (y.map letter), List.Sublist ds es := by
+    obtain ⟨fs,hf,hl,hmap⟩ := lift_colors hu' z g p q es he
+    obtain ⟨ds,hd,hsub⟩ := sm _ _ fs hf
+    obtain ⟨r,hr,hcolor⟩ := read_colors _ _ x ds hd (fun e hh => hl _ (hsub.subset hh))
+    rw [phys_joint u p hu',phys_joint v q hv'] at hr
+    rw [shade_joint,shade_joint] at hcolor
+    obtain ⟨heq,rfl⟩ := unique h hr hs hu ht hv
+    refine ⟨heq,_,hcolor,?_⟩
+    rw [← hmap]
+    exact List.Sublist.map projected hsub
+  let M : Agent107.FoldedDFA.DFA k := ⟨hk,fun a _ => a,fun _ _ => false⟩
+  obtain ⟨es,he,_⟩ := run_paint M M.start (w.map letter)
+  exact ⟨(all _ _ es he).1,fun p q ds hd => (all p q ds hd).2⟩
+
+theorem actual_segment (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :
+    ∃ s t y, Segment s (raw ((foldPrefix L q).pairs.map letter)) y t ∧
+      (∃ i, i ≤ 1 ∧ s = initial i) ∧ Terminal t (foldPrefix L q).center ∧
+      foldPrefix (nextWidth q L) (nextColumns q L) =
+        ⟨y ++ (terminalExtra t (foldPrefix L q).center).toList,
+          terminalCenter t (foldPrefix L q).center⟩ := by
+  have hp := actual_accepts L q ha
+  have h := segment_at hp 0 (L/2) (by omega)
+  rw [Nat.zero_add] at h
+  rw [decode_pairs _ (fold_bounded ha),← actual_output L q ha]
+  exact ⟨_,_,_,h,hp.1,hp.2.2,rfl⟩
+
+def Moves (k : Nat) (a b : Word) : Prop :=
+  a.center = b.center ∧ Smaller k (a.pairs.map letter) (b.pairs.map letter)
+
+theorem advance (hk : 0 < k) (L : Nat) (q : Nat → Nat) (K : Nat) (r : Nat → Nat)
+    (ha : Admissible L q) (hb : Admissible K r)
+    (h : Moves (k*46) (foldPrefix L q) (foldPrefix K r)) :
+    Moves k (foldPrefix (nextWidth q L) (nextColumns q L))
+      (foldPrefix (nextWidth r K) (nextColumns r K)) := by
+  obtain ⟨s,t,y,h₁,hs,ht,he⟩ := actual_segment L q ha
+  obtain ⟨u,v,w,h₂,hu,hv,hf⟩ := actual_segment K r hb
+  rw [← h.1] at hv hf
+  obtain ⟨rfl,ho⟩ := through_segment hk h₁ h₂ hs hu ht hv h.2
+  rw [he,hf]
+  refine ⟨rfl,?_⟩
+  simp only [List.map_append]
+  exact UniversalDeletion.append ho (reflexive _ _)
+
+def atTime (L : Nat) (q : Nat → Nat) (n : Nat) : Word :=
+  foldPrefix (iterPairs q L n).1 (iterPairs q L n).2
+
+/-- Each step consumes one factor of the size of the physical state table.
+The output cut colors are free to vary at every time. -/
+theorem many (hk : 0 < k) (L : Nat) (q : Nat → Nat) (K : Nat) (r : Nat → Nat)
+    (ha : Admissible L q) (hb : Admissible K r) (n : Nat)
+    (h : Moves (k * 46^n) (foldPrefix L q) (foldPrefix K r)) :
+    Moves k (atTime L q n) (atTime K r n) := by
+  induction n generalizing k with
+  | zero =>
+    rw [Nat.pow_zero,Nat.mul_one] at h
+    exact h
+  | succ n ih =>
+    rw [Nat.pow_succ,Nat.mul_comm (46^n) 46,← Nat.mul_assoc] at h
+    exact advance hk _ _ _ _ (iterPairs_admissible q L n ha)
+      (iterPairs_admissible r K n hb) (ih (k := k*46) (by omega) h)
+
+#print axioms states_size
+#print axioms phys_joint
+#print axioms shade_joint
+#print axioms lift_colors
+#print axioms read_colors
+#print axioms determine
+#print axioms unique
+#print axioms through_segment
+#print axioms actual_segment
+#print axioms advance
+#print axioms many
+
+end Fusion196.UniversalDeletion.Transport
