@@ -2,7 +2,6 @@ import P196.Actual196NongrowthAdjacency.FourteenEightThreeSelection
 
 open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
 open CarryHistory SevenColumnProjection
-open Agent107.FoldedTransducer
 open Actual196FourteenSourceNineReturnSlice
 set_option autoImplicit false
 set_option Elab.async false
