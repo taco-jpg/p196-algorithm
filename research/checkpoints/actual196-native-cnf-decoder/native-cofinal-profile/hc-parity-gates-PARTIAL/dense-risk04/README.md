@@ -1,0 +1,1 @@
+PARTIAL exact twelve further gate modules/twelve endpoints. H dense768 further (H13..18; cumulative disjoint2560/7889 incl H28/C33), 64 further risky groups (total160/250), 32 more explicit replacement rows (64/153). Strict source/identical kernel replay/fresh permitted axiom import all zero. Complete concrete certificate still pending; no arbitrary DFA result.
