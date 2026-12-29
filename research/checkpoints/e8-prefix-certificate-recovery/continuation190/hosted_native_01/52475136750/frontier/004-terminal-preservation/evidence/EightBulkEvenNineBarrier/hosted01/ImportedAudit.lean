@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkEvenNineBarrier
+#check NeutralNineCap.EightBulkEvenNineBarrier.even_nine_matching_carry_forces_prefix
+#print axioms NeutralNineCap.EightBulkEvenNineBarrier.even_nine_matching_carry_forces_prefix
+#check NeutralNineCap.EightBulkEvenNineBarrier.returning_even_nine_carry_flip
+#print axioms NeutralNineCap.EightBulkEvenNineBarrier.returning_even_nine_carry_flip
