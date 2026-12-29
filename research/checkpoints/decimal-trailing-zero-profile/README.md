@@ -40,4 +40,6 @@ These are isolated module checks. Repository-wide acceptance, a safe all-time ce
 
 `check_distance` verifies the minimum-distance recurrence to the first pair sum 10 over 18·19 states and both choices of the inner carry. `distance_le` gives the one-edge inequality. `starts` checks values 8 and 13 at (1,0) and (1,1), plus selected offsets at which every path fails the projected hit test. Both table checks are axiom-free. The other two public proofs use propext and Quot.sound. The exact commands and output are preserved in `log/ZeroRank.01.*.log`. Include `ZeroRank` after `Physical` in the reproduction sequence.
 
-The physical lift and sharp examples are under separate review. This checkpoint gives the verified finite table only for the return-window extension.
+## Work in progress
+
+`ZeroWindow.lean.in` and `ZeroSharp.lean.in` are inactive candidate sources **pending** their compilation, kernel replay and axiom checks. The first seeks to transfer the finite rank and the two-column hit test to complete ordinary decimal representations. The second attempts to realize both proposed first-return times on explicit positive seeds. Only the earlier checked work above carries mathematical credit. All pending sources inherit the same Lean toolchain and external provider roots. The required build order is Trailing, Physical, ZeroRank, ZeroWindow, ZeroSharp.
