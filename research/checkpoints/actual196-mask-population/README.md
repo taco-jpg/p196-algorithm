@@ -42,3 +42,9 @@ For L≤18·2^N, `signed_decoder` proves that `splitAccepts` returns true for a 
 For any N and width L, `possible` scans the L/2+1 candidate totals from zero through floor(L/2). It needs only s, N, R, L and O. The exact split satisfies 22E=11H+O and 22F=11H−O. The proof `possible_iff` shows that the scan is equivalent to the existence of integer shares accepted by the two tests. The scalar example in the source shows why the extra test matters. It makes no claim about whether that example occurs on the orbit.
 
 For the literal orbit at t=s+N=r+6, with r≥3 and the two actual prior windows, **if the scan fails, the next value is a palindrome iff every pair sum at t is at most nine**. The endpoint `rejected_iff_low` requires the canonical d at t, but no prior width, growth bits, profile, or palindrome premise. It uses the checked head-11 implication to recover the nongrowing parent when needed. It does not establish what happens at all future times.
+
+## Pending positional refinements
+
+**The two sources below are drafts only at this snapshot.** They are outside the build. The original [NumericDefect diagnostic](logs/NumericDefect-01/compile.log) remains intact. Its correction is awaiting verification. No successful execution is claimed for either draft.
+
+[NumericDefect](P196/Direct196Overflow/NumericDefect.lean.txt) targets the positional identity `n + 11D = 605B`, with B the physical carry quotient from CanonicalGap and D the ordinary positional value of the indicator of nines in the parent pair-sum word. It reuses the [ParentMass](https://github.com/taco-jpg/p196-algorithm/tree/bab38dd226ae76a75ead595fb79f2003da3ea631/research/checkpoints/decimal-parent-mass) column_cost object SHA256 `28d333a023ec52379c965e2be3f57cbaac796a5e3776bd0338bb23bd1ee3f6ba`. [EvenSupport](P196/Direct196Overflow/EvenSupport.lean.txt) targets an additional base-100 divisibility test when F is zero. The original four checked modules use neither draft.

@@ -1,0 +1,113 @@
+import P196.Direct196Overflow.CanonicalGap
+import P196.Direct196Overflow.ParentMass
+
+namespace P196.Direct196Overflow.Population
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+open DecimalMass P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1500000
+
+open AstraModular
+
+/-- The positional value of the full nine-indicator of the old row. -/
+def nineValue (q : Nat → Nat) (L : Nat) : Nat :=
+  value (fun i => if q i = 9 then 1 else 0) L
+
+private theorem core_full_value (q d : Nat → Nat) (L : Nat) (h : Profile q d L) :
+    value (core q L) L = quotient q L := by
+  have hl := (head_boundary q d L h).1
+  obtain ⟨k,rfl⟩ : ∃ k, L = k+2 := ⟨L-2,by omega⟩
+  have a : core q (k+2) k = 0 := (edges q d _ h).2.2.1
+  have b : core q (k+2) (k+1) = 0 := (edges q d _ h).2.2.2
+  unfold quotient
+  rw [Nat.add_sub_cancel, value _ (k+1), value _ k, a, b]
+  simp
+
+private theorem local_defect (q d : Nat → Nat) (L : Nat)
+    (h : Profile q d L) (i : Nat) (hi : i < L) :
+    5*d i + 11*core q L i =
+      6*reflected d L i + 11*(if q i = 9 then 1 else 0) := by
+  have a := (ParentMass.column_cost q d L h i hi).1
+  have b : port q L i = carry q i := if_pos (by omega)
+  rw [← b] at a
+  have ho := orientation q d L h i hi
+  unfold columnSum at ho
+  unfold core
+  rcases ho with ⟨hz,hm,he⟩ | ⟨hz,hm,he,hf⟩ | ⟨hz,hm,he,hf⟩ <;>
+    simp [hz] at a <;> omega
+
+/-- At all widths the position of each nine in the old parent gives
+the correction to the full decimal multiple of the binary quotient. -/
+theorem numeric_defect (q d : Nat → Nat) (L n : Nat)
+    (h : Profile q d L) (hd : Canonical n d L) :
+    n + 11*nineValue q L = 605*quotient q L ∧
+    reverse10 n + 11*nineValue q L = 506*quotient q L ∧
+    step n + 22*nineValue q L = 1111*quotient q L := by
+  have he := value_congr (fun i => 5*d i + 11*core q L i)
+    (fun i => 6*reflected d L i + 11*(if q i = 9 then 1 else 0))
+    L (fun i hi => local_defect q d L h i hi)
+  rw [value_add (fun i => 5*d i) (fun i => 11*core q L i),
+      value_add (fun i => 6*reflected d L i) (fun i => 11*(if q i = 9 then 1 else 0)),
+      value_scale 5 d, value_scale 11 (core q L), value_scale 6 (reflected d L),
+      value_scale 11 (fun i => if q i = 9 then 1 else 0), hd.2.2.2,
+      core_full_value q d L h] at he
+  have hr : reverse10 n = value (reflected d L) L := by
+    rw [← hd.2.2.2, reverse10_value _ _ hd.2.1 (Or.inr hd.2.2.1)]
+  have hg := (exact_gap q d L n h hd).1
+  unfold step nineValue
+  omega
+
+theorem nine_residue (q d : Nat → Nat) (L n : Nat)
+    (h : Profile q d L) (hd : Canonical n d L) :
+    (n + 11*nineValue q L) % 121 = 0 ∧
+    (121 ∣ n ↔ 11 ∣ nineValue q L) := by
+  have ht := (numeric_defect q d L n h hd).1
+  omega
+
+theorem exact_multiple_iff (q d : Nat → Nat) (L n : Nat)
+    (h : Profile q d L) (hd : Canonical n d L) :
+    n = 605*quotient q L ↔ ∀ i, i < L → q i ≠ 9 := by
+  have ht := (numeric_defect q d L n h hd).1
+  have hz : value (fun _ => 0) L = 0 := by
+    clear ht h hd
+    induction L with
+    | zero => rfl
+    | succ L ih => simp [value, ih]
+  have he : n = 605*quotient q L ↔ nineValue q L = value (fun _ => 0) L := by omega
+  rw [he]
+  unfold nineValue
+  constructor
+  · intro heq i hi
+    have hx := value_injective (fun j => if q j = 9 then 1 else 0) (fun _ => 0) L
+      (fun _ _ => by split <;> decide) (fun _ _ => by decide) heq i hi
+    intro h9
+    simp [h9] at hx
+  · intro hn
+    exact value_congr _ _ L (fun i hi => if_neg (hn i hi))
+
+/-- The sparse condition is about the actual ports two columns apart.
+It forbids both ports being one, independently of the middle port. -/
+theorem sparse_decimal (q d : Nat → Nat) (L n : Nat)
+    (h : Profile q d L) (hd : Canonical n d L)
+    (hs : ∀ i, i < L → ¬ (port q L i = 1 ∧ port q L (i+2) = 1)) :
+    n = 605*quotient q L ∧ reverse10 n = 506*quotient q L := by
+  have hnone : ∀ i, i < L → q i ≠ 9 := by
+    intro i hi h9
+    have a := (ParentMass.column_cost q d L h i hi).1
+    rw [if_pos h9] at a
+    have hb : port q L i = carry q i := if_pos (by omega)
+    have hc := bit q d L h i
+    have ho := orientation q d L h i hi
+    have hx := (column q d L h i hi).2.1
+    have hbit := bit q d L h (i+1)
+    have hw := hs i hi
+    split at a <;> omega
+  have he := (exact_multiple_iff q d L n h hd).mpr hnone
+  have hg := (exact_gap q d L n h hd).1
+  omega
+
+end P196.Direct196Overflow.Population
