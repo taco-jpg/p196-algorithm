@@ -1,0 +1,8 @@
+import P196.FoldedDFAMonitor.Original196Filter2ExactTailBridge0001
+
+#print axioms Agent104.DFASafety.Original196Filter2ExactTailBridge0001.filter2_run_A
+#print axioms Agent104.DFASafety.Original196Filter2ExactTailBridge0001.filter2_run_U
+#print axioms Agent104.DFASafety.Original196Filter2ExactTailBridge0001.filter2_run_V
+#print axioms Agent104.DFASafety.Original196Filter2ExactTailBridge0001.filter2_run_B
+#print axioms Agent104.DFASafety.Original196Filter2ExactTailBridge0001.filter2_alias_equalities
+#print axioms Agent104.DFASafety.Original196Filter2ExactTailBridge0001.depth_four_filter2_no_sink_certificate

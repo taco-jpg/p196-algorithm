@@ -1,0 +1,3 @@
+import P196.FoldedDFAMonitor.Original196SavedTrial3FiniteStates0003
+
+#print axioms Agent104.DFASafety.Original196SavedTrial3FiniteCertificate0001.state_block_0003
