@@ -1,0 +1,118 @@
+import PortResidualTransport
+
+namespace Fusion196.PortTailFunction
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.ClosedProductivePrefix
+set_option autoImplicit false
+set_option Elab.async false
+
+def lowTrace : Nat → List Nat → Nat
+  | a, [] => a
+  | a, x::xs => lowTrace ((x+a)/10) xs
+
+def highTrace : List Nat → Nat → Nat
+  | [], b => b
+  | x::xs, b => (x+highTrace xs b)/10
+
+theorem walk_low {s t : State} {xs ys : List Nat} (h : Walk s xs ys t) :
+    t.low=lowTrace s.low xs := by
+  induction h with
+  | nil => rfl
+  | @cons s t u x y xs ys he ht ih =>
+    have H := (Table.edge_sound (⟨s,x,y,t⟩ : Table.Edge) he).2.2.1
+    have hs := congrArg State.low H.2.2.2.2
+    change t.low=(x+s.low)/10 at hs
+    rw [lowTrace,←hs]
+    exact ih
+
+theorem walk_high {s t : State} {xs ys : List Nat} (h : Walk s xs ys t) :
+    s.high=highTrace xs t.high := by
+  induction h with
+  | nil => rfl
+  | @cons s t u x y xs ys he ht ih =>
+    have H := ((Table.edge_sound (⟨s,x,y,t⟩ : Table.Edge) he).2.2.1).2.2.2.1
+    change (x+t.high)/10=s.high at H
+    -- The high carry travels in the reverse spatial direction.
+    rw [highTrace,←ih]
+    exact H.symm
+
+private theorem first_targets_eq {s t t' : State} {x y y' : Nat}
+    (he : (⟨s,x,y,t⟩ : Table.Edge)∈Table.edges)
+    (he' : (⟨s,x,y',t'⟩ : Table.Edge)∈Table.edges)
+    (hh : t.high=t'.high) : t=t' := by
+  have H := (Table.edge_sound (⟨s,x,y,t⟩ : Table.Edge) he).2.2.1
+  have H' := (Table.edge_sound (⟨s,x,y',t'⟩ : Table.Edge) he').2.2.1
+  exact H.2.2.2.2.trans ((congrArg (nextState s x) hh).trans H'.2.2.2.2.symm)
+
+private theorem edge_outputs_eq {s t : State} {x y y' : Nat}
+    (he : (⟨s,x,y,t⟩ : Table.Edge)∈Table.edges)
+    (he' : (⟨s,x,y',t⟩ : Table.Edge)∈Table.edges) : y=y' := by
+  exact (Table.edge_sound _ he).2.2.2.trans (Table.edge_sound _ he').2.2.2.symm
+
+/-- Fixing input suffix, starting state and final high carry determines
+both complete emitted pair sequence and endpoint. Backward high-trace
+uniqueness meets forward low/overflow dynamics. -/
+theorem walk_unique_with_high {s t u : State} {xs ys zs : List Nat}
+    (h : Walk s xs ys t) (h' : Walk s xs zs u) (hh : t.high=u.high) :
+    ys=zs ∧ t=u := by
+  induction h generalizing u zs with
+  | nil s =>
+    cases h'
+    exact ⟨rfl,rfl⟩
+  | @cons s t v x y xs ys he htail ih =>
+    cases h' with
+    | @cons _ t' _ _ y' _ zs he' htail' =>
+      have hhigh : t.high=t'.high := (walk_high htail).trans
+        ((congrArg (highTrace xs) hh).trans (walk_high htail').symm)
+      have ht := first_targets_eq he he' hhigh
+      subst t'
+      have hy := edge_outputs_eq he he'
+      obtain ⟨hys,hu⟩ := ih htail' hh
+      exact ⟨by rw [hy,hys],hu⟩
+
+theorem terminal_high_eq {s t : State} {c : Option Nat}
+    (hl : s.low=t.low) (hs : Terminal s c) (ht : Terminal t c) : s.high=t.high := by
+  cases c with
+  | none =>
+    have h1 : s.low=s.high := hs.2
+    have h2 : t.low=t.high := ht.2
+    omega
+  | some c =>
+    have h1 : (c+s.low)/10=s.high := hs.2.2.2
+    have h2 : (c+t.low)/10=t.high := ht.2.2.2
+    rw [hl] at h1
+    omega
+
+/-- Exact complete physical tail relation is FUNCTIONAL for fixed
+starting carry port and input suffix, using original terminal to fix
+the final high carry. It need not be injective in the input suffix. -/
+theorem tailLink_functional {s : State} {u v z : Word}
+    (h : TailLink s u v) (h' : TailLink s u z) : v=z := by
+  obtain ⟨t,ys,r,hw,hr,hrs,hrc,hvp,hvc⟩ := h
+  obtain ⟨t',zs,r',hw',hr',hrs',hrc',hzp,hzc⟩ := h'
+  have hl := (walk_low hw).trans (walk_low hw').symm
+  have ht : Terminal t u.center := by
+    rw [←hrs,←hrc]
+    exact (Table.terminal_sound r hr).2.1
+  have ht' : Terminal t' u.center := by
+    rw [←hrs',←hrc']
+    exact (Table.terminal_sound r' hr').2.1
+  obtain ⟨hys,hst⟩ := walk_unique_with_high hw hw' (terminal_high_eq hl ht ht')
+  have he : r.extra=r'.extra := by
+    rw [(Table.terminal_sound r hr).2.2.1,(Table.terminal_sound r' hr').2.2.1,
+      hrs,hrs',hrc,hrc',hst]
+  have hc : r.outputCenter=r'.outputCenter := by
+    rw [(Table.terminal_sound r hr).2.2.2,(Table.terminal_sound r' hr').2.2.2,
+      hrs,hrs',hrc,hrc',hst]
+  have hp : v.pairs=z.pairs := by rw [hvp,hzp,hys,he]
+  have hcen : v.center=z.center := by rw [hvc,hzc,hc]
+  cases v
+  cases z
+  simp only [Word.mk.injEq]
+  exact ⟨hp,hcen⟩
+
+#print axioms walk_low
+#print axioms walk_high
+#print axioms walk_unique_with_high
+#print axioms tailLink_functional
+end Fusion196.PortTailFunction

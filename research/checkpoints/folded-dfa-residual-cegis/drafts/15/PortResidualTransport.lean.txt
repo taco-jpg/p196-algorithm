@@ -1,0 +1,166 @@
+import PortResidualOrder
+
+namespace Fusion196.PortResidualTransport
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ChargedMinImage Fusion196.ChargedSynchronizer
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Two successive physical prefix layers: first prefix path emits p
+from source key k; then p itself is a physical input prefix at the
+next layer, emitting q and reaching next carry+source key l.
+The DFA state in l is the run on p, never a second output state. -/
+def Stage {N : Nat} (M : DFA N) (k l : Key N) (p q : List Nat) : Prop :=
+  PrefixWitness M k.1 k.2 p ∧
+    ∃ h : Nat, h≤1 ∧ Walk (initial h) p q l.1 ∧ M.run M.start p=l.2
+
+/-- Allow another carry/source-state key with larger output residual.
+Distinct raw states and even distinct physical port can be substituted;
+equality in the finite output residual quotient is sufficient. -/
+def VirtualStage {N : Nat} (M : DFA N) (k l : Key N) (p q : List Nat) : Prop :=
+  ∃ k' : Key N, OutLE M k k' ∧ Stage M k' l p q
+
+theorem stage_next_prefix {N : Nat} (M : DFA N) (k l : Key N) (p q : List Nat)
+    (h : Stage M k l p q) : PrefixWitness M l.1 l.2 q := by
+  obtain ⟨_,h,hh,hw,ha⟩ := h
+  exact ⟨h,p,hh,hw,ha⟩
+
+theorem virtual_next_prefix {N : Nat} (M : DFA N) (k l : Key N) (p q : List Nat)
+    (h : VirtualStage M k l p q) : PrefixWitness M l.1 l.2 q := by
+  obtain ⟨k',_,hs⟩ := h
+  exact stage_next_prefix M k' l p q hs
+
+/-- Closure transport on source carry-conditioned output sets.
+Intersecting with next-port feasibility is essential: a suffix in the
+first output residual may not physically complete the next carry port. -/
+theorem stage_input_transfer {N : Nat} (M : DFA N) (hc : Closed M)
+    (k l : Key N) (p q : List Nat) (h : VirtualStage M k l p q)
+    (v : Word) (hv : OutputResidual M k v) (hf : Feasible l.1 v) :
+    InputResidual M l v := by
+  obtain ⟨k',hle,hp,h0,hh,hw,ha⟩ := h
+  have hac := closed_output_residual_order M hc k k' p hle hp v hv
+  refine ⟨?_,hf⟩
+  unfold AcceptFrom
+  rw [←ha,←M.run_append]
+  exact hac
+
+def TailImage (s : State) (X : Word → Prop) (v : Word) : Prop :=
+  ∃ u : Word, X u ∧ TailLink s u v
+
+def TwoImage (s t : State) (X : Word → Prop) (v : Word) : Prop :=
+  TailImage t (TailImage s X) v
+
+theorem stage_output_transfer {N : Nat} (M : DFA N) (hc : Closed M)
+    (k l : Key N) (p q : List Nat) (h : VirtualStage M k l p q)
+    (v : Word) (hv : TailImage l.1 (OutputResidual M k) v) :
+    OutputResidual M l v := by
+  obtain ⟨u,hu,ht⟩ := hv
+  exact ⟨u,ht,(stage_input_transfer M hc k l p q h u hu ⟨v,ht⟩).1⟩
+
+/-- TWO original time layers, each allowing carry-conditioned virtual
+substitution, give exact inclusion of composed physical tail images.
+No generic assumption that a low-repaired output state equals the
+original output state. -/
+theorem two_stage_transfer {N : Nat} (M : DFA N) (hc : Closed M)
+    (k l m : Key N) (p q p' q' : List Nat)
+    (h : VirtualStage M k l p q) (h' : VirtualStage M l m p' q')
+    (v : Word) (hv : TwoImage l.1 m.1 (OutputResidual M k) v) :
+    OutputResidual M m v := by
+  obtain ⟨u,hu,ht⟩ := hv
+  exact stage_output_transfer M hc l m p' q' h' v
+    ⟨u,stage_output_transfer M hc k l p q h u hu,ht⟩
+
+/-- If a two-stage original arithmetic relation returns each emitted
+suffix to itself, the final residual cannot be strictly smaller.
+This is an exact order constraint even when virtual keys differ. -/
+theorem two_stage_return_order {N : Nat} (M : DFA N) (hc : Closed M)
+    (k l m : Key N) (p q p' q' : List Nat)
+    (h : VirtualStage M k l p q) (h' : VirtualStage M l m p' q')
+    (hret : ∀ v, OutputResidual M k v → ∃ u, TailLink l.1 v u ∧ TailLink m.1 u v) :
+    OutLE M k m := by
+  intro v hv
+  obtain ⟨u,hvu,huv⟩ := hret v hv
+  exact two_stage_transfer M hc k l m p q p' q' h h' v ⟨u,⟨v,hv,hvu⟩,huv⟩
+
+theorem two_stage_return_no_strict_shrink {N : Nat} (M : DFA N) (hc : Closed M)
+    (k l m : Key N) (p q p' q' : List Nat)
+    (h : VirtualStage M k l p q) (h' : VirtualStage M l m p' q')
+    (hret : ∀ v, OutputResidual M k v → ∃ u, TailLink l.1 v u ∧ TailLink m.1 u v) :
+    ¬ OutStrict M m k := by
+  intro hstrict
+  exact outStrict_not_reverse M hstrict (two_stage_return_order M hc k l m p q p' q' h h' hret)
+
+/-- More local than full two-stage-return hypothesis: any witness of
+strict loss is impossible if that very separating suffix returns. -/
+theorem two_stage_no_lost_returning_witness {N : Nat} (M : DFA N) (hc : Closed M)
+    (k l m : Key N) (p q p' q' : List Nat)
+    (h : VirtualStage M k l p q) (h' : VirtualStage M l m p' q')
+    (v u : Word) (hv : OutputResidual M k v)
+    (hvu : TailLink l.1 v u) (huv : TailLink m.1 u v) : OutputResidual M m v :=
+  two_stage_transfer M hc k l m p q p' q' h h' v ⟨u,⟨v,hv,hvu⟩,huv⟩
+
+/-- Actual Safe contradiction when the second original layer's virtual
+output prefix is all-low, and the twice-transferred suffix is all-low
+with compatible center. This is a parameter-uniform sufficient
+criterion, not a proof that the actual cofinal profile supplies it. -/
+theorem two_stage_low_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (k l m : Key N) (p q p' : List Nat) (a : Nat) (r : List Nat)
+    (h : VirtualStage M k l p q) (h' : VirtualStage M l m p' (a::r))
+    (v : Word) (hv : TwoImage l.1 m.1 (OutputResidual M k) v)
+    (hpos : 0<a) (hr : Low (a::r)) (hvl : Low v.pairs)
+    (hcv : CenterValid v.center) (hcl : v.center.getD 0≤9) : False :=
+  low_virtual_order_conflict M hc hs m m (outLE_refl M m) a r v
+    (virtual_next_prefix M l m p' (a::r) h') hpos hr hvl hcv hcl
+    (two_stage_transfer M hc k l m p q p' (a::r) h h' v hv)
+
+theorem tailImage_mono (s : State) (X Y : Word → Prop)
+    (h : ∀ v, X v → Y v) : ∀ v, TailImage s X v → TailImage s Y v := by
+  intro v hv
+  obtain ⟨u,hu,ht⟩ := hv
+  exact ⟨u,h u hu,ht⟩
+
+theorem twoImage_mono (s t : State) (X Y : Word → Prop)
+    (h : ∀ v, X v → Y v) : ∀ v, TwoImage s t X v → TwoImage s t Y v :=
+  tailImage_mono t _ _ (tailImage_mono s X Y h)
+
+/-- Strict inclusion is not preserved just by monotonicity. It is
+preserved for a separating witness that has a unique two-layer
+predecessor (or the weaker absence of any predecessor in the smaller
+set). The exact requirement is stated, not assumed for reverse-add. -/
+theorem strict_twoImage_witness (s t : State) (X Y : Word → Prop)
+    (hle : ∀ v, X v → Y v) (v u z : Word)
+    (hv : Y v) (hnot : ¬ X v) (hvu : TailLink s v u) (huz : TailLink t u z)
+    (hunique : ∀ v' u', TailLink s v' u' → TailLink t u' z → v'=v) :
+    (∀ r, TwoImage s t X r → TwoImage s t Y r) ∧
+      TwoImage s t Y z ∧ ¬TwoImage s t X z := by
+  refine ⟨twoImage_mono s t X Y hle,⟨u,⟨v,hv,hvu⟩,huz⟩,?_⟩
+  rintro ⟨u',⟨v',hv',hv'u'⟩,hu'z⟩
+  exact hnot ((hunique v' u' hv'u' hu'z) ▸ hv')
+
+/-- Exact faithful two-layer transfer permits strict quotient growth,
+but only when reverse-image exactness and separating-witness uniqueness
+are supplied. Without these, the inclusion guaranteed by Closed
+does NOT prove strictness. -/
+theorem exact_two_layer_strict {N : Nat} (M : DFA N)
+    (k k' m m' : Key N) (s t : State)
+    (hle : OutLE M k k') (v u z : Word)
+    (hv : OutputResidual M k' v) (hnot : ¬OutputResidual M k v)
+    (hvu : TailLink s v u) (huz : TailLink t u z)
+    (hunique : ∀ v' u', TailLink s v' u' → TailLink t u' z → v'=v)
+    (hfaith : ∀ r, OutputResidual M m r ↔ TwoImage s t (OutputResidual M k) r)
+    (hfaith' : ∀ r, OutputResidual M m' r ↔ TwoImage s t (OutputResidual M k') r) :
+    OutStrict M m m' := by
+  obtain ⟨hmono,hy,hx⟩ := strict_twoImage_witness s t _ _ hle v u z hv hnot hvu huz hunique
+  refine ⟨fun r hr => (hfaith' r).mpr (hmono r ((hfaith r).mp hr)),⟨z,(hfaith' z).mpr hy,?_⟩⟩
+  exact fun h => hx ((hfaith z).mp h)
+
+#print axioms stage_input_transfer
+#print axioms two_stage_transfer
+#print axioms two_stage_return_order
+#print axioms two_stage_return_no_strict_shrink
+#print axioms two_stage_low_conflict
+#print axioms strict_twoImage_witness
+#print axioms exact_two_layer_strict
+end Fusion196.PortResidualTransport

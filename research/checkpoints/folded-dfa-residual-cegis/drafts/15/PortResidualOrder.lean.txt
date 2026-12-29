@@ -1,0 +1,260 @@
+import ClosedPrefixSeparation
+
+namespace Fusion196.PortResidualOrder
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev Key (N : Nat) := State × Fin N
+
+def ValidKey {N : Nat} (k : Key N) : Prop := k.1∈Table.states
+
+def Feasible (s : State) (u : Word) : Prop := ∃ v : Word, TailLink s u v
+
+/-- Input residual restricted to suffixes that really complete the
+specific physical carry state. -/
+def InputResidual {N : Nat} (M : DFA N) (k : Key N) (u : Word) : Prop :=
+  AcceptFrom M k.2 u ∧ Feasible k.1 u
+
+/-- Exact emitted suffix language, existentially quantified over the
+carry-compatible accepted INPUT suffix. The key is source observer
+state plus carry port only, never the output observer state. -/
+def OutputResidual {N : Nat} (M : DFA N) (k : Key N) (v : Word) : Prop :=
+  ∃ u : Word, TailLink k.1 u v ∧ AcceptFrom M k.2 u
+
+theorem output_nonempty_iff_carryLive {N : Nat} (M : DFA N) (k : Key N) :
+    (∃ v : Word, OutputResidual M k v) ↔ CarryLive M k.1 k.2 := by
+  rw [carryLive_tail_iff]
+  constructor
+  · rintro ⟨v,u,h,h'⟩
+    exact ⟨u,v,h,h'⟩
+  · rintro ⟨u,v,h,h'⟩
+    exact ⟨v,u,h,h'⟩
+
+def InLE {N : Nat} (M : DFA N) (k l : Key N) : Prop :=
+  ∀ u, InputResidual M k u → InputResidual M l u
+
+def OutLE {N : Nat} (M : DFA N) (k l : Key N) : Prop :=
+  ∀ v, OutputResidual M k v → OutputResidual M l v
+
+def OutEq {N : Nat} (M : DFA N) (k l : Key N) : Prop :=
+  ∀ v, OutputResidual M k v ↔ OutputResidual M l v
+
+def OutStrict {N : Nat} (M : DFA N) (k l : Key N) : Prop :=
+  OutLE M k l ∧ ∃ v, OutputResidual M l v ∧ ¬OutputResidual M k v
+
+theorem outLE_refl {N : Nat} (M : DFA N) (k : Key N) : OutLE M k k := fun _ h => h
+
+theorem outLE_trans {N : Nat} (M : DFA N) {k l m : Key N}
+    (h : OutLE M k l) (h' : OutLE M l m) : OutLE M k m :=
+  fun v hv => h' v (h v hv)
+
+theorem outEq_iff {N : Nat} (M : DFA N) (k l : Key N) :
+    OutEq M k l ↔ OutLE M k l ∧ OutLE M l k :=
+  ⟨fun h => ⟨fun v hv => (h v).mp hv,fun v hv => (h v).mpr hv⟩,
+    fun h v => ⟨h.1 v,h.2 v⟩⟩
+
+theorem outLE_congr {N : Nat} (M : DFA N) {k l k' l' : Key N}
+    (hk : OutEq M k k') (hl : OutEq M l l') :
+    OutLE M k l ↔ OutLE M k' l' := by
+  constructor
+  · intro h v hv
+    exact (hl v).mp (h v ((hk v).mpr hv))
+  · intro h v hv
+    exact (hl v).mpr (h v ((hk v).mp hv))
+
+theorem outStrict_trans {N : Nat} (M : DFA N) {k l m : Key N}
+    (h : OutStrict M k l) (h' : OutStrict M l m) : OutStrict M k m := by
+  obtain ⟨v,hv,hn⟩ := h.2
+  exact ⟨outLE_trans M h.1 h'.1,⟨v,h'.1 v hv,hn⟩⟩
+
+theorem outStrict_not_reverse {N : Nat} (M : DFA N) {k l : Key N}
+    (h : OutStrict M k l) : ¬ OutLE M l k := by
+  obtain ⟨v,hv,hn⟩ := h.2
+  exact fun hr => hn (hr v hv)
+
+theorem same_port_input_implies_output_order {N : Nat} (M : DFA N)
+    (s : State) (a b : Fin N) (h : InLE M (s,a) (s,b)) :
+    OutLE M (s,a) (s,b) := by
+  rintro v ⟨u,ht,ha⟩
+  exact ⟨u,ht,(h u ⟨ha,⟨v,ht⟩⟩).1⟩
+
+/-- Crucial generalization of equal-source-state prefix replacement:
+even distinct source states or different carry ports may be used if
+the entire emitted suffix residual is included. -/
+theorem closed_output_residual_order {N : Nat} (M : DFA N) (hc : Closed M)
+    (k l : Key N) (out : List Nat) (h : OutLE M k l)
+    (hp : PrefixWitness M l.1 l.2 out) (v : Word) (hv : OutputResidual M k v) :
+    M.accepts ⟨out++v.pairs,v.center⟩ := by
+  obtain ⟨u,ht,ha⟩ := h v hv
+  exact closed_alternate_prefix M hc l.1 l.2 out u v hp ht ha
+
+/-- Low-entry contradiction expressed purely in the ordered
+carry-conditioned output residuals. No equality of the source states,
+carry ports, or original output state is required. -/
+theorem low_virtual_order_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (k l : Key N) (h : OutLE M k l) (a : Nat) (p : List Nat) (v : Word)
+    (hp : PrefixWitness M l.1 l.2 (a::p))
+    (ha : 0<a) (hl : Fusion196.ChargedMinImage.Low (a::p))
+    (hv : Fusion196.ChargedMinImage.Low v.pairs) (hcv : Agent107.FoldedDFA.Encoding.CenterValid v.center)
+    (hcl : v.center.getD 0≤9) (hprod : OutputResidual M k v) : False := by
+  have hb := closed_output_residual_order M hc k l (a::p) h hp v hprod
+  exact Fusion196.ChargedSynchronizer.low_rejected M hs a (p++v.pairs) v.center ha
+    (Fusion196.ChargedMinImage.low_append _ _ hl hv) hcv hcl hb
+
+/-- Port×state universe; original finite carry table only. -/
+def keys (N : Nat) : List (Key N) :=
+  Table.states.flatMap (fun s => List.ofFn (fun a : Fin N => (s,a)))
+
+theorem keys_mem {N : Nat} (k : Key N) : k∈keys N ↔ ValidKey k := by
+  unfold keys ValidKey
+  constructor
+  · intro h
+    obtain ⟨s,hs,hm⟩ := List.mem_flatMap.mp h
+    obtain ⟨a,rfl⟩ := List.mem_ofFn.mp hm
+    exact hs
+  · intro h
+    exact List.mem_flatMap.mpr ⟨k.1,h,List.mem_ofFn.mpr ⟨k.2,by cases k; rfl⟩⟩
+
+private theorem flat_keys_length (N : Nat) (ss : List State) :
+    (ss.flatMap (fun s => List.ofFn (fun a : Fin N => (s,a)))).length=ss.length*N := by
+  induction ss with
+  | nil => simp
+  | cons s ss ih =>
+    simp only [List.flatMap_cons,List.length_append,List.length_ofFn,ih,List.length_cons,Nat.succ_mul]
+    omega
+
+theorem keys_length (N : Nat) : (keys N).length=Table.states.length*N :=
+  flat_keys_length N Table.states
+
+abbrev VKey (N : Nat) := {k : Key N // ValidKey k}
+
+def ResidualSetoid {N : Nat} (M : DFA N) : Setoid (VKey N) where
+  r a b := OutEq M a.val b.val
+  iseqv := {
+    refl := fun a v => Iff.rfl
+    symm := fun h v => (h v).symm
+    trans := fun h h' v => (h v).trans (h' v)
+  }
+
+abbrev ResidualClass {N : Nat} (M : DFA N) := Quotient (ResidualSetoid M)
+
+def classLE {N : Nat} (M : DFA N) (x y : ResidualClass M) : Prop :=
+  Quotient.liftOn₂ x y (fun a b => OutLE M a.val b.val)
+    (fun a b c d ha hb => propext (outLE_congr M ha hb))
+
+theorem classLE_mk {N : Nat} (M : DFA N) (a b : VKey N) :
+    classLE M (Quotient.mk _ a) (Quotient.mk _ b) ↔ OutLE M a.val b.val := Iff.rfl
+
+theorem classLE_refl {N : Nat} (M : DFA N) (x : ResidualClass M) : classLE M x x := by
+  induction x using Quotient.inductionOn with
+  | h a => exact outLE_refl M a.val
+
+theorem classLE_trans {N : Nat} (M : DFA N) (x y z : ResidualClass M)
+    (h : classLE M x y) (h' : classLE M y z) : classLE M x z := by
+  revert h h'
+  induction x,y,z using Quotient.inductionOn₃ with
+  | h a b c => exact outLE_trans M
+
+/-- Antisymmetry holds only after quotienting by exact OUTPUT residual
+equality. No inference of equality of raw source states/ports. -/
+theorem classLE_antisymm {N : Nat} (M : DFA N) (x y : ResidualClass M)
+    (h : classLE M x y) (h' : classLE M y x) : x=y := by
+  revert h h'
+  induction x,y using Quotient.inductionOn₂ with
+  | h a b =>
+    intro h h'
+    apply Quotient.sound
+    exact (outEq_iff M a.val b.val).mpr ⟨h,h'⟩
+
+def classList {N : Nat} (M : DFA N) : List (ResidualClass M) :=
+  (keys N).attach.map (fun k => Quotient.mk (ResidualSetoid M)
+    ⟨k.val,(keys_mem k.val).mp k.property⟩)
+
+theorem classList_mem {N : Nat} (M : DFA N) (x : ResidualClass M) :
+    x∈classList M := by
+  induction x using Quotient.inductionOn with
+  | h a =>
+    let k : {k : Key N // k∈keys N} := ⟨a.val,(keys_mem a.val).mpr a.property⟩
+    apply List.mem_map.mpr
+    refine ⟨k,List.mem_attach _ _,?_⟩
+    congr 1
+
+theorem classList_length {N : Nat} (M : DFA N) :
+    (classList M).length=Table.states.length*N := by simp [classList,keys_length]
+
+def ClassStrict {N : Nat} (M : DFA N) (a b : ResidualClass M) : Prop :=
+  classLE M a b ∧ ¬ classLE M b a
+
+theorem classStrict_trans {N : Nat} (M : DFA N) {a b c : ResidualClass M}
+    (h : ClassStrict M a b) (h' : ClassStrict M b c) : ClassStrict M a c :=
+  ⟨classLE_trans M _ _ _ h.1 h'.1,
+    fun hr => h.2 (classLE_trans M _ _ _ h'.1 hr)⟩
+
+inductive StrictChain {N : Nat} (M : DFA N) : List (ResidualClass M) → Prop where
+  | nil : StrictChain M []
+  | single (a) : StrictChain M [a]
+  | cons {a b : ResidualClass M} {xs : List (ResidualClass M)}
+      (h : ClassStrict M a b) (hs : StrictChain M (b::xs)) :
+      StrictChain M (a::b::xs)
+
+theorem strictChain_pairwise {N : Nat} (M : DFA N) {xs : List (ResidualClass M)}
+    (h : StrictChain M xs) : xs.Pairwise (ClassStrict M) := by
+  induction h with
+  | nil => simp
+  | single => simp
+  | cons h hs ih =>
+    refine List.pairwise_cons.mpr ⟨?_,ih⟩
+    intro q hq
+    rcases List.mem_cons.mp hq with rfl | hq
+    · exact h
+    · exact classStrict_trans M h ((List.pairwise_cons.mp ih).1 q hq)
+
+private theorem nodup_le_subset {α : Type} [BEq α] [LawfulBEq α]
+    (xs ys : List α) (hn : xs.Nodup) (hsub : xs ⊆ ys) : xs.length≤ys.length := by
+  induction xs generalizing ys with
+  | nil => simp
+  | cons a xs ih =>
+    have hp := List.nodup_cons.mp hn
+    have ha : a∈ys := hsub (List.mem_cons_self)
+    have hs : xs ⊆ ys.erase a := by
+      intro b hb
+      have hne : b≠a := by intro h; apply hp.1; simpa only [h] using hb
+      exact (List.mem_erase_of_ne hne).mpr (hsub (List.mem_cons_of_mem a hb))
+    have hlen := ih (ys.erase a) hp.2 hs
+    have herase : (ys.erase a).length=ys.length-1 := by simp [List.length_erase,ha]
+    have hypos := List.length_pos_of_mem ha
+    simp only [List.length_cons]
+    omega
+
+/-- A strictly ascending residual sequence cannot be unbounded: even
+after virtual prefix replacements, the quotient has at most literal
+carry-state-count times observer-state-count distinct classes. -/
+theorem strictChain_bound {N : Nat} (M : DFA N) (xs : List (ResidualClass M))
+    (h : StrictChain M xs) : xs.length≤Table.states.length*N := by
+  classical
+  have hp := strictChain_pairwise M h
+  have hn : xs.Nodup := hp.imp (fun {a b} he => by
+    intro hab
+    subst b
+    exact he.2 he.1)
+  have hs : xs ⊆ classList M := fun q _ => classList_mem M q
+  have hh := nodup_le_subset xs (classList M) hn hs
+  rwa [classList_length] at hh
+
+/-- Exact two-edge cycle obstruction at quotient level: one strict
+transfer cannot return to its starting residual class. -/
+theorem no_two_cycle_strict {N : Nat} (M : DFA N) (a b : ResidualClass M)
+    (h : ClassStrict M a b) : ¬ classLE M b a := h.2
+
+#print axioms output_nonempty_iff_carryLive
+#print axioms same_port_input_implies_output_order
+#print axioms closed_output_residual_order
+#print axioms low_virtual_order_conflict
+#print axioms classLE_antisymm
+#print axioms classList_mem
+#print axioms strictChain_bound
+#print axioms no_two_cycle_strict
+end Fusion196.PortResidualOrder

@@ -1,0 +1,126 @@
+import PortResidualControls
+
+namespace Fusion196.PortPeriodicLength
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.ChargedMinImagePower
+open Fusion196.PortResidualOrder Fusion196.PortResidualTransport
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem walk_length {s t : State} {xs ys : List Nat} (h : Walk s xs ys t) :
+    xs.length=ys.length := by
+  induction h with
+  | nil => rfl
+  | cons _ h ih => simp only [List.length_cons,ih]
+
+/-- Each original physical tail emits one pair per input pair plus
+at most one terminal-extra pair. The center is not counted as a pair. -/
+theorem tail_length_band {s : State} {u v : Word} (h : TailLink s u v) :
+    u.pairs.length≤v.pairs.length ∧ v.pairs.length≤u.pairs.length+1 := by
+  obtain ⟨t,ys,row,hw,hr,hrs,hrc,hvp,hvc⟩ := h
+  have he := walk_length hw
+  have hx : row.extra.toList.length≤1 := by cases row.extra <;> simp
+  rw [hvp,List.length_append,←he]
+  omega
+
+theorem two_tail_length_band {s t : State} {u v w : Word}
+    (h : TailLink s u v) (h' : TailLink t v w) :
+    u.pairs.length≤w.pairs.length ∧ w.pairs.length≤u.pairs.length+2 := by
+  have h1 := tail_length_band h
+  have h2 := tail_length_band h'
+  omega
+
+def Periodic (P W S : List Nat) (c : Option Nat) (n : Nat) : Word :=
+  ⟨(P++wp W n)++S,c⟩
+
+theorem periodic_length (P W S : List Nat) (c : Option Nat) (n : Nat) :
+    (Periodic P W S c n).pairs.length=P.length+n*W.length+S.length := by
+  simp [Periodic,List.length_append,wp_length,Nat.add_assoc]
+
+/-- Exact fixed-cap exponent obstruction for TWO original tail links.
+The body may be mixed/high. A decrease in exponent is impossible while
+the complete prefix/body/suffix family stays fixed; increase spends
+at most the two available extra pair positions. -/
+theorem two_tail_fixed_exponent_band {s t : State}
+    (P W S : List Nat) (c₀ c₁ : Option Nat) (n m : Nat)
+    (hw : 0<W.length) (v : Word)
+    (h : TailLink s (Periodic P W S c₀ n) v)
+    (h' : TailLink t v (Periodic P W S c₁ m)) :
+    n≤m ∧ (m-n)*W.length≤2 := by
+  obtain ⟨h1,h2⟩ := two_tail_length_band h h'
+  rw [periodic_length,periodic_length] at h1 h2
+  have hmul : n*W.length≤m*W.length := by omega
+  have hnm : n≤m := by
+    by_cases he : n≤m
+    · exact he
+    · have hlt : m<n := by omega
+      have hh := Nat.mul_lt_mul_of_pos_right hlt hw
+      omega
+  refine ⟨hnm,?_⟩
+  rw [Nat.sub_mul]
+  omega
+
+theorem long_body_two_tail_fixed {s t : State}
+    (P W S : List Nat) (c₀ c₁ : Option Nat) (n m : Nat)
+    (hw : 3≤W.length) (v : Word)
+    (h : TailLink s (Periodic P W S c₀ n) v)
+    (h' : TailLink t v (Periodic P W S c₁ m)) : m=n := by
+  obtain ⟨hnm,hd⟩ := two_tail_fixed_exponent_band P W S c₀ c₁ n m (by omega) v h h'
+  by_cases h : n=m
+  · exact h.symm
+  · have hpos : 1≤m-n := by omega
+    have hh := Nat.mul_le_mul_right W.length hpos
+    simp only [Nat.one_mul] at hh
+    omega
+
+/-- If two virtual-prefix layers return a long-body fixed-cap family
+to itself, then they cannot lose an already accepted residual exponent.
+The arithmetic length bound removes the need to assume the exponent
+is unchanged. Does not establish the family-return hypothesis. -/
+theorem long_period_two_stage_order {N : Nat} (M : DFA N) (hc : Closed M)
+    (k l m : Key N) (p q p' q' P W S : List Nat) (c : Option Nat)
+    (h : VirtualStage M k l p q) (h' : VirtualStage M l m p' q')
+    (hw : 3≤W.length)
+    (hret : ∀ n, OutputResidual M k (Periodic P W S c n) →
+      ∃ j : Nat, ∃ v : Word, TailLink l.1 (Periodic P W S c n) v ∧
+        TailLink m.1 v (Periodic P W S c j)) :
+    ∀ n, OutputResidual M k (Periodic P W S c n) →
+      OutputResidual M m (Periodic P W S c n) := by
+  intro n hn
+  obtain ⟨j,v,h1,h2⟩ := hret n hn
+  have he := long_body_two_tail_fixed P W S c c n j hw v h1 h2
+  subst j
+  exact two_stage_no_lost_returning_witness M hc k l m p q p' q' h h' _ _ hn h1 h2
+
+/-- If a two-layer return with fixed caps increment d is supplied
+and the quotient order closes the virtual cycle, membership propagates
+on the entire arithmetic progression. This is a physical residual
+retiming theorem, not finite-DFA monoid pumping. The step size is
+necessarily bounded by d*|W|≤2 under the same cap/length convention. -/
+theorem periodic_two_stage_progression {N : Nat} (M : DFA N) (hc : Closed M)
+    (k l m : Key N) (p q p' q' P W S : List Nat) (c : Option Nat)
+    (h : VirtualStage M k l p q) (h' : VirtualStage M l m p' q')
+    (hback : OutLE M m k) (hw : 0<W.length) (d : Nat)
+    (hret : ∀ n : Nat, ∃ v : Word, TailLink l.1 (Periodic P W S c n) v ∧
+        TailLink m.1 v (Periodic P W S c (n+d))) :
+    d*W.length≤2 ∧
+      ∀ n, OutputResidual M k (Periodic P W S c n) →
+      ∀ j, OutputResidual M k (Periodic P W S c (n+j*d)) := by
+  obtain ⟨v,h0,h0'⟩ := hret 0
+  have hband := (two_tail_fixed_exponent_band P W S c c 0 (0+d) hw v h0 h0').2
+  have hd : d*W.length≤2 := by simpa using hband
+  refine ⟨hd,?_⟩
+  intro n hn j
+  induction j with
+  | zero => simpa using hn
+  | succ j ih =>
+    rw [Nat.succ_mul,←Nat.add_assoc]
+    obtain ⟨v,hv,hv'⟩ := hret (n+j*d)
+    exact hback _ (two_stage_transfer M hc k l m p q p' q' h h' _ ⟨v,⟨_,ih,hv⟩,hv'⟩)
+
+#print axioms tail_length_band
+#print axioms two_tail_fixed_exponent_band
+#print axioms long_body_two_tail_fixed
+#print axioms long_period_two_stage_order
+#print axioms periodic_two_stage_progression
+end Fusion196.PortPeriodicLength

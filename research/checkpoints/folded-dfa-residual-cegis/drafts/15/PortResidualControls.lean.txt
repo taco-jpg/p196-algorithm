@@ -1,0 +1,142 @@
+import PortTailFunction
+
+namespace Fusion196.PortResidualControls
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.PortResidualTransport Fusion196.PortTailFunction
+open Fusion196.ClosedMixedCountercontrol Fusion196.ClosedPrefixSeparation
+open Fusion196.RankDecoration
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Distinct input tails, same literal physical emitted word. These are
+original table paths at the SAME growth start, not a synthetic relation.
+Strict inclusion of input residual sets can collapse in one physical
+layer, and then cannot be recovered solely by a second layer. -/
+def u0 : Word := ⟨[10,0],none⟩
+def u1 : Word := ⟨[10,9],none⟩
+def v0 : Word := ⟨[1,1],some 0⟩
+def z0 : Word := ⟨[2,2],some 0⟩
+
+def S0 : State := ⟨1,1,0,0,true⟩
+def T0 : State := ⟨1,0,0,0,true⟩
+def S1 : State := ⟨1,1,1,1,true⟩
+def T1 : State := ⟨1,1,1,0,true⟩
+
+private theorem one_edge {s t : State} {x y : Nat} (hs : s∈Table.states)
+    (ht : Transition s x t) (hy : emit s x t.high=y) : Walk s [x] [y] t := by
+  have he := Table.transition_complete s t x hs ht
+  rw [hy] at he
+  exact Walk.cons he (Walk.nil t)
+
+theorem collision0 : TailLink (initial 1) u0 v0 := by
+  have hS : S0∈Table.states :=
+    Table.states_closed (initial 1) S0 10 (Table.starts_mem 1 (by decide)) (by decide +kernel)
+  have hT : T0∈Table.states := Table.states_closed S0 T0 0 hS (by decide +kernel)
+  have h1 : Walk (initial 1) [10] [1] S0 := one_edge (Table.starts_mem 1 (by decide)) (by decide +kernel) (by decide)
+  have h2 : Walk S0 [0] [1] T0 := one_edge hS (by decide +kernel) (by decide)
+  refine ⟨T0,[1,1],⟨T0,none,none,some 0⟩,walk_append h1 h2,?_,rfl,rfl,rfl,rfl⟩
+  exact Table.terminal_complete T0 none hT (by decide +kernel)
+
+theorem collision1 : TailLink (initial 1) u1 v0 := by
+  have hS : S1∈Table.states :=
+    Table.states_closed (initial 1) S1 10 (Table.starts_mem 1 (by decide)) (by decide +kernel)
+  have hT : T1∈Table.states := Table.states_closed S1 T1 9 hS (by decide +kernel)
+  have h1 : Walk (initial 1) [10] [1] S1 := one_edge (Table.starts_mem 1 (by decide)) (by decide +kernel) (by decide)
+  have h2 : Walk S1 [9] [1] T1 := one_edge hS (by decide +kernel) (by decide)
+  refine ⟨T1,[1,1],⟨T1,none,none,some 0⟩,walk_append h1 h2,?_,rfl,rfl,rfl,rfl⟩
+  exact Table.terminal_complete T1 none hT (by decide +kernel)
+
+theorem common_second_step : TailLink (initial 0) v0 z0 := by
+  have h1 : Walk (initial 0) [1] [2] D :=
+    one_edge (Table.starts_mem 0 (by decide)) (by decide +kernel) (by decide)
+  have h2 : Walk D [1] [2] D := one_edge D_mem (by decide +kernel) (by decide)
+  refine ⟨D,[2,2],⟨D,some 0,none,some 0⟩,walk_append h1 h2,?_,rfl,rfl,rfl,rfl⟩
+  exact Table.terminal_complete D (some 0) D_mem (by decide +kernel)
+
+def Small (u : Word) : Prop := u=u0
+def Large (u : Word) : Prop := u=u0 ∨ u=u1
+
+theorem input_sets_strict :
+    (∀ u, Small u → Large u) ∧ ∃ u, Large u ∧ ¬Small u :=
+  ⟨fun _ h => Or.inl h,⟨u1,Or.inr rfl,by unfold Small; decide +kernel⟩⟩
+
+/-- Exact counterexample: a proper input residual inclusion collapses
+to equal emitted sets, including equality AFTER ANY second port.
+This is a physical arithmetic collision; no DFA premises needed. -/
+theorem strict_collapse_two_layers (t : State) (z : Word) :
+    TwoImage (initial 1) t Small z ↔ TwoImage (initial 1) t Large z := by
+  constructor
+  · exact twoImage_mono _ _ _ _ input_sets_strict.1 z
+  · rintro ⟨v,⟨u,hu,hlink⟩,hnext⟩
+    have he : v=v0 := by
+      rcases hu with h | h
+      · subst u
+        exact tailLink_functional hlink collision0
+      · subst u
+        exact tailLink_functional hlink collision1
+    rw [he] at hnext
+    exact ⟨v0,⟨u0,rfl,collision0⟩,hnext⟩
+
+theorem strict_collapse_nonempty : TwoImage (initial 1) (initial 0) Large z0 :=
+  ⟨v0,⟨u1,Or.inr rfl,collision1⟩,common_second_step⟩
+
+/-- Observer decoration erases under carry-conditioned residual equality
+as well, including nonempty residuals. This is a raw-key counterexample
+to antisymmetry, not to the true quotient order. -/
+theorem augmented_acceptFrom {N : Nat} (M : DFA N) (f : Fin 2 → Nat → Fin 2)
+    (a : Fin N) (d : Fin 2) (u : Word) :
+    AcceptFrom (augment M f) (pack a d) u ↔ AcceptFrom M a u := by
+  unfold AcceptFrom
+  change M.final (base ((augment M f).run (pack a d) u.pairs)) u.center=true ↔ _
+  rw [base_run,base_pack]
+
+theorem augmented_out_iff {N : Nat} (M : DFA N) (f : Fin 2 → Nat → Fin 2)
+    (s : State) (a : Fin N) (d : Fin 2) (v : Word) :
+    OutputResidual (augment M f) (s,pack a d) v ↔ OutputResidual M (s,a) v := by
+  constructor
+  · rintro ⟨u,ht,ha⟩
+    exact ⟨u,ht,(augmented_acceptFrom M f a d u).mp ha⟩
+  · rintro ⟨u,ht,ha⟩
+    exact ⟨u,ht,(augmented_acceptFrom M f a d u).mpr ha⟩
+
+theorem decorated_distinct_productive_equiv {N : Nat} (M : DFA N)
+    (f : Fin 2 → Nat → Fin 2) (s : State) (a : Fin N)
+    (hs : s∈Table.states) (hl : CarryLive M s a) :
+    ∃ k l : Key (N*2), ValidKey k ∧ ValidKey l ∧ k≠l ∧
+      OutEq (augment M f) k l ∧ ∃ v, OutputResidual (augment M f) k v := by
+  refine ⟨(s,pack a 0),(s,pack a 1),hs,hs,?_,?_,?_⟩
+  · intro he
+    have hh := congrArg (fun k : Key (N*2) => bit k.2) he
+    change bit (pack a 0)=bit (pack a 1) at hh
+    rw [bit_pack,bit_pack] at hh
+    contradiction
+  · intro v
+    exact (augmented_out_iff M f s a 0 v).trans (augmented_out_iff M f s a 1 v).symm
+  · obtain ⟨v,hv⟩ := (output_nonempty_iff_carryLive M (s,a)).mpr hl
+    exact ⟨v,(augmented_out_iff M f s a 0 v).mpr hv⟩
+
+/-- If an original Closed seed certificate exists, the actual
+productive carry port A supplies a NONEMPTY instance of the order
+countercontrol after language-preserving augmentation. Both raw keys
+are valid; no assertion both are reachable through the actual orbit. -/
+theorem actual_productive_equivalent_keys {N : Nat} (M : DFA N)
+    (hc : Closed M) (ha : M.accepts ⟨[7],some 18⟩) :
+    ∃ k l : Key (N*2), ValidKey k ∧ ValidKey l ∧ k≠l ∧
+      OutEq (augment M gapBit) k l ∧ ∃ v, OutputResidual (augment M gapBit) k v := by
+  apply decorated_distinct_productive_equiv M gapBit A (M.run M.start [6]) A_mem
+  apply (carryLive_tail_iff M A _).mpr
+  refine ⟨⟨[13],none⟩,⟨[7],none⟩,actual_tail13,?_⟩
+  unfold AcceptFrom
+  rw [←M.run_append]
+  exact actual_word_6_13_accepted M hc ha
+
+#print axioms collision0
+#print axioms collision1
+#print axioms common_second_step
+#print axioms strict_collapse_two_layers
+#print axioms strict_collapse_nonempty
+#print axioms decorated_distinct_productive_equiv
+#print axioms actual_productive_equivalent_keys
+end Fusion196.PortResidualControls
