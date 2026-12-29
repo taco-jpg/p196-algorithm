@@ -1,0 +1,193 @@
+import PositiveInsertion
+import UniversalDeletion
+
+/-! A simultaneous insertion criterion with arbitrary arity and jump size.
+All chunks have equal old lengths. Their common new length must exceed
+the chosen function of their common old length, even for a noncomputable
+function. The final remainder is unchanged. -/
+
+namespace Fusion196.Balanced
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.Positive
+open Fusion196.UniversalDeletion (Smaller smaller_wqo run_equal reflexive)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 4500000
+
+structure Split (n : Nat) (u : Pairs) where
+  size : Nat
+  pieces : List Pairs
+  tip : Pairs
+  count : pieces.length = n
+  widths : ∀ p ∈ pieces, p.length = size
+  short : tip.length < n
+  cover : u = pieces.flatten ++ tip
+  mass : u.length = n * size + tip.length
+
+private theorem divide_aux (d n : Nat) (u : Pairs) (h : n*d ≤ u.length) :
+    ∃ ps : List Pairs, ∃ t : Pairs, ps.length = n ∧ (∀ p ∈ ps, p.length = d) ∧
+      u = ps.flatten ++ t ∧ u.length = n*d + t.length := by
+  induction n generalizing u with
+  | zero => exact ⟨[],u,rfl,by simp,rfl,by simp⟩
+  | succ n ih =>
+    rw [Nat.succ_mul] at h
+    have hd : d ≤ u.length := by omega
+    have drop : n*d ≤ (u.drop d).length := by rw [List.length_drop]; omega
+    obtain ⟨ps,t,hcount,hw,hcov,hm⟩ := ih (u.drop d) drop
+    refine ⟨u.take d :: ps,t,by simp [hcount],?_,?_,?_⟩
+    · intro p hp
+      rcases List.mem_cons.mp hp with rfl | hp
+      · rw [List.length_take, Nat.min_eq_left hd]
+      · exact hw p hp
+    · rw [List.flatten_cons, List.append_assoc, ← hcov, List.take_append_drop]
+    · rw [List.length_drop] at hm
+      rw [Nat.succ_mul]
+      omega
+
+theorem divide {n : Nat} (hn : 0 < n) (u : Pairs) : Nonempty (Split n u) := by
+  have hx := Nat.mod_add_div u.length n
+  obtain ⟨ps,t,hcount,hw,hcov,hm⟩ := divide_aux (u.length/n) n u (by omega)
+  have := Nat.mod_lt u.length hn
+  exact ⟨⟨u.length/n,ps,t,hcount,hw,by omega,hcov,hm⟩⟩
+
+variable {n k r d : Nat} {F : Nat → Nat} {tag : Pairs → Fin r}
+
+def Keep (k : Nat) (tag : Pairs → Fin r) (u v : Pairs) : Prop :=
+  Smaller k u v ∧ tag u = tag v
+
+/-- Equal counts prevent skipping a chunk, so Keep holds at every index. -/
+def Jump (k n d : Nat) (F : Nat → Nat) (tag : Pairs → Fin r) (u v : Pairs) : Prop :=
+  ∃ a : Split n u, ∃ b : Split n v,
+    d ≤ a.size ∧ a.size < b.size ∧ F a.size < b.size ∧ a.tip = b.tip ∧
+      Embed (Keep k tag) a.pieces b.pieces
+
+private theorem emb_length {X : Type} {R : X → X → Prop} {xs ys : List X}
+    (h : Embed R xs ys) : xs.length ≤ ys.length := by
+  induction h with
+  | nil => exact Nat.zero_le _
+  | skip _ _ ih => exact Nat.le.step ih
+  | keep _ _ ih => exact Nat.succ_le_succ ih
+
+private theorem emb_equal {xs ys : Pairs} (h : Embed Eq xs ys)
+    (hlen : ys.length ≤ xs.length) : xs = ys := by
+  induction h with
+  | nil ys =>
+    cases ys with
+    | nil => rfl
+    | cons y ys => exact False.elim (Nat.not_succ_le_zero _ hlen)
+  | skip _ h _ =>
+    have := emb_length h
+    rw [List.length_cons] at hlen
+    omega
+  | keep he _ ih =>
+    cases he
+    rw [ih (Nat.le_of_succ_le_succ hlen)]
+
+theorem aligned {xs ys : List Pairs} (h : Embed (Keep k tag) xs ys)
+    (hn : xs.length = ys.length) : Smaller k xs.flatten ys.flatten := by
+  induction h with
+  | nil ys =>
+    cases ys with
+    | nil => exact reflexive k []
+    | cons y ys => simp at hn
+  | skip _ h _ =>
+    have := emb_length h
+    rw [List.length_cons] at hn
+    omega
+  | keep he _ ih =>
+    rw [List.flatten_cons, List.flatten_cons]
+    exact UniversalDeletion.append he.1 (ih (Nat.succ.inj hn))
+
+theorem jump_smaller {u v : Pairs} (h : Jump k n d F tag u v) :
+    Smaller k u v := by
+  obtain ⟨a,b,_,_,_,ht,he⟩ := h
+  have hh := aligned he (a.count.trans b.count.symm)
+  have x := UniversalDeletion.append hh (reflexive k a.tip)
+  have ea : a.pieces.flatten ++ a.tip = u := a.cover.symm
+  have eb : b.pieces.flatten ++ a.tip = v :=
+    (congrArg (fun t => b.pieces.flatten ++ t) ht).trans b.cover.symm
+  rw [ea,eb] at x
+  exact x
+
+private theorem keep_wqo (k : Nat) (tag : Pairs → Fin r) : Wqo (Keep k tag) := by
+  intro f
+  exact product_wqo (smaller_wqo k) (fin_wqo r) (fun i => (f i,tag (f i)))
+
+theorem jump_wqo (k n d : Nat) (hn : 0 < n) (F : Nat → Nat) (tag : Pairs → Fin r) :
+    Wqo (fun u v => u = v ∨ Jump k n d F tag u v) := by
+  intro f
+  let part (i : Nat) := Classical.choice (divide hn (f i))
+  let tipLen (i : Nat) : Fin n := ⟨(part i).tip.length,(part i).short⟩
+  have words := higman (fin_wqo 19)
+  have product := product_wqo (higman (keep_wqo k tag))
+    (product_wqo words (product_wqo (fin_wqo n) words))
+  obtain ⟨p,hp,good⟩ := subsequence product
+    (fun i => ((part i).pieces,(part i).tip,tipLen i,f i))
+  let a (i : Nat) := part (p i)
+  have g (i j : Nat) (hij : i < j) :
+      Embed (Keep k tag) (a i).pieces (a j).pieces ∧
+        Embed Eq (a i).tip (a j).tip ∧ tipLen (p i) = tipLen (p j) ∧
+        Embed Eq (f (p i)) (f (p j)) := good i j hij
+  have tip (i j : Nat) (hij : i < j) : (a i).tip = (a j).tip := by
+    obtain ⟨_,he,hlen,_⟩ := g i j hij
+    exact emb_equal he (Nat.le_of_eq (congrArg Fin.val hlen.symm))
+  by_cases eq : ∃ i j, i < j ∧ f (p i) = f (p j)
+  · obtain ⟨i,j,hij,h⟩ := eq
+    exact ⟨p i,p j,hp _ _ hij,Or.inl h⟩
+  have strict (i j : Nat) (hij : i < j) : (a i).size < (a j).size := by
+    apply Nat.lt_of_not_ge
+    intro hle
+    apply eq
+    refine ⟨i,j,hij,emb_equal (g i j hij).2.2.2 ?_⟩
+    have hm := Nat.mul_le_mul_left n hle
+    have hi := (a i).mass
+    have hj := (a j).mass
+    have ht := congrArg List.length (tip i j hij)
+    omega
+  have at_least (i : Nat) : i ≤ (a i).size := by
+    induction i with
+    | zero => exact Nat.zero_le _
+    | succ i ih => exact Nat.lt_of_le_of_lt ih (strict i (i+1) (by omega))
+  let j := d + F (a d).size + 1
+  have hlt : d < j := by dsimp [j]; omega
+  have hbig : F (a d).size < (a j).size :=
+    Nat.lt_of_lt_of_le (by dsimp [j]; omega) (at_least j)
+  exact ⟨p d,p j,hp d j hlt,Or.inr
+    ⟨a d,a j,at_least d,strict d j hlt,hbig,tip d j hlt,(g d j hlt).1⟩⟩
+
+theorem necessary
+    (hnodfa : ∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩)
+    (k n d : Nat) (hn : 0 < n) (F : Nat → Nat) (tag : Pairs → Fin r) :
+    Conflict (Jump k n d F tag) := by
+  apply no_dfa_forces hnodfa (jump_wqo k n d hn F tag)
+  intro u v h
+  rcases h with rfl | he
+  · exact fun _ _ _ h => h
+  · exact fun l r z => Reach.edit l u v r z he
+
+theorem exact_exclusion (h : Conflict (Jump k n d F tag))
+    (M : DFA k) (hc : Closed M) (hs : Safe M)
+    (seed : M.accepts ⟨[7],some 18⟩) : False :=
+  excludes (E := Jump k n d F tag) M hc hs seed
+    (fun _ _ he i => run_equal M i (jump_smaller he)) h
+
+/-- Even for fixed n, d, F and tag, the unrestricted question is equivalent
+to the universal arithmetic reachability of a bad row with these restrictions. -/
+theorem no_finite_iff_balanced (n d : Nat) (hn : 0 < n)
+    (F : Nat → Nat) (tag : Pairs → Fin r) :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩) ↔
+      ∀ k, 0 < k → Conflict (Jump k n d F tag) := by
+  constructor
+  · exact fun h k _ => necessary h k n d hn F tag
+  · exact fun h N M hc hs => exact_exclusion (h N M.positive) M hc hs
+
+#print axioms divide
+#print axioms aligned
+#print axioms jump_smaller
+#print axioms jump_wqo
+#print axioms necessary
+#print axioms exact_exclusion
+#print axioms no_finite_iff_balanced
+end Fusion196.Balanced
