@@ -1,0 +1,1 @@
+function* endpointRows(nodes,id){const n=nodes[id];if(!n[0].length){yield[[],n[4],n[5]];return;}for(const e of n[7])for(const row of endpointRows(nodes,e[4]))yield[[e[0],...row[0]],row[1],row[2]];}

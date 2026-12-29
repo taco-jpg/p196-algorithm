@@ -1,0 +1,23 @@
+function joinSavedBackward(p,q3,plan,e11,e13,upstream){
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),key=w=>w.join(",");
+if(q3.length!==plan.inputs.length||q3.length!==p.unique_Q5.length||q3.some((q,i)=>q.index!==i||!eq(q.Q5,plan.inputs[i])||!eq(q.Q5,p.unique_Q5[i])))throw Error("Complete SAME Q5 input coverage");
+const m3=new Map(q3.map(q=>[key(q.Q5),q]));if(m3.size!==q3.length)throw Error("Duplicate Q3 input");
+const m11=new Map(e11.queries.map(q=>[q.index,q])),m13=new Map(e13.queries.map(q=>[q.index,q])),mu=new Map(upstream.queries.map(q=>[q.index,q]));
+const sets11=new Map(e11.queries.map(q=>[q.index,new Set(q.retained_unique_words.map(key))])),sets13=new Map(e13.queries.map(q=>[q.index,new Set(q.retained_unique_words.map(key))]));
+function stage(useQ3,useExact){
+const out5=p.q5_outputs.map(q=>{const links=q.Q5.map(w=>{const r=m3.get(key(w));if(!r||!eq(r.Q5,w))throw Error("Q3 input association");return{Q5:w,q3_query:r.index,Q3_count:r.kept_words.length};}).filter(v=>!useQ3||v.Q3_count);return{...q,Q5:links.map(v=>v.Q5),Q5_links:links};});
+const out7=p.q7_outputs.map(q=>{const links=q.V_links.map(v=>{const r=out5[v.q5_query];if(!r||!eq(r.Q7,v.Q7)||!eq(v.Q7,[8,...v.V.slice(0,9)]))throw Error("V/Q7 association");return{...v,Q5_count:r.Q5.length};}).filter(v=>v.Q5_count);return{...q,V:links.map(v=>v.V),V_links:links};});
+const out9=p.q9_outputs.map(q=>({...q,Z:q.Z.map(z=>{const r=out7[z.q7_query];if(!r||!eq(r.Z,z.Z))throw Error("D/Z association");return{...z,V_count:r.V.length};}).filter(z=>z.V_count)}));
+const outB=p.queries.map(b=>{const r13=m13.get(b.index),u=mu.get(b.index);if(!r13||!u||!eq(r13.input,b.B)||!eq(u.B,b.B))throw Error("B exact association");const uc=new Map(u.C.map(c=>[key(c.C),c]));return{...b,C:b.C.map(c=>{const r11=m11.get(c.q11_query),ruc=uc.get(key(c.C));if(!r11||!ruc||!eq(r11.input,c.C)||ruc.q11_query!==c.q11_query)throw Error("C exact association");const keep13=sets13.get(b.index).has(key(c.C));if(ruc.combined_keep!==(keep13&&r11.retained_unique_words.length>0))throw Error("Saved upstream projection mismatch");if(useExact&&!keep13)return null;const D=c.D.filter(d=>!useExact||sets11.get(c.q11_query).has(key(d.D))).map(d=>{const r=out9[d.q9_query];if(!r||!eq(r.D,d.D))throw Error("D index association");return{...d,Z:r.Z,Z_count:r.Z.length};}).filter(d=>d.Z_count);return{...c,D};}).filter(c=>c&&c.D.length)};});
+const byB=new Map(outB.map(b=>[b.index,b]));
+const extended=p.extended.map(s=>({...s,choices:s.choices.map(e=>({...e,B:e.B.map(b=>{const r=byB.get(b.query_index);if(!r||!eq(r.B,b.B))throw Error("S/E/B association");return{...b,C_count:r.C.length};}).filter(b=>b.C_count)})).filter(e=>e.B.length)})).filter(s=>s.choices.length);
+const linkedB=new Set(extended.flatMap(s=>s.choices.flatMap(e=>e.B.map(b=>b.query_index)))),linkedZ=new Set(),linkedD=new Set(),linkedC=new Set();
+for(const bi of linkedB)for(const c of outB[bi].C){linkedC.add(key(c.C));for(const d of c.D){linkedD.add(key(d.D));for(const z of d.Z)linkedZ.add(z.q7_query);}}
+const vmap=new Map(),q5map=new Map(),q3map=new Map(),q5ids=new Set(),q3ids=new Set();
+for(const zi of linkedZ)for(const v of out7[zi].V_links){vmap.set(key(v.V),v.V);q5ids.add(v.q5_query);for(const w of out5[v.q5_query].Q5_links){q5map.set(key(w.Q5),w.Q5);q3ids.add(w.q3_query);for(const z of q3[w.q3_query].kept_words)q3map.set(key(z),z);}}
+const sort=a=>a.sort((x,y)=>{for(let i=x.length-1;i>=0;i--)if(x[i]!==y[i])return x[i]-y[i];return 0;});
+return{queries:outB,extended,q9_outputs:out9,q7_outputs:out7,q5_outputs:out5,unique_V:sort([...vmap.values()]),unique_Q5:sort([...q5map.values()]),unique_Q3:sort([...q3map.values()]),statistics:{S:extended.length,S_by_fourth:Object.fromEntries([12,15,16].map(k=>[k,extended.filter(s=>s.S[3]===k).length])),B:linkedB.size,C:linkedC.size,D:linkedD.size,Z:linkedZ.size,V:vmap.size,Q5:q5map.size,Q3:q3map.size,Q5_queries:q5ids.size,Q3_queries:q3ids.size}};
+}
+const onlyQ3=stage(true,false),combined=stage(true,true);
+return{schema:"p196-q3-q11-q13-downstream-same-word-propagation/v1",status:"COMPUTATIONAL_ONLY_FINITE_LEAN_COVERAGE_PENDING",baseline:p.statistics,Q3_only_statistics:onlyQ3.statistics,combined_statistics:combined.statistics,...combined,new_inverse_queries:0,checks:{complete_Q3_inputs:q3.length,all_association_indices_checked:true,upstream_saved_projection_checked:true,original_SEB_choices_only:true},qualification:"Necessary-condition word projections preserve SAME word associations and reference the complete per-query ordered endpoint rows. They do not claim a globally compatible full witness, finite Lean coverage, actual196 Entry, or P196."};
+}
