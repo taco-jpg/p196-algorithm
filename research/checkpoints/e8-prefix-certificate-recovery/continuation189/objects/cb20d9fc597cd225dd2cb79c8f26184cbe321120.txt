@@ -1,0 +1,67 @@
+function verifyLateThreeDiagnosticSuccessorCore(input,G) {
+ const checks=[],check=(id,ok)=>checks.push({id,status:ok?"PASS":"FAIL"});
+ const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+ const same=(x,y)=>JSON.stringify(canon(x))===JSON.stringify(canon(y)),clone=x=>JSON.parse(JSON.stringify(x));
+ const F=input.files,P=input.pins,J=k=>JSON.parse(F[k]),count=(s,n)=>s.split(n).length-1;
+ const normalPin=p=>({git_blob:p.git_blob||p.git_blob_sha,sha256:p.sha256,bytes:p.bytes});
+ for(const [role,t]of Object.entries(F)){const got=G.textPin(t);check("body."+role+".git",got.git_blob===P[role].git_blob);check("body."+role+".sha",got.sha256===P[role].sha256);check("body."+role+".bytes",got.bytes===P[role].bytes);}
+ const authority=J("root_authority"),oldI=J("old_inverse"),curI=J("new_inverse"),oldA=J("old_api"),curA=J("new_api");
+ const before='native_id = "e8-native-fixed-carry624-" + cohort + "-" + run_id',after='native_id = "e8-native-fixed-carry625-" + cohort + "-" + run_id';
+ check("diagnostic.one-exact-forward",count(F.old_diagnostic,before)===1&&F.old_diagnostic.replace(before,after)===F.new_diagnostic);
+ check("diagnostic.one-exact-reverse",count(F.new_diagnostic,after)===1&&F.new_diagnostic.replace(after,before)===F.old_diagnostic);
+ check("diagnostic.no-size-change",P.old_diagnostic.bytes===10490&&P.new_diagnostic.bytes===10490);
+ check("diagnostic.root-authority-exact",same(normalPin(authority.subject.baseline_diagnostic),P.old_diagnostic)&&same(normalPin(authority.subject.corrected_diagnostic),P.new_diagnostic));
+ check("diagnostic.root-inverse-binding",authority.inverse.before===before&&authority.inverse.after===after&&authority.inverse.count===1&&same(authority.inverse.offsets,[4496]));
+ check("diagnostic.matches-wrapper-native-id",F.wrapper.includes('run_id = "e8-native-fixed-carry625-" + plan["cohort_id"]')&&F.new_diagnostic.includes(after));
+ check("diagnostic.fixed-gate-identity",F.new_diagnostic.includes('need(context["native_run_id"] == native_id and context["controller_sha256"] == GATE,')&&F.new_diagnostic.includes('"native-context-identity"'));
+ check("diagnostic.no-proof-inference",authority.new_kernel_credit===0&&authority.original_requests===0&&authority.ownlog_requests===0&&authority.ref_actions===0&&authority.observed_runtime.includes("no claim"));
+ check("workflow.only-exact-helper-digest",count(F.old_workflow,P.old_diagnostic.sha256)===1&&F.old_workflow.replace(P.old_diagnostic.sha256,P.new_diagnostic.sha256)===F.new_workflow);
+ check("workflow.whole-reverse",F.new_workflow.replace(P.new_diagnostic.sha256,P.old_diagnostic.sha256)===F.old_workflow);
+ check("workflow.fixed-size-and-failure-guard",P.old_workflow.bytes===P.new_workflow.bytes&&F.new_workflow.includes('= failure ]; then')&&F.new_workflow.includes("= '10490' ]"));
+ const diagDefs=t=>{const rows=[...t.matchAll(/^def ([A-Za-z_]\w*)\(/gm)];return rows.map((m,i)=>{const guard=t.indexOf("\nif __name__",m.index),end=rows[i+1]?.index??(guard<0?t.length:guard+1),text=t.slice(m.index,end),header=text.slice(0,text.indexOf("\n"));return{name:m[1],start:m.index,end,header,text};});};
+ const olds=diagDefs(F.old_diagnostic),news=diagDefs(F.new_diagnostic);
+ check("diagnostic.ten-complete-definitions",olds.length===10&&news.length===10);
+ for(let i=0;i<news.length;i++){const b=olds[i],n=news[i];check("diagnostic."+n.name+".header",b.name===n.name&&b.header===n.header&&b.start===n.start&&b.end===n.end);check("diagnostic."+n.name+".complete-body",n.name==="main"?n.text===b.text.replace(before,after):n.text===b.text);}
+ check("inverse.wrapper-outer-byte-exact",same(curI.wrapper,oldI.wrapper)&&same(curI.outer,oldI.outer));
+ check("inverse.first-eight-workflow-groups-exact",curI.workflow.groups.length===9&&same(curI.workflow.groups.slice(0,8),oldI.workflow.groups));
+ let wf=F.baseline_workflow;
+ for(const [i,g]of curI.workflow.groups.entries()){
+  check("inverse.workflow."+i+".whole-before",same(G.textPin(wf),g.before));
+  for(const [j,r]of [...g.regions].reverse().entries()){check("inverse.workflow."+i+"."+j+".before",wf.slice(r.baseline_start_utf16,r.baseline_start_utf16+r.before.length)===r.before);wf=wf.slice(0,r.baseline_start_utf16)+r.after+wf.slice(r.baseline_start_utf16+r.before.length);}
+  check("inverse.workflow."+i+".whole-after",same(G.textPin(wf),g.after));
+ }
+ check("inverse.workflow.complete-forward",wf===F.new_workflow);
+ for(const [i,g]of [...curI.workflow.groups].reverse().entries()){
+  for(const [j,r]of [...g.regions].reverse().entries()){check("inverse.workflow.reverse."+i+"."+j+".after",wf.slice(r.current_start_utf16,r.current_start_utf16+r.after.length)===r.after);wf=wf.slice(0,r.current_start_utf16)+r.before+wf.slice(r.current_start_utf16+r.after.length);}
+  check("inverse.workflow.reverse."+i+".whole",same(G.textPin(wf),g.before));
+ }check("inverse.workflow.complete-reverse",wf===F.baseline_workflow);
+ check("inverse.diagnostic.one-positioned-region",curI.diagnostic.groups.length===1&&curI.diagnostic.groups[0].regions.length===1&&same(curI.diagnostic.groups[0].regions[0],{before,after,baseline_start_utf16:4496,current_start_utf16:4496}));
+ check("inverse.diagnostic.full-pins",same(curI.diagnostic.baseline,P.old_diagnostic)&&same(curI.diagnostic.current,P.new_diagnostic)&&same(curI.diagnostic.root_authority,P.root_authority));
+const expectedA=clone(oldA),diagAt=expectedA.files.findIndex(f=>f.current.git_blob===P.old_diagnostic.git_blob);
+ check("api.exact-diagnostic-provider",diagAt>=0&&curA.files[diagAt].role===expectedA.files[diagAt].role);
+ const expectedFile=expectedA.files[diagAt];expectedFile.current=P.new_diagnostic;expectedFile.whole_file_byte_identical=false;
+ for(let i=0;i<news.length;i++){
+  const d=expectedFile.definitions[i],n=news[i],b=olds[i];
+  check("api.diagnostic."+n.name+".old-span",d.name===b.name&&d.start_utf16===b.start&&d.end_utf16===b.end&&d.complete_definition===b.text);
+  if(n.name==="main"){d.complete_definition=n.text;d.complete_definition_pin=G.textPin(n.text);d.complete_body_byte_identical=false;d.baseline_complete_definition=b.text;}
+  const c=curA.files[diagAt].definitions[i];
+  check("api.diagnostic."+n.name+".new-full-span",c.start_utf16===n.start&&c.end_utf16===n.end&&c.header===n.header&&c.header_end_utf16===n.start+n.header.length+1&&c.complete_definition===n.text&&same(c.complete_definition_pin,G.textPin(n.text)));
+ }
+ expectedA.unchanged_complete_definitions=250;expectedA.changed_definitions=expectedA.files.flatMap(f=>f.definitions.filter(d=>!d.complete_body_byte_identical).map(d=>({role:f.role,name:d.name})));expectedA.whole_control_inverse=P.new_inverse;
+ check("api.complete-exact-successor",same(expectedA,curA));
+ check("api.all252headers250unchanged",curA.definition_count===252&&curA.identical_headers===252&&curA.unchanged_complete_definitions===250&&same(curA.changed_definitions,[{role:"baseline_runtime_10",name:"main"},{role:"baseline_runtime_14",name:"common"}]));
+ for(let i=0;i<curA.files.length;i++)if(i!==diagAt)check("api.unchanged-full-provider."+curA.files[i].role,same(curA.files[i],oldA.files[i]));
+ const oldR=J("old_runtime"),curR=J("new_runtime"),expectedR=clone(oldR),correction={root_authority:P.root_authority,baseline_diagnostic:P.old_diagnostic,current_diagnostic:P.new_diagnostic,held_candidate:"9d15d70ebfd8c131ba8ecfcb94a440eced5a60c1",no_ref_activated:true};
+ let changed=0;
+ for(const row of expectedR.rows){if(row.pin.git_blob===P.old_workflow.git_blob){row.pin=P.new_workflow;changed++;}if(row.pin.git_blob===P.old_diagnostic.git_blob){row.pin=P.new_diagnostic;changed++;}}
+ expectedR.diagnostic_correction=correction;
+ check("runtime.only-two-exact-pin-replacements",changed===2&&same(expectedR,curR));
+ check("runtime.all107-paths-and-input-unchanged",same(oldR.paths,curR.paths)&&curR.rows.length===107&&same(oldR.actual_input,curR.actual_input)&&same(oldR.source_plan,curR.source_plan)&&same(oldR.required104,curR.required104)&&same(oldR.source_graft,curR.source_graft));
+ const expectedC=clone(J("old_contract")),curC=J("new_contract");
+ for(const role of ["workflow","api","inverse","runtime"])expectedC[role]=P["new_"+role];
+ expectedC.diagnostic_correction=correction;expectedC.diagnostic_scope="Read-only failure display, exact native625 context; no source/proof/strict-gate or resource change. Historical candidate remains immutable and unactivated.";
+ check("contract.complete-exact-successor",same(expectedC,curC));
+ check("contract.root-only-and-pending",curC.actual_native===null&&curC.actual_proof_acceptance===null&&Object.values(curC.author_actions).every(x=>x===0)&&curC.preservation.detached_snapshot===false);
+ const failed=checks.filter(x=>x.status==="FAIL").length;
+ return {schema:"p196.late-three.native01.corrected-diagnostic-independent-core.v1",status:failed?"FAIL":"PASS",passed:checks.length-failed,failed,checks,current:{diagnostic:P.new_diagnostic,workflow:P.new_workflow,api:P.new_api,inverse:P.new_inverse,runtime:P.new_runtime,contract:P.new_contract},historical_candidate:"9d15d70ebfd8c131ba8ecfcb94a440eced5a60c1",qualification:"Independent exact control/API delta verification. Complete corrected candidate and custody binding remain required before final review closure. The original diagnostic prefix mismatch is resolved in these bytes; no compiler outcome, performance, or proof acceptance is inferred.",actions:{Python:0,Lean:0,original:0,ownlog:0,opaque:0,LOCAL:0,ref:0,runtime:0}};
+}

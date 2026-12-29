@@ -1,0 +1,136 @@
+(function(I){
+ const H=eval(I.hash_utility.text),parse=eval(I.parser.text),checks=[];
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const norm=s=>s.replace(/\s+/g,"");
+ function check(category,name,pass,details){checks.push({category,name,pass:!!pass,...(details===undefined?{}:{details})});}
+ function bind(name,e){const p=H.textPin(e.text);check("identity",name+" Git",p.git_blob===e.pin.git_blob);check("identity",name+" SHA256",p.sha256===e.pin.sha256);check("identity",name+" bytes",p.bytes===e.pin.bytes);}
+ const S=I.subject.text,A=JSON.parse(I.root_author.text),API=JSON.parse(I.interfaces.text),R=JSON.parse(I.author_regions.text),D=JSON.parse(I.inherited_dependencies.text),PI=JSON.parse(I.projection_input.text),PR=JSON.parse(I.projection_result.text);
+ for(const [name,e] of Object.entries(I))if(e&&typeof e==="object"&&typeof e.text==="string"&&e.pin)bind(name,e);
+ for(const p of I.providers)bind(p.module,p);
+ check("identity","frozen subject",I.subject.pin.git_blob==="8aca67983507520bb8b5ee6f142e67f317138d83"&&I.subject.pin.bytes===13792);
+ check("identity","frozen Root author",I.root_author.pin.git_blob==="ae9cae8acca867b9be3ff904cc2853a4c73b4ebf");
+ check("identity","hash utility",I.hash_utility.pin.git_blob==="61887e79f4939aa94ae4e9cd126b3b955edb6349");
+ check("identity","source parser",I.parser.pin.git_blob==="a22fd6fd70f584856aa4d4bde610c6cd626c0322");
+ const own=parse(S,API.module,H,H),providers=Object.fromEntries(I.providers.map(p=>[p.role,{...p,declarations:parse(p.text,p.module,H,H)}]));
+ check("source","four declaration names",eq(own.map(d=>d.name),I.expected.all_names));
+ check("source","three public names",eq(own.filter(d=>!d.private).map(d=>d.name),I.expected.public_names));
+ check("source","one private helper",own.filter(d=>d.private).length===1&&own[1].private);
+ const imports=[...S.matchAll(/^import\s+(\S+)$/gm)].map(m=>m[1]);
+ check("source","exact direct import",eq(imports,I.expected.source_imports));
+ check("source","options",eq(S.match(/^set_option .+$/gm),I.expected.source_options));
+ check("source","single namespace",eq(S.match(/^namespace .+$/gm),["namespace NeutralNineCap.EightBulkTwelveNineForwardRefinement"]));
+ check("source","single matching end",eq(S.match(/^end .+$/gm),["end NeutralNineCap.EightBulkTwelveNineForwardRefinement"]));
+ check("source","no holes or custom axiom",!/\b(?:sorry|admit|native_decide|run_tac)\b|^\s*(?:unsafe\s+)?axiom\s/m.test(S));
+ check("source","no new private alias macros",!/\bmacro\b/.test(S));
+ const prints=[...S.matchAll(/^#print axioms (\S+)$/gm)].map(m=>m[1]);
+ check("source","exact public axiom print targets",eq(prints,I.expected.public_names));
+ check("source","audits precede sole namespace end",S.lastIndexOf("#print axioms")<S.lastIndexOf("\nend "));
+ check("source","source-only marker retained",S.includes("SOURCE_ONLY_UNCOMPILED"));
+ check("source","fourteen omega calls retained",S.match(/\bomega\b/g).length===14);
+ for(let n=0;n<own.length;n++){
+  const d=own[n],a=A.declarations[n],r=R.rows[n],api=API.own_declarations[n];
+  check("declaration",d.name+" complete body",d.text===api.text&&eq(H.textPin(d.text),api.complete_body_computed_pin));
+  check("declaration",d.name+" complete header",d.header===a.header&&d.header===api.header);
+  check("declaration",d.name+" coordinates",d.start_utf8===api.start_utf8&&d.end_utf8===api.end_utf8);
+  check("declaration",d.name+" author whole convention",eq(H.textPin(r.complete_author_region),a.whole)&&S.includes(r.complete_author_region.trimEnd()));
+  check("declaration",d.name+" visibility",d.private===a.private&&d.qualified_name===api.qualified_name);
+ }
+ check("author","exact source identity",A.source.git_blob_sha===I.subject.pin.git_blob&&A.source.sha256===I.subject.pin.sha256&&A.source.bytes===I.subject.pin.bytes);
+ check("author","complete public endpoint identities",eq(A.endpoints,own.filter(d=>!d.private).map(d=>d.qualified_name)));
+ check("author","pending provider import accurate",A.imports.length===1&&A.imports[0].source.git_blob_sha===providers.Late.pin.git_blob&&A.imports[0].status==="PENDING_UNCOMPILED");
+ check("author","pending Boundary retained",A.transitive_pending_provider.source===providers.Boundary.pin.git_blob);
+ check("author","no actual source/native credit",A.actual_source_freeze===null&&A.actual_native===null&&A.new_kernel_credit===0&&!A.strict_compile&&!A.official_same_object_replay&&!A.axiom_acceptance);
+ check("author","historical requested-peer label retained",A.source_math_independent_review.status==="REQUESTED"&&A.source_math_independent_review.receipt===null);
+ for(const x of API.complete_provider_regions){
+  const p=I.providers.find(p=>p.module===x.provider_module),ds=providers[p.role].declarations,d=ds.find(d=>d.name===x.declaration.name);
+  check("interface",x.declaration.name+" complete provider",eq(p.pin,x.provider_source));
+  check("interface",x.declaration.name+" full region",d.text===x.declaration.text&&eq(H.textPin(d.text),x.declaration.complete_body_computed_pin));
+  check("interface",x.declaration.name+" header/visibility",d.header===x.declaration.header&&!d.private);
+ }
+ const get=(role,n)=>providers[role].declarations.find(d=>d.name===n);
+ check("interface","tail coordinate",norm(get("Boundary","tailCell").text).includes("cell(fullRowkRu)(2+(R0).length+i)"));
+ check("interface","cap coordinate",norm(get("Boundary","capCell").text).includes("(periodicRow(304*k)Ru).getD((R0).length-r)0"));
+ check("interface","same actual witness",norm(get("Boundary","actual_tail_trace").header).includes("(hk:0<k)(h:EightBulkMass.ReturningRightCaps(304*k)R)(hw:6≤(R0).length)"));
+ check("interface","six-to-cap map",norm(get("Boundary","actual_tail_cap").header).endsWith("tailCellkRui=capCellkRu(6-i)"));
+ const tt=get("Boundary","TailTrace").text;
+ for(const snippet of [
+ "low_bound : ∀ u i, L u i≤1",
+ "low : ∀ u i, i≤5 → L u (i+1)=(A u i+L u i)/10",
+ "high : ∀ u i, i≤5 → H u i=(A u i+H u (i+1))/10",
+ "high_end : ∀ u, H u 6=(rightFrameAt u).highIn",
+ "A 16 i=(A 15 (i+1)+L 15 (i+1))%10+(A 15 (i+1)+H 15 (i+2))%10",
+ "pad15 : A 16 5=10+L 15 6"
+ ])check("interface","TailTrace "+snippet.slice(0,38),norm(tt).includes(norm(snippet)));
+ check("interface","Late X9 inlet statement",norm(get("Late","C12LateCarryProfile").text).endsWith("(x=9∧l13=1)"));
+ check("interface","Late actual SAME scope",norm(get("Late","returning_phase_thirteen_twelve_eight_nine_late_profile").header).includes("(hk:0<k)(h:EightBulkMass.ReturningRightCaps(304*k)R)(hw:6≤(R0).length)"));
+ const expectedTerminal="(A 21 5=5 ∧ L 21 5=0 ∧ A 22 5=10 ∧ A 23 5=2 ∧ L 23 5=0 ∧ A 24 5=4)";
+ check("interface","terminal third branch exact",norm(get("Boundary","tail_terminal_classification").header).includes(norm(expectedTerminal)));
+ check("interface","penult bound exact hypotheses",norm(get("Boundary","returning_phase_twenty_one_last_five_penult_le_eight").header).endsWith("(hw:6≤(R0).length)(last:capCellkR211=5):capCellkR212≤8"));
+ const frames=[...providers.Frames.text.matchAll(/\{ lowIn :=[^\n]+\}/g)].map(m=>m[0]);
+ check("frame","complete 76 literal frames",frames.length===76);
+ for(const f of PI.frames){
+  check("frame","phase"+f.index+" exact literal",frames[f.index]===f.source_literal);
+  for(const key of ["lowIn","highIn","move"]){const m=new RegExp(key+" := (\\d+)").exec(f.source_literal);check("frame","phase"+f.index+" "+key,!!m&&+m[1]===f[key]);}
+  for(const key of ["lowHead0","lowHead1","highLeft0","highLeft1","highRight0","highRight1","targetLeft","targetRight"]){const m=new RegExp(key+" := \\[([^\\]]*)\\]").exec(f.source_literal);const a=m?(m[1].trim()?m[1].split(",").map(x=>+x.trim()):[]):null;check("frame","phase"+f.index+" "+key,eq(a,f[key]));}
+ }
+ const fields=new Set(["high_end","low_bound","high","low","odd","even","crop15","pad15"]),calls=[];
+ for(const d of own.slice(0,2))for(const m of d.text.matchAll(/tr\.(high_end|low_bound|high|low|odd|even|crop15|pad15)\b([^\n]*)/g)){
+  const field=m[1],raw=m[0],args=[...m[2].matchAll(/\b\d+\b/g)].map(q=>+q[0]);let pass=fields.has(field);
+  if(field==="high"||field==="low")pass=pass&&args.length===2&&args[1]<=5;
+  if(field==="low_bound")pass=pass&&args.length===2;
+  if(field==="high_end")pass=pass&&args.length===1&&PI.frames.some(f=>f.index===args[0]);
+  if(field==="odd")pass=pass&&args.length===2&&[11,13,17,19,21,23].includes(args[0])&&args[1]<=5;
+  if(field==="even")pass=pass&&args.length===2&&[12,14,16,18,20].includes(args[0])&&args[1]>=1&&args[1]<=5;
+  if(field==="crop15")pass=pass&&args.length===1&&args[0]<=4;
+  if(field==="pad15")pass=pass&&args.length===0;
+  calls.push({declaration:d.name,field,exact_call:raw});
+  check("trace-call",d.name+" "+calls.length+" "+raw,pass);
+ }
+ check("trace-call","full current trace call list",eq(calls,API.trace_calls)&&calls.length===109);
+ check("trace-call","crop15 index0 exactly once",calls.filter(c=>c.field==="crop15"&&c.exact_call==="tr.crop15 0 (by decide)").length===1);
+ const claims=[];
+ for(const d of own.slice(0,2))for(const m of d.text.matchAll(/\bhave\s+([A-Za-z0-9_]+)\s*:(?!=)\s*([^]*?)\s*:=/g))claims.push({theorem:d.name,name:m[1],statement:m[2].trim()});
+ check("claims","all95 typed equalities extracted",claims.length===95&&eq(claims,PI.claims));
+ for(const c of claims)check("claims",c.theorem+"."+c.name,/^[ALH] \d+ \d+=/.test(c.statement)&&c.statement.split("=").length===2);
+ for(const d of own.slice(2)){
+  const n=norm(d.header),t=norm(d.text);
+  check("actual",d.name+" SAME positive304*k width6",n.includes("(hk:0<k)(h:EightBulkMass.ReturningRightCaps(304*k)R)(hw:6≤(R0).length)"));
+  check("actual",d.name+" exact phase13 six cells",n.includes("(h0:capCellkR136=9)(h1:capCellkR135=15)(h2:capCellkR134=3)(h3:capCellkR133=7)(h4:capCellkR132=7)(h5:capCellkR131=5)"));
+  check("actual",d.name+" current actual adapters",t.includes("actual_tail_tracekRhkhhw")&&t.includes("actual_tail_capkRhwu ihi".replace(/\s/g,"")));
+ }
+ const forward=norm(own[2].text),terminal=norm(own[3].text);
+ check("actual","X9 obtains actual inlet without new premise",forward.includes("kRhkhhw(Or.inrh0)h1h2h3h4h5")&&forward.includes("·exacthh.2"));
+ check("actual","initial actual map calls all six cells",[0,1,2,3,4,5].every(i=>forward.includes("((cap13"+i+"(bydecide)).transh"+i+")")));
+ check("actual","forward conjunction conversion",forward.includes("cap160(bydecide),cap161(bydecide),cap171(bydecide),cap172(bydecide),cap173(bydecide),cap174(bydecide),cap175(bydecide)"));
+ check("actual","terminal consumes correct forward projections",terminal.includes("rcasesforwardwith⟨_,_,_,_,a2,l172,a3,a4,a5⟩"));
+ check("actual","terminal actual last coordinate",terminal.includes("simpaonly[cap215(bydecide)]usinglast"));
+ check("actual","selects exact classifier third arm",terminal.includes("rch")===false&&terminal.includes("withhh|hh|hh|hh")&&terminal.includes("·exacthh.2"));
+ check("actual","terminal actual penult call",terminal.includes("returning_phase_twenty_one_last_five_penult_le_eightkRhkhhwfive"));
+ check("actual","terminal output projections",terminal.includes("refine⟨five,l21,?_,?_,l23,?_,bound⟩")&&[22,23,24].every(u=>terminal.includes("cap"+u+"5(bydecide)")));
+ check("scope","prior late source exact",eq(D.source,providers.Late.pin));
+ check("scope","104 original prerequisite records retained",Object.keys(D.complete_accepted104_records).length===104);
+ check("scope","same106-node provider graph",Object.keys(D.graph).length===106);
+ check("scope","two pending imports only",Object.values(D.graph).filter(g=>g.status!=="ACCEPTED_ORIGINAL_RECORD").length===2);
+ for(const [module,record] of Object.entries(D.complete_accepted104_records))check("scope-record",module,eq(D.graph[module].complete_original_record,record));
+ const order=D.full_dependency_first_order,position=Object.fromEntries(order.map((m,i)=>[m,i]));
+ check("scope","full unique inherited dependency order",order.length===106&&new Set(order).size===106&&order.every(m=>m in D.graph));
+ for(const [m,g] of Object.entries(D.graph))for(const q of g.imports)if(q in D.graph)check("scope-edge",q+" before "+m,position[q]<position[m]);
+ check("scope","source-only current107 logical cohort",order.at(-1)===providers.Late.module&&!(API.module in D.graph));
+ check("scope","no synthetic current runtime input",D.actual_compatible_runtime_input===null&&D.source_freeze===null&&D.new_target_native===null);
+ check("projection","exact new projection source",eq(PI.source,I.subject.pin));
+ check("projection","new input exact six cells and inlet",eq(PI.initial_row13,[9,15,3,7,7,5])&&PI.initial_low13===1);
+ check("projection","all7 independent entering bits retained",eq(PI.free_inlets,[{phase:14,index:0},{phase:15,index:1},{phase:16,index:0},{phase:17,index:1},{phase:18,index:2},{phase:19,index:3},{phase:20,index:4}]));
+ check("projection","all128 saved cases",PR.assignments===128&&PR.cases.length===128&&PR.typed_claims===95&&PR.scalar_claim_instances===12160);
+ check("projection","all128 independent bit patterns",new Set(PR.cases.map(c=>c.bits.join(""))).size===128&&PR.cases.every(c=>c.bits.length===7&&c.bits.every(b=>b===0||b===1)));
+ check("projection","zero computational failures",PR.status==="PASS_COMPUTATIONAL_ONLY"&&PR.failed_assignments===0);
+ for(let i=0;i<PR.cases.length;i++){
+  const c=PR.cases[i];
+  check("projection-case","case"+i+" complete new forward/terminal",c.pass===true&&c.forward===true&&c.terminal===true&&c.typed_claims_checked===95&&c.failures.length===0&&c.A[21][5]===5&&c.A[16][0]===5+c.bits[1]&&c.L[16][1]===0&&c.A[17][1]===14+c.bits[1]&&c.A[17][2]===14&&c.L[17][2]===1);
+ }
+ check("projection","unknown left cells stay unknown",PR.cases.every(c=>c.A[15][0]===null&&c.A[17][0]===null&&c.A[19].slice(0,3).every(x=>x===null)));
+ check("qualification","no accepted/old608 replay",PI.qualification.includes("No old608 census")&&PR.qualification===PI.qualification);
+ check("qualification","reviewer parser correction recorded",PI.reviewer_parser_correction.includes("source bytes are unchanged"));
+ check("qualification","no kernel or runtime operations",Object.entries(I.actions).filter(([k])=>!k.endsWith("_only")).every(([,v])=>v===0));
+ const by_category={};for(const c of checks){by_category[c.category]??={pass:0,fail:0};by_category[c.category][c.pass?"pass":"fail"]++;}
+ return {schema:"p196.c12-nine-forward.genuine-review-checks.v1",status:checks.every(x=>x.pass)?"PASS_STATIC_SOURCE_REVIEW_UNCOMPILED":"FAIL",subject:I.subject.pin,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,by_category,projection:{assignments:128,typed_claims:95,scalar_claim_instances:12160,executed_separately_once:true,not_kernel_credit:true},checks};
+})

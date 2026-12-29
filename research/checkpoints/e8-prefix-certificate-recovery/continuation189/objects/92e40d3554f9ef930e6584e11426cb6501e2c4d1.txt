@@ -1,0 +1,26 @@
+(function(I){
+ const div=x=>Math.floor(x/10),rem=x=>x%10,all=[];
+ function row(){return Array(6).fill(null);}
+ function low(A,start,bit){const L=Array(7).fill(null);L[start]=bit;for(let i=start;i<6;i++){if(A[i]===null)throw Error("unknown low coefficient");L[i+1]=div(A[i]+L[i]);}return L;}
+ function high(A,start,bit){const H=Array(7).fill(null);H[6]=bit;for(let i=5;i>=start;i--){if(A[i]===null)throw Error("unknown high coefficient");H[i]=div(A[i]+H[i+1]);}return H;}
+ function odd(A,L,H,start){const B=row();for(let i=start;i<6;i++)B[i]=rem(A[i]+L[i])+rem(A[i]+H[i+1]);return B;}
+ function even(A,L,H,start){const B=row();for(let i=start+1;i<6;i++)B[i]=rem(A[i]+L[i])+rem(A[i-1]+H[i]);return B;}
+ function evaluate(expr,M){let t=expr.replace(/\b([ALH])\s+(\d+)\s+(\d+)/g,(_,s,u,i)=>{const n=M[s][u]?.[i];if(n===null||n===undefined)throw Error("unbound "+s+u+","+i);return String(n);});if(!/^[\d+\s]+$/.test(t))throw Error("unsupported scalar "+t);return t.split("+").map(x=>Number(x.trim())).reduce((a,b)=>a+b,0);}
+ for(let bits=0;bits<128;bits++){
+  const b=Array.from({length:7},(_,i)=>(bits>>i)&1),A={},L={},H={};
+  const set=(u,start,bit)=>{L[u]=low(A[u],start,bit);H[u]=high(A[u],start,I.frames.find(f=>f.index===u).highIn);};
+  A[13]=I.initial_row13.slice();set(13,0,1);A[14]=odd(A[13],L[13],H[13],0);
+  set(14,0,b[0]);A[15]=even(A[14],L[14],H[14],0);
+  set(15,1,b[1]);A[16]=row();for(let i=0;i<5;i++)A[16][i]=rem(A[15][i+1]+L[15][i+1])+rem(A[15][i+1]+H[15][i+2]);A[16][5]=10+L[15][6];
+  set(16,0,b[2]);A[17]=even(A[16],L[16],H[16],0);
+  set(17,1,b[3]);A[18]=odd(A[17],L[17],H[17],2);
+  set(18,2,b[4]);A[19]=even(A[18],L[18],H[18],2);
+  set(19,3,b[5]);A[20]=odd(A[19],L[19],H[19],3);
+  set(20,4,b[6]);A[21]=even(A[20],L[20],H[20],4);
+  const M={A,L,H},failures=[];
+  for(const c of I.claims){const parts=c.statement.split("=");if(parts.length!==2)throw Error("equation");if(evaluate(parts[0],M)!==evaluate(parts[1],M))failures.push(c);}
+  const terminal=A[21][5]===5,forward=A[16][0]===5+b[1]&&A[16][1]===9&&L[16][1]===0&&A[17][1]===14+b[1]&&A[17][2]===14&&L[17][2]===1;
+  all.push({bits:b,A,L,H,typed_claims_checked:I.claims.length,failures,terminal,forward,pass:failures.length===0&&terminal&&forward});
+ }
+ return {schema:"p196.c12-nine-forward.independent-projection-result.v1",status:all.every(x=>x.pass)?"PASS_COMPUTATIONAL_ONLY":"FAIL",assignments:all.length,typed_claims:I.claims.length,scalar_claim_instances:all.length*I.claims.length,failed_assignments:all.filter(x=>!x.pass).length,cases:all,qualification:I.qualification};
+})

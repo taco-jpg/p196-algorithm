@@ -1,0 +1,9 @@
+function assembleLateThreePhysical(index,bodies,G) {
+ const pin=p=>({git_blob:p.git_blob||p.git_blob_sha,sha256:p.sha256,bytes:p.bytes});
+ const exact=(p,t)=>{const a=G.textPin(t),b=pin(p);if(a.git_blob!==b.git_blob||a.sha256!==b.sha256||a.bytes!==b.bytes)throw Error("Full ordinary input identity "+b.git_blob);};
+ const take=p=>{const q=pin(p),t=bodies[q.git_blob];if(typeof t!=="string")throw Error("Missing ordinary body "+q.git_blob);exact(q,t);return t;};
+ const out={bodies,verified_full_body_pins:index.verified_full_body_pins};
+ for(const [role,p]of Object.entries(index.documents)){take(p);out[role]=pin(p).git_blob;}
+ function join(p){const spec=JSON.parse(take(p));let all="",at=0;for(const row of spec.parts){const q=row.pin||row,t=take(q);if(row.start_utf16!==undefined&&row.start_utf16!==at)throw Error("Part start");all+=t;at+=t.length;if(row.end_utf16!==undefined&&row.end_utf16!==at)throw Error("Part end");}exact(spec.reconstructed_whole||spec.whole,all);return JSON.parse(all);}
+ out.fresh=join(index.fresh_metadata_index);out.graft=join(index.graft_index);out.publication=join(index.publication_index);return out;
+}
