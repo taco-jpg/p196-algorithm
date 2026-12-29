@@ -135,3 +135,13 @@ For U(i)=0, (a(i+1),c(i))=(1,0). For U(i)=11 the pair is (0,1). Otherwise a(i+1)
 None of these tests computes the prior row's carries or assumes the desired image. The theorem `growing_iff_choice` proves that a completely admissible growing parent exists exactly when such a word exists. The full characterization is constructive at a given word. The theorem `choice_carries` identifies the actual carries, `growing_of_choice` proves every physical output coefficient including q(W), and `choice_of_growing` recovers each original parent at every active position. Infinite unused tails are unconstrained. This is a one-step inverse criterion, without a claim of reachability from 196. It complements the separate nongrowing work in [PR 528](https://github.com/taco-jpg/p196-algorithm/pull/528).
 
 [The four new endpoints](logs/GrowingChoice-01) passed on the first attempt in 1.503, 0.927 and 0.642 seconds. The carry proof uses only propext and Quot.sound. The three remaining endpoints additionally use Classical.choice.
+
+## Pending graph and orbit application
+
+The accepted scope at this checkpoint is the 49 checked endpoints through [GrowingChoice at b9893d68](https://github.com/taco-jpg/p196-algorithm/tree/b9893d684894b4872b762a8d8eefb8f5eda2ca58/research/checkpoints/direct196-global-overflow-carry). These three additional drafts and their proposed literal audits are **unverified**.
+
+* [GrowingPins](P196/Direct196Overflow/GrowingPins.lean.txt) proposes to replace the choice constraints by target-only arithmetic checks, fixed carry bits and directed implications between pairs of cuts.
+* [GrowingPaths](P196/Direct196Overflow/GrowingPaths.lean.txt) proposes to decide existence by checking that no fixed one reaches a fixed zero. The closures of the forced ones and zeros should give the least and greatest growing parents.
+* [GrowingOrbit](P196/Direct196Overflow/GrowingOrbit.lean.txt) proposes to transfer that criterion to ordinary positive decimal predecessors with the exact target pair-sum word. The proposed terminal consequence is a growth entry into the same width among the three clocks before a nongrowth-then-overflow palindrome hit, using the accepted lower-potential inequality.
+
+The work is confined to this inactive checkpoint. No earlier-age exclusion or conclusion on decimal 196 is claimed.
