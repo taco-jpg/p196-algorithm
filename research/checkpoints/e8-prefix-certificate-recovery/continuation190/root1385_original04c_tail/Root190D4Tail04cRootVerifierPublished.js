@@ -1,0 +1,26 @@
+async function(){
+ const H=eval(load("RootRecoveryUtilitiesSource")),a=load("Root190D4Tail04cControlAuthor"),d=a.complete_derivation,h=load("Root190D4Tail04cControlHandoff"),p=load("Root190D4Tail04cPlan"),old=JSON.parse(a.baseline_controls.plan.body),prior=load("Root190D4Tail02cControlPeer"),root=load("Root190CurrentD4Acceptance"),providers=load("Root190CurrentMixed1299Providers"),checks=[];
+ const C=(check,pass)=>{checks.push({check,pass:!!pass});if(!pass)throw Error(check)};
+ const eq=(x,y)=>JSON.stringify(H.canon(x))===JSON.stringify(H.canon(y)),pinEq=(x,y)=>(x.git_blob||x.git_blob_sha)===(y.git_blob||y.git_blob_sha)&&x.bytes===y.bytes&&x.sha256===y.sha256;
+ C("Prior independent439 selection/control review remains closed",prior.checks_pass===439&&prior.checks_failed===0&&prior.status.startsWith("CLOSED_"));
+ C("Author bounded319 checks closed without native claims",a.checks.pass===319&&a.checks.failed===0&&d.checks.length===319&&d.checks.every(x=>x.pass===true)&&h.new_finite_credit===0);
+ for(const k of ["plan","bootstrap","workflow"]){
+  C("Exact "+k+" full readback and bound derivation",load("Root190D4Tail04c"+k[0].toUpperCase()+k.slice(1)+"Text")===d[k].body&&pinEq(H.textPin(d[k].body),h[k])&&pinEq(load("Root190D4Tail04c"+k[0].toUpperCase()+k.slice(1)+"Pin"),h[k]));
+  C("Closed02c "+k+" baseline is current active control",pinEq(H.textPin(a.baseline_controls[k].body),load("Root190CurrentHostedControls")[k]));
+ }
+ const inv=JSON.parse(JSON.stringify(p));for(const k of d.plan_inverse_fields)inv[k]=old[k];
+ C("Only three declared plan fields changed",eq(d.plan_inverse_fields,["source_checkpoint","groups","activation_preflight"])&&JSON.stringify(inv,null,2)+"\n"===a.baseline_controls.plan.body);
+ let wi=d.workflow.body;for(const e of [...d.workflow_edits].reverse()){C("Workflow inverse occurrence "+e.after.slice(0,55),wi.split(e.after).length===2);wi=wi.replace(e.after,e.before)}
+ C("Four workflow edits invert to exact closed02c bytes",wi===a.baseline_controls.workflow.body&&d.workflow_edits.length===4);
+ const be=d.bootstrap_edit;C("One bootstrap descriptor edit exact whole inverse",d.bootstrap.body.split(be.after).length===2&&d.bootstrap.body.replace(be.after,be.before)===a.baseline_controls.bootstrap.body);
+ C("Same221 accepted restore and proof limits",pinEq(H.textPin(a.complete_unchanged_restore),h.restore)&&eq(p.restore_plan,old.restore_plan)&&p.restored_modules===221&&p.restored_files===442&&p.restored_bytes===184967222&&eq(p.runtime,old.runtime)&&eq(p.limits,old.limits)&&eq(p.allowed_axioms,old.allowed_axioms)&&eq(p.controller,old.controller)&&eq(p.gate,old.gate));
+ const ts=p.groups.d4_04ctail,ss=d.full_original_selected_sources;
+ C("Exactly original27 sequences46 through72",Object.keys(p.groups).length===1&&ts.length===27&&ss.length===27&&ss.every((x,i)=>x.group==="d4_04c"&&x.sequence===46+i&&eq(ts[i],Object.fromEntries(["endpoints","module","relative","short","source_pin"].map(k=>[k,x[k]])))));
+ C("All27 exact original source bytes bind selected entries",ss.every((x,i)=>pinEq(H.textPin(x.complete_source),x.source_pin)&&h.exact_source_entries[i].path===x.relative&&h.exact_source_entries[i].sha===x.source_pin.git_blob));
+ const accepted=new Set(providers.records.map(x=>x.module));C("Root1385 accepted45 and no selected endpoint already admitted",root.boundaries.d4_04c===45&&ts.every(x=>!accepted.has(x.module)));
+ C("Recovered original terminal guard excludes all later evidence",pinEq(a.inputs.terminal,load("Root190Archive03a60_04b52_04c45OriginalReviewPin"))&&pinEq(a.inputs.census,load("Root190SecondGapEvidenceCensusPin"))&&load("Root190SecondGapEvidenceCensus").find(x=>x.group==="d4_04c").summary_rows===45&&load("Root190SecondGapEvidenceCensus").find(x=>x.group==="d4_04c").later_members.length===0);
+ const leaves=ss.filter(x=>x.original_source_record.range.count===128),joins=ss.filter(x=>x.original_source_record.range.count===1024);
+ C("Exact disjoint24 leaf range and three typed joins",leaves.length===24&&joins.length===3&&leaves.every((x,i)=>x.original_source_record.range.start===157760+128*i)&&joins.every((x,i)=>x.original_source_record.range.start===157760+1024*i)&&d.import_edges.length===78&&root.coverage.ranges.every(([lo,hi])=>hi<=157760||lo>=160832));
+ C("No predicate execution or accepted proof repetition",["source_regeneration","source_predicate_evaluations","old_compile","old_replay","native_invocations","original_requests","ref_mutations"].every(k=>a[k]===0));
+ return{reviewer_metadata_correction:"Initial in-memory structural comparator incorrectly used object identity; corrected to serialized canonical equality before any blob creation or activation. Source/control bytes unchanged.",schema:"p196.root190.original04c-tail-root-control-composition.v1",status:"ROOT_ADOPTED_ORIGINAL04C_UNSTARTED27_NATIVE_PENDING",author:load("Root190D4Tail04cControlAuthorPin"),handoff:load("Root190D4Tail04cControlHandoffPin"),closed02c_peer:load("Root190D4Tail02cControlPeerPin"),current_Root:load("Root190CurrentD4AcceptancePin"),controls:{plan:load("Root190D4Tail04cPlanPin"),bootstrap:load("Root190D4Tail04cBootstrapPin"),workflow:load("Root190D4Tail04cWorkflowPin")},original_predicate:"sourceCheck4 hI",original_D2Inverse_retained:true,candidate_indices:3072,new_finite_credit:0,checks,old_compile:0,old_replay:0,original_requests:0,P196:"UNRESOLVED"};
+}
