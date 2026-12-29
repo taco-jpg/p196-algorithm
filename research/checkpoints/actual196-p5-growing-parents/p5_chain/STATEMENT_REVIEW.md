@@ -33,7 +33,7 @@ The first map uses the supplied P widthL; the second uses the supplied Q widthN.
 
 ## Existing verification evidence
 
-Existing author receipts were read directly. Compile, same-object replay, and imported expanded audit each report exit0, with elapsed1.2929754030046752s,1.3578071619995171s, 和0.6185126009950181s respectively. Their source identity matches this review. The object SHA256 is `2a601ed962fcd8c48233f73d486346f6e62da8ea9f1d3d388f06da958d8a3684`. Replay and audit record unchanged object identity; all stages record six unchanged providers.
+Existing author receipts were read directly. Compile, same-object replay, and imported expanded audit each report exit0, with elapsed1.2929754030046752s,1.3578071619995171s, and 0.6185126009950181s respectively. Their source identity matches this review. The object SHA256 is `2a601ed962fcd8c48233f73d486346f6e62da8ea9f1d3d388f06da958d8a3684`. Replay and audit record unchanged object identity; all stages record six unchanged providers.
 
 The source axiom log reports zero axioms for `QTarget` and `growing_profile_q_target`; the numeric composition uses only `propext`, `Classical.choice`, and `Quot.sound`. This review did not repeat any Lean execution.
 

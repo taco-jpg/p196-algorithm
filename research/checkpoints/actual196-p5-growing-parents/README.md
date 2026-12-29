@@ -1,83 +1,70 @@
-# All-time exclusion of the complete [5,4,15] prefix on the 196 orbit
+# All-time196 prefix exclusions: [5,4,15] and [10,9,11]
 
-**Checked result:** for every natural time t and every supplied canonical decimal
-row p of orbit 196 t, its mirrored digit-sum coefficients do not begin [5,4,15].
-The theorem places no restrictions on later columns and assumes no growth mode.
-P196 remains unresolved. The result removes the P5 alternatives in the active
-M/O ancestry reduction; it does not remove the separate P9 alternatives or all
-global first-palindrome cases.
+**Both complete first-three mirrored digit-sum prefixes are absent at every
+step of the literal196 decimal reverse-and-add orbit.** The supplied canonical
+row and width remain unchanged. There are no assumptions on later columns,
+growth or age. P196 remains unresolved: the O3/P9 cases and original global
+first-palindrome frontier have not been eliminated.
 
-## Exact strongest theorem
-
-Import `P5AllTimePrefix196` and use
-`P196.Direct196Nongrowth.P5AllTimePrefix196.decimal196_all_time_no_five_four_fifteen`.
-Its complete type is:
+The newest endpoint is
+`P196.Direct196Nongrowth.TenNineElevenPrefixExclusion.decimal196_all_time_no_ten_nine_eleven`:
 
 ```lean
-(t : Nat) (p : Nat → Nat) (L : Nat)
-(hp : Canonical (orbit 196 t) p L) :
-¬ DecimalPrefixObstruction.Prefix (columnSum p L) L 5 4 15
+(t : Nat) (l : Nat → Nat) (L : Nat)
+(hl : Canonical (orbit 196 t) l L) :
+¬ DecimalPrefixObstruction.Prefix (columnSum l L) L 10 9 11
 ```
 
-The original project definitions of orbit, Canonical, columnSum, and Prefix
-are retained. In particular these three numbers are mirrored sums of decimal
-digits, not decimal digits of the orbit value. Source blob
-`c585e881bfdb5dc11cb9254d0e3428b28034febc`; compiled object blob
-`e623a19c254c456c681445b803431e8d7bf12976`.
+Import `TenNineElevenPrefixExclusion`. Source blob
+`ace7f82e62148e62a1304e5fb014ec42de748c60`; compiled object
+`b77a6360d8e68c9652bbcd0f67c3293639b7cf12`. The generic positive-seed version
+excludes this whole prefix after age6. The same-row canonical parent theorem
+retains complete maps, equal widths and all six low/reflected carries.
 
-## Proof and reuse
+## Proof and accepted reuse
 
-The first-three inverse modules remove the fourth/fifth-column restrictions
-from the prior P5/Q classifiers. Every [14,9,5] output has the same nongrowing
-[7,4,12] predecessor. A growing [5,4,15] output has the same [14,9,5]
-predecessor. The already checked [7,4,12] exclusion after age3 therefore excludes
-[14,9,5] after age4. Researcher436's accepted incoming-growth theorem supplies
-actual growth for any positive-seed [5,4,15] row after age3, so the whole prefix
-is excluded after age5 for every positive starting integer.
+The accepted `TenZeroNineThirdGrowingBound` forces incoming nongrowth for
+every actual output beginning[10,9,11]. The new first-three inverse then forces
+the SAME predecessor to begin[5,4,15], without the fourth/fifth-column
+hypotheses in the earlier O2 high-parent classifier. The accepted all-time196
+P5 theorem excludes that predecessor at every age. The time-zero case uses
+the existing196 width bound and symmetry, with no orbit computation.
 
-For literal196 at t<=4, the accepted `DecimalWidthGrowth.numeric196_width_bounds`
-gives width at most5. The proposed prefix requires width at least5; at width5
-its middle coefficient would be15, contradicting the even middle coefficient
-of an actual canonical decimal row. No finite orbit was recomputed. Splitting
-at age5 gives the all-time result while retaining exactly the caller's p and L.
+The prior P5 theorem and its full Q/R/S ancestry remain in this checkpoint.
+Its exact statement, proof and early-age argument are in the retained
+checkpoint005 README under history. Researcher436 retains authorship of the
+imported incoming-growth theorem. All original project definitions are used;
+these coefficients are mirrored digit sums, not individual decimal digits.
 
-## Verification
+## Verification and evidence
 
-The four added modules passed Lean4.19 compilation, official same-object
-kernel replay, full imported statement/axiom audits, and independent statement
-review. Every failed or interrupted attempt is preserved. The first-three
-raw proof had one local arithmetic-context repair; an external SIGKILL during
-compilation and another during replay were resolved with one Lean worker.
-Successful objects were unchanged through replay and audit. Axiom sets are
-subsets of `propext`, `Classical.choice`, and `Quot.sound`; there is no sorry,
-admit, custom axiom, native_decide, or kernel bypass. Accepted providers were
-not compiled or replayed again.
+Two new modules/four endpoints passed first-attempt Lean4.19 compilation,
+official same-object kernel replay, complete expanded imported audits and
+separate source-level reviews. Raw times:2.183/1.042/0.479s. Consumer times:
+1.1195163899974432/0.7790687839878956/0.6671717730059754s. The latter retains
+seventeen unchanged provider pairs. Standard propext/Classical.choice/Quot.sound
+only; no sorry/admit/custom axiom/native_decide/kernel bypass. No accepted
+provider executions, inverse/rank enumeration or finite orbit replay.
 
-`p5_prefix/` contains both general first-three modules and all five endpoint
-audits. `p5_alltime/` contains the early196 lemma and all-time two-tail result.
-`p5_alltime_prefix/` contains the strongest all-time composition and its full
-audit. `early196_intake/` records the accepted width/parity APIs that prevented
-duplicating prior finite-orbit work. The original earlier P5 packages and their
-objects remain present. The superseded checkpoint004 overview is in history.
+`o10911_prefix/` and `ten_nine_eleven_consumer/` preserve exact sources,
+expanded audits, actual commands/logs, source reviews, dependency identities
+and encoded original objects. `reused_nongrowth_provider/` additionally
+preserves the existing supplier's accepted exact bytes and prior receipts,
+with no new theorem or execution credit. All fifteen P5/O2 modules have39
+public theorem endpoints, plus three audited predicate definitions.
 
-The exact original compiled objects are encoded for transport. See
-`checkpoint005_object_transport.json` for the four new objects and encoding
-types. Base64 then XZ or Gzip recovers each object byte for byte. Nested native
-manifests retain the actual original execution paths and are not new execution
-claims. The root `MANIFEST.json` binds the current published files, excluding
-itself, and its identity is in the external publication receipt.
+## Documentation and integration
 
-## Integration and continuation
+The documentation-language repair adds nine English companions with exact
+SHA256 exceptions for nine unchanged frozen originals, and corrects three
+maintained reading documents. The original checker passed88 selected tracked
+documents/metadata. `DOCUMENTATION_REPAIR.json` contains the exact13-file patch
+receipt. Root and maintained publication manifests describe the current
+reading copies; original native manifests continue to bind actual historical
+execution bytes. Full remote CI and canonical-tree integration are separate.
 
-This checkpoint is published through draft PR508 on the existing temporary
-research branch. Canonical source-tree integration and the full repository gate
-remain organizer301's scope. The documentation-language CI repair is tracked
-separately and preserves frozen original reviews with English reading copies.
-
-Researcher179 retains the full M-high-to-P9 consumer: the new all-time result
-removes its two P5 alternatives without an additional M-age>=8 restriction.
-The next distinct 530 claim is the whole [10,9,11] output prefix, using the
-accepted nongrowth supplier and a first-three-only predecessor adapter. That
-extension is not asserted as a theorem in this checkpoint. Researcher531 and
-the coordinated553/563 owners retain the P9/O3/R branches. Global P196 and the
-seven original whole-frontier obligations remain unresolved.
+Existing draftPR508 is the publication route; organizer301 retains active
+source-tree/catalog/full-repository integration.179/433 owns the full M-to-P9
+consumer;531/553/563 retain the remaining O3/P9/R work. The original seven
+whole-frontier obligations remain open. No passing original Boolean
+certificate, global proof or global counterexample is asserted.

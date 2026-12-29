@@ -59,7 +59,7 @@ noninjectivity, a positive Boolean certificate, or P196.
 
 `novelty.py` reads saved evidence without rerunning its searches. The77 finite
 hits yield62 distinct prefix-state inequalities after common-suffix removal.
-Ten records give the already recorded inequality between the empty prefix 和
+Ten records give the already recorded inequality between the empty prefix and
 the one-letter prefix`s`; nine records use a substitute already present in
 the compared earlier rejection witnesses. The remaining61 distinct normalized
 inequalities were absent from the parsed action/power/image datasets. This is

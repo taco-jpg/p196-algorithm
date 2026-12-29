@@ -24,7 +24,7 @@ The symmetry comparisons correctly exclude source widths5–8. At width9, index4
 backCarry q 10 5 = carry q 5
 ```
 
-This contradicts the profile's coupled values1 和0. The argument uses the same actual carry function on both sides; it does not assume reflected carries are independent abstract bits. Consequently the bound is `N≥11`, not merely `N≥10`, for tail14. The theorem makes no minimal-width existence claim.
+This contradicts the profile's coupled values1 and 0. The argument uses the same actual carry function on both sides; it does not assume reflected carries are independent abstract bits. Consequently the bound is `N≥11`, not merely `N≥10`, for tail14. The theorem makes no minimal-width existence claim.
 
 ## Canonical wrapper
 
@@ -38,7 +38,7 @@ Its output retains the existing complete profile and transition map, with streng
 | `columnSum q N 4=9` | `N≥10` | `L≥11` |
 | `z=14` | `N≥11` | `L≥12` |
 
-The same conclusion retains `N+1=L`, `nextWidth (columnSum q N) N=L`, 和
+The same conclusion retains `N+1=L`, `nextWidth (columnSum q N) N=L`, and
 
 ```lean
 ∀ i, i<L → nextColumns (columnSum q N) N i=columnSum p L i
