@@ -1,0 +1,1 @@
+function unwrap(r){if(r&&r.structuredContent!==undefined)return r.structuredContent;const c=r&&r.content;if(Array.isArray(c)){const t=c.filter(x=>x.type==="text").map(x=>x.text);if(t.length===1){try{return JSON.parse(t[0]);}catch(e){return t[0];}}return{content:r.content};}return r;}
