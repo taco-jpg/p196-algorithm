@@ -1,0 +1,18 @@
+import HCParitySupportHCheck13A
+import HCParitySupportHCheck13B
+import HCParitySupportHCheck14A
+import HCParitySupportHCheck14B
+import HCParitySupportCCheck9
+import HCParitySupportCCheck10
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck13A
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck13A
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck13B
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck13B
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck14A
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck14A
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck14B
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck14B
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupportcCheck9
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupportcCheck9
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupportcCheck10
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupportcCheck10
