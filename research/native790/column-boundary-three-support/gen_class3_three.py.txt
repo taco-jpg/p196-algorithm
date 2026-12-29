@@ -1,0 +1,114 @@
+exec(open('class3_two_support_diag.py').read().split('for i in remaining:')[0])
+i=11;ss=[(a,b,sum(1<<v for v in c)) for a,b,c in [sig(g,paths[i][j],paths[i][j+1]) for j,g in enumerate(w)]]
+pairs={(a,b) for a in range(19) for b in range(19)}
+rel=[{ab:{(v,w2) for v in nextVals(w[j],ss[j],ab[0]) for w2 in nextVals(w[j],advance(w[j],ss[j],ab[0],v),ab[1])} for ab in pairs} for j in range(14)]
+j0=12
+def trial_three(n):
+ D=[None]*n+[pairs]
+ for k in reversed(range(n)):
+  j=(j0+k)%14
+  D[k]={ab for ab in pairs if rel[j][ab]&D[k+1]}
+ X=[{(a,b,c) for a,b in D[0] for c in range(19)}]
+ for k in range(n):
+  j=(j0+k)%14
+  X.append({(v,w2,u) for aa,bb,cc in X[-1] for v,w2 in rel[j][aa,bb] if (v,w2) in D[k+1] for u in nextVals(w[j],advance(w[j],advance(w[j],ss[j],aa,v),bb,w2),cc)})
+  if not X[-1]:return D,X
+ return D,X
+for n in range(20,44):
+ D,X=trial_three(n)
+ if not X[-1]:print(n,[len(z) for z in X]);break
+else:raise Exception()
+from pathlib import Path
+def mask(S):return sum(1<<(19*a+b) for a,b in S)
+def lit(s):
+ return '⟨%d,%d,%s,%s⟩'%(s[0],s[1],str(bool(s[2]&1)).lower(),str(bool(s[2]&2)).lower())
+def sig_def(m,i,sg):
+ return f'def sigList{i} : List Sig := ['+', '.join(map(lit,sg))+f']\ndef sig{i} : Boundary 14 := fun j=>(sigList{i}[j.val]?).getD ⟨0,0,false,false⟩\ntheorem sig_exact{i} : s5 {i}=sig{i} := by\n  have h : ∀ j : Fin 14,s5 {i} j=sig{i} j := by decide +kernel\n  exact funext h\n#print axioms sig_exact{i}\n'
+data='''import ColumnBoundaryThreeSupport
+namespace Fusion196.Class3ThreeData
+open Fusion196.Class3BackInitialData (s5)
+open Fusion196.ColumnBoundarySignature (Sig)
+open Fusion196.ColumnBoundaryRing (Boundary)
+open Fusion196.ColumnBoundaryThreeSupport (Triple)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option exponentiation.threshold 512
+'''
+data+=sig_def('sig',11,ss)
+ss28=[(a,b,sum(1<<v for v in c)) for a,b,c in [sig(g,paths[28][j],paths[28][j+1]) for j,g in enumerate(w)]]
+data+=sig_def('sig',28,ss28)
+for k,d in enumerate(D):data+=f'def m{k} : Nat := {mask(d)}\n'
+for k,x in enumerate(X):data+=f'def x{k} : List Triple := ['+', '.join(str(t) for t in sorted(x))+']\n'
+data+='end Fusion196.Class3ThreeData\n'
+Path('Class3ThreeData.lean').write_text(data)
+mods=['ColumnBoundaryThreeSupport','Class3ThreeData']
+header='''open Fusion196.Class3BackCriterion (g)
+open Fusion196.Class3ThreeData
+open Fusion196.ColumnBoundaryTwoSupport
+open Fusion196.ColumnBoundaryThreeSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option exponentiation.threshold 512
+set_option maxHeartbeats 1000000
+'''
+for k in range(0,n,3):
+ m=f'Class3ThreePair{k}';mods.append(m)
+ s=f'import Class3ThreeData\nnamespace Fusion196.{m}\n'+header
+ for l in range(k,min(n,k+3)):
+  j=(j0+l)%14
+  s+=f'theorem edge{l} : checkEdge (g ⟨{j},by decide⟩) (sig11 ⟨{j},by decide⟩) m{l} m{l+1}=true := by decide +kernel\n#print axioms edge{l}\n'
+ s+=f'end Fusion196.{m}\n';Path(m+'.lean').write_text(s)
+for k in range(0,len(X)-1,3):
+ m=f'Class3ThreeTriple{k}';mods.append(m)
+ s=f'import Class3ThreeData\nnamespace Fusion196.{m}\n'+header
+ for l in range(k,min(len(X)-1,k+3)):
+  j=(j0+l)%14
+  s+=f'theorem edge{l} : tripleEdge (g ⟨{j},by decide⟩) (sig11 ⟨{j},by decide⟩) m{l+1} x{l} x{l+1}=true := by decide +kernel\n#print axioms edge{l}\n'
+ s+=f'end Fusion196.{m}\n';Path(m+'.lean').write_text(s)
+Path('t14g6_three_modules.txt').write_text('\n'.join(mods)+'\n')
+# assemble chain proofs
+m='Class3ThreeCert11'
+s=''.join('import '+m+'\n' for m in mods[2:])+f'namespace Fusion196.{m}\n'+header
+s+='''
+open Fusion196.Class3BackInitialData (s5)
+open Fusion196.ColumnBoundaryRing
+theorem no_three11 : ∀ a b c : Col 14, ¬(Live (step g (s5 11) a) ∧
+    Live (step g (step g (s5 11) a) b) ∧
+    Live (step g (step g (step g (s5 11) a) b) c)) := by
+  rw [sig_exact11]
+  rintro a b c ⟨ha,hb,hc⟩
+'''
+for k in reversed(range(n+1)):
+ j=(j0+k)%14
+ ds='['+', '.join(f'm{i}' for i in range(k,n+1))+']'
+ s+=f'  have h{k} : checkChain2 g sig11 ⟨{j},by decide⟩ {ds}=true := '
+ if k==n:s+='rfl\n'
+ else:s+=f'Bool.and_eq_true_iff.mpr ⟨Class3ThreePair{k//3*3}.edge{k},h{k+1}⟩\n'
+for k in range(len(X)):
+ j=(j0+k)%14
+ ds='['+', '.join(f'm{i}' for i in range(k+1,n+1))+']'
+ s+=f'  have q{k} := mask_sound g sig11 a b ⟨{j},by decide⟩ m{k} {ds} ha hb h{k}\n'
+a,b=next(iter(D[0])) if False else list(D[0])[0]
+s+=f'''  change (2^{19*a+b}).testBit (pack (a ⟨12,by decide⟩).val (b ⟨12,by decide⟩).val)=true at q0
+  rw [Nat.testBit_two_pow] at q0
+  have eq0 := decide_eq_true_eq.mp q0
+  have ab : (a ⟨12,by decide⟩).val={a} ∧ (b ⟨12,by decide⟩).val={b} := by
+    unfold pack at eq0
+    have hA := (a ⟨12,by decide⟩).isLt
+    have hB := (b ⟨12,by decide⟩).isLt
+    omega
+  have r0 : atCol a b c ⟨12,by decide⟩∈x0 := by
+    unfold atCol
+    rw [ab.1,ab.2]
+    have hC := (c ⟨12,by decide⟩).isLt
+    simp [x0]
+    omega
+'''
+for k in range(len(X)-1):
+ j=(j0+k)%14
+ s+=f'  have r{k+1} := triple_edge_sound g sig11 a b c ⟨{j},by decide⟩ m{k+1} x{k} x{k+1} ha hb hc r{k} q{k+1} Class3ThreeTriple{k//3*3}.edge{k}\n'
+s+=f'  exact List.not_mem_nil r{len(X)-1}\n#print axioms no_three11\nend Fusion196.{m}\n'
+Path(m+'.lean').write_text(s)
+with open('t14g6_three_modules.txt','a') as f:f.write(m+'\n')

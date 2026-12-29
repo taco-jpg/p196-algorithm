@@ -1,0 +1,91 @@
+import Class3TwoSupportReduction
+namespace Fusion196.ColumnBoundaryThreeSupport
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryTwoSupport
+open Fusion196.ColumnBoundaryBackReach
+open Fusion196.ColumnBoundaryBackward
+open Fusion196.ColumnBoundaryFinite (mem_liveSigs)
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev Triple := Nat × Nat × Nat
+def tripleNext (g : Nat) (s : Sig) (abc : Triple) : List Triple :=
+  let (a,b,c):=abc
+  (fastNext g s a).flatMap fun v=>
+    (fastNext g (advance g s a v) b).flatMap fun w=>
+      (fastNext g (advance g (advance g s a v) b w) c).map fun u=>(v,w,u)
+def atCol {T : Nat} (a b c : Col T) (i : Fin T) : Triple :=
+  ((a i).val,(b i).val,(c i).val)
+
+theorem tripleNext_complete {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (a b c : Col T) (i : Fin T) (ha : Live (step g s a))
+    (hb : Live (step g (step g s a) b))
+    (hc : Live (step g (step g (step g s a) b) c)) :
+    atCol a b c (next i)∈tripleNext (g i) (s i) (atCol a b c i) := by
+  unfold tripleNext atCol
+  exact List.mem_flatMap.mpr ⟨_,fastNext_complete _ _ _ _ (by have := (a (next i)).isLt; omega) (ha i),
+    List.mem_flatMap.mpr ⟨_,fastNext_complete _ _ _ _ (by have := (b (next i)).isLt; omega) (hb i),
+      List.mem_map.mpr ⟨_,fastNext_complete _ _ _ _ (by have := (c (next i)).isLt; omega) (hc i),rfl⟩⟩⟩
+
+def pairMask (D : Nat) (abc : Triple) : Bool := D.testBit (pack abc.1 abc.2.1)
+def tripleEdge (g : Nat) (s : Sig) (D : Nat) (A B : List Triple) : Bool :=
+  A.all fun abc=>(tripleNext g s abc).all fun v=> !pairMask D v || decide (v∈B)
+
+theorem triple_edge_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (a b c : Col T) (i : Fin T) (D : Nat) (A B : List Triple)
+    (ha : Live (step g s a)) (hb : Live (step g (step g s a) b))
+    (hc : Live (step g (step g (step g s a) b) c))
+    (hA : atCol a b c i∈A)
+    (hD : D.testBit (pack (a (next i)).val (b (next i)).val)=true)
+    (he : tripleEdge (g i) (s i) D A B=true) :
+    atCol a b c (next i)∈B := by
+  have hh := List.all_eq_true.mp (List.all_eq_true.mp he _ hA) _
+    (tripleNext_complete g s a b c i ha hb hc)
+  change (!D.testBit (pack (a (next i)).val (b (next i)).val) ||
+    decide (atCol a b c (next i)∈B))=true at hh
+  simp [hD] at hh
+  exact hh
+
+theorem mask_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a b : Col T)
+    (i : Fin T) (D : Nat) (ds : List Nat)
+    (ha : Live (step g s a)) (hb : Live (step g (step g s a) b))
+    (hc : checkChain2 g s i (D::ds)=true) :
+    D.testBit (pack (a i).val (b i).val)=true := by
+  obtain ⟨d,he,hm⟩ := chain2_sound g s a b i (D::ds) ha hb hc
+  have h : D=d := Option.some.inj he
+  rwa [h]
+
+theorem back_live_three {T : Nat} (g : Fin T→Nat) (s target : Boundary T)
+    (loop : Col T) (hself : step g target loop=target)
+    (ht : Live target) (h : Back g target s) : ∃ a b c : Col T,
+    Live (step g s a) ∧ Live (step g (step g s a) b) ∧
+      Live (step g (step g (step g s a) b) c) := by
+  obtain ⟨cs,he⟩ := back_to_run g target s h
+
+
+  have hp : run g s (cs++[loop,loop,loop])=target := by
+    rw [run_append,he]
+    change step g (step g (step g target loop) loop) loop=target
+    simp only [hself]
+  have hlen : (cs++[loop,loop,loop]).length≥3 := by simp
+  generalize hd : cs++[loop,loop,loop]=ds at hp hlen
+  rcases ds with _|⟨a,ds⟩
+  · simp at hlen
+  rcases ds with _|⟨b,ds⟩
+  · simp at hlen
+  rcases ds with _|⟨c,ds⟩
+  · simp at hlen
+  have h3 : Live (step g (step g (step g s a) b) c) := by
+    apply run_live_back g _ ds
+    change Live (run g s (a::b::c::ds))
+    rw [hp]
+    exact ht
+  have h2 := step_live_back g _ c h3
+  exact ⟨a,b,c,step_live_back g _ b h2,h2,h3⟩
+
+#print axioms tripleNext_complete
+#print axioms triple_edge_sound
+#print axioms mask_sound
+#print axioms back_live_three
+end Fusion196.ColumnBoundaryThreeSupport
