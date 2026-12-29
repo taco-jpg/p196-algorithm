@@ -183,3 +183,15 @@ Theorem `ready_iff_half` proves these conditions equivalent to Ready under the g
 The test has no freely chosen bits or existential predecessor. Theorem `prefix_balance` follows by summing the decoded coefficients and applying the checked Foundation identity `wordSum_output`. In `actual_prefix_bits`, the word b recovers the original carries and r(i)=D(i)+9 b(i+1) recovers every original source coefficient. Conversely `split_reconstruction` proves equality at every physical successor digit, including its leading digit. Positivity and ordinary realization follow by the Foundation theorem `valid_word_realizable`. This result does not by itself decide the same-width case.
 
 [All four endpoints](logs/PrefixInverse-01) passed on the first attempt in 1.658, 0.942 and 0.979 seconds. All report only propext, Classical.choice and Quot.sound.
+
+## Extension 16. Exact same-width inverse on a prescribed number
+
+[GrowthFrame](P196/Direct196Overflow/GrowthFrame.lean.txt) and [PaddedStep](P196/Direct196Overflow/PaddedStep.lean.txt) reduce the same-width problem to the verified growing decoder without enumerating possible cuts or alternative splittings of the requested output. For any W-digit m with canonical digits p, form
+
+    M = 10^(W+4) + 100 m + 10.
+
+In units-first order the digits of M are 0,1, the W digits of m, and 0,0,1. A source row r for m extends to a symmetric row for M by adding 10,0 on its low end and 0,10 on its high end. Theorem `frame_value` proves the precise numerical identity. The padded source has width W+4 and the padded output has width W+5.
+
+Theorem `flat_successor_iff` says m has a positive W-digit predecessor iff the Extension 15 test passes on M and the recovered coefficient at index 2 is positive. The two outer recovered coefficients are 10 and 0 automatically by `padded_head`. Removing the two pairs leaves a valid active width-W row with nonzero head. Theorems `flat_exact` and `flat_valid` recover this same row in both directions. The positive head is part of the criterion. These results fix the entire numeral m, whereas the separate work on same-width mirrored-sum targets allows distinct digit splittings.
+
+The [original attempt](logs/GrowthFrame-01) left a shifted lambda unreduced in the reflection step. The [corrected four endpoints](logs/GrowthFrame-02) passed in 5.960, 1.890 and 0.434 seconds. The [successor module's six endpoints](logs/PaddedStep-01) passed on the first attempt in 1.683, 0.424 and 1.487 seconds. The audit reports only subsets of propext, Classical.choice and Quot.sound.
