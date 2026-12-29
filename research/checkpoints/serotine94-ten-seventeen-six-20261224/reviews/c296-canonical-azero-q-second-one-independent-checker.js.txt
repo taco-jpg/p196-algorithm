@@ -1,0 +1,131 @@
+function review(I,U) {
+const checks=[],ck=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+const same=U.eq,norm=s=>s.replace(/\s+/g," ").trim(),ident=(s,p)=>typeof s==="string"&&U.git(s)===p.blob&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+for(const[k,a]of Object.entries(I))ck("complete ordinary input identity: "+k,ident(a.raw,a.pin));
+const J=k=>JSON.parse(I[k].raw),C=J("contract"),P=J("parent"),R=J("parent_peer"),H=J("parent_handoff"),E=J("finite");
+const S=I.cut_source.raw,T=I.second_source.raw,nodes=C.complete_context.nodes;
+const header=(t,n)=>{const i=t.indexOf("theorem "+n),j=t.indexOf(" := by",i);return i<0||j<0?null:t.slice(i,j);};
+const decl=(t,n)=>{const m=new RegExp("^(?:private )?(?:theorem|def|structure|abbrev) "+n+"\\b","m").exec(t);if(!m)return null;const r=t.slice(m.index),q=r.slice(1).search(/\n(?=\/--|\/-!|(?:private )?(?:theorem|def|structure|abbrev|inductive|end)\b)/);return(q<0?r:r.slice(0,q+1)).trimEnd();};
+const binders=h=>{const t=h.slice(h.indexOf("\n"));let i=0,out=[];while(i<t.length){while(i<t.length&&/\s/.test(t[i]))i++;if(t[i]!=="(")break;const start=++i;let d=1;while(i<t.length&&d){if(t[i]==="(")d++;if(t[i]===")")d--;i++;}const v=t.slice(start,i-1),j=v.indexOf(":");if(d||j<0)throw Error("binder parser");out.push(...v.slice(0,j).trim().split(/\s+/));}return out;};
+const specs=[["cut_source","cut_audit","actual_seven_four_one_impossible",6],["second_source","second_audit","actual196_one_ten_nine_azero_q_second_one",18]];
+ck("selected two modules and full6/full18 counts",C.new_modules.length===2&&same(C.explicit_input_counts,[6,18])&&C.total_explicit_inputs===24);
+specs.forEach(([sk,ak,name,count],i)=>{
+ const m=C.new_modules[i],f=C.interfaces[i],src=I[sk].raw,aud=I[ak].raw,h=header(src,name);
+ ck("selected complete source/audit mirror "+name,m.complete_text===src&&m.complete_audit===aud&&ident(src,m.pin)&&ident(aud,m.audit));
+ ck("complete public header "+name,h===f.complete_source_header);
+ ck("all explicit inputs "+name,f.explicit_inputs===count&&binders(h).length===count&&same(binders(h),f.ordered_inputs));
+ ck("literal full imported audit type "+name,aud.includes(f.complete_audit_header)&&norm(f.complete_audit_header.replace(/^example/,"theorem "+name))===norm(h));
+ ck("ordered imported application "+name,norm(aud).includes(norm(f.complete_audit_application))&&norm(f.complete_audit_application)===name+" "+f.ordered_inputs.join(" "));
+ ck("qualified axiom query "+name,aud.includes(f.axiom_query)&&f.axiom_query==="#print axioms "+f.name);
+ ck("strict exact options "+name,[src,aud].every(t=>t.includes("set_option autoImplicit false")&&t.includes("set_option Elab.async false")));
+ ck("one full audit endpoint "+name,(aud.match(/^example\b/gm)||[]).length===1&&(aud.match(/^#print axioms /gm)||[]).length===1);
+});
+ck("no proof escape or extra tactic import",C.new_modules.every(m=>!/\b(sorry|admit|native_decide|by_contra)\b|^axiom\b/m.test(m.complete_text.replace(/\/-[\s\S]*?-\//g,""))));
+ck("whole129 parent records literal",P.complete_context.nodes.length===129&&same(nodes.slice(0,129),P.complete_context.nodes));
+ck("whole213 parent project edges literal",P.complete_context.project_edges.length===213&&same(C.complete_context.project_edges.slice(0,213),P.complete_context.project_edges));
+ck("whole old external Std edges literal",same(C.complete_context.external_edges,P.complete_context.external_edges)&&C.complete_context.external_edges.length===3);
+ck("exact two appended source nodes",same(nodes.slice(129),C.new_modules));
+const edges=C.new_modules.flatMap(m=>[...m.complete_text.matchAll(/^import (\S+)$/gm)].map(x=>({from:m.module,to:x[1]})));
+ck("four appended import edges exact",edges.length===4&&same(C.complete_context.project_edges.slice(213),edges));
+ck("131 unique nodes and217 unique project edges",nodes.length===131&&new Set(nodes.map(n=>n.module)).size===131&&C.complete_context.project_edges.length===217&&new Set(C.complete_context.project_edges.map(e=>e.from+"|"+e.to)).size===217);
+const names=new Set(nodes.map(n=>n.module)),bodies=nodes.filter(n=>typeof n.complete_text==="string"),meta=nodes.filter(n=>typeof n.complete_text!=="string");
+ck("all project edges resolve",C.complete_context.project_edges.every(e=>names.has(e.from)&&names.has(e.to)));
+ck("34 complete bodies and97 historical metadata records",bodies.length===34&&meta.length===97&&same(C.complete_context.counts,{nodes:131,project_edges:217,external_edges:3,complete_bodies:34,metadata_only:97}));
+ck("every embedded source body authenticates",bodies.every(n=>ident(n.complete_text,n.pin||n.source)));
+ck("every embedded audit authenticates",bodies.filter(n=>n.complete_audit).every(n=>ident(n.complete_audit,n.audit)));
+ck("all historical metadata records remain literal",meta.every(n=>same(n,P.complete_context.nodes.find(p=>p.module===n.module))));
+ck("whole parent subject exact",same(C.whole_parent.pin,I.parent.pin)&&C.whole_parent.all129_parent_node_records_literal===true);
+ck("genuine parent162 binds exact source-only subject",same(R.subject,I.parent.pin)&&R.check_count===162&&R.assessment_count===14&&R.all_checks_pass===true&&R.blocking_findings.length===0);
+ck("contract external parent handoff exact",same(C.whole_parent.independent_review.blob,I.parent_handoff.pin.blob)&&H.subject.blob===I.parent.pin.blob);
+const extra=C.additional_complete_accepted_API_reads;
+ck("all four additional complete API reads authenticate",extra.length===4&&extra.every(a=>ident(a.text,a.pin)));
+ck("all extra API identities already occur in retained context",extra.every(a=>nodes.some(n=>(n.pin||n.source).blob===a.pin.blob&&(n.pin||n.source).bytes===a.pin.bytes&&(n.pin||n.source).sha256===a.pin.sha256)));
+const node=m=>nodes.find(n=>n.module===m),body=m=>node(m).complete_text;
+for(const[k,m]of [["slice01","P196.Actual196FourteenSourceNineReturnSlice01"],["slice02","P196.Actual196FourteenSourceNineReturnSlice02"],["previous_columns","P196.Direct196Overflow.ZeroGapASecondActual"]])
+ ck("ordinary old API body joins exact historical source: "+m,ident(I[k].raw,node(m).source||node(m).pin));
+const owning={
+ incoming:decl(body("P196.Direct196Nongrowth.FiveThirteenTwoBitIncoming"),"FiveThirteenIncomingData"),
+ older_prefix:decl(body("P196.Direct196Nongrowth.FiveThirteenGrowingOlderPrefix"),"FiveThirteenGrowingOlderPrefixData"),
+ q_growth:decl(body("P196.Direct196Nongrowth.CanonicalOneTenNineAZeroQGrowth"),"CanonicalOneTenNineAZeroQGrowthData"),
+ e_zero:decl(body("P196.Direct196Nongrowth.CanonicalOneTenNineAZeroEZero"),"CanonicalOneTenNineAZeroEZeroData"),
+ new_carrier:decl(T,"CanonicalOneTenNineAZeroQSecondOneData")};
+ck("all five owning definitions complete",Object.values(owning).every(x=>typeof x==="string"&&x.length>100));
+
+const cut=header(I.slice02.raw,"actual_three_twelve_small_impossible");
+const previous=header(I.previous_columns.raw,"previous_columns");
+const positive=header(I.slice01.raw,"actual_width_four_positive");
+const image=header(I.slice01.raw,"image_three");
+ck("old small-third cut is exact full8 with width4 and v<8",norm(cut)===norm("theorem actual_three_twelve_small_impossible (t L v : Nat) (d : Nat → Nat) (hL : 4 ≤ L) (hv : v < 8) (hd : Canonical (orbit 196 t) d L) (hp : wordPrefix (columnSum d L) 3 = [3,12,v]) : False"));
+ck("previous_columns requires positive time and same canonical target",norm(previous).includes(norm("(t L : Nat) (d : Nat → Nat) (ht : 0 < t) (hcan : Canonical (orbit 196 t) d L) : ∃ e K, Canonical (orbit 196 (t - 1)) e K ∧ nextWidth (columnSum e K) K = L ∧ ∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i")));
+ck("positive-time API takes exactly original width4",norm(positive).includes(norm("(hL : 4 ≤ L) (hd : Canonical (orbit 196 t) d L) : 0 < t")));
+ck("image_three consumes the same all-index column map",norm(image).includes(norm("(hL : 3 ≤ L) (hcols : ∀ i, i < L → nextColumns q K i = columnSum d L i) : wordPrefix (nextColumns q K) 3 = wordPrefix (columnSum d L) 3")));
+const fast=extra.find(a=>a.pin.blob==="33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8").text;
+const fastArith=extra.find(a=>a.pin.blob==="a5e80f654296ce09aae0d129ece2f3448e74c8b4").text;
+const actual=extra.find(a=>a.pin.blob==="bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647").text;
+ck("actual projection returns target-first complete compatibility",norm(header(actual,"actual_longCompatible")).includes(norm("(ha : Admissible L q) (hk0 : 0 < k) (hk : k ≤ L) : SevenColumn.LongCompatible (wordPrefix (nextColumns q L) k) (wordPrefix q k)")));
+ck("existing completeness returns same source prefix in pred2",norm(header(fast,"longCompatible_mem_pred2")).includes(norm("{p s : List Nat} (h : LongCompatible p s) : s ∈ pred2 p")));
+ck("accepted API namespaces are opened by selected source",S.includes("Agent124.FastPred")&&S.includes("SevenColumnProjection")&&S.includes("Actual196FourteenSourceNineReturnSlice"));
+ck("new finite evidence binds same source private lemma",same(E.lean_counterpart.source,C.new_modules[0].pin)&&E.lean_counterpart.private_lemma==="incoming_checked");
+ck("exact finite evidence binds all three algorithm identities",same(E.implementation_sources,extra.slice(0,3).map(a=>a.pin)));
+ck("exact semantic projection identity bound in finite evidence",same(E.reused_semantics.source,extra[3].pin)&&E.reused_semantics.theorem==="SevenColumnProjection.actual_longCompatible");
+const finite=eval(E.program);
+ck("complete finite inverse evaluation reproduces selected output",same(finite,E.complete_output));
+ck("new inverse has precisely one three-column candidate",same(finite,{target:[7,4,1],predecessors:[[3,12,0]]}));
+ck("finite algorithm retains exact Nat-subtraction no-overflow candidate",norm(fastArith).includes(norm("(v + 10 * (b + y) - x - z) / 2"))&&E.program.includes("div(sub(sub(v+10*(b+y),x),z),2)"));
+ck("finite algorithm retains exact Nat-subtraction growing candidate",norm(fastArith).includes(norm("(v + 10 * y - prev - z) + 10 * b - x"))&&E.program.includes("sub(sub(sub(v+10*y,prev),z)+10*b,x)"));
+ck("all four carry pairs and both modes retained",E.program.includes("[[0,0],[0,1],[1,0],[1,1]]")&&E.program.includes("const no=noPred(p,0,0).filter")&&E.program.includes("no.concat(ovTail("));
+ck("finite growing terminal guard literal",norm(fast).includes(norm("cond (Nat.beq (a / 10) y || Nat.beq ((a + 1) / 10) y) [[]] []"))&&E.program.includes("div(prev,10)===y||div(prev+1,10)===y"));
+ck("kernel counterpart is an explicit private finite equality",norm(S).includes(norm("private theorem incoming_checked : pred2 [7,4,1] = [[3,12,0]] := by decide +kernel")));
+ck("finite evidence retains NOT_RUN boundary",E.status==="COMPUTATIONAL_EVIDENCE_ONLY_NOT_NATIVE"&&E.lean_counterpart.method.includes("NOT_RUN"));
+const cutSteps=[
+["positive time before same predecessor","have positive := actual_width_four_positive t L d fit can"],
+["one existing predecessor API","ZeroGapASecondActual.previous_columns t L d positive can"],
+["same predecessor admissibility","have ha : Admissible K q := canonical_admissible _ _ _ canE"],
+["same width map","change nextWidth q K = L at width"],
+["width upper bound before fit3","have widthBound : nextWidth q K ≤ K + 1 := by"],
+["fit3 derived","have fitK : 3 ≤ K := by omega"],
+["same whole column map","have emitted := (image_three q K L d (by omega) columns).trans prefixData"],
+["complete compatibility without distinctness premise","have compatible := actual_longCompatible q K 3 ha (by decide) fitK"],
+["same emitted prefix substitution","rw [emitted] at compatible"],
+["existing completeness","have member := longCompatible_mem_pred2 compatible"],
+["new finite equality applied","rw [incoming_checked] at member"],
+["singleton membership yields exact same source","have source : wordPrefix q 3 = [3,12,0] := by simpa using member"],
+["same folded prefix","have sourcePrefix : Prefix q K 3 12 0 := ⟨fitK, first, second, third⟩"],
+["width5 by existing reflection lemma","have fitFive := prefix_width_ge_five q K 3 12 0 ha sourcePrefix (by decide) (by decide)"],
+["old cut at zero on original canonical predecessor","exact actual_three_twelve_small_impossible (t - 1) K 0 e (by omega) (by decide) canE source"]
+];
+cutSteps.forEach(([name,s])=>ck("full6 "+name,norm(S).includes(norm(s))));
+ck("one predecessor witness and no separate choice",S.split("previous_columns").length===2&&!S.includes("canonical_exists")&&!S.includes("Classical.choose"));
+ck("width5 is introduced before old width4 call",S.indexOf("have fitFive")<S.indexOf("exact actual_three_twelve_small_impossible"));
+ck("whole prior qGrowth carrier retained in new data",norm(owning.new_carrier).includes(norm("CanonicalOneTenNineAZeroQGrowthData K k l m n o p q r LK LL LM LN LO LP LQ LR ∧")));
+ck("original two guards retained exactly",norm(owning.new_carrier).includes(norm("(carry (columnSum n LN) LN = 0 → carry (columnSum n LN) 2 = 0 →")));
+ck("only second bit and SAME r prefix appended",norm(owning.new_carrier).endsWith(norm("carry (columnSum q LQ) 2 = 1 ∧ Prefix (columnSum r LR) LR 7 8 11)")));
+ck("whole data returned before branch proof",T.includes("refine ⟨data, ?_⟩"));
+ck("q-growth parent exposes low3 and whole prefix data",norm(owning.q_growth).includes(norm("carry (columnSum q LQ) LQ = 1 ∧ carry (columnSum q LQ) 3 = 0 ∧ FiveThirteenGrowingOlderPrefixData (columnSum p LP) (columnSum q LQ) (columnSum r LR) LP LQ LR 0")));
+ck("older prefix first field is exact one-edge incoming",norm(owning.older_prefix).includes(norm("FiveThirteenIncomingData q p LQ LP 0 E ∧ Admissible LR r ∧ PhysicalStep r q LR LQ ∧")));
+ck("incoming first field is admissible q and sixth is width4",norm(owning.incoming).includes(norm("Admissible LQ q ∧ PhysicalStep q p LQ LP ∧ Prefix p LP 5 13 (11 + B + 4 * E) ∧ B ≤ 1 ∧ E ≤ 1 ∧ 4 ≤ LQ ∧")));
+ck("same retained canonical r is first Ezero field",norm(owning.e_zero).includes(norm("Canonical (orbit 196 (K - 9)) r LR ∧")));
+const secondSteps=[
+["same original branch","have current := data.2 nNG aZero"],
+["old low3 bit","have lowThird := current.2.1"],
+["whole old prefix packet","have ports := current.2.2"],
+["same incoming first field","have incoming := ports.1"],
+["same admissible q","have haQ := incoming.1"],
+["correct sixth conjunction width projection","have fitQ : 4 ≤ LQ := incoming.2.2.2.2.2.1"],
+["bit bound at index2 on same q","have bit := carry_bounded (columnSum q LQ) LQ haQ.2.2.1 2 (by omega)"],
+["same full prefix and reflected tail retained","⟨_incoming, _haR, _rq, _qG, _rNG, _widthR, fitR, prefixR, _rest⟩"],
+["zero arm exact same741 prefix","simpa only [zero, lowThird, Nat.mul_zero, Nat.add_zero] using prefixR"],
+["canonical cut uses original canR and original time","(K - 9) LR r fitR data.1.1"],
+["wordPrefix adapter uses original target components","rw [Actual196FourteenSourceNineReturnSlice.prefix_three, target.2.1, target.2.2.1, target.2.2.2]"],
+["one arm exact same7811 prefix","simpa only [secondOne, lowThird, Nat.mul_one, Nat.mul_zero, Nat.add_zero, Nat.reduceAdd] using prefixR"],
+["only pair appended","exact ⟨secondOne, target⟩"]
+];
+secondSteps.forEach(([name,s])=>ck("full18 "+name,norm(T).includes(norm(s))));
+ck("full18 has no new word edge clock or width premise",binders(header(T,specs[1][2])).join(" ")==="K k l m n o p q r LK LL LM LN LO LP LQ LR data"&&!T.includes("canonical_exists")&&!T.includes("previous_columns")&&!T.includes("Classical.choose"));
+ck("whole original guards apply before second-bit split",T.indexOf("intro nNG aZero")<T.indexOf("by_cases zero"));
+ck("remaining7811 is explicitly open",C.semantic_boundaries.some(s=>s.includes("[7,8,11]")&&s.includes("open")));
+ck("no native or selected-scope promotion",C.status==="SOURCE_ONLY_NOT_RUN"&&C.native==="NOT_RUN"&&C.selected_native_scope_change===false);
+ck("historical parent custody qualification remains explicit",R.qualification.some(s=>s.includes("unresolved transport selection"))&&meta.length===97);
+const findings=checks.filter(c=>!c.pass);
+return{schema:"PI_C296_CANONICAL_AZERO_Q_SECOND_ONE_INDEPENDENT_SOURCE_CHECK_V1",status:findings.length?"FAIL":"PASS",check_count:checks.length,passed:checks.length-findings.length,failed:findings.length,checks,findings,public_interfaces:C.interfaces,context:C.complete_context.counts,parent_records:129,parent_edges:213,complete_owning_definitions:owning,exact_reused_API_headers:{old_small_cut:cut,previous_columns:previous,positive_time:positive,image_three:image,actual_longCompatible:header(actual,"actual_longCompatible"),complete_inverse:header(fast,"longCompatible_mem_pred2")},finite_evidence_reproduction:finite,native:"NOT_RUN",actions:{python:0,lean:0,official_replay:0,native:0,ref:0,original_endpoint:0,opaque_fetch:0,new_three_column_finite_evaluation:1,old_proof_execution:0}};
+}

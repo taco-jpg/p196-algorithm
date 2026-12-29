@@ -1,0 +1,72 @@
+{
+  "schema": "P196_FIXED12_CONDITIONAL298_BODY_BOUNDARY_R1_REPRODUCTION_V1",
+  "entry_point": "refineConditional298BodyBoundary(input,U)",
+  "complete_constructor": "function refineConditional298BodyBoundary(input,U) {\n\"use strict\";\nconst checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\nfunction ck(name,ok,evidence=null){checks.push({name,pass:ok===true,evidence});if(ok!==true)throw new Error(name);}\nfunction read(name){const b=input[name];ck(\"identity:\"+name,!!b&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256,b.pin);return b;}\nfunction pin(raw,path){return{path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}\nconst integration=read(\"integration\"),runner=read(\"runner\"),handoff=read(\"handoff\"),recipe=read(\"recipe\");\nconst old=JSON.parse(integration.raw),H=JSON.parse(handoff.raw),R=JSON.parse(recipe.raw),s=runner.raw;\nck(\"old integration\",H.artifacts.integration.pin.blob===integration.pin.blob);\nck(\"exact runner\",R.input_pins.R2_runner.blob===runner.pin.blob&&old.baseline.R2_runner.blob===runner.pin.blob);\nck(\"old742 recipe\",H.reproduction.author_check_count===742&&H.reproduction.recipe.blob===recipe.pin.blob);\nck(\"no executable successor\",old.actual_manifest===null&&old.actual_workflow===null&&old.READY_successor===null&&old.runner_successor===null);\nconst starts=[...s.matchAll(/^def ([A-Za-z_]\\w*)\\([^\\n]*\\):/gm)];\nconst oldBlocks=starts.map((m,i)=>({name:m[1],start:m.index,end:i+1<starts.length?starts[i+1].index:s.length}));\nconst edited=new Set(old.prospective_edit_boundary.allowed_existing_functions);\nconst oldProtected=oldBlocks.filter(f=>!edited.has(f.name)).map(f=>({name:f.name,bytes:U.bytes(s.slice(f.start,f.end)),sha256:U.sha256(s.slice(f.start,f.end))}));\nck(\"old57 exact extraction\",eq(oldProtected,old.prospective_edit_boundary.protected_function_bodies)&&oldProtected.length===57);\nfunction bodyEnd(start){\nlet cursor=s.indexOf(\"\\n\",start)+1,last=cursor;ck(\"header newline\",cursor>0);\nwhile(cursor<s.length){const next=s.indexOf(\"\\n\",cursor),end=next<0?s.length:next+1,line=s.slice(cursor,next<0?s.length:next);\nif(line.trim()!==\"\"&&!/^[ \\t]/.test(line))break;if(line.trim()!==\"\")last=end;cursor=end;}return last;\n}\nconst bodies=oldBlocks.map(f=>({...f,body_end:bodyEnd(f.start)}));\nconst protectedBodies=bodies.filter(f=>!edited.has(f.name)).map(f=>{ck(\"within old span:\"+f.name,f.body_end>f.start&&f.body_end<=f.end);const text=s.slice(f.start,f.body_end);ck(\"no dispatcher:\"+f.name,!text.includes('\\nif __name__==\"__main__\":'));return{name:f.name,bytes:U.bytes(text),sha256:U.sha256(text)};});\nck(\"same names\",eq(protectedBodies.map(f=>f.name),oldProtected.map(f=>f.name)));\nconst marker='if __name__==\"__main__\":\\n';ck(\"unique dispatcher\",s.split(marker).length===2);\nconst dispatcherStart=s.indexOf(marker),dispatcher=s.slice(dispatcherStart),collect=bodies.find(f=>f.name===\"collect\");\nck(\"collect ends before dispatcher\",collect.body_end===dispatcherStart);\nconst oldCall=\"        canonical279_remaining11_tail_R2_binding()\\n\";ck(\"unique mandatory call\",dispatcher.split(oldCall).length===2);\nconst callIndex=dispatcher.indexOf(oldCall),outside=dispatcher.slice(0,callIndex)+dispatcher.slice(callIndex+oldCall.length);\nck(\"stage dispatch literal\",outside.includes('        globals()[args.stage]()')&&outside.includes('choices=[\"preflight\",\"restore\",\"official_checker\",\"verify\",\"collect\"]'));\nconst changed=JSON.parse(integration.raw);\nchanged.prospective_edit_boundary.protected_function_bodies=protectedBodies;\nchanged.prospective_edit_boundary.dispatcher_boundary={status:\"FUTURE_CHANGE_BOUNDARY_ONLY_CURRENT_RUNNER_LITERAL\",source:runner.pin,source_start:dispatcherStart,complete_before:dispatcher,before:{bytes:U.bytes(dispatcher),sha256:U.sha256(dispatcher)},allowed_single_future_entry_span:{start:callIndex,before:oldCall,required_new_entry:\"EXACT_FUTURE_FIXED12_BINDING_NAME_PENDING\"},literal_outside_entry:{bytes:U.bytes(outside),sha256:U.sha256(outside)},parser_stage_choices_and_stage_dispatch_must_remain_literal:true,actual_dispatcher_patch_created:false};\nconst inverse=JSON.parse(U.canonical(changed));delete inverse.prospective_edit_boundary.dispatcher_boundary;inverse.prospective_edit_boundary.protected_function_bodies=old.prospective_edit_boundary.protected_function_bodies;\nck(\"whole inverse\",U.canonical(inverse)===integration.raw);ck(\"other metadata literal\",eq(inverse,old));\nck(\"scope\",changed.scope.fresh_modules===12&&changed.scope.endpoints===24&&changed.scope.full_explicit_inputs===340&&changed.scope.prior_selected_originals===279&&changed.scope.conditional_selected_originals===298);\nck(\"null evidence\",Object.values(changed.mandatory_pending).every(v=>v===null));\nck(\"proof loop\",changed.prospective_edit_boundary.proof_process_loop.bytes===3310&&U.sha256(changed.prospective_edit_boundary.proof_process_loop.complete_source)===changed.prospective_edit_boundary.proof_process_loop.sha256);\n\nconst path=\"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c296-fixed12-conditional298-function-body-boundary-R1-controller-contract-PREPARATION_ONLY.json\",raw=U.canonical(changed),selected={pin:pin(raw,path),raw};\nconst conservation={schema:\"P196_FIXED12_CONDITIONAL298_BODY_BOUNDARY_R1_CONSERVATION_V1\",status:\"METADATA_ONLY_NO_CURRENT_RUNNER_CHANGE\",old_handoff:handoff.pin,old_recipe:recipe.pin,old_integration:integration.pin,new_integration:selected.pin,exact_runner:runner.pin,operations:[{op:\"replace\",path:\"/prospective_edit_boundary/protected_function_bodies\",before:old.prospective_edit_boundary.protected_function_bodies,after:protectedBodies},{op:\"add\",path:\"/prospective_edit_boundary/dispatcher_boundary\",before_present:false,after:changed.prospective_edit_boundary.dispatcher_boundary}],complete_old_integration:integration.raw,complete_new_integration:raw,whole_inverse_exact:U.canonical(inverse)===integration.raw,original_constructor_and_recipe_unchanged:true,original742_author_credit:\"REUSED_SEPARATELY_NOT_REEXECUTED_BY_THIS_BOUNDED_PATCH\",old_function_count:oldProtected.length,new_function_count:protectedBodies.length,old_collect:oldProtected.find(f=>f.name===\"collect\"),new_collect:protectedBodies.find(f=>f.name===\"collect\"),dispatcher:changed.prospective_edit_boundary.dispatcher_boundary.before,untouched_selected_artifacts:{selection:H.artifacts.selection.pin,registry:H.artifacts.registry.pin,conservation:H.artifacts.conservation.pin},source_audit_original_scope_changes:0,actual_runner_changes:0,Python:\"NOT_RUN\",native:\"NOT_RUN\",ref_changes:0,original_endpoint_calls:0};\nconst cr=U.canonical(conservation),conservationOutput={pin:pin(cr,\"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c296-fixed12-conditional298-function-body-boundary-R1-conservation.json\"),raw:cr};\nreturn{selected,conservation:conservationOutput,result:{schema:\"P196_FIXED12_CONDITIONAL298_BODY_BOUNDARY_R1_AUTHOR_RESULT_V1\",author:\"/root/verification_route\",check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),checks,old742_author_credit:\"SEPARATE\",outputs:{integration:selected.pin,conservation:conservationOutput.pin},protected_function_count:57,old_collect:conservation.old_collect,new_collect:conservation.new_collect,dispatcher:conservation.dispatcher,whole_inverse_exact:true,subject_runtime_changes:0,Python:\"NOT_RUN\",native:\"NOT_RUN\"}};\n}",
+  "complete_integrity": "(() => {\n  function bytes(s){let n=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);n+=c<128?1:c<2048?2:c<65536?3:4;i+=c>65535?2:1;}return n;}\n  function put(s,a){let j=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);i+=c>65535?2:1;if(c<128)a[j++]=c;else if(c<2048){a[j++]=192|(c>>6);a[j++]=128|(c&63);}else if(c<65536){a[j++]=224|(c>>12);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}else{a[j++]=240|(c>>18);a[j++]=128|((c>>12)&63);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}}return a;}\n  function utf8(s){return put(s,new Uint8Array(bytes(s)));}\n  function padded(s){const n=bytes(s),a=put(s,new Uint8Array(Math.ceil((n+9)/64)*64));a[n]=128;const hi=Math.floor(n/536870912),lo=(n*8)>>>0;let j=a.length-8;for(let k=24;k>=0;k-=8)a[j++]=(hi>>>k)&255;for(let k=24;k>=0;k-=8)a[j++]=(lo>>>k)&255;return a;}\n  const K=[],H0=[];for(let p=2;K.length<64;p++){let prime=true;for(let d=2;d*d<=p;d++)if(p%d===0){prime=false;break;}if(prime){if(H0.length<8)H0.push((Math.sqrt(p)%1*4294967296)|0);K.push((Math.cbrt(p)%1*4294967296)|0);}}\n  const hex=h=>Array.from(h,x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n  const rr=(x,n)=>(x>>>n)|(x<<(32-n));\n  function sha256(s){const a=padded(s),H=new Int32Array(H0),w=new Int32Array(64);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0;}let [b,c,d,e,f,g,h,j]=H;for(let i=0;i<64;i++){const t1=(j+(rr(f,6)^rr(f,11)^rr(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((rr(b,2)^rr(b,13)^rr(b,22))+((b&c)^(b&d)^(c&d)))|0;j=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=b;b=(t1+t2)|0;}const v=[b,c,d,e,f,g,h,j];for(let i=0;i<8;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const rol=(x,n)=>(x<<n)|(x>>>(32-n));\n  function sha1(s){const a=padded(s),H=new Int32Array([0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]),w=new Int32Array(80);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [b,c,d,e,f]=H;for(let i=0;i<80;i++){let F,K;if(i<20){F=(c&d)|(~c&e);K=0x5a827999;}else if(i<40){F=c^d^e;K=0x6ed9eba1;}else if(i<60){F=(c&d)|(c&e)|(d&e);K=0x8f1bbcdc;}else{F=c^d^e;K=0xca62c1d6;}const t=(rol(b,5)+F+f+K+w[i])|0;f=e;e=d;d=rol(c,30);c=b;b=t;}const v=[b,c,d,e,f];for(let i=0;i<5;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const norm=x=>Array.isArray(x)?x.map(norm):(x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x);\n  return {utf8,bytes,sha256,sha1,git:s=>sha1(\"blob \"+bytes(s)+\"\\0\"+s),canonical:x=>JSON.stringify(x,null,2)+\"\\n\",eq:(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b))};\n})()",
+  "input_pins": {
+    "integration": {
+      "blob": "b99878d62466cb506cb8f00e76947947b3b0948f",
+      "bytes": 23144,
+      "sha256": "3e26ac80c157ecdc9cf48b2bd1850896e14c678d1a626869eb36b468abd65fa2",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c295-canonical-four-nine-fixed12-conditional298-controller-contract-PREPARATION_ONLY.json"
+    },
+    "runner": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-remaining11-current279-tail-R2-runner-PREPARATION_ONLY.py.txt",
+      "blob": "ab0b27e1a985165886a307f4d1d6b410a7a388ab",
+      "bytes": 683186,
+      "sha256": "20896bb8bd773b454381c4f2b57de9aed1eaa56d031791533c3f5995cbb85533"
+    },
+    "handoff": {
+      "blob": "92f3e605a5c9e2c612142b2f1e27e2eeea7eca71",
+      "bytes": 20492,
+      "sha256": "13fe97816721f2f47f3ae3118e70e95452a90577ada14d5e4a68ff4613d1d888",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c295-canonical-four-nine-fixed12-conditional298-complete-handoff.json"
+    },
+    "recipe": {
+      "blob": "18cf62694651da31df7f31a63d5860d04e973411",
+      "bytes": 40845,
+      "sha256": "a14190ac5b81e77620a39733d71cd88494c93198ad983893722e85a9d39081a2",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c295-canonical-four-nine-fixed12-conditional298-complete-reproduction.json"
+    }
+  },
+  "expected_outputs": {
+    "integration": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c296-fixed12-conditional298-function-body-boundary-R1-controller-contract-PREPARATION_ONLY.json",
+      "blob": "9e80c2d144885f21c30d508b830495c14c7a50c5",
+      "bytes": 24889,
+      "sha256": "4979a65f56aa02ad980d1770ec9bd20484e3130a26b7e88c185eea171e4f8465"
+    },
+    "conservation": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c296-fixed12-conditional298-function-body-boundary-R1-conservation.json",
+      "blob": "d5d01e36a1d55041b6f2236393d1250f6c13e02a",
+      "bytes": 78786,
+      "sha256": "90e85a74eb6affe3ab2869d6b0e2e2d37cf8fc386dac2320be9e1f49b55064f0"
+    },
+    "author_result": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c296-fixed12-conditional298-function-body-boundary-R1-author-result.json",
+      "blob": "c109c5fcf278719d0b34c5cbd1c7fc66d8abae3f",
+      "bytes": 22953,
+      "sha256": "97c9f44bd906e7ad332b11d579c7cc8b691a2c8a552409d701350cc71d564913"
+    }
+  },
+  "composition": {
+    "first": {
+      "blob": "18cf62694651da31df7f31a63d5860d04e973411",
+      "bytes": 40845,
+      "sha256": "a14190ac5b81e77620a39733d71cd88494c93198ad983893722e85a9d39081a2",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c295-canonical-four-nine-fixed12-conditional298-complete-reproduction.json"
+    },
+    "first_entry": "buildCanonicalFixed12Conditional298(input,U)",
+    "first_preserved": true,
+    "second_entry": "refineConditional298BodyBoundary(input,U)",
+    "second_replaces_only": "integration metadata",
+    "unchanged_outputs": [
+      "selection",
+      "registry",
+      "conservation"
+    ]
+  },
+  "historical_author742": "REUSED_SEPARATELY",
+  "Python": "NOT_RUN",
+  "native": "NOT_RUN"
+}

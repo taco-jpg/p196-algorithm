@@ -1,0 +1,1704 @@
+{
+  "checker": "(() => {\nfunction treeHash(entries,U){\nfunction sha1Bytes(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);a[n]=128;let pos=a.length-8;const hi=Math.floor(n/536870912),lo=(n*8)>>>0;for(let k=24;k>=0;k-=8)a[pos++]=(hi>>>k)&255;for(let k=24;k>=0;k-=8)a[pos++]=(lo>>>k)&255;const H=new Int32Array([0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]),w=new Int32Array(80),rol=(x,k)=>(x<<k)|(x>>>(32-k));for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let[b,c,d,e,f]=H;for(let i=0;i<80;i++){let F,K;if(i<20){F=(c&d)|(~c&e);K=0x5a827999;}else if(i<40){F=c^d^e;K=0x6ed9eba1;}else if(i<60){F=(c&d)|(c&e)|(d&e);K=0x8f1bbcdc;}else{F=c^d^e;K=0xca62c1d6;}const t=(rol(b,5)+F+f+K+w[i])|0;f=e;e=d;d=rol(c,30);c=b;b=t;}const v=[b,c,d,e,f];for(let i=0;i<5;i++)H[i]=(H[i]+v[i])|0;}return Array.from(H,x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");}\nconst cmp=(a,b)=>{const A=U.utf8(a.path+(a.type===\"tree\"?\"/\":\"\")),B=U.utf8(b.path+(b.type===\"tree\"?\"/\":\"\"));for(let i=0;i<Math.min(A.length,B.length);i++)if(A[i]!==B[i])return A[i]-B[i];return A.length-B.length;};\nconst parts=entries.slice().sort(cmp).map(e=>{if(!/^[0-9a-f]{40}$/.test(e.sha))throw Error(\"tree child hash\");const pre=U.utf8(e.mode.replace(/^0+/,\"\")+\" \"+e.path+\"\\0\"),out=new Uint8Array(pre.length+20);out.set(pre);for(let i=0;i<20;i++)out[pre.length+i]=parseInt(e.sha.slice(2*i,2*i+2),16);return out;});\nconst len=parts.reduce((s,p)=>s+p.length,0),header=U.utf8(\"tree \"+len+\"\\0\"),all=new Uint8Array(header.length+len);all.set(header);let offset=header.length;for(const p of parts){all.set(p,offset);offset+=p.length;}return sha1Bytes(all);\n}\nfunction review(I,U){\nconst checks=[],ck=(name,pass,detail)=>checks.push({name,pass:pass===true,...(detail===undefined?{}:{detail})});\nconst eq=U.eq,clean=p=>({path:p.path,blob:p.blob,bytes:p.bytes,sha256:p.sha256}),content=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;\nconst ident=(raw,p)=>typeof raw===\"string\"&&U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;\nfor(const[k,v]of Object.entries(I))ck(\"complete selected ordinary input: \"+k,ident(v.raw,v.pin));\nconst J=k=>JSON.parse(I[k].raw),D=J(\"descriptor\"),A=J(\"assembly\"),M=J(\"manifest\"),W=I.workflow.raw,DATA=J(\"DATA\"),DH=J(\"DATA_handoff\"),H=J(\"control_handoff\"),SP=J(\"source_peer\"),P=J(\"proposal\"),C=J(\"controls\"),S=J(\"selection\"),O=J(\"old_manifest\"),PF=J(\"parent_files\"),R=J(\"root_receipt\"),TM=J(\"tree_metadata\"),OBS=J(\"observations\"),READ=J(\"manifest_readback\"),REP=J(\"root_reproduction\");\nconst candidate=\"64a9f790887d591f3e540e00d60fd030ba694a00\",tree=\"0f74a9f5754083857729b075ce7f6842ac2f5c90\",parent=\"6946050cd06320222e3fa3e1a631cdedfdf0d834\",parentTree=\"8fbfd4c65ec6f509880834ff1f33432643db94b9\";\nconst commit=JSON.parse(OBS.candidate_commit.complete_raw),parentCommit=JSON.parse(OBS.parent_commit.complete_raw),rootTree=JSON.parse(OBS.candidate_root_tree.complete_raw);\nck(\"actual immutable commit and sole fixed parent\",commit.sha===candidate&&commit.tree.sha===tree&&eq(commit.parents.map(x=>x.sha),[parent]));\nck(\"actual parent commit tree exact\",parentCommit.sha===parent&&parentCommit.tree.sha===parentTree);\nck(\"actual root tree independently read\",rootTree.sha===tree&&rootTree.truncated===false);\nck(\"root receipt binds exact actual candidate\",eq(R.candidate,{commit:candidate,tree,parent})&&R.status.includes(\"EXACT\"));\nck(\"fixed parent agrees across proposal plan and DATA\",P.actual_parent.commit===parent&&P.actual_parent.tree===parentTree&&eq(A.parent,P.actual_parent)&&eq(DATA.subject.fixed_parent,P.actual_parent));\nck(\"genuine whole DATA189 and18 assessments exact\",DATA.genuine_independent_review===true&&DATA.whole_DATA===true&&DATA.check_count===189&&DATA.source_API_assessment_count===18&&DATA.all_checks_pass===true&&DATA.blocking_findings.length===0);\nck(\"DATA had no selected corrections\",DATA.subject_corrections.length===0&&DATA.source_corrections.length===0&&DATA.audit_corrections.length===0);\nck(\"DATA handoff binds exact receipt\",eq(DH.artifacts.receipt.pin,I.DATA.pin)&&DH.all_checks_pass===true&&DH.whole_DATA===true);\nck(\"actual invocation binds complete exact DATA without invented schema\",eq(D.expected_DATA.pin,I.DATA.pin)&&D.expected_DATA.schema===DATA.schema&&eq(D.expected_DATA.complete_receipt,DATA));\nck(\"DATA binds exact controller handoff and proposal\",eq(DATA.subject.handoff,I.control_handoff.pin)&&eq(DATA.subject.candidate_input,I.proposal.pin)&&eq(DATA.subject.controls,I.controls.pin));\nck(\"same scope all boundaries\",eq(A.scope,P.scope)&&eq(P.scope,C.scope)&&eq(C.scope,S.scope)&&eq(S.scope,DATA.scope));\nck(\"exact11/20/289 and279/285/331\",P.scope.fresh_modules===11&&P.scope.endpoints===20&&P.scope.explicit_inputs===289&&P.scope.original_modules===279&&P.known_originals===285&&P.registered_pool===331&&A.known_originals===285&&A.selected_originals===279&&A.registered_pool===331);\nck(\"original carriers41/30/2 and no current6 dependencies\",P.scope.archives===41&&P.scope.raw_intakes===30&&P.scope.reports===2&&P.scope.current6_dependencies===0&&P.scope.minimal_nodes===20&&P.scope.minimal_edges===31&&P.scope.minimal_originals===9);\nck(\"source PI68 exact and genuine\",SP.genuine_independent_review===true&&SP.check_count===68&&SP.assessment_count===12&&SP.all_checks_pass===true&&SP.blocking_findings.length===0&&SP.subject.source.blob===\"80d8190cedf4002d57db8e92b332c316d7b17f1f\");\nck(\"R2 source and unchanged audit agree across all gates\",eq(M.targets[0].source,SP.subject.source)&&eq(M.targets[0].audit,SP.subject.audit)&&eq(DATA.selected_source,SP.subject.source)&&eq(DATA.unchanged_audit,SP.subject.audit));\nck(\"selected target array exact\",eq(M.targets,P.targets)&&eq(M.targets,C.selected_targets)&&eq(M.targets,S.targets)&&eq(M.targets,A.targets));\nck(\"eleven unique modules and20 qualified endpoints\",M.targets.length===11&&new Set(M.targets.map(t=>t.module)).size===11&&M.targets.flatMap(t=>t.endpoints).length===20&&new Set(M.targets.flatMap(t=>t.endpoints)).size===20);\nck(\"other ten targets literal\",eq(M.targets.slice(1),O.targets.slice(1)));\nck(\"first target changes only source pin\",eq({...M.targets[0],source:O.targets[0].source},O.targets[0])&&eq(O.targets[0].source,SP.subject.old_source));\nck(\"all eleven audits imports and endpoints literal\",M.targets.every((t,i)=>eq(t.audit,O.targets[i].audit)&&eq(t.imports,O.targets[i].imports)&&eq(t.endpoints,O.targets[i].endpoints)));\nck(\"all execution and toolchain fields literal\",eq(M.execution,O.execution)&&eq(M.runtime,O.runtime)&&eq(M.policy,O.policy)&&eq(M.source_parser,O.source_parser));\nck(\"zero accepted rebuild replay project and canonical execution\",[\"accepted_dependency_source_rebuilds\",\"accepted_dependency_kernel_replays\",\"project_lake_build_commands\",\"canonical_verifier_commands\"].every(k=>M.execution[k]===0));\nck(\"exact scoped execution counts\",M.execution.native_targets===11&&M.execution.official_target_replays===11&&M.execution.fresh_target_imported_audit_processes===11&&M.execution.theorem_endpoints===20&&M.execution.full_explicit_audit_arguments===289&&M.execution.accepted_dependency_modules===279&&M.execution.selected_dependency_modules===279);\nck(\"resource caps unchanged exact\",M.execution.per_stage_wall_seconds===1200&&M.execution.maximum_address_space_bytes===8589934592&&M.execution.stack_bytes===67108864&&M.execution.affinity_cpus===1&&M.execution.lean_threads===1);\nck(\"full actual bytes match published root output pins\",eq(I.assembly.pin,R.outputs.assembly)&&eq(I.manifest.pin,R.outputs.manifest)&&eq(I.workflow.pin,R.outputs.workflow));\nck(\"root48 independently reproduced\",REP.check_count===48&&REP.all_checks_pass===true&&REP.checks.every(c=>c.pass===true)&&eq(REP.checks,R.root_checks)&&R.root_check_count===48);\nck(\"root48 reproduced all three exact output identities\",eq(REP.outputs,R.outputs)&&eq(REP.counts,R.counts)&&REP.complete_candidate_bindings_reproduced===13888);\nck(\"root constructor complete code selected\",eq(I.builder.pin,D.construction_support[0]));\nck(\"same exact integrity helper\",J(\"control_recipe\").integrity.complete_source.includes('git:s=>sha1(\"blob \"+bytes(s)+\"\\\\0\"+s)'));\nconst layerKey=\"remaining11_tail_width_four_R2\",L=M.provenance[layerKey];\nck(\"only specified manifest fields may change\",eq(P.allowed_manifest_changes,[\"targets[0].source\",\"files\",\"provenance.\"+layerKey])&&eq(A.allowed_manifest_changes,P.allowed_manifest_changes));\nconst inv=JSON.parse(I.manifest.raw);inv.targets=O.targets;inv.files=O.files;delete inv.provenance[layerKey];\nck(\"complete whole manifest inverse is byte exact\",U.canonical(inv)===I.old_manifest.raw);\nck(\"same top-level key order\",eq(Object.keys(M),Object.keys(O)));\nck(\"one additive provenance layer only\",!Object.hasOwn(O.provenance,layerKey)&&Object.keys(M.provenance).length===Object.keys(O.provenance).length+1);\nconst expectedLayer=JSON.parse(JSON.stringify(P.mandatory_provenance_layer));expectedLayer.independent_DATA=clean(I.DATA.pin);expectedLayer.actual_assembly=I.assembly.pin;\nck(\"new provenance is complete exact intended layer\",eq(L,expectedLayer));\nck(\"DATA bound by actual manifest and prior acyclic plan\",eq(L.independent_DATA,I.DATA.pin)&&eq(A.independent_DATA,I.DATA.pin)&&eq(R.independent_DATA,I.DATA.pin));\nck(\"plan bound exactly by manifest\",eq(L.actual_assembly,I.assembly.pin));\nck(\"plan selects exact source runner workflow controls\",eq(A.source,M.targets[0].source)&&eq(A.runner,I.runner.pin)&&eq(A.workflow_template,I.workflow_template.pin)&&eq(A.controls,I.controls.pin));\nck(\"plan carries exact constructor and inputs\",eq(A.construction_support,D.construction_support)&&eq(A.actual_paths,D.paths)&&eq(A.proposal,I.proposal.pin)&&eq(A.handoff,I.control_handoff.pin));\nck(\"acyclic plan has no later M or W content hash\",A.status===\"ACYCLIC_PREMANIFEST_EXACT_BINDING_PLAN\"&&!I.assembly.raw.includes(I.manifest.pin.blob)&&!I.assembly.raw.includes(I.manifest.pin.sha256)&&!I.assembly.raw.includes(I.workflow.pin.blob)&&!I.assembly.raw.includes(I.workflow.pin.sha256));\nck(\"root actual input descriptor remains outside candidate cycle\",!M.files.some(p=>p.path===I.descriptor.pin.path));\nconst operative=P.operative_alias_changes,exclude=[operative[1],operative[2],D.paths.manifest,D.paths.workflow],fm=new Map(M.files.map(p=>[p.path,p])),pm=new Map(PF.map(p=>[p.path,p]));\nck(\"exact three operative paths\",eq(operative,[\"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py\",\"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json\",\".github/workflows/serotine94-ten-seventeen-one.yml\"]));\nck(\"only four declared M/W self exclusions\",eq(A.manifest_self_exclusions,exclude)&&eq(R.manifest_self_exclusions,exclude)&&new Set(exclude).size===4&&exclude.every(p=>!fm.has(p)));\nck(\"complete13884 manifest files and13813 parent files unique\",M.files.length===13884&&fm.size===13884&&PF.length===13813&&pm.size===13813);\nck(\"exact current runner alias\",content(fm.get(operative[0]),I.runner.pin)&&fm.get(operative[0]).path===operative[0]);\nck(\"all nonoperative parent bindings literal\",PF.every(p=>operative.includes(p.path)||eq(fm.get(p.path),p)));\nck(\"all old manifest file bindings literal except runner\",O.files.every(p=>p.path===operative[0]?content(fm.get(p.path),I.runner.pin):eq(fm.get(p.path),p)));\nck(\"old immutable M and W remain exact\",eq(fm.get(I.old_manifest.pin.path),I.old_manifest.pin)&&eq(fm.get(S.pins.historical_executed_workflow.path),S.pins.historical_executed_workflow));\nck(\"all target source and audit tuples actual-bound\",M.targets.flatMap(t=>[t.source,t.audit]).every(p=>eq(fm.get(p.path),p)&&eq(pm.get(p.path),p)));\nck(\"all72 new preservation bindings exact and disjoint\",D.extra_pins.length===72&&A.extra_new_bindings.length===72&&new Set(D.extra_pins.map(p=>p.path)).size===72&&D.extra_pins.every(p=>!pm.has(p.path)&&eq(fm.get(p.path),clean(p)))&&eq(A.extra_new_bindings,D.extra_pins.map(clean).sort((a,b)=>a.path.localeCompare(b.path))));\nck(\"plan itself and complete DATA file-table-bound\",eq(fm.get(I.assembly.pin.path),I.assembly.pin)&&eq(fm.get(I.DATA.pin.path),I.DATA.pin));\nck(\"all runtime control pins resolve to exact actual rows\",[...Object.values(C.selected),...Object.values(S.pins),S.pins.source_peer].every(p=>eq(fm.get(p.path),p)));\nck(\"selection overlay and control layer resolve exactly\",eq(fm.get(I.selection.pin.path),I.selection.pin)&&eq(fm.get(I.controls.pin.path),I.controls.pin)&&eq(L.selection_overlay,I.selection.pin)&&eq(L.control_layer,I.controls.pin));\nconst gate=S.gate_directory;\nck(\"unchanged registry and READY aliases exact\",content(fm.get(gate+\"target-registry.json\"),S.pins.unchanged_registry)&&content(fm.get(gate+\"dependency-carriers.json\"),S.pins.unchanged_READY)&&eq(fm.get(gate+\"target-registry.json\"),pm.get(gate+\"target-registry.json\"))&&eq(fm.get(gate+\"dependency-carriers.json\"),pm.get(gate+\"dependency-carriers.json\")));\nck(\"all declared original and transport fields retain literal controls\",[\"runtime_caps\",\"policy\",\"source_parser\",\"transport_overlay\",\"transport_basis\",\"transport_preservation\",\"current277_module_record_projection_R1\",\"current277_terminal_local_path_R2\",\"original_restoration\"].every(k=>Object.hasOwn(C,k))&&eq(DATA.unchanged_inputs.READY,S.pins.unchanged_READY));\nck(\"selected runtime bodies exact\",C.complete_sources.runner===I.runner.raw&&C.complete_sources.workflow_template===I.workflow_template.raw&&C.complete_sources.addition===I.addition.raw);\nconst entry=\"\\n    try:\\n        canonical279_remaining11_tail_R2_binding()\\n        globals()[args.stage]()\";\nck(\"mandatory current R2 binding precedes every selected stage\",I.runner.raw.split(entry).length===2&&I.runner.raw.split(I.addition.raw).length===2);\nck(\"historical binder restores current manifest in finally\",I.addition.raw.includes(\"MANIFEST = historical_manifest\\n        canonical279_remaining11_binding()\\n    finally:\\n        MANIFEST, DEPS, TARGETS = current_manifest, current_deps, current_targets\"));\n\nconst template=I.workflow_template.raw,marker=\"__P196_MANIFEST_SHA256__\";\nck(\"one exact manifest slot and whole workflow rendering\",template.split(marker).length===2&&template.replace(marker,I.manifest.pin.sha256)===W);\nck(\"whole workflow inverse exact\",W.replace(I.manifest.pin.sha256,marker)===template);\nconst watches=[...W.matchAll(/^\\s+- '([^']+\\.lean\\.txt)'$/gm)].map(m=>m[1]),expectedWatches=M.targets.flatMap(t=>[t.source.path,t.audit.path]);\nck(\"all22 ordered unique target watches\",watches.length===22&&new Set(watches).size===22&&eq(watches,expectedWatches));\nck(\"terminal endpoint count20 and canonical false\",/acceptance\\[['\"]endpoint_count['\"]\\]\\s*==\\s*20/.test(W)&&/acceptance\\[['\"]canonical_verifier_invoked['\"]\\]\\s+is\\s+False/.test(W));\nck(\"fixture and strict shell retained by complete rendering\",W.includes(\"set -euo pipefail\")&&W.includes(\"synthetic\")&&W.includes(\"fixture\"));\nconst beforeSlot=template.indexOf(marker),outside=template.slice(0,beforeSlot)+template.slice(beforeSlot+marker.length);\nck(\"complete outside-render bytes exact\",U.bytes(outside)===12765&&U.sha256(outside)===\"dea0f50e6675118a3c5de7bac41d925da0e1b84129b22b274079eeb69c1a23f7\");\nck(\"actual full12-range readback binds this candidate and manifest\",READ.candidate===candidate&&eq(READ.pin,I.manifest.pin)&&READ.range_count===12&&READ.lines===140574&&READ.terminal_LF===true&&READ.full_identity_exact===true);\nconst manifestLines=I.manifest.raw.split(\"\\n\");ck(\"complete LF-terminated140574 lines\",manifestLines.length===140575&&manifestLines.pop()===\"\");\nlet nextLine=1;for(const part of READ.parts){const piece=manifestLines.slice(part.start-1,part.end).join(\"\\n\");ck(\"ordinary manifest range \"+part.index,part.start===nextLine&&part.end>=part.start&&part.end<=140574&&U.bytes(piece)===part.bytes&&U.sha256(piece)===part.sha256&&part.url.includes(\"/blob/\"+candidate+\"/\")&&part.url.endsWith(\"#L\"+part.start+\"-L\"+part.end));nextLine=part.end+1;}\nck(\"all ranges cover complete manifest without gaps\",nextLine===140575&&READ.parts.length===12);\nck(\"Git empty-tree functional control\",treeHash([],U)===\"4b825dc642cb6eb9a060e54bf8d69288fbee4904\");\nconst nodes=new Map(TM.complete_node_metadata.map(n=>[n.sha,n]));\nck(\"32 distinct complete tree metadata nodes\",nodes.size===32&&TM.complete_node_metadata.length===32&&TM.before===parentTree&&TM.after===tree);\nfor(const n of TM.complete_node_metadata)ck(\"exact Git tree-object identity \"+n.sha,n.truncated===false&&treeHash(n.tree,U)===n.sha);\nconst normEntry=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})});\nck(\"hashed root metadata equals independently observed actual root\",eq(nodes.get(tree).tree.map(normEntry),rootTree.tree.map(normEntry)));\nconst changes=[],unchanged=[],visited=new Set();let queue=[{prefix:\"\",before:parentTree,after:tree}];\nwhile(queue.length){const q=queue.pop(),na=q.before?nodes.get(q.before):null,nb=q.after?nodes.get(q.after):null;if(q.before&&!na||q.after&&!nb)throw Error(\"Missing changed subtree \"+q.prefix);if(na)visited.add(na.sha);if(nb)visited.add(nb.sha);const a=new Map((na?.tree||[]).map(e=>[e.path,e])),b=new Map((nb?.tree||[]).map(e=>[e.path,e]));\n for(const name of new Set([...a.keys(),...b.keys()])){const x=a.get(name),y=b.get(name),path=q.prefix+name;if(x&&y&&x.sha===y.sha&&x.mode===y.mode&&x.type===y.type){unchanged.push({path,sha:x.sha,type:x.type,mode:x.mode});continue;}if((!x||x.type===\"tree\")&&(!y||y.type===\"tree\")){queue.push({prefix:path+\"/\",before:x?.sha||null,after:y?.sha||null});continue;}if(x?.type===\"tree\"||y?.type===\"tree\")throw Error(\"File/tree type change\");changes.push({path,change:!x?\"ADD\":!y?\"DEL\":\"MOD\",before:x??null,after:y??null});}}\nchanges.sort((a,b)=>a.path.localeCompare(b.path));\nck(\"complete changed-subtree traversal consumes all32 nodes\",visited.size===32);\nck(\"independent whole delta matches published actual metadata\",eq(changes,TM.actual_delta)&&changes.length===78);\nck(\"exact75ADD3MOD0DEL\",changes.filter(c=>c.change===\"ADD\").length===75&&changes.filter(c=>c.change===\"MOD\").length===3&&changes.every(c=>c.change!==\"DEL\"));\nck(\"unchanged subtrees and files counted exactly\",unchanged.length===TM.unchanged_entries_count&&unchanged.length===7902);\nck(\"active Lean tree remains literal87d628\",nodes.get(parentTree).tree.find(e=>e.path===\"lean\").sha===\"87d6282eea0e0377030aaeb6a85a838a96cd08e8\"&&rootTree.tree.find(e=>e.path===\"lean\").sha===\"87d6282eea0e0377030aaeb6a85a838a96cd08e8\");\nck(\"only prescribed three paths modified\",eq(changes.filter(c=>c.change===\"MOD\").map(c=>c.path).sort(),operative.slice().sort()));\nconst complete=M.files.concat([I.manifest.pin,I.workflow.pin,{...I.manifest.pin,path:operative[1]},{...I.workflow.pin,path:operative[2]}]),cm=new Map(complete.map(p=>[p.path,p]));\nck(\"all13888 complete candidate bindings unique\",complete.length===13888&&cm.size===13888);\nconst expectedChanges=[];for(const p of complete){const old=pm.get(p.path);if(!old||!eq(old,p))expectedChanges.push({path:p.path,change:old?\"MOD\":\"ADD\",before:old||null,after:p});}\nexpectedChanges.sort((a,b)=>a.path.localeCompare(b.path));\nck(\"full candidate rows match independently traversed Git delta\",expectedChanges.length===changes.length&&expectedChanges.every((c,i)=>{const a=changes[i];return c.path===a.path&&c.change===a.change&&a.after?.type===\"blob\"&&a.after?.mode===\"100644\"&&a.after.sha===c.after.blob&&a.after.size===c.after.bytes&&(!c.before||a.before.sha===c.before.blob&&a.before.size===c.before.bytes);}));\nck(\"no inherited file removed\",PF.every(p=>cm.has(p.path)));\nck(\"root full delta exactly reproduced\",eq(expectedChanges,REP.delta)&&eq(expectedChanges,TM.expected_delta));\nfor(const[name,pin]of [[\"assembly\",I.assembly.pin],[\"manifest\",I.manifest.pin],[\"workflow\",I.workflow.pin]])ck(\"actual immutable \"+name+\" path and bytes bound\",content(cm.get(pin.path),pin)&&changes.some(c=>c.path===pin.path&&c.change===\"ADD\"&&c.after.sha===pin.blob&&c.after.size===pin.bytes));\nck(\"actual runner manifest workflow aliases exact\",content(cm.get(operative[0]),I.runner.pin)&&content(cm.get(operative[1]),I.manifest.pin)&&content(cm.get(operative[2]),I.workflow.pin));\nck(\"each target source/audit resolves to an actual inherited or changed file\",M.targets.flatMap(t=>[t.source,t.audit]).every(p=>eq(cm.get(p.path),p)));\nck(\"preservation extras do not expand executable target selection\",D.extra_pins.every(p=>p.path.startsWith(\"research/checkpoints/\"))&&eq(M.pending_later_targets,O.pending_later_targets)&&M.targets.length===11);\nck(\"source-only/global status unchanged\",M.canonical_active_integration===false&&M.p196===O.p196&&A.source_only_no_native_acceptance===true);\nck(\"FINAL does not claim activation or new original acceptance\",R.ref_actions===0&&R.workflow_activation===false&&R.original_endpoint_calls===0);\nconst findings=checks.filter(c=>!c.pass);\nreturn{schema:\"PI_C297_REMAINING11_TAIL_R2_ACTUAL_FINAL_RESULT_V1\",status:findings.length?\"FAIL\":\"PASS\",genuine_independent_review:true,whole_actual_FINAL:true,check_count:checks.length,passed:checks.length-findings.length,failed:findings.length,checks,blocking_findings:findings,subject_corrections:[],candidate:{commit:candidate,tree,parent},outputs:{assembly:I.assembly.pin,manifest:I.manifest.pin,workflow:I.workflow.pin},independent_DATA:I.DATA.pin,source_peer:I.source_peer.pin,scope:P.scope,counts:{parent:13813,extras:72,manifest_files:13884,candidate_files:13888,additions:75,modifications:3,deletions:0,actual_tree_nodes:32,unchanged_entries:7902,manifest_ranges:12,manifest_lines:140574},actual_delta:changes,complete_binding_reconstruction:\"All manifest files plus only the four declared M/W self bindings; unchanged subtrees proven by exact Git identities.\",manifest_inverse:\"COMPLETE_BYTE_EXACT\",workflow_inverse:\"COMPLETE_BYTE_EXACT\",plan_order:\"A binds inputs and DATA; M binds A; W binds M; no M/W backreference in A\",root_reproduction:{checks:48,outputs:3,exact:true,credit:\"AUTHOR reproduction only\"},actions:{python:0,lean:0,native:0,ref:0,original_endpoint:0,opaque_reads:0,whole_READY_reads:0,accepted_proof_replay:0},native:\"NOT_RUN\"};\n}\n\nreturn review;\n})()",
+  "execution": {
+    "schema": "PI_C297_REMAINING11_TAIL_R2_ACTUAL_FINAL_RESULT_V1",
+    "status": "FAIL",
+    "genuine_independent_review": true,
+    "whole_actual_FINAL": true,
+    "check_count": 154,
+    "passed": 151,
+    "failed": 3,
+    "checks": [
+      {
+        "name": "complete selected ordinary input: descriptor",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: assembly",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: manifest",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: workflow",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: DATA",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: DATA_handoff",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: control_handoff",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: source_peer",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: builder",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: proposal",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: controls",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: runner",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: workflow_template",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: addition",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: selection",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: old_manifest",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: parent_files",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: root_receipt",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: tree_metadata",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: observations",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: manifest_readback",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: root_reproduction",
+        "pass": true
+      },
+      {
+        "name": "complete selected ordinary input: control_recipe",
+        "pass": true
+      },
+      {
+        "name": "actual immutable commit and sole fixed parent",
+        "pass": true
+      },
+      {
+        "name": "actual parent commit tree exact",
+        "pass": true
+      },
+      {
+        "name": "actual root tree independently read",
+        "pass": true
+      },
+      {
+        "name": "root receipt binds exact actual candidate",
+        "pass": true
+      },
+      {
+        "name": "fixed parent agrees across proposal plan and DATA",
+        "pass": true
+      },
+      {
+        "name": "genuine whole DATA189 and18 assessments exact",
+        "pass": true
+      },
+      {
+        "name": "DATA had no selected corrections",
+        "pass": true
+      },
+      {
+        "name": "DATA handoff binds exact receipt",
+        "pass": true
+      },
+      {
+        "name": "actual invocation binds complete exact DATA without invented schema",
+        "pass": true
+      },
+      {
+        "name": "DATA binds exact controller handoff and proposal",
+        "pass": true
+      },
+      {
+        "name": "same scope all boundaries",
+        "pass": true
+      },
+      {
+        "name": "exact11/20/289 and279/285/331",
+        "pass": true
+      },
+      {
+        "name": "original carriers41/30/2 and no current6 dependencies",
+        "pass": true
+      },
+      {
+        "name": "source PI68 exact and genuine",
+        "pass": true
+      },
+      {
+        "name": "R2 source and unchanged audit agree across all gates",
+        "pass": true
+      },
+      {
+        "name": "selected target array exact",
+        "pass": true
+      },
+      {
+        "name": "eleven unique modules and20 qualified endpoints",
+        "pass": true
+      },
+      {
+        "name": "other ten targets literal",
+        "pass": true
+      },
+      {
+        "name": "first target changes only source pin",
+        "pass": true
+      },
+      {
+        "name": "all eleven audits imports and endpoints literal",
+        "pass": true
+      },
+      {
+        "name": "all execution and toolchain fields literal",
+        "pass": true
+      },
+      {
+        "name": "zero accepted rebuild replay project and canonical execution",
+        "pass": true
+      },
+      {
+        "name": "exact scoped execution counts",
+        "pass": true
+      },
+      {
+        "name": "resource caps unchanged exact",
+        "pass": true
+      },
+      {
+        "name": "full actual bytes match published root output pins",
+        "pass": true
+      },
+      {
+        "name": "root48 independently reproduced",
+        "pass": true
+      },
+      {
+        "name": "root48 reproduced all three exact output identities",
+        "pass": true
+      },
+      {
+        "name": "root constructor complete code selected",
+        "pass": true
+      },
+      {
+        "name": "same exact integrity helper",
+        "pass": true
+      },
+      {
+        "name": "only specified manifest fields may change",
+        "pass": true
+      },
+      {
+        "name": "complete whole manifest inverse is byte exact",
+        "pass": true
+      },
+      {
+        "name": "same top-level key order",
+        "pass": true
+      },
+      {
+        "name": "one additive provenance layer only",
+        "pass": true
+      },
+      {
+        "name": "new provenance is complete exact intended layer",
+        "pass": true
+      },
+      {
+        "name": "DATA bound by actual manifest and prior acyclic plan",
+        "pass": true
+      },
+      {
+        "name": "plan bound exactly by manifest",
+        "pass": true
+      },
+      {
+        "name": "plan selects exact source runner workflow controls",
+        "pass": true
+      },
+      {
+        "name": "plan carries exact constructor and inputs",
+        "pass": true
+      },
+      {
+        "name": "acyclic plan has no later M or W content hash",
+        "pass": true
+      },
+      {
+        "name": "root actual input descriptor remains outside candidate cycle",
+        "pass": true
+      },
+      {
+        "name": "exact three operative paths",
+        "pass": true
+      },
+      {
+        "name": "only four declared M/W self exclusions",
+        "pass": true
+      },
+      {
+        "name": "complete13884 manifest files and13813 parent files unique",
+        "pass": true
+      },
+      {
+        "name": "exact current runner alias",
+        "pass": true
+      },
+      {
+        "name": "all nonoperative parent bindings literal",
+        "pass": true
+      },
+      {
+        "name": "all old manifest file bindings literal except runner",
+        "pass": true
+      },
+      {
+        "name": "old immutable M and W remain exact",
+        "pass": true
+      },
+      {
+        "name": "all target source and audit tuples actual-bound",
+        "pass": true
+      },
+      {
+        "name": "all72 new preservation bindings exact and disjoint",
+        "pass": true
+      },
+      {
+        "name": "plan itself and complete DATA file-table-bound",
+        "pass": true
+      },
+      {
+        "name": "all runtime control pins resolve to exact actual rows",
+        "pass": true
+      },
+      {
+        "name": "selection overlay and control layer resolve exactly",
+        "pass": true
+      },
+      {
+        "name": "unchanged registry and READY aliases exact",
+        "pass": true
+      },
+      {
+        "name": "all declared original and transport fields retain literal controls",
+        "pass": true
+      },
+      {
+        "name": "selected runtime bodies exact",
+        "pass": true
+      },
+      {
+        "name": "mandatory current R2 binding precedes every selected stage",
+        "pass": true
+      },
+      {
+        "name": "historical binder restores current manifest in finally",
+        "pass": true
+      },
+      {
+        "name": "one exact manifest slot and whole workflow rendering",
+        "pass": true
+      },
+      {
+        "name": "whole workflow inverse exact",
+        "pass": true
+      },
+      {
+        "name": "all22 ordered unique target watches",
+        "pass": true
+      },
+      {
+        "name": "terminal endpoint count20 and canonical false",
+        "pass": true
+      },
+      {
+        "name": "fixture and strict shell retained by complete rendering",
+        "pass": false
+      },
+      {
+        "name": "complete outside-render bytes exact",
+        "pass": true
+      },
+      {
+        "name": "actual full12-range readback binds this candidate and manifest",
+        "pass": true
+      },
+      {
+        "name": "complete LF-terminated140574 lines",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 0",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 1",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 2",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 3",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 4",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 5",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 6",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 7",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 8",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 9",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 10",
+        "pass": true
+      },
+      {
+        "name": "ordinary manifest range 11",
+        "pass": true
+      },
+      {
+        "name": "all ranges cover complete manifest without gaps",
+        "pass": true
+      },
+      {
+        "name": "Git empty-tree functional control",
+        "pass": true
+      },
+      {
+        "name": "32 distinct complete tree metadata nodes",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 0f74a9f5754083857729b075ce7f6842ac2f5c90",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 8fbfd4c65ec6f509880834ff1f33432643db94b9",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity b3d3a8bdbd74a98c6dccc1b87af7291e6eb05adb",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 510957e834875318696fdfd19c78208bdee52cbc",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 5dc903878de4d5f9b5185b6fc13e3d319064f6b1",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 7ea308a210525dba99b29b3f3655590460046b28",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 9b44b452a9709d0386e5441abac348d217fc3169",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 67f36b861772c2a1a894aaaacc7bc10af0e3bb3d",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 166f1b6b78973079cf72381e6e886615421e899d",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity e9ca3131df1320c2988932f00bc1e226f880187b",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 6f624a18b9772bb8f450bc796b311be734b4c2d3",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 36e3a9dcac346f3a527772359876be2a94c3217b",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 0d5dadb99a6f5d7ff557f5e199beffa38fe15cc3",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity d13d7ed200e488e993e2a3df2c9dedc8b933c942",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 1cee0fd7ec47e44a031458a23937080e687d0010",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 31567854fee6e2da0291371ebe4ea3dd6318f28e",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 140d89aa9e6c666a2cb46a27674837cebdb95425",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity ddfe96c9e29e1e900089677a1881971863785fb3",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 86746fea9900380a855ae37993ec1706d8542e44",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity b709a2e7f674192443e9d867859ae5abf2a4075c",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 2d9981e6b2cc81070bc89098f4fa81a79f0f503a",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity f6048dcaeea64cc5e628d035943a876c2ca10a18",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 714ca069bef4c630565cad8a39b7a00feb7cbbe9",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 3722d5de71eecefa4d7061d4e18d3a9fe5a4b9c9",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 711bb8f4931774ec21a2481ff9630b6f116cd62c",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity a0bb727510966bc1affae54a259a0bb7f86c0274",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 7efd1d61109c91d42754962b3755c2700d33ec32",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 58db5fd0d0963e7e5196221497a16288e9e799a8",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity b625363c41fa8391c7349497d46a6ca89f467951",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity f2f335ab3980b8ef2597bd1e4d2a0d7adb7088b4",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity 439a53f3fdead72032a25e7a985d22f8f7ae5fe3",
+        "pass": true
+      },
+      {
+        "name": "exact Git tree-object identity b19dac30df42a532a47f4bf7de8a3666fa4b781a",
+        "pass": true
+      },
+      {
+        "name": "hashed root metadata equals independently observed actual root",
+        "pass": true
+      },
+      {
+        "name": "complete changed-subtree traversal consumes all32 nodes",
+        "pass": true
+      },
+      {
+        "name": "independent whole delta matches published actual metadata",
+        "pass": true
+      },
+      {
+        "name": "exact75ADD3MOD0DEL",
+        "pass": true
+      },
+      {
+        "name": "unchanged subtrees and files counted exactly",
+        "pass": true
+      },
+      {
+        "name": "active Lean tree remains literal87d628",
+        "pass": true
+      },
+      {
+        "name": "only prescribed three paths modified",
+        "pass": true
+      },
+      {
+        "name": "all13888 complete candidate bindings unique",
+        "pass": true
+      },
+      {
+        "name": "full candidate rows match independently traversed Git delta",
+        "pass": true
+      },
+      {
+        "name": "no inherited file removed",
+        "pass": true
+      },
+      {
+        "name": "root full delta exactly reproduced",
+        "pass": true
+      },
+      {
+        "name": "actual immutable assembly path and bytes bound",
+        "pass": true
+      },
+      {
+        "name": "actual immutable manifest path and bytes bound",
+        "pass": true
+      },
+      {
+        "name": "actual immutable workflow path and bytes bound",
+        "pass": true
+      },
+      {
+        "name": "actual runner manifest workflow aliases exact",
+        "pass": true
+      },
+      {
+        "name": "each target source/audit resolves to an actual inherited or changed file",
+        "pass": true
+      },
+      {
+        "name": "preservation extras do not expand executable target selection",
+        "pass": true
+      },
+      {
+        "name": "source-only/global status unchanged",
+        "pass": false
+      },
+      {
+        "name": "FINAL does not claim activation or new original acceptance",
+        "pass": false
+      }
+    ],
+    "blocking_findings": [
+      {
+        "name": "fixture and strict shell retained by complete rendering",
+        "pass": false
+      },
+      {
+        "name": "source-only/global status unchanged",
+        "pass": false
+      },
+      {
+        "name": "FINAL does not claim activation or new original acceptance",
+        "pass": false
+      }
+    ],
+    "subject_corrections": [],
+    "candidate": {
+      "commit": "64a9f790887d591f3e540e00d60fd030ba694a00",
+      "tree": "0f74a9f5754083857729b075ce7f6842ac2f5c90",
+      "parent": "6946050cd06320222e3fa3e1a631cdedfdf0d834"
+    },
+    "outputs": {
+      "assembly": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c297-remaining11-tail-R2-actual-assembly-plan.json",
+        "blob": "cc2b12f06d87bc5202d7d413c7fc42d709819a98",
+        "bytes": 42510,
+        "sha256": "fadc11bf40d06eb5ad52a1b732525a26c3448f2b518a816d0f3bc402d55acb31"
+      },
+      "manifest": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c297-remaining11-tail-R2-actual-manifest.json",
+        "blob": "55d25ef7e2af602ac94f6907d6844da47ff1e7e2",
+        "bytes": 8548644,
+        "sha256": "d2e721a92245b5b0d1a2c65eecfafbf7cc1a5f07e289321b9a75af0396e24dee"
+      },
+      "workflow": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c297-remaining11-tail-R2-actual-workflow.yml.txt",
+        "blob": "cbda18e7626e482d0e14a025a84642c21d0f00a5",
+        "bytes": 12829,
+        "sha256": "d252a93af788680975ac5cefb92ba2e6b40e14b7ccfa6344be6362c5ec1a7d1c"
+      }
+    },
+    "independent_DATA": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c296-remaining11-tail-R2-DATA-independent189.json",
+      "blob": "23495f65bd795f02c3d5f620ed76dab8ac0e8fd3",
+      "bytes": 163558,
+      "sha256": "246678fe30631f6bb995370c1d8b421126fe0703b9d1245d5cadd8b165fc8a3c"
+    },
+    "source_peer": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c294-tail-width-four-isolation-R2-independent68.json",
+      "blob": "f169305024d45263a33b9c7a8165518d1974b20c",
+      "bytes": 41498,
+      "sha256": "987429cd09e411a92e3a29640c7a6ce32419ad631800770fc920ad4390351ad4"
+    },
+    "scope": {
+      "fresh_modules": 11,
+      "endpoints": 20,
+      "explicit_inputs": 289,
+      "original_modules": 279,
+      "archives": 41,
+      "raw_intakes": 30,
+      "reports": 2,
+      "registered_pool": 331,
+      "minimal_nodes": 20,
+      "minimal_edges": 31,
+      "minimal_originals": 9,
+      "current6_dependencies": 0
+    },
+    "counts": {
+      "parent": 13813,
+      "extras": 72,
+      "manifest_files": 13884,
+      "candidate_files": 13888,
+      "additions": 75,
+      "modifications": 3,
+      "deletions": 0,
+      "actual_tree_nodes": 32,
+      "unchanged_entries": 7902,
+      "manifest_ranges": 12,
+      "manifest_lines": 140574
+    },
+    "actual_delta": [
+      {
+        "path": ".github/workflows/serotine94-ten-seventeen-one.yml",
+        "change": "MOD",
+        "before": {
+          "path": "serotine94-ten-seventeen-one.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e1df4626c07b56fc385f0612a5d27efc39ebd568",
+          "size": 12833
+        },
+        "after": {
+          "path": "serotine94-ten-seventeen-one.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cbda18e7626e482d0e14a025a84642c21d0f00a5",
+          "size": 12829
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json",
+        "change": "MOD",
+        "before": {
+          "path": "gate_manifest.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0f786539c101d945afd374f1b219cb0e35875216",
+          "size": 8473555
+        },
+        "after": {
+          "path": "gate_manifest.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "55d25ef7e2af602ac94f6907d6844da47ff1e7e2",
+          "size": 8548644
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py",
+        "change": "MOD",
+        "before": {
+          "path": "run_gate.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "123fd4769852699a5632ef58ff7eaff1ab4b39c8",
+          "size": 668421
+        },
+        "after": {
+          "path": "run_gate.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ab0b27e1a985165886a307f4d1d6b410a7a388ab",
+          "size": 683186
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c295-CanonicalOneEightSevenFourthBound-full5.lean.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c295-CanonicalOneEightSevenFourthBound-full5.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "954a3d9380ba7afc41d66782b4eb3a0c2e62069f",
+          "size": 582
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c295-CanonicalOneTenNineAZeroQGrowth-full18.lean.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c295-CanonicalOneTenNineAZeroQGrowth-full18.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "39362883cbf5857cdb2d36bc066a8e21e263647b",
+          "size": 704
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c295-OneEightSevenFourthBoundary-full7.lean.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c295-OneEightSevenFourthBoundary-full7.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "84e3c69d962a94c98e98a0f7df63ac27f6bb3133",
+          "size": 626
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c296-CanonicalOneTenNineAZeroQSecondOne-full18.lean.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-CanonicalOneTenNineAZeroQSecondOne-full18.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a08d625597bf9370321f4735be3447048948df50",
+          "size": 728
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c296-CanonicalSevenFourOne-full6.lean.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-CanonicalSevenFourOne-full6.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "25bd534b274fc05640ae8002d93f91ba9064846a",
+          "size": 539
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c291-legacy-eighteen-original-adapter-independent203-complete-handoff.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c291-legacy-eighteen-original-adapter-independent203-complete-handoff.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e95f29ea06ef150a686a00c4c9bb46582968c303",
+          "size": 10723
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c293-growing-prefix-ezero-independent114-complete-handoff.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c293-growing-prefix-ezero-independent114-complete-handoff.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "77bba08c72dce74d310edc0bf987a9f13dc076e3",
+          "size": 5858
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c294-azero-four-nine-fourth-correlations-independent130-complete-handoff.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-azero-four-nine-fourth-correlations-independent130-complete-handoff.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1510d04cbdd964f1bc09a6d1b2b8db0cd6fede18",
+          "size": 8239
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c294-one-eight-eight-fourth-bound-independent51-complete-handoff.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-one-eight-eight-fourth-bound-independent51-complete-handoff.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0a5e3f2af4c2e581f8be5b993954cad2ab79f589",
+          "size": 7486
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c294-remaining11-current279-tail-R2-complete-handoff.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-current279-tail-R2-complete-handoff.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ea91320f497bc32a6987fb2638d74c47fb485da2",
+          "size": 21806
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c294-remaining11-tail-R2-complete-reproduction.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-tail-R2-complete-reproduction.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d7ef962b2e707be734080b860c151f3c5903c89e",
+          "size": 47934
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c294-remaining11-tail-R2-exact-reproduction-result.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-tail-R2-exact-reproduction-result.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fb2b0cc9865f1946e97773667903cb7b3b45ffc7",
+          "size": 4084
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c294-remaining11-tail-R2-preparation-builder.js.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-tail-R2-preparation-builder.js.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "680a830d709e226f91fbbeacd3eb7cdcd5d43930",
+          "size": 17176
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c294-tail-width-four-isolation-R2-independent68-complete-handoff.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-tail-width-four-isolation-R2-independent68-complete-handoff.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2409ff80e24641bc121ef4f4af1df02ce89db3a4",
+          "size": 5598
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c295-canonical-azero-q-growth-independent162-complete-handoff.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c295-canonical-azero-q-growth-independent162-complete-handoff.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "de4f4d6ea191c917f5a3fd037bc4be9e25cf9c3d",
+          "size": 7454
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c296-remaining11-tail-R2-DATA-independent189-complete-handoff.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-remaining11-tail-R2-DATA-independent189-complete-handoff.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "20d6aefe16fd327c2b6d4b7b083378c107ca8ec2",
+          "size": 12440
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c296-remaining11-tail-R2-root-actual-builder.js.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-remaining11-tail-R2-root-actual-builder.js.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dcd0ec8c1cbae3af872335318cc664b4552206c9",
+          "size": 9210
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c297-remaining11-tail-R2-actual-assembly-plan.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c297-remaining11-tail-R2-actual-assembly-plan.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cc2b12f06d87bc5202d7d413c7fc42d709819a98",
+          "size": 42510
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c295-canonical-azero-q-growth-full7-5-18.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c295-canonical-azero-q-growth-full7-5-18.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "caf1e81c91976a0c680bafad37155e40ea51a748",
+          "size": 687094
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c296-canonical-azero-q-second-one-full6-18.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-canonical-azero-q-second-one-full6-18.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "64cda960bc8bcc1d5565580a30cafb92f020c553",
+          "size": 724701
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-complete-parent-binding-delta.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-complete-parent-binding-delta.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "85aca18abb1606ba2da2b3a295c6d9c22059815f",
+          "size": 50764
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-complete-parent-files.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-complete-parent-files.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a6a10581e9023b913a08879577e1510a239a6aa9",
+          "size": 3735828
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-executed-manifest-and-parent-projection-receipt.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-executed-manifest-and-parent-projection-receipt.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4d418e74b9e515b057cf54b5695abe2ec03ab49d",
+          "size": 2747
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-executed-retry11-manifest-except-files.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-executed-retry11-manifest-except-files.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2bb151a7357e3d810bd68bce4091686c5d1d76fe",
+          "size": 2201569
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-remaining11-current279-tail-R2-author-result.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-current279-tail-R2-author-result.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8336478fbb8511b6bf8eb454dcf54162f547321a",
+          "size": 19200
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-remaining11-current279-tail-R2-control-conservation.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-current279-tail-R2-control-conservation.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c523e7ba0918189a3b9dc2c3d97c1c7e5787ae45",
+          "size": 80382
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-remaining11-current279-tail-R2-control-layer-PREPARATION_ONLY.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-current279-tail-R2-control-layer-PREPARATION_ONLY.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e53aeddea6ddbc875515743a71c37940b584257c",
+          "size": 964202
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-remaining11-current279-tail-R2-root-assembly-input-PREPARATION_ONLY.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-current279-tail-R2-root-assembly-input-PREPARATION_ONLY.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1ed066ae60436cc37c86059954abfbd100c35577",
+          "size": 24421
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-remaining11-current279-tail-R2-runner-PREPARATION_ONLY.py.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-current279-tail-R2-runner-PREPARATION_ONLY.py.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ab0b27e1a985165886a307f4d1d6b410a7a388ab",
+          "size": 683186
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-remaining11-current279-tail-R2-selection-overlay.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-current279-tail-R2-selection-overlay.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "19efebe2d56604973653edad18a6c3f88b51520b",
+          "size": 22416
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-remaining11-current279-tail-R2-validator-addition-template.py.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-current279-tail-R2-validator-addition-template.py.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "364c0c77fef6ac249537e75a275d8bacf7490241",
+          "size": 14505
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-remaining11-current279-tail-R2-validator-addition.py.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-current279-tail-R2-validator-addition.py.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7735c62ea05e3c9df0cae46bfff0e7e42a6eb2c9",
+          "size": 14757
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-remaining11-current279-tail-R2-validator.py.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-current279-tail-R2-validator.py.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "428637fe0bd9dc1803186d375da75805712ac5d6",
+          "size": 102192
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c294-remaining11-current279-tail-R2-workflow-PREPARATION_ONLY.yml.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-remaining11-current279-tail-R2-workflow-PREPARATION_ONLY.yml.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c469187ff5303138906d95fd4b925b0ce8048c08",
+          "size": 12789
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c295-remaining11-tail-R2-root-preparation-reproduction.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c295-remaining11-tail-R2-root-preparation-reproduction.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d18b2682a03a00ad905ae24207595ca975bb6fd8",
+          "size": 8605
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c296-executed-retry11-files-original-order-compact.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-executed-retry11-files-original-order-compact.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e446032c207be61c65b086f874a34143abb68678",
+          "size": 3693792
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c297-remaining11-tail-R2-actual-manifest.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c297-remaining11-tail-R2-actual-manifest.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "55d25ef7e2af602ac94f6907d6844da47ff1e7e2",
+          "size": 8548644
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c297-remaining11-tail-R2-actual-workflow.yml.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c297-remaining11-tail-R2-actual-workflow.yml.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cbda18e7626e482d0e14a025a84642c21d0f00a5",
+          "size": 12829
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inventories/c294-canonical-four-nine-fixed12-preserved-preparation.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-canonical-four-nine-fixed12-preserved-preparation.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ba0c94b58fdcaed4477504472089dbea0aa72c74",
+          "size": 1990282
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/RECOVERY-C295.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "RECOVERY-C295.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3338e6196e540a7b52186af077cf3889f3185d75",
+          "size": 27158
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/RECOVERY-C296.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "RECOVERY-C296.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "17b4b3d5457dc205bb76e87f077e57985dca5a4b",
+          "size": 18299
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/research/c295-ezero-q-growth-scalar-evidence.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c295-ezero-q-growth-scalar-evidence.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "39a31bfa9f0589246160e54f4ca5b10dd475d4b0",
+          "size": 3030
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/research/c296-seven-four-one-exact-inverse-evidence.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-seven-four-one-exact-inverse-evidence.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b17a0f12713a852bacb381e7ed28095fdb0e3337",
+          "size": 3209
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c291-legacy-eighteen-original-adapter-independent203-checker.js.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c291-legacy-eighteen-original-adapter-independent203-checker.js.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dc84a14f949fa928ba343fd9817a46d1161dd422",
+          "size": 26318
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c291-legacy-eighteen-original-adapter-independent203-exact-reproduction.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c291-legacy-eighteen-original-adapter-independent203-exact-reproduction.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0b75391102fd1342557d552f69e3f1b0a84434f2",
+          "size": 1117
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c291-legacy-eighteen-original-adapter-independent203-execution.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c291-legacy-eighteen-original-adapter-independent203-execution.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "22bc92dcaef0e0e16bfb6e33d1169cb1cfd110cc",
+          "size": 90803
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c291-legacy-eighteen-original-adapter-independent203-reproduction.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c291-legacy-eighteen-original-adapter-independent203-reproduction.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "71882ef7701e2ec7ac21212ef5a1ba242cb8cf66",
+          "size": 47481
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c291-legacy-eighteen-original-adapter-independent203-reviewer-schema-conservation.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c291-legacy-eighteen-original-adapter-independent203-reviewer-schema-conservation.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f176e33e5e243aea86824ec908c3bce87c773d64",
+          "size": 152174
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c291-legacy-eighteen-original-adapter-independent203.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c291-legacy-eighteen-original-adapter-independent203.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b581e8771d325f9540d0e0001e73305d4b76b88",
+          "size": 159440
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c293-growing-prefix-ezero-independent114-checker.js.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c293-growing-prefix-ezero-independent114-checker.js.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "52b6e0eb5915f7b73d756bdc55912fa13187afb7",
+          "size": 13051
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c293-growing-prefix-ezero-independent114-execution.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c293-growing-prefix-ezero-independent114-execution.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "66ea2babdf7bd3a9db3d6fc94f9c75d29d071533",
+          "size": 18526
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c293-growing-prefix-ezero-independent114-reproduction.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c293-growing-prefix-ezero-independent114-reproduction.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1c7140790d61ca4456cc55b7d0f1d6c1a1037c00",
+          "size": 473182
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c293-growing-prefix-ezero-independent114.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c293-growing-prefix-ezero-independent114.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2e4e6efc7d7d6bed2537996628494787c12835ef",
+          "size": 13073
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c294-azero-four-nine-fourth-correlations-independent130.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-azero-four-nine-fourth-correlations-independent130.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6938b47d92d72c5408d573cb2c5ccf04850e2625",
+          "size": 26671
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c294-one-eight-eight-fourth-bound-independent51-checker.js.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-one-eight-eight-fourth-bound-independent51-checker.js.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "df3bef2693191f3944553d59b32c3920c52bc8e3",
+          "size": 10739
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c294-one-eight-eight-fourth-bound-independent51-exact-reproduction.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-one-eight-eight-fourth-bound-independent51-exact-reproduction.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c79b321605bea21079a0f16f746e0bb934e901de",
+          "size": 949
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c294-one-eight-eight-fourth-bound-independent51-execution.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-one-eight-eight-fourth-bound-independent51-execution.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6cbd45b2bf605eb0aeb3739af66f268f3f4c8530",
+          "size": 12810
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c294-one-eight-eight-fourth-bound-independent51-reproduction.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-one-eight-eight-fourth-bound-independent51-reproduction.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "56da271fbffe2d17d8dea31d1c0e0220f589427a",
+          "size": 21789
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c294-one-eight-eight-fourth-bound-independent51.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-one-eight-eight-fourth-bound-independent51.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "333ad026ba91be28b4d41e7c0bea05a1e4e74855",
+          "size": 34992
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c294-tail-width-four-isolation-R2-independent68-checker.js.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-tail-width-four-isolation-R2-independent68-checker.js.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ad8ee3ca03fc7c2125517e61a5cbb31789ef34d4",
+          "size": 10680
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c294-tail-width-four-isolation-R2-independent68-execution.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-tail-width-four-isolation-R2-independent68-execution.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "82c79a0108551bde06e40a8694708749c01fc2f6",
+          "size": 12915
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c294-tail-width-four-isolation-R2-independent68-reproduction.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-tail-width-four-isolation-R2-independent68-reproduction.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "16b70d96d678098e4a1047c3ff23bcbdc20ee23f",
+          "size": 418930
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c294-tail-width-four-isolation-R2-independent68.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c294-tail-width-four-isolation-R2-independent68.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f169305024d45263a33b9c7a8165518d1974b20c",
+          "size": 41498
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c295-canonical-azero-q-growth-independent162.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c295-canonical-azero-q-growth-independent162.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6396f3eeafef9f946881ae092775940d67b94d03",
+          "size": 22560
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c296-remaining11-tail-R2-DATA-independent189-checker.js.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-remaining11-tail-R2-DATA-independent189-checker.js.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "70d04f5e577d9bf00c4253fbe386fad39d271029",
+          "size": 20630
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c296-remaining11-tail-R2-DATA-independent189-exact-reproduction.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-remaining11-tail-R2-DATA-independent189-exact-reproduction.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5ae800467cdcf39685ee048322777f427d5216b6",
+          "size": 780
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c296-remaining11-tail-R2-DATA-independent189-execution.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-remaining11-tail-R2-DATA-independent189-execution.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d5769e9115586040378523734404709bebe92b56",
+          "size": 23403
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c296-remaining11-tail-R2-DATA-independent189-reproduction.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-remaining11-tail-R2-DATA-independent189-reproduction.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9ed7f9ac11caf289ff9f94cc8f19682a1e5716ee",
+          "size": 38000
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c296-remaining11-tail-R2-DATA-independent189.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-remaining11-tail-R2-DATA-independent189.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "23495f65bd795f02c3d5f620ed76dab8ac0e8fd3",
+          "size": 163558
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c296-tail-R2-DATA-fresh-author-reproduction.json",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-tail-R2-DATA-fresh-author-reproduction.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d7215d8404bb6860f8eb9eb4d357d92da3dea917",
+          "size": 1278
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c295-CanonicalOneEightSevenFourthBound.lean.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c295-CanonicalOneEightSevenFourthBound.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7a9108e4246f947ecaf6cfb9b121e2f88490eb5e",
+          "size": 2859
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c295-CanonicalOneTenNineAZeroQGrowth.lean.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c295-CanonicalOneTenNineAZeroQGrowth.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b2b64bd5e886dd96992a7107922fc8a076fb5625",
+          "size": 5808
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c295-OneEightSevenFourthBoundary.lean.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c295-OneEightSevenFourthBoundary.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3ba0add445872355a8c263150f043271a6250094",
+          "size": 4641
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c296-CanonicalOneTenNineAZeroQSecondOne.lean.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-CanonicalOneTenNineAZeroQSecondOne.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bd1cb3362fed84c21f4465f11e2b2d8039126b2d",
+          "size": 2581
+        }
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c296-CanonicalSevenFourOne.lean.txt",
+        "change": "ADD",
+        "before": null,
+        "after": {
+          "path": "c296-CanonicalSevenFourOne.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b84cd6474f569c5f6fbbf2050c9f6f0abc935d6b",
+          "size": 2482
+        }
+      }
+    ],
+    "complete_binding_reconstruction": "All manifest files plus only the four declared M/W self bindings; unchanged subtrees proven by exact Git identities.",
+    "manifest_inverse": "COMPLETE_BYTE_EXACT",
+    "workflow_inverse": "COMPLETE_BYTE_EXACT",
+    "plan_order": "A binds inputs and DATA; M binds A; W binds M; no M/W backreference in A",
+    "root_reproduction": {
+      "checks": 48,
+      "outputs": 3,
+      "exact": true,
+      "credit": "AUTHOR reproduction only"
+    },
+    "actions": {
+      "python": 0,
+      "lean": 0,
+      "native": 0,
+      "ref": 0,
+      "original_endpoint": 0,
+      "opaque_reads": 0,
+      "whole_READY_reads": 0,
+      "accepted_proof_replay": 0
+    },
+    "native": "NOT_RUN"
+  },
+  "scope": "Reviewer-only schema/spelling corrections; selected subject unchanged.",
+  "corrections": [
+    {
+      "check": "fixture and strict shell retained by complete rendering",
+      "before": "literal word fixture",
+      "after": "exact source-bound synthetic command before the exact restore command"
+    },
+    {
+      "check": "source-only/global status unchanged",
+      "before": "canonical_active_integration boolean false",
+      "after": "literal historical BLOCKED_SEPARATE_GATE_REQUIRED string"
+    },
+    {
+      "check": "FINAL does not claim activation or new original acceptance",
+      "before": "workflow_activation boolean false",
+      "after": "actual NOT_RUN string plus zero ref/original counts"
+    }
+  ]
+}

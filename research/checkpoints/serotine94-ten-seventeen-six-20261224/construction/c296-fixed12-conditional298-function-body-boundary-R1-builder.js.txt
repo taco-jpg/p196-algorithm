@@ -1,0 +1,45 @@
+function refineConditional298BodyBoundary(input,U) {
+"use strict";
+const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function ck(name,ok,evidence=null){checks.push({name,pass:ok===true,evidence});if(ok!==true)throw new Error(name);}
+function read(name){const b=input[name];ck("identity:"+name,!!b&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256,b.pin);return b;}
+function pin(raw,path){return{path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}
+const integration=read("integration"),runner=read("runner"),handoff=read("handoff"),recipe=read("recipe");
+const old=JSON.parse(integration.raw),H=JSON.parse(handoff.raw),R=JSON.parse(recipe.raw),s=runner.raw;
+ck("old integration",H.artifacts.integration.pin.blob===integration.pin.blob);
+ck("exact runner",R.input_pins.R2_runner.blob===runner.pin.blob&&old.baseline.R2_runner.blob===runner.pin.blob);
+ck("old742 recipe",H.reproduction.author_check_count===742&&H.reproduction.recipe.blob===recipe.pin.blob);
+ck("no executable successor",old.actual_manifest===null&&old.actual_workflow===null&&old.READY_successor===null&&old.runner_successor===null);
+const starts=[...s.matchAll(/^def ([A-Za-z_]\w*)\([^\n]*\):/gm)];
+const oldBlocks=starts.map((m,i)=>({name:m[1],start:m.index,end:i+1<starts.length?starts[i+1].index:s.length}));
+const edited=new Set(old.prospective_edit_boundary.allowed_existing_functions);
+const oldProtected=oldBlocks.filter(f=>!edited.has(f.name)).map(f=>({name:f.name,bytes:U.bytes(s.slice(f.start,f.end)),sha256:U.sha256(s.slice(f.start,f.end))}));
+ck("old57 exact extraction",eq(oldProtected,old.prospective_edit_boundary.protected_function_bodies)&&oldProtected.length===57);
+function bodyEnd(start){
+let cursor=s.indexOf("\n",start)+1,last=cursor;ck("header newline",cursor>0);
+while(cursor<s.length){const next=s.indexOf("\n",cursor),end=next<0?s.length:next+1,line=s.slice(cursor,next<0?s.length:next);
+if(line.trim()!==""&&!/^[ \t]/.test(line))break;if(line.trim()!=="")last=end;cursor=end;}return last;
+}
+const bodies=oldBlocks.map(f=>({...f,body_end:bodyEnd(f.start)}));
+const protectedBodies=bodies.filter(f=>!edited.has(f.name)).map(f=>{ck("within old span:"+f.name,f.body_end>f.start&&f.body_end<=f.end);const text=s.slice(f.start,f.body_end);ck("no dispatcher:"+f.name,!text.includes('\nif __name__=="__main__":'));return{name:f.name,bytes:U.bytes(text),sha256:U.sha256(text)};});
+ck("same names",eq(protectedBodies.map(f=>f.name),oldProtected.map(f=>f.name)));
+const marker='if __name__=="__main__":\n';ck("unique dispatcher",s.split(marker).length===2);
+const dispatcherStart=s.indexOf(marker),dispatcher=s.slice(dispatcherStart),collect=bodies.find(f=>f.name==="collect");
+ck("collect ends before dispatcher",collect.body_end===dispatcherStart);
+const oldCall="        canonical279_remaining11_tail_R2_binding()\n";ck("unique mandatory call",dispatcher.split(oldCall).length===2);
+const callIndex=dispatcher.indexOf(oldCall),outside=dispatcher.slice(0,callIndex)+dispatcher.slice(callIndex+oldCall.length);
+ck("stage dispatch literal",outside.includes('        globals()[args.stage]()')&&outside.includes('choices=["preflight","restore","official_checker","verify","collect"]'));
+const changed=JSON.parse(integration.raw);
+changed.prospective_edit_boundary.protected_function_bodies=protectedBodies;
+changed.prospective_edit_boundary.dispatcher_boundary={status:"FUTURE_CHANGE_BOUNDARY_ONLY_CURRENT_RUNNER_LITERAL",source:runner.pin,source_start:dispatcherStart,complete_before:dispatcher,before:{bytes:U.bytes(dispatcher),sha256:U.sha256(dispatcher)},allowed_single_future_entry_span:{start:callIndex,before:oldCall,required_new_entry:"EXACT_FUTURE_FIXED12_BINDING_NAME_PENDING"},literal_outside_entry:{bytes:U.bytes(outside),sha256:U.sha256(outside)},parser_stage_choices_and_stage_dispatch_must_remain_literal:true,actual_dispatcher_patch_created:false};
+const inverse=JSON.parse(U.canonical(changed));delete inverse.prospective_edit_boundary.dispatcher_boundary;inverse.prospective_edit_boundary.protected_function_bodies=old.prospective_edit_boundary.protected_function_bodies;
+ck("whole inverse",U.canonical(inverse)===integration.raw);ck("other metadata literal",eq(inverse,old));
+ck("scope",changed.scope.fresh_modules===12&&changed.scope.endpoints===24&&changed.scope.full_explicit_inputs===340&&changed.scope.prior_selected_originals===279&&changed.scope.conditional_selected_originals===298);
+ck("null evidence",Object.values(changed.mandatory_pending).every(v=>v===null));
+ck("proof loop",changed.prospective_edit_boundary.proof_process_loop.bytes===3310&&U.sha256(changed.prospective_edit_boundary.proof_process_loop.complete_source)===changed.prospective_edit_boundary.proof_process_loop.sha256);
+
+const path="research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c296-fixed12-conditional298-function-body-boundary-R1-controller-contract-PREPARATION_ONLY.json",raw=U.canonical(changed),selected={pin:pin(raw,path),raw};
+const conservation={schema:"P196_FIXED12_CONDITIONAL298_BODY_BOUNDARY_R1_CONSERVATION_V1",status:"METADATA_ONLY_NO_CURRENT_RUNNER_CHANGE",old_handoff:handoff.pin,old_recipe:recipe.pin,old_integration:integration.pin,new_integration:selected.pin,exact_runner:runner.pin,operations:[{op:"replace",path:"/prospective_edit_boundary/protected_function_bodies",before:old.prospective_edit_boundary.protected_function_bodies,after:protectedBodies},{op:"add",path:"/prospective_edit_boundary/dispatcher_boundary",before_present:false,after:changed.prospective_edit_boundary.dispatcher_boundary}],complete_old_integration:integration.raw,complete_new_integration:raw,whole_inverse_exact:U.canonical(inverse)===integration.raw,original_constructor_and_recipe_unchanged:true,original742_author_credit:"REUSED_SEPARATELY_NOT_REEXECUTED_BY_THIS_BOUNDED_PATCH",old_function_count:oldProtected.length,new_function_count:protectedBodies.length,old_collect:oldProtected.find(f=>f.name==="collect"),new_collect:protectedBodies.find(f=>f.name==="collect"),dispatcher:changed.prospective_edit_boundary.dispatcher_boundary.before,untouched_selected_artifacts:{selection:H.artifacts.selection.pin,registry:H.artifacts.registry.pin,conservation:H.artifacts.conservation.pin},source_audit_original_scope_changes:0,actual_runner_changes:0,Python:"NOT_RUN",native:"NOT_RUN",ref_changes:0,original_endpoint_calls:0};
+const cr=U.canonical(conservation),conservationOutput={pin:pin(cr,"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c296-fixed12-conditional298-function-body-boundary-R1-conservation.json"),raw:cr};
+return{selected,conservation:conservationOutput,result:{schema:"P196_FIXED12_CONDITIONAL298_BODY_BOUNDARY_R1_AUTHOR_RESULT_V1",author:"/root/verification_route",check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),checks,old742_author_credit:"SEPARATE",outputs:{integration:selected.pin,conservation:conservationOutput.pin},protected_function_count:57,old_collect:conservation.old_collect,new_collect:conservation.new_collect,dispatcher:conservation.dispatcher,whole_inverse_exact:true,subject_runtime_changes:0,Python:"NOT_RUN",native:"NOT_RUN"}};
+}

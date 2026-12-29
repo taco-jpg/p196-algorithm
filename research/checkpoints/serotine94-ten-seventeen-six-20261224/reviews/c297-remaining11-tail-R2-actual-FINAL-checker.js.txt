@@ -1,0 +1,127 @@
+(() => {
+function treeHash(entries,U){
+function sha1Bytes(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);a[n]=128;let pos=a.length-8;const hi=Math.floor(n/536870912),lo=(n*8)>>>0;for(let k=24;k>=0;k-=8)a[pos++]=(hi>>>k)&255;for(let k=24;k>=0;k-=8)a[pos++]=(lo>>>k)&255;const H=new Int32Array([0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]),w=new Int32Array(80),rol=(x,k)=>(x<<k)|(x>>>(32-k));for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let[b,c,d,e,f]=H;for(let i=0;i<80;i++){let F,K;if(i<20){F=(c&d)|(~c&e);K=0x5a827999;}else if(i<40){F=c^d^e;K=0x6ed9eba1;}else if(i<60){F=(c&d)|(c&e)|(d&e);K=0x8f1bbcdc;}else{F=c^d^e;K=0xca62c1d6;}const t=(rol(b,5)+F+f+K+w[i])|0;f=e;e=d;d=rol(c,30);c=b;b=t;}const v=[b,c,d,e,f];for(let i=0;i<5;i++)H[i]=(H[i]+v[i])|0;}return Array.from(H,x=>(x>>>0).toString(16).padStart(8,"0")).join("");}
+const cmp=(a,b)=>{const A=U.utf8(a.path+(a.type==="tree"?"/":"")),B=U.utf8(b.path+(b.type==="tree"?"/":""));for(let i=0;i<Math.min(A.length,B.length);i++)if(A[i]!==B[i])return A[i]-B[i];return A.length-B.length;};
+const parts=entries.slice().sort(cmp).map(e=>{if(!/^[0-9a-f]{40}$/.test(e.sha))throw Error("tree child hash");const pre=U.utf8(e.mode.replace(/^0+/,"")+" "+e.path+"\0"),out=new Uint8Array(pre.length+20);out.set(pre);for(let i=0;i<20;i++)out[pre.length+i]=parseInt(e.sha.slice(2*i,2*i+2),16);return out;});
+const len=parts.reduce((s,p)=>s+p.length,0),header=U.utf8("tree "+len+"\0"),all=new Uint8Array(header.length+len);all.set(header);let offset=header.length;for(const p of parts){all.set(p,offset);offset+=p.length;}return sha1Bytes(all);
+}
+function review(I,U){
+const checks=[],ck=(name,pass,detail)=>checks.push({name,pass:pass===true,...(detail===undefined?{}:{detail})});
+const eq=U.eq,clean=p=>({path:p.path,blob:p.blob,bytes:p.bytes,sha256:p.sha256}),content=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+const ident=(raw,p)=>typeof raw==="string"&&U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+for(const[k,v]of Object.entries(I))ck("complete selected ordinary input: "+k,ident(v.raw,v.pin));
+const J=k=>JSON.parse(I[k].raw),D=J("descriptor"),A=J("assembly"),M=J("manifest"),W=I.workflow.raw,DATA=J("DATA"),DH=J("DATA_handoff"),H=J("control_handoff"),SP=J("source_peer"),P=J("proposal"),C=J("controls"),S=J("selection"),O=J("old_manifest"),PF=J("parent_files"),R=J("root_receipt"),TM=J("tree_metadata"),OBS=J("observations"),READ=J("manifest_readback"),REP=J("root_reproduction");
+const candidate="64a9f790887d591f3e540e00d60fd030ba694a00",tree="0f74a9f5754083857729b075ce7f6842ac2f5c90",parent="6946050cd06320222e3fa3e1a631cdedfdf0d834",parentTree="8fbfd4c65ec6f509880834ff1f33432643db94b9";
+const commit=JSON.parse(OBS.candidate_commit.complete_raw),parentCommit=JSON.parse(OBS.parent_commit.complete_raw),rootTree=JSON.parse(OBS.candidate_root_tree.complete_raw);
+ck("actual immutable commit and sole fixed parent",commit.sha===candidate&&commit.tree.sha===tree&&eq(commit.parents.map(x=>x.sha),[parent]));
+ck("actual parent commit tree exact",parentCommit.sha===parent&&parentCommit.tree.sha===parentTree);
+ck("actual root tree independently read",rootTree.sha===tree&&rootTree.truncated===false);
+ck("root receipt binds exact actual candidate",eq(R.candidate,{commit:candidate,tree,parent})&&R.status.includes("EXACT"));
+ck("fixed parent agrees across proposal plan and DATA",P.actual_parent.commit===parent&&P.actual_parent.tree===parentTree&&eq(A.parent,P.actual_parent)&&eq(DATA.subject.fixed_parent,P.actual_parent));
+ck("genuine whole DATA189 and18 assessments exact",DATA.genuine_independent_review===true&&DATA.whole_DATA===true&&DATA.check_count===189&&DATA.source_API_assessment_count===18&&DATA.all_checks_pass===true&&DATA.blocking_findings.length===0);
+ck("DATA had no selected corrections",DATA.subject_corrections.length===0&&DATA.source_corrections.length===0&&DATA.audit_corrections.length===0);
+ck("DATA handoff binds exact receipt",eq(DH.artifacts.receipt.pin,I.DATA.pin)&&DH.all_checks_pass===true&&DH.whole_DATA===true);
+ck("actual invocation binds complete exact DATA without invented schema",eq(D.expected_DATA.pin,I.DATA.pin)&&D.expected_DATA.schema===DATA.schema&&eq(D.expected_DATA.complete_receipt,DATA));
+ck("DATA binds exact controller handoff and proposal",eq(DATA.subject.handoff,I.control_handoff.pin)&&eq(DATA.subject.candidate_input,I.proposal.pin)&&eq(DATA.subject.controls,I.controls.pin));
+ck("same scope all boundaries",eq(A.scope,P.scope)&&eq(P.scope,C.scope)&&eq(C.scope,S.scope)&&eq(S.scope,DATA.scope));
+ck("exact11/20/289 and279/285/331",P.scope.fresh_modules===11&&P.scope.endpoints===20&&P.scope.explicit_inputs===289&&P.scope.original_modules===279&&P.known_originals===285&&P.registered_pool===331&&A.known_originals===285&&A.selected_originals===279&&A.registered_pool===331);
+ck("original carriers41/30/2 and no current6 dependencies",P.scope.archives===41&&P.scope.raw_intakes===30&&P.scope.reports===2&&P.scope.current6_dependencies===0&&P.scope.minimal_nodes===20&&P.scope.minimal_edges===31&&P.scope.minimal_originals===9);
+ck("source PI68 exact and genuine",SP.genuine_independent_review===true&&SP.check_count===68&&SP.assessment_count===12&&SP.all_checks_pass===true&&SP.blocking_findings.length===0&&SP.subject.source.blob==="80d8190cedf4002d57db8e92b332c316d7b17f1f");
+ck("R2 source and unchanged audit agree across all gates",eq(M.targets[0].source,SP.subject.source)&&eq(M.targets[0].audit,SP.subject.audit)&&eq(DATA.selected_source,SP.subject.source)&&eq(DATA.unchanged_audit,SP.subject.audit));
+ck("selected target array exact",eq(M.targets,P.targets)&&eq(M.targets,C.selected_targets)&&eq(M.targets,S.targets)&&eq(M.targets,A.targets));
+ck("eleven unique modules and20 qualified endpoints",M.targets.length===11&&new Set(M.targets.map(t=>t.module)).size===11&&M.targets.flatMap(t=>t.endpoints).length===20&&new Set(M.targets.flatMap(t=>t.endpoints)).size===20);
+ck("other ten targets literal",eq(M.targets.slice(1),O.targets.slice(1)));
+ck("first target changes only source pin",eq({...M.targets[0],source:O.targets[0].source},O.targets[0])&&eq(O.targets[0].source,SP.subject.old_source));
+ck("all eleven audits imports and endpoints literal",M.targets.every((t,i)=>eq(t.audit,O.targets[i].audit)&&eq(t.imports,O.targets[i].imports)&&eq(t.endpoints,O.targets[i].endpoints)));
+ck("all execution and toolchain fields literal",eq(M.execution,O.execution)&&eq(M.runtime,O.runtime)&&eq(M.policy,O.policy)&&eq(M.source_parser,O.source_parser));
+ck("zero accepted rebuild replay project and canonical execution",["accepted_dependency_source_rebuilds","accepted_dependency_kernel_replays","project_lake_build_commands","canonical_verifier_commands"].every(k=>M.execution[k]===0));
+ck("exact scoped execution counts",M.execution.native_targets===11&&M.execution.official_target_replays===11&&M.execution.fresh_target_imported_audit_processes===11&&M.execution.theorem_endpoints===20&&M.execution.full_explicit_audit_arguments===289&&M.execution.accepted_dependency_modules===279&&M.execution.selected_dependency_modules===279);
+ck("resource caps unchanged exact",M.execution.per_stage_wall_seconds===1200&&M.execution.maximum_address_space_bytes===8589934592&&M.execution.stack_bytes===67108864&&M.execution.affinity_cpus===1&&M.execution.lean_threads===1);
+ck("full actual bytes match published root output pins",eq(I.assembly.pin,R.outputs.assembly)&&eq(I.manifest.pin,R.outputs.manifest)&&eq(I.workflow.pin,R.outputs.workflow));
+ck("root48 independently reproduced",REP.check_count===48&&REP.all_checks_pass===true&&REP.checks.every(c=>c.pass===true)&&eq(REP.checks,R.root_checks)&&R.root_check_count===48);
+ck("root48 reproduced all three exact output identities",eq(REP.outputs,R.outputs)&&eq(REP.counts,R.counts)&&REP.complete_candidate_bindings_reproduced===13888);
+ck("root constructor complete code selected",eq(I.builder.pin,D.construction_support[0]));
+ck("same exact integrity helper",J("control_recipe").integrity.complete_source.includes('git:s=>sha1("blob "+bytes(s)+"\\0"+s)'));
+const layerKey="remaining11_tail_width_four_R2",L=M.provenance[layerKey];
+ck("only specified manifest fields may change",eq(P.allowed_manifest_changes,["targets[0].source","files","provenance."+layerKey])&&eq(A.allowed_manifest_changes,P.allowed_manifest_changes));
+const inv=JSON.parse(I.manifest.raw);inv.targets=O.targets;inv.files=O.files;delete inv.provenance[layerKey];
+ck("complete whole manifest inverse is byte exact",U.canonical(inv)===I.old_manifest.raw);
+ck("same top-level key order",eq(Object.keys(M),Object.keys(O)));
+ck("one additive provenance layer only",!Object.hasOwn(O.provenance,layerKey)&&Object.keys(M.provenance).length===Object.keys(O.provenance).length+1);
+const expectedLayer=JSON.parse(JSON.stringify(P.mandatory_provenance_layer));expectedLayer.independent_DATA=clean(I.DATA.pin);expectedLayer.actual_assembly=I.assembly.pin;
+ck("new provenance is complete exact intended layer",eq(L,expectedLayer));
+ck("DATA bound by actual manifest and prior acyclic plan",eq(L.independent_DATA,I.DATA.pin)&&eq(A.independent_DATA,I.DATA.pin)&&eq(R.independent_DATA,I.DATA.pin));
+ck("plan bound exactly by manifest",eq(L.actual_assembly,I.assembly.pin));
+ck("plan selects exact source runner workflow controls",eq(A.source,M.targets[0].source)&&eq(A.runner,I.runner.pin)&&eq(A.workflow_template,I.workflow_template.pin)&&eq(A.controls,I.controls.pin));
+ck("plan carries exact constructor and inputs",eq(A.construction_support,D.construction_support)&&eq(A.actual_paths,D.paths)&&eq(A.proposal,I.proposal.pin)&&eq(A.handoff,I.control_handoff.pin));
+ck("acyclic plan has no later M or W content hash",A.status==="ACYCLIC_PREMANIFEST_EXACT_BINDING_PLAN"&&!I.assembly.raw.includes(I.manifest.pin.blob)&&!I.assembly.raw.includes(I.manifest.pin.sha256)&&!I.assembly.raw.includes(I.workflow.pin.blob)&&!I.assembly.raw.includes(I.workflow.pin.sha256));
+ck("root actual input descriptor remains outside candidate cycle",!M.files.some(p=>p.path===I.descriptor.pin.path));
+const operative=P.operative_alias_changes,exclude=[operative[1],operative[2],D.paths.manifest,D.paths.workflow],fm=new Map(M.files.map(p=>[p.path,p])),pm=new Map(PF.map(p=>[p.path,p]));
+ck("exact three operative paths",eq(operative,["research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py","research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json",".github/workflows/serotine94-ten-seventeen-one.yml"]));
+ck("only four declared M/W self exclusions",eq(A.manifest_self_exclusions,exclude)&&eq(R.manifest_self_exclusions,exclude)&&new Set(exclude).size===4&&exclude.every(p=>!fm.has(p)));
+ck("complete13884 manifest files and13813 parent files unique",M.files.length===13884&&fm.size===13884&&PF.length===13813&&pm.size===13813);
+ck("exact current runner alias",content(fm.get(operative[0]),I.runner.pin)&&fm.get(operative[0]).path===operative[0]);
+ck("all nonoperative parent bindings literal",PF.every(p=>operative.includes(p.path)||eq(fm.get(p.path),p)));
+ck("all old manifest file bindings literal except runner",O.files.every(p=>p.path===operative[0]?content(fm.get(p.path),I.runner.pin):eq(fm.get(p.path),p)));
+ck("old immutable M and W remain exact",eq(fm.get(I.old_manifest.pin.path),I.old_manifest.pin)&&eq(fm.get(S.pins.historical_executed_workflow.path),S.pins.historical_executed_workflow));
+ck("all target source and audit tuples actual-bound",M.targets.flatMap(t=>[t.source,t.audit]).every(p=>eq(fm.get(p.path),p)&&eq(pm.get(p.path),p)));
+ck("all72 new preservation bindings exact and disjoint",D.extra_pins.length===72&&A.extra_new_bindings.length===72&&new Set(D.extra_pins.map(p=>p.path)).size===72&&D.extra_pins.every(p=>!pm.has(p.path)&&eq(fm.get(p.path),clean(p)))&&eq(A.extra_new_bindings,D.extra_pins.map(clean).sort((a,b)=>a.path.localeCompare(b.path))));
+ck("plan itself and complete DATA file-table-bound",eq(fm.get(I.assembly.pin.path),I.assembly.pin)&&eq(fm.get(I.DATA.pin.path),I.DATA.pin));
+ck("all runtime control pins resolve to exact actual rows",[...Object.values(C.selected),...Object.values(S.pins),S.pins.source_peer].every(p=>eq(fm.get(p.path),p)));
+ck("selection overlay and control layer resolve exactly",eq(fm.get(I.selection.pin.path),I.selection.pin)&&eq(fm.get(I.controls.pin.path),I.controls.pin)&&eq(L.selection_overlay,I.selection.pin)&&eq(L.control_layer,I.controls.pin));
+const gate=S.gate_directory;
+ck("unchanged registry and READY aliases exact",content(fm.get(gate+"target-registry.json"),S.pins.unchanged_registry)&&content(fm.get(gate+"dependency-carriers.json"),S.pins.unchanged_READY)&&eq(fm.get(gate+"target-registry.json"),pm.get(gate+"target-registry.json"))&&eq(fm.get(gate+"dependency-carriers.json"),pm.get(gate+"dependency-carriers.json")));
+ck("all declared original and transport fields retain literal controls",["runtime_caps","policy","source_parser","transport_overlay","transport_basis","transport_preservation","current277_module_record_projection_R1","current277_terminal_local_path_R2","original_restoration"].every(k=>Object.hasOwn(C,k))&&eq(DATA.unchanged_inputs.READY,S.pins.unchanged_READY));
+ck("selected runtime bodies exact",C.complete_sources.runner===I.runner.raw&&C.complete_sources.workflow_template===I.workflow_template.raw&&C.complete_sources.addition===I.addition.raw);
+const entry="\n    try:\n        canonical279_remaining11_tail_R2_binding()\n        globals()[args.stage]()";
+ck("mandatory current R2 binding precedes every selected stage",I.runner.raw.split(entry).length===2&&I.runner.raw.split(I.addition.raw).length===2);
+ck("historical binder restores current manifest in finally",I.addition.raw.includes("MANIFEST = historical_manifest\n        canonical279_remaining11_binding()\n    finally:\n        MANIFEST, DEPS, TARGETS = current_manifest, current_deps, current_targets"));
+
+const template=I.workflow_template.raw,marker="__P196_MANIFEST_SHA256__";
+ck("one exact manifest slot and whole workflow rendering",template.split(marker).length===2&&template.replace(marker,I.manifest.pin.sha256)===W);
+ck("whole workflow inverse exact",W.replace(I.manifest.pin.sha256,marker)===template);
+const watches=[...W.matchAll(/^\s+- '([^']+\.lean\.txt)'$/gm)].map(m=>m[1]),expectedWatches=M.targets.flatMap(t=>[t.source.path,t.audit.path]);
+ck("all22 ordered unique target watches",watches.length===22&&new Set(watches).size===22&&eq(watches,expectedWatches));
+ck("terminal endpoint count20 and canonical false",/acceptance\[['"]endpoint_count['"]\]\s*==\s*20/.test(W)&&/acceptance\[['"]canonical_verifier_invoked['"]\]\s+is\s+False/.test(W));
+ck("fixture and strict shell retained by complete rendering",W.includes("set -euo pipefail")&&W.includes("c269-legacy-r1-transport-offline-synthetic-tests.py.txt")&&W.indexOf("c269-legacy-r1-transport-offline-synthetic-tests.py.txt")<W.indexOf("python3 -B \"$P196_PACKET/run_gate.py\" restore"));
+const beforeSlot=template.indexOf(marker),outside=template.slice(0,beforeSlot)+template.slice(beforeSlot+marker.length);
+ck("complete outside-render bytes exact",U.bytes(outside)===12765&&U.sha256(outside)==="dea0f50e6675118a3c5de7bac41d925da0e1b84129b22b274079eeb69c1a23f7");
+ck("actual full12-range readback binds this candidate and manifest",READ.candidate===candidate&&eq(READ.pin,I.manifest.pin)&&READ.range_count===12&&READ.lines===140574&&READ.terminal_LF===true&&READ.full_identity_exact===true);
+const manifestLines=I.manifest.raw.split("\n");ck("complete LF-terminated140574 lines",manifestLines.length===140575&&manifestLines.pop()==="");
+let nextLine=1;for(const part of READ.parts){const piece=manifestLines.slice(part.start-1,part.end).join("\n");ck("ordinary manifest range "+part.index,part.start===nextLine&&part.end>=part.start&&part.end<=140574&&U.bytes(piece)===part.bytes&&U.sha256(piece)===part.sha256&&part.url.includes("/blob/"+candidate+"/")&&part.url.endsWith("#L"+part.start+"-L"+part.end));nextLine=part.end+1;}
+ck("all ranges cover complete manifest without gaps",nextLine===140575&&READ.parts.length===12);
+ck("Git empty-tree functional control",treeHash([],U)==="4b825dc642cb6eb9a060e54bf8d69288fbee4904");
+const nodes=new Map(TM.complete_node_metadata.map(n=>[n.sha,n]));
+ck("32 distinct complete tree metadata nodes",nodes.size===32&&TM.complete_node_metadata.length===32&&TM.before===parentTree&&TM.after===tree);
+for(const n of TM.complete_node_metadata)ck("exact Git tree-object identity "+n.sha,n.truncated===false&&treeHash(n.tree,U)===n.sha);
+const normEntry=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})});
+ck("hashed root metadata equals independently observed actual root",eq(nodes.get(tree).tree.map(normEntry),rootTree.tree.map(normEntry)));
+const changes=[],unchanged=[],visited=new Set();let queue=[{prefix:"",before:parentTree,after:tree}];
+while(queue.length){const q=queue.pop(),na=q.before?nodes.get(q.before):null,nb=q.after?nodes.get(q.after):null;if(q.before&&!na||q.after&&!nb)throw Error("Missing changed subtree "+q.prefix);if(na)visited.add(na.sha);if(nb)visited.add(nb.sha);const a=new Map((na?.tree||[]).map(e=>[e.path,e])),b=new Map((nb?.tree||[]).map(e=>[e.path,e]));
+ for(const name of new Set([...a.keys(),...b.keys()])){const x=a.get(name),y=b.get(name),path=q.prefix+name;if(x&&y&&x.sha===y.sha&&x.mode===y.mode&&x.type===y.type){unchanged.push({path,sha:x.sha,type:x.type,mode:x.mode});continue;}if((!x||x.type==="tree")&&(!y||y.type==="tree")){queue.push({prefix:path+"/",before:x?.sha||null,after:y?.sha||null});continue;}if(x?.type==="tree"||y?.type==="tree")throw Error("File/tree type change");changes.push({path,change:!x?"ADD":!y?"DEL":"MOD",before:x??null,after:y??null});}}
+changes.sort((a,b)=>a.path.localeCompare(b.path));
+ck("complete changed-subtree traversal consumes all32 nodes",visited.size===32);
+ck("independent whole delta matches published actual metadata",eq(changes,TM.actual_delta)&&changes.length===78);
+ck("exact75ADD3MOD0DEL",changes.filter(c=>c.change==="ADD").length===75&&changes.filter(c=>c.change==="MOD").length===3&&changes.every(c=>c.change!=="DEL"));
+ck("unchanged subtrees and files counted exactly",unchanged.length===TM.unchanged_entries_count&&unchanged.length===7902);
+ck("active Lean tree remains literal87d628",nodes.get(parentTree).tree.find(e=>e.path==="lean").sha==="87d6282eea0e0377030aaeb6a85a838a96cd08e8"&&rootTree.tree.find(e=>e.path==="lean").sha==="87d6282eea0e0377030aaeb6a85a838a96cd08e8");
+ck("only prescribed three paths modified",eq(changes.filter(c=>c.change==="MOD").map(c=>c.path).sort(),operative.slice().sort()));
+const complete=M.files.concat([I.manifest.pin,I.workflow.pin,{...I.manifest.pin,path:operative[1]},{...I.workflow.pin,path:operative[2]}]),cm=new Map(complete.map(p=>[p.path,p]));
+ck("all13888 complete candidate bindings unique",complete.length===13888&&cm.size===13888);
+const expectedChanges=[];for(const p of complete){const old=pm.get(p.path);if(!old||!eq(old,p))expectedChanges.push({path:p.path,change:old?"MOD":"ADD",before:old||null,after:p});}
+expectedChanges.sort((a,b)=>a.path.localeCompare(b.path));
+ck("full candidate rows match independently traversed Git delta",expectedChanges.length===changes.length&&expectedChanges.every((c,i)=>{const a=changes[i];return c.path===a.path&&c.change===a.change&&a.after?.type==="blob"&&a.after?.mode==="100644"&&a.after.sha===c.after.blob&&a.after.size===c.after.bytes&&(!c.before||a.before.sha===c.before.blob&&a.before.size===c.before.bytes);}));
+ck("no inherited file removed",PF.every(p=>cm.has(p.path)));
+ck("root full delta exactly reproduced",eq(expectedChanges,REP.delta)&&eq(expectedChanges,TM.expected_delta));
+for(const[name,pin]of [["assembly",I.assembly.pin],["manifest",I.manifest.pin],["workflow",I.workflow.pin]])ck("actual immutable "+name+" path and bytes bound",content(cm.get(pin.path),pin)&&changes.some(c=>c.path===pin.path&&c.change==="ADD"&&c.after.sha===pin.blob&&c.after.size===pin.bytes));
+ck("actual runner manifest workflow aliases exact",content(cm.get(operative[0]),I.runner.pin)&&content(cm.get(operative[1]),I.manifest.pin)&&content(cm.get(operative[2]),I.workflow.pin));
+ck("each target source/audit resolves to an actual inherited or changed file",M.targets.flatMap(t=>[t.source,t.audit]).every(p=>eq(cm.get(p.path),p)));
+ck("preservation extras do not expand executable target selection",D.extra_pins.every(p=>p.path.startsWith("research/checkpoints/"))&&eq(M.pending_later_targets,O.pending_later_targets)&&M.targets.length===11);
+ck("source-only/global status unchanged",M.canonical_active_integration==="BLOCKED_SEPARATE_GATE_REQUIRED"&&M.canonical_active_integration===O.canonical_active_integration&&M.p196===O.p196&&A.source_only_no_native_acceptance===true);
+ck("FINAL does not claim activation or new original acceptance",R.ref_actions===0&&R.workflow_activation==="NOT_RUN"&&R.original_endpoint_calls===0);
+const findings=checks.filter(c=>!c.pass);
+return{schema:"PI_C297_REMAINING11_TAIL_R2_ACTUAL_FINAL_RESULT_V1",status:findings.length?"FAIL":"PASS",genuine_independent_review:true,whole_actual_FINAL:true,check_count:checks.length,passed:checks.length-findings.length,failed:findings.length,checks,blocking_findings:findings,subject_corrections:[],candidate:{commit:candidate,tree,parent},outputs:{assembly:I.assembly.pin,manifest:I.manifest.pin,workflow:I.workflow.pin},independent_DATA:I.DATA.pin,source_peer:I.source_peer.pin,scope:P.scope,counts:{parent:13813,extras:72,manifest_files:13884,candidate_files:13888,additions:75,modifications:3,deletions:0,actual_tree_nodes:32,unchanged_entries:7902,manifest_ranges:12,manifest_lines:140574},actual_delta:changes,complete_binding_reconstruction:"All manifest files plus only the four declared M/W self bindings; unchanged subtrees proven by exact Git identities.",manifest_inverse:"COMPLETE_BYTE_EXACT",workflow_inverse:"COMPLETE_BYTE_EXACT",plan_order:"A binds inputs and DATA; M binds A; W binds M; no M/W backreference in A",root_reproduction:{checks:48,outputs:3,exact:true,credit:"AUTHOR reproduction only"},actions:{python:0,lean:0,native:0,ref:0,original_endpoint:0,opaque_reads:0,whole_READY_reads:0,accepted_proof_replay:0},native:"NOT_RUN"};
+}
+
+return review;
+})()
