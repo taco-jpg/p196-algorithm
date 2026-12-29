@@ -1,0 +1,107 @@
+import UnionNewBand
+import TwoBandIndependent
+
+namespace Fusion196.OrderedManyBands
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PrefixHorizon Fusion196.ActualTailTrack
+open Fusion196.TwoPhysicalBands
+open Native610.UnionCoreGeometry Native610.UnionNewBand Native610.UnionIterative Native610.SeparatedStableBands
+open Native610.TargetLocalization Native610.SixTemporalInterior
+set_option autoImplicit false
+set_option Elab.async false
+
+structure BandPos where
+  start : Nat
+  label : Nat
+
+/-- Ordered, separated actual physical bands, with the SAME original
+input length L but potentially different stable coefficient labels.
+They need not be different maximal homogeneous runs. -/
+def OrderedBands (t L G : Nat) (bs : List BandPos) : Prop :=
+  (∀ b∈bs, PhysicalBand t b.start L b.label) ∧
+    bs.Pairwise (fun a b => a.start+L+G≤b.start)
+
+theorem nonzero_stable (x : Nat) (hx : NonzeroStable x) : Stable x := by
+  rcases hx with h|h|h
+  · exact Or.inl (Or.inl h)
+  · exact Or.inl (Or.inr h)
+  · exact Or.inr h
+
+/-- Original prescribed-core list is unordered: sort by actual spatial
+position, preserving all members, lengths and symmetric GapApart.
+Shrink one cell each side to actual exact physical bands, keeping
+their actual ordered left/right position and arbitrary gaps. -/
+theorem order_prescribed_cores (t m G : Nat) (cs : List Core)
+    (hlens : ∀ c∈cs, c.len=m+3) (hgap : cs.Pairwise (GapApart G))
+    (hframe : UniformFrame t 0 cs) :
+    ∃ bs : List BandPos, bs.length=cs.length ∧ OrderedBands t m G bs := by
+  classical
+  let le : Core→Core→Bool := fun a b => decide (a.start≤b.start)
+  let l := cs.mergeSort le
+  have hperm : l.Perm cs := List.mergeSort_perm cs le
+  have hlen : l.length=cs.length := hperm.length_eq
+  have hs : l.Pairwise (fun a b => le a b) := by
+    apply List.sorted_mergeSort
+    · intro a b c hab hbc
+      simp only [le,decide_eq_true_eq] at hab hbc ⊢
+      omega
+    · intro a b
+      simp only [le,Bool.or_eq_true,decide_eq_true_eq]
+      omega
+  have hg : l.Pairwise (GapApart G) := hgap.perm hperm.symm (by
+    intro x y hxy
+    exact hxy.symm)
+  let f : Core→BandPos := fun c =>
+    ⟨c.start+1,if h : c∈cs then Classical.choose (hframe.2 c h) else 6⟩
+  let bs := l.map f
+  have hphysical : ∀ c∈l, PhysicalBand t (f c).start m (f c).label := by
+    intro c hc
+    have hc' : c∈cs := hperm.subset hc
+    have hplace := hframe.1.1 c hc'
+    have hlen' := hlens c hc'
+    let x := Classical.choose (hframe.2 c hc')
+    have hx := Classical.choose_spec (hframe.2 c hc')
+    have hband : UniformBand t c.start (m+1) x := by
+      refine ⟨hplace.1,by omega,?_⟩
+      intro j hj hj'
+      simpa [iterLabel,x] using hx.2 0 (by omega) j hj (by omega)
+    have he : f c=⟨c.start+1,x⟩ := by simp [f,hc',x]
+    rw [he]
+    exact uniform_to_physical t c.start m x hband (nonzero_stable x hx.1)
+  refine ⟨bs,by simp [bs,hlen],?_,?_⟩
+  · intro b hb
+    obtain ⟨c,hc,rfl⟩ := List.mem_map.mp hb
+    exact hphysical c hc
+  · apply List.pairwise_map.mpr
+    apply (hg.and hs).imp_of_mem
+    intro c d hc hd hcd
+    have hc' := hperm.subset hc
+    have hd' := hperm.subset hd
+    have h1 := hlens c hc'
+    have h2 := hlens d hd'
+    have hord : c.start≤d.start := of_decide_eq_true hcd.2
+    have hgap' := hcd.1
+    unfold GapApart at hgap'
+    change c.start+1+m+G≤d.start+1
+    rcases hgap' with h|h <;> omega
+
+/-- Original #610 arbitrary prescribed-core theorem supplies any
+finite count of ordered actual physical bands at arbitrarily late
+times, with arbitrary lengths and arbitrary gaps. No finite scan,
+distinct maximal run assumption, or DFA hypothesis. -/
+theorem many_ordered_bands_of_bounded (B M K m G B' : Nat)
+    (ht : ∀ u, B≤u → (targetSites u).length≤M)
+    (hd : ∀ u, B≤u → (defectSites u).length≤M) :
+    ∃ t bs, B'≤t ∧ bs.length=K ∧ OrderedBands t m G bs := by
+  obtain ⟨t,cs,ht',hK,hl,hpair,hframe⟩ :=
+    arbitrarily_many_cores_of_bounded B M ht hd K 0 (m+2) G B'
+  obtain ⟨bs,hbs,hord⟩ := order_prescribed_cores t m G cs (by
+    intro c hc
+    have he := hl c hc
+    omega) hpair hframe
+  exact ⟨t,bs,by omega,by omega,hord⟩
+
+#print axioms nonzero_stable
+#print axioms order_prescribed_cores
+#print axioms many_ordered_bands_of_bounded
+end Fusion196.OrderedManyBands

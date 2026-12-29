@@ -1,0 +1,208 @@
+import ManyBandCompact
+import NumericBridge
+
+namespace Fusion196.ManyBandIndependent
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack
+open Fusion196.ExactKeyShortening Fusion196.UnaryExponentPeriod
+open Fusion196.TwoPhysicalBands Fusion196.TwoBandIndependent Fusion196.OrderedManyBands Fusion196.ManyBandCompact
+open Native610.UnionIterative Native610.NumericBridge Native610.SixSpacetime
+set_option autoImplicit false
+set_option Elab.async false
+
+def renderPieces {N : Nat} : List (Piece N) → List Nat → List Nat
+  | p::ps,n::ns => p.gap ++ List.replicate n (stableEmit p.x) ++ renderPieces ps ns
+  | _,_ => []
+
+def multiFamily {N : Nat} (P : MultiProfile N) (ns : List Nat) : Word :=
+  ⟨P.head :: (renderPieces P.pieces ns ++ P.right.pairs), P.right.center⟩
+
+def gridExponents (N r : Nat) (ms : List Nat) : List Nat :=
+  ms.map (fun m => N+r+commonPeriod N*m)
+
+/-- Exact original physical traces for every independently retimed
+band, retaining the source DFA and carry interfaces across all gaps. -/
+theorem retime_tail {N : Nat} {M : DFA N} {t L a : Nat} {bs : List BandPos}
+    {ps : List (Piece N)} {s : Word} (h : TailOccurs M t L a bs ps s)
+    (r : Nat) (hm : N≤L) (hr : offsetResidue N L=r)
+    (ms : List Nat) (hlen : ms.length=ps.length) :
+    OutputResidual M (keyAt M t a)
+      ⟨renderPieces ps (gridExponents N r ms) ++ s.pairs,s.center⟩ := by
+  induction h generalizing ms with
+  | stop ha hb hc hv =>
+    cases ms with
+    | nil => simpa [renderPieces,gridExponents] using hv
+    | cons m ms => simp at hlen
+  | @next a b bs p ps s hab hband hlabel hfirst hlast hbound hsub htrace hrest ih =>
+    cases ms with
+    | nil => simp at hlen
+    | cons m ms =>
+      have hl : ms.length=ps.length := by simpa using hlen
+      have hv := ih ms hl
+      obtain ⟨ks,hbandTrace⟩ := retime_physical_band M hband r m hm hr
+      rw [hfirst,hlast,hlabel] at hbandTrace
+      rw [hlast] at hv
+      obtain ⟨gs,hg⟩ := htrace
+      have hB := trace_prepend hbandTrace _ hv
+      have hG := trace_prepend hg _ hB
+      simpa only [renderPieces,gridExponents,List.map_cons,List.append_assoc] using hG
+
+/-- Independent geometric retiming of all bands at once. The same
+period is independent of the number of bands. Coordinates may
+describe the same maximal run, so distinct tuples need not be
+distinct physical words. -/
+theorem multi_independent_accepted {N : Nat} (M : DFA N) (hc : Closed M)
+    {P : MultiProfile N} {t L G : Nat} {bs : List BandPos} (h : MultiOccurs M P t L G bs)
+    (r : Nat) (hm : N≤L) (hr : offsetResidue N L=r)
+    (ms : List Nat) (hlen : ms.length=bs.length) :
+    M.accepts (multiFamily P (gridExponents N r ms)) := by
+  have hv := retime_tail h.tail r hm hr ms (hlen.trans (tail_counts h.tail).symm)
+  rw [h.rootKey] at hv
+  have ha := closed_output_residual_order M hc _ _ [P.head] (outLE_refl M _) h.headPath _ hv
+  simpa [multiFamily] using ha
+
+private theorem finite_unbounded {α : Type} (xs : List α) (P : α→Nat→Prop)
+    (h : ∀ B, ∃ x∈xs, ∃ t, B≤t ∧ P x t) :
+    ∃ x∈xs, ∀ B, ∃ t, B≤t ∧ P x t := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨x,hx,_,_,_⟩ := h 0
+    simp at hx
+  | cons x xs ih =>
+    by_cases hx : ∀ B : Nat, ∃ t, B≤t ∧ P x t
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hA : ∃ A : Nat, ∀ t, A≤t → ¬P x t := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun t ht hp => hb ⟨t,ht,hp⟩⟩
+      obtain ⟨A,hA⟩ := hA
+      have ht : ∀ B, ∃ y∈xs, ∃ t, B≤t ∧ P y t := by
+        intro B
+        obtain ⟨y,hy,t,ht,hp⟩ := h (max A B)
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact False.elim (hA t (by omega) hp)
+        · exact ⟨y,hy,t,by omega,hp⟩
+      obtain ⟨y,hy,hco⟩ := ih ht
+      exact ⟨y,List.mem_cons_of_mem _ hy,hco⟩
+
+def multiResidues (N k : Nat) : List (MultiProfile N×Nat) :=
+  (multiProfiles N k).flatMap (fun P => (List.range (commonPeriod N)).map (fun r => (P,r)))
+
+/-- Abstract cofinal supply; stronger than a mere count of stable
+sites. All requested bands have a common arbitrary length and
+ordered actual positions with arbitrary separating gaps. -/
+def ManySupply (k : Nat) : Prop :=
+  ∀ B L G, ∃ t bs, B≤t ∧ bs.length=k ∧ OrderedBands t L G bs
+
+theorem cofinal_multi_residue {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (k : Nat) (hS : ManySupply k) :
+    ∃ P∈multiProfiles N k, ∃ r<commonPeriod N, ∀ B L G,
+      ∃ t m g bs, B≤t ∧ L≤m ∧ G≤g ∧ N≤m ∧ bs.length=k ∧
+        offsetResidue N m=r ∧ MultiOccurs M P t m g bs := by
+  let W : (MultiProfile N×Nat)→Nat→Prop := fun pr D =>
+    ∃ t m bs, D≤t ∧ D≤m ∧ N≤m ∧ bs.length=k ∧ offsetResidue N m=pr.2 ∧
+      MultiOccurs M pr.1 t m D bs
+  have h : ∀ B, ∃ pr∈multiResidues N k, ∃ D, B≤D ∧ W pr D := by
+    intro B
+    obtain ⟨t,bs,ht,hk,hord⟩ := hS B (max B N) B
+    obtain ⟨P,hP,hocc⟩ := compact_many_at M hc hseed t (max B N) B bs hord
+    rw [hk] at hP
+    let r := offsetResidue N (max B N)
+    have hr := offset_residue_bound N (max B N)
+    refine ⟨(P,r),List.mem_flatMap.mpr ⟨P,hP,List.mem_map.mpr
+       ⟨r,List.mem_range.mpr hr,rfl⟩⟩,B,Nat.le_refl _,t,max B N,bs,ht,by omega,by omega,hk,rfl,hocc⟩
+  obtain ⟨⟨P,r⟩,hPr,hco⟩ := finite_unbounded _ W h
+  obtain ⟨P',hP',hPr'⟩ := List.mem_flatMap.mp hPr
+  obtain ⟨r',hr',he⟩ := List.mem_map.mp hPr'
+  have ep := congrArg Prod.fst he
+  have er := congrArg Prod.snd he
+  change P'=P at ep
+  change r'=r at er
+  have hP : P∈multiProfiles N k := by rw [←ep]; exact hP'
+  have hr : r<commonPeriod N := by rw [←er]; exact List.mem_range.mp hr'
+  refine ⟨P,hP,r,hr,?_⟩
+  intro B L G
+  obtain ⟨g,hg,t,m,bs,ht,hm,hN,hk,hres,hocc⟩ := hco (max B (max L G))
+  exact ⟨t,m,g,bs,by omega,by omega,by omega,hN,hk,hres,hocc⟩
+
+theorem cofinal_many_independent_progressions {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (k : Nat) (hS : ManySupply k) :
+    ∃ P∈multiProfiles N k, ∃ r<commonPeriod N,
+      P.pieces.length=k ∧
+      (∀ B L G, ∃ t m g bs, B≤t ∧ L≤m ∧ G≤g ∧ N≤m ∧ bs.length=k ∧
+        offsetResidue N m=r ∧ MultiOccurs M P t m g bs) ∧
+      ∀ ms : List Nat, ms.length=k → M.accepts (multiFamily P (gridExponents N r ms)) := by
+  obtain ⟨P,hP,r,hr,hco⟩ := cofinal_multi_residue M hc hseed k hS
+  obtain ⟨t,m,g,bs,_,_,_,hm,hk,hres,hocc⟩ := hco 0 N 0
+  refine ⟨P,hP,r,hr,(tail_counts hocc.tail).trans hk,hco,?_⟩
+  intro ms hlen
+  exact multi_independent_accepted M hc hocc r hm hres ms (hlen.trans hk.symm)
+
+/-- Same-label collapse for arbitrary dimension. If all gap words
+are empty and stable emissions agree, the literal rendering depends
+only on the sum of lengths, not on their individual coordinates. -/
+theorem render_same_label_collapse {N : Nat} (ps : List (Piece N)) (ns : List Nat)
+    (y : Nat) (hlen : ps.length=ns.length)
+    (hall : ∀ p∈ps, p.gap=[] ∧ stableEmit p.x=y) :
+    renderPieces ps ns=List.replicate ns.sum y := by
+  induction ps generalizing ns with
+  | nil => cases ns <;> simp_all [renderPieces]
+  | cons p ps ih =>
+    cases ns with
+    | nil => simp at hlen
+    | cons n ns =>
+      have hp := hall p List.mem_cons_self
+      have ht : ∀ q∈ps, q.gap=[] ∧ stableEmit q.x=y :=
+        fun q hq => hall q (List.mem_cons_of_mem _ hq)
+      have hlen' : ps.length=ns.length := by simpa using hlen
+      simp only [renderPieces,hp.1,hp.2,List.nil_append,ih ns hlen' ht,List.sum_cons]
+      exact (Native610.SixCapTable.replicate_add' n ns.sum y).symm
+
+theorem cofinal_many_safe_grid {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (k : Nat) (hS : ManySupply k) :
+    ∃ P∈multiProfiles N k, ∃ r<commonPeriod N,
+      P.pieces.length=k ∧
+      ∀ ms : List Nat, ms.length=k →
+        M.accepts (multiFamily P (gridExponents N r ms)) ∧
+        ¬NumericBad (multiFamily P (gridExponents N r ms)) := by
+  obtain ⟨P,hP,r,hr,hk,_,ha⟩ := cofinal_many_independent_progressions M hc hseed k hS
+  refine ⟨P,hP,r,hr,hk,?_⟩
+  intro ms hlen
+  exact ⟨ha ms hlen,fun hb => numeric_bad_rejected M hc hs hb (ha ms hlen)⟩
+
+/-- Under bounded original target and defect counts, the actual prescribed-core
+theorem supplies an arbitrary number of independent grid coordinates. -/
+theorem many_supply_bounded (B C k : Nat)
+    (ht : ∀ u, B≤u → (Native610.TargetLocalization.targetSites u).length≤C)
+    (hd : ∀ u, B≤u → (Native610.TargetLocalization.defectSites u).length≤C) :
+    ManySupply k := by
+  intro b L G
+  exact many_ordered_bands_of_bounded B C k L G b ht hd
+
+theorem bounded_actual_many_safe_grid {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (B C k : Nat)
+    (ht : ∀ u, B≤u → (Native610.TargetLocalization.targetSites u).length≤C)
+    (hd : ∀ u, B≤u → (Native610.TargetLocalization.defectSites u).length≤C) :
+    ∃ P∈multiProfiles N k, ∃ r<commonPeriod N,
+      P.pieces.length=k ∧
+      ∀ ms : List Nat, ms.length=k →
+        M.accepts (multiFamily P (gridExponents N r ms)) ∧
+        ¬NumericBad (multiFamily P (gridExponents N r ms)) :=
+  cofinal_many_safe_grid M hc hs hseed k (many_supply_bounded B C k ht hd)
+
+#print axioms many_supply_bounded
+#print axioms bounded_actual_many_safe_grid
+#print axioms retime_tail
+#print axioms multi_independent_accepted
+#print axioms cofinal_multi_residue
+#print axioms cofinal_many_independent_progressions
+#print axioms render_same_label_collapse
+#print axioms cofinal_many_safe_grid
+end Fusion196.ManyBandIndependent

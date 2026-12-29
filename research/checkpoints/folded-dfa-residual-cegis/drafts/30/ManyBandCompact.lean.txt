@@ -1,0 +1,178 @@
+import OrderedManyBands
+
+namespace Fusion196.ManyBandCompact
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack Fusion196.NearCenterTrack Fusion196.RecurrentNearProfile
+open Fusion196.ExactKeyShortening Fusion196.CompactBandCaps Fusion196.JointTemporalCaps
+open Fusion196.TwoPhysicalBands Fusion196.TwoBandCompact Fusion196.OrderedManyBands Fusion196.UniformCapImage
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A compact chronological gap followed by one original physical
+stable band, retaining its original source label and both carry×
+source-DFA endpoint keys. -/
+structure Piece (N : Nat) where
+  gap : List Nat
+  x : Nat
+  first : Key N
+  last : Key N
+
+def pieceCatalogue (N : Nat) : List (Piece N) :=
+  (listsUpTo (keys N).length).flatMap (fun p =>
+    stableLabels.flatMap (fun x => (keys N).flatMap (fun a =>
+      (keys N).map (fun b => ⟨p,x,a,b⟩))))
+
+/-- Recursively compact ordered physical tail. The first gap starts
+at actual cut a, every piece preserves exact key trace into its
+actual band, and the next recursion starts at its actual far cut.
+Termination keeps the literal actual terminal extra and center.
+All gap/terminal compact records are chronological output sublists. -/
+inductive TailOccurs {N : Nat} (M : DFA N) (t L : Nat) :
+    Nat→List BandPos→List (Piece N)→Word→Prop where
+  | stop {a : Nat} {s : Word}
+      (ha : a≤half t)
+      (rightBound : s.pairs.length≤(keys N).length)
+      (rightRecords : ∃ r, r.Sublist (emitSlice t a (half t-a)) ∧
+        s=⟨r++(terminalOut t).pairs,(terminalOut t).center⟩)
+      (rightPositive : OutputResidual M (keyAt M t a) s) :
+      TailOccurs M t L a [] [] s
+  | next {a : Nat} {b : BandPos} {bs : List BandPos} {p : Piece N} {ps : List (Piece N)} {s : Word}
+      (ha : a≤b.start)
+      (band : PhysicalBand t b.start L b.label)
+      (labelEq : b.label=p.x)
+      (firstKey : keyAt M t b.start=p.first)
+      (lastKey : keyAt M t (b.start+L)=p.last)
+      (gapBound : p.gap.length+1≤(keys N).length)
+      (gapSub : p.gap.Sublist (emitSlice t a (b.start-a)))
+      (gapPath : ∃ ks, KeyTrace M (keyAt M t a) p.first p.gap ks)
+      (rest : TailOccurs M t L (b.start+L) bs ps s) :
+      TailOccurs M t L a (b::bs) (p::ps) s
+
+theorem tail_counts {N : Nat} {M : DFA N} {t L a : Nat} {bs : List BandPos}
+    {ps : List (Piece N)} {s : Word} (h : TailOccurs M t L a bs ps s) :
+    ps.length=bs.length := by
+  induction h with
+  | stop => rfl
+  | next ha band he hfirst hlast hbound hsub htrace hrest ih => simp [ih]
+
+private theorem word_mem_bound (n : Nat) (w : Word) (hl : w.pairs.length≤n)
+    (hb : ∀ x∈w.pairs, x≤18) (hc : ∀ x, w.center=some x → x≤18) :
+    w∈wordsUpTo n := by
+  apply List.mem_flatMap.mpr
+  refine ⟨w.pairs,listsUpTo_mem _ _ hl hb,?_⟩
+  apply List.mem_map.mpr
+  refine ⟨w.center,?_,?_⟩
+  · cases he : w.center with
+    | none => simp [centers]
+    | some x => exact List.mem_cons_of_mem _ (List.mem_map.mpr
+        ⟨x,List.mem_range.mpr (by have := hc x he; omega),rfl⟩)
+  · cases w
+    rfl
+
+/-- Induction on ordered physical bands, simultaneously compressing
+every gap. Each compact gap has ≤K-1 emitted edges; the final cap has
+≤K pairs including the original terminal extra. No parameter in
+these per-piece bounds depends on the number of bands. -/
+theorem compact_ordered_tail {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t L G a : Nat) (bs : List BandPos)
+    (hord : OrderedBands t L G bs) (ha : a≤half t)
+    (hstart : ∀ b∈bs, a≤b.start) :
+    ∃ ps∈tuples (pieceCatalogue N) bs.length, ∃ s∈wordsUpTo (keys N).length,
+      TailOccurs M t L a bs ps s := by
+  induction bs generalizing a with
+  | nil =>
+    obtain ⟨r,rs,hr,hrs,hrl⟩ := actual_short_trace M t a (half t-a) (by omega)
+    rw [show a+(half t-a)=half t by omega] at hr
+    let s : Word := ⟨r++(terminalOut t).pairs,(terminalOut t).center⟩
+    have hterminal := actual_terminal_residual M hc hseed t
+    have hv : OutputResidual M (keyAt M t a) s := trace_prepend hr (terminalOut t) hterminal
+    have hsl : s.pairs.length≤(keys N).length := by
+      have htc := terminal_cap_bound t
+      simp only [s,List.length_append]
+      omega
+    have hlegal := residual_legal M (keyAt M t a) s hv
+    have hsc : ∀ z, s.center=some z → z≤18 := by
+      intro z hz
+      have hcv := hlegal.2
+      rw [hz] at hcv
+      have hh : z<19 := hcv.1
+      omega
+    have hs := word_mem_bound _ s hsl hlegal.1 hsc
+    exact ⟨[],by simp [tuples],s,hs,.stop ha hsl ⟨r,hrs,rfl⟩ hv⟩
+  | cons b bs ih =>
+    have hband := hord.1 b List.mem_cons_self
+    have hab := hstart b List.mem_cons_self
+    have habound : b.start≤half t := by have := hband.bound; omega
+    obtain ⟨p,ls,hp,hsub,hplen⟩ := actual_short_trace M t a (b.start-a) (by omega)
+    rw [show a+(b.start-a)=b.start by omega] at hp
+    let P : Piece N := ⟨p,b.label,keyAt M t b.start,keyAt M t (b.start+L)⟩
+    have hord' : OrderedBands t L G bs :=
+      ⟨fun c hc => hord.1 c (List.mem_cons_of_mem _ hc),(List.pairwise_cons.mp hord.2).2⟩
+    have hstart' : ∀ c∈bs, b.start+L≤c.start := fun c hc => by
+      have := (List.pairwise_cons.mp hord.2).1 c hc
+      omega
+    obtain ⟨ps,hps,s,hs,hrest⟩ := ih (b.start+L) hord' hband.bound hstart'
+    have hpm := listsUpTo_mem (keys N).length p (by omega)
+      (fun z hz => emitted_label_bound t a (b.start-a) (by omega) z (hsub.subset hz))
+    have hx := stable_label_mem b.label hband.stable
+    have hfirst : keyAt M t b.start∈keys N := (keys_mem _).mpr
+      (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok habound)
+    have hlast : keyAt M t (b.start+L)∈keys N := (keys_mem _).mpr
+      (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok hband.bound)
+    have hP : P∈pieceCatalogue N := List.mem_flatMap.mpr ⟨p,hpm,
+      List.mem_flatMap.mpr ⟨_,hx,List.mem_flatMap.mpr ⟨_,hfirst,
+        List.mem_map.mpr ⟨_,hlast,rfl⟩⟩⟩⟩
+    refine ⟨P::ps,?_,s,hs,.next hab hband rfl rfl rfl hplen hsub ⟨ls,hp⟩ hrest⟩
+    change P::ps ∈ tuples (pieceCatalogue N) (bs.length+1)
+    exact List.mem_flatMap.mpr ⟨P,hP,List.mem_map.mpr ⟨ps,hps,rfl⟩⟩
+
+structure MultiProfile (N : Nat) where
+  head : Nat
+  root : Key N
+  pieces : List (Piece N)
+  right : Word
+
+def multiProfiles (N k : Nat) : List (MultiProfile N) :=
+  (List.range 19).flatMap (fun h => (keys N).flatMap (fun a =>
+    (tuples (pieceCatalogue N) k).flatMap (fun ps =>
+      (wordsUpTo (keys N).length).map (fun s => ⟨h,a,ps,s⟩))))
+
+/-- Exact actual initial head edge retained separately. Every later
+gap (including before the first selected band) can then be shortened
+by the same induction, even at band count zero. -/
+structure MultiOccurs {N : Nat} (M : DFA N) (P : MultiProfile N)
+    (t L G : Nat) (bs : List BandPos) : Prop where
+  ordered : OrderedBands t L G bs
+  rootKey : keyAt M t 1=P.root
+  headEq : P.head=(actualEdge t 0).output
+  headPath : PrefixWitness M P.root.1 P.root.2 [P.head]
+  tail : TailOccurs M t L 1 bs P.pieces P.right
+
+theorem compact_many_at {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t L G : Nat) (bs : List BandPos)
+    (hord : OrderedBands t L G bs) :
+    ∃ P∈multiProfiles N bs.length, MultiOccurs M P t L G bs := by
+  have hh := Native610.SixCapRecurrence.actual_half_pos t
+  have ha : 1≤half t := hh
+  have hstart : ∀ b∈bs, 1≤b.start := fun b hb => (hord.1 b hb).positiveCut
+  obtain ⟨ps,hps,s,hs,htail⟩ := compact_ordered_tail M hc hseed t L G 1 bs hord ha hstart
+  let h := (actualEdge t 0).output
+  let P : MultiProfile N := ⟨h,keyAt M t 1,ps,s⟩
+  have he := actual_between M t 0 hh
+  have htrace := KeyTrace.cons he (KeyTrace.nil (M:=M) (keyAt M t 1))
+  have hprefix := extend_prefix htrace [] (actual_initial_prefix M t)
+  have hhead : h∈List.range 19 := List.mem_range.mpr
+    (Agent107.FoldedDFA.Encoding.edge_output_lt _ (actualEdge_mem t 0 hh))
+  have hroot : keyAt M t 1∈keys N := (keys_mem _).mpr
+    (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok ha)
+  refine ⟨P,List.mem_flatMap.mpr ⟨h,hhead,List.mem_flatMap.mpr ⟨_,hroot,
+    List.mem_flatMap.mpr ⟨ps,hps,List.mem_map.mpr ⟨s,hs,rfl⟩⟩⟩⟩,?_⟩
+  exact ⟨hord,rfl,rfl,hprefix,htail⟩
+
+#print axioms tail_counts
+#print axioms compact_ordered_tail
+#print axioms compact_many_at
+end Fusion196.ManyBandCompact
