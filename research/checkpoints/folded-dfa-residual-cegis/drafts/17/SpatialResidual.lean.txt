@@ -1,0 +1,114 @@
+import PortWidthFiber
+
+namespace Fusion196.SpatialResidual
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Prepends ONE original physical table edge to a suffix witness.
+The destination key carries the DFA state AFTER the original INPUT
+letter, not its emitted output. -/
+theorem edge_prepend {N : Nat} (M : DFA N) (s t : State) (a : Fin N) (x y : Nat)
+    (he : (⟨s,x,y,t⟩ : Table.Edge)∈Table.edges)
+    (v : Word) (hv : OutputResidual M (t,M.step a x) v) :
+    OutputResidual M (s,a) ⟨y::v.pairs,v.center⟩ := by
+  obtain ⟨u,⟨r,ys,row,hw,hr,hrs,hrc,hvp,hvc⟩,ha⟩ := hv
+  refine ⟨⟨x::u.pairs,u.center⟩,
+    ⟨r,y::ys,row,Walk.cons he hw,hr,hrs,hrc,?_,hvc⟩,?_⟩
+  · simp [hvp]
+  · exact ha
+
+def EdgeBetween {N : Nat} (M : DFA N) (a b : Key N) (y : Nat) : Prop :=
+  ∃ x : Nat, (⟨a.1,x,y,b.1⟩ : Table.Edge)∈Table.edges ∧ M.step a.2 x=b.2
+
+theorem between_prepend {N : Nat} (M : DFA N) (a b : Key N) (y : Nat)
+    (he : EdgeBetween M a b y) (v : Word) (hv : OutputResidual M b v) :
+    OutputResidual M a ⟨y::v.pairs,v.center⟩ := by
+  obtain ⟨x,he,hx⟩ := he
+  have h : OutputResidual M (b.1,M.step a.2 x) v := by
+    rw [hx]
+    exact hv
+  exact edge_prepend M a.1 b.1 a.2 x y he v h
+
+/-- Spatial deletion/replacement certificate with ordered gaps. The
+relation is intentionally directed backwards: residual AFTER the gap
+must be contained in residual BEFORE the gap. Neither carry equality
+nor DFA-state equality is needed. A witness input can change at each
+gap; the literal emitted suffix is maintained. -/
+inductive OrderedPath {N : Nat} (M : DFA N) : Key N → Key N → List Nat → Prop where
+  | gap {a b : Key N} (hle : OutLE M b a) : OrderedPath M a b []
+  | retain {a b c : Key N} {y : Nat} {ys : List Nat}
+      (he : EdgeBetween M a b y) (h : OrderedPath M b c ys) :
+      OrderedPath M a c (y::ys)
+  | skip {a b c : Key N} {ys : List Nat}
+      (hle : OutLE M b a) (h : OrderedPath M b c ys) :
+      OrderedPath M a c ys
+
+theorem path_prepend {N : Nat} (M : DFA N) {a b : Key N} {ys : List Nat}
+    (h : OrderedPath M a b ys) (v : Word) (hv : OutputResidual M b v) :
+    OutputResidual M a ⟨ys++v.pairs,v.center⟩ := by
+  induction h with
+  | gap hle => simpa using hle v hv
+  | retain he hp ih => exact between_prepend M _ _ _ he _ (ih hv)
+  | skip hle hp ih => exact hle _ (ih hv)
+
+theorem path_append {N : Nat} (M : DFA N) {a b c : Key N} {xs ys : List Nat}
+    (h : OrderedPath M a b xs) (h' : OrderedPath M b c ys) :
+    OrderedPath M a c (xs++ys) := by
+  induction h with
+  | gap hle => exact .skip hle h'
+  | retain he hp ih => exact .retain he (ih h')
+  | skip hle hp ih => exact .skip hle (ih h')
+
+/-- Exact original Closed transfer. The accepted original input is
+reconstructed by residual witnesses; it need not be the literal
+subsequence of the original row and may have different carry ports. -/
+theorem path_forced_accepted {N : Nat} (M : DFA N) (hc : Closed M)
+    {a b : Key N} {p ys : List Nat}
+    (hp : PrefixWitness M a.1 a.2 p) (h : OrderedPath M a b ys)
+    (v : Word) (hv : OutputResidual M b v) :
+    M.accepts ⟨p++ys++v.pairs,v.center⟩ := by
+  have hn := path_prepend M h v hv
+  simpa only [List.append_assoc] using closed_output_residual_order M hc a a p
+    (outLE_refl M a) hp _ hn
+
+/-- One prospective gap of a spatial path to a rejected word cannot
+satisfy reverse residual order. If forward inclusion is known, this
+gives strict growth of the residual class across this gap. This uses
+literal original prefix and edge paths, not arbitrary semigroup action. -/
+theorem rejected_bridge_gap {N : Nat} (M : DFA N) (hc : Closed M)
+    {a b c d : Key N} {p xs ys : List Nat}
+    (hp : PrefixWitness M a.1 a.2 p) (hx : OrderedPath M a b xs)
+    (hy : OrderedPath M c d ys) (v : Word) (hv : OutputResidual M d v)
+    (hbad : ¬M.accepts ⟨p++xs++ys++v.pairs,v.center⟩) :
+    ¬OutLE M c b := by
+  intro hle
+  have h := path_append M hx (.skip hle hy)
+  apply hbad
+  simpa only [List.append_assoc] using path_forced_accepted M hc hp h v hv
+
+theorem rejected_bridge_strict {N : Nat} (M : DFA N) (hc : Closed M)
+    {a b c d : Key N} {p xs ys : List Nat}
+    (hp : PrefixWitness M a.1 a.2 p) (hx : OrderedPath M a b xs)
+    (hy : OrderedPath M c d ys) (v : Word) (hv : OutputResidual M d v)
+    (hbad : ¬M.accepts ⟨p++xs++ys++v.pairs,v.center⟩) (hle : OutLE M b c) :
+    OutStrict M b c := by
+  have hnot := rejected_bridge_gap M hc hp hx hy v hv hbad
+  classical
+  refine ⟨hle,?_⟩
+  apply Classical.byContradiction
+  intro h
+  apply hnot
+  intro r hr
+  by_cases h' : OutputResidual M b r
+  · exact h'
+  · exact False.elim (h ⟨r,hr,h'⟩)
+
+#print axioms edge_prepend
+#print axioms path_prepend
+#print axioms path_append
+#print axioms path_forced_accepted
+#print axioms rejected_bridge_gap
+#print axioms rejected_bridge_strict
+end Fusion196.SpatialResidual

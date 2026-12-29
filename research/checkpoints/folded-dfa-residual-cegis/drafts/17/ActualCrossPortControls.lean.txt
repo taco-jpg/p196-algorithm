@@ -1,0 +1,269 @@
+import SpatialResidual
+
+namespace Fusion196.ActualCrossPortControls
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.ClosedMixedCountercontrol
+open Fusion196.ChargedActualSuffix Fusion196.ChargedMinImage
+open Fusion196.PortResidualOrder Fusion196.PortWidthFiber
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 50000
+
+def terminalWord (s : State) (c : Option Nat) : Word :=
+  ⟨(terminalExtra s c).toList,terminalCenter s c⟩
+
+theorem terminal_link (s : State) (c : Option Nat) (hs : s∈Table.states) (ht : Terminal s c) :
+    TailLink s ⟨[],c⟩ (terminalWord s c) :=
+  ⟨s,[],⟨s,c,terminalExtra s c,terminalCenter s c⟩,.nil _,
+    Table.terminal_complete s c hs ht,rfl,rfl,rfl,rfl⟩
+
+/-- The same literal terminal suffix is physically feasible at both
+ports, with identical output. If the early prefix emits only lows,
+while the later prefix is actually accepted with that suffix, the
+residual distinction CANNOT be explained by physical infeasibility.
+Even across unequal carry ports, the source DFA states must differ. -/
+theorem cross_port_terminal_separation {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p q : List Nat) (s t : State) (c : Option Nat) (z : Word)
+    (h : Nat) (r : List Nat)
+    (hp : PrefixWitness M s (M.run M.start p) (h::r))
+    (ht : TailLink t ⟨[],c⟩ z) (hsp : TailLink s ⟨[],c⟩ z)
+    (ha : M.accepts ⟨q,c⟩)
+    (hpos : 0<h) (hlo : Low (h::r)) (hz : Low z.pairs)
+    (hcv : CenterValid z.center) (hcl : z.center.getD 0≤9) :
+    OutputResidual M (t,M.run M.start q) z ∧
+      ¬OutputResidual M (s,M.run M.start p) z ∧
+      Feasible s ⟨[],c⟩ ∧ M.run M.start p≠M.run M.start q := by
+  have hac : AcceptFrom M (M.run M.start q) ⟨[],c⟩ := ha
+  have hres : OutputResidual M (t,M.run M.start q) z := ⟨_,ht,hac⟩
+  have hn : ¬OutputResidual M (s,M.run M.start p) z := by
+    intro hz'
+    exact low_virtual_order_conflict M hc hs _ _ (outLE_refl M _) h r z hp hpos hlo hz hcv hcl hz'
+  refine ⟨hres,hn,⟨z,hsp⟩,?_⟩
+  intro he
+  exact hn ⟨_,hsp,by rw [he]; exact hac⟩
+
+private theorem edgeOne {s t : State} {x y : Nat} (hs : s∈Table.states)
+    (ht : Transition s x t) (hy : emit s x t.high=y) : Walk s [x] [y] t := by
+  have he := Table.transition_complete s t x hs ht
+  rw [hy] at he
+  exact .cons he (.nil _)
+
+def pre92 : List Nat := [17,1,2,2,15,11]
+def full92 : List Nat := [17,1,2,2,15,11,14,18,15,6,11,4,11,5,0,2,4,0,18,0,2]
+def early92 : State := (⟨1,1,1,2,true⟩ : State)
+def end92 : State := (⟨1,0,1,3,true⟩ : State)
+
+theorem walks92 :
+    Walk (initial 1) pre92 [8,9,3,4,8,8] early92 ∧
+    Walk (initial 1) full92 [8,9,3,4,8,8,7,14,15,12,8,6,6,7,5,2,6,4,9,9,2] end92 ∧
+    early92∈Table.states ∧ end92∈Table.states := by
+  have hs0 : (initial 1)∈Table.states := Table.starts_mem 1 (by decide)
+  have hs1 : (⟨1,1,0,7,true⟩ : State)∈Table.states := Table.states_closed (initial 1) (⟨1,1,0,7,true⟩ : State) 17 hs0 (by decide +kernel)
+  have he0 : Walk (initial 1) [17] [8] (⟨1,1,0,7,true⟩ : State) := edgeOne hs0 (by decide +kernel) (by decide +kernel)
+  have hw1 := he0
+  have hs2 : (⟨1,0,0,1,true⟩ : State)∈Table.states := Table.states_closed (⟨1,1,0,7,true⟩ : State) (⟨1,0,0,1,true⟩ : State) 1 hs1 (by decide +kernel)
+  have he1 : Walk (⟨1,1,0,7,true⟩ : State) [1] [9] (⟨1,0,0,1,true⟩ : State) := edgeOne hs1 (by decide +kernel) (by decide +kernel)
+  have hw2 := walk_append hw1 he1
+  have hs3 : (⟨1,0,0,2,true⟩ : State)∈Table.states := Table.states_closed (⟨1,0,0,1,true⟩ : State) (⟨1,0,0,2,true⟩ : State) 2 hs2 (by decide +kernel)
+  have he2 : Walk (⟨1,0,0,1,true⟩ : State) [2] [3] (⟨1,0,0,2,true⟩ : State) := edgeOne hs2 (by decide +kernel) (by decide +kernel)
+  have hw3 := walk_append hw2 he2
+  have hs4 : (⟨1,0,1,3,true⟩ : State)∈Table.states := Table.states_closed (⟨1,0,0,2,true⟩ : State) (⟨1,0,1,3,true⟩ : State) 2 hs3 (by decide +kernel)
+  have he3 : Walk (⟨1,0,0,2,true⟩ : State) [2] [4] (⟨1,0,1,3,true⟩ : State) := edgeOne hs3 (by decide +kernel) (by decide +kernel)
+  have hw4 := walk_append hw3 he3
+  have hs5 : (⟨1,1,1,6,true⟩ : State)∈Table.states := Table.states_closed (⟨1,0,1,3,true⟩ : State) (⟨1,1,1,6,true⟩ : State) 15 hs4 (by decide +kernel)
+  have he4 : Walk (⟨1,0,1,3,true⟩ : State) [15] [8] (⟨1,1,1,6,true⟩ : State) := edgeOne hs4 (by decide +kernel) (by decide +kernel)
+  have hw5 := walk_append hw4 he4
+  have hs6 : (⟨1,1,1,2,true⟩ : State)∈Table.states := Table.states_closed (⟨1,1,1,6,true⟩ : State) (⟨1,1,1,2,true⟩ : State) 11 hs5 (by decide +kernel)
+  have he5 : Walk (⟨1,1,1,6,true⟩ : State) [11] [8] (⟨1,1,1,2,true⟩ : State) := edgeOne hs5 (by decide +kernel) (by decide +kernel)
+  have hw6 := walk_append hw5 he5
+  have hs7 : (⟨1,1,1,5,true⟩ : State)∈Table.states := Table.states_closed (⟨1,1,1,2,true⟩ : State) (⟨1,1,1,5,true⟩ : State) 14 hs6 (by decide +kernel)
+  have he6 : Walk (⟨1,1,1,2,true⟩ : State) [14] [7] (⟨1,1,1,5,true⟩ : State) := edgeOne hs6 (by decide +kernel) (by decide +kernel)
+  have hw7 := walk_append hw6 he6
+  have hs8 : (⟨1,1,1,9,true⟩ : State)∈Table.states := Table.states_closed (⟨1,1,1,5,true⟩ : State) (⟨1,1,1,9,true⟩ : State) 18 hs7 (by decide +kernel)
+  have he7 : Walk (⟨1,1,1,5,true⟩ : State) [18] [14] (⟨1,1,1,9,true⟩ : State) := edgeOne hs7 (by decide +kernel) (by decide +kernel)
+  have hw8 := walk_append hw7 he7
+  have hs9 : (⟨1,1,0,5,true⟩ : State)∈Table.states := Table.states_closed (⟨1,1,1,9,true⟩ : State) (⟨1,1,0,5,true⟩ : State) 15 hs8 (by decide +kernel)
+  have he8 : Walk (⟨1,1,1,9,true⟩ : State) [15] [15] (⟨1,1,0,5,true⟩ : State) := edgeOne hs8 (by decide +kernel) (by decide +kernel)
+  have hw9 := walk_append hw8 he8
+  have hs10 : (⟨1,0,1,7,true⟩ : State)∈Table.states := Table.states_closed (⟨1,1,0,5,true⟩ : State) (⟨1,0,1,7,true⟩ : State) 6 hs9 (by decide +kernel)
+  have he9 : Walk (⟨1,1,0,5,true⟩ : State) [6] [12] (⟨1,0,1,7,true⟩ : State) := edgeOne hs9 (by decide +kernel) (by decide +kernel)
+  have hw10 := walk_append hw9 he9
+  have hs11 : (⟨1,1,0,1,true⟩ : State)∈Table.states := Table.states_closed (⟨1,0,1,7,true⟩ : State) (⟨1,1,0,1,true⟩ : State) 11 hs10 (by decide +kernel)
+  have he10 : Walk (⟨1,0,1,7,true⟩ : State) [11] [8] (⟨1,1,0,1,true⟩ : State) := edgeOne hs10 (by decide +kernel) (by decide +kernel)
+  have hw11 := walk_append hw10 he10
+  have hs12 : (⟨1,0,1,5,true⟩ : State)∈Table.states := Table.states_closed (⟨1,1,0,1,true⟩ : State) (⟨1,0,1,5,true⟩ : State) 4 hs11 (by decide +kernel)
+  have he11 : Walk (⟨1,1,0,1,true⟩ : State) [4] [6] (⟨1,0,1,5,true⟩ : State) := edgeOne hs11 (by decide +kernel) (by decide +kernel)
+  have hw12 := walk_append hw11 he11
+  have hs13 : (⟨1,1,0,1,true⟩ : State)∈Table.states := Table.states_closed (⟨1,0,1,5,true⟩ : State) (⟨1,1,0,1,true⟩ : State) 11 hs12 (by decide +kernel)
+  have he12 : Walk (⟨1,0,1,5,true⟩ : State) [11] [6] (⟨1,1,0,1,true⟩ : State) := edgeOne hs12 (by decide +kernel) (by decide +kernel)
+  have hw13 := walk_append hw12 he12
+  have hs14 : (⟨1,0,0,5,true⟩ : State)∈Table.states := Table.states_closed (⟨1,1,0,1,true⟩ : State) (⟨1,0,0,5,true⟩ : State) 5 hs13 (by decide +kernel)
+  have he13 : Walk (⟨1,1,0,1,true⟩ : State) [5] [7] (⟨1,0,0,5,true⟩ : State) := edgeOne hs13 (by decide +kernel) (by decide +kernel)
+  have hw14 := walk_append hw13 he13
+  have hs15 : (⟨1,0,0,0,true⟩ : State)∈Table.states := Table.states_closed (⟨1,0,0,5,true⟩ : State) (⟨1,0,0,0,true⟩ : State) 0 hs14 (by decide +kernel)
+  have he14 : Walk (⟨1,0,0,5,true⟩ : State) [0] [5] (⟨1,0,0,0,true⟩ : State) := edgeOne hs14 (by decide +kernel) (by decide +kernel)
+  have hw15 := walk_append hw14 he14
+  have hs16 : (⟨1,0,0,2,true⟩ : State)∈Table.states := Table.states_closed (⟨1,0,0,0,true⟩ : State) (⟨1,0,0,2,true⟩ : State) 2 hs15 (by decide +kernel)
+  have he15 : Walk (⟨1,0,0,0,true⟩ : State) [2] [2] (⟨1,0,0,2,true⟩ : State) := edgeOne hs15 (by decide +kernel) (by decide +kernel)
+  have hw16 := walk_append hw15 he15
+  have hs17 : (⟨1,0,0,4,true⟩ : State)∈Table.states := Table.states_closed (⟨1,0,0,2,true⟩ : State) (⟨1,0,0,4,true⟩ : State) 4 hs16 (by decide +kernel)
+  have he16 : Walk (⟨1,0,0,2,true⟩ : State) [4] [6] (⟨1,0,0,4,true⟩ : State) := edgeOne hs16 (by decide +kernel) (by decide +kernel)
+  have hw17 := walk_append hw16 he16
+  have hs18 : (⟨1,0,1,1,true⟩ : State)∈Table.states := Table.states_closed (⟨1,0,0,4,true⟩ : State) (⟨1,0,1,1,true⟩ : State) 0 hs17 (by decide +kernel)
+  have he17 : Walk (⟨1,0,0,4,true⟩ : State) [0] [4] (⟨1,0,1,1,true⟩ : State) := edgeOne hs17 (by decide +kernel) (by decide +kernel)
+  have hw18 := walk_append hw17 he17
+  have hs19 : (⟨1,1,0,8,true⟩ : State)∈Table.states := Table.states_closed (⟨1,0,1,1,true⟩ : State) (⟨1,1,0,8,true⟩ : State) 18 hs18 (by decide +kernel)
+  have he18 : Walk (⟨1,0,1,1,true⟩ : State) [18] [9] (⟨1,1,0,8,true⟩ : State) := edgeOne hs18 (by decide +kernel) (by decide +kernel)
+  have hw19 := walk_append hw18 he18
+  have hs20 : (⟨1,0,0,0,true⟩ : State)∈Table.states := Table.states_closed (⟨1,1,0,8,true⟩ : State) (⟨1,0,0,0,true⟩ : State) 0 hs19 (by decide +kernel)
+  have he19 : Walk (⟨1,1,0,8,true⟩ : State) [0] [9] (⟨1,0,0,0,true⟩ : State) := edgeOne hs19 (by decide +kernel) (by decide +kernel)
+  have hw20 := walk_append hw19 he19
+  have hs21 : (⟨1,0,1,3,true⟩ : State)∈Table.states := Table.states_closed (⟨1,0,0,0,true⟩ : State) (⟨1,0,1,3,true⟩ : State) 2 hs20 (by decide +kernel)
+  have he20 : Walk (⟨1,0,0,0,true⟩ : State) [2] [2] (⟨1,0,1,3,true⟩ : State) := edgeOne hs20 (by decide +kernel) (by decide +kernel)
+  have hw21 := walk_append hw20 he20
+  exact ⟨hw6,hw21,hs6,hs21⟩
+
+theorem full92_accepted {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) : M.accepts ⟨full92,some 10⟩ := by
+  have hm : (⟨full92,some 10⟩ : Word)∈actual113 := by decide +kernel
+  exact forwardChain_accepted M hc _ actual113 actual113_check hseed _ (List.mem_cons_of_mem _ hm)
+
+theorem actual92_distinct_ports : early92≠end92 := by decide +kernel
+
+theorem actual92_cross_port_separation {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) :
+    OutputResidual M (end92,M.run M.start full92) ⟨[3],none⟩ ∧
+    ¬OutputResidual M (early92,M.run M.start pre92) ⟨[3],none⟩ ∧
+    Feasible early92 ⟨[],some 10⟩ ∧
+    M.run M.start pre92≠M.run M.start full92 := by
+  have hp : PrefixWitness M early92 (M.run M.start pre92) [8,9,3,4,8,8] :=
+    ⟨1,pre92,by decide,walks92.1,rfl⟩
+  have ht : TailLink end92 ⟨[],some 10⟩ ⟨[3],none⟩ :=
+    terminal_link end92 (some 10) walks92.2.2.2 (by decide +kernel)
+  have hsp : TailLink early92 ⟨[],some 10⟩ ⟨[3],none⟩ :=
+    terminal_link early92 (some 10) walks92.2.2.1 (by decide +kernel)
+  exact cross_port_terminal_separation M hc hs pre92 full92 early92 end92
+    (some 10) ⟨[3],none⟩ 8 [9,3,4,8,8] hp ht hsp (full92_accepted M hc hseed)
+    (by decide) (by simp [Low]) (by simp [Low]) (by decide +kernel) (by decide +kernel)
+
+#print axioms walks92
+#print axioms full92_accepted
+#print axioms actual92_distinct_ports
+#print axioms actual92_cross_port_separation
+def pre106 : List Nat := [3,10]
+def full106 : List Nat := [3,10,15,15,14,10,4,10,18,12,10,11,5,9,9,8,12,12,15,16,16,8,7,9,7]
+def early106 : State := C
+def end106 : State := D
+
+theorem walks106 :
+    Walk (initial 0) pre106 [7,1] early106 ∧
+    Walk (initial 0) full106 [7,1,12,12,10,1,10,1,18,6,2,3,11,18,18,17,5,6,12,14,13,17,14,18,14] end106 ∧
+    early106∈Table.states ∧ end106∈Table.states := by
+  have hs0 : (initial 0)∈Table.states := Table.starts_mem 0 (by decide)
+  have hs1 : A∈Table.states := Table.states_closed (initial 0) A 3 hs0 (by decide +kernel)
+  have he0 : Walk (initial 0) [3] [7] A := edgeOne hs0 (by decide +kernel) (by decide +kernel)
+  have hw1 := he0
+  have hs2 : C∈Table.states := Table.states_closed A C 10 hs1 (by decide +kernel)
+  have he1 : Walk A [10] [1] C := edgeOne hs1 (by decide +kernel) (by decide +kernel)
+  have hw2 := walk_append hw1 he1
+  have hs3 : C∈Table.states := Table.states_closed C C 15 hs2 (by decide +kernel)
+  have he2 : Walk C [15] [12] C := edgeOne hs2 (by decide +kernel) (by decide +kernel)
+  have hw3 := walk_append hw2 he2
+  have hs4 : C∈Table.states := Table.states_closed C C 15 hs3 (by decide +kernel)
+  have he3 : Walk C [15] [12] C := edgeOne hs3 (by decide +kernel) (by decide +kernel)
+  have hw4 := walk_append hw3 he3
+  have hs5 : C∈Table.states := Table.states_closed C C 14 hs4 (by decide +kernel)
+  have he4 : Walk C [14] [10] C := edgeOne hs4 (by decide +kernel) (by decide +kernel)
+  have hw5 := walk_append hw4 he4
+  have hs6 : B∈Table.states := Table.states_closed C B 10 hs5 (by decide +kernel)
+  have he5 : Walk C [10] [1] B := edgeOne hs5 (by decide +kernel) (by decide +kernel)
+  have hw6 := walk_append hw5 he5
+  have hs7 : A∈Table.states := Table.states_closed B A 4 hs6 (by decide +kernel)
+  have he6 : Walk B [4] [10] A := edgeOne hs6 (by decide +kernel) (by decide +kernel)
+  have hw7 := walk_append hw6 he6
+  have hs8 : C∈Table.states := Table.states_closed A C 10 hs7 (by decide +kernel)
+  have he7 : Walk A [10] [1] C := edgeOne hs7 (by decide +kernel) (by decide +kernel)
+  have hw8 := walk_append hw7 he7
+  have hs9 : C∈Table.states := Table.states_closed C C 18 hs8 (by decide +kernel)
+  have he8 : Walk C [18] [18] C := edgeOne hs8 (by decide +kernel) (by decide +kernel)
+  have hw9 := walk_append hw8 he8
+  have hs10 : C∈Table.states := Table.states_closed C C 12 hs9 (by decide +kernel)
+  have he9 : Walk C [12] [6] C := edgeOne hs9 (by decide +kernel) (by decide +kernel)
+  have hw10 := walk_append hw9 he9
+  have hs11 : C∈Table.states := Table.states_closed C C 10 hs10 (by decide +kernel)
+  have he10 : Walk C [10] [2] C := edgeOne hs10 (by decide +kernel) (by decide +kernel)
+  have hw11 := walk_append hw10 he10
+  have hs12 : B∈Table.states := Table.states_closed C B 11 hs11 (by decide +kernel)
+  have he11 : Walk C [11] [3] B := edgeOne hs11 (by decide +kernel) (by decide +kernel)
+  have hw12 := walk_append hw11 he11
+  have hs13 : D∈Table.states := Table.states_closed B D 5 hs12 (by decide +kernel)
+  have he12 : Walk B [5] [11] D := edgeOne hs12 (by decide +kernel) (by decide +kernel)
+  have hw13 := walk_append hw12 he12
+  have hs14 : D∈Table.states := Table.states_closed D D 9 hs13 (by decide +kernel)
+  have he13 : Walk D [9] [18] D := edgeOne hs13 (by decide +kernel) (by decide +kernel)
+  have hw14 := walk_append hw13 he13
+  have hs15 : D∈Table.states := Table.states_closed D D 9 hs14 (by decide +kernel)
+  have he14 : Walk D [9] [18] D := edgeOne hs14 (by decide +kernel) (by decide +kernel)
+  have hw15 := walk_append hw14 he14
+  have hs16 : A∈Table.states := Table.states_closed D A 8 hs15 (by decide +kernel)
+  have he15 : Walk D [8] [17] A := edgeOne hs15 (by decide +kernel) (by decide +kernel)
+  have hw16 := walk_append hw15 he15
+  have hs17 : C∈Table.states := Table.states_closed A C 12 hs16 (by decide +kernel)
+  have he16 : Walk A [12] [5] C := edgeOne hs16 (by decide +kernel) (by decide +kernel)
+  have hw17 := walk_append hw16 he16
+  have hs18 : C∈Table.states := Table.states_closed C C 12 hs17 (by decide +kernel)
+  have he17 : Walk C [12] [6] C := edgeOne hs17 (by decide +kernel) (by decide +kernel)
+  have hw18 := walk_append hw17 he17
+  have hs19 : C∈Table.states := Table.states_closed C C 15 hs18 (by decide +kernel)
+  have he18 : Walk C [15] [12] C := edgeOne hs18 (by decide +kernel) (by decide +kernel)
+  have hw19 := walk_append hw18 he18
+  have hs20 : C∈Table.states := Table.states_closed C C 16 hs19 (by decide +kernel)
+  have he19 : Walk C [16] [14] C := edgeOne hs19 (by decide +kernel) (by decide +kernel)
+  have hw20 := walk_append hw19 he19
+  have hs21 : B∈Table.states := Table.states_closed C B 16 hs20 (by decide +kernel)
+  have he20 : Walk C [16] [13] B := edgeOne hs20 (by decide +kernel) (by decide +kernel)
+  have hw21 := walk_append hw20 he20
+  have hs22 : D∈Table.states := Table.states_closed B D 8 hs21 (by decide +kernel)
+  have he21 : Walk B [8] [17] D := edgeOne hs21 (by decide +kernel) (by decide +kernel)
+  have hw22 := walk_append hw21 he21
+  have hs23 : D∈Table.states := Table.states_closed D D 7 hs22 (by decide +kernel)
+  have he22 : Walk D [7] [14] D := edgeOne hs22 (by decide +kernel) (by decide +kernel)
+  have hw23 := walk_append hw22 he22
+  have hs24 : D∈Table.states := Table.states_closed D D 9 hs23 (by decide +kernel)
+  have he23 : Walk D [9] [18] D := edgeOne hs23 (by decide +kernel) (by decide +kernel)
+  have hw24 := walk_append hw23 he23
+  have hs25 : D∈Table.states := Table.states_closed D D 7 hs24 (by decide +kernel)
+  have he24 : Walk D [7] [14] D := edgeOne hs24 (by decide +kernel) (by decide +kernel)
+  have hw25 := walk_append hw24 he24
+  exact ⟨hw2,hw25,hs2,hs25⟩
+
+theorem full106_accepted {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) : M.accepts ⟨full106,none⟩ := by
+  have hm : (⟨full106,none⟩ : Word)∈actual113 := by decide +kernel
+  exact forwardChain_accepted M hc _ actual113 actual113_check hseed _ (List.mem_cons_of_mem _ hm)
+
+theorem actual106_distinct_ports : early106≠end106 := by decide +kernel
+
+theorem actual106_cross_port_separation {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) :
+    OutputResidual M (end106,M.run M.start full106) ⟨[],none⟩ ∧
+    ¬OutputResidual M (early106,M.run M.start pre106) ⟨[],none⟩ ∧
+    Feasible early106 ⟨[],none⟩ ∧
+    M.run M.start pre106≠M.run M.start full106 := by
+  have hp : PrefixWitness M early106 (M.run M.start pre106) [7,1] :=
+    ⟨0,pre106,by decide,walks106.1,rfl⟩
+  have ht : TailLink end106 ⟨[],none⟩ ⟨[],none⟩ :=
+    terminal_link end106 none walks106.2.2.2 (by decide +kernel)
+  have hsp : TailLink early106 ⟨[],none⟩ ⟨[],none⟩ :=
+    terminal_link early106 none walks106.2.2.1 (by decide +kernel)
+  exact cross_port_terminal_separation M hc hs pre106 full106 early106 end106
+    none ⟨[],none⟩ 7 [1] hp ht hsp (full106_accepted M hc hseed)
+    (by decide) (by simp [Low]) (by simp [Low]) (by decide +kernel) (by decide +kernel)
+
+#print axioms walks106
+#print axioms full106_accepted
+#print axioms actual106_distinct_ports
+#print axioms actual106_cross_port_separation
+#print axioms cross_port_terminal_separation
+end Fusion196.ActualCrossPortControls

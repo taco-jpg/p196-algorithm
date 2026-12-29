@@ -1,0 +1,130 @@
+import SpatialResidual
+import CarryCycle
+import MultiSelect
+import OrderedPeriodic
+
+namespace Fusion196.ActualSpatialResidual
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.PrefixHorizon Native610.CarryCycle Native610.MultiSelect
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Periodic677.Ordered
+set_option autoImplicit false
+set_option Elab.async false
+
+def keyAt {N : Nat} (M : DFA N) (t i : Nat) : Key N :=
+  (stateAt t i,prefixState M (orbit t).col i)
+
+theorem actual_between {N : Nat} (M : DFA N) (t i : Nat)
+    (hi : i<(orbit t).size/2) :
+    EdgeBetween M (keyAt M t i) (keyAt M t (i+1)) (actualEdge t i).output := by
+  refine ⟨(orbit t).col i, actualEdge_mem t i hi,?_⟩
+  exact (prefix_state_succ M (orbit t).col i).symm
+
+theorem actual_initial_prefix {N : Nat} (M : DFA N) (t : Nat) :
+    PrefixWitness M (keyAt M t 0).1 (keyAt M t 0).2 [] := by
+  let h := carry (orbit t).col (orbit t).size
+  refine ⟨h,[],carry_bounded _ _ (orbit t).ok.2.2.1 _ (Nat.le_refl _),?_,rfl⟩
+  change Walk (initial h) [] [] (stateAt t 0)
+  rw [stateAt,actual_initial _ _ (orbit t).ok]
+  exact .nil _
+
+def terminalOut (t : Nat) : Word :=
+  ⟨(terminalExtra (stateAt t ((orbit t).size/2))
+      (inputCenter (orbit t).size (orbit t).col)).toList,
+    terminalCenter (stateAt t ((orbit t).size/2)) (inputCenter (orbit t).size (orbit t).col)⟩
+
+theorem actual_terminal_residual {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t : Nat) :
+    OutputResidual M (keyAt M t ((orbit t).size/2)) (terminalOut t) := by
+  let s := stateAt t ((orbit t).size/2)
+  let c := inputCenter (orbit t).size (orbit t).col
+  let r : Table.TerminalRow := ⟨s,c,terminalExtra s c,terminalCenter s c⟩
+  refine ⟨⟨[],c⟩,⟨s,[],r,.nil _,?_,rfl,rfl,rfl,rfl⟩,?_⟩
+  · exact Table.terminal_complete s c
+      (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok (Nat.le_refl _))
+      (actual_terminal _ _ (orbit t).ok)
+  · exact orbit_accepted M hc hseed t
+
+/-- Chronology only. In contrast to #610 carry Chain, retain order and
+bounds but do NOT require the carry states to agree across gaps. -/
+inductive Chronological : Nat → Nat → List Nat → Prop where
+  | nil {a b : Nat} (hab : a≤b) : Chronological a b []
+  | cons {a b i : Nat} {xs : List Nat} (hai : a≤i) (hib : i<b)
+      (h : Chronological (i+1) b xs) : Chronological a b (i::xs)
+
+def gaps (a b : Nat) : List Nat → List (Nat×Nat)
+  | [] => [(a,b)]
+  | i::xs => (a,i)::gaps (i+1) b xs
+
+theorem chronology_of_carry {s : Nat → State} {a b : Nat} {xs : List Nat}
+    (h : Chain s a b xs) : Chronological a b xs := by
+  induction h with
+  | nil hab _ => exact .nil hab
+  | cons ha hb _ ht ih => exact .cons ha hb ih
+
+theorem chronological_order_path {N : Nat} (M : DFA N) (t : Nat)
+    {a b : Nat} {xs : List Nat} (h : Chronological a b xs)
+    (hb : b≤(orbit t).size/2)
+    (hg : ∀ ij∈gaps a b xs, OutLE M (keyAt M t ij.2) (keyAt M t ij.1)) :
+    OrderedPath M (keyAt M t a) (keyAt M t b) (xs.map (fun i => (actualEdge t i).output)) := by
+  induction h with
+  | @nil a b hab => exact .gap (hg (a,b) (by simp [gaps]))
+  | @cons a b i xs hai hib ht ih =>
+    exact .skip (hg (a,i) (by simp [gaps]))
+      (.retain (actual_between M t i (by omega)) (ih hb (fun ij hij => hg ij (by simp [gaps,hij]))))
+
+/-- The exact #677 code-specific necessary order-gap condition for ANY
+chronologically retained positions in an actual 196 row. This is
+strictly more general than matched-carry deletion: no carry equality
+is required at skipped positions, only the residual order used here.
+
+A returned witness gives a literal emitted suffix accepted at the
+later key but missing from the earlier key. The witness need not be the
+actual untouched suffix, because a replacement may change input. -/
+theorem actual_rawCheck_order_gap {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t : Nat) (xs : List Nat)
+    (hch : Chronological 0 ((orbit t).size/2) xs)
+    (h : Nat) (a w s : List Nat) (c : Option Nat) (n : Nat)
+    (hcheck : rawCheck h a w s c=true)
+    (hout : (⟨xs.map (fun i => (actualEdge t i).output)++(terminalOut t).pairs,
+      (terminalOut t).center⟩ : Word)=(rawFamily h a w s c).word n) :
+    ∃ ij∈gaps 0 ((orbit t).size/2) xs, ∃ v : Word,
+      OutputResidual M (keyAt M t ij.2) v ∧ ¬ OutputResidual M (keyAt M t ij.1) v := by
+  classical
+  apply Classical.byContradiction
+  intro hn
+  have hg : ∀ ij∈gaps 0 ((orbit t).size/2) xs,
+      OutLE M (keyAt M t ij.2) (keyAt M t ij.1) := by
+    intro ij hij v hv
+    by_cases hv' : OutputResidual M (keyAt M t ij.1) v
+    · exact hv'
+    · exact False.elim (hn ⟨ij,hij,v,hv,hv'⟩)
+  have hp := chronological_order_path M t hch (Nat.le_refl _) hg
+  have ha := path_forced_accepted M hc (actual_initial_prefix M t) hp _
+    (actual_terminal_residual M hc hseed t)
+  have ha' : M.accepts ((rawFamily h a w s c).word n) := by
+    rw [←hout]
+    exact ha
+  exact rawCheck_rejected M hc hs h a w s c hcheck n ha'
+
+/-- Apply the same necessary condition directly to #610's carry-only
+selected Chain without assuming original DFA colors match across any gap. -/
+theorem actual_carry_chain_order_gap {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t : Nat) (xs : List Nat)
+    (hch : Chain (stateAt t) 0 ((orbit t).size/2) xs)
+    (h : Nat) (a w s : List Nat) (c : Option Nat) (n : Nat)
+    (hcheck : rawCheck h a w s c=true)
+    (hout : (⟨xs.map (fun i => (actualEdge t i).output)++(terminalOut t).pairs,
+      (terminalOut t).center⟩ : Word)=(rawFamily h a w s c).word n) :
+    ∃ ij∈gaps 0 ((orbit t).size/2) xs, ∃ v : Word,
+      OutputResidual M (keyAt M t ij.2) v ∧ ¬ OutputResidual M (keyAt M t ij.1) v :=
+  actual_rawCheck_order_gap M hc hs hseed t xs (chronology_of_carry hch) h a w s c n hcheck hout
+
+#print axioms actual_between
+#print axioms actual_initial_prefix
+#print axioms actual_terminal_residual
+#print axioms chronological_order_path
+#print axioms actual_rawCheck_order_gap
+#print axioms actual_carry_chain_order_gap
+end Fusion196.ActualSpatialResidual

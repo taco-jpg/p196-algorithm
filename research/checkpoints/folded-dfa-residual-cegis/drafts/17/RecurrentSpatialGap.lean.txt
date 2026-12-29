@@ -1,0 +1,138 @@
+import ActualSpatialResidual
+import PortResidualTransport
+
+namespace Fusion196.RecurrentSpatialGap
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.PortResidualOrder Fusion196.PortResidualTransport
+open Fusion196.ClosedProductivePrefix Fusion196.ActualSpatialResidual
+open Periodic677.Ordered
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem gaps_bounds {a b : Nat} {xs : List Nat} (h : Chronological a b xs) :
+    ∀ ij∈gaps a b xs, a≤ij.1 ∧ ij.1≤ij.2 ∧ ij.2≤b := by
+  induction h with
+  | @nil a b hab =>
+    intro ij hij
+    simp [gaps] at hij
+    subst ij
+    exact ⟨Nat.le_refl _,hab,Nat.le_refl _⟩
+  | @cons a b i xs hai hib ht ih =>
+    intro ij hij
+    simp only [gaps,List.mem_cons] at hij
+    rcases hij with rfl | hh
+    · exact ⟨Nat.le_refl _,hai,by omega⟩
+    · have h' := ih ij hh
+      exact ⟨by omega,h'.2⟩
+
+def RawSelection (t : Nat) (xs : List Nat) : Prop :=
+  Chronological 0 ((orbit t).size/2) xs ∧
+    ∃ (h : Nat) (a w s : List Nat) (c : Option Nat) (n : Nat),
+      rawCheck h a w s c=true ∧
+      (⟨xs.map (fun i => (actualEdge t i).output)++(terminalOut t).pairs,
+        (terminalOut t).center⟩ : Word)=(rawFamily h a w s c).word n
+
+/-- The exact token incidence missing from the current arithmetic
+proof: arbitrarily late actual rows admitting an ordered rawCheck
+subsequence, without requiring carry equality. A #610 carry selection
+would supply this weaker property. -/
+def CofinalRawSelection : Prop := ∀ B : Nat, ∃ t : Nat, B≤t ∧ ∃ xs, RawSelection t xs
+
+def GapOccurs {N : Nat} (M : DFA N) (k l : Key N) (t : Nat) : Prop :=
+  ∃ xs : List Nat, RawSelection t xs ∧ ∃ ij∈gaps 0 ((orbit t).size/2) xs,
+    keyAt M t ij.1=k ∧ keyAt M t ij.2=l
+
+private theorem cofinal_pair_in_list {α : Type} (xs : List α) (P : α → Nat → Prop)
+    (h : ∀ B : Nat, ∃ x∈xs, ∃ t, B≤t ∧ P x t) :
+    ∃ x∈xs, ∀ B : Nat, ∃ t, B≤t ∧ P x t := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨x,hx,_,_,_⟩ := h 0
+    exact False.elim (by simpa using hx)
+  | cons x xs ih =>
+    by_cases hx : ∀ B : Nat, ∃ t, B≤t ∧ P x t
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hex : ∃ B : Nat, ∀ t, B≤t → ¬P x t := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun t ht hp => hb ⟨t,ht,hp⟩⟩
+      obtain ⟨A,hA⟩ := hex
+      have htail : ∀ B : Nat, ∃ y∈xs, ∃ t, B≤t ∧ P y t := by
+        intro B
+        obtain ⟨y,hy,t,ht,hp⟩ := h (max A B)
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact False.elim (hA t (by omega) hp)
+        · exact ⟨y,hy,t,by omega,hp⟩
+      obtain ⟨y,hy,hr⟩ := ih htail
+      exact ⟨y,List.mem_cons_of_mem _ hy,hr⟩
+
+def keyPairs (N : Nat) : List (Key N×Key N) :=
+  (keys N).flatMap (fun k => (keys N).map (fun l => (k,l)))
+
+/-- A genuinely fixed state/carry pair and a fixed finite output suffix
+separate at arbitrarily late ordered-token selection gaps. This is
+conditional on cofinal actual raw selection supply, which is weaker
+than matched-carry or matched-color supply. No bound on suffix length
+or actual recurrence is inferred from pigeonhole alone. -/
+theorem recurrent_separating_gap {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hsup : CofinalRawSelection) :
+    ∃ k l : Key N, ValidKey k ∧ ValidKey l ∧
+      (∀ B : Nat, ∃ t, B≤t ∧ GapOccurs M k l t) ∧
+      ∃ v : Word, OutputResidual M l v ∧ ¬OutputResidual M k v := by
+  let P : (Key N×Key N) → Nat → Prop := fun kl t =>
+    GapOccurs M kl.1 kl.2 t ∧ ∃ v, OutputResidual M kl.2 v ∧ ¬OutputResidual M kl.1 v
+  have h : ∀ B : Nat, ∃ kl∈keyPairs N, ∃ t, B≤t ∧ P kl t := by
+    intro B
+    obtain ⟨t,ht,xs,hsel⟩ := hsup B
+    obtain ⟨h,a,w,s,c,n,hcheck,hout⟩ := hsel.2
+    obtain ⟨ij,hij,v,hy,hx⟩ := actual_rawCheck_order_gap M hc hs hseed t xs
+      hsel.1 h a w s c n hcheck hout
+    have hb := gaps_bounds hsel.1 ij hij
+    let k := keyAt M t ij.1
+    let l := keyAt M t ij.2
+    have hk : k∈keys N := (keys_mem k).mpr
+      (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok (by omega))
+    have hl : l∈keys N := (keys_mem l).mpr
+      (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok hb.2.2)
+    exact ⟨(k,l),List.mem_flatMap.mpr ⟨k,hk,List.mem_map.mpr ⟨l,hl,rfl⟩⟩,
+      t,ht,⟨⟨xs,hsel,ij,hij,rfl,rfl⟩,v,hy,hx⟩⟩
+  obtain ⟨⟨k,l⟩,hmem,hr⟩ := cofinal_pair_in_list (keyPairs N) P h
+  obtain ⟨k',hk,hk'⟩ := List.mem_flatMap.mp hmem
+  obtain ⟨l',hl,he⟩ := List.mem_map.mp hk'
+  have hek : k'=k := congrArg Prod.fst he
+  have hel : l'=l := congrArg Prod.snd he
+  subst k'; subst l'
+  have hocc : ∀ B : Nat, ∃ t, B≤t ∧ GapOccurs M k l t := by
+    intro B
+    obtain ⟨t,ht,hp⟩ := hr B
+    exact ⟨t,ht,hp.1⟩
+  obtain ⟨t,_,_,v,hy,hx⟩ := hr 0
+  exact ⟨k,l,(keys_mem k).mp hk,(keys_mem l).mp hl,hocc,v,hy,hx⟩
+
+/-- Sufficient contradiction criterion for the cofinal ordered-token
+route: for every recurring ordered gap pair, it is enough to transport
+ONE separating suffix back across two virtual original time layers,
+not the whole residual language. The exact return of that suffix
+would violate the fixed residual separation above. -/
+theorem recurrent_gap_return_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hsup : CofinalRawSelection)
+    (hret : ∀ (k l : Key N) (v : Word),
+      (∀ B : Nat, ∃ t, B≤t ∧ GapOccurs M k l t) →
+      OutputResidual M l v → ¬OutputResidual M k v →
+      ∃ (m : Key N) (p q p' q' : List Nat) (u : Word),
+        VirtualStage M l m p q ∧ VirtualStage M m k p' q' ∧
+        TailLink m.1 v u ∧ TailLink k.1 u v) : False := by
+  obtain ⟨k,l,_,_,hocc,v,hy,hx⟩ := recurrent_separating_gap M hc hs hseed hsup
+  obtain ⟨m,p,q,p',q',u,h,h',hv,hu⟩ := hret k l v hocc hy hx
+  exact hx (two_stage_no_lost_returning_witness M hc l m k p q p' q' h h' v u hy hv hu)
+
+#print axioms gaps_bounds
+#print axioms recurrent_separating_gap
+#print axioms recurrent_gap_return_conflict
+end Fusion196.RecurrentSpatialGap
