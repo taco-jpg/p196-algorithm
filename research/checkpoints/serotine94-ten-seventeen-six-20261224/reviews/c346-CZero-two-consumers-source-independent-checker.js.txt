@@ -1,0 +1,201 @@
+(function reviewC346CZeroConsumers(I,U) {
+"use strict";
+const rows=[];
+const ck=(name,pass)=>rows.push({name,pass:!!pass});
+const norm=s=>s.replace(/\s+/g," ").trim();
+const count=(s,n)=>s.split(n).length-1;
+const pin=b=>JSON.parse(JSON.stringify(b.pin));
+function decl(s,name){
+ const m=new RegExp("^(?:(?:private )?theorem|def) "+name+"\\b","m").exec(s);
+ if(!m)throw Error("Missing declaration "+name);
+ const tail=s.slice(m.index),next=/\n(?:private theorem|theorem|def|end)\b/.exec(tail.slice(1));
+ return (next?tail.slice(0,next.index+1):tail).trimEnd();
+}
+function header(s,name){const d=decl(s,name),at=d.indexOf(":= by");if(at<0)throw Error("Missing proof header");return d.slice(d.indexOf(name)+name.length,at).trim();}
+function stripComments(s){
+ let out="",i=0,depth=0;
+ while(i<s.length){
+  if(depth){if(s.slice(i,i+2)==="/-"){depth++;i+=2;}else if(s.slice(i,i+2)==="-/"){depth--;i+=2;}else i++;continue;}
+  if(s.slice(i,i+2)==="/-"){depth=1;i+=2;out+=" ";continue;}
+  if(s.slice(i,i+2)==="--"){while(i<s.length&&s[i]!=="\n")i++;continue;}
+  out+=s[i++];
+ }if(depth)throw Error("Unclosed comment");return out;
+}
+function binders(type){
+ const names=[];let depth=0,start=-1;
+ for(let i=0;i<type.length;i++){
+  if(type[i]==="("){if(depth===0)start=i+1;depth++;}
+  else if(type[i]===")"){depth--;if(depth===0&&start>=0){const b=type.slice(start,i),c=b.indexOf(":");if(c>0)names.push(...b.slice(0,c).trim().split(/\s+/));start=-1;}}
+  else if(type[i]===":"&&depth===0)break;
+ }if(depth!==0)throw Error("Unbalanced type");return names;
+}
+const examples=s=>[...s.matchAll(/^example\s*\n([\s\S]*?)\s*:=\s*\n\s*([^\n]+)/gm)].map(m=>({type:m[1].trim(),application:m[2].trim()}));
+const imports=s=>[...s.matchAll(/^import (\S+)$/gm)].map(m=>m[1]);
+const names=["actualProgress","incomingProgress","actualSource","actualAudit","incomingSource","incomingAudit","parentActualOlder","selectedCZero","inverseDonor","headSupplier","physicalTransport","czeroNongrowing","prior121H","current150"];
+ck("exact fourteen ordinary inputs",U.eq(Object.keys(I).sort(),names.slice().sort()));
+for(const n of names){
+ const b=I[n];ck(n+" bytes",typeof b.raw==="string"&&U.bytes(b.raw)===b.pin.bytes);
+ ck(n+" Git blob",typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob);
+ ck(n+" SHA256",typeof b.raw==="string"&&U.sha256(b.raw)===b.pin.sha256);
+}
+const A=JSON.parse(I.actualProgress.raw),B=JSON.parse(I.incomingProgress.raw),P=JSON.parse(I.current150.raw),H=JSON.parse(I.prior121H.raw);
+const a=I.actualSource.raw,b=I.incomingSource.raw,aa=I.actualAudit.raw,ba=I.incomingAudit.raw;
+const old=I.parentActualOlder.raw,sel=I.selectedCZero.raw,inv=I.inverseDonor.raw,head=I.headSupplier.raw,phys=I.physicalTransport.raw,ng=I.czeroNongrowing.raw;
+const fixed={actualSource:"8a8c387b328d2024ef891430cb3ddf746fa5f04e",actualAudit:"9878ef185c5d7a1d6c7526aac5f2f76b74ec98a8",incomingSource:"90c614ab09deaf1871f7d3bc8ce59eb2a8bafc48",incomingAudit:"1fd4231d96588257d9fd412a375a56be315ab3ef",parentActualOlder:"8e222ef56ec4ff7bef59a7c84af3415ee1f03589",selectedCZero:"5c97f886c8a267c25c0757f18c54335359d2f237",inverseDonor:"e3c09ac373f29f9757cd3139cf55880326398bc5",headSupplier:"32676df3481076f8e3f11f38a98de0791e71511c",physicalTransport:"fa2367d6e8d02d4acb5a703be2ccc028b67414ec",czeroNongrowing:"2c04e8e4dc5bf9599ed0829cfa8abfdb9952ddc2"};
+for(const [n,sha]of Object.entries(fixed))ck(n+" fixed subject",I[n].pin.blob===sha);
+for(const [label,J,s,t]of [["actual",A,"actualSource","actualAudit"],["incoming",B,"incomingSource","incomingAudit"]]){
+ ck(label+" complete source literal",J.complete_source===I[s].raw);ck(label+" complete audit literal",J.complete_audit===I[t].raw);
+ ck(label+" source descriptor",U.eq(J.source,I[s].pin));ck(label+" audit descriptor",U.eq(J.audit,I[t].pin));
+}
+ck("actual selected supplier",A.selected_czero_source.blob===I.selectedCZero.pin.blob&&A.selected_czero_source.sha256===I.selectedCZero.pin.sha256);
+ck("incoming selected supplier",B.selected_parent.blob===I.selectedCZero.pin.blob&&B.selected_parent.sha256===I.selectedCZero.pin.sha256);
+ck("actual parent identity",U.eq(A.parent_source,I.parentActualOlder.pin));ck("inverse donor identity",U.eq(B.literal_adapter_source,I.inverseDonor.pin));
+const am="P196.Direct196Nongrowth.FourteenEighteenNineSeventeenActualCZeroSecondNine",bm="P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCZeroSelectedOlderIncoming";
+ck("actual exact imports",U.eq(imports(a),["P196.Direct196Nongrowth.FourteenEighteenNineSeventeenActualOlder","P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCZeroSecondNineActualSelected"]));
+ck("incoming exact imports",U.eq(imports(b),["P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCZeroSecondNineActualSelected","P196.Actual196FourteenSourceNineReturnSlice01"]));
+ck("actual audit target import",U.eq(imports(aa),[am]));ck("incoming audit target import",U.eq(imports(ba),[bm]));
+for(const [label,s]of [["actualSource",a],["actualAudit",aa],["incomingSource",b],["incomingAudit",ba]]){
+ const code=stripComments(s);ck(label+" autoImplicit false",code.includes("set_option autoImplicit false"));
+ ck(label+" Elab.async false",code.includes("set_option Elab.async false"));
+ ck(label+" no proof escape",!/\b(?:sorry|admit|axiom|native_decide)\b/.test(code));
+ ck(label+" no reserved prefix binder",!/\(\s*prefix\s*:/.test(code));
+}
+const an="actual_fourteen_eighteen_nine_seventeen_czero_second_nine",bn="physical_c_zero_selected_older_incoming",cn="actual_c_zero_selected_older_incoming";
+const specs=[
+ {name:an,s:a,audit:aa,index:0,arity:4,module:am,args:["t","L","d","data"]},
+ {name:bn,s:b,audit:ba,index:0,arity:9,module:bm,args:["x","w","LX","LW","haX","xw","eightW","prefixW","fourthW"]},
+ {name:cn,s:b,audit:ba,index:1,arity:10,module:bm,args:["t","w","v","u","s","LW","LV","LU","LS","data"]}
+],interfaces=[];
+ck("one actual audit example",examples(aa).length===1);ck("two incoming audit examples",examples(ba).length===2);
+ck("one actual public theorem",a.match(/^theorem /gm).length===1);ck("two incoming public theorems",b.match(/^theorem /gm).length===2);
+for(const s of specs){
+ const type=header(s.s,s.name),e=examples(s.audit)[s.index],bs=binders(type),ns=s.module.slice(5);
+ ck(s.name+" full type equality",norm(type)===norm(e.type));ck(s.name+" full binders",U.eq(bs,s.args));
+ ck(s.name+" arity",bs.length===s.arity);ck(s.name+" ordered application",e.application===s.name+" "+bs.join(" "));
+ ck(s.name+" one qualified axiom query",count(s.audit,"#print axioms "+ns+"."+s.name)===1);
+ interfaces.push({module:s.module,namespace:ns,name:s.name,explicit_inputs:s.arity,binders:bs,complete_source_type:type,complete_imported_type:e.type,application:e.application,axiom_query:"#print axioms "+ns+"."+s.name});
+}
+ck("total23 full inputs",interfaces.reduce((s,x)=>s+x.explicit_inputs,0)===23);
+const oldDef=decl(old,"ActualFourteenEighteenNineSeventeenOlderBranchesData"),newDef=decl(a,"ActualFourteenEighteenNineSeventeenCZeroSecondNineData");
+ck("progress whole old definition literal",oldDef===A.old_complete_definition);ck("progress whole new definition literal",newDef===A.new_complete_definition);
+const oldTail=oldDef.slice(oldDef.indexOf("  109 ≤ t")),ab=decl(a,an);
+ck("whole old nine-word tail literal",newDef.includes(oldTail+" ∧\n"));
+ck("whole old parent first conjunct",newDef.includes(": Prop :=\n  ActualFourteenEighteenNineSeventeenOlderBranchesData t L d ∧"));
+ck("whole parent retained before destructuring",ab.indexOf("have whole := data")>=0&&ab.indexOf("have whole := data")<ab.indexOf("rcases data.2.2"));
+ck("inherited age109",ab.includes("have age := data.2.1")&&oldDef.includes("109 ≤ t"));
+ck("one new choice only",count(ab,"canonical_exists")===1);
+ck("new w chosen at t minus10",ab.includes("(orbit 196 (t - 10)) (orbit_positive 196 (by decide) (t - 10))"));
+ck("t minus10 adjacency",ab.includes("have adjacent : t - 10 + 1 = t - 9 := by omega"));
+ck("same w/v edge",ab.includes("physical_step_of_orbit 196 (t - 10) w v LW LV canW\n      (by simpa only [adjacent] using canV)"));
+ck("choice precedes guard",ab.indexOf("canonical_exists")<ab.indexOf("intro zero nongrowing secondNine"));
+const words=["k","m","n","p","q","r","s","u","v"],widths=["LK","LM","LN","LP","LQ","LR","LS","LU","LV"];
+for(let i=0;i<words.length;i++)ck("same retained canonical "+words[i],newDef.includes("Canonical (orbit 196 (t - "+(i+1)+")) "+words[i]+" "+widths[i]));
+const retained="physical, fitS, fitU, haU, us, haV, vu, zeroBranch, oneBranch";
+ck("same retained physical/branch fields",ab.includes(retained+"⟩")&&ab.includes(retained+",\n    w, LW, canW, wv"));
+ck("same v/u/s donor call",ab.includes("(columnSum v LV) (columnSum u LU) (columnSum s LS) LV LU LS\n    (zeroBranch zero) nongrowing"));
+ck("same w/v/u/s selected call",ab.includes("(t - 10) w v (columnSum u LU) (columnSum s LS) LW LV LU LS\n    canW (by simpa only [adjacent] using canV) wv olderNongrowing secondNine"));
+
+const ngHeader=header(ng,"physical_c_zero_older_nongrowing"),selDef=decl(sel,"CZeroSecondNineActualSelectedData"),selHeader=header(sel,"actual_c_zero_second_nine_older_selected");
+ck("nongrowing donor supplied interface",norm(ngHeader)===norm("(v u s : Nat → Nat) (LV LU LS : Nat) (data : CZeroOlderData v u s LV LU LS) (nongrowing : carry v LV = 0) : CZeroOlderNongrowingData v u s LV LU LS"));
+ck("selected donor canonical time pair",selHeader.includes("Canonical (orbit 196 t) w LW")&&selHeader.includes("Canonical (orbit 196 (t + 1)) v LV"));
+ck("selected donor full14 binders",U.eq(binders(selHeader),["t","w","v","u","s","LW","LV","LU","LS","canW","canV","wv","data","secondNine"]));
+ck("selected donor age147 field",selDef.includes("147 ≤ t"));
+const pb=decl(b,bn),cb=decl(b,cn),pd=decl(b,"CZeroSelectedOlderIncomingData"),cd=decl(b,"ActualCZeroSelectedOlderIncomingData"),adapter=decl(b,"nongrowing_inverse");
+ck("whole inverse adapter equals donor",adapter===decl(inv,"nongrowing_inverse"));
+ck("whole inverse adapter equals author provenance",adapter===B.literal_adapter.trimEnd());
+ck("BP121 exact donor authority",H.genuine_independent_source_review===true&&H.all_checks_pass===true&&H.check_count===121&&H.subjects.source.blob===I.inverseDonor.pin.blob);
+ck("BP78 reused exact parent",H.reused_parent_source_authority.selected_physical_subject.blob===I.czeroNongrowing.pin.blob&&H.reused_parent_source_authority.reexecuted===false);
+const physDef=decl(phys,"PhysicalStep"),orbitHeader=header(phys,"physical_step_of_orbit"),headHeader=header(head,"forward_head_gt_ten_nongrowing");
+ck("owning PhysicalStep target-width orientation",norm(physDef).includes("N = nextWidth q W ∧ ∀ i, i < N → r i = nextColumns q W i"));
+ck("owning orbit step complete signature",norm(orbitHeader)===norm("(n t : Nat) (d e : Nat → Nat) (W N : Nat) (hd : Canonical (orbit n t) d W) (he : Canonical (orbit n (t + 1)) e N) : PhysicalStep (columnSum d W) (columnSum e N) W N"));
+ck("accepted head theorem complete signature",norm(headHeader)===norm("(q : Nat → Nat) (K : Nat) (ha : Admissible K q) (hhead : 10 < nextColumns q K 0) : DecimalDigits.carry q K = 0"));
+ck("accepted head owning namespace",head.includes("namespace Actual196FourteenSourceNineReturnSlice"));
+ck("head11 from same x/w edge",pb.includes("(xw.2 0 (by omega)).symm.trans prefixW.2.1"));
+ck("accepted head theorem direct use",pb.includes("Actual196FourteenSourceNineReturnSlice.forward_head_gt_ten_nongrowing\n      x LX haX (by omega)"));
+ck("nongrowing target-width equality orientation",pb.includes("have sameWidth : LW = LX := by\n    simpa [nextWidth, nongrowing] using xw.1"));
+ck("explicit physical width8 input",header(b,bn).includes("(eightW : 8 ≤ LW)"));
+for(const s of ["0 11","1 7","2 15","3 8","3 17"])ck("same x/LX inverse "+s,pb.includes("nongrowing_inverse x LX "+s+" haX"));
+const arithmetic=[
+ {column:0,output:11,low_in:0,high_out:0,coefficient:5,low_out:0,high_in:1},
+ {column:1,output:7,low_in:0,high_out:1,coefficient:13,low_out:1,high_in:1},
+ {column:2,output:15,low_in:1,high_out:1,coefficient:17,low_out:1,high_in:0},
+ {column:3,output:8,low_in:1,high_out:0,coefficient:3,low_out:0,high_in:1},
+ {column:3,output:17,low_in:1,high_out:0,coefficient:8,low_out:0,high_in:0}
+];
+for(const r of arithmetic){
+ const tag="direct inverse substitution "+r.column+"/"+r.output;
+ ck(tag+" coefficient",10*r.high_out+Math.floor((r.output-r.low_in)/2)===r.coefficient);
+ ck(tag+" reflected inlet",(r.output-r.low_in)%2===r.high_in);
+ ck(tag+" low outlet",r.low_out===r.high_out);
+}
+ck("prefix5/13/17 constructed",pb.includes("have prefixX : Prefix x LX 5 13 17 :=\n    ⟨by omega, firstX, secondX, thirdX⟩"));
+for(const [label,part]of [
+ ["admissibility and supplied edge","Admissible LX x ∧ PhysicalStep x w LX LW ∧ 8 ≤ LW"],
+ ["output prefix and alternatives","Prefix w LW 11 7 15 ∧ (w 3 = 8 ∨ w 3 = 17)"],
+ ["nongrowth width and source prefix","carry x LX = 0 ∧ LW = LX ∧ 8 ≤ LX ∧ Prefix x LX 5 13 17"],
+ ["low carries0/1/1/0","carry x 1 = 0 ∧ carry x 2 = 1 ∧ carry x 3 = 1 ∧ carry x 4 = 0"],
+ ["reflected carries1/1/0","carry x (LX - 1) = 1 ∧ carry x (LX - 2) = 1 ∧ carry x (LX - 3) = 0"],
+ ["output8 correlated fourth3/high4=1","(w 3 = 8 → x 3 = 3 ∧ carry x (LX - 4) = 1)"],
+ ["output17 correlated fourth8/high4=0","(w 3 = 17 → x 3 = 8 ∧ carry x (LX - 4) = 0)"]
+])ck("physical result retains "+label,pd.includes(part));
+ck("both fourth rows yield low4=0",pb.includes("exact (fourthEight eight).2.2")&&pb.includes("exact (fourthSeventeen seventeen).2.2"));
+ck("all physical proof fields returned",pb.includes("exact ⟨haX, xw, eightW, prefixW, fourthW, nongrowing, sameWidth, eightX,\n    prefixX, lowFirst, lowSecond, lowThird, lowFourth, highFirst, highSecond, highThird,"));
+ck("actual incoming whole selected parent first",cd.includes("CZeroSecondNineActualSelectedData t w v u s LW LV LU LS ∧"));
+ck("actual incoming one new x choice",count(cb,"canonical_exists")===1);
+ck("actual x exactly t minus1",cb.includes("(orbit 196 (t - 1)) (orbit_positive 196 (by decide) (t - 1))"));
+ck("age147 supplies actual adjacency",cb.includes("older, ageW,")&&cb.includes("have adjacent : t - 1 + 1 = t := by omega")&&selDef.includes("147 ≤ t"));
+ck("same canonical x/w edge",cb.includes("physical_step_of_orbit 196 (t - 1) x w LX LW canX\n      (by simpa only [adjacent] using canW)"));
+const olderDef=decl(inv,"CZeroSecondNineOlderData");
+ck("older fifth field is width8",norm(olderDef).includes("CZeroOlderNongrowingData v u s LV LU LS ∧ Admissible LW w ∧ PhysicalStep w v LW LV ∧ v 1 = 9 ∧ 8 ≤ LW ∧"));
+ck("exact owning width projection",cb.includes("have eightW : 8 ≤ LW := older.2.2.2.2.1"));
+ck("same x/w full9 original prefix and fourthRows",cb.includes("LX LW haX xw eightW prefixW fourthRows"));
+const members=P.module_members,acceptedRows=[];
+ck("frozen150 metadata row count",Array.isArray(members)&&members.length===150);
+for(const [label,module]of [["headSupplier","P196.Actual196FourteenSourceNineReturnSlice01"],["physicalTransport","P196.Prefix10171.Branch1279.PhysicalTransport"]]){
+ const hit=members.filter(r=>r.module===module);ck(module+" one original row",hit.length===1);
+ if(hit.length===1){
+  ck(module+" exact source tuple",hit[0].source.blob===I[label].pin.blob&&hit[0].source.bytes===I[label].pin.bytes&&hit[0].source.sha256===I[label].pin.sha256);
+  ck(module+" retained object tuple",typeof hit[0].object.blob==="string"&&hit[0].object.bytes>0&&/^[0-9a-f]{64}$/.test(hit[0].object.sha256));
+  acceptedRows.push({locator:"/module_members/"+members.indexOf(hit[0]),record:hit[0]});
+ }
+}
+ck("author head tuple equals original150 row",acceptedRows.length===2&&U.eq(B.accepted_head_supplier,acceptedRows[0].record.source));
+
+const assessments=[
+ {id:"A1",subject:"actual full4",assessment:"The whole OlderBranchesData parent remains first. The complete nine-word existential tail, canonical times, widths, physical fields, both guards and C1 consequence are literal.",pass:true},
+ {id:"A2",subject:"actual full4",assessment:"The theorem reuses the stored existential witnesses. Only w is chosen, once at t-10. Existing109<=t justifies adjacency before the branch guard.",pass:true},
+ {id:"A3",subject:"actual full4",assessment:"The nongrowing call receives the same v/u/s and retained CZeroOlderData. The selected full14 receives the same v, new w, exact canonical times, physical edge and second9.",pass:true},
+ {id:"A4",subject:"actual full4",assessment:"The full4 interface adds no age, membership, width, canonicality or predecessor premise. The conditional C0 extension preserves the C1 arm.",pass:true},
+ {id:"B1",subject:"incoming full9",assessment:"PhysicalStep uses target width N=nextWidth and target r(i)=nextColumns. Head11 therefore discharges the accepted head>10 API on the same source x.",pass:true},
+ {id:"B2",subject:"incoming full9",assessment:"Nongrowth makes LW=LX. Explicit8<=LW supplies every index0..3 and8<=LX; the source introduces no hidden tiny-width assumption.",pass:true},
+ {id:"B3",subject:"incoming full9",assessment:"The complete private inverse adapter is literal from the BP121-reviewed donor. Its scalar and folded-transport soundness are reused without reproof or replay.",pass:true},
+ {id:"B4",subject:"incoming full9",assessment:"The five direct inverse substitutions yield prefix5/13/17, low carries0/1/1/0, reflected carries1/1/0 and the correlated fourth3/high4=1 or fourth8/high4=0.",pass:true},
+ {id:"B5",subject:"incoming full9",assessment:"Both fourth conclusions remain guarded by the SAME output coefficient. Admissibility, supplied edge, output prefix, output alternatives and width are retained.",pass:true},
+ {id:"B6",subject:"incoming full10",assessment:"The selected parent's age147 supplies t-1+1=t. Exactly one canonical x at t-1 is attached to the SAME stored w.",pass:true},
+ {id:"B7",subject:"incoming full10",assessment:"The authenticated owning definition makes older.2.2.2.2.1 exactly its fifth conjunct8<=LW.",pass:true},
+ {id:"I1",subject:"all imported audits",assessment:"The complete public types, ordered explicit binders/applications and qualified axiom queries match. Arity4/9/10 totals23.",pass:true},
+ {id:"I2",subject:"review boundary",assessment:"Both Root-authored new sources were read whole. This source/API review does not approve a complete imported context, run Lean or kernel certificates, or admit a native object.",pass:true},
+ {id:"I3",subject:"donor authority",assessment:"Selected C0 donor5c97 is consumed for its exact API; PI confirmed its whole-source peer remains pending. BP78/BP121 and two frozen150 original rows are reused without earlier gate reexecution.",pass:true}
+];
+const pass=rows.every(r=>r.pass)&&assessments.every(r=>r.pass);
+return {
+ schema:"R94_C346_CZERO_TWO_CONSUMERS_GENUINE_SOURCE_API_V1",
+ reviewer:"boundary_physical",source_author:"root",status:pass?"PASS_NEW_SOURCE_API_ONLY":"FINDINGS",
+ genuine_independent_source_review:true,whole_new_sources_reviewed:true,all_checks_pass:pass,
+ check_count:rows.length,complete_check_results:rows,source_API_assessment_count:assessments.length,source_API_assessments:assessments,
+ scope:{modules:2,endpoints:3,arities:[4,9,10],explicit_inputs:23,whole_new_source_API:true,whole_import_context:false},
+ subjects:{actual_source:pin(I.actualSource),actual_audit:pin(I.actualAudit),incoming_source:pin(I.incomingSource),incoming_audit:pin(I.incomingAudit),actual_progress:pin(I.actualProgress),incoming_progress:pin(I.incomingProgress)},
+ public_interfaces:interfaces,
+ complete_result_definitions:{actual:newDef,physical_incoming:pd,actual_incoming:cd},
+ complete_retained_parent_definition:oldDef,
+ preservation:{old_nine_word_tail:{bytes:U.bytes(oldTail),sha256:U.sha256(oldTail),literal:true},private_inverse:{bytes:U.bytes(adapter),sha256:U.sha256(adapter),literal:true,source:pin(I.inverseDonor)},subject_changes:0},
+ owning_API_headers:{head_greater_than_ten:headHeader,physical_step_of_orbit:orbitHeader,PhysicalStep:physDef,older_nongrowing:ngHeader,selected_czero:selHeader,CZeroSecondNineOlderData:olderDef,CZeroSecondNineActualSelectedData:selDef},
+ arithmetic_substitution_rows:arithmetic,
+ reused_authorities:{BP121_handoff:pin(I.prior121H),BP121_receipt:H.artifacts.receipt.pin,BP78:H.reused_parent_source_authority,accepted_source_object_rows:{provider:pin(I.current150),rows:acceptedRows,scope:"Exact two-row reuse only; no previous provider intake reexecution"}},
+ separate_pending_authority:{selected_CZero:pin(I.selectedCZero),whole_source_peer:"PI_CONFIRMED_PENDING_AT_INPUT_FREEZE; attach a later genuine peer externally",whole_import_context:"NOT_REVIEWED"},
+ input_pins:Object.fromEntries(names.map(n=>[n,pin(I[n])])),
+ subject_corrections:[],reviewer_corrections:[],blocking_findings:rows.filter(r=>!r.pass).map(r=>r.name),
+ authorship_disclosure:"Reviewer previously authored Clock109 and inherited carriers/metadata and reviewed BP78/BP121 donors. These two Root-authored new subjects are distinct. Existing authorities are separately attributed and were not rerun.",
+ native:"NOT_RUN",Lean_processes:0,kernel_compilation_claim:false,accepted_proof_replays:0,prior_peer_reexecutions:0,original_endpoint_calls:0,opaque_acquisitions:0,refs_changed:0,controls_changed:0
+};
+})
