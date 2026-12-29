@@ -18,10 +18,20 @@ This checkpoint studies both directions of the existing native CNF encoding at a
 
 Both new modules passed Lean, official replay and an imported type/axiom audit. See the [TypedRows receipt](history/TypedRows/02/result.json), [audit](history/TypedRows/02/audit.log), [TypedDecoder receipt](history/TypedDecoder/01/result.json) and [audit](history/TypedDecoder/01/audit.log). The first failed TypedRows source and diagnostics are preserved under history/TypedRows/01. The seed fact check was made independent of N by direct simplification. Only successful objects are provided.
 
+## Explicit finite formula
+
+[TypedGenerator.lean.in](TypedGenerator.lean.in) constructs `formula hn` from just `hn : 0 < N`. Its 14 finite blocks iterate the 19 pair symbols, 11 center slots, original monitors, and original stepRows and finishRows. Every retained rule passes the original side-condition test. The generator filters all invalid candidates, including equal targets in a distinctness rule. The `complete` proof establishes coverage for every N. This avoids assuming that any particular solver file supplied enough clauses.
+
+* `model_certificate` decodes any model into a passing Boolean certificate with the original d and e arrays. `decimal_of_model` then proves Decimal196 under that model assumption.
+* `model_iff` equates satisfiability with existence of an original certificate at that exact size.
+* `refutation_iff` and `no_invariant_iff` identify an unsatisfiable formula with the absence of a passing certificate and, equivalently, absence of a closed safe actual-seed DFA of that size.
+
+The [receipt](history/TypedGenerator/01/result.json) and [seven endpoint audits](history/TypedGenerator/01/audit.log) cover the source and object supplied here. The formula is defined in Lean without evaluating a SAT search. No instance is asserted satisfiable or refuted.
+
 ## Reproduction and scope
 
 The source base is [24312e308a8bac32b6d3105f1531c98e688690c3](https://github.com/taco-jpg/p196-algorithm/commit/24312e308a8bac32b6d3105f1531c98e688690c3). [providers.json](providers.json) identifies the exact 33 original source/object pairs. The four accepted vendor and typed clause objects were recovered unchanged from the main archives under `docs/audit/history`. The other objects were reused read-only from the shared import cache after checking their sources against Git. No accepted proof, solver trace or search was rerun to derive this result. A preliminary checker help invocation had no selected target and was interrupted. It supplies no evidence.
 
-Use the pinned Lean 4.19.0, the listed P196 objects under a single import root, and official lean4checker at e11f65c651ed. In a fresh directory, restore each source with the final .in removed. Use `LEAN_PATH=.:/path/to/imports`, `LEAN_NUM_THREADS=1`, and `CHECKER=/path/to/lean4checker`. Run `python3 check.py NativeReverse`, `python3 check.py TypedRows`, then `python3 check.py TypedDecoder`. The runner records the exact compile command, same-object replay and imported type/axiom audit. Each successful compressed object is also supplied as Base64 of XZ data, with its uncompressed digest in the corresponding result record.
+Use the pinned Lean 4.19.0, the listed P196 objects under a single import root, and official lean4checker at e11f65c651ed. In a fresh directory, restore each source with the final .in removed. Use `LEAN_PATH=.:/path/to/imports`, `LEAN_NUM_THREADS=1`, and `CHECKER=/path/to/lean4checker`. Run `python3 check.py NativeReverse`, `python3 check.py TypedRows`, then `python3 check.py TypedDecoder` and `python3 check.py TypedGenerator`. The runner records the exact compile command, same-object replay and imported type/axiom audit. Each successful compressed object is also supplied as Base64 of XZ data, with its uncompressed digest in the corresponding result record.
 
-This is draft research outside the active build. No canonical registry integration, catalog refresh, repository-wide verification, external DIMACS correspondence or historical solver verdict is asserted. The explicit list generator discharging coverage and the rule checks is in progress.
+This is draft research outside the active build. No canonical registry integration, catalog refresh, repository-wide verification, external DIMACS correspondence or historical solver verdict is asserted. The numeric assignment interface remains a separate next step.
