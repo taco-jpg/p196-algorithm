@@ -159,14 +159,14 @@ def hosted_main():
  expected=controls["files"]["native162-inputs.json"]
  exact(cfg_bytes,expected)
  frozen={"commit":os.environ["GITHUB_SHA"],"config":expected}
- write_once(R/"local062-source-commit.json",json_bytes(frozen))
+ write_once(R/"local063-source-commit.json",json_bytes(frozen))
  try:
   report=verify(n,False)
  except BaseException as error:
   report={"schema":"p196.hosted063.export-verification-failure.v1","status":"FAILED_VERIFICATION",
    "error":{"type":type(error).__name__,"message":str(error),"traceback":traceback.format_exc()},
    "native_invocations":0,"proof_replays":0}
-  write_once(R/"attempt062-export-verification-failure.json",json_bytes(report))
+  write_once(R/"attempt063-export-verification-failure.json",json_bytes(report))
  known={}
  def add_known(p):
   p={k:p[k] for k in ("blob","sha256","bytes")}
