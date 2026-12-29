@@ -1,0 +1,67 @@
+(function intakeOriginal3(inputs,U,L) {
+  const checks=[]; const check=(id,ok,detail=null)=>{checks.push({id,pass:!!ok,detail});if(!ok)throw Error("C344original3 "+id);};
+  const boxes=Object.fromEntries(inputs.map(x=>[x.name,x]));
+  const read=(name,json=true)=>{const x=boxes[name];check("input:"+name,!!x&&U.git(x.raw)===(x.pin.blob||x.pin.blob_sha)&&U.bytes(x.raw)===x.pin.bytes&&U.sha256(x.raw)===x.pin.sha256);return json?JSON.parse(x.raw):x.raw;};
+  const pin=name=>boxes[name].pin;
+  const same=(a,b)=>!!a&&!!b&&(a.blob||a.blob_sha)===(b.blob||b.blob_sha)&&a.bytes===b.bytes&&a.sha256===b.sha256;
+  const M=read("manifest"),old=read("prior150"),pub=read("publication"),parts=read("parts_manifest"),sums=read("member_index"),physical=read("physical");
+  check("actual:physical",physical.diff.counts.ADD===70&&physical.diff.counts.MOD===0&&physical.diff.counts.DEL===0);
+  const physicalRows=Object.fromEntries(physical.diff.changes.map(x=>[x.path,x.new]));
+  for(const [file,p]of Object.entries(pub.readable_files)){const row=physicalRows[p.path];check("physical:readable:"+file,!!row&&row.sha===p.blob_sha&&row.size===p.bytes);}
+  check("prior150:cardinality",old.selected_original_count===150&&old.module_members.length===150&&old.selected_original_order.length===150);
+  check("archive:counts",parts.parts.length===10&&parts.bytes===40005447&&parts.sha256===pub.archive.sha256&&parts.bytes===pub.archive.bytes);
+  let offset=0;for(const [i,p]of parts.parts.entries()){const row=physicalRows[p.path];check("archive:part:"+i,p.index===i&&p.offset===offset&&!!row&&row.sha===p.blob_sha&&row.size===p.bytes);offset+=p.bytes;}
+  check("archive:total",offset===parts.bytes);
+  const selected=read("selected-dependency-intake.json"),post=read("import-postcheck.json"),binding=read("c340-current-binding.json");
+  check("restore:150",selected.status==="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE"&&selected.selected_original_count===150&&same(selected.current150_projection,pin("prior150")));
+  check("restore:no-reexecution",selected.accepted_original_sources_recompiled===false&&selected.accepted_original_objects_replayed===false&&selected.accepted_dependency_rebuilds===0&&selected.accepted_dependency_replays===0);
+  check("postcheck:unchanged",post.status==="passed"&&post.canonical_active_tree_changed===false);
+  check("binding:no-reexecution",binding.accepted_object_replays===0&&binding.accepted_source_rebuilds===0&&binding.original_endpoint_calls===0);
+  const checker=read("official-checker-identity.json");
+  const readRecords=["import-intake.json","runtime-identity.json","runtime-download.json","official-checker-build.json","official-checker-source-unchanged.json","preflight.json","job-outcomes.json"];
+  for(const f of readRecords)read(f);
+  const admitted=new Set(old.selected_original_order),newRows=[];
+  for(let i=0;i<3;i++){
+    const t=M.targets[i],a=read("acceptance-"+t.name+".json"),source=read("source"+i,false),audit=read("audit"+i,false);
+    check("target:source:"+i,same(a.source,t.source)&&same(t.source,pin("source"+i)));
+    check("target:audit:"+i,same(a.imported_audit_source,t.audit)&&same(t.audit,pin("audit"+i)));
+    check("target:native:"+i,a.status==="passed"&&a.module===t.module&&a.source_commit===physical.source_commit&&String(a.run_id)==="52584921033"&&a.attempt==="1"&&a.same_object_preserved===true);
+    check("target:no-reexecution:"+i,a.accepted_dependency_rebuilds===0&&a.accepted_dependency_replays===0&&a.target_lake_trace===null);
+    check("target:checker:"+i,a.official_checker.source_commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f"&&a.official_checker.toolchain==="leanprover/lean4:v4.19.0");
+    const imports=[...L.scrub(source).matchAll(/^import\s+([\w.]+)/gm)].map(x=>x[1]);
+    check("target:topology:"+i,imports.every(m=>!m.startsWith("P196.")||admitted.has(m)));
+    check("target:literal-imports:"+i,U.eq(imports,t.imports));
+    for(const[k,raw]of [["source",source],["audit",audit]])check("target:no-holes:"+i+":"+k,!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(L.scrub(raw)));
+    check("target:endpoints:"+i,U.eq(a.endpoints,t.endpoints)&&t.interfaces.length===t.endpoints.length);
+    const norm=s=>s.replace(/\s+/g," ").trim(),decl=Object.values(L.declarations(source));
+    const examples=[...audit.matchAll(/^example([\s\S]*?):=([\s\S]*?)(?=\nexample|\n#print|(?![\s\S]))/gm)];
+    check("audit:full-examples:"+i,examples.length===t.interfaces.length);
+    for(const[j,x]of t.interfaces.entries()){
+      const name=x.public_endpoint.split(".").at(-1),d=decl.find(z=>z.kind==="theorem"&&!z.private&&z.name===name);
+      check("interface:source:"+i+":"+j,!!d&&norm(d.type)===norm("theorem "+name+" "+x.complete_public_type));
+      check("interface:audit:"+i+":"+j,norm(examples[j][1])===norm(x.complete_public_type)&&examples[j][2].includes(name)&&audit.includes(x.axiom_query));
+      check("interface:inputs:"+i+":"+j,x.full_explicit_inputs.length===x.full_explicit_input_count);
+      check("interface:axioms:"+i+":"+j,Array.isArray(a.observed_axioms[x.public_endpoint])&&a.observed_axioms[x.public_endpoint].every(z=>["propext","Classical.choice","Quot.sound"].includes(z)));
+    }
+    const stages={};for(const stage of ["compile","official-replay","imported-type-audit"]){
+      const f=stage+"-"+t.name,record=read(f+".json"),log=read(f+".log",false),rr=a.actual_stage_receipts[f+".json"],ll=a.actual_stage_receipts[f+".log"];
+      check("stage:receipts:"+f,rr.bytes===pin(f+".json").bytes&&rr.sha256===pin(f+".json").sha256&&ll.bytes===pin(f+".log").bytes&&ll.sha256===pin(f+".log").sha256);
+      check("stage:pass:"+f,record.status==="passed"&&record.returncode===0&&record.elapsed_seconds>=0&&record.elapsed_seconds<1200);
+      check("stage:limits:"+f,record.wall_seconds_limit===1200&&record.address_space_bytes===8589934592&&record.stack_bytes===67108864&&record.cpu_affinity.length===1);
+      check("stage:log:"+f,record.log_bytes===U.bytes(log)&&record.log_sha256===U.sha256(log));
+      if(stage==="official-replay")check("stage:checker-command:"+f,record.command.length===2&&record.command[0].endsWith("/lean4checker")&&record.command[1]===t.module);
+      else check("stage:strict-command:"+f,["-j1","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"].every(v=>record.command.includes(v)));
+      if(stage==="imported-type-audit")for(const ep of t.endpoints)check("stage:axiom-log:"+ep,log.replace(/\s+/g," ").includes("'"+ep+"' depends on axioms: ["+a.observed_axioms[ep].join(", ")+"]"));
+      stages[stage]={record_pin:pin(f+".json"),log_pin:pin(f+".log"),record};
+    }
+    const mpath=t.module.replace(/\./g,"/");
+    const members={source:"target-work/sources/"+mpath+".lean",object:"target-work/objects/"+mpath+".olean",audit_source:"target-work/audits/Audit_"+t.name+".lean",audit_object:"target-work/audits/Audit_"+t.name+".olean",acceptance:"acceptance-"+t.name+".json"};
+    for(const[k,p]of Object.entries(members)){const expected=k==="source"?t.source:k==="object"?a.object:k==="audit_source"?t.audit:k==="audit_object"?a.audit_object:pin(p);check("member:"+i+":"+k,!!sums[p]&&sums[p].bytes===expected.bytes&&sums[p].sha256===expected.sha256);}
+    newRows.push({module:t.module,source:t.source,audit:t.audit,complete_source:source,complete_audit:audit,interfaces:t.interfaces,endpoints:t.endpoints,full_explicit_inputs:t.full_explicit_inputs,direct_imports:imports,object:a.object,audit_object:a.audit_object,members,acceptance_pin:pin(members.acceptance),original_raw_receipt:a,actual_stage_records:stages,observed_axioms:a.observed_axioms,status:"ORIGINAL_STRICT_STAGES_PASSED_RESTORE_ONLY"});
+    admitted.add(t.module);
+  }
+  const failure=read("compile-CanonicalTailZeroZeroFifteenFourth.json"),failureLog=read("compile-CanonicalTailZeroZeroFifteenFourth.log",false);
+  check("failure:bounded",failure.returncode!==0&&failure.status==="failed"&&failureLog.includes("maxHeartbeats"));
+  check("new:totals",newRows.length===3&&newRows.reduce((n,r)=>n+r.endpoints.length,0)===5&&newRows.reduce((n,r)=>n+r.full_explicit_inputs,0)===48);
+  return{schema:"R94_C344_ORIGINAL3_ROOT_INTAKE_V1",reviewer:"root/Serotine414",status:"PASS_THREE_ORIGINAL_MODULES_FOR_RESTORE_ONLY",all_checks_pass:true,check_count:checks.length,checks,input_pins:Object.fromEntries(inputs.map(x=>[x.name,x.pin])),source_commit:physical.source_commit,evidence_commit:physical.evidence_commit,run_id:52584921033,job_id:162711191474,modules:3,endpoints:5,full_explicit_inputs:48,new_originals:newRows,accepted_original_count_before:150,accepted_original_count_after:153,new_archive:pub.archive,original_member_index:pin("member_index"),parts_manifest:pin("parts_manifest"),publication:pin("publication"),remaining:{modules:15,endpoints:22,full_explicit_inputs:195,target4_native:"FAILED_HEARTBEAT",target4_repair:"SOURCE_ONLY_NOT_COMPILED"},native:"ORIGINAL_THREE_ACCEPTED_NO_NEW_PROOF_PROCESS",new_native_processes:0,original_endpoint_calls:0,opaque_acquisitions:0,canonical_active_integration:"SEPARATE_GATE_REQUIRED",p196:"UNRESOLVED"};
+})

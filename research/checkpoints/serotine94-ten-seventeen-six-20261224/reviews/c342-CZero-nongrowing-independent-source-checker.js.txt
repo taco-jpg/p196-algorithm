@@ -1,0 +1,92 @@
+(function reviewCZeroNongrowing(B,U,L){
+const checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass){const e=new Error(name);e.complete_check_results=checks;throw e;}};
+for(const[k,b]of Object.entries(B))ck(k+" complete bytes/Git/SHA",U.bytes(b.raw)===b.pin.bytes&&U.git(b.raw)===b.pin.blob&&U.sha256(b.raw)===b.pin.sha256);
+const P=JSON.parse(B.progress.raw),C=JSON.parse(B.correction.raw),PH=JSON.parse(B.donor_peer.raw),MR=JSON.parse(B.supplier_result.raw);
+function exact(raw,pin,name){ck(name+" complete identity",U.bytes(raw)===pin.bytes&&U.git(raw)===pin.blob&&U.sha256(raw)===pin.sha256);}
+for(const k of["physical","actual"]){exact(P.complete_sources[k],P.sources[k],k+" embedded source");exact(P.complete_audits[k],P.audits[k],k+" embedded audit");}
+const physical=P.complete_sources.physical,actual=B.actual.raw,oldActual=P.complete_sources.actual,pa=P.complete_audits.physical,aa=P.complete_audits.actual;
+ck("R1 complete preimage",C.complete_old_source===oldActual&&U.eq(C.old,P.sources.actual));
+ck("R1 complete selected image",C.complete_selected_source===actual&&U.eq(C.selected,B.actual.pin));
+ck("full10 audit unchanged",U.eq(C.audit,P.audits.actual));
+ck("exact two edits",U.eq(C.edits,[{before:"have prefix : wordPrefix",after:"have prefixData : wordPrefix"},{before:"canV prefix\n",after:"canV prefixData\n"}]));
+let forward=oldActual,inverse=actual;
+for(const e of C.edits){ck("old unique "+e.before,forward.split(e.before).length===2);forward=forward.replace(e.before,e.after);}
+for(const e of[...C.edits].reverse()){ck("new unique "+e.after,inverse.split(e.after).length===2);inverse=inverse.replace(e.after,e.before);}
+ck("whole forward/inverse",forward===actual&&inverse===oldActual);
+ck("reserved-local finding resolved",/\bhave prefix\s*:/.test(L.scrub(oldActual))&&!/\bhave prefix\s*:/.test(L.scrub(actual)));
+const D=L.declarations(B.donor.raw),S=L.declarations(physical),A=L.declarations(actual),A0=L.declarations(oldActual),F=L.declarations(B.foundation.raw),T=L.declarations(B.physical_api.raw),PR=L.declarations(B.prefix_api.raw),MS=L.declarations(B.supplier_source.raw);
+ck("reused PI534 genuine",PH.genuine_independent_review===true&&PH.all_checks_pass===true&&PH.check_count===534&&U.eq(PH.subjects.source,B.donor.pin));
+for(const[i,name]of["nongrowing_inverse","nongrowing_nine_with_high_one_scalar"].entries()){
+ const fragment=P.private_adapter_literal_copies.fragments[i];
+ ck(name+" literal full donor copy",B.donor.raw.includes(fragment)&&physical.includes(fragment)&&D[name].full===S[name].full);
+}
+ck("physical single import",U.eq([...physical.matchAll(/^import (\S+)$/gm)].map(m=>m[1]),["P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCZeroIncoming"]));
+ck("actual two imports",U.eq([...actual.matchAll(/^import (\S+)$/gm)].map(m=>m[1]),["P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCZeroNongrowing",P.external_M230.module]));
+for(const[name,s]of[["physical",physical],["actual",actual]]){
+ ck(name+" strict options",U.eq(s.match(/^set_option .*$/gm),["set_option autoImplicit false","set_option Elab.async false"]));
+ ck(name+" no bypass",!/\b(?:sorry|admit|axiom|unsafe|native_decide)\b/.test(L.scrub(s)));
+ ck(name+" no new choice",!/\b(?:Classical\.choose|Classical\.choice|exists_canonical|canonical_exists)\b/.test(L.scrub(s)));
+}
+function h(d){const t=d.type.slice(d.type.indexOf("("));let i=0,names=[];while(t[i]==="("){let j=i+1,depth=1;for(;j<t.length&&depth;j++){if(t[j]==="(")depth++;else if(t[j]===")")depth--;}if(depth)throw Error("binder balance");const inside=t.slice(i+1,j-1),colon=inside.indexOf(":");if(colon<0)throw Error("binder colon");names.push(...inside.slice(0,colon).trim().split(/\s+/));i=j;while(i<t.length&&/\s/.test(t[i]))i++;}return{type:t,args:t.slice(0,i).trimEnd(),names};}
+const specs=[
+["physical","physical_c_zero_older_nongrowing",["v","u","s","LV","LU","LS","data","nongrowing"]],
+["physical","c_zero_nongrowing_second_fourteen_selected",["v","u","s","LV","LU","LS","data","second","fourthBound"]],
+["actual","actual_c_zero_nongrowing_second_fourteen_selected",["t","LV","LU","LS","v","u","s","canV","data","second"]]
+];
+const examples={physical:[...pa.matchAll(/\bexample\s*([\s\S]*?):=\s*([\s\S]*?)(?=\n\nexample|\n\n#print|$)/g)],actual:[...aa.matchAll(/\bexample\s*([\s\S]*?):=\s*([\s\S]*?)(?=\n\nexample|\n\n#print|$)/g)]};
+ck("two physical/one actual examples",examples.physical.length===2&&examples.actual.length===1);
+let pi=0;const interfaces=[];
+for(const[kind,name,args]of specs){
+ const decl=kind==="physical"?S[name]:A[name],header=h(decl),example=examples[kind][kind==="physical"?pi++:0],a=kind==="physical"?pa:aa,ns="Direct196Nongrowth.FourteenEighteenNineSeventeen"+(kind==="physical"?"CZeroNongrowing":"CZeroActualSelected");
+ ck(name+" exact binders",U.eq(header.names,args));
+ ck(name+" full imported type",L.norm(example[1])===L.norm(header.type));
+ ck(name+" ordered application",L.norm(example[2])===name+" "+args.join(" "));
+ ck(name+" qualified axiom line",a.split(/\r?\n/).filter(x=>x==="#print axioms "+ns+"."+name).length===1);
+ interfaces.push({endpoint:ns+"."+name,full_explicit_inputs:args,full_explicit_input_count:args.length,complete_type:header.type,ordered_application:name+" "+args.join(" ")});
+}
+ck("full8/9/10",U.eq(interfaces.map(x=>x.full_explicit_input_count),[8,9,10]));
+ck("public R1 type literal",A.actual_c_zero_nongrowing_second_fourteen_selected.type===A0.actual_c_zero_nongrowing_second_fourteen_selected.type);
+
+ck("whole old parent retained",S.CZeroOlderNongrowingData.full.includes("CZeroOlderData v u s LV LU LS ∧")&&S.physical_c_zero_older_nongrowing.full.includes("exact ⟨whole, nongrowing, width, fitV"));
+ck("same edge orientation and width",S.physical_c_zero_older_nongrowing.full.includes("using vu.1.symm")&&[0,1,2,3].every(i=>physical.includes("(vu.2 "+i)));
+ck("same actual carrier retained",actual.includes("exact ⟨data, c_zero_nongrowing_second_fourteen_selected"));
+ck("same canonical supplier call",actual.includes("t LV v (by omega) canV prefixData"));
+ck("no bound/age entrance addition",!/\b(?:fourthBound|age|late|ht)\s*:/.test(h(A.actual_c_zero_nongrowing_second_fourteen_selected).args));
+ck("same carrier gives fit9",actual.includes("have fit : 9 ≤ LV := data.2.2.2.1"));
+ck("same prefix fields and selected bound",actual.includes("have first := prefixV.2.1")&&actual.includes("have third := prefixV.2.2.2")&&actual.includes("rw [word, first, second, third]")&&actual.includes("data second selected.1"));
+ck("PhysicalStep exact API",L.norm(T.PhysicalStep.full).includes("N = nextWidth q W ∧ ∀ i, i < N → r i = nextColumns q W i"));
+ck("nextWidth exact API",F.nextWidth.full.includes("if carry q L = 0 then L else L + 1"));
+ck("Prefix exact API",PR.Prefix.full.includes("3 ≤ L ∧ q 0 = a ∧ q 1 = b ∧ q 2 = c"));
+ck("Admissible exact coefficient/symmetry API",F.Admissible.full.includes("q i ≤ 18")&&F.Admissible.full.includes("q i = q (L - 1 - i)"));
+ck("carry bound exact API",L.norm(F.carry_bounded.type).includes("∀ i, i ≤ L → carry q i ≤ 1"));
+ck("folded two-column API",F.folded_carry_transition.type.includes("carry q (i + 1) = (q i + carry q i) / 10")&&F.folded_carry_transition.type.includes("carry q (L - i) = (q i + carry q (L - 1 - i)) / 10"));
+ck("folded nongrowth emission API",F.folded_emission_no_overflow.type.includes("(hc : carry q L = 0)")&&F.folded_emission_no_overflow.type.includes("(q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10"));
+ck("existing M230 source/result binding",MR.source.git_blob===B.supplier_source.pin.blob&&MR.source.bytes===B.supplier_source.pin.bytes&&MR.source.sha256===B.supplier_source.pin.sha256);
+ck("existing M230 accepted status",MR.accepted===true&&MR.status==="COMPILE_REPLAY_FULL_AUDIT_PASS");
+const endpoint=MR.endpoints.find(e=>e.name.endsWith(".actual196_two_fourteen_thirteen_fourth_profile")),supplierHeader=h(MS.actual196_two_fourteen_thirteen_fourth_profile);
+ck("M230 full owning type and six inputs",L.norm(supplierHeader.type)===L.norm(endpoint.raw_type)&&U.eq(supplierHeader.names,["k","W","d","hW","hcanon","hprefix"]));
+ck("M230 fourth bound exact",supplierHeader.type.includes("(columnSum d W 3=0 ∨ columnSum d W 3=1 ∨ columnSum d W 3=9)"));
+ck("M230 no hidden age input",U.eq(endpoint.callers,["k","W","d","hW","hcanon","hprefix"]));
+ck("saved three stage names",U.eq(MR.stages.map(x=>x.kind),["compile","replay","audit"]));
+for(const st of MR.stages){
+ ck("saved "+st.kind+" source binding",st.source.git_blob===B.supplier_source.pin.blob&&st.source.sha256===B.supplier_source.pin.sha256);
+ ck("saved "+st.kind+" status/object",st.status==="PASS"&&st.returncode===0&&st.timed_out===false&&U.eq(st.object_after,MR.object));
+}
+ck("saved replay/audit same object",U.eq(MR.stages[1].object_before,MR.object)&&U.eq(MR.stages[2].object_before,MR.object));
+ck("external restoration pending retained",P.external_M230.original_dependency_transport==="REQUESTED_NOT_YET_INTEGRATED");
+const assessments=[
+["whole caller","The whole CZeroOlderData is the first conjunct, retaining SAME v/u/s, supplied edges and prior growing arm."],
+["width","The retained target has LU>=9. PhysicalStep and vNG give LV=LU, justifying every index0..3."],
+["first column","The exact old inverse at output5 gives v0=2, low1=0 and reflected1=1."],
+["second column","The copied nine/high-one scalar retains second9/14, identifies B=carry(v,2), and gives reflected2=1."],
+["third column","Output7 gives v2=13, low3=1 and reflected3=1-B."],
+["fourth B0","The quotient and emission exclude X9, leave low1, and give 2X+H=28+5T. Bit parity gives (X,H)=(14,0) or(16,1)."],
+["fourth B1","X+H<10. For X<=8, 2X+H=8+5T gives (X,H)=(4,0) or(6,1). X9 forcesH0,low1,T0. Thus H=T throughout."],
+["physical selector","Second14 forcesB1; intersecting fourth{4,9,6} with supplied{0,1,9} leaves9, target carry4=0 and source low4=1."],
+["actual selector","The SAME canonical v and prefix supply M230 full6. Width9 discharges width5; no age, membership or fourth-bound premise is added."],
+["existing authority","M230 header/source and saved accepted-result metadata are joined only. No prior proof, replay, object body or endpoint is reexecuted or acquired."],
+["lexical correction","Two local identifier tokens are renamed. Whole inverse, unchanged public type and full8/9/10 audits pass."],
+["scope","Independent source/API only; complete new context and external M230 restoration transport remain separate Root work. New source native status stays pending."]
+].map(([subject,assessment])=>({subject,assessment,pass:true}));
+return{schema:"R94_C342_CZERO_NONGROWING_GENUINE_SOURCE_API_V1",reviewer:"boundary_physical",source_author:"root",genuine_independent_source_review:true,all_checks_pass:true,check_count:checks.length,complete_check_results:checks,source_API_assessment_count:assessments.length,source_API_assessments:assessments,subjects:{progress:B.progress.pin,physical_source:P.sources.physical,physical_audit:P.audits.physical,actual_source:B.actual.pin,actual_audit:P.audits.actual,lexical_conservation:B.correction.pin},scope:{modules:2,endpoints:3,arities:[8,9,10],explicit_inputs:27,source_API_only:true,whole_context_review:false},public_interfaces:interfaces,complete_new_definition:S.CZeroOlderNongrowingData.full,complete_parent_definitions:{CZeroOlderData:D.CZeroOlderData.full,CZeroIncomingData:D.CZeroIncomingData.full},supplier_full_type:supplierHeader.type,reused_parent_authority:B.donor_peer.pin,reused_original_M230_result:B.supplier_result.pin,external_M230_transport:"REQUESTED_NOT_YET_INTEGRATED",input_pins:Object.fromEntries(Object.entries(B).map(([k,v])=>[k,v.pin])),subject_corrections:[{kind:"ROOT_TWO_LOCAL_IDENTIFIER_TOKENS",old_source:P.sources.actual,selected_source:B.actual.pin,conservation:B.correction.pin,resolved:true,public_type_audit_literal:true}],reviewer_corrections:[],blocking_findings:[],authorship_disclosure:"The reviewer authored a separate C1 nongrowing source and reviewed earlier donor contexts. These Root C0 sources were not authored by the reviewer; prior donors are reused externally without reexecution.",native:"NOT_RUN",Lean:"NOT_RUN",source_compile_claim:false,accepted_proof_replays:0,prior_peer_reexecutions:0,original_endpoint_calls:0,opaque_acquisitions:0,refs_changed:false,controls_changed:false};
+})

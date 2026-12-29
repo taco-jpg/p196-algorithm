@@ -1,0 +1,38 @@
+(function reviewFifteenFourthRepair(I,U){
+const checks=[],ck=(label,v)=>checks.push({label,pass:!!v}),ws=s=>s.replace(/\s+/g," ").trim(),id=(s,p)=>typeof s==="string"&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256&&U.git(s)===(p.blob||p.blob_sha);
+for(const[k,b]of Object.entries(I))ck("whole input "+k,id(b.raw,b.pin));
+const V=JSON.parse(I.conservation.raw),M=JSON.parse(I.manifest.raw),old=V.complete_old_source,src=I.source.raw,aud=I.audit.raw,scalar=I.scalar.raw;
+ck("measured failed target exact source",id(old,V.failed_source)&&U.eq(M.targets[3].source,V.failed_source));
+ck("selected exact source identity",src===V.complete_selected_source&&id(src,V.selected_source));
+ck("unchanged whole audit",id(aud,V.unchanged_full_audit)&&U.eq(M.targets[3].audit,V.unchanged_full_audit));
+ck("two exact proof leaves",V.edits.length===2);
+let f=old;for(const[i,e]of V.edits.entries()){ck("unique forward span"+i,f.split(e.before).length===2);f=f.replace(e.before,e.after);}ck("whole forward source",f===src);
+for(const[i,e]of [...V.edits].reverse().entries()){ck("unique inverse span"+i,f.split(e.after).length===2);f=f.replace(e.after,e.before);}ck("whole old source inverse",f===old&&V.whole_inverse_exact===true);
+const headers=s=>[...s.matchAll(/^theorem ([A-Za-z0-9_]+)([\s\S]*?):=/gm)].map(m=>({name:m[1],type:m[2].trim()}));
+const oh=headers(old),nh=headers(src);
+ck("both public theorem headers literal",U.eq(oh,nh)&&nh.length===2);
+const examples=[...aud.matchAll(/^example([\s\S]*?):=/gm)].map(m=>m[1].trim());
+ck("full23 and full10 audit types literal",examples.length===2&&examples.every((x,i)=>ws(x)===ws(nh[i].type)));
+const imports=s=>[...s.matchAll(/^import [^\n]+/gm)].map(m=>m[0]),options=s=>[...s.matchAll(/^set_option [^\n]+/gm)].map(m=>m[0]);
+ck("imports literal",U.eq(imports(old),imports(src)));
+ck("all options literal",U.eq(options(old),options(src))&&V.resource_options_literal===true);
+ck("no new maxHeartbeats override",!src.includes("maxHeartbeats"));
+ck("new exact bound transport",src.includes("have boundY : y 3 ≤ 5 := fourthY.symm ▸ narrowed.1"));
+ck("new exact equality composition",src.includes("exact narrowed.2.2 (fourthY.symm.trans hy)"));
+ck("same source equality available",src.includes("have fourthY : y 3 = 4 * carry b (LB - 4) +\n      2 * carry a (LA - 4) + carry x (LX - 4) :="));
+ck("scalar first conclusion matches bound",scalar.includes("4 * F + 2 * I + J ≤ 5 ∧"));
+ck("scalar third conclusion matches equality premise",scalar.includes("(4 * F + 2 * I + J = 5 → Q = 0 ∧ R = 0)"));
+ck("same five reflected scalar arguments",src.includes("have narrowed := zero_tail_fifteen_fourth_scalar\n    (carry b (LB - 4)) (carry a (LA - 4)) (carry x (LX - 4))\n    (carry z (LZ - 4)) (carry w (LW - 4))"));
+ck("exact two observed timeout diagnostics",I.failure.raw.includes(":176:24: error: (deterministic) timeout")&&I.failure.raw.includes(":72:75: error: (deterministic) timeout")&&I.failure.raw.split("maximum number of heartbeats (200000)").length===3);
+ck("downstream unknown theorem diagnostic preserved",I.failure.raw.includes("unknown identifier 'physical_zero_tail_fifteen_fourth_forward'"));
+ck("failure stage did not pass",JSON.parse(I.failure_stage.raw).status==="failed"&&JSON.parse(I.failure_stage.raw).returncode!==0);
+ck("repair no mathematical statement change",V.mathematical_change==="Replace two redundant global omega searches by direct transports of the already-derived equality fourthY. No statement, assumption, result or proof resource option changes."&&V.public_headers_literal===true&&V.audit_literal===true);
+const assessments=[
+ {id:"BOUND_TRANSPORT",pass:true,conclusion:"fourthY identifies y3 with the exact scalar expression. Transporting narrowed.1 along fourthY.symm proves the same bound without asking omega to search the large carrier context."},
+ {id:"SHARP_CASE_TRANSPORT",pass:true,conclusion:"For hy:y3=5, fourthY.symm.trans hy has precisely the scalar equality required by narrowed.2.2. Both same reflected zero ports are returned."},
+ {id:"MEASURED_FAILURE",pass:true,conclusion:"The saved stage log reports two deterministic200000-heartbeat timeouts followed by the unavailable theorem identifier. The repair replaces only the two redundant proof searches; no new hypothesis or limit is introduced."},
+ {id:"NATIVE_BOUNDARY",pass:true,conclusion:"This is a proof-only source delta review. The failed original target remains unaccepted and the selected repair has not been compiled by this reviewer."}
+];
+const fail=checks.filter(x=>!x.pass);
+return{schema:"R94_C344_FIFTEEN_FOURTH_REPAIR_INDEPENDENT_V1",reviewer:"proof_inventory",source_author:"root",genuine_independent_source_delta_review:true,all_checks_pass:fail.length===0,check_count:checks.length,assessments,assessment_count:assessments.length,status:fail.length?"REVIEW_CHECKS_FAILED":"PROOF_ONLY_DELTA_REVIEW_PASS_NATIVE_PENDING",blocking_findings:fail.map(x=>x.label),checks,subjects:{source:I.source.pin,unchanged_audit:I.audit.pin,conservation:I.conservation.pin,failed_source:V.failed_source,failure_log:I.failure.pin,executed_manifest:I.manifest.pin,scalar_source:I.scalar.pin},input_pins:Object.fromEntries(Object.entries(I).map(([k,b])=>[k,b.pin])),public_headers:nh,edits:V.edits,source_changed_by_review:false,audit_changed_by_review:false,accepted_proof_replays:0,original_endpoint_calls:0,opaque_acquisitions:0,native:"NOT_RUN",refs_changed:0};
+})

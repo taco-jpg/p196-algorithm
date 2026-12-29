@@ -1,0 +1,352 @@
+{
+  "schema": "R94_C344_ORIGINAL3_ROOT_INTAKE_REPRODUCTION_V1",
+  "complete_program": "(function intakeOriginal3(inputs,U,L) {\n  const checks=[]; const check=(id,ok,detail=null)=>{checks.push({id,pass:!!ok,detail});if(!ok)throw Error(\"C344original3 \"+id);};\n  const boxes=Object.fromEntries(inputs.map(x=>[x.name,x]));\n  const read=(name,json=true)=>{const x=boxes[name];check(\"input:\"+name,!!x&&U.git(x.raw)===(x.pin.blob||x.pin.blob_sha)&&U.bytes(x.raw)===x.pin.bytes&&U.sha256(x.raw)===x.pin.sha256);return json?JSON.parse(x.raw):x.raw;};\n  const pin=name=>boxes[name].pin;\n  const same=(a,b)=>!!a&&!!b&&(a.blob||a.blob_sha)===(b.blob||b.blob_sha)&&a.bytes===b.bytes&&a.sha256===b.sha256;\n  const M=read(\"manifest\"),old=read(\"prior150\"),pub=read(\"publication\"),parts=read(\"parts_manifest\"),sums=read(\"member_index\"),physical=read(\"physical\");\n  check(\"actual:physical\",physical.diff.counts.ADD===70&&physical.diff.counts.MOD===0&&physical.diff.counts.DEL===0);\n  const physicalRows=Object.fromEntries(physical.diff.changes.map(x=>[x.path,x.new]));\n  for(const [file,p]of Object.entries(pub.readable_files)){const row=physicalRows[p.path];check(\"physical:readable:\"+file,!!row&&row.sha===p.blob_sha&&row.size===p.bytes);}\n  check(\"prior150:cardinality\",old.selected_original_count===150&&old.module_members.length===150&&old.selected_original_order.length===150);\n  check(\"archive:counts\",parts.parts.length===10&&parts.bytes===40005447&&parts.sha256===pub.archive.sha256&&parts.bytes===pub.archive.bytes);\n  let offset=0;for(const [i,p]of parts.parts.entries()){const row=physicalRows[p.path];check(\"archive:part:\"+i,p.index===i&&p.offset===offset&&!!row&&row.sha===p.blob_sha&&row.size===p.bytes);offset+=p.bytes;}\n  check(\"archive:total\",offset===parts.bytes);\n  const selected=read(\"selected-dependency-intake.json\"),post=read(\"import-postcheck.json\"),binding=read(\"c340-current-binding.json\");\n  check(\"restore:150\",selected.status===\"EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE\"&&selected.selected_original_count===150&&same(selected.current150_projection,pin(\"prior150\")));\n  check(\"restore:no-reexecution\",selected.accepted_original_sources_recompiled===false&&selected.accepted_original_objects_replayed===false&&selected.accepted_dependency_rebuilds===0&&selected.accepted_dependency_replays===0);\n  check(\"postcheck:unchanged\",post.status===\"passed\"&&post.canonical_active_tree_changed===false);\n  check(\"binding:no-reexecution\",binding.accepted_object_replays===0&&binding.accepted_source_rebuilds===0&&binding.original_endpoint_calls===0);\n  const checker=read(\"official-checker-identity.json\");\n  const readRecords=[\"import-intake.json\",\"runtime-identity.json\",\"runtime-download.json\",\"official-checker-build.json\",\"official-checker-source-unchanged.json\",\"preflight.json\",\"job-outcomes.json\"];\n  for(const f of readRecords)read(f);\n  const admitted=new Set(old.selected_original_order),newRows=[];\n  for(let i=0;i<3;i++){\n    const t=M.targets[i],a=read(\"acceptance-\"+t.name+\".json\"),source=read(\"source\"+i,false),audit=read(\"audit\"+i,false);\n    check(\"target:source:\"+i,same(a.source,t.source)&&same(t.source,pin(\"source\"+i)));\n    check(\"target:audit:\"+i,same(a.imported_audit_source,t.audit)&&same(t.audit,pin(\"audit\"+i)));\n    check(\"target:native:\"+i,a.status===\"passed\"&&a.module===t.module&&a.source_commit===physical.source_commit&&String(a.run_id)===\"52584921033\"&&a.attempt===\"1\"&&a.same_object_preserved===true);\n    check(\"target:no-reexecution:\"+i,a.accepted_dependency_rebuilds===0&&a.accepted_dependency_replays===0&&a.target_lake_trace===null);\n    check(\"target:checker:\"+i,a.official_checker.source_commit===\"e11f65c651edd58d68ba260015d2bfde5102cd7f\"&&a.official_checker.toolchain===\"leanprover/lean4:v4.19.0\");\n    const imports=[...L.scrub(source).matchAll(/^import\\s+([\\w.]+)/gm)].map(x=>x[1]);\n    check(\"target:topology:\"+i,imports.every(m=>!m.startsWith(\"P196.\")||admitted.has(m)));\n    check(\"target:literal-imports:\"+i,U.eq(imports,t.imports));\n    for(const[k,raw]of [[\"source\",source],[\"audit\",audit]])check(\"target:no-holes:\"+i+\":\"+k,!/\\b(sorry|admit|axiom|unsafe|native_decide)\\b/.test(L.scrub(raw)));\n    check(\"target:endpoints:\"+i,U.eq(a.endpoints,t.endpoints)&&t.interfaces.length===t.endpoints.length);\n    const norm=s=>s.replace(/\\s+/g,\" \").trim(),decl=Object.values(L.declarations(source));\n    const examples=[...audit.matchAll(/^example([\\s\\S]*?):=([\\s\\S]*?)(?=\\nexample|\\n#print|(?![\\s\\S]))/gm)];\n    check(\"audit:full-examples:\"+i,examples.length===t.interfaces.length);\n    for(const[j,x]of t.interfaces.entries()){\n      const name=x.public_endpoint.split(\".\").at(-1),d=decl.find(z=>z.kind===\"theorem\"&&!z.private&&z.name===name);\n      check(\"interface:source:\"+i+\":\"+j,!!d&&norm(d.type)===norm(\"theorem \"+name+\" \"+x.complete_public_type));\n      check(\"interface:audit:\"+i+\":\"+j,norm(examples[j][1])===norm(x.complete_public_type)&&examples[j][2].includes(name)&&audit.includes(x.axiom_query));\n      check(\"interface:inputs:\"+i+\":\"+j,x.full_explicit_inputs.length===x.full_explicit_input_count);\n      check(\"interface:axioms:\"+i+\":\"+j,Array.isArray(a.observed_axioms[x.public_endpoint])&&a.observed_axioms[x.public_endpoint].every(z=>[\"propext\",\"Classical.choice\",\"Quot.sound\"].includes(z)));\n    }\n    const stages={};for(const stage of [\"compile\",\"official-replay\",\"imported-type-audit\"]){\n      const f=stage+\"-\"+t.name,record=read(f+\".json\"),log=read(f+\".log\",false),rr=a.actual_stage_receipts[f+\".json\"],ll=a.actual_stage_receipts[f+\".log\"];\n      check(\"stage:receipts:\"+f,rr.bytes===pin(f+\".json\").bytes&&rr.sha256===pin(f+\".json\").sha256&&ll.bytes===pin(f+\".log\").bytes&&ll.sha256===pin(f+\".log\").sha256);\n      check(\"stage:pass:\"+f,record.status===\"passed\"&&record.returncode===0&&record.elapsed_seconds>=0&&record.elapsed_seconds<1200);\n      check(\"stage:limits:\"+f,record.wall_seconds_limit===1200&&record.address_space_bytes===8589934592&&record.stack_bytes===67108864&&record.cpu_affinity.length===1);\n      check(\"stage:log:\"+f,record.log_bytes===U.bytes(log)&&record.log_sha256===U.sha256(log));\n      if(stage===\"official-replay\")check(\"stage:checker-command:\"+f,record.command.length===2&&record.command[0].endsWith(\"/lean4checker\")&&record.command[1]===t.module);\n      else check(\"stage:strict-command:\"+f,[\"-j1\",\"-DwarningAsError=true\",\"-DautoImplicit=false\",\"-DElab.async=false\"].every(v=>record.command.includes(v)));\n      if(stage===\"imported-type-audit\")for(const ep of t.endpoints)check(\"stage:axiom-log:\"+ep,log.replace(/\\s+/g,\" \").includes(\"'\"+ep+\"' depends on axioms: [\"+a.observed_axioms[ep].join(\", \")+\"]\"));\n      stages[stage]={record_pin:pin(f+\".json\"),log_pin:pin(f+\".log\"),record};\n    }\n    const mpath=t.module.replace(/\\./g,\"/\");\n    const members={source:\"target-work/sources/\"+mpath+\".lean\",object:\"target-work/objects/\"+mpath+\".olean\",audit_source:\"target-work/audits/Audit_\"+t.name+\".lean\",audit_object:\"target-work/audits/Audit_\"+t.name+\".olean\",acceptance:\"acceptance-\"+t.name+\".json\"};\n    for(const[k,p]of Object.entries(members)){const expected=k===\"source\"?t.source:k===\"object\"?a.object:k===\"audit_source\"?t.audit:k===\"audit_object\"?a.audit_object:pin(p);check(\"member:\"+i+\":\"+k,!!sums[p]&&sums[p].bytes===expected.bytes&&sums[p].sha256===expected.sha256);}\n    newRows.push({module:t.module,source:t.source,audit:t.audit,complete_source:source,complete_audit:audit,interfaces:t.interfaces,endpoints:t.endpoints,full_explicit_inputs:t.full_explicit_inputs,direct_imports:imports,object:a.object,audit_object:a.audit_object,members,acceptance_pin:pin(members.acceptance),original_raw_receipt:a,actual_stage_records:stages,observed_axioms:a.observed_axioms,status:\"ORIGINAL_STRICT_STAGES_PASSED_RESTORE_ONLY\"});\n    admitted.add(t.module);\n  }\n  const failure=read(\"compile-CanonicalTailZeroZeroFifteenFourth.json\"),failureLog=read(\"compile-CanonicalTailZeroZeroFifteenFourth.log\",false);\n  check(\"failure:bounded\",failure.returncode!==0&&failure.status===\"failed\"&&failureLog.includes(\"maxHeartbeats\"));\n  check(\"new:totals\",newRows.length===3&&newRows.reduce((n,r)=>n+r.endpoints.length,0)===5&&newRows.reduce((n,r)=>n+r.full_explicit_inputs,0)===48);\n  return{schema:\"R94_C344_ORIGINAL3_ROOT_INTAKE_V1\",reviewer:\"root/Serotine414\",status:\"PASS_THREE_ORIGINAL_MODULES_FOR_RESTORE_ONLY\",all_checks_pass:true,check_count:checks.length,checks,input_pins:Object.fromEntries(inputs.map(x=>[x.name,x.pin])),source_commit:physical.source_commit,evidence_commit:physical.evidence_commit,run_id:52584921033,job_id:162711191474,modules:3,endpoints:5,full_explicit_inputs:48,new_originals:newRows,accepted_original_count_before:150,accepted_original_count_after:153,new_archive:pub.archive,original_member_index:pin(\"member_index\"),parts_manifest:pin(\"parts_manifest\"),publication:pin(\"publication\"),remaining:{modules:15,endpoints:22,full_explicit_inputs:195,target4_native:\"FAILED_HEARTBEAT\",target4_repair:\"SOURCE_ONLY_NOT_COMPILED\"},native:\"ORIGINAL_THREE_ACCEPTED_NO_NEW_PROOF_PROCESS\",new_native_processes:0,original_endpoint_calls:0,opaque_acquisitions:0,canonical_active_integration:\"SEPARATE_GATE_REQUIRED\",p196:\"UNRESOLVED\"};\n})",
+  "complete_integrity_program": "(() => {\n  function bytes(s){let n=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);n+=c<128?1:c<2048?2:c<65536?3:4;i+=c>65535?2:1;}return n;}\n  function put(s,a){let j=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);i+=c>65535?2:1;if(c<128)a[j++]=c;else if(c<2048){a[j++]=192|(c>>6);a[j++]=128|(c&63);}else if(c<65536){a[j++]=224|(c>>12);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}else{a[j++]=240|(c>>18);a[j++]=128|((c>>12)&63);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}}return a;}\n  function utf8(s){return put(s,new Uint8Array(bytes(s)));}\n  function padded(s){const n=bytes(s),a=put(s,new Uint8Array(Math.ceil((n+9)/64)*64));a[n]=128;const hi=Math.floor(n/536870912),lo=(n*8)>>>0;let j=a.length-8;for(let k=24;k>=0;k-=8)a[j++]=(hi>>>k)&255;for(let k=24;k>=0;k-=8)a[j++]=(lo>>>k)&255;return a;}\n  const K=[],H0=[];for(let p=2;K.length<64;p++){let prime=true;for(let d=2;d*d<=p;d++)if(p%d===0){prime=false;break;}if(prime){if(H0.length<8)H0.push((Math.sqrt(p)%1*4294967296)|0);K.push((Math.cbrt(p)%1*4294967296)|0);}}\n  const hex=h=>Array.from(h,x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n  const rr=(x,n)=>(x>>>n)|(x<<(32-n));\n  function sha256(s){const a=padded(s),H=new Int32Array(H0),w=new Int32Array(64);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0;}let [b,c,d,e,f,g,h,j]=H;for(let i=0;i<64;i++){const t1=(j+(rr(f,6)^rr(f,11)^rr(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((rr(b,2)^rr(b,13)^rr(b,22))+((b&c)^(b&d)^(c&d)))|0;j=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=b;b=(t1+t2)|0;}const v=[b,c,d,e,f,g,h,j];for(let i=0;i<8;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const rol=(x,n)=>(x<<n)|(x>>>(32-n));\n  function sha1(s){const a=padded(s),H=new Int32Array([0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]),w=new Int32Array(80);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [b,c,d,e,f]=H;for(let i=0;i<80;i++){let F,K;if(i<20){F=(c&d)|(~c&e);K=0x5a827999;}else if(i<40){F=c^d^e;K=0x6ed9eba1;}else if(i<60){F=(c&d)|(c&e)|(d&e);K=0x8f1bbcdc;}else{F=c^d^e;K=0xca62c1d6;}const t=(rol(b,5)+F+f+K+w[i])|0;f=e;e=d;d=rol(c,30);c=b;b=t;}const v=[b,c,d,e,f];for(let i=0;i<5;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const norm=x=>Array.isArray(x)?x.map(norm):(x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x);\n  return {utf8,bytes,sha256,sha1,git:s=>sha1(\"blob \"+bytes(s)+\"\\0\"+s),canonical:x=>JSON.stringify(x,null,2)+\"\\n\",eq:(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b))};\n})()",
+  "complete_declaration_scanner": "(function getScan(){function norm(s){return s.replace(/\\s+/g,\" \").trim();}\nfunction clone(x){return JSON.parse(JSON.stringify(x));}\nfunction scrub(s){let out=\"\",i=0,depth=0,line=false,str=false,esc=false;while(i<s.length){const c=s[i],n=s[i+1];if(line){if(c===\"\\n\"){line=false;out+=\"\\n\";}else out+=\" \";i++;continue;}if(depth){if(c===\"/\"&&n===\"-\"){depth++;out+=\"  \";i+=2;}else if(c===\"-\"&&n===\"/\"){depth--;out+=\"  \";i+=2;}else{out+=c===\"\\n\"?\"\\n\":\" \";i++;}continue;}if(str){out+=c===\"\\n\"?\"\\n\":\" \";if(esc)esc=false;else if(c===\"\\\\\")esc=true;else if(c==='\"')str=false;i++;continue;}if(c===\"-\"&&n===\"-\"){line=true;out+=\"  \";i+=2;continue;}if(c===\"/\"&&n===\"-\"){depth=1;out+=\"  \";i+=2;continue;}if(c==='\"'){str=true;out+=\" \";i++;continue;}out+=c;i++;}if(depth||str)throw Error(\"unclosed Lean lexical form\");return out;}\nfunction declarations(raw){const clean=scrub(raw),m=[...clean.matchAll(/^(?:(private)\\s+)?(def|theorem|lemma)\\s+([A-Za-z_][A-Za-z0-9_']*)/gm)],out={};for(let i=0;i<m.length;i++){let full=raw.slice(m[i].index,i+1<m.length?m[i+1].index:clean.length);const end=full.search(/\\nend\\s+/);if(end>=0)full=full.slice(0,end);out[m[i][3]]={name:m[i][3],kind:m[i][2],private:!!m[i][1],full:full.trimEnd(),type:full.slice(0,full.indexOf(\":=\")).trimEnd()};}return out;}\nreturn {scrub,declarations,norm};})",
+  "input_pins": [
+    {
+      "name": "manifest",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c340-remaining18-original150-actual-manifest.json",
+      "blob": "9c37c0bac32a930786f524ced189000b9df9e067",
+      "bytes": 399280,
+      "sha256": "1f1c7bbb8473e291eb820296ac3c9d3ff15b5e2efff590c0b8cb5f143ddd5d34"
+    },
+    {
+      "name": "prior150",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/intake/c340-original150-append-only-restoration-projection.json",
+      "blob": "3dd62909f4d70216e84504c176382e131fd2d65f",
+      "bytes": 776874,
+      "sha256": "b0bee7046df4a4b08c4eb55dccf3cd25bc24e31229396867995963a5570974b5"
+    },
+    {
+      "name": "publication",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/PUBLICATION.json",
+      "blob": "8ce22baba02f7127eb77fda79f43633a13cb2d63",
+      "bytes": 28836,
+      "sha256": "85a6a1b73d6b28e8c73f90b403c045c0752f0a085ea594c60e33da633d299d5a"
+    },
+    {
+      "name": "parts_manifest",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/actual-evidence.tar.gz.parts.json",
+      "blob": "5176f01dc2a590f56c776531b104f52518ac795e",
+      "bytes": 4217,
+      "sha256": "5151cc43ee55be2d02af0a2958bdfd8d312aa045d3d932dc01adcf8d60d03c32"
+    },
+    {
+      "name": "member_index",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/SHA256SUMS.json",
+      "blob": "3c30b399115a18ae8da168f196bfe153130259b8",
+      "bytes": 95562,
+      "sha256": "ad0cf0feb7906b2c5d4b500589adfb996a8bf86818609cf56885631837855b20"
+    },
+    {
+      "name": "physical",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/intake/c344-original3-physical-evidence.json",
+      "blob": "7ca0cbeb587616ba2db2b03e950ac6db3cda5e07",
+      "bytes": 42306,
+      "sha256": "482c6aff6287cef12ae89910b060d342e622342a2e1203a6ca0814c748c17de0"
+    },
+    {
+      "name": "source0",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c340-TwoTenEighteenEightTwoOlderIncoming-strict-lint-R1.lean.txt",
+      "blob": "2f11ce50ffb5b8d1f8c5ef6152559aa193b8a872",
+      "bytes": 32983,
+      "sha256": "e04380d930e14348d3665a15b480ffe18e5d1fe56eaedee8ed18964041d0eef0"
+    },
+    {
+      "name": "audit0",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c323-TwoTenEighteenEightTwoOlderIncoming-full13-7.lean.txt",
+      "blob": "ad0e4d0f95a01f7e7289446dc0dd05e6ea9b97c0",
+      "bytes": 1209,
+      "sha256": "3b07fe17c93777f0ffbce48ae487aa9032bc96730e0217753938eb120f6927a8"
+    },
+    {
+      "name": "source1",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c323-TwoTenEighteenEightForcedGrowth.lean.txt",
+      "blob": "150ba3f4d8b09436325a54bae4a1cc2804a7d1fa",
+      "bytes": 10366,
+      "sha256": "48f68ed1eb9813f3ad9bffda952456cd13af33017fd63ca1eac2e15a12a9e1fc"
+    },
+    {
+      "name": "audit1",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c323-TwoTenEighteenEightForcedGrowth-full9-7.lean.txt",
+      "blob": "484acb96c64266ba889211c1de2f6ff0744b7e08",
+      "bytes": 1018,
+      "sha256": "fb2a2b07206f6be7ac35c6fad7b659f15dd633718fdaf19daa89b34a762a6491"
+    },
+    {
+      "name": "source2",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c323-ZeroTailFifteenFourthScalar.lean.txt",
+      "blob": "d063a05621e74699120dea6eccf5cd89ce55190e",
+      "bytes": 1467,
+      "sha256": "663d55a4434400b3164ad14f8c78673b9eaa8cf4d35756e5f02409766faf775a"
+    },
+    {
+      "name": "audit2",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c323-ZeroTailFifteenFourthScalar-full12.lean.txt",
+      "blob": "a8b4cc211191d3ce21a7554e4768cf3b36b14095",
+      "bytes": 750,
+      "sha256": "711e094a691160f21bccbe7b8489a6643cb4fcbf43e6608c2f9dc1032e378e42"
+    },
+    {
+      "name": "acceptance-TwoTenEighteenEightForcedGrowth.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/acceptance-TwoTenEighteenEightForcedGrowth.json",
+      "blob": "65d5246f48c540f484f0a006063ff3abc010abd3",
+      "bytes": 3337,
+      "sha256": "c2d9412837af9c8d41f5dca4d87903ae5f5a61f45dadf99f247a51561f1d6a3c"
+    },
+    {
+      "name": "acceptance-TwoTenEighteenEightTwoOlderIncoming.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/acceptance-TwoTenEighteenEightTwoOlderIncoming.json",
+      "blob": "26b28be485fdc89e55b69041f7142a3fd29f9f2f",
+      "bytes": 3385,
+      "sha256": "3790cf5d0c47b4577a766802db9bb8019e8ebafd5d30939dff061cd680905586"
+    },
+    {
+      "name": "acceptance-ZeroTailFifteenFourthScalar.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/acceptance-ZeroTailFifteenFourthScalar.json",
+      "blob": "1e481608a7dfd8a623c3ecee48e329cb0973e9d7",
+      "bytes": 3040,
+      "sha256": "73156bcc7f733c2910527bb536f99f2d4f75bcc2d92a0be1aa8826f29797daff"
+    },
+    {
+      "name": "c340-current-binding.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/c340-current-binding.json",
+      "blob": "896a1e1c6f563c39e225cd10e60a4b59b50a37e7",
+      "bytes": 51491,
+      "sha256": "724021d5b79cda0bdfeac015e9afc67e6e717dcc484ae1df85b0908fc4ef06d2"
+    },
+    {
+      "name": "compile-CanonicalTailZeroZeroFifteenFourth.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/compile-CanonicalTailZeroZeroFifteenFourth.json",
+      "blob": "fa44f70ab353312b80253c0586e7af426b98b297",
+      "bytes": 1138,
+      "sha256": "7762b528f7ffe93985a52f4256d298338e59023204ac5f6225b75d3f97e4abe5"
+    },
+    {
+      "name": "compile-CanonicalTailZeroZeroFifteenFourth.log",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/compile-CanonicalTailZeroZeroFifteenFourth.log",
+      "blob": "80e6b100bea0814385765f8559217d9248dda831",
+      "bytes": 961,
+      "sha256": "3b7c95e0654fe6ce5de5574ba261f2fb30eebd46317dd1f66db10d6b26aff6e4"
+    },
+    {
+      "name": "compile-TwoTenEighteenEightForcedGrowth.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/compile-TwoTenEighteenEightForcedGrowth.json",
+      "blob": "3ab018245e145082f022e58bbefe99992ae7d9fb",
+      "bytes": 1130,
+      "sha256": "847d5ee18b45ef4c58e01afcdb75822d911ddf79e727c93a00b82b5e62d19faa"
+    },
+    {
+      "name": "compile-TwoTenEighteenEightForcedGrowth.log",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/compile-TwoTenEighteenEightForcedGrowth.log",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "compile-TwoTenEighteenEightTwoOlderIncoming.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/compile-TwoTenEighteenEightTwoOlderIncoming.json",
+      "blob": "4aedec820dcedd71a3183a57df784d3b399ec223",
+      "bytes": 1138,
+      "sha256": "753347d7082f9f113792fad83029b500fb849ae58842ae9b8aceee532f8f5ba3"
+    },
+    {
+      "name": "compile-TwoTenEighteenEightTwoOlderIncoming.log",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/compile-TwoTenEighteenEightTwoOlderIncoming.log",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "compile-ZeroTailFifteenFourthScalar.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/compile-ZeroTailFifteenFourthScalar.json",
+      "blob": "37765f7149e7aa8a9a37006f787ffcce91fa3885",
+      "bytes": 1122,
+      "sha256": "b04e9371c8501bba1686dbb8f97edd21e794349dc80cd5d5b9724af74f542382"
+    },
+    {
+      "name": "compile-ZeroTailFifteenFourthScalar.log",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/compile-ZeroTailFifteenFourthScalar.log",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "import-intake.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/import-intake.json",
+      "blob": "eed9d35d672b256744d9cdd65d6d5226f03916cf",
+      "bytes": 8801,
+      "sha256": "d6b7284508306bbb133ba15ccfd15f7722f049619f14c4c69e7a10836950ccda"
+    },
+    {
+      "name": "import-postcheck.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/import-postcheck.json",
+      "blob": "a599f0481694c7f88cd1cd4e515f927775206e61",
+      "bytes": 8533,
+      "sha256": "35f9a1c950261d197b269ff5a32ed162f38b13e3d44c0ccbcdaaea039e940e0f"
+    },
+    {
+      "name": "imported-type-audit-TwoTenEighteenEightForcedGrowth.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/imported-type-audit-TwoTenEighteenEightForcedGrowth.json",
+      "blob": "fbd8df34c7841aae6ad9385586e41fdb43be45bc",
+      "bytes": 1093,
+      "sha256": "a60e0ac966d1040ccfede5f6f755e76a62fa831ba2111189909e6391abef2831"
+    },
+    {
+      "name": "imported-type-audit-TwoTenEighteenEightForcedGrowth.log",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/imported-type-audit-TwoTenEighteenEightForcedGrowth.log",
+      "blob": "0b7aa0b497c8025ff8e6c2742ce25ce80755857d",
+      "bytes": 279,
+      "sha256": "7c15b45131a2e80c437d99a2fe12fbdc107b9d3a6f2aad5b5289a3a22c5f5fc2"
+    },
+    {
+      "name": "imported-type-audit-TwoTenEighteenEightTwoOlderIncoming.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/imported-type-audit-TwoTenEighteenEightTwoOlderIncoming.json",
+      "blob": "fa00eb0eb21c0ae74a4ca8753cfda5fc124876df",
+      "bytes": 1100,
+      "sha256": "a0c1a68824ea8f82ed768edbef7cc69a971d3ded4ae22257d9ed68274de46a91"
+    },
+    {
+      "name": "imported-type-audit-TwoTenEighteenEightTwoOlderIncoming.log",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/imported-type-audit-TwoTenEighteenEightTwoOlderIncoming.log",
+      "blob": "a0a2e7fa5f5daf5bc3dc80457a833899ebf3952d",
+      "bytes": 277,
+      "sha256": "c5dfd63d270f49ab15d4207862989590a7ceecf7a3ef4c86c2a33e2b6344052a"
+    },
+    {
+      "name": "imported-type-audit-ZeroTailFifteenFourthScalar.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/imported-type-audit-ZeroTailFifteenFourthScalar.json",
+      "blob": "cdefc3645834947db5748c527552ec2c0ae643a7",
+      "bytes": 1084,
+      "sha256": "176770eaa5568106f0a5a5cf84c4fe6a93ce05bf275473cab53d352e7d820512"
+    },
+    {
+      "name": "imported-type-audit-ZeroTailFifteenFourthScalar.log",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/imported-type-audit-ZeroTailFifteenFourthScalar.log",
+      "blob": "e91cd55af3b1c95a157ff207a681ec4fe15c6f6a",
+      "bytes": 142,
+      "sha256": "0ca475765dd6e12961b1f602513129bd21d882591f510c74f903ead06ccbd12a"
+    },
+    {
+      "name": "job-outcomes.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/job-outcomes.json",
+      "blob": "25efe2f35f38e7380a0f093d4fd03aaa86b436ad",
+      "bytes": 711,
+      "sha256": "a4750d0c50b650c21b9dceb9d4ffd47bb035778653daec202e49b4cab67109fd"
+    },
+    {
+      "name": "official-checker-build.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/official-checker-build.json",
+      "blob": "eda6f01f525067d15f79a6ccf53264f6c7459a17",
+      "bytes": 532,
+      "sha256": "2fa431015461633cd3b782e403663ce875903d6651635cff92e18bf4de41c25a"
+    },
+    {
+      "name": "official-checker-identity.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/official-checker-identity.json",
+      "blob": "f7fb47a5ef1acc3dd90ee5b224c48920edca367b",
+      "bytes": 233,
+      "sha256": "e808b4d29bce71a5a8445968d830c0a92ef3a653c2ea8eca37816f0cb847a9f0"
+    },
+    {
+      "name": "official-checker-source-unchanged.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/official-checker-source-unchanged.json",
+      "blob": "d8dc898964cc8c0be40016ea67a2d36c3b987270",
+      "bytes": 532,
+      "sha256": "60bd9b6f03beb28b474fd5de976da5b0dd447c109e596419be2cd9aade290548"
+    },
+    {
+      "name": "official-replay-TwoTenEighteenEightForcedGrowth.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/official-replay-TwoTenEighteenEightForcedGrowth.json",
+      "blob": "a0d637eb149ba3b0ce54bd7383907b7d1612bfb4",
+      "bytes": 789,
+      "sha256": "14652f9f7e176692a08434d73b8b924f997afa99142ca3ba7ade98c4c1d1d9a0"
+    },
+    {
+      "name": "official-replay-TwoTenEighteenEightForcedGrowth.log",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/official-replay-TwoTenEighteenEightForcedGrowth.log",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "official-replay-TwoTenEighteenEightTwoOlderIncoming.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/official-replay-TwoTenEighteenEightTwoOlderIncoming.json",
+      "blob": "879416063d4e4bed5fcdacc1486a8360ad34b050",
+      "bytes": 793,
+      "sha256": "a7907aa4e024a2d78aa5b702b640a425fcabb172f2ed96ced3d16cbf49de336f"
+    },
+    {
+      "name": "official-replay-TwoTenEighteenEightTwoOlderIncoming.log",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/official-replay-TwoTenEighteenEightTwoOlderIncoming.log",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "official-replay-ZeroTailFifteenFourthScalar.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/official-replay-ZeroTailFifteenFourthScalar.json",
+      "blob": "dd7df9f7cdd617c14a455aa5a9cd4d05d7478b18",
+      "bytes": 786,
+      "sha256": "434953219612f3ae271c2fd2908cac7ebce11739c395bf484de509857d4904f1"
+    },
+    {
+      "name": "official-replay-ZeroTailFifteenFourthScalar.log",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/official-replay-ZeroTailFifteenFourthScalar.log",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "persistence-carrier.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/persistence-carrier.json",
+      "blob": "926fe088ace605baa9241ea34e6fd80eeb393eef",
+      "bytes": 4532,
+      "sha256": "c6d7d975d31be234c1f131b41c70bfb1513f8d97cb87be285ba3fe4ad6eeda0a"
+    },
+    {
+      "name": "preflight.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/preflight.json",
+      "blob": "4512618de4752ef38e0797fa4b3f9f05c6187e93",
+      "bytes": 406,
+      "sha256": "f6e3d087a45265b2f2fb76f8448c6e9be0968f7b8e3c43b5c7aae3cfa4d7171e"
+    },
+    {
+      "name": "runtime-download.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/runtime-download.json",
+      "blob": "a87a68ae9b028eb6c3dac02134099a2e7c91cc64",
+      "bytes": 121,
+      "sha256": "61c97cbc20de327ac0649a8bb15146910bdc48cae5690d993bf712eee35d4e38"
+    },
+    {
+      "name": "runtime-identity.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/runtime-identity.json",
+      "blob": "350ee7b31240ab55f0aa4874c5cff8c68270610b",
+      "bytes": 299,
+      "sha256": "c93176567946616d8b61a2ded94163e911d1795285f958ea6dd6749e68bc1dbf"
+    },
+    {
+      "name": "selected-dependency-intake.json",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c340-remaining18/run-52584921033-1/selected-dependency-intake.json",
+      "blob": "f114d2e580ae23b7034cb2280b91afbd684d343b",
+      "bytes": 2326160,
+      "sha256": "efa558d8f3bd264b322842cea2d29d775ba1b4a49c5bca0c228fc98fc2b426e7"
+    }
+  ],
+  "execution": "Fetch each exact ordinary Git blob, verify its Git hash/UTF-8 size/SHA256, evaluate complete_program(inputs, U, L), serialize JSON.stringify(result,null,2)+'\\n'. No native code or original endpoint.",
+  "expected_receipt": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/intake/c344-original3-root242.json",
+    "blob": "3557adbc2e9d9fc901888284685c8581516a7a4b",
+    "bytes": 142296,
+    "sha256": "33022ebdd1fc0187988354fba5dc906e824a74d5f283758202cf437adfba260f"
+  },
+  "author_corrections": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/intake/c344-original3-root-checker-corrections.json",
+    "blob": "10f28f8f4fea00f80de0f45b40f7cc0b3aa1865b",
+    "bytes": 10444,
+    "sha256": "68a9df00ad006431923574249a3256c3ad6a6122e3bf54bdb41293371b94e10d"
+  },
+  "original_endpoint_calls": 0,
+  "opaque_acquisitions": 0
+}
