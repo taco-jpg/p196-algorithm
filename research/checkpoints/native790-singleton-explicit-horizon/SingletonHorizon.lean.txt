@@ -1,0 +1,508 @@
+import SingletonDFAConverse
+import SixExteriorGrowth
+
+namespace Native790.SingletonHorizon
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.ActualTailTrack
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedCycleLedger
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralImageExact Fusion196.UnaryExponentPeriod
+open Fusion196.RecurrentNearProfile Fusion196.CofinalCounterModes
+open Native610.StableStockResize Native610.TargetLocalization Native610.StableAlphabetLocalization
+open Native610.StableDomainBound Native610.RunLengthAncestry Native610.RunLengthWindow
+open Native610.RunLengthDrift Native610.RunLengthTotalDrift Native610.RunLengthSignedEquivariance
+open Native610.NonExtremeSupply Native610.SixExteriorGrowth Native610.TemporalSplice
+open Native790.UniformCycleDFA Native790.SingletonDFAConverse Native790.BasinSeparator
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 300000
+
+def R (M : Nat) : Nat := 24*(13*M+1)+25
+def U (M L : Nat) : Nat := (R M+1)*L
+
+/-- A closed numerical bound on the catalogue, not an instruction
+to materialize an enormous list. -/
+def K (A : Nat) : Nat := 40*(20^(A+1))*(20^(A+1))
+
+theorem flatMap_constant_length {α β : Type} (xs : List α) (f : α→List β) (n : Nat)
+    (h : ∀ a∈xs,(f a).length=n) : (xs.flatMap f).length=xs.length*n := by
+  induction xs with
+  | nil => simp
+  | cons a as ih =>
+    rw [List.flatMap_cons,List.length_append,h a (by simp),ih (fun b hb=>h b (by simp [hb]))]
+    simp [Nat.add_mul,Nat.add_comm]
+
+theorem listsUpTo_bound (n : Nat) : (listsUpTo n).length≤20^(n+1) := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    unfold listsUpTo
+    rw [List.length_cons,flatMap_constant_length _ _ (listsUpTo n).length (fun a _=>by simp),List.length_range]
+    have hm := Nat.mul_le_mul_left 19 ih
+    have hp : 1≤20^(n+1) := by have hh : 0<20^(n+1) := Nat.pow_pos (by decide);omega
+    rw [show n+1+1=n+1+1 by rfl,Nat.pow_succ]
+    omega
+
+theorem wordsUpTo_length (A : Nat) : (wordsUpTo A).length=(listsUpTo A).length*20 := by
+  unfold wordsUpTo
+  apply flatMap_constant_length
+  intro a ha
+  simp [centers]
+
+theorem catalogue_bound (A : Nat) : (catalogue A).length≤K A := by
+  classical
+  unfold catalogue
+  apply Nat.le_trans (List.length_filter_le _ _)
+  rw [flatMap_constant_length _ _ (2*(wordsUpTo A).length) (fun p _=>by
+    apply flatMap_constant_length
+    intro x hx
+    simp),wordsUpTo_length]
+  have hp := listsUpTo_bound A
+  have h1 := Nat.mul_le_mul hp hp
+  unfold K
+  calc
+    (listsUpTo A).length*(2*((listsUpTo A).length*20)) =
+      40*((listsUpTo A).length*(listsUpTo A).length) := by ac_rfl
+    _ ≤ 40*(20^(A+1)*20^(A+1)) := Nat.mul_le_mul_left _ h1
+    _ = _ := by ac_rfl
+
+theorem long_max_of_width (t R0 L : Nat) (hL : 0<L)
+    (hA : (adjacentSites t).length≤R0) (hw : (R0+1)*L<half t)
+    (hOne : ¬∃ f : Fin 2→Nat,FamilyAt t L f) :
+    ∃ a d,MaxAt t a d ∧ L≤d ∧ half t≤d+(R0+1)*L := by
+  classical
+  have hex : ∃ a,LongAt t L a := by
+    apply Classical.byContradiction
+    intro hn
+    let f : Fin 0→Nat := Fin.elim0
+    have hh := half_le_total_long_plus_short t R0 L f f hA
+      (fun i=>Fin.elim0 i) (fun a ha=>False.elim (hn ⟨a,ha⟩))
+    have h0 : totalLong f=0 := by simp [totalLong,f]
+    rw [h0] at hh
+    omega
+  obtain ⟨a,ha⟩ := hex
+  obtain ⟨d,hd⟩ := max_run_exists t a ha.1 (by have hh:=ha.2.1;omega)
+  have hlen := maximal_length_ge t a d L hd ha
+  let f : Fin 1→Nat := fun _=>a
+  let ds : Fin 1→Nat := fun _=>d
+  have hf : FamilyAt t L f := ⟨fun i j _=>Subsingleton.elim _ _,fun _=>ha⟩
+  have hshort : ∀ b,LongAt t L b→∃ i,f i=b := by
+    intro b hb
+    by_cases he : a=b
+    · exact ⟨0,he⟩
+    · exact (hOne (family_add t L b f hf hb (fun _ h=>he h.symm))).elim
+  exact ⟨a,d,hd,hlen,by
+    have hh:=half_le_total_long_plus_short t R0 L f ds hA (fun _=>hd) hshort
+    simpa [totalLong,ds,List.finRange_succ] using hh⟩
+
+
+private theorem nodup_bound (xs ys : List Nat) (hn : xs.Nodup) (hs : xs⊆ys) :
+    xs.length≤ys.length := by
+  induction xs generalizing ys with
+  | nil => simp
+  | cons x xs ih =>
+    have hh := List.nodup_cons.mp hn
+    have hx := hs List.mem_cons_self
+    have hsub : xs⊆ys.erase x := by
+      intro y hy
+      have hne : y≠x := by intro he;apply hh.1;simpa [he] using hy
+      exact (List.mem_erase_of_ne hne).mpr (hs (List.mem_cons_of_mem _ hy))
+    have hlen := ih _ hh.2 hsub
+    have he : (ys.erase x).length=ys.length-1 := by rw [List.length_erase,if_pos hx]
+    have hy := List.length_pos_of_mem hx
+    simp only [List.length_cons]
+    omega
+
+/-- A genuine folded extreme run deletes two disjoint original
+full-column intervals from the nonextreme population. -/
+theorem nonextreme_exterior_bound (t a d V : Nat) (h : MaxAt t a d)
+    (hE : (orbit t).col a=0 ∨ (orbit t).col a=18)
+    (hV : half t≤d+V) :
+    (sites (orbit t).size (orbit t).col).length≤2*V+1 := by
+  let n := (orbit t).size
+  have hab := h.2.1.2.1
+  have hbound : a+d≤n/2 := hab
+  have huni (i : Nat) (hi : a≤i) (hj : i<a+d) : (orbit t).col i=(orbit t).col a := by
+    have hh := h.2.1.2.2 (i-a) (by omega)
+    rwa [show a+(i-a)=i by omega] at hh
+  let ys := List.range a ++ List.range' (a+d) (n-2*(a+d)) ++ List.range' (n-a) a
+  have hsub : sites n (orbit t).col⊆ys := by
+    intro i hi
+    obtain ⟨hi,hNE⟩ := List.mem_filter.mp hi
+    have hiN := List.mem_range.mp hi
+    have hne : NonExtreme ((orbit t).col i) := of_decide_eq_true hNE
+    by_cases hlo : i<a
+    · exact List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl (List.mem_range.mpr hlo))))
+    · by_cases hmid : i<a+d
+      · have he := huni i (by omega) hmid
+        rw [he] at hne
+        exact (hE.elim hne.1 hne.2).elim
+      · by_cases hhi : i<n-(a+d)
+        · exact List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inr
+            (List.mem_range'_1.mpr ⟨by omega,by omega⟩))))
+        · by_cases hend : i<n-a
+          · have hmirror := (orbit t).ok.2.2.2.1 i hiN
+            change (orbit t).col i=(orbit t).col (n-1-i) at hmirror
+            rw [hmirror,huni (n-1-i) (by omega) (by omega)] at hne
+            exact (hE.elim hne.1 hne.2).elim
+          · exact List.mem_append.mpr (Or.inr (List.mem_range'_1.mpr ⟨by omega,by omega⟩))
+  have hn : (sites n (orbit t).col).Nodup := List.filter_sublist.nodup List.nodup_range
+  have hh := nodup_bound _ _ hn hsub
+  have hlen : ys.length=a+(n-2*(a+d))+a := by simp [ys,Nat.add_assoc]
+  rw [hlen] at hh
+  change (sites n (orbit t).col).length≤2*V+1
+  change n/2≤d+V at hV
+  omega
+
+theorem folded_extreme_run_le (t a d E : Nat) (h : MaxAt t a d)
+    (hE : (orbit t).col a=0 ∨ (orbit t).col a=18)
+    (hb : ExtremeRunBound (orbit t).size (orbit t).col E) : d≤E := by
+  have hbound := h.2.1.2.1
+  have hd := h.1
+  have ha : a<(orbit t).size := by unfold half at hbound;omega
+  obtain ⟨u,v,hm,hu,hv⟩ := maximal_exists _ _ (orbit t).ok ((orbit t).col a) a ha rfl
+  have hlen : a+d≤v := by
+    by_cases hh : a+d≤v
+    · exact hh
+    · have hne := hm.2.2.2.2.resolve_left (by unfold half at hbound;omega)
+      exact (hne (by
+        have hEq := h.2.1.2.2 (v-a) (by omega)
+        rwa [show a+(v-a)=v by omega] at hEq)).elim
+  have hh := hb _ u v hE hm
+  omega
+
+theorem finite_extreme_bound (A D E V : Nat)
+    (hbase : (orbit A).size≤E) (hV : V+1≤E)
+    (hcnt : ∀ k<D,(sites (orbit (A+k)).size (orbit (A+k)).col).length≤V) :
+    ExtremeRunBound (orbit (A+D)).size (orbit (A+D)).col E := by
+  induction D with
+  | zero =>
+    intro c a b hc hh
+    have hwidth := hh.2.1
+    simp only [Nat.add_zero] at hwidth
+    omega
+  | succ D ih =>
+    have hh := extreme_bound_step _ _ (orbit (A+D)).ok E V
+      (ih (fun k hk=>hcnt k (by omega))) (hcnt D (by omega))
+    rw [Nat.max_eq_left hV] at hh
+    exact hh
+
+
+def W (M L : Nat) : Nat := max (R M+1) (2*K (U M L)+L+1)
+def startTime (B B0 M L : Nat) : Nat := max (B+6) B0+10*(U M L+W M L+1)
+def extremeLimit (B B0 M L : Nat) : Nat := max (3+startTime B B0 M L) (2*U M L+2)
+def span (B B0 M L : Nat) : Nat := 10*(U M L+extremeLimit B B0 M L+1)
+def Horizon (B B0 M L0 : Nat) : Nat :=
+  let L := max L0 1
+  startTime B B0 M L+span B B0 M L+K (U M L)
+
+
+/-- At an already sufficiently wide late row there is a long
+stable maximal run with bounded exterior. -/
+theorem late_large_max (B B0 M L t w : Nat) (hL : 0<L)
+    (ht : ∀ t,B≤t→(targetSites t).length≤M)
+    (hd : ∀ t,B≤t→(defectSites t).length≤M)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L f)
+    (hA : B+6≤t) (hB0 : B0≤t)
+    (hw : U M L+w+1≤half t) (hR : R M<w) :
+    ∃ a d,MaxAt t a d ∧ w≤d ∧ half t≤d+U M L ∧ Stable ((orbit t).col a) := by
+  have hAdj := bounded_targets_defects_force_adjacent_bound B M ht hd t hA
+  obtain ⟨a,d,hmax,hD,hcap⟩ := long_max_of_width t (R M) L hL hAdj
+    (by change U M L<half t;omega) (hOne _ hB0)
+  change half t≤d+U M L at hcap
+  have hW : w≤d := by omega
+  have hb := bounded_targets_defects_force_stable_bound B M ht hd t hA
+  change (outsideStableSites t).length≤R M at hb
+  have hs := sufficiently_long_stable t a d hmax (by omega)
+  exact ⟨a,d,hmax,hW,hcap,hs⟩
+
+/-- Finite-width window with a fixed long-run size: if all large
+stable runs are extreme, their full-column population bound
+propagates and is contradicted by actual half-width growth. -/
+theorem positive_core_in_window (A D E V w : Nat)
+    (hbase : (orbit A).size≤E) (hE : 2*V+2≤E)
+    (hg : V+E<half (A+D))
+    (hrow : ∀ k≤D,∃ a d,MaxAt (A+k) a d ∧ w≤d ∧
+      half (A+k)≤d+V ∧ Stable ((orbit (A+k)).col a)) :
+    ∃ k≤D,∃ a d,MaxAt (A+k) a d ∧ w≤d ∧ half (A+k)≤d+V ∧
+      ((orbit (A+k)).col a=6∨(orbit (A+k)).col a=12) := by
+  classical
+  apply Classical.byContradiction
+  intro hn
+  have hext (k : Nat) (hk : k≤D) : ∃ a d,MaxAt (A+k) a d ∧ w≤d ∧
+      half (A+k)≤d+V ∧ ((orbit (A+k)).col a=0∨(orbit (A+k)).col a=18) := by
+    obtain ⟨a,d,hm,hW,hcap,hs⟩ := hrow k hk
+    have hnot : ¬((orbit (A+k)).col a=6∨(orbit (A+k)).col a=12) :=
+      fun hh=>hn ⟨k,hk,a,d,hm,hW,hcap,hh⟩
+    unfold Stable at hs
+    exact ⟨a,d,hm,hW,hcap,by omega⟩
+  have hbound := finite_extreme_bound A D E (2*V+1) hbase (by omega)
+    (fun k hk=>by
+      obtain ⟨a,d,hm,_,hc,he⟩ := hext k (by omega)
+      exact nonextreme_exterior_bound (A+k) a d V hm he hc)
+  obtain ⟨a,d,hm,_,hc,he⟩ := hext D (by omega)
+  have hlen := folded_extreme_run_le (A+D) a d E hm he hbound
+  omega
+
+
+theorem bounded_time_six_or_twelve_generic (B B0 M L A D E w : Nat) (hL : 0<L)
+    (ht : ∀ t,B≤t→(targetSites t).length≤M)
+    (hd : ∀ t,B≤t→(defectSites t).length≤M)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L f)
+    (hR : R M<w)
+    (hAeq : A=max (B+6) B0+10*(U M L+w+1))
+    (hEeq : E=max (3+A) (2*U M L+2))
+    (hDeq : D=10*(U M L+E+1)) :
+    ∃ k≤D,∃ a d,MaxAt (A+k) a d ∧ w≤d ∧
+      half (A+k)≤d+U M L ∧
+      ((orbit (A+k)).col a=6∨(orbit (A+k)).col a=12) := by
+  have hA : max (B+6) B0≤A := by omega
+  have hbase := orbit_width_upper 0 A
+  simp only [Nat.zero_add] at hbase
+  have hz : (orbit 0).size=3 := by decide
+  rw [hz] at hbase
+  have hbase' : (orbit A).size≤E := by omega
+  have hE : 2*U M L+2≤E := by omega
+  have hg := half_growth_tenths A D
+  have hdv : D/10=U M L+E+1 := by omega
+  rw [hdv] at hg
+  have hwidth : U M L+E<half (A+D) := by omega
+  apply positive_core_in_window A D E (U M L) w hbase' hE hwidth
+  intro k _
+  have hbaseTime : B+6≤A+k := by omega
+  have hbaseTime0 : B0≤A+k := by omega
+  have hw := half_growth_tenths (max (B+6) B0) (10*(U M L+w+1)+k)
+  rw [show max (B+6) B0+(10*(U M L+w+1)+k)=A+k by omega] at hw
+  have hwidth' : U M L+w+1≤half (A+k) := by omega
+  exact late_large_max B B0 M L (A+k) w hL ht hd hOne hbaseTime hbaseTime0 hwidth' hR
+
+theorem bounded_time_six_or_twelve (B B0 M L : Nat) (hL : 0<L)
+    (ht : ∀ t,B≤t→(targetSites t).length≤M)
+    (hd : ∀ t,B≤t→(defectSites t).length≤M)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L f) :
+    ∃ k≤span B B0 M L,∃ a d,MaxAt (startTime B B0 M L+k) a d ∧ W M L≤d ∧
+      half (startTime B B0 M L+k)≤d+U M L ∧
+      ((orbit (startTime B B0 M L+k)).col a=6∨(orbit (startTime B B0 M L+k)).col a=12) := by
+  have hR : R M<W M L := by unfold W;omega
+  exact bounded_time_six_or_twelve_generic B B0 M L (startTime B B0 M L)
+    (span B B0 M L) (extremeLimit B B0 M L) (W M L) hL ht hd hOne hR rfl rfl rfl
+
+
+theorem actual_positive_cap (B B0 M L t a d : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤M)
+    (hd : ∀ t,B≤t→(defectSites t).length≤M)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L f)
+    (hB : B+6≤t) (hB0 : B0≤t)
+    (hm : MaxAt t a d) (hL : L≤d) (h3 : 3≤d)
+    (hx : (orbit t).col a=6∨(orbit t).col a=12) :
+    ∃ C m,Physical (C.word 1)∧StableSix C∧CanonicalCore C∧d≤m∧
+      (orbit t).word=C.word m ∧ C.left.length+C.right.pairs.length≤U M L := by
+  let f : Fin 1→Nat := fun _=>a
+  let ds : Fin 1→Nat := fun _=>d
+  have hf : FamilyAt t L f := ⟨fun i j _=>Subsingleton.elim _ _,
+    fun _=>longAt_mono t d L a hm.2.1 hL⟩
+  have hshort := maximal_family_short_others B0 L t hOne hB0 f hf
+  have hAdj := bounded_targets_defects_force_adjacent_bound B M ht hd t hB
+  obtain ⟨p,s,he,hcap⟩ := compact_initial_cap_bound t L (R M) L 0 f ds (fun _=>0) 0 hf
+    (fun _=>hm) (fun _=>h3) rfl (fun i hi=>False.elim (hi (Subsingleton.elim _ _))) hAdj hshort
+  let E : LimitCap := ⟨p,(orbit t).col a,s⟩
+  have hraw : (orbit t).word=E.word d := by
+    change runSignedWord t f (fun _=>-(0:Int))=E.word d at he
+    simpa only [Int.neg_zero,zero_signed_actual] using he
+  let C := normalize E
+  let m := d+absorbed E
+  have heq : (orbit t).word=C.word m := hraw.trans (normalize_word E d)
+  have hphys : Physical (C.word 1) := by
+    apply Fusion196.CompactLinearSafe.physical_one_of_positive_band _ _ _ m (by dsimp [m];omega)
+    change Physical (C.word m)
+    rw [←heq]
+    exact physical_of_fold (orbit t).ok
+  have hstable : StableSix C := hx
+  have hcanon := normalize_canonical E
+  have hbounded := singleton_actual_canonical_bound C t m (R M) B0 L
+    (by dsimp [m];omega) (by dsimp [m];omega) hcanon heq hB0 hAdj hOne
+  exact ⟨C,m,hphys,hstable,hcanon,by dsimp [m];omega,heq,hbounded⟩
+
+/-- Pigeonhole return in the FIRST Q normalized steps of one
+sufficiently large true actual entry. The whole finite physical
+path has enough reservoir copies to apply the exact singleton
+exterior bound, unlike a merely cofinal virtual argument. -/
+theorem actual_cap_short_return (B B0 M L t Q : Nat) (C : LimitCap) (m : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤M)
+    (hd : ∀ t,B≤t→(defectSites t).length≤M)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L f)
+    (hB : B+6≤t) (hB0 : B0≤t)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hc : CanonicalCore C)
+    (hm : 2*Q+L+1≤m) (he : (orbit t).word=C.word m)
+    (hQ : (catalogue (U M L)).length≤Q) :
+    ∃ E q u n,0<q∧t≤u∧u+q≤t+Q∧ Physical (E.word 1)∧StableSix E∧
+      CanonicalCore E∧normAt E q=E∧2*q≤gainStock E q∧2*q+1≤n∧(orbit u).word=E.word n := by
+  classical
+  have hocc (j : Nat) (hj : j≤Q) :
+      (orbit (t+j)).word=(normAt C j).word (m-2*j+gainStock C j) := by
+    have hh := normAt_exact_large C hp hs j m (by omega)
+    rwa [←he,orbit_wordAt] at hh
+  have hmem (j : Fin (Q+1)) : normAt C j.val∈catalogue (U M L) := by
+    have hj := j.isLt
+    have hh := normAt_physical_stable C hp hs j.val
+    have hcan := normAt_canonical C hp hs hc j.val
+    have hAdj := bounded_targets_defects_force_adjacent_bound B M ht hd (t+j.val) (by omega)
+    have hbound := singleton_actual_canonical_bound (normAt C j.val) (t+j.val)
+      (m-2*j.val+gainStock C j.val) (R M) B0 L (by omega) (by omega) hcan
+      (hocc j.val (by omega)) (by omega) hAdj hOne
+    exact bounded_cap_mem (U M L) _ hbound hh.1 hh.2
+  have hget (j : Fin (Q+1)) := List.get_of_mem (hmem j)
+  let code (j : Fin (Q+1)) : Fin (catalogue (U M L)).length := Classical.choose (hget j)
+  have hrepeat : ∃ i j : Fin (Q+1),i≠j ∧ code i=code j := by
+    apply Classical.byContradiction
+    intro hn
+    have hinj : ∀ i j,code i=code j→i=j := by
+      intro i j he
+      by_cases h : i=j
+      · exact h
+      · exact (hn ⟨i,j,h,he⟩).elim
+    have hb := fin_injective_le _ _ code hinj
+    omega
+  obtain ⟨i,j,hij,hcode⟩ := hrepeat
+  have hEq : normAt C i.val=normAt C j.val := by
+    have hi := Classical.choose_spec (hget i)
+    have hj := Classical.choose_spec (hget j)
+    change (catalogue (U M L)).get (code i)=normAt C i.val at hi
+    change (catalogue (U M L)).get (code j)=normAt C j.val at hj
+    rw [hcode] at hi
+    exact hi.symm.trans hj
+  have hpair : ∃ a b,a<b ∧ b≤Q ∧ normAt C a=normAt C b := by
+    have hne : i.val≠j.val := fun h=>hij (Fin.ext h)
+    by_cases hlt : i.val<j.val
+    · exact ⟨i.val,j.val,hlt,by have h:=j.isLt;omega,hEq⟩
+    · exact ⟨j.val,i.val,by omega,by have h:=i.isLt;omega,hEq.symm⟩
+  obtain ⟨a,b,hab,hb,hEq⟩ := hpair
+  let E := normAt C a
+  let q := b-a
+  let n := m-2*a+gainStock C a
+  have hq : 0<q := by dsimp [q];omega
+  have hret : normAt E q=E := by
+    rw [show E=normAt C a from rfl,←normAt_add,show a+q=b by dsimp [q];omega]
+    exact hEq.symm
+  have hps := normAt_physical_stable C hp hs a
+  have hcan := normAt_canonical C hp hs hc a
+  have hgain := (normalized_return_stock E hps.1 hps.2 q hret).2.1
+  exact ⟨E,q,t+a,n,hq,by omega,by dsimp [q];omega,hps.1,hps.2,hcan,hret,hgain,
+    by dsimp [n,q];omega,hocc a (by omega)⟩
+
+
+/-- Explicit original seed-trace entry and normalized return
+before the closed numerical horizon. No enumeration of the
+catalogue or evaluation of enormous actual rows is performed. -/
+theorem singleton_explicit_return (B B0 M L0 : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤M)
+    (hd : ∀ t,B≤t→(defectSites t).length≤M)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L0 f) :
+    ∃ C q t m,0<q∧t+q≤Horizon B B0 M L0∧ Physical (C.word 1)∧StableSix C∧
+      CanonicalCore C∧normAt C q=C∧2*q≤gainStock C q∧2*q+1≤m∧(orbit t).word=C.word m := by
+  let L := max L0 1
+  let A := startTime B B0 M L
+  let D := span B B0 M L
+  let Q := K (U M L)
+  have hL : 0<L := by dsimp [L];omega
+  have hOne' : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L f := by
+    intro t ht ⟨f,hf⟩
+    exact hOne t ht ⟨f,family_mono t L L0 f hf (Nat.le_max_left _ _)⟩
+  obtain ⟨k,hk,a,d,hm,hW,hrest,hx⟩ := bounded_time_six_or_twelve B B0 M L hL ht hd hOne'
+  change k≤D at hk
+  change MaxAt (A+k) a d at hm
+  change W M L≤d at hW
+  have hB : B+6≤A+k := by dsimp [A,startTime];omega
+  have hB0 : B0≤A+k := by dsimp [A,startTime];omega
+  have hlarge : 2*Q+L+1≤d := by
+    unfold W at hW
+    dsimp [Q]
+    omega
+  have h3 : 3≤d := by
+    have hh : R M+1≤W M L := Nat.le_max_left _ _
+    unfold R at hh
+    omega
+  obtain ⟨C,m,hp,hs,hc,hdm,he,hbound⟩ := actual_positive_cap B B0 M L (A+k) a d
+    ht hd hOne' hB hB0 hm (by omega) h3 hx
+  obtain ⟨E,q,t,n,hq,_,hT,hp',hs',hc',hret,hgain,hn,he'⟩ := actual_cap_short_return B B0 M L
+    (A+k) Q C m ht hd hOne' hB hB0 hp hs hc (by omega) he (catalogue_bound (U M L))
+  have hh : Horizon B B0 M L0=A+D+Q := rfl
+  exact ⟨E,q,t,n,hq,by rw [hh];omega,hp',hs',hc',hret,hgain,hn,he'⟩
+
+/-- Computable EXPLICIT horizon bound for the conditional decision.
+If the prefix check passes, the chosen actual recurrent cap yields
+the executable original DFA certificate. If it fails, the first
+positive palindrome is no later than this horizon. This is not a
+claim that the arithmetic singleton hypotheses actually hold. -/
+theorem singleton_explicit_decision (B B0 M L0 : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤M)
+    (hd : ∀ t,B≤t→(defectSites t).length≤M)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L0 f) :
+    (checkActualPrefix (Horizon B B0 M L0)=true ↔ Lychrel196.IsLychrel 196) ∧
+    (checkActualPrefix (Horizon B B0 M L0)=true →
+      ∃ C q t m,t+q≤Horizon B B0 M L0∧checkUniformCycle C q=true∧checkEntry C q t m=true∧
+        Checker (cycleDFA C q t)) ∧
+    (checkActualPrefix (Horizon B B0 M L0)=false →
+      ∃ k,k≤Horizon B B0 M L0∧FirstPositiveHit k) := by
+  let H := Horizon B B0 M L0
+  obtain ⟨C,q,t,m,hq,hH,hp,hs,hc,hret,hgain,hm,he⟩ := singleton_explicit_return B B0 M L0 ht hd hOne
+  have hpass (h : checkActualPrefix H=true) :
+      checkUniformCycle C q=true ∧ checkEntry C q t m=true ∧ Checker (cycleDFA C q t) := by
+    have hpre := (prefix_nonbad_iff_no_positive_palindrome H).mpr ((checkActualPrefix_iff H).mp h)
+    exact actual_prefix_DFA_consumer C q t m hp hs hq hret hgain hm he
+      (fun d hd=>hpre d (by omega))
+  refine ⟨⟨?_,?_⟩,?_,?_⟩
+  · intro h
+    exact checked_cycle_lychrel C q t m (hpass h).1 (hpass h).2.1
+  · intro h
+    exact (checkActualPrefix_iff H).mpr (fun k _ _=>h k)
+  · intro h
+    exact ⟨C,q,t,m,hH,(hpass h).1,(hpass h).2.1,(hpass h).2.2⟩
+  · intro h
+    rcases lychrel_or_first_positive with hly|⟨k,hk⟩
+    · have heq := (checkActualPrefix_iff H).mpr (fun k _ _=>hly k)
+      change checkActualPrefix H=false at h
+      rw [h] at heq
+      contradiction
+    · by_cases hK : k≤H
+      · exact ⟨k,hK,hk⟩
+      · have heq := (checkActualPrefix_iff H).mpr (fun j hj hJ=>hk.2.2 j hj (by omega))
+        change checkActualPrefix H=false at h
+        rw [h] at heq
+        contradiction
+
+
+/-- Requested three-parameter horizon when the eventual bounds and
+the singleton cutoff start at the same actual row B. -/
+def horizon (B M L0 : Nat) : Nat := Horizon B B M L0
+
+theorem three_parameter_decision (B M L0 : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤M)
+    (hd : ∀ t,B≤t→(defectSites t).length≤M)
+    (hOne : ∀ t,B≤t→¬∃ f : Fin 2→Nat,FamilyAt t L0 f) :
+    (checkActualPrefix (horizon B M L0)=true ↔ Lychrel196.IsLychrel 196) ∧
+    (checkActualPrefix (horizon B M L0)=true →
+      ∃ C q t m,t+q≤horizon B M L0∧checkUniformCycle C q=true∧checkEntry C q t m=true∧
+        Checker (cycleDFA C q t)) ∧
+    (checkActualPrefix (horizon B M L0)=false →
+      ∃ k,k≤horizon B M L0∧FirstPositiveHit k) :=
+  singleton_explicit_decision B B M L0 ht hd hOne
+
+#print axioms flatMap_constant_length
+#print axioms listsUpTo_bound
+#print axioms wordsUpTo_length
+#print axioms catalogue_bound
+#print axioms long_max_of_width
+#print axioms nonextreme_exterior_bound
+#print axioms folded_extreme_run_le
+#print axioms finite_extreme_bound
+#print axioms late_large_max
+#print axioms positive_core_in_window
+#print axioms bounded_time_six_or_twelve_generic
+#print axioms bounded_time_six_or_twelve
+#print axioms actual_positive_cap
+#print axioms actual_cap_short_return
+#print axioms singleton_explicit_return
+#print axioms singleton_explicit_decision
+#print axioms three_parameter_decision
+end Native790.SingletonHorizon
