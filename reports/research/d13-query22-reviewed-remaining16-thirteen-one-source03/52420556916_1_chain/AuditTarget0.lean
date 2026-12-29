@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0ThirteenOneExcluded
+#print axioms UniformSixRelaxationProbe.Query22C0ThirteenOneExcluded.thirteen_one_excluded_core
+#print axioms UniformSixRelaxationProbe.Query22C0ThirteenOneExcluded.first228_thirteen_zero_selection
