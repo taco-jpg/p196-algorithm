@@ -1,0 +1,36 @@
+import T72Pair
+
+/-! Finite choices for a transition, retaining its actual source letter. -/
+namespace T72Preimage
+open LatticeBand V3JunctionClosure
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 30000
+set_option maxHeartbeats 16000000
+
+def nextNode (p : Node) (x : Fin 19) (u v : Fin 2) : Node :=
+  ⟨⟨(x.val+p.l.val)/10,by omega⟩,u,⟨(x.val+u.val)%10,by omega⟩,
+    (⟨(label p x.val+p.o.1.val)/10,by unfold label; omega⟩,v)⟩
+
+def inputs (p : Node) (x : Fin 19) (u v : Fin 2) : Bool :=
+  decide ((x.val+u.val)/10=p.h.val ∧ (label p x.val+v.val)/10=p.o.2.val)
+
+def letter (p : Node) (x : Fin 19) (v : Fin 2) : Nat :=
+  (label p x.val+p.o.1.val)%10 + (label p x.val+v.val)%10
+
+theorem pass_fields (p : Node) (y : Nat) (q : Node) :
+    Pass p y q ↔ ∃ x u v, inputs p x u v=true ∧ letter p x v=y ∧
+      nextNode p x u v=q := by
+  constructor
+  · rintro ⟨x,hl,hh,hd,ho,hr,hy⟩
+    refine ⟨x,q.h,q.o.2,decide_eq_true ⟨hh,hr⟩,hy,?_⟩
+    cases q
+    unfold nextNode
+    rw [Node.mk.injEq]
+    exact ⟨Fin.ext hl,rfl,Fin.ext hd,Prod.ext (Fin.ext ho) rfl⟩
+  · rintro ⟨x,u,v,h,hy,rfl⟩
+    have he := of_decide_eq_true h
+    exact ⟨x,rfl,he.1,rfl,rfl,he.2,hy⟩
+
+#print axioms pass_fields
+end T72Preimage
