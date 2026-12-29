@@ -1,0 +1,23 @@
+# Decimal 196 and an overflow first hit with a nongrowing parent
+
+**The original conjecture is open.** This is a checked, inactive, two-module checkpoint rooted at main `24312e308a8bac32b6d3105f1531c98e688690c3`. Both modules use the namespace `P196.Direct196Overflow.CarryPartition`. They address the common unbounded interior of the A and B branches of `Direct196Nongrowth.FirstHitReduction` at that main revision. They retain a given canonical pair, without any independent choice of its interior coefficients. They do not eliminate an entire branch.
+
+## Scope and proof
+
+Take any t≥1. Supply canonical p,d for the literal orbit of 196 at times t−1,t with the same width L. Assume zero final carry at t−1, final carry one at t, and a palindrome at t+1. No earlier-avoidance premise is needed. The accepted first-hit alternatives supply exactly these data for an overflow hit after time 110.
+
+* [CarryPartition](P196/Direct196Overflow/CarryPartition.lean.txt), `actual196_profile`, uses the existing canonical step and overflow palindrome equivalence. Put q = columnSum p L. For every physical i, d(i) is output q i, and the mirrored sum at time t is 0 or 11.
+* `column` shows that the old low carry c, padded by zero beyond width, satisfies d(i)+c(i+2) = d(L−1−i)+c(i). The new sum is 11 exactly when c(i) ≠ c(i+2). The old carries forbid 101 at consecutive positions. In the proof, the two outgoing carries agree by the bounds on digits and the 0/11 alternatives. Applying that equality to the next column converts the input at the reflected digit into c(i+2). This includes the final physical column and uses no unconstrained tail.
+* `head_boundary` gives d(0)=5 and d(L−1)=6. `orientation` in [StrideCounts](P196/Direct196Overflow/StrideCounts.lean.txt) forces a digit 5 on a rise of c over two positions, a 6 on a fall and a zero elsewhere.
+* `interval_balance` is the exact telescoping count on every stride-two interval. `parity_partition` implies equally many 5s and 6s in each parity class separately, hence an even number of 11s in each. `unique_parent` shows that knowing the entire binary pattern fixes all intervening digits and old pair sums and carries. It does not determine the digit split of p or assert existence.
+
+## Evidence and reuse
+
+The only external project import is `P196.Foundations.LychrelDigitSums`. The original source SHA256 is `ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57`, [original object](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/63f80c5d3211e3835241337b7622593246519fb3) SHA256 `a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4`. [Inherited receipt](../serotine1-nongrowth/foundation_reuse.json). No provider process ran. The checker is leanprover/lean4checker v4.19.0 at `e11f65c651edd58d68ba260015d2bfde5102cd7f`, using default same-object replay. Every imported audit repeats the literal types with all arguments. Only propext, Classical.choice and Quot.sound appear.
+
+| Module | First revision | Accepted compile, replay and audit in seconds | Endpoints |
+|---|---|---|---|
+| CarryPartition | [failed](logs/CarryPartition-01/compile.log) | [2.314, 1.406, 0.754](logs/CarryPartition-02) | [5](logs/CarryPartition-02/audit.log) |
+| StrideCounts | [failed](logs/StrideCounts-01/compile.log) | [4.679, 2.076, 1.191](logs/StrideCounts-02) | [4](logs/StrideCounts-02/audit.log) |
+
+Each logs folder contains the actual commands, absolute environment and exit codes, original logs, checked source snapshots and object hashes. Empty native stdout is intentional. Source and audit files are stored with an additional .txt extension. In a fresh isolated root, remove that extension on the selected Lean copies and supply the above Foundation object in its module path. Set LEAN_PATH to the isolated root. The commands for each new module in dependency order are recorded in compile.json, replay.json and audit.json. The runner is [preserved](gate.py.txt). Compressed accepted objects are provided under P196/Direct196Overflow so consumers can reuse them directly. No main build, registration, official catalog integration or independent review is claimed.
