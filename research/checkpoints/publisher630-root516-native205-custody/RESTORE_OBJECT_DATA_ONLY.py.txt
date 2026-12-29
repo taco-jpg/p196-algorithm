@@ -1,0 +1,29 @@
+import argparse,base64,hashlib,json,pathlib,stat
+p=argparse.ArgumentParser()
+p.add_argument("manifest")
+p.add_argument("checkpoint_root")
+p.add_argument("output")
+a=p.parse_args()
+m=json.loads(pathlib.Path(a.manifest).read_text())["object"]
+root=pathlib.Path(a.checkpoint_root).resolve()
+def check(b,r):
+ assert len(b)==r["bytes"]
+ assert hashlib.sha256(b).hexdigest()==r["sha256"]
+ assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()==r["git_blob"]
+raw=[]
+for row in sorted(m["carriers"],key=lambda x:x["index"]):
+ f=(root/row["path"]).resolve()
+ assert f.is_relative_to(root)
+ encoded=f.read_bytes();check(encoded,row["encoded"])
+ decoded=base64.b64decode(encoded,validate=True);check(decoded,row["decoded"])
+ raw.append(decoded)
+b=b"".join(raw);check(b,m["raw"])
+out=pathlib.Path(a.output)
+if out.exists():
+ assert out.read_bytes()==b
+ assert stat.S_IMODE(out.stat().st_mode)==m["permission_mode"]
+else:
+ out.parent.mkdir(parents=True,exist_ok=True)
+ with out.open("xb") as f:f.write(b)
+ out.chmod(m["permission_mode"])
+print(json.dumps({"status":"EXACT_RAW_BYTES_RESTORED_OR_ALREADY_PRESENT","bytes":len(b),"sha256":m["raw"]["sha256"],"native_calls":0}))

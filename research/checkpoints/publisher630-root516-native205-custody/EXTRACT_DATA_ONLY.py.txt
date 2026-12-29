@@ -1,0 +1,50 @@
+import json,pathlib,hashlib,zipfile,re,urllib.parse,base64
+root=pathlib.Path("/workspace/scratch/431c7bc01f16/runtime630_native205_recovery")
+def ident(b): return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+rows=[]; flags=[]; binary_objects=[]
+for number in [205]:
+ with zipfile.ZipFile(root/("root516-native"+str(number)+"-original.zip")) as z:
+  for name in z.namelist():
+   if name.endswith("/"): continue
+   assert not pathlib.PurePosixPath(name).is_absolute() and ".." not in pathlib.PurePosixPath(name).parts
+   raw=z.read(name)
+   if name.endswith(".olean"):
+    assert name=="objects/NineSevenNineFutureExclusion.olean"
+    assert len(raw)==454264 and hashlib.sha256(raw).hexdigest()=="9d4861d8b29fa82acb98bf01a58c6fafbfe3e21f3b52eeacb8f847a1ddcd2731"
+    info=z.getinfo(name); carriers=[]
+    for index,start in enumerate(range(0,len(raw),393216)):
+     chunk=raw[start:start+393216]; encoded=base64.b64encode(chunk)
+     rel="native205/"+name+".part"+str(index).zfill(3)+".base64"
+     p=root/"public"/rel; p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(encoded)
+     part={"index":index,"offset":start,"path":rel,"encoded":ident(encoded),"decoded":ident(chunk)}
+     carriers.append(part)
+     rows.append({"archive":number,"original_member":name,"path":rel,"local_path":str(p),"original":ident(raw),"published":ident(encoded),"exact_original":False,"encoding":"BASE64_OF_EXACT_RAW_OBJECT_CHUNK","redactions":[],"chunk":part,"zip_mode":info.external_attr>>16})
+    binary_objects.append({"original_member":name,"raw":ident(raw),"zip_mode":info.external_attr>>16,"permission_mode":(info.external_attr>>16)&0o7777,"zip_external_attr":info.external_attr,"carriers":carriers,"reconstruct":"Decode each carrier independently in index order, concatenate decoded bytes, verify complete raw size/SHA256/Git, restore permission_mode. No Lean execution."})
+    continue
+   source=raw.decode(); changes=[]
+   for u in set(re.findall(r'https?://[^\s\"\x27<>]+',source)):
+    p=urllib.parse.urlparse(u); keys={k.lower() for k,_ in urllib.parse.parse_qsl(p.query,keep_blank_values=True)}
+    if any(k in {"sig","signature","token","access_token","se","x-amz-signature","x-amz-credential","x-goog-signature"} or k.startswith("x-amz-") for k in keys):
+     safe=urllib.parse.urlunparse(p._replace(query="REDACTED_SIGNED_QUERY",fragment=""))
+     changes.append({"original_url_sha256":hashlib.sha256(u.encode()).hexdigest(),"published_url":safe,"changed_components":["query","fragment"],"occurrences":source.count(u)})
+     source=source.replace(u,safe)
+   assert not re.search(r"(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,})",source),"Credential pattern"
+   if name.endswith(".json"):
+    def scan(x,p=""):
+     if isinstance(x,dict):
+      for k,v in x.items():
+       if isinstance(v,str) and v and any(t in k.lower() for t in ("password","secret","credential","authorization","session","token")): flags.append({"archive":number,"member":name,"key":p+"."+k,"value_length":len(v),"environment_name_only":v in ("GITHUB_TOKEN","GH_TOKEN","SEROTINE_SESSION")})
+       elif isinstance(v,(dict,list)): scan(v,p+"."+k)
+     elif isinstance(x,list):
+      for i,v in enumerate(x): scan(v,p+"["+str(i)+"]")
+    scan(json.loads(source))
+   target=name
+   if target.endswith(".lean"): target+=".in"
+   if target.endswith(".py"): target+=".txt"
+   if target.endswith(".yml"): target+=".in"
+   if changes: target=target.replace(".json",".redacted.json")
+   rel="native"+str(number)+"/"+target; p=root/"public"/rel; p.parent.mkdir(parents=True,exist_ok=True); public=source.encode(); p.write_bytes(public)
+   rows.append({"archive":number,"original_member":name,"path":rel,"local_path":str(p),"original":ident(raw),"published":ident(public),"exact_original":not changes,"redactions":changes})
+receipt={"schema":"root516-205-data-custody-v1","status":"DATA_ONLY_NO_NATIVE_EXECUTION","original_archive_storage":"PRIVATE_LIBRARY_EXACT_ORIGINALS","public_rows":rows,"binary_objects":binary_objects,"credential_key_observations":flags,"publisher_native_calls":0,"provider_replays":0,"controller_invocations":0}
+(root/"PUBLIC_MANIFEST.json").write_text(json.dumps(receipt,indent=2)+"\n")
+print(json.dumps(receipt))
