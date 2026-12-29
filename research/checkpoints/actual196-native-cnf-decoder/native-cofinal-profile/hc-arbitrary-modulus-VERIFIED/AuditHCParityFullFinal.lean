@@ -1,0 +1,6 @@
+import HCParityFullFinal
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check hc_parity_cover_checked
+#print axioms hc_parity_cover_checked
+#check no_original_eventual_hc_modulus_profile
+#print axioms no_original_eventual_hc_modulus_profile
