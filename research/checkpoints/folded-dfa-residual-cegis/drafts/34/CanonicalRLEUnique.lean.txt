@@ -1,0 +1,169 @@
+import RLEFlowExistence
+
+namespace Fusion196.CanonicalRLEUnique
+open Native610.RunLengthAffine
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev Run := Nat×Nat
+
+def renderRuns : List Run→List Nat
+  | [] => []
+  | (x,n)::rs => List.replicate n x++renderRuns rs
+
+def RunSeparated : List Run→Prop
+  | [] => True
+  | [_] => True
+  | a::b::rs => a.1≠b.1 ∧ RunSeparated (b::rs)
+
+def Canonical (rs : List Run) : Prop :=
+  RunSeparated rs ∧ ∀ r∈rs, 0<r.2
+
+theorem canonical_tail {r : Run} {rs : List Run} (h : Canonical (r::rs)) : Canonical rs := by
+  refine ⟨?_,fun q hq => h.2 q (List.mem_cons_of_mem _ hq)⟩
+  cases rs with
+  | nil => trivial
+  | cons q rs => exact h.1.2
+
+theorem render_head (r : Run) (rs : List Run) (hp : 0<r.2) :
+    (renderRuns (r::rs)).head?=some r.1 := by
+  rcases r with ⟨x,n⟩
+  cases n with
+  | zero => simp at hp
+  | succ n => simp [renderRuns,List.replicate_succ]
+
+private theorem takeWhile_nonhead (x : Nat) (xs : List Nat) (h : xs.head?≠some x) :
+    xs.takeWhile (fun y=>y==x)=[] := by
+  cases xs with
+  | nil => rfl
+  | cons y ys =>
+    have hy : y≠x := by intro he; apply h; simp [he]
+    have hb : (y == x)=false := by simpa using hy
+    simp [List.takeWhile,hb]
+
+theorem takeWhile_replicate_append (x n : Nat) (xs : List Nat) (h : xs.head?≠some x) :
+    (List.replicate n x++xs).takeWhile (fun y=>y==x)=List.replicate n x := by
+  induction n with
+  | zero => simpa using takeWhile_nonhead x xs h
+  | succ n ih => simp [List.replicate_succ,List.takeWhile,ih]
+
+/-- First maximal run is read off from the literal head and the
+length of the longest initial segment having that same label. -/
+theorem render_first_run (r : Run) (rs : List Run) (h : Canonical (r::rs)) :
+    (renderRuns (r::rs)).takeWhile (fun y=>y==r.1)=List.replicate r.2 r.1 := by
+  have hhead : (renderRuns rs).head?≠some r.1 := by
+    cases rs with
+    | nil => simp [renderRuns]
+    | cons q rs =>
+      have hq := h.2 q (List.mem_cons_of_mem _ List.mem_cons_self)
+      rw [render_head q rs hq]
+      have hh : r.1≠q.1 := h.1.1
+      intro he
+      exact hh (Option.some.inj he).symm
+  cases r with
+  | mk x n => exact takeWhile_replicate_append x n _ hhead
+
+theorem render_drop_first (r : Run) (rs : List Run) :
+    (renderRuns (r::rs)).drop r.2=renderRuns rs := by
+  cases r with
+  | mk x n => simp [renderRuns,List.drop_append_of_le_length]
+
+/-- Canonical run-length encoding is injective for positive runs
+with adjacent distinct labels. No global all-label-distinct
+condition: repeated labels at separated positions are permitted. -/
+theorem canonical_render_injective (rs qs : List Run) (hr : Canonical rs) (hq : Canonical qs)
+    (he : renderRuns rs=renderRuns qs) : rs=qs := by
+  induction rs generalizing qs with
+  | nil =>
+    cases qs with
+    | nil => rfl
+    | cons q qs =>
+      have hp := hq.2 q List.mem_cons_self
+      have h := congrArg List.head? he
+      rw [render_head q qs hp] at h
+      simp [renderRuns] at h
+  | cons r rs ih =>
+    cases qs with
+    | nil =>
+      have hp := hr.2 r List.mem_cons_self
+      have h := congrArg List.head? he
+      rw [render_head r rs hp] at h
+      simp [renderRuns] at h
+    | cons q qs =>
+      have hrp := hr.2 r List.mem_cons_self
+      have hqp := hq.2 q List.mem_cons_self
+      have hh := congrArg List.head? he
+      rw [render_head r rs hrp,render_head q qs hqp] at hh
+      have hlabel := Option.some.inj hh
+      have hlen := congrArg (fun xs : List Nat => (xs.takeWhile (fun y=>y==r.1)).length) he
+      have hfirst := render_first_run r rs hr
+      have hsecond := render_first_run q qs hq
+      rw [←hlabel] at hsecond
+      simp only at hlen
+      rw [hfirst,hsecond,List.length_replicate,List.length_replicate] at hlen
+      have hpair : r=q := Prod.ext hlabel hlen
+      subst q
+      have htail := congrArg (fun xs : List Nat => xs.drop r.2) he
+      simp only at htail
+      rw [render_drop_first r rs,render_drop_first r qs] at htail
+      rw [ih qs (canonical_tail hr) (canonical_tail hq) htail]
+
+def groupRuns (w : Nat→Nat) (gs : List Group) : List Run :=
+  gs.map (fun g=>⟨g.1,(g.2.map w).sum⟩)
+
+theorem group_render_runs (w : Nat→Nat) (gs : List Group) :
+    renderRuns (groupRuns w gs)=evalGroups w gs := by
+  induction gs with
+  | nil => rfl
+  | cons g gs ih =>
+    cases g with
+    | mk x is => simp [groupRuns,renderRuns,evalGroups,←ih]
+
+theorem group_separated_runs (w : Nat→Nat) (gs : List Group) (h : Separated gs) :
+    RunSeparated (groupRuns w gs) := by
+  induction gs with
+  | nil => trivial
+  | cons g gs ih =>
+    cases gs with
+    | nil => trivial
+    | cons q gs => exact ⟨h.1,ih h.2⟩
+
+theorem group_runs_canonical (w : Nat→Nat) (gs : List Group) (h : Separated gs)
+    (hp : ∀ g∈gs,0<(g.2.map w).sum) : Canonical (groupRuns w gs) := by
+  refine ⟨group_separated_runs w gs h,?_⟩
+  intro r hr
+  obtain ⟨g,hg,rfl⟩ := List.mem_map.mp hr
+  exact hp g hg
+
+/-- Exact canonical group alignment from same literal word:
+equal number of positive maximal runs, and equal label+mass at
+every shared chronological address. The latent slot lists need
+NOT be equal (source/output coordinate systems can differ). -/
+theorem canonical_groups_align (w v : Nat→Nat) (gs qs : List Group)
+    (hgs : Separated gs) (hqs : Separated qs)
+    (hgpos : ∀ g∈gs,0<(g.2.map w).sum) (hqpos : ∀ q∈qs,0<(q.2.map v).sum)
+    (he : evalGroups w gs=evalGroups v qs) :
+    gs.length=qs.length ∧
+      ∀ (z : Nat) (g q : Group), gs[z]?=some g → qs[z]?=some q →
+        g.1=q.1 ∧ (g.2.map w).sum=(q.2.map v).sum := by
+  have h : groupRuns w gs=groupRuns v qs := canonical_render_injective _ _
+    (group_runs_canonical w gs hgs hgpos) (group_runs_canonical v qs hqs hqpos)
+    (by rw [group_render_runs,group_render_runs,he])
+  have hlen := congrArg List.length h
+  refine ⟨by simpa [groupRuns] using hlen,?_⟩
+  intro z g q hg hq
+  have hz := congrArg (fun xs : List Run=>xs[z]?) h
+  simp [groupRuns,List.getElem?_map,hg,hq] at hz
+  exact hz
+
+#print axioms canonical_tail
+#print axioms render_head
+#print axioms takeWhile_replicate_append
+#print axioms render_first_run
+#print axioms render_drop_first
+#print axioms canonical_render_injective
+#print axioms group_render_runs
+#print axioms group_separated_runs
+#print axioms group_runs_canonical
+#print axioms canonical_groups_align
+end Fusion196.CanonicalRLEUnique

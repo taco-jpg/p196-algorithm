@@ -1,0 +1,134 @@
+import CanonicalRLEUnique
+
+namespace Fusion196.RLEActualAlignmentAdapter
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack
+open Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal Fusion196.WholeRLEGroups
+open Fusion196.WholeRLETargetGroups Fusion196.RLEFlowPath Fusion196.RLEFlowPumpMatch
+open Fusion196.RLEFlowWindow Fusion196.RLEFlowExistence Fusion196.CanonicalRLEUnique
+open Native610.RunLengthStrip Native610.RunLengthAffine Native610.RunLengthControl Native610.RunLengthTarget
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact full target of this actual WholeOccurs is its original
+successor row, not only its emitted pairs. Terminal extra and
+center remain the original records. -/
+theorem occurrence_target_exact {N : Nat} (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) :
+    targetWord A.code.cells n A.code.terminal=(orbit (t+1)).word := by
+  have hp : (targetWord A.code.cells n A.code.terminal).pairs=(orbit (t+1)).word.pairs := by
+    change expand Table.Edge.output A.code.cells n++A.code.right.pairs=_
+    rw [h.outputEq,h.rightEq,←actual_output_pairs t]
+  have hc : (targetWord A.code.cells n A.code.terminal).center=(orbit (t+1)).word.center := by
+    change A.code.right.center=_
+    rw [h.rightEq,←actual_output_center t]
+  cases h1 : targetWord A.code.cells n A.code.terminal
+  cases h2 : (orbit (t+1)).word
+  simp_all
+
+theorem occurrence_source_exact {N : Nat} (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) :
+    sourceWord A.code.cells n A.code.terminal=(orbit t).word := by
+  have hp : (sourceWord A.code.cells n A.code.terminal).pairs=(orbit t).word.pairs := h.inputEq
+  have hc : (sourceWord A.code.cells n A.code.terminal).center=(orbit t).word.center := h.sourceCenter
+  cases h1 : sourceWord A.code.cells n A.code.terminal
+  cases h2 : (orbit t).word
+  simp_all
+
+/-- The local matching condition in the flow theorem automatically
+follows from adjacent SAME actual original WholeOccurs plus the
+fixed/varying mode witnesses. Canonical run uniqueness identifies
+every group address, with actual output extra and center retained.
+Different latent slot lists are explicitly allowed. -/
+theorem actual_alignment_of_occurrences {N : Nat} (A B : Layer) (t : Nat)
+    (n m : Nat→Nat) (hA : WholeOccurs N A.code t n) (hB : WholeOccurs N B.code (t+1) m)
+    (hrA : Realizes A.modes n 1) (hrB : Realizes B.modes m 1) :
+    ActualAlignment A B n m := by
+  have ha := full_actual_grouping N A.code A.modes t n A.lengthEq hA hrA
+  have hb := actual_grouping N B.code B.modes (t+1) m B.lengthEq hB hrB Table.Edge.input
+  have he := (occurrence_target_exact A t n hA).trans (occurrence_source_exact B (t+1) m hB).symm
+  have hep := congrArg Word.pairs he
+  change (targetWord A.code.cells n A.code.terminal).pairs=expand Table.Edge.input B.code.cells m at hep
+  have hEq : evalGroups (fullActualWeights A.code n) (outGroups A)=
+      evalGroups (actualWeights B.code m) (inGroups B) := by
+    exact ha.1.trans (hep.trans hb.1.symm)
+  obtain ⟨hlen,hm⟩ := canonical_groups_align _ _ _ _ ha.2.1 hb.2.1 ha.2.2.1 hb.2.2.1 hEq
+  exact ⟨hlen,hm⟩
+
+/-- Externally extracted actual temporal modes, WITHOUT any
+extra group alignment hypothesis. Exact complete physical profile
+occurrences along consecutive original times are the only local
+premise. Their cofinal extraction is explicitly separate. -/
+inductive RawActualWindow (N T : Nat) : Nat→List Layer→List (Nat→Nat)→Prop where
+  | nil (t : Nat) : RawActualWindow N T t [] []
+  | one {A : Layer} {t : Nat} {n : Nat→Nat}
+      (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n T) :
+      RawActualWindow N T t [A] [n]
+  | cons {A B : Layer} {ls : List Layer} {t : Nat} {n m : Nat→Nat} {ns : List (Nat→Nat)}
+      (hA : WholeOccurs N A.code t n) (hrA : Realizes A.modes n T)
+      (rest : RawActualWindow N T (t+1) (B::ls) (m::ns)) :
+      RawActualWindow N T t (A::B::ls) (n::m::ns)
+
+theorem raw_actual_first {N T t : Nat} {A : Layer} {ls : List Layer} {n : Nat→Nat} {ns : List (Nat→Nat)}
+    (h : RawActualWindow N T t (A::ls) (n::ns)) :
+    WholeOccurs N A.code t n ∧ Realizes A.modes n T := by
+  cases h with
+  | one h hr => exact ⟨h,hr⟩
+  | cons h hr rest => exact ⟨h,hr⟩
+
+theorem raw_actual_mono {N T U t : Nat} {ls : List Layer} {ns : List (Nat→Nat)}
+    (h : RawActualWindow N T t ls ns) (hle : U≤T) :
+    RawActualWindow N U t ls ns := by
+  induction h with
+  | nil t => exact .nil t
+  | one h hr => exact .one h (realizes_mono _ _ _ _ hle hr)
+  | cons h hr rest ih => exact .cons h (realizes_mono _ _ _ _ hle hr) ih
+
+/-- Every positive-threshold raw actual window has exact canonical
+maximal group alignment. Threshold 1 guarantees all varying slots
+are active, so the common mode mask is physical in both directions. -/
+theorem raw_window_aligned {N T t : Nat} {ls : List Layer} {ns : List (Nat→Nat)}
+    (h : RawActualWindow N T t ls ns) (hT : 1≤T) :
+    ActualWindow N T t ls ns := by
+  induction h with
+  | nil t => exact .nil t
+  | one h hr => exact .one h hr
+  | @cons A B ls t n m ns hA hrA rest ih =>
+    have hB := raw_actual_first rest
+    have ha := actual_alignment_of_occurrences A B t n m hA hB.1
+      (realizes_mono _ _ _ _ hT hrA) (realizes_mono _ _ _ _ hT hB.2)
+    exact .cons hA hrA ha ih
+
+/-- Main flow consumer without ANY separate maximal-group alignment
+premise, nor any separately chosen initial variable slot. It only
+needs a cofinal same-actual sequence of fixed whole RLE controls
+and fixed/varying modes, which is the independent extraction task.
+For every finite bump and epoch bound, one fixed path yields an
+exact original accepted Step chain through all supplied layers. -/
+theorem cofinal_flow_from_raw_window {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (A : Layer) (ls : List Layer)
+    (hco : ∀ B, ∃ t ns, B≤t ∧ RawActualWindow N B t (A::ls) ns) :
+    ∃ i is, Vary A i ∧ SlotPath (A::ls) (i::is) ∧
+      ∀ B k, ∃ t ns, B≤t ∧ RawActualWindow N B t (A::ls) ns ∧
+        PumpedChain M k (A::ls) ns (i::is) := by
+  have hco' : ∀ B, ∃ t ns, B≤t ∧ ActualWindow N B t (A::ls) ns := by
+    intro B
+    obtain ⟨t,ns,ht,hraw⟩ := hco (max B 1)
+    exact ⟨t,ns,by omega,actual_window_mono (raw_window_aligned hraw (by omega)) (U:=B) (by omega)⟩
+  obtain ⟨i,is,hv,hpath,_⟩ := cofinal_flow_exists M hc hseed A ls hco'
+  refine ⟨i,is,hv,hpath,?_⟩
+  intro B k
+  obtain ⟨t,ns,ht,hraw⟩ := hco (max B (max N 2))
+  have halign := raw_window_aligned hraw (by omega)
+  have hp := pump_actual_window M hc hseed k (actual_window_mono halign (U:=max N 2) (by omega)) hpath
+  exact ⟨t,ns,by omega,raw_actual_mono hraw (U:=B) (by omega),hp⟩
+
+#print axioms occurrence_target_exact
+#print axioms occurrence_source_exact
+#print axioms actual_alignment_of_occurrences
+#print axioms raw_actual_first
+#print axioms raw_actual_mono
+#print axioms raw_window_aligned
+#print axioms cofinal_flow_from_raw_window
+end Fusion196.RLEActualAlignmentAdapter
