@@ -1,0 +1,243 @@
+import UniformCapImage
+
+namespace Fusion196.UniformCoherentCaps
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.ActualSpatialResidual
+open Fusion196.CompactBandCaps Fusion196.JointTemporalCaps Fusion196.CoherentTemporalCaps Fusion196.CoherentCapWidth
+open Fusion196.UniformCapFeasibility Fusion196.UniformCapImage
+open Native610.SixUniformAlternative Native610.SixSpacetime Native610.SixTemporalInterior Native610.AlternatingHead
+open Native610.PulseAlphabetAncestry (bit)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Static phase-indexed compatibility for both fixed endpoint keys.
+It records the actual original uniform port and overflow (same for
+both cuts), not just a coefficient pattern in the emitted band. -/
+def UniformWords {N : Nat} (ps : List (CapProfile N)) : Prop :=
+  ∀ k, k<ps.length → ∃ P g, ps[k]?=some P ∧ (g=0∨g=1) ∧
+    P.first.1=uniformState g (phase k) ∧ P.last.1=uniformState g (phase k)
+
+theorem uniform_words_prefix {N : Nat} {ps qs : List (CapProfile N)}
+    (hp : List.IsPrefix ps qs) (h : UniformWords qs) : UniformWords ps := by
+  obtain ⟨r,hr⟩ := hp
+  subst qs
+  intro k hk
+  obtain ⟨P,g,hP,hg,hf,hl⟩ := h k (by simp; omega)
+  rw [List.getElem?_append_left hk] at hP
+  exact ⟨P,g,hP,hg,hf,hl⟩
+
+theorem joint_uniform_words {N : Nat} {M : DFA N} {ps : List (CapProfile N)}
+    {t a D m : Nat} (h : JointOccurs M ps t a D m) : UniformWords ps := by
+  intro k hk
+  have hD : k≤D := by rw [h.2.1] at hk; omega
+  obtain ⟨P,hP,hocc⟩ := h.2.2 k hD
+  have hports := rect_uniform_ports t a D m k h.1 hD
+  have hf := congrArg Prod.fst hocc.2.2.2.1
+  have hl := congrArg Prod.fst hocc.2.2.2.2.1
+  exact ⟨P,over (t+k),hP,over_bit _,hf.symm.trans hports.1,hl.symm.trans hports.2⟩
+
+/-- Strengthen joint recurrence to retain the uniform endpoint ports
+as a static property when passing to time-prefix compactness. -/
+theorem arbitrary_uniform_good {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (D : Nat) :
+    ∃ ps, ps.length=D+1 ∧ (∀ P∈ps, P∈capProfiles N) ∧ UniformWords ps ∧ Good M ps := by
+  obtain ⟨ps,hps,hco⟩ := cofinal_joint_caps M hc hseed hL D
+  have ht := tuple_all _ _ _ hps
+  obtain ⟨t,a,m,_,_,hocc⟩ := hco 0 0
+  refine ⟨ps,ht.1,ht.2,joint_uniform_words hocc,?_⟩
+  intro B L
+  obtain ⟨t,a,m,ht',hm,hj⟩ := hco B L
+  refine ⟨t,rectCut a D,m,ht',hm,by unfold rectCut; omega,?_⟩
+  intro k hk
+  exact hj.2.2 k (by omega)
+
+def UniformDeep {N : Nat} (M : DFA N) (ps : List (CapProfile N)) : Prop :=
+  ∀ E, ∃ qs, List.IsPrefix ps qs ∧ E≤qs.length ∧
+    (∀ P∈qs, P∈capProfiles N) ∧ UniformWords qs ∧ Good M qs
+
+theorem uniform_deep_good {N : Nat} {M : DFA N} {ps : List (CapProfile N)}
+    (h : UniformDeep M ps) : UniformWords ps ∧ Good M ps := by
+  obtain ⟨qs,hpr,_,_,hu,hg⟩ := h 0
+  exact ⟨uniform_words_prefix hpr hu,good_prefix hpr hg⟩
+
+theorem uniform_empty_deep {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) : UniformDeep M [] := by
+  intro E
+  obtain ⟨ps,hl,hm,hu,hg⟩ := arbitrary_uniform_good M hc hseed hL E
+  exact ⟨ps,⟨ps,rfl⟩,by omega,hm,hu,hg⟩
+
+private theorem finite_unbounded {α : Type} (xs : List α) (P : α→Nat→Prop)
+    (h : ∀ B, ∃ x∈xs, ∃ t, B≤t ∧ P x t) :
+    ∃ x∈xs, ∀ B, ∃ t, B≤t ∧ P x t := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨x,hx,_,_,_⟩ := h 0
+    simp at hx
+  | cons x xs ih =>
+    by_cases hx : ∀ B : Nat, ∃ t, B≤t ∧ P x t
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hA : ∃ A : Nat, ∀ t, A≤t → ¬P x t := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun t ht hp => hb ⟨t,ht,hp⟩⟩
+      obtain ⟨A,hA⟩ := hA
+      have ht : ∀ B, ∃ y∈xs, ∃ t, B≤t ∧ P y t := by
+        intro B
+        obtain ⟨y,hy,t,ht,hp⟩ := h (max A B)
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact False.elim (hA t (by omega) hp)
+        · exact ⟨y,hy,t,by omega,hp⟩
+      obtain ⟨y,hy,hco⟩ := ih ht
+      exact ⟨y,List.mem_cons_of_mem _ hy,hco⟩
+
+theorem uniform_deep_extend {N : Nat} (M : DFA N) (ps : List (CapProfile N))
+    (h : UniformDeep M ps) :
+    ∃ P∈capProfiles N, UniformDeep M (ps++[P]) := by
+  let W : CapProfile N→Nat→Prop := fun P E =>
+    ∃ qs, List.IsPrefix (ps++[P]) qs ∧ E≤qs.length ∧
+      (∀ Q∈qs, Q∈capProfiles N) ∧ UniformWords qs ∧ Good M qs
+  have hw : ∀ E, ∃ P∈capProfiles N, ∃ j, E≤j ∧ W P j := by
+    intro E
+    obtain ⟨qs,⟨r,hr⟩,hl,hm,hu,hg⟩ := h (max E (ps.length+1))
+    cases r with
+    | nil =>
+      simp at hr
+      subst qs
+      omega
+    | cons P r =>
+      have hP : P∈capProfiles N := hm P (by rw [←hr]; simp)
+      refine ⟨P,hP,E,Nat.le_refl _,qs,⟨r,?_⟩,by omega,hm,hu,hg⟩
+      simpa only [List.append_assoc,List.singleton_append] using hr
+  obtain ⟨P,hP,hco⟩ := finite_unbounded _ W hw
+  refine ⟨P,hP,?_⟩
+  intro E
+  obtain ⟨j,hj,qs,hpr,hl,hm,hu,hg⟩ := hco E
+  exact ⟨qs,hpr,by omega,hm,hu,hg⟩
+
+structure UProfile {N : Nat} (M : DFA N) where
+  word : List (CapProfile N)
+  deep : UniformDeep M word
+
+noncomputable def extendU {N : Nat} (M : DFA N) (p : UProfile M) : UProfile M :=
+  ⟨p.word++[Classical.choose (uniform_deep_extend M p.word p.deep)],
+    (Classical.choose_spec (uniform_deep_extend M p.word p.deep)).2⟩
+
+noncomputable def uchain {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) : Nat→UProfile M
+  | 0 => ⟨[],uniform_empty_deep M hc hseed hL⟩
+  | d+1 => extendU M (uchain M hc hseed hL d)
+
+theorem uchain_step {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (d : Nat) :
+    ∃ P∈capProfiles N, (uchain M hc hseed hL (d+1)).word=
+      (uchain M hc hseed hL d).word++[P] := by
+  let p := uchain M hc hseed hL d
+  let h := uniform_deep_extend M p.word p.deep
+  exact ⟨Classical.choose h,(Classical.choose_spec h).1,rfl⟩
+
+theorem uchain_length {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (d : Nat) :
+    (uchain M hc hseed hL d).word.length=d := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    obtain ⟨P,_,he⟩ := uchain_step M hc hseed hL d
+    rw [he,List.length_append,ih]
+    rfl
+
+/-- Coherent cofinal cap vector that ALSO retains the original uniform
+carry phase and overflow at all exact endpoint keys. No single
+infinite actual realization or shared cap deletion is asserted. -/
+theorem coherent_uniform_caps {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ ps : Nat→List (CapProfile N), ∀ d,
+      (ps d).length=d ∧ UniformWords (ps d) ∧ Good M (ps d) ∧
+      ∃ P∈capProfiles N, ps (d+1)=ps d++[P] := by
+  refine ⟨fun d => (uchain M hc hseed hL d).word,?_⟩
+  intro d
+  have hG := uniform_deep_good (uchain M hc hseed hL d).deep
+  exact ⟨uchain_length M hc hseed hL d,hG.1,hG.2,uchain_step M hc hseed hL d⟩
+
+/-- Every sufficiently long index interval of the coherent uniform
+vector contains a literal selected-cap mismatch. Its feasibility
+alternative is now EXACTLY the first-non-nine/center signature;
+if compatible, the crossed cap is the explicit original evaluated
+image, not an unspecified witness. -/
+theorem coherent_signature_mismatch {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (s : Nat) :
+    let ps := (uchain M hc hseed hL (s+horizon N+1)).word
+    ∃ k, s≤k ∧ k<s+horizon N ∧ ∃ P Q : CapProfile N, ∃ g,
+      ps[k]?=some P ∧ ps[k+1]?=some Q ∧ (g=0∨g=1) ∧
+      Q.last.1=uniformState g (phase (k+1)) ∧
+      LegalCap P.right.pairs P.right.center ∧ ¬TailLink Q.last.1 P.right Q.right ∧
+      ((signature P.right.pairs P.right.center=some (1-bit (phase (k+1))) ∧
+        ¬Feasible Q.last.1 P.right) ∨
+       (signature P.right.pairs P.right.center=none ∨
+        signature P.right.pairs P.right.center=some (bit (phase (k+1)))) ∧
+       let v := capEval Q.last.1 P.right.pairs P.right.center
+       TailLink Q.last.1 P.right v ∧ v≠Q.right ∧
+       ∀ B L, ∃ t b m, B≤t ∧ L≤m ∧ Aligned M ps t b m ∧
+         M.accepts ⟨Q.left++List.replicate m (phase (k+2))++v.pairs,v.center⟩) := by
+  classical
+  let ps := (uchain M hc hseed hL (s+horizon N+1)).word
+  have hlen : ps.length=s+horizon N+1 := uchain_length M hc hseed hL _
+  obtain ⟨hU,hG⟩ := uniform_deep_good (uchain M hc hseed hL (s+horizon N+1)).deep
+  obtain ⟨t,b,m,_,_,hA⟩ := hG 0 0
+  obtain ⟨k,hks,hk,P,Q,hp,hq,hn⟩ := compact_cap_mismatch M ps t b m s hA (by rw [hlen]; omega)
+  obtain ⟨Q',g,hq',hg,hfirst,hlast⟩ := hU (k+1) (by rw [hlen]; omega)
+  rw [hq] at hq'
+  have he := Option.some.inj hq'
+  subst Q'
+  obtain ⟨P',hp',hP⟩ := hA.2 k (by rw [hlen]; omega)
+  rw [hp] at hp'
+  have he := Option.some.inj hp'
+  subst P'
+  have hpos : OutputResidual M P.last P.right := hP.2.2.2.2.2.2.2.2.2.1
+  have hlegal := residual_legal M P.last P.right hpos
+  have hx := phase_A (k+1)
+  refine ⟨k,hks,hk,P,Q,g,hp,hq,hg,hlast,hlegal,hn,?_⟩
+  by_cases hf : Feasible Q.last.1 P.right
+  · have hf' := hf
+    rw [hlast] at hf'
+    have hsig := ((uniform_feasible_iff g _ hg hx _ _).mp hf').2
+    let v := capEval Q.last.1 P.right.pairs P.right.center
+    have heval : TailLink Q.last.1 P.right v := by
+      have hm : Q.last.1∈Table.states := by
+        rw [hlast]
+        exact (Table.edge_sound _ (uniform_edge_mem g _ hg hx)).1
+      have hs : Q.last.1.started=true := by rw [hlast]; rfl
+      cases hPright : P.right with
+      | mk xs c =>
+        have hf'' : Feasible Q.last.1 ⟨xs,c⟩ := by simpa [hPright] using hf
+        simpa [v,hPright] using cap_eval_physical Q.last.1 hm hs xs c hf''
+    have hne : v≠Q.right := by
+      intro he
+      rw [he] at heval
+      exact hn heval
+    refine Or.inr ⟨hsig,heval,hne,?_⟩
+    intro B L
+    obtain ⟨t,b,m,ht,hm,hA⟩ := hG B L
+    exact ⟨t,b,m,ht,hm,hA,
+      (aligned_adjacent_cross M hc ps t b m k hA (by rw [hlen]; omega) P Q hp hq v heval).2.1⟩
+  · have hf' : ¬Feasible (uniformState g (phase (k+1))) P.right := by simpa [hlast] using hf
+    have he := (uniform_infeasible_iff g _ hg hx P.right.pairs P.right.center hlegal).mp hf'
+    exact Or.inl ⟨he,hf⟩
+
+#print axioms uniform_words_prefix
+#print axioms joint_uniform_words
+#print axioms arbitrary_uniform_good
+#print axioms uniform_deep_good
+#print axioms uniform_empty_deep
+#print axioms uniform_deep_extend
+#print axioms uchain_step
+#print axioms uchain_length
+#print axioms coherent_uniform_caps
+#print axioms coherent_signature_mismatch
+end Fusion196.UniformCoherentCaps

@@ -1,0 +1,223 @@
+import CoherentCapWidth
+import TwoFlatReturn
+
+namespace Fusion196.UniformCapFeasibility
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.TwoFlatReturn
+open Native610.SixSpacetime Native610.SixTemporalInterior
+open Native610.PulseAlphabetAncestry (bit)
+set_option autoImplicit false
+set_option Elab.async false
+
+def LegalCap (xs : List Nat) (c : Option Nat) : Prop :=
+  (∀ q∈xs, q≤18) ∧ CenterValid c
+
+/-- Forward low carry enters each coefficient; terminal closure
+determines the innermost high carry, which propagates in reverse.
+This recursive exact required high carry uses only literal input
+cap and its left low carry. -/
+def requiredHigh (lo : Nat) : List Nat→Option Nat→Nat
+  | [],none => lo
+  | [],some c => (c+lo)/10
+  | q::qs,c => (q+requiredHigh ((q+lo)/10) qs c)/10
+
+theorem required_bound (lo : Nat) (xs : List Nat) (c : Option Nat)
+    (hl : lo≤1) (h : LegalCap xs c) : requiredHigh lo xs c≤1 := by
+  induction xs generalizing lo with
+  | nil =>
+    cases c with
+    | none => exact hl
+    | some c =>
+      have hc : c<19 := h.2.1
+      simp only [requiredHigh]
+      omega
+  | cons q qs ih =>
+    have hq := h.1 q List.mem_cons_self
+    have ht : LegalCap qs c := ⟨fun x hx => h.1 x (List.mem_cons_of_mem _ hx),h.2⟩
+    have hnext := ih ((q+lo)/10) (by omega) ht
+    simp only [requiredHigh]
+    omega
+
+theorem feasible_nil_iff (s : State) (hs : s∈Table.states) (c : Option Nat) :
+    Feasible s ⟨[],c⟩ ↔ Terminal s c := by
+  constructor
+  · rintro ⟨v,t,ys,r,hw,hr,hrs,hrc,_,_⟩
+    change Walk s [] ys t at hw
+    cases hw
+    have ht := (Table.terminal_sound r hr).2.1
+    rwa [hrs,hrc] at ht
+  · intro ht
+    let r : Table.TerminalRow := ⟨s,c,terminalExtra s c,terminalCenter s c⟩
+    exact ⟨⟨r.extra.toList,r.outputCenter⟩,s,[],r,.nil _,
+      Table.terminal_complete s c hs ht,rfl,rfl,rfl,rfl⟩
+
+theorem feasible_cons_iff (s : State) (hs : s∈Table.states)
+    (q : Nat) (qs : List Nat) (c : Option Nat) :
+    Feasible s ⟨q::qs,c⟩ ↔ ∃ t, Transition s q t ∧ Feasible t ⟨qs,c⟩ := by
+  constructor
+  · rintro ⟨v,u,ys,r,hw,hr,hrs,hrc,_,_⟩
+    change Walk s (q::qs) ys u at hw
+    cases hw with
+    | @cons s t u q y qs zs he ht =>
+      exact ⟨t,(Table.edge_sound _ he).2.2.1,
+        ⟨⟨zs++r.extra.toList,r.outputCenter⟩,u,zs,r,ht,hr,hrs,hrc,rfl,rfl⟩⟩
+  · rintro ⟨t,ht,⟨v,u,ys,r,hw,hr,hrs,hrc,hvp,hvc⟩⟩
+    have he := Table.transition_complete s t q hs ht
+    exact ⟨⟨emit s q t.high::v.pairs,v.center⟩,u,emit s q t.high::ys,r,
+      .cons he hw,hr,hrs,hrc,by rw [hvp]; rfl,hvc⟩
+
+/-- SOUND AND COMPLETE for every valid already-started original carry
+state, not just uniform ports. No overflow/delay condition appears
+in the criterion because those affect emitted output, not feasibility. -/
+theorem feasible_exact (s : State) (hs : s∈Table.states) (hstart : s.started=true)
+    (xs : List Nat) (c : Option Nat) :
+    Feasible s ⟨xs,c⟩ ↔ LegalCap xs c ∧ s.high=requiredHigh s.low xs c := by
+  induction xs generalizing s with
+  | nil =>
+    rw [feasible_nil_iff s hs c]
+    cases c with
+    | none => simp [Terminal,LegalCap,CenterValid,hstart,requiredHigh,eq_comm]
+    | some c =>
+      simp only [Terminal,hstart,true_or,true_and,LegalCap,List.not_mem_nil,false_implies,
+        implies_true,CenterValid,requiredHigh]
+      constructor
+      · rintro ⟨hc,hmod,he⟩
+        exact ⟨⟨by omega,hmod⟩,he.symm⟩
+      · rintro ⟨⟨hc,hmod⟩,he⟩
+        exact ⟨by omega,hmod,he.symm⟩
+  | cons q qs ih =>
+    rw [feasible_cons_iff s hs q qs c]
+    constructor
+    · rintro ⟨t,ht,hf⟩
+      have hm := (Table.edge_sound _ (Table.transition_complete s t q hs ht)).2.1
+      have hts := congrArg State.started ht.2.2.2.2
+      change t.started=true at hts
+      have htl := congrArg State.low ht.2.2.2.2
+      change t.low=(q+s.low)/10 at htl
+      obtain ⟨hlegal,hreq⟩ := (ih t hm hts).mp hf
+      refine ⟨⟨?_,hlegal.2⟩,?_⟩
+      · intro x hx
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact ht.1
+        · exact hlegal.1 x hx
+      · simp only [requiredHigh]
+        rw [←htl,←hreq]
+        exact ht.2.2.2.1.symm
+    · rintro ⟨hlegal,hreq⟩
+      have hq := hlegal.1 q List.mem_cons_self
+      have hsl := (state_bits hs).1
+      have htail : LegalCap qs c := ⟨fun x hx => hlegal.1 x (List.mem_cons_of_mem _ hx),hlegal.2⟩
+      let b := requiredHigh ((q+s.low)/10) qs c
+      have hb : b≤1 := required_bound _ _ _ (by omega) htail
+      let t := nextState s q b
+      have htr : Transition s q t := by
+        refine ⟨hq,?_,hb,?_,rfl⟩
+        · intro hf
+          rw [hstart] at hf
+          contradiction
+        · exact hreq.symm
+      have hm := (Table.edge_sound _ (Table.transition_complete s t q hs htr)).2.1
+      exact ⟨t,htr,(ih t hm rfl).mpr ⟨htail,rfl⟩⟩
+
+/-- Word-level boundary signature. The FIRST coefficient differing
+from nine decides the high carry, if there is such a coefficient.
+Otherwise the terminal decides (unless center none, in which case
+both uniform ports are compatible). -/
+def signature : List Nat→Option Nat→Option Nat
+  | [],none => none
+  | [],some c => some (c/10)
+  | q::qs,c => if q=9 then signature qs c else some (q/10)
+
+theorem nonnine_carry (q b : Nat) (hq : q≤18) (hb : b≤1) (h9 : q≠9) :
+    (q+b)/10=q/10 := by
+  by_cases h : q<9 <;> omega
+
+theorem signature_exact (b : Nat) (xs : List Nat) (c : Option Nat)
+    (hb : b≤1) (h : LegalCap xs c) :
+    requiredHigh b xs c=b ↔ signature xs c=none ∨ signature xs c=some b := by
+  induction xs generalizing b with
+  | nil =>
+    cases c with
+    | none => simp [requiredHigh,signature]
+    | some x =>
+      have hx : x<19 := h.2.1
+      have he : x%2=0 := h.2.2
+      have hn : x≠9 := by omega
+      simp only [requiredHigh,signature,Option.some_ne_none,false_or,Option.some.injEq]
+      rw [nonnine_carry x b (by omega) hb hn]
+  | cons q qs ih =>
+    have hq := h.1 q List.mem_cons_self
+    have ht : LegalCap qs c := ⟨fun x hx => h.1 x (List.mem_cons_of_mem _ hx),h.2⟩
+    by_cases h9 : q=9
+    · subst q
+      have he : (9+b)/10=b := by omega
+      have hreq := required_bound b qs c hb ht
+      have h9' : (9+requiredHigh b qs c)/10=requiredHigh b qs c := by omega
+      simp only [requiredHigh,signature,if_pos rfl,he,h9']
+      exact ih b hb ht
+    · have hreq := required_bound ((q+b)/10) qs c (by omega) ht
+      simp only [requiredHigh,signature,if_neg h9,Option.some_ne_none,false_or,Option.some.injEq]
+      rw [nonnine_carry q _ hq hreq h9]
+
+/-- Exact legal-cap feasibility at an original 6/12 homogeneous port
+is given by the binary signature. It is independent of growth/flat
+and the growth delay. -/
+theorem uniform_feasible_iff (g x : Nat) (hg : g=0∨g=1) (hx : A x)
+    (xs : List Nat) (c : Option Nat) :
+    Feasible (uniformState g x) ⟨xs,c⟩ ↔
+      LegalCap xs c ∧ (signature xs c=none ∨ signature xs c=some (bit x)) := by
+  have hm : uniformState g x∈Table.states :=
+    (Table.edge_sound _ (uniform_edge_mem g x hg hx)).1
+  rw [feasible_exact _ hm rfl]
+  have hb : bit x≤1 := by unfold bit; split <;> omega
+  constructor
+  · rintro ⟨hl,he⟩
+    exact ⟨hl,(signature_exact _ _ _ hb hl).mp he.symm⟩
+  · rintro ⟨hl,he⟩
+    exact ⟨hl,((signature_exact _ _ _ hb hl).mpr he).symm⟩
+
+theorem signature_range (xs : List Nat) (c : Option Nat) (h : LegalCap xs c) :
+    signature xs c=none ∨ signature xs c=some 0 ∨ signature xs c=some 1 := by
+  induction xs with
+  | nil =>
+    cases c with
+    | none => simp [signature]
+    | some c =>
+      have hc : c<19 := h.2.1
+      have he : c/10=0∨c/10=1 := by omega
+      rcases he with he|he <;> simp [signature,he]
+  | cons q qs ih =>
+    by_cases h9 : q=9
+    · simp only [signature,h9,if_pos rfl]
+      exact ih ⟨fun x hx => h.1 x (List.mem_cons_of_mem _ hx),h.2⟩
+    · have hq := h.1 q List.mem_cons_self
+      have he : q/10=0∨q/10=1 := by omega
+      rcases he with he|he <;> simp [signature,h9,he]
+
+theorem uniform_infeasible_iff (g x : Nat) (hg : g=0∨g=1) (hx : A x)
+    (xs : List Nat) (c : Option Nat) (h : LegalCap xs c) :
+    ¬Feasible (uniformState g x) ⟨xs,c⟩ ↔
+      signature xs c=some (1-bit x) := by
+  have hu := uniform_feasible_iff g x hg hx xs c
+  have hr := signature_range xs c h
+  rcases hx with hx|hx <;> subst x <;>
+    simp only [bit,show ¬10≤6 by omega,show 10≤12 by omega,if_false,if_true,
+      Nat.sub_zero,Nat.sub_self] at hu ⊢
+  · rw [hu]
+    simp only [h,true_and]
+    rcases hr with hr|hr|hr <;> simp [hr]
+  · rw [hu]
+    simp only [h,true_and]
+    rcases hr with hr|hr|hr <;> simp [hr]
+
+#print axioms required_bound
+#print axioms feasible_nil_iff
+#print axioms feasible_cons_iff
+#print axioms feasible_exact
+#print axioms nonnine_carry
+#print axioms signature_exact
+#print axioms uniform_feasible_iff
+#print axioms signature_range
+#print axioms uniform_infeasible_iff
+end Fusion196.UniformCapFeasibility

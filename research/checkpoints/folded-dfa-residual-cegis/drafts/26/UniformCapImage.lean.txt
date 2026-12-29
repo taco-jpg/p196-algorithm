@@ -1,0 +1,127 @@
+import UniformCapFeasibility
+import PortTailFunction
+
+namespace Fusion196.UniformCapImage
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.PortTailFunction
+open Fusion196.UniformCapFeasibility
+open Native610.SixSpacetime Native610.SixTemporalInterior
+open Native610.PulseAlphabetAncestry (bit)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Deterministic original emitted tail. The unique required backwards
+high carry fixes each nextState, so the original overflow/delay is
+retained in emit, terminalExtra, and terminalCenter. Evaluation on
+infeasible inputs is not a physical claim. -/
+def capEval (s : State) : List Nat→Option Nat→Word
+  | [],c => ⟨(terminalExtra s c).toList,terminalCenter s c⟩
+  | q::qs,c =>
+    let b := requiredHigh ((q+s.low)/10) qs c
+    let t := nextState s q b
+    let v := capEval t qs c
+    ⟨emit s q b::v.pairs,v.center⟩
+
+theorem cap_eval_physical (s : State) (hs : s∈Table.states) (hstart : s.started=true)
+    (xs : List Nat) (c : Option Nat)
+    (hf : Feasible s ⟨xs,c⟩) : TailLink s ⟨xs,c⟩ (capEval s xs c) := by
+  induction xs generalizing s with
+  | nil =>
+    have ht := (feasible_nil_iff s hs c).mp hf
+    let r : Table.TerminalRow := ⟨s,c,terminalExtra s c,terminalCenter s c⟩
+    exact ⟨s,[],r,.nil _,Table.terminal_complete s c hs ht,rfl,rfl,rfl,rfl⟩
+  | cons q qs ih =>
+    obtain ⟨t,ht,hf'⟩ := (feasible_cons_iff s hs q qs c).mp hf
+    have he := Table.transition_complete s t q hs ht
+    have hm := (Table.edge_sound _ he).2.1
+    have htstart := congrArg State.started ht.2.2.2.2
+    change t.started=true at htstart
+    have hlow := congrArg State.low ht.2.2.2.2
+    change t.low=(q+s.low)/10 at hlow
+    have hreq := ((feasible_exact t hm htstart qs c).mp hf').2
+    rw [hlow] at hreq
+    have htarget : t=nextState s q (requiredHigh ((q+s.low)/10) qs c) := by
+      rw [←hreq]
+      exact ht.2.2.2.2
+    have hout := ih t hm htstart hf'
+    obtain ⟨u,ys,r,hw,hr,hrs,hrc,hvp,hvc⟩ := hout
+    refine ⟨u,emit s q t.high::ys,r,.cons he hw,hr,hrs,hrc,?_,?_⟩
+    · simp only [capEval]
+      rw [←htarget,←hreq,hvp]
+      rfl
+    · simp only [capEval]
+      rw [←htarget,hvc]
+
+/-- Complete exact evaluation: uniform-cap feasibility plus the
+specific deterministic original output, not an existential
+approximation or a guessed carry trace. -/
+theorem uniform_tail_eval_iff (g x : Nat) (hg : g=0∨g=1) (hx : A x)
+    (xs : List Nat) (c : Option Nat) (v : Word) :
+    TailLink (uniformState g x) ⟨xs,c⟩ v ↔
+      LegalCap xs c ∧ (signature xs c=none ∨ signature xs c=some (bit x)) ∧
+      v=capEval (uniformState g x) xs c := by
+  let s := uniformState g x
+  have hm : s∈Table.states := (Table.edge_sound _ (uniform_edge_mem g x hg hx)).1
+  constructor
+  · intro hv
+    have hf : Feasible s ⟨xs,c⟩ := ⟨v,hv⟩
+    have hclass := (uniform_feasible_iff g x hg hx xs c).mp hf
+    exact ⟨hclass.1,hclass.2,tailLink_functional hv (cap_eval_physical s hm rfl xs c hf)⟩
+  · rintro ⟨hl,hclass,rfl⟩
+    exact cap_eval_physical s hm rfl xs c ((uniform_feasible_iff g x hg hx xs c).mpr ⟨hl,hclass⟩)
+
+theorem walk_output_bound {s t : State} {xs ys : List Nat} (h : Walk s xs ys t) :
+    ∀ y∈ys, y≤18 := by
+  induction h with
+  | nil => simp
+  | @cons s t u x y xs ys he ht ih =>
+    intro z hz
+    rcases List.mem_cons.mp hz with rfl | hz
+    · have := edge_output_lt _ he
+      change z<19 at this
+      omega
+    · exact ih z hz
+
+/-- Every positive emitted residual is a legal literal cap in this
+sense, without an extra assumption about center parity. -/
+theorem tail_output_legal {s : State} {u v : Word} (h : TailLink s u v) :
+    LegalCap v.pairs v.center := by
+  obtain ⟨t,ys,r,hw,hr,hrs,hrc,hvp,hvc⟩ := h
+  refine ⟨?_,?_⟩
+  · intro y hy
+    rw [hvp] at hy
+    rcases List.mem_append.mp hy with hy|hy
+    · exact walk_output_bound hw y hy
+    · have he : r.extra=some y := by
+        cases h : r.extra <;> simp [h] at hy <;> simp_all
+      have := terminal_extra_lt r hr y he
+      omega
+  · rw [hvc]
+    exact terminal_output_valid r hr
+
+theorem residual_legal {N : Nat} (M : DFA N) (k : Key N) (v : Word)
+    (h : OutputResidual M k v) : LegalCap v.pairs v.center := by
+  obtain ⟨u,hu,_⟩ := h
+  exact tail_output_legal hu
+
+/-- Neutral all-nine even cap is legal at either uniform phase and
+any original overflow. This is an exact control to claims of
+unavoidable port infeasibility. -/
+theorem all_nine_even_feasible (g x n : Nat) (hg : g=0∨g=1) (hx : A x) :
+    Feasible (uniformState g x) ⟨List.replicate n 9,none⟩ := by
+  apply (uniform_feasible_iff g x hg hx _ _).mpr
+  refine ⟨⟨?_,by simp [CenterValid]⟩,Or.inl ?_⟩
+  · intro y hy
+    have he : y=9 := List.eq_of_mem_replicate hy
+    omega
+  · induction n with
+    | zero => rfl
+    | succ n ih => simp [List.replicate_succ,signature,ih]
+
+#print axioms cap_eval_physical
+#print axioms uniform_tail_eval_iff
+#print axioms walk_output_bound
+#print axioms tail_output_legal
+#print axioms residual_legal
+#print axioms all_nine_even_feasible
+end Fusion196.UniformCapImage
