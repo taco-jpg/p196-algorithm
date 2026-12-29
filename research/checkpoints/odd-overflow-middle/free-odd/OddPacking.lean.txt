@@ -1,0 +1,83 @@
+import OddEnds
+
+/-! Attach one spatial column or a decoded central word to an exterior.
+The high stream is written in its actual normalization order. -/
+namespace OddReturn
+open Agent120.Neutral LatticeBand P8UniversalPump Rec0Rotation W20Spatial
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 600000
+set_option maxRecDepth 4000
+
+def wrap (E M : List Nat) := E ++ M ++ E.reverse
+
+def Fits (t : Nat) (p : Port) (L H Y : List Nat) : Prop :=
+  ∃ B, H = push t p.delay ++ B ∧ (L ++ pull t p.delay).length = B.length ∧
+    List.zipWith (· + ·) (L ++ pull t p.delay) B.reverse = Y
+
+/-- Tests only the outer half and its successor, with arbitrary inward port. -/
+def Outer (t : Nat) (i : Fin 8) (p : Port) (E Y : List Nat) : Prop :=
+  (norm 10 E (lowCarry i)).2 = p.lo ∧
+  Fits t p (norm 10 E (lowCarry i)).1 ((norm 10 E.reverse p.hi).1 ++ marker i) Y
+
+private theorem one_column (t : Nat) (p q : Port) (u v y : Nat)
+    (he : Emit t p.delay u v y) (hb : Bind t v y q.delay) :
+    ∃ a b, [u] ++ pull t q.delay = pull t p.delay ++ [a] ∧
+      [v] ++ push t p.delay = push t q.delay ++ [b] ∧ a+b=y := by
+  by_cases h : t%4 = 0
+  · have h2 : t%2 = 0 := by omega
+    have hn : t%4 ≠ 2 := by omega
+    simp only [Emit,Bind,W20ScalarT240.advance,W20ScalarT240.clock,h,h2,hn,
+      ↓reduceIte,Nat.add_zero] at he hb
+    exact ⟨q.delay,v,by simp [pull,h,he],by simp [push,hn],(Nat.add_comm _ _).trans hb⟩
+  by_cases h2 : t%4 = 2
+  · have hg : t%2 = 0 := by omega
+    simp only [Emit,Bind,W20ScalarT240.advance,W20ScalarT240.clock,h,hg,
+      ↓reduceIte] at he hb
+    exact ⟨u,p.delay,by simp [pull,h],by simp [push,h2,hb],he⟩
+  · have hg : t%2 ≠ 0 := by omega
+    simp only [Emit,W20ScalarT240.advance,W20ScalarT240.clock,h,hg,
+      ↓reduceIte] at he
+    exact ⟨u,v,by simp [pull,h],by simp [push,h2],he⟩
+
+private theorem step_fits {t : Nat} {p q : Port} {L H Y : List Nat} {u v y : Nat}
+    (h : Fits t p L H Y) (he : Emit t p.delay u v y) (hb : Bind t v y q.delay) :
+    Fits t q (L ++ [u]) (v :: H) (Y ++ [y]) := by
+  obtain ⟨B,hH,hl,hY⟩ := h
+  obtain ⟨a,b,ha,hb',hab⟩ := one_column t p q u v y he hb
+  have h1 : (L ++ [u]) ++ pull t q.delay = (L ++ pull t p.delay) ++ [a] := by
+    rw [List.append_assoc,ha,List.append_assoc]
+  refine ⟨b :: B,?_,?_,?_⟩
+  · rw [hH]
+    simpa only [List.append_assoc,List.cons_append,List.nil_append] using
+      congrArg (fun S => S ++ B) hb'
+  · rw [h1,List.length_append,hl,List.length_singleton,List.length_cons]
+  · rw [h1,List.reverse_cons,List.zipWith_append (hl.trans (List.length_reverse B).symm),
+      hY]
+    simp only [List.zipWith,hab]
+
+theorem outer_step (t : Nat) (i : Fin 8) (p q : Port) (E Y : List Nat) (x y : Nat)
+    (h : Outer t i p E Y) (hs : Step t p x y q) :
+    Outer t i q (E ++ [x]) (Y ++ [y]) := by
+  obtain ⟨hc,hf⟩ := h
+  obtain ⟨_,_,_,hl,hh,he,hb⟩ := hs
+  simp only [Outer,List.reverse_append,List.reverse_cons,List.reverse_nil,List.cons_append,
+    List.nil_append,norm_append,norm,hc,hl,hh]
+  exact ⟨rfl,step_fits hf he hb⟩
+
+theorem inside_wrap (t : Nat) (i : Fin 8) (p : Port) (E Y X Z : List Nat)
+    (h : Outer t i p E Y) (hc : EndAt t p X Z) :
+    inside i (wrap E X) = wrap Y Z := by
+  obtain ⟨hl,B,hH,hb,hy⟩ := h
+  obtain ⟨_,_,_,hr,hd,hz⟩ := hc
+  have hnorm : (norm 10 (wrap E X) (lowCarry i)).1 ++ marker i =
+      (norm 10 E (lowCarry i)).1 ++ pull t p.delay ++ payload t p X ++ B := by
+    simp only [wrap,List.append_assoc,norm_append,hl,hr]
+    rw [hH,← List.append_assoc (norm 10 X p.lo).1,hd]
+    simp only [List.append_assoc]
+  have hp := pairs_outer_repetitions
+    ((norm 10 E (lowCarry i)).1 ++ pull t p.delay) [] (payload t p X) [] B 0 hb rfl
+  simp only [rp_zero,List.append_nil,List.reverse_nil,hy,hz] at hp
+  rw [inside,hnorm]
+  exact hp
+end OddReturn

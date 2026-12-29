@@ -1,0 +1,74 @@
+import W20Spatial.Shorten
+
+/-!
+An upper bound for a shortest accepted W20/scalar cap. Arbitrary positive
+combined margins at the two ends can be kept exactly as supplied.
+-/
+namespace W20Spatial
+open W20ScalarT240
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1800000
+
+private theorem margins (L M R : List Column) (w m n : Nat)
+    (hw : (L ++ M ++ R).length = w) (hl : L.length = m) (hr : R.length = n)
+    (i : Time) :
+    ((table (L ++ M ++ R)).getD i.val []).take m = row L i ∧
+    ((table (L ++ M ++ R)).getD i.val []).drop (w - n) = row R i := by
+  have hleft : (row L i).length = m := by rw [row,List.length_map,hl]
+  have hright : (row L i ++ row M i).length = w - n := by
+    simp only [row,List.length_append,List.length_map] at hw ⊢
+    omega
+  rw [table_at]
+  simp only [row,List.map_append] at *
+  constructor
+  · rw [List.append_assoc, ← hleft, List.take_left]
+  · rw [← hright,List.drop_left]
+
+/-- One common deletion of columns works for all times. The output carries
+both complete original margins, even when one margin has zero width. -/
+theorem compress_caps (w m n : Nat) (rows : List (List Nat)) (h : capsB w rows = true)
+    (hpos : 0 < m+n) (hfit : m+n ≤ w) :
+    ∃ (v : Nat) (ys : List (List Nat)), m+n ≤ v ∧ v ≤ w ∧ v < m+n+capacity ∧
+      capsB v ys = true ∧
+      (∃ ds : List Column, ds.Sublist (columns w rows) ∧ ds.length = v ∧ table ds = ys) ∧
+      ∀ i : Time, (ys.getD i.val []).take m = (rows.getD i.val []).take m ∧
+        (ys.getD i.val []).drop (v-n) = (rows.getD i.val []).drop (w-n) := by
+  let C := columns w rows
+  let L := C.take m
+  let M := (C.drop m).take (w-m-n)
+  let R := (C.drop m).drop (w-m-n)
+  have hc : C.length = w := columns_length w rows
+  have hL : L.length = m := by rw [List.length_take,hc]; omega
+  have hR : R.length = n := by
+    simp only [R,List.length_drop,hc]
+    omega
+  have hsplit : L ++ M ++ R = C := by
+    unfold L M R
+    rw [List.append_assoc,List.take_append_drop,List.take_append_drop]
+  have hw : (L ++ M ++ R).length = w := hsplit ▸ hc
+  have ht : table (L ++ M ++ R) = rows := by rw [hsplit]; exact table_columns w rows h
+  obtain ⟨D,hD,hd,ha⟩ := shorten_caps L M R (by omega) (by rwa [hw,ht])
+  let v := (L ++ D ++ R).length
+  have hs : (L ++ D ++ R).Sublist C := by
+    rw [← hsplit]
+    exact ((List.Sublist.refl _).append hD).append (List.Sublist.refl _)
+  have hv : v ≤ w := Nat.le_trans hs.length_le hc.le
+  have hv' : v = m+D.length+n := by simp only [v,List.length_append,hL,hR]
+  refine ⟨v,table (L ++ D ++ R),by omega,hv,by omega,ha,⟨_,hs,rfl,rfl⟩,?_⟩
+  intro i
+  have old := margins L M R w m n hw hL hR i
+  rw [ht] at old
+  have new := margins L D R v m n rfl hL hR i
+  exact ⟨new.1.trans old.1.symm,new.2.trans old.2.symm⟩
+
+theorem bounded_construction_iff :
+    Construction ↔ ∃ w rows, 23 ≤ w ∧ w < 23 + 160^120 ∧ capsB w rows = true := by
+  constructor
+  · rintro ⟨w,rows,hw,h⟩
+    obtain ⟨v,ys,hl,_,hu,ht,_⟩ := compress_caps w 23 0 rows h (by decide) hw
+    exact ⟨v,ys,hl,hu,ht⟩
+  · rintro ⟨w,rows,hw,_,h⟩
+    exact ⟨w,rows,hw,h⟩
+
+end W20Spatial

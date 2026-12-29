@@ -1,0 +1,121 @@
+import P196.Direct196Overflow.BinaryOrbit
+import P196.Direct196Overflow.MaskDecoder
+
+/-! Recover the one-run census of the same padded carry word and tie it
+to the independently checked weighted 196 population signature. -/
+
+namespace P196.Direct196Overflow.BinaryCore
+
+open Lychrel196 DecimalDigits FoldedDecimal
+open P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+open DecimalMass P196.Direct196Overflow.Population
+
+/-- Record each start of a run of ones at the zero preceding it. -/
+def begins (c : Nat → Nat) (i : Nat) : Nat :=
+  if c i = 0 ∧ c (i+1) = 1 then 1 else 0
+
+/-- Record each start which has at least two consecutive ones. -/
+def beginsLong (c : Nat → Nat) (i : Nat) : Nat :=
+  if c i = 0 ∧ c (i+1) = 1 ∧ c (i+2) = 1 then 1 else 0
+
+def runs (c : Nat → Nat) (L : Nat) : Nat := wordSum (begins c) L
+
+def longRuns (c : Nat → Nat) (L : Nat) : Nat := wordSum (beginsLong c) L
+
+private def shifted (c : Nat → Nat) (i : Nat) : Nat :=
+  if c (i+1) = 0 ∧ c (i+2) = 1 then 1 else 0
+
+private theorem shifted_eq (c : Nat → Nat) (L : Nat) (h : Code L c) :
+    wordSum (shifted c) L = runs c L := by
+  have hz : begins c 0 = 0 := by simp [begins,h.pad.2]
+  have hw : begins c L = 0 := by
+    have he := h.mirror (L+1) (by omega)
+    rw [Nat.sub_self,h.pad.1] at he
+    simp [begins,he]
+  have he := wordSum_shift (begins c) L
+  rw [wordSum,hz,hw,Nat.zero_add,Nat.add_zero] at he
+  exact he.symm
+
+private theorem atoms (q d c : Nat → Nat) (L : Nat) (h : Encodes L q c)
+    (hd : ∀ i, i < L → d i = digit c i) (i : Nat) (hi : i < L) :
+    (if d i = 5 then 1 else 0) = shifted c i + beginsLong c i ∧
+    (if q i = 5 then 1 else 0) = columnSum (shifted c) L i ∧
+    (if q i = 15 then 1 else 0) = columnSum (beginsLong c) L i ∧
+    (if q i = 10 then 1 else 0) + beginsLong c i = begins c i := by
+  have r0 := h.1.mirror (L-1-i) (by omega)
+  have r1 := h.1.mirror (L-1-i+1) (by omega)
+  have r2 := h.1.mirror (L-1-i+2) (by omega)
+  rw [show L+1-(L-1-i)=i+2 by omega] at r0
+  rw [show L+1-(L-1-i+1)=i+1 by omega] at r1
+  rw [show L+1-(L-1-i+2)=i by omega] at r2
+  have h0 := h.1.binary i (by omega)
+  have h1 := h.1.binary (i+1) (by omega)
+  have h2 := h.1.binary (i+2) (by omega)
+  have hn := h.1.avoid i hi
+  rw [h.2 i hi,hd i hi]
+  unfold columnSum reflected shifted begins beginsLong decode digit coeff
+  rw [r0,r1,r2]
+  rcases (show c i=0 ∨ c i=1 by omega) with a|a <;>
+    rcases (show c (i+1)=0 ∨ c (i+1)=1 by omega) with b|b <;>
+    rcases (show c (i+2)=0 ∨ c (i+2)=1 by omega) with z|z <;>
+    simp [a,b,z] at hn ⊢
+
+/-- Each run contributes one five and every longer run one more. The
+occurrences of 5 and 15 in the parent distinguish the two counts. -/
+theorem run_census (q d : Nat → Nat) (L : Nat) (h : Profile q d L) :
+    let c := port q L
+    occurrences d 5 L = runs c L + longRuns c L ∧
+    occurrences q 5 L = 2*runs c L ∧
+    occurrences q 15 L = 2*longRuns c L ∧
+    occurrences q 10 L + longRuns c L = runs c L := by
+  let c := port q L
+  have hc := profile_encodes q d L h
+  have hp := encodes_profile q c L hc
+  have ha := atoms q d c L hc (fun i hi => (h.digits i hi).trans (hp.digits i hi).symm)
+  have hs := shifted_eq c L hc.1
+  change occurrences d 5 L = runs c L + longRuns c L ∧
+    occurrences q 5 L = 2*runs c L ∧ occurrences q 15 L = 2*longRuns c L ∧
+    occurrences q 10 L + longRuns c L = runs c L
+  refine ⟨?_,?_,?_,?_⟩
+  · rw [← hs]
+    unfold occurrences longRuns
+    rw [← wordSum_add]
+    exact wordSum_congr _ _ _ (fun i hi => (ha i hi).1)
+  · rw [← hs,← wordSum_columns]
+    exact wordSum_congr _ _ _ (fun i hi => (ha i hi).2.1)
+  · unfold longRuns
+    rw [← wordSum_columns]
+    exact wordSum_congr _ _ _ (fun i hi => (ha i hi).2.2.1)
+  · unfold occurrences longRuns runs
+    rw [← wordSum_add]
+    exact wordSum_congr _ _ _ (fun i hi => (ha i hi).2.2.2)
+
+theorem run_mass (q d : Nat → Nat) (n L : Nat) (hd : Canonical n d L) (h : Profile q d L) :
+    digitSum n = 11 * (runs (port q L) L + longRuns (port q L) L) := by
+  rw [profile_mass n L q d hd h,(run_census q d L h).1]
+
+/-- At the original time s+N a sufficiently long window determines the
+sum of the two run counts. The locations of runs are not guessed. -/
+theorem run_decoder (s N L : Nat) (counts q d : Nat → Nat)
+    (hw : Window s N counts) (hd : Canonical (orbit 196 (s+N)) d L)
+    (h : Profile q d L) (hL : L ≤ 18*2^N) (H : Nat) :
+    accepts s N (signature counts N) L H = true ↔
+      H = runs (port q L) L + longRuns (port q L) L := by
+  rw [profile_decoder s N L counts q d hw hd h hL H,(profile_population q d L h).1,
+      (run_census q d L h).1]
+  omega
+
+/-- The parity of the half-population is exactly the parity of the
+number of singleton runs, which is the number of parent coefficients 10. -/
+theorem singleton_parity (q d : Nat → Nat) (L : Nat) (h : Profile q d L) :
+    occurrences d 5 L % 2 = occurrences q 10 L % 2 := by
+  obtain ⟨ha,_,_,hb⟩ := run_census q d L h
+  omega
+
+end P196.Direct196Overflow.BinaryCore

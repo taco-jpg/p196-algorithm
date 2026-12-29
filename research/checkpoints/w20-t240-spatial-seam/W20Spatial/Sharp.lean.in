@@ -1,0 +1,70 @@
+import W20Spatial.Filter
+
+/-!
+Two consecutive accepted, periodic spatial adjacencies with all three
+profiles legal. No suffix from the second profile can terminate. Thus
+ordinary adjacency, even with one more step of lookahead, misses this cut.
+-/
+namespace W20Spatial
+open W20ScalarT240
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2500000
+
+private def x8 (t : Nat) : Nat :=
+  ([2, 11, 3, 10, 1, 9, 9, 10] : List Nat).getD t 0
+
+private def y8 (t : Nat) : Nat :=
+  ([18, 9, 9, 13, 8, 9, 9, 18] : List Nat).getD t 0
+
+private def p8 (t : Nat) : Port :=
+  ([⟨0,0,2⟩, ⟨1,1,0⟩, ⟨0,0,7⟩, ⟨0,1,0⟩, ⟨0,0,1⟩, ⟨0,1,0⟩, ⟨0,0,1⟩, ⟨1,1,0⟩] : List Port).getD t ⟨0,0,0⟩
+
+private def q8 (t : Nat) : Port :=
+  ([⟨0,1,8⟩, ⟨1,0,0⟩, ⟨0,1,4⟩, ⟨1,1,0⟩, ⟨0,0,8⟩, ⟨0,1,0⟩, ⟨0,0,9⟩, ⟨1,1,0⟩] : List Port).getD t ⟨0,0,0⟩
+
+private def r8 (t : Nat) : Port :=
+  ([⟨1,0,1⟩, ⟨1,0,0⟩, ⟨0,1,0⟩, ⟨1,1,0⟩, ⟨0,0,1⟩, ⟨0,1,0⟩, ⟨0,0,9⟩, ⟨1,1,0⟩] : List Port).getD t ⟨0,0,0⟩
+
+private theorem block (i : Time) :
+    Step i.val (p8 (i.val%8)) (x8 (i.val%8)) (x8 ((tick i).val%8)) (q8 (i.val%8)) ∧
+    Step i.val (q8 (i.val%8)) (y8 (i.val%8)) (y8 ((tick i).val%8)) (r8 (i.val%8)) ∧
+    Valid i.val (r8 (i.val%8)) := by
+  have hn : (tick i).val%8 = (i.val%8 + 1)%8 := by dsimp only [tick]; omega
+  have ha : advance i.val = advance (i.val%8) := by unfold advance; split <;> split <;> omega
+  have hg : clock i.val = clock (i.val%8) := by unfold clock; split <;> split <;> omega
+  have he : i.val%8 = 0 ∨ i.val%8 = 1 ∨ i.val%8 = 2 ∨ i.val%8 = 3 ∨
+      i.val%8 = 4 ∨ i.val%8 = 5 ∨ i.val%8 = 6 ∨ i.val%8 = 7 := by omega
+  unfold Step Valid Legal Emit Bind
+  rw [hn,ha,hg]
+  rcases he with h|h|h|h|h|h|h|h <;> rw [h] <;> decide
+
+def exampleP : Profile := fun i => p8 (i.val%8)
+def exampleQ : Profile := fun i => q8 (i.val%8)
+def exampleR : Profile := fun i => r8 (i.val%8)
+
+theorem two_accepted_edges :
+    adjacentB exampleP exampleQ = true ∧ adjacentB exampleQ exampleR = true ∧
+    Good exampleP ∧ Good exampleQ ∧ Good exampleR := by
+  refine ⟨(adjacent_iff ..).mpr ⟨fun i => x8 (i.val%8),fun i => (block i).1⟩,
+    (adjacent_iff ..).mpr ⟨fun i => y8 (i.val%8),fun i => (block i).2.1⟩,
+    fun i => (block i).1.1,fun i => (block i).2.1.1,fun i => (block i).2.2⟩
+
+theorem rejected_pair : ¬ LocalOK exampleP exampleQ := by
+  intro h
+  have hz := h 2 (by decide) (by unfold Gate; decide)
+  exact (by decide : (exampleP (tick (tick (tick 2)))).hi ≠ 0) hz
+
+theorem no_suffix_from_example (qs : List Profile) :
+    walkB exampleQ qs = false :=
+  pair_rejection exampleP exampleQ two_accepted_edges.1 rejected_pair qs
+
+theorem no_legal_third (s : Profile) (hs : Good s) :
+    adjacentB exampleR s = false := by
+  cases ha : adjacentB exampleR s with
+  | false => rfl
+  | true =>
+    exact False.elim (rejected_pair
+      (no_three_arcs _ _ _ _ two_accepted_edges.1 two_accepted_edges.2.1 ha hs))
+
+end W20Spatial

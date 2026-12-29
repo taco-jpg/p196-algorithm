@@ -1,0 +1,132 @@
+import P196.Direct196Overflow.InteriorTransport
+
+namespace P196.Direct196Overflow.Interior
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+open P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+
+open P196.Direct196Inverse
+
+variable {r q d : Nat → Nat} {W L : Nat}
+
+/-- The four zero positions need no adjacency. Each of the two pairs
+straddles the parity classes, and the middle 9 lies between the pairs. -/
+def OppositePairs (q : Nat → Nat) (L : Nat) : Prop :=
+  ∀ a u j b v, a < u → u < j → j < b → b < v → v < L →
+    a%2 ≠ u%2 → b%2 ≠ v%2 → q a = 0 → q u = 0 → q b = 0 → q v = 0 → q j = 9 →
+    ∃ k, a < k ∧ k < v ∧ k ≠ j ∧ q k = 9
+
+theorem image_opposite_pairs (p : Profile q d L) (e : Image r q W L) :
+    OppositePairs q L := by
+  intro a u j b v ha hu hj hb hv hap hbp za zu zb zv h9
+  apply Classical.byContradiction
+  intro hnone
+  have only : ∀ i, a ≤ i → i ≤ v → i ≠ j → q i ≠ 9 := by
+    intro i hi hy hne hq
+    have x : i ≠ a := by intro h; rw [h,za] at hq; omega
+    have y : i ≠ v := by intro h; rw [h,zv] at hq; omega
+    exact hnone ⟨i,by omega,by omega,hne,hq⟩
+  have hw := e.width
+  have bitW := carry_bounded r W e.valid.2.2.1 W (by omega)
+  rcases (show carry r W = 0 ∨ carry r W = 1 by omega) with g|g
+  · simp only [nextWidth,g,ite_true] at hw
+    subst W
+    have h := parent_of_image e g
+    have left := aligned_opposite_zeros p h a u (by omega) (by omega) hap za zu
+      (fun i hi hk => only i hi (by omega) (by omega))
+    have right := aligned_opposite_zeros p h b v (by omega) hv hbp zb zv
+      (fun i hi hk => only i (by omega) (by omega) (by omega))
+    have before := aligned_interval p e g a j (by omega) (by omega)
+      (fun i hi hk => only i hi (by omega) (by omega))
+    have after := aligned_interval p e g (j+1) b (by omega) (by omega)
+      (fun i hi hk => only i (by omega) (by omega) (by omega))
+    exact aligned_break p e g j (by omega) h9 (before.mp left) (after.mpr right)
+  · simp only [nextWidth,g,Nat.one_ne_zero,if_false] at hw
+    cases j with
+    | zero => omega
+    | succ i =>
+      rcases growing_nine_neighbor p e g i (by omega) h9 with x|x
+      · exact only i (by omega) (by omega) (by omega) x
+      · exact only (i+2) (by omega) (by omega) (by omega) x
+
+/-- At a first nine the low comparison remains true and the high one fails. -/
+theorem first_flip (p : Profile q d L) (e : Image r q L L) (g : carry r L = 0)
+    (j : Nat) (hj : j < L) (h9 : q j = 9) (clear : ∀ i, i < j → q i ≠ 9) :
+    LowOK r q L (j+1) ∧ ¬ HighOK r q L (j+1) := by
+  have h := parent_of_image e g
+  obtain ⟨lo,hi⟩ := clean_prefix p h j (by omega) clear
+  have before : Aligned r q L j := by
+    unfold LowOK at lo
+    unfold HighOK at hi
+    unfold Aligned
+    rw [lo,hi]
+  have no := aligned_break p e g j hj h9 before
+  have x := (corrected p h j hj).2
+  have nh : ¬ HighOK r q L (j+1) := fun y => (x.mp y).mp lo h9
+  refine ⟨?_,nh⟩
+  have s := symbol p j hj
+  have z1 : port q L (j+1) = 1 := by omega
+  have z2 : port q L (j+1+1) = 1 := (show port q L (j+2) = 1 by omega)
+  have a := carry_bounded r L h.valid.2.2.1 (j+1) hj
+  have b := backCarry_bounded r L (j+1) h.valid.2.2.1
+  unfold Aligned at no
+  unfold HighOK at nh
+  unfold LowOK
+  omega
+
+/-- A zero at positive even distance after the first nine forces
+a second nine strictly between those positions. No double zero is needed. -/
+def FirstBarrier (q : Nat → Nat) (L : Nat) : Prop :=
+  ∀ j b, j < b → b < L → j%2 = b%2 →
+    (∀ i, i < j → q i ≠ 9) → q j = 9 → q b = 0 → ∃ i, j < i ∧ i < b ∧ q i = 9
+
+theorem image_first_barrier (p : Profile q d L) (e : Image r q W L) :
+    FirstBarrier q L := by
+  intro j b hj hb hpar clear h9 z
+  have hjb : j+1 < b := by omega
+  have hw := e.width
+  have bitW := carry_bounded r W e.valid.2.2.1 W (by omega)
+  rcases (show carry r W = 0 ∨ carry r W = 1 by omega) with g|g
+  · simp only [nextWidth,g,ite_true] at hw
+    subst W
+    apply Classical.byContradiction
+    intro hnone
+    have h := parent_of_image e g
+    obtain ⟨lo,hi⟩ := first_flip p e g j (by omega) h9 clear
+    obtain ⟨f,m⟩ := opposite_exchange p h (j+1) b (by omega) (by omega) (by omega)
+      (fun i hx hy hq => hnone ⟨i,hx,hy,hq⟩)
+    exact hi (m.mpr (zero_direction p h b hb z (f.mp lo)))
+  · simp only [nextWidth,g,Nat.one_ne_zero,if_false] at hw
+    cases j with
+    | zero =>
+      have h0 := (head_boundary q d L p).2.2.2.2
+      omega
+    | succ i =>
+      rcases growing_nine_neighbor p e g i (by omega) h9 with h|h
+      · exact False.elim (clear i (by omega) h)
+      · exact ⟨i+2,by omega,by omega,h⟩
+
+theorem orbit_barriers {n s : Nat} {x : Nat → Nat}
+    (hn : 0 < n) (hs : 1 ≤ s) (hx : Canonical (orbit n s) x L)
+    (p : Profile (columnSum x L) d L) :
+    OppositePairs (columnSum x L) L ∧ FirstBarrier (columnSum x L) L := by
+  cases s with
+  | zero => omega
+  | succ k =>
+    obtain ⟨r,W,e⟩ := physical_image (orbit_positive n hn k) hx
+    exact ⟨image_opposite_pairs p e,image_first_barrier p e⟩
+
+theorem actual196_barriers (t L : Nat) (x d : Nat → Nat)
+    (ht : 2 ≤ t) (hx : Canonical (orbit 196 (t-1)) x L)
+    (hd : Canonical (orbit 196 t) d L) (hn : carry (columnSum x L) L = 0)
+    (hg : carry (columnSum d L) L = 1) (hh : Palindrome (orbit 196 (t+1))) :
+    OppositePairs (columnSum x L) L ∧ FirstBarrier (columnSum x L) L :=
+  orbit_barriers (by decide : 0 < 196) (by omega : 1 ≤ t-1) hx
+    (actual196_profile t L x d (by omega) hx hd hn hg hh)
+
+end P196.Direct196Overflow.Interior

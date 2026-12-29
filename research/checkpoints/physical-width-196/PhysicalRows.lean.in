@@ -1,0 +1,109 @@
+import PrefixTransport
+
+/-! Finite input width for exact physical edges. The cover is required only
+on actual prefixes of the one admissible input row under consideration. -/
+namespace Fusion196.PhysicalWidth
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+
+def output (L : Nat) (q : Nat → Nat) : Word :=
+  foldPrefix (nextWidth q L) (nextColumns q L)
+
+/-- A restricted input observation can include an auxiliary guard. Only
+the primary DFA reads the output, including any extra emitted at the join. -/
+theorem physical_row {α : Type} {N : Nat} (I : Observer α) (M : DFA N)
+    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)
+    (cover : List (State × α × Fin N))
+    (mem : ∀ i, i ≤ L/2 → productAt I M q (actualState L q) i ∈ cover) :
+    ∃ D r, D < 2 * cover.length ∧ Admissible D r ∧
+      I.read (foldPrefix D r).pairs = I.read (foldPrefix L q).pairs ∧
+      inputCenter D r = inputCenter L q ∧
+      cell M (output D r) = cell M (output L q) := by
+  let p := actualState L q
+  have hp : Accepts L q p := actual_accepts L q ha
+  obtain ⟨m,f,cut,lt⟩ := bounded_cut _ _ cover mem
+  let D := 2*m+L%2
+  have path : Accepts D (q ∘ f) (p ∘ f) := (cut_accepts I M L q p hp cut).1
+  have had := reconstructed_admissible D (q ∘ f) (p ∘ f) path
+  have hs := (accepts_symmetrize D (q ∘ f) (p ∘ f)).2 path
+  obtain ⟨hin,hc,hout⟩ := cut_cells I M L q p hp cut
+  refine ⟨D, symmetrize D (q ∘ f), by unfold D; omega, had, ?_, ?_, ?_⟩
+  · rw [foldPrefix_symmetrize]
+    exact hin
+  · rw [inputCenter_symmetrize]
+    exact hc
+  · unfold output
+    rw [← accepting_output D _ _ had hs, pathOutput_symmetrize,
+        ← accepting_output L q p ha hp]
+    exact hout
+
+theorem dense_row {α : Type} {N : Nat} (I : Observer α) (M : DFA N)
+    (alphabet : List α) (all : ∀ a, a ∈ alphabet)
+    (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :
+    ∃ D r, D < 2 * (46 * (alphabet.length * N)) ∧ Admissible D r ∧
+      I.read (foldPrefix D r).pairs = I.read (foldPrefix L q).pairs ∧
+      inputCenter D r = inputCenter L q ∧
+      cell M (output D r) = cell M (output L q) := by
+  let cover := pairs Table.states (pairs alphabet (List.finRange N))
+  have mem (i : Nat) (hi : i ≤ L/2) : productAt I M q (actualState L q) i ∈ cover :=
+    mem_pairs (accepting_states_mem L q _ (actual_accepts L q ha) i hi)
+      (mem_pairs (all _) (in_range _))
+  have h := physical_row I M L q ha cover mem
+  simpa only [cover,pairs_length,Table.states_length,List.length_finRange] using h
+
+theorem guarded_row {K N : Nat} (G : DFA K) (M : DFA N)
+    (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :
+    ∃ D r, D < 2 * (46 * ((K * N) * N)) ∧ Admissible D r ∧
+      cell G (foldPrefix D r) = cell G (foldPrefix L q) ∧
+      cell M (foldPrefix D r) = cell M (foldPrefix L q) ∧
+      cell M (output D r) = cell M (output L q) := by
+  let alphabet := pairs (List.finRange K) (List.finRange N)
+  have all (a : Fin K × Fin N) : a ∈ alphabet := mem_pairs (in_range a.1) (in_range a.2)
+  obtain ⟨D,r,lt,had,hin,hc,hout⟩ :=
+    dense_row ((observe G).both (observe M)) M alphabet all L q ha
+  simp only [alphabet,pairs_length,List.length_finRange] at lt
+  have left : (cell G (foldPrefix D r)).1 = (cell G (foldPrefix L q)).1 :=
+    congrArg (fun z : Fin K × Fin N => z.1) hin
+  have right : (cell M (foldPrefix D r)).1 = (cell M (foldPrefix L q)).1 :=
+    congrArg (fun z : Fin K × Fin N => z.2) hin
+  exact ⟨D,r,lt,had, Prod.ext left hc, Prod.ext right hc,hout⟩
+
+def NarrowEdge {N : Nat} (M : DFA N) (u v : Cell N) : Prop :=
+  ∃ L q, L < 2 * (46 * (N * N)) ∧ Admissible L q ∧
+    u = cell M (foldPrefix L q) ∧ v = cell M (output L q)
+
+theorem edge_iff_width {N : Nat} (M : DFA N) (u v : Cell N) :
+    Edge M u v ↔ NarrowEdge M u v := by
+  constructor
+  · rintro ⟨L,q,ha,rfl,rfl⟩
+    obtain ⟨D,r,lt,had,hin,hc,hout⟩ :=
+      dense_row (observe M) M (List.finRange N) in_range L q ha
+    rw [List.length_finRange] at lt
+    have eq : cell M (foldPrefix D r) = cell M (foldPrefix L q) := Prod.ext hin hc
+    exact ⟨D,r,lt,had,eq.symm,hout.symm⟩
+  · rintro ⟨L,q,_,ha,hu,hv⟩
+    exact ⟨L,q,ha,hu,hv⟩
+
+def ClosedBelow {N : Nat} (M : DFA N) (bound : Nat) : Prop :=
+  ∀ L q, L < bound → Admissible L q → M.accepts (foldPrefix L q) → M.accepts (output L q)
+
+theorem closed_iff_width {N : Nat} (M : DFA N) :
+    Closed M ↔ ClosedBelow M (2 * (46 * (N * N))) := by
+  constructor
+  · exact fun h L q _ => h L q
+  · intro h L q ha hi
+    have e : Edge M (cell M (foldPrefix L q)) (cell M (output L q)) := ⟨L,q,ha,rfl,rfl⟩
+    obtain ⟨D,r,lt,had,hin,hout⟩ := (edge_iff_width M _ _).mp e
+    have transport (w z : Word) (he : cell M w = cell M z) :
+        M.accepts w ↔ M.accepts z := by
+      change M.final (cell M w).1 (cell M w).2 = true ↔ M.final (cell M z).1 (cell M z).2 = true
+      rw [he]
+    exact (transport _ _ hout).mpr (h D r lt had ((transport _ _ hin).mp hi))
+
+end Fusion196.PhysicalWidth

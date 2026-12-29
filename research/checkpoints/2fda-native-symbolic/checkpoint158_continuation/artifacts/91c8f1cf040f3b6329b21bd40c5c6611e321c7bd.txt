@@ -1,0 +1,231 @@
+function(raw,cfg,functions){
+ const H=eval("("+functions.hash_factory+")")(),D=eval("("+functions.declarations+")");
+ const E=(a,b)=>JSON.stringify(a)===JSON.stringify(b),T=o=>JSON.stringify(o,null,2)+"\n",clone=o=>JSON.parse(JSON.stringify(o));
+ const checks=[],directions=[];
+ const C=(name,condition,evidence)=>{checks.push({name,pass:!!condition,evidence:evidence===undefined?null:evidence});if(!condition)throw new Error("DATA failure: "+name);};
+ const pin=cfg.input_pins;
+ for(const [role,p] of Object.entries(pin)){C("complete input "+role,typeof raw[role]==="string"&&E(H(raw[role]),p),p);}
+ const J=k=>JSON.parse(raw[k]);
+ const current=raw.source002,original=raw.source001,parent=J("parent_contract"),parentClosure=J("parent_closure"),preparedClosure=J("closure002");
+ const boundary=J("boundary"),repair=J("sourcedelta002"),forward=J("forward002"),oldForward=J("forward001"),peer=J("parent_peer"),parentNative=J("parent_native"),failed=J("failedgate001"),plan=J("plan002");
+ const declarations=D(current,cfg.module,pin.source002,H),oldDeclarations=D(original,cfg.module,pin.source001,H);
+ const pub=declarations.filter(d=>d.kind==="theorem"&&d.visibility==="public"),priv=declarations.filter(d=>d.visibility==="private"),defs=declarations.filter(d=>d.kind==="def");
+ const prints=s=>[...s.matchAll(/^#print axioms (\S+)$/gm)].map(x=>x[1]);
+ const imports=s=>[...s.matchAll(/^import (.+)$/gm)].flatMap(x=>x[1].trim().split(/\s+/));
+ const options=s=>[...s.matchAll(/^set_option .+$/gm)].map(x=>x[0]);
+ C("current declaration partition",declarations.length===24&&pub.length===15&&priv.length===6&&defs.length===3,{declarations:declarations.length,public:pub.length,private:priv.length,definitions:defs.length});
+ C("current exact ordered prints",E(prints(current),pub.map(x=>x.name))&&prints(current).length===15,prints(current));
+ C("sole direct import",E(imports(current),[cfg.parent_module]),imports(current));
+ C("source options preserved",E(options(current),options(original)),options(current));
+ C("current source has no proof holes or unsafe declarations",!/\b(sorry|admit|native_decide|unsafe|axiom)\b/.test(current.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"")),{scope:"Lean source only; failed diagnostic sorryAx is intentionally retained separately."});
+ C("original source partition",oldDeclarations.length===24);
+ C("repair whole original text",repair.old_complete_text===original&&E(repair.old_source,pin.source001));
+ C("repair whole current text",repair.current_complete_text===current&&E(repair.current_source,pin.source002));
+ function replaceGroups(s,groups,reverse,label){
+  const order=reverse?[...groups].reverse():groups;
+  for(let i=0;i<order.length;i++){
+   const g=order[i],from=reverse?g.new:g.old,to=reverse?g.old:g.new;
+   C(label+" unique operand "+i,s.split(from).length-1===(g.occurrences||1),{from_pin:H(from),to_pin:H(to)});
+   s=s.split(from).join(to);
+  }return s;
+ }
+ const sourceForward=replaceGroups(original,repair.groups,false,"source forward"),sourceReverse=replaceGroups(current,repair.groups,true,"source reverse");
+ C("source forward whole identity",sourceForward===current);
+ C("source reverse whole identity",sourceReverse===original);
+ directions.push({name:"source_forward",result:H(sourceForward),expected:pin.source002},{name:"source_reverse",result:H(sourceReverse),expected:pin.source001});
+ C("only three literal source edits",repair.groups.length===3);
+ let changed=[];
+ declarations.forEach((d,i)=>{
+  const old=oldDeclarations[i];
+  C("declaration header "+d.name,d.name===old.name&&d.header===old.header,{old:old.span_pin,current:d.span_pin});
+  C("current exact declaration slice "+d.name,current.slice(d.start,d.end)===d.body&&E(H(d.body),d.span_pin));
+  if(d.body!==old.body)changed.push(d.name);
+ });
+ C("only observed proof body changed",E(changed,["actual_fourteen_four_seven_parameters"]),changed);
+ C("all prints preserved",E(prints(original),prints(current)));
+ C("source byte increase fifty",pin.source002.bytes-pin.source001.bytes===50);
+ C("failed original source and sole strict stage",E(failed.source,pin.source001)&&failed.status==="FAILED_FIVE_NINE_ELEVEN_STRICT"&&failed.stages.length===1&&failed.stages[0].exit_code===1&&failed.stages[0].status==="failed");
+ C("failed original exact diagnostic",E(failed.stages[0].log_pin,pin.failedlog001)&&[...raw.failedlog001.matchAll(/: error:/g)].length===2);
+ C("failed original no later proof invocation",failed.target_replay_invocations===0&&failed.target_imported_audit_invocations===0&&failed.parent_proof_invocations===0);
+ C("failed sorryAx remains rejected evidence",raw.failedlog001.includes("sorryAx")&&!current.includes("sorryAx"));
+ C("boundary current source and status",E(boundary.current_source,pin.source002)&&boundary.status==="CURRENT_NATIVE_TERMINAL_UNKNOWN_EXECUTOR_OFFLINE");
+ C("boundary observed stage remains unknown",boundary.last_observed_attempt.status==="RUNNING"&&boundary.last_observed_attempt.completed_stages.length===0&&boundary.current_native_objects.raw_identity===null);
+ C("boundary no object codec",boundary.new_object_encoding_invocations===0&&boundary.raw_decodes===0);
+ C("native plan exact source and closure",E(plan.source,pin.source002)&&E(plan.expected_parent_closure,pin.closure002));
+ C("native plan exact limits",E(plan.strict_limits,{cpu_seconds:1200,wall_seconds:1210,address_space_bytes:8589934592,threads:1}),plan.strict_limits);
+ C("native plan exact tool identities",plan.compiler.sha256==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"&&plan.checker.sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"&&plan.checker.commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f");
+ C("native plan allowed axiom policy",E(plan.allowed_axioms,["propext","Classical.choice","Quot.sound"]));
+ C("native plan no parents invoked",plan.required_parent_count===129&&plan.invocations.parent_proofs===0);
+ const env=J("envelope002");
+ C("current envelope full source bindings",E(env.source,pin.source002)&&E(env.closure,pin.closure002)&&E(env.plan,pin.plan002)&&E(env.driver,pin.driver002));
+ C("parent source contract exact source",E(parent.current_source,pin.parent_source)&&parent.complete_source===raw.parent_source);
+ C("parent actual peer joins",peer.status==="COMPLETE_INDEPENDENT_PASS4020"&&peer.counts.total===4020&&peer.counts.failed===0&&E(peer.current_source,pin.parent_source)&&E(peer.complete_current_contract,pin.parent_contract)&&E(peer.complete_current_completed_closure,pin.parent_closure));
+ C("parent actual peer no changes",E(peer.candidate_findings,[])&&E(peer.candidate_changes,[]));
+ C("parent actual native joins",parentNative.status==="PASSED_STRICT_REPLAY_IMPORTED11"&&E(parentNative.source,pin.parent_source)&&E(parentNative.object,peer.current_raw_object));
+ C("closed parent author reproduction reused",J("parent_author_reproduction").counts.checks===75&&J("parent_author_reproduction").counts.failed===0);
+ const inherited=parent.complete_defining_documents;
+ C("inherited full interface dimensions",inherited.length===18&&inherited.reduce((s,d)=>s+d.selected.length,0)===52);
+ const docs=clone(inherited);
+ for(const nd of cfg.appended_documents){
+  const old=nd.embedded_parent_document?inherited.find(x=>x.module===nd.embedded_parent_document):null;
+  const text=nd.input?raw[nd.input]:old.complete_source,source=nd.input?pin[nd.input]:old.source;
+  const all=D(text,nd.module,source,H);
+  const selected=nd.selected.map(name=>{
+   const found=all.filter(x=>x.name===name);
+   C("new interface unique "+nd.module+"."+name,found.length===1);
+   return {...found[0],qualified_name:name,usage:(nd.attribution_only||[]).includes(name)?"ATTRIBUTION_ONLY_TEMPLATE":"INVOKED_PUBLIC_INTERFACE"};
+  });
+  docs.push({role:nd.role,module:nd.module,source,complete_source:text,selected});
+ }
+ C("complete compact interfaces",docs.length===22&&docs.reduce((s,d)=>s+d.selected.length,0)===60&&new Set(docs.map(x=>x.source.blob)).size===21);
+ const allRows=new Map(preparedClosure.rows.map(r=>[r.module,r]));
+ docs.forEach((d,i)=>{
+  C("whole defining source "+i,E(H(d.complete_source),d.source),{module:d.module,source:d.source});
+  if(allRows.has(d.module))C("defining source exact current closure "+i,E(allRows.get(d.module).source,d.source));
+  else C("preserved attribution or standard defining source "+i,d.module.startsWith("Init.")||(i<inherited.length&&d.role==="donor_source"&&d.module==="P196.Actual196FourteenSourceEighteenOneGrowingModes"),{module:d.module,role:d.role,qualification:"Complete defining document is preserved; this is not a claimed current native import."});
+  for(const s of d.selected){
+   C("interface whole range "+i+":"+s.name,d.complete_source.slice(s.start,s.end)===s.body&&E(H(s.body),s.span_pin),{source:d.source,span:s.span_pin});
+   C("interface exact declaring identity "+i+":"+s.name,s.module===d.module&&E(s.source,d.source));
+  }
+ });
+ C("all inherited interface records unchanged",E(docs.slice(0,18),inherited));
+ const appended=docs.slice(18),docForward=inherited.concat(appended),docReverse=docs.slice(0,docs.length-appended.length);
+ C("whole interface append forward",E(docForward,docs));
+ C("whole interface append reverse",E(docReverse,inherited));
+ directions.push({name:"interface_append_forward",result:H(T(docForward)),expected:H(T(docs))},{name:"interface_append_reverse",result:H(T(docReverse)),expected:H(T(inherited))});
+ const oldDef=parent.complete_declarations.find(d=>d.name==="ElevenNineTwoEarlierHistory");
+ const newDef=declarations.find(d=>d.name==="ElevenNineTwoVOneIncomingRefinement");
+ const historyGroups=[
+  {old:"def ElevenNineTwoEarlierHistory\n",new:"def ElevenNineTwoVOneIncomingRefinement\n",occurrences:1},
+  {old:"      ElevenNineTwoRefinedCases e v s\n",new:"      ElevenNineTwoRefinedCases e v s ∧\n      (v = 1 → FiveNineElevenEightIncomingHistory (t-1) K f)\n",occurrences:1}
+ ];
+ const hForward=replaceGroups(oldDef.body,historyGroups,false,"same history forward"),hReverse=replaceGroups(newDef.body,historyGroups,true,"same history reverse");
+ C("whole same history append",hForward===newDef.body&&hReverse===oldDef.body);
+ directions.push({name:"same_history_forward",result:H(hForward),expected:newDef.span_pin},{name:"same_history_reverse",result:H(hReverse),expected:oldDef.span_pin});
+ C("full preserved original ports",newDef.body.includes("ElevenNineTwoPorts (columnSum d L) L e v n")&&newDef.body.includes("SameNongrowingFourStep t L d f K [11,9,2,8+e+9*v] s"));
+ C("reverse endpoint projects existing witnesses",declarations.find(x=>x.name==="eleven_nine_two_incoming_preserve_history").proof.includes("exact ⟨hports,f,K,s,hstep,hcases⟩"));
+ C("exact earlier history ages and width",declarations.find(x=>x.name==="FourteenThirteenSevenEarlierHistory").body.includes("((t-1)-1)")&&declarations.find(x=>x.name==="FourteenThirteenSevenEarlierHistory").body.includes("J+1 = H"));
+ const pcRows=parentClosure.rows;
+ C("exact current closure size",preparedClosure.rows.length===130&&pcRows.length===129&&preparedClosure.topological_order.length===130);
+ C("all prior whole source/object rows unchanged",E(preparedClosure.rows.slice(0,129),pcRows));
+ C("all prior topological order unchanged",E(preparedClosure.topological_order.slice(0,129),parentClosure.topological_order));
+ C("all prior project edges unchanged",E(preparedClosure.project_edges.slice(0,197),parentClosure.project_edges));
+ C("all prior standard edges unchanged",E(preparedClosure.standard_edges,parentClosure.standard_edges));
+ const order=new Map(preparedClosure.topological_order.map((m,i)=>[m,i]));
+ preparedClosure.rows.forEach((r,i)=>{
+  C("source/object row topology "+i,preparedClosure.topological_order[i]===r.module);
+  C("row source whole pin "+i,!!r.source?.blob&&r.source.sha256.length===64&&r.source.bytes>0);
+  if(i<129)C("prior exact object tuple "+i,!!r.object?.blob&&r.object.sha256.length===64&&r.object.bytes>0);
+  else C("current source object unresolved",r.module===cfg.module&&E(r.source,pin.source002)&&r.object===null&&E(r.imports,[cfg.parent_module]));
+ });
+ for(const [i,e] of preparedClosure.project_edges.entries()){
+  const [a,b]=Array.isArray(e)?e:[e.from,e.to];
+  C("project edge topology "+i,order.has(a)&&order.has(b)&&order.get(b)<order.get(a),{from:a,to:b});
+ }
+ C("new exact root project edge",E(preparedClosure.project_edges.at(-1),[cfg.module,cfg.parent_module]));
+ C("no missing imports",preparedClosure.missing_import_sources.length===0);
+ const closure=clone(preparedClosure);
+ closure.compact_packet_schema="AOneFiveNineEleven.CurrentClosure.v1";
+ closure.historical_pre_execution_closure=pin.closure002;
+ closure.historical_pre_execution_source_history=clone(preparedClosure.current_source_history);
+ closure.current_source_history={...closure.current_source_history,current_native_status:cfg.native_status,current_source_peer:cfg.source_peer_status,actual_offline_boundary:pin.boundary};
+ closure.current_execution_observation={status:cfg.native_status,raw_object:null,original_failed_source:pin.source001,original_failed_gate:pin.failedgate001,original_failed_log:pin.failedlog001,exact_repair:pin.sourcedelta002,offline_boundary:pin.boundary,last_observed_attempt:clone(boundary.last_observed_attempt),actual_source_reviewer:cfg.independent_reviewer,source_peer_status:cfg.source_peer_status};
+ closure.actual_parent_peer={review:pin.parent_peer,intake:pin.parent_peer_intake,index:pin.parent_peer_index,status:peer.status,reviewer:peer.reviewer};
+ function diff(a,b,path=[]){
+  if(E(a,b))return[];
+  if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)){
+   return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>{
+    const ha=Object.prototype.hasOwnProperty.call(a,k),hb=Object.prototype.hasOwnProperty.call(b,k);
+    if(!ha||!hb)return[{path:path.concat(k),before_exists:ha,after_exists:hb,before:ha?a[k]:null,after:hb?b[k]:null}];
+    return diff(a[k],b[k],path.concat(k));
+   });
+  }return[{path,before_exists:true,after_exists:true,before:a,after:b}];
+ }
+ function apply(o,ops,reverse){
+  let out=clone(o);
+  for(const x of reverse?[...ops].reverse():ops){
+   const expected=reverse?x.after:x.before,desired=reverse?x.before:x.after,ex=reverse?x.after_exists:x.before_exists,put=reverse?x.before_exists:x.after_exists;
+   let at=out;for(const k of x.path.slice(0,-1))at=at[k];const k=x.path.at(-1);
+   if(Object.prototype.hasOwnProperty.call(at,k)!==ex||(ex&&!E(at[k],expected)))throw Error("JSON direction operand mismatch "+x.path.join("."));
+   if(put)at[k]=clone(desired);else delete at[k];
+  }return out;
+ }
+ const closureOps=diff(preparedClosure,closure),clForward=apply(preparedClosure,closureOps,false),clReverse=apply(closure,closureOps,true);
+ C("whole closure direction forward",T(clForward)===T(closure));
+ C("whole closure direction reverse",T(clReverse)===raw.closure002);
+ directions.push({name:"closure_forward",result:H(T(clForward)),expected:H(T(closure))},{name:"closure_reverse",result:H(T(clReverse)),expected:pin.closure002});
+ C("supplied packets preserve cases",E(forward.cases,oldForward.cases)&&forward.cases.length===12&&forward.counts.forward_steps===16);
+ C("supplied packets preserve function body",forward.complete_function_body===oldForward.complete_function&&forward.complete_function==="def forward(q):"+oldForward.complete_function);
+ C("supplied source001 remains honest history",E(forward.source,pin.source001)&&forward.actual_orbit_membership_claims===0);
+ const forwardOps=diff(oldForward,forward),forwardObject=apply(oldForward,forwardOps,false),reverseObject=apply(forward,forwardOps,true);
+ C("forward metadata complete key set",E(Object.keys(forwardObject).sort(),Object.keys(forward).sort())&&E(Object.keys(reverseObject).sort(),Object.keys(oldForward).sort()));
+ const fp=Object.fromEntries(Object.keys(forward).map(k=>[k,forwardObject[k]])),fr=Object.fromEntries(Object.keys(oldForward).map(k=>[k,reverseObject[k]]));
+ C("whole forward metadata correction forward",T(fp)===raw.forward002);
+ C("whole forward metadata correction reverse",T(fr)===raw.forward001);
+ directions.push({name:"forward_metadata_forward",result:H(T(fp)),expected:pin.forward002},{name:"forward_metadata_reverse",result:H(T(fr)),expected:pin.forward001});
+ const forwardSteps=[];
+ function next(q){
+  const c=[0],digits=[];
+  for(const a of q){digits.push((a+c.at(-1))%10);c.push(Math.floor((a+c.at(-1))/10));}
+  if(c.at(-1))digits.push(c.at(-1));
+  const target=digits.map((v,i)=>v+digits[digits.length-1-i]);
+  return{source:q,source_width:q.length,actual_forward_carries:c,normalized_digits:digits,target,target_width:target.length,mode:c.at(-1)?"G":"NG"};
+ }
+ for(let i=0;i<forward.cases.length;i++){
+  const cs=forward.cases[i];
+  for(let j=0;j<cs.steps.length;j++){
+   const st=cs.steps[j],q=st.source,got=next(q);
+   C("supplied admissible word "+i+":"+j,q.length>=4&&q[0]>0&&q.every((v,k)=>Number.isInteger(v)&&0<=v&&v<=18&&v===q[q.length-1-k]&&(k!==q.length-1-k||v%2===0)));
+   C("supplied complete forward step "+i+":"+j,E(got,st),{source:q,target:got.target,mode:got.mode});
+   if(j)C("supplied adjacent full words "+i+":"+j,E(cs.steps[j-1].target,q));
+   forwardSteps.push({case:i,step:j,complete_step:got});
+  }
+ }
+ C("all explicit forward steps",forwardSteps.length===16);
+ const dispositions=cfg.mathematical_dispositions.map(([name,disposition])=>{
+  const d=declarations.find(x=>x.name===name);
+  C("complete declaration disposition "+name,!!d);
+  return{name,kind:d.kind,visibility:d.visibility,source:d.source,complete_header:d.header,complete_declaration:d.body,span:d.span_pin,disposition,classification:d.kind==="def"?"NEW_SAME_HISTORY_DEFINITION":"NEW_SYMBOLIC_SOURCE_CANDIDATE",native_status:cfg.native_status};
+ });
+ C("all declaration dispositions exactly ordered",E(dispositions.map(x=>x.name),declarations.map(x=>x.name)));
+ const inheritedQualifications={parent_contract:pin.parent_contract,whole_parent_scope:clone(parent.scope),parent_author_intake:pin.parent_author_intake,parent_author_index:pin.parent_author_index,parent_author_reproduction:pin.parent_author_reproduction,actual_parent_peer:{review:pin.parent_peer,intake:pin.parent_peer_intake,index:pin.parent_peer_index,status:peer.status,counts:peer.counts},native_parent:pin.parent_native,parent_canonical_admission:parent.canonical_admission,reproductions_repeated:0};
+ const sourceContract={
+  schema:"AOneFiveNineEleven.CompleteCompactSourceContract.v1",author:cfg.author,independent_reviewer:cfg.independent_reviewer,status:cfg.status,module:cfg.module,namespace:cfg.namespace,
+  current_source:pin.source002,complete_source:current,complete_declarations:declarations,public_endpoints:pub.map(x=>({name:x.name,qualified_name:cfg.namespace+"."+x.name,complete_header:x.header,span:x.span_pin})),
+  complete_defining_documents:docs,selected_interface_count:60,defining_document_records:22,unique_defining_documents:21,
+  defining_source_scopes:docs.map(d=>({module:d.module,role:d.role,source:d.source,scope:allRows.has(d.module)?"EXACT_CURRENT_IMPORT_SOURCE":d.module.startsWith("Init.")?"STANDARD_LIBRARY_DEFINING_SOURCE":"INHERITED_ATTRIBUTION_ONLY_OUTSIDE_CURRENT_IMPORT_GRAPH"})),
+  mathematical_dispositions:dispositions,exact_new_private_copies:[],
+  proof_template_attribution:{defining_module:"P196.Actual196FourteenSourceNineReturnSlice02",declaration:"actual_seven_eight_growing_predecessor",usage:"Canonical predecessor/mode layout only; no claim of exact body copy or imported invocation."},
+  same_history_refinement:{original:oldDef,current:newDef,groups:historyGroups,forward_exact:true,reverse_exact:true,retained_original_witnesses:["t","L","d","e","v","n","f","K","s"]},
+  inherited_qualifications:inheritedQualifications,original_failed_source:pin.source001,original_failed_gate:pin.failedgate001,original_failed_log:pin.failedlog001,exact_source_repair:pin.sourcedelta002,
+  current_closure:H(T(closure)),native_status:cfg.native_status,current_native_object:null,offline_boundary:pin.boundary,current_source_peer:{reviewer:cfg.independent_reviewer,status:cfg.source_peer_status,receipt:null},
+  supplied_forward:{packet:pin.forward002,original_packet:pin.forward001,complete_steps:16,cases:12,scope:"Explicit supplied forward words only; no inverse search or actual membership."},canonical_admission:"SEPARATE_PENDING",scope:cfg.scope
+ };
+ const history={
+  schema:"AOneFiveNineEleven.CompleteCurrentHistory.v1",author:cfg.author,current_source:pin.source002,
+  complete_original_source:original,complete_current_source:current,complete_source_repair:repair,
+  complete_failed_gate:failed,complete_failed_log:raw.failedlog001,complete_offline_boundary:boundary,
+  complete_original_scope:J("scope001"),complete_original_source_intake:J("sourceintake001"),complete_original_source_index:J("sourceindex001"),
+  complete_current_source_only_intake:J("sourceintake002"),complete_current_source_only_index:J("sourceindex002"),
+  complete_original_forward:oldForward,complete_corrected_forward:forward,complete_metadata_correction:J("metadatacorrection001"),
+  complete_metadata_correction_helper:J("metadatacorrectionhelper001"),original_native_plan:J("plan001"),current_native_plan:plan,
+  complete_pre_execution_closure:preparedClosure,current_closure:closure,
+  complete_current_native_envelope:env,complete_current_driver:raw.driver002,complete_current_driver_delta:J("driverdelta002"),
+  inherited_qualifications:inheritedQualifications,qualification:"Original NOT_STARTED/PENDING labels are preserved in their original texts. Current native outcome is UNKNOWN, not failure or success.",
+  current_status:cfg.status,new_native_invocations_by_this_builder:0,object_codec_invocations:0,closed_reproductions_repeated:0
+ };
+ const delta={
+  schema:"AOneFiveNineEleven.CompleteMetadataDirections.v1",source:{old:pin.source001,current:pin.source002,groups:repair.groups},
+  same_history_definition:{old:oldDef,current:newDef,groups:historyGroups},
+  defining_document_append:{old_records:inherited,appended_records:appended,current_records:docs},
+  closure:{old_pin:pin.closure002,current_pin:H(T(closure)),complete_old:preparedClosure,complete_current:closure,operations:closureOps},
+  forward_metadata:{old_pin:pin.forward001,current_pin:pin.forward002,operations:forwardOps,forward_top_level_key_order:Object.keys(forward),reverse_top_level_key_order:Object.keys(oldForward)},
+  directions,all_directions_exact:directions.every(x=>E(x.result,x.expected))
+ };
+ const scope={schema:"AOneFiveNineEleven.Scope.v1",author:cfg.author,current_source:pin.source002,current_status:cfg.status,dispositions:cfg.scope.map((s,i)=>({index:i+1,disposition:s})),inherited_qualifications:inheritedQualifications};
+ const fchecks={schema:"AOneFiveNineEleven.SuppliedForwardChecks.v1",packet:pin.forward002,complete_python_forward:functions.forward_python,complete_javascript_forward:next.toString(),cases:forward.cases,complete_step_checks:forwardSteps,counts:{cases:12,steps:16,failures:0,inverse_searches:0,orbit_membership_claims:0}};
+ C("all current directions exact",delta.all_directions_exact);
+ const audit={schema:"AOneFiveNineEleven.AuthorDataAudit.v1",author:cfg.author,current_source:pin.source002,status:"COMPLETE_DATA_PASS_NATIVE_UNKNOWN",counts:{DATA:checks.length,failed:checks.filter(x=>!x.pass).length,mathematical_dispositions:24,public_endpoints:15,scope:cfg.scope.length,inputs:Object.keys(pin).length,directions:directions.length},checks,directions};
+ const outputs={current_contract:T(sourceContract),current_closure:T(closure),complete_history:T(history),complete_metadata_delta:T(delta),supplied_forward_checks:T(fchecks),scope:T(scope),audit:T(audit)};
+ return{outputs,objects:{current_contract:sourceContract,current_closure:closure,complete_history:history,complete_parent_contract:parent},counts:audit.counts,directions};
+}

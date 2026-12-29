@@ -1,0 +1,137 @@
+import MixedRows
+
+/-! Each model of the numeric formula extends to the added cut clauses
+without changing any old atom. Conversely every extended model restricts
+to a model, so a refutation of selected augmented clauses is sound. -/
+
+namespace Agent104.DFASafety.NativeCNF.Reverse
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open NativeVendor NativeEncodingCompleteness FinitePrefixCertificate
+open Std.Sat
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+namespace MixedExtension
+open Std.Tactic.BVDecide
+variable {N K : Nat}
+
+def patch (v : Nat → Bool) (keep : Fin N → Bool) (i : Nat) : Bool :=
+  match (List.finRange N).find? (fun a => decide (fresh a = i)) with
+  | none => v i
+  | some a => keep a
+
+theorem patch_old (v : Nat → Bool) (keep : Fin N → Bool) (x : Atom N) :
+    patch v keep (number x) = v (number x) := by
+  unfold patch
+  cases he : (List.finRange N).find? (fun a => decide (fresh a = number x)) with
+  | none => rfl
+  | some a =>
+    exact False.elim (disjoint a x (of_decide_eq_true (List.find?_some he)))
+
+theorem patch_aux (v : Nat → Bool) (keep : Fin N → Bool) (a : Fin N) :
+    patch v keep (fresh a) = keep a := by
+  unfold patch
+  cases he : (List.finRange N).find? (fun b => decide (fresh b = fresh a)) with
+  | none =>
+    have h := List.find?_eq_none.mp he a (List.mem_ofFn.mpr ⟨a,rfl⟩)
+    exact False.elim (h (decide_eq_true rfl))
+  | some b =>
+    have hb := (fresh_eq b a).mp (of_decide_eq_true (List.find?_some he))
+    exact congrArg keep hb
+
+def extended (hn : 0 < N) : CNF Nat := numeric hn ++ extra hn
+
+theorem extend_model (hn : 0 < N) (v : Nat → Bool) (h : CNF.Sat v (numeric hn)) :
+    ∃ keep : Fin N → Bool, CNF.Sat (patch v keep) (extended hn) := by
+  obtain ⟨keep,hcut⟩ := Fusion196.Mixed.passing_exists_array_cut _ _ _
+    (numeric_certificate hn v h)
+  have ho : (patch v keep ∘ number : Atom N → Bool) = v ∘ number :=
+    funext (patch_old v keep)
+  have ha : (patch v keep ∘ fresh : Fin N → Bool) = keep :=
+    funext (patch_aux v keep)
+  refine ⟨keep,(sat_append _ _ _).mpr ⟨?_,(cut_iff hn _).mpr ?_⟩⟩
+  · rw [CNF.sat_def,eval_numeric,ho,← eval_numeric]
+    exact h
+  · rwa [ho,ha]
+
+theorem project (hn : 0 < N) (v : Nat → Bool) :
+    CNF.Sat v (numeric hn) ↔
+      ∃ w, CNF.Sat w (extended hn) ∧ ∀ x : Atom N, w (number x) = v (number x) := by
+  constructor
+  · intro hv
+    obtain ⟨keep,he⟩ := extend_model hn v hv
+    exact ⟨patch v keep,he,patch_old v keep⟩
+  · rintro ⟨w,hw,hold⟩
+    have eq : (w ∘ number : Atom N → Bool) = v ∘ number := funext hold
+    have hm := ((sat_append w (numeric hn) (extra hn)).mp hw).1
+    rw [CNF.sat_def,eval_numeric,← eq,← eval_numeric]
+    exact hm
+
+theorem extended_certificate (hn : 0 < N) (w : Nat → Bool) (h : CNF.Sat w (extended hn)) :
+    checkBooleanCertificate196 (decoded hn (w ∘ number))
+      (monitor (w ∘ number)) (cells (w ∘ number)) = true :=
+  numeric_certificate hn w ((sat_append w (numeric hn) (extra hn)).mp h).1
+
+theorem extended_unsat (hn : 0 < N) :
+    CNF.Unsat (extended hn) ↔ CNF.Unsat (numeric hn) := by
+  constructor
+  · intro h v
+    cases he : CNF.eval v (numeric hn) with
+    | false => rfl
+    | true =>
+      obtain ⟨k,hk⟩ := extend_model hn v he
+      exact False.elim (Bool.noConfusion ((h (patch v k)).symm.trans hk))
+  · intro h v
+    rw [extended,CNF.eval_append,h]
+    rfl
+
+theorem extended_iff (hn : 0 < N) :
+    CNF.Unsat (extended hn) ↔ ¬ HasCertificate N :=
+  (extended_unsat hn).trans (numeric_refutation_iff hn)
+
+def slice (c : CNF Nat) (ids : List (Fin c.length)) : CNF Nat :=
+  ids.map fun i => c.get i
+
+theorem slice_sat {v : Nat → Bool} {c : CNF Nat} (h : CNF.Sat v c)
+    (ids : List (Fin c.length)) : CNF.Sat v (slice c ids) := by
+  apply List.all_eq_true.mpr
+  intro cl hcl
+  obtain ⟨i,_,rfl⟩ := List.mem_map.mp hcl
+  exact List.all_eq_true.mp h _ (List.get_mem c i)
+
+def checkSlice (hk : 0 < K) (ids : List (Fin (extended hk).length))
+    (core : CNF Nat) (trace : Array LRAT.IntAction) : Bool :=
+  decide (core = slice (extended hk) ids) && LRAT.check trace core
+
+theorem slice_excludes (hk : 0 < K) (ids : List (Fin (extended hk).length))
+    (core : CNF Nat) (trace : Array LRAT.IntAction)
+    (ok : checkSlice hk ids core trace = true) (le : N ≤ K) :
+    ¬ HasCertificate N := by
+  obtain ⟨he,hl⟩ := Bool.and_eq_true_iff.mp ok
+  have hh : core = slice (extended hk) ids := of_decide_eq_true he
+  have hu : CNF.Unsat (extended hk) := by
+    intro v
+    cases hv : CNF.eval v (extended hk) with
+    | false => rfl
+    | true =>
+      have hs : CNF.Sat v core := hh.symm ▸ slice_sat hv ids
+      exact False.elim (Bool.noConfusion ((LRAT.check_sound _ _ hl v).symm.trans hs))
+  intro h
+  obtain ⟨B,raw,rb,pass⟩ := h
+  exact (numeric_refutation_iff B.positive).mp
+    (smaller_refuted hk ((extended_unsat hk).mp hu) B.positive le) ⟨B,raw,rb,pass⟩
+
+end MixedExtension
+
+end Agent104.DFASafety.NativeCNF.Reverse
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.MixedExtension.patch_old
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.MixedExtension.patch_aux
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.MixedExtension.extend_model
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.MixedExtension.project
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.MixedExtension.extended_certificate
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.MixedExtension.extended_unsat
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.MixedExtension.extended_iff
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.MixedExtension.slice_sat
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.MixedExtension.slice_excludes

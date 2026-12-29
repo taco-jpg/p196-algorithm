@@ -1,0 +1,97 @@
+import Cycle
+import W20Spatial.Inverse
+
+/-! A free odd terminal for the moving T240 frame.  Time 0 mod 4
+has one central coefficient, then none, none, and one.  At the first
+singleton the delayed low digit is consumed.  At the second the previous
+reflected digit is doubled.  No scalar value is preassigned. -/
+namespace OddReturn
+open Agent120.Neutral LatticeBand P8UniversalPump Rec0Rotation W20Spatial
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 600000
+set_option maxRecDepth 4000
+
+def pull (t d : Nat) : List Nat := if t % 4 = 0 then [d] else []
+def push (t d : Nat) : List Nat := if t % 4 = 2 then [d] else []
+
+def prev (i : Time) : Time := ⟨(i.val+239)%240, Nat.mod_lt _ (by decide)⟩
+
+def center (p : Profile) (i : Time) : List Nat :=
+  if i.val%4 = 0 then [(p i).delay + 10*(p i).hi - (p i).lo]
+  else if i.val%4 = 3 then [2*(p (prev i)).delay]
+  else []
+
+def payload (t : Nat) (a : Port) (X : List Nat) : List Nat :=
+  ((norm 10 X a.lo).1 ++ push t a.delay).drop (pull t a.delay).length
+
+/-- A complete local physical check, with a possible singleton X. -/
+def EndAt (t : Nat) (a : Port) (X Y : List Nat) : Prop :=
+  Valid t a ∧
+  X.length = (if t%4 = 0 ∨ t%4 = 3 then 1 else 0) ∧
+  (∀ x ∈ X, x ≤ 18 ∧ x%2 = 0) ∧
+  (norm 10 X a.lo).2 = a.hi ∧
+  (norm 10 X a.lo).1 ++ push t a.delay = pull t a.delay ++ payload t a X ∧
+  pairs (payload t a X) = Y
+
+def Closes (p : Profile) (C : Time → List Nat) : Prop :=
+  ∀ i, EndAt i.val (p i) (C i) (C (tick i))
+
+def Ends (p : Profile) : Prop := Closes p (center p)
+
+theorem unique_center (p : Profile) (C : Time → List Nat) (h : Closes p C) :
+    C = center p := by
+  funext i
+  obtain ⟨_,hl,_,hc,he,_⟩ := h i
+  by_cases hm : i.val%4 = 0
+  · simp only [hm,true_or,↓reduceIte] at hl
+    obtain ⟨x,hx⟩ := List.length_eq_one_iff.mp hl
+    have hs : i.val%4 ≠ 2 := by omega
+    simp only [hx,norm] at hc
+    simp only [hx,pull,push,hm,hs,↓reduceIte,norm,List.append_nil,
+      List.cons_append,List.nil_append,List.cons.injEq] at he
+    simp only [center,hm,↓reduceIte,hx,List.cons.injEq,and_true]
+    omega
+  by_cases hs : i.val%4 = 3
+  · have hp : (prev i).val % 4 = 2 := by unfold prev; dsimp; omega
+    have hz : (prev i).val % 4 ≠ 0 := by omega
+    have hn : (prev i).val % 4 ≠ 3 := by omega
+    have hk : tick (prev i) = i := by apply Fin.ext; simp only [tick,prev]; omega
+    obtain ⟨_,hl',_,_,_,he'⟩ := h (prev i)
+    simp only [hz,hn,or_self,↓reduceIte,List.length_eq_zero_iff] at hl'
+    rw [hk,hl'] at he'
+    have hpush : push (prev i).val (p (prev i)).delay = [(p (prev i)).delay] := if_pos hp
+    have hpull : pull (prev i).val (p (prev i)).delay = [] := if_neg hz
+    rw [payload,hpush,hpull] at he'
+    change [(p (prev i)).delay + (p (prev i)).delay] = C i at he'
+    rw [← he',center,if_neg hm,if_pos hs,Nat.two_mul]
+  · simp only [hm,hs,or_self,↓reduceIte,List.length_eq_zero_iff] at hl
+    simpa only [center,hm,hs,↓reduceIte] using hl
+
+theorem ends_iff (p : Profile) : Ends p ↔ ∃ C, Closes p C := by
+  refine ⟨fun h => ⟨center p,h⟩,?_⟩
+  rintro ⟨C,h⟩
+  rw [unique_center p C h] at h
+  exact h
+
+def endB (t : Nat) (a : Port) (X Y : List Nat) : Bool :=
+  decide (a.lo ≤ 1 ∧ a.hi ≤ 1 ∧ a.delay ≤ 9 ∧
+    (W20ScalarT240.clock t = 0 → a.delay = 0)) &&
+  decide (X.length = (if t%4 = 0 ∨ t%4 = 3 then 1 else 0)) &&
+  X.all (fun x => decide (x ≤ 18 ∧ x%2 = 0)) &&
+  decide ((norm 10 X a.lo).2 = a.hi) &&
+  decide ((norm 10 X a.lo).1 ++ push t a.delay = pull t a.delay ++ payload t a X) &&
+  decide (pairs (payload t a X) = Y)
+
+def endsB (p : Profile) : Bool :=
+  (List.finRange 240).all fun i => endB i.val (p i) (center p i) (center p (tick i))
+
+theorem endsB_iff (p : Profile) : endsB p = true ↔ Ends p := by
+  have hm (i : Fin 240) : i ∈ List.finRange 240 := by
+    refine List.mem_iff_getElem.mpr ⟨i.val, by simp, ?_⟩
+    rw [List.getElem_finRange]
+    rfl
+  simp only [endsB,List.all_eq_true,hm,true_implies,endB,
+    Bool.and_eq_true,decide_eq_true_eq,Ends,Closes,EndAt,Valid,Legal,and_assoc]
+
+end OddReturn

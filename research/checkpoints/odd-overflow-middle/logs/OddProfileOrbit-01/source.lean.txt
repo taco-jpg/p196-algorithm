@@ -1,0 +1,129 @@
+import P196.Direct196Overflow.OddProfileCut
+import P196.Direct196Overflow.BinaryFrontier
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+
+namespace P196.Direct196Overflow.OddProfile
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap
+open P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1500000
+set_option maxRecDepth 10000
+
+open NormalizationBridge DecimalWidthGrowth
+
+/-- Selection from the actual width. A zero two places before a ten at the
+odd center leaves exactly one middle value in each width branch. -/
+def Selected (s r q : Nat → Nat) (S R j : Nat) : Prop :=
+  q j = 10 → q (j-2) = 0 →
+    q (j-1) = 5 ∧
+    ((R = 2*j+1 ∧ r (j-2) = 9 ∧ r (j-1) = 12 ∧ r j = 4 ∧
+      carry r (j-2) = 1 ∧ carry r (j-1) = 1 ∧ carry r j = 1 ∧
+      carry r (j+1) = 0 ∧ carry r (j+2) = 1) ∨
+     (R = 2*j ∧ S = 2*j ∧ carry s S = 0 ∧ r 0 = 14 ∧
+      r (j-1) = 14 ∧ r j = 14 ∧ carry r j = 1))
+
+theorem select_middle (s r q d : Nat → Nat) (S R j : Nat) (hj : 3 ≤ j)
+    (h : Profile q d (2*j+1)) (hr : Admissible R r)
+    (hw : nextWidth r R = 2*j+1)
+    (hf : ∀ i, i < 2*j+1 → nextColumns r R i = q i)
+    (hs : Admissible S s) (hsw : nextWidth s S = R)
+    (hsf : ∀ i, i < R → nextColumns s S i = r i) :
+    Selected s r q S R j := by
+  intro hten hz
+  obtain ⟨hend,hjoint⟩ := joint_middle r q d R j (by omega) h hr hw hf
+  have h5 : q (j-1) = 5 := by unfold Ends at hend; omega
+  refine ⟨h5,?_⟩
+  rcases hjoint with ⟨hR,h0,hodd⟩ | ⟨hR,h1,heq,_⟩
+  · subst R
+    left
+    have hu := next_zero_no_overflow r _ _ h0 ((hf (j-2) (by omega)).trans hz)
+    have hp := (simultaneous_zero_carries r _ (j-2) hr (by omega) hu.1 hu.2).2
+    simp only [backCarry, show j-2+1=j-1 by omega, show 2*j+1-(j-1)=j+2 by omega] at hp
+    have he := column_equation r (j-2)
+    rw [hu.1, show j-2+1=j-1 by omega] at he
+    unfold OddRows at hodd
+    omega
+  · subst R
+    right
+    have hhead : r 0 = 14 := by
+      have ha := next_column_overflow_outer r _ hr.1 h1
+      rw [hf 0 (by omega), (head_boundary _ _ _ h).2.2.2.2] at ha
+      have hb := carry_bounded r _ hr.2.2.1 1 (by omega)
+      have hh := outer_small_no_overflow r _ hr
+      omega
+    have hs0 : carry s S = 0 := by
+      have hb := carry_bounded s S hs.2.2.1 S (by omega)
+      apply Classical.byContradiction
+      intro hn
+      have he := next_column_overflow_outer s S hs.1 (by omega)
+      rw [hsf 0 (by omega), hhead] at he
+      have hl := column_equation s 0
+      have hh := output_bounded s 0
+      have hc : carry s 0 = 0 := rfl
+      simp only [Nat.zero_add] at hl
+      omega
+    have hS : S = 2*j := by simpa only [nextWidth,hs0,if_true] using hsw
+    subst S
+    have hcut := (older_nongrowing_cut s r q d j hj h hr h1 hf hs hs0 hsf hten).2.2
+    omega
+
+private theorem active_map (n R L : Nat) (u p : Nat → Nat)
+    (hu : Canonical n u R) (hp : Canonical (step n) p L) :
+    nextWidth (columnSum u R) R = L ∧
+    ∀ i, i < L → nextColumns (columnSum u R) R i = columnSum p L i := by
+  obtain ⟨f,hf,hrep⟩ := representation_next n u (columnSum u R) R hu (fun _ _ => rfl)
+  obtain ⟨hw,hagree⟩ := DecimalPrefixObstruction.canonical_columns_agree _ f p _ _ hf hp
+  exact ⟨hw,fun i hi => (hrep i (by omega)).symm.trans (hagree i (by omega))⟩
+
+/-- Only the actual terminal source is supplied. The clock, width bound,
+three earlier canonical representations and every intervening active
+column map refer to this same occurrence. -/
+theorem actual196_odd_middle (t j : Nat) (d : Nat → Nat)
+    (hd : Canonical (orbit 196 t) d (2*j+1))
+    (ho : carry (columnSum d (2*j+1)) (2*j+1) = 1)
+    (hh : Palindrome (orbit 196 (t+1))) :
+    100 ≤ t ∧ 3 ≤ j ∧
+    ∃ (S R : Nat) (a u p : Nat → Nat),
+      Canonical (orbit 196 (t-3)) a S ∧ Canonical (orbit 196 (t-2)) u R ∧
+      Canonical (orbit 196 (t-1)) p (2*j+1) ∧
+      let s := columnSum a S
+      let r := columnSum u R
+      let q := columnSum p (2*j+1)
+      nextWidth s S = R ∧ (∀ i, i < R → nextColumns s S i = r i) ∧
+      nextWidth r R = 2*j+1 ∧ (∀ i, i < 2*j+1 → nextColumns r R i = q i) ∧
+      Profile q d (2*j+1) ∧ Joint r q R j ∧ Selected s r q S R j := by
+  have ht : 100 ≤ t := by
+    apply Classical.byContradiction
+    intro hn
+    exact no_palindrome_through_100 (t+1) (by omega) hh
+  obtain ⟨p,W,hp,hl,_⟩ := numeric196_width_bounds (t-1)
+  have hd1 : Canonical (step (orbit 196 (t-1))) d (2*j+1) := by
+    change Canonical (orbit 196 (t-1+1)) d _
+    rw [Nat.sub_add_cancel (by omega : 1 ≤ t)]
+    exact hd
+  have hx := step_palindrome_iff_overflow d _ hd.1 hd.2.1 hd.2.2.1 ho
+  rw [hd.2.2.2] at hx
+  obtain ⟨hn,hW⟩ := BinaryCore.previous_zero _ _ _ p d hp hd1 (hx.mp hh).1
+  subst W
+  have hj : 3 ≤ j := by omega
+  have h := actual196_profile t _ p d (by omega) hp hd hn ho hh
+  obtain ⟨u,R,hu,_⟩ := numeric196_width_bounds (t-2)
+  obtain ⟨a,S,ha,_⟩ := numeric196_width_bounds (t-3)
+  have hs := canonical_admissible _ _ _ ha
+  have hr := canonical_admissible _ _ _ hu
+  have hm := active_map _ S R a u ha (by
+    change Canonical (orbit 196 (t-3+1)) u R
+    rw [show t-3+1=t-2 by omega]
+    exact hu)
+  have hk := active_map _ R (2*j+1) u p hu (by
+    change Canonical (orbit 196 (t-2+1)) p (2*j+1)
+    rw [show t-2+1=t-1 by omega]
+    exact hp)
+  exact ⟨ht,hj,S,R,a,u,p,ha,hu,hp,hm.1,hm.2,hk.1,hk.2,h,
+    joint_middle _ _ _ _ _ (by omega) h hr hk.1 hk.2,
+    select_middle _ _ _ _ _ _ _ hj h hr hk.1 hk.2 hs hm.1 hm.2⟩
+
+end P196.Direct196Overflow.OddProfile

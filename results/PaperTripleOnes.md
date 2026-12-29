@@ -1,5 +1,5 @@
 # Triple-ones canonical-root classification and exact count
-**LEAN-VERIFIED.** Converts the paper theorem in [Agent12TripleOnesRoot.md](../reports/Agent12TripleOnesRoot.md).
+**LEAN-VERIFIED.** Converts the paper theorem in [Agent12TripleOnesRoot.md](../reports/obstructions/overflow-schedules/repeated-triple-overflow-root-obstruction.md).
 For every `r>=1`, `k>=1`, the decimal canonical root with time-rooted schedule `(111 0^r)^k` has a temporally closed first-column history exactly when `r=4`.
 The proof uses the existing exact `MultiCounterJunction.TStep` and `PaperRootRun.CanonicalRootColumn` semantics in both directions.
 The first triple forces coefficients `18,9,10,1`; a fifth zero cannot occur in any continuation.

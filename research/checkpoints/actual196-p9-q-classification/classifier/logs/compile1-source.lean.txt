@@ -1,0 +1,307 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+
+/-! Exact actual predecessor profiles for the three retained P prefixes
+[9,10,10,9,z], z = 7,8,9. The low and reflected carries belong to the
+same source word. No finite-rank exclusion or actual occurrence is assumed. -/
+namespace P196.Direct196Nongrowth.PNineTenTenNineQParents
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+
+def NongrowingProfile (q : Nat → Nat) (N z : Nat) : Prop :=
+  carry q N = 0 ∧ q 0 = 4 ∧ q 1 = 15 ∧ q 2 = 4 ∧
+  carry q 1 = 0 ∧ carry q 2 = 1 ∧ carry q 3 = 0 ∧
+  backCarry q N 1 = 1 ∧ backCarry q N 2 = 0 ∧
+  backCarry q N 3 = 1 ∧ backCarry q N 4 = 1 ∧
+  ((q 3 = 9 ∧ carry q 4 = 0 ∧
+      ((z=7 ∧ q 4=13 ∧ carry q 5=1 ∧ backCarry q N 5=1) ∨
+       (z=8 ∧ q 4=14 ∧ carry q 5=1 ∧ backCarry q N 5=0) ∨
+       (z=9 ∧ q 4=9 ∧ carry q 5=0 ∧ backCarry q N 5=1) ∨
+       (z=9 ∧ q 4=14 ∧ carry q 5=1 ∧ backCarry q N 5=1))) ∨
+    (q 3 = 14 ∧ carry q 4 = 1 ∧
+      ((z=7 ∧ q 4=13 ∧ carry q 5=1 ∧ backCarry q N 5=0) ∨
+       (z=8 ∧ q 4=13 ∧ carry q 5=1 ∧ backCarry q N 5=1) ∨
+       (z=9 ∧ q 4=14 ∧ carry q 5=1 ∧ backCarry q N 5=0))))
+
+def GrowingProfile (q : Nat → Nat) (N z : Nat) : Prop :=
+  carry q N = 1 ∧ q 0 = 18 ∧ carry q 1 = 1 ∧ backCarry q N 5 ≤ 1 ∧
+  ((q 1=1 ∧ carry q 2=0 ∧ backCarry q N 1=0 ∧
+      ((q 2=9 ∧ carry q 3=0 ∧ backCarry q N 2=0) ∨
+       (q 2=18 ∧ carry q 3=1 ∧ backCarry q N 2=1))) ∨
+    (q 1=10 ∧ carry q 2=1 ∧ backCarry q N 1=1 ∧
+      q 2=18 ∧ carry q 3=1 ∧ backCarry q N 2=1)) ∧
+  ((q 3=0 ∧ carry q 4=0 ∧ backCarry q N 3=0 ∧
+      ((q 4=z ∧ carry q 5=0 ∧ backCarry q N 4=0 ∧
+          (z=9 → backCarry q N 5=0)) ∨
+       (q 4=z+9 ∧ carry q 5=1 ∧ backCarry q N 4=1))) ∨
+    (q 2=18 ∧ q 3=9 ∧ carry q 4=1 ∧ backCarry q N 3=1 ∧
+      q 4=z+9 ∧ carry q 5=1 ∧ backCarry q N 4=1))
+
+private theorem fringe_carries (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hi : i < N) :
+    carry q (i+1) = (q i + carry q i) / 10 ∧
+      backCarry q N i = (q i + backCarry q N (i+1)) / 10 := by
+  have hIndex : N-1-i = N-(i+1) := by omega
+  simpa only [backCarry, hIndex] using
+    folded_carry_transition q N i hi hq.2.2.2.1
+
+private theorem nongrowing_equation (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hi : i < N) (hZero : carry q N = 0) :
+    nextColumns q N i + 10 * (carry q (i+1) + backCarry q N i) =
+      2 * q i + carry q i + backCarry q N (i+1) := by
+  have hIndex : N-1-i = N-(i+1) := by omega
+  simpa only [backCarry, hIndex] using
+    next_column_no_overflow q N i hi hq.2.2.2.1 hZero
+
+private theorem growing_equation (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hi0 : 0 < i) (hi : i < N)
+    (hGrow : carry q N = 1) :
+    nextColumns q N i + 10 * (carry q (i+1) + backCarry q N (i-1)) =
+      q i + q (i-1) + carry q i + backCarry q N i := by
+  have hIndex : N-(i-1) = N-i+1 := by omega
+  simpa only [backCarry, hIndex] using
+    next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hGrow
+
+private theorem scalar_ng0 (x c b : Nat) (hx : x ≤ 18) (hc : c ≤ 1)
+    (hb : b ≤ 1) (he : 9+10*c = 2*x+b)
+    (hl : c=x/10) (hr : 0=(x+b)/10) : x=4 ∧ c=0 ∧ b=1 := by omega
+
+private theorem scalar_ng1 (x c b : Nat) (hx : x ≤ 18) (hc : c ≤ 1)
+    (hb : b ≤ 1) (he : 10+10*(c+1) = 2*x+b)
+    (hl : c=x/10) (hr : 1=(x+b)/10) : x=15 ∧ c=1 ∧ b=0 := by omega
+
+private theorem scalar_ng2 (x c b : Nat) (hx : x ≤ 18) (hc : c ≤ 1)
+    (hb : b ≤ 1) (he : 10+10*c = 2*x+1+b)
+    (hl : c=(x+1)/10) (hr : 0=(x+b)/10) : x=4 ∧ c=0 ∧ b=1 := by omega
+
+private theorem scalar_ng3 (x c b : Nat) (hx : x ≤ 18) (hc : c ≤ 1)
+    (hb : b ≤ 1) (he : 9+10*(c+1) = 2*x+b)
+    (hl : c=x/10) (hr : 1=(x+b)/10) :
+    (x=9 ∧ c=0 ∧ b=1) ∨ (x=14 ∧ c=1 ∧ b=1) := by omega
+
+private theorem scalar_ng4_low (z x c b : Nat) (hz : z=7 ∨ z=8 ∨ z=9)
+    (hx : x ≤ 18) (hc : c ≤ 1) (hb : b ≤ 1)
+    (he : z+10*(c+1) = 2*x+b) (hl : c=x/10) (hr : 1=(x+b)/10) :
+    (z=7 ∧ x=13 ∧ c=1 ∧ b=1) ∨ (z=8 ∧ x=14 ∧ c=1 ∧ b=0) ∨
+    (z=9 ∧ x=9 ∧ c=0 ∧ b=1) ∨ (z=9 ∧ x=14 ∧ c=1 ∧ b=1) := by omega
+
+private theorem scalar_ng4_high (z x c b : Nat) (hz : z=7 ∨ z=8 ∨ z=9)
+    (hx : x ≤ 18) (hc : c ≤ 1) (hb : b ≤ 1)
+    (he : z+10*(c+1) = 2*x+1+b) (hl : c=(x+1)/10) (hr : 1=(x+b)/10) :
+    (z=7 ∧ x=13 ∧ c=1 ∧ b=0) ∨ (z=8 ∧ x=13 ∧ c=1 ∧ b=1) ∨
+    (z=9 ∧ x=14 ∧ c=1 ∧ b=0) := by omega
+
+private theorem scalar_g0 (x c b : Nat) (hx : x ≤ 18) (hc : c ≤ 1)
+    (hb : b ≤ 1) (he : 9+10*c=x+1) (hr : 1=(x+b)/10) :
+    x=18 ∧ c=1 := by omega
+
+private theorem scalar_g1 (x c b d : Nat) (hx : x ≤ 18) (hc : c ≤ 1)
+    (hb : b ≤ 1) (hd : d ≤ 1) (he : 10+10*(c+1)=x+18+1+b)
+    (hl : c=(x+1)/10) (hr : b=(x+d)/10) :
+    (x=1 ∧ c=0 ∧ b=0) ∨ (x=10 ∧ c=1 ∧ b=1) := by omega
+
+private theorem scalar_g2_low (x c b d : Nat) (hx : x ≤ 18) (hc : c ≤ 1)
+    (hb : b ≤ 1) (hd : d ≤ 1) (he : 10+10*c=x+1+b)
+    (hl : c=x/10) (hr : b=(x+d)/10) :
+    (x=9 ∧ c=0 ∧ b=0) ∨ (x=18 ∧ c=1 ∧ b=1) := by omega
+
+private theorem scalar_g2_high (x c b d : Nat) (hx : x ≤ 18) (hc : c ≤ 1)
+    (hb : b ≤ 1) (hd : d ≤ 1) (he : 10+10*(c+1)=x+10+1+b)
+    (hl : c=(x+1)/10) (hr : b=(x+d)/10) :
+    x=18 ∧ c=1 ∧ b=1 := by omega
+
+private theorem scalar_g3_nine (x c b d : Nat) (hx : x ≤ 18) (hc : c ≤ 1)
+    (hb : b ≤ 1) (hd : d ≤ 1) (he : 9+10*c=x+9+b)
+    (hl : c=x/10) (hr : b=(x+d)/10) (hp : 0=(9+b)/10) :
+    x=0 ∧ c=0 ∧ b=0 := by omega
+
+private theorem scalar_g3_eighteen (x c b d : Nat) (hx : x ≤ 18) (hc : c ≤ 1)
+    (hb : b ≤ 1) (hd : d ≤ 1) (he : 9+10*(c+1)=x+18+1+b)
+    (hl : c=(x+1)/10) (hr : b=(x+d)/10) :
+    (x=0 ∧ c=0 ∧ b=0) ∨ (x=9 ∧ c=1 ∧ b=1 ∧ d=1) := by omega
+
+private theorem scalar_g4_zero (z x c b d : Nat) (hz : z=7 ∨ z=8 ∨ z=9)
+    (hx : x ≤ 18) (hc : c ≤ 1) (hb : b ≤ 1) (hd : d ≤ 1)
+    (he : z+10*c=x+b) (hl : c=x/10) (hr : b=(x+d)/10) :
+    (x=z ∧ c=0 ∧ b=0 ∧ (z=9 → d=0)) ∨ (x=z+9 ∧ c=1 ∧ b=1) := by omega
+
+private theorem scalar_g4_nine (z x c d : Nat) (hz : z=7 ∨ z=8 ∨ z=9)
+    (hx : x ≤ 18) (hc : c ≤ 1) (hd : d ≤ 1)
+    (he : z+10*(c+1)=x+9+1+1) (hl : c=(x+1)/10) (hr : 1=(x+d)/10) :
+    x=z+9 ∧ c=1 := by omega
+
+/-- Complete raw source profile, including all five low and reflected carries. -/
+theorem raw_p_nine_ten_ten_nine_profile (q : Nat → Nat) (N z : Nat)
+    (hq : Admissible N q) (hN : 5 ≤ N) (hz : z=7 ∨ z=8 ∨ z=9)
+    (hWord : nextColumns q N 0=9 ∧ nextColumns q N 1=10 ∧
+      nextColumns q N 2=10 ∧ nextColumns q N 3=9 ∧ nextColumns q N 4=z) :
+    NongrowingProfile q N z ∨ GrowingProfile q N z := by
+  obtain ⟨h0,h1,h2,h3,h4⟩ := hWord
+  have hi (i : Nat) (h : i < 5) : i < N := Nat.lt_of_lt_of_le h hN
+  have hqB (i : Nat) (h : i < 5) : q i ≤ 18 := hq.2.2.1 i (hi i h)
+  have hcB (i : Nat) (h : i ≤ 5) : carry q i ≤ 1 :=
+    carry_bounded q N hq.2.2.1 i (Nat.le_trans h hN)
+  have hbB (i : Nat) : backCarry q N i ≤ 1 := backCarry_bounded q N i hq.2.2.1
+  have hc0 : carry q 0=0 := rfl
+  have hr0 := fringe_carries q N 0 hq (hi 0 (by decide))
+  have hr1 := fringe_carries q N 1 hq (hi 1 (by decide))
+  have hr2 := fringe_carries q N 2 hq (hi 2 (by decide))
+  have hr3 := fringe_carries q N 3 hq (hi 3 (by decide))
+  have hr4 := fringe_carries q N 4 hq (hi 4 (by decide))
+  by_cases hZero : carry q N=0
+  · left
+    have hb0 : backCarry q N 0=0 := by simpa only [backCarry,Nat.sub_zero] using hZero
+    have e0 := nongrowing_equation q N 0 hq (hi 0 (by decide)) hZero
+    have e1 := nongrowing_equation q N 1 hq (hi 1 (by decide)) hZero
+    have e2 := nongrowing_equation q N 2 hq (hi 2 (by decide)) hZero
+    have e3 := nongrowing_equation q N 3 hq (hi 3 (by decide)) hZero
+    have e4 := nongrowing_equation q N 4 hq (hi 4 (by decide)) hZero
+    simp only [h0,hb0,hc0,Nat.add_zero,Nat.zero_add] at e0 hr0
+    obtain ⟨q0,c1,b1⟩ := scalar_ng0 (q 0) (carry q 1) (backCarry q N 1)
+      (hqB 0 (by decide)) (hcB 1 (by decide)) (hbB 1) e0 hr0.1 hr0.2
+    simp only [h1,c1,b1,Nat.add_zero] at e1 hr1
+    obtain ⟨q1,c2,b2⟩ := scalar_ng1 (q 1) (carry q 2) (backCarry q N 2)
+      (hqB 1 (by decide)) (hcB 2 (by decide)) (hbB 2) e1 hr1.1 hr1.2
+    simp only [h2,c2,b2,Nat.add_zero] at e2 hr2
+    obtain ⟨q2,c3,b3⟩ := scalar_ng2 (q 2) (carry q 3) (backCarry q N 3)
+      (hqB 2 (by decide)) (hcB 3 (by decide)) (hbB 3) e2 hr2.1 hr2.2
+    simp only [h3,c3,b3,Nat.add_zero] at e3 hr3
+    have third := scalar_ng3 (q 3) (carry q 4) (backCarry q N 4)
+      (hqB 3 (by decide)) (hcB 4 (by decide)) (hbB 4) e3 hr3.1 hr3.2
+    rcases third with ⟨q3,c4,b4⟩ | ⟨q3,c4,b4⟩
+    · simp only [h4,c4,b4,Nat.add_zero] at e4 hr4
+      exact ⟨hZero,q0,q1,q2,c1,c2,c3,b1,b2,b3,b4,
+        Or.inl ⟨q3,c4,scalar_ng4_low z (q 4) (carry q 5) (backCarry q N 5)
+          hz (hqB 4 (by decide)) (hcB 5 (by decide)) (hbB 5) e4 hr4.1 hr4.2⟩⟩
+    · simp only [h4,c4,b4,Nat.add_zero] at e4 hr4
+      exact ⟨hZero,q0,q1,q2,c1,c2,c3,b1,b2,b3,b4,
+        Or.inr ⟨q3,c4,scalar_ng4_high z (q 4) (carry q 5) (backCarry q N 5)
+          hz (hqB 4 (by decide)) (hcB 5 (by decide)) (hbB 5) e4 hr4.1 hr4.2⟩⟩
+  · right
+    have hGrow : carry q N=1 := by
+      have hBit := carry_bounded q N hq.2.2.1 N (Nat.le_refl N)
+      omega
+    have hb0 : backCarry q N 0=1 := by simpa only [backCarry,Nat.sub_zero] using hGrow
+    have e0 := next_column_overflow_outer q N hq.1 hGrow
+    have e1 := growing_equation q N 1 hq (by decide) (hi 1 (by decide)) hGrow
+    have e2 := growing_equation q N 2 hq (by decide) (hi 2 (by decide)) hGrow
+    have e3 := growing_equation q N 3 hq (by decide) (hi 3 (by decide)) hGrow
+    have e4 := growing_equation q N 4 hq (by decide) (hi 4 (by decide)) hGrow
+    simp only [h0,hb0,hc0,Nat.add_zero,Nat.zero_add] at e0 hr0
+    obtain ⟨q0,c1⟩ := scalar_g0 (q 0) (carry q 1) (backCarry q N 1)
+      (hqB 0 (by decide)) (hcB 1 (by decide)) (hbB 1) e0 hr0.2
+    simp only [h1,q0,c1,hb0,Nat.add_zero,Nat.zero_add] at e1 hr1
+    have first := scalar_g1 (q 1) (carry q 2) (backCarry q N 1) (backCarry q N 2)
+      (hqB 1 (by decide)) (hcB 2 (by decide)) (hbB 1) (hbB 2) e1 hr1.1 hr1.2
+    have initial :
+        ((q 1=1 ∧ carry q 2=0 ∧ backCarry q N 1=0 ∧
+          ((q 2=9 ∧ carry q 3=0 ∧ backCarry q N 2=0) ∨
+           (q 2=18 ∧ carry q 3=1 ∧ backCarry q N 2=1))) ∨
+         (q 1=10 ∧ carry q 2=1 ∧ backCarry q N 1=1 ∧
+          q 2=18 ∧ carry q 3=1 ∧ backCarry q N 2=1)) := by
+      rcases first with ⟨q1,c2,b1⟩ | ⟨q1,c2,b1⟩
+      · simp only [h2,q1,c2,b1,Nat.add_zero,Nat.zero_add] at e2 hr2
+        exact Or.inl ⟨q1,c2,b1,scalar_g2_low (q 2) (carry q 3)
+          (backCarry q N 2) (backCarry q N 3) (hqB 2 (by decide))
+          (hcB 3 (by decide)) (hbB 2) (hbB 3) e2 hr2.1 hr2.2⟩
+      · simp only [h2,q1,c2,b1,Nat.add_zero,Nat.zero_add] at e2 hr2
+        exact Or.inr ⟨q1,c2,b1,scalar_g2_high (q 2) (carry q 3)
+          (backCarry q N 2) (backCarry q N 3) (hqB 2 (by decide))
+          (hcB 3 (by decide)) (hbB 2) (hbB 3) e2 hr2.1 hr2.2⟩
+    have second : (q 2=9 ∧ carry q 3=0 ∧ backCarry q N 2=0) ∨
+        (q 2=18 ∧ carry q 3=1 ∧ backCarry q N 2=1) := by
+      rcases initial with low | high
+      · exact low.2.2.2
+      · exact Or.inr high.2.2.2
+    have third : (q 3=0 ∧ carry q 4=0 ∧ backCarry q N 3=0) ∨
+        (q 2=18 ∧ q 3=9 ∧ carry q 4=1 ∧ backCarry q N 3=1 ∧ backCarry q N 4=1) := by
+      rcases second with ⟨q2,c3,b2⟩ | ⟨q2,c3,b2⟩
+      · simp only [h3,q2,c3,b2,Nat.add_zero,Nat.zero_add] at e3 hr3
+        have hp : 0=(9+backCarry q N 3)/10 := by simpa only [q2,b2] using hr2.2
+        exact Or.inl (scalar_g3_nine (q 3) (carry q 4) (backCarry q N 3)
+          (backCarry q N 4) (hqB 3 (by decide)) (hcB 4 (by decide))
+          (hbB 3) (hbB 4) e3 hr3.1 hr3.2 hp)
+      · simp only [h3,q2,c3,b2,Nat.add_zero,Nat.zero_add] at e3 hr3
+        have ht := scalar_g3_eighteen (q 3) (carry q 4) (backCarry q N 3)
+          (backCarry q N 4) (hqB 3 (by decide)) (hcB 4 (by decide))
+          (hbB 3) (hbB 4) e3 hr3.1 hr3.2
+        rcases ht with low | high
+        · exact Or.inl low
+        · exact Or.inr ⟨q2,high⟩
+    refine ⟨hGrow,q0,c1,hbB 5,initial,?_⟩
+    rcases third with ⟨q3,c4,b3⟩ | ⟨q2,q3,c4,b3,b4⟩
+    · simp only [h4,q3,c4,b3,Nat.add_zero,Nat.zero_add] at e4 hr4
+      exact Or.inl ⟨q3,c4,b3,scalar_g4_zero z (q 4) (carry q 5)
+        (backCarry q N 4) (backCarry q N 5) hz (hqB 4 (by decide))
+        (hcB 5 (by decide)) (hbB 4) (hbB 5) e4 hr4.1 hr4.2⟩
+    · simp only [h4,q3,c4,b3,b4,Nat.add_zero,Nat.zero_add] at e4 hr4
+      obtain ⟨q4,c5⟩ := scalar_g4_nine z (q 4) (carry q 5) (backCarry q N 5)
+        hz (hqB 4 (by decide)) (hcB 5 (by decide)) (hbB 5) e4 hr4.1 hr4.2
+      exact Or.inr ⟨q2,q3,c4,b3,q4,c5,b4⟩
+
+private theorem output_width_eight (p : Nat → Nat) (L z : Nat)
+    (hp : Admissible L p) (hL : 5 ≤ L) (hz : z=7 ∨ z=8 ∨ z=9)
+    (hWord : p 0=9 ∧ p 1=10 ∧ p 2=10 ∧ p 3=9 ∧ p 4=z) : 8 ≤ L := by
+  obtain ⟨h0,h1,h2,h3,h4⟩ := hWord
+  by_cases h5 : L=5
+  · have h := hp.2.2.2.1 1 (by omega)
+    have he : p 1=p 3 := by simpa only [h5] using h
+    omega
+  · by_cases h6 : L=6
+    · have h := hp.2.2.2.1 2 (by omega)
+      have he : p 2=p 3 := by simpa only [h6] using h
+      omega
+    · by_cases h7 : L=7
+      · have h := hp.2.2.2.1 2 (by omega)
+        have he : p 2=p 4 := by simpa only [h7] using h
+        omega
+      · omega
+
+/-- Supplied canonical predecessor/current rows; the full normalized map and
+both exact mode-dependent widths are retained together with the raw profiles. -/
+theorem canonical_p_nine_ten_ten_nine_q_parents
+    (n t : Nat) (ht : 1 ≤ t) (q p : Nat → Nat) (N L z : Nat)
+    (hq : Canonical (orbit n (t-1)) q N) (hp : Canonical (orbit n t) p L)
+    (hL : 5 ≤ L) (hz : z=7 ∨ z=8 ∨ z=9)
+    (hWord : columnSum p L 0=9 ∧ columnSum p L 1=10 ∧
+      columnSum p L 2=10 ∧ columnSum p L 3=9 ∧ columnSum p L 4=z) :
+    8 ≤ L ∧ 7 ≤ N ∧ nextWidth (columnSum q N) N=L ∧
+    (∀ i, i<L → nextColumns (columnSum q N) N i=columnSum p L i) ∧
+    ((N=L ∧ NongrowingProfile (columnSum q N) N z) ∨
+      (N+1=L ∧ GrowingProfile (columnSum q N) N z)) := by
+  have hTime : t-1+1=t := by omega
+  have hpStep : Canonical (step (orbit n (t-1))) p L := by
+    change Canonical (orbit n (t-1+1)) p L
+    rw [hTime]
+    exact hp
+  have hqa := NormalizationBridge.canonical_admissible (orbit n (t-1)) q N hq
+  have hpa := NormalizationBridge.canonical_admissible (orbit n t) p L hp
+  have hL8 := output_width_eight (columnSum p L) L z hpa hL hz hWord
+  obtain ⟨d,hd,hRepresentation⟩ := representation_next (orbit n (t-1)) q
+    (columnSum q N) N hq (fun _ _ => rfl)
+  obtain ⟨hWidth,hSame⟩ := DecimalPrefixObstruction.canonical_columns_agree
+    (step (orbit n (t-1))) d p (nextWidth (columnSum q N) N) L hd hpStep
+  have hMap : ∀ i, i<L → nextColumns (columnSum q N) N i=columnSum p L i := by
+    intro i hi
+    have hiNext : i<nextWidth (columnSum q N) N := by rw [hWidth]; exact hi
+    exact (hRepresentation i hiNext).symm.trans (hSame i hiNext)
+  have hN7 : 7 ≤ N := by
+    unfold nextWidth at hWidth
+    split at hWidth <;> omega
+  have hOut : nextColumns (columnSum q N) N 0=9 ∧ nextColumns (columnSum q N) N 1=10 ∧
+      nextColumns (columnSum q N) N 2=10 ∧ nextColumns (columnSum q N) N 3=9 ∧
+      nextColumns (columnSum q N) N 4=z := by
+    simpa only [hMap 0 (by omega),hMap 1 (by omega),hMap 2 (by omega),
+      hMap 3 (by omega),hMap 4 (by omega)] using hWord
+  have hProfile := raw_p_nine_ten_ten_nine_profile (columnSum q N) N z hqa (by omega) hz hOut
+  refine ⟨hL8,hN7,hWidth,hMap,?_⟩
+  rcases hProfile with noGrowth | growth
+  · have hEq : N=L := by simpa only [nextWidth,noGrowth.1,if_pos] using hWidth
+    exact Or.inl ⟨hEq,noGrowth⟩
+  · have hEq : N+1=L := by simpa only [nextWidth,growth.1,Nat.one_ne_zero,if_false] using hWidth
+    exact Or.inr ⟨hEq,growth⟩
+
+#print axioms raw_p_nine_ten_ten_nine_profile
+#print axioms canonical_p_nine_ten_ten_nine_q_parents
+end P196.Direct196Nongrowth.PNineTenTenNineQParents

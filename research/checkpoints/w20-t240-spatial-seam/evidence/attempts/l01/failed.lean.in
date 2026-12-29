@@ -1,0 +1,145 @@
+import W20Spatial.Inverse
+import W20Spatial.Code
+import CarryCut
+
+/-!
+A purely profile-level forbidden block at a stationary overflow. The
+following moving crop shifts the tracked pair by one position to the left.
+The contradiction itself is the previously checked two-column theorem.
+-/
+namespace W20Spatial
+open W20ScalarT240 PrefixCycleLift.TwoColumn
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2500000
+
+def Gate (p q : Profile) (i : Time) : Prop :=
+  (q i).lo = 0 ∧ (q i).delay = 3 + (q i).hi ∧
+  (p i).delay + (p i).lo = 7 ∧ (p (tick i)).lo = 0 ∧ (q (tick i)).hi = 1
+
+private theorem first_pair (t : Nat) (p q : Port) (x y : Nat)
+    (hg : clock t ≠ 0) (ha : advance t ≠ 1)
+    (hq : Valid t q) (he : Step t p x y q) :
+    (q.lo = 0 ∧ q.delay = 3 + q.hi ∧ p.delay + p.lo = 7) ↔ (x = 3 ∧ y = 10) := by
+  rcases he with ⟨⟨hl,_,_⟩,_,_,he,_,hem,hb⟩
+  have hh := hq.2.1
+  simp only [Emit,Bind,hg,ha,↓reduceIte] at hem hb
+  omega
+
+theorem gate_iff (p q : Profile) (x : Column) (i : Time)
+    (ht : i.val % 4 = 2) (hx : Link p x q) (hq : Good q) :
+    Gate p q i ↔ x i = 3 ∧ x (tick i) = 10 ∧
+      (p (tick i)).lo = 0 ∧ (q (tick i)).hi = 1 := by
+  have hg : clock i.val ≠ 0 := by unfold clock; split <;> omega
+  have ha : advance i.val ≠ 1 := by unfold advance; split <;> omega
+  have he := first_pair _ _ _ _ _ hg ha (hq i) (hx i)
+  unfold Gate
+  constructor
+  · rintro ⟨h₁,h₂,h₃,h₄,h₅⟩
+    obtain ⟨u,v⟩ := he.mp ⟨h₁,h₂,h₃⟩
+    exact ⟨u,v,h₄,h₅⟩
+  · rintro ⟨u,v,h₄,h₅⟩
+    obtain ⟨h₁,h₂,h₃⟩ := he.mpr ⟨u,v⟩
+    exact ⟨h₁,h₂,h₃,h₄,h₅⟩
+
+private theorem rise_still (t : Nat) (p q r s : Port) (x u : Nat) (a b : Pair)
+    (hg : clock t ≠ 0) (ha : advance t ≠ 1)
+    (hx : Step t p x u q) (hy : Step t q a.x b.x r) (hz : Step t r a.y b.y s)
+    (hs : s.hi ≤ 1) (hd : x = 3) : Rise 3 a b := by
+  obtain ⟨hp,_,_,hl,_,_,hb⟩ := hx
+  obtain ⟨_,_,_,hl',hh,he,hb'⟩ := hy
+  obtain ⟨_,_,_,_,hh',he',_⟩ := hz
+  simp only [Emit,Bind,hg,ha,↓reduceIte] at hb hb' he he'
+  have hzero : q.lo = 0 := by have := hp.1; omega
+  refine ⟨s.hi,hs,?_,?_⟩
+  · unfold outer inner
+    rw [← he,hb,hzero,Nat.add_zero,hd,hh',hh]
+  · unfold inner
+    rw [← he',hb',← hl',hzero,Nat.add_zero,hh']
+
+private theorem odd_one (t : Nat) (p q : Port) (x y : Nat)
+    (hg : clock t = 0) (ha : advance t ≠ 1)
+    (hx : Step t p x y q) (hd : x = 10) (hl : p.lo = 0) (hh : q.hi = 1) :
+    q.lo = 1 ∧ y = 1 := by
+  obtain ⟨_,_,_,hl',_,hem,_⟩ := hx
+  simp only [Emit,hg,ha,↓reduceIte] at hem
+  omega
+
+private theorem flat_pair (t : Nat) (q r s : Port) (b c : Pair)
+    (hg : clock t = 0) (ha : advance t ≠ 1)
+    (hy : Step t q b.x c.x r) (hz : Step t r b.y c.y s)
+    (hs : s.hi ≤ 1) (hl : q.lo = 1) (hh : q.hi = 1) : Flat 1 1 b c := by
+  obtain ⟨_,_,_,hl',hh',he,_⟩ := hy
+  obtain ⟨_,_,_,_,hh'',he',_⟩ := hz
+  simp only [Emit,hg,ha,↓reduceIte] at he he'
+  refine ⟨s.hi,hs,?_,?_,?_⟩
+  · unfold outer inner
+    rw [hh'',hh',hh]
+  · unfold inner
+    rw [← he,hl,hh'']
+  · rw [← he',← hl',hl]
+
+private theorem rise_move (t : Nat) (p q r s : Port) (x z : Nat) (c d : Pair)
+    (hg : clock t ≠ 0) (ha : advance t = 1)
+    (hx : Step t p x d.x q) (hy : Step t q c.x d.y r) (hz : Step t r c.y z s)
+    (hs : s.hi ≤ 1) (hd : x = 1) : Rise 1 c d := by
+  obtain ⟨hp,_,_,hl,_,_,hb⟩ := hx
+  obtain ⟨_,_,_,hl',hh,he,hb'⟩ := hy
+  obtain ⟨_,_,_,_,hh',he',_⟩ := hz
+  simp only [Emit,Bind,hg,ha,↓reduceIte,Nat.add_zero] at hb hb' he he'
+  have hzero : q.lo = 0 := by have := hp.1; omega
+  refine ⟨s.hi,hs,?_,?_⟩
+  · unfold outer inner
+    rw [← hb,← he,hzero,Nat.add_zero,hd,hh',hh,Nat.add_comm]
+  · unfold inner
+    rw [← hb',← he',← hl',hzero,Nat.add_zero,hh',Nat.add_comm]
+
+private theorem last_pair (t : Nat) (p q r : Port) (x y : Nat) (d : Pair)
+    (hx : Step t p d.x x q) (hy : Step t q d.y y r)
+    (hr : r.hi ≤ 1) (hh : p.hi = 1) : NeedsHigh d := by
+  refine ⟨r.hi,hr,?_⟩
+  unfold outer inner
+  rw [hy.2.2.2.2.1,hx.2.2.2.2.1,hh]
+
+/-- Three successive *spatial* links, with the same four arbitrary legal
+time profiles throughout. No global width or closed-path premise. -/
+theorem no_profile_gate_high (p q r s : Profile) (x y z : Column)
+    (hx : Link p x q) (hy : Link q y r) (hz : Link r z s) (hs : Good s)
+    (i : Time) (ht : i.val % 4 = 2) (h : Gate p q i) :
+    (p (tick (tick (tick i)))).hi = 0 := by
+  let j := tick i
+  let k := tick j
+  let l := tick k
+  have h2 : clock i.val ≠ 0 := by unfold clock; split <;> omega
+  have a2 : advance i.val ≠ 1 := by unfold advance; split <;> omega
+  have hj : j.val % 4 = 3 := by dsimp [j,tick]; omega
+  have hk : k.val % 4 = 0 := by dsimp [k,tick]; omega
+  have h3 : clock j.val = 0 := by unfold clock; split <;> omega
+  have a3 : advance j.val ≠ 1 := by unfold advance; split <;> omega
+  have h0 : clock k.val ≠ 0 := by unfold clock; split <;> omega
+  have a0 : advance k.val = 1 := by simp [advance,hk]
+  have hq : Good q := fun u => (hy u).1
+  obtain ⟨hxi,hxj,hlo,hhi⟩ := (gate_iff _ _ _ _ ht hx hq).mp h
+  have H := odd_one _ _ _ _ _ h3 a3 (hx j) hxj hlo hhi
+  let a : Pair := ⟨y i,z i,Nat.lt_succ_of_le (hy i).2.1,Nat.lt_succ_of_le (hz i).2.1⟩
+  let b : Pair := ⟨y j,z j,Nat.lt_succ_of_le (hy j).2.1,Nat.lt_succ_of_le (hz j).2.1⟩
+  let c : Pair := ⟨y k,z k,Nat.lt_succ_of_le (hy k).2.1,Nat.lt_succ_of_le (hz k).2.1⟩
+  let d : Pair := ⟨x l,y l,Nat.lt_succ_of_le (hx l).2.1,Nat.lt_succ_of_le (hy l).2.1⟩
+  have hA := rise_still _ _ _ _ _ _ _ a b h2 a2 (hx i) (hy i) (hz i) (hs i).2.1 hxi
+  have hB := flat_pair _ _ _ _ b c h3 a3 (hy j) (hz j) (hs j).2.1 H.1 hhi
+  have hC := rise_move _ _ _ _ _ _ _ c d h0 a0 (hx k) (hy k) (hz k) (hs k).2.1 H.2
+  change (p l).hi = 0
+  have hn : (p l).hi ≠ 1 := fun hh => no_rise3_rise1 a b c d hA hB hC
+    (last_pair _ _ _ _ _ _ d (hx l) (hy l) (hz l).1.2.1 hh)
+  have := (hx l).1.2.1
+  omega
+
+theorem no_three_arcs (p q r s : Profile)
+    (h₁ : adjacentB p q = true) (h₂ : adjacentB q r = true)
+    (h₃ : adjacentB r s = true) (hs : Good s)
+    (i : Time) (ht : i.val % 4 = 2) (h : Gate p q i) :
+    (p (tick (tick (tick i)))).hi = 0 :=
+  no_profile_gate_high p q r s _ _ _ (of_decide_eq_true h₁) (of_decide_eq_true h₂)
+    (of_decide_eq_true h₃) hs i ht h
+
+end W20Spatial

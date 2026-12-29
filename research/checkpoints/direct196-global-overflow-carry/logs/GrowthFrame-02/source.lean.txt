@@ -1,0 +1,134 @@
+import P196.Direct196Overflow.PrefixInverse
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+open DecimalMass
+
+
+/-- Surround an arbitrary width-W source with the symmetric pair of
+outer blocks [10,0] and [0,10], counted from the units end. -/
+def frame (r : Nat → Nat) (W i : Nat) : Nat :=
+  if i=0 then 10 else if i=1 then 0 else if i<W+2 then r (i-2)
+  else if i=W+2 then 0 else 10
+
+def paddedValue (m W : Nat) : Nat := 10^(W+4) + 100*m + 10
+
+def paddedDigits (p : Nat → Nat) (W i : Nat) : Nat :=
+  if i=0 then 0 else if i=1 then 1 else if i<W+2 then p (i-2)
+  else if i=W+4 then 1 else 0
+
+private theorem core_value (a r : Nat → Nat) (W : Nat)
+    (h : ∀ i, i<W → a (i+2)=r i) :
+    value a (W+2)=a 0+10*a 1+100*value r W := by
+  have e := value_congr (fun i => a (i+1+1)) r W h
+  rw [value_shift a (W+1),value_shift (fun i => a (i+1)) W,e]
+  change a 0 + 10 * (a 1 + 10 * value r W) = _
+  omega
+
+theorem frame_value (r : Nat → Nat) (W : Nat) :
+    value (frame r W) (W+4)=paddedValue (value r W) W := by
+  have hc := core_value (frame r W) r W (by
+    intro i hi
+    simp [frame,show i+2≠1 by omega,show i+2<W+2 by omega])
+  have h0 : frame r W 0=10 := rfl
+  have h1 : frame r W 1=0 := rfl
+  have h2 : frame r W (W+2)=0 := by simp [frame,show W+2≠1 by omega]
+  have h3 : frame r W (W+3)=10 := by
+    simp [frame,show W+3≠1 by omega,show ¬W+3<W+2 by omega]
+  rw [value,value,hc,h0,h1,h2,h3,paddedValue,Nat.pow_succ 10 (W+3)]
+  omega
+
+theorem padded_canonical (m W : Nat) (p : Nat → Nat) (hp : Canonical m p W) :
+    Canonical (paddedValue m W) (paddedDigits p W) (W+5) := by
+  have hc := core_value (paddedDigits p W) p W (by
+    intro i hi
+    simp [paddedDigits,show i+2≠1 by omega,show i+2<W+2 by omega])
+  have h0 : paddedDigits p W 0=0 := rfl
+  have h1 : paddedDigits p W 1=1 := rfl
+  have h2 : paddedDigits p W (W+2)=0 := by simp [paddedDigits,show W+2≠1 by omega]
+  have h3 : paddedDigits p W (W+3)=0 := by
+    simp [paddedDigits,show W+3≠1 by omega,show ¬W+3<W+2 by omega]
+  have h4 : paddedDigits p W (W+4)=1 := by
+    simp [paddedDigits,show W+4≠1 by omega,show ¬W+4<W+2 by omega]
+  refine ⟨by omega,?_,?_,?_⟩
+  · intro i hi
+    unfold paddedDigits
+    split
+    · decide
+    split
+    · decide
+    split
+    · apply hp.2.1; omega
+    split <;> decide
+  · change 0<paddedDigits p W (W+4)
+    rw [h4]; decide
+  · rw [value,value,value,hc,h0,h1,h2,h3,h4,hp.2.2.2,paddedValue]
+    omega
+
+theorem frame_admissible (r : Nat → Nat) (W : Nat) (h : Admissible W r) :
+    Admissible (W+4) (frame r W) := by
+  have hw := h.1
+  have a : frame r W 0=10 := rfl
+  have b : frame r W 1=0 := rfl
+  have c : frame r W (W+2)=0 := by simp [frame,show W+2≠1 by omega]
+  have d : frame r W (W+3)=10 := by
+    simp [frame,show W+3≠1 by omega,show ¬W+3<W+2 by omega]
+  have inner : ∀ i, 2≤i → i<W+2 → frame r W i=r (i-2) := by
+    intro i lo hi
+    simp [frame,hi,show i≠0 by omega,show i≠1 by omega]
+  refine ⟨by omega,by rw [a]; decide,?_,?_,?_⟩
+  · intro i hi
+    by_cases he : 2≤i ∧ i<W+2
+    · rw [inner i he.1 he.2]
+      exact h.2.2.1 _ (by omega)
+    have hh : i=0 ∨ i=1 ∨ i=W+2 ∨ i=W+3 := by omega
+    rcases hh with hh|hh|hh|hh
+    · rw [hh,a]; decide
+    · rw [hh,b]; decide
+    · rw [hh,c]; decide
+    · rw [hh,d]; decide
+  · intro i hi
+    by_cases he : 2≤i ∧ i<W+2
+    · rw [inner i he.1 he.2,inner (W+4-1-i) (by omega) (by omega)]
+      rw [show W+4-1-i-2=W-1-(i-2) by omega]
+      exact h.2.2.2.1 _ (by omega)
+    have hh : i=0 ∨ i=1 ∨ i=W+2 ∨ i=W+3 := by omega
+    rcases hh with hh|hh|hh|hh
+    · rw [hh,show W+4-1-0=W+3 by omega,a,d]
+    · rw [hh,show W+4-1-1=W+2 by omega,b,c]
+    · rw [hh,show W+4-1-(W+2)=1 by omega,c,b]
+    · rw [hh,show W+4-1-(W+3)=0 by omega,d,a]
+  · intro i hi hm
+    rw [inner i (by omega) (by omega)]
+    exact h.2.2.2.2 _ (by omega) (by omega)
+
+/-- Strip exactly the two outer pairs. The remaining active head must
+be positive to realize a canonical input of the prescribed width. -/
+theorem trim_frame (r : Nat → Nat) (W : Nat) (hw : 0<W) (h : Admissible (W+4) r)
+    (a : r 0=10) (b : r 1=0) (hp : 0<r 2) :
+    Admissible W (fun i => r (i+2)) ∧
+    value r (W+4)=paddedValue (value (fun i => r (i+2)) W) W := by
+  constructor
+  · refine ⟨hw,hp,fun i hi => h.2.2.1 (i+2) (by omega),?_,?_⟩
+    · intro i hi
+      change r (i+2) = r (W-1-i+2)
+      rw [h.2.2.2.1 (i+2) (by omega),show W+4-1-(i+2)=W-1-i+2 by omega]
+    · intro i hi hm
+      exact h.2.2.2.2 (i+2) (by omega) (by omega)
+  · have c := h.2.2.2.1 1 (by omega)
+    have d := h.2.2.2.1 0 (by omega)
+    rw [show W+4-1-1=W+2 by omega,b] at c
+    rw [show W+4-1-0=W+3 by omega,a] at d
+    have hc := core_value r (fun i => r (i+2)) W (fun _ _ => rfl)
+    rw [value,value,hc,a,b,← c,← d,paddedValue,Nat.pow_succ 10 (W+3)]
+    omega
+
+end P196.Direct196Overflow.CarryPartition

@@ -1,0 +1,84 @@
+import W20Spatial.Compact
+
+/-!
+Apply the smaller alphabet to the existing minimum-sublist theorem.
+Only profiles with a physical terminating suffix enter the cover. The
+choice of a preimage constructs a mathematical bound, not an enumerator.
+-/
+namespace W20Spatial
+open W20ScalarT240
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2500000
+
+private def Rep (n : Nat) (p : Profile) : Prop :=
+  (∃ xs : List Column, Trace xs p) ∧ compact p = n
+
+private noncomputable def restoreCode (n : Nat) : Nat := by
+  classical
+  exact if h : ∃ p, Rep n p then code (Classical.choose h) else 0
+
+private theorem restore_compact (xs : List Column) (p : Profile) (ht : Trace xs p) :
+    restoreCode (compact p) = code p := by
+  have h : ∃ q, Rep (compact p) q := ⟨p,⟨xs,ht⟩,rfl⟩
+  obtain ⟨⟨ys,hr⟩,he⟩ := Classical.choose_spec h
+  unfold restoreCode
+  rw [dif_pos h,compact_inj ys xs _ _ hr ht he]
+
+theorem smaller_cover (C R : List Column) :
+    ∃ b : List Nat, b.length = reducedCapacity ∧ Covers b C R := by
+  refine ⟨(List.range reducedCapacity).map restoreCode,by rw [List.length_map,List.length_range],?_⟩
+  intro es q _ ht
+  exact List.mem_map.mpr ⟨compact q,List.mem_range.mpr (compact_lt _ _ ht),restore_compact _ _ ht⟩
+
+theorem reduced_shorten (L C R : List Column) (p : Profile)
+    (ht : Trace (L ++ C ++ R) p) :
+    ∃ D : List Column, D.Sublist C ∧ D.length < reducedCapacity ∧ Trace (L ++ D ++ R) p := by
+  induction L generalizing p with
+  | nil =>
+    obtain ⟨b,hb,hc⟩ := smaller_cover C R
+    obtain ⟨D,hD,hl,hd⟩ := shorten_with_cover C R p b ht hc
+    rw [hb] at hl
+    exact ⟨D,hD,hl,hd⟩
+  | cons x xs ih =>
+    obtain ⟨q,hq,hs⟩ := ht
+    obtain ⟨D,hD,hl,hd⟩ := ih q hs
+    exact ⟨D,hD,hl,q,hq,hd⟩
+
+theorem reduced_caps (L C R : List Column) (hne : 0 < L.length + R.length)
+    (h : capsB (L ++ C ++ R).length (table (L ++ C ++ R)) = true) :
+    ∃ D : List Column, D.Sublist C ∧ D.length < 24704^60 ∧
+      capsB (L ++ D ++ R).length (table (L ++ D ++ R)) = true := by
+  obtain ⟨_,p,hp,ht⟩ := (caps_table_iff _).mp h
+  obtain ⟨D,hD,hl,hd⟩ := reduced_shorten L C R p ht
+  refine ⟨D,hD,hl,(caps_table_iff _).mpr ⟨?_,p,hp,hd⟩⟩
+  simp only [List.length_append]
+  omega
+
+theorem reduced_construction_iff :
+    Construction ↔ ∃ w rows, 23 ≤ w ∧ w < 23 + 24704^60 ∧ capsB w rows = true := by
+  constructor
+  · intro hc
+    obtain ⟨cs,hl,ha⟩ := construction_iff.mp hc
+    let L := cs.take 23
+    let C := cs.drop 23
+    have hL : L.length = 23 := by rw [List.length_take]; omega
+    have hs : L ++ C ++ [] = cs := by rw [List.append_nil]; exact List.take_append_drop _ _
+    obtain ⟨D,_,hd,h⟩ := reduced_caps L C [] (by omega) (by rw [hs]; exact (caps_table_iff cs).mpr ha)
+    refine ⟨_,_,?_,?_,h⟩ <;> simp only [List.length_append,List.length_nil,hL] <;> omega
+  · rintro ⟨w,rows,hw,_,h⟩
+    exact ⟨w,rows,hw,h⟩
+
+theorem reduced_packet_iff :
+    Construction ↔ ∃ ps : List Packet, 23 ≤ ps.length ∧ ps.length < 23 + 24704^60 ∧
+      filteredCertificateB ps = true := by
+  rw [reduced_construction_iff]
+  constructor
+  · rintro ⟨w,rows,hl,hu,h⟩
+    obtain ⟨ps,rfl,hp,_⟩ := certificate_complete w rows h
+    exact ⟨ps,hl,hu,by rwa [filteredCertificate_eq]⟩
+  · rintro ⟨ps,hl,hu,hp⟩
+    rw [filteredCertificate_eq] at hp
+    exact ⟨ps.length,readRows ps,hl,hu,certificate_sound ps hp⟩
+
+end W20Spatial

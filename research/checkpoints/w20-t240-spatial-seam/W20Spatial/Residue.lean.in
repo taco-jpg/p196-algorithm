@@ -1,0 +1,99 @@
+import W20Spatial.RecLimit
+
+/-!
+Deleting a matched interior pair of intervals leaves exactly the same
+initial coefficients of the raw word at every time. Passing to value
+modulo a power of ten preserves this assertion even before carrying.
+-/
+namespace W20Spatial.Realization
+open Agent120.Neutral LatticeBand P8UniversalPump Rec0Rotation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 2500000
+
+private theorem template_take (t : Fin 8) (q : Nat) (X : List Nat) (p : Nat)
+    (hp : p ≤ X.length) :
+    (template t q X).take (39+20*q+p) =
+      cap t ++ rp (tile t) q ++ X.take p := by
+  let Y := cap t ++ rp (tile t) q
+  have hy : Y.length = 39 + 20*q := by
+    simp only [Y,List.length_append,length_rp,(phase_bounds t).1,(phase_bounds t).2.1]
+  change (Y ++ X ++ rp (tile t).reverse q ++ (cap t).reverse).take (39+20*q+p) = Y ++ X.take p
+  rw [List.append_assoc Y X,List.append_assoc Y,← hy,List.take_append,List.append_assoc X,
+    List.take_append_of_le_length hp]
+
+private theorem value_take (p : Nat) (X : List Nat) :
+    val 10 X % 10^p = val 10 (X.take p) % 10^p := by
+  by_cases hp : p ≤ X.length
+  · have h := congrArg (val 10) (List.take_append_drop p X).symm
+    rw [val_append,List.length_take,Nat.min_eq_left hp] at h
+    rw [h,Nat.add_mul_mod_self_left]
+  · rw [List.take_of_length_le (by omega : X.length ≤ p)]
+
+private theorem same_run {F : Nat → List Nat} (hf : InnerCycle F)
+    {m u v : Nat} (hm : m ≤ u) (hu : u < v) (hv : 2*v+2 ≤ (F 1).length)
+    (he : profile F u = profile F v) (j i : Nat) (hj : j < 30) (hi : i < 8) :
+    (run (smaller F u v j) i).take (place j i+m) =
+        (run (F j) i).take (place j i+m) ∧
+    place j i+m ≤ (run (F j) i).length := by
+  have hn : 2*(place j i+v) ≤ (run (F j) i).length := by
+    rw [run_length,cycle_length hf j (by omega)]
+    unfold place
+    omega
+  have hlen := exc_length (X:=run (F j) i)
+    (a:=(run (F j) i).length-(place j i+v))
+    (b:=(run (F j) i).length-(place j i+u)) (by omega) (by omega)
+  refine ⟨?_,by omega⟩
+  rw [shorten_steps hf hu hv he j i hj (by omega),shave,
+    exc_take (by omega) (by omega),exc_take (by omega) (by omega)]
+
+private theorem word_at {F : Nat → List Nat} (hf : InnerCycle F)
+    (q k j i : Nat) (hq : 1 ≤ q) (hj : j < 30) (hi : i < 8) :
+    wordIter (240*k+8*j+i) (template 0 q (F 0)) =
+      template (phaseIter 0 i) (q+3*k+(j+9)/10-1) (run (F j) i) := by
+  rw [wordIter_add,wordIter_add,replay_blocks one_lifts (cycle_chain hf) q hq k,
+    replay_prefix one_lifts (cycle_chain hf) (q+3*k) (by omega) j (by omega)]
+  have ht := (run_aligned (cycle_bounds hf j (by omega)).1 i (by omega)).2.2
+    (q+3*k+(j+9)/10-1)
+  rw [Nat.sub_add_cancel (by omega : 1 ≤ q+3*k+(j+9)/10)] at ht
+  exact ht
+
+theorem matched_prefix {F : Nat → List Nat} (hf : InnerCycle F)
+    {m u v : Nat} (hm : m ≤ u) (hu : u < v) (hv : 2*v+2 ≤ (F 1).length)
+    (he : profile F u = profile F v) (q : Nat) (hq : 1 ≤ q) (n : Nat) :
+    (wordIter n (template 0 q (smaller F u v 0))).take (position q n m) =
+      (wordIter n (template 0 q (F 0))).take (position q n m) := by
+  let k := n/240
+  let j := n%240/8
+  let i := n%240%8
+  have hj : j < 30 := by unfold j; omega
+  have hi : i < 8 := by unfold i; omega
+  have hn : n = 240*k+8*j+i := by unfold k j i; omega
+  have hg := (shorten_cycle hf hu hv he).1
+  obtain ⟨ht,hb⟩ := same_run hf hm hu hv he j i hj hi
+  have hb' : place j i+m ≤ (run (smaller F u v j) i).length := by
+    have hlen := congrArg List.length ht
+    rw [List.length_take,List.length_take] at hlen
+    omega
+  have hp : position q n m = 39 + 20*(q+3*k+(j+9)/10-1) + (place j i+m) := by
+    unfold position place offset
+    omega
+  rw [hp,hn,word_at hg _ _ _ _ hq hj hi,word_at hf _ _ _ _ hq hj hi,
+    template_take _ _ _ _ hb',template_take _ _ _ _ hb,ht]
+
+def seed (F : Nat → List Nat) (q : Nat) := val 10 (template 0 q (F 0))
+
+def Agrees (m : Nat) (G F : Nat → List Nat) : Prop :=
+  ∀ q, 1 ≤ q → ∀ n, orbit 10 (seed G q) n % 10^(position q n m) =
+    orbit 10 (seed F q) n % 10^(position q n m)
+
+theorem matched_residues {F : Nat → List Nat} (hf : InnerCycle F)
+    {m u v : Nat} (hm : m ≤ u) (hu : u < v) (hv : 2*v+2 ≤ (F 1).length)
+    (he : profile F u = profile F v) : Agrees m (smaller F u v) F := by
+  intro q hq n
+  unfold seed
+  rw [orbit_wordIter,orbit_wordIter,value_take _ (wordIter n (template 0 q (smaller F u v 0))),
+    value_take _ (wordIter n (template 0 q (F 0))),matched_prefix hf hm hu hv he q hq n]
+
+end W20Spatial.Realization

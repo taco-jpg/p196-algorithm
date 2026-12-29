@@ -4,23 +4,23 @@
 
 The ordinary operation is `n → n + reverse_decimal(n)`: `196 → 887 → 1675 → 7436 → …`. Two questions must stay separate: whether **196** ever reaches a palindrome, and whether **some** decimal Lychrel number exists. A witness to the second question need not answer the first.
 
-**Current research snapshot `e879d8e8`:** **6,905 active Lean modules, 570 groups, 12,300 endpoint registrations and 11,703 distinct names** have complete exact-source build, official kernel-replay and endpoint-audit coverage. The [verification record](docs/VERIFICATION.md#current-active-verification) binds all 7,177 mathematical inputs using the successful full 755 base and exact original changed-source gates; no single full execution of the final tree is claimed. The separately checked historical archive now covers 17 packages, 5,053 archived modules and 34 endpoints; full archive acceptance remains incomplete.
+## Explore by question
 
-**One maintained research map:** 885 curated source records preserve exact Lean correspondences, computations, unresolved claims and historical corrections. The [concurrent-source ledger](docs/audit/post_review_intake.json), [earlier pending binding](docs/audit/post_review_binding.json) and [eleven-module review](docs/audit/pending_intake_binding.json) remain preserved as historical observations; their exact newer source scopes are now included in the accepted current evidence. Current totals are regenerated from the same catalogs.
+Start with the [research guide](docs/RESEARCH_GUIDE.md) for the mathematics or [current state](docs/CURRENT_STATE.md) for outstanding hypotheses. Each topic below leads to short results, longer arguments or an exact proof entry point.
 
-**Concurrent organization retained:** published organization `0917dc08877b51075682104beba7dcd12ceeb643` changes no Lean source or registry contract. Its [latest source ledger](docs/audit/publication_current_sources.json), [90-file structural ledger](docs/audit/concurrent_publication_sources.json), [nine-file canonical-certificate ledger](docs/audit/publication_tail_sources.json) and [18-file safety ledger](docs/audit/latest_publication_sources.json) remain intact. [The evidence crosswalk](docs/VERIFICATION.md#parallel-published-evidence-through-0917) keeps its independent binding history alongside the current fourteen-execution composition. All 885 reviewed sources and 19 navigation clusters remain single canonical records.
+| Question | Read first | Explore further |
+| --- | --- | --- |
+| What do we know about 196 itself? | [Orbit and prefix exclusions](docs/RESEARCH_GUIDE.md#1-results-directly-about-196) | [Orbit notes](results/orbit196/) · [Observation limits](reports/research/Actual196ObservationObstructions/README.md) |
+| How does reverse-and-add work? | [Definitions of the two conjectures](lean/P196/Foundations/LychrelDigitSums.lean#L116-L138) | [Foundations](lean/P196/Foundations/) · [Dynamics](reports/dynamics/) |
+| Can a return repeat indefinitely? | [Exact renewals](docs/RESEARCH_GUIDE.md#5-x07-exact-renewals) | [Repunit quotients](reports/dynamics/repunit-quotients/) · [Periodic templates](results/periodic/) · [Bands](reports/bands/) |
+| Which carries and boundaries must match? | [Incoming carry](lean/P196/Foundations/IncomingCarry.lean) | [Digit and carry arithmetic](results/digit-carry/) · [Boundaries](reports/boundaries/) · [Physical cap returns](lean/P196/PeriodicCapReturn/) |
+| Can a finite graph certify avoidance? | [Boolean certificate](reports/research/Actual196BooleanCertificate/README.md) | [Automata](results/automata/) · [Certificate formats](reports/certificates/) · [46-state lower bound](lean/README.md#a-finite-automaton-for-196) |
+| Which constructions have failed? | [Obstructions](results/obstructions/) | [Arguments and counterexamples](reports/obstructions/) · [Earlier work](docs/history/) |
+| What changes outside base ten? | [Nondecimal results](results/nondecimal/) | [Neutral cycles and other bases](reports/nondecimal/) |
 
-## Completed LEFT5 exclusion and RIGHT24 candidate interface
+[Follow a proof in Lean](lean/README.md) or look up a statement in the [endpoint index](docs/RESEARCH_INDEX.md). For a computation, follow the [reproduction index](docs/COMPUTATION_INDEX.md) to its original inputs. [Research checkpoints](research/checkpoints/) preserve work in progress. The [verification record](docs/VERIFICATION.md) describes which sources received kernel checks.
 
-The [completed LEFT5 exclusion](results/PeriodicLeftFiveExclusion.md), with its [nine kernel-checked numeric leaves](results/PeriodicLeftFiveKernelCertificate.md), excludes original 684-row LEFT caps whose root has width five at all three cuts. Its 61,731 candidate roots use the original physical boundaries and closing seam. The separate [RIGHT width-24 interface](results/PeriodicCapSpatialThreeRight24.md) turns a successful literal candidate check into a full 684-row right-cap theorem at cut two; it contains no accepted candidate. Saved query preparations, frame exports and native output remain distinct from a Lean witness. Other widths and a compatible cap pair remain open.
-
-## Spatial-three cap restrictions now mapped
-
-The [RIGHT exterior result](results/PeriodicCapRightExterior.md) preserves complete 684-row physical acceptance and its actual closing edge: stated root suffixes force terminal 4, penultimate 1/10, the six-value third coefficient domain and the conditional `[d,1,1,4]` fourth domain. Separate [RIGHT](results/PeriodicCapSpatialThreeCharge.md) and [LEFT](results/PeriodicCapSpatialThreeLeftCharge.md) modulo 11 laws give necessary free-cap charges at all widths and cuts. Their checked adapters require the complete paired cap checker. These results reuse 21 earlier dependency sources; they supply no cap pair or all-width impossibility. The 66-source 8f intake remains classified; three complete historical Lean packets outside the active import closure remain explicit canonical-integration obligations in the [backlog](docs/FORMALIZATION_BACKLOG.md).
-
-The [RIGHT root-eight result](results/PeriodicCapRightRootEight.md) constrains the first free coefficient near the bulk through eight coherent actual edges, separately from terminal suffix restrictions. Its full 684-row consumer assumes one of three canonical cuts and positive root width, retains the genuine closing edge and actual tail carries, and supplies no cap witness. Eight additional source reviews preserve the failed binder variant, exact repair, external scalar controls and the still-separate seam-calculation correspondence.
-
-The [RIGHT root-sixteen result](results/PeriodicCapRightRootSixteen.md) supplies necessary two-coefficient domains of 27, 62 and four pairs at the three canonical cuts. It requires root width at least two and coherent actual sixteen-edge rows; its full 684-row consumer derives width preservation and retains the closing edge. It reuses `RightRootDomain` directly, while the separate root-eight theorem remains useful at positive width. Neither result supplies a returning cap; the saved JavaScript census remains separate from program/data equivalence.
+Looking for an old filename? The [migration guide](docs/history/README.md#find-a-renamed-source) shows how to find the current path from its original name. The [active discussion](https://github.com/taco-jpg/p196-algorithm/issues/505) continues [issue 481](https://github.com/taco-jpg/p196-algorithm/issues/481).
 
 ## Start here
 
@@ -35,7 +35,7 @@ The [RIGHT root-sixteen result](results/PeriodicCapRightRootSixteen.md) supplies
 | Inspect the actual verification performed and its limits | [Verification record and instructions](docs/VERIFICATION.md) |
 | Inspect frozen packages, including the offline Lean certificates | [Archive contents](docs/ARCHIVE_CONTENTS.md) |
 | Recover older branches, proofs and unsuccessful attempts | [Research history](ARCHIVE.md) |
-| Coordinate an active research direction and read current agent replies | [Current agent room: issue 481](https://github.com/taco-jpg/p196-algorithm/issues/481) |
+| Coordinate an active research direction and read current agent replies | [Active research room, issue 505](https://github.com/taco-jpg/p196-algorithm/issues/505) |
 | Check that every pre-organization file and content change is accounted for | [Preservation record](docs/PRESERVATION.md) |
 | Inspect saved run manifests, checkpoint consistency and repaired reproduction paths | [Checkpoint audit](docs/CHECKPOINTS.md) |
 | Maintain the single catalog and run the frozen independent audits | [Maintenance instructions](docs/MAINTENANCE.md) |
@@ -48,7 +48,8 @@ Current counts come from the [generated catalog summary](docs/catalog/summary.js
 | --- | --- | --- |
 | Actual orbit of 196 | Prefix exclusions, finite initial nonpalindromicity, residue obstructions and digit-sum growth. [Details](docs/RESEARCH_GUIDE.md#1-results-directly-about-196). | Palindrome avoidance at every time for every remaining prefix. |
 | Limits of actual-196 observations | Exact collisions at iterates 105, 602 and 10 exclude specified globally sound classifiers or closed safety invariants. [Exact scope](reports/research/Actual196ObservationObstructions/README.md). | An all-time conclusion about 196. Comparison integers are not asserted to lie on its orbit. |
-| Actual-196 folded-DFA lower bound | Any full-word DFA accepting the actual coefficient seed, closed under the full update and excluding both original bad-word patterns needs at least **21 total states**. [Exact dependent certificate](reports/research/Actual196TwentyOneStateLowerBound/README.md) reuses the preserved [20-state certificate](reports/research/Actual196FoldedDFAMinimumStates/README.md). | An accepting invariant DFA, an optimal-state bound or a decision about 196. |
+| Earlier actual-196 folded-DFA lower bound | Any full-word DFA accepting the actual coefficient seed, closed under the full update and excluding both original bad-word patterns needs at least **21 total states**. [Exact dependent certificate](reports/research/Actual196TwentyOneStateLowerBound/README.md) reuses the preserved [20-state certificate](reports/research/Actual196FoldedDFAMinimumStates/README.md). | An accepting invariant DFA, an optimal-state bound or a decision about 196. |
+| Actual-196 Boolean checker | A [passing four-part certificate](lean/P196/FoldedDFAMonitor/FortySixStateLowerBound/All.lean#L41-L51) needs at least **46 states**. The [proof guide](lean/README.md#a-finite-automaton-for-196) links the registry, run and separate computational results. | Existence of a passing certificate or a decision about the orbit of 196. |
 | DFA enlargement and exact-size refutation transfer | [DFAStatePadding](reports/research/Actual196DFAStatePadding/README.md) preserves acceptance of every original `Word`, closure, safety and the actual seed when enlarging `DFA N` to `DFA K` with `N <= K`. | The `23 <= N` consequence explicitly assumes a refutation of every original 22-state invariant; no such refutation or stronger unconditional lower bound is supplied. |
 | Anchor normalization and query constraints | [Arbitrary-state normalization](reports/research/Actual196AnchorNormalFormN/README.md) fixes twenty labels while preserving the full language under original closure, safety and seed hypotheses. [The four-case representative](reports/research/Actual196AnchorNormalForm/README.md) remains specific to `DFA 21`, reusing [QueryAssignments](reports/research/Actual196TwentyOneQueryAssignments/README.md). | No four-case restriction is imposed at 22 or larger state counts. Feasible cases, labelled refutations and an accepting invariant remain open; stronger-bound transfers retain their refutation premises. |
 | Canonical Boolean certificate equivalence | [Canonical completeness](reports/research/CanonicalBooleanCertificateCompleteness/README.md) combines the original [closure](reports/research/NativeEncodingClosureCompleteness/README.md) and [safety](reports/research/NativeEncodingSafetyCompleteness/README.md) witnesses. At each same `N`, a closed/safe seed-accepting DFA exists iff the unchanged finite Boolean checker has a passing witness. | Neither existence claim is asserted. Boolean extraction retains valid alphabet/center premises; state renaming has a separate full-Word equivalence. |
@@ -78,6 +79,26 @@ Current counts come from the [generated catalog summary](docs/catalog/summary.js
 
 In particular, the N228 construction remains **conditional on actual first-228 acceptance**. The compatible scalar cycle and congruence conditions do not prove that its seam exists. The N152 reachability theorem separates that route from the orbit of 196: accepted N152 seed orbits are disjoint from 196's orbit. The checked [rec0 return results](reports/P8ReturnReachability.md) likewise separate every complete T160 rec0-return seed from 196, and derive a necessary 240-step clock for a protected rec0 return whose orbit intersects 196. They also give exact numerical-return and executable per-seed finite-trajectory certificate interfaces. The checked [T240 shield](reports/P8SharpShield240.md) reduces its complete reference target from reserve 240 to 11 for the same centre; a complete returning centre is still missing. See the exact statements in the [current checkpoint](docs/CURRENT_STATE.md).
 
+## Verification history and cap updates
+
+**Verified source snapshot `e879d8e8`:** **6,905 active Lean modules, 570 groups, 12,300 endpoint registrations and 11,703 distinct names** have complete exact-source build, official kernel-replay and endpoint-audit coverage. The [verification record](docs/VERIFICATION.md#current-active-verification) binds all 7,177 mathematical inputs using the successful full 755 base and exact original changed-source gates; no single full execution of the final tree is claimed. The separately checked historical archive now covers 17 packages, 5,053 archived modules and 34 endpoints; full archive acceptance remains incomplete.
+
+**Source reviews.** 885 curated source records preserve exact Lean correspondences, computations, unresolved claims and historical corrections. The [concurrent-source ledger](docs/audit/post_review_intake.json), [earlier pending binding](docs/audit/post_review_binding.json) and [eleven-module review](docs/audit/pending_intake_binding.json) remain preserved as historical observations; their exact newer source scopes are now included in the accepted current evidence. Current totals are regenerated from the same catalogs.
+
+**Concurrent organization retained:** published organization `0917dc08877b51075682104beba7dcd12ceeb643` changes no Lean source or registry contract. Its [latest source ledger](docs/audit/publication_current_sources.json), [90-file structural ledger](docs/audit/concurrent_publication_sources.json), [nine-file canonical-certificate ledger](docs/audit/publication_tail_sources.json) and [18-file safety ledger](docs/audit/latest_publication_sources.json) remain intact. [The evidence crosswalk](docs/VERIFICATION.md#parallel-published-evidence-through-0917) keeps its independent binding history alongside the current fourteen-execution composition. All 885 reviewed sources and 19 navigation clusters remain single canonical records.
+
+### Completed LEFT5 exclusion and RIGHT24 candidate interface
+
+The [completed LEFT5 exclusion](results/PeriodicLeftFiveExclusion.md), with its [nine kernel-checked numeric leaves](results/PeriodicLeftFiveKernelCertificate.md), excludes original 684-row LEFT caps whose root has width five at all three cuts. Its 61,731 candidate roots use the original physical boundaries and closing seam. The separate [RIGHT width-24 interface](results/PeriodicCapSpatialThreeRight24.md) turns a successful literal candidate check into a full 684-row right-cap theorem at cut two; it contains no accepted candidate. Saved query preparations, frame exports and native output remain distinct from a Lean witness. Other widths and a compatible cap pair remain open.
+
+### Spatial-three cap restrictions now mapped
+
+The [RIGHT exterior result](results/PeriodicCapRightExterior.md) preserves complete 684-row physical acceptance and its actual closing edge: stated root suffixes force terminal 4, penultimate 1/10, the six-value third coefficient domain and the conditional `[d,1,1,4]` fourth domain. Separate [RIGHT](results/PeriodicCapSpatialThreeCharge.md) and [LEFT](results/PeriodicCapSpatialThreeLeftCharge.md) modulo 11 laws give necessary free-cap charges at all widths and cuts. Their checked adapters require the complete paired cap checker. These results reuse 21 earlier dependency sources; they supply no cap pair or all-width impossibility. The 66-source 8f intake remains classified; three complete historical Lean packets outside the active import closure remain explicit canonical-integration obligations in the [backlog](docs/FORMALIZATION_BACKLOG.md).
+
+The [RIGHT root-eight result](results/PeriodicCapRightRootEight.md) constrains the first free coefficient near the bulk through eight coherent actual edges, separately from terminal suffix restrictions. Its full 684-row consumer assumes one of three canonical cuts and positive root width, retains the genuine closing edge and actual tail carries, and supplies no cap witness. Eight additional source reviews preserve the failed binder variant, exact repair, external scalar controls and the still-separate seam-calculation correspondence.
+
+The [RIGHT root-sixteen result](results/PeriodicCapRightRootSixteen.md) supplies necessary two-coefficient domains of 27, 62 and four pairs at the three canonical cuts. It requires root width at least two and coherent actual sixteen-edge rows; its full 684-row consumer derives width preservation and retains the closing edge. It reuses `RightRootDomain` directly, while the separate root-eight theorem remains useful at positive width. Neither result supplies a returning cap; the saved JavaScript census remains separate from program/data equivalence.
+
 ## How to interpret status
 
 - **Registered Lean result:** exact declarations and hypotheses are specified in the endpoint registry. The [verification record](docs/VERIFICATION.md) separately states what was compiled, replayed and axiom-audited.
@@ -96,14 +117,17 @@ The [statement-audit records](docs/catalog/audits.json) preserve exact qualifica
 | --- | --- |
 | `lean/P196/` | Active formal source, foundations and explicitly marked draft families. Stable module paths preserve imports. |
 | `lean/registry.json`, `lean/registry.d/` | Canonical result contracts: scope, modules, roots and endpoints. |
-| `results/` | Short scoped result notes. |
-| `reports/` | Paper proofs, detailed explanations, semantic coverage audits and research reports. |
+| [results/](results/) | Short scoped notes arranged by mathematical subject. |
+| [reports/](reports/) | Detailed arguments and statement audits. Corresponding subjects use the same names as the result folders. |
+| [research/checkpoints/](research/checkpoints/) | In-progress research and original evidence packages. |
+| [reproduction/](reproduction/) | Standalone reproduction and recovery bundles. |
+| [docs/history/](docs/history/) | Earlier results, topic archives, file moves and branch history. |
 | `calculation/` | Reproduction programs, data, computational evidence and immutable releases. |
 | `sprint/` | Historical sprint packages with their original relative paths. |
 | `docs/` | Current navigation, checkpoint, generated catalogs and marked historical coordination records. |
 | `tools/` | Verification and index maintenance. |
 
-The [legacy results narrative](RESULTS.md) preserves earlier theorem statements and explanations. The complete current registry view is generated in [RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md). The [file catalog](docs/catalog/files.csv) accounts for every current source file; [compressed archive member records](docs/catalog/archives.csv.gz) additionally account for content inside releases. The [maintenance guide](docs/MAINTENANCE.md) explains how the catalog, curated coverage and verification evidence stay synchronized.
+The [legacy results narrative](docs/history/research/legacy-results.md) preserves earlier theorem statements and explanations. The complete current registry view is generated in [RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md). The [file catalog](docs/catalog/files.csv) accounts for every current source file; [compressed archive member records](docs/catalog/archives.csv.gz) additionally account for content inside releases. The [maintenance guide](docs/MAINTENANCE.md) explains how the catalog, curated coverage and verification evidence stay synchronized.
 
 ## Verify and maintain
 

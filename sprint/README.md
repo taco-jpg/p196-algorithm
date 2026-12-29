@@ -2,7 +2,7 @@
 
 Each `sprint/agent-NN/` folder holds the report (`REPORT.md`), scripts and small data of one Claude sprint agent
 (pull requests #261–#265, #267, #287, merged on 2026-10-24). Their Lean files are registered results under
-`lean/P196/Sprint/AgentNN/` and are listed in [RESULTS.md](../RESULTS.md) ("Sprint agent results").
+`lean/P196/Sprint/AgentNN/` and are listed in [the legacy results narrative](../docs/history/research/legacy-results.md) ("Sprint agent results").
 
 | Folder | Topic | Lean result |
 | --- | --- | --- |

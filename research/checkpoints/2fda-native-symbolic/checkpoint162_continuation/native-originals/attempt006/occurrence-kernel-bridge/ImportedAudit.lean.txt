@@ -1,0 +1,11 @@
+import P196.Actual196BandOccurrence.KernelBridge
+#check @Actual196BandOccurrence.at000000
+#print axioms Actual196BandOccurrence.at000000
+#check @Actual196BandOccurrence.join_orbit
+#print axioms Actual196BandOccurrence.join_orbit
+#check @Actual196BandOccurrence.decimalDigit_bounded
+#print axioms Actual196BandOccurrence.decimalDigit_bounded
+#check @Actual196BandOccurrence.value_decimalDigit
+#print axioms Actual196BandOccurrence.value_decimalDigit
+#check @Actual196BandOccurrence.canonical_decimalDigit
+#print axioms Actual196BandOccurrence.canonical_decimalDigit

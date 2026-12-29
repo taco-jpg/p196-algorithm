@@ -1,0 +1,70 @@
+/-! The right-language quotient used for the dead output state. -/
+namespace P196CompactTerminal
+
+def run (next : S → A → S) (q : S) (letters : List A) : S :=
+  letters.foldl next q
+
+def Live (next : S → A → S) (final : S → C → Bool) (q : S) : Prop :=
+  ∃ letters center, final (run next q letters) center = true
+
+theorem dead_step (next : S → A → S) (final : S → C → Bool)
+    {q : S} (a : A) (h : ¬ Live next final q) : ¬ Live next final (next q a) := by
+  rintro ⟨letters, center, hab⟩
+  exact h ⟨a :: letters, center, hab⟩
+
+section
+variable (next : S → A → S) (final : S → C → Bool)
+variable [DecidablePred (Live next final)]
+
+def project (q : S) : Option S :=
+  if Live next final q then some q else none
+
+def quotientStep (q : Option S) (a : A) : Option S :=
+  q.bind (fun s => project next final (next s a))
+
+def quotientFinal (q : Option S) (center : C) : Bool :=
+  q.elim false (fun s => final s center)
+
+theorem project_step (q : S) (a : A) :
+    quotientStep next final (project next final q) a =
+      project next final (next q a) := by
+  by_cases h : Live next final q
+  · simp [project, quotientStep, h]
+  · have hd := dead_step next final a h
+    simp [project, quotientStep, h, hd]
+
+theorem project_run (q : S) (letters : List A) :
+    run (quotientStep next final) (project next final q) letters =
+      project next final (run next q letters) := by
+  induction letters generalizing q with
+  | nil => rfl
+  | cons a letters ih =>
+    change run (quotientStep next final) (quotientStep next final (project next final q) a) letters =
+      project next final (run next (next q a) letters)
+    rw [project_step, ih]
+
+theorem project_final (q : S) (center : C) :
+    quotientFinal final (project next final q) center = final q center := by
+  by_cases h : Live next final q
+  · simp [project, quotientFinal, h]
+  · have hf : final q center = false := by
+      cases he : final q center with
+      | false => rfl
+      | true => exact False.elim (h ⟨[], center, he⟩)
+    simp [project, quotientFinal, h, hf]
+
+theorem accepted_output_iff (q : S) (letters : List A) (center : C) :
+    quotientFinal final (run (quotientStep next final) (project next final q) letters) center = true ↔
+      final (run next q letters) center = true := by
+  rw [project_run, project_final]
+
+theorem rejected_output_iff (q : S) (letters : List A) (center : C) :
+    quotientFinal final (run (quotientStep next final) (project next final q) letters) center = false ↔
+      final (run next q letters) center = false := by
+  rw [project_run, project_final]
+
+#print axioms accepted_output_iff
+#print axioms rejected_output_iff
+
+end
+end P196CompactTerminal
