@@ -1,6 +1,6 @@
 # Complete finite graph for bounded original templates
 
-**LEAN-VERIFIED.** Converts [REPORT_201](../reports/REPORT_201.md) Theorem 201.2 and its exact cyclic-threshold equivalence.
+**LEAN-VERIFIED.** Converts [REPORT_201](../reports/certificates/bounded-templates/decidability-paper.md) Theorem 201.2 and its exact cyclic-threshold equivalence.
 For every b>=0, all 16 phases and all three bounded blocks form a duplicate-free state set of size 16*S_b^3, where S_b=sum(a=0..b,19^a)=(19^(b+1)-1)/18.
 Every edge keeps the actual raw carry/fold equations, literal trims, target block cap and original StepPal test.
 Actual lengths derive every trim bound; unique targets give a complete duplicate-free edge list of size at most N_b*(b+3)^4.

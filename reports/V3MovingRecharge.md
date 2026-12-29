@@ -14,7 +14,7 @@ The background words `B t`, `U t`, `V t`, `C t`, the actual carry normalizations
 
 The complete symmetric template is `MovingWall.mwtm B U J V C a k`; `a` counts outer U tiles and `k` counts inner V tiles. These counters are distinct from a neutral-run length.
 
-Theorem7 of [REPORT_220](REPORT_220.md) already gives the erosion/absorption law for neutral spacers and nonuniform4/14 production of9s. That local production mechanism is prior work. `PaperBandBudgets`, `AgentW27TwelveEdgeNineRecharge`, `AgentN24HybridNeutralLatticeFront`, and `Agent6NineRailCentreRenewal` provide relevant prior formalizations or differently scoped constructions. This package adds the actual complete W20/V3 coupling, its compatible returned caps, and its exact moving-cut accounting; it does not relabel the old production law as a discovery.
+Theorem7 of [REPORT_220](bands/constant-runs/exact-band-algebra-paper.md) already gives the erosion/absorption law for neutral spacers and nonuniform4/14 production of9s. That local production mechanism is prior work. `PaperBandBudgets`, `AgentW27TwelveEdgeNineRecharge`, `AgentN24HybridNeutralLatticeFront`, and `Agent6NineRailCentreRenewal` provide relevant prior formalizations or differently scoped constructions. This package adds the actual complete W20/V3 coupling, its compatible returned caps, and its exact moving-cut accounting; it does not relabel the old production law as a discovery.
 
 ## Mirrored left source and the consumed packet
 

@@ -1,5 +1,5 @@
 # Mixed carries are necessary for nonconstant returning bulks
-**LEAN-VERIFIED.** Converts [REPORT_204](../reports/REPORT_204.md) Theorem 5 and its quantitative consequence.
+**LEAN-VERIFIED.** Converts [REPORT_204](../reports/periodic/bulk/exact-maps-and-obstructions-paper.md) Theorem 5 and its quantitative consequence.
 Every nonconstant cyclic bulk return with a no-overflow phase has a phase containing both a coefficient below nine and one above nine.
 The return may rotate or reflect the word; the theorem has no spatial-period bound and permits any finite clock itinerary.
 Exact schoolbook carry equations and cyclic bit streams derive spatially uniform carries from the absence of low/high mixing.

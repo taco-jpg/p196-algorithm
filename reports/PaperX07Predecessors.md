@@ -3,7 +3,7 @@
 **LEAN-VERIFIED · decimal reverse-and-add · all widths in the stated ranges.**
 
 This package formalizes the remaining predecessor and length arguments in
-[`AgentY13X07Renewal.md`](AgentY13X07Renewal.md), Sections 6–7. It uses the already
+[`AgentY13X07Renewal.md`](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), Sections 6–7. It uses the already
 verified universal three-addition classification, exact next-exit chain, and
 eleven-addition doubling construction. The finite prefix calculations are
 connected to actual canonical decimal complements and ordinary integer orbits.

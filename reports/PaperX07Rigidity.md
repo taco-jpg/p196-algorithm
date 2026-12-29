@@ -2,7 +2,7 @@
 
 ## Actual orbit theorem
 
-The universal rigidity claim in [AgentY13X07Renewal](AgentY13X07Renewal.md), Sections 4–5, and the shortest-return minimality claim in the repaired [AgentY13FirstExitRepunitRigidity](AgentY13FirstExitRepunitRigidity.md) are now formalized for every width and every guarded source.
+The universal rigidity claim in [AgentY13X07Renewal](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), Sections 4–5, and the shortest-return minimality claim in the repaired [AgentY13FirstExitRepunitRigidity](dynamics/repunit-quotients/repunit-quotient-three-step-return.md) are now formalized for every width and every guarded source.
 
 Write `H=10^h`, `M_h=H-1`, and let `S` be ordinary decimal reverse-and-add. The public theorem `PaperX07Rigidity.three_addition_classification` assumes:
 
