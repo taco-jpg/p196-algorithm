@@ -1,0 +1,266 @@
+import GrowthInverse
+import GrowthDecoder
+import PreimageClosure
+import UniversalProfiles
+
+/-!
+At most three successive growths are possible. Complete any original
+certificate by adding all its predecessors through growth-only paths.
+The result is regular and exactly invariant in both directions on every
+legal growth edge. Consequently arbitrary growth inversions are available
+at a fixed universal transition budget.
+-/
+namespace Fusion196.ReversibleGrowth
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PreimageClosure Fusion196.PrefixHorizon Fusion196.UniversalProfiles
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 3500000
+
+variable {N : Nat} (M : DFA N) {L : Nat} {q : Nat → Nat}
+
+def height (x : Nat) : Nat :=
+  if x ≤ 8 then 0 else if x = 10 then 1 else if x = 9 then 2 else 3
+
+theorem height_le (x : Nat) : height x ≤ 3 := by
+  unfold height
+  split <;> try split
+  all_goals first | omega | split <;> omega
+
+theorem height_drop (h : Admissible L q) (g : carry q L = 1) :
+    height (nextColumns q L 0) < height (q 0) := by
+  have hb := h.2.2.1 0 h.1
+  have ht := (folded_carry_transition q L 0 h.1 h.2.2.2.1).2
+  have hh := carry_bounded q L h.2.2.1 (L-1-0) (by have := h.1; omega)
+  rw [Nat.sub_zero,g] at ht
+  have he := next_column_overflow_outer q L h.1 g
+  have hc : carry q 1 = q 0 / 10 := by simp [carry]
+  rw [hc] at he
+  by_cases h9 : q 0 = 9
+  · rw [show nextColumns q L 0 = 10 by omega,h9]
+    decide
+  by_cases h10 : q 0 = 10
+  · rw [show nextColumns q L 0 = 1 by omega,h10]
+    decide
+  have hbig : height (q 0) = 3 := by
+    simp [height,h9,h10,show ¬q 0 ≤ 8 by omega]
+  rw [hbig]
+  by_cases hz : nextColumns q L 0 = 9
+  · rw [hz]
+    decide
+  simp [height,show nextColumns q L 0 ≤ 8 by omega]
+
+/-- A growing forbidden input produces another forbidden input, in fact
+    an all-low one. Thus a growth inverse needs no extra safety test. -/
+theorem growing_bad (h : Admissible L q) (g : carry q L = 1)
+    (b : BadWord L q) : BadWord (nextWidth q L) (nextColumns q L) := by
+  rcases b with low | ⟨head,cols⟩
+  · have hz : ∀ i, i ≤ L → carry q i = 0 := by
+      intro i
+      induction i with
+      | zero => exact fun _ => rfl
+      | succ i ih =>
+        intro hi
+        rw [carry,ih (by omega)]
+        have := low i hi
+        omega
+    have := hz L (Nat.le_refl _)
+    omega
+  · have reg : GrowthInverse.Growing L q :=
+      ⟨h,by omega,fun i hi => by have := cols i hi; omega⟩
+    have small : ∀ i, i < L → GrowthInverse.rho (q i) ≤ 2 := by
+      intro i hi
+      rcases cols i hi with he | he <;> rw [he] <;> decide
+    rw [reg.width]
+    left
+    intro i hi
+    rw [reg.formula i hi]
+    have hx := small 0 h.1
+    unfold GrowthInverse.adjacent
+    split
+    · omega
+    split
+    · omega
+    have ha := small (i-1) (by omega)
+    have hb := small i (by omega)
+    omega
+
+def dual : Reader (Fin N × Frame (Fin N)) where
+  root := (M.start,(higher (reader M)).root)
+  step := fun z x => (M.step z.1 x,(higher (reader M)).step z.2 x)
+  pool := cross (reader M).pool (higher (reader M)).pool
+  startIn := cross_in (reader M).startIn (higher (reader M)).startIn
+  stay := by
+    intro z h x
+    obtain ⟨a,ha,u⟩ := List.mem_flatMap.mp h
+    obtain ⟨f,hf,rfl⟩ := List.mem_map.mp u
+    exact cross_in ((reader M).stay a ha x) ((higher (reader M)).stay f hf x)
+
+theorem dual_run (z : Fin N × Frame (Fin N)) (xs : List Nat) :
+    xs.foldl (dual M).step z =
+      (M.run z.1 xs,xs.foldl (higher (reader M)).step z.2) := by
+  induction xs generalizing z with
+  | nil => rfl
+  | cons x xs ih => exact ih ((dual M).step z x)
+
+def outputAt (z : Fin N × Frame (Fin N)) (c : Option Nat) : Bool :=
+  if (pick z.2 (endHigh z.2.2.1 c)).1.overflow = 1 then
+    let p := finish (reader M) z.2 c
+    M.final p.1 p.2
+  else M.final z.1 c
+
+noncomputable def extendGrowth := machine (dual M) (outputAt M)
+
+theorem extend_iff (h : Admissible L q) :
+    (extendGrowth M).accepts (foldPrefix L q) ↔
+      if carry q L = 1 then M.accepts (foldPrefix (nextWidth q L) (nextColumns q L))
+      else M.accepts (foldPrefix L q) := by
+  rw [extendGrowth, machine_accepts]
+  change outputAt M ((takeQ q (L/2)).foldl (dual M).step (dual M).root)
+    (inputCenter L q) = true ↔ _
+  rw [dual_run]
+  let f := (higher (reader M)).scan (takeQ q (L/2))
+  change outputAt M (M.run M.start (takeQ q (L/2)),f) (inputCenter L q) = true ↔ _
+  obtain ⟨_,hl,hp⟩ := scan_actual (reader M) L q h (L/2) (Nat.le_refl _)
+  have flag : (pick f (endHigh f.2.1 (inputCenter L q))).1.overflow = carry q L := by
+    dsimp only [f]
+    rw [hl,endHigh_actual L q h,hp] <;> rfl
+  change (if (pick f (endHigh f.2.1 (inputCenter L q))).1.overflow = 1 then
+      M.final (finish (reader M) f (inputCenter L q)).1
+        (finish (reader M) f (inputCenter L q)).2
+    else M.final (M.run M.start (takeQ q (L/2))) (inputCenter L q)) = true ↔ _
+  rw [flag]
+  have he : finish (reader M) f (inputCenter L q) =
+      observe (reader M) (foldPrefix (nextWidth q L) (nextColumns q L)) :=
+    finish_actual (reader M) _ _ h
+  rw [he]
+  split <;> rfl
+
+theorem includes (hc : Closed M) (h : Admissible L q) (ha : M.accepts (foldPrefix L q)) :
+    (extendGrowth M).accepts (foldPrefix L q) := by
+  rw [extend_iff M h]
+  split
+  · exact hc L q h ha
+  · exact ha
+
+theorem extend_closed (hc : Closed M) : Closed (extendGrowth M) := by
+  intro J u h ha
+  apply includes M hc (NormalizationBridge.admissible_next _ _ h)
+  rw [extend_iff M h] at ha
+  split at ha
+  · exact ha
+  · exact hc J u h ha
+
+theorem extend_safe (hs : Safe M) : Safe (extendGrowth M) := by
+  intro J u h ha hb
+  rw [extend_iff M h] at ha
+  split at ha
+  · rename_i hg
+    exact hs _ _ (NormalizationBridge.admissible_next _ _ h) ha (growing_bad h hg hb)
+  · exact hs _ _ h ha hb
+
+def Reversible (d : Nat) : Prop :=
+  ∀ L q, Admissible L q → carry q L = 1 → height (q 0) ≤ d →
+    (M.accepts (foldPrefix L q) ↔
+      M.accepts (foldPrefix (nextWidth q L) (nextColumns q L)))
+
+theorem increase {d : Nat} (prev : Reversible M d) :
+    Reversible (extendGrowth M) (d+1) := by
+  intro J u h g hd
+  have hnext := NormalizationBridge.admissible_next _ _ h
+  rw [extend_iff M h,if_pos g,extend_iff M hnext]
+  split
+  · rename_i hg
+    have ht := height_drop h g
+    exact prev _ _ hnext hg (by omega)
+  · exact Iff.rfl
+
+theorem normalize (hc : Closed M) (hs : Safe M)
+    (ha : M.accepts ⟨[7],some 18⟩) (d : Nat) :
+    ∃ (K : Nat) (D : DFA K), Closed D ∧ Safe D ∧ D.accepts ⟨[7],some 18⟩ ∧
+      Reversible D d := by
+  induction d with
+  | zero =>
+    refine ⟨_,M,hc,hs,ha,?_⟩
+    intro J u h g hd
+    have := height_drop h g
+    omega
+  | succ d ih =>
+    obtain ⟨K,D,hc',hs',ha',rev⟩ := ih
+    refine ⟨_,extendGrowth D,extend_closed D hc',extend_safe D hs',?_,increase D rev⟩
+    have hw := ready_fold seed_ready
+    have ha0 : D.accepts (foldPrefix (width PrefixHorizon.seed) (columns PrefixHorizon.seed)) := by
+      rw [hw]
+      exact ha'
+    have he := includes D hc' (ready_admissible seed_ready) ha0
+    rw [hw] at he
+    exact he
+
+inductive Reach (n : Nat) : Word → Prop
+  | init : Reach n ⟨[7],some 18⟩
+  | changeWord {w : Word} (L : Nat) (q : Nat → Nat)
+      (prior : Reach n w) (h : Admissible L q) (he : Same n w (foldPrefix L q)) :
+      Reach n (foldPrefix L q)
+  | forward (L : Nat) (q : Nat → Nat)
+      (prior : Reach n (foldPrefix L q)) (h : Admissible L q) :
+      Reach n (foldPrefix (nextWidth q L) (nextColumns q L))
+  | backward (L : Nat) (q : Nat → Nat)
+      (prior : Reach n (foldPrefix (nextWidth q L) (nextColumns q L)))
+      (h : Admissible L q) (g : carry q L = 1) :
+      Reach n (foldPrefix L q)
+
+theorem decoder_move {n : Nat} {y b : Nat → Nat} (f : GrowthDecoder.Fit L y q b)
+    (prior : Reach n (foldPrefix (L+1) y)) : Reach n (foldPrefix L q) := by
+  refine .backward L q ?_ f.legal f.normalized.1
+  rw [show nextWidth q L = L+1 by simp [nextWidth,f.normalized.1],
+    foldPrefix_congr _ _ _ f.normalized.2]
+  exact prior
+
+theorem reach_sound (hc : Closed M) (ha : M.accepts ⟨[7],some 18⟩)
+    (r : Reversible M 3) {w : Word} (p : Reach N w) :
+    BoundedLetters w ∧ M.accepts w := by
+  induction p with
+  | init => exact ⟨by simp [BoundedLetters],ha⟩
+  | changeWord L q _ h e ih => exact ⟨fold_bounded h,transfer M ih.1 (fold_bounded h) e ih.2⟩
+  | forward L q _ h ih =>
+    exact ⟨fold_bounded (NormalizationBridge.admissible_next q L h),hc L q h ih.2⟩
+  | backward L q _ h g ih =>
+    exact ⟨fold_bounded h,(r L q h g (height_le _)).mpr ih.2⟩
+
+theorem lift_path {n : Nat} {w : Word} (h : UniversalProfiles.Path n w) :
+    Reach n w := by
+  induction h with
+  | init => exact .init
+  | advance L q _ had he ih => exact .forward L q (.changeWord L q ih had he) had
+
+def Conflict (n : Nat) : Prop :=
+  ∃ L q, Admissible L q ∧ BadWord L q ∧ Reach n (foldPrefix L q)
+
+/-- The complete physical growth inverse is available at a fixed budget.
+    The universal supply of such paths remains open. -/
+theorem no_finite_iff_reversible_growth :
+    (∀ (n : Nat) (D : DFA n), Closed D → Safe D → ¬ D.accepts ⟨[7],some 18⟩) ↔
+    ∀ n : Nat, 0 < n → Conflict n := by
+  constructor
+  · intro no n hn
+    have ho : Obstruction n := by
+      apply Classical.byContradiction
+      intro hg
+      obtain ⟨K,D,hc,hs,ha⟩ := certificate_of_gap n hn hg
+      exact no K D hc hs ha
+    obtain ⟨w,p,J,u,h,b,e⟩ := ho
+    exact ⟨J,u,h,b,.changeWord J u (lift_path p) h e⟩
+  · intro all n D hc hs ha
+    obtain ⟨K,A,ac,asafe,aa,ar⟩ := normalize D hc hs ha 3
+    obtain ⟨J,u,h,b,p⟩ := all K A.positive
+    exact asafe J u h (reach_sound A ac aa ar p).2 b
+
+#print axioms height_drop
+#print axioms growing_bad
+#print axioms extend_iff
+#print axioms normalize
+#print axioms decoder_move
+#print axioms no_finite_iff_reversible_growth
+end Fusion196.ReversibleGrowth
