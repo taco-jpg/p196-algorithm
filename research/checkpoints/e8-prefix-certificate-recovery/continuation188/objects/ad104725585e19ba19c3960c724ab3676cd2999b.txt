@@ -1,0 +1,14 @@
+function planThreeNativeTree(input,G){
+ const dirs=new Set([""]),flat=[...input.files.map(f=>({path:f.path,mode:f.mode,type:f.type,sha:f.pin.git_blob,size:f.pin.bytes})),{path:input.graft.path,mode:"040000",type:"tree",sha:input.graft.sha}];
+ const seen=new Set();for(const e of flat){if(seen.has(e.path))throw Error("Duplicate addition "+e.path);seen.add(e.path);const p=e.path.split("/");for(let i=0;i<p.length-1;i++)dirs.add(p.slice(0,i+1).join("/"));}
+ const known={};for(const n of Object.values(input.parent_nodes))known[n.sha]=n;for(const n of Object.values(input.graft_nodes))known[n.sha]=n;for(const n of input.original_ancestors)known[n.sha]=n;
+ const nodes={};const depth=p=>p===""?0:p.split("/").length;
+ for(const path of [...dirs].sort((a,b)=>depth(b)-depth(a)||(a<b?-1:a>b?1:0))){
+   const base=input.parent_nodes[path];const entries=base?base.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})})):[];
+   const child=new Map(entries.map(e=>[e.path,e]));const edits=[];
+   for(const e of flat){const i=e.path.lastIndexOf("/"),p=i<0?"":e.path.slice(0,i);if(p!==path)continue;const name=i<0?e.path:e.path.slice(i+1);if(child.has(name))throw Error("Addition overwrites existing entry "+e.path);const x={...e,path:name};child.set(name,x);edits.push({name,kind:"ADD",entry:x});}
+   for(const [p,n]of Object.entries(nodes)){const i=p.lastIndexOf("/"),parent=i<0?"":p.slice(0,i);if(parent!==path)continue;const name=i<0?p:p.slice(i+1),old=child.get(name);if(old&&old.type!=="tree")throw Error("Ancestor not tree "+p);if(old&&input.parent_nodes[p]?.sha!==old.sha)throw Error("Ancestor baseline mismatch "+p);const e={path:name,mode:"040000",type:"tree",sha:n.sha};child.set(name,e);edits.push({name,kind:old?"REPLACE_CHANGED_CHILD":"ADD_DIRECTORY",before:old||null,entry:e});}
+   const tree=[...child.values()],sha=G.treeHash(tree);if(known[sha]&&G.treeHash(known[sha].tree)!==sha)throw Error("Known node mismatch");nodes[path]={path,sha,base_sha:base?.sha||null,tree,edits,existing_verified_identity:!!known[sha],existing_source:known[sha]||null};
+ }
+ return{schema:"p196.e8.late-terminal-three-native01-additive-tree-plan.v1",parent:input.parent,parent_commit:input.parent_commit,root_tree:nodes[""].sha,files:input.files,graft:input.graft,nodes,ordered_paths:Object.keys(nodes),blob_additions:input.files.length,ordinary_blob_additions:input.files.filter(f=>f.kind==="ordinary").length,opaque_blob_aliases:input.files.filter(f=>f.kind==="opaque_alias").length,complete_original_graft_files:391,node_count:Object.keys(nodes).length,overwrite_count:0,delete_count:0,create_policy:"Reuse every known exact canonical node; record each new create once and never recreate unknown/unread objects.",activation_owner:"ROOT"};
+}

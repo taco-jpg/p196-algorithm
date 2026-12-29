@@ -1,0 +1,111 @@
+(function verifyQ18Peer(I,H,scan){
+ const rows=[],ck=(id,pass,detail)=>rows.push({id,pass:!!pass,...(detail===undefined?{}:{detail})}),eq=(x,y)=>JSON.stringify(H.canon(x))===JSON.stringify(H.canon(y)),pin=s=>H.textPin(s),b=I.b;
+ const hand=JSON.parse(b.author_handoff),add=JSON.parse(b.surface_addendum),cfg=JSON.parse(b.config),inv=JSON.parse(b.inverse),api=JSON.parse(I.api),contract=JSON.parse(b.contract),profile=JSON.parse(b.profile),plan=JSON.parse(b.composer_plan),deps=JSON.parse(b.q18_dependencies),required=JSON.parse(b.required105),manifest=JSON.parse(b.full_manifest),custody=JSON.parse(b.full_custody),rb=JSON.parse(b.full_readbacks);
+ for(const row of I.index.rows){const s=b[row.roles[0]],p=pin(s);for(const key of["git_blob","sha256","bytes"])ck("ordinary."+row.pin.git_blob+"."+key,p[key]===row.pin[key]);}
+ ck("subject.gate",pin(b.current_gate).git_blob==="82c160b8bf98b901a08ad45fdd69c1d48f782e65");
+ ck("subject.adapter",pin(b.current_adapter).git_blob==="cbb8a70a2ddc7f8d4cb7675b1841ea140c682a2d");
+ ck("subject.composer",pin(b.composer).git_blob==="8207ffc1f0a0aab4b90b06de18ac270102183f7f");
+ ck("subject.original-plan",pin(b.composer_plan).git_blob==="02c52d990f19ce2b8c23d7b522d1694e63ac22c4");
+ ck("subject.source",pin(b.q18_source).git_blob==="d062d65de3e6b7dbfb8fc95680ca69d9cd390cf2");
+ const defs={};for(const role of["baseline_gate","current_gate","baseline_adapter","current_adapter","composer"])defs[role]=scan(b[role],H);
+ const def=(role,name)=>{const d=defs[role].find(x=>x.name===name);if(!d)throw Error(role+"."+name);return d.body;};
+ const allowed={gate:["main"],adapter:["parent_recovered","continued_ancestry"]},added={gate:["q18_native_input_utility"],adapter:["q18_composer_parent","q18_continued_ancestry"]};
+ for(const role of["gate","adapter"]){
+  const before=b["baseline_"+role],after=b["current_"+role],groups=inv.groups[role];let s=before;
+  ck("inverse."+role+".group-count",groups.length===(role==="gate"?2:4));
+  for(let j=0;j<groups.length;j++){const g=groups[j];ck("forward."+role+"."+j+".whole-before",eq(pin(s),g.whole_before));ck("forward."+role+"."+j+".literal",s.slice(g.offset_utf16,g.offset_utf16+g.before.length)===g.before);s=s.slice(0,g.offset_utf16)+g.after+s.slice(g.offset_utf16+g.before.length);ck("forward."+role+"."+j+".whole-after",eq(pin(s),g.whole_after));}
+  ck("forward."+role+".complete",s===after);
+  for(let j=groups.length-1;j>=0;j--){const g=groups[j];ck("reverse."+role+"."+j+".literal",s.slice(g.offset_utf16,g.offset_utf16+g.after.length)===g.after);s=s.slice(0,g.offset_utf16)+g.before+s.slice(g.offset_utf16+g.after.length);ck("reverse."+role+"."+j+".whole",eq(pin(s),g.whole_before));}
+  ck("reverse."+role+".complete",s===before);
+  const old=defs["baseline_"+role],now=defs["current_"+role],file=api.files.find(x=>x.role===role),changes=[];
+  ck("declarations."+role+".API-count",file.baseline_count===old.length&&file.current_count===now.length);
+  for(const d of old){const n=now.find(x=>x.name===d.name);ck("declaration."+role+"."+d.name+".retained",!!n);if(!n)continue;ck("declaration."+role+"."+d.name+".header",n.header===d.header);if(n.body!==d.body)changes.push(d.name);ck("declaration."+role+"."+d.name+".body",n.body===d.body||allowed[role].includes(d.name));}
+  ck("declarations."+role+".exact-changes",eq(changes,allowed[role]));ck("declarations."+role+".exact-new",eq(now.filter(x=>!old.some(d=>d.name===x.name)).map(x=>x.name),added[role]));
+  for(const a of file.complete_definitions){const n=now.find(d=>d.name===a.name),o=old.find(d=>d.name===a.name);ck("API."+role+"."+a.name+".current-span",!!n&&n.start===a.current.start_utf16&&n.end===a.current.end_utf16&&n.header_end===a.current.header_end_utf16);ck("API."+role+"."+a.name+".current-header",!!n&&n.header===a.current.header&&eq(n.header_pin,a.current.header_pin));ck("API."+role+"."+a.name+".current-fullbody",!!n&&n.body===a.current.complete_definition&&eq(n.body_pin,a.current.complete_definition_pin));if(o){ck("API."+role+"."+a.name+".baseline-span",o.start===a.baseline.start_utf16&&o.end===a.baseline.end_utf16);ck("API."+role+"."+a.name+".baseline-body",o.body===a.baseline.complete_definition&&o.header===a.baseline.header);}}
+ }
+ const composerAPI=api.unchanged_composer;
+ ck("composer.definition-count",defs.composer.length===44&&composerAPI.complete_definitions.length===44);
+ for(const d of defs.composer){const a=composerAPI.complete_definitions.find(x=>x.name===d.name);ck("composer.API."+d.name+".span",!!a&&a.start_utf16===d.start&&a.end_utf16===d.end);ck("composer.API."+d.name+".header",!!a&&a.header===d.header&&eq(a.header_pin,d.header_pin));ck("composer.API."+d.name+".full-body",!!a&&a.complete_definition===d.body&&eq(a.complete_definition_pin,d.body_pin));}
+ const provider=JSON.parse(b.provider_api),oldA=provider.files.find(f=>f.role==="exact625_adapter"),oldC=provider.files.find(f=>f.role==="fixed627_composer");
+ ck("provider.prior-adapter-whole",eq(oldA.current,pin(b.baseline_adapter)));ck("provider.composer-whole",eq(oldC.current,pin(b.composer)));
+ for(const f of[oldA,oldC])for(const a of f.complete_definitions){const role=f===oldA?"baseline_adapter":"composer",d=defs[role].find(x=>x.name===a.current.name);ck("provider-prior."+role+"."+a.current.name,!!d&&d.header===a.current.header&&d.body===a.current.complete_definition);}
+ function literal(source,name){const re=new RegExp("^"+name+"\\s*=\\s*","m"),m=re.exec(source);if(!m)throw Error("literal "+name);let start=m.index+m[0].length,j=start,depth=0,q="",esc=false;for(;j<source.length;j++){const c=source[j];if(q){if(esc)esc=false;else if(c==="\\")esc=true;else if(c===q)q="";continue;}if(c==='"'||c==="'"){q=c;continue;}if("{[".includes(c))depth++;if("}]".includes(c)){depth--;if(!depth){j++;break;}}}const raw=source.slice(start,j);let out="",quote=false,escape=false;for(let i=0;i<raw.length;){const c=raw[i];if(quote){out+=c;i++;if(escape)escape=false;else if(c==="\\")escape=true;else if(c==='"')quote=false;continue;}if(c==='"'){quote=true;out+=c;i++;continue;}const hit=raw.slice(i).match(/^(True|False|None)\b/);if(hit){out+=({True:"true",False:"false",None:"null"})[hit[1]];i+=hit[1].length;}else{out+=c;i++;}}return JSON.parse(out);}
+ const fixed=literal(b.composer,"PLAN_FIXED"),route=literal(b.current_gate,"Q18_NATIVE_ROUTE"),parent=literal(b.current_adapter,"Q18_COMPOSER"),forest=literal(b.current_adapter,"Q18_COMPOSER_FOREST");
+ ck("composer.plan-fixed",eq(Object.fromEntries(Object.entries(plan).filter(([k])=>k!=="intake_sha256")),fixed)&&plan.intake_sha256===pin(b.composer).sha256);
+ ck("composer.plan-identity",pin(b.composer_plan).sha256===parent.plan_sha256&&pin(b.composer_plan).bytes===parent.plan_bytes);
+ ck("composer.profile-identity",pin(b.profile).sha256===parent.profile.sha256&&pin(b.profile).bytes===parent.profile.bytes);
+ ck("route.full-target",route.module===cfg.target.module&&route.source_sha256===pin(b.q18_source).sha256&&route.source_bytes===pin(b.q18_source).bytes&&eq(route.imports,cfg.target.imports)&&eq(route.endpoints,cfg.target.endpoints)&&eq(route.options,cfg.target.options));
+ for(const key of["intake_path","intake_sha256","utility_path","utility_sha256"])ck("route."+key,route[key]===plan[key]);
+ ck("route.original-plan",route.input_plan_sha256===pin(b.composer_plan).sha256&&route.input_plan_bytes===pin(b.composer_plan).bytes);
+ ck("composer.selected-binding",eq(parent,cfg.selected_input_controller)&&eq(parent,contract.selected_input));
+ const expectedForest={kind:"FIXED_UPPER_SEVENTH_SIBLINGS_OVER_ACTUAL_SIXTH625",common_parent:profile.common_parent,parent_ancestry:profile.parent_ancestry,original_sibling_ancestries:{upper:profile.child_ancestry,seventh:profile.child_ancestry},maximum_input_ancestry_depth:20,composition_layers:1,maximum_effective_ancestry_depth:21,native_serial_edges_added_by_composition:0,either_sibling_rebased_on_other:false};
+ ck("forest.complete-original",eq(forest,expectedForest)&&eq(forest,cfg.expected_input_forest));
+ const allMethods=[...b.current_gate.matchAll(/\bintake\.([A-Za-z_]\w*)\s*\(/g)],methods=[...new Set(allMethods.map(x=>x[1]))].sort();
+ ck("surface.five-methods",eq(methods,["file_at","imports","read_json","recovered","utility"]));
+ const headers={file_at:"def file_at(root, name):",imports:"def imports(path):",read_json:"def read_json(path):",recovered:"def recovered(directory, plan, util, depth=0):",utility:"def utility(repo, plan):"};
+ for(const m of methods)ck("surface."+m+".signature",defs.composer.find(d=>d.name===m)?.header===headers[m]);
+ for(const m of allMethods)ck("surface.call."+m.index,methods.includes(m[1])&&!!defs.composer.find(d=>d.name===m[1]),{method:m[1],offset:m.index});
+ const returned=["modules","payload","receipt","receipt_path","original_cohort_receipts","membership","forest_ancestry"];
+ const used=[...new Set([...b.current_gate.matchAll(/\bimported\["([^"]+)"\]/g)].map(x=>x[1]))].sort();
+ ck("surface.gate-return-fields",eq(used,["modules","payload","receipt","receipt_path"]));
+ for(const n of returned)ck("surface.composer-return."+n,def("composer","recovered").includes('"'+n+'":'));
+ for(const n of used)ck("surface.gate-return."+n,returned.includes(n));
+ const pFields=[...new Set([...b.current_adapter.matchAll(/\b(?:parent|baseline)\["([^"]+)"\]/g)].map(x=>x[1]))];
+ for(const n of pFields)ck("surface.adapter-parent-return."+n,returned.includes(n));
+ ck("surface.no-synthetic-master",!/\bimported\["master"\]/.test(b.current_gate)&&!/\b(?:parent|baseline)\["master"\]/.test(b.current_adapter));
+ const expectedCalls=[
+ ["current_gate","q18_native_input_utility",'return intake.utility(repo, input_plan)'],
+ ["current_gate","main",'imported = intake.recovered(input_directory, input_plan, util)'],
+ ["current_adapter","q18_composer_parent",'result = helper.recovered(root, old_plan, util, depth + 1)'],
+ ["composer","utility",'plan_shape(plan)\n    return load_prior().utility(repo, plan)'],
+ ["composer","recovered",'result = validate_inputs(roots, plan, util, docs, snapshots, depth)\n    verify_output(directory, plan, result, snapshots, receipt)'],
+ ["current_adapter","verify_result",'ancestry = continued_ancestry(parent, depth)\n    assert receipt["ancestry"] == ancestry']
+ ];
+ for(let i=0;i<expectedCalls.length;i++){const[r,n,s]=expectedCalls[i];ck("route.call-contract."+i,def(r,n).includes(s));}
+ const guardSpecs=I.index.semantic_guard_specs;
+ for(const [label,spec]of Object.entries(guardSpecs)){const body=def(spec.role,spec.name);let cursor=0;for(let j=0;j<spec.ordered_literals.length;j++){const literal=spec.ordered_literals[j],found=body.indexOf(literal,cursor);ck("semantic."+label+"."+j,found>=cursor,{literal});if(found>=cursor)cursor=found+literal.length;}}
+ ck("gate.only-main-routing-delta",def("current_gate","main").replace('        if plan["intake_path"] == Q18_NATIVE_ROUTE["intake_path"]:\n            util = q18_native_input_utility(intake, repo, plan, Path(args.intake).resolve())\n        else:\n            util = intake.utility(repo, plan)','        util = intake.utility(repo, plan)')===def("baseline_gate","main"));
+ ck("adapter.exact-new-gate-hash",b.current_adapter.includes("NATIVE_GATE_SHA = '"+pin(b.current_gate).sha256+"'"));
+ for(const n of["native_source_verify","native_source_verify.limits","native_source_verify.run","native_source_verify.tracked","verify_result","bind_recursive","verify_storage","prepare_storage","clone_planned","_validated_parent_context","_parent_result_or_recover","_recover_original_parent_context","_cloned_parent_context"])ck("unchanged-critical."+n,def("current_adapter",n)===def("baseline_adapter",n));
+ ck("recovery.no-composer-reuse-profile",!def("current_adapter","_parent_reuse_profile").includes("Q18_COMPOSER")&&!def("current_adapter","_validated_parent_context").includes("Q18_COMPOSER"));
+ ck("recovery.unsupported-clone-remains-live",def("current_adapter","_validated_parent_context").indexOf("result = parent_recovered(")<def("current_adapter","_validated_parent_context").indexOf("return None"));
+ ck("resources.gate-fixed",def("current_gate","main").includes('"cpu_affinity_count": 1, "threads": 1, "address_space_bytes": 8 * 1024**3')&&def("current_gate","main").includes('"proof_action_cpu_seconds": 1200, "proof_action_wall_seconds": 1210'));
+ ck("resources.depth64",/^MAX_CHAIN_DEPTH = 64$/m.test(b.composer)&&/^MAX_CHAIN_DEPTH = 64$/m.test(b.current_adapter));
+ ck("depth.actual-composer-limit",def("composer","validate_inputs").includes("type(depth) is int and 0 <= depth <= MAX_CHAIN_DEPTH - 21"));
+ ck("depth.current-continuation-limit",def("current_adapter","q18_continued_ancestry").includes("effective = 21 + steps + 1")&&def("current_adapter","q18_continued_ancestry").includes("depth + effective <= MAX_CHAIN_DEPTH"));
+ for(let d=0;d<=65;d++)ck("depth.first-edge-arithmetic."+d,(d+1<=64-21)===(d+22<=64),{qualification:"Arithmetic equivalence only; Python source not executed."});
+ const sourceAPI=JSON.parse(b.q18_API);
+ ck("Q18.exact-imports",eq([...b.q18_source.matchAll(/^\s*import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]),cfg.target.imports));
+ ck("Q18.exact-options",eq(b.q18_source.split("\n").filter(x=>x.startsWith("set_option ")),cfg.target.options));
+ for(const t of cfg.target.public_types){ck("Q18.public."+t.name+".literal",b.q18_source.includes(t.header));ck("Q18.public."+t.name+".identity",eq(pin(t.header),t.pin));ck("Q18.public."+t.name+".contract",contract.source.public_types.some(x=>eq(x,t)));}
+ ck("Q18.second-premise",cfg.target.public_types[1].header.includes("(hzero : fifthLastLowAtTwelveQ18 k R=0)"));
+ ck("Q18.source-review-reused",JSON.parse(b.q18_genuine).status==="FULL_CLOSED_PASS_UNCHANGED_UNCOMPILED");
+ ck("Q18.prerequisite-count",deps.logical_prerequisites===107&&deps.logical_count_including_target===108&&deps.full_logical_order.length===108);
+ ck("Q18.required105-count",Object.keys(required.records).length===105&&Object.keys(deps.complete_required105_records).length===105);
+ for(const[n,r]of Object.entries(required.records))ck("Q18.record."+n,eq(r,deps.complete_required105_records[n]));
+ const records={...required.records};for(const external of deps.accepted_external_native_providers){const c=profile.cohorts[external.role.toLowerCase()];ck("provider."+external.role+".same625",eq(c.original_native_input,plan.common_parent)&&eq(external.original_native_input_contract,plan.common_parent));ck("provider."+external.role+".source",eq(c.source,external.source)&&eq(c.original_source_binding,external.complete_original_source_binding));ck("provider."+external.role+".object",c.expected_complete_original_record.object_sha256===external.complete_original_target.object_sha256);ck("provider."+external.role+".endpoints",eq(c.endpoints,external.complete_original_target.endpoints));records[c.module]=c.expected_complete_original_record;}
+ const ready=new Set;for(const n of deps.full_logical_order){const imp=n===cfg.target.module?cfg.target.imports:records[n]?.imports;ck("DAG."+n,Array.isArray(imp)&&imp.filter(x=>x.startsWith("P196.")).every(x=>ready.has(x)));ready.add(n);}
+ ck("DAG.unique",ready.size===108);ck("Q18.public-API",eq(sourceAPI.source,cfg.target.source)&&eq(sourceAPI.public_endpoint_names,cfg.target.endpoints));
+ const prior=JSON.parse(b.compatible627_genuine);
+ ck("baseline.full-genuine",prior.status==="FULL_CLOSED_PASS_UNCHANGED"&&prior.independent_failed===0);
+ ck("baseline.composer-bound",eq(prior.selected_controls.composer,pin(b.composer)));ck("baseline.adapter-bound",eq(prior.selected_controls.adapter,pin(b.baseline_adapter)));
+ ck("baseline.plan-bound",eq(prior.selected_controls.composition_plan,pin(b.composer_plan)));
+ ck("author.manifest-count",manifest.primary_count===40&&manifest.entries.length===40&&new Set(manifest.entries.map(x=>x.pin.git_blob)).size===40);
+ ck("author.manifest-bytes",manifest.entries.reduce((a,x)=>a+x.pin.bytes,0)===3574598&&manifest.primary_bytes===3574598);
+ for(const e of manifest.entries){const found=I.index.rows.find(x=>x.pin.git_blob===e.pin.git_blob);ck("custody.author."+e.pin.git_blob,!!found&&eq(found.pin,e.pin));}
+ ck("custody.manifest-pin",eq(custody.manifest,pin(b.full_manifest))&&eq(hand.manifest,pin(b.full_manifest)));
+ ck("custody.readback-pin",eq(custody.readbacks,pin(b.full_readbacks))&&eq(rb.manifest,pin(b.full_manifest)));
+ ck("custody.author-pin",eq(custody.author,pin(b.author_report))&&eq(hand.author_report,pin(b.author_report)));
+ ck("custody.primary-count",custody.primary_bodies===40&&custody.primary_bytes===3574598&&hand.primary_body_count===40&&hand.primary_body_bytes===3574598);
+ ck("custody.author-identity",custody.verification.identity_checks===120&&custody.verification.identity_failed===0&&rb.passed===120&&rb.failed===0);
+ ck("addendum.subject",eq(add.subject.gate,pin(b.current_gate))&&eq(add.subject.result_adapter,pin(b.current_adapter))&&eq(add.subject.composer,pin(b.composer)));
+ ck("addendum.original-handoff",eq(add.original_closed_author_handoff,pin(b.author_handoff)));
+ ck("addendum.52-checks",add.verification.passed===52&&add.verification.failed===0&&JSON.parse(b.surface_current_checks).passed===52);
+ ck("author.reproduction-separate",JSON.parse(b.static_checks_current).passed===1113&&JSON.parse(b.static_checks_current).failed===0);
+ for(const [label,o]of [["handoff",hand],["contract",contract],["custody",custody]])for(const key of["candidate","actual627","source_freeze","native_result"])ck("scope."+label+"."+key,o[key]===null);
+ ck("scope.no-canonical-claim",hand.canonical_tree===null&&hand.physical_checkout===null&&custody.physical_checkout===null);
+ ck("scope.no-performance",hand.performance_claim===false&&contract.resource_qualification.performance_verified===false&&add.current_actuals.compatible627===null);
+ ck("scope.no-new-proof-credit",hand.new_kernel_credit===0&&add.actions.compiler===0&&add.actions.source_edits===0);
+ const failures=rows.filter(x=>!x.pass);
+ return{schema:"p196.q18-common627-continuation-adapter.independent-peer-checks.v1",status:failures.length?"FAIL":"PASS_GENUINE_SOURCE_ADAPTER_REVIEW",check_count:rows.length,pass_count:rows.length-failures.length,failed_count:failures.length,failures,checks:rows,definitions:{old:defs.baseline_gate.length+defs.baseline_adapter.length,current:defs.current_gate.length+defs.current_adapter.length,composer:defs.composer.length},scope:{actual627:null,candidate:null,physical_checkout:null,Python_executed:false,accepted_proof_replayed:false,compiler_executed:false,source_helpers_executed:false},author_checks_reproduced_separately:1165};
+})

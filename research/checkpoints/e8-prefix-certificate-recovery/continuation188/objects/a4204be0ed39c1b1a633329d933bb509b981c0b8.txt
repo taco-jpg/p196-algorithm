@@ -1,0 +1,31 @@
+(function project(I){
+ const key=a=>a.join(","),F=I.frames;
+ const stages=[];
+ let states=I.initial.map(a=>a.slice());
+ for(let u=13;u<=24;u++){
+   const f=F.find(x=>x.index===u);if(!f)throw Error("Missing frame");
+   const unique=new Map(),transitions=[];
+   for(const a of states)for(let inlet=0;inlet<=1;inlet++){
+     const n=a.length,L=[inlet],H=Array(n+1);H[n]=f.highIn;
+     for(let i=0;i<n;i++)L.push(Math.floor((a[i]+L[i])/10));
+     for(let i=n-1;i>=0;i--)H[i]=Math.floor((a[i]+H[i+1])/10);
+     let reject=null;
+     if((u===21||u===23)&&L[n]!==0)reject="TailTrace exit"+u;
+     if(u===24&&L[n]+(a[n-1]+1)%10!==5)reject="TailTrace term24";
+     let b=[];
+     if(!reject&&u!==24){
+       if(u===15){for(let i=1;i<n;i++)b.push((a[i]+L[i])%10+(a[i]+H[i+1])%10);b.push(10+L[n]);}
+       else if(u===22){for(let i=1;i<n;i++)b.push((a[i]+L[i])%10+(a[i-1]+H[i])%10);b.push(L[n]+(a[n-1]+1)%10);}
+       else if(u%2===1){for(let i=0;i<n;i++)b.push((a[i]+L[i])%10+(a[i]+H[i+1])%10);}
+       else{for(let i=1;i<n;i++)b.push((a[i]+L[i])%10+(a[i-1]+H[i])%10);}
+       if(b.some(x=>x<0||x>18))throw Error("Generated bound");
+       unique.set(key(b),b);
+     }
+     if(!reject&&u===24)unique.set(key(a),a);
+     transitions.push({phase:u,from:a,inlet,low:L,high:H,reject,to:reject?null:u===24?a:b});
+   }
+   stages.push({phase:u,suffix_length:states[0]?.length??null,states,transitions,survivors:[...unique.values()]});
+   states=[...unique.values()];
+ }
+ return {schema:"p196.e8.q18.c12-phase13-eight-nine.projection.v1",status:"COMPUTATIONAL_OVERAPPROXIMATION_ONLY",seed_count:I.initial.length,final_survivors:states,stages,qualification:"Each step allows both arbitrary entering low bits independently. Regular even steps drop the unknown predecessor position; crops15/22 preserve only known actual suffix equations and exact appended terminals. This projection is not Lean proof or evidence of an actual return."};
+})

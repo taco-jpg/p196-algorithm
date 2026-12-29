@@ -1,0 +1,174 @@
+function verifyQ18Continuation(I,G,H){
+  const rows=[],check=(id,pass,detail=null)=>{rows.push({id,pass:!!pass,detail});};
+  const canon=x=>JSON.stringify(H.canon(x)),eq=(a,b)=>canon(a)===canon(b),pin=s=>G.textPin(s),cfg=JSON.parse(I.config),inv=JSON.parse(I.inverse),api=JSON.parse(I.api);
+  const scan=eval("("+I.parser+")"),sp={};
+  for(const [k,s]of Object.entries(I.sources))sp[k]=scan(s,G);
+  for(const [role,expected]of Object.entries(cfg.inputs))check("input."+role,eq(pin(I.authority_bodies[role]),expected),expected);
+  for(const [role,text]of Object.entries(I.current_bodies))check("current."+role,eq(pin(text),I.current_pins[role]),I.current_pins[role]);
+  const apply=(s,groups,reverse,role)=>{
+    const seq=reverse?[...groups].reverse():groups;
+    for(let j=0;j<seq.length;j++){
+      const x=seq[j],before=reverse?x.after:x.before,after=reverse?x.before:x.after,expectedBefore=reverse?x.whole_after:x.whole_before,expectedAfter=reverse?x.whole_before:x.whole_after;
+      check(role+"."+j+".whole_before",eq(pin(s),expectedBefore));
+      check(role+"."+j+".slice",s.slice(x.offset_utf16,x.offset_utf16+before.length)===before,{label:x.label,offset_utf16:x.offset_utf16});
+      s=s.slice(0,x.offset_utf16)+after+s.slice(x.offset_utf16+before.length);
+      check(role+"."+j+".whole_after",eq(pin(s),expectedAfter));
+    }
+    return s;
+  };
+  for(const role of ["gate","adapter"]){
+    const before=I.sources["baseline_"+role],after=I.sources["current_"+role];
+    check("inverse."+role+".forward",apply(before,inv.groups[role],false,role+".forward")===after);
+    check("inverse."+role+".reverse",apply(after,inv.groups[role],true,role+".reverse")===before);
+  }
+  check("inverse.group_count",inv.groups.gate.length===2&&inv.groups.adapter.length===4);
+  check("inverse.no_runtime",inv.no_runtime_candidate===true&&inv.no_actual_input_identity_invented===true);
+  const derived=eval("("+I.generator+")")(I.derivation_input,G);
+  check("generator.gate",derived.gate===I.sources.current_gate);
+  check("generator.adapter",derived.adapter===I.sources.current_adapter);
+  check("generator.inverse",eq(derived.inverse,inv));
+  const apiRebuilt=eval("("+I.api_generator+")")(I.api_input,G);
+  check("api.full_reproduction",eq(apiRebuilt.api,api));
+  check("api.provider48",apiRebuilt.comparisons.length===48&&apiRebuilt.comparisons.every(x=>x.pass));
+  const expectedChanged={gate:["main"],adapter:["parent_recovered","continued_ancestry"]};
+  const expectedAdded={gate:["q18_native_input_utility"],adapter:["q18_composer_parent","q18_continued_ancestry"]};
+  for(const role of ["gate","adapter"]){
+    const old=sp["baseline_"+role],now=sp["current_"+role],f=api.files.find(x=>x.role===role);
+    const changed=[],added=[];
+    for(const a of old){
+      const b=now.find(x=>x.name===a.name);
+      check("headers."+role+"."+a.name,!!b&&b.header===a.header);
+      if(!b)continue;
+      const same=a.complete_definition===b.complete_definition;
+      if(!same)changed.push(a.name);
+      check("functions."+role+"."+a.name,same||expectedChanged[role].includes(a.name),{same_complete_body:same});
+    }
+    for(const b of now)if(!old.some(a=>a.name===b.name))added.push(b.name);
+    check("functions."+role+".exact_changed",eq(changed,expectedChanged[role]));
+    check("functions."+role+".exact_added",eq(added,expectedAdded[role]));
+    check("functions."+role+".complete_API",f.baseline_count===old.length&&f.current_count===now.length&&eq(f.complete_definitions.map(x=>x.current),now));
+    const originalAssertions=I.sources["baseline_"+role].split("\n").map(s=>s.trim()).filter(s=>s.startsWith("assert "));
+    const currentAssertions=I.sources["current_"+role].split("\n").map(s=>s.trim()).filter(s=>s.startsWith("assert "));
+    let at=0;for(const line of originalAssertions){const next=currentAssertions.indexOf(line,at);check("assertion_preserved."+role+"."+at,next>=at,{line});at=next+1;}
+  }
+  const f=(role,name)=>sp[role].find(x=>x.name===name).complete_definition;
+  for(const name of ["plan_shape","utility","recovered","validate_inputs","verify_output","controls","reference_documents","saved_roots"]){
+    const a=api.unchanged_composer.complete_definitions.find(x=>x.name===name);
+    check("composer.full_function."+name,!!a&&a.complete_definition===f("composer",name));
+  }
+  check("composer.whole_identity",eq(pin(I.sources.composer),cfg.inputs.composer));
+  const composerPlan=JSON.parse(I.composer_plan),profile=JSON.parse(I.profile),oldNative=JSON.parse(I.baseline_native_plan);
+  function pythonLiteral(source,name){
+    const start=source.indexOf(name+" =");if(start<0)throw Error("Missing literal "+name);
+    let p=source.indexOf("=",start)+1;while(/\s/.test(source[p]))p++;
+    const begin=p;let depth=0,quote=null,escape=false,end=-1;
+    for(;p<source.length;p++){
+      const c=source[p];
+      if(quote){if(escape){escape=false;continue;}if(c==="\\"){escape=true;continue;}if(c===quote)quote=null;continue;}
+      if(c==='"'||c==="'"){quote=c;continue;}
+      if("{[".includes(c))depth++;
+      if("}]".includes(c)&&--depth===0){end=p+1;break;}
+    }
+    if(end<0)throw Error("Unclosed literal "+name);
+    const raw=source.slice(begin,end);let normalized="",q=null,esc=false;
+    for(let i=0;i<raw.length;){
+      const c=raw[i];
+      if(q){normalized+=c;i++;if(esc)esc=false;else if(c==="\\")esc=true;else if(c===q)q=null;continue;}
+      if(c==='"'){q=c;normalized+=c;i++;continue;}
+      const m=raw.slice(i).match(/^(True|False|None)\b/);
+      if(m){normalized+=m[1]==="True"?"true":m[1]==="False"?"false":"null";i+=m[1].length;}else{normalized+=c;i++;}
+    }
+    return JSON.parse(normalized);
+  }
+  const fixed=pythonLiteral(I.sources.composer,"PLAN_FIXED");
+  const shape=p=>eq(Object.keys(p).sort(),[...Object.keys(fixed),"intake_sha256"].sort())&&eq(Object.fromEntries(Object.entries(p).filter(([k])=>k!=="intake_sha256")),fixed)&&p.intake_sha256===cfg.inputs.composer.sha256;
+  check("obstruction.original_plan_shape",shape(composerPlan));
+  check("obstruction.executed_native_plan_rejected",!shape(oldNative),{qualification:"Pure JSON predicate evaluation against the saved executed Q13 native plan; no Python or new Q18 runtime plan."});
+  for(const key of ["schema","execution_mode","intake_path","utility_sha256"]){
+    const bad=JSON.parse(I.composer_plan);bad[key]=typeof bad[key]==="string"?bad[key]+"_changed":null;
+    check("plan_shape.negative."+key,!shape(bad));
+  }
+  const extra=JSON.parse(I.composer_plan);extra.synthetic_native_plan=true;check("plan_shape.negative.extra_field",!shape(extra));
+  const route=pythonLiteral(I.sources.current_gate,"Q18_NATIVE_ROUTE");
+  check("route.exact_module",route.module===cfg.target.module);
+  check("route.exact_source",route.source_sha256===cfg.target.source.sha256&&route.source_bytes===cfg.target.source.bytes);
+  for(const key of ["imports","endpoints","options"])check("route."+key,eq(route[key],cfg.target[key]));
+  for(const [a,b]of [["intake_path","path"],["intake_sha256","sha256"],["input_plan_sha256","plan_sha256"],["input_plan_bytes","plan_bytes"],["utility_path","utility_path"],["utility_sha256","utility_sha256"]])check("route."+a,route[a]===cfg.selected_input_controller[b]);
+  const parent=pythonLiteral(I.sources.current_adapter,"Q18_COMPOSER"),forest=pythonLiteral(I.sources.current_adapter,"Q18_COMPOSER_FOREST");
+  check("parent.full_binding",eq(parent,cfg.selected_input_controller));
+  check("parent.full_forest",eq(forest,cfg.expected_input_forest));
+  const expectedForest={kind:"FIXED_UPPER_SEVENTH_SIBLINGS_OVER_ACTUAL_SIXTH625",common_parent:profile.common_parent,parent_ancestry:profile.parent_ancestry,original_sibling_ancestries:{upper:profile.child_ancestry,seventh:profile.child_ancestry},maximum_input_ancestry_depth:20,composition_layers:1,maximum_effective_ancestry_depth:21,native_serial_edges_added_by_composition:0,either_sibling_rebased_on_other:false};
+  check("parent.forest_from_original_profile",eq(forest,expectedForest));
+  const utility=f("current_gate","q18_native_input_utility"),parentFn=f("current_adapter","q18_composer_parent"),ancestry=f("current_adapter","q18_continued_ancestry");
+  const obligations={
+    utility:[
+      'assert plan["execution_mode"] == "native"','assert plan["target_order"] == [route["module"]]',
+      'assert set(plan["modules"]) == {route["module"]}','assert item["classification"] == NEW and item["definition_only"] is False',
+      'assert item["new_mathematical_credit"] is True','assert type(contract["pairs"]) is int and contract["pairs"] == 627',
+      'assert set(contract) == {"pairs", "source_plan_sha256", "intake_receipt_sha256", "modules_sha256"}',
+      'assert input_plan_path.is_file() and not input_plan_path.is_symlink()','assert input_plan_path.stat().st_size == route["input_plan_bytes"]',
+      'assert sha(input_plan_path) == contract["source_plan_sha256"]','return intake.utility(repo, input_plan)'
+    ],
+    parent:[
+      'assert type(depth) is int and 0 <= depth < MAX_CHAIN_DEPTH','assert root == root.resolve() and root.is_dir() and not root.is_symlink()',
+      'assert sha(input_plan) == binding["plan_sha256"] and read_json(input_plan) == old_plan',
+      'assert path.stat().st_size == binding["bytes"] and sha(path) == binding["sha256"]',
+      'assert sha(Path(util.__file__).resolve()) == binding["utility_sha256"] == UTILITY_SHA',
+      'assert helper.PROFILE_BINDING == binding["profile"]','result = helper.recovered(root, old_plan, util, depth + 1)',
+      'assert receipt["reused_existing_pair_count"] == 625 and receipt["accepted_target_count"] == 2',
+      'assert receipt["original_native_input"] == binding["common_parent"]','assert receipt["native_serial_edges_added_by_composition"] == 0',
+      'assert result["forest_ancestry"] == receipt["ancestry"] == Q18_COMPOSER_FOREST',
+      'assert read_json(root / "modules.json") == result["modules"]','assert read_json(root / "intake_receipt.json") == receipt','return result'
+    ],
+    ancestry:[
+      'assert type(steps) is int and steps >= 1','assert inherited["forest"] == Q18_COMPOSER_FOREST',
+      'assert inherited["maximum_effective_ancestry_depth"] == 21 + steps','"intake_receipt_sha256": sha(parent["receipt_path"])',
+      'effective = 21 + steps + 1','assert depth + effective <= MAX_CHAIN_DEPTH',
+      '"serial_native_edges": steps + 1'
+    ]
+  };
+  for(const [role,needles]of Object.entries(obligations)){const text=role==="utility"?utility:role==="parent"?parentFn:ancestry;for(let i=0;i<needles.length;i++)check("guard."+role+"."+i,text.includes(needles[i]),{full_expected_text:needles[i]});}
+  const gateMain=f("current_gate","main"),oldGateMain=f("baseline_gate","main");
+  const newUtility='        if plan["intake_path"] == Q18_NATIVE_ROUTE["intake_path"]:\n            util = q18_native_input_utility(intake, repo, plan, Path(args.intake).resolve())\n        else:\n            util = intake.utility(repo, plan)';
+  check("main.only_utility_selection",gateMain.replace(newUtility,'        util = intake.utility(repo, plan)')===oldGateMain);
+  for(const [name,body]of [["parent_recovered",'    if old_plan["intake_path"] == Q18_COMPOSER["path"]:\n        return q18_composer_parent(directory, old_plan, util, depth)\n'],["continued_ancestry",'    if (receipt["status"] == Q18_COMPOSER["status"] or\n            parent.get("forest_ancestry", {}).get("kind") == Q18_CONTINUATION_KIND):\n        return q18_continued_ancestry(parent, depth)\n']])
+    check("adapter.only_inserted_branch."+name,f("current_adapter",name).replace(body,"")===f("baseline_adapter",name));
+  check("adapter.native_gate_binding",I.sources.current_adapter.includes("NATIVE_GATE_SHA = '"+pin(I.sources.current_gate).sha256+"'"));
+  for(const name of ["_validated_parent_context","_parent_result_or_recover","_recover_original_parent_context","_cloned_parent_context","verify_result","bind_recursive","native_source_verify","utility"])
+    check("preserved_recovery."+name,f("current_adapter",name)===f("baseline_adapter",name));
+  check("cache.unsupported_profile_fallback",f("current_adapter","_validated_parent_context").includes('if old_plan["intake_path"] not in (SIBLING_INTAKE_PATH, SELF_PATH):\n        return None'));
+  check("cache.original_full_recovery",f("current_adapter","_recover_original_parent_context").includes('return parent_recovered(directory, old_plan, util, depth), None'));
+  for(const needle of ['"cpu_affinity_count": 1, "threads": 1, "address_space_bytes": 8 * 1024**3','"proof_action_cpu_seconds": 1200, "proof_action_wall_seconds": 1210','assert sha(compiler) == runtime["compiler_sha256"] == COMPILER_SHA','assert sha(checker) == runtime["checker_sha256"] == CHECKER_SHA','imported = intake.recovered(input_directory, input_plan, util)'])
+    check("gate.unchanged_proof_and_input_guard."+rows.length,oldGateMain.includes(needle)&&gateMain.includes(needle),needle);
+  const source=I.authority_bodies.q18_source,sourceAPI=JSON.parse(I.authority_bodies.q18_API),deps=JSON.parse(I.authority_bodies.q18_dependencies),required=JSON.parse(I.required105);
+  check("source.imports",eq([...source.matchAll(/^\s*import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1]),cfg.target.imports));
+  check("source.options",eq(source.split("\n").filter(s=>s.startsWith("set_option ")),cfg.target.options));
+  for(const t of cfg.target.public_types){check("source.public_type."+t.name,source.includes(t.header)&&eq(pin(t.header),t.pin));}
+  check("source.required107",deps.logical_prerequisites===107&&deps.logical_count_including_target===108&&deps.full_logical_order.length===108);
+  check("source.original105_order",eq(deps.accepted_base_order,required.ordered_required_modules));
+  for(const [name,record]of Object.entries(required.records))check("dependency.full_record."+name,eq(deps.complete_required105_records[name],record),{complete_record_pin:pin(JSON.stringify(record,null,2)+"\n")});
+  const moduleRecords={...required.records};
+  for(const external of deps.accepted_external_native_providers){
+    const c=profile.cohorts[external.role.toLowerCase()];
+    check("provider."+external.role+".original_context",eq(external.original_native_input_contract,profile.common_parent)&&eq(c.original_native_input,profile.common_parent));
+    check("provider."+external.role+".source_binding",eq(external.complete_original_source_binding,c.original_source_binding));
+    check("provider."+external.role+".source",eq(external.source,c.source));
+    check("provider."+external.role+".object",external.complete_original_target.object_sha256===c.expected_complete_original_record.object_sha256);
+    check("provider."+external.role+".endpoints",eq(external.complete_original_target.endpoints,c.endpoints));
+    moduleRecords[c.module]=c.expected_complete_original_record;
+  }
+  const ready=new Set();for(const name of deps.full_logical_order){
+    const imports=name===cfg.target.module?cfg.target.imports:moduleRecords[name]?.imports;
+    check("dependency.topological."+name,Array.isArray(imports)&&imports.filter(x=>x.startsWith("P196.")).every(x=>ready.has(x)));
+    ready.add(name);
+  }
+  check("dependency.no_invented_actual",deps.actual_combined627_map===null&&deps.input_union_constructed===false&&deps.new_target_accepted===false);
+  check("source.API_exact",eq(sourceAPI.source,cfg.target.source));
+  check("source.API_public_names",eq(sourceAPI.public_endpoint_names,cfg.target.endpoints));
+  check("actuals.null",Object.values(cfg.current_actuals).every(x=>x===null)&&api.scopes.actual627===null&&api.scopes.candidate===null);
+  for(const [key,value]of Object.entries(cfg.scope))check("scope."+key,key.startsWith("unchanged_")||["pending_runtime_input_not_synthesized","future_candidate_unselected"].includes(key)?value===true:value===false);
+  const failures=rows.filter(x=>!x.pass);
+  return{schema:"p196.q18-common627-continuation-adapter.complete-static-checks.v1",status:failures.length?"FAIL":"PASS",checks:rows.length,passed:rows.length-failures.length,failed:failures.length,failures,rows,
+    execution:{pure_JavaScript:true,Python_executed:false,Lean_executed:false,source_helpers_executed:false,original_requests:0,ownlog_requests:0,opaque_reads:0,LOCAL_reads:0,ref_changes:0,runtime_launches:0},
+    scope:{source_only:true,actual627:null,source_freeze:null,native_result:null,candidate:null,performance_claim:false}};
+}

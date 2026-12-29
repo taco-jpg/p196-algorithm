@@ -1,0 +1,15 @@
+function extractOriginalPublication(log,expected){
+ if(typeof log!=="string")throw Error("complete decoded ownlog required");
+ const lines=log.split(/\r?\n/).map(s=>s.replace(/^\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z /,""));
+ const begin="BEGIN_E8_FOUNDATION_ARTIFACT_PUBLICATION_RECEIPT",end="END_E8_FOUNDATION_ARTIFACT_PUBLICATION_RECEIPT";
+ const starts=lines.map((s,i)=>s===begin?i:-1).filter(i=>i>=0),ends=lines.map((s,i)=>s===end?i:-1).filter(i=>i>=0);
+ if(starts.length!==1||ends.length!==1||ends[0]!==starts[0]+2)throw Error("exact single publication receipt missing");
+ const body=lines[starts[0]+1],r=JSON.parse(body);
+ if(r.original_run!==expected.original_run||r.original_job!==expected.original_job||r.original_head!==expected.original_head||r.original_attempt!==1)throw Error("original identity mismatch");
+ if(r.publisher_commit!==expected.collector_head||r.publisher_run!==expected.collector_run)throw Error("collector identity mismatch");
+ if(r.proof_calls!==0||r.intake_calls!==0||r.source_helper_calls!==0||r.commit_writes!==0||r.ref_writes!==0)throw Error("unexpected publisher action");
+ if(!Array.isArray(r.files)||!Array.isArray(r.artifacts))throw Error("missing complete file/artifact inventory");
+ const originals=expected.originals;
+ for(const got of r.artifacts){const p=originals.find(a=>a.id===got.artifact_id);if(!p||p.bytes!==got.bytes||p.sha256!==got.sha256)throw Error("artifact identity mismatch");}
+ return{body,receipt:r,qualification:"Exact original emitted JSON preserved without whitespace rewriting; raw and plain ownlogs remain authoritative. Failure receipts do not authorize a retry or proof admission."};
+}

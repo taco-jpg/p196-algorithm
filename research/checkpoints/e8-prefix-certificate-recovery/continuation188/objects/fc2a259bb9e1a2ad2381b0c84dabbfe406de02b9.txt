@@ -1,0 +1,39 @@
+function buildContinuationApi(input,G){
+  const scan=eval("("+input.parser+")"),config=JSON.parse(input.config),out={};
+  for(const [role,text] of Object.entries(input.sources))out[role]=scan(text,G);
+  const baseProvider=JSON.parse(input.provider_api).files.find(f=>f.role==="exact625_adapter");
+  const comparisons=baseProvider.complete_definitions.map(d=>{
+    const s=out.baseline_adapter.find(x=>x.name===d.current.name);
+    return{name:d.current.name,pass:!!s&&s.complete_definition===d.current.complete_definition&&s.header===d.current.header};
+  });
+  if(comparisons.length!==48||comparisons.some(x=>!x.pass))throw Error("Independent complete baseline API mismatch");
+  const files=["gate","adapter"].map(role=>{
+    const before=out["baseline_"+role],after=out["current_"+role];
+    return{role,baseline:G.textPin(input.sources["baseline_"+role]),current:G.textPin(input.sources["current_"+role]),
+      complete_definitions:after.map(now=>{
+        const prior=before.find(d=>d.name===now.name);
+        return{name:now.name,status:!prior?"NEW_EXACT_Q18_ROUTE":prior.complete_definition===now.complete_definition?"COMPLETE_BODY_BYTE_IDENTICAL":"EXPLICIT_BOUNDARY_ROUTE_CHANGE",
+          header_byte_identical:prior?prior.header===now.header:null,baseline:prior||null,current:now};
+      }),baseline_count:before.length,current_count:after.length,
+      top_level_baseline_count:before.filter(x=>x.indent===0).length,
+      top_level_current_count:after.filter(x=>x.indent===0).length};
+  });
+  const changes=files.flatMap(f=>f.complete_definitions.filter(x=>x.status==="EXPLICIT_BOUNDARY_ROUTE_CHANGE").map(x=>f.role+"."+x.name));
+  if(JSON.stringify(changes)!==JSON.stringify(["gate.main","adapter.parent_recovered","adapter.continued_ancestry"]))throw Error("Unexpected complete definition change");
+  return {api:{schema:"p196.q18-common627-continuation-adapter.complete-api.v1",status:"SOURCE_ADAPTER_FULL_API_ACTUAL627_PENDING",
+    config:input.authority.config,generator:input.authority.generator,complete_control_inverse:input.authority.inverse,files,
+    unchanged_composer:{source:config.inputs.composer,plan:config.inputs.composer_plan,profile:config.inputs.composer_profile,
+      complete_definitions:out.composer,full_source_unchanged:true,plan_shape_unchanged:true,utility_unchanged:true,recovered_unchanged:true},
+    parser:{source:G.textPin(input.parser),whole_function_definition_includes_all_nested_bodies:true,nested_definitions_listed_separately:true,
+      trailing_newlines_excluded:true,offsets:"UTF16",prior_complete_adapter_API_crosscheck:comparisons},
+    call_routes:{
+      native_utility:{before:"gate.main -> composer.utility(repo, native_source_plan) -> composer.plan_shape rejects the non-composition plan",
+        after:"gate.main -> exact Q18 source/controller route -> verify original input-plan file SHA/size and identities -> unchanged composer.utility(repo, original_input_plan) -> unchanged complete plan_shape"},
+      result_parent:{before:"adapter.parent_recovered has no matching composer627 path; final self-path assertion rejects",
+        after:"exact path and immutable code/plan/profile pins -> unchanged composer.recovered live -> full original625/sibling/source/object/receipt checks -> original returned metadata"},
+      ancestry:{before:"continued_ancestry accepts only prior622 forest or a serial continuation of that forest",
+        after:"exact complete fixed627 forest preserved under a distinct continuation kind; one real native proof edge increases effective21 to22; old branches remain exact"},
+      cache:"No new persisted cache or clone reuse profile; composer is always recovered live on this new parent route."},
+    scopes:{source:config.target,actual627:null,source_freeze:null,native_result:null,candidate:null,independent_review:null,
+      runtime_tests:false,source_helpers_executed:false,accepted_recompile:false,accepted_replay:false}},spans:out,comparisons};
+}

@@ -1,0 +1,38 @@
+function pythonDefinitionSpans(source,G){
+  let clean="",quote=null,escape=false;
+  for(let i=0;i<source.length;i++){
+    const c=source[i];
+    if(quote){
+      if(c==="\n"){clean+="\n";if(quote.length===1&&!escape)quote=null;escape=false;continue;}
+      if(escape){clean+=" ";escape=false;continue;}
+      if(c==="\\"){clean+=" ";escape=true;continue;}
+      if(source.startsWith(quote,i)){clean+=" ".repeat(quote.length);i+=quote.length-1;quote=null;continue;}
+      clean+=" ";continue;
+    }
+    if(c==="#"){while(i<source.length&&source[i]!=="\n"){clean+=" ";i++;}if(i<source.length)clean+="\n";continue;}
+    if(c==="'"||c==='"'){quote=source.startsWith(c.repeat(3),i)?c.repeat(3):c;clean+=" ".repeat(quote.length);i+=quote.length-1;continue;}
+    clean+=c;
+  }
+  if(clean.length!==source.length)throw Error("Python scanner coordinate mismatch");
+  const raw=source.split("\n"),stripped=clean.split("\n"),lines=[];let offset=0,depth=0;
+  for(let i=0;i<raw.length;i++){const s=stripped[i],m=s.match(/^[ \t]*/);lines.push({offset,raw:raw[i],clean:s,indent:m[0].replaceAll("\t","        ").length,depth});
+    for(const c of s){if("([{".includes(c))depth++;if(")]}".includes(c))depth--;}
+    if(depth<0)throw Error("Unbalanced Python delimiters");offset+=raw[i].length+1;
+  }
+  if(depth!==0||quote)throw Error("Unclosed Python source token");
+  const defs=[];
+  for(let i=0;i<lines.length;i++){
+    const a=lines[i],m=a.clean.match(/^[ \t]*(?:async )?def ([A-Za-z_]\w*)\(/);if(!m)continue;
+    let h=i;while(h<lines.length&&!/:\s*$/.test(lines[h].clean))h++;
+    if(h===lines.length)throw Error("Unclosed function header "+m[1]);
+    let j=h+1;for(;j<lines.length;j++)if(lines[j].clean.trim()&&lines[j].depth===a.depth&&lines[j].indent<=a.indent)break;
+    const start=a.offset;let last=j-1;
+    while(last>h&&(!lines[last].raw.trim()||(/^\s*#/.test(lines[last].raw)&&lines[last].raw.match(/^[ \t]*/)[0].replaceAll("\t","        ").length<=a.indent)))last--;
+    const end0=lines[last].offset+lines[last].raw.length;
+    const complete=source.slice(start,end0).replace(/\s+$/,""),header=source.slice(start,lines[h].offset+lines[h].raw.length);
+    const parent=defs.filter(d=>d.start_utf16<start&&d.end_utf16>start&&d.indent<a.indent).at(-1);
+    const name=parent?parent.name+"."+m[1]:m[1];
+    defs.push({name,local_name:m[1],indent:a.indent,start_utf16:start,header_end_utf16:lines[h].offset+lines[h].raw.length,end_utf16:start+complete.length,header,header_pin:G.textPin(header),complete_definition:complete,complete_definition_pin:G.textPin(complete)});
+  }
+  return defs;
+}

@@ -1,0 +1,36 @@
+(function independentPythonDeclarations(source,H){
+ const mask=source.split(""),tokens=[];let q="",escaped=false,comment=false;
+ for(let i=0;i<source.length;i++){
+  const c=source[i];
+  if(comment){if(c==="\n")comment=false;else mask[i]=" ";continue;}
+  if(q){
+   if(c==="\n"){if(q.length===1&&!escaped)throw Error("newline in single Python literal");escaped=false;continue;}
+   if(escaped){mask[i]=" ";escaped=false;continue;}
+   if(c==="\\"){mask[i]=" ";escaped=true;continue;}
+   if(source.slice(i,i+q.length)===q){for(let j=0;j<q.length;j++)mask[i+j]=" ";i+=q.length-1;q="";continue;}
+   mask[i]=" ";continue;
+  }
+  if(c==="#"){comment=true;mask[i]=" ";continue;}
+  if(c==="'"||c==='"'){q=source.slice(i,i+3)===c.repeat(3)?c.repeat(3):c;for(let j=0;j<q.length;j++)mask[i+j]=" ";i+=q.length-1;}
+ }
+ if(q)throw Error("unclosed Python literal");
+ const clean=mask.join(""),rawLines=source.split("\n"),cl=clean.split("\n"),lines=[];let at=0,depth=0;
+ for(let i=0;i<rawLines.length;i++){
+  lines.push({start:at,end:at+rawLines[i].length,raw:rawLines[i],code:cl[i],indent:(cl[i].match(/^[ \t]*/)[0]).replace(/\t/g,"        ").length,depth});
+  for(const c of cl[i])if("([{".includes(c))depth++;else if(")]}".includes(c)){depth--;if(depth<0)throw Error("negative lexical depth");}
+  at+=rawLines[i].length+1;
+ }
+ if(depth)throw Error("unclosed lexical delimiters");
+ const out=[];
+ for(let n=0;n<lines.length;n++){
+  const row=lines[n],hit=row.code.match(/^[ \t]*(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/);if(!hit)continue;
+  let h=n,d=row.depth;for(;h<lines.length;h++){for(const c of lines[h].code){if("([{".includes(c))d++;else if(")]}".includes(c))d--;}if(d===row.depth&&/:\s*$/.test(lines[h].code))break;}
+  if(h===lines.length)throw Error("unclosed header");
+  let stop=h+1;while(stop<lines.length&&!(lines[stop].code.trim()&&lines[stop].indent<=row.indent&&lines[stop].depth===row.depth))stop++;
+  let last=stop-1;while(last>h&&(!lines[last].raw.trim()||(/^\s*#/.test(lines[last].raw)&&lines[last].indent<=row.indent)))last--;
+  const body=source.slice(row.start,lines[last].end).trimEnd(),head=source.slice(row.start,lines[h].end);
+  const enclosing=out.filter(x=>x.start<row.start&&x.end>row.start&&x.indent<row.indent).sort((a,b)=>b.indent-a.indent)[0];
+  out.push({name:enclosing?enclosing.name+"."+hit[1]:hit[1],local_name:hit[1],indent:row.indent,start:row.start,header_end:lines[h].end,end:row.start+body.length,header:head,body,header_pin:H.textPin(head),body_pin:H.textPin(body)});
+ }
+ return out;
+})

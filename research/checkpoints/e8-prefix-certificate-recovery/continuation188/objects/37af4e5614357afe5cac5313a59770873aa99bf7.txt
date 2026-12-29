@@ -1,0 +1,39 @@
+function verifyQ18GateComposerSurface(I,G){
+ const rows=[],check=(id,ok,detail=null)=>rows.push({id,pass:!!ok,detail}),scan=eval("("+I.parser+")"),cs=scan(I.composer,G),gs=scan(I.gate,G),as=scan(I.adapter,G);
+ for(const [role,pin]of Object.entries(I.pins)){const actual=G.textPin(I[role]);check("identity."+role,JSON.stringify(actual)===JSON.stringify(pin),actual);}
+ const expected={read_json:"def read_json(path):",utility:"def utility(repo, plan):",recovered:"def recovered(directory, plan, util, depth=0):",file_at:"def file_at(root, name):",imports:"def imports(path):"};
+ const calls=[...I.gate.matchAll(/\bintake\.([A-Za-z_]\w*)\s*\(/g)].map(m=>({method:m[1],start_utf16:m.index,line:I.gate.slice(0,m.index).split("\n").length}));
+ const methods=[...new Set(calls.map(x=>x.method))];
+ check("surface.exact_five_methods",JSON.stringify([...methods].sort())===JSON.stringify(Object.keys(expected).sort()));
+ for(const [name,header]of Object.entries(expected)){
+   const d=cs.find(x=>x.name===name);check("surface.header."+name,!!d&&d.header===header);
+   for(const c of calls.filter(x=>x.method===name))check("surface.call."+name+"."+c.start_utf16,!!d,c);
+ }
+ const get=(ds,n)=>ds.find(d=>d.name===n).complete_definition;
+ const parentFields=[...new Set([...I.gate.matchAll(/\bimported\["([A-Za-z_]\w*)"\]/g)].map(m=>m[1]))];
+ check("return.exact_used_fields",JSON.stringify(parentFields.slice().sort())===JSON.stringify(["modules","payload","receipt","receipt_path"]));
+ const recovered=get(cs,"recovered");
+ for(const name of parentFields)check("return.available."+name,recovered.includes('"'+name+'":'));
+ check("return.no_master_assumption",!/\bimported\["master"\]/.test(I.gate));
+ check("utility.original_plan_callee",get(gs,"q18_native_input_utility").includes("return intake.utility(repo, input_plan)"));
+ check("utility.unchanged_full_shape",get(cs,"utility")==='def utility(repo, plan):\n    plan_shape(plan)\n    return load_prior().utility(repo, plan)');
+ check("utility.route_branch",get(gs,"main").includes('if plan["intake_path"] == Q18_NATIVE_ROUTE["intake_path"]:\n            util = q18_native_input_utility(intake, repo, plan, Path(args.intake).resolve())\n        else:\n            util = intake.utility(repo, plan)'));
+ check("read_json.strict_parse",get(cs,"read_json").includes("return parse(Path(path).read_bytes())"));
+ check("read_json.duplicate_guard",get(cs,"parse").includes("object_pairs_hook=unique_object"));
+ check("read_json.nonfinite_guard",get(cs,"parse").includes("parse_constant=reject_constant"));
+ check("file_at.relative",get(cs,"file_at").includes("Path(root).joinpath(*relative(name).parts)"));
+ check("file_at.relative_bounds",get(cs,"relative").includes('not p.is_absolute()')&&get(cs,"relative").includes('".."'));
+ check("imports.exact_regex",get(cs,"imports").includes('re.findall(r"^\\s*import\\s+([A-Za-z0-9_.]+)\\s*$", Path(path).read_text(), re.M)'));
+ check("recovered.live_validation",recovered.includes("result = validate_inputs(roots, plan, util, docs, snapshots, depth)")&&recovered.includes("verify_output(directory, plan, result, snapshots, receipt)"));
+ check("recovered.complete_snapshots",recovered.includes("tree_snapshot(root) == snapshots[key]"));
+ check("recovered.no_optimization",get(cs,"runtime_guard").includes("not __debug__ or sys.flags.optimize"));
+ check("depth.original_composer",get(cs,"validate_inputs").includes("type(depth) is int and 0 <= depth <= MAX_CHAIN_DEPTH - 21"));
+ check("depth.exact_parent_increment",get(as,"q18_composer_parent").includes("result = helper.recovered(root, old_plan, util, depth + 1)"));
+ check("depth.continuation_increment",get(as,"q18_continued_ancestry").includes("effective = 21 + steps + 1")&&get(as,"q18_continued_ancestry").includes("depth + effective <= MAX_CHAIN_DEPTH"));
+ check("depth.first_route",0+1<=64-21&&0+22<=64,{parent_depth:0,composer_depth:1,first_result_effective_depth:22,max:64});
+ const failed=rows.filter(r=>!r.pass);
+ return{schema:"p196.q18-continuation.gate-composer-full-surface-checks.v1",status:failed.length?"FAIL":"PASS",checks:rows.length,passed:rows.length-failed.length,failed:failed.length,failures:failed,rows,
+  entire_called_surface:methods,call_sites:calls,complete_callee_definitions:cs.filter(d=>Object.hasOwn(expected,d.name)),used_return_fields:parentFields,
+  depth_observation:"The first result parent at depth d calls composer at d+1. Composer requires d+1<=64-21, equivalent to the new first native-result bound d+22<=64. No bound is reset.",
+  source_changes:0,Python_executed:false,source_helpers_executed:false,compiler:0,checker:0,original_requests:0,runtime_launches:0,candidate:null};
+}

@@ -1,0 +1,176 @@
+function deriveQ18Continuation(I,G) {
+  const cfg=JSON.parse(I.config);
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const pin=s=>G.textPin(s);
+  const need=(x,m)=>{if(!x)throw Error(m);};
+  for(const [key,name]of [["native_gate","gate"],["result_adapter","adapter"],["composer","composer"],["composer_plan","composerPlan"],["composer_profile","profile"],["q18_source","source"]])
+    need(same(pin(I[name]),cfg.inputs[key]),"Complete input identity: "+key);
+  const py=v=>v===null?"None":v===true?"True":v===false?"False":typeof v==="string"?JSON.stringify(v):Array.isArray(v)?"["+v.map(py).join(", ")+"]":typeof v==="object"?"{"+Object.entries(v).map(([k,x])=>py(k)+": "+py(x)).join(", ")+"}":String(v);
+  const edits={gate:[],adapter:[]};
+  let gate=I.gate,adapter=I.adapter;
+  function edit(which,before,after,label){
+    const s=which==="gate"?gate:adapter,at=s.indexOf(before);
+    need(at>=0 && s.indexOf(before,at+Math.max(1,before.length))<0,"Unique exact edit "+label);
+    const next=s.slice(0,at)+after+s.slice(at+before.length);
+    edits[which].push({label,offset_utf16:at,before,after,whole_before:pin(s),whole_after:pin(next)});
+    if(which==="gate")gate=next;else adapter=next;
+  }
+  const route={
+    module:cfg.target.module,source_sha256:cfg.target.source.sha256,source_bytes:cfg.target.source.bytes,
+    imports:cfg.target.imports,endpoints:cfg.target.endpoints,options:cfg.target.options,
+    intake_path:cfg.selected_input_controller.path,intake_sha256:cfg.selected_input_controller.sha256,
+    input_plan_sha256:cfg.selected_input_controller.plan_sha256,input_plan_bytes:cfg.selected_input_controller.plan_bytes,
+    utility_path:cfg.selected_input_controller.utility_path,utility_sha256:cfg.selected_input_controller.utility_sha256
+  };
+  const gateHelper="\n# Exact Q18 continuation only; the original composer and its plan stay unchanged.\nQ18_NATIVE_ROUTE = "+py(route)+"\n\n"+String.raw`def q18_native_input_utility(intake, repo, plan, input_directory):
+    """Select the unchanged utility through the exact original627 composition plan."""
+    route = Q18_NATIVE_ROUTE
+    assert plan["execution_mode"] == "native"
+    assert plan["intake_path"] == route["intake_path"]
+    assert plan["intake_sha256"] == route["intake_sha256"]
+    assert plan["utility_path"] == route["utility_path"]
+    assert plan["utility_sha256"] == route["utility_sha256"] == UTILITY_SHA
+    assert plan["target_order"] == [route["module"]]
+    assert set(plan["modules"]) == {route["module"]}
+    item = plan["modules"][route["module"]]
+    assert item["module"] == route["module"]
+    assert item["sha256"] == route["source_sha256"] and item["bytes"] == route["source_bytes"]
+    assert item["imports"] == route["imports"] and item["endpoints"] == route["endpoints"]
+    assert item["options"] == route["options"]
+    assert item["classification"] == NEW and item["definition_only"] is False
+    assert item["new_mathematical_credit"] is True
+    contract = plan["native_input"]
+    assert set(contract) == {"pairs", "source_plan_sha256", "intake_receipt_sha256", "modules_sha256"}
+    assert type(contract["pairs"]) is int and contract["pairs"] == 627
+    assert contract["source_plan_sha256"] == route["input_plan_sha256"]
+    for key in ("source_plan_sha256", "intake_receipt_sha256", "modules_sha256"):
+        assert isinstance(contract[key], str) and re.fullmatch(r"[0-9a-f]{64}", contract[key])
+    input_plan_path = input_directory / "source_pins.json"
+    assert input_plan_path.is_file() and not input_plan_path.is_symlink()
+    assert input_plan_path.stat().st_size == route["input_plan_bytes"]
+    assert sha(input_plan_path) == contract["source_plan_sha256"]
+    input_plan = intake.read_json(input_plan_path)
+    for key in ("intake_path", "intake_sha256", "utility_path", "utility_sha256"):
+        assert input_plan[key] == plan[key]
+    # The unchanged function enforces the complete original PLAN_FIXED equality.
+    return intake.utility(repo, input_plan)
+
+`;
+  edit("gate","\ndef main():\n",gateHelper+"def main():\n","add_exact_Q18_utility_route");
+  edit("gate","        util = intake.utility(repo, plan)\n",
+       "        if plan[\"intake_path\"] == Q18_NATIVE_ROUTE[\"intake_path\"]:\n"+
+       "            util = q18_native_input_utility(intake, repo, plan, Path(args.intake).resolve())\n"+
+       "        else:\n"+
+       "            util = intake.utility(repo, plan)\n","select_original_input_plan_for_exact_Q18_route");
+  const gatePin=pin(gate),composer=cfg.selected_input_controller;
+  const helperConstants="\n# Exact composer627 continuation; all original dispatch branches remain below.\nQ18_COMPOSER = "+py(composer)+
+    "\nQ18_COMPOSER_FOREST = "+py(cfg.expected_input_forest)+
+    "\nQ18_CONTINUATION_KIND = "+py(cfg.continuation_kind)+"\n\n";
+  const adapterHelpers=helperConstants+String.raw`def q18_composer_parent(directory, old_plan, util, depth):
+    """Recover the original627 input live through its immutable composer."""
+    assert type(depth) is int and 0 <= depth < MAX_CHAIN_DEPTH
+    root = Path(directory).absolute()
+    assert root == root.resolve() and root.is_dir() and not root.is_symlink()
+    binding = Q18_COMPOSER
+    assert old_plan["intake_path"] == binding["path"]
+    assert old_plan["intake_sha256"] == binding["sha256"]
+    input_plan = root / "source_pins.json"
+    assert input_plan.is_file() and not input_plan.is_symlink()
+    assert input_plan.stat().st_size == binding["plan_bytes"]
+    assert sha(input_plan) == binding["plan_sha256"] and read_json(input_plan) == old_plan
+    repo = Path.cwd().resolve()
+    path = file_at(repo, binding["path"])
+    assert path == path.resolve() and path.is_file() and not path.is_symlink()
+    assert path.stat().st_size == binding["bytes"] and sha(path) == binding["sha256"]
+    assert sha(Path(util.__file__).resolve()) == binding["utility_sha256"] == UTILITY_SHA
+    spec = importlib.util.spec_from_file_location("exact_q18_original_common627_composer", path)
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    assert helper.SELF_PATH == binding["path"] and helper.MAX_CHAIN_DEPTH == MAX_CHAIN_DEPTH
+    assert helper.INTAKE_STATUS == binding["status"] and helper.RECEIPT_SCHEMA == binding["receipt_schema"]
+    assert helper.PROFILE_BINDING == binding["profile"]
+    result = helper.recovered(root, old_plan, util, depth + 1)
+    assert set(result) == {"modules", "payload", "receipt", "receipt_path",
+                           "original_cohort_receipts", "membership", "forest_ancestry"}
+    receipt = result["receipt"]
+    assert receipt["schema"] == binding["receipt_schema"] and receipt["status"] == binding["status"]
+    assert receipt["source_plan_sha256"] == binding["plan_sha256"]
+    assert receipt["composition_profile_sha256"] == binding["profile"]["sha256"]
+    assert receipt["pairs"] == len(result["modules"]) == 627
+    assert receipt["reused_existing_pair_count"] == 625 and receipt["accepted_target_count"] == 2
+    assert receipt["original_native_input"] == binding["common_parent"]
+    assert receipt["native_serial_edges_added_by_composition"] == 0
+    assert result["forest_ancestry"] == receipt["ancestry"] == Q18_COMPOSER_FOREST
+    assert Path(result["payload"]) == root / "payload"
+    assert Path(result["receipt_path"]) == root / "intake_receipt.json"
+    assert read_json(root / "modules.json") == result["modules"]
+    assert read_json(root / "intake_receipt.json") == receipt
+    return result
+
+
+def q18_continued_ancestry(parent, depth):
+    """One real native-result edge above the original fixed627 evidence forest."""
+    assert type(depth) is int and 0 <= depth < MAX_CHAIN_DEPTH
+    receipt = parent["receipt"]
+    binding = Q18_COMPOSER
+    if receipt["status"] == binding["status"]:
+        assert receipt["schema"] == binding["receipt_schema"]
+        assert parent["forest_ancestry"] == receipt["ancestry"] == Q18_COMPOSER_FOREST
+        assert receipt["pairs"] == len(parent["modules"]) == 627
+        assert receipt["source_plan_sha256"] == binding["plan_sha256"]
+        assert receipt["composition_profile_sha256"] == binding["profile"]["sha256"]
+        assert receipt["original_native_input"] == binding["common_parent"]
+        assert receipt["native_serial_edges_added_by_composition"] == 0
+        root = {"pairs": 627, "intake_path": binding["path"],
+                "intake_sha256": binding["sha256"], "source_plan_sha256": binding["plan_sha256"],
+                "intake_receipt_sha256": sha(parent["receipt_path"]),
+                "modules_sha256": receipt["modules_sha256"],
+                "composition_profile_sha256": binding["profile"]["sha256"]}
+        steps = 0
+    else:
+        assert receipt["status"] == INTAKE_STATUS and receipt["schema"] == RECEIPT_SCHEMA
+        inherited = parent["forest_ancestry"]
+        assert inherited == receipt["ancestry"] and set(inherited) == {
+            "kind", "root_input", "forest", "serial_native_edges", "maximum_effective_ancestry_depth"}
+        assert inherited["kind"] == Q18_CONTINUATION_KIND
+        assert inherited["forest"] == Q18_COMPOSER_FOREST
+        root, steps = inherited["root_input"], inherited["serial_native_edges"]
+        assert type(steps) is int and steps >= 1
+        assert inherited["maximum_effective_ancestry_depth"] == 21 + steps
+    assert set(root) == {"pairs", "intake_path", "intake_sha256", "source_plan_sha256",
+                         "intake_receipt_sha256", "modules_sha256", "composition_profile_sha256"}
+    assert root["pairs"] == 627 and root["intake_path"] == binding["path"]
+    assert root["intake_sha256"] == binding["sha256"]
+    assert root["source_plan_sha256"] == binding["plan_sha256"]
+    assert root["composition_profile_sha256"] == binding["profile"]["sha256"]
+    for key in ("source_plan_sha256", "intake_receipt_sha256", "modules_sha256"):
+        assert isinstance(root[key], str) and re.fullmatch(r"[0-9a-f]{64}", root[key])
+    effective = 21 + steps + 1
+    assert depth + effective <= MAX_CHAIN_DEPTH, "Maximum original627 forest plus real native edges exceeds64"
+    return {"kind": Q18_CONTINUATION_KIND, "root_input": root, "forest": Q18_COMPOSER_FOREST,
+            "serial_native_edges": steps + 1, "maximum_effective_ancestry_depth": effective}
+
+
+`;
+  edit("adapter","NATIVE_GATE_SHA = '"+cfg.inputs.native_gate.sha256+"'",
+       "NATIVE_GATE_SHA = '"+gatePin.sha256+"'","bind_exact_Q18_native_gate");
+  edit("adapter","\ndef parent_recovered(directory, old_plan, util, depth):\n",
+       adapterHelpers+"def parent_recovered(directory, old_plan, util, depth):\n","add_exact627_live_recovery_and_ancestry_helpers");
+  edit("adapter","def parent_recovered(directory, old_plan, util, depth):\n    assert 0 <= depth < MAX_CHAIN_DEPTH, \"Explicit finite intake chain bound.\"\n",
+       "def parent_recovered(directory, old_plan, util, depth):\n    assert 0 <= depth < MAX_CHAIN_DEPTH, \"Explicit finite intake chain bound.\"\n"+
+       "    if old_plan[\"intake_path\"] == Q18_COMPOSER[\"path\"]:\n"+
+       "        return q18_composer_parent(directory, old_plan, util, depth)\n","dispatch_exact627_parent_without_rewriting_old_plan");
+  edit("adapter","def continued_ancestry(parent, depth):\n    \"\"\"One real new native-result edge above the validated fixed forest.\"\"\"\n    assert type(depth) is int and 0 <= depth < MAX_CHAIN_DEPTH\n    receipt = parent[\"receipt\"]\n",
+       "def continued_ancestry(parent, depth):\n    \"\"\"One real new native-result edge above the validated fixed forest.\"\"\"\n    assert type(depth) is int and 0 <= depth < MAX_CHAIN_DEPTH\n    receipt = parent[\"receipt\"]\n"+
+       "    if (receipt[\"status\"] == Q18_COMPOSER[\"status\"] or\n"+
+       "            parent.get(\"forest_ancestry\", {}).get(\"kind\") == Q18_CONTINUATION_KIND):\n"+
+       "        return q18_continued_ancestry(parent, depth)\n","preserve627_forest_with_one_real_new_native_edge");
+  function reverse(s,rows){for(const e of rows.slice().reverse()){need(s.slice(e.offset_utf16,e.offset_utf16+e.after.length)===e.after,"Reverse exact span "+e.label);s=s.slice(0,e.offset_utf16)+e.before+s.slice(e.offset_utf16+e.after.length);need(same(pin(s),e.whole_before),"Reverse whole identity "+e.label);}return s;}
+  need(reverse(gate,edits.gate)===I.gate,"Complete gate inverse");
+  need(reverse(adapter,edits.adapter)===I.adapter,"Complete result-adapter inverse");
+  return {gate,adapter,inverse:{schema:"p196.q18-common627-continuation-adapter.full-positioned-inverse.v1",
+    coordinate_system:"SEQUENTIAL_UTF16_OFFSETS_EACH_GROUP_BINDS_WHOLE_BEFORE_AND_AFTER",
+    original_gate:pin(I.gate),current_gate:pin(gate),original_result_adapter:pin(I.adapter),current_result_adapter:pin(adapter),
+    groups:edits,composer_unchanged:pin(I.composer),original_composer_plan_unchanged:pin(I.composerPlan),
+    no_actual_input_identity_invented:true,no_runtime_candidate:true},route};
+}

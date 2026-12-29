@@ -1,0 +1,62 @@
+(function verifySavedProjection(I){
+ const R=I.projection, F=I.frames;
+ const stages=R.stages.filter(s=>s.transitions);
+ const byPhase=new Map(stages.map(s=>[s.phase,s]));
+ const checks=[], cases=[];
+ const check=(id,ok,detail)=>{checks.push({id,pass:!!ok,detail});if(!ok)throw Error(id);};
+ const profile=(x,l,a,t,z,g)=>(x===8&&a===18&&z===14&&g===1&&(l!==0||t===1))||(x===9&&l===1);
+ let completePaths=0;
+ const pathRows=[];
+ function visit(u,a,path){
+   for(const t of byPhase.get(u).transitions.filter(t=>JSON.stringify(t.from)===JSON.stringify(a))){
+     if(t.reject)continue;
+     const next=path.concat(t);
+     if(u<24)visit(u+1,t.to,next);
+     else {
+       completePaths++;
+       const at=p=>next.find(t=>t.phase===p);
+       const row={seed:at(13).from[0],inlets:next.map(t=>t.inlet),phase16fifth:at(16).from[0],phase17fourth:at(17).from[0],phase24:at(24).from};
+       const ok=profile(row.seed,at(13).inlet,row.phase16fifth,at(15).inlet,row.phase17fourth,at(17).inlet);
+       if(!ok)throw Error("Saved path violates profile");
+       pathRows.push(row);
+     }
+   }
+ }
+ for(const a of byPhase.get(13).states)visit(13,a,[]);
+ check("all_saved_terminal_paths_satisfy_new_profile",completePaths>0,{complete_paths:completePaths,arithmetic_reenumeration:false});
+ check("projection_not_an_exclusion",R.final_survivors.length===19,{distinct_terminal_states:19});
+ for(const x of [8,9])for(const l of [0,1])for(const n of [0,1])for(const t of [0,1]){
+   const p=Math.floor((x+l)/10),r=(x+l)%10+(x+1)%10,k=Math.floor((r+n)/10);
+   const b=(10+p+k)%10+(r+1)%10,v=8+p,m=Math.floor((b+t)/10),a=(v+m)%10+(v+1)%10;
+   const ok=Math.floor((v+m)/10)===0&&[17,18,9].includes(a)&&(x!==8||[17,18].includes(a))&&(x!==8||l!==0||t!==0||a===17)&&(x!==9||l!==0||a===17);
+   const row={x,l,n,t,p,r,k,b,v,m,a};
+   cases.push({kind:"new_early_arithmetic",...row});check("early_"+[x,l,n,t].join("_"),ok,row);
+ }
+ for(const [a,l] of [[13,0],[13,1],[14,0]])for(const v of [0,1])for(const w of [0,1])for(const z of [0,1]){
+   let row=[a,6,5,5],history=[];
+   for(let u=17;u<=20;u++){
+     const inlet=[l,v,w,z][u-17],n=row.length,L=[inlet],H=Array(n+1);
+     H[n]=F.find(f=>f.index===u).highIn;
+     for(let i=0;i<n;i++)L.push(Math.floor((row[i]+L[i])/10));
+     for(let i=n-1;i>=0;i--)H[i]=Math.floor((row[i]+H[i+1])/10);
+     const next=[];
+     if(u%2)for(let i=0;i<n;i++)next.push((row[i]+L[i])%10+(row[i]+H[i+1])%10);
+     else for(let i=1;i<n;i++)next.push((row[i]+L[i])%10+(row[i-1]+H[i])%10);
+     history.push({u,row,inlet,L,H,next});row=next;
+   }
+   const item={kind:"new_forbidden_phase17_range",a,l,v,w,z,history};
+   cases.push(item);check("phase17_"+[a,l,v,w,z].join("_"),row.at(-1)===6,item);
+ }
+ for(const c of [0,1])for(const b of [0,1]){
+   const A11=[12,9,6,6,2,5],L11=[1],H11=[1,0,0,0,0,0,0];
+   for(const a of A11)L11.push(Math.floor((a+L11.at(-1))/10));
+   const A12=A11.map((a,i)=>(a+L11[i])%10+(a+H11[i+1])%10);
+   const B=(11+c)%10+(11+H11[0])%10,L12=[Math.floor((B+b)/10)],H12=Array(7);
+   H12[6]=1;for(let i=5;i>=0;i--)H12[i]=Math.floor((A12[i]+H12[i+1])/10);
+   for(const a of A12)L12.push(Math.floor((a+L12.at(-1))/10));
+   const A13=A12.map((a,i)=>(a+L12[i])%10+((i?A12[i-1]:B)+H12[i])%10);
+   const item={kind:"new_phase11_seventh_eleven_bridge",c,b,A11,L11,H11,A12,B,L12,H12,A13};
+   cases.push(item);check("bridge_"+c+"_"+b,JSON.stringify(A13)===JSON.stringify([8+c,15,3,7,7,5]),item);
+ }
+ return {schema:"p196.e8.c12-late-carry.new-arithmetic-checks.v1",status:"PASS_COMPUTATIONAL_ONLY",checks,check_count:checks.length,failed:0,complete_saved_terminal_paths:completePaths,pathRows,cases,qualification:"Only the saved X8/9 graph is traversed. New small scalar/bridge checks are separate from Lean proof; no old608 census, accepted proof, compiler, or actual-return occurrence is asserted."};
+})
