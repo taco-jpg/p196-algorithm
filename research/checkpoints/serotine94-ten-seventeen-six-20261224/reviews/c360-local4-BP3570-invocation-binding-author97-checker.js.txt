@@ -1,0 +1,72 @@
+function checkLocalFourBP3570InvocationBindings(boxes,U){
+ const checks=[],clone=x=>JSON.parse(JSON.stringify(x)),eq=U.eq;
+ function ok(id,value){checks.push({id,pass:!!value});if(!value)throw Error(id);}
+ function tuple(a,b){return !!a&&!!b&&a.path===b.path&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;}
+ const names=["builder_handoff","builder","DATA","DATA_handoff","handoff","proposal","contract","wrapper","helper","invocation_recipe"];
+ ok("exact bounded ten input order",eq(Object.keys(boxes),names));
+ for(const key of names){const b=boxes[key];ok("complete ordinary input "+key,!!b&&typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);}
+ const BH=JSON.parse(boxes.builder_handoff.raw),D=JSON.parse(boxes.DATA.raw),DH=JSON.parse(boxes.DATA_handoff.raw),H=JSON.parse(boxes.handoff.raw),P=JSON.parse(boxes.proposal.raw),K=JSON.parse(boxes.contract.raw),R=JSON.parse(boxes.invocation_recipe.raw),source=boxes.builder.raw,helper=boxes.helper.raw;
+ const fixed=["handoff","proposal","selection","binding","registry","contract","wrapper","publisher","workflow","conservation","oldM","projection","provider_review"];
+ const actual=[...fixed,"DATA","parent_binding"];
+ ok("recipe exact immutable builder",tuple(R.actual_builder,boxes.builder.pin)&&tuple(BH.builder,boxes.builder.pin));
+ ok("recipe exact actual builder H",tuple(R.actual_builder_handoff,boxes.builder_handoff.pin));
+ ok("recipe exact helper",tuple(R.helper,boxes.helper.pin));
+ ok("recipe exact DATA and H",tuple(R.genuine_DATA,boxes.DATA.pin)&&tuple(R.genuine_DATA_handoff,boxes.DATA_handoff.pin));
+ ok("exact fixed13 order",eq(Object.keys(R.fixed_input_pins),fixed)&&eq(Object.keys(BH.fixed_input_pins),fixed));
+ ok("all13 literal frozen input pins",eq(R.fixed_input_pins,BH.fixed_input_pins)&&R.fixed_input_count===13&&BH.fixed_input_count===13);
+ for(const key of fixed){const p=R.fixed_input_pins[key];ok("complete fixed tuple "+key,typeof p.path==="string"&&/^[a-f0-9]{40}$/.test(p.blob)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[a-f0-9]{64}$/.test(p.sha256));}
+ for(const key of ["handoff","proposal","contract","wrapper"])ok("held fixed input "+key,tuple(R.fixed_input_pins[key],boxes[key].pin));
+ ok("exact15 actual box order",eq(R.ordered_actual_box_names,actual)&&eq(BH.ordered_box_names,actual));
+ ok("source parses without invocation",typeof eval("("+source+")")==="function");
+ ok("helper parses without invocation",typeof eval("("+helper+")")==="function");
+ ok("honest BP DATA identity",D.reviewer==="boundary_physical"&&DH.reviewer==="boundary_physical"&&R.genuine_DATA_reviewer==="boundary_physical");
+ ok("BP whole DATA schema",D.schema==="R94_C359_LOCAL4_ORIGINAL122_GENUINE_DELTA_DATA_V1"&&D.schema===P.required_independent_DATA.schema);
+ ok("BP DATA positive flags",D.genuine_independent_DATA===true&&D.whole_DATA===true&&D.all_checks_pass===true);
+ ok("BP DATA no subject findings",eq(D.blocking_findings,[])&&eq(D.subject_corrections,[]));
+ ok("BP DATA3570 and12 assessments",D.check_count===3570&&D.source_and_control_assessment_count===12&&R.genuine_DATA_check_count===3570&&R.source_and_control_assessment_count===12);
+ ok("BP H exact receipt and count",tuple(DH.DATA,boxes.DATA.pin)&&DH.check_count===3570&&DH.source_control_assessment_count===12&&DH.reproduction_check_count===48);
+ ok("all9 DATA outputs exact",eq(D.reviewed_output_pins,H.output_pins)&&eq(DH.reviewed_output_pins,H.output_pins));
+ for(const key of P.required_independent_DATA.reviewed_output_keys)ok("DATA output "+key,tuple(D.reviewed_output_pins[key],R.fixed_input_pins[key]));
+ const joins={reviewed_handoff:boxes.handoff.pin,reviewed_constructor:H.constructor,reviewed_proposal:boxes.proposal.pin,reviewed_wrapper:boxes.wrapper.pin,reviewed_contract:boxes.contract.pin,reviewed_recovery_binding:R.fixed_input_pins.binding,reviewed_restoration_projection:R.fixed_input_pins.projection};
+ for(const[key,pin]of Object.entries(joins))ok("current reviewed subject "+key,tuple(D[key],pin)&&tuple(DH[key],pin));
+ for(const key of P.required_independent_DATA.required_reviewed_fields)ok("required DATA field "+key,Object.hasOwn(D,key));
+ ok("complete exact scope",eq(D.scope,K.scope)&&eq(K.scope,H.scope)&&eq(H.scope,R.scope)&&eq(R.scope,BH.scope));
+ ok("four targets eleven endpoints63inputs122originals",K.scope.target_modules===4&&K.scope.theorem_endpoints===11&&K.scope.full_explicit_inputs===63&&K.scope.selected_restore_only_originals===122);
+ const predicateMatch=source.match(/^\s*ok\("genuine DATA schema and reviewer",([^\n]+)\);$/m);
+ ok("one exact runtime-builder reviewer predicate",!!predicateMatch&&source.split('ok("genuine DATA schema and reviewer",').length===2);
+ const accepts=eval("(function(D,requirement){return "+predicateMatch[1]+";})"),requirement=P.required_independent_DATA;
+ ok("actual frozen predicate accepts unchanged BP",accepts(D,requirement)===true);
+ for(const reviewer of ["root","/root","proof_inventory","/root/proof_inventory","boundary_physical","/root/boundary_physical"])ok("declared allowed reviewer "+reviewer,accepts({...D,reviewer},requirement)===true);
+ for(const reviewer of ["verification_route","/root/verification_route"])ok("author is not independent reviewer "+reviewer,accepts({...D,reviewer},requirement)===false);
+ const authorityMatch=source.match(/^\s*function authority\(b,paths\)\{[^\n]+\}$/m),pathsMatch=source.match(/const dataAuthority=authority\(boxes\.DATA,(\[[^\n]+\])\);/);
+ ok("exact existing authority renderer extracted",!!authorityMatch&&!!pathsMatch);
+ const authority=eval("("+authorityMatch[0].trim()+")"),paths=JSON.parse(pathsMatch[1]),dataAuthority=authority(boxes.DATA,paths);
+ ok("literal BP pin enters runtime authority",tuple(dataAuthority.pin,boxes.DATA.pin));
+ ok("literal BP reviewer assertion",eq(dataAuthority.assertions.find(x=>x.pointer==="/reviewer"),{pointer:"/reviewer",equals:"boundary_physical"}));
+ ok("all runtime assertions preserve source values",dataAuthority.assertions.every(a=>eq(a.equals,a.pointer.slice(1).split("/").reduce((v,k)=>v[k],D))));
+ ok("no duplicate runtime assertion pointers",new Set(dataAuthority.assertions.map(a=>a.pointer)).size===dataAuthority.assertions.length);
+ ok("actual manifest uses exact DATA authority",source.includes("M.independent_DATA=dataAuthority;"));
+ ok("generic runtime authority consumes exact assertions",boxes.wrapper.raw.includes('data=authority(MANIFEST["independent_DATA"],"genuine local4 control DATA")')&&boxes.wrapper.raw.includes('for row in assertions:assert pointer(doc,row["pointer"])==row["equals"]'));
+ ok("current runtime has no reviewer-name substitution",!boxes.wrapper.raw.includes('data["reviewer"]=="root"')&&!boxes.wrapper.raw.includes('data["reviewer"] == "root"'));
+ ok("helper enforces unchanged BP identity",helper.includes('D.reviewer==="boundary_physical"')&&helper.includes('genuine_DATA_reviewer:D.reviewer'));
+ ok("helper returns but never invokes actual builder",helper.includes("return {input,builder_source:builder.raw,summary};")&&!helper.includes("assembleLocalFourOriginal122(")&&!helper.includes("eval("));
+ ok("helper injects parent and complete physical body",helper.includes("injected.parent_binding.raw")&&helper.includes("PB.parent_commit===parent.commit&&PB.parent_tree===parent.tree"));
+ ok("helper enforces frozen1043 complete physical classification",helper.includes("P.expected_runtime_pins.length===1043")&&helper.includes("equal(PB.expected_runtime_pins,P.expected_runtime_pins)")&&helper.includes("Object.hasOwn(PB.physical_rows,p.path)")&&helper.includes("existing+absent===1043"));
+ ok("helper summary bounded16384",helper.includes("U.bytes(U.canonical(summary))<=16384"));
+ ok("fixed builder check rows remain compact",source.includes("checks.push({id,pass:!!value});")&&!source.includes("checks.push({id,pass:!!value,"));
+ ok("recipe preserves external actual FINAL",R.external_FINAL.required===true&&R.external_FINAL.owner==="root"&&R.external_FINAL.no_census_inference===true&&R.external_FINAL.no_native_acceptance===true);
+ ok("parent not fabricated",R.parent_bound===false&&R.physical_parent_validation==="NOT_RUN_BY_AUTHOR");
+ ok("no old checks or actual invocation performed",R.actual_assembler==="NOT_RUN_BY_AUTHOR"&&R.native==="NOT_RUN"&&R.ref_actions===0&&R.original_endpoint_calls===0&&R.opaque_payload_reads===0&&R.accepted_proof_reexecutions===0&&R.attribution.old_review_programs_reexecuted===false);
+ return {
+  schema:"R94_C360_LOCAL4_BP3570_BOUNDED_AUTHOR_INVOCATION_BINDING_CHECK_V1",
+  author:"verification_route",status:"PASS_PREPARATION_ONLY_ACTUAL_ASSEMBLER_NOT_RUN",
+  attribution:{kind:"BOUNDED_AUTHOR_BINDING_CHECK",genuine_DATA_reviewer:D.reviewer,genuine_DATA_check_count:D.check_count,reviewer_relabeling:false,genuine_DATA_program_reexecuted:false},
+  check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),checks,
+  input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),
+  scope:clone(K.scope),fixed_input_count:13,external_input_count:2,
+  exact_runtime_DATA_authority:{pin:clone(dataAuthority.pin),assertion_count:dataAuthority.assertions.length,assertions_sha256:U.sha256(U.canonical(dataAuthority.assertions)),reviewer_assertion:clone(dataAuthority.assertions.find(x=>x.pointer==="/reviewer"))},
+  blocking_findings:[],subject_corrections:[],frozen_builder_changed:false,frozen_controls_changed:false,
+  helper_materializations:0,actual_assembler_invocations:0,actual_parent_validation:"NOT_RUN",
+  old_authority_program_reexecutions:0,accepted_proof_reexecutions:0,Python:"NOT_RUN",native:"NOT_RUN",original_endpoint_calls:0,opaque_payload_reads:0,ref_actions:0
+ };
+}

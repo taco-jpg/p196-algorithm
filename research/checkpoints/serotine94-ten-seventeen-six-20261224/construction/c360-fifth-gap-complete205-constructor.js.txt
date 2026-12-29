@@ -1,0 +1,49 @@
+function construct205(input,U){
+ const tests=[];const ck=(name,p)=>{tests.push({name,pass:!!p});if(!p)throw Error(name);};const clone=x=>JSON.parse(JSON.stringify(x));
+ for(const [k,b] of Object.entries(input)){ck(k+" bytes",U.bytes(b.raw)===b.pin.bytes);ck(k+" Git",U.git(b.raw)===b.pin.blob);ck(k+" SHA256",U.sha256(b.raw)===b.pin.sha256);}
+ const old=JSON.parse(input.context.raw),oi=JSON.parse(input.interfaces.raw),h=JSON.parse(input.parent_handoff.raw),p=JSON.parse(input.packet.raw),ph=JSON.parse(input.source_handoff.raw),peer=JSON.parse(input.source_peer.raw),c=p.candidate,m=c.module;
+ ck("parent handoff context",U.eq(h.artifacts.context,input.context.pin));ck("parent handoff interfaces",U.eq(h.artifacts.interfaces,input.interfaces.pin));ck("source handoff packet",U.eq(ph.packet,input.packet.pin));
+ ck("source peer positive",peer.genuine_independent_source_review&&peer.all_checks_pass&&peer.subject_corrections.length===0&&peer.blocking_findings.length===0);
+ ck("exact selected source and audit",U.eq(peer.selected_source,c.source)&&U.eq(peer.selected_audit,c.audit));
+ ck("source bytes",U.git(c.complete_source)===c.source.blob&&U.sha256(c.complete_source)===c.source.sha256&&U.bytes(c.complete_source)===c.source.bytes);
+ ck("audit bytes",U.git(c.complete_audit)===c.audit.blob&&U.sha256(c.complete_audit)===c.audit.sha256&&U.bytes(c.complete_audit)===c.audit.bytes);
+ ck("old scope",old.counts.project_nodes===204&&old.counts.project_edges===309&&old.counts.inherited_or_current_original_pairs===179&&old.counts.source_pending_modules===25&&U.eq(oi.scope,{modules:25,endpoints:62,explicit_inputs:423}));
+ ck("one existing import",c.imports.length===1&&c.imports[0]==="P196.Direct196Nongrowth.TwoSixteenEighteenThreeLowTerminal"&&old.graph.nodes.some(n=>n.module===c.imports[0]));
+ ck("new module absent",!old.graph.nodes.some(n=>n.module===m));
+ const q=clone(old),i=clone(oi),origin={group:"C360_fifth_gap",input:input.packet.pin,locator:"/candidate"};
+ const node={module:m,imports:c.imports,source:c.source,audit:c.audit,object:null,status:"SOURCE_ONLY_NATIVE_PENDING",origins:[origin]};
+ const rec={module:m,imports:c.imports,source:c.source,object:null,audit:c.audit,status:"SOURCE_ONLY_NATIVE_PENDING",original_record:null,source_authority:input.source_peer.pin,complete_source:c.complete_source,complete_audit:c.complete_audit,origin_records:[origin]};
+ const examples=Array.from(c.complete_audit.matchAll(/example[\s\S]*?(?=\n\nexample|\n\n#print|$)/g)).map(x=>x[0].trim());
+ ck("two complete full4/7 examples",examples.length===2&&U.eq(c.endpoints.map(e=>e.inputs.length),[4,7]));
+ const iface={module:m,examples:c.endpoints.map((e,n)=>({index:n,full_example:examples[n],full_type:examples[n].slice(0,examples[n].indexOf(":=")).trim(),ordered_explicit_binders:e.inputs,explicit_input_count:e.inputs.length,axiom_query:e.full_name})),axiom_queries:c.endpoints.map(e=>e.full_name),endpoint_count:2,explicit_input_count:11};
+ for(let n=0;n<2;n++)ck("exact audit application"+n,examples[n].slice(examples[n].indexOf(":=")+2).trim()===c.endpoints[n].ordered_application);
+ const qAppends=[{path:["roots"],value:m},{path:["graph","nodes"],value:node},{path:["graph","project_edges"],value:{from:m,to:c.imports[0]}},{path:["graph","topological_order"],value:m},{path:["graph","root_reachable_order"],value:m},{path:["graph","pending_topological_order"],value:m},{path:["complete_pending_source_and_audit_records"],value:rec}];
+ const iAppends=[{path:["pending_topological_order"],value:m},{path:["complete_interfaces"],value:iface},{path:["source_audit_pins"],value:{module:m,source:c.source,audit:c.audit}}];
+ const get=(o,path)=>path.reduce((a,k)=>a[k],o);
+ const append=(o,a)=>a.map(e=>{const arr=get(o,e.path),rule={path:e.path,old_length:arr.length};arr.push(e.value);return rule;});
+ const qRules=append(q,qAppends),iRules=append(i,iAppends);
+ const qPre={schema:old.schema,counts:old.counts},iPre={schema:oi.schema,scope:oi.scope};
+ q.schema="R94_C360_FIFTH_GAP_COMPLETE205_CONTEXT_V1";
+ q.counts={...q.counts,project_nodes:205,project_edges:310,source_pending_modules:26,pending_endpoints:64,pending_explicit_inputs:434,source_pending_reachable:26,root_reachable_modules:205};
+ q.fifth_gap_extension={complete_parent_context:input.context.pin,parent_handoff:input.parent_handoff.pin,subject_packet:input.packet.pin,source_review:input.source_peer.pin,added_module:m,added_source:c.source,added_audit:c.audit,external_parent_origin_qualification:input.parent_qualification.pin,whole205_independent_review:null,native:"NOT_RUN"};
+ i.schema="R94_C360_FIFTH_GAP_FULL64_INTERFACES_V1";i.scope={modules:26,endpoints:64,explicit_inputs:434};i.fifth_gap_extension={parent_interfaces:input.interfaces.pin,source_review:input.source_peer.pin,added_module:m};
+ const invert=(x,pre,rules)=>{const y=clone(x);delete y.fifth_gap_extension;for(const [k,v] of Object.entries(pre))y[k]=clone(v);for(const r of rules){const a=get(y,r.path);a.length=r.old_length;}return y;};
+ const iq=invert(q,qPre,qRules),ii=invert(i,iPre,iRules);
+ ck("whole204 exact inverse",U.canonical(iq)===input.context.raw);ck("whole62 interface exact inverse",U.canonical(ii)===input.interfaces.raw);
+ ck("old204 node prefix literal",U.eq(q.graph.nodes.slice(0,204),old.graph.nodes));ck("old309 edges literal",U.eq(q.graph.project_edges.slice(0,309),old.graph.project_edges));
+ ck("old179 originals literal",U.eq(q.original_source_object_records,old.original_source_object_records)&&q.original_source_object_records.length===179);
+ ck("old25 source/audit bodies literal",U.eq(q.complete_pending_source_and_audit_records.slice(0,25),old.complete_pending_source_and_audit_records));
+ ck("old17 external edges literal",U.eq(q.graph.external_import_edges,old.graph.external_import_edges)&&q.graph.external_import_edges.length===17);
+ const order=new Map(q.graph.topological_order.map((x,n)=>[x,n])),nodes=new Map(q.graph.nodes.map(x=>[x.module,x]));
+ ck("unique205 nodes/order",order.size===205&&nodes.size===205&&q.graph.nodes.length===205&&q.graph.topological_order.length===205);
+ ck("complete310 topological edges",q.graph.project_edges.length===310&&q.graph.project_edges.every(e=>nodes.has(e.from)&&nodes.has(e.to)&&order.get(e.to)<order.get(e.from)));
+ const seen=new Set(),todo=[...q.roots];while(todo.length){const x=todo.pop();if(seen.has(x))continue;seen.add(x);for(const d of nodes.get(x)?.imports||[])if(nodes.has(d))todo.push(d);}
+ ck("all205 root reachable",seen.size===205&&q.graph.root_reachable_order.every(x=>seen.has(x)));
+ ck("all26 pending modules",q.complete_pending_source_and_audit_records.length===26&&q.graph.pending_topological_order.length===26);
+ ck("all64 endpoints",i.complete_interfaces.reduce((n,e)=>n+e.endpoint_count,0)===64);ck("all434 inputs",i.complete_interfaces.reduce((n,e)=>n+e.explicit_input_count,0)===434);
+ ck("historical authority and variant fields literal",U.eq(q.reused_external_authorities,old.reused_external_authorities)&&U.eq(q.source_variant_summary,old.source_variant_summary)&&U.eq(q.current92_literal_transport_subset,old.current92_literal_transport_subset)&&U.eq(q.private_name_binding,old.private_name_binding));
+ ck("source object remains null",node.object===null&&rec.object===null);
+ const conservation={schema:"R94_C360_FIFTH_GAP_205_WHOLE_PARENT_INVERSE_V1",context_parent:input.context.pin,interface_parent:input.interfaces.pin,context_preimages:qPre,interface_preimages:iPre,context_append_rules:qRules,interface_append_rules:iRules,added_fields:["fifth_gap_extension"],algorithm:"Clone selected object; delete fifth_gap_extension; restore preimages; truncate each listed array to old_length; canonical JSON plus newline is the exact complete parent.",whole_context_inverse_exact:true,whole_interface_inverse_exact:true,external_parent_annotation_qualification:input.parent_qualification.pin,native:"NOT_RUN"};
+ const author={schema:"R94_C360_FIFTH_GAP_COMPLETE205_AUTHOR_V1",author:"proof_inventory",status:"AUTHOR_DELTA_PASS",scope:{project_nodes:205,project_edges:310,external_edges:17,original_pairs:179,pending_modules:26,endpoints:64,explicit_inputs:434},input_pins:Object.fromEntries(Object.entries(input).map(([k,v])=>[k,v.pin])),checks:tests,check_count:tests.length,all_checks_pass:true,new_source_peer:input.source_peer.pin,whole_context_independent_review:null,subject_corrections:[],old_author_or_peer_program_reexecutions:0,accepted_proof_reexecutions:0,native:"NOT_RUN",opaque_reads:0,original_endpoint_calls:0,ref_actions:0};
+ return {context:q,interfaces:i,conservation,author,inverse_context:iq,inverse_interfaces:ii};
+}

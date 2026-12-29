@@ -1,0 +1,194 @@
+function reviewFifthGap(input,U) {
+  const rows=[]; const check=(name,ok,detail=null)=>{rows.push({name,pass:!!ok,detail});if(!ok)throw Error("C360 source/API check failed: "+name);};
+  const eq=(a,b)=>U.eq(a,b);
+  const compact=s=>s.replace(/\s+/g," ").trim();
+  const clean=s=>s.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+  const pinRaw=(name,pin,raw)=>{check(name+" bytes",U.bytes(raw)===pin.bytes);check(name+" SHA256",U.sha256(raw)===pin.sha256);check(name+" Git blob",U.git(raw)===(pin.blob||pin.git_blob));};
+  for(const [key,box] of Object.entries(input))pinRaw("input "+key,box.pin,box.raw);
+  const H=JSON.parse(input.handoff.raw),P=JSON.parse(input.packet.raw),Q=JSON.parse(input.parent_union_context.raw),HQ=JSON.parse(input.parent_union_handoff.raw),HC=JSON.parse(input.high4_context.raw);
+  const C=P.candidate,S=C.complete_source,A=C.complete_audit,PS=P.complete_direct_parent.raw;
+  const ns="Direct196Nongrowth.TwoSixteenEighteenThreeFifthGap",mod="P196."+ns,parentMod="P196.Direct196Nongrowth.TwoSixteenEighteenThreeLowTerminal";
+  check("H complete packet pin",eq(H.packet,input.packet.pin));
+  check("H/source/audit matches packet",eq(H.source,C.source)&&eq(H.audit,C.audit));
+  check("H supplied API list exact",eq(H.complete_public_interfaces,C.endpoints));
+  check("H parent peer exactly PI146",eq(H.parent_source_peer,input.parent_peer.pin));
+  check("H native remains NOT_RUN",H.native==="NOT_RUN");
+  check("Packet native remains NOT_RUN",P.native==="NOT_RUN");
+  pinRaw("candidate source",C.source,S);pinRaw("candidate audit",C.audit,A);
+  pinRaw("complete direct parent",P.complete_direct_parent.pin,PS);
+  pinRaw("complete high4 source",P.complete_physical_API_context.pin,P.complete_physical_API_context.raw);
+  check("selected source module and namespace",C.module===mod&&C.namespace===ns&&S.includes("namespace "+ns));
+  check("single direct project import",eq(S.match(/^import .+$/gm),["import "+parentMod]));
+  check("declared imports agree",eq(C.imports,[parentMod]));
+  check("audit imports selected module",eq(A.match(/^import .+$/gm),["import "+mod]));
+  for(const [label,raw] of [["source",S],["audit",A]]){
+    check(label+" autoImplicit false",raw.includes("set_option autoImplicit false"));
+    check(label+" asynchronous elaboration disabled",raw.includes("set_option Elab.async false"));
+    check(label+" no admission/proof bypass",!/\b(?:sorry|admit|native_decide|unsafe)\b/.test(clean(raw)));
+    check(label+" explicit required namespaces",["Lychrel196","DecimalDigits","FoldedDecimal","NormalizationBridge","SevenColumnProjection"].every(x=>raw.includes(x)));
+  }
+  check("no fresh ancestry selection",!/\b(?:previous_columns|canonical_exists|Classical\.choose|choose)\b/.test(clean(S)));
+  check("no local heartbeat override",!S.includes("maxHeartbeats"));
+  check("parent whole preservation",S.includes("have whole := data")&&S.includes("exact ⟨whole,alternatives⟩"));
+  check("new history is exact parent conjunction",compact(S.slice(S.indexOf("def TwoSixteenEighteenThreeFifthGapHistory"),S.indexOf("\ntheorem supplied_")))===compact(`def TwoSixteenEighteenThreeFifthGapHistory
+    (t W : Nat) (d : Nat → Nat) : Prop :=
+  TwoSixteenEighteenThreeLowTerminalHistory t W d ∧
+  ((columnSum d W) 4 = 9 ∨
+    (12 ≤ (columnSum d W) 4 ∧ (columnSum d W) 4 ≤ 17))`));
+  const examples=Array.from(A.matchAll(/example[\s\S]*?(?=\n\nexample|\n\n#print|$)/g)).map(m=>m[0].trim());
+  check("exact two complete audit examples",examples.length===2&&examples.every(x=>x.includes(":=")));
+  const query=Array.from(A.matchAll(/^#print axioms (.+)$/gm)).map(m=>m[1]);
+  check("exact ordered qualified axiom queries",eq(query,C.endpoints.map(e=>e.full_name)));
+  const binderNames=header=>{
+    const s=header.replace(/^(?:theorem\s+\S+|example)\s*/,"");let depth=0,start=-1,names=[];
+    for(let i=0;i<s.length;i++){
+      const c=s[i];if(c==="("){if(depth===0)start=i+1;depth++;}
+      else if(c===")"){depth--;if(depth===0){const g=s.slice(start,i),colon=g.indexOf(":");if(colon<0)throw Error("untyped input group");names.push(...g.slice(0,colon).trim().split(/\s+/));}}
+      else if(c===":"&&depth===0)break;
+    }return names;
+  };
+  const publicTypes=[];
+  for(let i=0;i<C.endpoints.length;i++){
+    const e=C.endpoints[i],at=S.indexOf("theorem "+e.name),end=S.indexOf(":=",at),header=S.slice(at,end).trim();
+    const auditHeader=examples[i].slice(0,examples[i].indexOf(":=")).trim();
+    check("endpoint "+i+" exact owning header",header===e.complete_header);
+    check("endpoint "+i+" binder order",eq(binderNames(header),e.inputs));
+    check("endpoint "+i+" audit full type",compact(header.replace(/^theorem\s+\S+/,"example"))===compact(auditHeader));
+    check("endpoint "+i+" audit exact application",compact(examples[i].slice(examples[i].indexOf(":=")+2))===e.ordered_application);
+    check("endpoint "+i+" qualified declaration",e.full_name===ns+"."+e.name);
+    publicTypes.push({...e,full_input_count:e.inputs.length,complete_audit_example:examples[i],complete_audit_query:"#print axioms "+query[i]});
+  }
+  check("scope full4/full7 and11 inputs",eq(publicTypes.map(x=>x.full_input_count),[4,7])&&publicTypes.reduce((n,x)=>n+x.full_input_count,0)===11);
+  check("only two public theorem declarations",eq(Array.from(S.matchAll(/^theorem (\S+)/gm)).map(m=>m[1]),C.endpoints.map(e=>e.name)));
+  check("actual parent same seven arguments",S.includes("actual_two_sixteen_eighteen_three_low_terminal t W d width can word high"));
+  check("actual parent type occurs literally",PS.includes("theorem actual_two_sixteen_eighteen_three_low_terminal")&&PS.includes("(high : carry (columnSum d W) (W - 4) = 1)"));
+  const declaration=(raw,kind,name)=>{
+    const at=raw.indexOf(kind+" "+name);if(at<0)throw Error("missing declaration "+name);
+    const end=raw.indexOf("\n\n",at);return raw.slice(at,end<0?raw.length:end).trim();
+  };
+  const header=(raw,name)=>{
+    const m=raw.match(new RegExp("^(?:private )?theorem "+name+"[\\s\\S]*?:=","m"));
+    if(!m)throw Error("missing theorem "+name);return m[0].slice(0,-2).trim();
+  };
+  const definitions={
+    parentHistory:declaration(PS,"def","TwoSixteenEighteenThreeLowTerminalHistory"),
+    SameNongrowingFourStep:declaration(input.nongrowing_owner.raw,"def","SameNongrowingFourStep"),
+    SameGrowingFourStep:declaration(input.M234_owner.raw,"def","SameGrowingFourStep"),
+    CarryPorts:declaration(input.M234_owner.raw,"def","CarryPorts"),
+    Admissible:declaration(input.foundation.raw,"def","Admissible"),
+    Canonical:declaration(input.foundation.raw,"def","Canonical")
+  };
+  for(const k of ["SameNongrowingFourStep","SameGrowingFourStep","CarryPorts"])check("exact inherited predicate "+k,compact(definitions[k])===compact(clean(HC.complete_imported_predicates[k])));
+  check("Admissible coefficient and symmetry projections",compact(definitions.Admissible).includes("(∀ i, i < L → q i ≤ 18) ∧ (∀ i, i < L → q i = q (L - 1 - i))"));
+  const used=[
+    ["four_entries","M234_owner","P196.Actual196NongrowthAdjacency.FiveEightFiveFourEightIncoming"],
+    ["high_transition","upper_small","P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile"],
+    ["growing_emission","upper_small","P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile"],
+    ["canonical_admissible","foundation","NormalizationBridge"],
+    ["carry_bounded","foundation","DecimalDigits"],
+    ["folded_emission_no_overflow","foundation","FoldedDecimal"]
+  ];
+  const calledAPIs=used.map(([name,key,owner])=>{
+    const h=header(input[key].raw,name);
+    const inherited=HC.new_imported_theorem_interfaces.find(x=>(x.name||x.fully_qualified_declaration||"").endsWith("."+name));
+    check("called header "+name+" exact",!!inherited&&compact(h)===compact(inherited.header));
+    return {name,qualified_name:owner+"."+name,source:input[key].pin,complete_header:h,source_offset:input[key].raw.indexOf(h),access:name==="four_entries"?"previous585[four_entries]":["high_transition","growing_emission"].includes(name)?"fiveEightAccepted["+name+"]":owner+"."+name};
+  });
+  const macro=(raw,prefix)=>{const p=raw.indexOf('macro "'+prefix+'["');if(p<0)throw Error("macro "+prefix);return raw.slice(p,raw.indexOf("\n\n",p)).trim();};
+  const macros={
+    previous585:macro(input.M235_macro.raw,"previous585"),
+    fiveEightAccepted:macro(input.M234_owner.raw,"fiveEightAccepted")
+  };
+  check("previous585 exact private owner",macros.previous585.includes("`P196.Actual196NongrowthAdjacency.FiveEightFiveFourEightIncoming")&&macros.previous585.includes("Lean.mkPrivateNameCore supplier (supplier ++ n.getId)"));
+  check("fiveEightAccepted exact private owner",macros.fiveEightAccepted.includes("`P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile")&&macros.fiveEightAccepted.includes("Lean.mkPrivateNameCore supplier (supplier ++ n.getId)"));
+  check("nongrowing definition actual namespace",input.nongrowing_owner.raw.includes("namespace Actual196FourteenSourceEighteenZeroReturn"));
+  const nodes=new Map(Q.graph.nodes.map(n=>[n.module,n]));
+  const pathTo=(start,target)=>{
+    const todo=[[start]],seen=new Set();while(todo.length){const p=todo.shift(),m=p[p.length-1];if(m===target)return p;if(seen.has(m))continue;seen.add(m);for(const n of nodes.get(m)?.imports||[])todo.push([...p,n]);}return null;
+  };
+  const requiredModules=[
+    "P196.Direct196Nongrowth.TwoSixteenEighteenThreeHighFourth",
+    "P196.Actual196NongrowthAdjacency.TwelveSevenNineSelectedContinuation",
+    "P196.Actual196NongrowthAdjacency.FiveEightFiveFourEightIncoming",
+    "P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile",
+    "P196.Actual196FourteenSourceEighteenZeroReturnStructure",
+    "P196.Foundations.LychrelDigitSums"
+  ];
+  const importPaths=requiredModules.map(module=>{const p=pathTo(parentMod,module);check("transitive import "+module,!!p);return{module,path:[mod,...p]};});
+  const parentNode=nodes.get(parentMod);
+  check("selected parent in frozen204 exact",!!parentNode&&(parentNode.source.blob||parentNode.source.git_blob)===P.complete_direct_parent.pin.blob);
+  check("frozen204 handoff identifies exact context",Object.values(HQ.artifacts).some(x=>x&&x.blob===input.parent_union_context.pin.blob));
+  check("frozen204 is author context only",Q.whole_union_independent_review===null);
+  const snippets=[
+    ["whole parent14-slot destruct","⟨p,K,stepP,portsP,r,R,roomR,stepR,portsR,drop,upperR,_fifth,lowerR,_ninth⟩"],
+    ["same p eight-slot destruct","⟨canP,sameP,_nextP,joinP,modeP,_currentP,_wordP,_relationP⟩"],
+    ["same r ten-slot destruct","⟨_canR,adR,_fourR,_growR,_nextR,joinR,modeR,_currentR,wordR,_tailR⟩"],
+    ["fourthR projection","(previous585[four_entries] (columnSum r R) 10 7 11 9 wordR).2.2.2"],
+    ["canonical p admissibility","canonical_admissible _ _ _ canP"],
+    ["p low4 exact","change carry (columnSum p K) 4 = 0 at lowP"],
+    ["p reflected4 exact","change carry (columnSum p K) (K - 4) = 1 at highP"],
+    ["r low4 exact","change carry (columnSum r R) 4 = 1 at lowR"],
+    ["r reflected4 exact","change carry (columnSum r R) (R - 4) = 0 at highR"],
+    ["same r growing port","(columnSum r R) R 4 adR (by decide) (by omega) modeR"],
+    ["same r-to-p join","rw [joinR 4 (by omega),lowR,highR] at firstEmission"],
+    ["same p-to-current join","rw [joinP 4 (by omega),lowP] at secondEmission"],
+    ["explicit reflected index","have highIndex : K - 1 - 4 = K - 5 := by omega"],
+    ["exact reflection premise","(by omega) adP.2.2.2.1 modeP"],
+    ["bounded next high carry","carry_bounded (columnSum p K) K adP.2.2.1 (K - 5) (Nat.sub_le K 5)"],
+    ["existing lower bound","lowerR (by omega) bitN firstFixed middleReverse secondFixed"]
+  ];
+  for(const [label,text] of snippets)check(label,S.includes(text));
+  check("four exact port projections",Array.from(S.matchAll(/congrArg \(fun xs : List Nat => xs.getD 4 0\) ports[PR]\.[12]/g)).length===4);
+  check("r width8 parent retained",definitions.parentHistory.includes("8 ≤ R"));
+  check("full old width join retained",definitions.parentHistory.includes("R + 1 = W"));
+  check("terminal coefficient upper bound retained",definitions.parentHistory.includes("(columnSum r R) 4 + carry (columnSum r R) (R - 5) ≤ 9"));
+  check("terminal coefficient lower bound retained",definitions.parentHistory.includes("6 ≤ (columnSum r R) 4"));
+  check("p mode and same width actual definition",definitions.SameNongrowingFourStep.includes("K = L")&&definitions.SameNongrowingFourStep.includes("DecimalDigits.carry (columnSum e K) K = 0"));
+  check("r growing exact width and mode",definitions.SameGrowingFourStep.includes("L+1=W")&&definitions.SameGrowingFourStep.includes("carry (columnSum p L) L=1"));
+  check("private scalar full six premises",S.includes("(lower : 6 ≤ X) (upper : X ≤ 9) (bitN : N ≤ 1)")&&S.includes("(middleReverse : 1 = (Y + N) / 10)"));
+  check("scalar uses core case split",S.includes("by_cases nine : X = 9")&&!/\bby_contra\b/.test(clean(S)));
+  check("scalar nine subcase carries equality",S.includes("have yNine : Y = 9 := by omega")&&S.includes("have nOne : N = 1 := by omega")&&S.includes("have zNine : Z = 9 := by omega"));
+  check("scalar other subcase exact affine result",S.includes("have upperEight : X ≤ 8 := by omega")&&S.includes("have yEq : Y = X + 10 := by omega")&&S.includes("have zEq : Z = 2 * X + N := by omega"));
+  check("scalar tied to same four coefficients",S.includes("((columnSum r R) 4) ((columnSum p K) 4)\n    (carry (columnSum p K) (K - 5)) ((columnSum d W) 4)"));
+  const assessments=[
+    {topic:"Exact carried witnesses",finding:"The 14-slot parent payload, eight-slot nongrowing step and ten-slot growing step match the complete owning predicates. p and r are the supplied words; no new choice occurs."},
+    {topic:"Width and time",finding:"roomR gives8≤R; drop givesR+1=W; sameP givesK=W. Hence4<R,4<K,4<W for every used formula and join. No extra clock premise is needed."},
+    {topic:"Admissible projections",finding:"canonical_admissible supplies Admissible K(columnSum p K); its coefficient bound is .2.2.1 and symmetry is .2.2.2.1, exactly as in Foundation."},
+    {topic:"Carry port projections",finding:"getD4 applied to the exact five-element lists gives p low4=0/high4=1 and r low4=1/high4=0."},
+    {topic:"Reflected transition",finding:"At p index4, high_transition gives1=(p4+carry p(K−5))/10 after rewriting high4. The subtraction4+1 reduces to5 without an added assumption."},
+    {topic:"Growing emission",finding:"The SAME r→p join and r3=9 givep4=(r4+1)%10+9. Reflected r carry atR−4 is0; the delayed coefficient is exactlyr3."},
+    {topic:"Nongrowing emission",finding:"The SAME p→d join gives current4=p4%10+(p4+carry p(K−5))%10. Low4p=0 andK−1−4=K−5 are explicitly applied."},
+    {topic:"Scalar boundary",finding:"IfX9, thenY9 and the quotient withN≤1 forcesN1, givingZ9. Otherwise6≤X≤8 impliesY=X+10; both remainders reduce becauseX+N≤9, givingZ=2X+N∈12..17. No enumeration is used."},
+    {topic:"Parent bound use",finding:"The carried lower bound is6≤r4. The carried nonnegative sum r4+carry r(R−5)≤9 yieldsr4≤9. No stronger discarded fifth-data premise is required."},
+    {topic:"Public contract",finding:"The full4 supplied endpoint retains the complete low-terminal carrier and appends only the fifth alternative. The full7 actual endpoint forwards its exact existing arguments."},
+    {topic:"Imported identity",finding:"The exact previous585 and fiveEightAccepted macros resolve by the original module/private declaration identity. The complete owning source headers and transitive import route are authenticated; compilation of pending modules is still required."},
+    {topic:"Scope and attribution",finding:"PI146 parent and BP1505 high4 authorities are reused without replay. This review is for the new source/API only; the historical204 union remains a separate author context awaiting its own review. No accepted object or runtime claim is added."}
+  ].map(x=>({...x,status:"PASS"}));
+  const api={
+    schema:"R94_C360_FIFTH_GAP_COMPLETE_SOURCE_API_V1",
+    reviewed_subject:{module:mod,source:C.source,audit:C.audit,complete_source:S,complete_audit:A},
+    complete_direct_parent:P.complete_direct_parent,
+    complete_high4_source:P.complete_physical_API_context,
+    complete_owning_sources:Object.fromEntries(["M234_owner","M235_macro","upper_small","nongrowing_owner","foundation"].map(k=>[k,input[k]])),
+    complete_definitions:definitions,called_theorem_headers:calledAPIs,private_macros:macros,full_interfaces:publicTypes,
+    transitive_import_paths:importPaths,
+    reused_authorities:{parent_PI146:input.parent_peer.pin,high4_BP1505:input.high4_peer.pin,complete204_author_context:input.parent_union_handoff.pin},
+    native:"NOT_RUN",donor_proof_reexecution:false,whole204_revalidation:false
+  };
+  const receipt={
+    schema:"R94_C360_FIFTH_GAP_INDEPENDENT_SOURCE_REVIEW_V1",
+    reviewer:"proof_inventory",status:"SOURCE_API_PASS",genuine_independent_source_review:true,
+    reviewed_handoff:input.handoff.pin,reviewed_packet:input.packet.pin,reviewed_source:C.source,reviewed_audit:C.audit,
+    scope:{modules:1,endpoints:2,full_explicit_inputs:11,arities:[4,7],new_choices:0},
+    input_pins:Object.fromEntries(Object.entries(input).map(([k,x])=>[k,x.pin])),
+    source_api_identity:{blob:U.git(U.canonical(api)),bytes:U.bytes(U.canonical(api)),sha256:U.sha256(U.canonical(api))},
+    checks:rows,check_count:rows.length,all_checks_pass:rows.every(x=>x.pass),
+    mathematical_and_API_assessments:assessments,assessment_count:assessments.length,blocking_findings:[],subject_corrections:[],
+    reviewer_only_inspection_note:"An initial read-only inspection filter assumed all inherited interface records used .name; the stored collection has two historical field shapes. The final checker selects .name or .fully_qualified_declaration. No source/audit/packet or old record was modified.",
+    bounded_support:{reviewer:"verification_route",scope:"symbolic scalar implication only",result:"PASS",enumeration:false,source_review_credit:false,native:false},
+    attribution:{new_source_author:"root",reviewer_parent_high4_authorship_disclosed:true,old_PI146_parent_review_reused:true,independent_BP1505_high4_reused:true,whole204_context_authored_by_reviewer:true},
+    qualification:{new_source_native:"NOT_RUN",accepted_proofs_reexecuted:0,prior_peer_programs_reexecuted:0,finite_diagnostics_reexecuted:0,opaque_payload_reads:0,original_endpoint_calls:0,ref_actions:0,current_whole_dependency_union_review:"SEPARATE"},
+    p196:"No global P196 or unconditional orbit exclusion claim."
+  };
+  return {api,receipt};
+}

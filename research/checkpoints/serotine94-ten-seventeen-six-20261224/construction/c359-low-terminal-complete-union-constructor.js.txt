@@ -1,0 +1,125 @@
+function buildC359Union(input,U){
+ const checks=[];const ck=(id,pass,detail=null)=>{checks.push({id,pass:!!pass,detail});if(!pass)throw new Error(id)};
+ const blob=p=>p&&(p.blob||p.git_blob),bytesig=p=>p?{bytes:p.bytes,sha256:p.sha256}:null;
+ const im=s=>[...s.matchAll(/^import ([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ const pinmatch=(a,b)=>U.eq(bytesig(a),bytesig(b))&&(!blob(a)||!blob(b)||blob(a)===blob(b));
+ const auth=(id,p,s)=>{ck(id+".bytes",typeof s==="string"&&U.bytes(s)===p.bytes);ck(id+".sha256",U.sha256(s)===p.sha256);if(blob(p))ck(id+".git",U.git(s)===blob(p));};
+ for(const[k,b]of Object.entries(input))auth("input."+k,b.pin,b.raw);
+ const H=JSON.parse(input.high4.raw),M=JSON.parse(input.lower.raw),L=JSON.parse(input.local.raw),C=JSON.parse(input.czero.raw),S=JSON.parse(input.supplement.raw),P=JSON.parse(input.original92.raw),P91=JSON.parse(P.historical91_complete_raw),N=JSON.parse(input.original216181.raw),V=JSON.parse(input.original148189.raw);
+ auth("embedded_original91",P.historical91_binding,P.historical91_complete_raw);
+ function containsPin(v,p){if(!v||typeof v!=="object")return false;if(blob(v)&&blob(v)===blob(p)&&v.bytes===p.bytes&&v.sha256===p.sha256)return true;return Object.values(v).some(x=>x&&typeof x==="object"&&containsPin(x,p));}
+ const providerPeer=JSON.parse(input.current_provider_peer.raw),providerView=JSON.parse(input.current_provider_view.raw);
+ ck("provider4480.handoff_positive",providerPeer.all_checks_pass===true&&providerPeer.subject_corrections.length===0);
+ ck("provider4480.view_positive",providerView.genuine_independent_provider_review===true&&providerView.all_checks_pass===true&&providerView.blocking_findings.length===0);
+ ck("provider4480.handoff_binding",pinmatch(providerPeer.input_pins.handoff,S.selected_original161_local122_metadata));
+ ck("provider4480.original216181",pinmatch(providerPeer.input_pins.original216181,input.original216181.pin));
+ ck("provider4480.original148189",pinmatch(providerPeer.input_pins.originalVR,input.original148189.pin));
+ ck("provider4480.view_binding",pinmatch(providerPeer.views.original161,input.current_provider_view.pin)&&pinmatch(providerPeer.input_pins.provider161,providerView.reviewed_provider));
+ const currentProviderAuthority={handoff:input.current_provider_peer.pin,positive161_view:input.current_provider_view.pin,prior_frozen_pending_label:S.selected_original161_local122_independent_review,status:"GENUINE_ROOT4480_PASS"};
+ const peerLinks=[["high4_peer",S.external_source_authorities.high4,input.high4.pin],["lower_peer",S.external_source_authorities.lower,input.lower.pin],["local_peer",S.external_source_authorities.local126,input.local.pin],["czero_peer",S.external_source_authorities.CZeroIncoming,input.czero.pin],["C359_peer",S.external_source_authorities.C359,S.records.find(r=>r.module==="P196.Direct196Nongrowth.TwoSixteenEighteenThreeLowTerminal").source],["original92_peer",S.selected_original92_authority,input.original92.pin],["proof_R1_peer",S.selected_proof_overlay.source_peer,S.selected_proof_overlay.source]];
+ for(const[key,linked,subject]of peerLinks){const p=JSON.parse(input[key].raw);ck("authority."+key+".literal_pin",pinmatch(input[key].pin,linked));ck("authority."+key+".positive",p.all_checks_pass===true);ck("authority."+key+".subject",containsPin(p,subject));}
+ const rows=new Map(),origins=new Map(),bodies=new Map(),joins=[],variants=[],groupRows={};
+ const pathFor=(k)=>input[k].pin;
+ const sig=r=>({source:bytesig(r.source),object:bytesig(r.object),imports:r.imports||r.direct_imports});
+ function add(group,record,locator,original){
+  const r={module:record.module,imports:record.imports||record.direct_imports,source:record.source,object:record.object||null,audit:record.audit||null,status:original?"INHERITED_ACCEPTED_ORIGINAL":"SOURCE_ONLY_NATIVE_PENDING",original_record:original?record:null,source_authority:record.independent_review||record.independent_source_peer||null};
+  ck("record."+group+"."+r.module+".imports_array",Array.isArray(r.imports));
+  const origin={group,input:pathFor(group),locator,record};
+  if(!groupRows[group])groupRows[group]=[];groupRows[group].push(r.module);
+  if(rows.has(r.module)){const old=rows.get(r.module);ck("overlap."+group+"."+r.module,U.eq(sig(old),sig(r)));joins.push({module:r.module,left:origins.get(r.module)[0].group,right:group,source_object_import_tuple_exact:true});origins.get(r.module).push(origin);}
+  else{rows.set(r.module,r);origins.set(r.module,[origin]);}
+ }
+ function body(record,sourceBody,auditBody,sourcePin=record.source,auditPin=record.audit){
+  auth("source."+record.module,sourcePin,sourceBody);auth("audit."+record.module,auditPin,auditBody);
+  const old=bodies.get(record.module);if(old)ck("body_overlap."+record.module,old.complete_source===sourceBody&&old.complete_audit===auditBody);
+  bodies.set(record.module,{module:record.module,source:sourcePin,audit:auditPin,complete_source:sourceBody,complete_audit:auditBody});
+ }
+ H.parent.complete_dependency_bindings.accepted_provider_closure.forEach((r,i)=>add("high4",r,"/parent/complete_dependency_bindings/accepted_provider_closure/"+i,true));
+ H.parent.complete_dependency_bindings.pending_dependencies.forEach((r,i)=>add("high4",r,"/parent/complete_dependency_bindings/pending_dependencies/"+i,false));
+ H.appended_records.forEach((r,i)=>add("high4",r,"/appended_records/"+i,false));
+ H.complete_pending_source_and_audit_records.forEach(r=>body(r,r.complete_source,r.complete_audit));
+ M.inherited_dependency_bindings.accepted_provider_closure.forEach((r,i)=>add("lower",r,"/inherited_dependency_bindings/accepted_provider_closure/"+i,true));
+ M.inherited_dependency_bindings.pending_dependencies.forEach((r,i)=>add("lower",r,"/inherited_dependency_bindings/pending_dependencies/"+i,false));
+ add("lower",M.current_consumer,"/current_consumer",false);
+ M.complete_pending_bodies.forEach(r=>body(r.inherited_record,r.source_body,r.audit_body));
+ body(M.current_consumer,M.current_consumer.source_body,M.current_consumer.audit_body);
+ L.whole_parent_context_literal.original_records.forEach((r,i)=>add("local",r,"/whole_parent_context_literal/original_records/"+i,true));
+ L.additional25_accepted_CP152_records.forEach((r,i)=>add("local",r,"/additional25_accepted_CP152_records/"+i,true));
+ L.pending_source_records.forEach((r,i)=>{add("local",r,"/pending_source_records/"+i,false);body(r,r.complete_source,r.complete_audit)});
+ C.accepted_original_records.forEach((r,i)=>add("czero",r,"/accepted_original_records/"+i,true));
+ C.nodes.filter(r=>C.pending_topological_order.includes(r.module)).forEach(r=>{
+  const record={module:r.module,imports:r.direct_imports,source:r.source,audit:r.pending_audit.source,object:null};
+  add("czero",record,"/nodes/"+C.nodes.indexOf(r),false);body(record,r.complete_source,r.pending_audit.complete_source);
+ });
+ S.records.forEach((r,i)=>{add("supplement",r,"/records/"+i,false);body(r,r.complete_source,r.complete_audit);rows.get(r.module).source_authority=r.source_authority||null;});
+ const baseCount=rows.size;
+ function declarations(s){
+  const ms=[...s.matchAll(/^(?:(private|protected|noncomputable) )?(def|theorem|lemma) ([A-Za-z0-9_]+)/gm)],out=[];
+  for(let i=0;i<ms.length;i++){const m=ms[i];if(m[1]==="private")continue;let end=i+1<ms.length?ms[i+1].index:s.indexOf("\nend ",m.index);if(end<0)end=s.length;let text=s.slice(m.index,end).trim();if(m[2]!=="def"){const j=text.indexOf(":=");if(j<0)throw new Error(m[3]+" missing proof delimiter");text=text.slice(0,j).trim();}else text=text.replace(/\n\/--[\s\S]*$/,"").replace(/\n\/-![\s\S]*$/,"").trim();out.push({kind:m[2],name:m[3],text});}return out;
+ }
+ function overlay(module,newSource,newBody,newAudit,newAuditBody,kind,evidence,object=null,originalRecord=null){
+  const r=rows.get(module),old=bodies.get(module);ck("overlay."+module+".existing",!!r&&!!old);
+  auth("overlay_source."+module,newSource,newBody);auth("overlay_audit."+module,newAudit,newAuditBody);
+  const before=declarations(old.complete_source),after=declarations(newBody);
+  ck("overlay."+module+".public_declarations",U.eq(before,after));
+  ck("overlay."+module+".imports",U.eq(r.imports,im(newBody)));
+  ck("overlay."+module+".audit",old.complete_audit===newAuditBody&&pinmatch(old.audit,newAudit));
+  variants.push({module,kind,old_source:old.source,selected_source:newSource,unchanged_audit:newAudit,complete_old_source:old.complete_source,complete_selected_source:newBody,complete_audit:newAuditBody,public_declarations:before,public_declarations_literal:true,imports_literal:true,audit_literal:true,evidence});
+  r.source=newSource;r.audit=newAudit;r.object=object;r.status=kind.startsWith("ACCEPTED")?kind:"SOURCE_ONLY_REPAIRED_NATIVE_PENDING";
+  if(originalRecord)r.original_record=originalRecord;
+  r.selected_variant_evidence=evidence;bodies.set(module,{module,source:newSource,audit:newAudit,complete_source:newBody,complete_audit:newAuditBody});
+ }
+ const proof=S.selected_proof_overlay,oldProof=bodies.get(proof.module);
+ overlay(proof.module,proof.source,proof.complete_source,oldProof.audit,oldProof.complete_audit,"PROOF_ONLY_CORE_TACTIC_R1",{inverse:proof.whole_inverse,source_peer:proof.source_peer});
+ const accepted92=[P91.new_original1,P.new_original1];
+ for(const o of accepted92){
+  const member=P.module_members.find(x=>x.module===o.module);ck("original92."+o.module+".member",!!member&&pinmatch(member.source,o.source)&&U.eq(bytesig(member.object),bytesig(o.object)));
+  overlay(o.module,o.source,o.complete_source,o.audit,o.complete_audit,"ACCEPTED_ORIGINAL_REUSED_BP2126",{provider:input.original92.pin,independent_authority:S.selected_original92_authority,acceptance:o.acceptance_pin},member.object,o);
+ }
+ function originalOverlay(key,o){
+  const target=o.target,sourceBody=typeof o.whole_source_and_audit.source==="string"?o.whole_source_and_audit.source:o.whole_source_and_audit.source.raw;
+  const auditBody=typeof o.whole_source_and_audit.audit==="string"?o.whole_source_and_audit.audit:o.whole_source_and_audit.audit.raw;
+  ck("new_original."+target.module+".accepted",o.status==="ORIGINAL_STRICT_COMPILE_OFFICIAL_REPLAY_FULL_TYPE_AUDIT_ACCEPTED"&&o.acceptance.status==="passed"&&o.acceptance.same_object_preserved===true);
+  ck("new_original."+target.module+".literal_source",pinmatch(target.source,o.acceptance.source));
+  ck("new_original."+target.module+".literal_audit",pinmatch(target.audit,o.acceptance.imported_audit_source));
+  ck("new_original."+target.module+".imports",U.eq(target.imports,im(sourceBody)));
+  const object={...o.acceptance.object,member:o.object_member,archive:o.archive_parts_descriptor};
+  overlay(target.module,target.source,sourceBody,target.audit,auditBody,"ACCEPTED_ORIGINAL_REUSED_ROOT4480",{original_record:input[key].pin,provider_metadata:S.selected_original161_local122_metadata,provider_independent_review:currentProviderAuthority},object,o);
+ }
+ originalOverlay("original216181",N);originalOverlay("original148189",V);
+ const original92Transport=[];
+ for(const member of P.module_members){const r=rows.get(member.module);if(!r||!r.object)continue;ck("original92_transport."+member.module,pinmatch(member.source,r.source)&&U.eq(bytesig(member.object),bytesig(r.object)));original92Transport.push({module:member.module,provider:input.original92.pin,complete_member:member,independent_authority:S.selected_original92_authority});}
+ const pending=[],originals=[],nodes=[],edges=[],external=[];
+ for(const[module,r]of rows){
+  const b=bodies.get(module);if(b){ck("selected_body."+module+".source",pinmatch(r.source,b.source));ck("selected_body."+module+".imports",U.eq(r.imports,im(b.complete_source)));}
+  if(!r.object){ck("pending."+module+".complete_bodies",!!b);pending.push({...r,...b,origin_records:origins.get(module).map(({record,...x})=>x)});}else originals.push(r);
+  nodes.push({module,imports:r.imports,source:r.source,audit:b?b.audit:r.audit,object:r.object,status:r.status,origins:origins.get(module).map(({record,...x})=>x)});
+  for(const to of r.imports)(to.startsWith("P196.")?edges:external).push({from:module,to});
+ }
+ ck("graph.unique_nodes",nodes.length===baseCount&&new Set(nodes.map(n=>n.module)).size===nodes.length);
+ const missing=edges.filter(e=>!rows.has(e.to));ck("graph.no_missing",missing.length===0,missing);
+ const state=new Map(),order=[],cycles=[];function visit(name,stack){if(state.get(name)===2)return;if(state.get(name)===1){cycles.push([...stack,name]);return;}state.set(name,1);for(const d of rows.get(name).imports)if(d.startsWith("P196."))visit(d,[...stack,name]);state.set(name,2);order.push(name);}
+ for(const name of [...rows.keys()].sort())visit(name,[]);ck("graph.no_cycles",cycles.length===0,cycles);
+ const roots=["P196.Direct196Nongrowth.TwoSixteenEighteenThreeLowTerminal","P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCZeroLowTerminal"],reachable=new Set();function reach(n){if(reachable.has(n))return;reachable.add(n);for(const d of rows.get(n).imports)if(d.startsWith("P196."))reach(d);}roots.forEach(reach);
+ const activePending=order.filter(n=>reachable.has(n)&&!rows.get(n).object),index=new Map(order.map((n,i)=>[n,i]));for(const e of edges)ck("topology."+e.from+"->"+e.to,index.get(e.to)<index.get(e.from));
+ const authority={high4:S.external_source_authorities.high4,lower:S.external_source_authorities.lower,local126:S.external_source_authorities.local126,CZeroIncoming:S.external_source_authorities.CZeroIncoming,C359:S.external_source_authorities.C359,original92:S.selected_original92_authority,new_original_provider_review:currentProviderAuthority};
+function auditRows(source,module){
+ const positions=[...source.matchAll(/^example\b/gm)].map(m=>m.index),queries=[...source.matchAll(/^#print axioms\s+([^\s]+)/gm)].map(m=>m[1]),rows=[];
+ for(let i=0;i<positions.length;i++){const start=positions[i],tail=source.slice(start),marks=[...tail.matchAll(/\n(?:example\b|#check\b|#print\b)/g)].map(m=>start+m.index);const end=marks.length?Math.min(...marks):source.length;const full=source.slice(start,end).trim(),cut=full.indexOf(":=");if(cut<0)throw new Error(module+" example proof delimiter");const header=full.slice(0,cut).trim();let at="example".length;const binders=[];
+ while(at<header.length){while(/\s/.test(header[at]||""))at++;const begin=header[at];if(!["(","{","["].includes(begin))break;const close={"(":")","{":"}","[":"]"}[begin];let depth=0,j=at,colon=-1;for(;j<header.length;j++){if(header[j]===begin)depth++;if(header[j]===close){depth--;if(depth===0)break;}if(header[j]===":"&&depth===1&&colon<0)colon=j;}if(j>=header.length||colon<0)throw new Error(module+" binder parse");if(begin==="("){const names=header.slice(at+1,colon).trim().split(/\s+/);binders.push(...names);}at=j+1;}
+ rows.push({index:i,full_example:full,full_type:header,ordered_explicit_binders:binders,explicit_input_count:binders.length,axiom_query:queries[i]||null});
+ }return {module,examples:rows,axiom_queries:queries,endpoint_count:queries.length,explicit_input_count:rows.reduce((n,r)=>n+r.explicit_input_count,0)};
+}
+ const sourceRecords=order.map(n=>pending.find(r=>r.module===n)).filter(Boolean);
+ const auditedInterfaces=sourceRecords.map(r=>auditRows(r.complete_audit,r.module));
+ for(const x of auditedInterfaces){ck("audit."+x.module+".complete_order",x.examples.length===x.axiom_queries.length);ck("audit."+x.module+".module_import",im(bodies.get(x.module).complete_audit).includes(x.module));for(const q of x.axiom_queries)ck("audit."+x.module+"."+q+".source_owner",declarations(bodies.get(x.module).complete_source).some(d=>d.name===q.split(".").at(-1)));}
+ const endpointCount=auditedInterfaces.reduce((n,r)=>n+r.endpoint_count,0),inputCount=auditedInterfaces.reduce((n,r)=>n+r.explicit_input_count,0);
+ const counts={project_nodes:nodes.length,project_edges:edges.length,external_runtime_edges:external.length,inherited_or_current_original_pairs:originals.length,source_pending_modules:pending.length,pending_endpoints:endpointCount,pending_explicit_inputs:inputCount,source_pending_reachable:activePending.length,root_reachable_modules:reachable.size,retained_parent_nodes_outside_roots:nodes.length-reachable.size,current92_original_transport_matches:original92Transport.length,new_root_original_records_bound_by_external_provider_peer:2};
+ const pins={high4:input.high4.pin,lower:input.lower.pin,local:input.local.pin,czero:input.czero.pin};
+ const context={schema:"R94_C359_LOW_TERMINAL_COMPLETE_UNION_V1",author:"proof_inventory",status:"COMPLETE_SOURCE_DEPENDENCY_UNION_NATIVE_PENDING",roots,counts,parent_contexts:pins,selected_supplement:input.supplement.pin,graph:{nodes:nodes.sort((a,b)=>a.module.localeCompare(b.module)),project_edges:edges.sort((a,b)=>(a.from+a.to).localeCompare(b.from+b.to)),external_import_edges:external,topological_order:order,root_reachable_order:order.filter(n=>reachable.has(n)),pending_topological_order:activePending,retained_parent_nodes_outside_roots:order.filter(n=>!reachable.has(n)),missing:[],cycles:[]},complete_pending_source_and_audit_records:sourceRecords,original_source_object_records:originals.map(r=>({module:r.module,imports:r.imports,source:r.source,object:r.object,status:r.status,complete_selected_original_record:r.original_record,origin_records:origins.get(r.module).map(({record,...x})=>x)})),current92_literal_transport_subset:original92Transport,source_variant_summary:variants.map(({complete_old_source,complete_selected_source,complete_audit,public_declarations,...r})=>({...r,public_declaration_count:public_declarations.length})),reused_external_authorities:authority,source_status_qualification:"Historical parent source/native fields remain literal in whole-parent inverses. Selected variants and current original objects are explicit. New 216181/VR148189 original records are bound to external Root4480 positive provider review; the earlier pending labels remain literal in the frozen supplement.",private_name_binding:H.private_name_binding,private_name_qualification:"Exact M238 private declaration identities are retained; selected owning source compilation remains pending.",current_runtime_provider_assembled:false,whole_union_independent_review:null,source_proof_reviews_reexecuted:0,accepted_proofs_reexecuted:0,opaque_payload_reads:0,original_endpoint_calls:0,native:"NOT_RUN",p196:"No occurrence or unconditional global history theorem is added."};
+ const conservation={schema:"R94_C359_LOW_TERMINAL_UNION_VARIANTS_AND_JOINS_V1",parent_contexts:pins,overlap_count:joins.length,exact_source_object_import_joins:joins,complete_selected_variant_conservations:variants,whole_parent_inverse_outputs:["inverse_high4","inverse_lower","inverse_local","inverse_czero"],new_root_sources_literal:S.records.filter(r=>roots.includes(r.module)).map(r=>({module:r.module,source:r.source,audit:r.audit})),historical_statuses_rewritten:false,provider_independent_review:currentProviderAuthority,native:"NOT_RUN"};
+ const inverses={};for(const key of ["high4","lower","local","czero"]){const parent=JSON.parse(input[key].raw);const mappings=groupRows[key].map(module=>({module,selected_source:rows.get(module).source,selected_object:rows.get(module).object,origins:origins.get(module).filter(x=>x.group===key),selected_variant:variants.find(v=>v.module===module)?.selected_source||null}));auth("whole_inverse."+key,input[key].pin,input[key].raw);inverses["inverse_"+key]={schema:"R94_C359_LOW_TERMINAL_WHOLE_PARENT_INVERSE_V1",parent:input[key].pin,whole_parent_raw:input[key].raw,complete_module_mapping:mappings,original_record_count:groupRows[key].length,reconstruction:"Return whole_parent_raw exactly; every inherited module has its literal record retained in complete_module_mapping.origins. Selected changes are external overlays.",recovered_pin_exact:true,source_or_status_fields_rewritten:false};}
+ const author={schema:"R94_C359_LOW_TERMINAL_UNION_AUTHOR_RESULT_V1",author:"proof_inventory",status:"PASS",all_checks_pass:checks.every(c=>c.pass),check_count:checks.length,checks,counts,scope:"New dependency/source-status join only; prior proof/peer/acceptance programs were not rerun.",source_variant_count:variants.length,complete_parent_inverses:4,whole_new_union_independent_review:false,prior_authority_program_reexecutions:0,accepted_proof_reexecutions:0,original_endpoint_calls:0,opaque_payload_reads:0,native:"NOT_RUN"};
+ const interfaces={schema:"R94_C359_LOW_TERMINAL_UNION_FULL_IMPORTED_AUDITS_V1",scope:{modules:pending.length,endpoints:endpointCount,explicit_inputs:inputCount},pending_topological_order:activePending,complete_interfaces:auditedInterfaces,source_audit_pins:sourceRecords.map(r=>({module:r.module,source:r.source,audit:r.audit})),native:"NOT_RUN",qualification:"These are exact source/imported-audit interfaces. No successful compilation is inferred for the 25 pending modules."};
+ return {context,conservation,...inverses,interfaces,author};
+}

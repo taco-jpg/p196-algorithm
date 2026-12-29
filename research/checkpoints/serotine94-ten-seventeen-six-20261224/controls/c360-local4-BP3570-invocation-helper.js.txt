@@ -1,0 +1,61 @@
+async function prepareLocalFourBP3570Invocation(recipe,injected,readOrdinary,U){
+ const equal=U.eq,clone=x=>JSON.parse(JSON.stringify(x));
+ function need(ok,message){if(!ok)throw Error(message);}
+ function tuple(a,b){return !!a&&!!b&&a.path===b.path&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;}
+ function authenticate(pin,raw,label){need(typeof raw==="string"&&U.git(raw)===pin.blob&&U.bytes(raw)===pin.bytes&&U.sha256(raw)===pin.sha256,"complete ordinary pin: "+label);return {pin:clone(pin),raw};}
+ async function read(pin,label){return authenticate(pin,await readOrdinary(pin),label);}
+ need(injected&&["root","/root"].includes(injected.executor),"Root owns the actual invocation");
+ need(injected.parent&&/^[a-f0-9]{40}$/.test(injected.parent.commit)&&/^[a-f0-9]{40}$/.test(injected.parent.tree),"exact injected parent commit/tree");
+ const frozenBuilderH=JSON.parse((await read(recipe.actual_builder_handoff,"actual builder H")).raw);
+ const builder=await read(recipe.actual_builder,"unchanged actual builder");
+ need(tuple(frozenBuilderH.builder,recipe.actual_builder),"builder handoff selects exact unchanged builder");
+ need(equal(frozenBuilderH.fixed_input_pins,recipe.fixed_input_pins),"all13 fixed pins literal");
+ const fixedOrder=["handoff","proposal","selection","binding","registry","contract","wrapper","publisher","workflow","conservation","oldM","projection","provider_review"];
+ need(equal(Object.keys(recipe.fixed_input_pins),fixedOrder),"fixed13 box order");
+ const boxes={};
+ for(const key of fixedOrder)boxes[key]=await read(recipe.fixed_input_pins[key],key);
+ boxes.DATA=await read(recipe.genuine_DATA,"BP3570 DATA");
+ const D=JSON.parse(boxes.DATA.raw),H=JSON.parse(boxes.handoff.raw),P=JSON.parse(boxes.proposal.raw),K=JSON.parse(boxes.contract.raw);
+ need(D.reviewer==="boundary_physical"&&D.schema==="R94_C359_LOCAL4_ORIGINAL122_GENUINE_DELTA_DATA_V1","honest BP3570 reviewer/schema");
+ need(D.genuine_independent_DATA===true&&D.whole_DATA===true&&D.all_checks_pass===true&&D.check_count===3570&&equal(D.blocking_findings,[])&&equal(D.subject_corrections,[]),"positive genuine BP3570");
+ need(equal(D.reviewed_output_pins,H.output_pins),"all9 exact DATA output pins");
+ const expectedBindings={reviewed_handoff:boxes.handoff.pin,reviewed_constructor:H.constructor,reviewed_proposal:boxes.proposal.pin,reviewed_wrapper:boxes.wrapper.pin,reviewed_contract:boxes.contract.pin,reviewed_recovery_binding:boxes.binding.pin,reviewed_restoration_projection:boxes.projection.pin};
+ for(const[key,pin]of Object.entries(expectedBindings))need(tuple(D[key],pin),"DATA exact "+key);
+ need(equal(D.scope,K.scope)&&equal(K.scope,recipe.scope),"exact4/11/63/122 scope");
+ need(injected.parent_binding&&injected.parent_binding.pin&&typeof injected.parent_binding.raw==="string","complete injected physical-parent ordinary box");
+ boxes.parent_binding=authenticate(injected.parent_binding.pin,injected.parent_binding.raw,"physical parent binding");
+ const PB=JSON.parse(boxes.parent_binding.raw),parent=clone(injected.parent);
+ need(PB.parent_commit===parent.commit&&PB.parent_tree===parent.tree,"physical-parent commit/tree match");
+ need(P.expected_runtime_pins.length===1043&&equal(PB.expected_runtime_pins,P.expected_runtime_pins),"exact frozen1043 runtime pins");
+ need(PB.physical_rows&&typeof PB.physical_rows==="object"&&!Array.isArray(PB.physical_rows),"physical rows keyed by complete path");
+ let existing=0,absent=0;
+ for(const p of P.expected_runtime_pins){
+  need(Object.hasOwn(PB.physical_rows,p.path),"physical row present: "+p.path);
+  const row=PB.physical_rows[p.path];
+  if(row===null){absent++;continue;}
+  need(row&&row.type==="blob"&&row.mode==="100644"&&(row.blob||row.sha)===p.blob&&(row.bytes??row.size)===p.bytes,"exact existing physical tuple: "+p.path);
+  existing++;
+ }
+ need(existing+absent===1043,"complete physical runtime classification");
+ if(PB.counts){need(PB.counts.conflicts===undefined||PB.counts.conflicts===0,"reported parent conflicts");need(PB.counts.requested===undefined||PB.counts.requested===1043,"reported parent count");}
+ const ordered=["handoff","proposal","selection","binding","registry","contract","wrapper","publisher","workflow","conservation","oldM","projection","provider_review","DATA","parent_binding"];
+ need(equal(Object.keys(boxes),ordered),"exact15 actual input order");
+ const extraPins=clone(injected.extraPins||[]);
+ need(Array.isArray(extraPins),"preservation extras are a pin array");
+ const input={boxes,parent,extraPins,actual_builder:clone(recipe.actual_builder),executor:injected.executor};
+ const summary={
+  schema:"R94_C360_LOCAL4_BP3570_READY_INVOCATION_SUMMARY_V1",
+  status:"MATERIALIZED_ROOT_ACTUAL_INVOCATION_NOT_YET_EXECUTED",
+  scope:clone(K.scope),parent,actual_builder:clone(recipe.actual_builder),
+  genuine_DATA:clone(boxes.DATA.pin),genuine_DATA_reviewer:D.reviewer,genuine_DATA_check_count:D.check_count,
+  provider_review:clone(boxes.provider_review.pin),physical_parent_binding:clone(boxes.parent_binding.pin),
+  input_pins:Object.fromEntries(ordered.map(k=>[k,clone(boxes[k].pin)])),
+  physical_counts:{requested:1043,existing_exact:existing,confirmed_absent:absent,conflicts:0},
+  preservation_extra_pin_count:extraPins.length,
+  frozen_builder_and_controls_unchanged:true,
+  attribution:{actual_executor:injected.executor,genuine_DATA_reviewer:"boundary_physical",provider_authority_reviewer:"root",reviewer_relabeling:false},
+  actual_FINAL:"REQUIRED_EXTERNAL_ROOT_OWNED",native:"NOT_RUN",ref_actions:0
+ };
+ need(U.bytes(U.canonical(summary))<=16384,"compact pin-only invocation summary");
+ return {input,builder_source:builder.raw,summary};
+}

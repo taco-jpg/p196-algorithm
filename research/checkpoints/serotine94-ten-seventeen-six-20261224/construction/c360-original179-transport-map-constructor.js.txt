@@ -1,0 +1,217 @@
+function buildOriginal179TransportMap(U,I){
+  const checks=[];
+  function ck(name,value,detail=null){const row={name,pass:!!value};if(detail!==null)row.detail=detail;checks.push(row);if(!value)throw Error(name);}
+  const J={};
+  for(const [name,b]of Object.entries(I)){
+    ck("input/"+name+"/git",U.git(b.raw)===(b.pin.blob||b.pin.git_blob));
+    ck("input/"+name+"/bytes",U.bytes(b.raw)===b.pin.bytes);
+    ck("input/"+name+"/sha256",U.sha256(b.raw)===b.pin.sha256);
+    J[name]=name.endsWith('_code')?b.raw:JSON.parse(b.raw);
+  }
+  function id(p){return{blob:p.blob||p.git_blob||null,bytes:p.bytes,sha256:p.sha256};}
+  function same(a,b){return a.bytes===b.bytes&&a.sha256===b.sha256&&(!(a.blob||a.git_blob)||!(b.blob||b.git_blob)||(a.blob||a.git_blob)===(b.blob||b.git_blob));}
+  function valid(p){return Number.isInteger(p?.bytes)&&p.bytes>=0&&/^[a-f0-9]{64}$/.test(p.sha256)&&/^[a-f0-9]{40}$/.test(p.blob||p.git_blob);}
+  function identity(p){return Number.isInteger(p?.bytes)&&p.bytes>=0&&/^[a-f0-9]{64}$/.test(p.sha256)&&(valid(p)||(typeof p.member==="string"&&(typeof p.archive_id==="string"||(p.archive&&Number.isInteger(p.archive.bytes)&&/^[a-f0-9]{64}$/.test(p.archive.sha256)))));}
+  function rows(p){return Array.isArray(p)?p:Object.values(p);}
+  const C=J.context, originals=C.original_source_object_records, pending=C.complete_pending_source_and_audit_records;
+  ck("scope/179-originals",originals.length===179);
+  ck("scope/26-pending",pending.length===26);
+  ck("scope/205-nodes",C.graph.nodes.length===205);
+  ck("scope/originals-unique",new Set(originals.map(r=>r.module)).size===179);
+  const providers=[
+    {name:"local122",input:"local122",peer:"provider_peer",j:J.local122},
+    {name:"global161",input:"provider161",peer:"provider_peer",j:J.provider161},
+    {name:"original93",input:"provider93",peer:"original93_peer",j:J.provider93}
+  ];
+  const archiveMap=new Map(), mapped=[], coverage={local122:0,global161:0,original93:0};
+  const legacyUnion=rows(J.root95_union148.providers);
+  const serialProviders=rows(J.serial_manifest.providers);
+  const serialRows=J.serial_reuse.rows;
+  const historicalByModule=new Map();
+  for(const r of J.lower178.inherited_dependency_bindings.accepted_provider_closure)historicalByModule.set(r.module,r);
+  const counts={archive_rows:0,raw_git_rows:0,encoded_rows:0,encoded_literal_part_rows:0,encoded_whole_carrier_rows:0,selected_archive_parts:0};
+  const selectedByProvider={local122:0,global161:0,original93:0};
+  for(const r of originals){
+    ck(r.module+"/source-pin",identity(r.source));
+    ck(r.module+"/object-pin",identity(r.object));
+    const allMatches=[];
+    for(const p of providers){
+      const at=p.j.module_members.findIndex(z=>z.module===r.module);
+      if(at<0)continue;
+      const member=p.j.module_members[at];
+      ck(r.module+"/"+p.name+"/source",same(r.source,member.source));
+      ck(r.module+"/"+p.name+"/object",same(r.object,member.object));
+      coverage[p.name]++;
+      allMatches.push({provider:p.name,input_pin:I[p.input].pin,selector:"/module_members/"+at,member,authority:I[p.peer].pin});
+    }
+    let selected;
+    if(allMatches.length){
+      const choice=allMatches[0], provider=providers.find(p=>p.name===choice.provider);
+      const ar=provider.j.archives.find(a=>a.id===choice.member.object.archive_id);
+      ck(r.module+"/archive-exists",!!ar);
+      ck(r.module+"/source-object-same-archive",choice.member.source.archive_id===choice.member.object.archive_id);
+      ck(r.module+"/archive-tar",ar.format==="tar.gz"||ar.format==="tar_gz"||String(ar.format).includes("tar"));
+      ck(r.module+"/object-member",typeof choice.member.object.member==="string"&&choice.member.object.member.endsWith(".olean"));
+      archiveMap.set(ar.id,{provider:choice.provider,input_pin:choice.input_pin,complete_archive_record:ar,authority:choice.authority});
+      selected={kind:"existing_current_archive_member",provider:choice.provider,input_pin:choice.input_pin,selector:choice.selector,complete_member_record:choice.member,archive_id:ar.id,authority:choice.authority,current_wrapper_route_already_present:true};
+      counts.archive_rows++;selectedByProvider[choice.provider]++;
+    }else{
+      const old=r.complete_selected_original_record;
+      const inherited=historicalByModule.get(r.module);
+      ck(r.module+"/historical-M241-row-present",!!inherited);
+      ck(r.module+"/historical-source",same(r.source,inherited.source));
+      ck(r.module+"/historical-object",same(r.object,inherited.object));
+      const loc=old.locators;
+      if(loc?.object?.kind==="existing_gzip_base64_literal_parts"||loc?.opaque){
+        const rec=loc.object, opaque=rec?.opaque||loc.opaque, parts=rec?.literal_parts;
+        ck(r.module+"/encoded-pin",valid(opaque));
+        if(parts){
+          ck(r.module+"/parts-nonempty",parts.length>0);
+          let end=0;
+          for(let k=0;k<parts.length;k++){
+            const p=parts[k];ck(r.module+"/part-"+k+"/pin",valid(p.pin));
+            ck(r.module+"/part-"+k+"/contiguous",p.start===end&&p.end_exclusive-p.start===p.pin.bytes);
+            end=p.end_exclusive;
+          }
+          ck(r.module+"/encoded-complete-length",end===opaque.bytes);
+          if(parts.length===1)ck(r.module+"/single-part-identity",same(parts[0].pin,opaque));
+          counts.encoded_literal_part_rows++;
+        }else{
+          ck(r.module+"/whole-carrier-path",loc.opaque_historical_path.endsWith(".olean.gz.b64.txt"));
+          ck(r.module+"/original-receipt-pin",valid(loc.primary_result));
+          counts.encoded_whole_carrier_rows++;
+        }
+        if(rec?.raw)ck(r.module+"/retained-raw-identity",same(rec.raw,r.object));
+        selected={kind:parts?"existing_gzip_base64_literal_parts":"existing_whole_gzip_base64_carrier",source_transport:{kind:"ordinary_utf8_git_blob",pin:r.source},expected_raw_object:r.object,complete_saved_locator:loc,encoded_pin:opaque,parts_literal:parts||null,whole_carrier_single_input:parts?null:opaque,historical_authority_record:old.acceptance||old.accepted_native||old.authority||null,current_wrapper_route_already_present:false,current_decoder_adapter:null,payload_read_in_this_task:false};
+        counts.encoded_rows++;
+      }else{
+        ck(r.module+"/raw-git-locator",valid(r.object));
+        const ext=legacyUnion.find(x=>x.module===r.module);
+        const sp=serialProviders.find(x=>x.module===r.module), sr=serialRows.find(x=>x.module===r.module);
+        const joins=[];
+        for(const [name,rr]of [["root95_union148",ext],["serial_manifest",sp],["serial_reuse",sr]]){
+          if(!rr)continue;
+          ck(r.module+"/"+name+"/source",same(r.source,rr.source));
+          ck(r.module+"/"+name+"/object",same(r.object,rr.object));
+          joins.push({input_pin:I[name].pin,module:r.module,complete_record:rr});
+        }
+        selected={kind:"existing_raw_git_object_locator",source_transport:{kind:"ordinary_utf8_git_blob",pin:r.source},object_transport:{kind:"existing_raw_git_blob",pin:r.object},complete_historical_authority:old.acceptance||null,retained_alternative_encoded_transport:old.object_transport||old.acceptance?.carrier||null,additional_existing_metadata_joins:joins,current_wrapper_route_already_present:false,current_raw_git_adapter:null,raw_object_availability_probed:false};
+        counts.raw_git_rows++;
+      }
+    }
+    mapped.push({module:r.module,imports:r.imports,source:r.source,object:r.object,complete_frozen_original_record:r,selected_route:selected,all_current_provider_matches:allMatches.map(a=>({provider:a.provider,input_pin:a.input_pin,selector:a.selector,authority:a.authority})),old_record_rewritten:false});
+  }
+  ck("coverage/provider161-101",coverage.global161===101);
+  ck("coverage/local122-122",coverage.local122===122);
+  ck("coverage/original93-92",coverage.original93===92);
+  ck("coverage/current-union128",counts.archive_rows===128);
+  ck("coverage/raw35",counts.raw_git_rows===35);
+  ck("coverage/encoded16",counts.encoded_rows===16);
+  ck("coverage/literal12-whole4",counts.encoded_literal_part_rows===12&&counts.encoded_whole_carrier_rows===4);
+  const archives=[...archiveMap.values()];
+  counts.selected_archive_parts=archives.reduce((n,a)=>n+a.complete_archive_record.parts.length,0);
+  ck("coverage/archive3-parts24",archives.length===3&&counts.selected_archive_parts===24);
+  ck("coverage/no-source-object-identity-gap",mapped.length===179&&mapped.every(r=>r.selected_route));
+  const rawNames=mapped.filter(r=>r.selected_route.kind==="existing_raw_git_object_locator").map(r=>r.module);
+  const encodedNames=mapped.filter(r=>r.selected_route.kind.includes("gzip_base64")).map(r=>r.module);
+  const ownerIds=[["Root95","root95_comment",8112003308],["M193","m193_comment",8173682014]];
+  const ownerSnapshots=ownerIds.map(([owner,input,idValue])=>{
+    const c=J[input];ck("owner/"+owner+"/comment-id",c.id===idValue);
+    return{owner,input_pin:I[input].pin,id:c.id,url:c.html_url,updated_at:c.updated_at,selected_pending_passages:c.body.split("\n").filter(l=>/M234|M235|M237|M238|M241|M244/.test(l)&&/unrun|uncompiled|unaccepted|native|SOURCE_ONLY|pending/i.test(l))};
+  });
+  ck("owner/Root95-M234235-unrun",J.root95_comment.body.includes("M234/M235")&&J.root95_comment.body.includes("remain unrun"));
+  ck("owner/M193-pending-order",J.m193_comment.body.includes("M234→M235→M237→M238→M239→M240→M241→M242→M243")&&J.m193_comment.body.includes("nine unaccepted"));
+  ck("owner/M193-M244-source-only",J.m193_comment.body.includes("M244")&&J.m193_comment.body.includes("source-only terminal"));
+  const newSourcePeers=[];
+  for(const input of ["M237_peer","M238_peer"]){
+    const p=J[input],r=pending.find(x=>x.module===p.module);
+    ck(input+"/selected-module-present",!!r);
+    ck(input+"/selected-source",same(p.source_origin,r.source));
+    ck(input+"/selected-audit",same(p.audit_origin,r.audit));
+    ck(input+"/source-pass-not-native",p.status==="SOURCE_API_PASS_NATIVE_PENDING"&&p.checks_failed===0&&p.native_execution===0);
+    newSourcePeers.push({module:p.module,receipt:I[input].pin,source:p.source_origin,audit:p.audit_origin,status:p.status,checks_passed:p.checks_passed,native_acceptance:p.native_acceptance,program_reexecuted:false});
+  }
+  const selectedOwnerNames=["FiveEightFiveFourEightIncoming","TwelveSevenNineSelectedContinuation","FiveNineSevenFourthSelected","TwoNineThirteenSelectedHistory","TenSixteenElevenNineExclusion","TenSevenElevenNineIncoming","TenSevenElevenNineLowFifthSelection","TenSevenElevenNineFifthLowerBound"];
+  const ownerPending=pending.filter(r=>selectedOwnerNames.some(n=>r.module.endsWith("."+n)));
+  ck("owner/eight-selected-pending",ownerPending.length===8);
+
+  const encodedSupplement=[];
+  const cpBase=J.cp162_base8.rows.filter(r=>r.module.includes("OneGrowthFirstHit"));
+  const recoveredManifests=new Map(cpBase.map(r=>[r.module,{source:r.source,object:r.raw_object,wire:r.transport.physical_text,native:r.transport.complete_manifest.native_result||r.transport.complete_manifest.native_gate,manifest:r.transport.complete_manifest,manifest_pin:r.transport.manifest,input:"cp162_base8"}]));
+  for(const input of ["cp162_18ng_index","cp162_99_index"]){
+    const x=J[input];recoveredManifests.set(x.module,{source:x.source,object:x.object,wire:x.transport.opaque_transport,native:x.native,manifest:x.transport,manifest_pin:null,input});
+  }
+  const n18=J.cp162_918_manifest;
+  recoveredManifests.set(n18.module,{source:n18.source,object:n18.raw_object,wire:n18.transport,native:n18.native_result,manifest:n18,manifest_pin:I.cp162_918_manifest.pin,input:"cp162_918_manifest"});
+  const z=J.cp162_ninezero_manifest;
+  recoveredManifests.set("P196.Actual196OneGrowthFirstHitNineZeroExclusion",{source:z.source,object:z.raw_object,wire:z.opaque_transport,native:z.original_native_gate,manifest:z,manifest_pin:I.cp162_ninezero_manifest.pin,input:"cp162_ninezero_manifest"});
+  for(const r of mapped.filter(r=>r.selected_route.kind.includes("gzip_base64"))){
+    const old=r.complete_frozen_original_record.complete_selected_original_record;
+    let joined=recoveredManifests.get(r.module), detail;
+    if(joined){
+      ck(r.module+"/external-codec-source",same(r.source,joined.source));
+      ck(r.module+"/external-codec-object",same(r.object,joined.object));
+      ck(r.module+"/external-codec-wire",same(r.selected_route.encoded_pin,joined.wire));
+      ck(r.module+"/external-original-result-pin",valid(joined.native));
+      detail={module:r.module,input_pin:I[joined.input].pin,source:joined.source,object:joined.object,encoded:joined.wire,original_native_result:joined.native,manifest_pin:joined.manifest_pin,complete_manifest:joined.manifest,join_kind:"EXISTING_ORDINARY_MANIFEST_AUTHORITY",new_native_intake:false};
+    }else if(old.locators?.opaque){
+      const input="cp162_result_"+r.module.split("FirstHit")[1], result=J[input];
+      ck(r.module+"/flat-original-source",same(r.source,result.target.source));
+      ck(r.module+"/flat-original-object",same(r.object,result.object));
+      ck(r.module+"/flat-original-status",result.status==="PASSED");
+      ck(r.module+"/flat-three-stage-identities",result.stages.length===3&&result.stages.every(s=>s.status==="passed"));
+      detail={module:r.module,input_pin:I[input].pin,source:result.target.source,object:result.object,encoded:r.selected_route.encoded_pin,original_native_result:I[input].pin,complete_manifest:null,encoding_label_from_saved_path:old.locators.opaque_historical_path,join_kind:"EXISTING_FLAT_WIRE_AND_ORIGINAL_RESULT",normalization_to_single_part_pending:true,new_native_intake:false};
+    }else{
+      const a=J.cp162_acceptance_highmodes.accepted.find(a=>a.module===r.module);
+      ck(r.module+"/accepted-codec-row",!!a);
+      ck(r.module+"/accepted-codec-source",same(r.source,a.source));
+      ck(r.module+"/accepted-codec-object",same(r.object,a.raw_olean_identity));
+      ck(r.module+"/accepted-codec-wire",same(r.selected_route.encoded_pin,a.exact_object_transport));
+      ck(r.module+"/accepted-original-result-pin",valid(a.original_result));
+      ck(r.module+"/accepted-status",a.status==="PASSED_ALL_THREE_NATIVE_STAGES");
+      detail={module:r.module,input_pin:I.cp162_acceptance_highmodes.pin,source:a.source,object:a.raw_olean_identity,encoded:a.exact_object_transport,original_native_result:a.original_result,complete_original_record:a,join_kind:"EXISTING_CP162_ACCEPTANCE_ROW",new_native_intake:false};
+    }
+    r.selected_route.external_authority_join=detail;
+    encodedSupplement.push(detail);
+  }
+  ck("CP162/all16-original-result-locators",encodedSupplement.length===16&&encodedSupplement.every(x=>valid(x.original_native_result)));
+  ck("CP162/nine-new-row-authority-joins",cpBase.length===6&&["cp162_18ng_index","cp162_99_index","cp162_918_manifest"].every(k=>!!J[k]));
+  ck("CP162/historical-materializer-pin",same(I.cp162_materializer_code.pin,J.cp162_parent_materialization.materializer));
+  ck("CP162/materializer-read-not-run",J.cp162_materializer_code.includes("base64.b64decode")&&J.cp162_materializer_code.includes("gzip.GzipFile"));
+  const priorRestored=[];
+  for(const r of J.cp162_parent_materialization.rows.filter(r=>r.module.includes("OneGrowthFirstHit"))){
+    const selected=mapped.find(m=>m.module===r.module);
+    ck(r.module+"/historical-materialization-source",same(selected.source,r.source));
+    ck(r.module+"/historical-materialization-object",same(selected.object,r.object));
+    priorRestored.push({module:r.module,complete_historical_row:r,input_pin:I.cp162_parent_materialization.pin});
+  }
+  ck("CP162/historical-nine-restoration-joins",priorRestored.length===9);
+  const report={
+    schema:"R94_C360_ORIGINAL179_TRANSPORT_MAP_V1",author:"PI",status:"COMPLETE_METADATA_MAP_RUNTIME_ADAPTERS_NOT_ASSEMBLED",
+    context:I.context.pin,context_handoff:I.context_handoff.pin,
+    scope:{modules:205,project_edges:310,standard_import_edges:17,originals:179,pending:26,pending_endpoints:64,pending_explicit_inputs:434},
+    coverage:{...counts,current_provider_counts:coverage,preferred_provider_counts:selectedByProvider,selected_archives:archives.length,unmatched_current_archive_rows:51,missing_source_object_pin_pairs:0},
+    rows:mapped,selected_archives:archives,
+    original_topological_order:C.graph.topological_order.filter(m=>originals.some(r=>r.module===m)),
+    pending_topological_order:C.graph.topological_order.filter(m=>pending.some(r=>r.module===m)),
+    remaining_current_runtime_joins:[
+      {kind:"raw_git_adapter_and_mount_map",modules:rawNames,count:35,existing_identity_and_authority_metadata_complete:true,adapter_selected:null,payload_availability_rechecked:false,description:"The exact historical raw Git object and source pins are retained. The current archive-only restoration wrapper does not yet materialize these 35 records."},
+      {kind:"gzip_base64_decoder_adapter_and_mount_map",modules:encodedNames,count:16,explicit_part_lists:12,whole_carrier_inputs:4,existing_encoded_and_expected_raw_pins_complete:true,all16_original_native_result_locators_joined:true,historical_materializer:I.cp162_materializer_code.pin,adapter_selected:null,payload_read:false,description:"All 16 original native-result locators now join through existing ordinary metadata, including the nine absent from the frozen row-local fields. The historical decoder is pinned but not adapted or executed; four flat carriers still need an explicit single-part normalization in a future current runtime contract."}
+    ],
+    recovered_CP162_metadata:{complete16_external_native_result_joins:encodedSupplement,historical_materializer:I.cp162_materializer_code.pin,materializer_source_read_only:true,historical_materialization:I.cp162_parent_materialization.pin,exact_nine_historical_rows:priorRestored,whole_manifest_and_wire_identities_retained:true,selected_current_runtime_decoder:null,uniform16_current_contract_assembled:false},
+    current_owner_status:{snapshots:ownerSnapshots,selected_pending_modules:ownerPending.map(r=>({module:r.module,source:r.source,audit:r.audit,selected_native_status:"PENDING_UNRUN",new_acceptance_found:false})),new_external_source_peers:newSourcePeers,M231_is_distinct:true,selected_M234_through_M244_promoted:false},
+    external_provider_authorities:{global161_and_local122:I.provider_peer.pin,original93:I.original93_peer.pin,VR128_coverage:I.VR_coverage.pin,Root95_union148:I.root95_union148.pin,original_M241_parent:I.lower178.pin,frozen204_independent_peer:I.VR204_peer.pin},
+    attribution:{PI_is_205_and_some_historical_provider_author:true,provider_authority_independent_review_not_claimed:true,VR_coverage_reused:true,prior_source_native_intake_and_provider_programs_reexecuted:0},
+    discovery_corrections:[
+      {kind:"metadata_locator",value:"39743007cbfc84a925cec8f863ebb8b268b74943",observed:"A custody commit, not a Git blob; serial_reuse.original123 supplies the exact distinction.",object_payload_fetched:false},
+      {kind:"read_only_tool",observed:"The initial whole-root recursive tree response was oversized; a bounded commit-files read supplied the ordinary serial-preparation paths instead.",subject_change:false},
+      {kind:"author_schema_only",observed:"The initial mapping validator assumed every original identity had a raw Git ID. Four inherited archive-member source records and two newly admitted inline-archive objects use exact byte/SHA/member locators instead; the validator was extended to those existing literal shapes. Full program preimages are preserved separately.",subject_change:false},
+      {kind:"inspection_only",observed:"A keyed input-pin object was initially inspected as an array; a later read used its actual keys. One pre-dispatch JavaScript syntax typo was corrected. No subject or mapping output existed at either failure.",subject_change:false}
+    ],
+    complete_input_pins:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),
+    source_or_object_records_rewritten:false,current_runtime_provider_assembled:false,
+    native:"NOT_RUN",accepted_proof_reexecutions:0,original_endpoint_calls:0,opaque_payload_acquisitions:0,archive_or_encoded_decodes:0,ref_actions:0
+  };
+  const receipt={schema:"R94_C360_ORIGINAL179_TRANSPORT_AUTHOR_CHECKS_V1",author:"PI",status:"PASS",check_count:checks.length,all_checks_pass:true,checks,scope:report.scope,coverage:report.coverage,independent_provider_or_source_review:false,native:"NOT_RUN"};
+  return{report,receipt};
+}
