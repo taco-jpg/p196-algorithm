@@ -1,0 +1,242 @@
+{
+  "schema": "p196-closing-batch-independent-static-review22/v1",
+  "status": "NO_CONCRETE_SEMANTIC_OBJECTION_STATIC_ONLY",
+  "batch": {
+    "bytes": 4820,
+    "sha256": "7be9bb215489bf7b51f17093011194839550012a62a57c39656bda8ba6754234",
+    "git_blob": "b2916e1d8a3d9b465ab6ca34c7aede18c2412142",
+    "complete_source": "async function closingStep(limit,tools,store,load,H,J,U,put){\n const plan=load(\"Root19:closingPlan\"),cur=load(\"Root19:closingCurrent\");\n if(!plan||!cur||cur.completed>=plan.inputs.length)throw Error(\"Closing cursor\");\n if(load(\"Root19:closingPending\"))throw Error(\"Unsaved closing batch\");\n const engine=new Function(\"return (\"+load(\"R15:engineText\")+\")\")()(load(\"Root19:closingNodes\")||[]);\n const traverse=new Function(\"return (\"+load(\"R15:endpointsText\")+\")\")();\n const check=new Function(\"return (\"+load(\"R15:checkerText\")+\")\")();\n const predicates=new Function(\"return (\"+load(\"R15:closingFactoryText\")+\")\")()(check);\n const start=cur.completed,end=Math.min(plan.inputs.length,start+limit),nodeStart=engine.nodes.length,queries=[];\n for(let i=start;i<end;i++){\n  const Y=plan.inputs[i],y9=Y.slice(0,9);\n  const roots9=[engine.pp(y9,[],0,1,0,0,3),engine.pp(y9,[],0,1,0,1,4)];\n  const roots10=[engine.pp(Y,[],0,1,0,0,3),engine.pp(Y,[],0,1,0,1,4)];\n  function rows(roots){const map=new Map();for(const root of roots)for(const row of traverse(engine.nodes,root))map.set(JSON.stringify(row),row);return[...map.values()];}\n  const short=rows(roots9),long=rows(roots10);\n  for(const [rs,n] of [[short,9],[long,10]])for(const row of rs)if(row[0].length!==n||row[0].some(x=>!Number.isInteger(x)||x<0||x>18)||![0,1].includes(row[1])||![0,1].includes(row[2]))throw Error(\"Closing endpoint domain\");\n  const shortTerminal=short.filter(r=>check(r[0],1,r[1]));\n  const longTerminal=long.filter(r=>check(r[0],1,r[1]));\n  const shortPossible=short.filter(r=>predicates.shortPossible(Y,r));\n  const terminalSet=new Set(shortTerminal.map(r=>JSON.stringify(r)));\n  const shortFiltered=shortPossible.filter(r=>terminalSet.has(JSON.stringify(r)));\n  const longPossible=longTerminal.filter(r=>[4,8,9].includes(r[0][0]));\n  queries.push({index:i,epoch:cur.epoch,Y,short_roots:roots9,long_roots:roots10,short_raw_count:roots9.reduce((s,r)=>s+engine.nodes[r][8],0),long_raw_count:roots10.reduce((s,r)=>s+engine.nodes[r][8],0),short_unique_count:short.length,long_unique_count:long.length,short_terminal_rows:shortTerminal,long_terminal_rows:longTerminal,short_possible_rows:shortPossible,short_filtered_possible_rows:shortFiltered,long_possible_rows:longPossible,base_keep_pair00:!!(shortPossible.length||longPossible.length),filtered_keep_pair00:!!(shortFiltered.length||longPossible.length),keep_other_pairs:!!longPossible.length});\n }\n const chunk={schema:\"p196-closing-short-long-chunk/v1\",status:\"COMPUTATIONAL_ONLY_NATIVE_COVERAGE_PENDING\",plan:load(\"Root19:closingPlanBlob\"),program:load(\"Root19:closingStepBlob\"),epoch:cur.epoch,dag_base:cur.dag_base,query_start:start,query_end:end,node_start:nodeStart,node_end:engine.nodes.length,queries,nodes:engine.nodes.slice(nodeStart)};\n store(\"Root19:closingPending\",chunk);\n const key=\"Root19:closingChunk\"+(cur.chunks.length+1);await put(key,JSON.stringify(chunk)+\"\\n\",true,tools,store,load,H,J,U);\n const id=load(key+\"Blob\"),kept=[];for(let i=0;i<engine.nodes.length;i++)if(engine.nodes[i][0].length<=2)kept.push(i);\n const renumber=new Map(kept.map((x,i)=>[x,i])),baseNodes=kept.map(i=>{const n=engine.nodes[i];return[...n.slice(0,7),n[7].map(e=>{if(!renumber.has(e[4]))throw Error(\"Prune closure\");return[...e.slice(0,4),renumber.get(e[4])];}),n[8]];});\n const baseKey=\"Root19:closingEpoch\"+(cur.epoch+1)+\"Base\";\n await put(baseKey,JSON.stringify({schema:\"p196-closing-epoch-base/v1\",epoch:cur.epoch+1,input_start:end,old_node_count:engine.nodes.length,nodes:baseNodes})+\"\\n\",true,tools,store,load,H,J,U);\n const stats={inputs:queries.length,base_nonempty:queries.filter(q=>q.base_keep_pair00).length,filtered_nonempty:queries.filter(q=>q.filtered_keep_pair00).length,long_nonempty:queries.filter(q=>q.keep_other_pairs).length,short_rows:queries.reduce((s,q)=>s+q.short_possible_rows.length,0),short_filtered_rows:queries.reduce((s,q)=>s+q.short_filtered_possible_rows.length,0),long_rows:queries.reduce((s,q)=>s+q.long_possible_rows.length,0)};\n const totals={...cur.totals};for(const[k,v]of Object.entries(stats))totals[k]=(totals[k]||0)+v;\n const next={...cur,completed:end,epoch:cur.epoch+1,dag_base:load(baseKey+\"Blob\"),chunks:[...cur.chunks,{key,...id,epoch:cur.epoch,query_start:start,query_end:end,node_start:nodeStart,node_end:engine.nodes.length,stats}],epoch_bases:[...cur.epoch_bases,{key:baseKey,...load(baseKey+\"Blob\"),epoch:cur.epoch+1,input_start:end}],totals};\n await put(\"Root19:closingCurrent\",next,false,tools,store,load,H,J,U);\n store(\"Root19:closingNodes\",baseNodes);store(\"Root19:closingPending\",null);store(key,null);store(key+\"Text\",null);store(baseKey,null);store(baseKey+\"Text\",null);\n return{completed:end,total:plan.inputs.length,stats,totals,nodes:engine.nodes.length,retained_nodes:baseNodes.length,chunk:id,current:load(\"Root19:closingCurrentBlob\")};\n}"
+  },
+  "bridge": {
+    "source": {
+      "bytes": 8057,
+      "sha256": "130a9414ed504a1db646ad48ed238fa3279bd84823de6fe0d653b9f0d75425ec",
+      "git_blob": "3f996328d4238371ea4c1b820cba9de14fde9a61"
+    },
+    "complete_api": {
+      "bytes": 150493,
+      "sha256": "fbc090b7d87465154002a762bec9a75e4ad30aeb19036f6c4bbf843c9c2d2d46",
+      "git_blob": "e13441530fac650e3415fb5b436cb6f66a8815e3"
+    },
+    "author": {
+      "bytes": 5986,
+      "sha256": "4aaaab2c0bd3b8db62a20cbf8218b51cc4b0c80f7ea16b97bf69fa53030da858",
+      "git_blob": "d621136735227a8662a09eb9f13a40c8e95220a1"
+    },
+    "native_status": "PENDING"
+  },
+  "current835_additive_authority": {
+    "identity": {
+      "bytes": 370495,
+      "sha256": "776c2cda2bf916d2d5b1416c3dd88560665a8cb94d2584fc115ff41c19b13311",
+      "git_blob": "176930d2f6a02ab5ea1f89307f2b3f59d2e31c45"
+    },
+    "accepted_count": 835,
+    "rows": [
+      {
+        "ordinal": 833,
+        "pair": {
+          "imports": [
+            "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExactReversePrefixBounds"
+          ],
+          "module": "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExactPrefixSteps",
+          "object_sha256": "766cb56a171c694a2bfda3f6bff906c43f29ac25384a0373f37968c06de81153",
+          "source_sha256": "fe35e031e44da63a48deaab1bb0c5af1813c799c830a01883a7dfedd18d57ad7"
+        }
+      },
+      {
+        "ordinal": 834,
+        "pair": {
+          "imports": [
+            "P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedDAGCoverage",
+            "P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedMemberEndpoints",
+            "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExactPrefixSteps"
+          ],
+          "module": "P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedFilteredDAGCoverage",
+          "object_sha256": "9da069f611f53e1b4231cbfe36fafd84c72067010c1bee11e68ded8ecdd4ec6f",
+          "source_sha256": "671ac4f8f800bdd866778bc87203451e6d7a92ba06c1a86ffea71c38b9178d96"
+        }
+      },
+      {
+        "ordinal": 831,
+        "pair": {
+          "imports": [
+            "P196.UniformCapLeftTailDynamics.RootEightClosingTailShortLongCover"
+          ],
+          "module": "P196.UniformCapLeftTailDynamics.RootEightClosingShortOneAnnotatedCut",
+          "object_sha256": "69d642496e92efbccc4d7644da55cac6bcc827d18ee8495ab1c6c468dac8f81b",
+          "source_sha256": "282b8202a862c37dc0a0a2f36e1c0760245fa1543010d0e8199dac5589bf9569"
+        }
+      },
+      {
+        "ordinal": 832,
+        "pair": {
+          "imports": [
+            "P196.UniformCapLeftTailDynamics.RootEightClosingShortOneAnnotatedCut"
+          ],
+          "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailFiniteCover",
+          "object_sha256": "c64a6f272e01d3449db44df6bde4c4664a278d5291f6079e86fecc0f033c3ba9",
+          "source_sha256": "632dfed6dcdbda2b35acc84000540144775a0fb406ff34566a45798de0aea4cd"
+        }
+      }
+    ]
+  },
+  "adopted_factory": {
+    "source": {
+      "bytes": 3878,
+      "sha256": "a60d5061484c1bd8252745608e374e94bddd4a0fbce8fcc960654a54785fef46",
+      "git_blob": "3ac8c229455a7a95dd800c22d55a26edf5e8ada6"
+    },
+    "complete_source": "function createClosingTailPredicates(exactTerminalPrefix) {\n  \"use strict\";\n  // Inject the unchanged checker from Git b272a41cf15e1ef4c6490f697f9558af5a630087.\n  // EndpointRow is [word, sourcePort, imagePort], in the Lean tuple order.\n  // The execution domain is bounded coefficient words (0..18) and bit ports.\n  // Out-of-domain input raises an error; it is never classified as impossible.\n  if (typeof exactTerminalPrefix !== \"function\") {\n    throw new TypeError(\"exactTerminalPrefix must be the pinned checker function\");\n  }\n\n  function requireWord(word, label) {\n    if (!Array.isArray(word)) throw new TypeError(label + \" must be an array\");\n    for (const coefficient of word) {\n      if (!Number.isInteger(coefficient) || coefficient < 0 || coefficient > 18) {\n        throw new RangeError(label + \" requires coefficients in 0..18\");\n      }\n    }\n  }\n\n  function requireRow(row, label) {\n    if (!Array.isArray(row) || row.length !== 3) {\n      throw new TypeError(label + \" must be [word, sourcePort, imagePort]\");\n    }\n    requireWord(row[0], label + \".word\");\n    if ((row[1] !== 0 && row[1] !== 1) || (row[2] !== 0 && row[2] !== 1)) {\n      throw new RangeError(label + \" requires bit endpoints\");\n    }\n  }\n\n  function exitCarry(word, inlet) {\n    let carry = inlet;\n    for (const coefficient of word) {\n      carry = Math.floor((coefficient + carry) / 10);\n    }\n    return carry;\n  }\n\n  function digits(word, inlet) {\n    let carry = inlet;\n    const output = [];\n    for (const coefficient of word) {\n      const sum = coefficient + carry;\n      output.push(sum % 10);\n      carry = Math.floor(sum / 10);\n    }\n    return output;\n  }\n\n  function zipWithAdd(left, right) {\n    const length = Math.min(left.length, right.length);\n    const output = [];\n    for (let index = 0; index < length; index++) {\n      output.push(left[index] + right[index]);\n    }\n    return output;\n  }\n\n  function aligned(word, lowInlet, highInlet) {\n    return zipWithAdd(\n      digits(word, lowInlet),\n      digits(word.slice().reverse(), highInlet).reverse()\n    );\n  }\n\n  function paddedScan(word, lowInlet, highInlet, leftPad, rightPad) {\n    return zipWithAdd(\n      digits(word, lowInlet).concat([rightPad + exitCarry(word, lowInlet)]),\n      [leftPad].concat(digits(word.slice().reverse(), highInlet).reverse())\n    );\n  }\n\n  function equalWords(left, right) {\n    if (left.length !== right.length) return false;\n    for (let index = 0; index < left.length; index++) {\n      if (left[index] !== right[index]) return false;\n    }\n    return true;\n  }\n\n  function allowedHead(word) {\n    const head = word.length === 0 ? 0 : word[0];\n    return head === 4 || head === 8 || head === 9;\n  }\n\n  function completeMap(M) {\n    requireWord(M, \"M\");\n    const A = aligned(M, 0, 1);\n    return paddedScan(A, 1, 0, 3 + exitCarry(A.slice().reverse(), 0), 2);\n  }\n\n  function shortPossible(Y, row) {\n    requireWord(Y, \"Y\");\n    requireRow(row, \"short row\");\n    const M = row[0];\n    return M.length === 9 &&\n      row[1] === 1 &&\n      row[2] === 0 &&\n      exitCarry(M, 0) === 1 &&\n      exitCarry(M.slice().reverse(), 1) === 0 &&\n      allowedHead(M) &&\n      equalWords(completeMap(M), Y);\n  }\n\n  function longPossible(row) {\n    requireRow(row, \"long row\");\n    return row[0].length === 10 &&\n      allowedHead(row[0]) &&\n      exactTerminalPrefix(row[0], 1, row[1]) === true;\n  }\n\n  function finitePossible(oneRow, shortRows, longRows) {\n    requireRow(oneRow, \"Q1 row\");\n    if (!Array.isArray(shortRows) || !Array.isArray(longRows)) {\n      throw new TypeError(\"finite covers must be arrays of endpoint rows\");\n    }\n    return ((oneRow[1] === 0 && oneRow[2] === 0) &&\n        shortRows.some(row => shortPossible(oneRow[0], row))) ||\n      longRows.some(row => longPossible(row));\n  }\n\n  return Object.freeze({ shortPossible, longPossible, finitePossible, completeMap });\n}\n",
+    "checker": {
+      "bytes": 448,
+      "sha256": "5cb9471c09d200317a5bfa1a480c7d5e3cb8b66bb480e44b12a30915aa65d076",
+      "git_blob": "b272a41cf15e1ef4c6490f697f9558af5a630087"
+    },
+    "complete_checker": "function exactTerminalPrefix(xs,b,r){const carry=Array(xs.length+1);carry[xs.length]=r;for(let i=xs.length-1;i>=0;i--)carry[i]=Math.floor((xs[i]+carry[i+1])/10);let i=0;while(i<xs.length){const y=xs[i];if(b>y+1||y>b+10)return false;if(b<=y&&y<=b+9){b=y-b;i++;continue;}if(y===b+10&&i+1<xs.length&&xs[i+1]<=8){b=xs[i+1]+1;i+=2;continue;}if(y===b+10&&carry[i+1]===1)return false;if(b>0&&y+1===b&&carry[i+1]===0)return false;return true;}return true;}",
+    "full_packet": {
+      "bytes": 94699,
+      "sha256": "baa5fe7c70e8fbd11b24f1f523dc4826832b934844b5eb4390af245f0127ca13",
+      "git_blob": "8bfe04cbc106aee87ef3dfdbe0d327b3885c539a"
+    },
+    "report": "ef33f323169281a775014c40535d4c5cd26c6d67",
+    "binding": "f58a61ac4cf73dfb890fcf46daac7a360416a8ae",
+    "prior_static_checks": 50,
+    "reevaluated": false
+  },
+  "checks": [
+    {
+      "name": "roots9",
+      "pass": true,
+      "literal": "const roots9=[engine.pp(y9,[],0,1,0,0,3),engine.pp(y9,[],0,1,0,1,4)];"
+    },
+    {
+      "name": "roots10",
+      "pass": true,
+      "literal": "const roots10=[engine.pp(Y,[],0,1,0,0,3),engine.pp(Y,[],0,1,0,1,4)];"
+    },
+    {
+      "name": "short_source_endpoint",
+      "pass": true,
+      "literal": "short.filter(r=>check(r[0],1,r[1]))"
+    },
+    {
+      "name": "long_source_endpoint",
+      "pass": true,
+      "literal": "long.filter(r=>check(r[0],1,r[1]))"
+    },
+    {
+      "name": "complete_triple_key",
+      "pass": true,
+      "literal": "map.set(JSON.stringify(row),row)"
+    },
+    {
+      "name": "root_order",
+      "pass": true,
+      "literal": "for(const root of roots)for(const row of traverse(engine.nodes,root))"
+    },
+    {
+      "name": "domain_guard",
+      "pass": true,
+      "literal": "row[0].length!==n||row[0].some(x=>!Number.isInteger(x)||x<0||x>18)||![0,1].includes(row[1])||![0,1].includes(row[2])"
+    },
+    {
+      "name": "all_terminal_outputs",
+      "pass": true,
+      "literal": "short_terminal_rows:shortTerminal,long_terminal_rows:longTerminal"
+    },
+    {
+      "name": "short_intersection",
+      "pass": true,
+      "literal": "shortPossible.filter(r=>terminalSet.has(JSON.stringify(r)))"
+    },
+    {
+      "name": "long_head_filter",
+      "pass": true,
+      "literal": "const longPossible=longTerminal.filter(r=>[4,8,9].includes(r[0][0]));"
+    },
+    {
+      "name": "q1_pair_gate",
+      "pass": true,
+      "literal": "filtered_keep_pair00:!!(shortFiltered.length||longPossible.length),keep_other_pairs:!!longPossible.length"
+    },
+    {
+      "name": "preprune_epoch",
+      "pass": true,
+      "literal": "epoch:cur.epoch,dag_base:cur.dag_base"
+    },
+    {
+      "name": "prune_closure",
+      "pass": true,
+      "literal": "if(!renumber.has(e[4]))throw Error(\"Prune closure\")"
+    },
+    {
+      "name": "child_reindex",
+      "pass": true,
+      "literal": "return[...e.slice(0,4),renumber.get(e[4])];"
+    },
+    {
+      "name": "new_base_binding",
+      "pass": true,
+      "literal": "dag_base:load(baseKey+\"Blob\")"
+    },
+    {
+      "name": "pending_guard",
+      "pass": true,
+      "literal": "if(load(\"Root19:closingPending\"))throw Error(\"Unsaved closing batch\")"
+    },
+    {
+      "name": "factory_exact_pin",
+      "pass": true
+    },
+    {
+      "name": "checker_exact_pin",
+      "pass": true
+    },
+    {
+      "name": "accepted835_source_833",
+      "pass": true
+    },
+    {
+      "name": "accepted835_source_834",
+      "pass": true
+    },
+    {
+      "name": "accepted835_source_831",
+      "pass": true
+    },
+    {
+      "name": "accepted835_source_832",
+      "pass": true
+    }
+  ],
+  "findings": [
+    "The exact roots are l0/i1/r0/s0/p3 and l0/i1/r0/s1/p4, for Y.take9 and Y respectively. Both terminal filters use state1 and the SAME source endpoint row[1], never image endpoint row[2].",
+    "Map deduplication keys the complete endpoint triple. It retains first-distinct order from zero-root traversal then one-root traversal. It does not preserve raw multiplicity, whose counts are recorded separately.",
+    "short_terminal_rows and long_terminal_rows are the complete filtered outputs to cover with the new Lean bridge. The additional predicate-survivor lists alone are not complete filtered covers.",
+    "Short filtered survivors are raw shortPossible intersected with terminal rows. The adopted short predicate includes whole M length9, ports1/0, forward0=1, reverse1=0, head4/8/9 and the COMPLETE padded map toY.",
+    "Under the checked row-length/domain guards, longTerminal followed by head4/8/9 is exactly ClosingLongRowPossible.",
+    "Only the actual Q1 endpoint pair0/0 can use short survivors. For every other actual pair, keep_other_pairs requires a long survivor. These Q1 ports remain distinct from short M ports1/0.",
+    "Chunks save their original epoch base plus new nodes before pruning. Pruning retains node parameters, edge labels/order and raw counts, changes only child IDs, and checks child closure. The next cursor binds the new base and epoch; old chunks are unchanged.",
+    "No saved row is asserted physically realizable. The new bridge derives necessary finite-check consequences from the SAME whole actual parent."
+  ],
+  "scope_qualifications": [
+    "No batch, engine, endpoint traversal, checker, factory, inverse query or census was invoked by this reviewer.",
+    "Engine and endpoint traversal are inherited Root bindings; their implementations were not re-reviewed here.",
+    "The runtime plan must bind the qualified checker/factory and the already-qualified length10 input domain. Materialized-row guards alone do not validate a malformed input whose inverse is empty.",
+    "The prior core829 pending labels are historical. Exact core835 joins supersede them additively for accepted831 short,832 finite,833 checker steps and834 filtered nodes. The new bridge itself remains pending."
+  ],
+  "actions": {
+    "batch_runs": 0,
+    "engine_runs": 0,
+    "endpoint_traversals": 0,
+    "checker_invocations": 0,
+    "factory_invocations": 0,
+    "predicate_invocations": 0,
+    "inverse_queries": 0,
+    "native_runs": 0,
+    "original_endpoint_reads": 0,
+    "intake_runs": 0,
+    "ref_mutations": 0
+  }
+}

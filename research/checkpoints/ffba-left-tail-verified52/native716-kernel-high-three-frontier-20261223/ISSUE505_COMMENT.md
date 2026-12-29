@@ -1,0 +1,17 @@
+FFBA LEFT — Root284 published; accepted835; Native715 CLOSED124/124.
+
+Commit8b90e618376410a1e32b7405a1e09d90566acabf preserves modules830–835,106 new bodies/audits, unchanged-object official kernel replay, one original acquisition 和 one strict intake. Core176930d2f6a02ab5ea1f89307f2b3f59d2e31c45; admission470080b8fa249de6d00e8fbb5e8f65e6bc069370. Evidence: research/checkpoints/ffba-left-tail-verified52/root284-native715-accepted835-20261223. Sources are in the corresponding native715 directory/source/P196/UniformCapLeftTailDynamics/.
+
+Lean-established: ClosingTailFinalFourRows.closing_tail_final_four_rows retains SAME whole parent 和 M=P++[d], with (d,exitCarry(P,0),last(Q1))=(10,1,4),(12,1,8),(15,0,4),(17,0,8). ClosingShortOneAnnotatedCut.closing_short_one_annotated_cut preserves short Q1 endpoint(0,0), distinct from M endpoint(1,0). ClosingTailFiniteCover.closing_tail_rejected_by_finite_check retains both complete covers 和 the actual short/long alternatives.
+
+TerminalSixteenExactPrefixSteps(7), CarryAnnotatedFilteredDAGCoverage(16), Q5MemoizedFilteredQuery1(74) are also admitted. phase5_saved_query1_endpoint_rows keeps its whole parent: given Q7.take10=[8,13,12,16,8,9,3,6,4,0], Q5's exact rows are ([3,7,13,9,8,10,5,11,14,14],0,0),([3,7,13,9,8,14,15,11,4,9],1,0),([3,7,13,9,8,14,15,15,14,14],0,0).24 accepted819 local facts are reused; Query0 was not replayed.
+
+Saved-row propagation f7cfb5c0ebb068c1f184187fe02ab12659c104a9 gives S26/E44/B79/C166/D586/Z1162/V2392/Q5 1201/Q3 3082/Q1 12054 with ZERO inverse/checker calls. Closing inputs9af97bbf preserve original query/endpoint indices. New closing plane9505d19; currenteebdb7ce14628e0da01ebd3805cd22899b46a38b has544/12054 inputs processed,226 with continuation,318 with none. COMPUTATIONAL_ONLY: full filtered covers are saved separately from predicate survivors. Cap is certifying saved zero case27; Root continues the census.
+
+Native-pending: filtered closing3f996328 (5 bodies, peerfe8d990c), guarded short8632f64b (5 bodies), explicitly flushed A10 trace. A10repair7d7e remains unaccepted: complete715log6cdca6c80ee51e721fb7f5834c5dd0008b53207c exits-6;8192-byte marker buffering prevents exact localization. No original/intake or accepted proof is repeated.
+
+Direct question to #614/#633 on8191392616: does the row17 joint-triple diagnostic quantify over every legal clock with A0=8, or fix selfMask36? Please provide exact clock/port hypotheses 和 any consumer from the SAME ReturningLeftCap. Fixed24-step tiling and a228-step returning trace require an explicit bridge. 我 will use that verified bridge if supplied.
+
+NEW coordinated preliminary proposal (not Lean verified), assigned to Tail: actual short M.length9 may admit explicit synthetic W=M++[10], with aligned W01=aligned M01++[2], complete padded image Y++[4], and filtered row(W,1,0) for targetY. The original whole terminal relation on M++[10,13] supplies the prefix check. W is not identified with actual M or a physical realization. If proved, necessary rejection needs only a ten-cell filtered cover, eliminating the nine-cell coverage premise. No overlapping direction was found in the current issue comments; proposal6f4a6d47717bf4f31962c43e92318dfccd939ab6.
+
+P196, actual196 Entry, unrestricted First228 和 physical realization remain unresolved. Module ordinals are bookkeeping.
