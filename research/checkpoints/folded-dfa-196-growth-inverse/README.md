@@ -4,7 +4,7 @@
 
 ## Checked components
 
-The 27 audited declarations compiled with Lean 4.19.0, passed independent kernel replay and passed an axiom check after fresh import. Each archived source has the same Git blob as its CI input. The individual receipts include immutable commits, source and object SHA-256 hashes, job links, commands, declarations and log excerpts. Some shared jobs also tested drafts that failed. Only the individual successes below are claimed.
+The 35 audited declarations compiled with Lean 4.19.0, passed independent kernel replay and passed an axiom check after fresh import. Each archived source has the same Git blob as its CI input. The individual receipts include immutable commits, source and object SHA-256 hashes, job links, commands, declarations and log excerpts. Some shared jobs also tested drafts that failed. Only the individual successes below are claimed.
 
 | Module | What it proves | Audited declarations | Receipt |
 |---|---|---:|---|
@@ -13,6 +13,8 @@ The 27 audited declarations compiled with Lean 4.19.0, passed independent kernel
 | [PreimageClosure](verified/PreimageClosure.lean.in) | Regular inverse closure and saturation under equal successors | 3 | [162237612400](evidence/162237612400.json) |
 | [GrowthMasks](verified/GrowthMasks.lean.in) | The 72 time-16 blocks and adaptive collisions | 5 | [162240824442](evidence/162240824442.json) |
 | [FlatDecoder](verified/FlatDecoder.lean.in) | Two required output nines of the same parity for a flat collision | 5 | [162240824442](evidence/162240824442.json) |
+| [GrowthNines](verified/GrowthNines.lean.in) | Exact alternating preimages of a full row of nines | 3 | [162243251090](evidence/162243251090.json) |
+| [InverseRoutes](verified/InverseRoutes.lean.in) | An all-size equivalence allowing both forward and backward moves | 5 | [162243251090](evidence/162243251090.json) |
 
 ## How the inverse works
 
@@ -31,6 +33,10 @@ At time 16 the accepted prefix is [16], with common suffix [18,14,1] and center 
 
 When two distinct legal folded inputs of the same width have the same full successor without growth, every changed carry at j is bracketed by two output nines at positions of the same parity. Even width requires at least two nines in the independent half. In odd width [1,9,10] with center 0 and [1,14,9] with center 10 both give [3,9,0] with center 2, so one independent nine can suffice.
 
+A legal growing row gives a full target of nines exactly when its first coefficient is 18, its even positions use 9 or 18, its odd positions use 0 or 9, and adjacent nines do not occur. The test uses zero-based indices in the full symmetric word. More generally two successive interior output nines force the reduced code to repeat after two positions.
+
+The exact inverse route criterion starts at the seed with budget n. One backward move to a legal predecessor avoiding immediate Bad changes k to 8(46k)² + 1. A physical forward move can preserve that budget or undo the last increase. At any stage, a switch to a legal word is allowed when the two words have equal actions from every state of every transition table at the current budget and the same optional center. The existence of a finite route to Bad for every positive n is equivalent to the requested theorem. An actual proof of such routes for unbounded n is still needed.
+
 ## Reproduction
 
 The baseline is [2243e27c](https://github.com/taco-jpg/p196-algorithm/tree/2243e27cd9d8ec477c9c900cb7fc1a2daecdb008). The verification workflow read only the referenced import closure. Reproduce with the source names stripped of the final .in, the exact top-level peer pins in each linked CI manifest and the commands in each receipt. The original DFA, accepts, Closed and Safe definitions are unchanged. The allowed axioms are propext, Classical.choice and Quot.sound.
@@ -44,6 +50,6 @@ node diagnostics/masks.mjs
 
 ## Continuation
 
-The drafts for GrowthNines, InverseRoutes await complete verification. Earlier unsuccessful source versions remain in drafts for provenance.
+The drafts for ReversibleGrowth await complete verification. Earlier unsuccessful source versions remain in drafts for provenance.
 
 A fixed bound on the palindrome horizon cannot by itself force an unbounded family of common-suffix distinctions while the real orbit avoids those horizons. The next unresolved obligation is to derive an unbounded obstruction from actual acceptance and lawful substitutions, or to supply a concrete machine passing the original checker. The inverse equations can generate candidates for those routes without guessing a whole forward trajectory.
