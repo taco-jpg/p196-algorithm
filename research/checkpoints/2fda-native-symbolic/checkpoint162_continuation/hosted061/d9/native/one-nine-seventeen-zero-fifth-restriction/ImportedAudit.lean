@@ -1,0 +1,3 @@
+import P196.Actual196OneNineSeventeenZeroFifthRestriction
+#check @Actual196TwoFourteenOuterOneZero.actual_one_nine_seventeen_zero_fifth_fourth
+#print axioms Actual196TwoFourteenOuterOneZero.actual_one_nine_seventeen_zero_fifth_fourth

@@ -1,0 +1,3 @@
+import P196.Actual196FifteenNineOneSmallFifthObstruction
+#check @Actual196TwoFourteenOuterOneZero.actual_fifteen_nine_one_three_three_impossible
+#print axioms Actual196TwoFourteenOuterOneZero.actual_fifteen_nine_one_three_three_impossible
