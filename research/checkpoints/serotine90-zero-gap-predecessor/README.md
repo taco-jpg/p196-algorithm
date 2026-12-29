@@ -1,21 +1,27 @@
-# Checkpoint516 — Main81; original nine-run obstruction checked
+# Checkpoint517 — neutral-nine 和 epsilon1 exclusions; physical column6 contradiction
 
-Seven new merged20 modules,12 endpoints, 和21 gates passed. Main acceptance is81; epsilon/upper acceptance remains20 modules/36 endpoints. The original actual S12 fifth-column10 和12 exclusions are checked. The exact ef967 growing nine-run recurrence is accepted by ba4dac16a8938dff63e93e2e566814c12c5ab56a. Accepted providers were not rebuilt or replayed.
+P196 remains OPEN. This checkpoint retains Main81, extends the epsilon/upper track to21 accepted modules/39 reported endpoints, 和 adds2 independently accepted support modules/3 endpoints. All new accepted results passed strict Lean4.19.0 compilation, official same-object replay, 和 complete imported type/axiom audits. No accepted provider was rebuilt or replayed.
 
-The selected B10 repair changes one private arithmetic proof: split the bounded carry into0/1 before omega. Original public contracts 和 full audit stay unchanged. Original failure32351c1f is preserved; repaired receipt55221bdb passed all three gates. The continuation composer rejects completed ordinals1–3, consumes their exact receipts, 和 retains all later selections. Ordinals1–7 are complete; ordinal8 was still running at this cut. Collect its original outcome before any continuation.
+## Checked mathematical work
 
-## Direct mathematical continuation
+`Earlier000GeneralGrowingNineTail.growing_nine_tail_from_index` generalizes the accepted neutral-nine state/step to any active seed index. Given the original admissibility, growing whole map, a head different from9, 和 the exact seed carries, finite offset induction reaches the contradictory reflected head. Its sixth-index consumer is also checked. Source847f1901; receipt8425cd7f.
 
-Root's source1257fc79/full22auditbee3da92 proves the proposed original22 implication G3≠15 using SAME actual B/S/Q/U/V ancestors, the lower B5=17 bridge, 和 the checked physical upper contradiction. It derives D2=1 internally. Independent peer3fb9aa90 passes25/25 SOURCE/API checks. The accepted private refined-fifteen theorem is referenced through its exact official name; its proof is reused. This composition is **not yet compiled**.
+`Earlier000EpsilonOneNineTailObstruction.actual_zero_theta_epsilon_one_impossible` has the original6 inputs. It reuses the SAME accepted H/P actual ancestors 和 the now-checked neutral-nine theorem; no new actual premise is added. Both supporting carry lemmas are checked. Source277ea382; receipt53e81eab.
 
-Compact original6 epsilon-one obstruction277ea382 and full12 B15 exclusiona39a39a8 have independent source/API peer4394bdc3,31/31. They retain the original hypotheses 和 SAME witnesses. Their generalized-nine supplier remains pending. The original generalized proof hit210s with an empty log; selected offset-induction repair847f1901 retains both public contracts 和 the full audit. No internal cause or successful compilation is inferred.
+`Earlier000GrowingSeventeenHighSixthObstruction.physical_growing_seventeen_high_sixth_impossible` has13 explicit inputs: admissible B/S rows, both widths at least7, growing B, original map at6, B5=17, B6≥13, 和 reflected carry S(S−6)=0. Original carry/delay/emission force ordinary B6 carry1, reflected B6 carry1, delay8, 和 S6≥12, contradicting the S port. Source4baa4fcf; receipt155a2800; independent source/API peer3d0ff0e12/12.
 
-The G16 sixth residual has no accepted gates. Original source was killed with signal9 after143.883s; its normalization repair hit210s. Both exact attempts, sources, logs 和 outcomes are preserved. A focused scalar/physical split is being prepared without raising limits or rechecking accepted proofs.
+The final actual22 G16 join is still pending. Incoming's full12 lower B6≥13 source is saved under pending517; canonical owns the SAME upper22 attachment. Neither G16 exclusion nor the full P196 conjecture is claimed here.
 
-The global first-hit nongrowth record supplies every active final-column bound. The original22 local API alone supplies only D2/D3 bounds. The D4 adapter keeps the global next-palindrome premise 和 T/T+1 timing explicit; it is source-only. No missing premise is silently added.
+## Preserved barriers 和 exact continuation
 
-## Durable evidence
+Ordinal8's original source compilation 和 official replay passed on objectdb19ad6b. Its full audit timed out210.110s without diagnostics. Preserve both successful stages; only the audit is to be resumed. Original failed receiptca5f6c91 remains immutable.
 
-Carrier126members/1561661B, SHA256 db273880a7fd13cb8235c4bc57cb6e08aa80a8712aec8d62e9c64992010ed31f. It contains seven accepted modules 和 four completed failed attempts, raw new objects, exact source/audit/plan/receipt/log files. Later running jobs are excluded. All accepted audits use only propext, Classical.choice, Quot.sound.
+G16 scalar6039 timed out210.101s with no accepted gates. The closed-numeral proof-only repair8f31 is launched at the checkpoint cut; no acceptance is assumed in this snapshot. Its exact source, unchanged audit, 和 plan are saved. Collect that original result.
 
-The incoming admission graph still has four genuinely pending earlier suppliers 和21 accepted return-context additions. Its exact preparation continues; no source-only supplier is presumed accepted. STATE.json/RECOVERY.json preserve the actual work, original receipts, source-only repairs, live job, current leases, 和 continuation. Main/workflow unchanged. P196 OPEN.
+The original G15 source1257/full22auditbee3 remains reviewed/native-pending. Four earlier incoming suppliers are genuinely pending. Context216 combines195 established providers 和21 exact historical additions without rebuilding; selected20 is frozen separately.
+
+## Evidence
+
+native517/Carrier.json references53 files, including2 accepted source/object/audit triples, ordinal8's partial successful object, the scalar failure, 和 two setup-only failures. native517/epsilon-one/Carrier.json separately references the14-file accepted epsilon1 packet. Join ordered base64 parts, decode once, 和 verify each recorded archive SHA256 before extracting.
+
+STATE.json 和 RECOVERY.json retain original source identities, failed attempts, accepted receipts, ownership, exact dependency context, 和 the current job. This checkpoint is a continuation point.
