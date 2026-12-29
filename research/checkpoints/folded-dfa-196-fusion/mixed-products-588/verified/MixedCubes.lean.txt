@@ -1,0 +1,210 @@
+import MixedTime
+
+/-!
+# A dichotomy for a mixed trajectory
+
+Swap the two blocks in each slot independently. Whenever the blocks do
+not commute, equal-length Boolean lists give distinct words of the same
+width. At a first loss of this property, one physical update maps the
+entire family of each fixed width to a common legal accepted target.
+-/
+
+namespace Fusion196.MixedTime
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts
+open Fusion196.Mixed (encode)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 3000000
+
+variable {N : Nat} {M : DFA N}
+
+def swap : List Bool → List Bool
+  | [] => []
+  | false :: xs => false :: true :: swap xs
+  | true :: xs => true :: false :: swap xs
+
+def Free (a : Duo) : Prop :=
+  a.block false ++ a.block true ≠ a.block true ++ a.block false
+
+def choice (b d : Block) (j : Bool) : Block := if j then d ++ b else b ++ d
+
+theorem swap_eq (b : Bool → Block) (xs : List Bool) :
+    encode b (swap xs) = encode (choice (b false) (b true)) xs := by
+  induction xs with
+  | nil => rfl
+  | cons i xs ih =>
+    cases i <;> simp [swap,encode,choice,ih,List.append_assoc]
+
+theorem split_eq {b d p q : Block} (hl : b.length = d.length) (he : b ++ p = d ++ q) :
+    b = d ∧ p = q := by
+  have ht := congrArg (List.take b.length) he
+  have hd := congrArg (List.drop b.length) he
+  simp only [List.take_left] at ht
+  simp only [List.drop_left] at hd
+  rw [hl,List.take_left] at ht
+  rw [hl,List.drop_left] at hd
+  exact ⟨ht,hd⟩
+
+theorem choice_length (b d : Block) (i : Bool) :
+    (choice b d i).length = b.length + d.length := by
+  cases i <;> simp [choice,Nat.add_comm]
+
+theorem same_length (b d : Block) (xs : List Bool) :
+    (encode (choice b d) xs).length = xs.length * (b.length + d.length) := by
+  induction xs with
+  | nil => simp [encode]
+  | cons i xs ih =>
+    rw [encode,List.length_append,choice_length,ih,List.length_cons,Nat.succ_mul,Nat.add_comm]
+
+theorem distinct {b d : Block} (h : b ++ d ≠ d ++ b) (xs ys : List Bool)
+    (hl : xs.length = ys.length)
+    (he : encode (choice b d) xs = encode (choice b d) ys) : xs = ys := by
+  induction xs generalizing ys with
+  | nil =>
+    cases ys with
+    | nil => rfl
+    | cons => simp at hl
+  | cons i xs ih =>
+    cases ys with
+    | nil => simp at hl
+    | cons j ys =>
+      rw [encode,encode] at he
+      obtain ⟨hij,ht⟩ := split_eq (by rw [choice_length,choice_length]) he
+      have eq : i = j := by
+        cases i <;> cases j
+        · rfl
+        · exact False.elim (h hij)
+        · exact False.elim (h hij.symm)
+        · rfl
+      have eq' := ih ys (by simpa using hl) ht
+      rw [eq,eq']
+
+/-- At every fixed number of slots the output is constant when the two
+blocks commute, independent of the order selected in each slot. -/
+theorem same_image (a : Duo) (hn : ¬ Free a) (xs ys : List Bool)
+    (hl : xs.length = ys.length) : a.word (swap xs) = a.word (swap ys) := by
+  have h : a.block false ++ a.block true = a.block true ++ a.block false :=
+    Classical.byContradiction hn
+  have hc (i j : Bool) :
+      choice (a.block false) (a.block true) i = choice (a.block false) (a.block true) j := by
+    cases i <;> cases j <;> simp [choice,h]
+  have eq : encode (choice (a.block false) (a.block true)) xs =
+      encode (choice (a.block false) (a.block true)) ys := by
+    induction xs generalizing ys with
+    | nil =>
+      cases ys with
+      | nil => rfl
+      | cons => simp at hl
+    | cons i xs ih =>
+      cases ys with
+      | nil => simp at hl
+      | cons j ys =>
+        rw [encode,encode,hc i j,ih ys (by simpa using hl)]
+  simp only [Fusion196.Mixed.Band.word,swap_eq,eq]
+
+/-- Injective on each Boolean cube, with a common center and length there. -/
+def Cube (M : DFA N) (f : List Bool → Word) : Prop :=
+  (∀ xs, Real (f xs) ∧ M.accepts (f xs)) ∧
+  ∀ xs ys, xs.length = ys.length →
+    (f xs).pairs.length = (f ys).pairs.length ∧
+    (f xs).center = (f ys).center ∧ (f xs = f ys → xs = ys)
+
+theorem cube_of_form (f : List Bool → Word) (hf : ∀ xs, Real (f xs) ∧ M.accepts (f xs))
+    (p s b d : Block) (c : Option Nat) (hd : b ++ d ≠ d ++ b)
+    (he : ∀ xs, f xs = ⟨p ++ (encode (choice b d) xs ++ s), c⟩) : Cube M f := by
+  refine ⟨hf,?_⟩
+  intro xs ys hl
+  rw [he,he]
+  refine ⟨?_,rfl,?_⟩
+  · simp only [List.length_append,same_length,hl]
+  · intro e
+    have hp := congrArg Word.pairs e
+    change p ++ (encode (choice b d) xs ++ s) = p ++ (encode (choice b d) ys ++ s) at hp
+    have ht := (split_eq (b := p) (d := p) rfl hp).2
+    have hw : (encode (choice b d) xs).length = (encode (choice b d) ys).length := by
+      rw [same_length,same_length,hl]
+    exact distinct hd xs ys hl (split_eq hw ht).1
+
+theorem direct_cube {a : Duo} (hv : Viable M a) (h : Free a) :
+    Cube M (fun xs => a.word (swap xs)) := by
+  refine cube_of_form _ (fun xs => hv.2 _) a.pre a.post _ _ a.cen h ?_
+  intro xs
+  simp only [Fusion196.Mixed.Band.word,swap_eq]
+
+theorem frame_free {b d : Block} (h : b ++ d ≠ d ++ b) :
+    b ++ frame b d ≠ frame b d ++ b := by
+  intro he
+  have hx : b ++ ((b ++ d) ++ b) = b ++ ((d ++ b) ++ b) := by
+    simpa only [frame,List.append_assoc] using he
+  have ht := (split_eq (b := b) (d := b) rfl hx).2
+  have hl : (b ++ d).length = (d ++ b).length := by simp [Nat.add_comm]
+  exact h (split_eq hl ht).1
+
+theorem padded_cube {a : Duo} (hv : Viable M a) (h : Free a) :
+    Cube M (fun xs => a.word (surround (swap xs))) := by
+  let c := frame (a.block false) (a.block true)
+  refine cube_of_form _ (fun xs => hv.2 _) (a.pre ++ c) (c ++ a.post)
+    (a.block false) c a.cen (frame_free h) ?_
+  intro xs
+  change Word.mk (a.word (surround (swap xs))).pairs a.cen = _
+  rw [surround_eq,swap_eq] <;> rfl
+
+/-- A cube of legal accepted words with a common exact physical successor
+for every fixed number of slots. -/
+def Merges (M : DFA N) (a : Duo) : Prop :=
+  Cube M (fun xs => a.word (surround (swap xs))) ∧
+  ∀ n, ∃ target, Real target ∧ M.accepts target ∧
+    ∀ xs : List Bool, xs.length = n → Step (a.word (surround (swap xs))) target
+
+theorem first_loss {a e : Duo} (ha : Viable M a) (he : Viable M e)
+    (h : Advances a e) (hf : Free a) (hn : ¬ Free e) : Merges M a := by
+  refine ⟨padded_cube ha hf,?_⟩
+  intro n
+  let ys := List.replicate n false
+  refine ⟨e.word (swap ys),(he.2 _).1,(he.2 _).2,?_⟩
+  intro xs hl
+  have hw : xs.length = ys.length := by simp [ys,hl]
+  rw [← same_image e hn xs ys hw]
+  exact h.2.2.2 _
+
+theorem dichotomy (f : Nat → Duo) (hv : ∀ n, Viable M (f n))
+    (h : ∀ n, Advances (f n) (f (n+1))) (hf : Free (f 0)) :
+    (∀ n, Free (f n) ∧ Cube M (fun xs => (f n).word (swap xs))) ∨
+    ∃ n, Free (f n) ∧ ¬ Free (f (n+1)) ∧ Merges M (f n) := by
+  by_cases hm : ∃ n, Free (f n) ∧ ¬ Free (f (n+1))
+  · obtain ⟨n,hn,hl⟩ := hm
+    exact Or.inr ⟨n,hn,hl,first_loss (hv n) (hv (n+1)) (h n) hn hl⟩
+  have hg (n : Nat) : Free (f n) := by
+    induction n with
+    | zero => exact hf
+    | succ n ih =>
+      apply Classical.byContradiction
+      exact fun hne => hm ⟨n,ih,hne⟩
+  exact Or.inl (fun n => ⟨hg n,direct_cube (hv n) (hg n)⟩)
+
+theorem actual_split (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (n a z : Nat) (ha : 0 < a)
+    (ht : 8*(a + 2*(N*40) + z) ≤ n+11) :
+    ∃ f : Nat → Duo, (f 0).word [false,true] = row n ∧
+      a ≤ (f 0).pre.length ∧ z ≤ (f 0).post.length ∧
+      0 < ((f 0).block false).length ∧ 0 < ((f 0).block true).length ∧
+      ((f 0).block false).length + ((f 0).block true).length ≤ 2*(N*40) ∧
+      (∀ r, Viable M (f r)) ∧ (∀ r, Advances (f r) (f (r+1))) ∧
+      (¬ Free (f 0) ∨ (∀ r, Free (f r) ∧ Cube M (fun xs => (f r).word (swap xs))) ∨
+        ∃ r, Free (f r) ∧ ¬ Free (f (r+1)) ∧ Merges M (f r)) := by
+  obtain ⟨f,hw,hp,hz,hb,hd,hl,hv,h,_⟩ := mixed_heights M hc hs hseed n a z ha ht
+  refine ⟨f,hw,hp,hz,hb,hd,hl,hv,h,?_⟩
+  by_cases hf : Free (f 0)
+  · exact Or.inr (dichotomy f hv h hf)
+  · exact Or.inl hf
+
+#print axioms distinct
+#print axioms direct_cube
+#print axioms padded_cube
+#print axioms first_loss
+#print axioms dichotomy
+#print axioms actual_split
+end Fusion196.MixedTime
