@@ -1,0 +1,24 @@
+function buildTransportRecoveryMetadata(d){
+ const clone=x=>JSON.parse(JSON.stringify(x)),json=x=>JSON.stringify(x,null,2)+"\n",pkg=d.old.config.package,pin=(v,name)=>{const text=json(v);return{value:v,text,pin:{blob:d.git(text),...d.hash(text),path:pkg+"/"+name}};};
+ const S=d.selected.pin,C=d.canonical.pin,old=d.old.source_inventory,records=clone(old.records),source=records[0],D=d.descriptor;
+ const sourceRecords=pin({schema:"p196.generic76-source03-transport-source-records.v2",status:"EXACT_SINGLE_REPAIRED_TARGET_RECORD_NATIVE_PENDING",source_order:[source.module],records,target_count:1,audit_count:7,accepted_context:S,canonical_context:C,root_descriptor:d.descriptorPin,Core_root_admission:D.current_global.root,source_peer:source.source_peer,old_absent_source_records:old.source_records,absence_evidence:d.recordsAbsence,qualification:"Only source-record metadata envelope is recovered; the complete ordered source/audit/import/endpoint/peer record is literal to the closed program INPUT. Core is accepted copy-only.",native_acceptance:false},"SOURCE_RECORDS.json");
+ const inventory=clone(old);inventory.source_records=sourceRecords.pin;inventory.basis_selected_context=S;
+ inventory.superseded_unpublished_inventory=d.old.source_inventory_pin;
+ inventory.recovery={projection_absence:d.projectionAbsence,source_records_absence:d.recordsAbsence,selected_parts:d.selectedParts,canonical_parts:d.canonicalParts,global447_separate:true,source_audit_records_unchanged:true};
+ inventory.scope="Only repaired Transport SOURCE03 is a new native target. Frozen438 plus Root-admitted Core is the439/436 proof-input subset; all accepted records are copy-only. Current global447/444 is separate and preserved.";
+ const inv=pin(inventory,"INVENTORY.json");
+ const config=clone(d.old.config);config.selected_context=S;config.canonical_context=C;config.projected_context_publication_status="EXACT_BOUNDED_PARTS_AND_WHOLE_BLOB_PUBLISHED";
+ config.prior_prospective_contexts={selected:d.old.config.selected_context,canonical:d.old.config.canonical_context,source_records:old.source_records,history:d.projectionAbsence};
+ config.current_global_at_recovery={selected_modules:447,canonical_modules:444,root_admission:"aacd5281e6f8dc58c7949154c7a979c4d5de7f60",selected:"70df2ebf746d63d010a442808766452020390c14",canonical:"8a8e735b561e05513402e1291525d715f03977ed",fixed_projection_only:true};
+ const cfg=pin(config,"CONFIG.json"),target=clone(D.target_spec);target.source_records=sourceRecords.pin;
+ const targetSpec=pin(target,"TARGET_SPEC.json"),files=clone(d.selected.value.files),targetRow=target.targets[source.module];
+ if(files[targetRow.source]||files[targetRow.object])throw Error("Target already in proof input");
+ files[targetRow.source]={sha256:source.source.sha256,bytes:source.source.bytes};
+ const staged=pin({schema:"p196.generic76-source03-transport-staged-files.v1",accepted_context:S,accepted_files:1058,new_source_files:1,total_files:1059,files},"STAGED_FILES.json");
+ const closure=clone(D.closure);closure.accepted_context=S;closure.canonical_context=C;closure.root_admission=D.current_global.root;closure.counts.full_selected_context_files=1058;closure.counts.full_selected_with_target_source=1059;
+ closure.global_descriptor=d.descriptorPin;closure.global_descriptor_counts_are_historical=true;closure.proof_input_role="FROZEN438_PLUS_ROOT_ADMITTED_CORE_SUBSET_NOT_GLOBAL447";
+ const imported=pin(closure,"IMPORT_CLOSURE.json");
+ const checks={status:"PASS",source_record_literal:JSON.stringify(records)===JSON.stringify(old.records),source_order_literal:JSON.stringify(inventory.source_order)===JSON.stringify(old.source_order),endpoint_count:source.endpoints.length,selected_modules:Object.keys(d.selected.value.modules).length,canonical_modules:Object.keys(d.canonical.value.modules).length,accepted_files:Object.keys(d.selected.value.files).length,staged_files:Object.keys(files).length,accepted_dependencies:closure.accepted_project_dependency_count,edges:closure.edges.length,toolchain_roots:closure.toolchain_roots.length,all_dependency_records_literal:Object.entries(D.accepted_dependency_records).every(([n,v])=>JSON.stringify(v)===JSON.stringify(d.selected.value.modules[n])),all_dependency_files_literal:Object.entries(D.closure.files).every(([n,v])=>JSON.stringify(v)===JSON.stringify(d.selected.value.files[n])),no_current_target_object:!files[targetRow.object],no_new_math_or_originals:true};
+ if(!checks.source_record_literal||!checks.all_dependency_records_literal||!checks.all_dependency_files_literal||checks.staged_files!==1059||checks.accepted_dependencies!==144||checks.edges!==246||checks.toolchain_roots!==10)throw Error("Recovery metadata binding failed");
+ return {CONFIG:cfg,SOURCE_RECORDS:sourceRecords,INVENTORY:inv,TARGET_SPEC:targetSpec,STAGED_FILES:staged,IMPORT_CLOSURE:imported,checks};
+}
