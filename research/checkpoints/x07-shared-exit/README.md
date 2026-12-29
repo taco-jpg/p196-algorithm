@@ -74,6 +74,31 @@ The endpoint `joint_history` shows that both event flags agree at every positive
 
 [Strict compiler](log/ExitHistory-0f90bbe39d5a-resume/compile.log), [same-object replay](log/ExitHistory-0f90bbe39d5a-resume/replay.log) and [11 imported checks](log/ExitHistoryAudit-f7185b86086a-resume/audit.log) passed. Both endpoints use propext, Classical.choice and Quot.sound. See [exact pins](pins/ExitHistory.json) and the [original object](objects/history.zip), 227329 bytes compressed with SHA-256 `348cead194f2f7d3a707c3074f4d0867f1d21b788d459984f53d3a55cf9b49f7`. Import ExitPalindrome, ExitGuard and ExitStability before this file.
 
+## Return time grows at least linearly with the starting width
+
+For I(k) as above, [ExitDelay.width_delay](check/ExitDelay.lean.in) proves the following without any quotient cap or residue condition.
+
+`k≥4, t>0, m>k, q>0, orbit (I k) t = (10^m−1)q  ⇒  25≤t ∧ k+36≤4t.`
+
+The endpoint is `X07SharedExit.width_delay`. For any guarded representation at any exponent, `return_width_delay` gives the same delay. Given an actual equality at time s, `actual_width_delay` proves m>k and both lower bounds for a guarded state at s+t. In particular `no_fixed_returns` eliminates all positive-time guarded returns through every T with 4T<k+36. The earlier history alternative now reduces to `terminal_or_escape`. A common eventual first event at a fixed positive time must be a palindrome. The alternative allows the first event to move to unbounded times or never occur.
+
+[ExitBlocks.positive_trajectory](check/ExitBlocks.lean.in) starts from the exact clock-12 coefficients and propagates three positive blocks separated by zeroes. Write n=t−12 and w=10+n. For k≥18 and k≥12+2n the ordinary state has the form
+
+`10^u a X² + b X + c`, where `X=10^(k−2−n)`, `n≤u≤2n`, `10^(w−1)≤a<10^w`, `0<b<10^(w+u)`, `0<c<10^w`.
+
+The three blocks a,b,c have widths w,w+u,w. Reversal is literal. The two outside blocks gain one place per time step and the middle block gains two or three depending on the leading carry. The same triple works across all widths in the stated range.
+
+If a positive multiple of dX−1 equals this quadratic, `factor_excess` gives integers v,E≥1 with E=dv−10^u a and EX=b+v+dc. For d=10^j, either d or 10^u divides E. In both cases d≤E·10^w. This yields the explicit obstruction `blocks_no_factor`, used in `cone_no_divisor` for every m≥k−2−n when k≥13+4n and k≥23+3n. The original 24-step certificate covers the short clocks.
+
+Both modules passed strict Lean 4.19.0 and official same-object kernel replay. The three principal endpoints positive_trajectory, width_delay and terminal_or_escape depend on propext, Classical.choice and Quot.sound.
+
+|Module|Exact files|Strict Lean|Kernel replay|Separate imported audit|
+|---|---|---|---|---|
+|ExitBlocks|[pins](pins/ExitBlocks.json)|[compile](log/ExitBlocks-5c5eacc50fc2-resume/compile.log)|[replay](log/ExitBlocks-5c5eacc50fc2-resume/replay.log)|[6 checks](log/ExitBlocksAudit-7e0206cb311f-resume/audit.log)|
+|ExitDelay|[pins](pins/ExitDelay.json)|[compile](log/ExitDelay-527a5ebb20e2-resume/compile.log)|[replay](log/ExitDelay-527a5ebb20e2-resume/replay.log)|[11 checks](log/ExitDelayAudit-3d3ac7e3cf9b-resume/audit.log)|
+
+The [two original objects](objects/blocks-delay.zip) are 525216 bytes compressed with SHA-256 `0abb9c00e87bfa212b8ce01ef9aa8bdd4a15bba52498ee52f27e2142016c2c9b`. Restore ExitHistory first and then these modules in table order.
+
 ## Verification and reproduction
 
 All sources here are excluded from the active build. For a standalone check, use Linux Lean 4.19.0 (6caaee842e94) with Std and [lean4checker e11f65c6](https://github.com/leanprover/lean4checker/commit/e11f65c651edd58d68ba260015d2bfde5102cd7f). No custom axiom, proof placeholder or native decision procedure is used. The repository-wide gates and main integration are separate.
