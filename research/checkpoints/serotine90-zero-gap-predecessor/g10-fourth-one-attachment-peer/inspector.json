@@ -1,0 +1,51 @@
+function inspectRootG10One(input, providers, hash) {
+ function header(s,n){const st=s.indexOf("theorem "+n),a=st+("theorem "+n).length,b=s.indexOf(" := by\n",a);if(st<0||b<0)throw Error(n);return s.slice(a,b);}
+ function split(h){let d=0;for(let i=0;i<h.length;i++){if("([{".includes(h[i]))d++;if(")]}".includes(h[i]))d--;if(h[i]===":"&&d===0)return{params:h.slice(0,i).trimEnd(),result:h.slice(i+1)};}throw Error("type");}
+ function arity(h){const p=split(h).params;let d=0,st=0,n=0;for(let i=0;i<p.length;i++){if(p[i]==="("){if(d===0)st=i+1;d++;}else if(p[i]===")"){d--;if(d===0)n+=p.slice(st,i).split(":")[0].trim().split(/\s+/).length;}}return n;}
+ function def(s,n){const st=s.indexOf("def "+n+" "),a=s.indexOf(": Prop :=",st)+": Prop :=".length,b=s.indexOf("\n\n",a);if(st<0||a<9||b<0)throw Error("def "+n);return s.slice(a,b).trim();}
+ function examples(s){const ans=[];let p=0;while(true){const st=s.indexOf("\nexample",p);if(st<0)break;const a=st+8,m=/ :=(?: by)?\n/.exec(s.slice(a));if(!m)throw Error("audit");const b=a+m.index;ans.push(s.slice(a,b));p=b+m[0].length;}return ans;}
+
+const un = function un(s){s=s.trim();while(s[0]==="("){let d=0,end=-1;for(let i=0;i<s.length;i++){if(s[i]==="(")d++;if(s[i]===")")d--;if(d===0){end=i;break;}}if(end!==s.length-1)break;s=s.slice(1,-1).trim();}return s;};
+const and = function and(s){s=un(s);let d=0;for(let i=0;i<s.length;i++){if("([{".includes(s[i]))d++;if(")]}".includes(s[i]))d--;if(s[i]==="∧"&&d===0)return[s.slice(0,i),s.slice(i+1)];}throw Error("No top conjunction")};
+const exists = function exists(s){s=un(s);const m=/^∃ a K e J b H,/.exec(s);if(!m)throw Error("six witness");return s.slice(m[0].length)};
+const out=[];
+function check(name,pass,details){out.push({name,pass:!!pass,details});}
+const b=input.bodies;
+for(const key of ["Physical","PhysicalAudit","Actual","ActualAudit","Parent","ParentAudit"]){
+ const h=hash(b[key].body);check("exact_"+key,h.git_blob===b[key].identity.git_blob&&h.bytes===b[key].identity.bytes,{expected:b[key].identity,observed:h});
+}
+const ps=b.Physical.body,pa=b.PhysicalAudit.body,as=b.Actual.body,aa=b.ActualAudit.body,p=b.Parent.body,oa=b.ParentAudit.body;
+const names=["physical_ten_one_fifth_ports","physical_ten_one_sixth_range","physical_ten_one_ancestor_sixth"];
+const pe=examples(pa), arities=[6,8,18];
+check("three_full_physical_examples",pe.length===3,{count:pe.length});
+for(let i=0;i<names.length;i++){
+ const h=header(ps,names[i]);check("full_contract_"+names[i],h===pe[i]&&arity(h)===arities[i],{arity:arity(h),expected_arity:arities[i],characters:h.length});
+}
+const nh=header(as,"actual196000_terminal100_ten_one_ancestor_sixth"),oh=header(p,"actual196000_terminal100_ten_eleven_growing_ancestor");
+const n=split(nh),o=split(oh),ae=examples(aa).map(split),oe=examples(oa).map(split);
+check("original_21_header_literal",arity(nh)===21&&n.params===o.params,{arity:arity(nh),characters:n.params.length});
+check("two_full_actual_audits",ae.length===2&&examples(aa)[0]===nh&&ae.every(x=>x.params===o.params),{counts:ae.length,arities:examples(aa).map(arity)});
+check("entire_old_source_result_first",un(and(n.result)[0])===o.result.trim(),{old_characters:o.result.trim().length});
+check("entire_old_expanded_result_first",un(and(ae[1].result)[0])===oe[1].result.trim(),{old_characters:oe[1].result.trim().length});
+const ow=exists(and(o.result)[1]),nw=and(exists(and(n.result)[1]));
+const oew=exists(and(oe[1].result)[1]),new_=and(exists(and(ae[1].result)[1]));
+check("same_six_witness_source",un(nw[0])===ow.trim(),{old_witness_characters:ow.trim().length});
+check("same_six_witness_expanded",un(new_[0])===oew.trim(),{old_witness_characters:oew.trim().length});
+check("new_actual_tail_literal_in_full_audit",un(nw[1])===un(new_[1]),{characters:un(nw[1]).length});
+check("actual_same_witness_body",as.includes("obtain ⟨a, K, e, J, b, H, hWitness⟩ := hOld.2")&&as.includes("refine ⟨hOld, a, K, e, J, b, H, hWitness, ?_⟩"),"Original existential is reused; no replacement witnesses.");
+check("actual_original_21_provider_application",as.includes("T L W Z p g d hT hp hg hd hL hu0 hcU hcV hcR hG hG1 hcG hlater hD2"),"Same original arguments in declaration order.");
+check("actual_exact_prior_projections",as.includes("have hSelected := hWitness.1.2 hCase")&&as.includes(":= hWitness.1.1.1")&&as.includes("hRefined.2.1.2.1")&&as.includes("hRefined.2.2.2.2.1 hRefined.2.2.2.2.2")&&as.includes("exact hRaw.2.2.2"),"Reviewed against the complete retained witness, not a similar earlier tuple.");
+check("both_B_to_S_bounds_explicit_in_raw",header(ps,names[2]).includes("(hLower : s 4 ≤ s 5 + 10) (hUpper : s 5 ≤ s 4 + 1)"),"Lower excludes S4=17 arm; upper supplies low-arm S5≤13.");
+check("whole_three_raw_parents_retained",split(header(ps,names[2])).result.trim().startsWith("AncestorHistory s q u J K L ∧\n    TenElevenAncestorFifth s q u J K ∧\n    TenElevenFifthResult u L 10 1 ∧"),"History, ancestor fifth and physical fifth contracts all remain.");
+check("no_new_actual_D3_D4_palindrome_premise",!n.params.includes("hD3")&&!n.params.includes("hD4")&&!n.params.includes("hpal"),"Full original21 header is already byte-compared.");
+check("physical_all_four_existing_scalar_calls",["ten_one_fifth_ports (u 4)","one_zero_zero_sixth_range (u 5)","low_twelve_ancestor_sixth_cases (u 5)","high_seventeen_ancestor_impossible (u 5)"].every(x=>ps.includes(x)),"Reuses the four source-reviewed scalar APIs.");
+check("typed_admissibility_aliases",ps.includes("have hcV0 : carry v L = 0 := hcV")&&ps.includes("have hcR0 : carry r L = 0 := hcR"),"Fixed-width admissibility is obtained via existing nextWidth identities.");
+check("same_two_active_maps",ps.includes("hMapS 5 h5K")&&ps.includes("hMapQ 5 h5L")&&ps.includes("folded_delay_update q K 4 h4K"),"Q/S emission and delayed contribution use the same rows and active indices.");
+check("actual_axiom_command_present",aa.includes("#print axioms P196.Direct196Nongrowth.Earlier000Terminal100TenOneAncestorSixth.actual196000_terminal100_ten_one_ancestor_sixth"),"No native axiom output is asserted.");
+check("no_admitted_source_proof",!/(^|\n)\s*(axiom |sorry\b|admit\b)|\b(?:sorry|admit)\b/.test(ps+"\n"+as),"Text-only scan; kernel verification remains pending.");
+check("all_physical_axiom_commands",names.every(n=>ps.includes("#print axioms "+n)&&pa.includes("#print axioms P196.Direct196Nongrowth.Earlier000TenFourthOnePhysical."+n)),"Three named source/audit endpoints.");
+const prov=providers.providers;
+check("scalar_peer_reused",prov.scalar.identity.git_blob==="aa502bba29f22abfd9177bd67478a955703418b8"&&b.ScalarPeer.identity.git_blob==="849c91ef773f9d76a22818b66179894881add3fc","No repeat scalar proof or enumeration.");
+return {schema:"p196.g10-one-attachment-independent-first.v1",scope:"Source text and API comparison, not Lean parsing or execution",checks:out,pass:out.filter(x=>x.pass).length,total:out.length,native_calls:0,parser_calls:0,enumeration_calls:0,source_edits:0,accepted_replays:0};
+}
+

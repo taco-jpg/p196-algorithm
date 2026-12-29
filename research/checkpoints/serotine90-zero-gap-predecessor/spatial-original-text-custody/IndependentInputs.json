@@ -1,0 +1,631 @@
+{
+  "schema": "p196.spatial-original-data-peer-inputs.v1",
+  "script": "#!/usr/bin/env python3\n\"\"\"Copy exact original Spatial B failure text. No native or provider invocation.\"\"\"\nimport hashlib\nimport json\nimport os\nimport pathlib\n\nORIGINAL_RUN = 52595860582\nORIGINAL_JOB = 162748882399\nORIGINAL_ARTIFACT = 18176616381\nORIGINAL_HEAD = \"9f3132bfceeb37b2b39aa99ddb49eccdd1cd4d86\"\nMODULE = \"P196.Direct196Nongrowth.Earlier000NeutralFlatSpatial\"\nSOURCE = {\"bytes\":10991,\"git_blob\":\"bcea600c185845e51859220601469846cf1edd91\",\"sha256\":\"7adc2fe3edb3baf0219467f5d71234bd985cf5a477917881a9b2423bbe106185\"}\nAUDIT = {\"bytes\":5708,\"git_blob\":\"41df0c0c518f3b76250bd18acec5bc10c38c4d38\",\"sha256\":\"805216984fc14c971391575b547d5ed72db97c6b9d480838887c415663407f28\"}\n\ndef identity(data):\n    return {\"bytes\":len(data),\n            \"sha256\":hashlib.sha256(data).hexdigest(),\n            \"git_blob\":hashlib.sha1((\"blob \"+str(len(data))+\"\\0\").encode()+data).hexdigest()}\n\ndef require(data, pin, label):\n    actual = identity(data)\n    if any(actual[k] != pin[k] for k in (\"bytes\",\"sha256\",\"git_blob\")):\n        raise RuntimeError(\"Original identity mismatch: \"+label)\n    return actual\n\nroot = (pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"p196-spatial-original-data\").resolve(strict=True)\nout = pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"p196-spatial-text-custody\"\nout.mkdir(exist_ok=False)\n\ndef read(relative):\n    path = root/relative\n    resolved = path.resolve(strict=True)\n    if path.is_symlink() or not resolved.is_relative_to(root) or not resolved.is_file():\n        raise RuntimeError(\"Unsafe original member: \"+relative)\n    if resolved.stat().st_size > 8*1024*1024:\n        raise RuntimeError(\"Unexpected text member size: \"+relative)\n    return resolved.read_bytes()\n\nsource = read(\"native/src/P196/Direct196Nongrowth/Earlier000NeutralFlatSpatial.lean\")\naudit = read(\"native/Audit.lean\")\nrequire(source,SOURCE,\"selected source\")\nrequire(audit,AUDIT,\"complete audit\")\nreceipt_bytes = read(\"native/RESULT.json\")\nreceipt = json.loads(receipt_bytes)\nif receipt[\"module\"] != MODULE or receipt[\"source_commit\"] != ORIGINAL_HEAD:\n    raise RuntimeError(\"Original native receipt identity mismatch\")\nfor key,pin in ((\"source\",SOURCE),(\"audit\",AUDIT)):\n    if any(receipt[key][\"identity\"][f] != pin[f] for f in (\"bytes\",\"sha256\",\"git_blob\")):\n        raise RuntimeError(\"Receipt source/audit identity mismatch\")\nstages = receipt[\"stages\"]\nif len(stages) != 1 or stages[0][\"stage\"] != \"compile\" or stages[0][\"returncode\"] == 0:\n    raise RuntimeError(\"Original compile-only failure boundary differs\")\nlog = read(\"native/compile.log\")\nrequire(log,stages[0][\"log\"][\"identity\"],\"original compiler log\")\nmembers = [(\"native/RESULT.json\",receipt_bytes),(\"native/compile.log\",log),\n           (\"native/compile.json\",read(\"native/compile.json\")),\n           (\"logs/existing-three-gate-driver.log\",read(\"logs/existing-three-gate-driver.log\"))]\nif sum(len(data) for _,data in members) > 512*1024:\n    raise RuntimeError(\"Text-only export exceeds fixed limit\")\nrecords = []\nfor relative,data in members:\n    text = data.decode(\"utf-8\")\n    if text.encode(\"utf-8\") != data:\n        raise RuntimeError(\"UTF8 roundtrip differs\")\n    dest = out/relative\n    dest.parent.mkdir(parents=True,exist_ok=True)\n    dest.write_bytes(data)\n    row = {\"path\":relative,\"identity\":identity(data),\"text\":text}\n    records.append({k:v for k,v in row.items() if k!=\"text\"})\n    print(\"P196_ORIGINAL_DATA_TEXT \"+json.dumps(row,ensure_ascii=True,sort_keys=True),flush=True)\nmanifest = {\"schema\":\"p196.spatial-original-text-custody.v1\",\n            \"original_run\":ORIGINAL_RUN,\"original_job\":ORIGINAL_JOB,\n            \"original_artifact\":ORIGINAL_ARTIFACT,\"original_head\":ORIGINAL_HEAD,\n            \"data_export_commit\":os.environ[\"GITHUB_SHA\"],\n            \"members\":records,\"native_calls\":0,\"provider_rebuilds\":0,\"provider_replays\":0,\n            \"original_files_modified\":0}\n(out/\"CUSTODY.json\").write_text(json.dumps(manifest,indent=2)+\"\\n\",encoding=\"utf-8\")\nprint(\"P196_ORIGINAL_DATA_MANIFEST \"+json.dumps(manifest,sort_keys=True),flush=True)\n",
+  "workflow": "name: P196 Spatial original failure text custody\non:\n  push:\n    branches:\n      - research/serotine90-zero-gap-predecessor-20261224\n    paths:\n      - .github/workflows/serotine90-incoming-continuation.yml\npermissions:\n  actions: read\n  contents: read\nconcurrency:\n  group: serotine90-incoming-continuation\n  cancel-in-progress: false\njobs:\n  original_text_copy:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    env:\n      PYTHONDONTWRITEBYTECODE: \"1\"\n    steps:\n      - name: Checkout exact custody source\n        uses: actions/checkout@v4\n        with:\n          fetch-depth: 1\n          filter: blob:none\n          sparse-checkout: research/checkpoints/serotine90-zero-gap-predecessor/spatial-original-text-custody\n          persist-credentials: false\n      - name: Authenticate fixed copy-only script\n        shell: bash\n        run: |\n          set -euo pipefail\n          test \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\"\n          test \"$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/spatial-original-text-custody/CopyOriginalText.py)\" = \"f8256bf7050126545ce92f4f159b92475c25f105\"\n      - name: Download exact original artifact\n        uses: actions/download-artifact@v4\n        with:\n          artifact-ids: \"18176616381\"\n          run-id: \"52595860582\"\n          repository: taco-jpg/p196-algorithm\n          github-token: ${{ github.token }}\n          merge-multiple: true\n          path: ${{ runner.temp }}/p196-spatial-original-data\n      - name: Copy original compiler receipt and log\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 research/checkpoints/serotine90-zero-gap-predecessor/spatial-original-text-custody/CopyOriginalText.py\n      - name: Preserve exact compact text custody\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: p196-spatial-original-text-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/p196-spatial-text-custody\n          compression-level: 6\n          if-no-files-found: warn\n          retention-days: 90\n",
+  "plan": {
+    "schema": "p196.spatial-original-text-custody-plan.v1",
+    "status": "PREPARED_NOT_EXECUTED",
+    "script": {
+      "bytes": 4020,
+      "computed_git_blob": "f8256bf7050126545ce92f4f159b92475c25f105",
+      "sha256": "533cd6a01da262621ad00a34384f55fc697b1f6a4d4d868d7da8a7059dbfac01",
+      "git_blob": "f8256bf7050126545ce92f4f159b92475c25f105",
+      "readback": "EXACT"
+    },
+    "workflow": {
+      "bytes": 2079,
+      "computed_git_blob": "aef4f8c5a846450ffc57a223052e47db84cf0d00",
+      "sha256": "1dad76036815b5aac3ea797b7ea74d3d6f103c55a7e0a70c3523cb9b71ea7c31",
+      "git_blob": "aef4f8c5a846450ffc57a223052e47db84cf0d00",
+      "readback": "EXACT"
+    },
+    "original_run": 52595860582,
+    "original_job": 162748882399,
+    "original_head": "9f3132bfceeb37b2b39aa99ddb49eccdd1cd4d86",
+    "original_artifact": {
+      "id": 18176616381,
+      "name": "p196-neutral-flat-spatial-52595860582-1",
+      "size_in_bytes": 186248383,
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18176616381",
+      "archive_download_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18176616381/zip",
+      "expired": false,
+      "created_at": "2026-12-29T19:24:32Z",
+      "expires_at": "2027-03-29T19:24:02Z",
+      "updated_at": "2026-12-29T19:24:32Z",
+      "digest": "sha256:4fedba237dd7978c9bc4361d9c5afe5b46fd4fa19ae8c02a2403d0a4b5f4f844",
+      "workflow_run": {
+        "id": 52595860582,
+        "repository_id": 1417407400,
+        "head_repository_id": 1417407400,
+        "head_branch": "research/serotine90-zero-gap-predecessor-20261224",
+        "head_sha": "9f3132bfceeb37b2b39aa99ddb49eccdd1cd4d86"
+      }
+    },
+    "reason": "Original driver logged only Failed compile in job stdout; exact child receipt/compiler log remain in original artifact.",
+    "native_calls": 0,
+    "provider_rebuilds": 0,
+    "provider_replays": 0,
+    "network_in_python": false,
+    "scope": "Read/copy four fixed original text members after exact source/audit/receipt/log checks; no native retry or mathematical source edit."
+  },
+  "original_driver": {
+    "pin": "fc6315a812dd8905164073197ae289cf51a753ba",
+    "source": "#!/usr/bin/env python3\n\"\"\"Check only a new P196 module; preserve every measured stage and failed attempt.\"\"\"\nimport argparse,hashlib,json,os,pathlib,re,resource,signal,subprocess,time\nP=pathlib.Path\ndef ident(b):\n return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob\":hashlib.sha1((\"blob \"+str(len(b))+\"\\0\").encode()+b).hexdigest()}\ndef pin(path,want):\n file=P(path);size=file.stat().st_size;count=0\n sha=hashlib.sha256();git=hashlib.sha1((\"blob \"+str(size)+\"\\0\").encode())\n with file.open(\"rb\") as stream:\n  while True:\n   block=stream.read(1048576)\n   if not block: break\n   count+=len(block);sha.update(block);git.update(block)\n if count!=size: raise RuntimeError(\"File size changed during identity check \"+str(path))\n got={\"bytes\":count,\"sha256\":sha.hexdigest(),\"git_blob\":git.hexdigest()}\n for k in (\"bytes\",\"sha256\",\"git_blob\"):\n  if got[k]!=want[k]: raise RuntimeError(\"Identity mismatch \"+str(path)+\" \"+k)\n return got\ndef write(p,x): P(p).write_text(json.dumps(x,indent=2,sort_keys=True)+\"\\n\")\nap=argparse.ArgumentParser();ap.add_argument(\"--plan\",required=True);ap.add_argument(\"--out\",required=True);a=ap.parse_args()\nplan=P(a.plan);m=json.loads(plan.read_text());out=P(a.out);out.mkdir(parents=True,exist_ok=False)\nroot=P(m[\"lean_root\"]);lean=root/\"bin/lean\";checker=P(m[\"checker\"])\npin(lean,m[\"runtime\"][\"lean\"]);pin(checker,m[\"runtime\"][\"checker\"])\ncontext=json.loads(P(m[\"context_receipt\"]).read_text())\npin(m[\"context_receipt\"],m[\"context_pin\"])\nprotected=[]\nfor p in context[\"providers\"]:\n for member in p[\"members\"].values():\n  path=member[\"context_path\"];identity=member[\"identity\"]\n  pin(path,identity);protected.append((path,identity))\nfor prior in m[\"accepted_new_modules\"]:\n receipt=json.loads(P(prior[\"receipt_path\"]).read_text())\n if receipt[\"status\"]!=\"PASS\": raise RuntimeError(\"Prior new module not accepted\")\n for name in (\"source\",\"object\",\"audit\"):\n  path=receipt[name][\"path\"];identity=receipt[name][\"identity\"]\n  pin(path,identity);protected.append((path,identity))\nsrc=out/\"src\";lib=out/\"lib\";src.mkdir();lib.mkdir()\nsource=src.joinpath(*m[\"module\"].split(\".\")).with_suffix(\".lean\");source.parent.mkdir(parents=True)\nsource.write_bytes(P(m[\"source\"][\"path\"]).read_bytes());pin(source,m[\"source\"][\"identity\"])\naudit=out/\"Audit.lean\";audit.write_bytes(P(m[\"audit\"][\"path\"]).read_bytes());pin(audit,m[\"audit\"][\"identity\"])\nfor p in (source,audit):\n body=p.read_text()\n if re.search(r\"\\b(sorry|admit|native_decide|axiom)\\b\",body): raise RuntimeError(\"Forbidden source token\")\nimports=re.findall(r\"^import\\s+(\\S+)\",source.read_text(),re.M)\nif imports!=m[\"imports\"]: raise RuntimeError(\"Unexpected imports\")\navailable={p[\"module\"] for p in context[\"providers\"]}|{x[\"module\"] for x in m[\"accepted_new_modules\"]}|{\"Lean\",\"Std\"}\nif any(i not in available for i in imports): raise RuntimeError(\"Missing exact import\")\n# Lean selects a namespace root before resolving its individual modules.\n# Materialize one authenticated symlink overlay, with no raw object copy.\nfor provider in context[\"providers\"]:\n dest=lib.joinpath(*provider[\"module\"].split(\".\")).with_suffix(\".olean\")\n dest.parent.mkdir(parents=True,exist_ok=True)\n dest.symlink_to(P(provider[\"members\"][\"object\"][\"context_path\"]).resolve(strict=True))\n pin(dest,provider[\"members\"][\"object\"][\"identity\"])\nfor prior in m[\"accepted_new_modules\"]:\n receipt=json.loads(P(prior[\"receipt_path\"]).read_text())\n dest=lib.joinpath(*prior[\"module\"].split(\".\")).with_suffix(\".olean\")\n dest.parent.mkdir(parents=True,exist_ok=True)\n if dest.exists(): raise RuntimeError(\"Duplicate provider overlay\")\n dest.symlink_to(P(receipt[\"object\"][\"path\"]).resolve(strict=True))\n pin(dest,receipt[\"object\"][\"identity\"])\nobj=lib.joinpath(*m[\"module\"].split(\".\")).with_suffix(\".olean\");obj.parent.mkdir(parents=True,exist_ok=True)\nresult={\"schema\":\"p196.new-module-three-gate.v1\",\"status\":\"STARTED\",\"module\":m[\"module\"],\"plan\":ident(plan.read_bytes()),\"context_receipt\":m[\"context_pin\"],\"source_commit\":m[\"source_commit\"],\"source\":{\"path\":str(source),\"identity\":ident(source.read_bytes())},\"audit\":{\"path\":str(audit),\"identity\":ident(audit.read_bytes())},\"stages\":[],\"accepted_provider_rebuilds\":0,\"accepted_provider_replays\":0,\"original_qualifications_retained\":True,\"new_module_attempt\":m[\"attempt\"]}\nwrite(out/\"PLAN.json\",m);write(out/\"RESULT.json\",result)\nenv={k:v for k,v in os.environ.items() if \"TOKEN\" not in k and k not in (\"LEAN_PATH\",\"LEAN_SYSROOT\")}\npaths=[str(lib)]+[x[\"lib_path\"] for x in m[\"accepted_new_modules\"]]+[context[\"LEAN_PATH\"]]\nenv.update(LEAN_PATH=str(lib),LEAN_SYSROOT=str(root),LEAN_NUM_THREADS=\"1\",PATH=str(root/\"bin\")+os.pathsep+env.get(\"PATH\",\"\"))\ndef unchanged():\n for path,identity in protected: pin(path,identity)\n pin(source,m[\"source\"][\"identity\"]);pin(audit,m[\"audit\"][\"identity\"])\ndef limits():\n resource.setrlimit(resource.RLIMIT_CPU,(180,180));resource.setrlimit(resource.RLIMIT_AS,(8589934592,8589934592))\ndef run(stage,args):\n unchanged();start=time.monotonic();log=out/(stage+\".log\");row={\"stage\":stage,\"command\":list(map(str,args)),\"cwd\":str(src),\"started_unix\":time.time(),\"cpu_limit_seconds\":180,\"wall_limit_seconds\":210,\"address_space_bytes\":8589934592,\"automatic_retry\":False}\n write(out/(stage+\".started.json\"),row)\n with log.open(\"wb\") as f:\n  p=subprocess.Popen(args,cwd=src,env=env,stdout=f,stderr=subprocess.STDOUT,start_new_session=True,preexec_fn=limits)\n  try: p.wait(timeout=210)\n  except subprocess.TimeoutExpired:\n   os.killpg(p.pid,signal.SIGKILL);p.wait();row[\"timeout\"]=True\n row.update(returncode=p.returncode,elapsed_seconds=time.monotonic()-start,finished_unix=time.time(),log={\"path\":str(log),\"identity\":ident(log.read_bytes())})\n result[\"stages\"].append(row);write(out/\"RESULT.json\",result);write(out/(stage+\".json\"),row)\n print(json.dumps({\"stage\":stage,\"returncode\":p.returncode,\"elapsed_seconds\":row[\"elapsed_seconds\"]}),flush=True)\n unchanged()\n if p.returncode or row.get(\"timeout\"): raise RuntimeError(\"Failed \"+stage)\n return log.read_text()\ndef axioms(text):\n entries={}\n for n,v in re.findall(r\"'([^']+)'\\s+depends on axioms:\\s*\\[([^\\]]*)\\]\",text): entries[n]=sorted(x.strip() for x in v.split(\",\") if x.strip())\n for n in re.findall(r\"'([^']+)'\\s+does not depend on any axioms\",text): entries[n]=[]\n if set(entries)!=set(m[\"endpoints\"]): raise RuntimeError(\"Missing/unexpected axiom endpoint\")\n if any(not set(v)<=set([\"propext\",\"Classical.choice\",\"Quot.sound\"]) for v in entries.values()): raise RuntimeError(\"Disallowed axiom\")\n return entries\ntry:\n compilelog=run(\"compile\",[str(lean),\"--trust=1\",\"-j1\",\"-DElab.async=false\",\"-DwarningAsError=true\",\"-o\",str(obj),str(source.relative_to(src))])\n oid=ident(obj.read_bytes());result[\"object\"]={\"path\":str(obj),\"identity\":oid}\n ca=axioms(compilelog);protected.append((str(obj),oid));write(out/\"RESULT.json\",result)\n run(\"official-replay\",[str(checker),\"--verbose\",m[\"module\"]])\n auditlog=run(\"imported-full-audit\",[str(lean),\"--trust=1\",\"-j1\",\"-DElab.async=false\",\"-DwarningAsError=true\",str(audit)])\n aa=axioms(auditlog)\n if ca!=aa: raise RuntimeError(\"Axioms differ after import\")\n unchanged();result[\"status\"]=\"PASS\";result[\"observed_axioms\"]=aa;obj.chmod(0o444)\nexcept BaseException as e:\n result[\"status\"]=\"FAILED_OR_INTERRUPTED\";result[\"failure\"]=type(e).__name__+\": \"+str(e)\nfinally:\n result[\"finished_unix\"]=time.time();write(out/\"RESULT.json\",result)\nprint(json.dumps({\"status\":result[\"status\"],\"module\":m[\"module\"],\"stages\":len(result[\"stages\"]),\"failure\":result.get(\"failure\")}),flush=True)\nraise SystemExit(0 if result[\"status\"]==\"PASS\" else 1)\n"
+  },
+  "original_wrapper": {
+    "pin": "db8d9c7961ddef7d57369e80f840d9e751e25c7c",
+    "source": "#!/usr/bin/env python3\n\"\"\"Selective existing-route continuation; preparation has not run.\"\"\"\nimport argparse\nimport datetime\nimport hashlib\nimport json\nimport os\nimport pathlib\nimport platform\nimport re\nimport resource\nimport shutil\nimport signal\nimport subprocess\nimport sys\nimport tempfile\nimport time\nimport urllib.error\nimport urllib.request\nEXPECTED_REPOSITORY = \"taco-jpg/p196-algorithm\"\nEXPECTED_BRANCH = \"research/serotine90-zero-gap-predecessor-20261224\"\nEXPECTED_MANIFEST = \"38709d84987cf9df9804cd70ebc0d25bee95ab93\"\nEXPECTED_TARGET = (\"P196.Direct196Nongrowth.Earlier000NeutralFlatSpatial\",\n                   \"bcea600c185845e51859220601469846cf1edd91\",\n                   \"41df0c0c518f3b76250bd18acec5bc10c38c4d38\")\nEXPECTED_DRIVER = \"fc6315a812dd8905164073197ae289cf51a753ba\"\nEXPECTED_FOUNDATION = (\"P196.Foundations.LychrelDigitSums\",\n                       \"8a865176625283648a8a20dd2411ed77670eb0a2\",\n                       \"63f80c5d3211e3835241337b7622593246519fb3\")\nEXPECTED_SUPPLEMENTAL = [\n    (\"P196.Direct196Nongrowth.Earlier000TenNineThirdScalar\",\n     \"44485d7863d8f066b363706dcf39569b578d6478\",\n     \"3f038391b6a671805e1650494c2c7c4031dd1f6f\"),\n    (\"P196.Direct196Nongrowth.Earlier000NineFourthScalar\",\n     \"614fd313d9ee8ef9744692255eb45f780f525844\",\n     \"19e8fb037271e081ddb4a73f87d77271ccec1aa6\"),\n]\ndef now():\n    value = time.time()\n    return {\"unix\": value, \"utc\": datetime.datetime.fromtimestamp(\n        value, datetime.timezone.utc).isoformat()}\n\ndef identity(data):\n    return {\n        \"bytes\": len(data),\n        \"sha256\": hashlib.sha256(data).hexdigest(),\n        \"git_blob\": hashlib.sha1(\n            b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest(),\n    }\n\ndef file_identity(path):\n    count = path.stat().st_size\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(count).encode() + b\"\\0\")\n    observed = 0\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1024 * 1024)\n            if not chunk:\n                break\n            observed += len(chunk)\n            sha.update(chunk)\n            git.update(chunk)\n    if observed != count:\n        raise RuntimeError(\"File size changed during authentication: \" + str(path))\n    return {\"bytes\": count, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n\ndef require_identity(actual, pin, label):\n    if actual[\"bytes\"] != pin[\"bytes\"] or actual[\"sha256\"] != pin[\"sha256\"]:\n        raise RuntimeError(\"Byte identity mismatch: \" + label)\n    expected_git = pin.get(\"git_blob\") or pin.get(\"computed_git_blob\")\n    if expected_git and actual[\"git_blob\"] != expected_git:\n        raise RuntimeError(\"Git blob mismatch: \" + label)\n\ndef write_json(path, value):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_text(json.dumps(value, indent=2, sort_keys=True) + \"\\n\",\n                    encoding=\"utf-8\")\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, request, fp, code, message, headers, newurl):\n        raise RuntimeError(\"Unexpected redirect from the fixed GitHub JSON API\")\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--manifest\", type=pathlib.Path, required=True)\n    parser.add_argument(\"--donor\", type=pathlib.Path, required=True)\n    parser.add_argument(\"--blob-cache\", type=pathlib.Path, required=True)\n    parser.add_argument(\"--cache-index\", type=pathlib.Path, required=True)\n    parser.add_argument(\"--evidence\", type=pathlib.Path, required=True)\n    parser.add_argument(\"--execute\", action=\"store_true\")\n    args = parser.parse_args()\n    if not args.execute:\n        raise SystemExit(\"Explicit Root scope adoption via --execute is required.\")\n    raw_manifest = args.manifest.read_bytes()\n    if identity(raw_manifest)[\"git_blob\"] != EXPECTED_MANIFEST:\n        raise RuntimeError(\"Manifest is not the exact reviewed selection\")\n    M = json.loads(raw_manifest)\n    if M[\"status\"] != \"NOT_EXECUTED_NOT_DEPLOYED\":\n        raise RuntimeError(\"Unexpected preparation status\")\n    if M[\"repository\"] != EXPECTED_REPOSITORY or M[\"branch\"] != EXPECTED_BRANCH:\n        raise RuntimeError(\"Wrong repository or branch\")\n    target = M[\"target\"]\n    if (target[\"module\"], target[\"source\"][\"git_blob\"], target[\"audit\"][\"git_blob\"]) != EXPECTED_TARGET:\n        raise RuntimeError(\"Target source or complete audit differs\")\n    if len(M[\"providers\"]) != 3:\n        raise RuntimeError(\"Exactly three accepted recursive providers are authorized\")\n    provider = M[\"providers\"][0]\n    if (provider[\"module\"], provider[\"source\"][\"git_blob\"], provider[\"object\"][\"git_blob\"]) != EXPECTED_FOUNDATION:\n        raise RuntimeError(\"Foundation identity differs\")\n    supplemental = M[\"providers\"][1:]\n    if [(p[\"module\"], p[\"source\"][\"git_blob\"], p[\"object\"][\"git_blob\"])\n            for p in supplemental] != EXPECTED_SUPPLEMENTAL:\n        raise RuntimeError(\"Supplemental accepted source/object identities differ\")\n    if (provider[\"imports\"] != [\"Std\"]\n            or supplemental[0][\"imports\"] != [provider[\"module\"]]\n            or supplemental[1][\"imports\"] != [supplemental[0][\"module\"]]\n            or target[\"imports\"] != [supplemental[1][\"module\"]]):\n        raise RuntimeError(\"Recursive source import closure differs\")\n    if target[\"audit_imports\"] != [target[\"module\"]]:\n        raise RuntimeError(\"Complete imported audit dependency differs\")\n    if M[\"driver\"][\"identity\"][\"git_blob\"] != EXPECTED_DRIVER:\n        raise RuntimeError(\"Existing three-gate driver differs\")\n    if M[\"limits\"] != {\"target_wall_seconds\": 210, \"target_cpu_seconds\": 180,\n                       \"target_address_space_bytes\": 8589934592,\n                       \"setup_wall_seconds\": 900, \"api_timeout_seconds\": 60}:\n        raise RuntimeError(\"Original resource limits differ\")\n    if M[\"allowed_axioms\"] != [\"propext\", \"Classical.choice\", \"Quot.sound\"]:\n        raise RuntimeError(\"Allowed axiom set differs\")\n    if M[\"donor\"][\"run_id\"] != 52501904599 or M[\"donor\"][\"artifact\"][\"id\"] != 18135378743:\n        raise RuntimeError(\"Wrong original hosted donor\")\n    if platform.system() != M[\"platform\"][\"system\"] or platform.machine() != M[\"platform\"][\"machine\"]:\n        raise RuntimeError(\"Donor-compatible Linux x86_64 is required\")\n    actual_ref = os.environ.get(\"GITHUB_REF\")\n    if actual_ref != \"refs/heads/\" + EXPECTED_BRANCH or os.environ.get(\"GITHUB_REPOSITORY\") != EXPECTED_REPOSITORY:\n        raise RuntimeError(\"Wrong workflow repository or research branch\")\n    source_commit = os.environ.get(\"GITHUB_SHA\", \"\")\n    if not re.fullmatch(r\"[0-9a-f]{40}\", source_commit):\n        raise RuntimeError(\"Missing exact workflow source commit\")\n    token = os.environ.get(\"P196_BLOB_TOKEN\", \"\")\n    if not token:\n        raise RuntimeError(\"The scoped GitHub token is absent\")\n    donor = args.donor.resolve(strict=True)\n    out = args.evidence.resolve()\n    out.mkdir(parents=True, exist_ok=False)\n    src = out / \"setup\"\n    for path in (src, out / \"logs\", out / \"api\", out / \"runtime\", out / \"frozen-cache\",\n                 out / \"prior-run\", out / \"context\" / \"lib\", out / \"context\" / \"sources\"):\n        path.mkdir(parents=True, exist_ok=True)\n    (src / \"lean-toolchain\").write_text(M[\"toolchain\"] + \"\\n\", encoding=\"utf-8\")\n    (out / \"Manifest.json\").write_bytes(raw_manifest)\n    env = {key: value for key, value in os.environ.items()\n           if \"TOKEN\" not in key and key not in (\"LEAN_PATH\", \"LEAN_SYSROOT\")}\n    env.update(ELAN_TOOLCHAIN=M[\"toolchain\"], LEAN_NUM_THREADS=\"1\", PYTHONDONTWRITEBYTECODE=\"1\")\n    result = {\n        \"schema\": \"p196.neutral-flat-spatial-hosted-result.v1\", \"status\": \"STARTED_NOT_VERIFIED\",\n        \"source_commit\": source_commit, \"source_ref\": actual_ref,\n        \"run_id\": os.environ.get(\"GITHUB_RUN_ID\"), \"run_attempt\": os.environ.get(\"GITHUB_RUN_ATTEMPT\"),\n        \"started_at\": now(), \"manifest\": identity(raw_manifest), \"donor\": M[\"donor\"],\n        \"previous_local_attempt\": M[\"previous_local_attempt\"], \"modules\": [], \"native_stages\": [],\n        \"accepted_provider_rebuilds\": 0, \"accepted_provider_replays\": 0, \"checker_rebuilds\": 0,\n        \"native_retries\": 0, \"branch_mutations\": 0, \"ref_mutations\": 0, \"api_writes\": 0\n    }\n    receipts = []\n    api_sequence = 0\n    protected = []\n    cached_blob_entries = {}\n    cached_blob_bytes = {}\n    write_json(out / \"RESULT.json\", result)\n\n    def persist():\n        write_json(out / \"RESULT.json\", result)\n        write_json(out / \"STAGES.json\", receipts)\n\n    def api_json(method, suffix, label, payload=None):\n        nonlocal api_sequence\n        if method != \"GET\" or payload is not None or not re.fullmatch(\n                r\"/actions/artifacts/[0-9]+\", suffix):\n            raise RuntimeError(\"Only read-only Actions artifact metadata is authorized\")\n        api_sequence += 1\n        prefix = out / \"api\" / (\"%03d-%s\" % (api_sequence, label))\n        body = None if payload is None else json.dumps(payload).encode(\"utf-8\")\n        observation = {\"method\": method, \"route\": suffix, \"started_at\": now(),\n                       \"automatic_retries\": 0}\n        if body is not None:\n            observation[\"request_bytes\"] = len(body)\n            observation[\"request_sha256\"] = hashlib.sha256(body).hexdigest()\n        write_json(prefix.with_suffix(\".started.json\"), observation)\n        request = urllib.request.Request(\n            \"https://api.github.com/repos/\" + EXPECTED_REPOSITORY + suffix,\n            data=body, method=method,\n            headers={\"Authorization\": \"Bearer \" + token,\n                     \"Accept\": \"application/vnd.github+json\",\n                     \"X-GitHub-Api-Version\": \"2022-11-28\",\n                     \"Content-Type\": \"application/json\"})\n        response_body = b\"\"\n        response_status = None\n        try:\n            with urllib.request.build_opener(NoRedirect).open(\n                    request, timeout=M[\"limits\"][\"api_timeout_seconds\"]) as response:\n                response_status = response.status\n                response_body = response.read()\n            decoded = json.loads(response_body)\n            if response_status != 200:\n                raise RuntimeError(\"Unexpected GitHub JSON API status\")\n            return decoded\n        except urllib.error.HTTPError as error:\n            response_status = error.code\n            response_body = error.read()\n            observation[\"failure\"] = \"HTTP \" + str(error.code)\n            raise\n        except BaseException as error:\n            observation[\"failure\"] = type(error).__name__ + \": \" + str(error)\n            raise\n        finally:\n            prefix.with_suffix(\".response.json\").write_bytes(response_body)\n            observation.update(finished_at=now(), status=response_status,\n                               response=identity(response_body))\n            write_json(prefix.with_suffix(\".json\"), observation)\n\n    def get_blob(pin, label):\n        \"\"\"Return exact authenticated UTF8 cache bytes; never use a network route.\"\"\"\n        key = pin[\"git_blob\"]\n        if key not in cached_blob_entries or label not in cached_blob_entries[key][\"labels\"]:\n            raise RuntimeError(\"Unlisted checked-in blob input: \" + label)\n        data = cached_blob_bytes[key]\n        require_identity(identity(data), pin, \"checked-in cache \" + label)\n        return data\n\n\n    def artifact_file(relative):\n        path = donor / relative\n        resolved = path.resolve(strict=True)\n        if not resolved.is_relative_to(donor) or path.is_symlink() or not path.is_file():\n            raise RuntimeError(\"Invalid artifact file: \" + relative)\n        return path\n\n    def unchanged():\n        for path, pin in protected:\n            require_identity(file_identity(path), pin, str(path))\n\n    def command(stage, argv, target=False, override=None):\n        stage_env = env.copy()\n        if override:\n            stage_env.update(override)\n        wall = M[\"limits\"][\"target_wall_seconds\"] if target else M[\"limits\"][\"setup_wall_seconds\"]\n        record = {\"stage\": stage, \"command\": list(map(str, argv)), \"cwd\": str(src),\n                  \"started_at\": now(), \"wall_limit_seconds\": wall,\n                  \"target_stage\": target, \"automatic_retries\": 0}\n        write_json(out / \"logs\" / (stage + \".started.json\"), record)\n        log_path = out / \"logs\" / (stage + \".log\")\n        started = time.monotonic()\n        before = resource.getrusage(resource.RUSAGE_CHILDREN)\n        process = None\n        timed_out = False\n        def limits():\n            cpu = M[\"limits\"][\"target_cpu_seconds\"]\n            resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu))\n            space = M[\"limits\"][\"target_address_space_bytes\"]\n            resource.setrlimit(resource.RLIMIT_AS, (space, space))\n        try:\n            # Direct file capture preserves partial output during an interruption.\n            with log_path.open(\"wb\") as stream:\n                process = subprocess.Popen(\n                    list(map(str, argv)), cwd=src, env=stage_env,\n                    stdout=stream, stderr=subprocess.STDOUT, start_new_session=True,\n                    preexec_fn=limits if target else None)\n                try:\n                    process.wait(timeout=wall)\n                except subprocess.TimeoutExpired:\n                    timed_out = True\n                    os.killpg(process.pid, signal.SIGTERM)\n                    try:\n                        process.wait(timeout=3)\n                    except subprocess.TimeoutExpired:\n                        os.killpg(process.pid, signal.SIGKILL)\n                        process.wait()\n            if process.returncode != 0 or timed_out:\n                raise RuntimeError(\"First stage failure: \" + stage)\n            return log_path.read_bytes()\n        except BaseException as error:\n            if process is not None and process.poll() is None:\n                os.killpg(process.pid, signal.SIGTERM)\n                try:\n                    process.wait(timeout=3)\n                except subprocess.TimeoutExpired:\n                    os.killpg(process.pid, signal.SIGKILL)\n                    process.wait()\n            record[\"failure\"] = type(error).__name__ + \": \" + str(error)\n            raise\n        finally:\n            after = resource.getrusage(resource.RUSAGE_CHILDREN)\n            record.update(returncode=None if process is None else process.returncode,\n                          timeout=timed_out, finished_at=now(),\n                          elapsed_seconds=time.monotonic() - started,\n                          child_user_seconds=after.ru_utime - before.ru_utime,\n                          child_system_seconds=after.ru_stime - before.ru_stime,\n                          cumulative_child_maxrss_kib=after.ru_maxrss,\n                          log=file_identity(log_path) if log_path.exists() else None)\n            receipts.append(record)\n            write_json(out / \"logs\" / (stage + \".json\"), record)\n            if target:\n                result[\"native_stages\"].append(record)\n            persist()\n            print(\"P196_STAGE_RECEIPT \" + json.dumps(record, sort_keys=True), flush=True)\n            if log_path.exists() and (target or record.get(\"failure\")):\n                print(log_path.read_text(encoding=\"utf-8\", errors=\"replace\"), flush=True)\n\n    try:\n        raw_cache_index = args.cache_index.read_bytes()\n        require_identity(identity(raw_cache_index), M[\"input_cache\"][\"index\"], \"frozen cache index\")\n        cache_index = json.loads(raw_cache_index)\n        required_inputs = [\n            (target[\"source\"], \"NeutralFlatSpatial-source\"),\n            (target[\"audit\"], \"NeutralFlatSpatial-audit\"),\n            (M[\"driver\"][\"identity\"], \"existing-three-gate-driver\"),\n            (M[\"donor\"][\"original_result\"], \"original-main14-result\"),\n        ]\n        for extra in supplemental:\n            required_inputs.append((extra[\"source\"], \"accepted-source:\" + extra[\"module\"]))\n            if \"audit\" in extra:\n                required_inputs.append((extra[\"audit\"], \"accepted-audit:\" + extra[\"module\"]))\n        expected_entries = [dict(pin, labels=[label], path=pin[\"git_blob\"] + \".txt\")\n                            for pin, label in required_inputs]\n        if cache_index != {\"schema\": \"p196.neutral-flat-spatial-hosted-cache.v1\",\n                           \"entries\": expected_entries} or len(expected_entries) != 7:\n            raise RuntimeError(\"Exact seven-file cache roster differs\")\n        cache_root = args.blob_cache.resolve(strict=True)\n        for entry in expected_entries:\n            path = cache_root / entry[\"path\"]\n            resolved = path.resolve(strict=True)\n            if path.is_symlink() or not resolved.is_relative_to(cache_root) or not path.is_file():\n                raise RuntimeError(\"Invalid checked-in cache member\")\n            data = path.read_bytes()\n            require_identity(identity(data), entry, entry[\"labels\"][0])\n            data.decode(\"utf-8\")\n            cached_blob_entries[entry[\"git_blob\"]] = entry\n            cached_blob_bytes[entry[\"git_blob\"]] = data\n            dest = out / \"frozen-cache\" / entry[\"path\"]\n            dest.write_bytes(data)\n            protected.append((dest, entry))\n        (out / \"BlobCacheIndex.json\").write_bytes(raw_cache_index)\n        protected.extend([(out / \"Manifest.json\", identity(raw_manifest)),\n                          (out / \"BlobCacheIndex.json\", M[\"input_cache\"][\"index\"])])\n        artifact = api_json(\"GET\", \"/actions/artifacts/18135378743\", \"original-donor\")\n        for key in (\"id\", \"name\", \"size_in_bytes\", \"digest\"):\n            if artifact[key] != M[\"donor\"][\"artifact\"][key]:\n                raise RuntimeError(\"Original artifact metadata differs: \" + key)\n        if artifact[\"expired\"] is not False:\n            raise RuntimeError(\"Original artifact is expired\")\n        if artifact[\"workflow_run\"][\"id\"] != M[\"donor\"][\"run_id\"] or artifact[\"workflow_run\"][\"head_sha\"] != M[\"donor\"][\"source_commit\"]:\n            raise RuntimeError(\"Artifact source-run identity differs\")\n        result[\"artifact_metadata\"] = artifact\n        original = get_blob(M[\"donor\"][\"original_result\"], \"original-main14-result\")\n        donor_result = artifact_file(\"RESULT.json\").read_bytes()\n        require_identity(identity(donor_result), M[\"donor\"][\"original_result\"], \"original artifact RESULT\")\n        if donor_result != original:\n            raise RuntimeError(\"Artifact RESULT differs from published exact original\")\n        (out / \"prior-run\" / \"RESULT.json\").write_bytes(original)\n        protected.append((out / \"prior-run\" / \"RESULT.json\", M[\"donor\"][\"original_result\"]))\n        prior = json.loads(original)\n        if int(prior[\"run_id\"]) != M[\"donor\"][\"run_id\"] or prior[\"source_commit\"] != M[\"donor\"][\"source_commit\"]:\n            raise RuntimeError(\"Original RESULT source identity differs\")\n        if prior[\"status\"] != M[\"donor\"][\"original_result_status\"]:\n            raise RuntimeError(\"Original donor status differs\")\n        rows = [x for x in prior[\"accepted_providers\"] if x[\"module\"] == provider[\"module\"]]\n        if rows != [provider[\"accepted_receipt\"]] or rows[0][\"recompiled\"] is not False or rows[0][\"replayed\"] is not False:\n            raise RuntimeError(\"Original accepted Foundation receipt differs\")\n        sums_raw = artifact_file(\"SHA256SUMS.json\").read_bytes()\n        original_sums = json.loads(sums_raw)\n        (out / \"prior-run\" / \"SHA256SUMS.json\").write_bytes(sums_raw)\n        result[\"original_checksums_identity\"] = identity(sums_raw)\n        result[\"original_result\"] = identity(original)\n        restored = {\"module\": provider[\"module\"], \"imports\": provider[\"imports\"],\n                    \"members\": {}, \"recompiled\": False, \"replayed\": False}\n        for kind in (\"source\", \"object\", \"trace\"):\n            pin = provider[kind]\n            path = artifact_file(pin[\"artifact_path\"])\n            actual = file_identity(path)\n            require_identity(actual, pin, \"Foundation \" + kind)\n            require_identity(actual, rows[0][kind], \"original accepted Foundation \" + kind)\n            require_identity(actual, original_sums[pin[\"artifact_path\"]], \"original checksum \" + kind)\n            root_name = {\"source\": \"sources\", \"object\": \"lib\", \"trace\": \"traces\"}[kind]\n            suffix = {\"source\": \".lean\", \"object\": \".olean\", \"trace\": \".trace\"}[kind]\n            dest = out / \"context\" / root_name / pathlib.Path(*provider[\"module\"].split(\".\")).with_suffix(suffix)\n            dest.parent.mkdir(parents=True, exist_ok=True)\n            shutil.copyfile(path, dest)\n            require_identity(file_identity(dest), pin, \"restored Foundation \" + kind)\n            dest.chmod(0o444)\n            protected.append((dest, pin))\n            restored[\"members\"][kind] = {\"context_path\": str(dest), \"identity\": actual,\n                                         \"original_artifact_path\": pin[\"artifact_path\"]}\n        observed_imports = re.findall(r\"^import ([^\\n]+)$\",\n                                      pathlib.Path(restored[\"members\"][\"source\"][\"context_path\"]).read_text(encoding=\"utf-8\"),\n                                      re.MULTILINE)\n        if observed_imports != [\"Std\"]:\n            raise RuntimeError(\"Foundation recursive import closure differs\")\n        trace_key = hashlib.sha256(M[\"toolchain\"].encode())\n        for kind in (\"object\", \"trace\"):\n            with pathlib.Path(restored[\"members\"][kind][\"context_path\"]).open(\"rb\") as stream:\n                for chunk in iter(lambda: stream.read(1024 * 1024), b\"\"):\n                    trace_key.update(chunk)\n        if trace_key.hexdigest() != provider[\"object_trace_key\"]:\n            raise RuntimeError(\"Accepted toolchain/object/trace key differs\")\n        result[\"restored_provider\"] = restored\n        restored_providers = [restored]\n        for extra in supplemental:\n            accepted_rows = [x for x in prior[\"accepted_providers\"]\n                             if x[\"module\"] == extra[\"module\"]]\n            if (accepted_rows != [extra[\"accepted_receipt\"]]\n                    or accepted_rows[0][\"recompiled\"] is not False\n                    or accepted_rows[0][\"replayed\"] is not False):\n                raise RuntimeError(\"Original supplemental accepted receipt differs\")\n            accepted = accepted_rows[0]\n            kinds = [\"source\", \"object\"] + ([\"audit\"] if \"audit\" in extra else [])\n            if set(k for k in accepted if k in (\"source\", \"object\", \"audit\", \"trace\")) != set(kinds):\n                raise RuntimeError(\"Available supplemental receipt members differ\")\n            restored_extra = {\"module\": extra[\"module\"], \"imports\": extra[\"imports\"],\n                              \"members\": {}, \"recompiled\": False, \"replayed\": False}\n            for kind in kinds:\n                pin = extra[kind]\n                root_name = {\"source\": \"sources\", \"object\": \"lib\", \"audit\": \"audits\"}[kind]\n                suffix = {\"source\": \".lean\", \"object\": \".olean\", \"audit\": \".lean\"}[kind]\n                dest = out / \"context\" / root_name / pathlib.Path(*extra[\"module\"].split(\".\")).with_suffix(suffix)\n                dest.parent.mkdir(parents=True, exist_ok=True)\n                if dest.exists():\n                    raise RuntimeError(\"Refusing to overwrite a restored provider member\")\n                if kind == \"object\":\n                    path = artifact_file(pin[\"artifact_path\"])\n                    actual = file_identity(path)\n                    require_identity(actual, pin, \"supplemental object \" + extra[\"module\"])\n                    require_identity(actual, accepted[kind], \"original supplemental object\")\n                    require_identity(actual, original_sums[pin[\"artifact_path\"]], \"original supplemental object checksum\")\n                    shutil.copyfile(path, dest)\n                    locator = {\"original_artifact_path\": pin[\"artifact_path\"]}\n                else:\n                    data = get_blob(pin, \"accepted-\" + kind + \":\" + extra[\"module\"])\n                    actual = identity(data)\n                    require_identity(actual, accepted[kind], \"original supplemental \" + kind)\n                    dest.write_bytes(data)\n                    locator = {\"original_cached_git_blob\": pin[\"git_blob\"]}\n                require_identity(file_identity(dest), pin, \"restored supplemental \" + kind)\n                dest.chmod(0o444)\n                protected.append((dest, pin))\n                restored_extra[\"members\"][kind] = dict(\n                    locator, context_path=str(dest), identity=actual)\n            extra_imports = re.findall(\n                r\"^import ([^\\n]+)$\",\n                pathlib.Path(restored_extra[\"members\"][\"source\"][\"context_path\"]).read_text(encoding=\"utf-8\"),\n                re.MULTILINE)\n            if extra_imports != extra[\"imports\"]:\n                raise RuntimeError(\"Restored supplemental source imports differ\")\n            restored_providers.append(restored_extra)\n        result[\"restored_providers\"] = restored_providers\n        checker_pin = M[\"checker\"][\"executable\"]\n        require_identity(prior[\"checker\"][\"executable\"], checker_pin, \"original checker receipt\")\n        if prior[\"checker\"][\"source_commit\"] != M[\"checker\"][\"source_commit\"]:\n            raise RuntimeError(\"Official checker source commit differs\")\n        executable = out / \"runtime\" / \"lean4checker\"\n        checker_input = artifact_file(M[\"checker\"][\"artifact_path\"])\n        require_identity(file_identity(checker_input), checker_pin, \"accepted checker\")\n        require_identity(file_identity(checker_input), original_sums[M[\"checker\"][\"artifact_path\"]], \"checker original checksum\")\n        shutil.copyfile(checker_input, executable)\n        executable.chmod(0o755)\n        require_identity(file_identity(executable), checker_pin, \"copied official checker\")\n        protected.append((executable, checker_pin))\n        checker_source = artifact_file(M[\"checker\"][\"source_artifact_path\"])\n        require_identity(file_identity(checker_source), M[\"checker\"][\"source_main\"], \"official checker source\")\n        require_identity(file_identity(checker_source), original_sums[M[\"checker\"][\"source_artifact_path\"]], \"checker source checksum\")\n        shutil.copyfile(checker_source, out / \"runtime\" / \"Main.lean\")\n        protected.append((out / \"runtime\" / \"Main.lean\", M[\"checker\"][\"source_main\"]))\n        result[\"checker\"] = dict(M[\"checker\"], copied_executable=file_identity(executable), recompiled=False)\n        source_bytes = get_blob(target[\"source\"], \"NeutralFlatSpatial-source\")\n        audit_bytes = get_blob(target[\"audit\"], \"NeutralFlatSpatial-audit\")\n        if re.findall(r\"^import ([^\\n]+)$\", source_bytes.decode(), re.MULTILINE) != target[\"imports\"]:\n            raise RuntimeError(\"Selected target imports differ\")\n        if re.findall(r\"^import ([^\\n]+)$\", audit_bytes.decode(), re.MULTILINE) != target[\"audit_imports\"]:\n            raise RuntimeError(\"Selected full audit import differs\")\n        driver_bytes = get_blob(M[\"driver\"][\"identity\"], \"existing-three-gate-driver\")\n        driver_path = out / \"runtime\" / \"RunNewModule.py\"\n        driver_path.write_bytes(driver_bytes)\n        require_identity(file_identity(driver_path), M[\"driver\"][\"identity\"], \"unchanged existing driver\")\n        protected.append((driver_path, M[\"driver\"][\"identity\"]))\n        unchanged()\n        command(\"install-pinned-toolchain\", [\"elan\", \"toolchain\", \"install\", M[\"toolchain\"]])\n        version = command(\"lean-version\", [\"lean\", \"--version\"]).decode().strip()\n        if version != M[\"lean_version_exact\"]:\n            raise RuntimeError(\"Exact Lean runtime version differs\")\n        sysroot = command(\"lean-prefix\", [\"lean\", \"--print-prefix\"]).decode().strip()\n        runtime = {\"lean_executable\": pathlib.Path(sysroot) / \"bin\" / \"lean\",\n                   \"Std_object\": pathlib.Path(sysroot) / \"lib\" / \"lean\" / \"Std.olean\"}\n        for name, path in runtime.items():\n            require_identity(file_identity(path), M[\"runtime_pins\"][name], \"original runtime \" + name)\n            protected.append((path, M[\"runtime_pins\"][name]))\n        result[\"runtime_observed\"] = {name: file_identity(path) for name, path in runtime.items()}\n        result[\"lean_version\"] = version\n        context = {\n            \"schema\": \"p196.neutral-flat-spatial-authenticated-context.v1\",\n            \"status\": \"AUTHENTICATED_ACCEPTED_PROVIDER_RESTORATION\",\n            \"LEAN_PATH\": str(out / \"context\" / \"lib\"), \"provider_count\": 3,\n            \"providers\": restored_providers, \"donor\": M[\"donor\"],\n            \"accepted_rebuilds\": 0, \"accepted_replays\": 0\n        }\n        context_path = out / \"context\" / \"RESTORED_PROVIDERS.json\"\n        write_json(context_path, context)\n        context_pin = file_identity(context_path)\n        protected.append((context_path, context_pin))\n        plan = {\n            \"schema\": \"p196.new-module-plan.v1\", \"module\": target[\"module\"],\n            \"source\": {\"path\": str(out / \"frozen-cache\" / (target[\"source\"][\"git_blob\"] + \".txt\")),\n                       \"identity\": target[\"source\"]},\n            \"audit\": {\"path\": str(out / \"frozen-cache\" / (target[\"audit\"][\"git_blob\"] + \".txt\")),\n                      \"identity\": target[\"audit\"]},\n            \"imports\": target[\"imports\"], \"endpoints\": target[\"axiom_endpoints\"],\n            \"lean_root\": sysroot, \"checker\": str(executable),\n            \"runtime\": {\"lean\": M[\"runtime_pins\"][\"lean_executable\"], \"checker\": checker_pin},\n            \"context_receipt\": str(context_path), \"context_pin\": context_pin,\n            \"accepted_new_modules\": [], \"source_commit\": source_commit,\n            \"attempt\": \"hosted-neutral-flat-spatial-\" + str(os.environ.get(\"GITHUB_RUN_ID\")) + \"-\" + str(os.environ.get(\"GITHUB_RUN_ATTEMPT\"))\n        }\n        plan_path = out / \"PLAN.json\"\n        write_json(plan_path, plan)\n        protected.append((plan_path, file_identity(plan_path)))\n        result[\"context\"] = context_pin\n        result[\"plan\"] = file_identity(plan_path)\n        result[\"existing_driver\"] = file_identity(driver_path)\n        persist()\n        native_out = out / \"native\"\n        try:\n            command(\"existing-three-gate-driver\",\n                    [sys.executable, driver_path, \"--plan\", plan_path, \"--out\", native_out])\n        finally:\n            child_path = native_out / \"RESULT.json\"\n            if child_path.is_file():\n                child_raw = child_path.read_bytes()\n                child = json.loads(child_raw)\n                result[\"original_native_result\"] = {\"path\": str(child_path), \"identity\": identity(child_raw)}\n                result[\"native_stages\"] = child.get(\"stages\", [])\n                result[\"new_module_status\"] = child.get(\"status\")\n                persist()\n        child_raw = (native_out / \"RESULT.json\").read_bytes()\n        child = json.loads(child_raw)\n        if child.get(\"status\") != \"PASS\" or child.get(\"module\") != target[\"module\"]:\n            raise RuntimeError(\"The original three-gate driver did not accept the selected new module\")\n        if [x[\"stage\"] for x in child[\"stages\"]] != [\"compile\", \"official-replay\", \"imported-full-audit\"]:\n            raise RuntimeError(\"New module gate sequence differs\")\n        if any(x[\"returncode\"] != 0 or x.get(\"timeout\") for x in child[\"stages\"]):\n            raise RuntimeError(\"A required native stage failed\")\n        for name, expected in ((\"source\", target[\"source\"]), (\"audit\", target[\"audit\"])):\n            require_identity(child[name][\"identity\"], expected, \"new accepted \" + name)\n            require_identity(file_identity(pathlib.Path(child[name][\"path\"])), expected, \"new raw \" + name)\n        obj_pin = child[\"object\"][\"identity\"]\n        if obj_pin[\"bytes\"] <= 0:\n            raise RuntimeError(\"No nonempty accepted object\")\n        require_identity(file_identity(pathlib.Path(child[\"object\"][\"path\"])), obj_pin, \"same accepted new object\")\n        if set(child[\"observed_axioms\"]) != set(target[\"axiom_endpoints\"]):\n            raise RuntimeError(\"Accepted endpoint set differs\")\n        if any(not set(a).issubset(set(M[\"allowed_axioms\"])) for a in child[\"observed_axioms\"].values()):\n            raise RuntimeError(\"Accepted axiom set differs\")\n        unchanged()\n        result[\"modules\"] = [child]\n        result[\"status\"] = \"PASS_NEUTRAL_FLAT_SPATIAL\"\n        result[\"conjecture_status\"] = \"P196 remains unresolved.\"\n    except BaseException as error:\n        result[\"status\"] = \"FAILED_OR_INTERRUPTED\"\n        result[\"failure\"] = {\"type\": type(error).__name__, \"message\": str(error), \"observed_at\": now(),\n                             \"automatic_retry\": False}\n        raise\n    finally:\n        result[\"finished_at\"] = now()\n        persist()\n        sums = {}\n        for path in sorted(out.rglob(\"*\")):\n            if path.is_file() and path != out / \"SHA256SUMS.json\":\n                sums[str(path.relative_to(out))] = file_identity(path)\n        write_json(out / \"SHA256SUMS.json\", sums)\n        print(\"P196_SELECTIVE_RESULT \" + json.dumps({\"status\": result[\"status\"],\n              \"native_stages\": len(result[\"native_stages\"]), \"accepted_modules\": len(result[\"modules\"])},\n              sort_keys=True), flush=True)\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "original_workflow": {
+    "pin": "1575a06340faf5d19dd11fd6a67fc32d3ca69940",
+    "source": "# NOT_EXECUTED_NOT_DEPLOYED template. Root owns activation after independent review.\n# Future active path: .github/workflows/serotine90-incoming-continuation.yml\nname: P196 Neutral-flat spatial hosted continuation\non:\n  push:\n    branches:\n      - research/serotine90-zero-gap-predecessor-20261224\n    paths:\n      - .github/workflows/serotine90-incoming-continuation.yml\npermissions:\n  actions: read\n  contents: write\nconcurrency:\n  group: serotine90-incoming-continuation\n  cancel-in-progress: false\njobs:\n  neutral_flat_spatial:\n    runs-on: ubuntu-latest\n    timeout-minutes: 210\n    env:\n      PYTHONDONTWRITEBYTECODE: \"1\"\n      LEAN_NUM_THREADS: \"1\"\n      LC_ALL: C\n    steps:\n      - name: Checkout the exact research branch commit\n        uses: actions/checkout@v4\n        with:\n          fetch-depth: 1\n          filter: blob:none\n          sparse-checkout: research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted\n          persist-credentials: false\n      - name: Authenticate reviewed runner and frozen inputs\n        shell: bash\n        run: |\n          set -euo pipefail\n          test \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\"\n          test \"$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/NeutralFlatSpatialHosted.py)\" = \"db8d9c7961ddef7d57369e80f840d9e751e25c7c\"\n          test \"$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/Manifest.json)\" = \"38709d84987cf9df9804cd70ebc0d25bee95ab93\"\n          test \"$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/BlobCacheIndex.json)\" = \"2f9ae8781061d59b93511530a03649d88da85579\"\n      - name: Restore the exact accepted prefix and failure artifact\n        uses: actions/download-artifact@v4\n        with:\n          artifact-ids: \"18135378743\"\n          run-id: \"52501904599\"\n          repository: taco-jpg/p196-algorithm\n          github-token: ${{ github.token }}\n          merge-multiple: true\n          path: ${{ runner.temp }}/p196-accepted-resume-prefix\n      - name: Install the observed elan bootstrap\n        shell: bash\n        run: |\n          set -euo pipefail\n          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o \"$RUNNER_TEMP/p196-neutral-flat-spatial-elan-init.sh\"\n          printf '%s  %s\\n' '4e745b036b1b79a11c88efd607032cf10bf81ed51eada7a8428078975cb26727' \"$RUNNER_TEMP/p196-neutral-flat-spatial-elan-init.sh\" | sha256sum -c -\n          sh \"$RUNNER_TEMP/p196-neutral-flat-spatial-elan-init.sh\" -y --default-toolchain none\n          echo \"$HOME/.elan/bin\" >> \"$GITHUB_PATH\"\n      - name: Restore three accepted providers and verify the spatial module\n        shell: bash\n        env:\n          P196_BLOB_TOKEN: ${{ github.token }}\n        run: |\n          set -euo pipefail\n          python3 research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/NeutralFlatSpatialHosted.py \\\n            --manifest research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/Manifest.json \\\n            --blob-cache research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/blob-cache \\\n            --cache-index research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/BlobCacheIndex.json \\\n            --donor \"$RUNNER_TEMP/p196-accepted-resume-prefix\" \\\n            --evidence \"$RUNNER_TEMP/p196-neutral-flat-spatial-evidence\" \\\n            --execute\n      - name: Preserve completed stages and historical failures\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: p196-neutral-flat-spatial-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/p196-neutral-flat-spatial-evidence\n          include-hidden-files: true\n          compression-level: 0\n          if-no-files-found: warn\n          retention-days: 90\n"
+  },
+  "original_packet": {
+    "pin": "2b635b0deb3d1d2a7fa9ee2265c08eb2c7e43f24",
+    "body": {
+      "schema": "p196.spatial-hosted-preparation.v1",
+      "status": "AWAITING_INDEPENDENT_PEER_NOT_EXECUTED",
+      "base": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted",
+      "publication_base": "d66229988c3959367bc0b2c2032ca879e179b16b",
+      "target": {
+        "module": "P196.Direct196Nongrowth.Earlier000NeutralFlatSpatial",
+        "source": {
+          "bytes": 10991,
+          "sha256": "7adc2fe3edb3baf0219467f5d71234bd985cf5a477917881a9b2423bbe106185",
+          "git_blob": "bcea600c185845e51859220601469846cf1edd91"
+        },
+        "audit": {
+          "bytes": 5708,
+          "sha256": "805216984fc14c971391575b547d5ed72db97c6b9d480838887c415663407f28",
+          "git_blob": "41df0c0c518f3b76250bd18acec5bc10c38c4d38"
+        },
+        "imports": [
+          "P196.Direct196Nongrowth.Earlier000NineFourthScalar"
+        ],
+        "audit_imports": [
+          "P196.Direct196Nongrowth.Earlier000NeutralFlatSpatial"
+        ],
+        "axiom_endpoints": [
+          "P196.Direct196Nongrowth.Earlier000NeutralFlatSpatial.neutral_flat_profile",
+          "P196.Direct196Nongrowth.Earlier000NeutralFlatSpatial.neutral_flat_nine_step",
+          "P196.Direct196Nongrowth.Earlier000NeutralFlatSpatial.neutral_flat_nine_run",
+          "P196.Direct196Nongrowth.Earlier000NeutralFlatSpatial.neutral_flat_first_non_nine"
+        ],
+        "full_contract_input_counts": [
+          9,
+          10,
+          11,
+          10
+        ],
+        "independent_source_peer": {
+          "bytes": 8421,
+          "git_blob": "18c20c97eb427df484bc3cc85212630344a14410",
+          "sha1": "21b5436504df153d18d502401fb1f0d1c645bd10",
+          "sha256": "0672341b8791b3706cbc0018a39efa93edcf81b53c309d1645a700caebce4bb1"
+        },
+        "independent_source_peer_index": {
+          "bytes": 2128,
+          "git_blob": "50da1fb7e7770a09d5f3fc57967f1a79890aed81",
+          "sha1": "313addb6c7a0fecf0fcac33e2218281ff92789cf",
+          "sha256": "cd5dfcfab66ac18b6352dd65026afce5e91847e6784790bb906505a5036e4af9"
+        },
+        "source_dag": {
+          "bytes": 3132,
+          "git_blob": "18bfaeb6ab2de8c8fa346bb10ddfe8470f0514a8",
+          "sha1": "d44e08b91f3908d664112027f9f4ca0c335da0b6",
+          "sha256": "19bda66b21742da169a555be90e0722614cf4738bb2ea39094c6d08ebf8f06cf"
+        },
+        "native_acceptance": null
+      },
+      "selected": {
+        "runner": {
+          "git_blob": "db8d9c7961ddef7d57369e80f840d9e751e25c7c",
+          "computed_git_blob": "db8d9c7961ddef7d57369e80f840d9e751e25c7c",
+          "sha256": "2b2f602fc91e5038186c724d0d14036a8a12f3f9e551f63fcad0042d6925bcb6",
+          "bytes": 33165,
+          "readback": "EXACT",
+          "storage": "authorized_existing_GitHub_blob_API"
+        },
+        "manifest": {
+          "git_blob": "38709d84987cf9df9804cd70ebc0d25bee95ab93",
+          "computed_git_blob": "38709d84987cf9df9804cd70ebc0d25bee95ab93",
+          "sha256": "7eabc812ce8752a96e13262bbcb52d086d2740ab61748cb87fb7ae509a33ebb6",
+          "bytes": 16998,
+          "readback": "EXACT",
+          "storage": "authorized_existing_GitHub_blob_API"
+        },
+        "workflow": {
+          "git_blob": "1575a06340faf5d19dd11fd6a67fc32d3ca69940",
+          "computed_git_blob": "1575a06340faf5d19dd11fd6a67fc32d3ca69940",
+          "sha256": "9b1a2188b426eb579bdf1014650552acf5664652415b16ab5dad854f1736bf61",
+          "bytes": 3954,
+          "readback": "EXACT",
+          "storage": "authorized_existing_GitHub_blob_API"
+        },
+        "cache": {
+          "git_blob": "2f9ae8781061d59b93511530a03649d88da85579",
+          "computed_git_blob": "2f9ae8781061d59b93511530a03649d88da85579",
+          "sha256": "5022fafbc71b99b89997027d9649561f241e03985f7a3e7b73ee4541de804bec",
+          "bytes": 2388,
+          "readback": "EXACT",
+          "storage": "authorized_existing_GitHub_blob_API"
+        }
+      },
+      "prepared_roster": {
+        "git_blob": "73bdf8cfcc2b3c5e8a5690d47ffe5cefcd052e31",
+        "computed_git_blob": "73bdf8cfcc2b3c5e8a5690d47ffe5cefcd052e31",
+        "sha256": "023cf06b33a8413f32014a2125fe5eef1163be0e4e6d7e650ca181579ee49397",
+        "bytes": 11639,
+        "readback": "EXACT",
+        "storage": "authorized_existing_GitHub_blob_API"
+      },
+      "files": [
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/NeutralFlatSpatialHosted.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "db8d9c7961ddef7d57369e80f840d9e751e25c7c",
+          "identity": {
+            "bytes": 33165,
+            "sha256": "2b2f602fc91e5038186c724d0d14036a8a12f3f9e551f63fcad0042d6925bcb6",
+            "git_blob": "db8d9c7961ddef7d57369e80f840d9e751e25c7c"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/Manifest.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "38709d84987cf9df9804cd70ebc0d25bee95ab93",
+          "identity": {
+            "bytes": 16998,
+            "sha256": "7eabc812ce8752a96e13262bbcb52d086d2740ab61748cb87fb7ae509a33ebb6",
+            "git_blob": "38709d84987cf9df9804cd70ebc0d25bee95ab93"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/Workflow.template.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1575a06340faf5d19dd11fd6a67fc32d3ca69940",
+          "identity": {
+            "bytes": 3954,
+            "sha256": "9b1a2188b426eb579bdf1014650552acf5664652415b16ab5dad854f1736bf61",
+            "git_blob": "1575a06340faf5d19dd11fd6a67fc32d3ca69940"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/BlobCacheIndex.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2f9ae8781061d59b93511530a03649d88da85579",
+          "identity": {
+            "bytes": 2388,
+            "sha256": "5022fafbc71b99b89997027d9649561f241e03985f7a3e7b73ee4541de804bec",
+            "git_blob": "2f9ae8781061d59b93511530a03649d88da85579"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/ControlInputs.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "96b9440c964e882ee9cd0b0c32e62dafd262a0f4",
+          "identity": {
+            "bytes": 141701,
+            "sha256": "6d07d01924eb9a18b5e07aff03e3805740130d1e780d6434252c31cb644bbdfd",
+            "git_blob": "96b9440c964e882ee9cd0b0c32e62dafd262a0f4"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/CachedInputs.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0663a9fc8ef2b328b552c0b98fbe4f286cc70eff",
+          "identity": {
+            "bytes": 223529,
+            "sha256": "955a788ea1448923e9e374184652da2e706f330a5d99841dceeb629f7c6bc831",
+            "git_blob": "0663a9fc8ef2b328b552c0b98fbe4f286cc70eff"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/ComparisonIntent.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e1aae31020e690b2343add363ff682d6dbfd7846",
+          "identity": {
+            "bytes": 3019,
+            "sha256": "ca345f953f9b86a48b464a38fd940d110b22af9638b2c7113c6dc339c29c4681",
+            "git_blob": "e1aae31020e690b2343add363ff682d6dbfd7846"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/OriginalInspector.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "19c65fa77495de94a0b9c09eafc785740f696a5d",
+          "identity": {
+            "bytes": 10477,
+            "sha256": "cabee3388343e25d1764f152467e46cbce7e7768801a181c11db1815c8b73777",
+            "git_blob": "19c65fa77495de94a0b9c09eafc785740f696a5d"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/SelectedInspector.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "52c42087055037e23de6c5d5c0df48d663d97d7a",
+          "identity": {
+            "bytes": 10477,
+            "sha256": "8244ed069a3e10bfeae2f1fa42175abcb57629f2a1d53c9045f5d3c80547404d",
+            "git_blob": "52c42087055037e23de6c5d5c0df48d663d97d7a"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/ObserverParseFailure.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5a6e88f52c6ddc7a661a54dfd2f6eeb9685e0c98",
+          "identity": {
+            "bytes": 676,
+            "sha256": "fac8d22e1b36f44679c0d8f9540d65a6c7e5af585d3e509502538e99b9c9f136",
+            "git_blob": "5a6e88f52c6ddc7a661a54dfd2f6eeb9685e0c98"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/FirstComparison.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3445a4f1d0df93cba763a0d4da808e4c9d26c857",
+          "identity": {
+            "bytes": 6063,
+            "sha256": "5fa7c8569de7397a0986ba72a4b2fa9b204e85810db849ce2b3fd50e784d1053",
+            "git_blob": "3445a4f1d0df93cba763a0d4da808e4c9d26c857"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/WorkflowInverseCompletion.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2723e190fa69900bcbbad1a71a92aec33ed88e90",
+          "identity": {
+            "bytes": 5161,
+            "sha256": "3f897b6402bb9446cc8f77552927ac0ebbe4c8482b9f03019d6a2c345844a8c4",
+            "git_blob": "2723e190fa69900bcbbad1a71a92aec33ed88e90"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/AuthorReview.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2b787b96cc187d11bdd8d86326f0f68307408130",
+          "identity": {
+            "bytes": 6692,
+            "sha256": "a6b10cbc3d4d84bf03ec5e54af2ca9d15d5f8d8ae7805107710f0d2586666acd",
+            "git_blob": "2b787b96cc187d11bdd8d86326f0f68307408130"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5dcc25c462ad22bdb6a837b7b510d5c52212f511",
+          "identity": {
+            "bytes": 1997,
+            "sha256": "9e2c5381dd0511ac29426270ab3dbad1bd5b52eec35c4ab0c9d5e4c822196815",
+            "git_blob": "5dcc25c462ad22bdb6a837b7b510d5c52212f511"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/ExistingSourcePeer.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "18c20c97eb427df484bc3cc85212630344a14410",
+          "identity": {
+            "bytes": 8421,
+            "sha256": "0672341b8791b3706cbc0018a39efa93edcf81b53c309d1645a700caebce4bb1",
+            "git_blob": "18c20c97eb427df484bc3cc85212630344a14410"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/ExistingSourcePeerIndex.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "50da1fb7e7770a09d5f3fc57967f1a79890aed81",
+          "identity": {
+            "bytes": 2128,
+            "sha256": "cd5dfcfab66ac18b6352dd65026afce5e91847e6784790bb906505a5036e4af9",
+            "git_blob": "50da1fb7e7770a09d5f3fc57967f1a79890aed81"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/ExistingSourceDAG.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "18bfaeb6ab2de8c8fa346bb10ddfe8470f0514a8",
+          "identity": {
+            "bytes": 3132,
+            "sha256": "19bda66b21742da169a555be90e0722614cf4738bb2ea39094c6d08ebf8f06cf",
+            "git_blob": "18bfaeb6ab2de8c8fa346bb10ddfe8470f0514a8"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/ExistingStreamingDriverPeer.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b41f9cd4f4bd3668ade5b656286eb391bb2d0eb7",
+          "identity": {
+            "bytes": 4441,
+            "sha256": "d082df02207822db9edd2949f05f6b9d77217ea19047a5636f2a1775ed6480d5",
+            "git_blob": "b41f9cd4f4bd3668ade5b656286eb391bb2d0eb7"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/blob-cache/bcea600c185845e51859220601469846cf1edd91.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bcea600c185845e51859220601469846cf1edd91",
+          "identity": {
+            "bytes": 10991,
+            "sha256": "7adc2fe3edb3baf0219467f5d71234bd985cf5a477917881a9b2423bbe106185",
+            "git_blob": "bcea600c185845e51859220601469846cf1edd91"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/blob-cache/41df0c0c518f3b76250bd18acec5bc10c38c4d38.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "41df0c0c518f3b76250bd18acec5bc10c38c4d38",
+          "identity": {
+            "bytes": 5708,
+            "sha256": "805216984fc14c971391575b547d5ed72db97c6b9d480838887c415663407f28",
+            "git_blob": "41df0c0c518f3b76250bd18acec5bc10c38c4d38"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/blob-cache/fc6315a812dd8905164073197ae289cf51a753ba.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fc6315a812dd8905164073197ae289cf51a753ba",
+          "identity": {
+            "bytes": 7558,
+            "sha256": "e40ab9bc0608df286aba4209a86baefcb723a0129882b16f9fe48fe1b9d69034",
+            "git_blob": "fc6315a812dd8905164073197ae289cf51a753ba"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/blob-cache/8271138e0f372973628ad56c744a4036a24c0ac3.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8271138e0f372973628ad56c744a4036a24c0ac3",
+          "identity": {
+            "bytes": 153956,
+            "sha256": "f55ecf610ccc5ffbc727808721737f660cb3496b05321df78f33d9f26fcce08c",
+            "git_blob": "8271138e0f372973628ad56c744a4036a24c0ac3"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/blob-cache/44485d7863d8f066b363706dcf39569b578d6478.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "44485d7863d8f066b363706dcf39569b578d6478",
+          "identity": {
+            "bytes": 5193,
+            "sha256": "edd7209c645ffd9f9823e7165e2f336418d21b41e9bb5e0d456165cf031cf741",
+            "git_blob": "44485d7863d8f066b363706dcf39569b578d6478"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/blob-cache/614fd313d9ee8ef9744692255eb45f780f525844.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "614fd313d9ee8ef9744692255eb45f780f525844",
+          "identity": {
+            "bytes": 3961,
+            "sha256": "e13d8df8509c29cd075fd0a57fee4d84380af82064b7dff52c62894c0c61a54b",
+            "git_blob": "614fd313d9ee8ef9744692255eb45f780f525844"
+          }
+        },
+        {
+          "path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/blob-cache/98965858a122ac78b68a0e7acb341711fab37105.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "98965858a122ac78b68a0e7acb341711fab37105",
+          "identity": {
+            "bytes": 980,
+            "sha256": "0e565aecce24a0fc543bcf94da8578e4ee5aa2a300e08b8002cfd2b0a576c83f",
+            "git_blob": "98965858a122ac78b68a0e7acb341711fab37105"
+          }
+        }
+      ],
+      "reserved_review_path": "research/checkpoints/serotine90-zero-gap-predecessor/neutral-flat-spatial-hosted/IndependentReview.json",
+      "first": {
+        "git_blob": "3445a4f1d0df93cba763a0d4da808e4c9d26c857",
+        "computed_git_blob": "3445a4f1d0df93cba763a0d4da808e4c9d26c857",
+        "sha256": "5fa7c8569de7397a0986ba72a4b2fa9b204e85810db849ce2b3fd50e784d1053",
+        "bytes": 6063,
+        "readback": "EXACT",
+        "storage": "authorized_existing_GitHub_blob_API"
+      },
+      "focused": {
+        "git_blob": "2723e190fa69900bcbbad1a71a92aec33ed88e90",
+        "computed_git_blob": "2723e190fa69900bcbbad1a71a92aec33ed88e90",
+        "sha256": "3f897b6402bb9446cc8f77552927ac0ebbe4c8482b9f03019d6a2c345844a8c4",
+        "bytes": 5161,
+        "readback": "EXACT",
+        "storage": "authorized_existing_GitHub_blob_API"
+      },
+      "author": {
+        "git_blob": "2b787b96cc187d11bdd8d86326f0f68307408130",
+        "computed_git_blob": "2b787b96cc187d11bdd8d86326f0f68307408130",
+        "sha256": "a6b10cbc3d4d84bf03ec5e54af2ca9d15d5f8d8ae7805107710f0d2586666acd",
+        "bytes": 6692,
+        "readback": "EXACT",
+        "storage": "authorized_existing_GitHub_blob_API"
+      },
+      "input_packets": {
+        "controls": {
+          "git_blob": "96b9440c964e882ee9cd0b0c32e62dafd262a0f4",
+          "computed_git_blob": "96b9440c964e882ee9cd0b0c32e62dafd262a0f4",
+          "sha256": "6d07d01924eb9a18b5e07aff03e3805740130d1e780d6434252c31cb644bbdfd",
+          "bytes": 141701,
+          "readback": "EXACT",
+          "storage": "authorized_existing_GitHub_blob_API"
+        },
+        "cache": {
+          "git_blob": "0663a9fc8ef2b328b552c0b98fbe4f286cc70eff",
+          "computed_git_blob": "0663a9fc8ef2b328b552c0b98fbe4f286cc70eff",
+          "sha256": "955a788ea1448923e9e374184652da2e706f330a5d99841dceeb629f7c6bc831",
+          "bytes": 223529,
+          "readback": "EXACT",
+          "storage": "authorized_existing_GitHub_blob_API"
+        }
+      },
+      "activation_owner": "Root only; existing branch/workflow; no activation performed",
+      "native_absence_authority": "Root must confirm this selected source is not in its native gate journal.",
+      "scope": {
+        "restored_project_providers": 3,
+        "new_modules": 1,
+        "new_endpoints": 4,
+        "new_gates": 3
+      },
+      "unknown_unselected_session": 42088,
+      "prepared_native_calls": 0,
+      "prepared_ref_mutations": 0
+    }
+  },
+  "first": {
+    "schema": "p196.spatial-original-data-peer-first.v1",
+    "status": "STATIC_CONTROL_REVIEW_PASS_NO_EXECUTION",
+    "script": "f8256bf7050126545ce92f4f159b92475c25f105",
+    "workflow": "aef4f8c5a846450ffc57a223052e47db84cf0d00",
+    "plan": "a0815e215be318be7eb4ef1dbb6b5a717d5fe534",
+    "checks": [
+      {
+        "name": "exact selected UTF8 lengths",
+        "pass": true
+      },
+      {
+        "name": "fixed original run/job/artifact/head match plan",
+        "pass": true
+      },
+      {
+        "name": "fixed downloader repository/run/artifact",
+        "pass": true
+      },
+      {
+        "name": "source pin matches original target",
+        "pass": true
+      },
+      {
+        "name": "audit pin matches original target",
+        "pass": true
+      },
+      {
+        "name": "receipt module and original head authenticated",
+        "pass": true
+      },
+      {
+        "name": "receipt source/audit identities authenticated",
+        "pass": true
+      },
+      {
+        "name": "exact one failed compile stage boundary",
+        "pass": true
+      },
+      {
+        "name": "compiler log tied to original stage identity",
+        "pass": true
+      },
+      {
+        "name": "source path agrees with original driver",
+        "pass": true
+      },
+      {
+        "name": "audit path agrees with original driver",
+        "pass": true
+      },
+      {
+        "name": "RESULT and compile log/json agree with original driver",
+        "pass": true
+      },
+      {
+        "name": "native directory bound by original wrapper",
+        "pass": true
+      },
+      {
+        "name": "wrapper log path is exact original command log",
+        "pass": true
+      },
+      {
+        "name": "original artifact uploads evidence root",
+        "pass": true
+      },
+      {
+        "name": "exact four copied text members",
+        "pass": true
+      },
+      {
+        "name": "Python imports only hashlib/json/os/pathlib",
+        "pass": true
+      },
+      {
+        "name": "no Python process/network/dynamic-code invocation",
+        "pass": true
+      },
+      {
+        "name": "resolved regular file containment and final symlink rejection",
+        "pass": true
+      },
+      {
+        "name": "fresh distinct output directory",
+        "pass": true
+      },
+      {
+        "name": "fixed member and total text limits",
+        "pass": true
+      },
+      {
+        "name": "strict exact UTF8 roundtrip and byte copy",
+        "pass": true
+      },
+      {
+        "name": "stdout exact JSON text and identities",
+        "pass": true
+      },
+      {
+        "name": "original and export commits recorded separately",
+        "pass": true
+      },
+      {
+        "name": "minimal read-only permissions",
+        "pass": true
+      },
+      {
+        "name": "existing branch/path/concurrency",
+        "pass": true
+      },
+      {
+        "name": "exact script and checkout authentication",
+        "pass": true
+      },
+      {
+        "name": "compact upload separate from originals",
+        "pass": true
+      },
+      {
+        "name": "no original source write target",
+        "pass": true
+      },
+      {
+        "name": "zero native/provider operation boundary",
+        "pass": true
+      }
+    ],
+    "pass": 30,
+    "total": 30,
+    "python_execution": 0,
+    "native": 0,
+    "artifact_extraction": 0,
+    "activation": 0
+  },
+  "runtime_reset": "The Functions store was replaced during the first pure comparison dispatch, before any comparison result or external publication from that call. Exact fixed Git inputs were fetched again. No candidate change, native attempt or extraction occurred."
+}
