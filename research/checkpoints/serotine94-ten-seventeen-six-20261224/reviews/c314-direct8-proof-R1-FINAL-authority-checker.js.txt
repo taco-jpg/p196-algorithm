@@ -1,0 +1,57 @@
+function verifyBPProofR1FinalAuthority(input,U){
+const checks=[],c=(name,p)=>{checks.push({name,pass:p===true});if(p!==true)throw Error("BP final authority: "+name);},eq=(a,b)=>U.eq(a,b);
+const B=input.boxes;
+function auth(name){const b=B[name];c(name+" complete bytes authenticated",!!b&&typeof b.raw==="string"&&U.bytes(b.raw)===b.pin.bytes&&U.git(b.raw)===b.pin.blob&&U.sha256(b.raw)===b.pin.sha256);return b.raw;}
+function read(name){return JSON.parse(auth(name));}
+const W=read("whole"),Q=read("whole_recipe"),R=read("recovery"),AR=read("author_result"),I=read("input_spec"),J=read("manifest_index"),DG=read("diagnostic"),A=read("assembly"),WF=auth("workflow"),D=read("data"),H=read("handoff"),BR=read("builder_recipe"),builder=auth("builder"),checker=auth("whole_checker"),oldChecker=auth("old_whole_checker"),C=read("checker_conservation"),failed=read("failed_invocation");
+const expectedNames=["handoff","proposal","controls","selection_overlay","runner","workflow_template","conservation","manifest_projection","projection_index","parent_delta","old_manifest","DATA","builder"];
+c("root invocation exact13 names",[Q.input_boxes,I.exact_input_pins,AR.input_pins,A.input_pins,W.input_pins].every(x=>eq(Object.keys(x).sort(),[...expectedNames].sort())));
+c("BP genuine DATA446",D.schema==="P196_C313_DIRECT8_PROOF_R1_GENUINE_DATA_V1"&&D.reviewer==="/root/boundary_physical"&&D.genuine_independent_DATA===true&&D.all_checks_pass===true&&D.check_count===446&&D.blocking_findings.length===0&&D.subject_corrections.length===0);
+c("actual builder frozen66bc",B.builder.pin.blob==="66bcffe772dadf3bb766fca474175f23566de4fe"&&eq(I.builder,B.builder.pin)&&eq(R.actual_builder,B.builder.pin)&&eq(Q.input_boxes.builder,B.builder.pin));
+c("exact complete actual recipe",eq(I.recipe,B.builder_recipe.pin)&&eq(R.actual_builder_recipe,B.builder_recipe.pin)&&BR.expected_input_pins.DATA===null);
+for(const n of expectedNames){const want=n==="DATA"?B.data.pin:BR.expected_input_pins[n];c("exact actual input "+n,[Q.input_boxes,I.exact_input_pins,AR.input_pins,A.input_pins,W.input_pins].every(x=>eq(x[n],want)));}
+c("actual genuine DATA joins",eq(I.genuine_DATA,B.data.pin)&&eq(R.data_review,B.data.pin)&&eq(A.independent_DATA,B.data.pin));
+c("whole checker selectedR1 exact",B.whole_checker.pin.blob==="eb08a6b5fbec3c141160153d739f08433c4be55e"&&eq(Q.checker,B.whole_checker.pin)&&eq(Q.old_checker,B.old_whole_checker.pin)&&eq(Q.reviewer_only_conservation,B.checker_conservation.pin));
+c("whole checker helper exact",U.git(input.integrity_source)===Q.integrity_helper.blob&&U.bytes(input.integrity_source)===Q.integrity_helper.bytes&&U.sha256(input.integrity_source)===Q.integrity_helper.sha256);
+c("whole checker execution source attribution",Q.checker_author==="/root/boundary_physical"&&Q.executor==="/root"&&W.checker_author==="/root/boundary_physical"&&W.executor==="root"&&W.genuine_independent_checker===true);
+c("whole208 result complete",W.all_checks_pass===true&&W.check_count===208&&W.complete_check_results.length===208&&W.complete_check_results.every(x=>x.pass===true)&&Q.checks===208);
+c("root author146 separate",AR.author==="verification_route"&&AR.executor==="root"&&AR.all_checks_pass===true&&AR.check_count===146&&AR.complete_check_results.length===146&&AR.complete_check_results.every(x=>x.pass===true));
+c("whole result recipe exact",eq(Q.independent_result,B.whole.pin)&&eq(R.whole_independent_result,B.whole.pin)&&eq(R.whole_independent_recipe,B.whole_recipe.pin));
+c("author result joins exact",eq(Q.author_result,B.author_result.pin)&&eq(R.author_result,B.author_result.pin));
+c("same149 explicit extras",Q.extra_pins.length===149&&I.extra_pins_before_this_record.length===148&&eq(Q.extra_pins,[...I.extra_pins_before_this_record,B.input_spec.pin])&&eq(Q.extra_pins,A.complete_explicit_extra_pins)&&eq(Q.extra_pins,AR.explicit_extra_pins));
+c("same3 output identities",eq(Q.outputs,R.actual_outputs)&&eq(Q.outputs,W.output_pins)&&eq(Q.outputs,AR.output_pins)&&eq(Q.outputs.assembly,B.assembly.pin)&&eq(Q.outputs.workflow,B.workflow.pin));
+c("same actual output paths",eq(Q.paths,BR.output_paths)&&eq(Q.paths,I.output_paths)&&eq(Q.paths,A.output_paths));
+c("same scope",eq(W.scope,H.scope)&&eq(A.scope,H.scope)&&eq(AR.scope,H.scope)&&eq(R.scope,H.scope)&&H.scope.fresh_modules===8&&H.scope.endpoints===21&&H.scope.explicit_inputs===326&&H.scope.runtime_originals===10);
+c("same base changes and counts",eq(AR.complete_changes,W.complete_expected_changes)&&eq(AR.counts,W.counts)&&eq(R.pre_post_counts,W.counts)&&eq(W.counts,{ADD:240,MOD:3,DEL:0,managed:15178,manifest_files:15174}));
+c("actual fixed parent exact",eq(W.actual_parent,R.parent)&&eq(A.actual_parent,R.parent)&&eq(I.actual_parent,{commit:R.parent.commit,tree:R.parent.tree})&&R.parent.commit==="6904bf5cb8120efdb69ba372ae91c4e7c7cb5f23"&&R.parent.tree==="72ec55d130159cb813db265d88889ffe7ac7e90e");
+c("whole byte reconstruction and inverses",W.old_manifest_byte_inverse===true&&W.whole_actual_manifest_byte_reconstruction===true&&W.workflow_byte_inverse===true&&AR.old_manifest_byte_inverse===true);
+c("old complete manifest pin",eq(A.historical_manifest,W.input_pins.old_manifest)&&eq(AR.old_manifest_recovered_pin,W.input_pins.old_manifest)&&W.input_pins.old_manifest.blob==="b9067d7b48afbaf7bb292977f0795ed0c34c01a2");
+c("historical and actual ordering explicit",W.binding_digest_encodings.historical_saved_delta.includes("localeCompare")&&W.binding_digest_encodings.actual_outputs_and_expected_bindings.includes("ASCII"));
+c("conserved whole reviewer versions",C.complete_old_checker===oldChecker&&C.complete_selected_checker===checker&&C.edits.length===5);
+let forward=oldChecker;for(const e of C.edits){c("reviewer forward unique "+e.index,forward.split(e.before).length===2);forward=forward.replace(e.before,e.after);}c("reviewer whole forward exact",forward===checker);
+let inverse=checker;for(const e of [...C.edits].reverse()){c("reviewer inverse unique "+e.index,inverse.split(e.after).length===2);inverse=inverse.replace(e.after,e.before);}c("reviewer whole inverse exact",inverse===oldChecker);
+c("original failed invocation retained",eq(Q.original_failed_invocation,B.failed_invocation.pin)&&eq(R.historical_checker_failure,B.failed_invocation.pin)&&Q.invocations.original_failed===1&&Q.invocations.selected_R1===1&&failed.independent_actual_review_passed===false);
+c("historical order diagnostic exact",eq(Q.historical_order_diagnostic,B.diagnostic.pin)&&DG.all_three_exact===true&&DG.subject_changes===false&&DG.originals_acquired===0&&DG.base.rows===14844&&DG.parent.rows===14938&&DG.carry.rows===15037&&[DG.base,DG.parent,DG.carry].every(x=>x.actual===x.expected));
+c("no subject output correction",C.subject_source_changes===0&&C.controller_changes===0&&C.output_changes===0);
+const selected=H.selected_output_pins;c("all8 controller output identities retained",eq(A.selected_outputs,selected)&&eq(D.reviewed_output_pins,selected)&&Object.keys(selected).length===8);
+c("reviewed subjects match DATA",eq(D.reviewed_handoff,B.handoff.pin)&&eq(D.reviewed_constructor,H.constructor)&&eq(D.reviewed_proposal,selected.proposal));
+const mods=[".github/workflows/serotine94-ten-seventeen-one.yml","research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json","research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py"].sort();
+c("three operative aliases only",eq([...A.prescribed_operational_modifications].sort(),mods));
+c("old five alias preimages retained",A.exact_old_operative_preimages.length===5&&new Set(A.exact_old_operative_preimages.map(x=>x.path)).size===5);
+c("READY registry literal",A.unchanged_operational_aliases.length===2&&A.unchanged_operational_aliases[0].selected.blob==="6aaa426881d8234f4b9954048fa80b6e5b67cf92"&&A.unchanged_operational_aliases[1].selected.blob==="1825a6eec35c175db9adb8486951098bff50420e");
+c("manifest four self exclusions",A.manifest_self_exclusions.length===4&&new Set(A.manifest_self_exclusions).size===4&&A.manifest_self_exclusions.includes(Q.paths.manifest)&&A.manifest_self_exclusions.includes(Q.paths.workflow));
+const L=A.literal_controls,P=L.resource_policy;
+c("literal prior function bodies and proof loop",L.old_runner_functions===69&&L.old_validator_functions===14&&L.proof_loop_bytes===3310&&L.proof_loop_sha256==="57eb567646f59dfd1fabed3f99ae82c394cfb71ffc4a162b9bd2e1d6e4724e10");
+c("unchanged hard resource policy",P.maximum_address_space_bytes===8589934592&&P.per_stage_wall_seconds===1200&&P.affinity_cpus===1&&P.lean_threads===1);
+c("no accepted-original rebuild or replay",P.accepted_dependency_source_rebuilds===0&&P.accepted_dependency_kernel_replays===0&&P.project_lake_build_commands===0&&P.canonical_verifier_commands===0);
+c("manifest index exact whole identity",eq(J.whole,Q.outputs.manifest)&&eq(Q.new_manifest_readback_index,B.manifest_index.pin)&&eq(R.manifest_ordinary_parts,B.manifest_index.pin)&&J.total_bytes===9032613&&J.parts.length===13);
+let cursor=0;for(let n=0;n<J.parts.length;n++){const p=J.parts[n];c("manifest transport piece "+(n+1),p.index===n+1&&p.byte_start===cursor&&p.byte_end_exclusive===cursor+p.bytes&&p.bytes===(n===12?632613:700000));cursor+=p.bytes;}
+c("manifest whole contiguous coverage",cursor===J.whole.bytes);
+c("readback attribution retained",J.direct_whole_blob_create_git_sha_confirmed===true&&J.all_part_full_readbacks_exact===true&&J.reconstructed_whole_literal_exact===true&&J.direct_whole_blob_fetch_result==="Transport closed before content; no direct full-readback claim"&&J.changes_to_selected_manifest===false);
+const clean=p=>({path:p.path,blob:p.blob,bytes:p.bytes,sha256:p.sha256}),post=R.inert_post_manifest_pins;
+c("declared22 postmanifest rows",post.length===22&&new Set(post.map(x=>x.path)).size===22&&eq(post.slice(0,13),J.parts.map(clean))&&eq(post[13],B.manifest_index.pin));
+c("recovery only23rd inert addition",R.this_recovery_is_one_additional_inert_file===true&&eq(R.expected_git_changes_before_this_recovery,{ADD:262,MOD:3,DEL:0})&&!post.some(x=>x.path===B.recovery.pin.path));
+const template=input.workflow_template_raw,marker="__P196_MANIFEST_SHA256__";c("one workflow manifest marker",template.split(marker).length===2);c("whole workflow exact forward inverse",template.replace(marker,Q.outputs.manifest.sha256)===WF&&WF.replace(Q.outputs.manifest.sha256,marker)===template);
+c("whole checker native boundary",W.Python===false&&W.Lean===false&&W.native===false&&W.original_endpoint_calls===0&&W.opaque_acquisitions===0&&W.ref_actions===0);
+return{schema:"P196_C314_PROOF_R1_FINAL_AUTHORITY_JOIN_V1",reviewer:"/root/boundary_physical",check_count:checks.length,all_checks_pass:true,complete_check_results:checks,input_pins:Object.fromEntries(Object.entries(B).map(([n,b])=>[n,b.pin])),root_executed_independent_whole_count:208,root_author_count_separate:146,selected_outputs:Q.outputs,scope:H.scope,base_counts:W.counts,postmanifest_count:23,metadata_required_externally:true,full_repository_path_census:false,whole_old_and_new_manifest_hydration_by:"root",BP_whole_manifest_reexecution:false,subject_corrections:[],blocking_findings:[],native:false,original_endpoint_calls:0,opaque_acquisitions:0,ref_actions:0};
+}

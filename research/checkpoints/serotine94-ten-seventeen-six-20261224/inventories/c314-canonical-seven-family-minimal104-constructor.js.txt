@@ -1,0 +1,116 @@
+function buildCanonicalSevenFamilyImportPlan(input,U) {
+  const prefix=input.prefix, boxes=input.boxes, checks=[], J={};
+  const required=["family_packet","canonical7811_contract","audit741","audit7811","legacy18_plan","legacy18_peer_H","current279_join","native_donor_overlay","current277_projection","clock_contract","clock_peer","canonical7811_peer_H","family_peer_H"];
+  function check(label,ok,detail=null){checks.push({label,pass:!!ok,detail});if(!ok)throw new Error(label);}
+  function pin(p){if(!p||typeof p!=="object")throw new Error("missing pin");const x={};if(p.path)x.path=p.path;x.blob=p.blob||p.git_blob_sha||p.blob_sha;x.bytes=p.bytes;x.sha256=p.sha256;return x;}
+  function identity(raw,p,label){p=pin(p);check(label+" bytes",U.bytes(raw)===p.bytes);check(label+" Git",U.git(raw)===p.blob);check(label+" SHA256",U.sha256(raw)===p.sha256);return p;}
+  function sameIdentity(a,b){a=pin(a);b=pin(b);return a.bytes===b.bytes&&a.sha256===b.sha256&&(!a.blob||!b.blob||a.blob===b.blob);}
+  function eq(a,b){return U.eq(a,b);}
+  const before={};
+  for(const k of required){const b=boxes[k];check("input "+k+" complete",!!b&&typeof b.raw==="string");identity(b.raw,b.pin,"input "+k);before[k]=U.sha256(b.raw);J[k]=k.startsWith("audit")?null:JSON.parse(b.raw);}
+  check("exact input keys",eq(Object.keys(boxes).sort(),required.slice().sort()));
+  const parent=J.canonical7811_contract.complete_context, fp=J.family_packet, cp=J.clock_contract, cur=J.current277_projection.values, legacy=J.legacy18_plan;
+  const roots=["CanonicalSevenFourOne","CanonicalSevenEightEleven","CanonicalSevenFourFive","CanonicalSevenFourEightFamily"].map(x=>"P196.Direct196Nongrowth."+x);
+  const parseImports=s=>[...s.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);
+  const catalog=new Map(), parentIndex=new Map(), normalized=new Map(), sourceBodies=new Map();
+  for(let i=0;i<parent.nodes.length;i++){const n=parent.nodes[i];check("parent unique "+n.module,!catalog.has(n.module));catalog.set(n.module,n);parentIndex.set(n.module,i);}
+  for(const row of fp.public_endpoints){
+    const short=row.module.split(".").pop(), source=fp.selected_complete_sources[short], audit=fp.selected_complete_audits[short];
+    identity(source,row.source,"new source "+row.module);identity(audit,row.audit,"new audit "+row.module);
+    check("new module absent from parent "+row.module,!catalog.has(row.module));
+    const n={module:row.module,source:row.source,imports:parseImports(source),complete_source:source,status:"SOURCE_ONLY_NOT_RUN"};
+    catalog.set(row.module,n);sourceBodies.set(row.module,source);
+  }
+  for(const [m,n] of catalog){const source=n.source||n.pin, imports=n.imports||n.direct_imports||parent.project_edges.filter(e=>e.from===m).map(e=>e.to);
+    const body=n.complete_source||n.complete_text||null;
+    normalized.set(m,{module:m,source:pin(source),object:n.object?pin(n.object):null,imports:imports.slice(),historical_status:n.status||null,origin:parentIndex.has(m)?{input:"canonical7811_contract",json_pointer:"/complete_context/nodes/"+parentIndex.get(m)}:{input:"family_packet",json_pointer:"/selected_complete_sources/"+m.split(".").pop()}});
+    if(body!==null)sourceBodies.set(m,body);
+  }
+  for(const ref of fp.source_reference_bodies){identity(ref.complete_source,ref.pin,"reference source "+ref.module);check("reference source identity "+ref.module,sameIdentity(ref.pin,normalized.get(ref.module).source));sourceBodies.set(ref.module,ref.complete_source);}
+  identity(cp.complete_source,cp.source,"clock source");identity(cp.complete_audit,cp.audit,"clock audit");sourceBodies.set(cp.module,cp.complete_source);
+  const state=new Map(), order=[], missing=[], external=[], project=[];
+  function visit(m){if(!m.startsWith("P196."))return;if(!normalized.has(m)){missing.push(m);return;}if(state.get(m)===2)return;check("acyclic visit "+m,state.get(m)!==1);state.set(m,1);for(const d of normalized.get(m).imports)visit(d);state.set(m,2);order.push(m);}
+  for(const m of roots)visit(m);
+  const selected=new Set(order), nodes=order.map(m=>normalized.get(m));
+  for(const n of nodes){for(const d of n.imports){if(d.startsWith("P196."))project.push({from:n.module,to:d});else external.push({from:n.module,to:d});}
+    const body=sourceBodies.get(n.module);if(body!==undefined){identity(body,n.source,"available source "+n.module);check("available source imports "+n.module,eq(parseImports(body),n.imports));}}
+  check("no missing imports",missing.length===0);check("minimal closure 104",nodes.length===104);check("project edges 174",project.length===174);check("external edges are Std",external.length===3&&external.every(e=>e.to==="Std"));
+  for(const e of project)check("topological "+e.from+" -> "+e.to,order.indexOf(e.to)<order.indexOf(e.from));
+  check("failed direct8 source outside cone",!nodes.some(n=>n.module==="P196.Direct196Nongrowth.TwoNineEvenThirdOlderGrowth"));
+  const literalParent=parent.nodes.filter(n=>selected.has(n.module));check("literal parent subset 102",literalParent.length===102);
+  const providers=[],fresh=[], legacyModules=new Map(legacy.modules.map((n,i)=>[n.module,{n,i}]));
+  const currentMap=new Map(cur.modules.map((n,i)=>[n.module,{n,i}]));
+  for(const n of nodes){const a=currentMap.get(n.module),b=legacyModules.get(n.module);
+    if(a){
+      const d=a.n;check("selected source "+n.module,sameIdentity(n.source,d.source));if(n.object)check("selected object "+n.module,sameIdentity(n.object,d.object));
+      check("selected imports "+n.module,eq(n.imports,d.direct_imports));
+      providers.push({module:n.module,classification:"EXISTING_ORIGINAL_FROM_HISTORICAL_SELECTED277",source:n.source,object:d.object,imports:n.imports,complete_descriptor:d,descriptor_origin:{input:"current277_projection",json_pointer:"/values/modules/"+a.i},source_recompile:false,object_replay:false,new_native_acceptance:false});
+    }else if(b){
+      const d=b.n;check("legacy source "+n.module,sameIdentity(n.source,d.members.source.raw));if(n.object)check("legacy object "+n.module,sameIdentity(n.object,d.members.object.raw));check("legacy imports "+n.module,eq(n.imports,d.imports));
+      check("legacy prior gate "+n.module,typeof d.original_authority==="object"&&d.new_native_acceptance===false);
+      providers.push({module:n.module,classification:"EXISTING_ORIGINAL_LEGACY_RESTORATION_INTEGRATION_PENDING",source:n.source,object:d.members.object.raw,imports:n.imports,complete_legacy_descriptor:d,descriptor_origin:{input:"legacy18_plan",json_pointer:"/modules/"+b.i},source_recompile:false,object_replay:false,new_native_acceptance:false});
+    }else fresh.push(n);
+  }
+  check("complete partition",providers.length+fresh.length===nodes.length);
+  const existing=providers.filter(p=>p.complete_descriptor), old=providers.filter(p=>p.complete_legacy_descriptor);
+  check("original99 selected87 legacy12",providers.length===99&&existing.length===87&&old.length===12);
+  check("pending5",fresh.length===5);
+  const expectedFresh=["CanonicalSevenFourOne","ActualSuppliedTwentySixWidthClock","CanonicalSevenEightEleven","CanonicalSevenFourFive","CanonicalSevenFourEightFamily"].map(x=>"P196.Direct196Nongrowth."+x);
+  check("pending exact set",eq(fresh.map(x=>x.module).sort(),expectedFresh.slice().sort()));
+  for(const row of J.current279_join.result.matrix.filter(r=>selected.has(r.module)&&r.complete_current_descriptor)){const d=currentMap.get(row.module);check("historical279 exact row "+row.module,!!d&&eq(d.n,row.complete_current_descriptor));}
+  for(const row of J.native_donor_overlay.complete_result.rows){const d=currentMap.get(row.module), b=row.complete_existing_binding;check("PI49 existing donor projection "+row.module,!!d&&eq(d.n.source,b.source)&&eq(d.n.object,b.object)&&eq(d.n.direct_imports,b.direct_imports)&&sameIdentity(d.n.selected_source,row.selected_source)&&b.source_recompiled===false&&b.object_replayed===false);}
+  const archiveIds=new Set(),rawIds=new Set(),reportIds=new Set();
+  for(const p of existing){const d=p.complete_descriptor;for(const f of ["source","object","trace"]){if(d[f]&&(d[f].archive_id||d[f].archive))archiveIds.add(d[f].archive_id||d[f].archive);}if(d.raw_provenance&&d.raw_provenance.intake_id)rawIds.add(d.raw_provenance.intake_id);if(d.report_id)reportIds.add(d.report_id);}
+  function selectRows(rows,ids,label){const out=rows.filter(x=>ids.has(x.id));check(label+" coverage",out.length===ids.size);return out;}
+  const archives=selectRows(cur.archives,archiveIds,"archives"),rawIntakes=selectRows(cur.raw_intakes,rawIds,"RAW"),reports=selectRows(cur.reports,reportIds,"reports");
+  check("complete five archives three RAW one report",archives.length===5&&rawIntakes.length===3&&reports.length===1);
+  const groups=new Set();for(const p of old)for(const m of Object.values(p.complete_legacy_descriptor.members))if(m.transport.kind==="record_in_original_prefix")groups.add(m.transport.group);
+  const prefixes=legacy.prefix_transports.filter(x=>groups.has(x.group));check("legacy prefix group coverage",prefixes.length===groups.size);
+  const fetchMap=new Map();function fetchPin(p,role){p=pin(p);check("legacy transport pin "+role,/^[a-f0-9]{40}$/.test(p.blob)&&Number.isInteger(p.bytes)&&/^[a-f0-9]{64}$/.test(p.sha256));if(fetchMap.has(p.blob)){check("same physical transport "+p.blob,sameIdentity(fetchMap.get(p.blob).pin,p));fetchMap.get(p.blob).roles.push(role);}else fetchMap.set(p.blob,{pin:p,roles:[role]});}
+  for(const p of prefixes){if(p.parts.length)for(const q of p.parts)fetchPin(q.pin||q,"prefix:"+p.group);else fetchPin(p.logical_pin,"prefix:"+p.group);}
+  for(const p of old)for(const [kind,m]of Object.entries(p.complete_legacy_descriptor.members)){const t=m.transport;if(t.kind==="direct_source_blob")fetchPin(t.repository_publication||t.pin,p.module+":"+kind);else if(t.kind==="literal_base64_gzip_parts")for(const q of t.parts)fetchPin(q.repository_publication||q.pin,p.module+":"+kind);}
+  const physicalFetches=[...fetchMap.values()];for(const x of physicalFetches)check("legacy physical route inherited "+x.pin.blob,legacy.physical_fetches.some(p=>sameIdentity(x.pin,p.pin||p)));
+  function auditInterfaces(module,source,audit){
+    const queries=[...audit.matchAll(/^#print axioms\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);
+    const examples=[...audit.matchAll(/\bexample\b([\s\S]*?)\s*:=([\s\S]*?)(?=\n\s*(?:#print|#check|example)\b|$)/g)];
+    check("full imported audit examples "+module,examples.length===queries.length&&queries.length>0);
+    return examples.map((x,i)=>{const type=x[1].trim(),application=x[2].trim(),names=[...type.matchAll(/\(([^:()\n]+)\s*:/g)].flatMap(m=>m[1].trim().split(/\s+/)), q=queries[i],short=q.split(".").pop();
+      const escaped=short.replace(/[.*+?^$()|[\]\\]/g,"\\$&"), sm=source.match(new RegExp("\\btheorem\\s+"+escaped+"\\b([\\s\\S]*?)\\s*:="));
+      check("source public header "+q,!!sm&&sm[1].replace(/\s+/g,"")===type.replace(/\s+/g,""));
+      const ap=application.replace(/\s+/g," ").trim().replace(/^by exact /,"");check("ordered full application "+q,ap===short+" "+names.join(" ")||ap===q+" "+names.join(" "));
+      return {qualified_name:q,complete_type:type,ordered_inputs:names,explicit_inputs:names.length,ordered_application:application,qualified_axiom_query:"#print axioms "+q};
+    });
+  }
+  const auditMap=new Map([
+    ["P196.Direct196Nongrowth.CanonicalSevenFourOne",{pin:boxes.audit741.pin,raw:boxes.audit741.raw}],
+    ["P196.Direct196Nongrowth.CanonicalSevenEightEleven",{pin:boxes.audit7811.pin,raw:boxes.audit7811.raw}],
+    [cp.module,{pin:cp.audit,raw:cp.complete_audit}]
+  ]);
+  for(const e of fp.public_endpoints)auditMap.set(e.module,{pin:e.audit,raw:fp.selected_complete_audits[e.module.split(".").pop()]});
+  const pendingTargets=fresh.map(n=>{const a=auditMap.get(n.module),s=sourceBodies.get(n.module);identity(a.raw,a.pin,"target audit "+n.module);
+    const interfaces=auditInterfaces(n.module,s,a.raw),short=n.module.split(".").pop();
+    let authority;if(short==="CanonicalSevenFourOne")authority={whole_source_peer:null,status:"SEPARATE_OLD_PROOF_PEER_LOCATOR_NOT_RECOVERED",limited_new_interface_review:boxes.family_peer_H.pin};
+    else if(short==="CanonicalSevenEightEleven")authority={handoff:boxes.canonical7811_peer_H.pin,receipt:J.canonical7811_peer_H.receipt,status:"EXTERNAL_GENUINE_SOURCE_API_REVIEW"};
+    else if(short==="ActualSuppliedTwentySixWidthClock")authority={receipt:boxes.clock_peer.pin,status:"EXTERNAL_GENUINE_SOURCE_API_REVIEW",native_status_qualification:"No matching accepted object in the authenticated selected277 projection or supplied donor overlay. Pending for this plan; no global registry absence claim."};
+    else authority={handoff:boxes.family_peer_H.pin,receipt:J.family_peer_H.receipt,status:"EXTERNAL_GENUINE_SOURCE_API_REVIEW"};
+    return {module:n.module,source:n.source,audit:pin(a.pin),imports:n.imports,complete_source:s,complete_audit:a.raw,interfaces,endpoint_count:interfaces.length,full_explicit_inputs:interfaces.reduce((a,b)=>a+b.explicit_inputs,0),source_authority:authority,status:"SOURCE_ONLY_NOT_RUN",native_provider:null};
+  });
+  const endpoints=pendingTargets.reduce((s,n)=>s+n.endpoint_count,0),inputs=pendingTargets.reduce((s,n)=>s+n.full_explicit_inputs,0);
+  check("5 modules 6 endpoints 40 inputs",pendingTargets.length===5&&endpoints===6&&inputs===40);
+  check("new peer exact subject packet",sameIdentity(J.family_peer_H.subjects.research,boxes.family_packet.pin));
+  check("new peer PASS111",J.family_peer_H.genuine_independent_review===true&&J.family_peer_H.all_checks_pass===true&&J.family_peer_H.check_count===111);
+  check("clock peer exact source/audit",sameIdentity(J.clock_peer.source,cp.source)&&sameIdentity(J.clock_peer.audit,cp.audit));
+  check("clock peer genuine PASS40",J.clock_peer.genuine_independent_review===true&&J.clock_peer.all_checks_pass===true&&J.clock_peer.check_count===40);
+  check("7811 peer exact parent",sameIdentity(J.canonical7811_peer_H.selected_contract,boxes.canonical7811_contract.pin));
+  const originalSourceBindings=providers.map(p=>({module:p.module,source:p.source,object:p.object,descriptor_origin:p.descriptor_origin}));
+  const common={author:"/root/verification_route",status:"SOURCE_ONLY_IMPORT_AND_ORIGINAL_CUSTODY_PREPARATION",native:"NOT_RUN",new_native_acceptances:0,controller_changed:false};
+  const context={schema:"P196_C314_CANONICAL_SEVEN_FAMILY_MINIMAL_CONTEXT104_V1",...common,roots,nodes,project_edges:project,external_edges:external,topological_order:order,counts:{nodes:nodes.length,project_edges:project.length,external_edges:external.length,pending_modules:pendingTargets.length,original_providers:providers.length},literal_parent_records:literalParent,literal_parent_origin:boxes.canonical7811_contract.pin,new_records:fp.public_endpoints.map(e=>catalog.get(e.module)),source_body_boundary:{complete_available_bodies:nodes.filter(n=>sourceBodies.has(n.module)).map(n=>n.module),metadata_only_original_nodes:nodes.filter(n=>!sourceBodies.has(n.module)).map(n=>n.module),no_claim_of_fresh_read_or_reproof_of_all_original_sources:true},original_source_bindings:originalSourceBindings};
+  const custody={schema:"P196_C314_CANONICAL_SEVEN_FAMILY_ORIGINAL99_TRANSPORT_V1",...common,counts:{original_providers:providers.length,historical_selected277:existing.length,legacy_required:old.length,archives:archives.length,raw_intakes:rawIntakes.length,reports:reports.length,legacy_prefix_groups:prefixes.length,legacy_physical_routes:physicalFetches.length},restoration_order:order.filter(m=>providers.some(p=>p.module===m)),providers,selected277_carriers:{basis:boxes.current277_projection.pin,historical_READY:J.current277_projection.basis,readback_authority:J.current277_projection.readback_authority,archives,raw_intakes:rawIntakes,reports},legacy_transport_subset:{basis:boxes.legacy18_plan.pin,peer_handoff:boxes.legacy18_peer_H.pin,prefix_transports:prefixes,physical_routes:physicalFetches,adapter_status:"Existing eighteen-original adapter is separately source-reviewed. This twelve-original subset has not been integrated or materialized.",opaque_payload_fetched:false},existing_native_overlay:boxes.native_donor_overlay.pin,prior_current279_descriptor_join:boxes.current279_join.pin,current_runtime_selection_changed:false,provider_recompile:false,provider_replay:false};
+  const plan={schema:"P196_C314_CANONICAL_SEVEN_FAMILY_FUTURE_NATIVE_PLAN_V1",...common,roots,pending_targets:pendingTargets,counts:{pending_modules:pendingTargets.length,endpoints,full_explicit_inputs:inputs,context_nodes:nodes.length,project_edges:project.length,original_providers:providers.length,historical_selected277:existing.length,legacy_originals:old.length},compile_order:order.filter(m=>fresh.some(n=>n.module===m)),original_restore_only_order:custody.restoration_order,missing_source_pins:[],missing_audit_pins:[],missing_original_source_object_custody:[],qualified_source_peer_gaps:[{module:"P196.Direct196Nongrowth.CanonicalSevenFourOne",status:"Separate old whole-proof review locator not recovered; PI111 checks its interface only."}],clock_classification:"Pending for this exact plan. An authenticated matching existing object may replace this target only through an explicit later custody overlay.",actual_execution_selected:false,required_before_execution:["Resolve or explicitly review the old CanonicalSevenFourOne whole-source peer gap.","Bind exact provider transport integration and review it separately.","Perform whole controller DATA and actual candidate FINAL before any native action."],fixed_contexts_unchanged:true,current_retry8_changed:false,failed_direct8_module_not_in_this_cone:true};
+  for(const k of required)check("input retained "+k,U.sha256(boxes[k].raw)===before[k]);
+  const conservation={schema:"P196_C314_CANONICAL_SEVEN_FAMILY_LITERAL_CLOSURE_CONSERVATION_V1",...common,parent:boxes.canonical7811_contract.pin,parent_counts:{nodes:parent.nodes.length,project_edges:parent.project_edges.length},selected_parent_indices:literalParent.map(n=>parentIndex.get(n.module)),selected_parent_records_sha256:U.sha256(U.canonical(literalParent)),appended_new_modules:fp.public_endpoints.map(n=>n.module),selected_original_descriptor_locators:providers.map(p=>({module:p.module,...p.descriptor_origin})),no_parent_record_rewrite:true,no_original_status_reinterpretation:true,pending_status_overlay_only:true,all_input_raw_hashes:before,source_originals_reproof:false,opaque_body_reads:false,original_endpoint_calls:0,native_calls:0};
+  const results={schema:"P196_C314_CANONICAL_SEVEN_FAMILY_AUTHOR_RESULT_V1",author:"/root/verification_route",check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),complete_check_results:checks,scope:plan.counts,limitations:["Metadata/source-interface and custody construction only.","No new proof review of existing source bodies.","No Lean/Python/native/original/opaque/ref action.","Separate old CanonicalSevenFourOne whole-proof peer remains qualified."]};
+  const values={context,custody,plan,conservation,author_result:results},outputs={};
+  for(const [k,v]of Object.entries(values)){const path=prefix+"-"+k.replace(/_/g,"-")+".json",raw=U.canonical(v);outputs[k]={path,raw,pin:{path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)}};}
+  return {outputs,check_count:checks.length,all_checks_pass:results.all_checks_pass};
+}

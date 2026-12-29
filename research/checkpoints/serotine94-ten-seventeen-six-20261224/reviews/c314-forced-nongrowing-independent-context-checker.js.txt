@@ -1,0 +1,61 @@
+function reviewForcedNongrowingContext(I,U) {
+  const checks=[],add=(label,pass,detail=null)=>checks.push({label,pass:!!pass,detail}),J={};
+  const same=(a,b)=>!!a&&!!b&&a.bytes===b.bytes&&a.sha256===b.sha256&&(!(a.blob||a.git_blob_sha)||!(b.blob||b.git_blob_sha)||(a.blob||a.git_blob_sha)===(b.blob||b.git_blob_sha));
+  for(const[k,b]of Object.entries(I.boxes)){add(k+" bytes",U.bytes(b.raw)===b.pin.bytes);add(k+" Git",U.git(b.raw)===b.pin.blob);add(k+" SHA256",U.sha256(b.raw)===b.pin.sha256);if(k!=="source"&&k!=="audit")J[k]=JSON.parse(b.raw);}
+  const C=J.union_context,P=J.parent_context,L=J.canonical_context,K=J.custody,F=J.future_plan,source=I.boxes.source.raw,audit=I.boxes.audit.raw;
+  add("exact parent pin",same(C.parent_context,I.boxes.parent_context.pin));
+  add("literal parent33 node prefix",U.eq(C.nodes.slice(0,P.nodes.length),P.nodes));
+  add("literal parent56 edge prefix",U.eq(C.project_edges.slice(0,P.project_edges.length),P.project_edges));
+  add("declared prefix lengths",C.parent_prefix_lengths.nodes===33&&C.parent_prefix_lengths.project_edges===56);
+  add("parent key order exact",U.eq(C.parent_key_order,Object.keys(P)));
+  for(const[k,v]of Object.entries(C.parent_literal_metadata))add("literal parent metadata "+k,U.eq(v,P[k]));
+  add("whole legacy104 context literal",U.eq(C.legacy_context,L));
+  add("whole legacy99 custody literal",U.eq(C.legacy_custody,K));
+  add("whole legacy source plan literal",U.eq(C.legacy_plan,F));
+  add("legacy exact pins",same(C.legacy_context_pin,I.boxes.canonical_context.pin)&&same(C.legacy_custody_pin,I.boxes.custody.pin)&&same(C.legacy_plan_pin,I.boxes.future_plan.pin));
+  const map=new Map(),expected=new Map(),overlaps=[];
+  for(const n of P.nodes)expected.set(n.module,{source:n.source,imports:n.direct_imports});
+  for(const n of L.nodes){if(expected.has(n.module)){const e=expected.get(n.module);add("exact shared source "+n.module,same(e.source,n.source));add("exact shared imports "+n.module,U.eq(e.imports,n.imports));overlaps.push(n.module);}else expected.set(n.module,{source:n.source,imports:n.imports});}
+  const own="P196.Direct196Nongrowth.CanonicalTwoNineNineFourthForcedNongrowing",imports=[...source.matchAll(/^import (.+)$/gm)].map(x=>x[1]);expected.set(own,{source:I.boxes.source.pin,imports});
+  add("four overlap modules",overlaps.length===4);
+  add("exact overlap metadata set",U.eq(C.overlap_joins.map(x=>x.module).sort(),overlaps.slice().sort()));
+  const edgeKey=e=>e.from+"->"+e.to,projectMap=new Map(),externalMap=new Map();
+  for(const[m,n]of expected)for(const d of n.imports){const e={from:m,to:d};(d.startsWith("P196.")?projectMap:externalMap).set(edgeKey(e),e);}
+  for(const n of C.nodes){add("unique module "+n.module,!map.has(n.module));map.set(n.module,n);const e=expected.get(n.module);add("exact source and imports "+n.module,!!e&&same(n.source,e.source)&&U.eq(n.direct_imports,e.imports));
+    if(typeof n.complete_source==="string"){add("source-body identity "+n.module,U.git(n.complete_source)===n.source.blob&&U.sha256(n.complete_source)===n.source.sha256&&U.bytes(n.complete_source)===n.source.bytes);add("source-body import list "+n.module,U.eq([...n.complete_source.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1]),n.direct_imports));}
+    if(n.pending_audit){const a=n.pending_audit,p=a.pin;add("pending audit identity "+n.module,U.git(a.complete_text)===p.blob&&U.sha256(a.complete_text)===p.sha256&&U.bytes(a.complete_text)===p.bytes);}
+  }
+  add("exact134 node union",map.size===134&&expected.size===134);
+  add("exact229 project edge union",C.project_edges.length===229&&projectMap.size===229&&U.eq(C.project_edges.map(edgeKey).sort(),[...projectMap.keys()].sort()));
+  add("exact3 Std edges",C.external_import_edges.length===3&&U.eq(C.external_import_edges.map(edgeKey).sort(),[...externalMap.keys()].sort())&&C.external_import_edges.every(e=>e.to==="Std"));
+  const order=C.topological_order;add("topological node set",order.length===134&&new Set(order).size===134&&order.every(m=>map.has(m)));
+  for(const e of C.project_edges)add("topological dependency "+edgeKey(e),order.indexOf(e.to)<order.indexOf(e.from));
+  const reachable=new Set();function reach(m){if(reachable.has(m))return;reachable.add(m);for(const d of map.get(m).direct_imports)if(d.startsWith("P196."))reach(d);}reach(own);
+  add("all134 nodes reachable from own module",reachable.size===134);
+  const bodies=C.nodes.filter(n=>typeof n.complete_source==="string"),pending=C.nodes.filter(n=>n.pending_audit),original=C.original_provider_index;
+  add("41 complete source bodies and93 metadata originals",bodies.length===41&&C.nodes.length-bodies.length===93);
+  add("20 complete pending audits",pending.length===20&&new Set(pending.map(n=>n.module)).size===20);
+  add("114 unique original provider pointers",original.length===114&&new Set(original.map(n=>n.module)).size===114);
+  add("original versus pending complete disjoint partition",original.every(n=>!pending.some(p=>p.module===n.module))&&original.length+pending.length===134);
+  function pointer(p){if(!p.startsWith("/"))throw new Error("JSON pointer");return p.slice(1).split("/").reduce((v,k)=>v[k.replace(/~1/g,"/").replace(/~0/g,"~")],C);}
+  const oldP=new Map(P.accepted_original_records.map(x=>[x.module,x])),oldK=new Map(K.providers.map(x=>[x.module,x])),runtime={};
+  for(const row of original){const d=pointer(row.descriptor_pointer),node=map.get(row.module),ds=d.members?d.members.source.raw:d.source,ob=d.members?d.members.object.raw:d.object,im=d.direct_imports||d.imports;
+    add("original descriptor source/object/imports "+row.module,!!d&&d.module===row.module&&same(row.source,node.source)&&same(row.source,ds)&&same(row.object,ob)&&U.eq(node.direct_imports,im));
+    const inherited=oldP.has(row.module)?oldP.get(row.module).full_record:oldK.get(row.module)?.complete_descriptor||oldK.get(row.module)?.complete_legacy_descriptor;
+    add("complete original descriptor literal "+row.module,U.eq(d,inherited));
+    runtime[row.runtime_scope]=(runtime[row.runtime_scope]||0)+1;
+  }
+  add("old18 original records retained literally",U.eq(C.parent_literal_metadata.accepted_original_records,P.accepted_original_records));
+  add("whole legacy99 records retained literally",U.eq(C.legacy_custody.providers,K.providers));
+  const ownNode=map.get(own);add("selected own source body",ownNode.complete_source===source&&same(ownNode.source,I.boxes.source.pin));
+  add("selected own imported full6 audit",ownNode.pending_audit.complete_text===audit&&same(ownNode.pending_audit.pin,I.boxes.audit.pin));
+  add("own source remains pending",ownNode.original===null&&ownNode.classification==="PENDING_SOURCE_FULL_AUDIT");
+  const legacyFailed=C.nodes.find(n=>n.module==="P196.Direct196Nongrowth.TwoNineEvenThirdOlderGrowth");
+  add("failed696620 stays literal pending history",legacyFailed.source.blob.startsWith("696620")&&legacyFailed.original===null&&legacyFailed.pending_audit!==null&&U.eq(legacyFailed,P.nodes.find(n=>n.module===legacyFailed.module)));
+  add("clock remains source-only without native provider",map.get("P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock").original===null);
+  add("old b84 source-peer qualification preserved",U.eq(C.scope_qualifications.old_b84_whole_source_peer_gap,F.qualified_source_peer_gaps));
+  add("future acceptance and actual121 qualifications preserved",C.scope_qualifications.all_five_parent_direct8_success_slots_remain_null===true&&C.scope_qualifications.original_actual121_history_gap_preserved===true&&C.scope_qualifications.three_parent533_runtime_admission_qualifications_preserved===true);
+  add("no runtime admission or controller selection",C.scope_qualifications.no_runtime_admission_or_controller_change===true&&C.scope_qualifications.source_only_kernel_certificate_pending===true);
+  const blocking=checks.filter(x=>!x.pass);
+  return {schema:"P196_C314_FORCED_NONGROWING_INDEPENDENT_CONTEXT_CHECKS_V1",reviewer:"/root/verification_route",author:"/root/proof_inventory",check_count:checks.length,all_checks_pass:blocking.length===0,complete_checks:checks,blocking_findings:blocking,subject_corrections:[],counts:{nodes:map.size,project_edges:C.project_edges.length,Std_edges:C.external_import_edges.length,source_bodies:bodies.length,metadata_only_sources:C.nodes.length-bodies.length,original_providers:original.length,pending_modules:pending.length},original_runtime_status_counts:runtime,scope:"Independent assembly checks of PI's new union; existing VR104 custody construction reused with disclosed authorship, not recertified as independent donor mathematics.",native:"NOT_RUN",original_or_opaque_calls:0,input_pins:Object.fromEntries(Object.entries(I.boxes).map(([k,b])=>[k,b.pin]))};
+}
