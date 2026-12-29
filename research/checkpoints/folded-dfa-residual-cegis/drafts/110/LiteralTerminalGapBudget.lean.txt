@@ -1,0 +1,138 @@
+import LiteralTerminalOneCharge
+import LiteralHeadExceptionDensity
+namespace Fusion196.LiteralTerminalGapBudget
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterParity Fusion196.LiteralMirrorStock Fusion196.LiteralTerminalOneTransfer Fusion196.LiteralTerminalOneCharge Fusion196.LiteralHeadExceptionDensity
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle)
+set_option autoImplicit false
+set_option Elab.async false
+
+instance (row : Row) (t x : Nat) : Decidable (TerminalOne row t x) := by unfold TerminalOne;infer_instance
+
+/-- Actual last folded label (used only under nonempty-half TerminalOne).
+No free choice of a label schedule. -/
+def terminalLabel (row : Row) (t : Nat) : Nat := (rowOrbit row t).col ((rowOrbit row t).size/2-1)
+
+/-- One actual edge is good iff both actual last pairs exist, are stable,
+and the latter is the phase flip. Missing/stable-loss or a stable wrong
+phase are explicitly counted as bad edges. Penultimate gaps are free. -/
+def GoodTerminalEdge (row : Row) (t : Nat) : Prop :=
+  TerminalOne row t (terminalLabel row t) ∧ TerminalOne row (t+1) (terminalLabel row (t+1)) ∧
+  terminalLabel row (t+1)=toggle (terminalLabel row t)
+instance (row : Row) (t : Nat) : Decidable (GoodTerminalEdge row t) := by unfold GoodTerminalEdge;infer_instance
+
+def terminalLoss (row : Row) (t : Nat) : Nat := if GoodTerminalEdge row t then 0 else 1
+
+theorem terminal_loss_zero_iff (row : Row) (t : Nat) : terminalLoss row t=0 ↔ GoodTerminalEdge row t := by
+  unfold terminalLoss
+  split <;> simp_all
+
+theorem loss_bound (row : Row) (t : Nat) : terminalLoss row t≤1 := by unfold terminalLoss;split <;> omega
+
+/-- On an actual triple of correctly phased last-pair edges, the first
+three observed phases have zero center charges. Equal last-two labels
+are not required at any phase. -/
+theorem triple_good_zero (row : Row) (t : Nat)
+    (h0 : GoodTerminalEdge row t) (h1 : GoodTerminalEdge row (t+1)) (h2 : GoodTerminalEdge row (t+2)) :
+    (∀ d<3,centerChange (rowOrbit row (t+d)).word=0∧centerOutside (rowOrbit row (t+d)).word=0) := by
+  let x (d : Nat) := terminalLabel row (t+d)
+  have ht (d : Nat) (hd : d≤3) : TerminalOne row (t+d) (x d) := by
+    have he : d=0∨d=1∨d=2∨d=3 := by omega
+    rcases he with h|h|h|h
+    · subst d;simpa [x] using h0.1
+    · subst d;exact h1.1
+    · subst d;exact h2.1
+    · subst d;simpa [x,Nat.add_assoc] using h2.2.1
+  have hf (d : Nat) (hd : d<3) : x (d+1)=toggle (x d) := by
+    have he : d=0∨d=1∨d=2 := by omega
+    rcases he with h|h|h
+    · subst d;simpa [x] using h0.2.2
+    · subst d;simpa [x,Nat.add_assoc] using h1.2.2
+    · subst d;simpa [x,Nat.add_assoc] using h2.2.2
+  have hz:=one_good_three_zero row t x ht hf
+  have s0:=phase_link_center_charge row t _ _ h0.1 h0.2.1 h0.2.2
+  have s1:=phase_link_center_charge row (t+1) _ _ h1.1 h1.2.1 h1.2.2
+  have s2:=phase_link_center_charge row (t+2) _ _ h2.1 h2.2.1 h2.2.2
+  intro d hd
+  have he : d=0∨d=1∨d=2 := by omega
+  rcases he with h|h|h
+  · subst d;simpa using And.intro hz (s0.2.1.trans hz)
+  · subst d
+    have hz1:=s0.1.trans hz
+    exact ⟨hz1,s1.2.1.trans hz1⟩
+  · subst d
+    have hz1:=s0.1.trans hz
+    have hz2:=s1.1.trans hz1
+    rw [show t+1+1=t+2 by omega] at hz2
+    exact ⟨hz2,s2.2.1.trans hz2⟩
+
+/-- A three-edge block can charge at most three mismatches and three
+outside centers only if at least one actual terminal phase link fails. -/
+theorem triple_charge_loss (row : Row) (t : Nat) :
+    centerChange (rowOrbit row t).word+centerChange (rowOrbit row (t+1)).word+centerChange (rowOrbit row (t+2)).word≤
+      3*(terminalLoss row t+terminalLoss row (t+1)+terminalLoss row (t+2)) ∧
+    centerOutside (rowOrbit row t).word+centerOutside (rowOrbit row (t+1)).word+centerOutside (rowOrbit row (t+2)).word≤
+      3*(terminalLoss row t+terminalLoss row (t+1)+terminalLoss row (t+2)) := by
+  by_cases hz : terminalLoss row t+terminalLoss row (t+1)+terminalLoss row (t+2)=0
+  · have h0:= (terminal_loss_zero_iff row t).mp (by omega)
+    have h1:= (terminal_loss_zero_iff row (t+1)).mp (by omega)
+    have h2:= (terminal_loss_zero_iff row (t+2)).mp (by omega)
+    have s0:=triple_good_zero row t h0 h1 h2 0 (by omega)
+    have s1:=triple_good_zero row t h0 h1 h2 1 (by omega)
+    have s2:=triple_good_zero row t h0 h1 h2 2 (by omega)
+    simp only [Nat.add_zero] at s0
+    rw [s0.1,s1.1,s2.1,s0.2,s1.2,s2.2,hz]
+    simp
+  · have h0:=center_charge_bounds (rowOrbit row t)
+    have h1:=center_charge_bounds (rowOrbit row (t+1))
+    have h2:=center_charge_bounds (rowOrbit row (t+2))
+    omega
+
+/-- Finite block inequality, with only the final incomplete block charged
+unconditionally. f takes values <=1, g counts actual defective edges. -/
+theorem triple_block_budget (f g : Nat→Nat) (K : Nat) (hb : ∀ j,f j≤1)
+    (htr : ∀ j,j+3≤K→f j+f (j+1)+f (j+2)≤3*(g j+g (j+1)+g (j+2))) :
+    timeSum f K≤3*timeSum g K+K%3 := by
+  induction K using Nat.strongRecOn with
+  | ind K ih =>
+    by_cases hk : K<3
+    · have hh:=time_sum_le f (fun _=>1) K (fun j _=>hb j)
+      rw [time_sum_constant,Nat.mul_one] at hh
+      omega
+    · let n:=K-3
+      have he : K=n+1+1+1 := by dsimp [n];omega
+      have hi:=ih n (by dsimp [n];omega) (fun j hj=>htr j (by dsimp [n] at *;omega))
+      have hh:=htr n (by dsimp [n];omega)
+      rw [he]
+      simp only [timeSum]
+      have hindex : n+1+1=n+2 := by omega
+      rw [hindex]
+      omega
+
+/-- Exact finite charge bound across occasional ACTUAL terminal phase
+failures. Over K steps and K+1 observed phases, either center charge sum
+is at most 3 times the actual bad-edge count plus the final incomplete
+block (K%3)+1. No assumption of stable terminal-two, or even TerminalOne
+at bad phases. These are time incidences, not infinite recurrence. -/
+theorem terminal_gap_time_budget (row : Row) (t K : Nat) :
+    timeSum (fun d=>centerChange (rowOrbit row (t+d)).word) (K+1)≤
+      3*timeSum (fun d=>terminalLoss row (t+d)) K+K%3+1∧
+    timeSum (fun d=>centerOutside (rowOrbit row (t+d)).word) (K+1)≤
+      3*timeSum (fun d=>terminalLoss row (t+d)) K+K%3+1 := by
+  let C (d : Nat) := centerChange (rowOrbit row (t+d)).word
+  let O (d : Nat) := centerOutside (rowOrbit row (t+d)).word
+  let L (d : Nat) := terminalLoss row (t+d)
+  have hC (j : Nat) : C j≤1 := by have :=(center_charge_bounds (rowOrbit row (t+j))).1;dsimp [C];omega
+  have hO (j : Nat) : O j≤1 := by have :=(center_charge_bounds (rowOrbit row (t+j))).2;dsimp [O];omega
+  have htr (j : Nat) : C j+C (j+1)+C (j+2)≤3*(L j+L (j+1)+L (j+2))∧O j+O (j+1)+O (j+2)≤3*(L j+L (j+1)+L (j+2)) := by
+    simpa [C,O,L,Nat.add_assoc] using triple_charge_loss row (t+j)
+  have hc:=triple_block_budget C L K hC (fun j _=>(htr j).1)
+  have ho:=triple_block_budget O L K hO (fun j _=>(htr j).2)
+  change timeSum C (K+1)≤_∧timeSum O (K+1)≤_
+  change _≤3*timeSum L K+K%3+1∧_≤3*timeSum L K+K%3+1
+  simp only [timeSum]
+  have hck:=hC K
+  have hok:=hO K
+  omega
+
+end Fusion196.LiteralTerminalGapBudget

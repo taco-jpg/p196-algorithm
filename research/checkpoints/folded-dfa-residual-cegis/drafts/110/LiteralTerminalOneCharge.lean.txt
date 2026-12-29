@@ -1,0 +1,129 @@
+import LiteralTerminalOneTransfer
+namespace Fusion196.LiteralTerminalOneCharge
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterParity Fusion196.LiteralCenterStableStep Fusion196.LiteralMirrorStock Fusion196.LiteralSuffixCenterTransfer Fusion196.LiteralSuffixCenterCharge Fusion196.LiteralTerminalOneTransfer Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle toggle_twice)
+open Fusion196.LiteralSixStockTransfer
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The previous terminal-two center-charge transfer remains valid with
+ONLY stable last pairs in both actual rows and the actual phase flip.
+The penultimate coefficient may disagree with the last label. -/
+theorem phase_link_center_charge (row : Row) (t x y : Nat) (h : TerminalOne row t x) (h' : TerminalOne row (t+1) y)
+    (hflip : y=toggle x) :
+    centerChange (rowOrbit row (t+1)).word=centerChange (rowOrbit row t).word∧
+    centerOutside (rowOrbit row t).word=centerChange (rowOrbit row t).word∧
+    centerOutside (rowOrbit row (t+1)).word=centerChange (rowOrbit row (t+1)).word∧
+    (centerChange (rowOrbit row t).word=1→(rowOrbit row t).size%2=1∧rowOver row t=0) := by
+  have hw:=h.2.1
+  have hw':=h'.2.1
+  by_cases hp : (rowOrbit row t).size%2=0
+  · have hC : centerChange (rowOrbit row t).word=0 := by rw [center_change_read _ hw,hp];rfl
+    have hO : centerOutside (rowOrbit row t).word=0 := by rw [center_outside_read,hp];rfl
+    have hn : centerChange (rowOrbit row (t+1)).word=0∧centerOutside (rowOrbit row (t+1)).word=0 := by
+      rcases row_over_bit row t with hg|hg
+      · exact (absent_next_center row t (Or.inl ⟨hp,hg⟩)).2
+      · have hc:=even_growth_center_one row t x h hp hg
+        have hl:=row_last_pair_read (rowOrbit row (t+1)) hw'
+        rw [h'.2.2,hflip] at hl
+        have hA:=Native610.SixTemporalInterior.toggle_A x h.1
+        exact ⟨by simp [centerChange,joinChange,hc,hl],by rcases hA with ha|ha <;> simp [centerOutside,sixOutsideCount,hc,ha]⟩
+    rw [hC,hO,hn.1,hn.2];simp
+  · have hpo : (rowOrbit row t).size%2=1 := by omega
+    rcases row_over_bit row t with hg|hg
+    · have htr:=odd_flat_one_stable_transfer row t x y h h' hpo hg
+      have hlegal:=odd_center_legal row t hpo
+      have hpar:=center_clock_parity row t
+      rw [hpo,hg] at hpar
+      have hpn : (rowOrbit row (t+1)).size%2=1 := by simpa using hpar
+      have hs:=same_tens_charge x (centerAt row t) h.1 hlegal.1 hlegal.2 htr.2.1
+      have hC : centerChange (rowOrbit row t).word=(if x≠centerAt row t then 1 else 0) := by
+        rw [center_change_read _ hw,hpo,h.2.2];rfl
+      have hO : centerOutside (rowOrbit row t).word=(if x≠centerAt row t then 1 else 0) := by
+        rw [center_outside_read,hpo];exact hs.1
+      have hC' : centerChange (rowOrbit row (t+1)).word=(if x≠centerAt row t then 1 else 0) := by
+        rw [center_change_read _ hw',hpn,h'.2.2,htr.1]
+        change (if toggle x≠centerAt row (t+1) then 1 else 0)=_
+        rw [htr.2.2];exact hs.2.1
+      have hO' : centerOutside (rowOrbit row (t+1)).word=(if x≠centerAt row t then 1 else 0) := by
+        rw [center_outside_read,hpn]
+        change (if A (centerAt row (t+1)) then 0 else 1)=_
+        rw [htr.2.2];exact hs.2.2
+      rw [hC,hO,hC',hO']
+      exact ⟨rfl,rfl,rfl,fun _=>⟨hpo,hg⟩⟩
+    · have hc:=odd_growth_one_cases row t x y h h' hpo hg
+      have hcx : centerAt row t=x := by
+        rcases hc with hh|hh|hh
+        · exact hh.2
+        · obtain ⟨ha,hb,_⟩:=hh;rw [ha,hb] at hflip;contradiction
+        · obtain ⟨ha,hb,_⟩:=hh;rw [ha,hb] at hflip;contradiction
+      have hC : centerChange (rowOrbit row t).word=0 := by
+        rw [center_change_read _ hw,hpo,h.2.2]
+        change (if x≠centerAt row t then 1 else 0)=0
+        rw [hcx];simp
+      have hO : centerOutside (rowOrbit row t).word=0 := by
+        rw [center_outside_read,hpo]
+        change (if A (centerAt row t) then 0 else 1)=0
+        rw [hcx];simp [h.1]
+      have hn:=(absent_next_center row t (Or.inr ⟨hpo,hg⟩)).2
+      rw [hC,hO,hn.1,hn.2];simp
+
+/-- Three true phase-correct steps with only stable last pairs (no
+terminal-two condition) force zero initial center mismatch. This is a
+local finite window obstruction. -/
+theorem one_good_three_zero (row : Row) (t : Nat) (x : Nat→Nat)
+    (hterm : ∀ d≤3,TerminalOne row (t+d) (x d))
+    (hflip : ∀ d<3,x (d+1)=toggle (x d)) : centerChange (rowOrbit row t).word=0 := by
+  have step (d : Nat) (hd : d<3) := phase_link_center_charge row (t+d) (x d) (x (d+1))
+    (hterm d (by omega)) (by simpa [Nat.add_assoc] using hterm (d+1) (by omega)) (hflip d hd)
+  have hC (d : Nat) (hd : d≤3) : centerChange (rowOrbit row (t+d)).word=centerChange (rowOrbit row t).word := by
+    induction d with
+    | zero => simp
+    | succ d ih =>
+      have hh:=(step d (by omega)).1
+      rw [Nat.add_assoc] at hh
+      exact hh.trans (ih (by omega))
+  by_cases hz : centerChange (rowOrbit row t).word=0
+  · exact hz
+  · have hinit : centerChange (rowOrbit row t).word=1 := by have :=(center_charge_bounds (rowOrbit row t)).1;omega
+    have hclock (d : Nat) (hd : d<3) := (step d hd).2.2.2 ((hC d (by omega)).trans hinit)
+    have htr (d : Nat) (hd : d<3) := odd_flat_one_stable_transfer row (t+d) (x d) (x (d+1))
+      (hterm d (by omega)) (by simpa [Nat.add_assoc] using hterm (d+1) (by omega)) (hclock d hd).1 (hclock d hd).2
+    let c:=centerAt row t
+    have h0:=hterm 0 (by omega)
+    have hlegal:=odd_center_legal row t (by simpa using (hclock 0 (by omega)).1)
+    have hn : c≠x 0 := by
+      intro he
+      have hread:=center_change_read (rowOrbit row t) (by simpa using h0.2.1)
+      have hp : (rowOrbit row t).size%2=1 := by simpa using (hclock 0 (by omega)).1
+      have hl : (rowOrbit row t).col ((rowOrbit row t).size/2-1)=x 0 := by simpa using h0.2.2
+      rw [hp,hl] at hread
+      change centerChange (rowOrbit row t).word=(if x 0≠c then 1 else 0) at hread
+      simp [he] at hread
+      omega
+    have htr0:=htr 0 (by omega)
+    have htr1:=htr 1 (by omega)
+    have htr2:=htr 2 (by omega)
+    have ht0 : c/10=x 0/10 := by simpa [c] using htr0.2.1
+    have hx1 : x 1=toggle (x 0) := htr0.1
+    have hx2 : x 2=x 0 := by
+      have he:=htr1.1
+      change x 2=toggle (x 1) at he
+      rw [hx1,toggle_twice _ h0.1] at he
+      exact he
+    have hc1 : centerAt row (t+1)=CenterNext (x 0) c := by simpa [CenterNext,c] using htr0.2.2
+    have hc2 : centerAt row (t+2)=CenterNext (toggle (x 0)) (CenterNext (x 0) c) := by
+      have hh:=htr1.2.2
+      rw [show t+1+1=t+2 by omega,hx1,hc1] at hh
+      exact hh
+    have ht1 : CenterNext (x 0) c/10=toggle (x 0)/10 := by
+      have hh:=htr1.2.1
+      rw [hc1,hx1] at hh
+      exact hh
+    have ht2 : CenterNext (toggle (x 0)) (CenterNext (x 0) c)/10=x 0/10 := by
+      have hh:=htr2.2.1
+      rw [hc2,hx2] at hh
+      exact hh
+    exact False.elim (mismatch_three_tens_impossible (x 0) c h0.1 hlegal.1 hlegal.2 hn ht0 ht1 ht2)
+
+end Fusion196.LiteralTerminalOneCharge

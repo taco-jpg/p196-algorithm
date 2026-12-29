@@ -1,0 +1,160 @@
+import LiteralSuffixCenterHorizonControl
+namespace Fusion196.LiteralTerminalOneTransfer
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon RunAncestry
+open Fusion196.LiteralCenterParity Fusion196.LiteralCenterStableStep Fusion196.LiteralMirrorStock Fusion196.LiteralSixStockTransfer Fusion196.LiteralSuffixCenterTransfer Fusion196.LiteralSuffixCenterCharge
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle carry_after_A growth_local growth_uniform)
+open Native610.PeriodTwoTargetRenewal (carry_after_non9)
+open Native610.PulseAlphabetAncestry (bit)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Weaker terminal hypothesis: just the last actual folded pair is stable.
+Its predecessor may be arbitrary; in particular equal stable terminal-two
+is NOT required. -/
+def TerminalOne (row : Row) (t x : Nat) : Prop :=
+  A x∧0<(rowOrbit row t).size/2∧(rowOrbit row t).col ((rowOrbit row t).size/2-1)=x
+
+theorem terminal_two_to_one (row : Row) (t x : Nat) (h : TerminalTwo row t x) : TerminalOne row t x :=
+  ⟨h.1,by have :=h.2.1;omega,h.2.2.2⟩
+
+/-- Odd-flat true carry formula with only the last stable label: unknown
+incoming carry at that last pair is retained as one actual bit b. -/
+theorem odd_flat_last_one (row : Row) (t x c : Nat) (h : TerminalOne row t x)
+    (hp : (rowOrbit row t).size%2=1) (hg : rowOver row t=0) (hc : centerAt row t=c) :
+    ∃ b : Nat,b≤1∧(rowOrbit row (t+1)).word.center=some (2*((c+x/10)%10))∧
+    (rowOrbit row (t+1)).word.pairs.getLast?=some ((x+b)%10+(x+c/10)%10) := by
+  let v:=rowOrbit row t
+  let k:=v.size/2
+  let b:=carry v.col (k-1)
+  have hl : v.size=2*k+1 := by dsimp [k,v];omega
+  obtain ⟨hx,hw,hxlast⟩:=h
+  have hk : 0<k := hw
+  change v.col k=c at hc
+  have hleg:=odd_center_legal row t hp
+  change v.col k≤18∧v.col k%2=0 at hleg
+  rw [hc] at hleg
+  have hg' : carry v.col v.size=0 := hg
+  have hb : b≤1:=carry_bounded _ _ v.ok.2.2.1 _ (by omega)
+  have hca:=carry_after_A v.size v.col v.ok (k-1) (by omega) (hxlast.symm ▸ hx)
+  have hbitx : bit x=x/10 := by rcases hx with h|h <;> rw [h] <;> decide
+  rw [show k-1+1=k by omega,hxlast,hbitx] at hca
+  have hcc:=carry_after_non9 v.size v.col v.ok k (by omega) (by rw [hc];omega)
+  have hbitc : bit c=c/10 := by unfold bit;split <;> omega
+  rw [hc,hbitc] at hcc
+  have hn:=next_no_overflow v.col v.size k v.ok hg' (by omega)
+  rw [show v.size-1-k=k by omega,hc,hca] at hn
+  have hlast:=next_no_overflow v.col v.size (k-1) v.ok hg' (by omega)
+  rw [show v.size-1-(k-1)=k+1 by omega,hxlast,hcc] at hlast
+  have hnew:=row_width_step row t
+  rw [hg] at hnew
+  change (rowOrbit row (t+1)).size=v.size+0 at hnew
+  have hhalf : (rowOrbit row (t+1)).size/2=k := by omega
+  have hodd : (rowOrbit row (t+1)).size%2=1 := by omega
+  refine ⟨b,hb,?_,?_⟩
+  · rw [row_center_read,hodd,hhalf]
+    simp
+    change nextColumns v.col v.size k=2*((c+x/10)%10)
+    omega
+  · rw [row_last_pair_read _ (by omega),hhalf]
+    exact congrArg some hlast
+
+/-- Stable last pair in adjacent actual odd-flat phases forces phase flip
+and matching center tens carry, WITHOUT terminal-two equality. -/
+theorem odd_flat_one_stable_transfer (row : Row) (t x y : Nat)
+    (h : TerminalOne row t x) (h' : TerminalOne row (t+1) y)
+    (hp : (rowOrbit row t).size%2=1) (hg : rowOver row t=0) :
+    y=toggle x∧centerAt row t/10=x/10∧centerAt row (t+1)=CenterNext x (centerAt row t) := by
+  let c:=centerAt row t
+  obtain ⟨b,hb,hcn,hlast⟩:=odd_flat_last_one row t x c h hp hg rfl
+  have hc:=odd_center_legal row t hp
+  change c≤18∧c%2=0 at hc
+  have hpar:=center_clock_parity row t
+  rw [hp,hg] at hpar
+  have hp' : (rowOrbit row (t+1)).size%2=1 := by simpa using hpar
+  rw [row_center_read,hp'] at hcn
+  simp only [Nat.one_ne_zero,if_false,Option.some.injEq] at hcn
+  rw [row_last_pair_read _ h'.2.1,h'.2.2] at hlast
+  have he:=Option.some.inj hlast
+  have hx:=h.1
+  have hy:=h'.1
+  refine ⟨?_,?_,hcn⟩
+  · rcases hx with h0|h0 <;> rcases hy with h1|h1 <;> rw [h0,h1] at he ⊢ <;> simp [toggle] at he ⊢ <;> omega
+  · change c/10=x/10
+    rcases hx with h0|h0 <;> rcases hy with h1|h1 <;> rw [h0,h1] at he <;> rw [h0] <;> simp at he ⊢ <;> omega
+
+/-- Odd-growth last pair formula needs only the last actual stable x.
+The former even center becomes part of the new paired interior. -/
+theorem odd_growth_last_one (row : Row) (t x c : Nat) (h : TerminalOne row t x)
+    (hp : (rowOrbit row t).size%2=1) (hg : rowOver row t=1) (hc : centerAt row t=c) :
+    (rowOrbit row (t+1)).word.pairs.getLast?=some ((c+x/10)%10+(x+c/10)%10) := by
+  let v:=rowOrbit row t
+  let k:=v.size/2
+  have hl : v.size=2*k+1 := by dsimp [k,v];omega
+  obtain ⟨hx,hw,hxlast⟩:=h
+  have hk : 0<k := hw
+  change v.col k=c at hc
+  have hleg:=odd_center_legal row t hp
+  change v.col k≤18∧v.col k%2=0 at hleg
+  rw [hc] at hleg
+  have hg' : carry v.col v.size=1 := hg
+  have hca:=carry_after_A v.size v.col v.ok (k-1) (by omega) (hxlast.symm ▸ hx)
+  have hbitx : bit x=x/10 := by rcases hx with h|h <;> rw [h] <;> decide
+  rw [show k-1+1=k by omega,hxlast,hbitx] at hca
+  have hcc:=carry_after_non9 v.size v.col v.ok k (by omega) (by rw [hc];omega)
+  have hbitc : bit c=c/10 := by unfold bit;split <;> omega
+  rw [hc,hbitc] at hcc
+  have hlast:=next_overflow_pos v.col v.size k v.ok hg' (by omega) (by omega)
+  rw [show v.size-k=k+1 by omega,hc,hxlast,hca,hcc] at hlast
+  have hnew:=row_width_step row t
+  rw [hg] at hnew
+  change (rowOrbit row (t+1)).size=v.size+1 at hnew
+  have hhalf : (rowOrbit row (t+1)).size/2=k+1 := by omega
+  rw [row_last_pair_read _ (by omega),hhalf,show k+1-1=k by omega]
+  exact congrArg some hlast
+
+/-- On odd growth, preserving just the terminal phase flip forces the old
+center to match. If the last pair stays stable but fails to flip, the
+only unmatched growth centers are x6,c0 and x12,c18. -/
+theorem odd_growth_one_cases (row : Row) (t x y : Nat)
+    (h : TerminalOne row t x) (h' : TerminalOne row (t+1) y)
+    (hp : (rowOrbit row t).size%2=1) (hg : rowOver row t=1) :
+    (y=toggle x∧centerAt row t=x)∨(x=6∧y=6∧centerAt row t=0)∨(x=12∧y=12∧centerAt row t=18) := by
+  let c:=centerAt row t
+  have hh:=odd_growth_last_one row t x c h hp hg rfl
+  rw [row_last_pair_read _ h'.2.1,h'.2.2] at hh
+  have he:=Option.some.inj hh
+  have hc:=odd_center_legal row t hp
+  change c≤18∧c%2=0 at hc
+  have hx:=h.1
+  have hy:=h'.1
+  change _∨(x=6∧y=6∧c=0)∨(x=12∧y=12∧c=18)
+  have vals : c=0∨c=2∨c=4∨c=6∨c=8∨c=10∨c=12∨c=14∨c=16∨c=18 := by omega
+  rcases hx with h0|h0 <;> rcases hy with h1|h1 <;> rcases vals with a|a|a|a|a|a|a|a|a|a <;>
+    rw [h0,h1,a] at he <;> simp at he <;> simp [h0,h1,a,toggle,c]
+
+/-- Actual even growth from last stable x: the new center necessarily
+phase flips x, independently of the preceding pair label. -/
+theorem even_growth_center_one (row : Row) (t x : Nat) (h : TerminalOne row t x)
+    (hp : (rowOrbit row t).size%2=0) (hg : rowOver row t=1) :
+    (rowOrbit row (t+1)).word.center=some (toggle x) := by
+  let v:=rowOrbit row t
+  let k:=v.size/2
+  have hl : v.size=2*k := by dsimp [v,k];omega
+  have hk : 0<k := h.2.1
+  have he : v.col k=x := by
+    have hm:=v.ok.2.2.2.1 k (by omega)
+    rw [show v.size-1-k=k-1 by omega] at hm
+    exact hm.trans h.2.2
+  have hcen:=growth_local v.size v.col v.ok k hk (by omega) hg (h.2.2.symm ▸ h.1) (he.symm ▸ h.1)
+  rw [h.2.2,he,growth_uniform x h.1] at hcen
+  have hnew:=row_width_step row t
+  rw [hg] at hnew
+  change (rowOrbit row (t+1)).size=v.size+1 at hnew
+  have hhalf : (rowOrbit row (t+1)).size/2=k := by omega
+  have hodd : (rowOrbit row (t+1)).size%2=1 := by omega
+  rw [row_center_read,hodd,hhalf]
+  simp
+  exact hcen
+
+end Fusion196.LiteralTerminalOneTransfer
