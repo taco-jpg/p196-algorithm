@@ -1,0 +1,137 @@
+{
+  "schema": "support388-N1122-prospective-recovery-accounting-v1",
+  "status": "PREPARATION_ONLY_INTERRUPTION_UNKNOWN",
+  "evidence": {
+    "source": "a84482c676a766243dc33c533b774f435ab010f4",
+    "audit": "32b55f11be531660043f285fde9f2f8385cfced0",
+    "input": "6dde35ac3c33c9a7dbcc5691520f386cecf02cd4",
+    "plan": "3ac7038340e2df82a8816b938ed5ba5de1d59ab4",
+    "runner": "fb9393f2cdc16376e7f2277690b30833bed26661",
+    "start_marker": "e3489760296a9dd67af121c8bf6bf0f348985309",
+    "nonterminal_result": "d59be21d981a041d4969f59ad9382741e065e8eb",
+    "session_collection": "cfbd2507463aa60dd8b68529dd9ec20ab27594a8",
+    "recovery_complete": "decd72f9bfc62695317883d28160be134c9a4f5e",
+    "recovery_binding": "75d8499b6b46893135aeda6b5fd49e1345746935"
+  },
+  "original_record": {
+    "root": "/workspace/scratch/p196-388-N1122-high-native-v114",
+    "session_id": 51795,
+    "claim": {
+      "holder": 370,
+      "operator": 388,
+      "task": "p196-root370-N1122-high-a844-first-native",
+      "fence": 1,
+      "updated": 1798506539665,
+      "expires": 1798507439665
+    },
+    "controller_start_utc": "2026-12-29T01:18:25.999615+00:00",
+    "running_record_start_utc": "2026-12-29T01:18:26.036886+00:00",
+    "stored_status": "RUNNING",
+    "recorded_completed_stages": 0,
+    "target_objects_observed": 0,
+    "session_collection_error": "Unknown process id 51795",
+    "source_audit_unchanged": true,
+    "interruption_cause": "UNKNOWN",
+    "termination_status": "UNKNOWN",
+    "active_seconds": null,
+    "cleanup_seconds": null,
+    "remaining_seconds": null,
+    "accepted": false
+  },
+  "configured_policy": {
+    "active_cap_seconds": 300,
+    "replay_cap_seconds": 120,
+    "intended_cleanup_wait_seconds": 5,
+    "cleanup_sequence_seconds": [
+      0.5,
+      4.5
+    ],
+    "stop_on_first_failure": true,
+    "implicit_replay": false,
+    "nominal_controlled_envelope_seconds": 305
+  },
+  "source_findings": [
+    {
+      "id": "R1",
+      "literal": "if (ROOT/\"RESULT.json\").exists(): raise RuntimeError(\"Existing result; no implicit replay\")",
+      "finding": "The original attempt directory cannot be reused for a silent run. Its nonterminal RESULT is retained."
+    },
+    {
+      "id": "R2",
+      "literal": "remain=p[\"bounds\"][\"cumulative_active_seconds\"]-total",
+      "finding": "The original granted active family cap is300 seconds. The default replay receives min(remaining,120), rather than a separate120-second addition."
+    },
+    {
+      "id": "R3",
+      "literal": "code=proc.wait(timeout=cap); active=time.monotonic()-begin",
+      "finding": "The timeout applies to wait after Popen. Active measurement starts before Popen. Launch time and scheduling latency are not independently bounded by the numeric timeout."
+    },
+    {
+      "id": "R4",
+      "literal": "start_new_session=True",
+      "finding": "The child is placed in its own session. The source contains no independent watchdog that persists the deadline and kills that group after controller loss."
+    },
+    {
+      "id": "R5",
+      "literal": "code=proc.wait(timeout=0.5)",
+      "finding": "After TimeoutExpired the intended sequence is SIGTERM, a0.5-second wait, then SIGKILL and a4.5-second wait.5 seconds is a configured cleanup-wait envelope, not a proved host scheduling bound."
+    },
+    {
+      "id": "R6",
+      "literal": "code=proc.wait(timeout=4.5)",
+      "finding": "Cleanup is performed only on the surviving controller's timeout path. The outer exception path does not provide a universal finally-kill guarantee."
+    },
+    {
+      "id": "R7",
+      "literal": "event[\"pid\"]=proc.pid",
+      "finding": "The child PID enters an in-memory stage event; that event is appended and persisted only after the stage. The recovered RESULT has no persisted child PID or monotonic stage start."
+    },
+    {
+      "id": "R8",
+      "literal": "limit_reason=post_exit_limit_reason(i,active,cap,total,p[\"bounds\"])",
+      "finding": "The post-exit checks prevent acceptance of an observed over-cap result; they do not retroactively stop time already consumed or establish a missing terminal charge."
+    },
+    {
+      "id": "R9",
+      "literal": "result[\"admission_decision_owner\"]=365; result[\"automatic_registry_mutation\"]=False",
+      "finding": "Admission and registry reconciliation remain with365. The preparation does not activate or mutate the registry."
+    }
+  ],
+  "upper_bound_assessment": {
+    "actual_active_upper_bound_seconds": null,
+    "actual_total_upper_bound_seconds": null,
+    "finite_unconditional_upper_bound_established": false,
+    "reason": "The evidence does not establish that the controller survived, reached its timeout handler, or obtained authoritative termination of its separately-sessioned child. Popen and host scheduling are also outside a strict timeout-derived wall bound.",
+    "conditional_statement": "If the original controller and process supervision remain live, the intended first wait is capped at300 seconds and intended cleanup waits total5 seconds. Exact active and cleanup time still require the terminal measurements;305 is not asserted as a measured or unconditional upper bound.",
+    "nominal_timestamp_offsets": {
+      "from_controller_marker_plus_300": "2026-12-29T01:23:25.999615+00:00",
+      "from_controller_marker_plus_305": "2026-12-29T01:23:30.999615+00:00",
+      "classification": "ARITHMETIC_OFFSETS_ONLY_NOT_ACTUAL_STAGE_DEADLINES",
+      "reason": "The durable marker precedes result writing, stage setup and Popen. The actual monotonic wait start is not durably recorded."
+    }
+  },
+  "conservative_accounting_proposal": {
+    "status": "PROPOSED_NOT_ENTERED_IN_ANY_LEDGER",
+    "preserve_actual_charge_unknown": true,
+    "preserve_prior_allocation_active_seconds": 300,
+    "preserve_intended_cleanup_envelope_seconds": 5,
+    "proposed_reusable_credit_from_old_allowance": 0,
+    "old_remaining_balance_asserted": null,
+    "proposal": "Do not recycle any of the original300-second allocation.365 may retain it as an unresolved full reservation while separately recording that actual use is unknown. Any additional attempt requires an explicit additive allowance; no accounting reservation is a claim of actual usage or a bound on orphaned execution.",
+    "strict_original_300_limit": "No positive successor allowance can be inferred under an unchanged strict300-second aggregate cap while original charge is unknown."
+  },
+  "rules_consulted": {
+    "exact_original_plan": "3ac7038340e2df82a8816b938ed5ba5de1d59ab4",
+    "exact_original_runner": "fb9393f2cdc16376e7f2277690b30833bed26661",
+    "original_root_assignment_scope": "Separate explicitly authorized first-native family; not the NOPQ family",
+    "public_coordination_issue": "https://github.com/taco-jpg/p196-algorithm/issues/505",
+    "bounded_registry_search": "A default-branch native-registry search returned no matches. No absence or generic administrative-recovery authority is inferred.",
+    "additional_manager_policy_record": null,
+    "qualification": "The exact new registry disposition, old-execution containment evidence and revised allowance must be supplied by365. This proposal grants none."
+  },
+  "new_native_invocations": 0,
+  "original_source_changes": 0,
+  "original_audit_changes": 0,
+  "old_runner_or_receipt_changes": 0,
+  "NOPQ_family_active_seconds_unchanged": 118.64225107296079
+}
