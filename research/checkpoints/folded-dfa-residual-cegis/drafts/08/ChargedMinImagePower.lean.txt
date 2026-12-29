@@ -1,0 +1,200 @@
+import ChargedMinImage
+
+namespace Fusion196.ChargedMinImagePower
+open Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ChargedMinImage Fusion196.ChargedTail
+open Fusion196.ChargedCut (alt)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Rank expressed by a kernel-checkable list of distinct images. -/
+def ImageAtLeast {N : Nat} (M : DFA N) (p : List Nat) (k : Nat) : Prop :=
+  ∃ inp : List (Fin N), inp.length = k ∧ (inp.map (fun q => M.run q p)).Nodup
+
+theorem stable_minimum_rank {N : Nat} (M : DFA N)
+    (p t : List Nat) (hp : Stable M p) (ht : Low t) (k : Nat)
+    (h : ImageAtLeast M p k) : ImageAtLeast M t k := by
+  obtain ⟨xs,hlen,hn⟩ := h
+  refine ⟨xs.map (fun q => M.run q p),by simpa using hlen,?_⟩
+  unfold List.Nodup at hn ⊢
+  rw [List.map_map,List.pairwise_map] 
+  rw [List.pairwise_map] at hn
+  exact hn.imp (fun {_ _} he h => he (continuation_injective_on_image M p t hp ht _ _ h))
+
+theorem append_rank_le_left {N : Nat} (M : DFA N)
+    (p t : List Nat) (k : Nat)
+    (h : ImageAtLeast M (p++t) k) : ImageAtLeast M p k := by
+  obtain ⟨xs,hlen,hn⟩ := h
+  refine ⟨xs,hlen,?_⟩
+  unfold List.Nodup at hn ⊢
+  rw [List.pairwise_map] at hn ⊢
+  exact hn.imp (fun {_ _} he h => he (by rw [M.run_append,M.run_append,h]))
+
+theorem stable_append_rank_iff {N : Nat} (M : DFA N)
+    (p t : List Nat) (hp : Stable M p) (hlp : Low p) (hlt : Low t) (k : Nat) :
+    ImageAtLeast M (p++t) k ↔ ImageAtLeast M p k :=
+  ⟨append_rank_le_left M p t k, stable_minimum_rank M p (p++t) hp (low_append p t hlp hlt) k⟩
+
+def wp (p : List Nat) : Nat → List Nat
+  | 0 => []
+  | n+1 => wp p n ++ p
+
+@[simp] theorem wp_zero (p : List Nat) : wp p 0 = [] := rfl
+@[simp] theorem wp_succ (p : List Nat) (n : Nat) : wp p (n+1) = wp p n ++ p := rfl
+@[simp] theorem wp_one (p : List Nat) : wp p 1 = p := by simp
+
+theorem wp_add (p : List Nat) (m n : Nat) :
+    wp p (m+n) = wp p m ++ wp p n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Nat.add_succ,wp_succ,ih,wp_succ,List.append_assoc]
+
+theorem wp_low (p : List Nat) (hp : Low p) (n : Nat) : Low (wp p n) := by
+  induction n with
+  | zero => simp [Low]
+  | succ n ih => exact low_append _ _ ih hp
+
+private theorem run_wp_shift {N : Nat} (M : DFA N) (p : List Nat)
+    (a : Fin N) (i j : Nat) :
+    M.run a (wp p (i+j+1)) = M.run (M.run a (wp p (i+1))) (wp p j) := by
+  rw [show i+j+1=(i+1)+j by omega,wp_add,M.run_append]
+
+/-- Any point in a stable image has a positive return time under the
+stable word. Pigeonhole gives a repeated point; injectivity on the
+image eliminates preperiod. -/
+theorem point_return {N : Nat} (M : DFA N) (p : List Nat)
+    (hp : Stable M p) (hl : Low p) (a : Fin N) :
+    ∃ k : Nat, 0 < k ∧ M.run (M.run a p) (wp p k) = M.run a p := by
+  classical
+  let f (i : Fin (N+1)) := M.run a (wp p (i.val+1))
+  have hex : ∃ i j : Fin (N+1), i < j ∧ f i = f j := by
+    by_cases h : ∃ i j : Fin (N+1), i < j ∧ f i = f j
+    · exact h
+    · have hinj : ∀ i j : Fin (N+1), f i = f j → i=j := by
+        intro i j he
+        by_cases hij : i=j
+        · exact hij
+        · have hh : i<j ∨ j<i := by
+            have hne : i.val ≠ j.val := fun hval => hij (Fin.ext hval)
+            change i.val < j.val ∨ j.val < i.val
+            omega
+          rcases hh with hh | hh
+          · exact False.elim (h ⟨i,j,hh,he⟩)
+          · exact False.elim (h ⟨j,i,hh,he.symm⟩)
+      have hle := fin_injective_le (N+1) N f hinj
+      omega
+  obtain ⟨i,j,hij,he⟩ := hex
+  let k := j.val - i.val
+  have hk : 0 < k := by
+    change i.val<j.val at hij
+    unfold k
+    omega
+  have hji : j.val = k+i.val := by
+    change i.val<j.val at hij
+    unfold k
+    omega
+  have hleft : f i = M.run (M.run a p) (wp p i.val) := by
+    change M.run a (wp p (i.val+1)) = _
+    simpa only [Nat.zero_add,wp_one] using run_wp_shift M p a 0 i.val
+  have hright : f j = M.run (M.run (M.run a (wp p k)) p) (wp p i.val) := by
+    change M.run a (wp p (j.val+1)) = _
+    rw [hji,run_wp_shift M p a k i.val,wp_succ,M.run_append]
+  have hsame : M.run a p = M.run (M.run a (wp p k)) p :=
+    continuation_injective_on_image M p (wp p i.val) hp (wp_low p hl i.val) a _ (by rwa [← hleft,← hright])
+  have hrot : M.run (M.run a p) (wp p k) = M.run (M.run a (wp p k)) p := by
+    calc
+      M.run (M.run a p) (wp p k) = M.run a (wp p (1+k)) := by
+        rw [wp_add,wp_one,M.run_append]
+      _ = M.run (M.run a (wp p k)) p := by
+        rw [Nat.add_comm 1 k,wp_succ,M.run_append]
+  exact ⟨k,hk,hrot.trans hsame.symm⟩
+
+private theorem wp_return_multiple {N : Nat} (M : DFA N)
+    (p : List Nat) (a : Fin N) (k : Nat)
+    (h : M.run a (wp p k) = a) (n : Nat) :
+    M.run a (wp p (k*n)) = a := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Nat.mul_succ,wp_add,M.run_append,ih,h]
+
+theorem common_return_set {N : Nat} (M : DFA N) (p : List Nat)
+    (hp : Stable M p) (hl : Low p) (xs : List (Fin N)) :
+    ∃ k : Nat, 0 < k ∧ ∀ a ∈ xs, M.run (M.run a p) (wp p k) = M.run a p := by
+  induction xs with
+  | nil => exact ⟨1,by decide,by simp⟩
+  | cons a xs ih =>
+    obtain ⟨k,hk,hks⟩ := ih
+    obtain ⟨d,hd,hr⟩ := point_return M p hp hl a
+    refine ⟨k*d,Nat.mul_pos hk hd,?_⟩
+    intro b hb
+    rcases List.mem_cons.mp hb with rfl | hb
+    · rw [Nat.mul_comm]
+      exact wp_return_multiple M p _ d hr k
+    · exact wp_return_multiple M p _ k (hks b hb) d
+
+/-- An arbitrary stable low word has a positive power whose state action
+is idempotent. The proof obtains a simultaneous period on its image. -/
+theorem exists_idempotent_power {N : Nat} (M : DFA N) (p : List Nat)
+    (hp : Stable M p) (hl : Low p) :
+    ∃ k : Nat, 0 < k ∧ Stable M (wp p k) ∧
+      ∀ a : Fin N, M.run (M.run a (wp p k)) (wp p k) = M.run a (wp p k) := by
+  obtain ⟨k,hk,hr⟩ := common_return_set M p hp hl (List.ofFn id)
+  have hsnoc : wp p k = wp p (k-1) ++ p := by
+    rw [← wp_succ,show k-1+1=k by omega]
+  have hcons : wp p k = p ++ wp p (k-1) := by
+    calc
+      wp p k = wp p (1+(k-1)) := by rw [show 1+(k-1)=k by omega]
+      _ = p ++ wp p (k-1) := by rw [wp_add,wp_one]
+  refine ⟨k,hk,?_ ,?_⟩
+  · rw [hcons]
+    exact stable_append M p _ hp (wp_low p hl _)
+  · intro a
+    have he : M.run a (wp p k) = M.run (M.run a (wp p (k-1))) p := by rw [hsnoc,M.run_append]
+    rw [he]
+    exact hr _ (List.mem_ofFn.mpr ⟨_,rfl⟩)
+
+private theorem sum_append (p q : List Nat) : (p++q).sum=p.sum+q.sum := by
+  induction p with
+  | nil => simp
+  | cons x xs ih => simp only [List.cons_append,List.sum_cons,ih]; omega
+
+theorem wp_neutral (p : List Nat) (hpar : p.length%2=0)
+    (h9 : p.sum%9=0) (h11 : alt p=0) (k : Nat) :
+    (wp p k).length%2=0 ∧ (wp p k).sum%9=0 ∧ alt (wp p k)=0 := by
+  induction k with
+  | zero => simp [alt]
+  | succ k ih =>
+    rw [wp_succ,List.length_append,sum_append,alt_append,if_pos ih.1,h11]
+    refine ⟨by omega,by omega,?_⟩
+    simp [ih.2.2]
+
+theorem wp_length (p : List Nat) (k : Nat) : (wp p k).length = k*p.length := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [wp_succ,List.length_append,ih,Nat.succ_mul]
+
+/-- A nonempty, charge-neutral, even low idempotent word with minimum
+possible low rank exists in EVERY original finite DFA, without closure
+or safety. Whether it occurs in an eligible actual suffix remains a
+separate arithmetic question. -/
+theorem exists_neutral_minimum_idempotent {N : Nat} (M : DFA N) :
+    ∃ e : List Nat, Low e ∧ Stable M e ∧ 0 < e.length ∧
+      e.length%2=0 ∧ e.sum%9=0 ∧ alt e=0 ∧
+      (∀ a : Fin N, M.run (M.run a e) e = M.run a e) ∧
+      (∀ t : List Nat, Low t → ∀ k : Nat, ImageAtLeast M e k → ImageAtLeast M t k) := by
+  obtain ⟨p,hl,hs,hpos,hpar,h9,h11⟩ := exists_neutral_stable_word M
+  obtain ⟨k,hk,hst,hid⟩ := exists_idempotent_power M p hs hl
+  obtain ⟨hpar',h9',h11'⟩ := wp_neutral p hpar h9 h11 k
+  refine ⟨wp p k,wp_low p hl k,hst,?_,hpar',h9',h11',hid,?_⟩
+  · rw [wp_length]
+    exact Nat.mul_pos hk hpos
+  · intro t ht n hn
+    exact stable_minimum_rank M _ t hst ht n hn
+
+#print axioms stable_minimum_rank
+#print axioms stable_append_rank_iff
+#print axioms point_return
+#print axioms common_return_set
+#print axioms exists_idempotent_power
+#print axioms exists_neutral_minimum_idempotent
+end Fusion196.ChargedMinImagePower

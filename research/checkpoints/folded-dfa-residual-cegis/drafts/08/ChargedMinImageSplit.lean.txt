@@ -1,0 +1,119 @@
+import ChargedMinImage
+
+namespace Fusion196.ChargedMinImageSplit
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ChargedCut (stats alt)
+open Fusion196.ChargedTail Fusion196.ChargedSynchronizer Fusion196.ChargedMinImage
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- If an actual accepted word ends with a stable low suffix, exact CRT
+correction gives a valid all-low rejected word of identical charge
+statistics. Their observer states remain distinct after EVERY further
+low continuation. This is substantially stronger than just a
+nonconstant-action witness at the original suffix. -/
+theorem stable_suffix_permanent_split {N K : Nat} (M : DFA N) (B : DFA K)
+    (f : (Nat × Nat × Nat × Option Nat) → Fin N → Bool)
+    (n : Nat) (hm : ChargedFactor M B f n) (hs : Safe B)
+    (w : Word) (hw : Foldable w) (ha : B.accepts w) (hlenMin : n ≤ w.pairs.length)
+    (hc : CenterValid w.center) (hclow : w.center.getD 0 ≤ 9)
+    (u s : List Nat) (hdecomp : w.pairs = u++s) (hwidth : 3 ≤ u.length)
+    (hslow : Low s) (hstable : Stable M s) :
+    ∃ z : Word, Foldable z ∧ Low z.pairs ∧ stats z = stats w ∧
+      ¬ B.accepts z ∧
+      ∀ t : List Nat, Low t →
+        M.run M.start (w.pairs++t) ≠ M.run M.start (z.pairs++t) := by
+  let p := List.replicate (u.length-3) 1
+  let r := correctBefore (1::p) s (w.pairs.sum%9) (alt w.pairs)
+  let z : Word := ⟨((1::p)++r)++s,w.center⟩
+  have hp : Low (1::p) := by
+    intro x hx
+    rcases List.mem_cons.mp hx with h | h
+    · omega
+    · have he : x = 1 := List.eq_of_mem_replicate h
+      omega
+  have hr : Low r := correctBefore_low _ _ _ _
+  have hlow : Low z.pairs := low_append _ _ (low_append _ _ hp hr) hslow
+  have hfold : Foldable z := low_foldable 1 ((p++r)++s) w.center (by decide) hlow hc
+  have hlen : (1::p).length+2+s.length = w.pairs.length := by
+    rw [hdecomp,List.length_append]
+    simp only [p,List.length_cons,List.length_replicate]
+    omega
+  have hstats : stats z = stats w := charged_before_completion (1::p) s w hlen
+  have hzlen : z.pairs.length = w.pairs.length := congrArg Prod.fst hstats
+  have hrej : ¬ B.accepts z := low_rejected B hs 1 ((p++r)++s) w.center (by decide) hlow hc hclow
+  have hne : M.run M.start w.pairs ≠ M.run M.start z.pairs := by
+    intro he
+    apply hrej
+    apply (hm z hfold (by rwa [hzlen])).mpr
+    rw [hstats,← he]
+    exact (hm w hw hlenMin).mp ha
+  refine ⟨z,hfold,hlow,hstats,hrej,?_⟩
+  intro t ht he
+  apply hne
+  have h0 : M.run (M.run M.start u) (s++t) =
+      M.run (M.run M.start ((1::p)++r)) (s++t) := by
+    rw [← M.run_append,← M.run_append,← List.append_assoc,← List.append_assoc,
+      ← hdecomp]
+    exact he
+  have h1 := hstable (M.run M.start u) (M.run M.start ((1::p)++r)) t ht h0
+  rw [← M.run_append,← M.run_append,← hdecomp] at h1
+  exact h1
+
+/-- Finite minimum-image stability alone does not make the projection
+kernel a transition congruence, even on the low alphabet. This exact
+four-state counterexample is not a Closed/Safe certificate.
+Both generators fix states 0 and 2, but their two fibers differ. -/
+def obstruct : DFA 4 where
+  positive := by decide
+  step q x := if x=0 then
+    if q.val<2 then 0 else 2
+    else if q.val=0 ∨ q.val=3 then 0 else 2
+  final := fun _ _ => false
+
+theorem obstruct_fixed (xs : List Nat) :
+    obstruct.run 0 xs = 0 ∧ obstruct.run 2 xs = 2 := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [DFA.run_cons]
+    have h0 : obstruct.step 0 x = 0 := by simp [obstruct]
+    have h2 : obstruct.step 2 x = 2 := by simp [obstruct]
+    rw [h0,h2]
+    exact ih
+
+theorem obstruct_projected (q : Fin 4) :
+    obstruct.run q [0] = 0 ∨ obstruct.run q [0] = 2 := by
+  have h : ∀ q : Fin 4, obstruct.run q [0] = 0 ∨ obstruct.run q [0] = 2 := by
+    decide +kernel
+  exact h q
+
+theorem obstruct_stable : Stable obstruct [0] := by
+  intro a b t ht he
+  rw [obstruct.run_append,obstruct.run_append] at he
+  rcases obstruct_projected a with h | h <;>
+    rcases obstruct_projected b with h' | h' <;>
+    rw [h,h'] at he ⊢
+  · rw [(obstruct_fixed t).1,(obstruct_fixed t).2] at he
+    contradiction
+  · rw [(obstruct_fixed t).2,(obstruct_fixed t).1] at he
+    contradiction
+
+theorem obstruct_not_congruence :
+    ¬ (∀ a b : Fin 4, obstruct.run a [0] = obstruct.run b [0] →
+        ∀ x : Nat, x ≤ 9 →
+          obstruct.run (obstruct.step a x) [0] =
+          obstruct.run (obstruct.step b x) [0]) := by
+  intro h
+  have h0 := h 0 1 (by decide) 1 (by decide)
+  have hn : obstruct.run (obstruct.step 0 1) [0] ≠
+      obstruct.run (obstruct.step 1 1) [0] := by decide
+  exact hn h0
+
+#print axioms stable_suffix_permanent_split
+#print axioms obstruct_fixed
+#print axioms obstruct_projected
+#print axioms obstruct_stable
+#print axioms obstruct_not_congruence
+end Fusion196.ChargedMinImageSplit

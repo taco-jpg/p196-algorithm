@@ -1,0 +1,155 @@
+import ChargedLowFactors
+import ChargedTailUniqueness
+
+namespace Fusion196.ChargedMinImage
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ChargedCut (stats alt)
+open Fusion196.ChargedTail Fusion196.ChargedSynchronizer Fusion196.ChargedLowFactors
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def Low (w : List Nat) : Prop := ∀ x ∈ w, x ≤ 9
+
+theorem low_append (p q : List Nat) (hp : Low p) (hq : Low q) : Low (p++q) := by
+  intro x hx
+  rcases List.mem_append.mp hx with h | h
+  · exact hp _ h
+  · exact hq _ h
+
+/-- Every original DFA is itself a charge-factor observer: the mask can
+ignore the statistics. No finiteness of the exact length register is
+needed, and no hypothesis on the original transition table is added. -/
+theorem identity_charged_factor {N : Nat} (M : DFA N) (n : Nat) :
+    ChargedFactor M M (fun st q => M.final q st.2.2.2) n := by
+  intro w _ _
+  rfl
+
+theorem original_actualLowStrip_factor_nonconstant {N : Nat} (M : DFA N)
+    (hs : Safe M) (hc : Closed M) (ha : M.accepts ⟨[7],some 18⟩)
+    (i : Fin 17) (a v b : List Nat) (h : actualLowStrip i = (a++v)++b) :
+    ¬ (∀ j k : Fin N, M.run j v = M.run k v) :=
+  actualLowStrip_factor_nonconstant M M _ (identity_charged_factor M 15) hs hc ha i a v b h
+
+/-- Once a pair survives the chosen prefix, it cannot ever be identified by
+a further low word. This is a kernel stability property, NOT an
+assumption that the state image is invariant under all low letters. -/
+def StablePair {N : Nat} (M : DFA N) (p : List Nat) (a b : Fin N) : Prop :=
+  ∀ t : List Nat, Low t →
+    M.run a (p++t) = M.run b (p++t) → M.run a p = M.run b p
+
+def Stable {N : Nat} (M : DFA N) (p : List Nat) : Prop :=
+  ∀ a b : Fin N, StablePair M p a b
+
+theorem stablePair_append {N : Nat} (M : DFA N) (p q : List Nat)
+    (a b : Fin N) (h : StablePair M p a b) (hq : Low q) :
+    StablePair M (p++q) a b := by
+  intro t ht he
+  rw [List.append_assoc] at he
+  have h0 := h (q++t) (low_append q t hq ht) he
+  rw [M.run_append, M.run_append, h0]
+
+theorem stable_append {N : Nat} (M : DFA N) (p q : List Nat)
+    (h : Stable M p) (hq : Low q) : Stable M (p++q) :=
+  fun a b => stablePair_append M p q a b (h a b) hq
+
+/-- Construct a stable continuation by considering each ordered pair only
+once. If it can merge, append a witnessing low word. A permanent
+nonmerge survives any later low continuation by concatenation. -/
+theorem stabilize_pairs {N : Nat} (M : DFA N) (ps : List (Fin N × Fin N))
+    (p : List Nat) :
+    ∃ t : List Nat, Low t ∧ ∀ ab ∈ ps, StablePair M (p++t) ab.1 ab.2 := by
+  classical
+  induction ps generalizing p with
+  | nil =>
+    exact ⟨[], by simp [Low], by simp⟩
+  | cons ab ps ih =>
+    by_cases h : ∃ u : List Nat, Low u ∧ M.run ab.1 (p++u) = M.run ab.2 (p++u)
+    · obtain ⟨u,hu,he⟩ := h
+      obtain ⟨v,hv,hs⟩ := ih (p++u)
+      refine ⟨u++v, low_append u v hu hv, ?_⟩
+      intro q hq
+      rcases List.mem_cons.mp hq with rfl | hq
+      · intro z hz hz'
+        have hh := congrArg (fun a => M.run a v) he
+        simpa only [← M.run_append,List.append_assoc] using hh
+      · rw [← List.append_assoc]
+        exact hs q hq
+    · obtain ⟨v,hv,hs⟩ := ih p
+      refine ⟨v,hv,?_⟩
+      intro q hq
+      rcases List.mem_cons.mp hq with rfl | hq
+      · apply stablePair_append M p v q.1 q.2 _ hv
+        intro t ht he
+        exact False.elim (h ⟨t,ht,he⟩)
+      · exact hs q hq
+
+theorem exists_stable_extension {N : Nat} (M : DFA N) (p : List Nat) :
+    ∃ t : List Nat, Low t ∧ Stable M (p++t) := by
+  let qs : List (Fin N) := List.ofFn id
+  let ps : List (Fin N × Fin N) := qs.flatMap (fun a => qs.map (fun b => (a,b)))
+  obtain ⟨u, hu, hs⟩ := stabilize_pairs M ps p
+  refine ⟨u,hu,?_⟩
+  intro a b
+  apply hs (a,b)
+  apply List.mem_flatMap.mpr
+  exact ⟨a, List.mem_ofFn.mpr ⟨a,rfl⟩,
+    List.mem_map.mpr ⟨b,List.mem_ofFn.mpr ⟨b,rfl⟩,rfl⟩⟩
+
+/-- At a stable image, every low continuation is injective on the image.
+This is the exact useful min-rank property, without a cardinal encoding. -/
+theorem continuation_injective_on_image {N : Nat} (M : DFA N)
+    (p t : List Nat) (hp : Stable M p) (ht : Low t)
+    (a b : Fin N) (he : M.run (M.run a p) t = M.run (M.run b p) t) :
+    M.run a p = M.run b p := by
+  apply hp a b t ht
+  simpa only [M.run_append] using he
+
+/-- The stable-image prefix can be extended to any sufficiently large
+exact length and any pair of charge residues with only low symbols.
+Stability persists through the length padding and exact CRT correction. -/
+theorem stable_charged_extension {N : Nat} (M : DFA N)
+    (p : List Nat) (hp : Stable M p) (hpl : Low p)
+    (L r9 r11 : Nat) (hlen : p.length + 2 ≤ L) :
+    ∃ q : List Nat, Low q ∧ Stable M q ∧ q.length = L ∧
+      q.sum%9 = r9%9 ∧ alt q = r11%11 ∧ ∃ z, q = p++z := by
+  let z := List.replicate (L-p.length-2) 0
+  have hz : Low z := by
+    intro x hx
+    have he : x = 0 := List.eq_of_mem_replicate hx
+    omega
+  let p' := p++z
+  let t := correct p' r9 r11
+  have ht : Low t := correct_low _ _ _
+  refine ⟨p'++t,low_append _ _ (low_append _ _ hpl hz) ht,
+    stable_append _ _ _ (stable_append _ _ _ hp hz) ht,?_,?_,?_,?_⟩
+  · simp only [p',z,List.length_append,List.length_replicate,t,correct_length]
+    omega
+  · exact correct_sum _ _ _
+  · exact correct_alt _ _ _
+  · exact ⟨z++t,by simp only [p',List.append_assoc]⟩
+
+/-- In particular an arbitrary finite DFA has a nonempty even-length
+low minimum-image word with both charges zero. Prefix [1] makes it
+admissible as a low leader. -/
+theorem exists_neutral_stable_word {N : Nat} (M : DFA N) :
+    ∃ p : List Nat, Low p ∧ Stable M p ∧ 0 < p.length ∧ p.length%2=0 ∧
+      p.sum%9=0 ∧ alt p=0 := by
+  obtain ⟨t,ht,hs⟩ := exists_stable_extension M [1]
+  have hl : Low ([1]++t) := low_append _ _ (by simp [Low]) ht
+  let L := 2*(([1]++t).length+2)
+  have hh : ([1]++t).length+2 ≤ L := by unfold L; omega
+  obtain ⟨p,hp,hst,hplen,h9,h11,_⟩ := stable_charged_extension M ([1]++t) hs hl L 0 0 hh
+  refine ⟨p,hp,hst,?_,?_,h9,h11⟩
+  · rw [hplen]; unfold L; omega
+  · rw [hplen]; unfold L; omega
+
+#print axioms identity_charged_factor
+#print axioms original_actualLowStrip_factor_nonconstant
+#print axioms stabilize_pairs
+#print axioms exists_stable_extension
+#print axioms continuation_injective_on_image
+#print axioms stable_charged_extension
+#print axioms exists_neutral_stable_word
+end Fusion196.ChargedMinImage
