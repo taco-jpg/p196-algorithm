@@ -1,0 +1,152 @@
+import Class3ChargeCounter
+namespace Fusion196.ColumnBoundaryPairTrap
+open Fusion196.ColumnBoundaryAppend (previous appendDigit)
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryFinite
+open Fusion196.ColumnBoundaryBackward
+open Fusion196.ColumnBoundaryBackReach
+open Fusion196.ColumnBoundaryCharge (reverseBit reverseBit_bound advance_witness)
+set_option autoImplicit false
+set_option Elab.async false
+
+def singleton0 (s : Sig) : Prop := s.ok0=true∧s.ok1=false
+def singleton1 (s : Sig) : Prop := s.ok0=false∧s.ok1=true
+
+def anomaly0 : Sig := ⟨1,9,true,false⟩
+def anomaly1 : Sig := ⟨0,9,false,true⟩
+
+theorem singleton0_allowed (s : Sig) (b : Nat) (hs : singleton0 s)
+    (h : s.allowed b=true) : b=0 := by
+  unfold Sig.allowed at h
+  split at h
+  · assumption
+  · split at h
+    · rw [hs.2] at h;contradiction
+    · contradiction
+
+theorem singleton1_allowed (s : Sig) (b : Nat) (hs : singleton1 s)
+    (h : s.allowed b=true) : b=1 := by
+  unfold Sig.allowed at h
+  split at h
+  · rw [hs.1] at h;contradiction
+  · split at h
+    · assumption
+    · contradiction
+
+/-- The anomaly is a true forward trap: a growth row with
+(z=9,forward=1,reverse singleton0) followed by singleton0 cannot
+leave the pair while both next signatures stay live. The next
+coefficient is forced to nine in both rows; the second row's clock
+is unrestricted. -/
+theorem pair0_forward (gn : Nat) (u : Sig) (a v w : Nat)
+    (hu : singleton0 u) (ha : a≤18)
+    (h1 : (advance 1 anomaly0 a v).live=true)
+    (h2 : (advance gn u v w).live=true) :
+    advance 1 anomaly0 a v=anomaly0 ∧ singleton0 (advance gn u v w) := by
+  let b:=reverseBit (advance 1 anomaly0 a v)
+  let c:=reverseBit (advance gn u v w)
+  obtain ⟨hb0,hv⟩ := advance_witness 1 anomaly0 a v _ rfl h1
+  obtain ⟨hc0,_⟩ := advance_witness gn u v w _ rfl h2
+  change anomaly0.allowed (previous a b)=true at hb0
+  change v=appendDigit 1 anomaly0.f anomaly0.z a b at hv
+  change u.allowed (previous v c)=true at hc0
+  have hb : b≤1 := reverseBit_bound _
+  have hc : c≤1 := reverseBit_bound _
+  have hb' : previous a b=0 := singleton0_allowed _ _ ⟨rfl,rfl⟩ hb0
+  have hc' : previous v c=0 := singleton0_allowed _ _ hu hc0
+  unfold appendDigit anomaly0 at hv
+  simp only [Nat.one_ne_zero,if_false,hb',Nat.add_zero] at hv
+  unfold previous at hb' hc'
+  have he : a=9 ∧ v=9 := by omega
+  obtain ⟨rfl,rfl⟩ := he
+  refine ⟨by decide,?_⟩
+  have hn : (advance gn u 9 w).ok1=false := by
+    simp [advance,previous,Sig.allowed,hu.2]
+  refine ⟨?_,hn⟩
+  have hh := Bool.or_eq_true_iff.mp h2
+  rcases hh with h|h
+  · exact h
+  · rw [hn] at h;contradiction
+
+/-- Dual anomaly with (z=9,forward=0,reverse singleton1), followed
+by singleton1. Both next coefficients forced to nine. -/
+theorem pair1_forward (gn : Nat) (u : Sig) (a v w : Nat)
+    (hu : singleton1 u) (ha : a≤18)
+    (h1 : (advance 1 anomaly1 a v).live=true)
+    (h2 : (advance gn u v w).live=true) :
+    advance 1 anomaly1 a v=anomaly1 ∧ singleton1 (advance gn u v w) := by
+  let b:=reverseBit (advance 1 anomaly1 a v)
+  let c:=reverseBit (advance gn u v w)
+  obtain ⟨hb0,hv⟩ := advance_witness 1 anomaly1 a v _ rfl h1
+  obtain ⟨hc0,_⟩ := advance_witness gn u v w _ rfl h2
+  change anomaly1.allowed (previous a b)=true at hb0
+  change v=appendDigit 1 anomaly1.f anomaly1.z a b at hv
+  change u.allowed (previous v c)=true at hc0
+  have hb : b≤1 := reverseBit_bound _
+  have hc : c≤1 := reverseBit_bound _
+  have hb' : previous a b=1 := singleton1_allowed _ _ ⟨rfl,rfl⟩ hb0
+  have hc' : previous v c=1 := singleton1_allowed _ _ hu hc0
+  unfold appendDigit anomaly1 at hv
+  simp only [Nat.one_ne_zero,if_false,hb',Nat.add_zero] at hv
+  unfold previous at hb' hc'
+  have he : a=9 ∧ v=9 := by omega
+  obtain ⟨rfl,rfl⟩ := he
+  refine ⟨by decide,?_⟩
+  have hn : (advance gn u 9 w).ok0=false := by
+    simp [advance,previous,Sig.allowed,hu.1]
+  refine ⟨hn,?_⟩
+  have hh := Bool.or_eq_true_iff.mp h2
+  rcases hh with h|h
+  · rw [hn] at h;contradiction
+  · exact h
+
+def Trap {T : Nat} (g : Fin T→Nat) (s : Boundary T) (i : Fin T) : Prop :=
+  g i=1 ∧ ((s i=anomaly0 ∧ singleton0 (s (next i))) ∨
+             (s i=anomaly1 ∧ singleton1 (s (next i))))
+
+theorem step_trap {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a : Col T) (i : Fin T)
+    (ht : Trap g s i) (hl : Live (step g s a)) : Trap g (step g s a) i := by
+  refine ⟨ht.1,?_⟩
+  have h1 := hl i
+  have h2 := hl (next i)
+  rcases ht.2 with ⟨he,hu⟩|⟨he,hu⟩
+  · apply Or.inl
+    change advance (g i) (s i) (a i).val (a (next i)).val=anomaly0 ∧
+      singleton0 (advance (g (next i)) (s (next i)) (a (next i)).val (a (next (next i))).val)
+    change (advance (g i) (s i) (a i).val (a (next i)).val).live=true at h1
+    rw [ht.1,he] at h1 ⊢
+    exact pair0_forward _ _ _ _ _ hu (by have := (a i).isLt;omega) h1 h2
+  · apply Or.inr
+    change advance (g i) (s i) (a i).val (a (next i)).val=anomaly1 ∧
+      singleton1 (advance (g (next i)) (s (next i)) (a (next i)).val (a (next (next i))).val)
+    change (advance (g i) (s i) (a i).val (a (next i)).val).live=true at h1
+    rw [ht.1,he] at h1 ⊢
+    exact pair1_forward _ _ _ _ _ hu (by have := (a i).isLt;omega) h1 h2
+
+/-- Genuine all-depth obstruction on the exact Back graph. Any
+initial trap persists along every live continuation, at the SAME
+absolute temporal row. Both stable phases have z in {6,12}, never9. -/
+theorem trap_no_back {T : Nat} (g x : Fin T→Nat) (s : Boundary T) (i : Fin T)
+    (hx : ∀ j,x j=6∨x j=12) (ht : Trap g s i) :
+    ¬Back g (stableBoundary g x) s := by
+  intro h
+  induction h with
+  | root _ =>
+    have he : (stableBoundary g x i).z=9 := by
+      rcases ht.2 with h|h <;> rw [h.1] <;> rfl
+    change x i=9 at he
+    rcases hx i with h|h <;> omega
+  | @more s t hp hb ih =>
+    have hf := back_finite g _ t hb
+    obtain ⟨_,a,ha⟩ := (pre_exact g s t hf).mp hp
+    have hl : Live (step g s a) := by rw [ha];exact fun j=>((mem_liveSigs _).mp (hf j)).2.2
+    have htrap := step_trap g s a i ht hl
+    rw [ha] at htrap
+    exact ih htrap
+
+#print axioms pair0_forward
+#print axioms pair1_forward
+#print axioms step_trap
+#print axioms trap_no_back
+end Fusion196.ColumnBoundaryPairTrap
