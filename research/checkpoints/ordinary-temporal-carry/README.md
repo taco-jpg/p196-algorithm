@@ -60,6 +60,6 @@ The original failed divisibility rewrites and their source are preserved in [Rec
 
 [Compile and kernel replay](logs/Actual-01) and [imported audit](logs/Actual-02) passed for [four contracts](ActualAudit.lean.txt), each with `propext`, `Classical.choice`, and `Quot.sound`. Original compile time under high contention was 507.82 seconds, replay 30.34 seconds. The source SHA-256 is `9d6479c8b991875b6eb185f71f925ec12a05aa3e55faf9a66b2338ebaaec0483` and the object SHA-256 is `8f08167a1bf5072c8538b0776102548cb8050859a07fd11f10f04bd3d1685a20`. The imported audit was launched with a shared advisory lock via [queued_gate.py](queued_gate.py). Compile in order Row, Window, Mask, Recover, Actual.
 
-## Pending extension
+## Unverified additions
 
-[Physical](P196/TemporalCarry/Physical.lean.txt) remains unverified pending the combined gate on the exact BinaryMask provider from PR 521. Only the 24 endpoints through Actual count here.
+[Physical](P196/TemporalCarry/Physical.lean.txt) targets the exact growing-hit test using BinaryMask from [PR 521](https://github.com/taco-jpg/p196-algorithm/tree/4042e0ea190d9470201d4530478916e248465f96/research/checkpoints/direct196-overflow-binary-code). [Probe](P196/TemporalCarry/Probe.lean.txt) targets the restriction to k+1 high carry positions per earlier row, with out-of-range entries clamped to the initial zero. Both are pending serialized verification. Neither draft contributes to the 24 checked endpoint count.
