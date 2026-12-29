@@ -1,0 +1,229 @@
+{
+  "schema": "p196-sparse-origin-upward-filter-author/v1",
+  "source": {
+    "bytes": 22414,
+    "sha256": "f2f805eb354386c2c633efdf8776d62d87d6da0ef2e51e071bec8bd03ef4f74a",
+    "git_blob": "73e4483a0c361f1c5bdb4637389b796b4aa55426",
+    "actual": true,
+    "full_readback": true
+  },
+  "function_name": "filterSavedUpperOrigins",
+  "full_source": "function filterSavedUpperOrigins(input, hash) {\n  \"use strict\";\n  const SOURCE = {bytes:6247286,sha256:\"ebbdc48d3eb6cdfe4fc6354a5d787eba1f5bae66d95f3f6ec851fbf497031ae7\",git_blob:\"f7cfb5c0ebb068c1f184187fe02ab12659c104a9\"};\n  const PACKED = {bytes:3296826,sha256:\"cf3283be80608b4b81d71797df332843cedff8ddcbafc6137b62fa23673c76a0\",git_blob:\"5aa4d146f65d4a5e1c2d54469e0c50c1d25353dd\"};\n  const CODEC = {bytes:3949,sha256:\"5956ce6f7d00ebed13fb124dd0aa7320ced6ab7fd9b129441b6cb0a3aca7c2a2\",git_blob:\"f292006b903e8a101d52cd739a20a899baefa118\"};\n  const PARENTS = {bytes:203859,sha256:\"2031a079ef6654601ec460dd58144f95d5283f8054bd3963c203f5e58801d3b1\",git_blob:\"c75cd43247c05cac63e51c3efcf6463d33c531ab\"};\n  const ensure = (ok,message) => { if (!ok) throw Error(message); };\n  const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);\n  const wordKey = w => JSON.stringify(w);\n  const rowKey = row => JSON.stringify(row);\n  const nat = x => Number.isSafeInteger(x) && x >= 0;\n  const sameId = (a,b) => !!a && !!b && a.bytes === b.bytes && a.sha256 === b.sha256 && a.git_blob === b.git_blob;\n  ensure(input && hash && typeof hash.id === \"function\", \"Input and pinned hash.id are required\");\n  function pinned(name,expected) {\n    ensure(typeof input[name] === \"string\", \"Missing exact text \" + name);\n    const actual = hash.id(input[name]);\n    ensure(sameId(actual,expected), \"Identity mismatch for \" + name);\n    return actual;\n  }\n  const inputIds = {\n    packed_graph: pinned(\"packed_graph_text\",PACKED),\n    codec: pinned(\"codec_text\",CODEC),\n    parent_index: pinned(\"parent_index_text\",PARENTS)\n  };\n  ensure(typeof input.mask_text === \"string\" && input.mask_identity, \"Exact mask text and identity are required\");\n  inputIds.mask = hash.id(input.mask_text);\n  ensure(sameId(inputIds.mask,input.mask_identity), \"Mask text identity mismatch\");\n  const packed = JSON.parse(input.packed_graph_text);\n  const parents = JSON.parse(input.parent_index_text);\n  const mask = JSON.parse(input.mask_text);\n  ensure(sameId(packed.source,SOURCE) && sameId(parents.source,SOURCE), \"Source graph identity mismatch\");\n  ensure(parents.schema === \"p196-saved-upper-graph-parent-index/v1\", \"Parent index schema\");\n  ensure(mask.schema === \"p196-complete-q1-endpoint-origin-mask/v1\", \"Mask schema\");\n  ensure(sameId(mask.source_graph,SOURCE) && mask.complete === true, \"A complete mask for the exact source graph is required\");\n  ensure(Array.isArray(mask.decisions), \"Mask decisions must be an array\");\n  // Only the exact pinned, already-reviewed lossless decoder is evaluated.\n  const codec = eval(\"(\" + input.codec_text + \")\")();\n  const graph = codec.access(packed).unpack();\n  ensure(graph.schema === \"p196-q1-upstream-saved-word-propagation/v1\", \"Decoded graph schema\");\n  function indexed(rows,label,primary) {\n    ensure(Array.isArray(rows), label + \" table\");\n    const map = new Map();\n    rows.forEach((q,position) => {\n      ensure(q && nat(q.index) && !map.has(q.index), label + \" unique original index\");\n      if (primary) ensure(q.index === position, label + \" original primary slot\");\n      ensure(!Object.prototype.hasOwnProperty.call(q,\"origin_filter\"), label + \" is already transformed\");\n      map.set(q.index,q);\n    });\n    return map;\n  }\n  const B = indexed(graph.queries,\"B\",true);\n  const Q9 = indexed(graph.q9_outputs,\"Q9\",true);\n  const Q7 = indexed(graph.q7_outputs,\"Q7\",true);\n  const Q5 = indexed(graph.q5_outputs,\"Q5\",true);\n  const Q3 = indexed(graph.q3_queries,\"Q3\",false);\n  const Q1 = indexed(graph.q1_queries,\"Q1\",false);\n  ensure(Array.isArray(graph.extended), \"S/E/B roots\");\n  function validateEndpointRecord(q,label) {\n    ensure(Array.isArray(q.kept_words) && Array.isArray(q.kept_endpoints), label + \" saved row arrays\");\n    const words = new Set(q.kept_words.map(wordKey));\n    ensure(words.size === q.kept_words.length, label + \" unique saved word projection\");\n    const projected = new Set();\n    for (const row of q.kept_endpoints) {\n      ensure(Array.isArray(row) && row.length === 3 && Array.isArray(row[0]), label + \" endpoint triple\");\n      ensure((row[1] === 0 || row[1] === 1) && (row[2] === 0 || row[2] === 1), label + \" distinct endpoint bits\");\n      const key = wordKey(row[0]);\n      ensure(words.has(key), label + \" endpoint word belongs to saved projection\");\n      projected.add(key);\n    }\n    ensure(projected.size === words.size, label + \" complete saved endpoint projection\");\n  }\n  for (const q of graph.q1_queries) validateEndpointRecord(q,\"Q1:\" + q.index);\n  for (const q of graph.q3_queries) {\n    validateEndpointRecord(q,\"Q3:\" + q.index);\n    ensure(equal(q.kept_words,q.Q1_links.map(l => l.Q3)), \"Q3 ordered word/link projection\");\n    ensure(Array.isArray(q.retained_endpoint_indices) && q.retained_endpoint_indices.length === q.kept_endpoints.length, \"Q3 historical endpoint indices\");\n    ensure(Array.isArray(q.retained_word_indices) && q.retained_word_indices.length === q.kept_words.length, \"Q3 historical word indices\");\n  }\n  for (const q of graph.q5_outputs) ensure(equal(q.Q5,q.Q5_links.map(l => l.Q5)), \"Q5 ordered word/link projection\");\n  for (const q of graph.q7_outputs) ensure(equal(q.V,q.V_links.map(l => l.V)), \"V ordered word/link projection\");\n  // Verify that the supplied reverse index is complete and addresses the fixed graph.\n  const specs = {\n    Q1: {children:Q1,arity:2,count:graph.q3_queries.reduce((n,q)=>n+q.Q1_links.length,0),\n      get:a=>Q3.get(a[0])?.Q1_links[a[1]]?.q1_query},\n    Q3: {children:Q3,arity:2,count:graph.q5_outputs.reduce((n,q)=>n+q.Q5_links.length,0),\n      get:a=>Q5.get(a[0])?.Q5_links[a[1]]?.q3_query},\n    Q5: {children:Q5,arity:2,count:graph.q7_outputs.reduce((n,q)=>n+q.V_links.length,0),\n      get:a=>Q7.get(a[0])?.V_links[a[1]]?.q5_query},\n    Q7: {children:Q7,arity:2,count:graph.q9_outputs.reduce((n,q)=>n+q.Z.length,0),\n      get:a=>Q9.get(a[0])?.Z[a[1]]?.q7_query},\n    Q9: {children:Q9,arity:3,count:graph.queries.reduce((n,q)=>n+q.C.reduce((m,c)=>m+c.D.length,0),0),\n      get:a=>B.get(a[0])?.C[a[1]]?.D[a[2]]?.q9_query},\n    B: {children:B,arity:3,count:graph.extended.reduce((n,s)=>n+s.choices.reduce((m,e)=>m+e.B.length,0),0),\n      get:a=>graph.extended[a[0]]?.choices[a[1]]?.B[a[2]]?.query_index}\n  };\n  const parentMaps = {}, indexChecks = {};\n  for (const [kind,spec] of Object.entries(specs)) {\n    const entries = parents.parent_index[kind];\n    ensure(Array.isArray(entries), \"Parent index family \" + kind);\n    const map = new Map(), addresses = new Set();\n    let edgeCount = 0;\n    for (const entry of entries) {\n      ensure(Array.isArray(entry) && entry.length === 2, \"Parent index entry\");\n      const [child,links] = entry;\n      ensure(nat(child) && spec.children.has(child) && !map.has(child) && Array.isArray(links), \"Parent child key \" + kind);\n      for (const address of links) {\n        ensure(Array.isArray(address) && address.length === spec.arity && address.every(nat), \"Parent address \" + kind);\n        const key = JSON.stringify(address);\n        ensure(!addresses.has(key) && spec.get(address) === child, \"Parent address association \" + kind);\n        addresses.add(key); edgeCount++;\n      }\n      map.set(child,links);\n    }\n    ensure(edgeCount === spec.count, \"Complete parent edge coverage \" + kind);\n    parentMaps[kind] = map;\n    indexChecks[kind] = {keys:map.size,edges:edgeCount};\n  }\n  for (const q of graph.queries) for (const c of q.C) for (const d of c.D) {\n    const canonical = Q9.get(d.q9_query);\n    ensure(canonical && equal(d.D,canonical.D) && equal(d.Z,canonical.Z), \"Canonical/cached Q9 association\");\n  }\n  // Complete origin coverage is validated before any filtered graph is constructed.\n  const flags = new Map(), sourceOriginCounts = [];\n  let totalOrigins = 0;\n  for (const q of graph.q1_queries) {\n    flags.set(q.index,Array(q.kept_endpoints.length).fill(null));\n    sourceOriginCounts.push([q.index,totalOrigins,q.kept_endpoints.length]);\n    totalOrigins += q.kept_endpoints.length;\n  }\n  ensure(equal(sourceOriginCounts,parents.endpoint_origins) && parents.endpoint_total === totalOrigins, \"Exact parent-index origin offsets\");\n  ensure(totalOrigins === 32633 && graph.q1_queries.length === 3082, \"Fixed source origin inventory\");\n  ensure(mask.decisions.length === totalOrigins, \"Mask cardinality must equal the complete origin inventory\");\n  let allowedOrigins = 0, rejectedOrigins = 0;\n  for (const decision of mask.decisions) {\n    ensure(Array.isArray(decision) && decision.length === 3, \"Decision must be [query,position,allow]\");\n    const [query,position,allow] = decision, row = flags.get(query);\n    ensure(nat(query) && nat(position) && row && position < row.length, \"Unknown origin key\");\n    ensure(typeof allow === \"boolean\", \"An explicit Boolean decision is required\");\n    ensure(row[position] === null, \"Duplicate origin key\");\n    row[position] = allow;\n    if (allow) allowedOrigins++; else rejectedOrigins++;\n  }\n  for (const row of flags.values()) ensure(row.every(x => typeof x === \"boolean\"), \"Missing origin decision\");\n  const output1 = new Map();\n  for (const q of graph.q1_queries) {\n    const decisions = flags.get(q.index), ep = [], wp = [], words = new Set();\n    q.kept_endpoints.forEach((row,i) => { if (decisions[i]) { ep.push(i); words.add(wordKey(row[0])); } });\n    q.kept_words.forEach((word,i) => { if (words.has(wordKey(word))) wp.push(i); });\n    output1.set(q.index,{...q,kept_endpoints:ep.map(i=>q.kept_endpoints[i]),kept_words:wp.map(i=>q.kept_words[i]),\n      origin_filter:{retained_endpoint_positions:ep,retained_word_positions:wp}});\n  }\n  const live1 = new Set([...output1].filter(([,q])=>q.kept_endpoints.length>0).map(([id])=>id));\n  function lift(kind,children) {\n    const result = new Set();\n    for (const child of children) {\n      const links = parentMaps[kind].get(child);\n      ensure(links && links.length > 0, \"A live child lacks its saved parent \" + kind);\n      for (const address of links) result.add(address[0]);\n    }\n    return result;\n  }\n  const live3 = lift(\"Q1\",live1), live5 = lift(\"Q3\",live3), live7 = lift(\"Q5\",live5);\n  const live9 = lift(\"Q7\",live7), liveB = lift(\"Q9\",live9), liveS = lift(\"B\",liveB);\n  // Query support is existential inside the exact query, not a global word test.\n  const output3 = new Map();\n  for (const q of graph.q3_queries) {\n    const lp = [], wp = [], ep = [], supported = new Set();\n    q.Q1_links.forEach((link,i) => {\n      const child = output1.get(link.q1_query);\n      ensure(child && equal(child.Q3,link.Q3), \"SAME Q3 to Q1 input\");\n      if (live1.has(link.q1_query)) { lp.push(i); supported.add(wordKey(link.Q3)); }\n    });\n    q.kept_words.forEach((word,i)=>{if(supported.has(wordKey(word)))wp.push(i);});\n    q.kept_endpoints.forEach((row,i)=>{if(supported.has(wordKey(row[0])))ep.push(i);});\n    const links = lp.map(i => {const old=q.Q1_links[i], child=output1.get(old.q1_query);\n      return {...old,Q1_count:child.kept_words.length,Q1_endpoint_count:child.kept_endpoints.length};});\n    const next = {...q,kept_endpoints:ep.map(i=>q.kept_endpoints[i]),kept_words:wp.map(i=>q.kept_words[i]),Q1_links:links,\n      retained_endpoint_indices:ep.map(i=>q.retained_endpoint_indices[i]),\n      retained_word_indices:wp.map(i=>q.retained_word_indices[i]),\n      origin_filter:{retained_endpoint_positions:ep,retained_word_positions:wp,retained_Q1_link_positions:lp}};\n    ensure(equal(next.kept_words,links.map(l=>l.Q3)), \"New Q3 word/link projection\");\n    ensure((next.kept_endpoints.length>0)===live3.has(q.index), \"Q3 liveness\");\n    output3.set(q.index,next);\n  }\n  const output5 = new Map();\n  for (const q of graph.q5_outputs) {\n    const positions = [];\n    q.Q5_links.forEach((l,i)=>{if(live3.has(l.q3_query))positions.push(i);});\n    const links = positions.map(i => {const l=q.Q5_links[i], child=output3.get(l.q3_query);\n      ensure(child && equal(child.Q5,l.Q5), \"SAME Q5 to Q3 input\");\n      return {...l,Q3_count:child.kept_words.length,Q3_endpoint_count:child.kept_endpoints.length};});\n    ensure((links.length>0)===live5.has(q.index), \"Q5 liveness\");\n    output5.set(q.index,{...q,Q5:links.map(l=>l.Q5),Q5_links:links,\n      origin_filter:{retained_Q5_link_positions:positions}});\n  }\n  const output7 = new Map();\n  for (const q of graph.q7_outputs) {\n    const positions = [];\n    q.V_links.forEach((l,i)=>{if(live5.has(l.q5_query))positions.push(i);});\n    const links = positions.map(i => {const l=q.V_links[i], child=output5.get(l.q5_query);\n      ensure(child && equal(child.Q7,l.Q7), \"SAME Q7 to Q5 input\");\n      return {...l,Q5_count:child.Q5.length};});\n    ensure((links.length>0)===live7.has(q.index), \"Q7 liveness\");\n    output7.set(q.index,{...q,V:links.map(l=>l.V),V_links:links,\n      origin_filter:{retained_V_link_positions:positions}});\n  }\n  const output9 = new Map();\n  for (const q of graph.q9_outputs) {\n    const positions = [];\n    q.Z.forEach((l,i)=>{if(live7.has(l.q7_query))positions.push(i);});\n    const links = positions.map(i => {const l=q.Z[i], child=output7.get(l.q7_query);\n      ensure(child && equal(child.Z,l.Z), \"SAME Z to Q7 input\");\n      return {...l,V_count:child.V.length};});\n    ensure((links.length>0)===live9.has(q.index), \"Q9 liveness\");\n    output9.set(q.index,{...q,Z:links,origin_filter:{retained_Z_positions:positions}});\n  }\n  const outputB = new Map();\n  for (const q of graph.queries) {\n    const cp = [], cs = [];\n    q.C.forEach((c,ci) => {\n      const dp = [], ds = [];\n      c.D.forEach((d,di) => {\n        if (!live9.has(d.q9_query)) return;\n        const child = output9.get(d.q9_query);\n        ensure(child && equal(child.D,d.D), \"SAME D to Q9 input\");\n        dp.push(di); ds.push({...d,Z:child.Z,Z_count:child.Z.length});\n      });\n      if (ds.length) {cp.push(ci);cs.push({...c,D:ds,origin_filter:{retained_D_positions:dp}});}\n    });\n    ensure((cs.length>0)===liveB.has(q.index), \"B liveness\");\n    outputB.set(q.index,{...q,C:cs,origin_filter:{retained_C_positions:cp}});\n  }\n  const extended = [];\n  graph.extended.forEach((s,si) => {\n    const ep = [], choices = [];\n    s.choices.forEach((e,ei) => {\n      const bp = [], bs = [];\n      e.B.forEach((b,bi) => {\n        if (!liveB.has(b.query_index)) return;\n        const child = outputB.get(b.query_index);\n        ensure(child && equal(child.B,b.B), \"SAME B root association\");\n        bp.push(bi);bs.push({...b,C_count:child.C.length});\n      });\n      if (bs.length) {ep.push(ei);choices.push({...e,B:bs,origin_filter:{retained_B_positions:bp}});}\n    });\n    ensure((choices.length>0)===liveS.has(si), \"S liveness\");\n    if (choices.length) extended.push({...s,choices,\n      origin_filter:{source_extended_position:si,retained_choice_positions:ep}});\n  });\n  const tables = {\n    queries:graph.queries.map(q=>outputB.get(q.index)),extended,\n    q9_outputs:graph.q9_outputs.map(q=>output9.get(q.index)),\n    q7_outputs:graph.q7_outputs.map(q=>output7.get(q.index)),\n    q5_outputs:graph.q5_outputs.map(q=>output5.get(q.index)),\n    q3_queries:graph.q3_queries.filter(q=>live3.has(q.index)).map(q=>output3.get(q.index)),\n    q1_queries:graph.q1_queries.filter(q=>live1.has(q.index)).map(q=>output1.get(q.index))\n  };\n  // This validates the new result's connectivity; the historical producer is never run.\n  const reachable = {B:new Set(),Q9:new Set(),Q7:new Set(),Q5:new Set(),Q3:new Set(),Q1:new Set()};\n  for(const s of extended)for(const e of s.choices)for(const b of e.B)reachable.B.add(b.query_index);\n  for(const id of reachable.B)for(const c of outputB.get(id).C)for(const d of c.D)reachable.Q9.add(d.q9_query);\n  for(const id of reachable.Q9)for(const z of output9.get(id).Z)reachable.Q7.add(z.q7_query);\n  for(const id of reachable.Q7)for(const v of output7.get(id).V_links)reachable.Q5.add(v.q5_query);\n  for(const id of reachable.Q5)for(const w of output5.get(id).Q5_links)reachable.Q3.add(w.q3_query);\n  for(const id of reachable.Q3)for(const w of output3.get(id).Q1_links)reachable.Q1.add(w.q1_query);\n  const live = {B:liveB,Q9:live9,Q7:live7,Q5:live5,Q3:live3,Q1:live1};\n  for(const kind of Object.keys(live))ensure(reachable[kind].size===live[kind].size && [...live[kind]].every(x=>reachable[kind].has(x)), \"Exact new root connectivity \" + kind);\n  let retainedOrigins = 0, retainedQ3Endpoints = 0;\n  for (const q of tables.q1_queries) {\n    const old = Q1.get(q.index), positions=q.origin_filter.retained_endpoint_positions;\n    q.kept_endpoints.forEach((row,i)=>{\n      const position=positions[i];\n      ensure(flags.get(q.index)[position]===true && equal(row,old.kept_endpoints[position]), \"Literal retained Q1 origin\");\n    });\n    retainedOrigins += q.kept_endpoints.length;\n  }\n  for(const q of tables.q3_queries){\n    const old=Q3.get(q.index),positions=q.origin_filter.retained_endpoint_positions;\n    q.kept_endpoints.forEach((row,i)=>ensure(equal(row,old.kept_endpoints[positions[i]]),\"Literal retained Q3 endpoint\"));\n    retainedQ3Endpoints += q.kept_endpoints.length;\n  }\n  ensure(retainedOrigins===allowedOrigins, \"Every allowed origin remains root-reachable\");\n  for(const q of tables.queries)for(const c of q.C)for(const d of c.D)\n    ensure(d.Z===output9.get(d.q9_query).Z && d.Z_count===d.Z.length,\"Synchronized cached Z lists\");\n  const sets={E:new Set(),C:new Set(),D:new Set(),V:new Set(),Q5:new Set(),Q3:new Set(),Q1:new Set(),EP1:new Set()};\n  const fourth=Object.fromEntries(Object.keys(graph.after.S_by_fourth).map(k=>[k,0]));\n  const edgeCounts={S_E:0,S_E_B:0,B_C:0,C_D:0,D_Z_in_B_context:0,Z_V:0,Q7_Q5:0};\n  for(const s of extended){fourth[s.S[3]]=(fourth[s.S[3]]||0)+1;\n    for(const e of s.choices){sets.E.add(wordKey(e.E));edgeCounts.S_E++;edgeCounts.S_E_B+=e.B.length;}}\n  for(const q of tables.queries)for(const c of q.C){sets.C.add(wordKey(c.C));edgeCounts.B_C++;edgeCounts.C_D+=c.D.length;\n    for(const d of c.D){sets.D.add(wordKey(d.D));edgeCounts.D_Z_in_B_context+=d.Z.length;}}\n  for(const q of tables.q7_outputs){edgeCounts.Z_V+=q.V_links.length;for(const l of q.V_links)sets.V.add(wordKey(l.V));}\n  for(const q of tables.q5_outputs){edgeCounts.Q7_Q5+=q.Q5_links.length;for(const l of q.Q5_links)sets.Q5.add(wordKey(l.Q5));}\n  for(const q of tables.q3_queries)for(const w of q.kept_words)sets.Q3.add(wordKey(w));\n  for(const q of tables.q1_queries){for(const w of q.kept_words)sets.Q1.add(wordKey(w));for(const row of q.kept_endpoints)sets.EP1.add(rowKey(row));}\n  function frontier(name,set,endpoint) {\n    const rows=graph[name].filter(row=>set.has(endpoint?rowKey(row):wordKey(row)));\n    ensure(rows.length===set.size, \"Exact ordered frontier subset \" + name);\n    return rows;\n  }\n  const frontiers={\n    unique_V:frontier(\"unique_V\",sets.V,false),unique_Q5:frontier(\"unique_Q5\",sets.Q5,false),\n    unique_Q3:frontier(\"unique_Q3\",sets.Q3,false),unique_Q1:frontier(\"unique_Q1\",sets.Q1,false),\n    unique_Q1_endpoint_rows:frontier(\"unique_Q1_endpoint_rows\",sets.EP1,true)\n  };\n  const after={\n    S:extended.length,S_by_fourth:fourth,E:sets.E.size,B:liveB.size,C:sets.C.size,D:sets.D.size,Z:live7.size,V:sets.V.size,\n    Q5:sets.Q5.size,Q3:sets.Q3.size,Q1:sets.Q1.size,Q5_queries:live5.size,Q3_queries:live3.size,Q1_queries:live1.size,\n    Q1_nonempty_queries:live1.size,\n    Q3_word_occurrences:tables.q3_queries.reduce((n,q)=>n+q.kept_words.length,0),Q3_endpoint_occurrences:retainedQ3Endpoints,\n    Q1_word_occurrences:tables.q1_queries.reduce((n,q)=>n+q.kept_words.length,0),Q1_endpoint_occurrences:retainedOrigins,\n    unique_Q1_endpoint_rows:sets.EP1.size,retained_association_edges:edgeCounts\n  };\n  const delta={};\n  for(const [key,before] of Object.entries(graph.after))if(typeof before===\"number\"){\n    ensure(typeof after[key]===\"number\" && after[key]<=before,\"Monotone count \" + key);\n    delta[key]={before,after:after[key],removed:before-after[key]};\n  }\n  for(const [key,value]of Object.entries(after.S_by_fourth))ensure(value<=(graph.after.S_by_fourth[key]||0),\"Monotone S class\");\n  for(const [key,value]of Object.entries(edgeCounts))ensure(value<=graph.after.retained_association_edges[key],\"Monotone edge count\");\n  return {\n    schema:\"p196-q1-endpoint-origin-upward-filter/v1\",\n    status:\"COMPUTATIONAL_ONLY_NECESSARY_SAME_WORD_GRAPH\",\n    source_graph:SOURCE,input_identities:inputIds,\n    mask_coverage:{complete:true,total:totalOrigins,allowed:allowedOrigins,rejected:rejectedOrigins,query_count:Q1.size},\n    before:graph.after,after,delta,...tables,...frontiers,\n    index_layout:{\n      primary_query_arrays:\"Original B/Q9/Q7/Q5 indices and slots retained; unsupported child arrays are empty.\",\n      q3_queries:\"Sparse retained original query IDs; historical retained_*_indices are composed as ordered subsequences.\",\n      q1_queries:\"Sparse retained original query IDs. origin_filter.retained_endpoint_positions maps every row to its exact source-graph endpoint origin.\",\n      positions:\"Inherited original_*_position fields remain unchanged. New origin_filter position arrays address source_graph.\",\n      raw_counts:\"raw_count, unique_count, epoch and roots remain historical census metadata; after contains current retained counts.\",\n      frontiers:\"Ordered subsequences of the exact saved unique frontiers.\"\n    },\n    inherited_authorities:{source_graph_identity:SOURCE,source_identities:graph.identities,source_input_statistics:graph.input_statistics,source_graph_authorities:graph.inherited_graph_authorities},\n    checks:{complete_origin_mask:true,parent_index_complete:true,parent_index_families:indexChecks,\n      literal_Q1_endpoint_subsequences:true,literal_Q3_endpoint_subsequences:true,every_allowed_origin_root_reachable:true,\n      sparse_original_IDs_preserved:true,primary_slots_preserved:true,canonical_cached_Z_synchronized:true,counts_monotone:true,\n      unrelated_cross_level_endpoint_equalities_added:false},\n    actions:{new_origin_filter_runs:1,historical_propagation_runs:0,inverse_queries:0,checker_calls:0,census_queries:0,\n      lean:0,native:0,original_endpoint:0,intake:0,ref_mutations:0},\n    qualification:\"Only Root-supplied complete endpoint-origin decisions and existing SAME-word availability links are propagated. A query survives when any endpoint in that exact query survives. A matching word in another query does not substitute for that support. Q3 endpoint carries are never compared with Q1 endpoint carries. No global compatible carry witness, physical realization, Lean finite coverage or P196 conclusion is claimed.\"\n  };\n}\n",
+  "exact_mask_contract": {
+    "identity": {
+      "bytes": 1568,
+      "sha256": "e5ee90422b9d1dd1a1077d9d178657db20d4b442aab6d33338107e5ee9c45547",
+      "git_blob": "fe0413b9536b95aba527a8d9d7fddd3a7b088c8b"
+    },
+    "full_text": "{\n  \"schema\": \"p196-complete-q1-endpoint-origin-mask-contract/v1\",\n  \"graph\": {\n    \"git_blob\": \"f7cfb5c0ebb068c1f184187fe02ab12659c104a9\",\n    \"bytes\": 6247286,\n    \"sha256\": \"ebbdc48d3eb6cdfe4fc6354a5d787eba1f5bae66d95f3f6ec851fbf497031ae7\"\n  },\n  \"mask_schema\": \"p196-complete-q1-endpoint-origin-mask/v1\",\n  \"required_fields\": {\n    \"schema\": \"exact mask_schema\",\n    \"source_graph\": \"complete exact graph identity above\",\n    \"complete\": true,\n    \"decisions\": \"Array of [original_Q1_query_index, original_kept_endpoints_position, allow_boolean]\"\n  },\n  \"decision_order\": \"Any order is accepted; source record/row order determines output order.\",\n  \"coverage\": {\n    \"queries\": 3082,\n    \"endpoint_origins\": 32633,\n    \"unknown_keys\": \"reject\",\n    \"duplicate_keys\": \"reject\",\n    \"missing_keys\": \"reject\",\n    \"non_boolean_decisions\": \"reject\",\n    \"implicit_default\": \"none\"\n  },\n  \"semantics\": {\n    \"allow\": \"This exact endpoint origin remains available under Root's supplied necessary predicate.\",\n    \"reject\": \"This exact origin is rejected for every upper-graph occurrence linked to the same original Q1 query. Path-specific decisions require a richer key and are outside this interface.\",\n    \"query_support\": \"At least one retained endpoint of any word in this exact Q1 query.\",\n    \"same_word_elsewhere\": \"A same Q1 word under another original query does not support this query.\",\n    \"carry_scope\": \"The mask never identifies Q3 endpoint coordinates with Q1 endpoint coordinates.\"\n  },\n  \"execution_owner\": \"/root\",\n  \"new_transform_executed\": false\n}\n"
+  },
+  "fixed_dependencies": {
+    "original_graph": {
+      "git_blob": "f7cfb5c0ebb068c1f184187fe02ab12659c104a9",
+      "bytes": 6247286,
+      "sha256": "ebbdc48d3eb6cdfe4fc6354a5d787eba1f5bae66d95f3f6ec851fbf497031ae7"
+    },
+    "packed_graph": {
+      "git_blob": "5aa4d146f65d4a5e1c2d54469e0c50c1d25353dd",
+      "bytes": 3296826,
+      "sha256": "cf3283be80608b4b81d71797df332843cedff8ddcbafc6137b62fa23673c76a0"
+    },
+    "decoder": {
+      "git_blob": "f292006b903e8a101d52cd739a20a899baefa118",
+      "bytes": 3949,
+      "sha256": "5956ce6f7d00ebed13fb124dd0aa7320ced6ab7fd9b129441b6cb0a3aca7c2a2"
+    },
+    "parent_index": {
+      "git_blob": "c75cd43247c05cac63e51c3efcf6463d33c531ab",
+      "bytes": 203859,
+      "sha256": "2031a079ef6654601ec460dd58144f95d5283f8054bd3963c203f5e58801d3b1"
+    },
+    "lossless_recovery_handoff": {
+      "git_blob": "3bb148bb4a5eef7e7efbf62114cb5b6df866acda",
+      "bytes": 13366,
+      "sha256": "339f71f5b07cd29dffb83e6c5ae11a7e6b0a57f58ef2b56a166256a1a83e75d8"
+    },
+    "hash_factory": {
+      "git_blob": "b4eaf7d0fd241226ca92b27f7f3c171f12177516"
+    }
+  },
+  "invocation": {
+    "arguments": [
+      "input",
+      "hash"
+    ],
+    "input_fields": [
+      "packed_graph_text",
+      "codec_text",
+      "parent_index_text",
+      "mask_text",
+      "mask_identity"
+    ],
+    "mask_identity_fields": [
+      "bytes",
+      "sha256",
+      "git_blob"
+    ],
+    "hash_contract": "hash is the object returned by the pinned hash factory; hash.id(text) returns the exact UTF-8 bytes, SHA256 and Git blob identity.",
+    "exact_expression": "const hash = eval('(' + hashFactoryText + ')')(); const transform = eval('(' + transformText + ')'); const result = transform({packed_graph_text, codec_text, parent_index_text, mask_text, mask_identity}, hash);",
+    "side_effects": "The transform performs no I/O and mutates no supplied text. Only the exact pinned decoder source is evaluated internally.",
+    "execution_owner": "/root"
+  },
+  "support_law": {
+    "allowed_origin": "K(q) = { i | mask allows (q,i) }",
+    "query_live": "Q1 query q is live exactly when K(q) is nonempty.",
+    "edge_live": "A saved Q3-to-Q1 link survives exactly when its own link.q1_query is live.",
+    "same_query": "Any remaining endpoint of any word in the same query preserves that link.",
+    "other_query": "A matching Q1 word in another query cannot preserve the link.",
+    "implication": "Deleting the last endpoint of one query can remove its parent link even if the same word survives in a different query.",
+    "higher_levels": "Each higher parent is live exactly when an existing exact child link remains.",
+    "mask_scope": "A rejected origin must be rejected in every upper occurrence of its query. Path-specific decisions need a richer key and are outside this contract."
+  },
+  "output_contract": {
+    "schema": "p196-q1-endpoint-origin-upward-filter/v1",
+    "status": "COMPUTATIONAL_ONLY_NECESSARY_SAME_WORD_GRAPH",
+    "envelope": [
+      "source_graph",
+      "input_identities",
+      "mask_coverage",
+      "before",
+      "after",
+      "delta",
+      "queries",
+      "extended",
+      "q9_outputs",
+      "q7_outputs",
+      "q5_outputs",
+      "q3_queries",
+      "q1_queries",
+      "unique_V",
+      "unique_Q5",
+      "unique_Q3",
+      "unique_Q1",
+      "unique_Q1_endpoint_rows",
+      "index_layout",
+      "inherited_authorities",
+      "checks",
+      "actions",
+      "qualification"
+    ],
+    "retained_rows": "Literal ordered subsequences of source_graph rows. Duplicate endpoint occurrences remain separate occurrences.",
+    "primary_arrays": "B, Q9, Q7 and Q5 retain every original primary slot; unsupported child arrays are empty.",
+    "sparse_arrays": "Q3 and Q1 retain original IDs and source order, with no ID renumbering.",
+    "Q1_origin": "origin_filter.retained_endpoint_positions maps each retained triple to its source_graph kept_endpoints position.",
+    "Q3_history": "retained_endpoint_indices and retained_word_indices are composed through the new ordered subsequence; original census coordinates retain their meaning.",
+    "cached_Z": "Every retained B.C.D.Z is the canonical updated Q9.Z array, with matching Z_count.",
+    "counts": "before is the source graph's after. after and delta describe current retained counts. raw_count, unique_count, epoch and roots remain historical metadata.",
+    "compatibility_scope": "Necessary SAME-word support on exact saved links only. No equality between endpoint coordinates at different graph levels is introduced."
+  },
+  "structural_validation_plan": [
+    {
+      "stage": "before any filtering",
+      "requirements": [
+        "Exact byte/hash identity of graph, codec, parent index and mask",
+        "Exact source identity and schema",
+        "Unique sparse IDs and original primary slots",
+        "Endpoint-to-word projections",
+        "Complete unique reverse-parent addresses",
+        "Original canonical/cached Z agreement",
+        "Exactly 32633 unique known explicit Boolean origin decisions"
+      ]
+    },
+    {
+      "stage": "during new transformation",
+      "requirements": [
+        "Query-local support, identified by original Q1 query ID",
+        "Original link and word associations",
+        "Ordered source-position subsequences",
+        "Composed historical Q3 indices",
+        "Liveness agrees with preserved child links at every level"
+      ]
+    },
+    {
+      "stage": "after new transformation",
+      "requirements": [
+        "Exact new root connectivity equals propagated live sets",
+        "Every allowed original endpoint remains root-reachable",
+        "Every retained Q1 and Q3 triple is literal at its recorded source position",
+        "Canonical and cached Z lists agree",
+        "Unique frontiers are ordered subsets of saved frontiers",
+        "All comparable counts and edge counts are monotone"
+      ]
+    },
+    {
+      "stage": "execution boundary",
+      "requirements": [
+        "Only Root executes the fixed source against a complete durable mask",
+        "Save the exact output text and its byte/hash identity",
+        "No inverse, checker, census, historical producer, Lean, native, original endpoint, intake or ref operation is part of this function"
+      ]
+    }
+  ],
+  "source_checks": {
+    "function_syntax_parsed": true,
+    "function_body_invocations": 0,
+    "source_and_contract_hashes_matched": true,
+    "scoped_static_bindings": [
+      {
+        "name": "Complete-mask validation has no implicit decision",
+        "pass": true
+      },
+      {
+        "name": "Support is indexed by exact original Q1 query",
+        "pass": true
+      },
+      {
+        "name": "Q3 historical endpoint and word indices are composed",
+        "pass": true
+      },
+      {
+        "name": "Retained Q1 triples are source-row references",
+        "pass": true
+      },
+      {
+        "name": "Primary B/Q9/Q7/Q5 slots are retained",
+        "pass": true
+      },
+      {
+        "name": "Q3/Q1 use sparse ID maps",
+        "pass": true
+      },
+      {
+        "name": "Updated cached Z uses canonical child array",
+        "pass": true
+      },
+      {
+        "name": "Every allowed origin must remain reachable",
+        "pass": true
+      },
+      {
+        "name": "Cross-level endpoint equality is explicitly excluded",
+        "pass": true
+      },
+      {
+        "name": "No historical producer invocation",
+        "pass": true
+      }
+    ]
+  },
+  "observed_execution": {
+    "new_origin_filter": 0,
+    "synthetic_masks": 0,
+    "empirical_masks": 0,
+    "historical_propagation": 0,
+    "inverse": 0,
+    "checker": 0,
+    "census": 0,
+    "lean": 0,
+    "native": 0,
+    "original_endpoint": 0,
+    "intake": 0,
+    "ref_mutations": 0
+  },
+  "peer": {
+    "owner": "/root/left_cap_formalization",
+    "status": "independent reading pending",
+    "scope": "Complete new transform, exact contracts, query-local support, sparse IDs, literal endpoint multiplicity, composed Q3 history, synchronized Z and connectivity. No execution."
+  },
+  "qualification": "This author seals source and contracts only. It does not assert that runtime validation has passed. An executed result remains a computational necessary-condition graph, not a global compatible-carry witness, physical realization or Lean finite-coverage theorem."
+}
