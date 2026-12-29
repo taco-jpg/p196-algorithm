@@ -1,0 +1,231 @@
+import LiteralMarkerDepth2Controls
+namespace Fusion196.LiteralTwoPhaseLengthReflect
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralGrowthReject Fusion196.PortTailFunction
+open Fusion196.LiteralSegmentFunctional Fusion196.LiteralNormalizedLeft Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedTrimLedger Fusion196.LiteralNormalizedTrimEndpoints
+open Fusion196.LiteralGrowthTrimPalette Fusion196.LiteralGrowthTrimSuffix Fusion196.LiteralGrowthPrefixClock
+open Fusion196.LiteralPhaseAliasImmediate Fusion196.LiteralPhaseSwapPhysical
+open Fusion196.LiteralMarkerTruncatedRows Fusion196.LiteralMarkerDepth2Rows
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact original flat trim positivity at the inner stable
+anchor, for ANY physically legal left cap, including noncanonical
+and empty. The forward carry into that anchor depends ONLY on
+the literal left cap, not on the supplied stable phase. -/
+theorem flat_trim_positive_iff_forward (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=0) :
+    1≤leftTrim C ↔ lowTrace 0 C.left=C.symbol/10 := by
+  have h := (advance_port_segments C hp hs).1
+  rw [hg] at h
+  obtain ⟨u,zs,hpre,htr,hout⟩ := segment_snoc h
+  have hlow := segment_low hpre
+  change u.low=lowTrace 0 C.left at hlow
+  have hl := segment_end_low_bit hpre (by decide)
+  have hgu := segment_overflow_same hpre
+  change u.overflow=0 at hgu
+  have he : emit u C.symbol (stablePort 0 C.symbol).high=(C.symbol+u.low)%10+(C.symbol+C.symbol/10)%10 := by
+    simp [emit,hgu,stablePort]
+  have hy := (advance_cert C hp hs).toggle
+  unfold leftTrim
+  rw [hout,hy,List.reverse_append]
+  simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append]
+  by_cases hEq : emit u C.symbol (stablePort 0 C.symbol).high=toggleSix C.symbol
+  · have hcarry : u.low=C.symbol/10 := by
+      rw [he] at hEq
+      rcases hs with h6|h12
+      · rw [h6] at hEq ⊢
+        simp [toggleSix] at hEq
+        omega
+      · rw [h12] at hEq ⊢
+        simp [toggleSix] at hEq
+        omega
+    simp [stripHead,hEq,←hlow,hcarry]
+  · have hne : u.low≠C.symbol/10 := by
+      intro hh
+      apply hEq
+      rw [he,hh]
+      rcases hs with h6|h12
+      · rw [h6]; decide
+      · rw [h12]; decide
+    simp [stripHead,hEq,←hlow,hne]
+
+/-- Normalized one-phase length balance, expressed directly in
+the autonomous left observer, reusing the exact original trim
+ledger. -/
+theorem norm_left_length_balance (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) :
+    (normLeftUpdate (C.left,C.symbol)).1.length+leftTrim C=C.left.length+1 := by
+  have he := normAdvance_left_project C hp hs
+  have h' := congrArg (fun q : List Nat×Nat=>q.1.length) he
+  change (normAdvance C).left.length=(normLeftUpdate (C.left,C.symbol)).1.length at h'
+  rw [←h']
+  exact left_trim_balance C hp hs
+
+theorem norm_left_length_growth_formula (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1) :
+    (normLeftUpdate (C.left,C.symbol)).1.length+
+      paletteCount C.symbol C.left.reverse=C.left.length+1 := by
+  rw [←growth_trim_palette_exact C hp hs hg]
+  exact norm_left_length_balance C hp hs
+
+/-- The two growth palettes are disjoint: on any literal
+suffix, at least one phase's maximal palette count is0. -/
+theorem either_palette_count_zero (r : List Nat) :
+    paletteCount 6 r=0∨paletteCount 12 r=0 := by
+  cases r with
+  | nil => simp [paletteCount]
+  | cons a r =>
+    by_cases h : a=6∨a=15
+    · right
+      have hn : ¬(a=12∨a=3) := by omega
+      simp [paletteCount,marker,hn]
+    · left
+      simp [paletteCount,marker,h]
+
+theorem palette_count_all_nines_zero (x : Nat) (hx : x=6∨x=12)
+    (r : List Nat) (h : ∀ a∈r,a=9) : paletteCount x r=0 := by
+  cases r with
+  | nil => simp [paletteCount]
+  | cons a r =>
+    have ha := h a (by simp)
+    subst a
+    rcases hx with rfl|rfl <;> simp [paletteCount,marker]
+
+def leftPhaseCap (p : List Nat) (x : Nat) : LimitCap :=
+  ⟨p,x,⟨[],none⟩⟩
+
+/-- Any literal left cap of an original physical profile can be
+tested at both positive stable phases with a dummy even empty
+right continuation. No assumption of actual occurrence at that
+opposite phase. -/
+theorem left_phase_caps_physical (C : LimitCap) (hp : Physical (C.word 1)) :
+    Physical ((leftPhaseCap C.left 6).word 1) ∧ Physical ((leftPhaseCap C.left 12).word 1) := by
+  exact ⟨(swap_right_physical_iff C probeSix hp probe_six_physical).mpr (Or.inr (by decide +kernel)),
+    (swap_right_physical_iff C probeTwelve hp probe_twelve_physical).mpr (Or.inr (by decide +kernel))⟩
+
+/-- On one shared physical literal left cap, at least ONE of
+the two exact stable phase normalizations trims ZERO. Three
+exhaustive cases: both growth use disjoint palettes; both flat
+use the same forward low bit vs opposite stable bits; different
+true overflow bits force all-nine left (or empty) by the exact
+backward carry reset theorem, so the growth phase trims zero. -/
+theorem two_phase_one_zero_trim (p : List Nat)
+    (hp6 : Physical ((leftPhaseCap p 6).word 1))
+    (hp12 : Physical ((leftPhaseCap p 12).word 1)) :
+    leftTrim (leftPhaseCap p 6)=0∨leftTrim (leftPhaseCap p 12)=0 := by
+  let C := leftPhaseCap p 6
+  let D := leftPhaseCap p 12
+  have hsC : StableSix C := Or.inl rfl
+  have hsD : StableSix D := Or.inr rfl
+  have hbC := sample_overflow_bit C hp6
+  have hbD := sample_overflow_bit D hp12
+  have hgC : sampleOverflow C=p.reverse.foldl carryStep 0 := by
+    simpa [C,leftPhaseCap,leftClock] using sample_overflow_left_clock C hp6 hsC
+  have hgD : sampleOverflow D=p.reverse.foldl carryStep 1 := by
+    simpa [D,leftPhaseCap,leftClock] using sample_overflow_left_clock D hp12 hsD
+  by_cases hEq : sampleOverflow C=sampleOverflow D
+  · by_cases h0 : sampleOverflow C=0
+    · have h0D := hEq.symm.trans h0
+      have hC : 1≤leftTrim C ↔ lowTrace 0 p=0 := by
+        simpa [C,leftPhaseCap] using flat_trim_positive_iff_forward C hp6 hsC h0
+      have hD : 1≤leftTrim D ↔ lowTrace 0 p=1 := by
+        simpa [D,leftPhaseCap] using flat_trim_positive_iff_forward D hp12 hsD h0D
+      by_cases hl : lowTrace 0 p=0
+      · right
+        change leftTrim D=0
+        have hn : ¬1≤leftTrim D := by intro hh; have h := hD.mp hh; omega
+        omega
+      · left
+        change leftTrim C=0
+        have hn : ¬1≤leftTrim C := fun hh=>hl (hC.mp hh)
+        omega
+    · have h1 : sampleOverflow C=1 := by omega
+      have h1D := hEq.symm.trans h1
+      have hC := growth_trim_palette_exact C hp6 hsC h1
+      have hD := growth_trim_palette_exact D hp12 hsD h1D
+      change leftTrim C=paletteCount 6 p.reverse at hC
+      change leftTrim D=paletteCount 12 p.reverse at hD
+      rcases either_palette_count_zero p.reverse with h0|h0
+      · exact Or.inl (hC.trans h0)
+      · exact Or.inr (hD.trans h0)
+  · obtain ⟨_,_,hp,_,_⟩ := band_legal_one C.left C.symbol C.right 1 (by omega) hp6
+    have hp' : ∀ a∈p.reverse,a≤18 := fun a ha=>hp a (List.mem_reverse.mp ha)
+    have hall : ∀ a∈p.reverse,a=9 := by
+      intro a ha
+      apply Classical.byContradiction
+      intro hn
+      have he := (foldl_carry_zero_one_eq_iff p.reverse hp').mpr ⟨a,ha,hn⟩
+      exact hEq (hgC.trans (he.trans hgD.symm))
+    by_cases h1 : sampleOverflow C=1
+    · left
+      have hC := growth_trim_palette_exact C hp6 hsC h1
+      change leftTrim C=paletteCount 6 p.reverse at hC
+      exact hC.trans (palette_count_all_nines_zero 6 (Or.inl rfl) _ hall)
+    · right
+      have h1D : sampleOverflow D=1 := by omega
+      have hD := growth_trim_palette_exact D hp12 hsD h1D
+      change leftTrim D=paletteCount 12 p.reverse at hD
+      exact hD.trans (palette_count_all_nines_zero 12 (Or.inr rfl) _ hall)
+
+/-- Strong exact TWO-phase length reflection: MAXIMUM of the
+two normalized left-output lengths equals literal source left
+length PLUS ONE. This holds for EVERY physically legal left cap,
+including noncanonical and empty, with NO actual occurrence or
+equal-clock alias assumption. -/
+theorem two_phase_norm_length_max (p : List Nat)
+    (hp6 : Physical ((leftPhaseCap p 6).word 1))
+    (hp12 : Physical ((leftPhaseCap p 12).word 1)) :
+    max (normLeftUpdate (p,6)).1.length (normLeftUpdate (p,12)).1.length=p.length+1 := by
+  let C := leftPhaseCap p 6
+  let D := leftPhaseCap p 12
+  have hC := norm_left_length_balance C hp6 (Or.inl rfl)
+  have hD := norm_left_length_balance D hp12 (Or.inr rfl)
+  change (normLeftUpdate (p,6)).1.length+leftTrim C=p.length+1 at hC
+  change (normLeftUpdate (p,12)).1.length+leftTrim D=p.length+1 at hD
+  rcases two_phase_one_zero_trim p hp6 hp12 with h0|h0
+  · change leftTrim C=0 at h0
+    rw [Nat.max_eq_left (by omega)]
+    omega
+  · change leftTrim D=0 at h0
+    rw [Nat.max_eq_right (by omega)]
+    omega
+
+/-- Joint normalized LEFT image equality alone reflects source
+literal length: even the equal-overflow premises normally
+required for semantic LeftMergeAt are unnecessary here.
+Consequently no physically legal unequal-length pair can be
+a simultaneous two-phase merge. No canonicality assumption. -/
+theorem two_phase_norm_equal_length (A D : LimitCap)
+    (hA : Physical (A.word 1)) (hD : Physical (D.word 1))
+    (h6 : normLeftUpdate (A.left,6)=normLeftUpdate (D.left,6))
+    (h12 : normLeftUpdate (A.left,12)=normLeftUpdate (D.left,12)) :
+    A.left.length=D.left.length := by
+  obtain ⟨hA6,hA12⟩ := left_phase_caps_physical A hA
+  obtain ⟨hD6,hD12⟩ := left_phase_caps_physical D hD
+  have hAlen := two_phase_norm_length_max A.left hA6 hA12
+  have hDlen := two_phase_norm_length_max D.left hD6 hD12
+  rw [h6,h12,hDlen] at hAlen
+  omega
+
+theorem unequal_length_not_joint_merge (A D : LimitCap)
+    (hA : Physical (A.word 1)) (hD : Physical (D.word 1))
+    (hne : A.left.length≠D.left.length) :
+    ¬(LeftMergeAt A.left D.left 6 ∧ LeftMergeAt A.left D.left 12) := by
+  intro h
+  exact hne (two_phase_norm_equal_length A D hA hD h.1.2 h.2.2)
+
+#print axioms flat_trim_positive_iff_forward
+#print axioms norm_left_length_balance
+#print axioms norm_left_length_growth_formula
+#print axioms either_palette_count_zero
+#print axioms palette_count_all_nines_zero
+#print axioms left_phase_caps_physical
+#print axioms two_phase_one_zero_trim
+#print axioms two_phase_norm_length_max
+#print axioms two_phase_norm_equal_length
+#print axioms unequal_length_not_joint_merge
+end Fusion196.LiteralTwoPhaseLengthReflect
