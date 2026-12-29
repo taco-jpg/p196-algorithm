@@ -1,0 +1,20 @@
+import HCActualCofinalPrefixTree
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check CofinalGrowthPrefix
+#print axioms CofinalGrowthPrefix
+#check cofinalGrowthPrefix_nil
+#print axioms cofinalGrowthPrefix_nil
+#check cofinalGrowthPrefix_shorten
+#print axioms cofinalGrowthPrefix_shorten
+#check cofinalGrowthPrefix_extend
+#print axioms cofinalGrowthPrefix_extend
+#check cofinalGrowthPrefix_extend_length
+#print axioms cofinalGrowthPrefix_extend_length
+#check cofinalGrowthPrefix_take
+#print axioms cofinalGrowthPrefix_take
+#check cofinalGrowthPrefix_state_tail
+#print axioms cofinalGrowthPrefix_state_tail
+#check cofinalGrowthPrefix_periodic_block
+#print axioms cofinalGrowthPrefix_periodic_block
+#check original_growth_deep_entry_or_cofinal_periodic_safe_prefixes
+#print axioms original_growth_deep_entry_or_cofinal_periodic_safe_prefixes
