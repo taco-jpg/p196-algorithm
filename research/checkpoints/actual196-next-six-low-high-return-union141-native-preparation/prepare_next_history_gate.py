@@ -455,12 +455,12 @@ CLOSURE_SHA="08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a"
 PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 TARGET_DESCRIPTOR_SHA="ac28b7828ada812578a7d0d5e1e2b8d4cd700e5bfdb2cdf2744e13facd1082ee"
-RECOVERY_INPUTS_READY=False
+RECOVERY_INPUTS_READY=True
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
-  "bytes": 226864,
-  "sha256": "382887b9226da8e26cff4584df0272daa304ca154fe01497ce33fff11073bdd9",
-  "git_blob": "9e77cb4cef67bd54655ca7879ff6b970c3921771"
+  "bytes": 227856,
+  "sha256": "b23f8e477a5f29ef76ba53510aa77714aa14f28d88bd10bd69c7dd45193fae76",
+  "git_blob": "a847731377e3235092b18b4f71a601b683d257c3"
  },
  "INTAKE.json": {
   "bytes": 3362,
@@ -529,18 +529,18 @@ INPUT_PINS={
  },
  "git_origin_cache.py": {
   "bytes": 12745,
-  "sha256": "e02d1d1635b928736056fb427cb523c834a80c7bcb5fb320c2a70f23d8b6913a",
-  "git_blob": "9d219df2fcf7011e787bc7cd6f5c5abddf2898a3"
+  "sha256": "671c71be35379644e23658bd07490e930568c668b45fcb00214bb858f93ca4f0",
+  "git_blob": "1d4f992db56d6645bb3305d481b02d50cb1b20e7"
  },
  "ORIGIN_CACHE_BINDING.json": {
-  "bytes": 4936,
-  "sha256": "4197fabadfffb968f55ac45ea190180755c97709a4e34f9fe5146a8aecc4a7a4",
-  "git_blob": "afe3e1a7ff8d7fa7d4cfb085c96f0af7fd1b3553"
+  "bytes": 4917,
+  "sha256": "e3437f1b0bd71b4acb246fcec16d7d5df1725d791542f039b7128061dc32764a",
+  "git_blob": "f8fba9dac2aabf30721dfa2e2b98fa478d37ff0a"
  },
  "GIT_ORIGIN_CACHE_MANIFEST.json": {
-  "bytes": 3514549,
-  "sha256": "faa0d8b5e99157312e5b5392fec7544f93d4c152290c5b3adaa2102ec1bc15c8",
-  "git_blob": "312e27fb331d23e5395d568ffd555449200cecbe"
+  "bytes": 3606463,
+  "sha256": "1a995163123fc498fdc6346a82738dce6b53105eab1782d0e0abc9d6c008b02c",
+  "git_blob": "1fa5ab071982d53372a6dfea576ba21cd70542ca"
  },
  "PROVIDER_UNION138.json": {
   "bytes": 728962,
@@ -933,14 +933,14 @@ INPUT_PINS={
   "git_blob": "be5be5d1018d63885f98060ed9676e941a1373fb"
  },
  "PROVIDER_UNION141.json": {
-  "bytes": 749492,
-  "sha256": "46454acb9aa9a92df136e37a756a1f8eaf40a5fd375434dac4ef04c947a55570",
-  "git_blob": "d70c8a32882446ff82c25cb031ea438be367c895"
+  "bytes": 763163,
+  "sha256": "92f28578c3423438d87927dbe3cfd0730b527c0adec6740fcbfa152002a529a8",
+  "git_blob": "fab4600850c4b08c1a29fb6b4f18821ecb3106b4"
  },
  "EXTRA_RECEIVED_TASK51_HIGH_FAMILY_PLAN.json": {
-  "bytes": 3921,
-  "sha256": "4f2193df8cb772b420607dc1734481aaeb9e7869e9534c7548ea7350c5afe126",
-  "git_blob": "a5f53b0789835ab7cfa257447b8b607f77c7d645"
+  "bytes": 15873,
+  "sha256": "ef6a81660acecb072672cb3f4fdab8c7b801a6fc1f27c8ebc9da5213966511d1",
+  "git_blob": "df099e8e81a601f366fd752072455844696e6056"
  },
  "received-task51-high-family-groups/run-52428315379/CASE.json": {
   "bytes": 154895,
@@ -948,9 +948,9 @@ INPUT_PINS={
   "git_blob": "f331deea6797338cc027af5a035c2a1de0eaf38e"
  },
  "restore_received_task51_high_family.py": {
-  "bytes": 18078,
-  "sha256": "dbe4fdc73849295696ac218f6bdb3c84ca05e9bcc076cf2a91bc89c53c1f4e7c",
-  "git_blob": "6d0c3d1d3e48b74b5c8f4ef261e84fad0a08676c"
+  "bytes": 18079,
+  "sha256": "26939a7795366fac11713a7d7aca9deeaeb1e37d5b97d14a2b1c88d62e4fd90f",
+  "git_blob": "6fbb1ffbe982fa36d02166355c7a59637108b6e7"
  }
 }
 CONTROL_PATHS=("tools/verify.py","tools/lean_source.py","lean/lean-toolchain",

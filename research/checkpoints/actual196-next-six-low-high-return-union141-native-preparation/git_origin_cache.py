@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import hashlib, json, re, subprocess
 
 CACHE_PREFIX = "research/checkpoints/actual196-next-six-low-high-return-union141-native-preparation/origin-cache"
-ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 721, 189, 61
+ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 740, 191, 63
 MAX_METADATA_BYTES = 8 * 1024 * 1024
 
 def require(condition, message):
