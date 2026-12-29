@@ -1,0 +1,187 @@
+import LiteralCofinalWholeReturn
+namespace Fusion196.LiteralRightEscape
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralNormalizeCommute Fusion196.LiteralCofinalLeftControl
+open Fusion196.LiteralCofinalWholeReturn
+open Fusion196.RecurrentNearProfile Fusion196.CofinalCounterModes
+open Fusion196.LiteralGrowthReject
+set_option autoImplicit false
+set_option Elab.async false
+
+def rightAt (C : LimitCap) (d : Nat) : Word := (normalize (capAt C d)).right
+
+def NoFullReturn (C : LimitCap) : Prop :=
+  ∀ i j : Nat,i<j→normAt (normalize (capAt C i)) (j-i)≠normalize (capAt C i)
+
+theorem repeated_left_right_injective (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hno : NoFullReturn C)
+    (i j : Nat) (he : leftState (normalize (capAt C i))=leftState (normalize (capAt C j)))
+    (hr : rightAt C i=rightAt C j) : i=j := by
+  by_cases hij : i<j
+  · exact False.elim (hno i j hij ((whole_return_iff_right_at_repeated_left C hp hs i j hij he).mpr hr))
+  · by_cases hji : j<i
+    · exact False.elim (hno j i hji ((whole_return_iff_right_at_repeated_left C hp hs j i hji he.symm).mpr hr.symm))
+    · omega
+
+theorem bounded_right_mem (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d B : Nat) (hb : (rightAt C d).pairs.length≤B) :
+    rightAt C d∈wordsUpTo B := by
+  let E := normalize (capAt C d)
+  have hD := capAt_physical_stable C hp hs d
+  have hE : Physical (E.word 1) := normalize_physical _ hD.1
+  obtain ⟨_,_,_,hr,hc⟩ := band_legal_one E.left E.symbol E.right 1 (by omega) hE
+  apply List.mem_flatMap.mpr
+  refine ⟨E.right.pairs,listsUpTo_mem B E.right.pairs hb hr,?_⟩
+  apply List.mem_map.mpr
+  refine ⟨E.right.center,?_,?_⟩
+  · cases h : E.right.center with
+    | none => simp [centers]
+    | some a =>
+      exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨a,List.mem_range.mpr
+        (by have := hc a (by simp [h]); omega),rfl⟩)
+  · change (⟨E.right.pairs,E.right.center⟩ : Word)=E.right
+    cases E.right; rfl
+
+/-- A finite list of distinct times with the same left control
+and bounded right length cannot exceed the exact finite right
+Word catalogue (including optional center). -/
+theorem bounded_right_visits_le (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hno : NoFullReturn C)
+    (q : List Nat×Nat) (B : Nat) (ts : List Nat) (ht : ts.Nodup)
+    (hleft : ∀ d∈ts,leftState (normalize (capAt C d))=q)
+    (hbound : ∀ d∈ts,(rightAt C d).pairs.length≤B) :
+    ts.length≤(wordsUpTo B).length := by
+  have hm : (ts.map (rightAt C)).Nodup := by
+    induction ts with
+    | nil => simp
+    | cons d ds ih =>
+      have h := List.nodup_cons.mp ht
+      simp only [List.map_cons,List.nodup_cons]
+      refine ⟨?_,ih h.2 (fun e he=>hleft e (by simp [he])) (fun e he=>hbound e (by simp [he]))⟩
+      intro he
+      obtain ⟨e,he,hEq⟩ := List.mem_map.mp he
+      exact h.1 (by
+        have hsame := repeated_left_right_injective C hp hs hno e d
+          ((hleft e (by simp [he])).trans (hleft d (by simp)).symm) hEq
+        simpa [hsame] using he)
+  have hsubset : ts.map (rightAt C)⊆wordsUpTo B := by
+    intro w hw
+    obtain ⟨d,hd,rfl⟩ := List.mem_map.mp hw
+    exact bounded_right_mem C hp hs d B (hbound d hd)
+  have hcard : ∀ (a b : List Word),a.Nodup→a⊆b→a.length≤b.length := by
+    intro a
+    induction a with
+    | nil => simp
+    | cons a as ih =>
+      intro b ha hsub
+      have hh := List.nodup_cons.mp ha
+      have ha' : a∈b := hsub List.mem_cons_self
+      have htail : as⊆b.erase a := by
+        intro z hz
+        have hne : z≠a := by intro he; exact hh.1 (he ▸ hz)
+        exact (List.mem_erase_of_ne hne).mpr (hsub (List.mem_cons_of_mem _ hz))
+      have h := ih (b.erase a) hh.2 htail
+      have hl : (b.erase a).length=b.length-1 := by simp [ha']
+      have hb := List.length_pos_of_mem ha'
+      simp only [List.length_cons]
+      omega
+  simpa using hcard _ _ hm hsubset
+
+/-- For any one repeated exact left+phase control, normalized
+right width escapes EVERY fixed finite bound eventually along
+its visits, independent of spacing of those visits. -/
+theorem repeated_left_right_eventual_escape (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hno : NoFullReturn C)
+    (q : List Nat×Nat) (B : Nat) :
+    ∃ H,∀ d≥H,leftState (normalize (capAt C d))=q→B<(rightAt C d).pairs.length := by
+  classical
+  by_cases h : ∃ H,∀ d≥H,leftState (normalize (capAt C d))=q→B<(rightAt C d).pairs.length
+  · exact h
+  · have hco : ∀ H,∃ d≥H,leftState (normalize (capAt C d))=q∧(rightAt C d).pairs.length≤B := by
+      intro H
+      have hH : ¬∀ d≥H,leftState (normalize (capAt C d))=q→B<(rightAt C d).pairs.length :=
+        fun hh=>h ⟨H,hh⟩
+      obtain ⟨d,hd⟩ := Classical.not_forall.mp hH
+      by_cases hD : H≤d
+      · by_cases hQ : leftState (normalize (capAt C d))=q
+        · exact ⟨d,hD,hQ,by omega⟩
+        · exact False.elim (hd (fun _ h'=>False.elim (hQ h')))
+      · exact False.elim (hd (fun h' _=>False.elim (hD h')))
+    let P : Word→Nat→Prop := fun w H=>∃ d≥H,leftState (normalize (capAt C d))=q∧rightAt C d=w
+    obtain ⟨w,_,hw⟩ := finite_cofinal (wordsUpTo B) P
+      (fun w A D h ⟨d,hd,hq,hr⟩=>⟨d,by omega,hq,hr⟩)
+      (fun H=>by obtain ⟨d,hd,hq,hb⟩ := hco H; exact ⟨rightAt C d,bounded_right_mem C hp hs d B hb,d,hd,hq,rfl⟩)
+    obtain ⟨i,_,hi,hir⟩ := hw 0
+    obtain ⟨j,hj,hj',hjr⟩ := hw (i+1)
+    have he := repeated_left_right_injective C hp hs hno i j (hi.trans hj'.symm) (hir.trans hjr.symm)
+    omega
+
+theorem left_period_mod (q : List Nat×Nat) (T : Nat) (hT : 0<T)
+    (hret : leftAt q T=q) (n : Nat) :
+    leftAt q n=leftAt q (n%T) := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    by_cases hn : n<T
+    · rw [Nat.mod_eq_of_lt hn]
+    · rw [show n=T+(n-T) by omega,leftAt_add,hret,ih (n-T) (by omega)]
+      congr 1
+      rw [←Nat.add_mod_right,show (n-T)+T=n by omega,show T+(n-T)=n by omega]
+
+/-- If a genuine normalized LEFT cycle recurs after time i and
+no full normalized return ever happens, right length eventually
+exceeds every bound at ALL later times (not merely at the original
+short-event visits). This is a finite-catalogue obstruction. -/
+theorem periodic_left_right_eventual_escape (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hno : NoFullReturn C)
+    (i T : Nat) (hT : 0<T)
+    (hret : leftAt (leftState (normalize (capAt C i))) T=leftState (normalize (capAt C i))) :
+    ∀ B,∃ H,∀ d≥H,B<(rightAt C d).pairs.length := by
+  intro B
+  let q := leftState (normalize (capAt C i))
+  let D := normalize C
+  have hpD : Physical (D.word 1) := normalize_physical C hp
+  have hsD : StableSix D := hs
+  have hproj (d : Nat) : leftState (normalize (capAt C d))=leftAt (leftState D) d := by
+    rw [normalize_capAt_eq_normAt C hp hs d]
+    exact normAt_left_project D hpD hsD d
+  let states := (List.range T).map (leftAt q)
+  have hmem (d : Nat) (hd : i≤d) : leftState (normalize (capAt C d))∈states := by
+    apply List.mem_map.mpr
+    refine ⟨(d-i)%T,List.mem_range.mpr (Nat.mod_lt _ hT),?_⟩
+    rw [←left_period_mod q T hT hret (d-i)]
+    change leftAt (leftState (normalize (capAt C i))) (d-i)=_
+    rw [hproj i,←leftAt_add,show i+(d-i)=d by omega,←hproj d]
+  classical
+  by_cases h : ∃ H,∀ d≥H,B<(rightAt C d).pairs.length
+  · exact h
+  · have hco : ∀ H,∃ d≥H,(rightAt C d).pairs.length≤B := by
+      intro H
+      have hh : ¬∀ d≥H,B<(rightAt C d).pairs.length := fun h' => h ⟨H,h'⟩
+      obtain ⟨d,hd⟩ := Classical.not_forall.mp hh
+      by_cases hD : H≤d
+      · exact ⟨d,hD,by omega⟩
+      · exact False.elim (hd (fun h'=>False.elim (hD h')))
+    let P : (List Nat×Nat)→Nat→Prop := fun q' H=>∃ d≥H,
+      leftState (normalize (capAt C d))=q'∧(rightAt C d).pairs.length≤B
+    have hmain : ∀ H,∃ q'∈states,P q' H := by
+      intro H
+      obtain ⟨d,hd,hb⟩ := hco (max H i)
+      exact ⟨_,hmem d (by have := Nat.le_max_right H i; omega),d,
+        by have := Nat.le_max_left H i; omega,rfl,hb⟩
+    obtain ⟨q',_,hfreq⟩ := finite_cofinal states P
+      (fun q' A D h ⟨d,hd,hq,hb⟩=>⟨d,by omega,hq,hb⟩) hmain
+    obtain ⟨H,hH⟩ := repeated_left_right_eventual_escape C hp hs hno q' B
+    obtain ⟨d,hd,hq,hb⟩ := hfreq H
+    have he := hH d hd hq
+    omega
+
+#print axioms repeated_left_right_injective
+#print axioms bounded_right_mem
+#print axioms bounded_right_visits_le
+#print axioms repeated_left_right_eventual_escape
+#print axioms left_period_mod
+#print axioms periodic_left_right_eventual_escape
+end Fusion196.LiteralRightEscape

@@ -1,0 +1,196 @@
+import LiteralRightStockCountercontrol
+namespace Fusion196.LiteralRightDomainBound
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedLeft Fusion196.LiteralRightEscape
+open Fusion196.LiteralOneCopyEnvelope Fusion196.LiteralMixedMarkerStock
+open Fusion196.UnaryExponentPeriod
+open Native610.StableAlphabetLocalization Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem adjacent_suffix_le (a b : List Nat) :
+    adjacentCount b≤adjacentCount (a++b) := by
+  induction a with
+  | nil => exact Nat.le_refl _
+  | cons x a ih =>
+    cases ha : a++b with
+    | nil => simpa [ha,adjacentCount] using ih
+    | cons y r =>
+      rw [List.cons_append,ha,adjacentCount]
+      rw [ha] at ih
+      omega
+
+theorem adjacent_prefix_le (a b : List Nat) :
+    adjacentCount a≤adjacentCount (a++b) := by
+  induction a with
+  | nil => simp [adjacentCount]
+  | cons x a ih =>
+    cases a with
+    | nil => simp [adjacentCount]
+    | cons y r =>
+      simp only [List.cons_append,adjacentCount] at ih ⊢
+      omega
+
+theorem adjacent_factor_le (a b c : List Nat) :
+    adjacentCount b≤adjacentCount (a++b++c) :=
+  Nat.le_trans (adjacent_suffix_le a b) (adjacent_prefix_le (a++b) c)
+
+theorem adjacent_replicate_prefix (x k : Nat) (r : List Nat)
+    (hr : r.head?≠some x) :
+    adjacentCount (List.replicate (k+1) x++r)=
+      if r=[] then 0 else 1+adjacentCount r := by
+  induction k with
+  | zero =>
+    cases r with
+    | nil => rfl
+    | cons a r =>
+      have hne : x≠a := by intro h; exact hr (by simp [h])
+      simp [adjacentCount,hne]
+  | succ k ih =>
+    rw [List.replicate_succ,List.cons_append,List.replicate_succ,List.cons_append,adjacentCount]
+    simpa [List.replicate_succ] using ih
+
+/-- A list with bounded adjacent changes and no literal run of
+length L has bounded length. No assumptions on which labels
+form its maximal runs. -/
+theorem no_run_length_bound (L : Nat) (xs : List Nat)
+    (hno : ¬∃ (x : Nat) (a b : List Nat),xs=a++List.replicate L x++b) :
+    xs.length≤(adjacentCount xs+1)*L := by
+  induction hlen : xs.length using Nat.strongRecOn generalizing xs with
+  | ind len ih =>
+    cases xs with
+    | nil => rw [←hlen]; exact Nat.zero_le _
+    | cons x p =>
+      let xs := x::p
+      let k := (stripHead x xs).1
+      let r := (stripHead x xs).2
+      have he : xs=List.replicate k x++r := stripHead_decomp x xs
+      have hk : 0<k := by simp [k,xs,stripHead]
+      have hkL : k<L := by
+        apply Classical.byContradiction
+        intro h
+        have hle : L≤k := by omega
+        have hs : List.replicate k x=List.replicate L x++List.replicate (k-L) x := by
+          rw [List.replicate_append_replicate,show L+(k-L)=k by omega]
+        apply hno
+        refine ⟨x,[],List.replicate (k-L) x++r,?_⟩
+        change xs=_
+        rw [he,hs]; simp only [List.nil_append,List.append_assoc]
+      have hlen' : xs.length=k+r.length := by rw [he]; simp
+      have hrhead : r.head?≠some x := stripHead_remainder x xs
+      have hadj : adjacentCount xs=if r=[] then 0 else 1+adjacentCount r := by
+        rw [he,show k=(k-1)+1 by omega]
+        exact adjacent_replicate_prefix x (k-1) r hrhead
+      change len≤(adjacentCount xs+1)*L
+      change xs.length=len at hlen
+      by_cases hr : r=[]
+      · rw [hr] at hlen'
+        simp [hr] at hadj hlen'
+        rw [hadj]; simp; omega
+      · have hrlen : r.length<len := by omega
+        have hnr : ¬∃ (y : Nat) (a b : List Nat),r=a++List.replicate L y++b := by
+          intro h
+          obtain ⟨y,a,b,h⟩ := h
+          apply hno
+          refine ⟨y,List.replicate k x++a,b,?_⟩
+          change xs=_
+          rw [he,h]; simp [List.append_assoc]
+        have hh := ih r.length hrlen r hnr rfl
+        rw [if_neg hr] at hadj
+        rw [hadj,show 1+adjacentCount r+1=(adjacentCount r+1)+1 by omega,Nat.add_mul]
+        omega
+
+theorem bounded_changes_long_run (L R : Nat) (xs : List Nat)
+    (ha : adjacentCount xs≤R) (hlen : (R+1)*L<xs.length) :
+    ∃ (x : Nat) (a b : List Nat),xs=a++List.replicate L x++b := by
+  apply Classical.byContradiction
+  intro hn
+  have h := no_run_length_bound L xs hn
+  have hm := Nat.mul_le_mul_right L (show adjacentCount xs+1≤R+1 by omega)
+  omega
+
+theorem outside_run_stable_if_long (x L S : Nat) (a b : List Nat)
+    (hL : S<L) (hstock : outsideCount (a++List.replicate L x++b)≤S) : Stable x := by
+  apply Classical.byContradiction
+  intro h
+  have he (n : Nat) : outsideCount (List.replicate n x)=n := by
+    induction n with
+    | zero => rfl
+    | succ n ih => simp [List.replicate_succ,outsideCount,h] at ih ⊢
+  rw [outside_count_append,outside_count_append,he] at hstock
+  omega
+
+/-- Original synchronized stock passes to the CANONICAL virtual
+profile by exact normalization-word equality and stable-core
+resize, not by an assumption that normalized caps occur actually. -/
+theorem normalized_stock_bound (D : LimitCap) (hs : StableSix D)
+    (M S R : Nat) (h : StockBound M S R (D.word 2)) :
+    StockBound M S R ((normalize D).word 2) := by
+  rw [normalize_word D 2] at h
+  exact (bandStockBound (normalize D).left (normalize D).symbol (2+absorbed D) 2
+    (normalize D).right M S R (stable_six _ hs) (by omega) (by omega)).mp h
+
+theorem normalized_right_stock_bounds (D : LimitCap) (M S R : Nat)
+    (h : StockBound M S R (D.word 2)) :
+    outsideCount D.right.pairs≤S ∧ adjacentCount D.right.pairs≤R := by
+  have he : fullCoefficients (D.word 2)=D.left++List.replicate 2 D.symbol++
+    D.right.pairs++(D.right.center.toList++D.right.pairs.reverse++
+      List.replicate 2 D.symbol++D.left.reverse) := by
+    unfold LimitCap.word
+    rw [full_band]
+    simp [List.append_assoc]
+  have hout : outsideCount (fullCoefficients (D.word 2))≤S := h.2.2.1
+  have hadj : adjacentCount (fullCoefficients (D.word 2))≤R := h.2.2.2
+  rw [he] at hout hadj
+  refine ⟨?_,?_⟩
+  · repeat rw [outside_count_append] at hout
+    omega
+  · exact Nat.le_trans (adjacent_factor_le (D.left++List.replicate 2 D.symbol) D.right.pairs _) hadj
+
+/-- Under synchronized original stock and no full return, a
+periodic normalized left control forces arbitrarily late and
+large stable right subruns; they may be 0 or18, or alternating
+6/12, rather than a second persistent 6/12 reservoir. The right
+cap is canonical, so these runs are outside the marked core.
+No actual-196 occurrence or matched ancestry is inferred. -/
+theorem periodic_left_escape_long_right_domain (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hno : NoFullReturn C)
+    (M S R : Nat) (hwin : ∀ D,Synchronized C D M S R)
+    (i T : Nat) (hT : 0<T)
+    (hret : leftAt (leftState (normalize (capAt C i))) T=leftState (normalize (capAt C i))) :
+    ∀ L,∃ H,∀ d≥H,∃ (x : Nat) (a b : List Nat),
+      Stable x ∧ (rightAt C d).pairs=a++List.replicate L x++b := by
+  intro L
+  let K := max L (S+1)
+  obtain ⟨H,hH⟩ := periodic_left_right_eventual_escape C hp hs hno i T hT hret ((R+1)*K)
+  refine ⟨H,?_⟩
+  intro d hd
+  let E := normalize (capAt C d)
+  have hE := capAt_physical_stable C hp hs d
+  have hstock := normalized_stock_bound (capAt C d) hE.2 M S R
+    (uniform_virtual_stock C hp hs M S R hwin d 2 (by omega))
+  obtain ⟨hout,hadj⟩ := normalized_right_stock_bounds E M S R hstock
+  obtain ⟨x,a,b,he⟩ := bounded_changes_long_run K R E.right.pairs hadj (hH d hd)
+  have hx := outside_run_stable_if_long x K S a b (by have := Nat.le_max_right L (S+1); omega)
+    (by rw [←he]; exact hout)
+  refine ⟨x,a,List.replicate (K-L) x++b,hx,?_⟩
+  change E.right.pairs=_
+  have hsplit : List.replicate K x=List.replicate L x++List.replicate (K-L) x := by
+    rw [List.replicate_append_replicate,show L+(K-L)=K by have := Nat.le_max_left L (S+1); omega]
+  rw [he,hsplit]
+  simp only [List.append_assoc]
+
+#print axioms adjacent_suffix_le
+#print axioms adjacent_prefix_le
+#print axioms adjacent_factor_le
+#print axioms adjacent_replicate_prefix
+#print axioms no_run_length_bound
+#print axioms bounded_changes_long_run
+#print axioms outside_run_stable_if_long
+#print axioms normalized_stock_bound
+#print axioms normalized_right_stock_bounds
+#print axioms periodic_left_escape_long_right_domain
+end Fusion196.LiteralRightDomainBound
