@@ -1,0 +1,18 @@
+function build238Controllers(baseRunner,baseWorkflow,target,H){
+ const runnerGroups=[],workflowGroups=[];
+ function edit(text,id,before,after,count,groups){const got=text.split(before).length-1;if(got!==count)throw new Error(id+": expected"+count+",got"+got);groups.push({id,before,after,occurrences:count});return text.split(before).join(after);}
+ let r=baseRunner,w=baseWorkflow;
+ r=edit(r,"new_target_purpose",'"""Sole corrected235 thirteen-eight successor with36 original accepted providers; no provider replay, repository build, ref write, or credential use."""','"""Sole238 twelve-middle successor with36 original accepted providers; no provider replay, repository build, ref write, or credential use."""',1,runnerGroups);
+ r=edit(r,"fresh_packet",'PACKET = "research/checkpoints/thirteen-eight-successor-core-hosted235"','PACKET = "research/checkpoints/twelve-middle-successor-core-hosted238"',1,runnerGroups);
+ r=edit(r,"source_full_audit_queries_and_genuine_source_authority",r.match(/^TARGETS = .+$/m)[0],"TARGETS = "+JSON.stringify([target]),1,runnerGroups);
+ r=edit(r,"unresolved_genuine_source_review_prelaunch_block","def validate_activation(activation, script_path):\n","def validate_activation(activation, script_path):\n    require(False, \"SOURCE238_GENUINE_SOURCE_REVIEW_UNBOUND: exact independent receipt and reviewed binding successor required before activation\")\n",1,runnerGroups);
+ r=edit(r,"fresh_result_schema",'"p196-thirteen-eight-successor-native235-result-v1"','"p196-twelve-middle-successor-native238-result-v1"',1,runnerGroups);
+ r=edit(r,"fresh_pass_status",'"PASS_THIRTEEN_EIGHT_SUCCESSOR_CORE"','"PASS_TWELVE_MIDDLE_SUCCESSOR_CORE"',1,runnerGroups);
+ r=edit(r,"fresh_required_approval_status",'"ROOT_APPROVED_THIRTEEN_EIGHT_SUCCESSOR_CORE_ACCEPTED_OBJECTS_ONLY"','"ROOT_APPROVED_TWELVE_MIDDLE_SUCCESSOR_CORE_ACCEPTED_OBJECTS_ONLY"',1,runnerGroups);
+ w=edit(w,"fresh_title_and_step_description","thirteen eight successor","twelve middle successor",2,workflowGroups);
+ w=edit(w,"fresh_scoped_slug_locations","thirteen-eight-successor","twelve-middle-successor",7,workflowGroups);
+ w=edit(w,"fresh_packet_numeric_scope","research/checkpoints/twelve-middle-successor-core-hosted235","research/checkpoints/twelve-middle-successor-core-hosted238",2,workflowGroups);
+ w=edit(w,"new_runner_sha256",H.fingerprint(baseRunner).sha256,H.fingerprint(r).sha256,2,workflowGroups);
+ for(const[current,old,groups]of [[r,baseRunner,runnerGroups],[w,baseWorkflow,workflowGroups]]){let back=current;for(const g of [...groups].reverse()){if(back.split(g.after).length-1!==g.occurrences)throw Error("inverse "+g.id);back=back.split(g.after).join(g.before);}if(back!==old)throw Error("whole inverse");}
+ return{runner:r,workflow:w,delta:{schema:"p196-sole238-exact-controller-delta-v1",baseline_runner:H.fingerprint(baseRunner),current_runner:H.fingerprint(r),baseline_workflow:H.fingerprint(baseWorkflow),current_workflow:H.fingerprint(w),runner_groups:runnerGroups,workflow_groups:workflowGroups,whole_forward_inverse:true,qualification:"Only sole238 target/source/audit/query/provenance constants and scope labels/paths/hashes/statuses change. One additional fail-closed preactivation blocker preserves the unbound genuine source-review dependency. All existing authority checks and native stage/parser/resource/runtime/restoration/cleanup functions remain exact to actually admitted235. No235 provider or native stage is selected."}};
+}
