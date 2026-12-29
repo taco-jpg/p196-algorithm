@@ -1,0 +1,190 @@
+import SixRLELiteralSupply
+
+namespace Fusion196.SixRLEAlternatingPath
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.TwoPhysicalBands Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal
+open Fusion196.WholeRLEGrid Fusion196.RLEFlowConservation Fusion196.RLEFlowPath Fusion196.RLEActualAlignmentAdapter
+open Fusion196.StableRLEFirstSlot Fusion196.StableRLEPathTypes Fusion196.SixRLELiteralSupply
+open Native610.RunLengthStrip Native610.RunLengthControl Native610.SixTemporalInterior
+set_option autoImplicit false
+set_option Elab.async false
+
+def labelWeight (p : Nat→Bool) (e : Table.Edge) : Nat := if p e.input then 1 else 0
+
+theorem label_expand_costs (p : Nat→Bool) (cs : List Cell) (n : Nat→Nat) :
+    labelCountList p (expand Table.Edge.input cs n)=costs (labelWeight p) cs n := by
+  induction cs generalizing n with
+  | nil => rfl
+  | cons c cs ih =>
+    unfold labelCountList at *
+    simp only [expand,List.filter_append,List.length_append,costs]
+    rw [ih]
+    have he := label_count_replicate p (count c (n 0)) c.edge.input
+    exact congrArg (fun x=>x+costs (labelWeight p) cs (fun i=>n (i+1))) he
+
+private theorem costs_congr_by_product (f : Table.Edge→Nat) (cs : List Cell) (n m : Nat→Nat)
+    (h : ∀ i (hi : i<cs.length),
+      count cs[i] (n i)*f cs[i].edge=count cs[i] (m i)*f cs[i].edge) :
+    costs f cs n=costs f cs m := by
+  induction cs generalizing n m with
+  | nil => rfl
+  | cons c cs ih =>
+    have h0 : count c (n 0)*f c.edge=count c (m 0)*f c.edge := h 0 (by simp)
+    have ht := ih (fun i=>n (i+1)) (fun i=>m (i+1))
+      (by intro i hi; exact h (i+1) (by simp; omega))
+    simp only [costs,h0,ht]
+
+def LabelSlot (p : Nat→Bool) (A : Layer) (i : Nat) : Prop :=
+  ∃ c : Cell, A.code.cells[i]?=some c ∧ p c.edge.input=true
+
+/-- General first-row observable selection: if all original slots
+with a specified literal input predicate have fixed count, their
+observable mass is a fixed finite sum. Other varying slots cannot
+supply this mass, even if their widths diverge. -/
+theorem label_mass_fixed_if_no_variable (p : Nat→Bool) (A : Layer) (n : Nat→Nat) (H : Nat)
+    (hr : Realizes A.modes n H) (hn : ¬∃ i, Vary A i ∧ LabelSlot p A i) :
+    costs (labelWeight p) A.code.cells n=costs (labelWeight p) A.code.cells (fixedValue A.modes) := by
+  apply costs_congr_by_product
+  intro i hi
+  have hi' : i<A.modes.length := by have := A.lengthEq; omega
+  have hmode : A.modes[i]?=some A.modes[i] := List.getElem?_eq_getElem hi'
+  by_cases he : p A.code.cells[i].edge.input=true
+  · cases hm : A.modes[i] with
+    | fixed v =>
+      rw [hm] at hmode
+      have hv := realizes_at_fixed A.modes n H i v hr hmode
+      simp [fixedValue,hmode,hv]
+    | varying =>
+      rw [hm] at hmode
+      exact False.elim (hn ⟨i,hmode,_,List.getElem?_eq_getElem hi,he⟩)
+  · have he' : p A.code.cells[i].edge.input=false := by
+      cases h' : p A.code.cells[i].edge.input <;> simp_all
+    simp [labelWeight,he']
+
+theorem cofinal_label_varying_slot (p : Nat→Bool) (N : Nat) (A : Layer) (ls : List Layer)
+    (hco : ∀ H, ∃ t ns, H≤t ∧ H≤actualLabelCount p t ∧ RawActualWindow N H t (A::ls) ns) :
+    ∃ i, Vary A i ∧ LabelSlot p A i := by
+  classical
+  apply Classical.byContradiction
+  intro hn
+  let K := costs (labelWeight p) A.code.cells (fixedValue A.modes)
+  obtain ⟨t,ns,ht,hm,hw⟩ := hco (K+1)
+  cases ns with
+  | nil => cases hw
+  | cons n ns =>
+    have hfirst := raw_actual_first hw
+    have hfixed := label_mass_fixed_if_no_variable p A n (K+1) hfirst.2 hn
+    have hexp := label_expand_costs p A.code.cells n
+    rw [hfirst.1.inputEq] at hexp
+    change actualLabelCount p t=costs (labelWeight p) A.code.cells n at hexp
+    change costs (labelWeight p) A.code.cells n=K at hfixed
+    omega
+
+def InputSlot (A : Layer) (i x : Nat) : Prop :=
+  ∃ c : Cell, A.code.cells[i]?=some c ∧ c.edge.input=x
+
+theorem cofinal_literal_six_varying_slot (N : Nat) (A : Layer) (ls : List Layer)
+    (hco : ∀ H, ∃ t ns, H≤t ∧ H≤actualLiteralSixCount t ∧ RawActualWindow N H t (A::ls) ns) :
+    ∃ i, Vary A i ∧ InputSlot A i 6 := by
+  obtain ⟨i,hv,c,hc,h6⟩ := cofinal_label_varying_slot sixMask N A ls hco
+  have he : c.edge.input=6 := by simpa [sixMask] using h6
+  exact ⟨i,hv,c,hc,he⟩
+
+def ExactSelected (L : Layer) (i x : Nat) : Prop :=
+  ∃ c : Cell, L.code.cells[i]?=some c ∧ c.pump=true ∧ c.edge.input=x ∧ c.edge.output=toggle x
+
+theorem toggle_in_A (x : Nat) (hx : A x) : A (toggle x) := by
+  rcases hx with rfl|rfl <;> simp [A,toggle]
+
+theorem stableEmit_eq_toggle (x : Nat) (hx : A x) : stableEmit x=toggle x := by
+  rcases hx with rfl|rfl <;> rfl
+
+/-- Exact alternating physical slot labels along the selected finite
+path. Once first input is literal6, stationary18 cannot appear at
+any subsequent slot. -/
+inductive AlternatingPathTypes : Nat→List Layer→List Nat→Prop where
+  | nil (x : Nat) : AlternatingPathTypes x [] []
+  | one {L : Layer} {i x : Nat} (hx : A x) (h : ExactSelected L i x) :
+      AlternatingPathTypes x [L] [i]
+  | cons {L R : Layer} {ls : List Layer} {i j x : Nat} {is : List Nat}
+      (hx : A x) (h : ExactSelected L i x)
+      (rest : AlternatingPathTypes (toggle x) (R::ls) (j::is)) :
+      AlternatingPathTypes x (L::R::ls) (i::j::is)
+
+theorem exact_selected_of_stable (L : Layer) (i x : Nat)
+    (hs : StableSelected L i) (hi : InputSlot L i x) (hx : A x) :
+    ExactSelected L i x := by
+  obtain ⟨c,hc,hp,hstable,ho⟩ := hs
+  obtain ⟨d,hd,hi⟩ := hi
+  rw [hc] at hd
+  have he := Option.some.inj hd
+  rw [←he] at hi
+  rw [hi,stableEmit_eq_toggle x hx] at ho
+  exact ⟨c,hc,hp,hi,ho⟩
+
+theorem exact_selected_next_input (L R : Layer) (i j x : Nat)
+    (hs : ExactSelected L i x) (hl : CoeffLink L R i j) :
+    InputSlot R j (toggle x) := by
+  obtain ⟨c,hc,_,_,ho⟩ := hs
+  obtain ⟨c',d,hc',hd,he⟩ := hl
+  rw [hc] at hc'
+  have hcc := Option.some.inj hc'
+  rw [←hcc,ho] at he
+  exact ⟨d,hd,he.symm⟩
+
+theorem alternating_of_stable_start {L : Layer} {ls : List Layer} {i : Nat} {is : List Nat}
+    (h : StablePathTypes (L::ls) (i::is)) (x : Nat) (hx : A x)
+    (hi : InputSlot L i x) : AlternatingPathTypes x (L::ls) (i::is) := by
+  induction ls generalizing L i is x with
+  | nil =>
+    cases h with
+    | one hs => exact .one hx (exact_selected_of_stable L i x hs hi hx)
+  | cons R ls ih =>
+    cases h with
+    | @cons _ _ _ _ j is hs hl rest =>
+      have hsel := exact_selected_of_stable L i x hs hi hx
+      have hnext := exact_selected_next_input L R i j x hsel hl
+      exact .cons hx hsel (ih rest (toggle x) (toggle_in_A x hx) hnext)
+
+def sixPhase (x z : Nat) : Nat := if z%2=0 then x else toggle x
+
+theorem sixPhase_succ (x z : Nat) (hx : A x) :
+    sixPhase (toggle x) z=sixPhase x (z+1) := by
+  have ht : toggle (toggle x)=x := by rcases hx with rfl|rfl <;> rfl
+  by_cases he : z%2=0
+  · have he' : ¬(z+1)%2=0 := by omega
+    simp [sixPhase,he,he']
+  · have he' : (z+1)%2=0 := by omega
+    simp [sixPhase,he,he',ht]
+
+/-- Explicit parity label at every chronological layer address:
+starting6, even layers read6 and emit12, odd layers read12 and
+emit6. No 18 or zero in the selected path. -/
+theorem alternating_path_at {x : Nat} {ls : List Layer} {is : List Nat}
+    (h : AlternatingPathTypes x ls is) (z : Nat) (hz : z<ls.length) :
+    ∃ L j, ls[z]?=some L ∧ is[z]?=some j ∧ ExactSelected L j (sixPhase x z) := by
+  induction h generalizing z with
+  | nil x => simp at hz
+  | @one L i x hx hs =>
+    have he : z=0 := by simp at hz; omega
+    subst z
+    exact ⟨L,i,by simp,by simp,by simpa [sixPhase] using hs⟩
+  | @cons L R ls i j x is hx hs rest ih =>
+    cases z with
+    | zero => exact ⟨L,i,by simp,by simp,by simpa [sixPhase] using hs⟩
+    | succ z =>
+      obtain ⟨R',j',hL,hj,he⟩ := ih z (by simp at hz ⊢; omega)
+      exact ⟨R',j',by simpa using hL,by simpa using hj,by rwa [←sixPhase_succ x z hx]⟩
+
+#print axioms label_expand_costs
+#print axioms label_mass_fixed_if_no_variable
+#print axioms cofinal_label_varying_slot
+#print axioms cofinal_literal_six_varying_slot
+#print axioms toggle_in_A
+#print axioms stableEmit_eq_toggle
+#print axioms exact_selected_of_stable
+#print axioms exact_selected_next_input
+#print axioms alternating_of_stable_start
+#print axioms sixPhase_succ
+#print axioms alternating_path_at
+end Fusion196.SixRLEAlternatingPath

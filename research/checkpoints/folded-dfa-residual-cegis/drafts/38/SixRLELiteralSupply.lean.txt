@@ -1,0 +1,138 @@
+import StableRLEFiniteFlow
+
+namespace Fusion196.SixRLELiteralSupply
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PrefixHorizon Fusion196.ActualTailTrack Fusion196.TwoPhysicalBands
+open Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal Fusion196.RLEFlowPath
+open Fusion196.RLEActualAlignmentAdapter Fusion196.RawRLEProfileExtraction
+open Fusion196.JointTemporalCaps Fusion196.CoherentTemporalCaps
+open Native610.TargetLocalization Native610.StableDomainBound Native610.SixAlternative Native610.SixUniformAlternative
+open Native610.SeparatedStableBands
+set_option autoImplicit false
+set_option Elab.async false
+
+def labelCountList (p : Nat→Bool) (xs : List Nat) : Nat := (xs.filter p).length
+def actualLabelCount (p : Nat→Bool) (t : Nat) : Nat := labelCountList p (orbit t).word.pairs
+
+def sixMask (x : Nat) : Bool := x==6
+def actualLiteralSixCount (t : Nat) : Nat := actualLabelCount sixMask t
+
+/-- Under bounded SOURCE 4/9 and period-two defects, the original
+six-site alternative forces cofinally many literal six pairs,
+and the exact #610 localization gives arbitrarily long actual
+interior homogeneous six bands. No emitted-count interchange. -/
+theorem long_six_of_bounded_source (B C : Nat)
+    (ht : ∀ t, B≤t → (targetSites t).length≤C)
+    (hd : ∀ t, B≤t → (defectSites t).length≤C) : LongSix := by
+  rcases actual_target_or_defect_or_six with hT|hD|h6
+  · obtain ⟨t,hTt,hTc⟩ := hT B C
+    have he := ht t hTt
+    omega
+  · obtain ⟨t,hDt,hDc⟩ := hD B C
+    have he := hd t hDt
+    omega
+  · exact cofinal_uniform_six_of_bounded B C ht hd (actual_many_six_pairs_cofinal h6)
+
+theorem label_count_replicate (p : Nat→Bool) (n x : Nat) :
+    labelCountList p (List.replicate n x)=n*(if p x then 1 else 0) := by
+  induction n with
+  | zero => simp [labelCountList]
+  | succ n ih =>
+    unfold labelCountList at *
+    rw [List.replicate_succ,List.filter_cons]
+    cases hx : p x <;> simp [hx] at * <;> omega
+
+theorem physical_band_label_count (p : Nat→Bool) {t a m x : Nat}
+    (h : PhysicalBand t a m x) (hp : p x=true) :
+    m≤actualLabelCount p t := by
+  have hsub : (inputSlice t a m).Sublist (orbit t).word.pairs := by
+    rw [input_slice_eq t a m h.bound]
+    exact (List.take_sublist _ _).trans (List.drop_sublist _ _)
+  have hf := (hsub.filter p).length_le
+  rw [physical_band_input h] at hf
+  change labelCountList p (List.replicate m x)≤actualLabelCount p t at hf
+  rw [label_count_replicate,if_pos hp,Nat.mul_one] at hf
+  exact hf
+
+theorem literal_six_count_supply (B C : Nat)
+    (ht : ∀ t, B≤t → (targetSites t).length≤C)
+    (hd : ∀ t, B≤t → (defectSites t).length≤C) :
+    ∀ H, ∃ t, H≤t ∧ H≤actualLiteralSixCount t := by
+  have hL := long_six_of_bounded_source B C ht hd
+  intro H
+  obtain ⟨t,a,ht,ha,hb,hall⟩ := hL H (H+1)
+  have hband : UniformBand t a (H+1) 6 := ⟨ha,hb,hall⟩
+  have hp := uniform_to_physical t a H 6 hband (Or.inl (Or.inl rfl))
+  exact ⟨t,ht,physical_band_label_count sixMask hp (by decide)⟩
+
+/-- Reusable narrow extraction with one cofinal actual-label count
+observable. The predicate remains joint with original profile
+sequence, not sampled separately. -/
+theorem cofinal_label_profile_window (p : Nat→Bool) (N C B0 D : Nat)
+    (hb : ∀ t, B0≤t → 3*((adjacentSites t).length+1)≤C)
+    (hs : ∀ H, ∃ t, H≤t ∧ H≤actualLabelCount p t) :
+    ∃ ps∈tuples (stripCodes N C) D, ∀ H,
+      ∃ t ns, H≤t ∧ H≤actualLabelCount p t ∧ ProfileWindow N t ps ns := by
+  let Q : List StripCode→Nat→Prop := fun ps H =>
+    ∃ t ns, H≤t ∧ H≤actualLabelCount p t ∧ ProfileWindow N t ps ns
+  have hm : ∀ ps H K, H≤K → Q ps K → Q ps H := by
+    intro ps H K hHK h
+    obtain ⟨t,ns,ht,hs,hw⟩ := h
+    exact ⟨t,ns,by omega,by omega,hw⟩
+  have h : ∀ H, ∃ ps∈tuples (stripCodes N C) D, Q ps H := by
+    intro H
+    obtain ⟨t,ht,hm⟩ := hs (max H B0)
+    have hbound : ∀ j, j<D → 3*((adjacentSites (t+j)).length+1)≤C := by
+      intro j hj
+      exact hb (t+j) (by omega)
+    obtain ⟨ps,hps,ns,hw⟩ := actual_profile_window N C t D hbound
+    exact ⟨ps,hps,t,ns,by omega,by omega,hw⟩
+  exact finite_cofinal _ Q hm h
+
+theorem cofinal_label_raw_window (p : Nat→Bool) (N C B0 D : Nat)
+    (hb : ∀ t, B0≤t → 3*((adjacentSites t).length+1)≤C)
+    (hs : ∀ H, ∃ t, H≤t ∧ H≤actualLabelCount p t) :
+    ∃ ls : List Layer, ls.length=D ∧ ∀ H,
+      ∃ t ns, H≤t ∧ H≤actualLabelCount p t ∧ RawActualWindow N H t ls ns := by
+  obtain ⟨ps,hps,hco⟩ := cofinal_label_profile_window p N C B0 D hb hs
+  have hlen := (tuple_all (stripCodes N C) D ps hps).1
+  let Q : Nat→(Nat×List (Nat→Nat))→Prop := fun H x =>
+    H≤x.1 ∧ H≤actualLabelCount p x.1 ∧ ProfileWindow N x.1 ps x.2
+  have hm : ∀ H K x, H≤K → Q K x → Q H x := by
+    intro H K x hHK hx
+    exact ⟨by have := hx.1; omega,by have := hx.2.1; omega,hx.2.2⟩
+  have h : ∀ H, ∃ x, Q H x := by
+    intro H
+    obtain ⟨t,ns,ht,hstable,hw⟩ := hco H
+    exact ⟨(t,ns),ht,hstable,hw⟩
+  obtain ⟨ls,hl,hco'⟩ := cofinal_layers_modes ps Q (fun x=>countsAt x.2) hm h
+  have hls : ls.length=D := by
+    have he := congrArg List.length hl
+    simpa [hlen] using he
+  refine ⟨ls,hls,?_⟩
+  intro H
+  obtain ⟨⟨t,ns⟩,hx,hmodes⟩ := hco' H
+  exact ⟨t,ns,hx.1,hx.2.1,raw_window_from_profiles_modes hx.2.2 ls hl hmodes⟩
+
+/-- Every fixed finite horizon has a complete cofinal exact raw
+window with unbounded LITERAL SIX count in its actual first row,
+not merely the union of nonzero stable types. -/
+theorem bounded_branch_six_raw_windows (N B C D : Nat)
+    (ht : ∀ t, B≤t → (targetSites t).length≤C)
+    (hd : ∀ t, B≤t → (defectSites t).length≤C) :
+    ∃ ls : List Layer, ls.length=D ∧ ∀ H,
+      ∃ t ns, H≤t ∧ H≤actualLiteralSixCount t ∧ RawActualWindow N H t ls ns := by
+  apply cofinal_label_raw_window sixMask N (3*(24*(13*C+1)+26)) (B+6) D
+  · intro t h
+    have ha := bounded_targets_defects_force_adjacent_bound B C ht hd t h
+    omega
+  · exact literal_six_count_supply B C ht hd
+
+#print axioms long_six_of_bounded_source
+#print axioms label_count_replicate
+#print axioms physical_band_label_count
+#print axioms literal_six_count_supply
+#print axioms cofinal_label_profile_window
+#print axioms cofinal_label_raw_window
+#print axioms bounded_branch_six_raw_windows
+end Fusion196.SixRLELiteralSupply

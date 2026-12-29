@@ -1,0 +1,111 @@
+import SixRLEAlternatingPath
+
+namespace Fusion196.SixRLEFiniteFlow
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TwoPhysicalBands Fusion196.RLEFlowPath Fusion196.RLEFlowWindow Fusion196.RLEFlowPumpWeights
+open Fusion196.RLEActualAlignmentAdapter Fusion196.RLEFlowLedgerWindow
+open Fusion196.RawRLEBoundedFlow Fusion196.StableRLEFirstSlot Fusion196.StableRLEPathTypes
+open Fusion196.SixRLELiteralSupply Fusion196.SixRLEAlternatingPath
+open Native610.TargetLocalization Native610.NumericBridge
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact original bounded branch consequence with literal six
+FIRST input. Every selected variable physical edge is now
+6→12 or 12→6 according to chronological parity; stationary18
+and zero-only path are excluded. All original actual and virtual
+word quantifiers stay separate. -/
+def SixFiniteSafeFlow {N : Nat} (M : DFA N) (D : Nat) : Prop :=
+  ∃ A : Layer, ∃ ls : List Layer, ls.length=D ∧
+    ∃ i is, Vary A i ∧ InputSlot A i 6 ∧ SlotPath (A::ls) (i::is) ∧
+      AlternatingPathTypes 6 (A::ls) (i::is) ∧
+      ∀ H k, ∃ t n ns, H≤t ∧ H≤actualLiteralSixCount t ∧ RawActualWindow N H t (A::ls) (n::ns) ∧
+        PumpedChain M k (A::ls) (n::ns) (i::is) ∧
+        LedgerWindow N k t (A::ls) (n::ns) (i::is) ∧
+        ∃ ws : List Word, ws.length=D+1 ∧ WordRoute M (bumpedSource N A n i k) ws ∧
+          ¬NumericBad (bumpedSource N A n i k) ∧ (∀ w∈ws,¬NumericBad w)
+
+theorem bounded_branch_six_finite_safe_flow {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (B C D : Nat)
+    (ht : ∀ t, B≤t → (targetSites t).length≤C)
+    (hd : ∀ t, B≤t → (defectSites t).length≤C) : SixFiniteSafeFlow M D := by
+  have hN : 0<N := by have := M.start.isLt; omega
+  obtain ⟨ls,hlen,hco⟩ := bounded_branch_six_raw_windows N B C (D+1) ht hd
+  cases ls with
+  | nil => simp at hlen
+  | cons A ls =>
+    have hlen' : ls.length=D := by simpa using hlen
+    obtain ⟨i,hv,hSix⟩ := cofinal_literal_six_varying_slot N A ls hco
+    have hstable : StableSlot A i := by
+      obtain ⟨c,hc,h6⟩ := hSix
+      exact ⟨c,hc,by rw [h6]; exact Or.inl (Or.inl rfl)⟩
+    have hco' : ∀ H, ∃ t ns, H≤t ∧ ActualWindow N H t (A::ls) ns := by
+      intro H
+      obtain ⟨t,ns,hH,_,hw⟩ := hco (max H 1)
+      exact ⟨t,ns,by omega,actual_window_mono (raw_window_aligned hw (by omega)) (U:=H) (by omega)⟩
+    have hmatch := matched_window_of_aligned_supply N (A::ls) hco'
+    obtain ⟨is,hpath⟩ := forward_slot_path hmatch i hv
+    have hty : AlternatingPathTypes 6 (A::ls) (i::is) := by
+      obtain ⟨t,ns,hH,hm,hw⟩ := hco (max N 2)
+      cases ns with
+      | nil => cases hw
+      | cons n ns =>
+        exact alternating_of_stable_start (stable_path_types hN hw hpath hstable)
+          6 (Or.inl rfl) hSix
+    refine ⟨A,ls,hlen',i,is,hv,hSix,hpath,hty,?_⟩
+    intro H k
+    obtain ⟨t,ns,hH,hm,hw⟩ := hco (max H (max N 2))
+    have hw' := raw_actual_mono hw (U:=max N 2) (by omega)
+    have hp := pump_actual_window M hc hseed k (raw_window_aligned hw' (by omega)) hpath
+    have hL := raw_window_ledger N k hw' hpath
+    cases ns with
+    | nil => cases hw
+    | cons n ns =>
+      obtain ⟨ws,hws,hroute⟩ := pumped_word_route hp
+      refine ⟨t,n,ns,by omega,by omega,raw_actual_mono hw (U:=H) (by omega),
+        hp,hL,ws,by omega,hroute,?_,?_⟩
+      · intro hb
+        exact numeric_bad_rejected M hc hs hb (route_source_accept hroute)
+      · intro w hw hb
+        exact numeric_bad_rejected M hc hs hb (route_member_accept hroute w hw)
+
+private theorem not_cofinal_bounded (f : Nat→List Nat) (h : ¬Cofinal f) :
+    ∃ B C, ∀ t, B≤t → (f t).length≤C := by
+  classical
+  apply Classical.byContradiction
+  intro hn
+  apply h
+  intro B C
+  apply Classical.byContradiction
+  intro h'
+  exact hn ⟨B,C,fun t ht => by
+    apply Classical.byContradiction
+    intro he
+    exact h' ⟨t,ht,by omega⟩⟩
+
+/-- Original unconditional alternative, now with exact alternating
+six/twelve physical path for all finite horizons in the bounded
+branch. No 18-type or zero-only variable path. All cofinal actual
+profiles and counts finite for fixed D; not one infinite path,
+not a DFA contradiction. -/
+theorem actual_alternative_six_finite_safe_flows {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) :
+    Cofinal targetSites ∨ Cofinal defectSites ∨ ∀ D, SixFiniteSafeFlow M D := by
+  classical
+  by_cases ht : Cofinal targetSites
+  · exact Or.inl ht
+  by_cases hd : Cofinal defectSites
+  · exact Or.inr (Or.inl hd)
+  obtain ⟨Bt,Ct,ht'⟩ := not_cofinal_bounded targetSites ht
+  obtain ⟨Bd,Cd,hd'⟩ := not_cofinal_bounded defectSites hd
+  apply Or.inr
+  apply Or.inr
+  intro D
+  exact bounded_branch_six_finite_safe_flow M hc hs hseed (max Bt Bd) (max Ct Cd) D
+    (fun t ht=>by have := ht' t (by omega); omega)
+    (fun t ht=>by have := hd' t (by omega); omega)
+
+#print axioms bounded_branch_six_finite_safe_flow
+#print axioms actual_alternative_six_finite_safe_flows
+end Fusion196.SixRLEFiniteFlow
