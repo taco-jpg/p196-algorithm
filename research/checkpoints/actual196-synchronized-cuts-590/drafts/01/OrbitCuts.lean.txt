@@ -1,0 +1,446 @@
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClosedPaths
+
+/-! Spatial cuts of the actual 196 orbit, synchronized through an arbitrary
+finite time interval. The repeated block changes from one time to the next,
+but the cuts and the number of copies do not. -/
+
+namespace Fusion196.OrbitCuts
+open DecimalDigits FoldedDecimal OverflowCarryNormalization CarryHistory DecimalWidthGrowth
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 4000000
+
+def part (q : Nat → Nat) (a n : Nat) : List Nat :=
+  List.ofFn (fun i : Fin n => q (i.val + a))
+
+@[simp] theorem part_length (q : Nat → Nat) (a n : Nat) :
+    (part q a n).length = n := by simp [part]
+
+theorem part_cons (q : Nat → Nat) (a n : Nat) :
+    part q a (n+1) = q a :: part q (a+1) n := by
+  unfold part
+  rw [List.ofFn_succ]
+  simp only [Fin.val_zero, Nat.zero_add, Fin.val_succ, Nat.succ_add, Nat.add_succ]
+
+theorem part_add (q : Nat → Nat) (a n m : Nat) :
+    part q a (n+m) = part q a n ++ part q (a+n) m := by
+  induction n generalizing a with
+  | zero => simp [part]
+  | succ n ih =>
+    rw [Nat.succ_add, part_cons, part_cons q a n, ih, List.cons_append]
+    rw [show a + 1 + n = a + (n+1) by omega]
+
+theorem part_three (q : Nat → Nat) (r i j : Nat) (hij : i ≤ j) (hj : j ≤ r) :
+    part q 0 r = part q 0 i ++ part q i (j-i) ++ part q j (r-j) := by
+  rw [← Nat.add_sub_of_le hj, part_add q 0 j]
+  rw [show part q 0 j = part q 0 i ++ part q i (j-i) from by
+    simpa only [Nat.zero_add, Nat.add_sub_of_le hij] using part_add q 0 i (j-i)]
+  simp only [Nat.zero_add, Nat.add_sub_of_le hj]
+
+def copies (x : List Nat) : Nat → List Nat
+  | 0 => []
+  | k+1 => x ++ copies x k
+
+def alter (i j k : Nat) (xs : List Nat) : List Nat :=
+  xs.take i ++ copies ((xs.drop i).take (j-i)) k ++ xs.drop j
+
+def splice (i j k : Nat) (w : Word) : Word :=
+  ⟨alter i j k w.pairs, w.center⟩
+
+theorem alter_parts (i j k : Nat) (x y z : List Nat)
+    (hx : x.length = i) (hy : x.length + y.length = j) :
+    alter i j k (x ++ y ++ z) = x ++ copies y k ++ z := by
+  subst i
+  subst j
+  have hxy : (x ++ y).length = x.length + y.length := List.length_append
+  have hz : (x ++ y ++ z).drop (x.length + y.length) = z := by
+    rw [← hxy, List.drop_left]
+  unfold alter
+  rw [hz, List.append_assoc, List.take_left, List.drop_left,
+    Nat.add_sub_cancel_left, List.take_left]
+
+theorem alter_part (q : Nat → Nat) (i j r k : Nat) (hij : i ≤ j) (hj : j ≤ r)
+    (z : List Nat) :
+    alter i j k (part q 0 r ++ z) =
+      (part q 0 i ++ copies (part q i (j-i)) k ++ part q j (r-j)) ++ z := by
+  rw [part_three q r i j hij hj, List.append_assoc (_ ++ _) _ z]
+  rw [alter_parts i j k _ _ _ (part_length _ _ _) (by simp [Nat.add_sub_of_le hij])]
+  simp only [List.append_assoc]
+
+/-- A finite interval of a legal input-output path. -/
+inductive Segment : State → List Nat → List Nat → State → Prop
+  | nil (s : State) : Segment s [] [] s
+  | cons {s u t : State} {x : Nat} {xs ys : List Nat}
+      (e : Transition s x u) (next : Segment u xs ys t) :
+      Segment s (x :: xs) (emit s x u.high :: ys) t
+
+variable {s u t : State} {x y z v : List Nat}
+
+theorem Segment.join (l : Segment s x y u) (r : Segment u z v t) :
+    Segment s (x ++ z) (y ++ v) t := by
+  induction l with
+  | nil => exact r
+  | cons e _ ih => exact .cons e (ih r)
+
+theorem Segment.pump (l : Segment s x y s) (k : Nat) :
+    Segment s (copies x k) (copies y k) s := by
+  induction k with
+  | zero => exact .nil _
+  | succ k ih => exact l.join ih
+
+def emissions (q : Nat → Nat) (p : Nat → State) (i : Nat) : Nat :=
+  emit (p i) (q i) (p (i+1)).high
+
+theorem segment_at {L : Nat} {q : Nat → Nat} {p : Nat → State}
+    (hp : Accepts L q p) (a n : Nat) (hn : a+n ≤ L/2) :
+    Segment (p a) (part q a n) (part (emissions q p) a n) (p (a+n)) := by
+  induction n generalizing a with
+  | zero => simpa [part] using Segment.nil (p a)
+  | succ n ih =>
+    rw [part_cons, part_cons, show a+(n+1) = a+1+n by omega]
+    exact .cons (hp.2.1 a (by omega)) (ih (a+1) (by omega))
+
+theorem segment_splice {L : Nat} {q : Nat → Nat} {p : Nat → State}
+    (hp : Accepts L q p) (i j k : Nat) (hij : i ≤ j) (hj : j ≤ L/2)
+    (he : p i = p j) :
+    Segment (p 0) (alter i j k (part q 0 (L/2)))
+      (alter i j k (part (emissions q p) 0 (L/2))) (p (L/2)) := by
+  have l := segment_at hp 0 i (by omega)
+  have m := segment_at hp i (j-i) (by omega)
+  have r := segment_at hp j (L/2-j) (by omega)
+  rw [Nat.zero_add] at l
+  rw [Nat.add_sub_of_le hij, ← he] at m
+  rw [Nat.add_sub_of_le hj, ← he] at r
+  have hs := (l.join (m.pump k)).join r
+  have h1 := alter_part q i j (L/2) k hij hj []
+  have h2 := alter_part (emissions q p) i j (L/2) k hij hj []
+  simp only [List.append_nil] at h1 h2
+  rw [h1, h2]
+  exact hs
+
+theorem Segment.encode (h : Segment s x y t) :
+    ∃ (q : Nat → Nat) (p : Nat → State),
+      p 0 = s ∧ p x.length = t ∧
+      (∀ i, i < x.length → Transition (p i) (q i) (p (i+1))) ∧
+      part q 0 x.length = x ∧ part (emissions q p) 0 x.length = y := by
+  induction h with
+  | nil s =>
+    exact ⟨fun _ => 0, fun _ => s, rfl, rfl, fun i hi => by simp at hi, rfl, rfl⟩
+  | @cons s u t a xs ys e _ ih =>
+    obtain ⟨q,p,hp0,hpn,htr,hx,hy⟩ := ih
+    let q' : Nat → Nat := fun
+      | 0 => a
+      | n+1 => q n
+    let p' : Nat → State := fun
+      | 0 => s
+      | n+1 => p n
+    refine ⟨q',p',rfl,hpn,?_,?_,?_⟩
+    · intro i hi
+      cases i with
+      | zero =>
+        change Transition s a (p 0)
+        rwa [hp0]
+      | succ i => exact htr i (Nat.lt_of_succ_lt_succ hi)
+    · rw [List.length_cons, part_cons]
+      exact congrArg (fun l => a :: l) hx
+    · rw [List.length_cons, part_cons]
+      change emit s a (p 0).high :: part (emissions q p) 0 xs.length = _
+      rw [hp0, hy]
+
+/-- The original admissible arithmetic relation, with no change of alphabet. -/
+def Step (w w' : Word) : Prop :=
+  ∃ L q, Admissible L q ∧ foldPrefix L q = w ∧
+    foldPrefix (nextWidth q L) (nextColumns q L) = w'
+
+theorem Segment.finish (h : Segment s x y t)
+    (hs : ∃ g, g ≤ 1 ∧ s = initial g) (c : Option Nat) (ht : Terminal t c) :
+    Step ⟨x,c⟩ ⟨y ++ (terminalExtra t c).toList, terminalCenter t c⟩ := by
+  obtain ⟨q,p,hp0,hpn,htr,hx,hy⟩ := h.encode
+  let L := 2*x.length + c.toList.length
+  let r : Nat → Nat := fun i => if i = x.length then c.getD 0 else q i
+  have hL : L/2 = x.length := by
+    cases c <;> simp [L] <;> omega
+  have hcen : inputCenter L r = c := by
+    cases c with
+    | none =>
+      have he : L%2 = 0 := by simp [L] <;> omega
+      simp [inputCenter, he]
+    | some a =>
+      have he : L%2 ≠ 0 := by simp [L] <;> omega
+      simp [inputCenter, he, hL, r]
+  have hq (i : Nat) (hi : i < x.length) : r i = q i := by
+    simp only [r, if_neg (Nat.ne_of_lt hi)]
+  have hp : Accepts L r p := by
+    refine ⟨by rwa [hp0], ?_, by rwa [hL, hcen, hpn]⟩
+    intro i hi
+    rw [hL] at hi
+    rw [hq i hi]
+    exact htr i hi
+  have hin : part r 0 x.length = part q 0 x.length := by
+    unfold part
+    congr 1
+    funext i
+    exact hq i.val i.isLt
+  have hout : part (emissions r p) 0 x.length = part (emissions q p) 0 x.length := by
+    unfold part
+    congr 1
+    funext i
+    simp only [emissions, Nat.add_zero, hq _ i.isLt]
+  have ha := reconstructed_admissible L r p hp
+  refine ⟨L,symmetrize L r,ha,?_,?_⟩
+  · rw [foldPrefix_symmetrize]
+    change Word.mk (part r 0 (L/2)) (inputCenter L r) = _
+    rw [hL,hcen,hin,hx]
+  · rw [← accepting_output L _ p ha ((accepts_symmetrize L r p).2 hp),
+      pathOutput_symmetrize]
+    change Word.mk (part (emissions r p) 0 (L/2) ++
+      (terminalExtra (p (L/2)) (inputCenter L r)).toList)
+      (terminalCenter (p (L/2)) (inputCenter L r)) = _
+    rw [hL,hcen,hpn,hout,hy]
+
+/-- The output has the same altered middle even for odd input and overflow.
+In that case the original extra pair remains after the altered suffix. -/
+theorem splice_step (L : Nat) (q : Nat → Nat) (ha : Admissible L q)
+    (i j k : Nat) (hij : i ≤ j) (hj : j ≤ L/2)
+    (he : actualState L q i = actualState L q j) :
+    Step (splice i j k (foldPrefix L q))
+      (splice i j k (foldPrefix (nextWidth q L) (nextColumns q L))) := by
+  let p := actualState L q
+  have hp := actual_accepts L q ha
+  have h := (segment_splice hp i j k hij hj he).finish hp.1 (inputCenter L q) hp.2.2
+  rw [← actual_output L q ha]
+  let z := (terminalExtra (p (L/2)) (inputCenter L q)).toList
+  have hz : alter i j k (part (emissions q p) 0 (L/2) ++ z) =
+      alter i j k (part (emissions q p) 0 (L/2)) ++ z := by
+    have h0 := alter_part (emissions q p) i j (L/2) k hij hj []
+    simp only [List.append_nil] at h0
+    rw [alter_part _ _ _ _ _ hij hj z, h0]
+  change Step ⟨alter i j k (part q 0 (L/2)),inputCenter L q⟩
+    ⟨alter i j k (part (emissions q p) 0 (L/2) ++ z),
+      terminalCenter (p (L/2)) (inputCenter L q)⟩
+  rw [hz]
+  exact h
+
+variable {N : Nat}
+
+theorem Step.accept (M : DFA N) (hc : Closed M) {w w' : Word}
+    (h : Step w w') (ha : M.accepts w) : M.accepts w' := by
+  obtain ⟨L,q,had,rfl,rfl⟩ := h
+  exact hc L q had ha
+
+theorem Step.safe (M : DFA N) (hs : Safe M) {w w' : Word}
+    (h : Step w w') (ha : M.accepts w) :
+    ∃ L q, Admissible L q ∧ foldPrefix L q = w ∧ ¬ BadWord L q ∧
+      foldPrefix (nextWidth q L) (nextColumns q L) = w' := by
+  obtain ⟨L,q,had,rfl,rfl⟩ := h
+  exact ⟨L,q,had,rfl,hs L q had ha,rfl⟩
+
+theorem run_copies (M : DFA N) (a : Fin N) (xs : List Nat)
+    (he : M.run a xs = a) (k : Nat) : M.run a (copies xs k) = a := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [copies, M.run_append, he, ih]
+
+theorem splice_accept (M : DFA N) (L : Nat) (q : Nat → Nat)
+    (i j k : Nat) (hij : i ≤ j) (hj : j ≤ L/2)
+    (he : M.run M.start (part q 0 i) = M.run M.start (part q 0 j))
+    (ha : M.accepts (foldPrefix L q)) :
+    M.accepts (splice i j k (foldPrefix L q)) := by
+  have hu : part q 0 j = part q 0 i ++ part q i (j-i) := by
+    simpa only [Nat.zero_add, Nat.add_sub_of_le hij] using part_add q 0 i (j-i)
+  rw [hu, M.run_append] at he
+  have h0 := alter_part q i j (L/2) k hij hj []
+  simp only [List.append_nil] at h0
+  change M.final (M.run M.start (part q 0 (L/2))) (inputCenter L q) = true at ha
+  change M.final (M.run M.start (alter i j k (part q 0 (L/2)))) (inputCenter L q) = true
+  rw [part_three q _ i j hij hj, M.run_append, M.run_append, ← he] at ha
+  rw [h0, M.run_append, M.run_append, run_copies M _ _ he.symm]
+  exact ha
+
+/-- Concrete ordinary orbit, using the foundation's 196 digit function. -/
+def seedColumns := columnSum digits196 3
+def W (n : Nat) := (iterPairs seedColumns 3 n).1
+def Q (n : Nat) := (iterPairs seedColumns 3 n).2
+def row (n : Nat) := foldPrefix (W n) (Q n)
+def port (n : Nat) := actualState (W n) (Q n)
+
+theorem digits_ok : Canonical 196 digits196 3 := by
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro i hi
+  have h : i=0 ∨ i=1 ∨ i=2 := by omega
+  rcases h with rfl | rfl | rfl <;> decide
+
+theorem physical (n : Nat) :
+    ∃ d, Canonical (Lychrel196.orbit 196 n) d (W n) ∧
+      foldPrefix (W n) (columnSum d (W n)) = row n := by
+  obtain ⟨d,hd,he⟩ := iterPairs_representation 196 digits196 seedColumns 3 n
+    digits_ok (fun _ _ => rfl)
+  exact ⟨d,hd,foldPrefix_congr _ _ _ he⟩
+
+theorem legal (n : Nat) : Admissible (W n) (Q n) :=
+  iterPairs_admissible seedColumns 3 n
+    (NormalizationBridge.canonical_admissible 196 digits196 3 digits_ok)
+
+theorem grows (n : Nat) : W n ≤ W (n+1) := by
+  change W n ≤ nextWidth (Q n) (W n)
+  unfold nextWidth
+  split <;> omega
+
+theorem grows_add (n d : Nat) : W n ≤ W (n+d) := by
+  induction d with
+  | zero => exact Nat.le_refl _
+  | succ d ih => exact Nat.le_trans ih (grows _)
+
+theorem long (n k : Nat) (h : 8*k ≤ n+11) : k ≤ W n / 2 := by
+  have hl : n + 4*3 ≤ 4*W n + 4 := width_lower_bound seedColumns 3 n
+    (NormalizationBridge.canonical_admissible 196 digits196 3 digits_ok)
+  omega
+
+theorem accepted (M : DFA N) (hc : Closed M) (hseed : M.accepts ⟨[7],some 18⟩)
+    (n : Nat) : M.accepts (row n) := by
+  induction n with
+  | zero =>
+    rw [show row 0 = ⟨[7],some 18⟩ by decide +kernel]
+    exact hseed
+  | succ n ih => exact hc (W n) (Q n) (legal n) ih
+
+/-- A started cut in a fixed physical row has two carry bits, and only
+an overflowing row uses the delayed digit. -/
+def code (n i : Nat) :=
+  carry (Q n) i + 2 * carry (Q n) (W n - i) +
+    4 * (if carry (Q n) (W n) = 0 then 0 else extended (Q n) (W n) (W n - i))
+
+theorem code_lt (n i : Nat) (hi : 0 < i) (h : i ≤ W n/2) : code n i < 40 := by
+  have hb := carry_bounded (Q n) (W n) (legal n).2.2.1
+  have hl := hb i (by omega)
+  have hh := hb (W n-i) (by omega)
+  have hd := output_bounded (Q n) (W n-i)
+  unfold code extended
+  rw [if_pos (show W n - i < W n by omega)]
+  split <;> omega
+
+theorem code_eq (n i j : Nat) (hi : 0 < i) (hij : i < j)
+    (hj : j ≤ W n/2) (e : code n i = code n j) :
+    port n i = port n j := by
+  have hb := carry_bounded (Q n) (W n) (legal n).2.2.1
+  have hl := hb i (by omega)
+  have hl' := hb j (by omega)
+  have hh := hb (W n-i) (by omega)
+  have hh' := hb (W n-j) (by omega)
+  have ej : 0 < j := by omega
+  unfold code at e
+  unfold port actualState
+  by_cases g : carry (Q n) (W n) = 0
+  · simp only [g, ite_true, hi, ej, decide_true] at e ⊢
+    congr 1 <;> omega
+  · simp only [g, ite_false, hi, ej, decide_true] at e ⊢
+    congr 1 <;> omega
+
+def before (M : DFA N) (n i : Nat) := M.run M.start (part (Q n) 0 i)
+
+/-- Mixed radix, starting with the DFA coordinate of the first row. -/
+def profile (M : DFA N) (n i : Nat) : Nat → Nat
+  | 0 => (before M n i).val
+  | h+1 => code (n+h) i + 40 * profile M n i h
+
+theorem profile_bound (M : DFA N) (n i h : Nat) (hi : 0 < i) (hw : i ≤ W n/2) :
+    profile M n i h < N * 40^h := by
+  induction h with
+  | zero =>
+    simpa only [profile, Nat.pow_zero, Nat.mul_one] using (before M n i).isLt
+  | succ h ih =>
+    have hg := grows_add n h
+    have hc := code_lt (n+h) i hi (by omega)
+    rw [profile, Nat.pow_succ, ← Nat.mul_assoc]
+    omega
+
+theorem profile_eq (M : DFA N) (n i j h : Nat) (hi : 0 < i)
+    (hij : i < j) (hj : j ≤ W n/2) (he : profile M n i h = profile M n j h) :
+    before M n i = before M n j ∧
+      ∀ d, d < h → port (n+d) i = port (n+d) j := by
+  induction h with
+  | zero => exact ⟨Fin.ext he,fun d hd => False.elim (by omega)⟩
+  | succ h ih =>
+    have hg := grows_add n h
+    have hl := code_lt (n+h) i hi (by omega)
+    have hr := code_lt (n+h) j (by omega) (by omega)
+    simp only [profile] at he
+    obtain ⟨hs,hp⟩ := ih (by omega)
+    refine ⟨hs,?_⟩
+    intro d hd
+    by_cases hh : d = h
+    · subst d
+      exact code_eq (n+h) i j hi hij (by omega) (by omega)
+    · exact hp d (by omega)
+
+/-- Any requested exterior and interior margins are preserved. -/
+theorem find_cuts (M : DFA N) (n a b h : Nat) (ha : 0 < a)
+    (ht : 8 * (a + N * 40^h + b) ≤ n+11) :
+    ∃ i j, a ≤ i ∧ i < j ∧ j ≤ a + N * 40^h ∧ j + b ≤ W n/2 ∧
+      before M n i = before M n j ∧
+      ∀ d, d < h → port (n+d) i = port (n+d) j := by
+  let B := N * 40^h
+  have hw := long n _ ht
+  let f : Fin (B+1) → Fin B := fun r =>
+    ⟨profile M n (a+r.val) h,profile_bound M n _ h (by omega) (by
+      have hr : r.val < N * 40^h + 1 := r.isLt
+      omega)⟩
+  apply Classical.byContradiction
+  intro hno
+  have hle := fin_injective_le (B+1) B f (by
+    intro r s e
+    have he : profile M n (a+r.val) h = profile M n (a+s.val) h := congrArg Fin.val e
+    have hr : r.val < N * 40^h + 1 := r.isLt
+    have hs : s.val < N * 40^h + 1 := s.isLt
+    by_cases h1 : r.val < s.val
+    · exact False.elim (hno ⟨a+r.val, a+s.val, by omega, by omega, by omega, by omega,
+        profile_eq M n _ _ h (by omega) (by omega) (by omega) he⟩)
+    by_cases h2 : s.val < r.val
+    · exact False.elim (hno ⟨a+s.val, a+r.val, by omega, by omega, by omega, by omega,
+        profile_eq M n _ _ h (by omega) (by omega) (by omega) he.symm⟩)
+    exact Fin.ext (by omega))
+  omega
+
+/-- The very same splice gives an arithmetic step for every row before
+the horizon. The first-row state suffices for the later acceptances. -/
+theorem synchronized (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (n a b h : Nat) (ha : 0 < a)
+    (ht : 8 * (a + N * 40^h + b) ≤ n+11) :
+    ∃ i j, a ≤ i ∧ i < j ∧ j ≤ a + N * 40^h ∧ j+b ≤ W n/2 ∧
+    before M n i = before M n j ∧
+    (∀ d, d < h → port (n+d) i = port (n+d) j) ∧
+    ∀ k : Nat,
+      (∀ d, d ≤ h → M.accepts (splice i j k (row (n+d)))) ∧
+      ∀ d, d < h →
+        ∃ L q, Admissible L q ∧ foldPrefix L q = splice i j k (row (n+d)) ∧
+          ¬ BadWord L q ∧
+          foldPrefix (nextWidth q L) (nextColumns q L) =
+            splice i j k (row (n+d+1)) := by
+  obtain ⟨i,j,h1,h2,h3,h4,he,hp⟩ := find_cuts M n a b h ha ht
+  refine ⟨i,j,h1,h2,h3,h4,he,hp,?_⟩
+  intro k
+  have hstep (d : Nat) (hd : d < h) :
+      Step (splice i j k (row (n+d))) (splice i j k (row (n+d+1))) := by
+    have hg := grows_add n d
+    exact splice_step (W (n+d)) (Q (n+d)) (legal _) i j k (by omega) (by omega)
+      (hp d hd)
+  have hacc (d : Nat) (hd : d ≤ h) : M.accepts (splice i j k (row (n+d))) := by
+    induction d with
+    | zero =>
+      exact splice_accept M (W n) (Q n) i j k (by omega) (by omega)
+        he (accepted M hc hseed n)
+    | succ d ih => exact (hstep d (by omega)).accept M hc (ih (by omega))
+  exact ⟨hacc,fun d hd => (hstep d hd).safe M hs (hacc d (by omega))⟩
+
+#print axioms physical
+#print axioms long
+#print axioms splice_step
+#print axioms find_cuts
+#print axioms synchronized
+
+end Fusion196.OrbitCuts
