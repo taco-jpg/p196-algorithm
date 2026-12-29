@@ -1,0 +1,265 @@
+import PhysicalRank
+
+namespace Fusion196.PhysicalSafeRankControl
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ChargedSynchronizer (Foldable)
+open Fusion196.PhysicalLanguage Fusion196.PhysicalRank
+open Fusion196.ChargedMinImage Fusion196.ProjectedConnector Fusion196.GlobalRank
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Four-state exact physical negative control:
+0 empty prefix, 1 admissible nonempty prefix without 10,
+2 admissible prefix with 10, 3 dead.
+Pair 18 and out-of-alphabet symbols always kill. Physical acceptance
+requires either a pair 10 or doubled center 18. Original seed accepted
+and Safe, but Closed fails. This is not a Lychrel certificate. -/
+def control : DFA 4 where
+  positive := by decide
+  step q x := if q=3 ∨ 18≤x then 3 else
+    if q=0 then (if x=0 then 3 else if x=10 then 2 else 1)
+    else if q=2 ∨ x=10 then 2 else 1
+  final q c := if q=3 then false else
+    if q=2 then decide (CenterValid c) else decide (c=some 18)
+
+def Clean (p : List Nat) : Prop := ∀ x ∈ p, x≤17
+
+instance (p : List Nat) : Decidable (Clean p) := by
+  unfold Clean
+  infer_instance
+
+theorem dead_run (p : List Nat) : control.run 3 p=3 := by
+  induction p with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [DFA.run_cons]
+    have h : control.step 3 x=3 := by simp [control]
+    rw [h,ih]
+
+theorem marked_run (p : List Nat) :
+    control.run 2 p = if Clean p then 2 else 3 := by
+  classical
+  induction p with
+  | nil => simp [Clean]
+  | cons x xs ih =>
+    rw [DFA.run_cons]
+    by_cases hx : x≤17
+    · have h18 : ¬18≤x := by omega
+      have h : control.step 2 x=2 := by simp [control,h18]
+      rw [h,ih]
+      by_cases hh : Clean xs
+      · have hc : Clean (x::xs) := by
+          intro y hy
+          rcases List.mem_cons.mp hy with rfl | hy
+          · exact hx
+          · exact hh y hy
+        rw [if_pos hh,if_pos hc]
+      · have hn : ¬ Clean (x::xs) := fun h => hh (fun y hy => h y (List.mem_cons_of_mem _ hy))
+        rw [if_neg hh,if_neg hn]
+    · have h18 : 18≤x := by omega
+      have h : control.step 2 x=3 := by simp [control,h18]
+      rw [h,dead_run]
+      rw [if_neg (show ¬Clean (x::xs) by intro hh; exact hx (hh x (by simp)))]
+
+theorem unmarked_run (p : List Nat) :
+    control.run 1 p = if Clean p then (if 10∈p then 2 else 1) else 3 := by
+  classical
+  induction p with
+  | nil => simp [Clean]
+  | cons x xs ih =>
+    rw [DFA.run_cons]
+    by_cases hx : x≤17
+    · have h18 : ¬18≤x := by omega
+      by_cases hm : x=10
+      · have h : control.step 1 x=2 := by simp [control,h18,hm]
+        rw [h,marked_run]
+        by_cases hh : Clean xs
+        · have hc : Clean (x::xs) := by
+            intro y hy
+            rcases List.mem_cons.mp hy with rfl | hy
+            · exact hx
+            · exact hh y hy
+          rw [if_pos hh,if_pos hc,if_pos (by simp [hm])]
+        · have hn : ¬Clean (x::xs) := fun h => hh (fun y hy => h y (List.mem_cons_of_mem _ hy))
+          rw [if_neg hh,if_neg hn]
+      · have h : control.step 1 x=1 := by simp [control,h18,hm]
+        rw [h,ih]
+        by_cases hh : Clean xs
+        · have hc : Clean (x::xs) := by
+            intro y hy
+            rcases List.mem_cons.mp hy with rfl | hy
+            · exact hx
+            · exact hh y hy
+          rw [if_pos hh,if_pos hc]
+          have hne : (10:Nat)≠x := Ne.symm hm
+          simp [hne]
+        · have hn : ¬Clean (x::xs) := fun h => hh (fun y hy => h y (List.mem_cons_of_mem _ hy))
+          rw [if_neg hh,if_neg hn]
+    · have h18 : 18≤x := by omega
+      have h : control.step 1 x=3 := by simp [control,h18]
+      rw [h,dead_run,if_neg (show ¬Clean (x::xs) by intro hh; exact hx (hh x (by simp)))]
+
+theorem accepted_data (w : Word) (ha : control.accepts w) :
+    Physical w ∧ (10∈w.pairs ∨ w.center=some 18) := by
+  classical
+  cases w with
+  | mk p c =>
+    cases p with
+    | nil =>
+      have h : c=some 18 := by
+        change control.final control.start c=true at ha
+        simpa [control,DFA.start] using ha
+      subst c
+      exact ⟨by simp [Physical,PrefixValid,CenterValid],Or.inr rfl⟩
+    | cons x xs =>
+      change control.final (control.run control.start (x::xs)) c=true at ha
+      rw [DFA.run_cons] at ha
+      by_cases hx : 0<x ∧ x≤17
+      · have h18 : ¬18≤x := by omega
+        have h0 : x≠0 := by omega
+        have hphys (hh : Clean xs) (hc : CenterValid c) : Physical ⟨x::xs,c⟩ := by
+          refine ⟨⟨hx.1,by omega,?_⟩,hc,by simp⟩
+          intro y hy
+          have h := hh y hy
+          omega
+        by_cases hm : x=10
+        · have hstep : control.step control.start x=2 := by simp [control,DFA.start,h18,h0,hm]
+          rw [hstep,marked_run] at ha
+          by_cases hh : Clean xs
+          · rw [if_pos hh] at ha
+            have hc : CenterValid c := by simpa [control] using ha
+            exact ⟨hphys hh hc,Or.inl (by simp [hm])⟩
+          · rw [if_neg hh] at ha
+            contradiction
+        · have hstep : control.step control.start x=1 := by simp [control,DFA.start,h18,h0,hm]
+          rw [hstep,unmarked_run] at ha
+          by_cases hh : Clean xs
+          · rw [if_pos hh] at ha
+            by_cases hh10 : 10∈xs
+            · rw [if_pos hh10] at ha
+              have hc : CenterValid c := by simpa [control] using ha
+              exact ⟨hphys hh hc,Or.inl (List.mem_cons_of_mem _ hh10)⟩
+            · rw [if_neg hh10] at ha
+              have hc : c=some 18 := by simpa [control] using ha
+              exact ⟨hphys hh (by rw [hc]; decide),Or.inr hc⟩
+          · rw [if_neg hh] at ha
+            contradiction
+      · have hbad : x=0 ∨ 18≤x := by omega
+        have hstep : control.step control.start x=3 := by
+          rcases hbad with h | h
+          · simp [control,DFA.start,h]
+          · simp [control,DFA.start,h]
+        rw [hstep,dead_run] at ha
+        contradiction
+
+theorem control_physicalOnly : PhysicalOnly control :=
+  fun w h => (physical_iff_foldable _).mp (accepted_data w h).1
+
+theorem control_safe : Safe control := by
+  intro L q had ha bad
+  have h := (accepted_data _ ha).2
+  rcases h with h10 | h18
+  · obtain ⟨i,hi⟩ := List.mem_ofFn.mp h10
+    have hL : i.val<L := by have hh:=i.isLt; omega
+    rcases bad with hl | he
+    · have hb := hl i.val hL
+      omega
+    · have hb := he.2 i.val hL
+      omega
+  · change inputCenter L q=some 18 at h18
+    unfold inputCenter at h18
+    split at h18
+    · contradiction
+    · have hq : q (L/2)=18 := Option.some.inj h18
+      have hL : L/2<L := by have hpos:=had.1; omega
+      rcases bad with hl | he
+      · have hb := hl (L/2) hL
+        omega
+      · have hb := he.2 (L/2) hL
+        omega
+
+theorem control_seed : control.accepts ⟨[7],some 18⟩ := by
+  unfold DFA.accepts
+  decide +kernel
+
+theorem control_not_closed : ¬ Closed control := by
+  intro hc
+  have hr : Ready ⟨[7],some 18⟩ := by decide +kernel
+  have ha := ready_step_accepted control hc hr control_seed
+  have hbad : ¬ control.accepts (stepWord ⟨[7],some 18⟩) := by
+    unfold DFA.accepts
+    decide +kernel
+  exact hbad ha
+
+theorem low_fixes_marked_dead (p : List Nat) (hl : Low p) :
+    control.run 2 p=2 ∧ control.run 3 p=3 := by
+  have hclean : Clean p := by
+    intro x hx
+    have hh := hl x hx
+    omega
+  have h := marked_run p
+  rw [if_pos hclean] at h
+  exact ⟨h,dead_run p⟩
+
+theorem control_no_low_global (p : List Nat) (hl : Low p) :
+    ¬ GlobalMinimum control p := by
+  intro hg
+  obtain ⟨h2,h3⟩ := low_fixes_marked_dead p hl
+  have h2' : InImage control p 2 := ⟨2,h2⟩
+  have h3' : InImage control p 3 := ⟨3,h3⟩
+  have hinj := global_injective control p [18] hg (by intro x hx; simp at hx; omega)
+  have hh : control.run 2 [18] = control.run 3 [18] := by decide
+  have h := hinj 2 3 h2' h3' hh
+  contradiction
+
+def reachPrefix (i : Fin 4) : List Nat :=
+  if i=0 then [] else if i=1 then [1] else if i=2 then [10] else [0]
+
+def probe (i : Fin 3) : List Nat × Option Nat :=
+  if i=0 then ([],none) else if i=1 then ([],some 18) else ([0,10],none)
+
+def contextBit (i : Fin 4) (k : Fin 3) : Bool :=
+  control.final (control.run control.start (reachPrefix i++(probe k).1)) (probe k).2
+
+theorem control_distinct_contexts :
+    ∀ i j : Fin 4, i≠j → ∃ k : Fin 3, contextBit i k≠contextBit j k := by
+  have h : ∀ i j : Fin 4, i≠j →
+      contextBit i 0≠contextBit j 0 ∨ contextBit i 1≠contextBit j 1 ∨ contextBit i 2≠contextBit j 2 := by
+    decide +kernel
+  intro i j hij
+  rcases h i j hij with h0 | h1 | h2
+  · exact ⟨0,h0⟩
+  · exact ⟨1,h1⟩
+  · exact ⟨2,h2⟩
+
+/-- Syntactic minimality of a genuinely exact-physical nonempty
+Safe seed-containing language, yet unequal low/global rank. Closure
+is the precisely missing original assumption. -/
+theorem control_syntactic_minimal {N : Nat} (M : DFA N)
+    (h : ∀ w : Word, M.accepts w ↔ control.accepts w) : 4≤N := by
+  apply fin_injective_le 4 N (fun i => M.run M.start (reachPrefix i))
+  intro i j he
+  by_cases hij : i=j
+  · exact hij
+  · obtain ⟨k,hne⟩ := control_distinct_contexts i j hij
+    have hm : M.accepts ⟨reachPrefix i++(probe k).1,(probe k).2⟩ ↔
+        M.accepts ⟨reachPrefix j++(probe k).1,(probe k).2⟩ := by
+      unfold DFA.accepts
+      simp only [DFA.run_append,he]
+    have ha : control.accepts ⟨reachPrefix i++(probe k).1,(probe k).2⟩ ↔
+        control.accepts ⟨reachPrefix j++(probe k).1,(probe k).2⟩ :=
+      (h _).symm.trans (hm.trans (h _))
+    change contextBit i k=true ↔ contextBit j k=true at ha
+    apply False.elim
+    apply hne
+    cases h1 : contextBit i k <;> cases h2 : contextBit j k <;> simp_all
+
+#print axioms control_physicalOnly
+#print axioms control_safe
+#print axioms control_seed
+#print axioms control_not_closed
+#print axioms control_no_low_global
+#print axioms control_distinct_contexts
+#print axioms control_syntactic_minimal
+end Fusion196.PhysicalSafeRankControl

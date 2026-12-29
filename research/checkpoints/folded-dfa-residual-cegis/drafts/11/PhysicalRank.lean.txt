@@ -1,0 +1,200 @@
+import PhysicalLanguage
+
+namespace Fusion196.PhysicalRank
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ChargedSynchronizer (Foldable)
+open Fusion196.PhysicalLanguage
+open Fusion196.GlobalRank
+set_option autoImplicit false
+set_option Elab.async false
+
+def PhysicalOnly {N : Nat} (M : DFA N) : Prop :=
+  ∀ w : Word, M.accepts w → Foldable w
+
+theorem restrict_physicalOnly {N : Nat} (M : DFA N) : PhysicalOnly (restrictPhysical M) :=
+  fun w h => ((restrict_accepts M w).mp h).2
+
+theorem exact_physicalEq_full {N K : Nat} (M : DFA N) (B : DFA K)
+    (hm : PhysicalOnly M) (hb : PhysicalOnly B) :
+    PhysicalEq M B ↔ ∀ w : Word, M.accepts w ↔ B.accepts w := by
+  constructor
+  · intro h w
+    exact ⟨fun ha => (h w (hm w ha)).mp ha,fun ha => (h w (hb w ha)).mpr ha⟩
+  · exact fun h w _ => h w
+
+/-- Reduction of the ORIGINAL all-N target to exact-physical-language
+automata is logically exact, though state count may increase 3-fold.
+No finite-size lower bound is transferred without tracking that cost. -/
+theorem allN_iff_physicalOnly :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M →
+        ¬ M.accepts ⟨[7],some 18⟩) ↔
+    (∀ (N : Nat) (M : DFA N), PhysicalOnly M → Closed M → Safe M →
+        ¬ M.accepts ⟨[7],some 18⟩) := by
+  constructor
+  · exact fun h N M _ => h N M
+  · intro h N M hc hs ha
+    exact h (N*3) (restrictPhysical M) (restrict_physicalOnly M)
+      ((restrict_closed M).mpr hc) ((restrict_safe M).mpr hs) ((restrict_seed M).mpr ha)
+
+theorem leading_zero_illegal (p : List Nat) (c : Option Nat) :
+    ¬ Foldable ⟨0::p,c⟩ := by
+  intro hf
+  have hp := (physical_iff_foldable _).mpr hf
+  exact Nat.lt_irrefl 0 hp.1.1
+
+theorem invalid_letter_illegal (p s : List Nat) (x : Nat) (hx : 18<x)
+    (c : Option Nat) : ¬ Foldable ⟨p++x::s,c⟩ := by
+  intro hf
+  have hp := (physical_iff_foldable _).mpr hf
+  have hbound : ∀ y ∈ p++x::s, y≤18 := by
+    have hpre := hp.1
+    generalize hh : p++x::s = t at hpre ⊢
+    cases t with
+    | nil => simp
+    | cons h t =>
+      intro y hy
+      rcases List.mem_cons.mp hy with rfl | h'
+      · exact hpre.2.1
+      · exact hpre.2.2 _ h'
+  have h := hbound x (List.mem_append.mpr (Or.inr (by simp)))
+  omega
+
+def dead {N : Nat} (M : DFA N) : Fin N := M.run M.start [0]
+
+def DeadRight {N : Nat} (M : DFA N) (q : Fin N) : Prop :=
+  ∀ p : List Nat, ∀ c : Option Nat, M.final (M.run q p) c=false
+
+theorem physical_dead_right {N : Nat} (M : DFA N) (hm : PhysicalOnly M) :
+    DeadRight M (dead M) := by
+  intro p c
+  cases he : M.final (M.run (dead M) p) c with
+  | false => rfl
+  | true =>
+    have ha : M.accepts ⟨0::p,c⟩ := by
+      change M.final (M.run M.start ([0]++p)) c=true
+      rwa [M.run_append]
+    exact False.elim (leading_zero_illegal p c (hm _ ha))
+
+theorem dead_right_step {N : Nat} (M : DFA N) (q : Fin N) (h : DeadRight M q) (x : Nat) :
+    DeadRight M (M.step q x) := by
+  intro p c
+  exact h (x::p) c
+
+/-- Stronger consequence than the earlier eligible-low-tail criterion:
+in an EXACT physical-only observer, ANY factor (even mixed/high) of
+ANY accepted word is nonconstant as a transformation. No minimality
+needed. A rank-one factor would also map the rejecting right-language
+state reached by [0] to the same state. -/
+theorem accepted_factor_nonconstant {N : Nat} (M : DFA N) (hm : PhysicalOnly M)
+    (a v b : List Nat) (c : Option Nat)
+    (ha : M.accepts ⟨(a++v)++b,c⟩) :
+    ¬ (∀ i j : Fin N, M.run i v=M.run j v) := by
+  intro hsync
+  change M.final (M.run M.start ((a++v)++b)) c=true at ha
+  rw [M.run_append,M.run_append,hsync (M.run M.start a) (dead M),← M.run_append] at ha
+  have h := physical_dead_right M hm (v++b) c
+  rw [h] at ha
+  contradiction
+
+/-- Ordinary full right-language separation, supplied by standard
+reachable syntactic minimization of the EXACT physical language.
+No change to original alpha/center semantics. -/
+def RightSeparated {N : Nat} (M : DFA N) : Prop :=
+  ∀ a b : Fin N,
+    (∀ p : List Nat, ∀ c : Option Nat, M.final (M.run a p) c=M.final (M.run b p) c) →
+    a=b
+
+theorem separated_dead_unique {N : Nat} (M : DFA N) (hm : PhysicalOnly M)
+    (hs : RightSeparated M) (q : Fin N) (hq : DeadRight M q) : q=dead M := by
+  apply hs q (dead M)
+  intro p c
+  rw [hq p c,physical_dead_right M hm p c]
+
+theorem separated_dead_absorbing {N : Nat} (M : DFA N) (hm : PhysicalOnly M)
+    (hs : RightSeparated M) (x : Nat) : M.step (dead M) x=dead M :=
+  separated_dead_unique M hm hs _ (dead_right_step M _ (physical_dead_right M hm) x)
+
+def Reachable {N : Nat} (M : DFA N) : Prop :=
+  ∀ q : Fin N, ∃ p : List Nat, M.run M.start p=q
+
+/-- Out-of-alphabet letters reset every REACHABLE state to the unique
+dead state in the exact physical quotient. This is NOT a global-rank
+argument on the original valid alphabet 0..18. -/
+theorem invalid_letter_resets {N : Nat} (M : DFA N) (hm : PhysicalOnly M)
+    (hs : RightSeparated M) (hr : Reachable M) (x : Nat) (hx : 18<x)
+    (q : Fin N) : M.step q x=dead M := by
+  apply separated_dead_unique M hm hs
+  intro p c
+  obtain ⟨u,rfl⟩ := hr q
+  cases he : M.final (M.run (M.step (M.run M.start u) x) p) c with
+  | false => rfl
+  | true =>
+    have ha : M.accepts ⟨u++x::p,c⟩ := by
+      change M.final (M.run M.start (u++x::p)) c=true
+      rwa [M.run_append,M.run_cons]
+    exact False.elim (invalid_letter_illegal u p x hx c (hm _ ha))
+
+/-- Equivalence class on physical words is a don't-care problem unless
+the representative is required to reject all nonphysical words.
+Exact syntactic minimization of restrictPhysical solves the latter;
+it may not minimize state count among arbitrary physical-equivalent
+representatives. Here the all-accepting 1-state observer has exact
+physical restriction requiring three states. -/
+def acceptAll : DFA 1 where
+  positive := by decide
+  step q _ := q
+  final _ _ := true
+
+theorem acceptAll_physicalEq : PhysicalEq acceptAll physicalMonitor := by
+  intro w hw
+  exact ⟨fun _ => (monitor_foldable_iff _).mpr hw,fun _ => rfl⟩
+
+def samplePrefix (i : Fin 3) : List Nat := if i=0 then [] else if i=1 then [1] else [0]
+def sampleCenter (i : Fin 2) : Option Nat := if i=0 then none else some 2
+
+theorem monitor_distinguishing :
+    ∀ i j : Fin 3, i≠j → ∃ c : Fin 2,
+      physicalMonitor.final (physicalMonitor.run physicalMonitor.start (samplePrefix i)) (sampleCenter c) ≠
+      physicalMonitor.final (physicalMonitor.run physicalMonitor.start (samplePrefix j)) (sampleCenter c) := by
+  have h : ∀ i j : Fin 3, i≠j →
+      (physicalMonitor.final (physicalMonitor.run physicalMonitor.start (samplePrefix i)) none ≠
+       physicalMonitor.final (physicalMonitor.run physicalMonitor.start (samplePrefix j)) none) ∨
+      (physicalMonitor.final (physicalMonitor.run physicalMonitor.start (samplePrefix i)) (some 2) ≠
+       physicalMonitor.final (physicalMonitor.run physicalMonitor.start (samplePrefix j)) (some 2)) := by decide +kernel
+  intro i j hij
+  rcases h i j hij with h0 | h1
+  · exact ⟨0,h0⟩
+  · exact ⟨1,h1⟩
+
+theorem physical_monitor_minimal {N : Nat} (M : DFA N)
+    (h : ∀ w : Word, M.accepts w ↔ Foldable w) : 3≤N := by
+  apply fin_injective_le 3 N (fun i => M.run M.start (samplePrefix i))
+  intro i j he
+  by_cases hij : i=j
+  · exact hij
+  · obtain ⟨c,hne⟩ := monitor_distinguishing i j hij
+    have heq : M.accepts ⟨samplePrefix i,sampleCenter c⟩ ↔
+        M.accepts ⟨samplePrefix j,sampleCenter c⟩ := by
+      unfold DFA.accepts
+      rw [he]
+    have ha : physicalMonitor.accepts ⟨samplePrefix i,sampleCenter c⟩ ↔
+        physicalMonitor.accepts ⟨samplePrefix j,sampleCenter c⟩ :=
+      (monitor_foldable_iff _).trans ((h _).symm.trans (heq.trans ((h _).trans (monitor_foldable_iff _).symm)))
+    unfold DFA.accepts at ha
+    apply False.elim
+    apply hne
+    cases h1 : physicalMonitor.final (physicalMonitor.run physicalMonitor.start (samplePrefix i)) (sampleCenter c) <;>
+      cases h2 : physicalMonitor.final (physicalMonitor.run physicalMonitor.start (samplePrefix j)) (sampleCenter c) <;>
+      simp_all
+
+#print axioms allN_iff_physicalOnly
+#print axioms exact_physicalEq_full
+#print axioms physical_dead_right
+#print axioms accepted_factor_nonconstant
+#print axioms separated_dead_unique
+#print axioms separated_dead_absorbing
+#print axioms invalid_letter_resets
+#print axioms acceptAll_physicalEq
+#print axioms physical_monitor_minimal
+end Fusion196.PhysicalRank

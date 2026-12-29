@@ -1,0 +1,313 @@
+import ClosedSafeGapControl
+
+namespace Fusion196.PhysicalLanguage
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety
+open Agent104.DFASafety.FinitePrefixCertificate Agent104.DFASafety.NativeEncodingCompleteness Agent104.DFASafety.MonitorProof
+open Fusion196.ChargedSynchronizer (Foldable)
+set_option autoImplicit false
+set_option Elab.async false
+
+def PrefixValid : List Nat → Prop
+  | [] => True
+  | h::p => 0<h ∧ h≤18 ∧ ∀ x ∈ p, x≤18
+
+/-- Exact physical folded language, including the center-only case.
+A zero center is valid when a nonempty pair prefix exists; the
+empty prefix needs a strictly positive doubled center. -/
+def Physical (w : Word) : Prop :=
+  PrefixValid w.pairs ∧ CenterValid w.center ∧
+    (w.pairs=[] → 0<w.center.getD 0)
+
+private theorem inputPairs_list (p : List Nat) :
+    inputPairs p.length (fun i => p.getD i 0)=p := by
+  unfold inputPairs
+  apply List.ext_getElem
+  · simp
+  · intro i hi hj
+    simp only [List.getElem_ofFn,List.getD_eq_getElem?_getD,
+      List.getElem?_eq_getElem hj,Option.getD_some]
+
+theorem physical_of_fold {L : Nat} {q : Nat → Nat} (ha : Admissible L q) :
+    Physical (foldPrefix L q) := by
+  have hb : ∀ x ∈ (foldPrefix L q).pairs, x≤18 := by
+    intro x hx
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hx
+    exact ha.2.2.1 i.val (by have h:=i.isLt; omega)
+  refine ⟨?_,admissible_inputCenter_valid L q ha,?_⟩
+  · change PrefixValid (List.ofFn (fun i : Fin (L/2) => q i.val))
+    cases h : (List.ofFn (fun i : Fin (L/2) => q i.val)) with
+    | nil => trivial
+    | cons x xs =>
+      have hn : List.ofFn (fun i : Fin (L/2) => q i.val) ≠ [] := by rw [h]; simp
+      have hhead := List.head_ofFn hn
+      have hx0 : x=q 0 := by
+        have hh : (List.ofFn (fun i : Fin (L/2) => q i.val)).head hn=x := by
+          simp only [h,List.head_cons]
+        exact hh.symm.trans hhead
+      have hh : ∀ x' ∈ x::xs, x'≤18 := by
+        intro x' hm
+        apply hb x'
+        change x' ∈ List.ofFn (fun i : Fin (L/2) => q i.val)
+        rwa [h]
+      exact ⟨hx0 ▸ ha.2.1,hh x (by simp),fun y hy => hh y (List.mem_cons_of_mem _ hy)⟩
+  · intro hnil
+    have hlen : L/2=0 := by
+      have h := congrArg List.length hnil
+      simpa only [foldPrefix,List.length_ofFn,List.length_nil] using h
+    have hL : 0<L := ha.1
+    have he : L=1 := by omega
+    subst L
+    simpa [foldPrefix,inputCenter] using ha.2.1
+
+theorem physical_iff_foldable (w : Word) : Physical w ↔ Foldable w := by
+  constructor
+  · intro hp
+    obtain ⟨hpre,hc,hz⟩ := hp
+    let p := w.pairs
+    let q := fun i => p.getD i 0
+    have hb : ∀ i, i<p.length → q i≤18 := by
+      intro i hi
+      have hm : p[i]∈p := List.getElem_mem hi
+      have hbound : ∀ x ∈ p, x≤18 := by
+        change PrefixValid p at hpre
+        cases hp' : p with
+        | nil => simp
+        | cons a as =>
+          rw [hp'] at hpre
+          intro x hx
+          rcases List.mem_cons.mp hx with rfl | h'
+          · exact hpre.2.1
+          · exact hpre.2.2 _ h'
+      simpa only [q,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hi,
+        Option.getD_some] using hbound p[i] hm
+    have ho : 0<p.length → 0<q 0 := by
+      intro hpos
+      change PrefixValid p at hpre
+      cases h : p with
+      | nil => simp [h] at hpos
+      | cons a as =>
+        rw [h] at hpre
+        simpa [q,h] using hpre.1
+    have hzero : p.length=0 → 0<w.center.getD 0 := by
+      intro h
+      apply hz
+      exact List.length_eq_zero_iff.mp h
+    obtain ⟨L,r,had,hfold⟩ := bounded_prefix_completion p.length q w.center hb ho hc hzero
+    refine ⟨L,r,had,?_⟩
+    rw [hfold]
+    change Word.mk (inputPairs p.length (fun i => p.getD i 0)) w.center=w
+    rw [inputPairs_list]
+  · rintro ⟨L,q,had,rfl⟩
+    exact physical_of_fold had
+
+/-- Explicit original totalized DFA: 0 empty prefix, 1 nonempty admissible
+pair prefix, 2 permanently illegal. Centers are checked exactly at
+termination, rather than read as fictitious pair letters. -/
+def physicalMonitor : DFA 3 where
+  positive := by decide
+  step q x := if q=0 then
+      if 0<x ∧ x≤18 then 1 else 2
+    else if q=1 ∧ x≤18 then 1 else 2
+  final q c := if q=0 then decide (CenterValid c ∧ 0<c.getD 0)
+    else if q=1 then decide (CenterValid c) else false
+
+theorem monitor_dead (p : List Nat) : physicalMonitor.run 2 p=2 := by
+  induction p with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [DFA.run_cons]
+    have h : physicalMonitor.step 2 x=2 := by simp [physicalMonitor]
+    rw [h,ih]
+
+theorem monitor_live (p : List Nat) :
+    physicalMonitor.run 1 p = if ∀x∈p, x≤18 then 1 else 2 := by
+  classical
+  induction p with
+  | nil => simp
+  | cons x xs ih =>
+    rw [DFA.run_cons]
+    by_cases hx : x≤18
+    · have h : physicalMonitor.step 1 x=1 := by simp [physicalMonitor,hx]
+      rw [h,ih]
+      simp only [List.mem_cons]
+      by_cases hxs : ∀ y ∈ xs, y≤18
+      · have hh : ∀ y, y=x ∨ y∈xs → y≤18 := by
+          intro y hy
+          rcases hy with rfl | hh
+          · exact hx
+          · exact hxs y hh
+        simp [hxs,hh]
+      · have hn : ¬ ∀ y, y=x ∨ y∈xs → y≤18 := by
+          intro h; apply hxs
+          intro y hy
+          exact h y (Or.inr hy)
+        simp [hxs,hn]
+    · have h : physicalMonitor.step 1 x=2 := by simp [physicalMonitor,hx]
+      rw [h,monitor_dead]
+      have hn : ¬∀ y∈x::xs, y≤18 := by intro h; exact hx (h x (by simp))
+      simp [hx]
+
+theorem physical_monitor_iff (w : Word) : physicalMonitor.accepts w ↔ Physical w := by
+  classical
+  cases w with
+  | mk xs c =>
+    cases xs with
+    | nil => simp [DFA.accepts,DFA.start,physicalMonitor,Physical,PrefixValid]
+    | cons x xs =>
+      change physicalMonitor.final (physicalMonitor.run physicalMonitor.start (x::xs)) c=true ↔
+        (0<x ∧ x≤18 ∧ ∀ y∈xs,y≤18) ∧ CenterValid c ∧ (x::xs=[] → 0<c.getD 0)
+      rw [DFA.run_cons]
+      by_cases h : 0<x ∧ x≤18
+      · have hstep : physicalMonitor.step physicalMonitor.start x=1 := by simp [physicalMonitor,DFA.start,h]
+        rw [hstep,monitor_live]
+        by_cases hh : ∀ y∈xs,y≤18
+        · rw [if_pos hh]
+          simp [physicalMonitor,h.1,h.2,hh]
+          intro _
+          exact hh
+        · rw [if_neg hh]
+          simp [physicalMonitor,h.1,h.2,hh]
+      · have hstep : physicalMonitor.step physicalMonitor.start x=2 := by simp [physicalMonitor,DFA.start,h]
+        rw [hstep,monitor_dead]
+        simp [physicalMonitor,h,← and_assoc]
+
+theorem monitor_foldable_iff (w : Word) : physicalMonitor.accepts w ↔ Foldable w :=
+  (physical_monitor_iff w).trans (physical_iff_foldable w)
+
+def pack3 {N : Nat} (a : Fin N) (b : Fin 3) : Fin (N*3) :=
+  ⟨a.val*3+b.val,by have ha:=a.isLt; have hb:=b.isLt; omega⟩
+def fst3 {N : Nat} (a : Fin (N*3)) : Fin N :=
+  ⟨a.val/3,by have h:=a.isLt; omega⟩
+def snd3 {N : Nat} (a : Fin (N*3)) : Fin 3 :=
+  ⟨a.val%3,by omega⟩
+
+@[simp] theorem fst3_pack {N : Nat} (a : Fin N) (b : Fin 3) : fst3 (pack3 a b)=a := by
+  apply Fin.ext
+  change (a.val*3+b.val)/3=a.val
+  have h:=b.isLt
+  omega
+
+@[simp] theorem snd3_pack {N : Nat} (a : Fin N) (b : Fin 3) : snd3 (pack3 a b)=b := by
+  apply Fin.ext
+  change (a.val*3+b.val)%3=b.val
+  have h:=b.isLt
+  omega
+
+/-- Intersect original DFA language with exact physical folded language.
+No change to original DFA/Closed/Safe/accepts definitions. -/
+def restrictPhysical {N : Nat} (M : DFA N) : DFA (N*3) where
+  positive := by have h:=M.positive; omega
+  step a x := pack3 (M.step (fst3 a) x) (physicalMonitor.step (snd3 a) x)
+  final a c := M.final (fst3 a) c && physicalMonitor.final (snd3 a) c
+
+theorem restrict_fst_run {N : Nat} (M : DFA N) (a : Fin (N*3)) (p : List Nat) :
+    fst3 ((restrictPhysical M).run a p)=M.run (fst3 a) p := by
+  induction p generalizing a with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [DFA.run_cons,DFA.run_cons,ih]
+    simp [restrictPhysical]
+
+theorem restrict_snd_run {N : Nat} (M : DFA N) (a : Fin (N*3)) (p : List Nat) :
+    snd3 ((restrictPhysical M).run a p)=physicalMonitor.run (snd3 a) p := by
+  induction p generalizing a with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [DFA.run_cons,DFA.run_cons,ih]
+    simp [restrictPhysical]
+
+@[simp] theorem restrict_fst_start {N : Nat} (M : DFA N) :
+    fst3 (restrictPhysical M).start=M.start := by
+  apply Fin.ext
+  change (0:Nat)/3=0
+  decide
+
+@[simp] theorem restrict_snd_start {N : Nat} (M : DFA N) :
+    snd3 (restrictPhysical M).start=physicalMonitor.start := by
+  apply Fin.ext
+  change (0:Nat)%3=0
+  decide
+
+theorem restrict_accepts {N : Nat} (M : DFA N) (w : Word) :
+    (restrictPhysical M).accepts w ↔ M.accepts w ∧ Foldable w := by
+  unfold DFA.accepts
+  change (M.final (fst3 ((restrictPhysical M).run (restrictPhysical M).start w.pairs)) w.center &&
+    physicalMonitor.final (snd3 ((restrictPhysical M).run (restrictPhysical M).start w.pairs)) w.center)=true ↔ _
+  rw [restrict_fst_run,restrict_snd_run,restrict_fst_start,restrict_snd_start,Bool.and_eq_true]
+  exact and_congr_right (fun _ => monitor_foldable_iff w)
+
+theorem restrict_on_foldable {N : Nat} (M : DFA N) (w : Word) (hw : Foldable w) :
+    (restrictPhysical M).accepts w ↔ M.accepts w := by
+  rw [restrict_accepts]
+  exact and_iff_left_of_imp (fun _ => hw)
+
+def PhysicalEq {N K : Nat} (M : DFA N) (B : DFA K) : Prop :=
+  ∀ w : Word, Foldable w → (M.accepts w ↔ B.accepts w)
+
+theorem physicalEq_restrictEq {N K : Nat} (M : DFA N) (B : DFA K) :
+    PhysicalEq M B ↔ ∀ w : Word, (restrictPhysical M).accepts w ↔ (restrictPhysical B).accepts w := by
+  constructor
+  · intro h w
+    rw [restrict_accepts,restrict_accepts]
+    constructor
+    · exact fun h' => ⟨(h w h'.2).mp h'.1,h'.2⟩
+    · exact fun h' => ⟨(h w h'.2).mpr h'.1,h'.2⟩
+  · intro h w hw
+    exact (restrict_on_foldable M w hw).symm.trans
+      ((h w).trans (restrict_on_foldable B w hw))
+
+/-- Original semantic contract depends ONLY on original Foldable words.
+Use original admissible_next for output legality. -/
+theorem physicalEq_closed {N K : Nat} (M : DFA N) (B : DFA K)
+    (h : PhysicalEq M B) : Closed M ↔ Closed B := by
+  constructor
+  · intro hc L q had ha
+    apply (h _ ⟨_,_,NormalizationBridge.admissible_next q L had,rfl⟩).mp
+    exact hc L q had ((h _ ⟨L,q,had,rfl⟩).mpr ha)
+  · intro hc L q had ha
+    apply (h _ ⟨_,_,NormalizationBridge.admissible_next q L had,rfl⟩).mpr
+    exact hc L q had ((h _ ⟨L,q,had,rfl⟩).mp ha)
+
+theorem physicalEq_safe {N K : Nat} (M : DFA N) (B : DFA K)
+    (h : PhysicalEq M B) : Safe M ↔ Safe B := by
+  constructor
+  · intro hs L q had ha
+    exact hs L q had ((h _ ⟨L,q,had,rfl⟩).mpr ha)
+  · intro hs L q had ha
+    exact hs L q had ((h _ ⟨L,q,had,rfl⟩).mp ha)
+
+theorem original_seed_foldable : Foldable ⟨[7],some 18⟩ :=
+  (physical_iff_foldable _).mp (by simp [Physical,PrefixValid,CenterValid])
+
+theorem physicalEq_seed {N K : Nat} (M : DFA N) (B : DFA K)
+    (h : PhysicalEq M B) : M.accepts ⟨[7],some 18⟩ ↔ B.accepts ⟨[7],some 18⟩ :=
+  h _ original_seed_foldable
+
+theorem restrict_closed {N : Nat} (M : DFA N) : Closed (restrictPhysical M) ↔ Closed M :=
+  physicalEq_closed _ _ (restrict_on_foldable M)
+
+theorem restrict_safe {N : Nat} (M : DFA N) : Safe (restrictPhysical M) ↔ Safe M :=
+  physicalEq_safe _ _ (restrict_on_foldable M)
+
+theorem restrict_seed {N : Nat} (M : DFA N) :
+    (restrictPhysical M).accepts ⟨[7],some 18⟩ ↔ M.accepts ⟨[7],some 18⟩ :=
+  restrict_on_foldable M _ original_seed_foldable
+
+/-- The prior syntactic gap control was an artifact of nonphysical
+accepted words; exact restriction has the empty full language. -/
+theorem negative_control_erased (w : Word) :
+    ¬ (restrictPhysical Fusion196.ClosedSafeGapControl.control).accepts w := by
+  intro h
+  obtain ⟨ha,⟨L,q,had,rfl⟩⟩ := (restrict_accepts _ _).mp h
+  exact Fusion196.ClosedSafeGapControl.no_physical_acceptance L q had ha
+
+#print axioms physical_iff_foldable
+#print axioms physical_monitor_iff
+#print axioms restrict_accepts
+#print axioms physicalEq_restrictEq
+#print axioms restrict_closed
+#print axioms restrict_safe
+#print axioms restrict_seed
+#print axioms negative_control_erased
+end Fusion196.PhysicalLanguage
