@@ -1,0 +1,54 @@
+import Class3Four14Reduction
+namespace Fusion196.Class3ResidualSeedValidation
+open Fusion196.Class3BackCriterion
+open Fusion196.Class3ColumnFiveData (p5 count5)
+open Fusion196.ColumnBoundaryRing (Linked next)
+open Fusion196.TenPrefixLift (outputs)
+open Fusion196.TenPrefixTrajectories (Path)
+open Fusion196.PhysicalLanguage (PrefixValid)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+def rowCheck (p : List Nat) : Bool :=
+  decide (p.length=5) && decide (0<p.head!) && p.all (fun a=>decide (a≤18))
+def seedCheck (p : Path) (i : Fin 14) : Bool :=
+  rowCheck (ringOf p i) && decide (ringOf p (next i)∈outputs (g i) (ringOf p i))
+
+theorem rowCheck_sound (p : List Nat) (h : rowCheck p=true) :
+    PrefixValid p∧p≠[]∧p.length=5 := by
+  simp only [rowCheck,Bool.and_eq_true_iff,decide_eq_true_eq] at h
+  obtain ⟨⟨hlen,hpos⟩,hbound⟩ := h
+  cases p with
+  | nil => simp at hlen
+  | cons a as =>
+    refine ⟨⟨hpos,?_,?_⟩,by simp,hlen⟩
+    · exact decide_eq_true_eq.mp (List.all_eq_true.mp hbound a (by simp))
+    · intro x hx
+      exact decide_eq_true_eq.mp (List.all_eq_true.mp hbound x (by simp [hx]))
+
+theorem checked3 : ∀ t : Fin 14,seedCheck p5[3]! t=true := by decide +kernel
+theorem checked22 : ∀ t : Fin 14,seedCheck p5[22]! t=true := by decide +kernel
+theorem checked34 : ∀ t : Fin 14,seedCheck p5[34]! t=true := by decide +kernel
+
+theorem checked_seed (i : Nat) (hi : i<39) (hcheck : ∀ t : Fin 14,seedCheck p5[i]! t=true) : Seed p5[i]! := by
+  have hip : i<p5.length := by rwa [count5.1]
+  refine ⟨?_,?_,?_⟩
+  · apply List.mem_iff_getElem.mpr
+    exact ⟨i,hip,(getElem!_pos p5 i hip).symm⟩
+  · intro t
+    exact decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp (hcheck t)).2
+  · intro t
+    exact rowCheck_sound _ (Bool.and_eq_true_iff.mp (hcheck t)).1
+
+theorem seed3 : Seed p5[3]! := checked_seed 3 (by decide) checked3
+theorem seed22 : Seed p5[22]! := checked_seed 22 (by decide) checked22
+theorem seed34 : Seed p5[34]! := checked_seed 34 (by decide) checked34
+#print axioms rowCheck_sound
+#print axioms checked3
+#print axioms checked22
+#print axioms checked34
+#print axioms seed3
+#print axioms seed22
+#print axioms seed34
+end Fusion196.Class3ResidualSeedValidation
