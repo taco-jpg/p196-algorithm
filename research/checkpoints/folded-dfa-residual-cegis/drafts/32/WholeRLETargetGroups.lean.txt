@@ -1,0 +1,132 @@
+import WholeRLEGroups
+import RunLengthTarget
+
+namespace Fusion196.WholeRLETargetGroups
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.WholeRLECofinal Fusion196.WholeRLEGrid
+open Fusion196.CofinalCounterModes Fusion196.WholeRLEGroups
+open Native610.RunLengthStrip Native610.RunLengthAffine Native610.RunLengthControl Native610.RunLengthTarget
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Preserve the optional physical terminal extra as its own fresh
+unit slot, before canonical merging into a terminal maximal run. -/
+def fullMask (P : StripCode) (ms : List Mode) (i : Nat) : Bool :=
+  if i=P.cells.length then true else activeMode ms i
+
+def fullFamilyWeights (N : Nat) (P : StripCode) (ms : List Mode) (k : Nat→Nat) (i : Nat) : Nat :=
+  if i=P.cells.length then 1 else familyCounts N P ms k i
+
+def fullActualWeights (P : StripCode) (n : Nat→Nat) (i : Nat) : Nat :=
+  if i=P.cells.length then 1 else actualWeights P n i
+
+theorem full_family_grouping (N : Nat) (hN : 0<N) (P : StripCode) (ms : List Mode)
+    (t : Nat) (n k : Nat→Nat) (hlen : ms.length=P.cells.length)
+    (h : WholeOccurs N P t n) (hr : Realizes ms n (max N 2)) :
+    let gs := group (fullMask P ms) (targetBlocks P.cells P.terminal)
+    evalGroups (fullFamilyWeights N P ms k) gs=(targetWord P.cells
+      (familyCounts N P ms k) P.terminal).pairs ∧ Separated gs ∧
+      (∀ q∈gs, 0<(q.2.map (fullFamilyWeights N P ms k)).sum) ∧
+      ((gs.map Prod.snd).flatten).Nodup := by
+  dsimp only
+  have hm := active_family_mask N hN P ms t n k hlen h hr
+  have hw := family_counts_effective N P ms t n k hlen h hr
+  apply target_grouped
+  · intro i hi
+    have he : i≠P.cells.length := by omega
+    simpa [fullFamilyWeights,he] using hw i hi
+  · simp [fullFamilyWeights]
+  · intro i hi
+    by_cases he : i=P.cells.length
+    · simp [fullMask,he] at hi
+    · have hmi : activeMode ms i=false := by simpa [fullMask,he] using hi
+      simpa [fullFamilyWeights,he] using (hm i).1 hmi
+  · intro i hi
+    by_cases he : i=P.cells.length
+    · simp [fullFamilyWeights,he]
+    · have hmi : activeMode ms i=true := by simpa [fullMask,he] using hi
+      simpa [fullFamilyWeights,he] using (hm i).2 hmi
+
+theorem full_actual_grouping (N : Nat) (P : StripCode) (ms : List Mode)
+    (t : Nat) (n : Nat→Nat) (hlen : ms.length=P.cells.length)
+    (h : WholeOccurs N P t n) (hr : Realizes ms n 1) :
+    let gs := group (fullMask P ms) (targetBlocks P.cells P.terminal)
+    evalGroups (fullActualWeights P n) gs=(targetWord P.cells n P.terminal).pairs ∧
+      Separated gs ∧ (∀ q∈gs, 0<(q.2.map (fullActualWeights P n)).sum) ∧
+      ((gs.map Prod.snd).flatten).Nodup := by
+  dsimp only
+  apply target_grouped
+  · intro i hi
+    have he : i≠P.cells.length := by omega
+    have hf := effective_at P.cells n i hi
+    rw [h.effectiveEq] at hf
+    simpa [fullActualWeights,actualWeights,hi,he] using hf
+  · simp [fullActualWeights]
+  · intro i hi
+    by_cases he : i=P.cells.length
+    · simp [fullMask,he] at hi
+    · by_cases hlt : i<P.cells.length
+      · have hmi : activeMode ms i=false := by simpa [fullMask,he] using hi
+        simpa [fullActualWeights,actualWeights,he,hlt] using
+          (actual_mode_mask N P ms n hlen hr i hlt).1 hmi
+      · simp [fullActualWeights,actualWeights,he,hlt]
+  · intro i hi
+    by_cases he : i=P.cells.length
+    · simp [fullActualWeights,he]
+    · by_cases hlt : i<P.cells.length
+      · have hmi : activeMode ms i=true := by simpa [fullMask,he] using hi
+        simpa [fullActualWeights,actualWeights,he,hlt] using
+          (actual_mode_mask N P ms n hlen hr i hlt).2 hmi
+      · have hnone : ms[i]?=none := List.getElem?_eq_none (by omega)
+        simp [fullMask,he,activeMode,hnone] at hi
+
+theorem full_weight_affine (N : Nat) (P : StripCode) (ms : List Mode)
+    (hlen : ms.length=P.cells.length) (k : Nat→Nat) (i : Nat) :
+    fullFamilyWeights N P ms k i=fullFamilyWeights N P ms (fun _=>0) i+
+      commonPeriod N*modeMultiplier ms k i := by
+  by_cases he : i=P.cells.length
+  · subst i
+    have hm : ms[P.cells.length]?=none := List.getElem?_eq_none (by omega)
+    simp [fullFamilyWeights,modeMultiplier,hm]
+  · simpa [fullFamilyWeights,he] using family_count_affine N P ms k i
+
+theorem full_group_length_affine (N : Nat) (P : StripCode) (ms : List Mode)
+    (hlen : ms.length=P.cells.length) (k : Nat→Nat) (is : List Nat) :
+    (is.map (fullFamilyWeights N P ms k)).sum=
+      (is.map (fullFamilyWeights N P ms (fun _=>0))).sum+
+        commonPeriod N*(is.map (modeMultiplier ms k)).sum := by
+  induction is with
+  | nil => simp
+  | cons i is ih =>
+    simp only [List.map_cons,List.sum_cons]
+    rw [full_weight_affine N P ms hlen k i,ih,Nat.mul_add]
+    omega
+
+/-- Full original output maximal group isolation, including the
+literal terminal extra: this fresh unit slot is never varied.
+Distinct groups' slot sets are disjoint; a marked varying slot can
+be pumped without changing any other homogeneous output run. -/
+theorem isolate_full_target_group (N : Nat) (P : StripCode) (ms : List Mode)
+    (hlen : ms.length=P.cells.length)
+    (gs : List Group) (hf : ((gs.map Prod.snd).flatten).Nodup)
+    (g : Group) (hg : g∈gs) (j m : Nat) (hj : j∈g.2) (hv : ms[j]?=some .varying) :
+    (g.2.map (fullFamilyWeights N P ms (fun i=>if i=j then m else 0))).sum=
+      (g.2.map (fullFamilyWeights N P ms (fun _=>0))).sum+commonPeriod N*m ∧
+    ∀ h∈gs, h≠g →
+      (h.2.map (fullFamilyWeights N P ms (fun i=>if i=j then m else 0))).sum=
+        (h.2.map (fullFamilyWeights N P ms (fun _=>0))).sum := by
+  constructor
+  · rw [full_group_length_affine N P ms hlen,isolated_slot_delta ms g.2 j m hv
+      (grouped_member_nodup gs hf g hg),if_pos hj]
+  · intro h hh hne
+    have hnot := grouped_distinct_disjoint gs hf g h hg hh (Ne.symm hne) j hj
+    rw [full_group_length_affine N P ms hlen,isolated_slot_delta ms h.2 j m hv
+      (grouped_member_nodup gs hf h hh),if_neg hnot,Nat.mul_zero,Nat.add_zero]
+
+#print axioms full_family_grouping
+#print axioms full_actual_grouping
+#print axioms full_weight_affine
+#print axioms full_group_length_affine
+#print axioms isolate_full_target_group
+end Fusion196.WholeRLETargetGroups

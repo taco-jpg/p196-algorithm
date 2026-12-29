@@ -1,0 +1,286 @@
+import WholeRLEGrid
+import RunLengthAffine
+
+namespace Fusion196.WholeRLEGroups
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.WholeRLERetime Fusion196.CofinalCounterModes
+open Fusion196.WholeRLECofinal Fusion196.WholeRLEGrid Native610.RunLengthStrip Native610.RunLengthAffine
+open Native610.RunLengthControl Native610.NumericBridge
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- One active mask determined by exact fixed values and varying
+status, not the independently chosen multipliers. -/
+def activeMode (ms : List Mode) (i : Nat) : Bool :=
+  match ms[i]? with
+  | none => false
+  | some (.fixed v) => decide (0<v)
+  | some .varying => true
+
+theorem active_family_mask (N : Nat) (hN : 0<N) (P : StripCode) (ms : List Mode)
+    (t : Nat) (n k : Nat→Nat) (hlen : ms.length=P.cells.length)
+    (h : WholeOccurs N P t n) (hr : Realizes ms n (max N 2)) :
+    ∀ i, (activeMode ms i=false → familyCounts N P ms k i=0) ∧
+      (activeMode ms i=true → 0<familyCounts N P ms k i) := by
+  intro i
+  cases hm : ms[i]? with
+  | none => simp [activeMode,familyCounts,hm]
+  | some c =>
+    cases c with
+    | fixed v => simp [activeMode,familyCounts,hm]
+    | varying =>
+      have hi : i<ms.length := by
+        by_cases hh : i<ms.length
+        · exact hh
+        · have he : ms[i]?=none := List.getElem?_eq_none (by omega)
+          rw [hm] at he
+          contradiction
+      have hv := realizes_at_varying ms n (max N 2) i hr hm
+      have hn : ¬n i<N := by omega
+      have hc := normVector_at N P.cells n i (by omega)
+      rw [h.normEq] at hc
+      simp [activeMode,familyCounts,hm,hc,normCount,hn]
+      omega
+
+/-- Effective counts equal selected counters even for literal
+cells: their fixed count is exactly one, never a fake varying
+parameter. -/
+theorem family_counts_effective (N : Nat) (P : StripCode) (ms : List Mode)
+    (t : Nat) (n k : Nat→Nat) (hlen : ms.length=P.cells.length)
+    (h : WholeOccurs N P t n) (hr : Realizes ms n (max N 2)) :
+    ∀ i (hi : i<P.cells.length),
+      familyCounts N P ms k i=count P.cells[i] (familyCounts N P ms k i) := by
+  intro i hi
+  cases hp : P.cells[i].pump
+  · have hi' : i<ms.length := by omega
+    have hmode : ms[i]?=some ms[i] := List.getElem?_eq_getElem hi'
+    cases hm : ms[i] with
+    | fixed v =>
+      rw [hm] at hmode
+      have hv := realizes_at_fixed ms n (max N 2) i v hr hmode
+      have hl := effective_literal P.cells n i hi hp
+      rw [h.effectiveEq] at hl
+      have he : v=1 := by omega
+      simp [familyCounts,hmode,count,hp,he]
+    | varying =>
+      rw [hm] at hmode
+      have hp' := varying_is_pump N P ms t n h
+        (realizes_mono ms n 2 (max N 2) (by omega) hr) i hi hmode
+      rw [hp] at hp'
+      contradiction
+  · simp [count,hp]
+
+/-- Original cofinal actual counters and every independently
+retimed vector share the same active/zero mask at all profile
+slots. Literal output grouping is therefore stable in this family,
+including mergers of adjacent equal output labels. -/
+theorem actual_mode_mask (N : Nat) (P : StripCode) (ms : List Mode)
+    (n : Nat→Nat) (hlen : ms.length=P.cells.length)
+    (hr : Realizes ms n 1) :
+    ∀ i, i<P.cells.length →
+      (activeMode ms i=false → n i=0) ∧
+      (activeMode ms i=true → 0<n i) := by
+  intro i hi
+  have hi' : i<ms.length := by omega
+  have hm : ms[i]?=some ms[i] := List.getElem?_eq_getElem hi'
+  cases he : ms[i] with
+  | fixed v =>
+    rw [he] at hm
+    have hv := realizes_at_fixed ms n 1 i v hr hm
+    simp [activeMode,hm,hv]
+  | varying =>
+    rw [he] at hm
+    have hv := realizes_at_varying ms n 1 i hr hm
+    simp [activeMode,hm]
+    omega
+
+theorem effective_at (cs : List Cell) (n : Nat→Nat) (i : Nat) (hi : i<cs.length) :
+    effective cs n i=count cs[i] (n i) := by
+  induction cs generalizing n i with
+  | nil => simp at hi
+  | cons c cs ih =>
+    cases i with
+    | zero => rfl
+    | succ i => exact ih (fun j=>n (j+1)) i (by simp at hi; omega)
+
+/-- Zero-pad the count vector outside the finite actual strip. All
+in-range counts already equal effective original cell weights. -/
+def actualWeights (P : StripCode) (n : Nat→Nat) (i : Nat) : Nat :=
+  if i<P.cells.length then n i else 0
+
+theorem actual_grouping (N : Nat) (P : StripCode) (ms : List Mode)
+    (t : Nat) (n : Nat→Nat) (hlen : ms.length=P.cells.length)
+    (h : WholeOccurs N P t n) (hr : Realizes ms n 1)
+    (label : Table.Edge→Nat) :
+    let gs := group (activeMode ms) (indexed label P.cells 0)
+    evalGroups (actualWeights P n) gs=expand label P.cells n ∧
+      Separated gs ∧
+      (∀ q∈gs, 0<(q.2.map (actualWeights P n)).sum) ∧
+      ((gs.map Prod.snd).flatten).Nodup := by
+  dsimp only
+  have hw : ∀ i (hi : i<P.cells.length), actualWeights P n i=count P.cells[i] (n i) := by
+    intro i hi
+    have he := effective_at P.cells n i hi
+    rw [h.effectiveEq] at he
+    simpa [actualWeights,hi] using he
+  have hm0 : ∀ i, activeMode ms i=false→actualWeights P n i=0 := by
+    intro i hm
+    by_cases hi : i<P.cells.length
+    · simpa [actualWeights,hi] using (actual_mode_mask N P ms n hlen hr i hi).1 hm
+    · simp [actualWeights,hi]
+  have hm1 : ∀ i, activeMode ms i=true→0<actualWeights P n i := by
+    intro i hm
+    by_cases hi : i<P.cells.length
+    · simpa [actualWeights,hi] using (actual_mode_mask N P ms n hlen hr i hi).2 hm
+    · have he : ms[i]?=none := List.getElem?_eq_none (by omega)
+      simp [activeMode,he] at hm
+  obtain ⟨he,hs,hp⟩ := grouped_expansion label P.cells n (actualWeights P n)
+      (activeMode ms) hw hm0 hm1
+  exact ⟨he,hs,hp,grouped_copyless label P.cells (activeMode ms)⟩
+
+/-- A single canonical adjacent-distinct positive grouping for all
+resized words, with copyless slots. Input and output use separate
+label maps; output terminal extra is still outside this grouping
+and retained exactly in targetWord. -/
+theorem family_grouping (N : Nat) (hN : 0<N) (P : StripCode) (ms : List Mode)
+    (t : Nat) (n k : Nat→Nat) (hlen : ms.length=P.cells.length)
+    (h : WholeOccurs N P t n) (hr : Realizes ms n (max N 2))
+    (label : Table.Edge→Nat) :
+    let gs := group (activeMode ms) (indexed label P.cells 0)
+    evalGroups (familyCounts N P ms k) gs=expand label P.cells (familyCounts N P ms k) ∧
+      Separated gs ∧
+      (∀ q∈gs, 0<(q.2.map (familyCounts N P ms k)).sum) ∧
+      ((gs.map Prod.snd).flatten).Nodup := by
+  dsimp only
+  have hm := active_family_mask N hN P ms t n k hlen h hr
+  have hw := family_counts_effective N P ms t n k hlen h hr
+  obtain ⟨he,hs,hp⟩ := grouped_expansion label P.cells (familyCounts N P ms k)
+      (familyCounts N P ms k) (activeMode ms) hw (fun i=> (hm i).1) (fun i=>(hm i).2)
+  exact ⟨he,hs,hp,grouped_copyless label P.cells (activeMode ms)⟩
+
+/-- Affine coefficient of each varying slot is N!, while all
+fixed/absent slots have zero coefficient. -/
+def modeMultiplier (ms : List Mode) (k : Nat→Nat) (i : Nat) : Nat :=
+  match ms[i]? with
+  | some .varying => k i
+  | _ => 0
+
+theorem family_count_affine (N : Nat) (P : StripCode) (ms : List Mode) (k : Nat→Nat) (i : Nat) :
+    familyCounts N P ms k i=familyCounts N P ms (fun _=>0) i+
+      commonPeriod N*modeMultiplier ms k i := by
+  cases hm : ms[i]? with
+  | none => simp [familyCounts,modeMultiplier,hm]
+  | some c => cases c <;> simp [familyCounts,modeMultiplier,hm]
+
+/-- Each maximal group length is an affine sum of the distinct
+varying slots in THAT group. Copyless grouping gives disjoint slots
+across distinct groups. Same-label mergers combine exponents, and do
+not imply multiple independent maximal words. -/
+theorem group_length_affine (N : Nat) (P : StripCode) (ms : List Mode)
+    (k : Nat→Nat) (is : List Nat) :
+    (is.map (familyCounts N P ms k)).sum=
+      (is.map (familyCounts N P ms (fun _=>0))).sum+
+        commonPeriod N*(is.map (modeMultiplier ms k)).sum := by
+  induction is with
+  | nil => simp
+  | cons i is ih =>
+    simp only [List.map_cons,List.sum_cons]
+    rw [family_count_affine N P ms k i,ih,Nat.mul_add]
+    omega
+
+theorem grouped_member_nodup (gs : List Group) (hf : ((gs.map Prod.snd).flatten).Nodup)
+    (g : Group) (hg : g∈gs) : g.2.Nodup := by
+  induction gs with
+  | nil => simp at hg
+  | cons a gs ih =>
+    have hf' : (a.2++(gs.map Prod.snd).flatten).Nodup := hf
+    have hh := List.pairwise_append.mp hf'
+    rcases List.mem_cons.mp hg with rfl|hg
+    · exact hh.1
+    · exact ih hh.2.1 hg
+
+theorem grouped_distinct_disjoint (gs : List Group) (hf : ((gs.map Prod.snd).flatten).Nodup)
+    (g h : Group) (hg : g∈gs) (hh : h∈gs) (hne : g≠h) :
+    ∀ i∈g.2, i∉h.2 := by
+  induction gs with
+  | nil => simp at hg
+  | cons a gs ih =>
+    have hf' : (a.2++(gs.map Prod.snd).flatten).Nodup := hf
+    have hparts := List.pairwise_append.mp hf'
+    rcases List.mem_cons.mp hg with hga|hgt
+    · subst g
+      rcases List.mem_cons.mp hh with he|hht
+      · exact False.elim (hne he.symm)
+      · intro i hi hj
+        have hm : i∈(gs.map Prod.snd).flatten := List.mem_flatten.mpr
+          ⟨h.2,List.mem_map.mpr ⟨h,hht,rfl⟩,hj⟩
+        exact hparts.2.2 i hi i hm rfl
+    · rcases List.mem_cons.mp hh with hha|hht
+      · subst h
+        intro i hi hj
+        have hm : i∈(gs.map Prod.snd).flatten := List.mem_flatten.mpr
+          ⟨g.2,List.mem_map.mpr ⟨g,hgt,rfl⟩,hi⟩
+        exact hparts.2.2 i hj i hm rfl
+      · exact ih hparts.2.1 hgt hht
+
+private theorem sum_single_selector (is : List Nat) (j m : Nat) (hn : is.Nodup) :
+    (is.map (fun i=>if i=j then m else 0)).sum=if j∈is then m else 0 := by
+  induction is with
+  | nil => simp
+  | cons i is ih =>
+    have hn' := List.nodup_cons.mp hn
+    by_cases he : i=j
+    · subst j
+      simp [hn'.1,ih hn'.2]
+    · simp [he,Ne.symm he,ih hn'.2]
+
+theorem isolated_slot_delta (ms : List Mode) (is : List Nat) (j m : Nat)
+    (hj : ms[j]?=some .varying) (hn : is.Nodup) :
+    (is.map (modeMultiplier ms (fun i=>if i=j then m else 0))).sum=
+      if j∈is then m else 0 := by
+  have he : modeMultiplier ms (fun i=>if i=j then m else 0)=
+      (fun i=>if i=j then m else 0) := by
+    funext i
+    by_cases hi : i=j
+    · subst i
+      simp [modeMultiplier,hj]
+    · unfold modeMultiplier
+      cases hm : ms[i]? with
+      | none => simp [hi]
+      | some c => cases c <;> simp [hi]
+  rw [he,sum_single_selector _ _ _ hn]
+
+/-- Varying ONE slot in a particular canonical group changes that
+group length by precisely period*m; every other physical maximal
+group keeps its baseline length. Applied separately to input and
+output groups: the two partitions can differ. -/
+theorem isolate_maximal_group (N : Nat) (P : StripCode) (ms : List Mode)
+    (gs : List Group) (hf : ((gs.map Prod.snd).flatten).Nodup)
+    (g : Group) (hg : g∈gs) (j m : Nat) (hj : j∈g.2) (hv : ms[j]?=some .varying) :
+    (g.2.map (familyCounts N P ms (fun i=>if i=j then m else 0))).sum=
+      (g.2.map (familyCounts N P ms (fun _=>0))).sum+commonPeriod N*m ∧
+    ∀ h∈gs, h≠g →
+      (h.2.map (familyCounts N P ms (fun i=>if i=j then m else 0))).sum=
+        (h.2.map (familyCounts N P ms (fun _=>0))).sum := by
+  constructor
+  · rw [group_length_affine,isolated_slot_delta ms g.2 j m hv
+      (grouped_member_nodup gs hf g hg),if_pos hj]
+  · intro h hh hne
+    have hnot := grouped_distinct_disjoint gs hf g h hg hh (Ne.symm hne) j hj
+    rw [group_length_affine,isolated_slot_delta ms h.2 j m hv
+      (grouped_member_nodup gs hf h hh),if_neg hnot,Nat.mul_zero,Nat.add_zero]
+
+#print axioms grouped_member_nodup
+#print axioms grouped_distinct_disjoint
+#print axioms isolated_slot_delta
+#print axioms isolate_maximal_group
+#print axioms active_family_mask
+#print axioms family_counts_effective
+#print axioms actual_mode_mask
+#print axioms effective_at
+#print axioms actual_grouping
+#print axioms family_grouping
+#print axioms family_count_affine
+#print axioms group_length_affine
+end Fusion196.WholeRLEGroups
