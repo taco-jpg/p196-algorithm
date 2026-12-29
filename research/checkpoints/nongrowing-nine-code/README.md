@@ -20,3 +20,19 @@ The earlier [nongrowing ambiguity work](https://github.com/taco-jpg/p196-algorit
 Source base 24312e308a8bac32b6d3105f1531c98e688690c3. The sole main import is P196.Foundations.LychrelDigitSums, Git blob 8a865176625283648a8a20dd2411ed77670eb0a2, SHA256 ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57. Its reused object SHA256 is a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4. Each module was compiled strictly in one Lean thread, replayed using the official lean4checker at e11f65c651edd58d68ba260015d2bfde5102cd7f, and audited through a fresh import. All nine initial theorem signatures and axiom declarations are in [NineCode audit](logs/NineCode/audit.log) and [Deletion audit](logs/Deletion/audit.log). All nine use only propext, Classical.choice and Quot.sound. Each log records the command, source and object hashes, timing and exit. Compressed files preserve the same replayed objects and preceding failed attempts, including a missing provider path on the initial import.
 
 The snapshots have an extra .in suffix so the default build is unchanged. Run `bash research/checkpoints/nongrowing-nine-code/reproduce.sh /absolute/path/to/provider-root` with lean and lean4checker in PATH. The provider root should contain P196/Foundations/LychrelDigitSums.olean. No full repository build or acceptance of a decimal certificate is claimed.
+
+## Exactly two odd-width parents and their exclusion from 196
+
+[OddSharp](OddSharp.lean.in) proves the odd-width exception is essential at every width 2k+1 for k at least three. Write a power of a symbol for that many repetitions. The table gives the outside-to-inside half followed by the actual center. The opposite half is its reflection.
+
+| Row | Half | Center |
+| --- | --- | --- |
+| Target | 2^(k−3) 3 9 2 | 2 |
+| Parent A | 1^(k−2) 9 11 | 0 |
+| Parent B | 1^(k−2) 14 10 | 10 |
+
+The only target nine in the half is at k−2, with the same parity as the center index k. The theorem odd_sharp proves that the displayed parents are distinct and exhaust every admissible nongrowing pair-word parent. It keeps the full interval of carry cuts. It makes no assertion about possible shorter, growing parents.
+
+[OddOrbit](OddOrbit.lean.in) proves each parent has an ordinary positive realization. Every such realization has a nonpalindromic first step, then reaches the palindrome 2^(k−3) 3922293 2^(k−3). For k = 3 this reads 3922293 with empty padding. The value modulo eleven is 3 for even k and 1 for odd k. The wrapping lemma wrap_mod11 proves that adding a copy of digit a at each end of an odd-width word of residue h changes its residue to 2a−h modulo eleven. The general eventual-divisibility theorem in Foundation excludes this palindrome from every positive orbit at time six or later. The earlier checked 196 prefix excludes the initial times. Consequently no_actual_palValue, no_actual_target and no_actual_parent exclude the palindrome, the complete target pair sums, and each of the two complete parent pair-sum rows at every time on the literal orbit of 196. No first-hit assumption is used.
+
+The [three sharpness endpoints](logs/OddSharp/audit.log) and [nine arithmetic and orbit endpoints](logs/OddOrbit/audit.log) passed the same three verification steps. In OddOrbit, wrap_mod11 and palValue_mod11 use only propext and Quot.sound. See the logs for the exact per-theorem lists.

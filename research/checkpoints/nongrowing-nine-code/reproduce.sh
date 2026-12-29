@@ -11,7 +11,7 @@ export LEAN_PATH="$work:$provider"
 export LEAN_NUM_THREADS=1
 lean --version
 sha256sum P196/Foundations/LychrelDigitSums.olean
-for module in NineCode Deletion; do
+for module in NineCode Deletion OddSharp OddOrbit; do
   path=P196/Direct196Inverse/$module
   cp "$root/$module.lean.in" "$path.lean"
   cp "$root/${module}Audit.lean.in" "${module}Audit.lean"
