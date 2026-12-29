@@ -1,0 +1,96 @@
+import P196.Direct196Inverse.NineCode
+
+namespace P196.Direct196Inverse
+open DecimalDigits FoldedDecimal DecimalZeroGap
+set_option autoImplicit false
+set_option maxHeartbeats 1500000
+
+variable {L : Nat} {q u r : Row}
+
+private theorem shift (r a b : Row) (p j k : Nat) (hj : j < k)
+    (he : ∀ i, i < k → i ≠ j → a i = b i) :
+    mass r a p k + (if j%2=p then b j else 0) =
+      mass r b p k + (if j%2=p then a j else 0) := by
+  have before : ∀ i, i ≤ k → i ≤ j → mass r a p i = mass r b p i := by
+    intro i
+    induction i with
+    | zero => intro _ _; rfl
+    | succ i ih =>
+      intro hi h
+      rw [mass,mass,ih (by omega) (by omega),he i (by omega) (by omega)]
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    rw [mass,mass]
+    by_cases h : k = j
+    · subst k
+      rw [before j (by omega) (by omega)]
+      split <;> omega
+    · have hh := ih (by omega) (fun i hi => he i (by omega))
+        (fun i hi => before i (by omega))
+      rw [he k (by omega) h]
+      omega
+
+/-- Omit one mark at any position in even width. In odd width omit a
+position of parity opposite to that of the central column. -/
+theorem omit_one (h : Parent L q r) (g : Parent L u r)
+    (j : Nat) (hj : j < L/2) (hp : L%2 = 0 ∨ L/2%2 ≠ j%2)
+    (he : ∀ i, i < L/2 → i ≠ j → r i = 9 → (q i = 9 ↔ u i = 9)) :
+    Same L q u := by
+  have hrest : ∀ i, i < L/2 → i ≠ j → mark q r i = mark u r i := by
+    intro i hi hn
+    by_cases ht : r i = 9
+    · simp only [mark,he i hi hn ht]
+    · simp [mark,ht]
+  have ha : mark q r j ≤ 1 := by unfold mark; split <;> omega
+  have hb : mark u r j ≤ 1 := by unfold mark; split <;> omega
+  apply complete_recovery h g
+  intro i hi
+  by_cases hij : i=j
+  · subst i
+    by_cases hw : L%2=0
+    · have a := even_terminal h (L/2) (by omega)
+      have b := even_terminal g (L/2) (by omega)
+      have s := shift r (mark q r) (mark u r) 0 j (L/2) hj hrest
+      have t := shift r (mark q r) (mark u r) 1 j (L/2) hj hrest
+      split at s <;> split at t <;> omega
+    · have ho := hp.resolve_left hw
+      have a := odd_terminal h (L/2) (j%2) (by omega) (by omega) ho
+      have b := odd_terminal g (L/2) (j%2) (by omega) (by omega) ho
+      have s := shift r (mark q r) (mark u r) (j%2) j (L/2) hj hrest
+      simp only [if_true] at s
+      omega
+  · exact hrest i hi hij
+
+theorem single_nine (h : Parent L q r) (g : Parent L u r)
+    (j : Nat) (hj : j < L/2) (hp : L%2 = 0 ∨ L/2%2 ≠ j%2)
+    (onlyAt : ∀ i, i < L/2 → r i = 9 → i = j) : Same L q u :=
+  omit_one h g j hj hp (fun i hi hn ht => (hn (onlyAt i hi ht)).elim)
+
+/-- A marked nine must have unequal carry bits at the cut before it.
+This restricts the first mark even when other nines follow. -/
+theorem mark_requires_difference (h : Parent L q r) (i : Nat) (hi : i < L)
+    (hm : mark q r i = 1) : carry q i ≠ backCarry q L i := by
+  have hx : q i = 9 ∧ r i = 9 := by
+    unfold mark at hm
+    split at hm
+    · assumption
+    · contradiction
+  have ht := (two_carries h i hi).1
+  have h1 := carry_bounded q L h.valid.2.2.1 i (by omega)
+  intro hh
+  rw [carry,hx.1,hm,← hh] at ht
+  rcases Nat.eq_zero_or_pos (carry q i) with hz | ho
+  · rw [hz] at ht; contradiction
+  · rw [show carry q i = 1 by omega] at ht; contradiction
+
+theorem forced_unmarked (h : Parent L q r) (i : Nat) (hi : i < L)
+    (hp : mass r (mark q r) 0 i % 2 = mass r (mark q r) 1 i % 2) :
+    mark q r i = 0 := by
+  rw [mass_trace h 0 i (by decide) (by omega), mass_trace h 1 i (by decide) (by omega)] at hp
+  have eq : carry q i = backCarry q L i := by split at hp <;> split at hp <;> omega
+  have hn : mark q r i ≠ 1 := fun he => mark_requires_difference h i hi he eq
+  unfold mark at *
+  split at hn <;> simp_all
+
+end P196.Direct196Inverse
