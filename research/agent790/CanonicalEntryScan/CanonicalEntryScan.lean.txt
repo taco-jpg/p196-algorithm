@@ -1,0 +1,270 @@
+import PeriodClockEntry
+import TwoHeadDiagnostic
+namespace Fusion196.CanonicalEntryScan
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedLeft
+open Fusion196.PeriodLeftAlignment Fusion196.PeriodClockEntry
+open Native790.UniformCycleSearch Native790.UniformCycleDFA
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- At each possible start index, the actual first symbol is forced;
+the left maximality test and exact maximal suffix strip force the
+whole run, leaving the literal terminal record unchanged. -/
+def maximalEntryAt (w : Word) (i : Nat) : Option EntryCandidate :=
+  match (w.pairs.drop i).head? with
+  | none => none
+  | some x =>
+    if (x=6∨x=12) ∧ (w.pairs.take i).reverse.head?≠some x then
+      let r := stripHead x (w.pairs.drop i)
+      some (⟨w.pairs.take i,x,⟨r.2,w.center⟩⟩,r.1)
+    else none
+
+def maximalEntries (w : Word) : List EntryCandidate :=
+  (List.range w.pairs.length).filterMap (maximalEntryAt w)
+
+theorem maximalEntries_bound (w : Word) :
+    (maximalEntries w).length≤w.pairs.length := by
+  unfold maximalEntries
+  exact Nat.le_trans (List.length_filterMap_le _ _) (by rw [List.length_range];omega)
+
+theorem stripHead_positive (x : Nat) (xs : List Nat) (h : xs.head?=some x) :
+    0<(stripHead x xs).1 := by
+  cases xs with
+  | nil => simp at h
+  | cons y ys =>
+    have he : y=x := by simpa using h
+    subst y
+    simp [stripHead]
+
+theorem maximalEntryAt_sound (w : Word) (i : Nat) (C : LimitCap) (m : Nat)
+    (h : maximalEntryAt w i=some (C,m)) :
+    StableSix C ∧ CanonicalCore C ∧ 0<m ∧ w=C.word m := by
+  unfold maximalEntryAt at h
+  split at h
+  · contradiction
+  · rename_i x hx
+    split at h
+    · rename_i hc
+      have he := Prod.mk.inj (Option.some.inj h)
+      obtain ⟨rfl,rfl⟩ := he
+      refine ⟨hc.1,⟨hc.2,stripHead_remainder _ _⟩,stripHead_positive _ _ hx,?_⟩
+      have hdecomp := stripHead_decomp x (w.pairs.drop i)
+      have hfull := List.take_append_drop i w.pairs
+      cases w with
+      | mk p c =>
+        change (⟨p,c⟩ : Word)=⟨p.take i++List.replicate (stripHead x (p.drop i)).1 x++
+          (stripHead x (p.drop i)).2,c⟩
+        congr 1
+        rw [List.append_assoc,←hdecomp]
+        exact hfull.symm
+    · contradiction
+
+theorem maximalEntryAt_complete (C : LimitCap) (m : Nat)
+    (hs : StableSix C) (hc : CanonicalCore C) (hm : 0<m) :
+    maximalEntryAt (C.word m) C.left.length=some (C,m) := by
+  have htake : (C.word m).pairs.take C.left.length=C.left := by
+    change (C.left++List.replicate m C.symbol++C.right.pairs).take C.left.length=C.left
+    rw [List.append_assoc,List.take_left]
+  have hdrop : (C.word m).pairs.drop C.left.length=List.replicate m C.symbol++C.right.pairs := by
+    change (C.left++List.replicate m C.symbol++C.right.pairs).drop C.left.length=_
+    rw [List.append_assoc,List.drop_left]
+  have hhead : (List.replicate m C.symbol++C.right.pairs).head?=some C.symbol := by
+    cases m with
+    | zero => omega
+    | succ m => simp [List.replicate_succ]
+  unfold maximalEntryAt
+  rw [hdrop,hhead,htake]
+  dsimp only
+  rw [if_pos ⟨hs,hc.1⟩,strip_replicate_exact C.symbol m C.right.pairs hc.2]
+  cases C with
+  | mk p x s => cases s; rfl
+
+theorem maximalEntries_exact (w : Word) (C : LimitCap) (m : Nat) :
+    (C,m)∈maximalEntries w ↔ StableSix C ∧ CanonicalCore C ∧ 0<m ∧ w=C.word m := by
+  constructor
+  · intro h
+    obtain ⟨i,_,hi⟩ := List.mem_filterMap.mp h
+    exact maximalEntryAt_sound w i C m hi
+  · rintro ⟨hs,hc,hm,rfl⟩
+    have hlen : (C.word m).pairs.length=C.left.length+m+C.right.pairs.length := by
+      simp [LimitCap.word,bandFamily,Nat.add_assoc]
+    exact List.mem_filterMap.mpr ⟨C.left.length,List.mem_range.mpr (by omega),
+      maximalEntryAt_complete C m hs hc hm⟩
+
+/-- No two run records can share their starting cut, because
+the complete maximalEntryAt function is single-valued. -/
+theorem maximalEntryAt_single (w : Word) (i : Nat) (a b : EntryCandidate)
+    (ha : maximalEntryAt w i=some a) (hb : maximalEntryAt w i=some b) :
+    a=b := Option.some.inj (ha.symm.trans hb)
+
+def canonicalEntrySearch (T e : Nat) : List EntryCandidate :=
+  (maximalEntries (orbit e).word).filter (fun a=>
+    checkEntry a.1 T e a.2 && checkUniformCycle a.1 T)
+
+theorem canonicalEntrySearch_exact (T e : Nat) (C : LimitCap) (m : Nat) :
+    (C,m)∈canonicalEntrySearch T e ↔ UniformCycle C T ∧ Entry C T e m := by
+  constructor
+  · intro h
+    obtain ⟨_,hc⟩ := List.mem_filter.mp h
+    simp only [Bool.and_eq_true] at hc
+    exact ⟨(checkUniformCycle_iff C T).mp hc.2,(checkEntry_iff C T e m).mp hc.1⟩
+  · rintro ⟨hC,he⟩
+    refine List.mem_filter.mpr ⟨(maximalEntries_exact _ _ _).mpr
+      ⟨hC.2.1,cycle_canonical C T hC,by have := he.1;omega,he.2.1⟩,?_⟩
+    simp only [Bool.and_eq_true]
+    exact ⟨(checkEntry_iff _ _ _ _).mpr he,(checkUniformCycle_iff _ _).mpr hC⟩
+
+theorem canonical_vs_raw_entrySearch (T e : Nat) (C : LimitCap) (m : Nat) :
+    (C,m)∈canonicalEntrySearch T e ↔ (C,m)∈entrySearch T e :=
+  (canonicalEntrySearch_exact T e C m).trans (entrySearch_exact T e C m).symm
+
+/-- Test the inexpensive exponent threshold before full entry or
+cycle checker. This is an exact filter, not a numerical assumption. -/
+def eligibleEntries (T : Nat) (w : Word) : List EntryCandidate :=
+  (maximalEntries w).filter (fun a=>decide (2*T+1≤a.2))
+
+theorem eligibleEntries_exact (T : Nat) (w : Word) (C : LimitCap) (m : Nat) :
+    (C,m)∈eligibleEntries T w ↔
+      StableSix C ∧ CanonicalCore C ∧ 2*T+1≤m ∧ w=C.word m := by
+  simp only [eligibleEntries,List.mem_filter,maximalEntries_exact,decide_eq_true_eq]
+  constructor
+  · rintro ⟨⟨hs,hc,_,he⟩,hm⟩
+    exact ⟨hs,hc,hm,he⟩
+  · rintro ⟨hs,hc,hm,he⟩
+    exact ⟨⟨hs,hc,by omega,he⟩,hm⟩
+
+theorem eligibleEntries_bound (T : Nat) (w : Word) :
+    (eligibleEntries T w).length≤w.pairs.length := by
+  exact Nat.le_trans (List.length_filter_le _ _) (maximalEntries_bound w)
+
+def fastEntrySearch (T e : Nat) : List EntryCandidate :=
+  (eligibleEntries T (orbit e).word).filter (fun a=>
+    checkEntry a.1 T e a.2 && checkUniformCycle a.1 T)
+
+theorem fastEntrySearch_exact (T e : Nat) (C : LimitCap) (m : Nat) :
+    (C,m)∈fastEntrySearch T e ↔ UniformCycle C T ∧ Entry C T e m := by
+  constructor
+  · intro h
+    obtain ⟨_,hc⟩ := List.mem_filter.mp h
+    simp only [Bool.and_eq_true] at hc
+    exact ⟨(checkUniformCycle_iff C T).mp hc.2,(checkEntry_iff C T e m).mp hc.1⟩
+  · rintro ⟨hC,he⟩
+    refine List.mem_filter.mpr ⟨(eligibleEntries_exact _ _ _ _).mpr
+      ⟨hC.2.1,cycle_canonical C T hC,he.1,he.2.1⟩,?_⟩
+    simp only [Bool.and_eq_true]
+    exact ⟨(checkEntry_iff _ _ _ _).mpr he,(checkUniformCycle_iff _ _).mpr hC⟩
+
+theorem maximalEntryAt_index (w : Word) (i : Nat) (a : EntryCandidate)
+    (hi : i<w.pairs.length) (h : maximalEntryAt w i=some a) :
+    a.1.left.length=i := by
+  unfold maximalEntryAt at h
+  split at h
+  · contradiction
+  · split at h
+    · have he := Option.some.inj h
+      subst a
+      simp [List.length_take,Nat.min_eq_left (by omega : i≤w.pairs.length)]
+    · contradiction
+
+theorem maximalEntries_nodup (w : Word) : (maximalEntries w).Nodup := by
+  have aux (xs : List Nat) (hx : ∀ i∈xs,i<w.pairs.length) (hn : xs.Nodup) :
+      (xs.filterMap (maximalEntryAt w)).Nodup := by
+    induction xs with
+    | nil => simp
+    | cons i xs ih =>
+      have hn' := List.nodup_cons.mp hn
+      have hi := hx i List.mem_cons_self
+      have hx' : ∀ j∈xs,j<w.pairs.length := fun j hj=>hx j (List.mem_cons_of_mem _ hj)
+      cases he : maximalEntryAt w i with
+      | none => rw [List.filterMap_cons_none he];exact ih hx' hn'.2
+      | some a =>
+        rw [List.filterMap_cons_some he,List.nodup_cons]
+        refine ⟨?_,ih hx' hn'.2⟩
+        intro hm
+        obtain ⟨j,hj,ha⟩ := List.mem_filterMap.mp hm
+        have h1 := maximalEntryAt_index w i a hi he
+        have h2 := maximalEntryAt_index w j a (hx' j hj) ha
+        have hEq : i=j := by omega
+        exact hn'.1 (hEq.symm ▸ hj)
+  exact aux _ (fun _ h=>List.mem_range.mp h) List.nodup_range
+
+/-- Skip exactly the previously verified two-head period-2
+exclusion class before invoking any full cycle check. -/
+def skipKnown (T : Nat) (C : LimitCap) : Bool :=
+  decide (T=2 ∧ leftState C∈Native790.TwoHeadDiagnostic.starts)
+
+theorem skipKnown_sound (T : Nat) (C : LimitCap) (h : skipKnown T C=true) :
+    ¬UniformCycle C T := by
+  have he := of_decide_eq_true h
+  change T=2 ∧ leftState C∈Native790.TwoHeadDiagnostic.starts at he
+  rw [he.1]
+  exact Native790.TwoHeadDiagnostic.two_head_period_two_impossible C he.2
+
+def diagnosticEntrySearch (T e : Nat) : List EntryCandidate :=
+  (eligibleEntries T (orbit e).word).filter (fun a=>
+    !skipKnown T a.1 && (checkEntry a.1 T e a.2 && checkUniformCycle a.1 T))
+
+theorem diagnosticEntrySearch_exact (T e : Nat) (C : LimitCap) (m : Nat) :
+    (C,m)∈diagnosticEntrySearch T e ↔ UniformCycle C T ∧ Entry C T e m := by
+  constructor
+  · intro h
+    obtain ⟨_,hc⟩ := List.mem_filter.mp h
+    simp only [Bool.and_eq_true] at hc
+    exact ⟨(checkUniformCycle_iff C T).mp hc.2.2,(checkEntry_iff C T e m).mp hc.2.1⟩
+  · rintro ⟨hC,he⟩
+    refine List.mem_filter.mpr ⟨(eligibleEntries_exact _ _ _ _).mpr
+      ⟨hC.2.1,cycle_canonical C T hC,he.1,he.2.1⟩,?_⟩
+    simp only [Bool.and_eq_true,Bool.not_eq_true']
+    have hfalse : skipKnown T C=false := by
+      cases h : skipKnown T C
+      · rfl
+      · exact False.elim (skipKnown_sound T C h hC)
+    exact ⟨hfalse,(checkEntry_iff _ _ _ _).mpr he,(checkUniformCycle_iff _ _).mpr hC⟩
+
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralImageExact
+open Native790.BasinSeparator
+
+theorem actual_wordAt (e : Nat) : wordAt e seed=(orbit e).word := by
+  induction e with
+  | zero => rfl
+  | succ e ih =>
+    change stepWord (wordAt e seed)=(orbit (e+1)).word
+    rw [ih,step_eq_stepWord (actual_step e)]
+
+/-- This cheap necessary entry gate uses original exact wordAt,
+then maximal run length. It does not invoke the cycle checker. -/
+def noEligibleThrough (T H : Nat) : Bool :=
+  (List.range (H+1)).all (fun e=>(eligibleEntries T (wordAt e seed)).isEmpty)
+
+theorem noEligibleThrough_excludes (T H : Nat) (h : noEligibleThrough T H=true) :
+    ¬∃ e≤H,∃ C m,UniformCycle C T ∧ Entry C T e m := by
+  rintro ⟨e,he,C,m,hC,hm⟩
+  have hh := List.all_eq_true.mp h e (List.mem_range.mpr (by omega))
+  rw [actual_wordAt,List.isEmpty_iff] at hh
+  have hmem := (eligibleEntries_exact T (orbit e).word C m).mpr
+    ⟨hC.2.1,cycle_canonical C T hC,hm.1,hm.2.1⟩
+  rw [hh] at hmem
+  contradiction
+
+#print axioms maximalEntryAt_index
+#print axioms maximalEntries_nodup
+#print axioms skipKnown_sound
+#print axioms diagnosticEntrySearch_exact
+#print axioms actual_wordAt
+#print axioms noEligibleThrough_excludes
+#print axioms maximalEntries_bound
+#print axioms stripHead_positive
+#print axioms maximalEntryAt_sound
+#print axioms maximalEntryAt_complete
+#print axioms maximalEntries_exact
+#print axioms maximalEntryAt_single
+#print axioms canonicalEntrySearch_exact
+#print axioms canonical_vs_raw_entrySearch
+#print axioms eligibleEntries_exact
+#print axioms eligibleEntries_bound
+#print axioms fastEntrySearch_exact
+end Fusion196.CanonicalEntryScan
