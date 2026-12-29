@@ -84,7 +84,7 @@ jobs:
           save()
           assert remote("main")==main and remote(target)==workflow_head
           parents=[line.split()[1] for line in git("cat-file","-p",workflow_head).splitlines() if line.startswith("parent ")]
-          assert parents==[prior],parents
+          assert parents==["78453cd9f00729ea6b8dd0b32016a4259a5f4f85"],parents
           for x in sorted({main,old,*[s[1] for s in snapshots],*[s[2] for s in snapshots]}):
               if cmd("git","cat-file","-e",x+"^{commit}",check=False).returncode:
                   git("fetch","--no-tags","--depth=1","origin",x)
@@ -222,11 +222,66 @@ jobs:
               reports+=len(audit(max(matches,key=len)))
           assert reports==109
           record(532,checked_modules=27,endpoint_reports=reports,retained_objects=27,later_pending_handoff_not_included=True)
+          # Preserve historical manifests and checksums exactly, then add the
+          # current-location views needed by the canonical generic manifest gate.
+          # The originals remain reproducible via their .original copies.
+          r=roots[527];r2=r/"continuation-r627"
+          cmd("sha256sum","--check","--quiet","SHA256SUMS",cwd=r2)
+          repair_paths=set()
+          def retain_original(p):
+              raw=p.read_bytes();saved=Path(str(p)+".original")
+              assert not saved.exists()
+              saved.write_bytes(raw);repair_paths.add(str(saved))
+              return raw,saved
+          previous=r2/"previous-manifest.json"
+          prev_raw,prev_saved=retain_original(previous);prev=json.loads(prev_raw)
+          locations={}
+          for name,item in prev["files"].items():
+              p=r/"evidence"/name
+              assert p.is_file() and p.stat().st_size==item["bytes"] and ph(p)==item["sha256"],str(p)
+              current=os.path.relpath(p.resolve(),r2.resolve())
+              locations[current]=item
+          locations[prev_saved.name]={"bytes":len(prev_raw),"sha256":sha(prev_raw)}
+          prev["files"]=locations
+          prev["historical_location_receipt"]={"source_manifest":os.path.relpath((r/"evidence/manifest.json").resolve(),r2.resolve()),"original_copy":prev_saved.name,"original_sha256":sha(prev_raw),"scope":"Original relative evidence names remapped to their exact unchanged root evidence location; no new proof check."}
+          previous.write_text(json.dumps(prev,indent=2,ensure_ascii=False)+"\n");repair_paths.add(str(previous))
+          mpath=r2/"manifest.json";mraw,msaved=retain_original(mpath);m=json.loads(mraw)
+          sums=r2/"SHA256SUMS";sraw,ssaved=retain_original(sums)
+          inventory={}
+          for p in sorted(r2.rglob("*")):
+              if p.is_file() and p not in {mpath,sums}:
+                  assert not p.is_symlink()
+                  inventory[p.relative_to(r2).as_posix()]={"bytes":p.stat().st_size,"sha256":ph(p)}
+          m["files"]=inventory
+          m["canonical_transport_view"]={"original_manifest":msaved.name,"original_manifest_sha256":sha(mraw),"original_SHA256SUMS":ssaved.name,"original_SHA256SUMS_sha256":sha(sraw),"scope":"Add current-location inventory only. All original theorem, dependency, source/object, replay and reproduction fields unchanged."}
+          mpath.write_text(json.dumps(m,indent=2,ensure_ascii=False)+"\n");repair_paths.add(str(mpath))
+          current=[]
+          for p in sorted(r2.rglob("*")):
+              if p.is_file() and p!=sums:
+                  current.append(ph(p)+"  "+p.relative_to(r2).as_posix()+"\n")
+          sums.write_text("".join(current));repair_paths.add(str(sums))
+          cmd("sha256sum","--check","--quiet","SHA256SUMS",cwd=r2)
+          git("add","--",str(r2))
+          state["manifest_location_repair"]={"original_previous_manifest_sha256":sha(prev_raw),"exact_prior_entries":len(locations)-1,"original_current_manifest_sha256":sha(mraw),"current_inventory_entries":len(inventory),"original_checksum_sha256":sha(sraw),"new_checksum_entries":len(current)};save()
+          # The original X07 preparation script explicitly names a pinned source
+          # of nine exact provider parts. Copy the original bytes, not a fake
+          # reference alias or a re-run, and verify the full archive identity.
+          provider="8da63378de1a63589e46ebec10b1fc29885a7aaf"
+          provider_path="research/checkpoints/serotine57-t5-full-gauge/accepted/a7267ae6/artifact-parts"
+          if cmd("git","cat-file","-e",provider+"^{commit}",check=False).returncode:
+              git("fetch","--no-tags","--depth=1","origin",provider)
+          assert not git("ls-tree","-r",main,"--",provider_path)
+          pp=git("ls-tree","-r","--name-only",provider,"--",provider_path).splitlines()
+          assert len(pp)==9 and all(p.startswith(provider_path+"/") and ".part" in Path(p).name for p in pp)
+          git("checkout",provider,"--",*pp)
+          combined=b"".join(Path(p).read_bytes() for p in sorted(pp))
+          assert len(combined)==17423665 and sha(combined)=="79f259dd657d49563c460a50cb494d66e077a8b2c2afe7144de9d06c5aa8a82d"
+          state["exact_provider_archive"]={"source_commit":provider,"directory":provider_path,"members":[{"path":p,"bytes":Path(p).stat().st_size,"sha256":ph(Path(p))} for p in sorted(pp)],"bytes":len(combined),"sha256":sha(combined)};save()
           # Add explicit publication scope without modifying original hash-pinned
           # source/receipt/README payloads or giving proof credit to drafts.
           note=roots[531]/"ARCHIVAL_INTAKE_527_532.md"
           assert not note.exists()
-          note.write_text("# Verified archival intake: PRs 527–532\n\nThese six exact checkpoint snapshots are historical inactive research evidence, not newly activated Lean modules or a new kernel replay. Original authors and every recorded dependency remain credited. The gate independently checks source bytes, saved original compile/replay/axiom receipts and retained object identities where present, plus the maintained canonical repository catalog and checks. The decimal 196 problem remains undecided.\n\n"+ "\n".join("- [PR "+str(n)+", exact source "+s[:12]+"](https://github.com/taco-jpg/p196-algorithm/tree/"+s+"/research/checkpoints/"+root+")." for n,s,_,root,_ in snapshots)+"\n\nPR 528 includes the later released verified Depth/Reachability/Safety packet. PR 529 and 532 later compile-only or uncompiled handoffs are not absorbed by this snapshot. PR 530's MixedStrict remains an explicitly uncompiled historical draft, distinct from the seven checked modules. No new proof credit is given to any draft, failed attempt, or archive transport alone. No active Lean input, registry, toolchain, verifier, or theorem statement was changed.\n")
+          note.write_text("# Verified archival intake: PRs 527–532\n\nThese six exact checkpoint snapshots are historical inactive research evidence, not newly activated Lean modules or a new kernel replay. Original authors and every recorded dependency remain credited. The gate independently checks source bytes, saved original compile/replay/axiom receipts and retained object identities where present, plus the maintained canonical repository catalog and checks. Original manifest/checksum bytes are preserved beside canonical location views; the exact pinned nine-part X07 provider artifact is copied from its immutable source without re-running the provider. The decimal 196 problem remains undecided.\n\n"+ "\n".join("- [PR "+str(n)+", exact source "+s[:12]+"](https://github.com/taco-jpg/p196-algorithm/tree/"+s+"/research/checkpoints/"+root+")." for n,s,_,root,_ in snapshots)+"\n\nPR 528 includes the later released verified Depth/Reachability/Safety packet. PR 529 and 532 later compile-only or uncompiled handoffs are not absorbed by this snapshot. PR 530's MixedStrict remains an explicitly uncompiled historical draft, distinct from the seven checked modules. No new proof credit is given to any draft, failed attempt, or archive transport alone. No active Lean input, registry, toolchain, verifier, or theorem statement was changed.\n")
           git("add","--",str(note))
           state["source_tree"]=git("write-tree");save()
           commits={"4d4dd7f7a6b7310187c28fd19a79ecd81b584b27","ac6c154bdc8d5c9a4dafc08ffba9e34579f28476","39e7ef50f24e0034472ea72c41fae81991c9eba7","3f9c7b11fd03445bef34094afc33fdd6512778e1","8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7","9ff57c54751da220f1d2b1bac9e7774ccca7d0e6","c479ac69d22ef7313c70b64769ce94ab1021c59f","e879d8e8ca113534f8f0ad56649d1719d42c3b74","ea713112f7766907e748751b1c599da42edd0c15","f53d96cfc8711d27bf2c3088667bcd0af26a66ed"}
@@ -263,7 +318,7 @@ jobs:
               if mode=="000000":
                   entries.append({"path":p,"mode":oldmode,"type":"blob","sha":None});continue
               assert mode in ("100644","100755","120000"),p
-              if p in outputs or p==str(note):
+              if p in outputs or p==str(note) or p in repair_paths:
                   raw=cmd("git","cat-file","blob",oid).stdout
                   req=json.dumps({"content":base64.b64encode(raw).decode(),"encoding":"base64"}).encode()
                   stored=cmd("gh","api","--method","POST",repo+"/blobs","--input","-","--jq",".sha",input=req).stdout.decode().strip()
