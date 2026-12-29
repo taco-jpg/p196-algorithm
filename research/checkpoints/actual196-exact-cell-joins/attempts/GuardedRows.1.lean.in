@@ -1,0 +1,154 @@
+import ExactJoin
+import RelativeMask
+
+/-! Witness-level audit of the guard-restricted terminal relation.
+A list includes one row for the final forbidden input. Thus k edges have
+k+1 rows and the proposed palindrome occurs after k+1 additions. -/
+namespace Fusion196.ExactJoin
+open DecimalDigits FoldedDecimal Lychrel196
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.TerminalSaturation Fusion196.Relative
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1300000
+variable {N : Nat} {M : DFA N} {P : Word → Prop}
+
+def Selected (P : Word → Prop) (M : DFA N) : Row → List Row → Prop
+  | _, [] => True
+  | a, b :: bs => cell M a.word = cell M b.word ∧ P b.word ∧ Selected P M b.advance bs
+
+def scan : Row → List Row → Bool
+  | _, [] => true
+  | a, b :: bs => decide (a.amount = b.amount) && scan b.advance bs
+
+def Physical : Nat → List Row → Prop
+  | _, [] => True
+  | n, b :: bs => b.Fits n ∧ Physical (step n) bs
+
+def BadEnd : List Row → Prop
+  | [] => False
+  | [b] => BadWord b.L b.q
+  | _ :: c :: cs => BadEnd (c :: cs)
+
+theorem selected_scan_iff {a : Row} {bs : List Row} {n : Nat}
+    (ha : a.Fits n) (hs : Selected P M a bs) :
+    scan a bs = true ↔ Physical n bs := by
+  induction bs generalizing a n with
+  | nil => simp [scan, Physical]
+  | cons b bs ih =>
+    obtain ⟨hc,_,ht⟩ := hs
+    simp only [scan, Bool.and_eq_true, decide_eq_true_eq, Physical, cell_join_iff ha hc]
+    constructor
+    · rintro ⟨hb,hd⟩
+      exact ⟨hb,(ih (fits_next hb) ht).mp hd⟩
+    · rintro ⟨hb,hd⟩
+      exact ⟨hb,(ih (fits_next hb) ht).mpr hd⟩
+
+/-- Any nonempty selected list with the scalar checks passes the exact
+last-step palindrome test in both directions. Earlier hits are left open. -/
+theorem selected_bad_iff {a : Row} {bs : List Row} {n : Nat}
+    (ha : a.Fits n) (hs : Selected P M a bs) (hc : scan a bs = true)
+    (ne : bs ≠ []) : BadEnd bs ↔ Palindrome (orbit n bs.length) := by
+  have hp := (selected_scan_iff ha hs).mp hc
+  clear hc hs ha a
+  induction bs generalizing n with
+  | nil => exact False.elim (ne rfl)
+  | cons b bs ih =>
+    obtain ⟨hb,ht⟩ := hp
+    cases bs with
+    | nil => exact bad_iff hb
+    | cons c cs =>
+      rw [BadEnd, List.length_cons, ← orbit_from_step]
+      exact ih ht (by simp)
+
+theorem selected_conflict {a : Row} {bs : List Row}
+    (hr : Required P M (cell M a.word)) (hs : Selected P M a bs)
+    (he : BadEnd bs) : ¬ Separated P M := by
+  intro sep
+  induction bs generalizing a with
+  | nil => exact he
+  | cons b bs ih =>
+    obtain ⟨hc,hp,ht⟩ := hs
+    rw [hc] at hr
+    cases bs with
+    | nil =>
+      exact sep _ hr ⟨b.L,b.q,b.valid,hp,he,rfl⟩
+    | cons c cs =>
+      have hn : Required P M (cell M b.advance.word) :=
+        .next hr ⟨b.L,b.q,b.valid,hp,rfl,rfl⟩
+      exact ih hn ht he
+
+/-- Unroll the witnesses of a relative conflict without inferring continuity
+between unrelated representatives of the same cell. -/
+theorem conflict_iff_selected (P : Word → Prop) (M : DFA N) :
+    ¬ Separated P M ↔ ∃ bs, Selected P M root bs ∧ BadEnd bs := by
+  constructor
+  · intro h
+    apply Classical.byContradiction
+    intro impossible
+    apply h
+    intro u hr hb
+    have grow : ∀ {v : Cell N}, Required P M v →
+        ∀ bs : List Row, BadEnd bs →
+          (∀ a : Row, cell M a.word = v → Selected P M a bs) → False := by
+      intro v hv
+      induction hv with
+      | init =>
+        intro bs he hs
+        exact impossible ⟨bs,hs root (by rw [root_word]),he⟩
+      | @next x y _ edge ih =>
+        intro bs he hs
+        obtain ⟨L,q,ha,hp,hx,hy⟩ := edge
+        let r : Row := ⟨L,q,ha⟩
+        apply ih (r :: bs)
+        · cases bs with
+          | nil => exact False.elim he
+          | cons b bs => exact he
+        · intro a eq
+          exact ⟨eq.trans hx,hp,hs r.advance hy.symm⟩
+    obtain ⟨L,q,ha,hp,he,hv⟩ := hb
+    exact grow hr [⟨L,q,ha⟩] he (fun _ eq => ⟨eq.trans hv,hp,trivial⟩)
+  · rintro ⟨bs,hs,he⟩
+    exact selected_conflict (by rw [root_word]; exact .init) hs he
+
+def rollout : Row → Nat → List Row
+  | _, 0 => []
+  | a, k+1 => a :: rollout a.advance k
+
+theorem rollout_checked (M : DFA N) (h : Stable P) (a : Row) (k : Nat)
+    (hp : P a.word) :
+    Selected P M a (rollout a k) ∧ scan a (rollout a k) = true ∧
+      (rollout a k).length = k := by
+  induction k generalizing a with
+  | zero => simp [rollout, Selected, scan]
+  | succ k ih =>
+    obtain ⟨hs,hc,hl⟩ := ih a.advance (h.2 _ _ a.valid hp)
+    simp only [rollout, Selected, scan, List.length_cons, hs, hp, hc, hl,
+      decide_eq_true_eq, and_self, Bool.and_eq_true, true_and]
+
+/-- Holding the sequence of learner cells fixed does not fix the row
+representatives. The scalar test belongs inside the existential. -/
+theorem fixed_trace_iff (P : Word → Prop) (M : DFA N) (cs : List (Cell N)) :
+    (∃ bs, Selected P M root bs ∧ BadEnd bs ∧
+      bs.map (fun r => cell M r.word) = cs ∧ scan root bs = true) ↔
+    ∃ bs, Selected P M root bs ∧ BadEnd bs ∧
+      bs.map (fun r => cell M r.word) = cs ∧ Physical 196 bs := by
+  constructor <;> rintro ⟨bs,hs,he,hm,hc⟩
+  · exact ⟨bs,hs,he,hm,(selected_scan_iff root_fits hs).mp hc⟩
+  · exact ⟨bs,hs,he,hm,(selected_scan_iff root_fits hs).mpr hc⟩
+
+theorem time_exact (M : DFA N) (h : Stable P) (k : Nat) :
+    Palindrome (orbit 196 (k+1)) ↔
+      ∃ bs, bs.length = k+1 ∧ Selected P M root bs ∧ BadEnd bs ∧ scan root bs = true := by
+  constructor
+  · intro hit
+    obtain ⟨hs,hc,hl⟩ := rollout_checked M h root (k+1) (by rw [root_word]; exact h.1)
+    have ne : rollout root (k+1) ≠ [] := by intro e; rw [e] at hl; simp at hl
+    refine ⟨_,hl,hs,(selected_bad_iff root_fits hs hc ne).mpr ?_,hc⟩
+    rwa [hl]
+  · rintro ⟨bs,hl,hs,he,hc⟩
+    have ne : bs ≠ [] := by intro e; rw [e] at hl; simp at hl
+    rw [← hl]
+    exact (selected_bad_iff root_fits hs hc ne).mp he
+
+end Fusion196.ExactJoin
