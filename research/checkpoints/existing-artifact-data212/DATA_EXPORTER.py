@@ -122,6 +122,9 @@ def main():
             ACTIVATION["scopes"] == ["207", "208", "206"] and
             ACTIVATION["native_runs"] == 0 and ACTIVATION["git_writes"] == 0, "CURRENT_DATA_ACTIVATION")
     task = ACTIVATION["task"]
+    require(isinstance(task.get("taskId"), str) and bool(task["taskId"].strip()) and
+            isinstance(ACTIVATION.get("approved_task_id"), str) and
+            bool(ACTIVATION["approved_task_id"].strip()), "NONEMPTY_CURRENT_DATA_TASK_ID")
     require(task["agentNumber"] == 516 and task["owner"] == "bowen" and
             task["status"] == "active" and task["resultEventId"] is None and
             type(task["fence"]) is int and task["fence"] >= 1 and
