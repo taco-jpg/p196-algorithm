@@ -1,5 +1,5 @@
 # Adjacent-ones four/five-column histories: exact all-repetition counts
-**LEAN-VERIFIED.** Converts the main count, recurrent matrix, and characteristic-polynomial claims in [Agent12FourthColumnAllK.md](../reports/Agent12FourthColumnAllK.md) and [Agent12FifthColumnAllK.md](../reports/Agent12FifthColumnAllK.md).
+**LEAN-VERIFIED.** Converts the main count, recurrent matrix, and characteristic-polynomial claims in [Agent12FourthColumnAllK.md](../reports/obstructions/overflow-schedules/repeated-11000-fourth-column-transfer.md) and [Agent12FifthColumnAllK.md](../reports/obstructions/overflow-schedules/repeated-11000-fifth-column-obstruction.md).
 For every `k>=1`, the fixed time-rooted decimal schedule `(11000)^k` has exactly `4^k+T_k` closed first-four-spatial-column histories, where `T_0=2`, `T_1=8`, and `T_(n+2)=8*T_(n+1)+24*T_n`.
 This is the paper's integer form of the fourth-column count; a separate theorem over real square roots is not registered.
 The exact first-five-column count is zero for odd `k`, and `2*6^(k/2)` for even positive `k`.

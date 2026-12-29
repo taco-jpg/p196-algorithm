@@ -47,7 +47,7 @@ OPEN_OBLIGATION = re.compile(
 NAVIGATION_SOURCES = {
     'README.md', 'ARCHIVE.md', 'RESULTS.md', 'AGENTS.md', 'lean/README.md',
     'results/README.md', 'reports/README.md', 'calculation/README.md',
-    'docs/README.md', 'docs/CURRENT_STATE.md', 'docs/RESEARCH_GUIDE.md',
+    'docs/README.md', 'docs/history/README.md', 'docs/CURRENT_STATE.md', 'docs/RESEARCH_GUIDE.md',
     'docs/VERIFICATION.md', 'docs/ARCHIVE_VERIFICATION.md', 'docs/REFERENCE_AUDIT.md',
     'docs/history/AGENTS_2026-10-29.md', 'docs/MAINTENANCE.md',
     'docs/audit/README.md', 'docs/audit/ARCHIVED_LEAN.md',
@@ -495,8 +495,10 @@ def existing_coverage():
     paths = {p for p in listed if p.endswith(TEXT_SUFFIXES + ('.pdf',))
              and p not in GENERATED and (ROOT / p).is_file()}
     by_stem = collections.defaultdict(set)
+    moves = source_coverage.document_moves(ROOT)
+    former = {new: old for old, new in moves.items()}
     for path in paths:
-        by_stem[Path(path).stem].add(path)
+        by_stem[Path(former.get(path, path)).stem].add(path)
     stem_matcher = source_coverage.KeyMatcher(by_stem)
     for audit_name in STATEMENT_AUDITS:
         audit = ROOT / audit_name
@@ -526,6 +528,7 @@ def existing_coverage():
                     raise ValueError(f'Coverage assessment points to missing source: {path}')
                 targets.add(path)
             for path in re.findall(r'(?:reports|results|calculation|sprint|docs)/[A-Za-z0-9_./+%-]+\.(?:md|txt|rst|tex|pdf)', first):
+                path = moves.get(path, path)
                 if path in paths: targets.add(path)
             if not targets:
                 for stem in stem_matcher.findall(first): targets.update(by_stem[stem])
@@ -1012,11 +1015,20 @@ def inventory():
     missing_imports = [(path, module) for path, module in imports
                        if (module == 'P196' or module.startswith('P196.')) and module_path(module) not in active]
     if missing_imports: raise ValueError(f'Missing repository Lean imports: {missing_imports}')
+    moves = source_coverage.document_moves(ROOT)
+    former = {new: old for old, new in moves.items()}
     coverage = existing_coverage()
     print(f'[sources] {len(texts)} text documents; {len(coverage)} existing assessments', flush=True)
     pattern = re.compile(r'\b(?:Drafts\.)?[A-Za-z][A-Za-z0-9_]*\b')
-    scope_links = registry_source_links(projects, texts)
-    origin_links = registry_origin_links(projects, origins, texts)
+    # Registry scope, origin and theorem identifiers remain immutable. Resolve
+    # their original citations, then attach the evidence to the current path.
+    citations = set(texts) | {old for old, new in moves.items() if new in texts}
+    scope_links = collections.defaultdict(set)
+    for path, names in registry_source_links(projects, citations).items():
+        scope_links[moves.get(path, path)].update(names)
+    origin_links = collections.defaultdict(list)
+    for path, rows in registry_origin_links(projects, origins, citations).items():
+        origin_links[moves.get(path, path)].extend(rows)
     audit_matcher = source_coverage.KeyMatcher(projects)
     for assessment in coverage.values():
         for row in assessment.get('audit_rows', []):
@@ -1031,14 +1043,15 @@ def inventory():
             evidence[name].append('source-text')
         for name in set(pattern.findall(assessed.get('assessment', '') + ' ' + assessed.get('hints', ''))) & projects.keys():
             evidence[name].append('statement-assessment')
-        if Path(path).stem in projects:
-            evidence[Path(path).stem].append('same-name-registry')
+        citation = former.get(path, path)
+        if Path(citation).stem in projects:
+            evidence[Path(citation).stem].append('same-name-registry')
         for name in scope_links.get(path, ()):
             evidence[name].append('registry-scope-names-source')
         for mapping in origin_links.get(path, ()):
             evidence[mapping['project']].append('registry-origin-source')
         mapped = set(evidence)
-        status, labels = source_status(path, text, mapped, assessed, projects)
+        status, labels = source_status(citation, text, mapped, assessed, projects)
         basis = ('Maintained statement assessment with exact row-level scope.' if assessed else
                  'Explicit source declarations and candidate relations; whole-source correspondence is not inferred.')
         if origin_links.get(path) and status == 'linked-lean-coverage-needs-review' and not assessed:
@@ -1048,7 +1061,8 @@ def inventory():
             status = 'source-cross-reference'
             basis = 'Explicit compatibility redirect in docs/consolidation.json; follow its canonical source.'
         heading = re.search(r'^#{1,3}\s+(.+)', text, re.M)
-        sources.append({'path': path, 'title': heading.group(1).strip() if heading else Path(path).stem,
+        sources.append({'path': path, **({'former_path': citation} if path != citation else {}),
+                        'title': heading.group(1).strip() if heading else Path(path).stem,
                         'record_kind': 'plain-text-record' if path.endswith(('.txt', '.log')) else 'research-document',
                         'status': status, 'author_labels': labels, 'candidate_projects': sorted(mapped),
                         'candidate_project_evidence': {name: evidence[name] for name in sorted(evidence)},
@@ -1329,7 +1343,7 @@ def query_catalog(needle, limit=20):
         files = list(csv.DictReader(stream))
     def select(rows, key):
         matched = [row for row in rows if query in json.dumps(row, ensure_ascii=False).casefold()]
-        matched.sort(key=lambda row: (row[key].casefold() != query,
+        matched.sort(key=lambda row: (query not in (row[key].casefold(), row.get('former_path', '').casefold()),
                                       not row[key].casefold().startswith(query), row[key]))
         return {'matches': len(matched), 'shown': matched[:limit]}
     return {'query': needle, 'limit_per_kind': limit, 'sources': select(sources, 'path'),

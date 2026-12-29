@@ -1,6 +1,6 @@
 # REPORT_201 finite control graph: complete Lean coverage
 
-Source: [REPORT_201.md](REPORT_201.md), Theorem 201.2 in section 3 and the original-checker threshold equivalence stated in sections 3–4. Cyclic threshold synthesis is imported from the already verified `CertificateBounds208.BoundSynthesis` and `PaperCyclicMinima.Certificate`. The new result completes the finite graph and its exact checker correspondence; it does not claim the bounded-walk theorem or decision cutoff in Theorems 201.4–201.5.
+Source: [REPORT_201.md](certificates/bounded-templates/decidability-paper.md), Theorem 201.2 in section 3 and the original-checker threshold equivalence stated in sections 3–4. Cyclic threshold synthesis is imported from the already verified `CertificateBounds208.BoundSynthesis` and `PaperCyclicMinima.Certificate`. The new result completes the finite graph and its exact checker correspondence; it does not claim the bounded-walk theorem or decision cutoff in Theorems 201.4–201.5.
 
 ## Exact vertices and their count
 

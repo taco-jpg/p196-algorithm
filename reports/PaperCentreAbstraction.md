@@ -2,7 +2,7 @@
 
 ## Source and scope
 
-This package completes [REPORT_216](REPORT_216.md), Theorems 2 and 3. It reuses the existing complete next-palindrome criterion, canonical decimal representation, full-word carry normalization, exact center identities, and realization theorem for admissible folded words. The source's Theorem 1 was already formalized; it is imported rather than re-proved.
+This package completes [REPORT_216](obstructions/finite-centres/centre-abstraction-and-run-renewal-paper.md), Theorems 2 and 3. It reuses the existing complete next-palindrome criterion, canonical decimal representation, full-word carry normalization, exact center identities, and realization theorem for admissible folded words. The source's Theorem 1 was already formalized; it is imported rather than re-proved.
 
 The retained state is exactly digit-length parity and the single central folded coefficient. There are ten odd states `O_0,O_2,...,O_18` and nineteen even states `E_0,...,E_18`. `State` is `Fin 29`: indices 0 through 9 encode `O_(2i)`, and indices 10 through 28 encode `E_(i-10)`. `Matches` requires the actual width parity and the actual central coefficient to equal these two data. It contains no restriction on the exterior, carries, or future evolution.
 

@@ -2,7 +2,7 @@
 
 ## Source and completed statements
 
-The source is [REPORT_215](REPORT_215.md), section5. The new package imports the complete literal transition model from `PaperMultiBand`; its existing `Layer`, `Config`, `CoreTrim`, `LegalStep`, ordinary carry calculation, and original `Lychrel196.step` retain their meanings. All paired input bands have length `extra+2`, and every band label lies in0..18 except9. Finite blocks and the center may contain9.
+The source is [REPORT_215](boundaries/multiband/global-residues-and-affine-run-growth-paper.md), section5. The new package imports the complete literal transition model from `PaperMultiBand`; its existing `Layer`, `Config`, `CoreTrim`, `LegalStep`, ordinary carry calculation, and original `Lychrel196.step` retain their meanings. All paired input bands have length `extra+2`, and every band label lies in0..18 except9. Finite blocks and the center may contain9.
 
 The proof establishes the finite state bound, run-length-independent exact palindrome test, finite literal trim enumerations, exact repeated-translation guard criterion and minimal initial reserves, coordinatewise growth criterion, and conditional all-time ordinary-orbit soundness. It does not search for or assume existence of the missing concrete closed cycle.
 

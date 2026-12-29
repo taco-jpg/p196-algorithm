@@ -2,7 +2,7 @@
 
 ## Source and complete scope
 
-This package formalizes [REPORT_201](REPORT_201.md), Theorem201.5 and its conditional ordinary-integer consequence. It uses the complete original finite template graph from `PaperBoundedTemplateGraph` and the exact closed-walk shortening theorem from `PaperClosedWalkBound`.
+This package formalizes [REPORT_201](certificates/bounded-templates/decidability-paper.md), Theorem201.5 and its conditional ordinary-integer consequence. It uses the complete original finite template graph from `PaperBoundedTemplateGraph` and the exact closed-walk shortening theorem from `PaperClosedWalkBound`.
 
 For every natural block cap `b`, including zero, retain the source quantities
 

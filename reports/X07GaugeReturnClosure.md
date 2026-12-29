@@ -16,7 +16,7 @@ N=M_hq,\qquad 0<q<H,\qquad q\equiv2\pmod9.
 $$
 Let $R_h$ reverse exactly $h$ digits, including leading zeroes. For a full-length guarded quotient, put $A=H-q$ and write its padded digits as $a_0,\ldots,a_{h-1}$, least significant first. Its signed difference word is $r_i=a_i-a_{h-1-i}$.
 
-The [X07 quotient identity](AgentX07RepunitQuotient.md) gives
+The [X07 quotient identity](dynamics/repunit-quotients/scalar-repunit-quotient-renewal.md) gives
 $$
 S(M_hq)=M_hF(q),\qquad
 F(q)=q+1+R_m(10^m-q),
@@ -27,10 +27,10 @@ A **gauge** changes paired digits of $A$ by equal amounts, or changes the centra
 
 The bridge families in this report are:
 
-- **T3:** all three-addition returns classified by [Y13](AgentY13X07Renewal.md), with endpoint $M_{h+1}\,11\cdot10^{h-1}$.
-- **T4A/T4B:** the two signed-word families in [the four-addition report](AgentX07FourStepBridges.md), including valid gauges of those words. Their widths are $h=9+10m$ and $h=13+22m$, respectively, with $m\ge0$.
+- **T3:** all three-addition returns classified by [Y13](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), with endpoint $M_{h+1}\,11\cdot10^{h-1}$.
+- **T4A/T4B:** the two signed-word families in [the four-addition report](dynamics/repunit-quotients/complement-piston-four-addition-bridges.md), including valid gauges of those words. Their widths are $h=9+10m$ and $h=13+22m$, respectively, with $m\ge0$.
 - **T5:** the full signed-word family in Section 2, with $h\ge5$.
-- **T11:** exactly the signed-word grammar $D B(a_1)\cdots B(a_b)(-\widetilde D)$ published in [Y13, Sections 2–3](AgentY13X07Renewal.md), including valid gauges. Its widths are even and at least 14. This notation does not mean every possible eleven-addition return.
+- **T11:** exactly the signed-word grammar $D B(a_1)\cdots B(a_b)(-\widetilde D)$ published in [Y13, Sections 2–3](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), including valid gauges. Its widths are even and at least 14. This notation does not mean every possible eleven-addition return.
 
 The T4A/T4B source reference was read at commit [`9de8ceca325344b6f67fad0c02ca8c6cee2903db`](https://github.com/taco-jpg/p196-algorithm/commit/9de8ceca325344b6f67fad0c02ca8c6cee2903db). The T3/T11 reference was already present at `9959500fc224934d808725feff52f5175b6bdf1d`.
 
@@ -141,7 +141,7 @@ with every term nonpalindromic. The returned quotient satisfies $7099999994\equi
 
 Define an edge $T_i\to T_j$ to mean: take an endpoint of $T_i$, follow its guarded scalar continuation until its **first subsequent exit**, and require that last guarded input to be a source of $T_j$. Zero intervening guarded additions are allowed. Unknown unguarded excursions are outside this graph.
 
-An integer cannot have two different guarded exponents. This is already the repunit-divisor bound in [the first-exit report, Section 1](AgentY13FirstExitRepunitRigidity.md): if $k>h$ and $g=\gcd(h,k)$, then $M_k\mid M_hq$ implies $(M_k/M_g)\mid q$, whereas $M_k/M_g>10^{k-g}\ge10^h>q$. Thus relabeling a still-guarded integer at another exponent cannot evade the graph definition. This is an existing lemma, not a new result of this report.
+An integer cannot have two different guarded exponents. This is already the repunit-divisor bound in [the first-exit report, Section 1](dynamics/repunit-quotients/repunit-quotient-three-step-return.md): if $k>h$ and $g=\gcd(h,k)$, then $M_k\mid M_hq$ implies $(M_k/M_g)\mid q$, whereas $M_k/M_g>10^{k-g}\ge10^h>q$. Thus relabeling a still-guarded integer at another exponent cannot evade the graph definition. This is an existing lemma, not a new result of this report.
 
 The following necessary entrance conditions suffice:
 
