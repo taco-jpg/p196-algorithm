@@ -1,7 +1,7 @@
-# Fixed NEXT2 over admitted138
+# Fixed eight-module low/high return preparation
 
-Current executable preparation selects TenFourSixteenNineReturnFrontier and TenFourSixteenNineFiveExitSelection: two modules, three endpoints and six strict native stages. All138 admitted providers are restored import-only; the five accepted modules from run52400079200 are never rebuilt or replayed.
+This inactive packet selects eight new modules, nineteen complete endpoints and twenty-four prospective strict stages over139 already accepted import-only providers. The139 consist of the literal138 baseline plus previously received Task33. Its original124 context is checked pairwise against selected138.
 
-The immutable DATA parent is 10bf0d8a0dd1b85472801b4a7e12f6fcf8b9ffc7. Current executable identity will be bound in an additive child; two distinct non-author current controls remain required. The five activation fields in scope.json remain unarmed. Native acceptance for both targets is pending.
+The new runtime preserves the literal strict native stage, every historical restorer, all111 physical destinations and all683 old cache entries. The current cache has719 addresses,187 original commits and61 opaque entries; the one new Task33 object is linked from its existing Git blob without a body read.
 
-PROGRAM_DELTA.json contains complete reversible code/workflow frames. METADATA_DELTA.json records nine exact semantic pairs and the compact641+42 cache recipe. All original/archive/parser/native/ref actions are zero in this preparation. Legacy controls and prior construction snapshots under INHERITANCE.json are historical evidence only.
+Current source/audit bodies remain literal to the eight independently reviewed origins. The separately accepted NEXT2 providers are not dependencies and are not rebuilt. PROGRAM_DELTA.json supplies every full forward/inverse frame. Current controls must bind the actual executable core after publication; historical controls and this author report do not approve activation. Root exclusively owns activation and future native/original/parser/artifact intake.
