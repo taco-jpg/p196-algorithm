@@ -1,0 +1,121 @@
+import U18WidthProof
+
+/-! The exact eight-ancestor U18 family cannot be extended through its
+specified initial folded row by another physical predecessor. This excludes
+that row from the actual196 orbit, not the whole U18 branch. -/
+namespace P196.Direct196Nongrowth.U18Preimage599
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts Fusion196.ArithmeticConflict622
+open P196.Direct196Nongrowth.U18WidthFamily599
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1000000
+
+private def r0 : List State := [initial 0,initial 1]
+private def r1 : List State :=
+  [⟨1,1,0,0,true⟩,⟨1,1,1,1,true⟩]
+private def r2 : List State :=
+  [⟨1,0,0,3,true⟩,⟨1,0,1,4,true⟩,⟨1,1,0,2,true⟩,⟨1,1,1,3,true⟩]
+private def r3 : List State :=
+  [⟨1,0,0,9,true⟩,⟨1,1,0,8,true⟩,⟨1,1,1,9,true⟩]
+private def r4 : List State :=
+  [⟨1,0,0,5,true⟩,⟨1,0,1,6,true⟩,⟨1,1,0,4,true⟩,⟨1,1,1,5,true⟩]
+private def r5 : List State := [⟨1,0,1,0,true⟩]
+
+private def checkRule (a b : List State) (y : Nat) : Bool :=
+  a.all fun s => (List.range 19).all fun q =>
+    (List.range 2).all fun k =>
+      decide (Transition s q (nextState s q k) →
+        emit s q k = y → nextState s q k ∈ b)
+
+private theorem rule_sound {a b : List State} {y q : Nat} {s t : State}
+    (hc : checkRule a b y = true) (hs : s∈a)
+    (ht : Transition s q t) (he : emit s q t.high = y) : t∈b := by
+  have hq : q<19 := by have := ht.1; omega
+  have hb : t.high<2 := by have := ht.2.2.1; omega
+  have hnext : t=nextState s q t.high := ht.2.2.2.2
+  have h := List.all_eq_true.mp hc s hs
+  have h := List.all_eq_true.mp h q (List.mem_range.mpr hq)
+  have h := List.all_eq_true.mp h t.high (List.mem_range.mpr hb)
+  have h := of_decide_eq_true h
+  rw [← hnext] at h
+  exact h ht he
+
+private theorem c01 : checkRule r0 r1 1 = true := by decide
+private theorem c12 : checkRule r1 r2 4 = true := by decide
+private theorem c23 : checkRule r2 r3 12 = true := by decide
+private theorem c34 : checkRule r3 r4 14 = true := by decide
+private theorem c45 : checkRule r4 r5 15 = true := by decide
+private theorem c56 : checkRule r5 [] 15 = true := by decide
+
+private theorem no_path_six {L : Nat} {q : Nat → Nat} {p : Nat → State}
+    (hp : Accepts L q p) (hL : 6≤L/2)
+    (h0 : emit (p 0) (q 0) (p 1).high=1)
+    (h1 : emit (p 1) (q 1) (p 2).high=4)
+    (h2 : emit (p 2) (q 2) (p 3).high=12)
+    (h3 : emit (p 3) (q 3) (p 4).high=14)
+    (h4 : emit (p 4) (q 4) (p 5).high=15)
+    (h5 : emit (p 5) (q 5) (p 6).high=15) : False := by
+  have s0 : p 0∈r0 := by
+    obtain ⟨h,hb,he⟩ := hp.1
+    have hh : h=0 ∨ h=1 := by omega
+    rcases hh with rfl | rfl <;> simp [r0,he]
+  have s1 := rule_sound c01 s0 (hp.2.1 0 (by omega)) h0
+  have s2 := rule_sound c12 s1 (hp.2.1 1 (by omega)) h1
+  have s3 := rule_sound c23 s2 (hp.2.1 2 (by omega)) h2
+  have s4 := rule_sound c34 s3 (hp.2.1 3 (by omega)) h3
+  have s5 := rule_sound c45 s4 (hp.2.1 4 (by omega)) h4
+  have s6 := rule_sound c56 s5 (hp.2.1 5 (by omega)) h5
+  simp at s6
+
+theorem no_next_six_prefix (L : Nat) (q : Nat → Nat)
+    (ha : Admissible L q) (hL : 12≤L)
+    (h0 : nextColumns q L 0=1) (h1 : nextColumns q L 1=4)
+    (h2 : nextColumns q L 2=12) (h3 : nextColumns q L 3=14)
+    (h4 : nextColumns q L 4=15) (h5 : nextColumns q L 5=15) : False := by
+  apply no_path_six (actual_accepts L q ha) (by omega)
+  · exact (actual_emit L q ha 0 (by omega)).trans h0
+  · exact (actual_emit L q ha 1 (by omega)).trans h1
+  · exact (actual_emit L q ha 2 (by omega)).trans h2
+  · exact (actual_emit L q ha 3 (by omega)).trans h3
+  · exact (actual_emit L q ha 4 (by omega)).trans h4
+  · exact (actual_emit L q ha 5 (by omega)).trans h5
+
+theorem no_physical_predecessor (n : Nat) (w : Word) :
+    ¬ Step w (family n) := by
+  rintro ⟨L,q,ha,_,he⟩
+  have hw := congrArg width he
+  rw [fold_width,(widths n).1] at hw
+  have hL : 12≤L := by
+    unfold nextWidth at hw
+    split at hw <;> omega
+  have hpair := congrArg Word.pairs he
+  have hc (i : Nat) (hi : i<6) :
+      nextColumns q L i = (family n).pairs.getD i 0 := by
+    have hi' : i<nextWidth q L/2 := by omega
+    rw [← hpair]
+    simp [foldPrefix,List.getD_eq_getElem?_getD,hi']
+  apply no_next_six_prefix L q ha hL
+  · simpa [family_shape] using hc 0 (by decide)
+  · simpa [family_shape] using hc 1 (by decide)
+  · simpa [family_shape] using hc 2 (by decide)
+  · simpa [family_shape] using hc 3 (by decide)
+  · simpa [family_shape] using hc 4 (by decide)
+  · simpa [family_shape] using hc 5 (by decide)
+
+theorem actual196_ne_family (t n : Nat) : row t ≠ family n := by
+  intro he
+  cases t with
+  | zero =>
+    have hz : row 0 = ⟨[7],some 18⟩ := by decide
+    have h := congrArg (fun w : Word => w.pairs.head?) he
+    simp [hz,family_shape] at h
+  | succ t =>
+    apply no_physical_predecessor n (row t)
+    refine ⟨W t,Q t,Fusion196.OrbitCuts.legal t,rfl,?_⟩
+    exact he
+
+end P196.Direct196Nongrowth.U18Preimage599
