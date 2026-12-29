@@ -1,0 +1,209 @@
+import OpposedT10Scalar
+namespace Fusion196.OpposedT10HalfPeriod
+open DecimalDigits DecimalMass FoldedDecimal
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralNormalizedCycle
+open Native610.SixTemporalInterior (A toggle toggle_twice)
+open Native610.OppositeCharge
+open Fusion196.OpposedOuterFusion (Left FusionCondition)
+open Fusion196.OpposedFusionCharge (netA netB growthStock chargeAt charge_conserved_mod3)
+open Fusion196.OpposedT10Scalar (T10_both_positive_local_obligation)
+open Fusion196.OpposedT8Scalar (clockPath)
+open Fusion196.OpposedT8ShortSeparator (shortWords shortWords_complete localIterWord rawLeftAt rawRightAt)
+open Fusion196.OuterSeparatorFusion (stock)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option maxHeartbeats 1200000
+
+def halfClock : List Nat := [0,0,0,1,1]
+def doubledClock : List Nat := halfClock++halfClock
+def clock5 (j : Nat) : Nat := if j%5<3 then 0 else 1
+
+theorem clock_totals : wordSum clock5 5=2 ∧ wordSum clock5 10=4 := by decide +kernel
+
+/-- Odd phase exchange reverses the sign of raw separator charge
+modulo3, since both stable backgrounds are divisible by3. This
+uses only the phase-adjusted charge conservation already proved
+for the original local patch. -/
+theorem flip_sum_mod3 (x : Nat) (s u : List Nat) (hx : A x)
+    (h : phaseCharge (toggle x) u%3=phaseCharge x s%3) :
+    (s.sum+u.sum)%3=0 := by
+  rcases hx with rfl|rfl <;> simp [phaseCharge,phaseSign,relativeMass,toggle] at h <;> omega
+
+theorem nonzero_half_sum_distinct (x : Nat) (s u : List Nat) (hx : A x)
+    (h : phaseCharge (toggle x) u%3=phaseCharge x s%3)
+    (hc : phaseCharge x s%3≠0) : u.sum%3≠s.sum%3 := by
+  have hm := flip_sum_mod3 x s u hx h
+  intro he
+  rcases hx with rfl|rfl <;>
+    simp [phaseCharge,phaseSign,relativeMass,toggle] at hc <;> omega
+
+/-- A charged odd half-period can never return to a separator
+with unchanged charge sum mod3. Literal half-return, reversal,
+permutation and stable-only padding all preserve that sum mod3. -/
+theorem trace_half_charge_obstruction (x : Nat→Nat) (s : Nat→List Nat) (g l r : Nat→Nat)
+    (h : Native610.OppositeCharge.Trace x s g l r 10) (hc : phaseCharge (x 0) (s 0)%3≠0) :
+    x 5=toggle (x 0) ∧ ((s 0).sum+(s 5).sum)%3=0 ∧
+      (s 5).sum%3≠(s 0).sum%3 := by
+  have hx := (h 0 (by omega)).1
+  have hp := trace_phase_orientation x s g l r 10 h 5 (by omega)
+  simp at hp
+  have hh := trace_phase_mod3 x s g l r 10 h 5 (by omega)
+  rw [hp] at hh
+  exact ⟨hp,flip_sum_mod3 (x 0) (s 0) (s 5) hx hh,nonzero_half_sum_distinct _ _ _ hx hh hc⟩
+
+/-- Half-period exact raw width and signed absolute cut shift.
+Full both-positive target L=7,R=9 fixes Δ=1, but does not force
+either half-return or equal half trims. -/
+theorem half_geometry (x : Nat→Nat) (s : Nat→List Nat) (l r : Nat→Nat)
+    (h : Native610.OppositeCharge.Trace x s clock5 l r 10) :
+    (s 5).length+wordSum l 5+wordSum r 5=(s 0).length+8 ∧
+    totalShift clock5 l 5=(wordSum l 5:Int)-3 ∧
+    etaSum clock5 l 5=2*(wordSum l 5:Int)-8 := by
+  have hw := trace_length_ledger x s clock5 l r 10 h 5 (by omega)
+  rw [clock_totals.1] at hw
+  refine ⟨by omega,?_,?_⟩
+  · unfold totalShift
+    rw [clock_totals.1]
+    omega
+  · rw [etaSum_ledger,clock_totals.1]
+    omega
+
+/-- More precise half modular balance: if Q=initial phase charge,
+then B5-Q ≡ 3(2 L5-8-5Q) mod9. -/
+theorem half_charge_mod9 (x : Nat→Nat) (s : Nat→List Nat) (l r : Nat→Nat)
+    (h : Native610.OppositeCharge.Trace x s clock5 l r 10) :
+    (phaseCharge (x 5) (s 5)-phaseCharge (x 0) (s 0)-
+      3*(2*(wordSum l 5:Int)-8-5*phaseCharge (x 0) (s 0)))%9=0 := by
+  have hh := trace_phase_mod9 x s clock5 l r 10 h 5 (by omega)
+  rw [(half_geometry x s l r h).2.2] at hh
+  exact hh
+
+private theorem wordSum_shift (f : Nat→Nat) (t n : Nat) :
+    wordSum f (t+n)=wordSum f t+wordSum (fun i=>f (t+i)) n := by
+  induction n with
+  | zero => simp [wordSum]
+  | succ n ih =>
+    rw [show t+(n+1)=t+n+1 by omega,wordSum,ih,wordSum]
+    omega
+
+private theorem wordSum_congr_prefix (f g : Nat→Nat) (n : Nat)
+    (h : ∀ i<n,f i=g i) : wordSum f n=wordSum g n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [wordSum,wordSum,ih (fun i hi=>h i (by omega)),h n (by omega)]
+
+/-- Exact conditional symmetry consequence: if the second five
+rows exchange the first five rows' raw trims (as a reflection
+would have to do), the full return has equal trims 8/8 and Δ=2,
+not the both-positive target 7/9. This does not assume the original
+patch possesses any additional reflection symmetry. -/
+theorem exchanged_half_trims (x : Nat→Nat) (s : Nat→List Nat) (l r : Nat→Nat)
+    (h : Native610.OppositeCharge.Trace x s clock5 l r 10) (hret : s 10=s 0)
+    (hcross : ∀ j<5,l (5+j)=r j ∧ r (5+j)=l j) :
+    wordSum l 10=8 ∧ wordSum r 10=8 ∧ totalShift clock5 l 10=2 := by
+  have hL := wordSum_shift l 5 5
+  have hR := wordSum_shift r 5 5
+  change wordSum l 10=_ at hL
+  change wordSum r 10=_ at hR
+  rw [wordSum_congr_prefix _ r 5 (fun j hj=>(hcross j hj).1)] at hL
+  rw [wordSum_congr_prefix _ l 5 (fun j hj=>(hcross j hj).2)] at hR
+  have hw := trace_length_ledger x s clock5 l r 10 h 10 (by omega)
+  rw [hret,clock_totals.2] at hw
+  unfold totalShift
+  rw [clock_totals.2]
+  exact ⟨by omega,by omega,by omega⟩
+
+def shortChargeOne (x : Nat) : List (List Nat) :=
+  shortWords.filter (fun s=>decide (s.head?≠some x ∧ s.getLast?≠some (toggle x) ∧ phaseCharge x s%3=1))
+
+theorem short_count : (shortChargeOne 6).length=6 ∧ (shortChargeOne 12).length=6 := by decide +kernel
+
+/-- Twelve exact finite raw local replays total, no clipping of
+ANY intermediate width. All charged canonical initial widths
+<=1 end above width6 after the ten prescribed steps. -/
+theorem short6 : (shortChargeOne 6).all (fun s=>decide (7≤(localIterWord 6 s doubledClock).length))=true := by decide +kernel
+theorem short12 : (shortChargeOne 12).all (fun s=>decide (7≤(localIterWord 12 s doubledClock).length))=true := by decide +kernel
+
+theorem short_initial_exclusion (x : Nat) (s : List Nat)
+    (hx : A x) (h : s.length≤1) (hs : ∀ a∈s,a≤18)
+    (hL : s.head?≠some x) (hR : s.getLast?≠some (toggle x)) (hc : phaseCharge x s%3=1) :
+    7≤(localIterWord x s doubledClock).length ∧ localIterWord x s doubledClock≠s := by
+  have hm : s∈shortChargeOne x :=
+    List.mem_filter.mpr ⟨shortWords_complete s h hs,decide_eq_true_eq.mpr ⟨hL,hR,hc⟩⟩
+  have hf : 7≤(localIterWord x s doubledClock).length := by
+    rcases hx with rfl|rfl
+    · exact decide_eq_true_eq.mp (List.all_eq_true.mp short6 _ hm)
+    · exact decide_eq_true_eq.mp (List.all_eq_true.mp short12 _ hm)
+  exact ⟨hf,fun he=>by rw [he] at hf;omega⟩
+
+/-- Original canonical fused candidate for this PARTICULAR clock
+cannot have initial separator width <=1. Actual outer legality
+and return would still need independent verification. -/
+theorem fused_no_short_start (q : Left) (R : Agent107.FoldedTransducer.Word) (S : Nat→List Nat)
+    (b c : Nat→Nat) (h : FusionCondition q R S b c 10)
+    (ha : 0<netA q b 10) (hb : 0<netB q R c 10) (hG : growthStock q 10=4)
+    (hclock : clockPath q 0 10=doubledClock)
+    (hcanon : ∀ j≤10,(S j).head?≠some (leftAt q j).2 ∧
+      (S j).getLast?≠some (toggle (leftAt q j).2)) : 1<(S 0).length := by
+  by_cases hh : (S 0).length≤1
+  · obtain ⟨_,_,_,_,hQ,he,_,_⟩ := T10_both_positive_local_obligation q R S b c h ha hb hG hcanon
+    rw [hclock] at he
+    change phaseCharge q.2 (S 0)%3=1 at hQ
+    have hc := hcanon 0 (by omega)
+    exact False.elim ((short_initial_exclusion q.2 (S 0) h.1.2.2.1 hh
+      (h.2.1.2.1 0 (by omega)).1 hc.1 hc.2 hQ).2 he)
+  · omega
+
+
+/-- Actual opposed fused half-phase consumer. No canonical seam
+assumption: the padded charge theorem already covers negative
+effective trims. For any both-positive T10/G4 fusion, even
+without fixing its clock, raw separator sums differ modulo3 at
+the odd half-period; in particular neither literal nor reflected
+half-return is possible. -/
+theorem fused_half_charge_obstruction (q : Left) (R : Agent107.FoldedTransducer.Word) (S : Nat→List Nat)
+    (b c : Nat→Nat) (h : FusionCondition q R S b c 10)
+    (ha : 0<netA q b 10) (hb : 0<netB q R c 10) (hG : growthStock q 10=4) :
+    (S 5).sum%3≠(S 0).sum%3 ∧ S 5≠S 0 ∧ S 5≠(S 0).reverse := by
+  have hx := h.1.2.2.1
+  have hp := h.1.2.1
+  have hQ := (Fusion196.MixedPositiveGainBoundary.fusion_G4_gains q R S b c 10 h ha hb hG).2.2
+  have hc : phaseCharge q.2 (S 0)%3≠0 := by
+    change ((10:Int)*phaseCharge q.2 (S 0))%3=1 at hQ
+    omega
+  have hproj := normAt_left_project (Fusion196.OpposedOuterFusion.leftSample q) hp hx 5
+  change leftState (normAt (Fusion196.OpposedOuterFusion.leftSample q) 5)=leftAt q 5 at hproj
+  have hphase : (leftAt q 5).2=toggle q.2 := by
+    rw [←congrArg Prod.snd hproj]
+    change (normAt (Fusion196.OpposedOuterFusion.leftSample q) 5).symbol=_
+    rw [Fusion196.LiteralNormalizedCycleLedger.normAt_symbol_parity _ hp hx 5]
+    simp
+    exact (Fusion196.MixedPeriodTwo.toggle_agree q.2 hx).symm
+  have hh := charge_conserved_mod3 q S b c 10 h.1 h.2.1 5 (by omega)
+  change phaseCharge (leftAt q 5).2 (S 5)%3=phaseCharge q.2 (S 0)%3 at hh
+  rw [hphase] at hh
+  have hn := nonzero_half_sum_distinct q.2 (S 0) (S 5) hx hh hc
+  refine ⟨hn,?_,?_⟩
+  · intro he
+    exact hn (by rw [he])
+  · intro he
+    exact hn (by rw [he,Native610.OppositeCharge.list_sum_reverse])
+
+#print axioms clock_totals
+#print axioms flip_sum_mod3
+#print axioms nonzero_half_sum_distinct
+#print axioms trace_half_charge_obstruction
+#print axioms half_geometry
+#print axioms half_charge_mod9
+#print axioms exchanged_half_trims
+#print axioms short_count
+#print axioms short6
+#print axioms short12
+#print axioms short_initial_exclusion
+#print axioms fused_no_short_start
+#print axioms fused_half_charge_obstruction
+end Fusion196.OpposedT10HalfPeriod
