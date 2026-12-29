@@ -1,0 +1,58 @@
+import LiteralCenterOverlapSharp
+import LiteralCenterSharpControl
+namespace Fusion196.LiteralCenterOverlapSharpControl
+open Agent107.FoldedTransducer Agent107.FoldedDFA Fusion196.PhysicalLanguage Fusion196.PrefixHorizon Fusion196.LiteralCofinalSeamRealization
+open Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralCenterOverlap Fusion196.LiteralCenterOverlapSharp Fusion196.LiteralTerminalGapBudget Fusion196.LiteralHeadExceptionDensity Native610.OppositeVirtual
+open Fusion196.LiteralSuffixCenterTransfer
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 6000
+
+/-- Any complete 3-positive episode with exactly two terminal losses and
+one overlap is physically constrained to the forced outer head trajectory
+and one of the two precise center/carry trajectories. -/
+theorem optimal_three_episode_shape (outside : Bool) (row : Row) (t : Nat)
+    (hpre : charge outside row t=0) (hpost : charge outside row (t+4)=0)
+    (h : ∀ d<3,charge outside row (t+d+1)=1)
+    (hl : timeSum (fun d=>terminalLoss row (t+d)) 4=2)
+    (ho : timeSum (fun d=>coincidence outside row (t+d)) 4=1) :
+    (rowOrbit row (t+1)).col 0=3∧(rowOrbit row (t+2)).col 0=6∧(rowOrbit row (t+3)).col 0=12∧
+    ((terminalLabel row (t+1)=6∧terminalLabel row (t+2)=12∧terminalLabel row (t+3)=6∧
+      centerAt row (t+1)=8∧centerAt row (t+2)=16∧centerAt row (t+3)=14)∨
+    (terminalLabel row (t+1)=12∧terminalLabel row (t+2)=6∧terminalLabel row (t+3)=12∧
+      centerAt row (t+1)=10∧centerAt row (t+2)=2∧centerAt row (t+3)=4)) := by
+  have hs:=complete_charge_episode outside row t 3 (by decide) hpre (by simpa [Nat.add_assoc] using hpost) h
+  have hp (d : Nat) (hd : d<3) : charge outside row (t+1+d)=1 := by
+    rw [show t+1+d=t+d+1 by omega]
+    exact h d hd
+  have hao : timeSum (fun d=>coincidence outside row (t+1+d)) 3=1 := by
+    simp [timeSum,coincidence,hpre,Nat.add_assoc] at ho ⊢
+    exact ho
+  have h0 : terminalLoss row (t+1)=0 := by
+    simp only [timeSum,Nat.zero_add,Nat.add_zero] at hl
+    omega
+  have h1 : terminalLoss row (t+2)=0 := by
+    simp only [timeSum,Nat.zero_add,Nat.add_zero] at hl
+    omega
+  have hh:=triple_single_overlap_head_path outside row (t+1) hp hao
+  have hc:=triple_good_charge_center_cases outside row (t+1) hp
+    ((terminal_loss_zero_iff _ _).mp h0) ((terminal_loss_zero_iff _ _).mp (by simpa [Nat.add_assoc] using h1))
+  rw [show t+1+1=t+2 by omega,show t+1+2=t+3 by omega] at hh hc
+  exact ⟨hh.1,hh.2.1,hh.2.2,hc⟩
+
+def overlapWord : Word := ⟨[12,9,14,11,13],none⟩
+theorem overlap_physical : Physical overlapWord := by simp [overlapWord,Physical,PrefixValid,Agent107.FoldedDFA.Encoding.CenterValid]
+def overlapRow : Row := wordRow overlapWord overlap_physical
+
+/-- The closed overlap coefficient is optimal, not merely an artifact of
+the pigeonhole bound: C=3, actual bad terminal losses=2, actual overlap=1
+for both indicators on a genuine original physical row. -/
+theorem actual_overlap_sharp : ∀ outside : Bool,
+    charge outside overlapRow 0=0∧charge outside overlapRow 4=0∧
+    timeSum (fun d=>charge outside overlapRow d) 5=3∧
+    timeSum (fun d=>terminalLoss overlapRow d) 4=2∧
+    timeSum (fun d=>coincidence outside overlapRow d) 5=1 := by
+  intro outside
+  cases outside <;> decide
+
+end Fusion196.LiteralCenterOverlapSharpControl
