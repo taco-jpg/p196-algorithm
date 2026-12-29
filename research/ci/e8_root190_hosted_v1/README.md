@@ -1,9 +1,9 @@
-# P196 original D4 remaining certificate gate
+# Original Tree5 typed partition native gate
 
-This activation covers the exact147011 unverified D4 indices through1299 new targets:1152 finite leaves 和147 typed join facades. The earlier805 admitted modules covering90432 distinct indices are reused.
+The86-target sequence uses82 new transparent typed subtree helpers, the exact five-API original Tree5 facade, 和 the three unchanged previously blocked Production5/64/1024 modules. Expanding the helpers reconstructs the original1462799-byte source. No new inverse premise is assumed.
 
-The20 independent jobs contain the six-target repair of the observed Source072896 memory failure,25 genuinely unattempted original targets, 和 the unchanged1268-row remainder. All selected source pins are fixed in plan.json. Restore221 reuses442 exact source/object descriptors; only two recovered original objects use the already supported zlib-base64 transport. Logical whole-object GETs for those two are forbidden.
+Source 和 control independent review b6c41f59fd4ae4f76f1a49551bcd97d19f7bdb2d closes870 checks. The prior original monolithic Tree5 hit its1200 CPU-second cap; that failure remains preserved. Each new module still requires strict Lean4.19.0, official unchanged-object kernel replay 和 imported endpoint/axiom audit. Only propext,Classical.choice,Quot.sound are allowed. Native success is pending.
 
-Every new target must pass strict Lean4.19.0 compilation, original official same-object kernel replay, 和 imported endpoint/full-type/axiom audit. Allowed axioms are propext,Classical.choice,Quot.sound. Per-stage CPU1200s,wall1260s,8GiB,one CPU/thread remain unchanged. The enclosing native step is90 minutes 和 job205 minutes, with unchanged bounded quota policy. Controller08 retains already computed canonical tree metadata.
+The original248 accepted providers are reused byte-for-byte. Controller08/Gate02,1CPU/thread,8GiB,1200CPU/1260wall limits 和205-minute job/90-minute native envelope are unchanged. The separate D4 run52512548247 retains its exact immutable1299-target configuration.
 
-Source/control reviews confer no new mathematical acceptance. Full D4,HeadRigid7,actual196 entry 和 P196 remain open until their exact obligations are met. Complete original/current evidence 和 continuity state are under research/checkpoints/e8-prefix-certificate-recovery/continuation190/mixed1299_v3_data86.
+All85 original Data6 definition providers are now admitted; their exact metadata, final audit text parts 和 minimal184-provider Tree6 restore are archived with this activation. Definitions give zero theorem or finite-index credit. Full D4,D5,HeadRigid7 和 P196 remain unresolved.
