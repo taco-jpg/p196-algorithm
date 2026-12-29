@@ -1,0 +1,10 @@
+module.exports=function(){const reports=[];function cell(x,lo,hi,y,a,b){return x<=18&&a<=1&&b<=1&&a===Math.floor((x+lo)/10)&&hi===Math.floor((x+b)/10)&&y+10*(a+hi)===2*x+lo+b;}function test(name,bitCount,premise,conclusion){let assignments=0,eligible=0;const failures=[];for(let x=0;x<=18;x++)for(let bits=0;bits<2**bitCount;bits++){const a=Array.from({length:bitCount},(_,i)=>(bits>>i)&1);assignments++;if(premise(x,...a)){eligible++;if(!conclusion(x,...a))failures.push({x,bits:a});}}reports.push({name,assignments,eligible,counterexamples:failures.length,failures});}
+test("ng_two_eight_fourth",4,(x,a,b,l,h)=>cell(x,0,1,1+5*a+2*b,l,h),(x,a,b,l,h)=>x===10+3*a+b&&l===1&&h===1-a);
+test("growing_two_second",2,(x,u,v)=>u===Math.floor((x+v)/10)&&8===(x+1)%10+(11+u)%10,(x,u,v)=>x===6+9*u&&Math.floor((x+1)/10)===u);
+test("growing_two_third",4,(x,a,u,v,w)=>v===Math.floor((x+w)/10)&&15+2*a===(x+u)%10+(6+9*u+v)%10,(x,a,u,v,w)=>(a===0&&x===8+9*v&&Math.floor((x+u)/10)===v)||(a===1&&u===0&&v===1&&w===1&&x===9&&Math.floor((x+u)/10)===0));
+test("growing_two_low_third_fourth_impossible",3,(x,b,v,w)=>1+2*b===(x+v)%10+(8+9*v+w)%10,()=>false);
+test("growing_two_high_third_fourth",2,(x,b,t)=>1===Math.floor((x+t)/10)&&6+2*b===x%10,(x,b,t)=>x===16+2*b&&Math.floor(x/10)===1);
+test("ng_eleven_second",2,(x,l,h)=>cell(x,0,1,6,l,h),(x,l,h)=>x===13&&l===1&&h===0);
+test("ng_eleven_third",2,(x,l,h)=>cell(x,1,0,9,l,h),(x,l,h)=>x===4+5*l&&h===0);
+test("ng_eleven_fourth",4,(x,b,c,l,h)=>cell(x,c,0,16+2*b,l,h),(x,b,c,l,h)=>x===8+b-c&&l===0&&h===c);
+return{schema:"p196-new-low-exit-scalars-diagnostic-v1",status:reports.every(x=>!x.counterexamples)?"FINITE_DIAGNOSTIC_PASS_LEAN_PENDING":"COUNTEREXAMPLE",reports,assignments:reports.reduce((n,x)=>n+x.assignments,0),eligible:reports.reduce((n,x)=>n+x.eligible,0),counterexamples:reports.reduce((n,x)=>n+x.counterexamples,0),original196_computations:0,old_diagnostics_rerun:0,qualification:"One diagnostic of eight newly written scalar lemmas, x in0..18 and all listed bit parameters in0..1. This is computational evidence only; the actual-history theorem and Lean compilation are pending."};};
