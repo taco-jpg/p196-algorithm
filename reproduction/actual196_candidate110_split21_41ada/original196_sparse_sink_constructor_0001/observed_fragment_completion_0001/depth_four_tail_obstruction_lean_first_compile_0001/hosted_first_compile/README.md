@@ -1,0 +1,9 @@
+# Original196 depth-four tail obstruction: inert first compile
+
+This distinct scope prepares exactly the accepted28,044-byte combined Lean source. It retains the accepted Sink24 dependencies and compiles only P196.FoldedDFAMonitor.Original196DepthFourTailObstruction0001. The six exact audit endpoints span three namespaces; Agent104.DFASafety is an explicit common prefix, also present in genuine Root source authority. The helper assembles names from that prefix and exact bound suffixes, while the wrapper requires all six ordered full-name audit rows.
+
+Source authority: d67dd2094adbccfea81012cd334a064080d0d417. Independent source/API authority: ce38cbd2cc70ecf7b8e2a0d23fb4bd9207cf52f6. The proof source is unchanged. The universal same-length-five clause and conditional legal-word bounded-tail consequence do not certify a concrete candidate or resolve original196.
+
+The immediate operations donor is 563972a457b11d3cee96b2aa13fa7b69b062e3d8; its accepted compiler, same-object checker, credential boundary, one-shot controls and complete stdout protocol are retained by exact derivation. Limits stay120/120/60 seconds,8GiB,one thread,stack262144,fatal warnings. The borrowed audit name assembly changes explicitly for three namespaces. The metadata finalizer separately checks the exact five-field manifest source locator and the three-field plan source pin; it has never been invoked in this scope.
+
+The recorded local namespace-contract propagation omission was corrected before publication, preserving its exact beforeimage. No source parser, compiler, kernel, fresh audit, finalizer, input/transport consumer or branch operation ran. All actual tuples remain null. Independent current operations and decoder reviews, genuine Root adoption and a separately persisted execution reservation are still required.
