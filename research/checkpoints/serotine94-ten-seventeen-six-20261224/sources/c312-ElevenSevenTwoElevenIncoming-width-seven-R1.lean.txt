@@ -1,0 +1,183 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+A supplied admissible predecessor of [11,7,2+9*B] is forced to be
+nongrowing, with prefix [5,13,10+5*B] and exact SAME-row carry ports.
+The canonical caller uses two supplied representations on consecutive
+times of the SAME orbit; it makes no new canonical choice.
+The width-five B=0 boundary is retained. Only B=1 forces width at least seven.
+All transport, reflection, carry bounds and canonical APIs are imported.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+
+namespace Direct196Nongrowth.ElevenSevenTwoElevenIncoming
+
+def ElevenSevenTwoElevenIncomingData
+    (p target : Nat → Nat) (L N B : Nat) : Prop :=
+  Admissible L p ∧ Admissible N target ∧ PhysicalStep p target L N ∧
+  B ≤ 1 ∧ Prefix target N 11 7 (2 + 9 * B) ∧
+  carry p L = 0 ∧ N = L ∧ 5 ≤ L ∧
+  Prefix p L 5 13 (10 + 5 * B) ∧
+  carry p 1 = 0 ∧ carry p 2 = 1 ∧ carry p 3 = 1 ∧
+  carry p (L - 1) = 1 ∧ carry p (L - 2) = 1 ∧
+  carry p (L - 3) = 1 - B ∧
+  (B = 1 → 7 ≤ L)
+
+def CanonicalElevenSevenTwoElevenIncomingData
+    (n : Nat) (d e : Nat → Nat) (N L B : Nat) : Prop :=
+  4 ≤ n ∧
+  Canonical (orbit 196 n) d N ∧
+  Canonical (orbit 196 (n - 1)) e L ∧
+  (n - 1) + 1 = n ∧
+  ElevenSevenTwoElevenIncomingData (columnSum e L) (columnSum d N) L N B
+
+private theorem growing_eleven_head_impossible
+    (X K : Nat) (_low : K = X / 10)
+    (_emission : 11 + 10 * K = X + 1) : False := by
+  omega
+
+private theorem nongrowing_eleven_head
+    (X K H : Nat) (_bound : X ≤ 18) (_bit : H ≤ 1)
+    (_low : K = X / 10) (_high : 0 = (X + H) / 10)
+    (_emission : 11 = X % 10 + (X + H) % 10) :
+    X = 5 ∧ K = 0 ∧ H = 1 := by
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem nongrowing_seven_second
+    (X K H : Nat) (_bound : X ≤ 18) (_bit : H ≤ 1)
+    (_low : K = X / 10) (_high : 1 = (X + H) / 10)
+    (_emission : 7 = X % 10 + (X + H) % 10) :
+    X = 13 ∧ K = 1 ∧ H = 1 := by
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem nongrowing_two_eleven_third
+    (X K H B : Nat) (_bound : X ≤ 18) (_bitH : H ≤ 1)
+    (bitB : B ≤ 1) (_low : K = (X + 1) / 10)
+    (_high : 1 = (X + H) / 10)
+    (_emission : 2 + 9 * B = (X + 1) % 10 + (X + H) % 10) :
+    X = 10 + 5 * B ∧ K = 1 ∧ H = 1 - B := by
+  have modes : B = 0 ∨ B = 1 := by omega
+  rcases modes with zeroB | oneB <;>
+    exact ⟨by omega, by omega, by omega⟩
+
+theorem physical_eleven_seven_two_eleven_incoming
+    (p target : Nat → Nat) (L N B : Nat)
+    (ha : Admissible L p) (haTarget : Admissible N target)
+    (edge : PhysicalStep p target L N) (bitB : B ≤ 1)
+    (prefixTarget : Prefix target N 11 7 (2 + 9 * B)) :
+    ElevenSevenTwoElevenIncomingData p target L N B := by
+  have targetFit := prefixTarget.1
+  have zero : carry p 0 = 0 := rfl
+  have f0 := local_facts p L 0 ha ha.1
+  have lowOneLaw : carry p 1 = p 0 / 10 := by
+    simpa only [Nat.zero_add, zero, Nat.add_zero] using f0.low_eq
+  have emittedHead : nextColumns p L 0 = 11 :=
+    (edge.2 0 (by omega)).symm.trans prefixTarget.2.1
+  have bitTotal := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have nongrowing : carry p L = 0 := by
+    by_cases zeroTotal : carry p L = 0
+    · exact zeroTotal
+    · have growing : carry p L = 1 := by omega
+      have outer := next_column_overflow_outer p L ha.1 growing
+      rw [emittedHead] at outer
+      exact False.elim
+        (growing_eleven_head_impossible (p 0) (carry p 1) lowOneLaw outer)
+  have width : N = L := by
+    simpa only [nextWidth, nongrowing, ite_true] using edge.1
+  have fit : 3 ≤ L := by omega
+  have highOneBit : carry p (L - 1) ≤ 1 := by
+    simpa only [Nat.sub_zero] using f0.high_in_le
+  have highOneLaw : 0 = (p 0 + carry p (L - 1)) / 10 := by
+    simpa only [Nat.sub_zero, nongrowing] using f0.high_eq
+  have firstOut : 11 = p 0 % 10 + (p 0 + carry p (L - 1)) % 10 := by
+    simpa only [prefixTarget.2.1, zero, Nat.add_zero, Nat.sub_zero] using
+      (physical_nongrowth p target L N 0 edge ha nongrowing (by omega))
+  have first := nongrowing_eleven_head (p 0) (carry p 1)
+    (carry p (L - 1)) f0.coefficient_le highOneBit
+    lowOneLaw highOneLaw firstOut
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have f1 := local_facts p L 1 ha (by omega)
+  have lowTwoLaw : carry p 2 = p 1 / 10 := by
+    simpa only [first.2.1, Nat.add_zero] using f1.low_eq
+  have highTwoBit : carry p (L - 2) ≤ 1 := by
+    simpa only [indexOne] using f1.high_in_le
+  have highTwoLaw : 1 = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [indexOne, first.2.2] using f1.high_eq
+  have secondOut : 7 = p 1 % 10 + (p 1 + carry p (L - 2)) % 10 := by
+    simpa only [prefixTarget.2.2.1, first.2.1, Nat.add_zero, indexOne] using
+      (physical_nongrowth p target L N 1 edge ha nongrowing (by omega))
+  have second := nongrowing_seven_second (p 1) (carry p 2)
+    (carry p (L - 2)) f1.coefficient_le highTwoBit
+    lowTwoLaw highTwoLaw secondOut
+  have f2 := local_facts p L 2 ha (by omega)
+  have lowThreeLaw : carry p 3 = (p 2 + 1) / 10 := by
+    simpa only [second.2.1] using f2.low_eq
+  have highThreeBit : carry p (L - 3) ≤ 1 := by
+    simpa only [indexTwo] using f2.high_in_le
+  have highThreeLaw : 1 = (p 2 + carry p (L - 3)) / 10 := by
+    simpa only [indexTwo, second.2.2] using f2.high_eq
+  have thirdOut : 2 + 9 * B =
+      (p 2 + 1) % 10 + (p 2 + carry p (L - 3)) % 10 := by
+    simpa only [prefixTarget.2.2.2, second.2.1, indexTwo] using
+      (physical_nongrowth p target L N 2 edge ha nongrowing (by omega))
+  have third := nongrowing_two_eleven_third (p 2) (carry p 3)
+    (carry p (L - 3)) B f2.coefficient_le highThreeBit bitB
+    lowThreeLaw highThreeLaw thirdOut
+  have prefixP : Prefix p L 5 13 (10 + 5 * B) :=
+    ⟨fit, first.1, second.1, third.1⟩
+  have fitFive : 5 ≤ L :=
+    prefix_width_ge_five p L 5 13 (10 + 5 * B) ha prefixP
+      (by omega) (by omega)
+  have oneSix : B = 1 → 6 ≤ L := by
+    intro oneB
+    by_cases large : 6 ≤ L
+    · exact large
+    · have five : L = 5 := by omega
+      have middle : 2 = L - 1 - 2 := by omega
+      have parity := ha.2.2.2.2 2 (by omega) middle
+      have center : p 2 = 15 := by omega
+      rw [center] at parity
+      omega
+  have oneSeven : B = 1 → 7 ≤ L := by
+    intro oneB
+    have six := oneSix oneB
+    by_cases large : 7 ≤ L
+    · exact large
+    · have sharedIndex : L - 3 = 3 := by omega
+      have lowThree : carry p 3 = 1 := third.2.1
+      have highThree : carry p 3 = 1 - B := by
+        simpa only [sharedIndex] using third.2.2
+      omega
+  exact ⟨ha, haTarget, edge, bitB, prefixTarget, nongrowing, width,
+    fitFive, prefixP, first.2.1, second.2.1, third.2.1,
+    first.2.2, second.2.2, third.2.2, oneSeven⟩
+
+theorem actual_eleven_seven_two_eleven_supplied_incoming
+    (n : Nat) (d e : Nat → Nat) (N L B : Nat)
+    (age : 4 ≤ n)
+    (canD : Canonical (orbit 196 n) d N)
+    (canE : Canonical (orbit 196 (n - 1)) e L)
+    (bitB : B ≤ 1)
+    (prefixTarget : Prefix (columnSum d N) N 11 7 (2 + 9 * B)) :
+    CanonicalElevenSevenTwoElevenIncomingData n d e N L B := by
+  have clock : (n - 1) + 1 = n := by omega
+  have nextCanD : Canonical (orbit 196 ((n - 1) + 1)) d N := by
+    simpa only [clock] using canD
+  have edge := physical_step_of_orbit 196 (n - 1) e d L N canE nextCanD
+  have haE := NormalizationBridge.canonical_admissible
+    (orbit 196 (n - 1)) e L canE
+  have haD := NormalizationBridge.canonical_admissible
+    (orbit 196 n) d N canD
+  exact ⟨age, canD, canE, clock,
+    physical_eleven_seven_two_eleven_incoming (columnSum e L)
+      (columnSum d N) L N B haE haD edge bitB prefixTarget⟩
+
+end Direct196Nongrowth.ElevenSevenTwoElevenIncoming

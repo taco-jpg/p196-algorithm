@@ -5592,6 +5592,170 @@ def direct8_runtime10_binding():
         "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 
 
+# Exact first-source proof repair; all prior direct8 runtime10 validation remains literal.
+DIRECT8_SOURCE_REPAIR_R1_SELECTION_PIN = {"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c313-direct8-runtime10-proof-R1-selection-PREPARATION_ONLY.json","blob":"51c8a155cd897db6d20f7bb87d2b18919847e87b","bytes":27187,"sha256":"af8ed0ae526cbf19cc28a2575d6723cb01f4be49ae5f6d359f6d263e8b89bd74"}
+
+def direct8_runtime10_source_repair_R1_binding():
+    global MANIFEST, DEPS, TARGETS
+    overlay = canonical239_exact_json(DIRECT8_SOURCE_REPAIR_R1_SELECTION_PIN, "direct8 first-source proof R1 selection")
+    assert overlay["schema"] == "P196_DIRECT8_RUNTIME10_SOURCE_REPAIR_R1_SELECTION_V1"
+    assert overlay["selected_first_source"]["blob"] == "88e54f8bdc9cacc5d3c94e93da7750b4cc3b0d7e"
+    assert overlay["old_first_source"]["blob"] == "696620d895784de0871ba567807a958fbd82c42c"
+    baseline = overlay["baseline"]
+    assert baseline["manifest"]["blob"] == "b9067d7b48afbaf7bb292977f0795ed0c34c01a2"
+    assert baseline["selection"] == DIRECT8_RUNTIME10_SELECTION_PIN
+    assert baseline["READY"] == DIRECT8_RUNTIME10_READY_PIN
+    old_manifest = canonical239_exact_json(baseline["manifest"], "complete previously executed direct8 manifest")
+    old_selection = canonical239_exact_json(baseline["selection"], "literal old direct8 selection")
+    assert canonical239_exact_json(baseline["READY"], "unchanged runtime10 READY") == DEPS
+    old_controls = canonical239_exact_json(baseline["controls"], "literal old direct8 controls")
+    assert old_controls["selected"]["runner"] == baseline["runner"]
+    assert old_controls["selected"]["registry"] == baseline["registry"]
+    assert old_controls["selected"]["validator"] == baseline["validator"]
+    assert old_selection["targets"] == old_manifest["targets"]
+    assert overlay["scope"] == old_selection["scope"]
+    scope = overlay["scope"]
+    assert scope["fresh_modules"] == 8 and scope["endpoints"] == 21 and scope["explicit_inputs"] == 326
+    assert scope["runtime_originals"] == 10 and scope["archives"] == 6 and scope["restore_roots"] == 3
+    assert scope["raw_intakes"] == 4 and scope["reports"] == 1
+    assert overlay["new_originals_selected"] == 0 and overlay["new_accepted_provider"] is None
+    expected_targets = json.loads(json.dumps(old_manifest["targets"]))
+    assert expected_targets[0]["module"] == "P196.Direct196Nongrowth.TwoNineEvenThirdOlderGrowth"
+    assert expected_targets[0]["source"] == overlay["old_first_source"]
+    assert expected_targets[0]["audit"] == overlay["unchanged_first_audit"]
+    expected_targets[0]["source"] = overlay["selected_first_source"]
+    assert overlay["targets"] == MANIFEST["targets"] == expected_targets
+    assert MANIFEST["targets"][1:] == old_manifest["targets"][1:]
+    assert [r["audit"] for r in MANIFEST["targets"]] == [r["audit"] for r in old_manifest["targets"]]
+    assert [r["module"] for r in MANIFEST["targets"]] == TARGETS == DEPS["selected_target_order"]
+    assert len(TARGETS) == len(set(TARGETS)) == 8
+    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"]) == 21
+    assert MANIFEST["execution"] == old_manifest["execution"] == DEPS["resource_limits"]
+    assert DEPS["modules"] and len(DEPS["modules"]) == 10 and DEPS["selected_module_count"] == 10
+
+    old_source = canonical239_exact_bytes(overlay["old_first_source"], "historical failed first source").decode("utf-8")
+    selected_source = canonical239_exact_bytes(overlay["selected_first_source"], "selected proof-only R1 first source").decode("utf-8")
+    audit = canonical239_exact_bytes(overlay["unchanged_first_audit"], "unchanged first full8/full12 audit").decode("utf-8")
+    repair = canonical239_exact_json(overlay["source_conservation"], "whole first-source proof inverse")
+    peer = canonical239_exact_json(overlay["independent_source_review"], "genuine root22 proof repair authority")
+    assert repair["old_source"] == overlay["old_first_source"] and repair["selected_source"] == overlay["selected_first_source"]
+    assert repair["unchanged_audit"] == overlay["unchanged_first_audit"]
+    assert repair["complete_old_source"] == old_source and repair["complete_selected_source"] == selected_source
+    assert repair["complete_imported_audit"] == audit and repair["resource_changes"] == []
+    before,after = repair["edit"]["before"],repair["edit"]["after"]
+    assert old_source.count(before) == selected_source.count(after) == 1
+    assert old_source.replace(before,after,1) == selected_source
+    assert selected_source.replace(after,before,1) == old_source
+    assert len(selected_source.encode("utf-8"))-len(old_source.encode("utf-8")) == repair["edit"]["delta_bytes"] == 535
+    assert peer["reviewer"] == "root" and peer["source_author"] == "verification_route"
+    assert peer["all_checks_pass"] is True and peer["check_count"] == len(peer["checks"]) == 22
+    assert all(r["pass"] is True for r in peer["checks"])
+    assert peer["source"] == overlay["selected_first_source"] and peer["old_source"] == overlay["old_first_source"]
+    assert peer["audit"] == overlay["unchanged_first_audit"] and peer["native"] == "NOT_RUN"
+
+    old_outcomes = canonical239_exact_json(overlay["saved_failure"]["outcomes"], "saved prior failed direct8 outcomes")
+    old_compile = canonical239_exact_json(overlay["saved_failure"]["compile_meta"], "saved prior first-source compile metadata")
+    canonical239_exact_bytes(overlay["saved_failure"]["compile_log"], "saved prior first-source compiler diagnostic")
+    assert old_outcomes["run_id"] == "52458735053" and old_outcomes["attempt"] == "1"
+    assert old_outcomes["mathematical_acceptance_present"] is False and old_outcomes["module_acceptances"] == []
+    assert old_outcomes["outcomes"]["GATE_OUTCOME"] == "failure"
+    assert old_compile["status"] == "failed" and old_compile["returncode"] == 1
+    assert old_compile["log_bytes"] == overlay["saved_failure"]["compile_log"]["bytes"]
+    assert old_compile["log_sha256"] == overlay["saved_failure"]["compile_log"]["sha256"]
+
+    key = "direct8_source_repair_R1"
+    assert key not in old_manifest["provenance"]
+    layer = MANIFEST["provenance"][key]
+    assert layer["schema"] == "P196_DIRECT8_RUNTIME10_SOURCE_REPAIR_R1_ACTUAL_LAYER_V1"
+    assert layer["selection_overlay"] == DIRECT8_SOURCE_REPAIR_R1_SELECTION_PIN
+    assert layer["baseline_manifest"] == baseline["manifest"] and layer["baseline_READY"] == baseline["READY"]
+    assert layer["scope"] == scope and layer["new_originals_selected"] == 0
+    controls_pin = layer["controls"]
+    controls = canonical239_exact_json(controls_pin, "current proof-only R1 controls")
+    assert controls["schema"] == "P196_DIRECT8_RUNTIME10_SOURCE_REPAIR_R1_CONTROLS_V1"
+    assert controls["selection_overlay"] == DIRECT8_SOURCE_REPAIR_R1_SELECTION_PIN
+    assert controls["baseline_controls"] == baseline["controls"] and controls["READY"] == baseline["READY"]
+    assert controls["targets"] == MANIFEST["targets"] and controls["execution"] == MANIFEST["execution"]
+    assert controls["scope"] == scope and controls["registry"] == baseline["registry"]
+    assert controls["source_authorities"] == overlay["selected_source_authorities"]
+    for name,pin in controls["selected"].items():
+        raw = canonical239_exact_bytes(pin, "exact R1 "+name)
+        if name in controls["complete_sources"]:
+            assert raw.decode("utf-8") == controls["complete_sources"][name]
+    conservation = canonical239_exact_json(controls["code_conservation"], "whole R1 controller inverse")
+    assert conservation["baseline_runner"] == baseline["runner"]
+    assert conservation["baseline_validator"] == baseline["validator"]
+    assert conservation["READY_unchanged"] == baseline["READY"] and conservation["registry_unchanged"] == baseline["registry"]
+    assert conservation["proof_loop"]["bytes"] == 3310
+    assert conservation["proof_loop"]["sha256"] == "57eb567646f59dfd1fabed3f99ae82c394cfb71ffc4a162b9bd2e1d6e4724e10"
+    assert controls["complete_sources"]["runner"].count(conservation["proof_loop"]["source"]) == 1
+    assert conservation["all_old_function_bodies_literal"] is True
+    data = canonical239_exact_json(layer["independent_DATA"], "genuine independent proof-only retry DATA")
+    assert data["all_checks_pass"] is True and data["check_count"] > 0
+    assert data.get("genuine_independent_DATA") is True or (data.get("genuine_independent_review") is True and data.get("whole_DATA") is True)
+    assert data["blocking_findings"] == [] and data["subject_corrections"] == []
+    reviewed = data.get("reviewed_output_pins") or data.get("output_pins")
+    assert reviewed["selection_overlay"] == DIRECT8_SOURCE_REPAIR_R1_SELECTION_PIN
+    assert reviewed["controls"] == controls_pin and reviewed["runner"] == controls["selected"]["runner"]
+    assert reviewed["validator"] == controls["selected"]["validator"]
+    assert reviewed["workflow_template"] == controls["selected"]["workflow_template"]
+    assert MANIFEST["provenance"]["READY"] == baseline["READY"]
+    assert MANIFEST["provenance"]["scope"] == old_manifest["provenance"]["scope"]
+    assert MANIFEST["provenance"]["current_controls"] == controls_pin
+    assert MANIFEST["provenance"]["source_inventory"] == DIRECT8_SOURCE_REPAIR_R1_SELECTION_PIN
+    assert MANIFEST["provenance"]["selected_source_reviews"] == overlay["selected_source_authorities"]
+    changed = ["current_controls","source_inventory","selected_source_reviews"]
+    assert set(layer["old_provenance_preimages"]) == set(changed)
+    recovered = dict(MANIFEST)
+    recovered["provenance"] = dict(MANIFEST["provenance"])
+    del recovered["provenance"][key]
+    for name in changed:
+        assert layer["old_provenance_preimages"][name] == old_manifest["provenance"][name]
+        recovered["provenance"][name] = layer["old_provenance_preimages"][name]
+    recovered["targets"] = old_manifest["targets"]
+    recovered["files"] = old_manifest["files"]
+    assert recovered == old_manifest
+    files = {r["path"]:r for r in MANIFEST["files"]}
+    assert len(files) == len(MANIFEST["files"])
+    gate = old_selection["gate_directory"]
+    same_pin = lambda a,b: all(a[k] == b[k] for k in ["blob","bytes","sha256"])
+    assert same_pin(files[gate+"run_gate.py"],controls["selected"]["runner"])
+    assert same_pin(files[gate+"dependency-carriers.json"],baseline["READY"])
+    assert same_pin(files[gate+"target-registry.json"],baseline["registry"])
+    assert gate+"gate_manifest.json" not in files and old_selection["workflow_alias"] not in files
+    for row in old_manifest["files"]:
+        if row["path"] != gate+"run_gate.py":
+            assert files[row["path"]] == row
+    required = [DIRECT8_SOURCE_REPAIR_R1_SELECTION_PIN,controls_pin,controls["code_conservation"],layer["independent_DATA"],
+        baseline["manifest"],baseline["READY"],baseline["controls"],baseline["selection"],baseline["runner"],baseline["registry"],
+        overlay["source_conservation"],overlay["independent_source_review"],overlay["repair_handoff"]]
+    required += list(controls["selected"].values())+list(overlay["saved_failure"].values())
+    required += [r[k] for r in MANIFEST["targets"] for k in ["source","audit"]]
+    for pin in required:
+        assert files[pin["path"]] == pin, pin["path"]
+    assert layer["selected_workflow_template"] == controls["selected"]["workflow_template"]
+
+    current_manifest,current_deps,current_targets = MANIFEST,DEPS,TARGETS
+    old_text = json.dumps(old_manifest,sort_keys=True)
+    deps_text = json.dumps(DEPS,sort_keys=True)
+    try:
+        MANIFEST,DEPS,TARGETS = old_manifest,current_deps,[r["module"] for r in old_manifest["targets"]]
+        direct8_runtime10_binding()
+    finally:
+        MANIFEST,DEPS,TARGETS = current_manifest,current_deps,current_targets
+    assert MANIFEST is current_manifest and DEPS is current_deps and TARGETS is current_targets
+    assert json.dumps(old_manifest,sort_keys=True) == old_text and json.dumps(DEPS,sort_keys=True) == deps_text
+    save("direct8-runtime10-source-repair-R1-binding.json",{
+        "status":"EXACT_FIRST_SOURCE_PROOF_REPAIR_AFTER_COMPLETE_HISTORICAL_VALIDATION",
+        "selection_overlay":DIRECT8_SOURCE_REPAIR_R1_SELECTION_PIN,"controls":controls_pin,
+        "independent_DATA":layer["independent_DATA"],"independent_source_review":overlay["independent_source_review"],
+        "baseline_manifest":baseline["manifest"],"unchanged_READY":baseline["READY"],
+        "unchanged_registry":baseline["registry"],"scope":scope,"targets":TARGETS,
+        "selected_first_source":overlay["selected_first_source"],"unchanged_first_audit":overlay["unchanged_first_audit"],
+        "new_originals_selected":0,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,
+        "no_acceptance_created_by_binding":True,"p196":"UNRESOLVED"})
+
+
 def preflight():
     match((HERE/"gate_manifest.json").read_bytes(),
       {"bytes":(HERE/"gate_manifest.json").stat().st_size,"sha256":os.environ["P196_EXPECTED_MANIFEST_SHA256"]},"manifest")
@@ -7274,7 +7438,7 @@ if __name__=="__main__":
     parser.add_argument("stage",choices=["preflight","restore","official_checker","verify","collect"])
     args=parser.parse_args()
     try:
-        direct8_runtime10_binding()
+        direct8_runtime10_source_repair_R1_binding()
         globals()[args.stage]()
     except Exception as exc:
         save(args.stage+"-failure.json",{"status":"blocked" if str(exc).startswith("LAUNCH_BLOCKED:") else "failed",

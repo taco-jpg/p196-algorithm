@@ -1,0 +1,32 @@
+(function reexecute(recipe,inputBoxes,savedOutputs,U) {
+  const memo=new Map(),inputIdentities=[],comparisons=[];
+  function seed(raw,pin,origin){
+    if(typeof raw!=="string")throw Error("Missing raw "+origin);
+    const old=memo.get(raw);
+    if(old&&(old.bytes!==pin.bytes||old.git!==pin.blob||old.sha256!==pin.sha256))throw Error("Conflicting identical-body pins");
+    memo.set(raw,{bytes:pin.bytes,git:pin.blob,sha256:pin.sha256,origin});
+  }
+  for(const [name,box] of Object.entries(inputBoxes)){
+    if(box.status!=="FULL_READBACK_EXACT"||!U.eq(box.pin,recipe.inputs[name]))throw Error("Unauthenticated input "+name);
+    seed(box.raw,box.pin,"fresh complete input readback:"+name);
+    inputIdentities.push({name,pin:box.pin,fresh_complete_identity_pass:true});
+  }
+  for(const [name,box]of Object.entries(savedOutputs)){
+    if(box.status!=="FULL_READBACK_EXACT"||!U.eq(box.pin,recipe.outputs[name]))throw Error("Unauthenticated expected output "+name);
+    seed(box.raw,box.pin,"fresh complete output readback:"+name);
+  }
+  const M={...U,
+    bytes:(s)=>memo.has(s)?memo.get(s).bytes:U.bytes(s),
+    git:(s)=>memo.has(s)?memo.get(s).git:U.git(s),
+    sha256:(s)=>memo.has(s)?memo.get(s).sha256:U.sha256(s)};
+  const outputs=eval(recipe.constructor.complete_source)(inputBoxes,M);
+  for(const[name,pin]of Object.entries(recipe.outputs)){
+    const a=outputs[name],b=savedOutputs[name];
+    if(a.raw!==b.raw||!U.eq(a.pin,pin))throw Error("Reproduction mismatch "+name);
+    comparisons.push({name,pin,byte_for_byte_pass:true,whole_git_bytes_sha_pass:true,digest_basis:"Identical whole UTF-8 bytes to fresh fully authenticated readback; by-value memo or ordinary digest on cache miss."});
+  }
+  const result=JSON.parse(outputs.author_result.raw);
+  if(result.check_count!==recipe.expected_author_checks||!result.all_checks_pass)throw Error("Author result");
+  return {inputIdentities,comparisons,author_check_count:result.check_count,all_checks_pass:true,
+    digest_memo:{key:"Complete string value, not path, object identity, prefix or claimed hash",seeded_from:"Nine fresh whole-input and nine fresh whole-output byte/Git/SHA readbacks completed before this execution",seed_count:memo.size,unverified_seeds:0,miss_policy:"Compute original integrity function",constructor_source_changed:false,all_constructor_predicates_executed:true}};
+})

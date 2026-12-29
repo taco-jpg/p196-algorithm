@@ -1,0 +1,134 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The SAME supplied predecessor of [2,16,14+3*B], B<=1, is nongrowing
+with prefix [1,8,7+B]. All low and reflected first-three carries are kept.
+The existing overflow-outer-two bound excludes growth; the existing even
+inverse is applied directly at the first two columns. Only the third scalar
+and the width-five/six carry/center collisions are new here.
+No canonical, age, width, or additional older-edge premise is introduced.
+The older canonical four-prefix [2,16,15+2*z,9+5*z+3*r] result is narrower
+and is neither reproved nor silently broadened.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+
+namespace Direct196Nongrowth.TwoSixteenFourteenSeventeenIncoming
+
+def TwoSixteenFourteenSeventeenIncomingData
+    (p target : Nat → Nat) (L N B : Nat) : Prop :=
+  Admissible L p ∧ Admissible N target ∧ PhysicalStep p target L N ∧
+  B ≤ 1 ∧ Prefix target N 2 16 (14 + 3 * B) ∧
+  6 ≤ L ∧ N = L ∧ carry p L = 0 ∧
+  Prefix p L 1 8 (7 + B) ∧
+  carry p 1 = 0 ∧ carry p 2 = 0 ∧ carry p 3 = 0 ∧
+  carry p (L - 1) = 0 ∧ carry p (L - 2) = 0 ∧
+  carry p (L - 3) = B ∧
+  (B = 1 → 7 ≤ L)
+
+private theorem nongrowing_fourteen_seventeen_third
+    (X K H B : Nat) (_bitH : H ≤ 1) (bitB : B ≤ 1)
+    (_low : K = X / 10) (_high : 0 = (X + H) / 10)
+    (_emission : 14 + 3 * B = X % 10 + (X + H) % 10) :
+    X = 7 + B ∧ K = 0 ∧ H = B := by
+  have modes : B = 0 ∨ B = 1 := by omega
+  rcases modes with zeroB | oneB <;>
+    exact ⟨by omega, by omega, by omega⟩
+
+theorem physical_two_sixteen_fourteen_seventeen_incoming
+    (p target : Nat → Nat) (L N B : Nat)
+    (ha : Admissible L p) (haTarget : Admissible N target)
+    (edge : PhysicalStep p target L N) (bitB : B ≤ 1)
+    (prefixTarget : Prefix target N 2 16 (14 + 3 * B)) :
+    TwoSixteenFourteenSeventeenIncomingData p target L N B := by
+  have targetFit : 5 ≤ N :=
+    prefix_width_ge_five target N 2 16 (14 + 3 * B) haTarget prefixTarget
+      (by omega) (by omega)
+  have widths : N = L ∨ N = L + 1 := by
+    by_cases no : carry p L = 0
+    · exact Or.inl (by simpa only [nextWidth, no, ite_true] using edge.1)
+    · exact Or.inr (by simpa only [nextWidth, if_neg no] using edge.1)
+  have fit : 4 ≤ L := by rcases widths with same | grows <;> omega
+  have outZero : nextColumns p L 0 = 2 :=
+    (edge.2 0 (by omega)).symm.trans prefixTarget.2.1
+  have outOne : nextColumns p L 1 = 16 :=
+    (edge.2 1 (by omega)).symm.trans prefixTarget.2.2.1
+  have nongrowing : carry p L = 0 := by
+    by_cases no : carry p L = 0
+    · exact no
+    · have bitTotal := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+      have growing : carry p L = 1 := by omega
+      have bound := overflow_outer_two_second_le_eleven p L ha
+        (by omega) growing outZero
+      rw [outOne] at bound
+      omega
+  have width : N = L := by
+    simpa only [nextWidth, nongrowing, ite_true] using edge.1
+  have fitFive : 5 ≤ L := by omega
+  have zero : carry p 0 = 0 := rfl
+  have first := even_no_overflow_inverse p L 0 1 ha ha.1 nongrowing zero
+    (by simpa only [Nat.sub_zero] using nongrowing)
+    (by change nextColumns p L 0 = 2; exact outZero)
+  have lowOne : carry p 1 = 0 := by
+    simpa only [Nat.zero_add] using first.2.1
+  have highOne : carry p (L - 1) = 0 := by
+    simpa only [Nat.sub_zero] using first.2.2
+  have second := even_no_overflow_inverse p L 1 8 ha (by omega)
+    nongrowing lowOne highOne
+    (by change nextColumns p L 1 = 16; exact outOne)
+  have lowTwo : carry p 2 = 0 := second.2.1
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have highTwo : carry p (L - 2) = 0 := by
+    simpa only [indexOne] using second.2.2
+  have f2 := local_facts p L 2 ha (by omega)
+  have highThreeBit : carry p (L - 3) ≤ 1 := by
+    simpa only [indexTwo] using f2.high_in_le
+  have lowThreeLaw : carry p 3 = p 2 / 10 := by
+    simpa only [lowTwo, Nat.add_zero] using f2.low_eq
+  have highThreeLaw : 0 = (p 2 + carry p (L - 3)) / 10 := by
+    simpa only [indexTwo, highTwo] using f2.high_eq
+  have thirdOut : 14 + 3 * B =
+      p 2 % 10 + (p 2 + carry p (L - 3)) % 10 := by
+    simpa only [prefixTarget.2.2.2, lowTwo, Nat.add_zero, indexTwo] using
+      (physical_nongrowth p target L N 2 edge ha nongrowing (by omega))
+  have third := nongrowing_fourteen_seventeen_third
+    (p 2) (carry p 3) (carry p (L - 3)) B
+    highThreeBit bitB lowThreeLaw highThreeLaw thirdOut
+  have lowThree : carry p 3 = 0 := third.2.1
+  have highThree : carry p (L - 3) = B := third.2.2
+  have prefixP : Prefix p L 1 8 (7 + B) :=
+    ⟨by omega, first.1, second.1, third.1⟩
+  have fitSix : 6 ≤ L := by
+    by_cases six : 6 ≤ L
+    · exact six
+    · have five : L = 5 := by omega
+      have overlap : L - 3 = 2 := by omega
+      have reflected := highThree
+      rw [overlap, lowTwo] at reflected
+      have zeroB : B = 0 := reflected.symm
+      have middle : 2 = L - 1 - 2 := by omega
+      have parity := ha.2.2.2.2 2 (by omega) middle
+      have center : p 2 = 7 := by
+        simpa only [zeroB, Nat.add_zero] using third.1
+      rw [center] at parity
+      omega
+  have oneSeven : B = 1 → 7 ≤ L := by
+    intro oneB
+    by_cases seven : 7 ≤ L
+    · exact seven
+    · have six : L = 6 := by omega
+      have overlap : L - 3 = 3 := by omega
+      have reflected := highThree
+      rw [overlap, lowThree] at reflected
+      omega
+  exact ⟨ha, haTarget, edge, bitB, prefixTarget, fitSix, width, nongrowing,
+    prefixP, lowOne, lowTwo, lowThree, highOne, highTwo, highThree, oneSeven⟩
+
+end Direct196Nongrowth.TwoSixteenFourteenSeventeenIncoming

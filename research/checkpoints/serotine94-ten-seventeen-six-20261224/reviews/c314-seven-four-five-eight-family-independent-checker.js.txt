@@ -1,0 +1,51 @@
+function(I,U){
+ const Q=[],ck=(name,v)=>Q.push({name,pass:!!v}),norm=s=>s.replace(/\s+/g," ").trim(),n=(s,x)=>s.split(x).length-1;
+ const header=(s,t)=>s.slice(s.indexOf("theorem "+t)+8+t.length,s.indexOf(":= by",s.indexOf("theorem "+t))).trim();
+ for(const[k,p]of Object.entries(I.pins)){ck(k+" bytes",U.bytes(I.raw[k])===p.bytes);ck(k+" Git",U.git(I.raw[k])===p.blob);ck(k+" SHA",U.sha256(I.raw[k])===p.sha256);}
+ const P=JSON.parse(I.raw.research),A=JSON.parse(I.raw.assessments),refs=Object.fromEntries(P.source_reference_bodies.map(r=>[r.module.split(".").pop(),r]));
+ ck("root source-only",P.author==="root"&&P.status==="SOURCE_ONLY_NOT_COMPILED");ck("transitive boundary",P.scope_boundaries.transitive_runtime_context_complete===false);
+ for(const r of P.source_reference_bodies){ck(r.module+" bytes",U.bytes(r.complete_source)===r.pin.bytes);ck(r.module+" Git",U.git(r.complete_source)===r.pin.blob);ck(r.module+" SHA",U.sha256(r.complete_source)===r.pin.sha256);}
+ const args=[["t","L","d","fit","can","prefixData"],["t","L","A","B","C","d","fit","can","bitA","bitB","bitC","prefixData"]],interfaces=[];
+ for(const [i,ep]of P.public_endpoints.entries()){
+ const name=ep.module.split(".").pop(),s=P.selected_complete_sources[name],a=P.selected_complete_audits[name],tn=ep.theorem.split(".").pop(),h=header(s,tn),m=a.match(/example\s+([\s\S]*?)\s*:=\s*([\s\S]*?)\n\s*#print axioms\s+([^\n]+)/);
+ for(const[k,raw]of [["source",s],["audit",a]]){ck(name+" "+k+" bytes",U.bytes(raw)===ep[k].bytes);ck(name+" "+k+" Git",U.git(raw)===ep[k].blob);ck(name+" "+k+" SHA",U.sha256(raw)===ep[k].sha256);}
+ ck(name+" full type",m&&norm(m[1])===norm(h));ck(name+" arity",ep.explicit_inputs===args[i].length);ck(name+" argument order",m&&norm(m[2])===tn+" "+args[i].join(" "));ck(name+" qualified query",m&&m[3].trim()===ep.theorem);ck(name+" owning import",a.startsWith("import "+ep.module+"\n"));
+ ck(name+" source-only",s.includes("SOURCE_ONLY_NOT_RUN"));ck(name+" no holes",!/\b(sorry|admit|native_decide)\b|^\s*(axiom|unsafe)\b/m.test(s));ck(name+" explicit settings",s.includes("set_option autoImplicit false")&&s.includes("set_option Elab.async false"));ck(name+" one public endpoint",n(s,"\ntheorem ")===1);
+ interfaces.push({module:ep.module,source:ep.source,audit:ep.audit,qualified_name:ep.theorem,complete_type:h,ordered_arguments:args[i],explicit_inputs:args[i].length});
+ }
+ const thin=P.selected_complete_sources.CanonicalSevenFourFive,fam=P.selected_complete_sources.CanonicalSevenFourEightFamily,basis=refs.CanonicalSevenFourOne.complete_source,ops=P.new_thin_attachment.changes,comment=P.new_thin_attachment.comment;
+ let f=basis;for(const[i,o]of ops.entries()){ck("forward span "+i,n(f,o.from)===o.count);f=f.split(o.from).join(o.to);}ck("forward comment",n(f,comment.from)===1);f=f.replace(comment.from,comment.to);ck("whole forward",f===thin);
+ let inv=thin;ck("inverse comment",n(inv,comment.to)===1);inv=inv.replace(comment.to,comment.from);for(const[i,o]of [...ops].reverse().entries()){ck("inverse span "+i,n(inv,o.to)===o.count);inv=inv.split(o.to).join(o.from);}ck("whole inverse",inv===basis);
+ ck("exact basis pin",U.eq(P.new_thin_attachment.basis,refs.CanonicalSevenFourOne.pin));
+ const smallChecks=[
+ ["kernel finite certificate","private theorem incoming_checked : pred2 [7,4,5] = [[3,12,2]] := by\n  decide +kernel"],
+ ["same predecessor","ZeroGapASecondActual.previous_columns t L d positive can"],
+ ["same admissibility","canonical_admissible _ _ _ canE"],
+ ["same image","(image_three q K L d (by omega) columns).trans prefixData"],
+ ["complete inverse API","actual_longCompatible q K 3 ha (by decide) fitK"],
+ ["inverse membership","longCompatible_mem_pred2 compatible"],
+ ["same prefix","Prefix q K 3 12 2 := ⟨fitK, first, second, third⟩"],
+ ["width from symmetry","prefix_width_ge_five q K 3 12 2 ha sourcePrefix"],
+ ["same cut","actual_three_twelve_small_impossible (t - 1) K 2 e (by omega) (by decide) canE source"]];
+ for(const[name,s]of smallChecks)ck(name,norm(thin).includes(norm(s)));
+ ck("positive before choice",thin.indexOf("actual_width_four_positive")<thin.indexOf("ZeroGapASecondActual.previous_columns"));
+ const slice=refs.Actual196FourteenSourceNineReturnSlice02.complete_source;
+ const oldTypes={
+ actual_three_twelve_small_impossible:"(t L v : Nat) (d : Nat → Nat) (hL : 4 ≤ L) (hv : v < 8) (hd : Canonical (orbit 196 t) d L) (hp : wordPrefix (columnSum d L) 3 = [3,12,v]) : False",
+ actual_seven_four_three_plus_impossible:"(t L z : Nat) (d : Nat → Nat) (hL : 5 ≤ L) (hz : z < 2) (hd : Canonical (orbit 196 t) d L) (hp : wordPrefix (columnSum d L) 3 = [7,4,3+5*z]) : False",
+ actual_seven_eight_large_impossible:"(t L v : Nat) (d : Nat → Nat) (hL : 5 ≤ L) (hvlarge : 12 ≤ v) (hd : Canonical (orbit 196 t) d L) (hp : wordPrefix (columnSum d L) 3 = [7,8,v]) : False"};
+ for(const[k,t]of Object.entries(oldTypes))ck(k+" complete old type",norm(header(slice,k))===norm(t));
+ ck("old one unchanged full6",norm(header(basis,"actual_seven_four_one_impossible"))===norm(interfaces[0].complete_type.replace("[7,4,5]","[7,4,1]")));
+ ck("old eleven Prefix type",norm(header(refs.CanonicalSevenEightEleven.complete_source,"actual_seven_eight_eleven_impossible"))===norm("(t L : Nat) (d : Nat → Nat) (fit : 4 ≤ L) (can : Canonical (orbit 196 t) d L) (prefix : Prefix (columnSum d L) L 7 8 11) : False"));
+ ck("two pending old modules",refs.CanonicalSevenFourOne.status==="SOURCE_ONLY_NOT_RUN"&&refs.CanonicalSevenEightEleven.status==="SOURCE_ONLY_NOT_RUN");
+ for(const b of ["A","B","C"])ck("bit split "+b,fam.includes("have cases"+b+" : "+b+" = 0 ∨ "+b+" = 1 := by omega"));
+ const rows=[];for(let a=0;a<2;a++)for(let b=0;b<2;b++)for(let c=0;c<2;c++){const supplier=a===0?(b===0?(c===0?"CanonicalSevenFourOne":"CanonicalSevenFourFive"):"Slice02.actual_seven_four_three_plus_impossible"):(b===0&&c===0?"CanonicalSevenEightEleven":"Slice02.actual_seven_eight_large_impossible");rows.push({A:a,B:b,C:c,prefix:[7,4+4*a,1+10*a+2*b+4*c+b*c],supplier});}
+ for(let i=0;i<8;i++)ck("bit row "+i,U.eq(rows[i],P.eight_bit_rows[i]));
+ const calls=["CanonicalSevenFourOne.actual_seven_four_one_impossible t L d (by omega) can","CanonicalSevenFourFive.actual_seven_four_five_impossible t L d (by omega) can","actual_seven_four_three_plus_impossible t L 0 d fit (by decide) can","actual_seven_four_three_plus_impossible t L 1 d fit (by decide) can","CanonicalSevenEightEleven.actual_seven_eight_eleven_impossible t L d (by omega) can","actual_seven_eight_large_impossible t L 15 d fit (by decide) can","actual_seven_eight_large_impossible t L 13 d fit (by decide) can","actual_seven_eight_large_impossible t L 18 d fit (by decide) can"];
+ let last=-1;for(const[i,c]of calls.entries()){const pos=norm(fam).indexOf(c);ck("ordered same canonical call "+i,pos>last);last=pos;}
+ ck("eight branches",n(fam,"· exact ")===8);ck("seven word calls",n(fam,"using word)")===7);ck("one Prefix call",n(fam,"using prefixData)")===1);
+ ck("no extra family choice",!fam.includes("canonical_exists")&&!fam.includes("previous_columns"));ck("whole word conversion",fam.includes("rw [wordPrefix_eq_range_map]")&&fam.includes("rw [prefixData.2.1, prefixData.2.2.1, prefixData.2.2.2]"));
+ ck("fourteen assessments",A.assessments.length===14&&A.assessments.every(x=>x.status.startsWith("PASS")));
+ const F=Q.filter(x=>!x.pass);
+ return{schema:"R94_C314_SEVEN_FOUR_FIVE_EIGHT_FAMILY_INDEPENDENT_REVIEW_V1",reviewer:"proof_inventory",source_author:"root",genuine_independent_review:true,status:F.length?"BLOCKED":"SOURCE_API_REVIEW_PASS_NATIVE_NOT_RUN",all_checks_pass:!F.length,check_count:Q.length,checks:Q,blocking_findings:F,subject_corrections:[],assessment_count:A.assessments.length,assessments:A.assessments,subjects:{research:I.pins.research,new_endpoints:P.public_endpoints,references:P.source_reference_bodies.map(x=>({module:x.module,pin:x.pin,status:x.status}))},complete_public_interfaces:interfaces,whole_source_forward_inverse_exact:f===thin&&inv===basis,computed_eight_rows:rows,input_pins:I.pins,scope_boundaries:{transitive_runtime_context_complete:false,native_execution:false,donor_proof_reexecution:false,original_endpoint_calls:0,opaque_acquisitions:0,ref_actions:0},authorship_disclosures:A.disclosures};
+}
