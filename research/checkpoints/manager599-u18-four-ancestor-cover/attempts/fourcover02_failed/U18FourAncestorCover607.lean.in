@@ -1,0 +1,325 @@
+import U18WidthProof
+import U18FourInverseLanguage607
+import P196.Agent117P2641.Agent124FastPred
+
+/-! SOURCE DRAFT. Five complete proof bodies for the proposed uniform physical
+four-ancestor cover. Native verification has not run. -/
+namespace P196.Direct196Nongrowth.U18FourCover607
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts Fusion196.ArithmeticConflict622
+open P196.Direct196Nongrowth.U18WidthFamily599
+open P196.Direct196Nongrowth.U18FourInverse607
+open SevenColumnProjection
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1000000
+set_option autoImplicit false
+set_option Elab.async false
+
+def before1 (n : Nat) : Word :=
+  ⟨[5,13,18,15,11] ++ List.replicate (n+7) 12,none⟩
+def before2 (n : Nat) : Word :=
+  ⟨[2,16,18,17,5] ++ List.replicate (n+7) 6,none⟩
+def before3 (n : Nat) : Word :=
+  ⟨[1,8,9,8] ++ List.replicate (n+8) 12,none⟩
+
+def AncestorForm (n : Nat) (w : Word) : Prop :=
+  ∃ a b xs, w = ⟨[10,a,b] ++ xs,some 6⟩ ∧
+    (a = 7 ∨ a = 16) ∧ (b = 2 ∨ b = 11) ∧
+    xs.length = n+8 ∧ BinaryTail xs
+
+private theorem segment_part (q : Nat → Nat) (a m : Nat) :
+    segment q a m = part q a m := by
+  induction m generalizing a with
+  | zero => rfl
+  | succ m ih => rw [segment,part_cons,ih]
+
+private theorem prefix_part (q : Nat → Nat) (m : Nat) :
+    wordPrefix q m = part q 0 m := segment_part q 0 m
+
+private theorem segment_length (q : Nat → Nat) (a m : Nat) :
+    (segment q a m).length = m := by
+  rw [segment_part]
+  exact part_length q a m
+
+private theorem segment_append (q : Nat → Nat) (a m r : Nat) :
+    segment q a (m+r) = segment q a m ++ segment q (a+m) r := by
+  simpa only [segment_part] using part_add q a m r
+
+private theorem segment_mem (q : Nat → Nat) (a m i : Nat) (hi : i<m) :
+    q (a+i) ∈ segment q a m := by
+  rw [segment_part]
+  apply List.mem_ofFn.mpr
+  exact ⟨⟨i,hi⟩,by simp [Nat.add_comm]⟩
+
+private theorem fold_pairs (L : Nat) (q : Nat → Nat) :
+    (foldPrefix L q).pairs = wordPrefix q (L/2) := by
+  rw [prefix_part]
+  simp [foldPrefix,part]
+
+private theorem column_of_fold {L : Nat} {q : Nat → Nat} {w : Word}
+    (hw : foldPrefix L q = w) (i : Nat) (hi : i<w.pairs.length) :
+    q i = w.pairs.getD i 0 := by
+  have hp := congrArg Word.pairs hw
+  have hl : L/2 = w.pairs.length := by
+    simpa only [foldPrefix,List.length_ofFn] using congrArg List.length hp
+  have hhalf : i<L/2 := by omega
+  have h := congrArg (fun xs : List Nat => xs.getD i 0) hp
+  simpa [foldPrefix,List.getD_eq_getElem?_getD,hhalf] using h
+
+private theorem prefix_four_of_fold {L : Nat} {q : Nat → Nat}
+    {a b c d : Nat} {tail : List Nat} {center : Option Nat}
+    (hw : foldPrefix L q = ⟨[a,b,c,d] ++ tail,center⟩) :
+    wordPrefix q 4 = [a,b,c,d] := by
+  have h0 : q 0=a := by simpa using column_of_fold hw 0 (by simp)
+  have h1 : q 1=b := by simpa using column_of_fold hw 1 (by simp)
+  have h2 : q 2=c := by simpa using column_of_fold hw 2 (by simp)
+  have h3 : q 3=d := by simpa using column_of_fold hw 3 (by simp)
+  simp [wordPrefix,segment,h0,h1,h2,h3]
+
+private theorem even_target_width {L : Nat} {q : Nat → Nat} {p : List Nat}
+    (he : foldPrefix (nextWidth q L) (nextColumns q L) = ⟨p,none⟩) :
+    nextWidth q L = 2*p.length := by
+  have h := congrArg width he
+  rw [fold_width] at h
+  simp [width,fullCoefficients] at h
+  omega
+
+private theorem flat_of_outer {L : Nat} {q : Nat → Nat}
+    (ha : Admissible L q) (hh : q 0≤8) : DecimalDigits.carry q L=0 := by
+  have h := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2
+  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)
+  simp only [Nat.sub_zero] at h
+  omega
+
+private theorem growing_of_ten {L : Nat} {q : Nat → Nat}
+    (ha : Admissible L q) (hh : q 0=10) : DecimalDigits.carry q L=1 := by
+  have h := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2
+  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)
+  simp only [Nat.sub_zero] at h
+  omega
+
+
+private theorem flat_inverse {L : Nat} {q : Nat → Nat} {p s : List Nat}
+    (ha : Admissible L q)
+    (he : foldPrefix (nextWidth q L) (nextColumns q L) = ⟨p,none⟩)
+    (hg : DecimalDigits.carry q L=0)
+    (hinv : ∀ r, SevenColumn.NoOverflow p r 0 0 → r=s) :
+    foldPrefix L q = ⟨s,none⟩ := by
+  have hwidth := even_target_width he
+  have hL : L=2*p.length := by simpa [nextWidth,hg] using hwidth
+  have hhalf : L/2=p.length := by omega
+  have hnext : nextWidth q L=L := by simp [nextWidth,hg]
+  have hout : wordPrefix (nextColumns q L) p.length=p := by
+    have h := congrArg Word.pairs he
+    rw [fold_pairs,hnext,hhalf] at h
+    exact h
+  have hrel := actual_noOverflow q L 0 p.length ha (by omega) hg
+  have hr : SevenColumn.NoOverflow p (wordPrefix q p.length) 0 0 := by
+    simpa only [← wordPrefix,Nat.sub_zero,DecimalDigits.carry,hg,hout] using hrel
+  have hpairs : (foldPrefix L q).pairs=s := by
+    rw [fold_pairs,hhalf]
+    exact hinv _ hr
+  have heven : L%2=0 := by omega
+  have hcenter : (foldPrefix L q).center=none := by
+    simp [foldPrefix,inputCenter,heven]
+  change (⟨(foldPrefix L q).pairs,(foldPrefix L q).center⟩ : Word)=_
+  rw [hpairs,hcenter]
+
+private theorem first_head_leaf :
+    (Agent124.FastPred.pred2 [11,7,18,12]).all
+      (fun s => decide (s.headD 0=5)) = true := by decide +kernel
+private theorem second_head_leaf :
+    (Agent124.FastPred.pred2 [5,13,18,15]).all
+      (fun s => decide (s.headD 0=2)) = true := by decide +kernel
+private theorem third_head_leaf :
+    (Agent124.FastPred.pred2 [2,16,18,17]).all
+      (fun s => decide (s.headD 0=1)) = true := by decide +kernel
+private def FourthHeader (s : List Nat) : Prop :=
+  s.getD 0 0=10 ∧ (s.getD 1 0=7 ∨ s.getD 1 0=16) ∧
+  (s.getD 2 0=2 ∨ s.getD 2 0=11) ∧ (s.getD 3 0=6 ∨ s.getD 3 0=15)
+private theorem fourth_header_leaf :
+    (Agent124.FastPred.pred2 [1,8,9,8]).all
+      (fun s => decide (FourthHeader s)) = true := by decide +kernel
+
+theorem predecessor1_unique (n : Nat) (w : Word) (hs : Step w (u18 n)) :
+    w = before1 n := by
+  obtain ⟨L,q,ha,hw,he⟩ := hs
+  rw [u18_shape] at he
+  have hwidth := even_target_width he
+  simp only [List.length_append,List.length_cons,List.length_nil,
+    List.length_replicate] at hwidth
+  have hlim : nextWidth q L≤L+1 := by unfold nextWidth; split <;> omega
+  have hL4 : 4≤L := by omega
+  have hp : wordPrefix (nextColumns q L) 4=[11,7,18,12] :=
+    prefix_four_of_fold he
+  have hm := Agent124.FastPred.longCompatible_mem_pred2
+    (actual_longCompatible q L 4 ha (by decide) hL4)
+  rw [hp] at hm
+  have hh := of_decide_eq_true (List.all_eq_true.mp first_head_leaf _ hm)
+  have hq0 : q 0=5 := by simpa [wordPrefix,segment] using hh
+  have hg := flat_of_outer ha (by omega)
+  have h := flat_inverse ha he hg
+    (fun r hr => no_overflow_u18 (n+7) r hr)
+  rw [hw] at h
+  simpa [before1,Nat.add_assoc] using h
+
+theorem predecessor2_unique (n : Nat) (w : Word) (hs : Step w (before1 n)) :
+    w = before2 n := by
+  obtain ⟨L,q,ha,hw,he⟩ := hs
+  change foldPrefix (nextWidth q L) (nextColumns q L) =
+    ⟨[5,13,18,15,11] ++ List.replicate (n+7) 12,none⟩ at he
+  have hwidth := even_target_width he
+  simp only [List.length_append,List.length_cons,List.length_nil,
+    List.length_replicate] at hwidth
+  have hlim : nextWidth q L≤L+1 := by unfold nextWidth; split <;> omega
+  have hL4 : 4≤L := by omega
+  have hp : wordPrefix (nextColumns q L) 4=[5,13,18,15] :=
+    prefix_four_of_fold he
+  have hm := Agent124.FastPred.longCompatible_mem_pred2
+    (actual_longCompatible q L 4 ha (by decide) hL4)
+  rw [hp] at hm
+  have hh := of_decide_eq_true (List.all_eq_true.mp second_head_leaf _ hm)
+  have hq0 : q 0=2 := by simpa [wordPrefix,segment] using hh
+  have hg := flat_of_outer ha (by omega)
+  have h := flat_inverse ha he hg
+    (fun r hr => no_overflow_before_u18 (n+7) r hr)
+  rw [hw] at h
+  simpa [before2,Nat.add_assoc] using h
+
+theorem predecessor3_unique (n : Nat) (w : Word) (hs : Step w (before2 n)) :
+    w = before3 n := by
+  obtain ⟨L,q,ha,hw,he⟩ := hs
+  change foldPrefix (nextWidth q L) (nextColumns q L) =
+    ⟨[2,16,18,17,5] ++ List.replicate (n+7) 6,none⟩ at he
+  have hwidth := even_target_width he
+  simp only [List.length_append,List.length_cons,List.length_nil,
+    List.length_replicate] at hwidth
+  have hlim : nextWidth q L≤L+1 := by unfold nextWidth; split <;> omega
+  have hL4 : 4≤L := by omega
+  have hp : wordPrefix (nextColumns q L) 4=[2,16,18,17] :=
+    prefix_four_of_fold he
+  have hm := Agent124.FastPred.longCompatible_mem_pred2
+    (actual_longCompatible q L 4 ha (by decide) hL4)
+  rw [hp] at hm
+  have hh := of_decide_eq_true (List.all_eq_true.mp third_head_leaf _ hm)
+  have hq0 : q 0=1 := by simpa [wordPrefix,segment] using hh
+  have hg := flat_of_outer ha (by omega)
+  have h := flat_inverse ha he hg
+    (fun r hr => no_overflow_before_before_u18 (n+7) r hr)
+  rw [hw] at h
+  simpa [before3,Nat.add_assoc] using h
+
+theorem predecessor4_binary (n : Nat) (w : Word)
+    (hs : Step w (before3 n)) : AncestorForm n w := by
+  obtain ⟨L,q,ha,hw,he⟩ := hs
+  change foldPrefix (nextWidth q L) (nextColumns q L) =
+    ⟨[1,8,9,8] ++ List.replicate (n+8) 12,none⟩ at he
+  have hwidth := even_target_width he
+  simp only [List.length_append,List.length_cons,List.length_nil,
+    List.length_replicate] at hwidth
+  have hlim : nextWidth q L≤L+1 := by unfold nextWidth; split <;> omega
+  have hL4 : 4≤L := by omega
+  have hp : wordPrefix (nextColumns q L) 4=[1,8,9,8] :=
+    prefix_four_of_fold he
+  have hm := Agent124.FastPred.longCompatible_mem_pred2
+    (actual_longCompatible q L 4 ha (by decide) hL4)
+  rw [hp] at hm
+  have hh := of_decide_eq_true (List.all_eq_true.mp fourth_header_leaf _ hm)
+  have hhead : q 0=10 ∧ (q 1=7 ∨ q 1=16) ∧
+      (q 2=2 ∨ q 2=11) ∧ (q 3=6 ∨ q 3=15) := by
+    simpa [FourthHeader,wordPrefix,segment] using hh
+  rcases hhead with ⟨h0,h1,h2,h3⟩
+  have hg := growing_of_ten ha h0
+  have hL : L=2*(n+11)+1 := by
+    simp only [nextWidth,hg,Nat.one_ne_zero,if_false] at hwidth
+    omega
+  have hhalf : L/2=n+11 := by omega
+  have hnextHalf : nextWidth q L/2=n+12 := by omega
+  have hout : wordPrefix (nextColumns q L) (n+12) =
+      [1,8,9,8] ++ List.replicate (n+8) 12 := by
+    have h := congrArg Word.pairs he
+    rw [fold_pairs,hnextHalf] at h
+    exact h
+  have hdecomp : wordPrefix (nextColumns q L) (n+12) =
+      wordPrefix (nextColumns q L) 4 ++ segment (nextColumns q L) 4 (n+8) := by
+    simpa only [wordPrefix,Nat.zero_add,show 4+(n+8)=n+12 by omega] using
+      segment_append (nextColumns q L) 0 4 (n+8)
+  have hconcat := hdecomp.symm.trans hout
+  rw [hp] at hconcat
+  have htarget : segment (nextColumns q L) 4 (n+8) =
+      List.replicate (n+8) 12 := by
+    have h := congrArg (List.drop 4) hconcat
+    simpa using h
+  have hlow : DecimalDigits.carry q 4=q 3/10 := by
+    have h := (folded_carry_transition q L 3 (by omega) ha.2.2.2.1).1
+    have hb := carry_bounded q L ha.2.2.1 3 (by omega)
+    simp only [Nat.reduceAdd] at h
+    rcases h3 with h3 | h3 <;> rw [h3] at h ⊢ <;> omega
+  have hhigh : DecimalDigits.carry q (L-3)=q 3/10 := by
+    have h := (folded_carry_transition q L 3 (by omega) ha.2.2.2.1).2
+    have hb := carry_bounded q L ha.2.2.1 (L-4) (by omega)
+    have hi : L-1-3=L-4 := by omega
+    rw [hi] at h
+    rcases h3 with h3 | h3 <;> rw [h3] at h ⊢ <;> omega
+  have hrel := actual_overflowTail q L 4 (n+8) ha (by decide) (by omega) hg
+  have hshift : L-4+1=L-3 := by omega
+  have ht : SevenColumn.OverflowTail (List.replicate (n+8) 12)
+      (segment q 4 (n+8)) (q 3) (q 3/10) (q 3/10) := by
+    simpa only [Nat.reduceSub,hshift,hlow,hhigh,htarget] using hrel
+  have hbinary := overflow_twelve_binary (n+8) (q 3)
+    (segment q 4 (n+8)) h3 ht
+  have hpoint (i : Nat) (hi : 3≤i) (hj : i≤n+11) : q i=6 ∨ q i=15 := by
+    by_cases hEq : i=3
+    · subst i
+      exact h3
+    · have hm := segment_mem q 4 (n+8) (i-4) (by omega)
+      have hIndex : 4+(i-4)=i := by omega
+      rw [hIndex] at hm
+      exact hbinary (q i) hm
+  have hparity := ha.2.2.2.2 (n+11) (by omega) (by omega)
+  have hcen : q (n+11)=6 := by
+    rcases hpoint (n+11) (by omega) (by omega) with h | h
+    · exact h
+    · rw [h] at hparity
+      omega
+  have hxs : BinaryTail (segment q 3 (n+8)) := by
+    intro a hm
+    rw [segment_part] at hm
+    change a ∈ List.ofFn (fun i : Fin (n+8) => q (i.val+3)) at hm
+    rcases List.mem_ofFn.mp hm with ⟨i,rfl⟩
+    exact hpoint (i.val+3) (by omega) (by have := i.isLt; omega)
+  have hsrcPrefix : wordPrefix q (n+11) =
+      [q 0,q 1,q 2] ++ segment q 3 (n+8) := rfl
+  have hpairs : (foldPrefix L q).pairs =
+      [10,q 1,q 2] ++ segment q 3 (n+8) := by
+    rw [fold_pairs,hhalf,hsrcPrefix,h0]
+  have hodd : L%2≠0 := by omega
+  have hcenter : (foldPrefix L q).center=some 6 := by
+    simp [foldPrefix,inputCenter,hodd,hhalf,hcen]
+  have hw' : w=⟨[10,q 1,q 2] ++ segment q 3 (n+8),some 6⟩ := by
+    rw [← hw]
+    change (⟨(foldPrefix L q).pairs,(foldPrefix L q).center⟩ : Word)=_
+    rw [hpairs,hcenter]
+  exact ⟨q 1,q 2,segment q 3 (n+8),hw',h1,h2,
+    segment_length q 3 (n+8),hxs⟩
+
+theorem four_ancestor_cover (n : Nat) (w0 w1 w2 w3 : Word)
+    (h01 : Step w0 w1) (h12 : Step w1 w2) (h23 : Step w2 w3)
+    (h3u : Step w3 (u18 n)) : AncestorForm n w0 := by
+  have h3 := predecessor1_unique n w3 h3u
+  subst w3
+  have h2 := predecessor2_unique n w2 h23
+  subst w2
+  have h1 := predecessor3_unique n w1 h12
+  subst w1
+  exact predecessor4_binary n w0 h01
+
+#print axioms predecessor1_unique
+#print axioms predecessor2_unique
+#print axioms predecessor3_unique
+#print axioms predecessor4_binary
+#print axioms four_ancestor_cover
+
+end P196.Direct196Nongrowth.U18FourCover607
