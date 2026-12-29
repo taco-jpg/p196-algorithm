@@ -1,0 +1,1 @@
+PARTIAL exact twelve gate modules/twelve endpoints. H dense records768 further (H7..12; cumulative disjoint1792/7889 incl H28/C33), 64 further risky phase groups (total96/250), first32/153 explicit replacement row gates. Strict source/identical kernel replay/fresh allowed axiom import all zero. No concrete full HCParityCover, still finite disjoint checks pending.
