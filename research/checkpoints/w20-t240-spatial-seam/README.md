@@ -24,7 +24,7 @@ for src in W20Spatial/*.lean.in Audit*.lean.in; do
   cp "$src" "$work/src/${src%.in}"
 done
 cd "$work/src"
-for name in Port Edge Trace Code Shorten Width Inverse Graph; do
+for name in Port Edge Trace Code Shorten Width Inverse Graph Canonical Packet; do
   lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/$name.olean" "W20Spatial/$name.lean" &&
   "$LEAN4CHECKER" "W20Spatial.$name" &&
   lean -j1 -DwarningAsError=true "Audit$name.lean" || exit 1
@@ -48,3 +48,15 @@ Two adjacent physical profiles determine at most one entire column. At each movi
 `W20Spatial/Graph.lean.in` supplies `checkB`, a Boolean checker taking only the further port profiles after a fixed left boundary. `original_iff` recovers exactly the submitted row table via `rowsOf` and `check_sound` supplies the original `capsB` implication. `bounded_profiles_iff` keeps both the original lower bound and the finite upper bound above. The endpoints do not assert feasibility.
 
 The successful compile, checker and imported audits are i04/i05/i06 and g01/g02/g03. These 13 additional endpoints use only the three standard axioms. The original i01 elaboration failure is preserved. All 34 public theorems through this checkpoint have complete imported type and axiom audits.
+
+## Reverse uniqueness and finite representation
+
+The reverse implication is now checked as well. In `W20Spatial/Canonical.lean.in`, the remaining physical suffix fixes the high carry. The labeled step fixes the next low carry, and both fix the delayed digit. Hence `check_unique` gives at most one passing list of profiles decoding to a given literal table.
+
+`W20Spatial/Packet.lean.in` proves that the legal profile type is represented losslessly by a function from Fin 120 to Fin 160. The symbol for each even/odd pair records the even low, even high, odd low and odd high bits in positions 0 through 3, followed by 16 times the even delay. The odd delay is zero. The decoder is total on that alphabet and both inverse laws hold on the stated domains.
+
+These eight new endpoints brought the checked total to 42. Successful compile, checker and imported audit receipts are a04/a05/a06 and b04/b05/b06. Failed first attempts a01 and b01 retain their full sources.
+
+## Pending source at this checkpoint
+
+`Certificate.lean.in` and `Collision.lean.in` are source snapshots only while their original compilers are pending in a heavily loaded shared environment. The former proposes a Boolean certificate with exact row readback. The latter is a separate ordered collision adapter to the previously verified main FinitePrefixCertificate.Core provider, with its source and object hashes in `evidence/core.log`. Neither pending result is claimed checked. No active build or main changes.
