@@ -1,0 +1,14 @@
+import HCActualPrefixTerminalCrossing
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check AllLegalFinalsFalse
+#print axioms AllLegalFinalsFalse
+#check legal_terminal_path_crossing
+#print axioms legal_terminal_path_crossing
+#check actual_growth_prefix_terminal_crossing
+#print axioms actual_growth_prefix_terminal_crossing
+#check ActualTerminalCrossFiber
+#print axioms ActualTerminalCrossFiber
+#check actualTerminalCrossFiber_mono
+#print axioms actualTerminalCrossFiber_mono
+#check original_cofinal_actual_terminal_transition
+#print axioms original_cofinal_actual_terminal_transition

@@ -1,0 +1,12 @@
+import HCActualCofinalStateEntry
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check ActualFullStateCofinal
+#print axioms ActualFullStateCofinal
+#check state_predicate_entry
+#print axioms state_predicate_entry
+#check ActualFullEntryFiber
+#print axioms ActualFullEntryFiber
+#check actualFullEntryFiber_mono
+#print axioms actualFullEntryFiber_mono
+#check original_cofinal_actual_full_entry
+#print axioms original_cofinal_actual_full_entry
