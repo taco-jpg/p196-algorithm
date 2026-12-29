@@ -1,7 +1,9 @@
-# Resume exact checkpoint513
+# Resume checkpoint514
 
-Read STATE.json, RECOVERY.json 和 the current issue505 comment8070813629. Reclaim or renew only the same precise Serotine tasks with the current owner/fences. Preserve the seven accepted epsilon objects 和 all66 accepted main providers.
+Read STATE.json, RECOVERY.json 和 issue505 rolling comment8070813629. Retain all accepted main67 和 epsilon13 objects. Renew only the original precise current Serotine claims; source-publication history must not overwrite original native receipts.
 
-Activate local-eight-fifteen-resume only once against this source commit, current owner781/fence5, selected runnerf907842ced33faa9a06b949dc8866d582aae79b9, manifestefd81b463effab683b2d64f154f0ca48d35899ab, original result1bbd98a44973b02d4d563379c3cd506d4810f094. Exact invocation, target order 和 resource limits are in its README. Native partial progress must retain every successful gate.
+The reviewed local-seven-actual-fifteen-resume README supplies the exact invocation. Activate once with current owner781/fence5, this source commit, runnerc07eae57a9053e47f45ca3979c426f9421db3943, manifestacfd144445990bb41fba646ad2a56ac9736460f4, original result8edc326587927d2a32baacce822ce8cf4629708a. Preserve partial accepted stages and fix concrete measured failures.
 
-Execute growing-P supplier2725 then full-history7366 with RunNewModule.py; retain all new results. Optional164 source9641 is superseded due to wrong import path; await corrected exact pin/custody. Fix the epsilon0 flat statement to four cases, preserving rejected source6675 and its failed logs. Incoming handles epsilon0 global composition 和 B16 epsilon1 sixth; do not duplicate it. Continue mathematical research after each checkpoint.
+Execute Q full-history source53df08de54f1a25b8c6429cb043a20d2c8af2c40 with its original complete audit; supplier1914 and optionalfirst96335 are accepted. Then execute R supplier3b77 and full-history328e using the owned131 context. Compose the accepted epsilon0 flatH fourcases with3333 actual H7119 ancestry, preserving SAME witnesses and all four alternatives. Incoming owns original B16 epsilon1 elimination and epsilon0 F/E/C neutral obstruction; canonical owns Q/R and439 fourth3. Do not repeat accepted TripleReturn or EightPlus proofs.
+
+Publish every substantive accepted or incomplete result, distinguish source-only status, checkpoint meaningful progress, 和 immediately continue. P196 remains open.
