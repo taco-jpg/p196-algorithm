@@ -1,0 +1,116 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseTwentySixTwentyEightHighThreePrefixCertificateEmpty01Part03
+import P196.UniformCapLeftTailDynamics.RootEightPhaseTwentySixTwentyEightHighThreePrefixCertificateCore
+import P196.UniformCapLeftTailDynamics.RootEightPhaseTwentySixTwentyEightHighThreePrefixCertificateSteps01
+import P196.UniformCapLeftTailDynamics.RootEightPhaseTwentySixTwentyEightHighThreePrefixCertificateSteps02
+import P196.UniformCapLeftTailDynamics.RootEightPhaseTwentySixTwentyEightHighThreePrefixCertificateSteps03
+
+/-! Source-only partition of the existing d2dd6619 certificate.
+Only declaration placement and required helper visibility change.
+This successor caps each source at eight unchanged empty-cover bodies.
+All original proof bodies, finite facts, and resource limits are literal. -/
+namespace UniformCapLeftTailDynamics
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open PhaseFourteenThirtySmallOnePrefixInverse
+open CarryAnnotatedPrefixInverse CarryAnnotatedDAGCoverage
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+namespace PhaseTwentySixTwentyEightHighThreePrefixRows
+
+theorem hi3_empty_24 (tail : List Nat) :
+    PrefixPortCover ([1]++tail) [] 0 1 0 0 3
+      (fun _ => False) := by
+  refine prefix_cons_cover_of_edges 1 ([]++tail) [] 0 1 0 0 3
+    [] (fun _ => False) hi3_step_23 ?_
+  intro edge hedge
+  cases hedge
+
+#print axioms hi3_empty_24
+
+theorem hi3_empty_25 (tail : List Nat) :
+    PrefixPortCover ([1]++tail) [] 0 1 0 1 4
+      (fun _ => False) := by
+  refine prefix_cons_cover_of_edges 1 ([]++tail) [] 0 1 0 1 4
+    [] (fun _ => False) hi3_step_24 ?_
+  intro edge hedge
+  cases hedge
+
+#print axioms hi3_empty_25
+
+theorem hi3_empty_26 (tail : List Nat) :
+    PrefixPortCover ([5,1]++tail) [] 1 0 0 1 2
+      (fun _ => False) := by
+  refine prefix_cons_cover_of_edges 5 ([1]++tail) [] 1 0 0 1 2
+    [(6,0,0),(6,0,1)] (fun _ => False) hi3_step_25 ?_
+  intro edge hedge
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hedge
+  rcases hedge with rfl | rfl
+  · exact hi3_empty_24 ([]++tail)
+  · exact hi3_empty_25 ([]++tail)
+
+#print axioms hi3_empty_26
+
+theorem hi3_empty_27 (tail : List Nat) :
+    PrefixPortCover ([11,5,1]++tail) [] 1 1 1 0 9
+      (fun _ => False) := by
+  refine prefix_cons_cover_of_edges 11 ([5,1]++tail) [] 1 1 1 0 9
+    [(10,0,0),(10,0,1)] (fun _ => False) hi3_step_10 ?_
+  intro edge hedge
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hedge
+  rcases hedge with rfl | rfl
+  · exact hi3_empty_23 ([]++tail)
+  · exact hi3_empty_26 ([]++tail)
+
+#print axioms hi3_empty_27
+
+theorem hi3_empty_28 (tail : List Nat) :
+    PrefixPortCover ([1,11,5,1]++tail) [] 0 1 1 0 1
+      (fun _ => False) := by
+  refine prefix_cons_cover_of_edges 1 ([11,5,1]++tail) [] 0 1 1 0 1
+    [(9,1,0),(14,1,0)] (fun _ => False) hi3_step_11 ?_
+  intro edge hedge
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hedge
+  rcases hedge with rfl | rfl
+  · exact hi3_empty_20 ([]++tail)
+  · exact hi3_empty_27 ([]++tail)
+
+#print axioms hi3_empty_28
+
+theorem hi3_empty_29 (tail : List Nat) :
+    PrefixPortCover ([1,1,11,5,1]++tail) [] 0 0 0 1 0
+      (fun _ => False) := by
+  refine prefix_cons_cover_of_edges 1 ([1,11,5,1]++tail) [] 0 0 0 1 0
+    [(5,1,0),(5,1,1)] (fun _ => False) hi3_step_13 ?_
+  intro edge hedge
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hedge
+  rcases hedge with rfl | rfl
+  · exact hi3_empty_28 ([]++tail)
+  · exact hi3_empty_12 ([11,5,1]++tail)
+
+#print axioms hi3_empty_29
+
+theorem hi3_empty_30 (tail : List Nat) :
+    PrefixPortCover ([1]++tail) [] 1 0 1 0 2
+      (fun _ => False) := by
+  refine prefix_cons_cover_of_edges 1 ([]++tail) [] 1 0 1 0 2
+    [] (fun _ => False) hi3_step_26 ?_
+  intro edge hedge
+  cases hedge
+
+#print axioms hi3_empty_30
+
+theorem hi3_empty_31 (tail : List Nat) :
+    PrefixPortCover ([1]++tail) [] 1 0 1 1 3
+      (fun _ => False) := by
+  refine prefix_cons_cover_of_edges 1 ([]++tail) [] 1 0 1 1 3
+    [] (fun _ => False) hi3_step_27 ?_
+  intro edge hedge
+  cases hedge
+
+#print axioms hi3_empty_31
+
+
+end PhaseTwentySixTwentyEightHighThreePrefixRows
+end UniformCapLeftTailDynamics
