@@ -1,0 +1,159 @@
+import ChargedTail
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness
+
+/-! Parameter-uniform charged-cut criterion for a low synchronizing suffix.
+Uses existing original monitor semantics for rejection and the exact CRT
+correction before an arbitrary suffix. Does not assert such a suffix
+exists in every observer or in the actual 196 orbit. -/
+namespace Fusion196.ChargedSynchronizer
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety
+open Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.ChargedCut (alt stats)
+open Fusion196.ChargedTail
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 3000000
+
+def Foldable (w : Word) : Prop :=
+  ∃ (L : Nat) (q : Nat → Nat), Admissible L q ∧ foldPrefix L q = w
+
+/-- Original fold completion, with no new legality definition in use. -/
+private theorem inputPairs_list (p : List Nat) :
+    inputPairs p.length (fun i => p.getD i 0) = p := by
+  unfold inputPairs
+  apply List.ext_getElem
+  · simp
+  · intro i hi hj
+    simp only [List.getElem_ofFn, List.getD_eq_getElem?_getD,
+      List.getElem?_eq_getElem hj, Option.getD_some]
+
+theorem low_foldable (h : Nat) (p : List Nat) (c : Option Nat)
+    (hpos : 0 < h) (hlow : ∀ x ∈ h :: p, x ≤ 9)
+    (hc : CenterValid c) : Foldable ⟨h::p,c⟩ := by
+  let q := fun i => (h::p).getD i 0
+  have hb : ∀ i, i < (h::p).length → q i ≤ 18 := by
+    intro i hi
+    have h9 := hlow _ (List.getElem_mem hi)
+    simp only [q,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hi,
+      Option.getD_some]
+    omega
+  obtain ⟨L,r,had,hfold⟩ := bounded_prefix_completion (h::p).length q c hb
+    (fun _ => by simpa [q] using hpos) hc (by simp)
+  refine ⟨L,r,had,?_⟩
+  rw [hfold]
+  congr 1
+  exact inputPairs_list (h::p)
+
+/-- Direct use of existing four-state BadWord correspondence; no new
+arithmetic bad-family construction is required for an all-low word. -/
+theorem low_rejected {N : Nat} (B : DFA N) (hs : Safe B)
+    (h : Nat) (p : List Nat) (c : Option Nat)
+    (hpos : 0 < h) (hlow : ∀ x ∈ h :: p, x ≤ 9)
+    (hc : CenterValid c) (hclow : c.getD 0 ≤ 9) :
+    ¬ B.accepts ⟨h::p,c⟩ := by
+  obtain ⟨L,q,had,hfold⟩ := low_foldable h p c hpos hlow hc
+  have hpair : List.ofFn (fun i : Fin (L / 2) => q i.val) = h::p :=
+    congrArg Word.pairs hfold
+  have hcenter : inputCenter L q = c := congrArg Word.center hfold
+  have hm : runMonitor (h::p) = .m1 := by
+    change runMonitorFrom .m0 (h::p) = .m1
+    rw [runMonitorFrom_cons,monitorStep_m0,if_pos (hlow h (by simp))]
+    apply (runMonitorFrom_m1_iff_allLow p).2
+    apply List.all_eq_true.mpr
+    intro x hx
+    exact decide_eq_true (hlow x (by simp [hx]))
+  have hb : badTerminal .m1 c = true := by
+    cases c with
+    | none => rfl
+    | some v =>
+      change v ≤ 9 at hclow
+      simp [badTerminal,terminalApplicable,hclow]
+  have hbad : BadWord L q := by
+    apply (monitor_badWord_correspondence L q had).1
+    rw [hpair,hcenter,hm]
+    exact hb
+  intro ha
+  have ha' : B.accepts (foldPrefix L q) := by rwa [hfold]
+  exact hs L q had ha' hbad
+
+/-- A mask factorization on original admissible folded words, respecting
+all four existing charge statistics and the base observer state. -/
+def ChargedFactor {N K : Nat} (M : DFA N) (B : DFA K)
+    (f : (Nat × Nat × Nat × Option Nat) → Fin N → Bool) (minLen : Nat) : Prop :=
+  ∀ w : Word, Foldable w → minLen ≤ w.pairs.length →
+    (B.accepts w ↔ f (stats w) (M.run M.start w.pairs) = true)
+
+/-- If a base observer cannot distinguish the choice of the two low
+correction letters before a fixed low suffix, no charge-aware mask can
+accept the target with that state and compatible center. -/
+theorem low_tail_cut {N K : Nat} (M : DFA N) (B : DFA K)
+    (f : (Nat × Nat × Nat × Option Nat) → Fin N → Bool)
+    (minLen : Nat) (hm : ChargedFactor M B f minLen) (hs : Safe B)
+    (w : Word) (hw : Foldable w) (ha : B.accepts w)
+    (hlenMin : minLen ≤ w.pairs.length)
+    (hc : CenterValid w.center) (hclow : w.center.getD 0 ≤ 9)
+    (h : Nat) (p s : List Nat) (hpos : 0 < h)
+    (hp : ∀ x ∈ h::p, x ≤ 9) (hslow : ∀ x ∈ s, x ≤ 9)
+    (hlen : (h::p).length + 2 + s.length = w.pairs.length)
+    (hstate : ∀ t : List Nat, t.length = 2 → (∀ x ∈ t, x ≤ 9) →
+      M.run M.start (((h::p) ++ t) ++ s) = M.run M.start w.pairs) : False := by
+  let t := correctBefore (h::p) s (w.pairs.sum % 9) (alt w.pairs)
+  let z : Word := ⟨((h::p) ++ t) ++ s,w.center⟩
+  have htlen : t.length = 2 := correctBefore_length _ _ _ _
+  have htlow : ∀ x ∈ t, x ≤ 9 := correctBefore_low _ _ _ _
+  have hzlow : ∀ x ∈ h :: ((p ++ t) ++ s), x ≤ 9 := by
+    intro x hx
+    have hh : x ∈ ((h::p) ++ t) ++ s := hx
+    rcases List.mem_append.mp hh with h' | h'
+    · rcases List.mem_append.mp h' with h' | h'
+      · exact hp x h'
+      · exact htlow x h'
+    · exact hslow x h'
+  have hzfold : Foldable z :=
+    low_foldable h ((p ++ t) ++ s) w.center hpos hzlow hc
+  have hzstats : stats z = stats w := charged_before_completion (h::p) s w hlen
+  have hzstate : M.run M.start z.pairs = M.run M.start w.pairs := hstate t htlen htlow
+  have hzlen : z.pairs.length = w.pairs.length := congrArg Prod.fst hzstats
+  have hacc : B.accepts z := by
+    apply (hm z hzfold (by rwa [hzlen])).mpr
+    rw [hzstats,hzstate]
+    exact (hm w hw hlenMin).mp ha
+  exact low_rejected B hs h ((p ++ t) ++ s) w.center hpos hzlow hc hclow hacc
+
+/-- A rank-one low suffix cannot end an accepted word of sufficient length
+whose center permits the all-low rejection pattern, under charged-mask
+factorization. The corrective pair occurs before the synchronizing suffix,
+at an arbitrary preceding length. -/
+theorem synchronizing_suffix_cut {N K : Nat} (M : DFA N) (B : DFA K)
+    (f : (Nat × Nat × Nat × Option Nat) → Fin N → Bool)
+    (minLen : Nat) (hm : ChargedFactor M B f minLen) (hs : Safe B)
+    (w : Word) (hw : Foldable w) (ha : B.accepts w)
+    (hlenMin : minLen ≤ w.pairs.length)
+    (hc : CenterValid w.center) (hclow : w.center.getD 0 ≤ 9)
+    (u s : List Nat) (hdecomp : w.pairs = u ++ s) (hwidth : 3 ≤ u.length)
+    (hslow : ∀ x ∈ s, x ≤ 9)
+    (hsync : ∀ a b : Fin N, M.run a s = M.run b s) : False := by
+  let p := List.replicate (u.length-3) 1
+  have hlen : (1::p).length + 2 + s.length = w.pairs.length := by
+    rw [hdecomp,List.length_append]
+    simp only [p,List.length_cons,List.length_replicate]
+    omega
+  have hp : ∀ x ∈ (1::p), x ≤ 9 := by
+    intro x hx
+    rcases List.mem_cons.mp hx with hx | hx
+    · omega
+    · have he : x = 1 := List.eq_of_mem_replicate hx
+      omega
+  apply low_tail_cut M B f minLen hm hs w hw ha hlenMin hc hclow
+    1 p s (by decide) hp hslow hlen
+  intro t _ _
+  rw [M.run_append M.start ((1::p) ++ t) s, hdecomp, M.run_append M.start u s]
+  exact hsync _ _
+
+#print axioms low_foldable
+#print axioms low_rejected
+#print axioms low_tail_cut
+#print axioms synchronizing_suffix_cut
+end Fusion196.ChargedSynchronizer

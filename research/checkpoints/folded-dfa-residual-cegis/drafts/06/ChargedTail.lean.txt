@@ -1,0 +1,220 @@
+import ChargedCut
+
+/-! Exact parameter-uniform tail interpolation for the already verified
+charged register definitions (sum mod 9, alternating sum mod 11).
+Two LOW symbols suffice to realize every charge pair, independently of
+the preceding prefix; no DFA collision is asserted by the CRT alone. -/
+namespace Fusion196.ChargedTail
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.ChargedCut (alt stats)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+
+theorem alt_lt (xs : List Nat) : alt xs < 11 := by
+  cases xs with
+  | nil => decide
+  | cons x xs => exact Nat.mod_lt _ (by decide)
+
+/-- Actual ChargedCut.alt (Nat residue), not a replacement signed sum. -/
+theorem alt_append (p s : List Nat) :
+    alt (p ++ s) = if p.length % 2 = 0 then
+      (alt p + alt s) % 11
+    else (alt p + 11 - alt s) % 11 := by
+  induction p with
+  | nil => simp [alt, Nat.mod_eq_of_lt (alt_lt s)]
+  | cons x xs ih =>
+    have h1 := alt_lt xs
+    have h2 := alt_lt s
+    have h3 := alt_lt (xs ++ s)
+    simp only [List.cons_append, List.length_cons, alt]
+    by_cases he : xs.length % 2 = 0
+    · rw [if_pos he] at ih
+      have ho : (xs.length + 1) % 2 ≠ 0 := by omega
+      rw [if_neg ho, ih]
+      omega
+    · rw [if_neg he] at ih
+      have ho : (xs.length + 1) % 2 = 0 := by omega
+      rw [if_pos ho, ih]
+      omega
+
+/-- Canonical representative in [0,98] of residues a modulo9, b modulo11. -/
+def crt99 (a b : Nat) : Nat :=
+  let r := a % 9
+  let s := b % 11
+  r + 9 * ((5 * (s + 11 - r)) % 11)
+
+theorem crt99_lt (a b : Nat) : crt99 a b < 99 := by
+  simp only [crt99]
+  omega
+
+theorem crt99_mod9 (a b : Nat) : crt99 a b % 9 = a % 9 := by
+  simp only [crt99]
+  omega
+
+theorem crt99_mod11 (a b : Nat) : crt99 a b % 11 = b % 11 := by
+  simp only [crt99]
+  omega
+
+/-- Use the decimal quotient/remainder of one CRT representative. -/
+def tail (s a : Nat) : List Nat :=
+  let t := crt99 s ((11 - a % 11) % 11)
+  [t / 10, t % 10]
+
+theorem tail_length (s a : Nat) : (tail s a).length = 2 := rfl
+
+theorem tail_low (s a : Nat) : ∀ x ∈ tail s a, x ≤ 9 := by
+  intro x hx
+  have ht := crt99_lt s ((11 - a % 11) % 11)
+  change x ∈ [crt99 s ((11 - a % 11) % 11) / 10,
+    crt99 s ((11 - a % 11) % 11) % 10] at hx
+  simp only [List.mem_cons,List.mem_nil_iff,or_false] at hx
+  rcases hx with rfl | rfl <;> omega
+
+theorem tail_sum (s a : Nat) : (tail s a).sum % 9 = s % 9 := by
+  have h9 := crt99_mod9 s ((11 - a % 11) % 11)
+  unfold tail
+  simp only [List.sum_cons,List.sum_nil,Nat.add_zero]
+  omega
+
+theorem tail_alt (s a : Nat) : alt (tail s a) = a % 11 := by
+  have h11 := crt99_mod11 s ((11 - a % 11) % 11)
+  have ht := crt99_lt s ((11 - a % 11) % 11)
+  unfold tail
+  simp only [alt, Nat.sub_zero]
+  omega
+
+/-- Correct both stored residues after any preceding prefix. Parity of
+the prefix determines the required sign of the tail correction. -/
+def correct (p : List Nat) (target9 target11 : Nat) : List Nat :=
+  let ds := (target9 % 9 + 9 - p.sum % 9) % 9
+  let da := if p.length % 2 = 0 then
+      (target11 % 11 + 11 - alt p) % 11
+    else (alt p + 11 - target11 % 11) % 11
+  tail ds da
+
+theorem correct_length (p : List Nat) (s a : Nat) :
+    (correct p s a).length = 2 := by unfold correct; exact tail_length _ _
+
+theorem correct_low (p : List Nat) (s a : Nat) :
+    ∀ x ∈ correct p s a, x ≤ 9 := by unfold correct; exact tail_low _ _
+
+private theorem sum_append_nat (p s : List Nat) : (p ++ s).sum = p.sum + s.sum := by
+  induction p with
+  | nil => simp
+  | cons x xs ih => simp only [List.cons_append,List.sum_cons,ih]; omega
+
+theorem correct_sum (p : List Nat) (s a : Nat) :
+    (p ++ correct p s a).sum % 9 = s % 9 := by
+  rw [sum_append_nat]
+  have h := tail_sum ((s % 9 + 9 - p.sum % 9) % 9)
+    (if p.length % 2 = 0 then (a % 11 + 11 - alt p) % 11
+      else (alt p + 11 - a % 11) % 11)
+  change (correct p s a).sum % 9 = _ at h
+  omega
+
+theorem correct_alt (p : List Nat) (s a : Nat) :
+    alt (p ++ correct p s a) = a % 11 := by
+  rw [alt_append]
+  have h := tail_alt ((s % 9 + 9 - p.sum % 9) % 9)
+    (if p.length % 2 = 0 then (a % 11 + 11 - alt p) % 11
+      else (alt p + 11 - a % 11) % 11)
+  change alt (correct p s a) = _ at h
+  have hp := alt_lt p
+  by_cases he : p.length % 2 = 0
+  · rw [if_pos he] at h ⊢
+    omega
+  · rw [if_neg he] at h ⊢
+    omega
+
+/-- Exact length/center/register interpolation, uniformly in the entire
+prefix and target word. Only two low coefficients need be changed. -/
+theorem charged_completion (p : List Nat) (w : Word)
+    (hlen : p.length + 2 = w.pairs.length) :
+    ∃ z : Word, z = ⟨p ++ correct p (w.pairs.sum % 9) (alt w.pairs), w.center⟩ ∧
+      stats z = stats w := by
+  refine ⟨_,rfl,?_⟩
+  unfold stats
+  simp only
+  rw [List.length_append, correct_length, hlen, correct_sum, correct_alt]
+  simp [Nat.mod_mod, Nat.mod_eq_of_lt (alt_lt w.pairs)]
+
+/-- The two distinct low neutral blocks have identical charge action even
+under an arbitrary earlier prefix. Exact length and center also agree. -/
+theorem neutral_pair (p : List Nat) (c : Option Nat) :
+    stats ⟨p ++ [0,0], c⟩ = stats ⟨p ++ [9,9], c⟩ := by
+  unfold stats
+  rw [alt_append,alt_append]
+  simp only [List.length_append,List.length_cons,List.length_nil,
+    sum_append_nat,List.sum_cons,List.sum_nil]
+  have h0 : alt [0,0] = 0 := by decide
+  have h9 : alt [9,9] = 0 := by decide
+  rw [h0,h9]
+  have hs : p.sum % 9 = (p.sum+(9+9)) % 9 := by omega
+  simp only [Nat.add_zero]
+  rw [hs]
+
+/-- Insert a low two-letter correction BEFORE an arbitrary fixed suffix.
+The even tail preserves the sign phase of the suffix. -/
+def correctBefore (p s : List Nat) (target9 target11 : Nat) : List Nat :=
+  let t9 := (target9 % 9 + 9 - s.sum % 9) % 9
+  let t11 := if p.length % 2 = 0 then
+      (target11 % 11 + 11 - alt s) % 11
+    else (target11 % 11 + alt s) % 11
+  correct p t9 t11
+
+theorem correctBefore_length (p s : List Nat) (a b : Nat) :
+    (correctBefore p s a b).length = 2 := by
+  unfold correctBefore
+  exact correct_length _ _ _
+
+theorem correctBefore_low (p s : List Nat) (a b : Nat) :
+    ∀ x ∈ correctBefore p s a b, x ≤ 9 := by
+  unfold correctBefore
+  exact correct_low _ _ _
+
+theorem correctBefore_sum (p s : List Nat) (a b : Nat) :
+    ((p ++ correctBefore p s a b) ++ s).sum % 9 = a % 9 := by
+  rw [sum_append_nat]
+  have h := correct_sum p ((a % 9 + 9 - s.sum % 9) % 9)
+    (if p.length % 2 = 0 then (b % 11 + 11 - alt s) % 11
+      else (b % 11 + alt s) % 11)
+  change (p ++ correctBefore p s a b).sum % 9 = _ at h
+  omega
+
+theorem correctBefore_alt (p s : List Nat) (a b : Nat) :
+    alt ((p ++ correctBefore p s a b) ++ s) = b % 11 := by
+  have hp : (p ++ correctBefore p s a b).length % 2 = p.length % 2 := by
+    rw [List.length_append,correctBefore_length]
+    omega
+  rw [alt_append,hp]
+  have h := correct_alt p ((a % 9 + 9 - s.sum % 9) % 9)
+    (if p.length % 2 = 0 then (b % 11 + 11 - alt s) % 11
+      else (b % 11 + alt s) % 11)
+  change alt (p ++ correctBefore p s a b) = _ at h
+  have hs := alt_lt s
+  by_cases he : p.length % 2 = 0
+  · rw [if_pos he] at h ⊢
+    omega
+  · rw [if_neg he] at h ⊢
+    omega
+
+theorem charged_before_completion (p s : List Nat) (w : Word)
+    (hlen : p.length + 2 + s.length = w.pairs.length) :
+    stats ⟨(p ++ correctBefore p s (w.pairs.sum % 9) (alt w.pairs)) ++ s,w.center⟩ =
+      stats w := by
+  unfold stats
+  simp only
+  rw [List.length_append,List.length_append,correctBefore_length,hlen,
+    correctBefore_sum,correctBefore_alt]
+  simp [Nat.mod_mod,Nat.mod_eq_of_lt (alt_lt w.pairs)]
+
+#print axioms charged_before_completion
+
+#print axioms tail_sum
+#print axioms tail_alt
+#print axioms correct_sum
+#print axioms correct_alt
+#print axioms charged_completion
+#print axioms neutral_pair
+end Fusion196.ChargedTail
