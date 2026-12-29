@@ -47,6 +47,25 @@ The exact source (SHA-256 `e2e46cd4a977212196b3d8b8428ee92f2f51b91e01bc4646e14d3
 
 All seven imported endpoint checks passed. The exact axioms of `terminal_iff` are `propext` and `Quot.sound`, and `width_four_hit` uses no axioms. The original source path in the pending folder is retained for provenance. Copy it to `.work/check/ExitPalindrome.lean` before invoking the recorded compiler command.
 
+## Positive-time floor and stabilization at arbitrary finite horizons
+
+[ExitGuard](pending/ExitGuard.lean.in) establishes `persistent_floor` for every k ≥ 4 and every positive clock t. The ordinary iterate is at least (10^k−1)10^k, so every guarded representation has exponent m>k. Combining this with the finite unconditional larger-divisor exclusion gives [guard_delay](log/ExitGuardAudit-c36935958eb8-resume/audit.log). Every such return has t≥25. The [compiler](log/ExitGuard-ef59b95aeaad-resume/compile.log), [kernel replay](log/ExitGuard-ef59b95aeaad-resume/replay.log) and five imported checks passed. The [source and object hashes](pins/ExitGuard.json) cover the same source as in the earlier timeout. The floor and lower-exponent exclusion depend on propext and Quot.sound. The delay also uses Classical.choice.
+
+[ExitStability](check/ExitStability.lean.in) proves `fixed_clock_form` without any orbit hypothesis. For every t there are s≥4 and an integer quadratic p with leading coefficient at least 2 such that the ordinary clock-t integer from I(r+s) equals p(10^r) for every r≥0. To propagate to the next time, `realize_quad` shifts the width and realizes the exact integer as two variable decimal runs with explicit borrow flags between three fixed digit blocks. The existing literal reversal proof for those runs supplies the successor quadratic.
+
+In the tail where X=10^r exceeds both 64 B² and B·10^s for B≥1 bounding all three coefficient magnitudes, `larger_guard_iff` reduces the existence of a larger guarded exponent to `Predicted p s`. Write p(X)=aX²+bX+c. There are two alternatives.
+
+* There exist j>s and u≥1 with a=10^j u, b=−(10^j c+u), (u−c) mod 9=2 and either u<10^j or u=10^j and c>0.
+* b=0, −c>0, (−c) mod 9=2 and either a or −c is the other times a nonnegative integer power of ten.
+
+Necessity reuses the imported `X07EndpointFactorRigidity.numerical_factor_rigidity`. The converse constructs guarded witnesses including the charge and strict upper bound on the quotient. Thus `fixed_clock_criterion` gives one predicate for each fixed clock, and `finite_history_stability` gives
+
+`∀ T, ∃ K≥4, ∀ k,l≥K, ∀ t≤T, Larger k (orbit (input k) t) ↔ Larger l (orbit (input l) t)`.
+
+The threshold may depend on T. This result does not decide whether a positive return happens. The [compiler](log/ExitStability-53a04b6a4ca5-resume/compile.log), [kernel replay](log/ExitStability-53a04b6a4ca5-resume/replay.log) and [26 imported checks](log/ExitStabilityAudit-d8600638acd8-resume/audit.log) passed. The last four endpoints depend only on propext, Classical.choice and Quot.sound. See [exact source and object hashes](pins/ExitStability.json). The earlier draft is preserved at [pending/ExitStability.lean.in](pending/ExitStability.lean.in).
+
+The two [original checked objects](objects/guard-stability.zip) are 624652 bytes compressed with SHA-256 `1108ffeff4a0fac45f9454c57371b25a9ebeb3057f91cc22000ae0156b29eb58`. For standalone checking, restore the previous modules, copy the successful guard source from the pending folder as `.work/check/ExitGuard.lean` and the successful stability and audit sources from the check folder, dropping the final .in. Use the commands at the top of the individual logs, one stage at a time. This revision used one low-priority Lean thread with a 35-second CPU and 100-second wall limit per stage after acquiring the shared build lock.
+
 ## Verification and reproduction
 
 All sources here are excluded from the active build. For a standalone check, use Linux Lean 4.19.0 (6caaee842e94) with Std and [lean4checker e11f65c6](https://github.com/leanprover/lean4checker/commit/e11f65c651edd58d68ba260015d2bfde5102cd7f). No custom axiom, proof placeholder or native decision procedure is used. The repository-wide gates and main integration are separate.
