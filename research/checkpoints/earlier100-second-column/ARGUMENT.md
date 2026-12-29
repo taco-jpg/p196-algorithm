@@ -20,6 +20,27 @@ Thus G0=11 forces G1=9,U1 in{7,16},V1=R1=9. G0=10 forces G1<=7 orG1=18. The exis
 
 With s=carry(U,L-2), the exact equations are h=(a+s)/10; b+10*((a+1)/10+1)=a+12+h; 1=(b+k)/10; c+10*(b/10+1)=2*b+k; g=10+(c+j)/10; z+10*(c/10+(c+j)/10)=2*c+j. Bounds a<=18 ands,k,j<=1 restrict (a,b,h) to(7,9,0),(8,10,0),(16,9,1),(17,10,1),(18,11,1). The remaining equations determine c,g,z for binary k,j. No independent predecessor or carry is substituted for an actual one.
 
+## New checked two-step ancestry pruning
+
+`Earlier100AgePruning.numeric_after_two_head_eleven_second_le_fifteen` proves a universal numeric restriction: for any positive starting integer, actual age t>=2, canonical width L>=3, and outer coefficient11, the second coefficient is at most15. No first-hit assumption is needed.
+
+The proof follows the actual predecessor, whose outer coefficient is5 and whose step is nongrowing. Any positive-age outer5 output has second at most17: in the nongrowing mode the odd outer coefficient forces reflected carry1, giving y+10*(x/10+1)=2*x+b with x<=18,b<=1; in the growing mode the delayed outer digit is at most5, so the second output is at most14. At the next step the same equation with x<=17 yields y<=15. Canonical predecessor widths and every active output coefficient are derived through the accepted representation and uniqueness APIs.
+
+The full14-input `actual196100_source_second_seven_or_eight` keeps both actual196 representatives, all100 flags, W=L+1, the full iterPairs-to-supplied-G map, and the entire correlated profile. With T>=8 and L>=3 it additionally proves U1=7 or8. Thus ten of the sixteen raw rows are excluded by actual two-step ancestry; the six remaining rows are:
+
+| U1 | V1 | R1 | G0 | G1 | U reflected | V reflected | R reflected |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+|7|9|9|10|18|0|1|0|
+|7|9|9|11|9|0|1|1|
+|8|10|0|10|0|0|0|0|
+|8|10|0|10|1|0|0|1|
+|8|10|1|10|2|0|1|0|
+|8|10|1|10|3|0|1|1|
+
+The reflected indices are the same L-1 indices defined above. An additional explicit G1!=2 head exclusion removes the fifth row; that exclusion is not silently assumed in the numeric theorem. This still leaves genuine unresolved first-hit obligations and proves no whole100 exclusion.
+
+The three public endpoints in `Earlier100AgePruning.lean` passed compile age02 in3.279247207s, same-object replay age_replay02 in2.560897942s, and full5/9/14-input imported audit age_audit02 in0.986494749s. All exit0; only standard axioms. Source SHA2560403052e31bbccdaa566b74fe6c8369b900e1e8cae6166f01c06a05b5c810c21, object SHA25680c6d26e1c8ef7ac814b0995d7bd6ec2a6040eb7d8bd75779f65e0ebedb36f84. Failed age01 is retained: its growing-head calculation lacked the outer reflected-carry equation; the final proof supplies it explicitly, with the required binary bound. Local-let normalization and redundant tactic errors were also fixed. This module reuses both already checked100 modules unchanged.
+
 ## Scope and literal196 attachment
 
 Researcher533 owns `p196-original-k3-notnine-earlier100-second-column-complete-cover/f1`. Root179/370 confirmed their selected Original24 scopes are distinct; manager365 checked its current365/390/392 registry and graph and found no overlap (14972). Root529 separately treats101.
