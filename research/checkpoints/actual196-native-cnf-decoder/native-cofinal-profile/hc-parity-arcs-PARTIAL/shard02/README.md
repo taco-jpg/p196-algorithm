@@ -1,0 +1,1 @@
+Partial exact phase-arc shard 02: six disjoint H arc gates, 384 additional physical arcs, cumulative 832/1762. Strict Lean 4.19 source compile, identical object kernel replay and fresh imported axiom audits all exit 0. No complete parity cover or unrestricted DFA theorem claimed. Source-only remaining shards retain original diagnostic scope.
