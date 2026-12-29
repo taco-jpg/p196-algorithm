@@ -1,0 +1,7 @@
+# Complete concrete center2 group-only cofinal rank strict source compiled; official replay pending
+
+All69 new rank modules,149 printed theorem endpoints strict source compile PASS. Source/object pins for all69 exact; all source hashes match incremental custody a1374805241384865a47cb684b24f0073a74e501, all prior35 compiled object pins unchanged. Official replay and fresh import still underway. This is SOURCE-COMPILED/REPLAY-PENDING, not proof credit yet.
+
+Final `center2_cofinal_bad`, `center2_actual_bad`, `no_eventual_center2_terminal_profile_repair`, `no_original_eventual_center2_terminal_profile` strictly compile. Exact earlier semantic provider 5023f23…, generic two-hop rank5bf6c4…, raw alias e9c969… pinned, not replayed. Physical center2 eligibility and all original graph selected reach/predecessor gates and every coarse old group + all reachable candidate refined fibers checked at source. The group-only compressed height17 rank uses939 exact old unique physical source reuse,3481 mixed witnesses, one special full+mixed cofinal path with strict lowering. Rank data unchanged witness graph, no individual rank array.
+
+Scope: excludes arbitrary original finite state budget and finite cutoff when language beyond cutoff depends only on compact223, complete semantic depth2 output-center residuals, and the already factored first-step output terminal masks. Not arbitrary finite DFA theorem, not Lychrel. Await official unchanged-object replay and fresh audit before verified statement. No refs/branches/PR changes.
