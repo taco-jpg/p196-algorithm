@@ -1,0 +1,30 @@
+function bind228LateLedger(files,raw225,raw226,rootLedgerRaw,H) {
+ const f={...files},json=x=>JSON.stringify(x,null,2)+"\n",pin=H.fingerprint;
+ f["reference/closed225/ROOT_COMPONENT_ADMISSION.json"]=raw225;
+ f["reference/closed226/ROOT_COMPONENT_ADMISSION.json"]=raw226;
+ f["reference/ROOT_ACCOUNTING_CLOSED226_225.json"]=rootLedgerRaw;
+ const rootLedger=JSON.parse(rootLedgerRaw);
+ const ledgerBinding={commit:"6db4e0fa0861b5ed17871c7d85be23b7159370a0",path:"research/checkpoints/root516-current/ACCOUNTING.json",...pin(rootLedgerRaw)};
+ const events=rootLedger.historical_evidence.filter(x=>["actual_native225_accepted_component","actual_native226_accepted_component"].includes(x.kind));
+ if(events.length!==2||rootLedger.all_column50_known_lower_bound_seconds!=="5553.3050077439926")throw Error("Current Root ledger selection");
+ const a=JSON.parse(f["CURRENT_ACCOUNTING_OBSERVATION.json"]);
+ a.known_lower_bound_seconds=rootLedger.all_column50_known_lower_bound_seconds;
+ a.last_observation_before225_226_seconds="5508.8610581419926";
+ a.actual225_charge_once="25.799398720";a.actual226_charge_once="18.644550882";
+ a.closed225_admission=pin(raw225);a.closed226_admission=pin(raw226);a.closed_root_ledger=ledgerBinding;
+ delete a.later225_outcome_not_inferred;a.later_outcomes_not_inferred=true;
+ a.qualification="Both full Root225/226 admissions and the complete current Root accounting snapshot are bound. Exact225/226 event rows are appended once in the snapshot order. Raw native receipts are not parsed or reconstructed. Current5553.3050077439926 remains observational, exacttotalnull/70705UNKNOWN remains; Root must bind all later costs in fresh operative authority.";
+ const h=JSON.parse(f["PRESERVED_HISTORY.json"]);h.events.push(...events);h.latest_observation=a;
+ h.closed225_226_root_snapshot=ledgerBinding;
+ const t=JSON.parse(f["ACTIVATION.TEMPLATE.json"]);t.prior_accounting.historical_evidence.push(...events);t.latest_root_accounting_observation=a;
+ t.activation_instructions=t.activation_instructions.replace("Latest closed lower5508.8610581419926","Latest closed lower5553.3050077439926");
+ const input=JSON.parse(f["INPUT_BINDINGS.json"]);input.accounting=a;
+ input.pin_paths.closed225_admission="reference/closed225/ROOT_COMPONENT_ADMISSION.json";
+ input.pin_paths.closed226_admission="reference/closed226/ROOT_COMPONENT_ADMISSION.json";
+ input.pin_paths.current_root_accounting="reference/ROOT_ACCOUNTING_CLOSED226_225.json";
+ f["PRESERVED_HISTORY.json"]=json(h);f["CURRENT_ACCOUNTING_OBSERVATION.json"]=json(a);f["ACTIVATION.TEMPLATE.json"]=json(t);
+ for(const [name,path]of Object.entries(input.pin_paths))input.pins[name]=pin(f[path]);
+ input.qualification+=" The exact copied Root actor notice's5508 lower bound is a historical observation; current accounting separately binds the later225/226 admissions and complete5553 Root ledger.";
+ f["INPUT_BINDINGS.json"]=json(input);
+ return f;
+}
