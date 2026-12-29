@@ -456,7 +456,7 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
             bound = source_fixture()
             bound["runtime_contract"] = {"compiler_policy": runtime.compiler_policy()}
             bound["compiler_policy_execution"] = guard.execution_contract(bound["source"], mode)
-            for fence, transport_fence in ((16, 21), (17, 21), (18, 21), (19, 20), (19, 21), (19, 22), (20, 21), (20, 22), (20, 23), (21, 22), (21, 23), (21, 24), (22, 23), (22, 24), (22, 25), (23, 24), (23, 25), (23, 26), (24, 25), (24, 26), (25, 26), (25, 27), (26, 27), (26, 28), (26, 29), (27, 28), (27, 29)):
+            for fence, transport_fence in ((16, 21), (17, 21), (18, 21), (19, 20), (19, 21), (19, 22), (20, 21), (20, 22), (20, 23), (21, 22), (21, 23), (21, 24), (22, 23), (22, 24), (22, 25), (23, 24), (23, 25), (23, 26), (24, 25), (24, 26), (25, 26), (25, 27), (26, 27), (26, 28), (26, 29), (27, 28), (27, 29), (28, 30), (29, 30), (29, 31), (29, 32), (30, 31)):
                 with self.subTest(mode=mode, fence=fence, transport_fence=transport_fence):
                     auth = {
                         "schema": "p196.compiler-policy.complete-current-full-authorization.v1",
@@ -496,7 +496,7 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
                          mock.patch.object(guard, "read_file", return_value=(info, body)), \
                          mock.patch.dict(os.environ, env, clear=True), \
                          mock.patch.object(progress, "require_authorized") as continuation_gate:
-                        if fence == 26 and transport_fence == 28:
+                        if fence == 29 and transport_fence == 31:
                             self.assertEqual(guard.authorize(Path("/synthetic/binding.json")), (bound, pin, info))
                             self.assertEqual(continuation_gate.call_count, int(mode == guard.PROGRESS_MODE))
                         else:
@@ -687,9 +687,13 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
             runtime_contract={"compiler_policy": runtime.compiler_policy()},
             native_command=["synthetic full verifier; never executed"],
             cache_epoch=guard.CACHE_EPOCH,
-            compiler_policy_execution=guard.execution_contract(original["source"], guard.MODE),
+            compiler_policy_execution=copy.deepcopy(progress.DONOR_BOUND_EXECUTION),
             control_files={name: {"bytes": 1, "sha256": "a" * 64}
                            for name in guard.CONTROL_NAMES})
+        expected_donor_execution = copy.deepcopy(original["compiler_policy_execution"])
+        expected_donor_execution["source_state_sha256"] = guard.fingerprint(original["source"])
+        expected_donor_execution["fresh_official_replays_required"] = original["source"]["counts"]["active_modules"]
+        original["compiler_policy_execution"] = copy.deepcopy(expected_donor_execution)
         for name, transition in (("compiler_policy_transition.py", progress.POLICY_FENCE_TRANSITION),
                                  ("final_full_gate.py", progress.GATE_MODE_TRANSITION)):
             original["control_files"][name] = copy.deepcopy(transition["before"])
@@ -769,10 +773,10 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
             members.extend({"path": "synthetic-unused-" + str(i),
                             "complete_body": owned_pin(b""),
                             "member_read_status": "COMPLETE_SIZE_CRC_HASH_READBACK"}
-                           for i in range(50 - len(members)))
+                           for i in range(58 - len(members)))
             selected["member-inventory.json"] = {
                 "status": "COMPLETE_ORIGINAL_ZIP_AND_ALL_OBSERVED_MEMBERS_DATA_ONLY",
-                "regular_members": 49 if mutation == "member-count" else 50, "members": members}
+                "regular_members": 57 if mutation == "member-count" else 58, "members": members}
             if mutation == "member-status":
                 members[0]["member_read_status"] = "PARTIAL"
             owned = {name: encoded(value) for name, value in selected.items()}
@@ -788,6 +792,7 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
 
             with self.subTest(donor_mutation=mutation), \
                  mock.patch.object(progress, "DONOR", expected), \
+                 mock.patch.object(progress, "DONOR_BOUND_EXECUTION", expected_donor_execution), \
                  mock.patch.object(progress, "read_file", side_effect=read_owned), \
                  mock.patch.object(guard, "VERIFIER_SHA256", verifier):
                 if mutation is None:
@@ -981,8 +986,12 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
             runtime_contract={"compiler_policy": runtime.compiler_policy()},
             native_command=["synthetic unchanged full command"],
             cache_epoch=guard.CACHE_EPOCH,
-            compiler_policy_execution=guard.execution_contract(original["source"], guard.MODE),
+            compiler_policy_execution=copy.deepcopy(progress.DONOR_BOUND_EXECUTION),
             control_files={name: {"bytes": 1, "sha256": "a" * 64} for name in guard.CONTROL_NAMES})
+        expected_donor_execution = copy.deepcopy(original["compiler_policy_execution"])
+        expected_donor_execution["source_state_sha256"] = guard.fingerprint(original["source"])
+        expected_donor_execution["fresh_official_replays_required"] = original["source"]["counts"]["active_modules"]
+        original["compiler_policy_execution"] = copy.deepcopy(expected_donor_execution)
         policy_name = "compiler_policy_transition.py"
         original["control_files"][policy_name] = copy.deepcopy(progress.POLICY_FENCE_TRANSITION["before"])
         gate_name = "final_full_gate.py"
@@ -998,17 +1007,20 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
         self.assertEqual(len(original["control_files"]), 12)
         self.assertEqual(set(current["control_files"]), set(original["control_files"]))
         self.assertEqual({name for name in current["control_files"]
-                          if current["control_files"][name] != original["control_files"][name]}, allowed | {policy_name, gate_name})
+                          if current["control_files"][name] != original["control_files"][name]}, allowed | {policy_name})
         config = copy.deepcopy(progress.DONOR)
         config["candidate"] = {"commit": original["candidate_commit"], "tree": original["candidate_tree"]}
         config["source_counts"] = original["source"]["counts"]
         verifier = original["source"]["native_inputs"]["tools/verify.py"]["sha256"]
-        with mock.patch.object(progress, "DONOR", config), mock.patch.object(guard, "VERIFIER_SHA256", verifier):
+        with mock.patch.object(progress, "DONOR", config), \
+             mock.patch.object(progress, "DONOR_BOUND_EXECUTION", expected_donor_execution), \
+             mock.patch.object(guard, "VERIFIER_SHA256", verifier):
             progress.require_donor_relation(current, original)
             for kind in ("candidate", "source", "runtime", "command", "control", "cache-epoch",
                          "control-missing", "control-added", "control-name-substitution",
                          "donor-control-missing", "donor-mode", "donor-restore", "donor-fallback",
                          "donor-progress", "donor-replay", "donor-count", "donor-accepted",
+                          "donor-source-fingerprint", "donor-ancestor", "donor-extra-field",
                          "policy-current-bytes", "policy-current-sha", "policy-donor-bytes",
                          "policy-donor-sha", "policy-reversed", "policy-unchanged-old",
                          "policy-unchanged-new", "policy-extra-field",
@@ -1039,9 +1051,9 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
                     elif kind == "donor-control-missing":
                         changed_donor["control_files"].pop("compilation_progress.py")
                     elif kind == "donor-mode":
-                        changed_donor["compiler_policy_execution"]["mode"] = guard.PROGRESS_MODE
+                        changed_donor["compiler_policy_execution"]["mode"] = guard.MODE
                     elif kind == "donor-restore":
-                        changed_donor["compiler_policy_execution"]["cache_restore_allowed"] = True
+                        changed_donor["compiler_policy_execution"]["cache_restore_allowed"] = False
                     elif kind == "donor-fallback":
                         changed_donor["compiler_policy_execution"]["cache_fallback_allowed"] = True
                     elif kind == "donor-progress":
@@ -1050,6 +1062,12 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
                         changed_donor["compiler_policy_execution"]["inherited_replay_acceptance"] = True
                     elif kind == "donor-count":
                         changed_donor["compiler_policy_execution"]["fresh_official_replays_required"] = 1
+                    elif kind == "donor-source-fingerprint":
+                        changed_donor["compiler_policy_execution"]["source_state_sha256"] = "0" * 64
+                    elif kind == "donor-ancestor":
+                        changed_donor["compiler_policy_execution"]["donor"]["controller_commit"] = "0" * 40
+                    elif kind == "donor-extra-field":
+                        changed_donor["compiler_policy_execution"]["unbound"] = True
                     elif kind == "gate-current-bytes":
                         changed["control_files"][gate_name]["bytes"] += 1
                     elif kind == "gate-current-sha":
@@ -1060,12 +1078,12 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
                         changed_donor["control_files"][gate_name]["sha256"] = "d" * 64
                     elif kind == "gate-reversed":
                         changed["control_files"][gate_name], changed_donor["control_files"][gate_name] = (
-                            copy.deepcopy(original["control_files"][gate_name]),
+                            {"bytes": 31662, "sha256": "52aafc34880c7de13328ab7652e4d4cf00819df13aebba36a8da9ed63945cc17"},
                             copy.deepcopy(current["control_files"][gate_name]))
                     elif kind == "gate-unchanged-old":
-                        changed["control_files"][gate_name] = copy.deepcopy(original["control_files"][gate_name])
+                        changed["control_files"][gate_name] = {"bytes": 31662, "sha256": "52aafc34880c7de13328ab7652e4d4cf00819df13aebba36a8da9ed63945cc17"}
                     elif kind == "gate-unchanged-new":
-                        changed_donor["control_files"][gate_name] = copy.deepcopy(current["control_files"][gate_name])
+                        changed_donor["control_files"][gate_name] = {"bytes": 31662, "sha256": "52aafc34880c7de13328ab7652e4d4cf00819df13aebba36a8da9ed63945cc17"}
                     elif kind == "gate-extra-field":
                         changed["control_files"][gate_name]["unbound"] = True
                     elif kind == "policy-current-bytes":
