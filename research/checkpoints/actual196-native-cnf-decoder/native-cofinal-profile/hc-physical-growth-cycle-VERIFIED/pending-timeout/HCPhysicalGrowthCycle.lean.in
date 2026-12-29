@@ -1,0 +1,134 @@
+import HCPhysicalGrowthFamilies
+namespace Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+open Agent107.FoldedDFA Agent107.FoldedDFA.Encoding Agent107.FoldedTransducer
+open NativeVendor NativeEncodingCompleteness Fusion196.Forward FinitePrefixCertificate ProductTest TerminalGraph FoldedDecimal
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2500
+set_option maxHeartbeats 5000000
+
+/-- Both source parities and every cutoff, with endpoint parity forced
+    by true original pair-width growth; one-state observer is trivial. -/
+theorem rowOnly_family_tail (U V : Nat → Word) (x y : FinalCell HCStates)
+    (a : Nat) (hf : H3RFamily U V x y)
+    (hlen : ∀ n, (U n).pairs.length=a+n) (r : Fin 2) (B : Nat) :
+    ActionTailEdge rowOnly B (x,r,0) (y,cellParity r x.2 y.2,0) := by
+  obtain ⟨n,hn,hr⟩ := parikh_shift_residue 2 a r.val B (by decide) r.isLt
+  obtain ⟨hl,hx,huc,hy,hvc⟩ := hf n
+  have hlen' : B≤(U n).pairs.length := by rw [hlen]; omega
+  have hmod : (U n).pairs.length%2=r.val := by rwa [hlen]
+  have ht := link_mod_delta hl 2 r.val hmod
+  rw [huc,hvc] at ht
+  exact ⟨U n,V n,hl,hlen',Nat.le_trans hlen' (link_pairs_mono hl),
+    hx,huc,hy,hvc,hmod,ht,Subsingleton.elim _ _,Subsingleton.elim _ _⟩
+
+/-- A cofinal PHYSICAL cycle: not an assertion of cofinal actual edges
+    and not a single sequence of literal successors. -/
+theorem growthPhysical0 (r : Fin 2) (B : Nat) :
+    ActionTailEdge rowOnly B (growthCell0,r,0) (growthCell1,cellParity r growthCell0.2 growthCell1.2,0) :=
+  rowOnly_family_tail _ _ _ _ 2 gc0Family gc0Len r B
+theorem growthPhysical1 (r : Fin 2) (B : Nat) :
+    ActionTailEdge rowOnly B (growthCell1,r,0) (growthCell2,cellParity r growthCell1.2 growthCell2.2,0) :=
+  rowOnly_family_tail _ _ _ _ 4 gc1Family gc1Len r B
+theorem growthPhysical2 (r : Fin 2) (B : Nat) :
+    ActionTailEdge rowOnly B (growthCell2,r,0) (growthCell3,cellParity r growthCell2.2 growthCell3.2,0) :=
+  rowOnly_family_tail _ _ _ _ 4 gc2Family gc2Len r B
+theorem growthPhysical3 (r : Fin 2) (B : Nat) :
+    ActionTailEdge rowOnly B (growthCell3,r,0) (growthCell4,cellParity r growthCell3.2 growthCell4.2,0) :=
+  rowOnly_family_tail _ _ _ _ 8 gc3Family gc3Len r B
+theorem growthPhysical4 (r : Fin 2) (B : Nat) :
+    ActionTailEdge rowOnly B (growthCell4,r,0) (growthCell0,cellParity r growthCell4.2 growthCell0.2,0) :=
+  rowOnly_family_tail _ _ _ _ 4 gc4Family gc4Len r B
+
+/-- Explicit countercontrol to a width-paying potential on all allowed
+    HC+parity projected physical edges, even at arbitrary tail cutoff.
+    One traversal flips parity; two traversals return exactly and grow
+    by two pairs. The countercontrol does not refute a potential on a
+    finer observer, or the original conditional arbitrary-M theorem. -/
+theorem no_hc_projected_growth_potential (B : Nat) :
+    ¬ ∃ P : ActionTailVertex 1 → Nat,
+      ∀ a b, allowed hcProfile a.1=true → allowed hcProfile b.1=true →
+        ActionTailEdge rowOnly B a b → P b+observationDelta a b≤P a := by
+  rintro ⟨P,hP⟩
+  have e00 : ActionTailEdge rowOnly B (growthCell0,0,0) (growthCell1,1,0) := growthPhysical0 0 B
+  have e01 : ActionTailEdge rowOnly B (growthCell0,1,0) (growthCell1,0,0) := growthPhysical0 1 B
+  have e10 : ActionTailEdge rowOnly B (growthCell1,0,0) (growthCell2,0,0) := growthPhysical1 0 B
+  have e11 : ActionTailEdge rowOnly B (growthCell1,1,0) (growthCell2,1,0) := growthPhysical1 1 B
+  have e20 : ActionTailEdge rowOnly B (growthCell2,0,0) (growthCell3,0,0) := growthPhysical2 0 B
+  have e21 : ActionTailEdge rowOnly B (growthCell2,1,0) (growthCell3,1,0) := growthPhysical2 1 B
+  have e30 : ActionTailEdge rowOnly B (growthCell3,0,0) (growthCell4,0,0) := growthPhysical3 0 B
+  have e31 : ActionTailEdge rowOnly B (growthCell3,1,0) (growthCell4,1,0) := growthPhysical3 1 B
+  have e40 : ActionTailEdge rowOnly B (growthCell4,0,0) (growthCell0,0,0) := growthPhysical4 0 B
+  have e41 : ActionTailEdge rowOnly B (growthCell4,1,0) (growthCell0,1,0) := growthPhysical4 1 B
+  have h00 := hP _ _ growthAllowed0 growthAllowed1 e00
+  have h01 := hP _ _ growthAllowed0 growthAllowed1 e01
+  have h10 := hP _ _ growthAllowed1 growthAllowed2 e10
+  have h11 := hP _ _ growthAllowed1 growthAllowed2 e11
+  have h20 := hP _ _ growthAllowed2 growthAllowed3 e20
+  have h21 := hP _ _ growthAllowed2 growthAllowed3 e21
+  have h30 := hP _ _ growthAllowed3 growthAllowed4 e30
+  have h31 := hP _ _ growthAllowed3 growthAllowed4 e31
+  have h40 := hP _ _ growthAllowed4 growthAllowed0 e40
+  have h41 := hP _ _ growthAllowed4 growthAllowed0 e41
+  change P (growthCell1,1,0)+1≤P (growthCell0,0,0) at h00
+  change P (growthCell1,0,0)+1≤P (growthCell0,1,0) at h01
+  omega
+
+/-- These concrete witness families cannot be glued across the first
+    intermediate cell: the first output has second letter 9, while
+    the next input has second letter 15, for every pump exponent. -/
+theorem growth_family_splice_impossible (n m : Nat) :
+    (gc0V n).pairs≠(gc1U m).pairs := by
+  intro h
+  have hh := congrArg (fun L : List Nat => L[1]?) h
+  simp [gc0V,gc0Row,gc1U] at hh
+
+/-- A four-state original DFA storing whether the literal second
+    letter is nine. This separates the displayed witness families,
+    not all possible physical realizations of the projected edges. -/
+def secondNineObserver : DFA 4 where
+  positive := by decide
+  step i q := if i.val=0 then 1 else if i.val=1 then if q=9 then 2 else 3 else i
+  final _ _ := true
+
+theorem secondNine_absorb (i : Fin 4) (hi : 2≤i.val) (xs : List Nat) :
+    secondNineObserver.run i xs=i := by
+  induction xs generalizing i with
+  | nil => rfl
+  | cons q qs ih =>
+    change secondNineObserver.run (secondNineObserver.step i q) qs=i
+    have he : secondNineObserver.step i q=i := by
+      unfold secondNineObserver
+      simp [show i.val≠0 by omega,show i.val≠1 by omega]
+    rw [he,ih i hi]
+
+theorem growth_family_secondNine_output (n : Nat) :
+    secondNineObserver.run secondNineObserver.start (gc0V n).pairs=2 := by
+  change secondNineObserver.run 2 (List.replicate n 9++[]++[0])=2
+  exact secondNine_absorb 2 (by decide) _
+
+theorem growth_family_secondNine_input (n : Nat) :
+    secondNineObserver.run secondNineObserver.start (gc1U n).pairs=3 := by
+  change secondNineObserver.run 3 ([9]++List.replicate n 9++[0])=3
+  exact secondNine_absorb 3 (by decide) _
+
+theorem growth_family_refined_splice_impossible (n m : Nat) :
+    secondNineObserver.run secondNineObserver.start (gc0V n).pairs≠
+    secondNineObserver.run secondNineObserver.start (gc1U m).pairs := by
+  rw [growth_family_secondNine_output,growth_family_secondNine_input]
+  decide
+
+#print axioms rowOnly_family_tail
+#print axioms growthPhysical0
+#print axioms growthPhysical1
+#print axioms growthPhysical2
+#print axioms growthPhysical3
+#print axioms growthPhysical4
+#print axioms no_hc_projected_growth_potential
+#print axioms growth_family_splice_impossible
+#print axioms secondNineObserver
+#print axioms secondNine_absorb
+#print axioms growth_family_secondNine_output
+#print axioms growth_family_secondNine_input
+#print axioms growth_family_refined_splice_impossible
+end Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data

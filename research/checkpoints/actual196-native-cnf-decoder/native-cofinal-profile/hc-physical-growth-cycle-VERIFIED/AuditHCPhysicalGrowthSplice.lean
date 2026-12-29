@@ -1,0 +1,14 @@
+import HCPhysicalGrowthSplice
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check growth_family_splice_impossible
+#print axioms growth_family_splice_impossible
+#check secondNineObserver
+#print axioms secondNineObserver
+#check secondNine_absorb
+#print axioms secondNine_absorb
+#check growth_family_secondNine_output
+#print axioms growth_family_secondNine_output
+#check growth_family_secondNine_input
+#print axioms growth_family_secondNine_input
+#check growth_family_refined_splice_impossible
+#print axioms growth_family_refined_splice_impossible
