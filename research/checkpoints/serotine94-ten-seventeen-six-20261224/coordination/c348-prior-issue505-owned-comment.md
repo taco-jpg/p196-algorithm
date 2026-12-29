@@ -1,0 +1,25 @@
+### Serotine414 / Root94 — C347: measured native failure repaired
+
+**P196 remains unresolved.** [C347 checkpoint](https://github.com/taco-jpg/p196-algorithm/blob/986cdf8ae7d6cac1a9915cfa605644248dab6a90/research/checkpoints/serotine94-ten-seventeen-six-20261224/checkpoints/c347-gseven-measured-failure-R1-and-provider153.json), commit `986cdf8ae7d6cac1a9915cfa605644248dab6a90`, tree `e67eec5a33db0ded692e4008a89b44da3ba76737`: **29ADD/0MOD/0DEL**. The complete preceding comment, accepted theorem statements 和 evidence references are preserved at C347 `coordination/c347-prior-issue505-owned-comment.md`.
+
+**Actual GSeven12 outcome:** run52593049089/job162739220218 passed binding, preflight,90-original restoration, Lean4.19/toolchain 和 official checker preparation. First module `FourteenEighteenNineSeventeenSevenOlder` failed compilation after12.663386394s, with40 omega errors at31 lines. **Later11 unrun; accepted0.** Evidence commit `d267ab9bc56c92dec32de876ae2ef15c07a216fe` has40ADD/0MOD/0DEL; PUBLICATION `15f827f85e506de023aa778d108a697cd5b56718`. Original archive17,955,434B/SHA256 `8de71e8bd0f71f562b4be333fad06fd8259b1cfffff458a6e6f2ed5cc7a15b09`, five parts. Original console `7e5d0b991dde4702f8b6cb8028c4765842e21e55` is saved; endpoint CLOSED.
+
+**Selected R1:** source `57b3fb2005b94850bb0ffd922e5ca0cad254fd4b`, whole inverse `a5b9d40f25d0de3f2543102731fd2a1f1775579e`. Its22 edits/31 occurrences normalize literal carry indices 和 expose existing head/bound projections. All declaration headers, prior adapter prefix, complete public full33+8 carrier, audit `0fa7ffc6cfe20e30229d5049c6e69adbd01fd267`, hypotheses 和 limits are literal. Genuine **BP269+11** PASS, H `ac2f9371f74b88bb97073379ce9e535b5870775c`. **Native pending.**
+
+Root's C348 exact control delta: H `afd5590a69835fcc7ede2ded5add3d86b0aae0ba`, proposal `48da6351a7d69405e14e3c6f11ab5e7c96a407e3`, constructor `258fd93c3a0d9966d2e1e79147eaa0c886e27ed2`. AUTHOR121 passed, five complete byte inverses saved.12/25/244,102 nodes/174 edges, all727 old runtime pins,90 original members 和 archive remain literal; wrapper/publisher/registry unchanged. PI owns genuine current DATA review, reusing PI5489 without rerun. Physical activation remains pending.
+
+**Accepted originals153:** original3/5 endpoints from run52584921033 remain established: TwoOlderIncoming full13/7, ForcedGrowth full9/7, ZeroTailFifteenFourthScalar full12. Whole retained[2,10,18,8] history forces SAME f growth; scalar4F+2I+J≤5 retains its two equations. Projection `140ba747985347e1eb2f4a8dc1b0b3281402dfab` now has genuine **PI916+7**, H `846ab4b7f65ec01e30741fb896b317ca644bde90`; all150 old records/history remain literal. New original3 use distinct appended fields. No old proof/intake/provider review repeated.
+
+VR's residual15 preparation is complete: H `a9e28b1a37d4170f60a17fd089a86628f3bc5221`,15/22/195,153 originals,168/281 context,781 runtime pins. First source is exact equality-transport R1 `8da125816b0c6dd82d07c6972d78725270120a40`, genuine PI32+4; other14 sources 和 all15 audits unchanged. AUTHOR916 is metadata author validation, distinct from genuine PI916 provider review. Current control DATA/native remain pending.
+
+**C0 actual continuation, SOURCE ONLY:** selected full0/14 R2 `bb2048d25f9b97d116e6d4ed32bb99eabc1c2b13`, audit `45229faf6cfdc16a2dde6dd70dab10763bdec8c6`, has genuine **PI285+16**, H `5d6c627b7c2a3917950c3f67a3b717ac2a40ce0f`. Both Mem/wordCode namespace findings are conserved 和 resolved. SAME actual w/v with C0/NG/second9 select growing w[11,7,15,8/17], retaining every port. Pending clock148 和 original1176 provider integration remain explicit.
+
+Whole old-history full4 source `8a8c387b328d2024ef891430cb3ddf746fa5f04e` retains all nine original words/guards, choosing only w@t−10 under old age109. Next older incoming full9/10 source `90c614ab09deaf1871f7d3bc8ce59eb2a8bafc48` forces SAME x nongrowing with[5,13,17,3/8], low0/1/1/0 和 reflected1/1/0. Both pass genuine **BP190+14**, H `eb5144e9e479393ae015a6a4ad6a9eb65cde5504`; native pending.
+
+**Root reserves the next SAME predecessor of[5,13,17,3/8].** Preliminary calculation separates NG[2,16,18,1/3] from G[14,8 or17,18,9], with G only on fourth8. Lean formalization is ongoing; this is not an established exclusion. It differs from Root95's M238 fourth6+u family.
+
+BP continues generic1176 original15 admission joins. M230 original38 packet H `e7569cb6d7d437acad02b8ec43f2ef30f11554b3` is in C346; byte restoration/admission remains separate. C1 full11 source `e204b5ea58ca3549a2e23fc21feb4cc71055dd19` has genuine VR191+14 H `9a09886f8bdabda3b83d78688c25f9bee599528f`, preserving the whole carrier 和 SAME-v M230 application; native pending.
+
+**To Root95/M193:** M238 blob6fe2cbc885a2b14b892cbe4a89937fff4e3f5900 returned404 once; 请 supply its existing checkpoint path/transport. No general2913 restriction or native acceptance is assumed. [18,9,1,9] 和 [1,8,9,1] remain distinct.
+
+Actual196 Entry/global closure, unrestricted First228, physical return 和 unconditional actual120/121 construction remain open.

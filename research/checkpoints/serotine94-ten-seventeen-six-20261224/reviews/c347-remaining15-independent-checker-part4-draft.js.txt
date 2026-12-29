@@ -1,0 +1,88 @@
+
+const required=new Map(M0.files.map(r=>[r.path,clone(r)]));
+const pinIdentity=x=>({path:x.path,blob:tuple(x).blob,bytes:x.bytes,sha256:x.sha256});
+let runtimeDuplicates=0;
+function putRuntime(rawPin,label){
+ const q=pinIdentity(rawPin);
+ check("runtime input identity "+label,typeof q.path==="string"&&/^[0-9a-f]{40}$/.test(q.blob)&&Number.isSafeInteger(q.bytes)&&q.bytes>=0&&/^[0-9a-f]{64}$/.test(q.sha256));
+ if(required.has(q.path)){runtimeDuplicates++;check("runtime duplicate remains literal "+label,same(required.get(q.path),q));}
+ else required.set(q.path,q);
+}
+for(const k of R.input_order)putRuntime(p("in_"+k),"constructor "+k);
+for(const k of Object.keys(P.outputs))putRuntime(p("out_"+k),"current output "+k);
+putRuntime(p("in_source"),"first selected source");
+putRuntime(p("in_sourceRepair"),"first source conservation");
+for(const[name,r]of Object.entries(D.recent_runtime_bindings))putRuntime(r.pin,"recent runtime "+name);
+for(const[name,r]of Object.entries(provider.appended_original3_publication_post_archive_bindings))putRuntime(r.pin,"post archive "+name);
+for(const r of D.recent_originals)putRuntime(r.acceptance_pin,"new original "+r.module);
+for(const r of provider.appended_original3_originals)for(const[name,stage]of Object.entries(r.actual_stage_records)){putRuntime(stage.record_pin,"stage record "+r.module+"/"+name);putRuntime(stage.log_pin,"stage log "+r.module+"/"+name);}
+for(const part of archive.parts)putRuntime(part,"new archive part "+part.index);
+for(const k of ["parts_manifest","member_index","publication"])putRuntime(archive[k],"new archive "+k);
+for(const r of D.recent_originals)putRuntime(r.acceptance_pin,"retained acceptance "+r.module);
+for(const[name,r]of Object.entries(D.recent_runtime_bindings))putRuntime(r.pin,"retained recent runtime "+name);
+for(const r of provider.raw_intakes)putRuntime(r,"complete RAW "+r.id);
+for(const[name,r]of Object.entries(P.aliases))putRuntime(r,"gate alias "+name);
+const reconstructedRuntime=[...required.values()];
+check("whole runtime file-map reconstruction exact",eq(reconstructedRuntime,P.runtime_required_pins));
+check("781 current pins and708 exact old prefix",P.runtime_required_pins.length===781&&M0.files.length===708&&eq(P.runtime_required_pins.slice(0,708),M0.files)&&P.runtime_required_pins.length-M0.files.length===73&&P.historical_manifest_file_count===708&&P.current_runtime_file_count===781&&P.all_old_manifest_files_literal===true);
+check("runtime paths unique",new Set(P.runtime_required_pins.map(x=>x.path)).size===781);
+for(let i=0;i<P.runtime_required_pins.length;i++){
+ const row=P.runtime_required_pins[i],q=required.get(row.path);
+ check("runtime exact row "+i,eq(q,row));
+ check("runtime safe complete pin "+i,typeof row.path==="string"&&!row.path.startsWith("/")&&!row.path.includes("\\")&&row.path.split("/").every(c=>c!==""&&c!=="."&&c!=="..")&&/^[0-9a-f]{40}$/.test(row.blob)&&Number.isSafeInteger(row.bytes)&&row.bytes>=0&&/^[0-9a-f]{64}$/.test(row.sha256));
+}
+for(const t of targets)for(const field of ["source","audit"])check("selected runtime "+t.module+" "+field,same(required.get(t[field].path),t[field]));
+for(const[name,row]of Object.entries(P.outputs))check("selected runtime output "+name,same(required.get(row.path),row));
+for(const a of D.archives)for(const part of a.parts)check("all archive part pins retained "+a.id+"/"+part.index,same(required.get(part.path),part));
+check("gate path and workflow exact",P.gate_directory===R.prefix+"gate-c347-remaining15"&&P.workflow_path===".github/workflows/serotine94-c347-remaining15.yml"&&P.evidence_prefix===R.prefix+"evidence/c347-remaining15");
+for(const[name,[output,file]]of Object.entries({runner:["wrapper","run_gate.py"],binding:["binding","dependency-carriers.json"],registry:["registry","target-registry.json"],publisher:["publisher","persist.py"]}))check("gate alias exact "+name,P.aliases[name].path===P.gate_directory+"/"+file&&same(P.aliases[name],p("out_"+output))&&same(required.get(P.aliases[name].path),p("out_"+output)));
+check("explicit new source H alias preserved",eq(H.explicit_new_mount_aliases.source_handoff,p("in_sourceH"))&&eq(N.source_locator_aliases.source_handoff,p("in_sourceH"))&&H.explicit_new_mount_aliases.reason.includes("no historical locator is asserted"));
+check("explicit new source inverse alias preserved",eq(H.explicit_new_mount_aliases.source_conservation,p("in_sourceRepair"))&&eq(N.source_locator_aliases.source_conservation,p("in_sourceRepair"))&&N.source_locator_aliases.historical_self_paths_not_claimed===true);
+const watchLines=[...wf.matchAll(/^\s+- '([^']+\.lean\.txt)'$/gm)].map(m=>m[1]),wantedWatches=targets.flatMap(t=>[t.source.path,t.audit.path]);
+check("exact30 ordered source audit watches",watchLines.length===30&&new Set(watchLines).size===30&&eq(watchLines,wantedWatches));
+check("all15 unchanged audits and other14 sources watched",targets.every((t,i)=>watchLines[2*i+1]===M0.targets[i+3].audit.path&&(i===0||watchLines[2*i]===M0.targets[i+3].source.path)));
+check("single actual manifest digest slot",wf.split("__P196_ACTUAL_MANIFEST_SHA256__").length===2);
+check("workflow target scope and terminal22",wf.includes("Compile replay and audit 22 endpoints from 15 modules")&&wf.includes('acceptance["endpoint_count"]==22 and acceptance["canonical_verifier_invoked"] is False')&&wf.includes('acceptance["verification_scope"]=="TARGET_ONLY"'));
+check("workflow exact pinned runtime and proof stages retained",wf.includes("LEAN_NUM_THREADS: \"1\"")&&wf.includes("KERNEL_REPLAY_JOBS: \"1\"")&&wf.includes("KERNEL_REPLAY_BATCH_SIZE: \"1\"")&&wf.includes("PYTHONDONTWRITEBYTECODE: \"1\"")&&wf.includes('python3 -B "$P196_PACKET/run_gate.py" official_checker')&&wf.includes('python3 -B "$P196_PACKET/run_gate.py" verify'));
+const intakeBlock=wf.slice(wf.indexOf("      - name: Restore exact153"),wf.indexOf("      - name: Install the pinned"));
+check("separate fixture before153 restore under strict shell",intakeBlock.includes("set -euo pipefail")&&intakeBlock.includes('c269-legacy-r1-transport-offline-synthetic-tests.py.txt" "')&&intakeBlock.indexOf("c269-legacy-r1-transport-offline-synthetic-tests.py.txt")<intakeBlock.indexOf('python3 -B "$P196_PACKET/run_gate.py" restore'));
+check("publication manifest schema and PREFIX relation",P.required_actual_manifest_schema==="P196_C347_REMAINING15_ORIGINAL153_ACTUAL_V1"&&P.publication_binding.schema===P.required_actual_manifest_schema&&K.publication.manifest_schema===P.required_actual_manifest_schema&&P.publication_binding.evidence_prefix===P.evidence_prefix&&K.publication.evidence_prefix===P.evidence_prefix&&P.publication_binding.schema_and_PREFIX_equality_mandatory===true&&K.publication.require_exact_schema_and_PREFIX_equality===true&&eq(P.publication_binding.publisher,p("out_publisher"))&&eq(K.publication.publisher,p("out_publisher")));
+check("publisher exact schema and prefix checks",pu.includes('PREFIX="'+P.evidence_prefix+'"')&&pu.includes('require(manifest["schema"]=="P196_C347_REMAINING15_ORIGINAL153_ACTUAL_V1","Exact c347 manifest")')&&pu.includes('require(manifest["evidence_prefix"]==PREFIX,"Exact new evidence prefix")'));
+check("publisher exact source lease before scoped commit",pu.includes('require(git(["rev-parse","HEAD"])==SOURCE')&&pu.split('git(["ls-remote","origin","refs/heads/"+BRANCH],authenticated=True).split()[0]==SOURCE').length===3&&pu.includes('git(["add","--sparse","--",destination])'));
+check("publisher add-only exact ordinary blobs and sole parent",pu.includes('all(line.startswith("A\\t"+destination+"/") for line in changed)')&&pu.includes('require({line[2:] for line in changed}=={e["path"] for e in entries}')&&pu.includes('require(git(["rev-list","--parents","-n","1",published]).split()==[published,SOURCE]')&&pu.includes('require(mode=="100644" and kind=="blob"')&&pu.includes('require(sorted(actual)==sorted((e["path"],e["sha"]) for e in entries)'));
+check("publisher exact nonforce push and readback",pu.includes('git(["push","origin","HEAD:refs/heads/"+BRANCH],authenticated=True)')&&!pu.includes('"--force"')&&!pu.includes('"--force-with-lease"')&&pu.includes('git(["ls-remote","origin","refs/heads/"+BRANCH],authenticated=True).split()[0]==published'));
+check("publisher evidence containment preserved",pu.includes('require(dest.resolve().is_relative_to((ROOT/PREFIX).resolve())')&&pu.includes('require(not dest.exists() and not dest.is_symlink()')&&pu.includes('require(all(e["path"].startswith(destination+"/") for e in entries)'));
+check("all22 registry endpoints modules exact",eq(G.modules,ordered)&&eq(G.roots,ordered)&&eq(G.endpoints,targets.flatMap(t=>t.endpoints))&&eq(G.endpoint_modules,Object.fromEntries(targets.flatMap(t=>t.endpoints.map(e=>[e,t.module]))))&&G.full_explicit_inputs===195&&G.active_registry_modified===false&&G.verification_scope==="TARGET_ONLY");
+check("pending15 execution explicit counts",K.execution.native_targets===15&&K.execution.official_target_replays===15&&K.execution.fresh_target_imported_audit_processes===15&&K.execution.explicit_imported_type_examples===22&&K.execution.theorem_endpoints===22&&K.execution.full_explicit_audit_arguments===195&&K.execution.accepted_dependency_modules===153&&K.execution.selected_dependency_modules===153);
+check("actual activation stays subsequent and root owned",eq(P.activation_order,["genuine delta DATA over frozen controls and external prior DATA/intake authorities","exact parent physical binding","acyclic assembly receipt","actual manifest with complete file map and positive pin/assertions DATA","workflow with single actual manifest SHA256","whole actual Git-tree FINAL","root-owned nonforced activation"])&&H.native==="NOT_RUN"&&P.native==="NOT_RUN"&&P.ref_mutations===0&&P.original_endpoint_calls===0&&P.opaque_acquisitions===0);
+check("BP78 bounded support exact subjects",BP.complete_result.reviewer==="boundary_physical"&&BP.complete_result.all_checks_pass===true&&BP.complete_result.check_count===78&&eq(BP.complete_result.blocking_findings,[])&&eq(BP.complete_result.subject_corrections,[])&&same(BP.inputs.publisher,p("out_publisher"))&&same(BP.inputs.workflow,p("out_workflow"))&&same(BP.inputs.deriver,p("in_publicationDeriver"))&&same(BP.inputs.old_publisher,p("in_oldPublisher"))&&same(BP.inputs.old_workflow,p("in_oldWorkflow"))&&same(BP.inputs.old_manifest,p("in_oldM"))&&same(BP.inputs.new_source,p("in_source")));
+const assessments=[
+ {topic:"Residual target selection",assessment:"The current selection removes exactly the three admitted prefix modules from the preceding eighteen. All fifteen retained complete target records invert to their old records; only the first source pin changes through the existing PI32 two-leaf repair. All audits, public types, endpoint order and explicit inputs remain literal."},
+ {topic:"Accepted-original authority",assessment:"The selected153 provider is bound to the existing positive Root242, PI960 and PI916 receipts. Historical null peer labels and all prior150 row semantics remain literal; positive admission is external. Those previous checker programs and proof stages were not rerun."},
+ {topic:"New runtime mapping",assessment:"The new recent_* fields select only the provider's explicit appended_original3 records. Original acceptance records, source/object/audit tuples and stage records are carried whole. The validator reads the new evidence archive and confirms same-object commands and receipts without compiling or replaying accepted dependencies."},
+ {topic:"Historical validators",assessment:"All25 protected function bodies remain byte-identical. The prior c340 metadata validator executes only inside the explicit previous18 context, with all eight globals restored by finally. The new metadata layer does not invoke the historical restore or verify procedures."},
+ {topic:"Archive transport",assessment:"The eight archive groups retain the seven historical groups literally and append the exact40,005,447-byte tar.gz route. All73 ordered part pins are present. The post-archive persistence carrier remains an ordinary pinned receipt with no archive-member claim. No archive payload was acquired for this review."},
+ {topic:"Stage-field compatibility",assessment:"The new validator maps the original stage-record object, source and audit members, observed axiom receipts and optional Git identifiers according to their measured schemas. Byte/SHA identities remain mandatory, and Git identifiers are compared where present. This is a controller-to-existing-evidence interface check, not a repeated intake."},
+ {topic:"Graph and restoration order",assessment:"The project graph retains all281 edges and the complete168-node inverse. The accepted153 order is topological and its requested-root closure is exact. Pending15 modules are disjoint from accepted originals and retain null native acceptance slots."},
+ {topic:"Proof execution",assessment:"The strict3310-byte compile, official same-object replay and imported-type audit loop remains literal. The selected policy retains1200-second stage caps,8GiB address-space cap and64MiB stack. Only the current pending target counts change; accepted-source rebuilds and accepted-object replays remain zero."},
+ {topic:"Whole runtime file map",assessment:"The full781-row map is independently reconstructed in order from the old708 literal rows, complete current inputs and outputs, new ordinary evidence records, new archive metadata and four exact gate aliases. No old file row changes or conflicting path identity is permitted."},
+ {topic:"Publication and workflow",assessment:"The four publisher and nine workflow edits reconstruct and invert every byte. The30 ordered source/audit watches and terminal22-endpoint TARGET_ONLY result agree. The separate fixture precedes restore under strict shell; publisher manifest-schema/PREFIX equality, exact source lease, sparse add-only evidence scope, sole parent and nonforce push guards are preserved."},
+ {topic:"Independent scope and prior authorship",assessment:"This is a new independent review of verification_route's residual15 controls. proof_inventory's earlier source, intake and provider work is explicitly reused as prior authority, not counted as an independent review of its own old artifacts. BP78 provides separately attributed bounded publication support; its checker was not rerun or added to this check count."},
+ {topic:"Execution and activation limits",assessment:"Only the new metadata constructor was reproduced, with all916 author checks, nine output identities and its complete author receipt exact. Python, Lean, native verification, original endpoints, opaque payload acquisition, ref mutation and actual-tree FINAL were not executed by this review. Root's later actual assembly and FINAL remain separate gates."}
+];
+const failed=checks.filter(r=>!r.pass),all=failed.length===0;
+return {
+ schema:H.required_genuine_DATA_schema,reviewer:"proof_inventory",genuine_independent_DATA:all,whole_DATA:all,all_checks_pass:all,check_count:checks.length,assessment_count:assessments.length,
+ blocking_findings:failed,subject_corrections:[],
+ reviewed_wrapper:p("out_wrapper"),reviewed_contract:p("out_contract"),reviewed_recovery_binding:p("out_binding"),reviewed_handoff:p("handoff"),reviewed_constructor:p("artifact_constructor"),reviewed_proposal:p("out_proposal"),reviewed_output_pins:clone(H.required_keyed_reviewed_output_pins),scope,
+ status:all?"GENUINE_RESIDUAL15_DELTA_DATA_PASS":"REVIEW_FINDINGS",
+ complete_check_results:checks,assessments,complete_inverse_results:inverses,complete_target_interfaces:interfaces,new_original_runtime_joins:normalized,
+ runtime:{old_rows:708,current_rows:781,added_rows:73,all_old_rows_literal:eq(P.runtime_required_pins.slice(0,708),M0.files),whole_reconstruction_exact:eq(reconstructedRuntime,P.runtime_required_pins),duplicate_exact_inputs_checked:runtimeDuplicates,gate_aliases:P.aliases},
+ restoration:{accepted_originals:153,old_rows_literal:150,new_originals:3,archives:8,archive_parts:73,archive_bytes:290328615,source_object_members:306,retained_original_traces:2,archive_route:archive,accepted_source_rebuilds:0,accepted_object_replays:0},
+ prior_authorities:{DATA2407:p("in_oldData"),Root242:p("in_rootIntake"),PI960:p("in_intakePeer"),PI916:p("in_providerPeer"),PI32:p("in_sourcePeer"),prior_checkers_reexecuted:false},
+ separate_new_author_reproduction:{report:p("author_reproduction"),author:"verification_route",executor:"proof_inventory",author_checks:916,whole_author_receipt_exact:true,all_nine_outputs_exact:true,counted_as_independent_checks:false},
+ bounded_support:{report:p("BP78"),reviewer:"boundary_physical",checks:78,scope:"Publication/workflow only",program_reexecuted:false,counted_as_whole_DATA:false,counted_in_independent_check_count:false},
+ reviewer_history:p("reviewer_corrections"),input_pins:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),
+ source_proofs_reexecuted:0,old_intake_checker_reexecutions:0,old_DATA_checker_reexecutions:0,Python:"NOT_RUN",Lean:"NOT_RUN",native:"NOT_RUN",actual_builder_executed:false,actual_tree_FINAL_claimed:false,original_endpoint_calls:0,opaque_or_archive_payload_acquisitions:0,ref_mutations:0,p196:"UNRESOLVED"
+};
+})
