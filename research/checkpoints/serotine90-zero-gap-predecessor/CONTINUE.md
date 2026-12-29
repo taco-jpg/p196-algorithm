@@ -1,11 +1,11 @@
-# CP525 continuation custody
+# CP526 recovery
 
-The branch head after this checkpoint is the sole continuation anchor. STATE.json 和 RECOVERY.json preserve CP524's accepted70-module overlay 和 original216-provider context. Main94 means modules. P196 remains OPEN.
+P196 remains OPEN. Additional30 modules/51 distinct endpoints are accepted; the newest is Earlier000S12SixteenSeventhLower with receipt38b76f24 和 complete carrier9c716e59. The accepted overlay has71 modules. Main94 means modules. Reuse every accepted source/object without repeating successful native stages.
 
-Root781/logical179 retains serialized native execution ownership. No accepted provider or successful stage may be rebuilt/replayed. The local executor transport is offline at the last observation. The G15 local-runtime attempt is UNKNOWN; preserve its exact original plan 和 recover its existing result before assigning any stage status. The separate Foundation-only GrowingZeroLowNineTail target has completed failed attempts 和 a concrete existing hosted donor route, documented in native525/controls/ExistingHostedRoute.json.
+The sole native attempt at the frozen cut is growing-zero-low-nine-tail-redundant-decide-fixed-v4, planb5cd0989, selected source68929025, unchanged full audit52b60ee2. Its minimal accepted Foundation context is6d8b94be. Recover its existing RESULT.json before creating another attempt. The prior same target has a concrete redundant-decide error; its sorryAx-containing compiler output remains rejected.
 
-The active child assignments remain disjoint: canonical_continuation handles matched G9 arithmetic; incoming_review handles G10 residual branches; native_route prepares the minimal hosted execution repair. The ready D2/G7 dependency queues remain in pending524 和 are not discarded. Newly added G9/G10/G11 source packets do not replace accepted conclusions or strengthen their original hypotheses silently.
+The prepared hosted route targets the old6211 source 和 MUST NOT activate unchanged. Native_route owns the exact source/cache/manifest/runner/workflow identity update, with Root retaining activation authority. The original active workflow remains untouched.
 
-Only strict Lean4.19 source completion, unchanged official SAME-object checker completion 和 the full imported literal type/axiom audit admit a module. No source inspection, finite exploration, runtime copy, original-object transport, timeout, or unknown interruption is acceptance. Use the exact original witnesses, whole parent conclusions 和 allowed axioms. Preserve explicit distinction between original21, original22 with D3≤9, 和 genuine global23 with actual next-palindrome.
+G16 original 和 diagnostic attempts are completed empty-log failures. Their target/public types are unchanged, 和 none of the diagnostic markers appeared. G15Local525 remains UNKNOWN after recovery; five partial samples are not a stage outcome. The D2 和 G7 queues remain available in pending524.
 
-Checkpoint publication is ongoing recovery work, not an endpoint for the research task.
+Current mathematical lanes remain G9 matched B/S continuation, G10 residual arithmetic 和 G11 continuation. Whole original21/original22/global23 contracts 和 SAME witnesses remain mandatory. No new actual, D4/D5/D6, or earliest-hit premise may silently replace the requested statements.
