@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -u - <<'PY'
-          import hashlib,json,os,pathlib,re,sys,time,traceback,urllib.request
+          import email.utils,hashlib,json,os,pathlib,re,sys,time,traceback,urllib.error,urllib.request
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-small-low110-survivor-successor-repair01-hosted"
           root.mkdir(exist_ok=False)
           control=root/"evidence"/"control"
@@ -41,8 +41,39 @@ jobs:
               assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
               url="https://raw.githubusercontent.com/taco-jpg/p196-algorithm/"+sha+"/"+path
               before=time.monotonic_ns()
-              with urllib.request.urlopen(url,timeout=40) as response:
-                  data=response.read(limit+1)
+              for attempt in range(1,5):
+                  remaining=(started+120*10**9-time.monotonic_ns())/10**9
+                  if remaining<=0:
+                      raise TimeoutError("Bootstrap cumulative120-second deadline")
+                  try:
+                      with urllib.request.urlopen(url,timeout=min(40,remaining)) as response:
+                          data=response.read(limit+1)
+                      break
+                  except urllib.error.HTTPError as error:
+                      if error.code not in (429,502,503,504) or attempt==4:
+                          raise
+                      delay=10*2**(attempt-1)
+                      retry_after=error.headers.get("Retry-After")
+                      if retry_after is not None:
+                          retry_after=retry_after.strip()
+                          if re.fullmatch(r"[0-9]+",retry_after):
+                              requested=int(retry_after)
+                          else:
+                              parsed=email.utils.parsedate_to_datetime(retry_after)
+                              if parsed.tzinfo is None:
+                                  raise ValueError("Retry-After date lacks timezone") from error
+                              requested=max(0,parsed.timestamp()-time.time())
+                          delay=max(delay,requested)
+                      remaining=(started+120*10**9-time.monotonic_ns())/10**9
+                      if delay>=remaining:
+                          raise
+                      observation.setdefault("retries",[]).append({
+                          "url":url,"attempt":attempt,"http_status":error.code,
+                          "retry_after":retry_after,"wait_seconds":delay,
+                          "remaining_seconds_before_wait":remaining})
+                      error.close()
+                      save()
+                      time.sleep(delay)
               assert len(data)<=limit
               observation["downloads"].append({"url":url,"bytes":len(data),
                 "sha256":hashlib.sha256(data).hexdigest(),"elapsed_ns":time.monotonic_ns()-before})
