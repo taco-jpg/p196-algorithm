@@ -168,8 +168,10 @@ research experiments.
 
 The [frozen organization workflow](history/infrastructure/workflows/audit-repository-organization.yml)
 and its [original gate wrapper](history/infrastructure/organization-audits/run_organization_audits.py)
-preserve the exact original517 source bytes and recorded execution context,
-including fixed snapshot semantics. Their archive locations are storage only;
+preserve their exact historical source bytes and recorded execution contexts,
+including fixed snapshot semantics. The wrapper matches original517; the workflow
+is preserved from the reviewed migration preimage and retains its original
+publication guard. Their archive locations are storage only;
 they grant no current execution eligibility, including execution with a
 relocated `ROOT`. The original wrapper execution status remains unknown.
 The [workflow archival decision](audit/migrations/reviews/verification-infrastructure/organization-workflow-archival-decision.json)

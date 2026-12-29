@@ -13,6 +13,20 @@ counterexamples and unsuccessful approaches. Canonical paths describe the
 mathematics. Authorship, earlier agent identifiers and original paths belong in
 the registry and preservation metadata.
 
+## Explore by question
+
+| Question | Begin here | Follow the evidence |
+| --- | --- | --- |
+| What do we know about 196? | [The first 101 terms and digit growth](lean/README.md#the-orbit-of-196) | [Orbit reports](reports/orbit196/) |
+| Can a finite graph certify avoidance? | [A failed candidate and the 46-state bound](lean/README.md#a-finite-automaton-for-196) | [Automata](results/automata/) · [Certificates](reports/certificates/) |
+| What would let a decimal construction repeat? | [Matching the last row to the first](lean/README.md#constructing-a-decimal-example) | [Renewals](reports/boundaries/centre-renewal/) · [Carry arithmetic](results/digit-carry/) |
+| Which strategies run into a proved obstruction? | [Short results](results/obstructions/) | [Arguments and counterexamples](reports/obstructions/) |
+| What changes in another base? | [A complete example in base 20](lean/README.md#a-witness-in-base-20) | [Other bases](reports/nondecimal/) |
+
+[Follow a proof](lean/README.md#follow-a-proof) from its statement to the Lean source, registry and verification record.
+For an older citation, search the [path map](docs/history/physical_migration.json) locally for its exact `old_path`.
+For example, `reports/Agent10Base50NeutralCycle.md` now points to [the base 50 neutral cycle](reports/nondecimal/neutral-cycles/base-50-neutral-cycle.md).
+
 ## Begin with the mathematics
 
 Read the [research guide](docs/RESEARCH_GUIDE.md) for definitions and the connections
