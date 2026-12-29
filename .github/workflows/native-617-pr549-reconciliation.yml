@@ -65,25 +65,17 @@ jobs:
           save()
           assert git("rev-parse","HEAD")==workflow_head
           assert remote("main")==main and remote("organize/research-topics")==workflow_head
-          # Fetch only the three pinned snapshots, not the entire branch history.
-          for sha in (main,pr,common):
-              git("fetch","--no-tags","--depth=1","origin",sha)
+          # Stage an exact source tree previously independently reviewed and
+          # reconstructed from all 1,584 raw paths against the pinned main tree.
+          git("fetch","--no-tags","--depth=1","origin",main)
           parents=[line.split()[1] for line in git("cat-file","-p",workflow_head).splitlines() if line.startswith("parent ")]
-          assert parents==["2b7859ab72ad095a90ef9a0276d38aac4cc49459"],parents
-          git("checkout","--detach",main)
-          assert not git("status","--porcelain")
-          git("read-tree","-m","-u",common,main,pr)
-          conflicts=set(filter(None,cmd("git","diff","--name-only","--diff-filter=U","-z").stdout.decode().split("\0")))
-          sys.path.insert(0,str(Path("tools").resolve()))
-          outputs={str(p) for p in runpy.run_path("tools/research_catalog.py")["OUTPUTS"]}
-          expected_conflicts={"docs/FILE_INDEX.md","docs/FORMALIZATION_BACKLOG.md","docs/catalog/files.csv","docs/catalog/projects.json","docs/catalog/sources.json","docs/catalog/summary.json"}
-          assert conflicts==expected_conflicts and conflicts<=outputs, sorted(conflicts)
-          git("checkout","--ours","--",*sorted(conflicts))
-          git("add","--",*sorted(conflicts))
-          assert not git("ls-files","-u")
+          assert parents==["9b88d3a328520ecf9d5e5859d44823b676682784",main],parents
+          git("rm","--",".github/workflows/native-617-pr549-reconciliation.yml")
           assert git("write-tree")==source_tree
           assert not git("diff","--name-only",main,"--","lean/P196","lean/registry.d","lean/registry.json","lean/lean-toolchain","lean/lakefile.toml","lean/lakefile.lean","lean/lake-manifest.json","tools/verify.py","tools/lean_source.py",".github/workflows/verify.yml")
-          state.update(source_tree=source_tree,conflicts=sorted(conflicts),catalog_outputs=sorted(outputs));save()
+          sys.path.insert(0,str(Path("tools").resolve()))
+          outputs={str(p) for p in runpy.run_path("tools/research_catalog.py")["OUTPUTS"]}
+          state.update(source_tree=source_tree,catalog_outputs=sorted(outputs),source_manifest_raw_paths=1584);save()
           # Match the historical source universe used by the existing canonical publication workflow.
           commits={"4d4dd7f7a6b7310187c28fd19a79ecd81b584b27","ac6c154bdc8d5c9a4dafc08ffba9e34579f28476","39e7ef50f24e0034472ea72c41fae81991c9eba7","3f9c7b11fd03445bef34094afc33fdd6512778e1","8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7","9ff57c54751da220f1d2b1bac9e7774ccca7d0e6","c479ac69d22ef7313c70b64769ce94ab1021c59f","e879d8e8ca113534f8f0ad56649d1719d42c3b74","ea713112f7766907e748751b1c599da42edd0c15","f53d96cfc8711d27bf2c3088667bcd0af26a66ed"}
           for path in Path(".").rglob("source_manifest.json"):

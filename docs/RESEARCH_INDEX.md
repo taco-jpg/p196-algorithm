@@ -22,7 +22,7 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
 
-**Sources recorded in registry origin metadata:** [reports/nondecimal/base13/absorbing-band-certificate.md](<../reports/nondecimal/base13/absorbing-band-certificate.md>). This is a scoped correspondence, not full-paper coverage.
+**Sources recorded in registry origin metadata:** [reports/REPORT_ABSORBING_BAND.md](<../reports/REPORT_ABSORBING_BAND.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## Actual196AdjacentCounts
 
@@ -526,7 +526,7 @@ An explicit period-eight base-20 neutral-band cycle accepted by Agent120.Neutral
 
 **Root modules:** [P196.Agent116Base20Certificate.Certificate](<../lean/P196/Agent116Base20Certificate/Certificate.lean>).
 
-**Sources recorded in registry origin metadata:** [reports/nondecimal/neutral-cycles/base-20-neutral-certificate.md](<../reports/nondecimal/neutral-cycles/base-20-neutral-certificate.md>), [results/nondecimal/neutral-cycles/base-20-neutral-certificate.md](<../results/nondecimal/neutral-cycles/base-20-neutral-certificate.md>). This is a scoped correspondence, not full-paper coverage.
+**Result documentation:** [reports/Agent116Base20Certificate.md](<../reports/Agent116Base20Certificate.md>), [results/Agent116Base20Certificate.md](<../results/Agent116Base20Certificate.md>).
 
 ## Agent117P2641
 
@@ -918,7 +918,7 @@ LEAN-VERIFIED: for a positive finite cycle of signed integer increments with arb
 
 **Root modules:** [P196.Agent205InterfaceGrowth.CyclicGuards](<../lean/P196/Agent205InterfaceGrowth/CyclicGuards.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## Agent213KnownBaseMechanisms
 
@@ -930,7 +930,7 @@ Kernel-checked neutral-band return certificates in bases 11, 17, 26 yield Lychre
 
 **Root modules:** [P196.Agent213KnownBaseMechanisms.CenterRigidity](<../lean/P196/Agent213KnownBaseMechanisms/CenterRigidity.lean>), [P196.Agent213KnownBaseMechanisms.KnownBases](<../lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean>).
 
-**Sources named by the registry scope:** [reports/nondecimal/seal-families/known-base-constructions-and-centre-rigidity-paper.md](<../reports/nondecimal/seal-families/known-base-constructions-and-centre-rigidity-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_213.md](<../reports/REPORT_213.md>). The scope still determines the covered subset.
 
 ## Agent218CertificateAudit
 
@@ -942,7 +942,7 @@ For a fixed cyclic transition list, the original return-checker lower-bound clau
 
 **Root modules:** [P196.Agent218CertificateAudit.ThresholdFeasibility](<../lean/P196/Agent218CertificateAudit/ThresholdFeasibility.lean>), [P196.Agent218CertificateAudit.TemplateReframe](<../lean/P196/Agent218CertificateAudit/TemplateReframe.lean>), [P196.Agent218CertificateAudit.SixPhaseCounterexample](<../lean/P196/Agent218CertificateAudit/SixPhaseCounterexample.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md](<../reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_218.md](<../reports/REPORT_218.md>). The scope still determines the covered subset.
 
 ## Agent2OverflowFibers
 
@@ -1526,7 +1526,7 @@ LEAN-VERIFIED statements about the first-coordinate NFA filter of EXTERIOR.md 2.
 
 **Sources named by the registry scope:** [OPEN_PROBLEMS.md](<../OPEN_PROBLEMS.md>), [calculation/decimal_frontier/exterior_census/EXTERIOR.md](<../calculation/decimal_frontier/exterior_census/EXTERIOR.md>). The scope still determines the covered subset.
 
-**Sources recorded in registry origin metadata:** [results/automata/f1-overflow-language/all-period-count-recurrence.md](<../results/automata/f1-overflow-language/all-period-count-recurrence.md>), [results/automata/f1-overflow-language/minimal241-state-dfa.md](<../results/automata/f1-overflow-language/minimal241-state-dfa.md>), [results/automata/f1-overflow-language/power-closure.md](<../results/automata/f1-overflow-language/power-closure.md>). This is a scoped correspondence, not full-paper coverage.
+**Sources recorded in registry origin metadata:** [results/Agent9F1AllPeriodRecurrence.md](<../results/Agent9F1AllPeriodRecurrence.md>), [results/Agent9F1MinimalDFA.md](<../results/Agent9F1MinimalDFA.md>), [results/Agent9F1PowerClosure.md](<../results/Agent9F1PowerClosure.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## FibonacciRateCriterion
 
@@ -1618,7 +1618,7 @@ A third certificate format, proved sound for every base: templates B ++ band(W, 
 
 **Result documentation:** [results/LatticeBand.md](<../results/LatticeBand.md>).
 
-**Sources recorded in registry origin metadata:** [reports/nondecimal/base9/periodic-lattice-certificate.md](<../reports/nondecimal/base9/periodic-lattice-certificate.md>). This is a scoped correspondence, not full-paper coverage.
+**Sources recorded in registry origin metadata:** [reports/REPORT_LATTICE_BAND.md](<../reports/REPORT_LATTICE_BAND.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## LayeredDomainCompleteness
 
@@ -3058,7 +3058,7 @@ Formalizes the previously paper-only AgentN10UniversalPumpLemma for the existing
 
 **Result documentation:** [reports/P8UniversalPump.md](<../reports/P8UniversalPump.md>), [results/P8UniversalPump.md](<../results/P8UniversalPump.md>).
 
-**Sources named by the registry scope:** [reports/bands/guarded-shells/universal-pump-lemma.md](<../reports/bands/guarded-shells/universal-pump-lemma.md>), [results/bands/guarded-shells/universal-pump-lemma.md](<../results/bands/guarded-shells/universal-pump-lemma.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/AgentN10UniversalPumpLemma.md](<../reports/AgentN10UniversalPumpLemma.md>), [results/AgentN10UniversalPumpLemma.md](<../results/AgentN10UniversalPumpLemma.md>). The scope still determines the covered subset.
 
 ## PalindromeRuns
 
@@ -3082,7 +3082,7 @@ Formalizes REPORT_213 sections 5–7. The exact four actual Agent120.Neutral.nor
 
 **Result documentation:** [results/Paper213.md](<../results/Paper213.md>).
 
-**Sources named by the registry scope:** [reports/PaperProofLegacyAudit.md](<../reports/PaperProofLegacyAudit.md>), [reports/nondecimal/seal-families/known-base-constructions-and-centre-rigidity-paper.md](<../reports/nondecimal/seal-families/known-base-constructions-and-centre-rigidity-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/PaperProofLegacyAudit.md](<../reports/PaperProofLegacyAudit.md>), [reports/REPORT_213.md](<../reports/REPORT_213.md>). The scope still determines the covered subset.
 
 ## PaperAdjacentCounts
 
@@ -3096,7 +3096,7 @@ Formalizes the all-r,k root-history count in Agent12AdjacentOnesFamilyNoGo secti
 
 **Result documentation:** [results/PaperAdjacentCounts.md](<../results/PaperAdjacentCounts.md>).
 
-**Sources named by the registry scope:** [reports/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md](<../reports/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md>), [reports/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md](<../reports/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md>), [results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md](<../results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md>), [results/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md](<../results/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent12AdjacentOnesFamilyNoGo.md](<../reports/Agent12AdjacentOnesFamilyNoGo.md>), [reports/Agent12ThreeColumnAllK.md](<../reports/Agent12ThreeColumnAllK.md>), [results/Agent12AdjacentOnesFamilyNoGo.md](<../results/Agent12AdjacentOnesFamilyNoGo.md>), [results/Agent12ThreeColumnAllK.md](<../results/Agent12ThreeColumnAllK.md>). The scope still determines the covered subset.
 
 ## PaperAdjacentModuli
 
@@ -3110,7 +3110,7 @@ Completes REPORT_205 Theorem A using published PaperMultiBand actual normalizati
 
 **Result documentation:** [reports/PaperAdjacentModuli.md](<../reports/PaperAdjacentModuli.md>), [results/PaperAdjacentModuli.md](<../results/PaperAdjacentModuli.md>).
 
-**Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [reports/REPORT_205.md](<../reports/REPORT_205.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
 
 ## PaperAdjacentOnes
 
@@ -3124,7 +3124,7 @@ Formalizes the all-r,k exclusion of Agent12AdjacentOnesFamilyNoGo and the all-k 
 
 **Result documentation:** [results/PaperAdjacentOnes.md](<../results/PaperAdjacentOnes.md>).
 
-**Sources named by the registry scope:** [reports/obstructions/overflow-schedules/repeated-11000-sixth-column-obstruction.md](<../reports/obstructions/overflow-schedules/repeated-11000-sixth-column-obstruction.md>), [reports/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md](<../reports/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md>), [reports/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md](<../reports/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md>), [results/obstructions/overflow-schedules/repeated-11000-sixth-column-obstruction.md](<../results/obstructions/overflow-schedules/repeated-11000-sixth-column-obstruction.md>), [results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md](<../results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md>), [results/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md](<../results/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent12AdjacentOnesFamilyNoGo.md](<../reports/Agent12AdjacentOnesFamilyNoGo.md>), [reports/Agent12SixthColumnNoGoAllK.md](<../reports/Agent12SixthColumnNoGoAllK.md>), [reports/Agent12ThreeColumnAllK.md](<../reports/Agent12ThreeColumnAllK.md>), [results/Agent12AdjacentOnesFamilyNoGo.md](<../results/Agent12AdjacentOnesFamilyNoGo.md>), [results/Agent12SixthColumnNoGoAllK.md](<../results/Agent12SixthColumnNoGoAllK.md>), [results/Agent12ThreeColumnAllK.md](<../results/Agent12ThreeColumnAllK.md>). The scope still determines the covered subset.
 
 ## PaperAdjacentTransferCounts
 
@@ -3138,7 +3138,7 @@ Formalizes the all-k history-count theorems, the displayed recurrent weighted ma
 
 **Result documentation:** [results/PaperAdjacentTransferCounts.md](<../results/PaperAdjacentTransferCounts.md>).
 
-**Sources named by the registry scope:** [reports/obstructions/overflow-schedules/repeated-11000-fifth-column-obstruction.md](<../reports/obstructions/overflow-schedules/repeated-11000-fifth-column-obstruction.md>), [reports/obstructions/overflow-schedules/repeated-11000-fourth-column-transfer.md](<../reports/obstructions/overflow-schedules/repeated-11000-fourth-column-transfer.md>), [results/obstructions/overflow-schedules/repeated-11000-fifth-column-obstruction.md](<../results/obstructions/overflow-schedules/repeated-11000-fifth-column-obstruction.md>), [results/obstructions/overflow-schedules/repeated-11000-fourth-column-transfer.md](<../results/obstructions/overflow-schedules/repeated-11000-fourth-column-transfer.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent12FifthColumnAllK.md](<../reports/Agent12FifthColumnAllK.md>), [reports/Agent12FourthColumnAllK.md](<../reports/Agent12FourthColumnAllK.md>), [results/Agent12FifthColumnAllK.md](<../results/Agent12FifthColumnAllK.md>), [results/Agent12FourthColumnAllK.md](<../results/Agent12FourthColumnAllK.md>). The scope still determines the covered subset.
 
 ## PaperAffineDynamics
 
@@ -3152,7 +3152,7 @@ Formalizes the general conserved integer-matrix graph classification and finite 
 
 **Result documentation:** [reports/PaperAffineDynamics.md](<../reports/PaperAffineDynamics.md>), [results/PaperAffineDynamics.md](<../results/PaperAffineDynamics.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>), [results/PaperAffineRuns.md](<../results/PaperAffineRuns.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_215.md](<../reports/REPORT_215.md>), [results/PaperAffineRuns.md](<../results/PaperAffineRuns.md>). The scope still determines the covered subset.
 
 ## PaperAffineRuns
 
@@ -3166,7 +3166,7 @@ Formalizes REPORT_215 section 6 equations (32) and (34), and REPORT_205 Theorem 
 
 **Result documentation:** [results/PaperAffineRuns.md](<../results/PaperAffineRuns.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>), [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>), [reports/REPORT_215.md](<../reports/REPORT_215.md>). The scope still determines the covered subset.
 
 ## PaperBandBudgets
 
@@ -3180,7 +3180,7 @@ Converts REPORT_220 Theorems1–4 and6–8, reusing the already verified Theorem
 
 **Result documentation:** [reports/PaperBandBudgets.md](<../reports/PaperBandBudgets.md>), [results/PaperBandBudgets.md](<../results/PaperBandBudgets.md>).
 
-**Sources named by the registry scope:** [reports/bands/constant-runs/exact-band-algebra-paper.md](<../reports/bands/constant-runs/exact-band-algebra-paper.md>), [results/PaperEvenProfiles.md](<../results/PaperEvenProfiles.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_220.md](<../reports/REPORT_220.md>), [results/PaperEvenProfiles.md](<../results/PaperEvenProfiles.md>). The scope still determines the covered subset.
 
 ## PaperBoundedTemplateGraph
 
@@ -3194,7 +3194,7 @@ Formalizes REPORT_201 Theorem 201.2 and its exact original-threshold/nonnegative
 
 **Result documentation:** [reports/PaperBoundedTemplateGraph.md](<../reports/PaperBoundedTemplateGraph.md>), [results/PaperBoundedTemplateGraph.md](<../results/PaperBoundedTemplateGraph.md>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperBulkArithmetic
 
@@ -3208,7 +3208,7 @@ Completes REPORT_202 section 4 and REPORT_212 section 3 for arbitrary base b>=2.
 
 **Result documentation:** [reports/PaperBulkArithmetic.md](<../reports/PaperBulkArithmetic.md>), [results/PaperBulkArithmetic.md](<../results/PaperBulkArithmetic.md>).
 
-**Sources named by the registry scope:** [reports/bands/complementary/arithmetic-conditions-paper.md](<../reports/bands/complementary/arithmetic-conditions-paper.md>), [reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md](<../reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_202.md](<../reports/REPORT_202.md>), [reports/REPORT_212.md](<../reports/REPORT_212.md>). The scope still determines the covered subset.
 
 ## PaperBulkExamples
 
@@ -3222,7 +3222,7 @@ Formalizes REPORT_204 Theorem6's three displayed bulk cycles, Theorem7's exact o
 
 **Result documentation:** [reports/PaperBulkExamples.md](<../reports/PaperBulkExamples.md>), [results/PaperBulkExamples.md](<../results/PaperBulkExamples.md>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>), [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>), [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>), [reports/REPORT_204.md](<../reports/REPORT_204.md>), [reports/REPORT_214.md](<../reports/REPORT_214.md>). The scope still determines the covered subset.
 
 ## PaperBulkFixedPoints
 
@@ -3236,7 +3236,7 @@ LEAN-VERIFIED formalization of REPORT_204 Theorem 2 and REPORT_214 Section 3, st
 
 **Result documentation:** [results/PaperBulkFixedPoints.md](<../results/PaperBulkFixedPoints.md>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>), [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_204.md](<../reports/REPORT_204.md>), [reports/REPORT_214.md](<../reports/REPORT_214.md>). The scope still determines the covered subset.
 
 ## PaperBulkLinearCharges
 
@@ -3250,7 +3250,7 @@ Formalizes the complete theorem and decimal rec2 consequences in reports/Agent3B
 
 **Result documentation:** [reports/PaperBulkLinearCharges.md](<../reports/PaperBulkLinearCharges.md>), [results/PaperBulkLinearCharges.md](<../results/PaperBulkLinearCharges.md>).
 
-**Sources named by the registry scope:** [reports/digit-carry/covariance/bulk-linear-charges.md](<../reports/digit-carry/covariance/bulk-linear-charges.md>), [results/digit-carry/covariance/bulk-linear-charges.md](<../results/digit-carry/covariance/bulk-linear-charges.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent3BulkLinearCharges.md](<../reports/Agent3BulkLinearCharges.md>), [results/Agent3BulkLinearCharges.md](<../results/Agent3BulkLinearCharges.md>). The scope still determines the covered subset.
 
 ## PaperCarryBaseChange
 
@@ -3264,7 +3264,7 @@ LEAN-VERIFIED formalization of reports/AgentX28BinaryGaugeAvalanche20k.md Sectio
 
 **Result documentation:** [results/PaperCarryBaseChange.md](<../results/PaperCarryBaseChange.md>).
 
-**Sources named by the registry scope:** [reports/digit-carry/base-change/binary-gauge-avalanche20k.md](<../reports/digit-carry/base-change/binary-gauge-avalanche20k.md>), [results/digit-carry/base-change/binary-gauge-avalanche20k.md](<../results/digit-carry/base-change/binary-gauge-avalanche20k.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/AgentX28BinaryGaugeAvalanche20k.md](<../reports/AgentX28BinaryGaugeAvalanche20k.md>), [results/AgentX28BinaryGaugeAvalanche20k.md](<../results/AgentX28BinaryGaugeAvalanche20k.md>). The scope still determines the covered subset.
 
 ## PaperCarryCentralizer
 
@@ -3292,7 +3292,7 @@ Completes REPORT_216 Theorems2–3. Exactly29 states retain only decimal width p
 
 **Result documentation:** [reports/PaperCentreAbstraction.md](<../reports/PaperCentreAbstraction.md>), [results/PaperCentreAbstraction.md](<../results/PaperCentreAbstraction.md>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/obstructions/finite-centres/centre-abstraction-and-run-renewal-paper.md](<../reports/obstructions/finite-centres/centre-abstraction-and-run-renewal-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/REPORT_216.md](<../reports/REPORT_216.md>). The scope still determines the covered subset.
 
 ## PaperCentreBoundaryFlux
 
@@ -3306,7 +3306,7 @@ Formalizes reports/Agent3CentreBoundaryFlux.md: for every base b>=2 and canonica
 
 **Result documentation:** [reports/PaperCentreBoundaryFlux.md](<../reports/PaperCentreBoundaryFlux.md>), [results/PaperCentreBoundaryFlux.md](<../results/PaperCentreBoundaryFlux.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/centre-flux/centre-boundary-flux.md](<../reports/boundaries/centre-flux/centre-boundary-flux.md>), [results/boundaries/centre-flux/centre-boundary-flux.md](<../results/boundaries/centre-flux/centre-boundary-flux.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent3CentreBoundaryFlux.md](<../reports/Agent3CentreBoundaryFlux.md>), [results/Agent3CentreBoundaryFlux.md](<../results/Agent3CentreBoundaryFlux.md>). The scope still determines the covered subset.
 
 ## PaperCentreEndpoints
 
@@ -3332,7 +3332,7 @@ Formalizes the mathematical modular-feasibility proof in Agent14ChargeSaturation
 
 **Result documentation:** [results/PaperChargeSaturation.md](<../results/PaperChargeSaturation.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/complement-compatibility/complemented-centre-modular-feasibility.md](<../reports/boundaries/complement-compatibility/complemented-centre-modular-feasibility.md>), [results/boundaries/complement-compatibility/complemented-centre-modular-feasibility.md](<../results/boundaries/complement-compatibility/complemented-centre-modular-feasibility.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent14ChargeSaturation.md](<../reports/Agent14ChargeSaturation.md>), [results/Agent14ChargeSaturation.md](<../results/Agent14ChargeSaturation.md>). The scope still determines the covered subset.
 
 ## PaperClosedWalkBound
 
@@ -3346,7 +3346,7 @@ Formalizes REPORT_201 Theorem201.4 in full. For an arbitrary finite directed mul
 
 **Result documentation:** [reports/PaperClosedWalkBound.md](<../reports/PaperClosedWalkBound.md>), [results/PaperClosedWalkBound.md](<../results/PaperClosedWalkBound.md>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperCompanionRuns
 
@@ -3360,7 +3360,7 @@ Completes the new paper claims in REPORT_216 Theorems4–6. On every actual admi
 
 **Result documentation:** [reports/PaperCompanionRuns.md](<../reports/PaperCompanionRuns.md>), [results/PaperCompanionRuns.md](<../results/PaperCompanionRuns.md>).
 
-**Sources named by the registry scope:** [reports/obstructions/finite-centres/centre-abstraction-and-run-renewal-paper.md](<../reports/obstructions/finite-centres/centre-abstraction-and-run-renewal-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_216.md](<../reports/REPORT_216.md>). The scope still determines the covered subset.
 
 ## PaperCyclicMinima
 
@@ -3374,7 +3374,7 @@ Completes REPORT_208 section4.2. For every positive period and signed gain cycle
 
 **Result documentation:** [reports/PaperCyclicMinima.md](<../reports/PaperCyclicMinima.md>), [results/PaperCyclicMinima.md](<../results/PaperCyclicMinima.md>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/satisfiability-and-thresholds-paper.md](<../reports/certificates/return-guards/satisfiability-and-thresholds-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_208.md](<../reports/REPORT_208.md>). The scope still determines the covered subset.
 
 ## PaperEvenProfiles
 
@@ -3388,7 +3388,7 @@ LEAN-VERIFIED formalization of REPORT_207 Sections 4-5 (Theorems 207.3-207.4 and
 
 **Result documentation:** [results/PaperEvenProfiles.md](<../results/PaperEvenProfiles.md>).
 
-**Sources named by the registry scope:** [reports/bands/constant-runs/exact-band-algebra-paper.md](<../reports/bands/constant-runs/exact-band-algebra-paper.md>), [reports/obstructions/constant-runs/three-run-and-parity-paper.md](<../reports/obstructions/constant-runs/three-run-and-parity-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_207.md](<../reports/REPORT_207.md>), [reports/REPORT_220.md](<../reports/REPORT_220.md>). The scope still determines the covered subset.
 
 ## PaperExtremeIsolation
 
@@ -3430,7 +3430,7 @@ Formalizes REPORT_201 Theorem201.7 for arbitrary finite signed integer matrices 
 
 **Result documentation:** [reports/PaperFiniteArithmetic.md](<../reports/PaperFiniteArithmetic.md>), [results/PaperFiniteArithmetic.md](<../results/PaperFiniteArithmetic.md>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperForcedOverflow
 
@@ -3444,7 +3444,7 @@ Formalizes REPORT_214 Section 5's complete recurrent saturated forced-overflow c
 
 **Result documentation:** [reports/PaperForcedOverflow.md](<../reports/PaperForcedOverflow.md>), [results/PaperForcedOverflow.md](<../results/PaperForcedOverflow.md>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_214.md](<../reports/REPORT_214.md>). The scope still determines the covered subset.
 
 ## PaperFourStepCentreSource
 
@@ -3458,7 +3458,7 @@ Converts the full PAPER PROOF in reports/Agent3FourStepSource.md. For any actual
 
 **Result documentation:** [reports/PaperFourStepCentreSource.md](<../reports/PaperFourStepCentreSource.md>), [results/PaperFourStepCentreSource.md](<../results/PaperFourStepCentreSource.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/centre-flux/four-step-source.md](<../reports/boundaries/centre-flux/four-step-source.md>), [results/boundaries/centre-flux/four-step-source.md](<../results/boundaries/centre-flux/four-step-source.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent3FourStepSource.md](<../reports/Agent3FourStepSource.md>), [results/Agent3FourStepSource.md](<../results/Agent3FourStepSource.md>). The scope still determines the covered subset.
 
 ## PaperIndependentPhases
 
@@ -3472,7 +3472,7 @@ Converts REPORT_208 section7 mathematical claims. Specializes the verified arbit
 
 **Result documentation:** [reports/PaperIndependentPhases.md](<../reports/PaperIndependentPhases.md>), [results/PaperIndependentPhases.md](<../results/PaperIndependentPhases.md>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/satisfiability-and-thresholds-paper.md](<../reports/certificates/return-guards/satisfiability-and-thresholds-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_208.md](<../reports/REPORT_208.md>). The scope still determines the covered subset.
 
 ## PaperInterfaceDictionary
 
@@ -3486,7 +3486,7 @@ Converts REPORT_205 D6. Constructs canonical first/last-departure core normaliza
 
 **Result documentation:** [reports/PaperInterfaceDictionary.md](<../reports/PaperInterfaceDictionary.md>), [results/PaperInterfaceDictionary.md](<../results/PaperInterfaceDictionary.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## PaperInterfaceGrowth
 
@@ -3500,7 +3500,7 @@ Converts REPORT_205 D4-D5 with actual ordinary semantics. Canonical first-depart
 
 **Result documentation:** [reports/PaperInterfaceGrowth.md](<../reports/PaperInterfaceGrowth.md>), [results/PaperInterfaceGrowth.md](<../results/PaperInterfaceGrowth.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## PaperInterfaceSymmetry
 
@@ -3514,7 +3514,7 @@ Converts REPORT_205 D7 including actual carry/digit complement, both update mode
 
 **Result documentation:** [reports/PaperInterfaceSymmetry.md](<../reports/PaperInterfaceSymmetry.md>), [results/PaperInterfaceSymmetry.md](<../results/PaperInterfaceSymmetry.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## PaperIntervalPreimage
 
@@ -3528,7 +3528,7 @@ Formalizes the complete mathematical algorithm theorem in Agent16F2ExactInterval
 
 **Result documentation:** [results/PaperIntervalPreimage.md](<../results/PaperIntervalPreimage.md>).
 
-**Sources named by the registry scope:** [reports/automata/exterior-position/integer-interval-backward-feasibility.md](<../reports/automata/exterior-position/integer-interval-backward-feasibility.md>), [results/automata/exterior-position/integer-interval-backward-feasibility.md](<../results/automata/exterior-position/integer-interval-backward-feasibility.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent16F2ExactIntervalPreimage.md](<../reports/Agent16F2ExactIntervalPreimage.md>), [results/Agent16F2ExactIntervalPreimage.md](<../results/Agent16F2ExactIntervalPreimage.md>). The scope still determines the covered subset.
 
 ## PaperIsolatedInterfaces
 
@@ -3542,7 +3542,7 @@ Completes REPORT_205 Theorem D3 and its quantitative finite-word isolation condi
 
 **Result documentation:** [reports/PaperIsolatedInterfaces.md](<../reports/PaperIsolatedInterfaces.md>), [results/PaperIsolatedInterfaces.md](<../results/PaperIsolatedInterfaces.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## PaperLeastCyclePeriods
 
@@ -3556,7 +3556,7 @@ Completes the least-global-period qualification in REPORT_215 section6 and REPOR
 
 **Result documentation:** [reports/PaperLeastCyclePeriods.md](<../reports/PaperLeastCyclePeriods.md>), [results/PaperLeastCyclePeriods.md](<../results/PaperLeastCyclePeriods.md>).
 
-**Sources named by the registry scope:** [reports/PaperAffineDynamics.md](<../reports/PaperAffineDynamics.md>), [reports/PaperPermutationReturns.md](<../reports/PaperPermutationReturns.md>), [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>), [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>), [results/PaperAffineDynamics.md](<../results/PaperAffineDynamics.md>), [results/PaperPermutationReturns.md](<../results/PaperPermutationReturns.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/PaperAffineDynamics.md](<../reports/PaperAffineDynamics.md>), [reports/PaperPermutationReturns.md](<../reports/PaperPermutationReturns.md>), [reports/REPORT_205.md](<../reports/REPORT_205.md>), [reports/REPORT_215.md](<../reports/REPORT_215.md>), [results/PaperAffineDynamics.md](<../results/PaperAffineDynamics.md>), [results/PaperPermutationReturns.md](<../results/PaperPermutationReturns.md>). The scope still determines the covered subset.
 
 ## PaperLength
 
@@ -3584,7 +3584,7 @@ Formalizes REPORT_206 section 3.5, section 4, section 5, section 6.3, and sectio
 
 **Result documentation:** [results/PaperLowCenters.md](<../results/PaperLowCenters.md>).
 
-**Sources named by the registry scope:** [reports/obstructions/finite-centres/palindrome-conditions-and-centre-paper.md](<../reports/obstructions/finite-centres/palindrome-conditions-and-centre-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_206.md](<../reports/REPORT_206.md>). The scope still determines the covered subset.
 
 ## PaperMixedCarries
 
@@ -3598,7 +3598,7 @@ Formalizes REPORT_204 Theorem 5 and its quantitative consequence for arbitrary s
 
 **Result documentation:** [reports/PaperMixedCarries.md](<../reports/PaperMixedCarries.md>), [results/PaperMixedCarries.md](<../results/PaperMixedCarries.md>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_204.md](<../reports/REPORT_204.md>). The scope still determines the covered subset.
 
 ## PaperMod11
 
@@ -3612,7 +3612,7 @@ Exact alternating-sum identities and necessary-and-sufficient zero-residue gates
 
 **Result documentation:** [results/PaperMod11.md](<../results/PaperMod11.md>).
 
-**Sources named by the registry scope:** [results/S42BandParityMod11.md](<../results/S42BandParityMod11.md>), [results/S42PhaseProgressionMod11.md](<../results/S42PhaseProgressionMod11.md>), [results/digit-carry/modular-charge/p12-m9-mod11-centre-parity-correction.md](<../results/digit-carry/modular-charge/p12-m9-mod11-centre-parity-correction.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [results/AgentR33P12Mod11ParityCorrection.md](<../results/AgentR33P12Mod11ParityCorrection.md>), [results/S42BandParityMod11.md](<../results/S42BandParityMod11.md>), [results/S42PhaseProgressionMod11.md](<../results/S42PhaseProgressionMod11.md>). The scope still determines the covered subset.
 
 ## PaperMultiBand
 
@@ -3626,7 +3626,7 @@ Completes REPORT_215 sections2-4, using the separately verified PaperSuffixBudge
 
 **Result documentation:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>).
 
-**Sources named by the registry scope:** [reports/PaperSuffixBudgets.md](<../reports/PaperSuffixBudgets.md>), [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>), [results/PaperSuffixBudgets.md](<../results/PaperSuffixBudgets.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/PaperSuffixBudgets.md](<../reports/PaperSuffixBudgets.md>), [reports/REPORT_215.md](<../reports/REPORT_215.md>), [results/PaperSuffixBudgets.md](<../results/PaperSuffixBudgets.md>). The scope still determines the covered subset.
 
 ## PaperMultiBandSafety
 
@@ -3640,7 +3640,7 @@ Converts REPORT_215 section5 using the original arbitrary mirrored-band semantic
 
 **Result documentation:** [reports/PaperMultiBandSafety.md](<../reports/PaperMultiBandSafety.md>), [results/PaperMultiBandSafety.md](<../results/PaperMultiBandSafety.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_215.md](<../reports/REPORT_215.md>). The scope still determines the covered subset.
 
 ## PaperPairSourceClosure
 
@@ -3654,7 +3654,7 @@ Converts the complete mathematical proof in reports/Agent3PairSourceClosure.md. 
 
 **Result documentation:** [reports/PaperPairSourceClosure.md](<../reports/PaperPairSourceClosure.md>), [results/PaperPairSourceClosure.md](<../results/PaperPairSourceClosure.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/centre-flux/pair-source-closure.md](<../reports/boundaries/centre-flux/pair-source-closure.md>), [results/boundaries/centre-flux/pair-source-closure.md](<../results/boundaries/centre-flux/pair-source-closure.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent3PairSourceClosure.md](<../reports/Agent3PairSourceClosure.md>), [results/Agent3PairSourceClosure.md](<../results/Agent3PairSourceClosure.md>). The scope still determines the covered subset.
 
 ## PaperParametricRoot
 
@@ -3668,7 +3668,7 @@ Formalizes the complete mathematical theorem in Agent16F2ParametricRootFamily. F
 
 **Result documentation:** [results/PaperParametricRoot.md](<../results/PaperParametricRoot.md>).
 
-**Sources named by the registry scope:** [reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-root-family.md](<../reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-root-family.md>), [results/nondecimal/rooted-exterior-schedules/power-of-two-overflow-root-family.md](<../results/nondecimal/rooted-exterior-schedules/power-of-two-overflow-root-family.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent16F2ParametricRootFamily.md](<../reports/Agent16F2ParametricRootFamily.md>), [results/Agent16F2ParametricRootFamily.md](<../results/Agent16F2ParametricRootFamily.md>). The scope still determines the covered subset.
 
 ## PaperParametricTwoColumns
 
@@ -3682,7 +3682,7 @@ Formalizes the complete construction theorem of Agent16F2TwoColumnFamily. For ev
 
 **Result documentation:** [results/PaperParametricTwoColumns.md](<../results/PaperParametricTwoColumns.md>).
 
-**Sources named by the registry scope:** [reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-two-column-paths.md](<../reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-two-column-paths.md>), [results/PaperParametricRoot.md](<../results/PaperParametricRoot.md>), [results/nondecimal/rooted-exterior-schedules/power-of-two-overflow-two-column-paths.md](<../results/nondecimal/rooted-exterior-schedules/power-of-two-overflow-two-column-paths.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent16F2TwoColumnFamily.md](<../reports/Agent16F2TwoColumnFamily.md>), [results/Agent16F2TwoColumnFamily.md](<../results/Agent16F2TwoColumnFamily.md>), [results/PaperParametricRoot.md](<../results/PaperParametricRoot.md>). The scope still determines the covered subset.
 
 ## PaperPeriodTwoBound
 
@@ -3696,7 +3696,7 @@ Converts all of REPORT_204 Theorem4 and both stated consequences. Every bounded 
 
 **Result documentation:** [reports/PaperPeriodTwoBound.md](<../reports/PaperPeriodTwoBound.md>), [results/PaperPeriodTwoBound.md](<../results/PaperPeriodTwoBound.md>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_204.md](<../reports/REPORT_204.md>). The scope still determines the covered subset.
 
 ## PaperPeriodicCarry
 
@@ -3710,7 +3710,7 @@ Completes REPORT_204 Theorem1 and REPORT_214 Section2 for every positive decimal
 
 **Result documentation:** [reports/PaperPeriodicCarry.md](<../reports/PaperPeriodicCarry.md>), [results/PaperPeriodicCarry.md](<../results/PaperPeriodicCarry.md>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>), [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_204.md](<../reports/REPORT_204.md>), [reports/REPORT_214.md](<../reports/REPORT_214.md>). The scope still determines the covered subset.
 
 ## PaperPermutationReturns
 
@@ -3724,7 +3724,7 @@ Formalizes REPORT_205 Theorem C.1 and the global-permutation cycle-drift paragra
 
 **Result documentation:** [reports/PaperPermutationReturns.md](<../reports/PaperPermutationReturns.md>), [results/PaperPermutationReturns.md](<../results/PaperPermutationReturns.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>), [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>), [reports/REPORT_215.md](<../reports/REPORT_215.md>). The scope still determines the covered subset.
 
 ## PaperPhaseCarryCovariance
 
@@ -3738,7 +3738,7 @@ Formalizes the complete mathematical theorems in reports/Agent3PhaseBetaNoGo.md,
 
 **Result documentation:** [reports/PaperPhaseCarryCovariance.md](<../reports/PaperPhaseCarryCovariance.md>), [results/PaperPhaseCarryCovariance.md](<../results/PaperPhaseCarryCovariance.md>).
 
-**Sources named by the registry scope:** [reports/digit-carry/covariance/phase-beta-no-go.md](<../reports/digit-carry/covariance/phase-beta-no-go.md>), [reports/digit-carry/covariance/time-vary-carry-no-go.md](<../reports/digit-carry/covariance/time-vary-carry-no-go.md>), [reports/digit-carry/covariance/vector-carry-covariance.md](<../reports/digit-carry/covariance/vector-carry-covariance.md>), [results/digit-carry/covariance/phase-beta-no-go.md](<../results/digit-carry/covariance/phase-beta-no-go.md>), [results/digit-carry/covariance/time-vary-carry-no-go.md](<../results/digit-carry/covariance/time-vary-carry-no-go.md>), [results/digit-carry/covariance/vector-carry-covariance.md](<../results/digit-carry/covariance/vector-carry-covariance.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent3PhaseBetaNoGo.md](<../reports/Agent3PhaseBetaNoGo.md>), [reports/Agent3TimeVaryCarryNoGo.md](<../reports/Agent3TimeVaryCarryNoGo.md>), [reports/Agent3VectorCarryCovariance.md](<../reports/Agent3VectorCarryCovariance.md>), [results/Agent3PhaseBetaNoGo.md](<../results/Agent3PhaseBetaNoGo.md>), [results/Agent3TimeVaryCarryNoGo.md](<../results/Agent3TimeVaryCarryNoGo.md>), [results/Agent3VectorCarryCovariance.md](<../results/Agent3VectorCarryCovariance.md>). The scope still determines the covered subset.
 
 ## PaperPhysical101
 
@@ -3752,7 +3752,7 @@ Converts the full mathematical claims of AgentS12EvenCentre101Projection, AgentS
 
 **Result documentation:** [reports/PaperPhysical101.md](<../reports/PaperPhysical101.md>), [results/PaperPhysical101.md](<../results/PaperPhysical101.md>).
 
-**Sources named by the registry scope:** [reports/digit-carry/modular-charges/odd-centre-mod-101-carry-source-delta.md](<../reports/digit-carry/modular-charges/odd-centre-mod-101-carry-source-delta.md>), [reports/digit-carry/modular-charges/odd-centre-mod-101-endpoint-moment.md](<../reports/digit-carry/modular-charges/odd-centre-mod-101-endpoint-moment.md>), [results/digit-carry/modular-charge/even-centre-mod101-carry-source-increment.md](<../results/digit-carry/modular-charge/even-centre-mod101-carry-source-increment.md>), [results/digit-carry/modular-charge/even-centre-mod101-projection.md](<../results/digit-carry/modular-charge/even-centre-mod101-projection.md>), [results/digit-carry/modular-charges/odd-centre-mod-101-carry-source-delta.md](<../results/digit-carry/modular-charges/odd-centre-mod-101-carry-source-delta.md>), [results/digit-carry/modular-charges/odd-centre-mod-101-endpoint-moment.md](<../results/digit-carry/modular-charges/odd-centre-mod-101-endpoint-moment.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/AgentS38OddCentreCarrySourceDelta.md](<../reports/AgentS38OddCentreCarrySourceDelta.md>), [reports/AgentS38OddCentreEndpointMoment.md](<../reports/AgentS38OddCentreEndpointMoment.md>), [results/AgentS12EvenCentre101Projection.md](<../results/AgentS12EvenCentre101Projection.md>), [results/AgentS12EvenCentreCarrySourceDelta.md](<../results/AgentS12EvenCentreCarrySourceDelta.md>), [results/AgentS38OddCentreCarrySourceDelta.md](<../results/AgentS38OddCentreCarrySourceDelta.md>), [results/AgentS38OddCentreEndpointMoment.md](<../results/AgentS38OddCentreEndpointMoment.md>). The scope still determines the covered subset.
 
 ## PaperPureProfiles
 
@@ -3766,7 +3766,7 @@ Formalizes the mathematical theorems of REPORT_202 sections 1–3. The complete 
 
 **Result documentation:** [results/PaperPureProfiles.md](<../results/PaperPureProfiles.md>).
 
-**Sources named by the registry scope:** [reports/bands/complementary/arithmetic-conditions-paper.md](<../reports/bands/complementary/arithmetic-conditions-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_202.md](<../reports/REPORT_202.md>). The scope still determines the covered subset.
 
 ## PaperRegularFamily
 
@@ -3780,7 +3780,7 @@ Formalizes REPORT_202 section 5, REPORT_203 Theorem R and its regular-reset obst
 
 **Result documentation:** [reports/PaperRegularFamily.md](<../reports/PaperRegularFamily.md>), [results/PaperRegularFamily.md](<../results/PaperRegularFamily.md>).
 
-**Sources named by the registry scope:** [reports/bands/complementary/arithmetic-conditions-paper.md](<../reports/bands/complementary/arithmetic-conditions-paper.md>), [reports/nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md](<../reports/nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md>), [reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md](<../reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_202.md](<../reports/REPORT_202.md>), [reports/REPORT_203.md](<../reports/REPORT_203.md>), [reports/REPORT_212.md](<../reports/REPORT_212.md>). The scope still determines the covered subset.
 
 ## PaperRegularNoReturn
 
@@ -3794,7 +3794,7 @@ Completes REPORT_212 section 2 including all sixteen universal digit transitions
 
 **Result documentation:** [reports/PaperRegularNoReturn.md](<../reports/PaperRegularNoReturn.md>), [results/PaperRegularNoReturn.md](<../results/PaperRegularNoReturn.md>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md](<../reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/REPORT_212.md](<../reports/REPORT_212.md>). The scope still determines the covered subset.
 
 ## PaperRepeated101100
 
@@ -3808,7 +3808,7 @@ Formalizes the complete mathematical claims in Agent16F2Repeated101100 and Agent
 
 **Result documentation:** [results/PaperRepeated101100.md](<../results/PaperRepeated101100.md>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/nondecimal/rooted-exterior-schedules/overflow-101100-root-classification.md](<../reports/nondecimal/rooted-exterior-schedules/overflow-101100-root-classification.md>), [reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-root-histories.md](<../reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-root-histories.md>), [results/nondecimal/rooted-exterior-schedules/overflow-101100-root-classification.md](<../results/nondecimal/rooted-exterior-schedules/overflow-101100-root-classification.md>), [results/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-root-histories.md](<../results/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-root-histories.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/Agent16F2Base4RootClassification.md](<../reports/Agent16F2Base4RootClassification.md>), [reports/Agent16F2Repeated101100.md](<../reports/Agent16F2Repeated101100.md>), [results/Agent16F2Base4RootClassification.md](<../results/Agent16F2Base4RootClassification.md>), [results/Agent16F2Repeated101100.md](<../results/Agent16F2Repeated101100.md>). The scope still determines the covered subset.
 
 ## PaperRepeated101100Exterior
 
@@ -3822,7 +3822,7 @@ Formalizes the complete mathematical all-base, all-repetition, all-rotation reac
 
 **Result documentation:** [results/PaperRepeated101100Exterior.md](<../results/PaperRepeated101100Exterior.md>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/nondecimal/rooted-exterior-schedules/overflow-101100-reachable-scc-classification.md](<../reports/nondecimal/rooted-exterior-schedules/overflow-101100-reachable-scc-classification.md>), [reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md](<../reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md>), [results/nondecimal/rooted-exterior-schedules/overflow-101100-reachable-scc-classification.md](<../results/nondecimal/rooted-exterior-schedules/overflow-101100-reachable-scc-classification.md>), [results/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md](<../results/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/Agent16F2FixedBase4AllBase.md](<../reports/Agent16F2FixedBase4AllBase.md>), [reports/Agent16F2RepeatedSecondNoGo.md](<../reports/Agent16F2RepeatedSecondNoGo.md>), [results/Agent16F2FixedBase4AllBase.md](<../results/Agent16F2FixedBase4AllBase.md>), [results/Agent16F2RepeatedSecondNoGo.md](<../results/Agent16F2RepeatedSecondNoGo.md>). The scope still determines the covered subset.
 
 ## PaperRootFactorBasis
 
@@ -3836,7 +3836,7 @@ Converts the complete mathematical PAPERPROOF in Agent12RootFactorBasis: open de
 
 **Result documentation:** [reports/PaperRootFactorBasis.md](<../reports/PaperRootFactorBasis.md>), [results/PaperRootFactorBasis.md](<../results/PaperRootFactorBasis.md>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [results/automata/root-languages/complete-decimal-forbidden-factor-basis.md](<../results/automata/root-languages/complete-decimal-forbidden-factor-basis.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [results/Agent12RootFactorBasis.md](<../results/Agent12RootFactorBasis.md>). The scope still determines the covered subset.
 
 ## PaperRootRun
 
@@ -3850,7 +3850,7 @@ Formalizes the mathematical proofs in Agent12RootRunObstruction and Agent12Forbi
 
 **Result documentation:** [results/PaperRootRun.md](<../results/PaperRootRun.md>).
 
-**Sources named by the registry scope:** [results/automata/root-languages/forbidden-cyclic-factors-necklaces-to32.md](<../results/automata/root-languages/forbidden-cyclic-factors-necklaces-to32.md>), [results/obstructions/root-schedules/two-overflows-zero-run-bound.md](<../results/obstructions/root-schedules/two-overflows-zero-run-bound.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [results/Agent12ForbiddenNecklaces32.md](<../results/Agent12ForbiddenNecklaces32.md>), [results/Agent12RootRunObstruction.md](<../results/Agent12RootRunObstruction.md>). The scope still determines the covered subset.
 
 ## PaperRootedSymmetry
 
@@ -3878,7 +3878,7 @@ Completes REPORT_205 Theorems D1 and D2. For every bounded symmetric decimal coe
 
 **Result documentation:** [reports/PaperRunRewrite.md](<../reports/PaperRunRewrite.md>), [results/PaperRunRewrite.md](<../results/PaperRunRewrite.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## PaperSaturated612
 
@@ -3892,7 +3892,7 @@ Converts REPORT_218 section2. Every accepted unchanged Agent109.Cert certificate
 
 **Result documentation:** [reports/PaperSaturated612.md](<../reports/PaperSaturated612.md>), [results/PaperSaturated612.md](<../results/PaperSaturated612.md>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md](<../reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_218.md](<../reports/REPORT_218.md>). The scope still determines the covered subset.
 
 ## PaperSaturatedReturn
 
@@ -3906,7 +3906,7 @@ Completes REPORT_219 Section4 for ordinary positive base10 reverse-and-add. Cano
 
 **Result documentation:** [reports/PaperSaturatedReturn.md](<../reports/PaperSaturatedReturn.md>), [results/PaperSaturatedReturn.md](<../results/PaperSaturatedReturn.md>).
 
-**Sources named by the registry scope:** [reports/dynamics/two-ended-limit/global-renormalisation-and-finite-centre-paper.md](<../reports/dynamics/two-ended-limit/global-renormalisation-and-finite-centre-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_219.md](<../reports/REPORT_219.md>). The scope still determines the covered subset.
 
 ## PaperScalarCarryModuli
 
@@ -3920,7 +3920,7 @@ Formalizes reports/Agent3ScalarCarryModuli.md in full for the fixed decimal peri
 
 **Result documentation:** [reports/PaperScalarCarryModuli.md](<../reports/PaperScalarCarryModuli.md>), [results/PaperScalarCarryModuli.md](<../results/PaperScalarCarryModuli.md>).
 
-**Sources named by the registry scope:** [reports/digit-carry/covariance/scalar-carry-moduli.md](<../reports/digit-carry/covariance/scalar-carry-moduli.md>), [results/digit-carry/covariance/scalar-carry-moduli.md](<../results/digit-carry/covariance/scalar-carry-moduli.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent3ScalarCarryModuli.md](<../reports/Agent3ScalarCarryModuli.md>), [results/Agent3ScalarCarryModuli.md](<../results/Agent3ScalarCarryModuli.md>). The scope still determines the covered subset.
 
 ## PaperSealFamilies
 
@@ -3934,7 +3934,7 @@ Converts REPORT_203 carry-neutral insertion and the complete printed base11/base
 
 **Result documentation:** [reports/PaperSealFamilies.md](<../reports/PaperSealFamilies.md>), [results/PaperSealFamilies.md](<../results/PaperSealFamilies.md>).
 
-**Sources named by the registry scope:** [reports/PaperRegularFamily.md](<../reports/PaperRegularFamily.md>), [reports/nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md](<../reports/nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md>), [results/Paper213.md](<../results/Paper213.md>), [results/PaperRegularFamily.md](<../results/PaperRegularFamily.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/PaperRegularFamily.md](<../reports/PaperRegularFamily.md>), [reports/REPORT_203.md](<../reports/REPORT_203.md>), [results/Paper213.md](<../results/Paper213.md>), [results/PaperRegularFamily.md](<../results/PaperRegularFamily.md>). The scope still determines the covered subset.
 
 ## PaperSharpReserves
 
@@ -3960,7 +3960,7 @@ Converts the previously paper-only global criterion in REPORT_218 section4. A fi
 
 **Result documentation:** [reports/PaperSignedCycleSoundness.md](<../reports/PaperSignedCycleSoundness.md>), [results/PaperSignedCycleSoundness.md](<../results/PaperSignedCycleSoundness.md>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md](<../reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_218.md](<../reports/REPORT_218.md>). The scope still determines the covered subset.
 
 ## PaperSignedPadding
 
@@ -3974,7 +3974,7 @@ Converts all of REPORT_208 section6: actual original-normalizer augmented suffix
 
 **Result documentation:** [reports/PaperSignedPadding.md](<../reports/PaperSignedPadding.md>), [results/PaperSignedPadding.md](<../results/PaperSignedPadding.md>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/satisfiability-and-thresholds-paper.md](<../reports/certificates/return-guards/satisfiability-and-thresholds-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_208.md](<../reports/REPORT_208.md>). The scope still determines the covered subset.
 
 ## PaperSpatialWeightsMod198
 
@@ -3988,7 +3988,7 @@ Formalizes the complete all-modulus theorem in reports/Agent3SpatialWeightsMod19
 
 **Result documentation:** [reports/PaperSpatialWeightsMod198.md](<../reports/PaperSpatialWeightsMod198.md>), [results/PaperSpatialWeightsMod198.md](<../results/PaperSpatialWeightsMod198.md>).
 
-**Sources named by the registry scope:** [reports/digit-carry/covariance/spatial-weights-mod198.md](<../reports/digit-carry/covariance/spatial-weights-mod198.md>), [results/digit-carry/covariance/spatial-weights-mod198.md](<../results/digit-carry/covariance/spatial-weights-mod198.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent3SpatialWeightsMod198.md](<../reports/Agent3SpatialWeightsMod198.md>), [results/Agent3SpatialWeightsMod198.md](<../results/Agent3SpatialWeightsMod198.md>). The scope still determines the covered subset.
 
 ## PaperSuffixBudgets
 
@@ -4002,7 +4002,7 @@ Formalizes REPORT_215 section4 equation25 and the exact suffix-divisibility opti
 
 **Result documentation:** [reports/PaperSuffixBudgets.md](<../reports/PaperSuffixBudgets.md>), [results/PaperSuffixBudgets.md](<../results/PaperSuffixBudgets.md>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/REPORT_215.md](<../reports/REPORT_215.md>). The scope still determines the covered subset.
 
 ## PaperTemplateCaps
 
@@ -4016,7 +4016,7 @@ Formalizes REPORT_201 Theorems 201.5a and 201.8 with complete source semantics. 
 
 **Result documentation:** [reports/PaperTemplateCaps.md](<../reports/PaperTemplateCaps.md>), [results/PaperTemplateCaps.md](<../results/PaperTemplateCaps.md>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperTemplateDecision
 
@@ -4030,7 +4030,7 @@ Completes REPORT_201 Theorem201.5 for every natural block cap b, including zero,
 
 **Result documentation:** [reports/PaperTemplateDecision.md](<../reports/PaperTemplateDecision.md>), [results/PaperTemplateDecision.md](<../results/PaperTemplateDecision.md>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperThreeRun
 
@@ -4044,7 +4044,7 @@ Formalizes REPORT_207 Theorems 207.1–207.2 and its three sharpness controls in
 
 **Result documentation:** [reports/PaperThreeRun.md](<../reports/PaperThreeRun.md>), [results/PaperThreeRun.md](<../results/PaperThreeRun.md>).
 
-**Sources named by the registry scope:** [reports/obstructions/constant-runs/three-run-and-parity-paper.md](<../reports/obstructions/constant-runs/three-run-and-parity-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_207.md](<../reports/REPORT_207.md>). The scope still determines the covered subset.
 
 ## PaperTripleOnes
 
@@ -4058,7 +4058,7 @@ Formalizes Agent12TripleOnesRoot for every zero-run length r>=1 and repetition k
 
 **Result documentation:** [results/PaperTripleOnes.md](<../results/PaperTripleOnes.md>).
 
-**Sources named by the registry scope:** [reports/obstructions/overflow-schedules/repeated-triple-overflow-root-obstruction.md](<../reports/obstructions/overflow-schedules/repeated-triple-overflow-root-obstruction.md>), [results/PaperRootRun.md](<../results/PaperRootRun.md>), [results/obstructions/overflow-schedules/repeated-triple-overflow-root-obstruction.md](<../results/obstructions/overflow-schedules/repeated-triple-overflow-root-obstruction.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent12TripleOnesRoot.md](<../reports/Agent12TripleOnesRoot.md>), [results/Agent12TripleOnesRoot.md](<../results/Agent12TripleOnesRoot.md>), [results/PaperRootRun.md](<../results/PaperRootRun.md>). The scope still determines the covered subset.
 
 ## PaperTwoCell
 
@@ -4072,7 +4072,7 @@ LEAN-VERIFIED formalization of reports/AgentY09TwoCellOverflowCollapse.md and th
 
 **Result documentation:** [results/PaperTwoCell.md](<../results/PaperTwoCell.md>).
 
-**Sources named by the registry scope:** [reports/obstructions/band-renewal/two-cell-overflow-bulk-collapse.md](<../reports/obstructions/band-renewal/two-cell-overflow-bulk-collapse.md>), [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>), [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>), [results/obstructions/band-renewal/two-cell-overflow-bulk-collapse.md](<../results/obstructions/band-renewal/two-cell-overflow-bulk-collapse.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/AgentY09TwoCellOverflowCollapse.md](<../reports/AgentY09TwoCellOverflowCollapse.md>), [reports/REPORT_204.md](<../reports/REPORT_204.md>), [reports/REPORT_214.md](<../reports/REPORT_214.md>), [results/AgentY09TwoCellOverflowCollapse.md](<../results/AgentY09TwoCellOverflowCollapse.md>). The scope still determines the covered subset.
 
 ## PaperTwoEndedBoundary
 
@@ -4086,7 +4086,7 @@ Completes REPORT_219 Sections2–3 in the product topology of bounded decimal en
 
 **Result documentation:** [reports/PaperTwoEndedBoundary.md](<../reports/PaperTwoEndedBoundary.md>), [results/PaperTwoEndedBoundary.md](<../results/PaperTwoEndedBoundary.md>).
 
-**Sources named by the registry scope:** [reports/dynamics/two-ended-limit/global-renormalisation-and-finite-centre-paper.md](<../reports/dynamics/two-ended-limit/global-renormalisation-and-finite-centre-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_219.md](<../reports/REPORT_219.md>). The scope still determines the covered subset.
 
 ## PaperUniformCycles
 
@@ -4100,7 +4100,7 @@ Completes the uniform spatial-period-one part of REPORT_204 Theorem 3 and the ov
 
 **Result documentation:** [reports/PaperUniformCycles.md](<../reports/PaperUniformCycles.md>), [results/PaperUniformCycles.md](<../results/PaperUniformCycles.md>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>), [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>), [results/PaperTwoCell.md](<../results/PaperTwoCell.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_204.md](<../reports/REPORT_204.md>), [reports/REPORT_214.md](<../reports/REPORT_214.md>), [results/PaperTwoCell.md](<../results/PaperTwoCell.md>). The scope still determines the covered subset.
 
 ## PaperUniformTemplates
 
@@ -4114,7 +4114,7 @@ Completes REPORT_201 Theorem201.6 for every r>=1, fixed-block bound B>=0, lower 
 
 **Result documentation:** [reports/PaperUniformTemplates.md](<../reports/PaperUniformTemplates.md>), [results/PaperUniformTemplates.md](<../results/PaperUniformTemplates.md>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperX07NextExit
 
@@ -4128,7 +4128,7 @@ Formalizes the final next-exit argument in AgentY13FirstExitRepunitRigidity Sect
 
 **Result documentation:** [reports/PaperX07NextExit.md](<../reports/PaperX07NextExit.md>), [results/PaperX07NextExit.md](<../results/PaperX07NextExit.md>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/AgentY13FirstExitRepunitRigidity.md](<../reports/AgentY13FirstExitRepunitRigidity.md>), [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [results/AgentY13FirstExitRepunitRigidity.md](<../results/AgentY13FirstExitRepunitRigidity.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>). The scope still determines the covered subset.
 
 ## PaperX07PalindromicSources
 
@@ -4142,7 +4142,7 @@ Completes AgentY13X07Renewal Section 2 for every nonempty palindromic list of no
 
 **Result documentation:** [reports/PaperX07PalindromicSources.md](<../reports/PaperX07PalindromicSources.md>), [results/PaperX07PalindromicSources.md](<../results/PaperX07PalindromicSources.md>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>). The scope still determines the covered subset.
 
 ## PaperX07Predecessors
 
@@ -4156,7 +4156,7 @@ Formalizes the remaining predecessor and return-length arguments of AgentY13X07R
 
 **Result documentation:** [reports/PaperX07Predecessors.md](<../reports/PaperX07Predecessors.md>), [results/PaperX07Predecessors.md](<../results/PaperX07Predecessors.md>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>). The scope still determines the covered subset.
 
 ## PaperX07Renewal
 
@@ -4170,7 +4170,7 @@ The full all-width eleven-addition doubling existence theorem from AgentY13X07Re
 
 **Result documentation:** [reports/PaperX07Renewal.md](<../reports/PaperX07Renewal.md>), [results/PaperX07Renewal.md](<../results/PaperX07Renewal.md>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>). The scope still determines the covered subset.
 
 ## PaperX07Rigidity
 
@@ -4184,7 +4184,7 @@ Universal actual-orbit classification from AgentY13X07Renewal Sections 4-5 and t
 
 **Result documentation:** [reports/PaperX07Rigidity.md](<../reports/PaperX07Rigidity.md>), [results/PaperX07Rigidity.md](<../results/PaperX07Rigidity.md>).
 
-**Sources named by the registry scope:** [reports/PaperX07ShortReturns.md](<../reports/PaperX07ShortReturns.md>), [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>), [results/PaperX07ShortReturns.md](<../results/PaperX07ShortReturns.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/AgentY13FirstExitRepunitRigidity.md](<../reports/AgentY13FirstExitRepunitRigidity.md>), [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [reports/PaperX07ShortReturns.md](<../reports/PaperX07ShortReturns.md>), [results/AgentY13FirstExitRepunitRigidity.md](<../results/AgentY13FirstExitRepunitRigidity.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>), [results/PaperX07ShortReturns.md](<../results/PaperX07ShortReturns.md>). The scope still determines the covered subset.
 
 ## PaperX07SecondDivisors
 
@@ -4198,7 +4198,7 @@ Complete actual-orbit divisor classification from the repaired AgentY13FirstExit
 
 **Result documentation:** [reports/PaperX07SecondDivisors.md](<../reports/PaperX07SecondDivisors.md>), [results/PaperX07SecondDivisors.md](<../results/PaperX07SecondDivisors.md>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>), [results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/AgentY13FirstExitRepunitRigidity.md](<../reports/AgentY13FirstExitRepunitRigidity.md>), [results/AgentY13FirstExitRepunitRigidity.md](<../results/AgentY13FirstExitRepunitRigidity.md>). The scope still determines the covered subset.
 
 ## PaperX07ShortReturns
 
@@ -4212,7 +4212,7 @@ Exact constructive existence theorem from Section 5 of the repaired AgentY13Firs
 
 **Result documentation:** [reports/PaperX07ShortReturns.md](<../reports/PaperX07ShortReturns.md>), [results/PaperX07ShortReturns.md](<../results/PaperX07ShortReturns.md>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/AgentY13FirstExitRepunitRigidity.md](<../reports/AgentY13FirstExitRepunitRigidity.md>), [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [results/AgentY13FirstExitRepunitRigidity.md](<../results/AgentY13FirstExitRepunitRigidity.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>). The scope still determines the covered subset.
 
 ## PaperZeroPartnerReset
 
@@ -4226,7 +4226,7 @@ Formalizes the unbounded theorem and sharpness in reports/Agent16F2ZeroPartnerRe
 
 **Result documentation:** [results/PaperZeroPartnerReset.md](<../results/PaperZeroPartnerReset.md>).
 
-**Sources named by the registry scope:** [reports/automata/exterior-position/zero-partner-reset-and-no-carry-barrier.md](<../reports/automata/exterior-position/zero-partner-reset-and-no-carry-barrier.md>), [results/automata/exterior-position/zero-partner-reset-and-no-carry-barrier.md](<../results/automata/exterior-position/zero-partner-reset-and-no-carry-barrier.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent16F2ZeroPartnerReset.md](<../reports/Agent16F2ZeroPartnerReset.md>), [results/Agent16F2ZeroPartnerReset.md](<../results/Agent16F2ZeroPartnerReset.md>). The scope still determines the covered subset.
 
 ## PeriodicCapDynamics
 
@@ -5122,7 +5122,7 @@ Proves a mirrored left recharge and consumption of one14 packet, couples these t
 
 **Result documentation:** [reports/V3MovingRecharge.md](<../reports/V3MovingRecharge.md>), [results/V3MovingRecharge.md](<../results/V3MovingRecharge.md>).
 
-**Sources named by the registry scope:** [reports/bands/constant-runs/exact-band-algebra-paper.md](<../reports/bands/constant-runs/exact-band-algebra-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_220.md](<../reports/REPORT_220.md>). The scope still determines the covered subset.
 
 ## V3NeutralChannel
 
@@ -5570,7 +5570,7 @@ Complete physical transports for all positive actual cap widths and six scalar r
 
 **Result documentation:** [reports/W20ScalarGauge.md](<../reports/W20ScalarGauge.md>).
 
-**Sources named by the registry scope:** [reports/boundaries/complement-compatibility/parity-changing-centre-complement-classification.md](<../reports/boundaries/complement-compatibility/parity-changing-centre-complement-classification.md>), [results/PaperCarryCentralizer.md](<../results/PaperCarryCentralizer.md>), [results/boundaries/complement-compatibility/parity-changing-centre-complement-classification.md](<../results/boundaries/complement-compatibility/parity-changing-centre-complement-classification.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/Agent14ParityFlip.md](<../reports/Agent14ParityFlip.md>), [results/Agent14ParityFlip.md](<../results/Agent14ParityFlip.md>), [results/PaperCarryCentralizer.md](<../results/PaperCarryCentralizer.md>). The scope still determines the covered subset.
 
 ## W20ScalarPairing
 
