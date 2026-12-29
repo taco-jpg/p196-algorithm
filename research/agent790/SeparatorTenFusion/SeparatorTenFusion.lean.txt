@@ -1,0 +1,316 @@
+import OuterSeparatorFusion
+import SeparatorCycle
+import LiteralNormalizedCycleLedger
+namespace Fusion196.SeparatorTenFusion
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts Fusion196.PhysicalLanguage
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedCycleLedger
+open Fusion196.LiteralNormalizedTrimLedger Fusion196.LiteralNormalizedBadAlias
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralImageExact
+open Fusion196.TwoReservoirPort Fusion196.OuterSeparatorFusion
+open Native610.SeparatorPatch
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The growth branch needs ONE EXTRA leading next-phase copy
+at the left cut. Actual separatorRaw is one cell shorter in
+growth, while original folded Segment emits one pair per input. -/
+def sepLeft (j : Nat) := cycTrim j+cycG j
+def sepRight (j : Nat) := cycTrim j
+
+theorem ten_port_check : ∀ j : Fin 10,
+    checkSegment (stablePort (cycG j.val) (cycX j.val))
+      (cycX j.val::cycS j.val++[cycX j.val])
+      (List.replicate (sepLeft j.val) (cycX (j.val+1))++cycS (j.val+1)++
+        List.replicate (sepRight j.val) (cycX (j.val+1)))
+      (stablePort (cycG j.val) (cycX j.val))=true := by decide +kernel
+
+theorem ten_port_segment (j : Fin 10) :
+    Segment (stablePort (cycG j.val) (cycX j.val))
+      (cycX j.val::cycS j.val++[cycX j.val])
+      (List.replicate (sepLeft j.val) (cycX (j.val+1))++cycS (j.val+1)++
+        List.replicate (sepRight j.val) (cycX (j.val+1)))
+      (stablePort (cycG j.val) (cycX j.val)) :=
+  (checkSegment_iff _ _ _ _).mp (ten_port_check j)
+
+theorem ten_phase_toggle : ∀ j : Fin 10,toggleSix (cycX j.val)=cycX (j.val+1) := by decide +kernel
+
+theorem ten_separator_coef_bound : ∀ j : Fin 10,∀ a∈cycS j.val,a≤18 := by decide +kernel
+
+theorem ten_separator_safe_gate : ∀ j : Fin 10,
+    j.val%2=0 ∨ j.val=3 ∨ ∃ a∈cycS j.val,9<a := by decide +kernel
+
+theorem ten_clock_stock : stock cycG 10=4 := by decide +kernel
+theorem ten_sep_left_stock : stock sepLeft 10=12 := by decide +kernel
+theorem ten_sep_right_stock : stock sepRight 10=8 := by decide +kernel
+theorem ten_sep_return : cycS 10=cycS 0 := rfl
+
+theorem stock_add (F G : Nat→Nat) (j : Nat) :
+    stock (fun i=>F i+G i) j=stock F j+stock G j := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    simp only [stock,ih]
+    omega
+
+theorem stock_congr (F G : Nat→Nat) (T : Nat) (h : ∀ j<T,F j=G j) :
+    stock F T=stock G T := by
+  induction T with
+  | zero => rfl
+  | succ j ih =>
+    simp only [stock,ih (fun i hi=>h i (by omega)),h j (by omega)]
+
+theorem stock_leftTrim (C : LimitCap) (T : Nat) :
+    stock (fun j=>leftTrim (normAt C j)) T=leftTrimStock C T := by
+  induction T with
+  | zero => rfl
+  | succ T ih => simp only [stock,leftTrimStock,ih]
+
+theorem stock_normGain (C : LimitCap) (T : Nat) :
+    stock (fun j=>normGain (normAt C j)) T=gainStock C T := by
+  induction T with
+  | zero => rfl
+  | succ T ih => simp only [stock,gainStock,ih]
+
+theorem stock_overflow (C : LimitCap) (T : Nat) :
+    stock (fun j=>sampleOverflow (normAt C j)) T=normOverflowStock C T := by
+  induction T with
+  | zero => rfl
+  | succ T ih => simp only [stock,normOverflowStock,ih]
+
+theorem outer_ten_phase (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12) (j : Nat) :
+    (normAt C j).symbol=cycX j := by
+  have hs : StableSix C := Or.inr hx
+  rw [normAt_symbol_parity C hp hs j,hx]
+  unfold cycX
+  split <;> rfl
+
+/-- Exact ten-row local virtual port lift if the genuine outer
+left clock and stable phase match. This does not prove such an
+outer word or any globally returning cycle exists. -/
+theorem ten_separator_link (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (hg : ∀ j<10,sampleOverflow (normAt C j)=cycG j) (j : Nat) (hj : j<10) :
+    SeparatorLink (normAt C j) (cycS j) (cycS (j+1)) (sepLeft j) (sepRight j) := by
+  unfold SeparatorLink
+  rw [hg j hj,outer_ten_phase C hp hx j,ten_phase_toggle ⟨j,hj⟩]
+  exact ten_port_segment ⟨j,hj⟩
+
+/-- Exact period stocks. Original left return absorbs exactly T
+copies; original full width ledger fixes right trim stock by
+actual overflow count. The asymmetric separator port alignment
+makes the two reservoir raw stocks 22 and 20, not an assumed
+symmetric split. Net per-period gains are +2 and 0. -/
+theorem ten_fusion_stocks (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (hr : normAt C 10=C) (hg : ∀ j<10,sampleOverflow (normAt C j)=cycG j) :
+    stock (gainA C sepLeft) 10=22 ∧ stock (gainB C sepRight) 10=20 := by
+  have hs : StableSix C := Or.inr hx
+  have hleft := left_trim_return_stock C hp hs 10 (congrArg LimitCap.left hr)
+  have hleft' : stock (fun j=>leftTrim (normAt C j)) 10=10 :=
+    (stock_leftTrim C 10).trans hleft
+  have hg' : normOverflowStock C 10=4 :=
+    (stock_overflow C 10).symm.trans ((stock_congr _ _ 10 hg).trans ten_clock_stock)
+  have hfull := (normalized_return_stock C hp hs 10 hr).1
+  rw [hg'] at hfull
+  have hGain : gainStock C 10=22 := by omega
+  have hsum : stock (fun j=>leftTrim (normAt C j)+rightTrim (normAt C j)) 10=22 :=
+    (stock_normGain C 10).trans hGain
+  rw [stock_add,hleft'] at hsum
+  have hright : stock (fun j=>rightTrim (normAt C j)) 10=12 := by omega
+  constructor
+  · change stock (fun j=>leftTrim (normAt C j)+sepLeft j) 10=22
+    rw [stock_add,hleft',ten_sep_left_stock]
+  · change stock (fun j=>sepRight j+rightTrim (normAt C j)) 10=20
+    rw [stock_add,ten_sep_right_stock,hright]
+
+/-- All phase12 rows automatically avoid immediate BadWord; on
+the odd phase6 rows the separator itself has >9 except j=3.
+Only the genuine outer row 3 safety test is still required. -/
+theorem ten_fusion_safety (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (h3 : ¬FiniteBad ((normAt C 3).word 1)) (j : Nat) (hj : j<10) :
+    ¬(FiniteBad ((normAt C j).word 1) ∧ ∀ a∈cycS j,a≤9) := by
+  rintro ⟨hb,hlo⟩
+  rcases ten_separator_safe_gate ⟨j,hj⟩ with hj'|hj'|⟨a,ha,h9⟩
+  · have hs := (normAt_physical_stable C hp (Or.inr hx) j).2
+    have h6 := ((stable_immediate_bad_iff _ hs).mp hb).1
+    rw [outer_ten_phase C hp hx j] at h6
+    change j%2=0 at hj'
+    simp [cycX,hj'] at h6
+  · change j=3 at hj'
+    subst j
+    exact h3 hb
+  · have hh := hlo a ha
+    omega
+
+theorem ten_fusion_condition (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (hr : normAt C 10=C) (hg : ∀ j<10,sampleOverflow (normAt C j)=cycG j)
+    (h3 : ¬FiniteBad ((normAt C 3).word 1)) :
+    FusionCondition C cycS sepLeft sepRight 10 := by
+  obtain ⟨hA,hB⟩ := ten_fusion_stocks C hp hx hr hg
+  refine ⟨by decide,hp,Or.inr hx,hr,ten_sep_return,?_,by omega,by omega⟩
+  intro j hj
+  exact ⟨ten_separator_coef_bound ⟨j,hj⟩,ten_separator_link C hp hx hg j hj,
+    ten_fusion_safety C hp hx h3 j hj⟩
+
+theorem ten_fusion_check (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (hr : normAt C 10=C) (hg : ∀ j<10,sampleOverflow (normAt C j)=cycG j)
+    (h3 : ¬FiniteBad ((normAt C 3).word 1)) :
+    checkFusion C cycS sepLeft sepRight 10=true :=
+  (checkFusion_iff _ _ _ _ _).mpr (ten_fusion_condition C hp hx hr hg h3)
+
+/-- Explicit initial safety margins: 2*10+2=22 independently.
+This is an executable conditional port cycle, not a witness that
+the actual outer cap or prescribed clock can return. -/
+theorem ten_initial_minima (C : LimitCap) :
+    (scheduledPhase C cycS sepLeft sepRight 10 0).minA=22 ∧
+      (scheduledPhase C cycS sepLeft sepRight 10 0).minB=22 := by
+  simp [scheduledPhase,scheduledMin,stock]
+
+theorem scheduledMin_inner_exact (G : Nat→Nat) (T j : Nat) (hj : j+1<T) :
+    scheduledMin G T j-2+G j=scheduledMin G T (j+1) := by
+  unfold scheduledMin
+  rw [if_pos (by omega : j<T),if_pos hj,stock]
+  omega
+
+theorem scheduledMin_last_extra (G : Nat→Nat) (T : Nat) (hT : 0<T) :
+    scheduledMin G T (T-1)-2+G (T-1)-scheduledMin G T T=stock G T-2*T := by
+  unfold scheduledMin
+  rw [if_pos (by omega : T-1<T),if_neg (by omega : ¬T<T)]
+  have hstock : stock G T=stock G (T-1)+G (T-1) := by
+    conv => lhs; rw [show T=T-1+1 by omega,stock]
+  rw [hstock]
+  omega
+
+theorem ten_scheduled_edge_outputs (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (hg : ∀ j<10,sampleOverflow (normAt C j)=cycG j) (j : Nat) (hj : j<10) :
+    (scheduledEdge C sepLeft sepRight 10 j).outA+(scheduledEdge C sepLeft sepRight 10 j).outB =
+      scheduledMin (gainA C sepLeft) 10 j-2+gainA C sepLeft j ∧
+    (scheduledEdge C sepLeft sepRight 10 j).outC+(scheduledEdge C sepLeft sepRight 10 j).outD =
+      scheduledMin (gainB C sepRight) 10 j-2+gainB C sepRight j := by
+  let D := normAt C j
+  let r := scheduledMin (gainA C sepLeft) 10 j
+  let s := scheduledMin (gainB C sepRight) 10 j
+  have hD := normAt_physical_stable C hp (Or.inr hx) j
+  obtain ⟨E,hE,_,_,_,hA,hB⟩ := makeFusedEdge_valid D hD.1 hD.2 (cycS j) (cycS (j+1))
+    (sepLeft j) (sepRight j) r s (scheduledMin_two _ _ _) (scheduledMin_two _ _ _)
+    (ten_separator_link C hp hx hg j hj)
+  have he : scheduledEdge C sepLeft sepRight 10 j=E := by
+    unfold scheduledEdge
+    rw [hE]
+    rfl
+  rw [he]
+  refine ⟨?_,?_⟩
+  · change E.outA+E.outB=r-2+(leftTrim D+sepLeft j)
+    omega
+  · change E.outC+E.outD=s-2+(sepRight j+rightTrim D)
+    omega
+
+theorem ten_interior_extra_zero (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (hg : ∀ j<10,sampleOverflow (normAt C j)=cycG j) (j : Nat) (hj : j<9) :
+    extraGainA (scheduledPhase C cycS sepLeft sepRight 10 (j+1)) (scheduledEdge C sepLeft sepRight 10 j)=0 ∧
+    extraGainB (scheduledPhase C cycS sepLeft sepRight 10 (j+1)) (scheduledEdge C sepLeft sepRight 10 j)=0 := by
+  obtain ⟨ha,hb⟩ := ten_scheduled_edge_outputs C hp hx hg j (by omega)
+  unfold extraGainA extraGainB scheduledPhase
+  simp only [ha,hb,scheduledMin_inner_exact _ _ _ (by omega : j+1<10),Nat.sub_self,and_self]
+
+theorem ten_last_extra (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (hr : normAt C 10=C) (hg : ∀ j<10,sampleOverflow (normAt C j)=cycG j) :
+    extraGainA (scheduledPhase C cycS sepLeft sepRight 10 10) (scheduledEdge C sepLeft sepRight 10 9)=2 ∧
+    extraGainB (scheduledPhase C cycS sepLeft sepRight 10 10) (scheduledEdge C sepLeft sepRight 10 9)=0 := by
+  obtain ⟨ha,hb⟩ := ten_scheduled_edge_outputs C hp hx hg 9 (by omega)
+  obtain ⟨hA,hB⟩ := ten_fusion_stocks C hp hx hr hg
+  unfold extraGainA extraGainB scheduledPhase
+  simp only [ha,hb]
+  have h1 := scheduledMin_last_extra (gainA C sepLeft) 10 (by omega)
+  have h2 := scheduledMin_last_extra (gainB C sepRight) 10 (by omega)
+  change scheduledMin (gainA C sepLeft) 10 9-2+gainA C sepLeft 9-
+    scheduledMin (gainA C sepLeft) 10 10=2 ∧
+    scheduledMin (gainB C sepRight) 10 9-2+gainB C sepRight 9-
+    scheduledMin (gainB C sepRight) 10 10=0
+  change scheduledMin (gainA C sepLeft) 10 9-2+gainA C sepLeft 9-
+    scheduledMin (gainA C sepLeft) 10 10=stock (gainA C sepLeft) 10-2*10 at h1
+  change scheduledMin (gainB C sepRight) 10 9-2+gainB C sepRight 9-
+    scheduledMin (gainB C sepRight) 10 10=stock (gainB C sepRight) 10-2*10 at h2
+  rw [hA] at h1
+  rw [hB] at h2
+  exact ⟨h1,h2⟩
+
+theorem ten_exact_period_extra (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (hr : normAt C 10=C) (hg : ∀ j<10,sampleOverflow (normAt C j)=cycG j) :
+    stockA (scheduledPhase C cycS sepLeft sepRight 10) (scheduledEdge C sepLeft sepRight 10) 10=2 ∧
+    stockB (scheduledPhase C cycS sepLeft sepRight 10) (scheduledEdge C sepLeft sepRight 10) 10=0 := by
+  let P := scheduledPhase C cycS sepLeft sepRight 10
+  let E := scheduledEdge C sepLeft sepRight 10
+  have hz (j : Nat) (hj : j≤9) : stockA P E j=0 ∧ stockB P E j=0 := by
+    induction j with
+    | zero => exact ⟨rfl,rfl⟩
+    | succ j ih =>
+      obtain ⟨ha,hb⟩ := ih (by omega)
+      obtain ⟨h1,h2⟩ := ten_interior_extra_zero C hp hx hg j (by omega)
+      change extraGainA (P (j+1)) (E j)=0 at h1
+      change extraGainB (P (j+1)) (E j)=0 at h2
+      simp [stockA,stockB,ha,hb,h1,h2]
+  obtain ⟨ha,hb⟩ := hz 9 (by omega)
+  obtain ⟨h1,h2⟩ := ten_last_extra C hp hx hr hg
+  change extraGainA (P 10) (E 9)=2 at h1
+  change extraGainB (P 10) (E 9)=0 at h2
+  change stockA P E 9+extraGainA (P 10) (E 9)=2 ∧
+    stockB P E 9+extraGainB (P 10) (E 9)=0
+  rw [ha,hb,h1,h2]
+  exact ⟨rfl,rfl⟩
+
+/-- Physical full block return for all independent initial extra
+stocks once the genuine outer return, matching clock and only
+remaining safety guard are supplied: left reservoir grows by2,
+right retains exact length. No such outer cycle is claimed. -/
+theorem ten_exact_rectangle_return (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (hr : normAt C 10=C) (hg : ∀ j<10,sampleOverflow (normAt C j)=cycG j)
+    (h3 : ¬FiniteBad ((normAt C 3).word 1)) (a b : Nat) :
+    wordAt 10 ((outerTwo C (cycS 0)).word (22+a) (22+b))=
+      (outerTwo C (cycS 0)).word (24+a) (22+b) := by
+  let P := scheduledPhase C cycS sepLeft sepRight 10
+  let E := scheduledEdge C sepLeft sepRight 10
+  have hCycle := fusion_scheduled_cycle C cycS sepLeft sepRight 10
+    (ten_fusion_condition C hp hx hr hg h3)
+  have h := two_cycle_exact_return P E 10 hCycle a b
+  obtain ⟨hA,hB⟩ := ten_exact_period_extra C hp hx hr hg
+  change stockA P E 10=2 at hA
+  change stockB P E 10=0 at hB
+  rw [hA,hB] at h
+  have hP : (P 0).cap=outerTwo C (cycS 0) := rfl
+  obtain ⟨hm,hn⟩ := ten_initial_minima C
+  change (P 0).minA=22 at hm
+  change (P 0).minB=22 at hn
+  rw [hP,hm,hn] at h
+  simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using h
+
+#print axioms scheduledMin_inner_exact
+#print axioms scheduledMin_last_extra
+#print axioms ten_scheduled_edge_outputs
+#print axioms ten_interior_extra_zero
+#print axioms ten_last_extra
+#print axioms ten_exact_period_extra
+#print axioms ten_exact_rectangle_return
+#print axioms ten_port_check
+#print axioms ten_port_segment
+#print axioms ten_phase_toggle
+#print axioms ten_separator_coef_bound
+#print axioms ten_separator_safe_gate
+#print axioms ten_clock_stock
+#print axioms ten_sep_left_stock
+#print axioms ten_sep_right_stock
+#print axioms ten_sep_return
+#print axioms stock_add
+#print axioms stock_congr
+#print axioms stock_leftTrim
+#print axioms stock_normGain
+#print axioms stock_overflow
+#print axioms outer_ten_phase
+#print axioms ten_separator_link
+#print axioms ten_fusion_stocks
+#print axioms ten_fusion_safety
+#print axioms ten_fusion_condition
+#print axioms ten_fusion_check
+#print axioms ten_initial_minima
+end Fusion196.SeparatorTenFusion
