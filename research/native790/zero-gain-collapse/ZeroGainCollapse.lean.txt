@@ -1,0 +1,284 @@
+import SeparatorTenFusion
+import TwoReservoirPort
+import PeriodClockEntry
+namespace Fusion196.ZeroGainCollapse
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Native790.BasinSeparator Fusion196.PrefixHorizon
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralFixedDepthImage
+open Fusion196.LiteralGrowthReject Fusion196.LiteralThreeCopyBadWord
+open Fusion196.PeriodLeftAlignment Fusion196.PeriodLeftPump
+open Fusion196.TwoReservoirPort Fusion196.PeriodClockEntry Native790.UniformCycleDFA
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem prefix_eq_of_long (x : Nat) (l L r R : List Nat) (m n : Nat)
+    (hl : l.reverse.head? ≠ some x) (hL : L.reverse.head? ≠ some x)
+    (hm : L.length≤m) (hn : l.length≤n)
+    (he : l++List.replicate m x++r=L++List.replicate n x++R) : l=L := by
+  suffices aux : ∀ (p q u v : List Nat) (a b : Nat),
+      p.length≤q.length→q.length≤a→q.reverse.head?≠some x→
+      p++List.replicate a x++u=q++List.replicate b x++v→p=q by
+    by_cases h : l.length≤L.length
+    · exact aux l L r R m n h hm hL he
+    · exact (aux L l R r n m (by omega) hn hl he.symm).symm
+  intro p q u v a b hp ha hq he
+  have ht := congrArg (List.take q.length) he
+  rw [List.append_assoc] at ht
+  have htake : (p++(List.replicate a x++u)).take q.length = p++List.replicate (q.length-p.length) x := by
+    rw [show q.length=p.length+(q.length-p.length) by omega, List.take_append,
+    List.take_append_of_le_length (by simp; omega : q.length-p.length≤(List.replicate a x).length),
+    List.take_replicate, Nat.min_eq_left (by omega)]
+    congr 2; omega
+  rw [htake,List.append_assoc,List.take_append_of_le_length (Nat.le_refl q.length),List.take_length] at ht
+  by_cases h : q.length=p.length
+  · simpa [h] using ht
+  · have hpos : 0<q.length-p.length := by omega
+    have hh := congrArg (fun z : List Nat=>z.reverse.head?) ht
+    simp only [List.reverse_append,List.reverse_replicate] at hh
+    have hrep : (List.replicate (q.length-p.length) x++p.reverse).head?=some x := by
+      cases h' : q.length-p.length with
+      | zero => omega
+      | succ k => simp [List.replicate_succ]
+    rw [hrep] at hh
+    exact False.elim (hq hh.symm)
+
+theorem canonical_long_eq (C D : LimitCap) (m n : Nat)
+    (hc : CanonicalCore C) (hd : CanonicalCore D) (hx : C.symbol=D.symbol)
+    (hm : D.left.length≤m) (hn : C.left.length≤n) (he : C.word m=D.word n) :
+    C=D ∧ m=n := by
+  have hp := congrArg Word.pairs he
+  change C.left++List.replicate m C.symbol++C.right.pairs =
+    D.left++List.replicate n D.symbol++D.right.pairs at hp
+  rw [hx] at hp
+  have hl := prefix_eq_of_long D.symbol C.left D.left C.right.pairs D.right.pairs m n
+    (by simpa [hx] using hc.1) hd.1 hm hn hp
+  rw [hl,List.append_assoc,List.append_assoc] at hp
+  have hstrip := congrArg (stripHead D.symbol) (List.append_cancel_left hp)
+  rw [strip_replicate_exact D.symbol m C.right.pairs (by simpa [hx] using hc.2),
+    strip_replicate_exact D.symbol n D.right.pairs hd.2] at hstrip
+  have hr : C.right=D.right := by
+    have hcen := congrArg Word.center he
+    have hpair := congrArg Prod.snd hstrip
+    change C.right.center=D.right.center at hcen
+    generalize C.right = u at hpair hcen ⊢
+    generalize D.right = v at hpair hcen ⊢
+    cases u; cases v; rw [Word.mk.injEq]; exact ⟨hpair,hcen⟩
+  exact ⟨cap_fields_eq C D hl hx hr,congrArg Prod.fst hstrip⟩
+
+
+/-- keep=true retains the left reservoir; keep=false retains the right.
+The other finite reservoir is incorporated literally into the opposite cap. -/
+def freeze (keep : Bool) (C : TwoCap) (n : Nat) : LimitCap :=
+  if keep then ⟨C.left,C.symbol,⟨C.sep++List.replicate n C.symbol++C.right.pairs,C.right.center⟩⟩
+  else ⟨C.left++List.replicate n C.symbol++C.sep,C.symbol,C.right⟩
+
+theorem freeze_symbol (keep : Bool) (C : TwoCap) (n : Nat) :
+    (freeze keep C n).symbol=C.symbol := by cases keep <;> rfl
+
+theorem freeze_word (keep : Bool) (C : TwoCap) (m n : Nat) :
+    (freeze keep C n).word m=if keep then C.word m n else C.word n m := by
+  cases keep <;> simp [freeze,TwoCap.word,LimitCap.word,bandFamily,List.append_assoc]
+
+theorem freeze_canonical (keep : Bool) (C : TwoCap) (n : Nat) (h : separated C) :
+    CanonicalCore (freeze keep C n) := by
+  obtain ⟨hne,hh,hr,hl,ht⟩ := h
+  cases keep
+  · simp only [freeze,Bool.false_eq_true,if_false,CanonicalCore,List.reverse_append]
+    constructor
+    · cases he : C.sep.reverse with
+      | nil => have := congrArg List.reverse he; simp_all
+      | cons a as => simpa [he] using hr
+    · exact ht
+  · simp only [freeze,if_true,CanonicalCore]
+    constructor
+    · exact hl
+    · cases he : C.sep with
+      | nil => exact False.elim (hne he)
+      | cons a as => simpa [he] using hh
+
+def minKeep (keep : Bool) (P : Phase) : Nat := if keep then P.minA else P.minB
+def minFix (keep : Bool) (P : Phase) : Nat := if keep then P.minB else P.minA
+def stockKeep (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (j : Nat) : Nat :=
+  if keep then stockA P E j else stockB P E j
+def stockFix (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (j : Nat) : Nat :=
+  if keep then stockB P E j else stockA P E j
+
+def frozenAt (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (b j : Nat) : LimitCap :=
+  freeze keep (P j).cap (minFix keep (P j)+(b+stockFix keep P E j))
+
+theorem frozenAt_physical_safe (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData)
+    (b j : Nat) (h : PhaseSafe (P j)) :
+    Physical ((frozenAt keep P E b j).word 1) ∧ StableSix (frozenAt keep P E b j) ∧
+      ¬FiniteBad ((frozenAt keep P E b j).word 1) := by
+  have ha := h.1
+  have hb := h.2.1
+  have hp := h.2.2.1
+  have hs := h.2.2.2.1
+  have hn := h.2.2.2.2
+  unfold frozenAt
+  rw [freeze_word]
+  unfold StableSix
+  rw [freeze_symbol]
+  cases keep <;> simp only [Bool.false_eq_true,if_false,if_true,minFix,stockFix]
+  · exact ⟨two_physical_positive _ hp _ _ (by omega) (by omega),hs,
+      fun hbad=>hn ((two_bad_positive _ _ _ (by omega) (by omega)).mp hbad)⟩
+  · exact ⟨two_physical_positive _ hp _ _ (by omega) (by omega),hs,
+      fun hbad=>hn ((two_bad_positive _ _ _ (by omega) (by omega)).mp hbad)⟩
+
+theorem frozenAt_lift (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat)
+    (h : TwoCycle P E T) (a b j : Nat) (hj : j≤T) :
+    wordAt j ((frozenAt keep P E b 0).word (minKeep keep (P 0)+a)) =
+      (frozenAt keep P E b j).word (minKeep keep (P j)+(a+stockKeep keep P E j)) := by
+  unfold frozenAt
+  rw [freeze_word,freeze_word]
+  cases keep
+  · simpa [minKeep,minFix,stockKeep,stockFix,stockA,stockB] using two_cycle_exact_lift P E T h b a j hj
+  · simpa [minKeep,minFix,stockKeep,stockFix,stockA,stockB] using two_cycle_exact_lift P E T h a b j hj
+
+theorem frozenAt_symbol (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (b j : Nat) :
+    (frozenAt keep P E b j).symbol=(P j).cap.symbol := freeze_symbol _ _ _
+
+theorem frozenAt_return (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (T b : Nat)
+    (h : TwoCycle P E T) (hz : stockFix keep P E T=0) :
+    frozenAt keep P E b T=frozenAt keep P E b 0 := by
+  unfold frozenAt
+  rw [h.2.1,hz]
+  cases keep <;> simp [minFix,stockFix,stockA,stockB]
+
+
+theorem frozenAt_match (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (T b : Nat)
+    (h : TwoCycle P E T) (hsep : ∀ j<T,separated (P j).cap) :
+    ∀ j≤T, normAt (frozenAt keep P E b 0) j=frozenAt keep P E b j ∧
+      minKeep keep (P 0)+gainStock (frozenAt keep P E b 0) j =
+        2*j+minKeep keep (P j)+stockKeep keep P E j := by
+  let C := frozenAt keep P E b 0
+  have h0 := frozenAt_physical_safe keep P E b 0 (h.2.2 0 h.1).1
+  have hc0 : CanonicalCore C := freeze_canonical _ _ _ (hsep 0 h.1)
+  have hsep' : ∀ j≤T,separated (P j).cap := by
+    intro j hj
+    by_cases hlt : j<T
+    · exact hsep _ hlt
+    · rw [show j=T by omega,h.2.1]; exact hsep 0 h.1
+  have hsym : ∀ j≤T,(normAt C j).symbol=(frozenAt keep P E b j).symbol := by
+    intro j hj
+    induction j with
+    | zero => rfl
+    | succ j ih =>
+      have hh := normAt_physical_stable C h0.1 h0.2.1 j
+      change (advance (normAt C j)).symbol=_
+      rw [(advance_cert _ hh.1 hh.2).toggle,ih (by omega),frozenAt_symbol,frozenAt_symbol]
+      exact (h.2.2 j (by omega)).2.1.2.2.1.symm
+  intro j hj
+  let D := frozenAt keep P E b j
+  have hc : CanonicalCore (normAt C j) := by
+    cases j with
+    | zero => exact hc0
+    | succ j => exact normalize_canonical _
+  have hd : CanonicalCore D := freeze_canonical _ _ _ (hsep' j hj)
+  let a := 2*j+(normAt C j).left.length+D.left.length
+  have hl := frozenAt_lift keep P E T h a b j hj
+  change wordAt j (C.word (minKeep keep (P 0)+a)) =
+    D.word (minKeep keep (P j)+(a+stockKeep keep P E j)) at hl
+  rw [normAt_exact_large C h0.1 h0.2.1 j _ (by dsimp [a];omega)] at hl
+  obtain ⟨he,hm⟩ := canonical_long_eq _ _ _ _ hc hd (hsym j hj)
+    (by dsimp [a];omega) (by dsimp [a];omega) hl
+  exact ⟨he,by dsimp [C] at hm ⊢; dsimp [a] at hm; omega⟩
+
+/-- A verified separated rectangle with one zero-net-gain reservoir
+has an exact single-core cycle of the same period for EVERY fixed
+extra exponent of the zero-gain reservoir. The retained literal
+cap trajectory and signed total gain are identified, not just
+the existence of a safe regular superset. -/
+theorem zero_gain_uniform (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (T b : Nat)
+    (h : TwoCycle P E T) (hsep : ∀ j<T,separated (P j).cap)
+    (hz : stockFix keep P E T=0) :
+    UniformCycle (frozenAt keep P E b 0) T ∧
+      gainStock (frozenAt keep P E b 0) T=2*T+stockKeep keep P E T := by
+  have h0 := frozenAt_physical_safe keep P E b 0 (h.2.2 0 h.1).1
+  have hmatch := frozenAt_match keep P E T b h hsep
+  have hm := (hmatch T (by omega)).2
+  rw [h.2.1] at hm
+  have hg : gainStock (frozenAt keep P E b 0) T=2*T+stockKeep keep P E T := by omega
+  refine ⟨⟨h0.1,h0.2.1,h.1,(hmatch T (by omega)).1.trans (frozenAt_return keep P E T b h hz),
+    by omega,?_⟩,hg⟩
+  intro j hj
+  rw [(hmatch j (by omega)).1]
+  exact (frozenAt_physical_safe keep P E b j (h.2.2 j hj).1).2.2
+
+theorem checked_zero_gain_uniform (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData)
+    (T U b : Nat) (h : checkSeparatedCycle P E T U=true)
+    (hz : stockFix keep P E T=0) :
+    checkUniformCycle (frozenAt keep P E b 0) T=true := by
+  obtain ⟨hc,hs⟩ := (checkSeparatedCycle_iff P E T U).mp h
+  exact (checkUniformCycle_iff _ _).mpr
+    (zero_gain_uniform keep P E T b hc (fun j hj=>(hs j hj).2) hz).1
+
+/-- Exact preservation of the genuine input word, with the
+single-core checker threshold explicit (not implied by the raw
+two-cycle guard). No claim any such actual entry exists. -/
+theorem zero_gain_actual_entry (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData)
+    (T b a entry : Nat)
+    (hm : 2*T+1≤minKeep keep (P 0)+a)
+    (he : (orbit entry).word=if keep then
+      (P 0).cap.word ((P 0).minA+a) ((P 0).minB+b)
+      else (P 0).cap.word ((P 0).minA+b) ((P 0).minB+a))
+    (hs : ∀ t<entry,¬FiniteBad (orbit t).word) :
+    Entry (frozenAt keep P E b 0) T entry (minKeep keep (P 0)+a) := by
+  refine ⟨hm,?_,hs⟩
+  unfold frozenAt
+  rw [freeze_word]
+  cases keep <;> simpa [minKeep,minFix,stockFix,stockA,stockB] using he
+
+open Fusion196.OuterSeparatorFusion Fusion196.SeparatorTenFusion Native610.SeparatorPatch
+open Fusion196.LiteralLimitLedger
+
+theorem ten_separated (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (hr : normAt C 10=C) (j : Nat) (hj : j<10) :
+    separated (outerTwo (normAt C j) (cycS j)) := by
+  have hh : ∀ i : Fin 10,cycS i.val≠[] ∧ (cycS i.val).head?≠some (cycX i.val) ∧
+      (cycS i.val).reverse.head?≠some (cycX i.val) := by decide +kernel
+  have hc : CanonicalCore (normAt C j) := by
+    cases j with
+    | zero => change CanonicalCore C; rw [←hr]; exact normalize_canonical _
+    | succ j => exact normalize_canonical _
+  obtain ⟨ha,hb,hc1⟩ := hh ⟨j,hj⟩
+  refine ⟨ha,?_,?_,hc.1,hc.2⟩
+  · change (cycS j).head?≠some (normAt C j).symbol
+    rwa [outer_ten_phase C hp hx j]
+  · change (cycS j).reverse.head?≠some (normAt C j).symbol
+    rwa [outer_ten_phase C hp hx j]
+
+/-- The ten-clock separator fusion, if feasible, is already an
+original one-core normalized checker, gain exactly 2. -/
+theorem ten_collapses (C : LimitCap) (hp : Physical (C.word 1)) (hx : C.symbol=12)
+    (hr : normAt C 10=C) (hg : ∀ j<10,sampleOverflow (normAt C j)=cycG j)
+    (h3 : ¬FiniteBad ((normAt C 3).word 1)) (b : Nat) :
+    let D := freeze true (outerTwo C (cycS 0)) (22+b)
+    UniformCycle D 10 ∧ gainStock D 10=22 := by
+  let P := scheduledPhase C cycS sepLeft sepRight 10
+  let E := scheduledEdge C sepLeft sepRight 10
+  have hCycle := fusion_scheduled_cycle C cycS sepLeft sepRight 10
+    (ten_fusion_condition C hp hx hr hg h3)
+  obtain ⟨ha,hb⟩ := ten_exact_period_extra C hp hx hr hg
+  have hs : ∀ j<10,separated (P j).cap := fun j hj=>ten_separated C hp hx hr j hj
+  have hu := zero_gain_uniform true P E 10 b hCycle hs hb
+  obtain ⟨_,hm⟩ := ten_initial_minima C
+  have hd : frozenAt true P E b 0=freeze true (outerTwo C (cycS 0)) (22+b) := by
+    change freeze true (outerTwo C (cycS 0)) ((P 0).minB+(b+0))=_
+    change (P 0).minB=22 at hm
+    rw [hm,Nat.add_zero]
+  rw [hd] at hu
+  exact ⟨hu.1,by rw [hu.2]; exact congrArg (fun x=>20+x) ha⟩
+
+#print axioms ten_collapses
+#print axioms canonical_long_eq
+#print axioms freeze_canonical
+#print axioms frozenAt_lift
+#print axioms frozenAt_match
+#print axioms zero_gain_uniform
+#print axioms checked_zero_gain_uniform
+#print axioms zero_gain_actual_entry
+end Fusion196.ZeroGainCollapse
