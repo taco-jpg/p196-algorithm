@@ -1,0 +1,530 @@
+import LiteralGrowthReject
+
+namespace Native790.JointCrossColor
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Agent107.FoldedDFA.Encoding
+open Fusion196.OrbitCuts Fusion196.LiteralOneCopyEnvelope Fusion196.LiteralGrowthCarry
+open Fusion196.LiteralCapResidueEnvelope Fusion196.LiteralCapConflict Fusion196.PhysicalLanguage
+set_option autoImplicit false
+set_option Elab.async false
+
+def headR (p : List Nat) : Nat := p.head?.getD 0%10
+def lastR (p : List Nat) : Nat := p.getLast?.getD 0%10
+def seam (p q : List Nat) : Prop := p=[] ∨ q=[] ∨ lastR p+headR q≤7
+
+theorem adj_append (p q : List Nat) :
+    Adj (p++q) ↔ Adj p ∧ Adj q ∧ seam p q := by
+  induction p with
+  | nil => simp [Adj,seam]
+  | cons a p ih =>
+    cases p with
+    | nil =>
+      cases q with
+      | nil => simp [Adj,seam]
+      | cons b bs =>
+        simp [Adj,seam,lastR,headR,and_comm]
+    | cons b bs =>
+      change (a%10+b%10≤7 ∧ Adj ((b::bs)++q)) ↔ _
+      rw [ih]
+      simp only [Adj,seam,List.cons_ne_nil,false_or,lastR,List.getLast?_cons]
+      have h : (bs.getLast?.getD b)%10 = ((some (bs.getLast?.getD b)).getD a)%10 := rfl
+      simp only [Option.getD_some]
+      simp only [and_assoc]
+
+theorem adj_reverse (p : List Nat) : Adj p.reverse ↔ Adj p := by
+  induction p with
+  | nil => rfl
+  | cons a p ih =>
+    rw [List.reverse_cons,adj_append,ih]
+    cases p with
+    | nil => simp [Adj,seam]
+    | cons b bs =>
+      have hn : (b::bs).reverse≠[] := by
+        intro h; have hh:=congrArg List.length h; simp at hh
+      simp only [Adj,seam,hn,false_or,List.cons_ne_nil]
+      simp [lastR,headR,List.getLast?_reverse,Nat.add_comm,and_comm]
+
+def middle (s : Word) := fullCoefficients s
+
+def growthTail (r : Nat) (s : Word) : Prop :=
+    Adj (middle s) ∧
+      (if middle s=[] then r+r≤7
+       else r+headR (middle s)≤7 ∧ lastR (middle s)+r≤7)
+
+theorem adj_wrap (u : List Nat) (s : Word) (hn : u≠[]) :
+    Adj (fullCoefficients ⟨u++s.pairs,s.center⟩) ↔
+      Adj u ∧ growthTail (lastR u) s := by
+  have hfull : fullCoefficients ⟨u++s.pairs,s.center⟩=u++middle s++u.reverse := by
+    simp [fullCoefficients,middle,List.reverse_append,List.append_assoc]
+  rw [hfull,adj_append,adj_append,adj_reverse]
+  have hr : u.reverse≠[] := by
+    intro h
+    have hh:=congrArg List.reverse h
+    simp at hh
+    exact hn hh
+  have hu : u.getLast?≠none := by
+    intro h; exact hn (List.getLast?_eq_none_iff.mp h)
+  have hmer : headR u.reverse=lastR u := by simp [headR,lastR,List.head?_reverse]
+  by_cases hm : middle s=[]
+  · simp [hm,Adj,seam,hn,hr,hmer,growthTail]
+  · have hz : (u++middle s)≠[] := by
+      intro h; exact hn (List.append_eq_nil_iff.mp h).1
+    have hlast : lastR (u++middle s)=lastR (middle s) := by
+      unfold lastR
+      rw [List.getLast?_append]
+      cases h : (middle s).getLast? with
+      | none => exact (hm (List.getLast?_eq_none_iff.mp h)).elim
+      | some a => rfl
+    simp [growthTail,hm,seam,hn,hr,hz,hmer,hlast]
+    constructor
+    · intro h; exact ⟨h.1.1,h.1.2.1,h.1.2.2,h.2.2⟩
+    · intro h; exact ⟨⟨h.1,h.2.1,h.2.2.1⟩,h.1,h.2.2.2⟩
+
+theorem growthTail_bound (r : Nat) (s : Word) (h : growthTail r s) : r≤7 := by
+  unfold growthTail at h
+  split at h <;> omega
+
+theorem all_residue_adj (p : List Nat) (hp : ∀ x∈p,x%10≤3) : Adj p := by
+  induction p with
+  | nil => trivial
+  | cons a p ih =>
+    cases p with
+    | nil => trivial
+    | cons b bs =>
+      have ha := hp a (by simp)
+      have hb := hp b (by simp)
+      exact ⟨by omega,ih (fun x hx => hp x (List.mem_cons_of_mem _ hx))⟩
+
+theorem all_residue_head (p : List Nat) (hp : ∀ x∈p,x%10≤3) : headR p≤3 := by
+  cases p with
+  | nil => decide
+  | cons a p => exact hp a (by simp)
+
+theorem all_residue_last (p : List Nat) (hp : ∀ x∈p,x%10≤3) : lastR p≤3 := by
+  rw [←show headR p.reverse=lastR p by simp [headR,lastR,List.head?_reverse]]
+  exact all_residue_head _ (fun x hx=>hp x (List.mem_reverse.mp hx))
+
+theorem residue_middle (s : Word) (hr : AllResidueLow s) :
+    ∀ x∈middle s,x%10≤3 := by
+  intro x hx
+  unfold middle fullCoefficients at hx
+  rcases List.mem_append.mp hx with hx|hx
+  · rcases List.mem_append.mp hx with hx|hx
+    · exact hr.1 x hx
+    · exact hr.2 x (by simpa using hx)
+  · exact hr.1 x (List.mem_reverse.mp hx)
+
+theorem residue_tail (r : Nat) (hr : r≤3) (s : Word) (hs : AllResidueLow s) :
+    growthTail r s := by
+  have hp := residue_middle s hs
+  refine ⟨all_residue_adj _ hp,?_⟩
+  have hh := all_residue_head _ hp
+  have hl := all_residue_last _ hp
+  split <;> omega
+
+def D (p : List Nat) : Prop := ∀ x∈p,x≤9
+def R (p : List Nat) : Prop := ∀ x∈p,x%10≤3
+def G (p : List Nat) : Prop := 10≤p.head?.getD 0 ∧ Adj p ∧ lastR p≤7
+
+def DirectCross (u : List Nat) (s : Word) : Prop := D u ∧ AllCoefficientLow s
+def ResidueCross (u : List Nat) (s : Word) : Prop := R u ∧ AllResidueLow s
+def GrowthCross (u : List Nat) (s : Word) : Prop :=
+  10≤u.head?.getD 0 ∧ Adj (fullCoefficients ⟨u++s.pairs,s.center⟩)
+
+def Reject (u : List Nat) (s : Word) : Prop :=
+  DirectCross u s ∨ ResidueCross u s ∨ GrowthCross u s
+
+theorem growthCross_split (u : List Nat) (s : Word) (hn : u≠[]) :
+    GrowthCross u s ↔ G u ∧ growthTail (lastR u) s := by
+  unfold GrowthCross G
+  rw [adj_wrap u s hn]
+  constructor
+  · intro h
+    exact ⟨⟨h.1,h.2.1,growthTail_bound _ _ h.2.2⟩,h.2.2⟩
+  · intro h
+    exact ⟨h.1.1,h.1.2.1,h.2⟩
+
+theorem G_not_D (u : List Nat) (g : G u) : ¬D u := by
+  intro hd
+  cases u with
+  | nil => simp [G] at g
+  | cons a p =>
+    have hh := hd a (by simp)
+    have hb : 10≤a := g.1
+    omega
+
+theorem G_residue_subsumed (u : List Nat) (s : Word)
+    (hr : ResidueCross u s) : growthTail (lastR u) s := by
+  exact residue_tail _ (all_residue_last u hr.1) s hr.2
+
+theorem reject_G (u : List Nat) (s : Word) (hn : u≠[]) (g : G u) :
+    Reject u s ↔ growthTail (lastR u) s := by
+  unfold Reject
+  rw [growthCross_split u s hn]
+  constructor
+  · intro h
+    rcases h with h|h|h
+    · exact (G_not_D u g h.1).elim
+    · exact G_residue_subsumed u s h
+    · exact h.2
+  · intro h; exact Or.inr (Or.inr ⟨g,h⟩)
+
+theorem reject_not_G (u : List Nat) (s : Word) (hn : u≠[]) (g : ¬G u) :
+    Reject u s ↔ DirectCross u s ∨ ResidueCross u s := by
+  unfold Reject
+  rw [growthCross_split u s hn]
+  simp [g]
+
+noncomputable def color (u : List Nat) : Fin 12 := by
+  classical
+  exact if g : G u then ⟨4+lastR u,by have h:=g.2.2;omega⟩
+    else ⟨(if D u then 1 else 0)+(if R u then 2 else 0),by split <;> split <;> decide⟩
+
+theorem color_same_reject (u v : List Nat) (s : Word) (hu : u≠[]) (hv : v≠[])
+    (hcol : color u=color v) : Reject u s ↔ Reject v s := by
+  classical
+  unfold color at hcol
+  by_cases gu : G u <;> by_cases gv : G v
+  · rw [dif_pos gu,dif_pos gv] at hcol
+    have he := congrArg Fin.val hcol
+    change 4+lastR u=4+lastR v at he
+    rw [reject_G u s hu gu,reject_G v s hv gv,show lastR u=lastR v by omega]
+  · rw [dif_pos gu,dif_neg gv] at hcol
+    have he:=congrArg Fin.val hcol
+    change 4+lastR u=(if D v then 1 else 0)+(if R v then 2 else 0) at he
+    split at he <;> split at he <;> omega
+  · rw [dif_neg gu,dif_pos gv] at hcol
+    have he:=congrArg Fin.val hcol
+    change (if D u then 1 else 0)+(if R u then 2 else 0)=4+lastR v at he
+    split at he <;> split at he <;> omega
+  · rw [dif_neg gu,dif_neg gv] at hcol
+    have he:=congrArg Fin.val hcol
+    change (if D u then 1 else 0)+(if R u then 2 else 0)=
+      (if D v then 1 else 0)+(if R v then 2 else 0) at he
+    rw [reject_not_G u s hu gu,reject_not_G v s hv gv]
+    unfold DirectCross ResidueCross
+    by_cases du : D u <;> by_cases ru : R u <;> by_cases dv : D v <;> by_cases rv : R v <;>
+      simp_all
+
+/-- Exact original growth head/overflow gate. A valid head with
+residue ≤8 grows iff it is at least ten; no guessed carry. -/
+theorem growth_head_iff (L : Nat) (q : Nat→Nat) (h : Admissible L q) :
+    (carry q L≠0 ∧ q 0%10≤8) ↔ 10≤q 0 := by
+  have hL:=h.1
+  have h0:=h.2.2.1 0 hL
+  have hcarry:=carry_bounded q L h.2.2.1 (L-1) (by omega)
+  have hsym:=h.2.2.2.1 (L-1) (by omega)
+  rw [show L-1-(L-1)=0 by omega] at hsym
+  have hc : carry q L=(q 0+carry q (L-1))/10 := by
+    conv => lhs; rw [show L=(L-1)+1 by omega,carry]
+    rw [hsym]
+  rw [hc]
+  constructor
+  · intro hh; omega
+  · intro hh; omega
+
+theorem crossed_head (u : List Nat) (s : Word) (hn : u≠[]) :
+    columns ⟨u++s.pairs,s.center⟩ 0=u.head?.getD 0 := by
+  cases u with
+  | nil => contradiction
+  | cons a p => rfl
+
+theorem growth_cross_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (u : List Nat) (s : Word) (hn : u≠[]) (hp : Physical ⟨u++s.pairs,s.center⟩)
+    (hg : GrowthCross u s) : ¬M.accepts ⟨u++s.pairs,s.center⟩ := by
+  obtain ⟨L,q,hAd,hfold⟩ := (physical_iff_foldable _).mp hp
+  intro ha
+  have hh : 10≤q 0 := by
+    rw [←full_fold_columns L q hAd 0 hAd.1,hfold,crossed_head u s hn]
+    exact hg.1
+  have hgate := (growth_head_iff L q hAd).mpr hh
+  have hbad := growth_adjacent_residue_next_bad L q hAd hgate.1 hgate.2 (by
+    intro i hi hL
+    rw [←full_fold_columns L q hAd i hL,←full_fold_columns L q hAd (i-1) (by omega),hfold]
+    have hw := full_fold_width L q
+    rw [hfold] at hw
+    exact adj_getD _ hg.2 i hi (by unfold width at hw; omega))
+  rw [←hfold] at ha
+  exact hs _ _ (NormalizationBridge.admissible_next q L hAd) (hc L q hAd ha) hbad
+
+theorem reject_sound {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (u : List Nat) (s : Word) (hn : u≠[]) (hp : Physical ⟨u++s.pairs,s.center⟩)
+    (hr : Reject u s) : ¬M.accepts ⟨u++s.pairs,s.center⟩ := by
+  intro ha
+  rcases hr with hd|hr|hg
+  · obtain ⟨L,q,hAd,hfold⟩ := (physical_iff_foldable _).mp hp
+    have hall : AllCoefficientLow ⟨u++s.pairs,s.center⟩ := by
+      constructor
+      · intro x hx
+        rcases List.mem_append.mp hx with hx|hx
+        · exact hd.1 x hx
+        · exact hd.2.1 x hx
+      · exact hd.2.2
+    have hbad : BadWord L q := by
+      apply Or.inl
+      apply fold_property L q hAd (fun x=>x≤9)
+      · rw [hfold]; exact hall.1
+      · rw [hfold]; exact hall.2
+    rw [←hfold] at ha
+    exact hs L q hAd ha hbad
+  · obtain ⟨L,q,hAd,hfold⟩ := (physical_iff_foldable _).mp hp
+    have hall : AllResidueLow ⟨u++s.pairs,s.center⟩ := by
+      constructor
+      · intro x hx
+        rcases List.mem_append.mp hx with hx|hx
+        · exact hr.1 x hx
+        · exact hr.2.1 x hx
+      · exact hr.2.2
+    have hres := fold_property L q hAd (fun x=>x%10≤3)
+      (by rw [hfold];exact hall.1) (by rw [hfold];exact hall.2)
+    rw [←hfold] at ha
+    exact hs _ _ (NormalizationBridge.admissible_next q L hAd) (hc L q hAd ha)
+      (low_residue_next_bad L q hAd hres)
+  · exact growth_cross_rejected M hc hs u s hn hp hg ha
+
+theorem joint_reject_cross_separates {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (u v : List Nat) (s : Word) (hu : u≠[])
+    (hp : Physical ⟨u++s.pairs,s.center⟩) (hr : Reject u s)
+    (ha : M.accepts ⟨v++s.pairs,s.center⟩) :
+    M.run M.start u≠M.run M.start v := by
+  intro he
+  have hh : M.accepts ⟨u++s.pairs,s.center⟩ := by
+    change M.final (M.run M.start (u++s.pairs)) s.center=true
+    rw [DFA.run_append,he,←DFA.run_append]
+    exact ha
+  exact reject_sound M hc hs u s hu hp hr hh
+
+/-- Uniform twelve-color obstruction: even across different physical
+words/times, same-colored nonempty prefixes cannot supply a direct,
+residue, or growth-adjacent rejection of the other's own suffix. -/
+theorem joint_cross_coloring {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (u v : List Nat) (s t : Word) (hu : u≠[]) (hv : v≠[])
+    (hp : Physical ⟨u++s.pairs,s.center⟩) (hq : Physical ⟨v++t.pairs,t.center⟩)
+    (ha : M.accepts ⟨u++s.pairs,s.center⟩) (hb : M.accepts ⟨v++t.pairs,t.center⟩)
+    (he : Reject u t ∨ Reject v s) : color u≠color v := by
+  intro hcol
+  rcases he with he|he
+  · have hh := (color_same_reject u v t hu hv hcol).mp he
+    exact reject_sound M hc hs v t hv hq hh hb
+  · have hh := (color_same_reject u v s hu hv hcol).mpr he
+    exact reject_sound M hc hs u s hu hp hh ha
+
+/-- Abstract proper coloring even without a DFA: diagonal cuts merely
+escape the three tested rules. This makes the sharpness statement
+independent of unproved occurrence or full arithmetic acceptance. -/
+theorem abstract_joint_cross_coloring
+    (u v : List Nat) (s t : Word) (hu : u≠[]) (hv : v≠[])
+    (ha : ¬Reject u s) (hb : ¬Reject v t)
+    (he : Reject u t ∨ Reject v s) : color u≠color v := by
+  intro hcol
+  rcases he with he|he
+  · exact hb ((color_same_reject u v t hu hv hcol).mp he)
+  · exact ha ((color_same_reject u v s hu hv hcol).mpr he)
+
+/-- Including the unique empty-prefix cut can add at most one
+color. Equal empty prefixes have identical original DFA state. -/
+noncomputable def totalColor (u : List Nat) : Fin 13 :=
+  if u=[] then 12 else ⟨(color u).val,by have h:=(color u).isLt;omega⟩
+
+theorem total_cross_coloring {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (u v : List Nat) (s t : Word)
+    (hp : Physical ⟨u++s.pairs,s.center⟩) (hq : Physical ⟨v++t.pairs,t.center⟩)
+    (ha : M.accepts ⟨u++s.pairs,s.center⟩) (hb : M.accepts ⟨v++t.pairs,t.center⟩)
+    (hne : M.run M.start u≠M.run M.start v)
+    (he : Reject u t ∨ Reject v s) : totalColor u≠totalColor v := by
+  intro hc'
+  unfold totalColor at hc'
+  by_cases hu : u=[] <;> by_cases hv : v=[]
+  · rw [hu,hv] at hne; exact hne rfl
+  · rw [if_pos hu,if_neg hv] at hc'
+    have hh := congrArg Fin.val hc'
+    have hv' := (color v).isLt
+    change 12=(color v).val at hh
+    omega
+  · rw [if_neg hu,if_pos hv] at hc'
+    have hh := congrArg Fin.val hc'
+    have hu' := (color u).isLt
+    change (color u).val=12 at hh
+    omega
+  · rw [if_neg hu,if_neg hv] at hc'
+    have hh := congrArg Fin.val hc'
+    have hcol : color u=color v := Fin.ext hh
+    exact joint_cross_coloring M hc hs u v s t hu hv hp hq ha hb he hcol
+
+/-- Reverse direction of exact adjacency-index characterization. -/
+theorem adj_of_getD (p : List Nat)
+    (h : ∀ i, 0<i → i<p.length → p.getD i 0%10+p.getD (i-1) 0%10≤7) :
+    Adj p := by
+  induction p with
+  | nil => trivial
+  | cons a p ih =>
+    cases p with
+    | nil => trivial
+    | cons b bs =>
+      have hh := h 1 (by omega) (by simp)
+      change b%10+a%10≤7 at hh
+      refine ⟨by omega,ih ?_⟩
+      intro i hi hb
+      have hbound : i+1<(a::b::bs).length := by
+        simp only [List.length_cons] at hb ⊢; omega
+      have hx := h (i+1) (by omega) hbound
+      cases i with
+      | zero => omega
+      | succ j => exact hx
+
+/-- Identifies the original checked growth gate exactly with GrowthCross,
+not simply a strengthening of it; no original growth-eligible crossing
+is lost by the twelve profiles. -/
+theorem physical_growth_gate_iff (u : List Nat) (s : Word) (hn : u≠[])
+    (L : Nat) (q : Nat→Nat) (ha : Admissible L q)
+    (hf : foldPrefix L q=⟨u++s.pairs,s.center⟩) :
+    GrowthCross u s ↔
+      carry q L≠0 ∧ q 0%10≤8 ∧
+      (∀ i, 0<i → i<L → q i%10+q (i-1)%10≤7) := by
+  have hh := full_fold_columns L q ha 0 ha.1
+  rw [hf,crossed_head u s hn] at hh
+  have hw := full_fold_width L q
+  rw [hf] at hw
+  unfold width at hw
+  constructor
+  · intro hg
+    have hg0 := (growth_head_iff L q ha).mpr (hh ▸ hg.1)
+    refine ⟨hg0.1,hg0.2,?_⟩
+    intro i hi hb
+    rw [←full_fold_columns L q ha i hb,←full_fold_columns L q ha (i-1) (by omega),hf]
+    exact adj_getD _ hg.2 i hi (by omega)
+  · intro h
+    refine ⟨hh.symm ▸ (growth_head_iff L q ha).mp ⟨h.1,h.2.1⟩,?_⟩
+    apply adj_of_getD
+    intro i hi hb
+    change columns ⟨u++s.pairs,s.center⟩ i%10+columns ⟨u++s.pairs,s.center⟩ (i-1)%10≤7
+    rw [←hf,full_fold_columns L q ha i (by omega),full_fold_columns L q ha (i-1) (by omega)]
+    exact h.2.2 i hi (by omega)
+
+section Sharp
+local instance (p : List Nat) : Decidable (D p) :=
+  List.decidableBAll (fun x=>x≤9) p
+local instance (p : List Nat) : Decidable (R p) :=
+  List.decidableBAll (fun x=>x%10≤3) p
+
+local instance adjDec (p : List Nat) : Decidable (Adj p) :=
+  match p with
+  | [] => isTrue trivial
+  | [_] => isTrue trivial
+  | a::b::xs => @instDecidableAnd _ _ (inferInstance : Decidable (a%10+b%10≤7)) (adjDec (b::xs))
+
+theorem center_pred_iff (c : Option Nat) (P : Nat→Prop) :
+    (∀ x, c=some x → P x) ↔ ∀ x∈c.toList,P x := by
+  constructor
+  · intro h x hx; exact h x (by simpa using hx)
+  · intro h x hx; exact h x (by simpa using hx)
+
+local instance (s : Word) : Decidable (AllCoefficientLow s) :=
+  decidable_of_iff (D s.pairs ∧ D s.center.toList) (by
+    unfold D AllCoefficientLow
+    rw [center_pred_iff])
+local instance (s : Word) : Decidable (AllResidueLow s) :=
+  decidable_of_iff (R s.pairs ∧ R s.center.toList) (by
+    unfold R AllResidueLow
+    rw [center_pred_iff])
+local instance (u : List Nat) (s : Word) : Decidable (DirectCross u s) := by
+  unfold DirectCross; infer_instance
+local instance (u : List Nat) (s : Word) : Decidable (ResidueCross u s) := by
+  unfold ResidueCross; infer_instance
+local instance (u : List Nat) (s : Word) : Decidable (GrowthCross u s) := by
+  unfold GrowthCross; infer_instance
+local instance (u : List Nat) (s : Word) : Decidable (Reject u s) := by
+  unfold Reject; infer_instance
+local instance (u : List Nat) : Decidable (PrefixValid u) := by
+  cases u with
+  | nil => exact isTrue trivial
+  | cons a p =>
+    change Decidable (0<a ∧ a≤18 ∧ ∀ x∈p,x≤18)
+    letI := List.decidableBAll (fun x=>x≤18) p
+    infer_instance
+local instance (c : Option Nat) : Decidable (CenterValid c) := by
+  cases c with
+  | none => exact isTrue trivial
+  | some a => change Decidable (a<19 ∧ a%2=0); infer_instance
+local instance (w : Word) : Decidable (Physical w) := by
+  unfold Physical; infer_instance
+
+/-- Twelve physical prefix examples, one for each semantic profile.
+No claim that their accepted-side words occur in actual196 or
+satisfy any additional Safe/Closed restriction. -/
+def sharpPrefix (i : Fin 12) : List Nat :=
+  match i.val with
+  | 0 => [4,18]
+  | 1 => [4]
+  | 2 => [1,12]
+  | 3 => [1]
+  | n => [n+6]
+
+def sharpSuffix (i : Fin 12) : Word :=
+  match i.val with
+  | 0 => ⟨[],some 0⟩
+  | 1 => ⟨[],some 10⟩
+  | 2 => ⟨[],some 4⟩
+  | 3 => ⟨[],some 14⟩
+  | 4 => ⟨[],some 8⟩
+  | 5 => ⟨[7],some 0⟩
+  | 6 => ⟨[],some 6⟩
+  | 7 => ⟨[5],some 0⟩
+  | 8 => ⟨[],none⟩
+  | 9 => ⟨[3],none⟩
+  | 10 => ⟨[],some 2⟩
+  | _ => ⟨[1],none⟩
+
+/-- A physically legal abstract clique on 12 cuts for precisely the
+three envelopes. Diagonal words escape THESE envelopes, not all
+numeric badness; all crossed words have valid original centers and
+positive heads. This proves sharpness at the rule-language level. -/
+theorem sharp_physical_clique :
+    (∀ i : Fin 12, sharpPrefix i≠[] ∧ ¬Reject (sharpPrefix i) (sharpSuffix i)) ∧
+    (∀ i j : Fin 12, Physical ⟨sharpPrefix i++(sharpSuffix j).pairs,(sharpSuffix j).center⟩) ∧
+    (∀ i j : Fin 12, i≠j → Reject (sharpPrefix i) (sharpSuffix j) ∨
+                                  Reject (sharpPrefix j) (sharpSuffix i)) := by
+  decide
+
+theorem sharp_color_injective (i j : Fin 12) (h : color (sharpPrefix i)=color (sharpPrefix j)) :
+    i=j := by
+  classical
+  apply Classical.byContradiction
+  intro hne
+  have hi := sharp_physical_clique.1 i
+  have hj := sharp_physical_clique.1 j
+  exact abstract_joint_cross_coloring (sharpPrefix i) (sharpPrefix j) (sharpSuffix i)
+    (sharpSuffix j) hi.1 hj.1 hi.2 hj.2 (sharp_physical_clique.2.2 i j hne) h
+
+end Sharp
+
+#print axioms abstract_joint_cross_coloring
+#print axioms total_cross_coloring
+#print axioms sharp_color_injective
+#print axioms adj_of_getD
+#print axioms physical_growth_gate_iff
+#print axioms center_pred_iff
+#print axioms sharp_physical_clique
+#print axioms growthCross_split
+#print axioms G_not_D
+#print axioms G_residue_subsumed
+#print axioms reject_G
+#print axioms reject_not_G
+#print axioms color_same_reject
+#print axioms growth_head_iff
+#print axioms crossed_head
+#print axioms growth_cross_rejected
+#print axioms reject_sound
+#print axioms joint_reject_cross_separates
+#print axioms joint_cross_coloring
+#print axioms adj_append
+#print axioms adj_reverse
+#print axioms adj_wrap
+#print axioms growthTail_bound
+#print axioms all_residue_adj
+#print axioms all_residue_head
+#print axioms all_residue_last
+#print axioms residue_middle
+#print axioms residue_tail
+end Native790.JointCrossColor
