@@ -1,29 +1,29 @@
-# Checkpoint518 — G16 column6 support 和 original-chain audit
+# Checkpoint519 — actual fifth-column restrictions 和 predecessor inversion
 
-P196 remains OPEN. Fixed snapshot: Main82, epsilon21 modules/39 reported endpoints, 和9 additional support modules/11 unique endpoints. The7 new support modules contribute8 distinct endpoints; the physical module also prints its imported scalar endpoint. Every accepted result passed strict Lean4.19.0 compilation, original same-object lean4checker replay, 和 a complete imported type/axiom audit. Existing accepted providers were reused.
+P196 remains OPEN. Snapshot: Main87, epsilon21 modules/39 reported endpoints, 和10 support modules/12 distinct endpoints. Five new main modules are accepted: ordinals9,10,11,12,14. One new raw incoming supplier is accepted. Every accepted theorem has strict Lean4.19.0 compilation, original-object lean4checker replay, 和 a complete imported type/axiom audit, with only propext/Classical.choice/Quot.sound.
 
-## Checked mathematical work
+## Checked mathematics
 
-The exact G16 sixth-column scalar equations admit7 profiles 和 force u=6; the physical endpoint derives them from original whole rows. The closed numeral proof leaves changed from omega to kernel-checked decide, with literal hypotheses/result. Scalar receipt98fb2e23; physical1921ee7b.
+Original22 `actual196000_terminal100_twelve_fifth_three` preserves the full contract 和 SAME tuple. Under D2=1 it removes older fifth12, leaving B4=14/15/16; G3=15 selects B4=16. Receipt5e9430fb.
 
-The separate upper-prefix add-on preserves the previously accepted module/object. Its sixth-column consumer forces reflected carry S(S-6)=0 和 q5=10 on the SAME upper rows. Receipts61d7c56a 和ba363e5c.
+`physical_s12_fifth_remaining_ports` 和 its actual attachment retain the SAME history, force E4 in{0,9} 和 widthK>=9 for remaining B4=14/15/16. B4=14 further forces widthK>=11 和 exact E3=12,E4=9 carry ports. Receipts15340618 和4b62b484.
 
-The full23-input lower physical chain yields B5=17 和 B6>=13, with index6 active. Receiptsa4f151bd 和1c6990b2. The previously accepted growing-seventeen obstruction combines these bounds with the upper zero port after SAME actual rows 和 widths are supplied.
+`six_nine_odd_third_nongrowing_source` gives exact NoOverflow source[3,4,11+2*epsilon] for target[6,9,3+4*epsilon] at supplied zero boundary ports. The original source/object/compile/replay were preserved; only the audit gained `open SevenColumn`. Composite receipt65f8d5e.
 
-The B15 physical sixth-column reverse bound also passed all3 gates, receipt0fc5e280. Complete module/theorem names, source/audit/object identities 和 printed axiom sets are in STATE.json.
+`twelve_eighteen_six_fourth_inverse` derives exact flat predecessor[6,9,3+4*epsilon,1+5*theta+10*epsilon] for output[12,18,6+9*epsilon,3+9*theta], with full carries. Receipta5b33cc4. Its new zero-fifth extension retains everything; with active index4,theta=0,next fifth=0, it adds q4+epsilon=10,ordinary carry5=1,reverse carry5=epsilon, 和 epsilon=0/q4=10 or epsilon=1/q4=9. Receiptbf0aa1e8.
 
-## Original chain audit
+## Complete reviewed drafts
 
-Original22 Earlier000Terminal100TwelveFifthFour is fully accepted, receiptb949a76a. Its exact original source/object 和 successful compile/replay were reused. A56-byte namespace-open repair corrected the imported full audit, which passed in56.194s. Both prior failures remain preserved; resource/trust limits unchanged. Main9 was running at the fixed cut; subsequent results belong to the following checkpoint.
+Original22 G16 upper join/B16 exclusion/final G3!=16 have corrected complete audits 和 peer52b1966; original22/25 First 和3 real blockers are preserved. Compact original22 D2!=1 sourcedd42a98d/audita800d6b8 passed peerafde9db2,18/18, using both actual G15/G16 exclusions.
 
-## Pending actual-orbit closures
+Original21 G3=6 pair ee40242b/963e109c passed peer681012c2,30/30. SAME Q3=3 growth forces U4>=3; zero reverse ports give V4>=7,R4>=14, contradiction. U4=9 is included. All original headers/whole parents stay literal. These actual closures remain SOURCE_ONLY until native admission.
 
-The original22 G16 upper attachment, SAME-tuple B16 exclusion 和 final G3!=16 source are saved under pending518. Independent review found omitted conjunction-association adapters in the3 draft audits. Those audits remain unrun pending the proof-only repair. The full12 lower B6 attachment 和 original22 G15 exclusion await suppliers. No actual G16 exclusion is claimed; no D4 assumption is added.
+## Actual failures 和 repairs
 
-Admissibility constrains only active indices. B6>=13 alone cannot imply6<H. The actual consumer instead uses H>=6,B0=14,B5=17: H=6 contradicts active symmetry at5, hence H>=7 和 J=H+1>=7.
+Original16 failed its private bit-modulus omega proof 和 reported sorryAx; it is rejected. Selected e985a629 splits the supplied b<=1 into0/1. Unrun17 selectiona1268678 uses the same valid private split; no17 failure is asserted. Public statements/downstream proofs/audits remain literal.
+
+Original14 hit ENOSPC. Process exit0 accompanied empty object/log/stage JSON, so no compile gate was reusable. Its unchanged-source fresh attempt passed all3 gates. Three owned archive caches were moved byte-identically to private writable cache storage, preserving original paths through symlinks; accepted provider files were untouched. Original13 setup1 was rejected for its then-unaccepted12 import before proof stages. Its corrected original result awaits collection.
 
 ## Evidence 和 recovery
 
-native518/Carrier.json references108 exact files in a664674-byte ZIP, SHA2560318d9c8e60054a3b2701d7e5d4ef912bee049008ccffd0d7698a276c9315fbc. Join3 base64 parts, decode, verify the archive 和 member identities. Main8 original object remains in native517; its new complete receipt/audit/logs are in518. STATE.json 和 RECOVERY.json preserve actual work, histories, failures, dependencies 和 ownership.
-
-The bounded Library195 custody task recovered5 exact original peer reports without recreating reviews or running Lean. The public manifest references original report blobs; the private archive remains private. This adds no mathematics.
+native519/Carrier.json references92 files in a1839922-byte ZIP, SHA256bc0b93717a5c71f6f9c8aad4ba63f0f05f26a13d21ccb8e4528df9daee1eb04f. Join7 ordered base64 parts 和 verify all identities. Main12 final audit/result/logs 和 reviewed controller are separately under native519/main12-audit-resume; its original object is in the carrier. Actual drafts, full audits, failed logs, proof deltas 和 complete recovery state are committed. Accepted-provider rebuild/replay0. No D4 assumption or whole-P196 verdict is introduced.
