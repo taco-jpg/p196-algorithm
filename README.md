@@ -1,23 +1,25 @@
-# P196 repository reorganization — recoverable state
+# Physical reorganization — recoverable verification checkpoint
 
-P196 remains **UNDECIDED**. The complete repository reorganization is **not yet accepted or published to main**.
+P196 remains **UNDECIDED**. This checkpoint is not completion or publication to main.
 
 ## Current physical candidate
 
-- Commit: `0c9d5a6953e5751c76f999b7fe3f376455444ce9`
-- Tree: `d306acc2c942cdf5dbdf5d1f24ec2c8b0c12c32f`
-- Main27 actual: `1fc39d9fe8d7c2252476fcdac119b4384e50e58b` / `62b07767baad42ccee2debd334994fafa21cbf7c`, independently accepted373 operations across88 directories, preserving original main through55f14.
-- The current child applies only the reviewed two-file map-reader compatibility change; its complete inverse restoresMain27.
-- Derived count:38,093 files. This is not a final census.
+- Commit: `519f1ffb5a9a4868c71b824c4a32bb43157fd259`
+- Tree: `018c02a9838fca4323db63120d76270a2e1e3cdc`
+- 38,093 files and 7,492 active Lean modules. The complete typed census was taken at the exact prior0c9 candidate; the independently reviewed current README repair has zero file delta. This is not a new whole-payload SHA256 pass.
+- Twelve mathematical Lean subjects; zero agent-numbered active canonical paths. Historical agent identifiers remain in explicit provenance.
+- Both missing research subject-table links are physically repaired and independently reviewed. The generated formalization backlog still needs final-map regeneration.
 
-## Verification status
+## Evidence preserved here
 
-FULL run52378968694/attempt1/job162014234564 failed in the18480-second verifier phase. Original progress and evidence were saved; the five fresh audits were skipped. No native success is claimed. Root has created but not activated the exact independently reviewed one-original-ZIP collector controls. The terminal failed result and every actual step remain explicit.
+The exact 7,600 previous artifact paths remain; 187 new artifact paths are added. The canonical candidate, fourteen-fixture controller and DATA, and new six-leaf original-evidence collector are anchored as ordered ancestry parents. Read CHECKPOINT.json for complete identities and current ownership.
 
-The current final accounting source, reader and Final11 compatibility sources are preserved. The two proposed fixed owner-row corrections await independent DATA review. The separate14-fixture producer is under independent source review; all actual test and final-input fields remain unbound. Native31, docs32, the final map, all final checks and publication remain open.
+All fourteen unchanged source fixtures actually passed; complete DATA has independent and Root acceptance. C39–C42 accounting has13,269 Root static checks; the new one-file C43 append is being prepared. These do not confer native success.
 
-## Recovery
+The FULL native run52378968694 failed at its18,480-second limit. Its five final audits were skipped. The new original collector is independently source-reviewed and physically materialized, awaiting independent ACTUAL review before one expected-head update. Both old and new routes share one ZIP/zero LOG allowance. No original has yet been acquired.
 
-Read `CHECKPOINT.json`, especially `latest_continuation`, then its exact immutable artifact references. All7469 previous artifact paths and identities are retained;131 new artifacts are added. This checkpoint additionally preserves the actual canonical candidate and isolated collector control commit as ordered ancestry. Private Serotine sessions are not included.
+## Remaining acceptance work
 
-Root301 alone owns canonical and main publication. Current ownership is assembly26/transport28; renew genuine leases before activity. Do not modify automation`Automation_a15a4b0f9740819180b231eff52adb6a`. The local runtime responded after a new user environment context, but the old selected working directory was absent; no local native execution has occurred. Researchers retain their owned branches.
+Authenticate the original failure DATA; prepare and review any same-source progress continuation while preserving all7,492 fresh official kernel replays and allfive audits. Integrate the newly observed main24312e3 through the owned Main28 intake without restarting accepted migration. Finish final accounting, current-native documentation joins, regenerated links, required47 focused/968 canonical/11 final gates, and independent final actual review. Only then publish main and inspect the published physical tree.
+
+Root301 exclusively publishes canonical, controller, recovery and main refs. Existing research continues on owned branches. Never modify automation `Automation_a15a4b0f9740819180b231eff52adb6a`.
