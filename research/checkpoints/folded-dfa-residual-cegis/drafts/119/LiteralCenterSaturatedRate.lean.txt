@@ -1,0 +1,65 @@
+import LiteralCenterSaturatedInterface
+import LiteralCenterStrictWindow
+namespace Fusion196.LiteralCenterSaturatedRate
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralTerminalGapBudget Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralCenterStrictWindow Fusion196.LiteralCenterSaturatedInterface Fusion196.LiteralMirrorStock Fusion196.LiteralReversalSignature Native610.OppositeVirtual Native610.StableStockResize
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- If actual saturation holds in two consecutive rows with J≥2,
+at most one is mismatch-charged. A positive charge necessarily changes,
+so the shared edge is an actual bad terminal link. -/
+theorem saturated_mismatch_edge_cost (row : Row) (t B J : Nat)
+    (hJ : 2≤J) (hq0 : J≤(rowSignature row t B).length)
+    (hq1 : J≤(rowSignature row (t+1) B).length)
+    (ha0 : adjacentCount (fullCoefficients (rowOrbit row t).word)≤2*J)
+    (ha1 : adjacentCount (fullCoefficients (rowOrbit row (t+1)).word)≤2*J) :
+    charge false row t+charge false row (t+1)≤terminalLoss row t := by
+  have hc0:=charge_le_parity false row t
+  have hc1:=charge_le_parity false row (t+1)
+  by_cases h0 : charge false row t=0
+  · by_cases h1 : charge false row (t+1)=0
+    · omega
+    · have hl:=charge_changes_bad false row t (by omega)
+      omega
+  · have h0' : charge false row t=1 := by omega
+    have h1:=saturated_mismatch_no_adjacent row t B J hJ hq0 hq1 ha0 ha1 h0'
+    have hl:=charge_changes_bad false row t (by omega)
+    omega
+
+/-- Exact stronger finite rate on genuinely saturated qualifying
+windows, with both endpoint charges retained. Every interior positive
+mismatch pays two distinct adjacent bad edges; no double counting,
+because consecutive positive mismatches were physically excluded. -/
+theorem saturated_mismatch_finite_rate (row : Row) (t B K J : Nat)
+    (hJ : 2≤J)
+    (hq : ∀ d≤K,J≤(rowSignature row (t+d) B).length)
+    (ha : ∀ d≤K,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤2*J) :
+    2*chargeTotal false row t K≤lossTotal row t K+charge false row t+charge false row (t+K) := by
+  let e (d : Nat):=charge false row (t+d)
+  let f (d : Nat):=terminalLoss row (t+d)
+  have hs:=time_sum_le (fun d=>e d+e (d+1)) f K (fun d hd=>by
+    have h:=saturated_mismatch_edge_cost row (t+d) B J hJ (hq d (by omega))
+      (by simpa [Nat.add_assoc] using hq (d+1) (by omega)) (ha d (by omega))
+      (by simpa [Nat.add_assoc] using ha (d+1) (by omega))
+    simpa [e,f,Nat.add_assoc] using h)
+  rw [time_sum_add] at hs
+  have he0 : timeSum e K+e K=chargeTotal false row t K := by rfl
+  have he1 : e 0+timeSum (fun d=>e (d+1)) K=chargeTotal false row t K := by
+    change e 0+timeSum (fun d=>e (d+1)) K=timeSum e (K+1)
+    rw [show K+1=1+K by omega,time_sum_split]
+    simp [timeSum,Nat.add_comm]
+  change timeSum e K+timeSum (fun d=>e (d+1)) K≤lossTotal row t K at hs
+  change 2*chargeTotal false row t K≤lossTotal row t K+e 0+e K
+  omega
+
+theorem saturated_mismatch_closed_half_rate (row : Row) (t B K J : Nat)
+    (hJ : 2≤J)
+    (hq : ∀ d≤K,J≤(rowSignature row (t+d) B).length)
+    (ha : ∀ d≤K,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤2*J)
+    (hstart : charge false row t=0) (hend : charge false row (t+K)=0) :
+    2*chargeTotal false row t K≤lossTotal row t K := by
+  have hs:=saturated_mismatch_finite_rate row t B K J hJ hq ha
+  omega
+
+end Fusion196.LiteralCenterSaturatedRate
