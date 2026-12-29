@@ -1,27 +1,19 @@
-# P196 checkpoint520
+# P196 checkpoint521 — exact native continuation
 
-P196 remains OPEN. Main88 is established at this cut; epsilon21 modules/39 axiom reports 和10 additional support modules/12 distinct endpoints are preserved. Every accepted module retains original source, object, strict Lean4.19.0 compile, official same-object replay 和 complete imported type/axiom audit. No accepted provider was rebuilt or replayed.
+P196 OPEN. Main scoped accepted endpoints93; epsilon21 modules/39 endpoints; additional12 modules/17 distinct endpoints. No accepted provider rebuild/replay, main-source change, or workflow change.
 
-## Accepted actual predecessor
+## Newly accepted mathematics
 
-Earlier000OlderSixNineActual.actual196_six_nine_odd_third_incoming_grows supplies the SAME canonical growing predecessor for an actual196 folded prefix [6,9,3+4*epsilon], with the original width 和 bit inputs. The actual previous time, exact width increment, whole next-column map 和 overflow carry1 are retained.
+Original strict Lean4.19.0 source compile, official same-object lean4checker replay, 和 complete imported type/axiom audit passed for main15–19: Earlier000OlderTwelveEighteenActual, Earlier000OlderSixNineSevenFourth, Earlier000OlderSixNineThreeSixFifth, Earlier000OlderTwelveEighteenFifthBound, 和 Earlier000S12ActualFifthZeroTheta. The actual12/18 branch retains the same physical predecessors, gives epsilon+theta<=1, 和 forces theta=0 in the retained S12 branch. New ZeroEpsilonSixth 和 ZeroEpsilonNeutralNineObstruction suppliers also passed all three gates. Exact statements, objects, receipts 和 logs are in native521/Carrier.json 和 native521/supplement/Carrier.json.
 
-Source eb2dbf5bac59dec2f4bf1226d92388c0f506d92a; full audit1b6b04697028174f2d9c9b495c7137e2017c2db7; accepted receipt d7fd64ceee713d48e8f34672e6a7d720dca9e88b. Original gates30.542/6.185/5.854 seconds all passed. The native520 carrier b28819ffa9aed792d466a77428cfd63a7138fe3e contains the exact original evidence plus three rejected timeout attempts:35 members,171037 bytes, SHA256 de1373103cebf18d53c075a7783b98d3327952fb1c7a9a39fd314a6fdeda49d0.
+## Unfinished native gates
 
-## New source, native acceptance pending
+Main20 original compile 和 official replay passed. Its unchanged complete audit timed out twice; the audit-only retry preserved the two successful original stages. Measured3.408s userCPU/92.855s systemCPU/210.079s wall does not identify a proof defect. OlderZeroFifthActual compiled, but replay timed out; its audit is unrun. Both retain original objects. SixteenOneSixth original 和 private-isolated attempts timed out with empty logs; the diagnostic-marker attempt failed31.498s after all16 markers: one original private unused hG plus two diagnostic-only doc-comment placement errors. No marked source gains admission. No partial module gains admission.
 
-G3=7 original22 refinement preserves both entire parents 和 SAME ancestors, proving Q4=0,S4=9,U4=3,V4=7 和 exactly correlated G4=10/11 alternatives. Source/API peer b01dc3918f9790723240a4965ca27ed410f95a18 passed24 checks plus12 immutable identities.
+## Source frontier
 
-The next original22 consequence gives G4=10 implies D3=9 和 D4=15+2*Eback5+Bback5>=15; G4=11 leaves exactly(D3,D4)=(8,9) or(9,0). Separate global23 consumer0642cf44 adds the genuine next-palindrome hypothesis 和 uses the existing SAME-D all-low interface to remove G4=10. No D4 premise is added to either local contract. Complete Lean sources, full audits 和 author records are attached.
+G7 U5=4 exclusion source keeps the full original23 global parent 和 no D5/D6 premise; independent32/32 source/API peer passed; native pending. G9 complete width10 controls defeat an unsupported center/symmetry-only exclusion, without claiming196 incidence. The G9 whole9/10 band produces an earlier palindrome; its separate exclusion adapter explicitly requires earliest-hit avoidance. The selected raw source qualifies LychrelCertificates.orbit_add; all full audit types 和 actual parent statements remain unchanged. G10/11 source retains original21, with no added D3/D4 premise. Exact Lean sources, full audits, authors 和 independent peers are in pending521. All remain UNCOMPILED here.
 
-G3=9 original21 continuation preserves the entire parent 和 exact original flat rows. It finds a first nonnine source column U_j in{12,13,14}, retaining the four-row9 prefix 和 carry state. G_j can still be9; no G9 exclusion follows. The independent review found existing arithmetic98cf643e. Selected thin wrapper a3ebff82 reuses that result; original duplicate1d43 is preserved only under history. Packet58708353 binds this correction. The spatial 和 actual sources remain unchanged.
+## Recovery
 
-Original21 G3=10/11 fifth-range sources 和 full audits are attached; author packet, peer 和 native qualification remain pending at this cut.
-
-## Interruption 和 exact recovery
-
-The main15 original 和 selected16 attempts timed out210s with empty logs. Minimal imports also showed delays. A marked diagnostic15 used invalid unqualified liftIO; it is rejected, never a selected proof. The RAM runtime-copy attempt was interrupted by environment loss, with no completed mirror or acceptance. Workspace files survived; ephemeral /dev/shm archive-cache targets may require their authorized remote originals. Exact accepted objects remain on workspace.
-
-After the executor returned, unchanged15 completed proof elaboration12.402s but strict compilation reported exactly3 unused private binder names. Selected91d7b190 renames only those binders; public theorem, complete proof 和 full audit remain literal. Correction1176a9fa 和 original failure41d026e3 are preserved. The unchanged strict controller now runs attempt main15-older-twelve-eighteen-actual-private-names-v4, session34613. No success is inferred here.
-
-STATE.json 和 RECOVERY.json retain complete previous evidence, current dependency order, source/peer records 和 the active native plan. CONTINUE.txt resumes this exact attempt, then the remaining main/incoming/G15/G16/D2 chain 和 low-branch research. This checkpoint is an interruption boundary, not a mathematical endpoint.
+RECOVERY521.json identifies exact source/object dependencies, every partial native gate, actual pending sources, current owner leases 和 the completed failed marker attempt. Preserve all successful original stages; continue only unfinished gates. No theorem closure or conjecture verdict is claimed.

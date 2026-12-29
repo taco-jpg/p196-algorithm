@@ -1,0 +1,41 @@
+function inspectSevenFour(a) {
+ const parts=function parts(body,needle){const st=body.indexOf(needle);if(st<0)throw Error("missing "+needle);let i=st+needle.length,depth=0,colon=-1;for(;i<body.length;i++){const c=body[i];if(c==="("||c==="["||c==="{")depth++;else if(c===")"||c==="]"||c==="}")depth--;else if(c===":"&&depth===0){colon=i;break;}}if(colon<0)throw Error("colon");const end=body.indexOf(" := by",colon);if(end<0)throw Error("proof");return{header:body.slice(st+needle.length,colon),result:body.slice(colon+1,end),statement:body.slice(st+needle.length,end)};};
+ const firstConj=function firstConj(s){s=s.trim();if(s[0]!=="(")throw Error("first conjunct not grouped");let d=0;for(let i=0;i<s.length;i++){if(s[i]==="(")d++;if(s[i]===")")d--;if(d===0)return{first:s.slice(1,i),tail:s.slice(i+1).trim()};}throw Error("unbalanced");};
+ const norm=s=>s.replace(/\s+/g," ").trim();
+ const binders=s=>{let d=0,start=-1,out=[];for(let i=0;i<s.length;i++){if(s[i]==="("){if(d===0)start=i+1;d++;}else if(s[i]===")"){d--;if(d===0){const t=s.slice(start,i);out.push(...t.slice(0,t.indexOf(":")).trim().split(/\s+/));}}}return out;};
+ const examples=s=>{let out=[],pos=0;while((pos=s.indexOf("example",pos))>=0){out.push(parts(s.slice(pos),"example"));pos+=7;}return out;};
+ let checks=[];const check=(name,pass,detail)=>checks.push({name,pass,detail});
+ const scalarNames=["four_sixth_seed_ports","growing_four_next_upper","terminal_nine_seed_low","bounded_next_triple_nine","terminal_nine_pair_high"];
+ const counts=[14,11,13,17,12];const se=examples(a.scalarAudit);
+ check("scalar_example_count",se.length===5,se.length);
+ scalarNames.forEach((n,i)=>{const s=parts(a.scalar,"theorem "+n);check(n+"_full_type",norm(s.statement)===norm(se[i].statement),{input_count:binders(s.header).length,expected:counts[i]});check(n+"_input_count",binders(s.header).length===counts[i],binders(s.header));});
+ const ps=parts(a.physical,"theorem physical_growing_four_next_upper"), pt=parts(a.physical,"theorem physical_seven_four_sixth_impossible"), pe=examples(a.physicalAudit);
+ check("physical_example_count",pe.length===2,pe.length);
+ check("growth_full12",norm(ps.statement)===norm(pe[0].statement)&&binders(ps.header).length===12,binders(ps.header));
+ const st=a.physical.indexOf("def SevenFourSeedState"),en=a.physical.indexOf("\nprivate theorem eleven_bit_mod",st);
+ const state=a.physical.slice(a.physical.indexOf(":=",st)+2,en).trim();
+ const expanded=pt.statement.replace("SevenFourSeedState u g L","("+state+")");
+ check("physical_full19_and_expanded_state",norm(expanded)===norm(pe[1].statement)&&binders(pt.header).length===19,binders(pt.header));
+ const old=parts(a.parent,"theorem actual196000_terminal100_seven_global_fifth"),oldAudit=parts(a.parentAudit,"example");
+ const actual=parts(a.actual,"theorem actual196000_terminal100_seven_four_sixth_excluded"),actualAudit=parts(a.actualAudit,"example");
+ check("original23_header_literal",actual.header===old.header&&binders(actual.header).length===23,binders(actual.header));
+ check("actual_audit_header_literal",actualAudit.header===actual.header,{chars:actual.header.length});
+ const ac=firstConj(actual.result), aa=firstConj(actualAudit.result);
+ check("whole_source_parent_literal",ac.first.trim()===old.result.trim(),{chars:old.result.trim().length});
+ check("whole_expanded_audit_parent_literal",aa.first.trim()===oldAudit.result.trim(),{chars:oldAudit.result.trim().length});
+ const tail="∧ (columnSum g W 3 = 7 → columnSum p L 5 ≠ 4)";
+ check("only_new_actual_conclusion",norm(ac.tail)===tail&&norm(aa.tail)===tail,{source:ac.tail,audit:aa.tail});
+ check("no_extra_low_inputs",!/(hD[456]|hU5|hU6)\s*:/.test(actual.header),null);
+ check("same_parent_once",a.actual.split("have hOld := actual196000_terminal100_seven_global_fifth").length===2,null);
+ check("same_ancestor_tuple",a.actual.includes("obtain ⟨a, K, e, J, b, H, hSame, hCase⟩ := hSevenOriginal.2.2")&&a.actual.includes("hMapQ hQ4 hQLow5 hU5"),null);
+ check("all_low_transported_to_D5_D6",a.actual.includes("hAllLow 5 h5Z")&&a.actual.includes("hAllLow 6 h6Z")&&a.actual.includes("simpa only [hIter] using hm"),null);
+ check("original_G_nine_tail_call",a.physical.includes("growing_sixth_nine_output_reverse_one g e L (L + 1)")&&a.physical.includes("hHead hG5 hGLow6 hGBack6"),null);
+ check("no_nine_recurrence_reproof",!a.physical.includes("nine_run_step")&&!a.physical.includes("mkPrivateNameCore")&&!a.physical.includes("induction "),null);
+ check("same_width_index6_guard",a.physical.includes("have h6 : 6 < L := by omega")&&a.physical.includes("have hBackIndex6 : L + 1 - 6 = L - 5 := by omega"),null);
+ check("terminal_contradiction_retains_two_low_coordinates",a.physical.includes("hD5Eq hD5")&&a.physical.includes("hHigh] using hD6"),null);
+ const body=a.scalar+"\n"+a.physical+"\n"+a.actual;
+ check("no_untrusted_proof_commands",!/(^|\s)(sorry|admit|axiom|unsafe|native_decide)(\s|$)/m.test(body),null);
+ check("all_eight_print_axioms",scalarNames.every(n=>a.scalar.includes("#print axioms "+n))&&a.physical.includes("#print axioms physical_growing_four_next_upper")&&a.physical.includes("#print axioms physical_seven_four_sixth_impossible")&&a.actual.includes("#print axioms actual196000_terminal100_seven_four_sixth_excluded"),null);
+ return {schema:"p196-seven-four-author-comparison-v1",status:checks.every(c=>c.pass)?"PASS_SOURCE_TEXT_COMPARISONS":"OBSERVED_COMPARISON_FAILURE",checks,passed:checks.filter(c=>c.pass).length,total:checks.length,native_calls:0,lean_parser_calls:0,enumeration_calls:0,provider_rebuilds:0};
+}
+
