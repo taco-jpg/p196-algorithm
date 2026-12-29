@@ -1,64 +1,64 @@
-# Read-only F5 accepted-object cache export
+# Read-only F5 accepted-object recovery
 
-This packet preserves engineering work for the source-only actual196 U18 rank
-consumer. It adds no theorem and performs no Lean, Lake, compiler or
-kernel-checker invocation. Main, accepted providers and shared caches are not
-modified. The existing PR516 branch is the only activation branch.
+The actual196 U18 rank restriction remains source-only while its existing F5
+certificate objects are recovered. This packet is custody engineering; it adds
+no theorem and invokes no Lean, Lake, compiler or kernel checker.
 
-## Exact complete closure
+## Current outcome
 
-Version2 pins98 reachable project modules:85 objects to export and13 already
-held accepted common objects to validate. The85 exports are the original84 F5
-modules (16 Data,64 Rows, AllRows, Branch, Short and Tree), plus
-`P196.Agent117P2641.Agent124CodeRange`. Entries and Final are not reachable.
-Every project import was traversed against exact source bytes. The complete
-import graph has zero missing or unreachable pinned modules. Three previously
-pinned but unreachable common modules were removed without changing any
-retained source or object identity.
+Two actual export-only attempts have completed without restoring any cache or
+exporting any object. Attempt1 (run52456273329) rejected an unpinned CodeRange
+import. Attempt2 (run52457563206) passed the complete98-module static import
+check, then rejected all seven discovered main caches: six producing reports
+differed at ShortBoundary and one producing report had failed. Both exact
+artifacts, original inputs, logs, reviews and rejection records are retained.
 
-## Original actual failure
+The complete source comparison covers all98 module hashes in every one of the
+six passed producing reports. Exactly one source differs: ShortBoundary. Its
+current source122f92db/99a6ef06 changes only two private binder spellings and
+their clear references. All public statements, all definitions and all84 F5
+source bodies are unchanged. The complete affected importer cone is recorded.
 
-Activation138ab743fdc1713304a77dcc01fe0945743430e4 produced run52456273329,
-job162274148461. The original static source check rejected unpinned CodeRange
-before cache discovery or restoration. Artifact18116094108, original logs,
-failure JSON and all original inputs are retained under `attempts/01/`.
-The artifact ZIP SHA256 is
-`6e3924156034b14fed088df1ea80c7caac3f83b1422faf044c1386be19e31db0`.
-No object was exported, no cache restored and no native command ran.
+The matching current ShortBoundary object cf2ad717/a3a69b97 is already held.
+Its original A6 source/object/trace/ledger binding, full identity receipt,
+actual local hash comparison and immutable gzip carrier are preserved in
+revisions/03. All other12 common source/object pairs are unchanged, including
+the three affected common importers. This reuses original accepted evidence;
+it is not a new verification claim.
 
-The narrow repaired source was independently reviewed by manager599. Its
-complete closure traversal and14 pure byte-binding fixtures passed. Original
-version1 review and test evidence remain unchanged. `PRELAUNCH02.json` records
-one authorized second activation; actual outcome must be recorded separately.
+Version3 proposes exactly this one-provider manifest rebinding. The script is
+unchanged, the closure is still98=85 exports+13 held common providers, and every
+current source hash matches all six passed reports. Its inactive workflow and
+five frozen texts were uploaded and read back exactly. Independent technical
+review is pending; no third activation is claimed by this checkpoint.
 
-## Acceptance and custody conditions
+## Exact acceptance conditions
 
-Bounded cache discovery accepts only exact completed standard main verify runs.
-The producing-attempt report must have passed its phases, use the pinned
-verifier and toolchain and contain all98 exact source hashes. The exporter
-fetches each immutable source body and checks its identity. A source-bound
-report with zero replayed modules establishes no F5 verification by itself.
+Every project source import is pinned and the graph has no missing or
+unreachable pinned module. Only Std lies outside this project closure.
+The85 export modules are16 F5 Data modules,64 F5 Rows modules, AllRows, Branch,
+Short, Tree and CodeRange. Entries and Final are not reachable.
 
-After exact cache restore, every module requires its existing official
-`kernel-replay-ok.json` value to equal
-SHA256(toolchain string || exact olean bytes || exact nonempty trace bytes).
-All13 common objects must also match their separately held accepted hashes.
-The full ledger, producing report, selection records and rejected candidates
-are preserved. Only all85 matching source/object/trace triples may be exported.
-No failed or missing match triggers provider reconstruction or checker replay.
+A bounded discovery must identify an exact completed main verify run with a
+passed producing-attempt report, the pinned toolchain and verifier, and all98
+exact source hashes. A report with zero replayed modules establishes no F5
+acceptance by itself.
 
-The earlier downloaded report artifact18115243107 is source-binding context
-only: it passed a changed-mode run with zero kernel-replayed modules. It is not
-represented as F5 acceptance evidence.
+After exact cache restore, each module must match the original cached official
+ledger key SHA256(toolchain string || olean bytes || nonempty trace bytes).
+All13 held common objects must also match their independently accepted hashes.
+No acceptance condition is relaxed by the proposed rebinding. Only all85
+matching source/object/trace triples may be exported, with the full ledger,
+producing report and rejected-candidate records.
 
-## Temporary workflow lifecycle
+## Lifecycle and limits
 
-The reviewed workflow runs only when this packet's `ACTIVATE.json` changes on
-the existing branch. Its permissions are read-only and its bound is15 minutes.
-After the recovery outcome is recorded, remove the temporary active workflow
-from `.github/workflows/` while preserving its exact template and history here.
-The draft PR must not be merged with this activation workflow still present.
+The temporary workflow activates only when ACTIVATE.json changes on the
+existing PR516 branch. Its permissions are read-only and its bound is15 minutes.
+No main write, new branch, provider rebuild/replay or shared cache save is
+authorized. Remove the temporary actual workflow after recovery concludes,
+while retaining its templates and history here. Do not integrate this draft PR
+while the activation workflow remains present.
 
-Missing artifacts, changed verifier/source bindings, stale ledger keys or
-nonidentical common objects cause conservative rejection. Such rejection is
-an engineering outcome, not a negative mathematical result.
+A missing or mismatched cache causes rejection, not a proof claim or automatic
+rebuild. The P196 conjecture remains unresolved.
