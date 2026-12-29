@@ -1,0 +1,16 @@
+import ActualCofinalKernelCriterion
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check self_tail_action_refines
+#print axioms self_tail_action_refines
+#check original_accepts_inside_hc
+#print axioms original_accepts_inside_hc
+#check denied_hc_action_fiber_rejected
+#print axioms denied_hc_action_fiber_rejected
+#check arbitrary_dfa_actual_cofinal_kernel
+#print axioms arbitrary_dfa_actual_cofinal_kernel
+#check arbitrary_dfa_nonempty_actual_recurrence_kernel
+#print axioms arbitrary_dfa_nonempty_actual_recurrence_kernel
+#check no_original_hc_weightedMod_if_cofinal_pred
+#print axioms no_original_hc_weightedMod_if_cofinal_pred
+#check restricted_weightedMod_eventual_actual_avoidance
+#print axioms restricted_weightedMod_eventual_actual_avoidance

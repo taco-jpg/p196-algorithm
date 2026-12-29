@@ -1,0 +1,40 @@
+import ActualCofinalRecurrence
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check finite_monotone_tail
+#print axioms finite_monotone_tail
+#check actual_pairs_width_mono
+#print axioms actual_pairs_width_mono
+#check actualObservation
+#print axioms actualObservation
+#check actualObservation_spec
+#print axioms actualObservation_spec
+#check observationVertices
+#print axioms observationVertices
+#check observationVertices_all
+#print axioms observationVertices_all
+#check ActualCofinalVertex
+#print axioms ActualCofinalVertex
+#check ActualCofinalEdge
+#print axioms ActualCofinalEdge
+#check actual_cofinal_vertex_exists
+#print axioms actual_cofinal_vertex_exists
+#check actual_cofinal_edge_vertices
+#print axioms actual_cofinal_edge_vertices
+#check actual_edge_tail_uniform
+#print axioms actual_edge_tail_uniform
+#check actual_cofinal_tail_vertices
+#print axioms actual_cofinal_tail_vertices
+#check ActualCofinalPath
+#print axioms ActualCofinalPath
+#check actual_segment_cofinal_path
+#print axioms actual_segment_cofinal_path
+#check cofinal_actual_strongly_connected
+#print axioms cofinal_actual_strongly_connected
+#check actual_cofinal_nonempty_scc
+#print axioms actual_cofinal_nonempty_scc
+#check actual_cofinal_edge_physical
+#print axioms actual_cofinal_edge_physical
+#check actual_cofinal_path_physical
+#print axioms actual_cofinal_path_physical
+#check cofinal_actual_cannot_reach_rejected
+#print axioms cofinal_actual_cannot_reach_rejected

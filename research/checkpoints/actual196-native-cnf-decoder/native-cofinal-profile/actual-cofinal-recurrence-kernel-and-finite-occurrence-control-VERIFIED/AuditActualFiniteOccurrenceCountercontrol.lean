@@ -1,0 +1,12 @@
+import ActualFiniteOccurrenceCountercontrol
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check saturatedLength
+#print axioms saturatedLength
+#check saturatedLength_run
+#print axioms saturatedLength_run
+#check saturatedLength_start_run
+#print axioms saturatedLength_start_run
+#check finite_word_longer_observer_separation
+#print axioms finite_word_longer_observer_separation
+#check actual714_no_longer_arbitrary_observer_match
+#print axioms actual714_no_longer_arbitrary_observer_match
