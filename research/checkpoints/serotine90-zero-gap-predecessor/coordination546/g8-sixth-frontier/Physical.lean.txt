@@ -1,0 +1,185 @@
+import Lean
+import P196.Direct196Nongrowth.Earlier000TenEightEightSixthFrontierScalar
+import P196.Direct196Nongrowth.Earlier000TenEightEightPhysical
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Retain the complete previous terminal and upper contracts.
+The existing private G8 row selector and quotient fact are referenced exactly;
+their arithmetic is not copied. All column6 and column7 ports use original rows. -/
+namespace P196.Direct196Nongrowth.Earlier000TenEightEightSixthFrontierPhysical
+
+open DecimalDigits FoldedDecimal NormalizationBridge OverflowCarryNormalization
+open P196.Direct196Nongrowth.Earlier000TenEightEightPhysical
+open P196.Direct196Nongrowth.Earlier000TenEightEightScalar
+open P196.Direct196Nongrowth.Earlier000TenEightEightSixthFrontierScalar
+open P196.Direct196Nongrowth.TerminalTenEightSixthProfiles
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 400000
+
+local macro "oldEightPhysical[" n:ident "]" : term => do
+  let supplier := `P196.Direct196Nongrowth.Earlier000TenEightEightPhysical
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (supplier ++ n.getId))).raw⟩
+
+def TenEightEightTerminalSixth (g : Nat → Nat) (N : Nat) : Prop :=
+  let e := nextColumns g N
+  let b := nextColumns e (N + 1)
+  let d := nextColumns b (N + 1)
+  (TenEightTerminalResult g N ∧ g 6 ≠ 9) ∧ g 5 = 8 ∧
+  carry g 6 = 0 ∧ carry e 6 = 1 ∧ carry b 6 = 1 ∧
+  carry g (N - 6) = (g 6 + carry g (N - 7)) / 10 ∧
+  e 6 = g 6 % 10 + 8 + carry g (N - 6) ∧
+  b 6 = (e 6 + 1) % 10 + (e 6 + carry e ((N + 1) - 7)) % 10 ∧
+  d 6 = (b 6 + 1) % 10 + (b 6 + carry b ((N + 1) - 7)) % 10 ∧
+  g 6 ≠ 13 ∧ g 6 ≠ 14 ∧ g 6 ≠ 18
+
+theorem physical_ten_eight_eight_terminal_sixth
+    (g : Nat → Nat) (N : Nat) (hg : Admissible N g) (hN : 7 ≤ N)
+    (hcG : carry g N = 1)
+    (hcE : carry (nextColumns g N) (N + 1) = 0)
+    (hcB : carry (nextColumns (nextColumns g N) (N + 1)) (N + 1) = 0)
+    (hResult : TenEightTerminalResult g N) (hG5 : g 5 = 8)
+    (hD6 : nextColumns (nextColumns (nextColumns g N) (N + 1)) (N + 1) 6 ≤ 9) :
+    TenEightEightTerminalSixth g N := by
+  have hOld := physical_ten_eight_eight_not_nine g N hg hN hcG hcE hcB
+    hResult hG5 hD6
+  let e := nextColumns g N
+  let b := nextColumns e (N + 1)
+  let d := nextColumns b (N + 1)
+  have hEFlat : carry e (N + 1) = 0 := hcE
+  have hBFlat : carry b (N + 1) = 0 := hcB
+  have he : Admissible (N + 1) e := by
+    simpa only [nextWidth, hcG, Nat.one_ne_zero, if_false] using admissible_next g N hg
+  have hb : Admissible (N + 1) b := by
+    simpa only [nextWidth, hEFlat, if_true] using admissible_next e (N + 1) he
+  have hCases : TenEightSixthCases (g 5) (e 5) (b 5) (d 5)
+      (carry g (N - 5)) (carry g (N - 6))
+      (carry e ((N + 1) - 6)) (carry b ((N + 1) - 6)) :=
+    hResult.2.2.2.2.2
+  obtain ⟨hE5, hB5⟩ := oldEightPhysical[eight_terminal_values]
+    _ _ _ _ _ _ _ _ hCases hG5
+  obtain ⟨_hOrd, _hE4, _hB4, _hD4, _hGB4, hGL5,
+    hEL5, hBL5, _hEB5, _hBB5⟩ := hResult.1
+  have hELow5 : carry e 5 = 0 := hEL5
+  have hBLow5 : carry b 5 = 0 := hBL5
+  have h6N : 6 < N := Nat.lt_of_lt_of_le (by decide : 6 < 7) hN
+  have h5N : 5 < N := Nat.lt_trans (by decide : 5 < 6) h6N
+  have h5E : 5 < N + 1 := Nat.lt_of_lt_of_le h5N (Nat.le_succ N)
+  have h6E : 6 < N + 1 := Nat.lt_of_lt_of_le h6N (Nat.le_succ N)
+  have hGL6 : carry g 6 = 0 := by
+    simpa only [Nat.reduceAdd, hG5, hGL5, Nat.add_zero, Nat.reduceDiv] using
+      (folded_carry_transition g N 5 h5N hg.2.2.2.1).1
+  have hEL6 : carry e 6 = 1 := by
+    simpa only [Nat.reduceAdd, hE5, hELow5, Nat.add_zero, Nat.reduceDiv] using
+      (folded_carry_transition e (N + 1) 5 h5E he.2.2.2.1).1
+  have hEB6Bit := carry_bounded e (N + 1) he.2.2.1
+    ((N + 1) - 6) (Nat.sub_le (N + 1) 6)
+  have hBQuot := oldEightPhysical[twelve_bit_division] _ hEB6Bit
+  have hBL6 : carry b 6 = 1 := by
+    simpa only [Nat.reduceAdd, hB5, hBLow5, Nat.add_zero, hBQuot] using
+      (folded_carry_transition b (N + 1) 5 h5E hb.2.2.2.1).1
+  have hGB6 : carry g (N - 6) = (g 6 + carry g (N - 7)) / 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd] using
+      (folded_carry_transition g N 6 h6N hg.2.2.2.1).2
+  have hGB6Bit := carry_bounded g N hg.2.2.1 (N - 6) (Nat.sub_le N 6)
+  have hDelayMod : (8 + carry g (N - 6)) % 10 = 8 + carry g (N - 6) :=
+    Nat.mod_eq_of_lt
+      (Nat.lt_of_le_of_lt (Nat.add_le_add_left hGB6Bit 8) (by decide : 8 + 1 < 10))
+  have hDelay6 : extended g N (N - 6) = 8 + carry g (N - 6) := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd, hG5, hDelayMod] using
+      folded_delay_update g N 5 h5N hg.2.2.2.1
+  have hGE6 : e 6 = g 6 % 10 + 8 + carry g (N - 6) := by
+    simpa only [hGL6, Nat.add_zero, hDelay6, ← Nat.add_assoc] using
+      folded_emission_overflow g N 6 h6N hcG
+  have hEB6 : b 6 = (e 6 + 1) % 10 +
+      (e 6 + carry e ((N + 1) - 7)) % 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd, hEL6] using
+      folded_emission_no_overflow e (N + 1) 6 h6E he.2.2.2.1 hEFlat
+  have hBD6 : d 6 = (b 6 + 1) % 10 +
+      (b 6 + carry b ((N + 1) - 7)) % 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd, hBL6] using
+      folded_emission_no_overflow b (N + 1) 6 h6E hb.2.2.2.1 hBFlat
+  have hBad : g 6 = 13 ∨ g 6 = 14 ∨ g 6 = 18 → False := by
+    intro hChosen
+    have hHigh := eight_next_bad_terminal (g 6) (e 6) (b 6) (d 6)
+      (carry g (N - 6)) (carry g (N - 7))
+      (carry e ((N + 1) - 7)) (carry b ((N + 1) - 7))
+      (carry_bounded g N hg.2.2.1 (N - 7) (Nat.sub_le N 7))
+      (carry_bounded e (N + 1) he.2.2.1 ((N + 1) - 7) (Nat.sub_le (N + 1) 7))
+      (carry_bounded b (N + 1) hb.2.2.1 ((N + 1) - 7) (Nat.sub_le (N + 1) 7))
+      hChosen hGB6 hGE6 hEB6 hBD6
+    exact (by decide : ¬ 11 ≤ 9) (Nat.le_trans hHigh hD6)
+  exact ⟨hOld, hG5, hGL6, hEL6, hBL6, hGB6, hGE6, hEB6, hBD6,
+    fun h => hBad (Or.inl h), fun h => hBad (Or.inr (Or.inl h)),
+    fun h => hBad (Or.inr (Or.inr h))⟩
+
+def TenEightEightSmallSixth (u : Nat → Nat) (L : Nat) : Prop :=
+  let v := nextColumns u L
+  let r := nextColumns v L
+  let g := nextColumns r L
+  TenEightEightUpstream u L ∧
+  SmallZeroReverseSixthRows (u 6) (v 6) (r 6) (g 6)
+    (carry u (L - 7)) (carry v (L - 7)) (carry r (L - 7)) ∧
+  carry u 7 = 0 ∧ carry v 7 = 0 ∧ carry r 7 = 0
+
+theorem physical_ten_eight_eight_small_sixth
+    (u : Nat → Nat) (L : Nat) (hu : Admissible L u) (hL : 7 ≤ L)
+    (hcU : carry u L = 0)
+    (hcV : carry (nextColumns u L) L = 0)
+    (hcR : carry (nextColumns (nextColumns u L) L) L = 0)
+    (hPrior : TenEightEightUpstream u L) (hSmall : u 6 ≤ 1)
+    (hZero : u 6 = 0 → carry u (L - 7) = 1)
+    (hBad : nextColumns (nextColumns (nextColumns u L) L) L 6 ≠ 9 ∧
+      nextColumns (nextColumns (nextColumns u L) L) L 6 ≠ 13 ∧
+      nextColumns (nextColumns (nextColumns u L) L) L 6 ≠ 14 ∧
+      nextColumns (nextColumns (nextColumns u L) L) L 6 ≠ 18) :
+    TenEightEightSmallSixth u L := by
+  have hSaved := hPrior
+  let v := nextColumns u L
+  let r := nextColumns v L
+  let g := nextColumns r L
+  have hVFlat : carry v L = 0 := hcV
+  have hRFlat : carry r L = 0 := hcR
+  have hv : Admissible L v := by
+    simpa only [nextWidth, hcU, if_true] using admissible_next u L hu
+  have hr : Admissible L r := by
+    simpa only [nextWidth, hVFlat, if_true] using admissible_next v L hv
+  have h6L : 6 < L := Nat.lt_of_lt_of_le (by decide : 6 < 7) hL
+  obtain ⟨_hOld, _hU5, _hV5, _hR5, _hUB6, _hVB6, _hRB6,
+    hUL6, hVL6, hRL6, _hNine⟩ := hPrior
+  have hVLow6 : carry v 6 = 1 := hVL6
+  have hRLow6 : carry r 6 = 1 := hRL6
+  have hUV6 : v 6 = u 6 % 10 + (u 6 + carry u (L - 7)) % 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd, hUL6, Nat.add_zero] using
+      folded_emission_no_overflow u L 6 h6L hu.2.2.2.1 hcU
+  have hVR6 : r 6 = (v 6 + 1) % 10 + (v 6 + carry v (L - 7)) % 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd, hVLow6] using
+      folded_emission_no_overflow v L 6 h6L hv.2.2.2.1 hVFlat
+  have hRG6 : g 6 = (r 6 + 1) % 10 + (r 6 + carry r (L - 7)) % 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd, hRLow6] using
+      folded_emission_no_overflow r L 6 h6L hr.2.2.2.1 hRFlat
+  have hRows := small_zero_reverse_sixth_rows (u 6) (v 6) (r 6) (g 6)
+    (carry u (L - 7)) (carry v (L - 7)) (carry r (L - 7))
+    (carry_bounded u L hu.2.2.1 (L - 7) (Nat.sub_le L 7))
+    (carry_bounded v L hv.2.2.1 (L - 7) (Nat.sub_le L 7))
+    (carry_bounded r L hr.2.2.1 (L - 7) (Nat.sub_le L 7))
+    hSmall hUV6 hVR6 hRG6 hBad.1 hBad.2.1 hBad.2.2.1 hBad.2.2.2 hZero
+  have hUL7 : carry u 7 = 0 := by
+    change (u 6 + carry u 6) / 10 = 0
+    rw [hUL6, Nat.add_zero]
+    exact hRows.2.1
+  have hVL7 : carry v 7 = 0 := by
+    change (v 6 + carry v 6) / 10 = 0
+    rw [hVLow6]
+    exact hRows.2.2.1
+  have hRL7 : carry r 7 = 0 := by
+    change (r 6 + carry r 6) / 10 = 0
+    rw [hRLow6]
+    exact hRows.2.2.2
+  exact ⟨hSaved, hRows.1, hUL7, hVL7, hRL7⟩
+
+#print axioms physical_ten_eight_eight_terminal_sixth
+#print axioms physical_ten_eight_eight_small_sixth
+end P196.Direct196Nongrowth.Earlier000TenEightEightSixthFrontierPhysical

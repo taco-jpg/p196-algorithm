@@ -1,0 +1,177 @@
+import P196.Direct196Nongrowth.Earlier000NineSevenEighteenNinthPhysical
+import P196.Direct196Nongrowth.Earlier000NineUpperNinthScalar
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Retain the complete preceding B/S/Q/U history and classify the SAME next
+upper flat state. The two ancestor rows remain conditional and unexcluded. -/
+namespace P196.Direct196Nongrowth.Earlier000NineUpperNinthPhysical
+
+open DecimalDigits FoldedDecimal NormalizationBridge OverflowCarryNormalization
+open P196.Direct196Nongrowth.Earlier000AncestorFourthPhysical
+open P196.Direct196Nongrowth.Earlier000NineSevenTwelveSuccessorPhysical
+open P196.Direct196Nongrowth.Earlier000NineSevenFourteenEighthPhysical
+open P196.Direct196Nongrowth.Earlier000NineSevenEighteenNinthPhysical
+open P196.Direct196Nongrowth.Earlier000NineUpperNinthScalar
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 400000
+
+def NinthUpperState (u : Nat → Nat) (L i : Nat) : Prop :=
+  let v := nextColumns u L
+  let r := nextColumns v L
+  carry u i = 0 ∧ carry v i = 1 ∧
+  carry u (L - i) = 1 ∧ carry v (L - i) = 0 ∧ carry r (L - i) = 0
+
+def NineUpperNinthPorts (u : Nat → Nat) (L : Nat) : Prop :=
+  let v := nextColumns u L
+  let r := nextColumns v L
+  u 8 = 9 ∧ v 8 = 9 ∧ r 8 = 9 ∧ NinthUpperState u L 9 ∧
+  NinthUpperProfile (u 9) (v 9) (r 9)
+    (carry u (L - 10)) (carry v (L - 10)) (carry r (L - 10))
+
+theorem physical_ninth_upper_state_profile
+    (u : Nat → Nat) (L i : Nat) (hu : Admissible L u) (hi : i < L)
+    (hcU : carry u L = 0)
+    (hcV : carry (nextColumns u L) L = 0)
+    (hState : NinthUpperState u L i) :
+    NinthUpperState u L i ∧
+    (let v := nextColumns u L
+     let r := nextColumns v L
+     NinthUpperProfile (u i) (v i) (r i)
+       (carry u (L - (i + 1))) (carry v (L - (i + 1)))
+       (carry r (L - (i + 1)))) := by
+  let v := nextColumns u L
+  let r := nextColumns v L
+  have hVFlat : carry v L = 0 := hcV
+  have hv : Admissible L v := by
+    simpa only [nextWidth, hcU, if_true] using admissible_next u L hu
+  have hr : Admissible L r := by
+    simpa only [nextWidth, hVFlat, if_true] using admissible_next v L hv
+  refine ⟨hState, ?_⟩
+  change carry u i = 0 ∧ carry v i = 1 ∧
+    carry u (L - i) = 1 ∧ carry v (L - i) = 0 ∧
+    carry r (L - i) = 0 at hState
+  obtain ⟨hULow, hVLow, hUBack, hVBack, hRBack⟩ := hState
+  have hIndex : L - 1 - i = L - (i + 1) := by omega
+  have hA : 1 = (u i + carry u (L - (i + 1))) / 10 := by
+    simpa only [hIndex, hUBack] using
+      (folded_carry_transition u L i hi hu.2.2.2.1).2
+  have hB : 0 = (v i + carry v (L - (i + 1))) / 10 := by
+    simpa only [hIndex, hVBack] using
+      (folded_carry_transition v L i hi hv.2.2.2.1).2
+  have hC : 0 = (r i + carry r (L - (i + 1))) / 10 := by
+    simpa only [hIndex, hRBack] using
+      (folded_carry_transition r L i hi hr.2.2.2.1).2
+  have hUV : v i = u i % 10 + (u i + carry u (L - (i + 1))) % 10 := by
+    simpa only [hIndex, hULow, Nat.add_zero] using
+      folded_emission_no_overflow u L i hi hu.2.2.2.1 hcU
+  have hVR : r i = (v i + 1) % 10 + (v i + carry v (L - (i + 1))) % 10 := by
+    simpa only [hIndex, hVLow] using
+      folded_emission_no_overflow v L i hi hv.2.2.2.1 hVFlat
+  exact zero_one_reverse_one_zero_zero (u i) (v i) (r i)
+    (carry u (L - (i + 1))) (carry v (L - (i + 1))) (carry r (L - (i + 1)))
+    (hu.2.2.1 i hi)
+    (carry_bounded u L hu.2.2.1 (L - (i + 1)) (Nat.sub_le L (i + 1)))
+    (carry_bounded v L hv.2.2.1 (L - (i + 1)) (Nat.sub_le L (i + 1)))
+    hA hB hC hUV hVR
+
+theorem physical_nine_upper_ninth_ports
+    (b s q u : Nat → Nat) (H J K L : Nat)
+    (hb : Admissible H b) (hs : Admissible J s)
+    (hq : Admissible K q) (hu : Admissible L u)
+    (hJH : J = H + 1) (hHistory : AncestorHistory s q u J K L)
+    (hcB : carry b H = 1)
+    (hBS : ∀ i, i < J → nextColumns b H i = s i)
+    (hPorts : NineSevenTwelveSuccessorPorts b s q u H J K L)
+    (hcU : carry u L = 0)
+    (hcV : carry (nextColumns u L) L = 0) :
+    ((NineSevenTwelveSuccessorPorts b s q u H J K L ∧
+      (s 7 = 14 → SevenFourteenEighthPorts b s q u H J K)) ∧
+    (s 7 = 14 → s 8 = 18 → SevenEighteenNinthPorts b s q H)) ∧
+    (s 7 = 14 → NineUpperNinthPorts u L) := by
+  have hOld := physical_seven_eighteen_ninth_ports
+    b s q u H J K L hb hs hq hu hJH hHistory hcB hBS hPorts
+  refine ⟨hOld, ?_⟩
+  intro hS14
+  have hEighth := hOld.1.2 hS14
+  have hU8 : u 8 = 9 := hEighth.1
+  let v := nextColumns u L
+  let r := nextColumns v L
+  have hVFlat : carry v L = 0 := hcV
+  have hv : Admissible L v := by
+    simpa only [nextWidth, hcU, if_true] using admissible_next u L hu
+  have hr : Admissible L r := by
+    simpa only [nextWidth, hVFlat, if_true] using admissible_next v L hv
+  change 9 ≤ H ∧ u 7 = 4 ∧ v 7 = 9 ∧ r 7 = 9 ∧
+    carry u (L - 8) = 1 ∧ carry v (L - 8) = 0 ∧ carry r (L - 8) = 0 ∧
+    carry q 8 = carry q (K - 7) ∧
+    SevenTwelveSuccessorRows (q 7) (s 7) (carry q (K - 7)) (carry s (J - 8)) ∧
+    b 7 = (s 7 - 6) + 9 * carry b (H - 7) ∧
+    carry b 8 = carry b (H - 7) at hPorts
+  obtain ⟨hH9, hU7, hV7, hR7, hUB8, hVB8, hRB8,
+    _hQL8, _hRows7, _hB7, _hBL8⟩ := hPorts
+  have hLK : L = K + 1 := hHistory.2.2.1
+  have hKJ : K = J := hHistory.2.2.2.1
+  have h9L : 9 < L := by omega
+  have h8L : 8 < L := Nat.lt_trans (by decide : 8 < 9) h9L
+  have h7L : 7 < L := Nat.lt_trans (by decide : 7 < 8) h8L
+  have hUL7Bit := carry_bounded u L hu.2.2.1 7 (Nat.le_of_lt h7L)
+  have hUL8 : carry u 8 = 0 := by
+    change (u 7 + carry u 7) / 10 = 0
+    rw [hU7]
+    exact Nat.div_eq_of_lt (by omega)
+  have hVL7Bit := carry_bounded v L hv.2.2.1 7 (Nat.le_of_lt h7L)
+  have hVR7 : r 7 =
+      (v 7 + carry v 7) % 10 + (v 7 + carry v (L - 8)) % 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd] using
+      folded_emission_no_overflow v L 7 h7L hv.2.2.2.1 hVFlat
+  have hVR7Nine : 9 = (9 + carry v 7) % 10 + 9 := by
+    simpa only [hR7, hV7, hVB8, Nat.add_zero, Nat.reduceMod] using hVR7
+  have hVL7 : carry v 7 = 1 := by omega
+  have hVL8 : carry v 8 = 1 := by
+    change (v 7 + carry v 7) / 10 = 1
+    rw [hV7, hVL7]
+  have hUReverse8 : 1 = (9 + carry u (L - 9)) / 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd, hU8, hUB8] using
+      (folded_carry_transition u L 8 h8L hu.2.2.2.1).2
+  have hUB9Bit := carry_bounded u L hu.2.2.1 (L - 9) (Nat.sub_le L 9)
+  have hUB9 : carry u (L - 9) = 1 := by omega
+  have hUV8 : v 8 =
+      (u 8 + carry u 8) % 10 + (u 8 + carry u (L - 9)) % 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd] using
+      folded_emission_no_overflow u L 8 h8L hu.2.2.2.1 hcU
+  have hV8 : v 8 = 9 := by
+    simpa only [hU8, hUL8, hUB9, Nat.add_zero, Nat.reduceAdd, Nat.reduceMod]
+      using hUV8
+  have hVReverse8 : 0 = (9 + carry v (L - 9)) / 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd, hV8, hVB8] using
+      (folded_carry_transition v L 8 h8L hv.2.2.2.1).2
+  have hVB9 : carry v (L - 9) = 0 := by omega
+  have hVR8 : r 8 =
+      (v 8 + carry v 8) % 10 + (v 8 + carry v (L - 9)) % 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd] using
+      folded_emission_no_overflow v L 8 h8L hv.2.2.2.1 hVFlat
+  have hR8 : r 8 = 9 := by
+    simpa only [hV8, hVL8, hVB9, Nat.add_zero, Nat.reduceAdd, Nat.reduceMod,
+      Nat.zero_add] using hVR8
+  have hRReverse8 : 0 = (9 + carry r (L - 9)) / 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd, hR8, hRB8] using
+      (folded_carry_transition r L 8 h8L hr.2.2.2.1).2
+  have hRB9 : carry r (L - 9) = 0 := by omega
+  have hUL9 : carry u 9 = 0 := by
+    change (u 8 + carry u 8) / 10 = 0
+    rw [hU8, hUL8]
+  have hVL9 : carry v 9 = 1 := by
+    change (v 8 + carry v 8) / 10 = 1
+    rw [hV8, hVL8]
+  have hState : NinthUpperState u L 9 :=
+    ⟨hUL9, hVL9, hUB9, hVB9, hRB9⟩
+  have hProfile := (physical_ninth_upper_state_profile u L 9 hu h9L
+    hcU hcV hState).2
+  exact ⟨hU8, hV8, hR8, hState, hProfile⟩
+
+#print axioms physical_ninth_upper_state_profile
+#print axioms physical_nine_upper_ninth_ports
+end P196.Direct196Nongrowth.Earlier000NineUpperNinthPhysical
