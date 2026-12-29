@@ -44,7 +44,19 @@ def api(path,data=None):
 def blob(p):
     sha=p.get("git_blob",p.get("git_blob_sha"));assert re.fullmatch("[0-9a-f]{40}",sha)
     assert 0<=p["bytes"]<=MAX_BLOB
-    if "packed_transport" in p:
+    if "raw_parts" in p:
+        assert "packed_transport" not in p
+        parts=p["raw_parts"]
+        assert isinstance(parts,list) and 1<=len(parts)<=256
+        chunks=[];offset=0
+        for part in parts:
+            assert set(part)=={"offset","git_blob","bytes","sha256"}
+            assert part["offset"]==offset and 0<part["bytes"]<=p["bytes"]-offset
+            piece=blob(part)
+            chunks.append(piece);offset+=len(piece)
+        assert offset==p["bytes"]
+        b=b"".join(chunks)
+    elif "packed_transport" in p:
         transport=p["packed_transport"]
         assert "packed_transport" not in transport
         d=json.loads(blob(transport))
@@ -154,7 +166,7 @@ def publish(label,paths,summary):
         if row.get("object"): body+=" Object SHA256 "+row["object"]["sha256"]+"."
         if row.get("endpoints"): body+=" Endpoints: "+", ".join(row["endpoints"])+"."
         body+="\n"
-    body+="\nPASS requires strict Lean4.19.0 compilation, official same-object kernel replay 和 imported endpoint/axiom audit. Only propext/Classical.choice/Quot.sound. All statements retain the original positive304*k return 和 explicit width hypotheses; no actual196 entry or P196 verdict. Exact accepted dependencies were restored byte-for-byte, without accepted proof compilation/replay or original-artifact requests. This is a detached evidence commit; no ref/catalog change."
+    body+="\nPASS requires strict Lean4.19.0 compilation, official same-object kernel replay 和 imported endpoint/axiom audit. Only propext/Classical.choice/Quot.sound. Each statement retains the exact hypotheses in its frozen source 和 imported full type; neither actual196 entry nor a P196 verdict is inferred. Exact accepted dependencies were restored byte-for-byte, without accepted proof compilation/replay or original-artifact requests. This is a detached evidence commit; no ref/catalog change."
     if state["comment_id"] is None:
         if state.get("comment_create_requested"): return state
         state["comment_create_requested"]=True;save(state_path,state)
@@ -355,3 +367,4 @@ else:
             summary.setdefault("results",[]).append(r)
     save(ROOT/"SUMMARY.json",summary)
     if not publish_or_retain("terminal-preservation",all_diagnostics(),summary,set()): raise SystemExit(1)
+
