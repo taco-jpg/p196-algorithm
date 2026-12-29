@@ -12,6 +12,18 @@ For six consecutive input rows, let W(i) be the canonical decimal width and K(i)
 
 The recurrences use only six scalar measurements, without reconstructing full words. No density estimate, claim of minimal window length, or global exclusion is made.
 
+## Even-width overflow test and code sign
+
+[EvenHit](EvenHit.lean.in) adds seven theorems, checked on their first attempt. For any input `q,L`, `code_sign` identifies the reversed incoming code modulo 11 as K times the alternating sign of the **output** width. The exact `code_alt` precedes reduction modulo 11. For a full `Profile q d L`, `profile_signed` expresses K as the negative alternating sum of the full binary core. Even width therefore forces K to vanish as an integer.
+
+For the same window starting at s ≥ 3, suppose the last input and the endpoint at s+6 have the same even width. If the endpoint overflows to a palindrome, `actual196_even_filter` proves all three requirements together.
+
+1. K(5) must be exactly zero.
+2. E after **only the first five rows** must be zero modulo 121.
+3. The endpoint's alternating digit sum must be exactly zero.
+
+This uses the already checked divisibility of the endpoint in [the even-width gap theorem](https://github.com/taco-jpg/p196-algorithm/commit/87a23d2c7ad99e94b36859b6b467bb1bcbb070e1) and its [profile provider](https://github.com/taco-jpg/p196-algorithm/commit/6f1f09910515d74116577088beb8ae2c4bbd231b). The exact sign theorem imports [the temporal carry code](https://github.com/taco-jpg/p196-algorithm/commit/19408900cdc248b5138bd97c76dac102623e3109). The three source and object pins are in the manifest. Retrieve these original objects at the listed module paths in LEAN_PATH, then append EvenHit to the verification loop below. See [its log](evidence/EvenHit.log) for the independent object replay and imported axiom audit. There is no exclusion of odd width, growing parents or all even profiles.
+
 ## Verification
 
 Base commit `24312e308a8bac32b6d3105f1531c98e688690c3`. Shared matching objects for the two imports and their dependencies were read only. With Lean 4.19.0, prepare the pinned imports in the base tree via `cd lean && lake build P196.Foundations.LychrelDigitSums P196.PaperMod11.Words` if they are unavailable. In a separate directory put each `.lean.in` file under its name without the final `.in`. Place the checker pinned in the manifest on PATH. Use the current directory and that base build directory as LEAN_PATH. Run the following with LEAN_NUM_THREADS=1.
