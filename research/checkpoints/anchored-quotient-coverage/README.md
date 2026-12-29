@@ -20,6 +20,15 @@ The original failed elaboration and log are retained in [attempts](attempts/) an
 
 The route length bound does not truncate the widths of the physical words on its edges. No concrete refutation or `SoundPins` proof for a saved table is assumed to be available. All three imported audits passed using only the permitted axioms. The original object passed kernel replay.
 
+## Working drafts under review
+
+The [draft sources](drafts/) preserve two independent follow-ups. They are outside the Lean build and have no verification credit here.
+
+* `ArrayTransport` aims to preserve every literal transition and terminal array entry, including center absence and center zero, with the original safety and closure witnesses.
+* `AnchorCheck`, `Quotient45Data`, and `Quotient45` target the concrete k45p72/000 instance with 64 positions. The input is the [literal table](../folded-dfa-196-fusion/shortest-terminal-paths/models/k45p72/000.json) in the order used by [the existing canonicalizer](../folded-dfa-196-fusion/parity-covers/lift.py), together with [the saved cliques](../folded-dfa-196-fusion/anchored-covers/cliques.json). Singleton fibers use their first breadth-first word. The attempted proof calls the existing `Fusion196.row_sound` and [the positive supplier through time 126](https://github.com/taco-jpg/p196-algorithm/blob/3e2df362daf9a5d7d8b3b5a5a27458e30e5729b9/research/checkpoints/current-mask-quotient-196/formal/CurrentMaskRefutationsOrbit126.lean.in). The ten required off-main original objects and sources were recovered from the exact 5,697,212-byte archive and matched the manifest. The shared host is under heavy I/O load and the original missing main imports are still being recovered.
+
+[The input map](drafts/inputs.json) records the order and each of the 20 trace selections. The converter takes the original transition array, the k45p72/000 cliques, the Orbit95 source, and the Segment099, 103, 107, 111 and 115 sources in that order. Conversion and external JSON correspondence are separate from kernel checks of literal data.
+
 ## Reproduction
 
 Use a fresh external working directory with the pinned compiler on PATH, the original modules on LEAN_PATH, and CHECKER set to the official checker executable. For each module copy its `.lean.in` file to the same name ending in `.lean`. Copy `check.py` and run the following commands there.
