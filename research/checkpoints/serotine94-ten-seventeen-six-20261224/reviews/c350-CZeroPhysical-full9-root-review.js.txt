@@ -1,0 +1,55 @@
+(function reviewCZeroPhysical(input,U){
+ const checks=[];const ok=(name,p)=>{checks.push({name,pass:!!p});if(!p)throw Error(name);};
+ const obj=k=>{const b=input[k];ok("complete bytes "+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);return JSON.parse(b.raw);};
+ const H=obj("handoff"),C=obj("context"),B=obj("binding"),K=obj("contract");
+ for(const k of ["source","audit"]){const b=input[k];ok("complete bytes "+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);}
+ const s=input.source.raw,a=input.audit.raw,eq=U.eq,mod=H.module;
+ const node=C.nodes.find(n=>n.module===mod);
+ ok("physical full9 source selected",s===node.complete_source&&eq(node.source,input.source.pin));
+ ok("whole audit selected",a===node.pending_audit.complete_source&&eq(node.pending_audit.source,input.audit.pin));
+ ok("whole public header and definitions",s.includes(H.public_interface.complete_header)&&s.includes(H.public_interface.complete_result_definitions)&&a===H.public_interface.full_imported_audit);
+ ok("one full9 endpoint",node.pending_audit.endpoints.length===1&&node.pending_audit.endpoints[0].explicit_inputs===9&&node.pending_audit.endpoints[0].callers.length===9);
+ ok("only selected direct imports",eq([...s.matchAll(/^import ([^\s]+)$/gm)].map(m=>m[1]),H.exact_imports));
+ ok("source no proof escape",!s.match(/\b(sorry|admit|axiom|native_decide|unsafe)\b/));
+ ok("audit no proof escape",!a.match(/\b(sorry|admit|axiom|native_decide|unsafe)\b/));
+ ok("one public theorem",[...s.matchAll(/^theorem /gm)].length===1);
+ ok("three complete result definitions",s.includes("Admissible LY y ∧ PhysicalStep y x LY LX ∧ 8 ≤ LX")&&s.includes("(TwoOlderNongrowingData y x LY LX ∨ TwoOlderGrowingData y x LY LX)"));
+ const orig=new Map(B.module_members.map(r=>[r.module,r]));
+ const graph=new Map(K.graph.nodes.map(r=>[r.module,r]));
+ ok("exact context91/156/90/1",C.nodes.length===91&&C.project_edges.length===156&&C.accepted_original_records.length===90&&C.pending_topological_order.length===1&&C.pending_topological_order[0]===mod);
+ const names=new Set(C.nodes.map(n=>n.module));ok("unique nodes",names.size===91);
+ const order=new Map(C.topological_order.map((n,i)=>[n,i]));ok("topology covers exact nodes",order.size===91&&[...names].every(n=>order.has(n)));
+ for(const r of C.accepted_original_records){
+   const old=orig.get(r.module);ok("accepted source "+r.module,old&&r.source.bytes===old.source.bytes&&r.source.sha256===old.source.sha256);
+   ok("accepted object "+r.module,r.object.bytes===old.object.bytes&&r.object.sha256===old.object.sha256);
+   ok("accepted direct imports "+r.module,eq(r.direct_imports,graph.get(r.module).imports));
+ }
+ const expectedEdges=[],expectedExternal=[];
+ for(const n of C.nodes){
+  for(const d of n.direct_imports)(d.startsWith("P196.")?expectedEdges:expectedExternal).push({from:n.module,to:d});
+  if(n.complete_source){ok("complete node body "+n.module,U.git(n.complete_source)===n.source.blob&&U.bytes(n.complete_source)===n.source.bytes&&U.sha256(n.complete_source)===n.source.sha256);}
+ }
+ const sorted=x=>x.map(e=>e.from+" -> "+e.to).sort();
+ ok("complete project edges",eq(sorted(expectedEdges),sorted(C.project_edges)));
+ ok("complete external edges",eq(sorted(expectedExternal),sorted(C.external_import_edges)));
+ for(const e of C.project_edges)ok("dependency before consumer "+e.from+" -> "+e.to,names.has(e.to)&&order.get(e.to)<order.get(e.from));
+ const donor=input.donor;ok("accepted donor source identity",U.git(donor.raw)===donor.pin.blob&&U.bytes(donor.raw)===donor.pin.bytes&&U.sha256(donor.raw)===donor.pin.sha256);
+ const fragment=(text,name)=>{const start=text.indexOf("private theorem "+name+"\n");if(start<0)throw Error(name+" absent");const tail=text.slice(start);const m=/\n(?:private theorem|theorem|def) /.exec(tail);return (m?tail.slice(0,m.index):tail).trim();};
+ for(const n of ["nongrowing_inverse","growing_balance","growing_head"])ok("accepted adapter literal "+n,fragment(s,n)===fragment(donor.raw,n));
+ const third=[],fourth=[];
+ for(let A=0;A<=1;A++)for(let X=0;X<=18;X++)for(let Hh=0;Hh<=1;Hh++)for(let Z=0;Z<=1;Z++){
+  const D=Math.floor((X+A)/10);
+  if(Hh===Math.floor((X+Z)/10)&&17===(X+A)%10+(8+9*A+Hh)%10){
+   const p=(A===0&&Hh===0&&X===9&&D===0&&Z===0)||(Hh===1&&X===18&&D===1);
+   ok("new scalar third "+[A,X,Hh,Z,D].join(","),p);third.push({A,X,H:Hh,Z,D});
+  }
+ }
+ for(let Y=0;Y<=18;Y++)for(let Z=0;Z<=1;Z++)for(let E=0;E<=1;E++){
+  const low=Math.floor((Y+1)/10),V=(Y+1)%10+(18+Z)%10;
+  if(Z===Math.floor((Y+E)/10)&&(V===3||V===8)){
+   ok("new scalar fourth "+[Y,Z,E,low,V].join(","),V===8&&Y===9&&Z===0&&E===0&&low===1);fourth.push({Y,Z,E,K:low,V});
+  }
+ }
+ ok("both scalar models nonempty",third.length>0&&fourth.length>0);
+ return{schema:"R94_C350_CZERO_PHYSICAL_FULL9_ROOT_SOURCE_CONTEXT_REVIEW_V1",reviewer:"root",source_author:"boundary_physical",genuine_independent_source_review:true,genuine_independent_context_review:true,authorship_disclosure:"Root supplied mathematical direction and result-shape guidance; boundary_physical authored the Lean source and context. Root did not author these Lean proof bodies. This is a distinct source/context review, not independent rediscovery.",status:"SOURCE_CONTEXT_PASS_NATIVE_PENDING",all_checks_pass:true,check_count:checks.length,complete_checks:checks,subject_corrections:[],blocking_findings:[],reviewed_source:input.source.pin,reviewed_audit:input.audit.pin,reviewed_context:input.context.pin,reviewed_handoff:input.handoff.pin,input_pins:Object.fromEntries(Object.entries(input).map(([k,b])=>[k,b.pin])),scope:{physical_inputs:9,endpoints:1,context_nodes:91,project_edges:156,accepted_originals:90,pending_modules:1},mathematical_assessments:["The supplied SAME y and x are retained; no existential replacement row is selected.","The nongrowing alternative derives the exact2/16/18 prefix and every low/high carry, including fourth1 or3 conditioned on the supplied x fourth.","The growing alternative keeps both binary A values, derives14/(8+9A)/18/9, and forces x fourth8.","The small third9 branch is excluded only using the actual fourth emission; it is not silently dropped.","Own widths follow from the supplied physical width relation; no new age or membership hypothesis is introduced.","The private inverse/balance/head adapters match the accepted SevenOlder source literally.","Only the two new scalar implications were checked by finite enumeration here; this is corroboration, not Lean verification.","Every90 context source/object pair agrees with the already admitted153-provider binding, and every direct import agrees with its graph."],scalar_corroboration:{third,fourth},native:"NOT_RUN",original_endpoint_calls:0,opaque_acquisitions:0,accepted_proof_reexecutions:0,previous_intake_reexecutions:0,p196:"UNRESOLVED"};
+})

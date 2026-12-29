@@ -1,0 +1,80 @@
+
+const stages={},stagePins={};
+const kinds=["compile","official-replay","imported-type-audit"];
+for(const kind of kinds){
+ const json=kind+"-"+name+".json",log=kind+"-"+name+".log",r=parse(json);stages[kind]=r;stagePins[json]=pin(json);stagePins[log]=pin(log);
+ check("passed original stage "+kind,r.status==="passed"&&r.returncode===0&&Number.isInteger(r.pid)&&r.pid>0&&r.elapsed_seconds>0&&r.elapsed_seconds<1200);
+ check("strict original stage caps "+kind,r.wall_seconds_limit===1200&&r.address_space_bytes===8589934592&&r.stack_bytes===67108864&&Array.isArray(r.cpu_affinity)&&r.cpu_affinity.length===1&&r.cpu_affinity.every(Number.isInteger));
+ check("actual original stage/log receipt join "+kind,same(A.actual_stage_receipts[json],pin(json))&&same(A.actual_stage_receipts[log],pin(log))&&r.log_bytes===pin(log).bytes&&r.log_sha256===pin(log).sha256&&same(X[json],pin(json))&&same(X[log],pin(log)));
+ check("stage same import environment "+kind,r.cwd===stages.compile.cwd&&r.lean_path===stages.compile.lean_path);
+}
+const compile=stages.compile,replay=stages["official-replay"],auditStage=stages["imported-type-audit"],sourceDir=compile.cwd,work=sourceDir.replace(/\/sources$/,""),objectDir=work+"/objects",auditDir=work+"/audits";
+const lean="/home/runner/work/_temp/r94-runtime/lean-4.19.0-linux/bin/lean",checkerBin="/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker";
+const sourceMember="target-work/sources/"+module.replaceAll(".","/")+".lean",objectMember="target-work/objects/"+module.replaceAll(".","/")+".olean",auditMember="target-work/audits/Audit_"+name+".lean",auditObjectMember="target-work/audits/Audit_"+name+".olean";
+const flags=["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"];
+check("exact strict compile of selected module",eq(compile.command,[lean,...flags,"--root="+sourceDir,"-o",objectDir+"/"+module.replaceAll(".","/")+".olean",sourceDir+"/"+module.replaceAll(".","/")+".lean"]));
+check("exact original official same-object replay command",eq(replay.command,[checkerBin,module])&&compile.lean_path===objectDir+":/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/lib/lean");
+check("exact original imported-audit command",eq(auditStage.command,[lean,...flags,"--root="+auditDir,"-o",auditDir+"/Audit_"+name+".olean",auditDir+"/Audit_"+name+".lean"]));
+check("stage chronological order and unique processes",compile.started_at<replay.started_at&&replay.started_at<auditStage.started_at&&new Set(kinds.map(k=>stages[k].pid)).size===3);
+check("strict compile/replay logs empty",I["compile-"+name+".log"].raw===""&&I["official-replay-"+name+".log"].raw==="");
+check("all six actual stage receipt files exact",eq(Object.keys(A.actual_stage_receipts).sort(),Object.keys(stagePins).sort()));
+const wrapper=I["controls/run_gate.py"].raw;
+check("measured wrapper same-object checks retained",wrapper.includes('assert not object_path.exists(),"Target object must be newly compiled in this attempt"')&&wrapper.includes('match(object_path.read_bytes(),object_pin,module+" same-object official replay")')&&wrapper.includes('match(object_path.read_bytes(),object_pin,module+" same object after imported audit")')&&wrapper.includes('match(source.read_bytes(),row["source"],module+" source after imported audit")'));
+check("original receipt emitted only after three successful stages",wrapper.indexOf('run("compile-"+name')<wrapper.indexOf('run("official-replay-"+name')&&wrapper.indexOf('run("official-replay-"+name')<wrapper.indexOf('run("imported-type-audit-"+name')&&wrapper.indexOf('run("imported-type-audit-"+name')<wrapper.indexOf('save("acceptance-"+name+".json",result)'));
+const norm=s=>s.replace(/\s+/g," ").trim();
+function removeCommentsAndStrings(raw){
+ let out="",block=0,line=false,str=false,escaped=false;
+ for(let i=0;i<raw.length;i++){const c=raw[i],n=raw[i+1];
+  if(line){if(c==="\n"){line=false;out+="\n";}else out+=" ";continue;}
+  if(block){if(c==="/"&&n==="-"){block++;out+="  ";i++;}else if(c==="-"&&n==="/"){block--;out+="  ";i++;}else out+=c==="\n"?"\n":" ";continue;}
+  if(str){if(escaped)escaped=false;else if(c==="\\")escaped=true;else if(c==='"')str=false;out+=c==="\n"?"\n":" ";continue;}
+  if(c==="-"&&n==="-"){line=true;out+="  ";i++;continue;}
+  if(c==="/"&&n==="-"){block=1;out+="  ";i++;continue;}
+  if(c==='"'){str=true;out+=" ";continue;}
+  out+=c;
+ }
+ return out;
+}
+const source=I.selected_source.raw,audit=I.selected_audit.raw,sourceTokens=removeCommentsAndStrings(source),auditTokens=removeCommentsAndStrings(audit);
+check("source and audit no proof holes or replacement axioms",!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(sourceTokens)&&!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(auditTokens));
+check("source historical source-only comment unchanged",source.includes("SOURCE_ONLY_NOT_RUN.")&&same(pin("selected_source"),A.source));
+check("audit imports exact selected module",eq([...audit.matchAll(/^import\s+([^\s]+)\s*$/gm)].map(m=>m[1]),[module]));
+check("explicit audit settings intact",audit.includes("set_option autoImplicit false")&&audit.includes("set_option Elab.async false"));
+const examples=[...audit.matchAll(/^example([\s\S]*?)(?=\n\n#check)/gm)].map(m=>m[1]);
+const queries=[...audit.matchAll(/^#print axioms\s+(\S+)$/gm)].map(m=>m[1]);
+const checkQueries=[...audit.matchAll(/^#check @(\S+)$/gm)].map(m=>m[1]);
+check("exact full two examples and two axiom queries",examples.length===2&&eq(queries,target.endpoints)&&checkQueries.length===4&&eq(checkQueries.slice(2),target.endpoints));
+function binderNames(type){
+ const names=[];let i=0;
+ while(i<type.length){while(/\s/.test(type[i]||"")&&i<type.length)i++;if(type[i]!=="(")break;let depth=1,j=i+1,colon=-1;
+  for(;j<type.length&&depth;j++){const c=type[j];if(c==="(")depth++;if(c===")")depth--;if(c===":"&&depth===1&&colon<0)colon=j;}
+  if(colon<0)throw Error("Binder lacks colon");
+  names.push(...type.slice(i+1,colon).trim().split(/\s+/));i=j;
+ }
+ return names;
+}
+const fullTypes=[];
+for(let i=0;i<2;i++){
+ const f=target.interfaces[i],short=f.public_endpoint.split(".").at(-1),match=new RegExp("\\btheorem\\s+"+short+"\\b").exec(sourceTokens),start=match?match.index+match[0].length:-1,stop=source.indexOf(":=",start),type=start>=0?source.slice(start,stop).trim():"";
+ const split=examples[i].indexOf(":="),exampleType=examples[i].slice(0,split).trim(),application=examples[i].slice(split+2).trim(),names=binderNames(type);
+ check("complete compiled source public type "+i,norm(type)===norm(f.complete_public_type));
+ check("complete imported audit public type "+i,norm(exampleType)===norm(type));
+ check("exact ordered theorem application "+i,norm(application)===norm(f.ordered_application));
+ check("explicit binder count and names "+i,names.length===f.full_explicit_input_count&&eq(names,f.full_explicit_inputs));
+ check("fully qualified axiom query "+i,f.axiom_query==="#print axioms "+f.public_endpoint&&queries[i]===f.public_endpoint);
+ fullTypes.push({endpoint:f.public_endpoint,full_explicit_input_count:names.length,full_explicit_inputs:names,complete_source_type:type,complete_audit_type:exampleType,ordered_application:application,axiom_query:f.axiom_query});
+}
+check("exact33 plus8 =41",fullTypes.reduce((n,t)=>n+t.full_explicit_input_count,0)===41);
+const log=I["imported-type-audit-"+name+".log"].raw,axiomRows=[...log.matchAll(/'([^']+)' depends on axioms: \[([\s\S]*?)\]/g)].map(m=>({endpoint:m[1],axioms:m[2].split(",").map(x=>x.trim()).filter(Boolean)})),observed=Object.fromEntries(axiomRows.map(r=>[r.endpoint,r.axioms]));
+check("two exact permitted axiom lists",eq(axiomRows.map(r=>r.endpoint),target.endpoints)&&eq(observed,A.observed_axioms)&&axiomRows.every(r=>eq(r.axioms,["propext","Classical.choice","Quot.sound"])));
+check("no imported audit diagnostics or added axioms",!/\b(?:sorryAx|error|warning|failed|panic)\b/i.test(log)&&axiomRows.length===2);
+const ns="Direct196Nongrowth.FourteenEighteenNineSeventeenSevenOlder.",dataName="FourteenEighteenNineSeventeenSevenOlderData",actualName="ActualFourteenEighteenNineSeventeenSevenOlderData";
+const expectedLog=[
+ dataName+" : "+Array(8).fill("(Nat → Nat)").join(" → ")+" → "+Array(8).fill("Nat").join(" → ")+" → Prop",
+ actualName+" : Nat → Nat → (Nat → Nat) → Prop",
+ "physical_fourteen_eighteen_nine_seventeen_seven_older : ∀ (s r q p n m k h : Nat → Nat) (LS LR LQ LP LN LM LK LH : Nat), Admissible LS s → Admissible LR r → Admissible LQ q → Admissible LP p → Admissible LN n → Admissible LM m → Admissible LK k → PhysicalStep s r LS LR → PhysicalStep r q LR LQ → PhysicalStep q p LQ LP → PhysicalStep p n LP LN → PhysicalStep n m LN LM → PhysicalStep m k LM LK → PhysicalStep k h LK LH → 5 ≤ LH → Prefix h LH 14 18 9 → h 3 = 17 → "+dataName+" s r q p n m k h LS LR LQ LP LN LM LK LH",
+ "'"+ns+"physical_fourteen_eighteen_nine_seventeen_seven_older' depends on axioms: [propext, Classical.choice, Quot.sound]",
+ "actual_fourteen_eighteen_nine_seventeen_seven_older : ∀ (t L : Nat) (d : Nat → Nat), 5 ≤ L → Canonical (orbit 196 t) d L → 7 ≤ t → Prefix (columnSum d L) L 14 18 9 → columnSum d L 3 = 17 → "+actualName+" t L d",
+ "'"+ns+"actual_fourteen_eighteen_nine_seventeen_seven_older' depends on axioms: [propext, Classical.choice, Quot.sound]"
+].join("\n");
+check("entire audit type output and axiom output exact",norm(log)===norm(expectedLog));

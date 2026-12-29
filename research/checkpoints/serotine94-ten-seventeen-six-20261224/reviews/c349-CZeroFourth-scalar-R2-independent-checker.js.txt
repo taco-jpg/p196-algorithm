@@ -1,0 +1,86 @@
+function reviewCZeroR2(boxes, integrityCode) {
+ const U=eval(integrityCode),checks=[];
+ const check=(id,ok,detail=null)=>{checks.push({id,pass:!!ok,detail});if(!ok)throw Error(id);};
+ const expected=["old_source","new_source","conservation","audit","old_handoff","saved_console"];
+ check("exact_input_keys",U.eq(Object.keys(boxes),expected));
+ for(const k of expected){const b=boxes[k];check(k+".git",U.git(b.raw)===b.pin.blob);
+  check(k+".bytes",U.bytes(b.raw)===b.pin.bytes);check(k+".sha256",U.sha256(b.raw)===b.pin.sha256);}
+ const old=boxes.old_source.raw,next=boxes.new_source.raw,audit=boxes.audit.raw;
+ const inverse=JSON.parse(boxes.conservation.raw),H=JSON.parse(boxes.old_handoff.raw);
+ check("old_complete_source",inverse.old_complete_source===old);
+ check("new_complete_source",inverse.new_complete_source===next);
+ check("old_selected_pin",inverse.old.blob===boxes.old_source.pin.blob);
+ check("new_selected_pin",inverse.new.blob===boxes.new_source.pin.blob);
+ const r=inverse.replacement;
+ check("old_span_unique",old.split(r.old).length===2);
+ check("new_span_unique",next.split(r.new).length===2);
+ check("whole_forward",old.replace(r.old,r.new)===next);
+ check("whole_inverse",next.replace(r.new,r.old)===old);
+ const a=old.indexOf(r.old),b=next.indexOf(r.new);
+ check("same_span_position",a===b);
+ check("whole_prefix_literal",old.slice(0,a)===next.slice(0,b));
+ check("whole_suffix_literal",old.slice(a+r.old.length)===next.slice(b+r.new.length));
+ check("net538_bytes",U.bytes(next)-U.bytes(old)===538);
+ const marker="private theorem fourth_five_scalar";
+ const head=s=>{const x=s.indexOf(marker);return s.slice(x,s.indexOf(":= by",x));};
+ check("private_type_literal",head(old)===head(next));
+ const publicStart="\ntheorem physical_c_zero_fourth";
+ check("complete_public_suffix_literal",old.slice(old.indexOf(publicStart))===next.slice(next.indexOf(publicStart)));
+ const options=s=>[...s.matchAll(/^set_option .+$/gm)].map(x=>x[0]);
+ check("all_options_literal",U.eq(options(old),options(next)));
+ check("all_imports_literal",U.eq([...old.matchAll(/^import .+$/gm)].map(x=>x[0]),[...next.matchAll(/^import .+$/gm)].map(x=>x[0])));
+ check("no_unsafe_delta",!/(sorry|admit|native_decide|unsafe|axiom|set_option|import)/.test(r.new));
+ const starts=s=>[...s.matchAll(/^(?:private )?(?:def|theorem) (\S+)/gm)].map(x=>({name:x[1],start:x.index}));
+ const od=starts(old),nd=starts(next);check("all_seven_declarations_literal_names",U.eq(od.map(x=>x.name),nd.map(x=>x.name))&&nd.length===7);
+ for(const name of ["CZeroFourthData","FourteenEighteenNineSeventeenCZeroData","ActualFourteenEighteenNineSeventeenCZeroData"]){
+  const extract=(s,ds)=>{const i=ds.findIndex(x=>x.name===name);return s.slice(ds[i].start,i+1<ds.length?ds[i+1].start:s.length);};
+  check("whole_definition_literal."+name,extract(old,od)===extract(next,nd));
+ }
+ const names=H.full_interfaces.map(x=>x.name);
+ check("three_public_interfaces",names.length===3);
+ const compact=s=>s.replace(/\s+/g," ").trim();
+ const interfaces=[];
+ for(const row of H.full_interfaces){
+  const x=next.indexOf("theorem "+row.name),z=next.indexOf(":=",x);
+  const header=next.slice(x,z).trimEnd();
+  check("literal_full_header."+row.name,header===row.whole_public_header);
+  check("literal_full_audit."+row.name,audit.includes(row.whole_audit_example.trim()));
+  check("qualified_axiom_query."+row.name,audit.includes(row.axiom_query));
+  const binders=[...header.matchAll(/\(([^:()]*)\s*:/g)].flatMap(x=>x[1].trim().split(/\s+/));
+  check("full_arity."+row.name,binders.length===row.explicit_input_count);
+  check("binder_order."+row.name,U.eq(binders,row.ordered_inputs.map(x=>x.name)));
+  interfaces.push({name:row.qualified_name,explicit_inputs:binders.length,header,ordered_binders:binders,axiom_query:row.axiom_query});
+ }
+ check("full13_17_4",U.eq(interfaces.map(x=>x.explicit_inputs),[13,17,4]));
+ check("audit_original_pin",H.audit.blob===boxes.audit.pin.blob&&H.audit.bytes===boxes.audit.pin.bytes&&H.audit.sha256===boxes.audit.pin.sha256);
+ check("old_source_original_pin",H.source.blob===boxes.old_source.pin.blob);
+ check("historical_peer_null_literal",H.independent_new_source_review===null);
+ check("E_exhaustive_case_split",r.new.includes("show E = 0 ∨ E = 1"));
+ check("F_exhaustive_case_split",r.new.includes("show F = 0 ∨ F = 1"));
+ check("zero_case_modulus_bound",r.new.includes("Nat.mod_eq_of_lt (by omega)"));
+ check("one_zero_complete_tuple",r.new.includes("exact ⟨rfl, nine, rfl, zero⟩"));
+ check("no_new_parameter",head(next)===head(old));
+ const errors=boxes.saved_console.raw.split("\n").filter(x=>x.includes("error:"));
+ check("actual_measured_line30",errors.some(x=>x.includes("FourteenEighteenNineSeventeenCZeroFourth.lean:30:2: error: omega")));
+ check("saved_console_binding",inverse.actual_failure.console.blob===boxes.saved_console.pin.blob);
+ const outside=old.slice(0,a)+old.slice(a+r.old.length);
+ const assessments=[
+  {id:"E0",pass:true,scope:"symbolic",statement:"For E=0 and F≤1, (6+F)%10=6+F≥6; the other summand is nonnegative, contradicting output five."},
+  {id:"E1_F1",pass:true,scope:"symbolic",statement:"For E=1,F=1, the second summand is16%10=6, again contradicting output five."},
+  {id:"E1_F0_X",pass:true,scope:"symbolic",statement:"For E=1,F=0, output forces (X+1)%10=0. The high law0=(X+H)/10 gives X≤9, so X=9."},
+  {id:"E1_F0_H",pass:true,scope:"symbolic",statement:"The same high law with X=9 forces 9+H<10 and hence H=0. The returned four-field tuple has the unchanged type."}
+ ];
+ return{
+  schema:"R94_C349_CZEROFOURTH_SCALAR_R2_INDEPENDENT_SOURCE_DELTA_V1",
+  reviewer:"/root/verification_route",subject_author:"/root",status:"PASS_SOURCE_DELTA_NATIVE_PENDING",
+  genuine_independent_review:true,genuine_independent_source_delta_review:true,
+  all_checks_pass:true,check_count:checks.length,checks,assessment_count:assessments.length,assessments,
+  blocking_findings:[],subject_corrections:[],reviewed_source:boxes.new_source.pin,reviewed_audit:boxes.audit.pin,
+  reviewed_inverse:boxes.conservation.pin,reviewed_old_handoff:boxes.old_handoff.pin,
+  complete_inputs:Object.fromEntries(Object.entries(boxes).map(([k,v])=>[k,v.pin])),
+  interfaces,outside:{bytes:U.bytes(outside),sha256:U.sha256(outside)},
+  exact_inverse:true,scope:"One private scalar proof replacement and complete source/API/audit conservation. Unchanged source proofs and old intake/checker programs are not reexecuted.",
+  attribution:"VR authored the inherited GSeven supplier and some earlier metadata; this receipt independently reviews Root's new scalar delta only. Historical null source-peer fields remain literal.",
+  native:"NOT_RUN",strict_lint_execution:"NOT_RUN",accepted_proof_replays:0,prior_checker_reexecutions:0,original_endpoint_calls:0,opaque_payload_reads:0,ref_actions:0
+ };
+}

@@ -1,0 +1,69 @@
+(function intakeGSevenOriginal1(input,U){
+ const {boxes}=input,checks=[],eq=U.eq,clone=x=>JSON.parse(JSON.stringify(x));
+ function ok(label,value){checks.push({label,pass:!!value});if(!value)throw Error(label);}
+ for(const[name,b]of Object.entries(boxes)){
+  ok("whole input "+name,typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ }
+ const obj=k=>JSON.parse(boxes[k].raw),pin=k=>clone(boxes[k].pin);
+ const P=obj("publication"),I=obj("member_index"),Parts=obj("parts"),A=obj("acceptance"),K=obj("contract"),B=obj("old90"),Target=K.targets[0];
+ const source=boxes.source.raw,audit=boxes.audit.raw,stem=Target.name,module=Target.module;
+ const tuple=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&(!a.blob||!b.blob||a.blob===b.blob);
+ ok("exact original source run",P.run_id==="52599707461"&&P.source_commit==="46646a928bf8dfd60d9ae224eb1b4a2a1c8834e3"&&String(P.attempt)==="1");
+ ok("passed original target",A.status==="passed"&&A.module===module&&A.source_commit===P.source_commit&&A.run_id===P.run_id&&A.attempt==="1");
+ ok("source full target identity",eq(A.source,Target.source)&&eq(pin("source"),Target.source));
+ ok("audit full target identity",eq(A.imported_audit_source,Target.audit)&&eq(pin("audit"),Target.audit));
+ ok("two complete endpoint identities",eq(A.endpoints,Target.endpoints)&&Target.endpoints.length===2&&Target.full_explicit_inputs===41);
+ ok("strict source body",!/(^|\W)(sorry|admit|axiom|unsafe|native_decide)(\W|$)/m.test(source));
+ ok("same compiled object preserved",A.same_object_preserved===true&&A.accepted_dependency_rebuilds===0&&A.accepted_dependency_replays===0);
+ const norm=s=>s.replace(/\s+/g," ").trim();
+ for(const t of Target.interfaces){
+  ok("full type source "+t.public_endpoint,norm(source).includes(norm(t.complete_public_type)));
+  ok("full type audit "+t.public_endpoint,norm(audit).includes(norm(t.complete_public_type)));
+  ok("full application audit "+t.public_endpoint,norm(audit).includes(norm(t.ordered_application)));
+  ok("full argument count "+t.public_endpoint,t.full_explicit_inputs.length===t.full_explicit_input_count);
+  ok("axiom query "+t.public_endpoint,audit.includes(t.axiom_query));
+ }
+ const imports=source.split("\n").filter(x=>x.startsWith("import ")).map(x=>x.slice(7).trim());
+ ok("all direct imports literal",eq(imports,Target.imports)&&imports.every(x=>B.selected_original_order.includes(x)));
+ const stages={};
+ for(const[key,prefix]of [["compile","compile-"],["replay","official-replay-"],["audit_stage","imported-type-audit-"]]){
+  const rec=obj(key),log=boxes[key+"_log"],name=prefix+stem;
+  ok("original stage passed "+key,rec.stage===name&&rec.status==="passed"&&rec.returncode===0);
+  ok("original limits "+key,rec.wall_seconds_limit===1200&&rec.address_space_bytes===8589934592&&rec.stack_bytes===67108864&&eq(rec.cpu_affinity,[0])&&rec.elapsed_seconds>=0&&rec.elapsed_seconds<1200);
+  ok("original log matches "+key,tuple({bytes:rec.log_bytes,sha256:rec.log_sha256},log.pin));
+  ok("acceptance stage identity "+key,tuple(A.actual_stage_receipts[name+".json"],pin(key))&&tuple(A.actual_stage_receipts[name+".log"],log.pin));
+  if(key!=="replay")ok("exact strict flags "+key,eq(rec.command.slice(1,6),["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"]));
+  else ok("same module official replay",rec.command.length===2&&rec.command[0].endsWith("/lean4checker")&&rec.command[1]===module);
+  stages[key]={record_pin:pin(key),log_pin:pin(key+"_log"),record:rec};
+ }
+ const imported=obj("import_intake"),post=obj("postcheck"),outcome=obj("outcomes");
+ ok("original90 restoration passed",imported.status==="passed"&&imported.selected_original_count===90&&imported.accepted_dependency_rebuilds===0&&imported.accepted_dependency_replays===0);
+ ok("unchanged imported originals",post.status==="passed"&&post.canonical_active_tree_changed===false&&eq(imported.selected_modules,post.selected_modules)&&eq([...B.selected_original_order].sort(),[...imported.selected_modules].sort()));
+ ok("acceptance original intake identity",A.original_dependency_intake_sha256===imported.selected_bindings_sha256);
+ ok("official checker identity",eq(A.official_checker,obj("checker"))&&A.official_checker.source_commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f"&&A.official_checker.toolchain==="leanprover/lean4:v4.19.0");
+ ok("strict runtime4.19",obj("runtime").version==="Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)");
+ ok("failed batch retains only original1",eq(outcome.module_acceptances,["acceptance-"+stem+".json"])&&outcome.outcomes.GATE_OUTCOME==="failure"&&outcome.mathematical_acceptance_present===false);
+ const observed={};for(const m of boxes.audit_stage_log.raw.matchAll(/'([^']+)' depends on axioms:\s*\[([^\]]*)\]/g))observed[m[1]]=m[2].split(",").map(x=>x.trim()).filter(Boolean);
+ ok("whole actual axiom parse",eq(observed,A.observed_axioms)&&eq(Object.keys(observed).sort(),[...A.endpoints].sort()));
+ for(const [name,list]of Object.entries(observed))ok("permitted axioms "+name,list.every(x=>["propext","Classical.choice","Quot.sound"].includes(x)));
+ const rel=module.replaceAll(".","/"),members={source:"target-work/sources/"+rel+".lean",object:"target-work/objects/"+rel+".olean",audit_source:"target-work/audits/Audit_"+stem+".lean",audit_object:"target-work/audits/Audit_"+stem+".olean",acceptance:"acceptance-"+stem+".json"};
+ for(const [key,value]of Object.entries({source:Target.source,object:A.object,audit_source:Target.audit,audit_object:A.audit_object,acceptance:pin("acceptance")}))ok("actual archive original1 member "+key,!!I[members[key]]&&tuple(I[members[key]],value));
+ ok("original compile object path",obj("compile").command.at(-2).endsWith("/"+members.object)&&obj("compile").command.at(-1).endsWith("/"+members.source));
+ ok("same import search path",obj("compile").lean_path===obj("replay").lean_path&&obj("compile").lean_path===obj("audit_stage").lean_path);
+ ok("archive exact five parts",Parts.bytes===P.archive.bytes&&Parts.sha256===P.archive.sha256&&eq(Parts.parts,P.archive.parts)&&Parts.parts.length===5);
+ let offset=0;for(const [i,p]of Parts.parts.entries()){ok("archive offset "+i,p.index===i&&p.offset===offset&&p.bytes>0);offset+=p.bytes;}ok("complete archive byte span",offset===19498594&&offset===Parts.bytes);
+ const archiveId="c349-original91-GSeven-single-archive",oldRows=clone(B.module_members),newRows=clone(oldRows);
+ ok("old90 exact order",oldRows.length===90&&eq(oldRows.map(x=>x.module),B.selected_original_order));
+ for(const row of newRows)for(const k of ["source","object","trace"]){if(!row[k])continue;ok("old original preserved in new archive "+row.module+" "+k,!!I[row[k].member]&&tuple(I[row[k].member],row[k]));row[k].archive_id=archiveId;}
+ newRows.push({module,source:{archive_id:archiveId,member:members.source,...I[members.source],blob:Target.source.blob},object:{archive_id:archiveId,member:members.object,...I[members.object]},trace:null});
+ ok("one distinct addition",!B.selected_original_order.includes(module)&&new Set(newRows.map(x=>x.module)).size===91);
+ const objects=Object.keys(I).filter(x=>x.startsWith("target-work/objects/")&&x.endsWith(".olean"));
+ ok("archive exact91 proof objects",objects.length===91&&eq(objects.sort(),newRows.map(x=>x.object.member).sort()));
+ const physical=obj("physical");
+ for(const p of physical.pins){const r=physical.rows[p.path];ok("ordinary Git evidence path "+p.path,!!r&&r.sha===p.blob&&r.size===p.bytes&&r.type==="blob"&&r.mode==="100644");}
+ const archive={id:archiveId,format:"tar.gz",bytes:Parts.bytes,sha256:Parts.sha256,parts:Parts.parts.map(p=>({path:p.path,blob:p.blob_sha,bytes:p.bytes,sha256:p.sha256,index:p.index,offset:p.offset})),parts_manifest:pin("parts"),member_index:pin("member_index"),publication:pin("publication"),original_source_commit:A.source_commit,original_run_id:A.run_id,original_attempt:A.attempt,original_evidence_commit:physical.commit,archive_payload_acquired_during_preparation:false,accepted_proof_processes:0};
+ const record={module,source:Target.source,audit:Target.audit,complete_source:source,complete_audit:audit,historical_target_descriptor:Target,interfaces:Target.interfaces,endpoints:A.endpoints,full_explicit_inputs:41,direct_imports:imports,object:A.object,audit_object:A.audit_object,members,acceptance_pin:pin("acceptance"),original_raw_receipt:A,actual_stage_records:stages,observed_axioms:observed,status:"ORIGINAL_STRICT_STAGES_PASSED_RESTORE_ONLY"};
+ const receipt={schema:"R94_C349_GSEVEN_ORIGINAL1_ROOT_INTAKE_V1",author:"root",status:"ORIGINAL_NATIVE_ACCEPTED_PROVIDER_REVIEW_PENDING",all_checks_pass:true,check_count:checks.length,checks,input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),original_run:{source_commit:A.source_commit,run_id:A.run_id,attempt:A.attempt,evidence_commit:physical.commit},accepted_modules:1,accepted_endpoints:2,full_explicit_inputs:41,record,archive,whole_batch_accepted:false,later_targets_unrun:10,first_failed_target:K.targets[1].module,canonical_active_integration:"SEPARATE_GATE_REQUIRED",independent_review:null,original_endpoints_recalled:0,opaque_acquisitions:0,new_Lean_processes:0,p196:"UNRESOLVED"};
+ const projection={schema:"R94_C349_GSEVEN_ORIGINAL91_RESTORATION_PROJECTION_V1",author:"root",status:"ORIGINAL91_METADATA_BOUND_INDEPENDENT_REVIEW_PENDING",historical90_binding:pin("old90"),historical90_complete_raw:boxes.old90.raw,historical90_module_members:oldRows,selected_original_order:newRows.map(x=>x.module),module_members:newRows,archives:[archive],new_original1:record,raw_intakes:clone(B.raw_intakes),historical_selected_provider:clone(B.selected_provider),historical_selected_provider_review:clone(B.selected_provider_review),trace_count:newRows.filter(x=>x.trace).length,source_object_members:182,original_objects:91,strict_original_records_added:1,old_source_object_tuples_literal:true,old90_archive_id_change_only:true,source_originals_recompiled:0,original_objects_replayed:0,opaque_acquisitions:0,genuine_independent_review:null,new_global_provider154:"NOT_CONSTRUCTED_BY_THIS_SCOPE",p196:"UNRESOLVED"};
+ return{receipt,projection,check_count:checks.length,all_checks_pass:true};
+})
