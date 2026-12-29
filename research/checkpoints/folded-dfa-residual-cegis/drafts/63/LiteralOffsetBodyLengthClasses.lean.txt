@@ -1,0 +1,138 @@
+import LiteralOffsetBodyCardinality
+namespace Fusion196.LiteralOffsetBodyLengthClasses
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralNormalizedTrimLedger Fusion196.LiteralTwoPhaseTailAlias
+open Fusion196.LiteralOffsetBodyTrace Fusion196.LiteralOffsetBodyAlias Fusion196.LiteralOffsetBodyCardinality
+open Fusion196.LiteralPhaseAliasRows Fusion196.LiteralPhaseAliasImmediate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- For a in the six allowed offset alphabets, the fixed last
+anchored output is NOT the next stable symbol at either phase.
+Exact exclusions are a=6 at x6 and a=3 at x12. -/
+theorem marker_anchor_nonstable (a x : Nat)
+    (ha : 1≤a) (ha' : a≤8) (ha3 : a≠3) (ha6 : a≠6)
+    (hx : x=6∨x=12) :
+    x%10+(a+x/10)%10≠toggleSix x := by
+  rcases hx with rfl|rfl <;> simp [toggleSix] <;> omega
+
+/-- Entire original anchored growth left output retained:
+no normalized trailing copy can be trimmed across this exact
+marker-family anchor. This is stronger than assuming source
+canonicality; it follows from the original emitted last digit. -/
+theorem marker_body_zero_trim (C : LimitCap) (hc : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1)
+    (T : List Nat) (b a q : Nat) (r : List Nat)
+    (he : C.left=T++[b]++q::r) (ha : 1≤a) (ha' : a≤8)
+    (ha3 : a≠3) (ha6 : a≠6) (hq : OffsetLetter a q)
+    (hr : OffsetBody a r) (hb' : b≠9) :
+    leftTrim C=0 ∧ (normAdvance C).left=(advance C).left := by
+  obtain ⟨s,z,hseg,hhi,hout⟩ := growth_offset_body_exact C hc hs hg T b a q r he ha ha' hq hr hb'
+  have hhead : (advance C).left.reverse.head?=some (C.symbol%10+(a+C.symbol/10)%10) := by
+    rw [hout]
+    simp [List.reverse_append]
+  have hn : (advance C).left.reverse.head?≠some (advance C).symbol := by
+    rw [hhead,(advance_cert C hc hs).toggle]
+    exact fun hh=>marker_anchor_nonstable a C.symbol ha ha' ha3 ha6 hs (Option.some.inj hh)
+  have hstrip := stripHead_unchanged (advance C).symbol (advance C).left.reverse hn
+  constructor
+  · unfold leftTrim
+    rw [hstrip]
+  · unfold normAdvance normalize
+    rw [hstrip]
+    simp
+
+/-- Exact normalized output LEFT length on physically legal
+parameter-uniform marker caps. A positive body slot vector is
+retained in full, so output length increases by exactly one. -/
+theorem marker_norm_left_length (T : List Nat) (b a x : Nat) (B : List Nat)
+    (hx : x=6∨x=12) (hpre : PrefixValid (T++[b]))
+    (ha : 1≤a) (ha' : a≤8) (ha3 : a≠3) (ha6 : a≠6)
+    (hb' : b≠9) (hg : T.reverse.foldl carryStep (b/10)=1)
+    (hB : OffsetBody a B) (hpos : 0<B.length) :
+    (normLeftUpdate (T++[b]++B,x)).1.length=T.length+B.length+2 := by
+  cases B with
+  | nil => simp at hpos
+  | cons q r =>
+    let C := offsetBodyCap T b (q::r) x
+    have hx' : x≤18 := by rcases hx with rfl|rfl <;> decide
+    have hc := offset_body_cap_physical T b a x (q::r) hpre ha ha' hB hx'
+    have hs : StableSix C := hx
+    have hq := hB q (by simp)
+    have hr : OffsetBody a r := fun z hz=>hB z (by simp [hz])
+    have hclock := offset_body_clock T b a x q r hx ha ha' (prefix_last_bound T b hpre) hb' hq hr
+    have hgC := sample_overflow_left_clock C hc hs
+    change sampleOverflow C=leftClock (T++[b]++q::r) x at hgC
+    rw [hclock,hg] at hgC
+    have ht := (marker_body_zero_trim C hc hs hgC T b a q r rfl ha ha' ha3 ha6 hq hr hb').1
+    have hl := left_trim_balance C hc hs
+    rw [ht,Nat.add_zero] at hl
+    change (normAdvance C).left.length=(T++[b]++q::r).length+1 at hl
+    have hp := normAdvance_left_project C hc hs
+    change leftState (normAdvance C)=normLeftUpdate (T++[b]++q::r,x) at hp
+    rw [←hp]
+    change (normAdvance C).left.length=T.length+(q::r).length+2
+    simp at hl ⊢
+    omega
+
+/-- RESTRICTED exact structural classification: for the shared
+prefix/alphabet family, a merge at EITHER chosen stable phase
+holds iff source marker-body lengths are equal. Different
+body lengths cannot alias here; no assertion about arbitrary
+left words or about distinction by original BadWord tests. -/
+theorem marker_merge_iff_length (T : List Nat) (b a x : Nat) (B E : List Nat)
+    (hx : x=6∨x=12) (hpre : PrefixValid (T++[b]))
+    (ha : 1≤a) (ha' : a≤8) (ha3 : a≠3) (ha6 : a≠6)
+    (hb' : b≠9) (hg : T.reverse.foldl carryStep (b/10)=1)
+    (hB : OffsetBody a B) (hE : OffsetBody a E)
+    (hBpos : 0<B.length) (hEpos : 0<E.length) :
+    LeftMergeAt (T++[b]++B) (T++[b]++E) x ↔ B.length=E.length := by
+  constructor
+  · intro h
+    have h1 := marker_norm_left_length T b a x B hx hpre ha ha' ha3 ha6 hb' hg hB hBpos
+    have h2 := marker_norm_left_length T b a x E hx hpre ha ha' ha3 ha6 hb' hg hE hEpos
+    have he := congrArg (fun q : List Nat×Nat=>q.1.length) h.2
+    change (normLeftUpdate (T++[b]++B,x)).1.length=(normLeftUpdate (T++[b]++E,x)).1.length at he
+    omega
+  · intro h
+    exact growth_alias_is_merge _ _ _ (offset_body_alias_at T b a x B E hx hpre ha ha' hb' hg hB hE hBpos h)
+
+theorem marker_joint_merge_iff_length (T : List Nat) (b a : Nat) (B E : List Nat)
+    (hpre : PrefixValid (T++[b]))
+    (ha : 1≤a) (ha' : a≤8) (ha3 : a≠3) (ha6 : a≠6)
+    (hb' : b≠9) (hg : T.reverse.foldl carryStep (b/10)=1)
+    (hB : OffsetBody a B) (hE : OffsetBody a E)
+    (hBpos : 0<B.length) (hEpos : 0<E.length) :
+    (LeftMergeAt (T++[b]++B) (T++[b]++E) 6 ∧ LeftMergeAt (T++[b]++B) (T++[b]++E) 12) ↔
+      B.length=E.length := by
+  have h6 := marker_merge_iff_length T b a 6 B E (Or.inl rfl) hpre ha ha' ha3 ha6 hb' hg hB hE hBpos hEpos
+  have h12 := marker_merge_iff_length T b a 12 B E (Or.inr rfl) hpre ha ha' ha3 ha6 hb' hg hB hE hBpos hEpos
+  rw [h6,h12]
+  simp
+
+/-- Exact class index for arbitrary members of the enumerated
+families of positive (possibly unequal) lengths m,n. Within
+this fixed common prefix and alphabet, two-phase structural
+merge classes split precisely by m=n. This is NOT a DFA
+distinguishability or finite conflict graph quotient result. -/
+theorem marker_class_merge_iff_index (T : List Nat) (b a m n : Nat)
+    (hpre : PrefixValid (T++[b]))
+    (ha : 1≤a) (ha' : a≤8) (ha3 : a≠3) (ha6 : a≠6)
+    (hb' : b≠9) (hg : T.reverse.foldl carryStep (b/10)=1) (hm : 0<m) (hn : 0<n)
+    (p q : List Nat) (hp : p∈offsetLeftClass T b a m) (hq : q∈offsetLeftClass T b a n) :
+    (LeftMergeAt p q 6 ∧ LeftMergeAt p q 12) ↔ m=n := by
+  obtain ⟨B,hBlen,hB,rfl⟩ := (offset_class_spec T b a m p).mp hp
+  obtain ⟨E,hElen,hE,rfl⟩ := (offset_class_spec T b a n q).mp hq
+  rw [marker_joint_merge_iff_length T b a B E hpre ha ha' ha3 ha6 hb' hg hB hE
+    (by omega) (by omega),hBlen,hElen]
+
+#print axioms marker_anchor_nonstable
+#print axioms marker_body_zero_trim
+#print axioms marker_norm_left_length
+#print axioms marker_merge_iff_length
+#print axioms marker_joint_merge_iff_length
+#print axioms marker_class_merge_iff_index
+end Fusion196.LiteralOffsetBodyLengthClasses
