@@ -1,0 +1,317 @@
+import HighCycle
+
+/-! Equal idempotent actions for adjacent high-column intervals of a
+single actual row. No recurrence of an infinite decimal subword is used. -/
+namespace Fusion196.HighIntervals
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.HighCycle Fusion196.ProductiveRank Fusion196.UniversalProfiles
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 3500000
+
+def Rising (n : Nat) (P : Nat → Prop) (g : Nat → Nat) : Prop :=
+  (∀ i, i < n → P (g i)) ∧ ∀ i j, i < j → j < n → g i < g j
+
+def Many (P : Nat → Prop) (n : Nat) := ∃ g, Rising n P g
+
+private theorem interval (n : Nat) : Many (fun i => i < n) n :=
+  ⟨id,fun _ hi => hi,fun _ _ hij _ => hij⟩
+
+def adjoinHead {α : Type} (a : α) (g : Nat → α) : Nat → α
+  | 0 => a
+  | i+1 => g i
+
+private theorem put {P : Nat → Prop} {n a : Nat} {g : Nat → Nat}
+    (ha : P a) (h : Rising n (fun i => P i ∧ a < i) g) :
+    Rising (n+1) P (adjoinHead a g) := by
+  constructor
+  · intro i hi
+    cases i with
+    | zero => exact ha
+    | succ i => exact (h.1 i (by omega)).1
+  · intro i j hi hj
+    cases j with
+    | zero => omega
+    | succ j =>
+      cases i with
+      | zero => exact (h.1 j (by omega)).2
+      | succ i => exact h.2 i j (by omega) (by omega)
+
+private theorem pop {P : Nat → Prop} {n : Nat} (h : Many P (n+1)) :
+    ∃ a, P a ∧ Many (fun i => P i ∧ a < i) n := by
+  obtain ⟨g,hg⟩ := h
+  exact ⟨g 0,hg.1 0 (by omega),fun i => g (i+1),
+    fun i hi => ⟨hg.1 _ (by omega),hg.2 0 _ (by omega) (by omega)⟩,
+    fun i j hij hj => hg.2 _ _ (by omega) (by omega)⟩
+
+private theorem weaken {P Q : Nat → Prop} {n : Nat} (h : Many P n)
+    (f : ∀ i, P i → Q i) : Many Q n := by
+  obtain ⟨g,hg⟩ := h
+  exact ⟨g,fun i hi => f _ (hg.1 i hi),hg.2⟩
+
+private theorem empty (P : Nat → Prop) : Many P 0 :=
+  ⟨id,fun i hi => by omega,fun i j hi hj => by omega⟩
+
+private theorem split_many (a b : Nat) (P Q : Nat → Prop)
+    (h : Many (fun i => P i ∨ Q i) (a+b)) : Many P a ∨ Many Q b := by
+  induction a generalizing b P Q with
+  | zero => exact Or.inl (empty P)
+  | succ a ih =>
+    induction b generalizing P Q with
+    | zero => exact Or.inr (empty Q)
+    | succ b jh =>
+      obtain ⟨x,hx,ht⟩ := pop (n := a+(b+1)) (P := fun i => P i ∨ Q i)
+        (by rw [show a+(b+1)+1 = (a+1)+(b+1) by omega]; exact h)
+      rcases hx with hp|hq
+      · have hs := ih (b+1) (fun i => P i ∧ x < i) Q
+          (weaken ht (fun _ z => z.1.elim (fun h => Or.inl ⟨h,z.2⟩) Or.inr))
+        rcases hs with ⟨g,hg⟩ | hq
+        · exact Or.inl ⟨_,put hp hg⟩
+        · exact Or.inr hq
+      · have ht' : Many (fun i => P i ∨ Q i ∧ x < i) (a+1+b) := by
+          rw [show a+1+b = a+(b+1) by omega]
+          exact weaken ht (fun _ z => z.1.elim Or.inl (fun h => Or.inr ⟨h,z.2⟩))
+        rcases jh P (fun i => Q i ∧ x < i) ht' with hp|⟨g,hg⟩
+        · exact Or.inl hp
+        · exact Or.inr ⟨_,put hq hg⟩
+
+variable {α : Type}
+
+private theorem select (xs : List α) (f : Nat → α) (m : Nat)
+    (P : Nat → Prop) (h : Many P (xs.length*m+1)) (hc : ∀ i, P i → f i ∈ xs) :
+    ∃ a ∈ xs, Many (fun i => P i ∧ f i = a) m := by
+  induction xs generalizing P with
+  | nil =>
+    obtain ⟨g,hg⟩ := h
+    have := hc _ (hg.1 0 (by omega))
+    simp at this
+  | cons a xs ih =>
+    have h' : Many (fun i => (P i ∧ f i = a) ∨ (P i ∧ f i ∈ xs))
+        (m+(xs.length*m+1)) := by
+      rw [show m+(xs.length*m+1) = (a::xs).length*m+1 by
+        rw [List.length_cons,Nat.succ_mul]; omega]
+      exact weaken h (fun i hi => (List.mem_cons.mp (hc i hi)).elim
+        (fun he => Or.inl ⟨hi,he⟩) (fun he => Or.inr ⟨hi,he⟩))
+    rcases split_many m (xs.length*m+1) _ _ h' with ha|hs
+    · exact ⟨a,List.mem_cons_self,ha⟩
+    obtain ⟨b,hb,ht⟩ := ih (fun i => P i ∧ f i ∈ xs) hs (fun _ hi => hi.2)
+    exact ⟨b,List.mem_cons_of_mem _ hb,weaken ht (fun _ hi => ⟨hi.1.1,hi.2⟩)⟩
+
+def size (r : Nat) : Nat → Nat
+  | 0 => 0
+  | n+1 => r * size r n + 2
+
+private theorem fan (xs : List α) (c : Nat → Nat → α) (hc : ∀ i j, c i j ∈ xs)
+    (n : Nat) (P : Nat → Prop) (h : Many P (size xs.length n)) :
+    ∃ g, Rising n P g ∧ ∃ a : Nat → α, (∀ i, i < n → a i ∈ xs) ∧
+      ∀ i j, i < j → j < n → c (g i) (g j) = a i := by
+  induction n generalizing P with
+  | zero => exact ⟨id,⟨fun i hi => by omega,fun i j hi hj => by omega⟩,
+      fun _ => c 0 0,fun i hi => by omega,fun i j hi hj => by omega⟩
+  | succ n ih =>
+    obtain ⟨x,hx,ht⟩ := pop (n := xs.length*size xs.length n+1) (P := P) h
+    obtain ⟨b,hb,hs⟩ := select xs (c x) (size xs.length n)
+      (fun i => P i ∧ x < i) ht (fun i _ => hc x i)
+    obtain ⟨g,hg,a,ha,he⟩ := ih _ hs
+    have hbase : Rising n (fun i => P i ∧ x < i) g :=
+      ⟨fun i hi => (hg.1 i hi).1,hg.2⟩
+    refine ⟨_,put hx hbase,adjoinHead b a,?_,?_⟩
+    · intro i hi
+      cases i with
+      | zero => exact hb
+      | succ i => exact ha i (by omega)
+    · intro i j hi hj
+      cases j with
+      | zero => omega
+      | succ j =>
+        cases i with
+        | zero => exact (hg.1 j (by omega)).2
+        | succ i => exact he i j (by omega) (by omega)
+
+theorem monochrome (xs : List α) (c : Nat → Nat → α) (hc : ∀ i j, c i j ∈ xs)
+    (m : Nat) : ∃ g, Rising m (fun i => i < size xs.length (xs.length*m+1)) g ∧
+      ∃ a, ∀ i j, i < j → j < m → c (g i) (g j) = a := by
+  obtain ⟨g,hg,f,hf,he⟩ := fan xs c hc (xs.length*m+1) _ (interval _)
+  obtain ⟨a,_,p,hp⟩ := select xs f m _ (interval _) hf
+  refine ⟨fun i => g (p i),⟨fun i hi => hg.1 _ (hp.1 i hi).1,?_⟩,a,?_⟩
+  · intro i j hi hj
+    exact hg.2 _ _ (hp.2 i j hi hj) (hp.1 j hj).1
+  · intro i j hi hj
+    exact (he _ _ (hp.2 i j hi hj) (hp.1 j hj).1).trans (hp.1 i (by omega)).2
+
+theorem profile_app (k : Nat) (x y : Block) (r : Table19 k) (i : Fin k) :
+    profile k (x ++ y) r i = profile k y r (profile k x r i) := by
+  have aux (w : Block) (f : Profile k) :
+      w.foldl update f r i = profile k w r (f r i) := by
+    induction w generalizing f i with
+    | nil => rfl
+    | cons a w ih =>
+      rw [List.foldl_cons,ih]
+      unfold profile
+      rw [List.foldl_cons]
+      exact (ih (f r i) (update (emptyProfile k) a)).symm
+  unfold profile
+  rw [List.foldl_append]
+  exact aux _ _
+
+theorem profile_congr (k : Nat) {x y v w : Block}
+    (h : profile k x = profile k y) (g : profile k v = profile k w) :
+    profile k (x ++ v) = profile k (y ++ w) := by
+  funext r i
+  rw [profile_app,profile_app,h,g]
+
+def Stable {k : Nat} (a : Profile k) : Prop :=
+  ∀ r i, a r (a r i) = a r i
+
+theorem equal_products {k : Nat} {a : Profile k} (ha : Stable a)
+    (ws : List Block) (hws : ws ≠ []) (h : ∀ w ∈ ws, profile k w = a) :
+    profile k ws.flatten = a := by
+  induction ws with
+  | nil => exact False.elim (hws rfl)
+  | cons w ws ih =>
+    have hw := h w List.mem_cons_self
+    by_cases ht : ws = []
+    · subst ws
+      simpa using hw
+    have he := ih ht (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    rw [List.flatten_cons]
+    funext r i
+    rw [profile_app,hw,he]
+    exact ha r i
+
+private theorem pick_prefix (w : Block) (n : Nat) (hn : n ≤ mass high w) :
+    ∃ p z : Block, w = p ++ z ∧ mass high p = n := by
+  induction w generalizing n with
+  | nil =>
+    have he : n = 0 := by simp [mass] at hn; omega
+    exact ⟨[],[],rfl,he.symm⟩
+  | cons a w ih =>
+    by_cases h : n = 0
+    · exact ⟨[],a::w,rfl,h.symm⟩
+    rw [mass] at hn
+    have := high_le a
+    obtain ⟨p,z,he,hp⟩ := ih (n-high a) (by omega)
+    exact ⟨a::p,z,by rw [he,List.cons_append],by rw [mass,hp]; omega⟩
+
+private theorem between {p q x y : Block}
+    (h : p ++ x = q ++ y) (hm : mass high p < mass high q) :
+    p ++ q.drop p.length = q := by
+  induction p generalizing q with
+  | nil => simp
+  | cons a p ih =>
+    cases q with
+    | nil => simp [mass] at hm
+    | cons b q =>
+      simp only [List.cons_append,List.cons.injEq] at h
+      obtain ⟨rfl,h⟩ := h
+      rw [mass,mass] at hm
+      change a :: (p ++ q.drop p.length) = a :: q
+      rw [ih h (by omega)]
+
+def Band {k : Nat} (w : Block) (m H : Nat) (a : Profile k)
+    (p z : Nat → Block) : Prop :=
+  (∀ i, i < m → w = p i ++ z i) ∧
+  ∀ i j, i < j → j < m →
+    ∃ x, p j = p i ++ x ∧ H < mass high x ∧ profile k x = a
+
+/-- Every pair of selected cuts supports the same nonempty high action. -/
+theorem frequent (k : Nat) (hk : 0 < k) (m H start : Nat) :
+    ∃ t, start ≤ t ∧ ∃ a : Profile k, ∃ p z, Band (atTime t).pairs (m+3) H a p z := by
+  obtain ⟨xs,hxs⟩ := listed_profile k hk
+  let n := size xs.length (xs.length*(m+3)+1)
+  obtain ⟨t,ht,hw⟩ := heavy_after ((H+1)*n) start
+  let w := (atTime t).pairs
+  have pick (i : Nat) : ∃ p z : Block, w = p ++ z ∧ mass high p = (H+1)*min i n :=
+    pick_prefix w _ (Nat.le_trans (Nat.mul_le_mul_left _ (Nat.min_le_right i n)) (Nat.le_of_lt hw))
+  let P := fun i => Classical.choose (pick i)
+  let Z := fun i => Classical.choose (Classical.choose_spec (pick i))
+  have spec (i : Nat) : w = P i ++ Z i ∧ mass high (P i) = (H+1)*min i n :=
+    Classical.choose_spec (Classical.choose_spec (pick i))
+  let C := fun i j => profile k ((P j).drop (P i).length)
+  obtain ⟨g,hg,a,ha⟩ := monochrome xs C (fun _ _ => hxs _) (m+3)
+  refine ⟨t,ht,a,fun i => P (g i),fun i => Z (g i),fun i _ => (spec _).1,?_⟩
+  intro i j hij hj
+  have hi : g i ≤ n := Nat.le_of_lt (hg.1 i (by omega))
+  have hj' : g j ≤ n := Nat.le_of_lt (hg.1 j hj)
+  have h1 := (spec (g i)).2
+  have h2 := (spec (g j)).2
+  rw [Nat.min_eq_left hi] at h1
+  rw [Nat.min_eq_left hj'] at h2
+  have hd := Nat.mul_le_mul_left (H+1) (hg.2 i j hij hj)
+  rw [Nat.mul_succ] at hd
+  have hm : mass high (P (g i)) + H < mass high (P (g j)) := by omega
+  have hb := between ((spec (g i)).1.symm.trans (spec (g j)).1) (by omega)
+  refine ⟨_,hb.symm,?_,ha i j hij hj⟩
+  have hh := congrArg (mass high) hb
+  rw [mass_app] at hh
+  omega
+
+theorem stable_of_band {k m H : Nat} {w : Block} {a : Profile k} {p z : Nat → Block}
+    (h : Band w (m+3) H a p z) : Stable a := by
+  obtain ⟨x,hx,_,ex⟩ := h.2 0 1 (by omega) (by omega)
+  obtain ⟨y,hy,_,ey⟩ := h.2 1 2 (by omega) (by omega)
+  obtain ⟨v,hv,_,ev⟩ := h.2 0 2 (by omega) (by omega)
+  rw [hx,List.append_assoc] at hy
+  have hev : x ++ y = v := List.append_cancel_left (hy.symm.trans hv)
+  intro r i
+  have he := profile_app k x y r i
+  rw [ex,ey,hev,ev] at he
+  exact he.symm
+
+theorem stable_high_intervals (k : Nat) (hk : 0 < k) (m H start : Nat) :
+    ∃ t, start ≤ t ∧ ∃ a : Profile k, ∃ p z, Band (atTime t).pairs (m+3) H a p z ∧
+      Stable a ∧
+      ∀ i j, i < j → j < m+3 → ∀ ws : List Block, ws ≠ [] →
+        (∀ w ∈ ws, profile k w = a) →
+        profile k (p i ++ ws.flatten ++ z j) = profile k (atTime t).pairs := by
+  obtain ⟨t,ht,a,p,z,h⟩ := frequent k hk m H start
+  have hs := stable_of_band h
+  refine ⟨t,ht,a,p,z,h,hs,?_⟩
+  intro i j hij hj ws hn hw
+  obtain ⟨x,hx,_,he⟩ := h.2 i j hij hj
+  rw [h.1 j hj,hx]
+  exact profile_congr _ (profile_congr _ rfl ((equal_products hs ws hn hw).trans he.symm)) rfl
+
+
+theorem mixed_accepted (k : Nat) (hk : 0 < k) (m H start : Nat) :
+    ∃ t, start ≤ t ∧ ∃ a : Profile k, ∃ p z, Band (atTime t).pairs (m+3) H a p z ∧
+      Stable a ∧ ∀ i j, i < j → j < m+3 →
+      ∀ ws : List Block, ws ≠ [] → (∀ w ∈ ws, profile k w = a ∧ Legal w) →
+      ∀ M : DFA k, Closed M → M.accepts ⟨[7],some 18⟩ →
+        M.accepts ⟨p i ++ ws.flatten ++ z j,(atTime t).center⟩ := by
+  obtain ⟨t,ht,a,p,z,h,hs,he⟩ := stable_high_intervals k hk m H start
+  refine ⟨t,ht,a,p,z,h,hs,?_⟩
+  intro i j hij hj ws hn hw M hc hi
+  have hg : BoundedLetters (atTime t) :=
+    fold_bounded (CarryHistory.iterPairs_admissible initialColumns 3 t initial_ok)
+  have hp : Legal (p i) := by
+    intro b hb
+    apply hg b
+    rw [h.1 i (by omega)]
+    exact List.mem_append.mpr (Or.inl hb)
+  have hz : Legal (z j) := by
+    intro b hb
+    apply hg b
+    rw [h.1 j hj]
+    exact List.mem_append.mpr (Or.inr hb)
+  have hv : Legal ws.flatten := by
+    intro b hb
+    obtain ⟨w,hw',hb'⟩ := List.mem_flatten.mp hb
+    exact (hw w hw').2 b hb'
+  refine transfer M hg ?_ ⟨(he i j hij hj ws hn (fun w h' => (hw w h').1)).symm,rfl⟩
+    (accepted_atTime hc hi t)
+  intro b hb
+  rcases List.mem_append.mp hb with h1 | h2
+  · exact (List.mem_append.mp h1).elim (hp b) (hv b)
+  · exact hz b h2
+
+#print axioms monochrome
+#print axioms profile_app
+#print axioms equal_products
+#print axioms frequent
+#print axioms stable_of_band
+#print axioms stable_high_intervals
+#print axioms mixed_accepted
+end Fusion196.HighIntervals
