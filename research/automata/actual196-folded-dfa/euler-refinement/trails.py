@@ -1,6 +1,7 @@
 """Search Euler trails of actual projected factor streams."""
 import argparse
 from collections import defaultdict
+from dataclasses import dataclass
 import heapq
 import json
 from pathlib import Path
@@ -11,6 +12,27 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/"monitor-refinement"))
 from suffix_search import edge_path, fold, ordinary, projection, step
 from window_bound import orbit
+
+
+@dataclass(slots=True,eq=False)
+class Trace:
+    parent: "Trace | None" = None
+    chunk: tuple = ()
+    length: int = 0
+
+    def __len__(self):
+        return self.length
+
+    def add(self, *words):
+        return Trace(self,words,self.length+len(words))
+
+    def words(self):
+        pieces=[]
+        node=self
+        while node:
+            pieces.append(node.chunk)
+            node=node.parent
+        return tuple(word for chunk in reversed(pieces) for word in chunk)
 
 
 def euler(graph, start, recipe):
@@ -55,7 +77,8 @@ def trails(table, word, order, phase, prefix, suffix, count, recipe):
             yield result
 
 
-def search(table, terms, depth, order, phase, prefix, suffix, count, seed, cap, width, walk, dive=0):
+def search(table, terms, depth, order, phase, prefix, suffix, count, seed, cap, width, walk,
+           dive=0, neighbors=trails):
     recipe=random.Random(seed)
     queue=[]
     reached=set()
@@ -79,11 +102,11 @@ def search(table, terms, depth, order, phase, prefix, suffix, count, seed, cap, 
         heapq.heappush(queue,(*cost,word,index,path))
 
     for index,word in enumerate(orbit(terms)):
-        push(word,index,())
+        push(word,index,Trace())
     while queue and expanded<cap:
         _,_,_,current,index,path=heapq.heappop(queue)
         expanded+=1
-        for alias in trails(table,current,order,phase,prefix,suffix,count,recipe):
+        for alias in neighbors(table,current,order,phase,prefix,suffix,count,recipe):
             tested+=1
             value=ordinary(alias)
             first=step(value)
@@ -93,13 +116,13 @@ def search(table, terms, depth, order, phase, prefix, suffix, count, seed, cap, 
                 literal=str(end)
                 if literal==literal[::-1]:
                     return dict(**args,result="REFUTED",tested=tested,expanded=expanded,
-                                reached=len(reached),index=index,path=path+(alias,),
+                                reached=len(reached),index=index,path=path.add(alias).words(),
                                 steps=distance,palindrome=literal)
                 if dive:
                     history.append(end)
                 end=step(end)
             if walk:
-                push(fold(first),index,path+(alias,))
+                push(fold(first),index,path.add(alias))
             if dive:
                 choices=[]
                 for offset in (3,7,15,23,31,47):
@@ -108,9 +131,9 @@ def search(table, terms, depth, order, phase, prefix, suffix, count, seed, cap, 
                         choices.append((priority(dest,path),offset,dest))
                 for _,offset,dest in sorted(choices)[:dive]:
                     bridge=tuple(fold(n) for n in history[:offset])
-                    push(dest,index,path+(alias,)+bridge)
+                    push(dest,index,path.add(alias,*bridge))
         if walk and path:
-            push(fold(step(ordinary(current))),index,path+(current,))
+            push(fold(step(ordinary(current))),index,path.add(current))
     return dict(**args,result="BOUNDED" if queue else "FINITE_QUEUE_EMPTY",
                 tested=tested,expanded=expanded,reached=len(reached))
 
