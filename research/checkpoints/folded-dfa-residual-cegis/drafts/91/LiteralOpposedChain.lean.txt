@@ -1,0 +1,137 @@
+import LiteralOpposedConcat
+namespace Fusion196.LiteralOpposedChain
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralRightRunSkeleton
+open Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralCanonicalCountConcat
+open Fusion196.LiteralCofinalRightSkeleton Fusion196.LiteralCanonicalBirthLoss
+open Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedConcat
+set_option autoImplicit false
+set_option Elab.async false
+
+def gapSwitch (B x y : Nat) (gap : List Run) : Nat :=
+  switchesFrom x (longLabels B gap++[y])
+
+def chainSwitch (B : Nat) : Run→List GapRun→Nat
+  | _,[]=>0
+  | r,(s,q)::rest=>gapSwitch B r.1 q.1 s+chainSwitch B q rest
+
+theorem switch_append_last (x y : Nat) (a b : List Nat) :
+    switchesFrom x (a++y::b)=switchesFrom x (a++[y])+switchesFrom y b := by
+  induction a generalizing x with
+  | nil => simp [switchesFrom]
+  | cons z zs ih => simp [switchesFrom,ih,Nat.add_assoc]
+
+theorem gap_switch_ge (B x y : Nat) (gap : List Run) :
+    jump x y≤gapSwitch B x y gap := by
+  have h : [y].Sublist (longLabels B gap++[y]) := by
+    induction longLabels B gap with
+    | nil => exact List.Sublist.refl _
+    | cons z zs ih => exact List.Sublist.cons z ih
+  have hs:=switches_from_sublist _ _ h x
+  simpa [switchesFrom,gapSwitch] using hs
+theorem canonical_chain_switch (B : Nat) (hB : 0<B) (r : Run) (gs : List GapRun)
+    (h : ChainValid B r gs) :
+    ∃ rs : List Run,Canonical rs∧renderRuns rs=chainWord r gs∧
+      longOpposed B rs=chainSwitch B r gs∧
+      ∃ q qs,rs=q::qs∧q.1=r.1∧r.2≤q.2 := by
+  induction gs generalizing r with
+  | nil =>
+    have hr : qualifies B r := h
+    have hpos : 0<r.2 := by have :=hr.2;omega
+    refine ⟨[r],canonical_cons_of_head r [] hpos ⟨trivial,by simp⟩ (by simp),?_,?_,r,[],rfl,rfl,by omega⟩
+    · cases r; simp [renderRuns,chainWord]
+    · simp [longOpposed,long_labels_cons,hr,switches,switchesFrom,chainSwitch,longLabels]
+  | cons pair rest ih =>
+    obtain ⟨gap,next⟩:=pair
+    obtain ⟨hr,hgap,hhead,htail,hrest⟩:=h
+    have hpos : 0<r.2 := by have :=hr.2;omega
+    have hn:=valid_head_qualifies B next rest hrest
+    obtain ⟨rs,hcan,he,hcount,q,qs,hrs,hq,hqlen⟩:=ih next hrest
+    subst rs
+    have hqqual : qualifies B q := by
+      refine ⟨?_,?_⟩
+      · rw [hq]; exact hn.1
+      · exact Nat.le_trans hn.2 hqlen
+    cases gap with
+    | nil =>
+      by_cases hsame : r.1=next.1
+      · let z : Run := (r.1,r.2+q.2)
+        have hz : qualifies B z := by exact ⟨hr.1,by dsimp [z]; have:=hr.2;omega⟩
+        have hcan' : Canonical (z::qs) := by
+          apply canonical_cons_of_head z qs (by have :=hz.2;omega) (canonical_tail hcan)
+          intro w hw
+          cases qs with
+          | nil => simp at hw
+          | cons w' ws =>
+            have hew : w'=w := by simpa using hw
+            rw [←hew]
+            change r.1≠w'.1
+            rw [hsame,←hq]
+            exact hcan.1.1
+        have he' : renderRuns (z::qs)=chainWord r (([],next)::rest) := by
+          change List.replicate (r.2+q.2) r.1++renderRuns qs=
+            List.replicate r.2 r.1++renderRuns []++chainWord next rest
+          rw [←he]
+          change List.replicate (r.2+q.2) r.1++renderRuns qs=
+            List.replicate r.2 r.1++[]++(List.replicate q.2 q.1++renderRuns qs)
+          calc
+            List.replicate (r.2+q.2) r.1++renderRuns qs =
+              (List.replicate r.2 r.1++List.replicate q.2 r.1)++renderRuns qs := by rw [List.replicate_append_replicate]
+            _ = _ := by simp only [List.append_nil,List.append_assoc,hsame,←hq]
+        refine ⟨z::qs,hcan',he',?_,z,qs,rfl,rfl,by dsimp [z];omega⟩
+        unfold longOpposed at hcount ⊢
+        rw [long_labels_cons,if_pos hz]
+        rw [long_labels_cons,if_pos hqqual] at hcount
+        dsimp [z]
+        rw [hsame,←hq]
+        simpa [chainSwitch,gapSwitch,longLabels,switchesFrom,jump,hsame] using hcount
+      · have hcan' := canonical_cons_of_head r (q::qs) hpos hcan
+          (fun w hw=>by
+            have hqw : q=w := by simpa using hw
+            rw [←hqw,hq]
+            exact hsame)
+        refine ⟨r::q::qs,hcan',?_,?_,r,q::qs,rfl,rfl,by omega⟩
+        · change List.replicate r.2 r.1++renderRuns (q::qs)=List.replicate r.2 r.1++[]++chainWord next rest
+          simp [he]
+        · unfold longOpposed at hcount ⊢
+          rw [long_labels_cons,if_pos hr,long_labels_cons,if_pos hqqual]
+          rw [long_labels_cons,if_pos hqqual] at hcount
+          simp only [switches,switchesFrom,chainSwitch,gapSwitch,longLabels,List.filter_nil,List.map_nil,List.nil_append,Nat.add_zero] at hcount ⊢
+          rw [hq] at hcount ⊢
+          omega
+    | cons a gap =>
+      have hlast : ∀ x,(renderRuns (a::gap)).getLast?=some x→
+          (renderRuns (q::qs)).head?≠some x := by
+        intro x hx hEq
+        rw [render_head q qs (hcan.2 q (by simp)),hq] at hEq
+        have hx' : next.1=x:=Option.some.inj hEq
+        exact htail (hx.trans (congrArg some hx'.symm))
+      have hmid := canonical_append_of_word_boundary (a::gap) (q::qs) hgap hcan hlast
+      have hra : r.1≠a.1 := by
+        intro hEq
+        apply hhead
+        rw [render_head a gap (hgap.2 a (by simp)),←hEq]
+      have hcan' := canonical_cons_of_head r ((a::gap)++(q::qs)) hpos hmid
+        (fun w hw=>by
+          have e : a=w := by simpa using hw
+          rw [←e]
+          exact hra)
+      refine ⟨r::((a::gap)++(q::qs)),hcan',?_,?_,r,_,rfl,rfl,by omega⟩
+      · change List.replicate r.2 r.1++renderRuns ((a::gap)++(q::qs))=
+          List.replicate r.2 r.1++renderRuns (a::gap)++chainWord next rest
+        rw [render_append_runs,he,List.append_assoc]
+      · unfold longOpposed at hcount ⊢
+        rw [long_labels_cons,if_pos hr,long_labels_append,long_labels_cons B q qs,if_pos hqqual]
+        rw [long_labels_cons,if_pos hqqual] at hcount
+        simp only [switches] at hcount ⊢
+        rw [switch_append_last]
+        rw [hq] at hcount ⊢
+        simp only [chainSwitch,gapSwitch]
+        omega
+
+theorem chain_factor_switch (B : Nat) (hB : 0<B) (r : Run) (gs : List GapRun)
+    (h : ChainValid B r gs) (p q w : List Nat) (he : w=p++chainWord r gs++q) :
+    ∃ rs : List Run,Canonical rs∧renderRuns rs=w∧chainSwitch B r gs≤longOpposed B rs := by
+  obtain ⟨rs,hc,hr,hcount,_⟩:=canonical_chain_switch B hB r gs h
+  obtain ⟨cs,hcs,hword,hge⟩:=extend_literal_opposed p (chainWord r gs) q rs B hc hr
+  exact ⟨cs,hcs,hword.trans he.symm,by omega⟩
+end Fusion196.LiteralOpposedChain

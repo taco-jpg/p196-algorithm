@@ -1,0 +1,82 @@
+import LiteralLexWholeSkeleton
+namespace Fusion196.LiteralLexPlan
+open Fusion196.CanonicalRLEUnique Fusion196.CofinalCounterModes Fusion196.LiteralRunModeGeometry
+open Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralRunLayout Fusion196.LiteralMaximalSeamFamily
+open Fusion196.LiteralLexWholeSkeleton Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedLossBudget
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralLexCofinalMax Fusion196.LiteralMixedMaximal
+open Fusion196.LiteralOpposedCountTwo
+open Fusion196.LiteralDeterministicLimit
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem lex_secondary_two (C : LimitCap) (O K : Nat) (h : LexCofinal C O K)
+    (hmax : ∀ J,LexCofinal C O J→J≤K) : 2≤K := by
+  apply hmax
+  intro B
+  obtain ⟨d,hd,k,hk,rs,hc,he,hcK,ho,hm⟩:=h B
+  obtain ⟨⟨r,hr,h6,hn⟩,⟨s,hs,h12,hm'⟩⟩:=hm
+  have htwo:=distinct_two_long rs B r s hr hs (by rw [h6,h12];decide)
+    ⟨Or.inl h6,hn⟩ ⟨Or.inr h12,hm'⟩
+  exact ⟨d,hd,k,hk,rs,hc,he,htwo,ho,⟨⟨r,hr,h6,hn⟩,⟨s,hs,h12,hm'⟩⟩⟩
+
+theorem plan_labels_eq_vary (sk : List Slot) :
+    (skeletonPlan sk).2.map Prod.fst=varyLabels sk := by
+  induction sk with
+  | nil => rfl
+  | cons s sk ih =>
+    obtain ⟨x,m⟩:=s
+    cases m <;> simp [skeletonPlan,varyLabels] at ih ⊢ <;> simp [ih]
+
+def indexSeam (xs : List Nat) (j : Nat) : Seam :=
+  ⟨xs[j]?.getD 0,xs[j+1]?.getD 0,[]⟩
+
+theorem opposed_sum_index_tail (xs : List Nat) (x j N : Nat) :
+    opposedSum (indexSeam (x::xs)) (j+1) N=opposedSum (indexSeam xs) j N := by
+  induction N generalizing j with
+  | zero => rfl
+  | succ N ih =>
+    simp only [opposedSum,indexSeam,List.getElem?_cons_succ]
+    rw [show j+1+1=j+1+1 by rfl,ih (j+1)]
+
+theorem switches_index_seams (xs : List Nat) :
+    switches xs=opposedSum (indexSeam xs) 0 (xs.length-1) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    cases xs with
+    | nil => rfl
+    | cons y ys =>
+      simp only [switches,switchesFrom,List.length_cons,Nat.add_sub_cancel]
+      have hh:=opposed_sum_index_tail (y::ys) x 0 ys.length
+      have he : switches (y::ys)=switchesFrom y ys := rfl
+      rw [he] at ih
+      rw [show (y::ys).length-1=ys.length by simp] at ih
+      simp only [opposedSum,indexSeam,List.getElem?_cons_zero,List.getElem?_cons_succ,Option.getD_some]
+      change jump x y+switchesFrom y ys=(if x≠y then 1 else 0)+opposedSum (indexSeam (x::y::ys)) 1 ys.length
+      rw [hh,←ih]
+      by_cases h : x=y <;> simp [jump,h]
+
+theorem plan_seam_index (sk : List Slot) (j : Nat) :
+    (planSeam sk j).left=(indexSeam (varyLabels sk) j).left ∧
+    (planSeam sk j).right=(indexSeam (varyLabels sk) j).right := by
+  rw [←plan_labels_eq_vary]
+  constructor <;> simp [planSeam,shapeAt,indexSeam,List.getElem?_map]
+  · cases (skeletonPlan sk).2[j]? <;> rfl
+  · cases (skeletonPlan sk).2[j+1]? <;> rfl
+
+theorem opposed_sum_congr (X Y : Nat→Seam) (j N : Nat)
+    (h : ∀ i,j≤i→i<j+N→(X i).left=(Y i).left∧(X i).right=(Y i).right) :
+    opposedSum X j N=opposedSum Y j N := by
+  induction N generalizing j with
+  | zero => rfl
+  | succ N ih =>
+    have hh:=h j (by omega) (by omega)
+    have ht:=ih (j+1) (fun i hi hj=>h i (by omega) (by omega))
+    simp only [opposedSum,hh.1,hh.2,ht]
+
+theorem plan_opposed_exact (sk : List Slot) :
+    opposedSum (planSeam sk) 0 (varyingCount sk-1)=switches (varyLabels sk) := by
+  have hlen : (varyLabels sk).length=varyingCount sk := by simp [varyLabels,varyingCount] <;> rfl
+  rw [switches_index_seams,hlen]
+  exact opposed_sum_congr _ _ _ _ (fun j _ _=>plan_seam_index sk j)
+end Fusion196.LiteralLexPlan

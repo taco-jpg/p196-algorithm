@@ -1,0 +1,60 @@
+import LiteralOpposedChain
+namespace Fusion196.LiteralZeroExtraGap
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralOpposedChain Fusion196.LiteralOpposedAlternations
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem zero_switch_path (x y : Nat) (xs : List Nat)
+    (h : switchesFrom x (xs++[y])=0) :
+    x=y∧xs=List.replicate xs.length x := by
+  induction xs generalizing x with
+  | nil =>
+    have he : x=y := by
+      simp [switchesFrom,jump] at h
+      exact h
+    exact ⟨he,rfl⟩
+  | cons z zs ih =>
+    change jump x z+switchesFrom z (zs++[y])=0 at h
+    have hz : x=z := by
+      by_cases he : x=z
+      · exact he
+      · simp [jump,he] at h
+    have ht:=ih z (by omega)
+    subst z
+    exact ⟨ht.1,by simp [List.replicate_succ,←ht.2]⟩
+
+theorem one_switch_path (x y : Nat) (xs : List Nat) (hne : x≠y)
+    (h : switchesFrom x (xs++[y])=1) :
+    ∃ a b,xs=List.replicate a x++List.replicate b y := by
+  induction xs generalizing x with
+  | nil => exact ⟨0,0,rfl⟩
+  | cons z zs ih =>
+    change jump x z+switchesFrom z (zs++[y])=1 at h
+    by_cases he : x=z
+    · subst z
+      have ht : switchesFrom x (zs++[y])=1 := by simpa [jump] using h
+      obtain ⟨a,b,hab⟩:=ih x hne ht
+      exact ⟨a+1,b,by rw [hab,List.replicate_succ];rfl⟩
+    · have hj : jump x z=1 := by simp [jump,he]
+      have hz:=zero_switch_path z y zs (by omega)
+      obtain ⟨hy,hzs⟩:=hz
+      subst z
+      exact ⟨0,zs.length+1,by simp [List.replicate_succ,←hzs]⟩
+
+/-- A saturating seam contributes only endpoint transitions.
+Long islands of the same label separated by short/nonstable
+material are not excluded: this statement concerns filtered
+canonical long run labels, not contiguous literal coefficients. -/
+theorem no_extra_turn_label_form (B x y : Nat) (gap : List Run)
+    (h : gapSwitch B x y gap=jump x y) :
+    if x=y then longLabels B gap=List.replicate (longLabels B gap).length x
+    else ∃ a b,longLabels B gap=List.replicate a x++List.replicate b y := by
+  by_cases he : x=y
+  · have hz : switchesFrom x (longLabels B gap++[y])=0 := by simpa [gapSwitch,jump,he] using h
+    rw [if_pos he]
+    exact (zero_switch_path x y _ hz).2
+  · have hz : switchesFrom x (longLabels B gap++[y])=1 := by simpa [gapSwitch,jump,he] using h
+    rw [if_neg he]
+    exact one_switch_path x y _ he hz
+
+end Fusion196.LiteralZeroExtraGap

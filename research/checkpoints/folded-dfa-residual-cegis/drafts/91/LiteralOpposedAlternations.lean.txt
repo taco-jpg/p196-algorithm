@@ -1,0 +1,108 @@
+import LiteralMixedOpposedPositive
+namespace Fusion196.LiteralOpposedAlternations
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralMaximalCofinalRuns
+set_option autoImplicit false
+set_option Elab.async false
+
+def jump (x y : Nat) : Nat := if x=y then 0 else 1
+def switchesFrom (x : Nat) : List Nat→Nat
+  | []=>0
+  | y::ys=>jump x y+switchesFrom y ys
+def switches : List Nat→Nat
+  | []=>0
+  | x::xs=>switchesFrom x xs
+
+def longLabels (B : Nat) (rs : List Run) : List Nat :=
+  (rs.filter fun r=>decide (qualifies B r)).map Prod.fst
+
+def longOpposed (B : Nat) (rs : List Run) : Nat := switches (longLabels B rs)
+
+theorem jump_triangle (x y z : Nat) : jump x z≤jump x y+jump y z := by
+  unfold jump
+  split <;> split <;> split <;> simp_all <;> omega
+
+theorem switch_head_le (x : Nat) (xs : List Nat) : switches xs≤switchesFrom x xs := by
+  cases xs <;> simp [switches,switchesFrom]
+
+theorem skip_switch (x y : Nat) (xs : List Nat) :
+    switchesFrom x xs≤jump x y+switchesFrom y xs := by
+  cases xs with
+  | nil => simp [switchesFrom]
+  | cons z zs =>
+    have h:=jump_triangle x y z
+    simp [switchesFrom];omega
+
+theorem switches_from_sublist (a b : List Nat) (h : a.Sublist b) :
+    ∀ x,switchesFrom x a≤switchesFrom x b := by
+  induction h with
+  | slnil => intro x; exact Nat.le_refl _
+  | cons y h ih =>
+    intro x
+    exact Nat.le_trans (ih x) (skip_switch x y _)
+  | cons₂ y h ih =>
+    intro x
+    simp [switchesFrom]
+    exact ih y
+
+theorem switches_sublist (a b : List Nat) (h : a.Sublist b) :
+    switches a≤switches b := by
+  induction h with
+  | slnil => exact Nat.le_refl _
+  | cons y h ih => exact Nat.le_trans ih (switch_head_le y _)
+  | cons₂ y h ih => exact switches_from_sublist _ _ h y
+
+theorem switches_dup (p q : List Nat) (x : Nat) :
+    switches (p++x::x::q)=switches (p++x::q) := by
+  have hf (a : Nat) (p : List Nat) :
+      switchesFrom a (p++x::x::q)=switchesFrom a (p++x::q) := by
+    induction p generalizing a with
+    | nil => simp [switchesFrom,jump]
+    | cons y ys ih => simp [switchesFrom,ih]
+  cases p with
+  | nil => simp [switches,switchesFrom,jump]
+  | cons y ys => exact hf y ys
+
+theorem switches_le_length (xs : List Nat) : switches xs≤xs.length := by
+  have hf (x : Nat) (ys : List Nat) : switchesFrom x ys≤ys.length := by
+    induction ys generalizing x with
+    | nil => simp [switchesFrom]
+    | cons y ys ih =>
+      have h:=ih y
+      simp [switchesFrom,jump]
+      split <;> omega
+  cases xs with
+  | nil => exact Nat.le_refl _
+  | cons x xs => exact Nat.le_trans (hf x xs) (by simp)
+
+theorem long_labels_cons (B : Nat) (r : Run) (rs : List Run) :
+    longLabels B (r::rs)=if qualifies B r then r.1::longLabels B rs else longLabels B rs := by
+  unfold longLabels
+  rw [List.filter_cons]
+  simp only [decide_eq_true_eq]
+  split <;> simp_all
+
+theorem switches_long_mono (rs : List Run) (A B : Nat) (h : A≤B) :
+    (longLabels B rs).Sublist (longLabels A rs) := by
+  induction rs with
+  | nil => exact List.Sublist.slnil
+  | cons r rs ih =>
+    by_cases hB : qualifies B r
+    · have hA : qualifies A r := ⟨hB.1,by have :=hB.2;omega⟩
+      simpa only [long_labels_cons,if_pos hB,if_pos hA] using List.Sublist.cons₂ r.1 ih
+    · by_cases hA : qualifies A r
+      · simpa only [long_labels_cons,if_neg hB,if_pos hA] using List.Sublist.cons r.1 ih
+      · simpa only [long_labels_cons,if_neg hB,if_neg hA] using ih
+
+theorem long_opposed_mono (rs : List Run) (A B : Nat) (h : A≤B) :
+    longOpposed B rs≤longOpposed A rs :=
+  switches_sublist _ _ (switches_long_mono rs A B h)
+
+theorem long_opposed_le_count (rs : List Run) (B : Nat) :
+    longOpposed B rs≤longStableCount rs B := by
+  simpa [longOpposed,longLabels,longStableCount] using switches_le_length (longLabels B rs)
+
+theorem long_labels_append (B : Nat) (a b : List Run) :
+    longLabels B (a++b)=longLabels B a++longLabels B b := by
+  simp [longLabels,List.filter_append]
+
+end Fusion196.LiteralOpposedAlternations
