@@ -1,0 +1,77 @@
+return function buildAuthored(H,R,priorGuide){
+ const root=R.subject_root;
+ function relative(path){const a=root.split("/"),b=path.split("/");let i=0;while(i<a.length&&a[i]===b[i])i++;return"../".repeat(a.length-i)+b.slice(i).join("/");}
+ const link=(label,path)=>"["+label+"]("+relative(path)+")",bySha=new Map(R.rows.map(r=>[r.identity.git_blob,r.canonical_path]));
+ function exact(sha,label){const p=bySha.get(sha);if(!p)throw Error("navigation original missing "+sha);return link(label,p);}
+ const table=R.original_acceptance_through015.map(r=>"| "+r.key+" | "+r.attempt+" | "+r.exports+" | "+(r.historical_cache_recovery?"Historical cache":"Original through-015 claim")+" | "+link("source",r.canonical_source)+" · "+link("result",r.canonical_result)+" · "+link("encoded object",r.canonical_object_transport)+" |").join("\n");
+ const pending=R.latest_original_candidates.map(r=>"| "+r.key+" | "+r.new_mathematical_endpoint_count+" | "+link("source",r.canonical_source)+" |").join("\n");
+ const guide=[
+ "# Orbit-band and carry-history continuation",
+ "",
+ "This archive continues the [earlier subject guide](README.md) over the fixed original cut `"+R.original_base+"` → `"+R.original_head+"`: nine chronological commits, complete original source variants, execution and publication history. The earlier [origin map](ORIGIN_MAP.json), frozen through-007 acceptance and separate 008–010 history remain unchanged. Complete proof text, hypotheses, imported names, errors, results and opaque object transports retain their original bytes.",
+ "",
+ "The subject is the actual decimal-196 orbit: column-sum bands, exact SAME predecessor histories, correlated carry choices, finite occurrence certificates and first-hit composition. Decimal196 and the complete actual first-hit `k1` obligation remain open. This preservation supplies no fresh canonical compilation, official kernel replay, registry admission or global mathematical closure.",
+ "",
+ "## Mathematical subjects",
+ "",
+ "| Subject | Complete source, reports and original verification history |",
+ "| --- | --- |",
+ "| Orbit-band carry restrictions and original/terminal fifth equations | [Orbit-band records](orbit-bands/) |",
+ "| Cap and p-zero predecessor restrictions, exact-source chains and exclusions | [P-zero records](p-zero/) |",
+ "| One-zero SAME histories, growing and nongrowing predecessors | [One-zero records](one-zero/) |",
+ "| Finite occurrence bridge and later blocks | [Finite occurrence records](finite-occurrences/) |",
+ "| Shared carry compatibility and attributed historical interfaces | [Shared-carry records](shared-carry-compatibility/) |",
+ "| Supplied first-hit witness and complete stronger-frontier composition | [Global incoming source-only history](first-hit/global-incoming/) |",
+ "| Original attempts, configurations, errors and guards | [Native history](native-history/) |",
+ "| Frozen publications, intermediate versions, link repairs and inert controls | [Publication history](publication/) |",
+ "",
+ "Target-specific sources, results, audit records and logs are connected through their mathematical family. Identity suffixes distinguish complete source variants. Original local scripts and workflows are archived as `.original`; Lean snapshots end in `.lean.txt`. Their internal original paths and imports are interpreted through the origin maps, without activating legacy CI or claiming a recursively complete execution environment.",
+ "",
+ "## Historical acceptance through attempt 015",
+ "",
+ "The "+exact("360f92a6b44e6dc20cca568396f3e59c69ab20d1","complete original acceptance table")+" and "+exact("acb5488b7acc09c87e10e1daa8ae081e2ebc3fa6","original guide")+" report 68 source/object pairs and 339 public export entries: 67 newly checked module artifacts with 335 entries plus one historical cache recovery with four. These counts include arithmetic helpers, projections and attributed compatibility interfaces; they are not counts of independent exclusions or new mathematical results. The table assigns two historical compatibility modules and eight additional interfaces zero mathematical novelty.",
+ "",
+ "The original head commit message instead reports 63 checked pairs and 313 newly checked exports. Both complete originals are preserved, with no silent reconciliation. The acceptance schema also retains its older `native-acceptance-through007` name while its freeze field explicitly covers attempts 001–015. The table below reports that explicit original scope; it neither overwrites the earlier through-007 table nor issues current native acceptance.",
+ "",
+ "The original acceptance reports twelve finite checkpoint blocks through orbit step 6144. Exact clocks, digit maps, carry data and theorem hypotheses remain in the source. Later prepared blocks and any infinite-orbit conclusion remain unaccepted.",
+ "",
+ "| Original target | Attempt | Public exports | Historical scope | Preserved records |",
+ "| --- | --- | ---: | --- | --- |",
+ table,
+ "",
+ "## Pending sources and complete first-hit composition",
+ "",
+ "The "+exact("40903bdd7d43d12b92a41f8488c17f475fbeee47","selected complete input configuration")+" contains 15 pending targets / 68 candidate exports, 234 accepted-parent references and 229 complete reused pairs. The original guide assigns these unchanged candidates to native017 after the donor-download correction. The configuration still literally says `SOURCE_ONLY_CANDIDATES_PENDING_SERIAL_NATIVE016`; that label discrepancy is preserved. Neither label is treated as an executed run or an accepted source.",
+ "",
+ "| Pending target | Declared new mathematical endpoints | Exact source |",
+ "| --- | ---: | --- |",
+ pending,
+ "",
+ "The "+exact("b87ee199fc9296b1847bca3b04b6b9e398b16016","global incoming source")+" is linked to its "+exact("74b85cdc33405cee67e323b5e3d0139c6cf65c48","intake")+" and "+exact("2084feaa735570a25b02d89295224e760a71b49f","complete provider capsule")+". The original guide describes 185 historical providers plus ten modern `k1` providers. Conflicting historical ShortBoundary and Finite110 contexts remain distinct. This is source-only composition, not a proof excluding the complete frontier; its external provider tuples remain explicit dependencies.",
+ "",
+ "## Failed attempts, duplicate execution and publication repair",
+ "",
+ "| Original evidence | Preserved outcome and limit |",
+ "| --- | --- |",
+ "| "+exact("f19c26758973215f2c27a7132dfac6081bf495ef","Attempt014 guard failure")+" · "+exact("785687aba70084ac95436ade8362b37940425de7","complete log")+" | The guard stopped before runtime restoration and no Lean stage ran. The original HTTP status is not recoverable from the retained failure record. |",
+ "| "+exact("b30723a667f718d0db1d3ebfecef04254458ae3e","Attempt016 materialization")+" · "+exact("53899d9717c9356acbca18b154228fadf8ce0417","summary")+" · "+exact("f7fcc2f589a1609b8e7cc57398ac2cedd9ea3b03","complete log")+" | Donor015 was configured while the workflow selected donor013. Exact identity checking stopped before Lean. The failed workflow, source preflight and original outputs remain literal. |",
+ "| "+exact("702d70cecdbbc593e8449591976856b39e5b335e","Duplicate011 incident")+" · "+exact("c53cabbaafa2f235eee74f4d66a2ab42390601be","changed original members")+" | The original record reports 31 repeated native stages and ten identical repeated raw objects. Cause is unestablished, mathematical credit is zero, and the primary run retains its original authority. |",
+ "| "+exact("72cb751aad2c0802da059630ecbf64bb927c4a4e","Publication008 reference repair")+" · "+exact("187fcccda0bc1e05da787358528baa2a41f10470","receipt")+" | Complete historical README variants and the original 13-link correction are preserved. Their original internal paths remain literal historical provenance. |",
+ "",
+ "Earlier compiler failures, unexecuted descendants, complete repair sources and shared-interface attribution remain linked by their subject and original attempt. No failed or pending body gains acceptance by being placed beside a historically accepted result. The original guard, publisher and workflow revisions stay inert; canonical tools, workflows, Lean modules and registry roots are unchanged.",
+ "",
+ "## Preservation and reconstruction",
+ "",
+ "The [continuation origin map](CONTINUATION_ORIGIN_MAP.json) connects 714 unique nongenerated bodies / 55,703,893 bytes to 987 original path versions: 646 new literal bodies / 50,602,560 bytes and 68 exact Main34 canonical reuses / 5,101,333 bytes. Each selected original commit, tree, path, mode, Git blob, SHA256 and byte count is explicit. Earlier versions remain separately mapped even where the final original path changed.",
+ "",
+ "To reconstruct a mapped version, copy its exact canonical body to the listed original path and verify the complete tuple. Use the earlier map for unchanged prior material. The preserved chronological parent chain retains every selected original context. Unrelated original files and external execution dependencies are not asserted to be a complete runnable environment.",
+ "",
+ "Gzip/base64 object transports are preserved as complete UTF-8 bytes without decoding, importing or replay. Seven generated-document versions remain in exact original Git ancestry with typed identities; their payload SHA256 is not newly asserted here, and historical generated catalogs are not installed as current documentation. Final catalog and formalization-backlog regeneration remain separate.",
+ "",
+ "The sole current global obligation ledger is [docs/OPEN_PROBLEMS.md](../../../../../docs/OPEN_PROBLEMS.md#authoritative-obligation-table). Original statuses and local future-work labels remain historical provenance, not another current backlog.",
+ ""
+ ].join("\n");
+ const inserted="\n## Subsequent fixed continuation\n\nThe [orbit-band and carry-history continuation](CONTINUATION.md) preserves the next nine original commits, the separately scoped through-015 records, failed and pending variants, and the original count conflict. Its [complete continuation origin map](CONTINUATION_ORIGIN_MAP.json) extends exact preservation without changing this guide's frozen through-007 acceptance boundary.\n",next=priorGuide.raw+inserted;
+ const pair={schema:"p196.complete-utf8-pair.v1",path:priorGuide.path,before:{identity:priorGuide.pin,complete_utf8:priorGuide.raw},after:{identity:H.pin(next),complete_utf8:next},forward_spans:[{start_byte:priorGuide.pin.bytes,delete_utf8:"",insert_utf8:inserted}],inverse_spans:[{start_byte:priorGuide.pin.bytes,delete_utf8:inserted,insert_utf8:""}],scope:"One appended continuation navigation paragraph; all earlier bytes literal."};
+ return{guide:{path:root+"/CONTINUATION.md",identity:H.pin(guide),complete_utf8:guide},readme:{path:priorGuide.path,identity:H.pin(next),complete_utf8:next},pair};
+};

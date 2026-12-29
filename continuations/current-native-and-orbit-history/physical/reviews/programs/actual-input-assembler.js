@@ -1,0 +1,1 @@
+return function(REC,ACTUAL,DIRS,PARENTS){const get=n=>JSON.parse(REC[n].text);return{O:get("sources/typed-overlay.json"),R:get("sources/origin-map.json"),BASE:get("inputs/canonical-base-context.json"),LEAVES:get("inputs/canonical-selected-paths.json"),ACTUAL,DIRS,PARENTS};};
