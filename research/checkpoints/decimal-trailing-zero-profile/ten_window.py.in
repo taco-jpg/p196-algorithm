@@ -1,0 +1,59 @@
+from pathlib import Path
+
+# Each integer transition and each test below is checked directly in Lean.
+N=61
+trajectory=[10]
+for _ in range(N):
+    n=trajectory[-1]
+    trajectory.append(n+int(str(n)[::-1]))
+pal=[i for i,n in enumerate(trajectory) if i>0 and str(n)==str(n)[::-1]]
+assert [i for i,n in enumerate(trajectory) if i>0 and n%10==0]==[N]
+header="""import ZeroEmbed
+
+/-! A checked list of all hits and all vanishing units digits in the first
+61 positive steps starting from decimal ten. -/
+namespace DecimalZeroProfile
+open Lychrel196
+
+def TenHit (j : Nat) : Prop :=
+  """+" ∨ ".join("j = "+str(i) for i in pal)+"""
+
+def TestTen (i n : Nat) : Prop :=
+  (n % 10 = 0 ↔ i = 61) ∧ (Palindrome n ↔ TenHit i)
+
+private def FromTen (i n : Nat) : Prop :=
+  ∀ j, i ≤ j → j ≤ 61 → TestTen j (orbit n (j-i))
+
+private theorem prepend {i n m : Nat} (h : TestTen i n)
+    (hs : step n = m) (ht : FromTen (i+1) m) : FromTen i n := by
+  intro j hj hj'
+  by_cases he : j = i
+  · subst j
+    rw [Nat.sub_self]
+    exact h
+  · have hv := ht j (by omega) hj'
+    rw [← hs,orbit_from_step,show j-(i+1)+1 = j-i by omega] at hv
+    exact hv
+
+"""
+lines=[header]
+for i in range(N,0,-1):
+    n=trajectory[i]
+    lines.append(f"private theorem from{i} : FromTen {i} {n} := by")
+    if i==N:
+        lines.extend(["  intro j hj hj'","  have : j = 61 := by omega","  subst j","  change TestTen 61 "+str(n),"  unfold TestTen TenHit Palindrome","  decide +kernel"])
+    else:
+        lines.extend([f"  exact prepend (by unfold TestTen TenHit Palindrome; decide +kernel)",f"    (by decide +kernel) from{i+1}"])
+    lines.append("")
+lines.append("""theorem ten_first61 (j : Nat) (hj : 0 < j) (hj' : j ≤ 61) :
+    TestTen j (orbit 10 j) := by
+  have h := from1 j hj hj'
+  rw [show 11 = step 10 by decide +kernel,orbit_from_step,
+      show j-1+1 = j by omega] at h
+  exact h
+
+end DecimalZeroProfile
+""")
+with open("ZeroTen.lean","x") as out:
+    out.write("\n".join(lines))
+print(pal,trajectory[-1])

@@ -26,7 +26,7 @@ do
   gzip -dc "$CHECKPOINT/objects/P196/HitPhaseWidth/$m.olean.gz" > "obj/P196/HitPhaseWidth/$m.olean"
 done
 export LEAN_PATH="$PWD/obj:$IMPORTS" LEAN_NUM_THREADS=1
-for m in Trailing Physical ZeroRank ZeroWindow ZeroSharp ZeroTail ZeroFour ZeroGap ZeroLow ZeroHigh ZeroTriple ZeroTripleSharp ZeroOffsets ZeroQuadCarry ZeroQuadTable ZeroQuad ZeroQuadSharp
+for m in Trailing Physical ZeroRank ZeroWindow ZeroSharp ZeroTail ZeroFour ZeroGap ZeroLow ZeroHigh ZeroTriple ZeroTripleSharp ZeroOffsets ZeroQuadCarry ZeroQuadTable ZeroQuad ZeroQuadSharp ZeroCopies ZeroEmbed ZeroTen ZeroFirst
 do
   cp "$CHECKPOINT/$m.lean.in" "$m.lean"
   cp "$CHECKPOINT/${m}Audit.lean.in" "${m}Audit.lean"
@@ -106,3 +106,20 @@ The two table proofs passed at attempt 01. `ZeroTriple`, `ZeroTripleSharp` and `
 | `sharp_quad_1` | 99999310001 | 110000710000 | 28 | 11575813133773313175850 |
 
 The four modules add 13 checked public theorems to [the three-zero checkpoint](https://github.com/taco-jpg/p196-algorithm/commit/05323f4be05aef0e66ac334a774e6c6a12f27d1b), for 62 across 17 modules. In `log/`, the matching compile and check logs for `ZeroQuadCarry` are attempt 02, the other three are attempt 01. The initial tactic error was preserved. All endpoints use at most propext, Classical.choice and Quot.sound. The examples only establish sharpness over arbitrary seeds. The theorem does not show that the literal 196 orbit reaches these cases or avoids every palindrome.
+
+## An arbitrarily long comparison with decimal ten
+
+This part treats the case b = 1. It gives a horizon growing with the actual suffix length k. For **every** positive j with j+2 ≤ k, let A be the j-th decimal reverse-and-add iterate of the number 10, of canonical width w. Let B be the j-th iterate of the current k-zero row y. Then the following statements hold.
+
+* B has canonical width w+L−1. Both the leading and trailing w digits of B reproduce the entire decimal numeral A. The next k−2−j columns in from each end are zero. The statement allows compatible overlap.
+* All powers of ten divide B exactly when the corresponding powers divide A. In particular their units digits agree. A palindrome at B requires one at A. For a necessary and sufficient test, also compare the reflected digits in B at precisely the central indices i with w+k−2−j ≤ i and 2i < w+L−1.
+
+In `ZeroCopies.lean.in`, `copy_carries` and `copy_update` prove simultaneous growth and the preservation of both copies by the exact decimal update. A zero column resets the incoming carry immediately before the upper copy. In `ZeroEmbed.lean.in`, `high_ten` uses the actual pair prefix 1,1 followed by k−2 zeros for the base case. `high_copies` then inducts on j. `actual196_high_copies` includes the previous physical growth step on the literal 196 orbit. The sharper divisibility and palindrome equivalence are `embedded_suffix` and `copy_hit_iff` in `ZeroFirst.lean.in`.
+
+### Exact first return when k ≥ 63 and b = 1
+
+`ten_first61` in `ZeroTen.lean.in` checks every transition and test for offsets 1 through 61 of decimal 10 in Lean. Its untrusted text generator can be run in an empty directory as `python3 "$CHECKPOINT/ten_window.py.in"`. The predicates are `TestTen` and `TenHit`.
+
+`high_test` gives the exact zero and palindrome tests for j ≤ 61 with j+2 ≤ k. `actual196_high_first61` proves that, for every t satisfying the stated entrance with k ≥ 63 and b = 1, the next zero units digit occurs **exactly at t+61**. Among those 61 positive offsets, the only potential palindrome times have offsets **1, 2, 3, 4, 10, 11, 17, 27, 34**. The middle test is still required there. In particular this does not establish the presence of such a suffix or a hit on the 196 orbit.
+
+The four new modules add 16 public theorems to [the four-zero checkpoint](https://github.com/taco-jpg/p196-algorithm/commit/71afeaf48fe858666b0708e164751253a32cd3a9), for 78 across 21 modules. The first `ZeroCopies` tactic errors are retained. Its successful logs are attempt 02 and the other three are attempt 01. All use the original compiled foundations. Commands, source, object digests, same-object kernel replay and explicit imported endpoint axioms are in the matching logs. Only propext, Classical.choice and Quot.sound occur. Full repository acceptance remains separate.
