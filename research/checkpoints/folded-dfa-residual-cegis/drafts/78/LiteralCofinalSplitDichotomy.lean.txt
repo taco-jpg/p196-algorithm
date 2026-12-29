@@ -1,0 +1,203 @@
+import LiteralAnchorSplitMerge
+namespace Fusion196.LiteralCofinalSplitDichotomy
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralGrowthTrimPalette
+open Fusion196.LiteralNormalizedLeft Fusion196.LiteralGrowthPrefixRewrite
+open Fusion196.LiteralMixedPaletteReverse Fusion196.LiteralMixedPaletteBlocks
+open Fusion196.LiteralMixedMarkerStock Fusion196.LiteralLongStablePortGate
+open Fusion196.LiteralLongPaletteRun Fusion196.LiteralSynchronizedLongPalette
+open Fusion196.LiteralSplitMaximalRuns Fusion196.LiteralAnchorSplitCriterion
+open Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+def ShortEvent (C : LimitCap) (B d : Nat) : Prop :=
+  sampleOverflow (capAt C d)=0 ∧ sampleOverflow (capAt C (d+1))=1 ∧
+    (normLeftUpdate ((capAt C (d+1)).left,(capAt C (d+1)).symbol)).1.length≤B
+
+/-- Exact factor witness: a genuine marker before the long
+paired stable subrun, in reverse orientation from the anchor.
+The literal cap source is not an independently chosen inverse. -/
+def MatchedSplitWitness (C : LimitCap) (T : Nat) : Prop :=
+  0<T ∧ ∃ (a b tail p : List Nat),
+    (advance C).left.reverse=
+      toggleSix C.symbol::(a++List.replicate T (toggleSix C.symbol)++b)++tail ∧
+    (∀ z∈a,Palette (toggleSix C.symbol) z) ∧
+    marker (toggleSix C.symbol)∈a ∧
+    mixedBackPorts C.symbol a (C.symbol/10,C.symbol/10)=(C.symbol/10,C.symbol/10) ∧
+    C.left.reverse=
+      mixedBackWord C.symbol a (C.symbol/10,C.symbol/10)++List.replicate T C.symbol++
+        mixedBackWord C.symbol b (C.symbol/10,C.symbol/10)++p.reverse
+
+theorem matched_split_witness_maximal (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (T j : Nat) (hj : 0<j)
+    (h : MatchedSplitWitness C T) :
+    TwoMaximalRuns (C.word (j+2)).pairs C.symbol T (j+2) ∧
+    TwoMaximalRuns ((advance C).word j).pairs (advance C).symbol T j := by
+  obtain ⟨hT,a,b,tail,p,he,hpal,hm,hport,hsrc⟩ := h
+  exact (flat_anchor_split_or_join C hp hs T j hT hj a b tail p hpal he hsrc).2.2.2.1 hm
+
+theorem stable_port_stable_repeats (x n : Nat) :
+    mixedBackPorts x (List.replicate n (toggleSix x)) (x/10,x/10)=(x/10,x/10) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simpa [List.replicate_succ,mixedBackPorts,mixedBackPort] using ih
+
+/-- Any remaining nonempty palette AFTER stripping its first
+stable run starts at a marker. A stable subrun of positive length
+inside it therefore has a marker in the intervening prefix. -/
+theorem palette_rest_has_before_marker (x T : Nat) (hx : x=6∨x=12) (hT : 0<T)
+    (q a b : List Nat)
+    (h : q=a++List.replicate T (toggleSix x)++b)
+    (hpal : ∀ z∈q,Palette (toggleSix x) z)
+    (hhead : q.head?≠some (toggleSix x)) :
+    marker (toggleSix x)∈a := by
+  cases a with
+  | nil =>
+    cases T with
+    | zero => omega
+    | succ T => simp [h,List.replicate_succ] at hhead
+  | cons z a =>
+    have hz : z∈q := by rw [h]; simp
+    have hpalz := hpal z hz
+    have hne : z≠toggleSix x := by intro he; exact hhead (by simp [h,he])
+    rcases hpalz with he|he
+    · exact False.elim (hne he)
+    · simp [he]
+
+/-- Local quantitative either/split: for one qualifying
+flat→growth event with full predecessor outside stock≤S and
+short normalized width≤B, either a marker-separated paired
+stable subrun of prescribed T>S exists, or one enlarged
+anchored literal run leaves a uniformly bounded remaining
+left prefix in both rows. Those prefixes need not consist
+only of nonstable letters. -/
+theorem short_event_split_or_bounded_prefix (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hg0 : sampleOverflow C=0) (hg1 : sampleOverflow (advance C)=1)
+    (B S T : Nat) (hT : S<T)
+    (hB : (normLeftUpdate ((advance C).left,(advance C).symbol)).1.length≤B)
+    (hshort : B<(advance C).left.length+1)
+    (hstock : outsideCount C.left≤S) :
+    MatchedSplitWitness C T ∨
+    ∃ (p q : List Nat) (n : Nat),
+      C.left=p++List.replicate n C.symbol ∧
+      (advance C).left=q++List.replicate (n+1) (toggleSix C.symbol) ∧
+      p.length≤B+(S+1)*T+S ∧ q.length≤B+(S+1)*T+S := by
+  obtain ⟨u,p,q,tail,he,hpal,hseg,hword,hport,hplen,hcount,hmarker,hadj⟩ :=
+    flat_growth_marker_stock C hp hs hg0 hg1 B hB hshort
+  let y := toggleSix C.symbol
+  let n := (stripHead y q).1
+  let r := (stripHead y q).2
+  have hq : q=List.replicate n y++r := stripHead_decomp y q
+  have hrhead : r.head?≠some y := stripHead_remainder y q
+  have hrpal : ∀ z∈r,Palette y z := by
+    intro z hz; apply hpal z; rw [hq]; simp [hz]
+  have hrmarker : markerCount C.symbol r≤S := by
+    rw [hq,marker_count_append,marker_count_stable_replicate C.symbol n hs] at hmarker
+    omega
+  by_cases hlong : (S+1)*T+S<r.length
+  · left
+    obtain ⟨a,b,hr⟩ := palette_long_run_exists C.symbol T S hs r hrpal hrmarker hlong
+    have hmark := palette_rest_has_before_marker C.symbol T hs (by omega) r a b hr hrpal hrhead
+    let a' := List.replicate n y++a
+    have hqrun : q=a'++List.replicate T y++b := by rw [hq,hr]; simp [a',List.append_assoc,y]
+    have hsrc : C.left.reverse=mixedBackWord C.symbol (a'++List.replicate T y++b)
+        (C.symbol/10,C.symbol/10)++p.reverse := by rw [←hqrun]; exact hword
+    have hstock' : outsideCount C.left.reverse<T := by rw [outside_count_reverse]; omega
+    obtain ⟨hport',hsrc'⟩ := mixed_long_run_pure_source C.symbol T hs a' b p.reverse C.left.reverse hsrc hstock'
+    refine ⟨by omega,a',b,tail,p,?_,?_,?_,hport',hsrc'⟩
+    · rw [←hqrun]; exact he
+    · intro z hz; apply hpal z; rw [hqrun]; simp [hz]
+    · simp [a',hmark]
+  · right
+    have hrlen : r.length≤(S+1)*T+S := by omega
+    have hsrc : C.left.reverse=List.replicate n C.symbol++
+        mixedBackWord C.symbol r (C.symbol/10,C.symbol/10)++p.reverse := by
+      rw [hword,hq,mixed_back_word_append,stable_port_stable_repeats C.symbol n,
+        stable_block_at_true_port C.symbol n hs]
+    have hdst : (advance C).left.reverse=List.replicate (n+1) y++r++tail := by
+      rw [he,hq]
+      simp [List.replicate_succ,y,List.append_assoc]
+    let P := (mixedBackWord C.symbol r (C.symbol/10,C.symbol/10)++p.reverse).reverse
+    let Q := (r++tail).reverse
+    have hP : C.left=P++List.replicate n C.symbol := by
+      have h := congrArg List.reverse hsrc
+      simpa [P,List.reverse_append,List.reverse_replicate,List.append_assoc] using h
+    have hQ : (advance C).left=Q++List.replicate (n+1) y := by
+      have h := congrArg List.reverse hdst
+      simpa [Q,List.reverse_append,List.reverse_replicate,List.append_assoc] using h
+    have hplen' := segment_pair_length hseg
+    rw [List.length_reverse] at hplen'
+    refine ⟨P,Q,n,hP,hQ,?_,?_⟩
+    · simp [P,mixed_back_length]; omega
+    · simp [Q]; omega
+
+/-- Conditional cofinal dichotomy. If no arbitrarily late paired
+marker-separated runs of arbitrarily large length exist, one
+fixed cutoff and one quantitative bounded remaining literal
+left prefix control ALL sufficiently late short events.
+Cofinality then gives arbitrarily long joined cores. No actual
+196 occurrence or unconditional synchronization is asserted. -/
+theorem cofinal_split_or_bounded_joined_core (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (M S R B : Nat)
+    (hwin : ∀ D,Synchronized C D M S R)
+    (hco : ∀ H,∃ d≥H,ShortEvent C B d) :
+    (∀ H L,∃ d≥H,ShortEvent C B d ∧ ∃ T≥L,MatchedSplitWitness (capAt C d) T) ∨
+    (∃ H K, (∀ d≥H,ShortEvent C B d→
+      ∃ (p q : List Nat) (n : Nat),
+        (capAt C d).left=p++List.replicate n (capAt C d).symbol ∧
+        (capAt C (d+1)).left=q++List.replicate (n+1) (toggleSix (capAt C d).symbol) ∧
+        p.length≤K ∧ q.length≤K) ∧
+      ∀ H' L,∃ d≥H',ShortEvent C B d ∧ ∃ (p q : List Nat) (n : Nat),
+        L≤n ∧ (capAt C d).left=p++List.replicate n (capAt C d).symbol ∧
+        (capAt C (d+1)).left=q++List.replicate (n+1) (toggleSix (capAt C d).symbol) ∧
+        p.length≤K ∧ q.length≤K) := by
+  classical
+  by_cases h : ∀ H L,∃ d≥H,ShortEvent C B d ∧ ∃ T≥L,MatchedSplitWitness (capAt C d) T
+  · exact Or.inl h
+  · right
+    obtain ⟨H,hH⟩ := Classical.not_forall.mp h
+    obtain ⟨L,hL⟩ := Classical.not_forall.mp hH
+    let T := max L (S+1)
+    let H0 := max H B
+    let K := B+(S+1)*T+S
+    have ht : S<T := by have := Nat.le_max_right L (S+1); omega
+    have hcut : ∀ d≥H0,ShortEvent C B d→¬MatchedSplitWitness (capAt C d) T := by
+      intro d hd he hw
+      exact hL ⟨d,Nat.le_trans (Nat.le_max_left H B) hd,he,T,Nat.le_max_left _ _,hw⟩
+    have hbounded : ∀ d≥H0,ShortEvent C B d→
+        ∃ (p q : List Nat) (n : Nat),
+          (capAt C d).left=p++List.replicate n (capAt C d).symbol ∧
+          (capAt C (d+1)).left=q++List.replicate (n+1) (toggleSix (capAt C d).symbol) ∧
+          p.length≤K ∧ q.length≤K := by
+      intro d hd he
+      let D := capAt C d
+      have hD := capAt_physical_stable C hp hs d
+      have hlen := (capAt_lengths C hp hs (d+1)).1
+      have hshort : B<(capAt C (d+1)).left.length+1 := by have := Nat.le_max_right H B; omega
+      have hstock := uniform_virtual_stock C hp hs M S R hwin d 2 (by omega)
+      have hfull := full_stock_mirrored_left D 2
+      have hOut : outsideCount (fullCoefficients (D.word 2))≤S := hstock.2.2.1
+      have hleft : outsideCount D.left≤S := by omega
+      rcases short_event_split_or_bounded_prefix D hD.1 hD.2 he.1 he.2.1 B S T ht he.2.2 hshort hleft with hsp|hbo
+      · exact False.elim (hcut d hd he hsp)
+      · exact hbo
+    refine ⟨H0,K,hbounded,?_⟩
+    intro H' L'
+    obtain ⟨d,hd,he⟩ := hco (max H' H0+K+L')
+    obtain ⟨p,q,n,hp',hq',hpl,hql⟩ := hbounded d (by have := Nat.le_max_right H' H0; omega) he
+    have hl := (capAt_lengths C hp hs d).1
+    rw [hp'] at hl
+    simp only [List.length_append,List.length_replicate] at hl
+    exact ⟨d,by have := Nat.le_max_left H' H0; omega,he,p,q,n,by omega,hp',hq',hpl,hql⟩
+
+#print axioms matched_split_witness_maximal
+#print axioms stable_port_stable_repeats
+#print axioms palette_rest_has_before_marker
+#print axioms short_event_split_or_bounded_prefix
+#print axioms cofinal_split_or_bounded_joined_core
+end Fusion196.LiteralCofinalSplitDichotomy
