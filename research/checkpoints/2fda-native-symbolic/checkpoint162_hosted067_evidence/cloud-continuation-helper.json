@@ -1,0 +1,67 @@
+{
+  "schema": "p196.hosted067.cloud-continuation-helper.v1",
+  "prior": {
+    "blob": "351065af62db63c0af4e66a3dd4608f15170f66c",
+    "sha256": "c40a8924dc22a6051971074760ccef92eb45b43d940a85f9b17d41144f2aa8f4",
+    "bytes": 3644
+  },
+  "functions": {
+    "recover_original_log": "function recover067Log(slice){\n const body=load(\"job067\"+slice+\"Body\");if(typeof body!==\"string\")throw Error(\"log absent \"+slice);\n const entries=new Map(),closed=[];\n for(const line of body.split(\"\\n\")){\n  const m=line.match(/^\\uFEFF?\\d{4}-\\d{2}-\\d{2}T\\S+Z (CP162_HOSTED067_INLINE_(?:BLOB_BEGIN|CHUNK|BLOB_END)) (.*)$/);\n  if(!m)continue;\n  if(m[1].endsWith(\"BLOB_BEGIN\")){const p=JSON.parse(m[2]);if(entries.has(p.blob))throw Error(\"duplicate begin\");entries.set(p.blob,{pin:p,text:\"\",offset:0,closed:false});}\n  else if(m[1].endsWith(\"CHUNK\")){const f=JSON.parse(m[2]),e=entries.get(f.blob);if(!e||e.closed||e.offset!==f.start_character)throw Error(\"chunk offset\");e.text+=f.text;e.offset+=Array.from(f.text).length;}\n  else {const sha=m[2].trim(),e=entries.get(sha);if(!e||e.closed||JSON.stringify(H(e.text))!==JSON.stringify(e.pin))throw Error(\"inline end identity \"+sha);e.closed=true;closed.push({pin:e.pin,body:e.text});store(\"original067Body_\"+sha,e.text);store(\"original067Pin_\"+sha,e.pin);}\n }\n if([...entries.values()].some(e=>!e.closed))throw Error(\"unclosed inline\");\n const parsed=closed.map(e=>({...e,object:JSON.parse(e.body)}));\n const manifests=parsed.filter(e=>e.object.schema===\"p196.hosted067.complete-original-evidence-manifest.v1\"),receipts=parsed.filter(e=>e.object.schema===\"p196.hosted067.inline-evidence-emission-receipt.v1\");\n if(manifests.length!==1||receipts.length!==1)throw Error(\"manifest receipt count\");\n const manifest=manifests[0],receipt=receipts[0],allFiles=new Map();\n for(const locator of manifest.object.packets){const packet=parsed.find(e=>e.pin.blob===locator.pin.blob);if(!packet||JSON.stringify(packet.pin)!==JSON.stringify(locator.pin))throw Error(\"packet absent or pin mismatch\");for(const f of packet.object.fragments){let e=allFiles.get(f.file.blob);if(!e){e={pin:f.file,text:\"\",offset:0};allFiles.set(f.file.blob,e);}if(JSON.stringify(e.pin)!==JSON.stringify(f.file)||e.offset!==f.start_character||f.end_character_exclusive-f.start_character!==Array.from(f.text).length)throw Error(\"file fragment offset\");e.text+=f.text;e.offset=f.end_character_exclusive;}}\n for(const e of allFiles.values()){if(JSON.stringify(H(e.text))!==JSON.stringify(e.pin))throw Error(\"recovered file pin\");store(\"original067Body_\"+e.pin.blob,e.text);store(\"original067Pin_\"+e.pin.blob,e.pin);}\n if(allFiles.size!==manifest.object.new_unique_text_files)throw Error(\"new file count\");\n for(const f of manifest.object.files){if(f.text_storage===\"inline_evidence_packets\"&&!allFiles.has(f.pin.blob))throw Error(\"manifest new missing\");}\n const collection=[...closed,...[...allFiles.values()].map(e=>({pin:e.pin,body:e.text}))];const unique=new Map(collection.map(e=>[e.pin.blob,e]));\n store(\"manifest067\"+slice,manifest.object);store(\"manifest067\"+slice+\"Body\",manifest.body);store(\"manifest067\"+slice+\"Pins\",manifest.pin);\n store(\"receipt067\"+slice,receipt.object);store(\"receipt067\"+slice+\"Body\",receipt.body);store(\"receipt067\"+slice+\"Pins\",receipt.pin);\n store(\"original067\"+slice+\"Collection\",[...unique.values()]);\n const proofFiles=manifest.object.files.filter(f=>f.path.endsWith(\"/result.json\")).map(f=>({path:f.path,pin:f.pin,result:JSON.parse(load(\"original067Body_\"+f.pin.blob)||load(\"publicBody_\"+f.pin.blob))}));\n store(\"result067\"+slice,proofFiles);\n return {slice,manifest:manifest.pin,receipt:receipt.pin,inline_blobs:closed.length,reconstructed_new_files:allFiles.size,unique_publication_bodies:unique.size,results:proofFiles.map(f=>({key:f.result.key||f.path,status:f.result.status,result:f.pin}))};\n}",
+    "publish_original_batch": "async function publish067OriginalBatch(limit){\n const queue=load(\"Hosted067OriginalPublicationQueue\"),done=load(\"Hosted067OriginalPublished\")||{},published=[];\n for(const item of queue){if(done[item.pin.blob])continue;\n  const p=await pub(\"Hosted067Original_\"+item.pin.blob,item.body);if(JSON.stringify(p)!==JSON.stringify(item.pin))throw Error(\"original publication mismatch\");\n  done[p.blob]={pin:p,status:\"EXACT_FULL_READBACK\"};store(\"Hosted067OriginalPublished\",done);published.push(p.blob);if(published.length>=limit)break;\n }\n return {published_this_call:published.length,published_total:Object.keys(done).length,total:queue.length,remaining:queue.length-Object.keys(done).length};\n}"
+  },
+  "manifest_pins": {
+    "Q": {
+      "blob": "978ed87762cef8484e0d58bfccfdce96e3cd8dc4",
+      "sha256": "ad5d429520cdaf7af1604e14750538abcf3ef04f98e0776dfe2a18f7c6407a48",
+      "bytes": 37041
+    },
+    "Middle": {
+      "blob": "12718ded73ed25ce2dae9f8534c80412ca72d396",
+      "sha256": "b6a2942036c6af19b149ea4c0739ab4826fb5bf24c3bda5fc663eed209d27c6b",
+      "bytes": 30013
+    },
+    "C2": {
+      "blob": "55ec0a786f2237277216386f154dc3d05a277f5f",
+      "sha256": "0f0c04de6901c8cef11f74ee2a70b401d01b808f67d6e76af52eb527c46bd3c8",
+      "bytes": 27151
+    }
+  },
+  "receipt_pins": {
+    "Q": {
+      "blob": "19eb75d4be2cd0f11033543e5db927d668984922",
+      "sha256": "1ddc8298ad46d007232b2fd94cfdbd1c2202dde1292301475619277e9b1a9a94",
+      "bytes": 2226
+    },
+    "Middle": {
+      "blob": "02a59cb4e1105255675aef2f7888e8dfe7d52189",
+      "sha256": "0502aa89330fecb1a473f3cbf8c83c67226366b51c191b48d561e47b8014fd8a",
+      "bytes": 1834
+    },
+    "C2": {
+      "blob": "7d99d531fc73f129fe269988b393222f3c3d0cb0",
+      "sha256": "6e6c2d1c53d40d97998e76c82f37a9745d1463d7b357ad617437cdc16ca05491",
+      "bytes": 1373
+    }
+  },
+  "original_publication": {
+    "blob": "4c5f724f1ca91d0617bbe17f9da0a15b31e524c9",
+    "sha256": "734ff3cd423eccf8c7fa272ccc10fe050a1c46cfbad115e3cd79eb438ce31e11",
+    "bytes": 35413
+  },
+  "root_validation": {
+    "blob": "43bfaaac20fa190316d95621156f11059998ad71",
+    "sha256": "5d1ba4a38d2c0ffa631153ba64c1d8b65ed807dcbef1d1b35d174ba19b61b54e",
+    "bytes": 206952
+  },
+  "activation": {
+    "commit": "9a7cf9fd59e297b11905f97b459a4bb28c104a1a",
+    "tree": "75a1b0e3fd64578b4de0cd11dd7810ae8fb7b7ad",
+    "parent": "37eaa572be2972933b449d3d646917268122a810",
+    "branch": "research/2fda-checkpoint162-native",
+    "message": "P196 CP162 LIVE125: activate first hosted067 execution of 20 frozen source modules",
+    "entry_count": 3,
+    "ref_readback": "9a7cf9fd59e297b11905f97b459a4bb28c104a1a",
+    "force": false
+  },
+  "private_session_excluded": true
+}
