@@ -1,0 +1,1 @@
+PARTIAL exact full C2331 old support aggregate universal `hcParitysupportcAll` in six range proofs + final aggregate,7 modules/7 endpoints. Strict source/identical official replay/fresh allowed axiom audit all pass without repeated data checks. Only113 H coverage nodes remain and final H aggregate/HCParityCover. No unrestricted DFA theorem.
