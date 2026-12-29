@@ -1,0 +1,159 @@
+import LiteralHeadExceptionDensity
+namespace Fusion196.LiteralProtectedExceptionBudget
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralChainInterval Fusion196.LiteralOpposedAlternations
+open Fusion196.LiteralPhysicalStableCone Fusion196.LiteralProtectedPhysicalEvolution Fusion196.LiteralProtectedRunIndex Fusion196.LiteralProtectedStockSlack Fusion196.LiteralProtectedHeadSlack Fusion196.LiteralReversalSignature Fusion196.LiteralHeadExceptionDensity
+open Fusion196.LiteralSixStockTransfer Native610.OppositeVirtual Native610.StableStockResize
+open Native610.SixTemporalInterior (A iter)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Counts are on the canonical current actual folded half. An unqualified
+slot is any maximal run which is not both stable-labelled and B-long;
+it can be nonstable or short stable. -/
+noncomputable def nonqualifyingCount (row : Row) (t B : Nat) : Nat :=
+  (chosenRLE (rowOrbit row t).word.pairs).length-(rowSignature row t B).length
+noncomputable def extraQualifierCount (row : Row) (t B J : Nat) : Nat := (rowSignature row t B).length-J
+noncomputable def unprotectedCount (row : Row) (t J : Nat) : Nat := (chosenRLE (rowOrbit row t).word.pairs).length-J
+
+/-- The exceptional physical head occupies the first actual canonical run,
+which cannot qualify at ANY threshold. This is an exact index obstruction,
+not simply a stock count somewhere in the word. -/
+theorem exceptional_first_nonqualified (row : Row) (t B : Nat) (hw : 0<(rowOrbit row t).size/2)
+    (he : headException row t=1) :
+    ∃ h0 : 0<(chosenRLE (rowOrbit row t).word.pairs).length,
+      ¬qualifies B (chosenRLE (rowOrbit row t).word.pairs)[0] := by
+  let xs:=(rowOrbit row t).word.pairs
+  let rs:=chosenRLE xs
+  have hs:=chosen_rle_spec xs
+  have hlen : xs.length=(rowOrbit row t).size/2 := by simp [xs,Row.word,foldPrefix]
+  have hi : 0<xs.length := by omega
+  have hhead : xs[0]?=some ((rowOrbit row t).col 0) := by
+    rw [List.getElem?_eq_getElem hi]
+    simp [xs,Row.word,foldPrefix]
+  have hn : ¬A ((rowOrbit row t).col 0) := by
+    intro hA
+    simp [headException,hA] at he
+  have hne : rs≠[] := by
+    intro hz
+    have hw' := hs.2
+    change renderRuns rs=xs at hw'
+    rw [hz] at hw'
+    simp [renderRuns] at hw'
+    rw [hw'] at hi
+    simp at hi
+  obtain ⟨r,tail,hr⟩:=List.exists_cons_of_ne_nil hne
+  have hcan : Canonical (r::tail) := by rw [←hr];exact hs.1
+  have hrpos:=hcan.2 r (by simp)
+  have hword : renderRuns (r::tail)=xs := by rw [←hr];exact hs.2
+  rw [←hword] at hhead
+  change (List.replicate r.2 r.1++renderRuns tail)[0]?=some ((rowOrbit row t).col 0) at hhead
+  rw [List.getElem?_append_left (by simp;omega),List.getElem?_replicate_of_lt hrpos] at hhead
+  have hre := Option.some.inj hhead
+  have h0 : 0<rs.length := by rw [hr];simp
+  refine ⟨h0,?_⟩
+  intro hq
+  have hq' : qualifies B rs[0] := hq
+  have hget : rs[0]?=some r := by rw [hr];rfl
+  rw [List.getElem?_eq_getElem h0] at hget
+  rw [Option.some.inj hget] at hq'
+  exact hn (hre ▸ hq'.1)
+
+/-- An exceptional head forces at least one outside cell and at least one
+nonqualifying canonical run. No outside count is asserted to be a count
+of distinct runs. -/
+theorem exception_slot_cost (row : Row) (t B : Nat) (hw : 0<(rowOrbit row t).size/2) :
+    headException row t≤sixOutsideCount (rowOrbit row t).word.pairs∧
+    headException row t≤nonqualifyingCount row t B := by
+  by_cases he : headException row t=0
+  · rw [he];exact ⟨by omega,by omega⟩
+  have h1 : headException row t=1 := by have :=head_exception_bound row t;omega
+  rw [h1]
+  refine ⟨?_,?_⟩
+  · by_cases hz : sixOutsideCount (rowOrbit row t).word.pairs=0
+    · have ha:=zero_outside_head row t hw hz
+      simp [headException,ha] at h1
+    · omega
+  · let rs:=chosenRLE (rowOrbit row t).word.pairs
+    let filt:=rs.filter (fun r=>decide (qualifies B r))
+    have hle : filt.length≤rs.length := List.length_filter_le _ _
+    have hne : filt.length≠rs.length := by
+      intro heq
+      have hf : filt=rs := (List.filter_sublist (p:=fun r : Run=>decide (qualifies B r)) (l:=rs)).eq_of_length heq
+      obtain ⟨h0,hq⟩:=exceptional_first_nonqualified row t B hw h1
+      have hm : rs[0]∈filt := by rw [hf];exact List.getElem_mem h0
+      exact hq (of_decide_eq_true (List.mem_filter.mp hm).2)
+    change 1≤rs.length-(longLabels B rs).length
+    unfold longLabels
+    rw [List.length_map]
+    change 1≤rs.length-filt.length
+    omega
+
+/-- If the actual exceptional first slot is unqualified, every ordered
+protected canonical index must shift by at least one, not merely share
+an abstract spare-count budget. -/
+theorem exceptional_index_shift (row : Row) (t B J : Nat) (f : Nat→Nat)
+    (hw : 0<(rowOrbit row t).size/2) (he : headException row t=1)
+    (hq : ∀ j<J,∃ hj : f j<(chosenRLE (rowOrbit row t).word.pairs).length,
+      qualifies B (chosenRLE (rowOrbit row t).word.pairs)[f j])
+    (hord : ∀ i j,i<j→j<J→f i+(j-i)≤f j) : ∀ j<J,j+1≤f j := by
+  intro j hj
+  obtain ⟨h0,hn⟩:=exceptional_first_nonqualified row t B hw he
+  obtain ⟨hf0,hq0⟩:=hq 0 (by omega)
+  have hpos : 0<f 0 := by
+    by_cases hf : f 0=0
+    · have hh : qualifies B (chosenRLE (rowOrbit row t).word.pairs)[f 0] := hq0
+      simp only [hf] at hh
+      exact False.elim (hn hh)
+    · omega
+  cases j with
+  | zero => omega
+  | succ j => have hh:=hord 0 (j+1) (by omega) hj;omega
+
+/-- Finite original protected-slot time ledger. At least floor((K+1)/3)
+exceptional-head phases consume at least that many cumulative outside
+cells, unqualified canonical slots and unprotected canonical slots.
+These are time-incidence counts, not distinct cells/runs over time.
+The remaining extra qualifying budget is reduced by the same amount. -/
+theorem protected_exception_budget (row : Row) (t B K J R : Nat) (hB : 0<B) (hJ : 0<J)
+    (a w x : Nat→Nat)
+    (hband : ∀ j<J,BandAt row t (a j) (w j) (x j))
+    (hwidth : ∀ j<J,B+2*K≤w j) (hstable : ∀ j<J,A (x j))
+    (hord : ∀ i j,i<j→j<J→a i+w i≤a j)
+    (hopp : ∀ j,j+1<J→x j≠x (j+1))
+    (hstock : ∀ d≤K,adjacentCount (rowOrbit row (t+d)).word.pairs≤R) :
+    (∀ d≤K,headException row (t+d)≤nonqualifyingCount row (t+d) B∧
+       extraQualifierCount row (t+d) B J+headException row (t+d)≤R+1-J)∧
+    (K+1)/3≤timeSum (fun d=>sixOutsideCount (rowOrbit row (t+d)).word.pairs) (K+1)∧
+    (K+1)/3≤timeSum (fun d=>nonqualifyingCount row (t+d) B) (K+1)∧
+    (K+1)/3≤timeSum (fun d=>unprotectedCount row (t+d) J) (K+1)∧
+    timeSum (fun d=>extraQualifierCount row (t+d) B J) (K+1)+
+      (K+1)/3≤(K+1)*(R+1-J) := by
+  have hs:=protected_stock_slack row t B K J R hB a w x hband hwidth hstable hord hopp hstock
+  have hhalf (d : Nat) (hd : d≤K) : 0<(rowOrbit row (t+d)).size/2 := by
+    have hv:=variable_band_survival row t (a 0) (w 0) K B (x 0) (hstable 0 hJ) (hwidth 0 hJ) (hband 0 hJ) d hd
+    have h1:=hv.1.1
+    have h2:=hv.2
+    omega
+  have hex (d : Nat) (hd : d≤K) := exception_slot_cost row (t+d) B (hhalf d hd)
+  have hbudget (d : Nat) (hd : d≤K) : extraQualifierCount row (t+d) B J+nonqualifyingCount row (t+d) B≤R+1-J := by
+    obtain ⟨_,_,_,_,_,_,hslack,_,_,_⟩:=hs d hd
+    exact hslack
+  have hun (d : Nat) (hd : d≤K) : nonqualifyingCount row (t+d) B≤unprotectedCount row (t+d) J := by
+    obtain ⟨_,_,_,hJ',_,_,_,_,_,_⟩:=hs d hd
+    unfold nonqualifyingCount unprotectedCount
+    omega
+  have hpoint (d : Nat) (hd : d≤K) : extraQualifierCount row (t+d) B J+headException row (t+d)≤R+1-J := by
+    have h1:=hbudget d hd
+    have h2:=(hex d hd).2
+    omega
+  have hdensity:=head_exception_density row t (K+1)
+  refine ⟨fun d hd=>⟨(hex d hd).2,hpoint d hd⟩,?_,?_,?_,?_⟩
+  · exact Nat.le_trans hdensity (time_sum_le _ _ _ (fun d hd=>(hex d (by omega)).1))
+  · exact Nat.le_trans hdensity (time_sum_le _ _ _ (fun d hd=>(hex d (by omega)).2))
+  · exact Nat.le_trans hdensity (time_sum_le _ _ _ (fun d hd=>Nat.le_trans (hex d (by omega)).2 (hun d (by omega))))
+  · have hh:=time_sum_le (fun d=>extraQualifierCount row (t+d) B J+headException row (t+d)) (fun _=>R+1-J) (K+1) (fun d hd=>hpoint d (by omega))
+    rw [time_sum_add,time_sum_constant] at hh
+    omega
+
+end Fusion196.LiteralProtectedExceptionBudget

@@ -1,0 +1,71 @@
+import LiteralProtectedHeadSlack
+namespace Fusion196.LiteralHeadExceptionDensity
+open Fusion196.PrefixHorizon Fusion196.LiteralProtectedHeadSlack Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Indicator of the TRUE original outer head being outside 6/12. -/
+def headException (row : Row) (t : Nat) : Nat := if A ((rowOrbit row t).col 0) then 0 else 1
+
+theorem head_exception_bound (row : Row) (t : Nat) : headException row t≤1 := by unfold headException;split <;> omega
+
+theorem head_exception_three (row : Row) (t : Nat) :
+    1≤headException row t+headException row (t+1)+headException row (t+2) := by
+  by_cases h : A ((rowOrbit row t).col 0)
+  · rcases physical_head_escape row t h with h1|h2
+    · simp [headException,h,h1]
+    · simp [headException,h,h2]
+  · simp [headException,h]
+    omega
+
+/-- Finite sum over exactly the indices 0,...,n−1. -/
+def timeSum (f : Nat→Nat) : Nat→Nat
+  | 0=>0
+  | n+1=>timeSum f n+f n
+
+theorem time_sum_le (f g : Nat→Nat) (n : Nat) (h : ∀ j<n,f j≤g j) : timeSum f n≤timeSum g n := by
+  induction n with
+  | zero => simp [timeSum]
+  | succ n ih =>
+    have h1:=ih (fun j hj=>h j (by omega))
+    have h2:=h n (by omega)
+    simp only [timeSum]
+    omega
+
+theorem time_sum_add (f g : Nat→Nat) (n : Nat) : timeSum (fun j=>f j+g j) n=timeSum f n+timeSum g n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [timeSum,ih];omega
+
+theorem time_sum_constant (c n : Nat) : timeSum (fun _=>c) n=n*c := by
+  induction n with
+  | zero => simp [timeSum]
+  | succ n ih => simp [timeSum,ih,Nat.succ_mul]
+
+/-- In every finite H-time actual observation window, at least floor(H/3)
+heads are exceptional. The count is over original physical times only;
+this does not assert existence of a limiting density or any infinite orbit
+with the protected-core stock hypotheses. -/
+theorem head_exception_density (row : Row) (t H : Nat) :
+    H/3≤timeSum (fun d=>headException row (t+d)) H := by
+  induction H using Nat.strongRecOn with
+  | ind H ih =>
+    by_cases h : H<3
+    · have he : H/3=0 := by omega
+      rw [he]
+      omega
+    · let n:=H-3
+      have hn : n<H := by dsimp [n];omega
+      have hh:=ih n hn
+      have h3:=head_exception_three row (t+n)
+      have he : H=n+1+1+1 := by dsimp [n];omega
+      rw [he]
+      simp only [timeSum, Nat.add_assoc]
+      -- last three genuine heads contribute at least one.
+      have he1 : t+(n+1)=t+n+1 := by omega
+      have he2 : t+(n+2)=t+n+2 := by omega
+      rw [←he1,←he2] at h3
+      omega
+
+end Fusion196.LiteralHeadExceptionDensity
