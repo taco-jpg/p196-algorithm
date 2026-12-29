@@ -1,0 +1,1414 @@
+{
+  "schema": "Orbit.SixteenNine159.CompleteStandaloneHelpers.v1",
+  "reviewer": "/root/orbit_route",
+  "language": "Python3 stdlib; pure verification entry points",
+  "complete_standalone_source": "import copy, hashlib, json, re\n\ndef T(x):\n    return json.dumps(x, ensure_ascii=False, indent=2, separators=(',', ': ')) + '\\n'\n\ndef H(s):\n    b = s.encode('utf-8') if isinstance(s, str) else s\n    return {'blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}\n\ndef U(s):\n    return len(s.encode('utf-16-le'))//2\n\ndef slice16(s,a,b):\n    return s.encode('utf-16-le')[2*a:2*b].decode('utf-16-le')\n\ndef declarations(s):\n    lines=s.splitlines(keepends=True); offsets=[]; starts=[]; at=0; depth=0\n    for i,line in enumerate(lines):\n        offsets.append(at)\n        m=re.match(r'^(private )?(theorem|def|abbrev|inductive|structure|lemma) ([A-Za-z0-9_\\'.]+)',line) if depth==0 else None\n        if m:starts.append((i,at,bool(m[1]),m[2],m[3]))\n        j=0; quoted=False\n        while j<len(line):\n            pair=line[j:j+2]\n            if not depth and not quoted and pair=='--':break\n            if not depth and line[j]=='\"' and (not j or line[j-1]!='\\\\'):quoted=not quoted\n            if not quoted and pair=='/-':depth+=1;j+=1\n            elif not quoted and depth and pair=='-/':depth-=1;j+=1\n            j+=1\n        at+=len(line)\n    assert depth==0\n    result=[]\n    for i,(line,start,private,kind,name) in enumerate(starts):\n        limit=starts[i+1][0] if i+1<len(starts) else len(lines)\n        for k in range(line+1,limit):\n            if re.match(r'^(?:/--|/-!|end(?:\\s|$)|namespace |#print)',lines[k]):limit=k;break\n        body=s[start:offsets[limit] if limit<len(lines) else len(s)].rstrip()+'\\n'\n        assert s[start:start+len(body)]==body\n        m=re.search(r':=\\s*by\\b',body); split=m.start() if m else body.find(':=')\n        result.append({'name':name,'kind':kind,'visibility':'private' if private else 'public','start':U(s[:start]),'end':U(s[:start+len(body)]),'line_start':line+1,'line_end':line+len(body.split('\\n'))-1,'body':body,'header':body if split<0 else body[:split],'proof':None if split<0 else body[split+2:].strip(),'span_pin':H(body)})\n    return result\n\ndef edge(e):\n    return tuple(e) if isinstance(e,list) else (e['from'],e['to'])\n\ndef patch(before,ops):\n    out=copy.deepcopy(before)\n    for op in ops:\n        path=op['path']\n        if not path:\n            assert op['op']=='replace' and out==op['old'];out=copy.deepcopy(op['value']);continue\n        p=out\n        for k in path[:-1]:p=p[k]\n        k=path[-1]\n        if op['op']=='add':assert k not in p;p[k]=copy.deepcopy(op['value'])\n        else:\n            assert k in p and p[k]==op['old']\n            if op['op']=='remove':del p[k]\n            else:assert op['op']=='replace';p[k]=copy.deepcopy(op['value'])\n    return out\n\ndef order(x,s):\n    if s is None:return x\n    if 'array' in s:\n        assert isinstance(x,list) and len(x)==len(s['array']);return [order(v,z) for v,z in zip(x,s['array'])]\n    assert isinstance(x,dict) and set(x)=={k for k,_ in s['object']}\n    return {k:order(x[k],z) for k,z in s['object']}\n\ndef runtime_delta(before,after,d):\n    assert d['whole_old']==before and d['whole_current']==after and d['old']==H(before) and d['current']==H(after)\n    f=before;trace=[]\n    for e in d['changes']:\n        assert e['old'] and f.count(e['old'])==e['occurrences']\n        positions=[];at=0\n        while True:\n            p=f.find(e['old'],at)\n            if p<0:break\n            positions.append(p);at=p+len(e['old'])\n        prior=f;f=f.replace(e['old'],e['new']);positions=[p+i*(len(e['new'])-len(e['old'])) for i,p in enumerate(positions)]\n        trace.append((prior,f,e,positions))\n    assert f==after\n    for prior,current,e,positions in reversed(trace):\n        assert f==current\n        for p in reversed(positions):\n            assert f[p:p+len(e['new'])]==e['new'];f=f[:p]+e['old']+f[p+len(e['new']):]\n        assert f==prior\n    assert f==before\n    return {'forward':H(after),'reverse':H(before),'groups':len(trace)}\n\ndef axioms(s):\n    out={}\n    for m in re.finditer(r\"^'([^']+)' (?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)\",s,re.M):\n        assert m[1] not in out;out[m[1]]=[x.strip() for x in (m[2] or '').split(',') if x.strip()]\n    return out\n\ndef forward(q):\n    assert len(q)>=4 and q[0]>0 and q==q[::-1] and all(type(v)==int and 0<=v<=18 for v in q)\n    c=[0];d=[]\n    for v in q:a=v+c[-1];d.append(a%10);c.append(a//10)\n    assert set(c)<={0,1}\n    if c[-1]:d.append(c[-1])\n    return {'source':q,'source_width':len(q),'actual_forward_carries':c,'normalized_digits':d,'target':[v+d[-1-i] for i,v in enumerate(d)],'target_width':len(d),'mode':'G' if c[-1] else 'NG'}\n\ndef build(raw,cfg):\n    checks=[]\n    def C(name,ok,evidence=None):\n        row={'name':name,'pass':bool(ok)}\n        if evidence is not None:row['evidence']=evidence\n        checks.append(row)\n        if not ok:\n            e=AssertionError(name);e.audit=checks;raise e\n    P=lambda r:json.loads(raw[r])\n    for r,p in cfg['input_pins'].items():C('whole input '+r,r in raw and H(raw[r])==p,p)\n    intake=P('author/intake');index=P('author/index');helper=P('author/helpers');s=raw['in/source001'];sp=H(s);module=cfg['module'];ns=cfg['namespace']\n    C('current exact source',sp==cfg['current_source'])\n    C('intake whole helper and index',intake['helpers']==H(raw['author/helpers']) and intake['complete_index']==H(raw['author/index']))\n    C('actual assigned independent reviewer',intake['current_assigned_peer']==index['current_assigned_peer']=='/root/orbit_route')\n    for r,p in helper['configuration']['input_pins'].items():C('all original author inputs '+r,H(raw['in/'+r])==p)\n    transport=P('metadata/transport');parts=[];co=bo=0\n    C('exact metadata descriptor',H(raw['metadata/transport'])==intake['metadata_transport'])\n    C('metadata logical availability',transport['availability']=='TRANSPORT_ONLY_NO_STANDALONE_LOGICAL_FETCH' and transport['part_count']==8)\n    for i,p in enumerate(transport['parts']):\n        literal=raw['metadata/part'+str(i)]\n        C('complete literal part '+str(i),H(literal)==p['pin'] and p['index']==i)\n        C('complete literal interval '+str(i),p['character_start']==co and p['byte_start']==bo and p['character_end']==co+U(literal) and p['byte_end']==bo+len(literal.encode()))\n        co=p['character_end'];bo=p['byte_end'];parts.append(literal)\n    logical=''.join(parts);meta=json.loads(logical)\n    C('whole logical metadata',H(logical)==transport['logical']==helper['expected']['outputs']['complete-metadata-directions.json'])\n    outs={n:logical if n=='complete-metadata-directions.json' else raw['out/'+n] for n in helper['expected']['outputs']}\n    for n,p in helper['expected']['outputs'].items():C('whole original output '+n,H(outs[n])==p,p)\n    api=json.loads(outs['current-api.json']);contract=json.loads(outs['current-contract.json']);closure=json.loads(outs['current-closure.json']);history=json.loads(outs['complete-history.json']);chistory=json.loads(outs['complete-author-checker-history.json'])\n    parent=P('in/parent_contract');pc=P('in/parent_closure');pending=P('in/pending_closure');peer=P('in/parent_peer');gate=P('in/native/native/gate001/result.json');plan=P('in/plan');copied=P('in/native/recovery/gate001-parent-copy.json');om=P('in/object/manifest.json');seal=P('in/object/seal.json')\n    decls=declarations(s);public=[d for d in decls if d['kind']=='theorem' and d['visibility']=='public'];names=[ns+'.'+d['name'] for d in public]\n    C('all21 complete declarations in exact order',len(decls)==21 and [d['name'] for d in decls]==list(cfg['math']))\n    C('16 endpoints 2 private 3 definitions',len(public)==16 and sum(d['visibility']=='private' for d in decls)==2 and sum(d['kind']=='def' for d in decls)==3)\n    C('all prints in order',re.findall(r'^#print axioms (\\S+)$',s,re.M)==[d['name'] for d in public])\n    C('only current direct parent import',re.findall(r'^import (\\S+)$',s,re.M)==[parent['module']])\n    C('strict source settings',all('set_option '+x in s for x in ['autoImplicit false','Elab.async false','maxRecDepth 20000','maxHeartbeats 4000000']))\n    C('no holes or introduced axioms',re.search(r'\\b(?:sorry|admit|native_decide|axiom|unsafe)\\b',re.sub(r'^#print axioms.*$','',s,flags=re.M)) is None)\n    C('full source and source identity mirrors',api['complete_source']==contract['complete_source']==s and api['source']==contract['current_source']==sp)\n    C('full current API and closure identities',contract['complete_api']==H(outs['current-api.json']) and contract['complete_current_closure']==H(outs['current-closure.json']))\n    C('complete declaration arrays',len(api['complete_declarations'])==len(contract['complete_declarations'])==len(contract['mathematical_dispositions'])==21)\n    for d,a,b,m in zip(decls,api['complete_declarations'],contract['complete_declarations'],contract['mathematical_dispositions']):\n        for k in ['name','kind','visibility','start','end','line_start','line_end','body','header','proof','span_pin']:C('complete declaration '+d['name']+' '+k,d[k]==a[k]==b[k])\n        C('exact declaration authority '+d['name'],a['source']==b['source']==sp and a['module']==b['module']==module)\n        C('complete disposition source/header '+d['name'],m['name']==d['name'] and m['complete_declaration']==d['body'] and m['complete_header']==d['header'] and m['span']==d['span_pin'])\n    C('complete public header mirrors',contract['public_endpoints']==[{'name':d['name'],'qualified_name':ns+'.'+d['name'],'complete_header':d['header'],'span':d['span_pin']} for d in public])\n    C('complete parent source',raw['in/parent_source']==parent['complete_source'] and H(raw['in/parent_source'])==parent['current_source'])\n    C('actual closed parent1901',peer['status']=='COMPLETE_INDEPENDENT_PASS1901' and peer['reviewer']=='/root/orbit_route' and peer['candidate_findings']==peer['candidate_changes']==[])\n    C('complete parent1901 joins',peer['current_source']==parent['current_source'] and peer['current_raw_object']==parent['current_native_object'] and peer['complete_current_contract']==H(raw['in/parent_contract']) and peer['complete_current_closure']==H(raw['in/parent_closure']))\n    C('parent author joins',peer['author_intake']==H(raw['in/parent_author_intake']) and peer['author_index']==H(raw['in/parent_author_index']))\n    peer_trio={k:H(raw['in/parent_peer'+suffix]) for k,suffix in [('review',''),('intake','_intake'),('index','_index')]}\n    C('all current parent consumers',contract['inherited']['actual_parent_peer']==closure['actual_parent_peer']==peer_trio and api['actual_parent_peer']==peer_trio['review'])\n    docs=api['complete_defining_documents'];rows=closure['rows'];rowmap={r['module']:r for r in rows};doc_qual=[]\n    C('22 whole inherited documents in order',docs[:22]==parent['complete_defining_documents'] and len(parent['complete_defining_documents'])==22)\n    C('24 document records22 identities62 spans',len(docs)==24 and len({(d['module'],d['source']['blob']) for d in docs})==22 and sum(len(d['selected']) for d in docs)==62)\n    for d in docs:\n        C('whole defining document '+d['role'],H(d['complete_source'])==d['source'])\n        exact=d['module'] in rowmap and rowmap[d['module']]['source']==d['source']\n        doc_qual.append({'role':d['role'],'module':d['module'],'source':d['source'],'exact_current_native_source':exact,'qualification':'CURRENT_NATIVE_SOURCE' if exact else 'PRESERVED_STDLIB_OR_ATTRIBUTION_ONLY; NO_NEW_OBJECT_CREDIT'})\n        for a in d['selected']:\n            C('whole selected span '+d['role']+' '+a['name'],slice16(d['complete_source'],a['start'],a['end'])==a['body'] and H(a['body'])==a['span_pin'])\n            C('selected complete authority '+d['role']+' '+a['name'],a['module']==d['module'] and a['source']==d['source'] and a['body'].startswith(a['header']))\n    C('two inherited nonproject document qualifications',[(d['module'],d['role']) for d in doc_qual if not d['exact_current_native_source']]==[('Init.Data.Nat.Div.Basic','nat_div'),('P196.Actual196FourteenSourceEighteenOneGrowingModes','donor_source')])\n    C('new exact interface appendix',[d['selected'][0]['name'] for d in docs[-2:]]==['nine_zero_ports','FourteenThirteenSevenEarlierHistory'] and all(len(d['selected'])==1 for d in docs[-2:]))\n    for d in docs[-2:]:\n        parsed={a['name']:a for a in declarations(d['complete_source'])};a=d['selected'][0]\n        C('complete new public interface '+a['name'],a['visibility']=='public' and all(a[k]==parsed[a['name']][k] for k in ['body','header','proof','span_pin','start','end']))\n    C('130 original whole rows and order',len(rows)==131 and len(rowmap)==131 and rows[:130]==pc['rows']==pending['rows'][:130])\n    C('whole topological order',closure['topological_order']==pc['topological_order']+[module] and pending['topological_order']==closure['topological_order'])\n    C('198 old edges exact ordered',closure['project_edges'][:-1]==pc['project_edges'] and len(pc['project_edges'])==198)\n    C('one new direct edge and standard edges',closure['project_edges'][-1]==[module,parent['module']] and closure['standard_edges']==pc['standard_edges'] and len(closure['standard_edges'])==3)\n    C('source-only graph full semantic relation',sorted(map(edge,pending['project_edges']))==sorted(map(edge,closure['project_edges'])) and sorted(map(edge,pending['standard_edges']))==sorted(map(edge,closure['standard_edges'])))\n    positions={m:i for i,m in enumerate(closure['topological_order'])};project=[];standard=[]\n    for r in rows:\n        name=r['module'];C('complete graph node '+name,name in positions and r['source']['bytes']>0 and r['object']['bytes']>0)\n        C('unique import list '+name,len(r['imports'])==len(set(r['imports'])))\n        for dep in r['imports']:\n            if dep in rowmap:\n                project.append((name,dep));C('whole topological edge '+name+' -> '+dep,positions[dep]<positions[name])\n            else:standard.append((name,dep));C('standard dependency boundary '+name,dep=='Std')\n    C('full graph derived from every import',sorted(project)==sorted(map(edge,closure['project_edges'])) and sorted(standard)==sorted(map(edge,closure['standard_edges'])))\n    C('whole graph131/130/199/3',closure['counts']=={'nodes':131,'prior_checked_pairs':130,'current_native_checked_pairs':131,'pending_current_source_peers':1,'project_edges':199,'standard_edges':3})\n    last=rows[-1]\n    C('one appended current row',last['module']==module and last['source']==sp and last['object']==gate['object'] and last['imports']==[parent['module']])\n    C('original source-only row kept',pending['rows'][-1]['object'] is None and last['authority']['historical_source_only_authority']==pending['rows'][-1]['authority'] and closure['historical_source_only_closure']==H(raw['in/pending_closure']))\n    C('old requested Root and pending labels kept',last['authority']['source_peer']=='PENDING' and last['authority']['requested_reviewer']=='/root' and last['authority']['canonical_admission']=='SEPARATE_PENDING')\n    C('native exact source/object joins',gate['module']==module and gate['source']==sp==plan['source'] and gate['object']==contract['current_raw_object']==om['raw_object']==seal['raw_object'])\n    C('one original successful native attempt',gate['status']=='PASSED_STRICT_REPLAY_IMPORTED16' and gate['new_strict_invocations']==gate['target_replay_invocations']==gate['target_imported_audit_invocations']==1 and gate['parent_proof_invocations']==0)\n    C('exact pinned compiler checker',plan['compiler']['sha256']==cfg['compiler_sha256'] and plan['checker']['sha256']==cfg['checker_sha256'] and plan['checker']['commit']==cfg['checker_revision'] and gate['compiler']==plan['compiler'] and gate['checker']==plan['checker'])\n    C('all original resource limits',gate['limits']==plan['strict_limits']=={'cpu_seconds':1200,'wall_seconds':1210,'address_space_bytes':8589934592,'threads':1})\n    C('executed whole driver plan and closure',gate['driver']==H(raw['in/driver']) and gate['plan']==H(raw['in/plan']) and plan['expected_parent_closure']==H(raw['in/pending_closure']))\n    C('native whole endpoint order',gate['public_endpoints']==names and gate['new_candidate_endpoints']==16)\n    C('native stage order',[a['name'] for a in gate['stages']]==['strict-build','official-replay','imported-audit'])\n    for a in gate['stages']:\n        name=a['name'];base='in/native/native/gate001/'+name\n        C('whole original stage '+name,P(base+'.json')==a and a['status']=='passed' and a['exit_code']==0 and not a['wall_timeout'])\n        C('whole original stage log '+name,H(raw[base+'.log'])==a['log_pin'])\n        C('stage resource and import path '+name,a['limits']==plan['strict_limits'] and a['LEAN_NUM_THREADS']=='1' and len(a['cpu_affinity'])==1 and a['LEAN_PATH']==gate['stages'][0]['LEAN_PATH'])\n        C('started and PID command witnesses '+name,P(base+'.started.json')['command']==P(base+'.pid.json')['command']==a['command'])\n    strict,replay,imported=gate['stages']\n    C('strict warnings and unique output object',strict['command'][0]==plan['compiler']['path'] and strict['command'][1:4]==['-j1','-DwarningAsError=true','-o'] and strict['command'][-1].endswith(module.replace('.','/')+'.lean'))\n    C('official same module replay',replay['command']==[plan['checker']['path'],module])\n    C('imported strict command',imported['command'][:3]==[plan['compiler']['path'],'-j1','-DwarningAsError=true'] and imported['command'][-1].endswith('/ImportedAudit.lean'))\n    C('whole imported audit text',raw['in/native/native/gate001/ImportedAudit.lean']=='import '+module+'\\n'+''.join('#print axioms '+n+'\\n' for n in names))\n    sa=axioms(raw['in/native/native/gate001/strict-build.log']);ia=axioms(raw['in/native/native/gate001/imported-audit.log'])\n    C('full ordered exact axiom maps',list(sa)==list(ia)==names and sa==ia==gate['strict_axioms']==gate['imported_axioms'])\n    C('unchanged axiom allowlist',plan['allowed_axioms']==gate['allowed_axioms']==['propext','Classical.choice','Quot.sound'])\n    for n,a in sa.items():C('proper allowed axiom subset '+n,len(a)==len(set(a)) and set(a)<=set(plan['allowed_axioms']))\n    C('empty projection axiom map',sa[ns+'.fourteen_thirteen_seven_continue_preserves_history']==[])\n    C('same object and all parent snapshots preserved',gate['all_parent_objects_unchanged'] and gate['all_source_texts_unchanged'] and gate['same_object_replay_and_audit'] and gate['recovered_object_readonly_independent'])\n    C('complete original native snapshot counts',len(gate['parent_objects'])==130 and len(gate['sources'])==131 and gate['parent_object_count']==130)\n    for r in rows:\n        suffix='/'+r['module'].replace('.','/')\n        C('whole native source '+r['module'],len([p for p,v in gate['sources'].items() if p.endswith(suffix+'.lean') and v==r['source']])==1)\n        if r['module']!=module:C('whole native object '+r['module'],len([p for p,v in gate['parent_objects'].items() if p.endswith(suffix+'.olean') and v==r['object']])==1)\n    C('261 full independent copy records',len(copied['records'])==261 and copied['counts']['parent_pairs']==130 and copied['native_invocations']==copied['parent_proof_invocations']==copied['codec_invocations']==copied['original_files_modified']==0)\n    seen=set()\n    for r in copied['records']:\n        key=(r['module'],r['kind']);C('unique exact copy '+str(key),key not in seen);seen.add(key)\n        C('regular independent readonly copy '+str(key),r['destination_attributes']=={'regular':True,'symlink':False,'nlink':1,'mode':'0o444'})\n        C('full copied identity '+str(key),r['pin']==rowmap[r['module']]['object' if r['kind']=='object' else 'source'])\n    C('130 original pairs and one new source',sum(k=='source' for _,k in seen)==130 and sum(k=='object' for _,k in seen)==130 and sum(k=='candidate_source' for _,k in seen)==1)\n    C('parent UNKNOWN record exact',plan['historical_parent_unknown_gate']['outcome']=='UNKNOWN' and plan['historical_parent_unknown_gate']==gate['historical_parent_unknown_gate']==copied['historical_parent_unknown_gate'])\n    C('parent actual native authority retained',gate['parent_native_gate']==plan['parent_native_gate']==parent['current_native_evidence']['gate'])\n    C('one opaque literal exact without decode',len(om['literal_parts'])==1 and H(raw['in/object/object.olean.gz.b64.part1.txt'])==om['encoded_complete']==om['literal_parts'][0]['pin']==seal['complete_encoded'])\n    C('whole original codec joins',seal['manifest']==H(raw['in/object/manifest.json']) and seal['intent']==H(raw['in/object/intent.json']) and om['native_gate']==H(raw['in/native/native/gate001/result.json']))\n    C('closed original codec counts',seal['encodings']==seal['roundtrip_verifications']==om['encodings']==1 and seal['old_object_encodings']==seal['native_invocations']==om['native_proof_repetitions']==0)\n    C('encoded manifest whole endpoint map',om['endpoint_count']==16 and om['axioms']==sa and om['source']==sp and om['canonical_admission']=='SEPARATE_PENDING')\n    directions=[]\n    for name,old,new,delta in [('driver','parent_driver','driver','driver_delta'),('copy','parent_copy_function','copy_function','copy_delta'),('encoder','parent_encoder','encoder','encoder_delta')]:\n        result=runtime_delta(raw['in/'+old],raw['in/'+new],P('in/'+delta))\n        C('whole runtime text forward/reverse '+name,True,result)\n        directions.extend([{'kind':'runtime_text','name':name+' forward','pin':result['forward'],'pass':True},{'kind':'runtime_text','name':name+' reverse','pin':result['reverse'],'pass':True}])\n    baseline={'schema':'AOneSixteenNine.CompactAPI.v1','root':parent['module'],'source':parent['current_source'],'complete_source':parent['complete_source'],'complete_declarations':parent['complete_declarations'],'complete_defining_documents':parent['complete_defining_documents']}\n    C('complete parent API baseline',meta['complete_api_baseline']==baseline)\n    before={'complete_api':baseline,'parent_closure':pc,'pending_closure':pending};after={'complete_api':api,'parent_closure':closure,'pending_closure':closure}\n    C('all metadata streams',[a['name'] for a in meta['streams']]==list(before))\n    for stream in meta['streams']:\n        n=stream['name'];b=before[n];a=after[n]\n        C('whole metadata endpoints '+n,H(T(b))==stream['before'] and H(T(a))==stream['after'])\n        f=order(patch(b,stream['forward']),stream['after_order']);r=order(patch(a,stream['reverse']),stream['before_order'])\n        C('whole serialized metadata forward '+n,T(f)==T(a));C('whole serialized metadata reverse '+n,T(r)==T(b))\n        directions.extend([{'kind':'metadata','name':n+' forward','pin':H(T(f)),'pass':True},{'kind':'metadata','name':n+' reverse','pin':H(T(r)),'pass':True}])\n    C('all four author correction generations',len(chistory['generations'])==4)\n    for i in range(1,5):\n        n=f'{i:03}';z=f'{i+1:03}';c=P('in/author_correction'+n);failed=P('in/author_failure'+n);old=raw['in/author_builder'+n];new=raw['in/author_builder'+z]\n        C('whole author correction '+n,c['complete_old']==old and c['complete_current']==new and c['old']==H(old) and c['current']==H(new))\n        f=old;r=new\n        for e in c['edits']:C('exact author correction forward slice '+n,f.count(e['old'])==1);f=f.replace(e['old'],e['new'],1)\n        for e in reversed(c['edits']):C('exact author correction reverse slice '+n,r.count(e['new'])==1);r=r.replace(e['new'],e['old'],1)\n        C('whole author correction both directions '+n,f==new and r==old)\n        C('whole failed author audit kept '+n,c['initial_failure']==H(raw['in/author_failure'+n]) and chistory['generations'][i-1]['complete_failed_audit']==failed)\n        C('checker-only correction no candidate change '+n,c['candidate_source_changes']==failed['candidate_changes']==[] and c['native_invocations']==c['codec_invocations']==0)\n        directions.extend([{'kind':'author_checker','name':n+' forward','pin':H(f),'pass':True},{'kind':'author_checker','name':n+' reverse','pin':H(r),'pass':True}])\n    C('all20 full directions exact',len(directions)==20 and directions==helper['expected']['directions'])\n    C('only final author function executed',helper['functions']['core_builder']==raw['in/author_builder005'] and T(helper['configuration']['core'])==raw['in/author_configuration001'])\n    supplied=P('in/forward')\n    C('exact eight supplied diagnostic words',len(supplied['cases'])==8 and supplied['source']==sp and supplied['complete_function']==raw['in/forward_function'])\n    for case in supplied['cases']:\n        computed=forward(case['output']['source'])\n        C('supplied complete forward arithmetic '+case['id'],computed==case['output'] and computed['target'][:4]==case['expected_prefix'] and computed['mode']==case['expected_mode'] and case['pass'])\n    C('whole original parent history retained',history['complete_parent_native_history']==P('in/parent_history') and history['actual_parent_peer']==peer)\n    C('whole source preparation and native history',history['complete_source_only_preparation']==P('in/preparation') and history['complete_preparation_history']==P('in/preparation_history') and history['complete_plan']==plan and history['complete_gate']==gate and history['complete_parent_copy']==copied)\n    for n,r in [('complete_driver','driver'),('complete_copy_function','copy_function'),('complete_encoder','encoder')]:C('complete runtime history '+n,history[n]==raw['in/'+r])\n    C('all original native stage texts retained',history['complete_native_stage_texts']=={k[3:]:v for k,v in raw.items() if k.startswith('in/native/native/gate001/') and not k.endswith('result.json')})\n    original=next(d for d in parent['complete_declarations'] if d['name']=='FourteenThirteenSevenEarlierHistory');byname={d['name']:d for d in decls}\n    C('complete original SAME history',contract['same_history']['complete_original_definition']==original)\n    C('complete continuation and lossless projection',contract['same_history']['complete_current_definition']['body']==byname['FourteenThirteenSevenContinuedHistory']['body'] and contract['same_history']['complete_projection']['body']==byname['fourteen_thirteen_seven_continue_preserves_history']['body'])\n    C('exact five step chain retains unresolved final family',contract['same_history']['actual_prefixes']==[[16,9,3,'7+9*k'],[8,4,11,'13+4*k'],[4,2,5,'16+2*k'],[2,1,2,18],[1,0,11,8],[10,9,1,'7+9*r']] and contract['same_history']['final_family_excluded'] is False)\n    C('original bit and final time width ports',contract['same_history']['original_bit']=='k=0' and contract['same_history']['final_time']=='t-5' and contract['same_history']['final_width']=='K+1=L and K>=6' and contract['same_history']['final_port']=='r<2, n<2, SevenColumn.carry (7+9*r) n = r')\n    C('all author scope entries retained',contract['scope']==P('out/scope.json')['dispositions']==history['qualification']==helper['configuration']['core']['scope'] and len(contract['scope'])==16)\n    receipt=P('peer/author-reproduction-receipt');report=P('peer/author-reproduction-report');comparison=P('peer/author-output-comparisons')\n    C('completed current author reproduction receipt',receipt['status']=='PASS_CURRENT_AUTHOR_REPRODUCTION_ONCE' and receipt['helper']==H(raw['author/helpers']) and receipt['report']==H(raw['peer/author-reproduction-report']))\n    C('current111 report byte exact',raw['peer/author-reproduction-report']==raw['author/reproduction'] and report['counts']=={'input_roles':59,'whole_outputs':10,'complete_objects':9,'directions':20,'physical_literal_parts':8,'checks':111,'failed':0})\n    C('ten whole generated published outputs exact',comparison['status']=='PASS' and len(comparison['comparisons'])==10 and all(r['whole_text_equal'] for r in comparison['comparisons']) and H(raw['peer/author-output-comparisons'])==receipt['output_comparisons'])\n    C('no parent native or codec repetition by reproduction',receipt['parent_reproductions_repeated']==receipt['native_invocations']==receipt['codec_invocations']==0)\n    failed_repro=P('peer/reproduction-failure001');recovery=P('peer/reproduction-recovery');wrapper=P('peer/reproduction-wrapper-boundary');relocation=P('peer/relocation')\n    C('unclosed137 metadata attempt preserved',failed_repro['exit_code']==137 and failed_repro['current_author_reproduction_closed'] is False and failed_repro['native_invocations']==failed_repro['codec_invocations']==0)\n    C('complete exact smaller-heap wrapper history',recovery['complete_old']==raw['peer/reproduction-script001'] and recovery['complete_current']==raw['peer/reproduction-script002'] and recovery['before']==H(raw['peer/reproduction-script001']) and recovery['after']==H(raw['peer/reproduction-script002']) and recovery['candidate_changes']==[])\n    C('optional reporter failed before helper invocation',wrapper['status']=='EXIT69_BEFORE_NODE_START' and wrapper['current_author_helper_invocations']==0 and wrapper['candidate_changes']==[])\n    C('unexecuted ENOSPC verifier kept',relocation['candidate_files_modified']==relocation['native_invocations']==relocation['codec_invocations']==0 and relocation['partial_verifier']==H(raw['peer/ENOSPC-partial-verifier']))\n    C('reading-only schema correction preserved',P('peer/reading-correction')['candidate_changes']==[])\n    for row in cfg.get('verifier_corrections',[]):\n        C('complete prior verifier correction '+row['id'],H(raw[row['old_role']])==row['old_pin'] and H(raw[row['failure_role']])==row['failure_pin'] and row['candidate_changes']==[])\n    math={'schema':'Orbit.SixteenNine159.IndependentMathematicalDispositions.v1','reviewer':'/root/orbit_route','source':sp,\n          'dispositions':[{'name':d['name'],'kind':d['kind'],'visibility':d['visibility'],'complete_header':d['header'],'complete_declaration':d['body'],'span':d['span_pin'],'assessment':cfg['math'][d['name']],'status':'PASS_CURRENT_COMPLETE_DECLARATION'} for d in decls],\n          'inherited_math':'Closed parent1901 and its defining proof authorities are reused. Historical donor bodies receive no new native credit.','native_invocations':0}\n    scope={'schema':'Orbit.SixteenNine159.IndependentScope.v1','reviewer':'/root/orbit_route','dispositions':cfg['scope'],'counts':{'scope':len(cfg['scope'])},'candidate_findings':[],'candidate_changes':[],'native_invocations':0,'codec_invocations':0,'canonical_adoption':'SEPARATE_ROOT_PENDING'}\n    bindings={'schema':'Orbit.SixteenNine159.CompleteIndependentBindings.v1','reviewer':'/root/orbit_route','current_source':sp,'current_object':gate['object'],\n              'complete_current_source':s,'complete_current_contract':contract,'complete_current_api':api,'complete_current_closure':closure,'complete_current_native_gate':gate,\n              'actual_parent_peer':peer_trio,'complete_actual_parent_review':peer,'complete_original_history_definition':original,'complete_current_history_definition':contract['same_history']['complete_current_definition'],'complete_current_projection':contract['same_history']['complete_projection'],\n              'complete_inherited_scope':contract['inherited']['complete_parent_scope'],'complete_inherited_qualifications':contract['inherited']['complete_parent_qualifications'],'complete_document_qualifications':doc_qual,\n              'all20_checked_directions':directions,'complete_metadata_transport':transport,\n              'author_package':{'intake':H(raw['author/intake']),'index':H(raw['author/index']),'helpers':H(raw['author/helpers']),'completed_current_reproduction':receipt},\n              'current_authority':{'reviewer':'/root/orbit_route','scope':'COMPLETE_CURRENT_SOURCE_MATH_API_CLOSURE_NATIVE_METADATA','historical_requested_root_labels_preserved':True,'native_stages_reused_only':True,'canonical_adoption':'SEPARATE_ROOT_PENDING'},'candidate_findings':[],'candidate_changes':[]}\n    review_history={'schema':'Orbit.SixteenNine159.CompleteIndependentHistory.v1','reviewer':'/root/orbit_route','complete_reading_correction':P('peer/reading-correction'),'complete_failed_metadata_attempt':failed_repro,'complete_reproduction_recovery':recovery,'complete_prestart_wrapper_failure':wrapper,'complete_verifier_ENOSPC_recovery':relocation,\n                    'current_completed_author_reproduction':receipt,'verifier_corrections':cfg.get('verifier_corrections',[]),\n                    'author_checker_generations':[{'generation':i,'whole_correction':H(raw[f'in/author_correction{i:03}']),'whole_failed_audit':H(raw[f'in/author_failure{i:03}']),'candidate_source_changes':[]} for i in range(1,5)],\n                    'original_parent_unknown':plan['historical_parent_unknown_gate'],'candidate_changes':[],'native_invocations':0,'codec_invocations':0}\n    audit={'schema':'Orbit.SixteenNine159.CompleteIndependentDATA.v1','reviewer':'/root/orbit_route','checks':checks,'counts':{'DATA':len(checks),'failed':sum(not r['pass'] for r in checks)},'native_invocations':0,'codec_invocations':0,'parent_reproductions_repeated':0}\n    total=len(checks)+len(decls)+len(cfg['scope'])\n    review={'schema':'Orbit.SixteenNine159.CompleteIndependentReview.v1','reviewer':'/root/orbit_route','status':'COMPLETE_INDEPENDENT_PASS'+str(total),'module':module,'current_source':sp,'current_raw_object':gate['object'],\n            'author_intake':H(raw['author/intake']),'author_index':H(raw['author/index']),'author_helpers':H(raw['author/helpers']),\n            'complete_current_contract':H(outs['current-contract.json']),'complete_current_api':H(outs['current-api.json']),'complete_current_closure':H(outs['current-closure.json']),'complete_current_native_gate':H(raw['in/native/native/gate001/result.json']),\n            'complete_bindings':H(T(bindings)),'independent_audit':H(T(audit)),'complete_math_dispositions':H(T(math)),'scope':H(T(scope)),'complete_review_history':H(T(review_history)),\n            'actual_parent_peer':peer_trio,'counts':{'DATA':len(checks),'mathematical_dispositions':len(decls),'scope':len(cfg['scope']),'total':total,'failed':0},\n            'complete_required_current_result':contract['same_history'],'original_author_pending_labels':'IMMUTABLE_HISTORY; ACTUAL_CURRENT_REVIEWER_IS_ORBIT','candidate_findings':[],'candidate_changes':[],\n            'completed_author_reproduction':receipt,'native_invocations':0,'codec_invocations':0,'parent_reproductions_repeated':0,'canonical_adoption':'SEPARATE_ROOT_PENDING',\n            'mathematical_boundary':'SAME actual five-step ancestry and k=0 are proved; final [10,9,1,7+9*r], earlier NG/v0 arms, and global decimal196 remain open.'}\n    emitted={'audit.json':T(audit),'math-dispositions.json':T(math),'scope.json':T(scope),'bindings.json':T(bindings),'review-history.json':T(review_history),'review.json':T(review)}\n    objects={'review':review,'bindings':bindings,'math_dispositions':math,'scope':scope,'complete_current_api':api,'complete_current_contract':contract,'complete_current_closure':closure,'complete_current_history':history,'complete_author_checker_history':chistory,'complete_metadata_directions':meta,'complete_original_parent_contract':parent,'complete_original_parent_closure':pc}\n    return {'outputs':emitted,'objects':objects,'directions':directions,'counts':review['counts']}\n\ndef reproduce(raw,helper):\n    checks=[]\n    for r,p in helper['input_pins'].items():\n        ok=r in raw and H(raw[r])==p;checks.append({'name':'whole input '+r,'pass':ok,'expected':p});assert ok,r\n    result=build(raw,helper['configuration'])\n    for n,p in helper['expected_output_pins'].items():\n        actual=H(result['outputs'][n]);checks.append({'name':'whole peer output '+n,'pass':actual==p,'expected':p,'actual':actual});assert actual==p,n\n    for n,p in helper['expected_object_pins'].items():\n        actual=H(T(result['objects'][n]));checks.append({'name':'complete returned object '+n,'pass':actual==p,'expected':p,'actual':actual});assert actual==p,n\n    for i,p in enumerate(helper['expected_directions']):\n        actual=result['directions'][i];checks.append({'name':'whole direction '+str(i),'pass':actual==p,'actual':actual});assert actual==p\n    report={'schema':'Orbit.SixteenNine159.CompleteStandaloneReproduction.v1','reviewer':'/root/orbit_route','status':'PASS','checks':checks,'counts':{'inputs':len(helper['input_pins']),'whole_outputs':len(result['outputs']),'complete_objects':len(result['objects']),'whole_directions':len(result['directions']),'checks':len(checks),'failed':0},'native_invocations':0,'codec_invocations':0,'parent_reproductions_repeated':0,'author_reproduction_repeated':0}\n    return {'report':report,'result':result}\n",
+  "source_identity": {
+    "blob": "5135ac51e4e317e046d0d0799b118c1db6159d20",
+    "sha256": "ec2f5238055a627975fc589a5afadf00c61b1519b7b10b50cc833063d10f9dc4",
+    "bytes": 36440
+  },
+  "configuration": {
+    "schema": "Orbit.SixteenNine159.CompleteIndependentConfiguration.v1",
+    "reviewer": "/root/orbit_route",
+    "module": "P196.Actual196TwoFourteenPZeroAOneSixteenNine",
+    "namespace": "Actual196TwoFourteenPZeroAOne",
+    "current_source": {
+      "blob": "65c3d7615dedfb7991dc81243d532c365075999b",
+      "sha256": "974d632e4a2e807c14c48062cd4d7e7316755e0b22d6d97564bc3290b3c25c62",
+      "bytes": 20946
+    },
+    "compiler_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+    "checker_revision": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+    "math": {
+      "sixteen_nine_three_width_seven": "PASS. Admissible reflection at widths4,5,6 forces respectively9=3,9=7+9*k,or3=7+9*k. All are impossible in Nat; no extra bit bound is needed.",
+      "growing_second_below_head_impossible": "PASS. Uncons the same overflow relation. The reverse port is below2, so (v+9+z)%10 is at least v-1 for1<=v<=9. Adding a nonnegative residue contradicts u<v-1.",
+      "sixteen_nine_three_nongrowing_source": "PASS. Successive exact nongrowing inverses, including the public nine_zero_ports interface, give8,4,11,13+4*k. Each original propagated port is rewritten into the next tail; the SAME supplied source list is returned.",
+      "eight_four_eleven_nongrowing_source": "PASS. Four accepted inverse equations give4,2,5,16+2*k with all actual tail ports propagated in order. No independent inverse source is chosen.",
+      "four_two_five_nongrowing_source": "PASS. The first three source coefficients are2,1,2. Original k=1 makes the SAME fourth equation emit18 with upper carry1 and lower carry0, contradicting Slice05. Original k=0 then forces source18.",
+      "actual_sixteen_nine_three_nongrowing_step": "PASS. Head16 rules out growth. The accepted actual-row adapter supplies the SAME Canonical orbit196(t-1) row, complete map and width; the scalar refinement is applied to its actual list.",
+      "actual_eight_four_eleven_nongrowing_step": "PASS. A growing head8 cannot emit second4<7. The actual-row adapter and scalar inverse retain the SAME predecessor and every canonical, width and full-map field.",
+      "actual_four_two_five_nongrowing_step": "PASS. A growing head4 cannot emit second2<3. The actual nongrowing relation then forces the original k=0 and gives the SAME [2,1,2,18] row.",
+      "two_one_two_growing_impossible": "PASS. Sourcehead11 and emitted1 force the next source9 and reverse port0. The next original tail forces another reverse port0, making emitted2 a nonnegative residue plus9.",
+      "two_one_two_eighteen_nongrowing_source": "PASS. Three exact inverses give1,0,11. The final reverse carry0 bounds D+n<10; emitted18 forces D=8. The original list becomes [1,0,11,8].",
+      "actual_two_one_two_eighteen_nongrowing_step": "PASS. The private overflow contradiction eliminates growth, and the actual adapter plus scalar inverse keeps the SAME nongrowing predecessor, width and full column map.",
+      "one_zero_eleven_eight_growing_source": "PASS. Emitted0 after head10 forces source9 and reverse0; emitted11 plus the next carry forces source1. Accepted growing_source_balance gives7+9*r. The original terminal outer_carry witness supplies bounded n and carry(7+9*r,n)=r.",
+      "OneZeroElevenEightGrowingHistory": "PASS. Retains actual t-1 canonical row, K+1=L, K>=4, bounded r,n, full width/column maps, carry1, exact prefix and overflow tail, and correlated terminal port. No exclusion is asserted.",
+      "actual_one_zero_eleven_eight_growing_history": "PASS. Actual width positivity supplies the required time guard. The SAME head-one predecessor yields the width equality, four-column overflow frame and scalar refinement; no witness is replaced.",
+      "SixteenNineThreeEarlierHistory": "PASS. Retains original k=0, L>=7, four sequential SAME nongrowing steps and the final growing history. Nested Nat times and each intervening actual row are explicit.",
+      "actual_sixteen_nine_three_earlier_history": "PASS. Establishes width>=7, then threads each exact Canonical row and prefix through four equal-width predecessors. The third step forces the original bit0; the final growing history is retained.",
+      "actual_sixteen_nine_three_bit_zero": "PASS. Projects original k=0 from the complete actual history under the identical hypotheses; it makes no stronger generic local exclusion.",
+      "sixteen_nine_three_earlier_actual_source": "PASS. Four same-width equations plus final K+1=F give K+1=L and K>=6. Nested subtraction normalizes to t-5 without a strict-time assertion. The SAME final Canonical row and terminal ports remain.",
+      "FourteenThirteenSevenContinuedHistory": "PASS. Extends the exact original record with the new history of the SAME g,J,k. All original f,H,g,J,k, canonical witness, full maps, growing carry and overflow tail remain intact.",
+      "fourteen_thirteen_seven_continue_history": "PASS. Uses H=L and J+1=H under L>=5 to obtain J>=4, then applies the new actual theorem to the SAME g,J,k. Reassembles every original field unchanged.",
+      "fourteen_thirteen_seven_continue_preserves_history": "PASS. Drops only the newly appended history field and returns the entire original record with identical witnesses and maps. The empty imported axiom list is valid."
+    },
+    "scope": [
+      "Complete current-source mathematical/API/closure/native-metadata peer by /root/orbit_route; Cap remains source author.",
+      "All21 declarations,16 public headers and ordered endpoints are read and assessed; no candidate finding or source change.",
+      "Closed parent Orbit1901 and accepted defining proof authorities are reused without parent reproduction or proof repetition.",
+      "All130 whole parent rows/order,198 original project edges and3 Std edges remain; exactly one current node/import edge is appended.",
+      "All24 defining documents and62 full selected spans are checked. Nat standard-library and historical OneGrowingModes attribution remain distinct.",
+      "The original k is forced to0 on the SAME actual row; four actual nongrowing predecessors and one growing predecessor are retained.",
+      "The final [10,9,1,7+9*r] family remains open, with bounded correlated terminal r,n preserved.",
+      "Earlier [5,9,11,8] nongrowing alternatives, original v0 and complete inherited histories remain unchanged and unresolved.",
+      "No global decimal196 exclusion, generic diagnostic reachability, or identification with Construction [10,3+9*p,16,9] is inferred.",
+      "Original strict/replay/imported16 evidence is reused, with pinned tools, warnings,8GiB/1200CPU/1210wall and one-thread limits unchanged.",
+      "All261 original independent readonly copy records and native snapshots are checked without rebuilding or re-reading accepted raw objects.",
+      "The original object transport stays opaque; exact encoded identity and manifest/seal joins are checked without any codec.",
+      "All20 whole directions are checked independently:6 runtime-text,6 metadata and8 author-checker directions, preserving full target key order.",
+      "Logical metadata is reconstructed only from its eight literal parts; no standalone logical fetch or descriptor substitution.",
+      "Current author59/10/9/20/111 completed once; all10 outputs match. The unclosed137 attempt and optional reporter pre-start failure remain distinct history.",
+      "The unexecuted ENOSPC verifier partial and exact RAM recovery are retained; author/native files are unchanged.",
+      "Requested-Root and pending creation labels are immutable history. Actual current peer is Orbit; separate Root canonical adoption remains pending.",
+      "All reviewer preparation failures remain explicit, with zero candidate changes. No old proof, codec, raw window or log capture was reopened."
+    ],
+    "input_pins": {
+      "in/source001": {
+        "blob": "65c3d7615dedfb7991dc81243d532c365075999b",
+        "sha256": "974d632e4a2e807c14c48062cd4d7e7316755e0b22d6d97564bc3290b3c25c62",
+        "bytes": 20946
+      },
+      "in/parent_source": {
+        "blob": "4d2cf9fec8bed7c7b0a01954189545fd78619643",
+        "sha256": "b368210013c6d976dbb7930e20274da5fbbdc98527d04217582deb1ebb2d70ec",
+        "bytes": 25568
+      },
+      "in/parent_contract": {
+        "blob": "50105b8922249f12b880df69b919b96ef8c234ed",
+        "sha256": "046af167bde2bd8b40c04a07acafaba6cc4e9246592c9d5fa7c5969a52002e73",
+        "bytes": 867347
+      },
+      "in/parent_closure": {
+        "blob": "23762b8481b8c6f18e441aaa370b92721a16ea32",
+        "sha256": "1678c97d87f55496f104b214ea793a39af72fe43387448176be68d30154cff32",
+        "bytes": 129919
+      },
+      "in/parent_history": {
+        "blob": "e5e9012c754ef56accebe38de4d5487f6b9fc24b",
+        "sha256": "5bc28d6478d108eeab8497fb6bbd2d7a113d79d5c1df1d0f3aaf358bae66d273",
+        "bytes": 1165786
+      },
+      "in/parent_author_intake": {
+        "blob": "50d53eee031adc4a53aa2b91f6b3c268799e702e",
+        "sha256": "bcb77fb3400c3557323ef4fb220f1966d359d410a2c781621663743b4fec1a5f",
+        "bytes": 10568
+      },
+      "in/parent_author_index": {
+        "blob": "1d0196e4fd346cc874b2e8735d28e42a9f787ae8",
+        "sha256": "55b87ccd26ee212b562badedb2b8ebcf657dd12570f5bffba134a42205933ce8",
+        "bytes": 24698
+      },
+      "in/parent_author_reproduction": {
+        "blob": "b5fa1ff0b038ecfe6351a285a8ce0ad958a32951",
+        "sha256": "abcbb667b8f678276ff4b4d09fd764b81d9ce9dfc8410e23b420814f1d816193",
+        "bytes": 47743
+      },
+      "in/parent_peer": {
+        "blob": "208ebc32184f4e2bc4a4e4ae79d9d721dfaa7652",
+        "sha256": "bef2f1a426dbfbe2fc671a2c72840014a59823fc85c38d9bd4d579810d17be06",
+        "bytes": 4854
+      },
+      "in/parent_peer_intake": {
+        "blob": "0bbd26a71fbec061b39a421c5c42fe2ea4475721",
+        "sha256": "26079881dc6e94f9ed0dd1e4bc7c0b91734beea18c7bde002c58d271cdcae9c3",
+        "bytes": 6757
+      },
+      "in/parent_peer_index": {
+        "blob": "67cec8def205ef59777191baa4dc6381691e2bad",
+        "sha256": "6b72e72e14023fc3e0e0ecdf74da97c312298b15866ab47f7b0f3b5153fe6efe",
+        "bytes": 52221
+      },
+      "in/preparation": {
+        "blob": "057d83968dddde6b419fc4dc2cc8948c954cd1e0",
+        "sha256": "106b1230871971159df18d8fd6ed6ea015bbe36693cd0584d5089da1aa5135e2",
+        "bytes": 2869
+      },
+      "in/preparation_history": {
+        "blob": "4c6ffa930043666c6925cf32d9808ced3743d7c8",
+        "sha256": "bb8dd12a05fc55833773a8636e945e087ccd84a03895480f2265b63809ebc654",
+        "bytes": 725
+      },
+      "in/pending_closure": {
+        "blob": "b091173c8d5b4984651313fb418efc48cd088164",
+        "sha256": "a227b35051f2a09ebffd979c73bb70793d4ca3f33d6489ec99d804165262e486",
+        "bytes": 118585
+      },
+      "in/forward": {
+        "blob": "f799542fa3095e7f1b0a1e8c0f2e1431a822cf4b",
+        "sha256": "d1d35eb00997bd26002c9fde26b3a05e129899838d1c495464abd1ba4785d04e",
+        "bytes": 8442
+      },
+      "in/forward_function": {
+        "blob": "453f413f289b7735c56611331b0a35ec7a7a39b7",
+        "sha256": "a442929d20b02ca3bc9b07243f4f06eddc645209b4679026ad19d6f0f92731ef",
+        "bytes": 555
+      },
+      "in/plan": {
+        "blob": "8cc4d40054aee5992bff9cd25f844d380bc90275",
+        "sha256": "1ddfa904ef37509b53c2c0ab753d040ffa8b3690bc4797942e28bd10b574da67",
+        "bytes": 3288
+      },
+      "in/driver": {
+        "blob": "e412dfd7174c1308a48ac1418a222c78330520ce",
+        "sha256": "ef8e59bfb04ed341574940c8bce95e112b8d92ee1e4d76379a13949aabd6e4d6",
+        "bytes": 8866
+      },
+      "in/driver_delta": {
+        "blob": "2910497a2a258ae56f188ddf0111f1b07debb48b",
+        "sha256": "67832eb65d42a975c31a87d782b9e8412567a66983f689b58b98db50163b88bd",
+        "bytes": 21395
+      },
+      "in/copy_function": {
+        "blob": "d5a37817f6f89bd394ab84f4444be4ea405a6b00",
+        "sha256": "4ac6b8125b29884a2a9173b04cab3b7cee1170522bbe090ac1b73155bb91b4b7",
+        "bytes": 4069
+      },
+      "in/copy_delta": {
+        "blob": "a0e485cd6abfd4bd47a64bc3aebb136635d09f4a",
+        "sha256": "0a3c29c49ca3a7915f074a11b8642509c487833ca4a666e9c4226142e3151256",
+        "bytes": 11333
+      },
+      "in/parent_driver": {
+        "blob": "73a0101643b5bd5b2690fd96bc3a2bb56946dc98",
+        "sha256": "e60ae845557aa44e9874317a8c700c730bbca855105ec966b7580c8362240469",
+        "bytes": 8881
+      },
+      "in/parent_copy_function": {
+        "blob": "2aab6c0979705ec247759d97c80642df19f4b69a",
+        "sha256": "13b554fd1a5d30c633f4af3e8ef825a6ed4f6c6a0c651441adac7eb2e37f5ec8",
+        "bytes": 3993
+      },
+      "in/encoder": {
+        "blob": "7d6b80a4b4319e428c282ba800c8c113c98041ae",
+        "sha256": "2bd0c195cbe5fa5ee7ad23645e83677764d2d9a648d1b00db7c14a4817231e54",
+        "bytes": 3797
+      },
+      "in/encoder_delta": {
+        "blob": "70c3892cfa510969ad5eeef13a86b7299febcea6",
+        "sha256": "865f4df41a6a20fdeb710622ff41107963e5e9ee95f11019e57ac0512597bb8e",
+        "bytes": 10398
+      },
+      "in/parent_encoder": {
+        "blob": "7c3d664ae2b41d70caf41c6fc7a963ce4627273c",
+        "sha256": "fb41842221b943fa8ea8b357107700495f794801524c1e43e8fab2327e42df3c",
+        "bytes": 3802
+      },
+      "in/native/recovery/gate001-parent-copy.json": {
+        "blob": "cf09eaeff327dd476bb0dd6b64241c95220175ad",
+        "sha256": "b775b3ed2355116acf32f4383ce11c2625e32182d258cd9352adb67076c72aa6",
+        "bytes": 239889
+      },
+      "in/native/native/gate001/ImportedAudit.lean": {
+        "blob": "df7b1dcafcce14aa45dc06669949f48179f5615d",
+        "sha256": "d13f943326e49abaaa2f8eba207d5f22aba225c3a3a30a416737c0b557408579",
+        "bytes": 1388
+      },
+      "in/native/native/gate001/imported-audit.json": {
+        "blob": "6c2d2468f4fac63789739f77dd662209a0c0eb95",
+        "sha256": "28c60ec9ec06fb5dfd97c2885c64bab049ed0a06d944da167dfcb7400669afae",
+        "bytes": 1112
+      },
+      "in/native/native/gate001/imported-audit.log": {
+        "blob": "bd4e3b77e35891e2fe4a95ed628167b0cd402d2f",
+        "sha256": "598dccecb1ffc410240da5969fc00c49677b226a052f7a157cb4d5a3312127ed",
+        "bytes": 1928
+      },
+      "in/native/native/gate001/imported-audit.pid.json": {
+        "blob": "2ced83048e3976fdde684ef6cfffafd0fbe7bb88",
+        "sha256": "18f2af4135645c21cf84dec30743a8622b320c7453652d0a5f42b897a1ea7bd6",
+        "bytes": 318
+      },
+      "in/native/native/gate001/imported-audit.started.json": {
+        "blob": "ee536235f36f879aaa93cceba1ed3573055e1a29",
+        "sha256": "5a85a43a6609f857bc76f08eb0a16cbeb68e883373f1f31656bde28ed21b5916",
+        "bytes": 472
+      },
+      "in/native/native/gate001/official-replay.json": {
+        "blob": "6732e703c1e68994545a7f3ac18624459465b080",
+        "sha256": "d03e70ae65383eca6c7b7ab6077aea5730f48d782e8b87d00bde8627e3f3afce",
+        "bytes": 1023
+      },
+      "in/native/native/gate001/official-replay.log": {
+        "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "in/native/native/gate001/official-replay.pid.json": {
+        "blob": "21a924f4e2dfce4adb1e57fd3554126446eac2cf",
+        "sha256": "8d92bf11f14d45a12e799d42e23e4662202528bfb52b74e16ce130885d036129",
+        "bytes": 230
+      },
+      "in/native/native/gate001/official-replay.started.json": {
+        "blob": "61df351565c9d8415ae094087693195f98833c9f",
+        "sha256": "fa09bcaed846ec30a0b6a7853b6c5e9302b1399eb25947cc1a4882bd446d7a2a",
+        "bytes": 385
+      },
+      "in/native/native/gate001/result.json": {
+        "blob": "eaf262e3c54878dc7da43066cbc1af6e91f57db9",
+        "sha256": "ac0d88bce74d86237e47c377705104e7a259e7e3e34dd567fbe2133cebb3a450",
+        "bytes": 98339
+      },
+      "in/native/native/gate001/strict-build.json": {
+        "blob": "b30ab5b743e7c91238e708b7877f9b6fdbae9de6",
+        "sha256": "1a4966e8b3f4b2e373c92362cf954571ebb7dd34e808a03b19972b4f398bc35a",
+        "bytes": 1302
+      },
+      "in/native/native/gate001/strict-build.log": {
+        "blob": "bd4e3b77e35891e2fe4a95ed628167b0cd402d2f",
+        "sha256": "598dccecb1ffc410240da5969fc00c49677b226a052f7a157cb4d5a3312127ed",
+        "bytes": 1928
+      },
+      "in/native/native/gate001/strict-build.pid.json": {
+        "blob": "fd6bb0173c988ddbadc9f08a99c629569664540a",
+        "sha256": "a16359b69c98115561877a7892c203abecb9707f84fcc05c31947c362212931d",
+        "bytes": 512
+      },
+      "in/native/native/gate001/strict-build.started.json": {
+        "blob": "02c52be717ae5241e2e8d252ad97184ddd529295",
+        "sha256": "91fcf7401812f5c59364ab2fe588403d8a917d3f842ade1e6594d2e599f34ac2",
+        "bytes": 667
+      },
+      "in/object/intent.json": {
+        "blob": "353eb164534da534e9a78356d83b2751f3756660",
+        "sha256": "cc48fc77d207c26cba285ee00f970778436c347f661ead287b9910ff77ef5e84",
+        "bytes": 904
+      },
+      "in/object/manifest.json": {
+        "blob": "80d04d004db313dde7c47a41b1cb6494bdec7481",
+        "sha256": "1656d1eb511d2aa7fa6a0a7c4f73ec9f4a4b7f29e4fd7b81f7e051d486accb6f",
+        "bytes": 4370
+      },
+      "in/object/object.olean.gz.b64.part1.txt": {
+        "blob": "0ae6e5376199f48797fcf618536b50ff5c5fcf3d",
+        "sha256": "ddeb272736fb6c44d478ca17b6c39d75c42eec2b3187077a26ede403edaf0962",
+        "bytes": 709620
+      },
+      "in/object/seal.json": {
+        "blob": "92a0598768916cb7a768d5c9a6575727f0dd7066",
+        "sha256": "883b8e2f166291722d416d8239cc7e1d48d17c14e503bca81e1b6cd90eaf8746",
+        "bytes": 1165
+      },
+      "in/author_builder001": {
+        "blob": "303e06827237bb91a8738cc04086f6b6852a6580",
+        "sha256": "06861f9945168a3470322e865961c24fa12a33d6065c0c0c49c197af7c0ee3f9",
+        "bytes": 18841
+      },
+      "in/author_builder002": {
+        "blob": "93460aa0e3d1bd5bc1aaf0df8f4d52a7c02118d2",
+        "sha256": "425d38bcc118486ea971dd68c965ba014eb4a6071911adce65ce005a572e669f",
+        "bytes": 19206
+      },
+      "in/author_builder003": {
+        "blob": "67fd4cced38fda90fd87e498b70291b9fd40f2c8",
+        "sha256": "e46071c28371c1bda3e6d4cf48091deb6820696ac77e5582513decef4b5bf4c6",
+        "bytes": 19247
+      },
+      "in/author_builder004": {
+        "blob": "59c2d8a489526450e84bf6189a6ed929626e357c",
+        "sha256": "79833771d727139305667290fc3d1de8a00286f038ecd0ed1431542024aa8ee8",
+        "bytes": 19660
+      },
+      "in/author_builder005": {
+        "blob": "9dbf9a352da302792e028329ccd1ded2ca4e8fa4",
+        "sha256": "72154f38e14ce2d108d5cc42468c5de07e42835b2be4d8e634238e68cd6d2232",
+        "bytes": 20308
+      },
+      "in/author_failure001": {
+        "blob": "a4a3f9d2492b0547880824497fd55288764cf6c5",
+        "sha256": "4088ed55fca8e6477eb46b77c61c700f1ed663e3465f35f9ce2120babd69383f",
+        "bytes": 28922
+      },
+      "in/author_correction001": {
+        "blob": "84f695c613c14640641dbd6780567b108870cc91",
+        "sha256": "e5daba65ebe2214dc47b482e21055dc3a01f718453736413d98e4787b2f61408",
+        "bytes": 41551
+      },
+      "in/author_failure002": {
+        "blob": "3bbd351d1afbb6eb9615ccc6e201cee3aa3d0e84",
+        "sha256": "a06a1468a8125b76b590839265d8a5b4b694c08e6f921f54d2060defef97cdff",
+        "bytes": 186238
+      },
+      "in/author_correction002": {
+        "blob": "d9cba6b6391c653c93ebf723f57a187d78cd90c5",
+        "sha256": "85cdb308731e66ebe44d46a05c01f24190393823521ebef774c28be1f743df9b",
+        "bytes": 40895
+      },
+      "in/author_failure003": {
+        "blob": "f68bcf5412598af257af770265211f3ce530b04f",
+        "sha256": "3838b95c46e288a6f45ccd3dec7fb997bd40f7d22a2a289d054716e12eeb767e",
+        "bytes": 200592
+      },
+      "in/author_correction003": {
+        "blob": "e54d2753130e0e4141f870b5e0c4d17c433dcbc8",
+        "sha256": "674d8c0a86129d1e2ab6c216ad64b4faac21275dfbea2e8678a8f2906da69cd7",
+        "bytes": 42605
+      },
+      "in/author_failure004": {
+        "blob": "32cbb853672464013b1ded1008425c57699630a9",
+        "sha256": "b0d2795549297a47030493035822cb11f349fd2ce130b09da419b182ffae0ae7",
+        "bytes": 214729
+      },
+      "in/author_correction004": {
+        "blob": "d00110a0b851f1bb2fa61bff8f0fdcf25440bab1",
+        "sha256": "134c0304e3e1433d6d7e85ff1ee54252c6d8323bf0f8120402c164ec3aefc10d",
+        "bytes": 43154
+      },
+      "in/author_configuration001": {
+        "blob": "2220a43a68d4f56a5b4e565c15fd44a356723b8e",
+        "sha256": "bd0478effd8d816541dc0c56f8bea4e2cd0bb3537203aa3a7c08e1f01a2f2222",
+        "bytes": 18594
+      },
+      "author/intake": {
+        "blob": "23575736a034e2e46369d4d0e255785892aa5159",
+        "sha256": "808bf8ff489d2e018f259768c7432321b887fa44e33f212fc18d694570713189",
+        "bytes": 8445
+      },
+      "author/index": {
+        "blob": "b59a3823c70b245201c18f3462ef7ae104a7947c",
+        "sha256": "6a9072d557c534c18e95da6e52bae07cdcf5769006b5acad9a062c5e5014370b",
+        "bytes": 23999
+      },
+      "author/helpers": {
+        "blob": "e16adc2632c69367d43b1dd539de8db16c98a1e8",
+        "sha256": "2e5738dbe67c7020cfdb1c4105c61116909a052ffa727b1d51a50b644e7ba834",
+        "bytes": 82703
+      },
+      "author/reproduction": {
+        "blob": "efbf97e100c7090628fbeec1db9386615b3c9646",
+        "sha256": "ac6f1fe1d2b1432c8dd3e9ce59a491962af51e9f12438b2f46c5468309a91a52",
+        "bytes": 33511
+      },
+      "out/current-api.json": {
+        "blob": "804710f34f0404f894178e880b7daa836d290d84",
+        "sha256": "c838b314e502886cd69d2fb5fe44c059454bfa19e08e41e1e6261e3dcc5c4cff",
+        "bytes": 796966
+      },
+      "out/current-contract.json": {
+        "blob": "c00e8655c9434f606c225830afb98a8378531ec6",
+        "sha256": "3eca80582312a6f466cefc37197aaabbd25adf7f7d7d77d9c2737799f355b285",
+        "bytes": 151991
+      },
+      "out/current-closure.json": {
+        "blob": "4347f057c18faf18ed75a38e5ae7074c1157c45a",
+        "sha256": "650eaa105e973773a3d7a917e9531118b9ce8715066a25f83728d9941303efeb",
+        "bytes": 117872
+      },
+      "out/complete-history.json": {
+        "blob": "63c8ae0c67091720980839a5b5cfdbd775adebc1",
+        "sha256": "242d0a29e763cca02e0fd80381c39764a78cc1dfc5615c6ce06cefbe9ceb3309",
+        "bytes": 1658400
+      },
+      "out/source-dispositions.json": {
+        "blob": "578959ef23ac3a5baee782ec2e79cbb9284298ee",
+        "sha256": "035b7afeac7ff6de91aee7853be7409d39681678d94d701420aab7c0ff5b32a8",
+        "bytes": 37414
+      },
+      "out/supplied-forward-checks.json": {
+        "blob": "d89c55552e48b03f4e4a4cdbc26a6ce85f9fc6a4",
+        "sha256": "4d11a61742f161e727904f3bc9bb2de62288346953b4226400e124b258808fb5",
+        "bytes": 14550
+      },
+      "out/scope.json": {
+        "blob": "7f07f8ee43952a0e23c6a1c0a43b3d6eed3ade88",
+        "sha256": "666b20bd7f06e232f28442b3c1009b35e770300c5fdba6c46cecd318ff7c9ace",
+        "bytes": 3145
+      },
+      "out/author-audit.json": {
+        "blob": "355fe825e033faf341c750e8902772b8f4803a0c",
+        "sha256": "5cbe044ea8d4b873255acbee0a66cf781c1e750169d3f9f17117e984f248f40d",
+        "bytes": 215097
+      },
+      "out/complete-author-checker-history.json": {
+        "blob": "68d1d279d0d91d98a75eb6cb2a81c7e063d7a54d",
+        "sha256": "44b2f737dafe897ad6416104a9b66d930bfd13ef0baf0a985d0d7de36060916a",
+        "bytes": 1089143
+      },
+      "metadata/transport": {
+        "blob": "2a2216bdf2fcdf830e02fe0ff32aee62dbfb1c75",
+        "sha256": "d699a8722900bd24b53523dc583279c6df56cc05e8c040b2081ee987912696c2",
+        "bytes": 3282
+      },
+      "metadata/part0": {
+        "blob": "6a970504d46c27e74df20c877f9ab67f60cc8d64",
+        "sha256": "26086955051c619127e2ff3d5c9048656c20431fba1bfeffe395fa1806d19e65",
+        "bytes": 966658
+      },
+      "metadata/part1": {
+        "blob": "6dedb09b5123b9543b84c447dee484f29595f4b9",
+        "sha256": "5c7c8fe309d6540f94ca295ff64b6c98387be350d0b20f5ce89f9822a629cb95",
+        "bytes": 943099
+      },
+      "metadata/part2": {
+        "blob": "4fc904dde34cb7f2871d0ab8b9662eedf27f2071",
+        "sha256": "5963431f0703f3414dcdfe0f5ff8e87e050b4368b1a55df5e47939cd87577fe0",
+        "bytes": 955718
+      },
+      "metadata/part3": {
+        "blob": "c633747588a4d80ca97610661530b50e06253ec8",
+        "sha256": "089d28cfffbbacfc5634174725c7f95ed2b04b95ee76afa55a5700db7dea00b9",
+        "bytes": 938005
+      },
+      "metadata/part4": {
+        "blob": "ca520a5d2f6a3e2fb5e99052679cedb4c9894369",
+        "sha256": "8a6244de42056a81f346da8a07bb152515895278969030918dd64343b07375b5",
+        "bytes": 965933
+      },
+      "metadata/part5": {
+        "blob": "ac69774337abf4b47e1ef6ee4c8f40912995c415",
+        "sha256": "c14b4f03c1c396b519a245ebe274d645810455b6a1dd685415c8cc25d08fd5c7",
+        "bytes": 949946
+      },
+      "metadata/part6": {
+        "blob": "baeec5c81015bcea3cfc5e23a6d596c85fc93385",
+        "sha256": "c717c8e3d075d15cef5ecd0e6e733a0c9d672c028d26a88297f0f2146551f40f",
+        "bytes": 949965
+      },
+      "metadata/part7": {
+        "blob": "9f8468fb882278f6ec0cb938b57e2bac52f46d97",
+        "sha256": "43ba95038075ce4a33adb2f76fbee9452dc86ce301c82f32c5de0b1375fda742",
+        "bytes": 170036
+      },
+      "peer/author-reproduction-receipt": {
+        "blob": "5ea24019f512f34b6be57fc3bba5a9f3f0637243",
+        "sha256": "045a224af769d77df06ddc00ff5a4cb2a6fe8de01e658e1729f080ea83286122",
+        "bytes": 3511
+      },
+      "peer/author-reproduction-report": {
+        "blob": "efbf97e100c7090628fbeec1db9386615b3c9646",
+        "sha256": "ac6f1fe1d2b1432c8dd3e9ce59a491962af51e9f12438b2f46c5468309a91a52",
+        "bytes": 33511
+      },
+      "peer/author-output-comparisons": {
+        "blob": "61fdcbb850469bdffbf352b15bcbb41df6cf2c83",
+        "sha256": "0e3eb95683a6c96a9f473761f3164e7812c662638637ff480929f02843acf7f2",
+        "bytes": 5669
+      },
+      "peer/reproduction-failure001": {
+        "blob": "f4723d4e24dcfeed5d733023a876aef18ebc0e70",
+        "sha256": "c47263d09f0eddca2574bba0083fbff8abe4fbc1e9ff157f349444f413463f7a",
+        "bytes": 793
+      },
+      "peer/reproduction-recovery": {
+        "blob": "dcd9fad6aebf6ebbaaedc641430c0f98ecc08268",
+        "sha256": "f9b0e606212d73752a8429f955f93b0c7afa84652fdc5557b71618c6a27a9239",
+        "bytes": 9718
+      },
+      "peer/reproduction-script001": {
+        "blob": "b92eed577a8bd9fafc9fdce60e29189bd5c96267",
+        "sha256": "43663f2056a46a11cc79601faf31a0edb300bb28c2e8a03fb12fb11cdcbc0156",
+        "bytes": 4357
+      },
+      "peer/reproduction-script002": {
+        "blob": "56f62cef1635d0a892a686f2014025a7ff82c95f",
+        "sha256": "364e73368c326fe5f64c64ebc88323b9256d842f046ac5c64ed89f779a6ecfda",
+        "bytes": 4360
+      },
+      "peer/reproduction-wrapper-boundary": {
+        "blob": "1dee575ed89d1d6e02314c5544a82fe678c672d6",
+        "sha256": "c4c4d98c5dedea9b1249ec0a92e00c28843cf608a6cd20798708d7e65e8b6673",
+        "bytes": 454
+      },
+      "peer/reading-correction": {
+        "blob": "309d9891973cc17f9b93e9e2d56ad17c9b51730f",
+        "sha256": "73717f1f3025811c8fc514c6bc3b6c71ffef4ee2683a8454a1a3943680c25457",
+        "bytes": 463
+      },
+      "peer/relocation": {
+        "blob": "cb4d6df6a66f47bc8f9fc58cc7caa3002817a9ce",
+        "sha256": "4d78dc87b46e8672e7a7153ac43b46add1bff1adcdf3bb936e43fddc1f0154fc",
+        "bytes": 3996
+      },
+      "peer/ENOSPC-partial-verifier": {
+        "blob": "ec71c4627f8348713f3baa8b94bfa3dac174eec7",
+        "sha256": "4767e4914498cadad676c58349d978251ce3a7c637de55a5ea908d6be898ea4d",
+        "bytes": 16384
+      }
+    },
+    "verifier_corrections": []
+  },
+  "input_pins": {
+    "in/source001": {
+      "blob": "65c3d7615dedfb7991dc81243d532c365075999b",
+      "sha256": "974d632e4a2e807c14c48062cd4d7e7316755e0b22d6d97564bc3290b3c25c62",
+      "bytes": 20946
+    },
+    "in/parent_source": {
+      "blob": "4d2cf9fec8bed7c7b0a01954189545fd78619643",
+      "sha256": "b368210013c6d976dbb7930e20274da5fbbdc98527d04217582deb1ebb2d70ec",
+      "bytes": 25568
+    },
+    "in/parent_contract": {
+      "blob": "50105b8922249f12b880df69b919b96ef8c234ed",
+      "sha256": "046af167bde2bd8b40c04a07acafaba6cc4e9246592c9d5fa7c5969a52002e73",
+      "bytes": 867347
+    },
+    "in/parent_closure": {
+      "blob": "23762b8481b8c6f18e441aaa370b92721a16ea32",
+      "sha256": "1678c97d87f55496f104b214ea793a39af72fe43387448176be68d30154cff32",
+      "bytes": 129919
+    },
+    "in/parent_history": {
+      "blob": "e5e9012c754ef56accebe38de4d5487f6b9fc24b",
+      "sha256": "5bc28d6478d108eeab8497fb6bbd2d7a113d79d5c1df1d0f3aaf358bae66d273",
+      "bytes": 1165786
+    },
+    "in/parent_author_intake": {
+      "blob": "50d53eee031adc4a53aa2b91f6b3c268799e702e",
+      "sha256": "bcb77fb3400c3557323ef4fb220f1966d359d410a2c781621663743b4fec1a5f",
+      "bytes": 10568
+    },
+    "in/parent_author_index": {
+      "blob": "1d0196e4fd346cc874b2e8735d28e42a9f787ae8",
+      "sha256": "55b87ccd26ee212b562badedb2b8ebcf657dd12570f5bffba134a42205933ce8",
+      "bytes": 24698
+    },
+    "in/parent_author_reproduction": {
+      "blob": "b5fa1ff0b038ecfe6351a285a8ce0ad958a32951",
+      "sha256": "abcbb667b8f678276ff4b4d09fd764b81d9ce9dfc8410e23b420814f1d816193",
+      "bytes": 47743
+    },
+    "in/parent_peer": {
+      "blob": "208ebc32184f4e2bc4a4e4ae79d9d721dfaa7652",
+      "sha256": "bef2f1a426dbfbe2fc671a2c72840014a59823fc85c38d9bd4d579810d17be06",
+      "bytes": 4854
+    },
+    "in/parent_peer_intake": {
+      "blob": "0bbd26a71fbec061b39a421c5c42fe2ea4475721",
+      "sha256": "26079881dc6e94f9ed0dd1e4bc7c0b91734beea18c7bde002c58d271cdcae9c3",
+      "bytes": 6757
+    },
+    "in/parent_peer_index": {
+      "blob": "67cec8def205ef59777191baa4dc6381691e2bad",
+      "sha256": "6b72e72e14023fc3e0e0ecdf74da97c312298b15866ab47f7b0f3b5153fe6efe",
+      "bytes": 52221
+    },
+    "in/preparation": {
+      "blob": "057d83968dddde6b419fc4dc2cc8948c954cd1e0",
+      "sha256": "106b1230871971159df18d8fd6ed6ea015bbe36693cd0584d5089da1aa5135e2",
+      "bytes": 2869
+    },
+    "in/preparation_history": {
+      "blob": "4c6ffa930043666c6925cf32d9808ced3743d7c8",
+      "sha256": "bb8dd12a05fc55833773a8636e945e087ccd84a03895480f2265b63809ebc654",
+      "bytes": 725
+    },
+    "in/pending_closure": {
+      "blob": "b091173c8d5b4984651313fb418efc48cd088164",
+      "sha256": "a227b35051f2a09ebffd979c73bb70793d4ca3f33d6489ec99d804165262e486",
+      "bytes": 118585
+    },
+    "in/forward": {
+      "blob": "f799542fa3095e7f1b0a1e8c0f2e1431a822cf4b",
+      "sha256": "d1d35eb00997bd26002c9fde26b3a05e129899838d1c495464abd1ba4785d04e",
+      "bytes": 8442
+    },
+    "in/forward_function": {
+      "blob": "453f413f289b7735c56611331b0a35ec7a7a39b7",
+      "sha256": "a442929d20b02ca3bc9b07243f4f06eddc645209b4679026ad19d6f0f92731ef",
+      "bytes": 555
+    },
+    "in/plan": {
+      "blob": "8cc4d40054aee5992bff9cd25f844d380bc90275",
+      "sha256": "1ddfa904ef37509b53c2c0ab753d040ffa8b3690bc4797942e28bd10b574da67",
+      "bytes": 3288
+    },
+    "in/driver": {
+      "blob": "e412dfd7174c1308a48ac1418a222c78330520ce",
+      "sha256": "ef8e59bfb04ed341574940c8bce95e112b8d92ee1e4d76379a13949aabd6e4d6",
+      "bytes": 8866
+    },
+    "in/driver_delta": {
+      "blob": "2910497a2a258ae56f188ddf0111f1b07debb48b",
+      "sha256": "67832eb65d42a975c31a87d782b9e8412567a66983f689b58b98db50163b88bd",
+      "bytes": 21395
+    },
+    "in/copy_function": {
+      "blob": "d5a37817f6f89bd394ab84f4444be4ea405a6b00",
+      "sha256": "4ac6b8125b29884a2a9173b04cab3b7cee1170522bbe090ac1b73155bb91b4b7",
+      "bytes": 4069
+    },
+    "in/copy_delta": {
+      "blob": "a0e485cd6abfd4bd47a64bc3aebb136635d09f4a",
+      "sha256": "0a3c29c49ca3a7915f074a11b8642509c487833ca4a666e9c4226142e3151256",
+      "bytes": 11333
+    },
+    "in/parent_driver": {
+      "blob": "73a0101643b5bd5b2690fd96bc3a2bb56946dc98",
+      "sha256": "e60ae845557aa44e9874317a8c700c730bbca855105ec966b7580c8362240469",
+      "bytes": 8881
+    },
+    "in/parent_copy_function": {
+      "blob": "2aab6c0979705ec247759d97c80642df19f4b69a",
+      "sha256": "13b554fd1a5d30c633f4af3e8ef825a6ed4f6c6a0c651441adac7eb2e37f5ec8",
+      "bytes": 3993
+    },
+    "in/encoder": {
+      "blob": "7d6b80a4b4319e428c282ba800c8c113c98041ae",
+      "sha256": "2bd0c195cbe5fa5ee7ad23645e83677764d2d9a648d1b00db7c14a4817231e54",
+      "bytes": 3797
+    },
+    "in/encoder_delta": {
+      "blob": "70c3892cfa510969ad5eeef13a86b7299febcea6",
+      "sha256": "865f4df41a6a20fdeb710622ff41107963e5e9ee95f11019e57ac0512597bb8e",
+      "bytes": 10398
+    },
+    "in/parent_encoder": {
+      "blob": "7c3d664ae2b41d70caf41c6fc7a963ce4627273c",
+      "sha256": "fb41842221b943fa8ea8b357107700495f794801524c1e43e8fab2327e42df3c",
+      "bytes": 3802
+    },
+    "in/native/recovery/gate001-parent-copy.json": {
+      "blob": "cf09eaeff327dd476bb0dd6b64241c95220175ad",
+      "sha256": "b775b3ed2355116acf32f4383ce11c2625e32182d258cd9352adb67076c72aa6",
+      "bytes": 239889
+    },
+    "in/native/native/gate001/ImportedAudit.lean": {
+      "blob": "df7b1dcafcce14aa45dc06669949f48179f5615d",
+      "sha256": "d13f943326e49abaaa2f8eba207d5f22aba225c3a3a30a416737c0b557408579",
+      "bytes": 1388
+    },
+    "in/native/native/gate001/imported-audit.json": {
+      "blob": "6c2d2468f4fac63789739f77dd662209a0c0eb95",
+      "sha256": "28c60ec9ec06fb5dfd97c2885c64bab049ed0a06d944da167dfcb7400669afae",
+      "bytes": 1112
+    },
+    "in/native/native/gate001/imported-audit.log": {
+      "blob": "bd4e3b77e35891e2fe4a95ed628167b0cd402d2f",
+      "sha256": "598dccecb1ffc410240da5969fc00c49677b226a052f7a157cb4d5a3312127ed",
+      "bytes": 1928
+    },
+    "in/native/native/gate001/imported-audit.pid.json": {
+      "blob": "2ced83048e3976fdde684ef6cfffafd0fbe7bb88",
+      "sha256": "18f2af4135645c21cf84dec30743a8622b320c7453652d0a5f42b897a1ea7bd6",
+      "bytes": 318
+    },
+    "in/native/native/gate001/imported-audit.started.json": {
+      "blob": "ee536235f36f879aaa93cceba1ed3573055e1a29",
+      "sha256": "5a85a43a6609f857bc76f08eb0a16cbeb68e883373f1f31656bde28ed21b5916",
+      "bytes": 472
+    },
+    "in/native/native/gate001/official-replay.json": {
+      "blob": "6732e703c1e68994545a7f3ac18624459465b080",
+      "sha256": "d03e70ae65383eca6c7b7ab6077aea5730f48d782e8b87d00bde8627e3f3afce",
+      "bytes": 1023
+    },
+    "in/native/native/gate001/official-replay.log": {
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "in/native/native/gate001/official-replay.pid.json": {
+      "blob": "21a924f4e2dfce4adb1e57fd3554126446eac2cf",
+      "sha256": "8d92bf11f14d45a12e799d42e23e4662202528bfb52b74e16ce130885d036129",
+      "bytes": 230
+    },
+    "in/native/native/gate001/official-replay.started.json": {
+      "blob": "61df351565c9d8415ae094087693195f98833c9f",
+      "sha256": "fa09bcaed846ec30a0b6a7853b6c5e9302b1399eb25947cc1a4882bd446d7a2a",
+      "bytes": 385
+    },
+    "in/native/native/gate001/result.json": {
+      "blob": "eaf262e3c54878dc7da43066cbc1af6e91f57db9",
+      "sha256": "ac0d88bce74d86237e47c377705104e7a259e7e3e34dd567fbe2133cebb3a450",
+      "bytes": 98339
+    },
+    "in/native/native/gate001/strict-build.json": {
+      "blob": "b30ab5b743e7c91238e708b7877f9b6fdbae9de6",
+      "sha256": "1a4966e8b3f4b2e373c92362cf954571ebb7dd34e808a03b19972b4f398bc35a",
+      "bytes": 1302
+    },
+    "in/native/native/gate001/strict-build.log": {
+      "blob": "bd4e3b77e35891e2fe4a95ed628167b0cd402d2f",
+      "sha256": "598dccecb1ffc410240da5969fc00c49677b226a052f7a157cb4d5a3312127ed",
+      "bytes": 1928
+    },
+    "in/native/native/gate001/strict-build.pid.json": {
+      "blob": "fd6bb0173c988ddbadc9f08a99c629569664540a",
+      "sha256": "a16359b69c98115561877a7892c203abecb9707f84fcc05c31947c362212931d",
+      "bytes": 512
+    },
+    "in/native/native/gate001/strict-build.started.json": {
+      "blob": "02c52be717ae5241e2e8d252ad97184ddd529295",
+      "sha256": "91fcf7401812f5c59364ab2fe588403d8a917d3f842ade1e6594d2e599f34ac2",
+      "bytes": 667
+    },
+    "in/object/intent.json": {
+      "blob": "353eb164534da534e9a78356d83b2751f3756660",
+      "sha256": "cc48fc77d207c26cba285ee00f970778436c347f661ead287b9910ff77ef5e84",
+      "bytes": 904
+    },
+    "in/object/manifest.json": {
+      "blob": "80d04d004db313dde7c47a41b1cb6494bdec7481",
+      "sha256": "1656d1eb511d2aa7fa6a0a7c4f73ec9f4a4b7f29e4fd7b81f7e051d486accb6f",
+      "bytes": 4370
+    },
+    "in/object/object.olean.gz.b64.part1.txt": {
+      "blob": "0ae6e5376199f48797fcf618536b50ff5c5fcf3d",
+      "sha256": "ddeb272736fb6c44d478ca17b6c39d75c42eec2b3187077a26ede403edaf0962",
+      "bytes": 709620
+    },
+    "in/object/seal.json": {
+      "blob": "92a0598768916cb7a768d5c9a6575727f0dd7066",
+      "sha256": "883b8e2f166291722d416d8239cc7e1d48d17c14e503bca81e1b6cd90eaf8746",
+      "bytes": 1165
+    },
+    "in/author_builder001": {
+      "blob": "303e06827237bb91a8738cc04086f6b6852a6580",
+      "sha256": "06861f9945168a3470322e865961c24fa12a33d6065c0c0c49c197af7c0ee3f9",
+      "bytes": 18841
+    },
+    "in/author_builder002": {
+      "blob": "93460aa0e3d1bd5bc1aaf0df8f4d52a7c02118d2",
+      "sha256": "425d38bcc118486ea971dd68c965ba014eb4a6071911adce65ce005a572e669f",
+      "bytes": 19206
+    },
+    "in/author_builder003": {
+      "blob": "67fd4cced38fda90fd87e498b70291b9fd40f2c8",
+      "sha256": "e46071c28371c1bda3e6d4cf48091deb6820696ac77e5582513decef4b5bf4c6",
+      "bytes": 19247
+    },
+    "in/author_builder004": {
+      "blob": "59c2d8a489526450e84bf6189a6ed929626e357c",
+      "sha256": "79833771d727139305667290fc3d1de8a00286f038ecd0ed1431542024aa8ee8",
+      "bytes": 19660
+    },
+    "in/author_builder005": {
+      "blob": "9dbf9a352da302792e028329ccd1ded2ca4e8fa4",
+      "sha256": "72154f38e14ce2d108d5cc42468c5de07e42835b2be4d8e634238e68cd6d2232",
+      "bytes": 20308
+    },
+    "in/author_failure001": {
+      "blob": "a4a3f9d2492b0547880824497fd55288764cf6c5",
+      "sha256": "4088ed55fca8e6477eb46b77c61c700f1ed663e3465f35f9ce2120babd69383f",
+      "bytes": 28922
+    },
+    "in/author_correction001": {
+      "blob": "84f695c613c14640641dbd6780567b108870cc91",
+      "sha256": "e5daba65ebe2214dc47b482e21055dc3a01f718453736413d98e4787b2f61408",
+      "bytes": 41551
+    },
+    "in/author_failure002": {
+      "blob": "3bbd351d1afbb6eb9615ccc6e201cee3aa3d0e84",
+      "sha256": "a06a1468a8125b76b590839265d8a5b4b694c08e6f921f54d2060defef97cdff",
+      "bytes": 186238
+    },
+    "in/author_correction002": {
+      "blob": "d9cba6b6391c653c93ebf723f57a187d78cd90c5",
+      "sha256": "85cdb308731e66ebe44d46a05c01f24190393823521ebef774c28be1f743df9b",
+      "bytes": 40895
+    },
+    "in/author_failure003": {
+      "blob": "f68bcf5412598af257af770265211f3ce530b04f",
+      "sha256": "3838b95c46e288a6f45ccd3dec7fb997bd40f7d22a2a289d054716e12eeb767e",
+      "bytes": 200592
+    },
+    "in/author_correction003": {
+      "blob": "e54d2753130e0e4141f870b5e0c4d17c433dcbc8",
+      "sha256": "674d8c0a86129d1e2ab6c216ad64b4faac21275dfbea2e8678a8f2906da69cd7",
+      "bytes": 42605
+    },
+    "in/author_failure004": {
+      "blob": "32cbb853672464013b1ded1008425c57699630a9",
+      "sha256": "b0d2795549297a47030493035822cb11f349fd2ce130b09da419b182ffae0ae7",
+      "bytes": 214729
+    },
+    "in/author_correction004": {
+      "blob": "d00110a0b851f1bb2fa61bff8f0fdcf25440bab1",
+      "sha256": "134c0304e3e1433d6d7e85ff1ee54252c6d8323bf0f8120402c164ec3aefc10d",
+      "bytes": 43154
+    },
+    "in/author_configuration001": {
+      "blob": "2220a43a68d4f56a5b4e565c15fd44a356723b8e",
+      "sha256": "bd0478effd8d816541dc0c56f8bea4e2cd0bb3537203aa3a7c08e1f01a2f2222",
+      "bytes": 18594
+    },
+    "author/intake": {
+      "blob": "23575736a034e2e46369d4d0e255785892aa5159",
+      "sha256": "808bf8ff489d2e018f259768c7432321b887fa44e33f212fc18d694570713189",
+      "bytes": 8445
+    },
+    "author/index": {
+      "blob": "b59a3823c70b245201c18f3462ef7ae104a7947c",
+      "sha256": "6a9072d557c534c18e95da6e52bae07cdcf5769006b5acad9a062c5e5014370b",
+      "bytes": 23999
+    },
+    "author/helpers": {
+      "blob": "e16adc2632c69367d43b1dd539de8db16c98a1e8",
+      "sha256": "2e5738dbe67c7020cfdb1c4105c61116909a052ffa727b1d51a50b644e7ba834",
+      "bytes": 82703
+    },
+    "author/reproduction": {
+      "blob": "efbf97e100c7090628fbeec1db9386615b3c9646",
+      "sha256": "ac6f1fe1d2b1432c8dd3e9ce59a491962af51e9f12438b2f46c5468309a91a52",
+      "bytes": 33511
+    },
+    "out/current-api.json": {
+      "blob": "804710f34f0404f894178e880b7daa836d290d84",
+      "sha256": "c838b314e502886cd69d2fb5fe44c059454bfa19e08e41e1e6261e3dcc5c4cff",
+      "bytes": 796966
+    },
+    "out/current-contract.json": {
+      "blob": "c00e8655c9434f606c225830afb98a8378531ec6",
+      "sha256": "3eca80582312a6f466cefc37197aaabbd25adf7f7d7d77d9c2737799f355b285",
+      "bytes": 151991
+    },
+    "out/current-closure.json": {
+      "blob": "4347f057c18faf18ed75a38e5ae7074c1157c45a",
+      "sha256": "650eaa105e973773a3d7a917e9531118b9ce8715066a25f83728d9941303efeb",
+      "bytes": 117872
+    },
+    "out/complete-history.json": {
+      "blob": "63c8ae0c67091720980839a5b5cfdbd775adebc1",
+      "sha256": "242d0a29e763cca02e0fd80381c39764a78cc1dfc5615c6ce06cefbe9ceb3309",
+      "bytes": 1658400
+    },
+    "out/source-dispositions.json": {
+      "blob": "578959ef23ac3a5baee782ec2e79cbb9284298ee",
+      "sha256": "035b7afeac7ff6de91aee7853be7409d39681678d94d701420aab7c0ff5b32a8",
+      "bytes": 37414
+    },
+    "out/supplied-forward-checks.json": {
+      "blob": "d89c55552e48b03f4e4a4cdbc26a6ce85f9fc6a4",
+      "sha256": "4d11a61742f161e727904f3bc9bb2de62288346953b4226400e124b258808fb5",
+      "bytes": 14550
+    },
+    "out/scope.json": {
+      "blob": "7f07f8ee43952a0e23c6a1c0a43b3d6eed3ade88",
+      "sha256": "666b20bd7f06e232f28442b3c1009b35e770300c5fdba6c46cecd318ff7c9ace",
+      "bytes": 3145
+    },
+    "out/author-audit.json": {
+      "blob": "355fe825e033faf341c750e8902772b8f4803a0c",
+      "sha256": "5cbe044ea8d4b873255acbee0a66cf781c1e750169d3f9f17117e984f248f40d",
+      "bytes": 215097
+    },
+    "out/complete-author-checker-history.json": {
+      "blob": "68d1d279d0d91d98a75eb6cb2a81c7e063d7a54d",
+      "sha256": "44b2f737dafe897ad6416104a9b66d930bfd13ef0baf0a985d0d7de36060916a",
+      "bytes": 1089143
+    },
+    "metadata/transport": {
+      "blob": "2a2216bdf2fcdf830e02fe0ff32aee62dbfb1c75",
+      "sha256": "d699a8722900bd24b53523dc583279c6df56cc05e8c040b2081ee987912696c2",
+      "bytes": 3282
+    },
+    "metadata/part0": {
+      "blob": "6a970504d46c27e74df20c877f9ab67f60cc8d64",
+      "sha256": "26086955051c619127e2ff3d5c9048656c20431fba1bfeffe395fa1806d19e65",
+      "bytes": 966658
+    },
+    "metadata/part1": {
+      "blob": "6dedb09b5123b9543b84c447dee484f29595f4b9",
+      "sha256": "5c7c8fe309d6540f94ca295ff64b6c98387be350d0b20f5ce89f9822a629cb95",
+      "bytes": 943099
+    },
+    "metadata/part2": {
+      "blob": "4fc904dde34cb7f2871d0ab8b9662eedf27f2071",
+      "sha256": "5963431f0703f3414dcdfe0f5ff8e87e050b4368b1a55df5e47939cd87577fe0",
+      "bytes": 955718
+    },
+    "metadata/part3": {
+      "blob": "c633747588a4d80ca97610661530b50e06253ec8",
+      "sha256": "089d28cfffbbacfc5634174725c7f95ed2b04b95ee76afa55a5700db7dea00b9",
+      "bytes": 938005
+    },
+    "metadata/part4": {
+      "blob": "ca520a5d2f6a3e2fb5e99052679cedb4c9894369",
+      "sha256": "8a6244de42056a81f346da8a07bb152515895278969030918dd64343b07375b5",
+      "bytes": 965933
+    },
+    "metadata/part5": {
+      "blob": "ac69774337abf4b47e1ef6ee4c8f40912995c415",
+      "sha256": "c14b4f03c1c396b519a245ebe274d645810455b6a1dd685415c8cc25d08fd5c7",
+      "bytes": 949946
+    },
+    "metadata/part6": {
+      "blob": "baeec5c81015bcea3cfc5e23a6d596c85fc93385",
+      "sha256": "c717c8e3d075d15cef5ecd0e6e733a0c9d672c028d26a88297f0f2146551f40f",
+      "bytes": 949965
+    },
+    "metadata/part7": {
+      "blob": "9f8468fb882278f6ec0cb938b57e2bac52f46d97",
+      "sha256": "43ba95038075ce4a33adb2f76fbee9452dc86ce301c82f32c5de0b1375fda742",
+      "bytes": 170036
+    },
+    "peer/author-reproduction-receipt": {
+      "blob": "5ea24019f512f34b6be57fc3bba5a9f3f0637243",
+      "sha256": "045a224af769d77df06ddc00ff5a4cb2a6fe8de01e658e1729f080ea83286122",
+      "bytes": 3511
+    },
+    "peer/author-reproduction-report": {
+      "blob": "efbf97e100c7090628fbeec1db9386615b3c9646",
+      "sha256": "ac6f1fe1d2b1432c8dd3e9ce59a491962af51e9f12438b2f46c5468309a91a52",
+      "bytes": 33511
+    },
+    "peer/author-output-comparisons": {
+      "blob": "61fdcbb850469bdffbf352b15bcbb41df6cf2c83",
+      "sha256": "0e3eb95683a6c96a9f473761f3164e7812c662638637ff480929f02843acf7f2",
+      "bytes": 5669
+    },
+    "peer/reproduction-failure001": {
+      "blob": "f4723d4e24dcfeed5d733023a876aef18ebc0e70",
+      "sha256": "c47263d09f0eddca2574bba0083fbff8abe4fbc1e9ff157f349444f413463f7a",
+      "bytes": 793
+    },
+    "peer/reproduction-recovery": {
+      "blob": "dcd9fad6aebf6ebbaaedc641430c0f98ecc08268",
+      "sha256": "f9b0e606212d73752a8429f955f93b0c7afa84652fdc5557b71618c6a27a9239",
+      "bytes": 9718
+    },
+    "peer/reproduction-script001": {
+      "blob": "b92eed577a8bd9fafc9fdce60e29189bd5c96267",
+      "sha256": "43663f2056a46a11cc79601faf31a0edb300bb28c2e8a03fb12fb11cdcbc0156",
+      "bytes": 4357
+    },
+    "peer/reproduction-script002": {
+      "blob": "56f62cef1635d0a892a686f2014025a7ff82c95f",
+      "sha256": "364e73368c326fe5f64c64ebc88323b9256d842f046ac5c64ed89f779a6ecfda",
+      "bytes": 4360
+    },
+    "peer/reproduction-wrapper-boundary": {
+      "blob": "1dee575ed89d1d6e02314c5544a82fe678c672d6",
+      "sha256": "c4c4d98c5dedea9b1249ec0a92e00c28843cf608a6cd20798708d7e65e8b6673",
+      "bytes": 454
+    },
+    "peer/reading-correction": {
+      "blob": "309d9891973cc17f9b93e9e2d56ad17c9b51730f",
+      "sha256": "73717f1f3025811c8fc514c6bc3b6c71ffef4ee2683a8454a1a3943680c25457",
+      "bytes": 463
+    },
+    "peer/relocation": {
+      "blob": "cb4d6df6a66f47bc8f9fc58cc7caa3002817a9ce",
+      "sha256": "4d78dc87b46e8672e7a7153ac43b46add1bff1adcdf3bb936e43fddc1f0154fc",
+      "bytes": 3996
+    },
+    "peer/ENOSPC-partial-verifier": {
+      "blob": "ec71c4627f8348713f3baa8b94bfa3dac174eec7",
+      "sha256": "4767e4914498cadad676c58349d978251ce3a7c637de55a5ea908d6be898ea4d",
+      "bytes": 16384
+    }
+  },
+  "expected_output_pins": {
+    "audit.json": {
+      "blob": "591124e0cd63851c7a34d98601c7124813f35b61",
+      "sha256": "4c05cc1c76464613ae31fbec8c2cbb7d8ec4d8747841369d3449b637490c309b",
+      "bytes": 298007
+    },
+    "math-dispositions.json": {
+      "blob": "4306c8fb834e619829c9191d42b512dfdadc1ea6",
+      "sha256": "5f843868a71909b1a8d722eff11bb566757aee0c3f1fad946a906e0e4385715a",
+      "bytes": 36881
+    },
+    "scope.json": {
+      "blob": "7de816fa6eb43433da87ffc87909fae77fb0e349",
+      "sha256": "9314b1d7f32ff488c7f4127c424f47adeb513b0b7594d3ff9cf0f002c345e2cc",
+      "bytes": 2769
+    },
+    "bindings.json": {
+      "blob": "db5ce9aeca7e4e990b3f17f3cd2b4b7d11089686",
+      "sha256": "fe52f5114aa84e830154f0836b67cc08aa38aa8dbb93c8193b4b987563482959",
+      "bytes": 1247578
+    },
+    "review-history.json": {
+      "blob": "7b44c3f2034d544e0f684f73228dc6c2a4f4f0ae",
+      "sha256": "db21a603d92efc370320a242a62622325e52632ac80a75b12099fccb21fe6dc4",
+      "bytes": 22880
+    },
+    "review.json": {
+      "blob": "f9d2efad647dd7ede5ea9c064631259297530e8f",
+      "sha256": "34ef100b38f14f9f48fdf61f041947f7fe180951e89a7d47e4604499391a6897",
+      "bytes": 13640
+    }
+  },
+  "expected_object_pins": {
+    "review": {
+      "blob": "f9d2efad647dd7ede5ea9c064631259297530e8f",
+      "sha256": "34ef100b38f14f9f48fdf61f041947f7fe180951e89a7d47e4604499391a6897",
+      "bytes": 13640
+    },
+    "bindings": {
+      "blob": "db5ce9aeca7e4e990b3f17f3cd2b4b7d11089686",
+      "sha256": "fe52f5114aa84e830154f0836b67cc08aa38aa8dbb93c8193b4b987563482959",
+      "bytes": 1247578
+    },
+    "math_dispositions": {
+      "blob": "4306c8fb834e619829c9191d42b512dfdadc1ea6",
+      "sha256": "5f843868a71909b1a8d722eff11bb566757aee0c3f1fad946a906e0e4385715a",
+      "bytes": 36881
+    },
+    "scope": {
+      "blob": "7de816fa6eb43433da87ffc87909fae77fb0e349",
+      "sha256": "9314b1d7f32ff488c7f4127c424f47adeb513b0b7594d3ff9cf0f002c345e2cc",
+      "bytes": 2769
+    },
+    "complete_current_api": {
+      "blob": "804710f34f0404f894178e880b7daa836d290d84",
+      "sha256": "c838b314e502886cd69d2fb5fe44c059454bfa19e08e41e1e6261e3dcc5c4cff",
+      "bytes": 796966
+    },
+    "complete_current_contract": {
+      "blob": "c00e8655c9434f606c225830afb98a8378531ec6",
+      "sha256": "3eca80582312a6f466cefc37197aaabbd25adf7f7d7d77d9c2737799f355b285",
+      "bytes": 151991
+    },
+    "complete_current_closure": {
+      "blob": "4347f057c18faf18ed75a38e5ae7074c1157c45a",
+      "sha256": "650eaa105e973773a3d7a917e9531118b9ce8715066a25f83728d9941303efeb",
+      "bytes": 117872
+    },
+    "complete_current_history": {
+      "blob": "63c8ae0c67091720980839a5b5cfdbd775adebc1",
+      "sha256": "242d0a29e763cca02e0fd80381c39764a78cc1dfc5615c6ce06cefbe9ceb3309",
+      "bytes": 1658400
+    },
+    "complete_author_checker_history": {
+      "blob": "68d1d279d0d91d98a75eb6cb2a81c7e063d7a54d",
+      "sha256": "44b2f737dafe897ad6416104a9b66d930bfd13ef0baf0a985d0d7de36060916a",
+      "bytes": 1089143
+    },
+    "complete_metadata_directions": {
+      "blob": "8e16fd7e854e47a3f87e645843acd7fed671537e",
+      "sha256": "3360f0f054d844792b41c6472b69fa975dff585cd730a9647fa60d184d75cf04",
+      "bytes": 6839360
+    },
+    "complete_original_parent_contract": {
+      "blob": "50105b8922249f12b880df69b919b96ef8c234ed",
+      "sha256": "046af167bde2bd8b40c04a07acafaba6cc4e9246592c9d5fa7c5969a52002e73",
+      "bytes": 867347
+    },
+    "complete_original_parent_closure": {
+      "blob": "23762b8481b8c6f18e441aaa370b92721a16ea32",
+      "sha256": "1678c97d87f55496f104b214ea793a39af72fe43387448176be68d30154cff32",
+      "bytes": 129919
+    }
+  },
+  "expected_directions": [
+    {
+      "kind": "runtime_text",
+      "name": "driver forward",
+      "pin": {
+        "blob": "e412dfd7174c1308a48ac1418a222c78330520ce",
+        "sha256": "ef8e59bfb04ed341574940c8bce95e112b8d92ee1e4d76379a13949aabd6e4d6",
+        "bytes": 8866
+      },
+      "pass": true
+    },
+    {
+      "kind": "runtime_text",
+      "name": "driver reverse",
+      "pin": {
+        "blob": "73a0101643b5bd5b2690fd96bc3a2bb56946dc98",
+        "sha256": "e60ae845557aa44e9874317a8c700c730bbca855105ec966b7580c8362240469",
+        "bytes": 8881
+      },
+      "pass": true
+    },
+    {
+      "kind": "runtime_text",
+      "name": "copy forward",
+      "pin": {
+        "blob": "d5a37817f6f89bd394ab84f4444be4ea405a6b00",
+        "sha256": "4ac6b8125b29884a2a9173b04cab3b7cee1170522bbe090ac1b73155bb91b4b7",
+        "bytes": 4069
+      },
+      "pass": true
+    },
+    {
+      "kind": "runtime_text",
+      "name": "copy reverse",
+      "pin": {
+        "blob": "2aab6c0979705ec247759d97c80642df19f4b69a",
+        "sha256": "13b554fd1a5d30c633f4af3e8ef825a6ed4f6c6a0c651441adac7eb2e37f5ec8",
+        "bytes": 3993
+      },
+      "pass": true
+    },
+    {
+      "kind": "runtime_text",
+      "name": "encoder forward",
+      "pin": {
+        "blob": "7d6b80a4b4319e428c282ba800c8c113c98041ae",
+        "sha256": "2bd0c195cbe5fa5ee7ad23645e83677764d2d9a648d1b00db7c14a4817231e54",
+        "bytes": 3797
+      },
+      "pass": true
+    },
+    {
+      "kind": "runtime_text",
+      "name": "encoder reverse",
+      "pin": {
+        "blob": "7c3d664ae2b41d70caf41c6fc7a963ce4627273c",
+        "sha256": "fb41842221b943fa8ea8b357107700495f794801524c1e43e8fab2327e42df3c",
+        "bytes": 3802
+      },
+      "pass": true
+    },
+    {
+      "kind": "metadata",
+      "name": "complete_api forward",
+      "pin": {
+        "blob": "804710f34f0404f894178e880b7daa836d290d84",
+        "sha256": "c838b314e502886cd69d2fb5fe44c059454bfa19e08e41e1e6261e3dcc5c4cff",
+        "bytes": 796966
+      },
+      "pass": true
+    },
+    {
+      "kind": "metadata",
+      "name": "complete_api reverse",
+      "pin": {
+        "blob": "9960be3b96a4b185eb497e43d439c2092e366376",
+        "sha256": "096b7fadde4795f20698f1f62b6de6bd1c1f17f3559f392ba831eaf6e523eba2",
+        "bytes": 774985
+      },
+      "pass": true
+    },
+    {
+      "kind": "metadata",
+      "name": "parent_closure forward",
+      "pin": {
+        "blob": "4347f057c18faf18ed75a38e5ae7074c1157c45a",
+        "sha256": "650eaa105e973773a3d7a917e9531118b9ce8715066a25f83728d9941303efeb",
+        "bytes": 117872
+      },
+      "pass": true
+    },
+    {
+      "kind": "metadata",
+      "name": "parent_closure reverse",
+      "pin": {
+        "blob": "23762b8481b8c6f18e441aaa370b92721a16ea32",
+        "sha256": "1678c97d87f55496f104b214ea793a39af72fe43387448176be68d30154cff32",
+        "bytes": 129919
+      },
+      "pass": true
+    },
+    {
+      "kind": "metadata",
+      "name": "pending_closure forward",
+      "pin": {
+        "blob": "4347f057c18faf18ed75a38e5ae7074c1157c45a",
+        "sha256": "650eaa105e973773a3d7a917e9531118b9ce8715066a25f83728d9941303efeb",
+        "bytes": 117872
+      },
+      "pass": true
+    },
+    {
+      "kind": "metadata",
+      "name": "pending_closure reverse",
+      "pin": {
+        "blob": "b091173c8d5b4984651313fb418efc48cd088164",
+        "sha256": "a227b35051f2a09ebffd979c73bb70793d4ca3f33d6489ec99d804165262e486",
+        "bytes": 118585
+      },
+      "pass": true
+    },
+    {
+      "kind": "author_checker",
+      "name": "001 forward",
+      "pin": {
+        "blob": "93460aa0e3d1bd5bc1aaf0df8f4d52a7c02118d2",
+        "sha256": "425d38bcc118486ea971dd68c965ba014eb4a6071911adce65ce005a572e669f",
+        "bytes": 19206
+      },
+      "pass": true
+    },
+    {
+      "kind": "author_checker",
+      "name": "001 reverse",
+      "pin": {
+        "blob": "303e06827237bb91a8738cc04086f6b6852a6580",
+        "sha256": "06861f9945168a3470322e865961c24fa12a33d6065c0c0c49c197af7c0ee3f9",
+        "bytes": 18841
+      },
+      "pass": true
+    },
+    {
+      "kind": "author_checker",
+      "name": "002 forward",
+      "pin": {
+        "blob": "67fd4cced38fda90fd87e498b70291b9fd40f2c8",
+        "sha256": "e46071c28371c1bda3e6d4cf48091deb6820696ac77e5582513decef4b5bf4c6",
+        "bytes": 19247
+      },
+      "pass": true
+    },
+    {
+      "kind": "author_checker",
+      "name": "002 reverse",
+      "pin": {
+        "blob": "93460aa0e3d1bd5bc1aaf0df8f4d52a7c02118d2",
+        "sha256": "425d38bcc118486ea971dd68c965ba014eb4a6071911adce65ce005a572e669f",
+        "bytes": 19206
+      },
+      "pass": true
+    },
+    {
+      "kind": "author_checker",
+      "name": "003 forward",
+      "pin": {
+        "blob": "59c2d8a489526450e84bf6189a6ed929626e357c",
+        "sha256": "79833771d727139305667290fc3d1de8a00286f038ecd0ed1431542024aa8ee8",
+        "bytes": 19660
+      },
+      "pass": true
+    },
+    {
+      "kind": "author_checker",
+      "name": "003 reverse",
+      "pin": {
+        "blob": "67fd4cced38fda90fd87e498b70291b9fd40f2c8",
+        "sha256": "e46071c28371c1bda3e6d4cf48091deb6820696ac77e5582513decef4b5bf4c6",
+        "bytes": 19247
+      },
+      "pass": true
+    },
+    {
+      "kind": "author_checker",
+      "name": "004 forward",
+      "pin": {
+        "blob": "9dbf9a352da302792e028329ccd1ded2ca4e8fa4",
+        "sha256": "72154f38e14ce2d108d5cc42468c5de07e42835b2be4d8e634238e68cd6d2232",
+        "bytes": 20308
+      },
+      "pass": true
+    },
+    {
+      "kind": "author_checker",
+      "name": "004 reverse",
+      "pin": {
+        "blob": "59c2d8a489526450e84bf6189a6ed929626e357c",
+        "sha256": "79833771d727139305667290fc3d1de8a00286f038ecd0ed1431542024aa8ee8",
+        "bytes": 19660
+      },
+      "pass": true
+    }
+  ],
+  "entrypoint": "exec(complete_standalone_source, namespace); namespace[reproduce](whole_raw_input_strings, helper)",
+  "full_objects_returned": [
+    "review",
+    "bindings",
+    "math_dispositions",
+    "scope",
+    "complete_current_api",
+    "complete_current_contract",
+    "complete_current_closure",
+    "complete_current_history",
+    "complete_author_checker_history",
+    "complete_metadata_directions",
+    "complete_original_parent_contract",
+    "complete_original_parent_closure"
+  ],
+  "side_effects": "The build/reproduce functions do not access filesystem/network/processes/codecs. The caller supplies all complete strings.",
+  "completed_author_reproduction": {
+    "schema": "Orbit.SixteenNine159.AuthorReproductionReceipt.v1",
+    "reviewer": "/root/orbit_route",
+    "status": "PASS_CURRENT_AUTHOR_REPRODUCTION_ONCE",
+    "helper": {
+      "blob": "e16adc2632c69367d43b1dd539de8db16c98a1e8",
+      "sha256": "2e5738dbe67c7020cfdb1c4105c61116909a052ffa727b1d51a50b644e7ba834",
+      "bytes": 82703
+    },
+    "report": {
+      "blob": "efbf97e100c7090628fbeec1db9386615b3c9646",
+      "sha256": "ac6f1fe1d2b1432c8dd3e9ce59a491962af51e9f12438b2f46c5468309a91a52",
+      "bytes": 33511
+    },
+    "output_comparisons": {
+      "blob": "61fdcbb850469bdffbf352b15bcbb41df6cf2c83",
+      "sha256": "0e3eb95683a6c96a9f473761f3164e7812c662638637ff480929f02843acf7f2",
+      "bytes": 5669
+    },
+    "counts": {
+      "input_roles": 59,
+      "whole_outputs": 10,
+      "complete_objects": 9,
+      "directions": 20,
+      "physical_literal_parts": 8,
+      "checks": 111,
+      "failed": 0
+    },
+    "author_counts": {
+      "DATA": 1448,
+      "failed": 0,
+      "declarations": 21,
+      "public_endpoints": 16,
+      "scope": 16,
+      "inputs": 59,
+      "outputs": 10,
+      "complete_objects": 9,
+      "directions": 20,
+      "components": {
+        "current": 1400,
+        "checker_history": 48
+      }
+    },
+    "whole_output_comparisons": 10,
+    "logical_metadata": {
+      "blob": "8e16fd7e854e47a3f87e645843acd7fed671537e",
+      "sha256": "3360f0f054d844792b41c6472b69fa975dff585cd730a9647fa60d184d75cf04",
+      "bytes": 6839360
+    },
+    "metadata_transport": {
+      "blob": "2a2216bdf2fcdf830e02fe0ff32aee62dbfb1c75",
+      "sha256": "d699a8722900bd24b53523dc583279c6df56cc05e8c040b2081ee987912696c2",
+      "bytes": 3282
+    },
+    "author_reproduction_invocations": 1,
+    "parent_reproductions_repeated": 0,
+    "native_invocations": 0,
+    "codec_invocations": 0,
+    "returned_objects": {
+      "api": {
+        "blob": "804710f34f0404f894178e880b7daa836d290d84",
+        "sha256": "c838b314e502886cd69d2fb5fe44c059454bfa19e08e41e1e6261e3dcc5c4cff",
+        "bytes": 796966
+      },
+      "contract": {
+        "blob": "c00e8655c9434f606c225830afb98a8378531ec6",
+        "sha256": "3eca80582312a6f466cefc37197aaabbd25adf7f7d7d77d9c2737799f355b285",
+        "bytes": 151991
+      },
+      "closure": {
+        "blob": "4347f057c18faf18ed75a38e5ae7074c1157c45a",
+        "sha256": "650eaa105e973773a3d7a917e9531118b9ce8715066a25f83728d9941303efeb",
+        "bytes": 117872
+      },
+      "history": {
+        "blob": "63c8ae0c67091720980839a5b5cfdbd775adebc1",
+        "sha256": "242d0a29e763cca02e0fd80381c39764a78cc1dfc5615c6ce06cefbe9ceb3309",
+        "bytes": 1658400
+      },
+      "source_dispositions": {
+        "blob": "578959ef23ac3a5baee782ec2e79cbb9284298ee",
+        "sha256": "035b7afeac7ff6de91aee7853be7409d39681678d94d701420aab7c0ff5b32a8",
+        "bytes": 37414
+      },
+      "complete_parent_api": {
+        "blob": "9960be3b96a4b185eb497e43d439c2092e366376",
+        "sha256": "096b7fadde4795f20698f1f62b6de6bd1c1f17f3559f392ba831eaf6e523eba2",
+        "bytes": 774985
+      },
+      "complete_parent_contract": {
+        "blob": "50105b8922249f12b880df69b919b96ef8c234ed",
+        "sha256": "046af167bde2bd8b40c04a07acafaba6cc4e9246592c9d5fa7c5969a52002e73",
+        "bytes": 867347
+      },
+      "complete_parent_closure": {
+        "blob": "23762b8481b8c6f18e441aaa370b92721a16ea32",
+        "sha256": "1678c97d87f55496f104b214ea793a39af72fe43387448176be68d30154cff32",
+        "bytes": 129919
+      },
+      "complete_author_checker_history": {
+        "blob": "68d1d279d0d91d98a75eb6cb2a81c7e063d7a54d",
+        "sha256": "44b2f737dafe897ad6416104a9b66d930bfd13ef0baf0a985d0d7de36060916a",
+        "bytes": 1089143
+      }
+    }
+  },
+  "canonical_adoption": "SEPARATE_ROOT_PENDING",
+  "candidate_findings": [],
+  "candidate_changes": []
+}

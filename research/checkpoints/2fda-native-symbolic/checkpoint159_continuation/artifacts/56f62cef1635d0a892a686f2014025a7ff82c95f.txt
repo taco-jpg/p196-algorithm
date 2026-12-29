@@ -1,0 +1,45 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const root='/workspace/scratch/p196-manager365-native-recovery/recovered158-cap-sixteen-nine/author-current001';
+const out='/workspace/scratch/p196-manager365-native-recovery/orbit-sixteen-nine-peer159/author-reproduction002';
+const T=x=>JSON.stringify(x,null,2)+'\n';
+const H=s=>{const b=Buffer.from(s,'utf8');return {blob:crypto.createHash('sha1').update(Buffer.from('blob '+b.length+'\0')).update(b).digest('hex'),sha256:crypto.createHash('sha256').update(b).digest('hex'),bytes:b.length};};
+const E=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const read=p=>fs.readFileSync(p,'utf8');
+const save=(n,s)=>fs.writeFileSync(path.join(out,n),s,{flag:'wx',mode:0o444});
+fs.mkdirSync(out,{recursive:true});
+save('invocation-intent.json',T({schema:'Orbit.SixteenNine159.AuthorReproductionIntent.v1',reviewer:'/root/orbit_route',status:'STARTED_ONCE',scope:'Current author packet only; no parent reproduction, native stage, or codec.',helper:{blob:'e16adc2632c69367d43b1dd539de8db16c98a1e8',sha256:'2e5738dbe67c7020cfdb1c4105c61116909a052ffa727b1d51a50b644e7ba834',bytes:82703}}));
+try {
+ const ht=read(path.join(root,'helpers.json')), helper=JSON.parse(ht);
+ if(!E(H(ht),{blob:'e16adc2632c69367d43b1dd539de8db16c98a1e8',sha256:'2e5738dbe67c7020cfdb1c4105c61116909a052ffa727b1d51a50b644e7ba834',bytes:82703}))throw Error('Whole helper identity');
+ const map=JSON.parse(read(path.join(root,'input-map.json'))).inputs, raw={};
+ for(const [role,pin] of Object.entries(helper.configuration.input_pins)){
+  const loc=map[role];if(!loc||!E(loc.pin,pin))throw Error('Input locator '+role);
+  const text=read(loc.path);if(!E(H(text),pin))throw Error('Whole input '+role);raw[role]=text;
+ }
+ const descriptorText=read(path.join(root,'metadata-transport.json')),descriptor=JSON.parse(descriptorText);
+ if(!E(H(descriptorText),helper.expected.transport.descriptor))throw Error('Metadata descriptor');
+ const parts=descriptor.parts.map(p=>{
+  const literal=read(path.join(root,'metadata-parts','part'+p.index+'.txt'));
+  if(!E(H(literal),p.pin))throw Error('Metadata literal '+p.index);return literal;
+ });
+ const logical=parts.join('');if(!E(H(logical),descriptor.logical))throw Error('Complete logical metadata');
+ const reproduced=eval('('+helper.reproduce+')')(raw,helper);
+ const report=T(reproduced.report),expectedReport=read(path.join(root,'reproduction.json'));
+ if(report!==expectedReport)throw Error('Whole author reproduction report');
+ save('reproduction.json',report);
+ const comparisons=[];
+ for(const [name,pin] of Object.entries(helper.expected.outputs)){
+  const before=name==='complete-metadata-directions.json'?logical:read(path.join(root,'outputs',name));
+  const current=reproduced.result.outputs[name];
+  const pass=current===before&&E(H(before),pin);
+  comparisons.push({name,expected:pin,observed:H(current),whole_text_equal:pass,availability:name==='complete-metadata-directions.json'?'RECONSTRUCTED_FROM_EIGHT_LITERAL_PARTS':'EXACT_LOCAL_PUBLISHED_OUTPUT'});
+  if(!pass)throw Error('Whole published output comparison '+name);
+ }
+ save('whole-output-comparisons.json',T({schema:'Orbit.SixteenNine159.AuthorOutputComparisons.v1',reviewer:'/root/orbit_route',status:'PASS',comparisons,counts:{whole_outputs:comparisons.length,failed:0},native_invocations:0,codec_invocations:0,parent_reproductions_repeated:0}));
+ const receipt={schema:'Orbit.SixteenNine159.AuthorReproductionReceipt.v1',reviewer:'/root/orbit_route',status:'PASS_CURRENT_AUTHOR_REPRODUCTION_ONCE',helper:H(ht),report:H(report),output_comparisons:H(T(JSON.parse(read(path.join(out,'whole-output-comparisons.json'))))),counts:reproduced.report.counts,author_counts:reproduced.result.counts,whole_output_comparisons:comparisons.length,logical_metadata:descriptor.logical,metadata_transport:H(descriptorText),author_reproduction_invocations:1,parent_reproductions_repeated:0,native_invocations:0,codec_invocations:0,returned_objects:Object.fromEntries(Object.entries(reproduced.result.objects).map(([n,o])=>[n,H(T(o))]))};
+ save('receipt.json',T(receipt));
+ console.log(JSON.stringify(receipt));
+}catch(e){save('failure.json',T({schema:'Orbit.SixteenNine159.AuthorReproductionFailure.v1',status:'FAILED_PRESERVED',error:String(e),stack:e.stack,native_invocations:0,codec_invocations:0}));throw e;}
