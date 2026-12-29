@@ -1,19 +1,21 @@
-# P196 checkpoint507
+# P196 Root179 checkpoint508
 
-P196 remains unresolved. Main verified source tree unchanged.
+P196 remains OPEN. This research branch preserves actual Lean sources, imported full contracts, native logs, independent reviews, failed attempts, exact provider identities, 和 pending proof obligations. Uncompiled source is excluded from the verified main tree.
 
-## Native acceptance
+## Native-established progress
 
-Main20 run52492264477 at70c04bb1 accepted5 modules/6 endpoints/15 gates after restoring54 exact providers. The accepted main closure is59. The five accepted modules are AncestorFourBranches, TerminalFourthUpstreamLink, Terminal100UpstreamFourth, Terminal100HighFourthAncestors 和 HighFourthPorts scalar. Every accepted module passed source compile, imported full-contract audit 和 official replay; only the permitted standard axioms appeared. All16 exact proof logs, original RESULT, whole job, observations 和 acceptance are preserved under native-twenty/.
+Main59: run52492264477 accepted5 modules/6 endpoints/15 proof gates after restoring54 accepted providers. Legacy155: run52493496043 accepted2 modules/4 endpoints/6 proof gates after restoring153 accepted providers. Both used Lean4.19, same-object official replay, 和 complete imported audits. Accepted providers were neither rebuilt nor replayed. The two closures overlap in42 exact identities; the inventory contains172 distinct providers.
 
-The next actual HighFourthPorts attachment failed on an extra closing parenthesis 和 intro binding a target-local let. The two-edit repair4423f784 retains the complete full22 header/result 和 imported audit unchanged. Independent source review passed10/10; native retry remains pending. Main15 preparation uses the new59 donor with no accepted-provider replay.
+The new legacy results establish actual14-binary growing older ancestry 和 its third-entry constraints. The following OlderPorts compile failed in a private scalar lemma. Source b90e1149 repairs that lemma through explicit branch-equality substitution; its full12/full13 contracts 和 audits remain unchanged. This repair is independently reviewed, native pending.
 
-This checkpoint activates the independently reviewed legacy5 retention retry:153 exact accepted providers,5 pending modules,9 endpoints,15 gates. Author24/24, independent15/15, root entry10/10 passed. Original153 donor 和 all previous failure/custody identities remain intact. The main59 和 legacy153 sets overlap; their counts are not added.
+## Concrete source-only mathematical progress
 
-## Preserved source-only mathematical work
+The B4=12 obstruction uses induction across every remaining physical column, reaching a symmetry contradiction. Selected scalar bcb1f845 supersedes the uncompiled f53 substitution defect; physical/actual sources are unchanged. The full22 Three consumer retains its entire Four parent 和 the same six predecessors, leaving matched B4=14,15,16 profiles when the original D2=1. G3=15 forces the16 profile.
 
-s12-fifth-twelve/ contains three complete modules 和 full audits: matched scalar profiles, all-width growing-nine-tail obstruction, physical B4!=12, 和 unchanged-full12 actual attachment. The induction keeps the SAME E/C rows with widths K/K+1, propagates E_i=9 with exact forward/reverse carries, then contradicts symmetry E_(K-1)=E0=12. The entire original B10 parent remains retained. Author31/31 source observations passed; independent review 和 native gates remain pending.
+The full12 remaining-profile consumer preserves the same predecessor rows: E4 is0 or9, while B4=14 requires E3=12,E4=9. The separately completed full13 older E/F bound proves epsilon+theta<=1 和 theta=1 implies epsilon=0,E4>=10, retaining the complete two-predecessor parent. Both packets passed independent source review; native acceptance is pending. The same-row S12 join is under construction, so B4=14 is not yet an established exclusion.
 
-older-six-nine/ preserves the full10 actual [6,9,3+4epsilon] incoming-growth draft, its raw inverse 和 independent13/13 review. older-twelve-eighteen/ preserves the full12 flat inverse 和 full13 two-ancestor actual attachment, including complete one-step 和 two-step maps. These reuse accepted M203; no new native acceptance is claimed.
+## Active verification
 
-STATE.json 和 RECOVERY.json retain exact evidence bindings, current assignments, failed proofs 和 continuation obligations. Prior checkpoint:70c04bb1ff60e9a93c5f405c3f03b15de02ba04b.
+Checkpoint508 activates the independently reviewed fifteen-target main continuation:59 restored providers,15 selected modules,22 endpoints,45 new proof gates. The exact cache-label correction preserves all Lean bodies 和 all native gates. Original failed metadata remains in history. The reviewed legacy3 continuation is prepared for the next serial activation, with155 restored providers,3 modules,5 endpoints,9 new proof gates.
+
+STATE.json 和 RECOVERY.json bind every selected artifact, owner, active fence, original failure, pending dependency, 和 exact continuation. The latest physical commit receipt is added by the following checkpoint. No claim here proves or disproves P196.

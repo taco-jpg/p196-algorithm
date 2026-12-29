@@ -85,22 +85,22 @@ private theorem classify_small_growing
   rcases bit_cases eps he with hE0 | hE1
   · subst eps
     rcases bit_cases back hf with hF0 | hF1
-    · subst back
+    · subst hF0
       simp only [Nat.mul_zero, Nat.add_zero, Nat.reduceMod] at hEmit
       have hA0 : a = 0 := by omega
       exact Or.inl ⟨by omega, hA0, rfl, by omega⟩
-    · subst back
+    · subst hF1
       simp only [Nat.mul_zero, Nat.add_zero, Nat.reduceAdd, Nat.reduceMod] at hEmit
       exact False.elim (by omega)
   · subst eps
     rcases bit_cases back hf with hF0 | hF1
-    · subst back
+    · subst hF0
       simp only [Nat.mul_one, Nat.add_zero, Nat.reduceAdd, Nat.reduceMod] at hEmit
       by_cases hA9 : a = 9
       · exact Or.inr ⟨hA9, rfl, by omega, by omega, by omega⟩
       · have hA0 : a = 0 := by omega
         exact Or.inl ⟨by omega, hA0, rfl, by omega⟩
-    · subst back
+    · subst hF1
       simp only [Nat.mul_one, Nat.reduceAdd, Nat.reduceMod] at hEmit
       have hA9 : a = 9 := by omega
       exact Or.inr ⟨hA9, rfl, by omega, by omega, by omega⟩

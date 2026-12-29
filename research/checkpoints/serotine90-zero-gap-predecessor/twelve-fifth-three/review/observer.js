@@ -1,0 +1,36 @@
+function checkThree(I,U){
+const E=I.entries,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),out=[],check=(name,pass,evidence)=>out.push({name,pass:!!pass,evidence});
+const P=Function(I.text_extractor+";return {stripComments,norm,theorem,colonAt,names,balancedAt,outerConjunction};")(),N=P.norm;
+const nm="actual196000_terminal100_twelve_fifth_three",pn="actual196000_terminal100_twelve_fifth_four",cn="actual196_s12_fifth_ne_twelve";
+const S=P.theorem(E.source.body,nm),B=P.theorem(E.parent.body,pn),Cut=P.theorem(E.cut.body,cn);
+function aud(body){const s=P.stripComments(body),m=/\bexample\b/.exec(s),start=m.index+7,col=P.colonAt(s,start),end=s.indexOf(" := by",col);if(end<0)throw Error("Expected full by-audit");return{header:s.slice(start,col).trim(),result:s.slice(col+1,end).trim(),proof:s.slice(end+6,s.indexOf("\n#print",end)),names:P.names(s.slice(start,col))};}
+const A=aud(E.audit.body),BA=aud(E.parent_audit.body),sides=P.outerConjunction(S.result),bsides=P.outerConjunction(B.result),asides=P.outerConjunction(A.result),basides=P.outerConjunction(BA.result);
+function unparen(s){s=s.trim();while(s.startsWith("(")){const p=P.balancedAt(s,0);if(p.end!==s.length)break;s=p.inner.trim();}return s;}
+function splitAnd(s){s=unparen(s);let d=0;for(let i=0;i<s.length;i++){if(s[i]==="(")d++;else if(s[i]===")")d--;else if(s[i]==="∧"&&d===0)return[s.slice(0,i).trim(),s.slice(i+1).trim()];}throw Error("Missing conjunction");}
+function witness(s){s=unparen(s);const m=/^∃\s+a\s+K\s+e\s+J\s+b\s+H\s*,/.exec(s);if(!m)throw Error("Same six witness binder");return s.slice(m[0].length).trim();}
+const nw=splitAnd(witness(sides[1])),oldw=witness(bsides[1]),na=splitAnd(witness(asides[1])),olda=witness(basides[1]);
+check("All12 frozen exact bodies",Object.values(E).every(x=>{const h=U.rawIdentity(U.utf8Encode(x.body));return h.computed_git_blob===x.pin.git_blob&&h.bytes===x.pin.bytes&&h.sha256===x.pin.sha256;}));
+check("Complete unchanged22 input header",S.names.length===22&&N(S.header)===N(B.header)&&N(S.header)===N(A.header)&&N(B.header)===N(BA.header),S.names);
+check("Entire source parent retained",N(sides[0])===N(B.result));
+check("Entire expanded audit parent retained",N(asides[0])===N(BA.result));
+check("Entire source same-six-witness contract retained",N(unparen(nw[0]))===N(unparen(oldw)));
+check("Entire audit same-six-witness contract retained",N(unparen(na[0]))===N(unparen(olda)));
+const profiles="(u = 5 ∧ q = 10 ∧ s = 4 ∧ x = 1 ∧ y = 1) ∨ (u = 6 ∧ q = 11 ∧ s = 5 ∧ x = 0 ∧ y = 1) ∨ (u = 9 ∧ q = 14 ∧ s = 6 ∧ x = 1 ∧ y = 1)";
+const ps=E.source.body.slice(E.source.body.indexOf("def TwelveFifthThreeProfiles"),E.source.body.indexOf("def TwelveFifthThreeAncestorLink"));check("Exact three correlated profiles and reverse ports",N(ps.slice(ps.indexOf(":=")+2))===N(profiles));
+const link="d2 = 1 → (g3 = 15 ∨ g3 = 16) ∧ b 1 = 11 ∧ b 4 ≠ 10 ∧ b 4 ≠ 12 ∧ TwelveFifthThreeProfiles (s 4) (q 4) (u 4) (carry s (J - 5)) (carry q (K - 4)) ∧ (b 4 = 14 ∨ b 4 = 15 ∨ b 4 = 16) ∧ (g3 = 15 → u 4 = 9 ∧ q 4 = 14 ∧ s 4 = 6 ∧ b 4 = 16 ∧ carry s (J - 5) = 1 ∧ carry q (K - 4) = 1)";
+const ls=E.source.body.slice(E.source.body.indexOf("def TwelveFifthThreeAncestorLink"),E.source.body.indexOf("private theorem remove_twelve_profile"));check("Exact new conditional link",N(ls.slice(ls.indexOf(":=")+2))===N(link));
+check("New link on original supplied rows and widths",N(nw[1])===N("TwelveFifthThreeAncestorLink (columnSum e J) (columnSum a K) (columnSum p L) (columnSum b H) J K (columnSum g W 3) (columnSum d Z 2)"));
+const expanded="(fun (s q u b : Nat → Nat) (J K g3 d2 : Nat) => d2 = 1 → (g3 = 15 ∨ g3 = 16) ∧ b 1 = 11 ∧ b 4 ≠ 10 ∧ b 4 ≠ 12 ∧ ((u 4 = 5 ∧ q 4 = 10 ∧ s 4 = 4 ∧ carry s (J - 5) = 1 ∧ carry q (K - 4) = 1) ∨ (u 4 = 6 ∧ q 4 = 11 ∧ s 4 = 5 ∧ carry s (J - 5) = 0 ∧ carry q (K - 4) = 1) ∨ (u 4 = 9 ∧ q 4 = 14 ∧ s 4 = 6 ∧ carry s (J - 5) = 1 ∧ carry q (K - 4) = 1)) ∧ (b 4 = 14 ∨ b 4 = 15 ∨ b 4 = 16) ∧ (g3 = 15 → u 4 = 9 ∧ q 4 = 14 ∧ s 4 = 6 ∧ b 4 = 16 ∧ carry s (J - 5) = 1 ∧ carry q (K - 4) = 1)) (columnSum e J) (columnSum a K) (columnSum p L) (columnSum b H) J K (columnSum g W 3) (columnSum d Z 2)";
+check("Complete new expanded audit contract",N(na[1])===N(expanded));
+const tail="  have h := hRaw.1";check("Both original depth5 audit adapters retained literally",A.proof.slice(A.proof.indexOf(tail))===BA.proof.slice(BA.proof.indexOf(tail))&&A.proof.includes("refine ⟨?_, hNew.2⟩")&&A.proof.includes("have hRaw := hNew.1"));
+check("Exact full12 B12 API and final supplied B exclusion",Cut.names.length===12&&N(Cut.header)===N("(t H a : Nat) (d : Nat → Nat) (ht : 2 ≤ t) (hH : 6 ≤ H) (haBit : a ≤ 1) (hd : Canonical (orbit 196 t) d H) (h0 : columnSum d H 0 = 14) (h1 : columnSum d H 1 = 2 + 9 * a) (h2 : columnSum d H 2 = 2) (h3 : columnSum d H 3 = 9)")&&N(Cut.result).endsWith("∧columnSumdH4≠12"));
+check("Same B cut call discharges age width alpha canonical and four columns",S.proof.includes("actual196_s12_fifth_ne_twelve\n    (T - 9) H 1 b hAgeB hH6 (by decide) hb hGrowingB.2.2.1")&&S.proof.includes("using hFour.2.1")&&S.proof.includes("hBoundary.1 hBoundary.2.1")&&S.proof.includes("have hAgeB : 2 ≤ T - 9 := by omega"));
+check("Same old witnesses reinserted with complete result",S.proof.includes("obtain ⟨a, K, e, J, b, H, hInherited, hFourLink⟩ := hOld.2")&&S.proof.includes("refine ⟨hOld, a, K, e, J, b, H, ⟨hInherited, hFourLink⟩, ?_⟩"));
+check("S3 equality comes from same inherited high link",S.proof.includes("(hInherited.1.2 hDOne).2.2")&&S.proof.includes("have hBoundary := hInherited.1.1.2.2.2 hTwelve")&&S.proof.includes("have hOriginal := hInherited.1.1.1"));
+check("Only B12 row removed using matched B=S+10",S.proof.includes("hFour.2.2.2.1 hSix.2.1 hCut.2")&&E.source.body.includes("rcases hFour with h14 | h15 | h12 | h16")&&E.source.body.includes("have hs := h12.2.2.1")&&E.source.body.includes("exact False.elim (hNe (by omega))"));
+check("G15 sharpening consumes same matched branch",S.proof.includes("have hMatched := hSix.2.2.2.2 h15")&&S.proof.includes("exact False.elim (hCut.2 h12.2.2.1)")&&S.proof.includes("exact ⟨hMatched.1, h16.1, h16.2.1, h16.2.2.1,\n        h16.2.2.2.1, h16.2.2.2.2⟩"));
+const clean=P.stripComments(E.source.body)+"\n"+P.stripComments(E.audit.body);
+check("No sorry admit or new axiom; one public endpoint",!/\b(sorry|admit|axiom|unsafe)\b/.test(clean)&&[...P.stripComments(E.source.body).matchAll(/^theorem\s+/gm)].length===1&&E.source.body.includes("#print axioms "+nm)&&E.audit.body.includes("#print axioms "+nm));
+check("Exact imports and explicitly pending scalar update",eq([...E.source.body.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),["P196.Direct196Nongrowth.Earlier000Terminal100TwelveFifthFour","P196.Direct196Nongrowth.Earlier000S12ActualFifthNeTwelve"])&&JSON.parse(E.packet.body).native_invocations===0&&JSON.parse(E.packet.body).new_cut.scalar_update.includes("bcb1f845059ce5c03e6a85d4bcf58ed4c2681cba"));
+return{schema:"p196.twelve-fifth-three.independent-first.v1",status:out.every(x=>x.pass)?"PASS_STATIC_ONLY":"STATIC_CHECK_FAILED",checks:out,passed:out.filter(x=>x.pass).length,total:out.length,native_invocations:0,python_parser_invocations:0,lean_parser_invocations:0,enumeration_runs:0,provider_reproofs:0};
+}
