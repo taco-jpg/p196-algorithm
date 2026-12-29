@@ -1,0 +1,152 @@
+import CoherentTemporalCaps
+
+namespace Fusion196.CoherentCapWidth
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate (Closed)
+open Fusion196.PrefixHorizon Native610.CarryCycle Native610.TemporalSplice
+open Native610.AlternatingHead Native610.PeriodTwoTargetRenewal
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.PortWidthFiber Fusion196.ActualRouteClock
+open Fusion196.ActualSpatialResidual Fusion196.CompactBandCaps Fusion196.JointTemporalCaps
+open Fusion196.CoherentTemporalCaps
+open Native610.SixUniformAlternative Native610.SixSpacetime
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The actual width increases in every block of five chronological
+steps, by original scalar head growth-within-four and width
+monotonicity. Bound is uniform in the starting epoch. -/
+theorem growth_five (t : Nat) : (orbit t).size+1≤(orbit (t+5)).size := by
+  obtain ⟨k,hk,hg⟩ := growth_within_four t
+  have h1 := orbit_width_mono t k
+  have h2 := orbit_growth_clock (t+k) 0
+  have hg' : growth (stateAt (t+k) 0)=1 := by
+    unfold growth stateAt actualState
+    change (if over (t+k)=0 then 0 else 1)=1
+    rw [hg]
+    rfl
+  rw [hg'] at h2
+  have h3 := orbit_width_mono (t+k+1) (4-k)
+  rw [show t+k+1+(4-k)=t+5 by omega] at h3
+  omega
+
+theorem uniform_growth_lower (t n : Nat) : (orbit t).size+n≤(orbit (t+5*n)).size := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h := growth_five (t+5*n)
+    rw [show t+5*(n+1)=t+5*n+5 by omega]
+    omega
+
+/-- If adjacent selected right caps were literal original physical
+images of each other, their decimal width telescope would pay every
+actual growth bit. Independent shortest-cap profiles do not
+necessarily satisfy this hypothesis. -/
+theorem aligned_cap_width_clock {N : Nat} (M : DFA N)
+    (ps : List (CapProfile N)) (t b m s d : Nat) (h : Aligned M ps t b m)
+    (hd : s+d<ps.length) (P Q : CapProfile N) (hp : ps[s]?=some P)
+    (hq : ps[s+d]?=some Q)
+    (hl : ∀ k, s≤k → k<s+d → ∀ R S : CapProfile N, ps[k]?=some R →
+      ps[k+1]?=some S → TailLink S.last.1 R.right S.right) :
+    width Q.right+(orbit (t+s+1)).size=width P.right+(orbit (t+s+d+1)).size := by
+  induction d generalizing Q with
+  | zero =>
+    simp only [Nat.add_zero] at hq
+    rw [hp] at hq
+    have he := Option.some.inj hq
+    subst Q
+    simp
+  | succ d ih =>
+    obtain ⟨R,hr,hR⟩ := h.2 (s+d) (by omega)
+    have hprev := ih (by omega) R hr (fun k hks hk X Y hx hy => hl k hks (by omega) X Y hx hy)
+    have hq' : ps[s+d+1]?=some Q := by simpa only [Nat.add_assoc] using hq
+    have hstep := tail_width_exact (hl (s+d) (by omega) (by omega) R Q hr hq')
+    obtain ⟨Q',hq'',hQ⟩ := h.2 (s+d+1) (by omega)
+    rw [hq'] at hq''
+    have he := Option.some.inj hq''
+    subst Q'
+    have hk : keyAt M (t+(s+d+1)) (b+m)=Q.last := hQ.2.2.2.2.1
+    rw [←hk] at hstep
+    have hwidth := orbit_growth_clock (t+(s+d+1)) (b+m)
+    change width Q.right=width R.right+growth (stateAt (t+(s+d+1)) (b+m)) at hstep
+    rw [show t+(s+d+1)=t+s+d+1 by omega] at hwidth hstep
+    rw [show t+s+(d+1)+1=t+s+d+1+1 by omega]
+    omega
+
+/-- Uniform obstruction: within a sufficiently long aligned compact
+cap vector, at least one adjacent selected right cap is NOT the literal
+original physical image of the preceding cap. Exact quantitative
+threshold depends only on K=carry×DFA count, not actual epoch or width.
+This does not imply next-port infeasibility: the image can exist but
+be a DIFFERENT cap, as addressed by the crossed-cap theorem. -/
+def horizon (N : Nat) : Nat := 5*(2*(keys N).length+2)
+
+theorem compact_cap_mismatch {N : Nat} (M : DFA N)
+    (ps : List (CapProfile N)) (t b m s : Nat) (h : Aligned M ps t b m)
+    (hd : s+horizon N<ps.length) :
+    ∃ k, s≤k ∧ k<s+horizon N ∧ ∃ P Q : CapProfile N, ps[k]?=some P ∧ ps[k+1]?=some Q ∧
+      ¬ TailLink Q.last.1 P.right Q.right := by
+  classical
+  apply Classical.byContradiction
+  intro hn
+  have hl : ∀ k, s≤k → k<s+horizon N → ∀ P Q : CapProfile N, ps[k]?=some P →
+      ps[k+1]?=some Q → TailLink Q.last.1 P.right Q.right := by
+    intro k hks hk P Q hp hq
+    apply Classical.byContradiction
+    intro hbad
+    exact hn ⟨k,hks,hk,P,Q,hp,hq,hbad⟩
+  obtain ⟨P,hp,hP⟩ := h.2 s (by omega)
+  obtain ⟨Q,hq,hQ⟩ := h.2 (s+horizon N) hd
+  have hclock := aligned_cap_width_clock M ps t b m s (horizon N) h hd P Q hp hq hl
+  have hbound : Q.right.pairs.length≤(keys N).length := hQ.2.2.2.2.2.2.2.1
+  have hw : width Q.right≤2*(keys N).length+1 := by
+    have := centerBit_le Q.right.center
+    unfold width
+    omega
+  have hg := uniform_growth_lower (t+s+1) (2*(keys N).length+2)
+  change (orbit (t+s+1)).size+(2*(keys N).length+2)≤(orbit (t+s+1+horizon N)).size at hg
+  rw [show t+s+1+horizon N=t+s+horizon N+1 by omega] at hg
+  omega
+
+/-- A coherent limit has a definite selected-cap mismatch at some
+bounded index. If the prior cap has ANY feasible image, it is a
+different cap and forces crossed-family acceptance cofinally at
+arbitrarily large band lengths. Otherwise its next port is
+infeasible. The theorem does not decide which alternative holds. -/
+theorem coherent_mismatch_dichotomy {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (s : Nat) :
+    ∃ k, s≤k ∧ k<s+horizon N ∧ ∃ P Q : CapProfile N,
+      (chain M hc hseed hL (s+horizon N+1)).word[k]?=some P ∧
+      (chain M hc hseed hL (s+horizon N+1)).word[k+1]?=some Q ∧
+      ¬TailLink Q.last.1 P.right Q.right ∧
+      ((¬Feasible Q.last.1 P.right) ∨
+        ∃ v : Word, TailLink Q.last.1 P.right v ∧ v≠Q.right ∧
+          ∀ B L, ∃ t b m, B≤t ∧ L≤m ∧
+            Aligned M (chain M hc hseed hL (s+horizon N+1)).word t b m ∧
+            M.accepts ⟨Q.left++List.replicate m (phase (k+2))++v.pairs,v.center⟩) := by
+  classical
+  let ps := (chain M hc hseed hL (s+horizon N+1)).word
+  have hG : Good M ps := deep_good (chain M hc hseed hL (s+horizon N+1)).deep
+  have hlen : ps.length=s+horizon N+1 := chain_length M hc hseed hL _
+  obtain ⟨t,b,m,_,_,hA⟩ := hG 0 0
+  obtain ⟨k,hks,hk,P,Q,hp,hq,hn⟩ := compact_cap_mismatch M ps t b m s hA (by rw [hlen]; omega)
+  refine ⟨k,hks,hk,P,Q,hp,hq,hn,?_⟩
+  by_cases hf : Feasible Q.last.1 P.right
+  · obtain ⟨v,hv⟩ := hf
+    have hne : v≠Q.right := by
+      intro he
+      rw [he] at hv
+      exact hn hv
+    refine Or.inr ⟨v,hv,hne,?_⟩
+    intro B L
+    obtain ⟨t,b,m,ht,hm,hA⟩ := hG B L
+    have hcross := aligned_adjacent_cross M hc ps t b m k hA (by rw [hlen]; omega) P Q hp hq v hv
+    exact ⟨t,b,m,ht,hm,hA,hcross.2.1⟩
+  · exact Or.inl hf
+
+#print axioms growth_five
+#print axioms uniform_growth_lower
+#print axioms aligned_cap_width_clock
+#print axioms compact_cap_mismatch
+#print axioms coherent_mismatch_dichotomy
+end Fusion196.CoherentCapWidth

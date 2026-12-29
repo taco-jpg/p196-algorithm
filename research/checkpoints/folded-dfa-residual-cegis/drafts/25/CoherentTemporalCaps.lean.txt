@@ -1,0 +1,253 @@
+import TemporalCapTransfer
+
+namespace Fusion196.CoherentTemporalCaps
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.CompactBandCaps Fusion196.JointTemporalCaps Fusion196.TemporalCapTransfer
+open Native610.SixUniformAlternative Native610.SixSpacetime
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The cut b is literal and fixed for ALL rows in this occurrence.
+Only time-prefix restriction is allowed; no shifting of the cut or
+deletion of the uniform band. The ambient rectangle itself is not
+part of the profile so truncating the time dimension is exact. -/
+def Aligned {N : Nat} (M : DFA N) (ps : List (CapProfile N)) (t b m : Nat) : Prop :=
+  0<b ∧ ∀ k, k<ps.length → ∃ P, ps[k]?=some P ∧ CapAt M P (t+k) b m (phase (k+1))
+
+def Good {N : Nat} (M : DFA N) (ps : List (CapProfile N)) : Prop :=
+  ∀ B L, ∃ t b m, B≤t ∧ L≤m ∧ Aligned M ps t b m
+
+/-- Every finite extension requested is realized by one cofinally
+recurring cap vector, with exact actual source/target profiles. The
+vector may be longer than requested. Distinct time/width witnesses
+are permitted for different requests. -/
+def DeepGood {N : Nat} (M : DFA N) (ps : List (CapProfile N)) : Prop :=
+  ∀ E, ∃ qs, List.IsPrefix ps qs ∧ E≤qs.length ∧
+    (∀ P∈qs, P∈capProfiles N) ∧ Good M qs
+
+theorem aligned_prefix {N : Nat} {M : DFA N} {ps qs : List (CapProfile N)}
+    (hp : List.IsPrefix ps qs) {t b m : Nat} (h : Aligned M qs t b m) :
+    Aligned M ps t b m := by
+  obtain ⟨r,hr⟩ := hp
+  subst qs
+  refine ⟨h.1,?_⟩
+  intro k hk
+  obtain ⟨P,hP,hocc⟩ := h.2 k (by simp; omega)
+  rw [List.getElem?_append_left hk] at hP
+  exact ⟨P,hP,hocc⟩
+
+theorem good_prefix {N : Nat} {M : DFA N} {ps qs : List (CapProfile N)}
+    (hp : List.IsPrefix ps qs) (h : Good M qs) : Good M ps := by
+  intro B L
+  obtain ⟨t,b,m,ht,hm,hocc⟩ := h B L
+  exact ⟨t,b,m,ht,hm,aligned_prefix hp hocc⟩
+
+theorem deep_good {N : Nat} {M : DFA N} {ps : List (CapProfile N)}
+    (h : DeepGood M ps) : Good M ps := by
+  obtain ⟨qs,hpr,_,_,hq⟩ := h 0
+  exact good_prefix hpr hq
+
+theorem deep_members {N : Nat} {M : DFA N} {ps : List (CapProfile N)}
+    (h : DeepGood M ps) : ∀ P∈ps, P∈capProfiles N := by
+  obtain ⟨qs,⟨r,hr⟩,_,hm,_⟩ := h 0
+  subst qs
+  exact fun P hP => hm P (List.mem_append.mpr (Or.inl hP))
+
+theorem tuple_all {α : Type} (xs : List α) (n : Nat) (ps : List α)
+    (h : ps∈tuples xs n) : ps.length=n ∧ ∀ x∈ps, x∈xs := by
+  induction n generalizing ps with
+  | zero =>
+    simp [tuples] at h
+    subst ps
+    simp
+  | succ n ih =>
+    unfold tuples at h
+    obtain ⟨x,hx,hx'⟩ := List.mem_flatMap.mp h
+    obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hx'
+    have H := ih p hp
+    refine ⟨by simp [H.1],?_⟩
+    intro y hy
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact hx
+    · exact H.2 y hy
+
+/-- Every length admits a cofinal aligned cap vector by the verified
+actual spacetime rectangle theorem. Absolute cut b is selected once
+per rectangle then shared across all time layers. -/
+theorem arbitrary_good_vectors {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (D : Nat) :
+    ∃ ps, ps.length=D+1 ∧ (∀ P∈ps, P∈capProfiles N) ∧ Good M ps := by
+  obtain ⟨ps,hps,hco⟩ := cofinal_joint_caps M hc hseed hL D
+  have hl := tuple_all _ _ _ hps
+  refine ⟨ps,hl.1,hl.2,?_⟩
+  intro B L
+  obtain ⟨t,a,m,ht,hm,hocc⟩ := hco B L
+  refine ⟨t,rectCut a D,m,ht,hm,by unfold rectCut; omega,?_⟩
+  intro k hk
+  exact hocc.2.2 k (by omega)
+
+theorem empty_deep {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) : DeepGood M [] := by
+  intro E
+  obtain ⟨ps,hl,hm,hg⟩ := arbitrary_good_vectors M hc hseed hL E
+  exact ⟨ps,⟨ps,rfl⟩,by omega,hm,hg⟩
+
+private theorem finite_unbounded {α : Type} (xs : List α) (P : α→Nat→Prop)
+    (h : ∀ B, ∃ x∈xs, ∃ t, B≤t ∧ P x t) :
+    ∃ x∈xs, ∀ B, ∃ t, B≤t ∧ P x t := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨x,hx,_,_,_⟩ := h 0
+    simp at hx
+  | cons x xs ih =>
+    by_cases hx : ∀ B : Nat, ∃ t, B≤t ∧ P x t
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hA : ∃ A : Nat, ∀ t, A≤t → ¬P x t := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun t ht hp => hb ⟨t,ht,hp⟩⟩
+      obtain ⟨A,hA⟩ := hA
+      have ht : ∀ B, ∃ y∈xs, ∃ t, B≤t ∧ P y t := by
+        intro B
+        obtain ⟨y,hy,t,ht,hp⟩ := h (max A B)
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact False.elim (hA t (by omega) hp)
+        · exact ⟨y,hy,t,by omega,hp⟩
+      obtain ⟨y,hy,hco⟩ := ih ht
+      exact ⟨y,List.mem_cons_of_mem _ hy,hco⟩
+
+/-- Finite branching selection of an append extension that still has
+arbitrarily deep cofinally occurring descendants. Merely selecting
+a Good vector at each depth would not ensure coherence. -/
+theorem deep_extend {N : Nat} (M : DFA N) (ps : List (CapProfile N))
+    (h : DeepGood M ps) :
+    ∃ P∈capProfiles N, DeepGood M (ps++[P]) := by
+  let W : CapProfile N→Nat→Prop := fun P E =>
+    ∃ qs, List.IsPrefix (ps++[P]) qs ∧ E≤qs.length ∧
+      (∀ Q∈qs, Q∈capProfiles N) ∧ Good M qs
+  have hw : ∀ E, ∃ P∈capProfiles N, ∃ j, E≤j ∧ W P j := by
+    intro E
+    obtain ⟨qs,⟨r,hr⟩,hl,hm,hg⟩ := h (max E (ps.length+1))
+    cases r with
+    | nil =>
+      simp at hr
+      subst qs
+      omega
+    | cons P r =>
+      have hP : P∈capProfiles N := hm P (by rw [←hr]; simp)
+      refine ⟨P,hP,E,Nat.le_refl _,qs,⟨r,?_⟩,by omega,hm,hg⟩
+      simpa only [List.append_assoc,List.singleton_append] using hr
+  obtain ⟨P,hP,hco⟩ := finite_unbounded _ W hw
+  refine ⟨P,hP,?_⟩
+  intro E
+  obtain ⟨j,hj,qs,hpr,hl,hm,hg⟩ := hco E
+  exact ⟨qs,hpr,by omega,hm,hg⟩
+
+structure DeepProfile {N : Nat} (M : DFA N) where
+  word : List (CapProfile N)
+  deep : DeepGood M word
+
+noncomputable def extendProfile {N : Nat} (M : DFA N) (p : DeepProfile M) : DeepProfile M :=
+  ⟨p.word++[Classical.choose (deep_extend M p.word p.deep)],
+    (Classical.choose_spec (deep_extend M p.word p.deep)).2⟩
+
+noncomputable def chain {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) : Nat→DeepProfile M
+  | 0 => ⟨[],empty_deep M hc hseed hL⟩
+  | d+1 => extendProfile M (chain M hc hseed hL d)
+
+theorem chain_step {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (d : Nat) :
+    ∃ P∈capProfiles N, (chain M hc hseed hL (d+1)).word=
+      (chain M hc hseed hL d).word++[P] := by
+  let p := chain M hc hseed hL d
+  let h := deep_extend M p.word p.deep
+  exact ⟨Classical.choose h,(Classical.choose_spec h).1,rfl⟩
+
+theorem chain_length {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (d : Nat) :
+    (chain M hc hseed hL d).word.length=d := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    obtain ⟨P,_,he⟩ := chain_step M hc hseed hL d
+    rw [he,List.length_append,ih]
+    rfl
+
+/-- One coherent limiting temporal cap vector: every prefix is
+jointly realized cofinally, with fixed actual spatial cut across
+its time rows and arbitrary shared width. This does NOT assert a
+single actual infinite run realizes the vector. -/
+theorem coherent_limiting_caps {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ ps : Nat→List (CapProfile N), ∀ d,
+      (ps d).length=d ∧ (∀ P∈ps d, P∈capProfiles N) ∧ Good M (ps d) ∧
+      ∃ P∈capProfiles N, ps (d+1)=ps d++[P] := by
+  refine ⟨fun d => (chain M hc hseed hL d).word,?_⟩
+  intro d
+  exact ⟨chain_length M hc hseed hL d,deep_members (chain M hc hseed hL d).deep,
+    deep_good (chain M hc hseed hL d).deep,chain_step M hc hseed hL d⟩
+
+/-- A single adjacent aligned occurrence suffices for cross-cap
+transport. This version is invariant under time-prefix restriction
+and can be used at every finite stage of the coherent chain. -/
+theorem aligned_adjacent_cross {N : Nat} (M : DFA N) (hc : Closed M)
+    (ps : List (CapProfile N)) (t b m k : Nat) (hj : Aligned M ps t b m)
+    (hk : k+1<ps.length) (P Q : CapProfile N) (hp : ps[k]?=some P)
+    (hq : ps[k+1]?=some Q) (v : Word) (hv : TailLink Q.last.1 P.right v) :
+    OutputResidual M Q.last v ∧
+      M.accepts ⟨Q.left++List.replicate m (phase (k+2))++v.pairs,v.center⟩ ∧
+      v.pairs.length≤(keys N).length+1 := by
+  obtain ⟨P',hp',hP⟩ := hj.2 k (by omega)
+  obtain ⟨Q',hq',hQ⟩ := hj.2 (k+1) hk
+  rw [hp] at hp'
+  rw [hq] at hq'
+  have eP := Option.some.inj hp'
+  have eQ := Option.some.inj hq'
+  subst P'
+  subst Q'
+  rw [show t+(k+1)=t+k+1 by omega] at hQ
+  have hh := adjacent_cross_caps M hc P Q (t+k) b m (phase (k+1)) (phase (k+2)) hP hQ v hv
+  exact ⟨hh.2.1,hh.2.2.2.1,hh.2.2.2.2⟩
+
+/-- Every feasible adjacent cap image in the limiting vector forces
+cofinal acceptance of a crossed band family using the exact next
+left cap and image of the previous right cap. If that family is
+eventually rejected, contradiction; no automatic feasibility claim. -/
+theorem coherent_feasible_cross {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix)
+    (k : Nat) (P Q : CapProfile N)
+    (hp : (chain M hc hseed hL (k+2)).word[k]?=some P)
+    (hq : (chain M hc hseed hL (k+2)).word[k+1]?=some Q)
+    (v : Word) (hv : TailLink Q.last.1 P.right v) :
+    ∀ B L, ∃ t b m, B≤t ∧ L≤m ∧
+      Aligned M (chain M hc hseed hL (k+2)).word t b m ∧
+      M.accepts ⟨Q.left++List.replicate m (phase (k+2))++v.pairs,v.center⟩ := by
+  intro B L
+  have hG := deep_good (chain M hc hseed hL (k+2)).deep
+  obtain ⟨t,b,m,ht,hm,hocc⟩ := hG B L
+  have hk : k+1<(chain M hc hseed hL (k+2)).word.length := by
+    rw [chain_length]; omega
+  exact ⟨t,b,m,ht,hm,hocc,(aligned_adjacent_cross M hc _ t b m k hocc hk P Q hp hq v hv).2.1⟩
+
+#print axioms aligned_prefix
+#print axioms good_prefix
+#print axioms deep_good
+#print axioms deep_members
+#print axioms tuple_all
+#print axioms arbitrary_good_vectors
+#print axioms empty_deep
+#print axioms deep_extend
+#print axioms chain_step
+#print axioms chain_length
+#print axioms coherent_limiting_caps
+#print axioms aligned_adjacent_cross
+#print axioms coherent_feasible_cross
+end Fusion196.CoherentTemporalCaps
