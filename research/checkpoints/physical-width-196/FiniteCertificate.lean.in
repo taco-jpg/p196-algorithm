@@ -1,0 +1,75 @@
+import ForbiddenRows
+import P196.FoldedDFAMonitor.TerminalSaturation.Bounded
+
+/-! A simultaneous width and length bound for the literal 196 certificate.
+A route links cells. Its representatives need not form an arithmetic orbit. -/
+namespace Fusion196.PhysicalWidth
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+open Agent107.FoldedDFA.Encoding
+
+inductive NarrowRoute {N : Nat} (M : DFA N) : Cell N → List (Cell N) → Prop
+  | start : NarrowRoute M (cell M seed) []
+  | extend {u v : Cell N} {tail : List (Cell N)} :
+      NarrowRoute M u tail → NarrowEdge M u v → NarrowRoute M v (u :: tail)
+
+theorem route_iff_width {N : Nat} (M : DFA N) (u : Cell N) (tail : List (Cell N)) :
+    Route M u tail ↔ NarrowRoute M u tail := by
+  constructor
+  · intro h
+    induction h with
+    | seedCell => exact .start
+    | extend _ e ih => exact .extend ih ((edge_iff_width M _ _).mp e)
+  · intro h
+    induction h with
+    | start => exact .seedCell
+    | extend _ e ih => exact .extend ih ((edge_iff_width M _ _).mpr e)
+
+/-- The fixed transition problem admits a completely bounded obstruction.
+The input width bound for each edge includes the top and reflected columns.
+The forbidden terminal may use its own admissible representative. -/
+theorem fixed_certificate_iff_narrow {N : Nat} (M : DFA N) :
+    (∃ B : BooleanDFA N, SameSteps B.toDFA M ∧
+      ∃ raw : Fin N → MonitorState → Bool, ∃ rb : State → Fin N → Fin N → Bool,
+        checkBooleanCertificate196 B raw rb = true) ↔
+    (∀ u tail, NarrowRoute M u tail → tail.length < N * 11 → ¬ NarrowForbidden M u) := by
+  rw [fixed_transitions_certificate_iff_bounded]
+  exact ⟨fun h u t r b f => h u t ((route_iff_width M u t).mpr r) b
+      ((forbidden_iff_width M u).mpr f),
+    fun h u t r b f => h u t ((route_iff_width M u t).mp r) b
+      ((forbidden_iff_width M u).mp f)⟩
+
+theorem bounded_certificate_iff {N : Nat} :
+    (∃ M : DFA N, ClosedBelow M (2 * (46 * (N * N))) ∧ SafeThrough M (2*N+1) ∧
+      M.accepts seed) ↔
+    (∃ B : BooleanDFA N, ∃ raw : Fin N → MonitorState → Bool,
+      ∃ rb : State → Fin N → Fin N → Bool, checkBooleanCertificate196 B raw rb = true) := by
+  rw [← exists_boolean_certificate_iff]
+  exact ⟨fun ⟨M,hc,hs,h⟩ =>
+    ⟨M,(closed_iff_width M).mpr hc,(safe_iff_width M).mpr hs,h⟩,
+    fun ⟨M,hc,hs,h⟩ => ⟨M,(closed_iff_width M).mp hc,(safe_iff_width M).mp hs,h⟩⟩
+
+/-- Changing the machine with the tested width is allowed if the state
+count stays fixed. The same witness at the common threshold suffices. -/
+theorem fixed_budget_compactness {N : Nat} :
+    (∀ W, ∃ M : DFA N, ClosedBelow M W ∧ SafeThrough M W ∧ M.accepts seed) ↔
+    (∃ B : BooleanDFA N, ∃ raw : Fin N → MonitorState → Bool,
+      ∃ rb : State → Fin N → Fin N → Bool, checkBooleanCertificate196 B raw rb = true) := by
+  constructor
+  · intro h
+    let W := max (2 * (46 * (N * N))) (2*N+1)
+    obtain ⟨M,hc,hs,hseed⟩ := h W
+    apply bounded_certificate_iff.mp
+    exact ⟨M,fun L q lt => hc L q (Nat.lt_of_lt_of_le lt (Nat.le_max_left _ _)),
+      fun L q le => hs L q (Nat.le_trans le (Nat.le_max_right _ _)),hseed⟩
+  · intro h W
+    obtain ⟨M,hc,hs,hseed⟩ := exists_boolean_certificate_iff.mpr h
+    exact ⟨M,fun L q _ => hc L q,fun L q _ => hs L q,hseed⟩
+
+end Fusion196.PhysicalWidth

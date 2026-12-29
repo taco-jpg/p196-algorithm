@@ -1,0 +1,112 @@
+import ShortTrace
+
+/-! Transport both automaton runs along the same retained physical steps. -/
+namespace Fusion196.PhysicalWidth
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+
+structure Observer (α : Type) where
+  read : List Nat → α
+  step : α → Nat → α
+  snoc : ∀ w x, read (w ++ [x]) = step (read w) x
+
+def observe {N : Nat} (M : DFA N) : Observer (Fin N) where
+  read := M.run M.start
+  step := M.step
+  snoc := by intro w x; rw [M.run_append]; rfl
+
+def Observer.both {α β : Type} (U : Observer α) (V : Observer β) : Observer (α × β) where
+  read := fun w => (U.read w, V.read w)
+  step := fun a x => (U.step a.1 x, V.step a.2 x)
+  snoc := by intro w x; rw [U.snoc,V.snoc]
+
+def productAt {α : Type} {N : Nat} (I : Observer α) (M : DFA N)
+    (q : Nat → Nat) (p : Nat → State) (i : Nat) : State × α × Fin N :=
+  (p i, I.read (inputPairs i q), M.run M.start (outputPairs i q p))
+
+theorem input_succ {α : Type} (I : Observer α) (q : Nat → Nat) (i : Nat) :
+    I.read (inputPairs (i+1) q) = I.step (I.read (inputPairs i q)) (q i) := by
+  have he : inputPairs (i+1) q = inputPairs i q ++ [q i] := ofFn_append_last q i
+  rw [he,I.snoc]
+
+theorem output_succ {N : Nat} (M : DFA N) (q : Nat → Nat) (p : Nat → State) (i : Nat) :
+    M.run M.start (outputPairs (i+1) q p) =
+      M.step (M.run M.start (outputPairs i q p)) (emit (p i) (q i) (p (i+1)).high) :=
+  M.run_ofFn_succ M.start (fun j => emit (p j) (q j) (p (j+1)).high) i
+
+theorem product_cut {α : Type} {N : Nat} (I : Observer α) (M : DFA N)
+    (q : Nat → Nat) (p : Nat → State) {k m : Nat} {f : Nat → Nat}
+    (cut : Cut (productAt I M q p) k m f) (i : Nat) (hi : i ≤ m) :
+    productAt I M (q ∘ f) (p ∘ f) i = productAt I M q p (f i) := by
+  induction i with
+  | zero =>
+    have h : p (f 0) = p 0 := congrArg Prod.fst cut.first
+    have e (r : Nat → Nat) : inputPairs 0 r = [] := by simp [inputPairs]
+    have d (r : Nat → Nat) (s : Nat → State) : outputPairs 0 r s = [] := by simp [outputPairs]
+    rw [cut.first]
+    simp only [productAt,Function.comp_apply,e,d,h]
+  | succ i ih =>
+    have prev := ih (by omega)
+    have shift := (cut.step i hi).2
+    have st : p (f (i+1)) = p (f i + 1) := congrArg Prod.fst shift
+    have hin : I.read (inputPairs i (q ∘ f)) = I.read (inputPairs (f i) q) :=
+      congrArg (fun v => v.2.1) prev
+    have hout : M.run M.start (outputPairs i (q ∘ f) (p ∘ f)) =
+        M.run M.start (outputPairs (f i) q p) := congrArg (fun v => v.2.2) prev
+    rw [shift]
+    simp only [productAt,input_succ,output_succ,Function.comp_apply,st,hin,hout]
+
+theorem cut_accepts {α : Type} {N : Nat} (I : Observer α) (M : DFA N)
+    (L : Nat) (q : Nat → Nat) (p : Nat → State) (hp : Accepts L q p)
+    {m : Nat} {f : Nat → Nat} (cut : Cut (productAt I M q p) (L/2) m f) :
+    Accepts (2*m+L%2) (q ∘ f) (p ∘ f) ∧
+    inputCenter (2*m+L%2) (q ∘ f) = inputCenter L q := by
+  have half : (2*m+L%2)/2 = m := by omega
+  have parity : (2*m+L%2)%2 = L%2 := by omega
+  have center : inputCenter (2*m+L%2) (q ∘ f) = inputCenter L q := by
+    simp only [inputCenter,parity,half,Function.comp_apply,cut.last]
+  refine ⟨⟨?_,?_,?_⟩,center⟩
+  · obtain ⟨h,hh,e⟩ := hp.1
+    have e0 : p (f 0) = p 0 := congrArg Prod.fst cut.first
+    exact ⟨h,hh,e0.trans e⟩
+  · intro i hi
+    rw [half] at hi
+    have shift : p (f (i+1)) = p (f i + 1) := congrArg Prod.fst (cut.step i hi).2
+    simp only [Function.comp_apply,shift]
+    exact hp.2.1 (f i) (cut.step i hi).1
+  · rw [center,half,Function.comp_apply,cut.last]
+    exact hp.2.2
+
+theorem cut_cells {α : Type} {N : Nat} (I : Observer α) (M : DFA N)
+    (L : Nat) (q : Nat → Nat) (p : Nat → State) (hp : Accepts L q p)
+    {m : Nat} {f : Nat → Nat} (cut : Cut (productAt I M q p) (L/2) m f) :
+    I.read (foldPrefix (2*m+L%2) (q ∘ f)).pairs = I.read (foldPrefix L q).pairs ∧
+    inputCenter (2*m+L%2) (q ∘ f) = inputCenter L q ∧
+    cell M (pathOutput (2*m+L%2) (q ∘ f) (p ∘ f)) = cell M (pathOutput L q p) := by
+  have half : (2*m+L%2)/2 = m := by omega
+  have center := (cut_accepts I M L q p hp cut).2
+  have last := product_cut I M q p cut m (Nat.le_refl _)
+  rw [cut.last] at last
+  have hout : M.run M.start (outputPairs m (q ∘ f) (p ∘ f)) =
+      M.run M.start (outputPairs (L/2) q p) := congrArg (fun v => v.2.2) last
+  refine ⟨?_,center,?_⟩
+  · change I.read (inputPairs ((2*m+L%2)/2) (q ∘ f)) = I.read (inputPairs (L/2) q)
+    rw [half]
+    exact congrArg (fun v => v.2.1) last
+  · have form (D : Nat) (r : Nat → Nat) (s : Nat → State) :
+        cell M (pathOutput D r s) =
+        (M.run (M.run M.start (outputPairs (D/2) r s))
+          (terminalExtra (s (D/2)) (inputCenter D r)).toList,
+         terminalCenter (s (D/2)) (inputCenter D r)) := by
+      unfold cell pathOutput
+      simp only [M.run_append]
+      rfl
+    rw [form,form,half,center,hout,Function.comp_apply,cut.last]
+
+end Fusion196.PhysicalWidth

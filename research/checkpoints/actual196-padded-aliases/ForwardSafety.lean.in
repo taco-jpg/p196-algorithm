@@ -1,0 +1,86 @@
+import ForwardTower
+namespace Fusion196.Forward
+open DecimalDigits FoldedDecimal Lychrel196 NormalizationBridge
+open Agent107.FoldedTransducer
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 5000000
+set_option maxRecDepth 16000
+
+def Dangerous (w : Word) : Prop :=
+  ∃ L q, Admissible L q ∧ foldPrefix L q = w ∧ BadWord L q
+
+theorem danger_at {t : Nat} {w : Word} (ha : AtTime t w) :
+    Dangerous w ↔ Palindrome (orbit 196 (t+1)) := by
+  obtain ⟨d,L,hc,rfl⟩ := ha
+  have hp := step_palindrome_iff d L hc.1 hc.2.1 hc.2.2.1
+  rw [hc.2.2.2] at hp
+  have had := canonical_admissible _ _ _ hc
+  constructor
+  · rintro ⟨M,q,hq,he,hb⟩
+    have hm := congrArg size he
+    rw [size_fold,size_fold] at hm
+    subst M
+    have hre := fold_agree had hq he.symm
+    apply hp.mpr
+    rcases hb with h|⟨h0,h⟩
+    · exact Or.inl (fun i hi => by rw [hre i hi]; exact h i hi)
+    · refine Or.inr ⟨(hre 0 had.1).trans h0,?_⟩
+      intro i hi
+      rw [hre i hi]
+      exact h i hi
+  · intro h
+    exact ⟨L,columnSum d L,had,rfl,hp.mp h⟩
+
+theorem has_word (t : Nat) : ∃ w, AtTime t w := by
+  obtain ⟨d,L,hc⟩ := canonical_exists _ (orbit_positive 196 (by decide) t)
+  exact ⟨_,d,L,hc,rfl⟩
+
+theorem exact_counterexample :
+    (∃ t, Palindrome (orbit 196 t)) ↔ ∃ w, Dangerous w ∧ reaches w = true := by
+  constructor
+  · rintro ⟨t,ht⟩
+    cases t with
+    | zero => exact False.elim ((by decide +kernel : ¬ Palindrome (orbit 196 0)) ht)
+    | succ t =>
+      obtain ⟨w,ha⟩ := has_word t
+      exact ⟨w,(danger_at ha).mpr ht,(reaches_iff w).mpr ⟨t,ha⟩⟩
+  · rintro ⟨w,hb,h⟩
+    obtain ⟨t,ha⟩ := (reaches_iff w).mp h
+    exact ⟨t+1,(danger_at ha).mp hb⟩
+
+theorem decimal196_iff_cuts : Decimal196Conjecture ↔
+    ∀ w, Dangerous w → ∃ k, k ≤ rank w - 11 ∧ layer k w = false := by
+  constructor
+  · intro h w hb
+    refine ⟨rank w - 11,Nat.le_refl _,?_⟩
+    apply Bool.eq_false_iff.mpr
+    intro hw
+    obtain ⟨t,ht⟩ := exact_counterexample.mpr ⟨w,hb,hw⟩
+    exact h t ht
+  · intro cuts
+    change IsLychrel 196
+    intro t ht
+    obtain ⟨w,hb,hr⟩ := exact_counterexample.mp ⟨t,ht⟩
+    obtain ⟨k,_,hk⟩ := cuts w hb
+    obtain ⟨j,hj⟩ := (reaches_iff _).mp hr
+    exact exclude hk j hj
+
+/-- An arbitrary collection of changes of monitor is allowed across
+    applications. What must be supplied is a rejection for every bad word. -/
+theorem family_suffices (cut : ∀ w, Dangerous w →
+    ∃ P : Word → Bool, ClosedFrom P ∧ P w = false) : Decimal196Conjecture := by
+  change IsLychrel 196
+  intro t ht
+  obtain ⟨w,hb,hr⟩ := exact_counterexample.mp ⟨t,ht⟩
+  obtain ⟨j,hj⟩ := (reaches_iff _).mp hr
+  obtain ⟨P,hp,he⟩ := cut w hb
+  have := actual_in hp hj
+  rw [he] at this
+  contradiction
+
+#print axioms danger_at
+#print axioms exact_counterexample
+#print axioms decimal196_iff_cuts
+#print axioms family_suffices
+end Fusion196.Forward
