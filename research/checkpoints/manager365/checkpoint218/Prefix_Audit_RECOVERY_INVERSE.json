@@ -1,0 +1,50 @@
+{
+  "schema": "p196-392-prefix217-acknowledged-audit-preflight-adapter-exact-inverse",
+  "status": "DISABLED_PENDING_ROOT_RECOVERY_AUTHORITY",
+  "original": {
+    "bytes": 20746,
+    "sha256": "a9cb0840d302b6a6c03ade6e4c284343bf15de094f9912af709bdae38173c6bf",
+    "git_blob": "51178c32f594d48a84bee3df7ada28b915518483"
+  },
+  "selected": {
+    "bytes": 28487,
+    "sha256": "d3cc10470c99c85c9ebf68792a55d050d1dadf29057e5c0ced580d6f9c993013",
+    "git_blob": "a4c07bac93f604efbba8f122d3c543a6316501eb"
+  },
+  "spans": [
+    {
+      "label": "Distinct acknowledged replay preflight recovery",
+      "before": "  const sameObject=event.kind===\"EXPLICIT_SAME_OBJECT_REPLAY_AUDIT_CONTINUATION\";",
+      "after": "  const sameObject=event.kind===\"EXPLICIT_SAME_OBJECT_REPLAY_AUDIT_CONTINUATION\";\n  const acknowledgedNoSpawn=event.kind===\"EXPLICIT_ACKNOWLEDGED_REPLAY_AUDIT_PREFLIGHT_RECOVERY\";"
+    },
+    {
+      "label": "Exact PASS02 and PRELAUNCH-only03 recovery validation",
+      "before": "  }else if(before.index)check(before.index.global_ACT.git_blob===globalACT.git_blob,\"Different target activation\");",
+      "after": "  }else if(before.index && acknowledgedNoSpawn){\n   const sameId=(a,b)=>[\"bytes\",\"sha256\",\"git_blob\"].every(k=>a?.[k]===b?.[k]);\n   check(sameId(before.id,event.previous_index)&&sameId(before.index.global_ACT,globalACT)&&sameId(globalACT,event.previous_global_ACT),\"Preflight recovery must retain the same exact ACT and index\");\n   check(before.index.acknowledged_stages.length===1&&before.index.acknowledged_stages[0].stage_id===\"02\"&&before.index.acknowledged_stages[0].ordinal===0&&before.index.acknowledged_stages[0].status===\"PASS\",\"Exactly one acknowledged replayPASS required\");\n   check(before.index.expected_stage_ids?.join(\",\")===\"02,03\"&&before.index.unresolved_dispatches.length===1&&before.index.unresolved_dispatches[0].stage_id===\"03\",\"Only the sole unstarted audit03 is eligible\");\n   check(!(before.index.acknowledged_preflight_recoveries||[]).some(x=>x.complete.git_blob===event.no_spawn_complete.git_blob),\"The same preflight failure cannot be recovered twice\");\n   const ack=before.index.acknowledged_stages[0];\n   check(sameId(ack.ack_identity,event.replay_ACK)&&ack.ack.cumulative_active_seconds===553.2166837920026&&ack.ack.cumulative_cleanup_seconds===0.12469721000024947,\"Replay ACK or measured debit changed\");\n   const c=JSON.parse(await readBlob(event.no_spawn_complete.git_blob)),t=JSON.parse(await readBlob(event.terminal_transport.git_blob));\n   const G=JSON.parse(await readBlob(globalACT.git_blob)),P=JSON.parse(await readBlob(G.plan_git_blob));\n   const pre=JSON.parse(await readBlob(event.original_PRELAUNCH.git_blob)),authority=JSON.parse(await readBlob(event.recovery_authority.git_blob));\n   const archive=JSON.parse(await readBlob(event.archive_receipt.git_blob)),nextA=JSON.parse(await readBlob(event.next_stage_authorization.git_blob));\n   await readBlob(event.disk_evidence.git_blob);\n   check(G.authorized===true&&G.continuation_mode===\"replay_audit\"&&P.continuation_mode===\"replay_audit\"&&P.jobs.length===2&&P.jobs[0].id===\"02\"&&P.jobs[1].id===\"03\",\"Exact replay-audit context required\");\n   check(P.source.git_blob===\"52a500bf4b1e545750f20d95b9ac075c88a6fa91\"&&P.audit.git_blob===\"d4ec11f77c93c0528ffd1e4b1598de070981a7dd\"&&sameId(c.node.source,G.source)&&sameId(c.node.audit,G.audit),\"Source or full audit changed\");\n   check(P.support.filter(x=>x.reused_current_module).map(x=>x.origin.git_blob).join(\",\")===\"cdca642eb7470e6c33c76748d03d78c516839f87,9feac2aa43c8d585386dc88a48d4ce94c59b379a\",\"Same compiled pair required\");\n   check(c.stage_id===\"03\"&&sameId(c.global_ACT,globalACT)&&c.plan.git_blob===G.plan_git_blob&&JSON.stringify(c.job)===JSON.stringify(P.jobs[1]),\"Wrong no-spawn target or command\");\n   check(c.original_started===null&&c.original_process_outcome===null&&c.original_stage_result===null&&c.new_products.length===0&&Object.keys(c.original_json_decode_errors).length===0,\"Any post-spawn evidence blocks this recovery\");\n   const names=[\"PRELAUNCH.json\",\"STARTED.json\",\"PROCESS_OUTCOME.json\",\"stdout\",\"stderr\",\"CONTEXT_AFTER.json\",\"DURABILITY.json\",\"RESULT.json\"];\n   check(JSON.stringify(Object.keys(c.record_identities).sort())===JSON.stringify(names.slice().sort())&&sameId(c.record_identities[names[0]],event.original_PRELAUNCH)&&names.slice(1).every(k=>c.record_identities[k]===null),\"Only original PRELAUNCH may exist\");\n   check(sameId(c.records[\"attempt/PRELAUNCH.json\"]?.identity,event.original_PRELAUNCH)&&JSON.stringify(pre.job)===JSON.stringify(P.jobs[1])&&pre.plan.git_blob===G.plan_git_blob&&sameId(pre.activation,globalACT)&&pre.spent_before===553.2166837920026&&pre.cleanup_before===0.12469721000024947,\"Original prelaunch binding changed\");\n   check(t.terminal===true&&t.responses.at(-1).exit_code===1&&t.responses.at(-1).output.includes(\"INSUFFICIENT_FREE_SPACE_BEFORE_NATIVE_STAGE\")&&!t.responses.some(r=>r.output?.includes(\"P196_STAGE_STARTED_V1\"))&&t.command.cmd===\"python RUN_NATIVE.py run_stage 03\"&&t.command.workdir===P.cwd,\"Exact terminal pre-Popen disk failure required\");\n   check(authority.authorized===true&&authority.issuer_manager===769&&authority.executing_worker===392&&authority.kind===event.kind&&sameId(authority.global_ACT,globalACT)&&authority.plan_git_blob===G.plan_git_blob&&authority.runner_git_blob===G.runner_git_blob,\"Explicit same-G Root recovery authority required\");\n   for(const key of [\"taskId\",\"agentNumber\",\"owner\",\"fence\"])check(authority.task[key]===G.task[key]&&nextA.task[key]===G.task[key],\"Recovery task/fence changed: \"+key);\n   check(authority.task.status===\"active\"&&authority.task.resultEventId===null&&authority.prior_active===553.2166837920026&&authority.prior_cleanup===0.12469721000024947,\"Recovery cannot reset charges\");\n   check(authority.calls.compile===0&&authority.calls.default_same_object_replay===0&&authority.calls.full_imported_audit===1&&Object.keys(authority.calls).length===3,\"Only the unstarted audit can be dispatched\");\n   check(P.bounds.module_active_seconds===650&&P.bounds.module_cleanup_seconds===5&&P.bounds.replay_seconds===180,\"Recovery bounds changed\");\n   for(const key of Object.keys(P.bounds))check(authority.bounds[key]===P.bounds[key]&&nextA.per_target_bounds[key]===P.bounds[key],\"Recovery authority bound changed: \"+key);\n   check(sameId(authority.no_spawn_complete,event.no_spawn_complete)&&sameId(authority.terminal_transport,event.terminal_transport)&&sameId(authority.replay_ACK,event.replay_ACK)&&sameId(authority.disk_evidence,event.disk_evidence),\"Recovery authority must bind exact original and disk evidence\");\n   check(authority.minimum_free_bytes===134217728&&authority.observed_free_bytes>=134217728&&archive.observed_free_bytes>=134217728&&sameId(archive.disk_evidence,event.disk_evidence),\"Fresh Root disk evidence and measured archive-space check required\");\n   check(archive.status===\"ARCHIVED_NO_SPAWN_ORIGINALS\"&&sameId(archive.global_ACT,globalACT)&&archive.plan_git_blob===G.plan_git_blob&&sameId(archive.original_PRELAUNCH,event.original_PRELAUNCH)&&sameId(archive.original_complete,event.no_spawn_complete)&&sameId(archive.original_stage_authorization,c.stage_authorization),\"Exact archived originals required\");\n   check(JSON.stringify(archive.moved_sources)===JSON.stringify([\"attempts/03\",\"stage_custody/stages/03\",\"stage_authorizations/03.json\",\"stage_authorizations/03.publication.json\"])&&archive.remaining_attempt_ids.join(\",\")===\"02\"&&archive.native_calls===0,\"Original03 must be preserved outside the fresh attempt slot\");\n   check(nextA.authorized===true&&nextA.execution_protocol===\"DURABLE_ACKNOWLEDGED_STAGE_V1\"&&sameId(nextA.global_ACT,globalACT)&&nextA.plan_git_blob===G.plan_git_blob&&nextA.runner_git_blob===G.runner_git_blob&&nextA.stage_id===\"03\"&&nextA.ordinal===1&&JSON.stringify(nextA.job)===JSON.stringify(P.jobs[1])&&sameId(nextA.previous_ack,event.replay_ACK),\"Exact next audit authority required\");\n   check(nextA.charged_before_active===553.2166837920026&&nextA.charged_before_cleanup===0.12469721000024947&&nextA.task.status===\"active\",\"Next audit debit changed\");\n   check(!!event.adapter_inverse?.git_blob&&!!event.independent_no_spawn_review?.git_blob&&sameId(authority.independent_no_spawn_review,event.independent_no_spawn_review),\"Independent recovery review required\");\n  }else if(before.index)check(before.index.global_ACT.git_blob===globalACT.git_blob,\"Different target activation\");"
+    },
+    {
+      "label": "Retain original history and replay ACK while clearing approved unstarted03",
+      "before": "  if(event.kind===\"STAGE_DISPATCH_INTENT\"){",
+      "after": "  if(acknowledgedNoSpawn){\n   next.acknowledged_preflight_recoveries=(old.acknowledged_preflight_recoveries||[]).concat([{index:before.id,global_ACT:old.global_ACT,replay_ACK:event.replay_ACK,complete:event.no_spawn_complete,transport:event.terminal_transport,archive:event.archive_receipt,disk:event.disk_evidence,Root_authority:event.recovery_authority,review:event.independent_no_spawn_review,native_calls:0}]);\n   next.unresolved_dispatches=[];\n  }\n  if(event.kind===\"STAGE_DISPATCH_INTENT\"){"
+    }
+  ],
+  "exact_inverse": true,
+  "preserved_literal_branches": [
+    "EXPLICIT_SOURCE_REPAIR_ACTIVATION",
+    "EXPLICIT_NO_SPAWN_PREFLIGHT_RECOVERY",
+    "EXPLICIT_SAME_OBJECT_REPLAY_AUDIT_CONTINUATION"
+  ],
+  "retained_primary_debit": {
+    "active": 553.2166837920026,
+    "cleanup": 0.12469721000024947
+  },
+  "bounds": {
+    "active": 650,
+    "cleanup": 5,
+    "replay": 180
+  },
+  "new_native_calls": 0,
+  "replay_repeat": false,
+  "source_compile": false,
+  "aborted_before_dispatch_draft_submissions": 2
+}
