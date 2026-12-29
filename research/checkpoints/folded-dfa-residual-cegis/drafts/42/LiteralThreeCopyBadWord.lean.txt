@@ -1,0 +1,189 @@
+import LiteralThreeCopyCheck
+namespace Fusion196.LiteralThreeCopyBadWord
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralGrowthCarry Fusion196.LiteralGrowthReject
+open Fusion196.LiteralGrowthCheck Fusion196.LiteralImageExact Fusion196.LiteralThreeCopyCheck
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.PrefixHorizon
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The finite full-coefficient predicate is exactly the literal
+folded pair-and-center predicate, for any property P. -/
+theorem full_pred_iff (w : Word) (P : Nat→Prop) :
+    (∀ i : Fin (width w), P (columns w i.val)) ↔
+      (∀ a∈w.pairs,P a) ∧ (∀ a,w.center=some a→P a) := by
+  have hmem : (∀ i : Fin (width w), P (columns w i.val)) ↔ ∀ a∈fullCoefficients w,P a := by
+    constructor
+    · intro h a ha
+      obtain ⟨i,hi,he⟩ := List.mem_iff_getElem.mp ha
+      have hcol := h ⟨i,hi⟩
+      simp only [columns,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hi,Option.getD_some] at hcol
+      rwa [he] at hcol
+    · intro h i
+      apply h
+      unfold columns
+      rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem i.isLt,Option.getD_some]
+      exact List.getElem_mem _
+  rw [hmem]
+  simp only [fullCoefficients,List.mem_append,List.mem_reverse]
+  constructor
+  · intro h
+    exact ⟨fun a ha=>h a (Or.inr ha),fun a ha=>h a (Or.inl (Or.inr (by simp [ha])))⟩
+  · intro h a ha
+    rcases ha with (ha|ha)|ha
+    · exact h.1 a ha
+    · exact h.2 a (by simpa using ha)
+    · exact h.1 a ha
+
+/-- In a positive literal repeated band a universal full-coefficient
+predicate checks each fixed cap and the one repeated label, with no
+dependence on the positive exponent. -/
+theorem full_pred_positive_band (p : List Nat) (x : Nat) (s : Word)
+    (m : Nat) (hm : 0<m) (P : Nat→Prop) :
+    (∀ i : Fin (width (bandFamily p x s m)), P (columns (bandFamily p x s m) i.val)) ↔
+      (∀ a∈p,P a) ∧ P x ∧ (∀ a∈s.pairs,P a) ∧ (∀ a,s.center=some a→P a) := by
+  rw [full_pred_iff]
+  constructor
+  · intro h
+    exact ⟨fun a ha=>h.1 a (by simp [bandFamily,ha]),h.1 x (by simp [bandFamily,List.mem_replicate,show m≠0 by omega]),
+      fun a ha=>h.1 a (by simp [bandFamily,ha]),h.2⟩
+  · intro h
+    refine ⟨?_,h.2.2.2⟩
+    intro a ha
+    change a∈p++List.replicate m x++s.pairs at ha
+    rcases List.mem_append.mp ha with ha|ha
+    · rcases List.mem_append.mp ha with ha|ha
+      · exact h.1 a ha
+      · have he := (List.mem_replicate.mp ha).2
+        rw [he]
+        exact h.2.1
+    · exact h.2.2.1 a ha
+
+/-- Both original BadWord patterns, including the POSITIONAL head11
+test, are invariant under all positive exponents of the same literal
+output band. Center and full head remain exact. -/
+theorem finiteBad_positive_band_iff (p : List Nat) (x : Nat) (s : Word)
+    (m : Nat) (hm : 0<m) :
+    FiniteBad (bandFamily p x s m) ↔ FiniteBad (bandFamily p x s 1) := by
+  unfold FiniteBad
+  rw [full_pred_positive_band p x s m hm (fun a=>a≤9),
+    full_pred_positive_band p x s 1 (by omega) (fun a=>a≤9),
+    full_pred_positive_band p x s m hm (fun a=>a=0∨a=11),
+    full_pred_positive_band p x s 1 (by omega) (fun a=>a=0∨a=11),
+    band_head_one p x s m hm]
+
+/-- Exact meaning of the finite representation for the ORIGINAL
+BadWord and not for any eventual numerical palindrome predicate. -/
+theorem finiteBad_fold_iff (L : Nat) (q : Nat→Nat) (h : Admissible L q) :
+    FiniteBad (foldPrefix L q) ↔ BadWord L q := by
+  have hw := full_fold_width L q
+  have hp (P : Nat→Prop) :
+      (∀ i : Fin (width (foldPrefix L q)),P (columns (foldPrefix L q) i.val)) ↔
+        ∀ i<L,P (q i) := by
+    constructor
+    · intro h' i hi
+      have hcol := h' ⟨i,by omega⟩
+      rw [full_fold_columns L q h i hi] at hcol
+      exact hcol
+    · intro h' i
+      have hi : i.val<L := by have hh := i.isLt; omega
+      rw [full_fold_columns L q h i hi]
+      exact h' i hi
+  unfold FiniteBad BadWord
+  rw [hp (fun a=>a≤9),hp (fun a=>a=0∨a=11),full_fold_columns L q h 0 h.1]
+
+/-- EXACT original one-step BadWord iff three copies, for all source
+exponents at least three. No larger threshold for positional head. -/
+theorem three_copy_badword_iff (p : List Nat) (x : Nat) (s : Word)
+    (m : Nat) (hm : 3≤m) (h : Physical (bandFamily p x s 1)) :
+    FiniteBad (stepWord (bandFamily p x s m)) ↔ FiniteBad (stepWord (bandFamily p x s 3)) := by
+  obtain ⟨u,y,v,he⟩ := exact_step_family p x s h
+  have h1 := he (m-2)
+  rw [show m-2+2=m by omega] at h1
+  rw [h1,show 3=1+2 by omega,he 1]
+  exact finiteBad_positive_band_iff u y v (m-2) (by omega)
+
+/-- Exact finite test on the original Ready and FiniteBad. Only one
+source copy for legality and three for the real arithmetic update. -/
+def checkThreeBad (p : List Nat) (x : Nat) (s : Word) : Bool :=
+  decide (Ready (bandFamily p x s 1)) && decide (FiniteBad (stepWord (bandFamily p x s 3)))
+
+theorem checkThreeBad_iff (p : List Nat) (x : Nat) (s : Word) (m : Nat) (hm : 3≤m) :
+    checkThreeBad p x s=true ↔
+      Physical (bandFamily p x s 1) ∧ FiniteBad (stepWord (bandFamily p x s m)) := by
+  simp only [checkThreeBad,Bool.and_eq_true,decide_eq_true_eq]
+  constructor
+  · intro h
+    have hp := physical_of_fold (ready_admissible h.1)
+    rw [ready_fold h.1] at hp
+    exact ⟨hp,(three_copy_badword_iff p x s m hm hp).mpr h.2⟩
+  · intro h
+    exact ⟨ready_of_physical _ h.1,(three_copy_badword_iff p x s m hm h.1).mp h.2⟩
+
+/-- The exact original full BadWord test rules out every physical
+positive source exponent ≥3 under the unmodified Closed/Safe. -/
+theorem checked_three_bad_rejects {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p : List Nat) (x : Nat) (s : Word) (m : Nat) (hm : 3≤m)
+    (hcheck : checkThreeBad p x s=true) : ¬M.accepts (bandFamily p x s m) := by
+  have h := (checkThreeBad_iff p x s m hm).mp hcheck
+  have hr := ready_of_physical _ (band_legal_one p x s m (by omega) h.1).1
+  have hnext := NormalizationBridge.admissible_next (columns (bandFamily p x s m))
+    (width (bandFamily p x s m)) (ready_admissible hr)
+  have hp : Physical (stepWord (bandFamily p x s m)) := physical_of_fold hnext
+  intro ha
+  exact ready_bad_rejected M hs (ready_of_physical _ hp) h.2 (ready_step_accepted M hc hr ha)
+
+theorem crossed_three_bad_distinguishes {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p q : List Nat) (x y : Nat) (s : Word) (m n : Nat) (hm : 3≤m)
+    (hcheck : checkThreeBad p x s=true) (ha : M.accepts (bandFamily q y s n)) :
+    M.run M.start (p++List.replicate m x)≠M.run M.start (q++List.replicate n y) := by
+  have hb := checked_three_bad_rejects M hc hs p x s m hm hcheck
+  have ha' : M.accepts ⟨(q++List.replicate n y)++s.pairs,s.center⟩ := ha
+  have hb' : ¬M.accepts ⟨(p++List.replicate m x)++s.pairs,s.center⟩ := hb
+  exact (common_suffix_distinguishes M _ _ _ _ ha' hb').symm
+
+theorem actual_three_bad_exclusion {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t : Nat)
+    (p : List Nat) (x : Nat) (s : Word) (m : Nat) (hm : 3≤m)
+    (he : (orbit t).word=bandFamily p x s m) :
+    checkThreeBad p x s=false := by
+  cases hh : checkThreeBad p x s with
+  | false => rfl
+  | true =>
+    have ha := orbit_accepted M hc hseed t
+    rw [he] at ha
+    exact False.elim (checked_three_bad_rejects M hc hs p x s m hm hh ha)
+
+/-- The same two-copy countercontrol is sharp even for BOTH
+original bad predecessor patterns, because the three-copy head3
+also rules out the all0/11 branch. -/
+theorem full_bad_threshold_sharp :
+    FiniteBad (stepWord (bandFamily [1] 14 ⟨[],some 0⟩ 2)) ∧
+      ¬FiniteBad (stepWord (bandFamily [1] 14 ⟨[],some 0⟩ 3)) := by
+  rw [threshold_two_image,threshold_three_image]
+  decide +kernel
+
+/-- The second pattern is genuinely needed, not redundant: this
+neutral-nine family is rejected by the all0/11 predecessor, and not
+by the all-low test. Explicit original physical arithmetic control. -/
+theorem neutral_nine_second_image :
+    stepWord (bandFamily [5,15] 9 ⟨[],none⟩ 3)=⟨[11,11,0,0,0],none⟩ := by decide +kernel
+
+theorem neutral_nine_second_only :
+    checkThreeBad [5,15] 9 ⟨[],none⟩=true ∧
+      checkThreeImage [5,15] 9 ⟨[],none⟩=false := by decide +kernel
+
+#print axioms neutral_nine_second_image
+#print axioms neutral_nine_second_only
+#print axioms full_pred_iff
+#print axioms full_pred_positive_band
+#print axioms finiteBad_positive_band_iff
+#print axioms finiteBad_fold_iff
+#print axioms three_copy_badword_iff
+#print axioms checkThreeBad_iff
+#print axioms checked_three_bad_rejects
+#print axioms crossed_three_bad_distinguishes
+#print axioms actual_three_bad_exclusion
+#print axioms full_bad_threshold_sharp
+end Fusion196.LiteralThreeCopyBadWord
