@@ -1,0 +1,139 @@
+import P196.FoldedDFAMonitor.ForcedTransitionCollisions.NoReturn
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate
+
+/-! Two strict decreases of transition images after an already repeated
+letter. The unbounded repetition parameter is handled by Loops.no_return
+and a positive-return induction. All hypotheses concern the original DFA. -/
+
+namespace Fusion196.PeriodicCuts
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.Loops
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 6000
+set_option maxHeartbeats 4500000
+
+variable {N : Nat} {M : DFA N} {x : Nat}
+
+theorem extend_return (q : Fin N) (k : Nat) (hk : 0 < k)
+    (hr : M.run q (List.replicate k x) = q) (d : Nat) :
+    ∃ n, M.run q (List.replicate (d + n) x) = q := by
+  induction d with
+  | zero => exact ⟨k, by simpa using hr⟩
+  | succ d ih =>
+    obtain ⟨n, hn⟩ := ih
+    refine ⟨n + k - 1, ?_⟩
+    rw [show d.succ + (n + k - 1) = d + n + k by omega,
+      reps, DFA.run_append, hn, hr]
+
+/-- A valid trial forbids even small positive returns on the original machine. -/
+theorem never_returns (hc : Closed M) (hs : Safe M) (seed : M.accepts ⟨[7], some 18⟩)
+    (u : Trial) (hv : valid x u = true) (hx : x < 19)
+    (hf : ∀ y ∈ u.front, y < 19) (k : Nat) (hk : 0 < k) :
+    M.run (M.run M.start u.front) (List.replicate k x) ≠ M.run M.start u.front := by
+  intro hr
+  obtain ⟨n, hn⟩ := extend_return _ _ hk hr (u.leftCount + u.rightCount)
+  obtain ⟨raw, rb, pass⟩ := boolean_certificate_complete M hc hs seed
+  have hne := no_return pass u hv n
+  have hb (d : Nat) : ∀ y ∈ List.replicate d x, y < 19 := by
+    induction d with
+    | zero => simp
+    | succ d ih =>
+      intro y hy
+      rw [List.replicate_succ] at hy
+      rcases List.mem_cons.mp hy with rfl | hmem
+      · exact hx
+      · exact ih y hmem
+  rw [booleanOfDFA_run M _ u.front hf, booleanOfDFA_run M _ _ (hb _)] at hne
+  exact hne hn
+
+/-- A transient point in the image of a power forces a collision inside
+that image. No cardinal library or assumption of a minimal DFA is needed. -/
+theorem collision_in_image (p : Fin N) (m : Nat)
+    (h : ∀ k, 0 < k →
+      M.run (M.run p (List.replicate m x)) (List.replicate k x) ≠
+        M.run p (List.replicate m x)) :
+    ∃ i j : Fin N,
+      M.run i (List.replicate m x) ≠ M.run j (List.replicate m x) ∧
+      M.run i (List.replicate (m+1) x) = M.run j (List.replicate (m+1) x) := by
+  apply Classical.byContradiction
+  intro hnone
+  let f (n : Nat) := M.run (M.run p (List.replicate m x)) (List.replicate n x)
+  have commute (a b : Nat) :
+      M.run (M.run p (List.replicate a x)) (List.replicate b x) =
+      M.run (M.run p (List.replicate b x)) (List.replicate a x) := by
+    rw [← DFA.run_append, ← DFA.run_append, ← reps, ← reps, Nat.add_comm a b]
+  have mem (n : Nat) :
+      M.run (M.run p (List.replicate n x)) (List.replicate m x) = f n :=
+    commute n m
+  have succ (n : Nat) :
+      M.run (M.run p (List.replicate n x)) (List.replicate (m+1) x) = f (n+1) := by
+    dsimp only [f]
+    rw [← DFA.run_append, ← DFA.run_append, ← reps, ← reps,
+      show n + (m+1) = m + (n+1) by omega]
+  have sep (a b : Nat) (hlt : a < b) : f a ≠ f b := by
+    induction a generalizing b with
+    | zero => exact Ne.symm (h b hlt)
+    | succ a ih =>
+      cases b with
+      | zero => omega
+      | succ b =>
+        intro he
+        apply hnone
+        refine ⟨M.run p (List.replicate a x), M.run p (List.replicate b x), ?_, ?_⟩
+        · rw [mem, mem]
+          exact ih b (by omega)
+        · rw [succ, succ]
+          exact he
+  have hi : ∀ i j : Fin (N+1), f i.val = f j.val → i = j := by
+    intro i j he
+    have hl : ¬ i.val < j.val := fun hlt => sep _ _ hlt he
+    have hr : ¬ j.val < i.val := fun hlt => sep _ _ hlt he.symm
+    exact Fin.ext (by omega)
+  have := fin_injective_le (N+1) N (fun i => f i.val) hi
+  omega
+
+/-- The time-14 suffix. Four inserted letters leave a repeatable interior. -/
+def four : Trial := ⟨[4,4],[13,9],some 14,2,2,
+   [(⟨0,⟨0,0,0,-1,true⟩,⟨0,1,1,-1,true⟩,[0,0,0,0],[0,1,1,1],[8,9,7,0]⟩,⟨[8,8,8,8],8,[8,9,7,0],some 10⟩),
+    (⟨0,⟨0,0,0,-1,true⟩,⟨0,0,1,-1,true⟩,[0,0,0,0],[0,0,0,1],[16,18,14,1]⟩,⟨[16,16,16,16],16,[16,18,14,1],some 0⟩),
+    (⟨1,⟨1,1,1,7,true⟩,⟨1,0,0,1,true⟩,[1,1,1,1],[1,1,0,0],[14,16,14,6]⟩,⟨[7,14,14,14],14,[14,16,14,6,1],none⟩),
+    (⟨0,⟨0,1,1,-1,true⟩,⟨0,0,0,-1,true⟩,[1,1,1,1],[1,1,0,0,0],[10,14,9,13,2]⟩,⟨[15,9,10,10],10,[10,14,9,13,2],none⟩),
+    (⟨1,⟨1,1,1,1,true⟩,⟨1,0,0,2,true⟩,[1,1,1,1],[1,1,1,0,0],[2,6,5,4,6]⟩,⟨[6,6,1,2],2,[2,6,5,4,6],some 4⟩)]⟩
+
+/-- The time-13 suffix. Its first step enters the same time-14 family. -/
+def two : Trial := ⟨[2,2],[6,14],some 16,2,2,
+   (⟨0,⟨0,0,0,-1,true⟩,⟨0,1,1,-1,true⟩,[0,0,0,0],[0,0,1,1],[4,4,13,9]⟩,⟨[4,4,4,4],4,[4,4,13,9],some 14⟩) :: four.path⟩
+
+theorem valid_four : valid 4 four = true := by decide +kernel
+theorem valid_two : valid 2 two = true := by decide +kernel
+
+theorem second_never_returns (hc : Closed M) (hs : Safe M)
+    (seed : M.accepts ⟨[7], some 18⟩) (hx : x = 2 ∨ x = 4) (k : Nat) (hk : 0 < k) :
+    M.run (M.run M.start [x,x]) (List.replicate k x) ≠ M.run M.start [x,x] := by
+  rcases hx with rfl | rfl
+  · exact never_returns hc hs seed two valid_two (by decide)
+      (by change ∀ y ∈ [2,2], y < 19; simp) k hk
+  · exact never_returns hc hs seed four valid_four (by decide)
+      (by change ∀ y ∈ [4,4], y < 19; simp) k hk
+
+/-- Reading each of 2 and 4 loses rank on the first three transitions.
+The same pair for m=2 gives the two earlier collisions by shifting the inputs. -/
+theorem strict_first_three (hc : Closed M) (hs : Safe M)
+    (seed : M.accepts ⟨[7], some 18⟩) (hx : x = 2 ∨ x = 4) :
+    ∃ i j : Fin N, M.run i [x,x] ≠ M.run j [x,x] ∧
+      M.run i [x,x,x] = M.run j [x,x,x] :=
+  collision_in_image (M := M) (x := x) M.start 2
+    (second_never_returns hc hs seed hx)
+
+#print axioms extend_return
+#print axioms valid_four
+#print axioms valid_two
+#print axioms never_returns
+#print axioms collision_in_image
+#print axioms second_never_returns
+#print axioms strict_first_three
+end Fusion196.PeriodicCuts
