@@ -1,5 +1,13 @@
 # Canonical hit phase and width
 
+## Checkpoint 3
+
+The `Outer` module removes the second-column return premise. `P196.HitPhaseWidth.outer_return` starts at any positive canonical number and keeps all columns and carries in the same ordinary orbit. Suppose k ≥ 5, the *first* pair sum returns, and 2·ΔW ≥ k. Then 2·ΔW = k, and each step is either 8→17 without growth or 17→8 with growth. Every output from time 1 through k is nonpalindromic. The second pair sum at the return is unrestricted.
+
+The local rank `U` refines Foundation's `CarryHistory.outerPotential`. Its inequality is 20·ΔW + U(end) ≤ 10·k + U(start). The checked `head_path` shows that equality forces either the stated alternation with zero candidate charge or a duration at most four, bounded by the initial two-column countdown `life`. That countdown uses the actual reflected carry even when the head is 9. No physical realization of an abstract edge or arbitrary duration is assumed.
+
+Run `python3 gate.py Outer` after the three earlier commands. This checkpoint adds six imported endpoints, all checked. The first failure and proof repair for the definitional equality of widths are both retained. No full build or all-time 196 resolution is claimed.
+
 ## Checkpoint 2
 
 For every positive canonical decimal input, at any starting width L and duration k, let W be the actual output width at k and V the finite potential on the first two pair sums. Use zero for a missing second coefficient at width one. On the actual k additions count
