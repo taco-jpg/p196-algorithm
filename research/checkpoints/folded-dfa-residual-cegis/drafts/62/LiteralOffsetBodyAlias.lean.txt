@@ -1,0 +1,151 @@
+import LiteralOffsetBodyTrace
+namespace Fusion196.LiteralOffsetBodyAlias
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.UnaryExponentPeriod Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralSegmentFunctional Fusion196.LiteralTwoPhaseTailAlias
+open Fusion196.LiteralOffsetBodyTrace Fusion196.LiteralPhaseAliasRows
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- True overflow clock depends only on the pre-body prefix
+and b/10, independent of every marker pattern in a nonempty body
+and independent of which stable phase is supplied. -/
+theorem offset_body_clock (T : List Nat) (b a x q : Nat) (r : List Nat)
+    (hx : x=6∨x=12) (ha : 1≤a) (ha' : a≤8)
+    (hb : b≤18) (hb' : b≠9) (hq : OffsetLetter a q) (hr : OffsetBody a r) :
+    leftClock (T++[b]++q::r) x=T.reverse.foldl carryStep (b/10) := by
+  have hbit : x/10≤1 := by rcases hx with rfl|rfl <;> decide
+  have hr' : ∀ z∈r.reverse,z≤18 := fun z hz=>offset_letter_bound a z ha ha' (hr z (List.mem_reverse.mp hz))
+  have hb'': r.reverse.foldl carryStep (x/10)≤1 := carry_foldl_bit r.reverse _ hbit hr'
+  have hresetQ : carryStep (r.reverse.foldl carryStep (x/10)) q=q/10 :=
+    offset_letter_reset a q _ ha ha' hq hb''
+  have hbound := offset_letter_bound a q ha ha' hq
+  have hresetB : carryStep (q/10) b=b/10 := by unfold carryStep; omega
+  unfold leftClock
+  rw [List.reverse_append,List.reverse_append,List.reverse_cons,List.foldl_append,List.foldl_append,List.foldl_append]
+  change T.reverse.foldl carryStep (carryStep (carryStep (r.reverse.foldl carryStep (x/10)) q) b)=_
+  rw [hresetQ,hresetB]
+
+/-- Same-length nonempty marker bodies give literally equal
+ENTIRE original anchored left outputs at either supplied stable
+phase. Right caps may differ; both clocks grow. -/
+theorem growth_offset_body_advance_alias (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hgC : sampleOverflow C=1) (hgD : sampleOverflow D=1) (hx : C.symbol=D.symbol)
+    (T : List Nat) (b a q q' : Nat) (r r' : List Nat)
+    (heC : C.left=T++[b]++q::r) (heD : D.left=T++[b]++q'::r')
+    (ha : 1≤a) (ha' : a≤8) (hb' : b≠9)
+    (hq : OffsetLetter a q) (hq' : OffsetLetter a q')
+    (hr : OffsetBody a r) (hr' : OffsetBody a r') (hlen : r.length=r'.length) :
+    (advance C).left=(advance D).left := by
+  obtain ⟨s,z,hsC,hbC,houtC⟩ := growth_offset_body_exact C hc hsc hgC T b a q r heC ha ha' hq hr hb'
+  obtain ⟨t,w,hsD,hbD,houtD⟩ := growth_offset_body_exact D hd hsd hgD T b a q' r' heD ha ha' hq' hr' hb'
+  obtain ⟨hzw,hst⟩ := segment_unique_with_high hsC hsD (hbC.trans hbD.symm)
+  rw [houtC,houtD,hzw,hst,hlen,hx]
+
+def offsetBodyCap (T : List Nat) (b : Nat) (B : List Nat) (x : Nat) : LimitCap :=
+  ⟨T++[b]++B,x,⟨[],none⟩⟩
+
+theorem offset_body_cap_physical (T : List Nat) (b a x : Nat) (B : List Nat)
+    (hpre : PrefixValid (T++[b])) (ha : 1≤a) (ha' : a≤8)
+    (hB : OffsetBody a B) (hx : x≤18) :
+    Physical ((offsetBodyCap T b B x).word 1) := by
+  refine ⟨?_,by simp [offsetBodyCap,LimitCap.word,bandFamily,Agent107.FoldedDFA.Encoding.CenterValid],?_⟩
+  · change PrefixValid (T++[b]++B++[x]++[])
+    rw [List.append_nil]
+    cases T with
+    | nil =>
+      change 0<b ∧ b≤18 ∧ ∀ z∈B++[x],z≤18
+      refine ⟨hpre.1,hpre.2.1,?_⟩
+      intro z hz
+      rcases List.mem_append.mp hz with hz|hz
+      · exact offset_letter_bound a z ha ha' (hB z hz)
+      · have he := List.mem_singleton.mp hz; omega
+    | cons c T =>
+      change 0<c ∧ c≤18 ∧ ∀ z∈T++[b]++B++[x],z≤18
+      refine ⟨hpre.1,hpre.2.1,?_⟩
+      intro z hz
+      have hh : z∈T++[b]∨z∈B∨z=x := by simpa [List.mem_append,or_assoc] using hz
+      rcases hh with hh|hh|rfl
+      · exact hpre.2.2 z hh
+      · exact offset_letter_bound a z ha ha' (hB z hh)
+      · exact hx
+  · intro hnil
+    have h := congrArg List.length hnil
+    simp [offsetBodyCap,LimitCap.word,bandFamily] at h
+
+/-- Every pair of positive equal-length body patterns is an
+exact normalized growth alias at the selected stable phase.
+The source physical profiles and true equal clock are proved
+from the common legal prefix and marker alphabet. -/
+theorem offset_body_alias_at (T : List Nat) (b a x : Nat) (B E : List Nat)
+    (hx : x=6∨x=12) (hpre : PrefixValid (T++[b])) (ha : 1≤a) (ha' : a≤8)
+    (hb' : b≠9) (hg : T.reverse.foldl carryStep (b/10)=1)
+    (hB : OffsetBody a B) (hE : OffsetBody a E)
+    (hpos : 0<B.length) (hlen : B.length=E.length) :
+    LeftGrowthAliasAt (T++[b]++B) (T++[b]++E) x := by
+  cases B with
+  | nil => simp at hpos
+  | cons q r =>
+    cases E with
+    | nil => simp at hlen
+    | cons q' r' =>
+      let C := offsetBodyCap T b (q::r) x
+      let D := offsetBodyCap T b (q'::r') x
+      have hx' : x≤18 := by rcases hx with rfl|rfl <;> decide
+      have hc := offset_body_cap_physical T b a x (q::r) hpre ha ha' hB hx'
+      have hd := offset_body_cap_physical T b a x (q'::r') hpre ha ha' hE hx'
+      have hsc : StableSix C := hx
+      have hsd : StableSix D := hx
+      have hq := hB q (by simp)
+      have hq' := hE q' (by simp)
+      have hr : OffsetBody a r := fun z hz=>hB z (by simp [hz])
+      have hr' : OffsetBody a r' := fun z hz=>hE z (by simp [hz])
+      have hclockC := offset_body_clock T b a x q r hx ha ha' (prefix_last_bound T b hpre) hb' hq hr
+      have hclockD := offset_body_clock T b a x q' r' hx ha ha' (prefix_last_bound T b hpre) hb' hq' hr'
+      have hgC := sample_overflow_left_clock C hc hsc
+      have hgD := sample_overflow_left_clock D hd hsd
+      change sampleOverflow C=leftClock (T++[b]++q::r) x at hgC
+      change sampleOverflow D=leftClock (T++[b]++q'::r') x at hgD
+      rw [hclockC,hg] at hgC
+      rw [hclockD,hg] at hgD
+      have hlen' : r.length=r'.length := by simpa using hlen
+      have hadv := growth_offset_body_advance_alias C D hc hd hsc hsd hgC hgD rfl T b a q q' r r'
+        rfl rfl ha ha' hb' hq hq' hr hr' hlen'
+      have hsout : (advance C).symbol=(advance D).symbol := by
+        rw [(advance_cert C hc hsc).toggle,(advance_cert D hd hsd).toggle]
+        rfl
+      have hproj : leftState (normAdvance C)=leftState (normAdvance D) := by
+        unfold leftState normAdvance normalize
+        rw [hadv,hsout]
+      have hC := normAdvance_left_project C hc hsc
+      have hD := normAdvance_left_project D hd hsd
+      change leftState (normAdvance C)=normLeftUpdate (T++[b]++q::r,x) at hC
+      change leftState (normAdvance D)=normLeftUpdate (T++[b]++q'::r',x) at hD
+      exact ⟨hclockC.trans hg,hclockD.trans hg,hC.symm.trans (hproj.trans hD)⟩
+
+theorem offset_body_canonical_both (T : List Nat) (b a : Nat) (B : List Nat)
+    (ha : 1≤a) (ha' : a≤8) (ha3 : a≠3) (ha6 : a≠6)
+    (hB : OffsetBody a B) (hpos : 0<B.length) :
+    CanonicalBoth (T++[b]++B) := by
+  cases he : B.reverse with
+  | nil =>
+    have hnil : B=[] := by have h:=congrArg List.reverse he; simpa using h
+    rw [hnil] at hpos
+    simp at hpos
+  | cons q r =>
+    have hq := hB q (List.mem_reverse.mp (by rw [he]; simp))
+    have hn6 : q≠6 := by rcases hq with rfl|rfl <;> omega
+    have hn12 : q≠12 := by rcases hq with rfl|rfl <;> omega
+    unfold CanonicalBoth
+    simp [List.reverse_append,he,hn6,hn12]
+
+#print axioms offset_body_clock
+#print axioms growth_offset_body_advance_alias
+#print axioms offset_body_cap_physical
+#print axioms offset_body_alias_at
+#print axioms offset_body_canonical_both
+end Fusion196.LiteralOffsetBodyAlias

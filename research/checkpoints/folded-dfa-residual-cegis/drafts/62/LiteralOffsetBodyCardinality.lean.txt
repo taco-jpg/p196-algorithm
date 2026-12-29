@@ -1,0 +1,150 @@
+import LiteralOffsetBodyAlias
+import ManyPhysicalPreimages
+namespace Fusion196.LiteralOffsetBodyCardinality
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralGrowthCarry
+open Fusion196.LiteralPhaseSwapGraph Fusion196.LiteralPhaseAliasRows Fusion196.LiteralPhaseAliasImmediate
+open Fusion196.LiteralPhaseMergeAutomatic Fusion196.LiteralTwoPhaseTailAlias
+open Fusion196.LiteralOffsetBodyTrace Fusion196.LiteralOffsetBodyAlias
+open Native610.ManyPhysicalPreimages (nodup_map_inj nodup_append_disjoint)
+set_option autoImplicit false
+set_option Elab.async false
+
+def offsetBinary (a : Nat) : Nat→List (List Nat)
+  | 0=>[[]]
+  | m+1=>(offsetBinary a m).map (a::·)++(offsetBinary a m).map ((a+9)::·)
+
+theorem offset_binary_length (a m : Nat) : (offsetBinary a m).length=2^m := by
+  induction m with
+  | zero => rfl
+  | succ m ih => simp [offsetBinary,ih,Nat.pow_succ,Nat.mul_two]
+
+theorem offset_binary_spec (a m : Nat) (B : List Nat) :
+    B∈offsetBinary a m ↔ B.length=m∧OffsetBody a B := by
+  induction m generalizing B with
+  | zero => cases B <;> simp [offsetBinary,OffsetBody]
+  | succ m ih =>
+    constructor
+    · intro h
+      simp only [offsetBinary,List.mem_append,List.mem_map] at h
+      rcases h with ⟨r,hr,rfl⟩|⟨r,hr,rfl⟩
+      · obtain ⟨hlen,hbody⟩ := (ih r).mp hr
+        refine ⟨by simp [hlen],?_⟩
+        intro x hx
+        rcases List.mem_cons.mp hx with rfl|hx
+        · exact Or.inl rfl
+        · exact hbody x hx
+      · obtain ⟨hlen,hbody⟩ := (ih r).mp hr
+        refine ⟨by simp [hlen],?_⟩
+        intro x hx
+        rcases List.mem_cons.mp hx with rfl|hx
+        · exact Or.inr rfl
+        · exact hbody x hx
+    · intro ⟨hlen,hbody⟩
+      cases B with
+      | nil => simp at hlen
+      | cons q r =>
+        have hr : r∈offsetBinary a m := (ih r).mpr
+          ⟨by simpa using hlen,fun z hz=>hbody z (List.mem_cons_of_mem _ hz)⟩
+        rcases hbody q List.mem_cons_self with rfl|rfl
+        · exact List.mem_append.mpr (Or.inl (List.mem_map.mpr ⟨r,hr,rfl⟩))
+        · exact List.mem_append.mpr (Or.inr (List.mem_map.mpr ⟨r,hr,rfl⟩))
+
+theorem offset_binary_nodup (a m : Nat) : (offsetBinary a m).Nodup := by
+  induction m with
+  | zero => simp [offsetBinary]
+  | succ m ih =>
+    rw [offsetBinary]
+    refine nodup_append_disjoint _ _ (nodup_map_inj _ (fun _ _ h=>List.cons.inj h|>.2) _ ih)
+      (nodup_map_inj _ (fun _ _ h=>List.cons.inj h|>.2) _ ih) ?_
+    intro p hp hq
+    obtain ⟨u,hu,he⟩ := List.mem_map.mp hp
+    obtain ⟨v,hv,hf⟩ := List.mem_map.mp hq
+    have hh := (List.cons.inj (he.trans hf.symm)).1
+    omega
+
+/-- Exact list of all 2^m distinct literal left caps with a
+shared pre-body prefix and independently chosen offset markers. -/
+def offsetLeftClass (T : List Nat) (b a m : Nat) : List (List Nat) :=
+  (offsetBinary a m).map (fun B=>T++[b]++B)
+
+theorem offset_class_spec (T : List Nat) (b a m : Nat) (p : List Nat) :
+    p∈offsetLeftClass T b a m ↔
+      ∃ B, B.length=m ∧ OffsetBody a B ∧ p=T++[b]++B := by
+  unfold offsetLeftClass
+  constructor
+  · intro hp
+    obtain ⟨B,hB,hp'⟩ := List.mem_map.mp hp
+    obtain ⟨hl,hbody⟩ := (offset_binary_spec a m B).mp hB
+    exact ⟨B,hl,hbody,hp'.symm⟩
+  · rintro ⟨B,hl,hbody,rfl⟩
+    exact List.mem_map.mpr ⟨B,(offset_binary_spec a m B).mpr ⟨hl,hbody⟩,rfl⟩
+
+theorem offset_class_cardinality (T : List Nat) (b a m : Nat) :
+    (offsetLeftClass T b a m).Nodup ∧ (offsetLeftClass T b a m).length=2^m := by
+  unfold offsetLeftClass
+  exact ⟨nodup_map_inj _ (fun u v h=>List.append_cancel_left h) _ (offset_binary_nodup a m),
+    by rw [List.length_map,offset_binary_length]⟩
+
+/-- Every member of this EXACT 2^m class of literal left caps
+is physically legal and canonical at both supplied stable phases.
+Every pair shares BOTH normalized next left states and original
+overflow bits (specifically growth1), for arbitrary positive body
+length m; no literal-return or occurrence inference. -/
+theorem exponential_two_phase_alias_class (T : List Nat) (b a m : Nat)
+    (hpre : PrefixValid (T++[b])) (ha : 1≤a) (ha' : a≤8) (ha3 : a≠3) (ha6 : a≠6)
+    (hb' : b≠9) (hg : T.reverse.foldl carryStep (b/10)=1) (hm : 0<m) :
+    (offsetLeftClass T b a m).Nodup ∧ (offsetLeftClass T b a m).length=2^m ∧
+    (∀ p∈offsetLeftClass T b a m, CanonicalBoth p ∧
+      ∀ x, x=6∨x=12 → Physical ((⟨p,x,⟨[],none⟩⟩ : LimitCap).word 1)) ∧
+    ∀ p∈offsetLeftClass T b a m, ∀ q∈offsetLeftClass T b a m,
+      LeftGrowthAliasAt p q 6 ∧ LeftGrowthAliasAt p q 12 := by
+  have hcard := offset_class_cardinality T b a m
+  refine ⟨hcard.1,hcard.2,?_,?_⟩
+  · intro p hp
+    obtain ⟨B,hlen,hB,rfl⟩ := (offset_class_spec T b a m p).mp hp
+    refine ⟨offset_body_canonical_both T b a B ha ha' ha3 ha6 hB (by omega),?_⟩
+    intro x hx
+    exact offset_body_cap_physical T b a x B hpre ha ha' hB (by rcases hx with rfl|rfl <;> decide)
+  · intro p hp q hq
+    obtain ⟨B,hBlen,hB,rfl⟩ := (offset_class_spec T b a m p).mp hp
+    obtain ⟨E,hElen,hE,rfl⟩ := (offset_class_spec T b a m q).mp hq
+    exact ⟨offset_body_alias_at T b a 6 B E (Or.inl rfl) hpre ha ha' hb' hg hB hE
+      (by omega) (by omega),
+      offset_body_alias_at T b a 12 B E (Or.inr rfl) hpre ha ha' hb' hg hB hE
+      (by omega) (by omega)⟩
+
+/-- Only CONDITIONAL graph consumer: if two actual virtual
+graph vertex left caps belong to this same class, then all
+outgoing BadWord rows agree. To get the UNDIRECTED conflict
+row equality additionally require their actual incoming right
+cap and core identical. No cofinal occurrence or bound on the
+number of graph classes is claimed. -/
+theorem exponential_class_graph_alias (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d d' : Nat)
+    (T : List Nat) (b a m : Nat) (hpre : PrefixValid (T++[b]))
+    (ha : 1≤a) (ha' : a≤8) (ha3 : a≠3) (ha6 : a≠6)
+    (hb' : b≠9) (hg : T.reverse.foldl carryStep (b/10)=1) (hm : 0<m)
+    (hd : (capAt C d).left∈offsetLeftClass T b a m)
+    (hd' : (capAt C d').left∈offsetLeftClass T b a m) :
+    (∀ e j, Agent104.DFASafety.FinitePrefixCertificate.FiniteBad
+      ((Fusion196.LiteralPhaseSwapClock.phaseFuture C d e j).word 1) ↔
+      Agent104.DFASafety.FinitePrefixCertificate.FiniteBad
+      ((Fusion196.LiteralPhaseSwapClock.phaseFuture C d' e j).word 1)) ∧
+    ((capAt C d).symbol=(capAt C d').symbol →
+      (capAt C d).right=(capAt C d').right →
+      ∀ e,PhaseSwapConflict C d e ↔ PhaseSwapConflict C d' e) := by
+  have h := (exponential_two_phase_alias_class T b a m hpre ha ha' ha3 ha6 hb' hg hm).2.2.2 _ hd _ hd'
+  refine ⟨phase_outgoing_alias_both C hp hs d d' h.1 h.2,?_⟩
+  intro hx hr
+  exact phase_conflict_row_alias C hp hs d d' h.1 h.2 hx hr
+
+#print axioms offset_binary_length
+#print axioms offset_binary_spec
+#print axioms offset_binary_nodup
+#print axioms offset_class_spec
+#print axioms offset_class_cardinality
+#print axioms exponential_two_phase_alias_class
+#print axioms exponential_class_graph_alias
+end Fusion196.LiteralOffsetBodyCardinality

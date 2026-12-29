@@ -1,0 +1,154 @@
+import LiteralTwoPhaseTailAlias
+namespace Fusion196.LiteralOffsetBodyTrace
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralSegmentFunctional Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedLeft Fusion196.LiteralNormalizedTrimEndpoints
+open Fusion196.LiteralGrowthPrefixRewrite Fusion196.LiteralGrowthPrefixAlias Fusion196.LiteralTwoPhaseTailAlias
+set_option autoImplicit false
+set_option Elab.async false
+
+def OffsetLetter (a q : Nat) : Prop := q=a∨q=a+9
+def OffsetBody (a : Nat) (p : List Nat) : Prop := ∀ q∈p,OffsetLetter a q
+
+theorem offset_letter_bound (a q : Nat) (ha : 1≤a) (ha' : a≤8) (hq : OffsetLetter a q) : q≤18 := by
+  rcases hq with rfl|rfl <;> omega
+
+theorem offset_letter_reset (a q b : Nat) (ha : 1≤a) (ha' : a≤8)
+    (hq : OffsetLetter a q) (hb : b≤1) : (q+b)/10=q/10 := by
+  rcases hq with rfl|rfl <;> omega
+
+theorem offset_pair_cancel (a p q : Nat) (ha : 1≤a) (ha' : a≤8)
+    (hp : OffsetLetter a p) (hq : OffsetLetter a q) :
+    (q+p/10)%10+(p+q/10)%10=2*a := by
+  rcases hp with rfl|rfl <;> rcases hq with rfl|rfl <;> omega
+
+theorem offset_anchor_cancel (a p x : Nat) (ha : 1≤a) (ha' : a≤8)
+    (hp : OffsetLetter a p) (hx : x=6∨x=12) :
+    (x+p/10)%10+(p+x/10)%10=x%10+(a+x/10)%10 := by
+  rcases hp with rfl|rfl <;> rcases hx with rfl|rfl <;> omega
+
+theorem offset_first_cancel (a q b l : Nat) (ha : 1≤a) (ha' : a≤8)
+    (hq : OffsetLetter a q) (hb : b≤18) (hb' : b≠9) (hl : l≤1) :
+    (q+l)%10+(b+q/10)%10=(a+l)%10+b%10 := by
+  rcases hq with rfl|rfl <;> omega
+
+/-- Every original growth edge out of a marker resets low carry
+to its bit and stores exactly its low decimal residue from the
+following high bit. -/
+theorem offset_growth_edge_state (a q : Nat) {s t : State}
+    (ha : 1≤a) (ha' : a≤8) (hq : OffsetLetter a q)
+    (h : Transition s q t) (hg : s.overflow=1) (hl : s.low≤1) :
+    t.low=q/10 ∧ t.overflow=1 ∧ t.delay.toNat=(q+t.high)%10 := by
+  have he := h.2.2.2.2
+  have hlow := congrArg State.low he
+  change t.low=(q+s.low)/10 at hlow
+  have hlow' := hlow.trans (offset_letter_reset a q s.low ha ha' hq hl)
+  have ho := congrArg State.overflow he
+  change t.overflow=s.overflow at ho
+  refine ⟨hlow',ho.trans hg,?_⟩
+  rw [he]
+  simp [nextState,hg]
+  rw [←Int.natCast_add]
+  rfl
+
+/-- Exact original growth tail through any finite marker body,
+after one previous marker p. Each further marker emits 2a,
+and the final stable core anchor has a fixed output independent
+of every marker bit. The terminating State is the ORIGINAL
+stable growth port. -/
+theorem growth_offset_rest_exact (a x p : Nat) (ha : 1≤a) (ha' : a≤8)
+    (hx : x=6∨x=12) (hp : OffsetLetter a p)
+    (r ys : List Nat) {s : State} (hr : OffsetBody a r)
+    (h : Segment s (r++[x]) ys (stablePort 1 x))
+    (hl : s.low=p/10) (hg : s.overflow=1)
+    (hdelay : s.delay.toNat=(p+s.high)%10) :
+    ys=List.replicate r.length (2*a)++[x%10+(a+x/10)%10] := by
+  induction r generalizing p ys s with
+  | nil =>
+    cases h with
+    | cons he ht =>
+      cases ht
+      have hxbit : x/10≤1 := by rcases hx with rfl|rfl <;> decide
+      have hhigh := he.2.2.2.1
+      change (x+x/10)/10=s.high at hhigh
+      have hhigh' : s.high=x/10 := hhigh.symm.trans (stable_carry_reset x _ hx hxbit)
+      simp [emit,hg,hl,hdelay,hhigh',List.replicate]
+      exact offset_anchor_cancel a p x ha ha' hp hx
+  | cons q r ih =>
+    cases h with
+    | @cons _ u _ _ _ ys he ht =>
+      have hq := hr q (by simp)
+      have hhigh := he.2.2.2.1
+      have hhi : s.high=q/10 := hhigh.symm.trans (offset_letter_reset a q u.high ha ha' hq he.2.2.1)
+      have hemit : emit s q u.high=2*a := by
+        simp [emit,hg,hl,hdelay,hhi]
+        exact offset_pair_cancel a p q ha ha' hp hq
+      have hbit : s.low≤1 := by
+        rw [hl]
+        have hbound := offset_letter_bound a p ha ha' hp
+        omega
+      obtain ⟨hul,hug,hud⟩ := offset_growth_edge_state a q ha ha' hq he hg hbit
+      have htail := ih q hq ys (fun z hz=>hr z (by simp [hz])) ht hul hug hud
+      rw [htail,hemit]
+      simp [List.replicate_succ]
+
+/-- Entire anchored left growth output formula. In particular
+all input marker choices of a fixed nonzero length have identical
+output if the earlier physical prefix and phase agree. The s,z
+are the actual original prefix Segment, uniquely determined by
+its initial State and ending high bit b/10. -/
+theorem growth_offset_body_exact (C : LimitCap) (hc : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1)
+    (T : List Nat) (b a q : Nat) (r : List Nat)
+    (he : C.left=T++[b]++q::r) (ha : 1≤a) (ha' : a≤8)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r) (hb' : b≠9) :
+    ∃ s zs, Segment (initial 1) T zs s ∧ s.high=b/10 ∧
+      (advance C).left=zs++[growthBoundaryEmit s b,
+        (a+(b+s.low)/10)%10+b%10]++List.replicate r.length (2*a)++
+          [C.symbol%10+(a+C.symbol/10)%10] := by
+  have h := (advance_port_segments C hc hs).1
+  rw [hg,he,show (T++[b]++q::r)++[C.symbol]=T++(b::q::(r++[C.symbol])) by simp [List.append_assoc]] at h
+  obtain ⟨s,z,ws,hT,hTail,hout⟩ := segment_split_prefix h
+  cases hTail with
+  | @cons _ u _ _ _ _ hb ht =>
+    cases ht with
+    | @cons _ v _ _ _ rest hq' ht' =>
+      have hh := hq'.2.2.2.1
+      have hhi : u.high=q/10 := hh.symm.trans (offset_letter_reset a q v.high ha ha' hq hq'.2.2.1)
+      have hshi := hb.2.2.2.1
+      have hqb := offset_letter_bound a q ha ha' hq
+      have hsHi : s.high=b/10 := by
+        rw [hhi] at hshi
+        have hbb := hb.1
+        omega
+      have hgS := segment_overflow_same hT
+      change s.overflow=1 at hgS
+      have hlS := segment_end_low_bit hT (by simp [initial])
+      have hug := congrArg State.overflow hb.2.2.2.2
+      change u.overflow=s.overflow at hug
+      have hgU := hug.trans hgS
+      have hul := congrArg State.low hb.2.2.2.2
+      change u.low=(b+s.low)/10 at hul
+      have hlU : u.low≤1 := by rw [hul]; have hbb := hb.1; omega
+      obtain ⟨hvl,hvg,hvd⟩ := offset_growth_edge_state a q ha ha' hq hq' hgU hlU
+      have hrest := growth_offset_rest_exact a C.symbol q ha ha' hs hq r rest hr ht' hvl hvg hvd
+      have hBe : emit s b u.high=growthBoundaryEmit s b := by simp [emit,hgS,growthBoundaryEmit]
+      have hQe : emit u q v.high=(a+(b+s.low)/10)%10+b%10 := by
+        have hh : emit u q v.high=growthBoundaryEmit u q := by simp [emit,hgU,growthBoundaryEmit]
+        rw [hh,growth_boundary_snoc_formula b q hb hhi hgS]
+        exact offset_first_cancel a q b _ ha ha' hq hb.1 hb' (by rw [←hul]; exact hlU)
+      refine ⟨s,z,hT,hsHi,?_⟩
+      rw [hout,hBe,hQe,hrest]
+      simp [List.append_assoc]
+
+#print axioms offset_letter_bound
+#print axioms offset_letter_reset
+#print axioms offset_pair_cancel
+#print axioms offset_anchor_cancel
+#print axioms offset_first_cancel
+#print axioms offset_growth_edge_state
+#print axioms growth_offset_rest_exact
+#print axioms growth_offset_body_exact
+end Fusion196.LiteralOffsetBodyTrace
