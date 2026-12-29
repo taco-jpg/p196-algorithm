@@ -1,0 +1,98 @@
+name: Final11 current source fixtures
+on:
+  push:
+    branches: [maintenance/subject-migration-final11-fixtures301]
+permissions:
+  contents: write
+concurrency:
+  group: subject-migration-final11-fixtures301
+  cancel-in-progress: false
+jobs:
+  final11-source-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      P196_SOURCE_PIN: '__ROOT_SOURCE_PIN_JSON__'
+      P196_INPUT_PIN: '__ROOT_INPUT_PIN_JSON__'
+      P196_AUTHORITY_PIN: '__ROOT_AUTHORITY_PIN_JSON__'
+      P196_MANIFEST_PIN: '{"bytes":14586,"git_blob":"7ffb05595a828954f02864b972eaf00956dca593","sha256":"1db8ad0e48868454a94e4346594c20e82d05000466df631f3d9bf1bf3d21260f"}'
+      P196_RUNNER_PIN: '{"bytes":39056,"git_blob":"cd046f3b8f106369a649fa9f0e22668af9cee7fa","sha256":"2beba00f87865b82c809be105eaf3e5f0a178fa7e596f94f6102f088518795a9"}'
+      P196_PUBLISHER_PIN: '{"bytes":16980,"git_blob":"08514bad208bc54733d38418b9c57d4929d69cbc","sha256":"cf9d46d54b33040aca9b7fa899784d0e27177a089a1030f88b127cc92f8cea26"}'
+    steps:
+      - name: Checkout exact minimal controller
+        id: checkout-control
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 2
+        with:
+          repository: taco-jpg/p196-algorithm
+          ref: ${{ github.sha }}
+          path: controller
+          persist-credentials: false
+          fetch-depth: 1
+          fetch-tags: false
+          submodules: false
+          lfs: false
+          show-progress: false
+      - name: Authenticate exact controls and immutable source subjects
+        id: authorize
+        timeout-minutes: 2
+        env:
+          P196_RUN_ROOT: ${{ runner.temp }}/p196-final11-source-fixtures-${{ github.run_id }}-1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, stat
+          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/run.py'
+          s = p.lstat()
+          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576
+          assert not any(x.is_symlink() for x in (p, *p.parents))
+          raw = p.read_bytes()
+          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+          assert actual == json.loads(os.environ['P196_RUNNER_PIN'])
+          PY
+          python3 -I -B "$GITHUB_WORKSPACE/controller/control/run.py" authorize --controller "$GITHUB_WORKSPACE/controller" --run-root "$P196_RUN_ROOT"
+      - name: Run both exact Final11 source fixture suites
+        id: execute
+        if: ${{ always() && !cancelled() && steps.authorize.outcome == 'success' }}
+        timeout-minutes: 9
+        env:
+          P196_RUN_ROOT: ${{ runner.temp }}/p196-final11-source-fixtures-${{ github.run_id }}-1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, stat
+          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/run.py'
+          s = p.lstat()
+          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576
+          assert not any(x.is_symlink() for x in (p, *p.parents))
+          raw = p.read_bytes()
+          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+          assert actual == json.loads(os.environ['P196_RUNNER_PIN'])
+          PY
+          python3 -I -B "$GITHUB_WORKSPACE/controller/control/run.py" execute --controller "$GITHUB_WORKSPACE/controller" --run-root "$P196_RUN_ROOT"
+      - name: Publish complete finite evidence as immutable Git blobs
+        id: publish
+        if: ${{ always() && steps.checkout-control.outcome == 'success' }}
+        timeout-minutes: 4
+        env:
+          P196_RUN_ROOT: ${{ runner.temp }}/p196-final11-source-fixtures-${{ github.run_id }}-1
+          P196_GIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, stat
+          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/publish.py'
+          s = p.lstat()
+          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576
+          assert not any(x.is_symlink() for x in (p, *p.parents))
+          raw = p.read_bytes()
+          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+          assert actual == json.loads(os.environ['P196_PUBLISHER_PIN'])
+          PY
+          python3 -I -B "$GITHUB_WORKSPACE/controller/control/publish.py" --controller "$GITHUB_WORKSPACE/controller" --run-root "$P196_RUN_ROOT"
