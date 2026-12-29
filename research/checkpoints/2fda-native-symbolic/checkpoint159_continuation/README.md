@@ -42,7 +42,7 @@ The first two transitions grow, the third does not, and the final term is a pali
 
 ## Exact evidence and recovery
 
-- [Physical catalog](physical-artifacts.json): 245 complete physical texts for 389 roles, with 224 new paths and 21 reused exact paths.
+- [Physical catalog](physical-artifacts.json): 256 complete physical texts for 400 roles, with 235 new paths and 21 reused exact paths.
 - [Logical identities](logical-identities.json): current endpoints, raw-object identities, and transport boundaries.
 - [Frozen state](state.json): exact scope, completed reviews, remaining cases, preserved history and publication requirements.
 - [Frozen input plan](frozen-input-plan.json): role-to-byte bindings and previous catalogs.
@@ -67,3 +67,7 @@ The Cap16 peer records its metadata process exit137, a reporter failure before t
 ## Publication
 
 The preparation is based on main `24312e308a8bac32b6d3105f1531c98e688690c3`. The temporary publication branch must pass all seven unchanged repository gates: catalog write, catalog check, references, checkpoints, preservation, documentation language, and changed verification. Only the canonical generator updates generated outputs. The final publication receipt records the checked main commit, complete original logs, and retirement of the exact owned branch.
+
+### First hosted attempt and exact repair
+
+The first hosted attempt passed both catalog gates, then the reference gate reported six historical branch names inside the original CP158 build log. That log had been classified as ordinary text. [The exact correction](artifacts/4d1201244cbdfd6f2aee28b45e71cf413aef7bff.json) renames its unchanged bytes with the appropriate `.log` suffix. No validator or gate changes. [The original failed artifact receipt](artifacts/30566a4b8b461a2addcb9daea886d8c5e672f210.json) preserves the full ZIP, complete generated patch, receipt and logs. The ancestor workflow commit preserves the original paths and frozen metadata. All seven gates are required again for the repaired publication.
