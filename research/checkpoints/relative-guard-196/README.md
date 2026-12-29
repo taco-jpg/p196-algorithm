@@ -77,9 +77,18 @@ Along the prefixes of one physical row, mode 0 occurs initially. There is at mos
 * `check90_iff_check18` preserves the exact learner and low bit vector. Only the auxiliary lists change. `check90_iff` and `check90_completion_iff` cover fixed and variable shared masks.
 * `check90_physical_iff` gives the sharper physical criterion, and `check90_sound` retains the original conjecture as its conditional conclusion.
 
+## The universal finite-state question
+
+[Filter18Routes](Filter18Routes.lean.in) gives two equivalent forms of the proposed statement that no finite original DFA is simultaneously closed, safe and accepting the literal seed. The proof establishes **equivalences only**. Neither side of the universal question has been settled.
+
+1. `no_finite_iff_check90` rules out any passing 90-index certificate exactly when the universal statement holds. An original N-state solution gives a passing N-state learner inside the filter. In the other direction a passing learner supplies an original DFA on 6N states. This is why the unrestricted quantifier over sizes matters.
+2. `no_finite_iff_short_conflicts` requires a conflict for **every** N-state transition table. Start at the learner cell of ([7], some 18). Follow fewer than 11N guarded edges without repeating a cell. Each edge may choose an admissible representative of width below 120N²+4 that passes filter18. Its true physical successor determines the next cell. The last cell must admit a forbidden representative of width at most 2N+1.
+
+Here each cell contains the learner state and the full optional center. Different incoming and outgoing representatives can share a cell. This is not evidence of a palindrome on the actual 196 trajectory. `conflict18_iff_no_mask` varies the learner finals with the transition graph fixed. The first source attempt had a binder syntax error, preserved in the [diagnostic](evidence/attempts/Filter18Routes1/compile.log).
+
 ## Evidence and reproduction
 
-Base `24312e308a8bac32b6d3105f1531c98e688690c3`. The active tree's [accepted source record](../../../docs/VERIFICATION.md) covers the imports. The fresh environment required the 29 imported objects to be built once with Lake. No accepted dependency was kernel-replayed here. Lean 4.19.0 (6caaee842e94) compiled all fifteen new modules. Official lean4checker v4.19.0 (`e11f65c651edd58d68ba260015d2bfde5102cd7f`) replayed each corresponding object. Fresh imports checked 98 endpoint types and axiom sets, all contained in propext, Classical.choice and Quot.sound. Original stdout, timings, compressed objects, source hashes and exact declarations are under [evidence](evidence/receipt.json). All three stages exited zero for every listed proof. Those runs are separate from any main-tree integration gates.
+Base `24312e308a8bac32b6d3105f1531c98e688690c3`. The active tree's [accepted source record](../../../docs/VERIFICATION.md) covers the imports. The fresh environment required the 29 imported objects to be built once with Lake. No accepted dependency was kernel-replayed here. Lean 4.19.0 (6caaee842e94) compiled all sixteen new modules. Official lean4checker v4.19.0 (`e11f65c651edd58d68ba260015d2bfde5102cd7f`) replayed each corresponding object. Fresh imports checked 106 endpoint types and axiom sets, all contained in propext, Classical.choice and Quot.sound. Original stdout, timings, compressed objects, source hashes and exact declarations are under [evidence](evidence/receipt.json). All three stages exited zero for every listed proof. Those runs are separate from any main-tree integration gates.
 
 With the pinned Lean and checker, use the following from the repository root. The Lake command is unnecessary with matching prebuilt dependencies. Set CHECKER to the absolute path of the pinned checker. The replay script works in an isolated temporary directory and compares the imported declarations with the recorded axiom sets.
 
