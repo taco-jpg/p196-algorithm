@@ -8,4 +8,4 @@ One module/five endpoints compiled and officially replayed; independent source r
 Two interrupted drafts remain unverified; the final typed local-edge wrapper fixes the diagnosed delay.
 Unchanged public gate passed:1build/1fresh official replay/5axiom audits;44.143s/470000KiB.
 No numerical run, accepted seam, witness, general exclusion, or196 decision.
-Full statements: [report](../reports/N152EvenTails.md).
+Full statements: [report](../../../reports/boundaries/seam-period-152/even-terminal-bounds.md).

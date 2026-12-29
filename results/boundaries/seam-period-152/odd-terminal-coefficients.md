@@ -9,4 +9,4 @@ One module/six endpoints compiled and independently kernel-replayed under Lean4.
 Original source and failed elaboration history are preserved; public adaptation changes an import only.
 Unchanged public changed-files gate passed:1 build,1 fresh official kernel replay,6 endpoint audits;63.009s/469452KiB.
 No solver, realizing seam, decimal Lychrel witness, general exclusion, or decision of196 is supplied.
-Full statement and provenance: [report](../reports/N152OddTails.md).
+Full statement and provenance: [report](../../../reports/boundaries/seam-period-152/odd-terminal-coefficients.md).
