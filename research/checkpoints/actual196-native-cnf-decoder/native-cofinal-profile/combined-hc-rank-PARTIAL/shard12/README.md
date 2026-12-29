@@ -1,0 +1,1 @@
+Partial only: shard12 verifies complete dense old22 coverage and ordinary coverage checks1–7, 12 modules/19 endpoints. Cumulative152/175 modules and418 endpoints checked, final 23 modules pending. Original source custody a41b8f0f9798e7a8ad258d332b2ccea7b6997f2f.
