@@ -1,0 +1,104 @@
+import LiteralGrowthMergeControl
+namespace Fusion196.LiteralNormalizedBadAlias
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralFixedDepthImage Fusion196.LiteralThreeCopyBadWord
+open Fusion196.LiteralFullNormalizedMerge
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The graph's untrimmed one-copy profile has exactly the same
+original FiniteBad truth value as the normalized one-copy
+profile. Both are lifts of the same sufficiently long original
+finite source, and the positive exponent is irrelevant to BOTH
+original BadWord patterns. -/
+theorem anchored_normalized_bad_iff (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (j : Nat) :
+    FiniteBad ((capAt C j).word 1) ↔ FiniteBad ((normAt C j).word 1) := by
+  have hA := capAt_exact_lift C hp hs j 1
+  have hN := normAt_exact_lift C hp hs j 1
+  rw [←hA,hN]
+  exact finiteBad_positive_band_iff _ _ _ (1+gainStock C j) (by omega)
+
+theorem merged_positive_bad_equiv (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hm : normAdvance C=normAdvance D) (j : Nat) :
+    FiniteBad ((capAt C (j+1)).word 1) ↔ FiniteBad ((capAt D (j+1)).word 1) := by
+  rw [anchored_normalized_bad_iff C hc hsc,anchored_normalized_bad_iff D hd hsd,
+    merged_norm_future C D hm j]
+
+/-- At depth zero the second original forbidden pattern (0/11)
+is impossible for either 6 or 12. Thus exactly phase6 with all
+literal cap/center coefficients low is immediately bad. -/
+theorem stable_immediate_bad_iff (C : LimitCap) (hs : StableSix C) :
+    FiniteBad (C.word 1) ↔ C.symbol=6 ∧
+      (∀ a∈C.left,a≤9) ∧ (∀ a∈C.right.pairs,a≤9) ∧
+      (∀ a,C.right.center=some a→a≤9) := by
+  unfold FiniteBad LimitCap.word
+  rw [full_pred_positive_band _ _ _ 1 (by omega) (fun a=>a≤9),
+    full_pred_positive_band _ _ _ 1 (by omega) (fun a=>a=0∨a=11)]
+  constructor
+  · intro h
+    rcases h with h|h
+    · have hx := h.2.1
+      have h6 : C.symbol=6 := by rcases hs with h6|h12 <;> omega
+      exact ⟨h6,h.1,h.2.2.1,h.2.2.2⟩
+    · have hsym := h.2.2.1
+      rcases hs with hh|hh <;> omega
+  · intro h
+    exact Or.inl ⟨h.2.1,by rw [h.1]; decide,h.2.2.1,h.2.2.2⟩
+
+theorem foldl_all_low_zero (p : List Nat) (hp : ∀ a∈p,a≤9) :
+    p.foldl carryStep 0=0 := by
+  induction p with
+  | nil => rfl
+  | cons a p ih =>
+    have ha := hp a (by simp)
+    have hcarry : carryStep 0 a=0 := by unfold carryStep; omega
+    rw [List.foldl_cons,hcarry]
+    exact ih (fun b hb=>hp b (by simp [hb]))
+
+/-- Growth and either stable phase already exclude immediate
+original BadWord. This is a separate depth-zero arithmetic fact,
+not an inference backwards from a common future. -/
+theorem growth_immediate_not_bad (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1) : ¬FiniteBad (C.word 1) := by
+  intro hb
+  obtain ⟨h6,hl,_,_⟩ := (stable_immediate_bad_iff C hs).mp hb
+  have hclock := sample_overflow_left_clock C hp hs
+  rw [hg] at hclock
+  unfold leftClock at hclock
+  rw [h6] at hclock
+  change 1=C.left.reverse.foldl carryStep 0 at hclock
+  rw [foldl_all_low_zero _ (fun a ha=>hl a (List.mem_reverse.mp ha))] at hclock
+  omega
+
+/-- For genuine growth aliases, immediate original BadWord is
+also false on both sides. Thus ALL graph depths have identical
+BadWord truth values, including j=0, with the latter proved
+independently of the future merge. -/
+theorem growth_merged_all_bad_equiv (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hgC : sampleOverflow C=1) (hgD : sampleOverflow D=1)
+    (hm : normAdvance C=normAdvance D) (j : Nat) :
+    FiniteBad ((capAt C j).word 1) ↔ FiniteBad ((capAt D j).word 1) := by
+  cases j with
+  | zero =>
+    change FiniteBad (C.word 1) ↔ FiniteBad (D.word 1)
+    have h1 := growth_immediate_not_bad C hc hsc hgC
+    have h2 := growth_immediate_not_bad D hd hsd hgD
+    exact ⟨fun h=>False.elim (h1 h),fun h=>False.elim (h2 h)⟩
+  | succ j => exact merged_positive_bad_equiv C D hc hd hsc hsd hm j
+
+#print axioms anchored_normalized_bad_iff
+#print axioms merged_positive_bad_equiv
+#print axioms stable_immediate_bad_iff
+#print axioms foldl_all_low_zero
+#print axioms growth_immediate_not_bad
+#print axioms growth_merged_all_bad_equiv
+end Fusion196.LiteralNormalizedBadAlias

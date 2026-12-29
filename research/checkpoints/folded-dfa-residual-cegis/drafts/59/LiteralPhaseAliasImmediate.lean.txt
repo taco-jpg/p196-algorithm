@@ -1,0 +1,121 @@
+import LiteralPhaseAliasControls
+namespace Fusion196.LiteralPhaseAliasImmediate
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralPhaseSwapPhysical Fusion196.LiteralPhaseSwapClock Fusion196.LiteralPhaseSwapGraph
+open Fusion196.LiteralFullNormalizedMerge Fusion196.LiteralNormalizedBadAlias
+open Fusion196.LiteralPhaseAliasRows
+set_option autoImplicit false
+set_option Elab.async false
+
+def LeftMergeAt (p q : List Nat) (x : Nat) : Prop :=
+  leftClock p x=leftClock q x ∧ normLeftUpdate (p,x)=normLeftUpdate (q,x)
+
+def LowPairs (p : List Nat) : Prop := ∀ a∈p,a≤9
+def RightLow (s : Word) : Prop := LowPairs s.pairs ∧ ∀ a,s.center=some a→a≤9
+
+theorem growth_alias_is_merge (p q : List Nat) (x : Nat)
+    (h : LeftGrowthAliasAt p q x) : LeftMergeAt p q x :=
+  ⟨h.1.trans h.2.1.symm,h.2.2⟩
+
+/-- Exact general left merge at a chosen stable continuation
+phase: growth is not required for positive-depth equivalence,
+only equal original overflow and normalized next left state. -/
+theorem swapped_merge_at (A D R : LimitCap)
+    (hA : Physical (A.word 1)) (hD : Physical (D.word 1))
+    (hR : Physical (R.word 1)) (hsR : StableSix R)
+    (ha : LeftMergeAt A.left D.left R.symbol) :
+    Physical ((swapRight A R).word 1) ∧ Physical ((swapRight D R).word 1) ∧
+    normAdvance (swapRight A R)=normAdvance (swapRight D R) := by
+  have hpos : 0<R.symbol := by
+    change R.symbol=6∨R.symbol=12 at hsR
+    omega
+  let C := swapRight A R
+  let E := swapRight D R
+  have hc := (swap_right_physical_iff A R hA hR).mpr (Or.inr hpos)
+  have he := (swap_right_physical_iff D R hD hR).mpr (Or.inr hpos)
+  have hsc : StableSix C := hsR
+  have hse : StableSix E := hsR
+  have hgC := sample_overflow_left_clock C hc hsc
+  have hgE := sample_overflow_left_clock E he hse
+  change sampleOverflow C=leftClock A.left R.symbol at hgC
+  change sampleOverflow E=leftClock D.left R.symbol at hgE
+  have hg := hgC.trans (ha.1.trans hgE.symm)
+  have hlC := normAdvance_left_project C hc hsc
+  have hlE := normAdvance_left_project E he hse
+  change leftState (normAdvance C)=normLeftUpdate (A.left,R.symbol) at hlC
+  change leftState (normAdvance E)=normLeftUpdate (D.left,R.symbol) at hlE
+  have hleft := congrArg Prod.fst (hlC.trans (ha.2.trans hlE.symm))
+  exact ⟨hc,he,(full_normalized_alias_iff C E hc he hsc hse rfl rfl hg).mpr hleft⟩
+
+/-- Exact immediate predicate equality for a shared right.
+The left all-low status can matter ONLY at phase6 when the
+entire right continuation is low. -/
+theorem shared_right_immediate_equiv_iff (A D R : LimitCap)
+    (hs : StableSix R) :
+    (FiniteBad ((swapRight A R).word 1) ↔ FiniteBad ((swapRight D R).word 1)) ↔
+      (R.symbol=6 ∧ RightLow R.right → (LowPairs A.left ↔ LowPairs D.left)) := by
+  have hsA : StableSix (swapRight A R) := hs
+  have hsD : StableSix (swapRight D R) := hs
+  rw [stable_immediate_bad_iff _ hsA,stable_immediate_bad_iff _ hsD]
+  change ((R.symbol=6 ∧ LowPairs A.left ∧ RightLow R.right) ↔
+    (R.symbol=6 ∧ LowPairs D.left ∧ RightLow R.right)) ↔ _
+  constructor
+  · intro h hr
+    exact ⟨fun ha=>(h.mp ⟨hr.1,ha,hr.2⟩).2.1,fun hd=>(h.mpr ⟨hr.1,hd,hr.2⟩).2.1⟩
+  · intro h
+    exact ⟨fun ha=>⟨ha.1,(h ⟨ha.1,ha.2.2⟩).mp ha.2.1,ha.2.2⟩,
+      fun hd=>⟨hd.1,(h ⟨hd.1,hd.2.2⟩).mpr hd.2.1,hd.2.2⟩⟩
+
+/-- With an exact left merge at the chosen common right phase,
+ALL-depth outgoing equivalence is characterized EXACTLY by
+the depth-zero all-low compatibility condition. Positive depth
+does not need any additional premise. -/
+theorem swapped_merge_all_bad_iff (A D R : LimitCap)
+    (hA : Physical (A.word 1)) (hD : Physical (D.word 1))
+    (hR : Physical (R.word 1)) (hsR : StableSix R)
+    (ha : LeftMergeAt A.left D.left R.symbol) :
+    (∀ j, FiniteBad ((capAt (swapRight A R) j).word 1) ↔
+      FiniteBad ((capAt (swapRight D R) j).word 1)) ↔
+      (R.symbol=6 ∧ RightLow R.right → (LowPairs A.left ↔ LowPairs D.left)) := by
+  obtain ⟨hc,hd,hm⟩ := swapped_merge_at A D R hA hD hR hsR ha
+  constructor
+  · intro h
+    exact (shared_right_immediate_equiv_iff A D R hsR).mp (h 0)
+  · intro h j
+    cases j with
+    | zero => exact (shared_right_immediate_equiv_iff A D R hsR).mpr h
+    | succ j => exact merged_positive_bad_equiv _ _ hc hd hsR hsR hm j
+
+/-- Graph outgoing row equality for general exact left merges
+at both supplied phases, with one explicit initial all-low test.
+This is weaker than requiring BOTH phases to grow. -/
+theorem phase_outgoing_merge_both (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d d' : Nat)
+    (ha6 : LeftMergeAt (capAt C d).left (capAt C d').left 6)
+    (ha12 : LeftMergeAt (capAt C d).left (capAt C d').left 12)
+    (hzero : LowPairs (capAt C d).left ↔ LowPairs (capAt C d').left) :
+    ∀ e j, FiniteBad ((phaseFuture C d e j).word 1) ↔
+      FiniteBad ((phaseFuture C d' e j).word 1) := by
+  intro e j
+  have hA := capAt_physical_stable C hp hs d
+  have hD := capAt_physical_stable C hp hs d'
+  have hR := capAt_physical_stable C hp hs e
+  have hmerge : LeftMergeAt (capAt C d).left (capAt C d').left (capAt C e).symbol := by
+    have he := hR.2
+    change (capAt C e).symbol=6∨(capAt C e).symbol=12 at he
+    rcases he with h6|h12
+    · rwa [h6]
+    · rwa [h12]
+  rw [←phase_future_eq C hp hs d e j,←phase_future_eq C hp hs d' e j]
+  exact (swapped_merge_all_bad_iff _ _ _ hA.1 hD.1 hR.1 hR.2 hmerge).mpr (fun _=>hzero) j
+
+#print axioms growth_alias_is_merge
+#print axioms swapped_merge_at
+#print axioms shared_right_immediate_equiv_iff
+#print axioms swapped_merge_all_bad_iff
+#print axioms phase_outgoing_merge_both
+end Fusion196.LiteralPhaseAliasImmediate
