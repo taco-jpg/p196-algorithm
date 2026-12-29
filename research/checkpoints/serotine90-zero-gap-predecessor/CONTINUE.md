@@ -1,9 +1,11 @@
-# CP527 recovery
+# CP528 recovery
 
-P196 remains OPEN. Frozen additional31 modules/54 distinct endpoints are accepted; newest GrowingZeroLowNineTail has receiptb318c845 和 complete carrier92399c90. Main94 means modules; epsilon21/39 unchanged. Reuse accepted provider objects 和 successful stages.
+P196 remains OPEN. Frozen acceptance is35 additional modules/65 distinct endpoints, with66 reported entries; overlay76. Four new G7 modules 和11 endpoints are fully checked. Main94 modules 和 epsilon21/39 remain unchanged.
 
-The frozen active attempt is g7-local-fifth-private-name-context-fixed-v4, plan4211efaf, selected source4e18629e, unchanged auditdaa1b3bc. Recover its existing RESULT.json before any duplicate native call. Its exact one-line import predecessor actually failed with missing mkPrivateNameCore 和 cleared h; the selected version inlines the pinned Name formula 和 preserves hOriginal. All15 theorem headers remain unchanged, peeracea8cdf11/11. A later collected result can supersede only this active status; preserve earlier failure history.
+Recover the existing GlobalLow audit-only attempt global-low-namespace-full-audit-only-v2 from its RESULT.json. The source compile 和 official checker already passed against source4042864b/object98746c99. Never repeat them. Selected audit e8a9bba9 adds only the required namespace. Plan0d579d94 和 independently reviewed driver68faf60f bind the original successful stages. Accept only a completed full audit. A later continuation may supersede the frozen RUNNING status.
 
-The corrected dual-nine hosted packetb8ec8ad3 is SUPPRESSED_ALREADY_ACCEPTED_TARGET; never activate it. Current Lean source/audit checks still use trust1 only for previously accepted imports; the official same-object checker remains unchanged, with180CPU/210wall/8GiB gates. Original G15 UNKNOWN stays unknown.
+The next actual G7 chain is GlobalActual→compact sixth candidates→SevenExcluded, using the existing source packets 和 accepted original22 providers. Preserve original23, whole parent conclusions, SAME rows/maps/widths/witnesses 和 the literal next-palindrome hypothesis. No D4/D5/D6 or earliest-hit assumption may be introduced.
 
-Current pending original22/global23 G7 chain is in pending524. G9/G10/G11 complete new sources 和 peers are in ARTIFACTS527.json. No source-only candidate receives proof credit before all gates. Whole original parent conclusions, SAME witnesses 和 exact arithmetic maps are mandatory. Native admission 和 research continue after this checkpoint.
+Use the three exact native528 carriers 和 RECOVERY.json. Do not replay accepted providers, activate suppressed hosted fallbacks, or infer a Lean result from the storage-interrupted STARTED receipt. Preserve both that UNKNOWN 和 the subsequent observed source error. Native stages retain180CPU/210wall/8GiB limits 和 only propext/Classical.choice/Quot.sound.
+
+G9/G10/G11 source-only packets 和 focused peers are preserved in ARTIFACTS528.json. Root797 donor custody still requires exact identities; the located FutureEntry is source-only. Original queue row82f2552a is authenticated public custody. Continue substantive mathematics 和 native admission after checkpoint publication.
