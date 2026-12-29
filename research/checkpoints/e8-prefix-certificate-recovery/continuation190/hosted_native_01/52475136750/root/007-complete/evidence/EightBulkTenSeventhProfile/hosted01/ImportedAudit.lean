@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkTenSeventhProfile
+#check NeutralNineCap.EightBulkTenSeventhProfile.returning_phase_nine_ten_seventh_profile
+#print axioms NeutralNineCap.EightBulkTenSeventhProfile.returning_phase_nine_ten_seventh_profile
