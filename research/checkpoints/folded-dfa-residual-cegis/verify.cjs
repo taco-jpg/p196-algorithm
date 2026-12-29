@@ -239,7 +239,7 @@ function main(args,readFile,report) {
     } else report("Requested tables refuted");
   }
 }
-module.exports={encode,marks,replay,main};
+module.exports={encode,marks,replay,main,ensure,loopCheck,real,plus,pal,folded};
 if (require.main===module) {
   const fs=require("node:fs"), path=require("node:path");
   main(process.argv.slice(2),f=>fs.readFileSync(path.join(__dirname,f),"utf8"),console.log);

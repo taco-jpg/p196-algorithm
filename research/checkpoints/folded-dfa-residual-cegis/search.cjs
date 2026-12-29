@@ -264,7 +264,7 @@ function run({limit=128,actual=126,cap=30000,lines=""}={}) {
 // Cofinal search. In a reachable finite graph, trim vertices of indegree
 // zero repeatedly. Every remaining vertex has a reachable cycle upstream.
 // If the cap intervenes, use the reached subgraph for negative evidence only.
-function core(starts,visit,cap,unit=false) {
+function core(starts,visit,cap,unit=false,prime=false) {
   const key=[], index=new Map(), parent=[], labels=[];
   function add(id,i,x) {
     if (index.has(id)) return;
@@ -273,6 +273,21 @@ function core(starts,visit,cap,unit=false) {
   }
   for (const root of starts) add(root,-1,-1);
   let truncated=false;
+  if (prime) {
+    // Seed a breadth-first graph by constant-letter rays at both initial
+    // carries. This prioritizes recurrent product nodes before hitting a cap.
+    for (let x=1;x<=18;x++) {
+      const seen=new Set(starts);
+      for (const id of seen) {
+        visit(id,(to,z)=>{
+          if (z!==x || seen.has(to)) return;
+          if (key.length>=cap && !index.has(to)) { truncated=true; return; }
+          add(to,index.get(id),x); seen.add(to);
+        });
+      }
+    }
+  }
+
   for (let i=0;i<key.length;i++) {
     visit(key[i],(to,x)=>{
       if (key.length<cap) add(to,i,x);
@@ -331,7 +346,7 @@ function core(starts,visit,cap,unit=false) {
   }
   return {key,deg,pump,maxFinite,truncated};
 }
-function graphs(M,cap,unit=false) {
+function graphs(M,cap,unit=false,prime=false) {
   const D=M.rows, n=D.length;
   // Low and exceptional monitors, with no transitions out of the dead language.
   const safe=core([0],(id,emit)=>{
@@ -347,14 +362,14 @@ function graphs(M,cap,unit=false) {
   const product=core([0,n*n],(id,emit)=>{
     const s=Math.floor(id/(n*n)), a=Math.floor(id/n)%n, b=id%n;
     for (const [x,y,t] of graph.edge[s]) emit((t*n+D[a][x])*n+D[b][y],x);
-  },cap,unit);
+  },cap,unit,prime);
   return {safe,product};
 }
 function longWord([pre,loop,post],c,pairs) {
   return pre+loop.repeat(Math.max(1,Math.ceil((pairs-pre.length-post.length)/loop.length)))+post+slot(c);
 }
-function lateConflict(M,positives,first,pairs,cap) {
-  const {safe,product}=graphs(M,cap);
+function lateConflict(M,positives,first,pairs,cap,prime=false) {
+  const {safe,product}=graphs(M,cap,false,prime);
   const n=M.rows.length, m=11*n;
   const ban=Array(m), pending=Array.from({length:m},()=>[]);
   const from=new Int32Array(m).fill(-1), via=new Int32Array(m);
@@ -492,4 +507,4 @@ function survey(lines,cap=4096,from=2,until=Infinity) {
   return data;
 }
 
-module.exports={run,late,restore,compareGraph,cover,survey};
+module.exports={run,late,restore,compareGraph,cover,survey,conflict,lateConflict,forwards,pair,step,end,bad,Learner};
