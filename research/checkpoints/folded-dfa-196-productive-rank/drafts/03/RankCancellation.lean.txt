@@ -1,0 +1,412 @@
+import ProductiveRank
+import UniversalProfiles
+
+/-!
+A finite local cancellation criterion for the original 196 question.
+The rank on factors is bounded. Each test word has its own arbitrary
+marking of the cuts. Only strict interior cuts with a long left reserve
+can supply a cancellation. The reserve is then discarded, so one can
+reuse the same edit anywhere, even across different arithmetic rows.
+
+This is an equivalence. The universal existence of conflicts is open.
+-/
+namespace Fusion196.RankCancellation
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation Fusion196.ProductiveRank
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 8000
+set_option maxHeartbeats 2500000
+
+variable {N : Nat} {M : DFA N}
+
+def depth (b : Nat) : Nat → Nat
+  | 0 => 0
+  | n+1 => 2 * depth b n + 2*b + 1
+
+structure Scheme where
+  cap : Nat
+  colors : Nat
+  rank : Block → Nat
+  mark : Block → Block → Fin colors
+  bound : ∀ u, rank u ≤ cap
+  mono : ∀ {u v}, Occurs u v → rank v ≤ rank u
+
+def Scheme.limit (s : Scheme) := depth s.colors (s.cap+1)
+
+/-- A witness at A u | x | z only supplies a cancellation at u.
+The marks are consulted on two prefixes of one test word. -/
+inductive Eqv (s : Scheme) : Block → Block → Prop
+  | refl (w : Block) : Eqv s w w
+  | erase (a u x z : Block) (hx : 0 < x.length)
+      (hl : u.length < a.length)
+      (hw : (a ++ u ++ x ++ z).length ≤ s.limit)
+      (hr : s.rank (a ++ u) = s.rank u)
+      (he : s.mark (a ++ u ++ x ++ z) (a ++ u) =
+        s.mark (a ++ u ++ x ++ z) (a ++ u ++ x)) :
+      Eqv s (u ++ x) u
+  | symm {u v : Block} : Eqv s u v → Eqv s v u
+  | trans {u v w : Block} : Eqv s u v → Eqv s v w → Eqv s u w
+  | under (p q : Block) {u v : Block} : Eqv s u v → Eqv s (p ++ u ++ q) (p ++ v ++ q)
+
+private theorem maxRank (M : DFA N) (u : Block) :
+    ∃ d, d ≤ N ∧ RankGE M u d ∧ ∀ k, RankGE M u k → k ≤ d := by
+  have h : ∀ n : Nat, ∃ d, d ≤ n ∧ RankGE M u d ∧ ∀ k, k ≤ n → RankGE M u k → k ≤ d := by
+    intro n
+    induction n with
+    | zero =>
+      exact ⟨0,Nat.le_refl _,⟨fun _ => M.start,fun i => Fin.elim0 i⟩,fun _ h _ => h⟩
+    | succ n ih =>
+      by_cases ht : RankGE M u (n+1)
+      · exact ⟨n+1,Nat.le_refl _,ht,fun _ h _ => h⟩
+      obtain ⟨d,hd,hf,hg⟩ := ih
+      refine ⟨d,by omega,hf,?_⟩
+      intro k hk hr
+      by_cases he : k = n+1
+      · subst k
+        exact False.elim (ht hr)
+      exact hg k (by omega) hr
+  obtain ⟨d,hd,hf,hg⟩ := h N
+  exact ⟨d,hd,hf,fun k hk => hg k (rank_bound hk) hk⟩
+
+private theorem image_surj {a u : Block} {d : Nat}
+    (hl : RankGE M (a ++ u) d) (hu : ¬ RankGE M u (d+1))
+    (q : Fin N) : ∃ r, M.run r (a ++ u) = M.run q u := by
+  obtain ⟨f,hf⟩ := hl
+  let g : Fin d → Fin N := fun i => M.run (f i) a
+  have hv : ∀ i, M.run (g i) u = M.run (f i) (a ++ u) :=
+    fun i => (DFA.run_append M (f i) a u).symm
+  have hi : ∀ i j, M.run (g i) u = M.run (g j) u → i = j := by
+    intro i j he
+    apply hf
+    rw [hv,hv] at he
+    exact he
+  obtain ⟨i,he⟩ := covers hu g hi q
+  exact ⟨f i,(he.trans (hv i)).symm⟩
+
+/-- Extract honest mark and rank data from the original table. -/
+theorem table_scheme (M : DFA N) :
+    ∃ s : Scheme, ∀ u v, Eqv s u v → ∀ q, M.run q u = M.run q v := by
+  let r := fun w => Classical.choose (maxRank M w)
+  have hr := fun w => Classical.choose_spec (maxRank M w)
+  obtain ⟨fs,hfs⟩ := UniversalProfiles.listed_functions
+    (UniversalProfiles.listed_fin N) (UniversalProfiles.listed_fin N) M.start
+  have codes : ∀ w : Block, ∃ i : Fin fs.length, fs.get i = fun q => M.run q w :=
+    fun w => List.get_of_mem (hfs _)
+  let c := fun w => Classical.choose (codes w)
+  have hcode (w : Block) : fs.get (c w) = fun q => M.run q w :=
+    Classical.choose_spec (codes w)
+  let s : Scheme := {
+    cap := N
+    colors := fs.length
+    rank := r
+    mark := fun _ w => c w
+    bound := fun u => (hr u).1
+    mono := fun {u v} h => (hr u).2.2 _ (rank_factor h (hr v).2.1) }
+  refine ⟨s,?_⟩
+  intro u v h
+  induction h with
+  | refl => exact fun _ => rfl
+  | symm _ ih => exact fun p => (ih p).symm
+  | trans _ _ ih ij => exact fun p => (ih p).trans (ij p)
+  | under p q _ ih =>
+    intro b
+    simp only [DFA.run_append]
+    rw [ih]
+  | erase a u x z _ _ _ he hc =>
+    intro p
+    change r (a ++ u) = r u at he
+    change c (a ++ u) = c (a ++ u ++ x) at hc
+    have hu : ¬ RankGE M u (r (a ++ u) + 1) := by
+      intro hbad
+      have hle : r (a ++ u) + 1 ≤ r u := (hr u).2.2 _ hbad
+      omega
+    obtain ⟨q,hq⟩ := image_surj (M := M) (a := a) (u := u)
+      (d := r (a ++ u)) (hr (a ++ u)).2.1 hu p
+    have heq := congrArg (fun i => fs.get i q) hc
+    change fs.get (c (a ++ u)) q = fs.get (c (a ++ u ++ x)) q at heq
+    rw [hcode,hcode] at heq
+    change M.run q (a ++ u) = M.run q (a ++ u ++ x) at heq
+    rw [DFA.run_append M q (a ++ u) x,hq] at heq
+    rw [DFA.run_append]
+    exact heq.symm
+
+def Good (w : Block) : Prop := ∀ a ∈ w, a < 19
+
+theorem good_app (x y : Block) : Good (x ++ y) ↔ Good x ∧ Good y := by
+  constructor
+  · intro h
+    exact ⟨fun a ha => h a (List.mem_append.mpr (Or.inl ha)),
+      fun a ha => h a (List.mem_append.mpr (Or.inr ha))⟩
+  · intro h a ha
+    exact (List.mem_append.mp ha).elim (h.1 a) (h.2 a)
+
+def Smaller (s : Scheme) (w : Block) : Prop :=
+  ∃ v : Block, v.length < w.length ∧ Good v ∧ Eqv s w v
+
+private theorem smaller_under {s : Scheme} (a z : Block) {m : Block}
+    (ha : Good a) (hz : Good z) (h : Smaller s m) : Smaller s (a ++ m ++ z) := by
+  obtain ⟨v,hl,hv,he⟩ := h
+  refine ⟨a ++ v ++ z,?_,?_,.under a z he⟩
+  · simp only [List.length_append]
+    omega
+  · exact (good_app _ _).mpr ⟨(good_app _ _).mpr ⟨ha,hv⟩,hz⟩
+
+private theorem pair {b : Nat} (f : Fin (b+1) → Fin b) :
+    ∃ i j : Fin (b+1), i.val < j.val ∧ f i = f j := by
+  apply Classical.byContradiction
+  intro hn
+  have hle := fin_injective_le _ _ f (by
+    intro i j he
+    have hi : ¬ i.val < j.val := fun h => hn ⟨i,j,h,he⟩
+    have hj : ¬ j.val < i.val := fun h => hn ⟨j,i,h,he.symm⟩
+    exact Fin.ext (by omega))
+  omega
+
+private theorem split_at (w : Block) (n : Nat) (hn : n ≤ w.length) :
+    ∃ a z : Block, w = a ++ z ∧ a.length = n := by
+  exact ⟨w.take n,w.drop n,(List.take_append_drop _ _).symm,
+    by rw [List.length_take,Nat.min_eq_left hn]⟩
+
+theorem plateau (s : Scheme) (a m z : Block) (hgood : Good (a ++ m ++ z))
+    (ha : m.length + s.colors < a.length) (hz : z.length = s.colors)
+    (hw : (a ++ m ++ z).length ≤ s.limit)
+    (hr : s.rank (a ++ m ++ z) = s.rank m) : Smaller s (a ++ m ++ z) := by
+  let f : Fin (s.colors+1) → Fin s.colors :=
+    fun i => s.mark (a ++ m ++ z) (a ++ (m ++ z.take i.val))
+  obtain ⟨i,j,hij,he⟩ := pair f
+  obtain ⟨v,t,hvt,hv⟩ := split_at z j.val (by omega)
+  obtain ⟨u,x,hux,hu⟩ := split_at v i.val (by omega)
+  have hzi : z.take i.val = u := by
+    rw [hvt,hux,List.append_assoc,← hu,List.take_left]
+  have hzj : z.take j.val = u ++ x := by
+    rw [hvt,← hv,List.take_left,hux]
+  have heq : a ++ m ++ z = a ++ (m ++ u) ++ x ++ t := by
+    simp only [hvt,hux,List.append_assoc]
+  have h1 : Occurs (a ++ (m ++ u)) (a ++ m ++ z) :=
+    ⟨[],x ++ t,by simp only [hvt,hux,List.nil_append,List.append_assoc]⟩
+  have h2 : Occurs (m ++ u) (a ++ (m ++ u)) := ⟨a,[],by simp⟩
+  have h3 : Occurs m (m ++ u) := ⟨[],u,by simp⟩
+  have hr' : s.rank (a ++ (m ++ u)) = s.rank (m ++ u) := by
+    have h₁ := s.mono h1
+    have h₂ := s.mono h2
+    have h₃ := s.mono h3
+    omega
+  change s.mark (a ++ m ++ z) (a ++ (m ++ z.take i.val)) =
+    s.mark (a ++ m ++ z) (a ++ (m ++ z.take j.val)) at he
+  rw [hzi,hzj,heq,← List.append_assoc m u x,← List.append_assoc a (m ++ u) x] at he
+  have hx : 0 < x.length := by
+    rw [hux,List.length_append] at hv
+    omega
+  have hs := Eqv.erase (s := s) a (m ++ u) x t hx
+    (by rw [List.length_append]; omega) (by rw [← heq]; exact hw) hr' he
+  rw [heq] at hgood ⊢
+  refine ⟨a ++ (m ++ u) ++ t,?_,?_,?_⟩
+  · simp only [List.length_append]
+    omega
+  · simp only [good_app] at hgood ⊢
+    exact ⟨hgood.1.1,hgood.2⟩
+  · simpa only [List.append_assoc] using Eqv.under a t hs
+
+theorem shorten_exact (s : Scheme) (n : Nat) (w : Block)
+    (hgood : Good w) (hw : w.length = depth s.colors n) (hc : w.length ≤ s.limit)
+    (hr : s.cap < s.rank w + n) : Smaller s w := by
+  induction n generalizing w with
+  | zero =>
+    have := s.bound w
+    omega
+  | succ n ih =>
+    rw [depth] at hw
+    obtain ⟨a,v,hav,ha⟩ := split_at w (depth s.colors n + s.colors + 1) (by omega)
+    have hlen := congrArg List.length hav
+    rw [List.length_append] at hlen
+    obtain ⟨m,z,hmz,hm⟩ := split_at v (depth s.colors n) (by omega)
+    have hlen' := congrArg List.length hmz
+    rw [List.length_append] at hlen'
+    rw [hav,hmz,← List.append_assoc] at hr hgood hc ⊢
+    have hle := s.mono (u := m) (v := a ++ m ++ z) ⟨a,z,rfl⟩
+    by_cases he : s.rank (a ++ m ++ z) = s.rank m
+    · exact plateau s a m z hgood (by omega) (by omega) hc he
+    · simp only [good_app] at hgood
+      simp only [List.length_append] at hc
+      exact smaller_under a z hgood.1.1 hgood.2
+        (ih m hgood.1.2 hm (by omega) (by omega))
+
+theorem shorten (s : Scheme) (w : Block) (hw : Good w) (hl : s.limit ≤ w.length) :
+    Smaller s w := by
+  obtain ⟨u,z,rfl,hu⟩ := split_at w s.limit hl
+  obtain ⟨hg,hz⟩ := (good_app _ _).mp hw
+  have h := shorten_exact s (s.cap+1) u hg hu (Nat.le_of_eq hu) (by omega)
+  simpa only [List.nil_append] using smaller_under [] z (by simp [Good]) hz h
+
+theorem reduce (s : Scheme) (w : Block) (hw : Good w) :
+    ∃ v : Block, v.length ≤ s.limit ∧ Good v ∧ Eqv s w v := by
+  have aux : ∀ n, ∀ u : Block, u.length ≤ n → Good u →
+      ∃ v : Block, v.length ≤ s.limit ∧ Good v ∧ Eqv s u v := by
+    intro n
+    induction n with
+    | zero =>
+      intro u hl hg
+      exact ⟨u,by omega,hg,.refl u⟩
+    | succ n ih =>
+      intro u hl hg
+      by_cases h : u.length ≤ s.limit
+      · exact ⟨u,h,hg,.refl u⟩
+      obtain ⟨v,hv,gg,he⟩ := shorten s u hg (by omega)
+      obtain ⟨z,hz,gz,hr⟩ := ih v (by omega) gg
+      exact ⟨z,hz,gz,.trans he hr⟩
+  exact aux w.length w (Nat.le_refl _) hw
+
+def bank : Nat → List Block
+  | 0 => [[]]
+  | n+1 => [] :: (List.range 19).flatMap (fun a => (bank n).map (fun w => a :: w))
+
+theorem in_bank (n : Nat) (w : Block) : w ∈ bank n ↔ w.length ≤ n ∧ Good w := by
+  induction n generalizing w with
+  | zero =>
+    cases w <;> simp [bank,Good]
+  | succ n ih =>
+    cases w with
+    | nil => simp [bank,Good]
+    | cons a w =>
+      constructor
+      · intro h
+        rw [bank] at h
+        have hr := (List.mem_cons.mp h).resolve_left (by simp)
+        obtain ⟨b,hb,ht⟩ := List.mem_flatMap.mp hr
+        obtain ⟨v,hv,he⟩ := List.mem_map.mp ht
+        change b :: v = a :: w at he
+        cases he
+        obtain ⟨hl,hg⟩ := (ih _).mp hv
+        exact ⟨Nat.succ_le_succ hl,fun x hx => by
+          rcases List.mem_cons.mp hx with rfl | hm
+          · exact List.mem_range.mp hb
+          · exact hg x hm⟩
+      · intro h
+        have hb := h.2 a List.mem_cons_self
+        have hv : w ∈ bank n := (ih _).mpr ⟨Nat.le_of_succ_le_succ h.1,
+          fun b hm => h.2 b (List.mem_cons_of_mem a hm)⟩
+        rw [bank]
+        exact List.mem_cons_of_mem _ (List.mem_flatMap.mpr
+          ⟨a,List.mem_range.mpr hb,List.mem_map.mpr ⟨w,hv,rfl⟩⟩)
+
+/-- A machine of representatives need only recognize a refinement of Eqv.
+States with identical represented words may coexist. -/
+theorem observer (s : Scheme) : ∃ n, ∃ M : DFA n, ∀ u v : Block, Good u → Good v →
+    M.run M.start u = M.run M.start v → Eqv s u v := by
+  let states := [] :: bank s.limit
+  let read : Fin states.length → Block := states.get
+  have valid (i : Fin states.length) : Good (read i) := by
+    have hi : read i ∈ [] :: bank s.limit := List.get_mem states i
+    rcases List.mem_cons.mp hi with he | hm
+    · rw [he]
+      simp [Good]
+    · exact ((in_bank s.limit _).mp hm).2
+  have step (i : Fin states.length) (a : Nat) (ha : a < 19) :
+      ∃ j, Eqv s (read i ++ [a]) (read j) := by
+    have hga : Good [a] := by simpa [Good] using ha
+    obtain ⟨v,hl,hg,he⟩ := reduce s _ ((good_app _ _).mpr ⟨valid i,hga⟩)
+    obtain ⟨j,hj⟩ := List.get_of_mem
+      (show v ∈ states from List.mem_cons_of_mem _ ((in_bank _ _).mpr ⟨hl,hg⟩))
+    exact ⟨j,by change Eqv s _ (states.get j); rwa [hj]⟩
+  let M : DFA states.length := {
+    positive := Nat.succ_pos _
+    step := fun i a => if ha : a < 19 then Classical.choose (step i a ha) else i
+    final := fun _ _ => false }
+  have move (i : Fin states.length) (a : Nat) (ha : a < 19) :
+      Eqv s (read i ++ [a]) (read (M.step i a)) := by
+    dsimp only [M]
+    rw [dif_pos ha]
+    exact Classical.choose_spec (step i a ha)
+  have go (w : Block) (hw : Good w) (i : Fin states.length) :
+      Eqv s (read i ++ w) (read (M.run i w)) := by
+    induction w generalizing i with
+    | nil => simpa using Eqv.refl (s := s) (read i)
+    | cons a w ih =>
+      have he := Eqv.under [] w (move i a (hw a List.mem_cons_self))
+      have hz := ih (fun b hb => hw b (List.mem_cons_of_mem a hb)) (M.step i a)
+      simpa only [List.nil_append,List.append_assoc,List.cons_append,DFA.run_cons] using
+        Eqv.trans he hz
+  have start : read M.start = [] := rfl
+  refine ⟨_,M,?_⟩
+  intro u v hu hv he
+  have h1 := go u hu M.start
+  have h2 := go v hv M.start
+  rw [he,start,List.nil_append] at h1
+  rw [start,List.nil_append] at h2
+  exact .trans h1 (.symm h2)
+
+inductive Reach (s : Scheme) : Word → Prop
+  | init : Reach s ⟨[7],some 18⟩
+  | alter {u v : Word} : Reach s u → Eqv s u.pairs v.pairs → u.center = v.center → Reach s v
+  | next (L : Nat) (q : Nat → Nat) : Reach s (foldPrefix L q) → Admissible L q →
+      Reach s (foldPrefix (nextWidth q L) (nextColumns q L))
+
+def Clash (s : Scheme) : Prop :=
+  ∃ L q, Admissible L q ∧ BadWord L q ∧ Reach s (foldPrefix L q)
+
+theorem no_clash_of_certificate (hc : Closed M) (hs : Safe M)
+    (hi : M.accepts ⟨[7],some 18⟩) : ∃ s, ¬ Clash s := by
+  obtain ⟨s,h⟩ := table_scheme M
+  have acc : ∀ w, Reach s w → M.accepts w := by
+    intro w hw
+    induction hw with
+    | init => exact hi
+    | next L q _ ha ih => exact hc L q ha ih
+    | alter _ he hz ih =>
+      unfold DFA.accepts at ih ⊢
+      rwa [← h _ _ he M.start,← hz]
+  refine ⟨s,?_⟩
+  intro hh
+  obtain ⟨L,q,ha,hb,hr⟩ := hh
+  exact hs L q ha (acc _ hr) hb
+
+theorem certificate_of_no_clash (s : Scheme) (h : ¬ Clash s) :
+    ∃ n, ∃ M : DFA n, Closed M ∧ Safe M ∧ M.accepts ⟨[7],some 18⟩ := by
+  obtain ⟨n,M,ho⟩ := observer s
+  have transportWord (u v : Word) (hu : Good u.pairs) (hv : Good v.pairs)
+      (he : cell M u = cell M v) (hr : Reach s u) : Reach s v :=
+    .alter hr (ho _ _ hu hv (congrArg Prod.fst he)) (congrArg Prod.snd he)
+  have lift : ∀ c, Forced M c → ∃ w : Word, Good w.pairs ∧ Reach s w ∧ c = cell M w := by
+    intro c hforce
+    induction hforce with
+    | seedCell => exact ⟨seed,by simp [Good,seed],.init,rfl⟩
+    | next _ hedge ih =>
+      obtain ⟨w,hg,hr,he⟩ := ih
+      obtain ⟨L,q,ha,hin,hout⟩ := hedge
+      have hw := transportWord w (foldPrefix L q) hg (UniversalProfiles.fold_bounded ha)
+        (he.symm.trans hin) hr
+      exact ⟨_,UniversalProfiles.fold_bounded (NormalizationBridge.admissible_next q L ha),
+        .next L q hw ha,hout⟩
+  have hs : ∀ c, Forced M c → ¬ Forbidden M c := by
+    intro c hc hf
+    obtain ⟨w,hg,hr,he⟩ := lift c hc
+    obtain ⟨L,q,ha,hb,hin⟩ := hf
+    exact h ⟨L,q,ha,hb,transportWord w _ hg (UniversalProfiles.fold_bounded ha) (he.symm.trans hin) hr⟩
+  obtain ⟨mask,hsafe,hc,hi⟩ := (completion_iff M).2 hs
+  exact ⟨n,setFinal M mask,hc,hsafe,hi⟩
+
+theorem no_finite_dfa_196_iff_local_cancellation :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M →
+      ¬ M.accepts ⟨[7],some 18⟩) ↔ ∀ s : Scheme, Clash s := by
+  constructor
+  · intro h s
+    apply Classical.byContradiction
+    intro hg
+    obtain ⟨n,M,hc,hs,hi⟩ := certificate_of_no_clash s hg
+    exact h n M hc hs hi
+  · intro h n M hc hs hi
+    obtain ⟨s,hn⟩ := no_clash_of_certificate hc hs hi
+    exact hn (h s)
+
+#print axioms table_scheme
+#print axioms plateau
+#print axioms shorten_exact
+#print axioms shorten
+#print axioms reduce
+#print axioms observer
+#print axioms no_clash_of_certificate
+#print axioms certificate_of_no_clash
+#print axioms no_finite_dfa_196_iff_local_cancellation
+end Fusion196.RankCancellation
