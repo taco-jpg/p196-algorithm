@@ -42,3 +42,16 @@ Indeed the two port sums have values 100 C and C because the two extreme ports o
 * `no_lower_zero_state` excludes (0,1,0,0,0). The left adjacent column would emit a low 9, incompatible with the allowed parent coefficients implied by the two zero ports. The first cut has a nonzero initial delay.
 
 All three new endpoints passed [compile, default replay, full imported audit](logs/GrowingProfilePorts-01) in 6.686, 4.681 and 1.782 seconds. The initial [EvenGrowingCenter application](logs/EvenGrowingCenter-01) returned −9 at 176.149 seconds with empty stdout and no object. Its first attempt is included solely as a failed revision. No cause for the termination is inferred.
+
+## Extension 4. The growing predecessor of an even-width terminal row
+
+[EvenGrowingCenter](P196/Direct196Overflow/EvenGrowingCenter.lean.txt) and [EvenCenterOrbit](P196/Direct196Overflow/EvenCenterOrbit.lean.txt) prove a restriction at every width. Given t≥2, supply the actual canonical u,p,d at t−2,t−1,t of widths 2k+1, 2k+2, 2k+2. Assume the final addition overflows and reaches a palindrome. All earlier modes follow from those literal widths. The theorem `actual196_even_center` retains the complete growing map into q = columnSum p (2k+2) and the 121 divisibility at t. Exactly the following necessary alternatives remain, with indices counted from the units digit.
+
+| d(k), d(k+1) | Parent coefficients |
+|---|---|
+| 0,0 | q(k) = 0 or 9 |
+| 6,5 | q(k−1) = 10 and q(k) = 5 |
+
+In particular the orientation 5,6 and the alternative q(k−1),q(k)=15,5 are both excluded. This applies to both A and B with the indicated earlier widths. The unrefined same-width older case is separate. The two central ports agree by the checked binary quotient symmetry. The older center has an even coefficient and shares the adjacent reflected digit. The two excluded configurations give exactly the two impossible states in Extension 3.
+
+The [first attempt](logs/EvenGrowingCenter-01) was killed, and the [second](logs/EvenGrowingCenter-02) failed on two arithmetic implications missing the old emitted-digit bound. Both exact failures are preserved. The explicit output bounds and an arithmetic split were then added. [Four endpoints](logs/EvenGrowingCenter-03) passed strict compile, same-object replay and imported audit in 24.959, 16.225 and 2.553 seconds. [Two ordinary endpoints](logs/EvenCenterOrbit-01) passed in 13.259, 4.661 and 20.764 seconds. All six use only the three standard axioms. No old proof was rerun.
