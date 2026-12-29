@@ -1,0 +1,108 @@
+import OddPacking
+
+/-! Complete the free odd path against the original rec0 eight-step
+edges. The same phase-zero frame and the same 239 to 0 seam are required.
+All recurrence conclusions use the original cycle_seed theorem. -/
+namespace OddReturn
+open Agent120.Neutral LatticeBand P8UniversalPump Rec0Rotation W20Spatial
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 600000
+set_option maxRecDepth 4000
+
+def whenAt (j i : Nat) : Time := ⟨(8*j+i)%240,Nat.mod_lt _ (by decide)⟩
+
+private theorem when_tick (j i : Nat) : tick (whenAt j i) = whenAt j (i+1) := by
+  apply Fin.ext
+  simp only [tick,whenAt]
+  omega
+
+private theorem when_next (j : Nat) : whenAt j 8 = whenAt (j+1) 0 := by
+  apply Fin.ext
+  simp only [whenAt]
+  omega
+
+/-- Inputs are only half-rows up to the common spatial cut. -/
+structure Border (p : Profile) (E : Nat → Nat → List Nat) (D : Nat → List Nat) : Prop where
+  loop : D 30 = D 0
+  first : ∀ j, j < 30 → E j 0 = rp (tile 0) 1 ++ D j
+  last : ∀ j, j < 30 → E j 8 = rp (tile 0) (1+gain j) ++ D (j+1)
+  edges : ∀ j, j < 30 → ∀ i, i < 8 →
+    Outer (whenAt j i).val (phaseIter 0 i) (p (whenAt j i)) (E j i) (E j (i+1))
+
+def snoc (E : Nat → Nat → List Nat) (x : Column) (j i : Nat) : List Nat :=
+  E j i ++ [x (whenAt j i)]
+def addOne (D : Nat → List Nat) (x : Column) (j : Nat) : List Nat :=
+  D j ++ [x (whenAt j 0)]
+
+theorem border_link (p q : Profile) (E : Nat → Nat → List Nat) (D : Nat → List Nat)
+    (x : Column) (h : Border p E D) (hl : Link p x q) :
+    Border q (snoc E x) (addOne D x) := by
+  constructor
+  · rw [addOne,addOne,h.loop,show whenAt 30 0 = whenAt 0 0 by rfl]
+  · intro j hj
+    rw [snoc,addOne,h.first j hj,List.append_assoc]
+  · intro j hj
+    rw [snoc,addOne,h.last j hj,when_next,List.append_assoc]
+  · intro j hj i hi
+    have hs := hl (whenAt j i)
+    rw [when_tick] at hs
+    exact outer_step _ _ _ _ _ _ _ _ (h.edges j hj i hi) hs
+
+private theorem wrap_frame (k : Nat) (E X : List Nat) :
+    wrap (rp (tile 0) k ++ E) X = frame k (wrap E X) := by
+  simp only [wrap,frame,List.reverse_append,reverse_rp,List.append_assoc]
+
+def decode (p : Profile) (D : Nat → List Nat) (j : Nat) : List Nat :=
+  wrap (D j) (center p (whenAt j 0))
+
+theorem border_cycle (p : Profile) (E : Nat → Nat → List Nat) (D : Nat → List Nat)
+    (h : Border p E D) (hc : Ends p) :
+    InnerCycle (decode p D) := by
+  constructor
+  · rw [decode,decode,h.loop,show whenAt 30 0 = whenAt 0 0 by rfl]
+  intro j hj
+  have run_eq (i : Nat) (hi : i ≤ 8) :
+      run (decode p D j) i = wrap (E j i) (center p (whenAt j i)) := by
+    induction i with
+    | zero => rw [run,h.first j hj,wrap_frame,decode]
+    | succ i ih =>
+      have he := hc (whenAt j i)
+      rw [when_tick] at he
+      rw [run,ih (by omega)]
+      exact inside_wrap _ _ _ _ _ _ _ (h.edges j hj i hi) he
+  rw [run_eq 8 (by decide),h.last j hj,when_next,wrap_frame,decode p D (j+1)]
+
+/-- A list of literal space columns ending in a free odd centre. -/
+def Path : List Column → Profile → Profile → Prop
+  | [], p, q => p = q
+  | x::xs,p,q => ∃ r, Link p x r ∧ Path xs r q
+
+def assembled (D : Nat → List Nat) (xs : List Column) (j : Nat) : List Nat :=
+  D j ++ row xs (whenAt j 0)
+
+theorem path_cycle (p q : Profile) (E : Nat → Nat → List Nat) (D : Nat → List Nat)
+    (xs : List Column) (h : Border p E D) (hl : Path xs p q) (hc : endsB q = true) :
+    InnerCycle (decode q (assembled D xs)) := by
+  induction xs generalizing p E D with
+  | nil =>
+    change p = q at hl
+    subst p
+    have hz : assembled D [] = D := by funext j; simp [assembled,row]
+    rw [hz]
+    exact border_cycle _ _ _ h ((endsB_iff q).mp hc)
+  | cons x xs ih =>
+    obtain ⟨r,hx,hs⟩ := hl
+    have he : assembled D (x :: xs) = assembled (addOne D x) xs := by
+      funext j
+      simp [assembled,addOne,row]
+    rw [he]
+    exact ih r _ _ (border_link _ _ _ _ _ h hx) hs
+
+theorem path_seed (p q : Profile) (E : Nat → Nat → List Nat) (D : Nat → List Nat)
+    (xs : List Column) (h : Border p E D) (hl : Path xs p q) (hc : endsB q = true)
+    (k : Nat) (hk : 1 ≤ k) :
+    0 < val 10 (template 0 k (decode q (assembled D xs) 0)) ∧
+      Lychrel 10 (val 10 (template 0 k (decode q (assembled D xs) 0))) := by
+  exact cycle_seed (path_cycle p q E D xs h hl hc) k hk
+end OddReturn

@@ -1,0 +1,149 @@
+import P196.Direct196Overflow.CarryPartition
+
+namespace P196.Direct196Overflow.OddProfile
+
+open Lychrel196 DecimalDigits FoldedDecimal
+open P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 10000
+
+/-- Carry and coefficient at the center and its low neighbor on the
+nongrowing input q of an odd, full, zero-or-eleven terminal mask. -/
+def Ends (q : Nat → Nat) (j : Nat) : Prop :=
+  carry q j = 0 ∧
+  ((q (j-1) = 0 ∧ q j = 0 ∧ carry q (j-1) = 0 ∧ carry q (j+1) = 0) ∨
+   (q (j-1) = 5 ∧ q j = 0 ∧ carry q (j-1) = 1 ∧ carry q (j+1) = 0) ∨
+   (q (j-1) = 5 ∧ q j = 10 ∧ carry q (j-1) = 0 ∧ carry q (j+1) = 1))
+
+/-- The five possible central data sets for an odd earlier row.
+The four carry arguments are at j-1, j, j+1 and j+2. -/
+def OddRows (u v y x a b c e : Nat) : Prop :=
+  e = b ∧ x = 4*b + 10*c ∧ v = 10*b ∧
+  ((u = 0 ∧ b = 0 ∧ c = 0 ∧ a = 0 ∧ y = 0) ∨
+   (u = 5 ∧ a + c = 1 ∧ y = 2 + 10*b))
+
+/-- The eight possible central data sets for an even earlier row.
+Here y and x belong to positions j-2 and j-1, with r j = x. -/
+def EvenRows (u v y x a b c e : Nat) : Prop :=
+  c = b ∧ e = a ∧ 2*x = 18*b + v ∧
+  ((u = 0 ∧ v = 0 ∧ a = b ∧ y = 9*a) ∨
+   (u = 5 ∧ v = 0 ∧ b ≤ a ∧ y = 5 + 9*a) ∨
+   (u = 5 ∧ v = 10 ∧ a ≤ b ∧ y = 9*a))
+
+/-- All entries are from the same two rows, including the carry bits.
+The earlier width is selected by its physical final carry. -/
+def Joint (r q : Nat → Nat) (R j : Nat) : Prop :=
+  let a := carry r (j-1)
+  let b := carry r j
+  let c := carry r (j+1)
+  let e := carry r (j+2)
+  Ends q j ∧
+  ((R = 2*j+1 ∧ carry r R = 0 ∧
+      OddRows (q (j-1)) (q j) (r (j-1)) (r j) a b c e) ∨
+   (R = 2*j ∧ carry r R = 1 ∧ r j = r (j-1) ∧
+      EvenRows (q (j-1)) (q j) (r (j-2)) (r (j-1)) a b c e))
+
+private theorem ends_of_profile (q d : Nat → Nat) (j : Nat) (hj : 2 ≤ j)
+    (h : Profile q d (2*j+1)) : Ends q j := by
+  have hc := column q d _ h j (by omega)
+  have hm := h.mask j (by omega)
+  rw [odd_center_input d j] at hm
+  have hp := h.valid.2.2.2.2 j (by omega) (by omega)
+  have ha := column q d _ h (j-1) (by omega)
+  have hn := h.mask (j-1) (by omega)
+  have b := carry_bounded q _ h.valid.2.2.1
+  have b0 := b (j-1) (by omega)
+  have b1 := b j (by omega)
+  have b2 := b (j+1) (by omega)
+  have bc : carry q j = 0 ∧ q j = 10 * carry q (j+1) := by
+    have hz := hc.2.1
+    simp only [port, if_pos (show j ≤ 2*j+1 by omega),
+      if_pos (show j+1 ≤ 2*j+1 by omega)] at hz
+    omega
+  have he := ha.1
+  have hf := ha.2.1
+  have hg := ha.2.2.2.2
+  simp only [Nat.sub_add_cancel (show 1 ≤ j by omega), show j-1+2=j+1 by omega,
+    port, if_pos (show j-1 ≤ 2*j+1 by omega), if_pos (show j ≤ 2*j+1 by omega),
+    if_pos (show j+1 ≤ 2*j+1 by omega)] at he hf hg
+  unfold columnSum reflected at hn
+  unfold Ends
+  omega
+
+private theorem odd_scalar (u v x y a b c e : Nat)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) (he : e ≤ 1)
+    (hp : x % 2 = 0)
+    (hm : v + 20*c = 2*x + 2*b)
+    (hn : u + 10*(b+e) = 2*y + a + c)
+    (hl : y + a < 10*b + 10) (hg : 10*b ≤ y + a)
+    (hh : 10*e ≤ y + c) (ht : y + c < 10*e + 10)
+    (hu : (u = 0 ∧ v = 0) ∨ (u = 5 ∧ v = 0) ∨ (u = 5 ∧ v = 10)) :
+    OddRows u v y x a b c e := by
+  unfold OddRows
+  rcases hu with ⟨_,_⟩ | ⟨_,_⟩ | ⟨_,_⟩ <;> omega
+
+private theorem even_scalar (u v x y a b c e : Nat)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) (he : e ≤ 1)
+    (hm : v + 20*c = 2*x + 2*b)
+    (hn : u + 10*(b+e) = x + y + a + c)
+    (hl : x + a < 10*b + 10) (hg : 10*b ≤ x + a)
+    (hh : 10*e ≤ y + c) (ht : y + c < 10*e + 10)
+    (hu : (u = 0 ∧ v = 0) ∨ (u = 5 ∧ v = 0) ∨ (u = 5 ∧ v = 10)) :
+    EvenRows u v y x a b c e := by
+  unfold EvenRows
+  rcases hu with ⟨_,_⟩ | ⟨_,_⟩ | ⟨_,_⟩ <;> omega
+
+theorem joint_middle (r q d : Nat → Nat) (R j : Nat) (hj : 2 ≤ j)
+    (h : Profile q d (2*j+1)) (hr : Admissible R r)
+    (hw : nextWidth r R = 2*j+1)
+    (hf : ∀ i, i < 2*j+1 → nextColumns r R i = q i) :
+    Joint r q R j := by
+  have ht := ends_of_profile q d j hj h
+  have hu : (q (j-1) = 0 ∧ q j = 0) ∨ (q (j-1) = 5 ∧ q j = 0) ∨
+      (q (j-1) = 5 ∧ q j = 10) := by unfold Ends at ht; omega
+  have hb := carry_bounded r _ hr.2.2.1
+  have hfinal := hb R (by omega)
+  have hlow := column_equation r (j-1)
+  rw [Nat.sub_add_cancel (show 1 ≤ j by omega)] at hlow
+  have hbound := output_bounded r (j-1)
+  refine ⟨ht, ?_⟩
+  by_cases hc : carry r R = 0
+  · have hR : R = 2*j+1 := by simpa only [nextWidth, hc, if_true] using hw
+    subst R
+    have hm := next_column_no_overflow r _ j (by omega) hr.2.2.2.1 hc
+    have hn := next_column_no_overflow r _ (j-1) (by omega) hr.2.2.2.1 hc
+    rw [hf j (by omega), show 2*j+1-j=j+1 by omega, show 2*j+1-1-j=j by omega] at hm
+    rw [hf (j-1) (by omega), show 2*j+1-(j-1)=j+2 by omega,
+      show 2*j+1-1-(j-1)=j+1 by omega, Nat.sub_add_cancel (show 1 ≤ j by omega)] at hn
+    have hk := column_equation r (j+1)
+    have hh := hr.2.2.2.1 (j+1) (by omega)
+    rw [show 2*j+1-1-(j+1)=j-1 by omega] at hh
+    rw [hh] at hk
+    have hv := output_bounded r (j+1)
+    exact Or.inl ⟨rfl, hc, odd_scalar _ _ _ _ _ _ _ _
+      (hb _ (by omega)) (hb _ (by omega)) (hb _ (by omega)) (hb _ (by omega))
+      (hr.2.2.2.2 j (by omega) (by omega)) (by omega) hn (by omega) (by omega) (by omega) (by omega) hu⟩
+  · have h1 : carry r R = 1 := by omega
+    simp only [nextWidth, hc, if_false] at hw
+    have hR : R = 2*j := by omega
+    subst R
+    have hs := hr.2.2.2.1 j (by omega)
+    rw [show 2*j-1-j=j-1 by omega] at hs
+    have hm := next_column_overflow_interior r _ j (by omega) (by omega) hr.2.2.2.1 h1
+    have hn := next_column_overflow_interior r _ (j-1) (by omega) (by omega) hr.2.2.2.1 h1
+    rw [hf j (by omega), show 2*j-j=j by omega, hs] at hm
+    rw [hf (j-1) (by omega), show 2*j-(j-1)=j+1 by omega,
+      show j-1-1=j-2 by omega, Nat.sub_add_cancel (show 1 ≤ j by omega)] at hn
+    have hk := column_equation r (j+1)
+    have hh := hr.2.2.2.1 (j+1) (by omega)
+    rw [show 2*j-1-(j+1)=j-2 by omega] at hh
+    rw [hh] at hk
+    have hv := output_bounded r (j+1)
+    exact Or.inr ⟨rfl, h1, hs, even_scalar _ _ _ _ _ _ _ _
+      (hb _ (by omega)) (hb _ (by omega)) (hb _ (by omega)) (hb _ (by omega))
+      (by omega) hn (by omega) (by omega) (by omega) (by omega) hu⟩
+
+end P196.Direct196Overflow.OddProfile

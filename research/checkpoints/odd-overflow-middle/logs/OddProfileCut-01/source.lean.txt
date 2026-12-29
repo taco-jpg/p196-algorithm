@@ -1,0 +1,104 @@
+import P196.Direct196Overflow.OddProfile
+
+namespace P196.Direct196Overflow.OddProfile
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap
+open P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1500000
+set_option maxRecDepth 10000
+
+/-- The inner zero on a nongrowing edge into a central five
+forces the older ten and two with their oriented carry bits. -/
+private theorem five_below_zero (s r : Nat → Nat) (j : Nat) (hj : 3 ≤ j)
+    (hs : Admissible (2*j) s) (hs0 : carry s (2*j) = 0)
+    (hf : ∀ i, i < 2*j → nextColumns s (2*j) i = r i)
+    (hz : r (j-2) = 0) (h5 : r (j-1) = 5) :
+    s (j-2) = 10 ∧ s (j-1) = 2 ∧ carry s (j-2) = 0 ∧
+    carry s (j-1) = 1 ∧ carry s j = 0 ∧ carry s (j+1) = 0 ∧ r (j-3) ≠ 0 := by
+  have hd := next_zero_no_overflow s _ _ hs0 ((hf (j-2) (by omega)).trans hz)
+  have he := simultaneous_zero_carries s _ (j-2) hs (by omega) hd.1 hd.2
+  simp only [backCarry, show j-2+1=j-1 by omega,
+    show 2*j-(j-2)=j+2 by omega, show 2*j-(j-1)=j+1 by omega] at he
+  have hm := next_column_no_overflow s _ (j-1) (by omega) hs.2.2.2.1 hs0
+  rw [hf (j-1) (by omega), h5, show 2*j-(j-1)=j+1 by omega,
+    show 2*j-1-(j-1)=j by omega, Nat.sub_add_cancel (show 1 ≤ j by omega)] at hm
+  have hl := column_equation s (j-1)
+  rw [Nat.sub_add_cancel (show 1 ≤ j by omega)] at hl
+  have hb := carry_bounded s _ hs.2.2.1
+  have hb1 := hb (j-1) (by omega)
+  have hb2 := hb j (by omega)
+  have hb3 := hb (j+1) (by omega)
+  have ho := output_bounded s (j-1)
+  have hy := column_equation s (j-2)
+  rw [hd.1, show j-2+1=j-1 by omega] at hy
+  have hpair : s (j-2) = 10 ∧ s (j-1) = 2 ∧ carry s (j-2) = 0 ∧
+      carry s (j-1) = 1 ∧ carry s j = 0 ∧ carry s (j+1) = 0 := by
+    rcases (show carry s j = 0 ∨ carry s j = 1 by omega) with h | h <;> omega
+  refine ⟨hpair.1, hpair.2.1, hpair.2.2.1, hpair.2.2.2.1, hpair.2.2.2.2.1,
+    hpair.2.2.2.2.2, ?_⟩
+  intro hprev
+  have hp := next_zero_no_overflow s _ _ hs0 ((hf (j-3) (by omega)).trans hprev)
+  have hi : j-3+1 = j-2 := by omega
+  have ha := adjacent_zero_columns s _ (j-3) hs (by omega) hp.1 hp.2
+    (by rw [hi]; exact hd.1) (by rw [hi]; exact hd.2)
+  rw [hi] at ha
+  omega
+
+/-- In the 0,1,0,1 growth history ending in a palindromic hit,
+the earlier five branch forces a second neighboring five in q.
+The earlier fourteen is compulsory if this neighbor is zero. -/
+theorem older_nongrowing_cut (s r q d : Nat → Nat) (j : Nat) (hj : 3 ≤ j)
+    (h : Profile q d (2*j+1)) (hr : Admissible (2*j) r)
+    (hg : carry r (2*j) = 1) (hf : ∀ i, i < 2*j+1 → nextColumns r (2*j) i = q i)
+    (hs : Admissible (2*j) s) (hs0 : carry s (2*j) = 0)
+    (hsf : ∀ i, i < 2*j → nextColumns s (2*j) i = r i) (h10 : q j = 10) :
+    q (j-1) = 5 ∧ (q (j-2) = 0 ∨ q (j-2) = 5) ∧
+    ((r j = 14 ∧ carry r j = 1) ∨
+     (r j = 5 ∧ carry r j = 0 ∧ q (j-2) = 5 ∧
+       r (j-2) = 0 ∧ r (j-3) ≠ 0 ∧ s (j-2) = 10 ∧ s (j-1) = 2 ∧
+       carry s (j-2) = 0 ∧ carry s (j-1) = 1 ∧ carry s j = 0 ∧ carry s (j+1) = 0)) := by
+  have hw : nextWidth r (2*j) = 2*j+1 := by simp [nextWidth,hg]
+  obtain ⟨hend, hrows⟩ := joint_middle r q d (2*j) j (by omega) h hr hw hf
+  have hend' : q (j-1) = 5 ∧ carry q (j-1) = 0 ∧ carry q j = 0 := by
+    unfold Ends at hend
+    omega
+  have hnear : q (j-2) = 0 ∨ q (j-2) = 5 := by
+    have hh := (BinaryCore.profile_encodes q d _ h).2 (j-2) (by omega)
+    unfold BinaryCore.decode BinaryCore.coeff at hh
+    simp only [show j-2+1=j-1 by omega, show j-2+2=j by omega,
+      port, if_pos (show j-1 ≤ 2*j+1 by omega), if_pos (show j ≤ 2*j+1 by omega),
+      hend'.2.1,hend'.2.2] at hh
+    split at hh <;> omega
+  refine ⟨hend'.1,hnear,?_⟩
+  rcases hrows with ⟨hbad,_⟩ | ⟨_,_,hsym,hev⟩
+  · omega
+  unfold EvenRows at hev
+  have hb := carry_bounded r _ hr.2.2.1
+  have hb0 := hb j (by omega)
+  by_cases h1 : carry r j = 1
+  · exact Or.inl ⟨by omega,h1⟩
+  have hdata : r (j-1) = 5 ∧ carry r j = 0 ∧ r (j-2) = 0 ∧
+      carry r (j+2) = 0 := by omega
+  obtain ⟨hsa,hsb,hsc,hsd,hse,hsg,hprev⟩ :=
+    five_below_zero s r j hj hs hs0 hsf hdata.2.2.1 hdata.1
+  refine Or.inr ⟨hsym.trans hdata.1,hdata.2.1,?_,hdata.2.2.1,hprev,hsa,hsb,hsc,hsd,hse,hsg⟩
+  rcases hnear with hz | hp
+  · have he := next_column_overflow_interior r _ (j-2) (by omega) (by omega) hr.2.2.2.1 hg
+    rw [hf (j-2) (by omega), hz, show 2*j-(j-2)=j+2 by omega,
+      show j-2-1=j-3 by omega, show j-2+1=j-1 by omega,
+      show j+2+1=j+3 by omega] at he
+    have hl := column_equation r (j-2)
+    rw [show j-2+1=j-1 by omega] at hl
+    have hu := column_equation r (j-3)
+    rw [show j-3+1=j-2 by omega] at hu
+    have hlt := output_bounded r (j-3)
+    have hb2 := hb (j-2) (by omega)
+    have hb3 := hb (j+3) (by omega)
+    have hnew : carry r (j-2) = 0 := by omega
+    omega
+  · exact hp
+
+end P196.Direct196Overflow.OddProfile
