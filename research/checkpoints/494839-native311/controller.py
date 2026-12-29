@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Six specifically authorized uninvoked sources; accepted providers are restored only."""
+"""Two specifically authorized measured repairs; accepted providers are restored only."""
 import base64, gzip, hashlib, json, os, re, resource, shutil, signal
 import subprocess, sys, tarfile, time, traceback, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 REPO="taco-jpg/p196-algorithm"
 BRANCH="research/494839-cp126-source-progress"
 WORKFLOW="research-494839-native311-once.yml"
-TARGETS=["764db3529a6b1a400e04d1976fa44234df9b57b7","eb33de0b90e8e78af90ee5450f76d1064080c17d","c5b4a5ada44ac338514591646e90fb1f61d10cab","10f7a533f658765ff1433c43c7b752c58783f7bb","bdb615499dc9ccfcc5eb265288f3c3f0f2ebc348","bb1b2bf3e552d82c8452b069baa76f74b007079c"]
+TARGETS=["5db55feef291c4846fed0ca48b136efb480231c0","502b7246f904ec7735734fb74dfb3fbf8c4ddfcc"]
 HERE=Path(__file__).resolve().parent
 OUT=Path(os.environ["RUNNER_TEMP"])/"p196-native311-originals"
 OUT.mkdir(parents=True,exist_ok=False)
@@ -61,7 +61,7 @@ def guard(raw,activation):
     require(activation.get("target_git_blobs")==TARGETS,"Activation targets")
     require(activation.get("manifest_sha256")==sha(raw),"Activation manifest")
     require(activation.get("root_authorized_original") is True,"Root activation")
-    require(activation.get("status")=="ROOT_ACTIVATE_SIX_UNINVOKED_SOURCES","Inactive")
+    require(activation.get("status")=="ROOT_ACTIVATE_TWO_MEASURED_REPAIRS","Inactive")
     head=git("rev-parse","HEAD")
     require(head==os.environ["GITHUB_SHA"],"Checkout identity")
     require(git("show","-s","--format=%P",head).split()==[activation["expected_plan_parent"]],"Parent")
@@ -69,25 +69,25 @@ def guard(raw,activation):
     changed=git("diff-tree","--no-commit-id","--name-only","-r",head).splitlines()
     require(changed==[str((HERE/"ACTIVATE.json").relative_to(root))],"Only activation may change")
     runs=api(API+"/actions/workflows/"+WORKFLOW+"/runs?branch="+urllib.parse.quote(BRANCH,safe="")+"&per_page=100")
-    previous_id=52449393743
+    previous_id=52450382738
     require(activation.get("previous_original_run")==previous_id,"Frozen previous original")
-    require(runs.get("total_count")==3,"Unexpected prior/concurrent run")
-    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
+    require(runs.get("total_count")==4,"Unexpected prior/concurrent run")
+    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
     previous=api(API+"/actions/runs/"+str(previous_id))
-    require(previous["status"]=="completed" and previous["conclusion"]=="failure" and previous["run_attempt"]==1,"Previous run terminal failure")
-    require(previous["head_sha"]=="aa52ff686c5ff9be411366f6a9c3f737e3e99060","Previous source identity")
-    with request(API+"/actions/jobs/162251496110/logs",True) as stream: previous_log=stream.read(100000)
-    require(blobsha(previous_log)=="f622f4912b3e9635bc305cd5d37a8110bfecdf9b","Previous original log identity")
+    require(previous["status"]=="completed" and previous["conclusion"]=="failure" and previous["run_attempt"]==1,"Previous run terminal outcome")
+    require(previous["head_sha"]=="b36d0a82d58fc3f3a8e20dd2edff39a6af21ec01","Previous source identity")
+    with request(API+"/actions/jobs/162254796792/logs",True) as stream: previous_log=stream.read(8000000)
+    require(blobsha(previous_log)=="bea223c64d4eeef5cc9ca02d26eeeaf06dc9d4a4","Previous original log identity")
     import zlib
     records=[json.loads(line.split("P196_CLOUD_CHUNK ",1)[1]) for line in previous_log.decode("utf-8").splitlines() if "P196_CLOUD_CHUNK " in line]
     chunks=[r for r in records if r["path"]=="BATCH_RECEIPT.json"]
     require(len(chunks)==1 and chunks[0]["index"]==0,"Original batch record")
     batch_raw=zlib.decompress(base64.b64decode(chunks[0]["data"],validate=True))
-    require(blobsha(batch_raw)=="42b534eb23dd493b1b8bf055aae3536c163f9145","Previous original receipt identity")
+    require(blobsha(batch_raw)=="3fde32405921b687dba86742f3b5f2fe978803ae","Previous original receipt identity")
     batch=json.loads(batch_raw)
-    require(batch["uninvoked"]==["764db3529a6b1a400e04d1976fa44234df9b57b7"],"Known uninvoked original")
-    require(len(batch["results"])==1 and batch["results"][0]["status"]=="REJECTED","Known previous source outcome")
-    require(batch["results"][0]["source"]["git_blob"]=="634c5c9e5b30ac0863d6af9372a0c4ec5da92fe5","Rejected source identity")
+    require(batch["uninvoked"]==[],"Previous batch complete")
+    require([x["source"]["git_blob"] for x in batch["results"]]==["764db3529a6b1a400e04d1976fa44234df9b57b7","eb33de0b90e8e78af90ee5450f76d1064080c17d","c5b4a5ada44ac338514591646e90fb1f61d10cab","10f7a533f658765ff1433c43c7b752c58783f7bb","bdb615499dc9ccfcc5eb265288f3c3f0f2ebc348","bb1b2bf3e552d82c8452b069baa76f74b007079c"],"Complete consumed source identities")
+    require([x["status"] for x in batch["results"]]==["REJECTED","REJECTED","PASS","PASS","PASS","PASS"],"Exact prior outcomes")
     require(all(x["source"]["git_blob"] not in TARGETS for x in batch["results"]),"No consumed source repeated")
     (OUT/"PREVIOUS_ORIGINAL_BATCH.json").write_bytes(batch_raw)
     save(OUT/"AUTHORIZATION.json",{"owner":"/root","targets":TARGETS,"head":head,
@@ -275,11 +275,11 @@ def main():
         require(all(n in {r["module"] for r in m["providers"]} for n in target["imports"]),"Selected sources independent")
         result=invoke(target,m["limits"],lean,imports,index);results.append(result)
         emit_cloud_files(OUT/("source_"+str(index)))
-    save(OUT/"BATCH_RECEIPT.json",{"results":results,"selected_source_count":6,
+    save(OUT/"BATCH_RECEIPT.json",{"results":results,"selected_source_count":2,
         "uninvoked":[x["source"]["git_blob"] for x in m["subjects"][len(results):]],
         "accepted_provider_invocations":0,"automatic_reentry_allowed":False})
     emit_cloud_files(OUT)
-    return 0 if len(results)==6 and all(x["status"]=="PASS" for x in results) else 1
+    return 0 if len(results)==2 and all(x["status"]=="PASS" for x in results) else 1
 if __name__=="__main__":
     try: sys.exit(main())
     except Exception as exc:
