@@ -1,0 +1,121 @@
+import P196.Direct196Nongrowth.OneEightSevenBitIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+On the SAME supplied edge into [1,8,7], retain the full E=0 incoming
+record and bound the fourth target column by ten. Equality forces the
+source prefix [10,7+9Y,0,9] and its actual carry ports. All width bounds
+are derived from target reflection; no extra width or history is assumed.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.OneEightSevenBitIncoming
+
+namespace Direct196Nongrowth.OneEightSevenFourthBoundary
+
+private theorem delayed_third_digit_le_one
+    (Z J : Nat) (zBit : Z ≤ 1) (jBit : J ≤ 1)
+    (corner : Z = 1 → J = 1) :
+    (9 * Z + J) % 10 ≤ 1 := by
+  have cases : Z = 0 ∨ Z = 1 := by omega
+  rcases cases with zero | one
+  · subst Z
+    omega
+  · have jOne := corner one
+    subst Z
+    omega
+
+private theorem fourth_ten_ports
+    (X Z J H : Nat) (bound : X ≤ 18)
+    (zBit : Z ≤ 1) (jBit : J ≤ 1) (hBit : H ≤ 1)
+    (corner : Z = 1 → J = 1)
+    (high : J = (X + H) / 10)
+    (out : 10 = (X + Z) % 10 + (9 * Z + J) % 10) :
+    Z = 0 ∧ J = 1 ∧ X = 9 ∧ H = 1 := by
+  have zZero : Z = 0 := by
+    by_cases zero : Z = 0
+    · exact zero
+    · have one : Z = 1 := by omega
+      have jOne := corner one
+      omega
+  have jOne : J = 1 := by omega
+  exact ⟨zZero, jOne, by omega, by omega⟩
+
+def OneEightSevenFourthBoundaryData
+    (s r : Nat → Nat) (LS LR : Nat) : Prop :=
+  OneEightSevenBitIncomingData s r LS LR 0 ∧
+  4 ≤ LS ∧ r 3 ≤ 10 ∧
+  (r 3 = 10 →
+    6 ≤ LS ∧
+    carry s (LS - 2) = 0 ∧
+    carry s (LS - 3) = 1 ∧
+    carry s (LS - 4) = 1 ∧
+    Prefix s LS 10 (7 + 9 * carry s (LS - 1)) 0 ∧
+    s 3 = 9)
+
+theorem physical_one_eight_seven_fourth_boundary
+    (s r : Nat → Nat) (LS LR : Nat)
+    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)
+    (prefixR : Prefix r LR 1 8 7) :
+    OneEightSevenFourthBoundaryData s r LS LR := by
+  have prefixBit : Prefix r LR 1 8 (7 + 0) := by
+    simpa only [Nat.add_zero] using prefixR
+  have incoming := physical_one_eight_seven_bit_incoming
+    s r LS LR 0 haS sr prefixBit (by decide : 0 ≤ 1)
+  have keepIncoming := incoming
+  rcases incoming with
+    ⟨_ha, _sr, _prefix, _eBit, growth, width, _fit, prefixS,
+      _lowOne, _lowTwo, lowThree, _bitOne, bitTwo, bitThree, corner⟩
+  have haR := physical_step_admissible s r LS LR haS sr
+  have fitR := prefix_width_ge_five r LR 1 8 7 haR prefixR
+    (by decide) (by decide)
+  have fitS : 4 ≤ LS := by omega
+  have third : s 2 = 9 * carry s (LS - 2) := by
+    simpa only [Nat.zero_add] using prefixS.2.2.2
+  have cornerJ : carry s (LS - 2) = 1 → carry s (LS - 3) = 1 := by
+    intro one
+    exact (corner rfl one).2
+  have delayed : (s 2 + carry s (LS - 3)) % 10 ≤ 1 := by
+    rw [third]
+    exact delayed_third_digit_le_one
+      (carry s (LS - 2)) (carry s (LS - 3)) bitTwo bitThree cornerJ
+  have fourth := physical_fourth_growth s r LS LR sr haS growth (by omega)
+  have lowDigit : (s 3 + carry s 3) % 10 ≤ 9 := by omega
+  have boundR : r 3 ≤ 10 := by omega
+  refine ⟨keepIncoming, fitS, boundR, ?_⟩
+  intro fourthTen
+  have fitSeven : 7 ≤ LR := by
+    by_cases five : LR = 5
+    · have reflection := haR.2.2.2.1 1 (by omega)
+      have mirror : r 1 = r 3 := by
+        simpa only [five, Nat.reduceSub] using reflection
+      have second := prefixR.2.2.1
+      omega
+    · by_cases six : LR = 6
+      · have reflection := haR.2.2.2.1 2 (by omega)
+        have mirror : r 2 = r 3 := by
+          simpa only [six, Nat.reduceSub] using reflection
+        have thirdR := prefixR.2.2.2
+        omega
+      · omega
+  have fitSix : 6 ≤ LS := by omega
+  have facts := local_facts s LS 3 haS (by omega)
+  have highBit : carry s (LS - 4) ≤ 1 := by
+    simpa only [Nat.sub_sub] using facts.high_in_le
+  have high : carry s (LS - 3) =
+      (s 3 + carry s (LS - 4)) / 10 := by
+    simpa only [Nat.sub_sub] using facts.high_eq
+  have out : 10 = (s 3 + carry s (LS - 2)) % 10 +
+      (9 * carry s (LS - 2) + carry s (LS - 3)) % 10 := by
+    simpa only [fourthTen, lowThree, third] using fourth
+  have ports := fourth_ten_ports
+    (s 3) (carry s (LS - 2)) (carry s (LS - 3)) (carry s (LS - 4))
+    facts.coefficient_le bitTwo bitThree highBit cornerJ high out
+  have sourcePrefix : Prefix s LS 10 (7 + 9 * carry s (LS - 1)) 0 := by
+    simpa only [ports.1, Nat.mul_zero, Nat.zero_add] using prefixS
+  exact ⟨fitSix, ports.1, ports.2.1, ports.2.2.2, sourcePrefix, ports.2.2.1⟩
+
+end Direct196Nongrowth.OneEightSevenFourthBoundary

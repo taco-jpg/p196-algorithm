@@ -1,0 +1,92 @@
+function review(I,U){
+  const checks=[];
+  const ck=(name,ok,detail)=>{checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});};
+  const ident=(name,box)=>ck(name,typeof box.text==="string"&&U.bytes(box.text)===box.pin.bytes&&U.git(box.text)===box.pin.blob&&U.sha256(box.text)===box.pin.sha256,{pin:box.pin});
+  for(const [name,box] of Object.entries(I))ident("complete UTF-8 identity: "+name,box);
+  const C=JSON.parse(I.conservation.text),F=JSON.parse(I.prior_FINAL.text),X=JSON.parse(I.closure.text),S=I.source.text,O=C.complete_old_source,A=I.audit.text;
+  const one=(text,part)=>text.split(part).length-1===1;
+  const decl=(text,name)=>{const re=new RegExp("^(?:private )?(?:theorem|def) "+name+"\\b","m");const m=re.exec(text);if(!m)return null;let rest=text.slice(m.index);let q=rest.slice(1).search(/\n(?:private )?(?:theorem|def) \w/);return q<0?rest:rest.slice(0,q+1);};
+  const header=(text,name)=>{const p=text.indexOf("theorem "+name),q=text.indexOf(":= by",p);return p<0||q<0?null:text.slice(p,q);};
+  const norm=s=>s.replace(/\s+/g," ").trim();
+  const oldTarget=F.exact_ordered_targets[0];
+  ck("failed selected source is the actual FINAL first target",U.eq(C.old_source,oldTarget.source));
+  ck("unchanged audit is the actual FINAL first audit",U.eq(C.audit_unchanged,oldTarget.audit));
+  ck("old embedded source whole identity",U.bytes(O)===C.old_source.bytes&&U.git(O)===C.old_source.blob&&U.sha256(O)===C.old_source.sha256);
+  ck("selected new source equals the complete conserved new body",S===C.complete_new_source);
+  ck("conservation selected new triple",C.new_source.blob===I.source.pin.blob&&C.new_source.bytes===I.source.pin.bytes&&C.new_source.sha256===I.source.pin.sha256);
+  ck("complete declared inverse is every old source byte",C.complete_inverse===O);
+  ck("one private helper and exactly three body replacements",C.replacements.length===3&&one(S,C.added_private_helper)&&!O.includes("width_four_correlated_bits"));
+  const anchor="set_option maxHeartbeats 1000000 in\n";
+  ck("literal scoped heartbeat anchor occurs once in both sources",one(O,anchor)&&one(S,anchor));
+  let forward=O.replace(anchor,C.added_private_helper+anchor);
+  for(let i=0;i<C.replacements.length;i++){
+    const r=C.replacements[i];ck("unique forward replacement "+(i+1),one(forward,r.before)&&!forward.includes(r.after));
+    forward=forward.replace(r.before,r.after);
+  }
+  ck("complete forward source reconstruction",forward===S);
+  let inverse=S;
+  for(let i=C.replacements.length-1;i>=0;i--){const r=C.replacements[i];ck("unique inverse replacement "+(i+1),one(inverse,r.after));inverse=inverse.replace(r.after,r.before);}
+  inverse=inverse.replace(C.added_private_helper,"");
+  ck("independently executed whole inverse",inverse===O);
+  let outsideOld=O,outsideNew=S.replace(C.added_private_helper,"");
+  for(const r of C.replacements){outsideOld=outsideOld.replace(r.before,"");outsideNew=outsideNew.replace(r.after,"");}
+  const outside={bytes:U.bytes(outsideOld),sha256:U.sha256(outsideOld)};
+  ck("all outside source bytes literal",outsideOld===outsideNew,outside);
+  ck("source byte delta is exactly 671",U.bytes(S)-U.bytes(O)===671);
+  const imports=t=>[...t.matchAll(/^import ([^\n]+)$/gm)].map(m=>m[1]);
+  ck("complete direct imports unchanged and equal executed target",U.eq(imports(S),imports(O))&&U.eq(imports(S),oldTarget.imports));
+  const options=t=>[...t.matchAll(/^set_option[^\n]+$/gm)].map(m=>m[0]);
+  ck("all options including heartbeat, autoImplicit and async literal",U.eq(options(S),options(O)));
+  ck("public incoming data definition is literal",decl(S,"CorrelatedTailIncomingData")===decl(O,"CorrelatedTailIncomingData"));
+  ck("public four-older data definition is literal",decl(S,"FourteenCorrelatedTailData")===decl(O,"FourteenCorrelatedTailData"));
+  for(const n of ["emitted_prefix","growing_three_outer","correlated_second"])
+    ck("old private helper literal: "+n,decl(S,n)===decl(O,n));
+  ck("old third scalar helper literal",decl(S,"correlated_third").replace(/\nset_option maxHeartbeats 1000000 in\s*$/,"").trimEnd()===decl(O,"correlated_third").replace(/\nset_option maxHeartbeats 1000000 in\s*$/,"").trimEnd());
+  const names=C.public_endpoints;
+  ck("exact three public endpoints unchanged",U.eq([...S.matchAll(/^theorem (\w+)/gm)].map(m=>m[1]),names)&&U.eq([...O.matchAll(/^theorem (\w+)/gm)].map(m=>m[1]),names));
+  const examples=A.split(/\nexample\b/).slice(1);
+  ck("full imported audit has exactly three examples",examples.length===3&&A.startsWith("import "+oldTarget.module+"\n"));
+  const explicit=[15,15,0],applications=[
+    "t u v LT LU LV U V haU haV ut vu prefixT uBit vBit",
+    "r s t u v LR LS LT LU LV haU haV ut vu data",""];
+  const fullHeaders=[];
+  for(let i=0;i<names.length;i++){
+    const n=names[i],h=header(S,n),old=header(O,n),ex=examples[i],cut=ex.indexOf(":=");
+    ck("complete public header literal: "+n,h===old&&h!==null);
+    ck("complete typed imported example matches header: "+n,norm(ex.slice(0,cut))===norm(h.slice(("theorem "+n).length)));
+    const app=ex.slice(cut+2).split(/\n#check/)[0];
+    ck("ordered full application literal: "+n,norm(app)==="Direct196Nongrowth.FourteenCorrelatedTailIncoming."+n+(applications[i]?" "+applications[i]:""));
+    fullHeaders.push({name:n,explicit_inputs:explicit[i],header:h});
+  }
+  ck("qualified audit checks retain exact endpoint order",U.eq([...A.matchAll(/^#check ([^\n]+)$/gm)].map(m=>m[1]),oldTarget.endpoints));
+  ck("qualified axiom queries retain exact endpoint order",U.eq([...A.matchAll(/^#print axioms ([^\n]+)$/gm)].map(m=>m[1]),oldTarget.endpoints));
+  ck("whole later physical theorem and finite witness remain literal",S.slice(S.indexOf("theorem physical_four_older_fourteen_correlated_tail"))===O.slice(O.indexOf("theorem physical_four_older_fourteen_correlated_tail")));
+  const helperExpected="private theorem width_four_correlated_bits\n    (U V A H : Nat) (uBit : U ≤ 1) (vBit : V ≤ 1)\n    (aBit : A ≤ 1) (hBit : H ≤ 1) (uLeA : U ≤ A)\n    (middle : 7 + 9 * A + 2 * U = 4 + 3 * U + 2 * V + 9 * H) :\n    U = 1 ∧ V = 1 ∧ A = 1 ∧ H = 1 := by\n  exact ⟨by omega, by omega, by omega, by omega⟩\n\n";
+  ck("new helper has only ten explicit scalar inputs",C.added_private_helper===helperExpected&&C.new_private_inputs===10);
+  ck("helper is declared outside and before the unchanged physical heartbeat scope",S.indexOf(helperExpected)<S.indexOf(anchor));
+  ck("middle equality composes the exact same u one/two values",S.includes("secondValue.symm.trans (middle.trans thirdValue)")&&S.includes("have secondValue := second.1\n    have thirdValue := third.1\n    have relation := second.2.2"));
+  ck("width-four middle symmetry uses the same admissible u",S.includes("have middle : u 1 = u 2 := by\n      simpa only [four] using haU.2.2.2.1 1 (by omega)"));
+  ck("helper carries and all premise arguments are exact",S.includes("rcases width_four_correlated_bits U V\n      (carry u (LU - 1)) (carry u (LU - 2))\n      uBit vBit bitOne bitTwo relation scalarMiddle with\n      ⟨forcedU, forcedV, forcedA, forcedH⟩"));
+  ck("same carry bitOne and bitTwo are declared before the application",S.indexOf("have bitOne := carry_bounded u LU")<S.indexOf("rcases width_four_correlated_bits")&&S.indexOf("have bitTwo := carry_bounded u LU")<S.indexOf("rcases width_four_correlated_bits"));
+  ck("old four large-context omega calls are replaced",!S.includes(C.replacements[0].before)&&one(S,C.replacements[0].after));
+  ck("first concrete eighteen uses only substitutions",S.includes("simpa only [forcedA, forcedU, Nat.reduceMul, Nat.reduceAdd] using secondValue")&&7+9+2===18);
+  ck("second concrete eighteen uses only substitutions",S.includes("simpa only [forcedU, forcedV, forcedH, Nat.reduceMul, Nat.reduceAdd] using thirdValue")&&4+3+2+9===18);
+  ck("new helper delta adds no imports, axioms or unsafe proof method",!/\b(sorry|admit|axiom|unsafe|native_decide|by_contra)\b/.test(C.added_private_helper+C.replacements.map(r=>r.after).join("\n")));
+  ck("closure names exactly reviewed actual candidate/run/job",X.candidate===F.subject.candidate&&X.run_id===52419208800&&X.job_id===162150541040&&X.attempt===1,{candidate:X.candidate,final_subject:F.subject});
+  ck("closure is permanently one original with no reacquisition",X.state==="PERMANENTLY_CLOSED_ONE_ORIGINAL"&&X.original_invocations===1&&X.no_reacquisition===true);
+  ck("closure and conservation bind the exact saved ordinary original",U.eq(X.original,I.saved_original.pin)&&U.eq(C.measured_original,I.saved_original.pin));
+  ck("conservation binds exact permanent closure",U.eq(C.permanent_closure,I.closure.pin));
+  const records=[];
+  for(const line of I.saved_original.text.split("\n")){let p=line.indexOf("{");if(p>=0)try{const v=JSON.parse(line.slice(p));if(v&&typeof v==="object")records.push(v);}catch{}}
+  const targetStages=records.filter(v=>/^compile-|^replay-|^audit-/.test(v.stage||""));
+  ck("saved log has only the first compile target stage",targetStages.length===1&&targetStages[0].stage==="compile-FourteenCorrelatedTailIncoming");
+  const failed=targetStages[0];
+  ck("saved first compile failed at measured elapsed time",failed.status==="failed"&&failed.returncode===1&&failed.elapsed_seconds===48.337862922);
+  ck("saved timeout is exactly existing one-million heartbeat limit",I.saved_original.text.includes("maximum number of heartbeats (1000000) has been reached"));
+  ck("all saved timeout locations and downstream unknown endpoint preserved",[":224:31: error: (deterministic) timeout",":226:4: error: (deterministic) timeout",":109:53: error: (deterministic) timeout",":269:19: error: unknown identifier 'physical_two_older_correlated_three_tail'"].every(x=>I.saved_original.text.includes(x)));
+  ck("failed source line224 is old forcedV",O.split("\n")[223].includes("have forcedV : V = 1 := by omega"));
+  ck("source repair maintains source-only and undecided claims",C.native==="NOT_RUN"&&C.p196==="UNDECIDED"&&C.status==="SOURCE_ONLY_NOT_RUN");
+  ck("no native admission inferred by conservation",C.measured_failure.accepted_modules===0&&C.measured_failure.later_modules_not_run===10);
+  const failedChecks=checks.filter(c=>!c.pass);
+  return {schema:"PI_C294_TAIL_WIDTH_FOUR_R2_INDEPENDENT_CHECK_RESULT_V1",status:failedChecks.length?"FAIL":"PASS",check_count:checks.length,passed:checks.length-failedChecks.length,failed:failedChecks.length,checks,outside,public_headers:fullHeaders,complete_source_inverse_exact:inverse===O,source_only:true,observed_prior_compile:failed,native_repair:"NOT_RUN",actions:{python:0,lean:0,official_replay:0,native:0,ref:0,original_endpoint:0,opaque_fetch:0},findings:failedChecks};
+}
