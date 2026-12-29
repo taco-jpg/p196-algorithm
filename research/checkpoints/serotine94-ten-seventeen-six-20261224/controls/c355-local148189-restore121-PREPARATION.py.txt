@@ -1,0 +1,89 @@
+def restore():
+    assert not WORK.exists(),"Fresh isolated original restoration only"
+    saved_bytes,bindings=validate_original_subset()
+    projection=local_json(BINDING["restoration_projection"],"original121 projection",FILES)
+    rows={r["module"]:r for r in projection["selected_original_rows"]}
+    mounts=local_json(BINDING["legacy_mount_plan"],"legacy exact mount plan",FILES)
+    helper_path=ROOT/relative(BINDING["legacy_decoder"]["path"])
+    local_bytes(BINDING["legacy_decoder"],"selected accepted-transport decoder",FILES)
+    spec=importlib.util.spec_from_file_location("r94_c355_CP162_transport_only",helper_path)
+    assert spec is not None and spec.loader is not None
+    decoder=importlib.util.module_from_spec(spec);spec.loader.exec_module(decoder)
+    cache=pathlib.Path(os.environ["RUNNER_TEMP"])/"r94-c355-existing-CP152-wire"
+    assert not cache.exists(),"Fresh existing-wire cache required"
+    decoder.configure(cache)
+    for row in mounts["rows"]:
+        if row["role"] not in ("EXACT_EXISTING_ACCEPTED_SOURCE","EXACT_EXISTING_ENCODED_OBJECT_TRANSPORT"):continue
+        pin=row["pin"];data=local_bytes(pin,"preexisting exact CP152 wire/source",FILES)
+        destination=cache/pin["blob"]
+        assert not destination.exists()
+        with destination.open("xb") as stream:stream.write(data)
+        destination.chmod(0o444)
+    parser=source_parser();payloads={};external=set();legacy_decodes=0;gzip_checked=0
+    for module in BINDING["selected_original_order"]:
+        row=rows[module];original=bindings[module];parts=[]
+        for kind in ("source","object"):
+            if row["transport_kind"]=="CURRENT159_ARCHIVE_SUBSET":
+                data=archive_bytes(row[kind],module+" exact original "+kind)
+            else:
+                descriptor=row["complete_descriptor"]
+                locator=descriptor["locators"][kind]
+                if kind=="object":
+                    assert locator["kind"] in ("existing_gzip_base64_literal_parts","existing_native_zlib_json_packet")
+                    legacy_decodes+=1
+                    if locator["kind"]=="existing_gzip_base64_literal_parts" and locator["compressed_identity"] is not None:gzip_checked+=1
+                else:assert locator["kind"]=="public_git_utf8_source_blob"
+                data=decoder.restore(locator,descriptor[kind])
+            identity(data,row[kind],module+" selected "+kind)
+            identity(data,original[kind],module+" historical original "+kind)
+            parts.append(data)
+        imports=parser.imports(parts[0].decode("utf-8"))
+        assert imports==row["direct_imports"]==original["direct_imports"],module
+        for dep in imports:
+            if dep.startswith("P196."):assert dep in bindings and dep not in TARGETS,module+" unbound original import"
+            else:
+                assert dep.split(".")[0] in {"Init","Lean","Std"};external.add(dep)
+        assert original["original_trace"] is None and row["trace"] is None
+        payloads[module]=(parts[0],parts[1])
+    assert legacy_decodes==25 and gzip_checked==11
+    reached=set();active=set()
+    def visit(module):
+        if module in reached:return
+        assert module not in active,"Original import cycle"
+        active.add(module)
+        for dep in bindings[module]["direct_imports"]:
+            if dep.startswith("P196."):visit(dep)
+        active.remove(module);reached.add(module)
+    for module in BINDING["requested_roots"]:visit(module)
+    assert reached==set(bindings) and len(reached)==121,"Exact minimal121 originals only"
+    history=OUT/"original-transport-history";history.mkdir(parents=True,exist_ok=True)
+    (history/"historical153-selected-dependency-intake.json").write_bytes(saved_bytes)
+    (history/"original121-mixed-projection.json").write_bytes(local_bytes(BINDING["restoration_projection"],"whole original121 projection",FILES))
+    save("selected-dependency-intake.json",{"status":"EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE",
+      "requested_roots":BINDING["requested_roots"],"selected_modules":sorted(bindings),"module_bindings":bindings,
+      "toolchain_imports":sorted(external),"selected_original_count":121,"current159_subset":96,"CP152_originals":25,
+      "selected_transport_archives":BINDING["archives"],"selected_legacy_wire_pins":projection["legacy_wire_pins"],
+      "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"replay_ledger_written":False,
+      "restoration_projection":BINDING["restoration_projection"],"provider159":projection["original159_provider"]["pin"],
+      "provider159_review":projection["original159_provider_review"]["pin"],
+      "legacy_descriptor":projection["CP152_descriptor"],"legacy_materialization":projection["CP152_materialization"],
+      "legacy_decoded_original_objects":25,"gzip_declared_compressed_identities_checked":11,
+      "accepted_original_sources_recompiled":False,"accepted_original_objects_replayed":False,
+      "CP162_target_routine_executed":False,"new_object_encodings":0})
+    for module,(source,obj) in payloads.items():
+        for path,data in [(module_path(SOURCES,module,".lean"),source),(module_path(OBJECTS,module,".olean"),obj)]:
+            assert not path.exists(),str(path)
+            path.parent.mkdir(parents=True,exist_ok=True)
+            with path.open("xb") as stream:stream.write(data)
+            path.chmod(0o444)
+    for row in MANIFEST["targets"]:
+        dest=module_path(SOURCES,row["module"],".lean");assert not dest.exists()
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        dest.write_bytes(local_bytes(row["source"],row["module"]+" pending source",FILES))
+    check_dependencies()
+    save("import-intake.json",{"status":"passed","verification_scope":"TARGET_ONLY","selected_modules":sorted(bindings),
+      "selected_bindings_sha256":sha((OUT/"selected-dependency-intake.json").read_bytes()),
+      "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"lake_companions_created":False,
+      "replay_ledger_written":False,"selected_original_count":121,"current_archive_subset":96,
+      "legacy_existing_encoded_objects":25,"legacy_get_blob_inputs_seeded_from_exact_mounted_bytes":True})
+

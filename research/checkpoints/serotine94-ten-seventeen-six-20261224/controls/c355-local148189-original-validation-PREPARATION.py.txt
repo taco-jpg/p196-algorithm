@@ -1,0 +1,92 @@
+def validate_original_subset():
+    projection=local_json(BINDING["restoration_projection"],"complete original121 mixed projection",FILES)
+    provider=authority(projection["original159_provider"],"literal original159 provider")
+    authority(projection["original159_provider_review"],"genuine original159 provider authority")
+    spec=provider["original_runtime_bindings"]["selected-dependency-intake.json"]
+    archived={**spec["pin"],"archive_id":BINDING["archives"][0]["id"],"member":spec["member"]}
+    saved_bytes=archive_bytes(archived,"exact saved original153 intake")
+    assert saved_bytes==local_bytes(spec["pin"],"ordinary saved original153 intake",FILES)
+    assert spec["pin"]==projection["complete_original153_intake"]
+    saved=json.loads(saved_bytes)
+    assert saved["status"]=="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE"
+    assert saved["selected_original_count"]==153
+    assert saved["accepted_dependency_rebuilds"]==saved["accepted_dependency_replays"]==0
+    assert saved["accepted_original_sources_recompiled"] is False and saved["accepted_original_objects_replayed"] is False
+    assert saved["replay_ledger_written"] is False
+    members={r["module"]:r for r in provider["module_members"]}
+    mount_plan=local_json(BINDING["legacy_mount_plan"],"legacy exact mount plan",FILES)
+    mounts={r["pin"]["blob"]:r["pin"] for r in mount_plan["rows"]}
+    def mounted_json(pin,label):
+        mounted=mounts[pin["blob"]];same_tuple(pin,mounted)
+        return local_json(mounted,label,FILES)
+    materialization=mounted_json(projection["CP152_materialization"],"literal CP162 materialization receipt")
+    gate=mounted_json(projection["CP152_existing_gate"],"literal CP152 original same-object gate")
+    strict=mounted_json(projection["CP152_existing_strict_receipt"],"literal CP152 boundary strict receipt")
+    parent=local_json(projection["CP152_parent_manifest"],"literal CP152 parent manifest",FILES)
+    legacy=local_json(projection["CP152_descriptor"],"literal CP152 accepted descriptor",FILES)
+    assert materialization["status"]=="PASSED"
+    assert materialization["provider_compilations"]==materialization["provider_replays"]==0
+    assert materialization["configuration"]==legacy["configuration"]
+    materialized={r["module"]:r for r in materialization["rows"]}
+    parent_rows={r["module"]:r for r in parent["parent_objects"]["complete_readonly_dependency_objects"]}
+    assert gate["status"]=="PASSED" and gate["input_objects_unchanged"] is True
+    assert gate["strict_compilation_repeated"]==0
+    assert gate["compiler"]["sha256"]=="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+    assert gate["checker"]["commit"]==CHECKER_COMMIT
+    gate_rows={r["module"]:r for r in gate["targets"]}
+    assert strict["status"]=="STRICT_PASS_ONLY" and strict["exit_code"]==0 and strict["wall_timeout"] is False
+    bindings={};legacy_count=0;current_count=0;kinds={}
+    for row in projection["selected_original_rows"]:
+        module=row["module"]
+        if row["transport_kind"]=="CURRENT159_ARCHIVE_SUBSET":
+            current_count+=1;original=saved["module_bindings"][module]
+            assert original["source_recompiled"] is False and original["object_replayed"] is False
+            assert original["original_trace"] is None and row["trace"] is None
+            assert original["direct_imports"]==row["direct_imports"]
+            assert members[module]==row["member_row"]
+            for kind in ("source","object"):
+                same_tuple(original[kind],row[kind]);same_tuple(members[module][kind],row[kind])
+            canonical=(json.dumps(original,ensure_ascii=False,indent=2)+"\n").encode("utf-8")
+            assert hashlib.sha256(canonical).hexdigest()==row["original_record_digest"]
+            kinds[original["acceptance_kind"]]=kinds.get(original["acceptance_kind"],0)+1
+            bindings[module]=original
+        else:
+            assert row["transport_kind"]=="CP152_EXISTING_ENCODED_ORIGINAL"
+            legacy_count+=1;descriptor=row["complete_descriptor"]
+            assert descriptor==next(r for r in legacy["new_originals"] if r["module"]==module)
+            recorded=materialized[module]
+            assert recorded==row["prior_materialization_record"]
+            assert recorded["imports"]==row["direct_imports"]
+            for kind in ("source","object"):
+                same_tuple(recorded[kind],row[kind]);same_tuple(descriptor[kind],row[kind])
+            if module==legacy["target"]["module"]:
+                original=gate_rows[module]
+                assert original==row["original_target_record"] and original["status"]=="PASSED"
+                assert original["same_object_after_replay_and_audit"] is True
+                same_tuple(original["source_pin"],row["source"]);same_tuple(original["object_pin"],row["object"])
+                same_tuple(strict["source"],row["source"]);same_tuple(strict["object"],row["object"])
+                raw_receipt=original;report=projection["CP152_existing_gate"]
+            else:
+                readonly=parent_rows[module]
+                assert readonly==row["original_parent_record"]
+                same_tuple(readonly["identity"],row["object"])
+                raw_receipt={"scope":"EXISTING_ACCEPTED_IMPORT_TRANSPORT_RECORD",
+                  "complete_materialization_pin":projection["CP152_materialization"],
+                  "literal_materialization_record":recorded,"literal_readonly_parent_record":readonly,
+                  "complete_parent_manifest_pin":projection["CP152_parent_manifest"],
+                  "individual_current_proof_execution":False}
+                report=projection["CP152_materialization"]
+            bindings[module]={"acceptance_kind":"CP152_EXISTING_ACCEPTED_OBJECT_RESTORE_ONLY",
+              "direct_imports":row["direct_imports"],"source":row["source"],"object":row["object"],
+              "source_recompiled":False,"object_replayed":False,"original_trace":None,
+              "original_accepted_key":None,"original_compiled_cache_provenance":None,
+              "original_raw_receipt":raw_receipt,"original_report_id":report["blob"],
+              "original_schema_binding":{"module":module,"existing_descriptor":descriptor,
+                "materialization_report":projection["CP152_materialization"],
+                "new_individual_acceptance_claimed":False,"canonical_adoption_claimed":False}}
+    assert current_count==96 and legacy_count==25 and len(bindings)==121
+    assert list(bindings)==BINDING["selected_original_order"]
+    assert kinds==projection["original96_acceptance_kind_counts"]
+    assert set(bindings).isdisjoint(set(TARGETS))
+    return saved_bytes,bindings
+

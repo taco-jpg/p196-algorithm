@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Decode only already accepted, exactly pinned CP152 source/object transports."""
+from pathlib import Path
+import base64,gzip,hashlib,io,json,os,re,subprocess,urllib.request,zlib
+REPO="taco-jpg/p196-algorithm"
+CACHE=None
+
+def configure(cache):
+ global CACHE
+ CACHE=Path(cache)
+ CACHE.mkdir(parents=True,exist_ok=True)
+
+def pin(data):
+ return {"blob":hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data)}
+
+def exact(data,p):
+ assert pin(data)=={k:p[k] for k in ("blob","sha256","bytes")},("identity",p,pin(data))
+ return data
+
+def get_blob(p):
+ assert re.fullmatch("[0-9a-f]{40}",p["blob"])
+ path=CACHE/p["blob"]
+ if path.exists():return exact(path.read_bytes(),p)
+ local=subprocess.run(["git","cat-file","blob",p["blob"]],capture_output=True)
+ if local.returncode==0:data=local.stdout
+ else:
+  request=urllib.request.Request("https://api.github.com/repos/"+REPO+"/git/blobs/"+p["blob"],
+    headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"})
+  with urllib.request.urlopen(request,timeout=60) as response:row=json.load(response)
+  assert row["sha"]==p["blob"] and row["encoding"]=="base64"
+  data=base64.b64decode(row["content"])
+ exact(data,p);path.write_bytes(data);return data
+
+def encoded(data):
+ return base64.b64decode("".join(data.split()),validate=True)
+
+def inflate(data,codec,n):
+ if codec=="gzip":
+  with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
+   raw=stream.read(n+1);assert len(raw)==n and stream.read(1)==b""
+  return raw
+ assert codec=="zlib"
+ d=zlib.decompressobj();raw=d.decompress(data,n+1)
+ assert len(raw)==n and d.eof and not d.unused_data and not d.unconsumed_tail
+ return raw
+
+def archive_pin(row):
+ return {"blob":row.get("blob",row.get("git_blob_sha1_computed")),"sha256":row["sha256"],"bytes":row["bytes"]}
+
+def restore(locator,expected):
+ kind=locator["kind"]
+ if kind=="public_git_utf8_source_blob":
+  assert locator["pin"]==expected
+  return get_blob(expected)
+ if kind=="literal_utf8":
+  return exact(locator["text"].encode(),expected)
+ if kind=="existing_archive_descriptor":
+  text=locator["complete_descriptor_text"].encode();exact(text,locator["descriptor_pin"]);d=json.loads(text)
+  ct=d["compressed_transport"];parts=[];offset=0
+  for index,row in enumerate(ct["parts"]):
+   b=get_blob(archive_pin(row));part=json.loads(b);chunk=encoded(part["data"])
+   assert row["compressed_offset"]==offset and part["compressed_offset"]==offset
+   assert len(chunk)==row["compressed_slice_bytes"]==part["compressed_slice_bytes"]
+   assert hashlib.sha256(chunk).hexdigest()==row["compressed_slice_sha256"]==part["compressed_slice_sha256"]
+   assert part["encoding"]=="base64-of-zlib-stream-slice" and part["slice_index"]==index
+   parts.append(chunk);offset+=len(chunk)
+  compressed=b"".join(parts);assert len(compressed)==ct["bytes"] and hashlib.sha256(compressed).hexdigest()==ct["sha256"]
+  return exact(inflate(compressed,"zlib",expected["bytes"]),expected)
+ if kind=="existing_exporter04_record_segments":
+  loc=locator["complete_record_locator"];parts=[]
+  for seg in loc["segments"]:
+   text=get_blob(seg["part"]).decode("utf-8")
+   parts.append(text[seg["part_start"]:seg["part_end_exclusive"]])
+  record="".join(parts).encode();exact(record,loc["record_text"]);r=json.loads(record)
+  assert r["encoding"]=="zlib+base64" and r["sha256"]==expected["sha256"] and r["bytes"]==expected["bytes"]
+  return exact(inflate(encoded(r["data"]),"zlib",expected["bytes"]),expected)
+ if kind=="existing_original_encoded_record":
+  b=locator["complete_binding"]
+  if isinstance(locator["packet"],dict):
+   text=get_blob(locator["packet"]).decode("utf-8")
+  else:
+   resolved=locator["resolved_packet"];pieces=[];offset=0
+   for part in resolved["literal_parts"]:
+    assert part["start"]==offset
+    data=get_blob(part["pin"]);pieces.append(data);offset+=len(data);assert part["end_exclusive"]==offset
+   text=exact(b"".join(pieces),resolved["logical"]).decode("utf-8")
+  if "original_character_slice" in b:
+   sl=b["original_character_slice"];record=text[sl["start"]:sl["end_exclusive"]].encode()
+   exact(record,b["record_text"]);r=json.loads(record)
+  else:
+   packet=json.loads(text);r=packet["files"][b["original_path"]]
+   record=json.dumps(r,separators=(",",":"),ensure_ascii=False).encode();exact(record,b["compact_record"])
+   exact(r["data"].encode("ascii"),b["encoded_data_identity"])
+  assert r["encoding"]=="zlib+base64" and r["sha256"]==expected["sha256"] and r["bytes"]==expected["bytes"]
+  return exact(inflate(encoded(r["data"]),"zlib",expected["bytes"]),expected)
+ if kind=="existing_gzip_base64_literal_parts":
+  pieces=[];offset=0
+  for part in locator["literal_parts"]:
+   assert part["start"]==offset
+   data=get_blob(part["pin"]);pieces.append(data);offset+=len(data);assert part["end_exclusive"]==offset
+  wire=b"".join(pieces);exact(wire,locator["opaque"])
+  compressed=encoded(wire.decode("ascii"))
+  if locator.get("compressed_identity") is not None:exact(compressed,locator["compressed_identity"])
+  return exact(inflate(compressed,"gzip",expected["bytes"]),expected)
+ if kind=="existing_raw_base64_literal_parts":
+  pieces=[];offset=0
+  for part in locator["literal_parts"]:
+   assert part["start"]==offset
+   data=get_blob(part["pin"]);pieces.append(data);offset+=len(data);assert part["end_exclusive"]==offset
+  wire=b"".join(pieces);exact(wire,locator["opaque"])
+  assert re.fullmatch(rb"[A-Za-z0-9+/]*={0,2}",wire) is not None
+  return exact(base64.b64decode(wire,validate=True),expected)
+ if kind=="existing_native_zlib_json_packet":
+  packet=json.loads(get_blob(locator["packet"]))
+  for k,v in locator["required_packet_fields"].items():assert packet[k]==v,(k,packet[k],v)
+  payload=packet[locator["payload_field"]];exact(payload.encode("ascii"),locator["encoded_identity"])
+  compressed=encoded(payload);exact(compressed,locator["compressed_identity"])
+  return exact(inflate(compressed,"zlib",expected["bytes"]),expected)
+ raise AssertionError("Unsupported pinned locator "+kind)
