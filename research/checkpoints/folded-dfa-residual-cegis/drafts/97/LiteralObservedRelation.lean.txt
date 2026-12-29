@@ -1,0 +1,76 @@
+import LiteralGapObservationSpacing
+namespace Fusion196.LiteralObservedRelation
+open Fusion196.PrefixHorizon Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralCoherentCutPath
+open Fusion196.LiteralSimultaneousSeamLink Fusion196.LiteralSeamDichotomy Fusion196.RecurrentNearProfile
+open Fusion196.LiteralFiniteGapObservation Fusion196.LiteralGapObservationSpacing
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- An edge is witnessed by consecutive observations on this single physical trace. -/
+def ObservedEdge {α : Type} {D : Nat} (f : Fin D → α) (a b : α) : Prop :=
+  ∃ i j : Fin D, j.val=i.val+1 ∧ f i=a ∧ f j=b
+
+/-- A nonempty closed walk, not necessarily a simple cycle. -/
+def ClosedWalk {α : Type} (E : α→α→Prop) (n : Nat) : Prop :=
+  0<n ∧ ∃ w : Fin (n+1)→α,
+    w ⟨0,by omega⟩=w ⟨n,by omega⟩ ∧
+    ∀ k : Nat, (hk : k<n) → E (w ⟨k,by omega⟩) (w ⟨k+1,by omega⟩)
+
+theorem return_closed_walk {α : Type} {D : Nat} (f : Fin D→α)
+    (i j : Fin D) (hij : i.val<j.val) (he : f i=f j) :
+    ClosedWalk (ObservedEdge f) (j.val-i.val) := by
+  have hj:=j.isLt
+  refine ⟨by omega, ?_⟩
+  let w (k : Fin (j.val-i.val+1)) := f ⟨i.val+k.val,by have :=k.isLt;omega⟩
+  refine ⟨w,?_,?_⟩
+  · have h0 : (⟨i.val+0,by omega⟩ : Fin D)=i := Fin.ext (by simp)
+    have hn : (⟨i.val+(j.val-i.val),by omega⟩ : Fin D)=j := Fin.ext (by change i.val+(j.val-i.val)=j.val; omega)
+    change f ⟨i.val+0,by omega⟩=f ⟨i.val+(j.val-i.val),by omega⟩
+    rw [h0,hn,he]
+  · intro k hk
+    exact ⟨⟨i.val+k,by omega⟩,⟨i.val+(k+1),by omega⟩,by change i.val+(k+1)=i.val+k+1; omega,rfl,rfl⟩
+
+/-- Sufficient finite trace congruence: every pair of equal observations with
+available successors has equal next observations. No such premise is automatic. -/
+def SuccessorCongruence {α : Type} {D : Nat} (f : Fin D→α) : Prop :=
+  ∀ a b c, ObservedEdge f a b → ObservedEdge f a c → b=c
+
+theorem congruent_repeat_future {α : Type} {D : Nat} (f : Fin D→α)
+    (hc : SuccessorCongruence f) (i j : Fin D) (he : f i=f j)
+    (hij : i.val≤j.val) (k : Nat) (hk : j.val+k<D) :
+    f ⟨i.val+k,by omega⟩=f ⟨j.val+k,hk⟩ := by
+  induction k with
+  | zero => simpa using he
+  | succ k ih =>
+    have hh : j.val+k<D := by omega
+    have hprev:=ih hh
+    apply hc (f ⟨i.val+k,by omega⟩)
+    · exact ⟨⟨i.val+k,by omega⟩,⟨i.val+(k+1),by omega⟩,by change i.val+(k+1)=i.val+k+1; omega,rfl,rfl⟩
+    · exact ⟨⟨j.val+k,by omega⟩,⟨j.val+(k+1),by omega⟩,by change j.val+(k+1)=j.val+k+1; omega,hprev.symm,rfl⟩
+
+/-- The bounded rich observations on a single real finite trace produce a
+nonempty observed closed walk. This is not a physical separator return. -/
+theorem coherent_observed_closed_walk {row : Row} {X : Seam} {g : Nat→Nat} {p : Place}
+    {D B U R : Nat} (cp : CoherentCutPath row X g p D B U R)
+    (hx : A X.left) (hy : A X.right) (hne : X.left≠X.right)
+    (T H L : Nat) (hT : 0<T) (hL : 0<L)
+    (hD : H+1+(phaseGapCatalogue (U+(R+1)*(B-1)) T).length*L≤D) :
+    ∃ n : Nat,L≤n ∧ ClosedWalk (ObservedEdge (phaseGapObservation cp T)) n := by
+  obtain ⟨i,j,_,hl,hij,he⟩:=spaced_phase_gap_repeat cp hx hy hne T H L hT hL hD
+  exact ⟨j.val-i.val,by omega,return_closed_walk _ i j hij he⟩
+
+/-- A finite observation counterexample: a closed walk and equal vertices need
+not imply equal subsequent vertices. This is not a physical-row countermodel. -/
+theorem observation_counterexample : ∃ f : Fin 4→Nat,
+    ClosedWalk (ObservedEdge f) 1 ∧ f 0=f 1 ∧ f 1≠f 2 ∧ ¬SuccessorCongruence f := by
+  let f (i : Fin 4) := if i.val<2 then 0 else 1
+  have he : f 0=f 1 := by decide
+  have hn : f 1≠f 2 := by decide
+  have hw := return_closed_walk f (0 : Fin 4) (1 : Fin 4) (by decide) he
+  refine ⟨f,hw,he,hn,?_⟩
+  intro hc
+  have hh := congruent_repeat_future f hc (0 : Fin 4) (1 : Fin 4) he (by decide) 1 (by decide)
+  exact hn hh
+
+end Fusion196.LiteralObservedRelation
