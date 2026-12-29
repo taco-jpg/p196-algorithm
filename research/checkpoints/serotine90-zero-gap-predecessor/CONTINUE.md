@@ -1,9 +1,9 @@
-# Resume checkpoint514
+# Resume checkpoint515
 
-Read STATE.json, RECOVERY.json 和 issue505 rolling comment8070813629. Retain all accepted main67 和 epsilon13 objects. Renew only the original precise current Serotine claims; source-publication history must not overwrite original native receipts.
+Read STATE.json, RECOVERY.json, 和 issue505 comment8070813629. Preserve accepted Main74 和 epsilon/upper20 objects. Retain original acceptance receipts. Renew precise Serotine fences9 和6; reclaim only expired tasks.
 
-The reviewed local-seven-actual-fifteen-resume README supplies the exact invocation. Activate once with current owner781/fence5, this source commit, runnerc07eae57a9053e47f45ca3979c426f9421db3943, manifestacfd144445990bb41fba646ad2a56ac9736460f4, original result8edc326587927d2a32baacce822ce8cf4629708a. Preserve partial accepted stages and fix concrete measured failures.
+Run merged20's ready data-only composer for ordinal1 with this published checkpoint commit 和 session root781-cp515-merged20-001. Use its unchanged driver command. Every later ordinal requires earlier exact PASS receipts. Preserve successful gates; repair measured failures. ef967 remains pending until target6 passes.
 
-Execute Q full-history source53df08de54f1a25b8c6429cb043a20d2c8af2c40 with its original complete audit; supplier1914 and optionalfirst96335 are accepted. Then execute R supplier3b77 and full-history328e using the owned131 context. Compose the accepted epsilon0 flatH fourcases with3333 actual H7119 ancestry, preserving SAME witnesses and all four alternatives. Incoming owns original B16 epsilon1 elimination and epsilon0 F/E/C neutral obstruction; canonical owns Q/R and439 fourth3. Do not repeat accepted TripleReturn or EightPlus proofs.
+Then admit the reviewed incoming original12 chain after its dependencies pass. The epsilon-one neutral-tail obstruction retains six actual inputs. Compose the accepted upperphysical obstruction with exact original22 input audit d6f5512e2479eef7e5757a230b8139f565e0c4ba, SAME witnesses, 和 G3=15 guard. G3=16 has a different carry; canonical_continuation owns its residual. Lower R beforeB is distinct from upper R nearG.
 
-Publish every substantive accepted or incomplete result, distinguish source-only status, checkpoint meaningful progress, 和 immediately continue. P196 remains open.
+Preserve incomplete sources 和 original failures. Continue immediately after checkpoints. P196 is OPEN.

@@ -1,21 +1,21 @@
-# P196 checkpoint 514
+# Checkpoint515 — Main74; epsilon/upper20; P196 OPEN
 
-P196 remains OPEN. This checkpoint preserves thirteen accepted epsilon modules with27 public endpoints, Main67, six newly accepted epsilon modules with13 endpoints, the exact original partial continuation, 和 the independently reviewed remaining-seven continuation.
+The seven remaining Main modules passed Lean4.19.0 compilation, official same-object lean4checker replay, 和 imported complete-statement/axiom audits. Main acceptance is74. The epsilon/upper chain contains20 accepted modules with36 endpoints. Seven modules with9 endpoints were added here; all three gates passed.
 
-## New established arithmetic
+## Mathematical scope
 
-The corrected epsilon-zero flat predecessor has exactly the retained correlated alternatives H5=[7,11,9,10,4], [7,11,9,10,9], [7,11,9,10,8], or [7,11,9,14,18]. The omitted unequal-bit case now has a compiled original local witness. The false generic gamma=delta implication is formally rejected.
+The SAME epsilon-one history extends through Q 和 R, preserving the whole original result, all original witnesses, 和 correlated alternatives. R prefix [4,3,9,3] forces its SAME predecessor to be nongrowing. The generic439 growing branch remains available without that fourth-column hypothesis.
 
-The epsilon-one retained fixed H5=[7,11,11,13,5] has a SAME actual growing predecessor P5=[16,13,7+9b,15,9]. The first-bit selector uses the existing accepted164 theorem. Its SAME flat predecessor Q has the correlated alternatives b=0 with Q5=[8,6,13,17,4] or [8,6,13,17,9], or b=1 with Q5=[8,6,18,7,4]. The physical/actual supplier is accepted; the original full-history Q composition is source-only at this checkpoint.
+The epsilon-zero full actual history combines all four retained H alternatives with the existing SAME growing P ancestry. It preserves the original six inputs 和 derives required age/width facts.
 
-Every actual H prefix [7,11,9] at width at least5 now has a SAME actual growing predecessor P with prefix [16,13,5+9b] 和 the existing full SixteenThirteenEarlierAt return history. The theorem derives H width at least7 和 time at least8 internally. It adds no age assumption.
+The physical theorem physical_sixteen_seventeen_upper_impossible excludes B→S→Q→U→V with modes G/NG/G/NG, B4=16, B5=17, S4=6, Q4=14, lowU5=1, 和 backV5=0. Its actual application requires G3=15. G3=16 instead has backV5=1 和 remains open. The original22-input attachment has an independent input audit but is not compiled. No global B16 exclusion is claimed.
 
-All six new modules passed strict Lean4.19.0 compilation, official same-object lean4checker replay, 和 fresh imported complete-statement/axiom audits. The accepted sources, audits, receipts 和 raw encoded objects are attached. Only propext, Classical.choice, Quot.sound occur. Accepted providers were reused without rebuilding or replaying.
+Source-only packets preserve the original12 B16 epsilon0 reduction, fixed-sixth constraints, E18 chain, 和 B5=17 consequence. The compact original6 epsilon-one neutral-tail obstruction is source-only. Its original ef967 recurrence dependency is pending merged20 target6. These are excluded from accepted counts.
 
-## Main continuation 和 pending compositions
+## Verification 和 recovery
 
-Earlier000FifteenFifth passed all three gates, reaching67 accepted main modules. The next actual composition failed at an exposed let-bound implication. Its exact original failure 和 selected repair59dd are retained. G16 sourcecfee has the independently reviewed corresponding preventive correction. The remaining7 controller has20/20 independent checks,50 attached paths, exact original Main67 provenance, 和 no accepted-provider repeats.
+The native archive has148 exact members,2905528 bytes, SHA25632ac42b8000819c340fd8511f0e55805b4943a179fa5e477c2795fcb5ab2bca8. Ordered base64 parts, original receipts, raw new objects, complete logs, 和 selected sources are attached. Accepted dependencies were neither rebuilt nor replayed.
 
-The original full12-input epsilon0 sixth packet32f61 and B16 epsilon1 contradiction packet3951 are attached as SOURCE_ONLY_UNCOMPILED. They retain the existing SAME witnesses 和 original parent result; they are not included in accepted counts. The new Q/R full-history sources are likewise pending native gates.
+The first Main activation stopped before any Lean stage because owned symlinks failed the regular-file rule. Exact repair replaced563 owned links with regular hardlinks, retained80 regular files, 和 checked643 pins. No source/controller/proof gate changed. Fresh activation passed21 gates. Original failure 和 repair are retained.
 
-The185-member native evidence carrier contains exact accepted objects, all new logs, original failed attempts, 和 Main67 partial evidence. Runtime/provider custody receipts preserve accepted102/126/131 contexts without repeating old proof verification. Root95 publication assistance encountered an exact recorded GitHub internal error; no Root95 commit or ref mutation is claimed.
+Merged20 uses the unchanged existing driver, a data-only plan composer, the owned195-provider context, 和20 reviewed selections. Every prior ordinal requires exact PASS receipts. Main 和 workflow are unchanged. Only propext, Classical.choice, 和 Quot.sound occur. STATE.json 和 RECOVERY.json identify original acceptance, pending statuses, owner781 leases, 和 continuation. P196 is OPEN.
