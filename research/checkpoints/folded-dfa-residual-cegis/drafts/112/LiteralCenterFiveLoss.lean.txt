@@ -1,0 +1,64 @@
+import LiteralCenterOpenBudget
+namespace Fusion196.LiteralCenterFiveLoss
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterParity Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralTerminalGapBudget Fusion196.LiteralTerminalOneTransfer Native610.OppositeVirtual
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem charged_edge_flat (outside : Bool) (row : Row) (t : Nat)
+    (h : charge outside row t=1) (h' : charge outside row (t+1)=1) : rowOver row t=0 := by
+  have h0:=charge_le_parity outside row t
+  have h1:=charge_le_parity outside row (t+1)
+  have hp:=center_clock_parity row t
+  have hg:=row_over_bit row t
+  omega
+
+theorem stable_charged_edge_good (outside : Bool) (row : Row) (t : Nat)
+    (h : charge outside row t=1) (h' : charge outside row (t+1)=1)
+    (h0 : TerminalOne row t (terminalLabel row t))
+    (h1 : TerminalOne row (t+1) (terminalLabel row (t+1))) : terminalLoss row t=0 := by
+  apply (terminal_loss_zero_iff row t).mpr
+  have hp:=charge_le_parity outside row t
+  have hs:=odd_flat_one_stable_transfer row t _ _ h0 h1 (by omega) (charged_edge_flat outside row t h h')
+  exact ⟨h0,h1,hs.1⟩
+
+theorem interior_bad_flanked (outside : Bool) (row : Row) (t : Nat)
+    (h : charge outside row (t+1)=1) (h' : charge outside row (t+2)=1)
+    (h0 : terminalLoss row t=0) (h2 : terminalLoss row (t+2)=0) : terminalLoss row (t+1)=0 := by
+  have hs0:=(terminal_loss_zero_iff row t).mp h0
+  have hs2:=(terminal_loss_zero_iff row (t+2)).mp h2
+  apply stable_charged_edge_good outside row (t+1) h (by simpa [Nat.add_assoc] using h') hs0.2.1
+  simpa [Nat.add_assoc] using hs2.1
+
+theorem positive_triple_bad (outside : Bool) (row : Row) (t : Nat) (h : charge outside row t=1) :
+    1≤terminalLoss row t+terminalLoss row (t+1)+terminalLoss row (t+2) := by
+  by_cases hz : terminalLoss row t+terminalLoss row (t+1)+terminalLoss row (t+2)=0
+  · have h0:=(terminal_loss_zero_iff row t).mp (by omega)
+    have h1:=(terminal_loss_zero_iff row (t+1)).mp (by omega)
+    have h2:=(terminal_loss_zero_iff row (t+2)).mp (by omega)
+    have hh:=triple_good_zero row t h0 h1 h2 0 (by omega)
+    simp only [Nat.add_zero] at hh
+    cases outside <;> simp [charge] at h <;> omega
+  · omega
+
+/-- Five charged center observations force at least two internal losses:
+a sole middle failure cannot be flanked by good edges, because the two
+stable terminal labels on a true odd-flat edge necessarily phase flip. -/
+theorem five_charged_two_internal_losses (outside : Bool) (row : Row) (t : Nat)
+    (h : ∀ d<5,charge outside row (t+d)=1) :
+    2≤terminalLoss row t+terminalLoss row (t+1)+terminalLoss row (t+2)+terminalLoss row (t+3) := by
+  have h0:=positive_triple_bad outside row t (by simpa using h 0 (by omega))
+  have h1:=positive_triple_bad outside row (t+1) (h 1 (by omega))
+  rw [show t+1+1=t+2 by omega,show t+1+2=t+3 by omega] at h1
+  by_cases hh : 2≤terminalLoss row t+terminalLoss row (t+1)+terminalLoss row (t+2)+terminalLoss row (t+3)
+  · exact hh
+  · exfalso
+    have hz0 : terminalLoss row t=0 := by omega
+    have hz3 : terminalLoss row (t+3)=0 := by omega
+    by_cases hz1 : terminalLoss row (t+1)=0
+    · have hc:=interior_bad_flanked outside row (t+1) (by simpa [Nat.add_assoc] using h 2 (by omega)) (by simpa [Nat.add_assoc] using h 3 (by omega)) hz1 (by simpa [Nat.add_assoc] using hz3)
+      rw [show t+1+1=t+2 by omega] at hc
+      omega
+    · have hz2 : terminalLoss row (t+2)=0 := by omega
+      have hc:=interior_bad_flanked outside row t (h 1 (by omega)) (h 2 (by omega)) hz0 hz2
+      omega
+end Fusion196.LiteralCenterFiveLoss
