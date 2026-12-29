@@ -937,7 +937,7 @@ class Run:
         self.report["canonical_pool_admission"] = False
         self.report["terminal_observed_unix_ns"] = time.time_ns()
         self.save()
-        return len(admitted) == 3
+        return len(admitted) == 2
 
 def validate_activation(activation, script_path):
     require(activation["enabled"] is True and activation["status"] ==

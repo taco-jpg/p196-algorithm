@@ -1,0 +1,3 @@
+# Disabled exact evidence exporter for the remaining two targets
+
+This data-only proposal preserves the actual future Positive/Four native artifact, including failures or partial results. Native identities remain null 和 no real EXPORT_ACTIVATION.json is present. It reuses the actually executed native200 exporter with9 source-name/pin/scope changes 和5 workflow changes; all API, download, ZIP, preservation, URL-only redaction 和 detached publication code remains byte-exact. Current independent control review is required before activation. The exporter does not run Lean, repeat a provider, admit a component or move a ref.
