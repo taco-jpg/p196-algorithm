@@ -1,0 +1,209 @@
+import U18WidthData
+import NumericSemantics
+
+/-! A uniform family of original reverse-and-add orbits with eight genuine
+incoming generations before U18 and first palindrome at time15.
+The family has unbounded width; no entry from196 is asserted. -/
+namespace P196.Direct196Nongrowth.U18WidthFamily599
+open DecimalDigits FoldedDecimal Lychrel196
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.Loops Fusion196.OrbitCuts Fusion196.ArithmeticConflict622
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 4000000
+
+def stage : Nat → Strip
+  | 0 => a0
+  | 1 => a1
+  | 2 => a2
+  | 3 => a3
+  | 4 => a4
+  | 5 => a5
+  | 6 => a6
+  | 7 => a7
+  | 8 => a8
+  | 9 => a9
+  | 10 => a10
+  | 11 => a11
+  | 12 => a12
+  | 13 => a13
+  | _ => a14
+
+def family (n : Nat) : Word := a0.word n
+def u18 (n : Nat) : Word := a8.word n
+
+theorem family_shape (n : Nat) :
+    family n = ⟨[1,4,12,14] ++ List.replicate (n+7) 15,none⟩ := by
+  change (⟨[1,4,12,14] ++
+    (List.replicate 4 15 ++ (List.replicate n 15 ++ List.replicate 3 15)),none⟩ : Word) = _
+  rw [← List.replicate_add, ← List.replicate_add]
+  have h : 4+(n+3)=n+7 := by omega
+  rw [h]
+
+theorem u18_shape (n : Nat) :
+    u18 n = ⟨[11,7,18,12,4] ++ List.replicate (n+7) 6,none⟩ := by
+  change (⟨[11,7,18,12,4] ++
+    (List.replicate 3 6 ++ (List.replicate n 6 ++ List.replicate 4 6)),none⟩ : Word) = _
+  rw [← List.replicate_add, ← List.replicate_add]
+  have h : 3+(n+4)=n+7 := by omega
+  rw [h]
+
+theorem stage_step (n t : Nat) (ht : t<14) :
+    Step ((stage t).word n) ((stage (t+1)).word n) := by
+  have hs : t=0 ∨ t=1 ∨ t=2 ∨ t=3 ∨ t=4 ∨ t=5 ∨ t=6 ∨ t=7 ∨ t=8 ∨ t=9 ∨ t=10 ∨ t=11 ∨ t=12 ∨ t=13 := by omega
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact legal_original_step a0 a1 e0 edge0 n
+  · exact legal_original_step a1 a2 e1 edge1 n
+  · exact legal_original_step a2 a3 e2 edge2 n
+  · exact legal_original_step a3 a4 e3 edge3 n
+  · exact legal_original_step a4 a5 e4 edge4 n
+  · exact legal_original_step a5 a6 e5 edge5 n
+  · exact legal_original_step a6 a7 e6 edge6 n
+  · exact legal_original_step a7 a8 e7 edge7 n
+  · exact legal_original_step a8 a9 e8 edge8 n
+  · exact legal_original_step a9 a10 e9 edge9 n
+  · exact legal_original_step a10 a11 e10 edge10 n
+  · exact legal_original_step a11 a12 e11 edge11 n
+  · exact legal_original_step a12 a13 e12 edge12 n
+  · exact legal_original_step a13 a14 e13 edge13 n
+
+theorem all_stages {n z : Nat} (hz : Represents z (family n)) :
+    ∀ t : Nat, t≤14 → Represents (orbit z t) ((stage t).word n) := by
+  intro t
+  induction t with
+  | zero => intro _; exact hz
+  | succ t ih =>
+      intro ht
+      exact step_represents (stage_step n t (by omega)) (ih (by omega))
+
+theorem terminal_low (n : Nat) :
+    (∀ x∈(a14.word n).pairs, x≤9) ∧
+    (∀ x, (a14.word n).center=some x → x≤9) := by
+  constructor
+  · intro x hx
+    simp [a14,Strip.word] at hx
+    omega
+  · intro x hx
+    simp [a14,Strip.word] at hx
+
+private theorem pair_column {L : Nat} {q : Nat → Nat} {w : Word}
+    (hw : foldPrefix L q = w) (i : Nat) (hi : i<w.pairs.length) :
+    i<L ∧ q i=w.pairs.getD i 0 := by
+  have hp : List.ofFn (fun k : Fin (L/2) => q k.val)=w.pairs :=
+    congrArg Word.pairs hw
+  have hl : L/2=w.pairs.length := by
+    simpa only [List.length_ofFn] using congrArg List.length hp
+  have hhalf : i<L/2 := by omega
+  constructor
+  · omega
+  · rw [← hp]
+    simp [List.getD_eq_getElem?_getD,hhalf]
+
+private theorem next_not_palindrome {z : Nat} {w : Word}
+    (hz : Represents z w) (i : Nat) (hi : i<w.pairs.length)
+    (hbig : 9<w.pairs.getD i 0) (h1 : 1<w.pairs.length)
+    (hne0 : w.pairs.getD 1 0≠0) (hne11 : w.pairs.getD 1 0≠11) :
+    ¬ Palindrome (step z) := by
+  obtain ⟨L,d,hcan,hw⟩ := hz
+  obtain ⟨hiL,hiVal⟩ := pair_column hw i hi
+  obtain ⟨h1L,h1Val⟩ := pair_column hw 1 h1
+  intro hpal
+  rw [← hcan.2.2.2] at hpal
+  rcases (step_palindrome_iff d L hcan.1 hcan.2.1 hcan.2.2.1).mp hpal with hs | hs
+  · have h := hs i hiL
+    omega
+  · have h := hs.2 1 h1L
+    omega
+
+private theorem row_obstruction (n t : Nat) (ht : t<14) :
+    ∃ i, i<((stage t).word n).pairs.length ∧
+      9<((stage t).word n).pairs.getD i 0 ∧
+      1<((stage t).word n).pairs.length ∧
+      ((stage t).word n).pairs.getD 1 0≠0 ∧
+      ((stage t).word n).pairs.getD 1 0≠11 := by
+  have hs : t=0 ∨ t=1 ∨ t=2 ∨ t=3 ∨ t=4 ∨ t=5 ∨ t=6 ∨ t=7 ∨ t=8 ∨ t=9 ∨ t=10 ∨ t=11 ∨ t=12 ∨ t=13 := by omega
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · refine ⟨2,?_,?_,?_,?_,?_⟩ <;> simp [stage,a0,Strip.word] <;> omega
+  · refine ⟨3,?_,?_,?_,?_,?_⟩ <;> simp [stage,a1,Strip.word] <;> omega
+  · refine ⟨1,?_,?_,?_,?_,?_⟩ <;> simp [stage,a2,Strip.word] <;> omega
+  · refine ⟨1,?_,?_,?_,?_,?_⟩ <;> simp [stage,a3,Strip.word] <;> omega
+  · refine ⟨0,?_,?_,?_,?_,?_⟩ <;> simp [stage,a4,Strip.word] <;> omega
+  · refine ⟨4,?_,?_,?_,?_,?_⟩ <;> simp [stage,a5,Strip.word] <;> omega
+  · refine ⟨1,?_,?_,?_,?_,?_⟩ <;> simp [stage,a6,Strip.word] <;> omega
+  · refine ⟨1,?_,?_,?_,?_,?_⟩ <;> simp [stage,a7,Strip.word] <;> omega
+  · refine ⟨0,?_,?_,?_,?_,?_⟩ <;> simp [stage,a8,Strip.word] <;> omega
+  · refine ⟨2,?_,?_,?_,?_,?_⟩ <;> simp [stage,a9,Strip.word] <;> omega
+  · refine ⟨2,?_,?_,?_,?_,?_⟩ <;> simp [stage,a10,Strip.word] <;> omega
+  · refine ⟨0,?_,?_,?_,?_,?_⟩ <;> simp [stage,a11,Strip.word] <;> omega
+  · refine ⟨2,?_,?_,?_,?_,?_⟩ <;> simp [stage,a12,Strip.word] <;> omega
+  · refine ⟨2,?_,?_,?_,?_,?_⟩ <;> simp [stage,a13,Strip.word] <;> omega
+
+theorem source_not_palindrome {n z : Nat} (hz : Represents z (family n)) :
+    ¬ Palindrome z := by
+  obtain ⟨L,d,hcan,hw⟩ := hz
+  have hlen : 0<(family n).pairs.length := by simp [family,a0,Strip.word]
+  obtain ⟨hi,hq⟩ := pair_column hw 0 hlen
+  have hq0 : columnSum d L 0=1 := by simpa [family,a0,Strip.word] using hq
+  intro hp
+  rw [← hcan.2.2.2] at hp
+  have hd := (palindrome_value_iff d L hcan.2.1 (.inr hcan.2.2.1)).mp hp 0 hi
+  simp only [columnSum,reflected,Nat.sub_zero] at hq0 hd
+  omega
+
+theorem first_palindrome_fifteen {n z : Nat} (hz : Represents z (family n)) :
+    (∀ t : Nat, t<15 → ¬ Palindrome (orbit z t)) ∧
+      Palindrome (orbit z 15) := by
+  constructor
+  · intro t ht
+    cases t with
+    | zero => exact source_not_palindrome hz
+    | succ k =>
+        obtain ⟨i,hi,hbig,h1,hne0,hne11⟩ := row_obstruction n k (by omega)
+        exact next_not_palindrome (all_stages hz k (by omega)) i hi hbig h1 hne0 hne11
+  · exact low_represents_palindrome (all_stages hz 14 (by omega))
+      (terminal_low n).1 (terminal_low n).2
+
+theorem widths (n : Nat) :
+    width (family n)=22+2*n ∧ width (u18 n)=24+2*n := by
+  simp [family,u18,a0,a8,Strip.word,width,fullCoefficients]
+  omega
+
+theorem unbounded_width_controls (n : Nat) :
+    ∃ z, 0<z ∧ Represents z (family n) ∧
+      (∀ t : Nat, t≤14 → Represents (orbit z t) ((stage t).word n)) ∧
+      Represents (orbit z 8) (u18 n) ∧
+      width (u18 n)=24+2*n ∧
+      (∀ t : Nat, t<15 → ¬ Palindrome (orbit z t)) ∧
+      Palindrome (orbit z 15) := by
+  obtain ⟨z,hz,hr⟩ := step_source_realizable (stage_step n 0 (by decide))
+  have hf : Represents z (family n) := hr
+  obtain ⟨havoid,hpal⟩ := first_palindrome_fifteen hf
+  exact ⟨z,hz,hf,all_stages hf,all_stages hf 8 (by decide),(widths n).2,havoid,hpal⟩
+
+theorem closed_propagates {N : Nat} (M : DFA N) (hc : Closed M) (n : Nat)
+    (h : M.accepts (family n)) :
+    ∀ t : Nat, t≤14 → M.accepts ((stage t).word n) := by
+  intro t
+  induction t with
+  | zero => intro _; exact h
+  | succ t ih =>
+      intro ht
+      exact (stage_step n t (by omega)).accept M hc (ih (by omega))
+
+theorem every_closed_safe_DFA_rejects {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (n : Nat) : ¬ M.accepts (family n) := by
+  intro h
+  obtain ⟨L,q,ha,hf⟩ := target_admissible (stage_step n 13 (by decide))
+  have hb : BadWord L q := by
+    apply low_fold_bad ha
+    · rw [hf]
+      exact (terminal_low n).1
+    · rw [hf]
+      exact (terminal_low n).2
+  have hacc := closed_propagates M hc n h 14 (by decide)
+  rw [← hf] at hacc
+  exact hs L q ha hacc hb
+
+end P196.Direct196Nongrowth.U18WidthFamily599
