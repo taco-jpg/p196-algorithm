@@ -1,0 +1,268 @@
+import OrbitCuts
+import UniversalProfiles
+
+/-!
+# One mixed-insertion ray for all finite state counts
+
+Every selected prefix occurs at arbitrarily late clocks of the literal
+196 orbit. For size k the tail starting at k has constant action on every
+k-state machine and every starting state. All later gaps can be used in any
+order, including repetitions, before any later actual continuation.
+This gives a test for an unbounded obstruction. It does not assert that
+a palindromic continuation of this kind exists.
+-/
+namespace Fusion196.MixedRay
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UniversalProfiles (Listed listed_fin listed_profile profile eval_run fold_bounded)
+open Fusion196.OrbitCuts (row W Q accepted legal long)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 3000000
+abbrev Block := List Nat
+
+def Often (S : Nat → Prop) : Prop := ∀ m, ∃ n, m ≤ n ∧ S n
+
+theorem prune {A : Type} (xs : List A) (S : Nat → Prop)
+    (h : Often S) (R : Nat → A → Prop) (hr : ∀ n, S n → ∃ a ∈ xs, R n a) :
+    ∃ a, Often (fun n => S n ∧ R n a) := by
+  induction xs generalizing S with
+  | nil =>
+    obtain ⟨n,_,hn⟩ := h 0
+    obtain ⟨a,ha,_⟩ := hr n hn
+    contradiction
+  | cons a xs ih =>
+    by_cases ha : Often (fun n => S n ∧ R n a)
+    · exact ⟨a,ha⟩
+    unfold Often at ha
+    obtain ⟨m,hm⟩ := Classical.not_forall.mp ha
+    let U := fun n => m ≤ n ∧ S n
+    have hu : Often U := by
+      intro k
+      obtain ⟨n,hl,hn⟩ := h (k+m)
+      exact ⟨n,by omega,by omega,hn⟩
+    have ht : ∀ n, U n → ∃ b ∈ xs, R n b := by
+      intro n hn
+      obtain ⟨b,hb,hv⟩ := hr n hn.2
+      rcases List.mem_cons.mp hb with he | hb
+      · subst b
+        exact False.elim (hm ⟨n,hn.1,hn.2,hv⟩)
+      exact ⟨b,hb,hv⟩
+    obtain ⟨b,hb⟩ := ih U hu ht
+    refine ⟨b,?_⟩
+    intro k
+    obtain ⟨n,hl,hn,hv⟩ := hb k
+    exact ⟨n,hl,hn.2,hv⟩
+
+def PrefixAt (p : Block) (n : Nat) : Prop :=
+  ∃ s : Block, (row n).pairs = p ++ s
+
+theorem extend (p : Block) (hp : Often (PrefixAt p)) :
+    ∃ x, Often (PrefixAt (p ++ [x])) := by
+  let S := fun n => 8*(p.length+1) ≤ n+11 ∧ PrefixAt p n
+  have hs : Often S := by
+    intro m
+    obtain ⟨n,hl,hn⟩ := hp (m+8*(p.length+1))
+    exact ⟨n,by omega,by omega,hn⟩
+  obtain ⟨pool,full⟩ := listed_fin 19
+  let R := fun n (x : Fin 19) => PrefixAt (p ++ [x.val]) n
+  have hr : ∀ n, S n → ∃ x ∈ pool, R n x := by
+    rintro n ⟨hn,s,he⟩
+    have hw : p.length + 1 ≤ (row n).pairs.length := by
+      change p.length+1 ≤ (List.ofFn (fun i : Fin (W n/2) => Q n i.val)).length
+      rw [List.length_ofFn]
+      exact long _ _ hn
+    rw [he,List.length_append] at hw
+    cases s with
+    | nil => simp at hw
+    | cons x s =>
+      have hx : x < 19 := fold_bounded (legal n) x (by
+        change x ∈ (row n).pairs
+        rw [he]
+        exact List.mem_append.mpr (Or.inr List.mem_cons_self))
+      refine ⟨⟨x,hx⟩,full _,s,?_⟩
+      rw [he,List.append_assoc] <;> rfl
+  obtain ⟨x,hx⟩ := prune pool S hs R hr
+  refine ⟨x.val,?_⟩
+  intro m
+  obtain ⟨n,h,_,hv⟩ := hx m
+  exact ⟨n,h,hv⟩
+
+def iter {A : Type} (z : A) (f : Nat → A → A) : Nat → A
+  | 0 => z
+  | n+1 => f n (iter z f n)
+
+theorem chain {A : Type} (z : A) (R : Nat → A → A → Prop)
+    (h : ∀ n x, ∃ y, R n x y) :
+    ∃ f : Nat → A, f 0 = z ∧ ∀ n, R n (f n) (f (n+1)) := by
+  let g := fun n x => Classical.choose (h n x)
+  refine ⟨iter z g,?_,?_⟩
+  · rw [iter]
+  · intro n
+    exact Classical.choose_spec (h n (iter z g n))
+
+theorem stems :
+    ∃ p : Nat → Block, (∀ i, Often (PrefixAt (p i))) ∧
+      (∀ i, (p i).length = i) ∧
+      ∀ i j, i ≤ j → ∃ x : Block, p j = p i ++ x := by
+  let A := {p : Block // Often (PrefixAt p)}
+  have hz : Often (PrefixAt []) := fun m => ⟨m,Nat.le_refl _,(row m).pairs,rfl⟩
+  let R := fun (_ : Nat) (p q : A) => ∃ x, q.val = p.val ++ [x]
+  have hr : ∀ n p, ∃ q, R n p q := by
+    intro _ p
+    obtain ⟨x,hx⟩ := extend p.val p.property
+    exact ⟨⟨_,hx⟩,x,rfl⟩
+  obtain ⟨g,hg,hn⟩ := chain (⟨[],hz⟩ : A) R hr
+  refine ⟨fun i => (g i).val,fun i => (g i).property,?_,?_⟩
+  · intro i
+    induction i with
+    | zero => simp [hg]
+    | succ i ih =>
+      obtain ⟨x,hx⟩ := hn i
+      rw [hx,List.length_append,ih] <;> rfl
+  · intro i j h
+    induction j with
+    | zero =>
+      have he : i = 0 := by omega
+      subst i
+      exact ⟨[],(List.append_nil _).symm⟩
+    | succ j ih =>
+      by_cases hj : i = j+1
+      · subst i
+        exact ⟨[],(List.append_nil _).symm⟩
+      obtain ⟨x,hx⟩ := hn j
+      obtain ⟨y,hy⟩ := ih (by omega)
+      exact ⟨y ++ [x],by rw [hx,hy,List.append_assoc]⟩
+
+theorem diagonal (p : Nat → Block) :
+    ∃ f : Nat → Nat, (∀ n, 0 < f n) ∧ (∀ i j, i < j → f i < f j) ∧
+      ∀ k, 0 < k → ∀ i j, k ≤ i → k ≤ j → profile k (p (f i)) = profile k (p (f j)) := by
+  let A := {S : Nat → Prop // Often S}
+  let R := fun (n : Nat) (s t : A) =>
+    (∀ i, t.val i → s.val i) ∧
+    ∀ i j, t.val i → t.val j → profile (n+1) (p i) = profile (n+1) (p j)
+  have hr : ∀ n s, ∃ t, R n s t := by
+    intro n s
+    obtain ⟨xs,hx⟩ := listed_profile (n+1) (Nat.succ_pos _)
+    obtain ⟨c,hc⟩ := prune xs s.val s.property (fun i a => profile (n+1) (p i) = a)
+      (fun i _ => ⟨_,hx _,rfl⟩)
+    exact ⟨⟨_,hc⟩,fun _ h => h.1,fun _ _ hi hj => hi.2.trans hj.2.symm⟩
+  let every : A := ⟨fun _ => True, fun m => ⟨m,Nat.le_refl _,trivial⟩⟩
+  obtain ⟨g,_,hg⟩ := chain every R hr
+  obtain ⟨u,hu,hs⟩ := (g 0).property 1
+  obtain ⟨f,hf,hn⟩ := chain u (fun i x y => x < y ∧ (g (i+1)).val y)
+    (fun i x => (g (i+1)).property (x+1))
+  have mem (i j : Nat) (h : i ≤ j) : (g i).val (f j) := by
+    have home (n : Nat) : (g n).val (f n) := by
+      cases n with
+      | zero => rwa [hf]
+      | succ n => exact (hn n).2
+    have down (r : Nat) (hr : i ≤ r) (x : Nat) (hx : (g r).val x) : (g i).val x := by
+      induction r with
+      | zero =>
+        have he : i = 0 := by omega
+        subst i
+        exact hx
+      | succ r ih =>
+        by_cases he : i = r+1
+        · subst i
+          exact hx
+        exact ih (by omega) ((hg r).1 _ hx)
+    exact down j h (f j) (home j)
+  have inc (i j : Nat) (h : i < j) : f i < f j := by
+    induction j with
+    | zero => omega
+    | succ j ih =>
+      have hv := (hn j).1
+      by_cases he : i = j
+      · subst j
+        exact hv
+      exact Nat.lt_trans (ih (by omega)) hv
+  refine ⟨f,?_,inc,?_⟩
+  · intro i
+    cases i with
+    | zero => rw [hf]; exact hu
+    | succ i => exact Nat.lt_of_le_of_lt (Nat.zero_le _) (hn i).1
+  · intro k hk i j hi hj
+    cases k with
+    | zero => omega
+    | succ k => exact (hg k).2 _ _ (mem _ _ hi) (mem _ _ hj)
+
+structure Ray (P : Nat → Block) : Prop where
+  positive : ∀ i, 0 < (P i).length
+  grows : ∀ i j, i < j → (P i).length < (P j).length
+  extendsPast : ∀ i j, i < j → ∃ x, P j = P i ++ x
+  often : ∀ i, Often (PrefixAt (P i))
+  same : ∀ k, 0 < k → ∀ i j, k ≤ i → k ≤ j → profile k (P i) = profile k (P j)
+
+theorem universal_ray : ∃ P, Ray P := by
+  obtain ⟨p,hp,hl,he⟩ := stems
+  obtain ⟨f,hf,hi,hs⟩ := diagonal p
+  refine ⟨fun n => p (f n),?_,?_,?_,fun i => hp _,hs⟩
+  · intro i
+    rw [hl]
+    exact hf _
+  · intro i j h
+    rw [hl,hl]
+    exact hi i j h
+  · exact fun i j h => he _ _ (Nat.le_of_lt (hi i j h))
+
+def Gap (P : Nat → Block) (k : Nat) (x : Block) : Prop :=
+  ∃ i j, k ≤ i ∧ i < j ∧ P j = P i ++ x
+
+variable {P : Nat → Block} {k : Nat}
+
+theorem agreement (h : Ray P) (M : DFA k) (q : Fin k)
+    {i j : Nat} (hi : k ≤ i) (hj : k ≤ j) :
+    M.run q (P i) = M.run q (P j) := by
+  have bounded (r : Nat) : ∀ x ∈ P r, x < 19 := by
+    obtain ⟨n,_,s,he⟩ := h.often r 0
+    intro x hx
+    apply fold_bounded (legal n) x
+    change x ∈ (row n).pairs
+    rw [he]
+    exact List.mem_append.mpr (Or.inl hx)
+  rw [← eval_run M _ (bounded i),← eval_run M _ (bounded j),h.same k M.positive i j hi hj]
+
+theorem mixes (h : Ray P) (M : DFA k) (q : Fin k) (r : Nat) (hr : k ≤ r)
+    (xs : List Block) (hx : ∀ x ∈ xs, Gap P k x) :
+    M.run (M.run q (P r)) xs.flatten = M.run q (P r) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    obtain ⟨i,j,hi,hij,he⟩ := hx x List.mem_cons_self
+    have ht := agreement h M q (show k ≤ j by omega) hr
+    rw [he,DFA.run_append,agreement h M q hi hr] at ht
+    rw [List.flatten_cons,DFA.run_append,ht]
+    exact ih (fun y hy => hx y (List.mem_cons_of_mem _ hy))
+
+theorem actual_mix (h : Ray P) (M : DFA k) (hc : Closed M) (hs : Safe M)
+    (seed : M.accepts ⟨[7],some 18⟩)
+    (r t n : Nat) (hr : k ≤ r) (ht : k ≤ t)
+    (s : Block) (he : (row n).pairs = P t ++ s)
+    (xs : List Block) (hx : ∀ x ∈ xs, Gap P k x) :
+    let w : Word := ⟨P r ++ (xs.flatten ++ s),(row n).center⟩
+    M.accepts w ∧ ∀ path, checkBadChain w path = false := by
+  let w : Word := ⟨P r ++ (xs.flatten ++ s),(row n).center⟩
+  have hacc := accepted M hc seed n
+  have hw : M.accepts w := by
+    simp only [DFA.accepts,he,DFA.run_append] at hacc
+    simp only [w,DFA.accepts,DFA.run_append,mixes h M M.start r hr xs hx,
+      agreement h M M.start hr ht]
+    exact hacc
+  change M.accepts w ∧ ∀ path, checkBadChain w path = false
+  refine ⟨hw,?_⟩
+  intro path
+  cases e : checkBadChain w path with
+  | false => rfl
+  | true => exact False.elim (badChain_rejected M hc hs _ _ e hw)
+
+#print axioms stems
+#print axioms diagonal
+#print axioms universal_ray
+#print axioms agreement
+#print axioms mixes
+#print axioms actual_mix
+end Fusion196.MixedRay
