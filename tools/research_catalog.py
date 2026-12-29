@@ -54,7 +54,7 @@ OPEN_OBLIGATION = re.compile(
 NAVIGATION_SOURCES = {
     'README.md', 'ARCHIVE.md', 'RESULTS.md', 'AGENTS.md', 'lean/README.md',
     'results/README.md', 'reports/README.md', 'calculation/README.md',
-    'docs/README.md', 'docs/CURRENT_STATE.md', 'docs/RESEARCH_GUIDE.md',
+    'docs/README.md', 'docs/history/README.md', 'docs/CURRENT_STATE.md', 'docs/RESEARCH_GUIDE.md',
     'docs/VERIFICATION.md', 'docs/ARCHIVE_VERIFICATION.md', 'docs/REFERENCE_AUDIT.md',
     'docs/history/AGENTS_2026-10-29.md', 'docs/MAINTENANCE.md',
     'docs/audit/README.md', 'docs/audit/ARCHIVED_LEAN.md',
@@ -593,10 +593,13 @@ def existing_coverage(migration=None):
     listed = set(git('ls-files', '--cached', '--others', '--exclude-standard', '-z').decode().split('\0')) - {''}
     paths = {p for p in listed if p.endswith(TEXT_SUFFIXES + ('.pdf',))
              and p not in GENERATED and (ROOT / p).is_file()}
+    moves = source_coverage.document_moves(ROOT, migration)
+    former = {new: old for old, new in moves.items()}
     by_stem = collections.defaultdict(set)
     for path in paths:
         by_stem[Path(path).stem].add(path)
         by_stem[Path(migration.original_path(path)).stem].add(path)
+        by_stem[Path(former.get(path, path)).stem].add(path)
     stem_matcher = source_coverage.KeyMatcher(by_stem)
     for original_audit in STATEMENT_AUDITS:
         audit_name = migration.resolve(original_audit)
@@ -627,7 +630,7 @@ def existing_coverage(migration=None):
                     raise ValueError(f'Coverage assessment points to missing source: {path}')
                 targets.add(path)
             for path in re.findall(r'(?:reports|results|calculation|sprint|docs|research|reproduction)/[A-Za-z0-9_./+%-]+\.(?:md|txt|rst|tex|pdf)', first):
-                path = migration.resolve(path)
+                path = migration.resolve(moves.get(path, path))
                 if path in paths: targets.add(path)
             if not targets:
                 for stem in stem_matcher.findall(first): targets.update(by_stem[stem])
@@ -706,12 +709,14 @@ def registry_source_links(projects, source_paths, migration=None):
     """
     paths = set(source_paths)
     migration = migration if migration is not None else load_migration(ROOT)
+    moves = source_coverage.document_moves(ROOT, migration)
+    former = {new: old for old, new in moves.items()}
     named = collections.defaultdict(set)
     generic = {'readme', 'report', 'notes', 'final', 'target', 'summary', 'plan',
                'results', 'log', 'status', 'todo', 'ideas', 'changelog', 'instructions',
                'index', 'main', 'proof', 'proofs', 'data', 'checkpoints', 'expected', 'controls'}
     for path in paths:
-        for p in {Path(path), Path(migration.original_path(path))}:
+        for p in {Path(path), Path(migration.original_path(path)), Path(former.get(path, path))}:
             if p.stem.lower() in generic:
                 continue
             named[p.name].add(path)
@@ -727,7 +732,7 @@ def registry_source_links(projects, source_paths, migration=None):
             path = os.path.normpath(token.lstrip('./').rstrip('.,;:'))
             if path == '..' or path.startswith('../'):
                 continue
-            path = migration.resolve(path)
+            path = migration.resolve(moves.get(path, path))
             if path in paths:
                 links[path].add(project)
     return links
@@ -741,10 +746,13 @@ def registry_origin_links(projects, origins, source_paths, migration=None):
     """
     paths = set(source_paths)
     migration = migration if migration is not None else load_migration(ROOT)
+    moves = source_coverage.document_moves(ROOT, migration)
+    former = {new: old for old, new in moves.items()}
     by_name = collections.defaultdict(set)
     for path in paths:
         by_name[Path(path).name].add(path)
         by_name[Path(migration.original_path(path)).name].add(path)
+        by_name[Path(former.get(path, path)).name].add(path)
     links = collections.defaultdict(list)
     for name, entry in sorted(projects.items()):
         origin = entry.get('origin') or {}
@@ -756,6 +764,7 @@ def registry_origin_links(projects, origins, source_paths, migration=None):
             if not value.endswith(TEXT_SUFFIXES + ('.pdf',)): continue
             value = value.removeprefix('./')
             value = source_coverage.resolve_reference(value, migration)
+            value = moves.get(value, value)
             candidates = {value} if value in paths else by_name.get(value, set()) if '/' not in value else set()
             if len(candidates) > 1:
                 raise ValueError(f'Ambiguous registry origin document: {name}: {reference}')
@@ -1253,6 +1262,7 @@ def inventory():
             row['coverage_state'] = audit_state(row['mapping'], row['qualification'], projects)
             row['referenced_projects'] = sorted(set(audit_matcher.findall(
                 row['mapping'] + ' ' + row['qualification'])))
+    former = {new: old for old, new in source_coverage.document_moves(ROOT, migration).items()}
     sources = []
     for path, text in sorted(texts.items()):
         assessed = coverage.get(path, {})
@@ -1281,7 +1291,8 @@ def inventory():
             status = 'source-cross-reference'
             basis = 'Explicit compatibility redirect in docs/consolidation.json; follow its canonical source.'
         heading = re.search(r'^#{1,3}\s+(.+)', text, re.M)
-        sources.append({'path': path, 'title': heading.group(1).strip() if heading else Path(path).stem,
+        sources.append({'path': path, **({'former_path': former[path]} if path in former else {}),
+                        'title': heading.group(1).strip() if heading else Path(path).stem,
                         'record_kind': 'plain-text-record' if path.endswith(('.txt', '.log')) else 'research-document',
                         'status': status, 'author_labels': labels, 'candidate_projects': sorted(mapped),
                         'candidate_project_evidence': {name: evidence[name] for name in sorted(evidence)},
@@ -1585,7 +1596,7 @@ def query_catalog(needle, limit=20):
         files = list(csv.DictReader(stream))
     def select(rows, key):
         matched = [row for row in rows if query in json.dumps(row, ensure_ascii=False).casefold()]
-        matched.sort(key=lambda row: (row[key].casefold() != query,
+        matched.sort(key=lambda row: (query not in (row[key].casefold(), row.get('former_path', '').casefold()),
                                       not row[key].casefold().startswith(query), row[key]))
         return {'matches': len(matched), 'shown': matched[:limit]}
     return {'query': needle, 'limit_per_kind': limit, 'sources': select(sources, 'path'),

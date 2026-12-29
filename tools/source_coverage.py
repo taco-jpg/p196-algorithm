@@ -80,8 +80,10 @@ def resolve_document_link(root, document, href, migration):
     href = href.split("#", 1)[0].strip("<>")
     if not href or "://" in href or Path(href).is_absolute():
         return None
+    moves = document_moves(root, migration)
+    former = {new: old for old, new in moves.items()}
     fallback = None
-    for source in (document, migration.original_path(document)):
+    for source in (document, migration.original_path(document), former.get(document, document)):
         name = os.path.normpath(str(Path(source).parent / href))
         if name == ".." or name.startswith("../") or Path(name).is_absolute():
             continue
@@ -89,7 +91,7 @@ def resolve_document_link(root, document, href, migration):
             fallback = name
         if (Path(root) / name).is_file():
             return name
-        current = migration.resolve(name)
+        current = migration.resolve(moves.get(name, name))
         if (Path(root) / current).is_file():
             return current
     return fallback
@@ -157,14 +159,48 @@ def is_registry_count_row(cells):
     return registry_link and all(re.fullmatch(r"[0-9]+", plain(cell).replace(",", ""))
                                  for cell in cells[1:])
 
+def document_moves(root, migration=None):
+    """Resolve exact historical Markdown aliases without replacing the canonical map."""
+    root = Path(root)
+    receipt = root / "docs/audit/preservation_changes.json"
+    if not receipt.is_file():
+        return {}
+    migration = migration if migration is not None else load_migration(root)
+    moves = {}
+    destinations = set()
+    value = json.loads(receipt.read_text())
+    rows = value.get("document_aliases", value.get("path_mappings", []))
+    if not isinstance(rows, list):
+        raise ValueError("Invalid document alias array")
+    for row in rows:
+        old, new = row["original_prefix"], row["current_prefix"]
+        if not isinstance(old, str) or not isinstance(new, str):
+            raise ValueError("Invalid document move path")
+        if not old.endswith(".md"):
+            continue  # Directory moves remain the canonical preservation gate's responsibility.
+        if any(value.startswith("/") or "\\" in value or "\0" in value
+               or any(part in {"", ".", ".."} for part in value.split("/"))
+               for value in (old, new)):
+            raise ValueError("Invalid document move path")
+        if old in moves or new in destinations or old in destinations or new in moves or old == new:
+            raise ValueError(f"Ambiguous document move: {old} -> {new}")
+        if migration.present and migration.resolve(old) != new:
+            raise ValueError(f"Document move disagrees with canonical preservation: {old} -> {new}")
+        moves[old] = new
+        destinations.add(new)
+    return moves
+
+
 def import_assessments(root, paths, annotation, package_pattern, source_bytes=None, migration=None):
     migration = migration if migration is not None else load_migration(root)
+    former = {new: old for old, new in document_moves(root, migration).items()}
     by_stem = defaultdict(list)
     for p in paths:
-        by_stem[p.stem].append(p.relative_to(root).as_posix())
-        original = migration.original_path(p.relative_to(root).as_posix())
-        if Path(original).stem != p.stem:
-            by_stem[Path(original).stem].append(p.relative_to(root).as_posix())
+        current = p.relative_to(root).as_posix()
+        by_stem[p.stem].append(current)
+        for original in (migration.original_path(current), former.get(current, current)):
+            if Path(original).stem != p.stem and current not in by_stem[Path(original).stem]:
+                by_stem[Path(original).stem].append(current)
     stem_pattern = KeyMatcher(by_stem)
     output = defaultdict(list)
     path_set = set(paths)
@@ -352,6 +388,7 @@ def enrich_sources(root, sources, texts, projects, origins=None, migration=None)
     source_bytes = {root / path: text.encode("utf-8") for path, text in texts.items()}
     assessments = import_assessments(root, paths, annotation, matcher, source_bytes, migration)
     navigation = set(annotation.get("navigation_only", []))
+    former = {new: old for old, new in document_moves(root, migration).items()}
     for source in sources:
         path = source["path"]
         original = BANNER.sub("", texts[path])
@@ -366,7 +403,7 @@ def enrich_sources(root, sources, texts, projects, origins=None, migration=None)
         source["declared_labels"] = labels
         source["label_evidence"] = evidence
         source["explicit_registry_references"] = direct
-        original_stem = Path(migration.original_path(path)).stem
+        original_stem = Path(former.get(path, migration.original_path(path))).stem
         own = original_stem if original_stem in projects else Path(path).stem if Path(path).stem in projects else None
         source["name_match_candidate_only"] = own
         source["existing_coverage_assessments"] = rows

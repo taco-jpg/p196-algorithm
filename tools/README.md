@@ -81,3 +81,17 @@ from a complete checkout. A sparse checkout omits evidence, and the catalog
 generator treats absent paths as deletions. Fetch any required historical
 commits separately. Filtering reduces worker transfers and leaves repository
 history intact.
+
+## Historical document citations
+
+The [research history guide](../docs/history/README.md) explains the exact historical document aliases retained by the current catalog. `source_coverage.document_moves` checks the published Markdown aliases against the canonical preservation map whenever that map is present. The catalog records the original citation as `former_path` and ranks an exact former-path query as an exact match. Only non-clickable literal source citations may use this historical fallback; broken clickable links still fail the reference audit.
+
+The checkpoint reader selects retained tool bytes only for three exact frozen manifest identities and their named targets. A current tool already matching the expected digest remains the selected input. A different current tool may select its bound inert snapshot, while the existing SHA256, Git identity and byte-count checks still apply.
+
+`test_document_moves.py` retains the four original published tests. `test_document_move_composition.py` adds eight tests for strict canonical-map agreement, path rejection, existing assessment and registry resolution, former-path ordering, exact retained-tool selection and literal prior-art provenance. Run the two suites on the selected current source:
+
+```sh
+python3 -m unittest discover -s tools -p 'test_document_move*.py' -v
+```
+
+The SOURCE proposal preserves these twelve cases without claiming execution. Actual test results belong to a separately retained current execution receipt. Historical workflow reports and tool snapshots do not establish current native acceptance.

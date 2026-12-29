@@ -435,6 +435,9 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     migration_errors = migration.validate()
     if migration_errors:
         raise ValueError("Invalid physical migration: " + "; ".join(migration_errors))
+    from source_coverage import document_moves
+    moves = document_moves(ROOT, migration)
+    former = {new: old for old, new in moves.items()}
     historical_sources = {
         row["new_path"]: old for old, row in migration.moves.items()
         if row.get("reference_policy") == "historical"
@@ -617,6 +620,17 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
         if reference_context is None and resolve_historical(row, normalized, suffix):
             return
         existing = next((p for p in normalized if p in known_paths and (reference_context is None or p.exists())), None)
+        if (existing is None and reference_context is None
+                and kind == "source-path" and live_repo_path is None):
+            # An old literal citation may name a retained current document.
+            # Clickable links and explicit archive contexts retain their existing rules.
+            for candidate in normalized:
+                if candidate.is_relative_to(ROOT):
+                    current = moves.get(candidate.relative_to(ROOT).as_posix())
+                    if current and ROOT / current in known_files:
+                        existing = ROOT / current
+                        row["historical_path"] = candidate.relative_to(ROOT).as_posix()
+                        break
         if existing is not None:
             try:
                 row["resolved"] = existing.relative_to(ROOT).as_posix()
@@ -649,8 +663,13 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             row.update(status="archive-member", resolved=sorted(set(archive_members[pathpart])), detail="Path is relative to an unpacked release, not the repository root.")
         elif reference_context is None and kind == "source-path" and source == migration.resolve("ARCHIVE.md"):
             row.update(status="historical-git-path", detail=f"Historical branch or archived path; see the tag/branch mapping in {migration.resolve('ARCHIVE.md')}. Remote tag existence is not checked here.")
-        elif reference_context is None and (key := f"{source}::{target}") in dispositions:
-            disposition = dispositions[key]
+        elif reference_context is None and (
+                (key := f"{source}::{target}") in dispositions
+                or (key := f"{former.get(source, source)}::{target}") in dispositions):
+            disposition = dict(dispositions[key])
+            if "resolved_path" in disposition:
+                original = disposition["resolved_path"]
+                disposition["resolved_path"] = moves.get(original, original)
             if disposition["disposition"] == "historical_output_not_committed":
                 row.update(status="documented-unavailable", disposition_id=disposition["id"], detail=disposition["explanation"])
             elif disposition["disposition"] == "conditional_generated_output":

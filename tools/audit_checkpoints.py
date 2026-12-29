@@ -2816,9 +2816,37 @@ def inspect_legacy_named_checkpoint(name, value, check, records, *, validator_ro
                 "status": "needs-schema-review", "errors": [str(error)]}
 
 
+# These three historical manifests identify the pre-migration documentation
+# tools by exact byte digest. The retained files are the original Git blobs,
+# never imports or evidence of acceptance for the current maintenance code.
+DOCUMENT_TOOL_SNAPSHOTS = {
+    "docs/audit/reference_closure_integration_manifest.json": (
+        "ca07f7dc986b7a5fcce2bee6ed03205a4bdc2696b1e110ae71b13e3b842452cf",
+        {"tools/reference_audit_support.py"}),
+    "research/checkpoints/13b-right7-blocks01-canonical-publication01/CANDIDATE_MANIFEST.json": (
+        "1cd25cb319f2c8fd6144d8033a1870c86c55693ed342f08edc0d8785c0da45f5",
+        {"../../../tools/research_catalog.py"}),
+    "research/checkpoints/d64b-accepted85-86-main-20261223/source_manifest.json": (
+        "fbc2f3c9cd265ff93d30a443322e56528fffea5bead78071b32c3b74b184fcdf",
+        {"tools/audit_checkpoints.py", "tools/reference_audit_support.py",
+         "tools/research_catalog.py", "tools/source_coverage.py"}),
+}
+
+
+def historical_document_tool(root, manifest, target):
+    binding = DOCUMENT_TOOL_SNAPSHOTS.get(manifest)
+    if not binding or target not in binding[1]:
+        return None
+    if hashlib.sha256((root / manifest).read_bytes()).hexdigest() != binding[0]:
+        return None
+    return root / "docs/audit/history/tooling/document-move-preimages" / (Path(target).name + ".original")
+
+
 def _run_snapshot(verify_generated=False, *, inventory=None, selected_manifests=None,
                   include_summary=True, generated_manifest=None, generated_inputs=None,
                   summary_checkpoint=None, previous_audit=None, validator_roles=None):
+    from source_coverage import document_moves
+    moved_documents = document_moves(ROOT)
     if inventory is None:
         raw = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT).decode().split("\0")
         deleted = set(subprocess.check_output(["git", "ls-files", "--deleted", "-z"], cwd=ROOT).decode().split("\0"))
@@ -2872,6 +2900,14 @@ def _run_snapshot(verify_generated=False, *, inventory=None, selected_manifests=
         if role == "transported-file" or target.startswith(("calculation/", "lean/", "reports/", "results/", "docs/", "tools/", "reproduction/")):
             candidate = ROOT / target
         row = {"manifest": manifest, "declared_path": historical or target, "role": role}
+        if expected and candidate.is_file():
+            current_digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
+            if current_digest != expected:
+                snapshot_tool = historical_document_tool(ROOT, manifest, target)
+                if snapshot_tool is not None and snapshot_tool.is_file():
+                    row["current_sha256"] = current_digest
+                    historical = historical or target
+                    candidate = snapshot_tool
         if not candidate.is_file():
             row.update(status="missing", resolved_path=str(candidate.relative_to(ROOT)) if candidate.is_relative_to(ROOT) else "", detail="Declared result or retained source is absent.")
         else:
@@ -3449,7 +3485,8 @@ def _run_snapshot(verify_generated=False, *, inventory=None, selected_manifests=
                             if row["results_key"] not in retained:
                                 rows[-1].update(status="missing", detail="Consolidated result file exists, but the declared member is absent.")
             for target in value.get("prior_art", []):
-                check(name, target, role="prior-art")
+                check(name, moved_documents.get(target, target), role="prior-art")
+                rows[-1]["declared_path"] = target
             schema = "run provenance and result paths"
         else:
             schema = "unsupported"
