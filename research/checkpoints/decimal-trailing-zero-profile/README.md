@@ -26,7 +26,7 @@ do
   gzip -dc "$CHECKPOINT/objects/P196/HitPhaseWidth/$m.olean.gz" > "obj/P196/HitPhaseWidth/$m.olean"
 done
 export LEAN_PATH="$PWD/obj:$IMPORTS" LEAN_NUM_THREADS=1
-for m in Trailing Physical ZeroRank ZeroWindow ZeroSharp ZeroTail ZeroFour ZeroGap ZeroLow ZeroHigh ZeroTriple ZeroTripleSharp ZeroOffsets ZeroQuadCarry ZeroQuadTable ZeroQuad ZeroQuadSharp ZeroCopies ZeroEmbed ZeroTen ZeroFirst ZeroPull ZeroAge ZeroNoHit
+for m in Trailing Physical ZeroRank ZeroWindow ZeroSharp ZeroTail ZeroFour ZeroGap ZeroLow ZeroHigh ZeroTriple ZeroTripleSharp ZeroOffsets ZeroQuadCarry ZeroQuadTable ZeroQuad ZeroQuadSharp ZeroCopies ZeroEmbed ZeroTen ZeroFirst ZeroPull ZeroAge ZeroNoHit ZeroInverse ZeroFixed ZeroTwoLow
 do
   cp "$CHECKPOINT/$m.lean.in" "$m.lean"
   cp "$CHECKPOINT/${m}Audit.lean.in" "${m}Audit.lean"
@@ -141,3 +141,17 @@ The statement has no carry, width, age or history premise. `wide_two_no_hit` giv
 The argument reuses `four_projection`, `physical_step`, `DecimalWidthGrowth.numeric196_width_bounds` and `Lychrel196.no_palindrome_through_100`. It needs no new execution of the initial 196 segment. The projection restriction covers arbitrary inner-bit paths, including those with no physical realization. The earlier physical exclusions of [5,4,15] and [10,9,11] are recorded in [PR 508](https://github.com/taco-jpg/p196-algorithm/pull/508). The growing history work is in [PR 539](https://github.com/taco-jpg/p196-algorithm/pull/539).
 
 The three modules add 15 checked public theorems to [the two-copy checkpoint](https://github.com/taco-jpg/p196-algorithm/commit/3599a0f9e278d1c42ecc15e3ade0a08711bcf777), for 93 across 24 modules. `ZeroPull` succeeded at attempt 02, the other two at attempt 01. See matching compile and check logs for exact commands, object digests, kernel replay, types and endpoint axioms. Only propext, Classical.choice and Quot.sound occur. The global problem remains open.
+
+## A closed invariant removes the residual two-zero branch
+
+`ZeroInverse.lean.in` recovers the correlated predecessors of the remaining prefix 10,9,17. The finite outer tests range over 18·19·2 inputs, retaining the carry bit when the outer pair matches. Each named predecessor then has a check on 19·2 inner choices for a three-sum target or 19·19·2 choices for a four-sum target. All reductions run in the kernel.
+
+`ZeroFixed.lean.in` proves `protected_step` at every canonical width above four. The invariant `Fixed` contains a condition on the **actual reflected carry**, in addition to restrictions on the four sums. An incoming transition to 1,6,4,9 requires 10,14,9,9 with bit zero at cut four. By `ten_fourteen_delay`, a direct application of the earlier `delayed_nine`, this forces bit one at that cut on the next row. The transition from 1,6,4,9 to 2,12,8,18 would instead require bit zero. The other inverse route passes through 14,9,8 and then backward through 7,4,14 and 3,12,6 to the already forbidden head 1,16,2. Together these remove the last possible predecessor of 10,9,17.
+
+`ZeroTwoLow.lean.in` proves `protected_base` at time four using the original `Lychrel196.first_steps`, the canonical row at time three and ordinary overflow. `actual196_protected` proves closure for the full literal orbit after this base. `actual196_two_low` then gives the following statements at **every** time t with exactly two trailing zeros.
+
+* t is greater than four. On the actual parent of width L, the backward carry b is zero and q[2] ≤ 8.
+* The new pair sums begin 1,0,10+q[2]. In particular the zero-bit conclusion is intrinsic to this orbit for this exact suffix.
+* `actual196_two_next` gives the sums 2,1 on the following row. The earlier immediate exclusion still applies.
+
+This strengthens [the earlier conditional obstruction](https://github.com/taco-jpg/p196-algorithm/commit/913065b142aa2a781021cddaaa637cbc8e5c595b). It removes the high-bit **entrance**, independently of any palindrome hypothesis. The three modules add 16 public theorems, for 109 across 27 modules. All three passed at attempt 01. Exact Lean 4.19.0 commands, same-object replay, type checks and imported endpoint axioms are preserved in the matching logs. The only axioms used are propext, Classical.choice and Quot.sound. No exclusion for k ≥ 3 follows from the two-zero conclusion. The whole-orbit problem remains open.
