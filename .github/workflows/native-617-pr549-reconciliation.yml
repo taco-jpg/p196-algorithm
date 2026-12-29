@@ -25,7 +25,7 @@ jobs:
           LEAN_NUM_THREADS: '1'
         run: |
           python3 -B - <<'PY'
-          import base64, hashlib, json, os, re, runpy, subprocess
+          import base64, hashlib, json, os, re, runpy, subprocess, sys
           from pathlib import Path
           main = "0e98ea4185081746ee1f4b7587baa9aef97dbb99"
           pr = "6d2346ba57b1476e0ae7ec212421cbc7b1ee579f"
@@ -69,11 +69,12 @@ jobs:
           for sha in (main,pr,common):
               git("fetch","--no-tags","--depth=1","origin",sha)
           parents=[line.split()[1] for line in git("cat-file","-p",workflow_head).splitlines() if line.startswith("parent ")]
-          assert parents==[pr],parents
+          assert parents==["2b7859ab72ad095a90ef9a0276d38aac4cc49459"],parents
           git("checkout","--detach",main)
           assert not git("status","--porcelain")
           git("read-tree","-m","-u",common,main,pr)
           conflicts=set(filter(None,cmd("git","diff","--name-only","--diff-filter=U","-z").stdout.decode().split("\0")))
+          sys.path.insert(0,str(Path("tools").resolve()))
           outputs={str(p) for p in runpy.run_path("tools/research_catalog.py")["OUTPUTS"]}
           expected_conflicts={"docs/FILE_INDEX.md","docs/FORMALIZATION_BACKLOG.md","docs/catalog/files.csv","docs/catalog/projects.json","docs/catalog/sources.json","docs/catalog/summary.json"}
           assert conflicts==expected_conflicts and conflicts<=outputs, sorted(conflicts)
@@ -134,7 +135,7 @@ jobs:
                   assert stored==sha,(path,sha,stored)
                   uploaded.append({"path":path,"sha":sha,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()})
               entries.append({"path":path,"mode":mode,"type":"blob","sha":sha})
-          assert len(entries)==835,len(entries)
+          assert len(entries)==1584,len(entries)
           tree_request={"base_tree":git("rev-parse",main+"^{tree}"),"tree":entries}
           stored=cmd("gh","api","--method","POST",repo+"/trees","--input","-","--jq",".sha",input=json.dumps(tree_request).encode()).stdout.decode().strip()
           assert stored==checked_tree,(stored,checked_tree)
