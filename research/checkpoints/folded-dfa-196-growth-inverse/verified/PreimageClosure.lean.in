@@ -1,0 +1,112 @@
+import PrefixHorizon
+
+/-!
+A finite certificate may be enlarged by bounded inverse iteration.
+The new machine reads the same folded alphabet. Its membership on legal
+rows is constant on safe fibers of the prescribed iterate.
+-/
+namespace Fusion196.PreimageClosure
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 2000000
+
+variable {N : Nat} (M : DFA N)
+
+def reader : Reader (Fin N) where
+  root := M.start
+  step := M.step
+  pool := List.finRange N
+  startIn := List.mem_ofFn.mpr ⟨M.start,rfl⟩
+  stay := fun a _ x => List.mem_ofFn.mpr ⟨M.step a x,rfl⟩
+
+def terminal (f : Frame (Fin N)) (c : Option Nat) : Bool :=
+  let p := finish (reader M) f c
+  !(badTerminal f.1 c) && M.final p.1 p.2
+
+noncomputable def pull := machine (higher (reader M)) (terminal M)
+
+/-- This statement controls precisely the original admissible inputs. -/
+theorem pull_iff (L : Nat) (q : Nat → Nat) (h : Admissible L q) :
+    (pull M).accepts (foldPrefix L q) ↔ ¬ BadWord L q ∧
+      M.accepts (foldPrefix (nextWidth q L) (nextColumns q L)) := by
+  rw [pull, machine_accepts]
+  change (terminal M ((higher (reader M)).scan (takeQ q (L/2))) (inputCenter L q) = true) ↔ _
+  have hm := (scan_actual (reader M) L q h (L/2) (Nat.le_refl _)).1
+  dsimp only [terminal]
+  rw [finish_actual (reader M) L q h, hm, Bool.and_eq_true]
+  have hb := monitor_badWord_correspondence L q h
+  have hn : (!(badTerminal (runMonitor (takeQ q (L/2))) (inputCenter L q))) = true ↔
+      ¬ BadWord L q := by
+    rw [← hb]
+    change (!badTerminal (runMonitor (takeQ q (L/2))) (inputCenter L q)) = true ↔
+      ¬ badTerminal (runMonitor (takeQ q (L/2))) (inputCenter L q) = true
+    cases badTerminal (runMonitor (takeQ q (L/2))) (inputCenter L q) <;> decide
+  rw [hn] <;> rfl
+
+theorem enlarged (hc : Closed M) (hs : Safe M) (L : Nat) (q : Nat → Nat)
+    (h : Admissible L q) (ha : M.accepts (foldPrefix L q)) :
+    (pull M).accepts (foldPrefix L q) :=
+  (pull_iff M L q h).mpr ⟨hs L q h ha, hc L q h ha⟩
+
+theorem pull_closed (hc : Closed M) (hs : Safe M) : Closed (pull M) := by
+  intro L q h ha
+  exact enlarged M hc hs _ _ (NormalizationBridge.admissible_next q L h)
+    ((pull_iff M L q h).mp ha).2
+
+theorem pull_safe : Safe (pull M) := by
+  intro L q h ha
+  exact ((pull_iff M L q h).mp ha).1
+
+theorem pull_seed (hc : Closed M) (hs : Safe M) (ha : M.accepts seed) :
+    (pull M).accepts seed := by
+  have hf : M.accepts (foldPrefix (width seed) (columns seed)) := by
+    rwa [ready_fold seed_ready]
+  have hp := enlarged M hc hs _ _ (ready_admissible seed_ready) hf
+  rwa [ready_fold seed_ready] at hp
+
+/-- The extra acceptance region follows a real orbit to an old accepted
+    row and excludes every intermediate forbidden predecessor. -/
+def Back : Nat → Nat → (Nat → Nat) → Prop
+  | 0, L, q => M.accepts (foldPrefix L q)
+  | k+1, L, q => ¬ BadWord L q ∧ Back k (nextWidth q L) (nextColumns q L)
+
+theorem pull_many (hc : Closed M) (hs : Safe M) (ha : M.accepts seed) (k : Nat) :
+    ∃ (K : Nat) (D : DFA K), Closed D ∧ Safe D ∧ D.accepts seed ∧
+      ∀ L q, Admissible L q → (D.accepts (foldPrefix L q) ↔ Back M k L q) := by
+  induction k with
+  | zero => exact ⟨N,M,hc,hs,ha,fun _ _ _ => Iff.rfl⟩
+  | succ k ih =>
+    obtain ⟨K,D,hc',hs',ha',hiff⟩ := ih
+    refine ⟨_,pull D,pull_closed D hc' hs',pull_safe D,pull_seed D hc' hs' ha',?_⟩
+    intro L q h
+    rw [pull_iff D L q h, hiff _ _ (NormalizationBridge.admissible_next _ _ h), Back]
+
+/-- Same next folded word and no immediate palindrome. -/
+def Saturated {K : Nat} (D : DFA K) : Prop :=
+  ∀ L q J r, Admissible L q → Admissible J r → ¬ BadWord L q → ¬ BadWord J r →
+    foldPrefix (nextWidth q L) (nextColumns q L) =
+      foldPrefix (nextWidth r J) (nextColumns r J) →
+    (D.accepts (foldPrefix L q) ↔ D.accepts (foldPrefix J r))
+
+theorem pull_saturated : Saturated (pull M) := by
+  intro L q J r h g nq nr he
+  rw [pull_iff M L q h, pull_iff M J r g, he]
+  simp only [nq,nr]
+
+theorem existence_iff_saturated :
+    (∃ (n : Nat) (D : DFA n), Closed D ∧ Safe D ∧ D.accepts ⟨[7],some 18⟩) ↔
+    (∃ (k : Nat) (A : DFA k), Closed A ∧ Safe A ∧ A.accepts ⟨[7],some 18⟩ ∧ Saturated A) := by
+  constructor
+  · rintro ⟨n,D,hc,hs,ha⟩
+    exact ⟨_, pull D, pull_closed D hc hs, pull_safe D, pull_seed D hc hs ha, pull_saturated D⟩
+  · rintro ⟨k,A,hc,hs,ha,_⟩
+    exact ⟨k,A,hc,hs,ha⟩
+
+#print axioms pull_iff
+#print axioms pull_many
+#print axioms existence_iff_saturated
+end Fusion196.PreimageClosure
