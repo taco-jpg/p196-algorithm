@@ -1,5 +1,9 @@
 # X07 common next exit
 
+## Stopped for native handoff
+
+The last fully checked standalone milestone is [fa7328b6](https://github.com/taco-jpg/p196-algorithm/commit/fa7328b6a48c2e99a76c3d7e190debb0084da181). The [pending handoff](native-handoff/README.md) preserves a subsequent compile-only refinement and two unchecked drafts. The active Work/Codex research on this branch has stopped. All attached jobs have exited. No build, replay, or audit was started after the stop instruction.
+
 The ordinary integer under study is
 
 `I(k) = (10^k − 1)(88 · 10^(k−2) + 22)`, with `k ≥ 4`.
