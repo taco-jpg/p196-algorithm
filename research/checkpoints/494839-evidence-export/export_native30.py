@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evidence-only export of one completed native38 run. No proof execution."""
+"""Evidence-only export of one completed cancelled native39 run. No proof execution."""
 import base64
 import hashlib
 import json
@@ -18,19 +18,19 @@ import zipfile
 
 REPO = "taco-jpg/p196-algorithm"
 BRANCH = "research/494839-cp126-source-progress"
-NATIVE_RUN = 52612242753
-NATIVE_JOB = 162805203726
-NATIVE_HEAD = "7bf4e8df0f3d274e940fd1f813470730aa516af3"
+NATIVE_RUN = 52630111840
+NATIVE_JOB = 162865996588
+NATIVE_HEAD = "6c4436babd7138da25559b4c968afc1b46f2a090"
 NATIVE_WORKFLOW_ID = 472486473
 NATIVE_WORKFLOW_PATH = ".github/workflows/research-494839-native311-once.yml"
 NATIVE_ATTEMPT = 1
-ARTIFACT_ID = 18186110252
-ARTIFACT_NAME = "p196-494839-native311-52612242753-1"
-ARTIFACT_BYTES = 15915343
-ARTIFACT_SHA256 = "cecc5832cc67109a81196cadb698dca4c0fd83e6eff7aaded450f56e72985f27"
+ARTIFACT_ID = 18194711940
+ARTIFACT_NAME = "p196-494839-native311-52630111840-1"
+ARTIFACT_BYTES = 6904447
+ARTIFACT_SHA256 = "c653e993249a62f4ad484cb797dab8232c4819fb6bd27bd621f852d9d511723b"
 CONTROL_DIR = "research/checkpoints/494839-evidence-export"
 ACTIVATION_PATH = CONTROL_DIR + "/ACTIVATE.json"
-CHECKPOINT = "research/checkpoints/494839-native38-evidence-52612242753"
+CHECKPOINT = "research/checkpoints/494839-native39-evidence-52630111840"
 EXPORT_WORKFLOW = "P196 494839 native30 evidence export"
 API = "https://api.github.com"
 MAX_ENTRIES = 10000
@@ -259,8 +259,8 @@ def verify_native_metadata():
     run = api_json("/repos/" + REPO + "/actions/runs/" + str(NATIVE_RUN), "native_run.json")
     require(run.get("id") == NATIVE_RUN and run.get("run_attempt") == NATIVE_ATTEMPT,
             "Native run/attempt mismatch")
-    require(run.get("status") == "completed" and run.get("conclusion") == "failure",
-            "Frozen native run is not the expected completed failure")
+    require(run.get("status") == "completed" and run.get("conclusion") == "cancelled",
+            "Frozen native run is not the expected completed cancellation")
     require(run.get("head_sha") == NATIVE_HEAD and run.get("head_branch") == BRANCH
             and run.get("event") == "push", "Native head/branch/event mismatch")
     require(run.get("workflow_id") == NATIVE_WORKFLOW_ID
@@ -271,7 +271,7 @@ def verify_native_metadata():
     job = api_json("/repos/" + REPO + "/actions/jobs/" + str(NATIVE_JOB), "native_job.json")
     require(job.get("id") == NATIVE_JOB and job.get("run_id") == NATIVE_RUN
             and job.get("head_sha") == NATIVE_HEAD, "Native job identity mismatch")
-    require(job.get("status") == "completed" and job.get("conclusion") == "failure"
+    require(job.get("status") == "completed" and job.get("conclusion") == "cancelled"
             and job.get("name") == "originals", "Native job disposition mismatch")
     if "run_attempt" in job:
         require(job["run_attempt"] == NATIVE_ATTEMPT, "Native job attempt mismatch")
@@ -428,7 +428,7 @@ def publish_checkpoint(head, expected_parent, original_count, original_bytes,
         "GIT_COMMITTER_NAME": "github-actions[bot]",
         "GIT_COMMITTER_EMAIL": "41898282+github-actions[bot]@users.noreply.github.com",
     }
-    message = ("P196: preserve native38 original evidence without proof replay\n").encode()
+    message = ("P196: preserve native39 original evidence without proof replay\n").encode()
     commit = git(["commit-tree", tree, "-p", head], input_bytes=message, extra_env=author)
     require(HEX40.fullmatch(commit), "Invalid candidate evidence commit")
     changed = [p for p in git(["diff-tree", "--no-commit-id", "--name-status",
@@ -490,12 +490,12 @@ def main():
     (BUNDLE / "metadata").mkdir(exist_ok=True)
     (BUNDLE / "metadata" / "export_activation.json").write_bytes(activation_bytes)
     verify_native_metadata()
-    archive = BUNDLE / "native38_original_artifact.zip"
+    archive = BUNDLE / "native39_original_artifact.zip"
     archive_pin = download("/repos/" + REPO + "/actions/artifacts/"
                            + str(ARTIFACT_ID) + "/zip", archive, ARTIFACT_BYTES)
     require(archive_pin == {"bytes": ARTIFACT_BYTES, "sha256": ARTIFACT_SHA256},
             "Downloaded original artifact does not match its frozen bytes/SHA256")
-    logfile = BUNDLE / "native38_original.log"
+    logfile = BUNDLE / "native39_original.log"
     log_pin = download("/repos/" + REPO + "/actions/jobs/"
                        + str(NATIVE_JOB) + "/logs", logfile, MAX_LOG_BYTES)
     require(log_pin["bytes"] > 0, "Original job log is empty")
