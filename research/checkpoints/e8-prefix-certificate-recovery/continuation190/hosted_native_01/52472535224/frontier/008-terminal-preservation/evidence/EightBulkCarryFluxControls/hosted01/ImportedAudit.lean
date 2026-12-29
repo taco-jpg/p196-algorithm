@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkCarryFluxControls
+#check NeutralNineCap.EightBulkCarryFluxControls.returning_odd_one_positive_flux
+#print axioms NeutralNineCap.EightBulkCarryFluxControls.returning_odd_one_positive_flux
+#check NeutralNineCap.EightBulkCarryFluxControls.returning_neutral_collar_block_flux
+#print axioms NeutralNineCap.EightBulkCarryFluxControls.returning_neutral_collar_block_flux

@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkWholeLapShift
+#check NeutralNineCap.EightBulkWholeLapShift.returning_whole_lap_shift_actual_interface
+#print axioms NeutralNineCap.EightBulkWholeLapShift.returning_whole_lap_shift_actual_interface

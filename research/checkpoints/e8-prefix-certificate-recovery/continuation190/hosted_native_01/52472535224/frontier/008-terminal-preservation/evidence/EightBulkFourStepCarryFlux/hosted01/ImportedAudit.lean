@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkFourStepCarryFlux
+#check NeutralNineCap.EightBulkFourStepCarryFlux.returning_column_flux_step
+#print axioms NeutralNineCap.EightBulkFourStepCarryFlux.returning_column_flux_step
+#check NeutralNineCap.EightBulkFourStepCarryFlux.returning_four_step_flux
+#print axioms NeutralNineCap.EightBulkFourStepCarryFlux.returning_four_step_flux

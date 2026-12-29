@@ -1,0 +1,367 @@
+{
+  "schema": "p196.even-nine-barrier-source02-independent-bounded-review.v1",
+  "reviewer": "/root/recovered_periodic",
+  "status": "CLOSED_NO_CORRECTION_CURRENT_SOURCE_NATIVE_PENDING",
+  "module": "P196.NeutralNineCap.EightBulkEvenNineBarrier",
+  "current_source": {
+    "git_blob": "981b9c46ae33a48d9f3c6a1363543e6f2963fe22",
+    "sha256": "4aecab89331332fa40c2beab9805566c4ac56b17e0351f371445746fb475695e",
+    "bytes": 12098
+  },
+  "historical_source": {
+    "git_blob": "e4f17213363d11150ad0108ae4f6554ad245126b",
+    "sha256": "4ff5b4ca8a4c460108daf6b464d3fc38fee407276c43b23a8ba0b1fb78654825",
+    "bytes": 12077
+  },
+  "full_current_source": "import P196.NeutralNineCap.EightBulkSixteenNinePropagation\nimport P196.NeutralNineCap.EightBulkTwelveNineExclusion\n\n/-! Uniform actual even-edge nine propagation, retaining the target crop.\nThe accepted phase16/18 scalar lemmas are reused. A matching outgoing\ncarry forces every earlier coefficient down to the crop boundary to9.\nThe prescribed eight-cell bulk then excludes that package at every\nactual cap column. SOURCE_ONLY_UNCOMPILED. -/\nnamespace NeutralNineCap.EightBulkEvenNineBarrier\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge N76UniformCapGluing\nopen NeutralNineCap.EightBulkRotation\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkLocalColumns\nopen NeutralNineCap.EightBulkPhaseElevenTailRestriction\nopen NeutralNineCap.EightBulkLateTerminalBoundary\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\n\nmacro \"existingEvenBarrierZeroArithmetic\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkTwelveNineExclusion\n    `NeutralNineCap.EightBulkTwelveNineExclusion.leftward_arithmetic))\n\nmacro \"existingEvenBarrierOneArithmetic\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkSixteenNinePropagation\n    `NeutralNineCap.EightBulkSixteenNinePropagation.leftward_one_arithmetic))\n\n/-- The target scan is at j-crop, not at the uncropped source index. -/\nprivate theorem even_nine_matching_left_step\n    (t : Nat) (Q Z : List Nat) (edge : Accept (rightFrameAt t) Q Z)\n    (bits : ∀ i, lowAt Z (rightFrameAt (t+1)).lowIn i≤1)\n    (parity : t%2=0) (p : Nat) (hp : p≤1)\n    (j : Nat) (positive : (rightFrameAt t).targetLeft.length<j)\n    (source : j<Q.length)\n    (target : j-(rightFrameAt t).targetLeft.length<Z.length)\n    (a : cell Q j=9)\n    (lo : lowAt Q (rightFrameAt t).lowIn j=p)\n    (hi : highAt Q (rightFrameAt t).highIn j=1-p)\n    (stop : lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length+1)=p) :\n    cell Q (j-1)=9 ∧ lowAt Q (rightFrameAt t).lowIn (j-1)=p ∧\n    highAt Q (rightFrameAt t).highIn (j-1)=1-p ∧\n    lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length)=p := by\n  have predecessor : j-1+1=j := by omega\n  have previous_inside : j-1<Q.length := by omega\n  have step := right_cap_interior_step t j Q Z edge (by omega) source\n    (by omega) target\n  have eqn : cell Z (j-(rightFrameAt t).targetLeft.length)=\n      (cell Q j+lowAt Q (rightFrameAt t).lowIn j)%10+\n      (cell Q (j-1)+highAt Q (rightFrameAt t).highIn j)%10 := by\n    simpa only [cell,parity,ite_true] using step\n  have low_previous := existingPhaseElevenLowSucc\n    Q (rightFrameAt t).lowIn (j-1) previous_inside\n  rw [predecessor] at low_previous\n  have source_scan :\n      (cell Q (j-1)+lowAt Q (rightFrameAt t).lowIn (j-1))/10=p :=\n    low_previous.symm.trans lo\n  have low_target := existingPhaseElevenLowSucc\n    Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length) target\n  have target_scan :\n      (cell Z (j-(rightFrameAt t).targetLeft.length)+\n        lowAt Z (rightFrameAt (t+1)).lowIn\n          (j-(rightFrameAt t).targetLeft.length))/10=p :=\n    low_target.symm.trans stop\n  have bound : cell Q (j-1)≤18 :=\n    existingPhaseElevenCellBound Q edge.1 (j-1)\n  have source_bit : lowAt Q (rightFrameAt t).lowIn (j-1)≤1 :=\n    existingPhaseElevenLowBound Q edge.1 (rightFrameAt t).lowIn\n      (j-1) (low_in_le t)\n  have high_previous := existingPhaseElevenHighSucc\n    Q (rightFrameAt t).highIn (j-1) previous_inside\n  rw [predecessor] at high_previous\n  have cases : p=0 ∨ p=1 := by omega\n  rcases cases with rfl | rfl\n  · have reduced : cell Z (j-(rightFrameAt t).targetLeft.length)=\n        9+(cell Q (j-1)+1)%10 := by\n      simpa only [a,lo,hi,Nat.sub_zero,Nat.reduceAdd,Nat.reduceMod] using eqn\n    have forced := existingEvenBarrierZeroArithmetic (cell Q (j-1))\n      (lowAt Q (rightFrameAt t).lowIn (j-1))\n      (cell Z (j-(rightFrameAt t).targetLeft.length))\n      (lowAt Z (rightFrameAt (t+1)).lowIn\n        (j-(rightFrameAt t).targetLeft.length))\n      bound reduced source_scan target_scan\n    refine ⟨forced.1,forced.2.1,?_,forced.2.2.1⟩\n    simpa only [forced.1,hi,Nat.sub_zero,Nat.reduceAdd,Nat.reduceDiv]\n      using high_previous\n  · have reduced : cell Z (j-(rightFrameAt t).targetLeft.length)=\n        cell Q (j-1)%10 := by\n      simpa only [a,lo,hi,Nat.sub_self,Nat.reduceAdd,Nat.reduceMod,\n        Nat.add_zero,Nat.zero_add] using eqn\n    have forced := existingEvenBarrierOneArithmetic (cell Q (j-1))\n      (lowAt Q (rightFrameAt t).lowIn (j-1))\n      (cell Z (j-(rightFrameAt t).targetLeft.length))\n      (lowAt Z (rightFrameAt (t+1)).lowIn\n        (j-(rightFrameAt t).targetLeft.length))\n      bound source_bit (bits _) reduced source_scan target_scan\n    refine ⟨forced.1,forced.2.1,?_,forced.2.2.1⟩\n    simpa only [forced.1,hi,Nat.sub_self,Nat.reduceAdd,Nat.reduceDiv]\n      using high_previous\n\n/-- Matching carries force an entire genuine source prefix to9.\nNo equation is used before the crop boundary. -/\ntheorem even_nine_matching_carry_forces_prefix\n    (t : Nat) (Q Z : List Nat) (edge : Accept (rightFrameAt t) Q Z)\n    (bits : ∀ i, lowAt Z (rightFrameAt (t+1)).lowIn i≤1)\n    (parity : t%2=0) (p : Nat) (hp : p≤1)\n    (j : Nat) (source : j<Q.length)\n    (target : j-(rightFrameAt t).targetLeft.length<Z.length)\n    (a : cell Q j=9)\n    (lo : lowAt Q (rightFrameAt t).lowIn j=p)\n    (hi : highAt Q (rightFrameAt t).highIn j=1-p)\n    (stop : lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length+1)=p) :\n    ∀ r, (rightFrameAt t).targetLeft.length≤r → r≤j →\n      cell Q r=9 ∧ lowAt Q (rightFrameAt t).lowIn r=p ∧\n      highAt Q (rightFrameAt t).highIn r=1-p ∧\n      lowAt Z (rightFrameAt (t+1)).lowIn\n        (r-(rightFrameAt t).targetLeft.length+1)=p := by\n  let c := (rightFrameAt t).targetLeft.length\n  let P := fun i : Nat =>\n    cell Q i=9 ∧ lowAt Q (rightFrameAt t).lowIn i=p ∧\n    highAt Q (rightFrameAt t).highIn i=1-p ∧\n    lowAt Z (rightFrameAt (t+1)).lowIn (i-c+1)=p\n  have initial : P j := ⟨a,lo,hi,stop⟩\n  have descending : ∀ d : Nat, d≤j-c → P (j-d) := by\n    intro d\n    induction d with\n    | zero =>\n      intro hd\n      simpa only [Nat.sub_zero] using initial\n    | succ d ih =>\n      intro hd\n      have hd0 : d≤j-c := by omega\n      have package := ih hd0\n      rcases package with ⟨da,dl,dh,ds⟩\n      have positive : c<j-d := by omega\n      have si : j-d<Q.length := by omega\n      have ti : j-d-c<Z.length := by\n        change j-c<Z.length at target\n        omega\n      have step := even_nine_matching_left_step t Q Z edge bits parity p hp\n        (j-d) positive si ti da dl dh ds\n      have index : j-(d+1)=(j-d)-1 := by omega\n      have next : (j-d)-1-c+1=j-d-c := by omega\n      change P (j-(d+1))\n      rw [index]\n      dsimp only [P]\n      simpa only [next] using step\n  intro r lower upper\n  have bound : j-r≤j-c := by change c≤r at lower; omega\n  have index : j-(j-r)=r := by omega\n  simpa only [index] using descending (j-r) bound\n\nprivate theorem crop_le_one (t : Nat) :\n    (rightFrameAt t).targetLeft.length≤1 := by\n  have schedule := existingLocalColumnSchedule\n    (⟨t%304,Nat.mod_lt _ (by decide)⟩ : Fin 304)\n  have period : (t%304)%76=t%76 :=\n    Nat.mod_mod_of_dvd t (by decide : 76∣304)\n  have small : (tableFrame (t%76)).targetLeft.length<2 := by\n    simpa only [period] using schedule.2.2.2\n  simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,List.length_replicate]\n    using (show (tableFrame (t%76)).targetLeft.length≤1 by omega)\n\nprivate theorem bulk_middle_pair_not_nine :\n    ∀ p : Fin 2, ∀ r : Fin 8,\n      ¬ (((if p.val=0 then FrontierZeroCycle.eightEven else\n            FrontierZeroCycle.eightOdd).rotateLeft r.val).getD 1 0=9 ∧\n         ((if p.val=0 then FrontierZeroCycle.eightEven else\n            FrontierZeroCycle.eightOdd).rotateLeft r.val).getD 2 0=9) := by\n  decide +kernel\n\nprivate theorem first_three_append (W R : List Nat) (wide : 3≤W.length) :\n    cell (W++R) 1=cell W 1 ∧ cell (W++R) 2=cell W 2 := by\n  cases W with\n  | nil => simp only [List.length_nil] at wide; omega\n  | cons a W =>\n    cases W with\n    | nil => simp only [List.length_cons,List.length_nil] at wide; omega\n    | cons b W =>\n      cases W with\n      | nil => simp only [List.length_cons,List.length_nil] at wide; omega\n      | cons c W => exact ⟨rfl,rfl⟩\n\nprivate theorem full_row_middle_pair_not_nine\n    (k : Nat) (R : Nat → List Nat) (t : Nat) :\n    ¬ (cell (fullRow k R t) 1=9 ∧ cell (fullRow k R t) 2=9) := by\n  have plen : (word t).length=8 := (existingPhaseElevenPorts t).1\n  have append := first_three_append (word t) (periodicRow (304*k) R t)\n    (by omega)\n  let p : Fin 2 := ⟨phase t%2,Nat.mod_lt _ (by decide)⟩\n  let r : Fin 8 := ⟨shift t,Nat.mod_lt _ (by decide)⟩\n  have literal := bulk_middle_pair_not_nine p r\n  have distinct : ¬ (cell (word t) 1=9 ∧ cell (word t) 2=9) := by\n    simpa only [cell,word,p,r] using literal\n  intro both\n  apply distinct\n  exact ⟨append.1.symm.trans both.1,append.2.symm.trans both.2⟩\n\n/-- Every actual even edge, including a crop1 edge, flips this nine carry.\nThe same original return supplies all rows and both scan arrays.\nThe index condition covers every cap column at every width. -/\ntheorem returning_even_nine_carry_flip\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t j : Nat) (parity : t%2=0) (lower : 2≤j)\n    (inside : j<(fullRow k R t).length)\n    (nine : cell (fullRow k R t) j=9)\n    (complement :\n      lowAt (fullRow k R t) (rightFrameAt t).lowIn j+\n      highAt (fullRow k R t) (rightFrameAt t).highIn j=1) :\n    lowAt (fullRow k R (t+1)) (rightFrameAt (t+1)).lowIn\n        (j-(rightFrameAt t).targetLeft.length+1)+\n      lowAt (fullRow k R t) (rightFrameAt t).lowIn j=1 := by\n  let Q := fullRow k R t\n  let Z := fullRow k R (t+1)\n  have edge : Accept (rightFrameAt t) Q Z :=\n    existingPhaseElevenEdge k R hk h t\n  have edge_next := existingPhaseElevenEdge k R hk h (t+1)\n  have bits (i : Nat) : lowAt Z (rightFrameAt (t+1)).lowIn i≤1 :=\n    existingPhaseElevenLowBound Z edge_next.1\n      (rightFrameAt (t+1)).lowIn i (low_in_le (t+1))\n  have source_bit : lowAt Q (rightFrameAt t).lowIn j≤1 :=\n    existingPhaseElevenLowBound Q edge.1 (rightFrameAt t).lowIn j (low_in_le t)\n  have same_length : Q.length=Z.length := by\n    have p := (existingPhaseElevenPorts t).1\n    have p' := (existingPhaseElevenPorts (t+1)).1\n    have w := existingPhaseElevenWidth k R hk h t\n    have w' := existingPhaseElevenWidth k R hk h (t+1)\n    simp only [Q,Z,fullRow,List.length_append,p,p',w,w']\n  have crop := crop_le_one t\n  have target : j-(rightFrameAt t).targetLeft.length<Z.length := by\n    change j<Q.length at inside\n    omega\n  have high : highAt Q (rightFrameAt t).highIn j=\n      1-lowAt Q (rightFrameAt t).lowIn j := by\n    change lowAt Q (rightFrameAt t).lowIn j+\n      highAt Q (rightFrameAt t).highIn j=1 at complement\n    omega\n  have different :\n      lowAt Z (rightFrameAt (t+1)).lowIn\n          (j-(rightFrameAt t).targetLeft.length+1)≠\n        lowAt Q (rightFrameAt t).lowIn j := by\n    intro same\n    have prefixPackage := even_nine_matching_carry_forces_prefix t Q Z edge bits\n      parity (lowAt Q (rightFrameAt t).lowIn j) source_bit j\n      inside target nine rfl high same\n    have first := prefixPackage 1 (by omega) (by omega)\n    have second := prefixPackage 2 (by omega) lower\n    exact full_row_middle_pair_not_nine k R t ⟨first.1,second.1⟩\n  have target_bit := bits (j-(rightFrameAt t).targetLeft.length+1)\n  change lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length+1)+\n    lowAt Q (rightFrameAt t).lowIn j=1\n  omega\n\n#print axioms even_nine_matching_carry_forces_prefix\n#print axioms returning_even_nine_carry_flip\nend NeutralNineCap.EightBulkEvenNineBarrier\n",
+  "full_historical_source": "import P196.NeutralNineCap.EightBulkSixteenNinePropagation\nimport P196.NeutralNineCap.EightBulkTwelveNineExclusion\n\n/-! Uniform actual even-edge nine propagation, retaining the target crop.\nThe accepted phase16/18 scalar lemmas are reused. A matching outgoing\ncarry forces every earlier coefficient down to the crop boundary to9.\nThe prescribed eight-cell bulk then excludes that package at every\nactual cap column. SOURCE_ONLY_UNCOMPILED. -/\nnamespace NeutralNineCap.EightBulkEvenNineBarrier\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge N76UniformCapGluing\nopen NeutralNineCap.EightBulkRotation\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkLocalColumns\nopen NeutralNineCap.EightBulkPhaseElevenTailRestriction\nopen NeutralNineCap.EightBulkLateTerminalBoundary\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\n\nmacro \"existingEvenBarrierZeroArithmetic\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkTwelveNineExclusion\n    `NeutralNineCap.EightBulkTwelveNineExclusion.leftward_arithmetic))\n\nmacro \"existingEvenBarrierOneArithmetic\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkSixteenNinePropagation\n    `NeutralNineCap.EightBulkSixteenNinePropagation.leftward_one_arithmetic))\n\n/-- The target scan is at j-crop, not at the uncropped source index. -/\nprivate theorem even_nine_matching_left_step\n    (t : Nat) (Q Z : List Nat) (edge : Accept (rightFrameAt t) Q Z)\n    (bits : ∀ i, lowAt Z (rightFrameAt (t+1)).lowIn i≤1)\n    (parity : t%2=0) (p : Nat) (hp : p≤1)\n    (j : Nat) (positive : (rightFrameAt t).targetLeft.length<j)\n    (source : j<Q.length)\n    (target : j-(rightFrameAt t).targetLeft.length<Z.length)\n    (a : cell Q j=9)\n    (lo : lowAt Q (rightFrameAt t).lowIn j=p)\n    (hi : highAt Q (rightFrameAt t).highIn j=1-p)\n    (stop : lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length+1)=p) :\n    cell Q (j-1)=9 ∧ lowAt Q (rightFrameAt t).lowIn (j-1)=p ∧\n    highAt Q (rightFrameAt t).highIn (j-1)=1-p ∧\n    lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length)=p := by\n  have predecessor : j-1+1=j := by omega\n  have previous_inside : j-1<Q.length := by omega\n  have step := right_cap_interior_step t j Q Z edge (by omega) source\n    (by omega) target\n  have eqn : cell Z (j-(rightFrameAt t).targetLeft.length)=\n      (cell Q j+lowAt Q (rightFrameAt t).lowIn j)%10+\n      (cell Q (j-1)+highAt Q (rightFrameAt t).highIn j)%10 := by\n    simpa only [cell,parity,ite_true] using step\n  have low_previous := existingPhaseElevenLowSucc\n    Q (rightFrameAt t).lowIn (j-1) previous_inside\n  rw [predecessor] at low_previous\n  have source_scan :\n      (cell Q (j-1)+lowAt Q (rightFrameAt t).lowIn (j-1))/10=p :=\n    low_previous.symm.trans lo\n  have low_target := existingPhaseElevenLowSucc\n    Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length) target\n  have target_scan :\n      (cell Z (j-(rightFrameAt t).targetLeft.length)+\n        lowAt Z (rightFrameAt (t+1)).lowIn\n          (j-(rightFrameAt t).targetLeft.length))/10=p :=\n    low_target.symm.trans stop\n  have bound : cell Q (j-1)≤18 :=\n    existingPhaseElevenCellBound Q edge.1 (j-1)\n  have source_bit : lowAt Q (rightFrameAt t).lowIn (j-1)≤1 :=\n    existingPhaseElevenLowBound Q edge.1 (rightFrameAt t).lowIn\n      (j-1) (low_in_le t)\n  have high_previous := existingPhaseElevenHighSucc\n    Q (rightFrameAt t).highIn (j-1) previous_inside\n  rw [predecessor] at high_previous\n  have cases : p=0 ∨ p=1 := by omega\n  rcases cases with rfl | rfl\n  · have reduced : cell Z (j-(rightFrameAt t).targetLeft.length)=\n        9+(cell Q (j-1)+1)%10 := by\n      simpa only [a,lo,hi,Nat.sub_zero,Nat.reduceAdd,Nat.reduceMod] using eqn\n    have forced := existingEvenBarrierZeroArithmetic (cell Q (j-1))\n      (lowAt Q (rightFrameAt t).lowIn (j-1))\n      (cell Z (j-(rightFrameAt t).targetLeft.length))\n      (lowAt Z (rightFrameAt (t+1)).lowIn\n        (j-(rightFrameAt t).targetLeft.length))\n      bound reduced source_scan target_scan\n    refine ⟨forced.1,forced.2.1,?_,forced.2.2.1⟩\n    simpa only [forced.1,hi,Nat.sub_zero,Nat.reduceAdd,Nat.reduceDiv]\n      using high_previous\n  · have reduced : cell Z (j-(rightFrameAt t).targetLeft.length)=\n        cell Q (j-1)%10 := by\n      simpa only [a,lo,hi,Nat.sub_self,Nat.reduceAdd,Nat.reduceMod,\n        Nat.add_zero,Nat.zero_add] using eqn\n    have forced := existingEvenBarrierOneArithmetic (cell Q (j-1))\n      (lowAt Q (rightFrameAt t).lowIn (j-1))\n      (cell Z (j-(rightFrameAt t).targetLeft.length))\n      (lowAt Z (rightFrameAt (t+1)).lowIn\n        (j-(rightFrameAt t).targetLeft.length))\n      bound source_bit (bits _) reduced source_scan target_scan\n    refine ⟨forced.1,forced.2.1,?_,forced.2.2.1⟩\n    simpa only [forced.1,hi,Nat.sub_self,Nat.reduceAdd,Nat.reduceDiv]\n      using high_previous\n\n/-- Matching carries force an entire genuine source prefix to9.\nNo equation is used before the crop boundary. -/\ntheorem even_nine_matching_carry_forces_prefix\n    (t : Nat) (Q Z : List Nat) (edge : Accept (rightFrameAt t) Q Z)\n    (bits : ∀ i, lowAt Z (rightFrameAt (t+1)).lowIn i≤1)\n    (parity : t%2=0) (p : Nat) (hp : p≤1)\n    (j : Nat) (source : j<Q.length)\n    (target : j-(rightFrameAt t).targetLeft.length<Z.length)\n    (a : cell Q j=9)\n    (lo : lowAt Q (rightFrameAt t).lowIn j=p)\n    (hi : highAt Q (rightFrameAt t).highIn j=1-p)\n    (stop : lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length+1)=p) :\n    ∀ r, (rightFrameAt t).targetLeft.length≤r → r≤j →\n      cell Q r=9 ∧ lowAt Q (rightFrameAt t).lowIn r=p ∧\n      highAt Q (rightFrameAt t).highIn r=1-p ∧\n      lowAt Z (rightFrameAt (t+1)).lowIn\n        (r-(rightFrameAt t).targetLeft.length+1)=p := by\n  let c := (rightFrameAt t).targetLeft.length\n  let P := fun i : Nat =>\n    cell Q i=9 ∧ lowAt Q (rightFrameAt t).lowIn i=p ∧\n    highAt Q (rightFrameAt t).highIn i=1-p ∧\n    lowAt Z (rightFrameAt (t+1)).lowIn (i-c+1)=p\n  have initial : P j := ⟨a,lo,hi,stop⟩\n  have descending : ∀ d : Nat, d≤j-c → P (j-d) := by\n    intro d\n    induction d with\n    | zero =>\n      intro hd\n      simpa only [Nat.sub_zero] using initial\n    | succ d ih =>\n      intro hd\n      have hd0 : d≤j-c := by omega\n      have package := ih hd0\n      rcases package with ⟨da,dl,dh,ds⟩\n      have positive : c<j-d := by omega\n      have si : j-d<Q.length := by omega\n      have ti : j-d-c<Z.length := by\n        change j-c<Z.length at target\n        omega\n      have step := even_nine_matching_left_step t Q Z edge bits parity p hp\n        (j-d) positive si ti da dl dh ds\n      have index : j-(d+1)=(j-d)-1 := by omega\n      have next : (j-d)-1-c+1=j-d-c := by omega\n      change P (j-(d+1))\n      rw [index]\n      dsimp only [P]\n      simpa only [next] using step\n  intro r lower upper\n  have bound : j-r≤j-c := by change c≤r at lower; omega\n  have index : j-(j-r)=r := by omega\n  simpa only [index] using descending (j-r) bound\n\nprivate theorem crop_le_one (t : Nat) :\n    (rightFrameAt t).targetLeft.length≤1 := by\n  have schedule := existingLocalColumnSchedule\n    (⟨t%304,Nat.mod_lt _ (by decide)⟩ : Fin 304)\n  have period : (t%304)%76=t%76 :=\n    Nat.mod_mod_of_dvd t (by decide : 76∣304)\n  have small : (tableFrame (t%76)).targetLeft.length<2 := by\n    simpa only [period] using schedule.2.2.2\n  simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,List.length_replicate]\n    using (show (tableFrame (t%76)).targetLeft.length≤1 by omega)\n\nprivate theorem bulk_middle_pair_not_nine :\n    ∀ p : Fin 2, ∀ r : Fin 8,\n      ¬ (((if p.val=0 then FrontierZeroCycle.eightEven else\n            FrontierZeroCycle.eightOdd).rotateLeft r.val).getD 1 0=9 ∧\n         ((if p.val=0 then FrontierZeroCycle.eightEven else\n            FrontierZeroCycle.eightOdd).rotateLeft r.val).getD 2 0=9) := by\n  decide +kernel\n\nprivate theorem first_three_append (W R : List Nat) (wide : 3≤W.length) :\n    cell (W++R) 1=cell W 1 ∧ cell (W++R) 2=cell W 2 := by\n  cases W with\n  | nil => simp only [List.length_nil] at wide; omega\n  | cons a W =>\n    cases W with\n    | nil => simp only [List.length_cons,List.length_nil] at wide; omega\n    | cons b W =>\n      cases W with\n      | nil => simp only [List.length_cons,List.length_nil] at wide; omega\n      | cons c W => exact ⟨rfl,rfl⟩\n\nprivate theorem full_row_middle_pair_not_nine\n    (k : Nat) (R : Nat → List Nat) (t : Nat) :\n    ¬ (cell (fullRow k R t) 1=9 ∧ cell (fullRow k R t) 2=9) := by\n  have plen : (word t).length=8 := (existingPhaseElevenPorts t).1\n  have append := first_three_append (word t) (periodicRow (304*k) R t)\n    (by omega)\n  let p : Fin 2 := ⟨phase t%2,Nat.mod_lt _ (by decide)⟩\n  let r : Fin 8 := ⟨shift t,Nat.mod_lt _ (by decide)⟩\n  have literal := bulk_middle_pair_not_nine p r\n  have distinct : ¬ (cell (word t) 1=9 ∧ cell (word t) 2=9) := by\n    simpa only [cell,word,p,r] using literal\n  intro both\n  apply distinct\n  exact ⟨append.1.symm.trans both.1,append.2.symm.trans both.2⟩\n\n/-- Every actual even edge, including a crop1 edge, flips this nine carry.\nThe same original return supplies all rows and both scan arrays.\nThe index condition covers every cap column at every width. -/\ntheorem returning_even_nine_carry_flip\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t j : Nat) (parity : t%2=0) (lower : 2≤j)\n    (inside : j<(fullRow k R t).length)\n    (nine : cell (fullRow k R t) j=9)\n    (complement :\n      lowAt (fullRow k R t) (rightFrameAt t).lowIn j+\n      highAt (fullRow k R t) (rightFrameAt t).highIn j=1) :\n    lowAt (fullRow k R (t+1)) (rightFrameAt (t+1)).lowIn\n        (j-(rightFrameAt t).targetLeft.length+1)+\n      lowAt (fullRow k R t) (rightFrameAt t).lowIn j=1 := by\n  let Q := fullRow k R t\n  let Z := fullRow k R (t+1)\n  have edge : Accept (rightFrameAt t) Q Z :=\n    existingPhaseElevenEdge k R hk h t\n  have edge_next := existingPhaseElevenEdge k R hk h (t+1)\n  have bits (i : Nat) : lowAt Z (rightFrameAt (t+1)).lowIn i≤1 :=\n    existingPhaseElevenLowBound Z edge_next.1\n      (rightFrameAt (t+1)).lowIn i (low_in_le (t+1))\n  have source_bit : lowAt Q (rightFrameAt t).lowIn j≤1 :=\n    existingPhaseElevenLowBound Q edge.1 (rightFrameAt t).lowIn j (low_in_le t)\n  have same_length : Q.length=Z.length := by\n    have p := (existingPhaseElevenPorts t).1\n    have p' := (existingPhaseElevenPorts (t+1)).1\n    have w := existingPhaseElevenWidth k R hk h t\n    have w' := existingPhaseElevenWidth k R hk h (t+1)\n    simp only [Q,Z,fullRow,List.length_append,p,p',w,w']\n  have crop := crop_le_one t\n  have target : j-(rightFrameAt t).targetLeft.length<Z.length := by\n    change j<Q.length at inside\n    omega\n  have high : highAt Q (rightFrameAt t).highIn j=\n      1-lowAt Q (rightFrameAt t).lowIn j := by\n    change lowAt Q (rightFrameAt t).lowIn j+\n      highAt Q (rightFrameAt t).highIn j=1 at complement\n    omega\n  have different :\n      lowAt Z (rightFrameAt (t+1)).lowIn\n          (j-(rightFrameAt t).targetLeft.length+1)≠\n        lowAt Q (rightFrameAt t).lowIn j := by\n    intro same\n    have prefix := even_nine_matching_carry_forces_prefix t Q Z edge bits\n      parity (lowAt Q (rightFrameAt t).lowIn j) source_bit j\n      inside target nine rfl high same\n    have first := prefix 1 (by omega) (by omega)\n    have second := prefix 2 (by omega) lower\n    exact full_row_middle_pair_not_nine k R t ⟨first.1,second.1⟩\n  have target_bit := bits (j-(rightFrameAt t).targetLeft.length+1)\n  change lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length+1)+\n    lowAt Q (rightFrameAt t).lowIn j=1\n  omega\n\n#print axioms even_nine_matching_carry_forces_prefix\n#print axioms returning_even_nine_carry_flip\nend NeutralNineCap.EightBulkEvenNineBarrier\n",
+  "author_inverse": {
+    "pin": {
+      "git_blob": "d989be239e63eb18dec5e8f4d5839ee72a356346",
+      "sha256": "c4d4278033dabd7656658ce21ecffd5567198ecf3b83d23845b34d068b02a59c",
+      "bytes": 33392
+    },
+    "exact_replacements": [
+      [
+        "    have prefix := even_nine_matching_carry_forces_prefix",
+        "    have prefixPackage := even_nine_matching_carry_forces_prefix"
+      ],
+      [
+        "    have first := prefix 1",
+        "    have first := prefixPackage 1"
+      ],
+      [
+        "    have second := prefix 2",
+        "    have second := prefixPackage 2"
+      ]
+    ]
+  },
+  "prior_mathematical_authority": {
+    "full_source_API": {
+      "git_blob": "08d0b42d586e6a3cec4b7ab269229c44bd4246ea",
+      "sha256": "5d74a61c42b4ae976e7f6ff65c4448d683b91dc33ddc3209fc6269c87d28419c",
+      "bytes": 44900
+    },
+    "full_independent_review": {
+      "git_blob": "3144a181964b84b66ef4c5134f1fcab89e9c180b",
+      "sha256": "534f46f9d911ab21c7e91a9ce24e0935bb579efe0c29ff21236e96f8d8a42526",
+      "bytes": 56723
+    },
+    "scope": "Complete original mathematical/interface review retained; no scalar or induction proof repeated."
+  },
+  "original_failure": {
+    "run": 52472535224,
+    "ordinary_publication": "da15bc5022c0ad1871fa9e659cb0aec3022a43a3",
+    "ordinary_log": {
+      "git_blob": "c19972a517ebd55119aae59742a00d4e47bbd1de",
+      "sha256": "80a274b57b4cf6df4aef3374c627e2895786897a181b920b4e5e3aa63bfbe6e2",
+      "bytes": 2478
+    },
+    "finding": "Lean 4.19 parser rejects local identifier prefix at line 254. The first theorem prints only permitted axioms, but the second failed and showed sorryAx. This failing module is not accepted.",
+    "complete_ordinary_log": "import took 118ms\ntype checking took 159ms\nP196/NeutralNineCap/EightBulkEvenNineBarrier.lean:254:9: error: unexpected token 'prefix'; expected ':=', '|' or term\nP196/NeutralNineCap/EightBulkEvenNineBarrier.lean:254:4: error: missing cases:\nP196/NeutralNineCap/EightBulkEvenNineBarrier.lean:223:58: error: unsolved goals\nk : Nat\nR : Nat → List Nat\nhk : 0 < k\nh : EightBulkMass.ReturningRightCaps (304 * k) R\nt j : Nat\nparity : t % 2 = 0\nlower : 2 ≤ j\ninside : j < (fullRow k R t).length\nnine : cell (fullRow k R t) j = 9\ncomplement : lowAt (fullRow k R t) (rightFrameAt t).lowIn j + highAt (fullRow k R t) (rightFrameAt t).highIn j = 1\nQ : List Nat := fullRow k R t\nZ : List Nat := fullRow k R (t + 1)\nedge : Accept (rightFrameAt t) Q Z\nedge_next :\n  Accept (rightFrameAt (t + 1)) (word (t + 1) ++ periodicRow (304 * k) R (t + 1))\n    (word (t + 1 + 1) ++ periodicRow (304 * k) R (t + 1 + 1))\nbits : ∀ (i : Nat), lowAt Z (rightFrameAt (t + 1)).lowIn i ≤ 1\nsource_bit : lowAt Q (rightFrameAt t).lowIn j ≤ 1\nsame_length : Q.length = Z.length\ncrop : (rightFrameAt t).targetLeft.length ≤ 1\ntarget : j - (rightFrameAt t).targetLeft.length < Z.length\nhigh : highAt Q (rightFrameAt t).highIn j = 1 - lowAt Q (rightFrameAt t).lowIn j\ndifferent :\n  lowAt Z (rightFrameAt (t + 1)).lowIn (j - (rightFrameAt t).targetLeft.length + 1) ≠ lowAt Q (rightFrameAt t).lowIn j\n⊢ lowAt (fullRow k R (t + 1)) (rightFrameAt (t + 1)).lowIn (j - (rightFrameAt t).targetLeft.length + 1) +\n      lowAt (fullRow k R t) (rightFrameAt t).lowIn j =\n    1\nP196/NeutralNineCap/EightBulkEvenNineBarrier.lean:254:15: error: unexpected token ':='; expected ':'\nP196/NeutralNineCap/EightBulkEvenNineBarrier.lean:257:24: error: unexpected token; expected ':'\nP196/NeutralNineCap/EightBulkEvenNineBarrier.lean:258:25: error: unexpected token; expected ':'\n'NeutralNineCap.EightBulkEvenNineBarrier.even_nine_matching_carry_forces_prefix' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'NeutralNineCap.EightBulkEvenNineBarrier.returning_even_nine_carry_flip' depends on axioms: [sorryAx]\ncumulative profiling times:\n\tattribute application 0.238ms\n\tcompilation 8.18ms\n\tdsimp 0.794ms\n\telaboration 104ms\n\tfix level params 0.455ms\n\timport 118ms\n\tinitialization 24.7ms\n\tinstantiate metavars 5.9ms\n\tinterpretation 5.97ms\n\tlinting 6.92ms\n\tparsing 18.3ms\n\tprocess pre-definitions 2.6ms\n\tshare common exprs 2.42ms\n\tsimp 41.9ms\n\ttactic execution 373ms\n\ttype checking 713ms\n\ttypeclass inference 142ms\n",
+    "verified_log_pin": {
+      "git_blob": "c19972a517ebd55119aae59742a00d4e47bbd1de",
+      "sha256": "80a274b57b4cf6df4aef3374c627e2895786897a181b920b4e5e3aa63bfbe6e2",
+      "bytes": 2478
+    },
+    "status": "FAILED_SOURCE01_NO_ACCEPTANCE"
+  },
+  "independent_exact_changes": [
+    [
+      "have prefix :=",
+      "have prefixPackage :="
+    ],
+    [
+      ":= prefix 1 ",
+      ":= prefixPackage 1 "
+    ],
+    [
+      ":= prefix 2 ",
+      ":= prefixPackage 2 "
+    ]
+  ],
+  "independent_checks": [
+    {
+      "id": "unique_old:have prefix :=",
+      "pass": true
+    },
+    {
+      "id": "unique_old::= prefix 1 ",
+      "pass": true
+    },
+    {
+      "id": "unique_old::= prefix 2 ",
+      "pass": true
+    },
+    {
+      "id": "unique_new::= prefixPackage 2 ",
+      "pass": true
+    },
+    {
+      "id": "unique_new::= prefixPackage 1 ",
+      "pass": true
+    },
+    {
+      "id": "unique_new:have prefixPackage :=",
+      "pass": true
+    },
+    {
+      "id": "whole_forward_exact",
+      "pass": true
+    },
+    {
+      "id": "whole_inverse_exact",
+      "pass": true
+    },
+    {
+      "id": "new_identifier_absent_before",
+      "pass": true
+    },
+    {
+      "id": "new_identifier_occurrences_three",
+      "pass": true
+    },
+    {
+      "id": "same_ordered_declaration_names",
+      "pass": true
+    },
+    {
+      "id": "header:existingEvenBarrierZeroArithmetic",
+      "pass": true
+    },
+    {
+      "id": "body_scope:existingEvenBarrierZeroArithmetic",
+      "pass": true
+    },
+    {
+      "id": "header:existingEvenBarrierOneArithmetic",
+      "pass": true
+    },
+    {
+      "id": "body_scope:existingEvenBarrierOneArithmetic",
+      "pass": true
+    },
+    {
+      "id": "header:even_nine_matching_left_step",
+      "pass": true
+    },
+    {
+      "id": "body_scope:even_nine_matching_left_step",
+      "pass": true
+    },
+    {
+      "id": "header:even_nine_matching_carry_forces_prefix",
+      "pass": true
+    },
+    {
+      "id": "body_scope:even_nine_matching_carry_forces_prefix",
+      "pass": true
+    },
+    {
+      "id": "header:crop_le_one",
+      "pass": true
+    },
+    {
+      "id": "body_scope:crop_le_one",
+      "pass": true
+    },
+    {
+      "id": "header:bulk_middle_pair_not_nine",
+      "pass": true
+    },
+    {
+      "id": "body_scope:bulk_middle_pair_not_nine",
+      "pass": true
+    },
+    {
+      "id": "header:first_three_append",
+      "pass": true
+    },
+    {
+      "id": "body_scope:first_three_append",
+      "pass": true
+    },
+    {
+      "id": "header:full_row_middle_pair_not_nine",
+      "pass": true
+    },
+    {
+      "id": "body_scope:full_row_middle_pair_not_nine",
+      "pass": true
+    },
+    {
+      "id": "header:returning_even_nine_carry_flip",
+      "pass": true
+    },
+    {
+      "id": "body_scope:returning_even_nine_carry_flip",
+      "pass": true
+    }
+  ],
+  "summary": {
+    "pass": 29,
+    "fail": 0,
+    "unchanged_theorem_headers": 7,
+    "unchanged_macro_declarations": 2,
+    "unchanged_other_theorem_bodies": 6,
+    "whole_forward_exact": true,
+    "whole_inverse_exact": true
+  },
+  "all_current_interfaces": [
+    {
+      "name": "existingEvenBarrierZeroArithmetic",
+      "kind": "macro",
+      "private": false,
+      "header": "macro \"existingEvenBarrierZeroArithmetic\" : term",
+      "computed_identity": {
+        "git_blob": "5e3995f83b62d4f32e8fa2445058d8f335792677",
+        "sha256": "f723e0d5c5b9a19ac5de8537fd0fe94c5a7501a4ca02e52898206e96346e0868",
+        "bytes": 223,
+        "remote_object_created": false
+      },
+      "fragment_identity_scope": "COMPUTED_ONLY_NOT_REMOTE_FETCHABLE"
+    },
+    {
+      "name": "existingEvenBarrierOneArithmetic",
+      "kind": "macro",
+      "private": false,
+      "header": "macro \"existingEvenBarrierOneArithmetic\" : term",
+      "computed_identity": {
+        "git_blob": "12d28321cd7aafc833dcc21c78dfd49be4b22573",
+        "sha256": "60baaf5093bdf68dacddfece3ff3c30e397704a65b491e85fd5df71d37bf477d",
+        "bytes": 304,
+        "remote_object_created": false
+      },
+      "fragment_identity_scope": "COMPUTED_ONLY_NOT_REMOTE_FETCHABLE"
+    },
+    {
+      "name": "even_nine_matching_left_step",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem even_nine_matching_left_step\n    (t : Nat) (Q Z : List Nat) (edge : Accept (rightFrameAt t) Q Z)\n    (bits : ∀ i, lowAt Z (rightFrameAt (t+1)).lowIn i≤1)\n    (parity : t%2=0) (p : Nat) (hp : p≤1)\n    (j : Nat) (positive : (rightFrameAt t).targetLeft.length<j)\n    (source : j<Q.length)\n    (target : j-(rightFrameAt t).targetLeft.length<Z.length)\n    (a : cell Q j=9)\n    (lo : lowAt Q (rightFrameAt t).lowIn j=p)\n    (hi : highAt Q (rightFrameAt t).highIn j=1-p)\n    (stop : lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length+1)=p) :\n    cell Q (j-1)=9 ∧ lowAt Q (rightFrameAt t).lowIn (j-1)=p ∧\n    highAt Q (rightFrameAt t).highIn (j-1)=1-p ∧\n    lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length)=p",
+      "computed_identity": {
+        "git_blob": "2746de36607b7bac0baffc3cd700f607c9fabb5d",
+        "sha256": "0d7486848b97a76d240c25c31318668d7a2d8fbd45dc71efda1d92e29dbb87a6",
+        "bytes": 3670,
+        "remote_object_created": false
+      },
+      "fragment_identity_scope": "COMPUTED_ONLY_NOT_REMOTE_FETCHABLE"
+    },
+    {
+      "name": "even_nine_matching_carry_forces_prefix",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem even_nine_matching_carry_forces_prefix\n    (t : Nat) (Q Z : List Nat) (edge : Accept (rightFrameAt t) Q Z)\n    (bits : ∀ i, lowAt Z (rightFrameAt (t+1)).lowIn i≤1)\n    (parity : t%2=0) (p : Nat) (hp : p≤1)\n    (j : Nat) (source : j<Q.length)\n    (target : j-(rightFrameAt t).targetLeft.length<Z.length)\n    (a : cell Q j=9)\n    (lo : lowAt Q (rightFrameAt t).lowIn j=p)\n    (hi : highAt Q (rightFrameAt t).highIn j=1-p)\n    (stop : lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length+1)=p) :\n    ∀ r, (rightFrameAt t).targetLeft.length≤r → r≤j →\n      cell Q r=9 ∧ lowAt Q (rightFrameAt t).lowIn r=p ∧\n      highAt Q (rightFrameAt t).highIn r=1-p ∧\n      lowAt Z (rightFrameAt (t+1)).lowIn\n        (r-(rightFrameAt t).targetLeft.length+1)=p",
+      "computed_identity": {
+        "git_blob": "b939ccc577abcc9e8a6d7d376b9261e93b97f290",
+        "sha256": "d645a222087350f36ca2711c69ccd679ee71742bbd64d3e1e911f95f836477e1",
+        "bytes": 2034,
+        "remote_object_created": false
+      },
+      "fragment_identity_scope": "COMPUTED_ONLY_NOT_REMOTE_FETCHABLE"
+    },
+    {
+      "name": "crop_le_one",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem crop_le_one (t : Nat) :\n    (rightFrameAt t).targetLeft.length≤1",
+      "computed_identity": {
+        "git_blob": "0fba2e4dc08c5dfa2a5116dbada540550227a5af",
+        "sha256": "d73fa77b08ed3f00e0b78014f851ca0f884e7f5840348c2cb7247970fdbe6313",
+        "bytes": 526,
+        "remote_object_created": false
+      },
+      "fragment_identity_scope": "COMPUTED_ONLY_NOT_REMOTE_FETCHABLE"
+    },
+    {
+      "name": "bulk_middle_pair_not_nine",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem bulk_middle_pair_not_nine :\n    ∀ p : Fin 2, ∀ r : Fin 8,\n      ¬ (((if p.val=0 then FrontierZeroCycle.eightEven else\n            FrontierZeroCycle.eightOdd).rotateLeft r.val).getD 1 0=9 ∧\n         ((if p.val=0 then FrontierZeroCycle.eightEven else\n            FrontierZeroCycle.eightOdd).rotateLeft r.val).getD 2 0=9)",
+      "computed_identity": {
+        "git_blob": "08df42f78ae48e5c82ae33c7ea7c35d37c27fa05",
+        "sha256": "e4f186cf6d6088cfcb94d5d21ea7fe73377787ee8473c71ebe7983a7c2f47248",
+        "bytes": 366,
+        "remote_object_created": false
+      },
+      "fragment_identity_scope": "COMPUTED_ONLY_NOT_REMOTE_FETCHABLE"
+    },
+    {
+      "name": "first_three_append",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem first_three_append (W R : List Nat) (wide : 3≤W.length) :\n    cell (W++R) 1=cell W 1 ∧ cell (W++R) 2=cell W 2",
+      "computed_identity": {
+        "git_blob": "971adda005aa01d4305e37f2cbd07ae8d954887f",
+        "sha256": "f975f1144ccee68fe815351c145dfc965aa54d5d558dd004cc7ac7cf2ad6a145",
+        "bytes": 464,
+        "remote_object_created": false
+      },
+      "fragment_identity_scope": "COMPUTED_ONLY_NOT_REMOTE_FETCHABLE"
+    },
+    {
+      "name": "full_row_middle_pair_not_nine",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem full_row_middle_pair_not_nine\n    (k : Nat) (R : Nat → List Nat) (t : Nat) :\n    ¬ (cell (fullRow k R t) 1=9 ∧ cell (fullRow k R t) 2=9)",
+      "computed_identity": {
+        "git_blob": "3f0769559017234038b4d936247f107f2b64e8e5",
+        "sha256": "3936eabc798a4a56b9806996724cc56eb87749eb34e3ddf8a6d618b1716227be",
+        "bytes": 898,
+        "remote_object_created": false
+      },
+      "fragment_identity_scope": "COMPUTED_ONLY_NOT_REMOTE_FETCHABLE"
+    },
+    {
+      "name": "returning_even_nine_carry_flip",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem returning_even_nine_carry_flip\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t j : Nat) (parity : t%2=0) (lower : 2≤j)\n    (inside : j<(fullRow k R t).length)\n    (nine : cell (fullRow k R t) j=9)\n    (complement :\n      lowAt (fullRow k R t) (rightFrameAt t).lowIn j+\n      highAt (fullRow k R t) (rightFrameAt t).highIn j=1) :\n    lowAt (fullRow k R (t+1)) (rightFrameAt (t+1)).lowIn\n        (j-(rightFrameAt t).targetLeft.length+1)+\n      lowAt (fullRow k R t) (rightFrameAt t).lowIn j=1",
+      "computed_identity": {
+        "git_blob": "6aff42d63a3ce2ec50dc1291c98387c9db3b2691",
+        "sha256": "3a2db2fdf2ac69fe58ad5aee839af96ce9425c1bc13af9ec342375bde2171a7d",
+        "bytes": 2462,
+        "remote_object_created": false
+      },
+      "fragment_identity_scope": "COMPUTED_ONLY_NOT_REMOTE_FETCHABLE"
+    }
+  ],
+  "changed_complete_theorem": "theorem returning_even_nine_carry_flip\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t j : Nat) (parity : t%2=0) (lower : 2≤j)\n    (inside : j<(fullRow k R t).length)\n    (nine : cell (fullRow k R t) j=9)\n    (complement :\n      lowAt (fullRow k R t) (rightFrameAt t).lowIn j+\n      highAt (fullRow k R t) (rightFrameAt t).highIn j=1) :\n    lowAt (fullRow k R (t+1)) (rightFrameAt (t+1)).lowIn\n        (j-(rightFrameAt t).targetLeft.length+1)+\n      lowAt (fullRow k R t) (rightFrameAt t).lowIn j=1 := by\n  let Q := fullRow k R t\n  let Z := fullRow k R (t+1)\n  have edge : Accept (rightFrameAt t) Q Z :=\n    existingPhaseElevenEdge k R hk h t\n  have edge_next := existingPhaseElevenEdge k R hk h (t+1)\n  have bits (i : Nat) : lowAt Z (rightFrameAt (t+1)).lowIn i≤1 :=\n    existingPhaseElevenLowBound Z edge_next.1\n      (rightFrameAt (t+1)).lowIn i (low_in_le (t+1))\n  have source_bit : lowAt Q (rightFrameAt t).lowIn j≤1 :=\n    existingPhaseElevenLowBound Q edge.1 (rightFrameAt t).lowIn j (low_in_le t)\n  have same_length : Q.length=Z.length := by\n    have p := (existingPhaseElevenPorts t).1\n    have p' := (existingPhaseElevenPorts (t+1)).1\n    have w := existingPhaseElevenWidth k R hk h t\n    have w' := existingPhaseElevenWidth k R hk h (t+1)\n    simp only [Q,Z,fullRow,List.length_append,p,p',w,w']\n  have crop := crop_le_one t\n  have target : j-(rightFrameAt t).targetLeft.length<Z.length := by\n    change j<Q.length at inside\n    omega\n  have high : highAt Q (rightFrameAt t).highIn j=\n      1-lowAt Q (rightFrameAt t).lowIn j := by\n    change lowAt Q (rightFrameAt t).lowIn j+\n      highAt Q (rightFrameAt t).highIn j=1 at complement\n    omega\n  have different :\n      lowAt Z (rightFrameAt (t+1)).lowIn\n          (j-(rightFrameAt t).targetLeft.length+1)≠\n        lowAt Q (rightFrameAt t).lowIn j := by\n    intro same\n    have prefixPackage := even_nine_matching_carry_forces_prefix t Q Z edge bits\n      parity (lowAt Q (rightFrameAt t).lowIn j) source_bit j\n      inside target nine rfl high same\n    have first := prefixPackage 1 (by omega) (by omega)\n    have second := prefixPackage 2 (by omega) lower\n    exact full_row_middle_pair_not_nine k R t ⟨first.1,second.1⟩\n  have target_bit := bits (j-(rightFrameAt t).targetLeft.length+1)\n  change lowAt Z (rightFrameAt (t+1)).lowIn\n      (j-(rightFrameAt t).targetLeft.length+1)+\n    lowAt Q (rightFrameAt t).lowIn j=1\n  omega\n\n",
+  "findings": [
+    {
+      "id": "observed_parser_failure",
+      "status": "PASS",
+      "statement": "The retained original log rejects reserved token prefix at its local binder; following parse/unsolved-goal messages occur in the same failed declaration. Source01 remains unaccepted, including the printed sorryAx result."
+    },
+    {
+      "id": "single_binder_alpha_rename",
+      "status": "PASS",
+      "statement": "Exactly one binder 和 its two references become prefixPackage. The new name was absent in the old whole source 和 occurs exactly three times in the current whole source; no capture or unrelated replacement occurs."
+    },
+    {
+      "id": "precise_local_scope",
+      "status": "PASS",
+      "statement": "The local package remains the result of even_nine_matching_carry_forces_prefix with exactly the same arguments. Its applications to original indices1 和2 remain inside the same contradiction block. The contradiction 和 final binary carry conclusion are unchanged."
+    },
+    {
+      "id": "contracts_and_providers",
+      "status": "PASS",
+      "statement": "All7 theorem headers 和2 macro declarations are byte-identical. Six other theorem bodies, imports, resource limits, original return/column hypotheses 和 supplier identities are unchanged. The existing full3144 review remains the mathematical authority."
+    },
+    {
+      "id": "verification_boundary",
+      "status": "PASS",
+      "statement": "This bounded review executed only ordinary-source identities 和 exact text comparisons. No native parser/compiler/checker, accepted proof replay, scalar search, original endpoint or opaque object request occurred. Source02 requires Root's native gate."
+    }
+  ],
+  "action_guards": {
+    "native_executions": 0,
+    "accepted_proof_rebuilds": 0,
+    "accepted_proof_replays": 0,
+    "original_endpoint_requests": 0,
+    "opaque_requests": 0,
+    "ref_mutations": 0,
+    "new_mathematical_acceptance_credit": 0,
+    "P196": "UNDECIDED"
+  }
+}

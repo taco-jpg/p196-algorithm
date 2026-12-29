@@ -1,0 +1,317 @@
+{
+  "schema": "p196.clock-carry-balance-source02-native-repair.v1",
+  "author": "/root/recovered_periodic",
+  "status": "SOURCE_REPAIR_PEER_REVIEW_PENDING_NATIVE_PENDING",
+  "module": "P196.NeutralNineCap.EightBulkClockCarryBalance",
+  "source01": {
+    "git_blob": "73a40847cabe1f6fb1a3cb0e2d29be6087f02e6a",
+    "sha256": "38e500da0c1f47c16145a203b193deb655855cbf01f9ff3f2bfaaf0b087dc717",
+    "bytes": 7824
+  },
+  "source02": {
+    "git_blob": "5e5a9ca30c7167dc3d549c7a0cfd8e911eda74eb",
+    "sha256": "974308cea4a2e9ca7b172be96899430e8371a9fd84f8258fdef2d03fc08ea0e9",
+    "bytes": 7986
+  },
+  "complete_historical_source": "import P196.NeutralNineCap.EightBulkFourStepCarryFlux\n\n/-! Exact original carry accounting over a complete E8 return.\nThe four-step operator is iterated on a genuine moving spatial cone.\nThe actual forty left crops per304 steps are retained at closure.\nNo sign of the carry cost or compatible cap is assumed.\nSOURCE_ONLY_UNCOMPILED. -/\nnamespace NeutralNineCap.EightBulkClockCarryBalance\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge N76UniformCapGluing\nopen NeutralNineCap.EightBulkRotation\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkLocalColumns\nopen NeutralNineCap.EightBulkLateTerminalBoundary\nopen NeutralNineCap.EightBulkFourStepCarryFlux\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\n/-- The actual total left crop, before any reduction of the clock. -/\ndef cumulativeCrop (t : Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => cumulativeCrop t n+(rightFrameAt (t+n)).targetLeft.length\n\nprivate theorem crop_append (t n m : Nat) :\n    cumulativeCrop t (n+m)=cumulativeCrop t n+cumulativeCrop (t+n) m := by\n  induction m with\n  | zero => simp only [Nat.add_zero,cumulativeCrop,Nat.add_zero]\n  | succ m ih =>\n    simp only [Nat.add_succ,cumulativeCrop,ih,Nat.add_assoc]\n\nprivate theorem crop_whole_lap_shift (j t n : Nat) :\n    cumulativeCrop (304*j+t) n=cumulativeCrop t n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simp only [cumulativeCrop,ih]\n    have frame : rightFrameAt (304*j+t+n)=rightFrameAt (t+n) :=\n      existingEightCutFrameCongr (304*j+t+n) (t+n) (by omega)\n    rw [frame]\n\n/-- This evaluates only the fixed original clock's crop schedule. -/\nprivate theorem crop304 : cumulativeCrop 0 304=40 := by\n  decide +kernel\n\nprivate theorem crop_complete_return (k : Nat) :\n    cumulativeCrop 0 (304*k)=40*k := by\n  induction k with\n  | zero => simp only [Nat.mul_zero,cumulativeCrop]\n  | succ k ih =>\n    have split := crop_append 0 (304*k) 304\n    have shifted : cumulativeCrop (304*k) 304=cumulativeCrop 0 304 := by\n      simpa only [Nat.add_zero] using crop_whole_lap_shift k 0 304\n    calc\n      cumulativeCrop 0 (304*(k+1))=\n          cumulativeCrop 0 (304*k)+cumulativeCrop (304*k) 304 := by\n        simpa only [Nat.mul_add,Nat.mul_one,Nat.zero_add] using split\n      _=40*k+40 := by rw [ih,shifted,crop304]\n      _=40*(k+1) := by omega\n\nprivate theorem anchor_telescope (t n : Nat) (s : Nat → Nat)\n    (crop : ∀ i, i<n →\n      s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    s n+cumulativeCrop t n=s 0 := by\n  have aux : ∀ m, m≤n → s m+cumulativeCrop t m=s 0 := by\n    intro m\n    induction m with\n    | zero =>\n      intro _hm\n      simp only [cumulativeCrop,Nat.add_zero]\n    | succ m ih =>\n      intro hm\n      have previous := ih (by omega)\n      have edge := crop m (by omega)\n      simp only [cumulativeCrop]\n      omega\n  exact aux n (Nat.le_refl n)\n\n/-- Iteration of the exact four-step linear operator4(1+shift)^2. -/\ndef blockKernel : Nat → (Nat → Int) → Nat → Int\n  | 0,A,d => A d\n  | n+1,A,d =>\n      4*blockKernel n A d+8*blockKernel n A (d+1)+4*blockKernel n A (d+2)\n\n/-- Original signed carries accumulated through the same linear operator. -/\ndef accumulatedFlux (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) : Nat → Nat → Int\n  | 0,_ => 0\n  | n+1,d =>\n      4*accumulatedFlux k R t s n d+\n      8*accumulatedFlux k R t s n (d+1)+\n      4*accumulatedFlux k R t s n (d+2)+\n      blockFlux k R (t+4*n) (fun i => s (4*n+i)) d\n\n/-- A complete original cone, with its radius shrinking by two per block.\nEvery source/target margin is explicit; no translated free trace is used. -/\ntheorem returning_block_carry_balance\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t : Nat) (even : t%2=0) (s : Nat → Nat)\n    (n d : Nat) (hd : 1≤d)\n    (margin : ∀ b, b<n → ∀ i, i≤4 →\n      d+2*(n-b)+1≤s (4*b+i) ∧\n      s (4*b+i)≤(fullRow k R (t+(4*b+i))).length)\n    (crop : ∀ i, i<4*n →\n      s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    (column k R t s (4*n) d:Int)=\n      blockKernel n (fun q => (column k R t s 0 q:Int)) d+\n      accumulatedFlux k R t s n d := by\n  induction n generalizing d with\n  | zero =>\n    simp only [Nat.mul_zero,blockKernel,accumulatedFlux,Int.add_zero]\n  | succ n ih =>\n    have priorMargin (q : Nat) (hq : q≤d+2) :\n        ∀ b, b<n → ∀ i, i≤4 →\n        q+2*(n-b)+1≤s (4*b+i) ∧\n        s (4*b+i)≤(fullRow k R (t+(4*b+i))).length := by\n      intro b hb i hi\n      have actual := margin b (by omega) i hi\n      exact ⟨by omega,actual.2⟩\n    have priorCrop : ∀ i, i<4*n →\n        s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i := by\n      intro i hi\n      exact crop i (by omega)\n    have old0 := ih d hd (priorMargin d (by omega)) priorCrop\n    have old1 := ih (d+1) (by omega) (priorMargin (d+1) (by omega)) priorCrop\n    have old2 := ih (d+2) (by omega) (priorMargin (d+2) (Nat.le_refl _)) priorCrop\n    have localMargin : ∀ i, i≤4 →\n        d+3≤s (4*n+i) ∧\n        s (4*n+i)≤(fullRow k R ((t+4*n)+i)).length := by\n      intro i hi\n      have actual := margin n (by omega) i hi\n      refine ⟨by omega,?_⟩\n      simpa only [Nat.add_assoc] using actual.2\n    have localCrop : ∀ i, i≤3 →\n        s (4*n+(i+1))+(rightFrameAt ((t+4*n)+i)).targetLeft.length=\n          s (4*n+i) := by\n      intro i hi\n      have actual := crop (4*n+i) (by omega)\n      simpa only [Nat.add_assoc] using actual\n    have step := returning_four_step_flux k R hk h (t+4*n) (by omega)\n      (fun i => s (4*n+i)) d hd localMargin localCrop\n    have index : 4*(n+1)=4*n+4 := by omega\n    have actual :\n        (column k R t s (4*(n+1)) d:Int)=\n          4*(column k R t s (4*n) d:Int)+\n          8*(column k R t s (4*n) (d+1):Int)+\n          4*(column k R t s (4*n) (d+2):Int)+\n          blockFlux k R (t+4*n) (fun i => s (4*n+i)) d := by\n      simpa only [column,Nat.add_zero,Nat.add_assoc,index] using step\n    simp only [blockKernel,accumulatedFlux]\n    omega\n\nprivate theorem original_closing_row (k : Nat) (R : Nat → List Nat) :\n    fullRow k R (304*k)=fullRow k R 0 := by\n  have wordSame : word (304*k)=word 0 :=\n    existingEightCutWordCongr (304*k) 0 (by omega)\n  simp only [fullRow,wordSame,periodicRow,Nat.mod_self,Nat.zero_mod]\n\n/-- The exact closed-return carry equation retains the forty-per-lap\nspatial displacement. It is not a zero-flux or nonnegative-flux claim. -/\ntheorem returning_whole_clock_carry_balance\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (s : Nat → Nat) (d : Nat) (hd : 1≤d)\n    (margin : ∀ b, b<76*k → ∀ i, i≤4 →\n      d+2*(76*k-b)+1≤s (4*b+i) ∧\n      s (4*b+i)≤(fullRow k R (4*b+i)).length)\n    (crop : ∀ i, i<304*k →\n      s (i+1)+(rightFrameAt i).targetLeft.length=s i) :\n    s (304*k)+40*k=s 0 ∧\n    accumulatedFlux k R 0 s (76*k) d=\n      (cell (fullRow k R 0) (s (304*k)-d):Int)-\n      blockKernel (76*k) (fun q => (cell (fullRow k R 0) (s 0-q):Int)) d := by\n  have anchor := anchor_telescope 0 (304*k) s (by\n    simpa only [Nat.zero_add] using crop)\n  rw [crop_complete_return] at anchor\n  have endIndex : 4*(76*k)=304*k := by omega\n  have total := returning_block_carry_balance k R hk h 0 (by decide) s (76*k) d hd\n    (by simpa only [Nat.zero_add] using margin)\n    (by simpa only [endIndex,Nat.zero_add] using crop)\n  simp only [column,Nat.zero_add,endIndex,original_closing_row] at total\n  exact ⟨anchor,by omega⟩\n\n#print axioms returning_block_carry_balance\n#print axioms returning_whole_clock_carry_balance\nend NeutralNineCap.EightBulkClockCarryBalance\n",
+  "complete_current_source": "import P196.NeutralNineCap.EightBulkFourStepCarryFlux\n\n/-! Exact original carry accounting over a complete E8 return.\nThe four-step operator is iterated on a genuine moving spatial cone.\nThe actual forty left crops per304 steps are retained at closure.\nNo sign of the carry cost or compatible cap is assumed.\nSOURCE_ONLY_UNCOMPILED. -/\nnamespace NeutralNineCap.EightBulkClockCarryBalance\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge N76UniformCapGluing\nopen NeutralNineCap.EightBulkRotation\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkLocalColumns\nopen NeutralNineCap.EightBulkLateTerminalBoundary\nopen NeutralNineCap.EightBulkFourStepCarryFlux\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\n/-- The actual total left crop, before any reduction of the clock. -/\ndef cumulativeCrop (t : Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => cumulativeCrop t n+(rightFrameAt (t+n)).targetLeft.length\n\nprivate theorem crop_append (t n m : Nat) :\n    cumulativeCrop t (n+m)=cumulativeCrop t n+cumulativeCrop (t+n) m := by\n  induction m with\n  | zero => simp only [Nat.add_zero,cumulativeCrop,Nat.add_zero]\n  | succ m ih =>\n    change cumulativeCrop t (n+m)+(rightFrameAt (t+(n+m))).targetLeft.length =\n      cumulativeCrop t n+\n        (cumulativeCrop (t+n) m+(rightFrameAt ((t+n)+m)).targetLeft.length)\n    rw [ih]\n    simp only [Nat.add_assoc]\n\nprivate theorem crop_whole_lap_shift (j t n : Nat) :\n    cumulativeCrop (304*j+t) n=cumulativeCrop t n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simp only [cumulativeCrop,ih]\n    have frame : rightFrameAt (304*j+t+n)=rightFrameAt (t+n) :=\n      existingEightCutFrameCongr (304*j+t+n) (t+n) (by omega)\n    rw [frame]\n\n/-- This evaluates only the fixed original clock's crop schedule. -/\nprivate theorem crop304 : cumulativeCrop 0 304=40 := by\n  decide +kernel\n\nprivate theorem crop_complete_return (k : Nat) :\n    cumulativeCrop 0 (304*k)=40*k := by\n  induction k with\n  | zero => simp only [Nat.mul_zero,cumulativeCrop]\n  | succ k ih =>\n    have split := crop_append 0 (304*k) 304\n    have shifted : cumulativeCrop (304*k) 304=cumulativeCrop 0 304 := by\n      simpa only [Nat.add_zero] using crop_whole_lap_shift k 0 304\n    calc\n      cumulativeCrop 0 (304*(k+1))=\n          cumulativeCrop 0 (304*k)+cumulativeCrop (304*k) 304 := by\n        simpa only [Nat.mul_add,Nat.mul_one,Nat.zero_add] using split\n      _=40*k+40 := by rw [ih,shifted,crop304]\n      _=40*(k+1) := by omega\n\nprivate theorem anchor_telescope (t n : Nat) (s : Nat → Nat)\n    (crop : ∀ i, i<n →\n      s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    s n+cumulativeCrop t n=s 0 := by\n  have aux : ∀ m, m≤n → s m+cumulativeCrop t m=s 0 := by\n    intro m\n    induction m with\n    | zero =>\n      intro _hm\n      simp only [cumulativeCrop,Nat.add_zero]\n    | succ m ih =>\n      intro hm\n      have previous := ih (by omega)\n      have edge := crop m (by omega)\n      simp only [cumulativeCrop]\n      omega\n  exact aux n (Nat.le_refl n)\n\n/-- Iteration of the exact four-step linear operator4(1+shift)^2. -/\ndef blockKernel : Nat → (Nat → Int) → Nat → Int\n  | 0,A,d => A d\n  | n+1,A,d =>\n      4*blockKernel n A d+8*blockKernel n A (d+1)+4*blockKernel n A (d+2)\n\n/-- Original signed carries accumulated through the same linear operator. -/\ndef accumulatedFlux (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) : Nat → Nat → Int\n  | 0,_ => 0\n  | n+1,d =>\n      4*accumulatedFlux k R t s n d+\n      8*accumulatedFlux k R t s n (d+1)+\n      4*accumulatedFlux k R t s n (d+2)+\n      blockFlux k R (t+4*n) (fun i => s (4*n+i)) d\n\n/-- A complete original cone, with its radius shrinking by two per block.\nEvery source/target margin is explicit; no translated free trace is used. -/\ntheorem returning_block_carry_balance\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t : Nat) (even : t%2=0) (s : Nat → Nat)\n    (n d : Nat) (hd : 1≤d)\n    (margin : ∀ b, b<n → ∀ i, i≤4 →\n      d+2*(n-b)+1≤s (4*b+i) ∧\n      s (4*b+i)≤(fullRow k R (t+(4*b+i))).length)\n    (crop : ∀ i, i<4*n →\n      s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    (column k R t s (4*n) d:Int)=\n      blockKernel n (fun q => (column k R t s 0 q:Int)) d+\n      accumulatedFlux k R t s n d := by\n  induction n generalizing d with\n  | zero =>\n    simp only [Nat.mul_zero,blockKernel,accumulatedFlux,Int.add_zero]\n  | succ n ih =>\n    have priorMargin (q : Nat) (hq : q≤d+2) :\n        ∀ b, b<n → ∀ i, i≤4 →\n        q+2*(n-b)+1≤s (4*b+i) ∧\n        s (4*b+i)≤(fullRow k R (t+(4*b+i))).length := by\n      intro b hb i hi\n      have actual := margin b (by omega) i hi\n      exact ⟨by omega,actual.2⟩\n    have priorCrop : ∀ i, i<4*n →\n        s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i := by\n      intro i hi\n      exact crop i (by omega)\n    have old0 := ih d hd (priorMargin d (by omega)) priorCrop\n    have old1 := ih (d+1) (by omega) (priorMargin (d+1) (by omega)) priorCrop\n    have old2 := ih (d+2) (by omega) (priorMargin (d+2) (Nat.le_refl _)) priorCrop\n    have localMargin : ∀ i, i≤4 →\n        d+3≤s (4*n+i) ∧\n        s (4*n+i)≤(fullRow k R ((t+4*n)+i)).length := by\n      intro i hi\n      have actual := margin n (by omega) i hi\n      refine ⟨by omega,?_⟩\n      simpa only [Nat.add_assoc] using actual.2\n    have localCrop : ∀ i, i≤3 →\n        s (4*n+(i+1))+(rightFrameAt ((t+4*n)+i)).targetLeft.length=\n          s (4*n+i) := by\n      intro i hi\n      have actual := crop (4*n+i) (by omega)\n      simpa only [Nat.add_assoc] using actual\n    have step := returning_four_step_flux k R hk h (t+4*n) (by omega)\n      (fun i => s (4*n+i)) d hd localMargin localCrop\n    have index : 4*(n+1)=4*n+4 := by omega\n    have actual :\n        (column k R t s (4*(n+1)) d:Int)=\n          4*(column k R t s (4*n) d:Int)+\n          8*(column k R t s (4*n) (d+1):Int)+\n          4*(column k R t s (4*n) (d+2):Int)+\n          blockFlux k R (t+4*n) (fun i => s (4*n+i)) d := by\n      simpa only [column,Nat.add_zero,Nat.add_assoc,index] using step\n    simp only [blockKernel,accumulatedFlux]\n    omega\n\nprivate theorem original_closing_row (k : Nat) (R : Nat → List Nat) :\n    fullRow k R (304*k)=fullRow k R 0 := by\n  have wordSame : word (304*k)=word 0 :=\n    existingEightCutWordCongr (304*k) 0 (by omega)\n  simp only [fullRow,wordSame,periodicRow,Nat.mod_self,Nat.zero_mod]\n\n/-- The exact closed-return carry equation retains the forty-per-lap\nspatial displacement. It is not a zero-flux or nonnegative-flux claim. -/\ntheorem returning_whole_clock_carry_balance\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (s : Nat → Nat) (d : Nat) (hd : 1≤d)\n    (margin : ∀ b, b<76*k → ∀ i, i≤4 →\n      d+2*(76*k-b)+1≤s (4*b+i) ∧\n      s (4*b+i)≤(fullRow k R (4*b+i)).length)\n    (crop : ∀ i, i<304*k →\n      s (i+1)+(rightFrameAt i).targetLeft.length=s i) :\n    s (304*k)+40*k=s 0 ∧\n    accumulatedFlux k R 0 s (76*k) d=\n      (cell (fullRow k R 0) (s (304*k)-d):Int)-\n      blockKernel (76*k) (fun q => (cell (fullRow k R 0) (s 0-q):Int)) d := by\n  have anchor := anchor_telescope 0 (304*k) s (by\n    simpa only [Nat.zero_add] using crop)\n  rw [crop_complete_return] at anchor\n  have endIndex : 4*(76*k)=304*k := by omega\n  have total := returning_block_carry_balance k R hk h 0 (by decide) s (76*k) d hd\n    (by simpa only [Nat.zero_add] using margin)\n    (by simpa only [endIndex,Nat.zero_add] using crop)\n  simp only [column,Nat.zero_add,endIndex,original_closing_row] at total\n  exact ⟨anchor,by omega⟩\n\n#print axioms returning_block_carry_balance\n#print axioms returning_whole_clock_carry_balance\nend NeutralNineCap.EightBulkClockCarryBalance\n",
+  "original_native_failure": {
+    "run": "52472535224",
+    "preservation_commit": "da15bc5022c0ad1871fa9e659cb0aec3022a43a3",
+    "publication_suffix": "frontier/007-complete",
+    "strict_log": {
+      "git_blob": "314a317fecbb823d5c085316d9618ff39b8e028a",
+      "sha256": "0efe6c1e622efbd8f158b4ac507167fc47dd8d32b5d7326826e5dd5352bfc4ec",
+      "bytes": 1073
+    },
+    "complete_strict_log": "import took 118ms\nP196/NeutralNineCap/EightBulkClockCarryBalance.lean:31:14: error: unsolved goals\ncase succ\nt n m : Nat\nih : cumulativeCrop t (n + m) = cumulativeCrop t n + cumulativeCrop (t + n) m\n⊢ cumulativeCrop t (n.add m) + (rightFrameAt (t + n.add m)).targetLeft.length =\n    cumulativeCrop t n + (cumulativeCrop (t + n) m + (rightFrameAt (t + (n + m))).targetLeft.length)\ntype checking took 443ms\n'NeutralNineCap.EightBulkClockCarryBalance.returning_block_carry_balance' depends on axioms: [propext, Quot.sound]\n'NeutralNineCap.EightBulkClockCarryBalance.returning_whole_clock_carry_balance' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\ncumulative profiling times:\n\tattribute application 0.0715ms\n\tblocked (unaccounted) 5.45ms\n\tcompilation 10.4ms\n\telaboration 131ms\n\tfix level params 0.381ms\n\timport 118ms\n\tinitialization 25.4ms\n\tinstantiate metavars 2.97ms\n\tinterpretation 4.4ms\n\tlinting 5.88ms\n\tparsing 13.2ms\n\tprocess pre-definitions 6.02ms\n\tshare common exprs 2.43ms\n\tsimp 52.7ms\n\ttactic execution 195ms\n\ttype checking 859ms\n\ttypeclass inference 216ms\n",
+    "status": "STRICT_BUILD_FAILED_NO_ACCEPTANCE",
+    "error_location": "31:14",
+    "affected_private_theorem": "crop_append",
+    "qualification": "The first public declaration's printed permitted axioms do 不 imply module acceptance. The whole-clock declaration printed sorryAx after the failed private proof; source01 is rejected."
+  },
+  "exact_replacement": {
+    "before": "  | succ m ih =>\n    simp only [Nat.add_succ,cumulativeCrop,ih,Nat.add_assoc]\n",
+    "after": "  | succ m ih =>\n    change cumulativeCrop t (n+m)+(rightFrameAt (t+(n+m))).targetLeft.length =\n      cumulativeCrop t n+\n        (cumulativeCrop (t+n) m+(rightFrameAt ((t+n)+m)).targetLeft.length)\n    rw [ih]\n    simp only [Nat.add_assoc]\n",
+    "forward_exact": true,
+    "inverse_exact": true
+  },
+  "all_declaration_checks": [
+    {
+      "name": "cumulativeCrop",
+      "header_unchanged": true,
+      "body_unchanged": true
+    },
+    {
+      "name": "crop_append",
+      "header_unchanged": true,
+      "body_unchanged": false
+    },
+    {
+      "name": "crop_whole_lap_shift",
+      "header_unchanged": true,
+      "body_unchanged": true
+    },
+    {
+      "name": "crop304",
+      "header_unchanged": true,
+      "body_unchanged": true
+    },
+    {
+      "name": "crop_complete_return",
+      "header_unchanged": true,
+      "body_unchanged": true
+    },
+    {
+      "name": "anchor_telescope",
+      "header_unchanged": true,
+      "body_unchanged": true
+    },
+    {
+      "name": "blockKernel",
+      "header_unchanged": true,
+      "body_unchanged": true
+    },
+    {
+      "name": "accumulatedFlux",
+      "header_unchanged": true,
+      "body_unchanged": true
+    },
+    {
+      "name": "returning_block_carry_balance",
+      "header_unchanged": true,
+      "body_unchanged": true
+    },
+    {
+      "name": "original_closing_row",
+      "header_unchanged": true,
+      "body_unchanged": true
+    },
+    {
+      "name": "returning_whole_clock_carry_balance",
+      "header_unchanged": true,
+      "body_unchanged": true
+    }
+  ],
+  "all_current_declarations": [
+    {
+      "name": "cumulativeCrop",
+      "private": false,
+      "kind": "def",
+      "header": "def cumulativeCrop (t : Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => cumulativeCrop t n+(rightFrameAt (t+n)).targetLeft.length",
+      "whole": "def cumulativeCrop (t : Nat) : Nat → Nat\n  | 0 => 0\n  | n+1 => cumulativeCrop t n+(rightFrameAt (t+n)).targetLeft.length\n\n",
+      "computed_identity": {
+        "git_blob": "836fa94fb47bdd83a4e1e7e397d93f55a254ed2c",
+        "sha256": "8e5ddebe483a5afdb7a63a5a5973efe15621617391d57a20ebd606617cc4e953",
+        "bytes": 124,
+        "remote_object_created": false
+      }
+    },
+    {
+      "name": "crop_append",
+      "private": true,
+      "kind": "theorem",
+      "header": "private theorem crop_append (t n m : Nat) :\n    cumulativeCrop t (n+m)=cumulativeCrop t n+cumulativeCrop (t+n) m",
+      "whole": "private theorem crop_append (t n m : Nat) :\n    cumulativeCrop t (n+m)=cumulativeCrop t n+cumulativeCrop (t+n) m := by\n  induction m with\n  | zero => simp only [Nat.add_zero,cumulativeCrop,Nat.add_zero]\n  | succ m ih =>\n    change cumulativeCrop t (n+m)+(rightFrameAt (t+(n+m))).targetLeft.length =\n      cumulativeCrop t n+\n        (cumulativeCrop (t+n) m+(rightFrameAt ((t+n)+m)).targetLeft.length)\n    rw [ih]\n    simp only [Nat.add_assoc]\n\n",
+      "computed_identity": {
+        "git_blob": "2a09970397c890484fc0b38086f95bb63691231a",
+        "sha256": "fb40143442063e4217cdd9289d24ba33036669cfd5e4bc944aaf616edd208e0c",
+        "bytes": 444,
+        "remote_object_created": false
+      }
+    },
+    {
+      "name": "crop_whole_lap_shift",
+      "private": true,
+      "kind": "theorem",
+      "header": "private theorem crop_whole_lap_shift (j t n : Nat) :\n    cumulativeCrop (304*j+t) n=cumulativeCrop t n",
+      "whole": "private theorem crop_whole_lap_shift (j t n : Nat) :\n    cumulativeCrop (304*j+t) n=cumulativeCrop t n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simp only [cumulativeCrop,ih]\n    have frame : rightFrameAt (304*j+t+n)=rightFrameAt (t+n) :=\n      existingEightCutFrameCongr (304*j+t+n) (t+n) (by omega)\n    rw [frame]\n\n/-- This evaluates only the fixed original clock's crop schedule. -/\n",
+      "computed_identity": {
+        "git_blob": "4c01c2db41ac3d4877d767c67431082cef2cb826",
+        "sha256": "620352aa4357e18f0d401a5cf551c20349dd32aa6dd435c5974b32a347786cd4",
+        "bytes": 406,
+        "remote_object_created": false
+      }
+    },
+    {
+      "name": "crop304",
+      "private": true,
+      "kind": "theorem",
+      "header": "private theorem crop304 : cumulativeCrop 0 304=40",
+      "whole": "private theorem crop304 : cumulativeCrop 0 304=40 := by\n  decide +kernel\n\n",
+      "computed_identity": {
+        "git_blob": "d93accacc106f112bb818b7995c36f2f5872d51e",
+        "sha256": "ca836c289280b487aa54dbc9bb9c31a273bf00f9736e04a9e67cc580d8b45058",
+        "bytes": 74,
+        "remote_object_created": false
+      }
+    },
+    {
+      "name": "crop_complete_return",
+      "private": true,
+      "kind": "theorem",
+      "header": "private theorem crop_complete_return (k : Nat) :\n    cumulativeCrop 0 (304*k)=40*k",
+      "whole": "private theorem crop_complete_return (k : Nat) :\n    cumulativeCrop 0 (304*k)=40*k := by\n  induction k with\n  | zero => simp only [Nat.mul_zero,cumulativeCrop]\n  | succ k ih =>\n    have split := crop_append 0 (304*k) 304\n    have shifted : cumulativeCrop (304*k) 304=cumulativeCrop 0 304 := by\n      simpa only [Nat.add_zero] using crop_whole_lap_shift k 0 304\n    calc\n      cumulativeCrop 0 (304*(k+1))=\n          cumulativeCrop 0 (304*k)+cumulativeCrop (304*k) 304 := by\n        simpa only [Nat.mul_add,Nat.mul_one,Nat.zero_add] using split\n      _=40*k+40 := by rw [ih,shifted,crop304]\n      _=40*(k+1) := by omega\n\n",
+      "computed_identity": {
+        "git_blob": "e97e79bce76dc7452d07335dd3e0d1403a2ec148",
+        "sha256": "0a13be4fad6f1020c857e32653ff999d88b2e984db50d768972cbecf5b86886b",
+        "bytes": 620,
+        "remote_object_created": false
+      }
+    },
+    {
+      "name": "anchor_telescope",
+      "private": true,
+      "kind": "theorem",
+      "header": "private theorem anchor_telescope (t n : Nat) (s : Nat → Nat)\n    (crop : ∀ i, i<n →\n      s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    s n+cumulativeCrop t n=s 0",
+      "whole": "private theorem anchor_telescope (t n : Nat) (s : Nat → Nat)\n    (crop : ∀ i, i<n →\n      s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    s n+cumulativeCrop t n=s 0 := by\n  have aux : ∀ m, m≤n → s m+cumulativeCrop t m=s 0 := by\n    intro m\n    induction m with\n    | zero =>\n      intro _hm\n      simp only [cumulativeCrop,Nat.add_zero]\n    | succ m ih =>\n      intro hm\n      have previous := ih (by omega)\n      have edge := crop m (by omega)\n      simp only [cumulativeCrop]\n      omega\n  exact aux n (Nat.le_refl n)\n\n/-- Iteration of the exact four-step linear operator4(1+shift)^2. -/\n",
+      "computed_identity": {
+        "git_blob": "fcf8903acc541ad3eefa3303ed3fa9c5d2b53e21",
+        "sha256": "0c8c89de68e87027d40bfcb6cf43003182603a86dcf0f612803bbad19549863c",
+        "bytes": 612,
+        "remote_object_created": false
+      }
+    },
+    {
+      "name": "blockKernel",
+      "private": false,
+      "kind": "def",
+      "header": "def blockKernel : Nat → (Nat → Int) → Nat → Int\n  | 0,A,d => A d\n  | n+1,A,d =>\n      4*blockKernel n A d+8*blockKernel n A (d+1)+4*blockKernel n A (d+2)\n\n/-- Original signed carries accumulated through the same linear operator. -/",
+      "whole": "def blockKernel : Nat → (Nat → Int) → Nat → Int\n  | 0,A,d => A d\n  | n+1,A,d =>\n      4*blockKernel n A d+8*blockKernel n A (d+1)+4*blockKernel n A (d+2)\n\n/-- Original signed carries accumulated through the same linear operator. -/\n",
+      "computed_identity": {
+        "git_blob": "d45d81c2225efd702bdc577be7965157c1b6a13b",
+        "sha256": "6cb7a230b2c4e535d65f290b21fe95d252acfc0c23b0a9b7134ec9ceeb1aec0c",
+        "bytes": 240,
+        "remote_object_created": false
+      }
+    },
+    {
+      "name": "accumulatedFlux",
+      "private": false,
+      "kind": "def",
+      "header": "def accumulatedFlux (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) : Nat → Nat → Int\n  | 0,_ => 0\n  | n+1,d =>\n      4*accumulatedFlux k R t s n d+\n      8*accumulatedFlux k R t s n (d+1)+\n      4*accumulatedFlux k R t s n (d+2)+\n      blockFlux k R (t+4*n) (fun i => s (4*n+i)) d\n\n/-- A complete original cone, with its radius shrinking by two per block.\nEvery source/target margin is explicit; no translated free trace is used. -/",
+      "whole": "def accumulatedFlux (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) : Nat → Nat → Int\n  | 0,_ => 0\n  | n+1,d =>\n      4*accumulatedFlux k R t s n d+\n      8*accumulatedFlux k R t s n (d+1)+\n      4*accumulatedFlux k R t s n (d+2)+\n      blockFlux k R (t+4*n) (fun i => s (4*n+i)) d\n\n/-- A complete original cone, with its radius shrinking by two per block.\nEvery source/target margin is explicit; no translated free trace is used. -/\n",
+      "computed_identity": {
+        "git_blob": "85aa725602d3745736428402147e555c301b2ed9",
+        "sha256": "a83740c3f57ca4b293460dfefb75ef56a595b4da546921adb27b76fd967641b0",
+        "bytes": 455,
+        "remote_object_created": false
+      }
+    },
+    {
+      "name": "returning_block_carry_balance",
+      "private": false,
+      "kind": "theorem",
+      "header": "theorem returning_block_carry_balance\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t : Nat) (even : t%2=0) (s : Nat → Nat)\n    (n d : Nat) (hd : 1≤d)\n    (margin : ∀ b, b<n → ∀ i, i≤4 →\n      d+2*(n-b)+1≤s (4*b+i) ∧\n      s (4*b+i)≤(fullRow k R (t+(4*b+i))).length)\n    (crop : ∀ i, i<4*n →\n      s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    (column k R t s (4*n) d:Int)=\n      blockKernel n (fun q => (column k R t s 0 q:Int)) d+\n      accumulatedFlux k R t s n d",
+      "whole": "theorem returning_block_carry_balance\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t : Nat) (even : t%2=0) (s : Nat → Nat)\n    (n d : Nat) (hd : 1≤d)\n    (margin : ∀ b, b<n → ∀ i, i≤4 →\n      d+2*(n-b)+1≤s (4*b+i) ∧\n      s (4*b+i)≤(fullRow k R (t+(4*b+i))).length)\n    (crop : ∀ i, i<4*n →\n      s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    (column k R t s (4*n) d:Int)=\n      blockKernel n (fun q => (column k R t s 0 q:Int)) d+\n      accumulatedFlux k R t s n d := by\n  induction n generalizing d with\n  | zero =>\n    simp only [Nat.mul_zero,blockKernel,accumulatedFlux,Int.add_zero]\n  | succ n ih =>\n    have priorMargin (q : Nat) (hq : q≤d+2) :\n        ∀ b, b<n → ∀ i, i≤4 →\n        q+2*(n-b)+1≤s (4*b+i) ∧\n        s (4*b+i)≤(fullRow k R (t+(4*b+i))).length := by\n      intro b hb i hi\n      have actual := margin b (by omega) i hi\n      exact ⟨by omega,actual.2⟩\n    have priorCrop : ∀ i, i<4*n →\n        s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i := by\n      intro i hi\n      exact crop i (by omega)\n    have old0 := ih d hd (priorMargin d (by omega)) priorCrop\n    have old1 := ih (d+1) (by omega) (priorMargin (d+1) (by omega)) priorCrop\n    have old2 := ih (d+2) (by omega) (priorMargin (d+2) (Nat.le_refl _)) priorCrop\n    have localMargin : ∀ i, i≤4 →\n        d+3≤s (4*n+i) ∧\n        s (4*n+i)≤(fullRow k R ((t+4*n)+i)).length := by\n      intro i hi\n      have actual := margin n (by omega) i hi\n      refine ⟨by omega,?_⟩\n      simpa only [Nat.add_assoc] using actual.2\n    have localCrop : ∀ i, i≤3 →\n        s (4*n+(i+1))+(rightFrameAt ((t+4*n)+i)).targetLeft.length=\n          s (4*n+i) := by\n      intro i hi\n      have actual := crop (4*n+i) (by omega)\n      simpa only [Nat.add_assoc] using actual\n    have step := returning_four_step_flux k R hk h (t+4*n) (by omega)\n      (fun i => s (4*n+i)) d hd localMargin localCrop\n    have index : 4*(n+1)=4*n+4 := by omega\n    have actual :\n        (column k R t s (4*(n+1)) d:Int)=\n          4*(column k R t s (4*n) d:Int)+\n          8*(column k R t s (4*n) (d+1):Int)+\n          4*(column k R t s (4*n) (d+2):Int)+\n          blockFlux k R (t+4*n) (fun i => s (4*n+i)) d := by\n      simpa only [column,Nat.add_zero,Nat.add_assoc,index] using step\n    simp only [blockKernel,accumulatedFlux]\n    omega\n\n",
+      "computed_identity": {
+        "git_blob": "e591fda36f8c8e129dd9e4cfde6c8905b4a777e5",
+        "sha256": "2cd0c7aecd1b0201fc690e5b4d13cbb7135eb6a364e27e4bd768c2f182d3ead3",
+        "bytes": 2418,
+        "remote_object_created": false
+      }
+    },
+    {
+      "name": "original_closing_row",
+      "private": true,
+      "kind": "theorem",
+      "header": "private theorem original_closing_row (k : Nat) (R : Nat → List Nat) :\n    fullRow k R (304*k)=fullRow k R 0",
+      "whole": "private theorem original_closing_row (k : Nat) (R : Nat → List Nat) :\n    fullRow k R (304*k)=fullRow k R 0 := by\n  have wordSame : word (304*k)=word 0 :=\n    existingEightCutWordCongr (304*k) 0 (by omega)\n  simp only [fullRow,wordSame,periodicRow,Nat.mod_self,Nat.zero_mod]\n\n/-- The exact closed-return carry equation retains the forty-per-lap\nspatial displacement. It is not a zero-flux or nonnegative-flux claim. -/\n",
+      "computed_identity": {
+        "git_blob": "edc87359c08c2434eb433fc2ea816c71575f4873",
+        "sha256": "a9960b6be7c6cfe432b737604e1d9065071bde8ff62e05933f26f655fe6784c6",
+        "bytes": 421,
+        "remote_object_created": false
+      }
+    },
+    {
+      "name": "returning_whole_clock_carry_balance",
+      "private": false,
+      "kind": "theorem",
+      "header": "theorem returning_whole_clock_carry_balance\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (s : Nat → Nat) (d : Nat) (hd : 1≤d)\n    (margin : ∀ b, b<76*k → ∀ i, i≤4 →\n      d+2*(76*k-b)+1≤s (4*b+i) ∧\n      s (4*b+i)≤(fullRow k R (4*b+i)).length)\n    (crop : ∀ i, i<304*k →\n      s (i+1)+(rightFrameAt i).targetLeft.length=s i) :\n    s (304*k)+40*k=s 0 ∧\n    accumulatedFlux k R 0 s (76*k) d=\n      (cell (fullRow k R 0) (s (304*k)-d):Int)-\n      blockKernel (76*k) (fun q => (cell (fullRow k R 0) (s 0-q):Int)) d",
+      "whole": "theorem returning_whole_clock_carry_balance\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (s : Nat → Nat) (d : Nat) (hd : 1≤d)\n    (margin : ∀ b, b<76*k → ∀ i, i≤4 →\n      d+2*(76*k-b)+1≤s (4*b+i) ∧\n      s (4*b+i)≤(fullRow k R (4*b+i)).length)\n    (crop : ∀ i, i<304*k →\n      s (i+1)+(rightFrameAt i).targetLeft.length=s i) :\n    s (304*k)+40*k=s 0 ∧\n    accumulatedFlux k R 0 s (76*k) d=\n      (cell (fullRow k R 0) (s (304*k)-d):Int)-\n      blockKernel (76*k) (fun q => (cell (fullRow k R 0) (s 0-q):Int)) d := by\n  have anchor := anchor_telescope 0 (304*k) s (by\n    simpa only [Nat.zero_add] using crop)\n  rw [crop_complete_return] at anchor\n  have endIndex : 4*(76*k)=304*k := by omega\n  have total := returning_block_carry_balance k R hk h 0 (by decide) s (76*k) d hd\n    (by simpa only [Nat.zero_add] using margin)\n    (by simpa only [endIndex,Nat.zero_add] using crop)\n  simp only [column,Nat.zero_add,endIndex,original_closing_row] at total\n  exact ⟨anchor,by omega⟩\n\n",
+      "computed_identity": {
+        "git_blob": "e0cbb22cdc4b90d99756f537d0fd32d61b5a7dd0",
+        "sha256": "b8ce788ce8c1eed74ec31b1516348941ff1f2c1b087d98750747229ac61a4853",
+        "bytes": 1068,
+        "remote_object_created": false
+      }
+    }
+  ],
+  "changed_private_body": {
+    "historical": "private theorem crop_append (t n m : Nat) :\n    cumulativeCrop t (n+m)=cumulativeCrop t n+cumulativeCrop (t+n) m := by\n  induction m with\n  | zero => simp only [Nat.add_zero,cumulativeCrop,Nat.add_zero]\n  | succ m ih =>\n    simp only [Nat.add_succ,cumulativeCrop,ih,Nat.add_assoc]\n\n",
+    "current": "private theorem crop_append (t n m : Nat) :\n    cumulativeCrop t (n+m)=cumulativeCrop t n+cumulativeCrop (t+n) m := by\n  induction m with\n  | zero => simp only [Nat.add_zero,cumulativeCrop,Nat.add_zero]\n  | succ m ih =>\n    change cumulativeCrop t (n+m)+(rightFrameAt (t+(n+m))).targetLeft.length =\n      cumulativeCrop t n+\n        (cumulativeCrop (t+n) m+(rightFrameAt ((t+n)+m)).targetLeft.length)\n    rw [ih]\n    simp only [Nat.add_assoc]\n\n"
+  },
+  "public_endpoints": [
+    {
+      "name": "returning_block_carry_balance",
+      "full_header": "theorem returning_block_carry_balance\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t : Nat) (even : t%2=0) (s : Nat → Nat)\n    (n d : Nat) (hd : 1≤d)\n    (margin : ∀ b, b<n → ∀ i, i≤4 →\n      d+2*(n-b)+1≤s (4*b+i) ∧\n      s (4*b+i)≤(fullRow k R (t+(4*b+i))).length)\n    (crop : ∀ i, i<4*n →\n      s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    (column k R t s (4*n) d:Int)=\n      blockKernel n (fun q => (column k R t s 0 q:Int)) d+\n      accumulatedFlux k R t s n d",
+      "unchanged_body": true
+    },
+    {
+      "name": "returning_whole_clock_carry_balance",
+      "full_header": "theorem returning_whole_clock_carry_balance\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (s : Nat → Nat) (d : Nat) (hd : 1≤d)\n    (margin : ∀ b, b<76*k → ∀ i, i≤4 →\n      d+2*(76*k-b)+1≤s (4*b+i) ∧\n      s (4*b+i)≤(fullRow k R (4*b+i)).length)\n    (crop : ∀ i, i<304*k →\n      s (i+1)+(rightFrameAt i).targetLeft.length=s i) :\n    s (304*k)+40*k=s 0 ∧\n    accumulatedFlux k R 0 s (76*k) d=\n      (cell (fullRow k R 0) (s (304*k)-d):Int)-\n      blockKernel (76*k) (fun q => (cell (fullRow k R 0) (s 0-q):Int)) d",
+      "unchanged_body": true
+    }
+  ],
+  "diagnosis": {
+    "observed": "The simp-only successor arm leaves the induction hypothesis unapplied. Its remaining recurrence argument is printed n.add m, while ih uses n+m.",
+    "repair": "Expose both recursion successors by change at an explicitly written n+m. rw [ih] applies the exact induction equality. Nat.add_assoc then normalizes both the outer sum 和 the frame time (t+n)+m.",
+    "mathematics_changed": false,
+    "assumptions_changed": false
+  },
+  "bounded_source_findings": [
+    {
+      "finding": "The left original n+Nat.succ m reduces definitionally to Nat.succ(n+m), matching cumulativeCrop's successor branch.",
+      "status": "SOURCE_REASONING"
+    },
+    {
+      "finding": "The right cumulativeCrop(t+n)(Nat.succ m) reduces to cumulativeCrop(t+n)m plus crop at (t+n)+m.",
+      "status": "SOURCE_REASONING"
+    },
+    {
+      "finding": "The changed goal contains exactly the induction hypothesis left side cumulativeCrop t(n+m); direct rw replaces it without relying on simp's indexing.",
+      "status": "SOURCE_REASONING"
+    },
+    {
+      "finding": "After rewriting ih, associativity identifies (A+B)+C with A+(B+C) 和 ((t+n)+m) with t+(n+m). No carry, positivity or periodicity premise is added.",
+      "status": "SOURCE_REASONING"
+    },
+    {
+      "finding": "All11 full declaration headers,10 other declaration bodies, imports 和 resource options are byte-identical; one complete replacement has exact inverse.",
+      "status": "EXACT_TEXT_VERIFIED"
+    }
+  ],
+  "historical_full_source_authority": {
+    "API": {
+      "git_blob": "3abff3dc039a3be1b94ee618da9a466b7052b051",
+      "sha256": "be16bff2d8a335344ed35eac4d6063cc1995a4123260f476e9873866803eecfc",
+      "bytes": 78275
+    },
+    "genuine": {
+      "git_blob": "1703e05088a34f30818c0122040f25b0b398acf4",
+      "sha256": "b101f39099479e77ee195219cc7477e926c443eee4a49154ec3c2fb35e11fd81",
+      "bytes": 82385
+    },
+    "handoff": {
+      "git_blob": "464c7948d2a879dbd83bd12585f991457b9a742c",
+      "sha256": "cad39c8890a5120a0c0752144aee602c750bf9499cea780d6f80541e72f783db",
+      "bytes": 3521
+    },
+    "qualification": "Reused complete historical source/supplier review; the current delta is only the failed induction arm."
+  },
+  "dependency_status": {
+    "FourStep3466": "Root reports PASS strict/replay/import in52472535224; no child replay.",
+    "FluxControlsaca592": "Root reports PASS strict/replay/import; no dependency of this module.",
+    "Late32b2fc": "Root reports PASS strict/replay/import; no dependency of this module."
+  },
+  "action_guards": {
+    "native_executions": 0,
+    "original_endpoint_requests": 0,
+    "opaque_object_requests": 0,
+    "ref_mutations": 0,
+    "new_theorem_modules": 0,
+    "new_scalar_census": 0,
+    "P196_verdict": "UNDECIDED"
+  }
+}
