@@ -85,3 +85,21 @@ lean -j1 -DwarningAsError=true AuditCut.lean || exit 1
 ```
 
 The entire checkpoint is excluded from the active library. Repository-wide integration gates remain separate from these direct Lean checks.
+
+## A safe test using just two neighboring profiles
+
+[Filter](W20Spatial/Filter.lean.in) proves `right_loop` on any right-accepting profile. A scalar self-loop supplies missing links at the final two positions. Thus `live_pair` makes the three-link restriction necessary for every pair along every accepting suffix. If an accepted adjacency fails this restriction, `pair_rejection` rules out **all** suffixes from its second vertex. `filteredCertificate_eq` proves exact Boolean equality on all packet lists, including rejected ones. `filtered_table_iff` retains unique literal readback. This permits early rejection without proving a runtime speedup.
+
+[Sharp](W20Spatial/Sharp.lean.in) provides an explicit witness to strictness. Its two source columns repeat (2,11,3,10,1,9,9,10) and (18,9,9,13,8,9,9,18) over 240 times. Both spatial adjacencies pass, with all three vertex profiles legal. At i = 2 the first pair fails the new constraint. There is no accepting suffix from the second profile and no legal third edge from the third profile. This is an interior example. Its first profile is not required to equal the physical left boundary. The formal proof checks all eight residue classes, including the 239 to 0 seam.
+
+Run the following after the Cut commands with the same merged import root.
+
+```sh
+for name in Filter Sharp; do
+  lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/$name.olean" "W20Spatial/$name.lean" &&
+  "$LEAN4CHECKER" "W20Spatial.$name" &&
+  lean -j1 -DwarningAsError=true "Audit$name.lean" || exit 1
+done
+```
+
+Successful compile, official replay and imported audits were m04/m05/[m06](evidence/attempts/m06/output.log) and n01/n02/[n03](evidence/attempts/n03/output.log). Failed m01 is preserved. The ten new audits bring the total to 61, with the same three standard axioms.
