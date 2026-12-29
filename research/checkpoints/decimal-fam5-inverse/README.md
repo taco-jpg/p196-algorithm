@@ -49,3 +49,19 @@ For an actual hit let O₄ and O₃ denote the alternating digit sums at t−4 a
 [Spaced.signed_segment](FamStrip.lean.txt) strips one reflected pair at a time. The inner segment with first expected marker 14 has final carry one. Its signed sum B satisfies `2 B = 1 + phase xs`. The two outer tens give `2 K₄ = 3 − phase xs`. The signed deviation identity from the previous checkpoint then fixes O₄. Applying the two parity branches of [Canonical121.step121](https://github.com/taco-jpg/p196-algorithm/blob/bb4bb170ed3594390646eb7fd36839dc8b67f94e/research/checkpoints/canonical-alternating-121/Alternating121.lean.in) gives the numerical residue. All digit witnesses are canonical for the original decimal orbit.
 
 [Fourth verification](evidence/fourth/verification.log) records both kernel replays and [eight imported endpoints](FamAuditResidue.lean.txt). The accepted sources are FamStrip attempt 2 and FamResidue attempt 3. The [attempt archive](evidence/fourth/attempts.tar.xz) preserves all diagnostics and source variants. [Object archive](evidence/fourth/objects.tar.xz) and [hashes](evidence/fourth/verified.sha256) cover the two newly checked modules. The general decimal question and exclusion of this family both remain open.
+
+## Every common column carries exactly once
+
+[orbit_complement](FamComplement.lean.txt) identifies the two carry sequences themselves. The width at t−3 is one greater than the width at t−4. For each shared physical column i exactly one of the additions at t−4 and t−3 sends an outgoing carry. The final, additional column at t−3 sends none. Thus the carry totals alone lose information.
+
+The argument uses [all_neighbors](FamAdjacent.lean.txt), including the neighbors on both sides of the center. If q is the fourth ancestor's full mirrored-sum row of length L and i+1 < L, then
+
+```
+9 ≤ q(i+1) + output(q,L−1−i) ≤ 18.
+```
+
+[complement](FamComplement.lean.txt) propagates the complementary carry condition across one more column. It also fixes the next output digit plus nine as precisely the middle expression above. This is a pointwise equality with physical decimal indices.
+
+Write K₃ for the signed carry sum at t−3 and O₂ for the alternating digit sum at t−2. [orbit_signed_pair and orbit_last_sums](FamPartner.lean.txt) give **K₄+K₃ = 1**, **O₃ = K₃−5**, **O₂+11O₃ = −55**, **O₂ ≡ 66 modulo 121**. In particular O₂ ≤ −55 or O₂ ≥ 66. The numerical residue of the row itself remains 33 modulo 121. Neither test assumes a first hit or a particular size of r.
+
+[Fifth verification](evidence/fifth/verification.log) includes three successful kernel replays and [thirteen imported endpoints](FamAuditPartner.lean.txt). The accepted sources are FamAdjacent attempt 1, FamComplement attempt 3, and FamPartner attempt 2. [Attempts](evidence/fifth/attempts.tar.xz) · [objects](evidence/fifth/objects.tar.xz) · [hashes](evidence/fifth/verified.sha256). These results are conditional restrictions on an orbit hit of the stated family.

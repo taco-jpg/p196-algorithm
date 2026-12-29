@@ -98,3 +98,11 @@ do
   lean4checker "$m"
 done
 lean "${flags[@]}" FamAuditResidue.lean
+
+for m in FamAdjacent FamComplement FamPartner
+do
+  lean "${flags[@]}" -o "$obj/$m.olean" "$m.lean"
+  sha256sum "$m.lean" "$obj/$m.olean"
+  lean4checker "$m"
+done
+lean "${flags[@]}" FamAuditPartner.lean
