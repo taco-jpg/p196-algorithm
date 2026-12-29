@@ -1,0 +1,121 @@
+name: Isolated K-four unit-four exact verification
+on:
+  push:
+    branches: [maintenance/subject-migration-isolated-k-four-unit-four301]
+permissions:
+  contents: read
+concurrency:
+  group: p196-isolated-k-four-unit-four301
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash --noprofile --norc -e -o pipefail {0}
+jobs:
+  isolated:
+    if: >-
+      github.repository_id == '1417407400' &&
+      github.actor_id == '128518157' &&
+      github.run_attempt == 1 &&
+      github.event_name == 'push' &&
+      github.event.created == false &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.before == '682d49d01b369983335b0ed353319161e884b9f0' &&
+      github.ref == 'refs/heads/maintenance/subject-migration-isolated-k-four-unit-four301'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      P196_MANIFEST_SHA256: "4e8ab5307fa4eb1c0880366e1ce583f8e0330ee302f91c52f1a6228880b750d9"
+      P196_SOURCE_SHA256: "__ROOT_SOURCE_SHA256__"
+      P196_INPUT_SHA256: "__ROOT_INPUT_SHA256__"
+      P196_AUTHORITY_SHA256: "__ROOT_AUTHORITY_SHA256__"
+    steps:
+      - name: Exact isolated controller checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Whole source envelope and syntax preflight
+        id: preflight
+        env:
+          P196_BOOTSTRAP: ${{ runner.temp }}/p196-isolated14-bootstrap-${{ github.run_id }}-${{ github.run_attempt }}
+        timeout-minutes: 2
+        run: |
+          mkdir "$P196_BOOTSTRAP"
+          set +e
+          python3 -I -B - <<'PY' >"$P196_BOOTSTRAP/stdout.txt" 2>"$P196_BOOTSTRAP/stderr.txt"
+          import hashlib, json, os, pathlib, stat
+          root = pathlib.Path(".isolated14").absolute()
+          def body(path, limit):
+              assert not path.is_symlink()
+              st = path.stat()
+              assert stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_size <= limit
+              raw = path.read_bytes()
+              assert len(raw) == st.st_size
+              return raw
+          raw = body(root / "manifest.json", 1048576)
+          assert hashlib.sha256(raw).hexdigest() == os.environ["P196_MANIFEST_SHA256"]
+          manifest = json.loads(raw)
+          assert manifest["schema"] == "p196.isolated14.manifest.v1"
+          assert len(manifest["files"]) == 8
+          for name, pin in manifest["files"].items():
+              assert pathlib.PurePosixPath(name).name == name and "/" not in name
+              data = body(root / name, manifest["file_limits"][name])
+              assert len(data) == pin["bytes"]
+              assert hashlib.sha256(data).hexdigest() == pin["sha256"]
+              assert hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest() == pin["git_blob"]
+              if name.endswith(".py"):
+                  compile(data, str(root / name), "exec")
+          for role in ("SOURCE", "INPUT", "AUTHORITY"):
+              data = body(root / ("Root-" + role + ".json"), 1048576)
+              assert hashlib.sha256(data).hexdigest() == os.environ["P196_" + role + "_SHA256"]
+          print("Whole isolated source envelope and syntax preflight passed.")
+          PY
+          code=$?
+          printf '%s\n' "$code" >"$P196_BOOTSTRAP/exit-code.txt"
+          cat "$P196_BOOTSTRAP/stdout.txt"
+          cat "$P196_BOOTSTRAP/stderr.txt" >&2
+          exit "$code"
+      - name: Twenty-two actual wrapper tests and bounded isolated verification
+        env:
+          P196_WORK: ${{ runner.temp }}/p196-isolated14-${{ github.run_id }}-${{ github.run_attempt }}
+        timeout-minutes: 330
+        run: |
+          python3 -I -B .isolated14/driver.py "$P196_WORK"
+      - name: Admit complete publication within the unchanged bounds
+        id: publication
+        if: always() && steps.preflight.outcome == 'success'
+        timeout-minutes: 2
+        env:
+          P196_WORK: ${{ runner.temp }}/p196-isolated14-${{ github.run_id }}-${{ github.run_attempt }}
+          P196_BOOTSTRAP: ${{ runner.temp }}/p196-isolated14-bootstrap-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          python3 -I -B .isolated14/driver.py --publication "$P196_WORK" "$P196_BOOTSTRAP"
+      - name: Preserve complete bootstrap streams and true exit
+        env:
+          P196_BOOTSTRAP: ${{ runner.temp }}/p196-isolated14-bootstrap-${{ github.run_id }}-${{ github.run_attempt }}
+        if: always()
+        timeout-minutes: 2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: isolated14-bootstrap-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.P196_BOOTSTRAP }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Preserve full original runtime archive, all native objects, and all raw evidence
+        env:
+          P196_WORK: ${{ runner.temp }}/p196-isolated14-${{ github.run_id }}-${{ github.run_attempt }}
+        if: always() && steps.publication.outputs.publish_complete == 'true'
+        timeout-minutes: 20
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: isolated14-complete-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.P196_WORK }}/evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

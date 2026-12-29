@@ -1,0 +1,42 @@
+
+return function checkIntake(H,utility,corpus,states,fixed) {
+ const log=[];function ck(ok,label){log.push({label,ok:!!ok});if(!ok)throw Error(label);}
+ const canon=x=>JSON.stringify(x),same=(a,b)=>canon(a)===canon(b);
+ const U=new Function(utility)()(H,{},()=>{throw Error("no stores");},()=>undefined);
+ const trees=new Map(),commits=new Map();
+ for(const r of corpus.trees){ck(same(H.pin(r.raw),r.identity),"whole tree provider "+r.sha);const d=JSON.parse(r.raw);ck(d.sha===r.sha&&!d.truncated&&Array.isArray(d.tree),"complete raw tree "+r.sha);ck(new Set(d.tree.map(x=>x.path)).size===d.tree.length&&d.tree.every(x=>!x.path.includes("/")),"unique direct entries "+r.sha);ck(U.treeIdentity(d.tree)===r.sha,"Git tree recomputation "+r.sha);trees.set(r.sha,{doc:d,identity:r.identity});}
+ for(const r of corpus.commits){ck(same(H.pin(r.raw),r.identity),"whole commit provider "+r.sha);const d=JSON.parse(r.raw);ck(d.sha===r.sha,"commit identity "+r.sha);commits.set(r.sha,d);}
+ const tuple=r=>r?{mode:r.mode,type:r.type,sha:r.sha,...(r.type==="blob"?{size:r.size}:{})}:null;
+ const sort=a=>a.slice().sort((x,y)=>x.path.localeCompare(y.path,"en"));
+ const outputs=[];
+ for(const s of states){
+  ck(s.complete&&s.queue.length===0&&s.failures.length===0,"complete finite state "+s.base_commit+".."+s.head_commit);
+  const beforeRoot=commits.get(s.base_commit).tree.sha,afterRoot=commits.get(s.head_commit).tree.sha,q=[{path:"",before:beforeRoot,after:afterRoot}],pairs=[],leaves=[],boundaries=[];
+  while(q.length){const j=q.shift();const b=j.before?trees.get(j.before):null,a=j.after?trees.get(j.after):null;ck((!j.before||!!b)&&(!j.after||!!a),"all direct providers "+j.path);
+   pairs.push({...j,before_provider:b?.identity||null,after_provider:a?.identity||null});
+   const bm=new Map((b?.doc.tree||[]).map(x=>[x.path,x])),am=new Map((a?.doc.tree||[]).map(x=>[x.path,x]));
+   for(const name of [...new Set([...bm.keys(),...am.keys()])].sort()){const br=bm.get(name)||null,ar=am.get(name)||null,path=j.path?j.path+"/"+name:name;
+    if(br&&ar&&br.mode===ar.mode&&br.type===ar.type&&br.sha===ar.sha){boundaries.push({path,entry:tuple(ar)});continue;}
+    if((!br||br.type==="tree")&&(!ar||ar.type==="tree")){q.push({path,before:br?.sha||null,after:ar?.sha||null});continue;}
+    ck(br?.type!=="tree"&&ar?.type!=="tree","no implicit type transition "+path);leaves.push({path,operation:!br?"A":!ar?"D":"M",before:tuple(br),after:tuple(ar)});
+   }
+  }
+  ck(same(sort(pairs),sort(s.pairs)),"exact complete raw pair set "+s.head_commit);
+  ck(same(sort(leaves),sort(s.leaves)),"exact complete typed leaf set "+s.head_commit);
+  ck(same(sort(boundaries),sort(s.boundaries)),"exact unchanged boundary set "+s.head_commit);
+  ck(new Set(leaves.map(x=>x.path)).size===leaves.length,"unique leaf paths "+s.head_commit);
+  outputs.push({base:s.base_commit,head:s.head_commit,pairs:pairs.length,leaves:leaves.length,boundaries:boundaries.length,operations:leaves.reduce((z,r)=>(z[r.operation]++,z),{A:0,M:0,D:0})});
+ }
+ const [net,s0,s1]=states;ck(net.base_commit===s0.base_commit&&s0.head_commit===s1.base_commit&&s1.head_commit===net.head_commit,"exact two-stage chain");
+ const composed=new Map(s0.leaves.map(r=>[r.path,{...r}]));
+ for(const r of s1.leaves){const p=composed.get(r.path);if(p){ck(same(p.after,r.before),"intermediate tuple "+r.path);const before=p.before,after=r.after;if(same(before,after))composed.delete(r.path);else composed.set(r.path,{path:r.path,operation:!before?"A":!after?"D":"M",before,after});}else composed.set(r.path,r);}
+ ck(same(sort([...composed.values()]),sort(net.leaves)),"full staged composition equals net");
+ ck(net.leaves.length===1788&&net.pairs.length===354&&net.boundaries.length===573,"fixed net census");
+ ck(s1.leaves.length===1&&s1.leaves[0].path==="reports/cofinal-marked-trace-edge-cocycles-conditional.md"&&s1.leaves[0].operation==="A","last stage sole conditional note");
+ const changedRoots=[...new Set(net.leaves.map(r=>r.path.split("/")[0]))].sort();ck(same(changedRoots,[".github","docs","reports","research"]),"exact four changed roots");
+ const rootBoundaries=net.boundaries.filter(r=>!r.path.includes("/"));ck(rootBoundaries.length===12,"twelve unchanged root entries");
+ for(const p of ["lean","tools","calculation","reproduction"])ck(rootBoundaries.some(r=>r.path===p),"unchanged active root "+p);
+ ck(commits.get(fixed.intermediate).parents.map(x=>x.sha).join(",")==="f8223d45b9ed34530f80d6560767339f61d31276,"+fixed.base,"ordered publication merge parents");
+ ck(commits.get(fixed.head).parents.map(x=>x.sha).join(",")===fixed.intermediate,"sole final note parent");
+ return {schema:"p196.concurrent-main-intake.static-check-result.v1",status:"PASS",checks:log.length,conditions:log,counts:outputs,root_boundaries:rootBoundaries,original_body_acquisition_complete:false,generated_catalog_body_sha256:null,canonical_mutation:false,native_acceptance:null};
+};

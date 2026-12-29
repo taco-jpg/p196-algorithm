@@ -1,0 +1,42 @@
+return function recoverMain39Correction(H,I){
+ const ck=(v,m)=>{if(!v)throw Error(m);}, eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function need(raw,p){const h=H.pin(raw);ck(h.git_blob===p.git_blob&&h.bytes===p.bytes&&h.sha256===p.sha256,"input "+p.git_blob+" actual "+JSON.stringify(h));}
+ need(I.routing,{git_blob:"31888ed6854df470e50477fe36052dd79f8e3a21",bytes:4369933,sha256:"34dad95963fdd89fab21038594d75c2767732e6bc938fbcda22cf07eb3f3159b"});
+ need(I.originMap,{git_blob:"6ab2028d44ab1d70aeaf45329c4c2ba81b52cb2d",bytes:3015621,sha256:"9d7476e683fa685c88f9c075312cffa43fd2d3d672644cdc39635a1ab580b5ce"});
+ need(I.overlay,{git_blob:"26564c4ca25a2a742340670b3528a120e938c2c4",bytes:5314088,sha256:"dee766d53fa7e637dd6a73bcdfdb178e0b76b0175235adfb4beea713e82a24fc"});
+ const R=JSON.parse(I.routing),old=JSON.parse(I.routing),M=JSON.parse(I.originMap),O=JSON.parse(I.overlay),C=JSON.parse(I.canonical),semantics=JSON.parse(I.semantics).routes;
+ const prefixCode=I.routingBuilder.slice(I.routingBuilder.indexOf(" function targetPrefix(key)"),I.routingBuilder.indexOf(" function isTarget(s)"));
+ const targetPrefix=new Function("root","semantics",prefixCode+"return targetPrefix;")(R.subject_root,semantics);
+ R.status="INERT_SOURCE_ROUTING_PREPARATION";
+ const changes=[],renames=new Map();
+ for(const r of R.original_rows){if(!r.canonical_path?.endsWith("/"))continue;const a=JSON.parse(JSON.stringify(r)),filename=r.original_path.split("/").pop();ck(r.kind==="opaque-original-accepted-object-record"&&filename.endsWith(".olean.gz.b64.txt")&&r.target===filename,"strict flat-object correction");
+ const key=filename.slice(0,-".olean.gz.b64.txt".length),path=targetPrefix(key)+"/original-runs/"+r.stage+"/accepted/"+filename;r.proposed=path;r.canonical_path=path;r.target=key;renames.set(a.canonical_path,path);changes.push({before:a,after:JSON.parse(JSON.stringify(r))});}
+ ck(changes.length===30&&renames.size===30,"exact thirty originals");
+ const physicalChanges=[];for(const p of R.physical_rows){if(renames.has(p.canonical_path)){const before=JSON.parse(JSON.stringify(p));p.canonical_path=renames.get(p.canonical_path);physicalChanges.push({before,after:JSON.parse(JSON.stringify(p))});}}
+ ck(physicalChanges.length===30,"exact thirty physical rows");
+ R.physical_rows.sort((a,b)=>a.canonical_path.localeCompare(b.canonical_path,"en"));
+ for(const p of M.payloads)if(renames.has(p.path))p.path=renames.get(p.path);
+ const changed=new Map(changes.map(c=>[c.after.original_path,c]));
+ for(const p of M.original_paths){const c=changed.get(p.path);if(c){p.canonical_path=c.after.canonical_path;p.target=c.after.target;}}
+ const rr=JSON.stringify(R)+"\n",mr=JSON.stringify(M,null,2)+"\n";
+ need(rr,{git_blob:"d4f21c8a61f78d2dc44f533af4b8be1bffed263b",bytes:4372805,sha256:"de5deae5f73b2266230bd5d409b47bd7591ed6a4b871ea4727686c7fb8b97474"});
+ need(mr,{git_blob:"f045ffeac48d2e0f3660611ed11e84e31af402e1",bytes:3017369,sha256:"ee6d359f7df78ec2db3d540f4fb67a1f6ef65aa72e22081476847bdfb2811ba4"});
+ const backR=JSON.parse(rr);backR.status=old.status;backR.original_rows=backR.original_rows.map(r=>changed.get(r.original_path)?.before||r);const reversePhysical=new Map(physicalChanges.map(p=>[p.after.canonical_path,p.before]));backR.physical_rows=backR.physical_rows.map(p=>reversePhysical.get(p.canonical_path)||p).sort((a,b)=>a.canonical_path.localeCompare(b.canonical_path,"en"));ck(JSON.stringify(backR)+"\n"===I.routing,"whole routing inverse");
+ const backM=JSON.parse(mr),reverse=new Map([...renames].map(([a,b])=>[b,a]));for(const p of backM.payloads)if(reverse.has(p.path))p.path=reverse.get(p.path);for(const p of backM.original_paths){const c=changed.get(p.path);if(c){p.canonical_path=c.before.canonical_path;p.target=c.before.target;}}ck(JSON.stringify(backM,null,2)+"\n"===I.originMap,"whole origin-map inverse");
+ let rb=I.routingBuilder;const n='   if(a[1]==="accepted"&&isTarget(a[2]))return ';ck(rb.split(n).length===2,"single classifier");
+ rb=rb.replace(n,'   if(a[1]==="accepted"&&a.length===3&&isTarget(a[2])){if(!a[2].endsWith(".olean.gz.b64.txt"))throw Error("Unknown accepted filename "+p);t=a[2].slice(0,-".olean.gz.b64.txt".length);if(!isTarget(t))throw Error("Unknown accepted target "+p);return {path:targetPrefix(t)+"/original-runs/"+stage+"/accepted/"+a[2],kind:"opaque-original-accepted-object-record",target:t,stage,priority:15,required_layout:false};}\n'+n.replace('&&isTarget(a[2])','&&a.length>3&&isTarget(a[2])'));
+ const np='  const p=propose(r),exp=expected[r.path],held=heldBodies[r.after.sha]||null;';rb=rb.replace(np,np+'\n  if(p.path!==null&&(p.path.startsWith("/")||p.path.includes("\\\\")||p.path.split("/").some(x=>!x||x==="."||x==="..")))throw Error("Unsafe canonical destination "+r.path);');
+ let ob=I.overlayBuilder;const on=' ck(new Set(ops.map(x=>x.path)).size===ops.length,"unique leaf operations");';ob=ob.replace(on,on+'\n ck(ops.every(o=>typeof o.path==="string"&&!o.path.startsWith("/")&&!o.path.includes("\\\\")&&!o.path.includes("\\0")&&o.path.split("/").every(p=>p&&p!=="."&&p!=="..")),"safe nonempty leaf path segments");');
+ const ops=O.operations.map(o=>{const q=JSON.parse(JSON.stringify(o));if(renames.has(q.path))q.path=renames.get(q.path);if(q.path.endsWith("/CONTINUATION_THROUGH_029_ORIGIN_MAP.json")){q.after.sha=H.pin(mr).git_blob;q.after.size=H.utf8(mr).length;}return q;}).sort((a,b)=>a.path.localeCompare(b.path,"en"));
+ const trees=new Map(C.trees.map(t=>[t.tree,{...JSON.parse(t.raw),identity:t.identity}]));
+ function resolve(path){let sha=O.base.tree;const chain=[];if(path==="")return{entry:{mode:"040000",type:"tree",sha},chain};const names=path.split("/");for(let i=0;i<names.length;i++){const t=trees.get(sha);ck(!!t,"complete held provider "+sha);const e=t.tree.find(x=>x.path===names[i]);chain.push({directory:names.slice(0,i).join("/"),tree:sha,provider:t.identity,name:names[i],entry:e||null});if(!e)return{entry:null,chain};if(i===names.length-1)return{entry:e,chain};ck(e.type==="tree","tree traversal");sha=e.sha;}}
+ for(const c of physicalChanges)ck(resolve(c.after.canonical_path).entry===null,"new destination absent "+c.after.canonical_path);
+ const ds=new Set([""]);for(const o of ops){let p=o.path;while(p.includes("/")){p=p.slice(0,p.lastIndexOf("/"));ds.add(p);}}
+ const held=new Map(O.raw_directory_pairs.map(p=>[p.path,{path:p.path,before:p.before,before_provider:p.before_provider,before_rows:p.before_rows,chain:p.absence_or_chain}]));
+ const dirs=[...ds].filter(p=>held.has(p)).map(p=>held.get(p));
+ for(const path of [...ds].filter(p=>!held.has(p)).sort()){const r=resolve(path),t=r.entry?trees.get(r.entry.sha):null;ck(!r.entry||r.entry.type==="tree","directory preimage");dirs.push({path,before:r.entry?.sha||null,before_provider:t?.identity||null,before_rows:t?.tree||[],chain:r.chain});}
+ const overlay=new Function(ob)()(H,I.treeUtility,O.base,ops,dirs),or=JSON.stringify(overlay)+"\n";
+ need(or,{git_blob:"ed57d9997204498dfd5b4b2e687f921eb361b602",bytes:4848515,sha256:"4d99add01816e5cc0e87392dea89c1f822c710cedd453fed51bda9c82c81411b"});
+ ck(overlay.expected_tree==="b2e370fc367362350104e4b07779f176a2eb7b56","corrected expected root");
+ return{routing:rr,origin_map:mr,overlay:or,routing_builder:rb,overlay_builder:ob,correction:{schema:"p196.Main39.exact-empty-leaf-correction.v2",status_before:old.status,status_after:R.status,original_row_changes:changes,physical_row_changes:physicalChanges,all_other_original_rows_literal:1758,all_other_physical_rows_literal:1240,original_bytes_changed:0,whole_routing_inverse:H.pin(I.routing),whole_origin_map_inverse:H.pin(I.originMap),root_before_draft:O.expected_tree,root_after:overlay.expected_tree,original_history_unchanged:true,actual_candidate_before_finding:null}};
+};

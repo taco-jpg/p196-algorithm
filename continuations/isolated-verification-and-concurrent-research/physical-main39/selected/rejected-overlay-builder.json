@@ -1,0 +1,33 @@
+
+return function buildOverlay(H,utility,base,ops,dirs){
+ const U=new Function(utility)()(H,{},()=>{},()=>undefined),checks=[];
+ function ck(ok,label){checks.push({label,ok:!!ok});if(!ok)throw Error(label);}
+ const norm=r=>({path:r.path,mode:r.mode,type:r.type,sha:r.sha,...(r.type==="blob"?{size:r.size}:{})});
+ const sort=a=>a.slice().sort((a,b)=>a.path.localeCompare(b.path,"en"));
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),parent=p=>p.includes("/")?p.slice(0,p.lastIndexOf("/")):"",name=p=>p.slice(p.lastIndexOf("/")+1);
+ ck(new Set(ops.map(x=>x.path)).size===ops.length,"unique leaf operations");
+ ck(new Set(dirs.map(x=>x.path)).size===dirs.length,"unique affected directories");
+ const rows=new Map(dirs.map(d=>[d.path,{...d,before_rows:d.before_rows.map(norm),after_map:new Map(d.before_rows.map(r=>[r.path,norm(r)]))}]));
+ for(const d of rows.values()){ck(d.before?U.treeIdentity(d.before_rows)===d.before:d.before_rows.length===0,"before raw identity "+d.path);}
+ for(const o of ops){const d=rows.get(parent(o.path));ck(!!d,"owned operation parent "+o.path);const b=d.after_map.get(name(o.path))||null;
+  ck(equal(b?(({path,...r})=>r)(b):null,o.before),"exact operation preimage "+o.path);
+  ck(o.operation===(o.before?"M":"A")&&o.after?.type==="blob","bounded A/M operation "+o.path);
+  d.after_map.set(name(o.path),{path:name(o.path),...o.after});
+ }
+ const ordered=[...rows.values()].sort((a,b)=>b.path.split("/").length-a.path.split("/").length||b.path.localeCompare(a.path,"en"));
+ for(const d of ordered){d.after_rows=sort([...d.after_map.values()]);d.after=U.treeIdentity(d.after_rows);ck(d.after!==d.before,"nonempty directory delta "+d.path);if(d.path!==""){const p=rows.get(parent(d.path));ck(!!p,"owned directory parent "+d.path);const b=p.after_map.get(name(d.path))||null;ck(d.before?b?.type==="tree"&&b.sha===d.before:b===null,"exact directory preimage "+d.path);p.after_map.set(name(d.path),{path:name(d.path),mode:"040000",type:"tree",sha:d.after});}}
+ const result=rows.get("");ck(result.before===base.tree,"selected actual base root");
+ const boundaries=[],pairs=[];
+ for(const d of ordered){const bm=new Map(d.before_rows.map(x=>[x.path,x]));for(const a of d.after_rows){if(equal(bm.get(a.path),a))boundaries.push({path:d.path?d.path+"/"+a.path:a.path,entry:a});}
+  pairs.push({path:d.path,before:d.before,after:d.after,before_provider:d.before_provider,before_rows:d.before_rows,after_rows:d.after_rows,absence_or_chain:d.chain});
+ }
+ for(const d of ordered){const inverse=new Map(d.after_rows.map(r=>[r.path,r]));
+  for(const o of ops.filter(o=>parent(o.path)===d.path)){const a=inverse.get(name(o.path));ck(equal(a?(({path,...r})=>r)(a):null,o.after),"inverse exact leaf afterimage "+o.path);if(o.before)inverse.set(name(o.path),{path:name(o.path),...o.before});else inverse.delete(name(o.path));}
+  for(const child of ordered.filter(c=>c.path!==""&&parent(c.path)===d.path)){const a=inverse.get(name(child.path));ck(a?.type==="tree"&&a.sha===child.after,"inverse exact child afterimage "+child.path);if(child.before)inverse.set(name(child.path),{path:name(child.path),mode:"040000",type:"tree",sha:child.before});else inverse.delete(name(child.path));}
+  const back=sort([...inverse.values()]);ck(equal(back,sort(d.before_rows)),"complete inverse rows "+d.path);ck(d.before?U.treeIdentity(back)===d.before:back.length===0,"complete inverse Git tree "+d.path);
+ }
+ const rootBefore=new Map(rows.get("").before_rows.map(r=>[r.path,r])),rootAfter=new Map(rows.get("").after_rows.map(r=>[r.path,r]));
+ for(const p of ["lean","tools",".github","reproduction"])ck(equal(rootBefore.get(p),rootAfter.get(p)),"untouched active root "+p);
+ ck(ops.every(o=>! /^(?:lean|tools|\.github|reproduction)\//.test(o.path)),"no active source or workflow leaf mutation");
+ return{schema:"p196.Main39.complete-raw-overlay.v1",base,expected_tree:result.after,ordered_parents:[base.commit,"e614464ba5041a8df6354d7f50f0560135a7f0f1"],operations:ops,raw_directory_pairs:pairs,unchanged_boundaries:boundaries,counts:{operations:ops.length,A:ops.filter(o=>o.operation==="A").length,M:ops.filter(o=>o.operation==="M").length,D:0,raw_directories:pairs.length,new_directories:pairs.filter(p=>p.before===null).length,boundaries:boundaries.length,base_derived_files:base.derived_files,after_derived_files:base.derived_files+ops.filter(o=>o.operation==="A").length},inverse_root:base.tree,checks,actual_commit:null,ref_mutation:false,math_or_runtime_acceptance:null};
+};

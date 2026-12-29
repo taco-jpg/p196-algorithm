@@ -1,0 +1,10 @@
+
+return function(H,tools,store,load){
+ const repo="taco-jpg/p196-algorithm",prefix="m39:";
+ function bytesHex(s){if(!/^[0-9a-f]{40}$/.test(s))throw new Error("invalid Git object id");return Uint8Array.from(s.match(/../g).map(x=>parseInt(x,16)));}
+ function concat(xs){const z=new Uint8Array(xs.reduce((n,x)=>n+x.length,0));let p=0;for(const x of xs){z.set(x,p);p+=x.length;}return z;}
+ function cmp(a,b){const x=H.utf8(a.path+(a.type==="tree"?"/":"")),y=H.utf8(b.path+(b.type==="tree"?"/":""));for(let n=0;n<Math.min(x.length,y.length);n++)if(x[n]!==y[n])return x[n]-y[n];return x.length-y.length;}
+ function treeIdentity(rows){const sorted=rows.slice().sort(cmp);const body=concat(sorted.map(r=>concat([H.utf8(r.mode.replace(/^0+/,"")+" "+r.path+"\0"),bytesHex(r.sha)])));return H.sha1(concat([H.utf8("tree "+body.length+"\0"),body]));}
+ async function tree(sha){const held=load(prefix+"tree:"+sha);if(held)return held;const out=await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/"+repo+"/git/trees/"+sha});const raw=out.structuredContent?.content;if(typeof raw!=="string")throw new Error("tree provider body");const doc=JSON.parse(raw);if(doc.sha!==sha||doc.truncated===true||!Array.isArray(doc.tree))throw new Error("tree provider identity/completeness");if(doc.tree.some(r=>r.path.includes("/")||!["tree","blob","commit"].includes(r.type)))throw new Error("nonraw/unsupported tree");if(treeIdentity(doc.tree)!==sha)throw new Error("raw Git tree hash");const r={raw,doc,identity:H.pin(raw),raw_tree_rehashed:true};store(prefix+"tree:"+sha,r);const keys=load(prefix+"tree-keys")||[];if(!keys.includes(sha))store(prefix+"tree-keys",[...keys,sha]);return r;}
+ return {tree,treeIdentity};
+};

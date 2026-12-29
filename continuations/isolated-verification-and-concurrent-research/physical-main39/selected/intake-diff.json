@@ -1,0 +1,29 @@
+
+return async function walkDiff(U,store,load,limit=8){
+ const state=load("m39:net-state");if(!state)throw new Error("missing fixed diff state");
+ const tuple=r=>r?{mode:r.mode,type:r.type,sha:r.sha,...(r.type==="blob"?{size:r.size}:{})}:null;
+ let batches=0;
+ while(state.queue.length&&batches<limit){
+  const jobs=state.queue.splice(0,6);
+  const results=await Promise.allSettled(jobs.map(async job=>{
+   const [before,after]=await Promise.all([job.before?U.tree(job.before):null,job.after?U.tree(job.after):null]);
+   const bm=new Map((before?.doc.tree||[]).map(x=>[x.path,x])),am=new Map((after?.doc.tree||[]).map(x=>[x.path,x]));
+   return {job,before,after,names:[...new Set([...bm.keys(),...am.keys()])].sort(),bm,am};
+  }));
+  for(let n=0;n<results.length;n++){
+   const r=results[n];if(r.status!=="fulfilled"){state.queue.unshift(...jobs.slice(n));state.failures.push({job:jobs[n],error:String(r.reason)});store("m39:net-state",state);throw r.reason;}
+   const {job,before,after,names,bm,am}=r.value;
+   state.pairs.push({path:job.path,before:job.before,after:job.after,before_provider:before?.identity||null,after_provider:after?.identity||null});
+   for(const name of names){
+    const b=bm.get(name)||null,a=am.get(name)||null,path=job.path?job.path+"/"+name:name;
+    if(b&&a&&b.mode===a.mode&&b.type===a.type&&b.sha===a.sha){state.boundaries.push({path,entry:tuple(a)});continue;}
+    if((!b||b.type==="tree")&&(!a||a.type==="tree")){state.queue.push({path,before:b?.sha||null,after:a?.sha||null});continue;}
+    if(b?.type==="tree"||a?.type==="tree")throw new Error("file/directory type transition needs explicit handling: "+path);
+    state.leaves.push({path,operation:!b?"A":!a?"D":"M",before:tuple(b),after:tuple(a)});
+   }
+   if(state.pairs.length+state.queue.length>512||state.leaves.length>4096)throw new Error("finite raw-diff source envelope exceeded");
+  }
+  batches++;state.complete=state.queue.length===0;store("m39:net-state",state);
+ }
+ return {complete:state.complete,raw_pairs:state.pairs.length,pending_directories:state.queue.length,leaves:state.leaves.length,boundaries:state.boundaries.length,operations:state.leaves.reduce((x,r)=>(x[r.operation]++,x),{A:0,M:0,D:0})};
+};
