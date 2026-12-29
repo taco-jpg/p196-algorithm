@@ -1,0 +1,81 @@
+import LiteralCofinalRightSkeleton
+import LiteralMixedClockTransport
+namespace Fusion196.LiteralCofinalSeamClock
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralLimitLedger Fusion196.LiteralSixStockTransfer
+open Fusion196.LiteralSixRightPhase Fusion196.LiteralCofinalRightSkeleton
+open Fusion196.LiteralRunModeGeometry Fusion196.CofinalCounterModes
+set_option autoImplicit false
+set_option Elab.async false
+
+def GoodPrefix (P : Nat→Nat→Prop) (clock : Nat→Nat) (w : List Nat) : Prop :=
+  ∀ B,∃ d,P B d ∧ ∀ j,j<w.length→clock (d+j)=w[j]?.getD 0
+
+theorem good_extend (P : Nat→Nat→Prop) (clock : Nat→Nat)
+    (hm : ∀ A B d,A≤B→P B d→P A d)
+    (hb : ∀ d,clock d=0∨clock d=1) (w : List Nat)
+    (hw : GoodPrefix P clock w) :
+    ∃ b,(b=0∨b=1)∧GoodPrefix P clock (w++[b]) := by
+  let Q := fun b B=>∃ d,P B d∧∀ j,j<(w++[b]).length→clock (d+j)=(w++[b])[j]?.getD 0
+  obtain ⟨b,hb',hgood⟩ := finite_cofinal [0,1] Q
+    (fun b A B h ⟨d,hd,hp⟩=>⟨d,hm A B d h hd,hp⟩)
+    (by
+      intro B
+      obtain ⟨d,hd,hprefix⟩ := hw B
+      let b := clock (d+w.length)
+      refine ⟨b,by simpa [b] using hb (d+w.length),d,hd,?_⟩
+      intro j hj
+      by_cases h : j<w.length
+      · rw [List.getElem?_append_left h]
+        exact hprefix j h
+      · have he : j=w.length := by simp at hj; omega
+        subst j
+        rw [List.getElem?_append_right (by omega),Nat.sub_self]
+        rfl)
+  exact ⟨b,by simpa using hb',hgood⟩
+
+noncomputable def GoodNode (P : Nat→Nat→Prop) (clock : Nat→Nat)
+    (hm : ∀ A B d,A≤B→P B d→P A d)
+    (hb : ∀ d,clock d=0∨clock d=1) (hP : ∀ B,∃ d,P B d) :
+    Nat→{w : List Nat // GoodPrefix P clock w}
+  | 0 => ⟨[],by intro B; obtain ⟨d,hd⟩:=hP B; exact ⟨d,hd,by simp⟩⟩
+  | n+1 =>
+    let z := GoodNode P clock hm hb hP n
+    ⟨z.val++[Classical.choose (good_extend P clock hm hb z.val z.property)],
+      (Classical.choose_spec (good_extend P clock hm hb z.val z.property)).2⟩
+
+theorem coherent_clock (P : Nat→Nat→Prop) (clock : Nat→Nat)
+    (hm : ∀ A B d,A≤B→P B d→P A d)
+    (hb : ∀ d,clock d=0∨clock d=1) (hP : ∀ B,∃ d,P B d) :
+    ∃ g : Nat→Nat,(∀ j,g j=0∨g j=1) ∧
+      ∀ D B,∃ d,P B d∧∀ j,j<D→clock (d+j)=g j := by
+  let z := GoodNode P clock hm hb hP
+  have hz (n : Nat) : (z n).val.length=n := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      change ((z n).val++[_]).length=n+1
+      simp [ih]
+  let g : Nat→Nat := fun n=>Classical.choose (good_extend P clock hm hb (z n).val (z n).property)
+  have hg (n : Nat) : (z (n+1)).val=(z n).val++[g n] := rfl
+  have hread (D j : Nat) (hj : j<D) : (z D).val[j]?.getD 0=g j := by
+    induction D with
+    | zero => omega
+    | succ D ih =>
+      rw [hg D]
+      by_cases h : j<D
+      · rw [List.getElem?_append_left (by simpa [hz D] using h)]
+        exact ih h
+      · have he : j=D := by omega
+        subst j
+        rw [List.getElem?_append_right (by rw [hz D]; omega),hz D,Nat.sub_self]
+        rfl
+  refine ⟨g,fun j=>(Classical.choose_spec (good_extend P clock hm hb (z j).val (z j).property)).1,?_⟩
+  intro D B
+  obtain ⟨d,hd,hmatch⟩ := (z D).property B
+  exact ⟨d,hd,fun j hj=>(hmatch j (by simpa [hz D] using hj)).trans (hread D j hj)⟩
+
+end Fusion196.LiteralCofinalSeamClock

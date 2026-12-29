@@ -1,0 +1,119 @@
+import LiteralCofinalSeamRealization
+namespace Fusion196.LiteralCofinalSeamTrace
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.PhysicalLanguage
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralLimitLedger Fusion196.LiteralSixStockTransfer
+open Fusion196.LiteralSixRightPhase Fusion196.LiteralCofinalSeamRealization
+open Fusion196.LiteralGrowthCheck Fusion196.LiteralGrowthReject
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralMixedClockTransport
+open Native610.OppositeVirtual
+open Native610.OppositePatch (separatorRaw Normalized normalized_exists)
+open Native610.SixTemporalInterior (A toggle toggle_A)
+set_option autoImplicit false
+set_option Elab.async false
+
+structure Seam where
+  left : Nat
+  right : Nat
+  body : List Nat
+
+noncomputable def trimNext (S : Seam) (g : Nat) :
+    {p : Nat×Nat×List Nat // Normalized (toggle S.left) (toggle S.right)
+      (separatorRaw S.left S.right S.body g) p.1 p.2.1 p.2.2} :=
+  Classical.choice (show Nonempty _ from by
+    obtain ⟨l,r,z,h⟩:=normalized_exists (toggle S.left) (toggle S.right) (separatorRaw S.left S.right S.body g)
+    exact ⟨⟨(l,r,z),h⟩⟩)
+
+noncomputable def seamNext (S : Seam) (g : Nat) : Seam :=
+  ⟨toggle S.left,toggle S.right,(trimNext S g).val.2.2⟩
+
+noncomputable def seamAt (S : Seam) (g : Nat→Nat) : Nat→Seam
+  | 0 => S
+  | t+1 => seamNext (seamAt S g t) (g t)
+
+theorem seamAt_stable (S : Seam) (g : Nat→Nat) (hL : A S.left) (hR : A S.right)
+    (t : Nat) : A (seamAt S g t).left ∧ A (seamAt S g t).right := by
+  induction t with
+  | zero => exact ⟨hL,hR⟩
+  | succ t ih => exact ⟨toggle_A _ ih.1,toggle_A _ ih.2⟩
+
+theorem seamAt_normalized (S : Seam) (g : Nat→Nat) (t : Nat) :
+    (seamAt S g (t+1)).body.head?≠some (seamAt S g (t+1)).left ∧
+    (seamAt S g (t+1)).body.getLast?≠some (seamAt S g (t+1)).right :=
+  (trimNext (seamAt S g t) (g t)).property.2
+
+/-- The whole finite temporal separator trace is realized within
+one original physical row orbit. Every step preserves the shared
+clock, exact normalized trim decomposition, and margins losing at
+most two per step. No bound on total seam width or periodicity. -/
+theorem seam_trace_transport (row : Row) (S : Seam) (g : Nat→Nat) (D B : Nat)
+    (hL : A S.left) (hR : A S.right)
+    (hg : ∀ t,t<D→rowOver row t=g t)
+    (h0 : ∃ a m n,B+2*D+3≤m∧B+2*D+3≤n∧LocalSep row 0 a S.left S.right m n S.body) :
+    ∀ t≤D,∃ a m n,B+2*(D-t)+3≤m∧B+2*(D-t)+3≤n∧
+      LocalSep row t a (seamAt S g t).left (seamAt S g t).right m n (seamAt S g t).body := by
+  intro t ht
+  induction t with
+  | zero => simpa [seamAt] using h0
+  | succ t ih =>
+    obtain ⟨a,m,n,hm,hn,hsep⟩:=ih (by omega)
+    let X:=seamAt S g t
+    let tr:=trimNext X (g t)
+    obtain ⟨hx,hy⟩:=seamAt_stable S g hL hR t
+    have he := tr.property.1
+    change separatorRaw X.left X.right X.body (g t)=
+      List.replicate tr.val.1 (toggle X.left)++tr.val.2.2++List.replicate tr.val.2.1 (toggle X.right) at he
+    have hr := separator_transport_asymmetric row t a X.left X.right m n X.body tr.val.2.2 tr.val.1 tr.val.2.1
+      hx hy (by omega) (by omega) hsep (by rw [hg t (by omega)]; exact he)
+    refine ⟨_,_,_,?_,?_,hr⟩ <;> omega
+
+theorem row_cap_clock (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (m t : Nat) (hm : 2*t<m) (hpm : Physical (C.word m)) :
+    rowOver (wordRow (C.word m) hpm) t=sampleOverflow (capAt C t) := by
+  rw [row_over_word,row_word_orbit,word_row_fold]
+  have he := capAt_exact_lift C hp hs t (m-2*t)
+  rw [show m-2*t+2*t=m by omega] at he
+  rw [he]
+  exact sample_overflow_all_positive (capAt C t) (capAt_physical_stable C hp hs t).1 _ (by omega)
+
+/-- Conditional cofinal starts share a single coherent clock and
+a single local normalized seam trace at every fixed finite horizon.
+The witnesses remain distinct finite words, with exact original
+terminal records from the original capAt lift; not an infinite
+actual physical row, and not actual 196 incidence. -/
+theorem cofinal_opposed_seam_trace (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (M S R U : Nat) (hwin : ∀ D,SynchronizedSix C D M S R U)
+    (hco : ∀ H L,∃ d≥H,∃ n≥L,RightRelativeRun C d n 1) :
+    ∃ (X : Seam) (g : Nat→Nat),A X.left∧X.right=toggle X.left∧(∀ t,g t=0∨g t=1)∧
+      ∀ D B,∃ d≥B,∃ k,∃ hpk : Physical ((capAt C d).word k),
+        (∀ t,t<D→rowOver (wordRow ((capAt C d).word k) hpk) t=g t)∧
+        ∀ t≤D,∃ a m n,B+2*(D-t)+3≤m∧B+2*(D-t)+3≤n∧
+          LocalSep (wordRow ((capAt C d).word k) hpk) t a
+            (seamAt X g t).left (seamAt X g t).right m n (seamAt X g t).body := by
+  obtain ⟨x,s,g,hx,hg,hfreq⟩:=cofinal_gap_clock C hp hs M S R U hwin hco
+  have hxt : toggleSix x=toggle x := by rcases hx with rfl|rfl <;> decide
+  have hxA : A x := hx
+  let X : Seam := ⟨x,toggle x,s⟩
+  refine ⟨X,g,hxA,rfl,hg,?_⟩
+  intro D B
+  obtain ⟨d,hgap,hclock⟩:=hfreq D (B+2*D+3)
+  obtain ⟨hd,hphase,T,hT⟩:=hgap
+  let k:=max T (2*D+1)
+  obtain ⟨p,q,u,v,hu,hv,hfactor⟩:=hT k (by dsimp [k];omega)
+  have hD:=capAt_physical_stable C hp hs d
+  have hpk : Physical ((capAt C d).word k) :=
+    (band_legal_one (capAt C d).left (capAt C d).symbol (capAt C d).right k
+      (by dsimp [k];omega) hD.1).1
+  let row:=wordRow ((capAt C d).word k) hpk
+  have hrclock (t : Nat) (ht : t<D) : rowOver row t=g t := by
+    rw [show rowOver row t=sampleOverflow (capAt (capAt C d) t) from
+      row_cap_clock (capAt C d) hD.1 hD.2 k t (by dsimp [k];omega) hpk,capAt_add]
+    exact hclock t ht
+  rw [hxt] at hfactor
+  have h0:=wordRow_gap ((capAt C d).word k) hpk p q s x (toggle x) u v hfactor
+  exact ⟨d,by omega,k,hpk,hrclock,seam_trace_transport row X g D B hxA (toggle_A x hxA) hrclock
+    ⟨p.length+u,u,v,hu,hv,h0⟩⟩
+
+end Fusion196.LiteralCofinalSeamTrace

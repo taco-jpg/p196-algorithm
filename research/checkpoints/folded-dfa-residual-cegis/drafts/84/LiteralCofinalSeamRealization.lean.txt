@@ -1,0 +1,111 @@
+import LiteralCofinalSeamClock
+import OppositeVirtualPatch
+import OppositeNormalize
+namespace Fusion196.LiteralCofinalSeamRealization
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralLimitLedger Fusion196.LiteralSixStockTransfer
+open Fusion196.LiteralSixRightPhase Fusion196.LiteralCofinalRightSkeleton
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralRunModeGeometry Fusion196.LiteralCofinalSeamClock
+open Fusion196.LiteralGrowthCheck Fusion196.LiteralGrowthReject
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralImageExact Fusion196.LiteralFixedDepthImage
+open Fusion196.LiteralMixedClockTransport
+open Native610.OppositeVirtual
+set_option autoImplicit false
+set_option Elab.async false
+
+def GapAt (C : LimitCap) (x : Nat) (s : List Nat) (B d : Nat) : Prop :=
+  B≤d ∧ (capAt C d).symbol=x ∧ ∃ T,∀ m≥T,
+    ∃ p q : List Nat,∃ u v : Nat,B≤u∧B≤v∧
+      ((capAt C d).word m).pairs=p++List.replicate u x++s++List.replicate v (toggleSix x)++q
+
+theorem gapAt_mono (C : LimitCap) (x : Nat) (s : List Nat) (A B d : Nat)
+    (h : A≤B) (hG : GapAt C x s B d) : GapAt C x s A d := by
+  obtain ⟨hd,hx,T,hT⟩:=hG
+  refine ⟨by omega,hx,T,?_⟩
+  intro m hm
+  obtain ⟨p,q,u,v,hu,hv,he⟩:=hT m hm
+  exact ⟨p,q,u,v,by omega,by omega,he⟩
+
+theorem cofinal_gap_clock (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (M S R U : Nat) (hwin : ∀ D,SynchronizedSix C D M S R U)
+    (hco : ∀ H L,∃ d≥H,∃ n≥L,RightRelativeRun C d n 1) :
+    ∃ (x : Nat) (s : List Nat) (g : Nat→Nat),(x=6∨x=12)∧(∀ j,g j=0∨g j=1)∧
+      ∀ D B,∃ d,GapAt C x s B d∧∀ j,j<D→sampleOverflow (capAt C (d+j))=g j := by
+  obtain ⟨x,sk,pre,gap,post,hx,hsk,hfix,hfreq⟩ :=
+    cofinal_opposed_fixed_separator_geometry C hp hs M S R U hwin hco
+  let s:=fixedWord gap
+  have hP : ∀ B,∃ d,GapAt C x s B d := by
+    intro B
+    obtain ⟨d,hd,rs,hphase,hcan,he,hfit,hgeom⟩:=hfreq B
+    refine ⟨d,hd,hphase,B+1,?_⟩
+    intro m hm
+    obtain ⟨a,b,u,v,_,hu,hv,hfactor⟩:=hgeom (m+absorbed (capAt C d)) (by omega)
+    refine ⟨(normalize (capAt C d)).left++renderRuns a,renderRuns b,u,v,hu,hv,?_⟩
+    rw [normalize_word]
+    simpa [s,List.append_assoc] using hfactor
+  have hb (d : Nat) : sampleOverflow (capAt C d)=0∨sampleOverflow (capAt C d)=1 := by
+    have h:=sample_overflow_bit (capAt C d) (capAt_physical_stable C hp hs d).1
+    omega
+  obtain ⟨g,hg,hm⟩:=coherent_clock (GapAt C x s) (fun d=>sampleOverflow (capAt C d))
+    (gapAt_mono C x s) hb hP
+  exact ⟨x,s,g,hx,hg,hm⟩
+
+def wordRow (w : Word) (hp : Physical w) : Row :=
+  ⟨width w,columns w,ready_admissible (ready_of_physical w hp)⟩
+
+theorem word_row_fold (w : Word) (hp : Physical w) : (wordRow w hp).word=w :=
+  ready_fold (ready_of_physical w hp)
+
+theorem row_word_orbit (v : Row) (t : Nat) : (rowOrbit v t).word=wordAt t v.word := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    have h : Step (rowOrbit v t).word (rowOrbit v (t+1)).word :=
+      ⟨(rowOrbit v t).size,(rowOrbit v t).col,(rowOrbit v t).ok,rfl,rfl⟩
+    exact (step_eq_stepWord h).trans (congrArg stepWord ih)
+
+theorem row_over_word (v : Row) (t : Nat) :
+    rowOver v t=carry (columns (rowOrbit v t).word) (width (rowOrbit v t).word) := by
+  let r:=rowOrbit v t
+  change carry r.col r.size=carry (columns (foldPrefix r.size r.col)) (width (foldPrefix r.size r.col))
+  rw [full_fold_width]
+  exact (carry_congr_upto _ _ r.size (full_fold_columns _ _ r.ok) r.size (by omega)).symm
+
+theorem wordRow_gap (w : Word) (hp : Physical w)
+    (p q s : List Nat) (x y u v : Nat)
+    (he : w.pairs=p++List.replicate u x++s++List.replicate v y++q) :
+    LocalSep (wordRow w hp) 0 (p.length+u) x y u v s := by
+  have hl : w.pairs.length=p.length+u+s.length+v+q.length := by rw [he]; simp <;> omega
+  have hw : w.pairs.length≤width w := by simp [width,fullCoefficients] <;> omega
+  have hcol (i : Nat) (hi : i<w.pairs.length) :
+      (wordRow w hp).col i=w.pairs[i]?.getD 0 := by
+    change (fullCoefficients w).getD i 0=_
+    simp only [fullCoefficients,List.getD_eq_getElem?_getD]
+    rw [List.getElem?_append_left (by simp;omega), List.getElem?_append_left hi]
+  refine ⟨by omega,by change p.length+u+s.length+v≤width w; omega,?_⟩
+  constructor
+  · intro i hi hj
+    rw [show (rowOrbit (wordRow w hp) 0).col i=(wordRow w hp).col i by rfl,hcol i (by omega),he]
+    simp only [List.append_assoc]
+    rw [List.getElem?_append_right (by omega),List.getElem?_append_left (by simp;omega),List.getElem?_replicate_of_lt (by omega)]
+    rfl
+  constructor
+  · intro j hj
+    rw [show (rowOrbit (wordRow w hp) 0).col (p.length+u+j)=(wordRow w hp).col (p.length+u+j) by rfl,hcol _ (by omega),he]
+    simp only [List.append_assoc]
+    rw [List.getElem?_append_right (by omega),List.getElem?_append_right (by simp;omega)]
+    simp only [List.length_replicate]
+    rw [show p.length+u+j-p.length-u=j by omega,List.getElem?_append_left hj]
+  · intro i hi hj
+    rw [show (rowOrbit (wordRow w hp) 0).col i=(wordRow w hp).col i by rfl,hcol i (by omega),he]
+    simp only [List.append_assoc]
+    rw [List.getElem?_append_right (by omega),List.getElem?_append_right (by simp;omega)]
+    simp only [List.length_replicate]
+    rw [List.getElem?_append_right (by omega),List.getElem?_append_left (by simp;omega)]
+    rw [List.getElem?_replicate_of_lt (by omega)]
+    rfl
+
+end Fusion196.LiteralCofinalSeamRealization
