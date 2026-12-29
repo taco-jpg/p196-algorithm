@@ -1,0 +1,97 @@
+import LiteralCenterStableStep
+namespace Fusion196.LiteralCenterRefinedBudget
+open Agent104.DFASafety.FinitePrefixCertificate Fusion196.PrefixHorizon
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralChainInterval Fusion196.LiteralOpposedAlternations Fusion196.LiteralMaximalCofinalRuns
+open Fusion196.LiteralPhysicalStableCone Fusion196.LiteralProtectedPhysicalEvolution Fusion196.LiteralReversalSignature
+open Fusion196.LiteralTwoEndedSharedBudget
+open Fusion196.LiteralMirrorStock Fusion196.LiteralCenterParity Fusion196.LiteralSixStockTransfer Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralProtectedExceptionBudget
+open Native610.OppositeVirtual Native610.StableStockResize
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- True full outside stock pays twice for the mirrored head cells plus
+once for the optional nonstable center. They are cell incidences, not
+three independent time events. -/
+theorem full_center_outside_cost (row : Row) (t : Nat) (hw : 0<(rowOrbit row t).size/2) :
+    2*headException row t+centerOutside (rowOrbit row t).word≤sixOutsideCount (fullCoefficients (rowOrbit row t).word) := by
+  have hh:=(exception_slot_cost row t 1 hw).1
+  rw [full_outside_exact]
+  unfold centerOutside
+  omega
+
+/-- At each original observed phase an exceptional head occupies one
+nonqualified maximal slot, while center mismatch consumes one independent
+unit of *half allocation of full adjacency* (not another half-run).
+Their charges add only through this exact physical accounting. -/
+theorem center_refined_slot_cost (row : Row) (t B J R : Nat) (hw : 0<(rowOrbit row t).size/2)
+    (hj : J≤(rowSignature row t B).length)
+    (hr : adjacentCount (fullCoefficients (rowOrbit row t).word)≤R) :
+    J+extraQualifierCount row t B J+headException row t+centerChange (rowOrbit row t).word≤R/2+1 := by
+  let rs:=chosenRLE (rowOrbit row t).word.pairs
+  have hspec:=chosen_rle_spec (rowOrbit row t).word.pairs
+  have hcnt:=canonical_count_bound _ rs (adjacentCount (rowOrbit row t).word.pairs) hspec.1 hspec.2 (by omega)
+  have hs : (rowSignature row t B).length≤rs.length := by
+    unfold rowSignature longLabels
+    rw [List.length_map]
+    exact List.length_filter_le _ _
+  have he:=(exception_slot_cost row t B hw).2
+  change headException row t≤rs.length-(rowSignature row t B).length at he
+  rw [full_adjacent_exact] at hr
+  unfold extraQualifierCount
+  omega
+
+/-- Exact consequence when the two charges coincide: need two units of
+slack. Conversely, at J=floor(R/2), no head/center mismatch coincidence
+can occur at a protected phase. This is a necessary conditional budget,
+not a claim of independent physical occurrence. -/
+theorem coincidence_requires_slack (row : Row) (t B J R : Nat) (hw : 0<(rowOrbit row t).size/2)
+    (hj : J≤(rowSignature row t B).length)
+    (hr : adjacentCount (fullCoefficients (rowOrbit row t).word)≤R) :
+    (headException row t=1∧centerChange (rowOrbit row t).word=1→J+1≤R/2)∧
+    (J=R/2→headException row t+centerChange (rowOrbit row t).word≤1) := by
+  have h:=center_refined_slot_cost row t B J R hw hj hr
+  constructor
+  · rintro ⟨he,hc⟩;omega
+  · intro he;omega
+
+/-- Finite original protected trajectory with full adjacency R pays both
+the guaranteed head exception incidence floor((K+1)/3) AND the actual
+measured center mismatch count. Full outside incidence similarly pays
+2*head-floor plus the actual nonstable-center incidence. No generic lower
+bound for the center term is assumed: parity and actual carries decide it. -/
+theorem protected_center_budget (row : Row) (t B K J R : Nat) (hB : 0<B) (hJ : 0<J)
+    (a w x : Nat→Nat)
+    (hband : ∀ j<J,BandAt row t (a j) (w j) (x j))
+    (hwidth : ∀ j<J,B+2*K≤w j) (hstable : ∀ j<J,A (x j))
+    (hord : ∀ i j,i<j→j<J→a i+w i≤a j)
+    (hopp : ∀ j,j+1<J→x j≠x (j+1))
+    (hstock : ∀ d≤K,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤R) :
+    (∀ d≤K,extraQualifierCount row (t+d) B J+headException row (t+d)+centerChange (rowOrbit row (t+d)).word≤R/2+1-J)∧
+    timeSum (fun d=>extraQualifierCount row (t+d) B J) (K+1)+(K+1)/3+
+      timeSum (fun d=>centerChange (rowOrbit row (t+d)).word) (K+1)≤(K+1)*(R/2+1-J)∧
+    2*((K+1)/3)+timeSum (fun d=>centerOutside (rowOrbit row (t+d)).word) (K+1)≤
+      timeSum (fun d=>sixOutsideCount (fullCoefficients (rowOrbit row (t+d)).word)) (K+1) := by
+  have ev:=protected_alternating_evolution row t B K J hB a w x hband hwidth hstable hord hopp
+  have hhalf (d : Nat) (hd : d≤K) : 0<(rowOrbit row (t+d)).size/2 := by
+    have hv:=variable_band_survival row t (a 0) (w 0) K B (x 0) (hstable 0 hJ) (hwidth 0 hJ) (hband 0 hJ) d hd
+    have h1:=hv.1.1
+    have h2:=hv.2
+    omega
+  have hp (d : Nat) (hd : d≤K) : extraQualifierCount row (t+d) B J+headException row (t+d)+centerChange (rowOrbit row (t+d)).word≤R/2+1-J := by
+    have hj : J≤(rowSignature row (t+d) B).length := by have hh:=(ev d hd).2.2.1.length_le;simpa using hh
+    have hs:=center_refined_slot_cost row (t+d) B J R (hhalf d hd) hj (hstock d hd)
+    omega
+  have hdensity:=head_exception_density row t (K+1)
+  refine ⟨hp,?_,?_⟩
+  · have hh:=time_sum_le (fun d=>extraQualifierCount row (t+d) B J+headException row (t+d)+centerChange (rowOrbit row (t+d)).word)
+      (fun _=>R/2+1-J) (K+1) (fun d hd=>hp d (by omega))
+    rw [time_sum_add,time_sum_add,time_sum_constant] at hh
+    omega
+  · have hh:=time_sum_le (fun d=>2*headException row (t+d)+centerOutside (rowOrbit row (t+d)).word)
+      (fun d=>sixOutsideCount (fullCoefficients (rowOrbit row (t+d)).word)) (K+1)
+      (fun d hd=>full_center_outside_cost row (t+d) (hhalf d (by omega)))
+    rw [time_sum_add,time_sum_double] at hh
+    omega
+
+end Fusion196.LiteralCenterRefinedBudget

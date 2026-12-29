@@ -1,0 +1,74 @@
+import LiteralTwoEndedSharedBudget
+namespace Fusion196.LiteralCenterParity
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent104.DFASafety.FinitePrefixCertificate Fusion196.PrefixHorizon
+open Fusion196.LiteralMirrorStock Fusion196.LiteralSixStockTransfer Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+def centerOutside (w : Word) : Nat := sixOutsideCount w.center.toList
+
+theorem row_center_read (v : Row) : v.word.center=if v.size%2=0 then none else some (v.col (v.size/2)) := rfl
+
+theorem row_last_pair_read (v : Row) (hw : 0<v.size/2) :
+    v.word.pairs.getLast?=some (v.col (v.size/2-1)) := by
+  change (List.ofFn (fun i : Fin (v.size/2)=>v.col i.val)).getLast?=_
+  rw [List.getLast?_eq_getElem?,List.length_ofFn,List.getElem?_eq_getElem (by simp;omega)]
+  simp
+
+theorem center_change_read (v : Row) (hw : 0<v.size/2) : centerChange v.word=
+    if v.size%2=0 then 0 else if v.col (v.size/2-1)≠v.col (v.size/2) then 1 else 0 := by
+  unfold centerChange joinChange
+  rw [row_center_read,row_last_pair_read v hw]
+  by_cases hp : v.size%2=0 <;> simp [hp]
+
+theorem center_outside_read (v : Row) : centerOutside v.word=
+    if v.size%2=0 then 0 else if A (v.col (v.size/2)) then 0 else 1 := by
+  unfold centerOutside
+  rw [row_center_read]
+  by_cases hp : v.size%2=0
+  · simp [hp,sixOutsideCount]
+  · by_cases ha : A (v.col (v.size/2))
+    · rcases ha with h|h <;> simp [hp,sixOutsideCount,h,A]
+    · have h6 : v.col (v.size/2)≠6 := by unfold A at ha;omega
+      have h12 : v.col (v.size/2)≠12 := by unfold A at ha;omega
+      simp [hp,sixOutsideCount,ha,h6,h12]
+
+theorem center_charge_bounds (v : Row) : centerChange v.word≤v.size%2∧centerOutside v.word≤v.size%2 := by
+  have ho:=center_outside_read v
+  by_cases hw : 0<v.size/2
+  · rw [center_change_read v hw,ho]
+    by_cases hp : v.size%2=0 <;> by_cases hm : v.col (v.size/2-1)≠v.col (v.size/2) <;> by_cases ha : A (v.col (v.size/2)) <;> simp [hp,hm,ha] <;> omega
+  · have hp : v.word.pairs=[] := by
+      apply List.length_eq_zero_iff.mp
+      simp [Row.word,foldPrefix]
+      omega
+    unfold centerChange joinChange
+    rw [hp,ho]
+    simp
+    by_cases he : v.size%2=0 <;> by_cases ha : A (v.col (v.size/2)) <;> simp [he,ha] <;> omega
+
+/-- The actual next center exists exactly when the previous parity plus the
+real shared overflow is odd. Flat retains parity, growth toggles it. -/
+theorem center_clock_parity (row : Row) (t : Nat) :
+    (rowOrbit row (t+1)).size%2=((rowOrbit row t).size%2+rowOver row t)%2 := by
+  rw [row_width_step]
+  omega
+
+theorem next_center_read (row : Row) (t : Nat) :
+    (rowOrbit row (t+1)).word.center=
+      if ((rowOrbit row t).size%2+rowOver row t)%2=0 then none
+      else some ((rowOrbit row (t+1)).col ((rowOrbit row (t+1)).size/2)) := by
+  rw [row_center_read,center_clock_parity]
+
+/-- If an actual odd center is nonstable while the last folded pair is
+stable, this single center cell necessarily costs one half-adjacency
+charge (twice in full symmetry). A nonstable center alone is insufficient. -/
+theorem odd_center_nonstable_cost (v : Row) (hw : 0<v.size/2) (hp : v.size%2=1)
+    (hl : A (v.col (v.size/2-1))) (hc : ¬A (v.col (v.size/2))) :
+    centerChange v.word=1∧centerOutside v.word=1 := by
+  have hne : v.col (v.size/2-1)≠v.col (v.size/2) := by intro he;exact hc (he ▸ hl)
+  rw [center_change_read v hw,center_outside_read v,hp]
+  simp [hne,hc]
+
+end Fusion196.LiteralCenterParity

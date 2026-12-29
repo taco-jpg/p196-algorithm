@@ -1,0 +1,118 @@
+import LiteralCenterParity
+namespace Fusion196.LiteralCenterStableStep
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon RunAncestry
+open Fusion196.LiteralCenterParity Fusion196.LiteralMirrorStock Fusion196.LiteralSixStockTransfer Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle carry_after_A growth_local growth_uniform)
+open Native610.PeriodTwoTargetRenewal (carry_after_non9)
+open Native610.PulseAlphabetAncestry (bit)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- In even-flat and odd-growth phases no next center exists. This uses
+the actual shared overflow bit, not an independent parity choice. -/
+theorem absent_next_center (row : Row) (t : Nat)
+    (h : ((rowOrbit row t).size%2=0∧rowOver row t=0)∨((rowOrbit row t).size%2=1∧rowOver row t=1)) :
+    (rowOrbit row (t+1)).word.center=none∧centerChange (rowOrbit row (t+1)).word=0∧centerOutside (rowOrbit row (t+1)).word=0 := by
+  have he : (rowOrbit row (t+1)).word.center=none := by
+    rw [next_center_read]
+    rcases h with ⟨hp,hg⟩|⟨hp,hg⟩ <;> simp [hp,hg]
+  exact ⟨he,by simp [centerChange,joinChange,he],by simp [centerOutside,he,sixOutsideCount]⟩
+
+/-- Even width with actual growth and two equal stable terminal pairs:
+the new odd center and the new adjacent pair are both phase-flipped x.
+Thus the new center incurs NEITHER mismatch nor outside charge. -/
+theorem even_growth_stable_end (row : Row) (t x : Nat) (hx : A x)
+    (hw : 2≤(rowOrbit row t).size/2) (hp : (rowOrbit row t).size%2=0) (hg : rowOver row t=1)
+    (h1 : (rowOrbit row t).col ((rowOrbit row t).size/2-2)=x)
+    (h2 : (rowOrbit row t).col ((rowOrbit row t).size/2-1)=x) :
+    (rowOrbit row (t+1)).word.center=some (toggle x)∧
+    (rowOrbit row (t+1)).word.pairs.getLast?=some (toggle x)∧
+    centerChange (rowOrbit row (t+1)).word=0∧centerOutside (rowOrbit row (t+1)).word=0 := by
+  let v:=rowOrbit row t
+  let h:=v.size/2
+  have hlen : v.size=2*h := by dsimp [h,v];omega
+  have hv : 2≤h := hw
+  have he : v.col h=x := by
+    have hm:=v.ok.2.2.2.1 h (by omega)
+    rw [show v.size-1-h=h-1 by omega] at hm
+    exact hm.trans h2
+  have hg' : carry v.col v.size=1 := hg
+  have hec:=growth_local v.size v.col v.ok h (by omega) (by omega) hg' (h2.symm ▸ hx) (he.symm ▸ hx)
+  rw [h2,he,growth_uniform x hx] at hec
+  have hyp : h-1-1=h-2 := by omega
+  have he1:=growth_local v.size v.col v.ok (h-1) (by omega) (by omega) hg' (by rw [hyp,h1];exact hx) (h2.symm ▸ hx)
+  rw [hyp,h1,h2,growth_uniform x hx] at he1
+  have hnew:=row_width_step row t
+  rw [hg] at hnew
+  change (rowOrbit row (t+1)).size=v.size+1 at hnew
+  have hhalf : (rowOrbit row (t+1)).size/2=h := by omega
+  have hodd : (rowOrbit row (t+1)).size%2=1 := by omega
+  have hc : (rowOrbit row (t+1)).word.center=some (toggle x) := by
+    rw [row_center_read,hodd,hhalf]
+    simp
+    exact hec
+  have hl : (rowOrbit row (t+1)).word.pairs.getLast?=some (toggle x) := by
+    rw [row_last_pair_read _ (by omega),hhalf]
+    exact congrArg some he1
+  refine ⟨hc,hl,by simp [centerChange,joinChange,hc,hl],?_⟩
+  have hs:=Native610.SixTemporalInterior.toggle_A x hx
+  rcases hs with hh|hh <;> simp [centerOutside,hc,sixOutsideCount,hh]
+
+/-- Odd width actual flat step, two equal stable terminal pairs and the
+true even old center c. Exact new center and last pair formulas from
+original carries; c is unrestricted except original physical legality. -/
+theorem odd_flat_terminal_formula (row : Row) (t x c : Nat) (hx : A x)
+    (hw : 2≤(rowOrbit row t).size/2) (hp : (rowOrbit row t).size%2=1) (hg : rowOver row t=0)
+    (h1 : (rowOrbit row t).col ((rowOrbit row t).size/2-2)=x)
+    (h2 : (rowOrbit row t).col ((rowOrbit row t).size/2-1)=x)
+    (hc : (rowOrbit row t).col ((rowOrbit row t).size/2)=c) :
+    (rowOrbit row (t+1)).word.center=some (2*((c+x/10)%10))∧
+    (rowOrbit row (t+1)).word.pairs.getLast?=some ((x+x/10)%10+(x+c/10)%10) := by
+  let v:=rowOrbit row t
+  let h:=v.size/2
+  have hl : v.size=2*h+1 := by dsimp [h,v];omega
+  have hv : 2≤h := hw
+  have hg' : carry v.col v.size=0 := hg
+  have hce:=v.ok.2.2.2.2 h (by omega) (by omega)
+  have hcb:=v.ok.2.2.1 h (by omega)
+  rw [hc] at hce hcb
+  have hcarryA1:=carry_after_A v.size v.col v.ok (h-2) (by omega) (h1.symm ▸ hx)
+  have hcarryA2:=carry_after_A v.size v.col v.ok (h-1) (by omega) (h2.symm ▸ hx)
+  have hbitx : bit x=x/10 := by rcases hx with h|h <;> rw [h] <;> decide
+  rw [show h-2+1=h-1 by omega,h1,hbitx] at hcarryA1
+  rw [show h-1+1=h by omega,h2,hbitx] at hcarryA2
+  have hcarryC:=carry_after_non9 v.size v.col v.ok h (by omega) (by rw [hc];omega)
+  have hbitc : bit c=c/10 := by unfold bit;split <;> omega
+  rw [hc,hbitc] at hcarryC
+  have hcnext:=next_no_overflow v.col v.size h v.ok hg' (by omega)
+  rw [show v.size-1-h=h by omega,hc,hcarryA2] at hcnext
+  have hn : nextColumns v.col v.size h=2*((c+x/10)%10) := by omega
+  have hlast:=next_no_overflow v.col v.size (h-1) v.ok hg' (by omega)
+  rw [show v.size-1-(h-1)=h+1 by omega,h2,hcarryA1,hcarryC] at hlast
+  have hnew:=row_width_step row t
+  rw [hg] at hnew
+  change (rowOrbit row (t+1)).size=v.size+0 at hnew
+  have hhalf : (rowOrbit row (t+1)).size/2=h := by omega
+  have hodd : (rowOrbit row (t+1)).size%2=1 := by omega
+  constructor
+  · rw [row_center_read,hodd,hhalf]
+    simp
+    exact hn
+  · rw [row_last_pair_read _ (by omega),hhalf]
+    exact congrArg some hlast
+
+/-- Sharp stable-center subcase of the odd-flat formula. Equal stable c,x
+stay matched and stable; opposite stable c,x force BOTH a nonstable new
+center and a center mismatch. They are correlated charges, not independent. -/
+theorem odd_flat_stable_center_charge (row : Row) (t x c : Nat) (hx : A x) (hc' : A c)
+    (hw : 2≤(rowOrbit row t).size/2) (hp : (rowOrbit row t).size%2=1) (hg : rowOver row t=0)
+    (h1 : (rowOrbit row t).col ((rowOrbit row t).size/2-2)=x)
+    (h2 : (rowOrbit row t).col ((rowOrbit row t).size/2-1)=x)
+    (hc : (rowOrbit row t).col ((rowOrbit row t).size/2)=c) :
+    centerChange (rowOrbit row (t+1)).word=(if x=c then 0 else 1)∧
+    centerOutside (rowOrbit row (t+1)).word=(if x=c then 0 else 1) := by
+  obtain ⟨hn,hl⟩:=odd_flat_terminal_formula row t x c hx hw hp hg h1 h2 hc
+  rcases hx with a|a <;> rcases hc' with b|b <;> subst x <;> subst c <;>
+    simp [centerChange,joinChange,centerOutside,sixOutsideCount,hn,hl,a,b]
+
+end Fusion196.LiteralCenterStableStep
