@@ -1,0 +1,58 @@
+{
+  "schema": "p196-MHigh-v3-independent-control-findings-repair",
+  "reviewer": 386,
+  "original_controller": {
+    "bytes": 17336,
+    "sha256": "60e6a0ce1c205d21dc4da0d0badf81d5250634017e6afbb75693bee24c96217e",
+    "git_blob": "aee014fb922bae3c3a6227846ea7cea262992f07",
+    "genuine_create": true,
+    "genuine_read": true,
+    "full_readback": true,
+    "reader": 387,
+    "status": "WHOLE_READ_CONFIRMED"
+  },
+  "original_plan": {
+    "bytes": 11095,
+    "sha256": "cf147a1480ce545c26c2fb7048818d4bcc720a7e2be1cbe76800e1cba6235166",
+    "git_blob": "5c1d13f6bfd34882290fabe11c2b213e8d6dfae6",
+    "genuine_create": true,
+    "genuine_read": true,
+    "full_readback": true,
+    "reader": 387,
+    "status": "WHOLE_READ_CONFIRMED"
+  },
+  "original_complete": {
+    "bytes": 19201,
+    "sha256": "0cd0760579ea3a87618114820578be1d06902f2e6641c797d199fec019c0a115",
+    "git_blob": "f1a37b7c1dc6ad5093c38a8c09b4040d727f58fd",
+    "genuine_create": true,
+    "genuine_read": true,
+    "full_readback": true,
+    "reader": 387,
+    "status": "WHOLE_READ_CONFIRMED"
+  },
+  "counterconditions": [
+    "A released claim can retain a valid task/holder/fence and future expiry; the original predicate omitted status.",
+    "A process-group leader may already have exited, or exit after SIGTERM, while descendants retain its PGID; cleanup must still attempt SIGKILL on that group."
+  ],
+  "ops": [
+    {
+      "id": "active_claim_status",
+      "from": "    claim=a.get(\"claim\",{})\n",
+      "to": "    claim=a.get(\"claim\",{})\n    require(claim.get(\"status\")==\"active\",\"Claim is released, completed, or not active\")\n"
+    },
+    {
+      "id": "always_finalize_retained_process_group",
+      "from": "def cleanup_child(child):\n    \"\"\"Best-effort cleanup while this controller and kernel remain alive.\"\"\"\n    start=time.monotonic();errors=[];code=None\n    previous={s:signal.getsignal(s) for s in (signal.SIGINT,signal.SIGTERM)}\n    try:\n        for s in previous:signal.signal(s,signal.SIG_IGN)\n        try:code=child.poll()\n        except Exception as exc:errors.append(repr(exc))\n        if code is None:\n            try:os.killpg(child.pid,signal.SIGTERM)\n            except ProcessLookupError:pass\n            except Exception as exc:errors.append(repr(exc))\n            try:code=child.wait(timeout=0.5)\n            except Exception as exc:\n                if not isinstance(exc,subprocess.TimeoutExpired):errors.append(repr(exc))\n            if code is None:\n                try:os.killpg(child.pid,signal.SIGKILL)\n                except ProcessLookupError:pass\n                except Exception as exc:errors.append(repr(exc))\n                try:code=child.wait(timeout=4.5)\n                except Exception as exc:errors.append(repr(exc))\n        try:\n            polled=child.poll()\n            if polled is not None:code=polled\n        except Exception as exc:errors.append(repr(exc))\n    finally:\n        for s,h in previous.items():\n            try:signal.signal(s,h)\n            except Exception as exc:errors.append(repr(exc))\n    return {\"seconds\":time.monotonic()-start,\"returncode\":code,\n            \"termination_observed\":code is not None,\"errors\":errors,\n            \"action\":\"term_then_kill_if_needed\",\n            \"qualification\":\"Not an unconditional upper bound under host loss, SIGKILL, uninterruptible kernel state, or filesystem failure.\"}\n",
+      "to": "def cleanup_child(child):\n    \"\"\"Best-effort group cleanup; leader exit does not prove descendant exit.\"\"\"\n    start=time.monotonic();errors=[];code=None;signals=[]\n    previous={s:signal.getsignal(s) for s in (signal.SIGINT,signal.SIGTERM)}\n    def request(sig):\n        entry={\"signal\":int(sig),\"pgid\":child.pid}\n        try:os.killpg(child.pid,sig);entry[\"status\"]=\"sent\"\n        except ProcessLookupError:entry[\"status\"]=\"no_such_process_group\"\n        except Exception as exc:entry[\"status\"]=\"error\";entry[\"error\"]=repr(exc);errors.append(repr(exc))\n        signals.append(entry)\n    try:\n        for s in previous:\n            try:signal.signal(s,signal.SIG_IGN)\n            except Exception as exc:errors.append(repr(exc))\n        request(signal.SIGTERM)\n        try:code=child.poll()\n        except Exception as exc:errors.append(repr(exc))\n        if code is None:\n            try:code=child.wait(timeout=0.5)\n            except Exception as exc:\n                if not isinstance(exc,subprocess.TimeoutExpired):errors.append(repr(exc))\n    finally:\n        # Always target the retained PGID, including when its leader already exited.\n        request(signal.SIGKILL)\n        if code is None:\n            try:code=child.wait(timeout=4.5)\n            except Exception as exc:errors.append(repr(exc))\n        try:\n            polled=child.poll()\n            if polled is not None:code=polled\n        except Exception as exc:errors.append(repr(exc))\n        for s,h in previous.items():\n            try:signal.signal(s,h)\n            except Exception as exc:errors.append(repr(exc))\n    return {\"seconds\":time.monotonic()-start,\"returncode\":code,\n            \"termination_observed\":code is not None,\"termination_scope\":\"leader_only\",\n            \"group_final_sigkill_attempted\":True,\"group_exhaustion_verified\":False,\n            \"signals\":signals,\"errors\":errors,\"action\":\"term_then_unconditional_group_kill\",\n            \"qualification\":\"No unconditional group-exhaustion or duration bound is claimed under host loss, SIGKILL, uninterruptible kernel state, or filesystem failure.\"}\n"
+    }
+  ],
+  "whole_inverse_to_original": true,
+  "old_author_validation": {
+    "checks": 155,
+    "findings": 13,
+    "qualification": "Retained as prior validation; did not cover these two counterconditions."
+  },
+  "native_calls": 0,
+  "source_audit_changes": 0
+}
