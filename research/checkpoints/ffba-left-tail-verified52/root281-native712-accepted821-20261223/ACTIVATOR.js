@@ -1,0 +1,16 @@
+async function activate(n,root,extras,tools,store,load,H,J,U,put){
+ const k="N"+n,rk="R"+root,p=load(k+":plan"),files=load(k+":files"),prefix=load(k+":prefix"),ready=load(k+":prepared");
+ if(load(k+":activationIntent"))throw Error("Activation already intended");
+ if(!load(k+":manifest").files.every(x=>J(H.id(files[x.path]))===J({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob})))throw Error("Manifest identity");
+ const review={schema:"p196-native"+n+"-root-review/v1",base:load(rk+":commit").sha,core:p.core,plan:load(k+":control:PLAN.jsonBlob"),manifest:load(k+":control:MANIFEST.jsonBlob"),workflow:load(k+":workflowBlob"),runner:load(k+":runnerBlob"),runner_delta:load(k+":runnerDeltaBlob"),selected_pairs:ready.pairs,needed_accepted_pairs:ready.needed,missing_pairs:[],new_targets:p.target_count,theorem_bodies:p.theorem_bodies,declared_audits:p.public_audits,source_bytes:p.source_bytes,accepted_modules_as_new_targets:0,source_topology_verified:true,forbidden_proof_tokens:0,resources_unchanged:J(p.resources)===J(load("N"+(n-1)+":plan").resources),source_status:"SOURCE_ONLY_NATIVE_PENDING",original_or_intake_replay:0,automatic_retry:false,P196:"UNRESOLVED",extra_bindings:extras.map(([path,key])=>({path,...load(key+"Blob")}))};
+ await put(k+":rootReview",review,false,tools,store,load,H,J,U);
+ const te=Object.entries(files).map(([path,t])=>({path:prefix+"/"+path,mode:"100644",type:"blob",sha:H.id(t).git_blob}));
+ for(const [path,key]of[["ROOT_REVIEW.json",k+":rootReview"],["RUNNER_DELTA.json",k+":runnerDelta"],...extras]){const id=load(key+"Blob");if(!id)throw Error("Missing extra "+key);te.push({path:prefix+"/"+path,mode:"100644",type:"blob",sha:id.git_blob});}
+ te.push({path:".github/workflows/ffba-native"+n+".yml",mode:"100644",type:"blob",sha:load(k+":workflowBlob").git_blob});store(k+":treeEntries",te);
+ const tree=U(await tools.mcp__codex_apps__github_create_tree({repository_full_name:"taco-jpg/p196-algorithm",base_tree_sha:load(rk+":tree").sha,tree_elements:te}));store(k+":tree",tree);
+ const commit=U(await tools.mcp__codex_apps__github_create_commit({repository_full_name:"taco-jpg/p196-algorithm",parent_sha:load(rk+":commit").sha,tree_sha:tree.sha,message:"P196: Native"+n+" verifies the next complete-source frontier"}));store(k+":commit",commit);
+ await put(k+":activationIntent",{candidate:commit.sha,parent:load(rk+":commit").sha,branch:p.branch,review:load(k+":rootReviewBlob"),new_only:true},false,tools,store,load,H,J,U);
+ notify({activationIntent:load(k+":activationIntentBlob"),candidate:commit.sha,parent:load(rk+":commit").sha,branch:p.branch,action:"One compare-and-swap activation pending"});
+ const ref=U(await tools.mcp__codex_apps__github_update_ref({repository_full_name:"taco-jpg/p196-algorithm",branch_name:p.branch,expected_sha:load(rk+":commit").sha,sha:commit.sha,force:false}));store(k+":activatedRef",ref);
+ return{candidate:commit.sha,tree:tree.sha,files:te.length,targets:p.target_count,bodies:p.theorem_bodies,audits:p.public_audits};
+}

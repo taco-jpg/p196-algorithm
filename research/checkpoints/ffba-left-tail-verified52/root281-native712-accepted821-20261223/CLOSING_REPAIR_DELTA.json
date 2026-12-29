@@ -1,0 +1,326 @@
+{
+  "schema": "p196-native712-closing-opening-measured-repair-delta/v1",
+  "status": "SOURCE_ONLY_NATIVE_PENDING",
+  "before": {
+    "bytes": 13612,
+    "sha256": "c3a05f20f3ec2fe69912174a3b044f5ca458a0893c2ff7908599efcd6a84a84c",
+    "git_blob": "0cad7db71278a94837cf8d20fd5827323b77edc2",
+    "text": "import P196.UniformCapLeftTailDynamics.RootEightClosingZeroSameWordTerminalState\nimport P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedPrefixInverse\nimport P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExactReversePrefixBounds\nimport P196.UniformCapLeftTailDynamics.RootEightBackwardResidualCarryCompatibility\nimport Init.Data.List.Nat.TakeDrop\n\n/-! The complete closing and opening maps share the actual closing tail.\nTheir last cells force its forward carry to be one. The resulting Q1 map\nhas no added output border and uses the same aligned closing tail.\nThe original Q0++[2,8] source and Q1++[4] map are retained first.\nPrefix inversion uses outer inlet1 and the explicit closing-tail length guard.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseTwentyTwentyFourSixTenSourcePeeling PhaseSixteenTwentyPaddedTerminalStates\nopen PhaseOneThreeSameWordPredecessor ClosingZeroSameWordTerminalState\nopen CarryAnnotatedPrefixInverse TerminalSixteenExactReversePrefixBounds\nopen BackwardResidualCarryCompatibility\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace ClosingOpeningSameWordPredecessor\n\ntheorem small_final_zero_reverse\n    (A : List Nat) (d : Nat) (hd : d≤8) :\n    exitCarry (A++[d]).reverse 0=exitCarry A.reverse 0 := by\n  have hq : d/10=0 := Nat.div_eq_of_lt (by omega)\n  calc\n    exitCarry (A++[d]).reverse 0=\n        exitCarry A.reverse (exitCarry ([d] : List Nat).reverse 0) := by\n      rw [List.reverse_append,exit_append]\n    _ = exitCarry A.reverse 0 := by\n      simp only [List.reverse_cons,List.reverse_nil,List.nil_append,\n        exitCarry,Nat.add_zero,hq]\n\ntheorem padded_scan_append_small\n    (A : List Nat) (i p t d : Nat)\n    (hA : bounded A) (hi : i≤1) (hd : d≤8) :\n    paddedScan (A++[d]) i 0 p t=paddedScan A i 0 p d++[t+d] := by\n  induction A generalizing i p with\n  | nil =>\n    have hDiq : (d+i)/10=0 := Nat.div_eq_of_lt (by omega)\n    have hDim : (d+i)%10=d+i := Nat.mod_eq_of_lt (by omega)\n    have hDq : d/10=0 := Nat.div_eq_of_lt (by omega)\n    have hDm : d%10=d := Nat.mod_eq_of_lt (by omega)\n    simp [paddedScan,digits,exitCarry,hDiq,hDim,hDq,hDm]\n  | cons a A ih =>\n    have ha : a≤18 := hA a (by simp only [List.mem_cons_self])\n    have hTail : bounded A := fun x hx => hA x (List.mem_cons_of_mem a hx)\n    have hiTail : (a+i)/10≤1 := by omega\n    have hr := small_final_zero_reverse A d hd\n    simp only [List.cons_append,padded_scan_cons,hr]\n    exact congrArg (List.cons ((a+i)%10+p))\n      (ih (i:=(a+i)/10) (p:=(a+exitCarry A.reverse 0)%10) hTail hiTail)\n\ntheorem closing_opening_reduction\n    (A Z Y : List Nat) (c : Nat) (hA : bounded A) (hc : c≤1)\n    (hZ : Z=A++[c+1])\n    (hMap : paddedScan Z 1 0 (3+exitCarry Z.reverse 0) 2=Y++[4]) :\n    c=1 ∧ Z=A++[2] ∧\n      exitCarry Z.reverse 0=exitCarry A.reverse 0 ∧\n      paddedScan A 1 0 (3+exitCarry A.reverse 0) 2=Y := by\n  have hd : c+1≤8 := by omega\n  rw [hZ,small_final_zero_reverse A (c+1) hd] at hMap\n  rw [padded_scan_append_small A 1 (3+exitCarry A.reverse 0) 2 (c+1)\n    hA (by decide) hd] at hMap\n  have hLast := congrArg (fun W : List Nat => W.reverse.headD 0) hMap\n  have hCell : 2+(c+1)=4 := by\n    simpa only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.cons_append,List.headD_cons] using hLast\n  have hcOne : c=1 := by omega\n  have hZTwo : Z=A++[2] := by simpa only [hcOne] using hZ\n  have hReverse : exitCarry Z.reverse 0=exitCarry A.reverse 0 := by\n    rw [hZTwo]\n    exact small_final_zero_reverse A 2 (by decide)\n  have hStrip :\n      paddedScan A 1 0 (3+exitCarry A.reverse 0) 2++[4]=Y++[4] := by\n    simpa only [hcOne] using hMap\n  exact ⟨hcOne,hZTwo,hReverse,List.append_cancel_right hStrip⟩\n\nprivate theorem carry_zero_or_one (r : Nat) (hr : r≤1) : r=0 ∨ r=1 := by\n  omega\n\nabbrev ClosingTail (Q : Nat → List Nat) : List Nat := (Q 227).tail\n\nabbrev ClosingImage (Q : Nat → List Nat) : List Nat :=\n  N152CarrySeparation.NeutralRunInverse.aligned (ClosingTail Q) 0 1\n\nstructure ClosingOpeningSameWordData (Q : Nat → List Nat) : Prop where\n  source_bounded : bounded (ClosingTail Q)\n  image_bounded : bounded (ClosingImage Q)\n  source_word : Q 227=6::ClosingTail Q\n  source_forward : exitCarry (ClosingTail Q) 0=1\n  source_reverse : exitCarry (ClosingTail Q).reverse 1=0\n  zero_word : Q 0=ClosingImage Q++[2]\n  zero_reverse : exitCarry (Q 0).reverse 0=exitCarry (ClosingImage Q).reverse 0\n  original_opening_map :\n    paddedScan (Q 0) 1 0 (3+exitCarry (Q 0).reverse 0) 2=Q 1++[4]\n  original_opening_source :\n    Q 1++[4,10,16]=\n      phase38Scan (Q 0++[2,8]) 1 (3+exitCarry (Q 0).reverse 0)\n  same_one_map :\n    paddedScan (ClosingImage Q) 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2=Q 1\n  source_terminal : Terminal16State (ClosingTail Q++[10,13]) 1\n  one_short_terminal : Terminal16State (Q 1++[10]) 4\n  length_zero : (ClosingTail Q).length+1=(Q 0).length\n  length_one : (ClosingTail Q).length+1=(Q 1).length\n\nabbrev ClosingOpeningWholeState (Q : Nat → List Nat) (B : List Nat) (n : Nat) : Prop :=\n  (PhaseOneThreeWholeState Q B n ∧ ClosingZeroSameWordData Q) ∧\n    ClosingOpeningSameWordData Q\n\ntheorem closing_opening_same_word_state\n    (Q : Nat → List Nat) (B : List Nat) (n : Nat)\n    (hParent : PhaseOneThreeWholeState Q B n ∧ ClosingZeroSameWordData Q) :\n    ClosingOpeningWholeState Q B n := by\n  obtain ⟨M,T,hM0,hT,hSource,hMr0,hRootMap,hTerminal0,hLengthM,hRows⟩ :=\n    hParent.2.source_cut\n  have hMdef : ClosingTail Q=M := by\n    change (Q 227).tail=M\n    rw [hSource]\n    rfl\n  have hM : bounded (ClosingTail Q) := by simpa only [hMdef] using hM0\n  have hMr : exitCarry (ClosingTail Q).reverse 1=0 := by\n    simpa only [hMdef] using hMr0\n  have hWord : Q 227=6::ClosingTail Q := by simpa only [hMdef] using hSource\n  have hZero :\n      Q 0=ClosingImage Q++[exitCarry (ClosingTail Q) 0+1] := by\n    simpa only [ClosingImage,hMdef] using hRootMap\n  have hImage : bounded (ClosingImage Q) := by\n    intro x hx\n    apply hParent.1.2.2.zero_bounded x\n    rw [hZero]\n    exact List.mem_append_left _ hx\n  have hc : exitCarry (ClosingTail Q) 0≤1 :=\n    exit_bound (ClosingTail Q) 0 (by decide) hM\n  obtain ⟨hForward,hZeroTwo,hZeroReverse,hOneMap⟩ :=\n    closing_opening_reduction (ClosingImage Q) (Q 0) (Q 1)\n      (exitCarry (ClosingTail Q) 0) hImage hc hZero hParent.1.2.2.phase0_map\n  have hTerminal : Terminal16State (ClosingTail Q++[10,13]) 1 := by\n    simpa only [hMdef] using hTerminal0\n  have hOneShort : Terminal16State (Q 1++[10]) 4 :=\n    padded_terminal16_state (ClosingImage Q) (Q 1)\n      1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2 4 hImage\n      (by decide) (by decide) (by decide)\n      (Nat.add_right_comm 3 (exitCarry (ClosingImage Q).reverse 0) 1)\n      hOneMap.symm\n  have hLengthZero : (ClosingTail Q).length+1=(Q 0).length := by\n    simpa only [hMdef] using hLengthM\n  exact ⟨hParent,\n    { source_bounded := hM\n      image_bounded := hImage\n      source_word := hWord\n      source_forward := hForward\n      source_reverse := hMr\n      zero_word := hZeroTwo\n      zero_reverse := hZeroReverse\n      original_opening_map := hParent.1.2.2.phase0_map\n      original_opening_source := hParent.1.2.2.terminal_one_exact_source\n      same_one_map := hOneMap\n      source_terminal := hTerminal\n      one_short_terminal := hOneShort\n      length_zero := hLengthZero\n      length_one := hLengthZero.trans hParent.1.2.2.length_zero_one }⟩\n\ndef ClosingOneRows (ys seed : List Nat) : List EndpointRow :=\n  prefixPreimagesWithPorts ys seed 0 1 0 0 3++\n    prefixPreimagesWithPorts ys seed 0 1 0 1 4\n\ntheorem closing_one_annotated_predecessor\n    (Q : Nat → List Nat) (B seed : List Nat) (n k : Nat)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hk : k≤(ClosingTail Q).length)\n    (hSeed : ∃ R, ClosingTail Q=seed++R) :\n    ClosingOpeningWholeState Q B n ∧\n      k≤(ClosingTail Q).length ∧ (∃ R, ClosingTail Q=seed++R) ∧\n      ((ClosingTail Q).take k,exitCarry ((ClosingTail Q).drop k).reverse 1,\n        exitCarry ((ClosingImage Q).drop k).reverse 0)∈\n          ClosingOneRows ((Q 1).take k) seed ∧\n      terminal16ExactPrefixPossible ((ClosingTail Q).take k) 1\n        (exitCarry ((ClosingTail Q).drop k).reverse 1)=true ∧\n      (k=(ClosingTail Q).length →\n        exitCarry ((ClosingTail Q).drop k).reverse 1=1 ∧\n        exitCarry ((ClosingImage Q).drop k).reverse 0=0) := by\n  have h := hWhole.2\n  have hkOne : k≤(Q 1).length := hk.trans (by\n    rw [←h.length_one]\n    exact Nat.le_succ _)\n  have hTakeLength : ((Q 1).take k).length=k := List.length_take_of_le hkOne\n  have hCoverLength : ((Q 1).take k).length≤(ClosingTail Q).length := by\n    simpa only [hTakeLength] using hk\n  have hMap :\n      paddedScan (ClosingImage Q) 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2=\n        (Q 1).take k++(Q 1).drop k := by\n    simpa only [List.take_append_drop] using h.same_one_map\n  have hCover := prefix_preimages_with_ports_cover\n    (ClosingTail Q) seed ((Q 1).take k) ((Q 1).drop k)\n    0 1 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2\n    h.source_bounded h.image_bounded\n    (by decide) (by decide) (by decide) (by decide)\n    hCoverLength hSeed hMap\n  have hCoverExact :\n      ((ClosingTail Q).take k,exitCarry ((ClosingTail Q).drop k).reverse 1,\n        exitCarry ((ClosingImage Q).drop k).reverse 0)∈\n      prefixPreimagesWithPorts ((Q 1).take k) seed 0 1 0\n        (exitCarry (ClosingImage Q).reverse 0)\n        (3+exitCarry (ClosingImage Q).reverse 0) := by\n    simpa only [hTakeLength,h.source_reverse,ClosingImage] using hCover\n  have hImageReverse : exitCarry (ClosingImage Q).reverse 0≤1 :=\n    exit_bound (ClosingImage Q).reverse 0 (by decide)\n      (fun x hx => h.image_bounded x (List.mem_reverse.mp hx))\n  have hMember :\n      ((ClosingTail Q).take k,exitCarry ((ClosingTail Q).drop k).reverse 1,\n        exitCarry ((ClosingImage Q).drop k).reverse 0)∈\n      ClosingOneRows ((Q 1).take k) seed := by\n    rcases carry_zero_or_one (exitCarry (ClosingImage Q).reverse 0) hImageReverse with h0 | h1\n    · exact List.mem_append.mpr (Or.inl (by simpa only [h0] using hCoverExact))\n    · exact List.mem_append.mpr (Or.inr (by simpa only [h1] using hCoverExact))\n  have hWholeBound : bounded (ClosingTail Q++[10,13]) := by\n    intro x hx\n    rcases List.mem_append.mp hx with hx | hx\n    · exact h.source_bounded x hx\n    · simp only [List.mem_cons,List.not_mem_nil,or_false] at hx\n      rcases hx with rfl | rfl <;> decide\n  have hSplit :\n      (ClosingTail Q).take k++((ClosingTail Q).drop k++[10,13])=\n        ClosingTail Q++[10,13] := by\n    rw [←List.append_assoc,List.take_append_drop]\n  have hBound : bounded ((ClosingTail Q).take k++((ClosingTail Q).drop k++[10,13])) := by\n    rw [hSplit]\n    exact hWholeBound\n  have hState :\n      Terminal16State ((ClosingTail Q).take k++((ClosingTail Q).drop k++[10,13])) 1 := by\n    rw [hSplit]\n    exact h.source_terminal\n  have hEndpoint :\n      exitCarry ((ClosingTail Q).drop k).reverse 1=\n        exitCarry ((ClosingTail Q).drop k++[10,13]).reverse 1 :=\n    (terminal_ten_thirteen_reverse_one ((ClosingTail Q).drop k)).symm\n  have hCheck := terminal16_exact_prefix_possible_of_state\n    ((ClosingTail Q).take k) ((ClosingTail Q).drop k++[10,13]) 1\n    (exitCarry ((ClosingTail Q).drop k).reverse 1) hBound hState hEndpoint\n  have hFull :\n      k=(ClosingTail Q).length →\n        exitCarry ((ClosingTail Q).drop k).reverse 1=1 ∧\n        exitCarry ((ClosingImage Q).drop k).reverse 0=0 := by\n    intro hK\n    simpa only [hK,ClosingImage] using\n      (complete_cut_endpoint_inlets (ClosingTail Q) 0 1 0)\n  exact ⟨hWhole,hk,hSeed,hMember,hCheck,hFull⟩\n\ntheorem opening_padding_take_ten\n    (Z : List Nat) (hSize : 10≤(Z++[2,8]).length) :\n    (Z++[2,8]).take 10=Z.take 10++([2,8] : List Nat).take (10-Z.length) ∧\n      ((Z.length=8 ∧ (Z++[2,8]).take 10=Z++[2,8]) ∨\n       (Z.length=9 ∧ (Z++[2,8]).take 10=Z++[2]) ∨\n       (10≤Z.length ∧ (Z++[2,8]).take 10=Z.take 10)) := by\n  constructor\n  · exact List.take_append_eq_append_take\n  · have hLength : 8≤Z.length := by\n      simp only [List.length_append,List.length_cons,List.length_nil] at hSize\n      omega\n    by_cases h8 : Z.length=8\n    · exact Or.inl ⟨h8,by\n        simpa only [h8] using (List.take_append (l₁:=Z) (l₂:=[2,8]) 2)⟩\n    · by_cases h9 : Z.length=9\n      · exact Or.inr (Or.inl ⟨h9,by\n          simpa only [h9] using (List.take_append (l₁:=Z) (l₂:=[2,8]) 1)⟩)\n      · have h10 : 10≤Z.length := by omega\n        exact Or.inr (Or.inr ⟨h10,List.take_append_of_le_length h10⟩)\n\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.small_final_zero_reverse\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.padded_scan_append_small\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_opening_reduction\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.carry_zero_or_one\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_opening_same_word_state\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_one_annotated_predecessor\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.opening_padding_take_ten\nend ClosingOpeningSameWordPredecessor\nend UniformCapLeftTailDynamics\n"
+  },
+  "after": {
+    "bytes": 13648,
+    "sha256": "44553025c4aeba0ac44f445f30251a98c541879c3814f40be36c5fb41f697afa",
+    "git_blob": "bf90082fbe899f8aa6d886610d05165394b30ac4",
+    "text": "import P196.UniformCapLeftTailDynamics.RootEightClosingZeroSameWordTerminalState\nimport P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedPrefixInverse\nimport P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExactReversePrefixBounds\nimport P196.UniformCapLeftTailDynamics.RootEightBackwardResidualCarryCompatibility\nimport Init.Data.List.Nat.TakeDrop\n\n/-! The complete closing and opening maps share the actual closing tail.\nTheir last cells force its forward carry to be one. The resulting Q1 map\nhas no added output border and uses the same aligned closing tail.\nThe original Q0++[2,8] source and Q1++[4] map are retained first.\nPrefix inversion uses outer inlet1 and the explicit closing-tail length guard.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseTwentyTwentyFourSixTenSourcePeeling PhaseSixteenTwentyPaddedTerminalStates\nopen PhaseOneThreeSameWordPredecessor ClosingZeroSameWordTerminalState\nopen CarryAnnotatedPrefixInverse TerminalSixteenExactReversePrefixBounds\nopen BackwardResidualCarryCompatibility\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace ClosingOpeningSameWordPredecessor\n\ntheorem small_final_zero_reverse\n    (A : List Nat) (d : Nat) (hd : d≤8) :\n    exitCarry (A++[d]).reverse 0=exitCarry A.reverse 0 := by\n  have hq : d/10=0 := Nat.div_eq_of_lt (by omega)\n  calc\n    exitCarry (A++[d]).reverse 0=\n        exitCarry A.reverse (exitCarry ([d] : List Nat).reverse 0) := by\n      rw [List.reverse_append,exit_append]\n    _ = exitCarry A.reverse 0 := by\n      simp only [List.reverse_cons,List.reverse_nil,List.nil_append,\n        exitCarry,Nat.add_zero,hq]\n\ntheorem padded_scan_append_small\n    (A : List Nat) (i p t d : Nat)\n    (hA : bounded A) (hi : i≤1) (hd : d≤8) :\n    paddedScan (A++[d]) i 0 p t=paddedScan A i 0 p d++[t+d] := by\n  induction A generalizing i p with\n  | nil =>\n    have hDiq : (d+i)/10=0 := Nat.div_eq_of_lt (by omega)\n    have hDim : (d+i)%10=d+i := Nat.mod_eq_of_lt (by omega)\n    have hDq : d/10=0 := Nat.div_eq_of_lt (by omega)\n    have hDm : d%10=d := Nat.mod_eq_of_lt (by omega)\n    simp [paddedScan,digits,exitCarry,hDiq,hDim,hDq,hDm]\n  | cons a A ih =>\n    have ha : a≤18 := hA a (by simp only [List.mem_cons_self])\n    have hTail : bounded A := fun x hx => hA x (List.mem_cons_of_mem a hx)\n    have hiTail : (a+i)/10≤1 := by omega\n    have hr := small_final_zero_reverse A d hd\n    simp only [List.cons_append,padded_scan_cons,hr]\n    exact congrArg (List.cons ((a+i)%10+p))\n      (ih (i:=(a+i)/10) (p:=(a+exitCarry A.reverse 0)%10) hTail hiTail)\n\ntheorem closing_opening_reduction\n    (A Z Y : List Nat) (c : Nat) (hA : bounded A) (hc : c≤1)\n    (hZ : Z=A++[c+1])\n    (hMap : paddedScan Z 1 0 (3+exitCarry Z.reverse 0) 2=Y++[4]) :\n    c=1 ∧ Z=A++[2] ∧\n      exitCarry Z.reverse 0=exitCarry A.reverse 0 ∧\n      paddedScan A 1 0 (3+exitCarry A.reverse 0) 2=Y := by\n  have hd : c+1≤8 := by omega\n  rw [hZ,small_final_zero_reverse A (c+1) hd] at hMap\n  rw [padded_scan_append_small A 1 (3+exitCarry A.reverse 0) 2 (c+1)\n    hA (by decide) hd] at hMap\n  have hLast := congrArg (fun W : List Nat => W.reverse.headD 0) hMap\n  have hCell : 2+(c+1)=4 := by\n    simpa only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.cons_append,List.headD_cons] using hLast\n  have hcOne : c=1 := by omega\n  have hZTwo : Z=A++[2] := by simpa only [hcOne] using hZ\n  have hReverse : exitCarry Z.reverse 0=exitCarry A.reverse 0 := by\n    rw [hZTwo]\n    exact small_final_zero_reverse A 2 (by decide)\n  have hStrip :\n      paddedScan A 1 0 (3+exitCarry A.reverse 0) 2++[4]=Y++[4] := by\n    simpa only [hcOne] using hMap\n  exact ⟨hcOne,hZTwo,hReverse,List.append_cancel_right hStrip⟩\n\nprivate theorem carry_zero_or_one (r : Nat) (hr : r≤1) : r=0 ∨ r=1 := by\n  omega\n\nabbrev ClosingTail (Q : Nat → List Nat) : List Nat := (Q 227).tail\n\nabbrev ClosingImage (Q : Nat → List Nat) : List Nat :=\n  N152CarrySeparation.NeutralRunInverse.aligned (ClosingTail Q) 0 1\n\nstructure ClosingOpeningSameWordData (Q : Nat → List Nat) : Prop where\n  source_bounded : bounded (ClosingTail Q)\n  image_bounded : bounded (ClosingImage Q)\n  source_word : Q 227=6::ClosingTail Q\n  source_forward : exitCarry (ClosingTail Q) 0=1\n  source_reverse : exitCarry (ClosingTail Q).reverse 1=0\n  zero_word : Q 0=ClosingImage Q++[2]\n  zero_reverse : exitCarry (Q 0).reverse 0=exitCarry (ClosingImage Q).reverse 0\n  original_opening_map :\n    paddedScan (Q 0) 1 0 (3+exitCarry (Q 0).reverse 0) 2=Q 1++[4]\n  original_opening_source :\n    Q 1++[4,10,16]=\n      PhaseThirtyNinePrefixFilters.phase38Scan (Q 0++[2,8]) 1 (3+exitCarry (Q 0).reverse 0)\n  same_one_map :\n    paddedScan (ClosingImage Q) 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2=Q 1\n  source_terminal : Terminal16State (ClosingTail Q++[10,13]) 1\n  one_short_terminal : Terminal16State (Q 1++[10]) 4\n  length_zero : (ClosingTail Q).length+1=(Q 0).length\n  length_one : (ClosingTail Q).length+1=(Q 1).length\n\nabbrev ClosingOpeningWholeState (Q : Nat → List Nat) (B : List Nat) (n : Nat) : Prop :=\n  (PhaseOneThreeWholeState Q B n ∧ ClosingZeroSameWordData Q) ∧\n    ClosingOpeningSameWordData Q\n\ntheorem closing_opening_same_word_state\n    (Q : Nat → List Nat) (B : List Nat) (n : Nat)\n    (hParent : PhaseOneThreeWholeState Q B n ∧ ClosingZeroSameWordData Q) :\n    ClosingOpeningWholeState Q B n := by\n  obtain ⟨M,T,hM0,hT,hSource,hMr0,hRootMap,hTerminal0,hLengthM,hRows⟩ :=\n    hParent.2.source_cut\n  have hMdef : ClosingTail Q=M := by\n    change (Q 227).tail=M\n    rw [hSource]\n    rfl\n  have hM : bounded (ClosingTail Q) := by simpa only [hMdef] using hM0\n  have hMr : exitCarry (ClosingTail Q).reverse 1=0 := by\n    simpa only [hMdef] using hMr0\n  have hWord : Q 227=6::ClosingTail Q := by simpa only [hMdef] using hSource\n  have hZero :\n      Q 0=ClosingImage Q++[exitCarry (ClosingTail Q) 0+1] := by\n    simpa only [ClosingImage,hMdef] using hRootMap\n  have hImage : bounded (ClosingImage Q) := by\n    intro x hx\n    apply hParent.1.2.2.zero_bounded x\n    rw [hZero]\n    exact List.mem_append_left _ hx\n  have hc : exitCarry (ClosingTail Q) 0≤1 :=\n    exit_bound (ClosingTail Q) 0 (by decide) hM\n  obtain ⟨hForward,hZeroTwo,hZeroReverse,hOneMap⟩ :=\n    closing_opening_reduction (ClosingImage Q) (Q 0) (Q 1)\n      (exitCarry (ClosingTail Q) 0) hImage hc hZero hParent.1.2.2.phase0_map\n  have hTerminal : Terminal16State (ClosingTail Q++[10,13]) 1 := by\n    simpa only [hMdef] using hTerminal0\n  have hOneShort : Terminal16State (Q 1++[10]) 4 :=\n    padded_terminal16_state (ClosingImage Q) (Q 1)\n      1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2 4 hImage\n      (by decide) (by decide) (by decide)\n      (Nat.add_right_comm 3 (exitCarry (ClosingImage Q).reverse 0) 1)\n      hOneMap.symm\n  have hLengthZero : (ClosingTail Q).length+1=(Q 0).length := by\n    simpa only [hMdef] using hLengthM\n  exact ⟨hParent,\n    { source_bounded := hM\n      image_bounded := hImage\n      source_word := hWord\n      source_forward := hForward\n      source_reverse := hMr\n      zero_word := hZeroTwo\n      zero_reverse := hZeroReverse\n      original_opening_map := hParent.1.2.2.phase0_map\n      original_opening_source := hParent.1.2.2.terminal_one_exact_source\n      same_one_map := hOneMap\n      source_terminal := hTerminal\n      one_short_terminal := hOneShort\n      length_zero := hLengthZero\n      length_one := hLengthZero.trans hParent.1.2.2.length_zero_one }⟩\n\ndef ClosingOneRows (ys seed : List Nat) : List EndpointRow :=\n  prefixPreimagesWithPorts ys seed 0 1 0 0 3++\n    prefixPreimagesWithPorts ys seed 0 1 0 1 4\n\ntheorem closing_one_annotated_predecessor\n    (Q : Nat → List Nat) (B seed : List Nat) (n k : Nat)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hk : k≤(ClosingTail Q).length)\n    (hSeed : ∃ R, ClosingTail Q=seed++R) :\n    ClosingOpeningWholeState Q B n ∧\n      k≤(ClosingTail Q).length ∧ (∃ R, ClosingTail Q=seed++R) ∧\n      ((ClosingTail Q).take k,exitCarry ((ClosingTail Q).drop k).reverse 1,\n        exitCarry ((ClosingImage Q).drop k).reverse 0)∈\n          ClosingOneRows ((Q 1).take k) seed ∧\n      terminal16ExactPrefixPossible ((ClosingTail Q).take k) 1\n        (exitCarry ((ClosingTail Q).drop k).reverse 1)=true ∧\n      (k=(ClosingTail Q).length →\n        exitCarry ((ClosingTail Q).drop k).reverse 1=1 ∧\n        exitCarry ((ClosingImage Q).drop k).reverse 0=0) := by\n  have h := hWhole.2\n  have hkOne : k≤(Q 1).length := Nat.le_trans hk (by\n    rw [←h.length_one]\n    exact Nat.le_succ _)\n  have hTakeLength : ((Q 1).take k).length=k := List.length_take_of_le hkOne\n  have hCoverLength : ((Q 1).take k).length≤(ClosingTail Q).length := by\n    simpa only [hTakeLength] using hk\n  have hMap :\n      paddedScan (ClosingImage Q) 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2=\n        (Q 1).take k++(Q 1).drop k := by\n    simpa only [List.take_append_drop] using h.same_one_map\n  have hCover := prefix_preimages_with_ports_cover\n    (ClosingTail Q) seed ((Q 1).take k) ((Q 1).drop k)\n    0 1 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2\n    h.source_bounded h.image_bounded\n    (by decide) (by decide) (by decide) (by decide)\n    hCoverLength hSeed hMap\n  have hCoverExact :\n      ((ClosingTail Q).take k,exitCarry ((ClosingTail Q).drop k).reverse 1,\n        exitCarry ((ClosingImage Q).drop k).reverse 0)∈\n      prefixPreimagesWithPorts ((Q 1).take k) seed 0 1 0\n        (exitCarry (ClosingImage Q).reverse 0)\n        (3+exitCarry (ClosingImage Q).reverse 0) := by\n    simpa only [hTakeLength,h.source_reverse,ClosingImage] using hCover\n  have hImageReverse : exitCarry (ClosingImage Q).reverse 0≤1 :=\n    exit_bound (ClosingImage Q).reverse 0 (by decide)\n      (fun x hx => h.image_bounded x (List.mem_reverse.mp hx))\n  have hMember :\n      ((ClosingTail Q).take k,exitCarry ((ClosingTail Q).drop k).reverse 1,\n        exitCarry ((ClosingImage Q).drop k).reverse 0)∈\n      ClosingOneRows ((Q 1).take k) seed := by\n    rcases carry_zero_or_one (exitCarry (ClosingImage Q).reverse 0) hImageReverse with h0 | h1\n    · exact List.mem_append.mpr (Or.inl (by simpa only [h0] using hCoverExact))\n    · exact List.mem_append.mpr (Or.inr (by simpa only [h1] using hCoverExact))\n  have hWholeBound : bounded (ClosingTail Q++[10,13]) := by\n    intro x hx\n    rcases List.mem_append.mp hx with hx | hx\n    · exact h.source_bounded x hx\n    · simp only [List.mem_cons,List.not_mem_nil,or_false] at hx\n      rcases hx with rfl | rfl <;> decide\n  have hSplit :\n      (ClosingTail Q).take k++((ClosingTail Q).drop k++[10,13])=\n        ClosingTail Q++[10,13] := by\n    rw [←List.append_assoc,List.take_append_drop]\n  have hBound : bounded ((ClosingTail Q).take k++((ClosingTail Q).drop k++[10,13])) := by\n    rw [hSplit]\n    exact hWholeBound\n  have hState :\n      Terminal16State ((ClosingTail Q).take k++((ClosingTail Q).drop k++[10,13])) 1 := by\n    rw [hSplit]\n    exact h.source_terminal\n  have hEndpoint :\n      exitCarry ((ClosingTail Q).drop k).reverse 1=\n        exitCarry ((ClosingTail Q).drop k++[10,13]).reverse 1 :=\n    (terminal_ten_thirteen_reverse_one ((ClosingTail Q).drop k)).symm\n  have hCheck := terminal16_exact_prefix_possible_of_state\n    ((ClosingTail Q).take k) ((ClosingTail Q).drop k++[10,13]) 1\n    (exitCarry ((ClosingTail Q).drop k).reverse 1) hBound hState hEndpoint\n  have hFull :\n      k=(ClosingTail Q).length →\n        exitCarry ((ClosingTail Q).drop k).reverse 1=1 ∧\n        exitCarry ((ClosingImage Q).drop k).reverse 0=0 := by\n    intro hK\n    simpa only [hK,ClosingImage] using\n      (complete_cut_endpoint_inlets (ClosingTail Q) 0 1 0)\n  exact ⟨hWhole,hk,hSeed,hMember,hCheck,hFull⟩\n\ntheorem opening_padding_take_ten\n    (Z : List Nat) (hSize : 10≤(Z++[2,8]).length) :\n    (Z++[2,8]).take 10=Z.take 10++([2,8] : List Nat).take (10-Z.length) ∧\n      ((Z.length=8 ∧ (Z++[2,8]).take 10=Z++[2,8]) ∨\n       (Z.length=9 ∧ (Z++[2,8]).take 10=Z++[2]) ∨\n       (10≤Z.length ∧ (Z++[2,8]).take 10=Z.take 10)) := by\n  constructor\n  · exact List.take_append_eq_append_take\n  · have hLength : 8≤Z.length := by\n      simp only [List.length_append,List.length_cons,List.length_nil] at hSize\n      omega\n    by_cases h8 : Z.length=8\n    · exact Or.inl ⟨h8,by\n        simpa only [h8] using (List.take_append (l₁:=Z) (l₂:=[2,8]) 2)⟩\n    · by_cases h9 : Z.length=9\n      · exact Or.inr (Or.inl ⟨h9,by\n          simpa only [h9] using (List.take_append (l₁:=Z) (l₂:=[2,8]) 1)⟩)\n      · have h10 : 10≤Z.length := by omega\n        exact Or.inr (Or.inr ⟨h10,List.take_append_of_le_length h10⟩)\n\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.small_final_zero_reverse\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.padded_scan_append_small\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_opening_reduction\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.carry_zero_or_one\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_opening_same_word_state\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_one_annotated_predecessor\n#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.opening_padding_take_ten\nend ClosingOpeningSameWordPredecessor\nend UniformCapLeftTailDynamics\n"
+  },
+  "stages": [
+    {
+      "before": "      phase38Scan (Q 0++[2,8]) 1 (3+exitCarry (Q 0).reverse 0)",
+      "after": "      PhaseThirtyNinePrefixFilters.phase38Scan (Q 0++[2,8]) 1 (3+exitCarry (Q 0).reverse 0)",
+      "reason": "Native712 line104: qualify the existing phase38Scan owner in the structure field."
+    },
+    {
+      "before": "  have hkOne : k≤(Q 1).length := hk.trans (by",
+      "after": "  have hkOne : k≤(Q 1).length := Nat.le_trans hk (by",
+      "reason": "Native712 line189: use the explicit Nat.le_trans interface."
+    }
+  ],
+  "complete_inverse": {
+    "exact": true,
+    "identity": {
+      "bytes": 13612,
+      "sha256": "c3a05f20f3ec2fe69912174a3b044f5ca458a0893c2ff7908599efcd6a84a84c",
+      "git_blob": "0cad7db71278a94837cf8d20fd5827323b77edc2"
+    }
+  },
+  "theorem_pairs": [
+    {
+      "name": "small_final_zero_reverse",
+      "before": {
+        "bytes": 484,
+        "sha256": "9383c3411868ad855d244027aa60f5d4bdc91ccb79260488c6b552ba29ba4ebc",
+        "git_blob": "06b8cd30cc03bf0e773bc21338dacfe85b94221e"
+      },
+      "after": {
+        "bytes": 484,
+        "sha256": "9383c3411868ad855d244027aa60f5d4bdc91ccb79260488c6b552ba29ba4ebc",
+        "git_blob": "06b8cd30cc03bf0e773bc21338dacfe85b94221e"
+      },
+      "header_literal": true,
+      "body_change": "literal"
+    },
+    {
+      "name": "padded_scan_append_small",
+      "before": {
+        "bytes": 928,
+        "sha256": "4222a57e1bfc74e2217a593fb27812a368c562be2b855bdf3acfed6852055556",
+        "git_blob": "fc39dfbdafeee85670eedba6aa4d5fa42318cd20"
+      },
+      "after": {
+        "bytes": 928,
+        "sha256": "4222a57e1bfc74e2217a593fb27812a368c562be2b855bdf3acfed6852055556",
+        "git_blob": "fc39dfbdafeee85670eedba6aa4d5fa42318cd20"
+      },
+      "header_literal": true,
+      "body_change": "literal"
+    },
+    {
+      "name": "closing_opening_reduction",
+      "before": {
+        "bytes": 1159,
+        "sha256": "443516efcbe1534228d91b018629d61e565287ad05e8c04c10398c3222b481d5",
+        "git_blob": "4af7b75fbe12f297901ea1417b73e348fc1d28bb"
+      },
+      "after": {
+        "bytes": 1159,
+        "sha256": "443516efcbe1534228d91b018629d61e565287ad05e8c04c10398c3222b481d5",
+        "git_blob": "4af7b75fbe12f297901ea1417b73e348fc1d28bb"
+      },
+      "header_literal": true,
+      "body_change": "literal"
+    },
+    {
+      "name": "carry_zero_or_one",
+      "before": {
+        "bytes": 84,
+        "sha256": "cb9980a4e557f2cfb3f83a9bcc44b6dbcb14a4425eb59bdf9b3c7cb378c6a1a9",
+        "git_blob": "53e8482783004549e025053170bfe77a5e4f2938"
+      },
+      "after": {
+        "bytes": 84,
+        "sha256": "cb9980a4e557f2cfb3f83a9bcc44b6dbcb14a4425eb59bdf9b3c7cb378c6a1a9",
+        "git_blob": "53e8482783004549e025053170bfe77a5e4f2938"
+      },
+      "header_literal": true,
+      "body_change": "literal"
+    },
+    {
+      "name": "closing_opening_same_word_state",
+      "before": {
+        "bytes": 2281,
+        "sha256": "0b3129325564eb06df55a1db47623e7b522539d1c8c3c6a98dbbb85c996e8eae",
+        "git_blob": "63dba591c959ba28dfd639f44c4e44460ba16344"
+      },
+      "after": {
+        "bytes": 2281,
+        "sha256": "0b3129325564eb06df55a1db47623e7b522539d1c8c3c6a98dbbb85c996e8eae",
+        "git_blob": "63dba591c959ba28dfd639f44c4e44460ba16344"
+      },
+      "header_literal": true,
+      "body_change": "literal"
+    },
+    {
+      "name": "closing_one_annotated_predecessor",
+      "before": {
+        "bytes": 4066,
+        "sha256": "4717cd55c452f530fb6953a619cdb31c7aa0aa0eaabba130133933d0a0620558",
+        "git_blob": "c2bd69352bac891478f2752a9ff49200dffb2c58"
+      },
+      "after": {
+        "bytes": 4073,
+        "sha256": "f3f94595959af9c69116f8294aec8655587caff2f97ac198c0cb150b7ccfe78a",
+        "git_blob": "bbdfe6b02764fbfce1fe5dad4be06e0da6b90642"
+      },
+      "header_literal": true,
+      "body_change": "one explicit Nat.le_trans application"
+    },
+    {
+      "name": "opening_padding_take_ten",
+      "before": {
+        "bytes": 930,
+        "sha256": "40301add149fcde673741d70601ff4d955d9bb9b509981ab0072af91977df7fd",
+        "git_blob": "bf894e9b47ae7f95e1982496fd740da805de1b3d"
+      },
+      "after": {
+        "bytes": 930,
+        "sha256": "40301add149fcde673741d70601ff4d955d9bb9b509981ab0072af91977df7fd",
+        "git_blob": "bf894e9b47ae7f95e1982496fd740da805de1b3d"
+      },
+      "header_literal": true,
+      "body_change": "literal"
+    }
+  ],
+  "audits": [
+    "#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.small_final_zero_reverse",
+    "#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.padded_scan_append_small",
+    "#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_opening_reduction",
+    "#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.carry_zero_or_one",
+    "#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_opening_same_word_state",
+    "#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_one_annotated_predecessor",
+    "#print axioms UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.opening_padding_take_ten"
+  ],
+  "measured_log": {
+    "bytes": 2238,
+    "sha256": "9737c0f8576f51d8090be2bde57f3f7e3abe5f0df4e1a37d864fd701ebb6e612",
+    "git_blob": "09a5eeb7546f7a09c15de91c2ebc74e3f09bfbcc",
+    "text": "/home/runner/work/_temp/p196_native712_kernel_high_three/lean/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean:104:6: error: unknown identifier 'phase38Scan'\n/home/runner/work/_temp/p196_native712_kernel_high_three/lean/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean:102:2: warning: declaration uses 'sorry'\n/home/runner/work/_temp/p196_native712_kernel_high_three/lean/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean:154:4: error: unknown constant 'UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.ClosingOpeningSameWordData.mk._flat_ctor'\n/home/runner/work/_temp/p196_native712_kernel_high_three/lean/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean:189:33: error: invalid field 'trans', the environment does not contain 'LE.le.trans'\n  hk\nhas type\n  k ≤ (ClosingTail Q).length\n/home/runner/work/_temp/p196_native712_kernel_high_three/lean/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean:189:33: error: invalid field 'trans', the environment does not contain 'Nat.le.trans'\n  hk\nhas type\n  k.le (ClosingTail Q).length\n'UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.small_final_zero_reverse' depends on axioms: [propext,\n Quot.sound]\n'UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.padded_scan_append_small' depends on axioms: [propext,\n Quot.sound]\n'UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_opening_reduction' depends on axioms: [propext,\n Quot.sound]\n'_private.P196.UniformCapLeftTailDynamics.RootEightClosingOpeningSameWordPredecessor.0.UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.carry_zero_or_one' depends on axioms: [propext,\n Quot.sound]\n'UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_opening_same_word_state' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\n'UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.closing_one_annotated_predecessor' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n'UniformCapLeftTailDynamics.ClosingOpeningSameWordPredecessor.opening_padding_take_ten' depends on axioms: [propext,\n Quot.sound]\n"
+  },
+  "interfaces": {
+    "phase38": {
+      "qualified_name": "UniformCapLeftTailDynamics.PhaseThirtyNinePrefixFilters.phase38Scan",
+      "source": {
+        "bytes": 13695,
+        "sha256": "291650ad13ca9b568af39c5d19ef9c2cfc744db9ef2e2320325f8d03f2c52ea5",
+        "git_blob": "519cb538b43a9785e2ff156369625a1d6316619f"
+      },
+      "complete_definition": "def phase38Scan (R : List Nat) (i p : Nat) : List Nat :=\n  List.zipWith (·+·) (digits R i++[8+exitCarry R i])\n    (p::(digits R.reverse 0).reverse)"
+    },
+    "le_trans": {
+      "qualified_name": "Nat.le_trans",
+      "source": {
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+      },
+      "source_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Prelude.lean",
+      "complete_declaration": "protected theorem Nat.le_trans {n m k : Nat} : LE.le n m → LE.le m k → LE.le n k\n  | h,  Nat.le.refl    => h\n  | h₁, Nat.le.step h₂ => Nat.le.step (Nat.le_trans h₁ h₂)",
+      "computed_member_identity_not_standalone_creation": true
+    }
+  },
+  "checks": [
+    {
+      "name": "old_source_identity",
+      "pass": true
+    },
+    {
+      "name": "new_source_identity",
+      "pass": true
+    },
+    {
+      "name": "stage_0_unique_before",
+      "pass": true
+    },
+    {
+      "name": "stage_1_unique_before",
+      "pass": true
+    },
+    {
+      "name": "complete_forward_exact",
+      "pass": true
+    },
+    {
+      "name": "inverse_0_unique_after",
+      "pass": true
+    },
+    {
+      "name": "inverse_1_unique_after",
+      "pass": true
+    },
+    {
+      "name": "complete_inverse_exact",
+      "pass": true
+    },
+    {
+      "name": "seven_theorem_pairs",
+      "pass": true
+    },
+    {
+      "name": "theorem_small_final_zero_reverse_name",
+      "pass": true
+    },
+    {
+      "name": "theorem_small_final_zero_reverse_header_literal",
+      "pass": true
+    },
+    {
+      "name": "theorem_small_final_zero_reverse_body_scope",
+      "pass": true
+    },
+    {
+      "name": "theorem_padded_scan_append_small_name",
+      "pass": true
+    },
+    {
+      "name": "theorem_padded_scan_append_small_header_literal",
+      "pass": true
+    },
+    {
+      "name": "theorem_padded_scan_append_small_body_scope",
+      "pass": true
+    },
+    {
+      "name": "theorem_closing_opening_reduction_name",
+      "pass": true
+    },
+    {
+      "name": "theorem_closing_opening_reduction_header_literal",
+      "pass": true
+    },
+    {
+      "name": "theorem_closing_opening_reduction_body_scope",
+      "pass": true
+    },
+    {
+      "name": "theorem_carry_zero_or_one_name",
+      "pass": true
+    },
+    {
+      "name": "theorem_carry_zero_or_one_header_literal",
+      "pass": true
+    },
+    {
+      "name": "theorem_carry_zero_or_one_body_scope",
+      "pass": true
+    },
+    {
+      "name": "theorem_closing_opening_same_word_state_name",
+      "pass": true
+    },
+    {
+      "name": "theorem_closing_opening_same_word_state_header_literal",
+      "pass": true
+    },
+    {
+      "name": "theorem_closing_opening_same_word_state_body_scope",
+      "pass": true
+    },
+    {
+      "name": "theorem_closing_one_annotated_predecessor_name",
+      "pass": true
+    },
+    {
+      "name": "theorem_closing_one_annotated_predecessor_header_literal",
+      "pass": true
+    },
+    {
+      "name": "theorem_closing_one_annotated_predecessor_body_scope",
+      "pass": true
+    },
+    {
+      "name": "theorem_opening_padding_take_ten_name",
+      "pass": true
+    },
+    {
+      "name": "theorem_opening_padding_take_ten_header_literal",
+      "pass": true
+    },
+    {
+      "name": "theorem_opening_padding_take_ten_body_scope",
+      "pass": true
+    },
+    {
+      "name": "seven_audits_literal",
+      "pass": true
+    },
+    {
+      "name": "imports_opens_options_literal",
+      "pass": true
+    },
+    {
+      "name": "source_contains_no_hole_or_new_axiom",
+      "pass": true
+    },
+    {
+      "name": "phase38_full_owner_namespace",
+      "pass": true
+    },
+    {
+      "name": "Nat_le_trans_complete_declaration",
+      "pass": true
+    },
+    {
+      "name": "measured_log_full_identity",
+      "pass": true
+    }
+  ]
+}
