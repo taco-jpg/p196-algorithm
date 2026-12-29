@@ -31,7 +31,7 @@ unchanged, the closure is still98=85 exports+13 held common providers, and every
 current source hash matches all six passed reports. Its inactive workflow and
 five frozen texts were uploaded and read back exactly. Manager599's independent technical
 review2debdd26 passed. This checkpoint performs one third export-only activation
-with exact prelaunch2a521691. Its actual outcome remains pending.
+with exact prelaunch2a521691. Actual run52459136697/job162283509488 passed all export-only gates. Artifact18118788073 is22,444,452 bytes with SHA256e06620dd2bac283ccae5da84c06003248ddea8501e78ade11f8ea7a7d13d0d09. Independent local checks verified all255 exported file hashes,85 replay keys, all98 source/report/ledger bindings and13 common receipt pins. The13 common source/object pairs were restored from the exact original A6 artifact and all26 hashes matched, with no provider execution. The pending U18 consumer has not yet run its own native gates.
 
 ## Exact acceptance conditions
 
@@ -57,9 +57,10 @@ producing report and rejected-candidate records.
 The temporary workflow activates only when ACTIVATE.json changes on the
 existing PR516 branch. Its permissions are read-only and its bound is15 minutes.
 No main write, new branch, provider rebuild/replay or shared cache save is
-authorized. Remove the temporary actual workflow after recovery concludes,
-while retaining its templates and history here. Do not integrate this draft PR
-while the activation workflow remains present.
+authorized. The temporary actual workflow has now been removed from .github/workflows;
+all reviewed templates, activations and actual outcomes remain in this packet.
+The pending source-only mathematical consumer remains excluded from the main
+verified build until its own compilation, replay and full audit succeed.
 
 A missing or mismatched cache causes rejection, not a proof claim or automatic
 rebuild. The P196 conjecture remains unresolved.
