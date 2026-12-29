@@ -1,0 +1,17 @@
+"use strict";
+const {H}=require("./hash_runtime.cjs");
+function canon(v){if(Array.isArray(v))return v.map(canon);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])]));return v;}
+function eq(a,b){return JSON.stringify(canon(a))===JSON.stringify(canon(b));}
+function pyJson(v){return JSON.stringify(canon(v)).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));}
+function balanced(text,start){const begin=text[start],end=begin==="["?"]":begin==="(" ? ")" : "}",stack=[end];let quote=null,escape=false;for(let i=start+1;i<text.length;i++){const c=text[i];if(quote){if(escape)escape=false;else if(c==="\\")escape=true;else if(c===quote)quote=null;continue;}if(c==='"'||c==="'"){quote=c;continue;}if(c==="["||c==="{"||c==="(")stack.push(c==="["?"]":c==="(" ? ")" : "}");else if(c===stack.at(-1)){stack.pop();if(!stack.length)return text.slice(start,i+1);}}throw Error("unbalanced literal");}
+function literal(text,name){const m=new RegExp("^"+name+"\\s*=\\s*","m").exec(text);if(!m)throw Error("missing literal "+name);const at=m.index+m[0].length,c=text[at];if(c==="["||c==="{")return JSON.parse(balanced(text,at));if(c==="("){const raw=balanced(text,at);return JSON.parse("["+raw.slice(1,-1)+"]");}const end=text.indexOf("\n",at);return JSON.parse(text.slice(at,end<0?text.length:end));}
+function blocks(t,indent=""){const re=new RegExp("^"+indent+"(def|class) ([A-Za-z_][A-Za-z_0-9]*)[^\\n]*","gm"),ms=[...t.matchAll(re)];return Object.fromEntries(ms.map((m,i)=>[m[2],t.slice(m.index,i+1<ms.length?ms[i+1].index:t.length)]));}
+function replaceAt(text,positions,from,to){for(const pos of [...positions].sort((a,b)=>b-a)){if(text.slice(pos,pos+from.length)!==from)throw Error("frame position "+pos);text=text.slice(0,pos)+to+text.slice(pos+from.length);}return text;}
+function patch(root,o,reverse=false){const op=reverse?(o.op==="add"?"remove":o.op==="remove"?"add":"replace"):o.op,before=reverse?o.after:o.before,after=reverse?o.before:o.after;let p=root;for(const k of o.path.slice(0,-1)){if(p===null||!(k in p))throw Error("patch path");p=p[k];}const k=o.path.at(-1),exists=Object.prototype.hasOwnProperty.call(p,k);if(op!=="add"&&(!exists||!eq(p[k],before)))throw Error("patch before "+JSON.stringify(o.path));if(op==="replace")p[k]=after;else if(op==="remove"){if(Array.isArray(p))p.splice(k,1);else delete p[k];}else if(op==="add"){if(Array.isArray(p))p.splice(k,0,after);else{if(exists)throw Error("patch existing");p[k]=after;}}else throw Error("patch operation");}
+function rawTypes(source,module){const out={};for(const m of source.matchAll(/^theorem ([A-Za-z0-9_]+)\b/gm)){const start=m.index+m[0].length,end=source.indexOf(":=",start);if(end<0)throw Error("theorem body");out[module+"."+m[1]]=source.slice(start,end);}return out;}
+function auditTypes(text,endpoints){const ms=[...text.matchAll(/^example\b/gm)];if(ms.length!==endpoints.length)throw Error("audit count");return Object.fromEntries(ms.map((m,i)=>[endpoints[i],text.slice(m.index+m[0].length,text.indexOf(":=",m.index+m[0].length))]));}
+function imports(s){return [...s.matchAll(/^import (.+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));}
+function pins(v){return {bytes:v.bytes,sha256:v.sha256,git_blob:v.git_blob??v.git_blob_sha1};}
+function pair(v){return {bytes:v.bytes,sha256:v.sha256};}
+function originKey(c,p){return c+":"+p;}
+module.exports={H,canon,eq,pyJson,literal,blocks,replaceAt,patch,rawTypes,auditTypes,imports,pins,pair,originKey};
