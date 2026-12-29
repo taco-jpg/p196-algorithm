@@ -50,8 +50,9 @@ provider executions, inverse/rank enumeration or finite orbit replay.
 expanded audits, actual commands/logs, source reviews, dependency identities
 and encoded original objects. `reused_nongrowth_provider/` additionally
 preserves the existing supplier's accepted exact bytes and prior receipts,
-with no new theorem or execution credit. All fifteen P5/O2 modules have39
-public theorem endpoints, plus three audited predicate definitions.
+with no new theorem or execution credit. All fifteen P5/O2 modules have 39
+public theorem endpoints and four audited predicate definitions. The imported
+audits cover `QTarget`, `TailCase`, `NongrowingProfile` and `SourceProfile`.
 
 ## Documentation and integration
 
