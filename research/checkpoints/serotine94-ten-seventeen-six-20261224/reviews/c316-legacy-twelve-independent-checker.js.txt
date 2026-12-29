@@ -1,0 +1,150 @@
+(function reviewLegacyTwelve(I,U){
+"use strict";
+const checks=[];function ck(label,pass,detail){checks.push({label,pass:!!pass,...(detail===undefined?{}:{detail})});if(!pass)throw Error(label);}
+const eq=U.eq;function identity(p){return {blob:p.blob||p.git_blob_sha1_computed||p.computed_git_blob,bytes:p.bytes,sha256:p.sha256};}
+function samePin(a,b){return eq(identity(a),identity(b));}
+function auth(name,x){ck("authenticated ordinary input "+name,typeof x.raw==="string"&&U.bytes(x.raw)===x.pin.bytes&&U.git(x.raw)===identity(x.pin).blob&&U.sha256(x.raw)===x.pin.sha256);}
+const names=["handoff","source","plan","conservation","constructor","recipe","author","author_correction","old_plan","old_source","next_restoration","legacy_peer_handoff","legacy_peer_receipt","integrity"];
+ck("exact fourteen ordinary input boxes",eq(Object.keys(I).sort(),[...names].sort()));for(const k of names)auth(k,I[k]);
+const H=JSON.parse(I.handoff.raw),P=JSON.parse(I.plan.raw),C=JSON.parse(I.conservation.raw),L=JSON.parse(I.old_plan.raw),R=JSON.parse(I.next_restoration.raw),Q=JSON.parse(I.recipe.raw),A=JSON.parse(I.author.raw),F=JSON.parse(I.author_correction.raw),PH=JSON.parse(I.legacy_peer_handoff.raw),PR=JSON.parse(I.legacy_peer_receipt.raw);
+const old=I.old_source.raw,source=I.source.raw;
+ck("selected handoff source/plan/constructor/recipe pins",samePin(H.outputs.source.pin,I.source.pin)&&samePin(H.outputs.plan.pin,I.plan.pin)&&samePin(H.constructor,I.constructor.pin)&&samePin(H.recipe,I.recipe.pin));
+ck("all four handoff output pins",["source","plan","conservation","result"].every(k=>samePin(H.outputs[k].pin,I[k==="result"?"author":k].pin)));
+ck("selected source and plan exact bases",samePin(H.source_basis,I.old_source.pin)&&samePin(H.plan_basis,I.old_plan.pin));
+ck("legacy peer receipt exact pin",samePin(H.external_legacy18_peer_receipt,I.legacy_peer_receipt.pin)&&samePin(P.integration_status.external_legacy18_peer,I.legacy_peer_receipt.pin));
+ck("legacy peer handoff exact pin",samePin(H.external_legacy18_peer_handoff,I.legacy_peer_handoff.pin));
+ck("legacy genuine203 authority",PR.reviewer==="/root/boundary_physical"&&PR.genuine_independent_review===true&&PR.all_checks_pass===true&&PR.check_count===203);
+ck("legacy peer exact source and plan subjects",samePin(PH.selected_subject.runtime_adapter,I.old_source.pin)&&samePin(PH.selected_subject.plan,I.old_plan.pin)&&samePin(PR.source,I.old_source.pin));
+ck("original plan schema/status",L.schema==="P196_LEGACY18_ORIGINAL_RESTORATION_PLAN_V1"&&L.status==="PREPARATION_ONLY_NOT_SELECTED");
+ck("selected plan schema/status",P.schema==="P196_LEGACY12_ORIGINAL_RESTORATION_PLAN_V1"&&P.status===L.status);
+const exact=[
+"P196.Actual196BSecondNongrowingElevenAncestryCore",
+"P196.Actual196BSecondNongrowingRootOneGrowingRestriction",
+"P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+"P196.Actual196BSecondNongrowingRootOneLowReturnObstruction",
+"P196.Actual196BSecondNongrowingRootOneThreeStepMode",
+"P196.Actual196BSecondNongrowingRootOneLowFourStepMode",
+"P196.Actual196BSecondNongrowingRootOneLowFourthRowShape",
+"P196.Actual196BSecondNongrowingRootOneLowZeroFifthRow",
+"P196.Actual196BSecondNongrowingRootOneLowFifthContinuation",
+"P196.Actual196BSecondNongrowingRootOneLowFifthFirstPort",
+"P196.Actual196FourteenSourceNineReturnSlice01",
+"P196.Actual196FourteenSourceNineReturnSlice02"];
+ck("exact twelve ordered original names",eq(P.modules.map(x=>x.module),exact)&&eq(P.restoration_order,exact)&&new Set(exact).size===12);
+ck("exact next16 legacy subset without broadening",eq(R.existing_legacy_originals.map(x=>x.module),exact));
+const boundary=["P196.Direct196Overflow.ZeroGapASecondActual","P196.Agent117P2641.Agent124FastPred"];
+ck("same two external boundary modules",eq(P.selected_boundary_modules,boundary)&&eq(L.selected_boundary_modules,boundary));
+const done=new Set(boundary),rowBindings=[],destinations=new Set(),raws=[];
+for(const row of P.modules){
+ const o=L.modules.find(x=>x.module===row.module),n=R.existing_legacy_originals.find(x=>x.module===row.module);
+ ck("whole old descriptor literal "+row.module,eq(row,o));
+ ck("whole next16 descriptor literal "+row.module,eq(row,n.descriptor));
+ ck("historical status and no acceptance "+row.module,/HISTORIC/.test(row.status)&&/NOT_SELECTED/.test(row.status)&&row.new_native_acceptance===false);
+ ck("dependency order "+row.module,row.imports.every(x=>done.has(x)));
+ for(const kind of ["source","object"]){
+  const m=row.members[kind],id=identity(m.raw),dst=(kind==="source"?"sources/":"lib/")+row.module.replace(/\./g,"/")+(kind==="source"?".lean":".olean");
+  ck("exact destination "+row.module+" "+kind,m.destination===dst&&!destinations.has(dst));destinations.add(dst);
+  ck("full immutable identity "+row.module+" "+kind,/^[0-9a-f]{40}$/.test(id.blob)&&/^[0-9a-f]{64}$/.test(id.sha256)&&Number.isInteger(id.bytes)&&id.bytes>0&&id.bytes<=67108864);
+  ck("whole member transport and raw tuple literal "+row.module+" "+kind,eq(m,o.members[kind]));raws.push(id);
+ }
+ rowBindings.push({module:row.module,source:row.members.source.raw,object:row.members.object.raw,imports:row.imports,status:row.status});
+ done.add(row.module);
+}
+ck("24 unique members and exact raw total",destinations.size===24&&raws.reduce((a,p)=>a+p.bytes,0)===12107719);
+const excluded=L.modules.filter(x=>!exact.includes(x.module));
+ck("only Slice03 through08 excluded",eq(excluded.map(x=>x.module),[3,4,5,6,7,8].map(i=>"P196.Actual196FourteenSourceNineReturnSlice0"+i))&&eq(excluded,C.excluded_historical_records));
+for(const b of P.complete_selected_boundary_descriptors){
+ const n=R.existing_standard_originals.find(x=>x.module===b.module);ck("boundary standard provider exists "+b.module,!!n);
+ ck("boundary whole current descriptor literal "+b.module,eq(b.complete_current_descriptor,n.descriptor));
+ ck("boundary source/object tuple literal "+b.module,eq(identity(b.complete_current_descriptor.source),identity(n.descriptor.source))&&eq(identity(b.complete_current_descriptor.object),identity(n.descriptor.object)));
+ ck("boundary conserved input record "+b.module,eq(b,L.complete_selected_boundary_descriptors.find(x=>x.module===b.module)));
+ ck("conservation boundary provider exact "+b.module,eq(C.boundary_originals.find(x=>x.module===b.module).descriptor,n.descriptor));
+}
+ck("restoration edge exact selected-source filter",eq(P.restoration_edges,L.restoration_edges.filter(x=>exact.includes(x.from))));
+ck("seven original prefix groups literal",P.prefix_transports.length===7&&eq(P.prefix_transports,L.prefix_transports)&&eq(P.prefix_transports,R.legacy_transport_subset.prefix_transports));
+const physicalMap=new Map(P.physical_fetches.map(p=>[identity(p).blob,p]));
+ck("exact12 unique physical catalog entries",P.physical_fetches.length===12&&physicalMap.size===12);
+const needed=new Map();function need(p){const id=identity(p);if(needed.has(id.blob))ck("same repeated route tuple "+id.blob,eq(needed.get(id.blob),id));else needed.set(id.blob,id);}
+for(const route of P.prefix_transports){
+ ck("old prefix route byte-for-byte metadata "+route.group,eq(route,L.prefix_transports.find(x=>x.group===route.group)));
+ if(route.kind==="direct_original_prefix"){ck("direct original prefix no fragments "+route.group,route.parts.length===0);need(route.logical_pin);}
+ else {
+  ck("only declared original chunk route "+route.group,route.kind==="literal_original_prefix_parts"&&route.direct_logical_fetch===false);
+  let end=0;for(const part of route.parts){ck("ordered contiguous prefix part "+route.group+":"+part.index,part.index===route.parts.indexOf(part)&&part.start===end&&part.end_exclusive===end+part.pin.bytes);end=part.end_exclusive;need(part.pin);}
+  ck("complete original prefix extent "+route.group,end===route.logical_pin.bytes);
+ }
+}
+for(const row of P.modules)for(const kind of ["source","object"]){const t=row.members[kind].transport;
+ if(t.kind==="record_in_original_prefix")ck("base record resolves exact retained prefix "+row.module+" "+kind,P.prefix_transports.some(x=>x.group===t.group)&&t.record_pin_is_fetchable===false);
+ else if(t.kind==="direct_source_blob"){ck("slice direct source only "+row.module,kind==="source");need(t.pin);}
+ else {ck("slice encoded object route only "+row.module,kind==="object"&&t.kind==="literal_base64_gzip_parts");for(const part of t.parts)need(part.pin||part);}
+}
+ck("exact route set no omitted or excess input",eq([...needed.keys()].sort(),[...physicalMap.keys()].sort()));
+for(const p of P.physical_fetches){const id=identity(p),o=L.physical_fetches.find(x=>identity(x).blob===id.blob),n=R.legacy_transport_subset.physical_routes.find(x=>identity(x.pin).blob===id.blob);
+ ck("whole original physical catalog row "+id.blob,eq(p,o));
+ ck("selected required route identity "+id.blob,eq(id,needed.get(id.blob))&&samePin(p,n.pin)&&p.bytes>0&&p.bytes<=2097152);
+}
+ck("exact encoded catalog total",P.physical_fetches.reduce((a,p)=>a+p.bytes,0)===9245452);
+ck("full counts exact",eq(P.counts,{modules:12,members:24,base_modules:10,slice_modules:2,original_prefix_groups:7,physical_fetches:12,physical_fetch_bytes:9245452,raw_member_bytes:12107719})&&eq(H.counts,P.counts));
+ck("twelve inert mounts only",P.runtime_mounts.length===12&&eq(P.runtime_mounts,H.runtime_mounts));
+for(let i=0;i<P.runtime_mounts.length;i++){const m=P.runtime_mounts[i],p=P.physical_fetches[i];ck("inert alias exact identity "+i,samePin(m,p)&&m.path==="research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c316-legacy12-cached/"+identity(p).blob+".bytes");}
+const expectedEdits=[
+["eighteen already admitted historical pairs.","twelve already admitted historical pairs."],
+["MAX_OUTPUT_BYTES=20148707","MAX_OUTPUT_BYTES=12107719"],
+['raise RuntimeError("legacy18 requires Python assertions enabled")','raise RuntimeError("legacy12 requires Python assertions enabled")'],
+["def restore_legacy18_from_cached_blobs(plan_bytes,plan_pin,cached_blobs,destination):","def restore_legacy12_from_cached_blobs(plan_bytes,plan_pin,cached_blobs,destination):"],
+['assert plan["schema"]=="P196_LEGACY18_ORIGINAL_RESTORATION_PLAN_V1"','assert plan["schema"]=="P196_LEGACY12_ORIGINAL_RESTORATION_PLAN_V1"'],
+['assert plan["counts"]["modules"]==18 and plan["counts"]["members"]==36','assert plan["counts"]["modules"]==12 and plan["counts"]["members"]==24'],
+['assert plan["counts"]["base_modules"]==10 and plan["counts"]["slice_modules"]==8','assert plan["counts"]["base_modules"]==10 and plan["counts"]["slice_modules"]==2'],
+['assert len(names)==len(set(names))==18 and names==plan["restoration_order"]','assert len(names)==len(set(names))==12 and names==plan["restoration_order"]'],
+['assert len(plan["physical_fetches"])==24','assert len(plan["physical_fetches"])==12'],
+["assert len(decoded)==36 and sum(map(len,decoded.values()))==MAX_OUTPUT_BYTES","assert len(decoded)==24 and sum(map(len,decoded.values()))==MAX_OUTPUT_BYTES"],
+['"schema":"P196_LEGACY18_CACHED_ORIGINAL_RESTORATION_RECEIPT_V1"','"schema":"P196_LEGACY12_CACHED_ORIGINAL_RESTORATION_RECEIPT_V1"'],
+['"status":"EXACT18_ORIGINAL_PAIRS_MATERIALIZED_NO_NEW_ACCEPTANCE"','"status":"EXACT12_ORIGINAL_PAIRS_MATERIALIZED_NO_NEW_ACCEPTANCE"'],
+['"plan":plan_pin,"modules":18,"members":members,"member_count":36','"plan":plan_pin,"modules":12,"members":members,"member_count":24']
+];
+ck("exact thirteen source edits",C.source_spans.length===13&&eq(C.source_spans.map(x=>[x.before,x.after]),expectedEdits));
+let forward=old;for(const s of C.source_spans){ck("unique source edit preimage "+s.index,forward.indexOf(s.before)===s.start_at_step&&forward.indexOf(s.before,s.start_at_step+1)===-1);forward=forward.slice(0,s.start_at_step)+s.after+forward.slice(s.start_at_step+s.before.length);}
+ck("whole selected source forward exact",forward===source&&C.old_source_text===old&&C.selected_source_text===source);
+let inverse=source;for(const s of [...C.source_spans].reverse()){ck("source inverse selected span "+s.index,inverse.slice(s.start_at_step,s.start_at_step+s.after.length)===s.after);inverse=inverse.slice(0,s.start_at_step)+s.before+inverse.slice(s.start_at_step+s.after.length);}
+ck("whole source inverse exact",inverse===old&&U.bytes(source)===U.bytes(old)-2);
+let oo=old,so=source;for(let i=0;i<expectedEdits.length;i++){oo=oo.replace(expectedEdits[i][0],"__LEGACY_SUBSET_EDIT_"+i+"__");so=so.replace(expectedEdits[i][1],"__LEGACY_SUBSET_EDIT_"+i+"__");}
+ck("whole outside unchanged byte identity",oo===so&&U.bytes(oo)===C.outside.bytes&&U.sha256(oo)===C.outside.sha256);
+function funcs(s){const m=[...s.matchAll(/^def ([A-Za-z_]\w*)\(/gm)];return m.map((x,i)=>({name:x[1],text:s.slice(x.index,i+1<m.length?m[i+1].index:s.length)}));}
+const oldFns=funcs(old),newFns=funcs(source);ck("same fourteen top-level Python functions",oldFns.length===14&&newFns.length===14&&C.protected_helper_functions.length===13);
+for(let i=0;i<13;i++){const p=C.protected_helper_functions[i];ck("complete protected helper "+p.name,oldFns[i].name===p.name&&newFns[i].name===p.name&&oldFns[i].text===newFns[i].text&&U.bytes(newFns[i].text)===p.bytes&&U.sha256(newFns[i].text)===p.sha256);}
+ck("only public entry name differs",oldFns[13].name==="restore_legacy18_from_cached_blobs"&&newFns[13].name==="restore_legacy12_from_cached_blobs");
+for(const text of [
+'import base64, hashlib, json, os, re, stat, zlib','if not __debug__:',
+'MAX_PLAN_BYTES=2*1024**2','MAX_FETCH_BYTES=2*1024**2','MAX_RECORD_BYTES=64*1024**2','PACKET_BYTES=14777717',
+'assert type(cached_blobs) is dict and set(cached_blobs)==set(index)',
+'assert set(row["imports"])<=done','assert row["new_native_acceptance"] is False',
+'assert stream.eof and not stream.unconsumed_tail and not stream.unused_data',
+'assert sorted(all_files)==sorted(decoded)','assert stamp[3]==0o444 and stamp[4]==1',
+'"fetched_by_adapter":0','"proof_invocations":0','"accepted_source_rebuilds":0','"same_object_replays":0','"new_native_acceptance":False','"original_endpoint_calls":0',
+'"standalone_raw_object_download_claimed":False'
+])ck("unchanged execution boundary "+text,old.includes(text)&&source.includes(text));
+ck("all decode/authentication before fresh writes",source.indexOf("assert len(decoded)==24")<source.indexOf("root=fresh_path(destination)"));
+ck("no retrieval or proof subprocess added",!/\b(?:requests|urllib|subprocess)\b|os\.system\s*\(|\bexec\s*\(/.test(source));
+const changedKeys=["schema","author","runtime_adapter","inputs","counts","modules","restoration_order","physical_fetches","restoration_edges","transport_contract","limits","integration_status","historical_fields","historical_legacy18_counts","runtime_mounts","runtime_mount_policy","selected_boundary_from_standard122","current_global_original_total"];
+ck("exact metadata delta keyset",eq(C.metadata_operations.map(x=>x.key),changedKeys));
+const union=[...new Set([...Object.keys(L),...Object.keys(P)])];ck("no undeclared metadata modification",eq(union.filter(k=>!eq(L[k],P[k])),changedKeys));
+let recovered=JSON.parse(I.plan.raw);for(const op of [...C.metadata_operations].reverse()){ck("metadata selected preimage "+op.key,Object.prototype.hasOwnProperty.call(recovered,op.key)===op.selected_present&&(!op.selected_present||eq(recovered[op.key],op.selected)));if(op.old_present)recovered[op.key]=op.old;else delete recovered[op.key];}
+const ordered=Object.fromEntries(C.old_top_level_key_order.map(k=>[k,recovered[k]]));ck("whole metadata inverse exact bytes",U.canonical(ordered)===I.old_plan.raw&&eq(ordered,L));
+for(const key of ["current_selection_protection","historical_scope_preserved","whole_context101","complete_selected_boundary_descriptors"])ck("whole historical field retained "+key,eq(P[key],L[key]));
+ck("historical full18 counts retained",eq(P.historical_legacy18_counts,L.counts));
+ck("limits unchanged except exact subset output",eq(P.limits,{...L.limits,exact_total_output_bytes:12107719}));
+ck("exact source/plan/next-restoration binding",samePin(P.runtime_adapter,I.source.pin)&&samePin(P.inputs.legacy18_plan,I.old_plan.pin)&&samePin(P.inputs.legacy18_source,I.old_source.pin)&&samePin(P.inputs.next16_restoration,I.next_restoration.pin));
+ck("current global admission still unclaimed",P.current_global_original_total===null&&P.integration_status.additional_registry_admission===false&&P.integration_status.independent_derivative_review==="PENDING"&&H.independent_derivative_review===null);
+ck("all runtime execution remains pending",P.integration_status.Python_execution==="NOT_RUN"&&P.integration_status.materialization==="NOT_RUN"&&P.integration_status.decoded_object_bodies_acquired===0&&H.Python_execution==="NOT_RUN"&&H.materialization==="NOT_RUN"&&H.encoded_or_object_bodies_acquired===0);
+ck("author comparator correction exact selected constructor",F.selected_text===I.constructor.raw&&samePin(F.selected_constructor,I.constructor.pin));
+ck("author comparator corrected only declared span",F.old_text.slice(0,F.span.start)+F.span.after+F.old_text.slice(F.span.start+F.span.before.length)===F.selected_text&&F.old_text.slice(F.span.start,F.span.start+F.span.before.length)===F.span.before);
+ck("author correction full inverse",F.selected_text.slice(0,F.span.start)+F.span.before+F.selected_text.slice(F.span.start+F.span.after.length)===F.old_text&&U.git(F.old_text)===identity(F.old_constructor).blob&&U.bytes(F.old_text)===F.old_constructor.bytes&&U.sha256(F.old_text)===F.old_constructor.sha256);
+ck("author prior exception uncredited and no outputs",F.initial_exception.outputs_published===false&&F.outputs_before_correction===0&&F.initial_exception.stage==="PURE_METADATA_AND_SOURCE_ONLY");
+ck("recipe exact inputs and constructor",samePin(Q.constructor,I.constructor.pin)&&samePin(Q.integrity,I.integrity.pin)&&samePin(Q.input_pins.legacy_plan,I.old_plan.pin)&&samePin(Q.input_pins.legacy_source,I.old_source.pin)&&samePin(Q.input_pins.next_restoration,I.next_restoration.pin)&&samePin(Q.input_pins.legacy_peer,I.legacy_peer_handoff.pin));
+const boxes={legacy_plan:I.old_plan,legacy_source:I.old_source,next_restoration:I.next_restoration,legacy_peer:I.legacy_peer_handoff};
+const authorOut=eval(I.constructor.raw)({boxes,prefix:Q.prefix},U),comparisons=[];
+for(const name of ["source","plan","conservation","result"]){const actual=authorOut[name],subject=I[name==="result"?"author":name],expected=Q.expected_output_pins[name];const row={name,raw:actual.raw===subject.raw,bytes:U.bytes(actual.raw)===expected.bytes,git:U.git(actual.raw)===identity(expected).blob,sha256:U.sha256(actual.raw)===expected.sha256};comparisons.push(row);ck("separate AUTHOR output exact "+name,row.raw&&row.bytes&&row.git&&row.sha256&&samePin(expected,subject.pin));}
+const ar=JSON.parse(authorOut.result.raw);ck("separate AUTHOR187 exact saved result",ar.check_count===187&&ar.all_checks_pass===true&&ar.checks.every(x=>x.pass)&&eq(ar,A));
+return {schema:"R94_C316_LEGACY12_INDEPENDENT_CHECK_RESULT_V1",reviewer:"/root/proof_inventory",source_author:"/root/verification_route",genuine_independent_review:true,status:"PASS_SOURCE_METADATA_SUBSET_ONLY",check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),blocking_findings:[],subject_corrections:[],checks,counts:P.counts,source_edit_spans:13,metadata_operations:18,protected_helpers:13,whole_source_inverse_exact:true,whole_old_plan_inverse_exact:true,original_module_bindings:rowBindings,author_reexecution:{credit:"AUTHOR187_REPRODUCED_SEPARATELY",check_count:187,comparisons,all_four_outputs_exact:true},native_boundary:{Python_execution:"NOT_RUN",materialization:"NOT_RUN",encoded_or_object_payload_acquisitions:0,original_endpoint_calls:0,new_proof_runs:0,new_native_acceptance:false,current_controller_changed:false,actual_alias_placement:"NOT_CREATED_BY_REVIEWER"},independence:{derivative_source_or_constructor_authorship:false,unchanged_legacy18_BP203_reused:true,new_decoder_implementation_credit:false}};
+})

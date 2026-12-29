@@ -1,0 +1,105 @@
+(function buildLegacy12SubsetPreparation(input,U) {
+"use strict";
+const checks=[];
+function ck(label,ok,detail){checks.push({label,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(label);}
+function same(a,b){return U.canonical(a)===U.canonical(b);}
+function git(p){return p.blob||p.git_blob_sha1_computed||p.computed_git_blob;}
+function identity(p){return {blob:git(p),bytes:p.bytes,sha256:p.sha256};}
+function pin(path,raw){return {path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}
+const names=["legacy_plan","legacy_source","next_restoration","legacy_peer"];
+const objects={};for(const name of names){const b=input.boxes[name];ck("input:"+name,!!b&&typeof b.raw==="string");ck("identity:"+name,U.git(b.raw)===git(b.pin)&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);if(name!=="legacy_source")objects[name]=JSON.parse(b.raw);}
+const L=objects.legacy_plan,R=objects.next_restoration,H=objects.legacy_peer,old=input.boxes.legacy_source.raw,prefix=input.prefix;
+ck("fixed prefix",prefix==="research/checkpoints/serotine94-ten-seventeen-six-20261224/");
+ck("old plan schema",L.schema==="P196_LEGACY18_ORIGINAL_RESTORATION_PLAN_V1"&&L.status==="PREPARATION_ONLY_NOT_SELECTED");
+ck("old peer subject",same(identity(H.selected_subject.plan),identity(input.boxes.legacy_plan.pin))&&same(identity(H.selected_subject.runtime_adapter),identity(input.boxes.legacy_source.pin)));
+ck("old peer genuine counts",H.genuine_independent_checks===203&&H.blocking_findings.length===0);
+const needed=new Set(R.existing_legacy_originals.map(x=>x.module)),rows=L.modules.filter(x=>needed.has(x.module));
+ck("exact twelve names",needed.size===12&&rows.length===12);
+ck("ten base plus two slices",rows.filter(x=>x.module.startsWith("P196.Actual196BSecondNongrowing")).length===10&&rows.filter(x=>x.module.startsWith("P196.Actual196FourteenSourceNineReturnSlice")).length===2);
+ck("exact Slice01/02 only",rows.filter(x=>x.module.startsWith("P196.Actual196FourteenSourceNineReturnSlice")).map(x=>x.module).join("|")==="P196.Actual196FourteenSourceNineReturnSlice01|P196.Actual196FourteenSourceNineReturnSlice02");
+let rawBytes=0;for(const row of rows){ck("literal selected row:"+row.module,same(row,R.existing_legacy_originals.find(x=>x.module===row.module).descriptor));ck("old native only:"+row.module,row.new_native_acceptance===false);for(const kind of ["source","object"]){const m=row.members[kind];ck("raw original identity:"+row.module+":"+kind,Number.isInteger(m.raw.bytes)&&m.raw.bytes>0&&/^[0-9a-f]{40}$/.test(git(m.raw))&&/^[0-9a-f]{64}$/.test(m.raw.sha256));rawBytes+=m.raw.bytes;}}
+ck("exact raw bytes",rawBytes===12107719);
+const selectedRoutePins=R.legacy_transport_subset.physical_routes.map(x=>x.pin),routeSet=new Set(selectedRoutePins.map(git));
+const fetches=L.physical_fetches.filter(x=>routeSet.has(git(x))),prefixes=R.legacy_transport_subset.prefix_transports;
+ck("exact twelve physical routes",routeSet.size===12&&fetches.length===12);
+for(const p of fetches)ck("literal route:"+git(p),same(identity(p),identity(selectedRoutePins.find(x=>git(x)===git(p))))&&p.bytes<=2097152);
+const fetchBytes=fetches.reduce((a,x)=>a+x.bytes,0);
+ck("exact physical bytes",fetchBytes===9245452);
+ck("seven prefixes literal",prefixes.length===7&&prefixes.every(p=>L.prefix_transports.some(q=>same(p,q))));
+const boundary=[...new Set(rows.flatMap(x=>x.imports).filter(x=>!needed.has(x)))];
+ck("same two boundary originals",same(boundary,L.selected_boundary_modules));
+const done=new Set(boundary);for(const row of rows){for(const dep of row.imports)ck("dependency before source:"+row.module+"->"+dep,done.has(dep));done.add(row.module);}
+const changes=[
+["eighteen already admitted historical pairs.","twelve already admitted historical pairs."],
+["MAX_OUTPUT_BYTES=20148707","MAX_OUTPUT_BYTES=12107719"],
+['raise RuntimeError("legacy18 requires Python assertions enabled")','raise RuntimeError("legacy12 requires Python assertions enabled")'],
+["def restore_legacy18_from_cached_blobs(plan_bytes,plan_pin,cached_blobs,destination):","def restore_legacy12_from_cached_blobs(plan_bytes,plan_pin,cached_blobs,destination):"],
+['assert plan["schema"]=="P196_LEGACY18_ORIGINAL_RESTORATION_PLAN_V1"','assert plan["schema"]=="P196_LEGACY12_ORIGINAL_RESTORATION_PLAN_V1"'],
+['assert plan["counts"]["modules"]==18 and plan["counts"]["members"]==36','assert plan["counts"]["modules"]==12 and plan["counts"]["members"]==24'],
+['assert plan["counts"]["base_modules"]==10 and plan["counts"]["slice_modules"]==8','assert plan["counts"]["base_modules"]==10 and plan["counts"]["slice_modules"]==2'],
+['assert len(names)==len(set(names))==18 and names==plan["restoration_order"]','assert len(names)==len(set(names))==12 and names==plan["restoration_order"]'],
+['assert len(plan["physical_fetches"])==24','assert len(plan["physical_fetches"])==12'],
+["assert len(decoded)==36 and sum(map(len,decoded.values()))==MAX_OUTPUT_BYTES","assert len(decoded)==24 and sum(map(len,decoded.values()))==MAX_OUTPUT_BYTES"],
+['"schema":"P196_LEGACY18_CACHED_ORIGINAL_RESTORATION_RECEIPT_V1"','"schema":"P196_LEGACY12_CACHED_ORIGINAL_RESTORATION_RECEIPT_V1"'],
+['"status":"EXACT18_ORIGINAL_PAIRS_MATERIALIZED_NO_NEW_ACCEPTANCE"','"status":"EXACT12_ORIGINAL_PAIRS_MATERIALIZED_NO_NEW_ACCEPTANCE"'],
+['"plan":plan_pin,"modules":18,"members":members,"member_count":36','"plan":plan_pin,"modules":12,"members":members,"member_count":24']
+];
+let selected=old;const spans=[];
+for(let i=0;i<changes.length;i++){const [before,after]=changes[i],at=selected.indexOf(before);ck("unique source preimage:"+i,at>=0&&selected.indexOf(before,at+1)===-1);spans.push({index:i,start_at_step:at,before,after});selected=selected.slice(0,at)+after+selected.slice(at+before.length);}
+let inverse=selected;for(const span of [...spans].reverse()){ck("inverse source span:"+span.index,inverse.slice(span.start_at_step,span.start_at_step+span.after.length)===span.after);inverse=inverse.slice(0,span.start_at_step)+span.before+inverse.slice(span.start_at_step+span.after.length);}
+ck("whole source inverse",inverse===old);
+function defs(s){const starts=[...s.matchAll(/^def ([A-Za-z_]\w*)\(/gm)];return starts.map((m,i)=>({name:m[1],text:s.slice(m.index,i+1<starts.length?starts[i+1].index:s.length)}));}
+const oldDefs=defs(old),newDefs=defs(selected),protectedDefs=[];
+ck("fourteen functions retained",oldDefs.length===14&&newDefs.length===14);
+for(let i=0;i<13;i++){ck("literal helper:"+oldDefs[i].name,oldDefs[i].name===newDefs[i].name&&oldDefs[i].text===newDefs[i].text);protectedDefs.push({name:oldDefs[i].name,bytes:U.bytes(oldDefs[i].text),sha256:U.sha256(oldDefs[i].text)});}
+ck("entry renamed only by exact spans",oldDefs[13].name==="restore_legacy18_from_cached_blobs"&&newDefs[13].name==="restore_legacy12_from_cached_blobs");
+let oldOutside=old,newOutside=selected;for(let i=0;i<changes.length;i++){oldOutside=oldOutside.replace(changes[i][0],"__LEGACY_SUBSET_EDIT_"+i+"__");newOutside=newOutside.replace(changes[i][1],"__LEGACY_SUBSET_EDIT_"+i+"__");}
+ck("entire outside body literal",oldOutside===newOutside);
+const sourcePin=pin(prefix+"controls/c316-legacy-twelve-original-restorer-PREPARATION_ONLY.py.txt",selected);
+
+const plan=JSON.parse(JSON.stringify(L));
+plan.schema="P196_LEGACY12_ORIGINAL_RESTORATION_PLAN_V1";
+plan.author="verification_route";
+plan.runtime_adapter=sourcePin;
+plan.inputs={...L.inputs,legacy18_plan:input.boxes.legacy_plan.pin,legacy18_source:input.boxes.legacy_source.pin,legacy18_peer_handoff:input.boxes.legacy_peer.pin,next16_restoration:input.boxes.next_restoration.pin};
+plan.counts={modules:12,members:24,base_modules:10,slice_modules:2,original_prefix_groups:7,physical_fetches:12,physical_fetch_bytes:fetchBytes,raw_member_bytes:rawBytes};
+plan.modules=rows;
+plan.restoration_order=rows.map(x=>x.module);
+plan.prefix_transports=prefixes;
+plan.physical_fetches=fetches;
+plan.restoration_edges=L.restoration_edges.filter(x=>needed.has(x.from));
+plan.transport_contract={...L.transport_contract,runtime_entry:"restore_legacy12_from_cached_blobs(plan_bytes,plan_pin,cached_blobs,destination)"};
+plan.limits={...L.limits,exact_total_output_bytes:rawBytes};
+plan.integration_status={independent_derivative_review:"PENDING",external_legacy18_peer:H.artifacts.receipt,Python_execution:"NOT_RUN",decoded_object_bodies_acquired:0,materialization:"NOT_RUN",current_native_controller:"UNCHANGED_NOT_SELECTED",original_endpoints:"NO_ACQUISITION",additional_registry_admission:false};
+plan.historical_fields=["current_selection_protection","historical_scope_preserved","whole_context101"];
+plan.historical_legacy18_counts=L.counts;
+plan.runtime_mounts=fetches.map(p=>({path:prefix+"inputs/c316-legacy12-cached/"+git(p)+".bytes",blob:git(p),bytes:p.bytes,sha256:p.sha256}));
+plan.runtime_mount_policy="Existing Git blobs may be mounted by identity. The preparer has not acquired encoded/original bodies. Runtime must verify every mounted byte tuple before invoking the unchanged decoder logic.";
+plan.selected_boundary_from_standard122=true;
+plan.current_global_original_total=null;
+const planText=JSON.stringify(plan,null,2)+"\n",planPin=pin(prefix+"controls/c316-legacy-twelve-original-restoration-plan-PREPARATION_ONLY.json",planText);
+ck("plan below original cap",planPin.bytes<=2097152);
+ck("historical nonselected catalog literal",same(plan.whole_context101,L.whole_context101)&&same(plan.current_selection_protection,L.current_selection_protection)&&same(plan.historical_scope_preserved,L.historical_scope_preserved));
+const usedRoutes=new Set();
+for(const route of prefixes){if(route.kind==="direct_original_prefix"){usedRoutes.add(git(route.logical_pin));ck("direct prefix unchanged empty parts:"+route.group,route.parts.length===0);}else{ck("chunked prefix kind:"+route.group,route.kind==="literal_original_prefix_parts"&&route.direct_logical_fetch===false);let offset=0;for(let i=0;i<route.parts.length;i++){const p=route.parts[i];ck("prefix contiguous:"+route.group+":"+i,p.index===i&&p.start===offset&&p.end_exclusive===offset+p.pin.bytes);offset+=p.pin.bytes;usedRoutes.add(git(p.pin));}ck("prefix complete extent:"+route.group,offset===route.logical_pin.bytes);}}
+for(const row of rows)for(const kind of ["source","object"]){const t=row.members[kind].transport;if(t.kind==="direct_source_blob")usedRoutes.add(git(t.pin));else if(t.kind==="literal_base64_gzip_parts")for(const p of t.parts)usedRoutes.add(git(p.pin||p));else ck("existing base record route:"+row.module+":"+kind,t.kind==="record_in_original_prefix"&&prefixes.some(p=>p.group===t.group));}
+ck("no excess or missing physical routes",same([...usedRoutes].sort(),[...routeSet].sort()));
+for(let i=0;i<fetches.length;i++)ck("exact runtime mount:"+i,same(identity(plan.runtime_mounts[i]),identity(fetches[i])));
+const boundaryMap=new Map(R.existing_standard_originals.map(x=>[x.module,x]));
+for(const module of boundary)ck("boundary original in exact standard selection:"+module,boundaryMap.has(module));
+
+const keys=[...new Set([...Object.keys(L),...Object.keys(plan)])],operations=[];
+for(const key of keys)if(!same(L[key],plan[key]))operations.push({key,old_present:Object.prototype.hasOwnProperty.call(L,key),selected_present:Object.prototype.hasOwnProperty.call(plan,key),old:L[key]===undefined?null:L[key],selected:plan[key]===undefined?null:plan[key]});
+const reconstructed=JSON.parse(planText);for(const op of [...operations].reverse()){if(op.old_present)reconstructed[op.key]=op.old;else delete reconstructed[op.key];}
+const orderedOld=Object.fromEntries(Object.keys(L).map(k=>[k,reconstructed[k]]));
+ck("whole old metadata object inverse",same(orderedOld,L));
+ck("whole old metadata bytes inverse",JSON.stringify(orderedOld,null,2)+"\n"===input.boxes.legacy_plan.raw);
+const excluded=L.modules.filter(x=>!needed.has(x.module));
+ck("exact six excluded historical slices",excluded.length===6&&excluded.every(x=>/Slice0[3-8]$/.test(x.module)));
+const conservation={schema:"P196_C316_LEGACY18_TO12_COMPLETE_CONSERVATION_V1",author:"verification_route",status:"PREPARATION_ONLY",old_source:input.boxes.legacy_source.pin,selected_source:sourcePin,old_source_text:old,selected_source_text:selected,source_spans:spans,whole_source_inverse_exact:true,outside:{bytes:U.bytes(oldOutside),sha256:U.sha256(oldOutside),representation:"Each declared span is replaced by its unique indexed marker."},protected_helper_functions:protectedDefs,old_plan:input.boxes.legacy_plan.pin,selected_plan:planPin,old_top_level_key_order:Object.keys(L),metadata_operations:operations,whole_old_plan_inverse_exact:true,excluded_historical_records:excluded,retained_historical_fields:plan.historical_fields,boundary_originals:boundary.map(module=>({module,descriptor:boundaryMap.get(module).descriptor})),new_native_acceptance:false,original_proof_invocations:0,opaque_acquisitions:0,Python_execution:"NOT_RUN",current_controller_changed:false};
+const conservationText=JSON.stringify(conservation,null,2)+"\n";
+const output={source:{pin:sourcePin,raw:selected},plan:{pin:planPin,raw:planText},conservation:{pin:pin(prefix+"controls/c316-legacy-twelve-original-restoration-conservation.json",conservationText),raw:conservationText}};
+const result={schema:"P196_C316_LEGACY12_AUTHOR_RESULT_V1",author:"verification_route",status:"PURE_JAVASCRIPT_SOURCE_AND_METADATA_CHECKS_PASS",all_checks_pass:checks.every(x=>x.pass),check_count:checks.length,checks,input_pins:Object.fromEntries(names.map(n=>[n,input.boxes[n].pin])),output_pins:Object.fromEntries(Object.entries(output).map(([k,v])=>[k,v.pin])),counts:plan.counts,source_edit_spans:spans.length,metadata_operations:operations.length,unchanged_helper_functions:protectedDefs.length,author_is_not_new_independent_peer:true,Python_execution:"NOT_RUN",materialization:"NOT_RUN",native:0,original_endpoint_calls:0,opaque_acquisitions:0,ref_actions:0};
+const text=JSON.stringify(result,null,2)+"\n";output.result={pin:pin(prefix+"controls/c316-legacy-twelve-author-result.json",text),raw:text};
+return output;
+})

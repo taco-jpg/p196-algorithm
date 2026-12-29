@@ -1,0 +1,109 @@
+import P196.Direct196Nongrowth.CanonicalTenSevenSixteenZero
+import P196.Direct196Nongrowth.OneEightSevenBitIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+On the SAME supplied canonical f and its complete incoming packet into
+e=[1,8,7,8], exclude reflected second bit zero using the new exact
+[10,7+9*A,0] canonical cut. Reuse the retained E=0/Z=1 corner.
+The next emitted column then forces f=[10,16,9,17], low carry4=1,
+and width>=7 by reflection. No new canonical choice or physical edge.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196FourteenSourceNineReturnSlice
+  Direct196Nongrowth.OneEightSevenBitIncoming
+  Direct196Nongrowth.CanonicalTenSevenSixteenZero
+
+namespace Direct196Nongrowth.CanonicalOneEightSevenEightIncoming
+
+def CanonicalOneEightSevenEightIncomingData
+    (t L N : Nat) (f e : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) f L ∧
+  OneEightSevenBitIncomingData (columnSum f L) e L N 0 ∧
+  5 ≤ L ∧ e 3 = 8 ∧
+  carry (columnSum f L) (L - 1) = 1 ∧
+  carry (columnSum f L) (L - 2) = 1 ∧
+  carry (columnSum f L) (L - 3) = 1 ∧
+  carry (columnSum f L) 3 = 1 ∧
+  carry (columnSum f L) 4 = 1 ∧
+  wordPrefix (columnSum f L) 4 = [10,16,9,17] ∧
+  7 ≤ L
+
+theorem actual_one_eight_seven_eight_incoming
+    (t L N : Nat) (f e : Nat → Nat)
+    (can : Canonical (orbit 196 t) f L)
+    (data : OneEightSevenBitIncomingData (columnSum f L) e L N 0)
+    (fit : 5 ≤ L) (fourth : e 3 = 8) :
+    CanonicalOneEightSevenEightIncomingData t L N f e := by
+  let q := columnSum f L
+  change OneEightSevenBitIncomingData q e L N 0 at data
+  have wholeData := data
+  rcases data with
+    ⟨ha, edge, _targetPrefix, _bitZero, grows, _width, _fitThree,
+      sourcePrefix, _lowOne, _lowTwo, lowThree, bitOne, bitTwo,
+      _bitThree, corner⟩
+  have highTwo : carry q (L - 2) = 1 := by
+    by_cases zero : carry q (L - 2) = 0
+    · have prefixZero : wordPrefix q 3 =
+          [10,7 + 9 * carry q (L - 1),0] := by
+        simpa only [sourcePrefix.2.1, sourcePrefix.2.2.1,
+          sourcePrefix.2.2.2, zero, Nat.mul_zero, Nat.zero_add] using
+          (prefix_three q)
+      exact False.elim (actual_ten_seven_sixteen_zero_impossible
+        t L (carry q (L - 1)) f (by omega) bitOne can prefixZero)
+    · omega
+  have highCorner := corner rfl highTwo
+  have highOne : carry q (L - 1) = 1 := highCorner.1
+  have highThree : carry q (L - 3) = 1 := highCorner.2
+  have first : q 0 = 10 := sourcePrefix.2.1
+  have second : q 1 = 16 := by
+    have value := sourcePrefix.2.2.1
+    omega
+  have third : q 2 = 9 := by
+    have value := sourcePrefix.2.2.2
+    omega
+  have lowThreeOne : carry q 3 = 1 := by omega
+  have fourthBit : carry q (L - 4) ≤ 1 :=
+    carry_bounded q L ha.2.2.1 (L - 4) (Nat.sub_le L 4)
+  have indexFour : L - 1 - 3 = L - 4 := by omega
+  have indexThree : L - 1 - 2 = L - 3 := by omega
+  have highFourth : 1 = (q 3 + carry q (L - 4)) / 10 := by
+    simpa only [indexFour, highThree] using
+      (folded_carry_transition q L 3 (by omega) ha.2.2.2.1).2
+  have delayedThird : extended q L (L - 3) =
+      (9 + carry q (L - 3)) % 10 := by
+    simpa only [indexThree, third] using
+      (folded_delay_update q L 2 (by omega) ha.2.2.2.1)
+  have fourthEquation : 8 = (q 3 + 1) % 10 := by
+    have out := (edge.2 3 (by omega)).trans
+      (folded_emission_overflow q L 3 (by omega) grows)
+    rw [fourth, lowThreeOne, delayedThird, highThree] at out
+    exact out
+  have fourthSource : q 3 = 17 := by
+    have bound := ha.2.2.1 3 (by omega)
+    omega
+  have lowFourLaw : carry q 4 = (q 3 + carry q 3) / 10 :=
+    (folded_carry_transition q L 3 (by omega) ha.2.2.2.1).1
+  have lowFour : carry q 4 = 1 := by omega
+  have prefixFour : wordPrefix q 4 = [10,16,9,17] := by
+    simpa only [first, second, third, fourthSource] using (prefix_four q)
+  have fitSeven : 7 ≤ L := by
+    by_cases large : 7 ≤ L
+    · exact large
+    · have short : L = 5 ∨ L = 6 := by omega
+      rcases short with five | six
+      · have symmetry : q 1 = q 3 := by
+          simpa only [five] using (ha.2.2.2.1 1 (by omega))
+        omega
+      · have symmetry : q 2 = q 3 := by
+          simpa only [six] using (ha.2.2.2.1 2 (by omega))
+        omega
+  exact ⟨can, wholeData, fit, fourth, highOne, highTwo, highThree,
+    lowThreeOne, lowFour, prefixFour, fitSeven⟩
+
+end Direct196Nongrowth.CanonicalOneEightSevenEightIncoming
