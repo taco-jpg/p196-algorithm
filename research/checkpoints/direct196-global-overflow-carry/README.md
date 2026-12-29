@@ -195,3 +195,22 @@ In units-first order the digits of M are 0,1, the W digits of m, and 0,0,1. A so
 Theorem `flat_successor_iff` says m has a positive W-digit predecessor iff the Extension 15 test passes on M and the recovered coefficient at index 2 is positive. The two outer recovered coefficients are 10 and 0 automatically by `padded_head`. Removing the two pairs leaves a valid active width-W row with nonzero head. Theorems `flat_exact` and `flat_valid` recover this same row in both directions. The positive head is part of the criterion. These results fix the entire numeral m, whereas the separate work on same-width mirrored-sum targets allows distinct digit splittings.
 
 The [original attempt](logs/GrowthFrame-01) left a shifted lambda unreduced in the reflection step. The [corrected four endpoints](logs/GrowthFrame-02) passed in 5.960, 1.890 and 0.434 seconds. The [successor module's six endpoints](logs/PaddedStep-01) passed on the first attempt in 1.683, 0.424 and 1.487 seconds. The audit reports only subsets of propext, Classical.choice and Quot.sound.
+
+## Extension 17. One history test for the three entry times
+
+[PhysicalHistory](P196/Direct196Overflow/PhysicalHistory.lean.txt) combines the preceding results. In `any_parent_iff`, a positive canonical numeral m of width L with digits p has an ordinary positive predecessor iff `FlatTest p L` or `SplitTest p (L−1)` holds. No third width is possible.
+
+For the stronger test, write Gate(z,L) for the directed path and arithmetic criterion applied to a possible width-L pair-sum word z arriving from L−1. Put r = flatRecovered p L. The theorem `visit_iff` proves the following equivalence.
+
+* Some ordinary positive (L−1)-digit input grows to width L, then reaches the **prescribed numeral m** after zero, one or two additional width-preserving steps.
+* Either SplitTest p (L−1) holds, or FlatTest p L holds together with at least one of the two conditions below.
+  * Gate(r,L) holds.
+  * A complete admissible nongrowing pair-sum parent z of r exists, and Gate(z,L) holds.
+
+This is an exact test of the indicated finite history with arbitrary positive start. Only the final route retains an existential parent on pair sums. It is neither a claim of uniqueness nor a determination that the start lies on the 196 orbit.
+
+[VisitOrbit](P196/Direct196Overflow/VisitOrbit.lean.txt) supplies `actual196_history`. At t≥4, take actual canonical p,d at t−1,t of common width L with carries 0,1 and a palindrome at t+1. The same prescribed p must pass the history test. This simultaneously treats all three locations of the entry from Extension 13. For the last route `before_gate_cover` allows one representative per non-omitted mark pattern at the nines of r, provided the pool covers every actual parent. If all lower-half nines are confined to a single allowed position, `before_gate_one` and `actual196_last_gate` reduce the last route to the graph test of **one** supplied parent. In odd width the omitted position must have parity opposite to floor(L/2).
+
+The import from [PR 528 at 9ceb174a](https://github.com/taco-jpg/p196-algorithm/tree/9ceb174a502dc35546fc3b1d05a4fe9693d73590/research/checkpoints/nongrowing-nine-code) uses the exact [NineCode](https://github.com/taco-jpg/p196-algorithm/blob/9ceb174a502dc35546fc3b1d05a4fe9693d73590/research/checkpoints/nongrowing-nine-code/logs/NineCode/replay.log) object `e125f349f321a3908bcecd980bbf23156c955b1c770d8a8f79f4733fd8c2713c` and [Deletion](https://github.com/taco-jpg/p196-algorithm/blob/9ceb174a502dc35546fc3b1d05a4fe9693d73590/research/checkpoints/nongrowing-nine-code/logs/Deletion/replay.log) object `94e0486a6125af346ad54571a2f4c895838eae80df7048a666d74ddac8fd115d` in P196/Direct196Inverse. Both were verified against those earlier receipts and reused without rebuilding or replaying. The two imported theorems are `omit_one` and `single_nine`.
+
+[Five physical-history endpoints](logs/PhysicalHistory-01) passed in 0.498, 0.322 and 0.771 seconds. [Five orbit and reduction endpoints](logs/VisitOrbit-01) passed in 0.580, 0.361 and 0.917 seconds. All succeeded on the first attempt and use only propext, Classical.choice and Quot.sound.
