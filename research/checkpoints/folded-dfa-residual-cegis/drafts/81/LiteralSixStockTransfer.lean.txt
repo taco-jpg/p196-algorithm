@@ -1,0 +1,116 @@
+import LiteralRightDomainBound
+namespace Fusion196.LiteralSixStockTransfer
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralOneCopyEnvelope Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralRightEscape Fusion196.LiteralRightDomainBound
+open Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Separate stock outside the TWO alternating stable labels.
+Unlike #610 Stable4 outsideCount, this counts 0 and18. -/
+def sixOutsideCount (xs : List Nat) : Nat :=
+  (xs.filter fun a=>decide (a≠6∧a≠12)).length
+
+theorem six_outside_append (a b : List Nat) :
+    sixOutsideCount (a++b)=sixOutsideCount a+sixOutsideCount b := by
+  simp [sixOutsideCount,List.filter_append]
+
+theorem six_outside_reverse (a : List Nat) :
+    sixOutsideCount a.reverse=sixOutsideCount a := by
+  simp [sixOutsideCount,List.filter_reverse]
+
+theorem six_outside_replicate (x n : Nat) (hx : x=6∨x=12) :
+    sixOutsideCount (List.replicate n x)=0 := by
+  have hn : ¬(x≠6∧x≠12) := by omega
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [sixOutsideCount,List.replicate_succ,hn] at ih ⊢
+
+/-- Exact literal resize invariance for the two-label stock,
+requiring that the resized core is genuinely 6 or12. The same
+assertion for arbitrary Stable4 labels 0 and18 is false. -/
+theorem six_band_outside_invariant (p : List Nat) (x a b : Nat) (s : Word)
+    (hx : x=6∨x=12) :
+    sixOutsideCount (fullCoefficients (bandFamily p x s a))=
+      sixOutsideCount (fullCoefficients (bandFamily p x s b)) := by
+  rw [full_band,full_band]
+  simp only [six_outside_append,six_outside_replicate x a hx,six_outside_replicate x b hx]
+
+/-- Strengthened genuine finite physical-path premise. Both
+original Stable4 stocks and the separate outside6/12 count
+hold on the SAME literal linked window. Not an assertion that
+bounded actual orbit stocks alone construct such windows. -/
+def SynchronizedSix (C : LimitCap) (D M S R U : Nat) : Prop :=
+  ∃ k≥2, ∃ W : Nat→Word,
+    W 0=C.word (k+2*D) ∧
+    (∀ d,d<D→Step (W d) (W (d+1))) ∧
+    (∀ d,d≤D→StockBound M S R (W d)∧sixOutsideCount (fullCoefficients (W d))≤U)
+
+theorem synchronized_six_projects (C : LimitCap) (D M S R U : Nat)
+    (h : SynchronizedSix C D M S R U) : Synchronized C D M S R := by
+  obtain ⟨k,hk,W,h0,hstep,hstock⟩ := h
+  exact ⟨k,hk,W,h0,hstep,fun d hd=>(hstock d hd).1⟩
+
+theorem synchronized_six_depth (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (D M S R U : Nat) (h : SynchronizedSix C D M S R U) (d : Nat) (hd : d≤D) :
+    ∀ j,sixOutsideCount (fullCoefficients ((capAt C d).word j))≤U := by
+  obtain ⟨k,hk,W,h0,hstep,hstock⟩ := h
+  let q := k+2*(D-d)
+  have h := path_wordAt W D hstep d hd
+  rw [h0,show k+2*D=q+2*d by unfold q; omega,capAt_exact_lift C hp hs d q] at h
+  have hcount := (hstock d hd).2
+  rw [h] at hcount
+  intro j
+  have hstable := (capAt_physical_stable C hp hs d).2
+  exact (six_band_outside_invariant (capAt C d).left (capAt C d).symbol q j (capAt C d).right hstable) ▸ hcount
+
+theorem uniform_virtual_six_stock (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (M S R U : Nat)
+    (h : ∀ D,SynchronizedSix C D M S R U) :
+    ∀ d j,sixOutsideCount (fullCoefficients ((capAt C d).word j))≤U := by
+  intro d j
+  exact synchronized_six_depth C hp hs d M S R U (h d) d (by omega) j
+
+/-- Exact canonical normalization also preserves the full
+outside6/12 stock, since the same word only redistributes 6/12
+copies from the caps into its marked homogeneous core. -/
+theorem normalize_six_outside_invariant (C : LimitCap) (hs : StableSix C) (j : Nat) :
+    sixOutsideCount (fullCoefficients (C.word j))=
+      sixOutsideCount (fullCoefficients ((normalize C).word j)) := by
+  rw [normalize_word C j]
+  exact six_band_outside_invariant (normalize C).left C.symbol (j+absorbed C) j (normalize C).right hs
+
+theorem canonical_right_six_stock (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (M S R U : Nat)
+    (hwin : ∀ D,SynchronizedSix C D M S R U) (d : Nat) :
+    sixOutsideCount (rightAt C d).pairs≤U ∧ adjacentCount (rightAt C d).pairs≤R := by
+  let E := normalize (capAt C d)
+  have hd := capAt_physical_stable C hp hs d
+  have hcount := uniform_virtual_six_stock C hp hs M S R U hwin d 2
+  rw [normalize_six_outside_invariant _ hd.2 2] at hcount
+  change sixOutsideCount (fullCoefficients (E.word 2))≤U at hcount
+  unfold LimitCap.word at hcount
+  rw [full_band] at hcount
+  repeat rw [six_outside_append] at hcount
+  have hstock := uniform_virtual_stock C hp hs M S R
+    (fun D=>synchronized_six_projects C D M S R U (hwin D)) d 2 (by omega)
+  have hr := normalized_right_stock_bounds E M S R
+    (normalized_stock_bound (capAt C d) hd.2 M S R hstock)
+  change sixOutsideCount E.right.pairs≤U ∧ adjacentCount E.right.pairs≤R
+  exact ⟨by omega,hr.2⟩
+
+#print axioms six_outside_append
+#print axioms six_outside_reverse
+#print axioms six_outside_replicate
+#print axioms six_band_outside_invariant
+#print axioms synchronized_six_projects
+#print axioms synchronized_six_depth
+#print axioms uniform_virtual_six_stock
+#print axioms normalize_six_outside_invariant
+#print axioms canonical_right_six_stock
+end Fusion196.LiteralSixStockTransfer

@@ -1,0 +1,142 @@
+import LiteralSixStockTransfer
+namespace Fusion196.LiteralSixRightRun
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralLimitLedger Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralRightEscape Fusion196.LiteralRightDomainBound Fusion196.LiteralSixStockTransfer
+open Fusion196.LiteralSplitMaximalRuns Fusion196.LiteralAnchorSplitCriterion
+open Fusion196.UnaryExponentPeriod
+open Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem six_outside_replicate_other (x n : Nat) (hx : ¬(x=6∨x=12)) :
+    sixOutsideCount (List.replicate n x)=n := by
+  have h : x≠6∧x≠12 := by omega
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [List.replicate_succ,sixOutsideCount,h] at ih ⊢
+
+/-- Exact finite-list upper bound without a literal run of L
+copies of6 or12. Each outside6/12 position is charged once;
+each homogeneous stable run contributes at most L-1. -/
+theorem no_six_run_length_bound (L : Nat) (xs : List Nat)
+    (hno : ¬∃ (x : Nat) (a b : List Nat),(x=6∨x=12)∧xs=a++List.replicate L x++b) :
+    xs.length≤sixOutsideCount xs+(adjacentCount xs+1)*(L-1) := by
+  induction hlen : xs.length using Nat.strongRecOn generalizing xs with
+  | ind len ih =>
+    cases xs with
+    | nil => rw [←hlen]; exact Nat.zero_le _
+    | cons x p =>
+      let xs := x::p
+      let k := (stripHead x xs).1
+      let r := (stripHead x xs).2
+      have he : xs=List.replicate k x++r := stripHead_decomp x xs
+      have hk : 0<k := by simp [k,xs,stripHead]
+      have hfirst : k≤sixOutsideCount (List.replicate k x)+(L-1) := by
+        by_cases hx : x=6∨x=12
+        · have hkL : k<L := by
+            apply Classical.byContradiction
+            intro h
+            have hle : L≤k := by omega
+            have hs : List.replicate k x=List.replicate L x++List.replicate (k-L) x := by
+              rw [List.replicate_append_replicate,show L+(k-L)=k by omega]
+            apply hno
+            refine ⟨x,[],List.replicate (k-L) x++r,hx,?_⟩
+            change xs=_
+            rw [he,hs]; simp only [List.nil_append,List.append_assoc]
+          omega
+        · rw [six_outside_replicate_other x k hx]; omega
+      have hlen' : xs.length=k+r.length := by rw [he]; simp
+      have hstock : sixOutsideCount xs=sixOutsideCount (List.replicate k x)+sixOutsideCount r := by rw [he,six_outside_append]
+      have hrhead : r.head?≠some x := stripHead_remainder x xs
+      have hadj : adjacentCount xs=if r=[] then 0 else 1+adjacentCount r := by
+        rw [he,show k=(k-1)+1 by omega]
+        exact adjacent_replicate_prefix x (k-1) r hrhead
+      change len≤sixOutsideCount xs+(adjacentCount xs+1)*(L-1)
+      change xs.length=len at hlen
+      by_cases hr : r=[]
+      · rw [hr] at hlen' hstock
+        simp [hr] at hadj hlen'
+        rw [hadj,hstock]
+        simp [sixOutsideCount]
+        simp [sixOutsideCount] at hfirst
+        omega
+      · have hrlen : r.length<len := by omega
+        have hnr : ¬∃ (y : Nat) (a b : List Nat),(y=6∨y=12)∧r=a++List.replicate L y++b := by
+          intro h
+          obtain ⟨y,a,b,hy,h⟩ := h
+          apply hno
+          refine ⟨y,List.replicate k x++a,b,hy,?_⟩
+          change xs=_
+          rw [he,h]; simp [List.append_assoc]
+        have hh := ih r.length hrlen r hnr rfl
+        rw [if_neg hr] at hadj
+        rw [hstock,hadj,show 1+adjacentCount r+1=(adjacentCount r+1)+1 by omega,Nat.add_mul]
+        omega
+
+theorem long_six_run_from_width (L U R : Nat) (xs : List Nat)
+    (hu : sixOutsideCount xs≤U) (ha : adjacentCount xs≤R)
+    (hlen : U+(R+1)*(L-1)<xs.length) :
+    ∃ (x : Nat) (a b : List Nat),(x=6∨x=12)∧xs=a++List.replicate L x++b := by
+  apply Classical.byContradiction
+  intro hn
+  have h := no_six_run_length_bound L xs hn
+  have hm := Nat.mul_le_mul_right (L-1) (show adjacentCount xs+1≤R+1 by omega)
+  omega
+
+/-- A same-label block in a canonical right cap has a genuine
+intervening non-core symbol before it. If the label is opposite,
+distinctness is immediate from the different stable labels. -/
+theorem canonical_right_same_label_separator (D : LimitCap) (hcan : CanonicalCore D)
+    (L : Nat) (hL : 0<L) (a b : List Nat)
+    (he : D.right.pairs=a++List.replicate L D.symbol++b) :
+    ∃ z∈a,z≠D.symbol := by
+  cases a with
+  | nil =>
+    cases L with
+    | zero => omega
+    | succ L => exact False.elim (hcan.2 (by rw [he]; simp [List.replicate_succ]))
+  | cons z a =>
+    have hz : z≠D.symbol := by intro h; exact hcan.2 (by simp [he,h])
+    exact ⟨z,by simp,hz⟩
+
+/-- Original finite physical word: same label right subrun is
+a distinct maximal stable run from the marked core because the
+canonical right begins with a different symbol. -/
+theorem canonical_right_same_two_maximal (D : LimitCap) (hcan : CanonicalCore D)
+    (L j : Nat) (hL : 0<L) (hj : 0<j) (a b : List Nat)
+    (he : D.right.pairs=a++List.replicate L D.symbol++b) :
+    TwoMaximalRuns (D.word j).pairs D.symbol j L := by
+  have h := split_run_extend D.symbol j L D.left a b hj hL
+    (canonical_right_same_label_separator D hcan L hL a b he)
+  simpa [LimitCap.word,bandFamily,he,List.append_assoc] using h
+
+/-- Every sufficiently late canonical right cap contains a
+literal 6/12 subrun of arbitrary prescribed length under:
+genuine periodic normalized left, no full return, and the
+strengthened same-window outside6/12 + Stable4 stock premise.
+Quantitative threshold U+(R+1)(L-1), where U bounds outside6/12.
+No matched genealogy or actual occurrence is inferred. -/
+theorem periodic_left_escape_long_six_right (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hno : NoFullReturn C)
+    (M S R U : Nat) (hwin : ∀ D,SynchronizedSix C D M S R U)
+    (i T : Nat) (hT : 0<T)
+    (hret : leftAt (leftState (normalize (capAt C i))) T=leftState (normalize (capAt C i))) :
+    ∀ L,∃ H,∀ d≥H,∃ (x : Nat) (a b : List Nat),
+      (x=6∨x=12)∧(rightAt C d).pairs=a++List.replicate L x++b := by
+  intro L
+  obtain ⟨H,hH⟩ := periodic_left_right_eventual_escape C hp hs hno i T hT hret (U+(R+1)*(L-1))
+  refine ⟨H,?_⟩
+  intro d hd
+  have hstock := canonical_right_six_stock C hp hs M S R U hwin d
+  exact long_six_run_from_width L U R (rightAt C d).pairs hstock.1 hstock.2 (hH d hd)
+
+#print axioms six_outside_replicate_other
+#print axioms no_six_run_length_bound
+#print axioms long_six_run_from_width
+#print axioms canonical_right_same_label_separator
+#print axioms canonical_right_same_two_maximal
+#print axioms periodic_left_escape_long_six_right
+end Fusion196.LiteralSixRightRun
