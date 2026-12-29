@@ -1,0 +1,61 @@
+(function reviewFiftyMeasuredR2({boxes},U){
+const names=["old","selected","audit","diagnostic","prior_peer"], checks=[];
+function check(label,condition,evidence){checks.push({label,pass:condition===true,...(evidence===undefined?{}:{evidence})});}
+function pin(b){return b.pin;}
+for(const name of names){const b=boxes[name];if(!b||typeof b.raw!=="string")throw Error("missing "+name);check(name+".bytes",U.bytes(b.raw)===b.pin.bytes);check(name+".Git",U.git(b.raw)===b.pin.blob);check(name+".SHA256",U.sha256(b.raw)===b.pin.sha256);}
+const old=boxes.old.raw, selected=boxes.selected.raw,audit=boxes.audit.raw,diagnostic=boxes.diagnostic.raw,prior=JSON.parse(boxes.prior_peer.raw);
+check("frozen.old",pin(boxes.old).blob==="804b5ba79bb784607ef0c8babf0fc312079831dc");
+check("frozen.selected",pin(boxes.selected).blob==="26d22922bd2a6f53f0e69d703f4cb6f11211cd87");
+check("frozen.audit",pin(boxes.audit).blob==="f632fb62b2c3d53e5f9d54bd99bae91cee132e66");
+const edits=[
+{label:"unused_private_binder",before:"(X B R S : Nat) (boundX : X ≤ 18)",after:"(X B R S : Nat) (_boundX : X ≤ 18)"},
+{label:"False_elimination_at_same_call",before:"      exact width_six_growing_third_impossible\n        (p 2) (carry p 5) (carry p 3) (carry p 4)\n        bound highBit highTwoBit lowLaw highLaw emitted",after:"      exact (width_six_growing_third_impossible\n        (p 2) (carry p 5) (carry p 3) (carry p 4)\n        bound highBit highTwoBit lowLaw highLaw emitted).elim"}
+];
+let forward=old,inverse=selected,outOld=old,outSelected=selected;
+for(const [i,e]of edits.entries()){const count=(s,x)=>s.split(x).length-1;check(e.label+".old_unique",count(old,e.before)===1);check(e.label+".selected_unique",count(selected,e.after)===1);e.before_offset=old.indexOf(e.before);e.after_offset=selected.indexOf(e.after);forward=forward.replace(e.before,e.after);outOld=outOld.replace(e.before,"__EDIT_"+i+"__");outSelected=outSelected.replace(e.after,"__EDIT_"+i+"__");}
+for(const e of [...edits].reverse())inverse=inverse.replace(e.after,e.before);
+check("whole_forward",forward===selected);check("whole_inverse",inverse===old);check("outside_spans_literal",outOld===outSelected);check("exact_eight_byte_delta",U.bytes(selected)-U.bytes(old)===8);
+const lines=(s,re)=>s.split("\n").filter(x=>re.test(x));
+check("imports_literal",U.eq(lines(old,/^import /),lines(selected,/^import /)));
+check("options_literal",U.eq(lines(old,/^set_option /),lines(selected,/^set_option /)));
+check("namespace_declarations_literal",U.eq(lines(old,/^(?:namespace|end) /),lines(selected,/^(?:namespace|end) /)));
+check("declaration_names_literal",U.eq(lines(old,/^(?:private )?(?:def|theorem|structure) /),lines(selected,/^(?:private )?(?:def|theorem|structure) /)));
+const publicMarker="def CanonicalTwoNineNineNongrowingFiftyClockData";
+const publicOld=old.slice(old.indexOf(publicMarker)),publicNew=selected.slice(selected.indexOf(publicMarker));
+check("public_suffix_present",old.includes(publicMarker)&&selected.includes(publicMarker));
+check("whole_public_carrier_and_theorem_literal",publicOld===publicNew);
+const privateStart="private theorem width_six_growing_third_impossible",privateEnd="private theorem two_ten_eighteen_eight_predecessor";
+const lemmaOld=old.slice(old.indexOf(privateStart),old.indexOf(privateEnd)),lemmaNew=selected.slice(selected.indexOf(privateStart),selected.indexOf(privateEnd));
+check("private_lemma_alpha_rename_only",lemmaOld.replace("(boundX :","(_boundX :")===lemmaNew);
+check("private_unused_name_occurs_only_once",(lemmaOld.match(/\bboundX\b/g)||[]).length===1);
+check("private_scalar_body_literal",lemmaOld.slice(lemmaOld.indexOf("False := by"))===lemmaNew.slice(lemmaNew.indexOf("False := by")));
+const argText="(p 2) (carry p 5) (carry p 3) (carry p 4)\n        bound highBit highTwoBit lowLaw highLaw emitted";
+check("same_ten_call_arguments",edits[1].before.includes(argText)&&edits[1].after.includes(argText));
+check("new_elimination_form",edits[1].after.endsWith("emitted).elim"));
+check("same_caller_goal",selected.includes("have nongrowing : carry p L = 0 := by")&&selected.includes("      subst L\n"));
+const header="    (time : Nat) (a : Nat → Nat) (LA H J : Nat)\n    (data : CanonicalTwoNineNineNongrowingWidthClockData time a LA H J) :\n    CanonicalTwoNineNineNongrowingFiftyClockData time a LA H J";
+check("source_full6_header",selected.includes("theorem actual_two_nine_nine_nongrowing_fifty_clock\n"+header+" := by"));
+check("audit_full6_header",audit.includes("example\n"+header+" :="));
+check("audit_complete_application",audit.includes("actual_two_nine_nine_nongrowing_fifty_clock time a LA H J data\n"));
+check("audit_qualified_axiom_query",audit.includes("#print axioms Direct196Nongrowth.CanonicalTwoNineNineNongrowingFiftyClock.actual_two_nine_nine_nongrowing_fifty_clock"));
+check("diagnostic_unused_binder",diagnostic.includes(":214:21: error: unused variable "+String.fromCharCode(96)+"boundX"+String.fromCharCode(96)));
+check("diagnostic_caller_type_mismatch",diagnostic.includes(":283:6: error: type mismatch")&&diagnostic.includes("False : Prop")&&diagnostic.includes("carry p 6 = 0 : Prop"));
+check("prior_schema",prior.schema==="R94_C329_FIFTYCLOCK_R1_INDEPENDENT_ROOT_REVIEW_V1");
+check("prior_status",prior.status==="PASS_SOURCE_API_NATIVE_NOT_RUN");
+check("prior_subject_exact",prior.subject.blob===pin(boxes.old).blob&&prior.subject.sha256===pin(boxes.old).sha256&&prior.subject.bytes===pin(boxes.old).bytes);
+check("prior_audit_exact",prior.audit.blob===pin(boxes.audit).blob&&prior.audit.sha256===pin(boxes.audit).sha256);
+check("prior_38_saved_checks",prior.check_count===38&&prior.checks.length===38&&prior.checks.every(c=>c.pass===true));
+check("prior_empty_findings",prior.blocking_findings.length===0&&prior.subject_corrections.length===0);
+for(const [label,re]of [["sorry",/\bsorry\b/g],["admit",/\badmit\b/g],["unsafe",/\bunsafe\b/g],["axiom",/^\s*axiom\b/gm],["native_decide",/\bnative_decide\b/g],["disable_linter",/set_option\s+linter\.\S+\s+false/g]])check("no_added_"+label,U.eq(old.match(re)||[],selected.match(re)||[]));
+const assessments=[
+{subject:"unused private binder",result:"The bound is retained as the same private argument. Only its local unused name gains an underscore; the helper type and proof remain literal."},
+{subject:"False elimination",result:"The same ten already-derived arguments produce False in the width-six growing branch. False.elim supplies the required carry equality, without an additional hypothesis."},
+{subject:"whole-source conservation",result:"The complete selected source differs by exactly the two recorded private spans. Imports, options, all public definitions, theorem statement and public proof are literal."},
+{subject:"audit and native boundary",result:"The unchanged full6 audit retains the complete application and qualified axiom query. This review makes no compilation, replay or native acceptance claim."},
+{subject:"existing source authority",result:"The prior Root38 review is consumed for the unchanged scalar and source body, with its historical failed-native status preserved. Its checker and accepted donors were not reexecuted."}
+];
+const all=checks.every(c=>c.pass),fail=checks.filter(c=>!c.pass).map(c=>c.label);
+const conservation={schema:"R94_C331_FIFTY_CLOCK_MEASURED_R2_PEER_CONSERVATION_V1",old_source:pin(boxes.old),selected_source:pin(boxes.selected),audit:pin(boxes.audit),edits,complete_old_source:old,complete_selected_source:selected,whole_inverse_exact:inverse===old,whole_forward_exact:forward===selected,outside_source_bytes:U.bytes(outOld),outside_source_sha256:U.sha256(outOld),public_suffix_sha256:U.sha256(publicOld),unchanged_audit:true,native:"NOT_RUN"};
+const receipt={schema:"R94_C331_FIFTY_CLOCK_MEASURED_R2_INDEPENDENT_REVIEW_V1",reviewer:"verification_route",source_author:"root",genuine_independent_review:true,whole_source_conservation_review:true,status:all?"PASS_SOURCE_API_NATIVE_PENDING":"BLOCKED",all_checks_pass:all,check_count:checks.length,complete_check_results:checks,source:pin(boxes.selected),old_source:pin(boxes.old),audit:pin(boxes.audit),diagnostic:pin(boxes.diagnostic),prior_whole_source_peer:pin(boxes.prior_peer),prior_peer_reexecuted:false,source_API_assessment_count:assessments.length,source_API_assessments:assessments,full_explicit_inputs:6,exact_private_edit_count:2,blocking_findings:fail,subject_corrections:[],audit_corrections:[],native:"NOT_RUN",original_endpoint_calls:0,opaque_acquisitions:0,ref_actions:0,control_actions:0};
+return {receipt,conservation};
+})

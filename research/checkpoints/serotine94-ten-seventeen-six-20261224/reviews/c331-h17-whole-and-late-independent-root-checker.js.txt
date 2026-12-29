@@ -1,0 +1,62 @@
+function reviewH17WholeAndLate(boxes,U){
+ const checks=[];function ok(id,v){checks.push({id,pass:!!v});if(!v)throw Error(id);}function eq(id,a,b){ok(id,U.eq(a,b));}
+ function read(key,parse=true){const b=boxes[key];ok(key+" provided",!!b&&typeof b.raw==="string");eq(key+" Git",U.git(b.raw),b.pin.blob);eq(key+" bytes",U.bytes(b.raw),b.pin.bytes);eq(key+" SHA256",U.sha256(b.raw),b.pin.sha256);return parse?JSON.parse(b.raw):b.raw;}
+ const H=read("handoff"),S=read("source",false),A=read("audit",false),C=read("context"),I=read("interfaces"),V=read("conservation"),K=read("contract"),BH=read("donor_handoff"),BR=read("donor_receipt"),LS=read("late_source",false),LA=read("late_audit",false),F=read("forward_source",false),Q=read("lookup_source",false);
+ const imports=s=>[...s.matchAll(/^import (.+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ const declaration=(s,name)=>{const starts=[...s.matchAll(/^(?:private )?(?:theorem|def|structure) ([\w]+)/gm)];const i=starts.findIndex(m=>m[1]===name);ok("declaration "+name,i>=0);const end=i+1<starts.length?starts[i+1].index:s.search(/^end /m);return s.slice(starts[i].index,end<0?s.length:end).trimEnd();};
+ for(const [key,p]of Object.entries({source:H.source,audit:H.audit,context:H.context,interfaces:H.interfaces,conservation:H.conservation,contract:H.contract}))eq("handoff "+key,boxes[key].pin,p);
+ eq("exact core scope",K.scope,{modules:1,endpoints:2,ordered_full_inputs:[21,8],total_explicit_inputs:29});
+ eq("imports",imports(S),H.direct_imports);eq("full source in node",C.nodes.find(n=>n.module===H.selected_module).complete_source,S);
+ eq("audit module",imports(A),[H.selected_module]);eq("six definitions",I.definitions.length,6);
+ for(const d of I.definitions)eq("whole definition "+d.name,declaration(S,d.name),d.full_definition);
+ eq("two full endpoints",I.endpoints,H.public_interfaces);
+ for(const e of I.endpoints){const d=declaration(S,e.name);eq("whole header "+e.name,d.slice(0,d.indexOf(" := by")),e.full_type);ok("full audit "+e.name,A.includes(e.full_audit_example));ok("axiom query "+e.name,A.includes(e.axiom_query));eq("ordered inputs "+e.name,e.ordered_inputs.length,e.arity);}
+ eq("exact options",S.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false"]);
+ for(const [name,raw]of [["source",S],["audit",A],["late source",LS],["late audit",LA]]){const stripped=raw.replace(/\/\-[\s\S]*?\-\//g,"").replace(/--[^\n]*/g,"");ok(name+" no proof escape",!/\b(?:sorry|admit|axiom|unsafe|native_decide)\b/.test(stripped));ok(name+" no meta escape",!/^\s*(?:run_tac|run_elab|elab|macro|initialize)\b/m.test(stripped));}
+ eq("project nodes",C.nodes.length,91);eq("original records",C.accepted_original_records.length,90);eq("project edges",C.project_edges.length,156);eq("Std edges",C.external_import_edges.length,3);
+ const map=new Map(C.nodes.map(n=>[n.module,n]));eq("unique modules",map.size,91);eq("single pending",[...map.values()].filter(n=>n.original===null).map(n=>n.module),[C.root]);
+ const positions=new Map(C.topological_order.map((m,i)=>[m,i]));eq("topological unique",positions.size,91);
+ const expectedProject=[],expectedExternal=[];
+ for(const n of C.nodes){ok("node ordered "+n.module,positions.has(n.module));for(const m of n.direct_imports){if(map.has(m)){expectedProject.push({from:n.module,to:m});ok("topological "+n.module+" to "+m,positions.get(m)<positions.get(n.module));}else{expectedExternal.push({from:n.module,to:m});ok("external Std "+m,m==="Std"||m==="Lean");}}
+ if(typeof n.complete_source==="string"){eq("body bytes "+n.module,U.bytes(n.complete_source),n.source.bytes);eq("body Git "+n.module,U.git(n.complete_source),n.source.blob);eq("body SHA "+n.module,U.sha256(n.complete_source),n.source.sha256);eq("body imports "+n.module,imports(n.complete_source),n.direct_imports);}}
+ const order=(x,y)=>U.canonical(x).localeCompare(U.canonical(y));eq("complete project edge set",expectedProject.sort(order),[...C.project_edges].sort(order));eq("complete external edge set",expectedExternal.sort(order),[...C.external_import_edges].sort(order));
+ eq("complete API overlay count",C.original_api_body_overlays.length,7);
+ for(const n of C.original_api_body_overlays){eq("overlay Git "+n.module,U.git(n.complete_source),n.source.blob);eq("overlay bytes "+n.module,U.bytes(n.complete_source),n.source.bytes);eq("overlay SHA "+n.module,U.sha256(n.complete_source),n.source.sha256);ok("overlay known "+n.module,map.has(n.module));}
+ const inv=V.parent_inverse,p=JSON.parse(JSON.stringify(inv.parent_skeleton));
+ p.nodes=C.nodes.map(n=>n.module===inv.new_root?inv.parent_root_record:n);
+ p.project_edges=C.project_edges.map(e=>({...e,from:e.from===inv.new_root?inv.old_root:e.from}));
+ p.external_import_edges=C.external_import_edges.map(e=>({...e,from:e.from===inv.new_root?inv.old_root:e.from}));
+ p.topological_order=C.topological_order.map(m=>m===inv.new_root?inv.old_root:m);
+ p.pending_topological_order=C.pending_topological_order.map(m=>m===inv.new_root?inv.old_root:m);
+ p.accepted_original_records=C.accepted_original_records;p.original_api_body_overlays=C.original_api_body_overlays;
+ const parentRaw=U.canonical(p);eq("whole parent Git inverse",U.git(parentRaw),inv.parent.blob);eq("whole parent bytes inverse",U.bytes(parentRaw),inv.parent.bytes);eq("whole parent SHA inverse",U.sha256(parentRaw),inv.parent.sha256);eq("donor reviewed parent",BH.complete_context,inv.parent);
+ ok("donor genuine whole review",BH.genuine_independent_review&&BH.genuine_whole_source_API_review&&BH.all_checks_pass);eq("donor receipt",boxes.donor_receipt.pin,BH.artifacts.receipt);eq("donor check count",BR.check_count,695);eq("donor whole rows",BR.complete_check_results.length,695);ok("donor rows pass",BR.complete_check_results.every(r=>r.pass));eq("donor blockers",BR.blocking_findings,[]);eq("donor corrections",BR.subject_corrections,[]);eq("reuse exact90 current139 joins",BH.current139_join.source_object_ordered_import_matches,90);eq("no new admission",BH.current139_join.new_admissions,0);
+ const refs=new Map();for(const r of V.whole_reference_sources){eq("reference Git "+r.role,U.git(r.raw),r.pin.blob);eq("reference bytes "+r.role,U.bytes(r.raw),r.pin.bytes);eq("reference SHA "+r.role,U.sha256(r.raw),r.pin.sha256);refs.set(r.pin.blob,r.raw);}
+ eq("eight literal helpers",V.source_copies.length,8);
+ for(const row of V.source_copies){eq("selected helper offset "+row.name,S.slice(row.new_start,row.new_end),row.raw);eq("donor helper offset "+row.name,refs.get(row.reference.blob).slice(row.old_start,row.old_end),row.raw);ok("full helper body "+row.name,row.raw.includes(" := by")&&row.raw.startsWith("private theorem "+row.name));if(row.intermediate_reference)ok("intermediate helper literal "+row.name,refs.get(row.intermediate_reference.blob).includes(row.raw));}
+ let end=0;for(const [j,seg]of V.selected_source_segments.entries()){eq("segment start "+j,seg.start,end);eq("segment full bytes "+j,S.slice(seg.start,seg.end),seg.raw);end=seg.end;}eq("source segment total",end,S.length);eq("source reconstruction",V.selected_source_segments.map(x=>x.raw).join(""),S);
+
+ eq("actual explicit age",H.public_interfaces[1].ordered_inputs,["t","L","d","fit","can","age","prefixData","fourth"]);ok("actual keeps age4",S.includes("(age : 4 ≤ t)"));ok("actual keeps width5",S.includes("(fit : 5 ≤ L)"));for(let j=1;j<=4;j++)ok("actual canonical clock "+j,S.includes("Canonical (orbit 196 (t - "+j+"))")&&S.includes("physical_step_of_orbit 196 (t - "+j+")"));
+ eq("late ordered imports",imports(LS),[H.selected_module,"P196.Direct196Overflow.ForwardPrefix","P196.Direct196Nongrowth.TOnePrefixLookup"]);eq("late audit import",imports(LA),["P196.Direct196Nongrowth.FourteenEighteenZeroSeventeenLate"]);
+ ok("late whole parent retained",LS.includes("have whole := data")&&LS.includes("⟨whole, late, k, K, m, M, n, N, p, P,"));
+ ok("late uses SAME history",LS.includes("have historyRetained := history")&&LS.includes("canK, canM, canN, canP, historyRetained"));
+ ok("late explicit103",LS.includes("(late : 103 ≤ t)")&&LA.includes("(late : 103 ≤ t)"));
+ ok("late SAME canonical100",LS.includes("(t - 3) N n canN lateN")&&LS.includes("have lateN : 100 ≤ t - 3 := by omega"));
+ ok("accepted late API100",F.includes("theorem late_prefix_mem (t L : Nat) (d : Nat → Nat)\n    (hcan : Canonical (orbit 196 t) d L) (ht : 100 ≤ t)"));
+ ok("existing lookup exact121513",Q.includes("Agent124.CodeCert.R Agent124.FwdW3.fset [12, 15, 13] = none := by decide +kernel"));
+ ok("late last conjunction selector",LS.includes("growing_zero_six_lookups.2.2.2.2.2"));ok("late no new canonical choice",!LS.includes("canonical_exists"));ok("late no new decide",!LS.includes("decide"));ok("late full5 audit",LA.includes("actual_fourteen_eighteen_zero_seventeen_late t L d data late"));
+ const assessments=[
+ {id:"h17 incoming",finding:"Growing incoming is impossible because its outer output is at most10; nongrowing inverse retains SAME k=[7,9,0,8] with all low/reflected carry ports."},
+ {id:"k7908 incoming",finding:"A growing m emits third at least1. Nongrowing m has head3; the supplied two older edges give second≤12, selecting9, then third10 and fourth3."},
+ {id:"m39103 incoming",finding:"The nongrowing n arm gives [1,9,15,1]; its supplied predecessor gives fourth≥6, contradiction. The growing arm remains."},
+ {id:"growing n scalar",finding:"Growing balance at columns1/2 gives [12,6+9B,4+9C]; fourth output3 forces C=1, high3=0, fourth9, low4=1 and high4=0."},
+ {id:"width exclusions",finding:"Widths4,6 contradict reflected coefficients; width5 has odd middle coefficient13; widths7,8 collide low3/4=1 with high4=0. Hence nwidth≥9."},
+ {id:"p modes",finding:"Output head12 rules out growing p. Nongrowing inversion splits precisely B=0 and B=1; output9 uses the complete large-nine inverse and low-one inverse."},
+ {id:"public physical scope",finding:"The full21 theorem retains all five supplied words, five widths, four admissibility assumptions, four original maps and three target guards."},
+ {id:"actual scope",finding:"Four canonical ancestors are selected only at explicit age4; their exact four orbit edges are retained in the full8 carrier."},
+ {id:"late B1 cut",finding:"The late103 premise applies the accepted time100 invariant at SAME n@t−3. Only saved [12,15,13]=none is used; B0 and both p fourth values remain."},
+ {id:"late original call boundary",finding:"Original htime≥147 suffices for103, but this source does not itself formalize the outer full10 attachment."},
+ {id:"verification limit",finding:"This is complete source/API and context review. Native compilation, unchanged-object replay and imported axiom audits of the new sources remain pending."}
+ ];
+ return {schema:"R94_C331_H17_WHOLE_AND_LATE_INDEPENDENT_ROOT_REVIEW_V1",reviewer:"root",source_author:"proof_inventory",genuine_independent_review:true,genuine_whole_source_API_review:true,whole_context_metadata_review:true,all_checks_pass:checks.every(r=>r.pass),check_count:checks.length,complete_check_results:checks,source_assessment_count:assessments.length,source_assessments:assessments,blocking_findings:[],subject_corrections:[],source:H.source,audit:H.audit,complete_context:H.context,interfaces:H.interfaces,contract:H.contract,conservation:H.conservation,late_source:boxes.late_source.pin,late_audit:boxes.late_audit.pin,reviewed_handoff:boxes.handoff.pin,donor_peer:boxes.donor_handoff.pin,donor_receipt:boxes.donor_receipt.pin,whole_parent_inverse:{pin:inv.parent,bytes_exact:true,accepted90_records_literal:true,current139_join_reused:true},source_scope:{h17_full_inputs:[21,8],late_full_inputs:[5],new_endpoints:3,project_nodes:91,project_edges:156,accepted_originals:90},input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),status:"GENUINE_SOURCE_API_PASS_NATIVE_NOT_RUN",native:"NOT_RUN",Lean_execution:"NOT_RUN",Python_execution:"NOT_RUN",accepted_proof_reexecution:0,accepted_intake_reexecution:0,lookup_reexecution:0,original_endpoint_calls:0,refs_changed:false};
+}
