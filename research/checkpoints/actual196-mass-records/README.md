@@ -2,6 +2,13 @@
 
 Research checkpoint against main `24312e308a8bac32b6d3105f1531c98e688690c3`. These source copies are outside the active build. P196 remains open.
 
+## Pending source checkpoint
+
+The four modules through FirstClock below have passed their recorded three checks. Two later drafts remain unverified and outside the active build.
+
+* `logs/BinaryClock-01` retains the original source, proposed imported audit and actual 260-second host timeout. The proposed endpoint uses [BinaryFrontier](https://github.com/taco-jpg/p196-algorithm/tree/1b1ab0a81b18da773300dfebfc8fc62e134833f5/research/checkpoints/direct196-overflow-binary-code) to locate the first hit using the actual row two clocks before a first doubling. The failed run produced no accepted object. One retry through the shared serial queue is pending. `gateQueued.py` extends only the wall-clock limit to 900 seconds and checks the import inventory. The CPU limit stays 240 seconds.
+* `logs/PostHit-00` is a separate **uncompiled** proposal on the exact adjacent-eleven criterion for three versus four palindromic outputs. Its planned dependency is the unchanged main module P196.PalindromeRuns.Basic. No temporal result from this draft is credited.
+
 ## Strongest global criterion
 
 In `P196/MassRecords/Arithmetic.lean.txt`, `conjecture_iff_mass_gap` proves exactly
