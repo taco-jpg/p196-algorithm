@@ -1,0 +1,113 @@
+import LiteralCoherentGlobalStep
+import LiteralRealisticReanchor
+namespace Fusion196.LiteralCoherentCutPath
+open Fusion196.PrefixHorizon Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam Fusion196.LiteralChainInterval
+open Fusion196.LiteralSimultaneousSeamLink Fusion196.LiteralCoherentPlace Fusion196.LiteralCoherentGlobalStep
+open Fusion196.LiteralUniqueOpposedCut Fusion196.LiteralOpposedFrameCut Fusion196.LiteralReanchorPhysical Fusion196.LiteralReanchorBounds
+open Fusion196.LiteralOpposedChain Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedLossMajority
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralSixStockTransfer Fusion196.LiteralRightDomainBound
+open Native610.OppositeVirtual Native610.StableStockResize
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev StableCutAt (X : Seam) (g : Nat→Nat) (p : Place) (B t : Nat) :=
+  let S:=seamAt X g t
+  let q:=placeAt X g p t
+  OpposedCut (frameRuns S q.leftMargin q.rightMargin) B S.left S.right
+
+noncomputable def cutPosAt (X : Seam) (g : Nat→Nat) (p : Place) (B t : Nat)
+    (c : StableCutAt X g p B t) : Nat :=
+  selectedPos (placeAt X g p t).cut (placeAt X g p t).leftMargin c
+
+theorem physical_frame_stock (row : Row) (t : Nat) (S : Seam) (p : Place) (U R : Nat)
+    (h : Placed row t S p) (hu : sixOutsideCount (rowOrbit row t).word.pairs≤U)
+    (hr : adjacentCount (rowOrbit row t).word.pairs≤R) :
+    sixOutsideCount (renderRuns (frameRuns S p.leftMargin p.rightMargin))≤U∧
+    adjacentCount (renderRuns (frameRuns S p.leftMargin p.rightMargin))≤R := by
+  obtain ⟨a,b,_,he⟩:=half_seam_pairs_factor_exact row t p.cut S.left S.right p.leftMargin p.rightMargin S.body h
+  have he' : (rowOrbit row t).word.pairs=a++renderRuns (frameRuns S p.leftMargin p.rightMargin)++b := by
+    rw [frame_runs_render];simpa [List.append_assoc] using he
+  rw [he'] at hu hr
+  constructor
+  · repeat rw [six_outside_append] at hu
+    omega
+  · exact Nat.le_trans (adjacent_factor_le a _ b) hr
+
+/-- Coherent finite moving cut trace. Every selected canonical
+cut is attached to the same deterministic original outer
+placement from the initial p. No autonomous update of the
+selected cut's own normalized separator is asserted. -/
+structure CoherentCutPath (row : Row) (X : Seam) (g : Nat→Nat) (p : Place)
+    (D B U R : Nat) where
+  cut : ∀ t,0<t→t≤D→StableCutAt X g p B t
+  physical : ∀ t (ht : 0<t) (hd : t≤D),
+    let S:=seamAt X g t
+    let c:=cut t ht hd
+    HalfSep row t (cutPosAt X g p B t c) S.left S.right c.left.2 c.right.2 (renderRuns c.gap)
+  width : ∀ t (ht : 0<t) (hd : t≤D),
+    (renderRuns (cut t ht hd).gap).length≤U+(R+1)*(B-1)
+  step : ∀ t (ht : 0<t) (hd : t<D),
+    let a:=cutPosAt X g p B t (cut t ht (by omega))
+    let b:=cutPosAt X g p B (t+1) (cut (t+1) (by omega) (by omega))
+    a≤b+U+(R+1)*(B+1)+1∧b≤a+U+(R+1)*(B+1)+1
+
+theorem coherent_cut_path_exists (row : Row) (X : Seam) (g : Nat→Nat) (p : Place)
+    (D B U R : Nat) (hB : 1≤B)
+    (hx : A X.left) (hy : A X.right) (hne : X.left≠X.right)
+    (hclock : ∀ t,t<D→rowOver row t=g t)
+    (hp : Placed row 0 X p)
+    (hm : B+2*D+3≤p.leftMargin) (hn : B+2*D+3≤p.rightMargin)
+    (hstock : ∀ t,t≤D→sixOutsideCount (rowOrbit row t).word.pairs≤U∧adjacentCount (rowOrbit row t).word.pairs≤R)
+    (hsat : ∀ t,0<t→t≤D→∀ L≥B,
+      let S:=seamAt X g t
+      gapSwitch L S.left S.right (chosenRLE S.body)=jump S.left S.right) :
+    Nonempty (CoherentCutPath row X g p D B U R) := by
+  have hpath:=place_at_physical row X g p D B hx hy hclock hp hm hn
+  have hc (t : Nat) (ht : 0<t) (hd : t≤D) :
+      Canonical (frameRuns (seamAt X g t) (placeAt X g p t).leftMargin (placeAt X g p t).rightMargin) := by
+    have hq:=hpath t hd
+    have hne':=opposed_seam_never_same X g hx hy hne t
+    have hh:=seamAt_normalized X g (t-1)
+    rw [show t-1+1=t by omega] at hh
+    exact frame_runs_canonical _ _ _ (by have :=hq.2.1;omega) (by have :=hq.2.2.1;omega) hne' hh.1 hh.2
+  have hex (t : Nat) (ht : 0<t) (hd : t≤D) : Nonempty (StableCutAt X g p B t) := by
+    have hq:=hpath t hd
+    have hst:=seamAt_stable X g hx hy t
+    exact frame_cut_exists _ B _ _ hst.1 hst.2 (opposed_seam_never_same X g hx hy hne t)
+      (by have :=hq.2.1;omega) (by have :=hq.2.2.1;omega) (hsat t ht hd B (by omega))
+  let cut : ∀ t,0<t→t≤D→StableCutAt X g p B t := fun t ht hd=>Classical.choice (hex t ht hd)
+  have hsframe (t : Nat) (hd : t≤D) :
+      sixOutsideCount (renderRuns (frameRuns (seamAt X g t) (placeAt X g p t).leftMargin (placeAt X g p t).rightMargin))≤U∧
+      adjacentCount (renderRuns (frameRuns (seamAt X g t) (placeAt X g p t).leftMargin (placeAt X g p t).rightMargin))≤R :=
+    physical_frame_stock row t _ _ U R (hpath t hd).1 (hstock t hd).1 (hstock t hd).2
+  refine ⟨⟨cut,?_,?_,?_⟩⟩
+  · intro t ht hd
+    exact selected_physical row t _ _ _ B _ (hpath t hd).1 (cut t ht hd)
+  · intro t ht hd
+    exact cut_gap_width (cut t ht hd) (hc t ht hd) U R (hsframe t hd).1 (hsframe t hd).2
+  · intro t ht hd
+    have hq:=hpath t (by omega)
+    have hst:=seamAt_stable X g hx hy t
+    let q:=placeAt X g p t
+    let S:=seamAt X g t
+    have hsat1 : gapSwitch B (seamNext S (rowOver row t)).left (seamNext S (rowOver row t)).right
+      (chosenRLE (seamNext S (rowOver row t)).body)=jump (seamNext S (rowOver row t)).left (seamNext S (rowOver row t)).right := by
+      rw [hclock t hd]
+      exact hsat (t+1) (by omega) (by omega) B (by omega)
+    have hstep:=coherent_global_reanchor_step row t q.cut q.leftMargin q.rightMargin B U R S hq.1 hst.1 hst.2
+      (opposed_seam_never_same X g hx hy hne t) hB
+      (by have :=hq.2.1;dsimp [q];omega) (by have :=hq.2.2.1;dsimp [q];omega)
+      (hc t ht (by omega)) (hsframe t (by omega)).1 (hsframe t (by omega)).2
+      (hsat t ht (by omega) B (by omega)) (hsat t ht (by omega) (B+2) (by omega)) hsat1
+    rw [hclock t hd] at hstep
+    change Placed row (t+1) (seamAt X g (t+1)) (placeAt X g p (t+1))∧_ at hstep
+    obtain ⟨hnext,d,e,hpd,hpe,hlo,hhi⟩:=hstep
+    have hdEq:=cut_components_unique _ B _ _ (opposed_seam_never_same X g hx hy hne t) (cut t ht (by omega)) d
+    have heEq:=cut_components_unique _ B _ _ (opposed_seam_never_same X g hx hy hne (t+1)) (cut (t+1) (by omega) (by omega)) e
+    change cutPosAt X g p B t (cut t ht (by omega))≤cutPosAt X g p B (t+1) (cut (t+1) (by omega) (by omega))+U+(R+1)*(B+1)+1 ∧
+      cutPosAt X g p B (t+1) (cut (t+1) (by omega) (by omega))≤cutPosAt X g p B t (cut t ht (by omega))+U+(R+1)*(B+1)+1
+    unfold cutPosAt selectedPos
+    rw [hdEq.1,hdEq.2.1,heEq.1,heEq.2.1]
+    exact ⟨hhi,hlo⟩
+end Fusion196.LiteralCoherentCutPath

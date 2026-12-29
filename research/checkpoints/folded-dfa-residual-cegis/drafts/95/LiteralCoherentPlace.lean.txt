@@ -1,0 +1,74 @@
+import LiteralGlobalReanchorStep
+import LiteralSeamCycleLedger
+import LiteralSimultaneousSeamLink
+namespace Fusion196.LiteralCoherentPlace
+open Fusion196.PrefixHorizon Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam
+open Fusion196.LiteralSeamCycleLedger Fusion196.LiteralSimultaneousSeamLink
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle)
+set_option autoImplicit false
+set_option Elab.async false
+
+noncomputable def placeNext (S : Seam) (g : Nat) (p : Place) : Place :=
+  let tr:=trimNext S g
+  ⟨p.cut-1+g+tr.val.1,p.leftMargin+g+tr.val.1-2,p.rightMargin+g+tr.val.2.1-2⟩
+
+noncomputable def placeAt (X : Seam) (g : Nat→Nat) (p : Place) : Nat→Place
+  | 0=>p
+  | t+1=>placeNext (seamAt X g t) (g t) (placeAt X g p t)
+
+/-- One deterministic coordinate path from ONE original starting
+outer placement. For each finite witnessed horizon D, the entire
+path is in the SAME original row orbit and each step uses its
+actual shared overflow bit. Margins reserve 2D copies; no infinite
+physical word or compatibility across independently chosen rows. -/
+theorem place_at_physical (row : Row) (X : Seam) (g : Nat→Nat) (p : Place) (D B : Nat)
+    (hx : A X.left) (hy : A X.right)
+    (hclock : ∀ t,t<D→rowOver row t=g t)
+    (hp : Placed row 0 X p)
+    (hm : B+2*D+3≤p.leftMargin) (hn : B+2*D+3≤p.rightMargin) :
+    ∀ t≤D,Placed row t (seamAt X g t) (placeAt X g p t)∧
+      B+2*(D-t)+3≤(placeAt X g p t).leftMargin∧
+      B+2*(D-t)+3≤(placeAt X g p t).rightMargin∧
+      CountTransport X g t p (placeAt X g p t) := by
+  intro t ht
+  induction t with
+  | zero =>
+    exact ⟨hp,by simpa [placeAt] using hm,by simpa [placeAt] using hn,by simp [CountTransport,countsAt,placeAt]⟩
+  | succ t ih =>
+    obtain ⟨hY,hml,hmr,hcount⟩:=ih (by omega)
+    let Y:=seamAt X g t
+    let q:=placeAt X g p t
+    let tr:=trimNext Y (g t)
+    have hst:=seamAt_stable X g hx hy t
+    have he:=tr.property.1
+    have hnext:=half_seam_step row t q.cut Y.left Y.right q.leftMargin q.rightMargin tr.val.1 tr.val.2.1
+      Y.body tr.val.2.2 hst.1 hst.2 (by change 3≤q.leftMargin;dsimp [q];omega)
+      (by change 3≤q.rightMargin;dsimp [q];omega) hY
+      (by rw [hclock t (by omega)];exact he)
+    rw [hclock t (by omega)] at hnext
+    have hqcut:=hY.1.1
+    have h3 : 3≤q.leftMargin := by dsimp [q];omega
+    have h4 : 3≤q.rightMargin := by dsimp [q];omega
+    have hqc : q.leftMargin≤q.cut := hqcut
+    refine ⟨hnext,?_,?_,?_⟩
+    · change B+2*(D-(t+1))+3≤q.leftMargin+g t+tr.val.1-2
+      change B+2*(D-t)+3≤q.leftMargin at hml
+      omega
+    · change B+2*(D-(t+1))+3≤q.rightMargin+g t+tr.val.2.1-2
+      change B+2*(D-t)+3≤q.rightMargin at hmr
+      omega
+    · obtain ⟨hc,hl,hr⟩:=hcount
+      let C:=countsAt X g 0 t
+      change q.cut+t=p.cut+C.growth+C.leftTrim at hc
+      change q.leftMargin+2*t=p.leftMargin+C.growth+C.leftTrim at hl
+      change q.rightMargin+2*t=p.rightMargin+C.growth+C.rightTrim at hr
+      simp only [CountTransport,countsAt,Nat.zero_add,placeAt,placeNext]
+      have htr1 : (trimNext (seamAt X g (0+t)) (g (0+t))).val.1=tr.val.1 := by rw [Nat.zero_add]
+      have htr2 : (trimNext (seamAt X g (0+t)) (g (0+t))).val.2.1=tr.val.2.1 := by rw [Nat.zero_add]
+      rw [htr1,htr2]
+      change q.cut-1+g t+tr.val.1+(t+1)=p.cut+(C.growth+g t)+(C.leftTrim+tr.val.1)∧
+        q.leftMargin+g t+tr.val.1-2+2*(t+1)=p.leftMargin+(C.growth+g t)+(C.leftTrim+tr.val.1)∧
+        q.rightMargin+g t+tr.val.2.1-2+2*(t+1)=p.rightMargin+(C.growth+g t)+(C.rightTrim+tr.val.2.1)
+      omega
+end Fusion196.LiteralCoherentPlace
