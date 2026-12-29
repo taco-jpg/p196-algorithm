@@ -1,0 +1,310 @@
+import OpposedFusionCharge
+import ZeroGainCollapse
+namespace Fusion196.MixedZeroGainCollapse
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Native790.BasinSeparator Fusion196.PrefixHorizon
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralFixedDepthImage
+open Fusion196.LiteralGrowthReject Fusion196.LiteralThreeCopyBadWord
+open Fusion196.MixedReservoirPort
+open Fusion196.TwoReservoirPort (EdgeData)
+open Fusion196.ZeroGainCollapse (canonical_long_eq)
+open Native790.UniformCycleDFA (Entry checkEntry checkEntry_iff cycleDFA cycleDFA_checker)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Two independent stable labels. Freeze the other reservoir
+at its chosen finite exponent and absorb it into the literal cap.
+This operation does not erase the separator, center or any copy. -/
+def freeze (keep : Bool) (C : TwoCap) (n : Nat) : LimitCap :=
+  if keep then ⟨C.left,C.symbol,⟨C.sep++List.replicate n C.rightSymbol++C.right.pairs,C.right.center⟩⟩
+  else ⟨C.left++List.replicate n C.symbol++C.sep,C.rightSymbol,C.right⟩
+
+theorem freeze_symbol (keep : Bool) (C : TwoCap) (n : Nat) :
+    (freeze keep C n).symbol=if keep then C.symbol else C.rightSymbol := by cases keep <;> rfl
+
+theorem freeze_word (keep : Bool) (C : TwoCap) (m n : Nat) :
+    (freeze keep C n).word m=if keep then C.word m n else C.word n m := by
+  cases keep <;> simp [freeze,TwoCap.word,LimitCap.word,bandFamily,List.append_assoc]
+
+def minKeep (keep : Bool) (P : Phase) : Nat := if keep then P.minA else P.minB
+def minFix (keep : Bool) (P : Phase) : Nat := if keep then P.minB else P.minA
+def stockKeep (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (j : Nat) : Nat :=
+  if keep then stockA P E j else stockB P E j
+def stockFix (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (j : Nat) : Nat :=
+  if keep then stockB P E j else stockA P E j
+
+def rawFrozenAt (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (b j : Nat) : LimitCap :=
+  freeze keep (P j).cap (minFix keep (P j)+(b+stockFix keep P E j))
+
+/-- Always normalize the retained core. Thus the theorem also
+covers empty/noncanonical supplied separators, with the exact
+absorbed multiplicity tracked. No artificial separated guard. -/
+def frozenAt (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (b j : Nat) : LimitCap :=
+  normalize (rawFrozenAt keep P E b j)
+
+def adjustment (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (b j : Nat) : Nat :=
+  absorbed (rawFrozenAt keep P E b j)
+
+theorem raw_frozen_safe (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData)
+    (b j : Nat) (h : PhaseSafe (P j)) :
+    Physical ((rawFrozenAt keep P E b j).word 1) ∧ StableSix (rawFrozenAt keep P E b j) ∧
+      ¬FiniteBad ((rawFrozenAt keep P E b j).word 1) := by
+  have ha := h.1
+  have hb := h.2.1
+  have hp := h.2.2.1
+  have hs := h.2.2.2.1
+  have hn := h.2.2.2.2
+  unfold rawFrozenAt
+  rw [freeze_word]
+  unfold StableSix
+  rw [freeze_symbol]
+  cases keep <;> simp only [Bool.false_eq_true,if_false,if_true,minFix,stockFix]
+  · exact ⟨two_physical_positive _ hp _ _ (by omega) (by omega),hs.2,
+      fun hbad=>hn ((two_bad_positive _ _ _ (by omega) (by omega)).mp hbad)⟩
+  · exact ⟨two_physical_positive _ hp _ _ (by omega) (by omega),hs.1,
+      fun hbad=>hn ((two_bad_positive _ _ _ (by omega) (by omega)).mp hbad)⟩
+
+theorem frozen_safe (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData)
+    (b j : Nat) (h : PhaseSafe (P j)) :
+    Physical ((frozenAt keep P E b j).word 1) ∧ StableSix (frozenAt keep P E b j) ∧
+      ¬FiniteBad ((frozenAt keep P E b j).word 1) := by
+  have hr := raw_frozen_safe keep P E b j h
+  let C := rawFrozenAt keep P E b j
+  let D := frozenAt keep P E b j
+  have hn : ¬FiniteBad (D.word (1+adjustment keep P E b j)) := by
+    exact fun hb=>hr.2.2 ((normalize_word C 1).symm ▸ hb)
+  exact ⟨normalize_physical C hr.1,hr.2.1,
+    fun hb=>hn ((finiteBad_positive_band_iff _ _ _ _ (by omega)).mpr hb)⟩
+
+theorem raw_frozen_lift (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat)
+    (h : TwoCycle P E T) (a b j : Nat) (hj : j≤T) :
+    wordAt j ((rawFrozenAt keep P E b 0).word (minKeep keep (P 0)+a)) =
+      (rawFrozenAt keep P E b j).word (minKeep keep (P j)+(a+stockKeep keep P E j)) := by
+  unfold rawFrozenAt
+  rw [freeze_word,freeze_word]
+  cases keep
+  · simpa [minKeep,minFix,stockKeep,stockFix,stockA,stockB] using two_cycle_exact_lift P E T h b a j hj
+  · simpa [minKeep,minFix,stockKeep,stockFix,stockA,stockB] using two_cycle_exact_lift P E T h a b j hj
+
+theorem frozen_lift (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat)
+    (h : TwoCycle P E T) (a b j : Nat) (hj : j≤T) :
+    wordAt j ((frozenAt keep P E b 0).word (minKeep keep (P 0)+a+adjustment keep P E b 0)) =
+      (frozenAt keep P E b j).word (minKeep keep (P j)+(a+stockKeep keep P E j)+adjustment keep P E b j) := by
+  unfold frozenAt adjustment
+  rw [←normalize_word,←normalize_word]
+  exact raw_frozen_lift keep P E T h a b j hj
+
+theorem frozen_symbol (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (b j : Nat) :
+    (frozenAt keep P E b j).symbol=if keep then (P j).cap.symbol else (P j).cap.rightSymbol :=
+  freeze_symbol _ _ _
+
+theorem raw_frozen_return (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (T b : Nat)
+    (h : TwoCycle P E T) (hz : stockFix keep P E T=0) :
+    rawFrozenAt keep P E b T=rawFrozenAt keep P E b 0 := by
+  unfold rawFrozenAt
+  rw [h.2.1,hz]
+  cases keep <;> simp [minFix,stockFix,stockA,stockB]
+
+/-- The normalized trajectory is exactly the actual uniform
+normalized orbit of the first frozen cap, at every time j≤T.
+The exponent identity includes seam normalization adjustments. -/
+theorem frozen_match (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (T b : Nat)
+    (h : TwoCycle P E T) :
+    ∀ j≤T, normAt (frozenAt keep P E b 0) j=frozenAt keep P E b j ∧
+      minKeep keep (P 0)+adjustment keep P E b 0+gainStock (frozenAt keep P E b 0) j =
+        2*j+minKeep keep (P j)+stockKeep keep P E j+adjustment keep P E b j := by
+  let C := frozenAt keep P E b 0
+  have h0 := frozen_safe keep P E b 0 (h.2.2 0 h.1).1
+  have hc0 : CanonicalCore C := normalize_canonical _
+  have hsym : ∀ j≤T,(normAt C j).symbol=(frozenAt keep P E b j).symbol := by
+    intro j hj
+    induction j with
+    | zero => rfl
+    | succ j ih =>
+      have hh := normAt_physical_stable C h0.1 h0.2.1 j
+      change (advance (normAt C j)).symbol=_
+      rw [(advance_cert _ hh.1 hh.2).toggle,ih (by omega),frozen_symbol,frozen_symbol]
+      have hy := (h.2.2 j (by omega)).2.1.2.2.1
+      cases keep
+      · exact hy.2.symm
+      · exact hy.1.symm
+  intro j hj
+  let D := frozenAt keep P E b j
+  have hc : CanonicalCore (normAt C j) := by
+    cases j with
+    | zero => exact hc0
+    | succ j => exact normalize_canonical _
+  have hd : CanonicalCore D := normalize_canonical _
+  let a := 2*j+(normAt C j).left.length+D.left.length
+  have hl := frozen_lift keep P E T h a b j hj
+  change wordAt j (C.word (minKeep keep (P 0)+a+adjustment keep P E b 0)) =
+    D.word (minKeep keep (P j)+(a+stockKeep keep P E j)+adjustment keep P E b j) at hl
+  rw [normAt_exact_large C h0.1 h0.2.1 j _ (by dsimp [a];omega)] at hl
+  obtain ⟨he,hm⟩ := canonical_long_eq _ _ _ _ hc hd (hsym j hj)
+    (by dsimp [a];omega) (by dsimp [a];omega) hl
+  exact ⟨he,by dsimp [C] at hm ⊢; dsimp [a] at hm;omega⟩
+
+/-- Exact reduction for every passing dual-label mixed cycle with
+one zero-net-gain reservoir. Normalized return preserved at T;
+fixed exponent arbitrary and no assumption on canonical seams. -/
+theorem zero_gain_uniform (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (T b : Nat)
+    (h : TwoCycle P E T) (hz : stockFix keep P E T=0) :
+    UniformCycle (frozenAt keep P E b 0) T ∧
+      gainStock (frozenAt keep P E b 0) T=2*T+stockKeep keep P E T := by
+  have h0 := frozen_safe keep P E b 0 (h.2.2 0 h.1).1
+  have hmatch := frozen_match keep P E T b h
+  have hm := (hmatch T (by omega)).2
+  have hr := raw_frozen_return keep P E T b h hz
+  have hret : frozenAt keep P E b T=frozenAt keep P E b 0 := congrArg normalize hr
+  have ha : adjustment keep P E b T=adjustment keep P E b 0 := congrArg absorbed hr
+  rw [h.2.1,ha] at hm
+  have hg : gainStock (frozenAt keep P E b 0) T=2*T+stockKeep keep P E T := by omega
+  refine ⟨⟨h0.1,h0.2.1,h.1,(hmatch T (by omega)).1.trans hret,by omega,?_⟩,hg⟩
+  intro j hj
+  rw [(hmatch j (by omega)).1]
+  exact (frozen_safe keep P E b j (h.2.2 j hj).1).2.2
+
+theorem checked_zero_gain_uniform (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData) (T b : Nat)
+    (h : checkTwoCycle P E T=true) (hz : stockFix keep P E T=0) :
+    checkUniformCycle (frozenAt keep P E b 0) T=true :=
+  (checkUniformCycle_iff _ _).mpr (zero_gain_uniform keep P E T b ((checkTwoCycle_iff _ _ _).mp h) hz).1
+
+theorem zero_gain_actual_entry (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData)
+    (T b a entry : Nat)
+    (hm : 2*T+1≤minKeep keep (P 0)+a+adjustment keep P E b 0)
+    (he : (orbit entry).word=if keep then
+      (P 0).cap.word ((P 0).minA+a) ((P 0).minB+b)
+      else (P 0).cap.word ((P 0).minA+b) ((P 0).minB+a))
+    (hs : ∀ t<entry,¬FiniteBad (orbit t).word) :
+    Entry (frozenAt keep P E b 0) T entry (minKeep keep (P 0)+a+adjustment keep P E b 0) := by
+  refine ⟨hm,?_,hs⟩
+  unfold frozenAt adjustment
+  rw [←normalize_word]
+  unfold rawFrozenAt
+  rw [freeze_word]
+  cases keep <;> simpa [minKeep,minFix,stockFix,stockA,stockB] using he
+
+
+open Fusion196.OpposedOuterFusion (Left FusionCondition scheduledPhase scheduledEdge checked_fusion_cycle checkFusion checkFusion_iff scheduled_period_stock fusion_scheduled_cycle)
+open Fusion196.OpposedFusionCharge (netA netB growthStock chargeAt fusion_gain_ledger charged_stationary_period6)
+open Fusion196.OuterSeparatorFusion (scheduledMin stock)
+
+/-- Specialization to the opposed fusion. Both possible zero
+gains collapse to the surviving core with EXACT total G/2 stock.
+Normalizing the new caps never changes physical center or word. -/
+theorem opposed_zero_gain (keep : Bool) (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat)
+    (T fixed : Nat) (h : FusionCondition q R S b c T)
+    (hz : if keep then netB q R c T=0 else netA q b T=0) :
+    let C := frozenAt keep (scheduledPhase q R S b c T) (scheduledEdge q R b c T) fixed 0
+    UniformCycle C T ∧ gainStock C T=2*T+growthStock q T/2 := by
+  let P := scheduledPhase q R S b c T
+  let E := scheduledEdge q R b c T
+  have hc := fusion_scheduled_cycle q R S b c T h
+  obtain ⟨hA,hB⟩ := scheduled_period_stock q R S b c T h
+  change stockA P E T=netA q b T at hA
+  change stockB P E T=netB q R c T at hB
+  have hG := (fusion_gain_ledger q R S b c T h).2
+  have hfix : stockFix keep P E T=0 := by
+    cases keep
+    · exact hA.trans hz
+    · exact hB.trans hz
+  have hkeep : stockKeep keep P E T=growthStock q T/2 := by
+    cases keep
+    · change netA q b T=0 at hz
+      change stockB P E T=_
+      omega
+    · change netB q R c T=0 at hz
+      change stockA P E T=_
+      omega
+  obtain ⟨hu,hg⟩ := zero_gain_uniform keep P E T fixed hc hfix
+  rw [hkeep] at hg
+  exact ⟨hu,hg⟩
+
+/-- The actual entry threshold is automatic in this fusion schedule:
+both independently chosen exponents start at 2T+2 or larger. No
+retiming, no deletion of actual coefficients and no changed prefix. -/
+theorem opposed_entry_preserved (keep : Bool) (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat)
+    (T fixed extra entry : Nat) (h : FusionCondition q R S b c T)
+    (he : Fusion196.MixedReservoirDFA.Entry (scheduledPhase q R S b c T) entry
+      (if keep then 2*T+2+extra else 2*T+2+fixed)
+      (if keep then 2*T+2+fixed else 2*T+2+extra)) :
+    let P := scheduledPhase q R S b c T
+    let E := scheduledEdge q R b c T
+    Entry (frozenAt keep P E fixed 0) T entry (2*T+2+extra+adjustment keep P E fixed 0) := by
+  let P := scheduledPhase q R S b c T
+  let E := scheduledEdge q R b c T
+  have hT := h.1.1
+  have hA : (P 0).minA=2*T+2 := by simp [P,scheduledPhase,scheduledMin,stock,hT]
+  have hB : (P 0).minB=2*T+2 := by simp [P,scheduledPhase,scheduledMin,stock,hT]
+  have hm : minKeep keep (P 0)=2*T+2 := by cases keep <;> simp [minKeep,hA,hB]
+  have heq := he.2.2.1
+  change (orbit entry).word=(P 0).cap.word _ _ at heq
+  have heq' : (orbit entry).word=if keep then
+      (P 0).cap.word ((P 0).minA+extra) ((P 0).minB+fixed)
+      else (P 0).cap.word ((P 0).minA+fixed) ((P 0).minB+extra) := by
+    rw [hA,hB]
+    cases keep <;> exact heq
+  have H := zero_gain_actual_entry keep P E T fixed extra entry
+    (by rw [hm];omega) heq' he.2.2.2
+  rw [hm] at H
+  exact H
+
+theorem checked_opposed_zero_gain_DFA (keep : Bool) (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat)
+    (T fixed extra entry : Nat) (h : checkFusion q R S b c T=true)
+    (hz : if keep then netB q R c T=0 else netA q b T=0)
+    (he : Fusion196.MixedReservoirDFA.checkEntry (scheduledPhase q R S b c T) entry
+      (if keep then 2*T+2+extra else 2*T+2+fixed)
+      (if keep then 2*T+2+fixed else 2*T+2+extra)=true) :
+    Checker (cycleDFA (frozenAt keep (scheduledPhase q R S b c T) (scheduledEdge q R b c T) fixed 0) T entry) := by
+  have hc := (checkFusion_iff _ _ _ _ _ _).mp h
+  have hu := (opposed_zero_gain keep q R S b c T fixed hc hz).1
+  have hh := opposed_entry_preserved keep q R S b c T fixed extra entry hc
+    ((Fusion196.MixedReservoirDFA.checkEntry_iff _ _ _ _).mp he)
+  exact cycleDFA_checker _ _ _ _ hu hh
+
+/-- Charged true-midpoint-stationary opposed fusion reduces to a
+single LEFT-core uniform cycle; such a period is divisible by6.
+This is conditional, not an existence claim for the charged cycle. -/
+theorem charged_stationary_collapse (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat)
+    (T fixed : Nat) (h : FusionCondition q R S b c T) (hz : netB q R c T=0)
+    (hc : chargeAt q S 0%3≠0) :
+    let C := frozenAt true (scheduledPhase q R S b c T) (scheduledEdge q R b c T) fixed 0
+    T%6=0 ∧ UniformCycle C T ∧ gainStock C T=2*T+growthStock q T/2 := by
+  exact ⟨charged_stationary_period6 q R S b c T h hz hc,opposed_zero_gain true q R S b c T fixed h hz⟩
+
+
+/-- Generic mixed-checker entry consumer with the normalized
+one-core threshold explicit. The stricter opposed fusion schedule
+already discharges this threshold in opposed_entry_preserved. -/
+theorem checked_mixed_zero_gain_DFA (keep : Bool) (P : Nat→Phase) (E : Nat→EdgeData)
+    (T b a entry : Nat) (h : checkTwoCycle P E T=true) (hz : stockFix keep P E T=0)
+    (hm : 2*T+1≤minKeep keep (P 0)+a+adjustment keep P E b 0)
+    (he : Fusion196.MixedReservoirDFA.checkEntry P entry
+      (if keep then (P 0).minA+a else (P 0).minA+b)
+      (if keep then (P 0).minB+b else (P 0).minB+a)=true) :
+    Checker (cycleDFA (frozenAt keep P E b 0) T entry) := by
+  have hc := (checkTwoCycle_iff _ _ _).mp h
+  have hu := (zero_gain_uniform keep P E T b hc hz).1
+  have hh := (Fusion196.MixedReservoirDFA.checkEntry_iff _ _ _ _).mp he
+  have heq : (orbit entry).word=if keep then
+      (P 0).cap.word ((P 0).minA+a) ((P 0).minB+b)
+      else (P 0).cap.word ((P 0).minA+b) ((P 0).minB+a) := by
+    cases keep <;> exact hh.2.2.1
+  exact cycleDFA_checker _ _ _ _ hu (zero_gain_actual_entry keep P E T b a entry hm heq hh.2.2.2)
+
+#print axioms raw_frozen_safe
+#print axioms frozen_safe
+#print axioms frozen_lift
+#print axioms frozen_match
+#print axioms zero_gain_uniform
+#print axioms checked_zero_gain_uniform
+#print axioms zero_gain_actual_entry
+#print axioms opposed_zero_gain
+#print axioms opposed_entry_preserved
+#print axioms checked_opposed_zero_gain_DFA
+#print axioms charged_stationary_collapse
+#print axioms checked_mixed_zero_gain_DFA
+end Fusion196.MixedZeroGainCollapse
