@@ -1,0 +1,28 @@
+import HCParitySupportTinyBench
+import HCParitySupportCTinyBench
+import HCParityReplacementTinyBench
+import HCParityQuietFast
+import HCParityQuietFastTinyBench
+import HCParityRiskTinyBench
+import HCParitySupportSelection
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check hcParitySupportH_tiny_bench
+#print axioms hcParitySupportH_tiny_bench
+#check hcParitySupportC_tiny_bench
+#print axioms hcParitySupportC_tiny_bench
+#check hcParityReplacement_tiny_bench
+#print axioms hcParityReplacement_tiny_bench
+#check hc_all_override_keys
+#print axioms hc_all_override_keys
+#check hc_raised_keys_exact
+#print axioms hc_raised_keys_exact
+#check hc_quiet_index_sound
+#print axioms hc_quiet_index_sound
+#check hc_quiet_fast_sound
+#print axioms hc_quiet_fast_sound
+#check hcParityQuiet_fast_tiny_bench
+#print axioms hcParityQuiet_fast_tiny_bench
+#check hcParityRisk_tiny_bench
+#print axioms hcParityRisk_tiny_bench
+#check hc_H_select_sound
+#print axioms hc_H_select_sound
