@@ -125,6 +125,22 @@ lean -j1 -DwarningAsError=true AuditSingle.lean || exit 1
 
 The three endpoints passed o01/o02/[o03](evidence/attempts/o03/output.log), for 64 audited endpoints and the same three standard axioms.
 
-## Candidate application awaiting verification
+## Improved width bound from the one-profile constraint
 
-Rank, Compact and Reduced are unverified snapshots. Their proposed bound uses 24704 choices per four-time block in place of 25600, with a proposed budget of 24704^60. The first Rank elaboration r01 failed and is retained. No reduction of the 160^120 bound is claimed here.
+[Rank](W20Spatial/Rank.lean.in) ranks the stationary pair first. Eight special values correspond to the four values of d with either high carry. The following moving pair gets 24, 40, 56 or 72 slots respectively, with both odd low carries included. Each other leading value permits 160 slots. The total is 152·160 + 2·(24+40+56+72) = 24704. The checked theorem is an injection on compatible legal data. It does not assert that every code can occur.
+
+[Compact](W20Spatial/Compact.lean.in) groups the 240 times into 60 blocks, ending in the block (238,239,0,1). The resulting code is injective for profiles with any terminating suffix. `capacity_gain` proves 8·24704^60 < 160^120 without axioms. [Reduced](W20Spatial/Reduced.lean.in) transfers this code to the original minimum-sublist proof by using one preimage for each occupied slot. This is a mathematical cover, not a practical enumeration.
+
+The new `reduced_caps` preserves any two fixed outer lists of columns of positive combined length and gives fewer than 24704^60 interior columns. The original Construction holds iff an accepted table of width **23 ≤ w < 23 + 24704^60** exists, equivalently a passing filtered packet list in this same length range. This remains far beyond feasible enumeration. These are theorems about the original scalar cap and do not presuppose that it is realizable.
+
+Continue after Single with the same merged imports.
+
+```sh
+for name in Rank Compact Reduced; do
+  lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/$name.olean" "W20Spatial/$name.lean" &&
+  "$LEAN4CHECKER" "W20Spatial.$name" &&
+  lean -j1 -DwarningAsError=true "Audit$name.lean" || exit 1
+done
+```
+
+The original failed r01 is preserved. Successful compile, replay and complete imported type and axiom audit receipts are r04/r05/[r06](evidence/attempts/r06/output.log), u01/u02/[u03](evidence/attempts/u03/output.log) and v01/v02/[v03](evidence/attempts/v03/output.log). The twelve additional endpoints bring the total to 76 with no axioms outside the standard three.
