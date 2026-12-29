@@ -1,0 +1,70 @@
+import T72Odd
+
+/-! Eliminate the 120 fixed outer and 90 fixed inner target cells exactly. -/
+namespace T72Preimage
+open LatticeBand V3JunctionClosure
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 12000000
+
+def initial : List Port := [(0,0),(1,0)]
+
+theorem outer_one : run [zero] (U 0) = initial := by decide +kernel
+theorem outer_stable : run initial (U 0) = initial := by decide +kernel
+
+theorem outer_transport (n : Nat) :
+    run [zero] (rp (U 0) (n+1)) = initial := by
+  induction n with
+  | zero => simpa only [rp_succ,rp_zero,List.append_nil] using outer_one
+  | succ n ih => rw [rp_succ',run_append,ih,outer_stable]
+
+private theorem inner_single (p : Port) :
+    zero ∈ run [p] (V 0) ↔ p = zero := by
+  obtain ⟨a,b⟩ := p
+  have ha : a=0 ∨ a=1 := by omega
+  have hb : b=0 ∨ b=1 := by omega
+  rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> decide +kernel
+
+theorem inner_transport (S : List Port) (n : Nat) :
+    zero ∈ run S (rp (V 0) n) ↔ zero ∈ S := by
+  induction n generalizing S with
+  | zero => rfl
+  | succ n ih =>
+    rw [rp_succ,run_append,ih,run_spec]
+    constructor
+    · rintro ⟨p,hp,h⟩
+      have hp0 := (inner_single p).mp ((run_single p zero (V 0)).mpr h)
+      rwa [hp0] at hp
+    · intro h
+      exact ⟨zero,h,(run_single zero zero (V 0)).mp ((inner_single zero).mpr rfl)⟩
+
+def accepts (J : List Nat) : Bool := decide (zero ∈ run initial J)
+
+/-- The criterion is independent of the positive outer padding and arbitrary
+inner padding. It concerns existence at the last splice only. -/
+theorem padded_last_iff (J : List Nat) (m n : Nat) :
+    LastEdge (rp (U 0) (m+1) ++ (J ++ rp (V 0) n)) ↔ accepts J = true := by
+  rw [last_iff,run_append,outer_transport,run_append,inner_transport]
+  simp only [accepts,decide_eq_true_eq]
+
+theorem dead_prefix : run initial [0,1,18] = [] := by decide +kernel
+
+theorem empty_run (W : List Nat) : run [] W = [] := by
+  induction W with
+  | nil => rfl
+  | cons x W ih =>
+    change run (step [] x) W = []
+    have h : step [] x = [] := by simp [step]
+    rw [h,ih]
+
+theorem no_early_018 (W : List Nat) : accepts (0::1::18::W) = false := by
+  change decide (zero ∈ run initial ([0,1,18]++W)) = false
+  rw [run_append,dead_prefix,empty_run]
+  decide
+
+#print axioms outer_transport
+#print axioms inner_transport
+#print axioms padded_last_iff
+#print axioms no_early_018
+end T72Preimage
