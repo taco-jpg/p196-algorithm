@@ -22,9 +22,9 @@ import urllib.request
 import zipfile
 import zlib
 
-EXPECTED_INPUT_TEXT = "{\n  \"schema\": \"p196.full-failure-log-custody.input.v1\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"repository_id\": 1417407400,\n  \"branch\": \"maintenance/subject-migration-final-full301-f23-f25-r1\",\n  \"workflow_path\": \".github/workflows/subject-migration-final.yml\",\n  \"control_parent\": \"772a923d3164cf2282b31a2e232bd77743b14d4b\",\n  \"producer\": {\n    \"run_id\": 52593138768,\n    \"attempt\": 1,\n    \"job_id\": 162739530587,\n    \"job_name\": \"native\",\n    \"head\": \"772a923d3164cf2282b31a2e232bd77743b14d4b\",\n    \"tree\": \"06221435a0eb6553e4815dbc5bbb0c72d5781fea\",\n    \"run_conclusion\": \"failure\",\n    \"job_conclusion\": \"failure\",\n    \"expected_steps\": [\n      {\n        \"number\": 1,\n        \"name\": \"Set up job\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 2,\n        \"name\": \"Initialize original evidence and job-local runtime\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 3,\n        \"name\": \"Check out immutable control source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 4,\n        \"name\": \"Authenticate controller before execution\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 5,\n        \"name\": \"Run finite synthetic compiler-policy boundary tests\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 6,\n        \"name\": \"Check out the exact final integrated candidate\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 7,\n        \"name\": \"Restore only the exact original same-policy build cache\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 8,\n        \"name\": \"Authenticate complete source and restored build progress\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 9,\n        \"name\": \"Install elan for the job-local pinned toolchain\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 10,\n        \"name\": \"Prepare official compiler and bounded kernel checker\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 11,\n        \"name\": \"Recheck exact source and runtime before the full phase\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 12,\n        \"name\": \"Run the actual complete final verifier\",\n        \"status\": \"completed\",\n        \"conclusion\": \"failure\"\n      },\n      {\n        \"number\": 13,\n        \"name\": \"Check all five complete literal type and axiom audits freshly\",\n        \"status\": \"completed\",\n        \"conclusion\": \"skipped\"\n      },\n      {\n        \"number\": 14,\n        \"name\": \"Bind original full report to unchanged final source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"skipped\"\n      },\n      {\n        \"number\": 15,\n        \"name\": \"Guard progress preservation after success or failure\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 16,\n        \"name\": \"Save exact current source-bound progress after the attempted FULL\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 17,\n        \"name\": \"Preserve actual step outcomes\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 18,\n        \"name\": \"Preserve original report, receipts and raw logs\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 35,\n        \"name\": \"Post Check out the exact final integrated candidate\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 36,\n        \"name\": \"Post Check out immutable control source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 37,\n        \"name\": \"Complete job\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      }\n    ]\n  },\n  \"artifact\": {\n    \"id\": 18178959629,\n    \"name\": \"final-integrated-migration-52593138768-1\",\n    \"bytes\": 6646032,\n    \"sha256\": \"201554815d5b4a4815cb087cb654bdeb3cc03f0d6277fb4e3ec9ab92206555a9\",\n    \"created_at\": \"2026-12-29T20:26:01Z\",\n    \"expires_at\": \"2027-01-28T20:26:00Z\"\n  },\n  \"historical_original_log\": {\n    \"git_blob\": \"316b89d77c5c3033cc6fdceb028d40424d814996\",\n    \"bytes\": 606981,\n    \"sha256\": \"2c2d62bb1b76e4af3bb2a901f142f66f595a995e604542214c7e117c444eafa9\"\n  },\n  \"original_budget\": {\n    \"prior_zip\": 0,\n    \"new_zip_max\": 1,\n    \"prior_log\": 1,\n    \"new_log_max\": 0,\n    \"cumulative_zip_max\": 1,\n    \"cumulative_log_max\": 1,\n    \"retries\": 0\n  },\n  \"diagnostic_roles\": {\n    \"required\": [\n      \"canonical-verification.json\",\n      \"canonical-verification.log\"\n    ],\n    \"optional\": [\n      \"final-verification.json\",\n      \"job-outcomes.json\"\n    ],\n    \"stdout_stderr\": \"Original run_phase.py merged stderr into its complete .log; no separate stderr is invented.\"\n  },\n  \"limits\": {\n    \"archive_bytes\": 8388608,\n    \"entries\": 128,\n    \"member_bytes\": 16777216,\n    \"expanded_bytes\": 67108864,\n    \"diagnostics_bytes\": 16777216,\n    \"metadata_response_bytes\": 1048576,\n    \"metadata_gets\": 8,\n    \"original_zip_gets\": 1,\n    \"signed_delivery_gets\": 1,\n    \"http_timeout_seconds\": 30,\n    \"delivery_seconds\": 90,\n    \"work_seconds\": 480,\n    \"total_seconds\": 540,\n    \"CPU_seconds\": 180,\n    \"address_space_bytes\": 1073741824,\n    \"stack_bytes\": 67108864,\n    \"output_file_bytes\": 33554432,\n    \"application_log_bytes\": 32505856,\n    \"job_log_bytes\": 33554432,\n    \"raw_chunk_bytes\": 24576,\n    \"minimum_free_bytes\": 268435456,\n    \"metadata_total_bytes\": 262144,\n    \"inventory_bytes\": 262144,\n    \"receipt_bytes\": 65536,\n    \"max_carrier_files\": 10,\n    \"max_local_output_files\": 12\n  },\n  \"native_acceptance\": false,\n  \"current_root_source_review\": null,\n  \"current_independent_source_review\": null,\n  \"authority\": null\n}\n"
+EXPECTED_INPUT_TEXT = "{\n  \"schema\": \"p196.full-failure-log-custody.input.v1\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"repository_id\": 1417407400,\n  \"branch\": \"maintenance/subject-migration-final-full301-f23-f25-r1\",\n  \"workflow_path\": \".github/workflows/subject-migration-final.yml\",\n  \"control_parent\": \"f86836344f75839b765a1b4fa9ccc18110de7d73\",\n  \"producer\": {\n    \"run_id\": 52593138768,\n    \"attempt\": 1,\n    \"job_id\": 162739530587,\n    \"job_name\": \"native\",\n    \"head\": \"772a923d3164cf2282b31a2e232bd77743b14d4b\",\n    \"tree\": \"06221435a0eb6553e4815dbc5bbb0c72d5781fea\",\n    \"run_conclusion\": \"failure\",\n    \"job_conclusion\": \"failure\",\n    \"expected_steps\": [\n      {\n        \"number\": 1,\n        \"name\": \"Set up job\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 2,\n        \"name\": \"Initialize original evidence and job-local runtime\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 3,\n        \"name\": \"Check out immutable control source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 4,\n        \"name\": \"Authenticate controller before execution\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 5,\n        \"name\": \"Run finite synthetic compiler-policy boundary tests\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 6,\n        \"name\": \"Check out the exact final integrated candidate\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 7,\n        \"name\": \"Restore only the exact original same-policy build cache\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 8,\n        \"name\": \"Authenticate complete source and restored build progress\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 9,\n        \"name\": \"Install elan for the job-local pinned toolchain\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 10,\n        \"name\": \"Prepare official compiler and bounded kernel checker\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 11,\n        \"name\": \"Recheck exact source and runtime before the full phase\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 12,\n        \"name\": \"Run the actual complete final verifier\",\n        \"status\": \"completed\",\n        \"conclusion\": \"failure\"\n      },\n      {\n        \"number\": 13,\n        \"name\": \"Check all five complete literal type and axiom audits freshly\",\n        \"status\": \"completed\",\n        \"conclusion\": \"skipped\"\n      },\n      {\n        \"number\": 14,\n        \"name\": \"Bind original full report to unchanged final source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"skipped\"\n      },\n      {\n        \"number\": 15,\n        \"name\": \"Guard progress preservation after success or failure\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 16,\n        \"name\": \"Save exact current source-bound progress after the attempted FULL\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 17,\n        \"name\": \"Preserve actual step outcomes\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 18,\n        \"name\": \"Preserve original report, receipts and raw logs\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 35,\n        \"name\": \"Post Check out the exact final integrated candidate\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 36,\n        \"name\": \"Post Check out immutable control source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 37,\n        \"name\": \"Complete job\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      }\n    ]\n  },\n  \"artifact\": {\n    \"id\": 18178959629,\n    \"name\": \"final-integrated-migration-52593138768-1\",\n    \"bytes\": 6646032,\n    \"sha256\": \"201554815d5b4a4815cb087cb654bdeb3cc03f0d6277fb4e3ec9ab92206555a9\",\n    \"created_at\": \"2026-12-29T20:26:01Z\",\n    \"expires_at\": \"2027-01-28T20:26:00Z\"\n  },\n  \"historical_original_log\": {\n    \"git_blob\": \"316b89d77c5c3033cc6fdceb028d40424d814996\",\n    \"bytes\": 606981,\n    \"sha256\": \"2c2d62bb1b76e4af3bb2a901f142f66f595a995e604542214c7e117c444eafa9\"\n  },\n  \"original_budget\": {\n    \"prior_zip\": 0,\n    \"new_zip_max\": 1,\n    \"prior_log\": 1,\n    \"new_log_max\": 0,\n    \"cumulative_zip_max\": 1,\n    \"cumulative_log_max\": 1,\n    \"retries\": 0\n  },\n  \"diagnostic_roles\": {\n    \"required\": [\n      \"canonical-verification.json\",\n      \"canonical-verification.log\"\n    ],\n    \"optional\": [\n      \"final-verification.json\",\n      \"job-outcomes.json\"\n    ],\n    \"stdout_stderr\": \"Original run_phase.py merged stderr into its complete .log; no separate stderr is invented.\"\n  },\n  \"limits\": {\n    \"archive_bytes\": 8388608,\n    \"entries\": 128,\n    \"member_bytes\": 16777216,\n    \"expanded_bytes\": 67108864,\n    \"diagnostics_bytes\": 16777216,\n    \"metadata_response_bytes\": 1048576,\n    \"metadata_gets\": 8,\n    \"original_zip_gets\": 1,\n    \"signed_delivery_gets\": 1,\n    \"http_timeout_seconds\": 30,\n    \"delivery_seconds\": 90,\n    \"work_seconds\": 480,\n    \"total_seconds\": 540,\n    \"CPU_seconds\": 180,\n    \"address_space_bytes\": 1073741824,\n    \"stack_bytes\": 67108864,\n    \"output_file_bytes\": 33554432,\n    \"application_log_bytes\": 32505856,\n    \"job_log_bytes\": 33554432,\n    \"raw_chunk_bytes\": 24576,\n    \"minimum_free_bytes\": 268435456,\n    \"metadata_total_bytes\": 262144,\n    \"inventory_bytes\": 262144,\n    \"receipt_bytes\": 65536,\n    \"max_carrier_files\": 10,\n    \"max_local_output_files\": 12\n  },\n  \"native_acceptance\": false,\n  \"current_root_source_review\": null,\n  \"current_independent_source_review\": null,\n  \"authority\": null\n}\n"
 INPUT = json.loads(EXPECTED_INPUT_TEXT)
-INPUT_PIN = {"bytes":6105,"sha256":"7ec1dc149e395155e3c4687108ee9be6f7ae19a1872ba4753b95ce058d742c49","git_blob":"cab9303691ece826d5f6783e4ee5bd6e1501c019"}
+INPUT_PIN = {"bytes":6105,"sha256":"21343fda91fb19face85ca1b5b0d60b1f88305d4554248cc07132141fc7e9404","git_blob":"c308c04bf4e9f56e2c31ecf2e8aeedd75c7243e3"}
 REPOSITORY = INPUT["repository"]
 API = "https://api.github.com/repos/" + REPOSITORY
 MARKER = "P196-FULL-CUSTODY-V1 "
@@ -154,7 +154,7 @@ def validate_grant(grant, now, helper_pin):
         require(pin_shape(grant[key]), "GENUINE_SOURCE_SELECTION_UNBOUND")
     owner = grant["ownership"]
     require(isinstance(owner, dict) and set(owner) == {"executor", "assembly_fence", "transport_fence",
-            "organization_fence", "complete_current_receipts"} and owner["executor"] == "830",
+            "organization_fence", "complete_current_receipts"} and owner["executor"] == "879",
             "OWNER_SCOPE")
     require(all(type(owner[key]) is int and owner[key] > 0 for key in
             ("assembly_fence", "transport_fence", "organization_fence"))
@@ -348,6 +348,19 @@ def frame_lines(files, context_record):
     require(sum(map(len, lines)) <= INPUT["limits"]["application_log_bytes"] - 8192, "TOTAL_FRAMED_LOG_BOUND")
     return lines
 
+def http_response_evidence(response, label, authenticated):
+    request_id = response.headers.get("X-GitHub-Request-Id")
+    if not isinstance(request_id, str) or re.fullmatch("[A-Za-z0-9:.-]{1,128}", request_id) is None:
+        request_id = None
+    encoding = response.headers.get("Content-Encoding")
+    kind = ("absent" if encoding is None else
+            encoding if encoding in ("identity", "gzip", "deflate", "br") else
+            "empty" if encoding == "" else "other")
+    return {"label": label, "status": response.code, "request_id": request_id,
+            "authenticated_to_api_github_only": authenticated, "signed_url_retained": False,
+            "content_encoding": {"kind": kind,
+                "utf8_identity": identity(encoding.encode("utf-8")) if isinstance(encoding, str) else None}}
+
 class Reader:
     def __init__(self, root, grant_raw, helper_raw, env):
         self.root, self.env = root, env
@@ -405,11 +418,7 @@ class Reader:
             response = self.opener.open(request, timeout=min(30, self.remaining()))
         except urllib.error.HTTPError as error:
             response = error
-        request_id = response.headers.get("X-GitHub-Request-Id")
-        if not isinstance(request_id, str) or re.fullmatch("[A-Za-z0-9:.-]{1,128}", request_id) is None:
-            request_id = None
-        self.http.append({"label": label, "status": response.code, "request_id": request_id,
-                          "authenticated_to_api_github_only": authenticated, "signed_url_retained": False})
+        self.http.append(http_response_evidence(response, label, authenticated))
         return response
 
     def metadata_get(self, url, label):
@@ -417,8 +426,9 @@ class Reader:
         self.metadata_count += 1
         response = self.once(url, True, label)
         try:
-            require(response.code == 200 and response.headers.get("Content-Encoding", "identity") == "identity",
-                    "METADATA_HTTP_OR_ENCODING")
+            require(response.code == 200, "METADATA_HTTP_STATUS")
+            require(response.headers.get("Content-Encoding", "identity") == "identity",
+                    "METADATA_CONTENT_ENCODING")
             raw = response.read(INPUT["limits"]["metadata_response_bytes"] + 1)
             require(len(raw) <= INPUT["limits"]["metadata_response_bytes"], "METADATA_BODY_BOUND")
         finally:
@@ -645,6 +655,75 @@ def synthetic_tests():
     ok("whole_frame_transcript_hash", lambda: require(decoded[-1]["prior_sha256"] == hashlib.sha256(b"".join(frames[:-1])).hexdigest(), "TEST"))
     ok("reject_duplicate_file_identifier", lambda: reject(lambda: frame_lines([("same","x","x",b"a"),("same","x","y",b"b")], {})))
     ok("reject_unbound_grant", lambda: reject(lambda: validate_grant({}, time.time(), identity(b"synthetic"))))
+    class MetadataResponse:
+        def __init__(self, code, encoding):
+            self.code, self.body, self.reads, self.closed = code, b'{"synthetic":true}', 0, False
+            self.headers = {"X-GitHub-Request-Id": "OWNED:DIAGNOSTIC.1"}
+            if encoding is not None:
+                self.headers["Content-Encoding"] = encoding
+        def read(self, maximum):
+            require(maximum == INPUT["limits"]["metadata_response_bytes"] + 1, "TEST_METADATA_READ_BOUND")
+            self.reads += 1
+            return self.body
+        def close(self):
+            self.closed = True
+    class MetadataOpener:
+        def __init__(self, response, url, token):
+            self.response, self.url, self.token, self.calls = response, url, token, 0
+        def open(self, request, timeout):
+            require(request.full_url == self.url and request.get_method() == "GET"
+                    and request.get_header("Authorization") == "Bearer " + self.token
+                    and 0 < timeout <= 30, "TEST_METADATA_REQUEST")
+            self.calls += 1
+            return self.response
+    def metadata_case(code, encoding, expected_error):
+        reader = object.__new__(Reader)
+        reader.start, reader.expires = time.monotonic(), time.time() + 900
+        reader.token = "owned-diagnostic-synthetic-token"
+        reader.urls = [API + "/git/commits/" + "1" * 40]
+        reader.ref_url, reader.zip_url = reader.urls[0], reader.urls[0] + "/unused"
+        reader.http, reader.metadata = [], []
+        reader.metadata_count = reader.metadata_bytes = reader.original_count = reader.delivery_count = 0
+        response = MetadataResponse(code, encoding)
+        reader.opener = MetadataOpener(response, reader.urls[0], reader.token)
+        result, failure = None, None
+        try:
+            result = reader.metadata_get(reader.urls[0], "metadata-0")
+        except Stop as error:
+            failure = str(error)
+        require(failure == expected_error and reader.metadata_count == 1
+                and reader.opener.calls == 1 and response.closed
+                and reader.original_count == 0 and reader.delivery_count == 0, "TEST_METADATA_ONE_CALL")
+        require(reader.http == [http_response_evidence(response, "metadata-0", True)], "TEST_METADATA_EVIDENCE")
+        if expected_error is None:
+            require(result == {"synthetic": True} and response.reads == 1
+                    and len(reader.metadata) == 1
+                    and reader.metadata[0]["identity"] == identity(response.body), "TEST_METADATA_SUCCESS")
+        else:
+            require(result is None and response.reads == 0 and reader.metadata == [], "TEST_METADATA_REJECTION")
+        return reader.http[0]
+    def metadata_status_failure():
+        evidence = metadata_case(403, "identity", "METADATA_HTTP_STATUS")
+        require(evidence["status"] == 403 and evidence["request_id"] == "OWNED:DIAGNOSTIC.1"
+                and evidence["content_encoding"]["kind"] == "identity", "TEST_METADATA_STATUS")
+    def metadata_encoding_failure():
+        evidence = metadata_case(200, "gzip", "METADATA_CONTENT_ENCODING")
+        require(evidence["status"] == 200 and evidence["content_encoding"]["kind"] == "gzip"
+                and evidence["content_encoding"]["utf8_identity"] == identity(b"gzip"), "TEST_METADATA_ENCODING")
+    def metadata_identity_success():
+        require(metadata_case(200, "identity", None)["content_encoding"]["kind"] == "identity", "TEST_IDENTITY")
+        require(metadata_case(200, None, None)["content_encoding"] == {"kind": "absent", "utf8_identity": None},
+                "TEST_ABSENT_IDENTITY")
+    def metadata_unknown_encoding_redaction():
+        value = "Bearer owned-diagnostic-synthetic-token"
+        evidence = metadata_case(200, value, "METADATA_CONTENT_ENCODING")
+        require(evidence["content_encoding"] == {"kind": "other", "utf8_identity": identity(value.encode("utf-8"))}
+                and value.encode("utf-8") not in encode(evidence)
+                and len(encode(evidence)) < 1024, "TEST_ENCODING_REDACTION_AND_BOUND")
+    ok("metadata_http_failure_keeps_evidence", metadata_status_failure)
+    ok("metadata_encoding_failure_keeps_evidence", metadata_encoding_failure)
+    ok("metadata_identity_and_absent_success", metadata_identity_success)
+    ok("metadata_unknown_encoding_is_not_echoed", metadata_unknown_encoding_redaction)
     print("P196-FULL-CUSTODY-TESTS " + json.dumps({"schema": "p196.full-failure-log-custody.synthetic-tests.v1",
         "helper": identity(read_regular(Path(__file__).resolve(strict=True), 256 * 1024)), "input": INPUT_PIN,
         "tests": results, "count": len(results), "failed": 0, "original_requests": 0,
@@ -697,6 +776,8 @@ def main():
         "completed_carriers_before_terminal": collector.carriers if collector else [],
         "phase_diagnostics": collector.phase_summary if collector else None,
         "partial_log_is_not_complete": True, "native_acceptance": False}
+    if collector is not None and error_code in ("METADATA_HTTP_STATUS", "METADATA_CONTENT_ENCODING"):
+        terminal["last_metadata_response"] = collector.http[-1] if collector.http else None
     try:
         terminal_raw = encode(terminal)
         require(len(terminal_raw) <= 4096, "TERMINAL_RECEIPT_BOUND")
