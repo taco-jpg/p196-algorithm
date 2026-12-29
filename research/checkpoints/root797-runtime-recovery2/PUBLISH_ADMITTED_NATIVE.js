@@ -26,6 +26,9 @@ ledger[costKey]=cost;ledger.all_column50_known_lower_bound_seconds=after;ledger.
 ledger.current_other_in_flight_runs=ledger.current_other_in_flight_runs.filter(x=>x.scope!==scope&&x.run_id!==spec.run_id);
 cp.current_accepted_components["native"+scope]={scope,module,status:a.component_status,native:spec,path:rootPath,admission:H.fingerprint(files[rootPath+"/ROOT_COMPONENT_ADMISSION.json"]),complete_public_receipt:rec.identity,object:obj.identity,object_transport:H.fingerprint(files[rootPath+"/OBJECT_TRANSPORT.json"]),whole_wrapper_seconds:charge,source,audit,full_interfaces:fullInterfaces,source_queries:t.source_queries.length,audit_queries:t.audit_queries.length,native_intake_checks:a.root_independent_checks.length,publication:"SELF_AT_PUBLICATION"};
 cp.pending_actual_runs=cp.pending_actual_runs.filter(x=>x.scope!==scope&&x.run_id!==spec.run_id);
+cp.current_accepted_increment=cp.current_accepted_components["native"+scope];
+if(scope==="237r1"){cp.source237_repair01_current.native=true;cp.source237_repair01_current.status="ADMITTED_ACTUAL_COMPILE_DEFAULT_REPLAY_FULL_LITERAL_AUDIT";cp.source237_current.current_native_result={scope,status:"ADMITTED",run_id:spec.run_id,head:spec.head};}
+if(scope==="240r1"){cp.source240_repair01_current.native=true;cp.source240_repair01_current.status="ADMITTED_ACTUAL_COMPILE_DEFAULT_REPLAY_FULL_LITERAL_AUDIT";}
 cp.known_current_lower_bound_seconds=after;cp.p196_status="UNRESOLVED";cp.coordination_cursor=load("root198_serotine_cursor");
 files["research/checkpoints/root516-current/CHECKPOINT.json"]=json(cp);files["research/checkpoints/root516-current/ACCOUNTING.json"]=json(ledger);files["research/checkpoints/root797-runtime-recovery2/PUBLISH_ADMITTED_NATIVE.js"]=load("root797_publish_admitted_native_code")+"\n";
 store("root"+scope+"_unique_cost",cost);store("root"+scope+"_object_transport",transport);store("root516_current_prior_accounting",ledger);store("root516_current_checkpoint",cp);store("root198_current_known_lower_bound",after);
@@ -35,3 +38,4 @@ const p=load(key+"_prepared"),published=await eval("("+load("root797_publish_rev
 const cp=load("root516_current_checkpoint");cp.current_accepted_components["native"+scope].publication=published.commit;store("root516_current_checkpoint",cp);store("root"+scope+"_accepted_publication",published);
 return{...published,scope,known_lower_bound:p.cost.new_known_lower_bound_seconds,whole_charge:p.cost.actual_whole_wrapper_seconds};
 }
+
