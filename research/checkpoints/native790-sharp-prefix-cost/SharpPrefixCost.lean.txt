@@ -1,0 +1,421 @@
+import ProfiniteObstruction
+
+namespace Native790.SharpPrefixCost
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.PrefixHorizon Fusion196.OrbitCuts
+open Native610.NumericBridge Native790.DepthResidualColor Native790.BasinSeparator Native790.ShortObstruction Native790.ProfiniteObstruction
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Little-endian base-19 value, reversed relative to physical
+prefix order, to make decimal-pair canonical positivity explicit. -/
+def little19 : List Nat→Nat
+  | [] => 0
+  | x::xs => x+19*little19 xs
+
+def value19 (p : List Nat) := little19 p.reverse
+
+def CanonicalLE (p : List Nat) : Prop :=
+  (∀ x∈p,x≤18) ∧ (p≠[]→0<p.getLast?.getD 0)
+
+theorem canonical_tail (a : Nat) (p : List Nat) (h : CanonicalLE (a::p)) : CanonicalLE p := by
+  refine ⟨fun x hx=>h.1 x (List.mem_cons_of_mem _ hx),?_⟩
+  intro hp
+  obtain ⟨x,hx⟩ : ∃ x,p.getLast?=some x := by
+    cases he : p.getLast? with
+    | none => exact (hp (List.getLast?_eq_none_iff.mp he)).elim
+    | some x => exact ⟨x,rfl⟩
+  have hh:=h.2 (by simp)
+  simpa [List.getLast?_cons,hx] using hh
+
+theorem little19_bound (p : List Nat) (h : ∀ x∈p,x≤18) :
+    little19 p<19^p.length := by
+  induction p with
+  | nil => decide
+  | cons x xs ih =>
+    have hx:=h x List.mem_cons_self
+    have hh:=ih (fun y hy=>h y (List.mem_cons_of_mem _ hy))
+    rw [little19,List.length_cons,Nat.pow_succ]
+    omega
+
+theorem little19_nonempty_positive (p : List Nat) (h : CanonicalLE p) (hn : p≠[]) :
+    0<little19 p := by
+  induction p with
+  | nil => contradiction
+  | cons x xs ih =>
+    cases xs with
+    | nil =>
+      have hh:=h.2 (by simp)
+      simpa [little19] using hh
+    | cons y ys =>
+      have hh:=ih (canonical_tail x (y::ys) h) (by simp)
+      change 0<x+19*little19 (y::ys)
+      omega
+
+theorem little19_injective (p q : List Nat)
+    (hp : CanonicalLE p) (hq : CanonicalLE q) (h : little19 p=little19 q) : p=q := by
+  induction p generalizing q with
+  | nil =>
+    by_cases he : q=[]
+    · exact he.symm
+    · have hh:=little19_nonempty_positive q hq he
+      simp [little19] at h;omega
+  | cons a p ih =>
+    cases q with
+    | nil =>
+      have hh:=little19_nonempty_positive (a::p) hp (by simp)
+      change little19 (a::p)=0 at h
+      omega
+    | cons b q =>
+      have ha:=hp.1 a List.mem_cons_self
+      have hb:=hq.1 b List.mem_cons_self
+      have he : a=b := by
+        have hmod:=congrArg (fun x=>x%19) h
+        change (a+19*little19 p)%19=(b+19*little19 q)%19 at hmod
+        omega
+      have ht : little19 p=little19 q := by
+        change a+19*little19 p=b+19*little19 q at h
+        omega
+      rw [he,ih q (canonical_tail a p hp) (canonical_tail b q hq) ht]
+
+theorem valid_reverse_canonical (p : List Nat) (hp : PrefixValid p) : CanonicalLE p.reverse := by
+  cases p with
+  | nil => simp [CanonicalLE]
+  | cons a p =>
+    refine ⟨?_,?_⟩
+    · intro x hx
+      rcases List.mem_cons.mp (List.mem_reverse.mp hx) with rfl|hx
+      · exact hp.2.1
+      · exact hp.2.2 _ hx
+    · intro _
+      simpa [List.getLast?_reverse] using hp.1
+
+theorem value19_injective (p q : List Nat) (hp : PrefixValid p) (hq : PrefixValid q)
+    (h : value19 p=value19 q) : p=q := by
+  have he := little19_injective _ _ (valid_reverse_canonical p hp) (valid_reverse_canonical q hq) h
+  have hr:=congrArg List.reverse he
+  simpa using hr
+
+theorem value19_bound (B : Nat) (p : List Nat) (h : PrefixValid p) (hlen : p.length≤B) :
+    value19 p<19^B := by
+  have hb:=little19_bound p.reverse (valid_reverse_canonical p h).1
+  rw [List.length_reverse] at hb
+  exact Nat.lt_of_lt_of_le hb (Nat.pow_le_pow_right (by decide) hlen)
+
+theorem value19_append (p : List Nat) (x : Nat) :
+    value19 (p++[x])=19*value19 p+x := by
+  unfold value19
+  rw [List.reverse_append]
+  change x+19*little19 p.reverse=_
+  omega
+
+/-- Explicit arithmetic skeleton. Modulus exactly 19^B, no
+additional invalid/overflow sink required. On all bounded legal
+prefixes this is the canonical injective base19 value. -/
+def radixSkeleton (B : Nat) : DFA (19^B) where
+  positive := Nat.pow_pos (by decide)
+  step a x := ⟨(19*a.val+x)%(19^B),Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+  final _ _ := false
+
+theorem radix_run_append (B : Nat) (u xs : List Nat) :
+    (radixSkeleton B).run ⟨value19 u%(19^B),Nat.mod_lt _ (Nat.pow_pos (by decide))⟩ xs =
+      ⟨value19 (u++xs)%(19^B),Nat.mod_lt _ (Nat.pow_pos (by decide))⟩ := by
+  induction xs generalizing u with
+  | nil => simp [DFA.run]
+  | cons x xs ih =>
+    rw [DFA.run_cons]
+    have he : (radixSkeleton B).step ⟨value19 u%(19^B),Nat.mod_lt _ (Nat.pow_pos (by decide))⟩ x =
+        ⟨value19 (u++[x])%(19^B),Nat.mod_lt _ (Nat.pow_pos (by decide))⟩ := by
+      apply Fin.ext
+      change (19*(value19 u%(19^B))+x)%(19^B)=value19 (u++[x])%(19^B)
+      rw [value19_append,Nat.add_mod (19*(value19 u%(19^B))) x,Nat.add_mod (19*value19 u) x]
+      rw [Nat.mul_mod 19 (value19 u%(19^B)),Nat.mul_mod 19 (value19 u),Nat.mod_mod]
+    rw [he,ih]
+    simp [List.append_assoc]
+
+theorem radix_run (B : Nat) (u : List Nat) :
+    ((radixSkeleton B).run (radixSkeleton B).start u).val=value19 u%(19^B) := by
+  have h := radix_run_append B [] u
+  have he := congrArg Fin.val h
+  simpa [value19,little19,DFA.start] using he
+
+theorem radix_key_separates (B : Nat) (u v : Word)
+    (hu : Physical u) (hv : Physical v)
+    (huB : u.pairs.length≤B) (hvB : v.pairs.length≤B)
+    (h : key (radixSkeleton B) u=key (radixSkeleton B) v) : u=v := by
+  have hr:=congrArg Prod.fst h
+  have he:=congrArg Fin.val hr
+  change ((radixSkeleton B).run (radixSkeleton B).start u.pairs).val=
+    ((radixSkeleton B).run (radixSkeleton B).start v.pairs).val at he
+  rw [radix_run,radix_run,Nat.mod_eq_of_lt (value19_bound B u.pairs hu.1 huB),
+    Nat.mod_eq_of_lt (value19_bound B v.pairs hv.1 hvB)] at he
+  have hp:=value19_injective u.pairs v.pairs hu.1 hv.1 he
+  have hc:=congrArg Prod.snd h
+  change u.center=v.center at hc
+  cases u;cases v;simp_all
+
+/-- Every value <19^B has a unique canonical physical prefix
+representation of length≤B; zero is the empty pair prefix. -/
+def decode19 : Nat→Nat→List Nat
+  | 0,_ => []
+  | B+1,n => if n=0 then [] else decode19 B (n/19)++[n%19]
+
+theorem prefix_append_digit (p : List Nat) (x : Nat)
+    (hp : PrefixValid p) (hx : x≤18) (hn : p=[]→0<x) :
+    PrefixValid (p++[x]) := by
+  cases p with
+  | nil => exact ⟨hn rfl,hx,by simp⟩
+  | cons a p =>
+    refine ⟨hp.1,hp.2.1,?_⟩
+    intro y hy
+    rcases List.mem_append.mp hy with hy|hy
+    · exact hp.2.2 y hy
+    · have he:=List.mem_singleton.mp hy
+      rwa [he]
+
+theorem decode19_correct (B n : Nat) (h : n<19^B) :
+    PrefixValid (decode19 B n) ∧ (decode19 B n).length≤B ∧ value19 (decode19 B n)=n := by
+  induction B generalizing n with
+  | zero =>
+    have hn : n=0 := by simpa using h
+    subst n;exact ⟨trivial,by decide,rfl⟩
+  | succ B ih =>
+    by_cases h0 : n=0
+    · subst n
+      simp [decode19,PrefixValid,value19,little19]
+    · have hdiv : n/19<19^B := by
+        apply (Nat.div_lt_iff_lt_mul (by decide : 0<19)).mpr
+        simpa [Nat.pow_succ] using h
+      obtain ⟨hp,hlen,hval⟩ := ih (n/19) hdiv
+      rw [decode19,if_neg h0]
+      refine ⟨prefix_append_digit _ _ hp (by have h:=Nat.mod_lt n (by decide:0<19);omega) ?_,?_,?_⟩
+      · intro he
+        rw [he] at hval
+        have hh : n/19=0 := hval.symm
+        omega
+      · simp;omega
+      · rw [value19_append,hval]
+        simpa [Nat.add_comm] using (Nat.mod_add_div n 19)
+
+def CompleteBoundedSeparation {N : Nat} (M : DFA N) (B : Nat) : Prop :=
+  ∀ u v,Physical u→Physical v→u.pairs.length≤B→v.pairs.length≤B→
+    key M u=key M v→u=v
+
+theorem radix_complete (B : Nat) : CompleteBoundedSeparation (radixSkeleton B) B :=
+  fun u v hu hv hub hvb h=>radix_key_separates B u v hu hv hub hvb h
+
+/-- Sharp state lower bound for separating ALL physical prefixes
+of length≤B (same lawful center some 2, including empty). This is
+NOT a lower bound on a Closed+Safe checker: complete bounded
+separation is a deliberately stronger condition. -/
+theorem bounded_separation_minimal {N : Nat} (M : DFA N) (B : Nat)
+    (h : CompleteBoundedSeparation M B) : 19^B≤N := by
+  let f : Fin (19^B)→Fin N := fun i=>M.run M.start (decode19 B i.val)
+  apply fin_injective_le _ _ f
+  intro i j he
+  obtain ⟨hi,hli,hvi⟩ := decode19_correct B i.val i.isLt
+  obtain ⟨hj,hlj,hvj⟩ := decode19_correct B j.val j.isLt
+  let u : Word := ⟨decode19 B i.val,some 2⟩
+  let v : Word := ⟨decode19 B j.val,some 2⟩
+  have hc : CenterValid (some 2) := by decide
+  have hpos : 0<(some 2 : Option Nat).getD 0 := by decide
+  have hu : Physical u := ⟨hi,hc,fun _=>hpos⟩
+  have hv : Physical v := ⟨hj,hc,fun _=>hpos⟩
+  have hkey : key M u=key M v := by
+    apply Prod.ext
+    · exact he
+    · rfl
+  have hw:=h u v hu hv hli hlj hkey
+  have hh:=congrArg Word.pairs hw
+  change decode19 B i.val=decode19 B j.val at hh
+  rw [hh,hvj] at hvi
+  exact Fin.ext hvi.symm
+
+theorem exact_minimum (B : Nat) :
+    CompleteBoundedSeparation (radixSkeleton B) B ∧
+      ∀ N (M : DFA N),CompleteBoundedSeparation M B→19^B≤N :=
+  ⟨radix_complete B,fun _ M h=>bounded_separation_minimal M B h⟩
+
+/-- Same conditional real-witness obstruction as earlier bounded
+prefix memory, now with sharp explicit radix state cost 19^B. -/
+theorem radix_bounded_chain_literal (B : Nat) (u v : Word) (es : List (Word×Word))
+    (hu : Physical u) (hv : Physical v) (huB : u.pairs.length≤B) (hvB : v.pairs.length≤B)
+    (heB : BoundedEdges B es)
+    (h : WitnessChain (radixSkeleton B) (key (radixSkeleton B) u) es (key (radixSkeleton B) v)) :
+    LiteralChain u es v := by
+  induction es generalizing u with
+  | nil => exact radix_key_separates B u v hu hv huB hvB h
+  | cons e es ih =>
+    obtain ⟨he,hs,_,_,ht⟩ := h
+    obtain ⟨L,q,had,he1,he2⟩ := hs
+    have h1 : Physical e.1 := he1 ▸ physical_of_fold had
+    have h2 : Physical e.2 := he2 ▸ physical_of_fold (NormalizationBridge.admissible_next q L had)
+    have hlen:=heB e List.mem_cons_self
+    exact ⟨radix_key_separates B u e.1 hu h1 huB hlen.1 he.symm,
+      ⟨L,q,had,he1,he2⟩,ih e.2 h2 hlen.2 (fun e hmem=>heB e (List.mem_cons_of_mem _ hmem)) ht⟩
+
+theorem radix_bounded_obstruction {B : Nat} (hB : 1≤B) (hseed : ¬NumericBad seed)
+    (C : Obstruction) (hC : ValidObstruction (radixSkeleton B) C) :
+    ¬(BoundedEdges B C.edges ∧ C.bad.pairs.length≤B) := by
+  intro hbound
+  obtain ⟨_,_,hchain,hbad⟩ := hC
+  have hp : Physical seed := (physical_iff_foldable _).mpr original_seed_foldable
+  have hb : Physical C.bad := ((badWitness_cases _).mp hbad).1
+  have hlen : seed.pairs.length≤B := by simpa [seed] using hB
+  have hreal:=radix_bounded_chain_literal B seed C.bad C.edges hp hb hlen hbound.2 hbound.1 hchain
+  exact hseed (literal_bad_propagates seed C.bad C.edges hreal (badWitness_basin _ hbad))
+
+/-- Reconstructed outputs increase pair count by at most one.
+Consequently compact SOURCE-only witnesses also cannot all have
+length ≤ B-1, if B≥1 and seed is outside basin. -/
+theorem step_pair_bound (u v : Word) (h : Step u v) : v.pairs.length≤u.pairs.length+1 := by
+  have hw:=step_width_bound u v h
+  rw [width_pair_center,width_pair_center] at hw
+  have h1 : u.center.toList.length≤1 := by cases u.center <;> simp
+  omega
+
+theorem compact_source_to_edges (C : CompactObstruction) (B : Nat)
+    (h : ∀ w∈C.sources,w.pairs.length+1≤B)
+    (H : ∀ e∈(expandCompact C).edges,Step e.1 e.2) :
+    BoundedEdges B (expandCompact C).edges := by
+  intro e he
+  obtain ⟨u,hu,rfl⟩ := List.mem_map.mp he
+  have hh := h u hu
+  have hs := H (u,stepWord u) he
+  change Step u (stepWord u) at hs
+  change u.pairs.length≤B ∧ (stepWord u).pairs.length≤B
+  exact ⟨by omega,by have hp:=step_pair_bound _ _ hs;omega⟩
+
+theorem chain_edges_step {N : Nat} (M : DFA N) (a b : FoldKey N) (es : List (Word×Word))
+    (h : WitnessChain M a es b) : ∀ e∈es,Step e.1 e.2 := by
+  induction es generalizing a with
+  | nil => simp
+  | cons e es ih =>
+    intro f hf
+    rcases List.mem_cons.mp hf with rfl|hf
+    · exact h.2.1
+    · exact ih _ h.2.2.2.2 f hf
+
+theorem radix_compact_obstruction (B : Nat) (hB : 1≤B) (hs : ¬NumericBad seed)
+    (C : CompactObstruction) (h : verifyCompact (radixSkeleton B) C=true) :
+    ¬((∀ w∈C.sources,w.pairs.length+1≤B) ∧ C.bad.pairs.length≤B) := by
+  intro hb
+  have hC := (verifyObstruction_exact _ _).mp h
+  exact radix_bounded_obstruction hB hs _ hC
+    ⟨compact_source_to_edges C B hb.1 (chain_edges_step _ _ _ _ hC.2.2.1),hb.2⟩
+
+/-- At N=19^B an obstruction MUST contain a real word longer than
+B pairs IF seed is outside basin; under no-checker these
+obstructions exist. For source-only format a stored source length
+≥B or stored bad >B is forced. No unconditional occurrence. -/
+theorem allN_radix_lower (hno : ¬∃ N, ∃ M : DFA N, Checker M)
+    (hs : ¬NumericBad seed) (B : Nat) (hB : 1≤B) :
+    (∃ C,verifyObstruction (radixSkeleton B) C=true ∧
+      ¬(BoundedEdges B C.edges ∧ C.bad.pairs.length≤B)) ∧
+    (∃ C,verifyCompact (radixSkeleton B) C=true ∧
+      ¬((∀ w∈C.sources,w.pairs.length+1≤B) ∧ C.bad.pairs.length≤B)) := by
+  have hn : ¬∃ M : DFA (19^B),SkeletonEq (radixSkeleton B) M ∧ Checker M := by
+    rintro ⟨M,_,hM⟩
+    exact hno ⟨_,M,hM⟩
+  obtain ⟨C,hC⟩ := verifyObstruction_complete _ hn
+  obtain ⟨D,hD⟩ := verifyCompact_complete _ hn
+  exact ⟨⟨C,hC,radix_bounded_obstruction hB hs C ((verifyObstruction_exact _ _).mp hC)⟩,
+    ⟨D,hD,radix_compact_obstruction B hB hs D hD⟩⟩
+
+/-- Same sharp construction embedded into any greater state budget.
+Unused extra states are irrelevant to original start-reachable
+behavior; the projection is exact on all original labels. -/
+def budgetRadix (N B : Nat) (h : 19^B≤N) : DFA N where
+  positive := Nat.lt_of_lt_of_le (Nat.pow_pos (by decide)) h
+  step a x := ⟨(19*a.val+x)%(19^B),Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.pow_pos (by decide))) h⟩
+  final _ _ := false
+
+def budgetProject (N B : Nat) (h : 19^B≤N) : Projects (budgetRadix N B h) (radixSkeleton B) where
+  map a := ⟨a.val%(19^B),Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+  start := by apply Fin.ext; exact Nat.zero_mod _
+  step a x := by
+    apply Fin.ext
+    change ((19*a.val+x)%(19^B))%(19^B)=(19*(a.val%(19^B))+x)%(19^B)
+    rw [Nat.mod_mod,Nat.add_mod (19*a.val) x,Nat.add_mod (19*(a.val%(19^B))) x]
+    rw [Nat.mul_mod 19 a.val,Nat.mul_mod 19 (a.val%(19^B)),Nat.mod_mod]
+
+theorem budget_complete (N B : Nat) (h : 19^B≤N) :
+    CompleteBoundedSeparation (budgetRadix N B h) B := by
+  intro u v hu hv hub hvb he
+  have hh:=congrArg (projectKey (budgetProject N B h)) he
+  rw [project_key,project_key] at hh
+  exact radix_key_separates B u v hu hv hub hvb hh
+
+theorem separating_chain_literal {N : Nat} (M : DFA N) (B : Nat)
+    (hsep : CompleteBoundedSeparation M B) (u v : Word) (es : List (Word×Word))
+    (hu : Physical u) (hv : Physical v) (huB : u.pairs.length≤B) (hvB : v.pairs.length≤B)
+    (heB : BoundedEdges B es) (h : WitnessChain M (key M u) es (key M v)) :
+    LiteralChain u es v := by
+  induction es generalizing u with
+  | nil => exact hsep u v hu hv huB hvB h
+  | cons e es ih =>
+    obtain ⟨he,hs,_,_,ht⟩ := h
+    obtain ⟨L,q,had,he1,he2⟩ := hs
+    have h1 : Physical e.1 := he1 ▸ physical_of_fold had
+    have h2 : Physical e.2 := he2 ▸ physical_of_fold (NormalizationBridge.admissible_next q L had)
+    have hlen:=heB e List.mem_cons_self
+    exact ⟨hsep u e.1 hu h1 huB hlen.1 he.symm,
+      ⟨L,q,had,he1,he2⟩,ih e.2 h2 hlen.2 (fun e hmem=>heB e (List.mem_cons_of_mem _ hmem)) ht⟩
+
+theorem separating_obstruction {N : Nat} (M : DFA N) (B : Nat)
+    (hsep : CompleteBoundedSeparation M B) (hB : 1≤B) (hseed : ¬NumericBad seed)
+    (C : Obstruction) (hC : ValidObstruction M C) :
+    ¬(BoundedEdges B C.edges ∧ C.bad.pairs.length≤B) := by
+  intro hbound
+  obtain ⟨_,_,hchain,hbad⟩ := hC
+  have hp : Physical seed := (physical_iff_foldable _).mpr original_seed_foldable
+  have hb : Physical C.bad := ((badWitness_cases _).mp hbad).1
+  have hlen : seed.pairs.length≤B := by simpa [seed] using hB
+  have hreal:=separating_chain_literal M B hsep seed C.bad C.edges hp hb hlen hbound.2 hbound.1 hchain
+  exact hseed (literal_bad_propagates seed C.bad C.edges hreal (badWitness_basin _ hbad))
+
+/-- Exact logarithmic scale statement without rounding assumptions:
+for every N≥19^B, there is a concrete N-state skeleton requiring a
+witness longer than B, conditional on no-checker and seed outside
+NumericBad. Not a lower bound on EACH N-state skeleton. -/
+theorem allN_budget_lower (hno : ¬∃ N,∃ M : DFA N,Checker M) (hs : ¬NumericBad seed)
+    (N B : Nat) (hB : 1≤B) (h : 19^B≤N) :
+    ∃ C,verifyObstruction (budgetRadix N B h) C=true ∧
+      ¬(BoundedEdges B C.edges ∧ C.bad.pairs.length≤B) := by
+  have hn : ¬∃ M : DFA N,SkeletonEq (budgetRadix N B h) M ∧ Checker M := by
+    rintro ⟨M,_,hM⟩
+    exact hno ⟨N,M,hM⟩
+  obtain ⟨C,hC⟩ := verifyObstruction_complete _ hn
+  exact ⟨C,hC,separating_obstruction _ B (budget_complete N B h) hB hs C ((verifyObstruction_exact _ _).mp hC)⟩
+
+#print axioms budgetProject
+#print axioms budget_complete
+#print axioms separating_chain_literal
+#print axioms separating_obstruction
+#print axioms allN_budget_lower
+#print axioms prefix_append_digit
+#print axioms decode19_correct
+#print axioms radix_complete
+#print axioms bounded_separation_minimal
+#print axioms exact_minimum
+#print axioms radix_bounded_chain_literal
+#print axioms radix_bounded_obstruction
+#print axioms step_pair_bound
+#print axioms compact_source_to_edges
+#print axioms chain_edges_step
+#print axioms radix_compact_obstruction
+#print axioms allN_radix_lower
+#print axioms canonical_tail
+#print axioms little19_bound
+#print axioms little19_nonempty_positive
+#print axioms little19_injective
+#print axioms valid_reverse_canonical
+#print axioms value19_injective
+#print axioms value19_bound
+#print axioms value19_append
+#print axioms radix_run_append
+#print axioms radix_run
+#print axioms radix_key_separates
+end Native790.SharpPrefixCost
