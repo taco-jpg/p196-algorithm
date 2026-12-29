@@ -1,6 +1,6 @@
 # Finite symbolic run-length dynamics
 
-**Status: paper arguments and conditional models; no Lean verification is claimed for these five source notes. P196 remains unresolved.**
+**Status: paper arguments and conditional models; no Lean verification is claimed for the source notes collected here. P196 remains unresolved.**
 
 This subject connects finite reverse-and-add calculations on run-length encoded words to the additional obligations needed for a genuine infinite orbit. A finite symbolic transition, a nonpalindrome test, and a sustainable physical cycle are separate assertions.
 
@@ -11,9 +11,12 @@ This subject connects finite reverse-and-add calculations on run-length encoded 
 | Which counter information survives normalization, and can a cycle run indefinitely? | [Bounded-counter quotient and drift](bounded-counter-quotient-and-drift.md) | Finite control retains exact counters and guards. The drift criterion assumes fixed slot lineage and stable guards; the abstract growing-width counterexample is not a decimal construction. |
 | What does modulo 11 preserve under reversal and run pumping? | [Reverse-and-add residues and run parities](../../../results/dynamics/parity-witnesses/reverse-add-mod11-and-run-length-parity.md) | A one-step paper derivation. Individual run parities matter; even total width growth does not preserve the residue by itself. |
 | How are the first coefficient, incoming carry and terminal overflow related? | [First coefficient and terminal overflow](../../boundaries/cap-compatibility/first-coefficient-terminal-overflow.md) | A paper identity under the exact coefficient-form premise. Consecutive-phase claims require that premise at every phase. |
+| Can arbitrary zero padding force unbounded first-palindrome times? | [Exact padding obstruction and unary periodicity](first-hit-padding-and-unary-periodicity.md) | The paper calculation gives first-hit time 2 for every `10^m + 9`, `m >= 2`; the fixed-horizon unary criterion is conditional. A legal family with eventual genuine hits and exclusion of every fixed earlier horizon is still missing. |
 
 The [authoritative obligation table](../../../docs/OPEN_PROBLEMS.md#authoritative-obligation-table) records the missing exact assertions. No claim here supplies an accepted decimal certificate, an indefinitely sustainable original-Step cycle, or an all-time result for 196. Finite integer examples and abstract counterexamples retain the narrower meanings assigned by their sources.
 
 ## Source and status preservation
 
 The [exact path manifest](../../../docs/history/repository/finite-symbolic-guards-migration.json) records all five original paths, complete content identities, original commits and Git authorship. Each source body is preserved byte for byte. Historical coordination numbers and the explicitly unavailable source identity in the affine-phase note are provenance, not newly verified Lean dependencies. The original five commits remain in Git ancestry through the migration's second parent.
+
+The separately added [first-hit padding note](first-hit-padding-and-unary-periodicity.md) has its own [exact provenance map](../../../docs/history/repository/first-hit-padding-migration.json). Its cited fixed-depth regularity provider remains an explicit premise. Ultimate periodicity alone does not yield an eventually hit-free horizon, and the W20 exterior-loss clock supplies no first-palindrome upper bound. No unbounded finite-hit family, nonregular basin, `no_finite_dfa_196`, or actual-196 conclusion is admitted by this note.
