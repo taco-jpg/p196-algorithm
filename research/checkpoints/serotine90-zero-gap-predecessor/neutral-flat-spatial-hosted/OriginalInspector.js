@@ -1,0 +1,53 @@
+function inspectSpatialHosted(){
+const H=eval("("+load("RemoteHashFunction")+")");
+const m=JSON.parse(load("SpatialHosted_Manifest")), c=JSON.parse(load("SpatialHosted_CacheIndex"));
+const s=load("SpatialHosted_Runner"),b=load("CompactFallback_TemplateRunner").body;
+const w=load("SpatialHosted_Workflow"),wb=load("CompactFallback_TemplateWorkflow").body;
+const rows=load("SpatialHosted_CacheRows"),prior=JSON.parse(rows[3].body),checks=[];
+const canon=x=>x&&typeof x==="object"?(Array.isArray(x)?x.map(canon):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])]))):x;
+const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+const test=(name,fn)=>{try{const detail=fn();checks.push({name,pass:detail===true,detail:detail===true?undefined:detail});}catch(e){checks.push({name,pass:false,error:String(e)});}};
+const id=(body,pin)=>{const h=H(body);return ["bytes","git_blob","sha256"].every(k=>h[k]===pin[k]);};
+const imports=x=>[...x.matchAll(/^import ([^\n]+)$/gm)].map(a=>a[1]);
+const replay=(body,patches,inverse=false)=>{for(const p of inverse?[...patches].reverse():patches){const a=inverse?p.after:p.before,z=inverse?p.before:p.after;if(body.split(a).length-1!==p.occurrences)throw Error("patch count "+p.label);body=body.split(a).join(z);}return body;};
+const block=(body,name)=>{const lines=body.split("\n"),i=lines.findIndex(x=>new RegExp("^ *def "+name+"\\(").test(x));if(i<0)throw Error("missing "+name);const n=lines[i].length-lines[i].trimStart().length;let j=i+1;for(;j<lines.length;j++){if(!lines[j].trim())continue;const k=lines[j].length-lines[j].trimStart().length;if(k<=n)break;}return lines.slice(i,j).join("\n");};
+const endpoints=body=>[...body.matchAll(/^#print axioms (\S+)$/gm)].map(x=>x[1].includes(".")?x[1]:m.target.module+"."+x[1]);
+test("four_selected_complete_identities",()=>["Runner","Manifest","Workflow","CacheIndex"].every(k=>id(load("SpatialHosted_"+k),load("SpatialHosted_"+k+"Record"))));
+test("runner_forward_all15",()=>load("SpatialHosted_RunnerPatches").length===15&&replay(b,load("SpatialHosted_RunnerPatches"))===s);
+test("runner_inverse_all15",()=>replay(s,load("SpatialHosted_RunnerPatches"),true)===b);
+test("workflow_forward_all10",()=>load("SpatialHosted_WorkflowPatches").length===10&&replay(wb,load("SpatialHosted_WorkflowPatches"))===w);
+test("workflow_inverse_all10",()=>replay(w,load("SpatialHosted_WorkflowPatches"),true)===wb);
+test("all11_helpers_literal",()=>["now","identity","file_identity","require_identity","write_json","persist","api_json","get_blob","artifact_file","unchanged","command"].every(n=>block(s,n)===block(b,n)));
+test("no_redirect_class_literal",()=>s.slice(s.indexOf("class NoRedirect"),s.indexOf("def main"))===b.slice(b.indexOf("class NoRedirect"),b.indexOf("def main")));
+const lo='        rows = [x for x in prior["accepted_providers"] if x["module"] == provider["module"]]',hi='        result["restored_provider"] = restored\n';
+test("entire_foundation_restoration_literal",()=>s.slice(s.indexOf(lo),s.indexOf(hi)+hi.length)===b.slice(b.indexOf(lo),b.indexOf(hi)+hi.length));
+test("native_finally_suffix_literal_except_label",()=>s.slice(s.indexOf('        native_out = out / "native"')).replace('"PASS_NEUTRAL_FLAT_SPATIAL"','"PASS_FOUNDATION_ONLY_DUAL_NINE"')===b.slice(b.indexOf('        native_out = out / "native"')));
+test("exact_streamed_driver",()=>id(rows[2].body,m.driver.identity)&&m.driver.identity.git_blob==="fc6315a812dd8905164073197ae289cf51a753ba");
+test("target_source_audit_imports_and_tokens",()=>id(rows[0].body,m.target.source)&&id(rows[1].body,m.target.audit)&&eq(imports(rows[0].body),m.target.imports)&&eq(imports(rows[1].body),m.target.audit_imports)&&![rows[0].body,rows[1].body].some(x=>/\b(sorry|admit|native_decide|axiom)\b/.test(x)));
+test("four_exact_endpoints_and_original_peer",()=>eq(endpoints(rows[0].body),m.target.axiom_endpoints)&&eq(endpoints(rows[1].body),m.target.axiom_endpoints)&&m.target.axiom_endpoints.length===4&&id(load("SpatialHosted_sourcepeer").body,m.target.independent_source_peer)&&eq(m.target.full_contract_input_counts,[9,10,11,10]));
+test("original_full_result_and_run",()=>id(rows[3].body,m.donor.original_result)&&prior.source_commit===m.donor.source_commit&&Number(prior.run_id)===m.donor.run_id&&prior.status===m.donor.original_result_status);
+test("literal_three_original_provider_receipts",()=>m.providers.length===3&&m.providers.every(p=>eq(prior.accepted_providers.filter(x=>x.module===p.module),[p.accepted_receipt])&&p.accepted_receipt.recompiled===false&&p.accepted_receipt.replayed===false));
+test("all_available_provider_identities",()=>m.providers.every(p=>["source","object","trace","audit"].every(k=>!p.accepted_receipt[k]||["bytes","git_blob","sha256"].every(x=>p[k][x]===p.accepted_receipt[k][x]))));
+
+test("supplemental_python_tuple_representation",()=>s.includes('if [(p["module"], p["source"]["git_blob"], p["object"]["git_blob"])')&&s.includes('EXPECTED_SUPPLEMENTAL = [\n    ("P196.Direct196Nongrowth.Earlier000TenNineThirdScalar",')&&s.includes('("P196.Direct196Nongrowth.Earlier000NineFourthScalar",'));
+const sourceMap=new Map(load("GlobalHosted_AllSourceInputs").map(x=>[x.module,x.source]));for(const row of rows)for(const p of m.providers)if(row.entry.git_blob===p.source.git_blob)sourceMap.set(p.module,{body:row.body,identity:row.entry});
+test("full_recursive_source_import_closure",()=>m.providers.every(p=>{const x=sourceMap.get(p.module);return x&&id(x.body,p.source)&&eq(imports(x.body),p.imports);})&&eq(m.providers.map(p=>p.imports),[["Std"],[m.providers[0].module],[m.providers[1].module]])&&eq(m.target.imports,[m.providers[2].module]));
+const required=[[m.target.source,"NeutralFlatSpatial-source"],[m.target.audit,"NeutralFlatSpatial-audit"],[m.driver.identity,"existing-three-gate-driver"],[m.donor.original_result,"original-main14-result"],...m.providers.slice(1).flatMap(p=>[[p.source,"accepted-source:"+p.module],...(p.audit?[[p.audit,"accepted-audit:"+p.module]]:[])])];
+const expected=required.map(([pin,label])=>({...pin,labels:[label],path:pin.git_blob+".txt"}));
+test("seven_cache_entries_match_runner_constructor",()=>eq(c,{schema:"p196.neutral-flat-spatial-hosted-cache.v1",entries:expected})&&expected.length===7&&m.input_cache.expected_entries===7);
+test("all_cached_bytes_exact",()=>rows.length===7&&rows.every((r,i)=>eq(r.entry,c.entries[i])&&id(r.body,r.entry)));
+test("manifest_cache_runner_links",()=>id(load("SpatialHosted_CacheIndex"),m.input_cache.index)&&s.includes('EXPECTED_MANIFEST = "'+H(load("SpatialHosted_Manifest")).git_blob+'"'));
+test("original_artifact_pins",()=>m.donor.artifact.id===18135378743&&m.donor.artifact.expired===false&&m.donor.artifact.digest==="sha256:df150f37f6ca233a84aafedd48ea18c35387f7d424ddf8a9b87479a1c975edbd"&&m.donor.artifact.workflow_run.head_sha===m.donor.source_commit);
+test("supplemental_objects_and_available_cache_members_guarded",()=>m.providers.slice(1).every(p=>p.object.artifact_path==="objects/lib/lean/"+p.module.replaceAll(".","/")+".olean")&&s.includes('require_identity(actual, accepted[kind], "original supplemental object")')&&s.includes('require_identity(actual, original_sums[pin["artifact_path"]], "original supplemental object checksum")')&&s.includes('require_identity(actual, accepted[kind], "original supplemental " + kind)'));
+const bm=JSON.parse(load("CompactFallback_TemplateManifest").body);
+test("checker_runtime_limits_axioms_unchanged",()=>eq(m.checker.executable,bm.checker.executable)&&eq(m.runtime_pins,bm.runtime_pins)&&eq(m.limits,bm.limits)&&eq(m.allowed_axioms,bm.allowed_axioms)&&m.toolchain===bm.toolchain);
+test("three_driver_commands_and_caps_unchanged",()=>rows[2].body.includes('run("compile",[str(lean),"--trust=1","-j1","-DElab.async=false","-DwarningAsError=true"')&&rows[2].body.includes('run("official-replay",[str(checker),"--verbose",m["module"]])')&&rows[2].body.includes('run("imported-full-audit",[str(lean),"--trust=1","-j1","-DElab.async=false","-DwarningAsError=true"')&&rows[2].body.includes("p.wait(timeout=210)")&&rows[2].body.includes("(180,180)")&&rows[2].body.includes("(8589934592,8589934592)'));
+test("workflow_permissions_concurrency_authentication_donor_literal",()=>w.slice(w.indexOf("permissions:"),w.indexOf("jobs:"))===wb.slice(wb.indexOf("permissions:"),wb.indexOf("jobs:"))&&w.includes('artifact-ids: "18135378743"')&&w.includes('run-id: "52501904599"')&&w.includes("github-token: "+String.fromCharCode(36)+"{{ github.token }}")&&w.includes("P196_BLOB_TOKEN: "+String.fromCharCode(36)+"{{ github.token }}")&&w.includes("persist-credentials: false"));
+test("workflow_three_exact_hashes",()=>["Runner","Manifest","CacheIndex"].every(k=>w.includes(H(load("SpatialHosted_"+k)).git_blob)));
+test("distinct_spatial_workflow_and_evidence",()=>w.includes("neutral-flat-spatial-hosted/NeutralFlatSpatialHosted.py")&&w.includes("p196-neutral-flat-spatial-evidence")&&!w.includes("foundation-only-dual-nine"));
+test("read_only_api_and_secret_removal",()=>block(s,"api_json")===block(b,"api_json")&&s.includes('if method != "GET"')&&s.includes('if "TOKEN" not in key')&&!/print\([^\n]*token/i.test(s));
+test("unknown_g7_and_suppressed_accepted_targets_unselected",()=>m.previous_local_attempt.unrelated_unknown_attempt.status==="UNKNOWN_AFTER_TRANSPORT_DISCONNECT"&&m.previous_local_attempt.unrelated_unknown_attempt.repeated_by_this_selection===false&&m.previous_local_attempt.suppressed_accepted_targets.length===2&&m.target.module==="P196.Direct196Nongrowth.Earlier000NeutralFlatSpatial");
+test("zero_execution_preparation_and_exact_base",()=>m.preparation.parser_calls===0&&m.preparation.native_calls===0&&m.preparation.activation===0&&m.preparation.ref_mutations===0&&m.preparation.base_commit==="d66229988c3959367bc0b2c2032ca879e179b16b");
+return {schema:"p196.spatial-hosted-first-source-comparison.v1",checks,passed:checks.filter(x=>x.pass).length,total:checks.length,selected:{runner:load("SpatialHosted_RunnerRecord"),manifest:load("SpatialHosted_ManifestRecord"),workflow:load("SpatialHosted_WorkflowRecord"),cache:load("SpatialHosted_CacheIndexRecord")},intent:load("SpatialHosted_IntentRecord"),mode:"SOURCE_DATA_COMPARISON_ONLY",parser_calls:0,native_calls:0,controller_calls:0,downloads:0,activation:0,qualification:"Root's journal remains the authority for absence of a prior target attempt. No historical full audit is assigned to the TenNineThirdScalar source/object-only row. No performance benefit or P196 closure is inferred."};
+}
+
