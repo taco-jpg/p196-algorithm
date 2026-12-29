@@ -2,6 +2,20 @@
 
 Research checkpoint against main `24312e308a8bac32b6d3105f1531c98e688690c3`. These source copies are outside the active build. P196 remains open.
 
+## Strongest global criterion
+
+In `P196/MassRecords/Arithmetic.lean.txt`, `conjecture_iff_mass_gap` proves exactly
+
+```lean
+Decimal196Conjecture ↔ ∀ t, 100 ≤ t → mass (t+1) + 9 ≤ 2 * mass t
+```
+
+Here `mass t` is the ordinary decimal digit sum of the literal iterate of 196. The equivalent disproof criterion `not_conjecture_iff_doubling` is the existence of even one exact digit-sum doubling at a source t ≥ 100. No such doubling is exhibited. The infinite inequality is open.
+
+The accepted exceptional-pair bound `Fusion196.Incoming.exceptional_next_four` implies that a palindrome produced by overflow forces the next two successive digit sums to double. The orbit continues through a hit. Every ordinary doubling directly gives a palindrome, so the extra exceptional-ratio test can be removed from the **all-time** criterion. `conjecture_iff_arithmetic_records` therefore retains only tests 1 and 2 below. This does not exclude overflow as the first hit. Looking only at a finite prefix without a further transition would lose the exceptional case on its last step.
+
+If an exceptional hit occurs at t+1 before the next strict record u, `exceptional_record_delay` forces u ≥ t+3 and identifies equality exactly by 16S(t) > 11B. Here t < u and B is the record before u.
+
 ## Exact test at one ordinary step
 
 In `P196/MassRecords/Ratio.lean.txt`, `palindrome_iff_mass_clear` takes any canonical positive n, width L and actual digit row d. Let S be its digit sum, T the digit sum after one reverse-and-add, and q the full row of mirrored sums. A palindrome is reached in that step exactly if either
@@ -23,15 +37,17 @@ Every source belongs to a unique half-open window [r,u). `window_cover`, `window
 2. For interior steps t ≥ 100, prove S(t+1)+9 ≤ 2S(t) only if 2S(t) ≤ B. Above this threshold doubling would set a new record.
 3. For interior steps t ≥ 100 with 11S(t+1) = 4S(t), exhibit a coefficient 10 or an adjacent (a,9), a ≥ 11, in every canonical presentation of the actual source.
 
-The theorem `jump_forces_hit` gives a direct disproof route. Any consecutive record jump with S(u)+9 > 2B forces a palindrome at that very u, even without first-hit assumptions. No such jump is exhibited. No one of the three all-window bounds is asserted here.
+The theorem `jump_forces_hit` gives a direct disproof route. Any consecutive record jump with S(u)+9 > 2B forces a palindrome at that very u, even without first-hit assumptions. No such jump is exhibited. No one of the three all-window bounds is asserted here. Arithmetic uses only the first two, globally.
 
 ## Verification and recovery
 
-The only external project dependency is `P196.Foundations.LychrelDigitSums`, unchanged source SHA256 ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57, accepted object a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4. It was imported read-only. The original object Git blob is 63f80c5d3211e3835241337b7622593246519fb3. No prior proof was replayed. Each new module uses Lean 4.19.0, one thread, strict warnings, a 4 GiB address-space cap and 240 CPU seconds per stage. The imported audit checks exact applications and prints the endpoint axioms. Standard axiom union is propext, Classical.choice and Quot.sound. No custom axioms.
+The first two modules use only `P196.Foundations.LychrelDigitSums`, unchanged source SHA256 ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57, accepted object a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4. It was imported read-only. The original object Git blob is 63f80c5d3211e3835241337b7622593246519fb3. No prior proof was replayed. Each new module uses Lean 4.19.0, one thread, strict warnings, a 4 GiB address-space cap and 240 CPU seconds per stage. The imported audit checks exact applications and prints the endpoint axioms. Standard axiom union is propext, Classical.choice and Quot.sound. No custom axioms.
 
 * Ratio passed all stages in `logs/Ratio-03`. The first attempt had a provider search-path failure. The second used two syntactic forms for the carry index in the base case of the induction. Both failures and their source snapshots are retained.
 
 * Windows passed all stages in `logs/Windows-01`. The imported Ratio object was reused unchanged. Its source and object hashes are in the preceding receipt. The global theorem and jump criterion use propext, Classical.choice and Quot.sound.
+
+* Arithmetic passed all stages in `logs/Arithmetic-02` after the retained field-notation failure in 01. It adds the unchanged [LowSafety provider at 2ad0ace6](https://github.com/taco-jpg/p196-algorithm/tree/2ad0ace66bc236a9481a8fe637a59337a1771cf8/research/checkpoints/incoming-alias-196), source 1ffce7048c35be67a2fce4bb7e70b3f1f87042accc0bf77b0d23f7d811612952, object fbc687fdef9f85406f59805f71f8d81295aecd6abbc41ed396b91f2dbcf1e9d9, with its original TerminalSaturation.Least closure. Use that checkpoint's object and dependency receipts before importing Arithmetic. The accepted Ratio and Windows objects were unchanged. Six global theorems use the standard axiom union. The local two-doubling theorem uses only propext and Quot.sound.
 
 Run from a scratch directory with the accepted Foundation object in `P196/Foundations`, the pinned compiler and official lean4checker on PATH and LEAN_PATH set to the scratch directory. Restore the .lean.txt files as .lean with the same relative paths. For each module NAME in order, the commands are
 
