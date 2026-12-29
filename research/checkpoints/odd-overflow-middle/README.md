@@ -75,3 +75,8 @@ The second case follows because an earlier growing output cannot have outer coef
 The extra providers are [BinaryOrbit and BinaryFrontier](https://github.com/taco-jpg/p196-algorithm/tree/4042e0ea190d9470201d4530478916e248465f96/research/checkpoints/direct196-overflow-binary-code/P196/Direct196Overflow) from PR521 and original main PrefixObstruction. The proof uses BinaryCore.previous_zero, CarryPartition.actual196_profile, representation_next and DecimalPrefixObstruction.canonical_columns_agree. With OddProfile and OddProfileCut in place, run `python3 verify.py OddProfileOrbit`. The original successful run used an external single-module advisory lock.
 
 The result is necessary. It gives no guarantee that an actual hit occurs, that this central pattern must occur at a hit, or that either remaining width case is reachable. No all-time branch is closed.
+
+
+## Separate unfinished construction
+
+[Free odd T240 centre](free-odd/README.md) is a source-only handoff. It has no checked endpoint. It is independent of the five accepted local audits above.
