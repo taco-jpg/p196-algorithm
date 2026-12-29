@@ -1,0 +1,1 @@
+PARTIAL four exact disjoint support modules/six endpoints. H23B2 original16 resource-failed source replaced by two disjoint indexed8 gates, C23/24 independent64. 144 further old nodes ×2, cumulative3136/4204 nodes (6272/8408 node-parities). Strict source/identical official replay/fresh permitted axiom audit all zero. No complete HCParityCover yet.
