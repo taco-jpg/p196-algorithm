@@ -1,0 +1,79 @@
+{
+  "schema": "p196-238diag1-source-only-resource-tightening-v1",
+  "status": "DISABLED_REQUIRES_CURRENT_INDEPENDENT_RESOURCE_DELTA_REVIEW",
+  "baseline_limits": {
+    "memory_bytes": 8589934592,
+    "cpu_seconds": 600,
+    "wall_seconds": 600,
+    "stack_bytes": 67108864,
+    "output_file_bytes": 67108864,
+    "tooling_file_bytes": 536870912,
+    "cpu_count": 1
+  },
+  "source_stage_limits": {
+    "cpu_seconds": 120,
+    "wall_seconds": 120
+  },
+  "tooling_limits": {
+    "memory_bytes": 8589934592,
+    "cpu_seconds": 600,
+    "wall_seconds": 600,
+    "stack_bytes": 67108864,
+    "output_file_bytes": 67108864,
+    "tooling_file_bytes": 536870912,
+    "cpu_count": 1
+  },
+  "memory_stack_output_affinity_unchanged": true,
+  "wrapper_budget_seconds": 750,
+  "final_reserve_seconds": 30,
+  "outer_job_minutes": 14,
+  "outer_step_minutes": 13,
+  "source_role": "leaf",
+  "runner_groups": [
+    {
+      "kind": "resource_only",
+      "name": "separate source-only limit constant",
+      "before": "RUNNER_BUDGET_NS = 750 * 10**9",
+      "after": "DIAGNOSTIC_SOURCE_LIMITS = {\"cpu_seconds\": 120, \"wall_seconds\": 120}\nRUNNER_BUDGET_NS = 750 * 10**9",
+      "occurrences": 1
+    },
+    {
+      "kind": "resource_only",
+      "name": "source-role selection and effective wall",
+      "before": "        wall_ns = min(LIMITS[\"wall_seconds\"] * 10**9, available)",
+      "after": "        stage_limits = ({**LIMITS, **DIAGNOSTIC_SOURCE_LIMITS} if role == \"leaf\" else LIMITS)\n        wall_ns = min(stage_limits[\"wall_seconds\"] * 10**9, available)",
+      "occurrences": 1
+    },
+    {
+      "kind": "resource_only",
+      "name": "receipt exact per-stage limit",
+      "before": "            \"effective_limits\": {**LIMITS, \"wall_seconds\": seconds(wall_ns)},",
+      "after": "            \"effective_limits\": {**stage_limits, \"wall_seconds\": seconds(wall_ns)},",
+      "occurrences": 1
+    },
+    {
+      "kind": "resource_only",
+      "name": "actual role-specific CPU enforcement",
+      "before": "            resource.setrlimit(resource.RLIMIT_CPU, (600, 600))",
+      "after": "            resource.setrlimit(resource.RLIMIT_CPU, (stage_limits[\"cpu_seconds\"], stage_limits[\"cpu_seconds\"]))",
+      "occurrences": 1
+    },
+    {
+      "kind": "resource_only",
+      "name": "post-exit role-specific measured CPU rejection",
+      "before": "                row[\"measured_cpu_overrun\"] = usage.ru_utime + usage.ru_stime > 600",
+      "after": "                row[\"measured_cpu_overrun\"] = usage.ru_utime + usage.ru_stime > stage_limits[\"cpu_seconds\"]",
+      "occurrences": 1
+    },
+    {
+      "kind": "resource_only",
+      "name": "fresh activation must bind source-stage limits",
+      "before": "    require(activation[\"limits\"] == LIMITS and activation[\"runner_budget_seconds\"] == 750,",
+      "after": "    require(activation.get(\"source_stage_limits\") == DIAGNOSTIC_SOURCE_LIMITS,\n            \"Diagnostic source-stage limits changed\")\n    require(activation[\"limits\"] == LIMITS and activation[\"runner_budget_seconds\"] == 750,",
+      "occurrences": 1
+    }
+  ],
+  "limits_apply_to_entire_source_stage_including_imports": true,
+  "per_declaration_budget_claimed": false,
+  "qualification": "This explicitly tightens only the diagnostic source-stage CPU and wall allowance from600 to120. Tooling retains600, cumulative wrapper750 and final-reserve30. The first unfinished declaration at this cutoff is a progress observation for this diagnostic, not proved localization of original238 or proof that an individual declaration itself consumed120 seconds. No marked object is admitted or reusable."
+}
