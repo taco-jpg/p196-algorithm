@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Two measured tactic repairs and three uninvoked sources; accepted providers restored only."""
+"""Five uninvoked research sources; 190 accepted providers restored without replay."""
 import base64, gzip, hashlib, json, os, re, resource, shutil, signal
 import subprocess, sys, tarfile, time, traceback, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 REPO="taco-jpg/p196-algorithm"
 BRANCH="research/494839-cp126-source-progress"
 WORKFLOW="research-494839-native311-once.yml"
-TARGETS=["3412432e704fb7d8960570de90c00c5dfbbaa258","f0a948930c6a2f166d46c8c3259a6b00701e20cb","36742512c3140648e445731f8b1928743496cb69","f54e8c045f0071640839960e753e2d26bbdbd51a","ecf3222d9d6b9a8a5373f98884961653ccba3303"]
+TARGETS=["b5b89bbc2aac8fb3e63c6f4ae686b7a2ef7b7903","2f93395f1ef77cc0a0549e1444b5d19883f7e0b2","8742b631aa6a03db0aa280326859cb08b8b807a7","ca880478bd32a39c147373211af78f3860a397ac","742d90964131a4c2a9325bd3c6727cc40429b631"]
 HERE=Path(__file__).resolve().parent
 OUT=Path(os.environ["RUNNER_TEMP"])/"p196-native311-originals"
 OUT.mkdir(parents=True,exist_ok=False)
@@ -61,7 +61,7 @@ def guard(raw,activation):
     require(activation.get("target_git_blobs")==TARGETS,"Activation targets")
     require(activation.get("manifest_sha256")==sha(raw),"Activation manifest")
     require(activation.get("root_authorized_original") is True,"Root activation")
-    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE07_CORE","Inactive")
+    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE09_PATH_REPAIR","Inactive")
     head=git("rev-parse","HEAD")
     require(head==os.environ["GITHUB_SHA"],"Checkout identity")
     require(git("show","-s","--format=%P",head).split()==[activation["expected_plan_parent"]],"Parent")
@@ -69,25 +69,40 @@ def guard(raw,activation):
     changed=git("diff-tree","--no-commit-id","--name-only","-r",head).splitlines()
     require(changed==[str((HERE/"ACTIVATE.json").relative_to(root))],"Only activation may change")
     runs=api(API+"/actions/workflows/"+WORKFLOW+"/runs?branch="+urllib.parse.quote(BRANCH,safe="")+"&per_page=100")
-    previous_id=52454353619
-    require(activation.get("previous_original_run")==previous_id,"Frozen native06")
-    require(runs.get("total_count")==7,"Unexpected prior/concurrent run")
-    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
+    previous_id=52455611212
+    require(activation.get("previous_original_run")==previous_id,"Frozen native07")
+    require(runs.get("total_count")==9,"Unexpected prior/concurrent run")
+    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52456871301,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
+    failed_id=52456871301
+    require(activation.get("previous_controller_run")==failed_id,"Frozen pre-entry failure")
+    failed=api(API+"/actions/runs/"+str(failed_id))
+    require(failed["status"]=="completed" and failed["conclusion"]=="failure" and failed["run_attempt"]==1,"Controller failure terminal")
+    require(failed["head_sha"]=="8044b9a3625dfa1bbff7cc04a850f64e37efda9f","Failed stage identity")
+    with request(API+"/actions/jobs/162276135768/logs",True) as stream: failed_log=stream.read(1000000)
+    require(blobsha(failed_log)=="840ba3efe15a06718b6dac6f723eabfbcda31721","Pre-entry original log identity")
+    import zlib
+    failed_records=[json.loads(line.split("P196_CLOUD_CHUNK ",1)[1]) for line in failed_log.decode("utf-8").splitlines() if "P196_CLOUD_CHUNK " in line]
+    require(len(failed_records)==1 and failed_records[0]["path"]=="CONTROLLER_FAILURE.json" and failed_records[0]["index"]==0,"Only original failure record")
+    failed_raw=zlib.decompress(base64.b64decode(failed_records[0]["data"],validate=True))
+    require(blobsha(failed_raw)=="f4c55e59366d5653d58e32458a4f3c6094f87ae6","Pre-entry original failure identity")
+    failed_record=json.loads(failed_raw)
+    require(failed_record["consumed_sources"]==[] and failed_record["message"]=="Only the five frozen subjects","No mathematical source consumed")
+    (OUT/"PREVIOUS_PREENTRY_FAILURE.json").write_bytes(failed_raw)
     previous=api(API+"/actions/runs/"+str(previous_id))
-    require(previous["status"]=="completed" and previous["conclusion"]=="failure" and previous["run_attempt"]==1,"Previous terminal outcome")
-    require(previous["head_sha"]=="a6132ba395456922da1cc1ba80a4711fa5c57b37","Previous source identity")
-    with request(API+"/actions/jobs/162267812995/logs",True) as stream: previous_log=stream.read(8000000)
-    require(blobsha(previous_log)=="61c77bddca68620d89aa136fc7779de4dafc8ab3","Previous original log identity")
+    require(previous["status"]=="completed" and previous["conclusion"]=="success" and previous["run_attempt"]==1,"Previous terminal outcome")
+    require(previous["head_sha"]=="74e3cb5b389a9bda9e747908c3bb361a1f09d6b1","Previous source identity")
+    with request(API+"/actions/jobs/162271987746/logs",True) as stream: previous_log=stream.read(8000000)
+    require(blobsha(previous_log)=="bf9a6424886beea7a2dedb5fa8fbb407a0e5e5a4","Previous original log identity")
     import zlib
     records=[json.loads(line.split("P196_CLOUD_CHUNK ",1)[1]) for line in previous_log.decode("utf-8").splitlines() if "P196_CLOUD_CHUNK " in line]
     chunks=[r for r in records if r["path"]=="BATCH_RECEIPT.json"]
-    require(len(chunks)==1 and chunks[0]["index"]==0,"Native06 original batch record")
+    require(len(chunks)==1 and chunks[0]["index"]==0,"Native07 original batch record")
     batch_raw=zlib.decompress(base64.b64decode(chunks[0]["data"],validate=True))
-    require(blobsha(batch_raw)=="84456b59aecc476ab89c75de43e3cc5c0776912e","Native06 receipt identity")
+    require(blobsha(batch_raw)=="258b9500c58537cff3eb34265c2439399e916fda","Native07 receipt identity")
     batch=json.loads(batch_raw)
-    require(batch["uninvoked"]==["36742512c3140648e445731f8b1928743496cb69"],"Exact uninvoked dependent")
-    require([x["source"]["git_blob"] for x in batch["results"]]==["7ddd4fc929ed7309262ac079d2c7dfea7b0dfe22","2046322b7bf61fea942c3eb1708ad9fb1a2b6f66","11b33849fe87250e48bdef1d055078a501912faf","e174bb8262c53113f4a19c503fa04a664c6701c4","b895fde785093b85c887f9c5193980dc5787609f","e148ef71efac8c41b2fc9f6a63445cbaef64fb88","9b295dbeb6e21691d75c19127b8f0728cbfc2385","b3afda6e6904fab5a1e6d0085269217b93e6c8fd","5d0389ba09f73252d45305766c0f124fb99e8965","2a9e8831ceb731be82177246a0451d4878e16552"],"Complete consumed identities")
-    require([x["status"] for x in batch["results"]]==["PASS","REJECTED","PASS","PASS","PASS","REJECTED","PASS","PASS","PASS","PASS"],"Exact original outcomes")
+    require(batch["uninvoked"]==[],"Complete previous invocation")
+    require([x["source"]["git_blob"] for x in batch["results"]]==["3412432e704fb7d8960570de90c00c5dfbbaa258","f0a948930c6a2f166d46c8c3259a6b00701e20cb","36742512c3140648e445731f8b1928743496cb69","f54e8c045f0071640839960e753e2d26bbdbd51a","ecf3222d9d6b9a8a5373f98884961653ccba3303"],"Complete consumed identities")
+    require([x["status"] for x in batch["results"]]==["PASS"]*5,"Exact original outcomes")
     require(all(x["source"]["git_blob"] not in TARGETS for x in batch["results"]),"No consumed source repeated")
     (OUT/"PREVIOUS_ORIGINAL_BATCH.json").write_bytes(batch_raw)
     save(OUT/"AUTHORIZATION.json",{"owner":"/root","targets":TARGETS,"head":head,
@@ -366,7 +381,7 @@ def main():
     raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)
     require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the five frozen subjects")
     require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},"Unchanged limits")
-    require(m["provider_count"]==62,"Frozen accepted cone")
+    require(m["provider_count"]==190,"Frozen accepted cone")
     require(len(TARGETS)==5 and len(set(TARGETS))==5,"Unique source identities")
     planned={r["module"] for r in m["providers"]}
     require(not set(TARGETS)&{r["source"]["git_blob"] for r in m["providers"]},"No accepted source reentry")
