@@ -1,4 +1,4 @@
-name: Root190 original Assembly imported display
+name: Root190 pinned native continuation
 on:
   push:
     branches: [research/e8-prefix-certificate-recovery-continuation86]
@@ -9,7 +9,7 @@ permissions:
   contents: write
   issues: write
 concurrency:
-  group: e8-root190-assembly-display-exclusive
+  group: e8-root190-d5-repair051264-exclusive
   cancel-in-progress: false
 jobs:
   native:
@@ -18,12 +18,12 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        cohort: [assemblydisplay]
+        cohort: [repair51264]
     runs-on: ubuntu-24.04
     timeout-minutes: 245
     env:
       P196_ROOT: /tmp/p196-root190-${{ matrix.cohort }}
-      P196_PLAN_SHA256: 'c162da5fce7fe447c6863dbab08d67318f6dad3f65a1124210b5d958c8e3c737'
+      P196_PLAN_SHA256: '9ed0c6545454bef6ae43cb31fb3f5e9a1b92462f628ba670edc50d857bb24571'
       PYTHONDONTWRITEBYTECODE: '1'
       LEAN_NUM_THREADS: '1'
     steps:
@@ -43,8 +43,8 @@ jobs:
           
           REPO="taco-jpg/p196-algorithm"
           API="https://api.github.com/repos/"+REPO
-          CONTROL_NAMES=("plan.json","controller.py","gate.py","assembly_display.py")
-          CONTROL_PINS_JSON=r'''{"plan.json":{"git_blob_sha":"54cf721d242e6bb848d3ce6ff837f971d009388a","bytes":7179,"sha256":"c162da5fce7fe447c6863dbab08d67318f6dad3f65a1124210b5d958c8e3c737"},"controller.py":{"git_blob_sha":"6e916ea9f2aeae9d6df65df52296305e19824257","bytes":30173,"sha256":"dac835eea0671e3175847eb2be9495b6f44b27861373911794cdad6c3554e9d9"},"gate.py":{"git_blob_sha":"3bdff07b64b33662da2bb5067215b6c1129c69ce","bytes":8772,"sha256":"56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b"},"assembly_display.py":{"git_blob_sha":"feb5ad5f81bf950d7f9c44dd3ef6715e646f1612","bytes":10437,"sha256":"28a2c22218ff8b0c36db2cb5e4b0b3eb37d5ba30f9cbf3cdd7f98c7a4a8349cb"}}'''
+          CONTROL_NAMES=("plan.json","controller.py","gate.py")
+          CONTROL_PINS_JSON=r'''{"plan.json":{"git_blob_sha":"cbc2047cb1a5553ef8c06cc6768d27d0ae9acecc","bytes":21690,"sha256":"9ed0c6545454bef6ae43cb31fb3f5e9a1b92462f628ba670edc50d857bb24571"},"controller.py":{"git_blob_sha":"6e916ea9f2aeae9d6df65df52296305e19824257","bytes":30173,"sha256":"dac835eea0671e3175847eb2be9495b6f44b27861373911794cdad6c3554e9d9"},"gate.py":{"git_blob_sha":"3bdff07b64b33662da2bb5067215b6c1129c69ce","bytes":8772,"sha256":"56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b"}}'''
           API_RESPONSE_CAP=1048576
           MAX_BLOB=API_RESPONSE_CAP//2
           STARTUP_MAX_WAIT=3600
@@ -214,7 +214,7 @@ jobs:
                   assert isinstance(p["git_blob_sha"],str) and re.fullmatch(r"[0-9a-f]{40}",p["git_blob_sha"])
                   assert isinstance(p["sha256"],str) and re.fullmatch(r"[0-9a-f]{64}",p["sha256"])
                   assert type(p["bytes"]) is int and 0<p["bytes"]<=API_RESPONSE_CAP
-              assert len({pins[name]["git_blob_sha"] for name in CONTROL_NAMES})==4
+              assert len({pins[name]["git_blob_sha"] for name in CONTROL_NAMES})==3
           
           def bootstrap():
               global ROOT,TOKEN,time,PRIMARY_QUOTA_MAX_WAIT
@@ -309,120 +309,31 @@ jobs:
         run: |
           set -euo pipefail
           python3 "$P196_ROOT/controls/controller.py" prepare --root "$P196_ROOT" --plan "$P196_ROOT/controls/plan.json" --group "${{ matrix.cohort }}"
-      - name: Display expanded type from the original Assembly object
-        id: display
+      - name: Verify and publish each new module
+        id: gate
         timeout-minutes: 90
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          python3 "$P196_ROOT/controls/assembly_display.py" --plan "$P196_ROOT/controls/plan.json" --plan-sha256 "$P196_PLAN_SHA256" --cpu-index 0
-      - name: Preserve exact import-only terminal evidence
+          python3 "$P196_ROOT/controls/controller.py" run --root "$P196_ROOT" --plan "$P196_ROOT/controls/plan.json" --group "${{ matrix.cohort }}"
+      - name: Preserve exact terminal status
         if: always() && steps.controls.outcome == 'success'
         id: preserve
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
-          P196_CONTROL_OUTCOME: ${{ steps.controls.outcome }}
-          P196_PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
-          P196_DISPLAY_OUTCOME: ${{ steps.display.outcome }}
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          #!/usr/bin/env python3
-          """Publish one original-object display receipt; never dispatch a proof gate."""
-          from pathlib import Path
-          import ast,hashlib,json,os
-          
-          def preserve_display():
-              root=Path(os.environ["P196_ROOT"])
-              assert root==Path("/tmp/p196-root190-assemblydisplay")
-              plan_raw=(root/"controls/plan.json").read_bytes()
-              assert hashlib.sha256(plan_raw).hexdigest()==os.environ["P196_PLAN_SHA256"]=="c162da5fce7fe447c6863dbab08d67318f6dad3f65a1124210b5d958c8e3c737"
-              plan=json.loads(plan_raw)
-              assert plan["execution_mode"]=="ORIGINAL_ASSEMBLY_SAME_OBJECT_IMPORT_ONLY"
-              assert list(plan["groups"])==["assemblydisplay"] and len(plan["groups"]["assemblydisplay"])==1
-              assert os.environ["GITHUB_REPOSITORY"]==plan["repository"]=="taco-jpg/p196-algorithm"
-              assert os.environ["GITHUB_REF"]=="refs/heads/"+plan["branch"]
-              assert os.environ["GITHUB_RUN_ATTEMPT"]=="1" and os.environ["GITHUB_RUN_ID"].isdigit()
-              spec=plan["display_audit"]
-              controller_raw=(root/"controls/controller.py").read_bytes()
-              assert len(controller_raw)==30173
-              assert hashlib.sha256(controller_raw).hexdigest()==plan["controller"]["sha256"]=="dac835eea0671e3175847eb2be9495b6f44b27861373911794cdad6c3554e9d9"
-              controller=controller_raw.decode("utf-8")
-              marker="parser=argparse.ArgumentParser()"
-              assert controller.count(marker)==1
-              prefix=controller.split(marker)[0]
-              namespace={"__name__":"p196_import_display_publication","__file__":str(root/"controls/controller.py")}
-              exec(compile(prefix,"exact-controller08-publication-helpers","exec"),namespace)
-              namespace.update(ROOT=root,PLAN_RAW=plan_raw,PLAN=plan,GROUP="assemblydisplay")
-              parsed=ast.parse(controller)
-              selected=("publish","common_paths","all_diagnostics","publish_or_retain")
-              for name in selected:
-                  found=[n for n in parsed.body if isinstance(n,ast.FunctionDef) and n.name==name]
-                  assert len(found)==1
-                  exec(compile(ast.Module(body=found,type_ignores=[]),"exact-controller08-"+name,"exec"),namespace)
-              assert not any(name in namespace for name in ("prepare","run","cleanup_module"))
-              result_path=root/"evidence/AssemblyProofDisplay/importonly01/RESULT.json"
-              result=None
-              if result_path.exists():
-                  result=json.loads(result_path.read_text())
-                  assert result["schema"]=="p196.original-assembly.proof-display-import.v1"
-                  assert result["module"]==spec["module"] and result["endpoint"]==spec["endpoint"]
-                  assert result["original_source"]==spec["original_source"] and result["original_object"]==spec["original_object"]
-                  assert result["plan_sha256"]==os.environ["P196_PLAN_SHA256"]
-                  assert result["audit_source"]==spec["source_pin"]
-                  assert result["accepted_provider_recompilations"]==result["Assembly_recompilations"]==result["official_kernel_replays"]==0
-                  assert result["new_mathematical_endpoints"]==result["new_finite_index_credit"]==0
-                  assert result["status"] in ("STARTED_DISPLAY_ONLY","PASS_SAME_ORIGINAL_OBJECT_EXPANDED_IMPORTED_TYPE","DISPLAY_AUDIT_FAILED_NO_MATHEMATICAL_RECLASSIFICATION")
-                  if result["status"]=="PASS_SAME_ORIGINAL_OBJECT_EXPANDED_IMPORTED_TYPE":
-                      assert len(result["stages"])==1 and result["stages"][0]["stage"]=="expanded-imported-type"
-                      assert result["stages"][0]["status"]=="PASS" and result["stages"][0]["exit_code"]==0
-                      assert result["checks"] and all(v is True for v in result["checks"].values())
-                      assert " ".join(result["complete_imported_type"].split())==" ".join(spec["expected_expanded_type"].split())
-              outcomes={}
-              for name in ("CONTROL","PREPARE","DISPLAY"):
-                  value=os.environ.get("P196_"+name+"_OUTCOME","")
-                  assert value in ("success","failure","cancelled","skipped")
-                  outcomes[name.lower()]=value
-              status=result["status"] if result is not None else "NO_IMPORT_DISPLAY_RESULT_NO_MATHEMATICAL_RECLASSIFICATION"
-              terminal={
-                  "schema":"p196.original-assembly.import-display-terminal.v1",
-                  "status":status,"group":"assemblydisplay","action_outcomes":outcomes,
-                  "original_source":spec["original_source"],"original_object":spec["original_object"],
-                  "prior_native_outcome":"ORIGINAL_STRICT_SAME_OBJECT_REPLAY_AXIOMS_VERIFIED",
-                  "original_native_audit":spec["original_native_audit"],
-                  "display_result_relative":None if result is None else result_path.relative_to(root).as_posix(),
-                  "new_mathematical_endpoints":0,"new_finite_index_credit":0,
-                  "accepted_provider_recompilations":0,"Assembly_recompilations":0,"official_kernel_replays":0,
-                  "P196":"UNRESOLVED"
-              }
-              namespace["save"](root/"DISPLAY_TERMINAL.json",terminal)
-              rows=[]
-              if result is not None:
-                  rows=[{"module":spec["module"],"source_pin":spec["original_source"],"endpoints":[],
-                         "display_endpoint":spec["endpoint"],"status":status,"new_mathematical_endpoints":0,
-                         "original_object":spec["original_object"]}]
-              summary={"group":"assemblydisplay","complete":True,"results":rows,"display_status":status,
-                       "interpretation":"Display-only verification of one existing object; zero new theorem or finite-range credit.",
-                       "old_compile":0,"old_replay":0,"new_mathematical_endpoints":0,"new_finite_index_credit":0}
-              namespace["save"](root/"SUMMARY.json",summary)
-              paths=namespace["all_diagnostics"]()
-              paths.extend(root/name for name in ("DISPLAY_TERMINAL.json","RESTORE_PLAN.json","BOOTSTRAP_START.json","BOOTSTRAP_FAILURE.json","controls/assembly_display.py"))
-              paths=[p for p in paths if p.is_file()]
-              assert all(p.suffix not in (".olean",".ilean") for p in paths)
-              if not namespace["publish_or_retain"]("display-terminal",paths,summary,set()):
-                  raise SystemExit(1)
-          
-          if __name__=="__main__":
-              preserve_display()
-          PY
+          python3 "$P196_ROOT/controls/controller.py" failure --root "$P196_ROOT" --plan "$P196_ROOT/controls/plan.json" --group "${{ matrix.cohort }}"
       - name: Retain complete new evidence backup
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         timeout-minutes: 3
         with:
-          name: root190-import-display-${{ matrix.cohort }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: root190-native-${{ matrix.cohort }}-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: error
           retention-days: 90
           compression-level: 1
