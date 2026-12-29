@@ -1,0 +1,68 @@
+import LiteralCenterEpisodeCounts
+namespace Fusion196.LiteralCenterEpisodeFee
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralCenterOpenBudget Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralCenterOverlap Fusion196.LiteralCenterOverlapBudget Fusion196.LiteralCenterStrictWindow Fusion196.LiteralCenterEpisodeCounts Fusion196.LiteralTerminalGapBudget Native610.OppositeVirtual
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Every nonfinal complete positive center charge episode pays at least
+one extra unit in the actual loss-plus-overlap ledger. A strict episode
+pays internally; an equality episode pays the genuinely distinct
+following zero→zero bad terminal edge. The proof cuts at zero-charge
+phases and never allocates the extra edge to a second episode. The sole
++1 is the allowance for the final episode, which may end at the last
+observation. Original finite physical windows only. -/
+theorem closed_episode_fee (o : Bool) (row : Row) (t K : Nat)
+    (hstart : charge o row t=0) (hend : charge o row (t+K)=0) :
+    chargeTotal o row t K+startsTotal o row t K≤lossTotal row t K+overlapTotal o row t K+1 := by
+  induction K using Nat.strongRecOn generalizing t with
+  | ind K ih =>
+    by_cases hK : K=0
+    · subst K
+      simp [chargeTotal,startsTotal,lossTotal,overlapTotal,timeSum,coincidence,hstart]
+    let e (d : Nat):=charge o row (t+d)
+    by_cases hz : e 1=0
+    · have hz' : charge o row (t+1)=0 := hz
+      have htail : charge o row (t+1+(K-1))=0 := by
+        rw [show t+1+(K-1)=t+K by omega];exact hend
+      have hrem:=ih (K-1) (by omega) (t+1) hz' htail
+      have hct : chargeTotal o row t 1=0 := by simp [chargeTotal,timeSum,hstart,hz']
+      have hst:=zero_edge_starts_zero o row t hstart hz'
+      have hlocal : chargeTotal o row t 1+startsTotal o row t 1≤lossTotal row t 1+overlapTotal o row t 1 := by omega
+      have hh:=count_stitch o row t 1 (K-1) hz' hlocal hrem
+      simpa [show 1+(K-1)=K by omega] using hh
+    · have hh : e (K-1+1)=0 := by rwa [show K-1+1=K by omega]
+      obtain ⟨L,hL,hpost,hpos⟩:=first_zero_exists (fun d=>e (d+1)) (K-1) hh
+      have hLpos : 0<L := by
+        by_cases he : L=0
+        · subst L;exact False.elim (hz hpost)
+        · omega
+      have hcharged (d : Nat) (hd : d<L) : charge o row (t+d+1)=1 := by
+        have hne:=hpos d hd
+        apply charge_nonzero_one
+        simpa [e,Nat.add_assoc] using hne
+      have hpost' : charge o row (t+L+1)=0 := by simpa [e,Nat.add_assoc] using hpost
+      have hs:=complete_starts_one o row t L hLpos hstart hcharged
+      by_cases hfinal : L+1=K
+      · have hb:=overlap_closed_charge_budget o row t K hstart hend
+        change chargeTotal o row t K≤lossTotal row t K+overlapTotal o row t K at hb
+        rw [hfinal] at hs
+        omega
+      · have hx:=episode_strict_or_extended o row t L hLpos hstart hpost' hcharged
+        rcases hx with hstrict|⟨hnext,hstrict⟩
+        · have hlocal : chargeTotal o row t (L+1)+startsTotal o row t (L+1)≤lossTotal row t (L+1)+overlapTotal o row t (L+1) := by omega
+          have hm : charge o row (t+(L+1))=0 := by simpa [Nat.add_assoc] using hpost'
+          have htail : charge o row (t+(L+1)+(K-(L+1)))=0 := by
+            rw [show t+(L+1)+(K-(L+1))=t+K by omega];exact hend
+          have hrem:=ih (K-(L+1)) (by omega) (t+(L+1)) hm htail
+          have hwhole:=count_stitch o row t (L+1) (K-(L+1)) hm hlocal hrem
+          simpa [show L+1+(K-(L+1))=K by omega] using hwhole
+        · have hs2:=extended_starts_one o row t L hLpos hstart hcharged hpost' hnext
+          have hlocal : chargeTotal o row t (L+2)+startsTotal o row t (L+2)≤lossTotal row t (L+2)+overlapTotal o row t (L+2) := by omega
+          have hm : charge o row (t+(L+2))=0 := by simpa [Nat.add_assoc] using hnext
+          have htail : charge o row (t+(L+2)+(K-(L+2)))=0 := by
+            rw [show t+(L+2)+(K-(L+2))=t+K by omega];exact hend
+          have hrem:=ih (K-(L+2)) (by omega) (t+(L+2)) hm htail
+          have hwhole:=count_stitch o row t (L+2) (K-(L+2)) hm hlocal hrem
+          simpa [show L+2+(K-(L+2))=K by omega] using hwhole
+
+end Fusion196.LiteralCenterEpisodeFee

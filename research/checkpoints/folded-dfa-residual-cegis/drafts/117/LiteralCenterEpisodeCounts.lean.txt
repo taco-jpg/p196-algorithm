@@ -1,0 +1,68 @@
+import LiteralCenterStrictWindow
+namespace Fusion196.LiteralCenterEpisodeCounts
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralCenterOpenBudget Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralSuffixCenterHorizon Fusion196.LiteralCenterOverlap Fusion196.LiteralCenterStrictWindow Fusion196.LiteralTerminalGapBudget Native610.OppositeVirtual
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- An actual 0→1 transition of the selected center indicator is the
+unique beginning of a maximal positive episode in a closed window. -/
+def startEdge (o : Bool) (row : Row) (t : Nat) : Nat :=
+  if charge o row t=0∧charge o row (t+1)=1 then 1 else 0
+
+def startsTotal (o : Bool) (row : Row) (t K : Nat) : Nat :=
+  timeSum (fun d=>startEdge o row (t+d)) K
+
+theorem start_split (o : Bool) (row : Row) (t m n : Nat) :
+    startsTotal o row t (m+n)=startsTotal o row t m+startsTotal o row (t+m) n := by
+  unfold startsTotal
+  rw [time_sum_split]
+  simp [Nat.add_assoc]
+
+theorem complete_starts_one (o : Bool) (row : Row) (t L : Nat)
+    (hL : 0<L) (hpre : charge o row t=0)
+    (hpos : ∀ d<L,charge o row (t+d+1)=1) :
+    startsTotal o row t (L+1)=1 := by
+  have hfirst : startEdge o row t=1 := by
+    have h:=hpos 0 hL
+    simp [startEdge,hpre] at h ⊢
+    exact h
+  have hs : timeSum (fun d=>startEdge o row (t+1+d)) L=0 := by
+    have hh:=time_sum_eq_constant (fun d=>startEdge o row (t+1+d)) L 0 (fun d hd=>by
+      have hp:=hpos d hd
+      rw [show t+d+1=t+1+d by omega] at hp
+      simp [startEdge,hp])
+    simpa using hh
+  unfold startsTotal
+  rw [show L+1=1+L by omega,time_sum_split]
+  simp [timeSum,hfirst]
+  simpa [Nat.add_assoc] using hs
+
+theorem zero_edge_starts_zero (o : Bool) (row : Row) (t : Nat)
+    (ha : charge o row t=0) (hb : charge o row (t+1)=0) : startsTotal o row t 1=0 := by
+  simp [startsTotal,timeSum,startEdge,ha,hb]
+
+/-- An extended equality episode still has just its original single
+start: the newly allocated fee edge is zero→zero. -/
+theorem extended_starts_one (o : Bool) (row : Row) (t L : Nat)
+    (hL : 0<L) (hpre : charge o row t=0)
+    (hpos : ∀ d<L,charge o row (t+d+1)=1)
+    (hclose : charge o row (t+L+1)=0) (hnext : charge o row (t+L+2)=0) :
+    startsTotal o row t (L+2)=1 := by
+  have h1:=complete_starts_one o row t L hL hpre hpos
+  have h0:=zero_edge_starts_zero o row (t+L+1) hclose (by simpa [Nat.add_assoc] using hnext)
+  rw [show L+2=L+1+1 by omega,start_split,h1]
+  rw [show t+(L+1)=t+L+1 by omega,h0]
+
+/-- Add disjoint closed blocks. If the first has already paid one unit
+for each episode start, the final block may retain exactly one unit
+of boundary allowance. -/
+theorem count_stitch (o : Bool) (row : Row) (t m n : Nat)
+    (hz : charge o row (t+m)=0)
+    (h0 : chargeTotal o row t m+startsTotal o row t m≤lossTotal row t m+overlapTotal o row t m)
+    (h1 : chargeTotal o row (t+m) n+startsTotal o row (t+m) n≤lossTotal row (t+m) n+overlapTotal o row (t+m) n+1) :
+    chargeTotal o row t (m+n)+startsTotal o row t (m+n)≤lossTotal row t (m+n)+overlapTotal o row t (m+n)+1 := by
+  have hh:=zero_split_totals o row t m n hz
+  rw [hh.1,hh.2.1,hh.2.2,start_split]
+  omega
+
+end Fusion196.LiteralCenterEpisodeCounts
