@@ -1,0 +1,378 @@
+import P196.Actual196FourteenSourceEighteenZeroReturnStructure
+
+/-!
+Bounded extensions of the accepted six-four/twelve-nine/three-two
+obstructions.  All actual predecessors retain the same canonical rows,
+widths and complete column maps.  The complete three-two result requires
+width at least5 so its genuine growing predecessor still has width4.
+Private frame utilities are attributed compatibility copies.
+This is source-only; no native or accepted-parent invocation is performed.
+-/
+namespace Actual196TwoFourteenOuterOneZero
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn Agent124.FastPred
+open Actual196FourteenSourceEighteenZeroReturn
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+private theorem small_second_growing_impossible
+    (A v w : Nat) (s : List Nat) (hA : 10 ≤ A) (hA18 : A ≤ 18)
+    (hv : v+10 < A) (h : OverflowTail [v,w] s A 1 1) : False := by
+  obtain ⟨B,z,_tail,_hs,_hB,hz,_hy,heq,_hrest⟩ := overflow_uncons h
+  simp only [SevenColumn.lowDigit] at heq
+  omega
+
+private theorem growing_three_frame
+    (v a b : Nat) (hv1 : 1 ≤ v) (hv9 : v ≤ 9)
+    (q : Nat → Nat) (K : Nat)
+    (ha : Admissible K q) (hK : 3 ≤ K)
+    (ho : DecimalDigits.carry q K = 1)
+    (hp : wordPrefix (nextColumns q K) 3 = [v,a,b]) :
+    q 0 = v+9 ∧
+      OverflowTail [a,b] (segment q 1 2) (v+9) 1 1 := by
+  have htail := actual_overflowTail q K 1 2 ha (by decide) (by omega) ho
+  have hidx : K-1+1 = K := by omega
+  rw [Nat.sub_self,hidx,ho] at htail
+  change OverflowTail (segment (nextColumns q K) 1 2) (segment q 1 2)
+    (q 0) (SevenColumn.carry (q 0) 0) 1 at htail
+  have hhead := congrArg (fun s : List Nat => s.headD 0) hp
+  change nextColumns q K 0 = v at hhead
+  have hemit := folded_emission_overflow q K 0 ha.1 ho
+  have hout : nextColumns q K 0 = 1 + SevenColumn.lowDigit (q 0) 0 := by
+    simpa only [Nat.sub_zero,extended,Nat.lt_irrefl,if_false,ho,
+      DecimalDigits.carry,SevenColumn.lowDigit,Nat.add_comm] using hemit
+  have houter : v = 1 + SevenColumn.lowDigit (q 0) 0 := hhead.symm.trans hout
+  have hq0 : q 0 < 19 := by
+    have hh := ha.2.2.1 0 ha.1
+    omega
+  obtain ⟨z,hz,hy⟩ := htail.outer_carry
+  obtain ⟨_hv,heq⟩ := overflowFirst_eq hq0 hz hy houter
+  have hzero : q 0 = v+9 := by
+    simpa only [overflowFirst,if_pos hv9] using heq.symm
+  have hport : SevenColumn.carry (v+9) 0 = 1 := by
+    simp only [SevenColumn.carry]
+    omega
+  have hrest := congrArg List.tail hp
+  change segment (nextColumns q K) 1 2 = [a,b] at hrest
+  rw [hrest,hzero,hport] at htail
+  exact ⟨hzero,htail⟩
+
+
+private theorem actual_nongrowing_three_relation
+    (t L u v w : Nat) (d : Nat → Nat)
+    (hL : 4 ≤ L) (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 3 = [u,v,w])
+    (hmode : ∀ q K, Admissible K q → 3 ≤ K →
+      wordPrefix (nextColumns q K) 3 = [u,v,w] →
+      DecimalDigits.carry q K = 0) :
+    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧ K = L ∧
+      nextWidth (columnSum e K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i) ∧
+      DecimalDigits.carry (columnSum e K) K = 0 ∧
+      NoOverflow [u,v,w] (wordPrefix (columnSum e K) 3) 0 0 := by
+  have ht := actual_width_four_positive t L d hL hd
+  obtain ⟨e,K,he,hw,hcols⟩ := ZeroGapASecondActual.previous_columns t L d ht hd
+  let q := columnSum e K
+  have ha : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K = L at hw
+  have hmax : nextWidth q K ≤ K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have hK : 3 ≤ K := by omega
+  have hip := (image_three q K L d (by omega) hcols).trans hp
+  have ho := hmode q K ha hK hip
+  have hKL : K = L := by simpa [nextWidth,ho] using hw
+  have hno := nongrowing_prefix q K 3 [u,v,w] ha hK ho hip
+  exact ⟨e,K,he,hKL,hw,hcols,ho,hno⟩
+
+private theorem six_four_nongrowing_small_source
+    (v : Nat) (hv14 : v ≤ 14) (s : List Nat)
+    (h : NoOverflow [6,4,v] s 0 0) :
+    ∃ C, C < 9 ∧ s = [3,2,C] := by
+  obtain ⟨A,x,_s1,hs0,hA,hx,hy0,hv0,tail0⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons h
+  obtain ⟨heq0,hport0,hlow0⟩ :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      6 A 0 0 x (by decide) (by decide) (by decide) hA (by decide) hx hy0 hv0
+  have h0 : A = 3 := by simpa using heq0
+  have hx0 : x = 0 := by simpa using hport0
+  rw [hlow0,hx0] at tail0
+  obtain ⟨B,y,_s2,hs1,hB,hy,hy1,hv1,tail1⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons tail0
+  obtain ⟨heq1,hport1,hlow1⟩ :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      4 B 0 0 y (by decide) (by decide) (by decide) hB (by decide) hy hy1 hv1
+  have h1 : B = 2 := by simpa using heq1
+  have hy0 : y = 0 := by simpa using hport1
+  rw [hlow1,hy0] at tail1
+  obtain ⟨C,z,_s3,hs2,_hC,hz,hy2,hv2,tail2⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons tail1
+  have hsmall : C+z < 10 := by
+    simp only [SevenColumn.carry] at hy2
+    omega
+  have hC10 : C < 10 := by omega
+  simp only [SevenColumn.lowDigit,Nat.add_zero] at hv2
+  rw [Nat.mod_eq_of_lt hC10,Nat.mod_eq_of_lt hsmall] at hv2
+  have hC9 : C < 9 := by omega
+  cases tail2
+  exact ⟨C,hC9,by rw [hs0,hs1,hs2,h0,h1]⟩
+
+theorem actual_six_four_bounded_impossible
+    (t L v : Nat) (d : Nat → Nat) (hL : 4 ≤ L) (hv14 : v ≤ 14)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 3 = [6,4,v]) : False := by
+  have hdead : ∀ s, OverflowTail [4,v] s 15 1 1 → False := by
+    intro s h
+    exact small_second_growing_impossible 15 4 v s
+      (by decide) (by decide) (by decide) h
+  have hmode := fun q K ha hK hip =>
+    short_forward_nongrowing 6 [4,v] (by decide) (by decide)
+      hdead q K ha (by change 3 ≤ K; exact hK) hip
+  obtain ⟨e,K,he,hKL,_hw,_hcols,_ho,hno⟩ :=
+    actual_nongrowing_three_relation t L 6 4 v d hL hd hp hmode
+  obtain ⟨C,hC,hs⟩ := six_four_nongrowing_small_source v hv14 _ hno
+  exact Actual196FourteenSourceEighteenZeroRestriction.actual_three_two_small_impossible
+    (t-1) K C e (by omega) hC he hs
+
+private theorem twelve_nine_nongrowing_bounded_source
+    (v : Nat) (hv9 : v ≤ 9) (s : List Nat)
+    (h : NoOverflow [12,9,v] s 0 0) :
+    ∃ C, 9 ≤ C ∧ C ≤ 14 ∧ s = [6,4,C] := by
+  obtain ⟨A,x,_s1,hs0,hA,hx,hy0,hv0,tail0⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons h
+  obtain ⟨heq0,hport0,hlow0⟩ :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      12 A 0 0 x (by decide) (by decide) (by decide) hA (by decide) hx hy0 hv0
+  have h0 : A = 6 := by simpa using heq0
+  have hx0 : x = 0 := by simpa using hport0
+  rw [hlow0,hx0] at tail0
+  obtain ⟨B,y,_s2,hs1,_hB,hy,hy1,hv1,tail1⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons tail0
+  have hBsmall : B+y < 10 := by
+    simp only [SevenColumn.carry] at hy1
+    omega
+  have hB10 : B < 10 := by omega
+  simp only [SevenColumn.lowDigit,Nat.add_zero] at hv1
+  rw [Nat.mod_eq_of_lt hB10,Nat.mod_eq_of_lt hBsmall] at hv1
+  have h1 : B = 4 := by omega
+  have hy1 : y = 1 := by omega
+  have hBlow : SevenColumn.carry B 0 = 0 := by
+    simp only [h1,SevenColumn.carry,Nat.reduceAdd,Nat.reduceDiv]
+  rw [hBlow,hy1] at tail1
+  obtain ⟨C,z,_s3,hs2,hC,hz,hy2,hv2,tail2⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons tail1
+  have hC9 : 9 ≤ C := by
+    have hy2' := hy2
+    simp only [SevenColumn.carry] at hy2'
+    omega
+  have hC14 : C ≤ 14 := by
+    by_cases hC10 : 10 ≤ C
+    · have hd : C/10 = 1 := by omega
+      have hdz : (C+z)/10 = 1 := hy2
+      have hm := Nat.mod_add_div C 10
+      have hmz := Nat.mod_add_div (C+z) 10
+      rw [hd] at hm
+      rw [hdz] at hmz
+      simp only [SevenColumn.lowDigit,Nat.add_zero] at hv2
+      omega
+    · omega
+  cases tail2
+  exact ⟨C,hC9,hC14,by rw [hs0,hs1,hs2,h0,h1]⟩
+
+theorem actual_twelve_nine_small_impossible
+    (t L v : Nat) (d : Nat → Nat) (hL : 4 ≤ L) (hv9 : v ≤ 9)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 3 = [12,9,v]) : False := by
+  have hmode : ∀ q K, Admissible K q → 3 ≤ K →
+      wordPrefix (nextColumns q K) 3 = [12,9,v] →
+      DecimalDigits.carry q K = 0 := by
+    intro q K ha _hK hip
+    have hh := congrArg (fun s : List Nat => s.getD 0 0) hip
+    change nextColumns q K 0 = 12 at hh
+    exact forward_head_gt_ten_nongrowing q K ha (by omega)
+  obtain ⟨e,K,he,hKL,_hw,_hcols,_ho,hno⟩ :=
+    actual_nongrowing_three_relation t L 12 9 v d hL hd hp hmode
+  obtain ⟨C,_hC9,hC14,hs⟩ := twelve_nine_nongrowing_bounded_source v hv9 _ hno
+  exact actual_six_four_bounded_impossible (t-1) K C e (by omega) hC14 he hs
+
+private theorem minimum_second_growing_source
+    (A v : Nat) (hA10 : 10 ≤ A) (hA18 : A ≤ 18) (s : List Nat)
+    (h : OverflowTail [A-10,v] s A 1 1) :
+    ∃ C, C ≤ 9 ∧ 9 ≤ v ∧ v = lowDigit C 1 + 9 ∧ s = [9,C] := by
+  obtain ⟨B,C,z,u,n,hs,hB,_hC,hz,_hu,_hn,_hy0,hv0,hy1,hv1,hy2⟩ :=
+    overflow_two_view (A-10) v A s h
+  have hprev : lowDigit A z = A-10+z := by
+    have hd : (A+z)/10 = 1 := by omega
+    have hm := Nat.mod_add_div (A+z) 10
+    rw [hd] at hm
+    simp only [SevenColumn.lowDigit]
+    omega
+  rw [hprev] at hv0
+  have hz0 : z = 0 := by omega
+  have hBlow : lowDigit B 1 = 0 := by omega
+  have hB9 : B = 9 := by
+    have hm := Nat.mod_add_div (B+1) 10
+    have hd : (B+1)/10 ≤ 1 := by omega
+    change (B+1)%10 = 0 at hBlow
+    omega
+  rw [hB9,hz0] at hy1
+  have hu0 : u = 0 := by
+    simp only [SevenColumn.carry] at hy1
+    omega
+  rw [hu0] at hy2
+  have hC9 : C ≤ 9 := by
+    simp only [SevenColumn.carry] at hy2
+    omega
+  have hvalue : v = lowDigit C 1 + 9 := by
+    simpa only [hB9,hu0,SevenColumn.carry,SevenColumn.lowDigit,
+      Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using hv1
+  have hv9 : 9 ≤ v := by omega
+  refine ⟨C,hC9,hv9,hvalue,?_⟩
+  simpa only [hB9] using hs
+
+private theorem three_two_nongrowing_initial
+    (v : Nat) (s : List Nat) (h : NoOverflow [3,2,v] s 0 0) :
+    ∃ C, s = [1,11,C] := by
+  obtain ⟨A,x,_s1,hs0,hA,hx,hy0,hv0,tail0⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons h
+  obtain ⟨heq0,hport0,hlow0⟩ :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      3 A 0 0 x (by decide) (by decide) (by decide) hA (by decide) hx hy0 hv0
+  have h0 : A = 1 := by simpa using heq0
+  have hx1 : x = 1 := by simpa using hport0
+  rw [hlow0,hx1] at tail0
+  obtain ⟨B,y,_s2,hs1,hB,hy,hy1,hv1,tail1⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons tail0
+  obtain ⟨heq1,_hport1,_hlow1⟩ :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      2 B 0 1 y (by decide) (by decide) (by decide) hB (by decide) hy hy1 hv1
+  have h1 : B = 11 := by simpa using heq1
+  obtain ⟨C,_z,_s3,hs2,_hC,_hz,_hy2,_hv2,tail2⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons tail1
+  cases tail2
+  exact ⟨C,by rw [hs0,hs1,hs2,h0,h1]⟩
+
+theorem actual_three_two_width_five_impossible
+    (t L v : Nat) (d : Nat → Nat) (hL : 5 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 3 = [3,2,v]) : False := by
+  have ht := actual_width_four_positive t L d (by omega) hd
+  obtain ⟨e,K,he,hw,hcols⟩ := ZeroGapASecondActual.previous_columns t L d ht hd
+  let q := columnSum e K
+  have ha : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K = L at hw
+  have hmax : nextWidth q K ≤ K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have hK : 4 ≤ K := by omega
+  have hip := (image_three q K L d (by omega) hcols).trans hp
+  have ho : DecimalDigits.carry q K = 1 := by
+    by_cases ho0 : DecimalDigits.carry q K = 0
+    · have hno := nongrowing_prefix q K 3 [3,2,v] ha (by omega) ho0 hip
+      obtain ⟨C,hs⟩ := three_two_nongrowing_initial v _ hno
+      have hfirst := congrArg (fun s : List Nat => s.getD 0 0) hs
+      have hsecond := congrArg (fun s : List Nat => s.getD 1 0) hs
+      change q 0 = 1 at hfirst
+      change q 1 = 11 at hsecond
+      have htprev := actual_width_four_positive (t-1) K e hK he
+      exact False.elim
+        (Actual196FourteenSourceNineReturnSlice.actual_one_large_impossible
+          (t-1) K e htprev (by omega) he hfirst
+          (by change 11 ≤ q 1; omega))
+    · have hc := DecimalDigits.carry_bounded q K ha.2.2.1 K (Nat.le_refl K)
+      omega
+  obtain ⟨h0,htail⟩ := growing_three_frame 3 2 v
+    (by decide) (by decide) q K ha (by omega) ho hip
+  obtain ⟨B,hB9,_hv9,_hvalue,hs⟩ :=
+    minimum_second_growing_source 12 v (by decide) (by decide) _ htail
+  have h1 := congrArg (fun s : List Nat => s.getD 0 0) hs
+  have h2 := congrArg (fun s : List Nat => s.getD 1 0) hs
+  change q 1 = 9 at h1
+  change q 2 = B at h2
+  have hsource : wordPrefix q 3 = [12,9,B] := by
+    rw [prefix_three,h0,h1,h2]
+  exact actual_twelve_nine_small_impossible (t-1) K B e hK hB9 he hsource
+
+private theorem six_five_nongrowing_initial
+    (v : Nat) (s : List Nat) (h : NoOverflow [6,5,v] s 0 0) :
+    ∃ C, s = [3,2,C] := by
+  obtain ⟨A,x,_s1,hs0,hA,hx,hy0,hv0,tail0⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons h
+  obtain ⟨heq0,hport0,hlow0⟩ :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      6 A 0 0 x (by decide) (by decide) (by decide) hA (by decide) hx hy0 hv0
+  have h0 : A = 3 := by simpa using heq0
+  have hx0 : x = 0 := by simpa using hport0
+  rw [hlow0,hx0] at tail0
+  obtain ⟨B,y,_s2,hs1,hB,hy,hy1,hv1,tail1⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons tail0
+  obtain ⟨heq1,_hport1,_hlow1⟩ :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      5 B 0 0 y (by decide) (by decide) (by decide) hB (by decide) hy hy1 hv1
+  have h1 : B = 2 := by simpa using heq1
+  obtain ⟨C,_z,_s3,hs2,_hC,_hz,_hy2,_hv2,tail2⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.nongrowing_uncons tail1
+  cases tail2
+  exact ⟨C,by rw [hs0,hs1,hs2,h0,h1]⟩
+
+def SixFiveGrowingHistory
+    (t L v : Nat) (d : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) d L ∧ 5 ≤ L ∧
+    wordPrefix (columnSum d L) 3 = [6,5,v] ∧ 9 ≤ v ∧
+    ∃ e K B, Canonical (orbit 196 (t-1)) e K ∧ 4 ≤ K ∧ K+1 = L ∧
+      nextWidth (columnSum e K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i) ∧
+      DecimalDigits.carry (columnSum e K) K = 1 ∧
+      OverflowTail [5,v] (segment (columnSum e K) 1 2) 15 1 1 ∧
+      B ≤ 9 ∧ v = lowDigit B 1 + 9 ∧
+      wordPrefix (columnSum e K) 3 = [15,9,B]
+
+theorem actual_six_five_growing_history
+    (t L v : Nat) (d : Nat → Nat) (hL : 5 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 3 = [6,5,v]) :
+    SixFiveGrowingHistory t L v d := by
+  have ht := actual_width_four_positive t L d (by omega) hd
+  obtain ⟨e,K,he,hw,hcols⟩ := ZeroGapASecondActual.previous_columns t L d ht hd
+  let q := columnSum e K
+  have ha : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K = L at hw
+  have hmax : nextWidth q K ≤ K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have hK : 4 ≤ K := by omega
+  have hip := (image_three q K L d (by omega) hcols).trans hp
+  have ho : DecimalDigits.carry q K = 1 := by
+    by_cases ho0 : DecimalDigits.carry q K = 0
+    · have hKL : K = L := by simpa [nextWidth,ho0] using hw
+      have hno := nongrowing_prefix q K 3 [6,5,v] ha (by omega) ho0 hip
+      obtain ⟨C,hs⟩ := six_five_nongrowing_initial v _ hno
+      exact False.elim
+        (actual_three_two_width_five_impossible (t-1) K C e
+          (by omega) he hs)
+    · have hc := DecimalDigits.carry_bounded q K ha.2.2.1 K (Nat.le_refl K)
+      omega
+  have hKL : K+1 = L := by simpa [nextWidth,ho] using hw
+  obtain ⟨h0,htail⟩ := growing_three_frame 6 5 v
+    (by decide) (by decide) q K ha (by omega) ho hip
+  obtain ⟨B,hB9,hv9,hvalue,hs⟩ :=
+    minimum_second_growing_source 15 v (by decide) (by decide) _ htail
+  have h1 := congrArg (fun s : List Nat => s.getD 0 0) hs
+  have h2 := congrArg (fun s : List Nat => s.getD 1 0) hs
+  change q 1 = 9 at h1
+  change q 2 = B at h2
+  have hsource : wordPrefix q 3 = [15,9,B] := by
+    rw [prefix_three,h0,h1,h2]
+  exact ⟨hd,hL,hp,hv9,e,K,B,he,hK,hKL,hw,hcols,ho,htail,hB9,hvalue,hsource⟩
+
+#print axioms actual_six_four_bounded_impossible
+#print axioms actual_twelve_nine_small_impossible
+#print axioms actual_three_two_width_five_impossible
+#print axioms actual_six_five_growing_history
+
+end Actual196TwoFourteenOuterOneZero
