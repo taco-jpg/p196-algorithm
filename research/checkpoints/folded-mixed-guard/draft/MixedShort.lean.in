@@ -1,0 +1,119 @@
+import MixedFilter
+import ShortGuardEight
+
+/-! Combining the two exact guards. A two-pair word without a center
+has width four and is deliberately left out of the terminal restriction. -/
+namespace Fusion196.Mixed
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option maxHeartbeats 1000000
+variable {N : Nat} {M : DFA N}
+
+open Fusion196.Relative Fusion196.TerminalSaturation Fusion196.Seed18Image
+open Fusion196.Entry
+
+def both := cross guard8 filter18
+
+theorem both_closed : Closed both :=
+  (cross_closed_iff guard8 filter18 guard8_closed).mpr
+    (fun L q h _ => filter_closed L q h)
+
+theorem both_seed : both.accepts seed :=
+  (cross_accepts _ _ _).mpr ⟨guard8_seed,seed_pass⟩
+
+theorem short_cycle_not_separated (M : DFA N) {u : List Nat}
+    (hne : u ≠ []) (hu : ∀ x ∈ u, x ∈ letters)
+    (he : M.run (M.step M.start 15) u = M.step M.start 15) :
+    ¬ Separated exactShort M := by
+  intro hsep
+  have hsep' : Separated guard8.accepts M :=
+    separated_of_stronger_guard (fun w => (guard8_exact w).mp) hsep
+  have hv := guard8_mixed u (List.length_pos_iff.mpr hne)
+  apply guard_cycle_not_separated M guard8_closed guard8_seed hne hu
+    (n := 1) (by decide) _ he hsep'
+  simpa only [power,List.append_nil] using hv
+
+theorem both_cycle_not_separated (M : DFA N) {u : List Nat}
+    (hne : u ≠ []) (hu : ∀ x ∈ u, x ∈ letters)
+    (he : M.run (M.step M.start 15) u = M.step M.start 15) :
+    ¬ Separated both.accepts M := by
+  apply guard_cycle_not_separated M both_closed both_seed hne hu
+    (n := 1) (by decide) _ he
+  simp only [power,List.append_nil]
+  exact (cross_accepts _ _ _).mpr
+    ⟨guard8_mixed u (List.length_pos_iff.mpr hne),filter_mixed hne hu _⟩
+
+/-- A marked state is reached by a nonempty suffix. Every marked state
+rejects the eight indicated odd centers. Every one of its five indicated
+successors additionally rejects the even-width slot. -/
+structure ShortCut (M : DFA N) (keep : Fin N → Bool) : Prop where
+  root : keep (M.step M.start 15) = false
+  init : ∀ x ∈ letters, keep (M.step (M.step M.start 15) x) = true
+  step : ∀ a, keep a = true → ∀ x ∈ letters, keep (M.step a x) = true
+  odd : ∀ a, keep a = true → ∀ v, CenterValid (some v) →
+    v ≠ 8 → v ≠ 18 → M.final a (some v) = false
+  even : ∀ a, keep a = true → ∀ x ∈ letters, M.final (M.step a x) none = false
+
+private theorem both_reject (hp : CanonicalPass (cross both M))
+    {u : List Nat} (hne : u ≠ []) (hu : ∀ x ∈ u, x ∈ letters)
+    {c : Option Nat} (hv : CenterValid c) (h8 : c ≠ some 8)
+    (h18 : c ≠ some 18) (hw : wide ⟨15 :: u,c⟩) :
+    M.final (M.run (M.step M.start 15) u) c = false := by
+  obtain ⟨hc,hs,_⟩ := (canonical_pass_iff _).mp hp
+  have hg : both.accepts ⟨15 :: u,c⟩ :=
+    (cross_accepts _ _ _).mpr ⟨guard8_wide _ hw,filter_mixed hne hu _⟩
+  cases he : M.final (M.run (M.step M.start 15) u) c with
+  | false => rfl
+  | true => exact False.elim (mixed_reject hc hs hne hu hv h8 h18
+      ((cross_accepts _ _ _).mpr ⟨hg,he⟩))
+
+theorem both_learner_cut (hp : CanonicalPass (cross both M)) :
+    ∃ keep : Fin N → Bool, ShortCut M keep := by
+  classical
+  have odd : ∀ a, Seen M a → ∀ v, CenterValid (some v) →
+      v ≠ 8 → v ≠ 18 → M.final a (some v) = false := by
+    rintro _ ⟨u,hne,hu,rfl⟩ v hv h8 h18
+    have hl := List.length_pos_iff.mpr hne
+    exact both_reject hp hne hu hv (by simpa) (by simpa) (by simp [wide]; omega)
+  refine ⟨fun a => decide (Seen M a),?_⟩
+  constructor
+  · apply decide_eq_false
+    intro hr
+    have hf := odd _ hr 16 (by decide) (by decide) (by decide)
+    exact Bool.noConfusion ((product_root hp).symm.trans hf)
+  · exact fun _ hx => decide_eq_true (seen_one M hx)
+  · exact fun _ ha _ hx => decide_eq_true (seen_next (of_decide_eq_true ha) hx)
+  · exact fun a ha => odd a (of_decide_eq_true ha)
+  · intro a ha x hx
+    obtain ⟨u,hne,hu,rfl⟩ := of_decide_eq_true ha
+    have hl := List.length_pos_iff.mpr hne
+    have hall : ∀ y ∈ u ++ [x], y ∈ letters := by
+      intro y hy
+      simp only [List.mem_append,List.mem_singleton] at hy
+      exact hy.elim (hu y) (fun e => e.symm ▸ hx)
+    have h := both_reject hp (u := u ++ [x]) (by simp) hall
+      (c := none) trivial (by decide) (by decide) (by simp [wide]; omega)
+    rwa [DFA.run_append,DFA.run_singleton] at h
+
+theorem both_completion_with_cut (M : DFA N) :
+    (∃ mask, CanonicalPass (cross both (setFinal M mask)) ∧
+      ∃ keep : Fin N → Bool, ShortCut (setFinal M mask) keep) ↔
+    Separated both.accepts M := by
+  constructor
+  · rintro ⟨mask,hp,_⟩
+    exact (product_completion_iff both M both_closed both_seed).mp ⟨mask,hp⟩
+  · intro hsep
+    have hp := minimal_product_pass both M both_closed both_seed hsep
+    exact ⟨_,hp,both_learner_cut hp⟩
+
+/-- A concrete boundary of guard coverage, not a positive learner claim. -/
+theorem four_not_covered (x : Nat) : ¬ both.accepts ⟨[15,x],none⟩ := by
+  intro h
+  have h8 := (guard8_exact _).mp ((cross_accepts guard8 filter18 _).mp h).1
+  simp [exactShort,installed,early,wide,seed] at h8
+
+end Fusion196.Mixed

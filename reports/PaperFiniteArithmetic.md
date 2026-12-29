@@ -2,7 +2,7 @@
 
 ## Scope and source
 
-This package formalizes **Theorem201.7** in [REPORT_201.md](REPORT_201.md), including its equality graph, the derived finite state and solution bounds, the slack-variable reduction, and the extension to arbitrary finite Boolean combinations of integer linear inequalities. It verifies the algorithm already described in that source.
+This package formalizes **Theorem201.7** in [REPORT_201.md](certificates/bounded-templates/decidability-paper.md), including its equality graph, the derived finite state and solution bounds, the slack-variable reduction, and the extension to arbitrary finite Boolean combinations of integer linear inequalities. It verifies the algorithm already described in that source.
 
 The public matrix has type `Fin m -> Fin d -> Int`, the right-hand side has type `Fin m -> Int`, and a solution has type `Fin d -> Nat`. Every matrix entry and right-hand side may be negative. Either dimension may be zero. There is no supplied coefficient, solution, path-length, or state cutoff.
 

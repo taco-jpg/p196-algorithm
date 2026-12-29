@@ -1,0 +1,122 @@
+import P196.Direct196Overflow.BinaryRuns
+import P196.Direct196Overflow.BinaryFrontier
+import P196.Direct196Overflow.OddProfile
+import P196.Direct196Overflow.ParentMass
+
+/-! The earlier central carry and coefficient from the single recovered
+half-population. The weighted history is observed before the proposed hit.
+The same data also constrain the center one further generation back. -/
+
+namespace P196.Direct196Overflow.BinaryCore
+
+open Lychrel196 DecimalDigits FoldedDecimal
+open P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+open DecimalMass DecimalUnboundedMass P196.Direct196Overflow.Population
+open P196.Direct196Overflow.OddProfile P196.Direct196Overflow.ParentMass
+
+/-- In addition to the two letters per rise, each singleton run costs
+one more place. The two kinds of unused positions are 9 and 0. -/
+theorem run_capacity (q d : Nat → Nat) (L : Nat) (h : Profile q d L) :
+    let c := port q L
+    3 * runs c L + longRuns c L + occurrences q 9 L + occurrences q 0 L = L ∧
+    longRuns c L ≤ runs c L ∧ 3 * runs c L + longRuns c L ≤ L := by
+  obtain ⟨ha,_,_,hb⟩ := run_census q d L h
+  have ht := (physical_counts q d L h).2
+  dsimp only
+  omega
+
+private theorem reflect_count (q : Nat → Nat) (v j : Nat)
+    (hs : ∀ i, i < 2*j+1 → q i = q (2*j+1-1-i)) :
+    occurrences q v (2*j+1) = 2 * occurrences q v j + (if q j = v then 1 else 0) := by
+  let f := fun i => if q i = v then 1 else 0
+  have ht : wordSum (fun i => f (j+1+i)) j = wordSum f j := by
+    rw [← wordSum_reflected f j]
+    apply wordSum_congr
+    intro i hi
+    change (if q (j+1+i) = v then 1 else 0) = (if q (j-1-i) = v then 1 else 0)
+    rw [hs (j+1+i) (by omega),show 2*j+1-1-(j+1+i)=j-1-i by omega]
+  change wordSum f (2*j+1) = 2*wordSum f j + f j
+  rw [show 2*j+1=j+1+j by omega,wordSum_split f (j+1) j,ht,wordSum]
+  omega
+
+/-- For every odd width, even when j=1, the half-population determines
+the exact parent middle and its outgoing carry. -/
+theorem odd_middle (q d : Nat → Nat) (j : Nat) (h : Profile q d (2*j+1)) :
+    q j = 10 * (occurrences d 5 (2*j+1) % 2) ∧
+    carry q (j+1) = occurrences d 5 (2*j+1) % 2 := by
+  have hp := singleton_parity q d (2*j+1) h
+  have hn := reflect_count q 10 j h.valid.2.2.2.1
+  obtain ⟨hc,he⟩ := profile_encodes q d (2*j+1) h
+  have h0 := hc.middle j rfl
+  have h2 := hc.mirror j (by omega)
+  rw [show 2*j+1+1-j=j+2 by omega,h0] at h2
+  have hq := he j (by omega)
+  unfold decode coeff at hq
+  rw [h0,← h2,if_pos rfl,Nat.sub_zero] at hq
+  have h1 := hc.binary (j+1) (by omega)
+  have hk : port q (2*j+1) (j+1) = carry q (j+1) := if_pos (by omega)
+  split at hn <;> omega
+
+/-- An accepted scalar H computed from the previous counts is sufficient.
+The entire target and its parent have the same odd width. -/
+theorem decoded_middle (s N j H : Nat) (counts q d : Nat → Nat)
+    (hw : Window s N counts) (hd : Canonical (orbit 196 (s+N)) d (2*j+1))
+    (h : Profile q d (2*j+1)) (hl : 2*j+1 ≤ 18*2^N)
+    (ha : accepts s N (signature counts N) (2*j+1) H = true) :
+    q j = 10 * (H % 2) ∧ carry q (j+1) = H % 2 := by
+  have ht := (run_decoder s N _ counts q d hw hd h hl H).mp ha
+  have he := (run_census q d _ h).1
+  rw [ht,← he]
+  exact odd_middle q d j h
+
+/-- The same scalar selects the earlier row's middle relation in both
+width modes. No independent central carry is supplied. -/
+theorem prior_middle (s N j H R : Nat) (counts r q d : Nat → Nat) (hj : 2 ≤ j)
+    (hw : Window s N counts) (hd : Canonical (orbit 196 (s+N)) d (2*j+1))
+    (h : Profile q d (2*j+1)) (hl : 2*j+1 ≤ 18*2^N)
+    (ha : accepts s N (signature counts N) (2*j+1) H = true)
+    (hr : Admissible R r) (ht : nextWidth r R = 2*j+1)
+    (hf : ∀ i, i < 2*j+1 → nextColumns r R i = q i) :
+    (R = 2*j+1 ∧ carry r j = H % 2 ∧ r j = 4*(H%2) + 10*carry r (j+1)) ∨
+    (R = 2*j ∧ r j = r (j-1) ∧ r j = 9*carry r j + 5*(H%2)) := by
+  have hq := (decoded_middle s N j H counts q d hw hd h hl ha).1
+  have ha' := joint_middle r q d R j hj h hr ht hf
+  rcases ha'.2 with ⟨hR,_,hodd⟩|⟨hR,_,he,heven⟩
+  · unfold OddRows at hodd
+    left
+    exact ⟨hR,by omega,by omega⟩
+  · unfold EvenRows at heven
+    right
+    exact ⟨hR,he,by omega⟩
+
+/-- A reject test with no terminal palindrome premise. The actual earlier
+source width W need not be supplied equal to the proposed odd width. -/
+theorem reject_growing_hit (s N j H W : Nat) (counts p d : Nat → Nat)
+    (hw : Window s N counts) (ht : 1 ≤ s+N)
+    (hp : Canonical (orbit 196 (s+N-1)) p W)
+    (hd : Canonical (orbit 196 (s+N)) d (2*j+1))
+    (hl : 2*j+1 ≤ 18*2^N)
+    (ha : accepts s N (signature counts N) (2*j+1) H = true)
+    (hbad : W ≠ 2*j+1 ∨ columnSum p W j ≠ 10 * (H%2) ∨
+      carry (columnSum p W) (j+1) ≠ H%2) :
+    ¬ (carry (columnSum d (2*j+1)) (2*j+1) = 1 ∧ Palindrome (orbit 196 (s+N+1))) := by
+  rintro ⟨ho,hpal⟩
+  have he := step_palindrome_iff_overflow _ _ hd.1 hd.2.1 hd.2.2.1 ho
+  rw [hd.2.2.2] at he
+  have hd' : Canonical (step (orbit 196 (s+N-1))) d (2*j+1) := by
+    change Canonical (orbit 196 (s+N-1+1)) d (2*j+1)
+    rw [Nat.sub_add_cancel ht]
+    exact hd
+  obtain ⟨hn,hW⟩ := previous_zero _ _ _ p d hp hd' (he.mp hpal).1
+  subst W
+  have hg := actual196_profile _ _ p d ht hp hd hn ho hpal
+  have hm := decoded_middle s N j H counts _ d hw hd hg hl ha
+  exact hbad.elim (fun h => h rfl) (fun h => h.elim (fun h => h hm.1) (fun h => h hm.2))
+
+end P196.Direct196Overflow.BinaryCore

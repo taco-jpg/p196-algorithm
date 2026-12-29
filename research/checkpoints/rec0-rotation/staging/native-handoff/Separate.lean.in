@@ -1,0 +1,91 @@
+import FixedLimit
+
+/-! The fixed and nonfixed alternatives can be tested independently
+on half words, restricting the latter to the canonical starting phase. -/
+namespace Rec0Rotation
+open Agent120.Neutral LatticeBand P8UniversalPump
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4000
+set_option maxHeartbeats 450000
+
+def halfFor (P : List Nat → Bool) (X : List Nat) : Bool :=
+  P (X ++ X.reverse) ||
+    (List.range 19).any (fun a => P (X ++ [a] ++ X.reverse))
+
+def fixedB (C : List Nat) : Bool := decide (sweep C 10 = (C,true))
+
+theorem seek_filter (P : List Nat → Bool) (hp : ∀ C, P C = true → trial C = true)
+    (k : Nat) :
+    seek k (halfFor P) = true ↔ ∃ C, C.length ≤ 2*k+1 ∧ P C = true := by
+  rw [seek_iff]
+  constructor
+  · rintro ⟨X,hl,_,hx⟩
+    rw [halfFor,Bool.or_eq_true,List.any_eq_true] at hx
+    rcases hx with hx | ⟨a,_,hx⟩
+    · exact ⟨_,by rw [List.length_append,List.length_reverse]; omega,hx⟩
+    · exact ⟨_,by simp only [List.length_append,List.length_reverse,List.length_singleton]; omega,hx⟩
+  rintro ⟨C,hc,ht⟩
+  have h := trial_restrictions (hp _ ht)
+  let n := C.length/2
+  refine ⟨C.take n,by rw [List.length_take]; unfold n; omega,
+    fun v hv => h.1 v (List.mem_of_mem_take hv),?_⟩
+  have hk : C.drop (C.length-n) = (C.take n).reverse := by
+    rw [List.reverse_take,h.2.1]
+  have he := List.take_append_drop (C.length-n) C
+  rw [hk] at he
+  rw [halfFor,Bool.or_eq_true,List.any_eq_true]
+  by_cases heven : C.length-n = n
+  · rw [heven] at he
+    exact Or.inl (by rw [he]; exact ht)
+  have hl : n < C.length := by unfold n at *; omega
+  have hb := h.1 C[n] (List.getElem_mem hl)
+  rw [show C.length-n = n+1 by unfold n at *; omega,
+    List.take_succ_eq_append_getElem hl] at he
+  exact Or.inr ⟨C[n],List.mem_range.mpr (by omega),by rw [he]; exact ht⟩
+
+theorem fixedB_iff (C : List Nat) : fixedB C = true ↔ Lap C C := by
+  rw [fixedB,decide_eq_true_eq,Lap]
+
+theorem t80_half_iff :
+    (∃ D, wordIter 80 (template 0 80 D) = template 0 81 D) ↔
+    seek fixedHalf (halfFor fixedB) = true := by
+  have hp (C : List Nat) (h : fixedB C = true) : trial C = true :=
+    (trial_split C).mpr (Or.inl ((fixedB_iff C).mp h))
+  rw [t80_bounded_iff,seek_filter fixedB hp]
+  simp only [fixedB_iff]
+
+theorem seek_first_iff (k : Nat) :
+    seek k (halfFor firstB) = true ↔
+    ∃ C D E, C.length ≤ 2*k+1 ∧ Three C D E := by
+  have hp (C : List Nat) (h : firstB C = true) : trial C = true :=
+    (trial_split C).mpr (Or.inr (firstB_sound h))
+  rw [seek_filter firstB hp]
+  constructor
+  · rintro ⟨C,hl,h⟩
+    obtain ⟨D,E,hh⟩ := firstB_sound h
+    exact ⟨C,D,E,hl,hh⟩
+  rintro ⟨C,D,E,hl,h⟩
+  have hd := lap_length h.1
+  have he := lap_length h.2.1
+  rcases firstB_select h with h | h | h
+  · exact ⟨C,hl,h⟩
+  · exact ⟨D,by omega,h⟩
+  exact ⟨E,by omega,h⟩
+
+theorem t240_two_tests_iff :
+    (∃ D, wordIter 240 (template 0 240 D) = template 0 243 D) ↔
+    (seek fixedHalf (halfFor fixedB) || seek orbitHalf (halfFor firstB)) = true := by
+  rw [Bool.or_eq_true,← t80_half_iff,t80_fixed_iff,seek_first_iff]
+  constructor
+  · intro h
+    obtain ⟨C,hl,ht⟩ := (seek_half_iff _).mp (t240_orbit_bound_iff.mp h)
+    rcases (trial_split C).mp ht with h | ⟨D,E,h⟩
+    · exact Or.inl ⟨C,h⟩
+    exact Or.inr ⟨C,D,E,hl,h⟩
+  rintro (⟨C,h⟩ | ⟨C,D,E,_,h⟩)
+  · exact t240_trial_iff.mpr ⟨C,(trial_split C).mpr (Or.inl h)⟩
+  exact t240_trial_iff.mpr ⟨C,(trial_split C).mpr (Or.inr ⟨D,E,h⟩)⟩
+
+end Rec0Rotation

@@ -1,0 +1,223 @@
+import P196.Actual196OneGrowthFirstHitSeventeenLowFourths
+import P196.Actual196OneGrowthFirstHitSeventeenHighFirstPort
+import P196.Actual196OneGrowthFirstHitSeventeenHighNongrowingExclusion
+
+/-!
+The original complete low-growth word rules out two correlated fourth-port
+choices on the SAME retained low-third-one history. No new predecessor is
+chosen. Both current incoming modes, all high histories, and the other low
+port choices remain.
+
+The generic ordinary-window theorem and the three existing nongrowing
+emission identities are reused. The two new port implications do not exclude
+the complete second-seventeen branch or establish a global decimal196 result.
+The generic non-196 first-hit examples remain outside any claimed exclusion.
+-/
+namespace Actual196OneGrowthFirstHitSeventeenWordCoupling
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open Actual196OneGrowthFirstHitNine Actual196OneGrowthFirstHitWord
+open Actual196OneGrowthFirstHitPreimage Actual196OneGrowthFirstHitGrowingWindows
+open Actual196OneGrowthFirstHitSeventeenRestriction
+open Actual196OneGrowthFirstHitSeventeenLowFourths
+open Actual196OneGrowthFirstHitSeventeenHighFirstPort
+open Actual196OneGrowthFirstHitSeventeenHighNongrowingExclusion
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1200000
+
+/-- The overlapping ordinary emissions would be eleven and eight. Their
+digit weights violate the complete target word condition. -/
+theorem growing_seventeen_three_fourth_weight_ne_five
+    (q : Nat → Nat) (K : Nat) (ha : Admissible K q)
+    (hc : carry q K = 1)
+    (hword : LowGrowthWord (nextColumns q K) (K+1))
+    (h1 : q 1 = 17) (h2 : q 2 = 3) :
+    digitWeight (q 3) ≠ 5 := by
+  have hK := seventeen_source_width_five q K ha hc hword h1
+  intro hbad
+  have h3 : q 3 ≠ 9 := by
+    intro heq
+    rw [heq] at hbad
+    change 9 = 5 at hbad
+    omega
+  have hwin := growing_ordinary_window_constraint q K 1 ha hc hword
+    (by omega) (by omega) (by simpa using (show q 2 ≠ 9 by omega))
+    (by simpa using h3)
+  have hleft : adjacentWeight q 1 = 11 := by
+    change digitWeight (q 1) + digitWeight (q 2) = 11
+    rw [h1,h2]
+    rfl
+  have hright : adjacentWeight q (1+1) = 8 := by
+    change digitWeight (q 2) + digitWeight (q 3) = 8
+    rw [h2,hbad]
+    rfl
+  have hbound := hwin.1 (by rw [hleft]; decide) (by rw [hright]; decide)
+  rw [hleft,hright] at hbound
+  change 10 ≤ 9 at hbound
+  omega
+
+private theorem low_one_fourth_transport
+    (t L : Nat) (d e f a : Nat → Nat) (hL : 5 ≤ L)
+    (history : SeventeenLowHistory t L 1 d e f a) :
+    columnSum f L 3 + 20 =
+        2*columnSum a L 3 + 1 + carry (columnSum a L) (L-4) ∧
+    columnSum e L 3 + 10*(columnSum f L 3/10+1) =
+        2*columnSum f L 3 + carry (columnSum f L) (L-4) ∧
+    columnSum d L 3 + 10*((columnSum e L 3+1)/10) =
+        2*columnSum e L 3 + 1 + carry (columnSum e L) (L-4) := by
+  have heA := canonical_admissible _ _ _ history.first
+  have hfA := canonical_admissible _ _ _ history.second
+  have haA := canonical_admissible _ _ _ history.third
+  obtain ⟨ha11,ha16,_hs0,_hs1⟩ :=
+    seventeen_low_history_fourth_bounds t L 1 d e f a hL history
+  have haT : carry (columnSum a L) 4 = (columnSum a L 3+1)/10 := by
+    change (columnSum a L 3+carry (columnSum a L) 3)/10 = _
+    rw [history.third_lower.2.2]
+  have ha4 : carry (columnSum a L) 4 = 1 := by omega
+  have hfT : carry (columnSum f L) 4 = columnSum f L 3/10 := by
+    change (columnSum f L 3+carry (columnSum f L) 3)/10 = _
+    rw [history.second_lower.2.2,Nat.add_zero]
+  have heT : carry (columnSum e L) 4 = (columnSum e L 3+1)/10 := by
+    change (columnSum e L 3+carry (columnSum e L) 3)/10 = _
+    rw [history.first_lower.2.2]
+  have heR : carry (columnSum e L) (L-3) = 0 := by
+    simpa only [Nat.sub_self] using history.first_reverse.2.2
+  have haO0 := next_column_no_overflow (columnSum a L) L 3 (by omega)
+    haA.2.2.2.1 history.third_mode
+  have hfO0 := next_column_no_overflow (columnSum f L) L 3 (by omega)
+    hfA.2.2.2.1 history.second_mode
+  have heO0 := next_column_no_overflow (columnSum e L) L 3 (by omega)
+    heA.2.2.2.1 history.first_mode
+  rw [show L-1-3=L-4 by omega] at haO0 hfO0 heO0
+  have haO : columnSum f L 3+10*(carry (columnSum a L) 4+1) =
+      2*columnSum a L 3+1+carry (columnSum a L) (L-4) := by
+    calc
+      columnSum f L 3+10*(carry (columnSum a L) 4+1) =
+          nextColumns (columnSum a L) L 3+
+            10*(carry (columnSum a L) 4+carry (columnSum a L) (L-3)) := by
+              rw [history.third_columns 3 (by omega),history.third_reverse.2.2]
+      _ = 2*columnSum a L 3+carry (columnSum a L) 3+
+          carry (columnSum a L) (L-4) := haO0
+      _ = _ := by rw [history.third_lower.2.2]
+  have hfO : columnSum e L 3+10*(carry (columnSum f L) 4+1) =
+      2*columnSum f L 3+carry (columnSum f L) (L-4) := by
+    calc
+      columnSum e L 3+10*(carry (columnSum f L) 4+1) =
+          nextColumns (columnSum f L) L 3+
+            10*(carry (columnSum f L) 4+carry (columnSum f L) (L-3)) := by
+              rw [history.second_columns 3 (by omega),history.second_reverse.2.2]
+      _ = 2*columnSum f L 3+carry (columnSum f L) 3+
+          carry (columnSum f L) (L-4) := hfO0
+      _ = _ := by rw [history.second_lower.2.2,Nat.add_zero]
+  have heO : columnSum d L 3+10*(carry (columnSum e L) 4+0) =
+      2*columnSum e L 3+1+carry (columnSum e L) (L-4) := by
+    calc
+      columnSum d L 3+10*(carry (columnSum e L) 4+0) =
+          nextColumns (columnSum e L) L 3+
+            10*(carry (columnSum e L) 4+carry (columnSum e L) (L-3)) := by
+              rw [history.first_columns 3 (by omega),heR]
+      _ = 2*columnSum e L 3+carry (columnSum e L) 3+
+          carry (columnSum e L) (L-4) := heO0
+      _ = _ := by rw [history.first_lower.2.2]
+  rw [ha4] at haO
+  rw [hfT] at hfO
+  rw [heT,Nat.add_zero] at heO
+  exact ⟨by omega,hfO,heO⟩
+
+/-- These implications retain the actual reverse carries. Neither complete
+fourth-column value is discarded. -/
+def LowOneWordPorts (L : Nat) (e f a : Nat → Nat) : Prop :=
+  (columnSum a L 3 = 15 →
+    carry (columnSum a L) (L-4) = 0 →
+    carry (columnSum f L) (L-4) = 0 →
+    carry (columnSum e L) (L-4) = 1) ∧
+  (columnSum a L 3 = 16 →
+    carry (columnSum a L) (L-4) = 0 →
+    carry (columnSum f L) (L-4) = 0 →
+    carry (columnSum e L) (L-4) = 0)
+
+theorem seventeen_low_one_word_port_restriction
+    (t L : Nat) (d e f a : Nat → Nat)
+    (history : SeventeenLowHistory t L 1 d e f a)
+    (hg : carry (columnSum d L) L = 1)
+    (hword : LowGrowthWord (nextColumns (columnSum d L) L) (L+1)) :
+    LowOneWordPorts L e f a := by
+  have hdA := canonical_admissible _ _ _ history.current
+  have hL := seventeen_source_width_five (columnSum d L) L hdA hg hword
+    history.current_prefix.2.1
+  have hbad := growing_seventeen_three_fourth_weight_ne_five
+    (columnSum d L) L hdA hg hword history.current_prefix.2.1
+    history.current_prefix.2.2
+  obtain ⟨haO,hfO,heO⟩ := low_one_fourth_transport t L d e f a hL history
+  have heA := canonical_admissible _ _ _ history.first
+  have heR := carry_bounded (columnSum e L) L heA.2.2.1 (L-4) (by omega)
+  constructor
+  · intro ha15 ha0 hf0
+    have hf11 : columnSum f L 3 = 11 := by omega
+    have he2 : columnSum e L 3 = 2 := by
+      rw [hf11,hf0] at hfO
+      omega
+    have hdeq : columnSum d L 3 = 5+carry (columnSum e L) (L-4) := by
+      rw [he2] at heO
+      omega
+    by_cases he1 : carry (columnSum e L) (L-4) = 1
+    · exact he1
+    · have he0 : carry (columnSum e L) (L-4) = 0 := by omega
+      have hd5 : columnSum d L 3 = 5 := by omega
+      exact False.elim (hbad (by rw [hd5]; rfl))
+  · intro ha16 ha0 hf0
+    have hf13 : columnSum f L 3 = 13 := by omega
+    have he6 : columnSum e L 3 = 6 := by
+      rw [hf13,hf0] at hfO
+      omega
+    have hdeq : columnSum d L 3 = 13+carry (columnSum e L) (L-4) := by
+      rw [he6] at heO
+      omega
+    by_cases he0 : carry (columnSum e L) (L-4) = 0
+    · exact he0
+    · have he1 : carry (columnSum e L) (L-4) = 1 := by omega
+      have hd14 : columnSum d L 3 = 14 := by omega
+      exact False.elim (hbad (by rw [hd14]; rfl))
+
+/-- All previously proved current-source restrictions are preserved.
+The low-word condition is attached to every supplied SAME low history. -/
+structure IncomingSeventeenWordCoupled
+    (t W L K : Nat) (g d p : Nat → Nat) : Prop where
+  previous : IncomingSeventeenHighGrowing t W L K g d p
+  first_port : IncomingSeventeenHighFirstPort t W L K g d p
+  low_word_ports : GrowingEarlier W K p g → columnSum p K 1 = 17 →
+    ∀ e f a, SeventeenLowHistory (t-2) K 1 p e f a → LowOneWordPorts K e f a
+
+theorem incoming_seventeen_word_coupled
+    (t W L K : Nat) (g d p : Nat → Nat)
+    (h : IncomingSeventeenHighGrowing t W L K g d p) :
+    IncomingSeventeenWordCoupled t W L K g d p := by
+  refine ⟨h,incoming_seventeen_high_first_port t W L K g d p h.previous,?_⟩
+  intro hg _h17 e f a history
+  have hbase : IncomingSeventeenRestricted t W L K g d p :=
+    h.previous.previous.previous
+  have hcurrent : IncomingPredecessor t W L g d p K :=
+    hbase.previous.previous.previous.previous.previous.previous.previous.previous
+  have hword : LowGrowthWord (nextColumns (columnSum p K) K) (K+1) := by
+    rw [hg.width]
+    exact hcurrent.complete_source_language
+  exact seventeen_low_one_word_port_restriction (t-2) K p e f a history hg.mode hword
+
+/-- Original first-hit guards suffice. No entrance, width, age, or chosen
+additional predecessor is supplied by the caller. -/
+theorem first_hit_k1_seventeen_word_coupled
+    (t W L : Nat) (g d : Nat → Nat)
+    (hseg : FirstHitSegment t W L g d) :
+    ∃ p K, IncomingSeventeenWordCoupled t W L K g d p := by
+  obtain ⟨p,K,h⟩ := first_hit_k1_seventeen_high_growing t W L g d hseg
+  exact ⟨p,K,incoming_seventeen_word_coupled t W L K g d p h⟩
+
+#print axioms growing_seventeen_three_fourth_weight_ne_five
+#print axioms seventeen_low_one_word_port_restriction
+#print axioms incoming_seventeen_word_coupled
+#print axioms first_hit_k1_seventeen_word_coupled
+
+end Actual196OneGrowthFirstHitSeventeenWordCoupling

@@ -1,0 +1,134 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+An exact scalar transition test with two local exceptions. All carries
+in this file are computed by the original decimal column recursion.
+-/
+namespace P196.MassRecords
+open Lychrel196 DecimalDigits DecimalMass
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 800000
+
+/-- The scan discards isolated nines. It tests for ten and for a nine
+immediately following a coefficient at least eleven, low column first. -/
+def Clear (q : Nat → Nat) (L : Nat) : Prop :=
+  (∀ i, i < L → q i ≠ 10) ∧
+  (∀ i, i + 1 < L → 11 ≤ q i → q (i+1) ≠ 9)
+
+private theorem rigid (a b : Nat → Nat) (L : Nat)
+    (hle : ∀ i, i < L → a i ≤ b i) :
+    wordSum a L ≤ wordSum b L ∧
+    (wordSum a L = wordSum b L → ∀ i, i < L → a i = b i) := by
+  induction L with
+  | zero => exact ⟨Nat.le_refl _, fun _ i hi => by omega⟩
+  | succ k ih =>
+    obtain ⟨hsub, heq⟩ := ih (fun i hi => hle i (by omega))
+    have hk := hle k (by omega)
+    simp only [wordSum]
+    refine ⟨by omega, ?_⟩
+    intro ht i hi
+    by_cases h : i = k
+    · subst i
+      omega
+    exact heq (by omega) i (by omega)
+
+/-- A carry that starts at a high coefficient cannot propagate into a
+nine without the forbidden adjacent pair first occurring. -/
+theorem clear_carry_lower (q : Nat → Nat) (L : Nat)
+    (hb : ∀ i, i < L → q i ≤ 18) (h : Clear q L) :
+    ∀ i, i < L → 11 * carry q (i+1) ≤ q i := by
+  intro i
+  induction i with
+  | zero =>
+    intro hi
+    have he := column_equation q 0
+    have hz : carry q 0 = 0 := rfl
+    have ho := carry_bounded q L hb 1 hi
+    have hn := h.1 0 hi
+    omega
+  | succ i ih =>
+    intro hi
+    have he := column_equation q (i+1)
+    have hc := carry_bounded q L hb (i+1) (by omega)
+    have ho := carry_bounded q L hb (i+1+1) hi
+    have hten := h.1 (i+1) hi
+    have hnine := h.2 i hi
+    have hprior := ih (by omega)
+    omega
+
+theorem doubling_iff_low (n L : Nat) (d : Nat → Nat) (hc : Canonical n d L) :
+    digitSum (step n) = 2 * digitSum n ↔
+      ∀ i, i < L → columnSum d L i ≤ 9 := by
+  have he := digitSum_step_balance d L hc.2.1 (Or.inr hc.2.2.1)
+  rw [hc.2.2.2] at he
+  constructor
+  · intro hr i hi
+    have hz : wordSum (fun _ => 0) L =
+        wordSum (fun j => carry (columnSum d L) (j+1)) L := by
+      rw [wordSum_zero]
+      change 0 = carryCount (columnSum d L) L
+      omega
+    have ho : 0 = carry (columnSum d L) (i+1) :=
+      (rigid _ _ L (fun _ _ => Nat.zero_le _)).2 hz i hi
+    have hcol := column_equation (columnSum d L) i
+    have hb := output_bounded (columnSum d L) i
+    omega
+  · intro hs
+    rw [carryCount_zero_of_small d L hs] at he
+    omega
+
+/-- At the exceptional mass ratio, the two forbidden local patterns
+are the complete obstruction to a binary zero/eleven coefficient row. -/
+theorem exceptional_iff_mask (n L : Nat) (d : Nat → Nat) (hc : Canonical n d L) :
+    (11 * digitSum (step n) = 4 * digitSum n ∧ Clear (columnSum d L) L) ↔
+      (columnSum d L 0 = 11 ∧
+       ∀ i, i < L → columnSum d L i = 0 ∨ columnSum d L i = 11) := by
+  let q := columnSum d L
+  have he := digitSum_step_balance d L hc.2.1 (Or.inr hc.2.2.1)
+  have hw := wordSum_columns d L
+  rw [← digitSum_value d L hc.2.1, hc.2.2.2] at hw
+  rw [hc.2.2.2] at he
+  have hs : wordSum (fun i => 11 * carry q (i+1)) L = 11 * carryCount q L :=
+    wordSum_mul (fun i => carry q (i+1)) L 11
+  change wordSum q L = 2 * digitSum n at hw
+  change digitSum (step n) + 9 * carryCount q L = 2 * digitSum n at he
+  constructor
+  · rintro ⟨hr,hcl⟩
+    have hb := columnSum_bounded d L hc.2.1
+    have hall : ∀ i, i < L → 11 * carry q (i+1) = q i :=
+      (rigid _ _ L (clear_carry_lower q L hb hcl)).2 (by omega)
+    have hmask : ∀ i, i < L → q i = 0 ∨ q i = 11 := by
+      intro i hi
+      have hiq := hall i hi
+      have ho := carry_bounded q L hb (i+1) hi
+      omega
+    refine ⟨?_, hmask⟩
+    have h0 : 0 < q 0 := by
+      have hl := hc.2.2.1
+      simp only [q, columnSum, reflected, Nat.sub_zero]
+      omega
+    exact (hmask 0 hc.1).resolve_left (by omega)
+  · rintro ⟨_,hm⟩
+    have heq : wordSum q L = wordSum (fun i => 11 * carry q (i+1)) L :=
+      wordSum_congr _ _ L (columns_eq_eleven_carry d L hc.2.1 hm)
+    refine ⟨by omega, ?_, ?_⟩
+    · intro i hi
+      have := hm i hi
+      omega
+    · intro i hi _
+      have := hm (i+1) hi
+      omega
+
+theorem palindrome_iff_mass_clear (n L : Nat) (d : Nat → Nat)
+    (hc : Canonical n d L) :
+    Palindrome (step n) ↔
+      digitSum (step n) = 2 * digitSum n ∨
+        (11 * digitSum (step n) = 4 * digitSum n ∧ Clear (columnSum d L) L) := by
+  rw [doubling_iff_low n L d hc, exceptional_iff_mask n L d hc]
+  have h := step_palindrome_iff d L hc.1 hc.2.1 hc.2.2.1
+  rw [hc.2.2.2] at h
+  exact h
+
+end P196.MassRecords
+

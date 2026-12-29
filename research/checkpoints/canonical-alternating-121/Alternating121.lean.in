@@ -1,0 +1,129 @@
+import P196.Foundations.LychrelDigitSums
+import P196.PaperMod11.Words
+
+/-!
+Ordinary decimal arithmetic at modulus 121. Widths, reflection and carry
+positions are those of DecimalDigits. The outgoing carry of column zero
+has positive sign and the last carry is included even on growth.
+-/
+namespace Canonical121
+open DecimalDigits Lychrel196 Agent2Exterior
+
+def alt (d : Nat → Nat) (L : Nat) : Int :=
+  alternatingSum ((List.range L).map d)
+
+def signedCarries (q : Nat → Nat) (L : Nat) : Int :=
+  alt (fun i => carry q (i + 1)) L
+
+theorem alt_congr {d e : Nat → Nat} {L : Nat} (h : ∀ i < L, d i = e i) :
+    alt d L = alt e L := by
+  unfold alt
+  exact congrArg alternatingSum (List.map_congr_left fun i hi => h i (List.mem_range.mp hi))
+
+theorem alt_shift (d : Nat → Nat) (L : Nat) :
+    alt d (L + 1) = (d 0 : Int) - alt (fun i => d (i + 1)) L := by
+  simp only [alt, List.range_succ_eq_map, List.map_cons, List.map_map,
+    Function.comp_def, alternatingSum]
+
+theorem alt_snoc (d : Nat → Nat) (L : Nat) :
+    alt d (L + 1) = alt d L + paritySign L * (d L : Int) := by
+  simp only [alt, List.range_succ, List.map_append, List.map_cons, List.map_nil,
+    alternatingSum_append, List.length_map, List.length_range, alternatingSum, Int.sub_zero]
+
+theorem alt_columns (d : Nat → Nat) (L : Nat) :
+    alt (columnSum d L) L = if L % 2 = 0 then 0 else 2 * alt d L := by
+  have hr : (List.range L).map (reflected d L) = ((List.range L).map d).reverse := by
+    apply List.ext_getElem (by simp)
+    intro i hi hj
+    simp [List.getElem_reverse, reflected]
+  have hc : (List.range L).map (columnSum d L) =
+      List.zipWith (· + ·) ((List.range L).map d) ((List.range L).map (reflected d L)) := by
+    apply List.ext_getElem (by simp)
+    intro i hi hj
+    simp [columnSum]
+  unfold alt
+  rw [hc, alternatingSum_zip_add _ _ (by simp), hr, alternatingSum_reverse]
+  simp only [List.length_map, List.length_range, PaperMod11.paritySign_mod]
+  split <;> simp only [Int.neg_mul, Int.one_mul, Int.neg_neg] <;> omega
+
+/-- The exact alternating analogue of the decimal digit-sum balance. -/
+theorem signed_balance (q : Nat → Nat) (L : Nat) :
+    alt (output q) L + paritySign L * (carry q L : Int) =
+      alt q L - 11 * signedCarries q L := by
+  unfold signedCarries
+  induction L with
+  | zero => simp [alt, alternatingSum, carry]
+  | succ L ih =>
+    rw [alt_snoc, alt_snoc q, alt_snoc (fun i => carry q (i + 1)), paritySign]
+    have he := column_equation q L
+    rcases paritySign_cases L with h | h <;>
+      simp only [h, Int.neg_mul, Int.one_mul, Int.neg_neg] at ih ⊢ <;> omega
+
+theorem alt_mod11 (d : Nat → Nat) (L : Nat) :
+    alt d L % 11 = (value d L : Int) % 11 := by
+  induction L generalizing d with
+  | zero => rfl
+  | succ L ih =>
+    rw [alt_shift, value_shift]
+    have ht := ih (fun i => d (i + 1))
+    omega
+
+private theorem scale121 {x y : Int} (p : Int) (h : x % 121 = y % 121) :
+    (x * p) % 121 = (y * p) % 121 := by
+  rw [Int.mul_emod x, h, ← Int.mul_emod]
+
+private theorem arithmetic_shift (a v r p z : Int) (h : a % 11 = v % 11)
+    (hr : 10 * r % 121 = (2 * a - v) * p % 121) :
+    10 * (r + z * p) % 121 =
+      (2 * (z - a) - (z + 10 * v)) * (p * 10) % 121 := by
+  have ht := scale121 p (show (2 * a - v) % 121 = ((-2 * a - 10 * v) * 10) % 121 by omega)
+  have hm : (2 * (z - a) - (z + 10 * v)) * (p * 10) =
+      ((-2 * a - 10 * v) * 10) * p + (z * p) * 10 := by
+    rw [show 2 * (z - a) - (z + 10 * v) = (-2 * a - 10 * v) + z by omega,
+      Int.add_mul, ← Int.mul_assoc z, Int.mul_comm p, ← Int.mul_assoc]
+  rw [hm, Int.mul_comm (z * p)]
+  omega
+
+/-- Reflection modulo 121 on arbitrary input coefficients, including zeros. -/
+theorem reflected121 (d : Nat → Nat) (L : Nat) :
+    10 * (value (reflected d L) L : Int) % 121 =
+      (2 * alt d L - (value d L : Int)) * (↑(10 ^ L : Nat) : Int) % 121 := by
+  induction L generalizing d with
+  | zero => rfl
+  | succ L ih =>
+    rw [reflected_value_shift, alt_shift, value_shift, Nat.pow_succ]
+    simp only [Int.ofNat_add, Int.ofNat_mul]
+    exact arithmetic_shift _ _ _ _ _ (alt_mod11 (fun i => d (i + 1)) L)
+      (ih (fun i => d (i + 1)))
+
+private theorem power121 (x : Int) (hx : x % 11 = 0) (L : Nat) :
+    x * (↑(10 ^ L : Nat) : Int) % 121 = x * paritySign L % 121 := by
+  induction L with
+  | zero => rfl
+  | succ L ih =>
+    rw [Nat.pow_succ, Int.ofNat_mul, ← Int.mul_assoc, paritySign]
+    rcases paritySign_cases L with h | h <;>
+      simp only [h, Int.mul_neg, Int.mul_one, Int.neg_neg] at ih ⊢ <;> omega
+
+/-- On the 11-divisible orbit tail, a single signed sum recovers the
+ordinary next residue from the current residue and the input width parity. -/
+theorem step121 (n : Nat) (d : Nat → Nat) (L : Nat)
+    (hc : Canonical n d L) (h11 : 11 ∣ n) :
+    (step n : Int) % 121 =
+      (if L % 2 = 0 then 2 * ((n : Int) - alt d L) else 2 * alt d L) % 121 := by
+  have ha := alt_mod11 d L
+  have hr := reflected121 d L
+  have hv := hc.2.2.2
+  have hd := Nat.mod_eq_zero_of_dvd h11
+  rw [hv] at ha hr
+  have hp := power121 (2 * alt d L - (n : Int)) (by omega) L
+  rw [hp, PaperMod11.paritySign_mod] at hr
+  have hrev : reverse10 n = value (reflected d L) L := by
+    rw [← hv, reverse10_value _ _ hc.2.1 (Or.inr hc.2.2.1)]
+  unfold step
+  rw [hrev]
+  split <;> rename_i h <;> simp only [h, ↓reduceIte, Int.mul_neg, Int.mul_one] at hr <;>
+    have hm := scale121 (-12) hr <;> omega
+
+end Canonical121
+

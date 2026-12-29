@@ -1,0 +1,96 @@
+import Seed18Guard
+
+/-! Exact restriction of the concrete guard to both seed cuts, with a
+    transition obstruction for languages respecting that restriction. -/
+namespace Fusion196.Seed18Image
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem fixed_run (i : Fin 6) (h : filter18.step i 18 = i) (r : Nat) :
+    filter18.run i (List.replicate r 18) = i := by
+  induction r with
+  | zero => rfl
+  | succ r ih => rw [List.replicate_succ, DFA.run_cons, h, ih]
+
+private theorem leading (r : Nat) :
+    filter18.run filter18.start (List.replicate (r+1) 18) = 1 := by
+  rw [List.replicate_succ, DFA.run_cons]
+  exact fixed_run 1 rfl r
+
+/-- Exact answer for the whole two-parameter family, at both empty cuts too. -/
+theorem guard_insertions (r s : Nat) :
+    filter18.accepts (insertedSeed r s) ↔ r = 0 ∧ s = 0 := by
+  simp only [DFA.accepts, insertedSeed, DFA.run_append, DFA.run_cons]
+  cases r with
+  | zero =>
+    change filter18.final (filter18.run 2 (List.replicate s 18)) (some 18) = true ↔ _
+    cases s with
+    | zero => exact ⟨fun _ => ⟨rfl,rfl⟩, fun _ => rfl⟩
+    | succ s =>
+      rw [List.replicate_succ, DFA.run_cons, show filter18.step 2 18 = 4 by rfl, fixed_run 4 rfl s]
+      exact ⟨fun h => (Bool.false_ne_true h).elim, fun h => (Nat.succ_ne_zero _ h.2).elim⟩
+  | succ r =>
+    rw [leading]
+    change filter18.final (filter18.run 3 (List.replicate s 18)) (some 18) = true ↔ _
+    cases s with
+    | zero => exact ⟨fun h => (Bool.false_ne_true h).elim, fun h => (Nat.succ_ne_zero _ h.1).elim⟩
+    | succ s =>
+      rw [List.replicate_succ, DFA.run_cons, show filter18.step 3 18 = 4 by rfl, fixed_run 4 rfl s]
+      exact ⟨fun h => (Bool.false_ne_true h).elim, fun h => (Nat.succ_ne_zero _ h.1).elim⟩
+
+variable {N : Nat}
+
+/-- A language need only be guarded on these specific words. -/
+def RespectsCuts (M : DFA N) : Prop :=
+  ∀ r s, M.accepts (insertedSeed r s) → r = 0 ∧ s = 0
+
+theorem respects_of_guard (M : DFA N)
+    (h : ∀ w, M.accepts w → filter18.accepts w) : RespectsCuts M :=
+  fun r s ha => (guard_insertions r s).mp (h _ ha)
+
+/-- A second, sufficient hypothesis uses only one genuine parent per
+    accepted nonseed word. The parent need not itself be accepted. -/
+theorem respects_of_parent (M : DFA N)
+    (h : ∀ w, M.accepts w → w ≠ seed →
+      ∃ L q, Admissible L q ∧
+        foldPrefix (nextWidth q L) (nextColumns q L) = w) :
+    RespectsCuts M := by
+  intro r s ha
+  by_cases he : insertedSeed r s = seed
+  · apply (guard_insertions r s).mp
+    rw [he]
+    exact seed_pass
+  · obtain ⟨L,q,had,heq⟩ := h _ ha he
+    exact (no_folded_parent q L r s had heq).elim
+
+theorem accepts_iff_mask (M : DFA N) (r s : Nat) :
+    M.accepts (insertedSeed r s) ↔
+      M.final (M.run (M.step (M.run M.start (List.replicate r 18)) 7)
+        (List.replicate s 18)) (some 18) = true := by
+  simp only [DFA.accepts, insertedSeed, DFA.run_append, DFA.run_cons]
+
+theorem two_cut_distinct (M : DFA N) (h : RespectsCuts M)
+    (ha : M.accepts seed) (r s : Nat) (hp : 0 < r + s) :
+    M.run (M.step (M.run M.start (List.replicate r 18)) 7)
+      (List.replicate s 18) ≠ M.step M.start 7 := by
+  intro he
+  have hb : M.accepts (insertedSeed r s) := by
+    rw [accepts_iff_mask, he]
+    exact ha
+  have := h r s hb
+  omega
+
+/-- Neither the start nor its first 7 successor admits a positive
+    letter-18 return in a seeded language satisfying this guard. -/
+theorem neither_returns (M : DFA N) (h : RespectsCuts M)
+    (ha : M.accepts seed) (n : Nat) (hn : 0 < n) :
+    M.run M.start (List.replicate n 18) ≠ M.start ∧
+    M.run (M.step M.start 7) (List.replicate n 18) ≠ M.step M.start 7 := by
+  constructor
+  · intro he
+    exact two_cut_distinct M h ha n 0 (by omega) (by rw [he]; rfl)
+  · exact two_cut_distinct M h ha 0 n (by omega)
+
+end Fusion196.Seed18Image

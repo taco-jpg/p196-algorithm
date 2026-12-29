@@ -1,0 +1,105 @@
+import FamThree
+
+/-! Exact suffix semantics of the complete fourth-ancestor recognizer,
+including the converse and words outside the original orbit. -/
+set_option autoImplicit false
+namespace DecimalFam5
+open Agent107.FoldedTransducer FoldedDecimal DecimalDigits Lychrel196
+
+private def stateOf (a : Nat) (b : Bool) : Nat :=
+  if a = 4 then (if b then 4 else 3) else (if b then 6 else 5)
+
+private theorem suffix_edge (a x : Nat) (b : Bool) (ha : a = 4 ∨ a = 14) (hx : x ≤ 18) :
+    m4.edge (stateOf a b) x =
+      if x = 9 then stateOf a true
+      else if x = a ∧ b = true then stateOf (18-a) false else 0 := by
+  have h : ∀ z : Fin 19, m4.edge (stateOf a b) z.val =
+      if z.val = 9 then stateOf a true
+      else if z.val = a ∧ b = true then stateOf (18-a) false else 0 := by
+    rcases ha with rfl|rfl <;> cases b <;> decide +kernel
+  exact h ⟨x,by omega⟩
+
+private theorem suffix_empty (a : Nat) (b : Bool) (c : Option Nat) (ha : a = 4 ∨ a = 14) :
+    m4.final (stateOf a b) c = true ↔ b = true ∧ c = some a := by
+  let f : Nat → Option Nat → Bool := fun j d => match j,d with
+    | 2,some 14 => true | 4,some 4 => true | 6,some 14 => true | _,_ => false
+  change f (stateOf a b) c = true ↔ _
+  constructor
+  · unfold f
+    split <;> intro h <;> first | contradiction |
+      (rcases ha with rfl|rfl <;> cases b <;> simp_all [stateOf])
+  · rintro ⟨rfl,rfl⟩
+    rcases ha with rfl|rfl <;> rfl
+
+theorem suffix_exact (xs : List Nat) (c : Option Nat) (a : Nat) (b : Bool)
+    (ha : a = 4 ∨ a = 14) (hb : ∀ x ∈ xs, x ≤ 18) :
+    m4.read (stateOf a b) xs c = true ↔ Spaced a b xs c := by
+  induction xs generalizing a b with
+  | nil =>
+      rw [Machine.read,suffix_empty a b c ha]
+      constructor
+      · rintro ⟨rfl,rfl⟩
+        exact .center _
+      · intro h
+        cases h
+        exact ⟨rfl,rfl⟩
+  | cons x xs ih =>
+      have hz : ∀ y ∈ xs, y ≤ 18 := fun y hh => hb y (List.mem_cons_of_mem _ hh)
+      have hs := suffix_edge a x b ha (hb x (by simp))
+      have hp : stateOf a true ≠ 0 := by unfold stateOf; split <;> decide
+      have hq : stateOf (18-a) false ≠ 0 := by unfold stateOf; split <;> decide
+      have hi := ih a true ha hz
+      have hj := ih (18-a) false (by omega) hz
+      rw [Machine.read,Bool.and_eq_true,bne_iff_ne,hs]
+      constructor
+      · by_cases h9 : x = 9
+        · rw [if_pos h9]
+          subst x
+          exact fun h => .nine (hi.mp h.2)
+        · rw [if_neg h9]
+          split
+          · rintro ⟨_,h⟩
+            rename_i he
+            rw [he.1,he.2]
+            exact .marker (hj.mp h)
+          · exact fun h => False.elim (h.1 rfl)
+      · intro h
+        cases h with
+        | nine h => exact by rw [if_pos rfl]; exact ⟨hp,hi.mpr h⟩
+        | marker h =>
+            rw [if_neg (show a ≠ 9 by omega),if_pos (And.intro rfl rfl)]
+            exact ⟨hq,hj.mpr h⟩
+
+theorem m4_spacing {w : Word} (h : m4.accepts w) (hb : ∀ a ∈ w.pairs, a ≤ 18) :
+    ∃ xs, w.pairs = 10 :: xs ∧ (xs = [] ∨ xs.head? = some 14) ∧
+      Spaced 14 true xs w.center := by
+  unfold Machine.accepts at h
+  cases hw : w.pairs with
+  | nil => rw [hw] at h; change false = true at h; contradiction
+  | cons a xs =>
+      rw [hw] at h hb
+      rw [Machine.read] at h
+      obtain ⟨he,hr⟩ := Bool.and_eq_true_iff.mp h
+      have h1 : ∀ x : Fin 19, m4.edge 1 x.val ≠ 0 → x.val = 10 := by decide +kernel
+      have hx := hb a (by simp)
+      have h10 : a = 10 := h1 ⟨a,by omega⟩ (bne_iff_ne.mp he)
+      subst a
+      have hz : ∀ x ∈ xs, x ≤ 18 := fun x hh => hb x (List.mem_cons_of_mem _ hh)
+      refine ⟨xs,rfl,?_⟩
+      change m4.read 2 xs w.center = true at hr
+      have hp := suffix_exact xs w.center 14 true (by decide) hz
+      cases xs with
+      | nil =>
+          refine ⟨.inl rfl,hp.mp ?_⟩
+          exact hr
+      | cons x ys =>
+          rw [Machine.read] at hr
+          have h2 : ∀ a : Fin 19, m4.edge 2 a.val ≠ 0 → a.val = 14 := by decide +kernel
+          have hv := hz x (by simp)
+          have h14 : x = 14 := h2 ⟨x,by omega⟩ (bne_iff_ne.mp (Bool.and_eq_true_iff.mp hr).1)
+          subst x
+          exact ⟨.inr rfl,hp.mp hr⟩
+
+#print axioms suffix_exact
+#print axioms m4_spacing
+end DecimalFam5

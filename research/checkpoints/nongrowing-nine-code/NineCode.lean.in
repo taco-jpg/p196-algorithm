@@ -1,0 +1,114 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! Recover the complete nongrowing predecessor from the target and one
+indicator at each target nine. The parity class observed by the terminal
+condition permits a further deletion. Only physical columns are compared. -/
+
+namespace P196.Direct196Inverse
+open DecimalDigits FoldedDecimal DecimalZeroGap
+set_option autoImplicit false
+set_option maxHeartbeats 1500000
+
+abbrev Row := Nat → Nat
+
+structure Parent (L : Nat) (q r : Row) : Prop where
+  valid : Admissible L q
+  finalZero : carry q L = 0
+  image : ∀ i, i < L → nextColumns q L i = r i
+
+/-- Record a mixed nine exactly when both rows have nine in this column. -/
+def mark (q r : Row) (i : Nat) : Nat := if q i = 9 ∧ r i = 9 then 1 else 0
+
+/-- At parity p accumulate the marks. At the opposite parity add the target. -/
+def mass (r d : Row) (p : Nat) : Nat → Nat
+  | 0 => 0
+  | i+1 => mass r d p i + if i%2 = p then d i else r i
+
+variable {L : Nat} {q u r : Row}
+
+theorem two_carries (h : Parent L q r) (i : Nat) (hi : i < L) :
+    carry q (i+1) = (backCarry q L i + mark q r i) % 2 ∧
+    backCarry q L (i+1) = (carry q i + r i) % 2 := by
+  have hl := carry_bounded q L h.valid.2.2.1 i (by omega)
+  have hb := backCarry_bounded q L (i+1) h.valid.2.2.1
+  have hx := h.valid.2.2.1 i hi
+  have htr := folded_carry_transition q L i hi h.valid.2.2.2.1
+  have hem := folded_emission_no_overflow q L i hi h.valid.2.2.2.1 h.finalZero
+  rw [h.image i hi] at hem
+  unfold mark backCarry at *
+  rw [show L-(i+1)=L-1-i by omega] at hb ⊢
+  split <;> omega
+
+/-- The formula holds up to the complete terminal cut, including width one. -/
+theorem mass_trace (h : Parent L q r) (p i : Nat) (hp : p ≤ 1) (hi : i ≤ L) :
+    mass r (mark q r) p i % 2 =
+      if i%2 = p then backCarry q L i else carry q i := by
+  induction i with
+  | zero => simp [mass,backCarry,h.finalZero,carry]
+  | succ i ih =>
+    have he := ih (by omega)
+    have ht := two_carries h i (by omega)
+    rw [mass]
+    by_cases hpi : i%2 = p
+    · rw [if_pos hpi] at he ⊢
+      rw [if_neg (show (i+1)%2 ≠ p by omega)]
+      omega
+    · rw [if_neg hpi] at he ⊢
+      rw [if_pos (show (i+1)%2 = p by omega)]
+      omega
+
+theorem even_terminal (h : Parent L q r) (k : Nat) (hw : L = 2*k) :
+    mass r (mark q r) 0 k % 2 = mass r (mark q r) 1 k % 2 := by
+  rw [mass_trace h 0 k (by decide) (by omega), mass_trace h 1 k (by decide) (by omega)]
+  simp [backCarry,show L-k=k by omega]
+
+theorem odd_terminal (h : Parent L q r) (k p : Nat) (hw : L = 2*k+1)
+    (hp : p ≤ 1) (hk : k%2 ≠ p) :
+    mass r (mark q r) p k % 2 = r k / 2 % 2 := by
+  rw [mass_trace h p k hp (by omega),if_neg hk]
+  have he := h.valid.2.2.2.2 k (by omega) (by omega)
+  have hc := carry_bounded q L h.valid.2.2.1 k (by omega)
+  subst L
+  have ho := odd_center_no_overflow q k h.finalZero
+  rw [h.image k (by omega)] at ho
+  omega
+
+/-- Full equality includes every physical source column, every emitted digit
+and the carries at both boundaries. -/
+def Same (L : Nat) (q u : Row) : Prop :=
+  (∀ i, i < L → q i = u i ∧ output q i = output u i) ∧
+  (∀ i, i ≤ L → carry q i = carry u i ∧ backCarry q L i = backCarry u L i)
+
+private theorem same_trace (h : Parent L q r) (g : Parent L u r)
+    (he : ∀ i, i < L/2 → mark q r i = mark u r i) (i : Nat) (hi : i ≤ L/2) :
+    carry q i = carry u i ∧ backCarry q L i = backCarry u L i := by
+  induction i with
+  | zero => simp [backCarry,h.finalZero,g.finalZero,carry]
+  | succ i ih =>
+    obtain ⟨ha,hb⟩ := ih (by omega)
+    have t := two_carries h i (by omega)
+    have s := two_carries g i (by omega)
+    rw [ha,hb,he i (by omega)] at t
+    exact ⟨t.1.trans s.1.symm,t.2.trans s.2.symm⟩
+
+theorem complete_recovery (h : Parent L q r) (g : Parent L u r)
+    (he : ∀ i, i < L/2 → mark q r i = mark u r i) : Same L q u := by
+  have allc : ∀ i, i ≤ L → carry q i = carry u i := by
+    intro i hi
+    by_cases hsmall : i ≤ L/2
+    · exact (same_trace h g he i hsmall).1
+    · have hv := (same_trace h g he (L-i) (by omega)).2
+      simpa only [backCarry,show L-(L-i)=i by omega] using hv
+  constructor
+  · intro i hi
+    have a := next_column_no_overflow q L i hi h.valid.2.2.2.1 h.finalZero
+    have b := next_column_no_overflow u L i hi g.valid.2.2.2.1 g.finalZero
+    rw [h.image i hi,allc (i+1) (by omega),allc (L-i) (by omega),
+      allc i (by omega),allc (L-1-i) (by omega)] at a
+    rw [g.image i hi] at b
+    have hx : q i = u i := by omega
+    exact ⟨hx, by simp only [output,hx,allc i (by omega)]⟩
+  · intro i hi
+    exact ⟨allc i hi,allc (L-i) (by omega)⟩
+
+end P196.Direct196Inverse

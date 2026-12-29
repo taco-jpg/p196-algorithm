@@ -1,0 +1,163 @@
+import P196.Direct196Nongrowth.GrowingTenMiddle
+
+/-! The two middle entries force an exact five-row profile. -/
+namespace P196.Direct196Nongrowth.GrowingTenMiddlePair
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge DecimalZeroGap
+open P196.Direct196Nongrowth.GrowingTenExitGuard
+open P196.Direct196Nongrowth.GrowingTenMiddle
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 500000
+set_option maxRecDepth 10000
+
+private theorem pair_formula (u v : Nat → Nat) (M k : Nat)
+    (ha : Admissible M u) (hc : carry u M = 0)
+    (hm : ∀ i, i < M → nextColumns u M i = v i)
+    (hw : M = 2*k+2) :
+    v k = (u k + carry u k) % 10 + (u k + (u k + carry u k)/10) % 10 ∧
+    backCarry u M k = (u k + (u k + carry u k)/10)/10 := by
+  have e := folded_emission_no_overflow u M k (by omega) ha.2.2.2.1 hc
+  have hnext : carry u (k+1) = (u k + carry u k)/10 := by rw [carry]
+  rw [hm k (by omega), show M-1-k=k+1 by omega, hnext] at e
+  have sym := ha.2.2.2.1 (k+1) (by omega)
+  rw [show M-1-(k+1)=k by omega] at sym
+  refine ⟨e,?_⟩
+  rw [backCarry, show M-k=k+1+1 by omega, carry, sym, hnext]
+
+private theorem solve_pair (a b c f k x y z t : Nat)
+    (hc : ExitCases a b c f k)
+    (hx : x = 2 * ((a+1)%10))
+    (hy : y = x%10 + (a-10+x/10)%10)
+    (hz : z = (y+1)%10 + (y+(y+1)/10)%10)
+    (hf : f = (y+(y+1)/10)/10)
+    (ht : t = (z+b/10)%10 + (z+(z+b/10)/10)%10)
+    (hk : k = (z+(z+b/10)/10)/10) (hl : t ≤ 9) :
+    a = 16 ∧ b = 13 ∧ c = 6 ∧ f = 1 ∧ k = 0 ∧ x = 14 ∧ y = 11 ∧ z = 4 ∧ t = 9 := by
+  rcases hc with ⟨_,_,⟨ha,_,_,hf1,_⟩|⟨ha,hb,_⟩|⟨ha,hb,hc⟩|⟨ha,_,_,hf0⟩⟩
+  · subst a x y
+    change f = 0 at hf
+    omega
+  · subst a x y z f b t
+    change 16 ≤ 9 at hl
+    omega
+  · subst a x y z f b t k c
+    decide
+  · subst a x y
+    change f = 1 at hf
+    omega
+
+/-- With only the physical center maps and exit correlations, the
+paired-middle case is rigid. The bound on D uses a single index. -/
+theorem pair_only (r g e q d : Nat → Nat) (N j : Nat)
+    (hr : Admissible N r) (hg : Admissible (N+1) g)
+    (he : Admissible (N+2) e) (hq : Admissible (N+2) q)
+    (hGrow : carry r N = 1) (hG : carry g (N+1) = 1)
+    (hRG : ∀ i, i < N+1 → nextColumns r N i = g i)
+    (hGE : ∀ i, i < N+2 → nextColumns g (N+1) i = e i)
+    (hEQ : ∀ i, i < N+2 → nextColumns e (N+2) i = q i)
+    (hQD : ∀ i, i < N+2 → nextColumns q (N+2) i = d i)
+    (hce : carry e (N+2) = 0) (hcq : carry q (N+2) = 0)
+    (hd : d (j+1) ≤ 9) (hw : N = 2*j+2)
+    (hgj : g j + 10 = r j) (hej : e j = r j) (hql : carry q j = 0)
+    (hc : ExitCases (e j) (q j) (d j) (backCarry e (N+2) (j+1)) (backCarry q (N+2) (j+1))) :
+    r j = 16 ∧ q j = 13 ∧ d j = 6 ∧
+    backCarry e (N+2) (j+1) = 1 ∧ backCarry q (N+2) (j+1) = 0 ∧
+    g (j+1) = 14 ∧ e (j+1) = 11 ∧ q (j+1) = 4 ∧ d (j+1) = 9 := by
+  rw [hej] at hc
+  have hrange : 14 ≤ r j ∧ r j ≤ 17 := by
+    unfold ExitCases at hc
+    omega
+  have rl : carry r (j+1) = 1 := by
+    have := carry_bounded r N hr.2.2.1 j (by omega)
+    rw [carry]
+    omega
+  have gl : carry g (j+1) = 0 := by
+    have := carry_bounded g (N+1) hg.2.2.1 j (by omega)
+    rw [carry]
+    omega
+  have el : carry e (j+1) = 1 := by
+    have := carry_bounded e (N+2) he.2.2.1 j (by omega)
+    rw [carry]
+    omega
+  have ql : carry q (j+1) = q j / 10 := by rw [carry,hql,Nat.add_zero]
+  have symr := hr.2.2.2.1 (j+1) (by omega)
+  rw [show N-1-(j+1)=j by omega] at symr
+  have symg := hg.2.2.2.1 (j+1+1) (by omega)
+  rw [show N+1-1-(j+1+1)=j by omega] at symg
+  have gx : g (j+1) = 2*((r j+1)%10) := by
+    rw [← hRG (j+1) (by omega)]
+    have eq := even_center_overflow r (j+1) (by rw [show 2*(j+1)=N by omega]; exact hGrow)
+    rw [show 2*(j+1)=N by omega, extended, if_pos (by omega), output,symr,rl] at eq
+    exact eq
+  have ey := odd_center_overflow g (j+1)
+    (by rw [show 2*(j+1)+1=N+1 by omega]; exact hG)
+  have gc : carry g (j+1+1) = g (j+1)/10 := by rw [carry,gl,Nat.add_zero]
+  rw [show 2*(j+1)+1=N+1 by omega, hGE _ (by omega), extended, if_pos (by omega),
+    output,gl,Nat.add_zero,symg,gc,show g j=r j-10 by omega] at ey
+  obtain ⟨qz,f⟩ := pair_formula e q (N+2) (j+1) he hce hEQ (by omega)
+  obtain ⟨dt,k⟩ := pair_formula q d (N+2) (j+1) hq hcq hQD (by omega)
+  rw [el] at qz f
+  rw [ql] at dt k
+  exact solve_pair _ _ _ _ _ _ _ _ _ hc gx ey qz f dt k hd
+
+/-- A sharp bound on the distance to the center. Equality requires the
+same specific two-column profile in all five rows. -/
+theorem classified_middle (r g e q d : Nat → Nat) (N : Nat)
+    (hr : Admissible N r) (hg : Admissible (N+1) g)
+    (he : Admissible (N+2) e) (hq : Admissible (N+2) q)
+    (hGrow : carry r N = 1)
+    (hRG : ∀ i, i < N+1 → nextColumns r N i = g i)
+    (hGE : ∀ i, i < N+2 → nextColumns g (N+1) i = e i)
+    (hEQ : ∀ i, i < N+2 → nextColumns e (N+2) i = q i)
+    (hQD : ∀ i, i < N+2 → nextColumns q (N+2) i = d i)
+    (hce : carry e (N+2) = 0) (hcq : carry q (N+2) = 0)
+    (hd : ∀ i, i < N+2 → d i ≤ 9)
+    (hg0 : g 0 = 10) (hg1 : g 1 = 9) (hg2 : g 2 = 9) :
+    ∃ j, 3 ≤ j ∧ 2*j+2 ≤ N ∧
+      (∀ i, i < j → r i = 9) ∧ (∀ i, 1 ≤ i → i < j → g i = 9) ∧
+      (∀ i, 2 ≤ i → i < j → e i = 9) ∧
+      14 ≤ r j ∧ r j ≤ 17 ∧ 4 ≤ g j ∧ g j ≤ 7 ∧
+      g j + 10 = r j ∧ e j = r j ∧ q (j-1) = 9 ∧ d (j-1) = 9 ∧
+      carry e j = 0 ∧ carry q j = 0 ∧
+      backCarry e (N+2) j = 1 ∧ backCarry q (N+2) j = 1 ∧
+      ExitCases (e j) (q j) (d j) (backCarry e (N+2) (j+1)) (backCarry q (N+2) (j+1)) ∧
+      (2*j+2 = N → r j = 16 ∧ q j = 13 ∧ d j = 6 ∧
+    backCarry e (N+2) (j+1) = 1 ∧ backCarry q (N+2) (j+1) = 0 ∧
+    g (j+1) = 14 ∧ e (j+1) = 11 ∧ q (j+1) = 4 ∧ d (j+1) = 9) := by
+  obtain ⟨j,h3,hw,hp,hgp,hep,hlo,hhi,hgl,hgu,hgj,hej,hqn,hdn,hel,hql,heb,hqb,hcases⟩ :=
+    before_middle r g e q d N hr hg he hq hGrow hRG hGE hEQ hQD hce hcq hd hg0 hg1 hg2
+  refine ⟨j,h3,hw,hp,hgp,hep,hlo,hhi,hgl,hgu,hgj,hej,hqn,hdn,hel,hql,heb,hqb,hcases,?_⟩
+  intro h
+  have hG := OverflowNormalizationNine.outer_large_overflow g (N+1) hg (by omega)
+  exact pair_only r g e q d N j hr hg he hq hGrow hG hRG hGE hEQ hQD hce hcq
+    (hd (j+1) (by omega)) h.symm hgj hej hql hcases
+
+theorem minimal_width (r g e q d : Nat → Nat) (N : Nat)
+    (hr : Admissible N r) (hg : Admissible (N+1) g)
+    (he : Admissible (N+2) e) (hq : Admissible (N+2) q)
+    (hGrow : carry r N = 1)
+    (hRG : ∀ i, i < N+1 → nextColumns r N i = g i)
+    (hGE : ∀ i, i < N+2 → nextColumns g (N+1) i = e i)
+    (hEQ : ∀ i, i < N+2 → nextColumns e (N+2) i = q i)
+    (hQD : ∀ i, i < N+2 → nextColumns q (N+2) i = d i)
+    (hce : carry e (N+2) = 0) (hcq : carry q (N+2) = 0)
+    (hd : ∀ i, i < N+2 → d i ≤ 9)
+    (hg0 : g 0 = 10) (hg1 : g 1 = 9) (hg2 : g 2 = 9) :
+    8 ≤ N ∧ (N = 8 → r 3 = 16 ∧ q 3 = 13 ∧ d 3 = 6 ∧
+      g 4 = 14 ∧ e 4 = 11 ∧ q 4 = 4 ∧ d 4 = 9) := by
+  obtain ⟨j,h3,hw,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,hp⟩ :=
+    classified_middle r g e q d N hr hg he hq hGrow hRG hGE hEQ hQD hce hcq hd hg0 hg1 hg2
+  refine ⟨by omega,?_⟩
+  intro h
+  have hj : j = 3 := by omega
+  subst j
+  obtain ⟨ha,hb,hc,_,_,hx,hy,hz,ht⟩ := hp (by omega)
+  exact ⟨ha,hb,hc,hx,hy,hz,ht⟩
+
+#print axioms pair_only
+#print axioms classified_middle
+#print axioms minimal_width
+
+end P196.Direct196Nongrowth.GrowingTenMiddlePair

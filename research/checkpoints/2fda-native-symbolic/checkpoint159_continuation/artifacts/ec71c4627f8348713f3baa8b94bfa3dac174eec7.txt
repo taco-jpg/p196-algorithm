@@ -1,0 +1,197 @@
+import copy, hashlib, json, re
+
+def T(x):
+    return json.dumps(x, ensure_ascii=False, indent=2, separators=(',', ': ')) + '\n'
+
+def H(s):
+    b = s.encode('utf-8') if isinstance(s, str) else s
+    return {'blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}
+
+def U(s):
+    return len(s.encode('utf-16-le'))//2
+
+def slice16(s,a,b):
+    return s.encode('utf-16-le')[2*a:2*b].decode('utf-16-le')
+
+def declarations(s):
+    lines=s.splitlines(keepends=True); offsets=[]; starts=[]; at=0; depth=0
+    for i,line in enumerate(lines):
+        offsets.append(at)
+        m=re.match(r'^(private )?(theorem|def|abbrev|inductive|structure|lemma) ([A-Za-z0-9_\'.]+)',line) if depth==0 else None
+        if m:starts.append((i,at,bool(m[1]),m[2],m[3]))
+        j=0; quoted=False
+        while j<len(line):
+            pair=line[j:j+2]
+            if not depth and not quoted and pair=='--':break
+            if not depth and line[j]=='"' and (not j or line[j-1]!='\\'):quoted=not quoted
+            if not quoted and pair=='/-':depth+=1;j+=1
+            elif not quoted and depth and pair=='-/':depth-=1;j+=1
+            j+=1
+        at+=len(line)
+    assert depth==0
+    result=[]
+    for i,(line,start,private,kind,name) in enumerate(starts):
+        limit=starts[i+1][0] if i+1<len(starts) else len(lines)
+        for k in range(line+1,limit):
+            if re.match(r'^(?:/--|/-!|end(?:\s|$)|namespace |#print)',lines[k]):limit=k;break
+        body=s[start:offsets[limit] if limit<len(lines) else len(s)].rstrip()+'\n'
+        assert s[start:start+len(body)]==body
+        m=re.search(r':=\s*by\b',body); split=m.start() if m else body.find(':=')
+        result.append({'name':name,'kind':kind,'visibility':'private' if private else 'public','start':U(s[:start]),'end':U(s[:start+len(body)]),'line_start':line+1,'line_end':line+len(body.split('\n'))-1,'body':body,'header':body if split<0 else body[:split],'proof':None if split<0 else body[split+2:].strip(),'span_pin':H(body)})
+    return result
+
+def edge(e):
+    return tuple(e) if isinstance(e,list) else (e['from'],e['to'])
+
+def patch(before,ops):
+    out=copy.deepcopy(before)
+    for op in ops:
+        path=op['path']
+        if not path:
+            assert op['op']=='replace' and out==op['old'];out=copy.deepcopy(op['value']);continue
+        p=out
+        for k in path[:-1]:p=p[k]
+        k=path[-1]
+        if op['op']=='add':assert k not in p;p[k]=copy.deepcopy(op['value'])
+        else:
+            assert k in p and p[k]==op['old']
+            if op['op']=='remove':del p[k]
+            else:assert op['op']=='replace';p[k]=copy.deepcopy(op['value'])
+    return out
+
+def order(x,s):
+    if s is None:return x
+    if 'array' in s:
+        assert isinstance(x,list) and len(x)==len(s['array']);return [order(v,z) for v,z in zip(x,s['array'])]
+    assert isinstance(x,dict) and set(x)=={k for k,_ in s['object']}
+    return {k:order(x[k],z) for k,z in s['object']}
+
+def runtime_delta(before,after,d):
+    assert d['whole_old']==before and d['whole_current']==after and d['old']==H(before) and d['current']==H(after)
+    f=before;trace=[]
+    for e in d['changes']:
+        assert e['old'] and f.count(e['old'])==e['occurrences']
+        positions=[];at=0
+        while True:
+            p=f.find(e['old'],at)
+            if p<0:break
+            positions.append(p);at=p+len(e['old'])
+        prior=f;f=f.replace(e['old'],e['new']);positions=[p+i*(len(e['new'])-len(e['old'])) for i,p in enumerate(positions)]
+        trace.append((prior,f,e,positions))
+    assert f==after
+    for prior,current,e,positions in reversed(trace):
+        assert f==current
+        for p in reversed(positions):
+            assert f[p:p+len(e['new'])]==e['new'];f=f[:p]+e['old']+f[p+len(e['new']):]
+        assert f==prior
+    assert f==before
+    return {'forward':H(after),'reverse':H(before),'groups':len(trace)}
+
+def axioms(s):
+    out={}
+    for m in re.finditer(r"^'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s,re.M):
+        assert m[1] not in out;out[m[1]]=[x.strip() for x in (m[2] or '').split(',') if x.strip()]
+    return out
+
+def forward(q):
+    assert len(q)>=4 and q[0]>0 and q==q[::-1] and all(type(v)==int and 0<=v<=18 for v in q)
+    c=[0];d=[]
+    for v in q:a=v+c[-1];d.append(a%10);c.append(a//10)
+    assert set(c)<={0,1}
+    if c[-1]:d.append(c[-1])
+    return {'source':q,'source_width':len(q),'actual_forward_carries':c,'normalized_digits':d,'target':[v+d[-1-i] for i,v in enumerate(d)],'target_width':len(d),'mode':'G' if c[-1] else 'NG'}
+
+def build(raw,cfg):
+    checks=[]
+    def C(name,ok,evidence=None):
+        row={'name':name,'pass':bool(ok)}
+        if evidence is not None:row['evidence']=evidence
+        checks.append(row)
+        if not ok:
+            e=AssertionError(name);e.audit=checks;raise e
+    P=lambda r:json.loads(raw[r])
+    for r,p in cfg['input_pins'].items():C('whole input '+r,r in raw and H(raw[r])==p,p)
+    intake=P('author/intake');index=P('author/index');helper=P('author/helpers');s=raw['in/source001'];sp=H(s);module=cfg['module'];ns=cfg['namespace']
+    C('current exact source',sp==cfg['current_source'])
+    C('intake whole helper and index',intake['helpers']==H(raw['author/helpers']) and intake['complete_index']==H(raw['author/index']))
+    C('actual assigned independent reviewer',intake['current_assigned_peer']==index['current_assigned_peer']=='/root/orbit_route')
+    for r,p in helper['configuration']['input_pins'].items():C('all original author inputs '+r,H(raw['in/'+r])==p)
+    transport=P('metadata/transport');parts=[];co=bo=0
+    C('exact metadata descriptor',H(raw['metadata/transport'])==intake['metadata_transport'])
+    C('metadata logical availability',transport['availability']=='TRANSPORT_ONLY_NO_STANDALONE_LOGICAL_FETCH' and transport['part_count']==8)
+    for i,p in enumerate(transport['parts']):
+        literal=raw['metadata/part'+str(i)]
+        C('complete literal part '+str(i),H(literal)==p['pin'] and p['index']==i)
+        C('complete literal interval '+str(i),p['character_start']==co and p['byte_start']==bo and p['character_end']==co+U(literal) and p['byte_end']==bo+len(literal.encode()))
+        co=p['character_end'];bo=p['byte_end'];parts.append(literal)
+    logical=''.join(parts);meta=json.loads(logical)
+    C('whole logical metadata',H(logical)==transport['logical']==helper['expected']['outputs']['complete-metadata-directions.json'])
+    outs={n:logical if n=='complete-metadata-directions.json' else raw['out/'+n] for n in helper['expected']['outputs']}
+    for n,p in helper['expected']['outputs'].items():C('whole original output '+n,H(outs[n])==p,p)
+    api=json.loads(outs['current-api.json']);contract=json.loads(outs['current-contract.json']);closure=json.loads(outs['current-closure.json']);history=json.loads(outs['complete-history.json']);chistory=json.loads(outs['complete-author-checker-history.json'])
+    parent=P('in/parent_contract');pc=P('in/parent_closure');pending=P('in/pending_closure');peer=P('in/parent_peer');gate=P('in/native/native/gate001/result.json');plan=P('in/plan');copied=P('in/native/recovery/gate001-parent-copy.json');om=P('in/object/manifest.json');seal=P('in/object/seal.json')
+    decls=declarations(s);public=[d for d in decls if d['kind']=='theorem' and d['visibility']=='public'];names=[ns+'.'+d['name'] for d in public]
+    C('all21 complete declarations in exact order',len(decls)==21 and [d['name'] for d in decls]==list(cfg['math']))
+    C('16 endpoints 2 private 3 definitions',len(public)==16 and sum(d['visibility']=='private' for d in decls)==2 and sum(d['kind']=='def' for d in decls)==3)
+    C('all prints in order',re.findall(r'^#print axioms (\S+)$',s,re.M)==[d['name'] for d in public])
+    C('only current direct parent import',re.findall(r'^import (\S+)$',s,re.M)==[parent['module']])
+    C('strict source settings',all('set_option '+x in s for x in ['autoImplicit false','Elab.async false','maxRecDepth 20000','maxHeartbeats 4000000']))
+    C('no holes or introduced axioms',re.search(r'\b(?:sorry|admit|native_decide|axiom|unsafe)\b',re.sub(r'^#print axioms.*$','',s,flags=re.M)) is None)
+    C('full source and source identity mirrors',api['complete_source']==contract['complete_source']==s and api['source']==contract['current_source']==sp)
+    C('full current API and closure identities',contract['complete_api']==H(outs['current-api.json']) and contract['complete_current_closure']==H(outs['current-closure.json']))
+    C('complete declaration arrays',len(api['complete_declarations'])==len(contract['complete_declarations'])==len(contract['mathematical_dispositions'])==21)
+    for d,a,b,m in zip(decls,api['complete_declarations'],contract['complete_declarations'],contract['mathematical_dispositions']):
+        for k in ['name','kind','visibility','start','end','line_start','line_end','body','header','proof','span_pin']:C('complete declaration '+d['name']+' '+k,d[k]==a[k]==b[k])
+        C('exact declaration authority '+d['name'],a['source']==b['source']==sp and a['module']==b['module']==module)
+        C('complete disposition source/header '+d['name'],m['name']==d['name'] and m['complete_declaration']==d['body'] and m['complete_header']==d['header'] and m['span']==d['span_pin'])
+    C('complete public header mirrors',contract['public_endpoints']==[{'name':d['name'],'qualified_name':ns+'.'+d['name'],'complete_header':d['header'],'span':d['span_pin']} for d in public])
+    C('complete parent source',raw['in/parent_source']==parent['complete_source'] and H(raw['in/parent_source'])==parent['current_source'])
+    C('actual closed parent1901',peer['status']=='COMPLETE_INDEPENDENT_PASS1901' and peer['reviewer']=='/root/orbit_route' and peer['candidate_findings']==peer['candidate_changes']==[])
+    C('complete parent1901 joins',peer['current_source']==parent['current_source'] and peer['current_raw_object']==parent['current_native_object'] and peer['complete_current_contract']==H(raw['in/parent_contract']) and peer['complete_current_closure']==H(raw['in/parent_closure']))
+    C('parent author joins',peer['author_intake']==H(raw['in/parent_author_intake']) and peer['author_index']==H(raw['in/parent_author_index']))
+    peer_trio={k:H(raw['in/parent_peer'+suffix]) for k,suffix in [('review',''),('intake','_intake'),('index','_index')]}
+    C('all current parent consumers',contract['inherited']['actual_parent_peer']==closure['actual_parent_peer']==peer_trio and api['actual_parent_peer']==peer_trio['review'])
+    docs=api['complete_defining_documents'];rows=closure['rows'];rowmap={r['module']:r for r in rows};doc_qual=[]
+    C('22 whole inherited documents in order',docs[:22]==parent['complete_defining_documents'] and len(parent['complete_defining_documents'])==22)
+    C('24 document records22 identities62 spans',len(docs)==24 and len({(d['module'],d['source']['blob']) for d in docs})==22 and sum(len(d['selected']) for d in docs)==62)
+    for d in docs:
+        C('whole defining document '+d['role'],H(d['complete_source'])==d['source'])
+        exact=d['module'] in rowmap and rowmap[d['module']]['source']==d['source']
+        doc_qual.append({'role':d['role'],'module':d['module'],'source':d['source'],'exact_current_native_source':exact,'qualification':'CURRENT_NATIVE_SOURCE' if exact else 'PRESERVED_STDLIB_OR_ATTRIBUTION_ONLY; NO_NEW_OBJECT_CREDIT'})
+        for a in d['selected']:
+            C('whole selected span '+d['role']+' '+a['name'],slice16(d['complete_source'],a['start'],a['end'])==a['body'] and H(a['body'])==a['span_pin'])
+            C('selected complete authority '+d['role']+' '+a['name'],a['module']==d['module'] and a['source']==d['source'] and a['body'].startswith(a['header']))
+    C('two inherited nonproject document qualifications',[(d['module'],d['role']) for d in doc_qual if not d['exact_current_native_source']]==[('Init.Data.Nat.Div.Basic','nat_div'),('P196.Actual196FourteenSourceEighteenOneGrowingModes','donor_source')])
+    C('new exact interface appendix',[d['selected'][0]['name'] for d in docs[-2:]]==['nine_zero_ports','FourteenThirteenSevenEarlierHistory'] and all(len(d['selected'])==1 for d in docs[-2:]))
+    for d in docs[-2:]:
+        parsed={a['name']:a for a in declarations(d['complete_source'])};a=d['selected'][0]
+        C('complete new public interface '+a['name'],a['visibility']=='public' and all(a[k]==parsed[a['name']][k] for k in ['body','header','proof','span_pin','start','end']))
+    C('130 original whole rows and order',len(rows)==131 and len(rowmap)==131 and rows[:130]==pc['rows']==pending['rows'][:130])
+    C('whole topological order',closure['topological_order']==pc['topological_order']+[module] and pending['topological_order']==closure['topological_order'])
+    C('198 old edges exact ordered',closure['project_edges'][:-1]==pc['project_edges'] and len(pc['project_edges'])==198)
+    C('one new direct edge and standard edges',closure['project_edges'][-1]==[module,parent['module']] and closure['standard_edges']==pc['standard_edges'] and len(closure['standard_edges'])==3)
+    C('source-only graph full semantic relation',sorted(map(edge,pending['project_edges']))==sorted(map(edge,closure['project_edges'])) and sorted(map(edge,pending['standard_edges']))==sorted(map(edge,closure['standard_edges'])))
+    positions={m:i for i,m in enumerate(closure['topological_order'])};project=[];standard=[]
+    for r in rows:
+        name=r['module'];C('complete graph node '+name,name in positions and r['source']['bytes']>0 and r['object']['bytes']>0)
+        C('unique import list '+name,len(r['imports'])==len(set(r['imports'])))
+        for dep in r['imports']:
+            if dep in rowmap:
+                project.append((name,dep));C('whole topological edge '+name+' -> '+dep,positions[dep]<positions[name])
+            else:standard.append((name,dep));C('standard dependency boundary '+name,dep=='Std')
+    C('full graph derived from every import',sorted(project)==sorted(map(edge,closure['project_edges'])) and sorted(standard)==sorted(map(edge,closure['standard_edges'])))
+    C('whole graph131/130/199/3',closure['counts']=={'nodes':131,'prior_checked_pairs':130,'current_native_checked_pairs':131,'pending_current_source_peers':1,'project_edges':199,'standard_edges':3})
+    last=rows[-1]
+    C('one appended current row',last['module']==module and last['source']==sp and last['object']==gate['object'] and last['imports']==[parent['module']])
+    C('original source-only row kept',pending['rows'][-1]['object'] is None and last['authority']['historical_source_only_authority']==pending['rows'][-1]['authority'] and closure['historical_source_only_closure']==H(raw['in/pending_closure']))
+    C('old requested Root and pending labels kept',last['authority']['source_peer']=='PENDING' and last['authority']['requested_reviewer']=='/root' and last['authority']['canonical_admission']=='SEPARATE_PENDING')
+    C('native exact source/object joins',gate['module']==module and gate['source']==sp==plan['source'] and gate['object']==contract['current_raw_object']==om['raw_object']==seal['raw_object'])
+    C('one original successful native attempt',gate['status']=='PASSED_STRICT_REPLAY_IMPORTED16' and gate['new_strict_invocations']==gate['target_replay_invocations']==gate['target_imported_audit_invocations']==1 and gate['parent_proof_invocations']==0)
+    C('exact pinned compiler checker',plan['compiler']['sha256']==cfg['compiler_sha256'] and plan['checker']['sha256']==cfg['checker_sha256'] and plan['checker']['commit']==cfg['checker_revision'] and gate['compiler']==plan['compiler'] and gate['checker']==plan['checker'])
+    C('all original resource limits',gate['limits']==plan['strict_limits']=={'cpu_seconds':1200,'wall_seconds':1210,'address_space_bytes':8589934592,'threads':1})
+    C('executed whole driver plan and closure',gate['driver']==H(raw['in/driver']) and gate['plan']==H(raw['in/plan']) and plan['expected_parent_closure']==H(raw['in/pending_closure']))
+    C('native whole endpoint order',gate['public_endpoints']==names and gate['new_candidate_endpoints']==16)
+    C('native stage order',[a['name'] for a in gate['stages']]==['strict-build','official-replay','imported-audit'])
+    for a in gate['stages']:
+        name=a['name'];base='in/native/native/gate001/'+name
+        C('whole original stage '+name,P(base+'.json')==a and a[

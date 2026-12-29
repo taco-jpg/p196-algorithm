@@ -1,0 +1,86 @@
+function(raw,cfg,functions,base){
+ const H=eval("("+functions.hash_factory+")")(),T=o=>JSON.stringify(o,null,2)+"\n",E=(a,b)=>JSON.stringify(a)===JSON.stringify(b),clone=o=>JSON.parse(JSON.stringify(o)),J=k=>JSON.parse(raw[k]);
+ const checks=[],dirs=[],C=(name,pass,evidence)=>{checks.push({name,pass:!!pass,evidence:evidence===undefined?null:evidence});if(!pass)throw new Error("Native qualification DATA failure: "+name);};
+ for(const [r,p]of Object.entries(cfg.native_input_pins))C("complete new input "+r,typeof raw[r]==="string"&&E(H(raw[r]),p),p);
+ const gate=J("gate003_result"),copy=J("gate003_parent_copy"),plan=J("gate003_plan"),d=J("gate003_driver_delta"),obs=J("prefixed_process_correction"),pid=J("prefixed_pid"),start=J("prefixed_started"),manifest=J("object003_manifest"),seal=J("object003_seal"),intent=J("object003_intent");
+ const oldContract=base.objects.current_contract,oldClosure=base.objects.current_closure,source=cfg.all_input_pins.source002,root=oldClosure.root,parents=oldClosure.rows.filter(r=>r.module!==root),rootRow=oldClosure.rows.find(r=>r.module===root),full=oldContract.public_endpoints.map(e=>e.qualified_name);
+ C("same source exact",E(gate.source,source)&&E(plan.source,source)&&E(oldContract.current_source,source)&&E(rootRow.source,source));
+ C("native status and three exact stages",gate.status==="PASSED_STRICT_REPLAY_IMPORTED15"&&gate.stages.length===3&&E(gate.stages.map(x=>x.name),["strict-build","official-replay","imported-audit"]));
+ gate.stages.forEach((s,i)=>C("native stage passed "+i,s.status==="passed"&&s.exit_code===0&&s.wall_timeout===false&&s.elapsed_seconds<=plan.strict_limits.wall_seconds&&E(s.limits,plan.strict_limits),{name:s.name,exit_code:s.exit_code,elapsed_seconds:s.elapsed_seconds}));
+ C("one each new invocation",gate.new_strict_invocations===1&&gate.target_replay_invocations===1&&gate.target_imported_audit_invocations===1&&gate.parent_proof_invocations===0);
+ C("same object and all unchanged predicates",gate.same_object_replay_and_audit===true&&gate.all_parent_objects_unchanged===true&&gate.all_source_texts_unchanged===true&&gate.recovered_object_readonly_independent===true);
+ C("complete ordered fifteen endpoints",E(gate.public_endpoints,full)&&full.length===15);
+ C("complete same strict/imported maps",E(gate.strict_axioms,gate.imported_axioms)&&E(Object.keys(gate.imported_axioms),full));
+ for(const name of full)C("allowed exact endpoint map "+name,Array.isArray(gate.imported_axioms[name])&&new Set(gate.imported_axioms[name]).size===gate.imported_axioms[name].length&&gate.imported_axioms[name].every(a=>plan.allowed_axioms.includes(a)),gate.imported_axioms[name]);
+ const parse=s=>{const out={};for(const m of s.matchAll(/'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)/g)){C("no duplicate printed axiom "+m[1],!Object.hasOwn(out,m[1]));out[m[1]]=(m[2]||"").split(",").map(x=>x.trim()).filter(Boolean);}return out;};
+ C("strict printed maps exact",E(parse(raw.gate003_strict_log),gate.strict_axioms));
+ C("imported printed maps exact",E(parse(raw.gate003_imported_log),gate.imported_axioms));
+ C("all stage log pins exact",E(H(raw.gate003_strict_log),gate.stages[0].log_pin)&&E(H(raw.gate003_replay_log),gate.stages[1].log_pin)&&E(H(raw.gate003_imported_log),gate.stages[2].log_pin));
+ C("imported source exact",raw.gate003_imported_source==="import "+root+"\n"+full.map(n=>"#print axioms "+n+"\n").join(""));
+ C("driver plan and exact original limits",E(gate.driver,H(raw.gate003_driver))&&E(gate.plan,H(raw.gate003_plan))&&E(gate.limits,J("plan002").strict_limits)&&E(gate.compiler,J("plan002").compiler)&&E(gate.checker,J("plan002").checker)&&E(gate.allowed_axioms,J("plan002").allowed_axioms));
+ C("same original closure bound",E(plan.expected_parent_closure,H(raw.closure002))&&E(copy.parent_closure,H(raw.closure002)));
+ C("129 parents and all130 sources",parents.length===129&&gate.parent_object_count===129&&Object.keys(gate.parent_objects).length===129&&Object.keys(gate.sources).length===130&&copy.counts.parent_pairs===129&&copy.records.length===259);
+ const copied=new Map(copy.records.map(r=>[r.kind+"|"+r.module,r]));C("all copy roles unique",copied.size===259);
+ for(const r of oldClosure.rows){
+  const p=copy.source_root+"/"+r.module.replaceAll(".","/")+".lean",kind=r.module===root?"candidate_source":"source",rec=copied.get(kind+"|"+r.module);
+  C("whole actual source "+r.module,E(gate.sources[p],r.source)&&rec&&E(rec.pin,r.source)&&rec.destination===p);
+  C("source independent readonly "+r.module,rec.destination_attributes.regular&&!rec.destination_attributes.symlink&&rec.destination_attributes.nlink===1&&rec.destination_attributes.mode==="0o444"&&rec.original_attributes.regular&&!rec.original_attributes.symlink&&rec.original_attributes.nlink===1);
+  if(r.module!==root){
+   const op=copy.object_root+"/"+r.module.replaceAll(".","/")+".olean",o=copied.get("object|"+r.module);
+   C("whole actual parent object "+r.module,E(gate.parent_objects[op],r.object)&&o&&E(o.pin,r.object)&&o.destination===op);
+   C("object independent readonly "+r.module,o.destination_attributes.regular&&!o.destination_attributes.symlink&&o.destination_attributes.nlink===1&&o.destination_attributes.mode==="0o444"&&o.original_attributes.regular&&!o.original_attributes.symlink&&o.original_attributes.nlink===1);
+  }
+ }
+ C("copy no proof or codec",copy.status==="EXACT_READONLY_INDEPENDENT_COPY_PASS"&&copy.native_invocations===0&&copy.parent_proof_invocations===0&&copy.codec_invocations===0&&copy.original_files_modified===0);
+ C("old unknown boundary remains exact",E(gate.prior_unknown_gate,plan.prior_unknown_gate)&&plan.prior_unknown_gate.outcome==="UNKNOWN"&&E(plan.prior_unknown_gate.exact_prefixed_process_correction,H(raw.prefixed_process_correction))&&E(plan.prior_unknown_gate.first_reconnect_observation,H(raw.reconnect_observation)));
+ C("corrected PID records exact",obs.complete_corrected_read.records["strict-build.pid.json"].raw_text===raw.prefixed_pid&&obs.complete_corrected_read.records["strict-build.started.json"].raw_text===raw.prefixed_started&&E(pid.command,start.command));
+ C("old PID absence not inferred success",pid.pid===6&&obs.complete_corrected_read.recorded_processes[0].proc_exists===false&&obs.actual_outcome==="UNKNOWN_NO_TERMINAL_RECEIPT"&&obs.exit_code===null&&!obs.native_success_claimed&&!obs.native_failure_claimed);
+ C("all original gate003 driver texts",d.complete_old_driver===raw.driver002&&d.complete_current_driver===raw.gate003_driver&&E(d.complete_old_plan,J("plan002"))&&E(d.complete_current_plan,plan));
+ let df=raw.driver002;for(const g of d.groups){C("driver literal count",df.split(g.old).length-1===g.occurrences,g);df=df.split(g.old).join(g.new);}
+ let dr=raw.gate003_driver;for(const g of [...d.groups].reverse()){C("driver reverse literal count",dr.split(g.new).length-1===g.occurrences,g);dr=dr.split(g.new).join(g.old);}
+ C("whole driver forward",df===raw.gate003_driver);C("whole driver reverse",dr===raw.driver002);
+ dirs.push({name:"gate003_driver_forward",result:H(df),expected:H(raw.gate003_driver)},{name:"gate003_driver_reverse",result:H(dr),expected:H(raw.driver002)});
+ const transfer=J("gate003_transfer_correction");
+ C("transfer correction is preexecution only",transfer.classification==="AUTHOR_PREEXECUTION_PATCH_TRAILING_LF"&&transfer.records.length===6&&transfer.original_source_changes===0&&transfer.original_gate_changes===0&&transfer.native_invocations===0);
+ C("object transport exact source/raw/gate",E(manifest.source,source)&&E(manifest.raw_object,gate.object)&&E(manifest.native_gate,H(raw.gate003_result)));
+ C("complete encoded literal bound without decoding",E(H(raw.object003_encoded),manifest.encoded_complete)&&manifest.literal_parts.length===1&&E(manifest.literal_parts[0].pin,H(raw.object003_encoded))&&manifest.literal_parts[0].start===0&&manifest.literal_parts[0].end===H(raw.object003_encoded).bytes);
+ C("transport same printed maps",manifest.endpoint_count===15&&E(manifest.axioms,gate.imported_axioms));
+ C("closed once-only object intent/seal",seal.status==="CLOSED_EXACT_NEW_GATE003_OBJECT_ONCE"&&E(seal.intent,H(raw.object003_intent))&&E(seal.manifest,H(raw.object003_manifest))&&E(seal.raw_object,gate.object)&&E(intent.object,gate.object)&&E(intent.source,source)&&E(intent.native_gate,H(raw.gate003_result)));
+ C("one new codec no old codec",manifest.encodings===1&&manifest.old_object_encodings===0&&manifest.native_proof_repetitions===0&&manifest.roundtrip_verified===true&&seal.encodings===1&&seal.roundtrip_verifications===1&&seal.old_object_encodings===0&&seal.native_invocations===0);
+ const closure=clone(oldClosure),i=closure.rows.findIndex(r=>r.module===root),authority=clone(closure.rows[i].authority);
+ closure.rows[i].object=clone(gate.object);
+ closure.rows[i].authority={kind:"current_native_checked_source_object",historical_source_only_authority:authority,native_gate:H(raw.gate003_result),source_peer:"PENDING",reviewer:"/root/orbit_route",canonical_admission:"SEPARATE_PENDING"};
+ closure.historical_compact_author_closure=H(base.outputs.current_closure);
+ closure.historical_compact_execution_observation=clone(oldClosure.current_execution_observation);
+ closure.current_source_history.current_native_status=gate.status;
+ closure.current_source_history.current_native_gate=H(raw.gate003_result);
+ closure.current_source_history.current_raw_object=clone(gate.object);
+ closure.current_source_history.original_gate002_outcome="UNKNOWN";
+ closure.current_execution_observation={status:gate.status,source,raw_object:gate.object,native_gate:H(raw.gate003_result),physical_parent_copy:H(raw.gate003_parent_copy),strict_axioms:gate.strict_axioms,imported_axioms:gate.imported_axioms,unknown_gate002:plan.prior_unknown_gate,actual_source_reviewer:"/root/orbit_route",source_peer_status:"PENDING"};
+ closure.current_object_transport={manifest:H(raw.object003_manifest),seal:H(raw.object003_seal),encoded:manifest.encoded_complete};
+ closure.native_checked_object_count=130;
+ closure.historical_qualification=oldClosure.qualification;
+ closure.qualification="All 129 prior source/object rows are unchanged. The current pair passed its separate gate003; original gate002 stays UNKNOWN. Ancestor semantic/canonical qualifications, independent current source review and canonical admission remain separate.";
+ parents.forEach(r=>C("all complete parent rows unchanged "+r.module,E(r,closure.rows.find(x=>x.module===r.module))));
+ C("complete graph/order unchanged",E(closure.topological_order,oldClosure.topological_order)&&E(closure.project_edges,oldClosure.project_edges)&&E(closure.standard_edges,oldClosure.standard_edges)&&E(closure.counts,oldClosure.counts));
+ const contract=clone(oldContract);
+ contract.status="COMPACT_AUTHOR_COMPLETE_NATIVE_PASS15_SOURCE_PEER_PENDING";
+ contract.current_closure=H(T(closure));contract.native_status=gate.status;contract.current_native_object=clone(gate.object);
+ contract.historical_compact_author_contract=H(base.outputs.current_contract);
+ contract.historical_compact_scope=clone(oldContract.scope);contract.scope=clone(cfg.current_scope);
+ contract.current_native_evidence={gate:H(raw.gate003_result),parent_copy:H(raw.gate003_parent_copy),transport:H(raw.object003_manifest),transport_seal:H(raw.object003_seal),strict_axioms:gate.strict_axioms,imported_axioms:gate.imported_axioms,original_gate002:plan.prior_unknown_gate};
+ C("all source math interfaces and original witnesses unchanged",["complete_source","complete_declarations","public_endpoints","complete_defining_documents","mathematical_dispositions","exact_new_private_copies","proof_template_attribution","same_history_refinement","inherited_qualifications"].every(k=>E(contract[k],oldContract[k])));
+ const diff=(a,b,path=[])=>{if(E(a,b))return[];if(a&&b&&typeof a==="object"&&typeof b==="object"&&Array.isArray(a)===Array.isArray(b)&&(!Array.isArray(a)||a.length===b.length)){let o=[];for(const k of [...new Set([...Object.keys(a),...Object.keys(b)])]){if(!Object.hasOwn(a,k)||!Object.hasOwn(b,k))o.push({path:[...path,k],old_exists:Object.hasOwn(a,k),new_exists:Object.hasOwn(b,k),old:Object.hasOwn(a,k)?a[k]:null,current:Object.hasOwn(b,k)?b[k]:null});else o.push(...diff(a[k],b[k],[...path,k]));}return o;}return[{path,old_exists:true,new_exists:true,old:a,current:b}];};
+ const apply=(value,ops,reverse)=>{let o=clone(value);for(const op of reverse?[...ops].reverse():ops){const v=reverse?op.old:op.current,exists=reverse?op.old_exists:op.new_exists;if(op.path.length===0){o=clone(v);continue;}let q=o;for(const k of op.path.slice(0,-1))q=q[k];if(exists)q[op.path.at(-1)]=clone(v);else delete q[op.path.at(-1)];}return o;};
+ const mappings=[];
+ for(const [name,old,current]of [["contract",oldContract,contract],["closure",oldClosure,closure]]){
+  const operations=diff(old,current),f=apply(old,operations,false),r=apply(current,operations,true);
+  C("whole native metadata forward "+name,T(f)===T(current));C("whole native metadata reverse "+name,T(r)===T(old));
+  dirs.push({name:"native_"+name+"_forward",result:H(T(f)),expected:H(T(current))},{name:"native_"+name+"_reverse",result:H(T(r)),expected:H(T(old))});
+  mappings.push({name,old:H(T(old)),current:H(T(current)),operations});
+ }
+ const history={schema:"AOneFiveNineEleven.CompleteNativeSuccessorHistory.v1",author:cfg.author,current_source:source,current_raw_object:gate.object,complete_original_source_history:base.objects.complete_history,complete_author_checker_history:cfg.complete_checker_history,complete_corrected_process_observation:obs,complete_gate003:gate,complete_gate003_parent_copy:copy,complete_gate003_plan:plan,complete_gate003_driver:raw.gate003_driver,complete_gate003_driver_delta:d,complete_gate003_transfer_correction:transfer,complete_strict_log:raw.gate003_strict_log,complete_replay_log:raw.gate003_replay_log,complete_imported_log:raw.gate003_imported_log,complete_imported_source:raw.gate003_imported_source,complete_transport_manifest:manifest,complete_transport_intent:intent,complete_transport_seal:seal,qualification:"Current gate003 success is additive. Failed gate001, UNKNOWN gate002 and all exact source-only/author histories remain complete. No global theorem, source peer or canonical adoption is inferred."};
+ const delta={schema:"AOneFiveNineEleven.CompleteNativeMetadataDirections.v1",author:cfg.author,current_source:source,mappings,complete_gate003_driver_delta:d,directions:dirs,all_exact:dirs.every(x=>E(x.result,x.expected)),qualification:"Full input and output objects are published separately and returned complete by this builder. Every metadata field operation is reversible without omitting inherited keys, arrays or text."};
+ const audit={schema:"AOneFiveNineEleven.NativeQualificationDataAudit.v1",author:cfg.author,current_source:source,current_object:gate.object,status:"COMPLETE_NATIVE_EVIDENCE_BINDING_PASS_SOURCE_PEER_PENDING",counts:{DATA:checks.length,failed:checks.filter(x=>!x.pass).length,public_endpoints:15,prior_pairs:129,nodes:130,project_edges:198,standard_edges:3,directions:dirs.length},checks,directions:dirs,current_scope:cfg.current_scope,native_or_codec_invocations_by_builder:0};
+ return{outputs:{native_contract:T(contract),native_closure:T(closure),complete_native_history:T(history),native_metadata_delta:T(delta),native_qualification_audit:T(audit)},objects:{native_contract:contract,native_closure:closure,complete_native_history:history},counts:audit.counts,directions:dirs};
+}

@@ -1,0 +1,132 @@
+import ResetTraces
+
+/- A classifier may inspect every coefficient, except on the single edge
+   that first reaches vertex 165. Even on that edge it may inspect a residue.
+   The source, destination, time of arrival and the entire remaining word
+   are preserved. Earlier short words and late arrivals can be exempted. -/
+namespace Fusion196.Arrival
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.Loops Fusion196.Padded
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 50000
+set_option maxHeartbeats 10000000
+
+abbrev TableFn := Nat → Nat → Nat
+
+def Agrees (f : TableFn) (r : Rows) : Prop :=
+  ∀ q x j, r.lookup (q,x) = some j → f q x = j
+
+/-- State reached after a prefix that has never yet visited 165. -/
+def before (f : TableFn) (q : Nat) : List Nat → Option Nat
+  | [] => some q
+  | x :: xs =>
+    let u := f q x
+    if u = 165 then none else before f u xs
+
+/-- Where the input is long enough, require acceptance transport only when
+    both distinct letters give the same first arrival at 165. -/
+def Blind (A : Word → Prop) (f : TableFn) (minPairs protect mod : Nat) : Prop :=
+  ∀ (p s : List Nat) (x y q : Nat) (c : Option Nat),
+    minPairs ≤ p.length + 1 + s.length → protect ≤ p.length →
+    x < 19 → y < 19 → x ≠ y → x % mod = y % mod →
+    before f 0 p = some q → f q x = 165 → f q y = 165 →
+    A ⟨p ++ x :: s, c⟩ → A ⟨p ++ y :: s, c⟩
+
+def traceBefore (r : Rows) (q : Nat) : List Nat → Option Nat
+  | [] => some q
+  | x :: xs => (r.lookup (q,x)).bind fun u =>
+    if u = 165 then none else traceBefore r u xs
+
+theorem prefix_ok {f : TableFn} {r : Rows} (h : Agrees f r)
+    (p : List Nat) (q v : Nat) (ok : traceBefore r q p = some v) :
+    before f q p = some v := by
+  induction p generalizing q with
+  | nil => exact ok
+  | cons x xs ih =>
+    cases hx : r.lookup (q,x) with
+    | none => simp [traceBefore, hx] at ok
+    | some u =>
+      by_cases he : u = 165
+      · simp [traceBefore, hx, he] at ok
+      · simp only [before, h q x u hx, he, if_false]
+        apply ih
+        simpa [traceBefore, hx, he] using ok
+
+structure Swap where
+  p : List Nat
+  s : List Nat
+  x : Nat
+  y : Nat
+  q : Nat
+  c : Option Nat
+
+def Swap.src (a : Swap) : Word := ⟨a.p ++ a.x :: a.s,a.c⟩
+def Swap.dst (a : Swap) : Word := ⟨a.p ++ a.y :: a.s,a.c⟩
+
+def swapOK (r : Rows) (m k d : Nat) (a : Swap) : Bool :=
+  decide (m ≤ a.p.length + 1 + a.s.length) && decide (k ≤ a.p.length) &&
+  decide (a.x < 19) && decide (a.y < 19) && decide (a.x ≠ a.y) &&
+  decide (a.x % d = a.y % d) &&
+  decide (traceBefore r 0 a.p = some a.q) &&
+  decide (r.lookup (a.q,a.x) = some 165) && decide (r.lookup (a.q,a.y) = some 165)
+
+theorem swap_ok {r : Rows} {m k d : Nat} {f : TableFn} {A : Word → Prop}
+    (h : Agrees f r) (b : Blind A f m k d) (a : Swap) (ok : swapOK r m k d a = true) :
+    A a.src → A a.dst := by
+  simp only [swapOK, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at ok
+  obtain ⟨hm,hk,hx,hy,hn,hd,hp,hs,ht⟩ := ok
+  exact b a.p a.s a.x a.y a.q a.c hm hk hx hy hn hd
+    (prefix_ok h _ _ _ hp) (h _ _ _ hs) (h _ _ _ ht)
+
+inductive Action where
+  | step (e : Hop)
+  | sub (a : Swap)
+
+def certify (r : Rows) (m k d : Nat) (w : Word) : List Action → Bool
+  | [] => decide (Ready w) && decide (FiniteBad w)
+  | .step e :: es => validHop w e && certify r m k d e.output es
+  | .sub a :: es => decide (w = a.src) && swapOK r m k d a && certify r m k d a.dst es
+
+variable {N : Nat} {B : BooleanDFA N} {raw : Fin N → MonitorState → Bool}
+    {rb : State → Fin N → Fin N → Bool}
+
+theorem refute {f : TableFn} {r : Rows} {m k d : Nat}
+    (pass : checkBooleanCertificate196 B raw rb = true) (ha : Agrees f r)
+    (w : Word) (es : List Action) (ok : certify r m k d w es = true)
+    (hw : B.toDFA.accepts w) : ¬ Blind B.toDFA.accepts f m k d := by
+  simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass
+  obtain ⟨ho,hs,hh,_⟩ := pass
+  have horn := (checkHorn_iff B.toDFA rb).mp hh
+  have safe : Safe B.toDFA := safety_rows_sound B raw hs ((checkOneHot_iff B).mp ho)
+  intro b
+  induction es generalizing w with
+  | nil =>
+    simp only [certify, Bool.and_eq_true, decide_eq_true_eq] at ok
+    exact ready_bad_rejected B.toDFA safe ok.1 ok.2 hw
+  | cons e es ih =>
+    cases e with
+    | step z =>
+      simp only [certify, Bool.and_eq_true] at ok
+      exact ih _ ok.2 (hop_ok horn _ _ ok.1 hw)
+    | sub a =>
+      simp only [certify, Bool.and_eq_true, decide_eq_true_eq] at ok
+      rw [ok.1.1] at hw
+      exact ih _ ok.2 (swap_ok ha b _ ok.1.2 hw)
+
+theorem positive {w v : Word} (pass : checkBooleanCertificate196 B raw rb = true)
+    (es : List Hop) (ok : follows w v es = true) (hw : B.toDFA.accepts w) :
+    B.toDFA.accepts v := by
+  simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass
+  exact follows_ok ((checkHorn_iff B.toDFA rb).mp pass.2.2.1) _ _ _ ok hw
+
+theorem early (pass : checkBooleanCertificate196 B raw rb = true) (w : Word)
+    (hw : w ∈ (⟨[7], some 18⟩ : Word) :: firstWords) : B.toDFA.accepts w := by
+  simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass
+  obtain ⟨_, _, hh, hi⟩ := pass
+  exact initial_accept B.toDFA (horn_next_closed B.toDFA _ ((checkHorn_iff B.toDFA rb).mp hh))
+    ((checkActual196Seed_iff B).mp hi) w hw
+
+#print axioms refute
+end Fusion196.Arrival

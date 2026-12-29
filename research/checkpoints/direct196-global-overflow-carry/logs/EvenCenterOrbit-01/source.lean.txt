@@ -1,0 +1,71 @@
+import P196.Direct196Overflow.EvenGrowingCenter
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+open DecimalMass
+
+open DecimalQuantitativeMass
+
+private theorem step_width (n W : Nat) (u : Nat → Nat) (L : Nat) (p : Nat → Nat)
+    (hu : Canonical n u W) (hp : Canonical (step n) p L) :
+    L = W + carry (columnSum u W) W := by
+  have hL := decimalLength_of_canonical _ _ _ hp
+  rcases actual_overflow_cases u W hu.2.1 with hz | hz
+  · have he := decimalLength_of_canonical _ _ _ (canonical_next_no_overflow n u W hu hz)
+    omega
+  · have he := decimalLength_of_canonical _ _ _ (canonical_next_overflow n u W hu hz)
+    omega
+
+/-- Supply only the three literal canonical rows of widths W,W+1,W+1.
+The first two carries and the complete earlier map are then derived. -/
+theorem actual196_growing_rows (t W : Nat) (u p d : Nat → Nat) (ht : 2 ≤ t)
+    (hu : Canonical (orbit 196 (t-2)) u W)
+    (hp : Canonical (orbit 196 (t-1)) p (W+1))
+    (hd : Canonical (orbit 196 t) d (W+1))
+    (ho : carry (columnSum d (W+1)) (W+1) = 1)
+    (hpal : Palindrome (orbit 196 (t+1))) :
+    Growing (columnSum u W) (columnSum p (W+1)) d W := by
+  have e1 : step (orbit 196 (t-2)) = orbit 196 (t-1) := by
+    change orbit 196 (t-2+1) = _
+    rw [show t-2+1=t-1 by omega]
+  have e2 : step (orbit 196 (t-1)) = orbit 196 t := by
+    change orbit 196 (t-1+1) = _
+    rw [show t-1+1=t by omega]
+  have h1 := step_width _ _ _ (W+1) p hu (by rw [e1]; exact hp)
+  have h2 := step_width _ _ _ (W+1) d hp (by rw [e2]; exact hd)
+  have hgr : carry (columnSum u W) W = 1 := by omega
+  have hng : carry (columnSum p (W+1)) (W+1) = 0 := by omega
+  have hn := canonical_next_overflow _ _ _ hu hgr
+  rw [e1] at hn
+  have hv := value_injective _ _ _ hp.2.1 hn.2.1 (hp.2.2.2.trans hn.2.2.2.symm)
+  refine ⟨actual196_profile t (W+1) p d (by omega) hp hd hng ho hpal,
+    canonical_admissible _ _ _ hu, hgr, ?_⟩
+  intro i hi
+  simp only [nextColumns, hgr, Nat.one_ne_zero, ↓reduceIte, columnSum, reflected,
+    hv i hi, hv (W+1-1-i) (by omega)]
+
+theorem actual196_even_center (t k : Nat) (u p d : Nat → Nat) (ht : 2 ≤ t)
+    (hu : Canonical (orbit 196 (t-2)) u (2*k+1))
+    (hp : Canonical (orbit 196 (t-1)) p (2*k+2))
+    (hd : Canonical (orbit 196 t) d (2*k+2))
+    (ho : carry (columnSum d (2*k+2)) (2*k+2) = 1)
+    (hpal : Palindrome (orbit 196 (t+1))) :
+    Growing (columnSum u (2*k+1)) (columnSum p (2*k+2)) d (2*k+1) ∧
+    121 ∣ orbit 196 t ∧
+    ((d k=0 ∧ d (k+1)=0 ∧
+      (columnSum p (2*k+2) k=0 ∨ columnSum p (2*k+2) k=9)) ∨
+    (d k=6 ∧ d (k+1)=5 ∧ columnSum p (2*k+2) k=5 ∧
+      columnSum p (2*k+2) (k-1)=10)) := by
+  have g := actual196_growing_rows t (2*k+1) u p d ht hu hp hd ho hpal
+  have hv := actual196_even_obstruction t (2*k+2) p d (by omega) hp hd
+    g.profile.nongrowing ho hpal (by omega)
+  exact ⟨g,hv.1,even_growing_center _ _ _ k g⟩
+
+end P196.Direct196Overflow.CarryPartition

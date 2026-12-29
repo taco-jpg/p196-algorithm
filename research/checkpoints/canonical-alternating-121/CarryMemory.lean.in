@@ -1,0 +1,143 @@
+import Alternating121
+
+/-!
+A six-addition observation uses only the actual width and one alternating
+carry sum per input row. There is no restriction on the interior digits,
+the final carry, or the width at the end of the observation.
+-/
+namespace Canonical121
+open DecimalDigits FoldedDecimal Lychrel196 DecimalQuantitativeMass
+
+def Window (n : Nat) (W : Nat → Nat) (K : Nat → Int) : Prop :=
+  ∀ i < 6, ∃ d, Canonical (orbit n i) d (W i) ∧
+    signedCarries (columnSum d (W i)) (W i) = K i
+
+def oddCell (W : Nat → Nat) (K : Nat → Int) : Nat → Int
+  | 0 => 0
+  | i+1 => (if W i % 2 = 0 then 0 else 2 * oddCell W K i) - 11 * K i
+
+def evenCell (W : Nat → Nat) (K : Nat → Int) : Nat → Int
+  | 0 => 0
+  | i+1 => (if W i % 2 = 0 then 2 * evenCell W K i else 0) - 11 * K i
+
+theorem window_exists (n : Nat) (hn : 0 < n) : ∃ W K, Window n W K := by
+  have h : ∀ i, ∃ d L, Canonical (orbit n i) d L :=
+    fun i => canonical_exists _ (orbit_positive n hn i)
+  let D := fun i => Classical.choose (h i)
+  let W := fun i => Classical.choose (Classical.choose_spec (h i))
+  exact ⟨W, fun i => signedCarries (columnSum (D i) (W i)) (W i), fun i _ =>
+    ⟨D i, Classical.choose_spec (Classical.choose_spec (h i)), rfl⟩⟩
+
+theorem same_alt {n L M : Nat} {d e : Nat → Nat}
+    (hd : Canonical n d L) (he : Canonical n e M) :
+    M = L ∧ alt e M = alt d L := by
+  have hw := (decimalLength_of_canonical _ _ _ he).symm.trans
+    (decimalLength_of_canonical _ _ _ hd)
+  subst M
+  exact ⟨rfl, alt_congr (value_injective _ _ _ he.2.1 hd.2.1
+    (he.2.2.2.trans hd.2.2.2.symm))⟩
+
+theorem canonical_update {n L M : Nat} {d e : Nat → Nat}
+    (hd : Canonical n d L) (he : Canonical (step n) e M) :
+    (M = L ∨ M = L+1) ∧
+    alt e M = (if L % 2 = 0 then 0 else 2 * alt d L) -
+      11 * signedCarries (columnSum d L) L := by
+  have hb := signed_balance (columnSum d L) L
+  rw [alt_columns] at hb
+  rcases actual_overflow_cases d L hd.2.1 with hc|hc
+  · have hr := same_alt (canonical_next_no_overflow _ _ _ hd hc) he
+    rw [hc] at hb
+    exact ⟨Or.inl hr.1, hr.2.trans (by simpa using hb)⟩
+  · have hr := same_alt (canonical_next_overflow _ _ _ hd hc) he
+    refine ⟨Or.inr hr.1, hr.2.trans ?_⟩
+    have hh : alt (extended (columnSum d L) L) L = alt (output (columnSum d L)) L :=
+      alt_congr fun i hi => if_pos hi
+    rw [alt_snoc, hh, extended, if_neg (Nat.lt_irrefl L)]
+    exact hb
+
+theorem window_parities {n : Nat} {W : Nat → Nat} {K : Nat → Int}
+    (hw : Window n W K) :
+    (∃ i < 6, W i % 2 = 0) ∧ (∃ i < 6, W i % 2 ≠ 0) := by
+  obtain ⟨d,hd,_⟩ := hw 0 (by decide)
+  obtain ⟨e,he,_⟩ := hw 5 (by decide)
+  obtain ⟨f,M,hf,hmin,_⟩ := DecimalWidthGrowth.numeric_width_bounds n d (W 0) 5 hd
+  have hm := (same_alt hf he).1
+  have jump : ∃ i < 5, W (i+1) ≠ W i := by
+    apply Classical.byContradiction
+    intro hn
+    have eq : ∀ i ≤ 5, W i = W 0 := by
+      intro i
+      induction i with
+      | zero => intros; rfl
+      | succ i ih =>
+        intro hi
+        have hi' : W (i+1) = W i := Classical.byContradiction fun h => hn ⟨i, by omega, h⟩
+        exact hi'.trans (ih (by omega))
+    have := eq 5 (by decide)
+    omega
+  obtain ⟨i,hi,hne⟩ := jump
+  obtain ⟨a,ha,_⟩ := hw i (by omega)
+  obtain ⟨b,hb,_⟩ := hw (i+1) (by omega)
+  have heq := (canonical_update ha hb).1
+  by_cases h : W i % 2 = 0
+  · exact ⟨⟨i, by omega, h⟩, ⟨i+1, by omega, by omega⟩⟩
+  · exact ⟨⟨i+1, by omega, by omega⟩, ⟨i, by omega, h⟩⟩
+
+theorem memory_after_reset {n : Nat} {W : Nat → Nat} {K : Nat → Int}
+    (hw : Window n W K) (hn : 11 ∣ n) (r : Nat) (hr : r ≤ 6)
+    (e : Nat → Nat) (M : Nat) (he : Canonical (orbit n r) e M) :
+    ((∃ j < r, W j % 2 = 0) → alt e M = oddCell W K r) ∧
+    ((∃ j < r, W j % 2 ≠ 0) →
+      (alt e M - (orbit n r : Int)) % 121 = evenCell W K r % 121) := by
+  induction r generalizing e M with
+  | zero =>
+    constructor <;> rintro ⟨j,hj,_⟩ <;> omega
+  | succ r ih =>
+    obtain ⟨d, hd, hk⟩ := hw r (by omega)
+    have ih' := ih (by omega) d (W r) hd
+    have hs := step121 _ d (W r) hd (AstraModular.orbit_preserves_dvd11 n r hn)
+    have hu := (canonical_update hd he).2
+    rw [hk] at hu
+    simp only [orbit, oddCell, evenCell]
+    by_cases hp : W r % 2 = 0
+    · simp only [hp, if_true] at hu hs ⊢
+      refine ⟨fun _ => hu, ?_⟩
+      rintro ⟨j,hj,hodd⟩
+      have hne : j ≠ r := by intro h; subst j; contradiction
+      have := ih'.2 ⟨j, by omega, hodd⟩
+      omega
+    · simp only [hp, if_false] at hu hs ⊢
+      refine ⟨?_, fun _ => by omega⟩
+      rintro ⟨j,hj,heven⟩
+      have hne : j ≠ r := by intro h; subst j; contradiction
+      have := ih'.1 ⟨j, by omega, heven⟩
+      omega
+
+theorem six_row_memory {n : Nat} {W : Nat → Nat} {K : Nat → Int}
+    (hw : Window n W K) (hn : 11 ∣ n) (e : Nat → Nat) (M : Nat)
+    (he : Canonical (orbit n 6) e M) :
+    alt e M = oddCell W K 6 ∧
+    (orbit n 6 : Int) % 121 = (oddCell W K 6 - evenCell W K 6) % 121 := by
+  have hm := memory_after_reset hw hn 6 (by decide) e M he
+  have hp := window_parities hw
+  have ho := hm.1 hp.1
+  have hv := hm.2 hp.2
+  exact ⟨ho, by omega⟩
+
+theorem actual196_window (s : Nat) :
+    ∃ W K, Window (orbit 196 s) W K :=
+  window_exists _ (orbit_positive 196 (by decide) s)
+
+theorem actual196_memory (s : Nat) (hs : 3 ≤ s) (W : Nat → Nat) (K : Nat → Int)
+    (hw : Window (orbit 196 s) W K) (e : Nat → Nat) (M : Nat)
+    (he : Canonical (orbit 196 (s+6)) e M) :
+    alt e M = oddCell W K 6 ∧
+    (orbit 196 (s+6) : Int) % 121 = (oddCell W K 6 - evenCell W K 6) % 121 := by
+  have hn : 11 ∣ orbit 196 s := by
+    have ht := AstraModular.orbit_preserves_dvd11 (orbit 196 3) (s-3) (by decide)
+    rwa [← LychrelCertificates.orbit_add, show 3+(s-3)=s by omega] at ht
+  rw [LychrelCertificates.orbit_add] at he ⊢
+  exact six_row_memory hw hn e M he
+
+end Canonical121
+

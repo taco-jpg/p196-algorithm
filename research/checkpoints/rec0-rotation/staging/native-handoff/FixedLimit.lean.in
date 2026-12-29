@@ -1,0 +1,89 @@
+import FixedProfile
+import W20Spatial.Representative
+
+/-! A T80-only cut. The fixed point survives shaving and the all-time
+residue theorem from the physical branch applies to each deletion. -/
+namespace Rec0Rotation
+open Agent120.Neutral LatticeBand P8UniversalPump W20Spatial.Realization
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4000
+set_option maxHeartbeats 500000
+
+def fixedHalf : Nat := 24704^20
+
+theorem fixed_collision {F : Nat → List Nat} (hf : InnerCycle F)
+    (hl : Lap (F 1) (F 1)) (m : Nat) (hroom : m+fixedHalf+1 < (F 1).length) :
+    ∃ u v, m ≤ u ∧ u < v ∧ v ≤ m+fixedHalf ∧ profile F u = profile F v := by
+  let b (k : Nat) := blockCode 20 (profile F (m+k))
+  have hb (k : Nat) (hk : k ≤ fixedHalf) : W20Spatial.SingleOK (profile F (m+k)) :=
+    orbit_single hf (by omega)
+  have hx (k : Nat) (hk : k ≤ fixedHalf) : b k < fixedHalf :=
+    blockCode_lt (profile_good hf _) (hb k hk) _
+  obtain ⟨i,j,hij,hj,he⟩ := repeated_value fixedHalf
+    (fun k => if k ≤ fixedHalf then b k else 0) (by
+      intro k
+      dsimp only
+      split
+      · exact hx k (by assumption)
+      · exact Nat.pow_pos (by decide))
+  have hi : i ≤ fixedHalf := by omega
+  simp only [if_pos hi,if_pos hj] at he
+  exact ⟨m+i,m+j,by omega,by omega,by omega,
+    blockCode_short (profile_good hf _) (profile_good hf _) (hb i hi) (hb j hj)
+      (fixed_profile hf hl _) (fixed_profile hf hl _) he⟩
+
+theorem fixed_delete {F : Nat → List Nat} (hf : InnerCycle F)
+    (hl : Lap (F 1) (F 1)) {u v : Nat} (hu : u < v) (hv : 2*v+2 ≤ (F 1).length)
+    (he : profile F u = profile F v) :
+    InnerCycle (smaller F u v) ∧ Lap (smaller F u v 1) (smaller F u v 1) ∧
+    (smaller F u v 1).length + 2*(v-u) = (F 1).length := by
+  obtain ⟨hg,hs⟩ := shorten_cycle hf hu hv he
+  refine ⟨hg,(fixed_row hg).mpr ?_,hs⟩
+  have hh : F 11 = F 1 := (fixed_row hf).mp hl
+  change shave (offset 11+u) (offset 11+v) (F 11) = shave (offset 1+u) (offset 1+v) (F 1)
+  rw [hh]
+  rfl
+
+theorem fixed_agrees {F : Nat → List Nat} (hf : InnerCycle F)
+    (hl : Lap (F 1) (F 1)) (m : Nat) :
+    ∃ G, InnerCycle G ∧ Lap (G 1) (G 1) ∧ (G 1).length ≤ 2*(m+fixedHalf)+1 ∧
+      (G 1).length ≤ (F 1).length ∧ (G 1).length%2 = (F 1).length%2 ∧
+      min (2*m+2) (F 1).length ≤ (G 1).length ∧ Agrees m G F := by
+  induction hn : (F 1).length using Nat.strongRecOn generalizing F with
+  | ind n ih =>
+    by_cases h : n ≤ 2*(m+fixedHalf)+1
+    · exact ⟨F,hf,hl,by omega,by omega,by omega,by omega,fun _ _ _ => rfl⟩
+    obtain ⟨u,v,hm,hu,hv,he⟩ := fixed_collision hf hl m (by omega)
+    have hw : 2*v+2 ≤ (F 1).length := by omega
+    obtain ⟨hg,hg',hs⟩ := fixed_delete hf hl hu hw he
+    obtain ⟨G,hG,hl',hb,hsize,hpar,hmin,ha⟩ :=
+      ih (smaller F u v 1).length (by omega) hg hg' rfl
+    refine ⟨G,hG,hl',hb,by omega,by omega,by omega,?_⟩
+    intro q hq t
+    exact (ha q hq t).trans (matched_residues hf hm hu hw he q hq t)
+
+theorem fixed_representative {C : List Nat} (hl : Lap C C) (m : Nat) :
+    ∃ D, Lap D D ∧ D.length ≤ 2*(m+fixedHalf)+1 ∧ D.length ≤ C.length ∧
+      D.length%2 = C.length%2 ∧ min (2*m+2) C.length ≤ D.length ∧
+      Agrees m (recovered D) (recovered C) := by
+  have hf := trial_sound ((trial_split C).mpr (Or.inl hl))
+  obtain ⟨G,hg,hd,hb,hs,hp,hm,ha⟩ := fixed_agrees hf hl m
+  refine ⟨G 1,hd,hb,hs,hp,hm,?_⟩
+  intro q hq n
+  rw [recover_seed hg q]
+  exact ha q hq n
+
+theorem t80_bounded_iff :
+    (∃ D, wordIter 80 (template 0 80 D) = template 0 81 D) ↔
+    ∃ C, C.length ≤ 2*fixedHalf+1 ∧ Lap C C := by
+  rw [t80_fixed_iff]
+  constructor
+  · rintro ⟨C,h⟩
+    obtain ⟨D,hd,hb,_⟩ := fixed_representative h 0
+    exact ⟨D,by rwa [Nat.zero_add] at hb,hd⟩
+  · rintro ⟨C,_,h⟩
+    exact ⟨C,h⟩
+
+end Rec0Rotation

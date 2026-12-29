@@ -1,0 +1,120 @@
+import P196.TemporalCarry.Recover
+import P196.Direct196Overflow.MaskPopulation
+
+/-!
+A clock test using only the width at t and a compressed observation of
+the rows strictly before t. The target clock for a hit is t+1.
+-/
+namespace P196.TemporalCarry
+
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+open DecimalWidthGrowth NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1800000
+set_option maxRecDepth 8000
+
+open DecimalMass
+open P196.Direct196Overflow.Population
+
+def bits (L : Nat) : Nat := (L+1)/2
+
+def span (L : Nat) : Nat := 2 * bits L + 2
+
+def pastKey (L W : Nat) (d : Nat → Nat) : Nat :=
+  key (bits L) (columnSum d W) W (span L)
+
+/-- The test itself has no digit or profile argument. -/
+def passes (t L r : Nat) : Bool :=
+  decide (recover L r 0 = 11 ∧
+    (L % 2 = 1 → recover L r (L/2) = 0) ∧
+    wordSum (recover L r) L % 9 = (2 * phase t) % 9)
+
+/-- There are enough observations before every possible positive-time
+196 hit. The time-zero boundary and all small times use the accepted
+finite exclusion only. -/
+theorem room196 (t L : Nat) (e : Nat → Nat)
+    (ht : Canonical (orbit 196 t) e L) (hp : Palindrome (orbit 196 (t+1))) :
+    span L ≤ t := by
+  have hlarge : 100 < t+1 := by
+    apply Classical.byContradiction
+    intro h
+    exact no_palindrome_through_100 _ (by omega) hp
+  obtain ⟨f,W,hf,_,hu⟩ := numeric196_width_bounds t
+  have h1 := DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ ht
+  have h2 := DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hf
+  unfold span bits
+  omega
+
+/-- A literal 196 specialization with the observation start fixed by the
+width of the source. No earlier growth mode or Profile is assumed. -/
+theorem actual196_recover (t L W : Nat) (e d : Nat → Nat)
+    (ht : Canonical (orbit 196 t) e L)
+    (hd : Canonical (orbit 196 (t - span L)) d W)
+    (ho : carry (columnSum e L) L = 1)
+    (hp : Palindrome (orbit 196 (t+1))) :
+    let a := recover L (pastKey L W d)
+    (∀ i, i < L → a i = columnSum e L i) ∧ value a L = orbit 196 (t+1) := by
+  have hroom := room196 t L e ht hp
+  have hs : orbit (orbit 196 (t-span L)) (span L) = orbit 196 t := by
+    rw [← LychrelCertificates.orbit_add,Nat.sub_add_cancel hroom]
+  have hz : orbit (orbit 196 (t-span L)) (span L+1) = orbit 196 (t+1) := by
+    change step (orbit (orbit 196 (t-span L)) (span L)) = step (orbit 196 t)
+    rw [hs]
+  have h := growing_recover _ W L (span L) (bits L) d e hd (by rw [hs]; exact ht)
+    (Nat.le_refl _) (by unfold bits; omega) ho (by rw [hz]; exact hp)
+  rw [hz] at h
+  exact h
+
+private theorem actual_passes (t L W : Nat) (e d : Nat → Nat)
+    (ht : Canonical (orbit 196 t) e L)
+    (hd : Canonical (orbit 196 (t - span L)) d W)
+    (ho : carry (columnSum e L) L = 1)
+    (hp : Palindrome (orbit 196 (t+1))) : passes t L (pastKey L W d) = true := by
+  have h := (actual196_recover t L W e d ht hd ho hp).1
+  have hp' : Palindrome (step (value e L)) := by rw [ht.2.2.2]; exact hp
+  have hb := (step_palindrome_iff_overflow e L ht.1 ht.2.1 ht.2.2.1 ho).mp hp'
+  unfold passes
+  apply decide_eq_true
+  refine ⟨(h 0 ht.1).trans hb.1, ?_, ?_⟩
+  · intro hodd
+    have hpos := ht.1
+    have hh := hb.2 (L/2) (by omega)
+    have he : columnSum e L (L/2) = 2 * e (L/2) := by
+      have hc := odd_center_input e (L/2)
+      rw [show 2*(L/2)+1=L by omega] at hc
+      exact hc
+    rw [h _ (by omega)]
+    omega
+  · rw [wordSum_congr _ _ L h,wordSum_columns,
+      ← digitSum_value e L ht.2.1,ht.2.2.2,← orbit_mass_phase t,Nat.mul_mod_mod]
+
+/-- A failed arithmetic test excludes a growing palindrome at t+1.
+The premise has neither a hit nor a terminal profile. -/
+theorem reject196 (t L W : Nat) (e d : Nat → Nat)
+    (ht : Canonical (orbit 196 t) e L)
+    (hd : Canonical (orbit 196 (t - span L)) d W)
+    (hf : passes t L (pastKey L W d) = false) :
+    ¬ (carry (columnSum e L) L = 1 ∧ Palindrome (orbit 196 (t+1))) := by
+  rintro ⟨ho,hp⟩
+  have := actual_passes t L W e d ht hd ho hp
+  simp [hf] at this
+
+/-- For every growing hit there really is a preceding physical window.
+The test is independent of the canonical expansion chosen at its start. -/
+theorem all196 (t L : Nat) (e : Nat → Nat)
+    (ht : Canonical (orbit 196 t) e L)
+    (ho : carry (columnSum e L) L = 1)
+    (hp : Palindrome (orbit 196 (t+1))) :
+    span L ≤ t ∧
+    (∃ d W, Canonical (orbit 196 (t-span L)) d W) ∧
+    ∀ d W, Canonical (orbit 196 (t-span L)) d W →
+      passes t L (pastKey L W d) = true ∧
+      value (recover L (pastKey L W d)) L = orbit 196 (t+1) := by
+  refine ⟨room196 t L e ht hp,canonical_exists _ (orbit_positive 196 (by decide) _),?_⟩
+  intro d W hd
+  exact ⟨actual_passes t L W e d ht hd ho hp,
+    (actual196_recover t L W e d ht hd ho hp).2⟩
+
+end P196.TemporalCarry

@@ -3,9 +3,9 @@
 **LEAN-VERIFIED · base 10 · all original widths `h >= 3`.**
 
 This package converts the final next-exit paragraph of
-[`AgentY13FirstExitRepunitRigidity.md`](AgentY13FirstExitRepunitRigidity.md), Section 5,
+[`AgentY13FirstExitRepunitRigidity.md`](dynamics/repunit-quotients/repunit-quotient-three-step-return.md), Section 5,
 and the three-addition-to-three-addition part of
-[`AgentY13X07Renewal.md`](AgentY13X07Renewal.md), Section 6.
+[`AgentY13X07Renewal.md`](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), Section 6.
 It imports the already verified universal three-addition classification from
 [`PaperX07Rigidity.md`](PaperX07Rigidity.md).
 

@@ -1,0 +1,145 @@
+import EvenWindow
+
+/-! Exactly what the even block inequalities imply if the boundary
+bits can be chosen independently of the true normalization. -/
+namespace Fusion196.ExactJoin
+open DecimalDigits FoldedDecimal DecimalMass Lychrel196 NormalizationBridge
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 3200000
+set_option maxRecDepth 40000
+
+def StepLabels (d lo hi : Nat → Nat) (W : Nat) (b : Nat → Nat) : Prop :=
+  (∀ i, i ≤ W → lo i ≤ b i ∧ b i ≤ hi i) ∧
+  (∀ i, i+2 ≤ W → d i + d (i+1) + b (i+2) ≤ 9 + b i)
+
+def AllEven (d lo hi : Nat → Nat) (W : Nat) : Prop :=
+  ∀ a k, a + 2*k ≤ W → blockSum d a (2*k) + lo (a+2*k) ≤ 9*k + hi a
+
+private theorem pair_head (d : Nat → Nat) (a k : Nat) :
+    blockSum d a (2*(k+1)) = d a + d (a+1) + blockSum d (a+2) (2*k) := by
+  have e : (fun i : Nat => d (a+(i+1+1))) = (fun i => d (a+2+i)) := by
+    funext i
+    rw [show a+(i+1+1) = a+2+i by omega]
+  unfold blockSum
+  rw [show 2*(k+1)=2*k+1+1 by omega,wordSum_shift,wordSum_shift]
+  simp only [Nat.add_zero, Nat.zero_add, e]
+  omega
+
+theorem labels_integrate {d lo hi b : Nat → Nat} {W : Nat}
+    (h : StepLabels d lo hi W b) : AllEven d lo b W := by
+  intro a k
+  induction k generalizing a with
+  | zero =>
+    intro ha
+    simp only [Nat.mul_zero,Nat.add_zero,Nat.zero_add,blockSum,wordSum] at ha ⊢
+    exact (h.1 a ha).1
+  | succ k ih =>
+    intro hlast
+    have s := h.2 a (by omega)
+    have t := ih (a+2) (by omega)
+    rw [pair_head,show a+2*(k+1)=a+2+2*k by omega]
+    omega
+
+def Demand (d lo : Nat → Nat) (W i : Nat) : Prop :=
+  ∃ k, i+2*k ≤ W ∧ 9*k < blockSum d i (2*k) + lo (i+2*k)
+
+noncomputable def leastBits (d lo : Nat → Nat) (W i : Nat) : Nat := by
+  classical
+  exact if Demand d lo W i then 1 else 0
+
+theorem label_minimal {d lo hi b : Nat → Nat} {W : Nat}
+    (h : StepLabels d lo hi W b) (i : Nat) : leastBits d lo W i ≤ b i := by
+  unfold leastBits
+  split
+  · rename_i need
+    obtain ⟨k,hw,gt⟩ := need
+    have le := labels_integrate h i k hw
+    omega
+  · exact Nat.zero_le _
+
+theorem least_feasible {d lo hi : Nat → Nat} {W : Nat}
+    (cap : ∀ i, i ≤ W → hi i ≤ 1) (h : AllEven d lo hi W) :
+    StepLabels d lo hi W (leastBits d lo W) := by
+  have u (i k : Nat) (hw : i + 2*k ≤ W) :
+      blockSum d i (2*k) + lo (i+2*k) ≤ 9*k + leastBits d lo W i := by
+    have p := h i k hw
+    have q := cap i (by omega)
+    unfold leastBits
+    split
+    · omega
+    · rename_i none
+      have a : ¬9*k < blockSum d i (2*k) + lo (i+2*k) := fun e => none ⟨k,hw,e⟩
+      omega
+  have att (i : Nat) (hi' : i ≤ W) :
+      ∃ k, i+2*k ≤ W ∧ 9*k + leastBits d lo W i ≤ blockSum d i (2*k) + lo (i+2*k) := by
+    unfold leastBits
+    split
+    · rename_i need
+      obtain ⟨k,hw,gt⟩ := need
+      exact ⟨k,hw,by omega⟩
+    · exact ⟨0,by omega,by simp [blockSum,wordSum]⟩
+  constructor
+  · intro i hi'
+    have low := u i 0 (by omega)
+    simp only [Nat.mul_zero,Nat.add_zero,Nat.zero_add,blockSum,wordSum] at low
+    obtain ⟨k,hw,max⟩ := att i hi'
+    have up := h i k hw
+    exact ⟨low,by omega⟩
+  · intro i hw
+    obtain ⟨k,hk,q⟩ := att (i+2) hw
+    have up := u i (k+1) (by omega)
+    rw [pair_head,show i+2*(k+1)=i+2+2*k by omega] at up
+    omega
+
+theorem bounded_labels_iff {d lo hi : Nat → Nat} {W : Nat}
+    (cap : ∀ i, i ≤ W → hi i ≤ 1) :
+    (∃ b, StepLabels d lo hi W b) ↔ AllEven d lo hi W := by
+  constructor
+  · rintro ⟨b,h⟩ a k hw
+    exact Nat.le_trans (labels_integrate h a k hw)
+      (Nat.add_le_add_left (h.1 a (by omega)).2 _)
+  · exact fun h => ⟨_,least_feasible cap h⟩
+
+def edgeLow (K i : Nat) := if i=1 ∨ i=K then 1 else 0
+def edgeHigh (K i : Nat) := if i=0 ∨ K<i then 0 else 1
+
+theorem actual_labels {r : Row} (g : grew r) (hit : BadWord r.advance.L r.advance.q) :
+    StepLabels (emitted r) (edgeLow r.L) (edgeHigh r.L) (r.L+1) (boundary r) := by
+  obtain ⟨a,b⟩ := (adjacent_iff g).mp hit
+  refine ⟨?_,fun i hi => b i (by omega)⟩
+  intro i hi
+  have hn := r.valid.1
+  have f : carry r.q 1 = 1 := by
+    have h := a 0 hn
+    simp only [Nat.sub_zero] at h
+    exact h.trans g
+  unfold grew at g
+  have z : carry r.q 0 = 0 := rfl
+  have c (j : Nat) (hj : j ≤ r.L) := carry_bounded _ _ r.valid.2.2.1 j hj
+  by_cases he : i ≤ r.L
+  · have hb := c i he
+    unfold edgeLow edgeHigh boundary
+    rw [if_pos he]
+    constructor
+    · split
+      · rename_i index
+        rcases index with u|u
+        · rw [u,f]
+        · rw [u,g]
+      · exact Nat.zero_le _
+    · split
+      · rename_i index
+        have e : i=0 := by omega
+        rw [e,z]
+      · exact hb
+  · unfold edgeLow edgeHigh boundary
+    rw [if_neg he]
+    (repeat' split) <;> omega
+
+theorem forced_even_endpoints {r : Row} (g : grew r) (hit : BadWord r.advance.L r.advance.q) :
+    AllEven (emitted r) (edgeLow r.L) (edgeHigh r.L) (r.L+1) :=
+  (bounded_labels_iff (by intro i _; unfold edgeHigh; split <;> decide)).mp
+    ⟨_,actual_labels g hit⟩
+
+end Fusion196.ExactJoin

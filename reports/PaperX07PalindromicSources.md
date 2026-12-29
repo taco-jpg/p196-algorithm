@@ -3,7 +3,7 @@
 **LEAN-VERIFIED · decimal reverse-and-add · arbitrary finite palindromic count lists.**
 
 This package completes the input parametrization in
-[AgentY13X07Renewal](AgentY13X07Renewal.md), Section 2, and connects the entire
+[AgentY13X07Renewal](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), Section 2, and connects the entire
 family to the actual return and predecessor theorems. The earlier
 [PaperX07Renewal](PaperX07Renewal.md) already proved every carry transition for
 arbitrary X/Y block strings and the headline existence result for every even

@@ -1,0 +1,108 @@
+import GuardedRows
+
+/-! A selected guarded bad path that cannot be lifted. Both joining columns
+have the same first coefficient, width, optional center and learner cell. -/
+namespace Fusion196.ExactJoin
+open DecimalDigits FoldedDecimal Lychrel196
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation Fusion196.Relative
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 12000
+
+def atLeastThree (w : Word) : Prop :=
+  2 ≤ w.pairs.length ∨ (w.pairs.length = 1 ∧ w.center.isSome = true)
+
+theorem width_guard (L : Nat) (q : Nat → Nat) :
+    atLeastThree (foldPrefix L q) ↔ 3 ≤ L := by
+  simp only [atLeastThree,foldPrefix,List.length_ofFn,inputCenter]
+  split <;> simp <;> omega
+
+theorem width_stable : Stable atLeastThree := by
+  constructor
+  · exact Or.inr ⟨rfl,rfl⟩
+  · intro L q _ hp
+    rw [width_guard] at hp ⊢
+    unfold nextWidth
+    split <;> omega
+
+/-- State zero is initial. It stores the first letter plus one. -/
+def firstLetter : DFA 20 where
+  positive := by decide
+  step s q := if s.val = 0 then ⟨q % 19 + 1, by omega⟩ else s
+  final _ _ := false
+
+def altWord : Word := ⟨[6,7],none⟩
+def substitute : Row :=
+  ⟨width altWord,columns altWord,ready_admissible (by decide +kernel)⟩
+
+def selectedThree := [root,root.advance,substitute]
+
+theorem same_observations :
+    root.advance.advance.word = ⟨[6,13],none⟩ ∧ substitute.word = altWord ∧
+    root.advance.advance.L = substitute.L ∧
+    root.advance.advance.q 0 = substitute.q 0 ∧
+    cell firstLetter root.advance.advance.word = cell firstLetter substitute.word ∧
+    root.advance.advance.amount = 7436 ∧ substitute.amount = 6776 := by
+  decide +kernel
+
+theorem guarded_switch :
+    Selected atLeastThree firstLetter root selectedThree ∧ BadEnd selectedThree ∧
+      scan root selectedThree = false ∧ ¬ Physical 196 selectedThree ∧
+      ¬ Palindrome (orbit 196 selectedThree.length) := by
+  have s0 : atLeastThree root.word := by rw [root_word]; exact width_stable.1
+  have s1 : atLeastThree root.advance.word := width_stable.2 _ _ root.valid s0
+  have s2 : atLeastThree substitute.word := Or.inl (by decide +kernel)
+  have hs : Selected atLeastThree firstLetter root selectedThree :=
+    ⟨rfl,s0,rfl,s1,same_observations.2.2.2.2.1,s2,trivial⟩
+  have hscan : scan root selectedThree = false := by decide +kernel
+  refine ⟨hs,?_,hscan,?_,?_⟩
+  · left
+    intro i hi
+    have t : i < 4 := hi
+    have d : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+    rcases d with rfl|rfl|rfl|rfl <;> decide +kernel
+  · rw [← selected_scan_iff root_fits hs,hscan]
+    decide
+  · exact no_palindrome_through_100 _ (by decide +kernel)
+
+theorem false_conflict :
+    ¬ Separated atLeastThree firstLetter ∧
+    ¬ ∃ bs, bs.length = 3 ∧ Selected atLeastThree firstLetter root bs ∧
+      BadEnd bs ∧ scan root bs = true := by
+  refine ⟨(conflict_iff_selected _ _).mpr ⟨selectedThree,guarded_switch.1,guarded_switch.2.1⟩,?_⟩
+  exact fun h => guarded_switch.2.2.2.2 ((time_exact _ width_stable 2).mpr h)
+
+/-- If the presence bit is discarded, two different widths can indeed
+give the same numerical value. -/
+theorem parity_needed :
+    ∃ a b : Row, a.amount = b.amount ∧ a.Fits 56 ∧ b.Fits 110 ∧
+      ¬ b.Fits 56 ∧ a.word.center = none ∧ b.word.center = some 2 := by
+  let w : Word := ⟨[11],none⟩
+  let v : Word := ⟨[1],some 2⟩
+  let a : Row := ⟨width w,columns w,ready_admissible (by decide +kernel)⟩
+  let b : Row := ⟨width v,columns v,ready_admissible (by decide +kernel)⟩
+  refine ⟨a,b,by decide +kernel,?_,?_,?_,by decide +kernel,by decide +kernel⟩
+  · refine ⟨fun i => if i = 0 then 6 else 5,⟨by decide,?_,by decide,by decide⟩,?_⟩
+    · intro i _
+      split <;> decide
+    · intro i hi
+      have t : i < 2 := hi
+      have h : i = 0 ∨ i = 1 := by omega
+      rcases h with rfl|rfl <;> decide +kernel
+  · refine ⟨fun i => if i = 0 then 0 else 1,⟨by decide,?_,by decide,by decide⟩,?_⟩
+    · intro i _
+      split <;> decide
+    · intro i hi
+      have t : i < 3 := hi
+      have h : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+      rcases h with rfl|rfl|rfl <;> decide +kernel
+  · rintro ⟨d,hd,_⟩
+    have h : DecimalQuantitativeMass.decimalLength 56 = 3 :=
+      DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ hd
+    revert h
+    decide +kernel
+
+end Fusion196.ExactJoin

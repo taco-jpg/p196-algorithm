@@ -1,0 +1,20 @@
+# Excluding the time-68 substitute from every 196 iterate
+
+**P196 remains open.** This checkpoint continues [the smaller prefix filters](BARRIER.md) and responds to the learned-state collision in [PR 510](https://github.com/taco-jpg/p196-algorithm/pull/510). The label 68 identifies the example that prompted the test. The statements about the 196 orbit quantify over every time.
+
+## Checked in Lean 4.19.0
+
+All theorem names below are in `Fusion196.Forward`. All 13 new modules used for the conclusions here compiled and passed standalone kernel replay. Printed axiom sets are subsets of propext, Classical.choice and Quot.sound. The new sources are saved as .lean.in files outside the active Lean build.
+
+- In [Width68](Width68.lean.in), `actual68_bound` proves that if a canonical decimal representation of an iterate from 196 has width at least seven and its first five outside-in column sums are **[10,14,3,4,14]**, the sixth is **at most 9**. Width means number of digits, including those on the reflected side. The theorem has no time cutoff. It makes no assumption about the rest of the digits.
+- `upper_member` checks all 171 continuations with sixth sum from 10 through 18 and seventh sum from 0 through 18. [Upper68](Upper68.lean.in) proves `upper68_rows` for a 388-node tree and then `upper68_barrier`. [SevenBarrier](SevenBarrier.lean.in) supplies `extend7` and `omitted7`. Every node conflicts with symmetry or center parity at width seven. All possible seven-column predecessors are covered, so the complement is preserved starting from 196. The kernel checks the rows and the membership tests independently of the discovery script.
+- In [Alias68](Alias68.lean.in), the whole folded word `kodeolkfkqolI` has pairs [10,14,3,4,14,11,10,5,10,16,14,11] and center coefficient 14. Its sixth sum is 11. Independently, `parentA`, `parentB` and `parentC` force three successive unique folded parents, then `d68_empty` rules out a fourth. `exact68` proves that the word passes forward layer 3 and fails layer 4. `alias68_never` excludes it at every orbit time. The substitute and the true sample must be distinguished when interpreting the learner collision.
+- In [FirstTwo](FirstTwo.lean.in), `one_forces_second` proves that a positive input whose next iterate has width at least two and first sum 1 must give a second sum at most 10. `positive_no_one_sixteen` excludes [1,16] for every positive seed at every time at least one. This includes the two-digit boundary by reflection.
+
+These are necessary conditions for reachability. They do not establish safety of the remaining language or a palindromic iterate.
+
+## Reproduction and remaining checks
+
+Run `bash reproduce68.sh` here to check the linked manifests and regenerate the survey and all 55 split sources in temporary storage. The first nine are the checked upper certificate. For a source rebuild set P196_LEAN_OBJECTS and CHECKER as in [the previous checkpoint](BARRIER.md) and run `bash reproduce68.sh lean`. This mode uses only the modules supplying the checked claims. [providers528.json](providers528.json) records import, source and object hashes for selected provider chains collected by receipt528.py. [68-replay.log](68-replay.log), [stages68.json](stages68.json), [stage68.log](stage68.log) and individual logs preserve the local evidence. Full repository checks and active catalog integration remain separate.
+
+The original unsplit attempts and resource failures are documented in [attempts](attempts/layer-resource.log). The larger proposed extensions contain another 1,764 and 971 nodes. Only Lower68Data passed both checks. Lower68Part00 compiled, then standalone replay exited 137. No later lower module or inner module was run. **No lower or inner exclusion is claimed.** The 46 source files are preserved in pending68.tar.gz.b64. Decode with `base64 -d pending68.tar.gz.b64 | tar -xz` in a scratch copy. The corresponding lists in Lower68.modules and Inner68.modules give the exact order for stage68.sh after the checked Upper68 build. The Python survey alone supplies no reachability proof.

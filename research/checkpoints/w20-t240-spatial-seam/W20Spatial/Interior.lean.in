@@ -1,0 +1,88 @@
+import W20Spatial.OrbitLink
+import FiniteTrial
+
+/-!
+Only interior cuts are known to satisfy the new rank condition in
+an arbitrary rec0 cycle. There is no scalar endpoint assumption.
+Use the 60-component vector directly on this restricted domain.
+-/
+namespace W20Spatial.Realization
+open Rec0Rotation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4500
+set_option maxHeartbeats 2500000
+
+private def flatten : (n : Nat) → (Fin n → Fin 24704) → Fin (24704^n)
+  | 0, _ => ⟨0,by decide⟩
+  | n+1, f =>
+    let z := flatten n (fun j => f j.succ)
+    ⟨(f 0).val + 24704*z.val,by
+      have := z.isLt
+      have := (f 0).isLt
+      rw [Nat.pow_succ]
+      omega⟩
+
+private theorem flatten_inj (n : Nat) (f g : Fin n → Fin 24704)
+    (he : flatten n f = flatten n g) : f = g := by
+  induction n with
+  | zero =>
+    funext i
+    exact Fin.elim0 i
+  | succ n ih =>
+    have h := congrArg Fin.val he
+    simp only [flatten] at h
+    have h₁ := (f 0).isLt
+    have h₂ := (g 0).isLt
+    have hz : f 0 = g 0 := Fin.ext (by omega)
+    have ht := ih (fun j => f j.succ) (fun j => g j.succ) (Fin.ext (by omega))
+    funext j
+    exact Fin.cases hz (fun k => congrFun ht k) j
+
+/-- B+1 consecutive candidate cuts, starting after a prescribed margin.
+The last candidate still has two links in the actual supplied run. -/
+theorem interior_collision {F : Nat → List Nat} (hf : InnerCycle F) (m : Nat)
+    (hroom : m + reducedCapacity + 1 < (F 1).length) :
+    ∃ u v, m ≤ u ∧ u < v ∧ v ≤ m + reducedCapacity ∧ profile F u = profile F v := by
+  let p (k : Fin (reducedCapacity+1)) := profile F (m+k.val)
+  have hg (k : Fin (reducedCapacity+1)) : Good (p k) := profile_good hf _
+  have hs (k : Fin (reducedCapacity+1)) : SingleOK (p k) :=
+    orbit_single hf (by omega : m+k.val+1 < (F 1).length)
+  let f (k : Fin (reducedCapacity+1)) (i : BlockIndex) : Fin 24704 :=
+    ⟨digit4 (p k) i,digit4_lt _ (hg k) (hs k) _⟩
+  obtain ⟨a,b,hab,he⟩ := fin_collision reducedCapacity (fun k => flatten 60 (f k))
+  have heq := flatten_inj _ (f a) (f b) he
+  refine ⟨m+a.val,m+b.val,by omega,by omega,by omega,?_⟩
+  exact digit4_inj (p a) (p b) (hg a) (hg b) (hs a) (hs b)
+    (fun j => congrArg Fin.val (congrFun heq j))
+
+private theorem exc_sub (X : List Nat) {a b : Nat} (h : a ≤ b) : (exc a b X).Sublist X := by
+  have he := (List.Sublist.refl (X.take a)).append (List.drop_sublist_drop_left X h)
+  rwa [List.take_append_drop] at he
+
+private theorem shave_data {C : List Nat} {m u v : Nat}
+    (hm : m ≤ u) (hu : u < v) (hv : 2*v+2 ≤ C.length) :
+    (shave u v C).Sublist C ∧ (shave u v C).take m = C.take m := by
+  have hlen := exc_length (X:=C) (a:=C.length-v) (b:=C.length-u) (by omega) (by omega)
+  unfold shave
+  refine ⟨(exc_sub _ (by omega)).trans (exc_sub _ (by omega)),?_⟩
+  rw [exc_take hm (by omega),exc_take (by omega) (by omega)]
+
+theorem interior_delete {F : Nat → List Nat} (hf : InnerCycle F) (m : Nat)
+    (hroom : 2*(m + reducedCapacity)+1 < (F 1).length) :
+    ∃ G, InnerCycle G ∧ (G 1).Sublist (F 1) ∧ (G 1).length < (F 1).length ∧
+      (G 1).length%2 = (F 1).length%2 ∧ (G 1).take m = (F 1).take m ∧
+      2*m+2 ≤ (G 1).length := by
+  obtain ⟨u,v,hm,hu,hv,he⟩ := interior_collision hf m (by omega)
+  have hh : 2*v+2 ≤ (F 1).length := by omega
+  obtain ⟨hc,hl⟩ := shorten_cycle hf hu hh he
+  have hd := shave_data hm hu hh
+  have h1 : smaller F u v 1 = shave u v (F 1) := by
+    rw [smaller,show offset 1 = 0 by decide,Nat.zero_add,Nat.zero_add]
+  refine ⟨_,hc,?_,by omega,by omega,?_,by omega⟩
+  · rw [h1]
+    exact hd.1
+  · rw [h1]
+    exact hd.2
+
+end W20Spatial.Realization

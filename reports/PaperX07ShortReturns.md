@@ -2,7 +2,7 @@
 
 ## Exact covered statement
 
-[AgentY13FirstExitRepunitRigidity](AgentY13FirstExitRepunitRigidity.md), Section 5, gives a guarded three-addition return at every decimal width `h >= 3`. This constructive theorem is formalized in `PaperX07ShortReturns.guarded_three_addition_return`:
+[AgentY13FirstExitRepunitRigidity](dynamics/repunit-quotients/repunit-quotient-three-step-return.md), Section 5, gives a guarded three-addition return at every decimal width `h >= 3`. This constructive theorem is formalized in `PaperX07ShortReturns.guarded_three_addition_return`:
 
 There exists `q` with `0<q<10^h` and `q%9=2` such that the actual canonical integer `N=(10^h-1)*q` has `2*h` digits, its first reverse-and-add step exceeds `(10^h-1)*10^h`, and
 
@@ -48,7 +48,7 @@ For existence at each width, an odd interior length uses a central 3 with equal 
 
 ## Universal classification now separately formalized
 
-[PaperX07Rigidity](PaperX07Rigidity.md) proves the stronger statement from [AgentY13X07Renewal](AgentY13X07Renewal.md), Sections 4–5: every actual three-addition guarded return from any nonpalindromic last guarded input has `h>=3`, new exponent `h+1`, and quotient `11*10^(h-1)`. It also proves that the actual exit difference ends in five and determines an ordinary palindromic inner word with exact length `h-1`.
+[PaperX07Rigidity](PaperX07Rigidity.md) proves the stronger statement from [AgentY13X07Renewal](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), Sections 4–5: every actual three-addition guarded return from any nonpalindromic last guarded input has `h>=3`, new exponent `h+1`, and quotient `11*10^(h-1)`. It also proves that the actual exit difference ends in five and determines an ordinary palindromic inner word with exact length `h-1`.
 
 The universal source bridge comes from `X07GuardBridge`; the new package proves the matching-outer-digit valuation bound `h>=2*z+2`, complete predecessor borrows, actual second and third integer formulas, canonical block widths, both trailing-zero eliminations, and all quotient bounds. None of those identities is assumed in its public theorem.
 
