@@ -1,0 +1,112 @@
+import LiteralCapFourWindowCycle
+namespace Fusion196.LiteralCapFourCatalogueBound
+open Fusion196.RecurrentNearProfile Fusion196.LiteralDeterministicLimit Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Length of a finite flat-map whose rows have a common length. -/
+theorem flatmap_const_length {α β : Type} (xs : List α) (f : α→List β) (n : Nat)
+    (h : ∀ x∈xs,(f x).length=n) : (xs.flatMap f).length=xs.length*n := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    have h0:=h x List.mem_cons_self
+    have h1:=ih (fun y hy=>h y (List.mem_cons_of_mem _ hy))
+    simp only [List.flatMap_cons,List.length_append,List.length_cons,Nat.add_mul,Nat.one_mul]
+    omega
+
+/-- Explicit cardinality upper bound: the exact finite list catalogue
+contains 1+19+...+19^A entries, bounded by 20^A. -/
+theorem listsUpTo_length_upper (A : Nat) : (listsUpTo A).length≤20^A := by
+  induction A with
+  | zero => decide
+  | succ A ih =>
+    have hf:=flatmap_const_length (List.range 19) (fun x=>(listsUpTo A).map (List.cons x))
+      (listsUpTo A).length (fun x _=>by simp)
+    have hpos : 1≤(listsUpTo A).length := by cases A <;> simp [listsUpTo]
+    have hlen : (listsUpTo (A+1)).length=1+19*(listsUpTo A).length := by
+      simp only [listsUpTo,List.length_cons]
+      rw [hf,List.length_range]
+      omega
+    rw [hlen,Nat.pow_succ]
+    have hm:=Nat.mul_le_mul_left 20 ih
+    rw [Nat.mul_comm (20^A) 20]
+    omega
+
+/-- Exact word catalogue size includes the twenty optional-center
+slots (none or a single coefficient 0..18). -/
+theorem wordsUpTo_length_exact (A : Nat) : (wordsUpTo A).length=(listsUpTo A).length*20 := by
+  unfold wordsUpTo
+  exact flatmap_const_length _ _ 20 (fun _ _=>by simp [centers])
+
+/-- The actual finite cap catalogue includes only physically legal
+stable caps, so it is at most 40 times the square of the list count. -/
+theorem catalogue_length_upper (A : Nat) : (catalogue A).length≤40*(20^A)*(20^A) := by
+  classical
+  let l:=(listsUpTo A).length
+  let W:=(wordsUpTo A).length
+  have hinner (p : List Nat) : ([6,12].flatMap (fun x=>(wordsUpTo A).map (fun s=>(⟨p,x,s⟩ : LimitCap)))).length=2*W := by
+    have h:=flatmap_const_length [6,12] (fun x=>(wordsUpTo A).map (fun s=>(⟨p,x,s⟩ : LimitCap))) W (fun _ _=>by simp [W])
+    simpa using h
+  have hout:=flatmap_const_length (listsUpTo A) (fun p=>[6,12].flatMap (fun x=>(wordsUpTo A).map (fun s=>(⟨p,x,s⟩ : LimitCap)))) (2*W) (fun p _=>hinner p)
+  have hraw : (catalogue A).length≤l*(2*W) := by
+    unfold catalogue
+    have h:=List.length_filter_le (p:=fun C : LimitCap=>decide (Fusion196.PhysicalLanguage.Physical (C.word 1)∧StableSix C))
+      (l:=(listsUpTo A).flatMap (fun p=>[6,12].flatMap (fun x=>(wordsUpTo A).map (fun s=>(⟨p,x,s⟩ : LimitCap)))))
+    exact Nat.le_trans h (Nat.le_of_eq hout)
+  have hW : W=l*20 := wordsUpTo_length_exact A
+  rw [hW] at hraw
+  have he : l*(2*(l*20))=40*l*l := by
+    simp [Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm]
+    rw [←Nat.mul_assoc 2 20 (l*l)]
+  rw [he] at hraw
+  have hl : l≤20^A := listsUpTo_length_upper A
+  exact Nat.le_trans hraw (Nat.mul_le_mul (Nat.mul_le_mul_left 40 hl) hl)
+
+/-- Generic duplicate-free list subset bound (used only for finite
+pigeonhole, not the mathematical 196 conjecture). -/
+private theorem nodup_subset_bound {α : Type} [BEq α] [LawfulBEq α]
+    (xs ys : List α) (hn : xs.Nodup) (hsub : xs⊆ys) : xs.length≤ys.length := by
+  induction xs generalizing ys with
+  | nil => simp
+  | cons a xs ih =>
+    have hp:=List.nodup_cons.mp hn
+    have ha:=hsub (List.mem_cons_self (a:=a) (l:=xs))
+    have hs : xs⊆ys.erase a := by
+      intro b hb
+      have hne : b≠a := by intro h;apply hp.1;simpa only [h] using hb
+      exact (List.mem_erase_of_ne hne).mpr (hsub (List.mem_cons_of_mem a hb))
+    have hh:=ih (ys.erase a) hp.2 hs
+    have he : (ys.erase a).length=ys.length-1 := by simp [List.length_erase,ha]
+    have hpos:=List.length_pos_of_mem ha
+    simp only [List.length_cons]
+    omega
+
+/-- Explicit length-bounded finite pigeonhole. D+1 observations in an
+at-most-D literal catalogue contain an ordered repeated observation. -/
+theorem finite_repeat {α : Type} (xs : List α) (f : Nat→α) (D : Nat)
+    (hlen : xs.length≤D) (hm : ∀ i≤D,f i∈xs) :
+    ∃ i j,i<j∧j≤D∧f i=f j := by
+  classical
+  by_cases h : ∃ i j,i<j∧j≤D∧f i=f j
+  · exact h
+  · let ys:=List.ofFn (fun i : Fin (D+1)=>f i.val)
+    have hys : ys.length=D+1 := by simp [ys]
+    have hn : ys.Nodup := by
+      unfold List.Nodup
+      rw [List.pairwise_iff_getElem]
+      intro i j hi hj hij
+      have h0 : j≤D := by omega
+      have hne : f i≠f j := fun he=>h ⟨i,j,hij,h0,he⟩
+      simpa only [ys,List.getElem_ofFn] using hne
+    have hsub : ys⊆xs := by
+      intro a ha
+      obtain ⟨i,hi,he⟩:=List.mem_iff_getElem.mp ha
+      have h0 : i≤D := by omega
+      have hh : f i=a := by simpa only [ys,List.getElem_ofFn] using he
+      rw [←hh]
+      exact hm i h0
+    have hcard:=nodup_subset_bound ys xs hn hsub
+    omega
+
+end Fusion196.LiteralCapFourCatalogueBound
