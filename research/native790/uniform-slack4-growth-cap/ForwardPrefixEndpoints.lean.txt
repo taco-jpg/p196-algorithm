@@ -1,0 +1,114 @@
+import SlackFourEndpoints
+namespace Fusion196.ForwardPrefixEndpoints
+open Fusion196.TenPrefixLift (outputs)
+open Fusion196.TenPrefixTrajectories (Path replayRows)
+open Fusion196.TightSignatureTransfer (unique mem_unique)
+open Fusion196.TerminalAwarePrefix (replay_nonempty)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Keep only reachable current rows, with exact de-duplication.
+Suitable for endpoint questions: never materializes witness paths. -/
+def step (g : Nat) (s : List Nat) (ps : List (List Nat)) : List (List Nat) :=
+  unique (ps.flatMap (fun p=>(outputs g p).filter (fun u=>decide (u.take s.length=s))))
+
+def forward : List Nat→Path→List (List Nat)→List (List Nat)
+  | [],[],ps=>ps
+  | g::gs,s::ss,ps=>forward gs ss (step g s ps)
+  | _,_,_=>[]
+
+theorem mem_step (g : Nat) (s : List Nat) (ps : List (List Nat)) (v : List Nat) :
+    v∈step g s ps ↔ ∃ p∈ps,v∈outputs g p∧v.take s.length=s := by
+  simp only [step,mem_unique,List.mem_flatMap,List.mem_filter,decide_eq_true_eq]
+
+theorem mem_forward (gs : List Nat) (ss : Path) (ps : List (List Nat)) (u : List Nat) :
+    u∈forward gs ss ps ↔ ∃ p∈ps,∃ r∈replayRows gs ss p,r.getLast?=some u := by
+  induction gs generalizing ss ps with
+  | nil =>
+    cases ss with
+    | nil =>
+      constructor
+      · intro hu
+        exact ⟨u,hu,[u],by simp [replayRows],by simp⟩
+      · rintro ⟨p,hp,r,hr,he⟩
+        simp [replayRows] at hr
+        subst r
+        simp at he
+        rwa [←he]
+    | cons s ss => simp [forward,replayRows]
+  | cons g gs ih =>
+    cases ss with
+    | nil => simp [forward,replayRows]
+    | cons s ss =>
+      rw [forward,ih]
+      constructor
+      · rintro ⟨v,hv,r,hr,he⟩
+        obtain ⟨p,hp,hv,hvs⟩ := (mem_step g s ps v).mp hv
+        refine ⟨p,hp,p::r,List.mem_flatMap.mpr ⟨v,List.mem_filter.mpr ⟨hv,decide_eq_true_eq.mpr hvs⟩,List.mem_map.mpr ⟨r,hr,rfl⟩⟩,?_⟩
+        cases r with
+        | nil => simp at he
+        | cons a r => simpa only [List.getLast?_cons_cons] using he
+      · rintro ⟨p,hp,r,hr,he⟩
+        obtain ⟨v,hv,hr⟩ := List.mem_flatMap.mp hr
+        obtain ⟨z,hz,hr⟩ := List.mem_map.mp hr
+        subst r
+        obtain ⟨hv,hvs⟩ := List.mem_filter.mp hv
+        refine ⟨v,(mem_step g s ps v).mpr ⟨p,hp,hv,decide_eq_true_eq.mp hvs⟩,z,hz,?_⟩
+        cases z with
+        | nil => exact False.elim ((replay_nonempty gs ss v [] hz) rfl)
+        | cons a z => simpa only [List.getLast?_cons_cons] using he
+
+def ends2 (i : SlackFourBlocks.Label) (a : Nat) : List Nat :=
+  unique ((forward (SlackFourBlocks.word i) (SlackFourBlocks.path i).tail [[1,a]]).map (fun u=>u[1]!))
+def ends3 (i : SlackFourBlocks.Label) (a b : Nat) : List SlackFourEndpoints.Vertex :=
+  unique ((forward (SlackFourBlocks.word i) (SlackFourBlocks.path i).tail [[1,a,b]]).map (fun u=>(u[1]!,u[2]!)))
+
+theorem mem_ends2 (i : SlackFourBlocks.Label) (a b : Nat) :
+    b∈SlackFourEndpoints.ends2 i a↔b∈ends2 i a := by
+  unfold SlackFourEndpoints.ends2 NearTightPhysicalEndpoints.ends ends2
+  rw [mem_unique]
+  constructor
+  · intro hm
+    obtain ⟨r,hr,he⟩ := List.mem_map.mp hm
+    have hn := replay_nonempty (SlackFourBlocks.word i) (SlackFourBlocks.path i).tail [1,a] r hr
+    have hlast : ∃ u,r.getLast?=some u := by
+      cases h : r.getLast? with
+      | none => exact False.elim (hn (List.getLast?_eq_none_iff.mp h))
+      | some u => exact ⟨u,rfl⟩
+    obtain ⟨u,hu⟩ := hlast
+    rw [hu] at he
+    exact List.mem_map.mpr ⟨u,(mem_forward _ _ _ _).mpr ⟨[1,a],by simp,r,hr,hu⟩,he⟩
+  · intro hm
+    obtain ⟨u,hu,he⟩ := List.mem_map.mp hm
+    obtain ⟨p,hp,r,hr,hl⟩ := (mem_forward _ _ _ _).mp hu
+    have hp' : p=[1,a] := List.mem_singleton.mp hp
+    subst p
+    exact List.mem_map.mpr ⟨r,hr,by rw [hl];exact he⟩
+
+theorem mem_ends3 (i : SlackFourBlocks.Label) (a b : Nat) (v : SlackFourEndpoints.Vertex) :
+    v∈SlackFourEndpoints.ends3 i a b↔v∈ends3 i a b := by
+  unfold SlackFourEndpoints.ends3 ends3
+  rw [mem_unique]
+  constructor
+  · intro hm
+    obtain ⟨r,hr,he⟩ := List.mem_map.mp hm
+    have hn := replay_nonempty (SlackFourBlocks.word i) (SlackFourBlocks.path i).tail [1,a,b] r hr
+    have hlast : ∃ u,r.getLast?=some u := by
+      cases h : r.getLast? with
+      | none => exact False.elim (hn (List.getLast?_eq_none_iff.mp h))
+      | some u => exact ⟨u,rfl⟩
+    obtain ⟨u,hu⟩ := hlast
+    rw [hu] at he
+    exact List.mem_map.mpr ⟨u,(mem_forward _ _ _ _).mpr ⟨[1,a,b],by simp,r,hr,hu⟩,he⟩
+  · intro hm
+    obtain ⟨u,hu,he⟩ := List.mem_map.mp hm
+    obtain ⟨p,hp,r,hr,hl⟩ := (mem_forward _ _ _ _).mp hu
+    have hp' : p=[1,a,b] := List.mem_singleton.mp hp
+    subst p
+    exact List.mem_map.mpr ⟨r,hr,by rw [hl];exact he⟩
+
+#print axioms mem_step
+#print axioms mem_forward
+#print axioms mem_ends2
+#print axioms mem_ends3
+end Fusion196.ForwardPrefixEndpoints

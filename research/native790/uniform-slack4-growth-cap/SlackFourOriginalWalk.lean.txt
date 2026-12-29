@@ -1,0 +1,99 @@
+import SlackFourGraphSound3
+import SlackFourLabelWalk
+namespace Fusion196.SlackFourOriginalWalk
+open Fusion196.SlackFourBlocks
+open Fusion196.SlackFourGraphData
+open Fusion196.SlackFourGraphSound3
+open Fusion196.SlackFourLabelWalk
+open Fusion196.PhysicalFirstReturnBlocks (Legal Trace shifted_stock leftAt_add decompose_actual trace_flatten trace_blocks)
+open Fusion196.NearTightPhysicalEndpoints (secondAt)
+open Fusion196.SlackFourEndpoints (thirdAt actual_end2 actual_end3 third_legal)
+open Fusion196.OpposedOuterFusion (Left LeftCondition)
+open Fusion196.LiteralNormalizedLeft (leftAt)
+open Fusion196.OpposedFusionClockBudget (headAt)
+open Fusion196.OpposedFusionCharge (growthStock left_trace_physical)
+open Fusion196.OpposedT8Scalar (clockPath clockPath_length clockPath_sum)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+theorem trace_budget_ledger (q : Left) (T : Nat) (_h : LeftCondition q T)
+    (hs : 4*growthStock q T=T+4) (bs : List (List Nat))
+    (ht : Fusion196.PhysicalFirstReturnBlocks.Trace q 0 T bs) :
+    ∀ ls : List Label,ls.map word=bs→totalG ls=growthStock q T∧totalS ls=4 := by
+  intro ls hm
+  have hflat := trace_flatten q 0 T bs ht
+  have hl : bs.flatten.length=T := by rw [hflat,clockPath_length]
+  have hg : bs.flatten.sum=growthStock q T := by rw [hflat,clockPath_sum];rfl
+  obtain ⟨hG,hS⟩ := ledger ls
+  rw [hm,hg] at hG
+  rw [hm,hl,←hG] at hS
+  exact ⟨hG.symm,by omega⟩
+
+theorem trace_blocks_small (q : Left) (T : Nat) (h : LeftCondition q T)
+    (hs : 4*growthStock q T=T+4) (bs : List (List Nat))
+    (ht : Fusion196.PhysicalFirstReturnBlocks.Trace q 0 T bs) :
+    ∀ b∈bs,b∈Fusion196.TwentyG6Blocks.blocks := by
+  have hflat := trace_flatten q 0 T bs ht
+  have hl : bs.flatten.length=T := by rw [hflat,clockPath_length]
+  have hg : bs.flatten.sum=growthStock q T := by rw [hflat,clockPath_sum];rfl
+  exact each_block bs (trace_blocks q ⟨h.2.1,h.2.2.1⟩ 0 T bs ht) (by rw [hl,hg,hs];exact Nat.le_refl _)
+
+/-- Exact original bound at every head1 visit of a returning
+slack-four cycle, by physical reanchor and the tiny width2
+positive-cost cyclic support certificate. -/
+theorem head1_support (q : Left) (T : Nat) (h : LeftCondition q T)
+    (hs : 4*growthStock q T=T+4) (j : Nat) (hj : headAt q j=1) :
+    4≤secondAt q j∧secondAt q j≤10 := by
+  let a := leftAt q j
+  obtain ⟨hp,hx⟩ := left_trace_physical q h.2.1 h.2.2.1 j
+  have hr : leftAt a T=a := by
+    dsimp [a]
+    rw [←leftAt_add,Nat.add_comm j T,leftAt_add,h.2.2.2]
+  have ha : LeftCondition a T := ⟨h.1,hp,hx,hr⟩
+  have hG := shifted_stock q T j h
+  have hsa : 4*growthStock a T=T+4 := by dsimp [a];rw [hG];exact hs
+  have h0 : headAt a 0=1 := hj
+  have hT : headAt a T=1 := by
+    have hh : headAt a T=headAt a 0 := by unfold headAt;rw [hr];rfl
+    exact hh.trans h0
+  obtain ⟨bs,ht⟩ := decompose_actual a 0 T h0 (by simpa using hT)
+  have hm := trace_blocks_small a T ha hsa bs ht
+  obtain ⟨ls,hl,hw⟩ := actual_walk2 a ⟨hp,hx⟩ 0 T bs ht hm
+  have hS := (trace_budget_ledger a T ha hsa bs ht ls hl).2
+  have hsec : secondAt a T=secondAt a 0 := by unfold secondAt;rw [hr];rfl
+  rw [Nat.zero_add,hsec] at hw
+  exact walk2_support ls (secondAt a 0) hw hS
+
+def state (q : Left) (j : Nat) : Nat := node (secondAt q j) (thirdAt q j)
+def Edge3 (i : Label) (u v : Nat) : Prop :=
+  u<133∧v<133∧(v,slack i,gain i)∈arcs u
+
+theorem actual_walk3 (q : Left) (T : Nat) (h : LeftCondition q T)
+    (hs : 4*growthStock q T=T+4) (j n : Nat) (bs : List (List Nat))
+    (ht : Fusion196.PhysicalFirstReturnBlocks.Trace q j n bs)
+    (hm : ∀ b∈bs,b∈Fusion196.TwentyG6Blocks.blocks) :
+    ∃ ls : List Label,ls.map word=bs∧Walk Edge3 ls (state q j) (state q (j+n)) := by
+  have hp : Legal q := ⟨h.2.1,h.2.2.1⟩
+  induction ht with
+  | nil j => exact ⟨[],rfl,Walk.nil _⟩
+  | @cons j d n bs hf ht ih =>
+    obtain ⟨i,hi⟩ := get_label (clockPath q j d) (hm _ (by simp))
+    obtain ⟨ls,he,hw⟩ := ih (by intro b hb;exact hm b (by simp [hb]))
+    have ha := head1_support q T h hs j hf.2.1
+    have hc := head1_support q T h hs (j+d) hf.2.2.1
+    have hb := third_legal q hp j
+    have hd := third_legal q hp (j+d)
+    have h2 := actual_end2 q hp j d hf i hi.symm
+    have h3 := actual_end3 q hp j d hf i hi.symm
+    have he3 : Edge3 i (state q j) (state q (j+d)) := by
+      unfold Edge3 state
+      exact ⟨by unfold node;omega,by unfold node;omega,row3_sound i _ _ _ _ ha hb hc h2 h3⟩
+    rw [show j+d+n=j+(d+n) by omega] at hw
+    exact ⟨i::ls,by simp [hi,he],Walk.cons he3 hw⟩
+
+#print axioms trace_budget_ledger
+#print axioms trace_blocks_small
+#print axioms head1_support
+#print axioms actual_walk3
+end Fusion196.SlackFourOriginalWalk

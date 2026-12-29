@@ -1,0 +1,108 @@
+import SlackFourGraphSound2
+namespace Fusion196.SlackFourLabelWalk
+open Fusion196.SlackFourBlocks
+open Fusion196.SlackFourGraphData
+open Fusion196.SlackFourGraphSound2
+open Fusion196.PhysicalFirstReturnBlocks (Legal Trace)
+open Fusion196.NearTightPhysicalEndpoints (secondAt second_legal)
+open Fusion196.SlackFourEndpoints (actual_end2)
+set_option autoImplicit false
+set_option Elab.async false
+
+inductive Walk {α : Type} (E : Label→α→α→Prop) : List Label→α→α→Prop
+  | nil (a : α) : Walk E [] a a
+  | cons {i : Label} {ls : List Label} {a b c : α} :
+      E i a b→Walk E ls b c→Walk E (i::ls) a c
+
+def totalG (ls : List Label) : Nat := (ls.map gain).sum
+def totalS (ls : List Label) : Nat := (ls.map slack).sum
+
+theorem ledger (ls : List Label) :
+    (ls.map word).flatten.sum=totalG ls∧
+    (ls.map word).flatten.length+totalS ls=4*totalG ls := by
+  induction ls with
+  | nil => simp [totalG,totalS]
+  | cons i ls ih =>
+    obtain ⟨hG,hS⟩ := ih
+    have hb := label_budget_gate i
+    simp only [List.map_cons,List.flatten_cons,Native610.StableStockResize.sum_append_local,List.length_append,totalG,totalS,List.sum_cons] at *
+    have hg : gain i=(word i).sum := rfl
+    have hsl : (word i).length+slack i=4*gain i := by unfold slack;omega
+    omega
+
+theorem walk_append {α : Type} (E : Label→α→α→Prop) (u v : List Label) (a b c : α)
+    (hu : Walk E u a b) (hv : Walk E v b c) : Walk E (u++v) a c := by
+  induction hu with
+  | nil a => exact hv
+  | cons he ht ih => exact Walk.cons he (ih hv)
+
+theorem walk_split {α : Type} (E : Label→α→α→Prop) (u v : List Label) (a c : α)
+    (h : Walk E (u++v) a c) : ∃ b,Walk E u a b∧Walk E v b c := by
+  induction u generalizing a with
+  | nil => exact ⟨a,Walk.nil a,h⟩
+  | cons i u ih =>
+    cases h with
+    | @cons _ _ _ b _ he ht =>
+      obtain ⟨k,hu,hv⟩ := ih b ht
+      exact ⟨k,Walk.cons he hu,hv⟩
+
+theorem totalG_append (u v : List Label) : totalG (u++v)=totalG u+totalG v := by
+  simp [totalG,Native610.StableStockResize.sum_append_local]
+theorem totalS_append (u v : List Label) : totalS (u++v)=totalS u+totalS v := by
+  simp [totalS,Native610.StableStockResize.sum_append_local]
+
+def Edge2 (i : Label) (a b : Nat) : Prop := a≤18∧b∈row2 i a
+
+theorem actual_walk2 (q : Fusion196.OpposedOuterFusion.Left) (hp : Legal q)
+    (j n : Nat) (bs : List (List Nat))
+    (ht : Fusion196.PhysicalFirstReturnBlocks.Trace q j n bs)
+    (hm : ∀ b∈bs,b∈Fusion196.TwentyG6Blocks.blocks) :
+    ∃ ls : List Label,ls.map word=bs∧Walk Edge2 ls (secondAt q j) (secondAt q (j+n)) := by
+  induction ht with
+  | nil j => exact ⟨[],rfl,Walk.nil _⟩
+  | @cons j d n bs hf ht ih =>
+    obtain ⟨i,hi⟩ := get_label (Fusion196.OpposedT8Scalar.clockPath q j d) (hm _ (by simp))
+    obtain ⟨ls,he,hw⟩ := ih (by intro b hb;exact hm b (by simp [hb]))
+    have ha := second_legal q hp j
+    have h2 := row2_sound i _ _ ha (actual_end2 q hp j d hf i hi.symm)
+    rw [show j+d+n=j+(d+n) by omega] at hw
+    exact ⟨i::ls,by simp [hi,he],Walk.cons ⟨ha,h2⟩ hw⟩
+
+theorem walk2_end (ls : List Label) (a b : Nat) (hw : Walk Edge2 ls a b) (hne : ls≠[]) : b≤10 := by
+  induction hw with
+  | nil _ => exact False.elim (hne rfl)
+  | @cons i ls a b c he ht ih =>
+    cases ls with
+    | nil => cases ht;exact row2_bound i a b he.1 he.2
+    | cons j ls => exact ih (by simp)
+
+theorem low_progress (root : Fin 4) (ls : List Label) (a b s : Nat)
+    (hw : Walk Edge2 ls a b) (ha : (a,s)∈lowReach root.val)
+    (hs : s+totalS ls≤4) : (b,s+totalS ls)∈lowReach root.val := by
+  induction hw generalizing s with
+  | nil a => simpa [totalS] using ha
+  | @cons i ls a b c he ht ih =>
+    have hsum : totalS (i::ls)=slack i+totalS ls := by simp [totalS]
+    have hb := low_step root a b s i ha he.2 (by omega)
+    have hh := ih (s+slack i) hb (by omega)
+    rwa [hsum,←Nat.add_assoc]
+
+theorem walk2_support (ls : List Label) (a : Nat) (hw : Walk Edge2 ls a a)
+    (hs : totalS ls=4) : 4≤a∧a≤10 := by
+  have hne : ls≠[] := by intro h;subst ls;simp [totalS] at hs
+  have ha := walk2_end ls a a hw hne
+  by_cases H : a<4
+  · let root : Fin 4 := ⟨a,H⟩
+    have hi : (a,0)∈lowReach root.val := (low_init_gate root).1
+    have hh := low_progress root ls a a 0 hw hi (by omega)
+    rw [hs,Nat.zero_add] at hh
+    exact False.elim ((low_init_gate root).2 hh)
+  · exact ⟨by omega,ha⟩
+
+#print axioms ledger
+#print axioms walk_append
+#print axioms walk_split
+#print axioms actual_walk2
+#print axioms low_progress
+#print axioms walk2_support
+end Fusion196.SlackFourLabelWalk

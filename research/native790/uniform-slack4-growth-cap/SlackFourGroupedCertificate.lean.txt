@@ -1,0 +1,81 @@
+import SlackFourGroupedReachGate0
+import SlackFourGroupedReachGate1
+import SlackFourGroupedReachGate2
+namespace Fusion196.SlackFourGroupedCertificate
+open Fusion196.SlackFourGroupedReachData
+open Fusion196.SlackFourGraphData (arcs)
+open Fusion196.WeightedReachBits
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+structure Cert (c : Group) : Prop where
+  mask_eq : reachMask c=bits (reachKeys c)
+  close : closeCheck c=true
+  seeds : (roots c).all (seedCheck c)=true
+  denials : (roots c).all (denyCheck c)=true
+
+theorem all_certs (c : Group) : Cert c := by
+  have H : c.val=0∨c.val=1∨c.val=2 := by omega
+  rcases H with h0|h1|h2
+  · have he : c=⟨0,by decide⟩ := Fin.ext h0
+    rw [he]
+    exact ⟨SlackFourGroupedReachGate0.mask,SlackFourGroupedReachGate0.close,SlackFourGroupedReachGate0.seeds,SlackFourGroupedReachGate0.denials⟩
+  · have he : c=⟨1,by decide⟩ := Fin.ext h1
+    rw [he]
+    exact ⟨SlackFourGroupedReachGate1.mask,SlackFourGroupedReachGate1.close,SlackFourGroupedReachGate1.seeds,SlackFourGroupedReachGate1.denials⟩
+  · have he : c=⟨2,by decide⟩ := Fin.ext h2
+    rw [he]
+    exact ⟨SlackFourGroupedReachGate2.mask,SlackFourGroupedReachGate2.close,SlackFourGroupedReachGate2.seeds,SlackFourGroupedReachGate2.denials⟩
+
+def allRoots : List Nat := roots ⟨0,by decide⟩++roots ⟨1,by decide⟩++roots ⟨2,by decide⟩
+theorem roots_gate : ∀ u : Fin 133,
+    (arcs u.val).any (fun e=>decide (0<e.2.1))=true→u.val∈allRoots := by decide +kernel
+
+theorem roots_sound (u v s g : Nat) (hu : u<133) (hs : 0<s)
+    (he : (v,s,g)∈arcs u) : ∃ c : Group,u∈roots c := by
+  have hh := roots_gate ⟨u,hu⟩ (List.any_eq_true.mpr ⟨(v,s,g),he,decide_eq_true_eq.mpr hs⟩)
+  change u∈roots ⟨0,by decide⟩++roots ⟨1,by decide⟩++roots ⟨2,by decide⟩ at hh
+  rcases List.mem_append.mp hh with h01|h2
+  · rcases List.mem_append.mp h01 with h0|h1
+    · exact ⟨0,h0⟩
+    · exact ⟨1,h1⟩
+  · exact ⟨2,h2⟩
+
+theorem seed_sound (c : Group) (C : Cert c) (r : Nat) (hr : r∈roots c) (v s g : Nat)
+    (he : (v,s,g)∈arcs r) (hs : 0<s) (hs' : s≤4) :
+    (reachMask c).testBit (pack v s (min 7 g))=true := by
+  have hh := List.all_eq_true.mp (List.all_eq_true.mp C.seeds r hr) (v,s,g) he
+  change (if 0<s∧s≤4 then (reachMask c).testBit (pack v s (min 7 g)) else true)=true at hh
+  rwa [if_pos ⟨hs,hs'⟩] at hh
+
+theorem denied (c : Group) (C : Cert c) (r : Nat) (hr : r∈roots c) :
+    (reachMask c).testBit (pack r 4 7)=false := by
+  have hh := List.all_eq_true.mp C.denials r hr
+  unfold denyCheck at hh
+  cases hb : (reachMask c).testBit (pack r 4 7)
+  · rfl
+  · rw [hb] at hh;cases hh
+
+/-- Local certificate closure, no search-depth assumption. -/
+theorem step_sound (c : Group) (C : Cert c) (a b s g ds dg : Nat)
+    (hs : s≤4) (hg : g≤7) (hb : s+ds≤4)
+    (hm : (reachMask c).testBit (pack a s g)=true)
+    (he : (b,ds,dg)∈arcs a) :
+    (reachMask c).testBit (pack b (s+ds) (min 7 (g+dg)))=true := by
+  have hk : pack a s g∈reachKeys c := (mem_bits _ _).mp (by rw [←C.mask_eq];exact hm)
+  obtain ⟨hcur,hcost,hcap⟩ := unpack a s g hs hg
+  have hh := List.all_eq_true.mp C.close (pack a s g) hk
+  change (arcs (cur (pack a s g))).all _=true at hh
+  rw [hcur] at hh
+  have ht := List.all_eq_true.mp hh (b,ds,dg) he
+  change (if cost (pack a s g)+ds≤4 then (reachMask c).testBit
+    (pack b (cost (pack a s g)+ds) (min 7 (capped (pack a s g)+dg))) else true)=true at ht
+  rwa [hcost,hcap,if_pos hb] at ht
+
+#print axioms all_certs
+#print axioms roots_gate
+#print axioms seed_sound
+#print axioms denied
+#print axioms step_sound
+end Fusion196.SlackFourGroupedCertificate

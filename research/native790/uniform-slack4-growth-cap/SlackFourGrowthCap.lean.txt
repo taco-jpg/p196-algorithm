@@ -1,0 +1,112 @@
+import SlackFourGroupedCertificate
+import SlackFourOriginalWalk
+namespace Fusion196.SlackFourGrowthCap
+open Fusion196.SlackFourBlocks
+open Fusion196.SlackFourGraphData
+open Fusion196.WeightedReachBits
+open Fusion196.SlackFourGroupedReachData
+open Fusion196.SlackFourGroupedCertificate
+open Fusion196.SlackFourLabelWalk
+open Fusion196.SlackFourOriginalWalk (Edge3 state actual_walk3 trace_budget_ledger trace_blocks_small)
+open Fusion196.PhysicalFirstReturnBlocks (reanchor_one decompose_actual)
+open Fusion196.OpposedOuterFusion (Left LeftCondition)
+open Fusion196.OpposedFusionCharge (growthStock)
+open Fusion196.LiteralNormalizedLeft (leftAt)
+open Fusion196.NearTightPhysicalEndpoints (secondAt)
+open Fusion196.SlackFourEndpoints (thirdAt)
+open Fusion196.OpposedFusionClockBudget (headAt)
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem walk_progress (grp : Group) (C : Cert grp) (ls : List Label) (a b s g : Nat)
+    (hw : Walk Edge3 ls a b) (hbudget : s+totalS ls≤4)
+    (hm : (reachMask grp).testBit (pack a s (min 7 g))=true) :
+    (reachMask grp).testBit (pack b (s+totalS ls) (min 7 (g+totalG ls)))=true := by
+  induction hw generalizing s g with
+  | nil a => simpa [totalS,totalG] using hm
+  | @cons i ls a b c he ht ih =>
+    have hS : totalS (i::ls)=slack i+totalS ls := by simp [totalS]
+    have hG : totalG (i::ls)=gain i+totalG ls := by simp [totalG]
+    have hh := step_sound grp C a b s (min 7 g) (slack i) (gain i)
+      (by omega) (by omega) (by omega) hm he.2.2
+    rw [cap_add] at hh
+    have h := ih (s+slack i) (g+gain i) (by omega) hh
+    simpa only [hS,hG,Nat.add_assoc] using h
+
+theorem positive_label (ls : List Label) (hs : 0<totalS ls) :
+    ∃ i∈ls,0<slack i := by
+  induction ls with
+  | nil => simp [totalS] at hs
+  | cons i ls ih =>
+    by_cases H : 0<slack i
+    · exact ⟨i,by simp,H⟩
+    · have hS : totalS (i::ls)=slack i+totalS ls := by simp [totalS]
+      obtain ⟨j,hj,hp⟩ := ih (by omega)
+      exact ⟨j,by simp [hj],hp⟩
+
+/-- Exact finite certificate bounds the total growth of ANY closed
+width3 weighted block walk of total slack4, with no length bound.
+Rotation to a positive-cost arc avoids zero-cost-only loops. -/
+theorem closed_growth_cap (ls : List Label) (a : Nat) (hw : Walk Edge3 ls a a)
+    (hs : totalS ls=4) : totalG ls≤6 := by
+  by_cases H : totalG ls≤6
+  · exact H
+  · obtain ⟨i,hi,hpos⟩ := positive_label ls (by omega)
+    obtain ⟨u,v,rfl⟩ := List.mem_iff_append.mp hi
+    obtain ⟨r,hu,hv⟩ := walk_split Edge3 u (i::v) a a hw
+    cases hv with
+    | @cons _ _ _ b _ he ht =>
+      obtain ⟨grp,hroot⟩ := roots_sound r b (slack i) (gain i) he.1 hpos he.2.2
+      have C := all_certs grp
+      have hcycle := walk_append Edge3 v u b a r ht hu
+      have hS : slack i+totalS (v++u)=4 := by
+        rw [totalS_append] at hs ⊢
+        change totalS u+(slack i+totalS v)=4 at hs
+        omega
+      have hG : 7≤gain i+totalG (v++u) := by
+        rw [totalG_append] at H ⊢
+        change ¬totalG u+(gain i+totalG v)≤6 at H
+        omega
+      have hseed := seed_sound grp C r hroot b (slack i) (gain i) he.2.2 hpos (by omega)
+      have hh := walk_progress grp C (v++u) b r (slack i) (gain i) hcycle (by omega) hseed
+      rw [hS,Nat.min_eq_left (by omega : 7≤gain i+totalG (v++u))] at hh
+      rw [denied grp C r hroot] at hh
+      exact False.elim (Bool.false_ne_true hh)
+
+/-- Original physical returning cap, total upper-budget slack4:
+for G≥7 the finite weighted width3 endpoint certificate contradicts
+actual literal cyclic return, not just abstract scalar admissibility. -/
+theorem no_slack4_large (q : Left) (T : Nat) (h : LeftCondition q T)
+    (hs : 4*growthStock q T=T+4) (hG : 7≤growthStock q T) : False := by
+  obtain ⟨a,ha,hg,h0⟩ := reanchor_one q T h (by omega)
+  have hsa : 4*growthStock a T=T+4 := by omega
+  have hT : headAt a T=1 := by
+    have hh : headAt a T=headAt a 0 := by unfold headAt;rw [ha.2.2.2];rfl
+    exact hh.trans h0
+  obtain ⟨bs,ht⟩ := decompose_actual a 0 T h0 (by simpa using hT)
+  have hm := trace_blocks_small a T ha hsa bs ht
+  obtain ⟨ls,hl,hw⟩ := actual_walk3 a T ha hsa 0 T bs ht hm
+  obtain ⟨hlg,hls⟩ := trace_budget_ledger a T ha hsa bs ht ls hl
+  have hstate : state a T=state a 0 := by unfold state secondAt thirdAt;rw [ha.2.2.2];rfl
+  rw [Nat.zero_add,hstate] at hw
+  have hb := closed_growth_cap ls (state a 0) hw hls
+  omega
+
+theorem no_left_G8_T28 (q : Left) (h : LeftCondition q 28)
+    (hG : growthStock q 28=8) : False :=
+  no_slack4_large q 28 h (by omega) (by omega)
+
+theorem gap_six (q : Left) (T : Nat) (h : LeftCondition q T)
+    (hG : 7≤growthStock q T) : T+6≤4*growthStock q T := by
+  have hb := Fusion196.ReturningClockBand.upper_even q T h (by omega)
+  have he := Fusion196.OpposedFusionCharge.left_return_even q T h
+  by_cases H : T+6≤4*growthStock q T
+  · exact H
+  · exact False.elim (no_slack4_large q T h (by omega) hG)
+
+#print axioms walk_progress
+#print axioms closed_growth_cap
+#print axioms no_slack4_large
+#print axioms no_left_G8_T28
+#print axioms gap_six
+end Fusion196.SlackFourGrowthCap

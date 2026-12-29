@@ -1,0 +1,94 @@
+import SlackFourBlocks
+namespace Fusion196.SlackFourEndpoints
+open Fusion196.SlackFourBlocks
+open Fusion196.PhysicalFirstReturnBlocks (Legal FirstReturn)
+open Fusion196.NearTightPhysicalEndpoints (secondAt prefix_two second_legal heads actual_end)
+open Fusion196.OpposedOuterFusion (Left)
+open Fusion196.LiteralNormalizedLeft (leftAt)
+open Fusion196.OpposedFusionClockBudget (headAt clockAt)
+open Fusion196.OpposedFusionCharge (left_trace_physical)
+open Fusion196.OpposedT8Scalar (clockPath clockPath_length)
+open Fusion196.TenPrefixLift
+open Fusion196.TenPrefixTrajectories
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+def thirdAt (q : Left) (j : Nat) : Nat := (capPrefix (leftAt q j) 3)[2]!
+
+theorem prefix_three (q : Left) (j : Nat) :
+    capPrefix (leftAt q j) 3=[headAt q j,secondAt q j,thirdAt q j] := by
+  obtain ⟨a,he⟩ := capPrefix_extend (leftAt q j) 2
+  rw [prefix_two] at he
+  have hh : thirdAt q j=a := by unfold thirdAt;rw [he];rfl
+  rw [hh];exact he
+
+theorem third_legal (q : Left) (hp : Legal q) (j : Nat) : thirdAt q j≤18 := by
+  obtain ⟨hphys,hx⟩ := left_trace_physical q hp.1 hp.2 j
+  apply capPrefix_legal (leftAt q j) hphys 3
+  rw [prefix_three];simp
+
+/-- Whole real width3 trajectory with only the width1 path used
+as a necessary constraint. The width3 rows themselves stay linked
+with one original trial at every time (no independent carries). -/
+theorem replay_three_head (q : Left) (h : Legal q) (j d : Nat) :
+    rows q 3 j (d+1)∈replayRows (clockPath q j d)
+      (rows q 1 (j+1) d) (capPrefix (leftAt q j) 3) := by
+  induction d generalizing j with
+  | zero => simp [rows,clockPath,replayRows]
+  | succ d ih =>
+    let a := leftAt q j
+    let v := capPrefix (leftAt q (j+1)) 3
+    let p := capPrefix a 3
+    let s := capPrefix (leftAt q (j+1)) 1
+    obtain ⟨hp,hx⟩ := left_trace_physical q h.1 h.2 j
+    obtain ⟨b,hb,ht⟩ := capPrefix_step a hp hx 3
+    have hm : v∈outputs (clockAt q j) p := outputs_complete _ b _ _ hb ht
+    have htake : v.take s.length=s := by
+      change (capPrefix (leftAt q (j+1)) 3).take (capPrefix (leftAt q (j+1)) 1).length=capPrefix (leftAt q (j+1)) 1
+      rw [capPrefix_length,prefix_three,capPrefix_one];rfl
+    change (p::rows q 3 (j+1) (d+1))∈
+      ((outputs (clockAt q j) p).filter (fun u=>decide (u.take s.length=s))).flatMap
+        (fun u=>(replayRows (clockPath q (j+1) d) (rows q 1 (j+1+1) d) u).map (List.cons p))
+    exact List.mem_flatMap.mpr ⟨v,List.mem_filter.mpr ⟨hm,decide_eq_true_eq.mpr htake⟩,
+      List.mem_map.mpr ⟨_,ih (j+1),rfl⟩⟩
+
+abbrev Vertex := Nat×Nat
+def ends2 (i : Label) (a : Nat) : List Nat :=
+  NearTightPhysicalEndpoints.ends (word i) (path i) a
+def ends3 (i : Label) (a b : Nat) : List Vertex :=
+  (replayRows (word i) (path i).tail [1,a,b]).map (fun r=>((r.getLast?.getD [])[1]!, (r.getLast?.getD [])[2]!))
+
+theorem actual_end2 (q : Left) (hp : Legal q) (j d : Nat) (hf : FirstReturn q j d)
+    (i : Label) (hw : clockPath q j d=word i) :
+    secondAt q (j+d)∈ends2 i (secondAt q j) :=
+  actual_end q hp j d hf (word i) (path i) hw (head_gate i)
+
+theorem actual_end3 (q : Left) (hp : Legal q) (j d : Nat) (hf : FirstReturn q j d)
+    (i : Label) (hw : clockPath q j d=word i) :
+    (secondAt q (j+d),thirdAt q (j+d))∈ends3 i (secondAt q j) (thirdAt q j) := by
+  have hlen : (word i).length=d := by rw [←hw,clockPath_length]
+  have hst : capPrefix (leftAt q j) 1=[1] := by rw [capPrefix_one];exact congrArg (fun x=>[x]) hf.2.1
+  have hend : capPrefix (leftAt q (j+d)) 1=[1] := by rw [capPrefix_one];exact congrArg (fun x=>[x]) hf.2.2.1
+  have hr := replayRows_actual q hp 0 j d
+  rw [hw,rows_zero,hst] at hr
+  have hm : rows q 1 j (d+1)∈heads (word i) := by
+    apply List.mem_filter.mpr
+    refine ⟨by rw [hlen];exact hr,decide_eq_true_eq.mpr ?_⟩
+    rw [rows_last,hend]
+  rw [head_gate i] at hm
+  have he : rows q 1 j (d+1)=path i := List.mem_singleton.mp hm
+  have ht : rows q 1 (j+1) d=(path i).tail := by rw [←he];rfl
+  have hr3 := replay_three_head q hp j d
+  rw [hw,ht,prefix_three,hf.2.1] at hr3
+  apply List.mem_map.mpr
+  refine ⟨rows q 3 j (d+1),hr3,?_⟩
+  rw [rows_last,prefix_three]
+  rfl
+
+#print axioms prefix_three
+#print axioms third_legal
+#print axioms replay_three_head
+#print axioms actual_end2
+#print axioms actual_end3
+end Fusion196.SlackFourEndpoints
