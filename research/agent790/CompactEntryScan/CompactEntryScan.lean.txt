@@ -1,0 +1,220 @@
+import LinearEntryScan
+namespace Fusion196.CompactEntryScan
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedCycle
+open Fusion196.PeriodClockEntry Fusion196.CanonicalEntryScan Fusion196.LinearEntryScan
+open Native790.UniformCycleDFA
+set_option autoImplicit false
+set_option Elab.async false
+
+structure Mark where
+  start : Nat
+  len : Nat
+  phase : Nat
+  deriving DecidableEq
+
+def markOf (a : EntryCandidate) : Mark :=
+  ⟨a.1.left.length,a.2,a.1.symbol⟩
+
+def materialize (w : Word) (a : Mark) : EntryCandidate :=
+  (entryCap w a.start a.len a.phase,a.len)
+
+def markEmit (i x n : Nat) : List Mark :=
+  if x=6∨x=12 then [⟨i,n,x⟩] else []
+
+/-- Constant-size current run state, no prefix/suffix reconstruction,
+only one tail recursion branch per consumed coefficient. -/
+def compactRun (i x n : Nat) : List Nat→List Mark×Nat
+  | []=>(markEmit i x n,0)
+  | y::ys=>
+    if y=x then
+      let r:=compactRun i x (n+1) ys
+      (r.1,r.2+1)
+    else
+      let r:=compactRun (i+n) y 1 ys
+      (markEmit i x n++r.1,r.2+1)
+
+theorem markEmit_exact (c : Option Nat) (rev tail : List Nat) (x n : Nat) :
+    markEmit rev.length x n=(emitRun c rev x n tail).map markOf := by
+  unfold markEmit emitRun
+  split <;> simp [markOf]
+
+theorem compactRun_exact (c : Option Nat) (rev tail : List Nat) (x n : Nat) :
+    compactRun rev.length x n tail=
+      ((scanRun c rev x n tail).1.map markOf,(scanRun c rev x n tail).2) := by
+  induction tail generalizing rev x n with
+  | nil =>
+    simp only [compactRun,scanRun]
+    rw [markEmit_exact]
+  | cons y ys ih =>
+    by_cases he : y=x
+    · simp only [compactRun,scanRun,if_pos he,ih rev x (n+1)]
+    · simp only [compactRun,scanRun,if_neg he]
+      have hl : rev.length+n=(List.replicate n x++rev).length := by simp [Nat.add_comm]
+      rw [hl,ih (List.replicate n x++rev) y 1]
+      simp only [List.map_append]
+      rw [markEmit_exact c rev (y::ys) x n]
+
+def compactScan (w : Word) : List Mark×Nat :=
+  match w.pairs with
+  | []=>([],0)
+  | x::xs=>let r:=compactRun 0 x 1 xs; (r.1,r.2+1)
+
+theorem compactScan_exact (w : Word) :
+    compactScan w=((linearScan w).1.map markOf,(linearScan w).2) := by
+  unfold compactScan linearScan
+  cases h : w.pairs with
+  | nil => rfl
+  | cons x xs =>
+    have hh := compactRun_exact w.center [] xs x 1
+    simp only [List.length_nil] at hh
+    dsimp only
+    rw [hh]
+
+theorem compactScan_count (w : Word) : (compactScan w).2=w.pairs.length := by
+  rw [compactScan_exact,linearScan_count]
+
+def compactMarks (w : Word) : List Mark := (compactScan w).1
+
+theorem compactMarks_exact (w : Word) :
+    compactMarks w=(maximalEntries w).map markOf := by
+  rw [compactMarks,compactScan_exact,linearScan_exact]
+
+theorem compactMarks_bound (w : Word) : (compactMarks w).length≤w.pairs.length := by
+  rw [compactMarks_exact,List.length_map]
+  exact maximalEntries_bound w
+
+theorem materialize_mark (w : Word) (a : EntryCandidate) (h : a∈maximalEntries w) :
+    materialize w (markOf a)=a := by
+  have he := ((maximalEntries_exact w a.1 a.2).mp h).2.2.2
+  unfold materialize markOf
+  rw [he,entryCap_reconstruct]
+
+theorem compact_materialize_exact (w : Word) :
+    (compactMarks w).map (materialize w)=maximalEntries w := by
+  rw [compactMarks_exact,List.map_map]
+  calc
+    _ = (maximalEntries w).map id := by
+      apply List.map_congr_left
+      intro a ha
+      exact materialize_mark w a ha
+    _ = _ := List.map_id _
+
+/-- Cheap length gate on the compact records, before any literal
+prefix/suffix is copied. Only survivors are materialized. -/
+def compactEligible (T : Nat) (w : Word) : List Mark :=
+  (compactMarks w).filter (fun a=>decide (2*T+1≤a.len))
+
+theorem compactEligible_exact (T : Nat) (w : Word) :
+    (compactEligible T w).map (materialize w)=eligibleEntries T w := by
+  unfold eligibleEntries compactEligible
+  rw [←compact_materialize_exact w,List.filter_map]
+  rfl
+
+def materializedEligible (T : Nat) (w : Word) : List EntryCandidate :=
+  (compactEligible T w).map (materialize w)
+
+theorem materializedEligible_exact (T : Nat) (w : Word) :
+    materializedEligible T w=eligibleEntries T w :=
+  compactEligible_exact T w
+
+/-- Original finite prefix is checked once per entry time, before
+compact generation or literal cap materialization. -/
+def prefixSafe (e : Nat) : Bool :=
+  (List.range e).all (fun j=>decide (¬FiniteBad (orbit j).word))
+
+theorem prefixSafe_iff (e : Nat) :
+    prefixSafe e=true ↔ ∀ j<e,¬FiniteBad (orbit j).word := by
+  simp [prefixSafe,List.all_eq_true]
+
+theorem eligible_checkEntry_eq_prefix (T e : Nat) (a : EntryCandidate)
+    (ha : a∈eligibleEntries T (orbit e).word) :
+    checkEntry a.1 T e a.2=prefixSafe e := by
+  obtain ⟨_,_,hm,he⟩ := (eligibleEntries_exact T (orbit e).word a.1 a.2).mp ha
+  simp [checkEntry,hm,he,prefixSafe]
+
+open Fusion196.PhysicalLanguage Fusion196.CompactLinearSafe
+open Fusion196.LiteralGrowthCheck Fusion196.LiteralGrowthReject
+
+/-- Materialized survivors already satisfy original physical
+legality from their real source word, not merely a label filter. -/
+theorem eligible_actual_physical (T e : Nat) (a : EntryCandidate)
+    (ha : a∈eligibleEntries T (orbit e).word) :
+    Physical (a.1.word 1) := by
+  obtain ⟨_,_,hm,he⟩ := (eligibleEntries_exact T (orbit e).word a.1 a.2).mp ha
+  have hphys := physical_of_fold (orbit e).ok
+  change Physical (orbit e).word at hphys
+  rw [he] at hphys
+  exact physical_one_of_positive_band _ _ _ _ (by omega) hphys
+
+theorem materializedEligible_ready (T e : Nat) (a : EntryCandidate)
+    (ha : a∈materializedEligible T (orbit e).word) :
+    Ready (a.1.word 1) := by
+  rw [materializedEligible_exact] at ha
+  exact ready_of_physical _ (eligible_actual_physical T e a ha)
+
+/-- No cap literal is constructed if the actual finite prefix is
+unsafe, and only threshold-passing compact marks are materialized
+if the prefix is safe. Full original cycle checker remains exact. -/
+def compactEntrySearch (T e : Nat) : List EntryCandidate :=
+  if prefixSafe e then
+    (materializedEligible T (orbit e).word).filter (fun a=>!skipKnown T a.1 && checkUniformCycle a.1 T)
+  else []
+
+theorem compactEntrySearch_equiv (T e : Nat) :
+    compactEntrySearch T e=diagnosticEntrySearch T e := by
+  unfold compactEntrySearch diagnosticEntrySearch
+  cases he : prefixSafe e with
+  | false =>
+    simp only [he,Bool.false_eq_true,if_false]
+    symm
+    apply List.filter_eq_nil_iff.mpr
+    intro a ha
+    rw [eligible_checkEntry_eq_prefix T e a ha,he]
+    simp
+  | true =>
+    simp only [he,if_true,materializedEligible_exact]
+    apply List.filter_congr
+    intro a ha
+    rw [eligible_checkEntry_eq_prefix T e a ha,he]
+    rfl
+
+theorem compactEntrySearch_exact (T e : Nat) (C : LimitCap) (m : Nat) :
+    (C,m)∈compactEntrySearch T e ↔ UniformCycle C T ∧ Entry C T e m := by
+  rw [compactEntrySearch_equiv,diagnosticEntrySearch_exact]
+
+theorem compactEntrySearch_no_short_materializations (T : Nat) (w : Word) :
+    ∀ a∈materializedEligible T w,2*T+1≤a.2 := by
+  intro a ha
+  rw [materializedEligible_exact] at ha
+  exact ((eligibleEntries_exact T w a.1 a.2).mp ha).2.2.1
+
+/-- Small virtual control: compact records contain offsets only,
+all fail T=1 length threshold (3), so no literals are materialized.
+No actual occurrence or passing cycle asserted. -/
+theorem compact_control :
+    compactScan ⟨[3,6,6,12,12,5,6],some 18⟩=
+      ([⟨1,2,6⟩,⟨3,2,12⟩,⟨6,1,6⟩],7) ∧
+      materializedEligible 1 ⟨[3,6,6,12,12,5,6],some 18⟩=[] := ⟨rfl,rfl⟩
+
+#print axioms markEmit_exact
+#print axioms compactRun_exact
+#print axioms compactScan_exact
+#print axioms compactScan_count
+#print axioms compactMarks_exact
+#print axioms compactMarks_bound
+#print axioms materialize_mark
+#print axioms compact_materialize_exact
+#print axioms compactEligible_exact
+#print axioms materializedEligible_exact
+#print axioms prefixSafe_iff
+#print axioms eligible_checkEntry_eq_prefix
+#print axioms eligible_actual_physical
+#print axioms materializedEligible_ready
+#print axioms compactEntrySearch_equiv
+#print axioms compactEntrySearch_exact
+#print axioms compactEntrySearch_no_short_materializations
+#print axioms compact_control
+end Fusion196.CompactEntryScan
