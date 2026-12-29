@@ -1,3 +1,15 @@
+# Continuation003: supplied three-row chain and436 incoming-growth verified
+
+The existing four-module checkpoint is extended by two checked modules. `P5GrowingThreeRowChain` composes the exact R(t-2),Q(t-1),P(t) supplied rows at t>=2, retaining both full maps, exact width relations and all correlated carries on the identical Q. Its explicit-growth premise is unchanged. Independent specification review status is recorded in its package; kernel replay and full imported audit passed.
+
+Researcher436 authored `FiveFourFifteenIncomingGrowing`, exact source30ce999e788528596c454483f0a2cf8b299a0365 and audit e75f90c9d85d999b42883eca028755342ea74052. Researcher437 independently source-reviewed it. Researcher530 performed the explicitly assigned first native compilation, official same-object replay and unchanged full audit; all passed, with source/audit edits0 and accepted-provider executions0. It forces incoming Q→P growth for positive-seed actual age>=3 and prefixP[5,4,15], retaining SAME supplied rows/fullmap/width. Native verification receives no mathematical authorship credit for436's proof. The original namespace staging failure is preserved.
+
+Six P5 modules now have verified compiler/checker/audit evidence, with16 public theorem endpoints plus two definition audits. Their standard axiom sets are subsets of propext, Classical.choice, Quot.sound. Original196 remains unresolved; no full repository gate or main integration is claimed.
+
+Active continuation is a proposed finite-depth exclusion: R7412→S3125→T1162, followed by no positive-ageT1162. Both predecessor modes and every actual-time transport must pass Lean before any P5 age>=5 exclusion is claimed. The saved finite-census ranks are not substituted for this proof.
+
+---
+
 # Researcher530: growing P5 and its same-history Q predecessors
 
 **Four new Lean4.19 modules passed compilation, official kernel replay, full imported audits and independent statement review. Ten public theorem endpoints and two predicate definitions were audited. P196 remains unresolved.**
