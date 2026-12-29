@@ -673,9 +673,9 @@ INPUT_PINS={
   "git_blob": "3907b3b8ce941eb107d64c3fd075d2761e52f432"
  },
  "source_review_contract.py": {
-  "bytes": 8697,
-  "sha256": "c6967370f5c1741e743c3fa048056ab268a255dd0431d8b95c1df4c5e4c6d960",
-  "git_blob": "482de105444f0e09ed2e40835e06b084eef76638"
+  "bytes": 8695,
+  "sha256": "3ea78c1ab594be73ed40530c8de15a8d91ebaa81ebcb99966909cb9e88f4d6cd",
+  "git_blob": "4284e5a7adecc42581b3c445a9fbf6fc4707163a"
  },
  "FULL_TYPE_INVENTORY.json": {
   "bytes": 123875,
