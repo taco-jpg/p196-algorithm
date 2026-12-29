@@ -36,6 +36,12 @@ For the ordinary 196 source at s and its actual successor at s+1, `actual196_hit
 
 The first two Lean attempts failed at width substitution and a congruence application. Both are retained. All three Lean commands for attempt 03 returned zero. A subsequent Python check treated a line break in the last axiom list as part of its name. [The repaired parser](logs/BinaryFrontier-03/check_audit.py) validates the seven original statements and hashes without repeating any Lean command. Run BinaryFrontier after BinaryOrbit.
 
+## Deterministic inverse of the complete mask
+
+[BinaryMask](P196/Direct196Overflow/BinaryMask.lean.txt) defines a scan of a proposed mask m. Start c(0)=c(1)=0. Set c(i+2)=1−c(i) when m(i)=11 and c(i+2)=c(i) otherwise. Require every physical letter in {0,11} and check the recovered ports against Code. Only the proposed mask and its width are used.
+
+`feasible_iff_passes` proves that this test succeeds exactly when some positive n has a canonical step(n) of the proposed width and mask, and the next step overflows to a palindrome. The earlier width is unrestricted. `scan_recovers` gives the exact forced parent sums and intermediate digits. `actual_mask_requires_pass` is the literal-196 necessary test, with no sufficiency claim for membership in that orbit. The original failed indexing and rewrite attempt is preserved under logs. Verify BinaryMask after BinaryFrontier.
+
 ## Verification
 
 Lean 4.19.0 commit `6caaee842e94`, Std, lean4checker `e11f65c651edd58d68ba260015d2bfde5102cd7f`. Reuse the original Foundation object Git blob `63f80c5d3211e3835241337b7622593246519fb3` from the authorized repository and the three packed provider objects in the linked checkpoint. Place these under the corresponding P196 module names below one import root. The original commands, timings, SHA-256 identities and complete output of compilation, replay and endpoint audit are in [logs](logs). The audit files report the exact statement and axioms for every public theorem. Only propext, Classical.choice and Quot.sound occur, sometimes a subset. An empty successful compile log denotes a silent compiler.
