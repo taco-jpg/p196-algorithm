@@ -1,0 +1,36 @@
+        proc=None;code=None;error=None;timed=False;active=0;clean=0;start=time.monotonic_ns()
+        try:
+            with out.open("xb") as so,err.open("xb") as se:
+                verify(activation_path,activation_pin)
+                a=require_activation(activation_path,plan)
+                if a["claim"]["expiresAt"]<time.time_ns()//1000000+math.ceil(cap/1000000)+5000:
+                    raise RuntimeError("CLAIM_ROOM_CHANGED_IMMEDIATELY_BEFORE_POPEN")
+                if STOP_REQUESTED is not None:
+                    raise RuntimeError("STOP_REQUESTED_BEFORE_POPEN_"+str(STOP_REQUESTED))
+                proc=subprocess.Popen(stage["argv"],cwd=stage["cwd"],env=env,stdout=so,stderr=se,
+                  start_new_session=True,preexec_fn=lambda:restrict_child(cpu,plan["resources"]["address_space_limit_bytes"]))
+                event.update({"pid":proc.pid,"pgid":proc.pid,"pgid_binding":"Popen(start_new_session=True)","status":"RUNNING","pid_recorded_at":utc(),"monotonic_start_ns":start})
+                result["native_processes_created"]+=1
+                durable(ROOT/"RESULT.json",result)
+                # The PID/PGID/start receipt above is fsynced before bounded waits.
+                code,timed,stop_error=supervised_wait(proc,start,cap)
+                if stop_error:error=stop_error
+        except BaseException as exc:
+            error=repr(exc)
+        finally:
+            active=time.monotonic_ns()-start
+            if proc is not None:
+                cleanup_start=time.monotonic_ns()
+                try:
+                    code,clean,clean_error=cleanup(proc)
+                    if clean_error:error=(error+"; " if error else "")+clean_error
+                except BaseException as exc:
+                    error=(error+"; " if error else "")+"CLEANUP_EXCEPTION: "+repr(exc)
+                    try:os.killpg(proc.pid,signal.SIGKILL)
+                    except ProcessLookupError:pass
+                    except BaseException as kill_error:error+="; GROUP_KILL: "+repr(kill_error)
+                    clean=time.monotonic_ns()-cleanup_start
+                    event["cleanup_completion_unreconciled"]=True
+            event["stop_request_signal"]=STOP_REQUESTED
+            if STOP_REQUESTED is not None:
+                error=(error+"; " if error else "")+"CONTROLLER_INTERRUPTED_SIGNAL_"+str(STOP_REQUESTED)

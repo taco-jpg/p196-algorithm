@@ -1,0 +1,42 @@
+def managed_interrupt(signum,frame):
+    # Record only: never inject an exception into launch, cleanup, or accounting.
+    global STOP_REQUESTED
+    if STOP_REQUESTED is None:STOP_REQUESTED=signum
+def supervised_wait(proc,start,cap_ns):
+    # Every native wait is at most50ms; stop requests do not wait for240s expiry.
+    while True:
+        if STOP_REQUESTED is not None:
+            return None,False,"CONTROLLER_INTERRUPTED_SIGNAL_"+str(STOP_REQUESTED)
+        remaining=cap_ns-(time.monotonic_ns()-start)
+        if remaining<=0:return None,True,None
+        try:
+            code=proc.wait(timeout=min(0.05,remaining/NS))
+            if STOP_REQUESTED is not None:
+                return code,False,"CONTROLLER_INTERRUPTED_SIGNAL_"+str(STOP_REQUESTED)
+            return code,False,None
+        except subprocess.TimeoutExpired:pass
+def cleanup(proc):
+    # Retain the PGID and attempt final KILL even if entry bookkeeping fails.
+    pgid=proc.pid;start=None;deadline=None;code=None;errors=[]
+    try:
+        start=time.monotonic_ns();deadline=start+5*NS
+        try:os.killpg(pgid,signal.SIGTERM)
+        except ProcessLookupError:pass
+        except BaseException as exc:errors.append("TERM: "+repr(exc))
+        try:code=proc.wait(timeout=min(0.5,max(0.0,(deadline-time.monotonic_ns())/NS)))
+        except subprocess.TimeoutExpired:pass
+        except BaseException as exc:errors.append("TERM wait: "+repr(exc))
+    except BaseException as exc:
+        errors.append("CLEANUP ENTRY: "+repr(exc))
+    finally:
+        # A reaped leader is not evidence that its process group is empty.
+        try:os.killpg(pgid,signal.SIGKILL)
+        except ProcessLookupError:pass
+        except BaseException as exc:errors.append("GROUP KILL: "+repr(exc))
+        if code is None and deadline is not None:
+            try:code=proc.wait(timeout=max(0.0,(deadline-time.monotonic_ns())/NS))
+            except subprocess.TimeoutExpired:errors.append("CLEANUP_DEADLINE_EXHAUSTED_PROCESS_UNRECONCILED")
+            except BaseException as exc:errors.append("KILL wait: "+repr(exc))
+        if code is None:errors.append("LEADER_TERMINATION_NOT_OBSERVED")
+    if start is None:raise RuntimeError("CLEANUP_TIME_UNOBSERVED; "+"; ".join(errors))
+    return code,time.monotonic_ns()-start,("; ".join(errors) or None)

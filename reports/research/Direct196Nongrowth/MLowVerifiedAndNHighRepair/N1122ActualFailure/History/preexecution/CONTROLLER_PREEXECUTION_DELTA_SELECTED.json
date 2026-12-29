@@ -1,0 +1,118 @@
+{
+  "schema": "support388-N1122-controller-preexecution-delta-v1",
+  "old": {
+    "bytes": 29961,
+    "sha256": "91118f1a405a526991a31842cbc5dc094e948675adab1d3803d1c38fec4b3aa0",
+    "git_blob": "9f5cd061bce195e0d5ba972a626aa9570c338d4d"
+  },
+  "selected": {
+    "bytes": 33851,
+    "sha256": "94ccbf17ea982c55f89c63b8cad0e62a90bb1688ae46a238fd8d62c33cc07b9d",
+    "git_blob": "a6cff19565e72500464930662f66ba4e60979528"
+  },
+  "changes": [
+    {
+      "id": "C01-durable-observed-child-resources",
+      "before": "def restrict_child(cpu, as_bytes):\n    os.sched_setaffinity(0, {cpu})\n    resource.setrlimit(resource.RLIMIT_AS, (as_bytes, as_bytes))\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))",
+      "after": "def restrict_child(cpu, as_bytes, receipt_path):\n    os.sched_setaffinity(0, {cpu})\n    resource.setrlimit(resource.RLIMIT_AS, (as_bytes, as_bytes))\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    observed_cpus = sorted(os.sched_getaffinity(0))\n    observed_as = resource.getrlimit(resource.RLIMIT_AS)\n    observed_core = resource.getrlimit(resource.RLIMIT_CORE)\n    if observed_cpus != [cpu] or observed_as != (as_bytes, as_bytes) or observed_core != (0, 0):\n        raise RuntimeError(\"Child resource restriction did not bind\")\n    durable(receipt_path, {\"pid\": os.getpid(), \"pgid\": os.getpgrp(),\n        \"observed_cpu_affinity\": observed_cpus, \"observed_rlimit_as\": list(observed_as),\n        \"observed_rlimit_core\": list(observed_core), \"created_utc\": utc(),\n        \"phase\": \"AFTER_RESTRICTION_BEFORE_NATIVE_EXEC\"}, True)"
+    },
+    {
+      "id": "C02-bind-resource-receipt-path",
+      "before": "preexec_fn=lambda: restrict_child(cpu, plan[\"bounds\"][\"per_process_address_space_bytes\"]))",
+      "after": "preexec_fn=lambda: restrict_child(cpu, plan[\"bounds\"][\"per_process_address_space_bytes\"],\n                            ROOT / \"events\" / (stage[\"name\"] + \".RESOURCES.json\")))"
+    },
+    {
+      "id": "C03-pin-observed-resources-before-poll",
+      "before": "\"started_utc\": utc()\n                    })",
+      "after": "\"started_utc\": utc(),\n                        \"child_resource_receipt\": identity(ROOT / \"events\" / (stage[\"name\"] + \".RESOURCES.json\"))\n                    })"
+    },
+    {
+      "id": "C04-account-exceptional-cleanup-and-log-fsync",
+      "before": "                if proc is not None:\n                    cleanup = cleanup_group(proc, cleanup_available)\n                for log in (out_path, err_path):\n                    if log.exists():\n                        with log.open(\"rb\") as f:\n                            os.fsync(f.fileno())",
+      "after": "                if proc is not None:\n                    cleanup_start = time.monotonic_ns()\n                    try:\n                        cleanup = cleanup_group(proc, cleanup_available)\n                    except BaseException:\n                        cleanup_error = traceback.format_exc()\n                        try:\n                            os.killpg(proc.pid, signal.SIGKILL)\n                        except ProcessLookupError:\n                            pass\n                        except BaseException:\n                            cleanup_error += traceback.format_exc()\n                        cleanup.update({\"cleanup_ns\": time.monotonic_ns() - cleanup_start,\n                            \"errors\": [\"CLEANUP_EXCEPTION_UNRECONCILED\", cleanup_error]})\n                        cleanup[\"cleanup_seconds\"] = seconds(cleanup[\"cleanup_ns\"])\n                for log in (out_path, err_path):\n                    if log.exists():\n                        try:\n                            with log.open(\"rb\") as f:\n                                os.fsync(f.fileno())\n                        except BaseException:\n                            error = (error or \"\") + traceback.format_exc()"
+    },
+    {
+      "id": "C05-retain-unknown-charge-on-unaccounted-exception",
+      "before": "        result[\"new_actual_active_seconds\"] = seconds(used_active)\n        result[\"new_actual_cleanup_seconds\"] = seconds(used_cleanup)\n        if len(result[\"stages\"]) == 3",
+      "after": "        accounted = all(s[\"status\"] in (\"PASS\", \"FAIL\") for s in result[\"stages\"])\n        resources_reconciled = all(s.get(\"cleanup\", {}).get(\"group_vacancy_observed\") is True\n            and s.get(\"cleanup\", {}).get(\"leader_termination_observed\") is True for s in result[\"stages\"])\n        result[\"new_measured_completed_active_seconds\"] = seconds(used_active)\n        result[\"new_measured_completed_cleanup_seconds\"] = seconds(used_cleanup)\n        result[\"new_all_stages_accounted\"] = accounted\n        result[\"new_terminal_resources_reconciled\"] = resources_reconciled\n        result[\"new_actual_active_seconds\"] = seconds(used_active) if accounted and resources_reconciled else None\n        result[\"new_actual_cleanup_seconds\"] = seconds(used_cleanup) if accounted else None\n        result[\"new_actual_upper_bound_seconds\"] = None\n        if len(result[\"stages\"]) == 3"
+    },
+    {
+      "id": "C06-cleanup-RSS-sampling",
+      "before": "def cleanup_group(proc, available_ns):",
+      "after": "def cleanup_group(proc, available_ns, rss_limit):"
+    },
+    {
+      "id": "C07-cleanup-RSS-peak",
+      "before": "    last_group = None\n    try:",
+      "after": "    last_group = None\n    peak_rss = 0\n    try:"
+    },
+    {
+      "id": "C08-cleanup-RSS-limit",
+      "before": "                last_group, _ = group_members(proc.pid)\n                live = [x for x in last_group if x[\"state\"] != \"Z\"]",
+      "after": "                last_group, rss = group_members(proc.pid)\n                peak_rss = max(peak_rss, rss)\n                if rss > rss_limit and \"CLEANUP_SAMPLED_GROUP_RSS_LIMIT\" not in errors:\n                    errors.append(\"CLEANUP_SAMPLED_GROUP_RSS_LIMIT\")\n                live = [x for x in last_group if x[\"state\"] != \"Z\"]"
+    },
+    {
+      "id": "C09-cleanup-RSS-record",
+      "before": "        \"exit_code\": proc.returncode, \"signals\": signals, \"errors\": errors,",
+      "after": "        \"exit_code\": proc.returncode, \"signals\": signals, \"errors\": errors,\n        \"sampled_peak_group_rss_bytes\": peak_rss,"
+    },
+    {
+      "id": "C10-cleanup-RSS-argument",
+      "before": "cleanup = cleanup_group(proc, cleanup_available)",
+      "after": "cleanup = cleanup_group(proc, cleanup_available, plan[\"bounds\"][\"sampled_group_rss_bytes\"])"
+    },
+    {
+      "id": "C11-child-signal-unmask",
+      "before": "        \"phase\": \"AFTER_RESTRICTION_BEFORE_NATIVE_EXEC\"}, True)\n\ndef cleanup_group",
+      "after": "        \"phase\": \"AFTER_RESTRICTION_BEFORE_NATIVE_EXEC\"}, True)\n    signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT, signal.SIGTERM})\n\ndef cleanup_group"
+    },
+    {
+      "id": "C12-cleanup-managed-signal-mask",
+      "before": "                    cleanup_start = time.monotonic_ns()\n                    try:\n                        cleanup = cleanup_group",
+      "after": "                    cleanup_start = time.monotonic_ns()\n                    cleanup_mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})\n                    try:\n                        cleanup = cleanup_group"
+    },
+    {
+      "id": "C13-cleanup-mask-restoration-accounted",
+      "before": "                        cleanup[\"cleanup_seconds\"] = seconds(cleanup[\"cleanup_ns\"])\n                for log in (out_path, err_path):",
+      "after": "                        cleanup[\"cleanup_seconds\"] = seconds(cleanup[\"cleanup_ns\"])\n                    finally:\n                        try:\n                            signal.pthread_sigmask(signal.SIG_SETMASK, cleanup_mask)\n                        except BaseException:\n                            error = (error or \"\") + traceback.format_exc()\n                for log in (out_path, err_path):"
+    },
+    {
+      "id": "C14-durable-launch-signal-mask",
+      "before": "                    proc = subprocess.Popen(stage[\"argv\"], cwd=stage[\"cwd\"], env=env,\n                        stdout=out, stderr=err, start_new_session=True,\n                        preexec_fn=lambda: restrict_child(cpu, plan[\"bounds\"][\"per_process_address_space_bytes\"],\n                            ROOT / \"events\" / (stage[\"name\"] + \".RESOURCES.json\")))\n                    event.update({\n                        \"status\": \"RUNNING\", \"pid\": proc.pid, \"pgid\": proc.pid,\n                        \"pgid_binding\": \"Popen(start_new_session=True)\",\n                        \"start_monotonic_ns\": start_ns, \"deadline_monotonic_ns\": start_ns + cap_ns,\n                        \"start_unix_ns\": wall_start_ns, \"deadline_unix_ns\": wall_start_ns + cap_ns,\n                        \"started_utc\": utc(),\n                        \"child_resource_receipt\": identity(ROOT / \"events\" / (stage[\"name\"] + \".RESOURCES.json\"))\n                    })\n                    result[\"native_children_observed\"] += 1\n                    # PID/PGID/start/deadline and directory are durable before the first poll/wait.\n                    durable(ROOT / \"RESULT.json\", result)\n                    durable(ROOT / \"events\" / (stage[\"name\"] + \".STARTED.json\"), event, True)\n",
+      "after": "                    launch_mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})\n                    try:\n                        verify(activation_pin)\n                        activation = require_activation(activation_path, plan, {\"pin\": pre_pin}, activation_pin)\n                        require_room(activation, cap_ns, cleanup_available)\n                        proc = subprocess.Popen(stage[\"argv\"], cwd=stage[\"cwd\"], env=env,\n                            stdout=out, stderr=err, start_new_session=True,\n                            preexec_fn=lambda: restrict_child(cpu, plan[\"bounds\"][\"per_process_address_space_bytes\"],\n                                ROOT / \"events\" / (stage[\"name\"] + \".RESOURCES.json\")))\n                        event.update({\n                            \"status\": \"RUNNING\", \"pid\": proc.pid, \"pgid\": proc.pid,\n                            \"pgid_binding\": \"Popen(start_new_session=True)\",\n                            \"start_monotonic_ns\": start_ns, \"deadline_monotonic_ns\": start_ns + cap_ns,\n                            \"start_unix_ns\": wall_start_ns, \"deadline_unix_ns\": wall_start_ns + cap_ns,\n                            \"started_utc\": utc(),\n                            \"child_resource_receipt\": identity(ROOT / \"events\" / (stage[\"name\"] + \".RESOURCES.json\"))\n                        })\n                        result[\"native_children_observed\"] += 1\n                        # PID/PGID/start/deadline and directory are durable before the first poll/wait.\n                        durable(ROOT / \"RESULT.json\", result)\n                        durable(ROOT / \"events\" / (stage[\"name\"] + \".STARTED.json\"), event, True)\n                    finally:\n                        signal.pthread_sigmask(signal.SIG_SETMASK, launch_mask)\n"
+    },
+    {
+      "id": "C15-require-signal-mask-backend",
+      "before": "    plan = json.loads((ROOT / \"PLAN.json\").read_text())\n    if plan[\"root\"]",
+      "after": "    plan = json.loads((ROOT / \"PLAN.json\").read_text())\n    if not hasattr(signal, \"pthread_sigmask\"):\n        raise RuntimeError(\"POSIX managed-signal masking unavailable\")\n    if plan[\"root\"]"
+    }
+  ],
+  "reason": "Before preparation or native execution, manual control inspection added a durable observed-resource receipt and preserved unknown accounting for interrupted or unreconciled paths. No prior execution or native failure is asserted.",
+  "inverse_exact": true,
+  "controller_executions": 0,
+  "native_processes": 0,
+  "draft_materialization": {
+    "intended": {
+      "bytes": 29960,
+      "sha256": "4643c23278e4466a1334c34827ec25400b23c18f99053846de7d6a66f0eaf795",
+      "git_blob": "a00e2db416c6039829176a3bc5e1baeaa647e4b5"
+    },
+    "actual": {
+      "bytes": 29961,
+      "sha256": "91118f1a405a526991a31842cbc5dc094e948675adab1d3803d1c38fec4b3aa0",
+      "git_blob": "9f5cd061bce195e0d5ba972a626aa9570c338d4d"
+    },
+    "difference": "One extra trailing LF in the first local add-file materialization; the actual physical draft is preserved."
+  },
+  "preexecution_patch_failure": {
+    "error": "apply_patch verification failed on a partial final if-line context",
+    "native_calls": 0,
+    "changes_applied": 0,
+    "correction": "Removed unchanged partial-line context from the patch; source replacements are unchanged."
+  },
+  "preexecution_syntax_failure": {
+    "kind": "IndentationError",
+    "detail": "The partial-line apply_patch replacement for C10 omitted the existing leading whitespace in the local file. The in-memory intended controller retained that indentation. No controller/native execution occurred.",
+    "repair": "Materialize the exact selected controller through a quoted JSON data write and check its AST; preserve the malformed physical draft."
+  }
+}

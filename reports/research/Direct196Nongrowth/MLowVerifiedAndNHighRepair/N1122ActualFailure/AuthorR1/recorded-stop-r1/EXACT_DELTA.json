@@ -1,0 +1,90 @@
+{
+  "schema": "N1122-recorded-stop-delta-v1",
+  "before": {
+    "controller": {
+      "bytes": 33851,
+      "sha256": "94ccbf17ea982c55f89c63b8cad0e62a90bb1688ae46a238fd8d62c33cc07b9d",
+      "git_blob": "a6cff19565e72500464930662f66ba4e60979528"
+    },
+    "plan": {
+      "bytes": 18161,
+      "sha256": "c7f38b87d764297adf7de1fbecd5d7e04b5e23fe020fc8cb7d4fafed6e7f60b5",
+      "git_blob": "aea1cead239189b4a72edcd69cb10c744faaaa99"
+    }
+  },
+  "after": {
+    "controller": {
+      "path": "/workspace/scratch/p196-388-N1122-isolated-recovery1-prepared-v115/CONTROLLER.R1.py",
+      "bytes": 35566,
+      "sha256": "82772c6a39a735e6c0c0a2e5b814ba8d050e264ce2c98a034dfd0b2659102736",
+      "git_blob": "0f10c36ce5dc19682f7197d4b94a76bcd667f9de"
+    },
+    "plan": {
+      "path": "/workspace/scratch/p196-388-N1122-isolated-recovery1-prepared-v115/PLAN.R1.json",
+      "bytes": 22942,
+      "sha256": "5589bffc117106c5f15d7592f2dce19011c7f9d025adc25c26ab96a0d43f00e6",
+      "git_blob": "fcd3231c73b69d5deec6f42276483b7aa9e8e164"
+    }
+  },
+  "edits": [
+    {
+      "label": "All PLAN reads and activation identities bind R1",
+      "before": "ROOT / \"PLAN.json\"",
+      "after": "PLAN_PATH",
+      "count": 5
+    },
+    {
+      "label": "Separate immutable PLAN filename; retain same recovery root and attempt marker",
+      "before": "ROOT = Path(__file__).resolve().parent\nNS = 1_000_000_000",
+      "after": "ROOT = Path(__file__).resolve().parent\nPLAN_PATH = ROOT / \"PLAN.R1.json\"\nMANAGED_STOP_SIGNAL = None\nNS = 1_000_000_000",
+      "count": 1
+    },
+    {
+      "label": "Non-raising managed handler and pending-signal reader",
+      "before": "def interrupted(signum, frame):\n    raise RuntimeError(\"Controller received signal \" + str(signum))\n",
+      "after": "def interrupted(signum, frame):\n    \"\"\"Record only: never raise across cleanup or accounting entry.\"\"\"\n    global MANAGED_STOP_SIGNAL\n    MANAGED_STOP_SIGNAL = signum\n\ndef managed_stop_signals():\n    \"\"\"Safe-point observation includes signals pending while launch/accounting is masked.\"\"\"\n    pending = set(signal.sigpending()) & {signal.SIGINT, signal.SIGTERM}\n    if MANAGED_STOP_SIGNAL is not None:\n        pending.add(MANAGED_STOP_SIGNAL)\n    return sorted(pending)\n",
+      "count": 1
+    },
+    {
+      "label": "Stop before any next stage",
+      "before": "        for stage in plan[\"stages\"]:\n            available = plan[\"bounds\"][\"active_ns\"] - used_active",
+      "after": "        for stage in plan[\"stages\"]:\n            if managed_stop_signals():\n                result[\"status\"] = \"FAILED_MANAGED_STOP_REQUEST\"\n                break\n            available = plan[\"bounds\"][\"active_ns\"] - used_active",
+      "count": 1
+    },
+    {
+      "label": "Stop check immediately before sole Popen",
+      "before": "                        require_room(activation, cap_ns, cleanup_available)\n                        proc = subprocess.Popen",
+      "after": "                        require_room(activation, cap_ns, cleanup_available)\n                        if managed_stop_signals():\n                            raise RuntimeError(\"MANAGED_STOP_REQUEST_BEFORE_LAUNCH\")\n                        proc = subprocess.Popen",
+      "count": 1
+    },
+    {
+      "label": "Bounded supervision consumes recorded stop",
+      "before": "                    while True:\n                        last_group, rss = group_members(proc.pid)",
+      "after": "                    while True:\n                        if managed_stop_signals():\n                            reason = \"MANAGED_STOP_REQUEST\"\n                            break\n                        last_group, rss = group_members(proc.pid)",
+      "count": 1
+    },
+    {
+      "label": "Cleanup completion retains stop as failure",
+      "before": "            used_active += active_ns\n            used_cleanup += cleanup[\"cleanup_ns\"]",
+      "after": "            if managed_stop_signals():\n                reason = reason or \"MANAGED_STOP_REQUEST\"\n            used_active += active_ns\n            used_cleanup += cleanup[\"cleanup_ns\"]",
+      "count": 1
+    },
+    {
+      "label": "Late stop before stage result publication",
+      "before": "            event.update({\n                \"status\": \"PASS\" if not violations else \"FAIL\",",
+      "after": "            stage_stop_signals = managed_stop_signals()\n            if stage_stop_signals and \"MANAGED_STOP_REQUEST\" not in violations:\n                violations.append(\"MANAGED_STOP_REQUEST\")\n            event.update({\n                \"managed_stop_signals\": stage_stop_signals,\n                \"status\": \"PASS\" if not violations else \"FAIL\",",
+      "count": 1
+    },
+    {
+      "label": "Masked terminal accounting; stop veto and handler restoration after durable result",
+      "before": "    finally:\n        for sig, handler in previous_handlers.items():\n            signal.signal(sig, handler)\n        result[\"finished_utc\"] = utc()\n        accounted = all(s[\"status\"] in (\"PASS\", \"FAIL\") for s in result[\"stages\"])\n        resources_reconciled = all(s.get(\"cleanup\", {}).get(\"group_vacancy_observed\") is True\n            and s.get(\"cleanup\", {}).get(\"leader_termination_observed\") is True for s in result[\"stages\"])\n        result[\"new_measured_completed_active_seconds\"] = seconds(used_active)\n        result[\"new_measured_completed_cleanup_seconds\"] = seconds(used_cleanup)\n        result[\"new_all_stages_accounted\"] = accounted\n        result[\"new_terminal_resources_reconciled\"] = resources_reconciled\n        result[\"new_actual_active_seconds\"] = seconds(used_active) if accounted and resources_reconciled else None\n        result[\"new_actual_cleanup_seconds\"] = seconds(used_cleanup) if accounted else None\n        result[\"new_actual_upper_bound_seconds\"] = None\n        if len(result[\"stages\"]) == 3 and all(s[\"status\"] == \"PASS\" for s in result[\"stages\"]):\n            result[\"status\"] = \"THREEPASS_EXACT_SELECTED_TARGET\"\n        result[\"accepted_provider_executions\"] = 0\n        result[\"old_actual_active_seconds\"] = None\n        result[\"old_actual_cleanup_seconds\"] = None\n        result[\"old_actual_upper_bound_seconds\"] = None\n        result[\"combined_family_actual_bound\"] = None\n        result[\"products\"] = kept\n        durable(ROOT / \"RESULT.json\", result)\n",
+      "after": "    finally:\n        accounting_mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})\n        try:\n            result[\"finished_utc\"] = utc()\n            accounted = all(s[\"status\"] in (\"PASS\", \"FAIL\") for s in result[\"stages\"])\n            resources_reconciled = all(s.get(\"cleanup\", {}).get(\"group_vacancy_observed\") is True\n                and s.get(\"cleanup\", {}).get(\"leader_termination_observed\") is True for s in result[\"stages\"])\n            result[\"new_measured_completed_active_seconds\"] = seconds(used_active)\n            result[\"new_measured_completed_cleanup_seconds\"] = seconds(used_cleanup)\n            result[\"new_all_stages_accounted\"] = accounted\n            result[\"new_terminal_resources_reconciled\"] = resources_reconciled\n            result[\"new_actual_active_seconds\"] = seconds(used_active) if accounted and resources_reconciled else None\n            result[\"new_actual_cleanup_seconds\"] = seconds(used_cleanup) if accounted else None\n            result[\"new_actual_upper_bound_seconds\"] = None\n            result[\"accepted_provider_executions\"] = 0\n            result[\"old_actual_active_seconds\"] = None\n            result[\"old_actual_cleanup_seconds\"] = None\n            result[\"old_actual_upper_bound_seconds\"] = None\n            result[\"combined_family_actual_bound\"] = None\n            result[\"products\"] = kept\n            terminal_stop_signals = managed_stop_signals()\n            result[\"managed_stop_signals\"] = terminal_stop_signals\n            if terminal_stop_signals:\n                result[\"status\"] = \"FAILED_MANAGED_STOP_REQUEST\"\n            elif len(result[\"stages\"]) == 3 and all(s[\"status\"] == \"PASS\" for s in result[\"stages\"]):\n                result[\"status\"] = \"THREEPASS_EXACT_SELECTED_TARGET\"\n            durable(ROOT / \"RESULT.json\", result)\n        finally:\n            try:\n                for sig, handler in previous_handlers.items():\n                    signal.signal(sig, handler)\n            finally:\n                signal.pthread_sigmask(signal.SIG_SETMASK, accounting_mask)\n",
+      "count": 1
+    }
+  ],
+  "inverse_equal": true,
+  "same_root_marker_outputs": true,
+  "source_audit_stage_commands_unchanged": true,
+  "old_actual_cost": null,
+  "native": 0
+}
