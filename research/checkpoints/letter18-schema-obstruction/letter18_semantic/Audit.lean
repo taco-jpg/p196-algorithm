@@ -1,0 +1,13 @@
+import Inserted18FiniteHorizon
+#check Fusion196.Inserted18.inserted_width_bound
+#check Fusion196.Inserted18.inserted_columns_eighteen
+#check Fusion196.Inserted18.inserted_hasRun18
+#check Fusion196.Inserted18.realization_safe_prefix
+#check Fusion196.Inserted18.palindrome_requires_short_run
+#check Fusion196.Inserted18.no_uniform_bounded_termination
+#print axioms Fusion196.Inserted18.inserted_width_bound
+#print axioms Fusion196.Inserted18.inserted_columns_eighteen
+#print axioms Fusion196.Inserted18.inserted_hasRun18
+#print axioms Fusion196.Inserted18.realization_safe_prefix
+#print axioms Fusion196.Inserted18.palindrome_requires_short_run
+#print axioms Fusion196.Inserted18.no_uniform_bounded_termination

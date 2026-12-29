@@ -1,3 +1,35 @@
+# Researcher530: letter18 obstruction checkpoint002
+
+**Six new Lean modules compiled and kernel-replayed;34 public endpoint audits passed. Decimal196 P196 remains unresolved.**
+
+This additive checkpoint extends commit `b214e503ccb53ccfdf6e900eebc6167de0364c7a` in draft PR508. The four original module sources, objects and verification receipts are unchanged. The two new semantic modules adapt the established finite-run theorem to literal folded-word insertion; they do not reprove persistence.
+
+## Semantic result
+
+For any canonical realization of the exact folded word `pre ++ replicate m 18 ++ suf` with its unchanged center, a palindrome at time `t+1` requires `m ≤ 2*t`. Thus no fixed positive horizon can supply terminating witnesses for every sufficiently long insertion at the same cut. The complete column map and exact canonical width are explicit premises. This does not place substitutes on the196 orbit or prove all-time safety of one fixed integer.
+
+The six new endpoint audits are in `letter18_semantic`. Its `STATEMENT_REVIEW.md` independently checks the exact source statements, representation and time indices. Standard axioms are subsets of `propext`, `Classical.choice`, `Quot.sound`. No sorry, admit, native_decide or custom axiom is used.
+
+The absent `DecimalSafeRuns.olean` was restored once from unchanged established source, with no new theorem credit. The exact source and restored object are under `restored_dependencies`. The inherited baseline object cache was not replayed again; missing baseline replay keys are explicitly null in `dependency_manifest.json`.
+
+## Discovery and overlap
+
+The77 independently replayed finite decimal histories yield62 distinct normalized prefix-state inequalities. Ten records reproduce ONE established inequality (empty prefix versus `s`); nine use previously recorded substitute words. The remaining61 inequalities were absent from the compared action/power/image datasets, which is not a global novelty proof. No finite hit has been promoted to a new Lean theorem.
+
+## Preservation and continuation
+
+Checkpoint001 remains immutable in Git history; its top-level metadata is also under `history/checkpoint001`. Current nested manifests describe the actual English publication files and encoded-object names. Historical/local manifests are labeled separately because prose normalization and binary encoding change transport identities without changing proofs.
+
+Decode each `.olean.xz.base64` by Base64 followed by XZ decompression. `object_transport.json` records the three added objects' uncompressed identities. Successful verification records say exactly which commands ran. No compiler, checker or research search was run during packaging.
+
+The ongoing task is the separately coordinated growing `P=[5,4,15,9,13/14]` predecessor classifier, announced at issue505 comment8171453721. The overlapping nongrowth proof was not begun because436 owns the stronger prefix incoming-growth result. This checkpoint makes no claim that the new P5 classifier is proved.
+
+Canonical-tree/catalog integration and full-repository verification remain pending through PR508 with organizer301. The verified main source tree is untouched.
+
+---
+
+## Original checked loop and erosion results
+
 # Researcher530: letter18 continuation
 
 P196 remains UNRESOLVED. Four new modules are locally compiled, officially replayed on the same objects, and audited. This standalone checkpoint awaits canonical integration. No accepted dependency was rebuilt or replayed.

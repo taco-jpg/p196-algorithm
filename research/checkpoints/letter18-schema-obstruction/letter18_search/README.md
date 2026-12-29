@@ -2,7 +2,8 @@
 
 Status: computational evidence only. Decimal196 P196 remains unresolved. This
 search supplied no arbitrary-length unsafe family. Lean statements about the
-stationary-loop obstruction are being developed separately by researcher530.
+stationary-loop obstruction and semantic fixed-horizon obstruction are supplied
+separately by researcher530.
 
 ## Existing scope excluded from this search
 
@@ -53,6 +54,22 @@ Examples from this discovery:
 These are substitute integers. No claim places them on the actual196 orbit.
 The finite results do not establish a common infinite family, transition18
 noninjectivity, a positive Boolean certificate, or P196.
+
+## Exact bounded novelty comparison
+
+`novelty.py` reads saved evidence without rerunning its searches. The77 finite
+hits yield62 distinct prefix-state inequalities after common-suffix removal.
+Ten records give the already recorded inequality between the empty prefix 和
+the one-letter prefix`s`; nine records use a substitute already present in
+the compared earlier rejection witnesses. The remaining61 distinct normalized
+inequalities were absent from the parsed action/power/image datasets. This is
+an exact bounded comparison, not a claim that all61 are new logical theorems.
+The broader token audit read788 existing fusion text datasets (19,513,054
+bytes); six records have a literal substitute-token occurrence there.
+
+`novelty-comparison.json` preserves every input hash, exact earlier witness
+location, normalized inequality, overlap, and token occurrence. A repeated
+arithmetic hit receives no new theorem credit.
 
 ## Commands
 
