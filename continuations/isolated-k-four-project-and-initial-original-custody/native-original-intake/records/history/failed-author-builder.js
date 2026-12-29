@@ -1,0 +1,39 @@
+"use strict";
+return function buildExactSource(R, spec, H) {
+  const checks=[], outputs={}, pairs=[];
+  const need=(ok,label)=>{checks.push({label,pass:!!ok});if(!ok)throw Error(label);};
+  const equal=(a,b)=>a.bytes===b.bytes&&a.git_blob===b.git_blob&&a.sha256===b.sha256;
+  const splice=(body,span)=>{
+    const bytes=H.utf8(body),old=H.utf8(span.old_text),neo=H.utf8(span.new_text);
+    need(span.at>=0&&span.at+old.length<=bytes.length,"span bounded");
+    for(let i=0;i<old.length;i++)need(bytes[span.at+i]===old[i],"span exact byte");
+    const out=new Uint8Array(bytes.length-old.length+neo.length);
+    out.set(bytes.subarray(0,span.at));out.set(neo,span.at);out.set(bytes.subarray(span.at+old.length),span.at+neo.length);
+    return new TextDecoder("utf-8",{fatal:true}).decode(out);
+  };
+  for(const [path, entry] of Object.entries(spec.files)){
+    need(!!R[path],"complete before record: "+path);
+    const before=R[path].text;
+    need(equal(H.pin(before),entry.before),"before whole identity: "+path);
+    let body=before;const forward=[];
+    for(const change of entry.changes){
+      need(typeof change.old_text==="string"&&change.old_text.length>0&&typeof change.new_text==="string","complete literal change");
+      const count=body.split(change.old_text).length-1;
+      need(count===change.expected_occurrences,"exact occurrence count: "+path);
+      let cursor=0;
+      for(let k=0;k<count;k++){
+        const at16=body.indexOf(change.old_text,cursor);
+        need(at16>=0,"literal exists");
+        const span={at:H.utf8(body.slice(0,at16)).length,old_text:change.old_text,new_text:change.new_text};
+        body=splice(body,span);forward.push(span);cursor=at16+change.new_text.length;
+      }
+    }
+    const inverse=forward.slice().reverse().map(s=>({at:s.at,old_text:s.new_text,new_text:s.old_text}));
+    let restored=body;for(const s of inverse)restored=splice(restored,s);
+    need(restored===before,"complete inverse literal: "+path);
+    outputs[path]={identity:H.pin(body),text:body};
+    pairs.push({path,offset_unit:"UTF-8 bytes; sequential evolving whole body",before:{identity:H.pin(before),utf8:before},after:{identity:H.pin(body),utf8:body},forward,inverse});
+  }
+  return {schema:"p196.current-native-initial-intake.executable-build.v1",outputs,pairs,checks,
+    actual_Python:null,actual_authority:null,original_requests:0,ref_mutations:0};
+};

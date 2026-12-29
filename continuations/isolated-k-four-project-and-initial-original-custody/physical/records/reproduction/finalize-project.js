@@ -1,0 +1,27 @@
+return function finalizeProject(H, project, coverage, readme, importPair, template){
+ const J=x=>JSON.stringify(x,null,2)+"\n";
+ const files=JSON.parse(JSON.stringify(project.files));
+ const add=(path,raw,role)=>{if(files[path])throw Error("Duplicate "+path);files[path]={path,role,mode:"100644",type:"blob",identity:H.pin(raw),complete_utf8:raw};};
+ add("README.md",readme,"authored-status-and-reproduction-guide");
+ add("evidence/OUTER-IMPORT-CORRESPONDENCE.json",J({schema:"p196.k-four-unit-four.one-import-correspondence.v1",qualification:"Original historical admissions remain attached to the exact before-image. Current Bridge module identity and Outer import require fresh whole-project verification.",pair:importPair}),"authored-complete-import-inverse");
+ const moduleName=x=>x==="P196.Agent104P620Witness.PalindromeBridge"?"P196.Prefixes.Decimal196.Prefix739.PalindromeBridge":x;
+ const modules=coverage.proposed_project.build_order.map(name=>{
+  const row=coverage.coverage.find(x=>x.module===name),module=moduleName(name),path=module.replaceAll(".","/")+".lean",raw=files[path].complete_utf8;
+  return {module,original_module:name,path,identity:files[path].identity,original_identity:row.source,imports:row.imports.map(moduleName),original_imports:row.imports,axiom_queries:[...raw.matchAll(/^\s*#print\s+axioms\b/gm)].length,historical_coverage:row.coverage,historical_admission:row.admission,historical_A6:row.A6_record,fresh_verification_required:true};
+ });
+ const audits=coverage.coverage.filter(x=>x.audit).map(row=>{
+  const path="audits/"+row.module.split(".").pop()+"/ImportedAudit.lean",raw=files[path].complete_utf8;
+  return {module:moduleName(row.module),path,identity:row.audit,axiom_queries:[...raw.matchAll(/^\s*#print\s+axioms\b/gm)].length,historical_admission:row.admission,body_transformation:"literal",fresh_verification_required:true};
+ });
+ const triples=coverage.toolchain.exact_Direct_runtime.map(x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob}));
+ const manifest={schema:"p196.k-four-unit-four.source-manifest.v1",status:"PREPARED_SOURCE_NOT_EXECUTED",project_root:project.root,modules,audits,files:Object.values(files).map(f=>({path:f.path,role:f.role,mode:f.mode,type:f.type,identity:f.identity})),counts:{modules:14,original_source_bytes:421131,current_source_bytes:421141,internal_import_edges:15,external_imports:["Std"],literal_imported_audits:12,unchanged_source_bodies:13,changed_source_imports:1,current_module_identity_changes:1,fully_unchanged_module_and_source_pairs:12},
+ runtime:{toolchain:"leanprover/lean4:v4.19.0",version:coverage.toolchain.compiler_version,binaries:{lean:triples[0],checker:triples[1],shared_library:triples[2]},library_before_after_required:true,approved_runtime_library_inventory:null,qualification:"Compiler, shared-library and default-checker identities are historical exact pins. The runnable entrypoint measures a full selected library inventory and rejects P196 objects there. Root must independently approve restored runtime custody for a fresh run; no availability or current library acceptance is claimed by this source packet."},
+ command_contract:{compiler_flags:["-j1","-DautoImplicit=false","-DwarningAsError=true","-DElab.async=false"],official_checker_mode:"default; exactly one unchanged current module-name argument; no shortcuts",source_compile_count:14,official_replay_count:14,literal_imported_audit_count:12,version_query_count:1,successful_command_count:41,fresh_output_file_count:52,allowed_axioms:["propext","Classical.choice","Quot.sound"],inherited_objects_allowed:false,address_space_bytes:8589934592,stack_bytes:67108864,file_wall_seconds:1200,cpu_soft_seconds:1200,cpu_hard_seconds:1201,term_seconds:10,reap_seconds:5,stream_limit_each_bytes:4194304,object_file_bytes:1073741824,object_total_bytes:2147483648,runtime_inventory_file_limit:65536,runtime_inventory_directory_limit:65536,runtime_inventory_depth_limit:64,runtime_inventory_total_bytes:4294967296,project_file_limit:256,project_directory_limit:128,network_calls:0},
+ historical_boundary:{source_comments_preserved:true,original_repository_commit:"1e1d05bc35b5827abe40bb4c1e04b8230c880ba2",original_repository_tree:"5d799fb807a208ab629f0ee6691975a51c5e85c8",selected_identity_count:15,repository_attributed_identity_count:13,repository_alias_count:16,Bridge_and_Outer_historical_admissions:"Bound to original identities, not transferred to changed current module/source.",Foundation_and_Bridge_imported_audit_drivers:null,opaque_companion_products:"Locator preservation only; no complete new binary acquisition claim.",original29:"UNBOUND",P196:"UNDECIDED"},
+ active_canonical_registration:false,active_7492_verification:false,execution_authority:null,actual_project_runtime:null,actual_Main38_commit:null};
+ const manifestRaw=J(manifest);add("SOURCE-MANIFEST.json",manifestRaw,"authored-fixed-source-and-command-manifest");
+ if(template.split("__MANIFEST_PIN__").length!==2)throw Error("One manifest placeholder");
+ const verify=template.replace("__MANIFEST_PIN__",JSON.stringify(H.pin(manifestRaw)));
+ add("verify.py",verify,"authored-unrun-verification-entrypoint");
+ return{root:project.root,files,manifest,outer_import_pair:importPair};
+};
