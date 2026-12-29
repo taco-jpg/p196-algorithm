@@ -26,7 +26,7 @@ do
   gzip -dc "$CHECKPOINT/objects/P196/HitPhaseWidth/$m.olean.gz" > "obj/P196/HitPhaseWidth/$m.olean"
 done
 export LEAN_PATH="$PWD/obj:$IMPORTS" LEAN_NUM_THREADS=1
-for m in Trailing Physical ZeroRank ZeroWindow ZeroSharp
+for m in Trailing Physical ZeroRank ZeroWindow ZeroSharp ZeroTail ZeroFour ZeroGap ZeroLow ZeroHigh ZeroTriple ZeroTripleSharp ZeroOffsets
 do
   cp "$CHECKPOINT/$m.lean.in" "$m.lean"
   cp "$CHECKPOINT/${m}Audit.lean.in" "${m}Audit.lean"
@@ -66,12 +66,28 @@ Both bounds are attained among **arbitrary positive decimal seeds**. `ZeroSharp.
 
 These examples do not establish occurrence on the 196 orbit. In particular a zero-units gap is not a palindrome-free interval.
 
-The final two modules add eight and two public theorems respectively. All five modules together give 27 checked public theorems. See `log/ZeroWindow.01.*.log` and `log/ZeroSharp.02.*.log` for compilation, same-object replay, exact types and imported axioms. The first sharpness attempt had two superfluous tactics after solved goals. Its original source and diagnostics remain under `attempts/` and `log/`. No source in this directory enters the active build. Full repository acceptance remains separate.
+The window and sharpness modules add eight and two public theorems respectively. The first five modules together give 27 checked public theorems. See `log/ZeroWindow.01.*.log` and `log/ZeroSharp.02.*.log` for compilation, same-object replay, exact types and imported axioms. The first sharpness attempt had two superfluous tactics after solved goals. Its original source and diagnostics remain under `attempts/` and `log/`. No source in this directory enters the active build. Full repository acceptance remains separate.
 
 ## The three-zero extension
 
-This continuation uses the exact earlier modules without running their proofs again. The new verified public declarations so far are in `ZeroTail.lean.in`, `ZeroFour.lean.in` and `ZeroGap.lean.in`, in that dependency order. They add seven public theorems. The logs with suffix `.02.compile.log` and `.02.check.log` record the successful compilation, same-object kernel replay and imported type and axiom audits. The only endpoint axioms used are propext, Classical.choice and Quot.sound.
+This continuation uses the exact earlier modules without running their proofs again. The carry and projection proofs are in `ZeroTail.lean.in`, `ZeroFour.lean.in` and `ZeroGap.lean.in`, in that dependency order. They add seven public theorems. The logs with suffix `.02.compile.log` and `.02.check.log` record the successful compilation, same-object kernel replay and imported type and axiom audits. The only endpoint axioms used are propext, Classical.choice and Quot.sound.
 
 `delayed_nine` treats a growing parent with outer pair sum at least ten. At any active cut with low carry one, reflected carry zero and delayed high digit nine, the following row must have reflected carry one there. The proof traces the neutral run until it ends, using the true finite width and reflection. In particular the opening 15,9,9,9 cannot have two consecutive zero reflected carries at cut four. `high_eight` gives the second restriction used at the initial cut.
 
-`four_projection` and `marked_next` attach the four-sum calculation and those carry constraints to the whole ordinary numeral. `forbid_sound` then rules out a zero units digit at each checked positive offset. An initial attempt to reduce the whole finite tree together terminated by signal 9. The unsuccessful source and first log remain in the checkpoint. The finite tables and exact physical consequences are being checked separately. No unverified table is credited here.
+`four_projection` and `marked_next` attach the four-sum calculation and those carry constraints to the whole ordinary numeral. `forbid_sound` then rules out a zero units digit at each checked positive offset. An initial attempt to reduce the whole finite tree together terminated by signal 9. The unsuccessful source and first log remain in the checkpoint. The two smaller checked tables use one private theorem per distinct node. Each cites the earlier distance bound or one or two strictly shorter children. Repeated states can reuse the same proof. `ZeroLow` has 679 nodes and `ZeroHigh` has 1,310. To regenerate only their text in fresh scratch, copy `ZeroRank.lean.in` as `ZeroRank.lean` and invoke `python3 "$CHECKPOINT/gap_tables.py.in"`. No Python output is trusted by the proof.
+
+`ZeroTriple.lean.in` supplies the missing entrance conditions on the real orbit. In particular, a high-bit entrance with fourth sum nine forces the old fourth sum to be eighteen, so the new fifth sum is at least eight. The two table roots cover every possible fourth sum. `triple_spacing` applies to each physical step with **k ≥ 3**, and `actual196_triple_spacing` applies to the ordinary orbit from 196. `ZeroOffsets.lean.in` projects three further actual steps and uses the checked two-column exclusions to prove `actual196_triple_offsets`.
+
+| Backward bit | Lower bound on the next positive zero-units offset | Excluded palindrome offsets |
+| --- | ---: | --- |
+| 0 | 14 | 1, 5, 7, 9 |
+| 1 | 21 | 5, 6, 7, 9, 12 |
+
+`ZeroTripleSharp.lean.in` proves sharpness for positive decimal seeds. Each example has exactly three trailing zeros at the indicated y.
+
+| Theorem | Seed x | y after one addition | First return measured from y | Value there |
+| --- | ---: | ---: | ---: | ---: |
+| `sharp_triple_0` | 9993001 | 10997000 | 14 | 1149730047950 |
+| `sharp_triple_1` | 99993001 | 110033000 | 21 | 11692932893382070 |
+
+The two table proofs passed at attempt 01. `ZeroTriple`, `ZeroTripleSharp` and `ZeroOffsets` passed at attempt 02, with the original errors and sources retained. The matching compile and check logs give exact commands, SHA-256 values, same-object replay and imported types and endpoint axioms. These five modules add 15 public theorems to the 34 at [the carry checkpoint](https://github.com/taco-jpg/p196-algorithm/commit/49a5b420c197207ba2f423dd496186a5532e0aa6), bringing the total to 49 across 13 modules. Only propext, Classical.choice and Quot.sound occur. The gap bound alone does not exclude other palindrome times. No membership of these examples in the 196 orbit is asserted.
