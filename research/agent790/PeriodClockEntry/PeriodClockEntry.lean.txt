@@ -1,0 +1,303 @@
+import PeriodBothBounds
+import UniformCycleDFA
+namespace Fusion196.PeriodClockEntry
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native790.BasinSeparator Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedLeft
+open Fusion196.PeriodLeftAlignment Fusion196.PeriodLeftPump Fusion196.PeriodLeftSafePump
+open Fusion196.PeriodBothBounds Native790.UniformCycleSearch Native790.UniformCycleDFA
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev ClockTrace := List (Nat×Nat×Nat)
+
+/-- Exact normalized phase symbol, actual overflow and actual
+absorbed-pair gain, in time order. No independently selected bits. -/
+def clockTrace (C : LimitCap) (T : Nat) : ClockTrace :=
+  (List.range T).map (fun j=>((normAt C j).symbol,sampleOverflow (normAt C j),normGain (normAt C j)))
+
+theorem clockTrace_eq (C D : LimitCap) (T : Nat)
+    (hs : ∀ j≤T,(normAt D j).symbol=(normAt C j).symbol)
+    (hg : ∀ j<T,sampleOverflow (normAt D j)=sampleOverflow (normAt C j) ∧
+      normGain (normAt D j)=normGain (normAt C j)) :
+    clockTrace D T=clockTrace C T := by
+  apply List.map_congr_left
+  intro j hj
+  have h := List.mem_range.mp hj
+  rw [hs j (by omega),(hg j h).1,(hg j h).2]
+
+theorem clock_bounded_exists_iff (T R : Nat) (hr : RightSafeProvider T R) (s : ClockTrace) :
+    (∃ C : LimitCap,UniformCycle C T ∧ clockTrace C T=s) ↔
+      ∃ D : LimitCap,UniformCycle D T ∧ PhaseBox D T (safeWidth T) R ∧ clockTrace D T=s := by
+  constructor
+  · rintro ⟨C,hC,hclock⟩
+    obtain ⟨D,hD,hbox,hs,hg⟩ := compose_bounds T R hr C hC
+    exact ⟨D,hD,hbox,(clockTrace_eq C D T hs (fun j hj=>⟨(hg j hj).1,(hg j hj).2.1⟩)).trans hclock⟩
+  · rintro ⟨D,hD,_,he⟩
+    exact ⟨D,hD,he⟩
+
+def fixedClockSearch (T L R : Nat) (s : ClockTrace) : List LimitCap :=
+  (fixedSearch T L R).filter (fun C=>decide (clockTrace C T=s))
+
+theorem fixedClockSearch_exact (T L R : Nat) (s : ClockTrace) (C : LimitCap) :
+    C∈fixedClockSearch T L R s ↔
+      UniformCycle C T ∧ PhaseBox C T L R ∧ clockTrace C T=s := by
+  simp only [fixedClockSearch,List.mem_filter,fixedSearch_exact,decide_eq_true_eq,and_assoc]
+
+def decideFixedClock (T R : Nat) (s : ClockTrace) : Bool :=
+  !(fixedClockSearch T (safeWidth T) R s).isEmpty
+
+theorem decideFixedClock_iff (T R : Nat) (hr : RightSafeProvider T R) (s : ClockTrace) :
+    decideFixedClock T R s=true ↔
+      ∃ C,checkUniformCycle C T=true ∧ clockTrace C T=s := by
+  have hnil : fixedClockSearch T (safeWidth T) R s=[] ↔
+      ¬∃ C,UniformCycle C T ∧ PhaseBox C T (safeWidth T) R ∧ clockTrace C T=s := by
+    rw [List.eq_nil_iff_forall_not_mem]
+    constructor
+    · intro h
+      rintro ⟨C,hC⟩
+      exact h C ((fixedClockSearch_exact _ _ _ _ _).mpr hC)
+    · intro h C hc
+      exact h ⟨C,(fixedClockSearch_exact _ _ _ _ _).mp hc⟩
+  unfold decideFixedClock
+  rw [Bool.not_eq_true',List.isEmpty_eq_false_iff]
+  change (¬ fixedClockSearch T (safeWidth T) R s=[]) ↔ _
+  rw [hnil,←clock_bounded_exists_iff T R hr s]
+  simp only [checkUniformCycle_iff,Classical.not_not]
+
+/-- A marked literal entry is fully recoverable from its physical
+source and cut offsets. Neither spelling nor terminal is guessed. -/
+def entryCap (w : Word) (i m x : Nat) : LimitCap :=
+  ⟨w.pairs.take i,x,⟨w.pairs.drop (i+m),w.center⟩⟩
+
+theorem entryCap_reconstruct (C : LimitCap) (m : Nat) :
+    entryCap (C.word m) C.left.length m C.symbol=C := by
+  have h1 : (C.left++List.replicate m C.symbol++C.right.pairs).take C.left.length=C.left := by
+    rw [List.append_assoc,List.take_left]
+  have h2 : (C.left++List.replicate m C.symbol++C.right.pairs).drop (C.left.length+m)=C.right.pairs := by
+    have hlen : C.left.length+m=(C.left++List.replicate m C.symbol).length := by simp
+    rw [hlen,List.drop_left]
+  apply cap_fields_eq
+  · exact h1
+  · rfl
+  · cases C with
+    | mk p x s =>
+      cases s
+      simp only [entryCap,LimitCap.word,bandFamily,Word.mk.injEq]
+      exact ⟨h2,True.intro⟩
+
+abbrev EntryCandidate := LimitCap×Nat
+
+/-- For a supplied original finite folded row, enumerate marked
+stable runs by cut offsets. At most 2*(pairs+1)^2 raw records;
+the exact source equality test rejects nonliteral candidates. -/
+def rawEntries (w : Word) : List EntryCandidate :=
+  (List.range (w.pairs.length+1)).flatMap (fun i=>
+    (List.range (w.pairs.length+1)).flatMap (fun m=>
+      [6,12].map (fun x=>(entryCap w i m x,m))))
+
+theorem literal_entry_mem (C : LimitCap) (m : Nat) (hs : StableSix C) :
+    (C,m)∈rawEntries (C.word m) := by
+  have hlen : (C.word m).pairs.length=C.left.length+m+C.right.pairs.length := by
+    simp [LimitCap.word,bandFamily,Nat.add_assoc]
+  refine List.mem_flatMap.mpr ⟨C.left.length,List.mem_range.mpr (by omega),?_⟩
+  refine List.mem_flatMap.mpr ⟨m,List.mem_range.mpr (by omega),?_⟩
+  exact List.mem_map.mpr ⟨C.symbol,by simpa [StableSix] using hs,by rw [entryCap_reconstruct]⟩
+
+def entrySearch (T e : Nat) : List EntryCandidate :=
+  (rawEntries (orbit e).word).filter (fun a=>checkUniformCycle a.1 T && checkEntry a.1 T e a.2)
+
+theorem entrySearch_exact (T e : Nat) (C : LimitCap) (m : Nat) :
+    (C,m)∈entrySearch T e ↔ UniformCycle C T ∧ Entry C T e m := by
+  constructor
+  · intro h
+    obtain ⟨_,hc⟩ := List.mem_filter.mp h
+    simp only [Bool.and_eq_true] at hc
+    exact ⟨(checkUniformCycle_iff C T).mp hc.1,(checkEntry_iff C T e m).mp hc.2⟩
+  · rintro ⟨hC,he⟩
+    refine List.mem_filter.mpr ⟨?_,?_⟩
+    · rw [he.2.1]
+      exact literal_entry_mem C m hC.2.1
+    · simp only [Bool.and_eq_true]
+      exact ⟨(checkUniformCycle_iff C T).mpr hC,(checkEntry_iff C T e m).mpr he⟩
+
+abbrev TimedEntry := Nat×EntryCandidate
+
+def entrySearchUpTo (T H : Nat) : List TimedEntry :=
+  (List.range (H+1)).flatMap (fun e=>(entrySearch T e).map (fun a=>(e,a)))
+
+theorem entrySearchUpTo_exact (T H e : Nat) (C : LimitCap) (m : Nat) :
+    (e,(C,m))∈entrySearchUpTo T H ↔ e≤H ∧ UniformCycle C T ∧ Entry C T e m := by
+  constructor
+  · intro h
+    obtain ⟨d,hd,hm⟩ := List.mem_flatMap.mp h
+    obtain ⟨a,ha,he⟩ := List.mem_map.mp hm
+    obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
+    exact ⟨by have := List.mem_range.mp hd;omega,(entrySearch_exact _ _ _ _).mp ha⟩
+  · rintro ⟨he,hC,hm⟩
+    exact List.mem_flatMap.mpr ⟨e,List.mem_range.mpr (by omega),
+      List.mem_map.mpr ⟨(C,m),(entrySearch_exact T e C m).mpr ⟨hC,hm⟩,rfl⟩⟩
+
+def decideEntryUpTo (T H : Nat) : Bool := !(entrySearchUpTo T H).isEmpty
+
+theorem decideEntryUpTo_iff (T H : Nat) :
+    decideEntryUpTo T H=true ↔ ∃ e≤H,∃ C m,UniformCycle C T ∧ Entry C T e m := by
+  have hnil : entrySearchUpTo T H=[] ↔
+      ¬∃ e≤H,∃ C m,UniformCycle C T ∧ Entry C T e m := by
+    rw [List.eq_nil_iff_forall_not_mem]
+    constructor
+    · intro h
+      rintro ⟨e,he,C,m,hC,hm⟩
+      exact h (e,(C,m)) ((entrySearchUpTo_exact T H e C m).mpr ⟨he,hC,hm⟩)
+    · intro h a ha
+      exact h ⟨a.1,((entrySearchUpTo_exact T H _ _ _).mp ha).1,
+        a.2.1,a.2.2,((entrySearchUpTo_exact _ _ _ _ _).mp ha).2⟩
+  unfold decideEntryUpTo
+  rw [Bool.not_eq_true',List.isEmpty_eq_false_iff]
+  change (¬entrySearchUpTo T H=[]) ↔ _
+  rw [hnil,Classical.not_not]
+
+theorem entrySearch_DFA (T H e : Nat) (C : LimitCap) (m : Nat)
+    (h : (e,(C,m))∈entrySearchUpTo T H) : Checker (cycleDFA C T e) := by
+  obtain ⟨_,hC,hm⟩ := (entrySearchUpTo_exact _ _ _ _ _).mp h
+  exact cycleDFA_checker C T e m hC hm
+
+/-- Canonical stable cap representations with the same real right
+cap and phase cannot be retimed to the same literal word except
+by identity. The reverse-prefix strip sees exactly the exponent. -/
+theorem same_right_entry_unique (C D : LimitCap) (m n : Nat)
+    (hc : CanonicalCore C) (hd : CanonicalCore D)
+    (hx : C.symbol=D.symbol) (hr : C.right=D.right)
+    (he : C.word m=D.word n) : C=D ∧ m=n := by
+  have hp := congrArg Word.pairs he
+  change C.left++List.replicate m C.symbol++C.right.pairs =
+    D.left++List.replicate n D.symbol++D.right.pairs at hp
+  rw [hx,hr] at hp
+  have hh := List.append_cancel_right hp
+  have hrev := congrArg List.reverse hh
+  simp only [List.reverse_append,List.reverse_replicate] at hrev
+  have hcl := hc.1
+  rw [hx] at hcl
+  have hstrip := congrArg (stripHead D.symbol) hrev
+  rw [strip_replicate_exact D.symbol m C.left.reverse hcl,
+    strip_replicate_exact D.symbol n D.left.reverse hd.1] at hstrip
+  have hm := congrArg Prod.fst hstrip
+  have hL := congrArg List.reverse (congrArg Prod.snd hstrip)
+  simp only [List.reverse_reverse] at hL
+  exact ⟨cap_fields_eq C D hL hx hr,hm⟩
+
+theorem nontrivial_left_crop_loses_entry (C : LimitCap) (hc : CanonicalCore C)
+    (a b : Nat) (ha : a<b) (hb : b<C.left.length) (m n : Nat) :
+    (cropped C a b).word n≠C.word m := by
+  intro he
+  have hd := cropped_canonical C hc a b hb
+  have hh := same_right_entry_unique C (cropped C a b) m n hc hd rfl rfl he.symm
+  have hl := congrArg (fun D : LimitCap => D.left.length) hh.1
+  change C.left.length=(cutOut a b C.left).length at hl
+  have hlen := cutOut_length a b C.left (by omega) (by omega)
+  omega
+
+/-- A genuine positive-period normalized cycle is canonical. Thus
+a nontrivial left deletion cannot retain its original literal
+entry even by compensating with ANY new core exponent. -/
+theorem nontrivial_cycle_crop_loses_actual_entry (C : LimitCap) (T e m : Nat)
+    (hC : UniformCycle C T) (he : Entry C T e m)
+    (a b : Nat) (hab : a<b) (hb : b<C.left.length) (n : Nat) :
+    ¬Entry (cropped C a b) T e n := by
+  intro hn
+  apply nontrivial_left_crop_loses_entry C (cycle_canonical C T hC) a b hab hb m n
+  exact hn.2.1.symm.trans he.2.1
+
+/-- An optional clock word is checked on the genuine literal
+entry candidate, never on a separately shortened alias. -/
+def entryClockSearchUpTo (T H : Nat) (s : ClockTrace) : List TimedEntry :=
+  (entrySearchUpTo T H).filter (fun a=>decide (clockTrace a.2.1 T=s))
+
+theorem entryClockSearchUpTo_exact (T H e : Nat) (s : ClockTrace) (C : LimitCap) (m : Nat) :
+    (e,(C,m))∈entryClockSearchUpTo T H s ↔
+      e≤H ∧ UniformCycle C T ∧ Entry C T e m ∧ clockTrace C T=s := by
+  simp only [entryClockSearchUpTo,List.mem_filter,entrySearchUpTo_exact,decide_eq_true_eq,and_assoc]
+
+theorem rawEntries_length (w : Word) :
+    (rawEntries w).length=2*(w.pairs.length+1)*(w.pairs.length+1) := by
+  unfold rawEntries
+  rw [flatMap_constant_length _ _ ((w.pairs.length+1)*2)]
+  · simp only [List.length_range]
+    ac_rfl
+  · intro i _
+    rw [flatMap_constant_length _ _ 2]
+    · rw [List.length_range]
+    · intro m _
+      rfl
+
+/-- Even a simultaneous right shortening cannot repair a strict
+left shortening at the same marked phase if the literal word is
+unchanged. The old final left coefficient would lie INSIDE the
+new repeated core, contradicting original canonicality. -/
+theorem nested_shorter_loses_entry (C D : LimitCap) (m n : Nat)
+    (hc : CanonicalCore C) (hx : C.symbol=D.symbol)
+    (hl : D.left.length<C.left.length)
+    (hr : D.right.pairs.length≤C.right.pairs.length) :
+    D.word n≠C.word m := by
+  intro he
+  have hp := congrArg Word.pairs he
+  change D.left++List.replicate n D.symbol++D.right.pairs =
+    C.left++List.replicate m C.symbol++C.right.pairs at hp
+  have hlen := congrArg List.length hp
+  simp only [List.length_append,List.length_replicate] at hlen
+  let i := C.left.length-1
+  have hci : i<C.left.length := by dsimp [i];omega
+  have hdi : D.left.length≤i := by dsimp [i];omega
+  have hde : i<D.left.length+n := by dsimp [i];omega
+  have hw := congrArg (fun xs : List Nat => xs[i]?) hp
+  change (D.left++List.replicate n D.symbol++D.right.pairs)[i]?=(C.left++List.replicate m C.symbol++C.right.pairs)[i]? at hw
+  rw [List.getElem?_append_left (by simpa using hde),List.getElem?_append_right hdi,
+    List.getElem?_replicate,if_pos (by omega),
+    List.getElem?_append_left (by simp;omega),List.getElem?_append_left hci] at hw
+  have hlast := hc.1
+  rw [List.head?_reverse,List.getLast?_eq_getElem?] at hlast
+  change C.left[i]?≠some C.symbol at hlast
+  rw [hx] at hlast
+  exact hlast hw.symm
+
+def decideEntryClockUpTo (T H : Nat) (s : ClockTrace) : Bool :=
+  !(entryClockSearchUpTo T H s).isEmpty
+
+theorem decideEntryClockUpTo_iff (T H : Nat) (s : ClockTrace) :
+    decideEntryClockUpTo T H s=true ↔
+      ∃ e≤H,∃ C m,UniformCycle C T ∧ Entry C T e m ∧ clockTrace C T=s := by
+  have hnil : entryClockSearchUpTo T H s=[] ↔
+      ¬∃ e≤H,∃ C m,UniformCycle C T ∧ Entry C T e m ∧ clockTrace C T=s := by
+    rw [List.eq_nil_iff_forall_not_mem]
+    constructor
+    · intro h
+      rintro ⟨e,he,C,m,hC,hm,hs⟩
+      exact h (e,(C,m)) ((entryClockSearchUpTo_exact T H e s C m).mpr ⟨he,hC,hm,hs⟩)
+    · intro h a ha
+      exact h ⟨a.1,((entryClockSearchUpTo_exact T H _ s _ _).mp ha).1,
+        a.2.1,a.2.2,((entryClockSearchUpTo_exact _ _ _ _ _ _).mp ha).2⟩
+  unfold decideEntryClockUpTo
+  rw [Bool.not_eq_true',List.isEmpty_eq_false_iff]
+  change (¬entryClockSearchUpTo T H s=[]) ↔ _
+  rw [hnil,Classical.not_not]
+
+#print axioms nested_shorter_loses_entry
+#print axioms decideEntryClockUpTo_iff
+#print axioms same_right_entry_unique
+#print axioms nontrivial_left_crop_loses_entry
+#print axioms nontrivial_cycle_crop_loses_actual_entry
+#print axioms entryClockSearchUpTo_exact
+#print axioms rawEntries_length
+#print axioms clockTrace_eq
+#print axioms clock_bounded_exists_iff
+#print axioms fixedClockSearch_exact
+#print axioms decideFixedClock_iff
+#print axioms entryCap_reconstruct
+#print axioms literal_entry_mem
+#print axioms entrySearch_exact
+#print axioms entrySearchUpTo_exact
+#print axioms decideEntryUpTo_iff
+#print axioms entrySearch_DFA
+end Fusion196.PeriodClockEntry
