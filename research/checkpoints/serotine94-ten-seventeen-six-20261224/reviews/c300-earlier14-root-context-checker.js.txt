@@ -1,0 +1,35 @@
+(function reviewEarlier14Context(I,U){
+ const checks=[];const ck=(name,pass,details)=>checks.push({name,pass:!!pass,...(details===undefined?{}:{details})});
+ const C=JSON.parse(I.context.raw),R=JSON.parse(I.root_union.raw),H=I.handoff;
+ const ns=C.nodes,by=new Map(ns.map(n=>[n.module,n]));
+ ck("Whole module keys unique",by.size===ns.length);
+ ck("Whole252 and operative251",ns.length===252&&C.operative_modules.length===251);
+ ck("All149 old primary records literal",JSON.stringify(ns.slice(0,149))===JSON.stringify(R.nodes));
+ ck("Single inherited nonoperative record preserved",JSON.stringify(C.nonoperative_modules)===JSON.stringify(["P196.Direct196Nongrowth.SixteenOneZeroFiveOlderSteps"]));
+ const overlays=new Map(C.source_derived_import_overlays.map(x=>[x.module,x.direct_imports]));
+ const edges=[],ext=[],complete=[];for(const n of ns){
+ const p=n.pin||n.source;ck("Complete source identity "+n.module,!n.complete_text||(U.bytes(n.complete_text)===p.bytes&&U.git(n.complete_text)===p.blob&&U.sha256(n.complete_text)===p.sha256));
+ let im=n.direct_imports||n.imports||overlays.get(n.module);ck("Every record has explicit imports or preserved-source overlay "+n.module,Array.isArray(im));
+ if(!Array.isArray(im))continue;
+ if(n.complete_text){const parsed=[...n.complete_text.matchAll(/^import\s+([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));ck("Whole source imports match "+n.module,JSON.stringify(parsed)===JSON.stringify(im));complete.push(n.module);}
+ for(const x of im){if(by.has(x))edges.push({from:n.module,to:x});else ext.push({from:n.module,to:x});}
+ }
+ const norm=a=>a.map(x=>x.from+"->"+x.to).sort();
+ ck("439 exact project edges",edges.length===439&&JSON.stringify(norm(edges))===JSON.stringify(norm(C.project_edges)));
+ ck("Toolchain imports only Std or Lean",ext.every(e=>e.to==="Std"||e.to==="Lean"));
+ ck("4 exact external edges",ext.length===4&&JSON.stringify(norm(ext))===JSON.stringify(norm(C.external_import_edges)));
+ ck("144 authenticated complete source bodies",complete.length===144);
+ const pos=new Map(C.topological_order.map((n,i)=>[n,i]));ck("Topological order includes all252 exactly once",pos.size===252&&ns.every(n=>pos.has(n.module)));
+ ck("Every dependency precedes importer",edges.every(e=>pos.get(e.to)<pos.get(e.from)));
+ const active=new Set();function visit(m){if(active.has(m))return;active.add(m);for(const e of edges)if(e.from===m)visit(e.to);}visit(H.module);
+ ck("Exact operative closure",JSON.stringify([...active].sort())===JSON.stringify([...C.operative_modules].sort()));
+ ck("437 operative edges",edges.filter(e=>active.has(e.from)).length===437);
+ const newNode=by.get(H.module);ck("New source exact to supplied8-input theorem",newNode.pin.blob===H.source.blob&&newNode.complete_text===I.source.raw);
+ ck("New source has only4 stated imports",(newNode.direct_imports||[]).length===4);
+ ck("No native promotion in context",C.status.includes("SOURCE")||C.status.includes("NOT_RUN"));
+ ck("External root source review retained unmodified",I.root_source_review.subject?.source?.blob===H.source.blob||JSON.stringify(I.root_source_review).includes(H.source.blob));
+ const base=I.reexecution;ck("All581 author checks actually reexecuted by root",base.check_count===581&&base.failed.length===0);
+ ck("All6 outputs byte-exact in root reexecution",base.comparisons.length===6&&base.comparisons.every(x=>x.exact));
+ return {checks,check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),failures:checks.filter(c=>!c.pass),
+ native_inventory:I.native_inventory,native:"NOT_RUN",claim:"Independent ordinary-source graph/API review only; exact historical source/native variants require a separate native selection join."};
+})

@@ -1,0 +1,17 @@
+(function joinHistoricalNativeSources(input,U){
+ function strip(s){let out="",i=0,d=0,line=false,str=false,esc=false;while(i<s.length){const a=s[i],b=s[i+1];if(line){if(a==="\n"){line=false;out+="\n";}else out+=" ";i++;continue;}if(d){if(a==="/"&&b==="-"){d++;out+="  ";i+=2;}else if(a==="-"&&b==="/"){d--;out+="  ";i+=2;}else{out+=a==="\n"?"\n":" ";i++;}continue;}if(str){out+=a;i++;if(esc)esc=false;else if(a==="\\")esc=true;else if(a==='"')str=false;continue;}if(a==='"'){str=true;out+=a;i++;continue;}if(a==="-"&&b==="-"){line=true;out+="  ";i+=2;continue;}if(a==="/"&&b==="-"){d=1;out+="  ";i+=2;continue;}out+=a;i++;}if(d||str)throw Error("unterminated lexical state");return out;}
+ const norm=s=>s.replace(/\s+/g," ").trim();
+ function decls(s){const clean=strip(s),marks=[...clean.matchAll(/^(?:(?:private|noncomputable|protected) )?(def|abbrev|theorem|lemma|structure|inductive|set_option|end|namespace)\b[^\n]*/gm)];const m=new Map();for(let i=0;i<marks.length;i++){const x=marks[i];if(x[0].startsWith("private ")||["set_option","end","namespace"].includes(x[1]))continue;const text=clean.slice(x.index,marks[i+1]?.index||clean.length).trim(),name=text.match(/^(?:noncomputable |protected )?(?:def|abbrev|theorem|lemma|structure|inductive)\s+([^\s({:]+)/)?.[1];if(!name)throw Error("declaration");let header=text;const at=text.indexOf(":=");if(at>=0)header=text.slice(0,at);m.set(name,{kind:x[1],name,header:norm(header),whole:norm(text)});}return m;}
+ const checks=[],records=[];const ck=(name,pass)=>checks.push({name,pass:!!pass});
+ for(const x of input){const a=decls(x.old_raw),b=decls(x.accepted_raw),pin=x.accepted_pin;
+ ck("Accepted source identity "+x.module,U.git(x.accepted_raw)===pin.blob&&U.bytes(x.accepted_raw)===pin.bytes&&U.sha256(x.accepted_raw)===pin.sha256);
+ ck("Historical source identity "+x.module,U.git(x.old_raw)===x.old_pin.blob&&U.bytes(x.old_raw)===x.old_pin.bytes&&U.sha256(x.old_raw)===x.old_pin.sha256);
+ const imports=s=>[...strip(s).matchAll(/^import\s+([^\n]+)/gm)].map(m=>norm(m[1]));
+ ck("Literal import list "+x.module,JSON.stringify(imports(x.old_raw))===JSON.stringify(imports(x.accepted_raw)));
+ const nsA=[...strip(x.old_raw).matchAll(/^namespace\s+([^\n]+)/gm)].map(m=>norm(m[1])),nsB=[...strip(x.accepted_raw).matchAll(/^namespace\s+([^\n]+)/gm)].map(m=>norm(m[1]));ck("Namespace declarations literal "+x.module,nsA.length===1&&nsB.length===1&&JSON.stringify(nsA)===JSON.stringify(nsB));
+ ck("Every public declaration retained "+x.module,[...a.keys()].every(k=>b.has(k)));
+ const rows=[];for(const [name,p] of a){const q=b.get(name),isProof=["theorem","lemma"].includes(p.kind),equal=!!q&&(isProof?p.header===q.header:p.whole===q.whole);ck("Public "+(isProof?"type":"definition")+" preserved "+x.module+"."+name,equal);rows.push({name,kind:p.kind,comparison:isProof?"FULL_PUBLIC_HEADER":"WHOLE_DEFINITION",exact_after_comments_whitespace:equal,old:p,accepted:q||null});}
+ records.push({module:x.module,historical_source:x.old_pin,accepted_source:pin,accepted_authority:x.accepted_authority,public_interfaces:rows,added_public_declarations:[...b.keys()].filter(k=>!a.has(k))});
+ }
+ return {checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),failures:checks.filter(x=>!x.pass),records,native:"EXISTING_ORIGINALS_REUSED_NO_EXECUTION"};
+})
