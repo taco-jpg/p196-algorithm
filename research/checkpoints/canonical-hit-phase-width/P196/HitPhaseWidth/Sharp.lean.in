@@ -1,0 +1,106 @@
+import P196.HitPhaseWidth.Outer
+
+set_option autoImplicit false
+namespace P196.HitPhaseWidth
+open DecimalDigits FoldedDecimal CarryHistory OverflowCarryNormalization
+open NormalizationBridge Lychrel196 DecimalQuantitativeMass
+
+/-- Identify an arbitrary supplied canonical row with the complete
+active iterPairs row, including the actual final carry. -/
+theorem supplied_row {n L k M : Nat} {d e : Nat → Nat} (hc : Canonical n d L)
+    (he : Canonical (orbit n k) e M) :
+    let q := columnSum d L
+    W q L k = M ∧
+    (∀ i, i < M → columnSum e M i = Q q L k i) ∧
+    (∀ i, i ≤ M → carry (columnSum e M) i = carry (Q q L k) i) := by
+  let q := columnSum d L
+  obtain ⟨f, hf, hr, _⟩ := trace_of_canonical hc k
+  have hm : M = W q L k := (decimalLength_of_canonical _ _ _ he).symm.trans
+    (decimalLength_of_canonical _ _ _ hf)
+  subst M
+  have hd := value_injective e f _ he.2.1 hf.2.1 (he.2.2.2.trans hf.2.2.2.symm)
+  have hs : ∀ i, i < W q L k → columnSum e (W q L k) i = Q q L k i := by
+    intro i hi
+    have hri : columnSum f (W q L k) i = Q q L k i := hr i hi
+    refine Eq.trans ?_ hri
+    change e i + e (W q L k - 1 - i) = f i + f (W q L k - 1 - i)
+    rw [hd i hi, hd _ (by omega)]
+  exact ⟨rfl, hs, carry_congr_upto _ _ _ hs⟩
+
+theorem outer_even {n L : Nat} {d : Nat → Nat} (hc : Canonical n d L)
+    (hp : Palindrome n) : columnSum d L 0 = 2 * d 0 := by
+  have h := palindrome_value_iff d L hc.2.1 (Or.inr hc.2.2.1)
+  rw [hc.2.2.2] at h
+  have hs := h.mp hp 0 hc.1
+  unfold columnSum reflected
+  omega
+
+/-- Sharp terminal obstruction. A positive-length return of the first pair
+sum at maximal growth can end in a palindrome only at length two. -/
+theorem terminal_return {n L k M : Nat} {d e : Nat → Nat} (hc : Canonical n d L)
+    (he : Canonical (orbit n k) e M) (hk : 0 < k) (hw : 2 * L + k ≤ 2 * M)
+    (hr : columnSum d L 0 = columnSum e M 0) (hp : Palindrome (orbit n k)) :
+    let q := columnSum d L
+    k = 2 ∧ M = L+1 ∧ q 0 = 18 ∧ (second q L = 0 ∨ second q L = 9) ∧
+    Trace n q L := by
+  let q := columnSum d L
+  have tr : Trace n q L := trace_of_canonical hc
+  obtain ⟨hlen, hrow, _⟩ := supplied_row hc he
+  change W q L k = M at hlen
+  have ha : q 0 = A q L k := hr.trans (hrow 0 he.1)
+  have heven : q 0 = 2 * e 0 := hr.trans (outer_even he hp)
+  have hu : U (q 0) = U (A q L k) := congrArg U ha
+  have h := head_path q L k (canonical_admissible _ _ _ hc)
+  have hb := h.1
+  have heq : 2 * L + k = 2 * M := by omega
+  rcases h.2 (by omega) with ⟨_,hs⟩ | ⟨_,hshort⟩
+  · have ht : k-1 < k := by omega
+    have hz := (hs (k-1) ht).2
+    have hp' : Palindrome (orbit n (k-1+1)) := by rwa [Nat.sub_add_cancel hk]
+    have hh := hit_at n q L (k-1) tr hp'
+    omega
+  · have hne : q 0 ≠ 9 := by omega
+    unfold life at hshort
+    rw [if_neg hne] at hshort
+    by_cases h18 : q 0 = 18
+    · rw [if_pos h18] at hshort
+      by_cases hs : second q L = 0 ∨ second q L = 9
+      · rw [if_pos hs] at hshort
+        exact ⟨by omega, by omega, h18, hs, tr⟩
+      · rw [if_neg hs] at hshort
+        omega
+    · rw [if_neg h18] at hshort
+      omega
+
+def digs (n i : Nat) : Nat := (n / 10 ^ i) % 10
+
+theorem numeral {n L : Nat} (hp : 0 < L) (hl : 0 < digs n (L-1))
+    (hv : value (digs n) L = n) : Canonical n (digs n) L :=
+  ⟨hp, fun i _ => Nat.le_of_lt_succ (Nat.mod_lt _ (by decide : 0 < 10)), hl, hv⟩
+
+set_option maxRecDepth 10000 in
+theorem sharp_two :
+    Canonical 9099 (digs 9099) 4 ∧
+    Canonical (orbit 9099 2) (digs 99099) 5 ∧
+    columnSum (digs 9099) 4 0 = columnSum (digs 99099) 5 0 ∧
+    2 * 4 + 2 = 2 * 5 ∧ orbit 9099 1 = 19008 ∧ orbit 9099 2 = 99099 ∧
+    ¬ Palindrome 9099 ∧ ¬ Palindrome (orbit 9099 1) ∧ Palindrome (orbit 9099 2) := by
+  have h : orbit 9099 2 = 99099 := by decide +kernel
+  rw [h]
+  exact ⟨numeral (by decide) (by decide) (by decide),
+    numeral (by decide) (by decide) (by decide), by decide +kernel⟩
+
+set_option maxRecDepth 10000 in
+theorem sharp_four :
+    Canonical 900 (digs 900) 3 ∧
+    Canonical (orbit 900 4) (digs 19998) 5 ∧
+    columnSum (digs 900) 3 0 = columnSum (digs 19998) 5 0 ∧
+    2 * 3 + 4 = 2 * 5 ∧ orbit 900 4 = 19998 ∧
+    ¬ Palindrome 900 ∧ Palindrome (orbit 900 1) ∧ Palindrome (orbit 900 3) ∧
+    ¬ Palindrome (orbit 900 4) := by
+  have h : orbit 900 4 = 19998 := by decide +kernel
+  rw [h]
+  exact ⟨numeral (by decide) (by decide) (by decide),
+    numeral (by decide) (by decide) (by decide), by decide +kernel⟩
+
+end P196.HitPhaseWidth

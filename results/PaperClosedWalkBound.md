@@ -1,6 +1,6 @@
 # Exact finite-multigraph closed-walk bound
 
-**LEAN-VERIFIED.** Converts [REPORT_201](../reports/REPORT_201.md) Theorem201.4 and all its stated positivity variants.
+**LEAN-VERIFIED.** Converts [REPORT_201](../reports/certificates/bounded-templates/decidability-paper.md) Theorem201.4 and all its stated positivity variants.
 For E edges and integer weights bounded by D, every qualifying nonempty closed walk has a qualifying walk of length at most ((E+1)*max(1,D))^(E+1).
 The theorem uses the actual finite directed multigraph and Chain relation, retaining parallel edge labels, repeated traversals, the original starting vertex and complete edge support.
 Ordered-list determinant algebra proves Cramer divisibility, the maximal-minor/kernel alternative and the exact factorial/power determinant bounds.

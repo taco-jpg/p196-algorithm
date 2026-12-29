@@ -1,0 +1,472 @@
+import P196.Actual196TwoFourteenOuterOneZeroOriginalNineFifthRestriction
+
+/-!
+Audit the complete selected original G arm before taking further predecessors.
+All original e/k/r/w/D/C cases, actual rows, full maps and ports stay in the
+input. The fifth equations exclude D=1 and D=4, leaving D=0,2,9.
+No original nongrowing alternative or earlier [17,10,9,9] arm is selected
+by this theorem. The D=9 current restriction remains unchanged.
+Three private folded-column helpers are copied exactly from the pending
+OriginalNineFifthRestriction source with zero new mathematical credit.
+Source-only preparation; native execution belongs to Root.
+-/
+namespace Actual196TwoFourteenOuterOneZero
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn Agent124.FastPred
+open Actual196FourteenSourceEighteenZeroReturn
+open Actual196BSecondNongrowingRootOneNongrowingUniqueness
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+private theorem zero_port_sum_lt_ten
+    (u s : Nat) (h : SevenColumn.carry u s = 0) : u+s < 10 := by
+  have hmod := Nat.mod_lt (u+s) (by decide : 0 < 10)
+  have hsplit := Nat.mod_add_div (u+s) 10
+  change (u+s)/10 = 0 at h
+  omega
+
+private theorem nongrowing_fifth_frame
+    (q : Nat → Nat) (K : Nat) (ha : Admissible K q)
+    (hK : 5 ≤ K) (ho : DecimalDigits.carry q K = 0) :
+    DecimalDigits.carry q (K-5) < 2 ∧
+    SevenColumn.carry (q 4) (DecimalDigits.carry q (K-5)) =
+      DecimalDigits.carry q (K-4) ∧
+    nextColumns q K 4 =
+      lowDigit (q 4) (DecimalDigits.carry q 4) +
+      lowDigit (q 4) (DecimalDigits.carry q (K-5)) := by
+  have hi : 4 < K := by omega
+  have hindex : K-1-4 = K-5 := by omega
+  have hbit := DecimalDigits.carry_bounded q K ha.2.2.1 (K-5) (by omega)
+  have htransition := folded_carry_transition q K 4 hi ha.2.2.2.1
+  have hemission := folded_emission_no_overflow q K 4 hi ha.2.2.2.1 ho
+  refine ⟨by omega,?_,?_⟩
+  · unfold SevenColumn.carry
+    rw [← hindex]
+    exact htransition.2.symm
+  · change nextColumns q K 4 =
+      (q 4+DecimalDigits.carry q 4)%10 +
+      (q 4+DecimalDigits.carry q (K-5))%10
+    rw [← hindex]
+    exact hemission
+
+private theorem growing_fifth_frame
+    (q : Nat → Nat) (K : Nat) (ha : Admissible K q)
+    (hK : 5 ≤ K) (ho : DecimalDigits.carry q K = 1) :
+    DecimalDigits.carry q (K-5) < 2 ∧
+    SevenColumn.carry (q 4) (DecimalDigits.carry q (K-5)) =
+      DecimalDigits.carry q (K-4) ∧
+    nextColumns q K 4 =
+      lowDigit (q 4) (DecimalDigits.carry q 4) +
+      lowDigit (q 3) (DecimalDigits.carry q (K-4)) := by
+  have hi : 4 < K := by omega
+  have hindex : K-1-4 = K-5 := by omega
+  have hdelayindex : K-1-3 = K-4 := by omega
+  have hbit := DecimalDigits.carry_bounded q K ha.2.2.1 (K-5) (by omega)
+  have htransition := folded_carry_transition q K 4 hi ha.2.2.2.1
+  have hemission := folded_emission_overflow q K 4 hi ho
+  have hdelay := folded_delay_update q K 3 (by omega) ha.2.2.2.1
+  have hdelay' :
+      extended q K (K-4) =
+        lowDigit (q 3) (DecimalDigits.carry q (K-4)) := by
+    change extended q K (K-4) =
+      (q 3+DecimalDigits.carry q (K-1-3))%10 at hdelay
+    rw [hdelayindex] at hdelay
+    exact hdelay
+  refine ⟨by omega,?_,?_⟩
+  · unfold SevenColumn.carry
+    rw [← hindex]
+    exact htransition.2.symm
+  · rw [hdelay'] at hemission
+    exact hemission
+
+/-- All scalar correlations are retained fields of the existing source
+histories; they are not inferred from a prefix alone. -/
+structure OriginalThirteenFiveRowFrame
+    (t L K J e n k r m w zy D zx C np : Nat)
+    (brow arow zrow yrow xrow prow : Nat → Nat) : Prop where
+  previous : FiveFamilyFifteenTwelveNineZeroContinuationHistory t L e n brow
+  z_previous : FiveFamilySixteenEighteenZeroFurtherHistory (t-2) K e k r m zrow
+  y_previous : FiveFamilyEightNineZeroFurtherHistory (t-3) K w yrow
+  x_previous : FiveFamilyFourFourTenThirteenEarlierHistory (t-4) K D xrow
+  p_previous : ThirteenZeroNineFourRestrictedHistory (t-5) J C prow
+  b_canonical : Canonical (orbit 196 t) brow L
+  a_canonical : Canonical (orbit 196 (t-1)) arow L
+  z_canonical : Canonical (orbit 196 (t-2)) zrow K
+  y_canonical : Canonical (orbit 196 (t-3)) yrow K
+  x_canonical : Canonical (orbit 196 (t-4)) xrow K
+  p_canonical : Canonical (orbit 196 (t-5)) prow J
+  width_eq : K+1 = L
+  p_width_eq : J+1 = K
+  width_lower : 8 ≤ K
+  p_width_lower : 7 ≤ J
+  p_nine_width : C = 9 → 9 ≤ J
+  even_terminal : K = 8 → r = m
+  e_bit : e < 2
+  n_bit : n < 2
+  k_bit : k < 2
+  r_bit : r < 2
+  m_bit : m < 2
+  zy_bit : zy < 2
+  zx_bit : zx < 2
+  np_bit : np < 2
+  w_bound : w < 10
+  D_bound : D < 10
+  C_bound : C < 19
+  e_zero_n : e = 0 → n = 0
+  e_one_k : e = 1 → k = 0
+  e_one_r : e = 1 → r = 1
+  terminal_m : 4+5*k-3*e = 9 → r = 0 → m = 0
+  y_value : 4+5*k-3*e+9*r = 2*w+zy
+  y_last_port : SevenColumn.carry w zy = 0
+  y_cases :
+    (e = 0 ∧ k = 0 ∧ w = 2+4*r ∧ zy = r) ∨
+    (e = 0 ∧ k = 1 ∧ w = 4+5*r ∧ zy = 1-r) ∨
+    (e = 1 ∧ k = 0 ∧ r = 1 ∧ w = 5 ∧ zy = 0)
+  x_value : w = lowDigit D 1 + lowDigit D zx
+  x_last_port : SevenColumn.carry D zx = 0
+  x_cases :
+    (w = 9 ∧ (D = 4 ∨ D = 9) ∧ zx = 0) ∨
+    (w < 9 ∧ D < 5 ∧ w = 2*D+1+zx)
+  p_value : D = C%10
+  p_cases : (D = 9 ∧ C = 9 ∧ np = 1) ∨ (D < 9 ∧ C = 10+D)
+  b_prefix : wordPrefix (columnSum brow L) 4 = [15,12,9,9-5*e]
+  a_prefix : wordPrefix (columnSum arow L) 4 = [7,16,9,4+5*k-3*e]
+  z_prefix : wordPrefix (columnSum zrow K) 4 = [16,18,0,4+5*k-3*e+9*r]
+  y_prefix : wordPrefix (columnSum yrow K) 4 = [8,9,0,w]
+  x_prefix : wordPrefix (columnSum xrow K) 4 = [4,4,10,D]
+  p_prefix : wordPrefix (columnSum prow J) 4 = [13,0,9,C]
+  x_width : nextWidth (columnSum xrow K) K = K
+  x_columns : ∀ i, i < K →
+    nextColumns (columnSum xrow K) K i = columnSum yrow K i
+  x_mode : DecimalDigits.carry (columnSum xrow K) K = 0
+  y_width : nextWidth (columnSum yrow K) K = K
+  y_columns : ∀ i, i < K →
+    nextColumns (columnSum yrow K) K i = columnSum zrow K i
+  y_mode : DecimalDigits.carry (columnSum yrow K) K = 0
+  z_width : nextWidth (columnSum zrow K) K = L
+  z_columns : ∀ i, i < L →
+    nextColumns (columnSum zrow K) K i = columnSum arow L i
+  z_mode : DecimalDigits.carry (columnSum zrow K) K = 1
+  a_width : nextWidth (columnSum arow L) L = L
+  a_columns : ∀ i, i < L →
+    nextColumns (columnSum arow L) L i = columnSum brow L i
+  a_mode : DecimalDigits.carry (columnSum arow L) L = 0
+  p_width : nextWidth (columnSum prow J) J = K
+  p_columns : ∀ i, i < K →
+    nextColumns (columnSum prow J) J i = columnSum xrow K i
+  p_mode : DecimalDigits.carry (columnSum prow J) J = 1
+  x_ports : NineSixteenContinuationPorts (columnSum xrow K) K
+    0 0 1 (SevenColumn.carry D 1) 0 1 0 zx
+  y_ports : NineSixteenContinuationPorts (columnSum yrow K) K 0 0 0 0 0 0 0 zy
+  z_ports : NineSixteenContinuationPorts (columnSum zrow K) K 1 1 0 r 1 0 r m
+  a_ports : NineSixteenContinuationPorts (columnSum arow L) L 0 1 1 k 1 0 0 e
+  b_ports : NineSixteenContinuationPorts (columnSum brow L) L 1 1 1 (1-e) 1 0 0 n
+  p_ports : NineSixteenContinuationPorts (columnSum prow J) J
+    1 0 0 (SevenColumn.carry C 0) 0 1 1 np
+
+private def CoupledOriginalFifths
+    (D C e k r m n np zx zy x y z a b p : Nat) : Prop :=
+  x < 19 ∧ y < 19 ∧ z < 19 ∧ a < 19 ∧ b < 19 ∧ p < 19 ∧
+    ∃ alpha beta gamma delta epsilon pi,
+      alpha < 2 ∧ beta < 2 ∧ gamma < 2 ∧ delta < 2 ∧ epsilon < 2 ∧ pi < 2 ∧
+      SevenColumn.carry x alpha = zx ∧
+      SevenColumn.carry y beta = zy ∧
+      SevenColumn.carry z gamma = m ∧
+      SevenColumn.carry a delta = e ∧
+      SevenColumn.carry b epsilon = n ∧
+      SevenColumn.carry p pi = np ∧
+      y = lowDigit x (SevenColumn.carry D 1) + lowDigit x alpha ∧
+      z = lowDigit y 0 + lowDigit y beta ∧
+      a = lowDigit z r + lowDigit (4+5*k-3*e+9*r) m ∧
+      b = lowDigit a k + lowDigit a delta ∧
+      x = lowDigit p (SevenColumn.carry C 0) + lowDigit C np
+
+private theorem coupled_original_fifths_of_frame
+    (t L K J e n k r m w zy D zx C np : Nat)
+    (brow arow zrow yrow xrow prow : Nat → Nat)
+    (frame : OriginalThirteenFiveRowFrame
+      t L K J e n k r m w zy D zx C np brow arow zrow yrow xrow prow) :
+    CoupledOriginalFifths D C e k r m n np zx zy
+      (columnSum xrow K 4) (columnSum yrow K 4) (columnSum zrow K 4)
+      (columnSum arow L 4) (columnSum brow L 4) (columnSum prow J 4) := by
+  have hK := frame.width_lower
+  have hKL := frame.width_eq
+  have hJK := frame.p_width_eq
+  have hax := canonical_admissible _ _ _ frame.x_canonical
+  have hay := canonical_admissible _ _ _ frame.y_canonical
+  have haz := canonical_admissible _ _ _ frame.z_canonical
+  have haa := canonical_admissible _ _ _ frame.a_canonical
+  have hab := canonical_admissible _ _ _ frame.b_canonical
+  have hap := canonical_admissible _ _ _ frame.p_canonical
+  obtain ⟨halpha,hxport,hxy⟩ := nongrowing_fifth_frame
+    (columnSum xrow K) K hax (by omega) frame.x_mode
+  obtain ⟨hbeta,hyport,hyz⟩ := nongrowing_fifth_frame
+    (columnSum yrow K) K hay (by omega) frame.y_mode
+  obtain ⟨hgamma,hzport,hza⟩ := growing_fifth_frame
+    (columnSum zrow K) K haz (by omega) frame.z_mode
+  obtain ⟨hdelta,haport,havalue⟩ := nongrowing_fifth_frame
+    (columnSum arow L) L haa (by omega) frame.a_mode
+  obtain ⟨hpi,hpport,hpx⟩ := growing_fifth_frame
+    (columnSum prow J) J hap (by omega) frame.p_mode
+  obtain ⟨_xl1,_xl2,_xl3,hxl,_xr1,_xr2,_xr3,hxu,_xlink⟩ := frame.x_ports
+  obtain ⟨_yl1,_yl2,_yl3,hyl,_yr1,_yr2,_yr3,hyu,_ylink⟩ := frame.y_ports
+  obtain ⟨_zl1,_zl2,_zl3,hzl,_zr1,_zr2,_zr3,hzu,_zlink⟩ := frame.z_ports
+  obtain ⟨_al1,_al2,_al3,hal,_ar1,_ar2,_ar3,hau,_alink⟩ := frame.a_ports
+  obtain ⟨_bl1,_bl2,_bl3,_bl4,_br1,_br2,_br3,hbu,_blink⟩ := frame.b_ports
+  obtain ⟨_pl1,_pl2,_pl3,hpl,_pr1,_pr2,_pr3,hpu,_plink⟩ := frame.p_ports
+  have hz3 := congrArg (fun s : List Nat => s.getD 3 0) frame.z_prefix
+  change columnSum zrow K 3 = 4+5*k-3*e+9*r at hz3
+  have hp3 := congrArg (fun s : List Nat => s.getD 3 0) frame.p_prefix
+  change columnSum prow J 3 = C at hp3
+  rw [hxu] at hxport
+  rw [hyu] at hyport
+  rw [hzu] at hzport
+  rw [hau] at haport
+  rw [hpu] at hpport
+  rw [frame.x_columns 4 (by omega),hxl] at hxy
+  rw [frame.y_columns 4 (by omega),hyl] at hyz
+  rw [frame.z_columns 4 (by omega),hzl,hz3,hzu] at hza
+  rw [frame.a_columns 4 (by omega),hal] at havalue
+  rw [frame.p_columns 4 (by omega),hpl,hp3,hpu] at hpx
+  have hepsilon : DecimalDigits.carry (columnSum brow L) (L-5) < 2 := by
+    have hbit := DecimalDigits.carry_bounded (columnSum brow L) L hab.2.2.1
+      (L-5) (by omega)
+    omega
+  have hbtransition := folded_carry_transition (columnSum brow L) L 4
+    (by omega) hab.2.2.2.1
+  have hindex : L-1-4 = L-5 := by omega
+  have hbport : SevenColumn.carry (columnSum brow L 4)
+      (DecimalDigits.carry (columnSum brow L) (L-5)) = n := by
+    have hreverse := hbtransition.2.symm
+    rw [hindex,hbu] at hreverse
+    exact hreverse
+  have hxbound : columnSum xrow K 4 < 19 := by
+    have h := hax.2.2.1 4 (by omega)
+    omega
+  have hybound : columnSum yrow K 4 < 19 := by
+    have h := hay.2.2.1 4 (by omega)
+    omega
+  have hzbound : columnSum zrow K 4 < 19 := by
+    have h := haz.2.2.1 4 (by omega)
+    omega
+  have habound : columnSum arow L 4 < 19 := by
+    have h := haa.2.2.1 4 (by omega)
+    omega
+  have hbbound : columnSum brow L 4 < 19 := by
+    have h := hab.2.2.1 4 (by omega)
+    omega
+  have hpbound : columnSum prow J 4 < 19 := by
+    have h := hap.2.2.1 4 (by omega)
+    omega
+  exact ⟨hxbound,hybound,hzbound,habound,hbbound,hpbound,
+    DecimalDigits.carry (columnSum xrow K) (K-5),
+    DecimalDigits.carry (columnSum yrow K) (K-5),
+    DecimalDigits.carry (columnSum zrow K) (K-5),
+    DecimalDigits.carry (columnSum arow L) (L-5),
+    DecimalDigits.carry (columnSum brow L) (L-5),
+    DecimalDigits.carry (columnSum prow J) (J-5),
+    halpha,hbeta,hgamma,hdelta,hepsilon,hpi,
+    hxport,hyport,hzport,haport,hbport,hpport,hxy,hyz,hza,havalue,hpx⟩
+
+private theorem original_D_one_scalar_impossible
+    (np x y z a b p : Nat) (hnp : np < 2)
+    (h : CoupledOriginalFifths 1 11 0 1 0 0 0 np 1 1 x y z a b p) :
+    False := by
+  obtain ⟨hx,hy,_hz,_ha,_hb,_hp,alpha,beta,gamma,delta,_epsilon,_pi,
+    halpha,hbeta,_hgamma,_hdelta,_hepsilon,_hpi,
+    hxport,hyport,hzport,haport,_hbport,_hpport,hxy,hyz,hza,_hab,hpx⟩ := h
+  change y = lowDigit x 0 + lowDigit x alpha at hxy
+  change a = lowDigit z 0 + 9 at hza
+  change x = lowDigit p 1 + lowDigit 11 np at hpx
+  have hzsum := zero_port_sum_lt_ten z gamma hzport
+  have hasum := zero_port_sum_lt_ten a delta haport
+  have hzlow : lowDigit z 0 = z := by
+    change (z+0)%10 = z
+    rw [Nat.add_zero]
+    exact Nat.mod_eq_of_lt (by omega : z < 10)
+  rw [hzlow] at hza
+  have hz0 : z = 0 := by omega
+  change (y+beta)/10 = 1 at hyport
+  have hysplit := Nat.mod_add_div y 10
+  have hybsplit := Nat.mod_add_div (y+beta) 10
+  change z = (y+0)%10 + (y+beta)%10 at hyz
+  simp only [Nat.add_zero] at hyz
+  have hy10 : y = 10 := by omega
+  change (x+alpha)/10 = 1 at hxport
+  have hxsplit := Nat.mod_add_div x 10
+  have hxasplit := Nat.mod_add_div (x+alpha) 10
+  have hxmod := Nat.mod_lt x (by decide : 0 < 10)
+  change y = (x+0)%10 + (x+alpha)%10 at hxy
+  simp only [Nat.add_zero] at hxy
+  have hx15 : x = 15 := by omega
+  have hpmod : lowDigit p 1 < 10 := Nat.mod_lt (p+1) (by decide)
+  have hdelay : lowDigit 11 np = 1+np := by
+    have hcases : np = 0 ∨ np = 1 := by omega
+    rcases hcases with rfl | rfl <;> rfl
+  rw [hdelay] at hpx
+  omega
+
+private theorem original_D_four_scalar_impossible
+    (m np x y z a b p : Nat) (hm : m < 2) (hnp : np < 2)
+    (h : CoupledOriginalFifths 4 14 0 1 1 m 0 np 0 0 x y z a b p) :
+    False := by
+  obtain ⟨_hx,_hy,hz,_ha,_hb,_hp,alpha,beta,gamma,delta,epsilon,_pi,
+    _halpha,_hbeta,_hgamma,_hdelta,_hepsilon,_hpi,
+    hxport,hyport,hzport,haport,hbport,_hpport,hxy,hyz,hza,hab,hpx⟩ := h
+  change y = lowDigit x 0 + lowDigit x alpha at hxy
+  change a = lowDigit z 1 + lowDigit 18 m at hza
+  change x = lowDigit p 1 + lowDigit 14 np at hpx
+  have hxsum := zero_port_sum_lt_ten x alpha hxport
+  have hysum := zero_port_sum_lt_ten y beta hyport
+  have hasum := zero_port_sum_lt_ten a delta haport
+  have hbsum := zero_port_sum_lt_ten b epsilon hbport
+  have hxl : lowDigit x 0 = x := by
+    change (x+0)%10 = x
+    rw [Nat.add_zero]
+    exact Nat.mod_eq_of_lt (by omega : x < 10)
+  have hxal : lowDigit x alpha = x+alpha := Nat.mod_eq_of_lt hxsum
+  have hyl : lowDigit y 0 = y := by
+    change (y+0)%10 = y
+    rw [Nat.add_zero]
+    exact Nat.mod_eq_of_lt (by omega : y < 10)
+  have hybl : lowDigit y beta = y+beta := Nat.mod_eq_of_lt hysum
+  have hadl : lowDigit a delta = a+delta := Nat.mod_eq_of_lt hasum
+  rw [hxl,hxal] at hxy
+  rw [hyl,hybl] at hyz
+  rw [hadl] at hab
+  have h18 : lowDigit 18 m = 8+m := by
+    have hcases : m = 0 ∨ m = 1 := by omega
+    rcases hcases with rfl | rfl <;> rfl
+  rw [h18] at hza
+  have ha9 : a = 9 := by
+    have ha8 : 8 ≤ a := by omega
+    by_cases haeq : a = 8
+    · have hlow : lowDigit a 1 = 9 := by
+        simp only [haeq,SevenColumn.lowDigit,Nat.reduceAdd,Nat.reduceMod]
+      rw [hlow] at hab
+      omega
+    · omega
+  have hz9 : z ≤ 9 := by
+    have hcases : m = 0 ∨ m = 1 := by omega
+    rcases hcases with hm0 | hm1
+    · have hzero : SevenColumn.carry z gamma = 0 := hzport.trans hm0
+      have hsum := zero_port_sum_lt_ten z gamma hzero
+      omega
+    · have hresidue : (z+1)%10 = 0 := by
+        change a = (z+1)%10 + (8+m) at hza
+        omega
+      have hsplit := Nat.mod_add_div (z+1) 10
+      omega
+  have hx2 : x ≤ 2 := by omega
+  have hdelay : lowDigit 14 np = 4+np := by
+    have hcases : np = 0 ∨ np = 1 := by omega
+    rcases hcases with rfl | rfl <;> rfl
+  rw [hdelay] at hpx
+  omega
+
+private theorem original_D_one_history_impossible
+    (t L K J e n k r m w zy D zx C np : Nat)
+    (brow arow zrow yrow xrow prow : Nat → Nat)
+    (frame : OriginalThirteenFiveRowFrame
+      t L K J e n k r m w zy D zx C np brow arow zrow yrow xrow prow)
+    (hD : D = 1) : False := by
+  have hrbit := frame.r_bit
+  have hzxbit := frame.zx_bit
+  have hw : w = 3+zx := by
+    rcases frame.x_cases with hcase | hcase
+    · rcases hcase.2.1 with hfour | hnine <;> omega
+    · omega
+  have hc : C = 11 := by
+    rcases frame.p_cases with hcase | hcase <;> omega
+  have hcorr : e = 0 ∧ k = 1 ∧ r = 0 ∧ zy = 1 ∧ zx = 1 := by
+    rcases frame.y_cases with hcase | hcase | hcase
+    · omega
+    · obtain ⟨he,hk,hwy,hzy⟩ := hcase
+      have hr : r = 0 := by omega
+      exact ⟨he,hk,hr,by omega,by omega⟩
+    · omega
+  obtain ⟨he,hk,hr,hzy,hzx⟩ := hcorr
+  have hn := frame.e_zero_n he
+  have hbase : 4+5*k-3*e = 9 := by omega
+  have hm := frame.terminal_m hbase hr
+  have hdata := coupled_original_fifths_of_frame
+    t L K J e n k r m w zy D zx C np brow arow zrow yrow xrow prow frame
+  have hspecial : CoupledOriginalFifths 1 11 0 1 0 0 0 np 1 1
+      (columnSum xrow K 4) (columnSum yrow K 4) (columnSum zrow K 4)
+      (columnSum arow L 4) (columnSum brow L 4) (columnSum prow J 4) := by
+    simpa only [hD,hc,he,hk,hr,hm,hn,hzy,hzx] using hdata
+  exact original_D_one_scalar_impossible np
+    (columnSum xrow K 4) (columnSum yrow K 4) (columnSum zrow K 4)
+    (columnSum arow L 4) (columnSum brow L 4) (columnSum prow J 4)
+    frame.np_bit hspecial
+
+private theorem original_D_four_history_impossible
+    (t L K J e n k r m w zy D zx C np : Nat)
+    (brow arow zrow yrow xrow prow : Nat → Nat)
+    (frame : OriginalThirteenFiveRowFrame
+      t L K J e n k r m w zy D zx C np brow arow zrow yrow xrow prow)
+    (hD : D = 4) : False := by
+  have hrbit := frame.r_bit
+  have hzxbit := frame.zx_bit
+  have hw : w = 9 ∧ zx = 0 := by
+    rcases frame.x_cases with hcase | hcase
+    · exact ⟨hcase.1,hcase.2.2⟩
+    · omega
+  have hc : C = 14 := by
+    rcases frame.p_cases with hcase | hcase <;> omega
+  have hcorr : e = 0 ∧ k = 1 ∧ r = 1 ∧ zy = 0 := by
+    rcases frame.y_cases with hcase | hcase | hcase
+    · omega
+    · obtain ⟨he,hk,hwy,hzy⟩ := hcase
+      have hr : r = 1 := by omega
+      exact ⟨he,hk,hr,by omega⟩
+    · omega
+  obtain ⟨he,hk,hr,hzy⟩ := hcorr
+  have hn := frame.e_zero_n he
+  have hdata := coupled_original_fifths_of_frame
+    t L K J e n k r m w zy D zx C np brow arow zrow yrow xrow prow frame
+  have hspecial : CoupledOriginalFifths 4 14 0 1 1 m 0 np 0 0
+      (columnSum xrow K 4) (columnSum yrow K 4) (columnSum zrow K 4)
+      (columnSum arow L 4) (columnSum brow L 4) (columnSum prow J 4) := by
+    simpa only [hD,hc,he,hk,hr,hn,hzy,hw.2] using hdata
+  exact original_D_four_scalar_impossible m np
+    (columnSum xrow K 4) (columnSum yrow K 4) (columnSum zrow K 4)
+    (columnSum arow L 4) (columnSum brow L 4) (columnSum prow J 4)
+    frame.m_bit frame.np_bit hspecial
+
+theorem original_thirteen_growing_fourth_values
+    (t L K J e n k r m w zy D zx C np : Nat)
+    (brow arow zrow yrow xrow prow : Nat → Nat)
+    (frame : OriginalThirteenFiveRowFrame
+      t L K J e n k r m w zy D zx C np brow arow zrow yrow xrow prow) :
+    (D = 0 ∧ C = 10) ∨ (D = 2 ∧ C = 12) ∨
+      (D = 9 ∧ C = 9 ∧ np = 1) := by
+  have hDnotone : D ≠ 1 := by
+    intro hD
+    exact original_D_one_history_impossible
+      t L K J e n k r m w zy D zx C np brow arow zrow yrow xrow prow frame hD
+  have hDnotfour : D ≠ 4 := by
+    intro hD
+    exact original_D_four_history_impossible
+      t L K J e n k r m w zy D zx C np brow arow zrow yrow xrow prow frame hD
+  have hrbit := frame.r_bit
+  have hzxbit := frame.zx_bit
+  have hvalues : D = 0 ∨ D = 2 ∨ D = 9 := by
+    rcases frame.x_cases with hcase | hcase
+    · rcases hcase.2.1 with hfour | hnine <;> omega
+    · rcases frame.y_cases with hy | hy | hy <;> omega
+  rcases frame.p_cases with hcase | hcase
+  · exact Or.inr (Or.inr hcase)
+  · rcases hvalues with hzero | htwo | hnine
+    · exact Or.inl ⟨hzero,by omega⟩
+    · exact Or.inr (Or.inl ⟨htwo,by omega⟩)
+    · omega
+
+#print axioms original_thirteen_growing_fourth_values
+
+end Actual196TwoFourteenOuterOneZero

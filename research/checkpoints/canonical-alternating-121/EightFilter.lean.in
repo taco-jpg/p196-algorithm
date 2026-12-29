@@ -1,0 +1,94 @@
+import TwoDepths
+import OddMoment
+import P196.Direct196Overflow.BinaryFrontier
+
+/-!
+The only observations in the filter are the nine widths ending at
+the current row, the eight previous signed carry sums, and the four
+previous first moments modulo eleven. No digit of the current input is
+read by the filter. A failed test eliminates the exceptional branch.
+-/
+namespace Canonical121
+open Lychrel196 DecimalDigits FoldedDecimal
+open P196.Direct196Overflow P196.Direct196Overflow.CarryPartition
+
+def tailAlt (W : Nat → Nat) (K : Nat → Int) : Int :=
+  oddCell (fun i => W (2+i)) (fun i => K (2+i)) 6
+
+theorem actual196_tail_alt (s : Nat) (hs : 2 ≤ s)
+    {D : Nat → Nat → Nat} {W : Nat → Nat} {K : Nat → Int}
+    (ht : Track (orbit 196 s) 8 D W K) : alt (D 8) (W 8) = tailAlt W K := by
+  have hw : Window (orbit 196 (s+2)) (fun i => W (2+i)) (fun i => K (2+i)) := by
+    intro i hi
+    refine ⟨D (2+i),?_,ht.2 (2+i) (by omega)⟩
+    rw [← LychrelCertificates.orbit_add, Nat.add_assoc, LychrelCertificates.orbit_add]
+    exact ht.1 _ (by omega)
+  have he := ht.1 8 (by decide)
+  rw [← LychrelCertificates.orbit_add] at he
+  have hd : Canonical (orbit 196 (s+2+6)) (D 8) (W 8) := he
+  exact (actual196_memory (s+2) (by omega) _ _ hw _ _ hd).1
+
+/-- This test uses both width parities. A passing test is necessary
+for the 0/11 alternative. No sufficiency is claimed. -/
+def EightTest (W : Nat → Nat) (K U : Nat → Int) : Prop :=
+  W 7 = W 8 ∧ W 0 + 1 < W 7 ∧ W 4 < W 7 ∧
+  if W 7 % 2 = 0 then K 7 = 0 ∧ decode W K 0 7 % 121 = 0
+  else decodeHigh W K U 4 8 % 1331 = oddTarget (W 7) (tailAlt W K) % 1331
+
+theorem actual196_exceptional_eight (s : Nat) (hs : 2 ≤ s)
+    {D : Nat → Nat → Nat} {W : Nat → Nat} {K U : Nat → Int}
+    (ht : Track (orbit 196 s) 8 D W K) (hu : tailMoments D W U 4 8)
+    (hex : columnSum (D 8) (W 8) 0 = 11 ∧
+      ∀ i < W 8, columnSum (D 8) (W 8) i = 0 ∨ columnSum (D 8) (W 8) i = 11) :
+    EightTest W K U := by
+  have hp := ht.1 7 (by decide)
+  have hd := ht.1 8 (by decide)
+  obtain ⟨hn,hw⟩ := BinaryCore.previous_zero _ _ _ _ _ hp hd hex.1
+  have ha := actual196_tail_alt s hs ht
+  rw [← hw] at hd hex ha
+  rw [← LychrelCertificates.orbit_add] at hd hp
+  have ho := ((overflow_palindrome_iff _ _ hd.1 hd.2.1).mpr hex).1
+  have hpal := (step_palindrome_iff_overflow _ _ hd.1 hd.2.1 hd.2.2.1 ho).mpr hex
+  rw [hd.2.2.2] at hpal
+  have hpr := actual196_profile (s+8) (W 7) (D 7) (D 8) (by omega) hp hd hn ho hpal
+  have hh := (head_boundary _ _ _ hpr).2.2.2.2
+  have ht7 : Track (orbit 196 s) 7 D W K :=
+    ⟨fun i hi => ht.1 i (by omega),fun i hi => ht.2 i (by omega)⟩
+  have hu7 : tailMoments D W U 4 7 := fun i hi hj => hu i hi (by omega)
+  obtain ⟨h0,h4,_⟩ := actual196_moments s 7 4 hs ht7 hu7 (by decide)
+    (by rw [hh]; decide) (by rw [hh]; decide)
+  refine ⟨hw,h0,h4,?_⟩
+  by_cases he : W 7 % 2 = 0
+  · rw [if_pos he]
+    have hz := profile_even_zero _ _ _ hpr he
+    rw [ht.2 7 (by decide)] at hz
+    have heven := (actual196_even_obstruction (s+8) (W 7) (D 7) (D 8)
+      (by omega) hp hd hn ho hpal he).1
+    have heq := (actual196_adaptive s 7 hs D W K ht7 (by rw [hh]; decide)).2
+    rw [show 7+1 = 8 by rfl] at heq
+    have hdiv := Nat.mod_eq_zero_of_dvd heven
+    exact ⟨hz,by omega⟩
+  · rw [if_neg he]
+    have hr := odd_mask_target hd he hex.2
+    rw [ha] at hr
+    have hn' : 11 ∣ step (orbit 196 s) := by
+      have hk := AstraModular.orbit_preserves_dvd11 (orbit 196 3) (s-2) (by decide)
+      rw [← LychrelCertificates.orbit_add, show 3+(s-2) = s+1 by omega] at hk
+      exact hk
+    have hv := (prefix_precision ht hn' hu (by decide) 8 (by decide)).2.2
+      (by omega) (by omega)
+    rw [← LychrelCertificates.orbit_add] at hv
+    exact hv.symm.trans hr
+
+theorem actual196_reject_eight (s : Nat) (hs : 2 ≤ s)
+    {D : Nat → Nat → Nat} {W : Nat → Nat} {K U : Nat → Int}
+    (ht : Track (orbit 196 s) 8 D W K) (hu : tailMoments D W U 4 8)
+    (hf : ¬ EightTest W K U) :
+    Palindrome (orbit 196 (s+9)) ↔ ∀ i < W 8, columnSum (D 8) (W 8) i ≤ 9 := by
+  have hd := ht.1 8 (by decide)
+  rw [← LychrelCertificates.orbit_add] at hd
+  have hp := step_palindrome_iff _ _ hd.1 hd.2.1 hd.2.2.1
+  rw [hd.2.2.2] at hp
+  exact hp.trans (or_iff_left (fun hex => hf (actual196_exceptional_eight s hs ht hu hex)))
+
+end Canonical121

@@ -1,0 +1,70 @@
+import CarryMemory
+
+/-!
+Two distinct positive seeds isolate the necessity of measuring the first
+signed carry sum in a general six-row decoder, even with exact widths.
+The seeds matching time 8 modulo 99 need not be on the 196 orbit.
+-/
+namespace Canonical121
+open DecimalDigits Lychrel196
+
+def sampleWidths (i : Nat) : Nat := if i = 0 then 7 else 8
+
+def sampleK (a : Int) (i : Nat) : Int := if i = 0 then a else 0
+
+private def tab (n i : Nat) : Nat := n / 10 ^ i % 10
+
+private theorem by_tab {n L : Nat} {b : Int}
+    (hl : 0 < L) (hp : 0 < tab n (L-1)) (hv : value (tab n) L = n)
+    (hk : signedCarries (columnSum (tab n) L) L = b) :
+    ∃ d, Canonical n d L ∧ signedCarries (columnSum d L) L = b := by
+  refine ⟨tab n, ⟨hl,?_,hp,hv⟩,hk⟩
+  intro i _
+  exact Nat.le_of_lt_succ (Nat.mod_lt _ (by decide : 0 < 10))
+
+set_option maxRecDepth 12000
+set_option maxHeartbeats 2500000
+
+theorem sample_left : Window 1004509 sampleWidths (sampleK 2) := by
+  intro i hi
+  have h : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 := by omega
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl <;> apply by_tab <;> decide
+
+theorem sample_right : Window 1005499 sampleWidths (sampleK 0) := by
+  intro i hi
+  have h : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 := by omega
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl <;> apply by_tab <;> decide
+
+theorem same_phase_distinct_ends :
+    11 ∣ 1004509 ∧ 11 ∣ 1005499 ∧
+    1004509 % 99 = orbit 196 8 % 99 ∧ 1005499 % 99 = orbit 196 8 % 99 ∧
+    (∀ i < 7, ¬Palindrome (orbit 1004509 i) ∧ ¬Palindrome (orbit 1005499 i)) ∧
+    orbit 1004509 6 % 121 = 99 ∧ orbit 1005499 6 % 121 = 0 := by
+  refine ⟨by decide,by decide,by decide,by decide,?_,by decide,by decide⟩
+  intro i hi
+  exact ⟨noPalindromeFor_sound 7 1004509 (by decide) i hi,
+    noPalindromeFor_sound 7 1005499 (by decide) i hi⟩
+
+/-- No function of the mod-99 phase, all six input widths and all signed
+sums except the first can decode divisibility by 121 for these general
+positive seeds, even under the additional no-palindrome-through-six guard. -/
+theorem cannot_drop_first :
+    ¬ ∃ f : (Nat → Nat) → (Nat → Int) → Nat → Prop,
+      ∀ n W K, 0 < n → 11 ∣ n → Window n W K →
+        (∀ i < 7, ¬Palindrome (orbit n i)) →
+        (f W (fun i => K (i+1)) (n%99) ↔ 121 ∣ orbit n 6) := by
+  rintro ⟨f,hf⟩
+  obtain ⟨h₁,h₂,e₁,e₂,guard,ha,hb⟩ := same_phase_distinct_ends
+  have a := hf 1004509 _ _ (by decide) h₁ sample_left (fun i hi => (guard i hi).1)
+  have b := hf 1005499 _ _ (by decide) h₂ sample_right (fun i hi => (guard i hi).2)
+  have he : (fun i => sampleK 2 (i+1)) = (fun i => sampleK 0 (i+1)) := by
+    funext i
+    simp [sampleK]
+  rw [he, e₁] at a
+  rw [e₂] at b
+  have hd := a.mp (b.mpr (Nat.dvd_of_mod_eq_zero hb))
+  have hz := Nat.mod_eq_zero_of_dvd hd
+  omega
+
+end Canonical121
+

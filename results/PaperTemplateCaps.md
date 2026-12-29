@@ -1,5 +1,5 @@
 # Empty templates and fixed maximal-run caps
-**LEAN-VERIFIED.** Converts [REPORT_201](../reports/REPORT_201.md) Theorems 201.5a and 201.8.
+**LEAN-VERIFIED.** Converts [REPORT_201](../reports/certificates/bounded-templates/decidability-paper.md) Theorems 201.5a and 201.8.
 For all 16 allowed phases and every trim, an all-empty finite-block state cannot return to another all-empty state.
 Every certificate accepted by the unchanged original checker therefore has a nonempty B, A or C at some phase, for every period and threshold.
 The cap uses the unique actual maximal-run decomposition and retains every run symbol while replacing its length by min(length,K).

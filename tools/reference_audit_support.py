@@ -207,6 +207,9 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     _destination_parser, _heading_parser, _prose_parser = destination_parser, heading_parser, prose_parser
     _html_parser = html_parser
     _bare_url_parser = bare_url_parser
+    from source_coverage import document_moves
+    moves = document_moves(ROOT)
+    former = {new: old for old, new in moves.items()}
     files = tracked_and_new()
     # Use the Git inventory for path membership. Repeated filesystem stat/resolve
     # calls made whole-tree audits needlessly slow on remote workspaces.
@@ -322,6 +325,16 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             records.append(row)
             return
         existing = next((p for p in normalized if p in known_paths), None)
+        if existing is None and kind == "source-path" and live_repo_path is None:
+            # Frozen prose can quote a pre-migration filename. A clickable
+            # link must still resolve as written, including on GitHub.
+            for candidate in normalized:
+                if candidate.is_relative_to(ROOT):
+                    current = moves.get(candidate.relative_to(ROOT).as_posix())
+                    if current and ROOT / current in known_files:
+                        existing = ROOT / current
+                        row["historical_path"] = candidate.relative_to(ROOT).as_posix()
+                        break
         if existing is not None:
             try:
                 row["resolved"] = existing.relative_to(ROOT).as_posix()
@@ -348,8 +361,11 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             row.update(status="archive-member", resolved=sorted(set(archive_members[pathpart])), detail="Path is relative to an unpacked release, not the repository root.")
         elif kind == "source-path" and source == "ARCHIVE.md":
             row.update(status="historical-git-path", detail="Historical branch or archived path; see the tag/branch mapping in ARCHIVE.md. Remote tag existence is not checked here.")
-        elif (key := f"{source}::{target}") in dispositions:
-            disposition = dispositions[key]
+        elif (key := f"{former.get(source, source)}::{target}") in dispositions:
+            disposition = dict(dispositions[key])
+            if "resolved_path" in disposition:
+                original = disposition["resolved_path"]
+                disposition["resolved_path"] = moves.get(original, original)
             if disposition["disposition"] == "historical_output_not_committed":
                 row.update(status="documented-unavailable", disposition_id=disposition["id"], detail=disposition["explanation"])
             elif disposition["disposition"] == "conditional_generated_output":

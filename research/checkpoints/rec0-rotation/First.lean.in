@@ -1,0 +1,100 @@
+import Fixed
+
+/-! Retain exactly one starting point of a genuine three-cycle.
+A sentinel digit makes the ranking injective even on variable lengths. -/
+namespace Rec0Rotation
+open Agent120.Neutral LatticeBand P8UniversalPump
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4000
+set_option maxHeartbeats 350000
+
+def rank (C : List Nat) := val 20 (C ++ [19])
+
+theorem rank_decode {C : List Nat} (hb : Bounded C) : digits 20 (rank C) = C ++ [19] := by
+  apply digits_val 20 (by decide)
+  constructor
+  · intro x hx
+    rcases List.mem_append.mp hx with hx | hx
+    · have := hb x hx
+      omega
+    · simp only [List.mem_singleton] at hx
+      omega
+  · simp [List.getLast?_append]
+
+theorem rank_injective {C D : List Nat} (hc : Bounded C) (hd : Bounded D)
+    (he : rank C = rank D) : C = D := by
+  have hh := congrArg (digits 20) he
+  rw [rank_decode hc,rank_decode hd] at hh
+  exact List.append_cancel_right hh
+
+def firstB (C : List Nat) : Bool :=
+  decide (rank C < rank (sweep C 10).1 ∧ rank C < rank (sweep C 20).1) && trial C
+
+theorem firstB_three {C D E : List Nat} (h : Three C D E) :
+    firstB C = true ↔ rank C < rank D ∧ rank C < rank E := by
+  have h10 : sweep C 10 = (D,true) := h.1
+  have h20 : sweep C 20 = (E,true) :=
+    (sweep_restart (a:=10) (by decide) h10 10).trans h.2.1
+  have ht := (trial_split C).mpr (Or.inr ⟨D,E,h⟩)
+  simp only [firstB,Bool.and_eq_true,decide_eq_true_eq,ht,h10,h20,and_true]
+
+theorem firstB_sound {C : List Nat} (ht : firstB C = true) :
+    ∃ D E, Three C D E := by
+  rw [firstB,Bool.and_eq_true,decide_eq_true_eq] at ht
+  rcases (trial_split C).mp ht.2 with h | h
+  · have h10 : sweep C 10 = (C,true) := h
+    have he := ht.1.1
+    rw [h10] at he
+    exact False.elim ((Nat.lt_irrefl _) he)
+  · exact h
+
+theorem three_rotate {C D E : List Nat} (h : Three C D E) : Three D E C := by
+  obtain ⟨hd,he,hc,hcd,hde,hec⟩ := h
+  exact ⟨he,hc,hd,hde,hec,hcd⟩
+
+theorem firstB_unique {C D E : List Nat} (h : Three C D E) (hc : firstB C = true) :
+    firstB D = false ∧ firstB E = false := by
+  have h1 := (firstB_three h).mp hc
+  constructor
+  · cases hh : firstB D with
+    | false => rfl
+    | true =>
+      have h2 := (firstB_three (three_rotate h)).mp hh
+      omega
+  · cases hh : firstB E with
+    | false => rfl
+    | true =>
+      have h2 := (firstB_three (three_rotate (three_rotate h))).mp hh
+      omega
+
+theorem firstB_select {C D E : List Nat} (h : Three C D E) :
+    firstB C = true ∨ firstB D = true ∨ firstB E = true := by
+  have hc := (lap_target h.2.2.1).1
+  have hd := (lap_target h.1).1
+  have he := (lap_target h.2.1).1
+  have hcd : rank C ≠ rank D := fun e => h.2.2.2.1 (rank_injective hc hd e)
+  have hde : rank D ≠ rank E := fun e => h.2.2.2.2.1 (rank_injective hd he e)
+  have hec : rank E ≠ rank C := fun e => h.2.2.2.2.2 (rank_injective he hc e)
+  rw [firstB_three h,firstB_three (three_rotate h),
+    firstB_three (three_rotate (three_rotate h))]
+  omega
+
+theorem t240_first_iff :
+    (∃ D, wordIter 240 (template 0 240 D) = template 0 243 D) ↔
+    (∃ D, wordIter 80 (template 0 80 D) = template 0 81 D) ∨
+    ∃ C : List Nat, C.length ≤ limit ∧ firstB C = true := by
+  rw [t240_fixed_or_three]
+  apply or_congr (Iff.rfl)
+  constructor
+  · rintro ⟨C,D,E,h,hl,hd,he⟩
+    rcases firstB_select h with h | h | h
+    · exact ⟨C,hl,h⟩
+    · exact ⟨D,by omega,h⟩
+    · exact ⟨E,by omega,h⟩
+  · rintro ⟨C,hl,h⟩
+    obtain ⟨D,E,hh⟩ := firstB_sound h
+    exact ⟨C,D,E,hh,hl,lap_length hh.1,(lap_length hh.2.1).trans (lap_length hh.1)⟩
+
+end Rec0Rotation

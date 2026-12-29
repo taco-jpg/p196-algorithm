@@ -1,0 +1,75 @@
+import W20Spatial.OrbitLink
+
+/-!
+Identify the unique reconstructed coefficient in an actual decimal
+reverse-and-add orbit at every time. An option equality proves that
+the index is in range, including after any number of tile gains.
+-/
+namespace W20Spatial.Realization
+open Agent120.Neutral LatticeBand P8UniversalPump P8ReturnReachability Rec0Rotation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4500
+set_option maxHeartbeats 2800000
+
+def position (q n u : Nat) : Nat := 39 + 20*q + 18 + (n+3)/4 + u
+def timeOf (n : Nat) : Time := ⟨n%240,Nat.mod_lt _ (by decide)⟩
+
+private theorem template_at (t : Fin 8) (q : Nat) (X : List Nat) (p : Nat) (hp : p < X.length) :
+    (template t q X)[39+20*q+p]? = some (digitAt X p) := by
+  let Y := cap t ++ rp (tile t) q
+  have hy : Y.length = 39 + 20*q := by
+    simp only [Y,List.length_append,length_rp,(phase_bounds t).1,(phase_bounds t).2.1]
+    omega
+  change (Y ++ X ++ rp (tile t).reverse q ++ (cap t).reverse)[39+20*q+p]? = _
+  rw [List.append_assoc Y X,List.append_assoc Y,List.getElem?_append_right (by omega :
+    Y.length ≤ 39+20*q+p),hy,Nat.add_sub_cancel_left,List.append_assoc X,
+    List.getElem?_append_left hp,digitAt,List.getElem?_eq_getElem hp,Option.getD_some]
+
+theorem word_column {F : Nat → List Nat} (hf : InnerCycle F) {q : Nat} (hq : 1 ≤ q)
+    (n u : Nat) (hu : u < (F 1).length) :
+    (wordIter n (template 0 q (F 0)))[position q n u]? =
+      some (orbitColumn F u (timeOf n)) := by
+  let k := n/240
+  let j := (n%240)/8
+  let i := (n%240)%8
+  let r := q + 3*k + (j+9)/10 - 1
+  have hj : j ≤ 30 := by unfold j; omega
+  have hi : i ≤ 8 := by unfold i; omega
+  have hn : n = 240*k + 8*j + i := by unfold k j i; omega
+  have hq' : q + 3*k + (j+9)/10 = r+1 := by unfold r; omega
+  have hw : wordIter n (template 0 q (F 0)) =
+      template (phaseIter 0 i) r (run (F j) i) := by
+    rw [hn,wordIter_add,wordIter_add,replay_blocks one_lifts (cycle_chain hf) q hq k,
+      replay_prefix one_lifts (cycle_chain hf) (q+3*k) (by omega) j hj,hq']
+    exact (run_aligned (cycle_bounds hf j hj).1 i hi).2.2 r
+  have hp : position q n u = 39+20*r+(place j i+u) := by
+    unfold position place offset
+    unfold r
+    omega
+  have ht : place j i + u < (run (F j) i).length := by
+    rw [run_length,cycle_length hf j hj]
+    unfold place
+    omega
+  rw [hw,hp,template_at _ _ _ _ ht]
+  rfl
+
+/-- At time n, take the canonical decimal digits of the original orbit
+and add each to its reflection. The coefficient in question is exactly
+the graph reconstruction at time n+1, for all columns at once. -/
+theorem decimal_column {F : Nat → List Nat} (hf : InnerCycle F) {q : Nat} (hq : 1 ≤ q)
+    (n u : Nat) (hu : u < (F 1).length) :
+    (pairs (digits 10 (orbit 10 (val 10 (template 0 q (F 0))) n)))[position q (n+1) u]? =
+      some (rebuild (profile F u) (profile F (u+1)) (timeOf (n+1))) := by
+  rw [orbit_wordIter,(orbit_rebuild hf hu).2]
+  exact word_column hf hq (n+1) u hu
+
+theorem one_seed_all_columns {F : Nat → List Nat} (hf : InnerCycle F) (q : Nat) (hq : 1 ≤ q) :
+    ∃ N, N = val 10 (template 0 q (F 0)) ∧ 0 < N ∧ Lychrel 10 N ∧
+      ∀ n u : Nat, u < (F 1).length →
+        (pairs (digits 10 (orbit 10 N n)))[position q (n+1) u]? =
+          some (rebuild (profile F u) (profile F (u+1)) (timeOf (n+1))) := by
+  obtain ⟨hp,hs⟩ := cycle_seed hf q hq
+  exact ⟨_,rfl,hp,hs,decimal_column hf hq⟩
+
+end W20Spatial.Realization

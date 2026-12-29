@@ -1,0 +1,174 @@
+{
+  "schema": "p196.orbit.forward-diagnostics.standalone-review-helper.v1",
+  "language": "python3",
+  "source": "import ast\nimport hashlib\nimport json\nimport re\n\n\ndef identity(value):\n    b = value.encode('utf-8') if isinstance(value, str) else value\n    return {'blob': hashlib.sha1(b'blob ' + str(len(b)).encode() + b'\\0' + b).hexdigest(),\n            'sha256': hashlib.sha256(b).hexdigest(), 'bytes': len(b)}\n\n\ndef text_of(value):\n    return json.dumps(value, ensure_ascii=False, indent=2) + '\\n'\n\n\ndef review(raw, configuration):\n    checks = []\n\n    def check(name, value):\n        checks.append({'name': name, 'pass': bool(value)})\n\n    for name, pin in configuration['inputs'].items():\n        check('whole-input:' + name, identity(raw[name]) == pin)\n    load = lambda name: json.loads(raw[name])\n    index = load('author-index')\n    for name, row in index['artifacts'].items():\n        check('published-author-artifact:' + name, identity(raw[name]) == row['pin'])\n    source = raw['CandidateForwardSetDiagnostics.lean.txt']\n    plan = load('plan.json')\n    gate = load('result.json')\n    conf = load('configuration.json')\n    closure = load('executed-closure')\n    original_physical = load('physical-parent-bindings.json')\n    current_physical = load('physical-read')\n    parents = load('parent-sources.json')\n    transport = load('object-transport.json')\n    scope = load('author-scope.json')\n    proof = load('proof-dispositions')\n    history = load('reviewer-history')\n    prep = load('preparation.json')\n    fixed_source = {'blob': 'f66bae6dc3a486b32e34f80e43e882e53cec86ce',\n                    'sha256': '5de3efcbfb96c5bce71a0cb019ede716b6c3d5295298c85302e90d12d31fc13c', 'bytes': 989}\n    fixed_object = {'blob': 'b78c13db479ea4ece4ff57d694fa6f268b3c5a80',\n                    'sha256': '428094f086bc3d25ae147fd7af4411a153d43211cecab49372ad9fe28da25109', 'bytes': 25920}\n    module = 'P196.CandidateForwardSetDiagnostics'\n    tuples = [('five_one_eighteen_retained', [5, 1, 18]),\n              ('five_six_eight_retained', [5, 6, 8]),\n              ('nine_nine_zero_retained', [9, 9, 0]),\n              ('nine_nine_five_retained', [9, 9, 5])]\n    names = ['CandidateForwardSetDiagnostics.' + n for n, _ in tuples]\n    imports = lambda s: re.findall(r'^import\\s+([\\w.]+)\\s*$', s, re.M)\n    check('fixed-source-identity', identity(source) == fixed_source)\n    check('one-direct-import', imports(source) == [conf['direct_import']] == ['P196.Agent124ForwardInvariant.A124W3Tree'])\n    check('all-four-declarations-only', re.findall(r'^(?:private\\s+)?(?:theorem|lemma|def|abbrev|axiom|opaque)\\s+(\\w+)', source, re.M) == [n for n, _ in tuples])\n    check('no-unsafe-proof-shortcuts', re.search(r'\\b(sorry|admit|native_decide|unsafe|axiom)\\b', source) is None)\n    declarations = []\n    for (name, word), disposition, authored in zip(tuples, proof['declarations'], scope['propositions']):\n        proposition = 'Agent124.CodeCert.R Agent124.FwdW3.fset [' + ','.join(map(str, word)) + '] = some 0'\n        span = 'theorem ' + name + ' :\\n    ' + proposition + ' := by decide'\n        check('complete-proof:' + name, source.count(span) == 1)\n        check('proof-disposition:' + name, disposition['endpoint'] == 'CandidateForwardSetDiagnostics.' + name and disposition['prefix'] == word and disposition['complete_proposition'] == proposition and disposition['complete_proof'] == 'by decide')\n        check('author-proposition:' + name, authored['name'] == disposition['endpoint'] and authored['prefix'] == word and authored['proof'] == 'by decide' and authored['axioms'] == [])\n        declarations.append({'name': disposition['endpoint'], 'complete_span': span, 'span_pin': identity(span), 'disposition': disposition})\n    check('print-order', re.findall(r'^#print axioms (\\w+)\\s*$', source, re.M) == [n for n, _ in tuples])\n    check('exact-endpoint-vectors', plan['endpoints'] == gate['endpoints'] == conf['endpoints'] == names)\n    check('source-joins', plan['source'] == gate['source'] == scope['source'] == transport['source'] == prep['source'] == fixed_source)\n    check('object-joins', gate['object'] == scope['object'] == transport['raw_object'] == fixed_object)\n    check('plan-join', gate['plan'] == identity(raw['plan.json']))\n    check('driver-join', gate['driver'] == prep['driver'] == identity(raw['driver.py']))\n    check('closure-join', plan['input_closure'] == prep['closure'] == identity(raw['executed-closure']))\n    check('native-gate-join', scope['native_result'] == transport['same_object_native_gate'] == identity(raw['result.json']))\n    check('module-and-attempt', plan['module'] == gate['module'] == conf['module'] == module and plan['attempt'] == gate['attempt'] == 1)\n    check('native-terminal-status', gate['status'] == 'PASS_STRICT_SAME_OBJECT_REPLAY_IMPORTED_AUDIT')\n    check('native-parent-object-invariance', gate['inputs_unchanged'] is True and gate['same_object_unchanged'] is True)\n    check('no-historical-rebuild-or-replay', gate['accepted_rebuilds'] == plan['accepted_rebuilds'] == plan['historical_proof_replays'] == 0)\n    expected_limits = {'cpu_seconds': 1200, 'wall_seconds': 1210, 'address_space_bytes': 8589934592, 'threads': 1}\n    check('exact-limits', plan['limits'] == conf['limits'] == closure['limits'] == expected_limits)\n    check('pinned-compiler', plan['compiler'] == conf['compiler'] == closure['compiler'] and plan['compiler']['sha256'] == '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023')\n    check('pinned-checker', plan['checker'] == conf['checker'] == closure['checker'] and plan['checker']['sha256'] == '4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9' and plan['checker']['commit'] == 'e11f65c651edd58d68ba260015d2bfde5102cd7f')\n    check('three-ordered-stages', [s['name'] for s in gate['stages']] == ['strict', 'official-replay', 'imported-axioms'])\n    for s in gate['stages']:\n        name = s['name']\n        check('complete-stage:' + name, s == load(name + '.json'))\n        check('stage-success:' + name, s['exit_code'] == 0 and s['wall_timeout'] is False and s['status'] == 'PASS')\n        check('stage-log:' + name, s['log_pin'] == identity(raw[name + '.log']))\n        check('stage-limits:' + name, s['limits'] == expected_limits and len(s['cpu_affinity']) == 1)\n        check('stage-environment:' + name, s['cwd'] == conf['native'] + '/sources' and s['LEAN_PATH'] == conf['native'] + '/lib' and s['PATH_compiler_prefix'] == plan['compiler']['path'].rsplit('/', 1)[0])\n        expected_command = {'strict': [plan['compiler']['path'], '-j1', '-DwarningAsError=true', '-o', conf['native'] + '/attempt001/candidate.olean', conf['native'] + '/sources/P196/CandidateForwardSetDiagnostics.lean'],\n                            'official-replay': [plan['checker']['path'], module],\n                            'imported-axioms': [plan['compiler']['path'], '-j1', '-DwarningAsError=true', conf['native'] + '/attempt001/ImportedAudit.lean']}[name]\n        check('stage-command:' + name, s['command'] == expected_command)\n    exact_log = ''.join(\"'\" + ep + \"' does not depend on any axioms\\n\" for ep in names)\n    check('strict-all-empty-axioms', raw['strict.log'] == exact_log and gate['strict_axioms'] == {ep: [] for ep in names})\n    check('imported-all-empty-axioms', raw['imported-axioms.log'] == exact_log and gate['imported_axioms'] == {ep: [] for ep in names})\n    check('empty-successful-replay-log', raw['official-replay.log'] == '')\n    check('exact-imported-audit-source', raw['ImportedAudit.lean.txt'] == 'import ' + module + '\\n' + ''.join('#print axioms ' + ep + '\\n' for ep in names))\n    rows = conf['accepted_rows']\n    check('sixteen-complete-parent-records', len(rows) == len(closure['rows']) == len(original_physical) == len(parents) == gate['input_modules'] == prep['parents'] == 16)\n    check('whole-parent-order', [r['module'] for r in rows] == [r['module'] for r in closure['rows']] == [r['module'] for r in original_physical] == list(parents))\n    graph = {r['module']: r['imports'] for r in rows}\n    check('unique-parent-modules', len(graph) == 16)\n    observed = {r['role']: r for r in current_physical['rows']}\n    check('fresh-pair-observation-count', len(observed) == 35 and current_physical['parent_pairs'] == 16 and current_physical['candidate_pairs'] == 1)\n    for row, cr, old in zip(rows, closure['rows'], original_physical):\n        n = row['module']\n        check('whole-parent-source:' + n, identity(parents[n]) == row['source'])\n        check('actual-parent-imports:' + n, imports(parents[n]) == row['imports'] == cr['imports'] == old['imports'])\n        for kind in ['source', 'object']:\n            o = observed['parent:' + n + ':' + kind]\n            check('complete-parent-identity:' + n + ':' + kind, row[kind] == cr[kind] == old['observed'][kind]['pin'] == o['pin'])\n            check('complete-parent-path:' + n + ':' + kind, cr[kind + '_path'] == old['observed'][kind]['path'] == o['path'])\n            check('readonly-stable-parent:' + n + ':' + kind, old['observed'][kind]['mode'] == o['mode'] == 0o444 and old['observed'][kind]['stable'] is True and o['stable'] is True)\n    reachable = set()\n    def visit(n, active=()):\n        if n == 'Std': return\n        check('acyclic-project-edge:' + n, n not in active)\n        if n in reachable: return\n        check('closed-project-import:' + n, n in graph)\n        if n not in graph or n in active: return\n        reachable.add(n)\n        for dep in graph[n]: visit(dep, active + (n,))\n    visit(conf['direct_import'])\n    check('minimal-exact-transitive-closure', reachable == set(graph))\n    for role, pin in [('candidate:source', fixed_source), ('candidate:object', fixed_object), ('candidate:replayed_object', fixed_object)]:\n        check('fresh-' + role, observed[role]['pin'] == pin and observed[role]['mode'] == 0o444 and observed[role]['stable'] is True)\n    check('fresh-read-no-execution', current_physical['native_invocations'] == current_physical['codec_invocations'] == current_physical['forward_lookup_evaluations'] == 0)\n    check('opaque-transport-exact-identity', transport['encoded_object'] == identity(raw['object.b64']))\n    check('original-once-only-codec-boundary', transport['encoding'] == 'base64 with final LF' and transport['encoding_invocations'] == 1 and transport['decoding_invocations'] == 0)\n    lookup = load('nine-nine-forward-fset-lookup.json')\n    for entry, word in zip(lookup['results'], [[9, 9, 0], [9, 9, 5]]):\n        check('retained-old-lookup-word:' + str(word), entry['word'] == word and entry['lookup'] == {'some': 0})\n    check('retained-lookup-defining-source', lookup['lookup_defining_source'] in graph)\n    for filename, pin in lookup['source_pins'].items():\n        n = 'P196.Agent124ForwardInvariant.' + filename[:-5]\n        check('lookup-record-source-pin:' + n, identity(parents[n]) == pin)\n    check('R-definition-meaning', 'def R (t : CodeTree) (w : List Nat) : Option Nat := lookupC t (wordCode w)' in parents['P196.Agent117P2641.Agent124CodeCert'])\n    check('exact-data-root-definition', 'def fset : CodeTree :=' in parents[conf['direct_import']])\n    functions = [n.name for n in ast.walk(ast.parse(raw['driver.py'])) if isinstance(n, ast.FunctionDef)]\n    check('complete-driver-function-inventory', set(functions) == {'pin', 'save', 'check_inputs', 'axiom_map', 'main', 'limits', 'stage'})\n    driver_fragments = ['check_inputs()', \"assert not directory.exists()\", \"assert pin(SOURCE.read_bytes())==result['source']\", \"assert pin(obj.read_bytes())==result['object']\", \"assert result['imported_axioms']==result['strict_axioms']\", \"assert list(result)==endpoints\", \"resource.setrlimit(resource.RLIMIT_AS\", \"resource.setrlimit(resource.RLIMIT_CPU\", \"os.killpg(p.pid,signal.SIGKILL)\", \"LEAN_NUM_THREADS='1'\", \"'-DwarningAsError=true'\", \"env.pop('LEAN_SYSROOT',None)\"]\n    for i, fragment in enumerate(driver_fragments): check('reviewed-driver-obligation:' + str(i), fragment in raw['driver.py'])\n    check('shared-lock-wrapper', 'fcntl.flock(lock,fcntl.LOCK_EX)' in raw['run_once.py'] and 'STRICT_PASS_REPLAY_PENDING' in raw['run_once.py'])\n    check('preparation-no-parent-builds', prep['native_invocations'] == prep['object_codecs'] == closure['native_invocations'] == closure['object_codecs'] == 0 and \"assert pin(b)==old[kind]\" in raw['prepare.py'])\n    check('author-scope-zero-actual-credit', scope['actual196_restriction_credit'] == 0 and scope['actual196_resolved'] is False and scope['first_hit_k1_resolved'] is False and gate['actual196_resolved'] is False)\n    check('historical-author-peer-pending-preserved', scope['independent_peer'] == 'PENDING')\n    check('reviewer-history-no-candidate-change', history['candidate_changes'] == history['candidate_findings'] == [])\n    failure = [c for c in checks if not c['pass']]\n    scopes = ['Exact four concrete membership equalities only; some 0 supplies no reachability or exclusion.',\n              'All original strict/replay/imported stages are reused without rerun.',\n              'All 16 accepted parent pairs and their full transitive import closure are bound; no parent mathematical re-review or rebuild.',\n              'Original opaque object transport is bound without encoding or decoding.',\n              'Original arithmetic lookup report is retained as history; the finite set is not evaluated by this reviewer.',\n              'Actual196, FirstHitSegment and the open k=1 ancestry obligations remain unresolved.',\n              'Creation-time requested/pending peer label is immutable; actual current reviewer is /root/orbit_route.',\n              'This peer is separate from Root canonical adoption and belongs outside the frozen CP159 forty endpoints.']\n    audit = {'schema': 'p196.orbit.forward-diagnostics.independent-data-audit.v1', 'reviewer': '/root/orbit_route', 'status': 'PASS' if not failure else 'FAIL', 'checks': checks, 'passed': len(checks) - len(failure), 'failed': len(failure)}\n    bindings = {'schema': 'p196.orbit.forward-diagnostics.complete-bindings.v1', 'reviewer': '/root/orbit_route', 'complete_source': source, 'complete_declarations': declarations, 'complete_plan': plan, 'complete_native_result': gate, 'complete_executed_closure': closure, 'complete_parent_authority_rows': rows, 'complete_original_physical_bindings': original_physical, 'complete_current_physical_read': current_physical, 'complete_author_scope': scope, 'complete_object_transport': transport, 'complete_proof_dispositions': proof, 'complete_reviewer_history': history, 'complete_scope_dispositions': scopes, 'input_identities': configuration['inputs'], 'candidate_findings': [], 'candidate_changes': []}\n    report = {'schema': 'p196.orbit.forward-diagnostics.complete-independent-peer.v1', 'reviewer': '/root/orbit_route', 'status': 'PASS_COMPLETE_CURRENT_SOURCE_AND_NATIVE_METADATA' if not failure else 'FAIL', 'author_index': identity(raw['author-index']), 'source': fixed_source, 'object': fixed_object, 'native_gate': identity(raw['result.json']), 'complete_bindings': identity(text_of(bindings)), 'audit': identity(text_of(audit)), 'counts': {'data': len(checks), 'passed_data': len(checks) - len(failure), 'failed_data': len(failure), 'complete_current_proofs': 4, 'scope_dispositions': len(scopes), 'total_passed': len(checks) - len(failure) + 4 + len(scopes), 'parents': 16, 'actual196_restriction_credit': 0}, 'complete_mathematical_dispositions': declarations, 'scope_dispositions': scopes, 'current_author_peer_label_retained': scope['independent_peer'], 'native_invocations': 0, 'codec_invocations': 0, 'finite_lookup_evaluations': 0, 'candidate_findings': [], 'candidate_changes': [], 'canonical_adoption': 'SEPARATE_PENDING_ROOT_AUTHORITY'}\n    return {'audit.json': text_of(audit), 'bindings.json': text_of(bindings), 'review.json': text_of(report)}\n",
+  "entrypoint": "review(complete_raw_text_dictionary, configuration)",
+  "configuration": {
+    "schema": "p196.orbit.forward-diagnostics.peer-configuration.v1",
+    "inputs": {
+      "CandidateForwardSetDiagnostics.lean.txt": {
+        "blob": "f66bae6dc3a486b32e34f80e43e882e53cec86ce",
+        "sha256": "5de3efcbfb96c5bce71a0cb019ede716b6c3d5295298c85302e90d12d31fc13c",
+        "bytes": 989
+      },
+      "imported-axioms.json": {
+        "blob": "d8734f0b44199312902caa502a4ebd35c8c47960",
+        "sha256": "ecd42eeab49ba79e1351b22f3843022f967372a71dc79df046241bab3600e8d0",
+        "bytes": 1095
+      },
+      "imported-axioms.log": {
+        "blob": "d8fd7ac88363cbebfe1646d80a1b98c9376a347d",
+        "sha256": "e6530ae72ca22792fb229e7d08a80c201dc84a547c0b5398ff4269d88d588a8b",
+        "bytes": 351
+      },
+      "official-replay.json": {
+        "blob": "d1036b3c2c942214d6848dfb8082fe7fd81c9f53",
+        "sha256": "eba654324f320a2fa2de1cbe6c7645fcd55c9540a4ae48cb81ef9ed35a074a0a",
+        "bytes": 1015
+      },
+      "official-replay.log": {
+        "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "plan.json": {
+        "blob": "3663719c2c5812a704377717bd269c9dc457c0d0",
+        "sha256": "9f2a92695738276db8e7d42460ec9e72ea9933a60d952cf1fd4080f048d897dd",
+        "bytes": 1479
+      },
+      "result.json": {
+        "blob": "655b5155cd7b92762d89d9e5026bb1a9940284c2",
+        "sha256": "16d8e061d7ebcbf036ea763e66b7334a3f2ac9a8e48394624e1418d94d7ca6f9",
+        "bytes": 5602
+      },
+      "strict.json": {
+        "blob": "ccc7c1b9c99eb7273a9ccf91ae8ee33ce0eeafa4",
+        "sha256": "254f52b3d652d553affd8ee473a11bcb7837dcd409c5d915007edac00624a07c",
+        "bytes": 1206
+      },
+      "strict.log": {
+        "blob": "d8fd7ac88363cbebfe1646d80a1b98c9376a347d",
+        "sha256": "e6530ae72ca22792fb229e7d08a80c201dc84a547c0b5398ff4269d88d588a8b",
+        "bytes": 351
+      },
+      "ImportedAudit.lean.txt": {
+        "blob": "d70e26177b95de47aaf3aee5f21fec19db8908b0",
+        "sha256": "6d06e8e6dd9429a14e890614a7c1c3ee2b5bdbc31c308b1b42d45d8e22f10933",
+        "bytes": 322
+      },
+      "driver.py": {
+        "blob": "1f98b50c136219519b47c753ba892df61346a35b",
+        "sha256": "8fee47705bd77fe2f89a25835cd2e8b9d26f490648f8e60a2ae2513e4d12e320",
+        "bytes": 7036
+      },
+      "configuration.json": {
+        "blob": "5b23f6776e86e5959cac020dfc3b46a88d8d3cb4",
+        "sha256": "423abb25c4058aac29af32b18c3afab236b327ed9b5edc0ae05d588f4894b1e1",
+        "bytes": 11581
+      },
+      "prepare.py": {
+        "blob": "2c25a6db6523a261bfa56334d4d7f05a836dab1c",
+        "sha256": "767449fd04a5803f492ab80a5a4532f3bc55bd5f23c79384fc43bbe3242dd122",
+        "bytes": 2107
+      },
+      "run_once.py": {
+        "blob": "59c692cd5b51edfca32e17e84dbd1af6ac5a7605",
+        "sha256": "db962672e8ae08df72dd056b82dec3b5800a70a4e78e72a64d6911396ebb5dae",
+        "bytes": 592
+      },
+      "preparation.json": {
+        "blob": "f3e1d654ac626e5fc51ad64c2120837fe06cc4a4",
+        "sha256": "8a7db1fd457db9913a82059f13792613637d69c9e77848ec2f0d317dc18bb01e",
+        "bytes": 638
+      },
+      "physical-parent-bindings.json": {
+        "blob": "1b92f4ce33c9165ea1809ef2eda18693169d23fb",
+        "sha256": "1317c529ce6e2f40d4c7895df5b48d9a4240dc0018bf72cc121c125744b1f49a",
+        "bytes": 16567
+      },
+      "parent-sources.json": {
+        "blob": "b49274877f0a9eb17316167ba105acb34810e9c2",
+        "sha256": "2c6e9db614ef541147f94072dddc1c98045f4a4fc37e78dac5d32d38057f3d84",
+        "bytes": 432769
+      },
+      "nine-nine-forward-fset-lookup.py": {
+        "blob": "270a4be6a1b27c4d74bc645656e2a82fc275dbc0",
+        "sha256": "ef9e7cba0d745cb2a8034353c80e62122f6bc72552c91dd13a50541596ff2ea4",
+        "bytes": 2814
+      },
+      "nine-nine-forward-fset-lookup.json": {
+        "blob": "c1895dd42488dd0b217c9f81b09744b6097f2144",
+        "sha256": "c6d517109e7938707ce75566b7d989ecc8356453907e9b9d9b368dcba27035e6",
+        "bytes": 3475
+      },
+      "encoding-intent.json": {
+        "blob": "cac32896e9536f05bea361c211cd035873180452",
+        "sha256": "b1ba8c6118f04f3c4b0c97d7aecd5f956b5eb0217afaff4e156f2dc2f62fff57",
+        "bytes": 515
+      },
+      "object.b64": {
+        "blob": "8a4588d397b9e87aba7415879460cb7b0fe21583",
+        "sha256": "06b53f9f5990de6f702c209c929df00566ee4367425166f28c52eefe77290eae",
+        "bytes": 34561
+      },
+      "object-transport.json": {
+        "blob": "5eda72ac66d90f3282175502003da943fdb7b6cd",
+        "sha256": "4e27a1788721c4449d6c73120b60dfa9eb3af798dc16292b68410acd456361f4",
+        "bytes": 933
+      },
+      "author-scope.json": {
+        "blob": "d3d01ebce064b3ed2f37a4dd919780bc76202fa1",
+        "sha256": "80f5b1f401a2557b2c2dda2022470091bcd9e00482c822f4d040339720f924d7",
+        "bytes": 2211
+      },
+      "author-index": {
+        "blob": "ec7d8ceed08c70b30ed422efc93177f07e0ea6df",
+        "sha256": "fda20d947fa96102aaf926b4d476d17f778b696a3358203854eb7844924fa075",
+        "bytes": 8602
+      },
+      "executed-closure": {
+        "blob": "a2308672e43074ebcd95a37e1752b8376e6743c6",
+        "sha256": "1eb5c6a824f1ee7541739e595624ddb45f0c8882dffc14af477da7c7e973ee67",
+        "bytes": 14195
+      },
+      "physical-read": {
+        "blob": "cb17130974c6fc3370d6b6446ae4ddb6332baa63",
+        "sha256": "b70f422cf065eabd6979af68b0322d84fe0880667ad4de52e927d102c33b2c1b",
+        "bytes": 15919
+      },
+      "proof-dispositions": {
+        "blob": "ea07751976f0ad6e5a138a977fe7103c3adf1d1f",
+        "sha256": "92c02ef35b4d1fc018e8d71995fe2b24797d0cf359e8c2da608626b16fc82531",
+        "bytes": 3456
+      },
+      "reviewer-history": {
+        "blob": "6cf463f60c39b153d103fbc447996ef927c2351a",
+        "sha256": "e71e7cfc91643ddcb4f2592c80a66d8eaf7f779562cee2ad0fc9a0c807ee9c46",
+        "bytes": 826
+      }
+    }
+  },
+  "expected_whole_outputs": {
+    "audit.json": {
+      "blob": "06f272d925fb13e69492efb95972ad259ebdbc5b",
+      "sha256": "5bb7c0fbebae49f6f27e2885d40ca86e17f71f297667e60302d63945dc5f62e4",
+      "bytes": 30695
+    },
+    "bindings.json": {
+      "blob": "adccf9c8745702a456168214fca1f28916dd13be",
+      "sha256": "3d4a62089583b34240e8b06c66989cf5ac305087c3ef56fbc96edbf1024aab5f",
+      "bytes": 86837
+    },
+    "review.json": {
+      "blob": "b9c8f447bd22ac222a32ca049b89d885730405cf",
+      "sha256": "0f57c60ccf6a927c498b3644a8fbab9a7a9c80a73dd552807957f8fe462c7b45",
+      "bytes": 7266
+    }
+  },
+  "returned_objects": [
+    "complete audit",
+    "complete bindings with original source/plan/gate/closure/parents and proof/history/scope objects",
+    "complete review"
+  ],
+  "no_native_codec_or_lookup_execution": true
+}

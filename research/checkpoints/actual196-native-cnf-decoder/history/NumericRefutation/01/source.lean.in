@@ -1,0 +1,91 @@
+import Numeric
+import P196.FoldedDFAMonitor.DFAStatePadding
+import Std.Tactic.BVDecide.LRAT.Checker
+
+/-! Exact numeric proof inputs for the complete formula and for a sparse
+refutation. A sparse core needs its own typed checks, the full equality
+of that core's relabelled clauses, and the semantic supply of its facts. -/
+
+namespace Agent104.DFASafety.NativeCNF.Reverse
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open NativeVendor NativeEncodingCompleteness FinitePrefixCertificate
+open Std.Sat
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+open Std.Tactic.BVDecide
+variable {N K J : Nat}
+
+theorem less_than_size (hk : 0 < K) (unsat : CNF.Unsat (numeric hk))
+    (M : DFA N) (hc : Closed M) (hs : Safe M) (hseed : M.accepts ⟨[7],some 18⟩) :
+    K < N := by
+  have impossible := (no_invariant_iff hk).mp ((number_unsat_iff (formula hk)).mp unsat)
+  exact DFAStatePadding.bound_of_no_exact (K:=K)
+    (fun Q hc' hs' hseed' => impossible ⟨Q,hc',hs',hseed'⟩) M hc hs hseed
+
+theorem smaller_refuted (hk : 0 < K) (unsat : CNF.Unsat (numeric hk))
+    (hj : 0 < J) (hjk : J ≤ K) : CNF.Unsat (numeric hj) := by
+  apply (number_unsat_iff (formula hj)).mpr
+  apply (no_invariant_iff hj).mpr
+  rintro ⟨M,hc,hs,hseed⟩
+  exact Nat.not_lt_of_ge hjk (less_than_size hk unsat M hc hs hseed)
+
+theorem lrat_excludes (hk : 0 < K) (trace : Array LRAT.IntAction)
+    (ok : LRAT.check trace (numeric hk) = true) (le : N ≤ K)
+    (B : BooleanDFA N) (raw : Fin N → MonitorState → Bool)
+    (rb : State → Fin N → Fin N → Bool) :
+    checkBooleanCertificate196 B raw rb ≠ true := by
+  have h := smaller_refuted hk (LRAT.check_sound _ _ ok) B.positive le
+  exact fun pass => (numeric_refutation_iff B.positive).mp h ⟨B,raw,rb,pass⟩
+
+/-- Every genuine successful exact-size candidate must supply some
+representative at that size satisfying the facts. In particular arbitrary
+prefix-label requirements require a separate normalization proof. -/
+def Supplied (K : Nat) (f : Facts) : Prop :=
+  ∀ M : DFA K, Closed M → Safe M → M.accepts ⟨[7],some 18⟩ →
+    ∃ R : DFA K, Closed R ∧ Safe R ∧ FactsSound R f
+
+theorem base_supplied (K : Nat) : Supplied K base :=
+  fun M hc hs hseed => ⟨M,hc,hs,base_sound M hseed⟩
+
+def checkCore (f : Facts) (rs : List (Rule K)) (c : CNF Nat) (label : Nat → Atom K)
+    (trace : Array LRAT.IntAction) : Bool :=
+  rs.all (Rule.check f) && decide (c.relabel label = rs.map Rule.clause) && LRAT.check trace c
+
+theorem core_bound {f : Facts} (supply : Supplied K f) (rs : List (Rule K))
+    (c : CNF Nat) (label : Nat → Atom K) (trace : Array LRAT.IntAction)
+    (ok : checkCore f rs c label trace = true)
+    (M : DFA N) (hc : Closed M) (hs : Safe M) (hseed : M.accepts ⟨[7],some 18⟩) :
+    K < N := by
+  simp only [checkCore,Bool.and_eq_true,decide_eq_true_eq] at ok
+  obtain ⟨⟨hr,he⟩,hl⟩ := ok
+  refine DFAStatePadding.bound_of_no_exact (K:=K) ?_ M hc hs hseed
+  intro Q hc' hs' hseed'
+  obtain ⟨R,hcR,hsR,hfacts⟩ := supply Q hc' hs' hseed'
+  obtain ⟨v,hv⟩ := numeric_cnf_sat_of_checked_rules R hcR hsR f hfacts rs hr c label he
+  exact Bool.noConfusion ((LRAT.check_sound trace c hl v).symm.trans hv)
+
+theorem core_excludes {f : Facts} (supply : Supplied K f) (rs : List (Rule K))
+    (c : CNF Nat) (label : Nat → Atom K) (trace : Array LRAT.IntAction)
+    (ok : checkCore f rs c label trace = true) (le : N ≤ K) :
+    ¬ HasCertificate N := by
+  intro cert
+  obtain ⟨M,hc,hs,hseed⟩ := (exists_boolean_certificate_iff (N:=N)).mpr cert
+  exact Nat.not_lt_of_ge le (core_bound supply rs c label trace ok M hc hs hseed)
+
+theorem base_core_excludes (rs : List (Rule K)) (c : CNF Nat)
+    (label : Nat → Atom K) (trace : Array LRAT.IntAction)
+    (ok : checkCore base rs c label trace = true) (le : N ≤ K) :
+    ¬ HasCertificate N :=
+  core_excludes (base_supplied K) rs c label trace ok le
+
+end Agent104.DFASafety.NativeCNF.Reverse
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.less_than_size
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.smaller_refuted
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.lrat_excludes
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.base_supplied
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.core_bound
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.core_excludes
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.base_core_excludes

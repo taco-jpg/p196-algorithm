@@ -1,0 +1,216 @@
+import P196.Direct196Nongrowth.P9GrowingQGrandparents
+import P196.Direct196Nongrowth.OThreeRemainingPParents
+
+/-! The tail-eighteen arm of the same four-row O=[10,0,2,0,9] history.
+The fourth row restricts the sixth columns while preserving both surviving
+R fifth-column branches. All carries refer to their actual source rows. -/
+namespace P196.Direct196Nongrowth.FourHistoryTailEighteenContinuation
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization DecimalZeroGap
+open SevenColumnProjection P9GrowingQGrandparents PNineTenTenNineQSurvivors
+open QEighteenOneNineZeroRParents OThreeRemainingPParents
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+
+/-- The two Q/P continuations, with the reflected carry at index six
+still coupled to the actual Q row. -/
+def QPSixth (q p : Nat → Nat) (Q P : Nat) : Prop :=
+  backCarry q Q 6 ≤ 1 ∧
+  ((q 5=0 ∧ carry q 6=0 ∧ backCarry q Q 5=0 ∧ p 5=9) ∨
+    (q 5=9 ∧ carry q 6=1 ∧ backCarry q Q 5=backCarry q Q 6 ∧
+      p 5=8+backCarry q Q 6)) ∧
+  (p 5=9 → backCarry p P 6=0)
+
+/-- The five R continuations are tied to the same Q sixth coefficient.
+This is a necessary classification, not an existence assertion. -/
+def RSixth (r q : Nat → Nat) (R : Nat) : Prop :=
+  ((wordPrefix r 5=[9,0,9,10,8] ∧ carry r 5=0 ∧ backCarry r R 5=1 ∧
+    ((q 5=0 ∧ r 5=10 ∧ carry r 6=1 ∧ backCarry r R 6=0) ∨
+      (q 5=9 ∧ r 5=9 ∧ carry r 6=0 ∧ backCarry r R 6=1) ∨
+      (q 5=9 ∧ r 5=14 ∧ carry r 6=1 ∧ backCarry r R 6=1))) ∨
+   (wordPrefix r 5=[9,0,14,9,18] ∧ carry r 5=1 ∧ backCarry r R 5=1 ∧
+    ((q 5=0 ∧ r 5=9 ∧ carry r 6=1 ∧ backCarry r R 6=1) ∨
+      (q 5=9 ∧ r 5=14 ∧ carry r 6=1 ∧ backCarry r R 6=0))))
+
+private theorem scalar_qp (x y c b d : Nat)
+    (_hx : x ≤ 18) (_hy : y ≤ 9) (_hc : c ≤ 1) (_hb : b ≤ 1) (_hd : d ≤ 1)
+    (_he : y+10*(c+1)=x+19+b) (_hl : c=(x+1)/10) (_hr : b=(x+d)/10) :
+    (x=0 ∧ c=0 ∧ b=0 ∧ y=9) ∨
+      (x=9 ∧ c=1 ∧ b=d ∧ y=8+d) := by
+  by_cases hx8 : x ≤ 8
+  · have hc0 : c=0 := by omega
+    have hb0 : b=0 := by omega
+    exact Or.inl ⟨by omega,hc0,hb0,by omega⟩
+  · have hc1 : c=1 := by omega
+    have hx9 : x=9 := by
+      by_cases hx10 : 10 ≤ x
+      · have hb1 : b=1 := by omega
+        omega
+      · omega
+    have hbd : b=d := by
+      have hd : d=0 ∨ d=1 := by omega
+      rcases hd with rfl | rfl <;> omega
+    exact Or.inr ⟨hx9,hc1,hbd,by omega⟩
+
+private theorem scalar_r_low (a u v x : Nat)
+    (_ha : a ≤ 18) (_hu : u ≤ 1) (_hv : v ≤ 1) (_hx : x=0 ∨ x=9)
+    (_he : x+10*(u+1)=2*a+v) (_hl : u=a/10) (_hr : 1=(a+v)/10) :
+    (x=0 ∧ a=10 ∧ u=1 ∧ v=0) ∨
+      (x=9 ∧ a=9 ∧ u=0 ∧ v=1) ∨ (x=9 ∧ a=14 ∧ u=1 ∧ v=1) := by omega
+
+private theorem scalar_r_high (a u v x : Nat)
+    (_ha : a ≤ 18) (_hu : u ≤ 1) (_hv : v ≤ 1) (_hx : x=0 ∨ x=9)
+    (_he : x+10*(u+1)=2*a+1+v) (_hl : u=(a+1)/10) (_hr : 1=(a+v)/10) :
+    (x=0 ∧ a=9 ∧ u=1 ∧ v=1) ∨ (x=9 ∧ a=14 ∧ u=1 ∧ v=0) := by omega
+
+private theorem fringe_carries (r : Nat → Nat) (N : Nat)
+    (hr : Admissible N r) (hN : 6 ≤ N) :
+    carry r 6=(r 5+carry r 5)/10 ∧
+      backCarry r N 5=(r 5+backCarry r N 6)/10 := by
+  have hIndex : N-1-5=N-6 := by omega
+  simpa only [backCarry,hIndex] using
+    folded_carry_transition r N 5 (by omega) hr.2.2.2.1
+
+/-- Actual full R-to-Q and Q-to-P maps, the accepted correlated profiles,
+and the reflected carry supplied by the fourth row give the complete
+sixth-column alternatives for this arm. -/
+theorem raw_tail_eighteen_sixth_profile
+    (r q p : Nat → Nat) (R Q P : Nat)
+    (hr : Admissible R r) (hq : Admissible Q q) (hp : Admissible P p)
+    (hR : 6 ≤ R) (hQ : 6 ≤ Q) (hP : 6 ≤ P)
+    (hRProfile : RProfile r R 18) (hQProfile : GrowingSurvivorProfile q Q 9)
+    (hQFour : q 4=18) (hPBackFive : backCarry p P 5=0)
+    (hMapRQ : ∀ i, i<Q → nextColumns r R i=q i)
+    (hMapQP : ∀ i, i<P → nextColumns q Q i=p i) :
+    QPSixth q p Q P ∧ RSixth r q R := by
+  have hQData := hQProfile
+  rcases hQData with ⟨hQMode,_,_,_,_,_,_,_,_,_,_,_,_,hQTail⟩
+  have hQLow : carry q 5=1 := by omega
+  have hQBackFour : backCarry q Q 4=1 := by omega
+  have hQBounds : q 5 ≤ 18 := hq.2.2.1 5 (by omega)
+  have hQC6 : carry q 6 ≤ 1 := carry_bounded q Q hq.2.2.1 6 hQ
+  have hQB5 : backCarry q Q 5 ≤ 1 := backCarry_bounded q Q 5 hq.2.2.1
+  have hQB6 : backCarry q Q 6 ≤ 1 := backCarry_bounded q Q 6 hq.2.2.1
+  have hQFringe := fringe_carries q Q hq hQ
+  have hPBackEq := back_column_equation p P 5 hp.2.2.2.1 (by omega)
+  change backOutput p P 5+10*backCarry p P 5=p 5+backCarry p P 6 at hPBackEq
+  have hPOut : backOutput p P 5 ≤ 9 := output_bounded p _
+  have hPBound : p 5 ≤ 9 := by omega
+  have hIndex : Q-5+1=Q-4 := by omega
+  have hGrowingEq : nextColumns q Q 5+10*(carry q 6+backCarry q Q 4)=
+      q 5+q 4+carry q 5+backCarry q Q 5 := by
+    simpa only [backCarry,hIndex] using
+      next_column_overflow_interior q Q 5 (by decide) (by omega) hq.2.2.2.1 hQMode
+  have hMapFive := hMapQP 5 (by omega)
+  have hQCases := scalar_qp (q 5) (p 5) (carry q 6) (backCarry q Q 5)
+    (backCarry q Q 6) hQBounds hPBound hQC6 hQB5 hQB6 (by omega)
+    (by simpa only [hQLow] using hQFringe.1) hQFringe.2
+  have hQFive : q 5=0 ∨ q 5=9 := by omega
+  have hQP : QPSixth q p Q P := ⟨hQB6,hQCases,by intro hNine; omega⟩
+  have hRBound : r 5 ≤ 18 := hr.2.2.1 5 (by omega)
+  have hRC6 : carry r 6 ≤ 1 := carry_bounded r R hr.2.2.1 6 hR
+  have hRB6 : backCarry r R 6 ≤ 1 := backCarry_bounded r R 6 hr.2.2.1
+  have hRFringe := fringe_carries r R hr hR
+  have hRIndex : R-1-5=R-6 := by omega
+  have hNongrowingEq : nextColumns r R 5+10*(carry r 6+backCarry r R 5)=
+      2*r 5+carry r 5+backCarry r R 6 := by
+    simpa only [backCarry,hRIndex] using
+      next_column_no_overflow r R 5 (by omega) hr.2.2.2.1 hRProfile.1
+  have hMapRFive := hMapRQ 5 (by omega)
+  have hRData := hRProfile
+  rcases hRData with ⟨_,r0,r1,_,_,_,_,_,hRArms⟩
+  refine ⟨hQP,?_⟩
+  rcases hRArms with ⟨r2,_,r3,_,_,hRTail⟩ | ⟨r2,_,r3,_,_,hRC5,hRTail⟩
+  · have hR4 : r 4=8 := by omega
+    have hRC5 : carry r 5=0 := by omega
+    have hRB5 : backCarry r R 5=1 := by omega
+    apply Or.inl
+    refine ⟨?_,hRC5,hRB5,?_⟩
+    · change [r 0,r 1,r 2,r 3,r 4]=[9,0,9,10,8]
+      rw [r0,r1,r2,r3,hR4]
+    · exact scalar_r_low (r 5) (carry r 6) (backCarry r R 6) (q 5)
+        hRBound hRC6 hRB6 hQFive (by omega)
+        (by simpa only [hRC5,Nat.add_zero] using hRFringe.1)
+        (by simpa only [hRB5] using hRFringe.2)
+  · have hR4 : r 4=18 := by omega
+    have hRB5 : backCarry r R 5=1 := by omega
+    apply Or.inr
+    refine ⟨?_,hRC5,hRB5,?_⟩
+    · change [r 0,r 1,r 2,r 3,r 4]=[9,0,14,9,18]
+      rw [r0,r1,r2,r3,hR4]
+    · exact scalar_r_high (r 5) (carry r 6) (backCarry r R 6) (q 5)
+        hRBound hRC6 hRB6 hQFive (by omega)
+        (by simpa only [hRC5] using hRFringe.1)
+        (by simpa only [hRB5] using hRFringe.2)
+
+/-- The continuation applies to the same actual R(t-3), Q(t-2), P(t-1),
+O(t), retaining all three complete maps, precise widths and both accepted
+correlated carry profiles. The explicit Q-tail premise selects only this
+arm; there is no claim that either R arm occurs on the orbit of 196. -/
+theorem canonical_o100209_tail_eighteen_sixth_profile
+    (n t : Nat) (hn : 0 < n) (ht : 4 ≤ t)
+    (r q p o : Nat → Nat) (R Q P O : Nat)
+    (hr : Canonical (orbit n (t-3)) r R)
+    (hq : Canonical (orbit n (t-2)) q Q)
+    (hp : Canonical (orbit n (t-1)) p P)
+    (ho : Canonical (orbit n t) o O) (hO : 5 ≤ O)
+    (hWord : columnSum o O 0=10 ∧ columnSum o O 1=0 ∧
+      columnSum o O 2=2 ∧ columnSum o O 3=0 ∧ columnSum o O 4=9)
+    (hQGrowth : carry (columnSum q Q) Q=1) (hQTail : columnSum q Q 4=18) :
+    7 ≤ R ∧ 7 ≤ Q ∧ 8 ≤ P ∧ 9 ≤ O ∧ R=Q ∧ Q+1=P ∧ P+1=O ∧
+    nextWidth (columnSum r R) R=Q ∧ nextWidth (columnSum q Q) Q=P ∧
+    nextWidth (columnSum p P) P=O ∧
+    (∀ i, i<Q → nextColumns (columnSum r R) R i=columnSum q Q i) ∧
+    (∀ i, i<P → nextColumns (columnSum q Q) Q i=columnSum p P i) ∧
+    (∀ i, i<O → nextColumns (columnSum p P) P i=columnSum o O i) ∧
+    GrowingSurvivorProfile (columnSum q Q) Q 9 ∧
+    RProfile (columnSum r R) R 18 ∧
+    wordPrefix (columnSum q Q) 6=[18,1,9,0,18,columnSum q Q 5] ∧
+    wordPrefix (columnSum p P) 6=[9,10,10,9,9,columnSum p P 5] ∧
+    QPSixth (columnSum q Q) (columnSum p P) Q P ∧
+    RSixth (columnSum r R) (columnSum q Q) R := by
+  obtain ⟨o0,o1,o2,o3,o4⟩ := hWord
+  have hOData := o_three_remaining_p_parents n t hn ht p o P O hp ho hO
+    ⟨o0,o1,o2,o3,Or.inl o4⟩
+  dsimp only at hOData
+  rcases hOData with ⟨hO9,hP8,_,hOP,hWidthPO,hMapPO,p0,p1,p2,p3,
+    _,_,_,_,_,_,_,_,_,hPTail⟩
+  have hPNine : columnSum p P 4=9 ∧ carry (columnSum p P) 5=1 ∧
+      backCarry (columnSum p P) P 5=0 := by
+    rcases hPTail with ⟨_,h4,hc,hb⟩ | ⟨h17,_,_⟩ | ⟨h18,_,_⟩
+    · exact ⟨h4,hc,hb⟩
+    · omega
+    · omega
+  have hClockR : (t-1)-2=t-3 := by omega
+  have hClockQ : (t-1)-1=t-2 := by omega
+  have hrShifted : Canonical (orbit n ((t-1)-2)) r R := by
+    simpa only [hClockR] using hr
+  have hqShifted : Canonical (orbit n ((t-1)-1)) q Q := by
+    simpa only [hClockQ] using hq
+  obtain ⟨_,hQ7,hR7,hRQ,hQP,hWidthRQ,hWidthQP,hMapRQ,hMapQP,
+      hQProfile,_,hRProfile⟩ :=
+    canonical_p9_growing_q_grandparents n (t-1) hn (by omega)
+      r q p R Q P 9 hrShifted hqShifted hp (by omega)
+      (Or.inr (Or.inr rfl)) ⟨p0,p1,p2,p3,hPNine.1⟩ hQGrowth
+  have hREighteen : RProfile (columnSum r R) R 18 := by
+    simpa only [hQTail] using hRProfile
+  have hra := NormalizationBridge.canonical_admissible (orbit n (t-3)) r R hr
+  have hqa := NormalizationBridge.canonical_admissible (orbit n (t-2)) q Q hq
+  have hpa := NormalizationBridge.canonical_admissible (orbit n (t-1)) p P hp
+  have hSixth := raw_tail_eighteen_sixth_profile (columnSum r R) (columnSum q Q)
+    (columnSum p P) R Q P hra hqa hpa (by omega) (by omega) (by omega)
+    hREighteen hQProfile hQTail hPNine.2.2 hMapRQ hMapQP
+  have hQData := hQProfile
+  rcases hQData with ⟨_,q0,q1,q2,q3,_⟩
+  refine ⟨hR7,hQ7,hP8,hO9,hRQ,hQP,hOP.symm,hWidthRQ,hWidthQP,hWidthPO,
+    hMapRQ,hMapQP,hMapPO,hQProfile,hREighteen,?_,?_,hSixth.1,hSixth.2⟩
+  · change [columnSum q Q 0,columnSum q Q 1,columnSum q Q 2,
+      columnSum q Q 3,columnSum q Q 4,columnSum q Q 5]=[18,1,9,0,18,columnSum q Q 5]
+    rw [q0,q1,q2,q3,hQTail]
+  · change [columnSum p P 0,columnSum p P 1,columnSum p P 2,
+      columnSum p P 3,columnSum p P 4,columnSum p P 5]=[9,10,10,9,9,columnSum p P 5]
+    rw [p0,p1,p2,p3,hPNine.1]
+
+#print axioms raw_tail_eighteen_sixth_profile
+#print axioms canonical_o100209_tail_eighteen_sixth_profile
+end P196.Direct196Nongrowth.FourHistoryTailEighteenContinuation

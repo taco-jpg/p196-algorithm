@@ -1,0 +1,71 @@
+import W20Spatial.Packet
+
+/-!
+A finite alphabet certificate with unique decoding in both directions.
+Its Boolean test never takes an independently guessed row table.
+-/
+namespace W20Spatial
+open W20ScalarT240
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1800000
+
+def certificateB (ps : List Packet) : Bool := checkB (ps.map unpack)
+def readRows (ps : List Packet) : List (List Nat) := rowsOf (ps.map unpack)
+
+private theorem packet_roundtrip (qs : List Profile) (h : checkB qs = true) :
+    (qs.map packet).map unpack = qs := by
+  rw [checkB,Bool.and_eq_true] at h
+  have hg := good_list _ _ h.2
+  clear h
+  induction qs with
+  | nil => rfl
+  | cons q qs ih =>
+    rw [List.forall_mem_cons] at hg
+    simp only [List.map_cons,unpack_packet q hg.1,ih hg.2]
+
+private theorem unpack_roundtrip (ps : List Packet) : (ps.map unpack).map packet = ps := by
+  induction ps with
+  | nil => rfl
+  | cons x xs ih => simp only [List.map_cons,packet_unpack,ih]
+
+theorem certificate_sound (ps : List Packet) (h : certificateB ps = true) :
+    capsB ps.length (readRows ps) = true := by
+  have hc := check_sound (ps.map unpack) h
+  rwa [List.length_map] at hc
+
+theorem certificate_complete (w : Nat) (rows : List (List Nat)) (h : capsB w rows = true) :
+    ∃ ps : List Packet, ps.length = w ∧ certificateB ps = true ∧ readRows ps = rows := by
+  obtain ⟨qs,hq,hc,hr⟩ := (original_iff _ _).mp h
+  exact ⟨qs.map packet,by rwa [List.length_map],
+    by rwa [certificateB,packet_roundtrip qs hc],by rwa [readRows,packet_roundtrip qs hc]⟩
+
+theorem certificate_unique (ps qs : List Packet)
+    (hp : certificateB ps = true) (hq : certificateB qs = true) (he : readRows ps = readRows qs) :
+    ps = qs := by
+  have h := check_unique (ps.map unpack) (qs.map unpack) hp hq he
+  rw [← unpack_roundtrip ps,h,unpack_roundtrip]
+
+theorem exact_table_iff (w : Nat) (rows : List (List Nat)) :
+    capsB w rows = true ↔
+      ∃ ps : List Packet, ps.length = w ∧ certificateB ps = true ∧ readRows ps = rows ∧
+        ∀ qs, certificateB qs = true → readRows qs = rows → qs = ps := by
+  constructor
+  · intro h
+    obtain ⟨ps,hw,hp,he⟩ := certificate_complete _ _ h
+    exact ⟨ps,hw,hp,he,fun qs hq heq => certificate_unique _ _ hq hp (heq.trans he.symm)⟩
+  · rintro ⟨ps,rfl,hp,rfl,_⟩
+    exact certificate_sound ps hp
+
+theorem finite_certificate_iff :
+    Construction ↔ ∃ ps : List (Fin 120 → Fin 160),
+      23 ≤ ps.length ∧ ps.length < 23 + 160^120 ∧ certificateB ps = true := by
+  rw [bounded_construction_iff]
+  constructor
+  · rintro ⟨w,rows,hl,hu,h⟩
+    obtain ⟨ps,rfl,hp,_⟩ := certificate_complete _ _ h
+    exact ⟨ps,hl,hu,hp⟩
+  · rintro ⟨ps,hl,hu,hp⟩
+    exact ⟨ps.length,readRows ps,hl,hu,certificate_sound ps hp⟩
+
+end W20Spatial

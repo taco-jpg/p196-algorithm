@@ -1,0 +1,143 @@
+import Seed18Guard
+
+/-! Removing the entire initial 7,18 pair cylinder costs at most three
+    extra states. The new and old machines agree on all physical outputs. -/
+namespace Fusion196.Seed18Image
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+
+def cylinder (w : Word) : Prop := ∃ xs, w.pairs = 7 :: 18 :: xs
+
+private theorem dead_guard (xs : List Nat) : filter18.run 4 xs = 4 := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => exact ih
+
+theorem physical_avoids_cylinder (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :
+    ¬ cylinder (foldPrefix (nextWidth q L) (nextColumns q L)) := by
+  rintro ⟨xs,hx⟩
+  have h := accepts_image q L ha
+  unfold DFA.accepts at h
+  rw [hx, DFA.run_cons, DFA.run_cons,
+    show filter18.step (filter18.step filter18.start 7) 18 = 4 by rfl, dead_guard] at h
+  exact Bool.false_ne_true h
+
+variable {N : Nat}
+
+def parked (i : Fin N) : Fin (N+3) := ⟨i.val+3, by omega⟩
+
+def decode (M : DFA N) (i : Fin (N+3)) : Fin N :=
+  if h : 3 ≤ i.val then ⟨i.val-3, by omega⟩ else M.start
+
+def after7 (N : Nat) : Fin (N+3) := ⟨1, by omega⟩
+def dead (N : Nat) : Fin (N+3) := ⟨2, by omega⟩
+
+def prune (M : DFA N) : DFA (N+3) where
+  positive := by omega
+  step i x :=
+    if i.val = 0 then
+      if x = 7 then after7 N else parked (M.step M.start x)
+    else if i.val = 1 then
+      if x = 18 then dead N else parked (M.step (M.step M.start 7) x)
+    else if i.val = 2 then dead N
+    else parked (M.step (decode M i) x)
+  final i c :=
+    if i.val = 0 then M.final M.start c
+    else if i.val = 1 then M.final (M.step M.start 7) c
+    else if i.val = 2 then false
+    else M.final (decode M i) c
+
+private theorem decode_parked (M : DFA N) (i : Fin N) :
+    decode M (parked i) = i := by
+  simp [decode, parked]
+
+private theorem parked_step (M : DFA N) (i : Fin N) (x : Nat) :
+    (prune M).step (parked i) x = parked (M.step i x) := by
+  have h : 3 ≤ (parked i).val := by unfold parked; simp
+  simp only [prune, if_neg (show (parked i).val ≠ 0 by omega),
+    if_neg (show (parked i).val ≠ 1 by omega),
+    if_neg (show (parked i).val ≠ 2 by omega), decode_parked]
+
+private theorem parked_run (M : DFA N) (i : Fin N) (xs : List Nat) :
+    (prune M).run (parked i) xs = parked (M.run i xs) := by
+  induction xs generalizing i with
+  | nil => rfl
+  | cons x xs ih => rw [DFA.run_cons, parked_step, ih, DFA.run_cons]
+
+private theorem parked_final (M : DFA N) (i : Fin N) (c : Option Nat) :
+    (prune M).final (parked i) c = M.final i c := by
+  have h : 3 ≤ (parked i).val := by unfold parked; simp
+  simp only [prune, if_neg (show (parked i).val ≠ 0 by omega),
+    if_neg (show (parked i).val ≠ 1 by omega),
+    if_neg (show (parked i).val ≠ 2 by omega), decode_parked]
+
+private theorem dead_run (M : DFA N) (xs : List Nat) :
+    (prune M).run (dead N) xs = dead N := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => exact ih
+
+/-- No restrictions on the supplied list, suffix, or optional centre. -/
+theorem prune_iff (M : DFA N) (w : Word) :
+    (prune M).accepts w ↔ M.accepts w ∧ ¬ cylinder w := by
+  rcases w with ⟨xs,c⟩
+  cases xs with
+  | nil =>
+    have h : ¬ cylinder ⟨[],c⟩ := by simp [cylinder]
+    rw [and_iff_left h]
+    rfl
+  | cons x xs =>
+    by_cases hx : x = 7
+    · subst x
+      cases xs with
+      | nil =>
+        have h : ¬ cylinder ⟨[7],c⟩ := by simp [cylinder]
+        rw [and_iff_left h]
+        rfl
+      | cons y ys =>
+        by_cases hy : y = 18
+        · subst y
+          have h : cylinder ⟨7::18::ys,c⟩ := ⟨ys,rfl⟩
+          constructor
+          · intro hu
+            change (prune M).final ((prune M).run (dead N) ys) c = true at hu
+            rw [dead_run] at hu
+            exact (Bool.false_ne_true hu).elim
+          · exact fun hu => (hu.2 h).elim
+        · have h : ¬ cylinder ⟨7::y::ys,c⟩ := by simp [cylinder, hy]
+          rw [and_iff_left h]
+          change (prune M).final ((prune M).run ((prune M).step (after7 N) y) ys) c = true ↔ _
+          have hs : (prune M).step (after7 N) y = parked (M.step (M.step M.start 7) y) := by
+            change (if y = 18 then dead N else parked (M.step (M.step M.start 7) y)) = _
+            exact if_neg hy
+          rw [hs, parked_run, parked_final]
+          rfl
+    · have h : ¬ cylinder ⟨x::xs,c⟩ := by simp [cylinder, hx]
+      rw [and_iff_left h]
+      change (prune M).final ((prune M).run ((prune M).step (prune M).start x) xs) c = true ↔ _
+      have hs : (prune M).step (prune M).start x = parked (M.step M.start x) := by
+        change (if x = 7 then after7 N else parked (M.step M.start x)) = _
+        exact if_neg hx
+      rw [hs, parked_run, parked_final]
+      rfl
+
+theorem prune_image_iff (M : DFA N) (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) :
+    (prune M).accepts (foldPrefix (nextWidth q L) (nextColumns q L)) ↔
+      M.accepts (foldPrefix (nextWidth q L) (nextColumns q L)) := by
+  rw [prune_iff, and_iff_left (physical_avoids_cylinder q L ha)]
+
+theorem prune_closed (M : DFA N) (hc : Closed M) : Closed (prune M) := by
+  intro L q ha hw
+  exact (prune_image_iff M q L ha).mpr (hc L q ha ((prune_iff M _).mp hw).1)
+
+theorem prune_safe (M : DFA N) (hs : Safe M) : Safe (prune M) := by
+  intro L q ha hw
+  exact hs L q ha ((prune_iff M _).mp hw).1
+
+theorem prune_seed (M : DFA N) (hs : M.accepts seed) :
+    (prune M).accepts seed := hs
+
+end Fusion196.Seed18Image

@@ -1,0 +1,90 @@
+import Crossing
+import ReducedPath
+
+/-! Interchange of two complete cycles. An exterior at one depth
+can be attached to an interior at a different depth. -/
+namespace Rec0Rotation
+open Agent120.Neutral LatticeBand P8UniversalPump
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4000
+set_option maxHeartbeats 400000
+
+def mergeAt (F G : Nat → List Nat) (u v j : Nat) : List Nat :=
+  splice (offset j+u) (offset j+v) (F j) (G j)
+
+theorem merge_steps {F G : Nat → List Nat} (hf : InnerCycle F) (hg : InnerCycle G)
+    {u v : Nat} (hu : u ≤ (F 1).length) (hv : 2*v+2 ≤ (G 1).length)
+    (he : profile F u = profile G v) (j i : Nat) (hj : j < 30) (hi : i ≤ 8) :
+    run (mergeAt F G u v j) i =
+      splice (place j i + u) (place j i + v) (run (F j) i) (run (G j) i) := by
+  have hl := cycle_length hf j (by omega)
+  have hr := cycle_length hg j (by omega)
+  induction i with
+  | zero =>
+    rw [run,run,run]
+    have ha : place j 0 + u = 20*1 + (offset j+u) := by unfold place; omega
+    have hb : place j 0 + v = 20*1 + (offset j+v) := by unfold place; omega
+    rw [ha,hb,splice_frame 1 (by omega) (by omega)]
+    rfl
+  | succ i ih =>
+    have hs := congrFun he ⟨8*j+i,by omega⟩
+    simp only [profile,show (8*j+i)/8 = j by omega,show (8*j+i)%8 = i by omega] at hs
+    have ha : place j i + u < (run (F j) i).length := by
+      rw [run_length]
+      unfold place
+      omega
+    have hb : 2*(place j i + v) < (run (G j) i).length := by
+      rw [run_length]
+      unfold place
+      omega
+    rw [run,ih (by omega),run,run,place_step,
+      show place j i + moveAt i + u = place j i + u + moveAt i by omega,
+      show place j i + moveAt i + v = place j i + v + moveAt i by omega]
+    exact inside_splice i (by unfold place;omega) ha (by unfold place;omega) hb hs
+
+theorem interchange {F G : Nat → List Nat} (hf : InnerCycle F) (hg : InnerCycle G)
+    {u v : Nat} (hu : u ≤ (F 1).length) (hv : 2*v+2 ≤ (G 1).length)
+    (he : profile F u = profile G v) :
+    InnerCycle (mergeAt F G u v) ∧
+      (mergeAt F G u v 1).length + 2*v = (G 1).length + 2*u := by
+  refine ⟨⟨?_,?_⟩,?_⟩
+  · unfold mergeAt
+    rw [hf.1,hg.1]
+    rfl
+  · intro j hj
+    have hl := cycle_length hf (j+1) hj
+    have hr := cycle_length hg (j+1) hj
+    rw [merge_steps hf hg hu hv he j 8 hj (by decide),hf.2 j hj,hg.2 j hj,
+      place_end,Nat.add_assoc,Nat.add_assoc,splice_frame _ (by omega) (by omega)]
+    rfl
+  · rw [mergeAt,show offset 1 = 0 by decide,Nat.zero_add,Nat.zero_add]
+    exact splice_length hu (by omega)
+
+theorem splice_trial {A B : List Nat} (ha : trial A = true) (hb : trial B = true)
+    {u v : Nat} (hu : u ≤ A.length) (hv : 2*v+2 ≤ B.length)
+    (he : profile (recovered A) u = profile (recovered B) v) :
+    trial (splice u v A B) = true ∧ (splice u v A B).length + 2*v = B.length + 2*u := by
+  obtain ⟨hg,hl⟩ := interchange (trial_sound ha) (trial_sound hb) hu hv he
+  have hz : mergeAt (recovered A) (recovered B) u v 1 = splice u v A B := by
+    rw [mergeAt,show offset 1 = 0 by decide,Nat.zero_add,Nat.zero_add]
+    rfl
+  rw [← hz]
+  exact ⟨trial_complete hg,hl⟩
+
+theorem depth_minimum {F G : Nat → List Nat} (hf : InnerCycle F) (hg : InnerCycle G)
+    (hm : Shortest (G 1)) {u v : Nat} (hu : u ≤ (F 1).length)
+    (hv : 2*v+2 ≤ (G 1).length) (he : profile F u = profile G v) : v ≤ u := by
+  obtain ⟨hh,hl⟩ := interchange hf hg hu hv he
+  have hs := hm _ (trial_complete hh)
+  omega
+
+theorem depth_unique {F G : Nat → List Nat} (hf : InnerCycle F) (hg : InnerCycle G)
+    (hmf : Shortest (F 1)) (hmg : Shortest (G 1))
+    {u v : Nat} (hu : u < (F 1).length/2) (hv : v < (G 1).length/2)
+    (he : profile F u = profile G v) : u = v := by
+  exact Nat.le_antisymm (depth_minimum hg hf hmf (by omega) (by omega) he.symm)
+    (depth_minimum hf hg hmg (by omega) (by omega) he)
+
+end Rec0Rotation

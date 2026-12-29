@@ -1,0 +1,107 @@
+import P196.FoldedDFAMonitor.TerminalSaturation.Least
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate
+
+/-! Delete repeated states, keeping the old step index at every retained transition. -/
+namespace Fusion196.PhysicalWidth
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+structure Cut {α : Type} (A : Nat → α) (k m : Nat) (f : Nat → Nat) : Prop where
+  first : A (f 0) = A 0
+  last : f m = k
+  step : ∀ i, i < m → f i < k ∧ A (f (i+1)) = A (f i+1)
+  simple : ∀ i j, i ≤ m → j ≤ m → A (f i) = A (f j) → i = j
+
+theorem Cut.le {α : Type} {A : Nat → α} {k m : Nat} {f : Nat → Nat}
+    (h : Cut A k m f) (i : Nat) (hi : i ≤ m) : f i ≤ k := by
+  by_cases e : i = m
+  · simp only [e,h.last,Nat.le_refl]
+  · exact Nat.le_of_lt (h.step i (by omega)).1
+
+theorem simple_cut {α : Type} (A : Nat → α) (k : Nat) : ∃ m f, Cut A k m f := by
+  induction k with
+  | zero =>
+    exact ⟨0, fun _ => 0, rfl, rfl, fun i hi => False.elim (by omega),
+      fun i j hi hj _ => by omega⟩
+  | succ k ih =>
+    obtain ⟨m,f,h⟩ := ih
+    have size : ∃ n, n ≤ m+1 ∧ (n ≤ m → A (f n) = A (k+1)) ∧
+        (∀ i, i < n → A (f i) ≠ A (k+1)) := by
+      by_cases repeated : ∃ i, i ≤ m ∧ A (f i) = A (k+1)
+      · obtain ⟨i,hi,he⟩ := repeated
+        refine ⟨i,by omega,fun _ => he,?_⟩
+        intro j hj hj'
+        have := h.simple j i (by omega) hi (hj'.trans he.symm)
+        omega
+      · exact ⟨m+1,by omega,fun hu => False.elim (by omega),
+          fun i hi eq => repeated ⟨i, by omega, eq⟩⟩
+    obtain ⟨n,hn,he,hd⟩ := size
+    let g : Nat → Nat := fun i => if i < n then f i else k+1
+    have keep (i : Nat) (hi : i ≤ n) (him : i ≤ m) : A (g i) = A (f i) := by
+      by_cases lt : i < n
+      · simp only [g, if_pos lt]
+      · have e : i = n := by omega
+        subst i
+        simpa [g] using (he him).symm
+    have uniqueFinal (i : Nat) (hi : i < n) : A (g i) ≠ A (g n) := by
+      simpa [g,hi] using hd i hi
+    refine ⟨n,g, (keep 0 (by omega) (by omega)).trans h.first, by simp [g], ?_, ?_⟩
+    · intro i hi
+      have gi : g i = f i := if_pos hi
+      rw [gi]
+      refine ⟨by have := h.le i (by omega); omega, ?_⟩
+      by_cases lt : i < m
+      · exact (keep (i+1) hi lt).trans (h.step i lt).2
+      · have e : i = m := by omega
+        subst i
+        have ee : n = m+1 := by omega
+        simp [g,ee,h.last]
+    · intro i j hi hj eq
+      by_cases a : i = n
+      · subst i
+        apply Classical.byContradiction
+        intro ne
+        exact uniqueFinal j (by omega) eq.symm
+      by_cases b : j = n
+      · subst j
+        exact False.elim (uniqueFinal i (by omega) eq)
+      rw [keep i hi (by omega),keep j hj (by omega)] at eq
+      exact h.simple i j (by omega) (by omega) eq
+
+/-- The covering list can be sparse, can contain repetitions and need not
+enumerate states off the original run. -/
+theorem bounded_cut {α : Type} (A : Nat → α) (k : Nat) (cover : List α)
+    (mem : ∀ i, i ≤ k → A i ∈ cover) :
+    ∃ m f, Cut A k m f ∧ m < cover.length := by
+  obtain ⟨m,f,h⟩ := simple_cut A k
+  have pos (i : Fin (m+1)) : ∃ j, cover.get j = A (f i.val) :=
+    List.get_of_mem (mem _ (h.le i.val (by have := i.isLt; omega)))
+  let idx (i : Fin (m+1)) := Classical.choose (pos i)
+  have hit (i : Fin (m+1)) : cover.get (idx i) = A (f i.val) :=
+    Classical.choose_spec (pos i)
+  refine ⟨m,f,h,fin_injective_le _ _ idx ?_⟩
+  intro i j e
+  apply Fin.ext
+  apply h.simple i.val j.val (by have := i.isLt; omega) (by have := j.isLt; omega)
+  rw [← hit i, e, hit j]
+
+def pairs {α β : Type} (as : List α) (bs : List β) : List (α × β) :=
+  as.flatMap (fun a => bs.map (fun b => (a,b)))
+
+theorem pairs_length {α β : Type} (as : List α) (bs : List β) :
+    (pairs as bs).length = as.length * bs.length := by
+  induction as with
+  | nil => simp [pairs]
+  | cons a as ih =>
+    unfold pairs at *
+    rw [List.flatMap_cons,List.length_append,List.length_map,ih,List.length_cons,Nat.add_mul,
+      Nat.one_mul, Nat.add_comm]
+
+theorem mem_pairs {α β : Type} {as : List α} {bs : List β} {a : α} {b : β}
+    (ha : a ∈ as) (hb : b ∈ bs) : (a,b) ∈ pairs as bs :=
+  List.mem_flatMap.mpr ⟨a,ha,List.mem_map.mpr ⟨b,hb,rfl⟩⟩
+
+theorem in_range {N : Nat} (x : Fin N) : x ∈ List.finRange N :=
+  List.mem_ofFn.mpr ⟨x,rfl⟩
+end Fusion196.PhysicalWidth
