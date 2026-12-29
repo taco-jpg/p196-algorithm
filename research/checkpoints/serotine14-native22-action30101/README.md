@@ -20,4 +20,4 @@ No active canonical Lean source, registry, verifier, or toolchain is changed by 
 
 ## Archive packaging
 
-The three Lean source/audit snapshots under `lean/` use `.lean.txt` suffixes. Each archived file retains the exact original Git blob. Restore `.lean` suffixes in an isolated local worktree for reproduction. Historical logs 和 command records retain their executed filenames. Canonical module acceptance remains unchanged.
+The three Lean source/audit snapshots under `lean/` use `.lean.txt` suffixes. Each archived file retains the exact original Git blob. Restore `.lean` suffixes in an isolated local worktree for reproduction. Historical logs and command records retain their executed filenames. Canonical module acceptance remains unchanged.

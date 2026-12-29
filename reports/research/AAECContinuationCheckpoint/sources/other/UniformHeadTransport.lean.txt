@@ -1,0 +1,208 @@
+import P196.UniformCapGluing.HeadAdvance
+import P196.UniformCapGluing.RightPeriodSplit
+
+/-!
+Source-only symbolic bridge for uniform heads in the original Right228
+interface. The normalization equations are imported from HeadRelation,
+HeadPin and HeadAdvance. No transition table or cap search is evaluated.
+
+A uniform current free head is preserved exactly under the guard below.
+At stationary low frames the guard is the actual inward carry. At moving
+frames the next head depends on the next actual source coefficient. These
+conditions are not discharged by a root-only prefix assumption.
+-/
+namespace N76RightUniformHeadTransport
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge N76UniformCapGluing
+
+set_option warningAsError true
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- The source free word is u::z::T and k is the actual carry from T.
+H records high-left length one; m records target-left length one. -/
+def UniformHeadGuard (H m : Bool) (u c z k : Nat) : Prop :=
+  if m then
+    if H then (z=u ∨ z+9=u ∨ z=u+9) ∧ z≠9
+    else z=u ∧ k=c
+  else
+    if H then True
+    else (z+k)/10=c
+
+private theorem low_uniform_scalar (u c d z k : Nat)
+    (hu : u≤18) (hr : ∀ a, a≤1 → (u+a)/10=c)
+    (hd : (u+c)%10=d) (hz : z≤18) (hk : k≤1)
+    (hout : (z+k)/10=c) :
+    (z+c)%10+(z+k)%10=d+d ↔ z=u ∧ k=c := by
+  constructor
+  · intro he
+    have hc : c≤1 := by have h := hr 0 (by decide); omega
+    have h0 := hr 0 (by decide)
+    have h1 := hr 1 (by decide)
+    have huc := hr c hc
+    have hc01 : c=0 ∨ c=1 := by omega
+    have hk01 : k=0 ∨ k=1 := by omega
+    rcases hc01 with rfl|rfl <;> rcases hk01 with rfl|rfl <;> omega
+  · rintro ⟨rfl,rfl⟩
+    simp only [hd]
+
+/-- Exact next-head criterion under a uniform current head, for all four
+physical alignment/advance combinations. Actual acceptance supplies the
+carry constraints; the guard is not a freely chosen port condition. -/
+theorem accepted_uniform_head_successor_iff
+    (f : CapFrame) (H m : Bool) (u c d z y : Nat) (T Z : List Nat)
+    (hu : u≤18) (hr : ∀ a, a≤1 → (u+a)/10=c)
+    (hd : (u+c)%10=d) (hh : f.highIn≤1)
+    (hH : f.highLeft0.length=if H then 1 else 0)
+    (hM : f.targetLeft.length=if m then 1 else 0)
+    (hcap : Accept (rightFrame f c d (d+d))
+      ([u,u]++(u::z::T)) ([d+d,d+d]++(y::Z))) :
+    y=d+d ↔ UniformHeadGuard H m u c z (exitCarry T.reverse f.highIn) := by
+  have hc : c≤1 := by have h := hr 0 (by decide); omega
+  have hz : z≤18 := hcap.1 z (by simp)
+  have hTr : bounded T.reverse := by
+    intro a ha
+    exact hcap.1 a (by simp [List.mem_reverse.mp ha])
+  have hk := exit_bound T.reverse f.highIn hh hTr
+  have hb : (z+exitCarry T.reverse f.highIn)/10≤1 := by omega
+  have hrev : exitCarry (z::T).reverse f.highIn =
+      (z+exitCarry T.reverse f.highIn)/10 := by
+    simp only [List.reverse_cons,exit_append,exitCarry]
+  cases m with
+  | false =>
+    have he := (accepted_right_head_equations f H false u c d u y (z::T) Z
+      hu hr hd hh hH hM hcap).2
+    have hw : y=(u+c)%10+
+        (if H then (u+(u+(z+exitCarry T.reverse f.highIn)/10)/10)%10
+        else (u+(z+exitCarry T.reverse f.highIn)/10)%10) := by
+      simpa only [hrev,Bool.false_eq_true,↓reduceIte] using he
+    cases H with
+    | false =>
+      have hw0 : y=(u+c)%10+(u+(z+exitCarry T.reverse f.highIn)/10)%10 := by
+        simpa using hw
+      have huc := hr c hc
+      have hub := hr ((z+exitCarry T.reverse f.highIn)/10) hb
+      have hlinear : y+c=d+d+(z+exitCarry T.reverse f.highIn)/10 := by
+        omega
+      change y=d+d ↔ (z+exitCarry T.reverse f.highIn)/10=c
+      omega
+    | true =>
+      have hw1 : y=(u+c)%10+(u+(u+(z+exitCarry T.reverse f.highIn)/10)/10)%10 := by
+        simpa using hw
+      have hy : y=d+d := by
+        simpa only [hr ((z+exitCarry T.reverse f.highIn)/10) hb,hd] using hw1
+      change y=d+d ↔ True
+      exact ⟨fun _ => True.intro,fun _ => hy⟩
+  | true =>
+    have hm : f.targetLeft.length=1 := by simpa using hM
+    have he := (accepted_right_advancing_head f H u c d u z y T Z
+      hu hr hd hh hH hm hcap).2
+    have hw : y=(z+c)%10+
+        (if H then (u+(z+exitCarry T.reverse f.highIn)/10)%10
+        else (z+exitCarry T.reverse f.highIn)%10) := by
+      change y=(z+(u+(z+exitCarry T.reverse f.highIn)/10)/10)%10+
+        (if H then (u+(z+exitCarry T.reverse f.highIn)/10)%10
+        else (z+exitCarry T.reverse f.highIn)%10) at he
+      simpa only [hr ((z+exitCarry T.reverse f.highIn)/10) hb] using he
+    cases H with
+    | false =>
+      have hh0 : f.highLeft0.length=0 := by simpa using hH
+      have hp := accepted_right_head_pin f u c d u (z::T) (y::Z)
+        hu hr hd hh hh0 hm hcap
+      have hout : (z+exitCarry T.reverse f.highIn)/10=c := by
+        simpa only [hrev] using hp.2
+      have hw0 : y=(z+c)%10+(z+exitCarry T.reverse f.highIn)%10 := by
+        simpa using hw
+      change y=d+d ↔ z=u ∧ exitCarry T.reverse f.highIn=c
+      rw [hw0]
+      exact low_uniform_scalar u c d z _ hu hr hd hz hk hout
+    | true =>
+      have hw1 : y=(z+c)%10+(u+(z+exitCarry T.reverse f.highIn)/10)%10 := by
+        simpa using hw
+      change y=d+d ↔ (z=u ∨ z+9=u ∨ z=u+9) ∧ z≠9
+      rw [hw1]
+      exact shifted_head_arithmetic u c d z _ hu hr hd hz hk
+
+/-- At an unshifted moving frame, the first source head is already pinned.
+Its actual successor is uniform exactly when the second source coefficient
+and the carry inward of that coefficient match the bulk. -/
+theorem accepted_low_advancing_uniform_head_iff
+    (f : CapFrame) (u c d x z y : Nat) (T Z : List Nat)
+    (hu : u≤18) (hr : ∀ a, a≤1 → (u+a)/10=c)
+    (hd : (u+c)%10=d) (hh : f.highIn≤1)
+    (hH : f.highLeft0.length=0) (hM : f.targetLeft.length=1)
+    (hcap : Accept (rightFrame f c d (d+d))
+      ([u,u]++(x::z::T)) ([d+d,d+d]++(y::Z))) :
+    x=u ∧ (y=d+d ↔ z=u ∧ exitCarry T.reverse f.highIn=c) := by
+  have hp := accepted_right_head_pin f u c d x (z::T) (y::Z)
+    hu hr hd hh hH hM hcap
+  have hc : Accept (rightFrame f c d (d+d))
+      ([u,u]++(u::z::T)) ([d+d,d+d]++(y::Z)) := by
+    simpa only [hp.1] using hcap
+  have he := accepted_uniform_head_successor_iff f false true u c d z y T Z
+    hu hr hd hh hH hM hc
+  exact ⟨hp.1,by simpa only [UniformHeadGuard,Bool.false_eq_true,Bool.true_eq,↓reduceIte] using he⟩
+
+/-- Actual original Right228 specialization, with arbitrary rotation and
+explicit source/target decompositions. No constant-width or left-cap
+hypothesis is used. The successor remains modulo228. -/
+theorem right228_uniform_head_successor_iff
+    (R : Nat → List Nat) (rotation : Nat) (h : Right228 R rotation)
+    (t z y : Nat) (T Z : List Nat) (H m : Bool) (ht : t<228)
+    (hH : (tableFrame (t%76)).highLeft0.length=if H then 1 else 0)
+    (hM : (tableFrame (t%76)).targetLeft.length=if m then 1 else 0)
+    (hsource : R t=sixValue rotation t::z::T)
+    (htarget : R ((t+1)%228)=y::Z) :
+    y=sixValue rotation ((t+1)%228) ↔
+      UniformHeadGuard H m (sixValue rotation t) (sixCarry rotation t) z
+        (exitCarry T.reverse (tableFrame (t%76)).highIn) := by
+  have hc := h t ht
+  rw [hsource,htarget,six_next228] at hc
+  have hs := table_shape (t%76) (Nat.mod_lt _ (by decide))
+  have he := accepted_uniform_head_successor_iff (tableFrame (t%76)) H m
+    (sixValue rotation t) (sixCarry rotation t) (sixDigit rotation t) z y T Z
+    (six_bound rotation t) (six_reset rotation t) rfl hs.highIn hH hM hc
+  simpa only [six_next228] using he
+
+/-- All eighteen original unshifted moving phases satisfy the exact
+criterion, including the genuine final-to-first edge. -/
+theorem right228_low_advancing_uniform_head_iff
+    (R : Nat → List Nat) (rotation : Nat) (h : Right228 R rotation)
+    (t x z y : Nat) (T Z : List Nat) (ht : t<228)
+    (hphase : t%76∈advancePhases)
+    (hsource : R t=x::z::T) (htarget : R ((t+1)%228)=y::Z) :
+    x=sixValue rotation t ∧
+      (y=sixValue rotation ((t+1)%228) ↔
+        z=sixValue rotation t ∧
+          exitCarry T.reverse (tableFrame (t%76)).highIn=sixCarry rotation t) := by
+  have hc := h t ht
+  rw [hsource,htarget,six_next228] at hc
+  have hf := advance_phase_flags (t%76) hphase
+  have hs := table_shape (t%76) (Nat.mod_lt _ (by decide))
+  have he := accepted_low_advancing_uniform_head_iff (tableFrame (t%76))
+    (sixValue rotation t) (sixCarry rotation t) (sixDigit rotation t) x z y T Z
+    (six_bound rotation t) (six_reset rotation t) rfl hs.highIn hf.1 hf.2 hc
+  simpa only [six_next228] using he
+
+/-- A root beginning with2 forces the actual closing predecessor to begin
+with10,10 and pins its remaining inward carry. In particular, a root
+prefix2,2 meets this premise. No claim about the remaining226 rows follows. -/
+theorem right228_root_two_forces_closing_pair
+    (R : Nat → List Nat) (h : Right228 R 0)
+    (x z : Nat) (T Z : List Nat)
+    (hsource : R 227=x::z::T) (hroot : R 0=2::Z) :
+    x=10 ∧ z=10 ∧ exitCarry T.reverse 0=1 := by
+  have he := right228_low_advancing_uniform_head_iff R 0 h 227 x z 2 T Z
+    (by decide) (by decide) hsource (by simpa using hroot)
+  change x=10 ∧ (2=2 ↔ z=10 ∧ exitCarry T.reverse 0=1) at he
+  exact ⟨he.1,(he.2.mp rfl).1,(he.2.mp rfl).2⟩
+
+#print axioms accepted_uniform_head_successor_iff
+#print axioms accepted_low_advancing_uniform_head_iff
+#print axioms right228_uniform_head_successor_iff
+#print axioms right228_low_advancing_uniform_head_iff
+#print axioms right228_root_two_forces_closing_pair
+
+end N76RightUniformHeadTransport

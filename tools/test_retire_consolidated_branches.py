@@ -1,7 +1,9 @@
 """Safety checks for the authorized, lease-protected branch retirement."""
 import copy
 import json
+from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest import mock
 
@@ -24,7 +26,10 @@ class ReceiptSafetyTests(unittest.TestCase):
                      "research/.hidden", "research/@{0}", "research/x;touch-file", "HEAD", "a\nb"):
             data = copy.deepcopy(RECEIPT)
             data["branches"][0]["name"] = name
-            with self.subTest(name=name), mock.patch.object(retire, "command") as command:
+            # Exercise the original validator with all external commands mocked.
+            with self.subTest(name=name), \
+                    mock.patch.object(retire, "RETIREMENT_APPLY_PAUSED", False), \
+                    mock.patch.object(retire, "command") as command:
                 with self.assertRaises(retire.Refusal):
                     retire.execute(data, apply=True)
                 command.assert_not_called()
@@ -36,7 +41,10 @@ class ReceiptSafetyTests(unittest.TestCase):
 
     def test_rejects_incomplete_or_duplicate_ref_independent_run_exceptions(self):
         for runs in ([{"id": 42}], [REF_INDEPENDENT_RUN, REF_INDEPENDENT_RUN], {"id": 42}):
-            with self.subTest(runs=runs), mock.patch.object(retire, "command") as command:
+            # Exercise the original validator with all external commands mocked.
+            with self.subTest(runs=runs), \
+                    mock.patch.object(retire, "RETIREMENT_APPLY_PAUSED", False), \
+                    mock.patch.object(retire, "command") as command:
                 with self.assertRaises(retire.Refusal):
                     retire.execute({**RECEIPT, "ref_independent_runs": runs}, apply=True)
                 command.assert_not_called()
@@ -99,7 +107,11 @@ class RuntimeSafetyTests(unittest.TestCase):
             if args[:2] == ["git", "push"]:
                 return subprocess.CompletedProcess(args, push_rc, "", "")
             return subprocess.CompletedProcess(args, 0, "", "")
-        with mock.patch.object(retire, "check_repository"), \
+        # Unpause only the retained algorithm fixture; every external operation is mocked.
+        # Dry-run cases retain the real default-on pause.
+        with mock.patch.object(retire, "RETIREMENT_APPLY_PAUSED",
+                               False if apply else retire.RETIREMENT_APPLY_PAUSED), \
+                mock.patch.object(retire, "check_repository"), \
                 mock.patch.object(retire, "command", side_effect=command), \
                 mock.patch.object(retire, "ancestor", return_value=True), \
                 mock.patch.object(retire, "remote_heads", side_effect=head_views), \
@@ -283,6 +295,53 @@ class MergedPullRequestTests(unittest.TestCase):
                 with self.assertRaises(retire.Refusal):
                     retire.merged_pr_branch(number)
                 command.assert_not_called()
+
+
+class TemporaryApplyPauseTests(unittest.TestCase):
+    def test_default_pause_refuses_before_validation_or_operations(self):
+        self.assertIs(retire.RETIREMENT_APPLY_PAUSED, True)
+        for merged_pr in (None, 488):
+            with self.subTest(merged_pr=merged_pr), \
+                    mock.patch.object(retire, "validate_receipt") as validation, \
+                    mock.patch.object(retire, "check_repository") as repository, \
+                    mock.patch.object(retire, "command") as command, \
+                    mock.patch.object(retire, "merged_pr_branch") as pull_request, \
+                    mock.patch.object(retire, "remote_heads") as heads, \
+                    mock.patch.object(retire, "active_branches") as busy, \
+                    mock.patch.object(retire, "deletion_command") as deletion:
+                with self.assertRaisesRegex(
+                        retire.Refusal, r"^Retirement apply is temporarily paused pending active-research ownership protection$"):
+                    retire.execute(copy.deepcopy(RECEIPT), apply=True, merged_pr=merged_pr)
+                for operation in (validation, repository, command, pull_request, heads, busy, deletion):
+                    operation.assert_not_called()
+
+    def test_cli_pause_retains_refused_receipt_and_exit_two(self):
+        self.assertIs(retire.RETIREMENT_APPLY_PAUSED, True)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "checkout"
+            root.mkdir()
+            data = json.dumps(RECEIPT) + "\n"
+            (root / "receipt.json").write_text(data, encoding="utf-8")
+            output = Path(temporary) / "evidence" / "retirement.json"
+            with mock.patch.object(retire, "ROOT", root), \
+                    mock.patch.object(retire, "command",
+                                      return_value=subprocess.CompletedProcess([], 0, data, "")) as command, \
+                    mock.patch.object(retire, "check_repository") as repository, \
+                    mock.patch("builtins.print") as printed:
+                code = retire.main(["--receipt", "receipt.json", "--apply", "--merged-pr", "488",
+                                    "--output", str(output)])
+            result = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(code, 2)
+            self.assertEqual(result, {
+                "schema_version": 1, "repository": retire.REPOSITORY, "status": "refused",
+                "error": "Retirement apply is temporarily paused pending active-research ownership protection",
+            })
+            self.assertFalse(result["error"].startswith("Main moved"))
+            command.assert_called_once_with(["git", "show", "HEAD:receipt.json"])
+            repository.assert_not_called()
+            printed.assert_called_once_with(json.dumps(
+                {"status": result["status"], "error": result["error"]}, sort_keys=True))
+            self.assertFalse(output.with_name(output.name + ".tmp").exists())
 
 
 if __name__ == "__main__":

@@ -200,7 +200,7 @@ theorem accepted_nonnine_carry_flip (f : CapFrame) (c nextIn : Nat)
         have hp := peel_neutral_head f c (9::9::T) (9::9::U) hc hH hm hop ha
         have hwt : T.length=U.length := by simpa using hwidth
         have hrec := ih U hwt hU hnt hp
-        simpa only [List.reverse_cons,exit_append,exitCarry,hrec,nine_carry c hc]
+        simp only [List.reverse_cons,exit_append,exitCarry,hrec,nine_carry c hc]
       · have hy : y=(x+c)%10+9*c := he.2
         have hf := nonnine_head_flip x c _ _ hx hc hb hk he.1 hxn
         simpa only [List.reverse_cons,exit_append,exitCarry,hy] using hf

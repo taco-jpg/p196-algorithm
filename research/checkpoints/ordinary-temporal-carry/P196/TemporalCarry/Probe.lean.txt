@@ -1,0 +1,141 @@
+import P196.TemporalCarry.Physical
+
+/-!
+Only the terminal-side k+1 bits of each previous carry word are needed.
+The probe interface does not assume the array is correct outside the
+observed times and columns. At a growing hit the same data recover the
+entire outgoing carry vector of the terminal source.
+-/
+namespace P196.TemporalCarry
+
+open Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization
+open DecimalWidthGrowth NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1800000
+set_option maxRecDepth 8000
+
+/-- At row t, entry j measures c_(W_t−j), with c₀ padding below width. -/
+def HighData (q : Nat → Nat) (L N k : Nat) (b : Nat → Nat → Nat) : Prop :=
+  ∀ t, t < N → ∀ j, j ≤ k →
+    b t j = carry (iterPairs q L t).2 ((iterPairs q L t).1 - j)
+
+/-- At stable width the final carry is zero and first discarded. -/
+def project (k : Nat) (b : Nat → Nat) : Nat × Nat :=
+  if b 0 = 0 then (2,value (fun i => b (i+1)) k % 2^k)
+  else (11,value b k % 2^k)
+
+def highKey (k N : Nat) (b : Nat → Nat → Nat) : Nat :=
+  fold (2^k) (fun t => project k (b t)) N
+
+private theorem value_cut (d : Nat → Nat) (W k : Nat)
+    (hz : ∀ i, W ≤ i → d i = 0) : value d W % 2^k = value d k % 2^k := by
+  by_cases h : k ≤ W
+  · obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le h
+    clear hz h
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      have hd : 2^k ∣ 10^(k+n) := by
+        rw [show 10^(k+n) = 2^(k+n) * 5^(k+n) from Nat.mul_pow 2 5 (k+n)]
+        exact Nat.dvd_mul_right_of_dvd (Nat.pow_dvd_pow 2 (by omega)) _
+      rw [show k+n.succ=k+n+1 by omega, value, Nat.add_mod,
+        Nat.mod_eq_zero_of_dvd (Nat.dvd_mul_left_of_dvd hd (d (k+n))),
+        Nat.add_zero, Nat.mod_mod]
+      exact ih
+  · have he : value d k = value d W := by
+      obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le (show W ≤ k by omega)
+      rw [hn]
+      clear hn h
+      induction n with
+      | zero => rfl
+      | succ n ih =>
+        rw [show W+n.succ=W+n+1 by omega, value, hz (W+n) (by omega),
+          Nat.zero_mul, Nat.add_zero]
+        exact ih
+    rw [he]
+
+/-- The initial zero of the incoming carry stream supplies all padding,
+so the proof includes rows of width smaller than the observation. -/
+theorem project_exact (q b : Nat → Nat) (L k : Nat)
+    (hb : ∀ j, j ≤ k → b j = carry q (L-j)) :
+    project k b = (factor q L,code q L % 2^k) := by
+  have h0 : b 0 = carry q L := by simpa using hb 0 (Nat.zero_le _)
+  have hc : code q L % 2^k =
+      value (reflected (carry q) (nextWidth q L)) k % 2^k := by
+    apply value_cut
+    intro i hi
+    unfold reflected
+    rw [show nextWidth q L - 1 - i = 0 by omega]
+    rfl
+  rw [hc, project, h0, factor, nextWidth]
+  by_cases h : carry q L = 0
+  · simp only [if_pos h]
+    have he : value (fun i => b (i+1)) k = value (reflected (carry q) L) k := by
+      apply value_congr
+      intro i hi
+      rw [hb (i+1) (by omega)]
+      unfold reflected
+      rw [show L-1-i=L-(i+1) by omega]
+    rw [he]
+  · simp only [if_neg h]
+    have he : value b k = value (reflected (carry q) (L+1)) k := by
+      apply value_congr
+      intro i hi
+      simp only [reflected,Nat.add_sub_cancel]
+      exact hb i (by omega)
+    rw [he]
+
+theorem highKey_exact (q : Nat → Nat) (L N k : Nat) (b : Nat → Nat → Nat)
+    (hb : HighData q L N k b) : highKey k N b = key k q L N := by
+  unfold highKey key
+  induction N with
+  | zero => rfl
+  | succ N ih =>
+    have he : project k (b N) = sample (2^k) q L N :=
+      project_exact (iterPairs q L N).2 (b N) _ _ (hb N (by omega))
+    rw [fold,fold,ih (fun t ht => hb t (by omega)),he]
+
+/-- The observed high data stop before the row e. No input digit or pair sum of any observed row occurs in the decoder itself. -/
+theorem recover_current_carries (n W L N k : Nat) (d e : Nat → Nat)
+    (b : Nat → Nat → Nat) (hc : Canonical n d W) (ht : Canonical (orbit n N) e L)
+    (hN : 2*k+2 ≤ N) (hw : L ≤ 2*k)
+    (hb : HighData (columnSum d W) W N k b)
+    (ho : carry (columnSum e L) L = 1) (hp : Palindrome (orbit n (N+1))) :
+    ∀ i, i < L → recover L (highKey k N b) i = columnSum e L i ∧
+      recover L (highKey k N b) i / 11 = carry (columnSum e L) (i+1) := by
+  rw [highKey_exact _ _ _ _ _ hb]
+  have hm := (growing_recover n W L N k d e hc ht hN hw ho hp).1
+  have hmask := (growing_fits n W L N k d e hc ht hN ho hp).1.1
+  have hv := DecimalMass.columns_eq_eleven_carry e L ht.2.1 hmask
+  intro i hi
+  rw [hm i hi]
+  exact ⟨rfl, by have := hv i hi; omega⟩
+
+/-- The concrete 196 rejection uses only width, time and this finite
+rectangle of outgoing carry bits from preceding rows. -/
+theorem reject_high196 (t L W : Nat) (e d : Nat → Nat) (b : Nat → Nat → Nat)
+    (ht : Canonical (orbit 196 t) e L)
+    (hd : Canonical (orbit 196 (t - span L)) d W)
+    (hb : HighData (columnSum d W) W (span L) (bits L) b)
+    (hf : passes t L (highKey (bits L) (span L) b) = false) :
+    ¬ (carry (columnSum e L) L = 1 ∧ Palindrome (orbit 196 (t+1))) := by
+  rw [highKey_exact _ _ _ _ _ hb] at hf
+  exact reject196 t L W e d ht hd hf
+
+/-- An exact test on the same rectangle and the current ordinary integer.
+No full carry word is needed as an argument to the test itself. -/
+theorem growing_high_iff (s L W : Nat) (e d : Nat → Nat) (b : Nat → Nat → Nat)
+    (he : Canonical (orbit 196 (s+1)) e L)
+    (hd : Canonical (orbit 196 (s+1-span L)) d W)
+    (hb : HighData (columnSum d W) W (span L) (bits L) b) :
+    (carry (columnSum e L) L = 1 ∧ Palindrome (orbit 196 (s+2))) ↔
+      (let m := recover L (highKey (bits L) (span L) b)
+       P196.Direct196Overflow.BinaryCore.Passes L m ∧
+       value (P196.Direct196Overflow.BinaryCore.digit
+          (P196.Direct196Overflow.BinaryCore.scan m)) L = orbit 196 (s+1)) := by
+  rw [highKey_exact _ _ _ _ _ hb]
+  exact growing196_iff s L W e d he hd
+
+end P196.TemporalCarry

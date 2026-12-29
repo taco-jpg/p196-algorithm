@@ -1,0 +1,1 @@
+This folder preserves the three historical sources from [8a4acec](https://github.com/taco-jpg/p196-algorithm/commit/8a4acec28cbb8ca4303d9721c07de92af913bd90). ExitPalindrome and ExitGuard passed unchanged. The successful [ExitStability](../check/ExitStability.lean.in) has small corrections. See the [verification record](../README.md) for exact hashes and commands.

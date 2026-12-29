@@ -1,0 +1,289 @@
+import P196.Actual196OneGrowthFirstHitWord
+
+/-!
+The actual incoming predecessor of a one-growth first-hit source.
+The native-closed complete LowGrowthWord characterization is reused, with
+its historical uncompiled History010 Criterion overlap retained. Existing
+inverse-word enumerators cover even nongrowing inputs, not both modes here.
+The growing branch's whole-word nine condition forces an earlier source
+headed nine followed by a coefficient at least ten. Both actual modes,
+complete canonical rows and all pointwise maps are retained. No global
+k=1 exclusion or earlier Fourteen entrance is claimed.
+-/
+namespace Actual196OneGrowthFirstHitPreimage
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnKernel.PalindromeBridge
+open Actual196OneGrowthFirstHitNine Actual196OneGrowthFirstHitWord
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 300000
+
+private theorem adjacent_residues (q : Nat → Nat) (K i : Nat)
+    (hs : ∀ j, j < K → q j = q (K - 1 - j))
+    (hc : carry q K = 1) (hi0 : 0 < i) (hi : i < K) :
+    nextColumns q K i = (q i + carry q i) % 10 +
+      (q (i - 1) + carry q (K - i)) % 10 := by
+  have hsym := hs (K - i) (by omega)
+  rw [show K - 1 - (K - i) = i - 1 by omega] at hsym
+  rw [folded_emission_overflow q K i hi hc]
+  simp only [extended, show K - i < K by omega, if_pos, output, hsym]
+
+/-- Nongrowing preimage boundary with its original reverse carry. -/
+theorem nongrowing_preimage_outer (q : Nat → Nat) (K : Nat)
+    (ha : Admissible K q) (hc : carry q K = 0)
+    (hh : 10 ≤ nextColumns q K 0) :
+    5 ≤ q 0 ∧ q 0 ≤ 9 ∧ carry q 1 = 0 ∧
+      nextColumns q K 0 = 2 * q 0 + carry q (K - 1) := by
+  have hb := ha.2.2.1 0 ha.1
+  have hr := carry_bounded q K ha.2.2.1 (K - 1) (by omega)
+  have ht := (folded_carry_transition q K 0 ha.1 ha.2.2.2.1).2
+  have he := folded_emission_no_overflow q K 0 ha.1 ha.2.2.2.1 hc
+  have hzero : carry q 0 = 0 := rfl
+  simp only [Nat.sub_zero,hc,hzero,Nat.add_zero] at ht he
+  have hsum : q 0 + carry q (K - 1) < 10 := by omega
+  have hsmall : q 0 < 10 := by omega
+  rw [Nat.mod_eq_of_lt hsmall,Nat.mod_eq_of_lt hsum] at he
+  have hfirst : carry q 1 = 0 := by
+    change (q 0 + 0) / 10 = 0
+    omega
+  exact ⟨by omega,by omega,hfirst,by omega⟩
+
+/-- A growing preimage of a high boundary has head nine and actual ports
+zero and one. Its target head is exactly ten. -/
+theorem growing_preimage_outer (q : Nat → Nat) (K : Nat)
+    (ha : Admissible K q) (hc : carry q K = 1)
+    (hh : 10 ≤ nextColumns q K 0) :
+    q 0 = 9 ∧ nextColumns q K 0 = 10 ∧ carry q 1 = 0 ∧
+      carry q (K - 1) = 1 ∧ 2 ≤ K := by
+  have hK : 0 < K := ha.1
+  have hb := ha.2.2.1 0 ha.1
+  have hr := carry_bounded q K ha.2.2.1 (K - 1) (by omega)
+  have he := next_column_overflow_outer q K ha.1 hc
+  have hf : carry q 1 = q 0 / 10 := by
+    change (q 0 + 0) / 10 = q 0 / 10
+    rw [Nat.add_zero]
+  have hq : q 0 = 9 := by omega
+  have hfirst : carry q 1 = 0 := by omega
+  have ht := (folded_carry_transition q K 0 ha.1 ha.2.2.2.1).2
+  simp only [Nat.sub_zero,hc,hq] at ht
+  have hreverse : carry q (K - 1) = 1 := by omega
+  have hK2 : 2 ≤ K := by
+    by_cases hK1 : K = 1
+    · rw [hK1] at hc
+      omega
+    · omega
+  exact ⟨hq,by omega,hfirst,hreverse,hK2⟩
+
+/-- A second nine propagates along the same finite source using the
+complete target NineWord. Its forced zero carries contradict growth. -/
+theorem growing_preimage_nine_nine_impossible (q : Nat → Nat) (K : Nat)
+    (ha : Admissible K q) (hc : carry q K = 1)
+    (hword : LowGrowthWord (nextColumns q K) (K + 1))
+    (hsecond : q 1 = 9) : False := by
+  obtain ⟨hq0,hout0,hc1,hcr,hK2⟩ := growing_preimage_outer q K ha hc hword.1
+  let u := nextColumns q K
+  have hu0 : u 0 = 10 := hout0
+  have hu1 : u 1 = 9 := by
+    have he := adjacent_residues q K 1 ha.2.2.2.1 hc (by decide) (by omega)
+    simpa only [Nat.sub_self,hsecond,hc1,hq0,hcr] using he
+  have hrun : ∀ j, j + 1 < K →
+      q j = 9 ∧ q (j + 1) = 9 ∧ carry q (j + 1) = 0 ∧
+      carry q (K - (j + 1)) = 1 ∧ u (j + 1) = 9 ∧ 9 ≤ u j := by
+    intro j
+    induction j with
+    | zero =>
+      intro _hj
+      exact ⟨hq0,hsecond,hc1,hcr,hu1,by omega⟩
+    | succ j ih =>
+      intro hj
+      change j + 2 < K at hj
+      obtain ⟨_hqprev,hqj,hlj,hrj,huj,huprev⟩ := ih (by omega)
+      have hshape := (hword.2.2 (j + 1) (by omega) huj).2.2
+      simp only [Nat.add_sub_cancel] at hshape
+      have hunext : 9 ≤ u (j + 2) := by
+        rcases hshape with hz | hh
+        · change u j = 0 ∧ u (j + 1 + 1) = 0 at hz
+          omega
+        · exact hh.2
+      have hlnext : carry q (j + 2) = 0 := by
+        change (q (j + 1) + carry q (j + 1)) / 10 = 0
+        rw [hqj,hlj]
+      have ht := (folded_carry_transition q K (j + 1) (by omega) ha.2.2.2.1).2
+      have hbr := carry_bounded q K ha.2.2.1 (K - 1 - (j + 1)) (by omega)
+      rw [hrj,hqj] at ht
+      have hrnext : carry q (K - (j + 2)) = 1 := by
+        rw [show K - (j + 2) = K - 1 - (j + 1) by omega]
+        omega
+      have he := adjacent_residues q K (j + 2) ha.2.2.2.1 hc (by omega) hj
+      rw [show j + 2 - 1 = j + 1 by omega,hqj,hlnext,hrnext] at he
+      have hb := ha.2.2.1 (j + 2) hj
+      have hqnext : q (j + 2) = 9 := by
+        change 9 ≤ nextColumns q K (j + 2) at hunext
+        omega
+      have hunine : u (j + 2) = 9 := by
+        change nextColumns q K (j + 2) = 9
+        rw [hqnext] at he
+        exact he
+      exact ⟨hqj,hqnext,hlnext,hrnext,hunine,by omega⟩
+  obtain ⟨_hp,hq,hl,_hr,_hu,_hv⟩ := hrun (K - 2) (by omega)
+  rw [show K - 2 + 1 = K - 1 by omega] at hq hl
+  have hfinal : carry q K = 0 := by
+    rw [show K = (K - 1) + 1 by omega,carry,hq,hl]
+  omega
+
+/-- The genuine growing preimage has a nine/high boundary with all
+displayed carries calculated from the same source. -/
+theorem growing_preimage_second_high (q : Nat → Nat) (K : Nat)
+    (ha : Admissible K q) (hc : carry q K = 1)
+    (hword : LowGrowthWord (nextColumns q K) (K + 1)) :
+    q 0 = 9 ∧ 10 ≤ q 1 ∧ q 1 ≤ 18 ∧
+      carry q 1 = 0 ∧ carry q 2 = 1 ∧ carry q (K - 1) = 1 ∧
+      nextColumns q K 0 = 10 ∧ nextColumns q K 1 = q 1 - 10 ∧ 2 ≤ K := by
+  obtain ⟨hq0,hout0,hc1,hcr,hK2⟩ := growing_preimage_outer q K ha hc hword.1
+  have hb := ha.2.2.1 1 (by omega)
+  have ht := (folded_carry_transition q K 1 (by omega) ha.2.2.2.1).2
+  have hr := carry_bounded q K ha.2.2.1 (K - 1 - 1) (by omega)
+  rw [hcr] at ht
+  have hne : q 1 ≠ 9 := fun h => growing_preimage_nine_nine_impossible q K ha hc hword h
+  have hhigh : 10 ≤ q 1 := by omega
+  have hc2 : carry q 2 = 1 := by
+    change (q 1 + carry q 1) / 10 = 1
+    rw [hc1]
+    omega
+  have he := adjacent_residues q K 1 ha.2.2.2.1 hc (by decide) (by omega)
+  simp only [Nat.sub_self,hc1,hq0,hcr,Nat.add_zero] at he
+  exact ⟨hq0,hhigh,hb,hc1,hc2,hcr,hout0,by omega,hK2⟩
+
+private theorem word_of_bounded_equality (u q : Nat → Nat) (L : Nat)
+    (hL : 0 < L) (he : ∀ i, i < L → u i = q i)
+    (hword : LowGrowthWord q L) : LowGrowthWord u L := by
+  refine ⟨?_,?_,?_⟩
+  · rw [he 0 hL]
+    exact hword.1
+  · intro i hi hx hy
+    rw [he i (by omega)] at hx
+    rw [he (i + 1) hi] at hy
+    rw [he i (by omega),he (i + 1) hi]
+    exact hword.2.1 i hi hx hy
+  · intro i hi hq
+    have hq' : q i = 9 := (he i hi).symm.trans hq
+    obtain ⟨hi0,hi1,hcases⟩ := hword.2.2 i hi hq'
+    refine ⟨hi0,hi1,?_⟩
+    rw [he (i - 1) (by omega),he (i + 1) hi1]
+    exact hcases
+
+/-- Attribution: the existing ZeroGapASecondActual.previous_columns
+argument, using canonical_exists from the small accepted import closure. -/
+private theorem previous_columns (t L : Nat) (d : Nat → Nat)
+    (ht : 0 < t) (hcan : Canonical (orbit 196 t) d L) :
+    ∃ e K, Canonical (orbit 196 (t - 1)) e K ∧
+      nextWidth (columnSum e K) K = L ∧
+      ∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i := by
+  obtain ⟨e,K,hprev⟩ := canonical_exists (orbit 196 (t - 1))
+    (orbit_positive 196 (by decide) (t - 1))
+  obtain ⟨f,hnext,hrep⟩ := representation_next (orbit 196 (t - 1)) e
+    (columnSum e K) K hprev (fun _ _ => rfl)
+  change Canonical (orbit 196 ((t - 1) + 1)) f (nextWidth (columnSum e K) K) at hnext
+  rw [show t - 1 + 1 = t by omega] at hnext
+  obtain ⟨hW,hdigits⟩ := canonical_unique hnext hcan
+  rw [hW] at hrep hdigits
+  refine ⟨e,K,hprev,hW,?_⟩
+  intro i hi
+  rw [← hrep i hi]
+  simp only [columnSum,reflected]
+  rw [hdigits i hi,hdigits (L - 1 - i) (by omega)]
+
+structure NongrowingEarlier (W K : Nat) (p g : Nat → Nat) : Prop where
+  mode : carry (columnSum p K) K = 0
+  width : K = W
+  head_lower : 5 ≤ columnSum p K 0
+  head_upper : columnSum p K 0 ≤ 9
+  first_carry : carry (columnSum p K) 1 = 0
+  output_head : columnSum g W 0 = 2 * columnSum p K 0 + carry (columnSum p K) (K - 1)
+  all_columns : ∀ i, i < K →
+    columnSum g W i + 10 * (carry (columnSum p K) (i + 1) + carry (columnSum p K) (K - i)) =
+      2 * columnSum p K i + carry (columnSum p K) i + carry (columnSum p K) (K - 1 - i)
+
+structure GrowingEarlier (W K : Nat) (p g : Nat → Nat) : Prop where
+  mode : carry (columnSum p K) K = 1
+  width : K + 1 = W
+  source_width : 2 ≤ K
+  source_head : columnSum p K 0 = 9
+  source_second_lower : 10 ≤ columnSum p K 1
+  source_second_upper : columnSum p K 1 ≤ 18
+  first_carry : carry (columnSum p K) 1 = 0
+  second_carry : carry (columnSum p K) 2 = 1
+  outer_reverse_carry : carry (columnSum p K) (K - 1) = 1
+  output_head : columnSum g W 0 = 10
+  output_second : columnSum g W 1 = columnSum p K 1 - 10
+  all_interior_columns : ∀ i, 0 < i → i < K →
+    columnSum g W i + 10 * (carry (columnSum p K) (i + 1) + carry (columnSum p K) (K - i + 1)) =
+      columnSum p K i + columnSum p K (i - 1) + carry (columnSum p K) i + carry (columnSum p K) (K - i)
+
+/-- Original first-hit data, one actual earlier canonical row, complete
+maps, and both incoming mode alternatives remain in the same record. -/
+structure IncomingPredecessor (t W L : Nat) (g d p : Nat → Nat) (K : Nat) : Prop where
+  current : CompleteWordEntry t W L g d
+  late : 100 ≤ t
+  earlier : Canonical (orbit 196 (t - 2)) p K
+  width : nextWidth (columnSum p K) K = W
+  columns : ∀ i, i < W → nextColumns (columnSum p K) K i = columnSum g W i
+  complete_source_language : LowGrowthWord (nextColumns (columnSum p K) K) W
+  modes : NongrowingEarlier W K p g ∨ GrowingEarlier W K p g
+
+theorem first_hit_k1_actual_incoming_predecessor (t W L : Nat) (g d : Nat → Nat)
+    (hseg : FirstHitSegment t W L g d) :
+    ∃ p K, IncomingPredecessor t W L g d p K := by
+  have ht : 100 ≤ t := by
+    by_cases hlarge : 100 ≤ t
+    · exact hlarge
+    · exact False.elim (no_palindrome_through_100 (t + 1) (by omega) hseg.first_palindrome)
+  have hcurrent := first_hit_k1_complete_word t W L g d hseg
+  obtain ⟨p,K,hp,hwidth,hcols⟩ := previous_columns (t - 1) W g (by omega) hseg.incoming
+  rw [show t - 1 - 1 = t - 2 by omega] at hp
+  have ha := canonical_admissible _ _ _ hp
+  have hword := word_of_bounded_equality _ _ W hseg.incoming.1 hcols hcurrent.word
+  have hhead : 10 ≤ nextColumns (columnSum p K) K 0 := hword.1
+  refine ⟨p,K,hcurrent,ht,hp,hwidth,hcols,hword,?_⟩
+  rcases actual_overflow_cases p K hp.2.1 with hc | hc
+  · have hkw : K = W := by simpa only [nextWidth,hc,if_true] using hwidth
+    obtain ⟨hlo,hhi,hc1,he⟩ := nongrowing_preimage_outer _ _ ha hc hhead
+    refine Or.inl ⟨hc,hkw,hlo,hhi,hc1,?_,?_⟩
+    · rw [← hcols 0 hseg.incoming.1]
+      exact he
+    · intro i hi
+      rw [← hcols i (by omega)]
+      exact next_column_no_overflow _ _ i hi ha.2.2.2.1 hc
+  · have hkw : K + 1 = W := by simpa only [nextWidth,hc,Nat.one_ne_zero,if_false] using hwidth
+    have hword' : LowGrowthWord (nextColumns (columnSum p K) K) (K + 1) := by
+      rw [hkw]
+      exact hword
+    obtain ⟨hq0,hq1,hqb,hc1,hc2,hcr,he0,he1,hK2⟩ := growing_preimage_second_high _ _ ha hc hword'
+    refine Or.inr ⟨hc,hkw,hK2,hq0,hq1,hqb,hc1,hc2,hcr,?_,?_,?_⟩
+    · rw [← hcols 0 hseg.incoming.1]
+      exact he0
+    · rw [← hcols 1 (by omega)]
+      exact he1
+    · intro i hi0 hi
+      rw [← hcols i (by omega)]
+      exact next_column_overflow_interior _ _ i hi0 hi ha.2.2.2.1 hc
+
+/-- A non-ten outer coefficient forces the actual earlier mode to be
+nongrowing, while returning the whole original first-hit witness. -/
+theorem first_hit_k1_non_ten_predecessor_nongrowing (t W L : Nat) (g d : Nat → Nat)
+    (hseg : FirstHitSegment t W L g d) (hh : columnSum g W 0 ≠ 10) :
+    ∃ p K, IncomingPredecessor t W L g d p K ∧ NongrowingEarlier W K p g := by
+  obtain ⟨p,K,h⟩ := first_hit_k1_actual_incoming_predecessor t W L g d hseg
+  rcases h.modes with hn | hg
+  · exact ⟨p,K,h,hn⟩
+  · exact False.elim (hh hg.output_head)
+
+#print axioms nongrowing_preimage_outer
+#print axioms growing_preimage_outer
+#print axioms growing_preimage_nine_nine_impossible
+#print axioms growing_preimage_second_high
+#print axioms first_hit_k1_actual_incoming_predecessor
+#print axioms first_hit_k1_non_ten_predecessor_nongrowing
+
+end Actual196OneGrowthFirstHitPreimage

@@ -1,0 +1,105 @@
+import ForbiddenRows
+
+/-! The safety bound is optimal, including for machines accepting the
+literal 196 seed. No closure property is assumed of the counterexamples. -/
+namespace Fusion196.PhysicalWidth
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+
+def counter {N : Nat} (h : 0 < N) : DFA N where
+  positive := h
+  step := fun a _ => ⟨(a.val+1)%N,Nat.mod_lt _ h⟩
+  final := fun a c => decide (c = some 18 ∨ (a.val = 0 ∧ c = some 0))
+
+theorem counter_read {N : Nat} (h : 0 < N) (q : Nat → Nat) (k : Nat) :
+    ((counter h).run (counter h).start (inputPairs k q)).val = k % N := by
+  induction k with
+  | zero => simp [inputPairs,counter,DFA.start]
+  | succ k ih =>
+    have e : inputPairs (k+1) q = inputPairs k q ++ [q k] := ofFn_append_last q k
+    rw [e,DFA.run_append,DFA.run_singleton]
+    change (((counter h).run (counter h).start (inputPairs k q)).val + 1) % N = _
+    rw [ih,Nat.mod_add_mod]
+
+theorem counter_accepts {N : Nat} (h : 0 < N) (L : Nat) (q : Nat → Nat) :
+    (counter h).accepts (foldPrefix L q) ↔
+      inputCenter L q = some 18 ∨ ((L/2)%N = 0 ∧ inputCenter L q = some 0) := by
+  rw [← counter_read h q (L/2)]
+  exact decide_eq_true_iff
+
+theorem counter_seed {N : Nat} (h : 0 < N) : (counter h).accepts seed := by
+  change decide (some (18:Nat) = some 18 ∨
+    (((counter h).run (counter h).start [7]).val = 0 ∧ some (18:Nat) = some 0)) = true
+  exact decide_eq_true (Or.inl rfl)
+
+theorem counter_prefix {N : Nat} (h : 0 < N) : SafeThrough (counter h) (2*N) := by
+  intro L q hL ha acc bad
+  have pos := ha.1
+  rcases (counter_accepts h L q).mp acc with high | ⟨zero,low⟩
+  · have eq : q (L/2) = 18 := by
+      unfold inputCenter at high
+      split at high
+      · contradiction
+      · exact Option.some.inj high
+    rcases bad with small | ⟨_,special⟩
+    · have := small (L/2) (by omega)
+      omega
+    · have := special (L/2) (by omega)
+      omega
+  · unfold inputCenter at low
+    split at low
+    · contradiction
+    · have half : L/2 < N := by omega
+      rw [Nat.mod_eq_of_lt half] at zero
+      have e := Option.some.inj low
+      rw [zero] at e
+      have := ha.2.1
+      omega
+
+def spike (N i : Nat) : Nat := if i = N then 0 else 1
+
+theorem counter_failure {N : Nat} (h : 0 < N) :
+    Admissible (2*N+1) (spike N) ∧ BadWord (2*N+1) (spike N) ∧
+      (counter h).accepts (foldPrefix (2*N+1) (spike N)) := by
+  refine ⟨⟨by omega,?_,?_,?_,?_⟩,Or.inl ?_,?_⟩
+  · simp [spike,show 0 ≠ N by omega]
+  · intro i _
+    unfold spike
+    split <;> omega
+  · intro i hi
+    unfold spike
+    split <;> split <;> omega
+  · intro i _ hi
+    have : i = N := by omega
+    simp [spike,this]
+  · intro i _
+    unfold spike
+    split <;> omega
+  · apply (counter_accepts h _ _).mpr
+    right
+    have half : (2*N+1)/2 = N := by omega
+    have odd : (2*N+1)%2 ≠ 0 := by omega
+    simp [inputCenter,odd,half,spike]
+
+/-- Even restricting to machines accepting the literal seed, the least
+inclusive safety threshold is 2N+1. This concerns safety in isolation. -/
+theorem minimal_safety_threshold {N : Nat} (h : 0 < N) (B : Nat) :
+    (∀ M : DFA N, M.accepts seed → SafeThrough M B → Safe M) ↔ 2*N+1 ≤ B := by
+  constructor
+  · intro hs
+    by_cases bound : 2*N+1 ≤ B
+    · exact bound
+    · have prefixSafe : SafeThrough (counter h) B :=
+        fun L q le => counter_prefix h L q (by omega)
+      obtain ⟨ha,hb,accept⟩ := counter_failure h
+      exact False.elim (hs _ (counter_seed h) prefixSafe _ _ ha accept hb)
+  · intro bound M _ check
+    exact (safe_iff_width M).mpr (fun L q le => check L q (by omega))
+
+end Fusion196.PhysicalWidth

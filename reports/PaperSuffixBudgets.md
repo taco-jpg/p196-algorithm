@@ -2,7 +2,7 @@
 
 ## Source and exact boundary
 
-Source: [REPORT_215 §4](REPORT_215.md), equations(24)–(27) and its five-row table. The arithmetic optimization theorem and all its rows are completely formalized. This package proves the sharp ordinary width and saturation implications after the source charge equations and the exact width increment are supplied. It does not pretend that assuming equation(24) proves the preceding arbitrary multi-band carry derivation.
+Source: [REPORT_215 §4](boundaries/multiband/global-residues-and-affine-run-growth-paper.md), equations(24)–(27) and its five-row table. The arithmetic optimization theorem and all its rows are completely formalized. This package proves the sharp ordinary width and saturation implications after the source charge equations and the exact width increment are supplied. It does not pretend that assuming equation(24) proves the preceding arbitrary multi-band carry derivation.
 
 The modulus associated with an integer coefficient a is `9 / gcd(abs(a),9)`. The coefficient list is the first label followed by signed consecutive differences. This retains negative differences exactly. No reduction to a positive-difference-only case is hidden in the definitions.
 

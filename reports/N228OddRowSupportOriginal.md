@@ -6,4 +6,4 @@ Unchanged d64b OriginalRow4beb6eb43faff14a47fb85ff3148b4c4d228834028fa2f0849d8d0
 
 Sources: P196.N228OddRowSupport.OriginalRow. The passed [canonical receipt](research/W20Joint44/verification.json) records exact source83b1275926723d001fe6e42eb06e7ce9e1c7ba78. Existing foundational proofs are reused unchanged. Coordination: issue481/8024370154 and8024540997.
 
-The shared frozen-input provenance 和 ten-direct/seven-downstream distinction are maintained in the [row239 certificate report](W20Row239Certificate.md). They do not enlarge this module's theorem scope.
+The shared frozen-input provenance and ten-direct/seven-downstream distinction are maintained in the [row239 certificate report](W20Row239Certificate.md). They do not enlarge this module's theorem scope.

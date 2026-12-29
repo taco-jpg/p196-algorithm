@@ -1,0 +1,152 @@
+import P196.MassRecords.Arithmetic
+import P196.PalindromeRuns.Basic
+
+/-!
+The post-hit clock of an exceptional decimal source is read directly
+from its unchanged zero/eleven word. Orbit iteration continues after
+the first hit. All indices in Isolated refer to physical columns.
+-/
+namespace P196.MassRecords
+open Lychrel196 DecimalDigits DecimalMass FoldedDecimal PalindromeRuns
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1200000
+
+def Isolated (q : Nat → Nat) (L : Nat) : Prop :=
+  ∀ i, i+1 < L → q i = 11 → q (i+1) ≠ 11
+
+/-- Each interior digit at least two identifies the corresponding
+adjacent elevens, including positions inside longer blocks. -/
+theorem adjacent_at (L : Nat) (d : Nat → Nat)
+    (hd : ∀ i, i < L → d i ≤ 9)
+    (hx : ∀ i, i < L → columnSum d L i = 0 ∨ columnSum d L i = 11)
+    (i : Nat) (hi : i+1 < L) :
+    2 ≤ extended (columnSum d L) L (i+1) ↔
+      columnSum d L i = 11 ∧ columnSum d L (i+1) = 11 := by
+  have ha := columns_eq_eleven_carry d L hd hx
+  have hb := carry_bounded (columnSum d L) L (columnSum_bounded d L hd)
+  have h1 := ha i (by omega)
+  have h2 := ha (i+1) hi
+  have h3 := hb (i+1) (by omega)
+  have h4 := hb (i+1+1) hi
+  have he := column_equation (columnSum d L) (i+1)
+  rw [extended,if_pos hi]
+  omega
+
+/-- Consecutive elevens are exactly the obstruction to each digit of
+the actual extended output being at most one. -/
+theorem isolated_iff_output (L : Nat) (d : Nat → Nat)
+    (hd : ∀ i, i < L → d i ≤ 9)
+    (hx : ∀ i, i < L → columnSum d L i = 0 ∨ columnSum d L i = 11) :
+    Isolated (columnSum d L) L ↔
+      ∀ i, i < L+1 → extended (columnSum d L) L i ≤ 1 := by
+  constructor
+  · intro hi j _
+    by_cases h : j < L
+    · cases j with
+      | zero =>
+        have hq := hx 0 h
+        rw [extended, if_pos h, output, carry]
+        omega
+      | succ j =>
+        change extended (columnSum d L) L (j+1) ≤ 1
+        apply Nat.le_of_not_gt
+        intro hg
+        obtain ⟨ha,hb⟩ := (adjacent_at L d hd hx j h).mp hg
+        exact hi j h ha hb
+    · rw [extended, if_neg h]
+      exact carry_bounded _ L (columnSum_bounded d L hd) L (Nat.le_refl _)
+  · intro h i hi ha hb
+    have hv := (adjacent_at L d hd hx i hi).mpr ⟨ha,hb⟩
+    have := h (i+1) (by omega)
+    omega
+
+/-- The first output is palindromic. Starting there, the whole orbit
+through k consists of palindromes exactly for k ≤ 2 or for k = 3
+with no adjacent elevens in the original source. -/
+theorem exceptional_run_iff (n L : Nat) (d : Nat → Nat)
+    (hc : Canonical n d L) (h0 : columnSum d L 0 = 11)
+    (hx : ∀ i, i < L → columnSum d L i = 0 ∨ columnSum d L i = 11)
+    (k : Nat) :
+    (∀ j, j ≤ k → Palindrome (orbit (step n) j)) ↔
+      k ≤ 2 ∨ (k = 3 ∧ Isolated (columnSum d L) L) := by
+  have hg := ((overflow_palindrome_iff d L hc.1 hc.2.1).mpr ⟨h0,hx⟩).1
+  have he := canonical_next_overflow n d L hc hg
+  have hn : 0 < n := by
+    rw [← hc.2.2.2]
+    exact value_positive d L hc.1 hc.2.2.1
+  have hh : Palindrome (step n) :=
+    (palindromePredecessor_iff _ hn).mp ⟨d,L,hc,Or.inr ⟨h0,hx⟩⟩
+  have htwo : ∀ j, j ≤ 2 → Palindrome (orbit (step n) j) := by
+    obtain ⟨hd1,hd2⟩ := two_doublings n L d hc h0 hx
+    obtain ⟨f,W,hf⟩ := canonical_exists (step (step n))
+      (orbit_positive n hn 2)
+    intro j hj
+    rcases (show j=0 ∨ j=1 ∨ j=2 by omega) with rfl|rfl|rfl
+    · exact hh
+    · exact (palindrome_iff_mass_clear _ _ _ he).mpr (Or.inl hd1)
+    · exact (palindrome_iff_mass_clear _ _ _ hf).mpr (Or.inl hd2)
+  have hthree : (∀ j, j ≤ 3 → Palindrome (orbit (step n) j)) ↔
+      Isolated (columnSum d L) L := by
+    rw [palindrome_prefix_iff _ _ _ 3 he, isolated_iff_output L d hc.2.1 hx]
+    constructor
+    · intro h i hi
+      have hv := h.2 i hi
+      change 8 * extended (columnSum d L) L i ≤ 9 at hv
+      omega
+    · intro h
+      refine ⟨hh,fun i hi => ?_⟩
+      change 8 * extended (columnSum d L) L i ≤ 9
+      have := h i hi
+      omega
+  constructor
+  · intro h
+    by_cases hs : k ≤ 2
+    · exact Or.inl hs
+    by_cases h3 : k=3
+    · subst k
+      exact Or.inr ⟨rfl,hthree.mp h⟩
+    have h4 := (palindrome_prefix_iff _ _ _ 4 he).mp (fun j hj => h j (by omega))
+    have hv := h4.2 L (by omega)
+    change 16 * extended (columnSum d L) L L ≤ 9 at hv
+    rw [extended,if_neg (Nat.lt_irrefl _),hg] at hv
+    omega
+  · rintro (h|⟨rfl,h⟩)
+    · exact fun j hj => htwo j (by omega)
+    · exact hthree.mpr h
+
+theorem actual196_posthit (t L : Nat) (d : Nat → Nat)
+    (hc : Canonical (orbit 196 t) d L) (h0 : columnSum d L 0 = 11)
+    (hx : ∀ i, i < L → columnSum d L i = 0 ∨ columnSum d L i = 11) :
+    Palindrome (orbit 196 (t+1)) ∧ Palindrome (orbit 196 (t+2)) ∧
+    Palindrome (orbit 196 (t+3)) ∧
+    (Palindrome (orbit 196 (t+4)) ↔ Isolated (columnSum d L) L) ∧
+    (Isolated (columnSum d L) L → ¬ Palindrome (orbit 196 (t+5))) := by
+  have ha := exceptional_run_iff _ L d hc h0 hx
+  have h := (ha 2).mpr (Or.inl (by decide))
+  have h1 : Palindrome (orbit 196 (t+1)) := h 0 (by decide)
+  have h2 : Palindrome (orbit 196 (t+2)) := h 1 (by decide)
+  have h3 : Palindrome (orbit 196 (t+3)) := h 2 (by decide)
+  refine ⟨h1,h2,h3,?_,?_⟩
+  · constructor
+    · intro h4
+      have hall : ∀ j, j ≤ 3 → Palindrome (orbit (step (orbit 196 t)) j) := by
+        intro j hj
+        by_cases he : j = 3
+        · subst j
+          exact h4
+        exact h j (by omega)
+      exact ((ha 3).mp hall).resolve_left (by decide) |>.2
+    · exact fun hi => (ha 3).mpr (Or.inr ⟨rfl,hi⟩) 3 (by decide)
+  · intro hi h5
+    have hh := (ha 3).mpr (Or.inr ⟨rfl,hi⟩)
+    have hn := (ha 4).mp (by
+      intro j hj
+      by_cases he : j = 4
+      · subst j
+        exact h5
+      exact hh j (by omega))
+    omega
+
+end P196.MassRecords
+

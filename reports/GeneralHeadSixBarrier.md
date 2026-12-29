@@ -1,6 +1,6 @@
 # General phase10 head6 obstruction
 
-**LEAN-VERIFIED:** 1 new modules /1 audited endpoints. Compilation, official kernel replay, independent semantic review, 和 the unchanged repository gate passed.
+**LEAN-VERIFIED:** 1 new modules /1 audited endpoints. Compilation, official kernel replay, independent semantic review, and the unchanged repository gate passed.
 
 ## Result
 
@@ -52,4 +52,4 @@ The publication candidate changes only the private `LeadingTenTransport` import 
 
 ## Original repository gate
 
-`python3 tools/verify.py --changed 5bdc98627ad2b073165ffe9d3736b9ac7bb223f0` passed: 1 builds/1 fresh official kernel replays/1 audits;42.801674seconds wall,42.383954seconds CPU,479868KiB peak RSS,one CPU/8GiB. Source 和 registry bytes match the frozen reviewed candidate.
+`python3 tools/verify.py --changed 5bdc98627ad2b073165ffe9d3736b9ac7bb223f0` passed: 1 builds/1 fresh official kernel replays/1 audits;42.801674seconds wall,42.383954seconds CPU,479868KiB peak RSS,one CPU/8GiB. Source and registry bytes match the frozen reviewed candidate.

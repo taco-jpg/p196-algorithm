@@ -1,0 +1,110 @@
+import P196.Actual196TwoFourteenPZeroAOneBandPZeroOneReturn
+import P196.Actual196BandP1NarrowFifthExclusion
+
+/-!
+Composition on the SAME original narrower band entry.
+The independent p1 exclusion and p0 restriction force its first two
+source ports to0. The final source bit remains explicit. The r=1 branch
+retains its complete correlated earlier-row record; r=0 is not excluded.
+This module does not supply new scalar exclusions.
+-/
+namespace Actual196TwoFourteenPZeroAOne
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn Agent124.FastPred
+open Actual196FourteenSourceEighteenZeroReturn
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+theorem narrower_band_first_two_ports_zero
+    (t L : Nat) (d q : Nat → Nat) (K p u r n : Nat)
+    (hrow : OneFiveBandRow t L 0 d)
+    (history : OneFiveBandGrowingSource t L 0 d q K p u r n)
+    (hlo : 11 ≤ columnSum d L 4) (hhi : columnSum d L 4 ≤ 14) :
+    p = 0 ∧ u = 0 := by
+  have hdata := history
+  obtain ⟨hq,_hKL,hK,hw,hcols,ho,hports,hs,_hc4,_htail⟩ := hdata
+  have hp2 : p < 2 := hports.1
+  have hp0 : p = 0 := by
+    by_cases hz : p = 0
+    · exact hz
+    · have hp1 : p = 1 := by omega
+      have hs' : wordPrefix (columnSum q K) 4 = [10,13,6+0+9*u,8-0+9*r] := by
+        simpa only [hp1] using hs
+      exact False.elim (Actual196BandP1NarrowFifthExclusion.actual_narrow_band_p1_source_impossible
+        t L K 0 u r d q hrow.2.1 hK (by decide) hports.2.1 hports.2.2.1
+        hrow.2.2.1 hq hw hcols ho hrow.2.2.2 hs' ⟨hlo,hhi⟩)
+  exact ⟨hp0,narrower_band_pzero_second_zero t L d q K p u r n hrow history hlo hhi hp0⟩
+
+def TenFourEightOneExactSourceHistory (t L : Nat) (d : Nat → Nat) : Prop :=
+  ∃ e K f H g J,
+    SameNongrowingFourStep t L d e K [10,4,8,1] [5,2,4,0] ∧
+    SameNongrowingFourStep (t-1) K e f H [5,2,4,0] [2,11,1,10] ∧
+    SameNongrowingFourStep ((t-1)-1) H f g J [2,11,1,10] [1,5,10,14] ∧
+    J = L ∧ 3 ≤ t ∧ OneFiveBandRow (t-3) J 0 g ∧
+    DecimalDigits.carry (columnSum g J) (J-4) = 1 ∧
+    DecimalDigits.carry (columnSum f H) (H-4) = 0 ∧
+    11 ≤ columnSum g J 4 ∧ columnSum g J 4 ≤ 14 ∧
+    4 ≤ columnSum f H 4 ∧ columnSum f H 4 ≤ 9 ∧
+    (columnSum g J 4 = 11 → DecimalDigits.carry (columnSum g J) (J-5) = 1) ∧
+    (columnSum g J 4 = 14 → DecimalDigits.carry (columnSum g J) (J-5) = 0) ∧
+    (∀ q Q n, OneFiveBandGrowingSource (t-3) J 0 g q Q 0 1 1 n → False) ∧
+    (∀ q Q p u r n, OneFiveBandGrowingSource (t-3) J 0 g q Q p u r n → p = 0 → u = 0) ∧
+    (∀ q Q n, OneFiveBandGrowingSource (t-3) J 0 g q Q 0 0 1 n →
+      ∃ w W, BandPZeroOneEarlierHistory (t-3) J g q Q n w W) ∧
+    (∀ q Q p u r n, OneFiveBandGrowingSource (t-3) J 0 g q Q p u r n → p = 0 ∧ u = 0) ∧
+    ∃ q Q r n, OneFiveBandGrowingSource (t-3) J 0 g q Q 0 0 r n ∧
+      (r = 0 ∨ (r = 1 ∧ ∃ w W, BandPZeroOneEarlierHistory (t-3) J g q Q n w W))
+
+
+theorem ten_four_eight_one_refine_exact_source
+    (t L : Nat) (d : Nat → Nat) (history : TenFourEightOnePZeroOneHistory t L d) :
+    TenFourEightOneExactSourceHistory t L d := by
+  obtain ⟨e,K,f,H,g,J,hstep1,hstep2,hstep3,hJL,ht3,hband,hB,hT,
+    hlo,hhi,hTlo,hThi,h11,h14,hnot,hzero,hnext⟩ := history
+  have hforced : ∀ q Q p u r n, OneFiveBandGrowingSource (t-3) J 0 g q Q p u r n →
+      p = 0 ∧ u = 0 := by
+    intro q Q p u r n hgrow
+    exact narrower_band_first_two_ports_zero (t-3) J g q Q p u r n hband hgrow hlo hhi
+  obtain ⟨q,Q,p,u,r,n,hgrow⟩ := actual_one_five_band_growing_source (t-3) J 0 g hband
+  obtain ⟨hp0,hu0⟩ := hforced q Q p u r n hgrow
+  have hgrow0 : OneFiveBandGrowingSource (t-3) J 0 g q Q 0 0 r n := by
+    simpa only [hp0,hu0] using hgrow
+  have hr2 : r < 2 := hgrow0.2.2.2.2.2.2.1.2.2.1
+  have hcases : r = 0 ∨ (r = 1 ∧ ∃ w W, BandPZeroOneEarlierHistory (t-3) J g q Q n w W) := by
+    by_cases hr0 : r = 0
+    · exact Or.inl hr0
+    · have hr1 : r = 1 := by omega
+      have hgrow1 : OneFiveBandGrowingSource (t-3) J 0 g q Q 0 0 1 n := by
+        simpa only [hr1] using hgrow0
+      exact Or.inr ⟨hr1,hnext q Q n hgrow1⟩
+  exact ⟨e,K,f,H,g,J,hstep1,hstep2,hstep3,hJL,ht3,hband,hB,hT,
+    hlo,hhi,hTlo,hThi,h11,h14,hnot,hzero,hnext,hforced,q,Q,r,n,hgrow0,hcases⟩
+
+theorem ten_four_eight_one_exact_source_preserves_history
+    (t L : Nat) (d : Nat → Nat) (history : TenFourEightOneExactSourceHistory t L d) :
+    TenFourEightOnePZeroOneHistory t L d := by
+  obtain ⟨e,K,f,H,g,J,hstep1,hstep2,hstep3,hJL,ht3,hband,hB,hT,
+    hlo,hhi,hTlo,hThi,h11,h14,hnot,hzero,hnext,_hforced,_hchosen⟩ := history
+  exact ⟨e,K,f,H,g,J,hstep1,hstep2,hstep3,hJL,ht3,hband,hB,hT,
+    hlo,hhi,hTlo,hThi,h11,h14,hnot,hzero,hnext⟩
+
+theorem actual_ten_four_eight_one_exact_source_history
+    (t L : Nat) (d : Nat → Nat) (hL : 5 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 4 = [10,4,8,1]) :
+    TenFourEightOneExactSourceHistory t L d :=
+  ten_four_eight_one_refine_exact_source t L d
+    (ten_four_eight_one_refine_pzero_one t L d
+      (actual_ten_four_eight_one_pzero_history t L d hL hd hp))
+
+end Actual196TwoFourteenPZeroAOne
+
+#print axioms Actual196TwoFourteenPZeroAOne.narrower_band_first_two_ports_zero
+#print axioms Actual196TwoFourteenPZeroAOne.ten_four_eight_one_refine_exact_source
+#print axioms Actual196TwoFourteenPZeroAOne.ten_four_eight_one_exact_source_preserves_history
+#print axioms Actual196TwoFourteenPZeroAOne.actual_ten_four_eight_one_exact_source_history

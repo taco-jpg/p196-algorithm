@@ -1,0 +1,109 @@
+import MicroTable
+namespace Fusion196.Forward
+open DecimalDigits FoldedDecimal NormalizationBridge
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 7000000
+set_option maxRecDepth 20000
+
+theorem sink_runs (xs : List Nat) (h : ∀ x ∈ xs, x < 19) :
+    micro.run 1 xs = 1 ∧ micro.run 9 xs = 9 := by
+  induction xs with
+  | nil => exact ⟨rfl,rfl⟩
+  | cons a xs ih =>
+    have he := tailCells ⟨a,h a (by simp)⟩
+    rw [DFA.run_cons,DFA.run_cons,he.1,he.2.1]
+    exact ih (fun x hx => h x (List.mem_cons_of_mem _ hx))
+
+theorem tail_run (x y z a : Nat) (xs : List Nat) (ha : a<19) (h : ∀ b ∈ xs, b < 19) :
+    micro.run (thirdState x y z) (a::xs) = if forbidden3 x y z then 9 else 1 := by
+  have he := tailCells ⟨a,ha⟩
+  have hs := sink_runs xs h
+  rw [DFA.run_cons,thirdState]
+  split
+  · rw [he.2.1,hs.2]
+  · split
+    · rw [he.2.2.1,hs.1]
+    · split
+      · rw [he.2.2.2,hs.1]
+      · rw [he.1,hs.1]
+
+theorem one_iff (x : Nat) (c : Option Nat) :
+    mEnd (firstState x) c = true ↔ smallGuard ⟨[x],c⟩ = true := by
+  simp [smallGuard,both,shortTest,endsTest,firstBam,bam,bbE,baq,mEnd]
+  unfold firstState
+  split <;> first | decide | skip
+  all_goals repeat' split
+  all_goals simp
+
+theorem two_iff (x y : Nat) (c : Option Nat) :
+    mEnd (secondState x y) c = true ↔ smallGuard ⟨[x,y],c⟩ = true := by
+  simp [smallGuard,both,shortTest,endsTest,firstBam,bam,bbE,baq,mEnd,List.getD]
+  unfold secondState
+  repeat' split
+  all_goals simp <;> grind (splits := 30)
+
+theorem three_iff (x y z : Nat) (c : Option Nat) :
+    mEnd (thirdState x y z) c = true ↔ smallGuard ⟨[x,y,z],c⟩ = true := by
+  simp [smallGuard,both,shortTest,endsTest,firstBam,bam,bbE,baq,mEnd,List.getD]
+  unfold thirdState forbidden3
+  repeat' split
+  all_goals simp <;> grind (splits := 30)
+
+theorem longer_iff (x y z a : Nat) (xs : List Nat) (c : Option Nat) :
+    mEnd (if forbidden3 x y z then 9 else 1) c = true ↔
+    smallGuard ⟨x::y::z::a::xs,c⟩ = true := by
+  simp [smallGuard,both,shortTest,endsTest,firstBam,bam,bbE,baq,mEnd,List.getD,
+    List.take_succ_cons,show 2≤xs.length+1+1+1+1 by omega,
+    show 3≤xs.length+1+1+1+1 by omega]
+  unfold forbidden3
+  split <;> simp <;> grind (splits := 30)
+
+theorem micro_iff (w : Word) (h : ∀ x ∈ w.pairs, x<19) :
+    micro.accepts w ↔ smallGuard w = true := by
+  rcases w with ⟨xs,c⟩
+  change micro.final (micro.run micro.start xs) c = true ↔ _
+  change ∀ x ∈ xs, x<19 at h
+  cases xs with
+  | nil => simp [micro,mEnd,smallGuard,both,shortTest,endsTest,firstBam,bam,bbE,baq,DFA.start]
+  | cons x xs =>
+    let i : Fin 19 := ⟨x,h x (by simp)⟩
+    rw [DFA.run_cons,start1 i]
+    cases xs with
+    | nil => exact one_iff _ _
+    | cons y ys =>
+      let j : Fin 19 := ⟨y,h y (by simp)⟩
+      rw [DFA.run_cons,start2 i j]
+      cases ys with
+      | nil => exact two_iff _ _ _
+      | cons z zs =>
+        let k : Fin 19 := ⟨z,h z (by simp)⟩
+        rw [DFA.run_cons,start3 i j k]
+        cases zs with
+        | nil => exact three_iff _ _ _ _
+        | cons a ws =>
+          rw [tail_run _ _ _ _ _ (h a (by simp)) (fun b hb => h b (by simp [hb]))]
+          exact longer_iff _ _ _ _ _ _
+
+theorem micro_closed : Closed micro := by
+  intro L q ha hh
+  have hn := admissible_next q L ha
+  apply (micro_iff _ (Image.valid_pairs hn)).mpr
+  exact small_closed.2 _ _ ((micro_iff _ (Image.valid_pairs ha)).mp hh) ⟨L,q,ha,rfl,rfl⟩
+
+theorem micro_seed : micro.accepts seed :=
+  (micro_iff seed (by decide +kernel)).mpr small_closed.1
+
+theorem micro_not_safe : ¬ Safe micro := by
+  intro h
+  apply ready_bad_rejected micro h (w:=⟨[1],none⟩) (by decide +kernel) (by decide +kernel)
+  unfold DFA.accepts
+  decide +kernel
+
+#print axioms micro_iff
+#print axioms micro_closed
+#print axioms micro_seed
+#print axioms micro_not_safe
+end Fusion196.Forward

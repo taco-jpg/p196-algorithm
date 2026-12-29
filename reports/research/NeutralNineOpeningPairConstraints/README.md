@@ -1,0 +1,11 @@
+# Accepted opening-pair constraints and compatible lap obstructions
+
+This package adds five accepted Lean modules to the previously published seven-module result. The exact twelve-module gate checked a 211-module source closure and 37 endpoint inventories. Ten authentic accepted replay keys were reused and two new modules received fresh kernel replay in the final gate; the original eight-, nine- and ten-module accepted gates are preserved as well.
+
+The new source and registry paths are exact copies of the checked bytes. Under the full fixed-carry-zero return, the opening-pair results force second 9 after head 4, permit second 8 or 17 after head 5, and permit second 2 or 11 after head 7, with the precise tail assumptions retained by each public endpoint. The compatible four-spacer and lap consumers keep the actual same carry and complete original return condition. P196 remains unresolved.
+
+See the [canonical proof](PROOF.json), [source/object map](SOURCE_OBJECT_MAP.json), and [original source/object binding](original/accepted12/SOURCE_OBJECT_BINDING.json.record). The complete original accepted package is preserved as an [exact ZIP](original/P196_Opening_Pair_Constraints_2026-12-23.zip). Its original manifest has 355 payload records; the producer reported 356 archive entries including that manifest. The publisher copied and hashed the whole archive without opening it or repeating a member pass.
+
+The original source gate was changed-only and ran against committed base 0d8fff with its selected source/registry additions uncommitted. Scope13 and the actual source hashes bind those additions. The independent actual-evidence review checked all 211 source pins, 36 object files, 37 inventories and the unchanged seven-module parent. Failed source variants and their diagnostics remain in the complete archive; readable current and predecessor gate records are copied alongside this report.
+
+This is a data-only canonical integration. It invokes no compiler, kernel replay, physical search or original artifact download. Canonical maintenance, the independent final union review and the eventual main-publication receipt establish the publication boundary separately. Later fourteen-module work is outside this frozen package.

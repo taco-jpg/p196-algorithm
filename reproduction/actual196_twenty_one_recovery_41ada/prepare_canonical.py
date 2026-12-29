@@ -120,8 +120,8 @@ js(REPORT/"publication_manifest.json",dict(schema="p196-source-publication-manif
 for name in ["certificate.json","recovery_receipt.json","negative_sources_manifest.json"]:
     write(REPORT/name,(SLICE/name).read_bytes())
 write(REPORT/"README.md",("# Actual196 twenty-one-state lower bound\n\n"
- "Eight recovered Lean sources 和 24 owned audit endpoints are pending canonical verification. No P196 resolution or satisfying invariant is claimed.\n\n"
- "The compact contradiction reuses the existing 20-prefix certificate 和 ShortExtension19. It uses 76 common-suffix comparisons, 74 negative heads, 43 newly formalized saved chains, 和 one physical transition. It assumes only original Closed/Safe 和 actual196-seed acceptance. Recovery generates no trajectories or solver queries.\n").encode())
+ "Eight recovered Lean sources and 24 owned audit endpoints are pending canonical verification. No P196 resolution or satisfying invariant is claimed.\n\n"
+ "The compact contradiction reuses the existing 20-prefix certificate and ShortExtension19. It uses 76 common-suffix comparisons, 74 negative heads, 43 newly formalized saved chains, and one physical transition. It assumes only original Closed/Safe and actual196-seed acceptance. Recovery generates no trajectories or solver queries.\n").encode())
 subprocess.run(["git","config","user.name","github-actions[bot]"],check=True,cwd=ROOT)
 subprocess.run(["git","config","user.email","41898282+github-actions[bot]@users.noreply.github.com"],check=True,cwd=ROOT)
 subprocess.run(["git","add","--","lean/P196/FoldedDFAMonitor/TwentyOneStateLowerBound",

@@ -1,0 +1,338 @@
+import P196.N228ClosingPrefix85.Phase43Prefix668Phase13Sources
+
+/-! The preceding complete phase12 edge keeps the actual reverse inlet1,
+the shifted suffix window and its right border2. The source head and its
+terminal coefficient are correlated with the same physical word; the
+entire Phase13 original-lap conclusion remains available. -/
+namespace N228ClosingPrefix85
+open N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.RenewalPrefixBarrier
+open N76LiteralBridge
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+private theorem phase12_head_two_six_sources
+    (a k x : Nat) (ha : a≤18) (hk : k≤1)
+    (hx : x=2 ∨ x=6)
+    (he : a%10+2+(a+k)/10=x) :
+    (x=2 ∧ a=0 ∧ (a+k)/10=0) ∨
+    (x=6 ∧ a=4 ∧ (a+k)/10=0) ∨
+    (x=6 ∧ a=13 ∧ (a+k)/10=1) := by
+  have hq : a/10=0 ∨ a/10=1 := by omega
+  have hr : (a+k)/10=0 ∨ (a+k)/10=1 := by omega
+  have hd := Nat.mod_add_div a 10
+  rcases hx with rfl|rfl <;> rcases hq with hq|hq <;> rcases hr with hr|hr
+  all_goals rw [hq] at hd
+  all_goals rw [hr] at he
+  all_goals omega
+
+private theorem phase12_terminal_one_ten_sources
+    (z p : Nat) (hz : z≤18) (hp : p≤1)
+    (he : (z+p)/10+(z+1)%10=2) :
+    (z=1 ∧ (z+p)/10=0) ∨ (z=10 ∧ (z+p)/10=1) := by
+  have hq : (z+p)/10=0 ∨ (z+p)/10=1 := by omega
+  have hr : (z+1)/10=0 ∨ (z+1)/10=1 := by omega
+  have hd := Nat.mod_add_div (z+1) 10
+  rcases hq with hq|hq <;> rcases hr with hr|hr
+  all_goals rw [hq] at he
+  all_goals rw [hr] at hd
+  all_goals omega
+
+private theorem phase12_complete_window
+    (P B : List Nat) (h12 : Accept f12 P B) :
+    window P 0 1 [exitCarry P 0] [2+exitCarry P.reverse 1] []=B++[2] := by
+  have hlo : exitCarry P 0≤1 := exit_bound P 0 (by decide) h12.1
+  have hhi : exitCarry P.reverse 1≤1 :=
+    exit_bound _ 1 (by decide) (fun n hn => h12.1 n (List.mem_reverse.mp hn))
+  have hl : exitCarry P 0=0 ∨ exitCarry P 0=1 := by omega
+  have hh : exitCarry P.reverse 1=0 ∨ exitCarry P.reverse 1=1 := by omega
+  have hw := h12.2.2.1
+  rcases hl with hl|hl <;> rcases hh with hh|hh
+  all_goals simpa [frameWindow,f12,hl,hh] using hw
+
+private theorem phase12_shifted_window_last (P : List Nat) (a l h k : Nat) :
+    (window (P++[a]) l h [exitCarry (P++[a]) l] [k] []).getLastD 0 =
+      exitCarry (P++[a]) l + (a+h)%10 := by
+  unfold window
+  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,List.nil_append,
+    List.singleton_append,digits,List.append_nil]
+  change (List.zipWith (·+·)
+    (digits (P++[a]) l ++ [exitCarry (P++[a]) l])
+    (([k] ++ (digits P.reverse ((a+h)/10)).reverse) ++ [(a+h)%10])).getLastD 0 = _
+  rw [List.zipWith_append (by simp [digits_length, Nat.add_comm])]
+  simp
+
+private theorem phase12_right_end
+    (L B : List Nat) (z : Nat)
+    (h12 : Accept f12 (L++[z]) B) :
+    exitCarry L 0≤1 ∧
+      (z+exitCarry L 0)/10+(z+1)%10=2 ∧
+      ((z=1 ∧ exitCarry (L++[z]) 0=0) ∨
+       (z=10 ∧ exitCarry (L++[z]) 0=1)) := by
+  have hz : z≤18 := h12.1 z (by simp)
+  have hp : exitCarry L 0≤1 := exit_bound L 0 (by decide)
+    (fun n hn => h12.1 n (List.mem_append_left [z] hn))
+  have hw := phase12_complete_window (L++[z]) B h12
+  have hlast := congrArg (fun W : List Nat => W.getLastD 0) hw
+  have he : exitCarry (L++[z]) 0+(z+1)%10=2 := by
+    simpa only [phase12_shifted_window_last,List.getLastD_concat] using hlast
+  have he' : (z+exitCarry L 0)/10+(z+1)%10=2 := by
+    simpa only [exit_append,exitCarry] using he
+  have hcases := phase12_terminal_one_ten_sources z (exitCarry L 0) hz hp he'
+  refine ⟨hp,he',?_⟩
+  simpa only [exit_append,exitCarry] using hcases
+
+/-- A complete phase12 predecessor of a nonempty phase13 suffix keeps
+both ends of its actual source. The tail window uses the real reverse
+inlet1 and the real forward inlet a/10. The terminal1/10 alternatives
+are tied to the forward exit of that same source word. -/
+theorem phase12_two_six_full_predecessor
+    (P D : List Nat) (x : Nat) (hD : D≠[])
+    (hx : x=2 ∨ x=6) (h12 : Accept f12 P (x::D)) :
+    ∃ a A K z, bounded A ∧ bounded K ∧ a≤18 ∧ z≤18 ∧
+      P=a::A ∧ A=K++[z] ∧ A.length=D.length ∧ A≠[] ∧
+      exitCarry A.reverse 1≤1 ∧
+      a%10+2+(a+exitCarry A.reverse 1)/10=x ∧
+      ((x=2 ∧ a=0 ∧ exitCarry (a::A).reverse 1=0) ∨
+       (x=6 ∧ a=4 ∧ exitCarry (a::A).reverse 1=0) ∨
+       (x=6 ∧ a=13 ∧ exitCarry (a::A).reverse 1=1)) ∧
+      window A (a/10) 1 [exitCarry A (a/10)]
+        [(a+exitCarry A.reverse 1)%10] []=D++[2] ∧
+      exitCarry (a::K) 0≤1 ∧
+      (z+exitCarry (a::K) 0)/10+(z+1)%10=2 ∧
+      ((z=1 ∧ exitCarry (a::A) 0=0) ∨
+       (z=10 ∧ exitCarry (a::A) 0=1)) ∧
+      Accept f12 (a::A) (x::D) := by
+  have hn := accepted_length f12 P (x::D) (by decide) h12
+  have hmin : 1≤P.length := by
+    simp only [List.length_cons] at hn
+    omega
+  obtain ⟨a,A,rfl⟩ : ∃ a A, P=a::A := by
+    cases P with
+    | nil => simp at hmin
+    | cons a A => exact ⟨a,A,rfl⟩
+  have ha : a≤18 := h12.1 a (by simp)
+  have bA : bounded A := fun n hn => h12.1 n (by simp [hn])
+  have hk : exitCarry A.reverse 1≤1 :=
+    exit_bound _ 1 (by decide) (fun n hn => bA n (List.mem_reverse.mp hn))
+  have hlen : A.length=D.length := by
+    simp only [List.length_cons] at hn
+    omega
+  have hAne : A≠[] := by
+    intro he
+    cases D with
+    | nil => exact hD rfl
+    | cons d D =>
+      have hz : 0=D.length+1 := by
+        simpa only [he,List.length_nil,List.length_cons] using hlen
+      omega
+  have hw := phase12_complete_window (a::A) (x::D) h12
+  have hw' :
+      ((a+0)%10+(2+exitCarry (a::A).reverse 1))::
+        window A ((a+0)/10) 1 [exitCarry (a::A) 0]
+          [(a+exitCarry A.reverse 1)%10] []=x::(D++[2]) := by
+    simpa only [NeutralEvenBarrier.window_cons,List.cons_append] using hw
+  have hp := List.cons.inj hw'
+  have he : a%10+2+(a+exitCarry A.reverse 1)/10=x := by
+    simpa only [Nat.add_zero,high_cons,Nat.add_assoc] using hp.1
+  have htail : window A (a/10) 1 [exitCarry A (a/10)]
+      [(a+exitCarry A.reverse 1)%10] []=D++[2] := by
+    simpa only [exitCarry,Nat.add_zero] using hp.2
+  have hheads :
+      (x=2 ∧ a=0 ∧ exitCarry (a::A).reverse 1=0) ∨
+      (x=6 ∧ a=4 ∧ exitCarry (a::A).reverse 1=0) ∨
+      (x=6 ∧ a=13 ∧ exitCarry (a::A).reverse 1=1) := by
+    simpa only [high_cons] using
+      phase12_head_two_six_sources a (exitCarry A.reverse 1) x ha hk hx he
+  obtain ⟨K,z,hA⟩ : ∃ K z, A=K++[z] := by
+    cases hr : A.reverse with
+    | nil =>
+      have hzero : A=[] := by
+        have hh := congrArg List.reverse hr
+        simpa only [List.reverse_reverse,List.reverse_nil] using hh
+      exact False.elim (hAne hzero)
+    | cons z K =>
+      refine ⟨K.reverse,z,?_⟩
+      have hh := congrArg List.reverse hr
+      simpa only [List.reverse_reverse,List.reverse_cons] using hh
+  have bK : bounded K := by
+    intro n hn
+    apply bA n
+    rw [hA]
+    exact List.mem_append_left [z] hn
+  have hz : z≤18 := bA z (by simp [hA])
+  have hend : Accept f12 ((a::K)++[z]) (x::D) := by
+    simpa only [List.cons_append,hA] using h12
+  have hterminal := phase12_right_end (a::K) (x::D) z hend
+  have hterminal' :
+      (z=1 ∧ exitCarry (a::A) 0=0) ∨
+      (z=10 ∧ exitCarry (a::A) 0=1) := by
+    simpa only [List.cons_append,hA] using hterminal.2.2
+  exact ⟨a,A,K,z,bA,bK,ha,hz,rfl,hA,hlen,hAne,hk,he,hheads,htail,
+    hterminal.1,hterminal.2.1,hterminal',h12⟩
+
+/-- The complete phase12 edge constrains the two ends of the same
+predecessor word. Its nonempty physical suffix comes from the retained
+Phase13 witness. The actual reverse inlet1 and full shifted suffix window
+are preserved alongside every field of the original-lap parent. -/
+theorem first228_phase43_prefix668_phase12_full_predecessor
+    (Q : Nat → List Nat) (h : N228Construction.First228 Q)
+    (k : Fin 3) (T : List Nat)
+    (h43 : Q ((76*k.val+195)%228)=6::6::8::T) :
+    ∃ a12 A12 K12 z12 c13 D13 a14 b14 R14 b15 R15 v16 S16 c17 A17 B18 a19 v20 x21 R S W e c d K U V w z x y a b p q u v L M X Y F G H,
+      bounded A12 ∧ bounded K12 ∧ a12≤18 ∧ z12≤18 ∧
+      Q ((76*k.val+164)%228)=a12::A12 ∧ A12=K12++[z12] ∧
+      A12.length=D13.length ∧ A12≠[] ∧
+      exitCarry A12.reverse 1≤1 ∧
+      a12%10+2+(a12+exitCarry A12.reverse 1)/10=c13 ∧
+      ((c13=2 ∧ a12=0 ∧ exitCarry (a12::A12).reverse 1=0) ∨
+       (c13=6 ∧ a12=4 ∧ exitCarry (a12::A12).reverse 1=0) ∨
+       (c13=6 ∧ a12=13 ∧ exitCarry (a12::A12).reverse 1=1)) ∧
+      window A12 (a12/10) 1 [exitCarry A12 (a12/10)]
+        [(a12+exitCarry A12.reverse 1)%10] []=D13++[2] ∧
+      exitCarry (a12::K12) 0≤1 ∧
+      (z12+exitCarry (a12::K12) 0)/10+(z12+1)%10=2 ∧
+      ((z12=1 ∧ exitCarry (a12::A12) 0=0) ∨
+       (z12=10 ∧ exitCarry (a12::A12) 0=1)) ∧
+      Accept f12 (a12::A12) (c13::D13) ∧
+      bounded D13 ∧ Q ((76*k.val+165)%228)=c13::D13 ∧
+      D13.length=R14.length+1 ∧ D13≠[] ∧
+      exitCarry (c13::D13) 0=0 ∧ exitCarry (c13::D13).reverse 0=0 ∧
+      NeutralRunInverse.aligned (c13::D13) 0 0=a14::b14::R14 ∧
+      exitCarry D13 0=0 ∧ NeutralRunInverse.aligned D13 0 0=b14::R14 ∧
+      ((a14=4 ∧ c13=2 ∧ exitCarry D13.reverse 0=0) ∨
+       (a14=13 ∧ c13=6 ∧ exitCarry D13.reverse 0=1)) ∧
+      Accept f13 (c13::D13) (a14::b14::R14) ∧
+      (b15=10 → b14=6 ∨ b14=15) ∧
+      (b15=12 → b14=8 ∨ b14=17) ∧
+      bounded R14 ∧ a14≤18 ∧ b14≤18 ∧
+      Q ((76*k.val+166)%228)=a14::b14::R14 ∧ R14.length=R15.length ∧
+      exitCarry R14.reverse 0≤1 ∧
+      a14%10+7+(a14+(b14+exitCarry R14.reverse 0)/10)/10=11 ∧
+      (b14+a14/10)%10+(a14+(b14+exitCarry R14.reverse 0)/10)%10=b15 ∧
+      (a14=4 ∨ a14=13) ∧ b15≤14 ∧
+      (a14=13 → b15≤13) ∧
+      (b15=14 → a14=4 ∧ b14=9 ∧ exitCarry R14.reverse 0=1) ∧
+      Accept f14 (a14::b14::R14) (11::b15::R15) ∧
+      C5Earlier14To15.rows15Three c17 b15 v16 (exitCarry R15.reverse 0) ∧
+      bounded R15 ∧ bounded S16 ∧
+      Q ((76*k.val+167)%228)=11::b15::R15 ∧
+      Q ((76*k.val+168)%228)=v16::S16 ∧
+      C5Earlier15To16.rows15 c17 b15 v16 (exitCarry R15.reverse 0) ∧
+      exitCarry R15 1=0 ∧ R15≠[] ∧
+      S16=NeutralRunInverse.aligned R15 1 0++[10] ∧ S16≠[] ∧
+      exitCarry (11::b15::R15) 0=0 ∧ exitCarry (v16::S16) 0=1 ∧
+      exitCarry (11::b15::R15).reverse 0=1 ∧
+      (b15+exitCarry R15.reverse 0)/10=1 ∧
+      C5Earlier15To16.second15 b15 (exitCarry R15.reverse 0)=v16 ∧
+      C5Earlier15To16.head16 v16 (exitCarry S16.reverse 1)=c17 ∧
+      Accept f15 (11::b15::R15) (v16::S16) ∧
+      Accept closing16Earlier668 (v16::S16) (c17::A17) ∧
+      bounded A17 ∧ bounded B18 ∧
+      Q ((76*k.val+169)%228)=c17::A17 ∧
+      Q ((76*k.val+170)%228)=9::B18 ∧
+      (c17=4 ∨ c17=9) ∧
+      exitCarry A17.reverse 0=0 ∧ exitCarry B18.reverse 0=1 ∧
+      A17≠[] ∧ B18≠[] ∧
+      (c17+exitCarry A17.reverse 0)/10=0 ∧
+      C5Earlier17To18.prefix17 c17 (exitCarry A17.reverse 0)=9 ∧
+      C5Earlier17To18.head18 9 (exitCarry B18.reverse 0)=13 ∧
+      a19=13 ∧ v20=7 ∧ x21=7 ∧ e=15 ∧
+      exitCarry R.reverse 0=0 ∧ exitCarry W.reverse 0=1 ∧
+      Accept closing17Earlier668 (c17::A17) (9::B18) ∧
+      Accept closing18Earlier668 (9::B18) (13::R) ∧
+      bounded R ∧ bounded S ∧ bounded W ∧
+      Q ((76*k.val+171)%228)=a19::R ∧
+      Q ((76*k.val+172)%228)=v20::S ∧
+      Q ((76*k.val+173)%228)=x21::W ∧
+      (a19+exitCarry R.reverse 0)/10=1 ∧
+      C5Earlier19To21.prefix19 a19 (exitCarry R.reverse 0)=v20 ∧
+      C5Earlier19To21.head20 v20 (exitCarry S.reverse 1)=x21 ∧
+      (x21+exitCarry W.reverse 0)/10=0 ∧
+      C5Earlier19To21.prefix21 x21 (exitCarry W.reverse 0)=e ∧
+      C5Earlier19To21.rows21 e a19 v20 x21
+        (exitCarry R.reverse 0) (exitCarry W.reverse 0) ∧
+      Accept closing19Earlier668 (a19::R) (v20::S) ∧
+      Accept closing20Earlier668 (v20::S) (x21::W) ∧
+      Accept closing21Earlier668 (x21::W) (e::K) ∧
+      (e=6 → ∃ J N, bounded J ∧ bounded N ∧
+        x21::W=3::5::J ∧ K=10::N ∧ exitCarry J.reverse 0=0 ∧
+        c=7 ∧ (w=7 ∨ w=8)) ∧
+      bounded K ∧ bounded U ∧ bounded V ∧
+      Q ((76*k.val+174)%228)=e::K ∧
+      Q ((76*k.val+175)%228)=c::U ∧
+      Q ((76*k.val+176)%228)=d::V ∧
+      (e=6 ∨ e=15) ∧
+      e%10+4+(e+exitCarry K.reverse 1)/10=10 ∧
+      (K=[] → c=7) ∧ 5≤c ∧
+      (c+exitCarry U.reverse 0)/10=0 ∧
+      C5Earlier22To24.prefix23 c (exitCarry U.reverse 0)=d ∧
+      C5Earlier22To24.head24 d (exitCarry V.reverse 1)=w ∧
+      C5Earlier22To24.rows23 w c (exitCarry U.reverse 0) ∧
+      Accept closing22Earlier668 (e::K) (c::U) ∧
+      Accept closing23Earlier668 (c::U) (d::V) ∧
+      Accept closing24Earlier668 (d::V) (w::L) ∧
+      bounded L ∧ bounded M ∧ bounded X ∧ bounded Y ∧
+      bounded F ∧ bounded G ∧ bounded H ∧
+      Q ((76*k.val+177)%228)=w::L ∧
+      Q ((76*k.val+178)%228)=z::M ∧
+      Q ((76*k.val+179)%228)=x::X ∧
+      Q ((76*k.val+180)%228)=y::Y ∧
+      Q ((76*k.val+181)%228)=a::b::F ∧
+      Q ((76*k.val+183)%228)=p::q::G ∧
+      Q ((76*k.val+185)%228)=u::v::H ∧
+      (w+exitCarry L.reverse 0)/10=0 ∧
+      (z+exitCarry M.reverse 1)/10=1 ∧
+      C5Earlier25To26.prefix25 w (exitCarry L.reverse 0)=z ∧
+      z%10=x ∧
+      C5Earlier25To26.rows25 x w z (exitCarry L.reverse 0) ∧
+      (x+exitCarry X.reverse 0)/10=0 ∧
+      C5Earlier27To28.prefix27 x (exitCarry X.reverse 0)=y ∧
+      C5Earlier27To28.head28 y (exitCarry Y.reverse 0)=a ∧
+      C5Earlier27To28.rows27 a x (exitCarry X.reverse 0) ∧
+      C5Earlier28Pruning.rows29Eleven a b (exitCarry F.reverse 0) p ∧
+      C5Earlier31To32.rows31 p q (exitCarry G.reverse 0) u v ∧
+      ((u=10 ∧ v=9 ∧ exitCarry H.reverse 0=0) ∨
+       (u=12 ∧ v=9 ∧ exitCarry H.reverse 0=1) ∨
+       (u=12 ∧ v=10 ∧ exitCarry H.reverse 0=0) ∨
+       (u=12 ∧ v=14 ∧ exitCarry H.reverse 0=1)) := by
+  let s : Nat := (76*k.val+164)%228
+  have hk : k.val<3 := k.isLt
+  have hs : s<228 := Nat.mod_lt _ (by decide)
+  have hs1 : s+1<228 := by dsimp [s]; omega
+  have hm12 : s%76=12 := by dsimp [s]; omega
+  have hr1 : (76*k.val+165)%228=s+1 := by dsimp [s]; omega
+  have literal := (literal_first228_iff_original Q).mpr h
+  have h12 : Accept f12 (Q s) (Q (s+1)) := by
+    simpa only [hm12,frame12_eq,Nat.mod_eq_of_lt hs,Nat.mod_eq_of_lt hs1]
+      using literal s hs
+  obtain ⟨c13,D13,a14,b14,R14,b15,R15,v16,S16,c17,A17,B18,a19,v20,x21,R,S,W,e,c,d,K,U,V,w,z,x,y,a,b,p,q,u,v,L,M,X,Y,F,G,H,hparent⟩ :=
+    first228_phase43_prefix668_phase13_full_predecessor Q h k T h43
+  have h13word : Q ((76*k.val+165)%228)=c13::D13 := hparent.2.1
+  have hD13ne : D13≠[] := hparent.2.2.2.1
+  have hheads :
+      (a14=4 ∧ c13=2 ∧ exitCarry D13.reverse 0=0) ∨
+      (a14=13 ∧ c13=6 ∧ exitCarry D13.reverse 0=1) :=
+    hparent.2.2.2.2.2.2.2.2.2.1
+  have hc13 : c13=2 ∨ c13=6 := by
+    rcases hheads with ⟨_,hc,_⟩|⟨_,hc,_⟩
+    · exact Or.inl hc
+    · exact Or.inr hc
+  have h13local : Q (s+1)=c13::D13 := by
+    simpa only [hr1] using h13word
+  rw [h13local] at h12
+  obtain ⟨a12,A12,K12,z12,bA12,bK12,ha12,hz12,h12word,hA12,hlen,hAne,
+      hAhi,hhead,hcases,hwindow,hKlo,hterminal,hends,h12full⟩ :=
+    phase12_two_six_full_predecessor (Q s) D13 c13 hD13ne hc13 h12
+  have h12original : Q ((76*k.val+164)%228)=a12::A12 := by
+    simpa only [s] using h12word
+  exact ⟨a12,A12,K12,z12,c13,D13,a14,b14,R14,b15,R15,v16,S16,c17,A17,B18,a19,v20,x21,R,S,W,e,c,d,K,U,V,w,z,x,y,a,b,p,q,u,v,L,M,X,Y,F,G,H,bA12,bK12,ha12,hz12,
+    h12original,hA12,hlen,hAne,hAhi,hhead,hcases,hwindow,hKlo,hterminal,
+    hends,h12full,hparent⟩
+
+#print axioms phase12_two_six_full_predecessor
+#print axioms first228_phase43_prefix668_phase12_full_predecessor
+#check "D64B_C5_PHASE12_FULL_PREDECESSOR_ORIGINAL_Q01_COMPLETE"
+end N228ClosingPrefix85

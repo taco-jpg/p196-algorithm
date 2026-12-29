@@ -8,7 +8,7 @@ The [first failed gate](../../../reports/research/W20PairedEndSupport/failed-59a
 
 ## Preserved source and computational checkpoint
 
-The [canonical report](../../../reports/W20PairedEndSupport.md) contains the complete statement, specific width-23 application, cost table, retrieved source identities 和 unresolved obligations. The original checkpoint's mathematical body was byte-identical to that report; it is indexed as one result.
+The [canonical report](../../../reports/W20PairedEndSupport.md) contains the complete statement, specific width-23 application, cost table, retrieved source identities and unresolved obligations. The original checkpoint's mathematical body was byte-identical to that report; it is indexed as one result.
 
 The active module and saved source have identical SHA-256 `b599eba6cb54e4d697288fb4a542cc6c1caea122818f70b0b2886222a66c113f`. The theorem retains the actual clock-zero edge, source charge, all eight mask-fit conditions, actual boundary codes and complete-prefix/suffix membership. One actual pair works across all columns and fields; empty or overlapping end blocks are allowed.
 
@@ -22,4 +22,4 @@ The saved cost data records 24,884 raw pairs, a maximum of 3,286 at phase 205, a
 > 70a232e3 source review remains a semantic review, not a successful compiler run.
 > The parent owns the canonical gate and publication.
 
-The [complete original checkpoint](https://github.com/taco-jpg/p196-algorithm/blob/df040211b2bfb2d518ac6ef309928368ec0a9bc9/research/checkpoints/494839-w20-paired-ends/README.md) remains preserved at its publication revision. The mathematical content remains in the canonical report 和 the original data files.
+The [complete original checkpoint](https://github.com/taco-jpg/p196-algorithm/blob/df040211b2bfb2d518ac6ef309928368ec0a9bc9/research/checkpoints/494839-w20-paired-ends/README.md) remains preserved at its publication revision. The mathematical content remains in the canonical report and the original data files.

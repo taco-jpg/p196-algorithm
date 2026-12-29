@@ -1,0 +1,51 @@
+import Std.Tactic.BVDecide.LRAT.Checker
+import Std.Tactic.BVDecide.LRAT.Parser
+
+open Std.Sat Std.Tactic.BVDecide Std.Tactic.BVDecide.LRAT.Internal
+
+private def require {α : Type} (o : Option α) (message : String) : Except String α :=
+  match o with
+  | some a => .ok a
+  | none => .error message
+
+private def parseClause (bound : Nat) (line : String) : Except String (CNF.Clause (PosFin (bound+1))) := do
+  let values : List Int ← (line.splitOn " " |>.filter (· != "")).mapM fun field =>
+    require field.toInt? "Invalid DIMACS literal"
+  match values.reverse with
+  | 0 :: rev =>
+    rev.reverse.mapM fun l =>
+      if h : 0 < l.natAbs ∧ l.natAbs < bound+1 then
+        .ok (⟨l.natAbs, h⟩, decide (l > 0))
+      else
+        .error "DIMACS literal out of bounds"
+  | _ => .error "Missing DIMACS clause terminator"
+
+private def parseCnf (text : String) : Except String ((bound : Nat) × CNF (PosFin bound)) := do
+  match (text.splitOn "\n").filter (· != "") with
+  | header :: lines =>
+    match header.splitOn " " with
+    | ["p", "cnf", bound, count] =>
+      let n ← require bound.toNat? "Invalid DIMACS variable count"
+      let m ← require count.toNat? "Invalid DIMACS clause count"
+      if lines.length != m then
+        .error "DIMACS clause count mismatch"
+      else
+        return ⟨n+1, ← lines.mapM (parseClause n)⟩
+    | _ => .error "Invalid DIMACS header"
+  | _ => .error "Empty DIMACS file"
+
+def main (args : List String) : IO Unit := do
+  match args with
+  | [dimacs, proof] =>
+    let ⟨bound, clauses⟩ ← IO.ofExcept (parseCnf (← IO.FS.readFile dimacs))
+    let actions ← LRAT.loadLRATProof proof
+    let converted := LRAT.Internal.CNF.convertLRAT' clauses
+    if converted.length != clauses.length then
+      throw (IO.userError "Lean LRAT clause conversion changed clause IDs")
+    let formula := DefaultFormula.ofArray (none :: converted).toArray
+    let some steps := actions.toList.mapM (intActionToDefaultClauseAction bound)
+      | throw (IO.userError "Invalid LRAT action")
+    match lratChecker formula steps with
+    | .success => IO.println s!"PASS: Lean LRAT checker accepted {actions.size} actions."
+    | _ => throw (IO.userError "Lean LRAT checker rejected proof")
+  | _ => throw (IO.userError "Usage: lean --run VerifyLRAT.lean FORMULA.cnf PROOF.lrat")

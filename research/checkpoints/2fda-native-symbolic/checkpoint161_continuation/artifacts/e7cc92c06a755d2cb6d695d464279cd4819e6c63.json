@@ -1,0 +1,314 @@
+{
+  "schema": "p196.orbit.bf63-current-peer-preexecution-helper.v1",
+  "functions": {
+    "hash_factory": "function makeIdentityHash() {\n function utf8(s) { const out=[]; for(let i=0;i<s.length;i++){let c=s.charCodeAt(i);if(c>=0xD800&&c<=0xDBFF&&i+1<s.length){const d=s.charCodeAt(i+1);if(d>=0xDC00&&d<=0xDFFF){c=0x10000+((c-0xD800)<<10)+(d-0xDC00);i++;}else c=0xFFFD;}else if(c>=0xD800&&c<=0xDFFF)c=0xFFFD;if(c<128)out.push(c);else if(c<2048)out.push(192|(c>>>6),128|(c&63));else if(c<65536)out.push(224|(c>>>12),128|((c>>>6)&63),128|(c&63));else out.push(240|(c>>>18),128|((c>>>12)&63),128|((c>>>6)&63),128|(c&63));}return out; }\n function padded(a){const n=a.length,p=a.slice();p.push(128);while(p.length%64!==56)p.push(0);const high=Math.floor(n/0x20000000),low=(n*8)>>>0;for(let j=3;j>=0;j--)p.push((high>>>(8*j))&255);for(let j=3;j>=0;j--)p.push((low>>>(8*j))&255);return p;}\n const rol=(x,n)=>(x<<n)|(x>>>(32-n)),ror=(x,n)=>(x>>>n)|(x<<(32-n));\n const hex=a=>a.map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n function sha1(a){const p=padded(a),h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0],w=new Array(80);for(let i=0;i<p.length;i+=64){for(let j=0;j<16;j++){let k=i+4*j;w[j]=(p[k]<<24)|(p[k+1]<<16)|(p[k+2]<<8)|p[k+3];}for(let j=16;j<80;j++)w[j]=rol(w[j-3]^w[j-8]^w[j-14]^w[j-16],1);let [a,b,c,d,e]=h;for(let j=0;j<80;j++){let f,k;if(j<20){f=(b&c)|(~b&d);k=0x5a827999;}else if(j<40){f=b^c^d;k=0x6ed9eba1;}else if(j<60){f=(b&c)|(b&d)|(c&d);k=0x8f1bbcdc;}else{f=b^c^d;k=0xca62c1d6;}const t=(rol(a,5)+f+e+k+w[j])|0;e=d;d=c;c=rol(b,30);b=a;a=t;}h[0]=(h[0]+a)|0;h[1]=(h[1]+b)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;h[4]=(h[4]+e)|0;}return hex(h);}\n function sha256(a){const p=padded(a),h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2],w=new Array(64);for(let i=0;i<p.length;i+=64){for(let j=0;j<16;j++){let k=i+4*j;w[j]=(p[k]<<24)|(p[k+1]<<16)|(p[k+2]<<8)|p[k+3];}for(let j=16;j<64;j++){const x=w[j-15],y=w[j-2];w[j]=((ror(x,7)^ror(x,18)^(x>>>3))+w[j-16]+(ror(y,17)^ror(y,19)^(y>>>10))+w[j-7])|0;}let [a,b,c,d,e,f,g,z]=h;for(let j=0;j<64;j++){const t1=(z+(ror(e,6)^ror(e,11)^ror(e,25))+((e&f)^(~e&g))+K[j]+w[j])|0;const t2=((ror(a,2)^ror(a,13)^ror(a,22))+((a&b)^(a&c)^(b&c)))|0;z=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;}const v=[a,b,c,d,e,f,g,z];for(let j=0;j<8;j++)h[j]=(h[j]+v[j])|0;}return hex(h);}\n return function H(raw){const data=utf8(raw);return{blob:sha1(utf8(\"blob \"+data.length+\"\\0\").concat(data)),sha256:sha256(data),bytes:data.length};};\n}",
+    "declarations": "function orbitDeclarationSpans(raw){\n  const lines=raw.split(\"\\n\"),offsets=[];let off=0,depth=0;\n  const starts=[];\n  for(let i=0;i<lines.length;i++){\n    const line=lines[i];offsets.push(off);\n    if(depth===0){\n      const m=/^(private\\s+)?(theorem|lemma|def|abbrev|inductive|structure)\\s+([A-Za-z0-9_'.]+)/.exec(line);\n      if(m)starts.push({name:m[3],kind:m[2],visibility:m[1]?\"private\":\"public\",line:i+1,start:off});\n    }\n    let quoted=false;\n    for(let j=0;j<line.length;j++){\n      const pair=line.slice(j,j+2);\n      if(depth===0&&!quoted&&pair===\"--\")break;\n      if(depth===0&&line[j]==='\"'&&(j===0||line[j-1]!==\"\\\\\")){quoted=!quoted;continue;}\n      if(!quoted&&pair===\"/-\"){depth++;j++;continue;}\n      if(!quoted&&depth>0&&pair===\"-/\"){depth--;j++;}\n    }\n    off+=line.length+1;\n  }\n  if(depth)throw Error(\"Unclosed block comment\");\n  return starts.map((s,i)=>{\n    let boundary=i+1<starts.length?starts[i+1].line-1:lines.length;\n    for(let j=s.line;j<boundary;j++)if(/^(\\/--|\\/-!|end(?:\\s|$)|namespace |#print)/.test(lines[j])){boundary=j;break;}\n    const rawEnd=boundary<lines.length?offsets[boundary]:raw.length;\n    const body=raw.slice(s.start,rawEnd).trimEnd()+\"\\n\";\n    if(raw.slice(s.start,s.start+body.length)!==body)throw Error(\"Nonexact declaration boundary \"+s.name);\n    return {...s,end:s.start+body.length,body};\n  });\n}",
+    "header": "function orbitHeader(body){\n  let block=0,quote=false,round=0,square=0,brace=0,lineComment=false;\n  for(let i=0;i<body.length;i++){\n    const c=body[i],pair=body.slice(i,i+2);\n    if(lineComment){if(c===\"\\n\")lineComment=false;continue;}\n    if(block){if(pair===\"/-\"){block++;i++;}else if(pair===\"-/\"){block--;i++;}continue;}\n    if(quote){if(c==='\"'&&body[i-1]!==\"\\\\\")quote=false;continue;}\n    if(pair===\"--\"){lineComment=true;i++;continue;}\n    if(pair===\"/-\"){block=1;i++;continue;}\n    if(c==='\"'){quote=true;continue;}\n    if(pair===\":=\"&&round===0&&square===0&&brace===0)return body.slice(0,i);\n    if(c===\"(\")round++;else if(c===\")\")round--;\n    else if(c===\"[\")square++;else if(c===\"]\")square--;\n    else if(c===\"{\")brace++;else if(c===\"}\")brace--;\n  }\n  return body;\n}",
+    "verify": "function verifyCurrentRepairNative(raw,cfg,fn){\n const H=eval(\"(\"+fn.hash_factory+\")\")(),D=eval(\"(\"+fn.declarations+\")\"),header=eval(\"(\"+fn.header+\")\"),J=JSON.parse,S=o=>JSON.stringify(o,null,2)+\"\\n\",eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),checks=[];\n const ck=(name,pass,evidence)=>checks.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})});\n for(const[role,pin]of Object.entries(cfg.input_pins))ck(\"complete physical input \"+role,typeof raw[role]===\"string\"&&eq(H(raw[role]),pin),pin);\n const ld=J(raw.root_linter_delta),old=J(raw.original_complete_delta),prior=J(raw.prior_repair_review),pa=J(raw.prior_repair_audit),pr=J(raw.prior_repair_reproduction),g=J(raw.native003_gate),plan=J(raw.native_plan),f2=J(raw.native002_result),r2=J(raw.native002_strict_receipt),ids=J(raw.parent_identities),mat=J(raw.parent_materialization),lib=J(raw.current_unified_library),trans=J(raw.object_transport_manifest);\n ck(\"closed349 exact reused repair report\",eq(H(raw.prior_repair_review),cfg.prior349)&&prior.counts.total===349&&prior.counts.DATA===332&&prior.counts.failed===0&&eq(prior.candidate_findings,[])&&eq(prior.candidate_changes,[]));\n ck(\"closed349 complete audit and replay retained\",pa.DATA===332&&pa.failed.length===0&&pr.total===30&&pr.failed.length===0);\n ck(\"closed349 source and old845 linkage\",eq(prior.current_source,cfg.intermediate)&&eq(prior.prior_source,cfg.original)&&eq(prior.prior_source_peer,cfg.old_peer845));\n ck(\"exact original and intermediate source mirrors\",eq(H(old.complete_old_source),cfg.original)&&old.complete_current_source===raw.intermediate_source&&eq(H(raw.intermediate_source),cfg.intermediate));\n ck(\"Root linter descriptor chain\",eq(ld.original_source,cfg.intermediate)&&eq(ld.current_source,cfg.source)&&eq(H(raw.current_source),cfg.source));\n const e=ld.change,a=e.character_offset;\n ck(\"one unique exact linter operand\",raw.intermediate_source.split(e.old).length-1===1&&raw.intermediate_source.slice(a,a+e.old.length)===e.old);\n ck(\"complete forward final source\",raw.intermediate_source.slice(0,a)+e.new+raw.intermediate_source.slice(a+e.old.length)===raw.current_source);\n ck(\"one unique exact reverse operand\",raw.current_source.split(e.new).length-1===1&&raw.current_source.slice(a,a+e.new.length)===e.new);\n ck(\"complete reverse intermediate source\",raw.current_source.slice(0,a)+e.old+raw.current_source.slice(a+e.new.length)===raw.intermediate_source);\n ck(\"exact explicit-use proof\",e.old===\"  exact ⟨hvalue,hport,hcarry⟩\"&&e.new===\"  exact (fun (_ : a < 19) => ⟨hvalue,hport,hcarry⟩) ha\");\n const before=D(raw.intermediate_source),now=D(raw.current_source),orig=D(old.complete_old_source),changed=[];\n ck(\"all39 complete current declarations\",before.length===39&&now.length===39&&orig.length===39);\n for(let i=0;i<now.length;i++){\n  const n=now[i],b=before[i],o=orig[i];\n  ck(\"current statement order and full header \"+n.name,n.name===b.name&&n.name===o.name&&header(n.body)===header(b.body)&&header(n.body)===header(o.body));\n  if(n.body!==b.body)changed.push(n.name);else ck(\"unchanged final-step whole body \"+n.name,n.body===b.body);\n }\n ck(\"one final-step changed proof\",eq(changed,[cfg.expected_changed]));\n const originalChanged=orig.filter((o,i)=>o.body!==now[i].body).map(o=>o.name);\n ck(\"same four changed bodies across all six edits\",eq(originalChanged,old.changed_bodies)&&originalChanged.length===4);\n ck(\"35 original other whole bodies exact\",orig.filter((o,i)=>o.body===now[i].body).length===35);\n for(const[name,rx]of [[\"imports\",/^import .+$/gm],[\"options\",/^set_option .+$/gm],[\"namespace\",/^(?:namespace|open|end) .+$/gm],[\"print names\",/^#print axioms .+$/gm]])ck(\"unchanged exact \"+name,eq(raw.current_source.match(rx),old.complete_old_source.match(rx)));\n ck(\"no proof escape or weakened warnings\",!/\\b(?:sorry|admit|native_decide)\\b|^\\s*axiom\\b/m.test(raw.current_source)&&!raw.current_source.includes(\"linter.unusedVariables false\")&&!raw.current_source.includes(\"warningAsError false\"));\n const names=cfg.expected_names.map(n=>cfg.namespace+\".\"+n);\n ck(\"exact complete10 public names\",eq(names,g.endpoints)&&eq(names,plan.endpoints)&&names.length===10);\n ck(\"current native complete source binding\",g.module===cfg.module&&eq(g.source,cfg.source)&&eq(plan.source,cfg.source)&&eq(plan.source_peer,H(raw.root_linter_delta)));\n ck(\"current gate and exact driver and plan pins\",eq(g.driver,H(raw.native_driver))&&eq(g.plan,H(raw.native_plan)));\n ck(\"pinned compiler\",g.compiler.sha256===cfg.compiler.sha256&&g.compiler.bytes===cfg.compiler.bytes&&eq(g.compiler,plan.compiler));\n ck(\"pinned checker revision\",g.checker.sha256===cfg.checker.sha256&&g.checker.bytes===cfg.checker.bytes&&g.checker.revision===cfg.checker.revision&&eq(g.checker,plan.checker));\n ck(\"unchanged strict resource limits\",eq(g.limits,cfg.limits)&&eq(plan.limits,cfg.limits));\n ck(\"three distinct stage order\",eq(g.stages.map(s=>s.name),[\"strict-build\",\"official-replay\",\"imported-audit\"]));\n const stageRoles=[[\"strict_receipt\",\"strict_log\"],[\"replay_receipt\",\"replay_log\"],[\"imported_receipt\",\"imported_log\"]];\n for(let i=0;i<3;i++){\n  const [rr,lr]=stageRoles[i],s=J(raw[rr]);\n  ck(\"exact full stage receipt \"+s.name,eq(s,g.stages[i]));\n  ck(\"passed stage \"+s.name,s.status===\"passed\"&&s.exit_code===0&&s.wall_timeout===false&&s.elapsed_seconds<=cfg.limits.wall_seconds);\n  ck(\"exact full log \"+s.name,eq(H(raw[lr]),s.log_pin));\n  ck(\"same fixed limits/thread/core \"+s.name,eq(s.limits,cfg.limits)&&s.LEAN_NUM_THREADS===\"1\"&&Array.isArray(s.cpu_affinity)&&s.cpu_affinity.length===1);\n  ck(\"same exact unified library \"+s.name,s.LEAN_PATH===\"/workspace/scratch/p196-2fda-cp161-recovery/cap002-lib\");\n }\n ck(\"strict candidate warning flag\",g.stages[0].command[0]===g.compiler.path&&g.stages[0].command.includes(\"-j1\")&&g.stages[0].command.includes(\"-DwarningAsError=true\")&&g.stages[0].command.includes(\"-o\"));\n ck(\"same candidate official checker invocation\",eq(g.stages[1].command,[g.checker.path,cfg.module]));\n ck(\"imported warning-as-error audit command\",g.stages[2].command[0]===g.compiler.path&&g.stages[2].command.includes(\"-j1\")&&g.stages[2].command.includes(\"-DwarningAsError=true\"));\n const expectedImport=\"import \"+cfg.module+\"\\n\"+names.map(n=>\"#check @\"+n+\"\\n#print axioms \"+n+\"\\n\").join(\"\");\n ck(\"whole imported source exact ten names\",raw.imported_source===expectedImport);\n const parse=s=>{const entries=[];for(const m of s.matchAll(/'([^']+)' (?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)/gs)){entries.push([m[1],(m[2]||\"\").split(\",\").map(x=>x.trim()).filter(Boolean)]);}return entries;};\n const buildEntries=parse(raw.strict_log),importEntries=parse(raw.imported_log),allowed=[\"propext\",\"Classical.choice\",\"Quot.sound\"];\n ck(\"whole build log exact endpoint order\",eq(buildEntries.map(x=>x[0]),names));\n ck(\"whole imported log exact endpoint order\",eq(importEntries.map(x=>x[0]),names));\n ck(\"exact whole logged axiom maps\",eq(Object.fromEntries(buildEntries),g.build_axioms)&&eq(Object.fromEntries(importEntries),g.imported_axioms)&&eq(g.build_axioms,g.imported_axioms));\n for(const[n,v]of importEntries)ck(\"allowed distinct original axiom subset \"+n,new Set(v).size===v.length&&v.every(x=>allowed.includes(x)));\n ck(\"two exact axiom-free preservation endpoints\",importEntries.filter(([,v])=>v.length===0).length===2);\n ck(\"passed current logs have no proof escapes\",!raw.strict_log.includes(\"sorryAx\")&&!raw.imported_log.includes(\"sorryAx\")&&!raw.strict_log.includes(\"error:\"));\n ck(\"same exact object at build replay import\",g.status===\"PASSED\"&&g.same_object_unchanged===true&&eq(g.object,g.terminal_object)&&eq(g.object,g.terminal_import_object)&&g.object.blob===\"792163428914cfe2c9a5a6692e34bbeabeea876a\");\n ck(\"all current terminal inputs unchanged\",g.input_files_unchanged===true&&eq(g.terminal_identity_errors,[])&&g.audited_public_theorems===10);\n ck(\"only new candidate proof stages\",g.proof_invocations===3&&g.parent_rebuilds===0&&g.prior_proof_replays===0&&g.object_encoding_invocations===0);\n ck(\"old002 exact source and failure\",eq(f2.source,cfg.intermediate)&&f2.status===\"FAILED_STRICT\"&&f2.stages.length===1&&eq(f2.stages[0],r2)&&r2.exit_code===1);\n ck(\"old002 full original log\",eq(r2.log_pin,H(raw.native002_strict_log)));\n ck(\"old002 sole retained ha linter\",raw.native002_strict_log.includes(\"unused variable `ha`\")&&(raw.native002_strict_log.match(/: error:/g)||[]).length===1&&!raw.native002_strict_log.includes(\"sorryAx\"));\n ck(\"old002 no accepted object claimed\",!Object.prototype.hasOwnProperty.call(f2,\"object\")&&!Object.prototype.hasOwnProperty.call(f2,\"terminal_object\")&&f2.parent_rebuilds===0&&f2.prior_proof_replays===0);\n ck(\"exact parent manifest and materialization identities\",eq(plan.input_manifest,H(raw.parent_identities))&&eq(plan.parent_materialization,H(raw.parent_materialization)));\n ck(\"same accepted132 selection\",ids.rows.length===132&&plan.parent_objects===132&&mat.parents===132&&eq(ids.selection_pin,g.selection)&&eq(mat.selection,g.selection));\n ck(\"existing accepted materialization reused\",mat.status===\"PASS\"&&mat.unchanged_existing_raw_pairs===131&&mat.fresh_original_opaque_decodes===1&&mat.accepted_parent_rebuilds===0&&mat.accepted_parent_replays===0);\n const expectedInputFiles={};for(const row of ids.rows){for(const[kind,sub,ext]of [[\"source\",\"sources\",\".lean\"],[\"object\",\"lib\",\".olean\"]])expectedInputFiles[\"/workspace/scratch/p196-2fda-cp161-recovery/parents/\"+sub+\"/\"+row.module.replaceAll(\".\",\"/\")+ext]=row[kind];}\n ck(\"whole264 executed parent input identities\",eq(plan.input_files,expectedInputFiles));\n ck(\"current physical readback exactly132 same-order rows\",lib.count===132&&lib.rows.length===132&&eq(lib.rows.map(x=>x.module),ids.rows.map(x=>x.module)));\n for(let i=0;i<ids.rows.length;i++){const a=ids.rows[i],b=lib.rows[i];ck(\"actual unified parent object \"+a.module,eq(b.expected,a.object)&&eq(b.observed,a.object)&&b.path===\"/workspace/scratch/p196-2fda-cp161-recovery/cap002-lib/\"+a.module.replaceAll(\".\",\"/\")+\".olean\"&&b.match===true&&b.is_symlink===false&&b.mode===\"0o444\");}\n ck(\"current unified directory only candidate extra\",eq(lib.extra_object_paths,[cfg.module.replaceAll(\".\",\"/\")+\".olean\"])&&lib.all_exact_readonly===true);\n ck(\"readback temporal boundary explicit\",lib.scope.includes(\"post-native\")&&lib.scope.includes(\"does not invent\")&&lib.native_invocations===0&&lib.object_codecs===0);\n ck(\"Root once-only transport names current raw/source\",eq(trans.source,cfg.source)&&eq(trans.raw,g.object)&&eq(trans.native_gate,H(raw.native003_gate))&&trans.encoding_invocations===1&&trans.accepted_parent_encodings===0);\n ck(\"exact bounded opaque transport identity\",trans.opaque.blob===\"a8d5d560c7efb1bda454e30ff667a002dbfe04ed\"&&trans.opaque.bytes===1046625);\n const driverChecks=[\n [\"fresh immutable attempt\",\"assert not RUN.exists()\"],\n [\"strict warnings\",\"'-DwarningAsError=true'\"],\n [\"single thread environment\",\"LEAN_NUM_THREADS='1'\"],\n [\"actual imported source generation\",\"audit.write_text('import '+MODULE\"],\n [\"exact accepted count\",\"len(man['rows'])==132\"],\n [\"tool identity check\",\"hashlib.sha256(b).hexdigest()==r['sha256']\"],\n [\"input final verification\",\"for p,expected_pin in {**snap,str(source):SOURCE_PIN}.items()\"],\n [\"same object dual identity\",\"assert pin(obj.read_bytes())==state['object'] and pin(dest.read_bytes())==state['object']\"],\n [\"unique axiom names\",\"assert m.group(1) not in out\"],\n [\"axiom allowlist\",\"set(a)<=set(ALLOWED)\"],\n [\"original failure control\",\"if build['status']!='passed':state['status']='FAILED_STRICT';return\"],\n [\"root-owned shared lock\",\"fcntl.flock(lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)\"]\n ];for(const[name,s]of driverChecks)ck(\"read complete driver \"+name,raw.native_driver.includes(s));\n const declarations=now.map(d=>({...d,module:cfg.module,source:cfg.source,header:header(d.body),span_pin:H(d.body)}));\n const currentContract={schema:\"p196.orbit.bf63-current-complete-declaration-contract.v1\",module:cfg.module,source:cfg.source,complete_source:raw.current_source,complete_declarations:declarations,printed_names:cfg.expected_names,original_source:cfg.original,intermediate_source:cfg.intermediate,complete_repair_chain:{original_five:cfg.input_pins.original_complete_delta,root_sixth:cfg.input_pins.root_linter_delta,whole_forward_source:cfg.source,whole_reverse_original:cfg.original},source_statements_unchanged:true,original39_headers_exact:true,original35_other_bodies_exact:true,donor_qualification:\"Two attributed private donor bodies retain compatibility adaptations and zero new donor credit.\",native:{gate:H(raw.native003_gate),object:g.object,complete_axiom_map:g.imported_axioms,strict_replay_imported10_pass:true},prior_source_review:cfg.old_peer845,prior_repair_review:cfg.prior349};\n const failed=checks.filter(c=>!c.pass),counts={new_DATA:checks.length,new_DATA_failed:failed.length,new_source_native_dispositions:cfg.dispositions.length,new_scope_dispositions:cfg.scope.length,new_total:checks.length+cfg.dispositions.length+cfg.scope.length,reused_intermediate349:349,combined_repair_native_total:349+checks.length+cfg.dispositions.length+cfg.scope.length,prior845_reused_not_repeated:845};\n const audit={schema:\"p196.orbit.bf63-additive-repair-native-independent-audit.v1\",checks,counts,failed};\n const bindings={schema:\"p196.orbit.bf63-additive-complete-bindings.v1\",input_pins:cfg.input_pins,current_complete_contract:currentContract,complete_native_plan:plan,complete_native_gate:g,complete_native002_failure:{result:f2,receipt:r2,log:raw.native002_strict_log},complete_root_source_delta:ld,complete_current_library_readback:lib,original_source_and_failure_history:cfg.input_pins.original_complete_delta,original845:cfg.old_peer845,intermediate349:cfg.prior349,complete_object_transport_metadata:trans,physical_boundaries:\"No opaque payload read or codec operation; raw object custody is the exact Root stage and transport metadata. Actual132 runtime-path hash readback is explicitly post-native.\"};\n const scope={schema:\"p196.orbit.bf63-repair-native-dispositions.v1\",dispositions:cfg.dispositions,scope:cfg.scope,current_changed_complete_declaration:declarations.find(d=>d.name===cfg.expected_changed)};\n const outputs={\"current-independent-audit.json\":S(audit),\"current-complete-bindings.json\":S(bindings),\"current-declaration-contract.json\":S(currentContract),\"current-dispositions-and-scope.json\":S(scope)};\n const review={schema:\"p196.orbit.bf63-additive-repair-native-review.v1\",reviewer:cfg.reviewer,status:failed.length?\"FAILED\":\"COMPLETE_CURRENT_SIX_EDIT_SOURCE_AND_NATIVE_CUSTODY_PASS\",source:cfg.source,module:cfg.module,native_gate:H(raw.native003_gate),raw_object:g.object,opaque_transport:trans.opaque,object_transport_manifest:H(raw.object_transport_manifest),complete_current_contract:H(outputs[\"current-declaration-contract.json\"]),audit:H(outputs[\"current-independent-audit.json\"]),bindings:H(outputs[\"current-complete-bindings.json\"]),dispositions:H(outputs[\"current-dispositions-and-scope.json\"]),prior_source_review:cfg.old_peer845,adopted_intermediate349:cfg.prior349,counts,candidate_findings:failed.map(c=>c.name),candidate_changes:[],public_endpoints:names,source_preservation:{headers:39,original_other_bodies:35,changed_proof_bodies:4,literal_edits:6},current_native_status:\"ROOT003_STRICT_SAME_OBJECT_REPLAY_IMPORTED10_PASS\",earlier_failures:{native001:old.original_result,native002:H(raw.native002_result)},side_effects:{new_native_stages:0,parent_rebuilds:0,parent_proof_replays:0,object_codecs:0,old845_or349_reproductions:0,registry_ref_workflow_mutations:0},qualification:\"The earlier source-only and intermediate NOT_STARTED labels remain immutable history. Current source/native facts are appended here. No complete first-hit or global196 exclusion, or canonical adoption, is asserted.\"};\n outputs[\"current-review.json\"]=S(review);\n return{outputs,objects:{audit,bindings,currentContract,scope,review,nativePlan:plan,nativeGate:g,native002Failure:f2,objectTransport:trans,currentLibraryReadback:lib},counts,failed};\n}"
+  },
+  "configuration": {
+    "schema": "p196.orbit.current-bf63-repair-native-peer-configuration.v1",
+    "reviewer": "/root/orbit_route",
+    "module": "P196.Actual196TwoFourteenPZeroAOneNineNineEleven",
+    "namespace": "Actual196TwoFourteenPZeroAOne",
+    "source": {
+      "blob": "bf63f36822535a03a955efab1258b55210a4410a",
+      "sha256": "2bcca1c6cddf1fb5c5a94329287205c3f8463cff6c6a338cd8a6e2b24fc3428c",
+      "bytes": 41249
+    },
+    "intermediate": {
+      "blob": "3a426b9605de51a31d4f40e58cbe0cfef3d73ba5",
+      "sha256": "9de071696a2ef1d4c9db632d8431e4fb2918b870c1129b9288abd3c9162121c1",
+      "bytes": 41224
+    },
+    "original": {
+      "blob": "4c89c58bb9faa6b7f961e0cb6ad25e40cd3800c1",
+      "sha256": "36186b05286ecd45200c178247f67042a53eed231d8455737fc8ffd8c88b1199",
+      "bytes": 40503
+    },
+    "expected_changed": "nine_nine_eleven_five_fourth_source",
+    "old_peer845": {
+      "review": {
+        "blob": "acf9713c453931be0719d4c93efc4e6bbfb04792",
+        "sha256": "cf019efd854eabaa80efda738bc4da65ba6e3c78245906747acf0b6c40f0c216",
+        "bytes": 184207
+      },
+      "intake": {
+        "blob": "20d7630165ff530e96b19b78288248cc6667467c",
+        "sha256": "b6bf9abd4eb1d91335db121a220035935e061b9eddcf5c2d46f06e43102d24a8",
+        "bytes": 5129
+      },
+      "index": {
+        "blob": "6283db70899299c8a4b2cae0595eb6ee525c4a08",
+        "sha256": "e41dd976a23ab790d795c72716aec73eab5b8bd2b93238bef6ec36ad5f062eff",
+        "bytes": 13725
+      },
+      "total": 845
+    },
+    "prior349": {
+      "blob": "489cf0b26b7e1519f06b9cf067d5e119bf0f4ffa",
+      "sha256": "fda677e37da7998d76120efa74165aa55691820d301fa08043a6a22e70ee8fda",
+      "bytes": 4387
+    },
+    "expected_names": [
+      "nine_nine_eleven_five_fourth_source",
+      "nine_nine_eleven_five_forward_ports",
+      "actual_two_seven_seven_thirteen_impossible",
+      "actual_four_fourteen_fifteen_six_impossible",
+      "actual_nine_nine_eleven_five_history",
+      "actual_nine_nine_eleven_fourth_bit_zero",
+      "ten_nine_one_refine_nine_history",
+      "ten_nine_one_nine_history_preserves_parent",
+      "one_zero_eleven_eight_refine_nine_history",
+      "one_zero_eleven_eight_nine_preserves_parent"
+    ],
+    "limits": {
+      "address_space_bytes": 8589934592,
+      "cpu_seconds": 1200,
+      "wall_seconds": 1210,
+      "threads": 1
+    },
+    "compiler": {
+      "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+      "bytes": 8880
+    },
+    "checker": {
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "bytes": 154840392,
+      "revision": "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+    },
+    "input_pins": {
+      "intermediate_source": {
+        "blob": "3a426b9605de51a31d4f40e58cbe0cfef3d73ba5",
+        "sha256": "9de071696a2ef1d4c9db632d8431e4fb2918b870c1129b9288abd3c9162121c1",
+        "bytes": 41224
+      },
+      "current_source": {
+        "blob": "bf63f36822535a03a955efab1258b55210a4410a",
+        "sha256": "2bcca1c6cddf1fb5c5a94329287205c3f8463cff6c6a338cd8a6e2b24fc3428c",
+        "bytes": 41249
+      },
+      "root_linter_delta": {
+        "blob": "7bda4d626bf8786979590639c8465208e043e558",
+        "sha256": "45322f8c5bac1d7788d6fc28003a0b8d2ce3749a468693f0134cb9effc52973b",
+        "bytes": 1186
+      },
+      "prior_repair_review": {
+        "blob": "489cf0b26b7e1519f06b9cf067d5e119bf0f4ffa",
+        "sha256": "fda677e37da7998d76120efa74165aa55691820d301fa08043a6a22e70ee8fda",
+        "bytes": 4387
+      },
+      "prior_repair_audit": {
+        "blob": "a99d0ab2376702f7773a360506bd61f81de75b3c",
+        "sha256": "1f9c896b35fb4669b0d607da7f656600e6259b626396c2ff4e10c8f54422daf2",
+        "bytes": 39306
+      },
+      "prior_repair_bindings": {
+        "blob": "ae7fba2d78de0f6ebf5a61613381b5466499b4a2",
+        "sha256": "8e1c801a7efbd37a6cda57853e74a46adfb8075e919cc0930a69480d9dcfaeea",
+        "bytes": 227131
+      },
+      "prior_repair_scope": {
+        "blob": "4eb02b80d8977b1b05d65a9736a92a8454080e9a",
+        "sha256": "aebbf283ab7d344a6149d62f08dd695cd5b7ffc3ab9d7cdf1ccfef6709b91261",
+        "bytes": 16292
+      },
+      "prior_repair_reproduction": {
+        "blob": "c2f456ec8ddb64b78fbec3f8d46836a5b66b77d0",
+        "sha256": "f581b44ed84014d21c02fb2f9cbb4fd893c4652e5596dfc41a0c07c3d7000fd3",
+        "bytes": 7281
+      },
+      "original_complete_delta": {
+        "blob": "a2720e4745a5e7fcacf72563af6877dd78dcabad",
+        "sha256": "0418843e530bab72ad32365860711ed15006812bbb17a9ce2a46815758611128",
+        "bytes": 299490
+      },
+      "native003_gate": {
+        "blob": "169b0ced7f1b81e68cafd4f5a49c8873ade72543",
+        "sha256": "c9ef82592817d92553393c9fba9cb82756dfda38b51aaddb56a4c185f3b5f285",
+        "bytes": 12290
+      },
+      "native_driver": {
+        "blob": "f4228f8e5b92fa64d45f046ac0b6a44a48015cd0",
+        "sha256": "090fc5a49ff738e0711ed8ffd0a50652643fd522867ff4346116617ceec46ad6",
+        "bytes": 10815
+      },
+      "native_plan": {
+        "blob": "6903c0255b67f6c6c1f25e640909745c5c54f988",
+        "sha256": "b52f73cd93ffdb22bb3338acbd369ab86a1edbceab2de9aaf1d0645cf837a55b",
+        "bytes": 78732
+      },
+      "strict_log": {
+        "blob": "3a251614cc91d3bb5487c4c626d8f6f6b82dc3eb",
+        "sha256": "aef48ae53e32b5138ee035ab2e29b15a879f7b398abe9a2f23d4bb2d3ea59ea0",
+        "bytes": 1665
+      },
+      "replay_log": {
+        "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "imported_log": {
+        "blob": "76af1a21d2794a43b2f91dd54628c07b4e0ab43b",
+        "sha256": "1dbc9932e97c0aca24061fb4260ff6c10c6e763412f1876a3fb377862d4bd15a",
+        "bytes": 4400
+      },
+      "strict_receipt": {
+        "blob": "0ba681690bb17dc1f9afdbbda7b89f1a88d139f3",
+        "sha256": "c37c3cd60ec3bd0679d5e284d217f7743385c0646323f86fd2cb73c40d951bca",
+        "bytes": 2366
+      },
+      "replay_receipt": {
+        "blob": "2a46fb5f1ff189d0e9c18fafcb32f1373a02f8e9",
+        "sha256": "17c1487d44fa0262b82891fe3056926edc5611cde57a707e1fde11b5ddb9756d",
+        "bytes": 1706
+      },
+      "imported_receipt": {
+        "blob": "9b2e1ff1debf3655e67cd8cacadadc16d9ee7955",
+        "sha256": "d1edbee6822639b9b8087c6b8f26956d70250d49da1ef6a3044dd75a3fc39218",
+        "bytes": 1546
+      },
+      "imported_source": {
+        "blob": "b105f12f056c79c2bfa37cb0646559acc4853a21",
+        "sha256": "2e7a46fa8d696e92c08d3ebc2406ccb601776af051049c57d0b16241b2f3f0d7",
+        "bytes": 1672
+      },
+      "native002_result": {
+        "blob": "a36af83a93a280f3d921370f0201389707e0a878",
+        "sha256": "12c0338479cfd70b1b03b988d4d0bbe4e5384c40b7af71950c4f34a31368870d",
+        "bytes": 5590
+      },
+      "native002_strict_log": {
+        "blob": "9ca2c8a96b4ddd764f9859b7a3b9617d0d1c59cd",
+        "sha256": "aee7cac9103c6fde61f420ab57f1e6d4f3bc738cf8a9ec9f4aca4da25df12d0e",
+        "bytes": 1886
+      },
+      "native002_strict_receipt": {
+        "blob": "ff30213e226514284f1bbc4244387f8b5aba1f49",
+        "sha256": "4bb41196374a053369361ce28d6897031fa8012e59c520be11c81482ecee2fc2",
+        "bytes": 2566
+      },
+      "parent_identities": {
+        "blob": "15a01362278d5aebc6ff487120128f557015f772",
+        "sha256": "a9842dc1957176aee93cc13b27835c53ed667a0590aef292abca7295514bef4b",
+        "bytes": 83662
+      },
+      "parent_materialization": {
+        "blob": "68b4f54872b650fd79489d253d50579ceade2443",
+        "sha256": "b6b938ca186c0a4200c57138fb2067a3eabc6be50be7cc8ae0865af529875db1",
+        "bytes": 1059
+      },
+      "current_unified_library": {
+        "blob": "709f88b8b814bb5f9d0d4c5c943accf6354ad6ba",
+        "sha256": "1ce3ae5e07a3f07824b1ee03d15df490543cf6ca1a9d6b2f0279fc92510b41d7",
+        "bytes": 88816
+      },
+      "object_transport_manifest": {
+        "blob": "1171fea1e4c34eaa6c70419ab7c2a7b558225a83",
+        "sha256": "5011a5b02a7a23f8c350e53456cccfac2b25282c00329b4f65459c951c2e1092",
+        "bytes": 1440
+      }
+    },
+    "dispositions": [
+      {
+        "id": "explicit-retained-bound",
+        "kind": "changed_proof",
+        "status": "PASS",
+        "claim": "The sole additional edit eta-wraps the existing conjunction in a function taking the original ha:a<19, then applies that exact ha. It preserves every parameter, hypothesis, proposition and the old proof; it only makes the retained public bound syntactically used. No linter option changes."
+      },
+      {
+        "id": "driver-runtime-and-source",
+        "kind": "native_custody",
+        "status": "PASS",
+        "claim": "The complete current driver verifies the exact compiler/checker digests, current source, direct import, source proof exclusions, all10 public names, warning-as-error flag, one-thread execution,8GiB address-space,1200CPU and1210wall limits before the new candidate stage. The full source-only845 proof scope is reused."
+      },
+      {
+        "id": "driver-same-object",
+        "kind": "native_custody",
+        "status": "PASS",
+        "claim": "The driver builds one fresh object, fixes its pin, copies those exact bytes to the current unified import library, and checks both pins after replay and imported audit. The final result records matching raw, terminal and imported object pins."
+      },
+      {
+        "id": "driver-axiom-audit",
+        "kind": "native_custody",
+        "status": "PASS",
+        "claim": "A single ordered parser handles both nonempty and empty axiom lists, rejects duplicate or extra names, and enforces subsets of propext/Classical.choice/Quot.sound. The full imported audit source checks and prints every exact endpoint. Independent parsing below matches both complete logged maps."
+      },
+      {
+        "id": "driver-failures-and-boundaries",
+        "kind": "native_custody",
+        "status": "PASS",
+        "claim": "All nonzero stages terminate their attempt; finally records exact input identities and terminal object pins. The original001 and002 failures stay separate, with no successful-object credit. Stage003 used the same strict settings and no accepted-parent rebuild or replay."
+      },
+      {
+        "id": "unified-library-qualification",
+        "kind": "native_custody",
+        "status": "PASS_WITH_EXPLICIT_TEMPORAL_SCOPE",
+        "claim": "The driver snapshots parents/lib while the runtime uses cap002-lib. A distinct fresh post-native peer read checked all132 actual cap002-lib parent objects against the complete pinned manifest: every byte identity matches, all are readonly0444 and nonsymlink, with only the candidate as an extra object. This observation is explicitly post-native and does not invent an earlier receipt."
+      }
+    ],
+    "scope": [
+      {
+        "id": "prior845",
+        "status": "PASS",
+        "statement": "The immutable845 source/API/closure review, original34/53 reproductions and all accepted parent proof work are reused without execution."
+      },
+      {
+        "id": "intermediate349",
+        "status": "PASS",
+        "statement": "The closed349 five-edit repair and its17-input/four-output/30-check replay are adopted as immutable completed evidence; its helper is not invoked again."
+      },
+      {
+        "id": "six-literal-edits",
+        "status": "PASS",
+        "statement": "Current bf63 differs from4c89 by the original five exact literal edits plus one explicit-use edit, inside the same four proof bodies. All39 headers and35 other complete bodies remain exact."
+      },
+      {
+        "id": "original-witnesses",
+        "status": "PASS",
+        "statement": "All original actual rows, z/b bits, lower and reverse ports, canonical witnesses, full maps, age/width bounds and remaining alternatives are retained."
+      },
+      {
+        "id": "donor-credit",
+        "status": "PASS",
+        "statement": "The two changed donor proof bodies remain attributed compatibility adaptations with zero new donor mathematical credit."
+      },
+      {
+        "id": "failure-history",
+        "status": "PASS",
+        "statement": "Original001 failed before an object;002 failed solely on the retained unused bound. Both complete logs/receipts/results remain immutable despite later003 success."
+      },
+      {
+        "id": "native-credit",
+        "status": "PASS",
+        "statement": "The source-only author NOT_STARTED labels remain creation history. Current native credit is only the exact Root003 strict/replay/imported10 result and object."
+      },
+      {
+        "id": "opaque-boundary",
+        "status": "PASS",
+        "statement": "The once-only Root object transport manifest is read and bound; its opaque object payload is not fetched, decoded, reencoded or reverified by a native stage in this peer."
+      },
+      {
+        "id": "parent-custody",
+        "status": "PASS",
+        "statement": "Existing parent mathematics is not rereviewed. The complete132 manifest and supplied original materialization are reused; the fresh physical check addresses only the actual unified runtime paths."
+      },
+      {
+        "id": "full-returned-objects",
+        "status": "PASS",
+        "statement": "Current full source/declaration contract, complete native plan/gate, failure records and exact source directions are returned, not replaced by descriptors."
+      },
+      {
+        "id": "publication",
+        "status": "PASS",
+        "statement": "Three gate-linked text blobs initially returned404 during export. Their exact local original texts were recovered, full-pin checked and immutably published without a proof rerun."
+      },
+      {
+        "id": "no-adoption",
+        "status": "PASS",
+        "statement": "This peer does not activate a registry, dispatch a workflow, mutate a source/ref, resolve the global196 conjecture or claim an exclusion beyond the exact current theorem statements."
+      }
+    ]
+  },
+  "entrypoint": "eval(functions.verify)(full_raw_input_dictionary,configuration,functions) returns five complete texts and ten whole objects. Old845/349 helpers are never invoked."
+}

@@ -1,0 +1,75 @@
+name: Canonical accepted FixedCarryHead publication
+on:
+  push:
+    branches:
+      - maintenance/13b-fixed-carry-head-canonical-publication-20261223-02
+permissions:
+  contents: write
+concurrency:
+  group: fixed-carry-head-canonical-data-publication-20261223-02
+  cancel-in-progress: false
+jobs:
+  publication:
+    if: ${{ github.event_name == 'push' && github.event.created == true && github.run_attempt == 1 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GATE_ROOT: research/checkpoints/13b-fixed-carry-head-canonical-publication01
+      INPUTS_SHA256: 4efeb6040a716346799f6c1f0fef185d1959e04197619b957600ebf846c60d57
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Fetch exact baseline and retained checkpoint snapshots
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          gate = Path(os.environ['GATE_ROOT'])
+          inputs = json.loads((gate / 'inputs.json').read_text())
+          intent = json.loads((gate / 'ACTIVATION_INTENT.json').read_text())
+          candidate = intent['candidate_commit']
+          if not re.fullmatch(r'[0-9a-f]{40}', candidate):
+              raise SystemExit('Invalid exact candidate commit')
+          subprocess.run(['git', 'fetch', '--no-tags', '--filter=blob:none', 'origin', candidate], check=True)
+          commits = {inputs['base'],
+              '4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+              'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+              '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+              '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+              '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+              '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+              'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+              'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+              'ea713112f7766907e748751b1c599da42edd0c15',
+              'f53d96cfc8711d27bf2c3088667bcd0af26a66ed'}
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is None:
+                  continue
+              if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                  raise SystemExit('Invalid pinned source commit in ' + str(path))
+              commits.add(source)
+          for source in sorted(commits):
+              subprocess.run(['git', 'fetch', '--no-tags', '--filter=blob:none', 'origin', source], check=True)
+          PY
+      - name: Bind accepted original FixedCarryHead evidence without compilation
+        run: python3 -B "$GATE_ROOT/publication.py" preflight
+      - name: Regenerate and check the canonical catalog and preservation
+        run: python3 -B "$GATE_ROOT/publication.py" maintain
+      - name: Publish checked source and evidence to the temporary branch
+        run: python3 -B "$GATE_ROOT/publication.py" publish
+      - name: Preserve data-only publication outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fixed-carry-head-canonical-data-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/13b-fixed-carry-head-canonical-publication01
+          if-no-files-found: warn
+          retention-days: 90

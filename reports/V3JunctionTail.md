@@ -7,12 +7,12 @@ junction sequence. This result gives exact local restrictions on that sequence,
 using the original `MovingWall.mwNextJ`. It also characterizes the complete
 splice at each parity. No returning sequence is supplied.
 
-## Fixed background 和 source scope
+## Fixed background and source scope
 
 The package imports the existing rec0 cap `B(t)`, W20 outer band `U(t)`, V3 inner
-band `V(t)`, centre `C(t)`, 和 overflow `g(t)=1-t mod 2` from
+band `V(t)`, centre `C(t)`, and overflow `g(t)=1-t mod 2` from
 `V3JunctionClosure.Step`. It does not copy or modify those phase tables.
-The general interfaces use natural phases; the imported reduction modulo 24 和 explicit
+The general interfaces use natural phases; the imported reduction modulo 24 and explicit
 carry-table reduction justify reuse through all three laps of the proposed
 72-edge cycle.
 
@@ -27,14 +27,14 @@ mwNextJ 10 (B t) (U t) J (V t) (C t) =
 ```
 
 Both bordering bands remain inside this equality. No integer equality is used
-as a substitute for list equality, 和 no target-length or target-bound premise
+as a substitute for list equality, and no target-length or target-bound premise
 is silently added. `splice_length` proves `K.length = J.length` from the full
 splice.
 
-## Actual carries 和 the exact terminal projection
+## Actual carries and the exact terminal projection
 
 The high carry entering the reversed junction is proved, using the actual
-outgoing junction carry 和 the existing centre normalization, to be:
+outgoing junction carry and the existing centre normalization, to be:
 
 | `t mod 6` | 0 | 1 | 2 | 3 | 4 | 5 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -46,7 +46,7 @@ after normalizing `A` from that inlet. Its bound `c≤1` is proved from the sour
 coefficient bounds; it is not a free assumed bit.
 
 `raw_reverse` proves the reversed original zipper formula, including the
-overflow shift 和 equal input lengths. `raw_suffix` projects its first three
+overflow shift and equal input lengths. `raw_suffix` projects its first three
 reversed entries. The full splice therefore implies:
 
 | `t mod 6` | Necessary condition |
@@ -56,18 +56,18 @@ reversed entries. The full splice therefore implies:
 | 1, 3, or 5 | `x+c<10` |
 
 The finite arithmetic equivalence checks every phase modulo 24, every
-coefficient `x≤18`, 和 both carry values. The preceding normalization proof
+coefficient `x≤18`, and both carry values. The preceding normalization proof
 connects that table to every finite bounded junction, rather than assuming a
 boundary stream independently of the junction.
 
-## Exact terminal updates 和 forced values
+## Exact terminal updates and forced values
 
 If the successor ends in `z`, every splice gives the lower bound
 `(x+c) mod 10 ≤ z`. At odd phases it gives the stronger exact formula
 `z=2*x+c`, together with `x+c<10`.
 
 At even phases, for `J=(A++[y])++[x]`, let `c` instead denote the actual low
-carry after `A`, 和 let `r=rightCarry t`. The exact update is:
+carry after `A`, and let `r=rightCarry t`. The exact update is:
 
 ```text
 z = (x + floor((y+c)/10)) mod 10
@@ -75,7 +75,7 @@ z = (x + floor((y+c)/10)) mod 10
 ```
 
 `phase01_forced_tail` uses three consecutive complete splices at phases
-`t,t+1,t+2`, with `t mod 6=0`, 和 bounds on all three sources. It proves that
+`t,t+1,t+2`, with `t mod 6=0`, and bounds on all three sources. It proves that
 the terminal coefficients at phases `t+1,t+2` are exactly `5,10`.
 The third edge is required to restrict the phase-2 source; it is not omitted.
 `phase0_penultimate` proves that a phase-0 source ending in `[y,x]` whose next
@@ -85,16 +85,16 @@ These statements do not force the complete suffix `[10,10,4]`, or any complete
 V3 block at later phases. No terminal-block peeling or finite-width exclusion
 is asserted.
 
-## Complete odd 和 even splice characterizations
+## Complete odd and even splice characterizations
 
 At every odd phase, `odd_raw` splits the full original junction output into a
-length-20 left port, the normalized junction sum, 和 a length-3 right port.
+length-20 left port, the normalized junction sum, and a length-3 right port.
 `odd_splice_iff` proves that the complete splice is equivalent to all three
 conditions:
 
 1. The actual high exit `mweJb` equals the existing W20 phase's `highCarry`.
 2. The actual low exit `mweJ` is zero.
-3. `K` is the coefficientwise sum of the low-normalized junction 和 the reverse
+3. `K` is the coefficientwise sum of the low-normalized junction and the reverse
    of its high-normalized reversed junction.
 
 The high inlet for the last normalization is the proved `rightCarry t`, which
@@ -120,7 +120,7 @@ a nonempty source; no bound or length assumption is imposed on `K`.
 
 ## What the terminal 13 branch means
 
-For `t mod 6=0`, any bounded prefix `A`, 和 `y=1` or `y=10`,
+For `t mod 6=0`, any bounded prefix `A`, and `y=1` or `y=10`,
 `phase0_terminal_gauge` proves:
 
 ```text
@@ -128,7 +128,7 @@ mwNextJ(..., A++[y,4],  ...) = mwNextJ(..., A++[y,13], ...).
 ```
 
 This is equality of the complete next junction component. The two source lists
-are not identified, 和 the theorem does not preserve the literal return
+are not identified, and the theorem does not preserve the literal return
 condition `J72=J0` when a source representative is changed. In particular, a
 returning sequence could require terminal 13 even though its successor agrees
 with the terminal-4 representative.
@@ -140,25 +140,25 @@ in the audited public sources. This module supplies only the scoped original
 `mwNextJ` formalization needed for these boundary conditions; it does not claim
 discovery of the general gauge mechanism.
 
-## Novelty, limits, 和 verification
+## Novelty, limits, and verification
 
 The new local obligations are not supplied by `MovingWallLeftPort.Reset`, which
 proves a different carry-reset statement, or by `V3JunctionClosure.Step`, which
 leaves the complete splice unresolved. The odd decomposition retains both
-actual ports, 和 the even decomposition retains the actual shifted high stream
-和 the complete right boundary. The old W14/N28 mechanism is explicitly attributed above.
+actual ports, and the even decomposition retains the actual shifted high stream
+and the complete right boundary. The old W14/N28 mechanism is explicitly attributed above.
 
-All five modules compile under pinned Lean 4.19.0 和 independently replay with
+All five modules compile under pinned Lean 4.19.0 and independently replay with
 the version-matched `lean4checker`. All 25 registered endpoint axiom audits use
-only `propext`, `Classical.choice`, 和 `Quot.sound`. Private verification uses
-one thread 和 one CPU, an 8 GiB address-space cap, 和 a combined 20-minute
+only `propext`, `Classical.choice`, and `Quot.sound`. Private verification uses
+one thread and one CPU, an 8 GiB address-space cap, and a combined 20-minute
 compile/replay budget per module. The unmodified official repository gate
 `python3 tools/verify.py --changed 0f09cf40f99b98f5f275f27eb08a4bd157f322b8`
-passed all five builds, all five independent kernel replays, 和 all25 endpoint
+passed all five builds, all five independent kernel replays, and all25 endpoint
 axiom audits. Total gate time was106.581 seconds on one CPU with an8 GiB cap;
 peak child RSS was808312 KiB. Independent semantic review checked all five
 modules, the original MovingWall definitions, the complete port alignment,
-actual carries, exact hypotheses, 和 W14/N28 attribution.
+actual carries, exact hypotheses, and W14/N28 attribution.
 
 The exact 72-phase sequence remains missing. The result supplies no accepted
 cycle, decimal Lychrel witness, decision about 196, finite-horizon survival

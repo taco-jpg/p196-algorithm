@@ -2,29 +2,29 @@
 
 ## Current formalization follow-through
 
-The later [W20ScalarT240 report](../../../reports/W20ScalarT240.md) 和
+The later [W20ScalarT240 report](../../../reports/W20ScalarT240.md) and
 [registry](../../../lean/registry.d/W20ScalarT240.json) now provide the actual-edge
-adapter, checked head domains 和 the three-edge contradiction below. The exact
+adapter, checked head domains and the three-edge contradiction below. The exact
 canonical proof is [ExceptionalHead.lean](../../../lean/P196/W20ScalarT240/ExceptionalHead.lean):
-`three_edges_exclude_head12`, `caps_phase26_heads` 和 `caps_head_bulk_except45`.
-The same actual rows 和 suffix carries are retained independently at 26,106,186;
+`three_edges_exclude_head12`, `caps_phase26_heads` and `caps_head_bulk_except45`.
+The same actual rows and suffix carries are retained independently at 26,106,186;
 `caps_width_two` handles the necessary width lower bound using the prior scalar-tail proof.
 
-The eight-profile census, two phase 0 pair states 和 relaxed witness below remain
+The eight-profile census, two phase 0 pair states and relaxed witness below remain
 COMPUTED. No Lean equivalence for those programs/data or accepted physical cap is
 supplied. The outstanding [Construction](../../../lean/P196/W20ScalarT240/Spec.lean)
-requires width>=23 和 all 240 edges including 239-to-0; width>=2 is only a necessary
+requires width>=23 and all 240 edges including 239-to-0; width>=2 is only a necessary
 consequence of acceptance. The surviving phase45/125/205 domain {4,9} does not
 justify peeling or an accepted return.
 
 The later [W20OuterTriple package](../../../reports/W20OuterTriple.md) also
 certifies eight explicit 240-row traces in a weaker three-column relation, plus
-its interface controls. The earlier two-column census 和 saved-data provenance
+its interface controls. The earlier two-column census and saved-data provenance
 remain computational; the projected traces supply no accepted physical cap.
 
 See the [current source and evidence map](README.md#current-source-and-evidence-map) for the exact original and canonical file locations.
 
-## Historical draft status 和 argument
+## Historical draft status and argument
 
 The original status below is retained as development history. Its uncompiled
 mathematical argument now has the registered counterparts linked above.

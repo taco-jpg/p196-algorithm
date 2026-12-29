@@ -1,9 +1,9 @@
 # U5Interface
 - LEAN-VERIFIED formalization of agent411 Run425's supplied reflected U5 cycle, with new rooted-interface lemmas.
-- Exact 124-phase bulk normalization, ports, reflection, parity, cap, 和 closure; 50 growth steps give half-band gain 5.
+- Exact 124-phase bulk normalization, ports, reflection, parity, cap, and closure; 50 growth steps give half-band gain 5.
 - Exactly 16 nongrowth phases retain an explicit exterior safety obligation.
 - Every root column has the published raw stream beginning at 14; incoming high carries may differ.
-- The exact phase-zero second-column set is `{1,2,3}`; all 124 domains 和 three width-2 witnesses are checked.
+- The exact phase-zero second-column set is `{1,2,3}`; all 124 domains and three width-2 witnesses are checked.
 - Three actual root columns stay in the certified deletion-rank-zero core; phase 80 forces coefficients `(9,9,9)`.
 - No positive rooted exterior of width 1 through 6 reaches any of the five cuts under this fixed clock; no guard premise.
 - The 620 exact bulk-column transitions justify a common five-cut target selector.

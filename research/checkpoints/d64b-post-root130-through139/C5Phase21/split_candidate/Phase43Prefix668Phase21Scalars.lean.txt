@@ -1,0 +1,195 @@
+import Std
+
+namespace N228ClosingPrefix85.C5Earlier19To21
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+set_option synthInstance.maxSize 4096
+
+def prefix19 (a r : Nat) : Nat := (a+1)%10+(a+r)%10
+def head20 (v s : Nat) : Nat := v%10+(v+s)/10
+def prefix21 (x q : Nat) : Nat := x%10+(x+q)%10
+
+def rows19 (x a v r : Nat) : Prop :=
+  (x=3 ∧ a=11 ∧ v=3 ∧ r=0) ∨
+  (x=3 ∧ a=15 ∧ v=12 ∧ r=1) ∨
+  (x=7 ∧ a=13 ∧ v=7 ∧ r=0) ∨
+  (x=7 ∧ a=17 ∧ v=16 ∧ r=1)
+
+instance (x a v r : Nat) : Decidable (rows19 x a v r) := by
+  unfold rows19
+  infer_instance
+
+def rows21 (e a v x r q : Nat) : Prop :=
+  (e=6 ∧ a=11 ∧ v=3 ∧ x=3 ∧ r=0 ∧ q=0) ∨
+  (e=6 ∧ a=15 ∧ v=12 ∧ x=3 ∧ r=1 ∧ q=0) ∨
+  (e=15 ∧ a=13 ∧ v=7 ∧ x=7 ∧ r=0 ∧ q=1) ∨
+  (e=15 ∧ a=17 ∧ v=16 ∧ x=7 ∧ r=1 ∧ q=1)
+
+/-- A closed quotient proof of the two shifted output heads. -/
+private theorem head20_three_or_seven_sources
+    (v s x : Nat) (hv : v≤18) (hs : s≤1)
+    (he : head20 v s=x) (hx : x=3 ∨ x=7) :
+    (x=3 ∧ (v=3 ∨ v=12)) ∨ (x=7 ∧ (v=7 ∨ v=16)) := by
+  unfold head20 at he
+  have hm := Nat.mod_add_div v 10
+  have hd : v/10=0 ∨ v/10=1 := by omega
+  rcases hx with rfl|rfl
+  · left
+    constructor
+    · rfl
+    · rcases hd with hd|hd
+      · left
+        omega
+      · right
+        omega
+  · right
+    constructor
+    · rfl
+    · rcases hd with hd|hd
+      · left
+        omega
+      · right
+        omega
+
+/-- The same four correlated rows, proved by small symbolic quotient cases.
+The original finite-certificate proof is retained only in failed source history. -/
+theorem phase19_20_four_rows
+    (a r s x : Nat) (ha : a≤18) (hr : r≤1) (hs : s≤1)
+    (hg : (a+r)/10=1)
+    (he : head20 (prefix19 a r) s=x) (hx : x=3 ∨ x=7) :
+    rows19 x a (prefix19 a r) r := by
+  have hlow : 10≤a+r := by omega
+  by_cases ha9 : a=9
+  · subst a
+    have hr1 : r=1 := by omega
+    subst r
+    have hzero : head20 (prefix19 9 1) s=0 := by
+      simp only [head20,prefix19,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add]
+      exact Nat.div_eq_of_lt (by omega)
+    rw [hzero] at he
+    rcases hx with hx|hx <;> omega
+  · have ha10 : 10≤a := by omega
+    have hmod1 : (a+1)%10=a-9 := by omega
+    have hmod2 : (a+r)%10=a+r-10 := by omega
+    have hlinear : prefix19 a r+19=2*a+r := by
+      unfold prefix19
+      rw [hmod1,hmod2]
+      omega
+    have hv : prefix19 a r≤18 := by omega
+    have heads := head20_three_or_seven_sources (prefix19 a r) s x
+      hv hs he hx
+    unfold rows19
+    rcases heads with h3|h7
+    · obtain ⟨hx3,hv3⟩ := h3
+      rcases hv3 with hv3|hv12
+      · have har : a=11 ∧ r=0 := by omega
+        exact Or.inl ⟨hx3,har.1,hv3,har.2⟩
+      · have har : a=15 ∧ r=1 := by omega
+        exact Or.inr (Or.inl ⟨hx3,har.1,hv12,har.2⟩)
+    · obtain ⟨hx7,hv7⟩ := h7
+      rcases hv7 with hv7|hv16
+      · have har : a=13 ∧ r=0 := by omega
+        exact Or.inr (Or.inr (Or.inl ⟨hx7,har.1,hv7,har.2⟩))
+      · have har : a=17 ∧ r=1 := by omega
+        exact Or.inr (Or.inr (Or.inr ⟨hx7,har.1,hv16,har.2⟩))
+
+/-- The actual phase21 prefix gate prevents a wrapped first summand. -/
+theorem phase21_two_rows
+    (x q e : Nat) (hx : x≤18) (hq : q≤1)
+    (hg : (x+q)/10=0) (he : prefix21 x q=e)
+    (hp : e=6 ∨ e=15) :
+    (e=6 ∧ x=3 ∧ q=0) ∨ (e=15 ∧ x=7 ∧ q=1) := by
+  have hxl : x<10 := by omega
+  have hql : x+q<10 := by omega
+  unfold prefix21 at he
+  rw [Nat.mod_eq_of_lt hxl,Nat.mod_eq_of_lt hql] at he
+  omega
+
+private theorem phase20_head3_sources
+    (v s : Nat) (hv : v≤18) (hs : s≤1)
+    (he : head20 v s=3) : v=3 ∨ v=12 := by
+  unfold head20 at he
+  have hm := Nat.mod_add_div v 10
+  have hd : v/10=0 ∨ v/10=1 := by omega
+  rcases hd with hd|hd
+  · left
+    omega
+  · right
+    omega
+
+private theorem phase20_pair_head3_lower
+    (v b r t : Nat) (hv : v≤18) (hb : b≤18) (hr : r≤1)
+    (hfirst : v%10+(v+(b+r)/10)/10=3)
+    (hsecond : (b+v/10)%10+(v+(b+r)/10)%10=t) :
+    2≤t := by
+  have hq : (b+r)/10≤1 := by omega
+  have hvrows := phase20_head3_sources v ((b+r)/10) hv hq hfirst
+  rcases hvrows with rfl|rfl
+  · change b%10+(3+(b+r)/10)%10=t at hsecond
+    have hm : (3+(b+r)/10)%10=3+(b+r)/10 :=
+      Nat.mod_eq_of_lt (by omega)
+    rw [hm] at hsecond
+    omega
+  · change (b+1)%10+(12+(b+r)/10)%10=t at hsecond
+    have hm : (12+(b+r)/10)%10=2+(b+r)/10 := by omega
+    rw [hm] at hsecond
+    omega
+
+/-- The second-column argument is isolated from every original-Q disjunction. -/
+theorem phase21_22_head6_forces_seven
+    (t b k r c : Nat) (ht : t≤18) (hb : b≤18)
+    (hk : k≤1) (hr : r≤1) (ht2 : 2≤t)
+    (hq : (t+k)/10=0)
+    (h21 : t%10+(t+k)%10=b)
+    (h22 : b%10+(6+(b+r)/10)%10=c)
+    (hc : c=6 ∨ c=7) :
+    t=5 ∧ k=0 ∧ b=10 ∧ c=7 := by
+  have htl : t<10 := by omega
+  have htkl : t+k<10 := by omega
+  rw [Nat.mod_eq_of_lt htl,Nat.mod_eq_of_lt htkl] at h21
+  have hb4 : 4≤b := by omega
+  have hqb : (b+r)/10≤1 := by omega
+  have hm6 : (6+(b+r)/10)%10=6+(b+r)/10 :=
+    Nat.mod_eq_of_lt (by omega)
+  rw [hm6] at h22
+  have hm := Nat.mod_add_div b 10
+  have hd : b/10=0 ∨ b/10=1 := by omega
+  rcases hd with hd|hd <;> omega
+
+private theorem combine_head_rows
+    (e a v x r q : Nat) (h19 : rows19 x a v r)
+    (h21 : (e=6 ∧ x=3 ∧ q=0) ∨ (e=15 ∧ x=7 ∧ q=1)) :
+    rows21 e a v x r q := by
+  unfold rows19 at h19
+  unfold rows21
+  omega
+
+/-- Export only the proved scalar implication across the module boundary. -/
+theorem phase20_head3_sources_bridge
+    (v s : Nat) (hv : v≤18) (hs : s≤1)
+    (he : head20 v s=3) : v=3 ∨ v=12 := by
+  exact phase20_head3_sources v s hv hs he
+
+theorem phase20_pair_head3_lower_bridge
+    (v b r t : Nat) (hv : v≤18) (hb : b≤18) (hr : r≤1)
+    (hfirst : v%10+(v+(b+r)/10)/10=3)
+    (hsecond : (b+v/10)%10+(v+(b+r)/10)%10=t) :
+    2≤t := by
+  exact phase20_pair_head3_lower v b r t hv hb hr hfirst hsecond
+
+theorem combine_head_rows_bridge
+    (e a v x r q : Nat) (h19 : rows19 x a v r)
+    (h21 : (e=6 ∧ x=3 ∧ q=0) ∨ (e=15 ∧ x=7 ∧ q=1)) :
+    rows21 e a v x r q := by
+  exact combine_head_rows e a v x r q h19 h21
+
+#print axioms phase19_20_four_rows
+#print axioms phase21_two_rows
+#print axioms phase21_22_head6_forces_seven
+#print axioms phase20_head3_sources_bridge
+#print axioms phase20_pair_head3_lower_bridge
+#print axioms combine_head_rows_bridge
+#check "D64B_C5_PHASE21_CORRELATED_SCALAR01_COMPLETE"
+end N228ClosingPrefix85.C5Earlier19To21
+

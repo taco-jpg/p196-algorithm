@@ -11,5 +11,5 @@ Width parity transfers these results to every odd cap width, including13 and15.
 Uncompiled left numeric drafts are excluded; the symbolic transfer avoids repeating existing certificates.
 The separate UniformCapAutomaticWidth project derives the constant-width premise from actual accepted edges.
 All21 modules compile and pass official Lean4.19 kernel replay, using only standard axioms.
-Canonical registry: [UniformCapAccounting.json](../lean/registry.d/UniformCapAccounting.json); sources: `lean/P196/UniformCapAccounting/`; main endpoints: returning_right_all_phase_charge, returning_left_all_phase_charge, checked_left_from_base 和 checked_right_from_base.
+Canonical registry: [UniformCapAccounting.json](../lean/registry.d/UniformCapAccounting.json); sources: `lean/P196/UniformCapAccounting/`; main endpoints: returning_right_all_phase_charge, returning_left_all_phase_charge, checked_left_from_base and checked_right_from_base.
 These are necessary constraints; no compatible cap pair, First228 witness or P196 decision is supplied.

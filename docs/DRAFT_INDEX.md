@@ -60,7 +60,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **registered-draft** — Drafts.Agent102AffineRuns
 
-Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidation. Kept because each of its files proves at least one theorem statement found nowhere else in the repository. Author's description: Agent #102 的真实词区间子代理对母代理端点模块的独立复核。 本文件不修改端点实现；在冻结模块之上重新导出具体覆盖与逐位取值， 并以内核判定检查空输入、负斜率、负常数 and 零长度段的组合边界。
+Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidation. Kept because each of its files proves at least one theorem statement found nowhere else in the repository. Author's description: Independent review by Agent #102's actual-word interval subagent of the parent agent's endpoint modules. This file does not modify endpoint implementations; it re-exports concrete coverage and pointwise values over frozen modules, and uses kernel decision to check combined boundary cases involving empty input, negative slopes, negative constants, and zero-length segments.
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 23.
 
@@ -1378,7 +1378,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **registered-draft** — Drafts.Misc
 
-Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidation. Kept because each of its files proves at least one theorem statement found nowhere else in the repository. Author's description: 已有第一组 (p,u,v)=(1,1,6) 修复与第二组 (4,5,5) 的有限组合。 结论只覆盖两个延迟修复 and 四次正时间非回文输出。
+Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidation. Kept because each of its files proves at least one theorem statement found nowhere else in the repository. Author's description: Finite composition of the existing first-group repair (p,u,v)=(1,1,6) and second-group repair (4,5,5). The conclusion covers only two delayed repairs and four nonpalindromic outputs at positive times.
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 527. **Endpoint registrations:** 217.
 

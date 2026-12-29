@@ -1,0 +1,367 @@
+import P196.N228ClosingPrefix85.C14Phase47TerminalSources
+
+/-! Same-word predecessors of the terminal two-or-six restriction.
+The full closing44, closing45, and closing46 equations are retained.
+The terminal-five bound on the actual closing44 image removes the
+otherwise possible last zero or two. No finite evaluator is used.
+This source is separate from the frozen two-leaf terminal runtime. -/
+namespace N228ClosingPrefix85.C14Phase45TerminalPredecessors
+open N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.RenewalPrefixBarrier
+open N76LiteralBridge
+open N228ClosingPrefix85.AlignedPortTerminals
+open N228ClosingPrefix85.C14Phase47TerminalSources
+
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+private theorem append_last_of_ne_nil (F : List Nat) (hne : F≠[]) :
+    ∃ P a, F=P++[a] := by
+  cases hr : F.reverse with
+  | nil =>
+    have hf : F=[] := by
+      have ht := congrArg (fun L : List Nat => L.reverse) hr
+      simpa only [List.reverse_reverse,List.reverse_nil] using ht
+    exact False.elim (hne hf)
+  | cons a P =>
+    refine ⟨P.reverse,a,?_⟩
+    have ht := congrArg (fun L : List Nat => L.reverse) hr
+    simpa only [List.reverse_reverse,List.reverse_cons] using ht
+
+private theorem window_append_last (P : List Nat) (a l h L H : Nat) :
+    window (P++[a]) l h [L] [H] [] =
+      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++
+        [L+(a+h)%10] := by
+  unfold window
+  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+    List.nil_append,List.singleton_append,digits,List.append_nil]
+  rw [digits_append]
+  simp only [digits,List.append_nil]
+  change List.zipWith (·+·)
+      ((digits P l++[(a+exitCarry P l)%10])++[L])
+      (([H]++(digits P.reverse ((a+h)/10)).reverse)++[(a+h)%10])=_
+  rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]
+  rfl
+
+private theorem closing44_complete_window (E A : List Nat)
+    (h44 : Accept closing44 E A) :
+    window E 1 1 [exitCarry E 1] [4+exitCarry E.reverse 1] []=A++[5] := by
+  have hlo := exit_bound E 1 (by decide) h44.1
+  have hhi := exit_bound E.reverse 1 (by decide)
+    (fun x hx => h44.1 x (List.mem_reverse.mp hx))
+  have hl : exitCarry E 1=0 ∨ exitCarry E 1=1 := by omega
+  have hh : exitCarry E.reverse 1=0 ∨ exitCarry E.reverse 1=1 := by omega
+  have hw := h44.2.2.1
+  rcases hl with hl|hl <;> rcases hh with hh|hh
+  all_goals simpa [frameWindow,closing44,hl,hh] using hw
+
+private theorem closing45_complete_image (A B : List Nat)
+    (h45 : Accept closing45 A B) :
+    exitCarry A.reverse 0=0 ∧
+      aligned A 0 0++[10+exitCarry A 0]=[16]++B := by
+  have hhi : exitCarry A.reverse 0=0 := by
+    by_cases he : exitCarry A.reverse 0=0
+    · exact he
+    · have hg := h45.2.1
+      change (if exitCarry A.reverse 0=0 then true else false)=true at hg
+      rw [if_neg he] at hg
+      cases hg
+  have hlo := exit_bound A 0 (by decide) h45.1
+  have hl : exitCarry A 0=0 ∨ exitCarry A 0=1 := by omega
+  have hw := h45.2.2.1
+  have hw' : window A 0 0 [5+exitCarry A 0] [] [5]=[16]++B := by
+    rcases hl with hl|hl
+    all_goals simpa [frameWindow,closing45,hl] using hw
+  refine ⟨hhi,?_⟩
+  simpa [odd_window,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using hw'
+
+private theorem closing46_complete_window (B C : List Nat)
+    (h46 : Accept closing46 B C) :
+    window B 1 0 [4+exitCarry B 1] [6+exitCarry B.reverse 0] []=C++[5] := by
+  have hlo := exit_bound B 1 (by decide) h46.1
+  have hhi := exit_bound B.reverse 0 (by decide)
+    (fun x hx => h46.1 x (List.mem_reverse.mp hx))
+  have hl : exitCarry B 1=0 ∨ exitCarry B 1=1 := by omega
+  have hh : exitCarry B.reverse 0=0 ∨ exitCarry B.reverse 0=1 := by omega
+  have hw := h46.2.2.1
+  rcases hl with hl|hl <;> rcases hh with hh|hh
+  all_goals simpa [frameWindow,closing46,hl,hh] using hw
+
+private theorem phases45_46_last_ten (A B C : List Nat)
+    (h45 : Accept closing45 A B) (h46 : Accept closing46 B C)
+    (hCne : C≠[]) :
+    ∃ D, bounded D ∧ B=D++[10] ∧ exitCarry A 0=0 ∧
+      exitCarry A.reverse 0=0 ∧ exitCarry B 1=1 ∧
+      aligned A 0 0=[16]++D ∧
+      window D 1 1 [exitCarry D 1] [6+exitCarry B.reverse 0] []=C := by
+  have hBne : B≠[] := by
+    intro hb
+    have hn := accepted_length closing46 B C (by decide) h46
+    have hc : C.length=0 := by simpa only [hb,List.length_nil] using hn
+    exact hCne (List.length_eq_zero.mp hc)
+  obtain ⟨D,d,hB⟩ := append_last_of_ne_nil B hBne
+  have bD : bounded D := fun x hx =>
+    h46.1 x (by rw [hB]; exact List.mem_append_left [d] hx)
+  have hu : exitCarry D 1≤1 := exit_bound D 1 (by decide) bD
+  have hAlo := exit_bound A 0 (by decide) h45.1
+  have hAloCases : exitCarry A 0=0 ∨ exitCarry A 0=1 := by omega
+  obtain ⟨hAhi,himage⟩ := closing45_complete_image A B h45
+  have hi' : aligned A 0 0++[10+exitCarry A 0]=([16]++D)++[d] := by
+    simpa only [hB,List.append_assoc] using himage
+  have hlast45 : 10+exitCarry A 0=d := by
+    have ht := congrArg (fun L : List Nat => L.getLastD 0) hi'
+    simpa only [List.getLastD_concat] using ht
+  have hw46 := closing46_complete_window B C h46
+  have hlast46 : 4+exitCarry B 1+d%10=5 := by
+    have ht := hw46
+    rw [hB,window_append_last] at ht
+    have hh := congrArg (fun L : List Nat => L.getLastD 0) ht
+    simpa only [hB,Nat.add_zero,List.getLastD_concat] using hh
+  have hexit : exitCarry B 1=(d+exitCarry D 1)/10 := by
+    rw [hB,exit_append]
+    rfl
+  have hpair : exitCarry A 0=0 ∧ d=10 ∧ exitCarry B 1=1 := by
+    rcases hAloCases with ha0|ha1
+    · have hd : d=10 := by omega
+      have hh : 4+exitCarry B 1=5 := by
+        simpa only [hd,Nat.reduceMod,Nat.add_zero] using hlast46
+      exact ⟨ha0,hd,by omega⟩
+    · have hd : d=11 := by omega
+      have hdiv : (d+exitCarry D 1)/10=1 := by omega
+      have he : exitCarry B 1=1 := hexit.trans hdiv
+      have hh : 4+1+1=5 := by
+        simpa only [hd,he,Nat.reduceMod] using hlast46
+      omega
+  obtain ⟨hA0,hd,hB1⟩ := hpair
+  have hB10 : B=D++[10] := by simpa only [hd] using hB
+  have himage' : aligned A 0 0=[16]++D := by
+    have hh : aligned A 0 0++[10]=([16]++D)++[10] := by
+      simpa only [hA0,hd,Nat.add_zero] using hi'
+    exact List.append_cancel_right hh
+  have hmod : (10+exitCarry D 1)%10=exitCarry D 1 := by
+    have hc : exitCarry D 1=0 ∨ exitCarry D 1=1 := by omega
+    rcases hc with hc|hc <;> simp [hc]
+  have hwin : window D 1 1 [exitCarry D 1] [6+exitCarry B.reverse 0] []=C := by
+    have ht := hw46
+    rw [hB1,hB10,window_append_last] at ht
+    have hh :
+        window D 1 1 [exitCarry D 1] [6+exitCarry B.reverse 0] []++[5]=C++[5] := by
+      simpa only [hB10,hmod,Nat.add_zero,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using ht
+    exact List.append_cancel_right hh
+  exact ⟨D,bD,hB10,hA0,hAhi,hB1,himage',hwin⟩
+
+private theorem terminal_two_six_scalar (b u e a : Nat)
+    (hb : b≤18) (hu : u≤1) (he : e=(b+u)/10)
+    (ha : a=2 ∨ a=6) (ht : e+(b+1)%10=a) :
+    (a=2 ∧ b=1 ∧ e=0) ∨ (a=2 ∧ b=10 ∧ e=1) ∨
+    (a=6 ∧ b=5 ∧ e=0) ∨ (a=6 ∧ b=14 ∧ e=1) := by
+  have heCases : e=0 ∨ e=1 := by omega
+  have hqCases : (b+1)/10=0 ∨ (b+1)/10=1 := by omega
+  have hd := Nat.mod_add_div (b+1) 10
+  rcases ha with ha|ha
+  all_goals rcases heCases with he0|he1
+  all_goals rcases hqCases with hq|hq
+  all_goals rw [hq] at hd
+  all_goals omega
+
+/-- Three complete predecessor edges correlate the actual final cells.
+The Phase45 prefix has both genuine zero exits. Its entire aligned image,
+including the fixed sixteen border, is the actual Phase46 prefix. -/
+theorem phases44_to46_terminal_predecessors (E A B C : List Nat)
+    (h44 : Accept closing44 E A) (h45 : Accept closing45 A B)
+    (h46 : Accept closing46 B C)
+    (hC : C.getLastD 0=2 ∨ C.getLastD 0=6) :
+    ∃ K R v b, bounded K ∧ bounded R ∧
+      A=K++[v] ∧ B=R++[b,10] ∧
+      exitCarry K 0=0 ∧ exitCarry K.reverse 0=0 ∧
+      aligned K 0 0=[16]++R ∧
+      ((v=5 ∧ b=10 ∧ C.getLastD 0=2) ∨
+       (v=7 ∧ b=14 ∧ C.getLastD 0=6)) := by
+  have hCne : C≠[] := by
+    intro hc
+    simp [hc] at hC
+  obtain ⟨D,bD,hB,hA0,hAhi,hB1,himage,hwin⟩ :=
+    phases45_46_last_ten A B C h45 h46 hCne
+  have hDne : D≠[] := by
+    intro hd
+    have hh : C=[1+(6+exitCarry B.reverse 0)] := by
+      simpa [hd,window,digits,exitCarry] using hwin.symm
+    have hc := hC
+    simp [hh] at hc <;> omega
+  obtain ⟨R,b,hD⟩ := append_last_of_ne_nil D hDne
+  have bR : bounded R := fun x hx =>
+    bD x (by rw [hD]; exact List.mem_append_left [b] hx)
+  have hb : b≤18 := bD b (by rw [hD]; simp)
+  have huR : exitCarry R 1≤1 := exit_bound R 1 (by decide) bR
+  have hterm : exitCarry D 1+(b+1)%10=C.getLastD 0 := by
+    have ht := hwin
+    rw [hD,window_append_last] at ht
+    have hh := congrArg (fun L : List Nat => L.getLastD 0) ht
+    simpa only [hD,List.getLastD_concat] using hh
+  have heD : exitCarry D 1=(b+exitCarry R 1)/10 := by
+    rw [hD,exit_append]
+    rfl
+  have hfour := terminal_two_six_scalar b (exitCarry R 1)
+    (exitCarry D 1) (C.getLastD 0) hb huR heD hC hterm
+  have hAne : A≠[] := by
+    intro ha
+    have hh := himage
+    simp [ha,N152CarrySeparation.NeutralRunInverse.aligned,digits] at hh
+  obtain ⟨K,v,hA⟩ := append_last_of_ne_nil A hAne
+  have bK : bounded K := fun x hx =>
+    h45.1 x (by rw [hA]; exact List.mem_append_left [v] hx)
+  have hv : v≤18 := h45.1 v (by rw [hA]; simp)
+  have huK : exitCarry K 0≤1 := exit_bound K 0 (by decide) bK
+  have hq : (v+exitCarry K 0)/10=0 := by
+    have ht := hA0
+    rw [hA] at ht
+    simpa only [exit_append,exitCarry] using ht
+  have hvsum : v+exitCarry K 0<10 := by omega
+  have hvsmall : v<10 := by omega
+  have hvdiv : v/10=0 := by omega
+  have hz : exitCarry [v].reverse 0=0 := by
+    simp only [List.reverse_cons,List.reverse_nil,List.nil_append,
+      exitCarry,Nat.add_zero,hvdiv]
+  have hlastimage : aligned [v] (exitCarry K 0) 0=[2*v+exitCarry K 0] := by
+    simp [aligned_cons,N152CarrySeparation.NeutralRunInverse.aligned,exitCarry,digits,
+      Nat.mod_eq_of_lt hvsum,Nat.mod_eq_of_lt hvsmall,
+      Nat.two_mul,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+  have hAimage : aligned A 0 0=aligned K 0 0++[2*v+exitCarry K 0] := by
+    rw [hA,aligned_append,hz,hlastimage]
+  have heq : aligned K 0 0++[2*v+exitCarry K 0]=([16]++R)++[b] := by
+    simpa only [hAimage,hD,List.append_assoc] using himage
+  have hbimage : 2*v+exitCarry K 0=b := by
+    have ht := congrArg (fun L : List Nat => L.getLastD 0) heq
+    simpa only [List.getLastD_concat] using ht
+  have hKR : aligned K 0 0=[16]++R := by
+    rw [hbimage] at heq
+    exact List.append_cancel_right heq
+  have hEne : E≠[] := by
+    intro he
+    have hn := accepted_length closing44 E A (by decide) h44
+    have ha : A.length=0 := by simpa only [he,List.length_nil] using hn
+    exact hAne (List.length_eq_zero.mp ha)
+  have hAlast := terminal_five_output_last_ge_three E A 1
+    (4+exitCarry E.reverse 1) (by decide) h44.1 hEne
+    (closing44_complete_window E A h44)
+  have hvlow : 3≤v := by
+    simpa only [hA,List.getLastD_concat] using hAlast
+  have hcases :
+      (v=5 ∧ b=10 ∧ C.getLastD 0=2) ∨
+      (v=7 ∧ b=14 ∧ C.getLastD 0=6) := by
+    rcases hfour with hh|hh|hh|hh <;> omega
+  have hK0 : exitCarry K 0=0 := by
+    rcases hcases with hh|hh <;> omega
+  have hKhi : exitCarry K.reverse 0=0 := by
+    have ht := hAhi
+    rw [hA] at ht
+    simpa only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.singleton_append,exitCarry,Nat.add_zero,hvdiv] using ht
+  have hB' : B=R++[b,10] := by
+    simpa only [hD,List.append_assoc,List.singleton_append] using hB
+  exact ⟨K,R,v,b,bK,bR,hA,hB',hK0,hKhi,hKR,hcases⟩
+
+private theorem first228_edge44 (Q : Nat → List Nat)
+    (h : N228Construction.First228 Q) (k : Fin 3) (i : Nat) (hi : i<7) :
+    Accept (tableFrame (44+i))
+      (Q ((76*k.val+196)%228+i)) (Q ((76*k.val+196)%228+(i+1))) := by
+  let s : Nat := (76*k.val+196)%228
+  have hk : k.val<3 := k.isLt
+  have ht : s+i<228 := by dsimp [s]; omega
+  have ht1 : s+i+1<228 := by dsimp [s]; omega
+  have hm : (s+i)%76=44+i := by dsimp [s]; omega
+  have hl := (literal_first228_iff_original Q).mpr h
+  have he : Accept (tableFrame (44+i)) (Q (s+i)) (Q (s+i+1)) := by
+    simpa only [hm,Nat.mod_eq_of_lt ht,Nat.mod_eq_of_lt ht1] using hl (s+i) ht
+  change Accept (tableFrame (44+i)) (Q (s+i)) (Q (s+(i+1)))
+  simpa only [Nat.add_assoc] using he
+
+/-- A nonempty actual Phase50 prefix supplies the same physical
+predecessor chain on each original lap. No Phase59 condition is needed.
+All seven full edges, and the correlated Phase45/46 terminal cells,
+remain in the conclusion. -/
+theorem first228_phase50_prefix111214_phase45_terminal_predecessors
+    (Q : Nat → List Nat) (h : N228Construction.First228 Q)
+    (k : Fin 3) (U : List Nat)
+    (h50word : Q ((76*k.val+202)%228)=11::12::14::U) :
+    ∃ K R v b, bounded K ∧ bounded R ∧
+      Q ((76*k.val+197)%228)=K++[v] ∧
+      Q ((76*k.val+198)%228)=R++[b,10] ∧
+      exitCarry K 0=0 ∧ exitCarry K.reverse 0=0 ∧
+      aligned K 0 0=[16]++R ∧
+      ((v=5 ∧ b=10 ∧ (Q ((76*k.val+199)%228)).getLastD 0=2) ∨
+       (v=7 ∧ b=14 ∧ (Q ((76*k.val+199)%228)).getLastD 0=6)) ∧
+      Accept closing44 (Q ((76*k.val+196)%228)) (Q ((76*k.val+197)%228)) ∧
+      Accept closing45 (Q ((76*k.val+197)%228)) (Q ((76*k.val+198)%228)) ∧
+      Accept closing46 (Q ((76*k.val+198)%228)) (Q ((76*k.val+199)%228)) ∧
+      Accept closing47 (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228)) ∧
+      Accept closing48 (Q ((76*k.val+200)%228)) (Q ((76*k.val+201)%228)) ∧
+      Accept closing49 (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228)) ∧
+      Accept closing50 (Q ((76*k.val+202)%228)) (Q ((76*k.val+203)%228)) := by
+  let s : Nat := (76*k.val+196)%228
+  have hk : k.val<3 := k.isLt
+  have h45i : (76*k.val+197)%228=s+1 := by dsimp [s]; omega
+  have h46i : (76*k.val+198)%228=s+2 := by dsimp [s]; omega
+  have h47i : (76*k.val+199)%228=s+3 := by dsimp [s]; omega
+  have h48i : (76*k.val+200)%228=s+4 := by dsimp [s]; omega
+  have h49i : (76*k.val+201)%228=s+5 := by dsimp [s]; omega
+  have h50i : (76*k.val+202)%228=s+6 := by dsimp [s]; omega
+  have h51i : (76*k.val+203)%228=s+7 := by dsimp [s]; omega
+  have e44 := first228_edge44 Q h k 0 (by decide)
+  have e45 := first228_edge44 Q h k 1 (by decide)
+  have e46 := first228_edge44 Q h k 2 (by decide)
+  have e47 := first228_edge44 Q h k 3 (by decide)
+  have e48 := first228_edge44 Q h k 4 (by decide)
+  have e49 := first228_edge44 Q h k 5 (by decide)
+  have e50 := first228_edge44 Q h k 6 (by decide)
+  change Accept (tableFrame 44) (Q s) (Q (s+1)) at e44
+  change Accept (tableFrame 45) (Q (s+1)) (Q (s+2)) at e45
+  change Accept (tableFrame 46) (Q (s+2)) (Q (s+3)) at e46
+  change Accept (tableFrame 47) (Q (s+3)) (Q (s+4)) at e47
+  change Accept (tableFrame 48) (Q (s+4)) (Q (s+5)) at e48
+  change Accept (tableFrame 49) (Q (s+5)) (Q (s+6)) at e49
+  change Accept (tableFrame 50) (Q (s+6)) (Q (s+7)) at e50
+  rw [table44] at e44
+  rw [table45] at e45
+  rw [table46] at e46
+  rw [table47] at e47
+  rw [table48] at e48
+  rw [table49] at e49
+  rw [table50] at e50
+  have hXne : Q (s+3)≠[] := by
+    intro hx
+    have hn47 := accepted_length closing47 (Q (s+3)) (Q (s+4)) (by decide) e47
+    have hn48 := accepted_length closing48 (Q (s+4)) (Q (s+5)) (by decide) e48
+    have hn49 := accepted_length closing49 (Q (s+5)) (Q (s+6)) (by decide) e49
+    have hn50 : 3≤(Q (s+6)).length := by
+      rw [h50i] at h50word
+      rw [h50word]
+      simp
+    have hx0 : (Q (s+3)).length=0 := by rw [hx]; rfl
+    omega
+  obtain ⟨P,a,S,bP,bS,hX,hY,hZ,hW,hS,hW0,hcases⟩ :=
+    phases47_to50_terminal_sources (Q (s+3)) (Q (s+4)) (Q (s+5))
+      (Q (s+6)) (Q (s+7)) hXne e47 e48 e49 e50
+  have hC : (Q (s+3)).getLastD 0=2 ∨ (Q (s+3)).getLastD 0=6 := by
+    rw [hX,List.getLastD_concat]
+    rcases hcases with hh|hh <;> omega
+  obtain ⟨K,R,v,b,bK,bR,hA,hB,hK0,hKhi,hKR,hvb⟩ :=
+    phases44_to46_terminal_predecessors (Q s) (Q (s+1)) (Q (s+2)) (Q (s+3))
+      e44 e45 e46 hC
+  refine ⟨K,R,v,b,bK,bR,?_,?_,hK0,hKhi,hKR,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  · simpa only [h45i] using hA
+  · simpa only [h46i] using hB
+  · simpa only [h47i] using hvb
+  · simpa only [h45i] using e44
+  · simpa only [h45i,h46i] using e45
+  · simpa only [h46i,h47i] using e46
+  · simpa only [h47i,h48i] using e47
+  · simpa only [h48i,h49i] using e48
+  · simpa only [h49i,h50i] using e49
+  · simpa only [h50i,h51i] using e50
+
+#print axioms phases44_to46_terminal_predecessors
+#print axioms first228_phase50_prefix111214_phase45_terminal_predecessors
+end N228ClosingPrefix85.C14Phase45TerminalPredecessors

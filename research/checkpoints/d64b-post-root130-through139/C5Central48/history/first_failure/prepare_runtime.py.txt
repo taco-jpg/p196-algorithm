@@ -1,0 +1,115 @@
+import ast,copy,hashlib,json,os,pathlib,platform,re,shutil,sys
+ROOT=pathlib.Path(__file__).parent
+rows=[];physical={}
+def pin(b):return {"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(),"sha256":hashlib.sha256(b).hexdigest(),"bytes":len(b)}
+def check(n,v,d=None):
+ rows.append({"name":n,"pass":bool(v),"detail":d})
+ if not v:raise AssertionError(n)
+def exact(n,b,p):
+ a=pin(b)
+ for k in ("git_blob","sha256","bytes"):check(n+"."+k,a[k]==p[k])
+ return a
+def read(n,r):
+ path=pathlib.Path(r["path"]);check(n+".regular",path.is_file() and not path.is_symlink())
+ b=path.read_bytes();a=exact(n,b,r["pin"]);physical[str(path)]=a;return b
+def put(name,b):
+ path=ROOT/name;path.parent.mkdir(parents=True,exist_ok=True)
+ with path.open("xb") as f:f.write(b);f.flush();os.fsync(f.fileno())
+ check("written."+name,path.read_bytes()==b);physical[str(path)]=pin(b);return pin(b)
+def js(name,x):return put(name,(json.dumps(x,indent=2,ensure_ascii=False)+"\n").encode())
+i=json.loads((ROOT/"preparation_input.json").read_text())
+check("fresh.preparation",not (ROOT/"preparation.intent.json").exists() and not (ROOT/"plan.json").exists())
+js("preparation.intent.json",{"schema":"p196-c5-central48-static-preparation-intent-v1","producer":pin(pathlib.Path(__file__).read_bytes()),"input":pin((ROOT/"preparation_input.json").read_bytes()),"compiler_invocations":0,"ref_mutations":0})
+data={k:read(k,r) for k,r in i["records"].items()}
+j={k:json.loads(v) for k,v in data.items() if k not in ("template_driver","current_driver")}
+packet=j["source_packet"];raw=j["raw_sources"];cl=j["source_closure"];peer=j["source_peer"];cp=j["cache_plan"];cr=j["cache_result"];tp=j["template_plan"];tr=j["template_result"];treview=j["template_review"];delta=j["driver_delta"]
+module=packet["module"];missing="P196.N228ClosingPrefix85.Phase42Prefix71Exclusion";order=cl["topological_order"]
+check("source.module",module=="P196.N228ClosingPrefix85.Phase50ElevenTwelveC5Central")
+check("source.peer",peer["source_api_approved"] is True and peer["checks_passed"]==871 and not peer["checks_failed"] and peer["execution_authorized"] is False)
+check("source.packet",peer["packet"]==i["records"]["source_packet"]["pin"])
+check("source.peer_identity",peer["source"]==packet["source"])
+check("source.counts",packet["counts"]=={"declarations":48,"private":37,"public":11,"audits":11,"original_finals":6,"closure":115,"accepted_dependencies":114,"new_sources":1,"pending_imported_dependencies":0})
+check("closure.order",len(order)==len(set(order))==115 and order[-2:]==[missing,module])
+check("closure.maps",set(order)==set(raw["sources"])==set(cl["modules"]))
+check("source.whole_body",raw["sources"][module]["body"]==packet["source_body"])
+check("template.success",tr["status"]=="LEAN_CHECKED_REPAIRED_FULL72" and tr["compiler_invocations"]==2 and tr["cached_dependencies"]==114 and tr["accepted_dependency_builds"]==1)
+check("template.release",treview["execution_authorized"] is True and treview["driver"]==i["records"]["template_driver"]["pin"] and treview["plan"]==i["records"]["template_plan"]["pin"])
+check("template.limits",tp["limits"]=={"memory_bytes":8589934592,"cpu_seconds":1200,"wall_seconds":1200,"threads":1})
+old=data["template_driver"].decode();new=data["current_driver"].decode()
+check("driver.ten_groups",len(delta["groups"])==10)
+forward=old;inverse=new
+for g in delta["groups"]:
+ check("driver.forward."+g["label"],forward.count(g["before"])==1);forward=forward.replace(g["before"],g["after"],1)
+for g in reversed(delta["groups"]):
+ check("driver.inverse."+g["label"],inverse.count(g["after"])==1);inverse=inverse.replace(g["after"],g["before"],1)
+check("driver.whole_forward",forward==new);check("driver.whole_inverse",inverse==old)
+tree=ast.parse(new);check("driver.AST",isinstance(tree,ast.Module))
+check("driver.one_Popen_site",sum(isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and isinstance(n.func.value,ast.Name) and n.func.value.id=="subprocess" and n.func.attr=="Popen" for n in ast.walk(tree))==1)
+check("driver.raw_before_decode",new.index('put(run/(stem+"_raw_result.json"),record)')<new.index('text=logbytes.decode'))
+check("driver.no_M",'"-M"' not in new and "-M8192" not in new)
+check("source.no_IO_marker",all(x not in packet["source_body"] for x in ("#eval","run_cmd","run_elab")))
+check("cache.success",cr["status"]=="LEAN_CHECKED_C14_TWO_SOURCE_REDUCTION" and cr["compiler_invocations"]==1 and cr["accepted_dependency_builds"]==0)
+cachemap={r["module"]:r for r in cp["cache"]};observed={r["module"]:r for r in cr["results"]}
+wanted=set(order[:-2]);check("cache.overlap",len(wanted)==113 and wanted<=set(cachemap))
+check("cache.only_two_uncached",set(order)-set(cachemap)=={missing,module})
+sources={};cache=[]
+for pos,m in enumerate(order):
+ r=raw["sources"][m];c=cl["modules"][m];body=r["body"].encode();exact("source."+m,body,r["pin"])
+ check("source.closure."+m,all(c[k]==r["pin"][k] for k in ("git_blob","sha256","bytes")))
+ rel=m.replace(".","/")+".lean";check("source.path."+m,r["path"]=="lean/"+rel and c["path"]==r["path"])
+ imports=[]
+ for line in r["body"].splitlines():
+  if line.startswith("import "):imports.extend(line.split("--",1)[0].split()[1:])
+ check("source.imports."+m,imports==c["imports"])
+ check("source.DAG."+m,all(x in ("Init","Std","Lean.Elab.Tactic.Omega") or x in order[:pos] for x in imports))
+ sources[m]={"relative_path":rel,"pin":r["pin"],"kind":"new_leaf" if m==module else "accepted_dependency","imports":imports}
+ put("sources/"+rel,body)
+ if m!=module:check("source.acceptance."+m,c["acceptance"]["kind"]=="accepted_source_identity")
+ if m in wanted:
+  r0=cachemap[m];o=observed[m];check("cache.source."+m,r0["kind"]=="accepted_dependency" and r0["source"]==r["pin"])
+  check("cache.saved_source."+m,o["source"]==r["pin"]);check("cache.saved_output."+m,o["output"]==r0["pin"] and o["source_compiler_invocations"]==0)
+  path=str(pathlib.Path(cp["build_root"])/(m.replace(".","/")+".olean"));read("cache.actual."+m,{"path":path,"pin":r0["pin"]})
+  cache.append({"module":m,"path":path,"pin":r0["pin"],"source":r["pin"],"kind":"accepted_dependency","authority":{"plan":i["records"]["cache_plan"]["pin"],"result":i["records"]["cache_result"]["pin"]},"inherited_original_path":r0["path"]})
+check("cache.113_rows",len(cache)==113)
+check("leaf.eleven_audits",len(packet["audits"])==len(set(packet["audits"]))==11)
+short=re.findall(r"(?m)^#print axioms ([A-Za-z0-9_.]+)\s*$",raw["sources"][missing]["body"])
+missing_audits=["N228ClosingPrefix85."+n for n in short]
+check("missing.four_audits",missing_audits==["N228ClosingPrefix85.phases42_43_no_prefix309_or1209","N228ClosingPrefix85.phases42_43_44_45_no_prefix71","N228ClosingPrefix85.first228_phase46_no_prefix71","N228ClosingPrefix85.first228_phase50_prefix69_phase46_prefix1610"])
+check("host",platform.node()==tp["host"]==cp["host"])
+check("python",platform.python_version()==tp["python_version"] and os.path.realpath(sys.executable)==tp["python"])
+compiler=pathlib.Path(tp["compiler"]);cb=compiler.read_bytes();cs=compiler.stat()
+check("compiler.SHA256",hashlib.sha256(cb).hexdigest()==tp["compiler_sha256"]);check("compiler.executable",os.access(compiler,os.X_OK))
+check("disk.minimum",shutil.disk_usage(ROOT).free>1000000000)
+for name in ("build01","run01","intent01.json","attempt01.intent.json","root_final_runtime_review.json","reviews/independent_runtime_review.json"):check("fresh.absent."+name,not (ROOT/name).exists())
+for key in ("source_packet","raw_sources","source_closure","source_peer","cache_plan","cache_result","template_driver","template_plan","template_review","template_result"):put("provenance/"+key+(".py" if key=="template_driver" else ".json"),data[key])
+plan={
+ "schema":"p196-dedup-c5-central48-local115-plan-v1","status":"INERT_SOURCE_REVIEWED_RUNTIME_REVIEW_REQUIRED","owner":"/root/dedup_and_closure","repository":"taco-jpg/p196-algorithm",
+ "host":platform.node(),"python":tp["python"],"python_version":tp["python_version"],"root":str(ROOT),"source_root":str(ROOT/"sources"),"build_root":str(ROOT/"build01"),"run_root":str(ROOT/"run01"),
+ "compiler":str(compiler),"compiler_sha256":tp["compiler_sha256"],"compiler_identity":pin(cb),"compiler_stat":{"inode":cs.st_ino,"mode":oct(cs.st_mode),"mtime_ns":cs.st_mtime_ns},
+ "source":packet["source"],"source_packet":i["records"]["source_packet"]["pin"],"source_peer":i["records"]["source_peer"]["pin"],"source_peer_expected_path":str(ROOT/"provenance/source_peer.json"),
+ "raw_source_bundle":i["records"]["raw_sources"]["pin"],"source_closure":i["records"]["source_closure"]["pin"],"leaf":module,"missing_accepted_dependency":missing,"order":order,"sources":sources,
+ "accepted_authorities":{"handoff":cl["accepted_handoff"],"manifest":cl["accepted_manifest"],"baseline_commit":cl["baseline_commit"],"baseline_tree":cl["baseline_tree"]},
+ "cache_authority":{"kind":"EXACT_SUBSET_OF_COMPLETED_C14_TWO_SOURCE_BUILD","plan":i["records"]["cache_plan"]["pin"],"result":i["records"]["cache_result"]["pin"],"reuse_count":113},
+ "cache":cache,"limits":copy.deepcopy(tp["limits"]),
+ "scope":{"total_sources":115,"accepted_dependency_sources":114,"exact_cached_dependencies":113,"accepted_dependencies_to_build_once":1,"missing_accepted_dependency":missing,"new_leaf_builds":1,"total_requested_invocations":2,"declarations":48,"private_declarations":37,"public_theorems":11,"new_leaf_audits":11,"accepted_dependency_audits":4,"total_fresh_audits":15,"original_Q_targets":6},
+ "required_audits":packet["audits"],"required_private_audit_suffixes":[],"required_audit_count":11,"required_missing_dependency_audits":missing_audits,"allowed_axioms":["propext","Classical.choice","Quot.sound"],
+ "completion_marker":None,"completion_marker_qualification":"No Lean IO or diagnostic marker is inserted. Exact audit identities and exit/object checks define completion.",
+ "full_output_capture":True,"minimum_free_disk_bytes":1000000000,"fresh_root_review_required":True,
+ "independent_review_contract":{"path":str(ROOT/"reviews/independent_runtime_review.json"),"status":"PASS_LOCAL_RUNTIME_CONTEXT","plan_sha256":"EXACT_PLAN_SHA256","driver_sha256":"EXACT_DRIVER_SHA256","source_sha256":packet["source"]["sha256"],"execution_authorized":False},
+ "root_review_contract":{"path":str(ROOT/"root_final_runtime_review.json"),"status":"PASS_LOCAL_RUNTIME_RELEASE","execution_authorized":True,"compiler_slot_release":"GRANTED","source_pin_matches":True,"source_peer_pin_matches":True,"plan_pin_matches":True,"driver_pin_matches":True,"independent_peer_pin_matches":True,"host":platform.node(),"run_root":str(ROOT/"run01")},
+ "intent_contract":{"path":str(ROOT/"intent01.json"),"status":"DURABLE_EXACT_SINGLE_ATTEMPT_INTENT","attempt":1,"maximum_compiler_invocations":2,"retry_authorized":False,"remote_exact_readback_receipt_required":True,"exclusive_consumption_marker":str(ROOT/"attempt01.intent.json")},
+ "driver":i["records"]["current_driver"]["pin"],"driver_delta":i["records"]["driver_delta"]["pin"],"template_driver":i["records"]["template_driver"]["pin"],"template_root_review":i["records"]["template_review"]["pin"],"template_successful_result":i["records"]["template_result"]["pin"],
+ "source_review_checks_reused":871,"parent_full101":packet["parent"],"standalone_halign":packet["standalone_halign"],"exact_extraction":packet["transformation"],
+ "source_repair_only":True,"terminal53_or113_imported":False,"failed_full101_imported":False,"full101_compiler_replay":False,
+ "original_operations":0,"queries":0,"ref_actions":0,"main_mutations":0,"existing_cached_dependency_rebuilds":0,"retries_after_dispatch_or_unknown":False,"canonical_acceptance":False,"source_acceptance_requires_complete_success":True,"execution_authorized":False,"P196_status":"UNRESOLVED",
+ "qualifications":["This is the exact independently reviewed48-declaration extraction, not a Full101 monolith replay.","The accepted Phase42Prefix71Exclusion source is the one explicitly missing object and is authorized only as a new bounded local dependency build after final review and slot release.","All113 covered accepted objects are reused by exact byte identity; zero covered-dependency rebuilds.","The source remains uncompiled until this distinct two-invocation pipeline completes. Root controls the sole compiler slot and exact release."]
+}
+pp=js("plan.json",plan)
+check("final.plan.scope",plan["scope"]["total_requested_invocations"]==2 and plan["scope"]["exact_cached_dependencies"]==113)
+check("final.source",plan["source"]==peer["source"]);check("final.driver",plan["driver"]==pin(data["current_driver"]))
+check("final.no_target_state",all(not (ROOT/x).exists() for x in ("build01","run01","intent01.json","attempt01.intent.json","root_final_runtime_review.json")))
+result={"schema":"p196-dedup-c5-central48-inert-runtime-preparation-comparison-v1","status":"PASS","producer":pin(pathlib.Path(__file__).read_bytes()),"input":pin((ROOT/"preparation_input.json").read_bytes()),"plan":pp,"driver":plan["driver"],"driver_delta":plan["driver_delta"],"checks_passed":len(rows),"checks_failed":0,"checks":rows.copy(),"physical_files":[{"path":k,"pin":v} for k,v in sorted(physical.items())],"physical_file_count":len(physical),"cached_object_bytes":sum(r["pin"]["bytes"] for r in cache),"host":platform.node(),"observed_free_bytes":shutil.disk_usage(ROOT).free,"source_review_checks_reused":871,"comparison_invocations":1,"compiler_invocations":0,"original_operations":0,"queries":0,"ref_mutations":0}
+out=(json.dumps(result,indent=2,ensure_ascii=False)+"\n").encode()
+with (ROOT/"preparation_comparison.json").open("xb") as f:f.write(out);f.flush();os.fsync(f.fileno())
+assert (ROOT/"preparation_comparison.json").read_bytes()==out
+print(json.dumps({"status":"PASS","checks_passed":result["checks_passed"],"physical_file_count":result["physical_file_count"],"plan":pp,"driver":plan["driver"],"comparison":pin(out),"compiler_invocations":0}))

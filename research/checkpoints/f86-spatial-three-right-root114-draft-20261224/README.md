@@ -2,11 +2,11 @@
 
 ## Current follow-through
 
-Historical three-source extension: exact old Root114Finite/Windows plus the new RightRoot114 leaf. Active full/free suffix[d,1,1,4] consequences retain the original684 return 和 seven actual opening edges. Root114Gate is provenance only, with its distinct original/neutral/eight-band consumers outside this import closure. This directory is a preserved source/receipt packet; the operative RIGHT build helper 和 intake are together in repair3.
+Historical three-source extension: exact old Root114Finite/Windows plus the new RightRoot114 leaf. Active full/free suffix[d,1,1,4] consequences retain the original684 return and seven actual opening edges. Root114Gate is provenance only, with its distinct original/neutral/eight-band consumers outside this import closure. This directory is a preserved source/receipt packet; the operative RIGHT build helper and intake are together in repair3.
 
-See [the current scoped result](../../../results/PeriodicCapRightExterior.md) 和 [exact active ownership](../../../lean/registry.d/PeriodicCapRightExterior.json). The [original source 8f receipt](../../../reports/research/PeriodicCapRightExterior/verification.json) records successful verification of all 25 added active modules, three registry groups 和 17 endpoint audits with 25 fresh official replays. The [current source-bound receipt](../../../docs/audit/lean_ci_verification.json) records the exact accepted union separately. Earlier failed, blocked 和 source-only stages remain historical; importing these necessary restrictions supplies no cap witness or P196 verdict.
+See [the current scoped result](../../../results/PeriodicCapRightExterior.md) and [exact active ownership](../../../lean/registry.d/PeriodicCapRightExterior.json). The [original source 8f receipt](../../../reports/research/PeriodicCapRightExterior/verification.json) records successful verification of all 25 added active modules, three registry groups and 17 endpoint audits with 25 fresh official replays. The [current source-bound receipt](../../../docs/audit/lean_ci_verification.json) records the exact accepted union separately. Earlier failed, blocked and source-only stages remain historical; importing these necessary restrictions supplies no cap witness or P196 verdict.
 
-The [saved Root114Gate](provenance_only/Root114Gate.lean.txt) contains distinct original First228, neutral 和 eight-band consumers. Its original receipt is preserved, but those eight consumers 和 its absent RootOneGate dependency are not part of the current23-module closure.
+The [saved Root114Gate](provenance_only/Root114Gate.lean.txt) contains distinct original First228, neutral and eight-band consumers. Its original receipt is preserved, but those eight consumers and its absent RootOneGate dependency are not part of the current23-module closure.
 
 ## Original preparation record
 

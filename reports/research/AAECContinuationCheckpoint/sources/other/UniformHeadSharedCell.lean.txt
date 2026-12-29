@@ -1,0 +1,228 @@
+import P196.UniformCapGluing.RightHighPairProjection
+import P196.UniformCapGluing.RightLowJointProjection
+
+/-! Uncompiled symbolic composition of existing accepted pair projections.
+No new transition table, graph, or evaluator is used. The first result joins
+two consecutive physical edges through one shared fourth cell. The second
+records the actual fourth-cell obligations of the proposed closing prefix.
+All physical results keep full Right228, its original closing edge, and
+explicit width premises. No monotonic defect-front or cap existence claim
+is made. -/
+namespace N76RightSpatialHeadCompatibility
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapGluing N76UniformCapPrefixGraph N76LiteralBridge
+open N76RightInteriorCoherence N76RightHighPairProjection
+open N76RightLowJointProjection N76RightLowPairProjection
+open N76RightSpatialFifthCoherence
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+set_option warningAsError true
+
+private theorem high8_value_lower (q lo hi : Nat)
+    (hq : q≤18) (hhi : hi≤1) : 8≤highPairValue 8 q lo hi := by
+  have hc : (q+hi)/10≤1 := by omega
+  have hs : 8+(q+hi)/10<10 := by omega
+  unfold highPairValue
+  rw [Nat.mod_eq_of_lt hs]
+  omega
+
+private theorem high8_lower (q y : Nat) (hq : q≤18)
+    (h : HighPairAllowed 8 q y) : 8≤y := by
+  simp only [HighPairAllowed,highPairOutputs,List.mem_cons,List.not_mem_nil,or_false] at h
+  rcases h with h | h | h | h
+  · rw [h]; exact high8_value_lower q 0 0 hq (by decide)
+  · rw [h]; exact high8_value_lower q 0 1 hq (by decide)
+  · rw [h]; exact high8_value_lower q 1 0 hq (by decide)
+  · rw [h]; exact high8_value_lower q 1 1 hq (by decide)
+
+private theorem low14_value_forces_three (q lo hi : Nat)
+    (hq : q≤18) (hlo : lo≤1) (hhi : hi≤1)
+    (h : lowJointValue 14 q lo hi=(8,8)) : q=3 := by
+  have hu := congrArg Prod.fst h
+  have hv := congrArg Prod.snd h
+  simp only [lowJointValue,lowPairValue] at hu hv
+  have h0 : (14+lo)%10=4+lo := by omega
+  have h1 : (14+(q+hi)/10)%10=4+(q+hi)/10 := by omega
+  have h2 : (14+lo)/10=1 := by omega
+  rw [h0,h1] at hu
+  rw [h2] at hv
+  have hc : (q+hi)/10=0 := by omega
+  have hs : q+hi<10 := by omega
+  rw [Nat.mod_eq_of_lt hs] at hv
+  by_cases hq9 : q=9
+  · have hz : hi=0 := by omega
+    simp [hq9,hz] at hv
+  · have hq1 : q+1<10 := by omega
+    rw [Nat.mod_eq_of_lt hq1] at hv
+    omega
+
+private theorem low14_forces_three (q : Nat) (hq : q≤18)
+    (h : LowJointAllowed 14 q 8 8) : q=3 := by
+  simp only [LowJointAllowed,lowJointOutputs,List.mem_cons,List.not_mem_nil,or_false] at h
+  rcases h with h | h | h | h
+  · exact low14_value_forces_three q 0 0 hq (by decide) (by decide) h.symm
+  · exact low14_value_forces_three q 0 1 hq (by decide) (by decide) h.symm
+  · exact low14_value_forces_three q 1 0 hq (by decide) (by decide) h.symm
+  · exact low14_value_forces_three q 1 1 hq (by decide) (by decide) h.symm
+
+/-- The shared intermediate cell would have to be both at least8 and3. -/
+theorem incompatible_high8_low14 (a q : Nat) (ha : a≤18) (hq : q≤18)
+    (hhigh : HighPairAllowed 8 a q) (hlow : LowJointAllowed 14 q 8 8) : False := by
+  have hl := high8_lower a q ha hhigh
+  have he := low14_forces_three q hq hlow
+  omega
+
+/- The following basic coefficient-bound proof follows the existing
+private local_coeff_bound in RightPrefixThreeLocalRank. It is used only
+as list bookkeeping, with arbitrary rotation retained. -/
+private theorem cap_coeff_bound (R : Nat → List Nat) (rotation : Nat)
+    (h : Right228 R rotation) (t : Fin 228) (j : Nat) : coeff (R t) j≤18 := by
+  have hb : bounded (R t) := by
+    intro x hx
+    exact (h t t.isLt).1 x (by simp [hx])
+  unfold coeff
+  cases he : (R t).drop j with
+  | nil => simp
+  | cons a T =>
+    have hm : a∈(R t).drop j := by simp [he]
+    exact hb a (List.mem_of_mem_drop hm)
+
+/-- A spatial coherence exclusion at every original high-stationary then
+low-moving clock position, including226→227→0. The same intermediate cell
+is used by both accepted projections. No global rank premise is needed. -/
+theorem right228_no_eight_fourteen_double_eight
+    (R : Nat → List Nat) (rotation : Nat) (h : Right228 R rotation)
+    (t : Fin 228) (j : Nat) (hclock : InteriorClock t)
+    (hw : ∀ p : Fin 228, j+3≤(R p).length)
+    (ha : coeff (R t) (j+1)=8)
+    (hb : coeff (R (nextPhase t)) (j+1)=14)
+    (hc : coeff (R (nextPhase (nextPhase t))) j=8)
+    (hd : coeff (R (nextPhase (nextPhase t))) (j+1)=8) : False := by
+  rcases hclock with ⟨hH,hM,hHn,hMn⟩
+  have hh := right228_high_pair_projection R rotation h t (j+1) hH
+    (by intro p; have hp := hw p; omega)
+  have hh' : HighPairAllowed 8 (coeff (R t) (j+2))
+      (coeff (R (nextPhase t)) (j+2)) := by
+    simpa only [hM,Bool.false_eq_true,if_false,ha] using hh
+  have hl := right228_low_joint_projection R rotation h (nextPhase t) j hHn hw
+  have hl' : LowJointAllowed 14 (coeff (R (nextPhase t)) (j+2)) 8 8 := by
+    simpa only [hMn,if_true,hb,hc,hd] using hl
+  exact incompatible_high8_low14 _ _
+    (cap_coeff_bound R rotation h t (j+2))
+    (cap_coeff_bound R rotation h (nextPhase t) (j+2)) hh' hl'
+
+private theorem low10_value_forces_fourteen (q lo hi : Nat)
+    (hq : q≤18) (hlo : lo≤1) (hhi : hi≤1)
+    (h : lowJointValue 10 q lo hi=(2,9)) : q=14 := by
+  have hu := congrArg Prod.fst h
+  have hv := congrArg Prod.snd h
+  simp only [lowJointValue,lowPairValue] at hu hv
+  have h0 : (10+lo)%10=lo := by omega
+  have h1 : (10+(q+hi)/10)%10=(q+hi)/10 := by omega
+  have h2 : (10+lo)/10=1 := by omega
+  rw [h0,h1] at hu
+  rw [h2] at hv
+  have hc : (q+hi)/10=1 := by omega
+  have hcases : hi=0 ∨ hi=1 := by omega
+  rcases hcases with hhi0 | hhi1
+  · simp only [hhi0,Nat.add_zero] at hc hv
+    omega
+  · simp only [hhi1] at hv
+    omega
+
+private theorem low10_forces_fourteen (q : Nat) (hq : q≤18)
+    (h : LowJointAllowed 10 q 2 9) : q=14 := by
+  simp only [LowJointAllowed,lowJointOutputs,List.mem_cons,List.not_mem_nil,or_false] at h
+  rcases h with h | h | h | h
+  · exact low10_value_forces_fourteen q 0 0 hq (by decide) (by decide) h.symm
+  · exact low10_value_forces_fourteen q 0 1 hq (by decide) (by decide) h.symm
+  · exact low10_value_forces_fourteen q 1 0 hq (by decide) (by decide) h.symm
+  · exact low10_value_forces_fourteen q 1 1 hq (by decide) (by decide) h.symm
+
+/-- Keep the actual omitted suffix, not merely an existential relaxed
+port: the proposed closing prefix forces its reverse carry to zero. -/
+theorem right228_closing_suffix_port
+    (R : Nat → List Nat) (h : Right228 R 0)
+    (r : Nat) (T U : List Nat)
+    (h227 : R 227=10::10::10::r::T) (h0 : R 0=2::2::9::U) :
+    r=14 ∧ exitCarry T.reverse (tableFrame 75).highIn=0 := by
+  have edge := h 227 (by decide)
+  change Accept (rightFrame (tableFrame 75) 1 1 2)
+    ([10,10]++R 227) ([2,2]++R 0) at edge
+  rw [h227,h0] at edge
+  have hrb : r≤18 := edge.1 r (by simp)
+  have htb : bounded T.reverse := by
+    intro x hx
+    exact edge.1 x (by simp [List.mem_reverse.mp hx])
+  let k := exitCarry T.reverse (tableFrame 75).highIn
+  have hk : k≤1 := exit_bound T.reverse (tableFrame 75).highIn
+    (table_shape 75 (by decide)).highIn htb
+  obtain ⟨hu,hv⟩ := accepted_aligned_pair (tableFrame 75)
+    [10,10,10,10] T (2::2::2::2::9::U) 10 r 1 1 2 1 3
+    (by rfl) (by rfl) (by rfl) (by simp) edge
+  have he : exitCarry (r::T).reverse (tableFrame 75).highIn=(r+k)/10 := by
+    rw [List.reverse_cons,exit_append]
+    rfl
+  rw [he] at hu
+  change (10+1)%10+(10+(r+k)/10)%10=2 at hu
+  change (r+(10+1)/10)%10+(r+k)%10=9 at hv
+  have hj : lowJointValue 10 r 1 k=(2,9) := by
+    apply Prod.ext
+    · exact hu
+    · exact hv
+  have hr := low10_value_forces_fourteen r 1 k hrb (by decide) hk hj
+  have hk0 : k=0 := by
+    rw [hr] at hv
+    change 5+(14+k)%10=9 at hv
+    omega
+  exact ⟨hr,hk0⟩
+
+private theorem high14_value_forces_eighteen (q lo hi : Nat)
+    (hq : q≤18) (hlo : lo≤1) (hhi : hi≤1)
+    (h : highPairValue 14 q lo hi=14) : q=18 := by
+  have h0 : (14+lo)/10=1 := by omega
+  have h1 : (14+(q+hi)/10)%10=4+(q+hi)/10 := by omega
+  unfold highPairValue at h
+  rw [h0,h1] at h
+  omega
+
+private theorem high14_forces_eighteen (q : Nat) (hq : q≤18)
+    (h : HighPairAllowed 14 q 14) : q=18 := by
+  simp only [HighPairAllowed,highPairOutputs,List.mem_cons,List.not_mem_nil,or_false] at h
+  rcases h with h | h | h | h
+  · exact high14_value_forces_eighteen q 0 0 hq (by decide) (by decide) h.symm
+  · exact high14_value_forces_eighteen q 0 1 hq (by decide) (by decide) h.symm
+  · exact high14_value_forces_eighteen q 1 0 hq (by decide) (by decide) h.symm
+  · exact high14_value_forces_eighteen q 1 1 hq (by decide) (by decide) h.symm
+
+/-- For the proposed closing prefix, actual shared fourth cells are forced
+to14 at227 and18 at226. These are obligations, not a realizable suffix. -/
+theorem right228_closing_fourth_obligations
+    (R : Nat → List Nat) (h : Right228 R 0)
+    (hw : ∀ p : Fin 228, 4≤(R p).length)
+    (h226 : coeff (R 226) 2=14)
+    (h227 : coeff (R 227) 2=10)
+    (h01 : coeff (R 0) 1=2) (h02 : coeff (R 0) 2=9) :
+    coeff (R 227) 3=14 ∧ coeff (R 226) 3=18 := by
+  have hl := right228_low_joint_projection R 0 h (227 : Fin 228) 1
+    (by rfl) hw
+  change LowJointAllowed (coeff (R 227) 2) (coeff (R 227) 3)
+    (coeff (R 0) 1) (coeff (R 0) 2) at hl
+  rw [h227,h01,h02] at hl
+  have hr := low10_forces_fourteen (coeff (R 227) 3)
+    (cap_coeff_bound R 0 h (227 : Fin 228) 3) hl
+  have hh := right228_high_pair_projection R 0 h (226 : Fin 228) 2
+    (by rfl) hw
+  change HighPairAllowed (coeff (R 226) 2) (coeff (R 226) 3)
+    (coeff (R 227) 3) at hh
+  rw [h226,hr] at hh
+  exact ⟨hr,high14_forces_eighteen (coeff (R 226) 3)
+    (cap_coeff_bound R 0 h (226 : Fin 228) 3) hh⟩
+
+#print axioms incompatible_high8_low14
+#print axioms right228_no_eight_fourteen_double_eight
+#print axioms right228_closing_fourth_obligations
+#print axioms right228_closing_suffix_port
+end N76RightSpatialHeadCompatibility

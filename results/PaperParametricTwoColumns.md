@@ -1,5 +1,5 @@
 # Four two-column paths for the power-of-two schedule family
-**LEAN-VERIFIED.** Converts [Agent16F2TwoColumnFamily](../reports/Agent16F2TwoColumnFamily.md).
+**LEAN-VERIFIED.** Converts [Agent16F2TwoColumnFamily](../reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-two-column-paths.md).
 For every `r>=1`, base `b=2^(r+1)` and schedule `1 0^r 11 0^(r+1)`, four distinct complete rooted two-edge paths are constructed.
 The first edge reuses the verified ParametricRoot history with its two free carries equal to `m`; its exact coefficient word and successor cut ports are derived.
 The second edge uses the source's two coefficient branches, selected by `m`, with an independent first carry `f`.

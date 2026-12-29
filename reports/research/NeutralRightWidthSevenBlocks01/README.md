@@ -1,0 +1,7 @@
+# Accepted RIGHT7 Block99 and Block98
+
+The original official gate completed on source `934b13dac2371cf5b34591f492fabbb75bfbe6e1` in run `51807315743`, with 199 selected sources, four exported objects, four fresh kernel replays and sixteen observed endpoint inventories. The literal `blockRejects 9 9 = true` and `blockRejects 9 8 = true` inventories are axiom-free. The later checkpoint-maintenance `KeyError: 'path'` remains a separate authentic failure; the original log did not identify its metadata filename.
+
+`PROOF.json`, the original report, the independent final peer and the object/replay binding retain the accepted mathematical scope. The two blocks use the same prescribed offset 0 or 2 throughout all 228 checks and the exact closing equality. These records establish neither arbitrary-carry exclusion nor a positive returning cap or an exact entry from seed196.
+
+All 223 original members and both ancillary records retain exact Git identities in `ORIGINAL_MEMBER_MAP.json`; the original ZIP is also retained. This publication copies those existing bytes without another artifact transfer, archive extraction, compiler, kernel replay or mathematical query. Five metadata path maps have an explicit representation plan, with every original byte preserved at a named `.record` alias. Canonical publication still requires the unchanged maintenance commands and a fresh expected-SHA main update. P196 remains unresolved.

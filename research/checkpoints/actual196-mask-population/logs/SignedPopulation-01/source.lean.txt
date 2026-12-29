@@ -1,0 +1,148 @@
+import P196.Direct196Overflow.MaskDecoder
+import CarryMemory
+
+namespace P196.Direct196Overflow.Population
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+open DecimalMass P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1500000
+
+/-- Counts use the physical parity of the column, with units even. -/
+def atParity (u : Nat → Nat) (v L b : Nat) : Nat :=
+  count u v b ((L+1-b)/2)
+
+private theorem alt_pairs (d : Nat → Nat) (k : Nat) :
+    Canonical121.alt d (2*k) =
+      (wordSum (fun j => d (0+2*j)) k : Int) -
+      (wordSum (fun j => d (1+2*j)) k : Int) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [show 2*(k+1)=2*k+1+1 by omega, Canonical121.alt_snoc,
+        Canonical121.alt_snoc, ih, PaperMod11.paritySign_mod,
+        PaperMod11.paritySign_mod, if_neg (show (2*k+1)%2 ≠ 0 by omega),
+        if_pos (show 2*k%2=0 by omega)]
+    simp only [wordSum, Nat.zero_add, show 1+2*k=2*k+1 by omega,
+      Int.one_mul, Int.neg_mul, Int.ofNat_add]
+    omega
+
+private theorem alt_two_classes (d : Nat → Nat) (L : Nat) :
+    Canonical121.alt d L =
+      (wordSum (fun j => d (0+2*j)) ((L+1)/2) : Int) -
+      (wordSum (fun j => d (1+2*j)) (L/2) : Int) := by
+  have h := alt_pairs d (L/2)
+  by_cases he : L % 2 = 0
+  · rw [show (L+1)/2=L/2 by omega]
+    rw [show 2*(L/2)=L by omega] at h
+    exact h
+  · have hs := Canonical121.alt_snoc d (2*(L/2))
+    rw [show 2*(L/2)+1=L by omega, h, PaperMod11.paritySign_mod,
+      if_pos (show (2*(L/2))%2=0 by omega), Int.one_mul] at hs
+    rw [hs, show (L+1)/2=L/2+1 by omega, wordSum, Int.ofNat_add, Nat.zero_add]
+    omega
+
+private theorem parity_digit_sum (q d : Nat → Nat) (L b : Nat)
+    (h : Profile q d L) (hb : b ≤ 1) :
+    wordSum (fun j => d (b+2*j)) ((L+1-b)/2) = 11 * atParity d 5 L b := by
+  let k := (L+1-b)/2
+  have hm : wordSum (fun j => d (b+2*j)) k =
+      5*count d 5 b k + 6*count d 6 b k := by
+    unfold count
+    rw [← wordSum_mul, ← wordSum_mul, ← wordSum_add]
+    apply wordSum_congr
+    intro i hi
+    have hj : b+2*i < L := by unfold k at hi; omega
+    rcases orientation q d L h (b+2*i) hj with
+      ⟨hz,_⟩|⟨hz,_⟩|⟨hz,_⟩ <;> simp [hz]
+  have e : count d 5 b k = count d 6 b k := (parity_partition q d L h b hb).1
+  change wordSum (fun j => d (b+2*j)) k = 11 * count d 5 b k
+  omega
+
+/-- The exact signed digit sum, with no restriction on width. -/
+theorem profile_alternating (q d : Nat → Nat) (L : Nat) (h : Profile q d L) :
+    Canonical121.alt d L =
+      11 * ((atParity d 5 L 0 : Int) - (atParity d 5 L 1 : Int)) := by
+  have a := parity_digit_sum q d L 0 h (by decide)
+  have b := parity_digit_sum q d L 1 h (by decide)
+  simp only [Nat.sub_zero, Nat.add_sub_cancel] at a b
+  rw [alt_two_classes, a, b]
+  omega
+
+private theorem count_bound (u : Nat → Nat) (v b n : Nat) : count u v b n ≤ n := by
+  unfold count
+  induction n with
+  | zero => exact Nat.le_refl _
+  | succ n ih =>
+    rw [wordSum]
+    split <;> omega
+
+private theorem head_even (q d : Nat → Nat) (L : Nat) (h : Profile q d L) :
+    0 < atParity d 5 L 0 := by
+  obtain ⟨hL,_,h0,_⟩ := head_boundary q d L h
+  unfold atParity count
+  obtain ⟨k,hk⟩ := Nat.exists_eq_succ_of_ne_zero
+    (show (L+1-0)/2 ≠ 0 by omega)
+  rw [hk, wordSum_shift]
+  simp [h0]
+
+/-- E and F are the proposed numbers of fives at even and odd positions.
+The candidate populations of elevens there are 2E and 2F. -/
+def splitAccepts (s N R L : Nat) (O : Int) (E F : Nat) : Bool :=
+  accepts s N R L (E+F) &&
+  decide (O = 11 * ((E : Int) - F) ∧ 0 < E ∧ 2*E ≤ (L+1)/2 ∧ 2*F ≤ L/2)
+
+theorem split_sound (s N L : Nat) (c q d : Nat → Nat)
+    (hc : Window s N c) (hd : Canonical (orbit 196 (s+N)) d L)
+    (h : Profile q d L) :
+    splitAccepts s N (signature c N) L (Canonical121.alt d L)
+      (atParity d 5 L 0) (atParity d 5 L 1) = true := by
+  have ha := profile_accepts s N L c q d hc hd h
+  rw [occurrences_by_parity] at ha
+  have he := (parity_partition q d L h 0 (by decide)).2
+  have hf := (parity_partition q d L h 1 (by decide)).2
+  have hb := count_bound (columnSum d L) 11 0 ((L+1)/2)
+  have hc' := count_bound (columnSum d L) 11 1 (L/2)
+  have hp := head_even q d L h
+  have ho := profile_alternating q d L h
+  simp only [splitAccepts, Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨?_, ho, hp, ?_, ?_⟩ <;>
+    simp only [atParity, Nat.sub_zero, Nat.add_sub_cancel] at * <;> first | exact ha | omega
+
+theorem split_unique (s N R L : Nat) (O : Int) (E F A B : Nat) (hL : L ≤ 18*2^N)
+    (h : splitAccepts s N R L O E F = true) (g : splitAccepts s N R L O A B = true) :
+    E = A ∧ F = B := by
+  simp only [splitAccepts, Bool.and_eq_true, decide_eq_true_eq] at h g
+  have := accepts_unique _ _ _ _ _ _ hL h.1 g.1
+  omega
+
+/-- The two windows end at the same ordinary clock. Their starting times
+need not coincide. The signed window uses six rows regardless of N. -/
+theorem signed_decoder (s N r L : Nat) (c q d W : Nat → Nat) (K : Nat → Int)
+    (hc : Window s N c) (hr : 3 ≤ r) (ht : s+N = r+6)
+    (hw : Canonical121.Window (orbit 196 r) W K)
+    (hd : Canonical (orbit 196 (s+N)) d L) (h : Profile q d L)
+    (hL : L ≤ 18*2^N) (E F : Nat) :
+    splitAccepts s N (signature c N) L (Canonical121.oddCell W K 6) E F = true ↔
+      atParity (columnSum d L) 11 L 0 = 2*E ∧
+      atParity (columnSum d L) 11 L 1 = 2*F := by
+  have hn : Canonical (orbit 196 (r+6)) d L := ht ▸ hd
+  have ho := (Canonical121.actual196_memory r hr W K hw d L hn).1
+  have he : atParity (columnSum d L) 11 L 0 = 2 * atParity d 5 L 0 :=
+    (parity_partition q d L h 0 (by decide)).2
+  have hf : atParity (columnSum d L) 11 L 1 = 2 * atParity d 5 L 1 :=
+    (parity_partition q d L h 1 (by decide)).2
+  have hs := split_sound s N L c q d hc hd h
+  rw [← ho]
+  constructor
+  · intro ha
+    have := split_unique _ _ _ _ _ _ _ _ _ hL ha hs
+    omega
+  · intro hp
+    rw [show E = atParity d 5 L 0 by omega, show F = atParity d 5 L 1 by omega]
+    exact hs
+
+end P196.Direct196Overflow.Population

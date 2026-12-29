@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Run the unchanged official changed-only gate on the frozen five-module scope."""
+from pathlib import Path
+import datetime, hashlib, json, os, resource, signal, subprocess, time
+
+REPO = Path('/tmp/p196-verified-math-13b')
+ROOT = Path('/workspace/scratch/13b237540e65/root_recovery_20261223/local_compile')
+OUT = ROOT / 'official_seven_module_gate01'
+BASE = '0d8fff2e3921f23e3ffbeeefb6833edf4bb248b4'
+SCOPE = json.loads((ROOT / 'ISOLATED_MATH_SCOPE05.json').read_text())
+for item in SCOPE['paths']:
+    assert hashlib.sha256((REPO / item['path']).read_bytes()).hexdigest() == item['sha256'], item['path']
+OUT.mkdir()
+def save(name, value):
+    with (OUT / name).open('x', encoding='utf-8') as f:
+        json.dump(value, f, indent=2); f.write('\n'); f.flush(); os.fsync(f.fileno())
+cpu = min(os.sched_getaffinity(0))
+def limits():
+    resource.setrlimit(resource.RLIMIT_AS, (8 * 1024**3, 8 * 1024**3))
+    resource.setrlimit(resource.RLIMIT_CPU, (1200, 1200))
+    os.sched_setaffinity(0, {cpu})
+env = dict(os.environ, LEAN_NUM_THREADS='1', KERNEL_REPLAY_JOBS='1',
+           KERNEL_REPLAY_BATCH_SIZE='1', GIT_SSL_CAINFO='/opt/codex/browser-runtime/acs-proxy-ca-bundle.pem')
+env['PATH'] = '/tmp/p196-toolchain-13b/lean-4.19.0-linux/bin:' + env['PATH']
+cmd = ['python', 'tools/verify.py', '--changed', BASE, '--report-json', str(OUT / 'PROOF.json')]
+save('START.json', {'status':'ONE_OFFICIAL_CHANGED_GATE_START', 'command':cmd,
+    'started_at_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    'maximum_bytes':8*1024**3, 'per_process_cpu_seconds':1200,
+    'per_native_process_wall_seconds':1210, 'whole_gate_seconds':19500, 'cpu':cpu,
+    'scope_sha256':hashlib.sha256((ROOT/'ISOLATED_MATH_SCOPE05.json').read_bytes()).hexdigest(),
+    'verification_script_sha256':hashlib.sha256((REPO/'tools/verify.py').read_bytes()).hexdigest(),
+    'changed_only':True, 'trace_or_replay_ledger_edits':False})
+started=time.monotonic(); observed={}; exceeded=None
+with (OUT/'BUILD_REPLAY_AXIOMS.log').open('xb') as log:
+    proc=subprocess.Popen(cmd,cwd=REPO,env=env,stdout=log,stderr=subprocess.STDOUT,
+                          start_new_session=True,preexec_fn=limits)
+    while proc.poll() is None:
+        now=time.monotonic()
+        if now-started>19500:
+            exceeded={'kind':'whole_gate_wall','limit':19500}; break
+        for p in Path('/proc').iterdir():
+            if not p.name.isdigit(): continue
+            try:
+                stat=(p/'stat').read_text(); tail=stat[stat.rfind(')')+2:].split()
+                if int(tail[3]) != proc.pid: continue
+                argv=(p/'cmdline').read_bytes().split(b'\0')
+                exe=Path(argv[0].decode()).name if argv[0] else ''
+                if exe not in ('lean','lean4checker'): continue
+                key=p.name+':'+tail[19]
+                item=observed.setdefault(key,{'pid':int(p.name),'executable':exe,'first_seen_seconds':now-started})
+                item['last_seen_seconds']=now-started
+                if item['last_seen_seconds']-item['first_seen_seconds']>1210:
+                    exceeded={'kind':'native_process_wall','process':item,'limit':1210}; break
+            except (OSError,ValueError,IndexError): pass
+        if exceeded: break
+        time.sleep(0.5)
+    if exceeded:
+        os.killpg(proc.pid,signal.SIGTERM)
+        try: proc.wait(timeout=5)
+        except subprocess.TimeoutExpired: os.killpg(proc.pid,signal.SIGKILL);proc.wait()
+        code=124
+    else: code=proc.wait()
+    log.flush();os.fsync(log.fileno())
+result={'status':'COLLECTED_OFFICIAL_GATE_EXIT','exit_code':code,'elapsed_seconds':time.monotonic()-started,
+        'budget_exceeded':exceeded,'native_process_observations':list(observed.values()),'changed_only':True,
+        'log_sha256':hashlib.sha256((OUT/'BUILD_REPLAY_AXIOMS.log').read_bytes()).hexdigest(),
+        'proof_exists':(OUT/'PROOF.json').exists()}
+if result['proof_exists']:
+    proof=json.loads((OUT/'PROOF.json').read_text());result['proof_sha256']=hashlib.sha256((OUT/'PROOF.json').read_bytes()).hexdigest()
+    result['proof_status']=proof['status'];result['phases']={k:v.get('status') for k,v in proof['phases'].items()}
+save('EXIT.json',result)
+print(json.dumps({k:v for k,v in result.items() if k!='native_process_observations'}),flush=True)

@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Compile the exact74-source closure once, reusing73 pinned accepted objects."""
+from pathlib import Path
+import hashlib,json,os,platform,re,resource,signal,subprocess,sys,time,shutil
+
+def identity(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def exact(b,p):
+ q=identity(b)
+ assert all(q[k]==p[k] for k in ("bytes","sha256","git_blob")),("pin",q,p)
+ return q
+def put(path,obj):
+ with path.open("x",encoding="utf-8") as f:
+  json.dump(obj,f,ensure_ascii=False,indent=2);f.write("\n");f.flush();os.fsync(f.fileno())
+def limits():
+ resource.setrlimit(resource.RLIMIT_AS,(8589934592,8589934592))
+ resource.setrlimit(resource.RLIMIT_CPU,(1200,1200))
+ resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+
+root=Path(__file__).resolve().parent
+plan_raw=(root/"plan.json").read_bytes();p=json.loads(plan_raw)
+intent_raw=(root/"intent01.json").read_bytes();intent=json.loads(intent_raw)
+exact(plan_raw,intent["plan"]);exact(Path(__file__).read_bytes(),intent["driver"])
+assert platform.node()==p["host"] and str(root)==p["root"]
+assert p["limits"]=={"memory_bytes":8589934592,"cpu_seconds":1200,"wall_seconds":1200,"threads":1}
+assert intent["execution_authorized"] is True and intent["attempt"]==1
+peer_raw=(root/"independent_source_review.json").read_bytes()
+exact(peer_raw,p["source_peer"]);peer=json.loads(peer_raw)
+assert peer["status"].startswith("PASS") and peer["source_sha256"]==p["source"]["sha256"]
+srcroot=Path(p["source_root"]);build=Path(p["build_root"]);run=Path(p["run_root"])
+assert not build.exists() and not run.exists()
+assert shutil.disk_usage(root).free>1000000000
+for module in p["order"]:
+ row=p["sources"][module]
+ exact((srcroot/row["relative_path"]).read_bytes(),row["pin"])
+cache={x["module"]:x for x in p["cache"]}
+assert len(cache)==73 and len(p["order"])==74 and p["order"][-1]==p["leaf"]
+for m,row in cache.items():
+ exact(Path(row["path"]).read_bytes(),row["pin"])
+ assert p["sources"][m]["kind"]=="accepted_dependency"
+run.mkdir();build.mkdir()
+put(run/"invoked.json",{"plan":identity(plan_raw),"intent":identity(intent_raw),"driver":identity(Path(__file__).read_bytes()),"host":platform.node(),"compiler_invocations_requested":1,"cached_objects":73,"original_operations":0,"queries":0})
+results=[];compiled=0
+env={"PATH":str(Path(p["compiler"]).parent)+":/usr/bin:/bin","LEAN_PATH":str(build),"LANG":"C.UTF-8","LC_ALL":"C.UTF-8","TZ":"UTC"}
+for index,module in enumerate(p["order"],1):
+ row=p["sources"][module];src=srcroot/row["relative_path"];output=build/(module.replace(".","/")+".olean")
+ output.parent.mkdir(parents=True,exist_ok=True)
+ assert not output.exists()
+ stem=str(index).zfill(3)+"_"+module
+ if module in cache:
+  data=Path(cache[module]["path"]).read_bytes();exact(data,cache[module]["pin"])
+  with output.open("xb") as f: f.write(data);f.flush();os.fsync(f.fileno())
+  record={"module":module,"status":"REUSED_EXACT_ACCEPTED_OBJECT","source":row["pin"],"output":identity(data),"authority":p["cache_authority"],"source_compiler_invocations":0}
+  put(run/(stem+"_reuse.json"),record);results.append(record)
+  print(json.dumps({"module":module,"status":record["status"]}),flush=True)
+  continue
+ argv=[p["compiler"],"--root="+str(srcroot),"-j","1","-o",str(output),str(src)]
+ put(run/(stem+"_dispatch.json"),{"module":module,"argv":argv,"source":row["pin"],"memory_bytes":8589934592,"cpu_seconds":1200,"wall_seconds":1200,"retry":False})
+ logpath=run/(stem+".log");started=time.monotonic();code=None;timed=False;error=None
+ with logpath.open("xb") as log:
+  try:
+   proc=subprocess.Popen(argv,cwd=srcroot,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,preexec_fn=limits)
+   compiled+=1
+   try: code=proc.wait(timeout=1200)
+   except subprocess.TimeoutExpired:
+    timed=True
+    try: os.killpg(proc.pid,signal.SIGKILL)
+    except ProcessLookupError: pass
+    code=proc.wait()
+  except BaseException as exc: error=repr(exc)
+  log.flush();os.fsync(log.fileno())
+ logbytes=logpath.read_bytes()
+ record={"module":module,"returncode":code,"wall_timeout":timed,"error":error,"seconds":time.monotonic()-started,"source":row["pin"],"log":identity(logbytes),"output":identity(output.read_bytes()) if output.is_file() else None}
+ put(run/(stem+"_raw_result.json"),record);results.append(record)
+ print(json.dumps(record),flush=True)
+ text=logbytes.decode("utf-8",errors="replace")
+ found=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",text)
+ audit_rows=[{"name":n,"axioms":[x.strip() for x in a.split(",") if x.strip()]} for n,a in found]
+ clean=code==0 and not timed and error is None and output.is_file() and "sorryAx" not in text and all(set(x["axioms"])<=set(p["allowed_axioms"]) for x in audit_rows)
+ if module==p["leaf"]:
+  clean=clean and len(found)==6 and set(n for n,a in found)==set(p["required_audits"]) and p["completion_marker"] in text
+ put(run/(stem+"_audit.json"),{"module":module,"passed":clean,"audits":audit_rows})
+ if not clean:
+  put(run/"result.json",{"status":"STOPPED_AT_FIRST_FAILURE","completed_modules":len(results),"compiler_invocations":compiled,"failed_module":module,"results":results,"canonical_acceptance":False,"original_operations":0,"queries":0,"P196_status":"UNRESOLVED"})
+  print(text,flush=True);sys.exit(1)
+put(run/"result.json",{"status":"LEAN_CHECKED_FULL_ORIGINAL_Q_LEAF","completed_modules":len(results),"compiler_invocations":compiled,"cached_dependencies":73,"accepted_dependency_builds":0,"fresh_leaf_builds":1,"endpoint_audits":6,"original_Q_final_endpoints":1,"source":p["source"],"source_peer":p["source_peer"],"results":results,"canonical_acceptance":False,"original_operations":0,"queries":0,"P196_status":"UNRESOLVED"})
+print(json.dumps({"status":"LEAN_CHECKED_FULL_ORIGINAL_Q_LEAF","modules":74,"compiler_invocations":compiled,"audits":6,"original_Q_final_endpoints":1,"P196_status":"UNRESOLVED"}),flush=True)

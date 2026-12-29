@@ -1,0 +1,51 @@
+import LowScalar
+import EightFilter
+
+/-!
+All-time applicability of the exact scalar feasibility test together with
+the original eight-row overflow rejection. These implications require no
+first-hit hypothesis and do not assert that either test fails forever.
+-/
+namespace Canonical121
+open DecimalDigits DecimalMass Lychrel196 FoldedDecimal
+
+theorem actual196_scalar_or_eight (s : Nat) (hs : 2 ≤ s)
+    {D : Nat → Nat → Nat} {W : Nat → Nat} {K U : Nat → Int}
+    (ht : Track (orbit 196 s) 8 D W K) (hu : tailMoments D W U 4 8)
+    (hpal : Palindrome (orbit 196 (s+9))) :
+    ScalarLow (W 8) (digitSum (orbit 196 (s+8))) (tailAlt W K) ∨ EightTest W K U := by
+  by_cases he : EightTest W K U
+  · exact Or.inr he
+  · have hlo := (actual196_reject_eight s hs ht hu he).mp hpal
+    have hc := ht.1 8 (by decide)
+    rw [← LychrelCertificates.orbit_add] at hc
+    have ha := scalar_low_necessary hc hlo
+    rw [actual196_tail_alt s hs ht] at ha
+    exact Or.inl ha
+
+theorem actual196_reject_scalar_and_eight (s : Nat) (hs : 2 ≤ s)
+    {D : Nat → Nat → Nat} {W : Nat → Nat} {K U : Nat → Int}
+    (ht : Track (orbit 196 s) 8 D W K) (hu : tailMoments D W U 4 8)
+    (hlow : ¬ ScalarLow (W 8) (digitSum (orbit 196 (s+8))) (tailAlt W K))
+    (height : ¬ EightTest W K U) : ¬ Palindrome (orbit 196 (s+9)) := by
+  intro hpal
+  rcases actual196_scalar_or_eight s hs ht hu hpal with h | h
+  · exact hlow h
+  · exact height h
+
+/-- Every hypothetical hit at any t >= 11 supplies actual observations
+passing at least one of the two tests. There is no finite upper bound. -/
+theorem actual196_late_hit_observations (t : Nat) (htime : 11 ≤ t)
+    (hpal : Palindrome (orbit 196 t)) :
+    ∃ D W K U, Track (orbit 196 (t-9)) 8 D W K ∧ tailMoments D W U 4 8 ∧
+      (ScalarLow (W 8) (digitSum (orbit 196 (t-1))) (tailAlt W K) ∨ EightTest W K U) := by
+  obtain ⟨D,W,K,htrack⟩ := track_exists (orbit 196 (t-9)) 8
+    (orbit_positive 196 (by decide) (t-9))
+  let U : Nat → Int := fun i => carryMoment (columnSum (D i) (W i)) (W i)
+  have hu : tailMoments D W U 4 8 := fun _ _ _ => rfl
+  refine ⟨D,W,K,U,htrack,hu,?_⟩
+  have he := actual196_scalar_or_eight (t-9) (by omega) htrack hu
+    (by simpa only [show t-9+9=t by omega] using hpal)
+  simpa only [show t-9+8=t-1 by omega] using he
+
+end Canonical121

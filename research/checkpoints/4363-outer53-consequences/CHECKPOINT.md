@@ -2,7 +2,7 @@
 
 Status: ROOT SOURCE REVIEW PASSED; FIRST GATE ACTIVATION REQUESTED.
 
-Base main: 1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86. Root reviewed the exact prepared workflow, helper, registry, mathematical statements 和 all three source readbacks. This commit requests the sole first Lean gate; no acceptance is inferred before its actual canonical receipt. No solver, propagation or producer control is launched.
+Base main: 1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86. Root reviewed the exact prepared workflow, helper, registry, mathematical statements and all three source readbacks. This commit requests the sole first Lean gate; no acceptance is inferred before its actual canonical receipt. No solver, propagation or producer control is launched.
 
 The exact canonical sources are PortsFinite and Ports from82f900d3540245a667037f3500efac76e0f4e661, plus Bits source SHA256 9dea2ea8bd62cecaebfdb1e65311a2a02b41a6aa961d8ce2abd9b9c45a5c7423 from6a5bc846049939c09ece0d9b7273eb6b668b616f. The combined registry project is W20ScalarT240Outer53Consequences, with three modules, two roots and six endpoints. No later fourth-column whitelist is included.
 

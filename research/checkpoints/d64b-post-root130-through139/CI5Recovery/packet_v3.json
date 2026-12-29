@@ -1,0 +1,227 @@
+{
+  "schema": "D64B_CI5_EVIDENCE_ONLY_RECOVERY_REVIEW_PACKET_V3",
+  "status": "INERT_PENDING_INDEPENDENT_REVIEW",
+  "owner": "root",
+  "reviewer": "dedup_and_closure",
+  "repository": "taco-jpg/p196-algorithm",
+  "branch": "research/d64b-ci5-evidence-recover01",
+  "archive_path": "research/checkpoints/d64b-ci5-evidence-recover01",
+  "base_candidate": {
+    "sha": "4cedb9642a78e8db74b33ae68ae3687d2f714aaf",
+    "tree": "f29a53588928a40aafdbc6579e25d9328a27a6c5",
+    "parent": "3e0c7263518870ccc0c21c3b7e2b8156b75a9623",
+    "release": {
+      "bytes": 7015,
+      "sha256": "9a20f7c942e3a16fc61d0b5d645c2d59743258a781596061204d5a30c29711fb",
+      "git_blob": "ccd942bab2647f75c4149f745eef75fbc3d62b8c"
+    },
+    "ref_actions": 0
+  },
+  "script": {
+    "body": "#!/usr/bin/env python3\n\"\"\"Preserve the exact completed CI evidence; never execute Lean or source code.\"\"\"\nfrom pathlib import Path\nimport base64,hashlib,io,json,os,sys,time,urllib.request,urllib.error,urllib.parse,zipfile\nREPO=\"taco-jpg/p196-algorithm\"\nROOT=\"research/checkpoints/d64b-ci5-evidence-recover01\"\ndef pin(b):\n return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\ndef same(a,b):\n return all(a[k]==b[k] for k in (\"bytes\",\"sha256\",\"git_blob\"))\ndef rawjson(v):\n return (json.dumps(v,ensure_ascii=False,indent=2)+\"\\n\").encode()\ndef check(b,p):\n assert same(pin(b),p),\"identity mismatch\"\ndef request(path,data=None):\n assert path.startswith(\"/repos/\"+REPO+\"/\")\n token=os.environ[\"GH_TOKEN\"]\n headers={\"Authorization\":\"Bearer \"+token,\"Accept\":\"application/vnd.github+json\",\"X-GitHub-Api-Version\":\"2022-11-28\"}\n if data is not None:headers[\"Content-Type\"]=\"application/json\"\n req=urllib.request.Request(\"https://api.github.com\"+path,data=None if data is None else json.dumps(data).encode(),headers=headers)\n with urllib.request.build_opener(NoRedirect).open(req,timeout=120) as r:\n  b=r.read(8388609);assert len(b)<=8388608,\"API JSON too large\"\n return json.loads(b)\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n def redirect_request(self,req,fp,code,msg,headers,newurl):return None\ndef download(path,limit):\n assert path.startswith(\"/repos/\"+REPO+\"/\")\n req=urllib.request.Request(\"https://api.github.com\"+path,headers={\"Authorization\":\"Bearer \"+os.environ[\"GH_TOKEN\"],\"Accept\":\"application/vnd.github+json\",\"X-GitHub-Api-Version\":\"2022-11-28\"})\n opener=urllib.request.build_opener(NoRedirect)\n try:\n  r=opener.open(req,timeout=120)\n except urllib.error.HTTPError as e:\n  if e.code not in (301,302,303,307,308):raise\n  loc=e.headers[\"Location\"];u=urllib.parse.urlsplit(loc)\n  assert u.scheme==\"https\" and u.hostname and any(u.hostname==d or u.hostname.endswith(\".\"+d) for d in (\"blob.core.windows.net\",\"githubusercontent.com\",\"github.com\")),\"unexpected download host\"\n  r=urllib.request.urlopen(urllib.request.Request(loc),timeout=120)\n with r:\n  b=r.read(limit+1);assert len(b)<=limit,\"download size bound\"\n return b\npublished=[]\ndef blob(b):\n assert len(b)<=2000000,\"blob chunk too large\"\n assert len(published)<160,\"publication count bound before write\"\n q=pin(b)\n value=request(\"/repos/\"+REPO+\"/git/blobs\",{\"content\":base64.b64encode(b).decode(),\"encoding\":\"base64\"})\n assert value[\"sha\"]==q[\"git_blob\"],\"remote blob identity\"\n published.append(q);assert len(published)<=160,\"publication count bound\"\n print(\"D64B_CI5_RECOVERY_BLOB \"+json.dumps(q,separators=(\",\",\":\")),flush=True)\n time.sleep(0.9)\n return q\ndef preserve(b,label):\n parts=[]\n for i in range(0,len(b),1500000):parts.append(blob(b[i:i+1500000]))\n return {\"label\":label,\"pin\":pin(b),\"parts\":parts,\"join\":\"concatenate exact decoded Git blob bytes in this order\"}\ndef main():\n root=Path(ROOT);raw=(root/\"input.json\").read_bytes();p=json.loads(raw)\n assert p[\"schema\"]==\"d64b-ci5-evidence-recovery-input-v1\" and p[\"repository\"]==REPO\n assert os.environ[\"GITHUB_EVENT_NAME\"]==\"push\" and os.environ[\"GITHUB_REPOSITORY\"]==REPO\n assert os.environ[\"GITHUB_REF\"]==\"refs/heads/\"+p[\"branch\"] and os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"\n check(Path(__file__).read_bytes(),p[\"script\"])\n check(Path(p[\"workflow_path\"]).read_bytes(),p[\"workflow\"])\n release=json.loads((root/\"root_release.json\").read_bytes())\n assert release[\"status\"]==\"PASS_ROOT_EVIDENCE_ONLY_RECOVERY\" and release[\"execution_authorized\"] is True\n assert same(release[\"input\"],pin(raw)) and release[\"compiler_invocations\"]==0\n run=request(\"/repos/\"+REPO+\"/actions/runs/\"+str(p[\"run_id\"]))\n assert run[\"head_sha\"]==p[\"candidate\"] and run[\"event\"]==\"push\" and run[\"run_attempt\"]==1\n assert run[\"status\"]==\"completed\" and run[\"conclusion\"]==\"failure\"\n job=request(\"/repos/\"+REPO+\"/actions/jobs/\"+str(p[\"job_id\"]))\n assert job[\"run_id\"]==p[\"run_id\"] and job[\"status\"]==\"completed\"\n art=request(\"/repos/\"+REPO+\"/actions/artifacts/\"+str(p[\"artifact_id\"]))\n assert art[\"name\"]==p[\"artifact_name\"] and art[\"size_in_bytes\"]==p[\"artifact_bytes\"] and art[\"digest\"]==\"sha256:\"+p[\"artifact_sha256\"]\n assert art[\"workflow_run\"][\"id\"]==p[\"run_id\"] and art[\"workflow_run\"][\"head_sha\"]==p[\"candidate\"] and art[\"expired\"] is False\n archive=download(\"/repos/\"+REPO+\"/actions/artifacts/\"+str(p[\"artifact_id\"])+\"/zip\",p[\"artifact_bytes\"])\n assert len(archive)==p[\"artifact_bytes\"] and hashlib.sha256(archive).hexdigest()==p[\"artifact_sha256\"],\"artifact ZIP identity\"\n saved_archive=preserve(archive,\"original_artifact.zip\")\n z=zipfile.ZipFile(io.BytesIO(archive));names=z.namelist()\n assert len(names)==len(set(names)) and len(names)<=500\n assert sum(i.file_size for i in z.infolist())<=536870912\n files={}\n for n in names:\n  path=Path(n);assert not path.is_absolute() and \"..\" not in path.parts\n  if n.endswith(\"/\"):continue\n  info=z.getinfo(n);assert info.file_size<=134217728\n  b=z.read(n);assert len(b)==info.file_size\n  files[n]=b\n assert \"evidence_envelope.json\" in files\n env=files[\"evidence_envelope.json\"];e=json.loads(env)\n assert e[\"case_id\"]==\"d64b-phase21-split-ci01\" and same(e[\"input\"],p[\"ci_input\"])\n assert e[\"record_count\"]==len(e[\"records\"]) and e[\"new_successful_object_count\"]==len(e[\"new_successful_objects\"])\n result=json.loads(files[\"records/run/result.json\"]) if \"records/run/result.json\" in files else {\"status\":\"NO_FINAL_DRIVER_RESULT\",\"compiler_invocations\":None,\"runner_exception\":json.loads(files[\"records/runner_exception.json\"]) if \"records/runner_exception.json\" in files else None}\n saved_env=preserve(env,\"evidence_envelope.json\")\n records={};existing=[];object_files=[]\n original=Path(p[\"original_archive_path\"])\n for name,b in sorted(files.items()):\n  if name==\"evidence_envelope.json\":continue\n  if name.startswith(\"records/control/\"):\n   rel=name[len(\"records/control/\"):];actual=(original/rel).read_bytes()\n   assert actual==b,\"original control mismatch\"\n   existing.append({\"path\":name,\"pin\":pin(b),\"existing_repo_path\":str(original/rel)})\n  elif name.startswith(\"objects/\"):\n   assert len(b)<4194304\n   item=json.loads(b);assert item[\"module\"] in p[\"fresh_modules\"]\n   assert same(item[\"source\"],p[\"new_sources\"][item[\"module\"]]) and item[\"Lean_returncode\"]==0 and item[\"audit_passed\"] is True\n   object_files.append({\"path\":name,\"record\":preserve(b,name),\"module\":item[\"module\"],\"source\":item[\"source\"],\"object\":item[\"object\"],\"compressed\":item[\"compressed\"],\"part\":item[\"part\"],\"parts\":item[\"parts\"]})\n  else:\n   records[name]={\"pin\":pin(b),\"body\":b.decode(\"utf-8\")}\n saved_records=preserve(rawjson({\"schema\":\"d64b-ci5-complete-noncontrol-records-v1\",\"records\":records}),\"complete_records.json\")\n try:\n  log=download(\"/repos/\"+REPO+\"/actions/jobs/\"+str(p[\"job_id\"])+\"/logs\",134217728)\n  saved_log=preserve(log,\"original_complete_job.log\")\n except Exception as exc:\n  saved_log={\"status\":\"JOB_LOG_DOWNLOAD_UNAVAILABLE\",\"type\":type(exc).__name__,\"code\":getattr(exc,\"code\",None),\"complete_compiler_logs_preserved_in_artifact\":True}\n logs={n:v[\"body\"] for n,v in records.items() if n.endswith(\".log\")}\n manifest={\"schema\":\"d64b-ci5-durable-evidence-recovery-manifest-v1\",\"status\":\"PRESERVED_COMPLETE_EXISTING_EVIDENCE_NO_COMPILER_REPLAY\",\"original_run_id\":p[\"run_id\"],\"original_job_id\":p[\"job_id\"],\"candidate\":p[\"candidate\"],\"artifact_id\":p[\"artifact_id\"],\"artifact_digest\":p[\"artifact_sha256\"],\"zip\":saved_archive,\"envelope\":saved_env,\"records\":saved_records,\"existing_controls\":existing,\"new_object_files\":object_files,\"job_log\":saved_log,\"original_result\":result,\"full_compiler_logs\":logs,\"recovery_input\":pin(raw),\"recovery_script\":pin(Path(__file__).read_bytes()),\"recovery_run_id\":os.environ[\"GITHUB_RUN_ID\"],\"recovery_commit\":os.environ[\"GITHUB_SHA\"],\"published_blobs\":len(published),\"compiler_invocations\":0,\"source_evaluations\":0,\"original_evidence_producer_replays\":0,\"canonical_acceptance\":False,\"P196_status\":\"UNRESOLVED\"}\n mb=rawjson(manifest);assert len(mb)<2000000\n mp=blob(mb)\n print(\"D64B_CI5_RECOVERY_MANIFEST \"+json.dumps(mp,separators=(\",\",\":\")),flush=True)\n print(\"D64B_CI5_RECOVERY_RESULT \"+json.dumps({\"status\":result[\"status\"],\"compiler_invocations\":result.get(\"compiler_invocations\"),\"failed_module\":result.get(\"failed_module\"),\"new_objects\":e[\"new_successful_object_count\"],\"manifest\":mp},separators=(\",\",\":\")),flush=True)\n return 0\nif __name__==\"__main__\":\n try:sys.exit(main())\n except Exception as exc:\n  print(\"D64B_CI5_RECOVERY_FAILURE \"+json.dumps({\"type\":type(exc).__name__,\"code\":getattr(exc,\"code\",None),\"published_parts\":published,\"compiler_invocations\":0}),flush=True)\n  sys.exit(1)\n",
+    "pin": {
+      "bytes": 8655,
+      "sha256": "bea5fdbde3f837b8d29271b8ec1fe95a5779ee55f34a3ecabd6343cbaedf1322",
+      "git_blob": "e671fbf3887a7b5288aec67d2d4d9702489bbd7c"
+    }
+  },
+  "workflow": {
+    "body": "name: Preserve completed CI5 evidence\n\non:\n  push:\n    branches:\n      - research/d64b-ci5-evidence-recover01\n\npermissions:\n  contents: write\n  actions: read\n\nconcurrency:\n  group: d64b-ci5-evidence-recover01\n  cancel-in-progress: false\n\njobs:\n  preserve-evidence:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n    steps:\n      - name: Checkout recovery controls\n        uses: actions/checkout@v4\n        with:\n          fetch-depth: 1\n          persist-credentials: false\n      - name: Preserve existing evidence without proof execution\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 research/checkpoints/d64b-ci5-evidence-recover01/recover.py\n",
+    "pin": {
+      "bytes": 676,
+      "sha256": "56f0b1ef950060069d368f649d39146c1aac4b16d0ddf888cfc8d99bce3c2f94",
+      "git_blob": "06de2bdaf7fad1ba37179aa059e1fd1ad15a6476"
+    }
+  },
+  "input": {
+    "body": "{\n  \"schema\": \"d64b-ci5-evidence-recovery-input-v1\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"research/d64b-ci5-evidence-recover01\",\n  \"script\": {\n    \"bytes\": 8655,\n    \"sha256\": \"bea5fdbde3f837b8d29271b8ec1fe95a5779ee55f34a3ecabd6343cbaedf1322\",\n    \"git_blob\": \"e671fbf3887a7b5288aec67d2d4d9702489bbd7c\"\n  },\n  \"workflow\": {\n    \"bytes\": 676,\n    \"sha256\": \"56f0b1ef950060069d368f649d39146c1aac4b16d0ddf888cfc8d99bce3c2f94\",\n    \"git_blob\": \"06de2bdaf7fad1ba37179aa059e1fd1ad15a6476\"\n  },\n  \"workflow_path\": \".github/workflows/d64b-ci5-evidence-recover01.yml\",\n  \"original_archive_path\": \"research/checkpoints/d64b-phase21-split-ci01\",\n  \"run_id\": 52051773869,\n  \"job_id\": 160944266383,\n  \"candidate\": \"4cedb9642a78e8db74b33ae68ae3687d2f714aaf\",\n  \"artifact_id\": 17953620054,\n  \"artifact_name\": \"d64b-phase21-split-ci01-evidence\",\n  \"artifact_bytes\": 15354848,\n  \"artifact_sha256\": \"66f40125d7a6022530ecdb6db42b5c185b22bca6e463a90580cb4d7d6affe691\",\n  \"ci_input\": {\n    \"bytes\": 86214,\n    \"sha256\": \"6178a2c129758342e1acbf8761cee1eb5d8ef4875345be10b106490da3e0555f\",\n    \"git_blob\": \"2b24d895fca803bea9f3092e14754f1fb56a8f0d\"\n  },\n  \"fresh_modules\": [\n    \"P196.N228ClosingPrefix85.Phase43Prefix668Phase21Scalars\",\n    \"P196.N228ClosingPrefix85.Phase43Prefix668Phase21Sources\",\n    \"P196.N228ClosingPrefix85.Phase43Prefix668Phase17Sources\",\n    \"P196.N228ClosingPrefix85.Phase43Prefix668Phase15Sources\",\n    \"P196.N228ClosingPrefix85.Phase43Prefix668Phase14Sources\"\n  ],\n  \"new_sources\": {\n    \"P196.N228ClosingPrefix85.Phase43Prefix668Phase21Scalars\": {\n      \"bytes\": 6530,\n      \"sha256\": \"aa4a4c7ed14e76c22616cead678adc4485710c7a21dcdbccceefded5309b2691\",\n      \"git_blob\": \"17c6d2ff912b5123bb732871aa3a401e3ac46c43\"\n    },\n    \"P196.N228ClosingPrefix85.Phase43Prefix668Phase21Sources\": {\n      \"bytes\": 21870,\n      \"sha256\": \"8f8bcc3f3af24aae4e0f3ad46c1c8c19fd913a0fcf63bfc35ee892eb89f2a4a0\",\n      \"git_blob\": \"0e33633c60b56ef513a40add24df767d8710fdc5\"\n    },\n    \"P196.N228ClosingPrefix85.Phase43Prefix668Phase17Sources\": {\n      \"git_blob\": \"c4e7ae553cb3198a8aecd55c7deab9996dd797f3\",\n      \"sha256\": \"42a338f0ffb867cdd02996a933d85c0c1365de75cbe4592d48bb2a5602ec2262\",\n      \"bytes\": 21273\n    },\n    \"P196.N228ClosingPrefix85.Phase43Prefix668Phase15Sources\": {\n      \"git_blob\": \"1724e2d933889bd946704acd63a2f6b7ead624a6\",\n      \"sha256\": \"a39fa59279352037c45605ee74b23c659195e0d4e7a43b2fa138b6a12245051e\",\n      \"bytes\": 20678\n    },\n    \"P196.N228ClosingPrefix85.Phase43Prefix668Phase14Sources\": {\n      \"bytes\": 12479,\n      \"sha256\": \"240fd357cfb64229c80319d50fd09d9c25c4667d97d204c714861f9b1ed4c9b1\",\n      \"git_blob\": \"011770cc3d037f9158ebdbbdec1f33900cf4d468\"\n    }\n  },\n  \"compiler_invocations\": 0,\n  \"source_evaluations\": 0,\n  \"ref_mutations_by_script\": 0,\n  \"maximum_blob_bytes\": 2000000,\n  \"maximum_blob_creates\": 160\n}\n",
+    "pin": {
+      "bytes": 2860,
+      "sha256": "ee344ceaa39702b0beab39b127d3fee95d9763a8298a9ead032f4bc1dc928cee",
+      "git_blob": "f9353c7010d269714f2e8088650b23ec422162ce"
+    },
+    "value": {
+      "schema": "d64b-ci5-evidence-recovery-input-v1",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "research/d64b-ci5-evidence-recover01",
+      "script": {
+        "bytes": 8655,
+        "sha256": "bea5fdbde3f837b8d29271b8ec1fe95a5779ee55f34a3ecabd6343cbaedf1322",
+        "git_blob": "e671fbf3887a7b5288aec67d2d4d9702489bbd7c"
+      },
+      "workflow": {
+        "bytes": 676,
+        "sha256": "56f0b1ef950060069d368f649d39146c1aac4b16d0ddf888cfc8d99bce3c2f94",
+        "git_blob": "06de2bdaf7fad1ba37179aa059e1fd1ad15a6476"
+      },
+      "workflow_path": ".github/workflows/d64b-ci5-evidence-recover01.yml",
+      "original_archive_path": "research/checkpoints/d64b-phase21-split-ci01",
+      "run_id": 52051773869,
+      "job_id": 160944266383,
+      "candidate": "4cedb9642a78e8db74b33ae68ae3687d2f714aaf",
+      "artifact_id": 17953620054,
+      "artifact_name": "d64b-phase21-split-ci01-evidence",
+      "artifact_bytes": 15354848,
+      "artifact_sha256": "66f40125d7a6022530ecdb6db42b5c185b22bca6e463a90580cb4d7d6affe691",
+      "ci_input": {
+        "bytes": 86214,
+        "sha256": "6178a2c129758342e1acbf8761cee1eb5d8ef4875345be10b106490da3e0555f",
+        "git_blob": "2b24d895fca803bea9f3092e14754f1fb56a8f0d"
+      },
+      "fresh_modules": [
+        "P196.N228ClosingPrefix85.Phase43Prefix668Phase21Scalars",
+        "P196.N228ClosingPrefix85.Phase43Prefix668Phase21Sources",
+        "P196.N228ClosingPrefix85.Phase43Prefix668Phase17Sources",
+        "P196.N228ClosingPrefix85.Phase43Prefix668Phase15Sources",
+        "P196.N228ClosingPrefix85.Phase43Prefix668Phase14Sources"
+      ],
+      "new_sources": {
+        "P196.N228ClosingPrefix85.Phase43Prefix668Phase21Scalars": {
+          "bytes": 6530,
+          "sha256": "aa4a4c7ed14e76c22616cead678adc4485710c7a21dcdbccceefded5309b2691",
+          "git_blob": "17c6d2ff912b5123bb732871aa3a401e3ac46c43"
+        },
+        "P196.N228ClosingPrefix85.Phase43Prefix668Phase21Sources": {
+          "bytes": 21870,
+          "sha256": "8f8bcc3f3af24aae4e0f3ad46c1c8c19fd913a0fcf63bfc35ee892eb89f2a4a0",
+          "git_blob": "0e33633c60b56ef513a40add24df767d8710fdc5"
+        },
+        "P196.N228ClosingPrefix85.Phase43Prefix668Phase17Sources": {
+          "git_blob": "c4e7ae553cb3198a8aecd55c7deab9996dd797f3",
+          "sha256": "42a338f0ffb867cdd02996a933d85c0c1365de75cbe4592d48bb2a5602ec2262",
+          "bytes": 21273
+        },
+        "P196.N228ClosingPrefix85.Phase43Prefix668Phase15Sources": {
+          "git_blob": "1724e2d933889bd946704acd63a2f6b7ead624a6",
+          "sha256": "a39fa59279352037c45605ee74b23c659195e0d4e7a43b2fa138b6a12245051e",
+          "bytes": 20678
+        },
+        "P196.N228ClosingPrefix85.Phase43Prefix668Phase14Sources": {
+          "bytes": 12479,
+          "sha256": "240fd357cfb64229c80319d50fd09d9c25c4667d97d204c714861f9b1ed4c9b1",
+          "git_blob": "011770cc3d037f9158ebdbbdec1f33900cf4d468"
+        }
+      },
+      "compiler_invocations": 0,
+      "source_evaluations": 0,
+      "ref_mutations_by_script": 0,
+      "maximum_blob_bytes": 2000000,
+      "maximum_blob_creates": 160
+    }
+  },
+  "original_job_status": "completed/failure",
+  "original_artifact": {
+    "id": 17953620054,
+    "node_id": "MDg6QXJ0aWZhY3QxNzk1MzYyMDA1NA==",
+    "name": "d64b-phase21-split-ci01-evidence",
+    "size_in_bytes": 15354848,
+    "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17953620054",
+    "archive_download_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17953620054/zip",
+    "expired": false,
+    "digest": "sha256:66f40125d7a6022530ecdb6db42b5c185b22bca6e463a90580cb4d7d6affe691",
+    "created_at": "2026-12-27T03:46:19Z",
+    "updated_at": "2026-12-27T03:46:19Z",
+    "expires_at": "2027-03-27T03:38:43Z",
+    "workflow_run": {
+      "id": 52051773869,
+      "repository_id": 1417407400,
+      "head_repository_id": 1417407400,
+      "head_branch": "research/d64b-phase21-split-ci01",
+      "head_sha": "4cedb9642a78e8db74b33ae68ae3687d2f714aaf"
+    }
+  },
+  "transport_history": {
+    "first_log_call": "Observer raised TypeError because structuredContent was absent; raw response was not saved. Underlying result unknown.",
+    "second_log_call": {
+      "content": [
+        {
+          "type": "text",
+          "text": "tool call error: tool call failed for `codex_apps/github.fetch_workflow_job_logs`\n\nCaused by:\n    Transport closed"
+        }
+      ],
+      "isError": true
+    },
+    "generic_log_endpoint": "HTTP400 unsupported endpoint; no content recovered.",
+    "artifact_download": "Succeeded into a temporary file reference. Signed URL is deliberately absent from repository records.",
+    "host": "OFFLINE; no probe"
+  },
+  "program_scope": {
+    "compiler_invocations": 0,
+    "source_evaluations": 0,
+    "original_math_evidence_replays": 0,
+    "ref_mutations_by_script": 0,
+    "publication": "Only immutable Git blobs in the same authorized repository; complete exact ZIP/envelope/noncontrol records/new-object parts and optional full original job log.",
+    "control_reuse": "Original control bytes must exactly match original candidate checkout; their existing Git identities are reused.",
+    "limits": {
+      "artifact_exact_bytes": 15354848,
+      "ZIP_member_count": 500,
+      "total_uncompressed_bytes": 536870912,
+      "member_bytes": 134217728,
+      "blob_bytes": 2000000,
+      "blob_creates": 160
+    }
+  },
+  "guard_requirements": [
+    "Only exact completed run52051773869/job160944266383/candidate4cedb964,artifact17953620054,digest66f40125 and name are eligible.",
+    "Fresh recovery branch literal,push,attempt1,input/script/workflow pins and Root release binding must pass.",
+    "Download redirects use a fresh request without GitHub Authorization; no token,headers or signed URLs are printed.",
+    "No Lean installation or subprocess/eval/execution of any recovered source.",
+    "Raw existing evidence is preserved, not recomputed; final small manifest exposes recorded compiler outcomes and full compiler logs.",
+    "Root separately binds candidate tree/ancestry and creates the one fresh branch; no proof-source repair until original raw outcome is observed."
+  ],
+  "root_release_contract": {
+    "required_filename": "root_release.json",
+    "status": "PASS_ROOT_EVIDENCE_ONLY_RECOVERY",
+    "execution_authorized": true,
+    "input": {
+      "bytes": 2860,
+      "sha256": "ee344ceaa39702b0beab39b127d3fee95d9763a8298a9ead032f4bc1dc928cee",
+      "git_blob": "f9353c7010d269714f2e8088650b23ec422162ce"
+    },
+    "compiler_invocations": 0
+  },
+  "preissue_history": {
+    "error": "Unexpected token '.' in unissued JavaScript workflow template interpolation",
+    "target_execution": 0,
+    "fix": "Use a literal placeholder and string replacement for GitHub expression."
+  },
+  "execution_authorized": false,
+  "canonical_acceptance": false,
+  "P196_status": "UNRESOLVED",
+  "prior_packet": {
+    "bytes": 22139,
+    "sha256": "e6590c6b00c5b81abdb78e93468d45d814ed85192c4a4c1742f4a336fc6aacbd",
+    "git_blob": "6653dc556feb1484393aeb027ddd0ba7f1051896"
+  },
+  "narrow_guard_fix": {
+    "old_script": {
+      "bytes": 8567,
+      "sha256": "51f258432d9643ba355abc443b104b06f5e1b9440c636fd87db62b4a4702d742",
+      "git_blob": "edd80825d94a9bb84f7b9d084470ab68a4226cd9"
+    },
+    "new_script": {
+      "bytes": 8633,
+      "sha256": "01774fee5c09e3b4a70431f0f58dc31c11d20e3a9bf908afa22127bc601070b9",
+      "git_blob": "936c5064080adb0b0b036b581d25f4270fc19a6c"
+    },
+    "delta": "Assert len(published)<160 before the Git blob POST; existing after-write check retained.",
+    "execution": 0
+  },
+  "json_redirect_fix": {
+    "reviewer": "dedup_and_closure",
+    "old_script": {
+      "bytes": 8633,
+      "sha256": "01774fee5c09e3b4a70431f0f58dc31c11d20e3a9bf908afa22127bc601070b9",
+      "git_blob": "936c5064080adb0b0b036b581d25f4270fc19a6c"
+    },
+    "new_script": {
+      "bytes": 8655,
+      "sha256": "bea5fdbde3f837b8d29271b8ec1fe95a5779ee55f34a3ecabd6343cbaedf1322",
+      "git_blob": "e671fbf3887a7b5288aec67d2d4d9702489bbd7c"
+    },
+    "from": "with urllib.request.urlopen(req,timeout=120) as r:",
+    "to": "with urllib.request.build_opener(NoRedirect).open(req,timeout=120) as r:",
+    "scope": "All authenticated JSON API requests reject redirects; download redirect path strips Authorization as before.",
+    "execution": 0
+  }
+}

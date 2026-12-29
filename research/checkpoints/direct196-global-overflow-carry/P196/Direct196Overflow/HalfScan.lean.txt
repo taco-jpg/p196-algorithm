@@ -1,0 +1,129 @@
+import P196.Direct196Overflow.ReflectedScan
+import P196.Direct196Overflow.GrowingOrbit
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+open DecimalMass
+
+
+/-- Read from the units end through floor(W/2). At an even source
+width the two delayed center values coincide. At an odd source width
+the last pre-exchange value must be fixed by the exchange. -/
+structure HalfTest (q : Nat → Nat) (W : Nat) : Prop where
+  checks : ∀ i, i<W → 2*i≤W → fullScan q i≤q i+2 ∧ incoming q i≤11
+  even : ∀ k, W=2*k → 2*fullScan q k=q k+2
+  odd : ∀ k, W=2*k+1 → 1≤incoming q k ∧ incoming q k≤10
+
+private theorem swap (q : Nat → Nat) (i : Nat) :
+    fullScan q (i+1)=exchange (incoming q i) := by rfl
+
+private theorem twice (u : Nat) : exchange (exchange u)=u := by
+  by_cases h : u=0
+  · rw [h]; decide
+  by_cases g : u=11
+  · rw [g]; decide
+  simp [exchange,h,g]
+
+private theorem center_ok (q : Nat → Nat) (W : Nat) (h : HalfTest q W)
+    (i : Nat) (hl : 2*i≤W) (hu : W≤2*i+1) :
+    fullScan q (W-i)=incoming q i := by
+  by_cases e : W=2*i
+  · have he := h.even i e
+    rw [show W-i=i by omega]
+    unfold incoming
+    omega
+  · obtain ⟨a,b⟩ := h.odd i (by omega)
+    rw [show W-i=i+1 by omega,swap]
+    simp [exchange,show incoming q i≠0 by omega,show incoming q i≠11 by omega]
+
+/-- Propagate the central equation outward. Only the lower half of the
+target and its stipulated symmetry are used. -/
+theorem half_reflection (q : Nat → Nat) (W : Nat)
+    (hs : ∀ i, i≤W → q i=q (W-i)) (h : HalfTest q W)
+    (i : Nat) (hi : i<W) (hl : 2*i≤W) :
+    fullScan q (W-i)=incoming q i := by
+  suffices aux : ∀ n j, j<W → 2*j≤W → W-2*j≤n →
+      fullScan q (W-j)=incoming q j from aux W i hi hl (by omega)
+  intro n
+  induction n with
+  | zero =>
+    intro j hj hj' hm
+    exact center_ok q W h j hj' (by omega)
+  | succ n ih =>
+    intro j hj hj' hm
+    by_cases hc : W≤2*j+1
+    · exact center_ok q W h j hj' hc
+    have ha := ih (j+1) (by omega) (by omega) (by omega)
+    have hb := (h.checks (j+1) (by omega) (by omega)).1
+    have he := hs (j+1) (by omega)
+    have hh : incoming q (W-(j+1))=fullScan q (j+1) := by
+      unfold incoming at ha ⊢
+      omega
+    rw [show W-j=W-(j+1)+1 by omega,swap,hh,swap,twice]
+
+private theorem half_bound (q : Nat → Nat) (W : Nat) (h : HalfTest q W)
+    (i : Nat) (hi : i<W) (hl : 2*i≤W) : fullScan q i≤11 := by
+  cases i with
+  | zero => change 1≤11; decide
+  | succ i =>
+    have hu := (h.checks i (by omega) (by omega)).2
+    rw [swap]
+    unfold exchange
+    split
+    · omega
+    · split <;> omega
+
+theorem ready_iff_half (q : Nat → Nat) (W : Nat) (hw : 0<W)
+    (hs : ∀ i, i≤W → q i=q (W-i)) :
+    Ready q W ↔ HalfTest q W := by
+  constructor
+  · intro a
+    refine ⟨fun i hi _ => ⟨(a.data i hi).1,(a.data i hi).2.1⟩,?_,?_⟩
+    · intro k hk
+      have h := (scan_reflection q W a k (by omega)).1
+      rw [show W-k=k by omega] at h
+      have hb := (a.data k (by omega)).1
+      unfold incoming at h
+      omega
+    · intro k hk
+      have h := (scan_reflection q W a k (by omega)).1
+      rw [show W-k=k+1 by omega,swap] at h
+      have hb := (a.data k (by omega)).2.1
+      unfold exchange at h
+      split at h
+      · omega
+      · split at h <;> omega
+  · intro h
+    apply (ready_iff_boundary q W hw hs).mpr
+    constructor
+    · intro i hi
+      by_cases hl : 2*i≤W
+      · exact h.checks i hi hl
+      have a := half_reflection q W hs h (W-i) (by omega) (by omega)
+      rw [show W-(W-i)=i by omega] at a
+      have b := half_bound q W h (W-i) (by omega) (by omega)
+      have c := (h.checks (W-i) (by omega) (by omega)).1
+      have d := hs i (by omega)
+      unfold incoming at a ⊢
+      omega
+    · have a := half_reflection q W hs h 0 hw (by omega)
+      simpa [incoming,fullScan] using a
+
+/-- The ordinary growing-inverse equivalence with only half the
+numerical checks. All directed graph implications are still required. -/
+theorem ordinary_half_iff (q : Nat → Nat) (W : Nat) (hw : 0<W)
+    (hs : ∀ i, i≤W → q i=q (W-i)) :
+    (∃ n u p, 0<n ∧ Canonical n u W ∧ Canonical (step n) p (W+1) ∧
+      ∀ i, i<W+1 → columnSum p (W+1) i=q i) ↔
+      HalfTest q W ∧ Consistent q W := by
+  rw [ordinary_growth_iff,ready_iff_half q W hw hs]
+
+end P196.Direct196Overflow.CarryPartition

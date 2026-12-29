@@ -1,0 +1,25 @@
+function derivePre52(input) {
+  const assert=(x,m)=>{if(!x)throw Error(m);};
+  const rows=input.leftRows;
+  assert(rows.length===8&&rows.every(r=>r.length===20),"leftRows dimensions");
+  const norm=(a,c)=>{const d=[];for(const x of a){d.push((x+c)%10);c=Math.floor((x+c)/10);}return[d,c];};
+  const row=t=>rows[t%8],cut=t=>Math.floor((t+3)/4);
+  const low=(t,j)=>{const r=row(t);return norm(r.slice(0,j%20),norm([...r,...r],0)[1])[1];};
+  const high=(t,j)=>{const r=row(t),v=[...r].reverse();return norm(r.slice(j%20).reverse(),norm([...v,...v],0)[1])[1];};
+  const highDigit=(t,j)=>(row(t)[j%20]+high(t,j+1))%10;
+  const ports={t:52,cut:cut(52),low:low(52,cut(52)),high:high(52,cut(52)),highDigit:highDigit(52,cut(52)+19),consumed:row(53)[cut(52)%20]};
+  const joint=(y,z)=>(y===10&&input.third10.includes(z))||(y===14&&input.third14.includes(z));
+  const records=[],retained=[];
+  for(const p of input.phase52)for(let x=0;x<19;x++)for(let c=0;c<2;c++){
+    const src=[...p,x],l=norm(src,ports.low),h=norm([...src].reverse(),c),hd=[...h[0]].reverse();
+    const raw=src.map((_,i)=>l[0][i]+(i===0?ports.highDigit:hd[i-1]));
+    const dst=raw.slice(1);
+    const guards={source_bound:src.every(a=>a<=18),target_bound:dst.every(a=>a<=18),high_exit:h[1]===ports.high,consumed:raw[0]===ports.consumed,head:dst[0]===12,joint:joint(dst[1],dst[2])};
+    const physical=guards.source_bound&&guards.target_bound&&guards.high_exit&&guards.consumed;
+    const keep=physical&&guards.head&&guards.joint;
+    const item={src,inward:c,low_digits:l[0],high_digits:hd,high_exit:h[1],raw,dst,guards,physical,retained:keep};
+    records.push(item);if(keep)retained.push({src,inward:c,dst});
+  }
+  const grouped=input.phase52.map(p=>({prefix:p,fourth:[...new Set(retained.filter(r=>r.src.slice(0,3).join()===p.join()).map(r=>r.src[3]))],fourth_inward:retained.filter(r=>r.src.slice(0,3).join()===p.join()).map(r=>[r.src[3],r.inward]),count:retained.filter(r=>r.src.slice(0,3).join()===p.join()).length}));
+  return {schema:"w20-pre52-joint-consumer-arithmetic-v1",status:"COMPUTATIONAL_EVIDENCE_LEAN_PENDING",scope:"Single actual52-to53 prefix edge; no cap witness, full census, or P196 decision.",ports,attempts:records.length,physical_count:records.filter(r=>r.physical).length,retained_count:retained.length,grouped,retained,records};
+}

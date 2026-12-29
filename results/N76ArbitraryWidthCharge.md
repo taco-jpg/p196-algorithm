@@ -9,6 +9,6 @@ Endpoint: N76LiteralBridge.AlternatingCharge.first228_charge_rows; affine endpoi
 This extends the earlier selected Width18 rows to every phase and both width parities.
 Actual normalization exits, physical guards and padded word equalities are retained.
 The12 registered modules compile and pass official Lean4.19 kernel replay; only standard axioms occur.
-Canonical registry: [N76ArbitraryWidthCharge.json](../lean/registry.d/N76ArbitraryWidthCharge.json); sources: `lean/P196/N76ArbitraryWidthCharge/` 和 `lean/P196/N76LiteralBridge/AlternatingTransport.lean`.
+Canonical registry: [N76ArbitraryWidthCharge.json](../lean/registry.d/N76ArbitraryWidthCharge.json); sources: `lean/P196/N76ArbitraryWidthCharge/` and `lean/P196/N76LiteralBridge/AlternatingTransport.lean`.
 These are necessary whole-word conditions; they are not imposed directly on isolated one-sided caps.
 No accepted First228 witness, decimal Lychrel instance, reachability claim or P196 decision is supplied.

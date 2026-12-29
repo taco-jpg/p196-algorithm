@@ -1,0 +1,346 @@
+import P196.N228ClosingPrefix85.MixedTailFactorization
+import P196.N152CarrySeparation.NeutralEvenBarrier
+
+/-! Generic constraints on the complete fifth-tail residual.
+The input words are arbitrary finite bounded lists. This file does not
+assert that any original orbit attains the residual. The terminal 2/6
+calculation generalizes the source-reviewed c5 terminal-border argument;
+the mixed reverse port and the high-left 8 equation are explicit here. -/
+namespace N228ClosingPrefix85.C14ResidualTailConstraints
+open N152CarrySeparation
+open N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.NeutralEvenBarrier
+open N228ClosingPrefix85.MixedTailFactorization
+
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+private theorem reverse_exit_cons (a : Nat) (A : List Nat) (c : Nat) :
+    exitCarry (a::A).reverse c=(a+exitCarry A.reverse c)/10 := by
+  rw [List.reverse_cons,exit_append]
+  rfl
+
+/-- A reverse scan which exits with one has encountered a genuine high
+separator. Consequently the two forward inlet bits have merged before
+the forward scan exits, even when the word starts with neutral nines. -/
+theorem reverse_one_forward_inlets_eq (F : List Nat)
+    (bF : ∀ x ∈ F, x≤18) (hrev : exitCarry F.reverse 0=1) :
+    exitCarry F 0=exitCarry F 1 := by
+  revert bF hrev
+  induction F with
+  | nil =>
+    intro bF hrev
+    simp [exitCarry] at hrev
+  | cons a A ih =>
+    intro bF hrev
+    have ha : a≤18 := bF a (by simp)
+    have bA : ∀ x ∈ A, x≤18 := fun x hx => bF x (by simp [hx])
+    have hk : exitCarry A.reverse 0≤1 := exit_bound A.reverse 0 (by decide)
+      (fun x hx => bA x (List.mem_reverse.mp hx))
+    have hq : (a+exitCarry A.reverse 0)/10=1 := by
+      simpa only [reverse_exit_cons] using hrev
+    by_cases h9 : a=9
+    · subst a
+      have hA : exitCarry A.reverse 0=1 := by omega
+      have he := ih bA hA
+      simpa only [exitCarry,Nat.reduceAdd,Nat.reduceDiv] using he
+    · have ha10 : 10≤a := by omega
+      have h0 : (a+0)/10=1 := by omega
+      have h1 : (a+1)/10=1 := by omega
+      simp only [exitCarry,h0,h1]
+
+/-- The existing ordered-separator factorization also applies to the
+physical zero-inlet pair when its reverse exit is one. No middle word
+or neutral-run length is bounded beyond the original coefficient bound. -/
+theorem mixed_zero_ports_iff (F : List Nat)
+    (bF : ∀ x ∈ F, x≤18) :
+    (exitCarry F 0=0 ∧ exitCarry F.reverse 0=1) ↔
+      ∃ p q a b M,
+        F=List.replicate p 9++a::(M++b::List.replicate q 9) ∧
+        10≤a ∧ a≤18 ∧ b≤8 ∧ (∀ x ∈ M, x≤18) := by
+  constructor
+  · rintro ⟨h0,hr⟩
+    have hs := reverse_one_forward_inlets_eq F bF hr
+    exact (mixed_carry_factorization F bF).mp ⟨hs.symm.trans h0,hr⟩
+  · intro h
+    obtain ⟨h1,hr⟩ := (mixed_carry_factorization F bF).mpr h
+    exact ⟨(reverse_one_forward_inlets_eq F bF hr).trans h1,hr⟩
+
+private theorem aligned_high_first_upper (a k : Nat)
+    (ha : a≤18) (hk : k≤1) (hq : (a+k)/10=1) :
+    a%10+(a+k)%10≤17 := by
+  have qa : a/10=0 ∨ a/10=1 := by omega
+  have da := Nat.mod_add_div a 10
+  have dk := Nat.mod_add_div (a+k) 10
+  rw [hq] at dk
+  rcases qa with qa|qa
+  all_goals rw [qa] at da
+  all_goals omega
+
+/-- The full residual equation and the two reverse exits exclude a
+leading neutral nine. This strengthens the generic ordered factorization
+by forcing its high separator to occupy the first source position. -/
+theorem residual_head_high (X Y Z : List Nat)
+    (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)
+    (bZ : ∀ x ∈ Z, x≤18)
+    (hXr : exitCarry X.reverse 0=1)
+    (hZr : exitCarry Z.reverse 0=1)
+    (hY : Y=aligned X 0 0)
+    (hw : window Y 1 1 [exitCarry Y 1]
+      [8+exitCarry Y.reverse 1] []=Z++[5]) :
+    ∃ a A, X=a::A ∧ 10≤a ∧ a≤18 := by
+  cases X with
+  | nil => simp [exitCarry] at hXr
+  | cons a A =>
+    have ha : a≤18 := bX a (by simp)
+    have bA : ∀ x ∈ A, x≤18 := fun x hx => bX x (by simp [hx])
+    have hk : exitCarry A.reverse 0≤1 := exit_bound A.reverse 0 (by decide)
+      (fun x hx => bA x (List.mem_reverse.mp hx))
+    have hq : (a+exitCarry A.reverse 0)/10=1 := by
+      simpa only [reverse_exit_cons] using hXr
+    have hge : 9≤a := by omega
+    have hnot : a≠9 := by
+      intro h9
+      subst a
+      have hAr : exitCarry A.reverse 0=1 := by omega
+      cases A with
+      | nil => simp [exitCarry] at hAr
+      | cons a2 A2 =>
+        have ha2 : a2≤18 := bA a2 (by simp)
+        have bA2 : ∀ x ∈ A2, x≤18 := fun x hx => bA x (by simp [hx])
+        have hk2 : exitCarry A2.reverse 0≤1 := exit_bound A2.reverse 0
+          (by decide) (fun x hx => bA2 x (List.mem_reverse.mp hx))
+        have hq2 : (a2+exitCarry A2.reverse 0)/10=1 := by
+          simpa only [reverse_exit_cons] using hAr
+        let b : Nat := a2%10+(a2+exitCarry A2.reverse 0)%10
+        let D : List Nat := aligned A2 (a2/10) 0
+        have hb17 : b≤17 := aligned_high_first_upper a2
+          (exitCarry A2.reverse 0) ha2 hk2 hq2
+        have hB : aligned (a2::A2) 0 0=b::D := by
+          simpa only [Nat.add_zero] using aligned_cons a2 A2 0 0
+        have hy : Y=9::b::D := by
+          rw [hY,aligned_cons,hAr]
+          simpa only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,hB]
+        have bB : ∀ x ∈ b::D, x≤18 := fun x hx =>
+          bY x (by rw [hy]; simp [hx])
+        have bD : ∀ x ∈ D, x≤18 := fun x hx => bB x (by simp [hx])
+        have hYrBound : exitCarry (9::b::D).reverse 1≤1 := by
+          have hh := exit_bound Y.reverse 1 (by decide)
+            (fun x hx => bY x (List.mem_reverse.mp hx))
+          simpa only [hy] using hh
+        cases Z with
+        | nil => simp [exitCarry] at hZr
+        | cons z C =>
+          have bC : ∀ x ∈ C, x≤18 := fun x hx => bZ x (by simp [hx])
+          have hcBound : exitCarry C.reverse 0≤1 := exit_bound C.reverse 0
+            (by decide) (fun x hx => bC x (List.mem_reverse.mp hx))
+          have hzq : (z+exitCarry C.reverse 0)/10=1 := by
+            simpa only [reverse_exit_cons] using hZr
+          have hw0 :
+              window (9::b::D) 1 1 [exitCarry (9::b::D) 1]
+                [8+exitCarry (9::b::D).reverse 1] []=
+                  z::(C++[5]) := by
+            simpa only [hy,List.cons_append] using hw
+          rw [window_cons] at hw0
+          simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv,
+            Nat.zero_add,List.cons.injEq] at hw0
+          have hzhead := hw0.1
+          have hc : exitCarry (9::b::D).reverse 1=1 ∧ z=9 := by omega
+          have hCr : exitCarry C.reverse 0=1 := by omega
+          have hBrBound : exitCarry (b::D).reverse 1≤1 :=
+            exit_bound (b::D).reverse 1 (by decide)
+              (fun x hx => bB x (List.mem_reverse.mp hx))
+          have hBrEq : (9+exitCarry (b::D).reverse 1)/10=1 := by
+            rw [← reverse_exit_cons]
+            exact hc.1
+          have hBr : exitCarry (b::D).reverse 1=1 := by omega
+          have htail : window (b::D) 1 1 [exitCarry (b::D) 1] [0] []=
+              C++[5] := by
+            simpa only [exitCarry,Nat.reduceAdd,Nat.reduceDiv,hBr,
+              Nat.reduceMod] using hw0.2
+          have hDrBound : exitCarry D.reverse 1≤1 := exit_bound D.reverse 1
+            (by decide) (fun x hx => bD x (List.mem_reverse.mp hx))
+          have hbq : (b+exitCarry D.reverse 1)/10=1 := by
+            simpa only [reverse_exit_cons] using hBr
+          have hb9 : 9≤b := by omega
+          cases C with
+          | nil => simp [exitCarry] at hCr
+          | cons c E =>
+            have bE : ∀ x ∈ E, x≤18 := fun x hx => bC x (by simp [hx])
+            have heBound : exitCarry E.reverse 0≤1 :=
+              exit_bound E.reverse 0 (by decide)
+                (fun x hx => bE x (List.mem_reverse.mp hx))
+            have hcq : (c+exitCarry E.reverse 0)/10=1 := by
+              simpa only [reverse_exit_cons] using hCr
+            rw [window_cons] at htail
+            simp only [Nat.add_zero,List.cons_append,List.cons.injEq] at htail
+            have hcell := htail.1
+            have hmod : (b+1)%10<10 := Nat.mod_lt _ (by decide)
+            have hc9 : c=9 := by omega
+            have hbd : (b+1)/10=1 := by omega
+            have hd := Nat.mod_add_div (b+1) 10
+            rw [hbd] at hd
+            omega
+    exact ⟨a,A,rfl,by omega,ha⟩
+
+/-- The high-left border is a parameter: only the complete terminal
+singleton five enters this scalar last-cell calculation. The proof is
+adapted from the source-reviewed c5 phase44 right-end helper. -/
+private theorem terminal_five_last (P Z : List Nat) (a H : Nat)
+    (bA : ∀ x ∈ P++[a], x≤18)
+    (hw : window (P++[a]) 1 1 [exitCarry (P++[a]) 1] [H] []=Z++[5]) :
+    (a=4 ∧ exitCarry (P++[a]) 1=0) ∨
+    (a=13 ∧ exitCarry (P++[a]) 1=1) := by
+  have ha : a≤18 := bA a (by simp)
+  have bP : ∀ x ∈ P, x≤18 := fun x hx => bA x (List.mem_append_left [a] hx)
+  have hb : exitCarry P 1≤1 := exit_bound P 1 (by decide) bP
+  have hlo := exit_bound (P++[a]) 1 (by decide) bA
+  have hl : exitCarry (P++[a]) 1=0 ∨ exitCarry (P++[a]) 1=1 := by omega
+  have hlast :
+      (window (P++[a]) 1 1 [exitCarry (P++[a]) 1] [H] []).getLastD 0=
+        exitCarry (P++[a]) 1+(a+1)%10 := by
+    unfold window
+    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.singleton_append,digits,List.append_nil]
+    change (List.zipWith (·+·)
+      (digits (P++[a]) 1++[exitCarry (P++[a]) 1])
+      (([H]++(digits P.reverse ((a+1)/10)).reverse)++[(a+1)%10])).getLastD 0=_
+    rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]
+    simp
+  have he := congrArg (fun L : List Nat => L.getLastD 0) hw
+  change (window (P++[a]) 1 1 [exitCarry (P++[a]) 1] [H] []).getLastD 0=
+    (Z++[5]).getLastD 0 at he
+  rw [hlast,List.getLastD_concat] at he
+  have hdiv : exitCarry (P++[a]) 1=(a+exitCarry P 1)/10 := by
+    simp only [exit_append,exitCarry]
+  have qa : (a+1)/10=0 ∨ (a+1)/10=1 := by omega
+  have da := Nat.mod_add_div (a+1) 10
+  rcases hl with hl0|hl1 <;> rcases qa with qa|qa
+  all_goals rw [qa] at da
+  all_goals omega
+
+/-- The mixed input residual ends in two or six, with the forward carry
+of the actual preceding prefix correlated with that choice. Its reverse
+exit remains one, so that prefix is nonempty. The aligned image and the
+complete residual window remain exact hypotheses. -/
+theorem residual_terminal_sources (X Y Z : List Nat)
+    (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)
+    (hXr : exitCarry X.reverse 0=1) (hXl : exitCarry X 0=0)
+    (hY : Y=aligned X 0 0)
+    (hw : window Y 1 1 [exitCarry Y 1]
+      [8+exitCarry Y.reverse 1] []=Z++[5]) :
+    ∃ P a, (∀ x ∈ P, x≤18) ∧ (∀ x ∈ aligned P 0 0, x≤18) ∧ P≠[] ∧
+      X=P++[a] ∧ Y=aligned P 0 0++[2*a+exitCarry P 0] ∧
+      exitCarry P.reverse 0=1 ∧
+      ((a=2 ∧ exitCarry P 0=0 ∧ exitCarry Y 1=0) ∨
+       (a=6 ∧ exitCarry P 0=1 ∧ exitCarry Y 1=1)) := by
+  have hXne : X≠[] := by
+    intro h
+    simp [h,exitCarry] at hXr
+  obtain ⟨P,a,hXlast⟩ : ∃ P a, X=P++[a] := by
+    cases hr : X.reverse with
+    | nil =>
+      have hn : X=[] := by
+        have ht := congrArg (fun L : List Nat => L.reverse) hr
+        simpa only [List.reverse_reverse,List.reverse_nil] using ht
+      exact False.elim (hXne hn)
+    | cons a P =>
+      refine ⟨P.reverse,a,?_⟩
+      have ht := congrArg (fun L : List Nat => L.reverse) hr
+      simpa only [List.reverse_reverse,List.reverse_cons] using ht
+  have ha : a≤18 := bX a (by rw [hXlast]; simp)
+  have bP : ∀ x ∈ P, x≤18 := fun x hx =>
+    bX x (by rw [hXlast]; exact List.mem_append_left [a] hx)
+  have hu : exitCarry P 0≤1 := exit_bound P 0 (by decide) bP
+  have hq : (a+exitCarry P 0)/10=0 := by
+    have ht := hXl
+    rw [hXlast] at ht
+    simpa only [exit_append,exitCarry] using ht
+  have hsum : a+exitCarry P 0<10 := by omega
+  have hasmall : a<10 := by omega
+  have hadiv : a/10=0 := by omega
+  have hz : exitCarry [a].reverse 0=0 := by
+    simp only [List.reverse_cons,List.reverse_nil,List.nil_append,
+      exitCarry,Nat.add_zero,hadiv]
+  have himage : aligned [a] (exitCarry P 0) 0=[2*a+exitCarry P 0] := by
+    simp [aligned_cons,NeutralRunInverse.aligned,exitCarry,digits,
+      Nat.mod_eq_of_lt hsum,Nat.mod_eq_of_lt hasmall,
+      Nat.two_mul,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+  let b : Nat := 2*a+exitCarry P 0
+  have hYlast : Y=aligned P 0 0++[b] := by
+    rw [hY,hXlast,aligned_append,hz,himage]
+  have bS : ∀ x ∈ aligned P 0 0, x≤18 := fun x hx =>
+    bY x (by rw [hYlast]; exact List.mem_append_left [b] hx)
+  have bYlast : ∀ x ∈ aligned P 0 0++[b], x≤18 := by
+    simpa only [hYlast] using bY
+  have hwlast :
+      window (aligned P 0 0++[b]) 1 1
+        [exitCarry (aligned P 0 0++[b]) 1]
+        [8+exitCarry Y.reverse 1] []=Z++[5] := by
+    simpa only [hYlast] using hw
+  have hlast := terminal_five_last (aligned P 0 0) Z b
+    (8+exitCarry Y.reverse 1) bYlast hwlast
+  have hexit : exitCarry (aligned P 0 0++[b]) 1=exitCarry Y 1 := by
+    rw [hYlast]
+  rw [hexit] at hlast
+  have hcases :
+      (a=2 ∧ exitCarry P 0=0 ∧ exitCarry Y 1=0) ∨
+      (a=6 ∧ exitCarry P 0=1 ∧ exitCarry Y 1=1) := by
+    dsimp [b] at hlast
+    omega
+  have hPhigh : exitCarry P.reverse 0=1 := by
+    have ht := hXr
+    rw [hXlast] at ht
+    simpa only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.singleton_append,exitCarry,Nat.add_zero,hadiv] using ht
+  have hPne : P≠[] := by
+    intro hp
+    simp [hp,exitCarry] at hPhigh
+  exact ⟨P,a,bP,bS,hPne,hXlast,hYlast,hPhigh,hcases⟩
+
+/-- Both outer neutral runs disappear in the complete residual: the
+source starts at a high separator and ends at a correlated two or six.
+The arbitrary bounded middle, aligned image, and both original physical
+ports are retained, rather than replaced by independent scalar choices. -/
+theorem residual_separator_normal_form (X Y Z : List Nat)
+    (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)
+    (bZ : ∀ x ∈ Z, x≤18)
+    (hXr : exitCarry X.reverse 0=1) (hXl : exitCarry X 0=0)
+    (hZr : exitCarry Z.reverse 0=1) (hZl : exitCarry Z 0=0)
+    (hY : Y=aligned X 0 0)
+    (hw : window Y 1 1 [exitCarry Y 1]
+      [8+exitCarry Y.reverse 1] []=Z++[5]) :
+    ∃ a b M, X=a::(M++[b]) ∧ 10≤a ∧ a≤18 ∧
+      (∀ x ∈ M, x≤18) ∧
+      Y=aligned (a::M) 0 0++[2*b+exitCarry (a::M) 0] ∧
+      exitCarry (a::M).reverse 0=1 ∧ exitCarry X 1=0 ∧
+      exitCarry Z 1=0 ∧
+      ((b=2 ∧ exitCarry (a::M) 0=0 ∧ exitCarry Y 1=0) ∨
+       (b=6 ∧ exitCarry (a::M) 0=1 ∧ exitCarry Y 1=1)) := by
+  obtain ⟨P,b,bP,bS,hPne,hXlast,hYlast,hPhigh,hcases⟩ :=
+    residual_terminal_sources X Y Z bX bY hXr hXl hY hw
+  obtain ⟨a,A,hXfirst,ha10,ha18⟩ :=
+    residual_head_high X Y Z bX bY bZ hXr hZr hY hw
+  cases P with
+  | nil => exact False.elim (hPne rfl)
+  | cons c M =>
+    have heq : c=a := by
+      have hh := hXlast.symm.trans hXfirst
+      simp only [List.cons_append,List.cons.injEq] at hh
+      exact hh.1
+    subst c
+    have bM : ∀ x ∈ M, x≤18 := fun x hx => bP x (by simp [hx])
+    have hX1 : exitCarry X 1=0 :=
+      (reverse_one_forward_inlets_eq X bX hXr).symm.trans hXl
+    have hZ1 : exitCarry Z 1=0 :=
+      (reverse_one_forward_inlets_eq Z bZ hZr).symm.trans hZl
+    refine ⟨a,b,M,?_,ha10,ha18,bM,hYlast,hPhigh,hX1,hZ1,hcases⟩
+    simpa only [List.cons_append] using hXlast
+
+#print axioms reverse_one_forward_inlets_eq
+#print axioms mixed_zero_ports_iff
+#print axioms residual_head_high
+#print axioms residual_terminal_sources
+#print axioms residual_separator_normal_form
+end N228ClosingPrefix85.C14ResidualTailConstraints

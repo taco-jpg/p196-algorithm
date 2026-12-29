@@ -1,5 +1,0 @@
-function inspectSevenMidpointFamily(input){
-function family(j,a1){const N=2*j+2,q=Array(N).fill(9);q[0]=q[N-1]=10;q[1]=q[N-2]=a1;q[2]=q[N-3]=4;q[j]=q[j+1]=17;return q;}
-function step(q){const N=q.length,carry=[0],digits=[];for(let i=0;i<N;i++){const s=q[i]+carry[i];digits.push(s%10);carry.push(Math.floor(s/10));}const grow=carry[N];if(grow!==0)digits.push(grow);const r=digits.map((x,i)=>x+digits[digits.length-1-i]);return{next:r,carry,output_digits:digits,growth:grow};}
-const cases=input.cases.map(({j,a1})=>{let q=family(j,a1);const stages=[];for(let k=0;k<=input.steps;k++){const z=step(q);stages.push({k,width:q.length,q,carry:z.carry,growth:z.growth,all_low:q.every(x=>x<=9),head:q.slice(0,8),center:q.slice(j-2,j+5)});q=z.next;}return{j,a1,stages};});return{schema:"p196-seven-midpoint-family-new-model-observations-v1",status:"COMPUTATIONAL_EXPLORATION_NOT_LEAN_VERIFIED_NOT_ACTUAL_ORBIT",first_invocation:true,input,cases,qualification:"Only these explicit admissible symmetric coefficient words were evaluated. No original196 occurrence, universal family theorem, converse, branch exclusion or global conjecture result is inferred."};
-}

@@ -276,6 +276,17 @@ def publish_candidate(base, candidate, result, output, hooks):
 
 
 def reconcile(*, apply, merged_pr, output, result):
+    # Older queued retirement definitions still check out current main.
+    workflow_ref = os.environ.get("GITHUB_WORKFLOW_REF", "")
+    retirement_workflow = (
+        f"{retirement.REPOSITORY}/.github/workflows/retire-consolidated-branches.yml@refs/")
+    if (apply and retirement.RETIREMENT_APPLY_PAUSED
+            and os.environ.get("GITHUB_ACTIONS") == "true"
+            and os.environ.get("GITHUB_REPOSITORY") == retirement.REPOSITORY
+            and workflow_ref.startswith(retirement_workflow)
+            and workflow_ref != retirement_workflow):
+        raise Refusal(
+            "Retirement workflow reconciliation apply is temporarily paused pending active-research ownership protection")
     base = check_clean_main()
     require_no_open_main_prs()
     old = json.loads(git("show", f"{base}:{RECEIPT}").stdout)

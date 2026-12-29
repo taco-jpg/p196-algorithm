@@ -1,13 +1,13 @@
 # Exact neutral-run factorization at every positive length
 
 Local acceptance: strict Lean4.19 compilation, official replay of the SAME
-compiled object, 和 imported endpoint audit all passed. This extension reuses
+compiled object, and imported endpoint audit all passed. This extension reuses
 the frozen NineRuns source/object published at f3bce8d90d8e3bae045966eab1ca76d7a777d4be.
 It does not modify the earlier proofs or repeat their finite table computation.
 
-For any positive n 和 product states p,q, `nine_positive_chain_iff` identifies
+For any positive n and product states p,q, `nine_positive_chain_iff` identifies
 `edgeB 9 p q = true` with existence of a state sequence v satisfying v(0)=p,
-v(n)=q, 和 every one of its n consecutive edges labelled9. The constructive
+v(n)=q, and every one of its n consecutive edges labelled9. The constructive
 direction `nine_chain_expand` uses the existing two-edge factorization
 inductively. The converse uses the accepted arbitrary-length contraction.
 
@@ -23,12 +23,12 @@ Object:10ce1b420aea02a123ddfd94040bffd53ce916d3ea5efc66abf6bb1f5e41c76e.
 Strict attempt02 exited0 in1.200671025s. Official replay01 exited0
 in2.896294362s with object identity unchanged. Imported audit01 exited0
 in16.029299295s; all three exact endpoints use only propext,
-Classical.choice 和 Quot.sound. `manifest.json` binds every actual command,
-resource limit, source/object identity, raw log 和 exact dependency pair.
+Classical.choice and Quot.sound. `manifest.json` binds every actual command,
+resource limit, source/object identity, raw log and exact dependency pair.
 
-Strict attempt01 used a2GB process address-space limit 和 exited137 in18.412346011s,
-with an empty log 和 no output object. Its cause is not established. The
-unchanged source was retried within the repository's8GB maximum 和 passed;
+Strict attempt01 used a2GB process address-space limit and exited137 in18.412346011s,
+with an empty log and no output object. Its cause is not established. The
+unchanged source was retried within the repository's8GB maximum and passed;
 the failed attempt remains preserved without acceptance credit. The existing
-strict compiler, official replay, axiom policy 和 dependency acceptance rules
+strict compiler, official replay, axiom policy and dependency acceptance rules
 were retained.

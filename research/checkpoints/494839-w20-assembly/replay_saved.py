@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replay the preserved W20 assembly audit in an isolated working directory.
 
-The original control, samples, audit, receipts 和 Lean sources are preserved.
+The original control, samples, audit, receipts and Lean sources are preserved.
 This command replays saved local edges; it does not generate new samples.
 Use --prepare-only to decode/check inputs without executing the audit.
 """
@@ -99,7 +99,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--prepare-only", action="store_true",
-        help="Copy, decode 和 verify the saved inputs without running the audit.",
+        help="Copy, decode and verify the saved inputs without running the audit.",
     )
     args = parser.parse_args()
     workspace = args.work_dir or Path(tempfile.mkdtemp(prefix="p196-w20-assembly-replay-"))

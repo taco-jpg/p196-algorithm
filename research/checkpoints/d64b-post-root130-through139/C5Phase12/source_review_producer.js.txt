@@ -1,0 +1,117 @@
+(function(){
+"use strict";
+if(load("d64b_phase12_independent_invoked"))throw new Error("Sole comparison already invoked.");
+store("d64b_phase12_independent_invoked",{started:true,invocations:1});
+const H=eval(load("d64b_metadata_identity_recovery128").body),checks=[];
+const rec=(id,pass)=>checks.push({id,pass:!!pass});
+const norm=x=>Array.isArray(x)?x.map(norm):(x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x);
+const eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+const pin=(a,b)=>!!a&&!!b&&["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+const I=load("d64b_phase12_independent_input").json;
+for(const [n,p] of Object.entries(I.records)){
+ const r=load("d64b_phase12_"+(n==="packet"?"review_packet":n));
+ rec("input full identity "+n,pin(H.identity(r.body),p)&&pin(r.pin,p));
+}
+const P=load("d64b_phase12_review_packet").json,S=load("d64b_phase12_source").body,R=load("d64b_phase12_raw").json,C=load("d64b_phase12_closure").json;
+const OLD=load("d64b_phase12_parent13_raw").json,PS=load("d64b_phase12_parent13_source").body,PP=load("d64b_phase12_parent13_peer").json,A=load("d64b_phase12_api").json;
+const initial=load("d64b_phase12_issuance_closure").json,copy=load("d64b_phase12_copied_helper").json;
+rec("source packet exact",S===P.source_body&&pin(H.identity(S),P.source));
+rec("three fragments exact",["fragment1","fragment2","fragment3"].map(x=>load("d64b_phase12_"+x).body).join("")===S);
+rec("parent peer exact source",pin(P.parent_source,PP.source)&&pin(H.identity(PS),PP.source));
+rec("parent peer exact packet",pin(P.parent_source_packet,PP.source_packet));
+rec("parent SOURCE only",PP.status==="PASS_SOURCE_API_ONLY_UNCOMPILED"&&PP.checks_passed===397&&PP.compiler_invocations===0&&PP.execution_authorized===false);
+rec("parent397 reused",P.parent_source_checks_reused===397&&I.reused_parent_checks===397);
+rec("exact source set93",Object.keys(R.sources).length===93&&Object.keys(OLD.sources).length===92&&eq(Object.keys(R.sources).filter(x=>x!==P.module).sort(),Object.keys(OLD.sources).sort()));
+for(const [m,row] of Object.entries(OLD.sources)){
+ rec("old body unchanged "+m,R.sources[m].body===row.body);
+ rec("old pin path imports unchanged "+m,pin(R.sources[m].pin,row.pin)&&R.sources[m].path===row.path&&eq(R.sources[m].imports,row.imports));
+}
+const pos=Object.fromEntries(C.order.map((m,i)=>[m,i])),kinds={};
+rec("closure order93",C.order.length===93&&new Set(C.order).size===93&&C.order.at(-1)===P.module&&eq(C.order.slice().sort(),Object.keys(R.sources).sort()));
+for(const m of C.order){
+ const r=R.sources[m],c=C.sources[m],o=initial.sources[m];kinds[c.status]=(kinds[c.status]||0)+1;
+ rec("raw full identity "+m,pin(H.identity(r.body),r.pin));
+ rec("closure source binding "+m,pin(c.pin,r.pin)&&c.path===r.path&&eq(c.imports,r.imports));
+ const imports=[...r.body.matchAll(/^import ([^\n]+)$/gm)].flatMap(x=>x[1].split(/\s+/).filter(Boolean));
+ rec("literal imports "+m,eq(imports,r.imports));
+ rec("topological imports "+m,imports.every(x=>!x.startsWith("P196.")||(x in pos&&pos[x]<pos[m])));
+ rec("issuance/current identity unchanged "+m,pin(o.pin,c.pin)&&o.path===c.path&&eq(o.imports,c.imports));
+ rec("issuance/current status "+m,m===PP.module?(o.status==="uncompiled_parent_source_review_pending"&&c.status==="reviewed_uncompiled_dependency"):eq(o,c));
+}
+rec("counts exact metadata",eq(C.counts,P.source_counts)&&C.counts.total===93);
+rec("counts actual statuses",eq(kinds,{accepted_dependency:73,locally_checked_dependency:14,source_reviewed_but_latest_runtime_failed_dependency:1,reviewed_uncompiled_dependency:4,new_uncompiled_leaf:1}));
+rec("parent review additive",pin(C.parent_source_peer,P.parent_source_peer)&&C.dependency_status_update.source_bytes_changed===false&&pin(C.dependency_status_update.peer,load("d64b_phase12_parent13_peer").pin));
+rec("issuance retained",pin(C.prior_issuance_closure,load("d64b_phase12_issuance_closure").pin)&&initial.parent_source_peer===null&&eq(initial.order,C.order));
+const failed21="P196.N228ClosingPrefix85.Phase43Prefix668Phase21Sources";
+rec("historical failed21 explicit",R.sources[failed21].pin.git_blob==="74e83e4b0c2863566c34495963f358ffaf90d4d6"&&C.sources[failed21].status==="source_reviewed_but_latest_runtime_failed_dependency");
+rec("no silent scalar overlay",!("P196.N228ClosingPrefix85.Phase43Prefix668Phase21Scalars" in R.sources));
+rec("no execution authority",P.execution_authorized===false&&C.execution_authorized===false&&P.compiler_invocations===0&&P.finite_evaluations===0&&P.canonical_acceptance===false);
+const decls=[...S.matchAll(/^(private )?theorem ([A-Za-z0-9_]+)/gm)].map(x=>({name:x[2],private:!!x[1],start:x.index}));
+rec("seven declarations five private",decls.length===7&&decls.filter(x=>x.private).length===5&&P.declaration_counts.theorems===7&&P.declaration_counts.private===5);
+rec("declaration exact order",eq(decls.map(x=>x.name),P.declarations.map(x=>x.name)));
+for(const d of decls){
+ const type=S.slice(d.start,S.indexOf(":= by",d.start)).trimEnd(),a=P.declarations.find(x=>x.name===d.name);
+ rec("exact type "+d.name,type===a.type&&pin(H.identity(type),a.type_pin)&&d.private===a.private);
+ const re=new RegExp("^(?:private )?(?:theorem|def|abbrev) "+d.name+"(?:\\s|\\()","m");
+ rec("no parent declaration collision "+d.name,Object.values(OLD.sources).every(r=>!re.test(r.body)));
+}
+const audits=[...S.matchAll(/^#print axioms ([A-Za-z0-9_.]+)/gm)].map(x=>x[1]);
+rec("two exact public audits",eq(audits,P.audits)&&audits.length===2&&P.declaration_counts.audits===2&&P.declaration_counts.public===2);
+rec("one sameQ final",decls.filter(x=>x.name.startsWith("first228_")).length===1&&P.declaration_counts.original_Q_final===1);
+rec("exact marker",S.includes('#check "D64B_C5_PHASE12_FULL_PREDECESSOR_ORIGINAL_Q01_COMPLETE"'));
+rec("no evaluator or proof bypass",!/(^|\n)\s*(?:axiom\s|sorry\b|admit\b|#eval\b|run_cmd\b|run_elab\b)|native_decide|decide\s+\+kernel|by_contra/.test(S));
+rec("only parent import",eq([...S.matchAll(/^import ([^\n]+)$/gm)].map(x=>x[1]),[PP.module]));
+rec("options",S.includes("set_option Elab.async false")&&S.includes("set_option maxHeartbeats 8000000")&&S.includes("set_option maxRecDepth 100000"));
+for(const [m,r] of Object.entries(A.modules)){
+ rec("API full identity "+m,pin(H.identity(r.body),r.pin));
+ rec("API exact graph body "+m,!!R.sources[m]&&r.body===R.sources[m].body&&pin(r.pin,R.sources[m].pin));
+}
+rec("ten API bodies",Object.keys(A.modules).length===10);
+rec("f12 tuple",A.modules["P196.N152CarrySeparation.RenewalPrefixBarrier"].body.includes("def f12 : Frame := "+P.actual_frame.tuple));
+rec("f12 inlet and terminal",P.actual_frame.forward_inlet===0&&P.actual_frame.reverse_inlet===1&&eq(P.actual_frame.target_right,[2]));
+rec("f12 actual table binding",A.modules["P196.N76LiteralBridge.Adapter"].body.includes("theorem frame12_eq : tableFrame 12 = RenewalPrefixBarrier.f12 := rfl"));
+rec("accepted_length public API",A.modules["P196.N152CarrySeparation.RenewalPrefixBarrier"].body.includes("theorem accepted_length (f : Frame) (Q Z : List Nat) (g : Geometry f)"));
+rec("window_cons public API",A.modules["P196.N152CarrySeparation.NeutralEvenBarrier"].body.includes("theorem window_cons (a : Nat) (A : List Nat) (l h L b : Nat)"));
+rec("high_cons public API",A.modules["P196.N152CarrySeparation.TerminalPrefixProduct"].body.includes("theorem high_cons (a : Nat) (A : List Nat) (h : Nat)"));
+rec("exit_append public API",A.modules["P196.N152CarrySeparation.NeutralRunInverse"].body.includes("theorem exit_append (A B : List Nat) (c : Nat)"));
+rec("helper authority exact body",pin(H.identity(copy.authority_body),copy.authority));
+rec("helper old exact block",copy.authority_body.includes(copy.old_block)&&pin(H.identity(copy.old_block),copy.old_block_pin));
+rec("helper new exact block",S.includes(copy.new_block)&&pin(H.identity(copy.new_block),copy.new_block_pin));
+rec("helper name-only inverse",copy.old_block.replace(copy.old_name,copy.new_name)===copy.new_block&&copy.new_block.replace(copy.new_name,copy.old_name)===copy.old_block);
+rec("helper no private import",!S.includes("N76LiteralBridge.shifted_window_last"));
+const final=P.declarations.at(-1),parentName="first228_phase43_prefix668_phase13_full_predecessor",pa=PS.indexOf("theorem "+parentName),parentType=PS.slice(pa,PS.indexOf(":= by",pa)).trimEnd();
+rec("parent type exact API",parentType===A.parent_original_type);
+rec("parent conjunction pin",pin(H.identity(P.preserved_parent_conjunction.body),P.preserved_parent_conjunction.pin));
+rec("parent conjunction exact API",A.parent_conjunction===P.preserved_parent_conjunction.body&&pin(A.parent_conjunction_pin,P.preserved_parent_conjunction.pin));
+rec("parent conjunction whole preserved",parentType.endsWith(P.preserved_parent_conjunction.body)&&final.type.endsWith(P.preserved_parent_conjunction.body));
+const oldVars=parentType.slice(parentType.indexOf("∃ ")+2,parentType.indexOf(",\n      bounded D13")).trim().split(/\s+/),newVars=final.type.slice(final.type.indexOf("∃ ")+2,final.type.indexOf(",\n      bounded A12")).trim().split(/\s+/);
+rec("41 parent witnesses preserved",oldVars.length===41&&eq(newVars.slice(4),oldVars));
+rec("four new same-word witnesses",eq(newVars.slice(0,4),["a12","A12","K12","z12"]));
+rec("same Q First228 Fin3 hypothesis",final.type.slice(final.type.indexOf("    (Q :"),final.type.indexOf("    ∃ "))===parentType.slice(parentType.indexOf("    (Q :"),parentType.indexOf("    ∃ ")));
+const proof=S.slice(S.indexOf(":= by",S.indexOf("theorem "+final.name))+5,S.indexOf("\n#print axioms")),obtain=proof.indexOf("  obtain ⟨c13,D13");
+rec("index/full edge before parent",["let s : Nat","have hk :","have hs :","have hs1 :","have hm12 :","have hr1 :","have literal :=","have h12 : Accept f12"].every(x=>proof.indexOf(x)>=0&&proof.indexOf(x)<obtain));
+rec("no omega after parent extraction",!proof.slice(obtain).includes("omega"));
+rec("actual literal same Q k",proof.includes("using literal s hs")&&proof.includes("first228_phase43_prefix668_phase13_full_predecessor Q h k T h43"));
+rec("same target tail feeds generic lemma",proof.includes("rw [h13local] at h12")&&proof.includes("phase12_two_six_full_predecessor (Q s) D13 c13 hD13ne hc13 h12"));
+rec("parent correct word/length projections",proof.includes(":= hparent.2.1")&&proof.includes(":= hparent.2.2.2.1"));
+rec("parent correct head projection",proof.includes("hparent.2.2.2.2.2.2.2.2.2.1"));
+rec("parent returned without reconstructing fields",proof.includes("hends,h12full,hparent⟩"));
+const generic=P.declarations.find(x=>x.name==="phase12_two_six_full_predecessor").type;
+rec("generic explicit D nonempty",generic.includes("(P D : List Nat) (x : Nat) (hD : D≠[])")&&generic.includes("(h12 : Accept f12 P (x::D))"));
+rec("same physical terminal factorization",generic.includes("P=a::A ∧ A=K++[z] ∧ A.length=D.length ∧ A≠[]"));
+rec("real reverse inlet1",generic.includes("exitCarry A.reverse 1≤1")&&generic.includes("(a+exitCarry A.reverse 1)/10=x"));
+rec("full shifted residual",generic.includes("window A (a/10) 1 [exitCarry A (a/10)]\n        [(a+exitCarry A.reverse 1)%10] []=D++[2]"));
+rec("real terminal prefix carry",generic.includes("(z+exitCarry (a::K) 0)/10+(z+1)%10=2"));
+rec("same-word exit correlation",generic.includes("(z=1 ∧ exitCarry (a::A) 0=0)")&&generic.includes("(z=10 ∧ exitCarry (a::A) 0=1)"));
+rec("full actual edge retained",generic.endsWith("Accept f12 (a::A) (x::D)"));
+rec("nonempty from actual length",S.includes("have hlen : A.length=D.length")&&S.includes("have hz : 0=D.length+1")&&S.includes("exact hD rfl"));
+rec("empty K allowed",!generic.includes("K≠[]")&&!final.type.includes("K12≠[]"));
+rec("copied last helper arbitrary prefix border",copy.new_block.includes("(a l h k : Nat)")&&copy.new_block.includes("exitCarry (P++[a]) l + (a+h)%10"));
+rec("head quotient proof explicit",S.includes("have hq : a/10=0 ∨ a/10=1")&&S.includes("have hr : (a+k)/10=0 ∨ (a+k)/10=1")&&S.includes("Nat.mod_add_div a 10"));
+rec("terminal quotient proof explicit",S.includes("have hq : (z+p)/10=0 ∨ (z+p)/10=1")&&S.includes("have hr : (z+1)/10=0 ∨ (z+1)/10=1")&&S.includes("Nat.mod_add_div (z+1) 10"));
+rec("conditional endpoint only",!final.type.includes("False")&&final.type.includes("(k : Fin 3)")&&final.type.includes("(h : N228Construction.First228 Q)"));
+rec("author parse history preserved",P.author_metadata.checks_passed===62&&P.author_metadata.executed_comparisons===1&&!!P.author_metadata.parse_history&&!!P.author_metadata.parse_correction);
+const result={schema:"d64b-phase12-independent-source-comparison-v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_API_ONLY":"HOLD_STATIC_COMPARISON_FAILURE",input:load("d64b_phase12_independent_input").pin,producer:load("d64b_phase12_independent_producer").pin,source:P.source,packet:load("d64b_phase12_review_packet").pin,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass),checks_total:checks.length,checks,prior_parent_checks_reused:397,invocations:1,replays:0,compiler_invocations:0,finite_evaluations:0,host_probes:0,original_operations:0,ref_actions:0,execution_authorized:false,canonical_acceptance:false,P196_status:"UNRESOLVED"};
+const body=JSON.stringify(result,null,2)+"\n",r={body,pin:H.identity(body),json:result};store("d64b_phase12_independent_comparison",r);
+return {pin:r.pin,status:result.status,checks_passed:result.checks_passed,checks_total:result.checks_total,checks_failed:result.checks_failed};
+})()

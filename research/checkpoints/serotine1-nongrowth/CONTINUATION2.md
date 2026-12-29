@@ -1,6 +1,6 @@
 # Continuation 2 — exact three-layer criterion
 
-P196 remains unresolved. The original four accepted modules 和 their exact evidence remain unchanged in the first checkpoint, commit `47acf2bdf443d84f8ba7bb4960ad210441a4765a`.
+P196 remains unresolved. The original four accepted modules and their exact evidence remain unchanged in the first checkpoint, commit `47acf2bdf443d84f8ba7bb4960ad210441a4765a`.
 
 ## Three-layer scalar result
 
@@ -20,9 +20,9 @@ F(F(F(a,l,h),u,v),x,y) ≤ 9
   ↔ TripleLowGuard a (l+h) (u+v) (x+y)
 ```
 
-under the stated coefficient/binary-inlet hypotheses. `image_mod` 和 `double_image_mod` eliminate the two intermediate coefficients using exact ordinary modular identities. This is an exact criterion, with temporal order 和 all three inlet sums retained; it is not an independent-carry search or a digit-only exclusion.
+under the stated coefficient/binary-inlet hypotheses. `image_mod` and `double_image_mod` eliminate the two intermediate coefficients using exact ordinary modular identities. This is an exact criterion, with temporal order and all three inlet sums retained; it is not an independent-carry search or a digit-only exclusion.
 
-Strict Lean 4.19 compilation passed with return code 0 in 26.148617325 seconds. Source SHA256: `645e3083b528e40b10d591c3380c97842be105b0f6dfc545d8a1111ffa8208e4`; object SHA256: `697eed3668cb4506911d51504f579d030959f370e91ef4f45b9d22082bea1705`. The three printed endpoints use only permitted axioms. The exact source, object 和 raw successful/unsuccessful receipts are preserved. **Official same-object replay 和 imported audit were still queued at this checkpoint.**
+Strict Lean 4.19 compilation passed with return code 0 in 26.148617325 seconds. Source SHA256: `645e3083b528e40b10d591c3380c97842be105b0f6dfc545d8a1111ffa8208e4`; object SHA256: `697eed3668cb4506911d51504f579d030959f370e91ef4f45b9d22082bea1705`. The three printed endpoints use only permitted axioms. The exact source, object and raw successful/unsuccessful receipts are preserved. **Official same-object replay and imported audit were still queued at this checkpoint.**
 
 Four early attempts were explicitly interrupted without a mathematical verdict. Their durations were not reliably recorded; the receipts say so. Two later attempts returned actual rewrite errors, preserved verbatim. The final source fixes the negative equality guard through `not_congr`; no failed elaboration output is used as an accepted object.
 
@@ -30,9 +30,9 @@ Four early attempts were explicitly interrupted without a mathematical verdict. 
 
 `P196/Direct196Nongrowth/TripleProfiles.lean.txt`, source SHA256 `52ab16942165a7018f5ee518aa9735e1bb6b770cd42c6e9652d054a532e14c31`, contains `Direct196Nongrowth.three_nongrowth_small_iff`.
 
-It retains `q0=q`, `q1=nextColumns q0 L`, `q2=nextColumns q1 L`, with actual zero terminal carries for all three profiles. It states that `q3` is all≤9 iff every original position satisfies `TripleLowGuard` with the three mirrored carry sums calculated from those SAME profiles. Both directions, every reflected position 和 odd centres are included. Independent source/API review passed. **This source was not yet compiled at checkpoint creation.**
+It retains `q0=q`, `q1=nextColumns q0 L`, `q2=nextColumns q1 L`, with actual zero terminal carries for all three profiles. It states that `q3` is all≤9 iff every original position satisfies `TripleLowGuard` with the three mirrored carry sums calculated from those SAME profiles. Both directions, every reflected position and odd centres are included. Independent source/API review passed. **This source was not yet compiled at checkpoint creation.**
 
-Researcher 11 owns the actual ordinary-four-addition consumer, the exhaustive latest-growth partition 和 the incoming10000 investigation. The profile endpoint is its direct dependency. Researcher 32 separately owns the odd-midpoint specialization; its three pairs of equal carries do not duplicate the general profile theorem.
+Researcher 11 owns the actual ordinary-four-addition consumer, the exhaustive latest-growth partition and the incoming10000 investigation. The profile endpoint is its direct dependency. Researcher 32 separately owns the odd-midpoint specialization; its three pairs of equal carries do not duplicate the general profile theorem.
 
 ## Fixed scope control; no generic novelty claim
 
@@ -43,12 +43,12 @@ The exact sequence
             → 43222213224 → 85453435458
 ```
 
-has first palindrome at step 4, all five canonical widths equal to 11, 和 four actual zero terminal carries. `FourStepControl.lean.txt` proves these facts using the original `Lychrel196.orbit`, `Palindrome`, `Canonical`, `columnSum` 和 `carry`. It passed strict compile, official replay of the SAME object 和 four imported endpoint audits; allowed axioms only. No occurrence in the orbit of 196 is claimed.
+has first palindrome at step 4, all five canonical widths equal to 11, and four actual zero terminal carries. `FourStepControl.lean.txt` proves these facts using the original `Lychrel196.orbit`, `Palindrome`, `Canonical`, `columnSum` and `carry`. It passed strict compile, official replay of the SAME object and four imported endpoint audits; allowed axioms only. No occurrence in the orbit of 196 is claimed.
 
-After that fixed control was checked, researcher 11 identified the pre-existing generic family `Agent12FirstHitFour.numeric_first_hit_four` / `realized_first_hit_four` in `lean/P196/Drafts/Agent12FirstHitFour/FirstHitFour.lean`. The generic existence of four-nongrowth first hits is therefore **not a new contribution here**. This exact example is retained as a scope control 和 completed verification history; future work should reuse the existing family. Its purpose is to prevent an invalid blanket exclusion of the0000 branch.
+After that fixed control was checked, researcher 11 identified the pre-existing generic family `Agent12FirstHitFour.numeric_first_hit_four` / `realized_first_hit_four` in `lean/P196/Drafts/Agent12FirstHitFour/FirstHitFour.lean`. The generic existence of four-nongrowth first hits is therefore **not a new contribution here**. This exact example is retained as a scope control and completed verification history; future work should reuse the existing family. Its purpose is to prevent an invalid blanket exclusion of the0000 branch.
 
-## Verification queue 和 recovery
+## Verification queue and recovery
 
-The shared host reached measured load around40, about1GiB available memory, no swap, 和 intermittent disk exhaustion. Serotine manager16 introduced a single shared native gate slot. Existing root processes finished naturally; future native checks are queued without repeating old proofs. Root1 requested a short replay/audit handoff after researcher12's current gate. This is execution coordination, not a request for user permission.
+The shared host reached measured load around40, about1GiB available memory, no swap, and intermittent disk exhaustion. Serotine manager16 introduced a single shared native gate slot. Existing root processes finished naturally; future native checks are queued without repeating old proofs. Root1 requested a short replay/audit handoff after researcher12's current gate. This is execution coordination, not a request for user permission.
 
-`continuation2_manifest.json` binds the source copies, exact compiled objects, receipts, reviews 和 pending statuses. The first four active modules 和 their13-endpoint registry are prepared in the isolated worktree; authentic Foundation Lake-cache reuse passed the no-build check. The canonical changed-source gate had not started at checkpoint creation. No active-integration acceptance is claimed in this document.
+`continuation2_manifest.json` binds the source copies, exact compiled objects, receipts, reviews and pending statuses. The first four active modules and their13-endpoint registry are prepared in the isolated worktree; authentic Foundation Lake-cache reuse passed the no-build check. The canonical changed-source gate had not started at checkpoint creation. No active-integration acceptance is claimed in this document.

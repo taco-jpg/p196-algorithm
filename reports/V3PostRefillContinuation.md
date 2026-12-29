@@ -1,10 +1,10 @@
 # V3PostRefillContinuation
 
-Label: **LEAN-VERIFIED**. Seventeen modules expose40 audited endpoints. The package constructs five connected original physical transitions from the previously attained canonical cap, derives both odd LEFT ports from one literal source condition, 和 transfers the block to ordinary decimal reverse-and-add with every counter equation retained. A separate exact obstruction excludes every two-cut return from the new phase0 core to the earlier `G(b)` family.
+Label: **LEAN-VERIFIED**. Seventeen modules expose40 audited endpoints. The package constructs five connected original physical transitions from the previously attained canonical cap, derives both odd LEFT ports from one literal source condition, and transfers the block to ordinary decimal reverse-and-add with every counter equation retained. A separate exact obstruction excludes every two-cut return from the new phase0 core to the earlier `G(b)` family.
 
-The constructive block consumes a finite neutral reserve 和 uses a finite source prefix. Neither reserve is proved to return. The remaining problem is a later source-compatible return with sustainable counters; the196 conjecture remains unresolved.
+The constructive block consumes a finite neutral reserve and uses a finite source prefix. Neither reserve is proved to return. The remaining problem is a later source-compatible return with sustainable counters; the196 conjecture remains unresolved.
 
-## Actual source, carries, 和 conventions
+## Actual source, carries, and conventions
 
 The imported [V3RefillSupply](V3RefillSupply.md) result puts every permitted first post-refill pair into the same complete canonical template. This package continues from its phase4 cap `second(a)`, for `a<=7`. It uses the original complete-word definitions throughout:
 
@@ -15,7 +15,7 @@ correlated P q R := word (P ++ dual R) q R
 
 The complementary copy of every retained RIGHT coefficient is therefore present on the LEFT. Reframing is never treated as an extra physical step or a free tile supply.
 
-Let `s mod6=0`, let every coefficient of the finite wordP be at most18, 和 require the literal prefix condition `U(s).IsPrefix P`. Define
+Let `s mod6=0`, let every coefficient of the finite wordP be at most18, and require the literal prefix condition `U(s).IsPrefix P`. Define
 
 ```text
 P4 = advance(s+2, returnedPrefix(s, P++[14,14])),
@@ -29,11 +29,11 @@ The displayed bitc is the actual normalization exit of `carriedStem(s,P)` at pha
 N = carriedPrefix(s,P) ++ [9*(1-c),13+c,8,8],   c<=1.
 ```
 
-[LeftPacket](../lean/P196/V3PostRefillContinuation/LeftPacket.lean) proves this identity 和 the actual middle carry needed by the preceding phase4/5 physical pair. Its buffer normalization 和 transport are imported from the earlier packages.
+[LeftPacket](../lean/P196/V3PostRefillContinuation/LeftPacket.lean) proves this identity and the actual middle carry needed by the preceding phase4/5 physical pair. Its buffer normalization and transport are imported from the earlier packages.
 
 ## The actual new RIGHT core
 
-[Core](../lean/P196/V3PostRefillContinuation/Core.lean) evaluates the actual phase4/5 cap maps symbolically. The six-coefficient result is `nextCore(a)`. Its construction retains the actual high normalization, complementary inlet, low normalization, 和 the subsequent quotient at every stage. No row of arbitrarily assigned carries is used.
+[Core](../lean/P196/V3PostRefillContinuation/Core.lean) evaluates the actual phase4/5 cap maps symbolically. The six-coefficient result is `nextCore(a)`. Its construction retains the actual high normalization, complementary inlet, low normalization, and the subsequent quotient at every stage. No row of arbitrarily assigned carries is used.
 
 Writing `w=tailCarry(a)`, it proves
 
@@ -44,7 +44,7 @@ capNext(t,nextCore(a)) = forward0(a),
 capPort(t,nextCore(a)) = [4+w,2,5]       when t mod6=0.
 ```
 
-Both `nextCore` 和 `forward0` have six coefficients. All actual core coefficients are bounded by18. [Port](../lean/P196/V3PostRefillContinuation/Port.lean) proves that the phase0 RIGHT port equals the genuine `V1=[5,2,5]` exactly whenw1. Every positive whole cap-plus-port V-trim forcesw1; whenw0, the complete port must remain in the retained source if the cut has this opposed form.
+Both `nextCore` and `forward0` have six coefficients. All actual core coefficients are bounded by18. [Port](../lean/P196/V3PostRefillContinuation/Port.lean) proves that the phase0 RIGHT port equals the genuine `V1=[5,2,5]` exactly whenw1. Every positive whole cap-plus-port V-trim forcesw1; whenw0, the complete port must remain in the retained source if the cut has this opposed form.
 
 [Carry](../lean/P196/V3PostRefillContinuation/Carry.lean) identifies the actual exceptional parameter:
 
@@ -64,7 +64,7 @@ Consequently the retained cap is exactly
 absorbed(a) = forward0(a) ++ [4+w,2,5].
 ```
 
-Its complementary copy is charged to the consumed source buffer. The next actual outside low carry is1, the complete opposition relation holds, 和 the next odd RIGHT port is proved. The construction never replaces `[4,2,5]` by `[5,2,5]`.
+Its complementary copy is charged to the consumed source buffer. The next actual outside low carry is1, the complete opposition relation holds, and the next odd RIGHT port is proved. The construction never replaces `[4,2,5]` by `[5,2,5]`.
 
 [PhaseOne](../lean/P196/V3PostRefillContinuation/PhaseOne.lean) evaluates the following odd step. With
 
@@ -76,7 +76,7 @@ e = low1.exit,
 core1 = zipWith (+) low1.digits (reverse high1.digits),
 ```
 
-the actual images 和 ports are
+the actual images and ports are
 
 ```text
 capNext(phase1,forward0) = core1,
@@ -86,11 +86,11 @@ capPort(phase1,absorbed) = V2,
 e<=1, length(core1)=6.
 ```
 
-The absorbed phase1 source has nine coefficients, 和 its next nine-coefficient cap ends10 for every alloweda. The actual interior normalization is retained, including coefficients equal9; no carry through the interior is guessed.
+The absorbed phase1 source has nine coefficients, and its next nine-coefficient cap ends10 for every alloweda. The actual interior normalization is retained, including coefficients equal9; no carry through the interior is guessed.
 
 ## Both physical odd LEFT ports from the same source
 
-[OuterPort](../lean/P196/V3PostRefillContinuation/OuterPort.lean) supplies the previously missing physical LEFT conditions. Its source assumption is the single literal `U(s).IsPrefix P`, with the complete remainder ofP arbitrary 和 bounded.
+[OuterPort](../lean/P196/V3PostRefillContinuation/OuterPort.lean) supplies the previously missing physical LEFT conditions. Its source assumption is the single literal `U(s).IsPrefix P`, with the complete remainder ofP arbitrary and bounded.
 
 The proof uses the already published U-band data with both possible actual inward normalization carries. At each prefix operation it retains the appropriate shorter literal U prefix. Ten coefficients remain for the earlier port; eight remain after the six operations defining `nextPrefix`.
 
@@ -112,9 +112,9 @@ The source U tile has20 coefficients. The theorem supplies these two ports for t
 
 ## Five connected original physical transitions
 
-[OriginalPair](../lean/P196/V3PostRefillContinuation/OriginalPair.lean) constructs the complete phase4/5 equations from the actual cap maps 和 buffer transports. [ReachedPair](../lean/P196/V3PostRefillContinuation/ReachedPair.lean) instantiates them at the attained fourteen-pair prefix; [Joined](../lean/P196/V3PostRefillContinuation/Joined.lean) joins their exact last word to the zero-trim absorption source.
+[OriginalPair](../lean/P196/V3PostRefillContinuation/OriginalPair.lean) constructs the complete phase4/5 equations from the actual cap maps and buffer transports. [ReachedPair](../lean/P196/V3PostRefillContinuation/ReachedPair.lean) instantiates them at the attained fourteen-pair prefix; [Joined](../lean/P196/V3PostRefillContinuation/Joined.lean) joins their exact last word to the zero-trim absorption source.
 
-[AbsorbedPair](../lean/P196/V3PostRefillContinuation/AbsorbedPair.lean) proves the subsequent original odd splice 和 following even splice. It uses the computed nine-coefficient cap, the actual middle carry, 和 the source-derived odd LEFT port. The even source is literally the preceding odd target, including its entire outside prefix.
+[AbsorbedPair](../lean/P196/V3PostRefillContinuation/AbsorbedPair.lean) proves the subsequent original odd splice and following even splice. It uses the computed nine-coefficient cap, the actual middle carry, and the source-derived odd LEFT port. The even source is literally the preceding odd target, including its entire outside prefix.
 
 The final [FiveEdges](../lean/P196/V3PostRefillContinuation/FiveEdges.lean) theorem has only these source premises:
 
@@ -138,7 +138,7 @@ For every naturalq, it proves five original `mwedgeOK` checks sharing all six co
 
 The first three caps have length6; the next three have length9. The neutral loss is explicit. The zero trim absorbs the whole actual three-coefficient port with its complementary LEFT copy; no coefficient is discarded from the intermediate equality.
 
-The ordinary theorem retains a natural inner-counter sequencek, outer count at least2, 和
+The ordinary theorem retains a natural inner-counter sequencek, outer count at least2, and
 
 ```text
 2 <= k(i)                                  for each i<5,
@@ -146,9 +146,9 @@ k(i+1)+2 = k(i)+trim(i)+pC(s+4+i)           for each i<5,
 trim = [1,1,0,1,1].
 ```
 
-For each of the five shared sources it proves nonpalindromicity 和 the exact next ordinary decimal reverse-and-add value. The outer counter remains fixed. The actual centre term `pC` is evaluated at the complete phase; reducing `s mod6` does not silently fix its longer phase dependence. This is the unchanged MovingWall soundness theorem applied to the five accepted original checks.
+For each of the five shared sources it proves nonpalindromicity and the exact next ordinary decimal reverse-and-add value. The outer counter remains fixed. The actual centre term `pC` is evaluated at the complete phase; reducing `s mod6` does not silently fix its longer phase dependence. This is the unchanged MovingWall soundness theorem applied to the five accepted original checks.
 
-## The following actual LEFT packet 和 frame limit
+## The following actual LEFT packet and frame limit
 
 [PacketForward](../lean/P196/V3PostRefillContinuation/PacketForward.lean) transports the actual linked packet through the next even/odd prefix operators:
 
@@ -157,7 +157,7 @@ advance(s+6,N) = Q ++ [h,5+2*c,14,8],
 h<=12.
 ```
 
-HereQ is `pairPrefix`, 和h is `pairHead`, which retains actual normalization exits of the complete preceding word. In the c0 branch, h is `7+2*lowCarry(P)+lowCarry(firstStem)`; in the c1 branch it is `11+lowCarry(firstStem)`, with the phase arguments as in the source. These are computed functions of the original finiteP.
+HereQ is `pairPrefix`, and h is `pairHead`, which retains actual normalization exits of the complete preceding word. In the c0 branch, h is `7+2*lowCarry(P)+lowCarry(firstStem)`; in the c1 branch it is `11+lowCarry(firstStem)`, with the phase arguments as in the source. These are computed functions of the original finiteP.
 
 [NextTrim](../lean/P196/V3PostRefillContinuation/NextTrim.lean) proves the original unit-trim even edge for any bounded cap `S++[10]` from a prefix ending `[5+2*c,14,8]`. Its complete new outside prefix is
 
@@ -167,11 +167,11 @@ leftPrefix(s+8,Q++[h],5+2*c) ++ [10+2*c,13,16].
 
 Its next actual low carry is1. Because c is at most1, this displayed prefix cannot end in the full complementary buffer `buffer(s+9)=[13,13,16]`. This is a statement about that literal complete prefix frame. It is not an exclusion of every zero trim, moving cut, or alternative complementary representation.
 
-The joined theorem uses exactly this even source. The packet identity alone would not have implied an accepted intervening odd edge; that edge is supplied separately by the actual RIGHT map, actual opposition, 和 the source-derived LEFT port.
+The joined theorem uses exactly this even source. The packet identity alone would not have implied an accepted intervening odd edge; that edge is supplied separately by the actual RIGHT map, actual opposition, and the source-derived LEFT port.
 
 ## The complete two-cut return obstruction
 
-[RefundGuard](../lean/P196/V3PostRefillContinuation/RefundGuard.lean) proves that every complete phase0 cap-plus-port cut from `nextCore(a)` has RIGHT trim at most1, even with arbitrary leading-neutral removal. A hypothetical extra V1 suffix first forces the actual tail arithmetic into parameters6 or7. Only after those cases are forced, one checked actual coefficient is `3+4*r`, `r<=1`, 和 cannot equal the required5. This is not a scan over the parameter family.
+[RefundGuard](../lean/P196/V3PostRefillContinuation/RefundGuard.lean) proves that every complete phase0 cap-plus-port cut from `nextCore(a)` has RIGHT trim at most1, even with arbitrary leading-neutral removal. A hypothetical extra V1 suffix first forces the actual tail arithmetic into parameters6 or7. Only after those cases are forced, one checked actual coefficient is `3+4*r`, `r<=1`, and cannot equal the required5. This is not a scan over the parameter family.
 
 [PhaseOneReturn](../lean/P196/V3PostRefillContinuation/PhaseOneReturn.lean) proves the stronger actual core fact
 
@@ -181,7 +181,7 @@ core1(a) != A++[9,10]       for every finite A and every a<=7.
 
 The last-two equations preserve all normalization carries. They force the earlier actual middle coefficient to11 or15, hence a4 or5. The actual penultimate core coefficient is respectively10 or6, contradicting the required9. The complete `G(b)` inequality follows because everyG(b) ends `[9,10]`. The same shared actual-tail proof supplies the stronger suffix endpoint; no second tail calculation is copied.
 
-The phase1 full-cut classifications are exact equivalences. With arbitrary natural neutral removalj 和 tile trimp:
+The phase1 full-cut classifications are exact equivalences. With arbitrary natural neutral removalj and tile trimp:
 
 ```text
 unit source forward0 -> G(b):
@@ -191,7 +191,7 @@ absorbed source -> G(b):
   j=0, p=2, w=1, exit1=0, core1=G(b).
 ```
 
-[ReturnCuts](../lean/P196/V3PostRefillContinuation/ReturnCuts.lean) combines these with the phase0 trim bound 和 the existing leading-neutral transport. For every bounded intermediateR 和 arbitrary natural `j0,p0,j1,p1`, two complete opposed cap-plus-port cuts
+[ReturnCuts](../lean/P196/V3PostRefillContinuation/ReturnCuts.lean) combines these with the phase0 trim bound and the existing leading-neutral transport. For every bounded intermediateR and arbitrary natural `j0,p0,j1,p1`, two complete opposed cap-plus-port cuts
 
 ```text
 nextCore(a) --phase0--> R --phase1--> G(b)
@@ -211,17 +211,17 @@ The last equality is impossible by the actual suffix theorem. The target paramet
 
 Here `G(b)=returned(b)=[2*b,2*b+4,9,2,9,10]`, with the original definition imported from V3RefillCompatibility.
 
-This is a two-cut obstruction for the specified opposed cap family. It does not exclude a longer source return, a different channel, or a different cap family. A transfer to arbitrary original whole splices would additionally require the corresponding actual opposition, prefix-length/neutral ledgers, 和 counter conditions; those are not silently inferred from a cap-only equation.
+This is a two-cut obstruction for the specified opposed cap family. It does not exclude a longer source return, a different channel, or a different cap family. A transfer to arbitrary original whole splices would additionally require the corresponding actual opposition, prefix-length/neutral ledgers, and counter conditions; those are not silently inferred from a cap-only equation.
 
-## Verification, source preservation, 和 attribution
+## Verification, source preservation, and attribution
 
-Every final public source passed Lean4.19 compilation, official `lean4checker` replay, 和 its printed endpoint axiom audits. All40 endpoints use only standard `propext`, `Classical.choice`, 和 `Quot.sound`. Each verification invocation uses one CPU 和8GiB address space. Independent semantic review covers the physical joins, exact cuts, finite source reserves, suffix obstruction, 和 root's five-edge ordinary adapter.
+Every final public source passed Lean4.19 compilation, official `lean4checker` replay, and its printed endpoint axiom audits. All40 endpoints use only standard `propext`, `Classical.choice`, and `Quot.sound`. Each verification invocation uses one CPU and 8GiB address space. Independent semantic review covers the physical joins, exact cuts, finite source reserves, suffix obstruction, and root's five-edge ordinary adapter.
 
-The root ReachedPair attempt04 和 FiveEdges attempt11 failed elaboration on proof-script normalization issues. Their exact sources 和 logs are retained separately; neither failed invocation is evidence of kernel success. The corrected sources passed. Superseded three-endpoint OuterPort 和 PhaseOneReturn sources/receipts are preserved. OuterPort's original three proof bodies remain byte-identical; the additional ports reuse its private prefix helpers. PhaseOneReturn refactors its shared tail helper to a suffix statement, derives the previous full-family result, 和 retains the old theorem signatures. Only changed modules were rechecked before the required original repository gate.
+The root ReachedPair attempt04 and FiveEdges attempt11 failed elaboration on proof-script normalization issues. Their exact sources and logs are retained separately; neither failed invocation is evidence of kernel success. The corrected sources passed. Superseded three-endpoint OuterPort and PhaseOneReturn sources/receipts are preserved. OuterPort's original three proof bodies remain byte-identical; the additional ports reuse its private prefix helpers. PhaseOneReturn refactors its shared tail helper to a suffix statement, derives the previous full-family result, and retains the old theorem signatures. Only changed modules were rechecked before the required original repository gate.
 
-The earlier cap maps, complete complementary normalization, genuine buffer transport, leading-neutral normalization, U-band data, actual LEFT-head reset, MovingWall soundness, 和 exact list regrouping are imported. Private generic digit/list bounds in the physical adapters reuse the already published arguments 和 are not counted as new discoveries. Namespace/import relocation preserves contributed proof bodies except for the explicitly documented stronger suffix refactor. Seven existing OuterPort declarations are made public by visibility-only edits, allowing later modules to import their exact prefix/normalization proofs without copying them; the five audited endpoint statements 和 proof bodies are unchanged.
+The earlier cap maps, complete complementary normalization, genuine buffer transport, leading-neutral normalization, U-band data, actual LEFT-head reset, MovingWall soundness, and exact list regrouping are imported. Private generic digit/list bounds in the physical adapters reuse the already published arguments and are not counted as new discoveries. Namespace/import relocation preserves contributed proof bodies except for the explicitly documented stronger suffix refactor. Seven existing OuterPort declarations are made public by visibility-only edits, allowing later modules to import their exact prefix/normalization proofs without copying them; the five audited endpoint statements and proof bodies are unchanged.
 
-The registry has two roots, `FiveEdges` 和 `ReturnCuts`, with the exact17-module closure. No solver, new numerical query, parameter scan, or trajectory-survival experiment was used. This package provides neither a closed seam cycle nor an infinite decimal witness nor a decision of196. The next construction remains the actual later nine-coefficient branch, joined to its complete LEFT-source evolution 和 all reserve ledgers.
+The registry has two roots, `FiveEdges` and `ReturnCuts`, with the exact17-module closure. No solver, new numerical query, parameter scan, or trajectory-survival experiment was used. This package provides neither a closed seam cycle nor an infinite decimal witness nor a decision of196. The next construction remains the actual later nine-coefficient branch, joined to its complete LEFT-source evolution and all reserve ledgers.
 
 ## Original repository gate
 

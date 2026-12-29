@@ -1,0 +1,71 @@
+import ForwardTower
+import BamCheck
+namespace Fusion196.Forward
+open DecimalDigits FoldedDecimal Lychrel196
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 30000
+
+theorem no_link {w : Word} (h : image allW w = false) (u : Word) : ¬Link u w := by
+  intro he
+  have hm := (image_iff allW w).mpr ⟨u,rfl,he⟩
+  rw [h] at hm
+  contradiction
+
+theorem absent_first {w : Word} (h : image allW w = false) (hn : w ≠ seed) :
+    layer 1 w = false := by
+  apply Bool.eq_false_iff.mpr
+  intro hh
+  obtain ⟨u,_,he⟩ := ((advance_iff gate w).mp hh).resolve_left hn
+  exact no_link h _ he
+
+theorem first_bam_kept : layer 1 bam = true := by
+  exact (advance_iff _ _).mpr (Or.inr
+    ⟨firstBam,(gate_iff _).mpr ⟨guard_accepts_parent,Or.inr (by decide +kernel)⟩,first_to_bam⟩)
+
+theorem bam_cut : layer 2 bam = false := by
+  apply Bool.eq_false_iff.mpr
+  intro h
+  obtain ⟨u,hu,he⟩ := ((advance_iff (layer 1) bam).mp h).resolve_left (by decide +kernel)
+  rw [(bam_iff _).mp he,absent_first first_no_parent (by decide +kernel)] at hu
+  contradiction
+
+theorem learner_cuts (t : Nat) :
+    ¬ AtTime t bam ∧ ¬ AtTime t baq ∧ ¬ AtTime t bbm ∧ ¬ AtTime t bbE :=
+  ⟨exclude bam_cut t,exclude (absent_first baq_no_parent (by decide +kernel)) t,
+   exclude (absent_first bbm_no_parent (by decide +kernel)) t,
+   exclude (absent_first bbE_no_parent (by decide +kernel)) t⟩
+
+def originW : Word := ⟨[5,4,11],some 0⟩
+def midW : Word := ⟨[10,9,2],some 2⟩
+def longW : Word := ⟨[1,0,12,4],none⟩
+
+theorem ready_link {u v : Word} (hr : Ready u) (he : stepWord u = v) : Link u v :=
+  ⟨width u,columns u,ready_admissible hr,ready_fold hr,he⟩
+
+theorem prefix_survives : layer 2 longW = true := by
+  have h1 : Link originW midW := ready_link (by decide +kernel) (by decide +kernel)
+  have h2 : Link midW longW := ready_link (by decide +kernel) (by decide +kernel)
+  have h0 : gate originW = true := by decide +kernel
+  exact (advance_iff _ _).mpr (Or.inr ⟨midW,
+    (advance_iff _ _).mpr (Or.inr ⟨originW,h0,h1⟩),h2⟩)
+
+theorem numeric_survivor : step 5490200 = 5511145 ∧ step 5511145 = 10922300 := by
+  decide +kernel
+
+theorem numeric_alias : step 109300 = 113201 ∧ step 113201 = 215512 ∧ Palindrome 215512 := by
+  decide +kernel
+
+theorem rank_precise : rank bam = 20 ∧ rank longW = 28 ∧ rank seed = 11 := by decide +kernel
+
+#print axioms first_bam_kept
+#print axioms bam_cut
+#print axioms learner_cuts
+#print axioms prefix_survives
+#print axioms numeric_survivor
+#print axioms numeric_alias
+#print axioms rank_precise
+end Fusion196.Forward

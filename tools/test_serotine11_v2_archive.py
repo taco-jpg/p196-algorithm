@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -45,6 +46,8 @@ class Serotine11ThirteenModuleArchiveTests(unittest.TestCase):
 
         references(self.value)
         wanted.update(row["source"] for row in self.value["modules"])
+        self.original_documents = self.read_original_documents(
+            origin, {self.PREFIX + "/" + relative for relative in wanted})
         for relative in sorted(wanted):
             self.copy_file(origin, self.PREFIX + "/" + relative)
         for relative in self.value["upstream_reused_triple"]["files"]:
@@ -53,10 +56,43 @@ class Serotine11ThirteenModuleArchiveTests(unittest.TestCase):
         pin_patch.start()
         self.addCleanup(pin_patch.stop)
 
+    def read_original_documents(self, origin, wanted):
+        """Keep this historical fixture independent of unrelated current docs."""
+        sidecar = origin / audit_checkpoints.DocumentationTranslationProvenance.PATH
+        if not sidecar.exists():
+            return {}
+        value = json.loads(sidecar.read_text())
+        pin = value["archive"]
+        self.assertTrue(audit_checkpoints._safe_relative(pin["path"]))
+        packed = (origin / pin["path"]).read_bytes()
+        self.assertEqual((self.digest(packed), len(packed)), (pin["sha256"], pin["bytes"]))
+        originals = {}
+        with tarfile.open(fileobj=io.BytesIO(packed), mode="r:gz") as archive:
+            members = archive.getmembers()
+            for relative in sorted(wanted & value["documents"].keys()):
+                document = value["documents"][relative]
+                self.assertTrue(relative.endswith(".md"))
+                self.assertEqual(document["archive_member"], relative)
+                matching = [member for member in members if member.name == relative]
+                self.assertEqual(len(matching), 1)
+                self.assertTrue(matching[0].isfile())
+                with archive.extractfile(matching[0]) as stream:
+                    raw = stream.read()
+                original = document["original"]
+                self.assertEqual((self.digest(raw), self.blob(raw), len(raw)),
+                                 (original["sha256"], original["git_blob_sha1"], original["bytes"]))
+                originals[relative] = raw
+        return originals
+
     def copy_file(self, origin, relative):
         target = self.root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(origin / relative, target)
+        if relative in self.original_documents:
+            # These existing packet tests exercise the original immutable
+            # receipts; translation provenance has its own focused tests.
+            target.write_bytes(self.original_documents[relative])
+        else:
+            shutil.copyfile(origin / relative, target)
 
     @staticmethod
     def digest(raw):

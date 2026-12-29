@@ -2,7 +2,7 @@
 
 ## Current canonical follow-through
 
-[W20Charge](../../../reports/W20Charge.md) 和 [EvenPeriodAffineReset](../../../reports/EvenPeriodAffineReset.md) are now registered 和 verified by the [canonical receipt](../../../reports/research/W20ChargeSupport/verification.json). Both saved Core 和 PhaseCharge are byte-identical to the active canonical counterparts. The generic reset retains its original attribution; the consumer reuses it without a new temporal theorem.
+[W20Charge](../../../reports/W20Charge.md) and [EvenPeriodAffineReset](../../../reports/EvenPeriodAffineReset.md) are now registered and verified by the [canonical receipt](../../../reports/research/W20ChargeSupport/verification.json). Both saved Core and PhaseCharge are byte-identical to the active canonical counterparts. The generic reset retains its original attribution; the consumer reuses it without a new temporal theorem.
 
 The archived `.lean.txt` inputs remain outside active module registration. Their development stages are preserved below; use the canonical links for current proof status.
 

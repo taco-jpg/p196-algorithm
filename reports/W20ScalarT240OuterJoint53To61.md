@@ -1,6 +1,6 @@
 # Original cap joint second/third support from phase53 to61
 
-Status: LEAN-VERIFIED. The [original receipt](research/W20ScalarT240OuterJoint53To61/verification.json) records two fresh replays and three endpoint audits; the [integration receipt](research/W20ScalarT240OuterJoint53To61/integration-verification.json) records two accepted-key reuses, zero fresh repeats and the same three audits. The package is included in the pinned main snapshot `1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86`. The separately published [end-head intake binding](../docs/audit/end_head_intake_binding.json) retains the original acceptance 和 completed source reconciliation; it is an additional evidence lineage for the same three endpoints.
+Status: LEAN-VERIFIED. The [original receipt](research/W20ScalarT240OuterJoint53To61/verification.json) records two fresh replays and three endpoint audits; the [integration receipt](research/W20ScalarT240OuterJoint53To61/integration-verification.json) records two accepted-key reuses, zero fresh repeats and the same three audits. The package is included in the pinned main snapshot `1ee8e0cb5c5fd0f4b6820926bdc62013a71bba86`. The separately published [end-head intake binding](../docs/audit/end_head_intake_binding.json) retains the original acceptance and completed source reconciliation; it is an additional evidence lineage for the same three endpoints.
 
 Historical publication observation, retained: Status: LEAN-VERIFIED by the original eae1efde canonical receipt; publication reconciliation pending.
 

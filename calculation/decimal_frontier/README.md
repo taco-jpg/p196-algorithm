@@ -1,7 +1,7 @@
 # decimal_frontier — base-10 certificate searches (2026-10-27)
 
 This folder holds the code and write-ups behind
-[reports/REPORT_DECIMAL_FRONTIER.md](../../reports/REPORT_DECIMAL_FRONTIER.md). All of it is computation or paper
+[the decimal band frontier report](../../reports/overview/decimal-band-frontier-2026-10-27.md). All of it is computation or paper
 argument; none of it is a Lean result. It contains no decimal certificate.
 
 | folder | contents | main write-up |

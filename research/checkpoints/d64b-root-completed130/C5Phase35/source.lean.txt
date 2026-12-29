@@ -1,0 +1,254 @@
+import P196.N228ClosingPrefix85.Phase43Prefix668Phase37Sources
+
+namespace N228ClosingPrefix85.C5Earlier34To36
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+set_option synthInstance.maxSize 4096
+
+def prefix34 (a b t : Nat) : Nat × Nat :=
+  ((a+1)%10+1+(a+(b+t)/10)/10,
+   (b+(a+1)/10)%10+(a+(b+t)/10)%10)
+
+def prefix35 (u v r : Nat) : Nat × Nat :=
+  (u%10+(u+(v+r)/10)%10,
+   (v+u/10)%10+(v+r)%10)
+
+def chain34_36 (a b t r s : Nat) : Nat × Nat :=
+  let p := prefix34 a b t
+  let q := prefix35 p.1 p.2 r
+  C5Earlier37To38.prefix36 q.1 q.2 s
+
+def targetSecond (z : Nat) : Prop := z=6 ∨ z=7 ∨ z=8 ∨ z=9
+instance (z : Nat) : Decidable (targetSecond z) := by
+  unfold targetSecond
+  infer_instance
+
+/-- The first alternative also retains the actual phase34 and35 tail ports.
+The second alternative contains the two distinct phase35 second cells5 and6. -/
+def threeSources (a b t u v r x y z : Nat) : Prop :=
+  (u=2 ∧ v=10 ∧ r=1 ∧ x=5 ∧ y=1 ∧ z=6 ∧ a=0 ∧ b=9 ∧ t=1) ∨
+  (u=7 ∧ (v=5 ∨ v=6) ∧ x=14 ∧ 10≤y ∧ y≤13 ∧ z=y-4)
+instance (a b t u v r x y z : Nat) :
+    Decidable (threeSources a b t u v r x y z) := by
+  unfold threeSources
+  infer_instance
+
+/-- Only the first two coefficients at each stage are used. The three tail
+carries remain separate until the full-word proof supplies their actual values. -/
+theorem phase34_to36_three_sources
+    (a b t r s z : Nat) (ha : a≤18) (hb : b≤18)
+    (ht : t≤1) (hr : r≤1) (hs : s≤1)
+    (hg : let p := prefix34 a b t; (p.1+(p.2+r)/10)/10=0)
+    (he : chain34_36 a b t r s=(8,z))
+    (hz : targetSecond z) :
+    let p := prefix34 a b t
+    let q := prefix35 p.1 p.2 r
+    threeSources a b t p.1 p.2 r q.1 q.2 z := by
+  have hf : ∀ a b : Fin 19, ∀ t r s : Fin 2,
+      let p := prefix34 a.val b.val t.val
+      let q := prefix35 p.1 p.2 r.val
+      let w := C5Earlier37To38.prefix36 q.1 q.2 s.val
+      (p.1+(p.2+r.val)/10)/10=0 →
+      w.1=8 → targetSecond w.2 →
+      threeSources a.val b.val t.val p.1 p.2 r.val q.1 q.2 w.2 := by
+    decide +kernel
+  have result := hf ⟨a,by omega⟩ ⟨b,by omega⟩
+    ⟨t,by omega⟩ ⟨r,by omega⟩ ⟨s,by omega⟩ hg
+    (by change (chain34_36 a b t r s).1=8; simp only [he])
+    (by change targetSecond (chain34_36 a b t r s).2; simpa only [he] using hz)
+  change threeSources a b t (prefix34 a b t).1 (prefix34 a b t).2 r
+    (prefix35 (prefix34 a b t).1 (prefix34 a b t).2 r).1
+    (prefix35 (prefix34 a b t).1 (prefix34 a b t).2 r).2
+    (chain34_36 a b t r s).2 at result
+  simpa only [he] using result
+
+#print axioms phase34_to36_three_sources
+#check "D64B_C5_EARLIER34TO36_SCALAR01_COMPLETE"
+end N228ClosingPrefix85.C5Earlier34To36
+
+namespace N228ClosingPrefix85
+open N152CarrySeparation NeutralRunInverse TerminalPrefixProduct
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.RenewalPrefixBarrier
+open N76LiteralBridge
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+set_option synthInstance.maxSize 4096
+
+def closing34Earlier668 : LiteralBridge.Frame :=
+  ⟨1,1,0,[0],[1],[],true,true,[1],[2],[],true,true,[],[5]⟩
+def closing35Earlier668 : LiteralBridge.Frame :=
+  ⟨0,0,0,[5],[],[5],true,true,[6],[],[5],false,true,[],[10]⟩
+private theorem table34Earlier668 : tableFrame 34=closing34Earlier668 := rfl
+private theorem table35Earlier668 : tableFrame 35=closing35Earlier668 := rfl
+private theorem table36Earlier668B : tableFrame 36=closing36Earlier668 := rfl
+
+private theorem earlier34_two_prefix
+    (f : LiteralBridge.Frame) (a b x y : Nat) (F G : List Nat)
+    (ht : f.targetLeft=[])
+    (h : Accept f (a::b::F) (x::y::G)) :
+    prefixFrame f [a,b] (exitCarry F.reverse f.highIn)=[x,y] := by
+  have hp := take_window_prefix f [a,b] F
+  have hw := h.2.2.1
+  change frameWindow f ([a,b]++F)=f.targetLeft++(x::y::G)++f.targetRight at hw
+  rw [hw] at hp
+  simpa [ht] using hp.symm
+
+theorem phases34_35_36_three_sources_full
+    (A B C F : List Nat) (z : Nat)
+    (h34 : Accept closing34Earlier668 A B)
+    (h35 : Accept closing35Earlier668 B C)
+    (h36 : Accept closing36Earlier668 C (8::z::F))
+    (hz : C5Earlier34To36.targetSecond z) :
+    ∃ a b u v x y G H I,
+      bounded G ∧ bounded H ∧ bounded I ∧
+      A=a::b::G ∧ B=u::v::H ∧ C=x::y::I ∧
+      C5Earlier34To36.threeSources
+        a b (exitCarry G.reverse 1) u v (exitCarry H.reverse 0) x y z := by
+  have hn34 := accepted_length closing34Earlier668 A B (by decide) h34
+  have hn35 := accepted_length closing35Earlier668 B C (by decide) h35
+  have hn36 := accepted_length closing36Earlier668 C (8::z::F) (by decide) h36
+  have hnC : 2≤C.length := by
+    simp only [List.length_cons] at hn36
+    omega
+  have hnB : 2≤B.length := by omega
+  have hnA : 2≤A.length := by omega
+  obtain ⟨a,b,G,rfl⟩ : ∃ a b G, A=a::b::G := by
+    cases A with
+    | nil => simp at hnA
+    | cons a A =>
+      cases A with
+      | nil => simp at hnA
+      | cons b G => exact ⟨a,b,G,rfl⟩
+  obtain ⟨u,v,H,rfl⟩ : ∃ u v H, B=u::v::H := by
+    cases B with
+    | nil => simp at hnB
+    | cons u B =>
+      cases B with
+      | nil => simp at hnB
+      | cons v H => exact ⟨u,v,H,rfl⟩
+  obtain ⟨x,y,I,rfl⟩ : ∃ x y I, C=x::y::I := by
+    cases C with
+    | nil => simp at hnC
+    | cons x C =>
+      cases C with
+      | nil => simp at hnC
+      | cons y I => exact ⟨x,y,I,rfl⟩
+  have ha : a≤18 := h34.1 a (by simp)
+  have hb : b≤18 := h34.1 b (by simp)
+  have hx : x≤18 := h36.1 x (by simp)
+  have hy : y≤18 := h36.1 y (by simp)
+  have bG : bounded G := fun n hn => h34.1 n (by simp [hn])
+  have bH : bounded H := fun n hn => h35.1 n (by simp [hn])
+  have bI : bounded I := fun n hn => h36.1 n (by simp [hn])
+  have ht : exitCarry G.reverse 1≤1 :=
+    exit_bound _ 1 (by decide) (fun n hn => bG n (List.mem_reverse.mp hn))
+  have hr : exitCarry H.reverse 0≤1 :=
+    exit_bound _ 0 (by decide) (fun n hn => bH n (List.mem_reverse.mp hn))
+  have hs : exitCarry I.reverse 1≤1 :=
+    exit_bound _ 1 (by decide) (fun n hn => bI n (List.mem_reverse.mp hn))
+  have q34 : (a+(b+exitCarry G.reverse 1)/10)/10=0 ∨
+      (a+(b+exitCarry G.reverse 1)/10)/10=1 := by omega
+  have hp34 := earlier34_two_prefix closing34Earlier668 a b u v G H rfl h34
+  have e34 : C5Earlier34To36.prefix34 a b (exitCarry G.reverse 1)=(u,v) := by
+    have eqn :
+        [(a+1)%10+1+(a+(b+exitCarry G.reverse 1)/10)/10,
+         (b+(a+1)/10)%10+(a+(b+exitCarry G.reverse 1)/10)%10]=[u,v] := by
+      rcases q34 with q34|q34
+      all_goals simpa [prefixFrame,closing34Earlier668,digits,exitCarry,q34,Nat.add_assoc]
+        using hp34
+    simp only [List.cons.injEq] at eqn
+    exact Prod.ext eqn.1 eqn.2.1
+  have hp35 := earlier34_two_prefix closing35Earlier668 u v x y H I rfl h35
+  have e35 : C5Earlier34To36.prefix35 u v (exitCarry H.reverse 0)=(x,y) := by
+    have eqn :
+        [u%10+(u+(v+exitCarry H.reverse 0)/10)%10,
+         (v+u/10)%10+(v+exitCarry H.reverse 0)%10]=[x,y] := by
+      simpa [prefixFrame,closing35Earlier668,digits,exitCarry] using hp35
+    simp only [List.cons.injEq] at eqn
+    exact Prod.ext eqn.1 eqn.2.1
+  have q36 : (x+(y+exitCarry I.reverse 1)/10)/10=0 ∨
+      (x+(y+exitCarry I.reverse 1)/10)/10=1 := by omega
+  have hp36 := earlier34_two_prefix closing36Earlier668 x y 8 z I F rfl h36
+  have e36 : C5Earlier37To38.prefix36 x y (exitCarry I.reverse 1)=(8,z) := by
+    have eqn :
+        [x%10+3+(x+(y+exitCarry I.reverse 1)/10)/10,
+         (y+x/10)%10+(x+(y+exitCarry I.reverse 1)/10)%10]=[8,z] := by
+      rcases q36 with q36|q36
+      all_goals simpa [prefixFrame,closing36Earlier668,digits,exitCarry,q36,Nat.add_assoc]
+        using hp36
+    simp only [List.cons.injEq] at eqn
+    exact Prod.ext eqn.1 eqn.2.1
+  have hhigh : exitCarry (u::v::H).reverse 0=0 := by
+    have hg := h35.2.1
+    change (if exitCarry (u::v::H).reverse 0=0 then true else false)=true at hg
+    by_cases he : exitCarry (u::v::H).reverse 0=0
+    · exact he
+    · rw [if_neg he] at hg
+      cases hg
+  have hg : (u+(v+exitCarry H.reverse 0)/10)/10=0 := by
+    simpa only [high_cons] using hhigh
+  have hc : C5Earlier34To36.chain34_36 a b
+      (exitCarry G.reverse 1) (exitCarry H.reverse 0) (exitCarry I.reverse 1)=(8,z) := by
+    simpa only [C5Earlier34To36.chain34_36,e34,e35] using e36
+  have rows := C5Earlier34To36.phase34_to36_three_sources a b
+    (exitCarry G.reverse 1) (exitCarry H.reverse 0) (exitCarry I.reverse 1) z
+    ha hb ht hr hs (by simpa only [e34] using hg) hc hz
+  simp only [e34,e35] at rows
+  exact ⟨a,b,u,v,x,y,G,H,I,bG,bH,bI,rfl,rfl,rfl,rows⟩
+
+/-- Same original sequence and independent lap. The phase35 source is one
+of2,10 or7,5 or7,6; all retained carry facts refer to its actual remainders. -/
+theorem first228_phase43_prefix668_phase35_three_sources
+    (Q : Nat → List Nat) (h : N228Construction.First228 Q)
+    (k : Fin 3) (T : List Nat)
+    (h43 : Q ((76*k.val+195)%228)=6::6::8::T) :
+    ∃ z a b u v x y G H I F,
+      bounded G ∧ bounded H ∧ bounded I ∧ bounded F ∧
+      Q ((76*k.val+186)%228)=a::b::G ∧
+      Q ((76*k.val+187)%228)=u::v::H ∧
+      Q ((76*k.val+188)%228)=x::y::I ∧
+      Q ((76*k.val+189)%228)=8::z::F ∧
+      C5Earlier34To36.threeSources
+        a b (exitCarry G.reverse 1) u v (exitCarry H.reverse 0) x y z := by
+  obtain ⟨z,i,j,l,F,J,bF,bJ,h37,h39,hFne,hz,hFhi,hhead⟩ :=
+    first228_phase43_prefix668_phase37_four_heads Q h k T h43
+  let s : Nat := (76*k.val+186)%228
+  have hk : k.val<3 := k.isLt
+  have hs : s<228 := Nat.mod_lt _ (by decide)
+  have hs1 : s+1<228 := by dsimp [s]; omega
+  have hs2 : s+2<228 := by dsimp [s]; omega
+  have hs3 : s+3<228 := by dsimp [s]; omega
+  have hm0 : s%76=34 := by dsimp [s]; omega
+  have hm1 : (s+1)%76=35 := by dsimp [s]; omega
+  have hm2 : (s+2)%76=36 := by dsimp [s]; omega
+  have hn1 : s+1+1=s+2 := by omega
+  have hn2 : s+2+1=s+3 := by omega
+  have hr1 : (76*k.val+187)%228=s+1 := by dsimp [s]; omega
+  have hr2 : (76*k.val+188)%228=s+2 := by dsimp [s]; omega
+  have hr3 : (76*k.val+189)%228=s+3 := by dsimp [s]; omega
+  have literal := (literal_first228_iff_original Q).mpr h
+  have h34 : Accept closing34Earlier668 (Q s) (Q (s+1)) := by
+    simpa only [hm0,table34Earlier668,Nat.mod_eq_of_lt hs,Nat.mod_eq_of_lt hs1]
+      using literal s hs
+  have h35 : Accept closing35Earlier668 (Q (s+1)) (Q (s+2)) := by
+    simpa only [hm1,table35Earlier668,hn1,Nat.mod_eq_of_lt hs1,Nat.mod_eq_of_lt hs2]
+      using literal (s+1) hs1
+  have h36 : Accept closing36Earlier668 (Q (s+2)) (Q (s+3)) := by
+    simpa only [hm2,table36Earlier668B,hn2,Nat.mod_eq_of_lt hs2,Nat.mod_eq_of_lt hs3]
+      using literal (s+2) hs2
+  have h37' : Q (s+3)=8::z::F := by simpa only [hr3] using h37
+  rw [h37'] at h36
+  obtain ⟨a,b,u,v,x,y,G,H,I,bG,bH,bI,h34word,h35word,h36word,rows⟩ :=
+    phases34_35_36_three_sources_full (Q s) (Q (s+1)) (Q (s+2))
+      F z h34 h35 h36 hz
+  refine ⟨z,a,b,u,v,x,y,G,H,I,F,bG,bH,bI,bF,h34word,?_,?_,h37,rows⟩
+  · simpa only [hr1] using h35word
+  · simpa only [hr2] using h36word
+
+#print axioms phases34_35_36_three_sources_full
+#print axioms first228_phase43_prefix668_phase35_three_sources
+#check "D64B_C5_EARLIER34TO36_ORIGINAL_Q01_COMPLETE"
+end N228ClosingPrefix85
