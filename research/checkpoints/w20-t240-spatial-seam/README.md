@@ -1,6 +1,8 @@
-# A synchronized spatial path for the W20/scalar 240-step cap
+# Synchronized W20 and rec0 profiles in ordinary decimal orbits
 
 **Checked conditional correspondence.** This research checkpoint is outside the active Lake library. The reference is main `24312e308a8bac32b6d3105f1531c98e688690c3`. No witness, exclusion, 196 entry or P196 verdict is claimed.
+
+**Review guide.** The original W20 criterion and the arbitrary-centre rec0 criterion have distinct hypotheses. The [all-time reconstruction](W20Spatial/OrbitRead.lean.in), [shorter rec0 cutoff](W20Spatial/RecLimit.lean.in), [simultaneous residue preservation](W20Spatial/Representative.lean.in), [finite stream comparison](W20Spatial/Window.lean.in) and [finite comparison to 196](W20Spatial/Probe.lean.in) are the main downstream results. The [evidence summary](evidence/verified.log) maps all 29 modules to their 108 imported endpoint audits. Each source is stored with the final .in suffix to keep the checkpoint outside the active library.
 
 A column is a function of all 240 times. At time i its source is x(i) and its target is x((i+1) mod 240) in that very same column. A cut carries one port per time. Each port holds both directional carry bits and one digit. On an odd edge the digit is zero. At stationary overflow it is the preceding reflected high digit. On a moving edge the previous target coefficient d and high digit h must satisfy h+b=d, where b is the next normalized low digit, including the terminal scalar. This equation rejects an impossible negative difference. It also avoids guessing separate output words for successive times.
 
@@ -254,6 +256,22 @@ done
 
 Successful receipts ae01/ae02/[ae03](evidence/attempts/ae03/output.log) and af01/af02/[af03](evidence/attempts/af03/output.log) add eight complete endpoint audits, for 105 with the same three standard axioms.
 
-## Pending comparison with a finite segment of 196
+## Testing a finite segment of the actual 196 orbit
 
-Probe is an unverified candidate. It asks for a single complete cycle meeting prescribed congruences at every sampled time. The first ag01 command ended with signal 9 after 192 seconds. An attempt ag04 to limit memory via the advertised Lean -M option failed on the unsupported max_memory setting. The current source and the unsuccessful versions are preserved. The evidence consistency script is pending the last receipts. No 196 comparison or exclusion is claimed at this checkpoint.
+[Probe](W20Spatial/Probe.lean.in) proves `seek_stream_iff`. For any Boolean predicate on the growing low residue stream from one supplied cycle, the existence question is equivalent to a search over half-centres of length at most 24704^60 + m. The same candidate passes the original trial and all tests on the resulting stream. The stream's first index r denotes reserve r+1.
+
+For q ≥ 1, `probe196_iff` says that `probe196 m q t k = true` iff **one** complete InnerCycle F satisfies the following condition at every n < k. The nth ordinary iterate of seed(F,q) and the (t+n)th ordinary iterate of 196 are congruent modulo 10^P(q,n,m). A negative test would exclude exact entry at time t into that phase-zero seed family at reserve q. A positive test establishes only the sampled congruences. No full search is evaluated, no entry is proved or excluded here, and no P196 verdict follows.
+
+After Window, use the same rec0 import paths. The checked build used a data-size limit and the receipt records the exact command.
+
+```sh
+prlimit --data=1400000000 -- lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/Probe.olean" W20Spatial/Probe.lean &&
+"$LEAN4CHECKER" W20Spatial.Probe &&
+lean -j1 -DwarningAsError=true AuditProbe.lean || exit 1
+```
+
+Successful receipts are ag07/ag08/[ag09](evidence/attempts/ag09/output.log). The original ag01 command ended with signal 9 after 192 seconds and no diagnostic. The revised source puts the symbolic argument last in the large sum, avoiding an unwanted reduction. An attempted command ag04 stopped on the unrecognized max_memory option. Both failed inputs and outputs are preserved. No failed source enters the accepted import graph.
+
+## Evidence consistency
+
+From this checkpoint root run `python3 verify_evidence.py` to check successful source and output hashes, matching object hashes across the three stages, failed inputs, the number of type checks, and the exact public theorem names in the imported axiom reports. To also compare the original local objects, pass their build directory. The recorded invocation was `python3 verify_evidence.py ../build` from the materialized source folder. [The full receipt check](evidence/verified.log) reports 29 sets of successful receipts, 108 public theorem audits, 19 retained failed inputs and one interrupted job without a receipt. The axiom union is Classical.choice, Quot.sound and propext. This checks recorded evidence only. The compiler and official replay commands above provide independent reproduction.

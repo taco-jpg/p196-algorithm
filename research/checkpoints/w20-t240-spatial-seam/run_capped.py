@@ -11,12 +11,12 @@ base.mkdir(parents=True)
 def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 if op=='build':
-    cmd=['lean','-M','1400','-j1','-DwarningAsError=true','-o',str(obj),str(source)]
+    cmd=['prlimit','--data=1400000000','--','lean','-j1','-DwarningAsError=true','-o',str(obj),str(source)]
 elif op=='replay':
     cmd=[os.environ.get('LEAN4CHECKER',os.environ['WORK']+'/../decimal-relative/.work/lean4checker/.lake/build/bin/lean4checker'),'W20Spatial.'+module]
 elif op=='audit':
     source=Path('Audit'+module+'.lean')
-    cmd=['lean','-M','1400','-j1','-DwarningAsError=true',str(source)]
+    cmd=['lean','-j1','-DwarningAsError=true',str(source)]
 else:
     raise ValueError(op)
 import fcntl
@@ -25,7 +25,7 @@ with lock_path.open('a') as lock:
     queued=time.monotonic()
     fcntl.flock(lock,fcntl.LOCK_EX)
     start=time.monotonic()
-    r=subprocess.run(['timeout','65',*cmd],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    r=subprocess.run(['timeout','35',*cmd],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
 dt=time.monotonic()-start
 (base/'output.log').write_bytes(r.stdout)
 if r.returncode:
