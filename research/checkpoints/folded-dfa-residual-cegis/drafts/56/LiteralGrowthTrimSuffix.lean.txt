@@ -1,0 +1,74 @@
+import LiteralGrowthTrimPalette
+namespace Fusion196.LiteralGrowthTrimSuffix
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedTrimLedger
+open Fusion196.LiteralNormalizedTrimCriterion Fusion196.LiteralGrowthTrimPalette
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact finite regular-prefix characterization, including
+k=0 and the full length of the left cap. -/
+theorem paletteCount_ge_iff (x k : Nat) (r : List Nat) :
+    k≤paletteCount x r ↔ k≤r.length ∧ ∀ a∈r.take k,Palette x a := by
+  induction k generalizing r with
+  | zero => simp
+  | succ k ih =>
+    cases r with
+    | nil => simp [paletteCount]
+    | cons a r =>
+      by_cases h : a=x∨a=marker x
+      · have hp : Palette x a := h
+        have hn := ih r
+        simp [paletteCount,h,Palette,List.take_succ_cons,Nat.add_comm]
+        rw [show k+1≤1+paletteCount x r ↔ k≤paletteCount x r by omega]
+        simpa [Palette] using hn
+      · have hp : ¬Palette x a := h
+        simp [paletteCount,h,hp,List.take_succ_cons,Palette]
+
+theorem paletteCount_bound (x : Nat) (r : List Nat) : paletteCount x r≤r.length :=
+  ((paletteCount_ge_iff x (paletteCount x r) r).mp (by omega)).1
+
+/-- Original growth trim≥k iff the last k literal cap coefficients
+exist and lie in the phase's two-letter regular alphabet. This
+holds at arbitrary k, not just first and second outputs. -/
+theorem growth_trim_ge_iff (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1) (k : Nat) :
+    k≤leftTrim C ↔ k≤C.left.length ∧
+      ∀ a∈C.left.reverse.take k,Palette C.symbol a := by
+  rw [growth_trim_palette_exact C hp hs hg,paletteCount_ge_iff,List.length_reverse]
+
+theorem growth_trim_left_length (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1) :
+    (normAdvance C).left.length=C.left.length+1-paletteCount C.symbol C.left.reverse := by
+  have hb := left_trim_balance C hp hs
+  rw [growth_trim_palette_exact C hp hs hg] at hb
+  omega
+
+/-- The original root prevents an entire growth step deleting all
+left output coefficients, even if the entire source cap belongs
+to the palette. This includes an empty source left cap. -/
+theorem growth_left_nonempty (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1) :
+    0<(normAdvance C).left.length := by
+  rw [growth_trim_left_length C hp hs hg]
+  have hb := paletteCount_bound C.symbol C.left.reverse
+  rw [List.length_reverse] at hb
+  omega
+
+theorem canonical_left_nonempty_preserved (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hc : CanonicalCore C) (hn : 0<C.left.length) :
+    0<(normAdvance C).left.length := by
+  have hbit := sample_overflow_bit C hp
+  by_cases hg : sampleOverflow C=0
+  · have hmono := canonical_flat_never_shrinks C hp hs hc hg
+    omega
+  · exact growth_left_nonempty C hp hs (by omega)
+
+#print axioms paletteCount_ge_iff
+#print axioms paletteCount_bound
+#print axioms growth_trim_ge_iff
+#print axioms growth_trim_left_length
+#print axioms growth_left_nonempty
+#print axioms canonical_left_nonempty_preserved
+end Fusion196.LiteralGrowthTrimSuffix

@@ -1,0 +1,122 @@
+import LiteralNormalizedTrimCriterion
+namespace Fusion196.LiteralGrowthTrimPalette
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedTrimLedger
+open Fusion196.LiteralNormalizedTrimEndpoints
+set_option autoImplicit false
+set_option Elab.async false
+
+def marker (x : Nat) : Nat := if x=6 then 15 else 3
+
+def Palette (x a : Nat) : Prop := a=x∨a=marker x
+
+def paletteCount (x : Nat) : List Nat→Nat
+  | []=>0
+  | a::as=>if a=x∨a=marker x then 1+paletteCount x as else 0
+
+theorem palette_high_reset (x q b : Nat) (hx : x=6∨x=12)
+    (hq : Palette x q) (hb : b≤1) : (q+b)/10=q/10 := by
+  rcases hx with rfl|rfl <;> rcases hq with rfl|hq <;>
+    simp [marker] at * <;> omega
+
+/-- For a growth pair with source q in the phase palette, the
+new stable output occurs iff the immediately preceding source
+letter also belongs to that palette. This is independent of the
+incoming bit at that earlier letter. -/
+theorem growth_predecessor_residue (x q a l : Nat)
+    (hx : x=6∨x=12) (hq : Palette x q) (ha : a≤18) (hl : l≤1) :
+    (q+(a+l)/10)%10+(a+q/10)%10=toggleSix x ↔ Palette x a := by
+  have hb : (a+l)/10≤1 := by omega
+  have hc : (a+l)/10=0∨(a+l)/10=1 := by omega
+  rcases hx with rfl|rfl
+  · change q=6∨q=15 at hq
+    rcases hq with rfl|rfl <;> rcases hc with h0|h0 <;> simp [Palette,marker,toggleSix,h0] <;> omega
+  · change q=12∨q=3 at hq
+    rcases hq with rfl|rfl <;> rcases hc with h0|h0 <;> simp [Palette,marker,toggleSix,h0] <;> omega
+
+theorem growth_root_not_palette (x q b : Nat) (hx : x=6∨x=12)
+    (hq : Palette x q) : emit (initial 1) q b≠toggleSix x := by
+  rcases hx with rfl|rfl
+  · change q=6∨q=15 at hq
+    rcases hq with rfl|rfl <;> simp [emit,initial,toggleSix]
+  · change q=12∨q=3 at hq
+    rcases hq with rfl|rfl <;> simp [emit,initial,toggleSix]
+
+theorem growth_emit_prev_palette (x q a : Nat) {u v t : State}
+    (hx : x=6∨x=12) (hq : Palette x q)
+    (ha : Transition u a v) (hqt : Transition v q t)
+    (hg : u.overflow=1) (hl : u.low≤1) :
+    emit v q t.high=toggleSix x ↔ Palette x a := by
+  have hb := hqt.2.2.1
+  have hh := hqt.2.2.2.1
+  have hvhi : v.high=q/10 := hh.symm.trans (palette_high_reset x q t.high hx hq hb)
+  have hv : v=nextState u a (q/10) := by rw [←hvhi]; exact ha.2.2.2.2
+  have he : emit v q t.high=(q+(a+u.low)/10)%10+(a+q/10)%10 := by
+    rw [hv]
+    simp [emit,nextState,hg]
+    rw [←Int.natCast_add]
+    rfl
+  rw [he]
+  exact growth_predecessor_residue x q a u.low hx hq ha.1 hl
+
+/-- Exact original growth segment trim count. Read p in reverse:
+source ends in q from the palette, and the stable output suffix
+has exactly as many letters as the longest palette suffix of p.
+If all of p is in the palette, the physical root delay is 1 and
+its output is never stable, so there is no off-by-one exception. -/
+theorem original_growth_segment_trim (x : Nat) (hx : x=6∨x=12)
+    (r : List Nat) {q : Nat} {ys : List Nat} {t : State}
+    (hq : Palette x q)
+    (h : Segment (initial 1) (r.reverse++[q]) ys t) :
+    (stripHead (toggleSix x) ys.reverse).1=paletteCount x r := by
+  induction r generalizing q ys t with
+  | nil =>
+    simp only [List.reverse_nil,List.nil_append] at h
+    cases h with
+    | cons hq' ht =>
+      cases ht
+      have hn := growth_root_not_palette x q t.high hx hq
+      simp [stripHead,paletteCount,hn]
+  | cons a r ih =>
+    have hh : (a::r).reverse++[q]=(r.reverse++[a])++[q] := by simp
+    rw [hh] at h
+    obtain ⟨v,ws,hpre,hq',hout⟩ := segment_snoc h
+    obtain ⟨u,zs,hu,ha,hws⟩ := segment_snoc hpre
+    have hg := segment_overflow_same hu
+    change u.overflow=1 at hg
+    have hl := segment_end_low_bit hu (by simp [initial])
+    have he := growth_emit_prev_palette x q a hx hq ha hq' hg hl
+    rw [hout,List.reverse_append]
+    simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append]
+    by_cases hpal : Palette x a
+    · have he' := he.mpr hpal
+      have hrec := ih hpal hpre
+      have hpal' : a=x∨a=marker x := hpal
+      simp [stripHead,he',paletteCount,hpal',hrec,Nat.add_comm]
+    · have hn : emit v q t.high≠toggleSix x := fun h=>hpal (he.mp h)
+      have hpal' : ¬(a=x∨a=marker x) := hpal
+      simp [stripHead,hn,paletteCount,hpal']
+
+/-- Parameter-uniform exact growth trim count on the literal original
+left cap: last palette {6,15} for phase6, {12,3} for phase12.
+No canonical assumption is needed for this formula. -/
+theorem growth_trim_palette_exact (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1) :
+    leftTrim C=paletteCount C.symbol C.left.reverse := by
+  have h := (advance_port_segments C hp hs).1
+  rw [hg] at h
+  unfold leftTrim
+  rw [(advance_cert C hp hs).toggle]
+  have h' : Segment (initial 1) (C.left.reverse.reverse++[C.symbol]) (advance C).left
+    (stablePort 1 C.symbol) := by simpa using h
+  exact original_growth_segment_trim C.symbol hs C.left.reverse (Or.inl rfl) h'
+
+#print axioms palette_high_reset
+#print axioms growth_predecessor_residue
+#print axioms growth_root_not_palette
+#print axioms growth_emit_prev_palette
+#print axioms original_growth_segment_trim
+#print axioms growth_trim_palette_exact
+end Fusion196.LiteralGrowthTrimPalette
