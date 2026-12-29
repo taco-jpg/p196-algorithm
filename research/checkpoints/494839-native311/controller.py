@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Two specifically authorized new sources; accepted providers are restored only."""
+"""Six specifically authorized uninvoked sources; accepted providers are restored only."""
 import base64, gzip, hashlib, json, os, re, resource, shutil, signal
 import subprocess, sys, tarfile, time, traceback, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 REPO="taco-jpg/p196-algorithm"
 BRANCH="research/494839-cp126-source-progress"
 WORKFLOW="research-494839-native311-once.yml"
-TARGETS=["634c5c9e5b30ac0863d6af9372a0c4ec5da92fe5","764db3529a6b1a400e04d1976fa44234df9b57b7"]
+TARGETS=["764db3529a6b1a400e04d1976fa44234df9b57b7","eb33de0b90e8e78af90ee5450f76d1064080c17d","c5b4a5ada44ac338514591646e90fb1f61d10cab","10f7a533f658765ff1433c43c7b752c58783f7bb","bdb615499dc9ccfcc5eb265288f3c3f0f2ebc348","bb1b2bf3e552d82c8452b069baa76f74b007079c"]
 HERE=Path(__file__).resolve().parent
 OUT=Path(os.environ["RUNNER_TEMP"])/"p196-native311-originals"
 OUT.mkdir(parents=True,exist_ok=False)
@@ -61,7 +61,7 @@ def guard(raw,activation):
     require(activation.get("target_git_blobs")==TARGETS,"Activation targets")
     require(activation.get("manifest_sha256")==sha(raw),"Activation manifest")
     require(activation.get("root_authorized_original") is True,"Root activation")
-    require(activation.get("status")=="ROOT_ACTIVATE_TWO_NEW_SOURCES","Inactive")
+    require(activation.get("status")=="ROOT_ACTIVATE_SIX_UNINVOKED_SOURCES","Inactive")
     head=git("rev-parse","HEAD")
     require(head==os.environ["GITHUB_SHA"],"Checkout identity")
     require(git("show","-s","--format=%P",head).split()==[activation["expected_plan_parent"]],"Parent")
@@ -69,26 +69,27 @@ def guard(raw,activation):
     changed=git("diff-tree","--no-commit-id","--name-only","-r",head).splitlines()
     require(changed==[str((HERE/"ACTIVATE.json").relative_to(root))],"Only activation may change")
     runs=api(API+"/actions/workflows/"+WORKFLOW+"/runs?branch="+urllib.parse.quote(BRANCH,safe="")+"&per_page=100")
-    previous_id=52448870767
-    require(activation.get("previous_preentry_failure_run")==previous_id,"Frozen pre-entry failure")
-    require(runs.get("total_count")==2,"Unexpected prior/concurrent run")
-    require({x["id"] for x in runs["workflow_runs"]}=={previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
+    previous_id=52449393743
+    require(activation.get("previous_original_run")==previous_id,"Frozen previous original")
+    require(runs.get("total_count")==3,"Unexpected prior/concurrent run")
+    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
     previous=api(API+"/actions/runs/"+str(previous_id))
     require(previous["status"]=="completed" and previous["conclusion"]=="failure" and previous["run_attempt"]==1,"Previous run terminal failure")
-    require(previous["head_sha"]=="2bc4d1965d6d77ba692cac3b6723951c1fcc5555","Previous source identity")
-    with request(API+"/actions/jobs/162249781032/logs",True) as stream: previous_log=stream.read(100000)
-    require(blobsha(previous_log)=="1fa41ad972a37c915177054577f197f2a1c426b6","Previous original log identity")
-    failure_pin={"git_blob":"54a2f2aabb6cf42e5c425a7a74abe17a83a6e790","bytes":183,
-        "sha256":"5ec8966a580d0ff1b6818e677a50545e62d6fd6c98798035a905b6f4a0c905ce"}
-    failure_raw=get_blob(failure_pin)
-    failure=json.loads(failure_raw)
-    require(failure["consumed_sources"]==[] and failure["error_type"]=="AttributeError","Previous zero-consumption evidence")
+    require(previous["head_sha"]=="aa52ff686c5ff9be411366f6a9c3f737e3e99060","Previous source identity")
+    with request(API+"/actions/jobs/162251496110/logs",True) as stream: previous_log=stream.read(100000)
+    require(blobsha(previous_log)=="f622f4912b3e9635bc305cd5d37a8110bfecdf9b","Previous original log identity")
     import zlib
     records=[json.loads(line.split("P196_CLOUD_CHUNK ",1)[1]) for line in previous_log.decode("utf-8").splitlines() if "P196_CLOUD_CHUNK " in line]
-    failure_chunks=[r for r in records if r["path"]=="CONTROLLER_FAILURE.json"]
-    require(len(failure_chunks)==1 and failure_chunks[0]["index"]==0,"Original failure record")
-    require(zlib.decompress(base64.b64decode(failure_chunks[0]["data"],validate=True))==failure_raw,"Original failure provenance")
-    (OUT/"PREVIOUS_PREENTRY_FAILURE.json").write_bytes(failure_raw)
+    chunks=[r for r in records if r["path"]=="BATCH_RECEIPT.json"]
+    require(len(chunks)==1 and chunks[0]["index"]==0,"Original batch record")
+    batch_raw=zlib.decompress(base64.b64decode(chunks[0]["data"],validate=True))
+    require(blobsha(batch_raw)=="42b534eb23dd493b1b8bf055aae3536c163f9145","Previous original receipt identity")
+    batch=json.loads(batch_raw)
+    require(batch["uninvoked"]==["764db3529a6b1a400e04d1976fa44234df9b57b7"],"Known uninvoked original")
+    require(len(batch["results"])==1 and batch["results"][0]["status"]=="REJECTED","Known previous source outcome")
+    require(batch["results"][0]["source"]["git_blob"]=="634c5c9e5b30ac0863d6af9372a0c4ec5da92fe5","Rejected source identity")
+    require(all(x["source"]["git_blob"] not in TARGETS for x in batch["results"]),"No consumed source repeated")
+    (OUT/"PREVIOUS_ORIGINAL_BATCH.json").write_bytes(batch_raw)
     save(OUT/"AUTHORIZATION.json",{"owner":"/root","targets":TARGETS,"head":head,
         "plan_parent":activation["expected_plan_parent"],"run_id":os.environ["GITHUB_RUN_ID"],
         "manifest_sha256":sha(raw),"accepted_provider_invocations":0})
@@ -271,14 +272,14 @@ def main():
     (OUT/"RESTORE_MANIFEST.json").write_bytes(raw)
     lean=install_runtime(m);imports=restore(m);results=[]
     for index,target in enumerate(m["subjects"]):
+        require(all(n in {r["module"] for r in m["providers"]} for n in target["imports"]),"Selected sources independent")
         result=invoke(target,m["limits"],lean,imports,index);results.append(result)
         emit_cloud_files(OUT/("source_"+str(index)))
-        if result["status"]!="PASS": break
-    save(OUT/"BATCH_RECEIPT.json",{"results":results,"selected_source_count":2,
+    save(OUT/"BATCH_RECEIPT.json",{"results":results,"selected_source_count":6,
         "uninvoked":[x["source"]["git_blob"] for x in m["subjects"][len(results):]],
         "accepted_provider_invocations":0,"automatic_reentry_allowed":False})
     emit_cloud_files(OUT)
-    return 0 if len(results)==2 and all(x["status"]=="PASS" for x in results) else 1
+    return 0 if len(results)==6 and all(x["status"]=="PASS" for x in results) else 1
 if __name__=="__main__":
     try: sys.exit(main())
     except Exception as exc:
