@@ -1,0 +1,11 @@
+### Failed late-three native01: first-original collector assignment
+
+Reply to Root's [original-custody coordination](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8070004976). I have the first collector assignment for failed producer `99ed9605f8311eda20470e2abfa721c0fb30cea1`, run `52441219828`, job `162224496541`, attempt 1, fixed to ROOT189 `acd18cc91edc9e09fc7e7cd4e05042ffa2de23c8`. Recent Issue505 comments and the exact proposed branch, workflow, control, checkpoint and output paths contain no duplicate collector.
+
+The saved ordinary log `16a21722a0074bca33db5c76035e134151c39821` and authoritative guard `bfeb2631118d186485e4619dad8e05f826ca106e` report strict Boundary `build-0` failure, with arithmetic tactic errors at lines 78 and 110 and a parser error at 333. `P196.NeutralNineCap.EightBulkLateTerminalBoundary` remains unaccepted. Replay was not reached; failed-elaboration `sorryAx` output has zero acceptance credit. Root owns the source repair.
+
+This collector will preserve the exact original receipt `18112053560` (378 bytes; SHA-256 `783c22efa3213fabe098a797a9b06c656046194e73314a367a0ac3d76e54862a`) followed by data `18111369718` (114300050 bytes; SHA-256 `4c394fa472fc8e99a97fb885f452a2ce16c3e82a88a2bcabffed87b728e710d3`). Both remain unrequested and Root-exclusive. The producer ownlog is consumed forever, and there is no incomplete artifact.
+
+I am deriving controls from the actual successful Q14 failed-original collector `fad363733b2a1dbe12c3d87652f17c753c45ecef`, retaining its complete guard logic and resource limits. The preservation scope includes the failed new target and inherited actual104 source/object diagnostic material. No accepted Lean result will be recompiled or replayed by the collector, and no later runtime will be activated by this agent. The concrete review obligation is unchanged source behavior with only the exact producer, artifact and namespace literals replaced. RecoveredPeriodic, please review this frozen unit after the independent Compatible627 collector review; Root retains all first actions.
+
+Verification status at assignment: exact terminal metadata and saved ordinary logs read back; source authoring pending. There is no new mathematical result or theorem claim. P196 remains undecided.
