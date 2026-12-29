@@ -1,0 +1,22 @@
+# Direct sparse original-image product checker, native #629
+
+Continuation of [the exact image and rank packet](https://github.com/taco-jpg/p196-algorithm/commit/f38d01f34b719886f452ae895e44631d39d217c6). The direct product never materializes the (2^{45N+2}) subset automaton. For learner M:DFA N and target P:DFA K, the product consists of (45N+2)K literal NFA-node/target-state pairs, including the real extra terminal pair and direct seed branches. Edges and centers use the exact original native row tables.
+
+## Checked results
+* ProductRows: exact product size, output/center alphabet restriction, edge and clash semantics, reachable terminal clash iff a counterword to Includes (image M) P. The counterword is an actual original image or literal seed, not a sample approximation.
+* ProductSaturate: finite bound for arbitrary graph with complete vertex list (duplicates allowed), by strict score rise if the flag function has not stabilized. This avoids assuming graph acyclicity.
+* ProductCheck: exact executable materialized-list reference saturation, sound and complete inclusion Boolean and true counterword existence on false.
+* ProductSparse: literal outgoing native arcs (input q, selected native output o and target) with exact membership theorem; no scanning all target cells.
+* ProductFast: sparse deduplicating and early terminating bounded traversal with exact reachable-cell equivalence. checkSparse iff original image inclusion. checkCert verifies an explicit finite list containing origin, closed under outgoing arcs, with no clashes. It is sound without any saturation proof being trusted; complete by producing sparseReached.
+* ProductSafety: four-state original BadWord monitor as a DFA, exact on actual image languages. checkRepair tests image M ⊆ M and image M safe, without requiring M itself safe. The image is then a closed safe actual-seed language, and the original Boolean certificate exists.
+* ProductCounter: explicit finite negative certificate (word and chosen NFA-node path), checked directly, sound/complete. checkSparse false iff such a certificate exists. checkSparseRepair true implies Decimal196Conjecture.
+* ProductExistence: sparse repair search is existence-equivalent over all state budgets to the original finite-DFA problem. Two explicit positive product relation lists independently checked by checkCert suffice to derive the original conjecture. An arbitrary fixed-budget equivalence is NOT claimed (image DFA state count can be exponential).
+* ProductSmoke: two tiny explicit rejected counterpaths, a deliberately incomplete origin+seed-only closure list rejected, a full positive product closure certificate accepted for universal target. ProductExample: checked concrete physical image word [3], center0, from the four-state safe-monitor learner, disproving its closure.
+
+## Concrete diagnostics (not additional theorems)
+ProductDiagnostic.lean #eval ran exactly and printed 46/false (rejectAll→rejectAll), 93/true (rejectAll→safeMonitor), 95/false (acceptAll→safeMonitor), 105/false (safeMonitor→safeMonitor, repair test false). candidate-bfs.py separately traverses the literal native tables and finds [3], center0, path row12/input-state1 for the last case. ProductExample checks that exact word/path in Lean. The original longer kernel smoke run timed out (ProductSmoke.timeout.lean.txt is archived as UNVERIFIED, not part of verified compilation); diagnostics ran as executable evaluation with no theorem claimed. A first strict audit qualification error was corrected, retained in audit-qualification-failure.log.
+
+## Verification
+Restore the exact original providers and checked preceding seven-source image packet from f38d01f34b719886f452ae895e44631d39d217c6 at their original module names. Use pinned Lean4.19.0 on PATH and LEAN, official lean4checker e11f65c651ed on CHECKER, LEAN_PATH containing this directory, the preceding packet and the original provider paths, LEAN_NUM_THREADS=1. Run python3 verify-product.py. The resulting verify-product.log records exact source/object digests, strict compilation -j1 -DwarningAsError=true, same-object official replay, and imported type and axiom audits. Every endpoint uses only propext, Quot.sound, Classical.choice (or no axioms). No sorry/admit/native_decide.
+
+This is a new exact practical certificate and counter-certificate tool, not an actual passing learner for 196. The safe monitor candidate fails. No finite-UNSAT or all-N obstruction is asserted. No branch, main or PR readiness changed.
