@@ -1,3 +1,9 @@
+# Frozen follow-up status
+
+The original ExitPalindrome source here now has completed compile, same-object replay and imported audits. Its path is retained to keep the original snapshot byte-identical. See [the checked results](../README.md). ExitGuard and ExitStability are still unverified at this revision.
+
+## Historical status when first submitted
+
 # Continuation beyond the checked 24-step exclusion
 
 The parent [185615ff](https://github.com/taco-jpg/p196-algorithm/commit/185615ff2c5d16d06a783e54e9749b0a1de15a87) remains the completed 11-module exclusion.

@@ -33,6 +33,20 @@ The first partial snapshot was [9efdfd7](https://github.com/taco-jpg/p196-algori
 
 The [new objects](objects/exit24.zip) are stored in a 1,710,415-byte ZIP, SHA-256 `6f5bb84ea748f63f6e17a86d3abaacbffadb1f7789faa63e87ffca9b7d11e566`. For reuse, unpack them in `.work/objects/` with the immutable inputs served separately.
 
+## Complete palindrome scan at times 0 through 24
+
+The extension [ExitPalindrome.lean.in](pending/ExitPalindrome.lean.in) proves
+
+`X07SharedExit.terminal_iff : ∀ k t, 4 ≤ k → t ≤ 24 → (Palindrome (orbit I(k) t) ↔ k = 4 ∧ t = 6)`.
+
+The exceptional state is exactly **49,985,258,994** by `width_four_hit`. Inputs of width four therefore first hit a palindrome six additions after this last guarded input. The remainder of the scan follows the mathematical iteration even after the stopping test succeeds.
+
+For k ≥ 18 the proof uses the verified quadratic row formulas at the actual input. Taking up to five low and reflected high digits of the canonical decimal words produces a mismatch at every clock. This includes the near-match at step fifteen. For k = 4…17 a separate kernel reduction checks the ordinary decimal test at all 25 clocks and a general induction proves the scan sound.
+
+The exact source (SHA-256 `e2e46cd4a977212196b3d8b8428ee92f2f51b91e01bc4646e14d327fd0ce586e`) first appeared in [8a4acec](https://github.com/taco-jpg/p196-algorithm/commit/8a4acec28cbb8ca4303d9721c07de92af913bd90). The original object SHA-256 is `3907777123585e265a5ffc22b556d09bd2cd48430054164af0cf35516136d494`. The [object archive](objects/palindrome.zip) is 93,653 bytes and has SHA-256 `e97843755d6e1c038e6685f7a2e3b67a5d9970dc316775d3e95887890dcc05de`. The [strict compiler](log/ExitPalindrome-e2e46cd4a977/compile.log) and [same-object replay](log/ExitPalindrome-e2e46cd4a977/replay.log) both passed. Import the eleven prior objects, then compile only ExitPalindrome or reuse the pinned object for the separate [type and axiom check](log/ExitPalindromeAudit/audit.log).
+
+All seven imported endpoint checks passed. The exact axioms of `terminal_iff` are `propext` and `Quot.sound`, and `width_four_hit` uses no axioms. The original source path in the pending folder is retained for provenance. Copy it to `.work/check/ExitPalindrome.lean` before invoking the recorded compiler command.
+
 ## Verification and reproduction
 
 All sources here are excluded from the active build. For a standalone check, use Linux Lean 4.19.0 (6caaee842e94) with Std and [lean4checker e11f65c6](https://github.com/leanprover/lean4checker/commit/e11f65c651edd58d68ba260015d2bfde5102cd7f). No custom axiom, proof placeholder or native decision procedure is used. The repository-wide gates and main integration are separate.
