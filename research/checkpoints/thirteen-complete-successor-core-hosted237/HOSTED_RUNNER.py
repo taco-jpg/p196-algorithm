@@ -16,6 +16,8 @@ import sys
 import tarfile
 import time
 import traceback
+import email.utils
+import urllib.error
 import urllib.request
 from decimal import Decimal
 from pathlib import Path, PurePosixPath
@@ -320,13 +322,77 @@ class Run:
         destination.parent.mkdir(parents=True, exist_ok=True)
         begin, wall = time.monotonic_ns(), time.time_ns()
         row = {"url": url, "destination": str(destination),
-               "started_unix_ns": wall, "status": "INCOMPLETE"}
+               "started_unix_ns": wall, "status": "INCOMPLETE",
+               "open_attempts": []}
         self.report["downloads"].append(row)
+        budget = self.report.setdefault("transport_rate_limit", {
+            "policy": "HTTP429_RETRY_AFTER_BOUNDED_SAME_ORIGIN_V1",
+            "maximum_retries": 2, "maximum_reserved_wait_ns": 90 * 10**9,
+            "retries_started": 0, "reserved_wait_ns": 0, "actual_wait_ns": 0})
         try:
-            timeout = max(1, min(60, int((self.remaining() - FINAL_RESERVE_NS) / 10**9)))
-            request = urllib.request.Request(url, headers={"User-Agent": "P196-pinned-public-verification"})
+            while True:
+                self.check_lease()
+                require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9,
+                        "No setup time remains before download")
+                timeout = max(1, min(60, int((self.remaining() - FINAL_RESERVE_NS) / 10**9)))
+                request = urllib.request.Request(url, headers={"User-Agent": "P196-pinned-public-verification"})
+                attempt = {"ordinal": len(row["open_attempts"]) + 1,
+                           "started_unix_ns": time.time_ns(), "status": "OPENING"}
+                row["open_attempts"].append(attempt)
+                self.save()
+                try:
+                    response = urllib.request.urlopen(request, timeout=timeout)
+                except urllib.error.HTTPError as error:
+                    attempt.update({"status": "HTTP_ERROR", "http_status": error.code,
+                                    "ended_unix_ns": time.time_ns()})
+                    retry_after = error.headers.get("Retry-After") if error.headers is not None else None
+                    attempt["retry_after"] = retry_after
+                    error.close()
+                    if error.code != 429 or budget["retries_started"] >= budget["maximum_retries"]:
+                        raise
+                    delay_seconds = 30 * (2 ** budget["retries_started"])
+                    if retry_after is not None:
+                        if re.fullmatch(r"[0-9]+", retry_after.strip()):
+                            delay_seconds = max(delay_seconds, int(retry_after.strip()))
+                            attempt["retry_after_parse"] = "DELTA_SECONDS"
+                        else:
+                            try:
+                                date = email.utils.parsedate_to_datetime(retry_after)
+                                if date.tzinfo is None:
+                                    raise ValueError("Retry-After HTTP date lacks a timezone")
+                                delay_seconds = max(delay_seconds, int(max(0.0, date.timestamp() - time.time())) + 1)
+                                attempt["retry_after_parse"] = "HTTP_DATE_ROUNDED_UP"
+                            except (TypeError, ValueError, OverflowError):
+                                attempt["retry_after_parse"] = "INVALID_HEADER_FALLBACK_BACKOFF"
+                    delay_ns = delay_seconds * 10**9
+                    if (budget["reserved_wait_ns"] + delay_ns > budget["maximum_reserved_wait_ns"] or
+                            self.remaining() <= FINAL_RESERVE_NS + delay_ns + 5 * 10**9):
+                        attempt["retry_disposition"] = "NO_RETRY_INSUFFICIENT_CUMULATIVE_BUDGET"
+                        raise
+                    budget["retries_started"] += 1
+                    budget["reserved_wait_ns"] += delay_ns
+                    attempt["retry_disposition"] = "WAIT_THEN_SAME_URL_SAME_HEADERS"
+                    attempt["reserved_delay_ns"] = delay_ns
+                    wait_begin = time.monotonic_ns()
+                    self.save()
+                    try:
+                        while time.monotonic_ns() - wait_begin < delay_ns:
+                            self.check_lease()
+                            require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9,
+                                    "Setup deadline reached while respecting Retry-After")
+                            remaining_wait = delay_ns - (time.monotonic_ns() - wait_begin)
+                            if remaining_wait > 0:
+                                time.sleep(min(1.0, remaining_wait / 10**9))
+                    finally:
+                        actual_wait = time.monotonic_ns() - wait_begin
+                        attempt["actual_wait_ns"] = actual_wait
+                        budget["actual_wait_ns"] += actual_wait
+                        self.save()
+                    continue
+                attempt.update({"status": "OPENED", "ended_unix_ns": time.time_ns()})
+                break
             h, count = hashlib.sha256(), 0
-            with urllib.request.urlopen(request, timeout=timeout) as response, destination.open("xb") as out:
+            with response, destination.open("xb") as out:
                 row["resolved_url"] = response.geturl()
                 while True:
                     require(self.remaining() > FINAL_RESERVE_NS, "Setup cumulative deadline reached")
