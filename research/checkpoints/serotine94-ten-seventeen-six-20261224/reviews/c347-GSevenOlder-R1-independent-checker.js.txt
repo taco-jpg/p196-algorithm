@@ -1,0 +1,155 @@
+(function reviewGSevenMeasuredR1(I,U){
+"use strict";
+const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),norm=s=>s.replace(/\s+/g," ").trim();
+const names=["failedSource","selectedSource","audit","compilerLog","conservation","failureProgress"];
+ck("exact six ordinary inputs",U.eq(Object.keys(I).sort(),names.slice().sort()));
+for(const n of names){const x=I[n];ck(n+" bytes",U.bytes(x.raw)===x.pin.bytes);ck(n+" Git",U.git(x.raw)===x.pin.blob);ck(n+" SHA256",U.sha256(x.raw)===x.pin.sha256);}
+const old=I.failedSource.raw,now=I.selectedSource.raw,audit=I.audit.raw,log=I.compilerLog.raw,C=JSON.parse(I.conservation.raw),F=JSON.parse(I.failureProgress.raw);
+ck("fixed failed source",I.failedSource.pin.blob==="6a415a8954a437ee7cda4e21b9ae4f26c7f7253b");
+ck("fixed selected R1",I.selectedSource.pin.blob==="57b3fb2005b94850bb0ffd922e5ca0cad254fd4b");
+ck("fixed unchanged full33/8 audit",I.audit.pin.blob==="0fa7ffc6cfe20e30229d5049c6e69adbd01fd267");
+ck("fixed saved compiler log",I.compilerLog.pin.blob==="de853c8a69e94aacbd243234b559bfc4f47dec10");
+ck("fixed complete conservation",I.conservation.pin.blob==="a5b9d40f25d0de3f2543102731fd2a1f1775579e");
+ck("embedded complete failed source literal",C.old.raw===old);
+ck("embedded complete selected source literal",C.selected.raw===now);
+ck("embedded complete compiler log literal",C.failure.compile_log.raw===log);
+ck("embedded failed source descriptor exact",U.eq(C.old.pin,I.failedSource.pin));
+ck("embedded selected source descriptor exact",U.eq(C.selected.pin,I.selectedSource.pin));
+ck("saved compile log descriptor exact",U.eq(C.failure.compile_log.pin,I.compilerLog.pin));
+ck("source/evidence commit pair fixed",C.failure.source_commit==="d894c05311e6d1c07781bf1d2092391a3323e4d3"&&C.failure.evidence_commit==="d267ab9bc56c92dec32de876ae2ef15c07a216fe");
+ck("original endpoint remains closed in custody record",C.failure.original_console_endpoint_closed===true&&C.failure.original_console.blob==="7e5d0b991dde4702f8b6cb8028c4765842e21e55");
+ck("original failed run retains zero native acceptances",C.failure.native_acceptances===0&&C.failure.later_eleven==="UNRUN");
+ck("new R1 is source only",C.status==="SOURCE_ONLY_NOT_COMPILED"&&C.new_native_invocations===0);
+function declarations(s){
+ const starts=[...s.matchAll(/^(private theorem|theorem|def) ([A-Za-z0-9_]+)\b/gm)].map(m=>({kind:m[1],name:m[2],start:m.index,line:s.slice(0,m.index).split("\n").length}));
+ return starts.map((x,i)=>{const end=i+1<starts.length?starts[i+1].start:s.indexOf("\nend ",x.start);const raw=s.slice(x.start,end).trimEnd(),p=raw.indexOf(":= by");return{...x,raw,header:p>=0?raw.slice(0,p):raw};});
+}
+const od=declarations(old),nd=declarations(now),map=new Map(nd.map(d=>[d.name,d]));
+ck("same declaration order and kinds",U.eq(od.map(x=>[x.kind,x.name]),nd.map(x=>[x.kind,x.name])));
+const changed=[];
+for(const d of od){const n=map.get(d.name);ck(d.name+" full declaration header literal",n?.header===d.header);if(n?.raw!==d.raw)changed.push(d.name);}
+const errors=[...log.matchAll(/SevenOlder\.lean:(\d+):(\d+): error: ([^\n]+)/g)].map(m=>({line:+m[1],column:+m[2],error:m[3]}));
+const errorMap=errors.map(e=>({...e,declaration:od.filter(d=>d.line<=e.line).at(-1).name}));
+ck("forty saved omega errors",errors.length===40&&errors.every(e=>e.error==="omega could not prove the goal:"));
+ck("31 distinct source error lines",new Set(errors.map(e=>e.line)).size===31);
+ck("progress full error list literal",U.eq(errors,F.complete_error_locations));
+ck("changed set equals all nine errored private declarations",changed.length===9&&U.eq(changed.slice().sort(),[...new Set(errorMap.map(e=>e.declaration))].sort()));
+for(const n of changed)ck(n+" is private and retains statement",od.find(d=>d.name===n).kind==="private theorem"&&map.get(n).header===od.find(d=>d.name===n).header);
+for(const d of od.filter(d=>!changed.includes(d.name)))ck(d.name+" complete body literal",d.raw===map.get(d.name).raw);
+const prefixMarker="private theorem seven_nine_four_eighteen_two_older",suffixMarker="def FourteenEighteenNineSeventeenSevenOlderData";
+const prefix=old.slice(0,old.indexOf(prefixMarker)),suffix=old.slice(old.indexOf(suffixMarker));
+ck("complete294-line prior adapter prefix literal",prefix===now.slice(0,now.indexOf(prefixMarker)));
+ck("complete public suffix literal",suffix===now.slice(now.indexOf(suffixMarker)));
+ck("prefix exact14202 bytes",U.bytes(prefix)===14202);
+ck("suffix exact11333 bytes",U.bytes(suffix)===11333);
+const steps=C.edit_steps;
+ck("exact22 positional steps",steps.length===22);
+ck("exact31 replacements",steps.reduce((s,e)=>s+e.count,0)===31);
+let fwd=old;const forward=[];
+for(let i=0;i<steps.length;i++){
+ const e=steps[i],positions=[];for(let at=fwd.indexOf(e.before);at>=0;at=fwd.indexOf(e.before,at+e.before.length))positions.push(at);
+ ck("step"+i+" full occurrence/position equality",e.count===e.positions.length&&U.eq(positions,e.positions));
+ for(const pos of e.positions.slice().reverse()){ck("step"+i+" original span@"+pos,fwd.slice(pos,pos+e.before.length)===e.before);fwd=fwd.slice(0,pos)+e.after+fwd.slice(pos+e.before.length);}
+ forward.push({step:i,count:e.count,sha256_after:U.sha256(fwd)});
+}
+ck("whole selected source forward exact",fwd===now);
+let rev=now;const reverse=[];
+for(let i=steps.length-1;i>=0;i--){
+ const e=steps[i],delta=e.after.length-e.before.length,positions=e.positions.map((p,j)=>p+j*delta);
+ for(const pos of positions.slice().reverse()){ck("inverse"+i+" selected span@"+pos,rev.slice(pos,pos+e.after.length)===e.after);rev=rev.slice(0,pos)+e.before+rev.slice(pos+e.after.length);}
+ reverse.push({step:i,count:e.count,sha256_after:U.sha256(rev)});
+}
+ck("whole failed source inverse exact",rev===old);
+const groups=[
+ {kind:"explicit_head_projections",steps:[0,1,2],replacements:6},
+ {kind:"growing_row_literal_index_normalization",steps:[3,4,5,6,7],replacements:9},
+ {kind:"projected_normalized_bound",steps:[8,9,12,14,15,17,21],replacements:7},
+ {kind:"nongrowing_inverse_literal_index_normalization",steps:[10,11,16,18,19],replacements:7},
+ {kind:"output_equality_normalization",steps:[13,20],replacements:2}
+];
+for(const g of groups){
+ ck(g.kind+" exact replacement count",g.steps.reduce((s,i)=>s+steps[i].count,0)===g.replacements);
+ for(const i of g.steps){
+  const after=steps[i].after;
+  ck("step"+i+" arithmetic-only proof-expression form",after.includes("Nat.reduceAdd")&&!/\b(?:axiom|sorry|admit|native_decide)\b/.test(after));
+  if(g.kind==="explicit_head_projections")ck("step"+i+" uses exact head1/head2",after.includes("head.2")&&after.includes("using head.1"));
+  if(g.kind==="projected_normalized_bound")ck("step"+i+" uses existing bound projection",/using (?:bounds|lower|upper)\.[12]/.test(after));
+ }
+}
+ck("all22 steps classified exactly once",U.eq(groups.flatMap(g=>g.steps).sort((a,b)=>a-b),Array.from({length:22},(_,i)=>i)));
+
+function explicitBinders(type){
+ let depth=0,start=-1;const args=[];
+ for(let i=0;i<type.length;i++){
+  if(type[i]==="("){if(depth===0)start=i+1;depth++;}
+  else if(type[i]===")"){depth--;if(depth===0&&start>=0){const b=type.slice(start,i),c=b.indexOf(":");if(c>0)args.push(...b.slice(0,c).trim().split(/\s+/));start=-1;}}
+  else if(type[i]===":"&&depth===0)break;
+ }return args;
+}
+const ns="Direct196Nongrowth.FourteenEighteenNineSeventeenSevenOlder";
+const examples=[...audit.matchAll(/^example\n([\s\S]*?):= by\n  exact ([^\n]+)\n([\s\S]*?)(?=\n\n#)/gm)].map(m=>({type:m[1].trim(),callee:m[2].trim(),args:m[3].trim().split(/\s+/)}));
+const publics=nd.filter(d=>d.kind==="theorem"),interfaces=[];
+ck("exact two public endpoints",publics.length===2&&examples.length===2);
+for(let i=0;i<publics.length;i++){
+ const d=publics[i],e=examples[i],type=d.header.slice(("theorem "+d.name).length).trim(),args=explicitBinders(type),arity=i===0?33:8;
+ ck(d.name+" unchanged complete source/audit type",norm(type)===norm(e.type));
+ ck(d.name+" full"+arity+" explicit input count",args.length===arity);
+ ck(d.name+" exact ordered argument application",U.eq(args,e.args));
+ ck(d.name+" exact qualified application",e.callee===ns+"."+d.name);
+ ck(d.name+" one full qualified axiom query",audit.split("#print axioms "+ns+"."+d.name).length-1===1);
+ interfaces.push({name:d.name,namespace:ns,explicit_inputs:arity,binders:args,complete_type:type,complete_imported_type:e.type,application:e.callee+" "+e.args.join(" "),axiom_query:"#print axioms "+ns+"."+d.name});
+}
+ck("exact full41 total inputs",interfaces.reduce((s,x)=>s+x.explicit_inputs,0)===41);
+ck("audit exact owning import",audit.startsWith("import P196."+ns+"\n"));
+ck("audit descriptor unchanged",C.audit_unchanged.blob===I.audit.pin.blob&&C.audit_unchanged.bytes===I.audit.pin.bytes);
+const options=s=>[...s.matchAll(/^set_option [^\n]+/gm)].map(m=>m[0]);
+ck("whole source options literal",U.eq(options(old),options(now)));
+ck("original autoImplicit/async preserved",now.includes("set_option autoImplicit false")&&now.includes("set_option Elab.async false"));
+ck("no extra declarations",od.length===28&&nd.length===28);
+ck("unchanged source imports",U.eq([...old.matchAll(/^import (\S+)/gm)].map(m=>m[1]),[...now.matchAll(/^import (\S+)/gm)].map(m=>m[1])));
+ck("declared strict limits retained",C.unchanged_limits.cpu_affinity_count===1&&C.unchanged_limits.stage_wall_seconds===1200&&C.unchanged_limits.address_space_bytes===8589934592&&C.unchanged_limits.stack_bytes===67108864&&C.unchanged_limits.lean==="4.19.0"&&C.unchanged_limits.warning_as_error===true);
+const b=n=>map.get(n).raw;
+for(const [n,frags]of [
+ ["seven_nine_four_eighteen_two_older",["using head.1","simp only [Nat.reduceAdd] at value ports","have upper : nextColumns m LM 3 ≤ 12","using bounds.2"]],
+ ["one_nine_sixteen_three_incoming_impossible",["using head.1","simp only [Nat.reduceAdd] at value ports","have lower : 8 ≤ nextColumns p LP 3 + 1","using bounds.1"]],
+ ["three_nine_twelve_eight_incoming",["using head.1","simp only [Nat.reduceAdd] at value ports"]],
+ ["twelve_six_family_incoming",["simp only [Nat.reduceAdd] at value nextHigh nextLow lowOne","simp only [Nat.reduceAdd] at value nextHigh nextLow lowTwo highTwo"]],
+ ["six_three_family_incoming",["have nextLower : 6 ≤ nextColumns q LQ 1 + 1","have nextUpper : nextColumns q LQ 2 ≤ 11","using secondOut","simp only [Nat.reduceAdd] at value nextHigh nextLow lowOne"]],
+ ["three_three_large_two_older_impossible",["have nextUpper : nextColumns r LR 2 ≤ 10","using bounds.2"]],
+ ["three_one_family_fourth",["simp only [Nat.reduceAdd] at value nextHigh nextLow"]],
+ ["three_one_family_incoming",["have nextLower : 3 ≤ nextColumns r LR 1 + 1","simp only [Nat.reduceAdd] at value nextHigh nextLow lowTwo highTwo","simp only [Nat.reduceAdd] at value nextHigh nextLow lowThree highThree"]],
+ ["one_ten_fifteen_sixteen_incoming",["by simpa only [Nat.reduceAdd, ← Nat.add_assoc] using thirdOut","have nextLower : 6 + C ≤ nextColumns s LS 3 + 1","using bounds.1"]]
+])for(const f of frags)ck(n+" selected correction "+f,b(n).includes(f));
+
+const assessments=[
+ {id:"D1",assessment:"The complete saved compiler log contains40 omega failures at31 lines. The changed set is exactly its nine private declaration owners; no additional mathematical obstruction was identified in those chains.",pass:true},
+ {id:"D2",assessment:"Six head premises explicitly use the existing head.1/head.2 equality. Numeral reduction aligns carry(p,0+1) with carry(p,1); the premise itself is unchanged.",pass:true},
+ {id:"D3",assessment:"Nine growing-row repairs normalize literal indices only in projected value/port facts. These facts then refer to the SAME carry atoms as their arithmetic goals.",pass:true},
+ {id:"D4",assessment:"Seven nongrowing-inverse repairs normalize value/high/low indices and available first-row carry facts. The inverse theorem, hypotheses and coefficient/port statements remain unchanged.",pass:true},
+ {id:"D5",assessment:"Seven bound repairs explicitly project existing lower/upper sides and normalize their output indices. The branch contradictions use the unchanged inequalities.",pass:true},
+ {id:"D6",assessment:"The large-third exclusion permits arbitrary Nat C:16+2*C contradicts the existing growing upper bound10. No bitC premise is needed or added.",pass:true},
+ {id:"D7",assessment:"The final nonzero conclusion follows the existing lower bound6+C<=nextColumns(s,3)+1 with the original fourth output and bit bounds. No caller condition changes.",pass:true},
+ {id:"D8",assessment:"Two direct output proofs use only numeral reduction, the existing oneB equality, or Nat.add_assoc. Source and target emissions are unchanged.",pass:true},
+ {id:"P1",assessment:"The complete14202-byte prior adapter prefix and11333-byte public suffix are literal. Both result definitions, every declaration header, full public proofs and full33/8 audit remain unchanged.",pass:true},
+ {id:"P2",assessment:"The seven canonical witnesses, edges, age7 and width5 inputs remain literal. The repair adds no witness choice, entrance premise, import or source cap option.",pass:true},
+ {id:"S1",assessment:"This is a genuine review of Root's measured proof-expression repair. Accepted donor proofs were not reproved or replayed. R1 remains uncompiled in this review.",pass:true}
+];
+const pass=checks.every(x=>x.pass)&&assessments.every(x=>x.pass);
+return {
+ schema:"R94_C347_GSEVEN_MEASURED_R1_GENUINE_SOURCE_DELTA_V1",reviewer:"boundary_physical",repair_author:"root",
+ status:pass?"PASS_NARROW_SOURCE_DELTA_ONLY":"FINDINGS",genuine_independent_source_review:true,all_checks_pass:pass,
+ check_count:checks.length,complete_check_results:checks,source_API_assessment_count:assessments.length,source_API_assessments:assessments,
+ scope:{module:"P196."+ns,source_repair_only:true,modules:1,endpoints:2,arities:[33,8],explicit_inputs:41,edit_steps:22,replacement_occurrences:31,changed_private_declarations:9,whole_context_review:false},
+ subjects:{old_source:I.failedSource.pin,selected_source:I.selectedSource.pin,audit:I.audit.pin,saved_compile_log:I.compilerLog.pin,conservation:I.conservation.pin,failure_progress:I.failureProgress.pin},
+ measured_failure:{run_id:C.failure.run_id,job_id:C.failure.job_id,source_commit:C.failure.source_commit,evidence_commit:C.failure.evidence_commit,original_console:C.failure.original_console,original_endpoint_closed:true,error_count:40,unique_error_lines:31,error_declarations:errorMap,reported_native_acceptances:0,qualification:"Run/commit custody is bound from Root's immutable conservation; this review did not reacquire the original console or perform a full native intake."},
+ full_forward_inverse:{forward_exact:fwd===now,inverse_exact:rev===old,steps:22,occurrences:31,forward,reverse,semantic_groups:groups},
+ literal_regions:{prior_adapter_prefix:{bytes:U.bytes(prefix),sha256:U.sha256(prefix)},public_suffix:{bytes:U.bytes(suffix),sha256:U.sha256(suffix)}},
+ declaration_conservation:od.map(d=>({name:d.name,kind:d.kind,header_literal:map.get(d.name).header===d.header,body_literal:map.get(d.name).raw===d.raw,old_sha256:U.sha256(d.raw),selected_sha256:U.sha256(map.get(d.name).raw)})),
+ public_interfaces:interfaces,complete_result_definitions:nd.filter(d=>d.kind==="def").map(d=>({name:d.name,complete_definition:d.raw})),
+ selected_correction:{cause:"Measured omega failures over unnormalized expression indices and unprojected facts",root_selected_R1:I.selectedSource.pin,old_preserved:I.failedSource.pin,additional_reviewer_requested_changes:[]},
+ declared_limits:C.unchanged_limits,limits_qualification:"Source options and Root's declared strict limits are unchanged; no new runtime cap test was performed.",
+ input_pins:Object.fromEntries(names.map(n=>[n,I[n].pin])),blocking_findings:checks.filter(x=>!x.pass).map(x=>x.name),additional_subject_corrections:[],reviewer_corrections:[],
+ authorship_disclosure:"BP independently reviewed the Root-authored R1. Earlier BP mathematical donors/clock and metadata work remain separate. No accepted supplier soundness or earlier source peer was reexecuted.",
+ native:"R1_NOT_RUN",Lean_processes:0,accepted_proof_replays:0,prior_peer_reexecutions:0,original_endpoint_calls:0,opaque_acquisitions:0,refs_changed:0,controls_changed:0
+};
+})

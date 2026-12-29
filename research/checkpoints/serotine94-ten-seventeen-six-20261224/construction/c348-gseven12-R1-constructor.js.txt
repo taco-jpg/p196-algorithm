@@ -1,0 +1,90 @@
+(function(input,U){
+"use strict";
+const pre="research/checkpoints/serotine94-ten-seventeen-six-20261224/",gate=pre+"gate-c348-gseven12-r1",workflowPath=".github/workflows/serotine94-c348-gseven12-r1.yml";
+const checks=[],check=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};
+const clone=x=>JSON.parse(JSON.stringify(x)),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),text=x=>JSON.stringify(x,null,2)+"\n";
+const pack=(path,raw)=>({pin:{path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)},raw}),jp=(path,o)=>pack(path,text(o));
+const auth=(name,b)=>{check(name+" complete box",!!b&&typeof b.raw==="string"&&!!b.pin);check(name+" Git",U.git(b.raw)===b.pin.blob);check(name+" SHA256",U.sha256(b.raw)===b.pin.sha256);check(name+" bytes",U.bytes(b.raw)===b.pin.bytes);};
+const ptr=(o,p)=>p.split("/").slice(1).reduce((v,k)=>v[k.replace(/~1/g,"/").replace(/~0/g,"~")],o);
+function edits(old){const value=clone(old),patches=[];function set(path,next){const ks=path.split("/").slice(1);let owner=value;for(const k of ks.slice(0,-1))owner=owner[k];const key=ks.at(-1);patches.push({path,existed:Object.prototype.hasOwnProperty.call(owner,key),before:clone(owner[key]===undefined?null:owner[key]),after:clone(next)});owner[key]=clone(next);}
+function inverse(){const back=clone(value);for(const p of [...patches].reverse()){const ks=p.path.split("/").slice(1);let o=back;for(const k of ks.slice(0,-1))o=o[k];if(p.existed)o[ks.at(-1)]=clone(p.before);else delete o[ks.at(-1)];}return back;}return{value,patches,set,inverse};}
+function appendPins(existing,pins){const out=clone(existing),seen=new Map(out.map(p=>[p.path,p]));for(const p of pins){check("runtime path "+p.path,typeof p.path==="string"&&!p.path.startsWith("/")&&!p.path.split("/").includes(".."));if(seen.has(p.path))check("runtime consistency "+p.path,equal(seen.get(p.path),p));else{out.push(clone(p));seen.set(p.path,p);}}return out;}
+if(input.mode==="prepare"){
+const B=input.boxes;for(const [name,b]of Object.entries(B))auth(name,b);
+const oldC=JSON.parse(B.context.raw),oldS=JSON.parse(B.selection.raw),oldB=JSON.parse(B.binding.raw),oldK=JSON.parse(B.contract.raw),oldM=JSON.parse(B.manifest.raw);
+const target=oldM.targets[0].module,newSource=B.repaired_source.pin,peer=JSON.parse(B.source_peer.raw),baseDATA=JSON.parse(B.base_DATA.raw);
+check("exact failed target",target==="P196.Direct196Nongrowth.FourteenEighteenNineSeventeenSevenOlder");
+check("old source identity",oldM.targets[0].source.blob==="6a415a8954a437ee7cda4e21b9ae4f26c7f7253b");
+check("new source identity",newSource.blob==="57b3fb2005b94850bb0ffd922e5ca0cad254fd4b");
+check("source peer genuine",peer.genuine_independent_source_review===true&&peer.all_checks_pass===true&&peer.blocking_findings.length===0);
+check("source peer selected source",equal(peer.subjects.selected_source,newSource));
+check("source authority",input.source_review_authority.module===target&&equal(input.source_review_authority.pin,B.source_peer.pin));
+for(const a of input.source_review_authority.assertions)check("source authority "+a.pointer,equal(ptr(peer,a.pointer),a.equals));
+check("base DATA reused positive",baseDATA.genuine_independent_DATA===true&&baseDATA.whole_DATA===true&&baseDATA.all_checks_pass===true&&baseDATA.blocking_findings.length===0);
+const inv=JSON.parse(B.source_inverse.raw),suffix="def FourteenEighteenNineSeventeenSevenOlderData";
+check("source inverse bound",equal(inv.selected.pin,newSource)&&inv.whole_forward_and_inverse_exact===true);
+check("public suffix literal",B.repaired_source.raw.slice(B.repaired_source.raw.indexOf(suffix))===inv.old.raw.slice(inv.old.raw.indexOf(suffix)));
+check("imports literal",B.repaired_source.raw.split("\n").filter(x=>x.startsWith("import ")).join("\n")===inv.old.raw.split("\n").filter(x=>x.startsWith("import ")).join("\n"));
+check("zero prior native acceptances",inv.failure.native_acceptances===0&&inv.failure.later_eleven==="UNRUN");
+check("wrapper literal",B.wrapper.pin.blob==="22ec4e434a8f5869ccf85a03b4c8474b66f658df");
+check("publisher literal",B.publisher.pin.blob==="c6ebe59c4838dc70bf41bbc5cb0d7d5e3cfdc87d");
+check("registry literal",B.registry.pin.blob==="2c496aeba228f0473c6227db61c6acf2fcb955e8");
+const repair={revision:"C348_GSEVEN12_SOURCE_R1",module:target,original_source:oldM.targets[0].source,selected_source:newSource,source_inverse:B.source_inverse.pin,source_review:input.source_review_authority,failed_run:52593049089,failed_job:162739220218,failed_evidence_commit:"d267ab9bc56c92dec32de876ae2ef15c07a216fe",public_types_audit_imports_literal:true,accepted_original_proof_reexecutions:0,native_acceptance:null};
+const C=edits(oldC),S=edits(oldS),D=edits(oldB),K=edits(oldK),M=edits(oldM);
+const ci=oldC.nodes.findIndex(n=>n.module===target),gi=oldS.graph.nodes.findIndex(n=>n.module===target);
+check("unique source node",ci>=0&&oldC.nodes.filter(n=>n.module===target).length===1&&gi>=0);
+check("context old source",oldC.nodes[ci].source.blob===oldM.targets[0].source.blob&&oldC.nodes[ci].complete_source===inv.old.raw);
+C.set("/nodes/"+ci+"/source",newSource);C.set("/nodes/"+ci+"/complete_source",B.repaired_source.raw);C.set("/pending_native_scope/ordered_targets/0/source",newSource);C.set("/measured_native_source_repair",repair);
+const context=jp(pre+"construction/c348-gseven12-R1-complete102-context.json",C.value);
+S.set("/targets/0/source",newSource);S.set("/graph/nodes/"+gi+"/source",newSource);S.set("/frozen_context",context.pin);S.set("/source_review_authorities/0",input.source_review_authority);S.set("/measured_native_source_repair",repair);
+const selection=jp(pre+"controls/c348-gseven12-R1-selection.json",S.value);
+D.set("/complete_source_context",context.pin);const binding=jp(pre+"controls/c348-gseven12-R1-binding.json",D.value);
+let wf=B.workflow.raw;
+const wfChanges=[["gate-c342-gseven12","gate-c348-gseven12-r1",2],[".github/workflows/serotine94-c342-gseven12.yml",workflowPath,1],[oldM.targets[0].source.path,newSource.path,1],[B.manifest.pin.sha256,"__C348_MANIFEST_SHA256__",1]];
+for(const [from,to,count]of wfChanges){check("workflow occurrence "+from,wf.split(from).length-1===count);wf=wf.split(from).join(to);}
+const workflow_template=pack(pre+"controls/c348-gseven12-R1-workflow-PREPARATION_ONLY.yml.txt",wf);
+K.set("/targets/0/source",newSource);K.set("/source_context",context.pin);K.set("/source_selection",selection.pin);K.set("/restoration_binding",binding.pin);K.set("/source_review_authorities/0",input.source_review_authority);K.set("/gate_directory",gate);K.set("/workflow_path",workflowPath);K.set("/control_inputs/workflow_template",workflow_template.pin);K.set("/required_independent_DATA_schema","R94_C348_GSEVEN12_R1_GENUINE_DATA_V1");K.set("/measured_native_source_repair",repair);
+const contract=jp(pre+"controls/c348-gseven12-R1-contract.json",K.value);
+const aliases=[{...B.wrapper.pin,path:gate+"/run_gate.py"},{...B.publisher.pin,path:gate+"/persist.py"},{...B.registry.pin,path:gate+"/target-registry.json"},{...binding.pin,path:gate+"/dependency-carriers.json"}];
+const newPins=[B.repaired_source.pin,B.source_inverse.pin,B.source_peer.pin,input.constructor_pin,...input.source_peer_artifact_pins,context.pin,selection.pin,binding.pin,workflow_template.pin,contract.pin,...aliases];
+const files=appendPins(oldM.files,newPins);
+M.set("/targets/0/source",newSource);M.set("/contract",contract.pin);M.set("/source_selection",selection.pin);M.set("/recovery_binding",binding.pin);M.set("/independent_DATA",null);M.set("/actual_assembly",null);M.set("/parent",input.parent);M.set("/source_checkpoint",input.parent);M.set("/files",files);M.set("/provenance/current_parent",input.parent);M.set("/measured_native_source_repair",repair);M.set("/preparation_status","BLOCKED_UNTIL_GENUINE_CURRENT_DATA_AND_PHYSICAL_FINAL");
+const manifest_preparation=jp(pre+"controls/c348-gseven12-R1-manifest-PREPARATION_ONLY.json",M.value);
+for(const [name,p,old,box]of [["context",C,oldC,B.context],["selection",S,oldS,B.selection],["binding",D,oldB,B.binding],["contract",K,oldK,B.contract],["manifest",M,oldM,B.manifest]]){check(name+" whole inverse",equal(p.inverse(),old));check(name+" byte inverse",text(p.inverse())===box.raw);}
+check("old727 runtime prefix literal",equal(M.value.files.slice(0,oldM.files.length),oldM.files)&&oldM.files.length===727);
+check("eleven other targets literal",equal(M.value.targets.slice(1),oldM.targets.slice(1)));
+check("all public interfaces literal",equal(M.value.targets.map(r=>r.interfaces),oldM.targets.map(r=>r.interfaces)));
+check("all audits literal",equal(M.value.targets.map(r=>r.audit),oldM.targets.map(r=>r.audit)));
+check("original90 members literal",equal(D.value.module_members,oldB.module_members));
+check("original archive transport literal",equal(D.value.archives,oldB.archives));
+check("original context records literal",equal(C.value.accepted_original_records,oldC.accepted_original_records));
+check("graph topology literal",equal(C.value.project_edges,oldC.project_edges)&&equal(C.value.topological_order,oldC.topological_order)&&equal(C.value.external_import_edges,oldC.external_import_edges));
+check("runtime policy execution literal",equal(M.value.runtime,oldM.runtime)&&equal(M.value.policy,oldM.policy)&&equal(M.value.execution,oldM.execution));
+check("unactivated preparation",M.value.independent_DATA===null&&M.value.actual_assembly===null);
+const conservation=jp(pre+"construction/c348-gseven12-R1-complete-inverses.json",{schema:"R94_C348_GSEVEN12_R1_COMPLETE_INVERSES_V1",author:"root",status:"AUTHOR_METADATA_ONLY",inputs:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),parent:input.parent,patches:{context:C.patches,selection:S.patches,binding:D.patches,contract:K.patches,manifest:M.patches},workflow_changes:wfChanges,all_whole_document_inverses_exact:true,accepted_proof_reexecutions:0,old_review_programs_reexecuted:0,new_native_invocations:0});
+const outputs={context,selection,binding,contract,workflow_template,manifest_preparation,conservation};
+const proposal=jp(pre+"construction/c348-gseven12-R1-complete-proposal.json",{schema:"R94_C348_GSEVEN12_R1_COMPLETE_PROPOSAL_V1",status:"PREPARATION_ONLY",author:"root",constructor:input.constructor_pin,input_pins:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),parent:input.parent,source_review_authority:input.source_review_authority,source_peer_artifact_pins:input.source_peer_artifact_pins,base_genuine_DATA:B.base_DATA.pin,scope:oldM.scope,gate_directory:gate,workflow_path:workflowPath,outputs:Object.fromEntries(Object.entries(outputs).map(([k,b])=>[k,b.pin])),runtime_aliases:aliases,checks,all_checks_pass:true,required_DATA_schema:"R94_C348_GSEVEN12_R1_GENUINE_DATA_V1",native:"NOT_RUN",accepted_proof_reexecutions:0,original_endpoint_calls:0,refs_changed:false});
+return{outputs:{...outputs,proposal},checks,all_checks_pass:true};
+}
+if(input.mode==="activate"){
+auth("proposal",input.proposal);auth("DATA",input.DATA);
+const p=JSON.parse(input.proposal.raw),d=JSON.parse(input.DATA.raw);
+check("proposal positive",p.status==="PREPARATION_ONLY"&&p.all_checks_pass===true);
+check("genuine current DATA",d.schema===p.required_DATA_schema&&d.genuine_independent_DATA===true&&d.whole_DATA===true&&d.all_checks_pass===true&&d.blocking_findings.length===0);
+check("DATA exact proposal",equal(d.reviewed_proposal,input.proposal.pin));
+check("DATA exact constructor",equal(d.reviewed_constructor,p.constructor));
+check("DATA exact outputs",equal(d.reviewed_output_pins,p.outputs));
+check("DATA exact scope",equal(d.scope,p.scope));check("activation parent exact",equal(input.parent,p.parent));
+for(const [k,b]of Object.entries(input.outputs)){auth(k,b);check("prepared output exact "+k,equal(b.pin,p.outputs[k]));}
+const m=JSON.parse(input.outputs.manifest_preparation.raw);
+const aSpec={pin:input.DATA.pin,assertions:[{pointer:"/schema",equals:p.required_DATA_schema},{pointer:"/genuine_independent_DATA",equals:true},{pointer:"/whole_DATA",equals:true},{pointer:"/all_checks_pass",equals:true},{pointer:"/blocking_findings",equals:[]},{pointer:"/reviewed_proposal",equals:input.proposal.pin},{pointer:"/reviewed_constructor",equals:p.constructor},{pointer:"/reviewed_output_pins",equals:p.outputs},{pointer:"/scope",equals:p.scope}]};
+m.files=appendPins(m.files,[input.proposal.pin,...Object.values(input.outputs).map(b=>b.pin),input.DATA.pin,...input.extra_pins]);
+const assembly=jp(pre+"construction/c348-gseven12-R1-actual-assembly.json",{schema:"R94_C348_GSEVEN12_R1_ACTUAL_ASSEMBLY_V1",status:"METADATA_COMPLETE_NATIVE_NOT_RUN",parent:input.parent,proposal:input.proposal.pin,DATA:input.DATA.pin,source_repair:m.measured_native_source_repair,runtime_aliases:p.runtime_aliases,all_current_runtime_files:m.files,scope:m.scope,accepted_original_proofs_reexecuted:0});
+m.independent_DATA=aSpec;m.actual_assembly=assembly.pin;m.files=appendPins(m.files,[assembly.pin]);delete m.preparation_status;m.current_repair_control_DATA=input.DATA.pin;
+const manifest=jp(pre+"controls/c348-gseven12-R1-actual-manifest.json",m);
+let wf=input.outputs.workflow_template.raw;check("one manifest placeholder",wf.split("__C348_MANIFEST_SHA256__").length===2);wf=wf.replace("__C348_MANIFEST_SHA256__",manifest.pin.sha256);
+const workflow=pack(pre+"controls/c348-gseven12-R1-actual-workflow.yml.txt",wf);
+return{outputs:{assembly,manifest,workflow},runtime_aliases:[...p.runtime_aliases,{...manifest.pin,path:p.gate_directory+"/gate_manifest.json"},{...workflow.pin,path:p.workflow_path}],checks,all_checks_pass:true};
+}
+throw Error("unknown mode");
+})
