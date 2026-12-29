@@ -1,0 +1,11 @@
+# Disabled sole216 original-object preparation
+
+The only new target is OneEightLow111SeventeenZeroPositiveTrace, source a168d803d0a9e595810475774dee0172f1247a0a and full audit75bc07b4c6643503837540f9a5b07b3b98161bce. The complete22/18 literal contracts and eight paired query outputs are unchanged. Cap's existing81 comparisons and12 proof/type assessments are reused without a source-suite rerun.
+
+The exact minimal closure is46 original accepted modules plus210 and214:48 providers,100 encoded parts. Prior47 carrier/import rows and prior49 identity rows are exact. Actual214 admission9a597f2d609fa983b60bfeb9cb224eda5fbbdced binds the original object1,620,768B/SHA384e06d058e23db1e32ab3c9fac9df19c89fa7b26296692540e2227f1a9a172a/Gitc2800c231b3056f0a365a66ae87fee78acaf0aa9. Its five immutable base64 parts were whole-read and decoded once as DATA only; their exact original locators remain in OBJECT_TRANSPORT.json and are not duplicated in this carrier.
+
+An initial unactivated216 draft retained the restored-count47 guard despite selected48. The draft and218 passing but incomplete observations are frozen at67fbe6937e15099b2ab125c6a01f48d6886c651f. Actual215 later demonstrated the analogous count defect before source compilation. Current216 corrects only that count to48 and dependent pins/history, with35 focused additional DATA comparisons. The complete current adaptation has16 runner inverse groups and7 workflow groups to reviewed214.
+
+Strict compile, default same-object official replay, full literal/axiom audit, resource/time guards, lease handling, provider decoder, runtime pins, parser, durable cleanup and mandatory artifacts remain unchanged. Approved helper13b175 and failure hookaccb9 remain in their exact reviewed positions.
+
+No activation, native/controller/helper execution, provider compilation/replay, environment probe or ref mutation occurred. Root must independently review these current controls and supply a fresh actual claim/grant/ledger. Root's original failed215 receipt now supplies29.791244346 seconds, zero controlled stages and44 restored providers. Its charge is included once after actual214, giving known lower4660.6012200149926. The prior pending-cost carrier/readback is preserved; exact total remains null with the permanent70705 unknown remainder.
