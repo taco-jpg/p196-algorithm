@@ -1,0 +1,158 @@
+import MixedGrid
+
+/-!
+# Full transition actions at each time on one aligned ray
+
+The first thinning is on the clock index. It freezes every finite matrix
+of transition actions on cuts and horizon sizes. The second thinning is
+on the prefix labels. One sequence of cuts is then available for all
+machines and all horizons simultaneously, with arbitrarily late witnesses
+for any finite initial segment.
+-/
+
+namespace Fusion196.MixedRay
+open Fusion196.UniversalProfiles (Listed listed_fin listed_functions listed_profile Profile
+  emptyProfile profile)
+open Fusion196.OrbitCuts (row)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+
+theorem prune_many {C : Nat → Type} (cl : ∀ k, Listed (C k)) (u : ∀ k, Nat → C k)
+    (n : Nat) {S : Nat → Prop} (hs : Often S) :
+    ∃ T, Often T ∧ (∀ i, T i → S i) ∧
+      ∀ i j, T i → T j → ∀ k, k < n → u k i = u k j := by
+  induction n with
+  | zero => exact ⟨S,hs,fun _ h => h,fun _ _ _ _ _ h => False.elim (by omega)⟩
+  | succ n ih =>
+    obtain ⟨T,ht,hsub,he⟩ := ih
+    obtain ⟨xs,hx⟩ := cl n
+    obtain ⟨x,hh⟩ := prune xs T ht (fun i a => u n i = a) (fun i _ => ⟨_,hx _,rfl⟩)
+    refine ⟨_,hh,fun i hi => hsub _ hi.1,?_⟩
+    intro i j hi hj k hk
+    by_cases h : k = n
+    · subst k
+      exact hi.2.trans hj.2.symm
+    exact he _ _ hi.1 hj.1 k (by omega)
+
+theorem thin_matrix {C : Nat → Type} (cl : ∀ k, Listed (C k)) (z : ∀ k, C k)
+    (u : ∀ k, Nat → Nat → C k) :
+    ∃ f : Nat → Nat, (∀ i j, i < j → f i < f j) ∧
+      ∀ n, 0 < n → ∀ i j, n ≤ i → n ≤ j →
+      ∀ k a, k < n → a < n → u k (f i) a = u k (f j) a := by
+  let A := {S : Nat → Prop // Often S}
+  let R := fun (n : Nat) (s t : A) =>
+    (∀ i, t.val i → s.val i) ∧
+    ∀ i j, t.val i → t.val j → ∀ k a, k < n+1 → a < n+1 → u k i a = u k j a
+  have hr : ∀ n s, ∃ t, R n s t := by
+    intro n s
+    let v := fun k i (a : Fin (n+1)) => u k i a.val
+    have hcl (k : Nat) : Listed (Fin (n+1) → C k) :=
+      listed_functions (listed_fin _) (cl k) (z k)
+    obtain ⟨T,ht,hsub,he⟩ := prune_many hcl v (n+1) s.property
+    exact ⟨⟨T,ht⟩,hsub,fun i j hi hj k a hk ha =>
+      congrFun (he i j hi hj k hk) ⟨a,ha⟩⟩
+  let every : A := ⟨fun _ => True, fun m => ⟨m,Nat.le_refl _,trivial⟩⟩
+  obtain ⟨g,_,hg⟩ := chain every R hr
+  obtain ⟨u0,hu,hs⟩ := (g 0).property 1
+  obtain ⟨f,hf,hn⟩ := chain u0 (fun i x y => x < y ∧ (g (i+1)).val y)
+    (fun i x => (g (i+1)).property (x+1))
+  have mem (i j : Nat) (h : i ≤ j) : (g i).val (f j) := by
+    have home (n : Nat) : (g n).val (f n) := by
+      cases n with
+      | zero => rwa [hf]
+      | succ n => exact (hn n).2
+    have down (r : Nat) (hr : i ≤ r) (x : Nat) (hx : (g r).val x) : (g i).val x := by
+      induction r with
+      | zero =>
+        have he : i = 0 := by omega
+        subst i
+        exact hx
+      | succ r ih =>
+        by_cases he : i = r+1
+        · subst i
+          exact hx
+        exact ih (by omega) ((hg r).1 _ hx)
+    exact down j h (f j) (home j)
+  have inc (i j : Nat) (h : i < j) : f i < f j := by
+    induction j with
+    | zero => omega
+    | succ j ih =>
+      have hv := (hn j).1
+      by_cases he : i = j
+      · subst j
+        exact hv
+      exact Nat.lt_trans (ih (by omega)) hv
+  refine ⟨f,inc,?_⟩
+  intro n hpos i j hi hj
+  cases n with
+  | zero => omega
+  | succ n => exact (hg n).2 _ _ (mem _ _ hi) (mem _ _ hj)
+
+theorem thin_both {C : Nat → Type} (cl : ∀ k, Listed (C k)) (z : ∀ k, C k)
+    (u : ∀ k, Nat → Nat → C k) :
+    ∃ f g : Nat → Nat, (∀ i j, i < j → f i < f j) ∧ (∀ i j, i < j → g i < g j) ∧
+      ∀ t k i j, k+1 ≤ i → k+1 ≤ j → g i + k + 1 ≤ t → g j + k + 1 ≤ t →
+        u k (f t) (g i) = u k (f t) (g j) := by
+  obtain ⟨f,hf,he⟩ := thin_matrix cl z u
+  let c := fun k i => u k (f (i+k+1)) i
+  have stable (t k i : Nat) (ht : i+k+1 ≤ t) : u k (f t) i = c k i :=
+    he (i+k+1) (by omega) t (i+k+1) ht (Nat.le_refl _) k i (by omega) (by omega)
+  obtain ⟨g,_,hg,hc⟩ := thin (C := fun n => C (n-1))
+    (fun n => cl (n-1)) (fun n => c (n-1))
+  refine ⟨f,g,hf,hg,?_⟩
+  intro t k i j hi hj ht hu
+  rw [stable t k (g i) ht,stable t k (g j) hu]
+  exact hc (k+1) (by omega) i j hi hj
+
+abbrev Actions (k : Nat) := Fin (k+2) → Profile (k+1)
+
+def Timed (P : Nat → Block) (m n : Nat) : Prop :=
+  Aligned P m n ∧ ∀ k i j d, 0 < k → k ≤ i → i < j → j ≤ m → d ≤ k →
+    profile k ((row (n+d)).pairs.take (P i).length) =
+    profile k ((row (n+d)).pairs.take (P j).length)
+
+theorem refine_time {P : Nat → Block} (h : Ray P) (hA : ∀ m, Often (Aligned P m)) :
+    ∃ g : Nat → Nat, (∀ i j, i < j → g i < g j) ∧
+      ∀ m, Often (Timed (fun i => P (g i)) m) := by
+  let A := fun t => Classical.choose (hA t t)
+  have ha (t : Nat) : t ≤ A t ∧ Aligned P t (A t) := Classical.choose_spec (hA t t)
+  have cl (k : Nat) : Listed (Actions k) :=
+    listed_functions (listed_fin _) (listed_profile _ (Nat.succ_pos k)) (emptyProfile _)
+  let z := fun k => (fun _ => emptyProfile (k+1) : Actions k)
+  let a := fun k t i (d : Fin (k+2)) =>
+    profile (k+1) ((row (A t+d.val)).pairs.take (P i).length)
+  obtain ⟨f,g,hf,hg,he⟩ := thin_both cl z a
+  refine ⟨g,hg,?_⟩
+  intro m l
+  let t := l + g m + m + 1
+  have ht := dominates hf t
+  obtain ⟨hl,hp,hv⟩ := ha (f t)
+  have up (j : Nat) (hj : j ≤ m) : g j ≤ g m := by
+    by_cases h' : j = m
+    · rw [h']
+    exact Nat.le_of_lt (hg j m (by omega))
+  refine ⟨A (f t),by omega,⟨h.lower (i := g m) (by omega) _ hp,?_⟩,?_⟩
+  · intro k i j d hi hij hj hd
+    have hu := up _ hj
+    exact hv k (g i) (g j) d (Nat.le_trans hi (dominates hg _)) (hg _ _ hij)
+      (by omega) hd
+  · intro k i j d hk hi hij hj hd
+    have hu := up _ hj
+    have hx := hg _ _ hij
+    cases k with
+    | zero => omega
+    | succ k =>
+      exact congrFun (he t k i j hi (by omega) (by omega) (by omega)) ⟨d,by omega⟩
+
+theorem timed_grid : ∃ P, Ray P ∧ ∀ m, Often (Timed P m) := by
+  obtain ⟨P,h,hA⟩ := grid
+  obtain ⟨g,hg,ht⟩ := refine_time h hA
+  exact ⟨_,h.restrict hg,ht⟩
+
+#print axioms prune_many
+#print axioms thin_matrix
+#print axioms thin_both
+#print axioms refine_time
+#print axioms timed_grid
+end Fusion196.MixedRay
