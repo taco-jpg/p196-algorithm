@@ -25,7 +25,7 @@ import zlib
 
 REPOSITORY = "taco-jpg/p196-algorithm"
 REPOSITORY_ID = 1417407400
-PARENT = "682d49d01b369983335b0ed353319161e884b9f0"
+PARENT = "df915165d96cb9f0f39d7d705868be5cacb805ff"
 CURRENT_EXECUTOR, CURRENT_FENCE = "301", 31
 SUPPLEMENTAL_TRANSFER_CONTEXT = json.loads("{\"schema\":\"p196.native-terminal-archive.supplemental-transfer-scope.v1\",\"repository\":\"taco-jpg/p196-algorithm\",\"run_id\":52441574576,\"attempt\":1,\"job_id\":162225651832,\"controller\":\"bae9e5842ea58076f1ebaaca102e8846daa67429\",\"artifact_id\":18129955145,\"closed_prior_intent\":{\"bytes\":1058,\"sha256\":\"c6bd19d235017f5aefa923181eefa18a4c4a2d85f5f9194519410654cf87eaab\",\"git_blob\":\"2d734c1936ba57ac78260d7be6bfbda66544071c\"},\"closed_prior_acquisition\":{\"bytes\":20962,\"sha256\":\"c8cf5b92fa583b943f4b2ab0fe4b1a4bd252c9d638427fa177215e5c19da4946\",\"git_blob\":\"efaafda2e7a6eedfbe9116d914abe5e2183e17cd\"},\"prior_budget_closed\":true,\"original_ZIP_prior_acquisitions\":1,\"original_LOG_prior_acquisitions\":1,\"maximum_supplemental_ZIP_acquisitions\":1,\"maximum_supplemental_LOG_acquisitions\":0,\"cumulative_maximum_original_ZIP_acquisitions\":2,\"cumulative_maximum_original_LOG_acquisitions\":1,\"reuse_of_prior_authority\":false,\"reset_of_prior_budget\":false,\"automatic_retry\":false,\"native_acceptance\":false}")
 BRANCH = RUN_ID = ATTEMPT = JOB_ID = CONTROLLER = SOURCE_CANDIDATE = None

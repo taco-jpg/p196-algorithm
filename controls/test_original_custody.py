@@ -441,7 +441,7 @@ class SyntheticCustodyTests(unittest.TestCase):
                 with self.assertRaisesRegex(C.Stop, "^ROOT_AUTHORIZATION$"):
                     actual_activation_guard("ROOT_AUTHORIZATION", authorization=changed)
 
-        self.assertEqual(C.PARENT, "682d49d01b369983335b0ed353319161e884b9f0")
+        self.assertEqual(C.PARENT, "df915165d96cb9f0f39d7d705868be5cacb805ff")
         branch = "maintenance/subject-migration-evidence-custody-52441574576-18129955145-full-originals-control1"
         head = "a" * 40
         event = {"created": False, "deleted": False, "forced": False,
