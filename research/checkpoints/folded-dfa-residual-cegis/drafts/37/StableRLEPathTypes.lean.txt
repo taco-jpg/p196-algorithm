@@ -1,0 +1,146 @@
+import StableRLEFirstSlot
+
+namespace Fusion196.StableRLEPathTypes
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.TwoPhysicalBands Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal Fusion196.WholeRLEGrid
+open Fusion196.RLEFlowPath Fusion196.RLEActualAlignmentAdapter Fusion196.StableRLEFirstSlot
+open Fusion196.RLEFlowLedgerWindow Fusion196.RLEFlowExistence Native610.RunLengthStrip Native610.SixTemporalInterior
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem state_low_bit : ∀ s∈Table.states, s.low≤1 := by
+  decide +kernel
+
+/-- Narrow original physical selfloop action on stable nonzero
+coefficients. From the original Transition equations the low and
+high bits are fixed by x=6/12/18; growth delay is the same original
+digit residue at a selfloop. No general classification of arbitrary
+labels or entire actual maxima. -/
+theorem stable_selfloop_output (e : Table.Edge) (he : e∈Table.edges)
+    (hl : e.source=e.target) (hx : Stable e.input) :
+    e.output=stableEmit e.input := by
+  have he' := Table.edge_sound e he
+  have ht : Transition e.source e.input e.source := by
+    simpa only [←hl] using he'.2.2.1
+  have hh := ht.2.2.2.1
+  have hhigh := ht.2.2.1
+  have hlow := state_low_bit e.source he'.1
+  have hs := ht.2.2.2.2
+  have hlowEq := congrArg State.low hs
+  change e.source.low=(e.input+e.source.low)/10 at hlowEq
+  have hdelay := congrArg State.delay hs
+  change e.source.delay=(if e.source.overflow=0 then -1 else Int.ofNat ((e.input+e.source.high)%10)) at hdelay
+  have hout : e.output=emit e.source e.input e.source.high := by
+    simpa only [←hl] using he'.2.2.2
+  have hres : e.output=(e.input+e.source.low)%10+(e.input+e.source.high)%10 := by
+    by_cases ho : e.source.overflow=0
+    · simpa [emit,ho] using hout
+    · rw [if_neg ho] at hdelay
+      simpa [emit,ho,hdelay] using hout
+  rcases hx with hx|hx
+  · rcases hx with hx|hx
+    · have l : e.source.low=0 := by rw [hx] at hlowEq; omega
+      have h : e.source.high=0 := by rw [hx] at hh; omega
+      simp [hres,hx,l,h,stableEmit,toggle]
+    · have l : e.source.low=1 := by rw [hx] at hlowEq; omega
+      have h : e.source.high=1 := by rw [hx] at hh; omega
+      simp [hres,hx,l,h,stableEmit,toggle]
+  · have l : e.source.low=1 := by rw [hx] at hlowEq; omega
+    have h : e.source.high=1 := by rw [hx] at hh; omega
+    simp [hres,hx,l,h,stableEmit]
+
+theorem stable_emit_stable (x : Nat) (hx : Stable x) : Stable (stableEmit x) := by
+  rcases hx with hx|rfl
+  · rcases hx with rfl|rfl <;> simp [stableEmit,toggle,Stable,A]
+  · simp [stableEmit,Stable,A]
+
+theorem profile_pump_loop {s u : State} {cs : List Cell} (hp : Profile s cs u)
+    (c : Cell) (hc : c∈cs) (hbool : c.pump=true) : c.edge.source=c.edge.target := by
+  induction hp with
+  | nil => simp at hc
+  | @cons e b cs u he hb rest ih =>
+    rcases List.mem_cons.mp hc with rfl|hc
+    · exact hb hbool
+    · exact ih hc
+
+def StableSelected (A : Layer) (i : Nat) : Prop :=
+  ∃ c : Cell, A.code.cells[i]?=some c ∧ c.pump=true ∧
+    Stable c.edge.input ∧ c.edge.output=stableEmit c.edge.input
+
+/-- Chosen genuine varying slot in the actual exact original
+profile is a table selfloop; if its input label is stable nonzero,
+its output is precisely the stable toggle (18 fixed). -/
+theorem selected_stable_action (N : Nat) (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2))
+    (i : Nat) (hv : Vary A i) (hst : StableSlot A i) :
+    StableSelected A i := by
+  obtain ⟨c,hc,hStable⟩ := hst
+  obtain ⟨hi,he⟩ := List.getElem?_eq_some_iff.mp hc
+  have hp := varying_is_pump N A.code A.modes t n h
+    (realizes_mono _ _ _ _ (by omega) hr) i hi hv
+  rw [he] at hp
+  have hmem : c∈A.code.cells := List.mem_iff_getElem?.mpr ⟨i,hc⟩
+  have hloop := profile_pump_loop h.physical c hmem hp
+  have hedge := profile_cells h.physical c hmem
+  exact ⟨c,hc,hp,hStable,stable_selfloop_output c.edge hedge hloop hStable⟩
+
+def CoeffLink (A B : Layer) (i j : Nat) : Prop :=
+  ∃ c d : Cell, A.code.cells[i]?=some c ∧ B.code.cells[j]?=some d ∧ c.edge.output=d.edge.input
+
+/-- An ordered path of genuine nonzero stable cells. Each original
+edge is precisely 6→12, 12→6, or 18→18; adjacent selected cells
+read the same label that the preceding selected cell emitted.
+The sequence is finite, and not assumed to recur. -/
+inductive StablePathTypes : List Layer→List Nat→Prop where
+  | nil : StablePathTypes [] []
+  | one {A : Layer} {i : Nat} (h : StableSelected A i) : StablePathTypes [A] [i]
+  | cons {A B : Layer} {ls : List Layer} {i j : Nat} {is : List Nat}
+      (h : StableSelected A i) (hl : CoeffLink A B i j)
+      (rest : StablePathTypes (B::ls) (j::is)) :
+      StablePathTypes (A::B::ls) (i::j::is)
+
+theorem propagate_stable_slot (A B : Layer) (i j : Nat)
+    (h : StableSelected A i) (hl : CoeffLink A B i j) : StableSlot B j := by
+  obtain ⟨c,hc,_,hs,he⟩ := h
+  obtain ⟨c',d,hc',hd,hEq⟩ := hl
+  rw [hc] at hc'
+  have hcc := Option.some.inj hc'
+  rw [←hcc] at hEq
+  rw [he] at hEq
+  exact ⟨d,hd,by rw [←hEq]; exact stable_emit_stable _ hs⟩
+
+/-- Exact first nonzero stable selection propagates along any
+matched finite path in a supplied actual consecutive witness.
+Both physical label continuity and original selfloop label action
+are verified, not inferred from stable domain counts alone. -/
+theorem stable_path_types {N : Nat} (hN : 0<N) {A : Layer} {ls : List Layer}
+    {t i : Nat} {n : Nat→Nat} {ns : List (Nat→Nat)} {is : List Nat}
+    (hw : RawActualWindow N (max N 2) t (A::ls) (n::ns))
+    (hp : SlotPath (A::ls) (i::is)) (hst : StableSlot A i) :
+    StablePathTypes (A::ls) (i::is) := by
+  induction ls generalizing A t i n ns is with
+  | nil =>
+    cases hw with
+    | one h hr =>
+      cases hp with
+      | one hv => exact .one (selected_stable_action N A t n h hr i hv hst)
+  | cons B ls ih =>
+    cases hw with
+    | @cons _ _ _ _ _ m ms hA hrA rest =>
+      cases hp with
+      | @cons _ _ _ _ j js hv hlink hrest =>
+        have hB := raw_actual_first rest
+        have hj := slot_path_first hrest
+        have hSel := selected_stable_action N A t n hA hrA i hv hst
+        have hl : CoeffLink A B i j :=
+          linked_coefficient_equal N hN A B t n m hA hB.1 hrA hB.2 i j hv hj hlink
+        have hst' := propagate_stable_slot A B i j hSel hl
+        exact .cons hSel hl (ih rest hrest hst')
+
+#print axioms stable_selfloop_output
+#print axioms stable_emit_stable
+#print axioms profile_pump_loop
+#print axioms selected_stable_action
+#print axioms propagate_stable_slot
+#print axioms stable_path_types
+end Fusion196.StableRLEPathTypes

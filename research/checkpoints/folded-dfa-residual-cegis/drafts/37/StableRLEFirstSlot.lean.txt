@@ -1,0 +1,90 @@
+import StableRLEFirstSupply
+
+namespace Fusion196.StableRLEFirstSlot
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PrefixHorizon Fusion196.TwoPhysicalBands
+open Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal Fusion196.WholeRLEGrid
+open Fusion196.RLEFlowConservation Fusion196.RLEFlowPath Fusion196.RLEActualAlignmentAdapter
+open Fusion196.StableRLEFirstSupply Native610.RunLengthStrip Native610.RunLengthControl
+set_option autoImplicit false
+set_option Elab.async false
+
+def stableWeight (e : Table.Edge) : Nat := if stableMask e.input then 1 else 0
+
+theorem stable_expand_costs (cs : List Cell) (n : Nat→Nat) :
+    stableCountList (expand Table.Edge.input cs n)=costs stableWeight cs n := by
+  induction cs generalizing n with
+  | nil => rfl
+  | cons c cs ih =>
+    unfold stableCountList at *
+    simp only [expand,List.filter_append,List.length_append,costs]
+    rw [ih]
+    have he := stable_count_replicate_general (count c (n 0)) c.edge.input
+    exact congrArg (fun x=>x+costs stableWeight cs (fun i=>n (i+1))) he
+
+private theorem weighted_costs_congr (f : Table.Edge→Nat) (cs : List Cell) (n m : Nat→Nat)
+    (h : ∀ i (hi : i<cs.length),
+      count cs[i] (n i)*f cs[i].edge=count cs[i] (m i)*f cs[i].edge) :
+    costs f cs n=costs f cs m := by
+  induction cs generalizing n m with
+  | nil => rfl
+  | cons c cs ih =>
+    have h0 : count c (n 0)*f c.edge=count c (m 0)*f c.edge := h 0 (by simp)
+    have ht := ih (fun i=>n (i+1)) (fun i=>m (i+1))
+      (by intro i hi; exact h (i+1) (by simp; omega))
+    simp only [costs,h0,ht]
+
+def StableSlot (A : Layer) (i : Nat) : Prop :=
+    ∃ c : Cell, A.code.cells[i]?=some c ∧ Stable c.edge.input
+
+/-- If no stable nonzero coefficient slot varies, the entire stable
+input coefficient count is fixed by the finite physical profile
+and fixed mode values, independent of all other varying counters. -/
+theorem stable_mass_fixed_if_no_variable (A : Layer) (n : Nat→Nat) (H : Nat)
+    (hr : Realizes A.modes n H) (hn : ¬∃ i, Vary A i ∧ StableSlot A i) :
+    costs stableWeight A.code.cells n=costs stableWeight A.code.cells (fixedValue A.modes) := by
+  apply weighted_costs_congr
+  intro i hi
+  have hi' : i<A.modes.length := by have := A.lengthEq; omega
+  have hmode : A.modes[i]?=some A.modes[i] := List.getElem?_eq_getElem hi'
+  by_cases he : stableMask A.code.cells[i].edge.input=true
+  · have hs : Stable A.code.cells[i].edge.input := (stableMask_iff _).mp he
+    cases hm : A.modes[i] with
+    | fixed v =>
+      rw [hm] at hmode
+      have hv := realizes_at_fixed A.modes n H i v hr hmode
+      simp [fixedValue,hmode,hv]
+    | varying =>
+      rw [hm] at hmode
+      exact False.elim (hn ⟨i,hmode,_,List.getElem?_eq_getElem hi,hs⟩)
+  · have he' : stableMask A.code.cells[i].edge.input=false := by
+      cases h' : stableMask A.code.cells[i].edge.input <;> simp_all
+    simp [stableWeight,he']
+
+/-- A cofinal actual first-row stable-nonzero mass budget forces a
+genuine first varying slot with original input6,12,or18. This is
+stronger than total width unbounded (which might be supplied by
+zero slots). The selected modes retain all other guards. -/
+theorem cofinal_stable_varying_slot (N : Nat) (A : Layer) (ls : List Layer)
+    (hco : ∀ H, ∃ t ns, H≤t ∧ H≤actualStableCount t ∧ RawActualWindow N H t (A::ls) ns) :
+    ∃ i, Vary A i ∧ StableSlot A i := by
+  classical
+  apply Classical.byContradiction
+  intro hn
+  let K := costs stableWeight A.code.cells (fixedValue A.modes)
+  obtain ⟨t,ns,ht,hm,hw⟩ := hco (K+1)
+  cases ns with
+  | nil => cases hw
+  | cons n ns =>
+    have hfirst := raw_actual_first hw
+    have hfixed := stable_mass_fixed_if_no_variable A n (K+1) hfirst.2 hn
+    have hexp := stable_expand_costs A.code.cells n
+    rw [hfirst.1.inputEq] at hexp
+    change actualStableCount t=costs stableWeight A.code.cells n at hexp
+    change costs stableWeight A.code.cells n=K at hfixed
+    omega
+
+#print axioms stable_expand_costs
+#print axioms stable_mass_fixed_if_no_variable
+#print axioms cofinal_stable_varying_slot
+end Fusion196.StableRLEFirstSlot

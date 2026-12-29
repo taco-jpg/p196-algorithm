@@ -1,0 +1,128 @@
+import RawRLEBoundedFlow
+
+namespace Fusion196.StableRLEFirstSupply
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PrefixHorizon Fusion196.ActualTailTrack Fusion196.TwoPhysicalBands Fusion196.OrderedManyBands
+open Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal Fusion196.RLEFlowPath
+open Fusion196.RLEActualAlignmentAdapter Fusion196.RawRLEProfileExtraction
+open Fusion196.JointTemporalCaps Fusion196.CoherentTemporalCaps
+open Native610.RunLengthStrip Native610.RunLengthControl Native610.TargetLocalization Native610.StableDomainBound
+open Native610.SixTemporalInterior
+set_option autoImplicit false
+set_option Elab.async false
+
+def stableMask (x : Nat) : Bool := x==6 || x==12 || x==18
+
+theorem stableMask_iff (x : Nat) : stableMask x=true ↔ Stable x := by
+  simp [stableMask,Stable,A]
+
+def stableCountList (xs : List Nat) : Nat := (xs.filter stableMask).length
+
+def actualStableCount (t : Nat) : Nat := stableCountList (orbit t).word.pairs
+
+theorem stable_count_replicate_general (n x : Nat) :
+    stableCountList (List.replicate n x)=n*(if stableMask x then 1 else 0) := by
+  induction n with
+  | zero => simp [stableCountList]
+  | succ n ih =>
+    unfold stableCountList at *
+    rw [List.replicate_succ,List.filter_cons]
+    cases hx : stableMask x <;> simp [hx] at * <;> omega
+
+theorem stable_physical_band_count {t a m x : Nat} (h : PhysicalBand t a m x) :
+    m≤actualStableCount t := by
+  have hsub : (inputSlice t a m).Sublist (orbit t).word.pairs := by
+    rw [input_slice_eq t a m h.bound]
+    exact (List.take_sublist _ _).trans (List.drop_sublist _ _)
+  have hf := (hsub.filter stableMask).length_le
+  rw [physical_band_input h] at hf
+  change stableCountList (List.replicate m x)≤actualStableCount t at hf
+  rw [stable_count_replicate_general,if_pos ((stableMask_iff x).mpr h.stable),Nat.mul_one] at hf
+  exact hf
+
+/-- Genuine original stable nonzero count supply at arbitrarily late
+epochs under bounded actual target/defect counts. Uses #610's
+actual ordered physical band theorem; NOT virtual pumped rows. -/
+theorem stable_count_supply (B C : Nat)
+    (ht : ∀ t, B≤t → (targetSites t).length≤C)
+    (hd : ∀ t, B≤t → (defectSites t).length≤C) :
+    ∀ H, ∃ t, H≤t ∧ H≤actualStableCount t := by
+  intro H
+  obtain ⟨t,bs,hHt,hlen,hord⟩ :=
+    many_ordered_bands_of_bounded B C 1 H 0 H ht hd
+  cases bs with
+  | nil => simp at hlen
+  | cons b bs =>
+    exact ⟨t,hHt,stable_physical_band_count (hord.1 b List.mem_cons_self)⟩
+
+/-- Fix exact complete finite profile control list cofinally, while
+retaining unbounded ORIGINAL stable nonzero count at the FIRST
+actual row. The subsequent rows remain genuine consecutive times. -/
+theorem cofinal_stable_profile_window (N C B0 D : Nat)
+    (hb : ∀ t, B0≤t → 3*((adjacentSites t).length+1)≤C)
+    (hs : ∀ H, ∃ t, H≤t ∧ H≤actualStableCount t) :
+    ∃ ps∈tuples (stripCodes N C) D, ∀ H,
+      ∃ t ns, H≤t ∧ H≤actualStableCount t ∧ ProfileWindow N t ps ns := by
+  let Q : List StripCode→Nat→Prop := fun ps H =>
+    ∃ t ns, H≤t ∧ H≤actualStableCount t ∧ ProfileWindow N t ps ns
+  have hm : ∀ ps H K, H≤K → Q ps K → Q ps H := by
+    intro ps H K hHK h
+    obtain ⟨t,ns,ht,hs,hw⟩ := h
+    exact ⟨t,ns,by omega,by omega,hw⟩
+  have h : ∀ H, ∃ ps∈tuples (stripCodes N C) D, Q ps H := by
+    intro H
+    obtain ⟨t,ht,hm⟩ := hs (max H B0)
+    have hbound : ∀ j, j<D → 3*((adjacentSites (t+j)).length+1)≤C := by
+      intro j hj
+      exact hb (t+j) (by omega)
+    obtain ⟨ps,hps,ns,hw⟩ := actual_profile_window N C t D hbound
+    exact ⟨ps,hps,t,ns,by omega,by omega,hw⟩
+  exact finite_cofinal _ Q hm h
+
+/-- Joint fixed/varying mode extraction on the SAME cofinal
+stable-count witnesses; actual nonzero stable count remains
+unbounded at the first row, not independently at other times. -/
+theorem cofinal_stable_raw_window (N C B0 D : Nat)
+    (hb : ∀ t, B0≤t → 3*((adjacentSites t).length+1)≤C)
+    (hs : ∀ H, ∃ t, H≤t ∧ H≤actualStableCount t) :
+    ∃ ls : List Layer, ls.length=D ∧ ∀ H,
+      ∃ t ns, H≤t ∧ H≤actualStableCount t ∧ RawActualWindow N H t ls ns := by
+  obtain ⟨ps,hps,hco⟩ := cofinal_stable_profile_window N C B0 D hb hs
+  have hlen := (tuple_all (stripCodes N C) D ps hps).1
+  let Q : Nat→(Nat×List (Nat→Nat))→Prop := fun H x =>
+    H≤x.1 ∧ H≤actualStableCount x.1 ∧ ProfileWindow N x.1 ps x.2
+  have hm : ∀ H K x, H≤K → Q K x → Q H x := by
+    intro H K x hHK hx
+    exact ⟨by have := hx.1; omega,by have := hx.2.1; omega,hx.2.2⟩
+  have h : ∀ H, ∃ x, Q H x := by
+    intro H
+    obtain ⟨t,ns,ht,hstable,hw⟩ := hco H
+    exact ⟨(t,ns),ht,hstable,hw⟩
+  obtain ⟨ls,hl,hco'⟩ := cofinal_layers_modes ps Q (fun x=>countsAt x.2) hm h
+  have hls : ls.length=D := by
+    have he := congrArg List.length hl
+    simpa [hlen] using he
+  refine ⟨ls,hls,?_⟩
+  intro H
+  obtain ⟨⟨t,ns⟩,hx,hmodes⟩ := hco' H
+  exact ⟨t,ns,hx.1,hx.2.1,raw_window_from_profiles_modes hx.2.2 ls hl hmodes⟩
+
+theorem bounded_branch_stable_raw_windows (N B C D : Nat)
+    (ht : ∀ t, B≤t → (targetSites t).length≤C)
+    (hd : ∀ t, B≤t → (defectSites t).length≤C) :
+    ∃ ls : List Layer, ls.length=D ∧ ∀ H,
+      ∃ t ns, H≤t ∧ H≤actualStableCount t ∧ RawActualWindow N H t ls ns := by
+  apply cofinal_stable_raw_window N (3*(24*(13*C+1)+26)) (B+6) D
+  · intro t h
+    have ha := bounded_targets_defects_force_adjacent_bound B C ht hd t h
+    omega
+  · exact stable_count_supply B C ht hd
+
+#print axioms stableMask_iff
+#print axioms stable_count_replicate_general
+#print axioms stable_physical_band_count
+#print axioms stable_count_supply
+#print axioms cofinal_stable_profile_window
+#print axioms cofinal_stable_raw_window
+#print axioms bounded_branch_stable_raw_windows
+end Fusion196.StableRLEFirstSupply
