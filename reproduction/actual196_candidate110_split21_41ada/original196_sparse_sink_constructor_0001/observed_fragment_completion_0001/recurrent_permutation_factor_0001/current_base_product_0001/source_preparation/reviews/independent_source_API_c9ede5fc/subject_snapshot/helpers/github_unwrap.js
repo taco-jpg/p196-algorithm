@@ -1,0 +1,1 @@
+function U(t){if(t.isError)throw Error(JSON.stringify(t.structuredContent||t));let s=t.structuredContent;if(s&&typeof s.content==="string"){try{return JSON.parse(s.content)}catch{return s}}return s||t;}
