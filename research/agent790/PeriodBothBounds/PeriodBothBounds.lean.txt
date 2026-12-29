@@ -1,0 +1,222 @@
+import UniformCycleSearch
+import PeriodLeftSafePump
+namespace Fusion196.PeriodBothBounds
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralLimitLedger Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedLeft
+open Fusion196.PeriodLeftSafePump
+open Fusion196.RecurrentNearProfile Native790.UniformCycleSearch
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Explicit provider contract, not a theorem that right pumping
+exists. A proof may depend on T but R must be independent of C. -/
+def RightSafeProvider (T R : Nat) : Prop :=
+  ∀ C : LimitCap,UniformCycle C T →
+    ∃ D : LimitCap,UniformCycle D T ∧
+      (∀ j≤T,(normAt D j).right.pairs.length≤R) ∧
+      (∀ j≤T,leftState (normAt D j)=leftState (normAt C j)) ∧
+      (∀ j<T,sampleOverflow (normAt D j)=sampleOverflow (normAt C j) ∧
+        normGain (normAt D j)=normGain (normAt C j))
+
+def PhaseBox (C : LimitCap) (T L R : Nat) : Prop :=
+  ∀ j≤T,(normAt C j).left.length≤L ∧ (normAt C j).right.pairs.length≤R
+
+/-- Sequential composition is valid because right reduction preserves
+the entire left-state trajectory, not merely initial left width. -/
+theorem compose_bounds (T R : Nat) (hr : RightSafeProvider T R)
+    (C : LimitCap) (hC : UniformCycle C T) :
+    ∃ D : LimitCap,UniformCycle D T ∧ PhaseBox D T (safeWidth T) R ∧
+      (∀ j≤T,(normAt D j).symbol=(normAt C j).symbol) ∧
+      (∀ j<T,sampleOverflow (normAt D j)=sampleOverflow (normAt C j) ∧
+        normGain (normAt D j)=normGain (normAt C j) ∧
+        (FiniteBad ((normAt D j).word 1) ↔ FiniteBad ((normAt C j).word 1))) := by
+  obtain ⟨E,hE,hEl,hEr,hEg⟩ := bounded_safe_cycle T C hC
+  obtain ⟨D,hD,hDr,hDl,hDg⟩ := hr E hE
+  refine ⟨D,hD,?_,?_,?_⟩
+  · intro j hj
+    have he := congrArg Prod.fst (hDl j hj)
+    change (normAt D j).left=(normAt E j).left at he
+    exact ⟨by rw [he];exact hEl j hj,hDr j hj⟩
+  · intro j hj
+    have he := congrArg Prod.snd (hDl j hj)
+    exact he.trans (hEr j hj).2
+  · intro j hj
+    exact ⟨(hDg j hj).1.trans (hEg j hj).1,
+      (hDg j hj).2.trans (hEg j hj).2.1,
+      ⟨fun hb=>False.elim (hD.2.2.2.2.2 j hj hb),fun hb=>False.elim (hC.2.2.2.2.2 j hj hb)⟩⟩
+
+theorem bounded_exists_iff (T R : Nat) (hr : RightSafeProvider T R) :
+    (∃ C : LimitCap,UniformCycle C T) ↔
+      ∃ D : LimitCap,UniformCycle D T ∧ PhaseBox D T (safeWidth T) R := by
+  constructor
+  · rintro ⟨C,hC⟩
+    obtain ⟨D,hD,hbox,_,_⟩ := compose_bounds T R hr C hC
+    exact ⟨D,hD,hbox⟩
+  · rintro ⟨D,hD,_⟩
+    exact ⟨D,hD⟩
+
+/-- The executable box tests EXACT normalized phases including
+the terminal returned row; no symbolic width surrogate. -/
+def checkPhaseBox (C : LimitCap) (T L R : Nat) : Bool :=
+  (List.range (T+1)).all (fun j=>decide
+    ((normAt C j).left.length≤L ∧ (normAt C j).right.pairs.length≤R))
+
+theorem checkPhaseBox_iff (C : LimitCap) (T L R : Nat) :
+    checkPhaseBox C T L R=true ↔ PhaseBox C T L R := by
+  simp only [checkPhaseBox,List.all_eq_true,List.mem_range,decide_eq_true_eq,PhaseBox]
+  constructor
+  · intro h j hj
+    exact h j (by omega)
+  · intro h j hj
+    exact h j (by omega)
+
+/-- Fixed period only: do not even generate all smaller periods.
+No aggregate-width budget replaces the two separate component bounds. -/
+def fixedLeft (T L : Nat) : List (List Nat×Nat) :=
+  ((listsUpTo L).flatMap (fun p=>[6,12].map (fun x=>(p,x)))).filter
+    (fun q=>leftPass q T)
+
+theorem fixedLeft_exact (T L : Nat) (q : List Nat×Nat) :
+    q∈fixedLeft T L ↔ q.1.length≤L ∧ (∀ x∈q.1,x≤18) ∧
+      (q.2=6∨q.2=12) ∧ leftPass q T=true := by
+  constructor
+  · intro h
+    obtain ⟨hm,hp⟩ := List.mem_filter.mp h
+    obtain ⟨p,hp',hm⟩ := List.mem_flatMap.mp hm
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hm
+    obtain ⟨hl,hb⟩ := (listsUpTo_exact L p).mp hp'
+    exact ⟨hl,hb,by simpa using hx,hp⟩
+  · rintro ⟨hl,hb,hx,hp⟩
+    exact List.mem_filter.mpr ⟨List.mem_flatMap.mpr
+      ⟨q.1,(listsUpTo_exact L q.1).mpr ⟨hl,hb⟩,
+        List.mem_map.mpr ⟨q.2,by simpa using hx,by cases q;rfl⟩⟩,hp⟩
+
+def fixedExtend (T L R : Nat) (q : List Nat×Nat) (r : Word) : Option LimitCap :=
+  let C : LimitCap := ⟨q.1,q.2,r⟩
+  if splitCheck C T && checkPhaseBox C T L R then some C else none
+
+def fixedSearch (T L R : Nat) : List LimitCap :=
+  (fixedLeft T L).flatMap (fun q=>(wordsUpTo R).filterMap (fixedExtend T L R q))
+
+theorem fixedSearch_exact (T L R : Nat) (C : LimitCap) :
+    C∈fixedSearch T L R ↔ UniformCycle C T ∧ PhaseBox C T L R := by
+  constructor
+  · intro h
+    obtain ⟨q,_,hm⟩ := List.mem_flatMap.mp h
+    obtain ⟨r,_,he⟩ := List.mem_filterMap.mp hm
+    dsimp [fixedExtend] at he
+    split at he
+    · rename_i hc
+      have hh := Option.some.inj he
+      subst C
+      simp only [Bool.and_eq_true] at hc
+      obtain ⟨hcy,hb⟩ := hc
+      exact ⟨(splitCheck_iff _ _).mp hcy,(checkPhaseBox_iff _ _ _ _).mp hb⟩
+    · contradiction
+  · rintro ⟨hcy,hbox⟩
+    let q := leftState C
+    obtain ⟨_,_,hp,hs,hcenter⟩ := Fusion196.LiteralGrowthReject.band_legal_one C.left C.symbol C.right 1
+      (by omega) hcy.1
+    have h0 := hbox 0 (by omega)
+    have hq : q∈fixedLeft T L := (fixedLeft_exact T L q).mpr
+      ⟨h0.1,hp,hcy.2.1,uniform_cycle_left_pass C T hcy⟩
+    have hc : C.right.center∈centers := by
+      cases he : C.right.center with
+      | none => simp [centers]
+      | some c =>
+        have hh := hcenter c (by simp [he])
+        exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨c,List.mem_range.mpr (by omega),rfl⟩)
+    have hr : C.right∈wordsUpTo R := (wordsUpTo_exact _ _).mpr ⟨h0.2,hs,hc⟩
+    refine List.mem_flatMap.mpr ⟨q,hq,List.mem_filterMap.mpr ⟨C.right,hr,?_⟩⟩
+    have he : (⟨q.1,q.2,C.right⟩ : LimitCap)=C := by cases C;rfl
+    unfold fixedExtend
+    rw [he]
+    dsimp only
+    rw [(splitCheck_iff C T).mpr hcy,(checkPhaseBox_iff C T L R).mpr hbox]
+    rfl
+
+theorem fixedSearch_empty_iff (T L R : Nat) :
+    fixedSearch T L R=[] ↔ ¬∃ C,UniformCycle C T ∧ PhaseBox C T L R := by
+  rw [List.eq_nil_iff_forall_not_mem]
+  constructor
+  · intro h
+    rintro ⟨C,hC⟩
+    exact h C ((fixedSearch_exact T L R C).mpr hC)
+  · intro h C hc
+    exact h ⟨C,(fixedSearch_exact T L R C).mp hc⟩
+
+def firstFixed (T R : Nat) : Option LimitCap := (fixedSearch T (safeWidth T) R).head?
+
+def decideFixed (T R : Nat) : Bool := !(fixedSearch T (safeWidth T) R).isEmpty
+
+theorem firstFixed_sound (T R : Nat) (C : LimitCap) (h : firstFixed T R=some C) :
+    checkUniformCycle C T=true ∧ PhaseBox C T (safeWidth T) R := by
+  obtain ⟨xs,hxs⟩ := List.head?_eq_some_iff.mp h
+  have hm : C∈fixedSearch T (safeWidth T) R := by rw [hxs];exact List.mem_cons_self
+  obtain ⟨hc,hb⟩ := (fixedSearch_exact _ _ _ _).mp hm
+  exact ⟨(checkUniformCycle_iff C T).mpr hc,hb⟩
+
+theorem firstFixed_none_iff (T R : Nat) (hr : RightSafeProvider T R) :
+    firstFixed T R=none ↔ ¬∃ C,checkUniformCycle C T=true := by
+  rw [firstFixed,List.head?_eq_none_iff,fixedSearch_empty_iff,←bounded_exists_iff T R hr]
+  simp only [checkUniformCycle_iff]
+
+theorem decideFixed_iff (T R : Nat) (hr : RightSafeProvider T R) :
+    decideFixed T R=true ↔ ∃ C,checkUniformCycle C T=true := by
+  unfold decideFixed
+  rw [Bool.not_eq_true',List.isEmpty_eq_false_iff]
+  change (¬fixedSearch T (safeWidth T) R=[]) ↔ _
+  rw [fixedSearch_empty_iff,←bounded_exists_iff T R hr]
+  simp only [checkUniformCycle_iff,Classical.not_not]
+
+/-- Conditional computable decision. Provider proof affects only
+correctness, not the finite algorithm. No all-T termination claim. -/
+def fixedCycleDecidable (T R : Nat) (hr : RightSafeProvider T R) :
+    Decidable (∃ C,checkUniformCycle C T=true) :=
+  decidable_of_iff (decideFixed T R=true) (decideFixed_iff T R hr)
+
+/-- Early exit version does not materialize the complete passing
+candidate list. Like the list search, its running time is finite
+but this enormous theoretical bound is not a practical promise. -/
+def firstFixedRight (T L R : Nat) (q : List Nat×Nat) : Option LimitCap :=
+  (wordsUpTo R).findSome? (fixedExtend T L R q)
+
+def firstFixedFast (T R : Nat) : Option LimitCap :=
+  (fixedLeft T (safeWidth T)).findSome? (firstFixedRight T (safeWidth T) R)
+
+theorem firstFixedFast_aux (T L R : Nat) (qs : List (List Nat×Nat)) :
+    qs.findSome? (firstFixedRight T L R)=
+      (qs.flatMap (fun q=>(wordsUpTo R).filterMap (fixedExtend T L R q))).head? := by
+  induction qs with
+  | nil => rfl
+  | cons q qs ih =>
+    rw [List.flatMap_cons,List.head?_append,←ih,←findSome_head_filterMap]
+    change (q::qs).findSome? (firstFixedRight T L R)=
+      (firstFixedRight T L R q).or (qs.findSome? (firstFixedRight T L R))
+    rw [List.findSome?]
+    cases firstFixedRight T L R q <;> rfl
+
+theorem firstFixedFast_exact (T R : Nat) : firstFixedFast T R=firstFixed T R :=
+  firstFixedFast_aux T (safeWidth T) R (fixedLeft T (safeWidth T))
+
+theorem firstFixedFast_none_iff (T R : Nat) (hr : RightSafeProvider T R) :
+    firstFixedFast T R=none ↔ ¬∃ C,checkUniformCycle C T=true := by
+  rw [firstFixedFast_exact,firstFixed_none_iff T R hr]
+
+#print axioms firstFixedFast_aux
+#print axioms firstFixedFast_exact
+#print axioms firstFixedFast_none_iff
+#print axioms compose_bounds
+#print axioms bounded_exists_iff
+#print axioms checkPhaseBox_iff
+#print axioms fixedLeft_exact
+#print axioms fixedSearch_exact
+#print axioms fixedSearch_empty_iff
+#print axioms firstFixed_sound
+#print axioms firstFixed_none_iff
+#print axioms decideFixed_iff
+#print axioms fixedCycleDecidable
+end Fusion196.PeriodBothBounds
