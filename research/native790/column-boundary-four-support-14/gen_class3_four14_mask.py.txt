@@ -1,0 +1,43 @@
+exec(open('class3_four14_cert_diag.py').read().split('best=None')[0])
+from pathlib import Path
+j,n,m=12,31,18
+Td=[tdom((j+k)%14,n-k,m-k) for k in range(m+1)]
+def mask(S):return sum(1<<(19*(19*a+b)+c) for a,b,c in S)
+s='''import Class3Four14Data
+import ColumnBoundaryFourMask
+namespace Fusion196.Class3Four14MaskData
+open Fusion196.Class3Four14Data
+open Fusion196.ColumnBoundaryFourMask
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option exponentiation.threshold 10000
+'''
+for k,t in enumerate(Td):s+=f'def z{k} : Nat := {mask(t)}\n'
+s+='theorem initial_mask : maskTriples m0 z0=t0 := by decide +kernel\n#print axioms initial_mask\nend Fusion196.Class3Four14MaskData\n'
+Path('Class3Four14MaskData.lean').write_text(s)
+# replace existing (not yet compiled) triple and quad gates with equivalent bitmask versions
+mods=Path('t14g6_four14_modules.txt').read_text().splitlines()
+idx=mods.index('Class3Four14Triple0');mods[idx:idx]=['ColumnBoundaryFourMask','Class3Four14MaskData']
+Path('t14g6_four14_modules.txt').write_text('\n'.join(mods)+'\n')
+import re
+for name in mods:
+ if name.startswith('Class3Four14Triple') or name.startswith('Class3Four14Quad'):
+  p=Path(name+'.lean');s=p.read_text().replace('import Class3Four14Data','import Class3Four14MaskData').replace('open Fusion196.ColumnBoundaryFourFast','open Fusion196.ColumnBoundaryFourFast\nopen Fusion196.ColumnBoundaryFourMask\nopen Fusion196.Class3Four14MaskData')
+  if name.startswith('Class3Four14Triple'):
+   s=s.replace('checkTriplePre','maskPre').replace('checkTripleRoot','maskRoot')
+   s=re.sub(r' t(\d+)',r' z\1',s)
+   s=re.sub(r'  rw \[←fast_triple_(?:pre|root)_eq\]\n','',s)
+  else:
+   s=s.replace('fastQuadEdge','maskQuadEdge').replace(' : quadEdge',' : maskQuadEdge')
+   s=re.sub(r' t(\d+) (chunk\d+|q\d+)',r' z\1 \2',s)
+   s=s.replace('rw [←fast_quad_edge_eq,q0_split]','rw [q0_split]').replace('fast_quad_append','mask_quad_append').replace('  rw [←fast_quad_edge_eq]\n','')
+  p.write_text(s)
+p=Path('Class3Four14Cert.lean');s=p.read_text().replace('open Fusion196.ColumnBoundaryFourFast','open Fusion196.ColumnBoundaryFourFast\nopen Fusion196.ColumnBoundaryFourMask\nopen Fusion196.Class3Four14MaskData')
+s=s.replace('triple_root_sound','mask_root_sound').replace('triple_pre_sound','mask_pre_sound')
+s=re.sub(r' t(\d+) t(\d+)',r' z\1 z\2',s)
+s=re.sub(r'm18 t18',r'm18 z18',s)
+s=s.replace('have r0 := quads_sound a b c d ⟨12,by decide⟩ t0 ht0','have ht0mem := mem_maskTriples a b c ⟨12,by decide⟩ m0 z0 p0 ht0\n  rw [initial_mask] at ht0mem\n  have r0 := quads_sound a b c d ⟨12,by decide⟩ t0 ht0mem')
+s=s.replace('quad_edge_sound','mask_quad_sound')
+s=re.sub(r' t(\d+) q(\d+) q(\d+)',r' z\1 q\2 q\3',s)
+p.write_text(s)

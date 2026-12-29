@@ -1,0 +1,78 @@
+import ColumnBoundaryFourFast
+namespace Fusion196.ColumnBoundaryFourMask
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryTwoSupport
+open Fusion196.ColumnBoundaryThreeSupport
+open Fusion196.ColumnBoundaryFourSupport
+open Fusion196.ColumnBoundaryFourPartition
+set_option autoImplicit false
+set_option Elab.async false
+
+def tripleCode (abc : Triple) : Nat := 19*(pack abc.1 abc.2.1)+abc.2.2
+def tripleMask (D : Nat) (abc : Triple) : Bool := D.testBit (tripleCode abc)
+def maskRoot (D A : Nat) : Bool := (pairTriples D).all fun abc=>tripleMask A abc
+def maskPrePart (g : Nat) (s : Sig) (k A B : Nat) : Bool :=
+  (atPair k).all fun abc=>!(tripleNext g s abc).any (tripleMask B) || tripleMask A abc
+def maskPre (g : Nat) (s : Sig) (D A B : Nat) : Bool :=
+  (pairTriples D).all fun abc=>!(tripleNext g s abc).any (tripleMask B) || tripleMask A abc
+theorem mask_pre_parts (g : Nat) (s : Sig) (D A B : Nat)
+    (h : ∀ k∈activePairs D,maskPrePart g s k A B=true) :
+    maskPre g s D A B=true := by
+  apply List.all_eq_true.mpr
+  intro abc hab
+  obtain ⟨k,hk,habc⟩ := List.mem_flatMap.mp hab
+  exact List.all_eq_true.mp (h k hk) abc habc
+
+theorem mask_root_sound {T : Nat} (a b c : Col T) (i : Fin T) (D A : Nat)
+    (hm : D.testBit (pack (a i).val (b i).val)=true)
+    (h : maskRoot D A=true) : tripleMask A (atCol a b c i)=true :=
+  List.all_eq_true.mp h _ (mem_pairTriples a b c i D hm)
+
+theorem mask_pre_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a b c : Col T)
+    (i : Fin T) (D A B : Nat)
+    (ha : Live (step g s a)) (hb : Live (step g (step g s a) b))
+    (hc : Live (step g (step g (step g s a) b) c))
+    (hm : D.testBit (pack (a i).val (b i).val)=true)
+    (hB : tripleMask B (atCol a b c (next i))=true)
+    (he : maskPre (g i) (s i) D A B=true) : tripleMask A (atCol a b c i)=true := by
+  have hx : ((tripleNext (g i) (s i) (atCol a b c i)).any (tripleMask B))=true :=
+    List.any_eq_true.mpr ⟨_,tripleNext_complete g s a b c i ha hb hc,hB⟩
+  have hh := List.all_eq_true.mp he _ (mem_pairTriples a b c i D hm)
+  rw [hx] at hh
+  exact hh
+
+def maskTriples (D A : Nat) : List Triple := (pairTriples D).filter (tripleMask A)
+theorem mem_maskTriples {T : Nat} (a b c : Col T) (i : Fin T) (D A : Nat)
+    (hm : D.testBit (pack (a i).val (b i).val)=true)
+    (ht : tripleMask A (atCol a b c i)=true) : atCol a b c i∈maskTriples D A :=
+  List.mem_filter.mpr ⟨mem_pairTriples a b c i D hm,ht⟩
+
+def maskQuadEdge (g : Nat) (s : Sig) (D : Nat) (A B : List Quad) : Bool :=
+  A.all fun q=>(quadNext g s q).all fun v=> !tripleMask D (tripleOf v) || B.contains v
+theorem mask_quad_append (g : Nat) (s : Sig) (D : Nat) (A B C : List Quad) :
+    maskQuadEdge g s D (A++B) C = (maskQuadEdge g s D A C && maskQuadEdge g s D B C) := by
+  simp only [maskQuadEdge,List.all_append]
+
+theorem mask_quad_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (a b c d : Col T) (i : Fin T) (D : Nat) (A B : List Quad)
+    (ha : Live (step g s a))
+    (hb : Live (step g (step g s a) b))
+    (hc : Live (step g (step g (step g s a) b) c))
+    (hd : Live (step g (step g (step g (step g s a) b) c) d))
+    (hA : quadAt a b c d i∈A) (hD : tripleMask D (atCol a b c (next i))=true)
+    (he : maskQuadEdge (g i) (s i) D A B=true) :
+    quadAt a b c d (next i)∈B := by
+  have hh := List.all_eq_true.mp (List.all_eq_true.mp he _ hA) _
+    (quadNext_complete g s a b c d i ha hb hc hd)
+  change (!tripleMask D (atCol a b c (next i)) || B.contains (quadAt a b c d (next i)))=true at hh
+  simp [hD] at hh
+  exact hh
+
+#print axioms mask_pre_parts
+#print axioms mask_root_sound
+#print axioms mask_pre_sound
+#print axioms mem_maskTriples
+#print axioms mask_quad_append
+#print axioms mask_quad_sound
+end Fusion196.ColumnBoundaryFourMask
