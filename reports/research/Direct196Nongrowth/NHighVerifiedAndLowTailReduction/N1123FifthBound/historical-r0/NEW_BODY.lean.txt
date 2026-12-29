@@ -1,0 +1,153 @@
+/- The new arithmetic begins here. Earlier prefix112 proofs above are literal donor reuse. -/
+private theorem scalar_fourth_one_or_ten (x c b d p : Nat)
+    (_hx : x ≤ 18) (_hcBit : c ≤ 1) (_hb : b ≤ 1)
+    (_hd : d ≤ 1) (_hp : p ≤ 1)
+    (_hc : c = (x + p) / 10) (_hr : b = (x + d) / 10)
+    (_he : 1 + 10 * c = x + b) :
+    (x = 1 ∧ c = 0 ∧ b = 0) ∨ (x = 10 ∧ c = 1 ∧ b = 1) := by
+  have hCCases : c = 0 ∨ c = 1 := by omega
+  have hBCases : b = 0 ∨ b = 1 := by omega
+  rcases hCCases with rfl | rfl <;>
+    rcases hBCases with rfl | rfl <;> omega
+
+private theorem growing_fourth_three_profile (q : Nat → Nat) (N : Nat)
+    (hq : Admissible N q) (hN : 5 ≤ N) (hGrow : carry q N = 1)
+    (h3 : nextColumns q N 3 = 3)
+    (hThird : (q 2 = 2 ∧ carry q 3 = 0 ∧ backCarry q N 2 = 0) ∨
+      (q 2 = 11 ∧ carry q 3 = 1 ∧ backCarry q N 2 = 1)) :
+    (q 3 = 1 ∧ carry q 4 = 0 ∧ backCarry q N 3 = 0) ∨
+      (q 3 = 10 ∧ carry q 4 = 1 ∧ backCarry q N 3 = 1) := by
+  have hIndex : 3 < N := Nat.lt_of_lt_of_le (by decide : 3 < 5) hN
+  have hBit (a : Nat) : backCarry q N a ≤ 1 :=
+    carry_bounded q N hq.2.2.1 (N - a) (Nat.sub_le N a)
+  have hLowBit (a : Nat) (ha : a ≤ 5) : carry q a ≤ 1 :=
+    carry_bounded q N hq.2.2.1 a (Nat.le_trans ha hN)
+  have hFringe := fringe_carry_equations q N 3 hq hIndex
+  have hEq := fringe_growing_equation q N 3 hq (by decide) hIndex hGrow
+  have hSimple : 1 + 10 * carry q 4 = q 3 + backCarry q N 3 := by
+    rcases hThird with ⟨hQ2,hLow3,hBack2⟩ | ⟨hQ2,hLow3,hBack2⟩
+    · rw [h3,hQ2,hLow3,hBack2] at hEq
+      omega
+    · rw [h3,hQ2,hLow3,hBack2] at hEq
+      omega
+  exact scalar_fourth_one_or_ten
+    (q 3) (carry q 4) (backCarry q N 3) (backCarry q N 4) (carry q 3)
+    (hq.2.2.1 3 hIndex) (hLowBit 4 (by decide)) (hBit 3)
+    (hBit 4) (hLowBit 3 (by decide)) hFringe.1 hFringe.2 hSimple
+
+private theorem scalar_fifth_eleven_bound (y z x c a b k : Nat)
+    (hz : z ≤ 9) (hb : b ≤ 1) (ha : a = 1 + 9 * k)
+    (he : y + 10 * (c + k) = x + a + k + b)
+    (hc : z + 10 * c = x + k) : y ≤ 11 := by
+  omega
+
+theorem one_one_two_three_next_fifth_le_eleven
+    (q : Nat → Nat) (N : Nat) (hq : Admissible N q) (hN : 5 ≤ N)
+    (hWord : nextColumns q N 0 = 1 ∧ nextColumns q N 1 = 1 ∧
+      nextColumns q N 2 = 2 ∧ nextColumns q N 3 = 3) :
+    nextColumns q N 4 ≤ 11 := by
+  have hGrow := growing_from_first_one q N hq hWord.1
+  have hInitial := growing_initial_profile q N hq hN hGrow
+    hWord.1 hWord.2.1 hWord.2.2.1
+  have hThird : (q 2 = 2 ∧ carry q 3 = 0 ∧ backCarry q N 2 = 0) ∨
+      (q 2 = 11 ∧ carry q 3 = 1 ∧ backCarry q N 2 = 1) := by
+    rcases hInitial.2.2 with ⟨_hQ1,_hLow2,_hBack1,hThird⟩ |
+      ⟨_hQ1,_hLow2,_hBack1,hQ2,hLow3,hBack2⟩
+    · exact hThird
+    · exact Or.inr ⟨hQ2,hLow3,hBack2⟩
+  have hFourth := growing_fourth_three_profile q N hq hN hGrow hWord.2.2.2 hThird
+  have hMatched : q 3 = 1 + 9 * carry q 4 ∧ backCarry q N 3 = carry q 4 := by
+    rcases hFourth with ⟨hQ3,hLow4,hBack3⟩ | ⟨hQ3,hLow4,hBack3⟩
+    · rw [hQ3,hLow4,hBack3]
+      exact ⟨rfl,rfl⟩
+    · rw [hQ3,hLow4,hBack3]
+      exact ⟨rfl,rfl⟩
+  have hIndex : 4 < N := Nat.lt_of_lt_of_le (by decide : 4 < 5) hN
+  have hEq := fringe_growing_equation q N 4 hq (by decide) hIndex hGrow
+  rw [hMatched.2] at hEq
+  exact scalar_fifth_eleven_bound
+    (nextColumns q N 4) (output q 4) (q 4) (carry q 5)
+    (q 3) (backCarry q N 4) (carry q 4)
+    (output_bounded q 4)
+    (carry_bounded q N hq.2.2.1 (N - 4) (Nat.sub_le N 4))
+    hMatched.1 hEq (column_equation q 4)
+
+theorem canonical_one_one_two_three_fifth_le_eleven
+    (n t : Nat) (hn : 0 < n) (ht : 1 ≤ t)
+    (p d : Nat → Nat) (N L : Nat)
+    (hp : Canonical (orbit n (t - 1)) p N)
+    (hd : Canonical (orbit n t) d L) (hL : 6 ≤ L)
+    (hWord : columnSum d L 0 = 1 ∧ columnSum d L 1 = 1 ∧
+      columnSum d L 2 = 2 ∧ columnSum d L 3 = 3) :
+    5 ≤ N ∧ carry (columnSum p N) N = 1 ∧ N + 1 = L ∧
+      nextWidth (columnSum p N) N = L ∧
+      (∀ i, i < L → nextColumns (columnSum p N) N i = columnSum d L i) ∧
+      columnSum d L 4 ≤ 11 := by
+  have _positiveSeed : 0 < n := hn
+  have hdNext : Canonical (orbit n ((t - 1) + 1)) d L := by
+    rw [one_step_clock t ht]
+    exact hd
+  obtain ⟨hWidth,hMap⟩ := canonical_next_map n (t - 1) p d N L hp hdNext
+  have hN : 5 ≤ N := by
+    unfold nextWidth at hWidth
+    split at hWidth <;> omega
+  have hpA : Admissible N (columnSum p N) :=
+    NormalizationBridge.canonical_admissible (orbit n (t - 1)) p N hp
+  have hOut : nextColumns (columnSum p N) N 0 = 1 ∧
+      nextColumns (columnSum p N) N 1 = 1 ∧
+      nextColumns (columnSum p N) N 2 = 2 ∧
+      nextColumns (columnSum p N) N 3 = 3 := by
+    rw [hMap 0 (by omega),hMap 1 (by omega),hMap 2 (by omega),hMap 3 (by omega)]
+    exact hWord
+  have hGrow := growing_from_first_one (columnSum p N) N hpA hOut.1
+  have hNL : N + 1 = L := by
+    simpa only [nextWidth,hGrow,Nat.one_ne_zero,if_false] using hWidth
+  have hBound := one_one_two_three_next_fifth_le_eleven (columnSum p N) N hpA hN hOut
+  rw [hMap 4 (by omega)] at hBound
+  exact ⟨hN,hGrow,hNL,hWidth,hMap,hBound⟩
+
+def ten_bound_counterexample : Nat → Nat
+  | 0 => 10
+  | 1 => 0
+  | 2 => 2
+  | 3 => 1
+  | 4 => 9
+  | 5 => 10
+  | 6 => 9
+  | 7 => 1
+  | 8 => 2
+  | 9 => 0
+  | 10 => 10
+  | _ => 0
+
+private theorem ten_bound_counterexample_admissible :
+    Admissible 11 ten_bound_counterexample := by
+  refine ⟨by decide,by decide,?_,?_,?_⟩
+  · intro i hi
+    have hCases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨
+        i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 := by omega
+    rcases hCases with h | h | h | h | h | h | h | h | h | h | h <;>
+      subst i <;> decide
+  · intro i hi
+    have hCases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨
+        i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 := by omega
+    rcases hCases with h | h | h | h | h | h | h | h | h | h | h <;>
+      subst i <;> decide
+  · intro i hi hMiddle
+    have hFive : i = 5 := by omega
+    subst i
+    decide
+
+theorem one_one_two_three_fifth_ten_counterexample :
+    Admissible 11 ten_bound_counterexample ∧
+      nextColumns ten_bound_counterexample 11 0 = 1 ∧
+      nextColumns ten_bound_counterexample 11 1 = 1 ∧
+      nextColumns ten_bound_counterexample 11 2 = 2 ∧
+      nextColumns ten_bound_counterexample 11 3 = 3 ∧
+      nextColumns ten_bound_counterexample 11 4 = 11 ∧
+      ¬ nextColumns ten_bound_counterexample 11 4 ≤ 10 := by
+  refine ⟨ten_bound_counterexample_admissible,?_,?_,?_,?_,?_,?_⟩ <;> decide
+
+#print axioms one_one_two_three_next_fifth_le_eleven
+#print axioms canonical_one_one_two_three_fifth_le_eleven
+#print axioms one_one_two_three_fifth_ten_counterexample
