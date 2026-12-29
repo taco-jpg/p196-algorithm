@@ -1,0 +1,8 @@
+# LinearEntryScan
+15 principal checked Lean4.19.0 declarations, original strict -j1 -DwarningAsError=true and official lean4checker same-object replay exit0. Permitted axioms only. Dependency CanonicalEntryScan d91e41331d70626ad2a348255f4a1617e7c00212 and prior original providers. Not independent dependency rebuild.
+
+A single structurally recursive run scanner consumes each source pair coefficient once. Current state reverse prefix, run label and length; same label increments count, changed label emits previous maximal run only if stable and extends reverse prefix, then recurses on tail. Original center carried unchanged; counted input inspections exactly P for P pair coefficients. No repeated index/drop/strip traversal in executable scanRun (referenceScan proof-only). Exact ordered list equality to original maximalEntries, not merely membership/permutation. Nondeduplicated output already Nodup and <=P. Exact original filtered entry checker list equality including prior known two-head period2 skip and threshold; conditional decisions unchanged. Tiny virtual seven-coefficient rfl control: three expected records in order, exact center18, seven inspections.
+
+**Cost caveat:** coefficient inspections are linear, but materializing literal prefix copies of the emitted candidates can require quadratic total output size. No claim of linear total runtime/output bytes. No real orbit scan or new passing cycle/entry, no all-T/196 conclusion.
+
+Source SHA256 0d8cf389bed19817808aa421a44281b1dc4541afcb3690b84d38d3dfee7e4d46; gzip object SHA256 031971b8177675945eef0f04c2ccedb382b0f64c0ca4913f07c5bd14c41db5ef.

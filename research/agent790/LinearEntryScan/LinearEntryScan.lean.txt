@@ -1,0 +1,224 @@
+import CanonicalEntryScan
+namespace Fusion196.LinearEntryScan
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PrefixHorizon Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedCycle
+open Fusion196.PeriodLeftAlignment Fusion196.PeriodClockEntry Fusion196.CanonicalEntryScan
+open Native790.UniformCycleDFA
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Reference cut test, now expressed on a reverse prefix and a
+shared unconsumed suffix. This is used in the correctness proof,
+not in the single-pass scanner below. -/
+def splitEntry (c : Option Nat) (rev tail : List Nat) : Option EntryCandidate :=
+  match tail with
+  | []=>none
+  | x::xs=>if (x=6∨x=12) ∧ rev.head?≠some x then
+      let r := stripHead x (x::xs)
+      some (⟨rev.reverse,x,⟨r.2,c⟩⟩,r.1)
+    else none
+
+def referenceScan (c : Option Nat) (rev : List Nat) : List Nat→List EntryCandidate
+  | []=>[]
+  | x::xs=>(splitEntry c rev (x::xs)).toList++referenceScan c (x::rev) xs
+
+theorem splitEntry_offset (c : Option Nat) (rev tail : List Nat) :
+    maximalEntryAt ⟨rev.reverse++tail,c⟩ rev.length=splitEntry c rev tail := by
+  have ht : (rev.reverse++tail).take rev.length=rev.reverse := by
+    have hlen : rev.reverse.length=rev.length := List.length_reverse
+    rw [←hlen,List.take_left]
+  have hd : (rev.reverse++tail).drop rev.length=tail := by
+    have hlen : rev.reverse.length=rev.length := List.length_reverse
+    rw [←hlen,List.drop_left]
+  unfold maximalEntryAt
+  change (match ((rev.reverse++tail).drop rev.length).head? with
+    | none=>none
+    | some x=>if (x=6∨x=12) ∧ ((rev.reverse++tail).take rev.length).reverse.head?≠some x then
+        let r:=stripHead x ((rev.reverse++tail).drop rev.length)
+        some (⟨(rev.reverse++tail).take rev.length,x,⟨r.2,c⟩⟩,r.1)
+      else none)=splitEntry c rev tail
+  rw [ht,hd,List.reverse_reverse]
+  cases tail <;> rfl
+
+theorem referenceScan_offsets (c : Option Nat) (rev tail : List Nat) :
+    referenceScan c rev tail=
+      (List.range' rev.length tail.length).filterMap (maximalEntryAt ⟨rev.reverse++tail,c⟩) := by
+  induction tail generalizing rev with
+  | nil => simp [referenceScan]
+  | cons x xs ih =>
+    simp only [referenceScan,List.length_cons,List.range'_succ,List.filterMap_cons]
+    rw [splitEntry_offset,ih (x::rev)]
+    have he : (x::rev).reverse++xs=rev.reverse++x::xs := by
+      simp [List.reverse_cons,List.append_assoc]
+    rw [he]
+    simp only [List.length_cons]
+    cases splitEntry c rev (x::xs) <;> rfl
+
+theorem referenceScan_exact (w : Word) : referenceScan w.center [] w.pairs=maximalEntries w := by
+  rw [referenceScan_offsets]
+  unfold maximalEntries
+  simp only [List.length_nil,List.reverse_nil,List.nil_append,List.range_eq_range']
+
+/-- Emit only once at the end of a maximal stable run. Reversing
+the prefix materializes exactly the candidate output, not a scan
+of the original source suffix. -/
+def emitRun (c : Option Nat) (rev : List Nat) (x n : Nat) (tail : List Nat) :
+    List EntryCandidate :=
+  if x=6∨x=12 then [(⟨rev.reverse,x,⟨tail,c⟩⟩,n)] else []
+
+theorem reference_skip_same (c : Option Nat) (rev tail : List Nat) (x n : Nat)
+    (h : rev.head?=some x) :
+    referenceScan c rev (List.replicate n x++tail)=
+      referenceScan c (List.replicate n x++rev) tail := by
+  induction n generalizing rev with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.replicate_succ,List.cons_append,referenceScan]
+    simp only [splitEntry,h,ne_self_iff_false,and_false,if_false,Option.toList_none,List.nil_append]
+    rw [ih (x::rev) rfl]
+    have he : List.replicate n x++x::rev=List.replicate (n+1) x++rev := by
+      rw [List.replicate_succ',List.append_assoc,List.singleton_append]
+    rw [he,List.replicate_succ,List.cons_append]
+
+theorem reference_whole_run (c : Option Nat) (rev tail : List Nat) (x n : Nat)
+    (hn : 0<n) (hp : rev.head?≠some x) (ht : tail.head?≠some x) :
+    referenceScan c rev (List.replicate n x++tail)=
+      emitRun c rev x n tail++referenceScan c (List.replicate n x++rev) tail := by
+  cases n with
+  | zero => omega
+  | succ n =>
+    have hrep : x::(List.replicate n x++tail)=List.replicate (n+1) x++tail := by
+      rw [List.replicate_succ,List.cons_append]
+    have hstrip : stripHead x (x::(List.replicate n x++tail))=(n+1,tail) := by
+      rw [hrep,strip_replicate_exact x (n+1) tail ht]
+    rw [←hrep,referenceScan]
+    simp only [splitEntry,hp,and_true,hstrip]
+    rw [reference_skip_same c (x::rev) tail x n rfl]
+    have he : List.replicate n x++x::rev=List.replicate (n+1) x++rev := by
+      rw [List.replicate_succ',List.append_assoc,List.singleton_append]
+    rw [he]
+    by_cases hs : x=6∨x=12 <;> simp [emitRun,hp,hs]
+
+/-- Genuine single-pass run state: one comparison and one recursive
+call per next source coefficient. The inspected-count field is
+incremented at exactly that call. Each maximal run is accumulated
+by a counter, and a candidate is built only if its label is stable.
+The reverse prefix is extended once per completed run. -/
+def scanRun (c : Option Nat) (rev : List Nat) (x n : Nat) :
+    List Nat→List EntryCandidate×Nat
+  | []=>(emitRun c rev x n [],0)
+  | y::ys=>
+    if y=x then
+      let r:=scanRun c rev x (n+1) ys
+      (r.1,r.2+1)
+    else
+      let r:=scanRun c (List.replicate n x++rev) y 1 ys
+      (emitRun c rev x n (y::ys)++r.1,r.2+1)
+
+theorem scanRun_count (c : Option Nat) (rev tail : List Nat) (x n : Nat) :
+    (scanRun c rev x n tail).2=tail.length := by
+  induction tail generalizing rev x n with
+  | nil => rfl
+  | cons y ys ih =>
+    simp only [scanRun]
+    split <;> simp [ih]
+
+theorem scanRun_reference (c : Option Nat) (rev tail : List Nat) (x n : Nat)
+    (hn : 0<n) (hp : rev.head?≠some x) :
+    (scanRun c rev x n tail).1=referenceScan c rev (List.replicate n x++tail) := by
+  induction tail generalizing rev x n with
+  | nil =>
+    rw [reference_whole_run c rev [] x n hn hp (by simp)]
+    simp [scanRun,referenceScan]
+  | cons y ys ih =>
+    by_cases he : y=x
+    · subst y
+      rw [scanRun,if_pos rfl,ih rev x (n+1) (by omega) hp,
+        List.replicate_succ',List.append_assoc,List.singleton_append]
+    · rw [scanRun,if_neg he,reference_whole_run c rev (y::ys) x n hn hp (by simpa using he)]
+      have hprev : (List.replicate n x++rev).head?≠some y := by
+        rw [List.head?_append,List.head?_replicate,if_neg (by omega)]
+        simp [Ne.symm he]
+      dsimp only
+      rw [ih (List.replicate n x++rev) y 1 (by omega) hprev]
+      rfl
+
+def linearScan (w : Word) : List EntryCandidate×Nat :=
+  match w.pairs with
+  | []=>([],0)
+  | x::xs=>let r:=scanRun w.center [] x 1 xs; (r.1,r.2+1)
+
+theorem linearScan_exact (w : Word) : (linearScan w).1=maximalEntries w := by
+  rw [←referenceScan_exact]
+  unfold linearScan
+  cases h : w.pairs with
+  | nil => rfl
+  | cons x xs =>
+    simp only [scanRun_reference w.center [] xs x 1 (by omega) (by simp),
+      List.replicate_succ,List.replicate_zero,List.singleton_append]
+
+/-- Input coefficient inspections, not allocation/time for materializing
+potentially quadratic-size explicit prefix outputs. -/
+theorem linearScan_count (w : Word) : (linearScan w).2=w.pairs.length := by
+  unfold linearScan
+  cases h : w.pairs with
+  | nil => rfl
+  | cons x xs =>
+    simp [scanRun_count]
+
+def linearEntries (w : Word) : List EntryCandidate := (linearScan w).1
+
+theorem linearEntries_exact (w : Word) (C : LimitCap) (m : Nat) :
+    (C,m)∈linearEntries w ↔ StableSix C ∧ CanonicalCore C ∧ 0<m ∧ w=C.word m := by
+  rw [linearEntries,linearScan_exact,maximalEntries_exact]
+
+def linearEntrySearch (T e : Nat) : List EntryCandidate :=
+  (linearEntries (orbit e).word).filter (fun a=>
+    decide (2*T+1≤a.2) && (!skipKnown T a.1 &&
+      (checkEntry a.1 T e a.2 && checkUniformCycle a.1 T)))
+
+theorem linearEntrySearch_equiv (T e : Nat) :
+    linearEntrySearch T e=diagnosticEntrySearch T e := by
+  unfold linearEntrySearch linearEntries diagnosticEntrySearch eligibleEntries
+  rw [linearScan_exact,List.filter_filter]
+  congr 1
+  funext a
+  exact Bool.and_comm _ _
+
+theorem linearEntrySearch_exact (T e : Nat) (C : LimitCap) (m : Nat) :
+    (C,m)∈linearEntrySearch T e ↔ UniformCycle C T ∧ Entry C T e m := by
+  rw [linearEntrySearch_equiv,diagnosticEntrySearch_exact]
+
+theorem linearEntries_bound (w : Word) : (linearEntries w).length≤w.pairs.length := by
+  rw [linearEntries,linearScan_exact]
+  exact maximalEntries_bound w
+
+theorem linearEntries_nodup (w : Word) : (linearEntries w).Nodup := by
+  rw [linearEntries,linearScan_exact]
+  exact maximalEntries_nodup w
+
+/-- Tiny virtual control checks order, exact remainders, center, and
+count. Not an actual seed row or a cycle witness. -/
+theorem linear_scan_control :
+    linearScan ⟨[3,6,6,12,12,5,6],some 18⟩ =
+      ([(⟨[3],6,⟨[12,12,5,6],some 18⟩⟩,2),
+        (⟨[3,6,6],12,⟨[5,6],some 18⟩⟩,2),
+        (⟨[3,6,6,12,12,5],6,⟨[],some 18⟩⟩,1)],7) := by rfl
+
+#print axioms linearEntries_bound
+#print axioms linearEntries_nodup
+#print axioms linear_scan_control
+#print axioms splitEntry_offset
+#print axioms referenceScan_offsets
+#print axioms referenceScan_exact
+#print axioms reference_skip_same
+#print axioms reference_whole_run
+#print axioms scanRun_count
+#print axioms scanRun_reference
+#print axioms linearScan_exact
+#print axioms linearScan_count
+#print axioms linearEntries_exact
+#print axioms linearEntrySearch_equiv
+#print axioms linearEntrySearch_exact
+end Fusion196.LinearEntryScan
