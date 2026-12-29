@@ -1,0 +1,108 @@
+import P196.PrefixCycleLift.NumericBridge
+
+/-! Two adjacent coefficients must propagate through the same four edges.
+The equations below retain the carry entering the second coefficient from
+the high side. This is a necessary test on the actual prefix map. -/
+
+set_option autoImplicit false
+namespace PrefixCycleLift.TwoColumn
+open SevenColumnProjection DecimalDigits FoldedDecimal Lychrel196 Agent105WidthSupport9df76b
+
+structure Pair where
+  x : Nat
+  y : Nat
+  bx : x < 19
+  by' : y < 19
+
+def inner (a : Pair) (w : Nat) : Nat := (a.y+w)/10
+def outer (a : Pair) (w : Nat) : Nat := (a.x+inner a w)/10
+
+def Rise (d : Nat) (a b : Pair) : Prop :=
+  ∃ w, w ≤ 1 ∧ b.x = a.x%10 + (d + outer a w)%10 ∧
+    b.y = (a.y + a.x/10)%10 + (a.x + inner a w)%10
+
+def Flat (l u : Nat) (a b : Pair) : Prop :=
+  ∃ w, w ≤ 1 ∧ outer a w = u ∧
+    b.x = (a.x+l)%10 + (a.x+inner a w)%10 ∧
+    b.y = (a.y+(a.x+l)/10)%10 + (a.y+w)%10
+
+def NeedsHigh (a : Pair) : Prop := ∃ w, w ≤ 1 ∧ outer a w = 1
+
+theorem inner_le (a : Pair) {w : Nat} (hw : w ≤ 1) : inner a w ≤ 1 := by
+  have := a.by'
+  unfold inner
+  omega
+
+theorem outer_le (a : Pair) {w : Nat} (hw : w ≤ 1) : outer a w ≤ 1 := by
+  have := a.bx
+  have := inner_le a hw
+  unfold outer
+  omega
+
+theorem extremal_two_steps {d : Nat} {a b c : Pair} (hd : d ≤ 6)
+    (hab : Rise d a b) (hbc : Flat 1 1 b c) :
+    c.x ≤ 2*d+2 ∧ (c.x = 2*d+2 → c.y = 0) := by
+  obtain ⟨r,hr,bx,by'⟩ := hab
+  obtain ⟨s,hs,hu,cx,cy⟩ := hbc
+  have hai := inner_le a hr
+  have hao := outer_le a hr
+  have hbi := inner_le b hs
+  have hax := a.bx
+  have hbx := b.bx
+  have hb : b.x ≤ d+10 := by omega
+  unfold outer at hu
+  have hb9 : 9 ≤ b.x := by omega
+  have hb1 : (b.x+1)/10 = 1 := by omega
+  have hc : c.x + 19 = 2*b.x + inner b s := by omega
+  refine ⟨by omega, ?_⟩
+  intro heq
+  have htop : b.x = d+10 ∧ inner b s = 1 := by omega
+  have hax9 : a.x = 9 ∧ outer a r = 1 := by omega
+  have hai1 : inner a r = 1 := by
+    unfold outer at hax9
+    omega
+  have hby : b.y ≤ 9 := by omega
+  unfold inner at htop
+  omega
+
+theorem no_rise1_flat0 (a b c d : Pair) (h₁ : Rise 1 a b)
+    (h₂ : Flat 1 1 b c) (h₃ : Flat 0 0 c d) (h₄ : NeedsHigh d) : False := by
+  obtain ⟨hc,hzero⟩ := extremal_two_steps (by decide) h₁ h₂
+  obtain ⟨r,hr,_,dx,_⟩ := h₃
+  obtain ⟨s,hs,hu⟩ := h₄
+  have hci := inner_le c hr
+  have hdi := inner_le d hs
+  unfold outer at hu
+  have eq : c.x = 4 := by omega
+  have := hzero eq
+  unfold inner at dx
+  omega
+
+theorem no_rise6_flat1 (a b c d : Pair) (h₁ : Rise 6 a b)
+    (h₂ : Flat 1 1 b c) (h₃ : Flat 1 1 c d) (h₄ : NeedsHigh d) : False := by
+  obtain ⟨hc,hzero⟩ := extremal_two_steps (by decide) h₁ h₂
+  obtain ⟨r,hr,hu,dx,dy⟩ := h₃
+  obtain ⟨s,hs,hv⟩ := h₄
+  have hci := inner_le c hr
+  have hdi := inner_le d hs
+  unfold outer at hu hv
+  have hc1 : (c.x+1)/10 = 1 := by omega
+  have eq : c.x = 14 := by omega
+  have := hzero eq
+  unfold inner at dx hv
+  omega
+
+theorem no_rise3_rise1 (a b c d : Pair) (h₁ : Rise 3 a b)
+    (h₂ : Flat 1 1 b c) (h₃ : Rise 1 c d) (h₄ : NeedsHigh d) : False := by
+  obtain ⟨hc,hzero⟩ := extremal_two_steps (by decide) h₁ h₂
+  obtain ⟨r,hr,dx,dy⟩ := h₃
+  obtain ⟨s,hs,hv⟩ := h₄
+  have hci := inner_le c hr
+  have hdi := inner_le d hs
+  unfold outer at dx hv
+  have eq : c.x = 8 := by omega
+  have := hzero eq
+  unfold inner at dy hv
+  omega
+
+end PrefixCycleLift.TwoColumn
