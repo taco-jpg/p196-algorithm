@@ -67,3 +67,11 @@ Both bounds are attained among **arbitrary positive decimal seeds**. `ZeroSharp.
 These examples do not establish occurrence on the 196 orbit. In particular a zero-units gap is not a palindrome-free interval.
 
 The final two modules add eight and two public theorems respectively. All five modules together give 27 checked public theorems. See `log/ZeroWindow.01.*.log` and `log/ZeroSharp.02.*.log` for compilation, same-object replay, exact types and imported axioms. The first sharpness attempt had two superfluous tactics after solved goals. Its original source and diagnostics remain under `attempts/` and `log/`. No source in this directory enters the active build. Full repository acceptance remains separate.
+
+## The three-zero extension
+
+This continuation uses the exact earlier modules without running their proofs again. The new verified public declarations so far are in `ZeroTail.lean.in`, `ZeroFour.lean.in` and `ZeroGap.lean.in`, in that dependency order. They add seven public theorems. The logs with suffix `.02.compile.log` and `.02.check.log` record the successful compilation, same-object kernel replay and imported type and axiom audits. The only endpoint axioms used are propext, Classical.choice and Quot.sound.
+
+`delayed_nine` treats a growing parent with outer pair sum at least ten. At any active cut with low carry one, reflected carry zero and delayed high digit nine, the following row must have reflected carry one there. The proof traces the neutral run until it ends, using the true finite width and reflection. In particular the opening 15,9,9,9 cannot have two consecutive zero reflected carries at cut four. `high_eight` gives the second restriction used at the initial cut.
+
+`four_projection` and `marked_next` attach the four-sum calculation and those carry constraints to the whole ordinary numeral. `forbid_sound` then rules out a zero units digit at each checked positive offset. An initial attempt to reduce the whole finite tree together terminated by signal 9. The unsuccessful source and first log remain in the checkpoint. The finite tables and exact physical consequences are being checked separately. No unverified table is credited here.
