@@ -1,0 +1,82 @@
+import LiteralMaximalBirthBudget
+namespace Fusion196.LiteralBirthBudgetNoLoss
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralRightRunSkeleton
+open Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralCanonicalCountConcat
+open Fusion196.LiteralFamilyBirthLoss Fusion196.LiteralChainInterval
+open Fusion196.LiteralMaximalBirthBudget Fusion196.LiteralSixStockTransfer
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralRightRunSkeleton
+open Fusion196.LiteralSixRightRun
+open Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem birth_sum_member (B : Nat) (s : Nat→Seam) (start N j : Nat)
+    (hj : start≤j) (hN : j<start+N) :
+    longStableCount (familyGap s j) B≤birthSum B s start N := by
+  induction N generalizing start with
+  | zero => omega
+  | succ N ih =>
+    by_cases he : j=start
+    · subst j
+      change longStableCount (familyGap s start) B≤longStableCount (familyGap s start) B+birthSum B s (start+1) N
+      omega
+    · have hh:=ih (start+1) (by omega) (by omega)
+      change longStableCount (familyGap s j) B≤longStableCount (familyGap s start) B+birthSum B s (start+1) N
+      omega
+
+theorem no_long_count_width (rs : List Run) (B : Nat)
+    (h : longStableCount rs B=0) :
+    (renderRuns rs).length≤sixOutsideCount (renderRuns rs)+rs.length*(B-1) := by
+  induction rs with
+  | nil => simp [renderRuns,sixOutsideCount]
+  | cons r rs ih =>
+    have hh:=h
+    rw [long_count_cons] at hh
+    have hz : indicator B r=0 := by omega
+    have ht : longStableCount rs B=0 := by omega
+    have htail:=ih ht
+    rcases r with ⟨x,n⟩
+    simp only [renderRuns,List.length_append,List.length_replicate,six_outside_append,
+      List.length_cons,Nat.add_mul]
+    by_cases hs : x=6∨x=12
+    · have hn : n≤B-1 := by
+        by_cases hB : B≤n
+        · have hq : qualifies B (x,n):=⟨hs,hB⟩
+          rw [show indicator B (x,n)=1 by simp [indicator,hq]] at hz
+          omega
+        · omega
+      rw [six_outside_replicate x n hs]
+      omega
+    · rw [six_outside_replicate_other x n hs]
+      omega
+
+theorem no_birth_seam_width (s : Seam) (B U R : Nat)
+    (hu : sixOutsideCount s.body≤U) (hr : adjacentCount s.body≤R)
+    (h : longStableCount (chosenRLE s.body) B=0) :
+    s.body.length≤U+(R+1)*(B-1) := by
+  have hc:=chosen_rle_spec s.body
+  have hlen:=canonical_count_bound _ _ R hc.1 hc.2 hr
+  have hw:=no_long_count_width (chosenRLE s.body) B h
+  rw [hc.2] at hw
+  have hm:=Nat.mul_le_mul_right (B-1) hlen
+  omega
+
+/-- Direct consequence of the budget: if at a particular
+positive depth no selected same-phase gap has absorbed, every
+local normalized seam is uniformly bounded at that depth.
+The hypothesis is literal lossSum=0, not inferred from maximality. -/
+theorem zero_loss_forces_width (X : Nat→Seam) (g : Nat→Nat) (K B U R t : Nat)
+    (hg : birthSum B (fun j=>seamAt (X j) g t) 0 K≤lossSum (fun j=>seamAt (X j) g t) 0 K)
+    (hzero : lossSum (fun j=>seamAt (X j) g t) 0 K=0)
+    (hs : ∀ j,j<K→sixOutsideCount (seamAt (X j) g t).body≤U∧adjacentCount (seamAt (X j) g t).body≤R) :
+    ∀ j,j<K→(seamAt (X j) g t).body.length≤U+(R+1)*(B-1) := by
+  intro j hj
+  let s:=fun j=>seamAt (X j) g t
+  have hc:=birth_sum_member B s 0 K j (by omega) (by omega)
+  have hz : longStableCount (familyGap s j) B=0 := by
+    change birthSum B s 0 K≤lossSum s 0 K at hg
+    change lossSum s 0 K=0 at hzero
+    omega
+  exact no_birth_seam_width (s j) B U R (hs j hj).1 (hs j hj).2 hz
+
+end Fusion196.LiteralBirthBudgetNoLoss

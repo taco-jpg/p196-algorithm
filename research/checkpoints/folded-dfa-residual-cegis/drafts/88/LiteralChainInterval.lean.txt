@@ -1,0 +1,120 @@
+import LiteralCanonicalBirthLoss
+import LiteralMaximalFamilyRecurrence
+namespace Fusion196.LiteralChainInterval
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalBirthLoss
+open Fusion196.LiteralRightRunSkeleton Fusion196.LiteralSeamStock
+set_option autoImplicit false
+set_option Elab.async false
+
+noncomputable def chosenRLE (s : List Nat) : List Run :=
+  Classical.choose (literal_canonical_runs s)
+
+theorem chosen_rle_spec (s : List Nat) :
+    Canonical (chosenRLE s)∧renderRuns (chosenRLE s)=s :=
+  ⟨(Classical.choose_spec (literal_canonical_runs s)).1,
+    (Classical.choose_spec (literal_canonical_runs s)).2.1⟩
+
+theorem chosen_rle_nil (s : List Nat) : chosenRLE s=[] ↔ s=[] := by
+  constructor
+  · intro h
+    have he:=(chosen_rle_spec s).2
+    rw [h] at he
+    exact he.symm
+  · intro h
+    apply canonical_render_injective _ [] (chosen_rle_spec s).1 ⟨trivial,by simp⟩
+    rw [(chosen_rle_spec s).2,h]
+    rfl
+
+def makeChain (runs : Nat→Run) (gaps : Nat→List Run) (j : Nat) : Nat→List GapRun
+  | 0=>[]
+  | n+1=>(gaps j,runs (j+1))::makeChain runs gaps (j+1) n
+
+theorem make_chain_length (runs : Nat→Run) (gaps : Nat→List Run) (j n : Nat) :
+    (makeChain runs gaps j n).length=n := by
+  induction n generalizing j with
+  | zero => rfl
+  | succ n ih => simp [makeChain,ih]
+
+theorem chain_interval_length (runs : Nat→Run) (gaps : Nat→List Run) (pos : Nat→Nat)
+    (j N : Nat) (hstep : ∀ i,j≤i→i<j+N→pos (i+1)=pos i+(runs i).2+(renderRuns (gaps i)).length) :
+    pos j+(chainWord (runs j) (makeChain runs gaps j N)).length=
+      pos (j+N)+(runs (j+N)).2 := by
+  induction N generalizing j with
+  | zero => simp [makeChain,chainWord]
+  | succ N ih =>
+    have ht:=ih (j+1) (fun i hi hj=>hstep i (by omega) (by omega))
+    have hn:=hstep j (by omega) (by omega)
+    change pos j+(List.replicate (runs j).2 (runs j).1++renderRuns (gaps j)++
+      chainWord (runs (j+1)) (makeChain runs gaps (j+1) N)).length=
+      pos (j+(N+1))+(runs (j+(N+1))).2
+    simp only [List.length_append,List.length_replicate]
+    rw [show j+(N+1)=j+1+N by omega]
+    omega
+
+/-- A whole ordered chain of literal intervals is a genuine
+contiguous factor in one original half-row list. Uses exact
+shared positions; no independently selected sublists or gaps. -/
+theorem chain_interval_match (xs : List Nat) (runs : Nat→Run) (gaps : Nat→List Run) (pos : Nat→Nat)
+    (j N : Nat)
+    (hstep : ∀ i,j≤i→i<j+N→pos (i+1)=pos i+(runs i).2+(renderRuns (gaps i)).length)
+    (hrun : ∀ i,j≤i→i≤j+N→∀ a,a<(runs i).2→xs[pos i+a]?.getD 0=(runs i).1)
+    (hgap : ∀ i,j≤i→i<j+N→∀ a,a<(renderRuns (gaps i)).length→
+      xs[pos i+(runs i).2+a]?.getD 0=(renderRuns (gaps i))[a]?.getD 0) :
+    ∀ a,a<(chainWord (runs j) (makeChain runs gaps j N)).length→
+      xs[pos j+a]?.getD 0=(chainWord (runs j) (makeChain runs gaps j N))[a]?.getD 0 := by
+  induction N generalizing j with
+  | zero =>
+    intro a ha
+    have hb : a<(runs j).2 := by simpa [makeChain,chainWord] using ha
+    change xs[pos j+a]?.getD 0=(List.replicate (runs j).2 (runs j).1)[a]?.getD 0
+    rw [List.getElem?_replicate_of_lt hb]
+    exact hrun j (by omega) (by omega) a hb
+  | succ N ih =>
+    intro a ha
+    let n:=(runs j).2
+    let s:=renderRuns (gaps j)
+    let tail:=chainWord (runs (j+1)) (makeChain runs gaps (j+1) N)
+    change a<(List.replicate n (runs j).1++s++tail).length at ha
+    simp only [List.length_append,List.length_replicate] at ha
+    change xs[pos j+a]?.getD 0=(List.replicate n (runs j).1++s++tail)[a]?.getD 0
+    by_cases hL : a<n
+    · rw [List.getElem?_append_left (by simp;omega),List.getElem?_append_left (by simpa using hL),
+          List.getElem?_replicate_of_lt hL]
+      exact hrun j (by omega) (by omega) a hL
+    · by_cases hmid : a<n+s.length
+      · rw [List.getElem?_append_left (by simp;omega),List.getElem?_append_right (by simp;omega)]
+        simp only [List.length_replicate]
+        have hidx : pos j+n+(a-n)=pos j+a:=by omega
+        have hs : a-n<(renderRuns (gaps j)).length := by change a-n<s.length;omega
+        have hm:=hgap j (by omega) (by omega) (a-n) hs
+        rw [hidx] at hm
+        exact hm
+      · rw [List.getElem?_append_right (by simp;omega)]
+        simp only [List.length_append,List.length_replicate]
+        have hidx : pos (j+1)+(a-(n+s.length))=pos j+a := by
+          have h:=hstep j (by omega) (by omega)
+          change pos (j+1)=pos j+n+s.length at h
+          omega
+        have ht:=ih (j+1) (fun i hi hj=>hstep i (by omega) (by omega))
+          (fun i hi hj=>hrun i (by omega) (by omega))
+          (fun i hi hj=>hgap i (by omega) (by omega)) (a-(n+s.length)) (by change a-(n+s.length)<tail.length;omega)
+        rw [hidx] at ht
+        exact ht
+
+theorem chain_interval_factor (xs : List Nat) (runs : Nat→Run) (gaps : Nat→List Run) (pos : Nat→Nat)
+    (N : Nat)
+    (hstep : ∀ i,i<N→pos (i+1)=pos i+(runs i).2+(renderRuns (gaps i)).length)
+    (hrun : ∀ i,i≤N→∀ a,a<(runs i).2→xs[pos i+a]?.getD 0=(runs i).1)
+    (hgap : ∀ i,i<N→∀ a,a<(renderRuns (gaps i)).length→
+      xs[pos i+(runs i).2+a]?.getD 0=(renderRuns (gaps i))[a]?.getD 0)
+    (hb : pos N+(runs N).2≤xs.length) :
+    ∃ p q,xs=p++chainWord (runs 0) (makeChain runs gaps 0 N)++q := by
+  let w:=chainWord (runs 0) (makeChain runs gaps 0 N)
+  have hl : pos 0+w.length=pos N+(runs N).2 := by
+    simpa using chain_interval_length runs gaps pos 0 N (fun i _ hi=>hstep i (by omega))
+  have he : ∀ a,a<w.length→xs[pos 0+a]?.getD 0=w[a]?.getD 0 := by
+    exact chain_interval_match xs runs gaps pos 0 N (fun i _ hi=>hstep i (by omega))
+      (fun i _ hi=>hrun i (by omega)) (fun i _ hi=>hgap i (by omega))
+  exact ⟨xs.take (pos 0),xs.drop (pos 0+w.length),exact_local_factor xs w (pos 0) (by omega) he⟩
+
+end Fusion196.LiteralChainInterval

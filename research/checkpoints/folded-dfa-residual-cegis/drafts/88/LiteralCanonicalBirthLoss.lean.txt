@@ -1,0 +1,149 @@
+import LiteralCanonicalCountConcat
+namespace Fusion196.LiteralCanonicalBirthLoss
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralRightRunSkeleton
+open Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralCanonicalCountConcat
+open Fusion196.LiteralCofinalRightSkeleton
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev GapRun := List Run×Run
+
+def chainWord : Run→List GapRun→List Nat
+  | r,[]=>List.replicate r.2 r.1
+  | r,(s,q)::rest=>List.replicate r.2 r.1++renderRuns s++chainWord q rest
+
+def ChainValid (B : Nat) : Run→List GapRun→Prop
+  | r,[]=>qualifies B r
+  | r,(s,q)::rest=>qualifies B r∧Canonical s∧
+    (renderRuns s).head?≠some r.1∧(renderRuns s).getLast?≠some q.1∧ChainValid B q rest
+
+def lostCount : Run→List GapRun→Nat
+  | _,[]=>0
+  | r,(s,q)::rest=>(if s=[]∧r.1=q.1 then 1 else 0)+lostCount q rest
+
+def bornCount (B : Nat) : List GapRun→Nat
+  | []=>0
+  | (s,_)::rest=>longStableCount s B+bornCount B rest
+
+theorem valid_head_qualifies (B : Nat) (r : Run) (gs : List GapRun) (h : ChainValid B r gs) :
+    qualifies B r := by
+  cases gs with
+  | nil => exact h
+  | cons s gs => exact h.1
+
+theorem indicator_qualified (B : Nat) (r : Run) (h : qualifies B r) : indicator B r=1 := by
+  simp [indicator,h]
+
+/-- Exact canonical run count of the whole selected literal chain.
+Each absorbed SAME-label empty gap removes one exterior long
+slot; nonempty normalized gaps preserve both adjacent exterior
+slots, and every long stable canonical internal run adds one.
+The equation counts even repeated nonadjacent equal labels
+correctly. No assumption of temporal persistence or no merges. -/
+theorem canonical_chain_count (B : Nat) (hB : 0<B) (r : Run) (gs : List GapRun)
+    (h : ChainValid B r gs) :
+    ∃ rs : List Run,Canonical rs∧renderRuns rs=chainWord r gs∧
+      longStableCount rs B+lostCount r gs=gs.length+1+bornCount B gs∧
+      ∃ q qs,rs=q::qs∧q.1=r.1∧r.2≤q.2 := by
+  induction gs generalizing r with
+  | nil =>
+    have hr : qualifies B r := h
+    have hpos : 0<r.2 := by have :=hr.2;omega
+    refine ⟨[r],canonical_cons_of_head r [] hpos ⟨trivial,by simp⟩ (by simp),?_,?_,r,[],rfl,rfl,by omega⟩
+    · cases r; simp [renderRuns,chainWord]
+    · rw [long_count_cons,indicator_qualified B r hr]
+      simp [longStableCount,lostCount,bornCount]
+  | cons pair rest ih =>
+    obtain ⟨gap,next⟩:=pair
+    obtain ⟨hr,hgap,hhead,htail,hrest⟩:=h
+    have hpos : 0<r.2 := by have :=hr.2;omega
+    have hn:=valid_head_qualifies B next rest hrest
+    obtain ⟨rs,hcan,he,hcount,q,qs,hrs,hq,hqlen⟩:=ih next hrest
+    subst rs
+    have hqqual : qualifies B q := by
+      refine ⟨?_,?_⟩
+      · rw [hq]; exact hn.1
+      · exact Nat.le_trans hn.2 hqlen
+    cases gap with
+    | nil =>
+      by_cases hsame : r.1=next.1
+      · let z : Run := (r.1,r.2+q.2)
+        have hz : qualifies B z := by exact ⟨hr.1,by dsimp [z]; have:=hr.2;omega⟩
+        have hcan' : Canonical (z::qs) := by
+          apply canonical_cons_of_head z qs (by have :=hz.2;omega) (canonical_tail hcan)
+          intro w hw
+          cases qs with
+          | nil => simp at hw
+          | cons w' ws =>
+            have hew : w'=w := by simpa using hw
+            rw [←hew]
+            change r.1≠w'.1
+            rw [hsame,←hq]
+            exact hcan.1.1
+        have he' : renderRuns (z::qs)=chainWord r (([],next)::rest) := by
+          change List.replicate (r.2+q.2) r.1++renderRuns qs=
+            List.replicate r.2 r.1++renderRuns []++chainWord next rest
+          rw [←he]
+          change List.replicate (r.2+q.2) r.1++renderRuns qs=
+            List.replicate r.2 r.1++[]++(List.replicate q.2 q.1++renderRuns qs)
+          calc
+            List.replicate (r.2+q.2) r.1++renderRuns qs =
+              (List.replicate r.2 r.1++List.replicate q.2 r.1)++renderRuns qs := by rw [List.replicate_append_replicate]
+            _ = _ := by simp only [List.append_nil,List.append_assoc,hsame,←hq]
+        refine ⟨z::qs,hcan',he',?_,z,qs,rfl,rfl,by dsimp [z];omega⟩
+        rw [long_count_cons,indicator_qualified B z hz]
+        rw [long_count_cons,indicator_qualified B q hqqual] at hcount
+        have hl : lostCount r (([],next)::rest)=1+lostCount next rest := by simp [lostCount,hsame]
+        have hb : bornCount B (([],next)::rest)=bornCount B rest := by simp [bornCount,longStableCount]
+        rw [hl,hb,List.length_cons]
+        omega
+      · have hcan' := canonical_cons_of_head r (q::qs) hpos hcan
+          (fun w hw=>by
+            have hqw : q=w := by simpa using hw
+            rw [←hqw,hq]
+            exact hsame)
+        refine ⟨r::q::qs,hcan',?_,?_,r,q::qs,rfl,rfl,by omega⟩
+        · change List.replicate r.2 r.1++renderRuns (q::qs)=List.replicate r.2 r.1++[]++chainWord next rest
+          simp [he]
+        · rw [long_count_cons,indicator_qualified B r hr]
+          have hl : lostCount r (([],next)::rest)=lostCount next rest := by simp [lostCount,hsame]
+          have hb : bornCount B (([],next)::rest)=bornCount B rest := by simp [bornCount,longStableCount]
+          rw [hl,hb,List.length_cons]
+          omega
+    | cons a gap =>
+      have hlast : ∀ x,(renderRuns (a::gap)).getLast?=some x→
+          (renderRuns (q::qs)).head?≠some x := by
+        intro x hx hEq
+        rw [render_head q qs (hcan.2 q (by simp)),hq] at hEq
+        have hx' : next.1=x:=Option.some.inj hEq
+        exact htail (hx.trans (congrArg some hx'.symm))
+      have hmid := canonical_append_of_word_boundary (a::gap) (q::qs) hgap hcan hlast
+      have hra : r.1≠a.1 := by
+        intro hEq
+        apply hhead
+        rw [render_head a gap (hgap.2 a (by simp)),←hEq]
+      have hcan' := canonical_cons_of_head r ((a::gap)++(q::qs)) hpos hmid
+        (fun w hw=>by
+          have e : a=w := by simpa using hw
+          rw [←e]
+          exact hra)
+      refine ⟨r::((a::gap)++(q::qs)),hcan',?_,?_,r,_,rfl,rfl,by omega⟩
+      · change List.replicate r.2 r.1++renderRuns ((a::gap)++(q::qs))=
+          List.replicate r.2 r.1++renderRuns (a::gap)++chainWord next rest
+        rw [render_append_runs,he,List.append_assoc]
+      · rw [long_count_cons,indicator_qualified B r hr,long_count_append]
+        simp [lostCount,bornCount]
+        omega
+
+/-- A literal physical chain factor in a larger folded word
+forces the same lower count, even when an exterior cap extends
+the first or last chosen stable reservoir. -/
+theorem chain_factor_count (B : Nat) (hB : 0<B) (r : Run) (gs : List GapRun)
+    (h : ChainValid B r gs) (p q w : List Nat) (he : w=p++chainWord r gs++q) :
+    ∃ rs : List Run,Canonical rs∧renderRuns rs=w∧
+      gs.length+1+bornCount B gs≤longStableCount rs B+lostCount r gs := by
+  obtain ⟨rs,hc,hr,hcount,_⟩:=canonical_chain_count B hB r gs h
+  obtain ⟨cs,hcs,hword,hge⟩:=extend_literal_factor p (chainWord r gs) q rs B hc hr
+  exact ⟨cs,hcs,hword.trans he.symm,by omega⟩
+
+end Fusion196.LiteralCanonicalBirthLoss

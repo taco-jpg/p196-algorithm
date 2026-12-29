@@ -1,0 +1,200 @@
+import LiteralOpposedCountTwo
+import LiteralCofinalRightSkeleton
+namespace Fusion196.LiteralCanonicalCountConcat
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralRightRunSkeleton
+open Fusion196.LiteralCofinalRightSkeleton Fusion196.LiteralMaximalCofinalRuns
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev qualifies (B : Nat) (r : Run) : Prop := (r.1=6∨r.1=12)∧B≤r.2
+def indicator (B : Nat) (r : Run) : Nat := if qualifies B r then 1 else 0
+
+theorem long_count_cons (B : Nat) (r : Run) (rs : List Run) :
+    longStableCount (r::rs) B=indicator B r+longStableCount rs B := by
+  unfold longStableCount indicator
+  rw [List.filter_cons]
+  simp only [decide_eq_true_eq]
+  by_cases h : qualifies B r
+  · simp only [if_pos h,List.length_cons];omega
+  · simp only [if_neg h,Nat.zero_add]
+
+theorem long_count_append (B : Nat) (a b : List Run) :
+    longStableCount (a++b) B=longStableCount a B+longStableCount b B := by
+  simp [longStableCount,List.filter_append]
+
+theorem indicator_extend_left (B x n m : Nat) :
+    indicator B (x,n)≤indicator B (x,n+m) := by
+  unfold indicator qualifies
+  split <;> split <;> simp_all <;> omega
+
+theorem indicator_extend_right (B x n m : Nat) :
+    indicator B (x,m)≤indicator B (x,n+m) := by
+  rw [Nat.add_comm]
+  exact indicator_extend_left B x m n
+
+theorem canonical_cons_of_head (r : Run) (rs : List Run) (hn : 0<r.2)
+    (hc : Canonical rs) (hsep : ∀ q,rs.head?=some q→r.1≠q.1) :
+    Canonical (r::rs) := by
+  refine ⟨?_,?_⟩
+  · cases rs with
+    | nil => trivial
+    | cons q qs => exact ⟨hsep q rfl,hc.1⟩
+  · intro q hq
+    rcases List.mem_cons.mp hq with rfl|hq
+    · exact hn
+    · exact hc.2 q hq
+
+theorem canonical_render_last (rs : List Run) (hc : Canonical rs) :
+    (renderRuns rs).getLast?=rs.getLast?.map Prod.fst := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    cases rs with
+    | nil =>
+      obtain ⟨x,n⟩:=r
+      have hn:=hc.2 (x,n) (by simp)
+      simp [renderRuns,List.getLast?_replicate,show n≠0 by omega]
+    | cons q qs =>
+      have hq:=hc.2 q (by simp)
+      have htail:=canonical_tail hc
+      have hn : (q::qs).getLast?.isSome=true := by simp
+      have he : ((q::qs).getLast?.map Prod.fst).isSome=true := by simpa using hn
+      obtain ⟨v,hv⟩:=Option.isSome_iff_exists.mp he
+      cases r with
+      | mk x n =>
+        rw [renderRuns,List.getLast?_append,ih htail,hv]
+        simp [hv]
+
+/-- Canonical RLE concatenation is literal and count-additive
+when the boundary labels are different; empty sides permitted. -/
+theorem canonical_append_separated (a b : List Run) (ha : Canonical a) (hb : Canonical b)
+    (hsep : ∀ x y,a.getLast?=some x→b.head?=some y→x.1≠y.1) :
+    Canonical (a++b) := by
+  induction a with
+  | nil => exact hb
+  | cons r rs ih =>
+    cases rs with
+    | nil =>
+      exact canonical_cons_of_head r b (ha.2 r (by simp)) hb
+        (fun q hq=>hsep r q (by simp) hq)
+    | cons q qs =>
+      have ht:=ih (canonical_tail ha) (fun x y hx hy=>hsep x y (by simpa using hx) hy)
+      apply canonical_cons_of_head r _ (ha.2 r (by simp)) ht
+      intro z hz
+      have hz' : q=z := by simpa using hz
+      rw [←hz']
+      exact ha.1.1
+
+theorem canonical_append_of_word_boundary (a b : List Run) (ha : Canonical a) (hb : Canonical b)
+    (hsep : ∀ x,(renderRuns a).getLast?=some x→(renderRuns b).head?≠some x) :
+    Canonical (a++b) := by
+  apply canonical_append_separated a b ha hb
+  intro x y hx hy he
+  have hlast:=canonical_render_last a ha
+  rw [hx] at hlast
+  cases b with
+  | nil => simp at hy
+  | cons z zs =>
+    have hzy : z=y := by simpa using hy
+    subst z
+    have hhead:=render_head y zs (hb.2 y (by simp))
+    exact hsep x.1 hlast (hhead.trans (congrArg some he.symm))
+
+/-- Exact canonical normalization of a concatenation preserves
+at least the long-run count of EITHER operand. Merging equal
+boundary labels can only extend the selected boundary run;
+outer arbitrary prefixes/suffixes cannot erase internal long
+stable runs. Head label of nonempty left operand is preserved. -/
+theorem canonical_concat_count (a b : List Run) (ha : Canonical a) (hb : Canonical b) (B : Nat) :
+    ∃ c : List Run,Canonical c∧renderRuns c=renderRuns a++renderRuns b∧
+      longStableCount a B≤longStableCount c B∧longStableCount b B≤longStableCount c B∧
+      (∀ r rs,a=r::rs→∃ z zs,c=z::zs∧z.1=r.1) := by
+  induction a with
+  | nil => exact ⟨b,hb,by simp [renderRuns],by simp [longStableCount],by omega,by simp⟩
+  | cons r rs ih =>
+    cases rs with
+    | nil =>
+      cases b with
+      | nil =>
+        exact ⟨[r],ha,by simp [renderRuns],by omega,by simp [longStableCount],
+          fun q qs h=>⟨r,[],rfl,by rw [←(List.cons.inj h).1]⟩⟩
+      | cons q qs =>
+        by_cases he : r.1=q.1
+        · let z:Run:=(r.1,r.2+q.2)
+          have hz : 0<z.2 := by have :=ha.2 r (by simp);dsimp [z];omega
+          have hcan : Canonical (z::qs) := by
+            apply canonical_cons_of_head z qs hz (canonical_tail hb)
+            intro w hw
+            cases qs with
+            | nil => simp at hw
+            | cons w' ws =>
+              have he' : w'=w := by simpa using hw
+              rw [←he']
+              change r.1≠w'.1
+              rw [he]
+              exact hb.1.1
+          have heword : renderRuns (z::qs)=renderRuns [r]++renderRuns (q::qs) := by
+            change List.replicate (r.2+q.2) r.1++renderRuns qs=
+              (List.replicate r.2 r.1++[])++(List.replicate q.2 q.1++renderRuns qs)
+            calc
+              List.replicate (r.2+q.2) r.1++renderRuns qs =
+                (List.replicate r.2 r.1++List.replicate q.2 r.1)++renderRuns qs := by rw [List.replicate_append_replicate]
+              _ = _ := by simp only [List.append_nil,List.append_assoc,←he]
+          have hl:=indicator_extend_left B r.1 r.2 q.2
+          have hr:=indicator_extend_right B r.1 r.2 q.2
+          have hzq : indicator B q=indicator B (r.1,q.2) := by cases q; simp_all
+          have hzr : indicator B r=indicator B (r.1,r.2) := by cases r;rfl
+          refine ⟨z::qs,hcan,heword,?_,?_,?_⟩
+          · rw [long_count_cons B r [],long_count_cons B z qs]
+            change indicator B r+0≤indicator B z+longStableCount qs B
+            dsimp [z]
+            omega
+          · rw [long_count_cons,long_count_cons,hzq]
+            dsimp [z]
+            omega
+          · intro w ws hw
+            exact ⟨z,qs,rfl,by have he' := (List.cons.inj hw).1;simpa [z,he']⟩
+        · have hcan:=canonical_cons_of_head r (q::qs) (ha.2 r (by simp)) hb
+            (fun w hw=>by
+              have e : q=w := by simpa using hw
+              rw [←e]
+              exact he)
+          refine ⟨r::q::qs,hcan,?_,?_,?_,?_⟩
+          · cases r; simp [renderRuns,List.append_assoc]
+          · rw [long_count_cons B r [],long_count_cons B r (q::qs)]
+            change indicator B r+0≤indicator B r+longStableCount (q::qs) B
+            omega
+          · rw [long_count_cons B r (q::qs)];omega
+          · intro w ws hw; exact ⟨r,q::qs,rfl,by rw [←(List.cons.inj hw).1]⟩
+    | cons q qs =>
+      obtain ⟨c,hc,he,hleft,hright,hhead⟩:=ih (canonical_tail ha)
+      obtain ⟨z,zs,hcz,hz⟩:=hhead q qs rfl
+      subst c
+      have hcan:=canonical_cons_of_head r (z::zs) (ha.2 r (by simp)) hc
+        (fun w hw=>by
+          have hw' : z=w := by simpa using hw
+          rw [←hw',hz]
+          exact ha.1.1)
+      refine ⟨r::z::zs,hcan,?_,?_,?_,?_⟩
+      · cases r with
+        | mk x n =>
+          change List.replicate n x++renderRuns (z::zs)=(List.replicate n x++renderRuns (q::qs))++renderRuns b
+          rw [he,List.append_assoc]
+      · rw [long_count_cons B r (q::qs),long_count_cons B r (z::zs)];omega
+      · rw [long_count_cons B r (z::zs)];omega
+      · intro w ws hw
+        exact ⟨r,z::zs,rfl,by rw [←(List.cons.inj hw).1]⟩
+
+/-- Extend a canonical inner factor by arbitrary literal outer
+caps without losing its certified number of long stable runs. -/
+theorem extend_literal_factor (p s q : List Nat) (rs : List Run) (B : Nat)
+    (hc : Canonical rs) (he : renderRuns rs=s) :
+    ∃ c : List Run,Canonical c∧renderRuns c=p++s++q∧longStableCount rs B≤longStableCount c B := by
+  obtain ⟨a,ha,hp,_⟩:=literal_canonical_runs p
+  obtain ⟨b,hb,hq,_⟩:=literal_canonical_runs q
+  obtain ⟨cs,hcs,he',_,hge,_⟩:=canonical_concat_count a rs ha hc B
+  obtain ⟨c,hc',he'',hge',_,_⟩:=canonical_concat_count cs b hcs hb B
+  rw [he',hp,he,hq] at he''
+  exact ⟨c,hc',he'',Nat.le_trans hge hge'⟩
+
+end Fusion196.LiteralCanonicalCountConcat

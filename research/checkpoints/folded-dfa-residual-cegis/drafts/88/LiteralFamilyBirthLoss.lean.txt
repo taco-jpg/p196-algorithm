@@ -1,0 +1,188 @@
+import LiteralChainInterval
+namespace Fusion196.LiteralFamilyBirthLoss
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PrefixHorizon Fusion196.CanonicalRLEUnique Fusion196.LiteralRightRunSkeleton
+open Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralCofinalSeamTrace
+open Fusion196.LiteralSimultaneousSeamLink Fusion196.LiteralCanonicalCountConcat
+open Fusion196.LiteralCanonicalBirthLoss Fusion196.LiteralChainInterval
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+def familyPos (s : Nat→Seam) (q : Nat→Place) (j : Nat) : Nat :=
+  if j=0 then (q 0).cut-(q 0).leftMargin
+  else (q (j-1)).cut+(s (j-1)).body.length
+
+def familyRun (s : Nat→Seam) (q : Nat→Place) (N j : Nat) : Run :=
+  if j=0 then ((s 0).left,(q 0).leftMargin)
+  else ((s (j-1)).right,if j<N then (q j).cut-familyPos s q j else (q (j-1)).rightMargin)
+
+noncomputable def familyGap (s : Nat→Seam) (j : Nat) : List Run := chosenRLE (s j).body
+
+def lossSum (s : Nat→Seam) (j : Nat) : Nat→Nat
+  | 0=>0
+  | n+1=>(if (s j).body=[]∧(s j).left=(s j).right then 1 else 0)+lossSum s (j+1) n
+
+noncomputable def birthSum (B : Nat) (s : Nat→Seam) (j : Nat) : Nat→Nat
+  | 0=>0
+  | n+1=>longStableCount (familyGap s j) B+birthSum B s (j+1) n
+
+theorem family_run_right_label (s : Nat→Seam) (q : Nat→Place) (N j : Nat) :
+    (familyRun s q N (j+1)).1=(s j).right := by
+  simp [familyRun]
+
+theorem family_run_left_label (s : Nat→Seam) (q : Nat→Place) (N j : Nat)
+    (hlabels : ∀ i,i+1<N→(s i).right=(s (i+1)).left) (hj : j<N) :
+    (familyRun s q N j).1=(s j).left := by
+  cases j with
+  | zero => simp [familyRun]
+  | succ j =>
+    rw [family_run_right_label]
+    exact hlabels j hj
+
+theorem family_chain_counts (B : Nat) (s : Nat→Seam) (q : Nat→Place) (N j k : Nat)
+    (hlabels : ∀ i,i+1<N→(s i).right=(s (i+1)).left) (hjk : j+k≤N) :
+    lostCount (familyRun s q N j) (makeChain (familyRun s q N) (familyGap s) j k)=lossSum s j k ∧
+      bornCount B (makeChain (familyRun s q N) (familyGap s) j k)=birthSum B s j k := by
+  induction k generalizing j with
+  | zero => exact ⟨rfl,rfl⟩
+  | succ k ih =>
+    obtain ⟨hl,hb⟩:=ih (j+1) (by omega)
+    simp only [makeChain,lostCount,bornCount,lossSum,birthSum,hl,hb]
+    rw [family_run_left_label s q N j hlabels (by omega),family_run_right_label]
+    unfold familyGap
+    simp only [chosen_rle_nil,and_true]
+
+theorem family_chain_valid (B : Nat) (s : Nat→Seam) (q : Nat→Place) (N j k : Nat)
+    (hlabels : ∀ i,i+1<N→(s i).right=(s (i+1)).left)
+    (hr : ∀ i,i≤N→qualifies B (familyRun s q N i))
+    (hnorm : ∀ i,i<N→(s i).body.head?≠some (s i).left∧(s i).body.getLast?≠some (s i).right)
+    (hjk : j+k≤N) :
+    ChainValid B (familyRun s q N j) (makeChain (familyRun s q N) (familyGap s) j k) := by
+  induction k generalizing j with
+  | zero => exact hr j (by omega)
+  | succ k ih =>
+    have hc:=chosen_rle_spec (s j).body
+    have hh:=hnorm j (by omega)
+    refine ⟨hr j (by omega),hc.1,?_,?_,ih (j+1) (by omega)⟩
+    · change (renderRuns (familyGap s j)).head?≠some (familyRun s q N j).1
+      rw [familyGap,hc.2,family_run_left_label s q N j hlabels (by omega)]
+      exact hh.1
+    · change (renderRuns (familyGap s j)).getLast?≠some (familyRun s q N (j+1)).1
+      rw [familyGap,hc.2,family_run_right_label]
+      exact hh.2
+
+/-- Exact canonical birth/loss lower bound from ONE physical
+simultaneous seam placement. Every shared run is the entire
+homogeneous span between consecutive seam bodies; exterior
+margins remain long. Local empty same-label gaps merge exactly
+one selected run, whereas each long canonical internal gap
+run is an additional distinct maximal run. -/
+theorem physical_family_birth_loss (row : Row) (t N B : Nat) (s : Nat→Seam) (q : Nat→Place)
+    (hN : 0<N) (hB : 0<B)
+    (hstable : ∀ j,j<N→A (s j).left∧A (s j).right)
+    (hlabels : ∀ j,j+1<N→(s j).right=(s (j+1)).left)
+    (hnorm : ∀ j,j<N→(s j).body.head?≠some (s j).left∧(s j).body.getLast?≠some (s j).right)
+    (hplace : ∀ j,j<N→Placed row t (s j) (q j)∧B≤(q j).leftMargin∧B≤(q j).rightMargin)
+    (hlink : ∀ j,j+1<N→(q j).cut+(s j).body.length+B≤(q (j+1)).cut ∧
+      ∀ a,(q j).cut+(s j).body.length≤a→a<(q (j+1)).cut→(rowOrbit row t).col a=(s j).right) :
+    ∃ rs : List Run,Canonical rs∧renderRuns rs=(rowOrbit row t).word.pairs∧
+      N+1+birthSum B s 0 N≤longStableCount rs B+lossSum s 0 N := by
+  let pos:=familyPos s q
+  let runs:=familyRun s q N
+  let gaps:=familyGap s
+  let xs:=(rowOrbit row t).word.pairs
+  have hhalf : xs.length=(rowOrbit row t).size/2 := by simp [xs,Row.word,foldPrefix]
+  have hcol (a : Nat) (ha : a<(rowOrbit row t).size/2) :
+      xs[a]?.getD 0=(rowOrbit row t).col a := by
+    have hi : a<xs.length := by omega
+    rw [List.getElem?_eq_getElem hi]
+    simp [xs,Row.word,foldPrefix]
+  have hcut (j : Nat) (hj : j<N) : pos j+(runs j).2=(q j).cut := by
+    cases j with
+    | zero =>
+      have hp0:=(hplace 0 hN).1.1.1
+      change (q 0).cut-(q 0).leftMargin+(q 0).leftMargin=(q 0).cut
+      omega
+    | succ j =>
+      have hl:=(hlink j hj).1
+      change (q j).cut+(s j).body.length+(B)≤(q (j+1)).cut at hl
+      simp [pos,runs,familyPos,familyRun,hj]
+      omega
+  have hstep (j : Nat) (hj : j<N) :
+      pos (j+1)=pos j+(runs j).2+(renderRuns (gaps j)).length := by
+    rw [hcut j hj]
+    have hgap:=(chosen_rle_spec (s j).body).2
+    change familyPos s q (j+1)=(q j).cut+(renderRuns (familyGap s j)).length
+    rw [familyGap,hgap]
+    simp [familyPos]
+  have hrqual (j : Nat) (hj : j≤N) : qualifies B (runs j) := by
+    cases j with
+    | zero =>
+      exact ⟨(hstable 0 hN).1,(hplace 0 hN).2.1⟩
+    | succ j =>
+      have hj' : j<N := by omega
+      have hlabel:=(hstable j hj').2
+      by_cases hinner : j+1<N
+      · have hl:=(hlink j hinner).1
+        change (s j).right=6∨(s j).right=12 at hlabel
+        refine ⟨hlabel,?_⟩
+        simp [runs,familyRun,familyPos,hinner]
+        omega
+      · have hmargin:=(hplace j hj').2.2
+        refine ⟨hlabel,?_⟩
+        simpa [runs,familyRun,hinner] using hmargin
+  have hrun (j : Nat) (hj : j≤N) (a : Nat) (ha : a<(runs j).2) :
+      xs[pos j+a]?.getD 0=(runs j).1 := by
+    cases j with
+    | zero =>
+      have hh:=(hplace 0 hN).1
+      have hp0:=hh.1.1
+      have hhalf0:=hh.2
+      change a<(q 0).leftMargin at ha
+      change xs[(q 0).cut-(q 0).leftMargin+a]?.getD 0=(s 0).left
+      rw [hcol _ (by omega)]
+      exact hh.1.2.2.1 _ (by omega) (by omega)
+    | succ j =>
+      have hj' : j<N := by omega
+      by_cases hinner : j+1<N
+      · have hl:=(hlink j hinner).1
+        have hhalf':=(hplace (j+1) hinner).1.2
+        change a<(familyRun s q N (j+1)).2 at ha
+        simp [familyRun,familyPos,hinner] at ha
+        change xs[(q j).cut+(s j).body.length+a]?.getD 0=(s j).right
+        rw [hcol _ (by omega)]
+        exact (hlink j hinner).2 _ (by omega) (by omega)
+      · have hh:=(hplace j hj').1
+        have hhalf':=hh.2
+        change a<(familyRun s q N (j+1)).2 at ha
+        simp [familyRun,hinner] at ha
+        change xs[(q j).cut+(s j).body.length+a]?.getD 0=(s j).right
+        rw [hcol _ (by omega)]
+        exact hh.1.2.2.2.2 _ (by omega) (by omega)
+  have hgap (j : Nat) (hj : j<N) (a : Nat) (ha : a<(renderRuns (gaps j)).length) :
+      xs[pos j+(runs j).2+a]?.getD 0=(renderRuns (gaps j))[a]?.getD 0 := by
+    have he:=(chosen_rle_spec (s j).body).2
+    change a<(renderRuns (familyGap s j)).length at ha
+    rw [familyGap,he] at ha
+    rw [hcut j hj]
+    change xs[(q j).cut+a]?.getD 0=(renderRuns (familyGap s j))[a]?.getD 0
+    rw [familyGap,he]
+    have hh:=(hplace j hj).1
+    have hhalf':=hh.2
+    rw [hcol _ (by omega)]
+    exact hh.1.2.2.2.1 a ha
+  have hb : pos N+(runs N).2≤xs.length := by
+    have he : N-1<N := by omega
+    have hh:=(hplace (N-1) he).1.2
+    simp [pos,runs,familyPos,familyRun,show N≠0 by omega] 
+    omega
+  obtain ⟨p,z,hfactor⟩:=chain_interval_factor xs runs gaps pos N hstep hrun hgap hb
+  have hvalid:=family_chain_valid B s q N 0 N hlabels hrqual hnorm (by omega)
+  obtain ⟨rs,hc,he,hc'⟩:=chain_factor_count B hB (runs 0) (makeChain runs gaps 0 N) hvalid p z xs hfactor
+  obtain ⟨hl,hborn⟩:=family_chain_counts B s q N 0 N hlabels (by omega)
+  rw [make_chain_length,hl,hborn] at hc'
+  exact ⟨rs,hc,he,hc'⟩
+
+end Fusion196.LiteralFamilyBirthLoss
