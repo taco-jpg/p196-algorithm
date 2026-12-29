@@ -4,8 +4,9 @@ if(load("root"+scope+"_native_activation_head"))throw Error("Native already acti
 const d=load("root"+scope+"_control_descriptor"),cf=load("root"+scope+"_controller_files"),peer=load("root"+scope+"_current_control_review_raw"),prep=load("root"+scope+"_reviewed_preparation_published"),checks=load("root"+scope+"_current_peer_binding_checks");
 if(!prep||!peer||!checks||checks.some(x=>!x.pass))throw Error("Missing genuine current review");
 const current=load("root"+scope+"_native_claim").task,renew=u(await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_renew({session:load("root64_private_session"),taskId:current.taskId,fence:current.fence}));
-store("root"+scope+"_native_claim",renew);const task=renew.task;
+const task=renew.task;
 if(!task||task.status!=="active"||task.owner!=="bowen"||task.agentNumber!==797)throw Error("No current Root797 claim");
+store("root"+scope+"_native_claim",renew);
 const act=JSON.parse(cf["ACTIVATION.TEMPLATE.json"]),status=cf["HOSTED_RUNNER.py"].match(/activation\["status"\] ==\s*\n?\s*"(ROOT_APPROVED_[A-Z0-9_]+)"/)?.[1];
 if(!status||act.enabled!==false)throw Error("Template status mismatch");
 const root=d.proposed_root||d.root,workflow=d.proposed_workflow||d.operative_workflow_path||d.workflow_path;
@@ -16,7 +17,7 @@ const p=H.fingerprint(peer);act.current_control_review_pin=[p.bytes,p.sha256];ac
 if("no_actual_activation_created" in act)act.no_actual_activation_created=false;
 if("required_current_control_review" in act)act.required_current_control_review={status:"SATISFIED_BY_CURRENT_ROOT_BINDING",pin:p,preparation_commit:prep.commit};
 act.prior_accounting=JSON.parse(JSON.stringify(load("root516_current_prior_accounting")));
-const requiredOriginalScopes=({"237r1":["237t1"],"240r1":["240","240diag1"]})[scope]||[];
+const requiredOriginalScopes=({"237r1":["237t1"],"240r1":["240","240diag1"],"242r1":["242"]})[scope]||[];
 const originalClosures=[];
 for(const oldScope of requiredOriginalScopes){
  const closed=load("root516_current_checkpoint")["original"+oldScope+"_full_failure_closed"];
@@ -27,6 +28,7 @@ for(const oldScope of requiredOriginalScopes){
 if(requiredOriginalScopes.length){
  act.required_original_failure_before_activation={required:true,satisfied:true,closures:originalClosures,qualification:"Complete original failed evidence and exact once-only whole costs were independently ingested and published before this fresh activation."};
  act.current_original_failure_closures=originalClosures;
+ if("required_original_failure_closure" in act)act.required_original_failure_closure={status:"SATISFIED_BY_COMPLETE_PUBLISHED_ORIGINAL_FAILURE_AND_UNIQUE_WHOLE_COST",closures:originalClosures};
 }
 
 act.deduplication={selected_target_scope_checked:true,no_other_selected_target_launch_active:true,no_observed_selected_target_acceptance:true,old70705_unknown_not_reinterpreted:true,observed_serotine_cursor:load("root198_serotine_cursor"),ownership_event:ownership.seq,scope,qualification:"First exact corrected target native under the current claim; distinct prior failed scopes are closed."};
