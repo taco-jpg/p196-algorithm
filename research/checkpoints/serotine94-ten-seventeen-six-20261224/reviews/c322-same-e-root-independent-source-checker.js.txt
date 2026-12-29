@@ -1,0 +1,58 @@
+function reviewC322SameE(i,U){
+ const out=[],ck=(label,p)=>{out.push({label,pass:!!p});if(!p)throw Error(label);},raw=i.raw,pins=i.pins;
+ for(const[k,p]of Object.entries(pins))ck(k+" UTF8/Git/SHA256",typeof raw[k]==="string"&&U.bytes(raw[k])===p.bytes&&U.git(raw[k])===p.blob&&U.sha256(raw[k])===p.sha256);
+ const C=JSON.parse(raw.context),I=JSON.parse(raw.interfaces),V=JSON.parse(raw.conservation),K=JSON.parse(raw.contract),H=JSON.parse(raw.handoff),PR=JSON.parse(raw.parent_review),S=raw.source,A=raw.audit;
+ ck("genuine parent SOURCE198",PR.genuine_independent_source_context_review===true&&PR.all_checks_pass===true&&PR.check_count===198);
+ const P={};for(const k of C.parent_key_order)P[k]=Object.hasOwn(C.parent_array_lengths,k)?C[k].slice(0,C.parent_array_lengths[k]):C.parent_literal_metadata[k];const pt=U.canonical(P);
+ ck("whole123/205 parent inverse",U.bytes(pt)===C.parent_context.bytes&&U.git(pt)===C.parent_context.blob&&U.sha256(pt)===C.parent_context.sha256);
+ ck("inverse binds independently reviewed parent",U.eq(C.parent_context,PR.complete_input_pins.context));
+ for(const k of Object.keys(C.parent_array_lengths))ck("literal inherited array "+k,U.eq(C[k].slice(0,C.parent_array_lengths[k]),P[k]));
+ ck("all103 original records literal",C.accepted_original_records.length===103&&U.eq(C.accepted_original_records,P.accepted_original_records));
+ ck("two original API overlays literal",U.eq(C.original_api_body_overlays,P.original_api_body_overlays));
+ ck("exact124/208",C.nodes.length===124&&C.project_edges.length===208&&C.external_import_edges.length===3&&C.topological_order.length===124);
+ ck("exact body39+2/pending21/original103 counts",C.counts.complete_node_source_bodies===39&&C.counts.complete_original_api_body_overlays===2&&C.counts.total_complete_source_bodies===41&&C.counts.pending_modules_in_literal_context===21&&C.counts.historical_original_records===103);
+ const nodes=new Map(C.nodes.map(n=>[n.module,n])),rank=new Map(C.topological_order.map((n,k)=>[n,k]));ck("unique124 identities",nodes.size===124&&rank.size===124);
+ for(const e of C.project_edges)ck("dependency earlier "+e.from+" -> "+e.to,nodes.has(e.from)&&nodes.has(e.to)&&rank.get(e.to)<rank.get(e.from));
+ const last=C.nodes.at(-1);ck("sole new node exact source/audit",last.module===H.module&&last.complete_source===S&&U.eq(last.source,pins.source)&&last.pending_audit.complete_text===A&&U.eq(last.pending_audit.pin,pins.audit));
+ ck("three new direct-import edges",U.eq(C.project_edges.slice(205),last.direct_imports.map(to=>({from:last.module,to}))));
+ ck("all prior nodes/edges literal",U.eq(C.nodes.slice(0,123),P.nodes)&&U.eq(C.project_edges.slice(0,205),P.project_edges));
+ let bodies=0;for(const n of C.nodes){if(typeof n.complete_source==="string"){bodies++;ck("complete source "+n.module,U.bytes(n.complete_source)===n.source.bytes&&U.git(n.complete_source)===n.source.blob&&U.sha256(n.complete_source)===n.source.sha256);}if(n.pending_audit?.complete_text){const q=n.pending_audit;ck("complete pending audit "+n.module,U.bytes(q.complete_text)===q.pin.bytes&&U.git(q.complete_text)===q.pin.blob&&U.sha256(q.complete_text)===q.pin.sha256);}}
+ ck("39 complete node bodies",bodies===39);
+ for(const n of C.original_api_body_overlays)ck("complete existing API "+n.module,U.bytes(n.complete_source)===n.source.bytes&&U.git(n.complete_source)===n.source.blob&&U.sha256(n.complete_source)===n.source.sha256);
+ const sf=m=>nodes.get(m)?.complete_source??C.original_api_body_overlays.find(x=>x.module===m)?.complete_source;
+ ck("interface entire source/audit",I.complete_source===S&&I.complete_audit===A&&U.eq(I.source,pins.source)&&U.eq(I.audit,pins.audit));
+ const es=I.endpoints;ck("full9/full7 endpoints",es.length===2&&es[0].full_explicit_input_count===9&&es[1].full_explicit_input_count===7&&U.eq(es,K.endpoints));
+ for(const e of es){const name=e.public_endpoint.split(".").at(-1);ck("source full type "+name,S.includes("theorem "+name+"\n    "+e.complete_public_type+" := by"));ck("imported full type "+name,A.includes("example\n    "+e.complete_public_type+" := by\n  exact "+e.public_endpoint));ck("axiom audit "+name,A.includes("#print axioms "+e.public_endpoint));ck("all explicit inputs "+name,A.includes("\n    "+e.full_explicit_inputs.join(" ")));}
+ for(const d of I.new_result_definitions)ck("whole result "+d.split("\n")[0],S.includes(d));
+ for(const o of I.complete_owning_definitions){const s=sf(o.module);ck("owning source "+o.module,typeof s==="string"&&U.git(s)===o.source.blob);for(const d of o.declarations)ck("owning declaration "+d.split("\n")[0],s.includes(d));}
+ for(const a of I.existing_original_public_APIs){const s=sf(a.module),n=a.endpoint.split(".").at(-1);ck("original API source "+a.endpoint,typeof s==="string"&&U.git(s)===a.source.blob);ck("original API header "+a.endpoint,s.includes("theorem "+n+" "+a.complete_public_type)||s.includes("theorem "+n+"\n    "+a.complete_public_type));const r=C.accepted_original_records.find(x=>x.module===a.module);ck("original object retained "+a.endpoint,!!r&&r.object.sha256===a.original.object.sha256&&r.object.bytes===a.original.object.bytes);}
+ for(const a of I.physical_API_headers){const s=sf(a.module);ck("physical API source "+a.endpoint,typeof s==="string"&&U.git(s)===a.source.blob);ck("physical API header "+a.endpoint,s.includes("theorem "+a.endpoint+" "+a.complete_public_type)||s.includes("theorem "+a.endpoint+"\n    "+a.complete_public_type));}
+ ck("complete scalar-definition source",U.git(I.complete_scalar_definition_source)===I.scalar_definition_source.blob&&U.bytes(I.complete_scalar_definition_source)===I.scalar_definition_source.bytes&&U.sha256(I.complete_scalar_definition_source)===I.scalar_definition_source.sha256);
+ let f=V.declaration.old_complete;for(const op of V.declaration.operations){ck("unique forward span "+op.before.slice(0,60),f.split(op.before).length===2);f=f.replace(op.before,op.after);}ck("whole declaration forward exact",f===V.declaration.new_complete&&S.includes(f));
+ let b=f;for(const op of [...V.declaration.operations].reverse()){ck("unique inverse span "+op.after.slice(0,60),b.split(op.after).length===2);b=b.replace(op.after,op.before);}ck("whole declaration inverse exact",b===V.declaration.old_complete&&sf(P.root).includes(b));
+ const code=S.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ ck("no proof holes/new axioms/unsafe/native_decide",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(code));
+ ck("no new canonical choice",!/\b(Classical\.choose|choose|choice|exists_canonical|orbit_has_canonical)\b/.test(code));
+ ck("two public theorem declarations",[...code.matchAll(/^theorem\s+(\w+)/gm)].map(x=>x[1]).join("|")===es.map(e=>e.public_endpoint.split(".").at(-1)).join("|"));
+ ck("supplied physical edge retained",S.includes("PhysicalStep p target L N ∧ Prefix target N 5 1 17 ∧ target 3 = 18 ∧"));
+ ck("whole actual carrier retained",S.includes("have wholeData := data")&&S.includes("refine ⟨wholeData, b, c, LB, LC, canB, canC, clockB, clockC,"));
+ ck("SAME e/d use edgeE",S.includes("(columnSum e LE) (columnSum d LD) LE LD haE haD edgeE prefixD fourthD"));
+ ck("old f/g and edges retained",S.includes("e, f, g, LE, LF, LG, canE, canF, canG, clockE, clockF, clockG,\n    edgeE, edgeF, edgeG, haE, haF, haG, nineC, tenB, tenA, clockFiftyThree,"));
+ ck("existing V0/low3c1 guard",S.includes("intro zeroV oneThirdC")&&S.includes("(large zeroV).2.2.2.2 oneThirdC"));
+ ck("same widths inherited",S.includes("have sameDE : LD = LE := incomingE.2.2.2.2.2.2.1")&&S.includes("have sameCD : LC = LD := by\n    simpa [nextWidth, nongrowingD] using edgeD.1"));
+ ck("full low/reflected fourth ports",S.includes("carry p 1 = 0 ∧ carry p 2 = 1 ∧ carry p 3 = 1 ∧ carry p 4 = 0 ∧")&&S.includes("carry p (L - 3) = 0 ∧ carry p (L - 4) = 1"));
+ const sol=[];for(let X=0;X<=18;X++)for(let Z=0;Z<=1;Z++)if(Math.floor((X+Z)/10)===0&&(X+1)%10+(X+Z)%10===18)sol.push({X,Z,next:Math.floor((X+1)/10)});
+ ck("new scalar18 boundary finite corroboration",U.eq(sol,[{X:8,Z:1,next:0}]));
+ ck("width5/6 original symmetry",S.includes("have symmetry : p 1 = p 3")&&S.includes("have symmetry : p 2 = p 3"));
+ ck("width8 same-center contradiction",S.includes("have collision : carry p 4 = 1 := by simpa only [eight] using highFourth"));
+ ck("native/global closure unclaimed",H.native===false&&C.native===false&&I.native===false&&H.claims.branch_closed===false);
+ const assessments=[
+ {claim:"Growing predecessor excluded",basis:"Outer head14/first carry1 and accepted growing_output_bounds(A=5,v=1) require5<=2.",status:"SOURCE_REVIEW_PASS_NATIVE_PENDING"},
+ {claim:"First three nongrowing columns",basis:"Accepted inverse calls at(v,x,y)=(5,0,0),(1,0,1),(17,1,1) supply SAME source2,10,18 and exact ports.",status:"SOURCE_REVIEW_PASS_NATIVE_PENDING"},
+ {claim:"Fourth target18",basis:"The explicit scalar theorem with low1/high0 gives source8, reflected incoming1 and next low0.",status:"SOURCE_REVIEW_PASS_NATIVE_PENDING"},
+ {claim:"Small widths",basis:"Actual symmetry excludes widths5/6; width8 identifies low4=0 with high4=1.",status:"SOURCE_REVIEW_PASS_NATIVE_PENDING"},
+ {claim:"Same supplied history",basis:"The adapter retains edgeE, original e/d/f/g, all clocks and guards; no new premise or choice.",status:"SOURCE_REVIEW_PASS_NATIVE_PENDING"},
+ {claim:"LE>=9",basis:"Existing LC>=9, d nongrowing yields LC=LD, e nongrowing yields LD=LE.",status:"SOURCE_REVIEW_PASS_NATIVE_PENDING"},
+ {claim:"Global obligation remains",basis:"The whole supplied VZero history and bNG/V0/low3c1 guards remain; no complete case closure or unconditional history is claimed.",status:"QUALIFICATION_RETAINED"}];
+ return U.canonical({schema:"P196_C322_SAME_E_ROOT_INDEPENDENT_SOURCE_REVIEW_V1",reviewer:"/root",subject_author:"/root/proof_inventory",genuine_independent_source_context_review:true,all_checks_pass:true,check_count:out.length,complete_check_results:out,assessment_count:assessments.length,mathematical_assessments:assessments,blocking_findings:[],subject_corrections:[],source:pins.source,audit:pins.audit,context:pins.context,input_pins:pins,whole_parent_reconstructed:{blob:U.git(pt),bytes:U.bytes(pt),sha256:U.sha256(pt)},full_public_endpoints:es,existing_original_proof_reexecution:0,scalar_corroboration:{domain_cases:38,solutions:sol,Lean_credit:0},source_only:true,native:false,original_endpoint_calls:0,p196:"UNRESOLVED"});
+}

@@ -1,0 +1,52 @@
+function reviewRemaining14ActualFinal(i,U){
+ const checks=[],ck=(label,pass)=>{checks.push({label,pass:!!pass});if(!pass)throw Error(label);};
+ const eq=U.eq,clean=p=>({path:p.path,blob:p.blob,bytes:p.bytes,sha256:p.sha256});
+ for(const[k,b]of Object.entries(i.boxes))ck("exact actual input "+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ for(const[k,p]of Object.entries(i.outputPins))ck("exact actual output "+k,U.git(i.outputs[k])===p.blob&&U.bytes(i.outputs[k])===p.bytes&&U.sha256(i.outputs[k])===p.sha256);
+ const get=k=>JSON.parse(i.boxes[k].raw),H=get("handoff"),P=get("proposal"),K=get("contract"),B=get("binding"),D=get("DATA"),V=get("conservation"),old=get("old_manifest"),basis=get("parent_basis"),parentRows=get("parent_files");
+ const A=JSON.parse(i.outputs.assembly),M=JSON.parse(i.outputs.manifest),J=JSON.parse(i.outputs.result),W=i.outputs.workflow;
+ const scope={fresh_modules:14,theorem_endpoints:16,full_explicit_inputs:136,restore_only_originals:124,historical_originals:123,new_clock_originals:1,project_nodes:138,project_edges:234};
+ ck("all complete scopes exact14/16/136/124",eq(H.scope,scope)&&eq(P.scope,scope)&&eq(K.scope,scope)&&eq(B.scope,scope)&&eq(D.scope,scope)&&eq(A.scope,scope)&&eq(J.scope,scope)&&eq(M.scope,scope));
+ ck("genuine independent DATA",D.genuine_independent_DATA===true&&D.whole_DATA===true&&D.all_checks_pass===true&&["/root/boundary_physical","boundary_physical"].includes(D.reviewer));
+ ck("DATA has complete positive rows without correction",D.complete_check_results.length===D.check_count&&D.check_count>0&&D.complete_check_results.every(x=>x.pass===true)&&eq(D.blocking_findings,[])&&eq(D.subject_corrections,[]));
+ ck("DATA reviews exact selected H and constructor",eq(D.reviewed_handoff,i.boxes.handoff.pin)&&eq(D.reviewed_constructor,H.constructor));
+ ck("DATA reviews every selected output",eq(D.reviewed_output_pins,H.selected_output_pins));
+ for(const[field,key]of [["reviewed_wrapper","wrapper"],["reviewed_contract","contract"],["reviewed_recovery_binding","binding"],["reviewed_proposal","proposal"]])ck("DATA binds "+key,eq(D[field],i.boxes[key].pin));
+ ck("selected complete code conservation",V.complete_selected_wrapper===i.boxes.wrapper.raw&&V.complete_selected_publisher===i.boxes.publisher.raw&&V.complete_selected_workflow===i.boxes.workflow_template.raw);
+ ck("all author construction checks pass",J.all_checks_pass===true&&J.check_count===J.complete_check_results.length&&J.complete_check_results.every(x=>x.pass===true));
+ ck("actual builder output identities",eq(J.output_pins,{assembly:i.outputPins.assembly,manifest:i.outputPins.manifest,workflow:i.outputPins.workflow}));
+ ck("actual builder input identities",eq(J.input_pins,Object.fromEntries(Object.entries(i.boxes).map(([k,b])=>[k,b.pin]))));
+ ck("actual fixed parent in all records",J.parent===basis.commit&&J.parent_tree===basis.tree&&A.parent.commit===basis.commit&&A.parent.tree===basis.tree&&M.parent.commit===basis.commit&&M.parent.tree===basis.tree&&basis.commit==="bceaa29ff9915659bab509bf7d95aac7f71dbff4"&&basis.tree==="5fe52088a46291b997374727eef084435376c799");
+ ck("whole15781 parent table is bound",parentRows.length===15781&&basis.managed_file_count===15781&&eq(basis.parent_files,i.boxes.parent_files.pin)&&U.sha256(U.canonical(parentRows.map(clean)))===basis.managed_file_table_sha256);
+ ck("actual metadata exact commit/tree/sole parent",i.metadata.sha===i.candidate&&i.metadata.tree.sha===i.tree&&i.metadata.parents.length===1&&i.metadata.parents[0].sha===basis.commit);
+ ck("finite ref remains exact preactivation parent",i.ref.object.sha===basis.commit&&i.ref.ref==="refs/heads/research/serotine94-ten-seventeen-one-verify-20261224");
+ const changes=i.diff.changes,pinMap=new Map(i.candidatePins.map(p=>[p.path,p]));
+ ck("actual candidate additions unique and exact count",pinMap.size===i.candidatePins.length&&changes.length===pinMap.size);
+ ck("complete Git diff is ADD-only",i.diff.counts.ADD===changes.length&&i.diff.counts.MOD===0&&i.diff.counts.DEL===0&&changes.every(d=>d.kind==="ADD"&&d.old===null));
+ for(const d of changes){const p=pinMap.get(d.path);ck("exact new physical binding "+d.path,!!p&&d.new.type==="blob"&&d.new.mode==="100644"&&d.new.sha===p.blob&&d.new.size===p.bytes);}
+ ck("every constructed addition in actual candidate",J.actual_additions.every(p=>eq(pinMap.get(p.path),p))&&J.addition_count===J.actual_additions.length&&J.modification_count===0&&J.deletion_count===0&&J.operative_additions===6);
+ ck("all immutable explicit preservation pins included",J.explicit_extra_pins.every(p=>eq(pinMap.get(p.path),p)||parentRows.some(q=>eq(q,p))));
+ const parentMap=new Map(parentRows.map(p=>[p.path,p]));ck("new paths do not replace parent",changes.every(d=>!parentMap.has(d.path)));
+ for(const[group,rs]of [["old15",P.old15_aliases],["old16",P.older_aliases]])for(const[role,p]of Object.entries(rs)){const v=i.physical[p.path];ck("physical inherited "+group+" "+role,!!v&&v.type==="blob"&&v.mode==="100644"&&v.sha===p.blob&&v.size===p.bytes&&eq(parentMap.get(p.path),p));}
+ const aliases={runner:i.boxes.wrapper.pin,READY:i.boxes.binding.pin,registry:i.boxes.registry.pin,persist:i.boxes.publisher.pin,manifest:i.outputPins.manifest,workflow:i.outputPins.workflow};
+ ck("exact new six aliases",Object.keys(P.aliases).length===6&&P.aliases.workflow===".github/workflows/serotine94-c322-remaining14.yml");
+ for(const[role,p]of Object.entries(aliases)){const path=P.aliases[role],v=i.physical[path];ck("actual operative "+role,!!v&&v.sha===p.blob&&v.size===p.bytes&&pinMap.has(path)&&!parentMap.has(path));}
+ const mf=new Map(M.files.map(p=>[p.path,p]));ck("actual current manifest paths unique",mf.size===M.files.length);
+ for(const p of M.files){const v=i.physical[p.path];ck("current manifest file physically exact "+p.path,!!v&&v.type==="blob"&&v.mode==="100644"&&v.sha===p.blob&&v.size===p.bytes);}
+ ck("actual targets and resource constraints literal",eq(M.targets,K.targets)&&eq(M.execution,K.execution)&&M.targets.length===14&&M.targets.reduce((n,t)=>n+t.endpoints.length,0)===16&&M.targets.reduce((n,t)=>n+t.full_explicit_inputs,0)===136);
+ ck("clock is restore-only124",B.accepted_original_count===124&&B.module_members.length===124&&B.historical_original_count===123&&B.new_clock_original_count===1&&B.accepted_source_rebuilds===0&&B.accepted_object_replays===0&&B.actual_admission_bound===true&&eq(B.required_pending_bindings,[])&&B.module_members.some(x=>x.module==="P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock")&&!M.targets.some(x=>x.module==="P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock"));
+ ck("exact new boundary repair selected",M.targets[0].source.blob==="9451703a8f2591992d9577780ca0cd6911de4511");
+ const prior=JSON.parse(JSON.stringify(K.targets));prior[0].source=K.source_repair.before;prior.unshift(K.successful_clock_historical_target);ck("entire prior15 target records invert",eq(prior,old.targets)&&old.targets.length===15&&eq(K.historical.old15_manifest,i.boxes.old_manifest.pin));
+ for(const t of M.targets){ck("target source and full audit current "+t.module,eq(mf.get(t.source.path),t.source)&&eq(mf.get(t.audit.path),t.audit));}
+ ck("original seven-part single archive literal",B.archive.parts.length===7&&B.archive.bytes===29163207&&B.archive.sha256==="6dc034707e6fc011711e2f992b2d42921b872e259c9afdcc8e8019e23b7b25c1"&&eq(A.single_original_archive,B.archive));
+ ck("assembly bound without self-reference",eq(M.actual_assembly,i.outputPins.assembly)&&eq(mf.get(i.outputPins.assembly.path),i.outputPins.assembly)&&A.actual_FINAL===null);
+ ck("genuine DATA used by actual manifest and plan",eq(M.independent_DATA.pin,i.boxes.DATA.pin)&&eq(A.genuine_DATA,i.boxes.DATA.pin)&&eq(J.genuine_DATA,i.boxes.DATA.pin));
+ for(const a of M.independent_DATA.assertions){let x=D;for(const k of a.pointer.split("/").slice(1))x=x[k.replace(/~1/g,"/").replace(/~0/g,"~")];ck("native DATA assertion "+a.pointer,eq(x,a.equals));}
+ const template=P.runtime_manifest_template,allowed=new Set(["independent_DATA","files","actual_assembly","parent","source_checkpoint","provenance"]);ck("actual manifest retains exact reviewed key set",eq(Object.keys(M).sort(),Object.keys(template).sort()));for(const k of Object.keys(template))if(!allowed.has(k))ck("literal reviewed manifest field "+k,eq(M[k],template[k]));
+ const inverse=JSON.parse(JSON.stringify(M));for(const k of allowed)inverse[k]=JSON.parse(JSON.stringify(template[k]));ck("whole reviewed manifest inverse",eq(inverse,template));
+ ck("single exact workflow digest substitution",i.boxes.workflow_template.raw.split("__P196_MANIFEST_SHA256__").length===2&&W===i.boxes.workflow_template.raw.replace("__P196_MANIFEST_SHA256__",i.outputPins.manifest.sha256)&&W.split(i.outputPins.manifest.sha256).length===2);
+ ck("terminal16 and no canonical verifier",W.includes('assert acceptance["endpoint_count"]==16 and acceptance["canonical_verifier_invoked"] is False'));
+ ck("acyclic control publication",!M.files.some(p=>[i.outputPins.manifest.path,P.aliases.manifest,i.outputPins.workflow.path,P.aliases.workflow,i.outputPins.result.path].includes(p.path)));
+ ck("no preclaimed native result",A.native==="NOT_RUN"&&J.native==="NOT_RUN"&&J.actual_FINAL===null&&J.ref_actions===0&&J.original_endpoint_calls===0&&J.opaque_body_reads===0);
+ return U.canonical({schema:"P196_C322_REMAINING14_ROOT_ACTUAL_FINAL_V1",reviewer:"/root",genuine_independent_actual_FINAL:true,independence:{source_and_runtime_producer:"/root/verification_route",genuine_DATA_reviewer:D.reviewer,actual_executor:"/root",actual_output_tree_reviewer:"/root"},all_checks_pass:true,check_count:checks.length,complete_check_results:checks,blocking_findings:[],subject_corrections:[],candidate:i.candidate,tree:i.tree,parent:basis.commit,parent_tree:basis.tree,expected_finite_ref:basis.commit,finite_branch:basis.finite_branch,scope,actual_diff:i.diff.counts,actual_outputs:i.outputPins,actual_input_pins:Object.fromEntries(Object.entries(i.boxes).map(([k,b])=>[k,b.pin])),independent_DATA:i.boxes.DATA.pin,compile_replay_full_audit_required:true,Python:"NOT_RUN",native:"NOT_RUN",ref_actions:0,original_endpoint_calls:0,p196:"UNRESOLVED"});
+}

@@ -1,0 +1,227 @@
+import P196.Direct196Nongrowth.TwoTenEighteenEightTwoOlderIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The SAME supplied g->f edge excludes the fNG alternative of the whole
+TwoTenEighteenEightTwoOlderData carrier. A nine/port invariant propagates
+from index4 through index LG-4, where the reflected zero is carry g 4.
+All steps are strictly inside g, and LF=LG+1 keeps the target index valid.
+No new word, predecessor, canonical choice, clock, or caller premise.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.TwoNineNineGrowingIncoming
+  Direct196Nongrowth.TwoNineNineNongrowingIncoming
+  Direct196Nongrowth.OneFourNineIncoming
+  Direct196Nongrowth.TenThreeTwelveSixFifteenIncoming
+  Direct196Nongrowth.CanonicalTwoNineNineNongrowingForwardFourth
+  Direct196Nongrowth.CanonicalTailZeroZeroForwardFourth
+  Direct196Nongrowth.CanonicalTwoNineNineVZeroFourthStructure
+  Direct196Nongrowth.FiveOneSeventeenEighteenIncoming
+  Direct196Nongrowth.TwoTenEighteenEightTwoOlderIncoming
+
+namespace Direct196Nongrowth.TwoTenEighteenEightForcedGrowth
+
+private def NinePairState
+    (f g : Nat → Nat) (LF LG i : Nat) : Prop :=
+  g (i - 1) = 9 ∧
+  carry g i = 1 ∧ carry g (LG - i) = 0 ∧
+  carry f i = 0 ∧ carry f (LF - i) = 0
+
+private theorem nine_pair_scalar
+    (X Y R S : Nat)
+    (backG : 0 = (X + R) / 10)
+    (backF : 0 = (Y + S) / 10)
+    (emission : Y = (X + 1) % 10 + 9) :
+    X = 9 ∧ Y = 9 ∧ R = 0 ∧ S = 0 := by
+  have boundX : X + R ≤ 9 := by omega
+  have boundY : Y + S ≤ 9 := by omega
+  have residueZero : (X + 1) % 10 = 0 := by omega
+  have exactX : X = 9 := by omega
+  exact ⟨exactX, by omega, by omega, by omega⟩
+
+private theorem nine_pair_step
+    (f g : Nat → Nat) (LF LG i : Nat)
+    (haF : Admissible LF f) (haG : Admissible LG g)
+    (edgeG : PhysicalStep g f LG LF)
+    (width : LF = LG + 1) (growingG : carry g LG = 1)
+    (positiveI : 1 ≤ i) (validI : i < LG)
+    (state : NinePairState f g LF LG i) :
+    NinePairState f g LF LG (i + 1) := by
+  rcases state with ⟨previousG, lowG, highG, lowF, highF⟩
+  have targetI : i < LF := by omega
+  have previousPlus : (i - 1) + 1 = i := by omega
+  have previousIndex : LG - 1 - (i - 1) = LG - i := by omega
+  have nextIndexG : LG - 1 - i = LG - (i + 1) := by omega
+  have nextIndexF : LF - 1 - i = LF - (i + 1) := by omega
+  have delayed : extended g LG (LG - i) = 9 := by
+    simpa only [previousPlus, previousIndex, previousG, highG,
+      Nat.add_zero, Nat.reduceMod] using
+      (folded_delay_update g LG (i - 1) (by omega) haG.2.2.2.1)
+  have emission : f i = (g i + 1) % 10 + 9 := by
+    simpa only [lowG, delayed] using
+      (edgeG.2 i targetI).trans (folded_emission_overflow g LG i validI growingG)
+  have backG : 0 = (g i + carry g (LG - (i + 1))) / 10 := by
+    simpa only [highG, nextIndexG] using
+      (folded_carry_transition g LG i validI haG.2.2.2.1).2
+  have backF : 0 = (f i + carry f (LF - (i + 1))) / 10 := by
+    simpa only [highF, nextIndexF] using
+      (folded_carry_transition f LF i targetI haF.2.2.2.1).2
+  have scalar := nine_pair_scalar (g i) (f i)
+    (carry g (LG - (i + 1))) (carry f (LF - (i + 1)))
+    backG backF emission
+  have nextLowG : carry g (i + 1) = 1 := by
+    simpa only [scalar.1, lowG, Nat.reduceAdd, Nat.reduceDiv] using
+      (folded_carry_transition g LG i validI haG.2.2.2.1).1
+  have nextLowF : carry f (i + 1) = 0 := by
+    simpa only [scalar.2.1, lowF, Nat.add_zero, Nat.reduceDiv] using
+      (folded_carry_transition f LF i targetI haF.2.2.2.1).1
+  have previousNext : (i + 1) - 1 = i := by omega
+  exact ⟨by simpa only [previousNext] using scalar.1,
+    nextLowG, scalar.2.2.1, nextLowF, scalar.2.2.2⟩
+
+private theorem nongrowing_profile_impossible
+    (f g : Nat → Nat) (LE LF LG : Nat)
+    (haF : Admissible LF f) (haG : Admissible LG g)
+    (edgeG : PhysicalStep g f LG LF)
+    (profile : TwoTenEighteenEightNongrowingSourceData f g LE LF LG) :
+    False := by
+  rcases profile with
+    ⟨_, _, _, _, _, _, _, lowFourthF, _, _, _, highFourthF,
+      growingG, width, fitG, _, _, fourthG, _, _, _, lowFourthG,
+      _, _, _, highFourthG⟩
+  have initial : NinePairState f g LF LG 4 :=
+    ⟨by simpa only [Nat.reduceSub] using fourthG,
+      lowFourthG, highFourthG, lowFourthF, highFourthF⟩
+  have states : ∀ n : Nat, 4 + n ≤ LG - 4 →
+      NinePairState f g LF LG (4 + n) := by
+    intro n
+    induction n with
+    | zero =>
+      intro bound
+      simpa only [Nat.add_zero] using initial
+    | succ n ih =>
+      intro bound
+      have previousBound : 4 + n ≤ LG - 4 := by omega
+      have nextState := nine_pair_step f g LF LG (4 + n)
+        haF haG edgeG width growingG (by omega) (by omega) (ih previousBound)
+      simpa only [Nat.succ_eq_add_one, Nat.add_assoc] using nextState
+  have lastState := states (LG - 8) (by omega)
+  have reflectedIndex : LG - (4 + (LG - 8)) = 4 := by omega
+  have highFinal : carry g (LG - (4 + (LG - 8))) = 0 := lastState.2.2.1
+  have zeroFourthG : carry g 4 = 0 := by
+    simpa only [reflectedIndex] using highFinal
+  omega
+
+def TwoTenEighteenEightForcedGrowthData
+    (d e f g : Nat → Nat) (LD LE LF LG : Nat) : Prop :=
+  TwoTenEighteenEightTwoOlderData d e f g LD LE LF LG ∧
+  carry f LF = 1 ∧
+  TwoTenEighteenEightGrowingSourceData f g LE LF LG
+
+theorem physical_two_ten_eighteen_eight_forces_growth
+    (d e f g : Nat → Nat) (LD LE LF LG : Nat)
+    (data : TwoTenEighteenEightTwoOlderData d e f g LD LE LF LG) :
+    TwoTenEighteenEightForcedGrowthData d e f g LD LE LF LG := by
+  have wholeData := data
+  rcases data with ⟨dataE, haF, haG, edgeF, edgeG, modes⟩
+  rcases modes with nongrowing | growing
+  · exact False.elim
+      (nongrowing_profile_impossible f g LE LF LG haF haG edgeG nongrowing)
+  · exact ⟨wholeData, growing.1, growing⟩
+
+def CanonicalTwoNineNineVZeroForcedFGrowthData
+    (time : Nat) (a : Nat → Nat) (LA H J V : Nat) : Prop :=
+  CanonicalTwoNineNineVZeroTwoOlderData time a LA H J V ∧
+  ∃ (b c : Nat → Nat) (LB LC : Nat),
+  Canonical (orbit 196 (time - 40)) b LB ∧
+  Canonical (orbit 196 (time - 41)) c LC ∧
+  (time - 40) + 1 = time - 39 ∧
+  (time - 41) + 1 = time - 40 ∧
+  PhysicalStep (columnSum b LB) (columnSum a LA) LB LA ∧
+  PhysicalStep (columnSum c LC) (columnSum b LB) LC LB ∧
+  Admissible LB (columnSum b LB) ∧
+  Admissible LC (columnSum c LC) ∧
+  4 ≤ time - 40 ∧ 3 ≤ time - 41 ∧
+  (carry (columnSum b LB) LB = 1 →
+    TwoNineNineGrowingIncomingData
+      (columnSum b LB) (columnSum a LA) LB LA ∧
+    carry (columnSum b LB) 2 = 0 ∧
+    Prefix (columnSum b LB) LB 11 7 (2 + 9 * carry (columnSum b LB) 3)) ∧
+  (carry (columnSum b LB) LB = 0 →
+    TwoNineNineNongrowingOlderProfileData
+      (columnSum b LB) (columnSum a LA) (columnSum c LC) LB LA LC ∧
+    ∃ (d : Nat → Nat) (LD : Nat),
+    Canonical (orbit 196 (time - 42)) d LD ∧
+    2 ≤ time - 42 ∧
+    (time - 42) + 1 = time - 41 ∧
+    time - 42 < time - 41 ∧
+    PhysicalStep (columnSum d LD) (columnSum c LC) LD LC ∧
+    Admissible LD (columnSum d LD) ∧
+    OneFourNineTwoOlderProfileData
+      (columnSum c LC) (columnSum b LB) (columnSum d LD) LC LB LD ∧
+    ∃ (e f g : Nat → Nat) (LE LF LG : Nat),
+    Canonical (orbit 196 (time - 43)) e LE ∧
+    Canonical (orbit 196 (time - 44)) f LF ∧
+    Canonical (orbit 196 (time - 45)) g LG ∧
+    (time - 43) + 1 = time - 42 ∧
+    (time - 44) + 1 = time - 43 ∧
+    (time - 45) + 1 = time - 44 ∧
+    PhysicalStep (columnSum e LE) (columnSum d LD) LE LD ∧
+    PhysicalStep (columnSum f LF) (columnSum e LE) LF LE ∧
+    PhysicalStep (columnSum g LG) (columnSum f LF) LG LF ∧
+    Admissible LE (columnSum e LE) ∧
+    Admissible LF (columnSum f LF) ∧
+    Admissible LG (columnSum g LG) ∧
+    9 ≤ LC ∧ 10 ≤ LB ∧ 10 ≤ LA ∧ 53 ≤ time ∧
+    TwoNineNineNongrowingForwardFourthData
+      (columnSum a LA) (columnSum b LB) (columnSum c LC) LA LB LC ∧
+    ((columnSum b LB) 3 ≤ 14 → V = 1) ∧
+    (V = 0 → (columnSum b LB) 3 = 15 ∨ (columnSum b LB) 3 = 16) ∧
+    (V = 0 → carry (columnSum c LC) 3 = 1 → (columnSum b LB) 3 = 15) ∧
+    (V = 0 →
+      TwoNineNineLargeForwardFourthData
+        (columnSum a LA) (columnSum b LB) (columnSum c LC) (columnSum d LD)
+        LA LB LC LD) ∧
+    (V = 0 → carry (columnSum c LC) 3 = 1 →
+      FiveOneSeventeenEighteenIncomingData (columnSum e LE) (columnSum d LD) LE LD ∧
+      9 ≤ LE) ∧
+    (V = 0 → carry (columnSum c LC) 3 = 1 →
+      TwoTenEighteenEightTwoOlderData
+        (columnSum d LD) (columnSum e LE) (columnSum f LF) (columnSum g LG)
+        LD LE LF LG) ∧
+    (V = 0 → carry (columnSum c LC) 3 = 1 →
+      TwoTenEighteenEightForcedGrowthData
+        (columnSum d LD) (columnSum e LE) (columnSum f LF) (columnSum g LG)
+        LD LE LF LG))
+
+theorem actual_two_nine_nine_vzero_forced_f_growth
+    (time : Nat) (a : Nat → Nat) (LA H J V : Nat)
+    (data : CanonicalTwoNineNineVZeroTwoOlderData time a LA H J V) :
+    CanonicalTwoNineNineVZeroForcedFGrowthData time a LA H J V := by
+  have wholeData := data
+  rcases data with
+    ⟨older, b, c, LB, LC, canB, canC, clockB, clockC, edgeB, edgeC,
+      haB, haC, ageB, ageC, growingBranch, nongrowingBranch⟩
+  refine ⟨wholeData, b, c, LB, LC, canB, canC, clockB, clockC,
+    edgeB, edgeC, haB, haC, ageB, ageC, growingBranch, ?_⟩
+  intro nongrowingB
+  rcases nongrowingBranch nongrowingB with
+    ⟨dataB, d, LD, canD, ageD, clockD, earlierD, edgeD, haD, dataD,
+      e, f, g, LE, LF, LG, canE, canF, canG, clockE, clockF, clockG,
+      edgeE, edgeF, edgeG, haE, haF, haG, nineC, tenB, tenA, clockFiftyThree,
+      forward, smallForces, zeroRows, zeroOne, large, incoming, twoOlder⟩
+  refine ⟨dataB, d, LD, canD, ageD, clockD, earlierD, edgeD, haD, dataD,
+    e, f, g, LE, LF, LG, canE, canF, canG, clockE, clockF, clockG,
+    edgeE, edgeF, edgeG, haE, haF, haG, nineC, tenB, tenA, clockFiftyThree,
+    forward, smallForces, zeroRows, zeroOne, large, incoming, twoOlder, ?_⟩
+  intro zeroV oneThirdC
+  exact physical_two_ten_eighteen_eight_forces_growth
+    (columnSum d LD) (columnSum e LE) (columnSum f LF) (columnSum g LG)
+    LD LE LF LG (twoOlder zeroV oneThirdC)
+
+end Direct196Nongrowth.TwoTenEighteenEightForcedGrowth
