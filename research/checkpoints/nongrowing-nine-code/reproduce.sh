@@ -5,13 +5,15 @@ provider=$(cd "$1" && pwd)
 work=$(mktemp -d)
 echo "Local verification directory $work"
 mkdir -p "$work/P196/Direct196Inverse"
-ln -s "$provider/P196/Foundations" "$work/P196/Foundations"
+for name in Foundations Agent101DigitSplit Agent105InverseBoundaries Direct196Overflow; do
+  ln -s "$provider/P196/$name" "$work/P196/$name"
+done
 cd "$work"
 export LEAN_PATH="$work:$provider"
 export LEAN_NUM_THREADS=1
 lean --version
 sha256sum P196/Foundations/LychrelDigitSums.olean
-for module in NineCode Deletion OddSharp OddOrbit; do
+for module in NineCode Deletion OddSharp OddOrbit RecoverBit Decoder Physical Entries; do
   path=P196/Direct196Inverse/$module
   cp "$root/$module.lean.in" "$path.lean"
   cp "$root/${module}Audit.lean.in" "${module}Audit.lean"

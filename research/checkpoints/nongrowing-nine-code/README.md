@@ -36,3 +36,34 @@ The only target nine in the half is at k−2, with the same parity as the center
 [OddOrbit](OddOrbit.lean.in) proves each parent has an ordinary positive realization. Every such realization has a nonpalindromic first step, then reaches the palindrome 2^(k−3) 3922293 2^(k−3). For k = 3 this reads 3922293 with empty padding. The value modulo eleven is 3 for even k and 1 for odd k. The wrapping lemma wrap_mod11 proves that adding a copy of digit a at each end of an odd-width word of residue h changes its residue to 2a−h modulo eleven. The general eventual-divisibility theorem in Foundation excludes this palindrome from every positive orbit at time six or later. The earlier checked 196 prefix excludes the initial times. Consequently no_actual_palValue, no_actual_target and no_actual_parent exclude the palindrome, the complete target pair sums, and each of the two complete parent pair-sum rows at every time on the literal orbit of 196. No first-hit assumption is used.
 
 The [three sharpness endpoints](logs/OddSharp/audit.log) and [nine arithmetic and orbit endpoints](logs/OddOrbit/audit.log) passed the same three verification steps. In OddOrbit, wrap_mod11 and palValue_mod11 use only propext and Quot.sound. See the logs for the exact per-theorem lists.
+
+## Constructive finite inverse and width entries
+
+The four additional modules are strict Lean 4.19.0 results with same-object kernel replay and imported type and axiom checks. These 22 public theorem endpoints bring the packet to 43. The first decoder attempt in [attempts/decoder01](attempts/decoder01) remains an inactive historical draft. Use the files in this directory for the checked version.
+
+[RecoverBit](RecoverBit.lean.in) enumerates subsets of the physical target nines except a chosen site j. Here j may equal the number of pairs for no deletion. The function recoveredBit fills that site from the terminal parity equation. The theorem restore_exact proves the restored marks agree with the original parent's marks throughout the half-word.
+
+[Decoder](Decoder.lean.in) computes both cuts from the parity masses. With t the distance to the nearer end, the pair formula uses the exact equation
+
+    2 q(t) + a(t) + b(t+1) = r(t) + 10 (a(t+1) + b(t)).
+
+At an odd center q(t) equals r(t)/2 + 10 b(t) − a(t). The total function check verifies the reconstructed admissible row, all its columns, center and real final carry. The theorem inverse_iff quantifies only over a finite list of accepted masks for a specified target. The list has at most 2^h elements, with h the number of non-omitted nines in the half. This is an upper bound and allows repetitions.
+
+[Physical](Physical.lean.in) gives realized_iff and inverse_physical for genuine positive integer inputs with both widths equal to L and the prescribed complete successor pair-sum word. The latter permits any splitting into successor digits. Theorem orbit_masks shows the particular mask for an ordinary orbit edge agrees with the supplied input's original pair sums, emitted digits and all physical carries.
+
+[Entries](Entries.lean.in) imports [the checked EntryWindow supplier](https://github.com/taco-jpg/p196-algorithm/tree/fd858db6bb1e09275652fbd5d8eac1a529422160/research/checkpoints/direct196-global-overflow-carry) from #511. The list pool automatically selects a legal omission. Every listed word is a physical parent and every physical parent has a representative with the same full carry trace. The theorem before_gate_finite removes the missing pool premise of the original before_gate_cover.
+
+For any target r, entries L k r recursively includes r itself and descends through pool at most k times. Theorem window_finite proves the original Window predicate equivalent to a successful Gate on this explicit list. Theorem band_finite covers arbitrary k at positive width with a single shortlist of depth 4 − lowerPotential(r(0)). The equivalence includes all ordinary intervening widths. The growth Gate is the original directed path proposition. This calculation eliminates the infinite row quantifiers in the nongrowing part. It retains the original Gate test and permits an arbitrary positive input at the previous width. No reachability from 196 or all-time avoidance follows by itself.
+
+### Replay of the extension
+
+Use [reproduce.sh](reproduce.sh) with a provider root containing the original P196/Foundations, P196/Agent101DigitSplit, P196/Agent105InverseBoundaries and P196/Direct196Overflow project object directories. Use the provider modules in [providers.json](providers.json), which lists source and object SHA-256 hashes. Agent101 and Agent105 are from base 24312e308a8bac32b6d3105f1531c98e688690c3. Direct196Overflow comes from #511 at fd858db6bb1e09275652fbd5d8eac1a529422160 with [InteriorTrace from #524](https://github.com/taco-jpg/p196-algorithm/tree/335cffd3d30bc9285684c576775276b1119fe8da/research/checkpoints). The original NineCode and Deletion objects match those imported by EntryWindow. No upstream theorem was ported or rechecked. This is an isolated checkpoint and is outside the active build.
+
+| Module | Strict compile | Kernel replay | Imported audit | Endpoints |
+| --- | ---: | ---: | ---: | ---: |
+| [RecoverBit](logs/RecoverBit) | 2.75643 s | 1.49626 s | 0.45186 s | 4 |
+| [Decoder](logs/Decoder) | 1.90449 s | 1.36348 s | 0.48809 s | 7 |
+| [Physical](logs/Physical) | 1.11105 s | 0.44437 s | 0.48949 s | 3 |
+| [Entries](logs/Entries) | 0.94549 s | 0.58443 s | 0.90222 s | 8 |
+
+Each module includes the original .lean.in source, matching imported audit, compressed .olean, and the three command logs with exact hashes. All endpoints use subsets of propext, Classical.choice and Quot.sound. The imported audit lists the actual set per endpoint. RecoverBit's attempt archive preserves the timed-out run, a dependent rewrite failure and the compile-only interruption before replay. Decoder's archive preserves the original two arithmetic proof failures. The final arithmetic equalities use separate lemmas with explicit numeric arguments.
