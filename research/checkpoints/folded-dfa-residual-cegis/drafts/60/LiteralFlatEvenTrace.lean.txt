@@ -1,0 +1,142 @@
+import LiteralPhaseAliasImmediate
+namespace Fusion196.LiteralFlatEvenTrace
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralStableNormalize Fusion196.LiteralGrowthPrefixRewrite
+open Fusion196.LiteralPhaseAliasImmediate
+set_option autoImplicit false
+set_option Elab.async false
+
+def EvenPairs (p : List Nat) : Prop := ∀ a∈p,a%2=0
+
+/-- In a flat emit with incoming lower carry 0, evenness
+forces the chosen upper carry bit to be 0. Exact decimal
+residue arithmetic includes the wrap at coefficient9. -/
+theorem even_flat_digit_high_zero (a b : Nat) (_ha : a≤18) (hb : b≤1)
+    (he : (a%10+(a+b)%10)%2=0) : b=0 := by
+  omega
+
+/-- Original flat-prefix path: if initial low/high are both 0,
+every emitted symbol even forces all source coefficients≤9.
+Moreover the terminal low/high and overflow are still 0.
+This is a true carry induction, not a parity heuristic. -/
+theorem flat_even_segment_low {s t : State} {xs ys : List Nat}
+    (h : Segment s xs ys t) (hg : s.overflow=0) (hl : s.low=0) (hh : s.high=0)
+    (heven : EvenPairs ys) :
+    LowPairs xs ∧ t.overflow=0 ∧ t.low=0 ∧ t.high=0 := by
+  induction h with
+  | nil => exact ⟨by simp [LowPairs],hg,hl,hh⟩
+  | @cons s u t a p ys htr htail ih =>
+    have he := heven (emit s a u.high) (by simp)
+    rw [emit,if_pos hg,hl,Nat.add_zero] at he
+    have hhigh := even_flat_digit_high_zero a u.high htr.1 htr.2.2.1 he
+    have hback := htr.2.2.2.1
+    rw [hhigh,hh,Nat.add_zero] at hback
+    have ha : a≤9 := by omega
+    have hulo := congrArg State.low htr.2.2.2.2
+    change u.low=(a+s.low)/10 at hulo
+    have hulow : u.low=0 := by rw [hulo,hl,Nat.add_zero]; omega
+    have hug := congrArg State.overflow htr.2.2.2.2
+    change u.overflow=s.overflow at hug
+    have hres := ih (hug.trans hg) hulow hhigh
+      (fun y hy=>heven y (by simp [hy]))
+    exact ⟨fun z hz=>by
+      rcases List.mem_cons.mp hz with rfl|hm
+      · exact ha
+      · exact hres.1 z hm,hres.2⟩
+
+/-- Backward zero-carry propagation across an all-low original
+segment with terminal high0. -/
+theorem low_segment_high_zero {s t : State} {xs ys : List Nat}
+    (h : Segment s xs ys t) (hlow : LowPairs xs) (hh : t.high=0) :
+    s.high=0 := by
+  induction h with
+  | nil => exact hh
+  | @cons s u t a p ys htr htail ih =>
+    have hhigh := ih (fun z hz=>hlow z (by simp [hz])) hh
+    have hha := hlow a (by simp)
+    have he := htr.2.2.2.1
+    rw [hhigh,Nat.add_zero] at he
+    omega
+
+/-- Converse exact flat-prefix trace: all-low coefficients,
+source low0 and terminal high0 force all output coefficients
+even, with no hidden assumption on internal high carries. -/
+theorem flat_low_segment_even {s t : State} {xs ys : List Nat}
+    (h : Segment s xs ys t) (hg : s.overflow=0) (hl : s.low=0) (hh : t.high=0)
+    (hlow : LowPairs xs) : EvenPairs ys := by
+  induction h with
+  | nil => simp [EvenPairs]
+  | @cons s u t a p ys htr htail ih =>
+    have ha := hlow a (by simp)
+    have hp : LowPairs p := fun z hz=>hlow z (by simp [hz])
+    have hhigh := low_segment_high_zero htail hp hh
+    have hulo := congrArg State.low htr.2.2.2.2
+    change u.low=(a+s.low)/10 at hulo
+    have hulow : u.low=0 := by rw [hulo,hl,Nat.add_zero]; omega
+    have hug := congrArg State.overflow htr.2.2.2.2
+    change u.overflow=s.overflow at hug
+    have hEven : (emit s a u.high)%2=0 := by
+      rw [emit,if_pos hg,hl,hhigh,Nat.add_zero]
+      omega
+    have ht := ih (hug.trans hg) hulow hh hp
+    intro y hy
+    rcases List.mem_cons.mp hy with rfl|hy
+    · exact hEven
+    · exact ht y hy
+
+/-- Exact stable-six flat initial low status is encoded by
+parity of the ENTIRE normalized next left output. Original
+flat carry trace supplies both implications; normalization can
+only remove coefficient12, which is even. -/
+theorem flat_six_low_iff_normalized_even (C : LimitCap) (hp : Physical (C.word 1))
+    (hx : C.symbol=6) (hg : sampleOverflow C=0) :
+    LowPairs C.left ↔ EvenPairs (normAdvance C).left := by
+  have hs : StableSix C := Or.inl hx
+  have h := (advance_port_segments C hp hs).1
+  rw [hx,hg] at h
+  have hy : (advance C).symbol=12 := by rw [(advance_cert C hp hs).toggle,hx]; rfl
+  have hdec := normalized_left_decomp C
+  rw [hy] at hdec
+  constructor
+  · intro hl
+    have hl' : LowPairs (C.left++[6]) := by
+      intro a ha
+      rcases List.mem_append.mp ha with ha|ha
+      · exact hl a ha
+      · have he := List.mem_singleton.mp ha
+        omega
+    have hEven := flat_low_segment_even h (by decide) (by decide) (by decide) hl'
+    rw [hdec] at hEven
+    exact fun a ha=>hEven a (by simp [ha])
+  · intro he
+    have hEven : EvenPairs (advance C).left := by
+      rw [hdec]
+      intro a ha
+      rcases List.mem_append.mp ha with ha|ha
+      · exact he a ha
+      · have heq := (List.mem_replicate.mp ha).2
+        simp [heq]
+    have hl := (flat_even_segment_low h (by decide) (by decide) (by decide) hEven).1
+    exact fun a ha=>hl a (by simp [ha])
+
+/-- Equality of normalized left outputs of two phase-six FLAT
+literal profiles implies equal all-low original source caps.
+No immediate guard remains to be checked separately. -/
+theorem flat_six_merge_preserves_low (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hxC : C.symbol=6) (hxD : D.symbol=6)
+    (hgC : sampleOverflow C=0) (hgD : sampleOverflow D=0)
+    (hl : (normAdvance C).left=(normAdvance D).left) :
+    LowPairs C.left ↔ LowPairs D.left := by
+  rw [flat_six_low_iff_normalized_even C hc hxC hgC,
+    flat_six_low_iff_normalized_even D hd hxD hgD,hl]
+
+#print axioms even_flat_digit_high_zero
+#print axioms flat_even_segment_low
+#print axioms low_segment_high_zero
+#print axioms flat_low_segment_even
+#print axioms flat_six_low_iff_normalized_even
+#print axioms flat_six_merge_preserves_low
+end Fusion196.LiteralFlatEvenTrace

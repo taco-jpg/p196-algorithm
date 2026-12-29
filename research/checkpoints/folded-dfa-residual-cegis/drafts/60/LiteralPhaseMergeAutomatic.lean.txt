@@ -1,0 +1,125 @@
+import LiteralFlatEvenTrace
+namespace Fusion196.LiteralPhaseMergeAutomatic
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralLimitPorts Fusion196.LiteralStableNormalize
+open Fusion196.LiteralPhaseSwapPhysical Fusion196.LiteralPhaseSwapClock Fusion196.LiteralPhaseSwapGraph
+open Fusion196.LiteralNormalizedBadAlias Fusion196.LiteralPhaseAliasRows Fusion196.LiteralPhaseAliasImmediate
+open Fusion196.LiteralFlatEvenTrace
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- At stable phase6, true growth already shows at least one
+left cap coefficient is high. This is the exact left carry fold,
+not an argument involving a particular right cap. -/
+theorem growth_six_left_not_low (C : LimitCap) (hp : Physical (C.word 1))
+    (hx : C.symbol=6) (hg : sampleOverflow C=1) : ¬LowPairs C.left := by
+  intro hl
+  have hs : StableSix C := Or.inl hx
+  have h := sample_overflow_left_clock C hp hs
+  rw [hg] at h
+  unfold leftClock at h
+  rw [hx] at h
+  change 1=C.left.reverse.foldl Fusion196.LiteralGrowthCarry.carryStep 0 at h
+  rw [foldl_all_low_zero _ (fun a ha=>hl a (List.mem_reverse.mp ha))] at h
+  omega
+
+/-- Exact preservation of original left all-low status by a
+phase6 normalized left merge under the SAME original overflow.
+Growth case both high; flat case the original carry parity
+reflection forces exactly the same all-low status. -/
+theorem six_merge_preserves_low (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hxC : C.symbol=6) (hxD : D.symbol=6)
+    (hg : sampleOverflow C=sampleOverflow D)
+    (hl : (normAdvance C).left=(normAdvance D).left) :
+    LowPairs C.left ↔ LowPairs D.left := by
+  have hbit := sample_overflow_bit C hc
+  by_cases h0 : sampleOverflow C=0
+  · exact flat_six_merge_preserves_low C D hc hd hxC hxD h0 (hg.symm.trans h0) hl
+  · have h1 : sampleOverflow C=1 := by omega
+    have hC := growth_six_left_not_low C hc hxC h1
+    have hD := growth_six_left_not_low D hd hxD (hg.symm.trans h1)
+    exact ⟨fun h=>False.elim (hC h),fun h=>False.elim (hD h)⟩
+
+/-- ANY exact equal-clock normalized-left merge at the chosen
+stable continuation phase preserves every original finite-
+BadWord depth, including zero, for ANY common right/center.
+No further low-status premise is necessary after the original
+phase6 flat parity theorem. -/
+theorem swapped_merge_all_bad_auto (A D R : LimitCap)
+    (hA : Physical (A.word 1)) (hD : Physical (D.word 1))
+    (hR : Physical (R.word 1)) (hsR : StableSix R)
+    (ha : LeftMergeAt A.left D.left R.symbol) :
+    ∀ j, FiniteBad ((capAt (swapRight A R) j).word 1) ↔
+      FiniteBad ((capAt (swapRight D R) j).word 1) := by
+  obtain ⟨hc,hd,hm⟩ := swapped_merge_at A D R hA hD hR hsR ha
+  apply (swapped_merge_all_bad_iff A D R hA hD hR hsR ha).mpr
+  intro hzero
+  have hgC := sample_overflow_left_clock (swapRight A R) hc hsR
+  have hgD := sample_overflow_left_clock (swapRight D R) hd hsR
+  change sampleOverflow (swapRight A R)=leftClock A.left R.symbol at hgC
+  change sampleOverflow (swapRight D R)=leftClock D.left R.symbol at hgD
+  have hg := hgC.trans (ha.1.trans hgD.symm)
+  have h6A : (swapRight A R).symbol=6 := hzero.1
+  have h6D : (swapRight D R).symbol=6 := hzero.1
+  exact six_merge_preserves_low (swapRight A R) (swapRight D R) hc hd h6A h6D hg (congrArg LimitCap.left hm)
+
+/-- The exact outgoing row equality criterion may now use general
+merges, not only growth and not an extra time-zero guard. The
+phase is still supplied by the shared original right index e. -/
+theorem phase_outgoing_merge_at_auto (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d d' e j : Nat)
+    (ha : LeftMergeAt (capAt C d).left (capAt C d').left (capAt C e).symbol) :
+    FiniteBad ((phaseFuture C d e j).word 1) ↔
+      FiniteBad ((phaseFuture C d' e j).word 1) := by
+  have hA := capAt_physical_stable C hp hs d
+  have hD := capAt_physical_stable C hp hs d'
+  have hR := capAt_physical_stable C hp hs e
+  rw [←phase_future_eq C hp hs d e j,←phase_future_eq C hp hs d' e j]
+  exact swapped_merge_all_bad_auto _ _ _ hA.1 hD.1 hR.1 hR.2 ha j
+
+theorem phase_outgoing_merge_both_auto (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d d' : Nat)
+    (ha6 : LeftMergeAt (capAt C d).left (capAt C d').left 6)
+    (ha12 : LeftMergeAt (capAt C d).left (capAt C d').left 12) :
+    ∀ e j, FiniteBad ((phaseFuture C d e j).word 1) ↔
+      FiniteBad ((phaseFuture C d' e j).word 1) := by
+  intro e j
+  have he := (capAt_physical_stable C hp hs e).2
+  change (capAt C e).symbol=6∨(capAt C e).symbol=12 at he
+  apply phase_outgoing_merge_at_auto C hp hs d d' e j
+  rcases he with h6|h12
+  · rwa [h6]
+  · rwa [h12]
+
+/-- Exact sufficient symmetric row quotient for BOTH phases
+without ANY growth-only or immediate-guard assumption.
+Actual common literal right/center remains essential for the
+incoming orientation; actual cofinal occurrence is not claimed. -/
+theorem phase_conflict_general_row_alias (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d d' : Nat)
+    (ha6 : LeftMergeAt (capAt C d).left (capAt C d').left 6)
+    (ha12 : LeftMergeAt (capAt C d).left (capAt C d').left 12)
+    (hx : (capAt C d).symbol=(capAt C d').symbol)
+    (hr : (capAt C d).right=(capAt C d').right) :
+    ∀ e, PhaseSwapConflict C d e ↔ PhaseSwapConflict C d' e := by
+  intro e
+  have hOut := phase_outgoing_merge_both_auto C hp hs d d' ha6 ha12 e
+  have hIn := fun j=>phase_incoming_same_right C hp hs d d' e j hx hr
+  constructor
+  · rintro ⟨j,h|h⟩
+    · exact ⟨j,Or.inl ((hOut j).mp h)⟩
+    · exact ⟨j,Or.inr (by rwa [←hIn j])⟩
+  · rintro ⟨j,h|h⟩
+    · exact ⟨j,Or.inl ((hOut j).mpr h)⟩
+    · exact ⟨j,Or.inr (by rwa [hIn j])⟩
+
+#print axioms growth_six_left_not_low
+#print axioms six_merge_preserves_low
+#print axioms swapped_merge_all_bad_auto
+#print axioms phase_outgoing_merge_at_auto
+#print axioms phase_outgoing_merge_both_auto
+#print axioms phase_conflict_general_row_alias
+end Fusion196.LiteralPhaseMergeAutomatic
