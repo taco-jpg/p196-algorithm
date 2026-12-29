@@ -290,6 +290,8 @@ def recover(context, worker, token, plan_pin, reservation):
         try:
             primary_json = parse(primary_raw)
             primary_json_status = "PARSED_EXACT_WHOLE_PRIMARY_RESPONSE"
+        except TimeoutError:
+            raise
         except Exception as error:
             primary_json_status = "PRIMARY_RAW_PRESERVED_JSON_PARSE_FAILED"
             save(OUTPUT / "primary_parse_failure.json",
