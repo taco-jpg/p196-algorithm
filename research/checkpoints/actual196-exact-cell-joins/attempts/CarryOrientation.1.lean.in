@@ -1,0 +1,84 @@
+import Image93
+
+/-! Carry disagreement at the original width under growth. These statements
+are unconditional on the next hit, the target word, and all later steps.
+The successor has L+1 digits. Both output indices below remain on 1..L. -/
+namespace Fusion196.ExactJoin
+open DecimalDigits FoldedDecimal DecimalMass DecimalZeroGap NormalizationBridge
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 30000
+set_option maxHeartbeats 3500000
+
+theorem child_admissible {q : Nat → Nat} {L : Nat}
+    (ha : Admissible L q) (grow : carry q L = 1) :
+    Admissible (L+1) (nextColumns q L) := by
+  simpa only [nextWidth,grow,Nat.one_ne_zero,if_false] using admissible_next _ _ ha
+
+/-- The orientation of disagreeing outgoing carries fixes the incoming
+pair of carries and both actual digits. -/
+theorem mismatch_digits {q : Nat → Nat} {L i : Nat}
+    (ha : Admissible L q) (hi : i < L)
+    (ne : carry q (i+1) ≠ carry q (L-i)) :
+    q i = 9 ∧ carry q i = carry q (i+1) ∧ carry q (L-1-i) = carry q (L-i) ∧
+    output q i = 9 * carry q (L-i) ∧ output q (L-1-i) = 9 * carry q (i+1) := by
+  have eq := column_equation q i
+  have bk := back_column_equation q L i ha.2.2.2.1 hi
+  unfold backOutput backCarry at bk
+  rw [show L-(i+1) = L-1-i by omega] at bk
+  have c := carry_bounded q L ha.2.2.1
+  have a := c i (by omega)
+  have b := c (i+1) (by omega)
+  have d := c (L-i) (by omega)
+  have e := c (L-1-i) (by omega)
+  have x := output_bounded q i
+  have y := output_bounded q (L-1-i)
+  omega
+
+/-- A disagreement forces the reflected bit at the same cut one step
+later. The delayed digit at cut zero is the actual appended leading 1. -/
+theorem forced_carry {q : Nat → Nat} {L : Nat}
+    (ha : Admissible L q) (grow : carry q L = 1) (i : Nat) (hi : i < L)
+    (ne : carry q (i+1) ≠ carry q (L-i)) :
+    carry (nextColumns q L) (i+1) = carry q (L-i) := by
+  induction i with
+  | zero =>
+    obtain ⟨h,_,_,_,_⟩ := mismatch_digits ha hi ne
+    rw [carry,folded_emission_overflow q L 0 hi grow,Nat.sub_zero]
+    simp only [extended,lt_self_iff_false,if_false,carry,h,grow]
+    decide
+  | succ i ih =>
+    obtain ⟨_,same,_,out,_⟩ := mismatch_digits ha hi ne
+    have raw := folded_emission_overflow q L (i+1) hi grow
+    change nextColumns q L (i+1) = output q (i+1) + extended q L (L-(i+1)) at raw
+    rw [out,folded_delay_update q L i (by omega) ha.2.2.2.1] at raw
+    rw [show L-1-i = L-(i+1) by omega] at raw
+    have bound := ha.2.2.1 i (by omega)
+    have a := carry_bounded q L ha.2.2.1 i (by omega)
+    have b := carry_bounded q L ha.2.2.1 (i+1) (by omega)
+    have c := carry_bounded q L ha.2.2.1 (L-(i+1)) (by omega)
+    have d := carry_bounded q L ha.2.2.1 (L-i) (by omega)
+    have e := carry_bounded _ _ (child_admissible ha grow).2.2.1 (i+1) (by omega)
+    have left : carry q (i+1) = (q i + carry q i) / 10 := rfl
+    have right := (folded_carry_transition q L i (by omega) ha.2.2.2.1).2
+    rw [show L-1-i = L-(i+1) by omega] at right
+    have prev : carry q (i+1) = carry q (L-i) ∨
+        carry (nextColumns q L) (i+1) = carry q (L-i) := by
+      by_cases he : carry q (i+1) = carry q (L-i)
+      · exact Or.inl he
+      · exact Or.inr (ih (by omega) he)
+    rw [carry,raw]
+    omega
+
+theorem reversed_pair {q : Nat → Nat} {L : Nat}
+    (ha : Admissible L q) (grow : carry q L = 1) (i : Nat) (hi : i < L)
+    (ne : carry q (i+1) ≠ carry q (L-i)) :
+    carry (nextColumns q L) (i+1) = carry q (L-i) ∧
+    carry (nextColumns q L) (L-i) = carry q (i+1) := by
+  refine ⟨forced_carry ha grow i hi ne,?_⟩
+  have a : L-1-i+1 = L-i := by omega
+  have b : L-(L-1-i) = i+1 := by omega
+  have h := forced_carry ha grow (L-1-i) (by omega) (by rw [a,b]; exact ne.symm)
+  rwa [a,b] at h
+
+end Fusion196.ExactJoin
