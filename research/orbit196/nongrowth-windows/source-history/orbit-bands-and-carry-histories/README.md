@@ -83,3 +83,7 @@ Lean source and audit snapshots end in `.lean.txt`; original scripts and workflo
 Base64/gzip object transports are preserved and hashed as exact UTF-8 transport bodies. This source-preservation work does not claim decoded binary hashes, imported proof acceptance or a new native run. The eight generated-document paths and their 16 chronological versions remain in the original Git ancestry with exact typed identities; canonical catalogs are regenerated in the separate final-documentation stage.
 
 The sole current global obligation ledger is [docs/OPEN_PROBLEMS.md](../../../../../docs/OPEN_PROBLEMS.md#authoritative-obligation-table). Original local statuses and future-work labels remain historical provenance, not a second current backlog.
+
+## Subsequent fixed continuation
+
+The [orbit-band and carry-history continuation](CONTINUATION.md) preserves the next nine original commits, the separately scoped through-015 records, failed and pending variants, and the original count conflict. Its [complete continuation origin map](CONTINUATION_ORIGIN_MAP.json) extends exact preservation without changing this guide's frozen through-007 acceptance boundary.
