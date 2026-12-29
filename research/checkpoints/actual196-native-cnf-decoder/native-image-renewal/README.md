@@ -1,0 +1,20 @@
+# Exact image grammar and terminating per-word refinement (native #629)
+
+Continuation of [the released #519 handoff](https://github.com/taco-jpg/p196-algorithm/blob/60586c09042ceb2903d5c5a1f59d4806ca844033/research/checkpoints/actual196-native-cnf-decoder/pending/native-handoff/HANDOFF.md). Seven new modules, 39 audited endpoints in Lean 4.19.0. All strict compiles, official same-object kernel replays, and freshly imported type/axiom audits passed. No sorry/admit/native_decide; only propext, Quot.sound, Classical.choice. No positive certificate or proof of the Lychrel conjecture is asserted.
+
+- ImageBits: repairs only the two released failed lemmas; exact finite mask encoding with count N = 2^(45N+2)+1.
+- ImageWalk: the previously uncompiled source passed unchanged. exact_image asserts the original DFA image accepts exactly the literal seed OR a physical output of an accepted input, including terminal extra and both INIT views.
+- ImageRenewal: image inclusion iff original Closed plus seed; double-image containment iff image closure; safety and original Boolean checker/Decimal196 extraction for a safe renewing image. Existence of a suitable learner still open.
+- ImageRank: reconstructs the original width and symmetric coefficient function from a folded word. Its positional base-ten value rank is the literal next numeric integer. Every physical Link strictly increases rank, even across width growth, independent of decimal realization aliases.
+- ImageLimit: exact image refinement has no infinite backward self-support. Any original DFA included in its own image accepts only seed-generated physical Reach; exact fixed point iff it accepts precisely Reach. For any overapproximation containing Reach, after t > rank(w) successive image operations acceptance of that particular word w is exactly Reach membership. This is pointwise, not a uniform finite stabilization claim.
+- ImageActual: Link is deterministic on folded words. Reach is exactly the original column update from [7], some18.
+- ImageNumeric: the column update represents actual orbit 196 t, its rank is orbit 196 (t+1), and for every Closed seed-accepting original DFA M and word w, iterImage M (rank w+1) accepts w iff w is an actual-196 folded word at some time. This establishes a parameter-uniform, exact shrinking grammar, but gives no uniform finite index, no finite exact fixed point, and no unconditional safety of the actual orbit. In particular, proving that an exact image fixed point is impossible would NOT by itself exclude general Closed+Safe DFAs.
+
+## Reproduction
+Restore sources under their .lean names. The existing checked #519 NativeReverse and TypedGenerator sources/objects exactly match their published receipts; ForwardPath is the released checked adapter from the handoff. SHA256:
+- NativeReverse source e622e12ca9f8ae71cbe0de1f72a636452e5d5be7b5119bb9d516026d24f94d06, object 42b37fed2d9f6307f8d0f37e327bfcd9733067415293f2811920208fb99cd746.
+- TypedGenerator source 34401eae6ebcc8a3e7df57dc51717e219f29ec35262f492742f03b8f1a4edf7e, object 4165feec33c51011b7a9c136b7a5387ea6c2fd75e47f083f3d59721372c317a2.
+- ForwardPath source f30479f266da8b7e78cf82f0a7328f967383390e2464a3a20f23179a268986d3, object 0b6940467484b80ded1c1ccdce148386b02caf66d3021985ffccd6532634ff23.
+Use the pinned provider objects listed in the original 84-endpoint checkpoint and the exact ForwardPath handoff. Put this directory and the required original import roots on LEAN_PATH, pinned Lean4.19.0 on PATH and LEAN, official lean4checker e11f65c651ed on CHECKER, LEAN_NUM_THREADS=1. Run python3 verify.py. verify.log includes exact commands, all source/object digests, replay receipts and imported endpoint types and axioms. The first checker startup failed solely because pinned lean was not on PATH; prior failure log retained. No source is admitted.
+
+This checkpoint is an immutable detached commit; no branch, main, active build or PR readiness changed.
