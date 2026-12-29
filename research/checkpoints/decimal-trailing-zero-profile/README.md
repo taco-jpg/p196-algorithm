@@ -12,17 +12,21 @@ This inactive Lean checkpoint treats a decimal step from `x` to `y` where `y` ha
 
 ## Verification
 
-The sole external project import is the unchanged `P196.Foundations.LychrelDigitSums`, Git blob `8a865176625283648a8a20dd2411ed77670eb0a2` at `24312e308a8bac32b6d3105f1531c98e688690c3`, SHA-256 `ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57`. Its reused object SHA-256 is `a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4`. The exact Lean 4.19.0 toolchain reported commit `6caaee842e94`. This checkpoint has no active import, registry or build configuration change.
+The first two proof modules use only the unchanged `P196.Foundations.LychrelDigitSums`, Git blob `8a865176625283648a8a20dd2411ed77670eb0a2` at `24312e308a8bac32b6d3105f1531c98e688690c3`, SHA-256 `ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57`. Its reused object SHA-256 is `a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4`. The exact Lean 4.19.0 toolchain reported commit `6caaee842e94`. This checkpoint has no active import, registry or build configuration change.
 
-The two original compiler logs are `log/Trailing.03.compile.log` and `log/Physical.01.compile.log`. The same-object replay and imported type/axiom output are in the matching `.check.log` files. All 13 public declarations passed. Only `propext`, `Classical.choice` and `Quot.sound` appear. The initial-state proof uses only `propext` and `Quot.sound`. The object carriers are gzip-compressed with timestamps suppressed. Check their decompressed SHA-256 against the logs. The earlier failed tactic attempt and the shorter intermediate success are retained under `attempts/` and `log/`.
+The two original compiler logs are `log/Trailing.03.compile.log` and `log/Physical.01.compile.log`. The same-object replay and imported type/axiom output are in the matching `.check.log` files. All 13 public declarations in this first pair passed. Only `propext`, `Classical.choice` and `Quot.sound` appear. The initial-state proof uses only `propext` and `Quot.sound`. The object carriers are gzip-compressed with timestamps suppressed. Check their decompressed SHA-256 against the logs. The earlier failed tactic attempt and the shorter intermediate success are retained under `attempts/` and `log/`.
 
 The following commands reproduce the proof checks in a clean scratch directory with `CHECKPOINT` set to this directory, `IMPORTS` pointing at the matching compiled provider root, and Lean 4.19.0 and the corresponding `lean4checker` on the path.
 
 ```sh
 set -eu
-mkdir -p obj
+mkdir -p obj/P196/HitPhaseWidth
+for m in PairBudget Physical
+do
+  gzip -dc "$CHECKPOINT/objects/P196/HitPhaseWidth/$m.olean.gz" > "obj/P196/HitPhaseWidth/$m.olean"
+done
 export LEAN_PATH="$PWD/obj:$IMPORTS" LEAN_NUM_THREADS=1
-for m in Trailing Physical
+for m in Trailing Physical ZeroRank ZeroWindow ZeroSharp
 do
   cp "$CHECKPOINT/$m.lean.in" "$m.lean"
   cp "$CHECKPOINT/${m}Audit.lean.in" "${m}Audit.lean"
@@ -36,10 +40,30 @@ These are isolated module checks. Repository-wide acceptance, a safe all-time ce
 
 ## Zero-unit distance certificate
 
-`ZeroRank.lean.in` imports the exact physical projection from [the 523 checkpoint](https://github.com/taco-jpg/p196-algorithm/tree/49b1ec77ca9a44bd1fdcaa1dcdbe74ab3630a9f1/research/checkpoints/canonical-hit-phase-width). The unchanged providers `P196.HitPhaseWidth.PairBudget` and `P196.HitPhaseWidth.Physical` were reused read-only. Their object SHA-256 values are `81712b50f965253e329e3f97f6d44d81295a8d68e482e5038ea8d32c039f4196` and `0e77b8d4b2f4587ff49c598e3dab9c202ec637914cce88874c3561dbaa309a58`. Their original compiler receipts are [PairBudget](https://github.com/taco-jpg/p196-algorithm/blob/49b1ec77ca9a44bd1fdcaa1dcdbe74ab3630a9f1/research/checkpoints/canonical-hit-phase-width/logs/PairBudget-compile.json) and [Physical](https://github.com/taco-jpg/p196-algorithm/blob/49b1ec77ca9a44bd1fdcaa1dcdbe74ab3630a9f1/research/checkpoints/canonical-hit-phase-width/logs/Physical-compile.json). Put their root on `LEAN_PATH` for the new checks.
+`ZeroRank.lean.in` imports the exact physical projection from [the 523 checkpoint](https://github.com/taco-jpg/p196-algorithm/tree/49b1ec77ca9a44bd1fdcaa1dcdbe74ab3630a9f1/research/checkpoints/canonical-hit-phase-width). The unchanged providers `P196.HitPhaseWidth.PairBudget` and `P196.HitPhaseWidth.Physical` were reused read-only. Their object SHA-256 values are `81712b50f965253e329e3f97f6d44d81295a8d68e482e5038ea8d32c039f4196` and `0e77b8d4b2f4587ff49c598e3dab9c202ec637914cce88874c3561dbaa309a58`. Their original compiler receipts are [PairBudget](https://github.com/taco-jpg/p196-algorithm/blob/49b1ec77ca9a44bd1fdcaa1dcdbe74ab3630a9f1/research/checkpoints/canonical-hit-phase-width/logs/PairBudget-compile.json) and [Physical](https://github.com/taco-jpg/p196-algorithm/blob/49b1ec77ca9a44bd1fdcaa1dcdbe74ab3630a9f1/research/checkpoints/canonical-hit-phase-width/logs/Physical-compile.json). Identical imported objects are included as compressed carriers under `objects/P196/HitPhaseWidth/`. No new execution of these earlier proofs was needed.
 
-`check_distance` verifies the minimum-distance recurrence to the first pair sum 10 over 18·19 states and both choices of the inner carry. `distance_le` gives the one-edge inequality. `starts` checks values 8 and 13 at (1,0) and (1,1), plus selected offsets at which every path fails the projected hit test. Both table checks are axiom-free. The other two public proofs use propext and Quot.sound. The exact commands and output are preserved in `log/ZeroRank.01.*.log`. Include `ZeroRank` after `Physical` in the reproduction sequence.
+`check_distance` verifies the minimum-distance recurrence to the first pair sum 10 over 18·19 states and both choices of the inner carry. `distance_le` gives the one-edge inequality. `starts` checks values 8 and 13 at (1,0) and (1,1), plus selected offsets at which every path fails the projected hit test. Both table checks are axiom-free. The other two public proofs use propext and Quot.sound. The exact commands and output are preserved in `log/ZeroRank.01.*.log`.
 
-## Work in progress
+## Physical return times and sharpness
 
-`ZeroWindow.lean.in` and `ZeroSharp.lean.in` are inactive candidate sources **pending** their compilation, kernel replay and axiom checks. The first seeks to transfer the finite rank and the two-column hit test to complete ordinary decimal representations. The second attempts to realize both proposed first-return times on explicit positive seeds. Only the earlier checked work above carries mathematical credit. All pending sources inherit the same Lean toolchain and external provider roots. The required build order is Trailing, Physical, ZeroRank, ZeroWindow, ZeroSharp.
+`ZeroWindow.lean.in` imports `ZeroRank` and `Physical`. Its `seen_next` uses the previous projection theorem on the actual canonical row. `distance_sound` lower-bounds the number of intervening steps before the units digit can next vanish. `skip_sound` transfers the projected impossibility of a hit at one selected offset to that same actual orbit, using the previous `hit_charge` theorem.
+
+For the same bit `b` as in the first proof, `zero_window` gives the following bounds for every positive decimal seed after the specified zero-producing step. `actual196_window` supplies the consequence for every qualifying time t of the 196 orbit.
+
+| Backward carry at the strip | Earliest possible next zero units digit | Excluded palindrome offsets |
+| --- | --- | --- |
+| 0 | t + 9 | 1, 5, 7 |
+| 1 | t + 14 | 5, 7, 9 |
+
+The offset-1 exclusion in the first row uses the immediate test. The other offsets follow from `skip_sound`. No return by any fixed deadline is asserted. The lower bounds cover returns of a *single* zero, even though the starting suffix has at least two zeros.
+
+Both bounds are attained among **arbitrary positive decimal seeds**. `ZeroSharp.lean.in` verifies each whole step, exact suffix, canonical width, carry, endpoint and absence of any earlier positive-time zero units digit.
+
+| Theorem | Seed x | y after one addition | First return measured from y | Value there |
+| --- | ---: | ---: | ---: | ---: |
+| `sharp_0` | 9912001 | 10914200 | 9 | 11891431090 |
+| `sharp_1` | 999201 | 1102200 | 14 | 115916751060 |
+
+These examples do not establish occurrence on the 196 orbit. In particular a zero-units gap is not a palindrome-free interval.
+
+The final two modules add eight and two public theorems respectively. All five modules together give 27 checked public theorems. See `log/ZeroWindow.01.*.log` and `log/ZeroSharp.02.*.log` for compilation, same-object replay, exact types and imported axioms. The first sharpness attempt had two superfluous tactics after solved goals. Its original source and diagnostics remain under `attempts/` and `log/`. No source in this directory enters the active build. Full repository acceptance remains separate.
