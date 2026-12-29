@@ -1,0 +1,351 @@
+{
+  "schema": "p196-MHigh-controller-v2-exact-forward-inverse-ledger",
+  "controller_original": {
+    "bytes": 10446,
+    "sha256": "40378d1d619d332929e5a0cbc3a006604422ab5b0fbe46cc055302367f56595f",
+    "git_blob": "40472a875090707c8c760c746ceea3329642fd92",
+    "genuine_create": true,
+    "genuine_read": true,
+    "full_readback": true,
+    "reader": 387,
+    "status": "WHOLE_READ_CONFIRMED"
+  },
+  "controller_selected": {
+    "bytes": 17306,
+    "sha256": "eb4752a5124310dbdd272248340bc43abe4da954ab6fd91dc81663789b6a8de7",
+    "git_blob": "c790ae082c46d6d80d20dac21d92ffade582e0e1",
+    "genuine_create": true,
+    "genuine_read": true,
+    "full_readback": true,
+    "reader": 387,
+    "status": "WHOLE_READ_CONFIRMED"
+  },
+  "controller_operations": [
+    {
+      "id": "imports",
+      "from": "import argparse, hashlib, json, os, signal, subprocess, sys, time",
+      "to": "import argparse, hashlib, json, os, re, resource, signal, subprocess, sys, time"
+    },
+    {
+      "id": "durable_file_and_directory_fsync",
+      "from": "def write(path,value):\n    with Path(path).open(\"x\",encoding=\"utf-8\",newline=\"\\n\") as f:\n        f.write(json.dumps(value,indent=2,ensure_ascii=False)+\"\\n\")\n        f.flush(); os.fsync(f.fileno())\n",
+      "to": "def write(path,value):\n    path=Path(path)\n    with path.open(\"x\",encoding=\"utf-8\",newline=\"\\n\") as f:\n        f.write(json.dumps(value,indent=2,ensure_ascii=False)+\"\\n\")\n        f.flush(); os.fsync(f.fileno())\n    directory=os.open(str(path.parent),os.O_RDONLY|os.O_DIRECTORY)\n    try: os.fsync(directory)\n    finally: os.close(directory)\n"
+    },
+    {
+      "id": "new_resource_cleanup_and_axiom_helpers",
+      "from": "\ndef main():",
+      "to": "\ndef child_resource_guard():\n    resource.setrlimit(resource.RLIMIT_AS,(8589934592,8589934592))\n    os.sched_setaffinity(0,{min(os.sched_getaffinity(0))})\n\ndef interrupt_as_exception(signum,frame):\n    raise RuntimeError(\"Controller interrupted by signal \"+str(signum))\n\ndef cleanup_child(child):\n    \"\"\"Best-effort cleanup while this controller and kernel remain alive.\"\"\"\n    start=time.monotonic();errors=[];code=None\n    previous={s:signal.getsignal(s) for s in (signal.SIGINT,signal.SIGTERM)}\n    try:\n        for s in previous:signal.signal(s,signal.SIG_IGN)\n        try:code=child.poll()\n        except Exception as exc:errors.append(repr(exc))\n        if code is None:\n            try:os.killpg(child.pid,signal.SIGTERM)\n            except ProcessLookupError:pass\n            except Exception as exc:errors.append(repr(exc))\n            try:code=child.wait(timeout=0.5)\n            except Exception as exc:\n                if not isinstance(exc,subprocess.TimeoutExpired):errors.append(repr(exc))\n            if code is None:\n                try:os.killpg(child.pid,signal.SIGKILL)\n                except ProcessLookupError:pass\n                except Exception as exc:errors.append(repr(exc))\n                try:code=child.wait(timeout=4.5)\n                except Exception as exc:errors.append(repr(exc))\n        try:\n            polled=child.poll()\n            if polled is not None:code=polled\n        except Exception as exc:errors.append(repr(exc))\n    finally:\n        for s,h in previous.items():\n            try:signal.signal(s,h)\n            except Exception as exc:errors.append(repr(exc))\n    return {\"seconds\":time.monotonic()-start,\"returncode\":code,\n            \"termination_observed\":code is not None,\"errors\":errors,\n            \"action\":\"term_then_kill_if_needed\",\n            \"qualification\":\"Not an unconditional upper bound under host loss, SIGKILL, uninterruptible kernel state, or filesystem failure.\"}\n\ndef exact_standard_axioms(text,endpoints):\n    require(len(endpoints)==2 and len(set(endpoints))==2,\"Exact full5/12 endpoint pair required\")\n    allowed={\"propext\",\"Classical.choice\",\"Quot.sound\"}\n    records={}\n    for name in endpoints:\n        hits=re.findall(r\"^'?\" + re.escape(name) + r\"'? depends on axioms:\\s*\\[([^\\]]*)\\]\",text,re.M)\n        require(len(hits)==1,\"Missing or duplicate exact axiom query: \"+name)\n        values=[x.strip() for x in hits[0].split(\",\") if x.strip()]\n        require(len(values)==len(set(values)),\"Duplicate axiom entry: \"+name)\n        require(set(values)<=allowed,\"Nonstandard axiom: \"+name)\n        records[name]=values\n    require(text.count(\"depends on axioms:\")==2,\"Unexpected axiom query output\")\n    return records\n\ndef main():"
+    },
+    {
+      "id": "independent_control_review_and_gate_contract",
+      "from": "    claim=a.get(\"claim\",{})\n    now_ms=int(time.time()*1000)\n",
+      "to": "    review=a.get(\"independent_control_review\",{})\n    require(review.get(\"decision\")==\"APPROVED_UNCHANGED_AUDIT_ONLY_V2\",\n            \"DISABLED: independent controller decision is absent\")\n    require(isinstance(review.get(\"reviewer\"),int) and review[\"reviewer\"]!=387,\n            \"Controller author cannot supply the independent decision\")\n    require(review.get(\"plan_sha256\")==plan_pin[\"sha256\"] and\n            review.get(\"controller_sha256\")==controller_pin[\"sha256\"],\n            \"Independent decision does not bind this exact V2 pair\")\n    review_receipt=review.get(\"receipt\",{})\n    require(isinstance(review_receipt,dict) and\n            re.fullmatch(r\"[0-9a-f]{40}\",review_receipt.get(\"git_blob\",\"\")) is not None,\n            \"Independent review receipt is absent\")\n    require(p.get(\"resource_limits\")=={\"address_space_bytes\":8589934592,\"cpu_count\":1},\n            \"Exact 8 GiB/one CPU gate is required\")\n    require(p.get(\"allowed_axioms\")==[\"propext\",\"Classical.choice\",\"Quot.sound\"],\n            \"Exact standard-three whitelist is required\")\n    claim=a.get(\"claim\",{})\n    now_ms=int(time.time()*1000)\n"
+    },
+    {
+      "id": "minimum_observed_live_fence",
+      "from": "    require(isinstance(claim.get(\"fence\"),int) and claim[\"fence\"]>=1,\"Missing genuine fence\")\n",
+      "to": "    observed=p[\"observed_scope_at_preparation\"]\n    require(isinstance(claim.get(\"fence\"),int) and claim[\"fence\"]>=observed[\"fence\"],\n            \"Missing current-or-newer genuine fence\")\n    require(claim.get(\"updatedAt\",0)>=observed[\"updatedAt\"],\"Stale claim predates the V2 preparation\")\n"
+    },
+    {
+      "id": "fresh_prospective_claim_window",
+      "from": "    require(cap>0,\"No allocated active allowance remains\")\n",
+      "to": "    require(cap>0,\"No allocated active allowance remains\")\n    require(int(time.time()*1000)+int((cap+5.0)*1000)<claim[\"expiresAt\"],\n            \"Fresh live claim must cover the complete proposed audit and managed cleanup window\")\n"
+    },
+    {
+      "id": "start_snapshot_resources",
+      "from": "             \"stage_cap_seconds\":cap,\"accepted_provider_execution\":0,\"source_compilation\":0,\"default_checker_execution\":0}\n",
+      "to": "             \"stage_cap_seconds\":cap,\"accepted_provider_execution\":0,\"source_compilation\":0,\"default_checker_execution\":0,\n             \"resource_limits\":p[\"resource_limits\"],\"independent_control_review\":review,\n             \"exact_preflight_snapshot\":current,\"stage\":stage,\n             \"liveness_qualification\":\"This start record is evidence of a prospective invocation, not a guarantee after host destruction.\"}\n"
+    },
+    {
+      "id": "pid_fsync_before_wait_and_exception_cleanup",
+      "from": "    env=os.environ.copy(); env.update(p[\"environment\"])\n    code=None; timed_out=False; error=None; cleanup=0.0; active=0.0; child=None\n    begin=time.monotonic()\n    try:\n        with out.open(\"xb\") as so,err.open(\"xb\") as se:\n            child=subprocess.Popen(stage[\"argv\"],cwd=stage[\"cwd\"],env=env,stdout=so,stderr=se,start_new_session=True)\n            try:\n                code=child.wait(timeout=cap); active=time.monotonic()-begin\n            except subprocess.TimeoutExpired:\n                active=time.monotonic()-begin; timed_out=True; clean=time.monotonic()\n                try: os.killpg(child.pid,signal.SIGTERM)\n                except ProcessLookupError: pass\n                try: code=child.wait(timeout=0.5)\n                except subprocess.TimeoutExpired:\n                    try: os.killpg(child.pid,signal.SIGKILL)\n                    except ProcessLookupError: pass\n                    code=child.wait(timeout=4.5)\n                cleanup=time.monotonic()-clean\n    except Exception as exc:\n        error=repr(exc)\n        if child is not None: active=time.monotonic()-begin\n",
+      "to": "    env=os.environ.copy(); env.update(p[\"environment\"])\n    env.update(LEAN_NUM_THREADS=\"1\",OMP_NUM_THREADS=\"1\",OPENBLAS_NUM_THREADS=\"1\")\n    code=None; timed_out=False; error=None; cleanup=0.0; active=0.0; child=None\n    child_snapshot=None; child_snapshot_pin=None\n    cleanup_record={\"seconds\":0.0,\"returncode\":None,\"termination_observed\":False,\n                    \"errors\":[],\"action\":\"not_needed\"}\n    handlers={s:signal.getsignal(s) for s in (signal.SIGINT,signal.SIGTERM)}\n    begin=time.monotonic()\n    try:\n        for s in handlers: signal.signal(s,interrupt_as_exception)\n        with out.open(\"xb\") as so,err.open(\"xb\") as se:\n            child=subprocess.Popen(stage[\"argv\"],cwd=stage[\"cwd\"],env=env,stdout=so,stderr=se,\n                                   start_new_session=True,preexec_fn=child_resource_guard)\n            # Popen(start_new_session=True) binds the new PGID to the child PID.\n            # Persist and fsync this complete record before any wait call.\n            child_snapshot={\"pid\":child.pid,\"pgid\":child.pid,\n                            \"pgid_binding\":\"Popen(start_new_session=True)\",\n                            \"parent_pid\":os.getpid(),\"popen_returned_utc\":utc(),\n                            \"monotonic_start\":begin,\"stage\":stage,\"started\":started,\n                            \"resource_limits\":p[\"resource_limits\"],\n                            \"wait_started\":False}\n            write(root/\"CHILD_STARTED.json\",child_snapshot)\n            child_snapshot_pin=pin(root/\"CHILD_STARTED.json\")\n            wait_remaining=cap-(time.monotonic()-begin)\n            if wait_remaining<=0: raise subprocess.TimeoutExpired(stage[\"argv\"],cap)\n            code=child.wait(timeout=wait_remaining)\n            active=time.monotonic()-begin\n            cleanup_record.update(returncode=code,termination_observed=True)\n            so.flush();se.flush();os.fsync(so.fileno());os.fsync(se.fileno())\n    except BaseException as exc:\n        active=time.monotonic()-begin\n        timed_out=isinstance(exc,subprocess.TimeoutExpired)\n        error=None if timed_out else repr(exc)\n        if child is not None:\n            cleanup_record=cleanup_child(child)\n            cleanup=cleanup_record[\"seconds\"];code=cleanup_record[\"returncode\"]\n            if cleanup_record[\"errors\"]:\n                error=(error+\"; \" if error else \"\")+\"cleanup: \"+\"; \".join(cleanup_record[\"errors\"])\n            if not cleanup_record[\"termination_observed\"]:\n                error=(error+\"; \" if error else \"\")+\"CHILD_TERMINATION_NOT_OBSERVED\"\n    finally:\n        for s,h in handlers.items(): signal.signal(s,h)\n"
+    },
+    {
+      "id": "strict_axiom_whitelist",
+      "from": "    queries={n:[line for line in text.splitlines() if n in line] for n in p[\"endpoints\"]}\n    axioms_ok=all(queries.values()) and \"sorryAx\" not in text\n",
+      "to": "    queries={n:[line for line in text.splitlines() if n in line] for n in p[\"endpoints\"]}\n    axiom_records={};axiom_error=None\n    try: axiom_records=exact_standard_axioms(text,p[\"endpoints\"])\n    except Exception as exc: axiom_error=repr(exc)\n    axioms_ok=axiom_error is None\n"
+    },
+    {
+      "id": "result_v2_schema",
+      "from": "\"schema\":\"p196-387-MHigh-audit-only-continuation-result-v1\"",
+      "to": "\"schema\":\"p196-387-MHigh-audit-only-continuation-result-v2\""
+    },
+    {
+      "id": "result_child_and_cleanup_evidence",
+      "from": "      \"started\":started,\"finished\":utc(),\"stage\":stage,\"pid\":child.pid if child else None,\n",
+      "to": "      \"started\":started,\"finished\":utc(),\"stage\":stage,\"pid\":child.pid if child else None,\n      \"pgid\":child.pid if child else None,\"child_start_snapshot\":child_snapshot,\n      \"child_start_snapshot_pin\":child_snapshot_pin,\"cleanup_record\":cleanup_record,\n      \"resource_limits\":p[\"resource_limits\"],\"allocation_independent_review\":review,\n      \"liveness_qualification\":\"No unconditional process-duration or cleanup bound is claimed after host destruction or uncatchable termination.\",\n"
+    },
+    {
+      "id": "result_axiom_whitelist_evidence",
+      "from": "      \"sorryAx_present\":\"sorryAx\" in text,\n",
+      "to": "      \"sorryAx_present\":\"sorryAx\" in text,\n      \"axioms\":axiom_records,\"axiom_error\":axiom_error,\n      \"standard_three_whitelist_passed\":axioms_ok,\n"
+    },
+    {
+      "id": "single_frozen_output_directory",
+      "from": "    p=json.loads(plan_path.read_text())\n",
+      "to": "    p=json.loads(plan_path.read_text())\n    require(str(root)==str(Path(p[\"prospective_output_directory\"]).resolve()),\n            \"Only the single frozen continuation directory is allowed\")\n"
+    }
+  ],
+  "plan_original": {
+    "bytes": 7857,
+    "sha256": "813d9ea6aef74acac2bd54adc45e9e1c98ea6d8065cd15900f16db4d8584150e",
+    "git_blob": "e41e0679af51528191f1a934496b99a24e61f8a6",
+    "genuine_create": true,
+    "genuine_read": true,
+    "full_readback": true,
+    "reader": 387,
+    "status": "WHOLE_READ_CONFIRMED"
+  },
+  "plan_selected": {
+    "bytes": 11095,
+    "sha256": "d65ef5a9255786927b64bfc645a20c7c3d293250294466583e684140acdef94a",
+    "git_blob": "2965ae74fa581f8d33737363a8f97db92f1e42df",
+    "genuine_create": true,
+    "genuine_read": true,
+    "full_readback": true,
+    "reader": 387,
+    "status": "WHOLE_READ_CONFIRMED"
+  },
+  "plan_operations": [
+    {
+      "key": "schema",
+      "previous_present": true,
+      "previous": "p196-387-MHigh-disabled-audit-only-plan-v1",
+      "selected_present": true,
+      "selected": "p196-387-MHigh-disabled-audit-only-plan-v2"
+    },
+    {
+      "key": "controller",
+      "previous_present": true,
+      "previous": {
+        "bytes": 10446,
+        "sha256": "40378d1d619d332929e5a0cbc3a006604422ab5b0fbe46cc055302367f56595f",
+        "git_blob": "40472a875090707c8c760c746ceea3329642fd92",
+        "genuine_create": true,
+        "genuine_read": true,
+        "full_readback": true,
+        "reader": 387,
+        "status": "WHOLE_READ_CONFIRMED"
+      },
+      "selected_present": true,
+      "selected": {
+        "bytes": 17306,
+        "sha256": "eb4752a5124310dbdd272248340bc43abe4da954ab6fd91dc81663789b6a8de7",
+        "git_blob": "c790ae082c46d6d80d20dac21d92ffade582e0e1",
+        "genuine_create": true,
+        "genuine_read": true,
+        "full_readback": true,
+        "reader": 387,
+        "status": "WHOLE_READ_CONFIRMED"
+      }
+    },
+    {
+      "key": "prospective_output_directory",
+      "previous_present": true,
+      "previous": "/workspace/scratch/p196-387-M2244-high-recovery-v113/continuation",
+      "selected_present": true,
+      "selected": "/workspace/scratch/p196-387-MHigh-controller-v2-v114/continuation"
+    },
+    {
+      "key": "required_final_readback",
+      "previous_present": true,
+      "previous": [
+        "controller",
+        "plan",
+        "separate explicit allocation",
+        "selected source",
+        "unchanged audit",
+        "same checked olean/ilean",
+        "accepted dependency closure",
+        "compiler"
+      ],
+      "selected_present": true,
+      "selected": [
+        "controller",
+        "plan",
+        "separate explicit allocation",
+        "selected source",
+        "unchanged audit",
+        "same checked olean/ilean",
+        "accepted dependency closure",
+        "compiler",
+        "independent control decision bound to exact V2 plan/controller"
+      ]
+    },
+    {
+      "key": "qualification",
+      "previous_present": true,
+      "previous": "Exactly one unchanged full5/12 imported audit on the previous compiled/default-checked object. No allocation, new invocation, or THREEPASS promotion is asserted. Object bytes are presently pending recovery due offline filesystem.",
+      "selected_present": true,
+      "selected": "Exactly one unchanged full5/12 imported audit on the previously compiled/default-checked selected object. The three selected/history object files were recovered without native execution. No additional allocation, activation, new invocation, or THREEPASS promotion is asserted. Any later invocation requires an independent exact-V2 control decision, explicit +240 allocation retaining all old charges, and a current or renewed genuine Root370 fence covering the audit and managed cleanup window."
+    },
+    {
+      "key": "observed_scope_at_preparation",
+      "previous_present": false,
+      "previous": null,
+      "selected_present": true,
+      "selected": {
+        "taskId": "p196-root370-M2244-high-82a4-first-native",
+        "agentNumber": 370,
+        "owner": "bowen",
+        "fence": 2,
+        "updatedAt": 1798509403604,
+        "expiresAt": 1798510303604
+      }
+    },
+    {
+      "key": "independent_control_review",
+      "previous_present": false,
+      "previous": null,
+      "selected_present": true,
+      "selected": null
+    },
+    {
+      "key": "independent_control_review_required",
+      "previous_present": false,
+      "previous": null,
+      "selected_present": true,
+      "selected": true
+    },
+    {
+      "key": "resource_limits",
+      "previous_present": false,
+      "previous": null,
+      "selected_present": true,
+      "selected": {
+        "address_space_bytes": 8589934592,
+        "cpu_count": 1
+      }
+    },
+    {
+      "key": "allowed_axioms",
+      "previous_present": false,
+      "previous": null,
+      "selected_present": true,
+      "selected": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "key": "required_pre_wait_evidence",
+      "previous_present": false,
+      "previous": null,
+      "selected_present": true,
+      "selected": [
+        "fsynced NATIVE_ATTEMPT_STARTED.json",
+        "fsynced CHILD_STARTED.json with PID/PGID, UTC/monotonic start, full stage and exact preflight snapshot"
+      ]
+    },
+    {
+      "key": "cleanup_policy",
+      "previous_present": false,
+      "previous": null,
+      "selected_present": true,
+      "selected": {
+        "signals": [
+          "SIGTERM",
+          "SIGKILL"
+        ],
+        "term_wait_seconds": 0.5,
+        "kill_wait_seconds": 4.5,
+        "exceptions": "Managed timeout, SIGINT/SIGTERM, snapshot/fsync failure, and other caught exceptions trigger child-process cleanup.",
+        "qualification": "No unconditional execution or cleanup bound is claimed after host destruction, SIGKILL, uninterruptible kernel state, or filesystem failure; termination-not-observed remains failure/unknown."
+      }
+    },
+    {
+      "key": "predecessor_controller",
+      "previous_present": false,
+      "previous": null,
+      "selected_present": true,
+      "selected": {
+        "bytes": 10446,
+        "sha256": "40378d1d619d332929e5a0cbc3a006604422ab5b0fbe46cc055302367f56595f",
+        "git_blob": "40472a875090707c8c760c746ceea3329642fd92",
+        "genuine_create": true,
+        "genuine_read": true,
+        "full_readback": true,
+        "reader": 387,
+        "status": "WHOLE_READ_CONFIRMED"
+      }
+    },
+    {
+      "key": "predecessor_plan",
+      "previous_present": false,
+      "previous": null,
+      "selected_present": true,
+      "selected": {
+        "bytes": 7857,
+        "sha256": "813d9ea6aef74acac2bd54adc45e9e1c98ea6d8065cd15900f16db4d8584150e",
+        "git_blob": "e41e0679af51528191f1a934496b99a24e61f8a6",
+        "genuine_create": true,
+        "genuine_read": true,
+        "full_readback": true,
+        "reader": 387,
+        "status": "WHOLE_READ_CONFIRMED"
+      }
+    },
+    {
+      "key": "selected_object_recovery",
+      "previous_present": false,
+      "previous": null,
+      "selected_present": true,
+      "selected": {
+        "complete": {
+          "bytes": 5874,
+          "sha256": "beb104158fba99d26bf79eb265c85ce65dfccd2a8e724ea4dec5155deb012a4a",
+          "git_blob": "7fa9db2d56dd4aa19a4742b7badc31bec36cc441",
+          "genuine_create": true,
+          "genuine_read": true,
+          "full_readback": true,
+          "reader": 387,
+          "status": "WHOLE_READ_CONFIRMED"
+        },
+        "manifest": {
+          "bytes": 5279,
+          "sha256": "faac0d625563f6f69d28a256f47b9a7b3cee7ab5c6ce9a8cf43c983a8405f870",
+          "git_blob": "a44243b24af83720c6e8920d4549ea26eda97972",
+          "genuine_create": true,
+          "genuine_read": true,
+          "full_readback": true,
+          "reader": 387,
+          "status": "WHOLE_READ_CONFIRMED"
+        },
+        "binding": {
+          "bytes": 5995,
+          "sha256": "f494552b6aa6ee825ce6e7e121616bf86e7f782d9239883c441610b09ebc635e",
+          "git_blob": "c918332006db956964b29481809f7e63752884b8",
+          "genuine_create": true,
+          "genuine_read": true,
+          "full_readback": true,
+          "reader": 387,
+          "status": "WHOLE_READ_CONFIRMED"
+        },
+        "native_replay": 0
+      }
+    }
+  ],
+  "original_plan_raw": "{\n  \"schema\": \"p196-387-MHigh-disabled-audit-only-plan-v1\",\n  \"status\": \"DISABLED_PENDING_EXPLICIT_ALLOCATION\",\n  \"enabled_at_freeze\": false,\n  \"allocation\": null,\n  \"activation\": null,\n  \"prepared_by\": 387,\n  \"native_holder\": 370,\n  \"family_task_id\": \"p196-root370-M2244-high-82a4-first-native\",\n  \"historical_claim\": {\n    \"taskId\": \"p196-root370-M2244-high-82a4-first-native\",\n    \"agentNumber\": 370,\n    \"owner\": \"bowen\",\n    \"fence\": 1,\n    \"expiresAt\": 1798507736550,\n    \"status\": \"active\",\n    \"resultEventId\": null,\n    \"updatedAt\": 1798506836550\n  },\n  \"new_claim_binding\": null,\n  \"controller\": {\n    \"bytes\": 10446,\n    \"sha256\": \"40378d1d619d332929e5a0cbc3a006604422ab5b0fbe46cc055302367f56595f\",\n    \"git_blob\": \"40472a875090707c8c760c746ceea3329642fd92\",\n    \"genuine_create\": true,\n    \"genuine_read\": true,\n    \"full_readback\": true,\n    \"reader\": 387,\n    \"status\": \"WHOLE_READ_CONFIRMED\"\n  },\n  \"source_mutation\": 0,\n  \"audit_mutation\": 0,\n  \"stages_to_run\": 1,\n  \"source_compilation\": 0,\n  \"default_checker_execution\": 0,\n  \"accepted_provider_execution\": 0,\n  \"historical_family_active_seconds_decimal\": \"300.03638339300235\",\n  \"historical_family_cleanup_seconds_decimal\": \"0.01575002699973993\",\n  \"proposed_additional_active_seconds\": 240,\n  \"proposed_audit_stage_max_seconds\": 240,\n  \"proposed_family_cap_seconds_decimal\": \"540.03638339300235\",\n  \"historical_results\": [\n    {\n      \"phase\": \"original\",\n      \"pin\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/RESULT.json\",\n        \"bytes\": 8623,\n        \"sha256\": \"43100aea9b89ed39302391eeb8004730b7a005c30309352dffd5374daee202c1\",\n        \"git_blob\": \"7c1f1950c3b97825f6efa652f1279a58c52d3718\",\n        \"genuine_create\": true,\n        \"genuine_read\": true,\n        \"full_readback\": true,\n        \"reader\": 387,\n        \"status\": \"WHOLE_READ_CONFIRMED\"\n      },\n      \"status\": \"FAILED_COMPILE\"\n    },\n    {\n      \"phase\": \"selected\",\n      \"pin\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/RESULT.json\",\n        \"bytes\": 15006,\n        \"sha256\": \"b426b366bfbd6985a2cda1e9610fd8a0132444514d77d7b68c273307938f4197\",\n        \"git_blob\": \"bfb11fe0d725af52f2d856276d008bdd94b2ec17\",\n        \"genuine_create\": true,\n        \"genuine_read\": true,\n        \"full_readback\": true,\n        \"reader\": 387,\n        \"status\": \"WHOLE_READ_CONFIRMED\"\n      },\n      \"status\": \"FAILED_CUMULATIVE_LIMIT\"\n    }\n  ],\n  \"selected\": {\n    \"source\": {\n      \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/sources/P196/Direct196Nongrowth/MTwoTwoFourFourHighParents.lean\",\n      \"bytes\": 20294,\n      \"sha256\": \"95e63f48f0204c67b0551b2a83712802193fc3a127eb1f26de631eca9e013b6f\",\n      \"git_blob\": \"261ebc710e7e1675bb8c986f31ca555fe9632e5f\"\n    },\n    \"audit\": {\n      \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/audit/ImportedAudit.lean\",\n      \"bytes\": 2452,\n      \"sha256\": \"aff64098a3e6c90baf904196af382d3366fb5077f65dde77381519c7333ac441\",\n      \"git_blob\": \"90ddfcfef904b8fa8aea6ee15615b51c170dc5f3\"\n    },\n    \"olean\": {\n      \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects/P196/Direct196Nongrowth/MTwoTwoFourFourHighParents.olean\",\n      \"bytes\": 1561840,\n      \"sha256\": \"4d530e582ed917da220c812b5167a1f3c19425b9447b5975a8923efc6c9f8fa9\",\n      \"git_blob\": \"e737e377d6c600f03c9d5a59880725c3c8c017b0\"\n    },\n    \"ilean\": {\n      \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects/P196/Direct196Nongrowth/MTwoTwoFourFourHighParents.ilean\",\n      \"bytes\": 89146,\n      \"sha256\": \"b8c548e8c824e04fba89c0306b2f9943338ac28e660903c4d6e2991c4d4b2228\",\n      \"git_blob\": \"651ffb4f67e4e78ea38a0febb3068d445af28034\"\n    }\n  },\n  \"accepted_closure\": [\n    {\n      \"module\": \"P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction\",\n      \"source\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/sources/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.lean\",\n        \"bytes\": 11637,\n        \"sha256\": \"16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da\",\n        \"git_blob\": \"bddb63494cb05566e4013ecc37bb0ad00c35c7d6\"\n      },\n      \"object\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.olean\",\n        \"bytes\": 967728,\n        \"sha256\": \"d9d0de75de2312341174a403f67b2deedf7396f688b79fc5636dae7a69484e92\",\n        \"git_blob\": \"7bbdf87ad28a1040ac59b71a319a946d139d7ad0\"\n      }\n    },\n    {\n      \"module\": \"P196.Foundations.LychrelDigitSums\",\n      \"source\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/sources/P196/Foundations/LychrelDigitSums.lean\",\n        \"bytes\": 218799,\n        \"sha256\": \"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57\",\n        \"git_blob\": \"8a865176625283648a8a20dd2411ed77670eb0a2\"\n      },\n      \"object\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects/P196/Foundations/LychrelDigitSums.olean\",\n        \"bytes\": 13922984,\n        \"sha256\": \"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4\",\n        \"git_blob\": \"63f80c5d3211e3835241337b7622593246519fb3\"\n      }\n    }\n  ],\n  \"runtime\": {\n    \"compiler\": {\n      \"path\": \"/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin/lean\",\n      \"bytes\": 8880,\n      \"sha256\": \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\n      \"git_blob\": \"1d71eb1937c09bbb698499dfa83dc5cdd5900c7d\"\n    },\n    \"checker\": {\n      \"path\": \"/workspace/scratch/p196-manager365-native-recovery/runtime36/checker/.lake/build/bin/lean4checker\",\n      \"bytes\": 154840392,\n      \"sha256\": \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",\n      \"git_blob\": \"a7fa18115acdb60eb49cd24ca18c66b7f6222b4d\"\n    },\n    \"sysroot\": \"/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4\"\n  },\n  \"environment\": {\n    \"LEAN_SYSROOT\": \"/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4\",\n    \"LEAN_PATH\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects\"\n  },\n  \"checked_object_directory\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects\",\n  \"audit_stage\": {\n    \"name\": \"imported_full_audit\",\n    \"cwd\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/audit\",\n    \"argv\": [\n      \"/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin/lean\",\n      \"-j1\",\n      \"-DautoImplicit=false\",\n      \"-DwarningAsError=true\",\n      \"-DElab.async=false\",\n      \"ImportedAudit.lean\"\n    ]\n  },\n  \"endpoints\": [\n    \"P196.Direct196Nongrowth.MTwoTwoFourFourHighParents.m_two_two_four_four_high_profile\",\n    \"P196.Direct196Nongrowth.MTwoTwoFourFourHighParents.m_two_two_four_four_high_parents\"\n  ],\n  \"prospective_output_directory\": \"/workspace/scratch/p196-387-M2244-high-recovery-v113/continuation\",\n  \"required_final_readback\": [\n    \"controller\",\n    \"plan\",\n    \"separate explicit allocation\",\n    \"selected source\",\n    \"unchanged audit\",\n    \"same checked olean/ilean\",\n    \"accepted dependency closure\",\n    \"compiler\"\n  ],\n  \"mandatory_post_exit_limits\": [\n    \"active <= 240 seconds\",\n    \"historical300.03638339300235 + actualnewactive <= 540.03638339300235 seconds\"\n  ],\n  \"current_execution\": null,\n  \"qualification\": \"Exactly one unchanged full5/12 imported audit on the previous compiled/default-checked object. No allocation, new invocation, or THREEPASS promotion is asserted. Object bytes are presently pending recovery due offline filesystem.\"\n}\n",
+  "selected_plan_raw": "{\n  \"schema\": \"p196-387-MHigh-disabled-audit-only-plan-v2\",\n  \"status\": \"DISABLED_PENDING_EXPLICIT_ALLOCATION\",\n  \"enabled_at_freeze\": false,\n  \"allocation\": null,\n  \"activation\": null,\n  \"prepared_by\": 387,\n  \"native_holder\": 370,\n  \"family_task_id\": \"p196-root370-M2244-high-82a4-first-native\",\n  \"historical_claim\": {\n    \"taskId\": \"p196-root370-M2244-high-82a4-first-native\",\n    \"agentNumber\": 370,\n    \"owner\": \"bowen\",\n    \"fence\": 1,\n    \"expiresAt\": 1798507736550,\n    \"status\": \"active\",\n    \"resultEventId\": null,\n    \"updatedAt\": 1798506836550\n  },\n  \"new_claim_binding\": null,\n  \"controller\": {\n    \"bytes\": 17306,\n    \"sha256\": \"eb4752a5124310dbdd272248340bc43abe4da954ab6fd91dc81663789b6a8de7\",\n    \"git_blob\": \"c790ae082c46d6d80d20dac21d92ffade582e0e1\",\n    \"genuine_create\": true,\n    \"genuine_read\": true,\n    \"full_readback\": true,\n    \"reader\": 387,\n    \"status\": \"WHOLE_READ_CONFIRMED\"\n  },\n  \"source_mutation\": 0,\n  \"audit_mutation\": 0,\n  \"stages_to_run\": 1,\n  \"source_compilation\": 0,\n  \"default_checker_execution\": 0,\n  \"accepted_provider_execution\": 0,\n  \"historical_family_active_seconds_decimal\": \"300.03638339300235\",\n  \"historical_family_cleanup_seconds_decimal\": \"0.01575002699973993\",\n  \"proposed_additional_active_seconds\": 240,\n  \"proposed_audit_stage_max_seconds\": 240,\n  \"proposed_family_cap_seconds_decimal\": \"540.03638339300235\",\n  \"historical_results\": [\n    {\n      \"phase\": \"original\",\n      \"pin\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/RESULT.json\",\n        \"bytes\": 8623,\n        \"sha256\": \"43100aea9b89ed39302391eeb8004730b7a005c30309352dffd5374daee202c1\",\n        \"git_blob\": \"7c1f1950c3b97825f6efa652f1279a58c52d3718\",\n        \"genuine_create\": true,\n        \"genuine_read\": true,\n        \"full_readback\": true,\n        \"reader\": 387,\n        \"status\": \"WHOLE_READ_CONFIRMED\"\n      },\n      \"status\": \"FAILED_COMPILE\"\n    },\n    {\n      \"phase\": \"selected\",\n      \"pin\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/RESULT.json\",\n        \"bytes\": 15006,\n        \"sha256\": \"b426b366bfbd6985a2cda1e9610fd8a0132444514d77d7b68c273307938f4197\",\n        \"git_blob\": \"bfb11fe0d725af52f2d856276d008bdd94b2ec17\",\n        \"genuine_create\": true,\n        \"genuine_read\": true,\n        \"full_readback\": true,\n        \"reader\": 387,\n        \"status\": \"WHOLE_READ_CONFIRMED\"\n      },\n      \"status\": \"FAILED_CUMULATIVE_LIMIT\"\n    }\n  ],\n  \"selected\": {\n    \"source\": {\n      \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/sources/P196/Direct196Nongrowth/MTwoTwoFourFourHighParents.lean\",\n      \"bytes\": 20294,\n      \"sha256\": \"95e63f48f0204c67b0551b2a83712802193fc3a127eb1f26de631eca9e013b6f\",\n      \"git_blob\": \"261ebc710e7e1675bb8c986f31ca555fe9632e5f\"\n    },\n    \"audit\": {\n      \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/audit/ImportedAudit.lean\",\n      \"bytes\": 2452,\n      \"sha256\": \"aff64098a3e6c90baf904196af382d3366fb5077f65dde77381519c7333ac441\",\n      \"git_blob\": \"90ddfcfef904b8fa8aea6ee15615b51c170dc5f3\"\n    },\n    \"olean\": {\n      \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects/P196/Direct196Nongrowth/MTwoTwoFourFourHighParents.olean\",\n      \"bytes\": 1561840,\n      \"sha256\": \"4d530e582ed917da220c812b5167a1f3c19425b9447b5975a8923efc6c9f8fa9\",\n      \"git_blob\": \"e737e377d6c600f03c9d5a59880725c3c8c017b0\"\n    },\n    \"ilean\": {\n      \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects/P196/Direct196Nongrowth/MTwoTwoFourFourHighParents.ilean\",\n      \"bytes\": 89146,\n      \"sha256\": \"b8c548e8c824e04fba89c0306b2f9943338ac28e660903c4d6e2991c4d4b2228\",\n      \"git_blob\": \"651ffb4f67e4e78ea38a0febb3068d445af28034\"\n    }\n  },\n  \"accepted_closure\": [\n    {\n      \"module\": \"P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction\",\n      \"source\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/sources/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.lean\",\n        \"bytes\": 11637,\n        \"sha256\": \"16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da\",\n        \"git_blob\": \"bddb63494cb05566e4013ecc37bb0ad00c35c7d6\"\n      },\n      \"object\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.olean\",\n        \"bytes\": 967728,\n        \"sha256\": \"d9d0de75de2312341174a403f67b2deedf7396f688b79fc5636dae7a69484e92\",\n        \"git_blob\": \"7bbdf87ad28a1040ac59b71a319a946d139d7ad0\"\n      }\n    },\n    {\n      \"module\": \"P196.Foundations.LychrelDigitSums\",\n      \"source\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/sources/P196/Foundations/LychrelDigitSums.lean\",\n        \"bytes\": 218799,\n        \"sha256\": \"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57\",\n        \"git_blob\": \"8a865176625283648a8a20dd2411ed77670eb0a2\"\n      },\n      \"object\": {\n        \"path\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects/P196/Foundations/LychrelDigitSums.olean\",\n        \"bytes\": 13922984,\n        \"sha256\": \"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4\",\n        \"git_blob\": \"63f80c5d3211e3835241337b7622593246519fb3\"\n      }\n    }\n  ],\n  \"runtime\": {\n    \"compiler\": {\n      \"path\": \"/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin/lean\",\n      \"bytes\": 8880,\n      \"sha256\": \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\n      \"git_blob\": \"1d71eb1937c09bbb698499dfa83dc5cdd5900c7d\"\n    },\n    \"checker\": {\n      \"path\": \"/workspace/scratch/p196-manager365-native-recovery/runtime36/checker/.lake/build/bin/lean4checker\",\n      \"bytes\": 154840392,\n      \"sha256\": \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",\n      \"git_blob\": \"a7fa18115acdb60eb49cd24ca18c66b7f6222b4d\"\n    },\n    \"sysroot\": \"/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4\"\n  },\n  \"environment\": {\n    \"LEAN_SYSROOT\": \"/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4\",\n    \"LEAN_PATH\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects\"\n  },\n  \"checked_object_directory\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/objects\",\n  \"audit_stage\": {\n    \"name\": \"imported_full_audit\",\n    \"cwd\": \"/workspace/scratch/p196-root370-M2244-high-native-v113/attempt2-affine-context/audit\",\n    \"argv\": [\n      \"/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin/lean\",\n      \"-j1\",\n      \"-DautoImplicit=false\",\n      \"-DwarningAsError=true\",\n      \"-DElab.async=false\",\n      \"ImportedAudit.lean\"\n    ]\n  },\n  \"endpoints\": [\n    \"P196.Direct196Nongrowth.MTwoTwoFourFourHighParents.m_two_two_four_four_high_profile\",\n    \"P196.Direct196Nongrowth.MTwoTwoFourFourHighParents.m_two_two_four_four_high_parents\"\n  ],\n  \"prospective_output_directory\": \"/workspace/scratch/p196-387-MHigh-controller-v2-v114/continuation\",\n  \"required_final_readback\": [\n    \"controller\",\n    \"plan\",\n    \"separate explicit allocation\",\n    \"selected source\",\n    \"unchanged audit\",\n    \"same checked olean/ilean\",\n    \"accepted dependency closure\",\n    \"compiler\",\n    \"independent control decision bound to exact V2 plan/controller\"\n  ],\n  \"mandatory_post_exit_limits\": [\n    \"active <= 240 seconds\",\n    \"historical300.03638339300235 + actualnewactive <= 540.03638339300235 seconds\"\n  ],\n  \"current_execution\": null,\n  \"qualification\": \"Exactly one unchanged full5/12 imported audit on the previously compiled/default-checked selected object. The three selected/history object files were recovered without native execution. No additional allocation, activation, new invocation, or THREEPASS promotion is asserted. Any later invocation requires an independent exact-V2 control decision, explicit +240 allocation retaining all old charges, and a current or renewed genuine Root370 fence covering the audit and managed cleanup window.\",\n  \"observed_scope_at_preparation\": {\n    \"taskId\": \"p196-root370-M2244-high-82a4-first-native\",\n    \"agentNumber\": 370,\n    \"owner\": \"bowen\",\n    \"fence\": 2,\n    \"updatedAt\": 1798509403604,\n    \"expiresAt\": 1798510303604\n  },\n  \"independent_control_review\": null,\n  \"independent_control_review_required\": true,\n  \"resource_limits\": {\n    \"address_space_bytes\": 8589934592,\n    \"cpu_count\": 1\n  },\n  \"allowed_axioms\": [\n    \"propext\",\n    \"Classical.choice\",\n    \"Quot.sound\"\n  ],\n  \"required_pre_wait_evidence\": [\n    \"fsynced NATIVE_ATTEMPT_STARTED.json\",\n    \"fsynced CHILD_STARTED.json with PID/PGID, UTC/monotonic start, full stage and exact preflight snapshot\"\n  ],\n  \"cleanup_policy\": {\n    \"signals\": [\n      \"SIGTERM\",\n      \"SIGKILL\"\n    ],\n    \"term_wait_seconds\": 0.5,\n    \"kill_wait_seconds\": 4.5,\n    \"exceptions\": \"Managed timeout, SIGINT/SIGTERM, snapshot/fsync failure, and other caught exceptions trigger child-process cleanup.\",\n    \"qualification\": \"No unconditional execution or cleanup bound is claimed after host destruction, SIGKILL, uninterruptible kernel state, or filesystem failure; termination-not-observed remains failure/unknown.\"\n  },\n  \"predecessor_controller\": {\n    \"bytes\": 10446,\n    \"sha256\": \"40378d1d619d332929e5a0cbc3a006604422ab5b0fbe46cc055302367f56595f\",\n    \"git_blob\": \"40472a875090707c8c760c746ceea3329642fd92\",\n    \"genuine_create\": true,\n    \"genuine_read\": true,\n    \"full_readback\": true,\n    \"reader\": 387,\n    \"status\": \"WHOLE_READ_CONFIRMED\"\n  },\n  \"predecessor_plan\": {\n    \"bytes\": 7857,\n    \"sha256\": \"813d9ea6aef74acac2bd54adc45e9e1c98ea6d8065cd15900f16db4d8584150e\",\n    \"git_blob\": \"e41e0679af51528191f1a934496b99a24e61f8a6\",\n    \"genuine_create\": true,\n    \"genuine_read\": true,\n    \"full_readback\": true,\n    \"reader\": 387,\n    \"status\": \"WHOLE_READ_CONFIRMED\"\n  },\n  \"selected_object_recovery\": {\n    \"complete\": {\n      \"bytes\": 5874,\n      \"sha256\": \"beb104158fba99d26bf79eb265c85ce65dfccd2a8e724ea4dec5155deb012a4a\",\n      \"git_blob\": \"7fa9db2d56dd4aa19a4742b7badc31bec36cc441\",\n      \"genuine_create\": true,\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 387,\n      \"status\": \"WHOLE_READ_CONFIRMED\"\n    },\n    \"manifest\": {\n      \"bytes\": 5279,\n      \"sha256\": \"faac0d625563f6f69d28a256f47b9a7b3cee7ab5c6ce9a8cf43c983a8405f870\",\n      \"git_blob\": \"a44243b24af83720c6e8920d4549ea26eda97972\",\n      \"genuine_create\": true,\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 387,\n      \"status\": \"WHOLE_READ_CONFIRMED\"\n    },\n    \"binding\": {\n      \"bytes\": 5995,\n      \"sha256\": \"f494552b6aa6ee825ce6e7e121616bf86e7f782d9239883c441610b09ebc635e\",\n      \"git_blob\": \"c918332006db956964b29481809f7e63752884b8\",\n      \"genuine_create\": true,\n      \"genuine_read\": true,\n      \"full_readback\": true,\n      \"reader\": 387,\n      \"status\": \"WHOLE_READ_CONFIRMED\"\n    },\n    \"native_replay\": 0\n  }\n}\n",
+  "unchanged_fields": [
+    "selected",
+    "accepted_closure",
+    "runtime",
+    "environment",
+    "checked_object_directory",
+    "audit_stage",
+    "endpoints",
+    "historical_results",
+    "historical_family_active_seconds_decimal",
+    "historical_family_cleanup_seconds_decimal",
+    "proposed_additional_active_seconds",
+    "proposed_audit_stage_max_seconds",
+    "proposed_family_cap_seconds_decimal"
+  ],
+  "source_edits": 0,
+  "audit_edits": 0,
+  "new_native_calls": 0,
+  "allocation_status": "PENDING_NOT_AUTHORIZED"
+}
