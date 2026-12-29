@@ -14,7 +14,7 @@ The proof retains the exact canonical digit maps, widths, times, complete column
 
 `[10,13,15,17] <- [5,6,17,18] <- [2,13,8,9] <- [1,6,14,9]`.
 
-This does not exclude the entire band. It is a uniform necessary condition at every actual orbit position satisfying the displayed hypotheses. The accepted source is [Actual196BandP1EscapeRestriction](../checkpoint162_native/attempt007/candidates/P196/Actual196BandP1EscapeRestriction.lean.txt); its full original result is [orbit-band-pone/result.json](native-originals/attempt007/orbit-band-pone/result.json).
+This does not exclude the entire band. It is a uniform necessary condition at every actual orbit position satisfying the displayed hypotheses. The accepted source is [Actual196BandP1EscapeRestriction](../../checkpoint162_native/attempt007/candidates/P196/Actual196BandP1EscapeRestriction.lean.txt); its full original result is [orbit-band-pone/result.json](../native-originals/attempt007/orbit-band-pone/result.json).
 
 ## Other accepted progress
 
@@ -26,7 +26,7 @@ The earlier E-family result forces `p=z=1` for its actual family `[14,7+9*p,8+9*
 
 The finite certificate has a checked kernel bridge and three checked blocks, reaching orbit step1536. The supplied later band occurrences at steps17228/17229 and18586/18587 are diagnostic data. Their full finite certificate is still outside this acceptance table. In particular, the observed later band has a different reverse carry from the narrower original entry, so it is not a counterexample to that stronger history-qualified obligation.
 
-All accepted modules, exact source/object identities, actual commands, public theorem names and stage timings appear in [native-acceptance.json](native-acceptance.json).
+All accepted modules, exact source/object identities, actual commands, public theorem names and stage timings appear in [native-acceptance.json](../native-acceptance.json).
 
 ## Exact verification boundary
 
@@ -36,9 +36,9 @@ The historical Ports cache recovery is explicitly separate from new mathematics.
 
 ## Archived material and live continuation
 
-The archive includes all289 original UTF-8 members from attempts001 through007,107 unique author artifacts with complete input/output contracts and reproductions, and the exact frozen native tree. Accepted binary objects have public gzip/base64 transports with full original binary identities. Original workflow ZIPs are also retained in the user's Library; their IDs and digests are recorded in [original-artifacts.json](original-artifacts.json).
+The archive includes all289 original UTF-8 members from attempts001 through007,107 unique author artifacts with complete input/output contracts and reproductions, and the exact frozen native tree. Accepted binary objects have public gzip/base64 transports with full original binary identities. Original workflow ZIPs are also retained in the user's Library; their IDs and digests are recorded in [original-artifacts.json](../original-artifacts.json).
 
-[author-artifacts/INDEX.json](author-artifacts/INDEX.json) maps every author snapshot to its original labels and full byte identities. Historical source-only labels are preserved. Native acceptance is established only by the separate original checked results.
+[author-artifacts/INDEX.json](../author-artifacts/INDEX.json) maps every author snapshot to its original labels and full byte identities. Historical source-only labels are preserved. Native acceptance is established only by the separate original checked results.
 
 Attempt008 was activated at commit `7c2359301f8ffa83581be6d8cdee315c022340a9` with seventeen candidate modules and102 public exports, reusing183 accepted provider pairs. It covers the repaired cap restriction, narrower fifth-column correlations, p1 terminal histories, construction SAME-U restrictions, and finite blocks004 through008. Its results are deliberately outside this frozen through007 acceptance table and will be recorded by the continuing run.
 

@@ -1,6 +1,6 @@
 # Checkpoint162: checked actual-orbit exclusions and continuation
 
-Decimal196 and the complete actual first-hit k1 statement remain open. This snapshot accepts original native results through attempt013. Guarded attempt015 contains source candidates until their own strict build, unchanged-object official kernel replay and imported type/axiom audit all pass.
+Decimal196 and the complete actual first-hit k1 statement remain open. This snapshot accepts original native results through attempt015. Guarded native017 checks the unchanged fifteen candidates from native016 after a donor-download correction. No Lean proof ran in native016.
 
 ## Verified mathematical changes
 
@@ -16,7 +16,7 @@ The finite certificate reaches step6144 through twelve accepted checkpoint block
 
 ## Acceptance and attribution
 
-The [acceptance table](native-acceptance.json) records 63 accepted source/object pairs and 317 public export entries: 62 newly checked module artifacts with 313 export entries, plus one historical cache recovery with four. Counts include arithmetic helpers, history projections and attributed compatibility interfaces. They are not counts of independent exclusions or new mathematical results.
+The [acceptance table](native-acceptance.json) records 68 accepted source/object pairs and 339 public export entries: 67 newly checked module artifacts with 335 export entries, plus one historical cache recovery with four. Counts include arithmetic helpers, history projections and attributed compatibility interfaces. They are not counts of independent exclusions or new mathematical results.
 
 Attempt013 accepted seven modules and 32 exports. Five exported interfaces receive zero new mathematical credit: three historical R5 compatibility endpoints and two inherited fifth-obstruction interfaces. Static R5/R6/R7/R8 fragments and structural copies remain attributed; compiling compatibility code does not establish novelty.
 
@@ -29,6 +29,7 @@ Only `propext`, `Classical.choice` and `Quot.sound` are allowed in accepted resu
 | 011 | 10 | 63 | 1 | 1 |
 | 012 | 3 | 11 | 2 | 1 |
 | 013 | 7 | 32 | 3 | 6 |
+| 015 | 5 | 22 | 3 | 7 |
 
 ## Unexpected duplicate execution
 
@@ -40,14 +41,30 @@ Starting with native013, a fail-closed guard checks the exact workflow and commi
 
 ## Preservation and reproduction
 
-Current and failed sources, original strict/replay/imported-audit outputs, exact repairs, accepted object transports and peer reviews are preserved. The [original ZIP custody index](original-artifacts.json) records complete archive hashes and Library identifiers. Full original text members for attempts009 through013 are in their attempt directories. Archived Lean files use `.lean.txt` to keep preservation separate from canonical module registration; complete executable sources are also saved in Library archives.
+Current and failed sources, original strict/replay/imported-audit outputs, exact repairs, accepted object transports and peer reviews are preserved. The [original ZIP custody index](original-artifacts.json) records complete archive hashes and Library identifiers. Full original text members for attempts009 through015 are in their attempt directories. Archived Lean files use `.lean.txt` to keep preservation separate from canonical module registration; complete executable sources are also saved in Library archives.
 
 Accepted dependencies are restored from exact existing transports. They are not rebuilt for publication. Temporary-file recovery after a host reconnect restores saved originals without rerunning proofs.
 
 Canonical publication retains all seven repository gates: catalog generation and checking, references, checkpoint auditing, preservation auditing, documentation language and changed-file verification against fresh main. The owned registry count remains 261 with zero new canonical admissions. The existing continuation branch is retained.
 
+## Latest checked mathematical continuation
+
+Native015 proves that an actual canonical orbit row of width at least four cannot have column-sum prefix `[10,9,11]`. It treats both incoming modes of the same `[5,4,15]` predecessor. The original `[1,1,2,u]` history therefore has equal carry bits zero and retains the exact earlier `[10,0,2,C]` row. Its original clocks, digit maps, carries and reverse history projection remain part of the theorem. See the [original obstruction result](attempt015/full-originals/construction-ten-nine-eleven-obstruction/result.json) and [same-history result](attempt015/full-originals/construction-one-one-two-zero-history/result.json).
+
+Native015 accepted five module artifacts and 22 export entries. Three R6 compatibility exports are attributed historical interfaces and receive zero new mathematical credit. Three source files failed strict compilation; seven dependent modules never ran. Their full errors and repairs are retained.
+
 ## Current continuation
 
-Guarded native015 checks the exact original b1-to-E bridge, repaired r0 interfaces and fifth equations, the supplied r0 exclusion and original `[9,9,11,5+9*z]` composition. It also checks the blocked SAME `[4,4,10,D]` continuation and the new actual `[10,9,11]` obstruction. These candidates have no native acceptance until all original gates pass. The automation remains paused; research continues from the exact saved checkpoint.
+Native017 checks the exact original b1-to-E bridge, repaired r0 fifth equations, complete supplied r0 exclusion, original `[9,9,11,5+9*z]` composition, and its `[10,9,1,7+9*r]` consequence. It also checks the retained SAME `[4,4,10,D]`, `[10,0,2,C]` and `[13,0,9,C]` histories. The15 candidates have68 public export entries and reuse234 accepted parents; all five accepted015 targets are omitted. These candidates remain unaccepted until their own strict build, unchanged-object replay and imported audit pass.
 
-Attempt014 executed no Lean stages: its fail-closed guard retained an HTTPError before runtime restoration. The exact HTTP status was not recorded in that original artifact and is not inferred. Guard revision19969 adds status diagnostics and bounded transient/rate-limit retries while preserving the identical duplicate-execution decision. Publication007 stopped before repository gates because two expected identity records also contained a status field. Their complete original file bytes were verified unchanged; only those expected-record shapes were normalized. Both original failure ZIPs and logs remain preserved.
+A separate source candidate joins the supplied k=1 first-hit witness directly into the complete stronger first-hit frontier. It retains every overflow branch, k2/k3 case and the complete stronger k4 record. Its exact historical185-provider context plus ten modern k1 providers is being prepared separately: the conflicting historical ShortBoundary and Finite110 objects must not be replaced with the other current context. This is a source-only composition, not a proof excluding the complete frontier.
+
+## Preserved execution and publication repairs
+
+Attempt014 executed no Lean stages: its fail-closed guard retained an HTTPError before runtime restoration. Guard revision19969 adds bounded status-aware retries while preserving the same duplicate-execution decision.
+
+Attempt016 also executed no Lean stages. Its configuration correctly selected donor015, but the workflow still downloaded donor013. The exact materialization identity check stopped immediately. The repaired native017 workflow selects the configured229-pair donor; all source bytes and the complete configuration remain unchanged. The full original failed materialization, workflow and ZIP are retained.
+
+Publication007 stopped on two expected identity records containing an extra status field; their complete original bytes were unchanged. Publication008 verified all1608 frozen files, passed both catalog gates, then identified13 relative links in historical READMEs that had moved into a subdirectory. Those link destinations now account for the extra directory. The complete original README bodies and the exact13-link delta are preserved in the [reference repair](publication008/reference-repair.json). No repository gate or mathematical premise changed.
+
+The [latest saved checkpoint](LIVE101.json) binds the exact continuation. The automation remains paused.
