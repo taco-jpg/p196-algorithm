@@ -12,7 +12,7 @@ from install_generated_certificate import load_migration_map, module_name, repos
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('generated', type=Path, help='Original gen_fwd_agent124.py output directory.')
+    parser.add_argument('generated', type=Path, help='Original generate_forward_invariant_census.py output directory.')
     parser.add_argument('--repository', type=Path)
     parser.add_argument('--migration-map', type=Path)
     parser.add_argument('--source-root', type=Path, help='Lean source root, containing P196; defaults to repository/lean.')

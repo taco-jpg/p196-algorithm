@@ -62,7 +62,7 @@ absent from `fset` but fail `noOverflowPre`), and neither can do better at width
 
 ### COMPUTED (exact commands in §3; all numbers measured)
 
-1. **Historical reproduction.** `repro/gen_fwd_agent124.py 3 OUT --leaf 512` (Agent 124's `gen_fwd.py` from tag
+1. **Historical reproduction.** `repro/generate_forward_invariant_census.py 3 OUT --leaf 512` (Agent 124's `gen_fwd.py` from tag
    `archive/2026-10-17/research/agent-124/s20261015T1600`) regenerates all 19 files of
    `lean/P196/Agent124ForwardInvariant/A124W3*.lean` byte-identically (after the import-path rewrite).
    The original command `lake build P196.Agent124ForwardInvariant.A124W3Summary` succeeded (118 s wall with dependencies).

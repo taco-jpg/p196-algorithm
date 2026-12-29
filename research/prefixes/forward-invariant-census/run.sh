@@ -25,7 +25,7 @@ echo "w0 = $W"
 
 # 1. Reproduce Agent #124's width-3 package byte for byte (needs the archive tag):
 #    git fetch origin 'refs/tags/archive/2026-10-17/research/agent-124/*:refs/tags/archive/2026-10-17/research/agent-124/*'
-python3 -I "$S/repro/gen_fwd_agent124.py" 3 "$D/w3" --leaf 512 > /dev/null
+python3 -I "$S/repro/generate_forward_invariant_census.py" 3 "$D/w3" --leaf 512 > /dev/null
 python3 -I "$S/src/compare_forward_sources.py" "$D/w3" --repository "$REPO"
 
 # 2. Forward closures F_k of 196 at time 100, k = 3..8 (direct bitset), excluded prefixes
