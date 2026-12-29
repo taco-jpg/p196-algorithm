@@ -1,0 +1,90 @@
+function rootFutureSchedulerReview(B,U){
+ const checks=[]; const ck=(name,v)=>{checks.push({name,pass:!!v});if(!v)throw Error(name);};
+ for(const [k,b] of Object.entries(B))ck(k+"_full_identity",U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ const h=JSON.parse(B.handoff.raw),c=JSON.parse(B.conservation.raw),contract=JSON.parse(B.contract.raw),own=JSON.parse(B.owning_functions.raw),v=B.verify.raw;
+ ck("handoff_selected_verify",U.eq(h.artifacts.verify,B.verify.pin));
+ const base=B.reference.raw,start=base.indexOf("def verify("),end=base.indexOf("\ndef collect(",start),old=base.slice(start,end);
+ ck("one_complete_original_verify",start>=0&&end>start&&base.indexOf("def verify(",start+1)<0);
+ ck("reference4970",U.bytes(old+"\n")===4970&&U.sha256(old+"\n")==="f036ab5d9a6964a0630c19bb147fbaf8fa065dd5c0c6d9d486f4875f933dbe90");
+ ck("complete_conservation_before_after",c.complete_reference_verify===old&&c.complete_selected_verify===v&&c.whole_reference_wrapper===base&&c.wrapper_edit.before===old&&c.wrapper_edit.after===v&&c.wrapper_edit.offset===start);
+ const wrapper=base.slice(0,start)+v+base.slice(end),wp=h.artifacts.wrapper;
+ ck("whole_demonstration_wrapper_exact",U.git(wrapper)===wp.blob&&U.bytes(wrapper)===wp.bytes&&U.sha256(wrapper)===wp.sha256);
+ ck("whole_inverse_exact",wrapper.slice(0,start)+old+wrapper.slice(start+v.length)===base);
+ const header='    for row in MANIFEST["targets"]:\n',at=old.indexOf(header),blockStart=at+header.length,blockEnd=old.indexOf("    active_tree_unchanged();check_dependencies()\n",blockStart),block=old.slice(blockStart,blockEnd);
+ ck("complete_original_target_block",U.bytes(block)===3274&&U.sha256(block)==="c69e57175bd970ad778ce552aa480a383ee95f73506dcae3e85d2441c1dbb761");
+ const shifted=block.split("\n").map((line,i,a)=>i===a.length-1&&line===""?"":"    "+line).join("\n");
+ ck("one_literal_target_block_after_indent",v.split(shifted).length===2&&c.per_target_block.original===block&&c.per_target_block.selected_indented===shifted);
+ const suffix=old.slice(blockEnd);
+ ck("same_batch_receipt_suffix",v.endsWith(suffix+'    checkpoint("PASSED_ALL_TARGETS")\n'));
+ ck("unchanged_initialization",v.startsWith(old.slice(0,at)));
+ ck("actual_runtime_owner",U.eq(own.source,B.owning_source.pin));
+ for(const [name,f] of Object.entries(own.functions)){
+   const marker="def "+name+"(",a=B.owning_source.raw.indexOf(marker),next=B.owning_source.raw.indexOf("\ndef ",a+marker.length);
+   ck(name+"_complete_existing_body",a>=0&&next>a&&B.owning_source.raw.slice(a,next).trimEnd()===f.raw);
+   ck(name+"_body_pin",U.bytes(f.raw)===f.bytes&&U.sha256(f.raw)===f.sha256);
+ }
+ const required=[
+ ['unique_topological_rows','assert len(target_rows)==len(TARGETS)==len(set(TARGETS))'],
+ ['same_order_disjoint_originals','assert list(target_rows)==TARGETS and original_modules.isdisjoint(target_rows)'],
+ ['pending_import_filter','pending_imports[module]=[dep for dep in row["imports"] if dep in target_rows]'],
+ ['topological_dependencies','assert all(target_positions[dep]<target_positions[module] for dep in pending_imports[module])'],
+ ['closed_project_imports','assert all(not dep.startswith("P196.") or dep in original_modules or dep in target_rows for dep in row["imports"])'],
+ ['fresh_scheduler','assert not (OUT/"dependency-scheduler.json").exists()'],
+ ['no_inherited_acceptances','"No inherited target acceptance"'],
+ ['no_inherited_pending_objects','"No inherited pending object"'],
+ ['eligibility_complete_not_object','missing=[dep for dep in pending_imports[module] if dep not in completed]'],
+ ['complete_map_guard','assert module in completed,"A bare or partial object cannot satisfy a pending import"'],
+ ['receipt_exact_equality','assert json.loads(receipt_path.read_text())==expected'],
+ ['same_source_commit','assert expected["source_commit"]==os.environ["GITHUB_SHA"]'],
+ ['same_run_attempt','assert expected["run_id"]==os.environ["GITHUB_RUN_ID"] and expected["attempt"]==os.environ["GITHUB_RUN_ATTEMPT"]'],
+ ['full_audit_binding','assert expected["source"]==row["source"] and expected["imported_audit_source"]==row["audit"]'],
+ ['all_endpoint_checker_binding','assert expected["endpoints"]==row["endpoints"] and expected["official_checker"]==identity'],
+ ['zero_original_reproof','assert expected["accepted_dependency_rebuilds"]==expected["accepted_dependency_replays"]==0'],
+ ['source_authentication','match(source_path.read_bytes(),expected["source"],module+" completed source")'],
+ ['object_authentication','match(object_path.read_bytes(),expected["object"],module+" completed same object")'],
+ ['audit_source_authentication','match(audit_source.read_bytes(),row["audit"],module+" completed full audit")'],
+ ['audit_object_authentication','match(audit_object.read_bytes(),expected["audit_object"],module+" completed audit object")'],
+ ['six_stage_files_exact','assert set(expected["actual_stage_receipts"])==expected_files'],
+ ['original_stage_bytes','match(path.read_bytes(),pin,module+" completed original stage "+filename)'],
+ ['three_stages_passed','assert stage["status"]=="passed" and stage["returncode"]==0'],
+ ['no_timeout_or_launch_error','assert stage.get("timeout",False) is False and "launch_error" not in stage'],
+ ['unchanged_checker','assert sha(executable.read_bytes())==identity["executable_sha256"]'],
+ ['quarantine_only_failed_pending','assert module not in original_modules and module not in completed'],
+ ['quarantine_exact_target_suffixes','for suffix in (".olean",".ilean",".trace")'],
+ ['quarantine_incomplete_receipt','candidates.append(("incomplete-acceptance.json",OUT/("acceptance-"+name+".json")))'],
+ ['failure_artifacts_append_only','"Failure artifacts are append-only"'],
+ ['skips_no_proof','"proof_stage_invocations":0,"object_presence_used_for_eligibility":False'],
+ ['independent_continuation','global_guard("after failed target "+module)\n            continue'],
+ ['fatal_global_failure','checkpoint("BLOCKED_GLOBAL_INTEGRITY")\n            raise'],
+ ['final_global_integrity','global_guard("final completed-target integrity")'],
+ ['partial_batch_fails','raise AssertionError("Incomplete target batch; complete individual acceptances and exact failure/skip evidence preserved")'],
+ ['all_requested_for_pass','if len(completed)!=len(TARGETS):'],
+ ['global_integrity_in_ledger','ledger["global_integrity_confirmed"]="global_failure" not in ledger']
+ ];
+ for(const [name,s]of required)ck(name,v.includes(s));
+ const guard=v.slice(v.indexOf("    def global_guard("),v.indexOf('    checkpoint("RUNNING")\n    for row'));
+ ck("global_guard_all_previous_acceptances",guard.includes("active_tree_unchanged();check_dependencies()")&&guard.includes("receipts={module:ensure_completed(module) for module in completed}"));
+ const attempt=v.indexOf("        try:\n"+shifted),complete=v.indexOf("        completed[module]=accepted[-1]"),catchAt=v.indexOf("        except Exception as exc:",attempt);
+ ck("completion_only_after_all_three_stages",attempt>=0&&catchAt>attempt&&complete>catchAt&&v.indexOf('save("acceptance-"+name+".json",result);accepted.append(result)',attempt)<catchAt);
+ const skipStart=v.indexOf("        if missing:"),skipEnd=v.indexOf('        global_guard("before eligible target',skipStart),skip=v.slice(skipStart,skipEnd);
+ ck("skip_branch_has_no_stage_calls",skipStart>=0&&skipEnd>skipStart&&!skip.includes('run(')&&skip.endsWith("            continue\n"));
+ const failureStart=v.indexOf("        except Exception as exc:",attempt),failureEnd=v.indexOf("        assert accepted",failureStart),failure=v.slice(failureStart,failureEnd);
+ ck("diagnostics_before_quarantine",failure.indexOf('save("failure-"+name+".json",failure)')<failure.indexOf('failure["quarantined_outputs"]=preserve_partial_outputs(row)'));
+ ck("stage_logs_not_rewritten_by_failure",!failure.includes(".write_text(")&&!failure.includes(".write_bytes(")&&!failure.includes("unlink("));
+ ck("global_failure_disallows_admission",contract.admission.global_failure_positive_admission===false&&contract.admission.partial_original_reuse.includes("successful final global integrity"));
+ ck("native_not_claimed",contract.Python==="NOT_RUN"&&contract.Lean==="NOT_RUN"&&contract.native==="NOT_RUN");
+ const names=["A","B","C","D","E"],pairs=[];for(let i=1;i<5;i++)for(let j=0;j<i;j++)pairs.push([i,j]);
+ let caseCount=0,comparisonCount=0,batchPass=0;
+ for(let graph=0;graph<1024;graph++){
+   const imports=names.map(()=>[]),closure=Array(5).fill(0);pairs.forEach(([i,j],b)=>{if(graph&(1<<b))imports[i].push(j)});
+   for(let i=0;i<5;i++)for(const j of imports[i])closure[i]|=(1<<j)|closure[j];
+   for(let passMask=0;passMask<32;passMask++){
+     const accepted=new Set(),states=[];
+     for(let i=0;i<5;i++){if(imports[i].some(j=>!accepted.has(j)))states[i]="SKIPPED";else if(passMask&(1<<i)){accepted.add(i);states[i]="ACCEPTED"}else states[i]="FAILED";}
+     for(let i=0;i<5;i++){const eligible=(closure[i]&passMask)===closure[i],expected=!eligible?"SKIPPED":passMask&(1<<i)?"ACCEPTED":"FAILED";if(states[i]!==expected)throw Error("independent ancestor oracle");comparisonCount++;}
+     if((accepted.size===5)!==(passMask===31))throw Error("batch condition");if(accepted.size===5)batchPass++;caseCount++;
+   }
+ }
+ ck("independent_five_node_all_DAG_outcomes",caseCount===32768&&comparisonCount===163840&&batchPass===1024);
+ return {schema:"R94_C359_FUTURE_SCHEDULER_ROOT_INDEPENDENT_REVIEW_V1",reviewer:"root",status:"INDEPENDENT_SOURCE_CONTROL_REVIEW_PASS_NOT_NATIVE",input_pins:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),check_count:checks.length,all_checks_pass:true,checks,source_findings:{strict_compile_replay_audit_block:"Whole3274 bytes literal after one indentation shift; commands, caps, source/object pins, axiom policy, complete full-type audit and acceptance condition unchanged.",eligibility:"Only completed strict acceptance in the same commit/run/attempt; receipt, source, object, audit, all six original stage files and checker are authenticated.",failed_targets:"Original failure evidence is saved before quarantine. Only that pending target's incomplete outputs move out of the import overlay. Dependents are skipped; independent targets continue.",global_failure:"Fatal; no positive admission is permitted if ledger.global_failure exists or global_integrity_confirmed is false.",batch:"The original full-batch acceptance suffix is reached only after every requested target completed and final global integrity passed."},independent_abstract_model:{ordered_five_node_DAGs:1024,pass_failure_vectors:32,cases:caseCount,ancestor_oracle_comparisons:comparisonCount,passed_batches:batchPass,scope:"Fresh independent JavaScript eligibility oracle; does not execute Python or native proof processes."},required_future_intake:"For partial reuse require an ACCEPTED row, final global_integrity_confirmed=true, no global_failure, same source/run/attempt, all original strict stage records and unchanged import-postcheck. Individual acceptance-file existence alone is insufficient.",scope:"Generic future scheduler source only; each selected cohort still requires its own complete control/data/physical binding review. Frozen local5 and next12 are unchanged.",Python:"NOT_RUN",Lean:"NOT_RUN",native:"NOT_RUN",original_log_calls:0,accepted_proof_reexecutions:0,old_authority_program_reexecutions:0};
+}

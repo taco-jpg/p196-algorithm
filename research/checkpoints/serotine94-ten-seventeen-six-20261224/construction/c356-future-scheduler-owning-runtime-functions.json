@@ -1,0 +1,41 @@
+{
+  "schema": "R94_FUTURE_SCHEDULER_OWNING_FUNCTIONS_V1",
+  "author": "verification_route",
+  "source": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py",
+    "blob": "47e9eab429249aa7b66bebe66998fd43ad1d277c",
+    "bytes": 804722,
+    "sha256": "0152d384537d9993dbd31dd21e6c105c34b28482b44b52460f7f6587212d5f89"
+  },
+  "scope": "READ_ONLY_COMPLETE_FUNCTION_EXTRACTION_NO_EXECUTION",
+  "functions": {
+    "check_dependencies": {
+      "raw": "def check_dependencies():\n    intake=json.loads((OUT/\"selected-dependency-intake.json\").read_text())\n    assert intake[\"status\"]==\"EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE\"\n    for module,row in intake[\"module_bindings\"].items():\n        if row[\"acceptance_kind\"]==\"ORIGINAL_COMPILED_IMPORT_CACHE\":\n            assert row[\"original_accepted_key\"] is None and row[\"original_trace\"] is not None\n            assert row[\"original_compiled_cache_provenance\"][\"individual_official_replay_claim\"] is False\n        paths=[(SOURCES,\".lean\",\"source\"),(OBJECTS,\".olean\",\"object\")]\n        if row[\"original_trace\"] is not None: paths.append((OUT/\"original-trace-evidence\",\".trace\",\"original_trace\"))\n        else:\n            assert row[\"original_accepted_key\"] is None\n            if row[\"acceptance_kind\"]==\"LEGACY_ORIGINAL_ACCEPTED\":\n                assert row[\"original_raw_receipt\"] is None\n                binding=row[\"original_schema_binding\"]\n                assert binding[\"status\"]==\"passed\" and binding[\"acceptance_kind\"]==\"LEGACY_ORIGINAL_ACCEPTED\"\n                assert binding[\"module\"]==module and binding[\"original_record_matched\"] is True\n                assert binding[\"original_trace_key_retained\"] is True and binding[\"trace_restored\"] is False\n                assert binding[\"source_recompiled\"] is False and binding[\"object_replayed\"] is False\n            else:\n                assert row[\"original_raw_receipt\"] is not None\n            assert not module_path(OUT/\"original-trace-evidence\",module,\".trace\").exists()\n        for root,suffix,label in paths:\n            path=module_path(root,module,suffix);assert path.is_file() and not path.is_symlink()\n            match(path.read_bytes(),row[label],module+\" \"+label)\n    for target in MANIFEST[\"targets\"]:\n        path=OUT/(\"acceptance-\"+target[\"name\"]+\".json\")\n        if path.exists():\n            accepted=json.loads(path.read_text())\n            assert accepted[\"status\"]==\"passed\" and accepted[\"source_commit\"]==os.environ[\"GITHUB_SHA\"]\n            assert accepted[\"module\"]==target[\"module\"] and accepted[\"same_object_preserved\"] is True\n            match(module_path(SOURCES,target[\"module\"],\".lean\").read_bytes(),accepted[\"source\"],target[\"module\"]+\" prior target source\")\n            match(module_path(OBJECTS,target[\"module\"],\".olean\").read_bytes(),accepted[\"object\"],target[\"module\"]+\" prior target object\")\n    assert not any(OBJECTS.rglob(\"*.trace\")),\"No Lake trace may be synthesized in the isolated object overlay\"\n    return intake",
+      "bytes": 2514,
+      "sha256": "e752fcddad62a8dcc4eb7e3f16210257a0a10c61e063e34441fc10608925f3e0"
+    },
+    "run": {
+      "raw": "def run(name,cmd,cwd=ROOT,timeout=1200,environment=None):\n    def limits():\n        resource.setrlimit(resource.RLIMIT_AS,(8*1024**3,)*2)\n        resource.setrlimit(resource.RLIMIT_STACK,(64*1024**2,)*2)\n        resource.setrlimit(resource.RLIMIT_CPU,(1200,)*2)\n        resource.setrlimit(resource.RLIMIT_CORE,(0,0))\n        os.sched_setaffinity(0,{min(os.sched_getaffinity(0))})\n    rec={\"command\":cmd,\"cwd\":str(cwd),\"status\":\"running\",\"started_at\":time.time(),\n         \"cpu_affinity\":[min(os.sched_getaffinity(0))],\"wall_seconds_limit\":timeout,\n         \"address_space_bytes\":8*1024**3,\"stack_bytes\":64*1024**2}\n    if environment is not None: rec[\"lean_path\"]=environment.get(\"LEAN_PATH\")\n    save(name+\".json\",rec);t=time.monotonic();log=OUT/(name+\".log\")\n    try:\n        with log.open(\"wb\") as stream:\n            p=subprocess.Popen(cmd,cwd=cwd,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True,preexec_fn=limits,env=environment)\n            rec[\"pid\"]=p.pid;save(name+\".json\",rec)\n            try: rec[\"returncode\"]=p.wait(timeout=timeout)\n            except subprocess.TimeoutExpired:\n                os.killpg(p.pid,signal.SIGKILL);p.wait();rec.update(returncode=124,timeout=True)\n    except Exception as exc:\n        rec[\"launch_error\"]=type(exc).__name__;raise\n    finally:\n        rec[\"elapsed_seconds\"]=time.monotonic()-t\n        rec[\"status\"]=\"passed\" if rec.get(\"returncode\")==0 else \"failed\"\n        if log.exists(): rec.update(log_sha256=sha(log.read_bytes()),log_bytes=log.stat().st_size)\n        save(name+\".json\",rec);print(json.dumps({\"stage\":name,**rec}),flush=True)\n        if log.exists(): print(log.read_text(errors=\"replace\"),flush=True)\n    assert rec[\"returncode\"]==0,name+\" failed; actual output preserved\"\n    return log.read_text(errors=\"replace\")",
+      "bytes": 1791,
+      "sha256": "1bfda10d009fc86cccccfbaff6294c3b09759d50e83c37e4a9a17de89d5392f0"
+    },
+    "audit_axioms": {
+      "raw": "def audit_axioms(log,expected):\n    text=log.replace(\"\\n \",\" \");observed={}\n    for endpoint in expected:\n        pattern=re.escape(\"'\"+endpoint+\"'\")+r\" (?:depends on axioms: \\[([^\\]]*)\\]|does not depend on any axioms)\"\n        matches=list(re.finditer(pattern,text));assert len(matches)==1,endpoint\n        axioms=[x.strip() for x in (matches[0].group(1) or \"\").split(\",\") if x.strip()]\n        assert set(axioms)<=ALLOWED,(endpoint,axioms);observed[endpoint]=axioms\n    names=re.findall(r\"^'(.+)' (?:depends on axioms:|does not depend on any axioms)\",text,re.M)\n    assert len(names)==len(expected) and set(names)==set(expected)\n    return observed",
+      "bytes": 650,
+      "sha256": "546085f9c69cf76a27afffa7b3718694ee4540cd6e3e32b707af814f45e828b1"
+    },
+    "proof_environment": {
+      "raw": "def proof_environment():\n    environment=os.environ.copy()\n    checker_lib=ROOT/\"lean/.lake/lean4checker/.lake/build/lib/lean\"\n    environment[\"LEAN_PATH\"]=str(OBJECTS)+os.pathsep+str(checker_lib)\n    environment[\"LEAN_NUM_THREADS\"]=\"1\"\n    return environment",
+      "bytes": 259,
+      "sha256": "ffc10cf71747007db51e49b0fa02b0c4d6563b2ec9b290026ac86db0f83bb76c"
+    },
+    "save": {
+      "raw": "def save(name,value):\n    path=OUT/name;path.parent.mkdir(parents=True,exist_ok=True)\n    temporary=path.with_name(path.name+\".tmp\")\n    temporary.write_text(json.dumps(value,indent=2,sort_keys=True)+\"\\n\")\n    os.replace(temporary,path)",
+      "bytes": 236,
+      "sha256": "724a1d8a88c8de1bf5cadcf4bfda8ed6d4aad3552c1aa25f15502b896ae88008"
+    }
+  },
+  "Python": "NOT_RUN",
+  "proof_processes": 0,
+  "prior_program_reexecutions": 0
+}

@@ -1,0 +1,83 @@
+function check31291Repair(input,U){
+ const checks=[];function ck(id,pass,detail=null){checks.push({id,pass:!!pass,detail});if(!pass)throw new Error(id)}
+ for(const[k,b]of Object.entries(input)){
+  ck("input."+k+".bytes",U.bytes(b.raw)===b.pin.bytes);
+  ck("input."+k+".git",U.git(b.raw)===b.pin.blob);
+  ck("input."+k+".sha256",U.sha256(b.raw)===b.pin.sha256);
+ }
+ const old=input.old_source.raw,now=input.source.raw,audit=input.audit.raw,I=JSON.parse(input.inverse.raw),H=JSON.parse(input.prior_H.raw),R=JSON.parse(input.prior_receipt.raw),e=I.edit;
+ ck("inverse.schema",I.schema==="R94_C359_31291_MEASURED_CORE_CASE_SPLIT_R1_WHOLE_INVERSE_V1");
+ ck("inverse.old_source",U.eq(I.old_source,input.old_source.pin)&&I.old_source_text===old);
+ ck("inverse.new_source",U.eq(I.new_source,input.source.pin)&&I.new_source_text===now);
+ ck("inverse.audit",U.eq(I.unchanged_audit,input.audit.pin));
+ ck("inverse.console",U.eq(I.original_console,input.console.pin));
+ ck("inverse.unique_span",old.split(e.before).length===2);
+ ck("inverse.offset",old.slice(e.offset,e.offset+e.before.length)===e.before);
+ ck("inverse.forward",old.slice(0,e.offset)+e.after+old.slice(e.offset+e.before.length)===now);
+ ck("inverse.reverse",now.slice(0,e.offset)+e.before+now.slice(e.offset+e.after.length)===old);
+ ck("inverse.whole_claim",I.whole_inverse_exact===true);
+ const start="    by_contra small\n";
+ const selected="    by_cases small : 7 ≤ K\n    · exact small\n    · exfalso\n";
+ ck("repair.old_tactic_exact",e.before.startsWith(start));
+ ck("repair.new_core_split_exact",e.after.startsWith(selected));
+ const originalCases=e.before.slice(start.length),newCases=e.after.slice(selected.length);
+ ck("repair.cases_literal_mod_indentation",newCases.split("\n").map(l=>l?l.slice(2):l).join("\n")===originalCases);
+ ck("repair.three_cases_preserved",originalCases.includes("K = 4 ∨ K = 5 ∨ K = 6")&&originalCases.includes("rcases casesK with k4 | k5 | k6"));
+ ck("repair.old_negative_hypothesis",e.after.includes("by_cases small : 7 ≤ K")&&e.after.includes("· exfalso"));
+ ck("repair.no_added_import",(old.match(/^import .+$/gm)||[]).join("\n")===(now.match(/^import .+$/gm)||[]).join("\n"));
+ ck("repair.options_literal",U.eq(old.match(/^set_option .+$/gm),now.match(/^set_option .+$/gm)));
+ ck("repair.unavailable_tactic_removed",!/\bby_contra\b/.test(now));
+ ck("repair.core_by_cases_preexisting",old.includes("by_cases ng : carry (columnSum e K) K = 0"));
+ ck("repair.no_new_placeholder_or_option",!/\b(?:sorry|admit|axiom|native_decide|set_option|import)\b/.test(e.after));
+ const names=["physical_three_twelve_nine_one_growing","actual_three_twelve_nine_one_growing","supplied_fourteen_eight_eighteen_nine_three_older"];
+ const expected=[9,6,4],interfaces=[];
+ const norm=x=>x.trim().replace(/\s+/g," ");
+ const examples=[...audit.matchAll(/^example\b/gm)].map(m=>m.index);
+ ck("audit.three_examples",examples.length===3);
+ for(let i=0;i<3;i++){
+  const name=names[i],marker="theorem "+name;
+  const si=now.indexOf(marker),oe=old.indexOf(" := by",old.indexOf(marker)),ne=now.indexOf(" := by",si);
+  const ot=old.slice(old.indexOf(marker)+marker.length,oe),nt=now.slice(si+marker.length,ne);
+  ck("public."+i+".type_literal",ot===nt);
+  const en=audit.indexOf(" :=",examples[i]),at=audit.slice(examples[i]+"example".length,en);
+  ck("public."+i+".full_imported_type",norm(at)===norm(nt));
+  const args=[...nt.matchAll(/\(([^():]+)\s*:/g)].flatMap(m=>m[1].trim().split(/\s+/));
+  ck("public."+i+".full_arity",args.length===expected[i]);
+  ck("public."+i+".ordered_call",audit.includes("  "+name+" "+args.join(" ")));
+  ck("public."+i+".axiom_query",audit.includes("#print axioms ThreeTwelveNineOneGrowingIncoming."+name));
+  interfaces.push({name,qualified_name:"ThreeTwelveNineOneGrowingIncoming."+name,full_type:nt,argument_order:args,arity:args.length});
+ }
+ const privatePrefix=old.indexOf("theorem physical_three_twelve_nine_one_growing");
+ ck("private_prefix.literal",old.slice(0,privatePrefix)===now.slice(0,now.indexOf("theorem physical_three_twelve_nine_one_growing")));
+ const actualMarker="theorem actual_three_twelve_nine_one_growing";
+ ck("later_actual_proofs.literal",old.slice(old.indexOf(actualMarker))===now.slice(now.indexOf(actualMarker)));
+ const errorLines=input.console.raw.split("\n").filter(l=>l.includes("ThreeTwelveNineOneGrowingIncoming.lean:")&&l.includes("error:"));
+ ck("diagnostic.exact_three",errorLines.length===3);
+ ck("diagnostic.primary175",errorLines.some(l=>l.includes(":175:5: error: unknown tactic")));
+ ck("diagnostic.secondary174",errorLines.some(l=>l.includes(":174:27: error: unsolved goals")));
+ ck("diagnostic.secondary118",errorLines.some(l=>l.includes(":118:45: error: unsolved goals")));
+ ck("diagnostic.log_identity",input.console.raw.includes('"log_sha256": "c13efd9180e0ce08ebc9de1a3cfb78bf25e4775d9dd273cd07f01ab43c4c472d"')&&input.console.raw.includes('"log_bytes": 2971'));
+ ck("prior.source_join",U.eq(H.reviewed_source,input.old_source.pin)&&U.eq(R.reviewed_source,input.old_source.pin));
+ ck("prior.audit_join",U.eq(H.reviewed_audit,input.audit.pin)&&U.eq(R.reviewed_audit,input.audit.pin));
+ ck("prior.receipt_pointer",U.eq(H.artifacts.receipt,input.prior_receipt.pin));
+ ck("prior.source_review_positive",H.all_checks_pass===true&&H.check_count===285&&R.all_checks_pass===true&&R.check_count===285);
+ return {
+  schema:"R94_C359_31291_CORE_CASE_SPLIT_R1_AUTHOR_DELTA_CHECK_V1",
+  author:"proof_inventory",source_author:"proof_inventory",
+  independent_review:false,status:"SOURCE_REPAIR_AUTHOR_CHECK_PASS_NATIVE_PENDING",
+  all_checks_pass:checks.every(x=>x.pass),check_count:checks.length,complete_checks:checks,
+  selected_source:input.source.pin,unchanged_audit:input.audit.pin,whole_inverse:input.inverse.pin,
+  full_interfaces:interfaces,scope:{public_endpoints:3,explicit_inputs:19,arities:[9,6,4],changed_proof_blocks:1,changed_public_types:0,changed_audits:0,changed_imports:0,changed_options:0},
+  explanation:[
+   "The observed primary failure is unavailable tactic syntax at by_contra, not a demonstrated mathematical counterexample.",
+   "The replacement performs the decidable comparison7<=K. The true case returns its hypothesis. The false case switches to False and retains the original three reflection contradictions exactly modulo indentation.",
+   "The hypotheses, three candidate widths, source coefficients, carry correlations, width-seven parity boundary, public conclusions and later actual-history proofs are unchanged.",
+   "The prior Root285 source/context receipt is consumed as historical authority without reexecution. This author check does not confer independent repair or native acceptance."
+  ],
+  diagnostic:{console:input.console.pin,original_job:162854486554,original_run:52626691255,lines:errorLines,endpoint:"CLOSED_NOT_REQUESTED"},
+  previous_context:H.reviewed_context,previous_independent_source_peer:input.prior_H.pin,
+  input_pins:Object.fromEntries(Object.entries(input).map(([k,v])=>[k,v.pin])),
+  native:"NOT_RUN",accepted_proof_reexecutions:0,previous_checker_reexecutions:0,original_endpoint_calls:0,opaque_acquisitions:0,
+  subject_changes:[{kind:"measured_proof_tactic_repair",source:input.source.pin,conservation:input.inverse.pin}],blocking_findings:[]
+ };
+}

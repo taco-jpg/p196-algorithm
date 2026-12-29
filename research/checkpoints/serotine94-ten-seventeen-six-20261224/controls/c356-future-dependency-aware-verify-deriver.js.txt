@@ -1,0 +1,44 @@
+function deriveDependencyAwareFuture(reference,parts,owning,U){
+ const checks=[];function ck(name,value){checks.push({name,pass:!!value});if(!value)throw Error(name);}
+ for(const[k,b]of Object.entries({reference,...parts,owning})){ck(k+"_whole_identity",U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);}
+ const raw=reference.raw,start=raw.indexOf("def verify("),end=raw.indexOf("\ndef collect(",start);
+ ck("one_verify_function",start>=0&&end>start&&raw.indexOf("def verify(",start+1)===-1);
+ const old=raw.slice(start,end),forLine='    for row in MANIFEST["targets"]:\n',loopAt=old.indexOf(forLine);
+ const blockStart=loopAt+forLine.length,blockEnd=old.indexOf("    active_tree_unchanged();check_dependencies()\n",blockStart);
+ ck("strict_partition_markers",loopAt>0&&blockEnd>blockStart);
+ const head=old.slice(0,loopAt),block=old.slice(blockStart,blockEnd),suffix=old.slice(blockEnd);
+ ck("old_partition_exact",head+forLine+block+suffix===old);
+ ck("same_initializer",head.endsWith("    accepted=[]\n"));
+ ck("full_original_verify4970",U.bytes(old+"\n")===4970&&U.sha256(old+"\n")==="f036ab5d9a6964a0630c19bb147fbaf8fa065dd5c0c6d9d486f4875f933dbe90");
+ ck("strict_per_target3274",U.bytes(block)===3274&&U.sha256(block)==="c69e57175bd970ad778ce552aa480a383ee95f73506dcae3e85d2441c1dbb761");
+ ck("strict_for_block3310",U.bytes(forLine+block)===3310&&U.sha256(forLine+block)==="57eb567646f59dfd1fabed3f99ae82c394cfb71ffc4a162b9bd2e1d6e4724e10");
+ const shifted=block.split("\n").map((line,i,a)=>i===a.length-1&&line===""?"":"    "+line).join("\n");
+ const recovered=shifted.split("\n").map((line,i,a)=>i===a.length-1&&line===""?"":line.slice(4)).join("\n");
+ ck("per_target_exact_after_one_indent",recovered===block);
+ const final='    checkpoint("PASSED_ALL_TARGETS")\n';
+ const selected=head+parts.setup.raw+parts.driver.raw+shifted+parts.outcomes.raw+suffix+final;
+ const future=raw.slice(0,start)+selected+raw.slice(end);
+ ck("whole_wrapper_inverse",future.slice(0,start)+old+future.slice(start+selected.length)===raw);
+ ck("unchanged_wrapper_prefix",future.slice(0,start)===raw.slice(0,start));
+ ck("unchanged_wrapper_suffix",future.slice(start+selected.length)===raw.slice(end));
+ ck("same_complete_batch_receipt_suffix",selected.includes(suffix));
+ ck("one_unchanged_stage_block",selected.split(shifted).length===2);
+ ck("pending_imports_only",selected.includes('pending_imports[module]=[dep for dep in row["imports"] if dep in target_rows]'));
+ ck("topological_pending_imports",selected.includes('target_positions[dep]<target_positions[module]'));
+ ck("fresh_acceptance_only",selected.includes('"No inherited target acceptance"')&&selected.includes('"No inherited pending object"'));
+ ck("eligibility_uses_completed_records",selected.includes('missing=[dep for dep in pending_imports[module] if dep not in completed]')&&selected.includes('assert module in completed,"A bare or partial object cannot satisfy a pending import"'));
+ ck("same_attempt_receipt_required",selected.includes('expected["run_id"]==os.environ["GITHUB_RUN_ID"]')&&selected.includes('expected["attempt"]==os.environ["GITHUB_RUN_ATTEMPT"]'));
+ ck("full_stage_artifact_eligibility",selected.includes('assert set(expected["actual_stage_receipts"])==expected_files')&&selected.includes('stage["status"]=="passed" and stage["returncode"]==0'));
+ ck("quarantine_failed_object",selected.includes('failure["quarantined_outputs"]=preserve_partial_outputs(row)')&&selected.includes('module not in original_modules and module not in completed'));
+ ck("exact_failure_before_quarantine",selected.indexOf('save("failure-"+name+".json",failure)')<selected.indexOf('failure["quarantined_outputs"]=preserve_partial_outputs(row)'));
+ ck("skip_ledger_and_no_proof",selected.includes('"SKIPPED_PENDING_DEPENDENCY"')&&selected.includes('"proof_stage_invocations":0'));
+ ck("independent_continuation",selected.includes('global_guard("after failed target "+module)\n            continue'));
+ ck("global_integrity_is_fatal",selected.includes('checkpoint("BLOCKED_GLOBAL_INTEGRITY")\n            raise'));
+ ck("whole_batch_failure_preserved",selected.includes('if len(completed)!=len(TARGETS):')&&selected.includes('raise AssertionError("Incomplete target batch;'));
+ ck("old_acceptance_condition_retained",block.includes('save("acceptance-"+name+".json",result);accepted.append(result)')&&shifted.includes('save("acceptance-"+name+".json",result);accepted.append(result)'));
+ const api=JSON.parse(owning.raw);
+ ck("owning_core_exact",api.source.blob==="47e9eab429249aa7b66bebe66998fd43ad1d277c");
+ ck("same_existing_run_caps",api.functions.run.raw.includes("resource.RLIMIT_AS,(8*1024**3,)*2")&&api.functions.run.raw.includes("resource.RLIMIT_STACK,(64*1024**2,)*2")&&api.functions.run.raw.includes("timeout=1200")&&api.functions.run.raw.includes('assert rec["returncode"]==0'));
+ ck("old_dependency_checker_not_modified",api.functions.check_dependencies.sha256==="e752fcddad62a8dcc4eb7e3f16210257a0a10c61e063e34441fc10608925f3e0");
+ return {verify:selected,wrapper:future,conservation:{schema:"R94_FUTURE_DEPENDENCY_AWARE_VERIFY_CONSERVATION_V1",author:"verification_route",status:"FUTURE_ONLY_UNSELECTED_SOURCE_DERIVATION",reference:reference.pin,parts:Object.fromEntries(Object.entries(parts).map(([k,b])=>[k,b.pin])),owning_functions:owning.pin,complete_reference_verify:old,complete_selected_verify:selected,whole_reference_wrapper:raw,whole_wrapper_inverse_exact:true,wrapper_edit:{offset:start,before:old,after:selected},unchanged_prefix:{bytes:U.bytes(raw.slice(0,start)),sha256:U.sha256(raw.slice(0,start))},unchanged_suffix:{bytes:U.bytes(raw.slice(end)),sha256:U.sha256(raw.slice(end))},per_target_block:{original:block,selected_indented:shifted,original_bytes:3274,original_sha256:U.sha256(block),original_for_block_bytes:3310,original_for_block_sha256:U.sha256(forLine+block),normalization:"Remove exactly four leading spaces added to each original nonempty line; preserve every other byte and LF.",exact:true},unchanged_acceptance_receipt_block:suffix,all_checks_pass:true,check_count:checks.length,checks,original_compile_replay_audit_commands_unchanged:true,original_resource_caps_unchanged:true,source_audit_axiom_policy_unchanged:true,accepted_dependency_rebuilds:0,accepted_dependency_replays:0,current_frozen_gate_changes:0,Python:"NOT_RUN",Lean:"NOT_RUN",native:"NOT_RUN",ref_actions:0}};
+}

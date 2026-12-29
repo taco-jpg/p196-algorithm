@@ -1,0 +1,36 @@
+        except Exception as exc:
+            failure={"module":module,"name":name,"status":"FAILED",
+              "exception":type(exc).__name__,"message":str(exc),"traceback":traceback.format_exc(),
+              "eligible_pending_imports":list(pending_imports[module]),
+              "complete_acceptance_available_for_import":False,"stage_artifacts":{},
+              "quarantine_status":"PENDING"}
+            for stage in ("compile-","official-replay-","imported-type-audit-"):
+                for suffix in (".json",".log"):
+                    path=OUT/(stage+name+suffix)
+                    if path.is_file() and not path.is_symlink():
+                        failure["stage_artifacts"][path.name]=exact_file_pin(path)
+            states[module]=failure
+            save("failure-"+name+".json",failure);checkpoint("RUNNING")
+            failure["quarantined_outputs"]=preserve_partial_outputs(row)
+            failure["quarantine_status"]="COMPLETE"
+            save("failure-"+name+".json",failure);checkpoint("RUNNING")
+            print(json.dumps({"target_failure":failure}),flush=True)
+            global_guard("after failed target "+module)
+            continue
+        assert accepted and accepted[-1]["module"]==module
+        completed[module]=accepted[-1]
+        receipt_pin=ensure_completed(module)
+        states[module]={"module":module,"name":name,"status":"ACCEPTED",
+          "eligible_pending_imports":list(pending_imports[module]),
+          "acceptance_file":"acceptance-"+name+".json","acceptance_identity":receipt_pin,
+          "all_three_strict_stages_passed":True}
+        checkpoint("RUNNING")
+    global_guard("final completed-target integrity")
+    if len(completed)!=len(TARGETS):
+        checkpoint("FAILED_WITH_PARTIAL_ACCEPTANCE")
+        save("batch-incomplete.json",{"status":"failed","requested_targets":TARGETS,
+          "accepted_modules":ledger["accepted_modules"],"failed_modules":ledger["failed_modules"],
+          "skipped_modules":ledger["skipped_modules"],"scheduler_ledger":"dependency-scheduler.json",
+          "individual_complete_acceptances_preserved":True,"partial_objects_eligible":False})
+        raise AssertionError("Incomplete target batch; complete individual acceptances and exact failure/skip evidence preserved")
+    checkpoint("ALL_TARGETS_ACCEPTED_FINAL_BATCH_RECEIPT_PENDING")

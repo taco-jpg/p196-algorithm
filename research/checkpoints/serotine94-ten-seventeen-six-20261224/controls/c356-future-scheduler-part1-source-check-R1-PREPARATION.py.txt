@@ -1,0 +1,84 @@
+    import traceback
+    original_intake=check_dependencies()
+    original_modules=set(original_intake["selected_modules"])
+    target_rows={row["module"]:row for row in MANIFEST["targets"]}
+    target_positions={module:index for index,module in enumerate(TARGETS)}
+    assert len(target_rows)==len(TARGETS)==len(set(TARGETS))
+    assert list(target_rows)==TARGETS and original_modules.isdisjoint(target_rows)
+    pending_imports={}
+    for row in MANIFEST["targets"]:
+        module=row["module"]
+        pending_imports[module]=[dep for dep in row["imports"] if dep in target_rows]
+        assert all(target_positions[dep]<target_positions[module] for dep in pending_imports[module])
+        assert all(not dep.startswith("P196.") or dep in original_modules or dep in target_rows for dep in row["imports"])
+    assert not (OUT/"dependency-scheduler.json").exists(),"One fresh scheduler invocation per attempt"
+    assert not (OUT/"acceptance.json").exists()
+    for row in MANIFEST["targets"]:
+        assert not (OUT/("acceptance-"+row["name"]+".json")).exists(),"No inherited target acceptance"
+        assert not module_path(OBJECTS,row["module"],".olean").exists(),"No inherited pending object"
+    completed={};states={};attempt_order=[]
+    ledger={"schema":"R94_FUTURE_DEPENDENCY_AWARE_VERIFY_LEDGER_V1","status":"RUNNING",
+      "verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
+      "run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+      "requested_targets":TARGETS,"declared_pending_imports":pending_imports,
+      "selected_restored_originals":sorted(original_modules),"target_states":[],
+      "attempt_order":[],"accepted_modules":[],"failed_modules":[],"skipped_modules":[],
+      "eligibility":"Every declared pending import requires complete same-attempt acceptance from the unchanged target block.",
+      "partial_objects_are_eligible":False,"batch_success_requires_all_requested_targets":True,
+      "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,
+      "canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED"}
+
+    def checkpoint(status):
+        ledger["status"]=status
+        ledger["target_states"]=[states[module] for module in TARGETS if module in states]
+        ledger["attempt_order"]=list(attempt_order)
+        ledger["accepted_modules"]=[module for module in TARGETS if module in completed]
+        ledger["failed_modules"]=[module for module in TARGETS if states.get(module,{}).get("status")=="FAILED"]
+        ledger["skipped_modules"]=[module for module in TARGETS if states.get(module,{}).get("status")=="SKIPPED_PENDING_DEPENDENCY"]
+        ledger["unrun_modules"]=[module for module in TARGETS if states.get(module,{}).get("status")=="UNRUN_GLOBAL_INTEGRITY"]
+        ledger["accepted_endpoint_count"]=sum(len(target_rows[module]["endpoints"]) for module in completed)
+        ledger["accepted_full_explicit_inputs"]=sum(target_rows[module]["full_explicit_inputs"] for module in completed)
+        save("dependency-scheduler.json",ledger)
+
+    def exact_file_pin(path):
+        assert path.is_file() and not path.is_symlink(),str(path)
+        data=path.read_bytes()
+        return {"bytes":len(data),"sha256":sha(data)}
+
+    def ensure_completed(module):
+        assert module in completed,"A bare or partial object cannot satisfy a pending import"
+        expected=completed[module];row=target_rows[module]
+        receipt_path=OUT/("acceptance-"+row["name"]+".json")
+        assert receipt_path.is_file() and not receipt_path.is_symlink()
+        assert json.loads(receipt_path.read_text())==expected
+        assert expected["status"]=="passed" and expected["module"]==module
+        assert expected["source_commit"]==os.environ["GITHUB_SHA"]
+        assert expected["run_id"]==os.environ["GITHUB_RUN_ID"] and expected["attempt"]==os.environ["GITHUB_RUN_ATTEMPT"]
+        assert expected["same_object_preserved"] is True
+        assert expected["source"]==row["source"] and expected["imported_audit_source"]==row["audit"]
+        assert expected["endpoints"]==row["endpoints"] and expected["official_checker"]==identity
+        assert expected["accepted_dependency_rebuilds"]==expected["accepted_dependency_replays"]==0
+        source_path=module_path(SOURCES,module,".lean")
+        assert source_path.is_file() and not source_path.is_symlink()
+        match(source_path.read_bytes(),expected["source"],module+" completed source")
+        object_path=module_path(OBJECTS,module,".olean")
+        assert object_path.is_file() and not object_path.is_symlink()
+        match(object_path.read_bytes(),expected["object"],module+" completed same object")
+        audit_source=AUDITS/("Audit_"+row["name"]+".lean")
+        audit_object=AUDITS/("Audit_"+row["name"]+".olean")
+        assert audit_source.is_file() and not audit_source.is_symlink()
+        assert audit_object.is_file() and not audit_object.is_symlink()
+        match(audit_source.read_bytes(),row["audit"],module+" completed full audit")
+        match(audit_object.read_bytes(),expected["audit_object"],module+" completed audit object")
+        expected_files={stage+row["name"]+suffix for stage in ("compile-","official-replay-","imported-type-audit-") for suffix in (".json",".log")}
+        assert set(expected["actual_stage_receipts"])==expected_files
+        for filename,pin in expected["actual_stage_receipts"].items():
+            path=OUT/filename;assert path.is_file() and not path.is_symlink()
+            match(path.read_bytes(),pin,module+" completed original stage "+filename)
+            if filename.endswith(".json"):
+                stage=json.loads(path.read_text())
+                assert stage["status"]=="passed" and stage["returncode"]==0
+                assert stage.get("timeout",False) is False and "launch_error" not in stage
+        assert sha(executable.read_bytes())==identity["executable_sha256"]
+        return exact_file_pin(receipt_path)
+

@@ -1,0 +1,57 @@
+    def preserve_partial_outputs(row):
+        module=row["module"];name=row["name"]
+        assert relative(name).name==name
+        assert module not in original_modules and module not in completed
+        destination=OUT/"failed-target-artifacts"/name
+        destination.mkdir(parents=True,exist_ok=True)
+        candidates=[("target"+suffix,module_path(OBJECTS,module,suffix)) for suffix in (".olean",".ilean",".trace")]
+        candidates.extend(("audit"+suffix,AUDITS/("Audit_"+name+suffix)) for suffix in (".olean",".ilean",".trace"))
+        candidates.append(("incomplete-acceptance.json",OUT/("acceptance-"+name+".json")))
+        moved=[]
+        for label,path in candidates:
+            if not path.exists() and not path.is_symlink():continue
+            assert path.is_file() or path.is_symlink(),"Unexpected non-file target artifact"
+            dest=destination/label
+            assert not dest.exists() and not dest.is_symlink(),"Failure artifacts are append-only"
+            row_pin={"original_path":str(path.relative_to(OUT)),"quarantined_path":str(dest.relative_to(OUT)),
+              "eligible_for_import":False,"is_symlink":path.is_symlink()}
+            if path.is_file() and not path.is_symlink():row_pin.update(exact_file_pin(path))
+            path.rename(dest)
+            assert not path.exists() and not path.is_symlink()
+            moved.append(row_pin)
+        assert not module_path(OBJECTS,module,".olean").exists()
+        assert not (OUT/("acceptance-"+name+".json")).exists()
+        return moved
+
+    def global_guard(phase):
+        try:
+            active_tree_unchanged();check_dependencies()
+            for module in completed:ensure_completed(module)
+        except Exception as exc:
+            ledger["global_failure"]={"phase":phase,"exception":type(exc).__name__,
+              "message":str(exc),"traceback":traceback.format_exc()}
+            for module in TARGETS:
+                if module not in states:
+                    states[module]={"module":module,"status":"UNRUN_GLOBAL_INTEGRITY",
+                      "proof_stage_invocations":0,"reason":"Global source/object/evidence integrity failed."}
+            checkpoint("BLOCKED_GLOBAL_INTEGRITY")
+            raise
+
+    checkpoint("RUNNING")
+    for row in MANIFEST["targets"]:
+        module=row["module"];name=row["name"]
+        missing=[dep for dep in pending_imports[module] if dep not in completed]
+        if missing:
+            states[module]={"module":module,"name":name,"status":"SKIPPED_PENDING_DEPENDENCY",
+              "missing_complete_acceptance":missing,
+              "dependency_states":{dep:states[dep]["status"] for dep in missing},
+              "proof_stage_invocations":0,"object_presence_used_for_eligibility":False}
+            save("skip-"+name+".json",states[module]);checkpoint("RUNNING")
+            continue
+        global_guard("before eligible target "+module)
+        for dep in pending_imports[module]:ensure_completed(dep)
+        attempt_order.append(module)
+        states[module]={"module":module,"name":name,"status":"ATTEMPTING",
+          "eligible_pending_imports":list(pending_imports[module])}
+        checkpoint("RUNNING")
+        try:

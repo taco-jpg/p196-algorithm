@@ -1,0 +1,69 @@
+function futureSchedulerAbstractModel(selected,U){
+ const checks=[];function check(name,value,detail){checks.push({name,pass:!!value,...(detail===undefined?{}:{detail})});if(!value)throw Error(name);}
+ check("selected_source_identity",U.git(selected.raw)===selected.pin.blob&&U.sha256(selected.raw)===selected.pin.sha256&&U.bytes(selected.raw)===selected.pin.bytes);
+ check("source_eligibility_uses_complete_records",selected.raw.includes('missing=[dep for dep in pending_imports[module] if dep not in completed]'));
+ check("source_never_uses_object_presence_for_eligibility",selected.raw.includes('"object_presence_used_for_eligibility":False')&&selected.raw.includes('assert module in completed,"A bare or partial object cannot satisfy a pending import"'));
+ check("source_failure_quarantine_precedes_continuation",selected.raw.indexOf('failure["quarantined_outputs"]=preserve_partial_outputs(row)')<selected.raw.indexOf('global_guard("after failed target "+module)'));
+ const phases=["PASS","COMPILE_FAILURE","REPLAY_FAILURE","AUDIT_FAILURE"];
+ const phaseStage={PASS:3,COMPILE_FAILURE:1,REPLAY_FAILURE:2,AUDIT_FAILURE:3};
+ const pairs=[];for(let target=0;target<4;target++)for(let dependency=0;dependency<target;dependency++)pairs.push([target,dependency]);
+ function schedule(imports,outcomes,bareObjects){
+  const complete=new Set(),states=[],attemptOrder=[],stageLedger=[],quarantined=[];
+  for(let module=0;module<imports.length;module++){
+   const missing=imports[module].filter(dep=>!complete.has(dep));
+   if(missing.length){states.push({module,status:"SKIPPED_PENDING_DEPENDENCY",missing,proof_stage_invocations:0});continue;}
+   attemptOrder.push(module);
+   const outcome=outcomes[module],stages=phaseStage[outcome];
+   stageLedger.push({module,stages,outcome});
+   if(outcome==="PASS"){complete.add(module);states.push({module,status:"ACCEPTED",proof_stage_invocations:3});}
+   else {bareObjects.add(module);quarantined.push(module);bareObjects.delete(module);states.push({module,status:"FAILED",phase:outcome,proof_stage_invocations:stages});}
+  }
+  return {states,attemptOrder,stageLedger,quarantined,accepted:[...complete],batchPassed:complete.size===imports.length};
+ }
+ function ancestors(imports,module,seen=new Set()){for(const dep of imports[module])if(!seen.has(dep)){seen.add(dep);ancestors(imports,dep,seen);}return seen;}
+ const statistics={dag_count:64,outcome_vectors_per_dag:256,cases:0,target_states:0,accepted:0,failed:0,skipped:0,stage_invocations:0,bare_object_masks_per_case:16,bare_object_noninterference_comparisons:0,dependency_oracle_comparisons:0,batch_condition_comparisons:0};
+ const digests=[],perDag=[];
+ for(let dag=0;dag<64;dag++){
+  const imports=Array.from({length:4},()=>[]);
+  pairs.forEach(([target,dependency],bit)=>{if(dag&(1<<bit))imports[target].push(dependency);});
+  const closure=imports.map((_,module)=>[...ancestors(imports,module)]);
+  const totals={dag,imports,accepted:0,failed:0,skipped:0,passed_batches:0};
+  for(let vector=0;vector<256;vector++){
+   let v=vector;const outcomes=[];for(let module=0;module<4;module++){outcomes.push(phases[v%4]);v=Math.floor(v/4);}
+   const actual=schedule(imports,outcomes,new Set());
+   for(let module=0;module<4;module++){
+    const eligible=closure[module].every(dep=>outcomes[dep]==="PASS");
+    const expected=!eligible?"SKIPPED_PENDING_DEPENDENCY":outcomes[module]==="PASS"?"ACCEPTED":"FAILED";
+    if(actual.states[module].status!==expected)throw Error("transitive ancestor oracle "+dag+"/"+vector+"/"+module);
+    if(actual.states[module].proof_stage_invocations!==(!eligible?0:phaseStage[outcomes[module]]))throw Error("exact stage prefix "+dag+"/"+vector+"/"+module);
+    statistics.dependency_oracle_comparisons+=2;statistics.target_states++;
+    const label=expected==="ACCEPTED"?"accepted":expected==="FAILED"?"failed":"skipped";
+    statistics[label]++;totals[label]++;statistics.stage_invocations+=actual.states[module].proof_stage_invocations;
+   }
+   if(actual.batchPassed!==outcomes.every(x=>x==="PASS"))throw Error("whole batch condition "+dag+"/"+vector);
+   statistics.batch_condition_comparisons++;
+   if(actual.batchPassed)totals.passed_batches++;
+   for(let mask=0;mask<16;mask++){
+    const objects=new Set(Array.from({length:4},(_,module)=>module).filter(module=>mask&(1<<module)));
+    const injected=schedule(imports,outcomes,objects);
+    if(JSON.stringify(injected.states)!==JSON.stringify(actual.states)||JSON.stringify(injected.accepted)!==JSON.stringify(actual.accepted))throw Error("bare object affected eligibility "+dag+"/"+vector+"/"+mask);
+    statistics.bare_object_noninterference_comparisons++;
+   }
+   digests.push([dag,vector,actual.states.map(r=>r.status==="ACCEPTED"?"A":r.status==="FAILED"?"F":"S").join(""),actual.stageLedger.map(r=>r.stages).join(""),actual.batchPassed?1:0].join(":"));
+   statistics.cases++;
+  }
+  perDag.push(totals);
+ }
+ check("all_16384_ordered_DAG_outcome_cases_pass",statistics.cases===16384&&statistics.target_states===65536);
+ check("all_262144_bare_object_masks_do_not_confer_eligibility",statistics.bare_object_noninterference_comparisons===262144);
+ check("all_targets_match_independent_transitive_ancestor_oracle",statistics.dependency_oracle_comparisons===131072);
+ check("batch_pass_iff_every_requested_target_completes_all_stages",statistics.batch_condition_comparisons===16384&&perDag.every(r=>r.passed_batches===1));
+ const sampleImports=[[],[0],[],[2],[0,2],[3]];
+ const sampleOutcomes=["COMPILE_FAILURE","PASS","PASS","PASS","PASS","REPLAY_FAILURE"];
+ const sample=schedule(sampleImports,sampleOutcomes,new Set([0,1,4,5]));
+ check("sample_continues_independent_targets",JSON.stringify(sample.accepted)==="[2,3]");
+ check("sample_skips_both_dependent_targets",sample.states[1].status==="SKIPPED_PENDING_DEPENDENCY"&&sample.states[4].status==="SKIPPED_PENDING_DEPENDENCY");
+ check("sample_preserves_each_failure_phase",sample.states[0].phase==="COMPILE_FAILURE"&&sample.states[5].phase==="REPLAY_FAILURE");
+ check("sample_incomplete_batch_still_fails",sample.batchPassed===false);
+ return {schema:"R94_FUTURE_DEPENDENCY_AWARE_SCHEDULER_ABSTRACT_MODEL_V1",author:"verification_route",status:"ABSTRACT_MODEL_PASS_NOT_PYTHON_EXECUTION",selected_verify:selected.pin,all_checks_pass:true,check_count:checks.length,checks,statistics,case_digest_sha256:U.sha256(digests.join("\n")+"\n"),per_dag:perDag,sample:{imports:sampleImports,outcomes:sampleOutcomes,result:sample},scope:"Pure JavaScript abstract control model. Independent closed-form oracle uses transitive ancestors. This does not execute the Python verifier, Lean, the official checker, source proofs, archive decoding, or old authority programs.",Python:"NOT_RUN",Lean:"NOT_RUN",native:"NOT_RUN",accepted_proof_reexecutions:0,old_authority_program_reexecutions:0,current_gate_changes:0};
+}
