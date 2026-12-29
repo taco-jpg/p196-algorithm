@@ -1,0 +1,111 @@
+import StableTailEquivalence
+namespace Fusion196.EightStableTailCriterion
+open Fusion196.StableTailCycle
+open Fusion196.StableTailEquivalence (prescribed_return_iff)
+open Fusion196.EightAlternatingLeft (paths3 actual_paths3)
+open Fusion196.EightAlternatingConstraint (actual_reanchor rows_lookup anchor_width_four)
+open Fusion196.OpposedOuterFusion (Left LeftCondition clock)
+open Fusion196.OpposedFusionClockBudget (clockAt)
+open Fusion196.OpposedFusionCharge (growthStock)
+open Fusion196.OpposedT8Scalar (alt01 clockPath clockPath_sum clockPath_length)
+open Fusion196.LiteralNormalizedLeft
+open Fusion196.TenPrefixTrajectories (rows)
+open Fusion196.TenPrefixLift (capPrefix)
+set_option autoImplicit false
+set_option Elab.async false
+
+def alternating (j : Nat) : Nat := j%2
+
+private theorem clockLookup (q : Left) (j n k : Nat) (hk : k<n) :
+    (clockPath q j n)[k]?=some (clockAt q (j+k)) := by
+  induction n generalizing j k with
+  | zero => omega
+  | succ n ih =>
+    cases k with
+    | zero => simp [clockPath]
+    | succ k =>
+      simp only [clockPath,List.getElem?_cons_succ]
+      rw [ih (j+1) k (by omega)]
+      congr 2
+      omega
+
+private theorem lookup01 : ∀ i : Fin 8,alt01[i.val]?=some (alternating i.val) := by decide +kernel
+
+theorem alt_clock_iff (q : Left) :
+    clockPath q 0 8=alt01 ↔ (∀ j<8,clock (leftAt q j)=alternating j) := by
+  constructor
+  · intro h j hj
+    have he := clockLookup q 0 8 j hj
+    rw [h,Nat.zero_add,lookup01 ⟨j,hj⟩] at he
+    exact (Option.some.inj he).symm
+  · intro h
+    apply List.ext_getElem
+    · rw [clockPath_length];decide
+    · intro i hi hj
+      have hi' : i<8 := by rwa [clockPath_length] at hi
+      have ha := clockLookup q 0 8 i hi'
+      have hb := lookup01 ⟨i,hi'⟩
+      rw [List.getElem?_eq_getElem hi,Nat.zero_add] at ha
+      rw [List.getElem?_eq_getElem hj] at hb
+      apply Option.some.inj
+      rw [ha,hb]
+      exact congrArg Option.some (h i hi')
+
+/-- Exact feasibility equivalence, not a positive existence claim.
+The original two phases are handled by one actual cyclic reanchor.
+No width bound on the remaining stable-tail path is imposed. -/
+theorem T8_G4_tail_iff :
+    (∃ q : Left,LeftCondition q 8∧growthStock q 8=4) ↔
+      ∃ n : Nat,∃ p : Nat→List Nat,∃ x : Nat→Nat,TailPath 8 n p x alternating := by
+  constructor
+  · rintro ⟨q,h,hG⟩
+    obtain ⟨t,ht,ha,hc,_⟩ := actual_reanchor q h hG
+    obtain ⟨n,p,x,hpath,_⟩ := (prescribed_return_iff (leftAt q t) 8 alternating).mp
+      ⟨ha,(alt_clock_iff _).mp hc⟩
+    exact ⟨n,p,x,hpath⟩
+  · rintro ⟨n,p,x,hpath⟩
+    let q := trimState (x 0) (p 0)
+    obtain ⟨h,_,hc⟩ := terminal_return 8 n p x alternating hpath
+    have he := (alt_clock_iff q).mpr hc
+    have hg := clockPath_sum q 8
+    rw [he] at hg
+    exact ⟨q,h,hg.symm⟩
+
+theorem all_primitive :
+    paths3.all (fun p=>(List.range 7).all (fun i=>decide (p[i+1]?≠p[0]?)))=true := by decide +kernel
+
+theorem T8_tail_minimal (n : Nat) (p : Nat→List Nat) (x : Nat→Nat)
+    (h : TailPath 8 n p x alternating) :
+    ∀ j,0<j→j<8→p j≠p 0∨x j≠x 0 := by
+  let q := trimState (x 0) (p 0)
+  obtain ⟨hq,ht,hc⟩ := terminal_return 8 n p x alternating h
+  have hp := actual_paths3 q hq ((alt_clock_iff q).mpr hc)
+  intro j hj hj'
+  have hm := List.all_eq_true.mp all_primitive _ hp
+  have hh := decide_eq_true_eq.mp (List.all_eq_true.mp hm (j-1) (List.mem_range.mpr (by omega)))
+  rw [show j-1+1=j by omega,
+      rows_lookup q 3 0 9 j (by omega),rows_lookup q 3 0 9 0 (by omega)] at hh
+  simp only [Nat.zero_add] at hh
+  by_cases he : p j=p 0
+  · right
+    intro hx
+    have hr := (terminal_return_iff 8 n p x alternating h j (by omega)).mpr ⟨he,hx⟩
+    change leftAt q j=q at hr
+    rw [hr] at hh
+    exact hh rfl
+  · exact Or.inl he
+
+theorem T8_tail_width (n : Nat) (p : Nat→List Nat) (x : Nat→Nat)
+    (h : TailPath 8 n p x alternating) : 6≤n+1 := by
+  let q := trimState (x 0) (p 0)
+  obtain ⟨hq,_,hc⟩ := terminal_return 8 n p x alternating h
+  have hw := anchor_width_four q hq ((alt_clock_iff q).mpr hc)
+  obtain ⟨_,_,hn,ht⟩ := h.2.2.2.1 0 (by omega)
+  have hb := two_tail_width _ _ _ hn ht
+  change q.1.length+1≤n at hb
+  omega
+
+#print axioms T8_G4_tail_iff
+#print axioms T8_tail_minimal
+#print axioms T8_tail_width
+end Fusion196.EightStableTailCriterion

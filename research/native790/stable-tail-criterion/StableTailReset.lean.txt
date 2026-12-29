@@ -1,0 +1,84 @@
+import EightAlternatingConstraint
+namespace Fusion196.StableTailReset
+open Fusion196.TenPrefixLift (trial digits outputs capPrefix capPrefix_step)
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem reverse_digits (p : List Nat) (x b : Nat) :
+    digits b (p++[x]).reverse =
+      ((digits ((x+b)/10) p.reverse).1,((x+b)%10)::(digits ((x+b)/10) p.reverse).2) := by
+  simp [List.reverse_append,digits]
+
+/-- A trailing stable symbol resets the directionally shared reverse
+carry, independently of the one supplied boundary carry bit. Two
+trials on the same padded prefix have the same overflow and agree
+on every OUTPUT cell except possibly the last sampled cell. -/
+theorem stable_tail_reset (p u v : List Nat) (x b c g k : Nat)
+    (hx : x=6∨x=12) (hb : b≤1) (hc : c≤1)
+    (hu : trial g b (p++[x])=some u) (hv : trial k c (p++[x])=some v) :
+    g=k ∧ u.take p.length=v.take p.length := by
+  have hcarry : (x+b)/10=(x+c)/10 := by rcases hx with rfl|rfl <;> omega
+  unfold trial at hu hv
+  rw [reverse_digits] at hu hv
+  rw [←hcarry] at hv
+  simp only at hu hv
+  split at hu
+  case isFalse => contradiction
+  case isTrue hg =>
+    split at hv
+    case isFalse => contradiction
+    case isTrue hk =>
+      have hgk : g=k := hg.symm.trans hk
+      rw [←hgk] at hv
+      have hu' := Option.some.inj hu
+      have hv' := Option.some.inj hv
+      subst u
+      subst v
+      refine ⟨hgk,?_⟩
+      apply List.ext_getElem
+      · simp
+      · intro i hi hj
+        have hi' : i<p.length := by simp only [List.length_take,List.length_ofFn,List.length_append,List.length_cons,List.length_nil] at hi;omega
+        simp only [List.length_append,List.length_cons,List.length_nil,List.getElem_take,List.getElem_ofFn]
+        by_cases hzero : g=0
+        · simp only [hzero,if_true]
+          have hidx : p.length+1-1-i=(p.length-1-i)+1 := by omega
+          -- flat sees a reverse digit at least one position after the discarded tail digit
+          rw [show p.length+1-1-i=(p.length-1-i)+1 by omega]
+          simp only [List.getElem?_cons_succ]
+        · simp only [hzero,if_false]
+          by_cases hi0 : i=0
+          · simp [hi0]
+          · simp only [hi0,if_false]
+            rw [show p.length+1-i=(p.length-i)+1 by omega]
+            simp only [List.getElem?_cons_succ]
+
+/-- Extract the actual shared reverse boundary carry from membership,
+rather than choosing a fresh independent bit at each column. -/
+theorem outputs_sound (g : Nat) (p u : List Nat) (hm : u∈outputs g p) :
+    ∃ b,b≤1∧trial g b p=some u := by
+  unfold outputs at hm
+  cases h0 : trial g 0 p with
+  | none =>
+    cases h1 : trial g 1 p with
+    | none => simp [h0,h1] at hm
+    | some v =>
+      simp only [h0,h1,List.mem_cons,List.not_mem_nil,or_false] at hm
+      exact ⟨1,by omega,hm ▸ h1⟩
+  | some v =>
+    cases h1 : trial g 1 p with
+    | none =>
+      simp only [h0,h1,List.mem_cons,List.not_mem_nil,or_false] at hm
+      exact ⟨0,by omega,hm ▸ h0⟩
+    | some w =>
+      by_cases he : v=w
+      · simp only [h0,h1,he,if_true,List.mem_cons,List.not_mem_nil,or_false] at hm
+        exact ⟨1,by omega,hm ▸ h1⟩
+      · simp only [h0,h1,he,if_false,List.mem_cons,List.not_mem_nil,or_false] at hm
+        rcases hm with hm|hm
+        · exact ⟨0,by omega,hm ▸ h0⟩
+        · exact ⟨1,by omega,hm ▸ h1⟩
+
+#print axioms stable_tail_reset
+#print axioms outputs_sound
+end Fusion196.StableTailReset

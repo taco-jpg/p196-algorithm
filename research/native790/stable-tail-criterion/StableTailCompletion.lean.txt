@@ -1,0 +1,94 @@
+import StableTailReset
+namespace Fusion196.StableTailCompletion
+open Fusion196.StableTailReset (stable_tail_reset outputs_sound)
+open Fusion196.TenPrefixLift (trial digits outputs capPrefix capPrefix_step capPrefix_extend)
+open Fusion196.PhysicalLanguage Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralDeterministicLimit (toggleSix)
+open Fusion196.LiteralStableNormalize (stripHead stripHead_unchanged stripHead_remainder stripHead_decomp)
+open Fusion196.LiteralNormalizedTrimLedger (left_trim_balance)
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample clock leftAbsorb)
+set_option autoImplicit false
+set_option Elab.async false
+
+def CanonicalLeft (q : Left) : Prop := q.1.reverse.head?≠some q.2
+
+def trimTail (x : Nat) (p : List Nat) : List Nat :=
+  (stripHead x p.reverse).2.reverse
+
+theorem trim_pad (p : List Nat) (x m : Nat) (hc : p.reverse.head?≠some x) :
+    trimTail x (p++List.replicate m x)=p := by
+  unfold trimTail
+  rw [List.reverse_append,List.reverse_replicate]
+  induction m with
+  | zero => simp [stripHead_unchanged x p.reverse hc]
+  | succ m ih =>
+    simp only [List.replicate_succ,List.cons_append,stripHead,if_true]
+    exact ih
+
+theorem prefix_form (q : Left) (n : Nat) (hn : q.1.length≤n) :
+    capPrefix q n=q.1++List.replicate (n-q.1.length) q.2 := by
+  unfold capPrefix
+  rw [List.take_append_eq_append_take,List.take_of_length_le hn,List.take_replicate,Nat.min_eq_left (by omega)]
+
+theorem trim_prefix (q : Left) (n : Nat) (hc : CanonicalLeft q) (hn : q.1.length≤n) :
+    trimTail q.2 (capPrefix q n)=q.1 := by
+  rw [prefix_form q n hn,trim_pad _ _ _ hc]
+
+/-- Sufficiently wide equal prefixes recover the exact literal
+canonical left state, not merely an equivalent numeric word. -/
+theorem canonical_prefix_inj (a b : Left) (n : Nat) (ha : CanonicalLeft a) (hb : CanonicalLeft b)
+    (wa : a.1.length≤n) (wb : b.1.length≤n) (hx : a.2=b.2)
+    (he : capPrefix a n=capPrefix b n) : a=b := by
+  apply Prod.ext
+  · rw [←trim_prefix a n ha wa,←trim_prefix b n hb wb,hx,he]
+  · exact hx
+
+theorem normLeft_canonical (q : Left) : CanonicalLeft (normLeftUpdate q) := by
+  unfold CanonicalLeft normLeftUpdate
+  simp only [List.reverse_reverse]
+  exact stripHead_remainder _ _
+
+theorem normLeft_width (q : Left) (hp : Physical ((leftSample q).word 1)) (hx : q.2=6∨q.2=12) :
+    (normLeftUpdate q).1.length≤q.1.length+1 := by
+  have h := left_trim_balance (leftSample q) hp hx
+  have he := congrArg Prod.fst (normAdvance_left_project (leftSample q) hp hx)
+  change (Fusion196.LiteralStableNormalize.normAdvance (leftSample q)).left=(normLeftUpdate q).1 at he
+  rw [he] at h
+  change (normLeftUpdate q).1.length+leftAbsorb q=q.1.length+1 at h
+  omega
+
+theorem padded_succ (q : Left) (n : Nat) (hn : q.1.length≤n) :
+    capPrefix q (n+1)=capPrefix q n++[q.2] := by
+  rw [prefix_form q (n+1) (by omega),prefix_form q n hn]
+  rw [show n+1-q.1.length=(n-q.1.length)+1 by omega]
+  rw [←List.replicate_append_replicate (n:=n-q.1.length) (m:=1)]
+  simp [List.append_assoc]
+
+theorem prefix_take_succ (q : Left) (n : Nat) :
+    (capPrefix q (n+1)).take n=capPrefix q n := by
+  obtain ⟨a,ha⟩ := capPrefix_extend q n
+  rw [ha]
+  have hz : (capPrefix q n).length=n:=Fusion196.TenPrefixLift.capPrefix_length _ _
+  simpa only [hz] using (List.take_left : (capPrefix q n++[a]).take (capPrefix q n).length=capPrefix q n)
+
+/-- Exact original one-step terminalization with a two-cell
+source margin and one-cell target margin. The supplied row
+transition is a correlated prefix trial, not arbitrary local carries. -/
+theorem terminal_step (q r : Left) (n g : Nat)
+    (hp : Physical ((leftSample q).word 1)) (hx : q.2=6∨q.2=12)
+    (hr : CanonicalLeft r) (hphase : r.2=toggleSix q.2)
+    (wq : q.1.length+1≤n) (wr : r.1.length≤n)
+    (hm : capPrefix r (n+1)∈outputs g (capPrefix q (n+1))) :
+    g=clock q ∧ normLeftUpdate q=r := by
+  obtain ⟨b,hb,hu⟩ := outputs_sound _ _ _ hm
+  obtain ⟨c,hc,hv⟩ := capPrefix_step q hp hx (n+1)
+  rw [padded_succ q n (by omega)] at hu hv
+  obtain ⟨he,ht⟩ := stable_tail_reset (capPrefix q n) _ _ q.2 b c g (clock q) hx hb hc hu hv
+  rw [Fusion196.TenPrefixLift.capPrefix_length,prefix_take_succ,prefix_take_succ] at ht
+  have hwidth : (normLeftUpdate q).1.length≤n := by have h:=normLeft_width q hp hx;omega
+  have hx' : (normLeftUpdate q).2=r.2 := hphase.symm
+  exact ⟨he,canonical_prefix_inj _ _ n (normLeft_canonical q) hr hwidth wr hx' ht.symm⟩
+
+#print axioms terminal_step
+#print axioms canonical_prefix_inj
+end Fusion196.StableTailCompletion

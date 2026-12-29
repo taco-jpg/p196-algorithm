@@ -1,0 +1,109 @@
+import StableTailCycle
+namespace Fusion196.StableTailEquivalence
+open Fusion196.StableTailCycle
+open Fusion196.StableTailCompletion
+open Fusion196.TenPrefixLift (capPrefix capPrefix_step outputs outputs_complete prefix_take)
+open Fusion196.PhysicalLanguage Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralDeterministicLimit (toggleSix)
+open Fusion196.LiteralGrowthReject (band_legal_one)
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample clock)
+open Fusion196.OpposedFusionCharge (left_trace_physical)
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem return_canonical (q : Left) (T : Nat) (h : LeftCondition q T) : CanonicalLeft q := by
+  cases T with
+  | zero => have ht:=h.1;omega
+  | succ T =>
+    rw [←h.2.2.2]
+    exact normLeft_canonical (leftAt q T)
+
+theorem left_width_trace (q : Left)
+    (hp : Physical ((leftSample q).word 1)) (hx : q.2=6∨q.2=12) (j : Nat) :
+    (leftAt q j).1.length≤q.1.length+j := by
+  induction j with
+  | zero => simp [leftAt]
+  | succ j ih =>
+    obtain ⟨hphys,hphase⟩ := left_trace_physical q hp hx j
+    have hm := normLeft_width (leftAt q j) hphys hphase
+    change (normLeftUpdate (leftAt q j)).1.length≤q.1.length+(j+1)
+    omega
+
+private theorem prefix_valid_take (p : List Nat) (n : Nat) (hp : PrefixValid p) : PrefixValid (p.take n) := by
+  cases n with
+  | zero => trivial
+  | succ n =>
+    cases p with
+    | nil => trivial
+    | cons a as =>
+      change 0<a∧a≤18∧(∀ z∈as,z≤18) at hp
+      exact ⟨hp.1,hp.2.1,fun z hz=>hp.2.2 z (List.mem_of_mem_take hz)⟩
+
+theorem prefix_valid_physical (q : Left) (hp : Physical ((leftSample q).word 1)) (n : Nat) :
+    PrefixValid (capPrefix q n) := by
+  let C := leftSample q
+  have hh := (band_legal_one C.left C.symbol C.right (n+1) (by omega) hp).1
+  have he := prefix_take C (n+1) n (by omega)
+  change ((C.word (n+1)).pairs.take n)=capPrefix q n at he
+  rw [←he]
+  exact prefix_valid_take _ _ hh.1
+
+theorem padded_two (q : Left) (n : Nat) (hn : q.1.length+1≤n) :
+    ∃ b,capPrefix q (n+1)=b++[q.2,q.2] := by
+  refine ⟨q.1++List.replicate (n-1-q.1.length) q.2,?_⟩
+  rw [prefix_form q (n+1) (by omega)]
+  rw [show n+1-q.1.length=(n-1-q.1.length)+2 by omega,
+    ←List.replicate_append_replicate]
+  simp [List.append_assoc]
+
+/-- Every original legal returning cap gives a finite correlated
+trajectory with two stable cells retained at the end of every row.
+The common width is explicit, not an existential infinite limit. -/
+theorem return_tail_path (q : Left) (T : Nat) (h : LeftCondition q T) :
+    TailPath T (q.1.length+T+1)
+      (fun j=>capPrefix (leftAt q j) (q.1.length+T+2))
+      (fun j=>(leftAt q j).2) (fun j=>clock (leftAt q j)) := by
+  refine ⟨h.1,?_,?_,?_,?_⟩
+  · change capPrefix (leftAt q T) _=capPrefix q _
+    rw [h.2.2.2]
+  · change (leftAt q T).2=q.2
+    rw [h.2.2.2]
+  · intro j hj
+    obtain ⟨hp,hx⟩ := left_trace_physical q h.2.1 h.2.2.1 j
+    have hw := left_width_trace q h.2.1 h.2.2.1 j
+    exact ⟨hx,prefix_valid_physical _ hp _,Fusion196.TenPrefixLift.capPrefix_length _ _,
+      padded_two _ _ (by omega)⟩
+  · intro j hj
+    obtain ⟨hp,hx⟩ := left_trace_physical q h.2.1 h.2.2.1 j
+    obtain ⟨b,hb,ht⟩ := capPrefix_step (leftAt q j) hp hx (q.1.length+T+2)
+    exact ⟨rfl,outputs_complete _ _ _ _ hb ht⟩
+
+/-- Sound and complete finite stable-tail terminalization of a
+prescribed ORIGINAL clock trace. The materialized initial cap is
+literal; no different cap or hidden phase is substituted. -/
+theorem prescribed_return_iff (q : Left) (T : Nat) (g : Nat→Nat) :
+    (LeftCondition q T ∧ (∀ j<T,clock (leftAt q j)=g j)) ↔
+      ∃ n : Nat,∃ p : Nat→List Nat,∃ x : Nat→Nat,
+        TailPath T n p x g ∧ trimState (x 0) (p 0)=q := by
+  constructor
+  · rintro ⟨h,hclock⟩
+    let n := q.1.length+T+1
+    let p := fun j=>capPrefix (leftAt q j) (n+1)
+    let x := fun j=>(leftAt q j).2
+    have ht : TailPath T n p x (fun j=>clock (leftAt q j)) := return_tail_path q T h
+    refine ⟨n,p,x,⟨ht.1,ht.2.1,ht.2.2.1,ht.2.2.2.1,?_⟩,?_⟩
+    · intro j hj
+      rw [←hclock j hj]
+      exact ht.2.2.2.2 j hj
+    · change (trimTail q.2 (capPrefix q (n+1)),q.2)=q
+      rw [trim_prefix q (n+1) (return_canonical q T h) (by dsimp [n];omega)]
+  · rintro ⟨n,p,x,ht,hq⟩
+    obtain ⟨h,_,hc⟩ := terminal_return T n p x g ht
+    rw [hq] at h hc
+    exact ⟨h,hc⟩
+
+#print axioms return_canonical
+#print axioms left_width_trace
+#print axioms return_tail_path
+#print axioms prescribed_return_iff
+end Fusion196.StableTailEquivalence

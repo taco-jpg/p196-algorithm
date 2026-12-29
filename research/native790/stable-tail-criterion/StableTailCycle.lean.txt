@@ -1,0 +1,157 @@
+import StableTailCompletion
+namespace Fusion196.StableTailCycle
+open Fusion196.StableTailCompletion
+open Fusion196.TenPrefixLift (capPrefix capPrefix_step outputs outputs_complete)
+open Fusion196.PhysicalLanguage Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralDeterministicLimit (toggleSix)
+open Fusion196.LiteralStableNormalize (stripHead stripHead_remainder stripHead_decomp)
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample clock)
+open Fusion196.OpposedFusionCharge (left_trace_physical)
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding Agent104.DFASafety
+open Fusion196.UnaryExponentPeriod (bandFamily)
+set_option autoImplicit false
+set_option Elab.async false
+
+def trimState (x : Nat) (p : List Nat) : Left := (trimTail x p,x)
+
+def tailCount (x : Nat) (p : List Nat) : Nat := (stripHead x p.reverse).1
+
+theorem trim_state_canonical (x : Nat) (p : List Nat) : CanonicalLeft (trimState x p) := by
+  unfold CanonicalLeft trimState trimTail
+  simp only [List.reverse_reverse]
+  exact stripHead_remainder _ _
+
+theorem trim_state_decomp (x : Nat) (p : List Nat) :
+    p=(trimState x p).1++List.replicate (tailCount x p) x := by
+  have h := congrArg List.reverse (stripHead_decomp x p.reverse)
+  simpa [trimState,trimTail,tailCount,List.reverse_append] using h
+
+theorem trim_state_prefix (x : Nat) (p : List Nat) :
+    capPrefix (trimState x p) p.length=p := by
+  have he := trim_state_decomp x p
+  have hl := congrArg List.length he
+  simp only [List.length_append,List.length_replicate] at hl
+  rw [prefix_form _ _ (by omega)]
+  rw [show p.length-(trimState x p).1.length=tailCount x p by omega]
+  exact he.symm
+
+theorem two_tail_count (x : Nat) (b : List Nat) : 2≤tailCount x (b++[x,x]) := by
+  unfold tailCount
+  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,List.nil_append,List.cons_append,
+    stripHead,if_true]
+  omega
+
+theorem two_tail_width (x : Nat) (p : List Nat) (n : Nat)
+    (hn : p.length=n+1) (ht : ∃ b,p=b++[x,x]) : (trimState x p).1.length+1≤n := by
+  have he := congrArg List.length (trim_state_decomp x p)
+  simp only [List.length_append,List.length_replicate] at he
+  obtain ⟨b,hr⟩ := ht
+  have hcount : 2≤tailCount x p := hr ▸ two_tail_count x b
+  omega
+
+private theorem prefixValid_left (a b : List Nat) (h : PrefixValid (a++b)) : PrefixValid a := by
+  cases a with
+  | nil => trivial
+  | cons v vs =>
+    change 0<v∧v≤18∧∀ z∈vs++b,z≤18 at h
+    exact ⟨h.1,h.2.1,fun z hz=>h.2.2 z (List.mem_append.mpr (Or.inl hz))⟩
+
+private theorem prefixValid_take (p : List Nat) (n : Nat) (hp : PrefixValid p) : PrefixValid (p.take n) := by
+  apply prefixValid_left (p.take n) (p.drop n)
+  rwa [List.take_append_drop]
+
+theorem trim_state_physical (x : Nat) (p : List Nat) (n : Nat) (_hx : x=6∨x=12)
+    (hp : PrefixValid p) (hn : p.length=n+1) (ht : ∃ b,p=b++[x,x]) :
+    Physical ((leftSample (trimState x p)).word 1) := by
+  have he := trim_state_decomp x p
+  have hw := two_tail_width x p n hn ht
+  obtain ⟨b,hb⟩ := ht
+  have hcount : 2≤tailCount x p := hb ▸ two_tail_count x b
+  have hf : p=((trimState x p).1++[x])++List.replicate (tailCount x p-1) x := by
+    calc
+      p=(trimState x p).1++List.replicate (tailCount x p) x := he
+      _=((trimState x p).1++[x])++List.replicate (tailCount x p-1) x := by
+        rw [show tailCount x p=(tailCount x p-1)+1 by omega]
+        simp [List.replicate_succ,List.append_assoc]
+  have hvalid := prefixValid_left _ _ (hf ▸ hp)
+  have hh : PrefixValid ((trimState x p).1++[x]) ∧ CenterValid none ∧
+    (((trimState x p).1++[x])=[]→0<(none : Option Nat).getD 0) := ⟨hvalid,by decide,by simp⟩
+  simpa [Physical,leftSample,Fusion196.LiteralDeterministicLimit.LimitCap.word,bandFamily,trimState] using hh
+
+/-- Full correlated clock trajectory, with both stable tail cells in
+every row and every row's exact phase. No arbitrary choice of column
+carries: each edge uses an entire original prefix trial. -/
+def TailPath (T n : Nat) (p : Nat→List Nat) (x g : Nat→Nat) : Prop :=
+  0<T ∧ p T=p 0 ∧ x T=x 0 ∧
+  (∀ j≤T,(x j=6∨x j=12) ∧ PrefixValid (p j) ∧ (p j).length=n+1 ∧ ∃ b,p j=b++[x j,x j]) ∧
+  (∀ j<T,x (j+1)=toggleSix (x j) ∧ p (j+1)∈outputs (g j) (p j))
+
+theorem terminal_path_step (T n : Nat) (p : Nat→List Nat) (x g : Nat→Nat)
+    (h : TailPath T n p x g) (j : Nat) (hj : j<T) :
+    g j=clock (trimState (x j) (p j)) ∧
+      normLeftUpdate (trimState (x j) (p j))=trimState (x (j+1)) (p (j+1)) := by
+  obtain ⟨hx,hp,hn,ht⟩ := h.2.2.2.1 j (by omega)
+  obtain ⟨hy,hv,hm,hu⟩ := h.2.2.2.1 (j+1) (by omega)
+  have hq := trim_state_physical _ _ _ hx hp hn ht
+  have hc := trim_state_canonical (x (j+1)) (p (j+1))
+  have hw := two_tail_width _ _ _ hn ht
+  have hz := two_tail_width _ _ _ hm hu
+  obtain ⟨hphase,hstep⟩ := h.2.2.2.2 j hj
+  have hpref := trim_state_prefix (x j) (p j)
+  have hnext := trim_state_prefix (x (j+1)) (p (j+1))
+  rw [hn] at hpref
+  rw [hm] at hnext
+  rw [←hpref,←hnext] at hstep
+  exact terminal_step _ _ n (g j) hq hx hc hphase hw (by omega) hstep
+
+theorem terminal_trajectory (T n : Nat) (p : Nat→List Nat) (x g : Nat→Nat)
+    (h : TailPath T n p x g) (j : Nat) (hj : j≤T) :
+    leftAt (trimState (x 0) (p 0)) j=trimState (x j) (p j) := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    change normLeftUpdate (leftAt (trimState (x 0) (p 0)) j)=_
+    rw [ih (by omega)]
+    exact (terminal_path_step T n p x g h j (by omega)).2
+
+/-- A finite padded closed path is sufficient for an actual ORIGINAL
+legal normalized left return. Clock and all intermediate literal
+states are recovered, so there is no lost temporal correlation. -/
+theorem terminal_return (T n : Nat) (p : Nat→List Nat) (x g : Nat→Nat)
+    (h : TailPath T n p x g) : LeftCondition (trimState (x 0) (p 0)) T ∧
+      (∀ j≤T,leftAt (trimState (x 0) (p 0)) j=trimState (x j) (p j)) ∧
+      (∀ j<T,clock (leftAt (trimState (x 0) (p 0)) j)=g j) := by
+  obtain ⟨hx,hp,hn,ht⟩ := h.2.2.2.1 0 (by omega)
+  have hphys := trim_state_physical _ _ _ hx hp hn ht
+  have hret := terminal_trajectory T n p x g h T (by omega)
+  rw [h.2.1,h.2.2.1] at hret
+  refine ⟨⟨h.1,hphys,hx,hret⟩,terminal_trajectory T n p x g h,?_⟩
+  intro j hj
+  rw [terminal_trajectory T n p x g h j (by omega)]
+  exact (terminal_path_step T n p x g h j hj).1.symm
+
+/-- With exact phases and a common padded width, literal returns
+at any earlier time are equivalent to equal phase and padded row. -/
+theorem terminal_return_iff (T n : Nat) (p : Nat→List Nat) (x g : Nat→Nat)
+    (h : TailPath T n p x g) (j : Nat) (hj : j≤T) :
+    leftAt (trimState (x 0) (p 0)) j=trimState (x 0) (p 0) ↔
+      p j=p 0 ∧ x j=x 0 := by
+  rw [terminal_trajectory T n p x g h j hj]
+  constructor
+  · intro he
+    have hx := congrArg Prod.snd he
+    have hjlen := (h.2.2.2.1 j hj).2.2.1
+    have h0len := (h.2.2.2.1 0 (by omega)).2.2.1
+    have hpj := trim_state_prefix (x j) (p j)
+    have hp0 := trim_state_prefix (x 0) (p 0)
+    rw [hjlen,he,←h0len,hp0] at hpj
+    exact ⟨hpj.symm,hx⟩
+  · rintro ⟨hp,hx⟩
+    rw [hp,hx]
+
+#print axioms trim_state_prefix
+#print axioms trim_state_physical
+#print axioms terminal_path_step
+#print axioms terminal_return
+#print axioms terminal_return_iff
+end Fusion196.StableTailCycle
