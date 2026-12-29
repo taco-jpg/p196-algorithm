@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkDepthChainProduction.Assembly
+set_option pp.proofs true
+#check NeutralNineCap.EightBulkDepthChainProduction.head_rigid_seven_of_complete_ranges
+#print axioms NeutralNineCap.EightBulkDepthChainProduction.head_rigid_seven_of_complete_ranges
