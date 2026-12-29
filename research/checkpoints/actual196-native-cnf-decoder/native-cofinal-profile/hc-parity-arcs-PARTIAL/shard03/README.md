@@ -1,0 +1,1 @@
+Partial exact phase-arc shard 03: six disjoint gates, H12/H13 74 and C2..5 256 additional original physical arcs, cumulative 1162/1762: H810 all individual arc gates, C352. Strict Lean 4.19 source compile, identical object kernel replay and fresh imported axiom audits all exit 0. Aggregated arc theorem, complete phase cover and unrestricted DFA theorem not established.
