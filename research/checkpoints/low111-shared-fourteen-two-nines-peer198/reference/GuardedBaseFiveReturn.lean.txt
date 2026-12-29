@@ -1,0 +1,383 @@
+import OneEightLow111OneFourFiveSuccessorFilter
+import ThreeTwelveCarryBalanceReturn
+import NineZeroLowFutureTransition
+
+namespace P196.Research.OneEightLow111Q4FiveSevenPhaseReturn
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Research.NineMatchedAncestorPorts
+open P196.Research.ActualAncestorPhaseClosure
+open P196.Research.OneTenEightSeventeenNinePhase
+open P196.Research.OneTenEightSeventeenFullPhase
+open P196.Research.OneEightLow111OneUpperEntry
+open P196.Research.OneEightLow111OneFourOddReturn
+open P196.Research.OneEightLow111OneFourReturnReduction
+open P196.Research.OneEightLow111UpperFourCanonicalReturn
+open P196.Research.OneEightLow111OneFourFiveSuccessorFilter
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option maxHeartbeats 8000000
+
+private theorem row_bit (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i ≤ N) : carry X i ≤ 1 :=
+  carry_bounded X N hX.2.2.1 i hi
+
+private theorem row_high (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) :
+    carry X (N - i) = (X i + carry X (N - (i + 1))) / 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using (folded_carry_transition X N i hi hX.2.2.2.1).2
+
+private theorem row_low (X : Nat → Nat) (i : Nat) :
+    carry X (i + 1) = (X i + carry X i) / 10 := rfl
+
+private theorem row_ng (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) (hc : carry X N = 0) :
+    nextColumns X N i = (X i + carry X i) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using folded_emission_no_overflow X N i hi hX.2.2.2.1 hc
+
+private theorem row_grow (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i + 1 < N) (hc : carry X N = 1) :
+    nextColumns X N (i + 1) = (X (i + 1) + carry X (i + 1)) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hi0 : i < N := by omega
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  have hd : extended X N (N - (i + 1)) =
+      (X i + carry X (N - (i + 1))) % 10 := by
+    simpa only [hind] using folded_delay_update X N i hi0 hX.2.2.2.1
+  have h := folded_emission_overflow X N (i + 1) hi hc
+  rw [hd] at h
+  exact h
+
+private theorem seven_low011_high010
+    (t r q a b c : Nat) (ha : a≤1) (hb : b≤1) (hc : c≤1)
+    (et : t=7+(7+a)%10)
+    (er : r=(t+1)%10+(t+b)%10)
+    (eq : q=(r+1)%10+(r+c)%10)
+    (hr : (r+c)/10=0) :
+    t=14 ∧ r=9 ∧ q=9 ∧ a=0 ∧ b=0 ∧ c=0 := by
+  have small : 7+a<10 := by omega
+  have tValue : t=14+a := by
+    rw [Nat.mod_eq_of_lt small] at et
+    omega
+  have rValue : r=9+2*a+b := by omega
+  have aZero : a=0 := by omega
+  have bZero : b=0 := by omega
+  have cZero : c=0 := by omega
+  have tFourteen : t=14 := by omega
+  have rNine : r=9 := by omega
+  have qNine : q=9 := by
+    simpa only [rNine,cZero,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] using eq
+  exact ⟨tFourteen,rNine,qNine,aZero,bZero,cZero⟩
+
+def FiveSevenPhaseReturn (P U : Nat → Nat) (W L j : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let B := nextColumns Q L
+  Matched P W (j+1) 3 ∧
+  U (j+1)=7 ∧ T (j+1)=14 ∧ R (j+1)=9 ∧ Q (j+1)=9 ∧
+  carry U (L-(j+2))=0 ∧ carry T (L-(j+2))=0 ∧ carry R (L-(j+2))=0 ∧
+  Matched P W (j+2) 1 ∧
+  U (j+2)=4 ∧ T (j+2)=9 ∧ R (j+2)=9 ∧ Q (j+2)=9 ∧
+  NineBoundary P U W L (j+2) ∧ FutureBoundary Q L (j+2) ∧
+  carry Q (L-(j+2))=carry Q (L-(j+1)) ∧
+  B (j+2)=(9+carry Q (L-(j+1)))%10
+
+theorem same_q4_high_fourteen_seven_phase_return
+    (P U : Nat → Nat) (W L j : Nat)
+    (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hR : Admissible L (nextColumns (nextColumns U L) L))
+    (hQ : Admissible L (nextColumns (nextColumns (nextColumns U L) L) L))
+    (hB : Admissible (L+1)
+      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L))
+    (hLW : L=W+1) (hGrowP : carry P W=1)
+    (hPU : ∀ s, s<W+1 → nextColumns P W s=U s) (hP0 : P 0=10)
+    (hcU : carry U L=0) (hcT : carry (nextColumns U L) L=0)
+    (hcR : carry (nextColumns (nextColumns U L) L) L=0)
+    (hcQ : carry (nextColumns (nextColumns (nextColumns U L) L) L) L=1)
+    (hcB : carry (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)=0)
+    (hcC : carry (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1)=0)
+    (hsmall : ∀ s, s<L+1 → nextColumns
+      (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1) s≤9)
+    (hRoom : j+1<W)
+    (hHigh : Q4FiveHighSuccessor P U W L j)
+    (hClow : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) j=0)
+    (hFourteen : nextColumns (nextColumns (nextColumns U L) L) L j=14)
+    (hSeven : U (j+1)=7) :
+    FiveSevenPhaseReturn P U W L j := by
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let B := nextColumns Q L
+  let C := nextColumns B (L+1)
+  change Admissible L T at hT
+  change Admissible L R at hR
+  change Admissible L Q at hQ
+  change Admissible (L+1) B at hB
+  change carry T L=0 at hcT
+  change carry R L=0 at hcR
+  change carry Q L=1 at hcQ
+  change carry B (L+1)=0 at hcB
+  change carry C (L+1)=0 at hcC
+  change ∀ s, s<L+1 → nextColumns C (L+1) s≤9 at hsmall
+  change carry C j=0 at hClow
+  change Q j=14 at hFourteen
+  change Matched P W j 4 ∧ U j=9 ∧ T j=18 ∧ R j=17 ∧
+    carry U (L-(j+1))=0 ∧ carry T (L-(j+1))=1 ∧
+    ((Q j=14 ∧ carry R (L-(j+1))=0 ∧ B j=4 ∧
+        C j=9+carry B ((L+1)-(j+1))) ∨
+     (Q j=15 ∧ carry R (L-(j+1))=1 ∧ B j=5 ∧
+        C j=11+carry B ((L+1)-(j+1)))) ∧
+    carry U (j+1)=0 ∧ carry T (j+1)=1 ∧ carry R (j+1)=1 ∧
+    carry Q (j+1)=1 ∧ carry B (j+1)=0 at hHigh
+  obtain ⟨matchedFour,_uNine,_tEighteen,_rSeventeen,_uBack,_tBack,branches,
+    uLow,tLow,rLow,qLow,bLow⟩ := hHigh
+  have current : carry R (L-(j+1))=0 ∧
+      C j=9+carry B ((L+1)-(j+1)) := by
+    rcases branches with ⟨_q14,rZero,_bFour,cFormula⟩ | ⟨q15,_rOne,_bFive,_cFormula⟩
+    · exact ⟨rZero,cFormula⟩
+    · omega
+  have phase := same_matched_ancestor_phase_step
+    P U W j 4 hP hRoom hGrowP hPU (by decide) matchedFour
+  have matchedThree : Matched P W (j+1) 3 := by
+    rcases phase.2 with ⟨nextBase,_bounded,nextMatch,emission⟩ | lower | upper
+    · have baseThree : nextBase=3 := by omega
+      simpa only [baseThree] using nextMatch
+    · have emission := lower.2
+      omega
+    · have emission := upper.2
+      omega
+  have aBit := row_bit U L (L-(j+2)) hU (Nat.sub_le _ _)
+  have bBit := row_bit T L (L-(j+2)) hT (Nat.sub_le _ _)
+  have cBit := row_bit R L (L-(j+2)) hR (Nat.sub_le _ _)
+  have et := row_ng U L (j+1) hU (by omega) hcU
+  change T (j+1)=(U (j+1)+carry U (j+1))%10+
+    (U (j+1)+carry U (L-((j+1)+1)))%10 at et
+  simp only [Nat.add_assoc,Nat.reduceAdd,hSeven,uLow,Nat.add_zero,Nat.reduceMod] at et
+  have er := row_ng T L (j+1) hT (by omega) hcT
+  change R (j+1)=(T (j+1)+carry T (j+1))%10+
+    (T (j+1)+carry T (L-((j+1)+1)))%10 at er
+  simp only [Nat.add_assoc,Nat.reduceAdd,tLow] at er
+  have eq := row_ng R L (j+1) hR (by omega) hcR
+  change Q (j+1)=(R (j+1)+carry R (j+1))%10+
+    (R (j+1)+carry R (L-((j+1)+1)))%10 at eq
+  simp only [Nat.add_assoc,Nat.reduceAdd,rLow] at eq
+  have reflected := row_high R L (j+1) hR (by omega)
+  simp only [Nat.add_assoc,Nat.reduceAdd,current.1] at reflected
+  have row := seven_low011_high010
+    (T (j+1)) (R (j+1)) (Q (j+1))
+    (carry U (L-(j+2))) (carry T (L-(j+2))) (carry R (L-(j+2)))
+    aBit bBit cBit et er eq reflected.symm
+  obtain ⟨tFourteen,rNine,qNine,aZero,bZero,cZero⟩ := row
+  have pBit := row_bit P W (W-(j+1)) hP (Nat.sub_le _ _)
+  have pCases : P (j+1)=3 ∨ P (j+1)=12 := by
+    have equation := matchedThree.1
+    omega
+  have nextRoom : j+2<W := by
+    by_cases room : j+2<W
+    · exact room
+    · have reflection := hP.2.2.2.1 (j+1) hRoom
+      have index : W-1-(j+1)=0 := by omega
+      rw [index,hP0] at reflection
+      omega
+  have uLowAfter : carry U (j+2)=0 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,hSeven,uLow,Nat.add_zero,Nat.reduceDiv]
+      using row_low U (j+1)
+  have tLowAfter : carry T (j+2)=1 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,tFourteen,tLow,Nat.reduceDiv]
+      using row_low T (j+1)
+  have rLowAfter : carry R (j+2)=1 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,rNine,rLow,Nat.reduceDiv]
+      using row_low R (j+1)
+  have returned := P196.Research.ThreeTwelveCarryBalanceReturn.same_three_twelve_low011_high000_return
+    P U W L (j+1) hP hU hT hR hLW hGrowP hPU hP0 hcU hcT hcR
+    (by simpa only [Nat.add_assoc,Nat.reduceAdd] using nextRoom) pCases
+    uLowAfter tLowAfter rLowAfter aZero bZero cZero
+  simp only [Nat.add_assoc,Nat.reduceAdd] at returned
+  obtain ⟨roomReturn,uFour,tReturn,rReturn,qReturn,
+    uLowReturn,tLowReturn,rLowReturn,uHighReturn,tHighReturn,rHighReturn,
+    _pLowBalance,pReturn⟩ := returned
+  change T (j+2)=9 at tReturn
+  change R (j+2)=9 at rReturn
+  change Q (j+2)=9 at qReturn
+  have matchedOne : Matched P W (j+2) 1 := by
+    rcases pReturn with ⟨pOne,pBack,pLow⟩ | ⟨pTen,pBack,pLow⟩
+    · refine ⟨?_,?_⟩
+      · simp only [pOne,pBack,Nat.mul_zero,Nat.add_zero]
+      · exact pLow.trans pBack.symm
+    · refine ⟨?_,?_⟩
+      · simp only [pTen,pBack,Nat.mul_one,Nat.reduceAdd]
+      · exact pLow.trans pBack.symm
+  have boundary : NineBoundary P U W L (j+2) := by
+    refine ⟨roomReturn,?_,?_,?_,uLowReturn,tLowReturn,rLowReturn,
+      uHighReturn,tHighReturn,rHighReturn⟩
+    · rcases pReturn with ⟨pOne,_pBack,_pLow⟩ | ⟨pTen,_pBack,_pLow⟩
+      · exact Or.inl (Or.inl pOne)
+      · exact Or.inl (Or.inr pTen)
+    · rcases pReturn with ⟨pOne,_pBack,pLow⟩ | ⟨pTen,_pBack,pLow⟩
+      · simpa only [pOne,Nat.reduceDiv] using pLow
+      · simpa only [pTen,Nat.reduceDiv] using pLow
+    · rcases pReturn with ⟨pOne,pBack,_pLow⟩ | ⟨pTen,pBack,_pLow⟩
+      · simpa only [pOne,Nat.reduceDiv] using pBack
+      · simpa only [pTen,Nat.reduceDiv] using pBack
+  have hC : Admissible (L+1) C := by
+    simpa only [C,nextWidth,hcB,if_true] using
+      NormalizationBridge.admissible_next B (L+1) hB
+  have dBit := row_bit Q L (L-(j+1)) hQ (Nat.sub_le _ _)
+  have bAtSeven : B (j+1)=4+carry Q (L-(j+1)) := by
+    have emitted := row_grow Q L j hQ (by omega) hcQ
+    have tail : (14+carry Q (L-(j+1)))%10=4+carry Q (L-(j+1)) := by omega
+    simpa only [qNine,qLow,hFourteen,tail,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add]
+      using emitted
+  have bNextBit := row_bit B (L+1) ((L+1)-(j+2)) hB (Nat.sub_le _ _)
+  have bSevenSmall : B (j+1)<10 := by omega
+  have bSevenSumSmall : B (j+1)+carry B ((L+1)-(j+2))<10 := by omega
+  have bCutZero : carry B ((L+1)-(j+1))=0 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,Nat.div_eq_of_lt bSevenSumSmall] using
+      row_high B (L+1) (j+1) hB (by omega)
+  have cPreviousNine : C j=9 := by
+    simpa only [bCutZero,Nat.add_zero] using current.2
+  have cLowSeven : carry C (j+1)=0 := by
+    simpa only [cPreviousNine,hClow,Nat.add_zero,Nat.reduceDiv] using row_low C j
+  have qLowReturn : carry Q (j+2)=1 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,qNine,qLow,Nat.reduceDiv] using row_low Q (j+1)
+  have dNextBit := row_bit Q L (L-(j+2)) hQ (Nat.sub_le _ _)
+  have backSame : carry Q (L-(j+2))=carry Q (L-(j+1)) := by
+    have reflectedQ := row_high Q L (j+1) hQ (by omega)
+    simp only [Nat.add_assoc,Nat.reduceAdd,qNine] at reflectedQ
+    omega
+  have bAtReturn : B (j+2)=(9+carry Q (L-(j+1)))%10 := by
+    have emitted := row_grow Q L (j+1) hQ (by omega) hcQ
+    simpa only [Nat.add_assoc,Nat.reduceAdd,qReturn,qNine,qLowReturn,backSame,
+      Nat.reduceMod,Nat.zero_add] using emitted
+  have bLowReturn : carry B (j+2)=0 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,bLow,Nat.add_zero,
+      Nat.div_eq_of_lt bSevenSmall] using row_low B (j+1)
+  have bReturnSmall : B (j+2)<10 := by
+    rw [bAtReturn]
+    exact Nat.mod_lt _ (by decide)
+  have bLowFollowing : carry B (j+3)=0 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,bLowReturn,Nat.add_zero,
+      Nat.div_eq_of_lt bReturnSmall] using row_low B (j+2)
+  have cLowFollowing : carry C (j+3)=0 := by
+    have dCases : carry Q (L-(j+1))=0 ∨ carry Q (L-(j+1))=1 := by omega
+    rcases dCases with dZero | dOne
+    · have bSevenFour : B (j+1)=4 := by
+        simpa only [dZero,Nat.add_zero] using bAtSeven
+      have backSmall : 4+carry B ((L+1)-(j+2))<10 := by omega
+      have cAtSeven : C (j+1)=8+carry B ((L+1)-(j+2)) := by
+        have emitted := row_ng B (L+1) (j+1) hB (by omega) hcB
+        change C (j+1)=(B (j+1)+carry B (j+1))%10+
+          (B (j+1)+carry B ((L+1)-((j+1)+1)))%10 at emitted
+        simp only [Nat.add_assoc,Nat.reduceAdd,bSevenFour,bLow,Nat.add_zero,
+          Nat.reduceMod,Nat.mod_eq_of_lt backSmall] at emitted
+        omega
+      have cSevenSmall : C (j+1)<10 := by omega
+      have cLowReturn : carry C (j+2)=0 := by
+        simpa only [Nat.add_assoc,Nat.reduceAdd,cLowSeven,Nat.add_zero,
+          Nat.div_eq_of_lt cSevenSmall] using row_low C (j+1)
+      have support := P196.Research.NineZeroLowFutureTransition.future_nine_zero_next_low_support
+        Q L (j+1) hQ hB (by omega) hcQ hcB hcC hsmall qNine qLow bLowReturn cLowReturn
+      have nextNine := support.2.2.2.2.2 qReturn
+      simpa only [Nat.add_assoc,Nat.reduceAdd] using nextNine.2.2.2.1
+    · have bReturnZero : B (j+2)=0 := by
+        simpa only [dOne,Nat.reduceAdd,Nat.reduceMod] using bAtReturn
+      have backBit := row_bit B (L+1) ((L+1)-(j+3)) hB (Nat.sub_le _ _)
+      have backSmall : carry B ((L+1)-(j+3))<10 := by omega
+      have cAtReturn : C (j+2)=carry B ((L+1)-(j+3)) := by
+        have emitted := row_ng B (L+1) (j+2) hB (by omega) hcB
+        change C (j+2)=(B (j+2)+carry B (j+2))%10+
+          (B (j+2)+carry B ((L+1)-((j+2)+1)))%10 at emitted
+        simpa only [Nat.add_assoc,Nat.reduceAdd,bReturnZero,bLowReturn,Nat.zero_add,
+          Nat.reduceMod,Nat.mod_eq_of_lt backSmall] using emitted
+      have lowBit := row_bit C (L+1) (j+2) hC (by omega)
+      have cSumSmall : C (j+2)+carry C (j+2)<10 := by omega
+      simpa only [Nat.add_assoc,Nat.reduceAdd,Nat.div_eq_of_lt cSumSmall] using row_low C (j+2)
+  have future : FutureBoundary Q L (j+2) :=
+    ⟨qReturn,qLowReturn,bLowFollowing,cLowFollowing⟩
+  exact ⟨matchedThree,hSeven,tFourteen,rNine,qNine,aZero,bZero,cZero,
+    matchedOne,uFour,tReturn,rReturn,qReturn,boundary,future,backSame,bAtReturn⟩
+
+def Q4FiveSevenFirstReturn (P U : Nat → Nat) (W L k : Nat) : Prop :=
+  ∃ finish base, k≤finish ∧ finish+1<W ∧
+    1≤base ∧ base≤9 ∧ (base=5 ∨ base=7 ∨ base=9) ∧
+    Matched P W (finish+1) base ∧ U (finish+1)+1=base ∧
+    (∀ s, k≤s → s≤finish → UpperHighTRQFrame P U W L s) ∧
+    Q4ReturnProfiles P U W L k finish base ∧
+    (base=5 → Q4FiveFilteredArrival P U W L (finish+1)) ∧
+    (base=5 →
+      nextColumns (nextColumns (nextColumns U L) L) L (finish+2)=14 →
+      U (finish+3)=7 → FiveSevenPhaseReturn P U W L (finish+2))
+
+theorem same_low111_one_q_four_five_seven_phase_return
+    (P U : Nat → Nat) (W L i : Nat)
+    (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hR : Admissible L (nextColumns (nextColumns U L) L))
+    (hQ : Admissible L (nextColumns (nextColumns (nextColumns U L) L) L))
+    (hB : Admissible (L+1)
+      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L))
+    (hLW : L=W+1) (hGrowP : carry P W=1)
+    (hPU : ∀ j, j<W+1 → nextColumns P W j=U j)
+    (hP0 : P 0=10)
+    (hcU : carry U L=0)
+    (hcT : carry (nextColumns U L) L=0)
+    (hcR : carry (nextColumns (nextColumns U L) L) L=0)
+    (hcQ : carry (nextColumns (nextColumns (nextColumns U L) L) L) L=1)
+    (hcB : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)=0)
+    (hcC : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1)=0)
+    (hsmall : ∀ j, j<L+1 →
+      nextColumns
+        (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1) j≤9)
+    (hFuture : FutureBoundary (nextColumns (nextColumns (nextColumns U L) L) L) L i)
+    (hExit : OneEightLow111ExitPorts P U W L i)
+    (hOne : U (i+1)=1)
+    (hHigh : carry U (L-(i+2))=1) :
+    (((nextColumns (nextColumns (nextColumns U L) L) L (i+2)=4 →
+      UpperHighTRQFirstReturn P U W L (i+2)) ∧
+    (nextColumns (nextColumns (nextColumns U L) L) L (i+2)=4 →
+      Q4RefinedFirstReturn P U W L (i+2))) ∧
+    (nextColumns (nextColumns (nextColumns U L) L) L (i+2)=4 →
+      Q4FiveFilteredFirstReturn P U W L (i+2))) ∧
+    (nextColumns (nextColumns (nextColumns U L) L) L (i+2)=4 →
+      Q4FiveSevenFirstReturn P U W L (i+2)) := by
+  have previous := same_low111_one_q_four_five_filtered_return
+    P U W L i hP hU hT hR hQ hB hLW hGrowP hPU hP0 hcU hcT hcR hcQ hcB hcC
+    hsmall hFuture hExit hOne hHigh
+  refine ⟨previous,?_⟩
+  intro qFour
+  obtain ⟨finish,base,after,room,positive,bounded,bases,matched,emission,run,profiles,filtered⟩ :=
+    previous.2 qFour
+  refine ⟨finish,base,after,room,positive,bounded,bases,matched,emission,run,profiles,filtered,?_⟩
+  intro five qFourteen seven
+  have state := filtered five
+  obtain ⟨arrival,_cNine,_bCut,_cCut,_qLow,_qBack,_bLow,cLow,branches⟩ := state
+  have high : Q4FiveHighSuccessor P U W L (finish+2) := by
+    rcases branches with nine | high
+    · have qNine : nextColumns (nextColumns (nextColumns U L) L) L (finish+2)=9 := by
+        simpa only [Nat.add_assoc,Nat.reduceAdd] using nine.1
+      omega
+    · simpa only [Nat.add_assoc,Nat.reduceAdd] using high
+  have nextRoom : (finish+2)+1<W := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd] using arrival.1.1
+  have currentCLow : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1))
+      (finish+2)=0 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd] using cLow
+  exact same_q4_high_fourteen_seven_phase_return
+    P U W L (finish+2) hP hU hT hR hQ hB hLW hGrowP hPU hP0
+    hcU hcT hcR hcQ hcB hcC hsmall nextRoom high currentCLow qFourteen
+    (by simpa only [Nat.add_assoc,Nat.reduceAdd] using seven)
+
+#check same_q4_high_fourteen_seven_phase_return
+#print axioms same_q4_high_fourteen_seven_phase_return
+#check same_low111_one_q_four_five_seven_phase_return
+#print axioms same_low111_one_q_four_five_seven_phase_return
+end P196.Research.OneEightLow111Q4FiveSevenPhaseReturn
