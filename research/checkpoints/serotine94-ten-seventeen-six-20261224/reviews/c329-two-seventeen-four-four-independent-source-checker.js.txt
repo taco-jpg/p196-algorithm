@@ -1,0 +1,141 @@
+(function review(I,U){
+"use strict";
+const checks=[];
+const C=(name,pass,details)=>{checks.push({name,pass:!!pass,...(details===undefined?{}:{details})});};
+const norm=s=>s.replace(/\s+/g," ").trim();
+const triple=(a,b)=>a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+const identity=(name,x)=>{C(name+".bytes",U.bytes(x.raw)===x.pin.bytes);C(name+".git",U.git(x.raw)===x.pin.blob);C(name+".sha256",U.sha256(x.raw)===x.pin.sha256);};
+const imports=s=>[...s.matchAll(/^import (.+)$/gm)].map(m=>m[1]);
+const fragment=(name,s,x)=>C(name,s.includes(x),x);
+identity("source",I.source);identity("audit",I.audit);
+C("source.fixed_subject",I.source.pin.blob==="90e3b58246995713b56fdba6e5ee79add7857a59");
+C("audit.fixed_subject",I.audit.pin.blob==="dd1c4a675dba15192a1bd3294771e696a58ec004");
+const M=new Map(I.inherited_context.metadata.map(n=>[n.module,n]));
+C("inherited_metadata.unique_modules",M.size===I.inherited_context.metadata.length);
+C("inherited_metadata.count133",M.size===133);
+C("inherited_context.exact_authority",I.inherited_context.pin.blob==="0f9c33451abc6f9c5fd51d9ec78d3fd067039ce2");
+C("inherited_metadata.edges224",I.inherited_context.project_edges.length===224);
+const projected=I.inherited_context.metadata.flatMap(n=>n.direct_imports.filter(m=>m!=="Std").map(m=>n.module+"->"+m)).sort();
+const edges=I.inherited_context.project_edges.map(e=>e.from+"->"+e.to).sort();
+C("inherited_metadata.import_edge_coherence",U.eq(projected,edges));
+C("inherited_metadata.no_external_unknown",I.inherited_context.metadata.every(n=>n.direct_imports.every(m=>m==="Std"||M.has(m))));
+const walk=(root,target,seen=new Set())=>{if(root===target)return true;if(seen.has(root))return false;seen.add(root);return (M.get(root)?.direct_imports??[]).some(m=>walk(m,target,seen));};
+const S=I.source.raw,A=I.audit.raw;
+const direct=["P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingWidthClock","P196.Actual196BSecondNongrowingRootOneGrowingRestriction","P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness"];
+C("source.exact_three_imports",U.eq(imports(S),direct));
+C("audit.exact_single_subject_import",U.eq(imports(A),["P196.Direct196Nongrowth.TwoSeventeenFourFourExclusion"]));
+C("owners.exact_eight_bodies",I.owning_sources.length===8);
+const O=new Map(I.owning_sources.map(o=>[o.module,o]));
+for(const o of I.owning_sources){identity("owner."+o.module,o);C("owner.inherited_source."+o.module,triple(o.pin,M.get(o.module).source));C("owner.imports."+o.module,U.eq(imports(o.raw),M.get(o.module).direct_imports));C("owner.reachable."+o.module,direct.some(m=>walk(m,o.module)));}
+C("owners.no_duplicate_modules",O.size===8);
+const get=m=>O.get(m).raw;
+const F=get("P196.Foundations.LychrelDigitSums"),T=get("P196.Prefix10171.Branch1279.PhysicalTransport"),P=get("P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"),G=get(direct[1]),N=get(direct[2]),V=get("P196.Agent104P620Witness.PrefixInverse");
+fragment("scalar.carry_definition",V,"def carry (a x : Nat) : Nat := (a + x) / 10");
+fragment("scalar.low_digit_definition",V,"def lowDigit (a x : Nat) : Nat := (a + x) % 10");
+fragment("scalar.namespace_owner",V,"namespace SevenColumn");
+fragment("growing.accepted_public_header",G,"theorem growing_source_balance (A B p a z r : Nat)");
+fragment("growing.no_extra_A_bound",G,"(hB : 1 ≤ B) (hB8 : B ≤ 8)");
+fragment("growing.exact_conclusion",G,"a = B+9*z ∧ carry a p = z");
+fragment("nongrowing.accepted_public_header",N,"theorem nongrowing_inverse_unique (v a x y z : Nat)");
+fragment("nongrowing.exception_nine",N,"(hv : 1 ≤ v) (hV : v ≤ 17) (hne : v ≠ 9)");
+fragment("nongrowing.exact_conclusion",N,"a = 10*y+(v-x)/2 ∧ z = (v-x)%2 ∧ carry a x = y");
+fragment("physical.definition",T,"N = nextWidth q W ∧ ∀ i, i < N → r i = nextColumns q W i");
+fragment("physical.orbit_header",T,"theorem physical_step_of_orbit");
+fragment("prefix.definition",P,"3 ≤ L ∧ q 0 = a ∧ q 1 = b ∧ q 2 = c");
+fragment("prefix.nongrowing_outer_bound",P,"theorem no_overflow_outer_ge_two (q : Nat → Nat) (L : Nat)");
+fragment("foundation.admissible_ports",F,"0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18)");
+for(const n of ["canonical_admissible","canonical_exists","orbit_positive","carry_bounded","folded_carry_transition","folded_emission_no_overflow","folded_emission_overflow","folded_delay_update","next_column_overflow_outer"])
+ C("foundation.public_api."+n,new RegExp("^theorem "+n+"\\b","m").test(F));
+fragment("source.normalization_namespace",S,"NormalizationBridge P196.Prefix10171.Branch1279Transport");
+fragment("source.prefix_namespace",S,"open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction");
+fragment("audit.physical_namespace",A,"P196.Prefix10171.Branch1279Transport");
+for(const [label,text] of [["source",S],["audit",A]]){fragment(label+".auto_implicit_false",text,"set_option autoImplicit false");fragment(label+".async_false",text,"set_option Elab.async false");C(label+".no_holes_or_native_tactics",!/\b(sorry|admit|axiom|unsafe|native_decide|run_tac|by_contra)\b/.test(text));}
+C("source.no_local_budget_change",!/\b(maxHeartbeats|maxRecDepth|set_option linter)\b/.test(S));
+const publics=[...S.matchAll(/^theorem ([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
+const names=["physical_two_seventeen_four_four_two_older_impossible","actual_two_seventeen_four_four_impossible"];
+C("source.exact_public_endpoints",U.eq(publics,names));
+C("source.five_private_helpers",[...S.matchAll(/^private theorem /gm)].length===5);
+function header(text,marker){const a=text.indexOf(marker);if(a<0)throw Error("header absent "+marker);const b=text.indexOf(":=",a);if(b<0)throw Error("header has no assignment");return text.slice(a+marker.length,b).trim();}
+function binders(h){let dep=0,start=-1,result=[];for(let i=0;i<h.length;i++){if(h[i]==="("){if(dep===0)start=i;dep++;}else if(h[i]===")"){dep--;if(dep===0){const x=h.slice(start+1,i);const p=x.indexOf(":");if(p>0)result.push(...x.slice(0,p).trim().split(/\s+/));}}}return result;}
+const starts=[...A.matchAll(/^example\b/gm)].map(m=>m.index);
+C("audit.exact_two_examples",starts.length===2);
+const headers=names.map((n,i)=>{const s=header(S,"theorem "+n);const a=header(A.slice(starts[i]),"example");C("audit.full_type."+n,norm(s)===norm(a));const b=binders(s);C("arity."+n,b.length===[13,8][i],b);return{endpoint:"Direct196Nongrowth.TwoSeventeenFourFourExclusion."+n,explicit_inputs:b.length,binders:b,complete_type:s};});
+const expectedApps=["physical_two_seventeen_four_four_two_older_impossible p q r L M N haP haQ edgeP edgeQ fit prefixR fourthR","actual_two_seventeen_four_four_impossible t L d fit can age prefixData fourth"];
+for(let i=0;i<2;i++){const end=i+1<starts.length?starts[i+1]:A.indexOf("#print",starts[i]);const ex=A.slice(starts[i],end);const app=ex.slice(ex.indexOf(":=")+2);C("audit.ordered_application."+names[i],norm(app)===expectedApps[i]);}
+const queries=[...A.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);
+C("audit.exact_ordered_queries",U.eq(queries,headers.map(h=>h.endpoint)));
+C("scope.21_inputs",headers.reduce((n,h)=>n+h.explicit_inputs,0)===21);
+fragment("inverse.exact_original_call",S,"Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique");
+fragment("inverse.reflected_index_normalized",S,"have index : L - 1 - i = L - (i + 1) := by omega");
+fragment("inverse.reverse_equation",S,"exact transition.2.symm");
+fragment("inverse.low_transition_join",S,"exact transition.1.trans low");
+fragment("balance.exact_original_call",S,"Actual196BSecondNongrowingRootOneGrowingRestriction.growing_source_balance");
+fragment("balance.previous_port_equation",S,"simpa only [previous, samePort, index] using back.2.symm");
+fragment("balance.emission_ports",S,"simpa only [output, previous, index] using emission");
+fragment("balance.forward_carry_join",S,"simpa only [Nat.add_assoc] using next.1.trans low");
+fragment("first.source_width_four",S,"have fitFour : 4 ≤ L := by");
+fragment("first.explicit_total_bit",S,"have totalBit := carry_bounded p L ha.2.2.1 L (by omega)");
+fragment("first.growth_reflected_high_exposed",S,"have high : 1 = (p 0 + carry p (L - 1)) / 10 := by");
+fragment("first.growth_head_eleven",S,"have head : p 0 = 11 ∧ carry p 1 = 1 := by constructor <;> omega");
+fragment("first.second_seventeen_bound",S,"have highSmall : (11 + carry p (L - 1)) % 10 ≤ 2 := by omega");
+fragment("first.width_equality_orientation",S,"simpa only [nextWidth, nongrowing, if_true] using edge.1.symm");
+for(const [i,v] of [[0,2],[1,17],[2,4],[3,4]])fragment("first.nongrowing_column"+i,S,"nongrowing_inverse p L "+i+" "+v+" ha");
+fragment("first.low2",S,"have lowTwo : carry p 2 = 0 := second.2.2");
+fragment("first.high2",S,"have highTwo : carry p (L - 2) = 1 := second.2.1");
+fragment("first.low3",S,"have lowThree : carry p 3 = 1 := third.2.2");
+fragment("first.high3",S,"have highThree : carry p (L - 3) = 0 := third.2.1");
+fragment("first.complete_result",S,"L = M ∧ carry p L = 0 ∧ Prefix p L 1 8 12 ∧ p 3 = 1");
+fragment("residue.bound",S,"4 ≤ (5 + 9 * B + C) % 10 := by omega");
+fragment("second.no_overflow_reused",S,"have lower := no_overflow_outer_ge_two p L ha no");
+fragment("second.growing_head_ten",S,"have head : p 0 = 10 ∧ carry p 1 = 1 := by constructor <;> omega");
+fragment("second.balance_step1",S,"growing_balance p L 0 1 7 ha");
+fragment("second.balance_step2",S,"growing_balance p L 1 7 5 ha");
+fragment("second.correlated_third",S,"p 2 = 5 + 9 * carry p (L - 2)");
+fragment("second.fourth_contradiction",S,"have emitted : 1 = (p 3 + carry p 3) % 10 +");
+fragment("second.fourth_high_port",S,"(5 + 9 * carry p (L - 2) + carry p (L - 3)) % 10");
+fragment("generic.same_words",S,"first_predecessor q r M N haQ edgeQ fit prefixR fourthR");
+fragment("generic.exact_projection",S,"forced.2.2.1 forced.2.2.2");
+C("actual.exact_two_canonical_choices",[...S.matchAll(/:= canonical_exists/g)].length===2);
+fragment("actual.age_two_public",S,"(can : Canonical (orbit 196 t) d L) (age : 2 ≤ t)");
+fragment("actual.clock_minus_one",S,"have clockQ : (t - 1) + 1 = t := by omega");
+fragment("actual.clock_minus_two",S,"have clockP : (t - 2) + 1 = t - 1 := by omega");
+fragment("actual.same_q_target_edge",S,"physical_step_of_orbit 196 (t - 1) q d M L canQ target");
+fragment("actual.same_p_q_edge",S,"physical_step_of_orbit 196 (t - 2) p q N M canP target");
+fragment("actual.no_history_identification",S,"(columnSum p N) (columnSum q M) (columnSum d L) N M L");
+fragment("actual.canonical_source_p",S,"canonical_admissible (orbit 196 (t - 2)) p N canP");
+fragment("actual.canonical_source_q",S,"canonical_admissible (orbit 196 (t - 1)) q M canQ");
+C("actual.explicit_width_five",headers[1].complete_type.includes("(fit : 5 ≤ L)"));
+C("generic.explicit_width_five",headers[0].complete_type.includes("(fit : 5 ≤ N)"));
+C("source.no_finite_inverse_tables",!/\b(pred2|decide\s*\+kernel)\b/.test(S));
+C("review.genuine_distinct_author",I.reviewer==="proof_inventory"&&I.subject_author==="root");
+C("review.no_execution_claim",I.exclusions.Lean==="NOT_RUN"&&I.exclusions.native==="NOT_RUN");
+const assessments=[
+{name:"nongrowing_adapter",pass:true,evidence:"The original nongrowing_inverse_unique receives the SAME coefficient, low carry and reflected carries. Its positive/non-nine range and coefficient/bit bounds are discharged explicitly; the result's final quotient is composed with the forward transition."},
+{name:"growing_adapter",pass:true,evidence:"The original growing_source_balance is applied with the previous coefficient and its correlated low/high port. The delayed reflected digit is exposed before the equation is passed, and the returned quotient is joined to the next low carry."},
+{name:"first_predecessor_width",pass:true,evidence:"The target fit5 implies source fit4 from nextWidth. After nongrowth is proved, edge.1.symm yields exact equal widths, so all four inverse columns lie inside the SAME source."},
+{name:"first_predecessor_mode",pass:true,evidence:"Growth into head2 forces source head11 with low1=1. Its delayed head residue is at most2 and the other residue at most9, so output second17 is impossible."},
+{name:"first_predecessor_prefix_and_ports",pass:true,evidence:"The four non-nine inversions at outputs2,17,4,4 give source [1,8,12,1], low carries 0,0,1 and reflected carries0,1,0. No source row is selected independently."},
+{name:"second_predecessor_mode",pass:true,evidence:"Nongrowing output head is at least2 by the existing PrefixObstruction API, contradicting target head1. Growth then forces source head10 and low1=1 by positivity and the outer equation."},
+{name:"second_predecessor_correlated_third",pass:true,evidence:"Two growing-balance calls use increments7 and5, both in the original permitted range. They force source second7+9*low2 and third5+9*high2, retaining the matching reflected/forward port."},
+{name:"fourth_residue_contradiction",pass:true,evidence:"For both bit values the delayed third residue (5+9*B+C)%10 is at least4. The fourth target coefficient is1, while the other summand is a natural remainder, giving False."},
+{name:"fixed_subtraction_offsets",pass:true,evidence:"L-1-2 and L-3 are definitionally the same repeated natural predecessor. The general variable-offset adapter also supplies its explicit index equality; no unnormalized symbolic offset is assumed."},
+{name:"short_widths",pass:true,evidence:"The second predecessor may have width4 when it grows into a width5 target. The proof uses only indices0 through3 and keeps that legitimate boundary case."},
+{name:"generic_composition",pass:true,evidence:"The full13 theorem consumes exactly the supplied p->q->r edges. The first result's width and two final fields feed the second theorem on that SAME q. No target admissibility or extra predecessor is silently added."},
+{name:"actual_composition",pass:true,evidence:"The full8 theorem retains explicit age2 and fit5, chooses one canonical row at each of t-1 and t-2, proves both arithmetic clocks, and constructs the two SAME physical edges from the existing orbit API."},
+{name:"imports_and_namespaces",pass:true,evidence:"The three declared imports reach all eight checked owning bodies through the inherited metadata graph. Prefix, PhysicalStep and canonical_admissible are in explicitly opened namespaces; no reserved bare prefix binder occurs."},
+{name:"audit_scope",pass:true,evidence:"The imported audit repeats both complete public types and exact ordered applications, followed by the two fully qualified axiom queries. Its 13+8 inputs are not reduced to private helper checks."},
+{name:"authority_boundary",pass:true,evidence:"Prior WidthClock/Fifty work includes reviewer authorship; it supplies import/API context only and receives no new independent donor-proof credit. Existing scalar providers are reused by exact source identities. No original, native or whole-transitive reconstruction claim is made."}
+];
+const ok=checks.every(x=>x.pass)&&assessments.every(x=>x.pass);
+return{
+ schema:"R94_C329_TWO_SEVENTEEN_FOUR_FOUR_INDEPENDENT_SOURCE_REVIEW_V1",
+ reviewer:"proof_inventory",genuine_independent_review:true,status:ok?"SOURCE_API_REVIEW_PASS":"BLOCKED",
+ subjects:{source:I.source.pin,audit:I.audit.pin,owning_sources:I.owning_sources.map(o=>({module:o.module,source:o.pin,historical_classification:o.historical_classification})),inherited_context:I.inherited_context.pin},
+ check_count:checks.length,all_checks_pass:ok,source_assessment_count:assessments.length,source_assessments:assessments,
+ public_endpoints:headers,blocking_findings:checks.filter(x=>!x.pass),subject_corrections:[],checks,
+ authorship_disclosure:{subject_author:"root",reviewer:"proof_inventory",prior_WidthClock_and_Fifty_authorship:true,prior_donor_proof_credit_claimed:false,new_subject_source_edit:false},
+ scope:I.scope,author_program_reexecution:I.author_program_reexecution,
+ reviewer_only_events:[{event:"A read-only header display used an absent ':= by' terminator and produced an oversized truncated display. Replaced it with bounded declaration extraction; no source, audit or review result was changed."}],
+ primary_language_reference:I.primary_language_reference,...I.exclusions
+};
+})
