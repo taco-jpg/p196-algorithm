@@ -1,0 +1,11 @@
+# Fifteen-eight continuation through the same sixteen-sixteen source
+
+The original entry remains an actual canonical row with prefix [15,8+9 a,6+9 j], a<2, j<2 and own width at least 5. The accepted parent already forces a=0 and j=1 and supplies a nongrowing [7,14,7] row at the same width. Its older growing source is [16,7+9 u,9 v], with own width at least 5 and v≤u.
+
+The new construction preserves the complete parent predicate as a conjunct. It opens the existing witness tuples and sends their exact older source to actual_sixteen_seven_family_first_bit_one, obtaining u=1. That changes its prefix to [16,16,9 v]. previous_sixteen_sixteen_zero_or_nine then attaches the complete older-history predicate to that same source. Neither existing row is reselected. Every inherited canonical clock, width equation, pointwise map, carry, physical fourth equation, trace and cut remains in the copied tuple.
+
+The sixteen-sixteen result gives time at least 4 at the older source. The intervening growing step therefore gives time at least 5 at the seven-fourteen row, and the outer nongrowing step gives time at least 6 at the original fifteen-eight row. These are consequences, not new entry premises. For v=1 the same sixteen-sixteen source has width at least 6; its growing image and the equal-width outer row therefore have width at least 7. The v=0 width-six outer case remains. Its retained corner is not discarded merely from reflection.
+
+The public strengthening consumes an already-supplied FifteenEightFamilyEarlierAt. The actual-entry wrapper calls the accepted parent once and then this strengthening. Two new predicates preserve the old parent predicates and all explicit old witness fields. The full 2 audit also contains two complete predicate signatures and two fully expanded rfl bodies, continuing through both modes of EightEightEarlierAt. Fresh variable names prevent capture in the expanded audit.
+
+The exact dependency union is 126 unchanged base suppliers plus the three accepted return modules:129 providers and 130 P 196 nodes. Lean and Std are the only standard roots. Current actual outcomes bind all three selected source/object pairs; no supplier native gate was rerun. The new source remains uncompiled, with independent source review and Root's native gates outstanding. It makes no global P 196 resolution or canonical-adoption claim.
