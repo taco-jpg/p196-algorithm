@@ -158,3 +158,16 @@ Theorem `last_growth_196` retains the supplied canonical row p at time t of the 
 Consequently `actual196_recent_entry` applies to the original hit setting of Extension 1 at t≥4. The candidate nongrowing row at t−1 has head 5 and lower potential 2. Its width L must have been reached **at one of t−3, t−2 and t−1**, with the target-only directed graph tests valid there and the exact ordinary predecessor giving the bit assignment. All rows from that entry through t are canonical rows of width L on the same orbit. The theorem neither assumes a growing edge immediately before t−1 nor excludes the possibility of this necessary history.
 
 [All four endpoints](logs/GrowingOrbit-01) passed strict compilation, default object replay and imported audit in 1.285, 0.805 and 1.045 seconds. The first uses propext and Quot.sound. The rest additionally use Classical.choice. The interrupted queue wait had produced neither a compiler attempt directory nor an object. The guarded restart checked both before invoking the original gate.
+
+## Extension 14. Half of the target suffices for the numerical checks
+
+[ReflectedScan](P196/Direct196Overflow/ReflectedScan.lean.txt) shows that for a target passing Ready, T(W−i)=U(i) and U(W−1−i)=T(i+1) at every i<W. When q is symmetric of length W+1 with W>0, `ready_iff_boundary` reduces all Ready comparisons to the scan bounds and T(W)=q(0)+1.
+
+[HalfScan](P196/Direct196Overflow/HalfScan.lean.txt) saves the remaining upper half by outward induction from the middle. Only check T(i)≤q(i)+2 and U(i)≤11 for i<W with 2i≤W. In addition require
+
+* 2T(k)=q(k)+2 for W=2k,
+* 1≤U(k)≤10 for W=2k+1.
+
+Theorem `ready_iff_half` proves these conditions equivalent to Ready under the given symmetry and positive width. Theorem `ordinary_half_iff` transfers the result to existence of a positive W-digit input whose step has the specified pair sums. **All directed graph implications remain required**. This reduction covers numerical checks alone.
+
+[Two reflection endpoints](logs/ReflectedScan-01) passed in 3.344, 1.755 and 0.581 seconds. [Three half-scan endpoints](logs/HalfScan-01) passed in 2.391, 1.539 and 0.464 seconds. Both first attempts passed. The two reflection identities use only propext and Quot.sound. The other proofs additionally use Classical.choice.
