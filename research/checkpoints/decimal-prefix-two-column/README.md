@@ -14,6 +14,24 @@ All new declarations are in `PrefixCycleLift.TwoColumn`. Each listed trace uses 
 
 For each checked suffix X, `SliceX.lean.txt` contains `survivesX`, `noTwoX` and `noOrbitX`. The first supplies a witness by the existing `Lift.step` and `lift_survives`. The second checks all possible extra coefficient pairs by an arithmetic contradiction. The third applies `observed_two_lift` in `TraceBridge.lean.txt` to arbitrary consecutive ordinary integers on the orbit of any seed, including growth and overlapping reflected windows. There is no assertion that the original cycles model a 196 orbit, that these are the only possible histories, or that any palindrome-prefix class is excluded.
 
+## General interior theorem
+
+[InteriorCut.lean.txt](InteriorCut.lean.txt) passed strict compilation, official replay and six imported audits on attempt two. [The original log](evidence/InteriorCut.2.log) contains the exact endpoint types. The first draft and error log are preserved separately.
+
+For four admissible rows Qᵢ of widths Wᵢ, let gᵢ=cᵢ(Wᵢ), lᵢ=cᵢ(j+1), uᵢ=cᵢ(Wᵢ−j−1) be their true final, forward and reflected carries. Assume every j+2 is in the row and the next row agrees with the full normalized update at each old index for the first three transitions. The theorem `no_cut` rules out all of the following when g₀=1, l₀=0, g₁=0, l₁=u₁=u₃=1.
+
+| Q₀(j) | Additional observations at row 2 |
+| --- | --- |
+| 1 | g₂=l₂=u₂=0 |
+| 6 | g₂=0, l₂=u₂=1 |
+| 3 | g₂=1, l₂=0, Q₂(j)=1 |
+
+This has no restriction on the other prefix coefficients, no parity assumption, and no palindrome requirement. At growth/flat/growth schedules `CarryCut.lean.txt` also supplies the two-cell-only obstruction `no_rise3_rise1` without any assumption of a complete orbit. It can be used with separately verified local update equations.
+
+[PhysicalCut.lean.txt](PhysicalCut.lean.txt) is a **pending** specialized canonical-row interface at this snapshot. The first compile failed and the second log is an in-progress snapshot. The completed output belongs to a later receipt. No credit is claimed here for a pending module.
+
+[First object archive](objects/first.tar.xz) contains the original five modules, InteriorCut and the two restored unchanged dependencies. The [manifest](objects/first.manifest) records each uncompressed SHA-256, followed by compressed length, SHA-256 and Git blob hash. The other eight providers are pinned in the original provider log. The archive uses relative paths under the verification library root. The checkpoint adds no active modules.
+
 ## The missing correlation
 
 In `CarryCut.lean.txt`, `extremal_two_steps` starts with growth, low input zero and delayed high digit d+u for d ≤ 6, where u is the high carry from the first additional column. Next require nongrowth with low and reflected carry one. After these two edges the first additional coefficient is at most 2d+2. Equality forces the adjacent coefficient to be zero. In One the first additional coefficient must reach 4 for the remaining edge requirements, so its neighbor is zero precisely where the one-column witness needs a carry from it. The other cuts change the delayed digit and the third transition. The proof applies to the **same pair** on consecutive edges.
