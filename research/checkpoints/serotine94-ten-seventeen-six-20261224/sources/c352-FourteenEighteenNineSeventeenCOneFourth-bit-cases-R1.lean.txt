@@ -1,0 +1,135 @@
+import P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCZeroFourth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Refines the C=1 branch of the supplied SAME seven-edge G history.
+The fourth column is D+9F, low/high fourth ports agree, and D=0,F=1
+forces E=1 and the next high carry=1. Whole C=0 and G histories remain.
+No predecessor is reselected and no additional age premise is introduced.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  NormalizationBridge P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FourteenEighteenNineSeventeenSevenOlder
+  Direct196Nongrowth.FourteenEighteenNineSeventeenCZeroFourth
+
+namespace Direct196Nongrowth.FourteenEighteenNineSeventeenCOneFourth
+
+def COneFourthData (s : Nat → Nat) (LS D E : Nat) : Prop :=
+  D ≤ 1 ∧ E ≤ 1 ∧ Prefix s LS 10 18 (7 + 9 * E) ∧ carry s 3 = E ∧
+  ∃ F : Nat, F ≤ 1 ∧ s 3 = D + 9 * F ∧
+    carry s 4 = F ∧ carry s (LS - 3) = F ∧
+    (D = 0 → F = 1 → E = 1 ∧ carry s (LS - 4) = 1)
+
+private theorem fourth_seven_eight_scalar
+    (X E D F H : Nat) (boundX : X ≤ 18)
+    (bitE : E ≤ 1) (bitD : D ≤ 1) (bitF : F ≤ 1) (bitH : H ≤ 1)
+    (highLaw : F = (X + H) / 10)
+    (output : 7 + D = (X + E) % 10 + (7 + 9 * E + F) % 10) :
+    X = D + 9 * F ∧ (X + E) / 10 = F ∧
+      (D = 0 → F = 1 → E = 1 ∧ H = 1) := by
+  have casesE : E = 0 ∨ E = 1 := by omega
+  have casesF : F = 0 ∨ F = 1 := by omega
+  rcases casesE with rfl | rfl <;> rcases casesF with rfl | rfl <;> omega
+
+theorem physical_c_one_fourth
+    (s r : Nat → Nat) (LS LR E D : Nat)
+    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)
+    (fitS : 5 ≤ LS) (growsS : carry s LS = 1)
+    (prefixS : Prefix s LS 10 18 (7 + 9 * E))
+    (lowThird : carry s 3 = E) (bitE : E ≤ 1) (bitD : D ≤ 1)
+    (fourthR : r 3 = 7 + D) :
+    COneFourthData s LS D E := by
+  have widthR : LR = LS + 1 := by
+    simpa only [nextWidth, growsS, Nat.one_ne_zero, if_false] using sr.1
+  have transition := folded_carry_transition s LS 3 (by omega) haS.2.2.2.1
+  have bitF := carry_bounded s LS haS.2.2.1 (LS - 3) (by omega)
+  have bitH := carry_bounded s LS haS.2.2.1 (LS - 4) (by omega)
+  have indexHigh : LS - 1 - 3 = LS - 4 := by omega
+  have highLaw : carry s (LS - 3) = (s 3 + carry s (LS - 4)) / 10 := by
+    simpa only [indexHigh] using transition.2
+  have delay := folded_delay_update s LS 2 (by omega) haS.2.2.2.1
+  have emission := folded_emission_overflow s LS 3 (by omega) growsS
+  rw [delay] at emission
+  have indexDelay : LS - 1 - 2 = LS - 3 := by omega
+  have output : 7 + D =
+      (s 3 + E) % 10 + (7 + 9 * E + carry s (LS - 3)) % 10 := by
+    simpa only [lowThird, prefixS.2.2.2, indexDelay] using
+      ((sr.2 3 (by omega)).symm.trans fourthR).symm.trans emission
+  have row := fourth_seven_eight_scalar
+    (s 3) E D (carry s (LS - 3)) (carry s (LS - 4))
+    (haS.2.2.1 3 (by omega)) bitE bitD bitF bitH highLaw output
+  have lowFour : carry s 4 = carry s (LS - 3) := by
+    calc
+      carry s 4 = (s 3 + E) / 10 := by
+        simpa only [lowThird] using transition.1
+      _ = carry s (LS - 3) := row.2.1
+  exact ⟨bitD, bitE, prefixS, lowThird, carry s (LS - 3), bitF,
+    row.1, lowFour, rfl, row.2.2⟩
+
+def FourteenEighteenNineSeventeenFourthBranchesData
+    (s r q p n m k h : Nat → Nat)
+    (LS LR LQ LP LN LM LK LH : Nat) : Prop :=
+  FourteenEighteenNineSeventeenCZeroData s r q p n m k h
+    LS LR LQ LP LN LM LK LH ∧
+  (r 2 = 16 → ∃ D E : Nat, r 3 = 7 + D ∧ COneFourthData s LS D E)
+
+theorem physical_fourteen_eighteen_nine_seventeen_fourth_branches
+    (s r q p n m k h : Nat → Nat)
+    (LS LR LQ LP LN LM LK LH : Nat)
+    (data : FourteenEighteenNineSeventeenCZeroData s r q p n m k h
+      LS LR LQ LP LN LM LK LH) :
+    FourteenEighteenNineSeventeenFourthBranchesData s r q p n m k h
+      LS LR LQ LP LN LM LK LH := by
+  refine ⟨data, ?_⟩
+  intro thirdR
+  rcases data.1 with ⟨haS, _haR, _haQ, _haP, _haN, _haM, _haK,
+    sr, _rq, _qp, _pn, _nm, _mk, _kh, _fitH, _prefixH, _fourthH,
+    C, D, E, _bitC, bitD, bitE, _nonzero, fitS, _widthH,
+    _dataK, _dataM, _dataN, _dataP, _dataQ, dataR, dataS⟩
+  have oneC : C = 1 := by
+    have third := dataR.2.2.1.2.2.2
+    omega
+  have fourthR : r 3 = 7 + D := by
+    have fourth := dataR.2.2.2.1
+    omega
+  rcases dataS with ⟨growsS, _widthR, prefixS, _lowOne, _lowTwo,
+    lowThird, _highOne, _highTwo⟩
+  have prefixData : Prefix s LS 10 18 (7 + 9 * E) := by
+    simpa only [oneC, Nat.reduceAdd] using prefixS
+  exact ⟨D, E, fourthR, physical_c_one_fourth s r LS LR E D haS sr fitS
+    growsS prefixData lowThird bitE bitD fourthR⟩
+
+def ActualFourteenEighteenNineSeventeenFourthBranchesData
+    (t L : Nat) (d : Nat → Nat) : Prop :=
+  ActualFourteenEighteenNineSeventeenCZeroData t L d ∧
+  ∃ k m n p q r s : Nat → Nat, ∃ LK LM LN LP LQ LR LS : Nat,
+    Canonical (orbit 196 (t - 1)) k LK ∧
+    Canonical (orbit 196 (t - 2)) m LM ∧
+    Canonical (orbit 196 (t - 3)) n LN ∧
+    Canonical (orbit 196 (t - 4)) p LP ∧
+    Canonical (orbit 196 (t - 5)) q LQ ∧
+    Canonical (orbit 196 (t - 6)) r LR ∧
+    Canonical (orbit 196 (t - 7)) s LS ∧
+    FourteenEighteenNineSeventeenFourthBranchesData
+      (columnSum s LS) (columnSum r LR) (columnSum q LQ) (columnSum p LP)
+      (columnSum n LN) (columnSum m LM) (columnSum k LK) (columnSum d L)
+      LS LR LQ LP LN LM LK L
+
+theorem actual_fourteen_eighteen_nine_seventeen_fourth_branches
+    (t L : Nat) (d : Nat → Nat)
+    (data : ActualFourteenEighteenNineSeventeenCZeroData t L d) :
+    ActualFourteenEighteenNineSeventeenFourthBranchesData t L d := by
+  have whole := data
+  rcases data.2 with ⟨k, m, n, p, q, r, s, LK, LM, LN, LP, LQ, LR, LS,
+    canK, canM, canN, canP, canQ, canR, canS, physical⟩
+  exact ⟨whole, k, m, n, p, q, r, s, LK, LM, LN, LP, LQ, LR, LS,
+    canK, canM, canN, canP, canQ, canR, canS,
+    physical_fourteen_eighteen_nine_seventeen_fourth_branches
+      (columnSum s LS) (columnSum r LR) (columnSum q LQ) (columnSum p LP)
+      (columnSum n LN) (columnSum m LM) (columnSum k LK) (columnSum d L)
+      LS LR LQ LP LN LM LK L physical⟩
+
+end Direct196Nongrowth.FourteenEighteenNineSeventeenCOneFourth

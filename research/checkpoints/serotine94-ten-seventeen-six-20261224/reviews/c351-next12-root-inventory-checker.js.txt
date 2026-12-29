@@ -1,0 +1,67 @@
+function reviewNext12Inventory(boxes,inventoryBox,handoffBox,integritySource){
+const U=eval(integritySource),checks=[],clone=x=>JSON.parse(JSON.stringify(x));
+const ck=(id,pass)=>{checks.push({id,pass:!!pass});if(!pass)throw Error(id);};
+function auth(b,k){ck(k+".git",U.git(b.raw)===b.pin.blob);ck(k+".bytes",U.bytes(b.raw)===b.pin.bytes);ck(k+".sha256",U.sha256(b.raw)===b.pin.sha256);}
+for(const [k,b]of Object.entries(boxes))auth(b,k);auth(inventoryBox,"inventory");auth(handoffBox,"handoff");
+const I=JSON.parse(inventoryBox.raw),H=JSON.parse(handoffBox.raw),S=JSON.parse(boxes.oldSelection.raw),K=JSON.parse(boxes.oldContract.raw),M=JSON.parse(boxes.oldManifest.raw);
+ck("selected-inventory-pin",U.eq(H.selected_inventory,inventoryBox.pin));
+ck("old15-three-way",U.eq(S.targets,K.targets)&&U.eq(K.targets,M.targets)&&M.targets.length===15);
+ck("first6-history-literal",U.eq(I.old15_first6_targets,M.targets.slice(0,6)));
+ck("target12-18-135",I.targets.length===12&&I.targets.reduce((n,t)=>n+t.endpoints.length,0)===18&&I.targets.reduce((n,t)=>n+t.full_explicit_inputs,0)===135);
+ck("scope-handoff",U.eq(I.scope,H.scope));
+ck("accepted6-never-native",M.targets.slice(0,6).every(t=>!I.targets.some(p=>p.module===t.module)));
+ck("first3-order",U.eq(I.targets.slice(0,3).map(t=>t.name),["TwoSixteenEighteenOneExclusion","FourteenEighteenNineSeventeenCZeroSelectedTwoOlder","FourteenEightEighteenNineTwoOlderIncoming"]));
+for(let n=0;n<9;n++){const row=clone(I.targets[n+3]);if(n===0)row.source=clone(M.targets[6].source);ck("whole-old-residual-"+n,U.eq(row,M.targets[n+6]));}
+const w=JSON.parse(boxes.witnessInverse.raw);ck("witness-complete-selected",I.witness_complete_selected_source===boxes.witnessSource.raw&&w.complete_selected_source===boxes.witnessSource.raw);
+ck("witness-original-complete",U.git(w.complete_old_source)===M.targets[6].source.blob&&U.bytes(w.complete_old_source)===M.targets[6].source.bytes&&U.sha256(w.complete_old_source)===M.targets[6].source.sha256);
+let previous=boxes.witnessSource.raw;for(const e of [...w.edits].reverse()){ck("witness-inverse-slice-"+e.index,previous.slice(e.new_char_start,e.new_char_start+e.after.length)===e.after);previous=previous.slice(0,e.new_char_start)+e.before+previous.slice(e.new_char_start+e.after.length);}ck("witness-whole-inverse",previous===w.complete_old_source);
+ck("witness-unchanged-public-audit",U.eq(I.targets[3].audit,M.targets[6].audit)&&U.eq(I.targets[3].interfaces,M.targets[6].interfaces));
+const newKeys=[["twoSixteenSource","twoSixteenAudit","twoSixteenPeer"],["physicalC0Source","physicalC0Audit","physicalC0Peer"],["fourteenSource","fourteenAudit","fourteenPeer"]];
+const counts=[[6],[9],[8,8,6]],expectedCalls=[["t L d six canonical front"],["y x LY LX haY yx eightX prefixX fourthX"],["q p L K ha edge width front","q p L K ha edge width front","t L d width can front"]];
+const norm=s=>s.replace(/\s+/g," ").trim();
+for(let n=0;n<3;n++){const [sk,ak,pk]=newKeys[n],t=I.targets[n],source=boxes[sk].raw,audit=boxes[ak].raw,peer=JSON.parse(boxes[pk].raw),body=I.complete_new_source_audit_bodies[n];
+ ck("new-source-pin-"+n,U.eq(t.source,boxes[sk].pin));ck("new-audit-pin-"+n,U.eq(t.audit,boxes[ak].pin));
+ ck("whole-complete-source-audit-"+n,body.module===t.module&&body.source_text===source&&body.audit_text===audit);
+ ck("one-module-audit-import-"+n,audit.split("\n").filter(l=>l.startsWith("import ")).join("\n")==="import "+t.module);
+ const imports=source.split("\n").filter(l=>l.startsWith("import ")).flatMap(l=>l.slice(7).trim().split(/\s+/));ck("whole-imports-"+n,U.eq(imports,t.imports));
+ const queries=audit.split("\n").filter(l=>l.startsWith("#print axioms ")).map(l=>l.slice(14).trim());ck("whole-endpoint-queries-"+n,U.eq(queries,t.endpoints));
+ const examples=[...audit.matchAll(/\bexample\b([\s\S]*?):=([\s\S]*?)(?=\n#print axioms|\nexample|$)/g)];
+ ck("full-interface-count-"+n,examples.length===counts[n].length&&t.interfaces.length===examples.length);
+ for(let j=0;j<examples.length;j++){const f=t.interfaces[j],short=queries[j].split(".").at(-1),begin=source.indexOf("theorem "+short),end=source.indexOf(":=",begin),header=source.slice(begin,end).trim();
+  ck("complete-source-header-"+n+"-"+j,begin>=0&&header===f.complete_source_header);
+  ck("complete-audited-type-"+n+"-"+j,examples[j][1].trim()===f.complete_public_type);
+  const call=norm(examples[j][2]).replace(/^by exact /,"");ck("full-ordered-call-"+n+"-"+j,call.split(" ").slice(1).join(" ")===expectedCalls[n][j]&&call.split(" ")[0].split(".").at(-1)===short&&norm(f.ordered_application)===call);
+  ck("full-caller-count-"+n+"-"+j,f.full_explicit_input_count===counts[n][j]&&f.full_explicit_inputs.length===counts[n][j]&&f.full_explicit_inputs.join(" ")===expectedCalls[n][j]);
+  ck("endpoint-exact-"+n+"-"+j,f.public_endpoint===queries[j]&&f.axiom_query==="#print axioms "+queries[j]);
+ }
+ ck("new-source-policy-"+n,!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(source.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"")));
+ ck("positive-independent-source-authority-"+n,peer.genuine_independent_source_review===true&&peer.all_checks_pass===true&&peer.blocking_findings.length===0&&U.eq(peer.reviewed_source,t.source)&&U.eq(peer.reviewed_audit,t.audit));
+ ck("authority-mount-"+n,U.eq(I.source_authorities[n].pin,boxes[pk].pin));
+ for(const a of I.source_authorities[n].assertions){const actual=a.pointer.split("/").slice(1).reduce((x,k)=>x[k.replaceAll("~1","/").replaceAll("~0","~")],peer);ck("authority-pointer-"+n+"-"+a.pointer,U.eq(actual,a.equals));}
+}
+ck("old-authorities-residual8-literal",U.eq(I.source_authorities.slice(4),K.source_authorities.slice(7)));
+const wp=JSON.parse(boxes.witnessPeer.raw);ck("witness-genuine17",wp.genuine_independent_source_review===true&&wp.reviewer==="root"&&wp.all_checks_pass===true&&wp.check_count===17&&wp.blocking_findings.length===0&&wp.subject_corrections.length===0&&wp.reviewed_source.blob===I.targets[3].source.blob);
+ck("whole-old168-nodes",U.eq(I.graph.nodes.slice(0,168),S.graph.nodes));ck("whole-old281-edges",U.eq(I.graph.project_edges.slice(0,281),S.graph.project_edges));
+ck("whole-external5",U.eq(I.graph.external_import_edges,S.graph.external_import_edges)&&I.graph.external_import_edges.length===5);
+const nodeMap=new Map(I.graph.nodes.map(n=>[n.module,n]));ck("unique171-nodes",nodeMap.size===171&&I.graph.nodes.length===171);
+const derived=[];for(const n of I.graph.nodes)for(const dep of n.imports)if(nodeMap.has(dep))derived.push({from:n.module,to:dep});
+ck("all287-edges-from-whole-imports",derived.length===287&&U.eq(derived,I.graph.project_edges));
+ck("current12-order",U.eq(I.graph.fresh_topological_order,I.targets.map(t=>t.module)));
+ck("required159-order",U.eq(I.graph.required_restoration_order,[...S.graph.accepted_topological_order,...M.targets.slice(0,6).map(t=>t.module)]));
+const ordered=[...I.graph.required_restoration_order,...I.graph.fresh_topological_order],seen=new Set(["Lean","Std"]);ck("partition171",ordered.length===171&&new Set(ordered).size===171);
+for(const module of ordered){const node=nodeMap.get(module);ck("topology-"+module,!!node&&node.imports.every(dep=>!dep.startsWith("P196.")||seen.has(dep)));seen.add(module);}
+for(const t of I.targets){ck("target-authority-"+t.module,I.source_authorities.some(a=>a.module===t.module&&U.eq(a.source,t.source)&&U.eq(a.audit,t.audit)));ck("target-node-"+t.module,U.eq(nodeMap.get(t.module).imports,t.imports));}
+ck("pending-restoration-explicit",I.required_original159_projection===null&&I.independent_original159_review===null&&I.native_acceptance===null&&I.all_target_acceptance_slots.every(a=>a.acceptance===null));
+ck("excluded-consumer-explicit",I.excluded_actual_C0_consumer.startsWith("27f626: excluded"));
+ck("historical-native-zero",I.old_proof_reexecutions===0&&I.old_intake_or_review_checker_reexecutions===0&&I.original_endpoint_calls===0&&I.opaque_acquisitions===0&&I.refs_changed===0);
+const assessments=[
+"Three new complete source/audit pairs were matched against externally reviewed immutable sources. Root authored216181; its semantic source authority is the independent BP59 review, not this inventory review.",
+"Accepted6 remain literal historical target rows but are absent from the12 native target order. Native acceptance is supplied externally by original1998 intake.",
+"All old residual rows retain complete interfaces and full explicit applications; only witness R2 source identity changes. The two private proof-body inverses restore the exact prior source.",
+"All171 nodes and287 project edges were independently checked against complete import lists; no pending parent is silently restored as accepted.",
+"Five complete new endpoint audit types and ordered calls are present. Native Lean compilation remains necessary to check elaboration, kernel reduction and statement dependencies.",
+"Historical graph fields accepted_topological_order153, requested_roots15 and existing_originals153 remain preserved in this source-only inventory. Operative current controls must derive159 accepted order and12 roots from the independent positive provider.",
+"Current159 restoration metadata and independent provider receipt are explicitly absent here. This receipt admits source inventory only and does not authorize native activation by itself."
+];
+return{schema:"R94_C351_NEXT12_ROOT_SOURCE_INVENTORY_REVIEW_V1",reviewer:"root",genuine_independent_inventory_review:true,all_checks_pass:checks.every(c=>c.pass),check_count:checks.length,checks,assessment_count:assessments.length,assessments,blocking_findings:[],subject_corrections:[],reviewed_inventory:inventoryBox.pin,reviewed_handoff:handoffBox.pin,input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),scope:I.scope,operative_graph_obligations:["accepted_topological_order = verified159 provider order","requested_roots = current12 target order","existing_originals =159","preserve old153/15 values only in literal historical inverse"],accepted_proof_reexecutions:0,prior_review_reexecutions:0,original_endpoint_calls:0,opaque_acquisitions:0,native:"NOT_RUN",p196:"UNRESOLVED"};
+}
