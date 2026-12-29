@@ -24,7 +24,7 @@ for src in W20Spatial/*.lean.in Audit*.lean.in; do
   cp "$src" "$work/src/${src%.in}"
 done
 cd "$work/src"
-for name in Port Edge Trace Code Shorten Width; do
+for name in Port Edge Trace Code Shorten Width Inverse Graph; do
   lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/$name.olean" "W20Spatial/$name.lean" &&
   "$LEAN4CHECKER" "W20Spatial.$name" &&
   lean -j1 -DwarningAsError=true "Audit$name.lean" || exit 1
@@ -40,3 +40,11 @@ For every actual accepted cap of width w, choose nonnegative margins m and n wit
 At a legal cut an even row has four carry pairs and ten possible delays. The following odd row has four pairs and zero delay. `W20Spatial/Code.lean.in` proves that the 120 consecutive even/odd pairs have an injective encoding below 160^120. `W20Spatial/Shorten.lean.in` chooses a shortest accepted sublist of an interior interval before a fixed suffix. Each step of this minimal interval consumes a fresh code, including a distinct final cut. The smaller `shorten_with_cover` theorem can use a supplied list covering just the profiles of sublists feeding that suffix.
 
 Successful compile, checker and imported audits are c04/c05/c06, s02/s03/s04 and w07/w08/w09. The nine additional audited endpoints use only propext, Classical.choice and Quot.sound. Original elaboration failures c01, s01, w01 and w04 are preserved with their source bytes. The physical result is existential. It makes no assertion that a particular local edge or path occurs in an actual orbit starting at 196.
+
+## Unique reconstruction and executable graph checker
+
+Two adjacent physical profiles determine at most one entire column. At each moving time t the low digit equals the delay in the left profile. With the left low input and right low output, this fixes the source coefficient directly. Between moving times invert the stationary or aligned equation from its known successor. At most three inverse steps are needed, even across 239 to 0. `W20Spatial/Inverse.lean.in` proves `rebuild_eq`, `link_unique` and `labelled_iff`. The algorithm rechecks every local equation after reconstruction. Invalid candidate profiles cannot force acceptance by truncated subtraction or division.
+
+`W20Spatial/Graph.lean.in` supplies `checkB`, a Boolean checker taking only the further port profiles after a fixed left boundary. `original_iff` recovers exactly the submitted row table via `rowsOf` and `check_sound` supplies the original `capsB` implication. `bounded_profiles_iff` keeps both the original lower bound and the finite upper bound above. The endpoints do not assert feasibility.
+
+The successful compile, checker and imported audits are i04/i05/i06 and g01/g02/g03. These 13 additional endpoints use only the three standard axioms. The original i01 elaboration failure is preserved. All 34 public theorems through this checkpoint have complete imported type and axiom audits.
