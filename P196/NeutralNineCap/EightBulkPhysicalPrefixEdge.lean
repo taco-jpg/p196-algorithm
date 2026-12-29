@@ -351,7 +351,9 @@ private theorem actual_target_prefix (L : Nat) (q : Nat→Nat)
     simp only [rightFrameAt,PeriodicCapGluing.rightFrame,List.length_replicate]
   have hh :
       nextColumns q L (j+(rightFrameAt t.val).targetLeft.length)=vFirst t.val := by
-    simpa only [Nat.add_zero,vFirst] using htarget 0 (by decide)
+    have hhead : (word (next t.val)).getD 0 0=(word (next t.val)).headD 0 := by
+      cases word (next t.val) <;> rfl
+    simpa only [Nat.add_zero,vFirst,hhead] using htarget 0 (by decide)
   have hcases : (rightFrameAt t.val).targetLeft.length=0 ∨
       (rightFrameAt t.val).targetLeft.length=1 := by omega
   have hrepl :

@@ -1,3 +1,4 @@
+import Lean.PrivateName
 import P196.NeutralNineCap.EightBulkObservedCarryBoundaryControl
 
 /-! A source collar with the nine-cell right guard need not persist.
@@ -126,7 +127,7 @@ theorem nine_right_margin_source_collar_need_not_continue :
     change (row 40+carry row 40)/10=1
     rw [h40]
     omega
-  have houtput := NormalizationBridge.folded_emission_no_overflow
+  have houtput := FoldedDecimal.folded_emission_no_overflow
     row 50 8 (by decide) row_admissible.2.2.2.1 hoverflow
   simp only [Nat.reduceSub,h8,hcarry8,hcarry41,Nat.reduceAdd,Nat.reduceMod] at houtput
   refine ⟨row,row_admissible,hleft,hgap,hright,hsource,?_,hcrop,

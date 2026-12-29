@@ -1,0 +1,89 @@
+{
+  "schema": "p196-source-collar-control-repair03-v1",
+  "status": "PROSPECTIVE_REPAIR_NOT_RETRIED",
+  "before": {
+    "body": "import P196.NeutralNineCap.EightBulkObservedCarryBoundaryControl\n\n/-! A source collar with the nine-cell right guard need not persist.\nThe full admissible row, both physical scans, the correct no-growth\nclock and the prescribed zero crop are fixed. Only the proposed\nnext literal collar fails. No family witness or exclusion of other\nshifted collar positions is asserted. -/\nnamespace NeutralNineCap.EightBulkSourceCollarContinuationControl\n\nopen DecimalDigits FoldedDecimal\nopen N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation\nopen NeutralNineCap.EightBulkObservedCarryBoundaryControl\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nmacro \"existingContinuationControlRow\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkObservedCarryBoundaryControl\n    `NeutralNineCap.EightBulkObservedCarryBoundaryControl.row))\nmacro \"existingContinuationControlTable\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkObservedCarryBoundaryControl\n    `NeutralNineCap.EightBulkObservedCarryBoundaryControl.control_table))\nmacro \"existingContinuationSchedule\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkRotation\n    `NeutralNineCap.EightBulkRotation.schedule_table))\n\nprivate def half : List Nat :=\n  List.replicate 8 6 ++ controlGap ++ List.replicate 9 12 ++ [0]\n\nprivate def row (i : Nat) : Nat :=\n  (half ++ half.reverse).getD i 0\n\n/-- This is a new fixed row, with nine right-margin cells.\nThe already established source collar is reused through its\nunchanged first23 coefficients; its prior table is not reproved. -/\nprivate theorem row_facts :\n    0<row 0 ∧\n    (∀ i : Fin 50,row i.val≤18 ∧ row i.val=row (49-i.val)) ∧\n    (∀ i : Fin 23,row i.val=existingContinuationControlRow false i.val) ∧\n    row 23=12 ∧ row 8=13 ∧ row 40=11 ∧ carry row 8=0 := by\n  decide +kernel\n\nprivate theorem fixed_clock :\n    (rightFrameAt 23).highLeft0.length=0 ∧\n    (rightFrameAt 23).targetLeft.length=0 ∧\n    lowIn 23=1 ∧ (word (next 23)).getD 0 0=8 := by\n  obtain ⟨hp,hs0,hs1,hlow,hhead⟩ :\n      phase 23%2=1 ∧ shift 23=3 ∧ shift (next 23)=3 ∧\n      lowIn 23=1 ∧ (word (next 23)).getD 0 0=8 := by\n    decide +kernel\n  have hs := existingContinuationSchedule (⟨23,by decide⟩ : Fin 304)\n  have hg := hs.2.2.1\n  simp only [hp,Nat.sub_self] at hg\n  have hcropStep := hs.2.1\n  have hcropBound := hs.2.2.2\n  simp only [hs0,hs1] at hcropStep\n  have hc : (tableFrame (23%76)).targetLeft.length=0 := by omega\n  refine ⟨?_,?_,hlow,hhead⟩\n  · simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,\n      List.length_replicate] using hg\n  · simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,\n      List.length_replicate] using hc\n\nprivate theorem row_admissible : Admissible 50 row := by\n  have ht := row_facts\n  refine ⟨by decide,ht.1,?_,?_,?_⟩\n  · intro i hi\n    exact (ht.2.1 ⟨i,hi⟩).1\n  · intro i hi\n    simpa only [Nat.reduceSub] using (ht.2.1 ⟨i,hi⟩).2\n  · intro i hi he\n    omega\n\n/-- A genuine finite-row counterexample to unconditional literal-collar\ncontinuation. Selected cut8, gap7 and margins8/9 are explicit.\nThe global overflow agrees with the original phase23 frame and its\ntarget crop is zero. The first actual target coefficient is7,\nwhereas the required phase24 collar begins with8. -/\ntheorem nine_right_margin_source_collar_need_not_continue :\n    ∃ q : Nat→Nat,\n      Admissible 50 q ∧\n      (∀ i,i<8→q i=6) ∧\n      (∀ i,i<7→q (8+i)=controlGap.getD i 0) ∧\n      (∀ i,15≤i→i<24→q i=12) ∧\n      (∀ i,i<8→q (8+i)=(word 23).getD i 0) ∧\n      carry q 50=(rightFrameAt 23).highLeft0.length ∧\n      (rightFrameAt 23).targetLeft.length=0 ∧\n      carry q 8=0 ∧ lowIn 23=1 ∧\n      nextColumns q 50 8=7 ∧ (word (next 23)).getD 0 0=8 ∧\n      ¬ (∀ i,i<8→\n        nextColumns q 50 (8+(rightFrameAt 23).targetLeft.length+i)=\n          (word (next 23)).getD i 0) := by\n  obtain ⟨_,_,hshared,h23,h8,h40,hcarry8⟩ := row_facts\n  obtain ⟨hgrowth,hcrop,hlow,hhead⟩ := fixed_clock\n  obtain ⟨_,_,hleftOld,hrightOld,hgapOld,hwordOld,_,_⟩ :=\n    existingContinuationControlTable false\n  have hleft : ∀ i,i<8→row i=6 := by\n    intro i hi\n    exact (hshared ⟨i,by omega⟩).trans (hleftOld ⟨i,hi⟩)\n  have hgap : ∀ i,i<7→row (8+i)=controlGap.getD i 0 := by\n    intro i hi\n    exact (hshared ⟨8+i,by omega⟩).trans (hgapOld ⟨i,hi⟩)\n  have hright : ∀ i,15≤i→i<24→row i=12 := by\n    intro i hlo hhi\n    by_cases he : i=23\n    · simpa only [he] using h23\n    · have hidx : 15+(i-15)=i := by omega\n      have hh := hrightOld ⟨i-15,by omega⟩\n      have hs := hshared ⟨i,by omega⟩\n      rw [hidx] at hh\n      exact hs.trans hh\n  have hsource : ∀ i,i<8→row (8+i)=(word 23).getD i 0 := by\n    intro i hi\n    exact (hshared ⟨8+i,by omega⟩).trans (hwordOld ⟨i,hi⟩)\n  have hoverflow : carry row 50=0 :=\n    NormalizationBridge.outer_small_no_overflow row 50 row_admissible\n      (by rw [hleft 0 (by decide)]; decide)\n  have hcarry40 := carry_bounded row 50 row_admissible.2.2.1 40 (by decide)\n  have hcarry41 : carry row 41=1 := by\n    change (row 40+carry row 40)/10=1\n    rw [h40]\n    omega\n  have houtput := NormalizationBridge.folded_emission_no_overflow\n    row 50 8 (by decide) row_admissible.2.2.2.1 hoverflow\n  simp only [Nat.reduceSub,h8,hcarry8,hcarry41,Nat.reduceAdd,Nat.reduceMod] at houtput\n  refine ⟨row,row_admissible,hleft,hgap,hright,hsource,?_,hcrop,\n    hcarry8,hlow,houtput,hhead,?_⟩\n  · exact hoverflow.trans hgrowth.symm\n  · intro htarget\n    have hh := htarget 0 (by decide)\n    simp only [hcrop,Nat.add_zero] at hh\n    have hbad : (7 : Nat)=8 := houtput.symm.trans (hh.trans hhead)\n    omega\n\n#print axioms nine_right_margin_source_collar_need_not_continue\n\nend NeutralNineCap.EightBulkSourceCollarContinuationControl\n",
+    "pin": {
+      "git_blob": "97ca86198e07896e6696683f764bbf54f271cd8d",
+      "bytes": 6000,
+      "sha256": "d122f38480b870dd32643d42352b035d82f203aca4b556d1ece55af74f231307"
+    },
+    "module": "P196.NeutralNineCap.EightBulkSourceCollarContinuationControl",
+    "relative": "P196/NeutralNineCap/EightBulkSourceCollarContinuationControl.lean",
+    "status": "SOURCE_ONLY_UNCOMPILED",
+    "native_invocations": 0,
+    "source_version": 2
+  },
+  "after": {
+    "body": "import Lean.PrivateName\nimport P196.NeutralNineCap.EightBulkObservedCarryBoundaryControl\n\n/-! A source collar with the nine-cell right guard need not persist.\nThe full admissible row, both physical scans, the correct no-growth\nclock and the prescribed zero crop are fixed. Only the proposed\nnext literal collar fails. No family witness or exclusion of other\nshifted collar positions is asserted. -/\nnamespace NeutralNineCap.EightBulkSourceCollarContinuationControl\n\nopen DecimalDigits FoldedDecimal\nopen N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation\nopen NeutralNineCap.EightBulkObservedCarryBoundaryControl\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nmacro \"existingContinuationControlRow\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkObservedCarryBoundaryControl\n    `NeutralNineCap.EightBulkObservedCarryBoundaryControl.row))\nmacro \"existingContinuationControlTable\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkObservedCarryBoundaryControl\n    `NeutralNineCap.EightBulkObservedCarryBoundaryControl.control_table))\nmacro \"existingContinuationSchedule\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkRotation\n    `NeutralNineCap.EightBulkRotation.schedule_table))\n\nprivate def half : List Nat :=\n  List.replicate 8 6 ++ controlGap ++ List.replicate 9 12 ++ [0]\n\nprivate def row (i : Nat) : Nat :=\n  (half ++ half.reverse).getD i 0\n\n/-- This is a new fixed row, with nine right-margin cells.\nThe already established source collar is reused through its\nunchanged first23 coefficients; its prior table is not reproved. -/\nprivate theorem row_facts :\n    0<row 0 ∧\n    (∀ i : Fin 50,row i.val≤18 ∧ row i.val=row (49-i.val)) ∧\n    (∀ i : Fin 23,row i.val=existingContinuationControlRow false i.val) ∧\n    row 23=12 ∧ row 8=13 ∧ row 40=11 ∧ carry row 8=0 := by\n  decide +kernel\n\nprivate theorem fixed_clock :\n    (rightFrameAt 23).highLeft0.length=0 ∧\n    (rightFrameAt 23).targetLeft.length=0 ∧\n    lowIn 23=1 ∧ (word (next 23)).getD 0 0=8 := by\n  obtain ⟨hp,hs0,hs1,hlow,hhead⟩ :\n      phase 23%2=1 ∧ shift 23=3 ∧ shift (next 23)=3 ∧\n      lowIn 23=1 ∧ (word (next 23)).getD 0 0=8 := by\n    decide +kernel\n  have hs := existingContinuationSchedule (⟨23,by decide⟩ : Fin 304)\n  have hg := hs.2.2.1\n  simp only [hp,Nat.sub_self] at hg\n  have hcropStep := hs.2.1\n  have hcropBound := hs.2.2.2\n  simp only [hs0,hs1] at hcropStep\n  have hc : (tableFrame (23%76)).targetLeft.length=0 := by omega\n  refine ⟨?_,?_,hlow,hhead⟩\n  · simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,\n      List.length_replicate] using hg\n  · simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,\n      List.length_replicate] using hc\n\nprivate theorem row_admissible : Admissible 50 row := by\n  have ht := row_facts\n  refine ⟨by decide,ht.1,?_,?_,?_⟩\n  · intro i hi\n    exact (ht.2.1 ⟨i,hi⟩).1\n  · intro i hi\n    simpa only [Nat.reduceSub] using (ht.2.1 ⟨i,hi⟩).2\n  · intro i hi he\n    omega\n\n/-- A genuine finite-row counterexample to unconditional literal-collar\ncontinuation. Selected cut8, gap7 and margins8/9 are explicit.\nThe global overflow agrees with the original phase23 frame and its\ntarget crop is zero. The first actual target coefficient is7,\nwhereas the required phase24 collar begins with8. -/\ntheorem nine_right_margin_source_collar_need_not_continue :\n    ∃ q : Nat→Nat,\n      Admissible 50 q ∧\n      (∀ i,i<8→q i=6) ∧\n      (∀ i,i<7→q (8+i)=controlGap.getD i 0) ∧\n      (∀ i,15≤i→i<24→q i=12) ∧\n      (∀ i,i<8→q (8+i)=(word 23).getD i 0) ∧\n      carry q 50=(rightFrameAt 23).highLeft0.length ∧\n      (rightFrameAt 23).targetLeft.length=0 ∧\n      carry q 8=0 ∧ lowIn 23=1 ∧\n      nextColumns q 50 8=7 ∧ (word (next 23)).getD 0 0=8 ∧\n      ¬ (∀ i,i<8→\n        nextColumns q 50 (8+(rightFrameAt 23).targetLeft.length+i)=\n          (word (next 23)).getD i 0) := by\n  obtain ⟨_,_,hshared,h23,h8,h40,hcarry8⟩ := row_facts\n  obtain ⟨hgrowth,hcrop,hlow,hhead⟩ := fixed_clock\n  obtain ⟨_,_,hleftOld,hrightOld,hgapOld,hwordOld,_,_⟩ :=\n    existingContinuationControlTable false\n  have hleft : ∀ i,i<8→row i=6 := by\n    intro i hi\n    exact (hshared ⟨i,by omega⟩).trans (hleftOld ⟨i,hi⟩)\n  have hgap : ∀ i,i<7→row (8+i)=controlGap.getD i 0 := by\n    intro i hi\n    exact (hshared ⟨8+i,by omega⟩).trans (hgapOld ⟨i,hi⟩)\n  have hright : ∀ i,15≤i→i<24→row i=12 := by\n    intro i hlo hhi\n    by_cases he : i=23\n    · simpa only [he] using h23\n    · have hidx : 15+(i-15)=i := by omega\n      have hh := hrightOld ⟨i-15,by omega⟩\n      have hs := hshared ⟨i,by omega⟩\n      rw [hidx] at hh\n      exact hs.trans hh\n  have hsource : ∀ i,i<8→row (8+i)=(word 23).getD i 0 := by\n    intro i hi\n    exact (hshared ⟨8+i,by omega⟩).trans (hwordOld ⟨i,hi⟩)\n  have hoverflow : carry row 50=0 :=\n    NormalizationBridge.outer_small_no_overflow row 50 row_admissible\n      (by rw [hleft 0 (by decide)]; decide)\n  have hcarry40 := carry_bounded row 50 row_admissible.2.2.1 40 (by decide)\n  have hcarry41 : carry row 41=1 := by\n    change (row 40+carry row 40)/10=1\n    rw [h40]\n    omega\n  have houtput := FoldedDecimal.folded_emission_no_overflow\n    row 50 8 (by decide) row_admissible.2.2.2.1 hoverflow\n  simp only [Nat.reduceSub,h8,hcarry8,hcarry41,Nat.reduceAdd,Nat.reduceMod] at houtput\n  refine ⟨row,row_admissible,hleft,hgap,hright,hsource,?_,hcrop,\n    hcarry8,hlow,houtput,hhead,?_⟩\n  · exact hoverflow.trans hgrowth.symm\n  · intro htarget\n    have hh := htarget 0 (by decide)\n    simp only [hcrop,Nat.add_zero] at hh\n    have hbad : (7 : Nat)=8 := houtput.symm.trans (hh.trans hhead)\n    omega\n\n#print axioms nine_right_margin_source_collar_need_not_continue\n\nend NeutralNineCap.EightBulkSourceCollarContinuationControl\n",
+    "pin": {
+      "git_blob": "bfe39f71fddb7223c4476519716cf9916e2e44e4",
+      "bytes": 6018,
+      "sha256": "f5854ec97284f00c702f1d18d0aa473a55763aabb0268146927bb5295d88608c"
+    },
+    "module": "P196.NeutralNineCap.EightBulkSourceCollarContinuationControl",
+    "relative": "P196/NeutralNineCap/EightBulkSourceCollarContinuationControl.lean",
+    "status": "SOURCE_ONLY_REPAIR_AFTER_ORIGINAL_STRICT_FAILURE",
+    "native_invocations": 0,
+    "source_version": 2,
+    "supersedes": {
+      "git_blob": "97ca86198e07896e6696683f764bbf54f271cd8d",
+      "bytes": 6000,
+      "sha256": "d122f38480b870dd32643d42352b035d82f203aca4b556d1ece55af74f231307"
+    }
+  },
+  "exact_edits": [
+    {
+      "kind": "insert_at_start",
+      "text": "import Lean.PrivateName\n"
+    },
+    {
+      "kind": "replace_once",
+      "from": "NormalizationBridge.folded_emission_no_overflow",
+      "to": "FoldedDecimal.folded_emission_no_overflow"
+    }
+  ],
+  "whole_inverse_exact": true,
+  "public_header_identical": true,
+  "full_public_header": "theorem nine_right_margin_source_collar_need_not_continue :\n    ∃ q : Nat→Nat,\n      Admissible 50 q ∧\n      (∀ i,i<8→q i=6) ∧\n      (∀ i,i<7→q (8+i)=controlGap.getD i 0) ∧\n      (∀ i,15≤i→i<24→q i=12) ∧\n      (∀ i,i<8→q (8+i)=(word 23).getD i 0) ∧\n      carry q 50=(rightFrameAt 23).highLeft0.length ∧\n      (rightFrameAt 23).targetLeft.length=0 ∧\n      carry q 8=0 ∧ lowIn 23=1 ∧\n      nextColumns q 50 8=7 ∧ (word (next 23)).getD 0 0=8 ∧\n      ¬ (∀ i,i<8→\n        nextColumns q 50 (8+(rightFrameAt 23).targetLeft.length+i)=\n          (word (next 23)).getD i 0) := by",
+  "actual_failure_from_root": {
+    "run": 52614100253,
+    "publication_commit": "ee6f267ca4f8a67a1302615453e2d21ef354c5ba",
+    "manifest": "530d00c1ee0839d5facf2e0e6e6d6dd397a29e88",
+    "result": "2e79c8646517de5570981ff9bbb3c2a658764785",
+    "strict_log": {
+      "git_blob": "1c274b7790b6205993e0a850f325101d0885be16",
+      "bytes": 2356,
+      "sha256": "2e024b0c04c8d8aa0ae4c0eb2477182f48557faaf8cdb76354998e06c493c047"
+    },
+    "exit_code": 1,
+    "elapsed_seconds": 0.57,
+    "max_rss_kib": 493812,
+    "reported_initial_error": "Unknown identifier Lean.mkPrivateNameCore at lines21/25/29; dependent macro elaborators absent; sorryAx output rejected.",
+    "root_is_receipt_owner": true,
+    "original_body_not_refetched": true
+  },
+  "source_level_qualification_correction": {
+    "exact_foundation": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "namespace": "FoldedDecimal",
+    "namespace_character_span": [
+      42737,
+      57404
+    ],
+    "theorem_character_start": 47217,
+    "not_namespace": "NormalizationBridge"
+  },
+  "prior_peer": {
+    "git_blob": "17436080d76cb848f52a1439c5d17090057e598e",
+    "bytes": 325704,
+    "sha256": "68ad4ad07f2ef07f2efc740f3462eb023285398e50538bf363f3b6965855f39c",
+    "qualification": "Its no-interface-correction conclusion is superseded only for the two edits above; mathematical review remains retained."
+  },
+  "operations": {
+    "native_calls": 0,
+    "accepted_replays": 0,
+    "predicate_evaluations": 0,
+    "original_requests": 0,
+    "ref_mutations": 0
+  }
+}
