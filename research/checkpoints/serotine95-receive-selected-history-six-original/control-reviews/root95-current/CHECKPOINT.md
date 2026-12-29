@@ -1,0 +1,5 @@
+# Root95 current receiver6 control
+
+PASS: 452 checks, zero failures. Full current source ee3778a44f64df77fc269a1919ccf9afc55e1350 and binding0214a025e3f503cc5198b8e9e98332e420982101. Current checker from Serotine618 is credited and reused literally, independently rerun on Root's83 whole immutable reads and actual current source/workflow metadata. The receiver's author is a distinct third agent. No candidate changes. This does not execute the receiver or claim portable custody; archive requests remain zero. Actual141→147 and separate global144→150 are retained. Original P196 remains undecided.
+
+The first attempted local Git object read was interrupted before producing any input; all83 inputs instead came from exact authorized connector reads and passed their full content pins. No opaque archive or original transcript was requested. Use reproduce.cjs with the83 complete immutable files identified by INPUT_REFERENCES.json. The same checker is used for the returned publication reproduction.
