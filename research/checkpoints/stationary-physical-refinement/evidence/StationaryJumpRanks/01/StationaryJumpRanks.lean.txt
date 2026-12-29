@@ -1,0 +1,96 @@
+import P196.UniformSixRelaxationProbe.StationaryTripleRankData
+import P196.UniformSixRelaxationProbe.StationaryGraphCertificateCore
+import P196.DeletionRankFiniteDirectional
+
+/-! Two directed removal ranks inside the previously certified core.
+The graph is tested from the original arithmetic relation. The additional
+guard uses the forced odd update of the same two visible rows. -/
+namespace UniformSixRelaxationProbe.StationaryJumpRanks
+open StationaryTripleCycle StationaryTripleProjection StationaryGraphCertificate
+open StationaryTripleRankData
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 50000
+set_option maxHeartbeats 12000000
+
+def Jump (p : Phase) (a b : Vertex) : Prop :=
+  p.val % 2 = 0 ∧
+  ((b.w = a.w + 10 ∧ b.z ≤ 8 ∧ oddW (next p) b = 2 * a.w + 1) ∨
+   (b.z = a.z + 10 ∧ b.x ≤ 8 ∧ StationaryTripleProjection.nextZ (next p) b = 2 * a.z + 1))
+
+instance (p : Phase) (a b : Vertex) : Decidable (Jump p a b) := by
+  unfold Jump
+  infer_instance
+
+def live (i j : Nat) : Prop :=
+  phaseOf j = next (phaseOf i) ∧ Edge (phaseOf i) (vertexOf i) (vertexOf j) ∧
+  ¬Jump (phaseOf i) (vertexOf i) (vertexOf j)
+instance (i j : Nat) : Decidable (live i j) := by
+  unfold live
+  infer_instance
+
+def depth (i : Nat) : Nat :=
+  if [6731,6749,29049,29391,20841,24063,25583,50071].contains i then 1 else
+  if [14524,21896,75195,79174,27964,27965,37484,37485,59024,59025].contains i then 2 else
+  if [63888,63889].contains i then 3 else
+  if [45131,45662].contains i then 4 else
+  0
+
+def out (i : Nat) : Bool :=
+  [6731,6749,14524,21896,29049,29391,45131,45662,63888,63889,75195,79174].contains i
+
+def reduced : List Nat := coreIds.filter fun n => depth n == 0
+
+theorem reduced_size : reduced.length = 137 ∧ reduced.Nodup := by
+  decide +kernel
+
+private def toward (a b : Nat) : Prop := 0 < depth b ∧ depth b < depth a
+private instance (a b : Nat) : Decidable (toward a b) := by
+  unfold toward
+  infer_instance
+
+private def rowOK (a : Nat) : Bool :=
+  if depth a = 0 then true else
+    coreIds.all fun b => decide ((if out a then live a b else live b a) → toward a b)
+
+private theorem rows_checked : coreIds.all rowOK = true := by
+  decide +kernel
+
+private theorem bounds_checked : coreIds.all
+    (fun i => decide (depth i ≤ if out i then 4 else 2)) = true := by
+  decide +kernel
+
+theorem live_descent (a b : Nat) (ha : a ∈ coreIds) (hb : b ∈ coreIds)
+    (h : live a b) :
+    (0 < depth a → out a = true → 0 < depth b ∧ depth b < depth a) ∧
+    (0 < depth b → out b = false → 0 < depth a ∧ depth a < depth b) := by
+  constructor
+  · intro hp ho
+    have hc := List.all_eq_true.mp rows_checked a ha
+    rw [rowOK, if_neg (Nat.ne_of_gt hp)] at hc
+    have ht := of_decide_eq_true (List.all_eq_true.mp hc b hb)
+    exact ht (by simpa only [ho,if_true] using h)
+  · intro hp ho
+    have hc := List.all_eq_true.mp rows_checked b hb
+    rw [rowOK, if_neg (Nat.ne_of_gt hp)] at hc
+    have ht := of_decide_eq_true (List.all_eq_true.mp hc a ha)
+    exact ht (by simpa only [ho,Bool.false_eq_true,if_false] using h)
+
+theorem interior (T : Nat) (f : Nat → Nat)
+    (hc : ∀ t, t ≤ T → f t ∈ coreIds)
+    (he : ∀ t, t < T → live (f t) (f (t+1)))
+    (j : Nat) (hl : 2 ≤ j) (hr : j+4 ≤ T) :
+    f j ∈ reduced := by
+  have hb (t : Nat) (ht : t ≤ T) :=
+    of_decide_eq_true (List.all_eq_true.mp bounds_checked (f t) (hc t ht))
+  have hz := P196.DeletionRank.rank_zero_in_asymmetric_finite_interior T 2 4
+    (fun t => depth (f t)) (fun t => out (f t))
+    (fun t ht => live_descent _ _ (hc t (by omega)) (hc (t+1) ht) (he t ht))
+    (fun t ht hd => by simpa only [hd,Bool.false_eq_true,if_false] using hb t ht)
+    (fun t ht hd => by simpa only [hd,if_true] using hb t ht) j hl hr
+  exact List.mem_filter.mpr ⟨hc j (by omega), beq_iff_eq.mpr hz⟩
+
+#print axioms reduced_size
+#print axioms live_descent
+#print axioms interior
+end UniformSixRelaxationProbe.StationaryJumpRanks
