@@ -33,3 +33,11 @@ done
 ```
 
 These are isolated module checks. Repository-wide acceptance, a safe all-time certificate and a decision of P196 remain outstanding.
+
+## Zero-unit distance certificate
+
+`ZeroRank.lean.in` imports the exact physical projection from [the 523 checkpoint](https://github.com/taco-jpg/p196-algorithm/tree/49b1ec77ca9a44bd1fdcaa1dcdbe74ab3630a9f1/research/checkpoints/canonical-hit-phase-width). The unchanged providers `P196.HitPhaseWidth.PairBudget` and `P196.HitPhaseWidth.Physical` were reused read-only. Their object SHA-256 values are `81712b50f965253e329e3f97f6d44d81295a8d68e482e5038ea8d32c039f4196` and `0e77b8d4b2f4587ff49c598e3dab9c202ec637914cce88874c3561dbaa309a58`. Their original compiler receipts are [PairBudget](https://github.com/taco-jpg/p196-algorithm/blob/49b1ec77ca9a44bd1fdcaa1dcdbe74ab3630a9f1/research/checkpoints/canonical-hit-phase-width/logs/PairBudget-compile.json) and [Physical](https://github.com/taco-jpg/p196-algorithm/blob/49b1ec77ca9a44bd1fdcaa1dcdbe74ab3630a9f1/research/checkpoints/canonical-hit-phase-width/logs/Physical-compile.json). Put their root on `LEAN_PATH` for the new checks.
+
+`check_distance` verifies the minimum-distance recurrence to the first pair sum 10 over 18·19 states and both choices of the inner carry. `distance_le` gives the one-edge inequality. `starts` checks values 8 and 13 at (1,0) and (1,1), plus selected offsets at which every path fails the projected hit test. Both table checks are axiom-free. The other two public proofs use propext and Quot.sound. The exact commands and output are preserved in `log/ZeroRank.01.*.log`. Include `ZeroRank` after `Physical` in the reproduction sequence.
+
+The physical lift and sharp examples are under separate review. This checkpoint gives the verified finite table only for the return-window extension.

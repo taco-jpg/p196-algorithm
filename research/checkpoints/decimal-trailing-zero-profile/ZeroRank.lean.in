@@ -1,0 +1,75 @@
+import P196.HitPhaseWidth.Physical
+
+/-! A distance certificate on two outer pair sums. It bounds the return
+of a zero units digit. Port choices in the table may overapproximate
+actual continuations. Sharpness at the two starting states is separate. -/
+namespace DecimalZeroProfile
+
+open P196.HitPhaseWidth
+
+/-- The b-th digit in base 100 is a certified lower bound for the
+number of transitions to an outer pair sum of ten. -/
+def distanceRow : Nat → Nat
+  | 1 => 8080505060608080807060303030304041308
+  | 2 => 6050506020202020202030305050312120710
+  | 3 => 7090709070404040407050705140708070708
+  | 4 => 2020202020404040402131113131109060909
+  | 5 => 4050705040405051401010101010101010101
+  | 6 => 6041315060604131306060707090606070709
+  | 7 => 8060808080615080906060703030307030303
+  | 8 => 14121612101214141210100810080508100808
+  | 9 => 1010101010101010101030303030303030303
+  | 10 => 0
+  | 11 => 3030304040606041308030304040606041313
+  | 12 => 5050508060806150808050508060806150809
+  | 13 => 5050505031412141410050505031412141412
+  | 14 => 5050606150202020202050606150202020202
+  | 15 => 16070705141407070808070705141407070808
+  | 16 => 9090907160910070704090907160910070708
+  | 17 => 13171311131515131109171311131515131111
+  | 18 => 2020202020202020202020202020202020202
+  | _ => 0
+
+def distance (a b : Nat) := distanceRow a / 100^b % 100
+
+def Cost (a b : Nat) : Prop :=
+  if a = 10 then distance a b = 0
+  else distance a b = 1 + min
+    (distance (outA a b 0) (outB a b 0))
+    (distance (outA a b 1) (outB a b 1))
+
+instance (a b : Nat) : Decidable (Cost a b) := by unfold Cost; infer_instance
+
+set_option maxRecDepth 4000 in
+set_option maxHeartbeats 4000000 in
+theorem check_distance : ∀ i : Fin 18, ∀ j : Fin 19, Cost (i.val+1) j.val := by
+  decide +kernel
+
+theorem cost_eq {a b : Nat} (ha : 0 < a) (hx : a ≤ 18) (hb : b ≤ 18) :
+    Cost a b := by
+  have h := check_distance ⟨a-1, by omega⟩ ⟨b, by omega⟩
+  change Cost (a-1+1) b at h
+  rwa [Nat.sub_add_cancel ha] at h
+
+theorem distance_le {a b e : Nat} (h : Cost a b) (he : e ≤ 1) :
+    distance a b ≤ 1 + distance (outA a b e) (outB a b e) := by
+  unfold Cost at h
+  split at h
+  · omega
+  · rcases (by omega : e = 0 ∨ e = 1) with rfl | rfl <;> omega
+
+/-- Check that neither choice of the reflected carry admits any hit
+after j intervening steps. No equality of unrelated rows is assumed. -/
+def skip : Nat → Nat → Nat → Bool
+  | 0, a, b => candidate a b 0 == 0 && candidate a b 1 == 0
+  | j+1, a, b => skip j (outA a b 0) (outB a b 0) &&
+                 skip j (outA a b 1) (outB a b 1)
+
+set_option maxHeartbeats 4000000 in
+theorem starts :
+    distance 1 0 = 8 ∧ distance 1 1 = 13 ∧
+    skip 4 1 0 = true ∧ skip 6 1 0 = true ∧ skip 4 1 1 = true ∧
+    skip 6 1 1 = true ∧ skip 8 1 1 = true := by
+  decide +kernel
+
+end DecimalZeroProfile
